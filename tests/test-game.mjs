@@ -188,5 +188,22 @@ console.log('5. all time (Nov 2026, Andrew: "can you also show an all time board
   ok('nothing of what anyone did leaves', !/bible|prayer|atomic|Cups|tok-c3/.test(JSON.stringify(c)));
 }
 
+console.log('6. habits marked the next day carry the day streak on (Nov 2026, Andrew)');
+{
+  /* Quiet opened the app today and the day before yesterday; yesterday they forgot */
+  mem.lastSeen.days.c3 = [day(today, -2), today];
+  const before = await call('getGame', ['quiet', '1234', 'siemreap']);
+  ok('a missed day breaks the streak', before.me.streak === 1, before.me);
+  const r = await call('saveDaily', ['quiet', '1234', day(today, -1), { habits: { bible: true } }]);
+  ok('marking yesterday\'s habit answers with the board, the streak carried on', r.ok && r.game && r.game.ok && r.game.me.streak === 3, r.game && r.game.me);
+  ok('… and the board says so after', (await call('getGame', ['quiet', '1234', 'siemreap'])).me.streak === 3);
+  /* a day in an earlier week counts too: ten days in a row back from yesterday, all marked */
+  mem.lastSeen.days.c3 = [today];
+  for (let i = 1; i <= 10; i++) await call('saveDaily', ['quiet', '1234', day(today, -i), { habits: { bible: true } }]);
+  ok('days in an earlier week carry it on as well', (await call('getGame', ['quiet', '1234', 'siemreap'])).me.streak === 11);
+  const t2 = await call('saveDaily', ['quiet', '1234', today, { habits: { bible: true } }]);
+  ok('today\'s taps answer without the board (they are many, and opening the app counts today)', t2.ok && t2.game === undefined);
+}
+
 console.log('\n' + pass + ' passed, ' + fail + ' failed');
 process.exit(fail ? 1 : 0);

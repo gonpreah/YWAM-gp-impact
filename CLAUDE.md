@@ -3396,7 +3396,12 @@ no extra call on open. `getGame(user, pin, campus)` reads the other campus on de
   (`gamePast_`, the newest `GAME_READ_WEEKS` 8). `gameScore_(src, people, from, today)` is one week's points (the board's
   maths, a finished week to its Sunday); rows carry `all` and `allRank`, `me` too, the board `allTime {from, weeks}`.
   Points only, like the week's. Khmer §149.
-- **Streak**: days in a row with any use (the same evidence as Admin → App use), ending today or yesterday.
+- **Streak**: days in a row with any use (the same evidence as Admin → App use), ending today or yesterday. **A day with
+  habits ticked counts whichever week it is in** (Nov 2026, Andrew: "when you forgot to click on the habits the day before
+  and you mark them the next day, continue on the streak"): habits marked through "Mark an earlier day" fill the gap, and
+  `saveDaily` for a day before today answers with the board (`game`), which the page takes at once (`flushPastHabits_` →
+  `S.game`), so My Home's 🔥 follows without a reload; today's taps don't carry it (they are many, and opening the app
+  already counts today).
 - **What others see**: `people` rows are exactly `{id, pts, streak, week, rank, books, booksYear, all, allRank}` (books finished this
   week and this year — counts, as every profile already shows; never which book) (`week` = seven characters, 1 / 0 / -
   for a day to come) — never what was done. `me` adds `parts` (where my points came from). **Everyone active on the campus is on the
