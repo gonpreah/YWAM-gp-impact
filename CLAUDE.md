@@ -382,6 +382,9 @@ history is orphaned (`test-numbers-people.mjs` §5 covers the move).
     Scorecard says so (`#mmCoreNote`); a leader has **Show all our numbers (n more)** for the visit (`#mmCoreToggle`,
     `S.mmAllNums['Dept|Min']`). To end phase one for a ministry, delete its line in `CORE_METRICS`. Tests written round
     a whole list start with `ALL_NUMBERS` (tests/env.mjs → `gp-core-off` on the phone). Khmer §155.
+    **A ministry with nothing to count day by day** (its core numbers all weekly: the community schools, GP Media, Church
+    Partnerships) has Today's weekly card open every day as **📋 This week's numbers** (`tdWrapHtml_`, same ids as the Friday
+    wrap; `#tdCalm` says enter them any day, in place of the ministry's own tap prompt). Others keep the Friday wrap. Khmer §156.
   - **Rocks and Tasks are for those who lead** (Nov 2026, Uriah: "Remove all rocks from ministry pages and tasks … Leave them for
     leaders and departments. Just need to get the ministries using their app for gathering data for now"): `mmTabsFor_` adds
     `tasks` / `okr` only when `mmLeads_(sel)` — the ministry's leader, Campus Leadership, an admin (`canEditMetricsClient_`).

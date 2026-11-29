@@ -318,17 +318,21 @@ function tdWinSlimHtml_(sel, data, can){
 }
 function tdWrapDue_(){ var dow=new Date().getDay(); return dow===5 || dow===6 || dow===0; }
 function tdWrapHtml_(sel, data, M, can){
-  if(!can || !M.levels.length || !tdWrapDue_()) return '';
+  /* a ministry with nothing to count day by day (a community school, GP Media, Church Partnerships — their core numbers are
+     all weekly) has the week's numbers open every day, as "This week's numbers": otherwise Today had nothing to do Mon–Thu */
+  var any=!M.taps.length;
+  if(!can || !M.levels.length || !(any || tdWrapDue_())) return '';
   var wk=thisWeek(), entries=(data && data.entries) || {}, key=tdKey_(sel)+'|'+wk;
+  var title=any ? '📋 '+t('This week’s numbers') : '📦 '+t('Wrap up the week');
   var allIn=M.levels.some(function(m){ return (entries[m]||{})[String(wk)]!==undefined; });   // the wrap was saved (a box left empty is allowed)
   if(allIn && !S.td.wrapOpen) return '<div class="tdWrap done" id="tdWrapDone" data-tdfresh="'+(S.td.wrapDone===key ? '1' : '')+'"><b>🎉 '+esc(gpT('Week {wk} complete',{wk:wk}))+'</b>'+
     '<span class="hint">'+esc(t('The week’s numbers are in. Thank you.'))+'</span><button type="button" class="linkbtn inline" id="tdWrapOpen">'+esc(t('Change them'))+'</button></div>';
-  if(!S.td.wrapOpen) return '<div class="tdWrap" id="tdWrap"><div class="tdHead">📦 '+esc(t('Wrap up the week'))+'</div>'+
-    '<p class="hint">'+esc(gpT('{n} numbers for the whole week — most are already filled in from last week.',{n:M.levels.length}))+'</p>'+
-    '<button type="button" class="btn" id="tdWrapOpen">'+esc(t('Wrap up the week'))+'</button></div>';
+  if(!S.td.wrapOpen) return '<div class="tdWrap" id="tdWrap"><div class="tdHead">'+esc(title)+'</div>'+
+    '<p class="hint">'+esc(any ? gpT('{n} numbers for the week — enter them any day. Most carry over from last week.',{n:M.levels.length}) : gpT('{n} numbers for the whole week — most are already filled in from last week.',{n:M.levels.length}))+'</p>'+
+    '<button type="button" class="btn" id="tdWrapOpen">'+esc(any ? t('Enter this week’s numbers') : t('Wrap up the week'))+'</button></div>';
   var draft=S.td.wrapDraft[key] || (S.td.wrapDraft[key]={});
   var rows=M.levels.map(function(m){ return kpiWeekRowHtml_(m, wk, entries, (data && data.prev) || {}, draft, S.me.campus, sel.dept, sel.min).replace(/data-kpiweek=/g, 'data-tdweek='); }).join('');
-  return '<div class="tdWrap open" id="tdWrap" data-tdwrapkey="'+esc(key)+'"><div class="tdHead">📦 '+esc(t('Wrap up the week'))+'</div>'+
+  return '<div class="tdWrap open" id="tdWrap" data-tdwrapkey="'+esc(key)+'"><div class="tdHead">'+esc(title)+'</div>'+
     '<p class="hint">'+esc(t('One number per week — headcounts and scores carry forward until changed; the rest is logged fresh each week.'))+'</p>'+rows+
     '<div class="btnRow"><button type="button" class="btn" id="tdWrapSave">'+esc(gpT('Save week {wk}',{wk:wk}))+'</button><button type="button" class="btn ghost" id="tdWrapClose">'+esc(t('Not now'))+'</button></div></div>';
 }
@@ -476,7 +480,7 @@ function tdInnerHtml_(sel){
   var h='';   // no heading: the tab already says Today, and the counters should need no scrolling
   var cfg=tdCfg_(sel);
   if(!can) h+='<p class="hint" id="tdReadOnly">👀 '+esc(t('You can look, but only this ministry’s own people enter its numbers.'))+'</p>';
-  else if(!M.taps.length) h+='<p class="hint" id="tdCalm">'+esc(cfg && cfg.prompt ? cfg.prompt() : M.levels.length ? t('Nothing to count day by day here. Share a win when there is one, and wrap up the week on Friday.') : t('Nothing to count day by day here. Share a win when there is one.'))+'</p>';
+  else if(!M.taps.length) h+='<p class="hint" id="tdCalm">'+esc(M.levels.length ? t('Our numbers here are for the whole week — enter them below any day. Share a win when there is one.') : cfg && cfg.prompt ? cfg.prompt() : t('Nothing to count day by day here. Share a win when there is one.'))+'</p>';   // with only weekly numbers to enter, the ministry's own tap prompt would ask for taps that aren't there
   else if(cfg && cfg.prompt) h+='<p class="hint" id="tdHow"><b class="tdPrompt" id="tdPrompt">'+esc(cfg.prompt())+'</b></p>';   // the ministry's own line, in the generic line's place
   else h+='<p class="hint" id="tdHow">'+esc(t('Tap a tile each time it happens.'))+'</p>';
   h+=tdExtrasHtml_(sel, can);

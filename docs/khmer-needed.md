@@ -7348,3 +7348,10 @@ A short line under a ministry's Scorecard, and the leader's link beside it.
 - Showing all our numbers.
 - Show all our numbers ({n} more)
 - Back to our core numbers
+
+## 156. Today: the week's numbers any day, for ministries with nothing to count daily (Nov 2026)
+
+- This week’s numbers
+- {n} numbers for the week — enter them any day. Most carry over from last week.
+- Enter this week’s numbers
+- Our numbers here are for the whole week — enter them below any day. Share a win when there is one.
