@@ -271,6 +271,7 @@ function flushPastHabits_(){
       if(hadToday) applyHabitsLocally(todayKeep);
       if(!(date in _habitPast.queue)){ delete _habitPast.local[date]; delete _habitPast.before[date]; }
       habitPastReapply_();
+      if(d.game && d.game.ok && S.me && d.game.campus===S.me.campus) S.game=d.game;   // the day streak it carries on, at once
     } else {
       if(!(date in _habitPast.queue)){ applyHabitsLocally(_habitPast.before[date]||{}, date); delete _habitPast.local[date]; delete _habitPast.before[date]; }
       showMsg(t('Not saved — check your connection and tap again.'));

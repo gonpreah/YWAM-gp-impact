@@ -2069,9 +2069,13 @@ async function saveDaily(username, pin, dateStr, payload) {
 
       The authoritative state is already in hand, so there is nothing to go and
       ask for. Two blob reads and a second PIN check saved as well. */
+  /* an earlier day marked (the habit card's "Mark an earlier day"): the week's board answers too, so the day streak it
+     carries on shows at once — not for today's taps, which are many and change no streak (opening the app counts today) */
+  let game;
+  if (dateStr < baseToday_()) { try { game = await gameBoard_(s, await getStaff_(), s.campus); } catch (e) { game = undefined; } }
   return {
     ok: true, logs: logsFor_(rows, s.id), profile: { debt: s.debt },
-    habits: habitsOf_(s), bibleDay: s.bibleDay || 0, week: null
+    habits: habitsOf_(s), bibleDay: s.bibleDay || 0, week: null, game: game || undefined
   };
 }
 
@@ -13809,10 +13813,13 @@ function gameScore_(src, people, from, today) {
   (Array.isArray(daily) ? daily : []).forEach(function (r) {
     if (!r || !ids[r.staffId]) return;
     add(r.staffId, gameDayOf_(r.updated));
-    if (!inWeek(r.date)) return;
     const hb = (r.habits && typeof r.habits === 'object') ? r.habits : {};
     const n = Object.keys(hb).filter(function (k) { return hb[k] === true || hb[k] === 1; }).length;
-    if (n) { row(r.staffId).habit[r.date] = n; add(r.staffId, r.date); }
+    /* a day with habits ticked is a day of the streak, whichever week it is in — so habits marked the next day
+       ("Mark an earlier day") carry the streak on (Nov 2026, Andrew: "continue on the streak you had previously") */
+    if (n) add(r.staffId, r.date);
+    if (!inWeek(r.date)) return;
+    if (n) row(r.staffId).habit[r.date] = n;
   });
   const wk = isoWeek_(today), yr = weekYear_(today);
   (Array.isArray(goals) ? goals : []).forEach(function (r) {
