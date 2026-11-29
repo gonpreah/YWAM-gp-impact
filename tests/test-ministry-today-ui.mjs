@@ -421,6 +421,9 @@ console.log('=== phase one: the core numbers ===');
   ok('GP Media (nothing to count day by day) has the week’s numbers on Today on a Wednesday', /This week’s numbers/.test(await txt(page, '#tdWrap')) && /any day/.test(await txt(page, '#tdCalm')), await txt(page, '#tdToday'));
   await page.click('#tdWrapOpen'); await page.waitForTimeout(300);
   ok('… and it opens on its four follower counts', (await page.$$('#tdWrap [data-tdweek]')).length === 4, (await page.$$('#tdWrap [data-tdweek]')).length);
+  await mmGo(page, 'socials'); await page.waitForTimeout(600);
+  ok('Our tools → Our socials: Facebook, Instagram, YouTube and TikTok, nothing connected yet', await page.$$eval('#socPage [data-socrow]', (r) => r.map((x) => x.getAttribute('data-socrow')).join()) === 'facebook,instagram,youtube' && /Not connected yet/.test(await txt(page, '#socPage')) && /TikTok/.test(await txt(page, '#socPage')));
+  ok('… a member sees no channel box (only the leader sets it)', !(await page.$('#socYt')));
   await ctx.close();
 }
 {

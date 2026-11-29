@@ -7355,3 +7355,31 @@ A short line under a ministry's Scorecard, and the leader's link beside it.
 - {n} numbers for the week — enter them any day. Most carry over from last week.
 - Enter this week’s numbers
 - Our numbers here are for the whole week — enter them below any day. Share a win when there is one.
+
+## 157. GP Media: Our socials — followers that come in by themselves (Nov 2026)
+
+The tool page under Our tools, and one line on the Scorecard. Facebook, Instagram, YouTube, TikTok, Netlify and the variable names stay as written.
+
+- Our socials
+- Followers come in by themselves
+- Nothing to read yet — the keys or the channel are not set.
+- That doesn’t look like a YouTube channel. Paste its link or its @name.
+- Could not load our socials.
+- Facebook, Instagram and YouTube followers come in by themselves every morning — nobody types them. TikTok is still typed on the Scorecard.
+- Not connected yet — an admin adds the Facebook page’s key.
+- Comes with the Facebook page, once the Instagram account is linked to it.
+- Not connected yet — an admin adds the YouTube key.
+- Add our channel below.
+- TikTok doesn’t let apps read followers yet — type it on the Scorecard.
+- Our YouTube channel
+- Its link or @name
+- Bringing them in…
+- Bring the numbers in now
+- Last brought in {when}.
+- A number someone typed this week is kept, not replaced.
+- For an admin: how to connect them
+- In Netlify → Site configuration → Environment variables, add:
+- a long-lived Page access token for this campus’s Facebook page (Meta for Developers → Graph API Explorer). Its Instagram must be a business or creator account linked to the page.
+- an API key from Google Cloud with the YouTube Data API v3 turned on.
+- Then redeploy. The keys never go in the app, the chat or the code.
+- Followers on Facebook, Instagram and YouTube come in by themselves from our socials. Enter the rest here.
