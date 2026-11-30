@@ -7349,6 +7349,32 @@ A short line under a ministry's Scorecard, and the leader's link beside it.
 - Show all our numbers ({n} more)
 - Back to our core numbers
 
+## 164. Support raising: one tracker for a husband and wife (Nov 2026)
+
+The card at the top of Support raising, and the two phone messages (in api.js PUSH_TEXT).
+
+- Your ministry partners, who you support each month, and what you are trusting God for. Only you and {name} see these lists.
+- Shared with {name} — you both see and change the same lists.
+- Stop sharing
+- {name} would like to keep one support tracker with you.
+- Your partners and who you support are put together in one list you both see and change. If you stop sharing later, you each keep a copy.
+- Yes, share it
+- Waiting for {name} to say yes.
+- Take it back
+- Married? Keep one tracker with your husband or wife
+- Keep one tracker with your husband or wife
+- They get a message and say yes first. Then your lists become one list you both see and change.
+- Who?
+- Choose…
+- Ask them
+- They already share a tracker with someone else.
+- You already share your tracker.
+- Choose who first.
+- Asked — they’ll get a message.
+- Your tracker is shared now.
+- Stop sharing? You each keep a copy of the lists as they are now.
+- Take back the ask?
+
 ## 162. Today: the week's numbers any day, for ministries with nothing to count daily (Nov 2026)
 
 - This week’s numbers

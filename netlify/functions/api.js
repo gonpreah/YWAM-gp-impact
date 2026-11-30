@@ -2384,7 +2384,7 @@ async function getMenteeLogs(username, pin, menteeId) {
     goals: goalsFor_(await getGoals_(), m.id),
     checkins: checkins,
     profile: { debt: m.debt },
-    support: (m.support && m.support.mentorVisible) ? supportSummary_(m.support) : null,   // totals only, and only when shared
+    support: await (async function () { const rec = supRecOf_(await getStaff_(), m); return (rec.support && rec.support.mentorVisible) ? supportSummary_(rec.support) : null; })(),   // totals only, and only when shared (a couple's shared list: its totals)
     library: { read: cleanLibRead_(m.libRead), plans: libMine_(m).plans, goal: libMine_(m).goal, quiz: libMine_(m).quiz },   // what they've read and their reading plans — never their notes
     ministry: await ministryDataFor_(m),
     trips: { trips: menteeTrips.map(tripOut_), totals: awayTotals_(menteeTrips), ptoCap: PTO_ANNUAL_CAP, holidays: holidayList_() },
@@ -6077,22 +6077,126 @@ function supportSummary_(v) {
 async function getMySupport(username, pin) {
   const s = await verifyStaff_(username, pin);
   if (!s) return { ok: false };
-  const sup = cleanSupport_(s.support);
-  return { ok: true, support: sup, summary: supportSummary_(sup), givenMonthly: supGivenMonthly_(sup), followDays: SUP_FOLLOW_DAYS };
+  return supAnswer_(s);   // their own lists, or the couple's (below)
 }
 async function saveMySupport(username, pin, support) {
   const s = await verifyStaff_(username, pin);
   if (!s) return { ok: false };
   const clean = cleanSupport_(support);
   const r = await mutateStaff_(function (rows) {
-    const i = rows.findIndex(function (x) { return x.id === s.id; });
-    if (i === -1) return { abort: true, ok: false };
-    rows[i].support = clean;
+    const me = rows.find(function (x) { return x.id === s.id; });
+    if (!me) return { abort: true, ok: false };
+    supRecOf_(rows, me).support = clean;   // shared with a husband or wife: the one list they both keep
     return { ok: true };
   });
   if (!r.ok) return r;
-  return { ok: true, support: clean, summary: supportSummary_(clean), givenMonthly: supGivenMonthly_(clean), followDays: SUP_FOLLOW_DAYS };
+  return supAnswer_(s);
 }
+/* ---------- One support tracker for a husband and wife (Nov 2026, Uriah: "for the husband and wives, for them to have a
+   shared support finance tracker, for it automatically to link across their profiles") ----------
+   One of them asks (supportShareAsk), the other says yes (supportShareAnswer). Both records then carry
+   supportLink = {with, state:'on', holder, at}: the lists live on the holder's record (the one who asked, their two lists
+   merged when the other said yes), and getMySupport / saveMySupport / the boot's totals / a mentor's totals read and write
+   that one for either of them. While asking: {with, state:'asked'} on the asker, {with, state:'invited'} on the other.
+   supportShareStop ends it — each keeps a copy of the shared lists — or takes back an ask / says no. Nothing is shared
+   until the other says yes, and nobody else sees either list. */
+function supLinkOf_(rows, s) {
+  const L = s && s.supportLink;
+  if (!L || !L.with) return null;
+  const o = rows.find(function (x) { return x.id === L.with; });
+  if (!o || o.active === false || isApplicant_(o)) return null;
+  const B = o.supportLink;
+  if (!B || B.with !== s.id) return null;
+  return { L: L, other: o, on: L.state === 'on' && B.state === 'on' };
+}
+/* the support record that is theirs to read and change: their own, or the couple's */
+function supRecOf_(rows, s) {
+  const k = supLinkOf_(rows, s);
+  if (k && k.on) { const h = rows.find(function (x) { return x.id === k.L.holder; }); if (h) return h; }
+  return s;
+}
+function supShareOut_(rows, s) {
+  const k = supLinkOf_(rows, s);
+  if (!k) return { state: 'none' };
+  return { state: k.on ? 'on' : k.L.state === 'asked' ? 'asked' : 'invited', with: { id: k.other.id, name: k.other.name || '' } };
+}
+function supMerge_(a, b) {
+  const A = cleanSupport_(a), Bs = cleanSupport_(b);
+  const key = function (x) { return String(x.name || '').toLowerCase().trim() + '|' + String(x.channel || '').toLowerCase().trim(); };
+  const add = function (list, more) { const seen = {}; list.forEach(function (x) { seen[key(x)] = 1; });
+    return list.concat(more.filter(function (x) { if (seen[key(x)]) return false; seen[key(x)] = 1; return true; })); };
+  return cleanSupport_({ goal: (A.goal || 0) + (Bs.goal || 0), partners: add(A.partners, Bs.partners), giving: add(A.giving, Bs.giving),
+    mentorVisible: A.mentorVisible || Bs.mentorVisible });
+}
+async function supAnswer_(s) {
+  const rows = await getStaff_(), me = rows.find(function (x) { return x.id === s.id; }) || s;
+  const sup = cleanSupport_(supRecOf_(rows, me).support);
+  return { ok: true, support: sup, summary: supportSummary_(sup), givenMonthly: supGivenMonthly_(sup), followDays: SUP_FOLLOW_DAYS, share: supShareOut_(rows, me) };
+}
+async function supportShareAsk(username, pin, otherId) {
+  const s = await verifyStaff_(username, pin);
+  if (!s) return { ok: false };
+  let name = '';
+  const r = await mutateStaff_(function (rows) {
+    const me = rows.find(function (x) { return x.id === s.id; });
+    const o = rows.find(function (x) { return x.id === otherId; });
+    if (!me) return { abort: true, ok: false };
+    if (!o || o.id === me.id || o.active === false || isApplicant_(o) || (o.archived && o.archived.at)) return { abort: true, ok: false, err: 'no_person' };
+    const mine = supLinkOf_(rows, me);
+    if (mine && mine.on) return { abort: true, ok: false, err: 'already_shared' };
+    const theirs = o.supportLink && o.supportLink.with && o.supportLink.with !== me.id ? supLinkOf_(rows, o) : null;
+    if (theirs) return { abort: true, ok: false, err: 'they_share' };
+    if (mine && mine.other.id !== o.id) delete mine.other.supportLink;   // an earlier ask to someone else is taken back
+    const at = new Date().toISOString();
+    me.supportLink = { with: o.id, state: 'asked', at: at };
+    o.supportLink = { with: me.id, state: 'invited', at: at };
+    name = me.name || '';
+    return { ok: true };
+  });
+  if (!r.ok) return r;
+  await pushNow_(otherId, 'supShare', { name: name }, 'teams.html?view=support');
+  return supAnswer_(s);
+}
+async function supportShareAnswer(username, pin, yes) {
+  const s = await verifyStaff_(username, pin);
+  if (!s) return { ok: false };
+  let askerId = '', name = '';
+  const r = await mutateStaff_(function (rows) {
+    const me = rows.find(function (x) { return x.id === s.id; });
+    const k = me && supLinkOf_(rows, me);
+    if (!k || k.on || k.L.state !== 'invited') return { abort: true, ok: false, err: 'no_invite' };
+    const o = k.other;
+    askerId = o.id; name = me.name || '';
+    if (!yes) { delete me.supportLink; delete o.supportLink; return { ok: true }; }
+    const at = new Date().toISOString();
+    o.support = supMerge_(o.support, me.support);   // their two lists become one, on the asker's record
+    o.supportLink = { with: me.id, state: 'on', holder: o.id, at: at };
+    me.supportLink = { with: o.id, state: 'on', holder: o.id, at: at };
+    return { ok: true };
+  });
+  if (!r.ok) return r;
+  if (yes) await pushNow_(askerId, 'supShareYes', { name: name }, 'teams.html?view=support');
+  return supAnswer_(s);
+}
+async function supportShareStop(username, pin) {
+  const s = await verifyStaff_(username, pin);
+  if (!s) return { ok: false };
+  const r = await mutateStaff_(function (rows) {
+    const me = rows.find(function (x) { return x.id === s.id; });
+    if (!me) return { abort: true, ok: false };
+    const k = supLinkOf_(rows, me);
+    if (k && k.on) {
+      const shared = cleanSupport_(supRecOf_(rows, me).support);
+      me.support = JSON.parse(JSON.stringify(shared)); k.other.support = JSON.parse(JSON.stringify(shared));   // each keeps a copy
+    }
+    if (k) delete k.other.supportLink;
+    delete me.supportLink;
+    return { ok: true };
+  });
+  if (!r.ok) return r;
+  return supAnswer_(s);
+}
+
 
 /* ==================== 360 reviews (Oct 2026) ====================
    Uriah: "an anonymous 360 peer review option that we can send to a group of our peers or
@@ -6447,6 +6551,8 @@ const PUSH_TEXT = {
   ooSet: { en: '{name} set your 1-on-1 for {when}.', km: '{name} បានកំណត់ការជួបមួយទល់មួយរបស់អ្នកនៅ {when}។' },
   ooDeclined: { en: '{name} can’t do the 1-on-1 you asked for.', km: '{name} មិនអាចជួបមួយទល់មួយដែលអ្នកបានសុំបានទេ។' },
   mentorAsk: { en: '{name} asked you to be their mentor.', km: '{name} បានសុំឲ្យអ្នកធ្វើជាគ្រូណែនាំរបស់គាត់។' },
+  supShare: { en: '{name} would like to keep one support raising tracker with you.', km: '{name} ចង់រក្សាតារាងតាមដានការរៃអង្គាសការគាំទ្រមួយជាមួយអ្នក។' },
+  supShareYes: { en: '{name} said yes — your support raising tracker is shared now.', km: '{name} បានយល់ព្រម — តារាងតាមដានការរៃអង្គាសការគាំទ្ររបស់អ្នកឥឡូវនេះបានចែករំលែកហើយ។' },
   leaveAsk: { en: '{name} asked for leave: {range}.', km: '{name} បានស្នើសុំច្បាប់៖ {range}។' },
   leaveDone: { en: 'Your leave ({range}) was {how}.', km: 'ការស្នើសុំច្បាប់របស់អ្នក ({range}) ត្រូវបាន{how}។' },
   test: { en: 'Reminders are on. You will hear from the app at the time you chose.', km: 'ការរំលឹកត្រូវបានបើក។ កម្មវិធីនឹងរំលឹកអ្នកនៅម៉ោងដែលអ្នកបានជ្រើសរើស។' }
@@ -6908,7 +7014,7 @@ async function getMyBoot(username, pin) {
     libRead: cleanLibRead_(s.libRead),
     lib: await part(async function () { return libOut_(s, staffRows || [], await readJSON('libClub', {}), await readJSON('libHl', [])); }),   // the Library together: book of the month, plans, what the campus reads
     stuMentor: deptOf_(s) === STU_LD_DEPT ? await part(function () { return stuMentorFor_(s.id); }) : null,   // students who chose them as mentor
-    supportSummary: s.support ? supportSummary_(s.support) : null,   // support raising: your own totals, for My Home's tile
+    supportSummary: await part(function () { const rec = supRecOf_(staffRows || [], s); return rec.support ? supportSummary_(rec.support) : null; }),   // support raising: your own totals (or the couple's), for My Home's tile
     game: await part(function () { return gameBoard_(s, staffRows || [], s.campus); }),   // the week's board: points, streaks, who is active
     p360: await part(function () { return p360Glance_(s); }),   // 360 reviews: waiting for my answer, a plan's quarterly review due
     reqDocs: reqDocs ? reqDocsAnswer_(reqDocs) : [],
@@ -17978,6 +18084,9 @@ const HANDLERS = {
   getKmReview: function (a) { return getKmReview(a[0], a[1]); },
   savePushSub: function (a) { return savePushSub(a[0], a[1], a[2], a[3]); },
   getMySupport: function (a) { return getMySupport(a[0], a[1]); },
+  supportShareAsk: function (a) { return supportShareAsk(a[0], a[1], a[2]); },
+  supportShareAnswer: function (a) { return supportShareAnswer(a[0], a[1], a[2]); },
+  supportShareStop: function (a) { return supportShareStop(a[0], a[1]); },
   getPrayers: function (a) { return getPrayers(a[0], a[1]); },
   savePrayer: function (a) { return savePrayer(a[0], a[1], a[2]); },
   prayedFor: function (a) { return prayedFor(a[0], a[1], a[2], !!a[3]); },

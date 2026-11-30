@@ -123,6 +123,14 @@ const call = async (fn, args) => {
   let txt = await main(page);
   ok('the page: goal, pledged, the partners', /\$600 a month pledged/.test(txt) && /Grace Church/.test(txt) && /Pastor Lee/.test(txt) && /50%/.test(txt));
   await page.screenshot({ path: OUT + '/support.png', fullPage: true });
+  /* one tracker for a husband and wife: ask Dara from the page */
+  await page.click('#supShareOpen'); await page.waitForTimeout(200);
+  ok('"Married? Keep one tracker…" opens a picker of the staff (not her own name)', await page.$$eval('#supShareWho option', (o) => o.map((x) => x.textContent).join()).then((t) => /Dara Sok/.test(t) && !/Kanha Lim/.test(t)));
+  await page.selectOption('#supShareWho', 'st3'); await page.click('#supShareAsk'); await page.waitForTimeout(700);
+  ok('… Ask them: the page says it waits for Dara, and the server holds the ask', /Waiting for Dara Sok/.test(await page.$eval('#supCouple', (e) => e.textContent)) &&
+    mem.staff.find((s) => s.id === 'st2').supportLink.state === 'asked' && mem.staff.find((s) => s.id === 'st3').supportLink.state === 'invited');
+  await page.click('#supShareStop'); await page.waitForTimeout(700);
+  ok('… Take it back: nothing shared, the link offered again', !!(await page.$('#supShareOpen')) && !mem.staff.find((s) => s.id === 'st2').supportLink && !mem.staff.find((s) => s.id === 'st3').supportLink);
   await page.click('#supAdd'); await page.waitForTimeout(200);
   await page.screenshot({ path: OUT + '/support-add.png', fullPage: true });
   ok('the new-partner form: a styled name box, a tap for where things are and how often', await page.$eval('#supName', (e) => e.type === 'text' && getComputedStyle(e).paddingLeft !== '0px') &&

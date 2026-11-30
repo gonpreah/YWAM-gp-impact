@@ -4472,6 +4472,10 @@ details.tdAlso[open] > summary::after { content:'▾'; }
 .mmPlanBody { padding:2px 0 14px; min-width:0; }
 .mmPlanSec { scroll-margin-top:70px; }
 
+/* Support raising: one tracker for a husband and wife (03-library-org.js) */
+.supCouple:not(.card) { display:flex; align-items:center; gap:8px; flex-wrap:wrap; margin:0 0 12px; font-size:14px; }
+.supCouple:not(.card) .linkbtn { width:auto; margin:0; }
+.supCouple.on { background:color-mix(in srgb, var(--accent) 8%, transparent); border-radius:10px; padding:8px 12px; }
 /* GP Media: Our socials (31-today.js) */
 .socRow{display:flex;align-items:center;gap:10px;padding:10px 0;border-bottom:1px solid var(--line)}
 .socIc{font-size:22px;width:28px;text-align:center}
