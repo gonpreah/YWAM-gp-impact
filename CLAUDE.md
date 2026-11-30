@@ -1576,6 +1576,9 @@ week strip / input: two tabs.
   [data-lwfold]`, `S.lwOpen`, "Not yet / ✓ Saved", "n · d to reach", "n in planning").
 - **Board**: "Next meeting" names the meeting day (`leadDayDate_`), not always Monday; the standing items are "Every
   meeting"; a new card's meeting date is the next meeting day.
+- **No focus areas** (Nov 2026, Andrew: "get rid of focus area"): the card form has no Focus area and Edit the board no
+  Focus areas list. The board doc still keeps `areas` and a card its `area` (nothing reads them; the server is unchanged),
+  in the campus boards and the Advisory Board's room alike.
 - tests: test-lead-roles-ui, test-lead-meeting-ui, test-ministry-tools-ui, test-lead-board-page. Khmer §150.
 
 ## The leadership meeting (teams/27-meeting.js, Nov 2026, Uriah)
