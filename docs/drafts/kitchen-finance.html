@@ -23,7 +23,9 @@ button{font:inherit;color:inherit;cursor:pointer}
 .top .sub{color:var(--onDarkFaint);font-size:14px}
 .week{display:flex;align-items:center;gap:8px;margin-top:14px}
 .week button{width:40px;height:40px;border-radius:50%;border:1px solid #4a453d;background:none;color:var(--onDark);font-size:18px}
-.week div{flex:1;text-align:center}.week b{display:block}.week small{color:var(--onDarkFaint);font-size:13px}
+.week select{flex:1;min-width:0;font:600 16px "Hanken Grotesk",sans-serif;padding:9px 10px;border-radius:12px;border:1px solid #4a453d;background:#24211c;color:var(--onDark)}
+.week button:disabled{opacity:.35}
+.thisWk{margin-top:10px;background:none;border:0;color:var(--marigold);font:600 14px "Hanken Grotesk",sans-serif;padding:4px 0;cursor:pointer}
 .sec{padding:16px;border-bottom:1px solid var(--line)}
 .sec h2{font-size:19px;display:flex;gap:8px;align-items:baseline}
 .sec h2 span{font:700 13px "Hanken Grotesk",sans-serif;background:var(--accent);color:#fff;border-radius:50%;width:22px;height:22px;display:inline-grid;place-items:center;flex:none;transform:translateY(-2px)}
@@ -109,7 +111,7 @@ button{font:inherit;color:inherit;cursor:pointer}
 <div class="wrap">
   <div class="app" id="app"></div>
   <aside class="notes">
-    <h2>Kitchen Finance — draft 6</h2>
+    <h2>Kitchen Finance — draft 7</h2>
     <p>Weekly, and built for typing in, not reports. A tool on Culinary's <b>Our tools</b>, beside Schedule.</p>
     <h3>How it works</h3>
     <ol>
@@ -117,8 +119,10 @@ button{font:inherit;color:inherit;cursor:pointer}
       <li><b>People this week.</b> The kitchen types how many eat at each meal: one number each, or day by day.</li>
       <li><b>🛒 Grocery payment.</b> The vendor adds up the week's order and sends one bill. It goes in with the vendor, bill date, amount, and whether it's paid yet.</li>
       <li><b>💵 Cash advance.</b> About $100 a week for supplies, new pans, seasoning the grocer doesn't have, and so on. You give it; the kitchen adds each thing it buys (type, amount in US$, receipt or not); then it taps <b>Hand in receipts</b> with the cash left; you check it and tap <b>Checked</b>. Types: Food, Water, Gas, Supplies, Transport / delivery, Other.</li>
-      <li><b>🌍 Foreigner food Wednesday.</b> New dishes not on the usual rota, which often need new or pricier ingredients. Its own list, separate from the cash advance, because it's often bought by whoever is cooking it: what, who bought it, amount, receipt, and whether they've been paid back. While we're trying it, none of it counts in the budget.</li>
+      <li><b>🌍 Foreigner food Wednesday.</b> New dishes not on the usual rota, which often need new or pricier ingredients. Its own list, separate from the cash advance, because it's often bought by whoever is cooking it: what, who bought it, amount and receipt. While we're trying it, none of it counts in the budget.</li>
+      <li><b>🧾 Other expenses.</b> Kitchen spending that wasn't from the cash advance (paid by the office, delivery, someone else). Same types as the advance, plus "paid how or by whom". These count towards the budget.</li>
     </ol>
+    <p>The week picker at the top opens on this week. Pick any earlier week (or next week) from the list, or use ‹ ›.</p>
     <p>Everything is typed in US dollars. For a receipt in riel the hint says to divide by 4,000.</p>
     <p>No money in here: all the kitchen's money comes in through the office.</p>
     <p>Use <b>Viewing as</b> at the top of the screen to switch between the kitchen's side and yours.</p>
@@ -143,12 +147,16 @@ const ADV_CATS = [['food','Food'],['water','Water'],['gas','Gas'],['supplies','S
 const VENDOR = 'Sokun Fresh Market';
 const W1 = new Date('2025-12-29T12:00'); // Monday of week 1 (the week holding 1 Jan 2026)
 const TODAY = '2026-11-30';
+const THIS_WK = 49; // the week holding TODAY (30 Nov 2026) — in the app this comes from the phone's date
+// "16–22 Nov", or "30 Nov – 6 Dec" across two months
+const span = w=>{const a=dayOf(w,0),z=dayOf(w,6);return a.getMonth()===z.getMonth()?`${a.getDate()}–${fmt(z)}`:`${fmt(a)} – ${fmt(z)}`};
 const flat = (b,l,d)=>({b,l,d,byDay:null});
 const item = (id,date,cat,amt,memo,rec)=>({id,date,cat,amt,memo,rec:!!rec});
 const S = {
-  wk:49, role:'kitchen', ffDish:{48:'Indian chickpea curry',49:'Mexican tacos'}, ffOpen:false,
-  ff:{48:[{id:8,date:'2026-11-25',who:'Hannah',memo:'Chickpeas, garam masala, naan flour',amt:24,rec:true,back:true}],
-      49:[{id:9,date:'2026-11-30',who:'Ben',memo:'Tortillas, avocados, limes',amt:14.5,rec:true,back:false}]}, err:'', nextId:100, cat:'food', billOpen:false,
+  wk:THIS_WK, role:'kitchen', ffDish:{48:'Indian chickpea curry',49:'Mexican tacos'}, ffOpen:false,
+  other:{48:[{id:20,date:'2026-11-26',cat:'transport',memo:'Delivery of the rice',where:'Paid by the office',amt:6,rec:true}],49:[]}, otherOpen:false, otherCat:'food',
+  ff:{48:[{id:8,date:'2026-11-25',who:'Hannah',memo:'Chickpeas, garam masala, naan flour',amt:24,rec:true}],
+      49:[{id:9,date:'2026-11-30',who:'Ben',memo:'Tortillas, avocados, limes',amt:14.5,rec:true}]}, err:'', nextId:100, cat:'food', billOpen:false,
   heads:{48:{b:52,l:64,d:58,byDay:null}, 49:flat(55,68,60)},
   bills:{48:[{id:1,vendor:VENDOR,date:'2026-11-28',amt:512.40,paid:true}], 49:[]},
   adv:{
@@ -194,19 +202,19 @@ function resultHtml(B){
 function advSpent(a){return a?a.items.reduce((s,x)=>s+x.amt,0):0}
 // Foreigner food Wednesday is listed but never counted against the budget.
 function spentOf(){const bs=S.bills[S.wk]||[], a=S.adv[S.wk];
-  const bills=bs.reduce((s,b)=>s+b.amt,0), cash=advSpent(a);
+  const bills=bs.reduce((s,b)=>s+b.amt,0), cash=advSpent(a), other=(S.other[S.wk]||[]).reduce((s,x)=>s+x.amt,0);
   const ff=(S.ff[S.wk]||[]).reduce((s,x)=>s+x.amt,0);
-  return {bills,cash,ff}}
+  return {bills,cash,other,ff}}
 
 function sumHtml(B){
-  const sp=spentOf(), spent=sp.bills+sp.cash, left=B.total-spent, pct=B.total?Math.min(100,spent/B.total*100):0;
+  const sp=spentOf(), spent=sp.bills+sp.cash+sp.other, left=B.total-spent, pct=B.total?Math.min(100,spent/B.total*100):0;
   const todayIdx=DAYS.findIndex((d,i)=>iso(dayOf(S.wk,i))===TODAY);
   const gone=todayIdx<0?(iso(dayOf(S.wk,0))<TODAY?7:0):todayIdx+1;
   return `<div id="sumBox"><div class="bar" role="img" aria-label="${Math.round(pct)}% of the week's budget spent"><i class="${spent>B.total?'over':''}" style="width:${pct}%"></i><s style="left:${gone/7*100}%"></s></div>
     <div class="three"><div><small>Spent</small><b>${usd(spent)}</b></div>
       <div class="left ${left<0?'over':''}"><small>${left<0?'Over by':'Left'}</small><b>${usd(Math.abs(left))}</b></div>
       <div><small>Budget</small><b>${usd(B.total)}</b></div></div>
-    <p class="conv">🛒 Groceries ${usd(sp.bills)} · 💵 Cash spent ${usd(sp.cash)}${sp.ff?` · 🌍 ${usd(sp.ff)} foreigner food not counted`:''}${(S.bills[S.wk]||[]).length?'':' · the grocery bill isn’t in yet'}</p></div>`;
+    <p class="conv">🛒 Groceries ${usd(sp.bills)} · 💵 Cash spent ${usd(sp.cash)} · 🧾 Other ${usd(sp.other)}${sp.ff?` · 🌍 ${usd(sp.ff)} foreigner food not counted`:''}${(S.bills[S.wk]||[]).length?'':' · the grocery bill isn’t in yet'}</p></div>`;
 }
 
 function billsHtml(){
@@ -256,13 +264,11 @@ function advHtml(){
 
 function ffHtml(){
   const it=S.ff[S.wk]||[], tot=spentOf().ff, wed=dayOf(S.wk,2), fin=S.role==='finance';
-  const owed=it.filter(x=>!x.back).reduce((s,x)=>s+x.amt,0);
   return `<div class="part ff"><div class="ph"><h3>🌍 Foreigner food Wednesday</h3><b>${usd(tot)}</b></div><div class="pb">
     <label>Dish on ${fmt(wed)}<input id="ffDish" maxlength="60" value="${esc(S.ffDish[S.wk]||'')}" placeholder="e.g. Mexican tacos"></label>
-    <div>${it.slice().reverse().map(x=>`<div class="ent"><div>${esc(x.memo||'—')}<div class="m">${fmt(new Date(x.date+'T12:00'))} · bought by ${esc(x.who)}${x.rec?'':' · <span class="warn">no receipt</span>'} · <button type="button" class="pill ${x.back?'ok':'wait'}" style="border:0" data-ffback="${x.id}" ${fin?'':'disabled'}>${x.back?'✓ Paid back':'Not paid back yet'}</button></div></div>
+    <div>${it.slice().reverse().map(x=>`<div class="ent"><div>${esc(x.memo||'—')}<div class="m">${fmt(new Date(x.date+'T12:00'))} · bought by ${esc(x.who)}${x.rec?'':' · <span class="warn">no receipt</span>'}</div></div>
       <div><div class="a">${usd(x.amt)}</div><button type="button" class="del" data-delff="${x.id}">Delete</button></div></div>`).join('')}
       ${!it.length?'<p class="conv">Nothing bought for it yet.</p>':''}</div>
-    ${owed?`<p class="conv">${usd(owed)} still to pay back.${fin?' Tap a line once it’s paid back.':''}</p>`:''}
     ${S.ffOpen?`<form id="ffF" novalidate class="itemF">
       <div class="amt"><input id="fA" inputmode="decimal" placeholder="$ amount" aria-label="Amount in US dollars"><input id="fW" maxlength="40" placeholder="Bought by" aria-label="Bought by"></div>
       <input id="fM" maxlength="80" placeholder="What (e.g. cheese, tortillas)" aria-label="What was bought">
@@ -272,14 +278,32 @@ function ffHtml(){
     :`<button type="button" class="btn ghost" id="ffOpen">＋ Add a foreigner food expense</button>`}
     <p class="conv">Separate from the cash advance: often bought by whoever is cooking it. Listed, but not counted in the week's budget while we try new meals.</p></div></div>`;
 }
+function otherHtml(){
+  const it=S.other[S.wk]||[], tot=it.reduce((s,x)=>s+x.amt,0), kitchen=S.role==='kitchen';
+  return `<div class="part"><div class="ph"><h3>🧾 Other expenses</h3><b>${usd(tot)}</b></div><div class="pb">
+    <div>${it.slice().reverse().map(x=>`<div class="ent"><div>${ADV_CATS.find(c=>c[0]===x.cat)[1]}${x.memo?` · ${esc(x.memo)}`:''}<div class="m">${fmt(new Date(x.date+'T12:00'))}${x.where?` · ${esc(x.where)}`:''}${x.rec?'':' · <span class="warn">no receipt</span>'}</div></div>
+      <div><div class="a out">−${usd(x.amt)}</div>${kitchen?`<button type="button" class="del" data-delother="${x.id}">Delete</button>`:''}</div></div>`).join('')||'<p class="conv">Nothing else this week.</p>'}</div>
+    ${!kitchen?'':S.otherOpen?`<form id="otherF" novalidate class="itemF">
+      <div class="chips">${ADV_CATS.map(([id,n])=>`<button type="button" data-ocat="${id}" class="${S.otherCat===id?'on':''}">${n}</button>`).join('')}</div>
+      <div class="amt"><input id="oA" inputmode="decimal" placeholder="$ amount" aria-label="Amount in US dollars"><input id="oM" maxlength="80" placeholder="What (optional)" aria-label="What was bought"></div>
+      <input id="oW" maxlength="60" placeholder="Paid how or by whom (optional)" aria-label="Paid how or by whom">
+      <div class="conv">In US$. Receipt in riel? Divide by ${RATE.toLocaleString()} (40,000 ៛ = $10).</div>
+      <label class="chk"><input type="checkbox" id="oR" checked> Got a receipt</label>
+      <div class="two"><button class="btn ghost" type="button" id="otherX">Cancel</button><button class="btn" type="submit">Add</button></div></form>`
+    :`<button type="button" class="btn ghost" id="otherOpen">＋ Add an other expense</button>`}
+    <p class="conv">Kitchen expenses not paid from the cash advance. These count towards the budget.</p></div></div>`;
+}
 function render(){
   const h=heads(), B=budget(h), mon=dayOf(S.wk,0), sun=dayOf(S.wk,6);
   $('#app').innerHTML=`<div class="top"><button class="back" type="button">← Our tools</button>
     <h1>Kitchen Finance</h1><div class="sub">🍲 Culinary · Siem Reap</div>
-    <div class="week"><button type="button" data-wk="-1" aria-label="Last week">‹</button><div><b>Week ${S.wk}${S.wk===49?' · this week':''}</b><small>${fmt(mon)} – ${fmt(sun)}</small></div><button type="button" data-wk="1" aria-label="Next week">›</button></div></div>
+    <div class="week"><button type="button" data-wk="-1" aria-label="Last week">‹</button>
+      <select id="wkSel" aria-label="Which week">${Array.from({length:THIS_WK+1},(_,i)=>THIS_WK+1-i).map(w=>`<option value="${w}" ${w===S.wk?'selected':''}>${w===THIS_WK?'This week':w===THIS_WK+1?'Next week':'Week '+w} · ${span(w)}</option>`).join('')}</select>
+      <button type="button" data-wk="1" aria-label="Next week" ${S.wk>=THIS_WK+1?'disabled':''}>›</button></div>
+    ${S.wk!==THIS_WK?`<button type="button" class="thisWk" id="thisWk">← Back to this week</button>`:''}</div>
     <div class="role">Viewing as <button type="button" data-role="kitchen" class="${S.role==='kitchen'?'on':''}">Kitchen</button><button type="button" data-role="finance" class="${S.role==='finance'?'on':''}">Finance (you)</button></div>
     <div class="lead">${resultHtml(B)}</div>${headsHtml(h)}
-    <div class="sec"><h2><span>2</span>Spending</h2>${sumHtml(B)}${billsHtml()}${advHtml()}${ffHtml()}</div>
+    <div class="sec"><h2><span>2</span>Spending</h2>${sumHtml(B)}${billsHtml()}${advHtml()}${ffHtml()}${otherHtml()}</div>
     <div class="sample">Sample numbers — made up for the draft. A new week starts from last week's people.</div>`;
   bindForms();
 }
@@ -294,14 +318,17 @@ function bindForms(){
   const a=S.adv[S.wk];
   if($('#itemF')) $('#itemF').onsubmit=e=>{e.preventDefault();const raw=num('#iA');
     if(!(raw>0))return fail('Type an amount above zero.','#iA');S.err='';
-    a.items.push(item(S.nextId++,S.wk===49?TODAY:iso(dayOf(S.wk,0)),S.cat,Math.round(raw*100)/100,$('#iM').value.trim(),$('#iR').checked));render();};
+    a.items.push(item(S.nextId++,S.wk===THIS_WK?TODAY:iso(dayOf(S.wk,0)),S.cat,Math.round(raw*100)/100,$('#iM').value.trim(),$('#iR').checked));render();};
   if($('#ffF')) $('#ffF').onsubmit=e=>{e.preventDefault();const v=num('#fA'),who=$('#fW').value.trim();
-    if(!(v>0))return fail('Type an amount above zero.','#fA');if(!who)return fail('Say who bought it, so they can be paid back.','#fW');S.err='';
-    (S.ff[S.wk]=S.ff[S.wk]||[]).push({id:S.nextId++,date:S.wk===49?TODAY:iso(dayOf(S.wk,2)),who,memo:$('#fM').value.trim(),amt:Math.round(v*100)/100,rec:$('#fR').checked,back:false});S.ffOpen=false;render();};
+    if(!(v>0))return fail('Type an amount above zero.','#fA');if(!who)return fail('Say who bought it.','#fW');S.err='';
+    (S.ff[S.wk]=S.ff[S.wk]||[]).push({id:S.nextId++,date:S.wk===THIS_WK?TODAY:iso(dayOf(S.wk,2)),who,memo:$('#fM').value.trim(),amt:Math.round(v*100)/100,rec:$('#fR').checked});S.ffOpen=false;render();};
   if($('#handF')) $('#handF').onsubmit=e=>{e.preventDefault();const b=num('#hB');
     if(!(b>=0))return fail('Type the cash you’re giving back (0 if none).','#hB');S.err='';a.back=b;a.status='handed';render();};
   if($('#giveF')) $('#giveF').onsubmit=e=>{e.preventDefault();const v=num('#gA');
-    if(!(v>0))return fail('Type an amount above zero.','#gA');S.err='';S.adv[S.wk]={amt:v,given:S.wk===49?TODAY:iso(dayOf(S.wk,0)),by:'Uriah',status:'out',back:null,items:[]};render();};
+    if(!(v>0))return fail('Type an amount above zero.','#gA');S.err='';S.adv[S.wk]={amt:v,given:S.wk===THIS_WK?TODAY:iso(dayOf(S.wk,0)),by:'Uriah',status:'out',back:null,items:[]};render();};
+  if($('#otherF')) $('#otherF').onsubmit=e=>{e.preventDefault();const v=num('#oA');
+    if(!(v>0))return fail('Type an amount above zero.','#oA');
+    (S.other[S.wk]=S.other[S.wk]||[]).push({id:S.nextId++,date:S.wk===THIS_WK?TODAY:iso(dayOf(S.wk,0)),cat:S.otherCat,memo:$('#oM').value.trim(),where:$('#oW').value.trim(),amt:Math.round(v*100)/100,rec:$('#oR').checked});S.otherOpen=false;render();};
   if($('#billF')) $('#billF').onsubmit=e=>{e.preventDefault();const v=num('#bA');
     if(!(v>0))return fail('Type the bill’s total.','#bA');S.err='';
     (S.bills[S.wk]=S.bills[S.wk]||[]).push({id:S.nextId++,vendor:$('#bV').value.trim()||VENDOR,date:$('#bD').value||iso(dayOf(S.wk,5)),amt:v,paid:$('#bP').checked});S.billOpen=false;render();};
@@ -311,7 +338,7 @@ const sure=(t,go)=>{if(t.dataset.sure)go();else{t.dataset.sure=1;t.textContent='
 document.addEventListener('click',e=>{
   const t=e.target.closest('button');if(!t||!$('#app').contains(t))return;
   const h=heads(), a=S.adv[S.wk];
-  if(t.dataset.wk){S.wk=Math.max(1,Math.min(52,S.wk+ +t.dataset.wk));S.err='';S.billOpen=false;S.ffOpen=false;render();}
+  if(t.dataset.wk||t.id==='thisWk'){S.wk=t.id==='thisWk'?THIS_WK:Math.max(1,Math.min(THIS_WK+1,S.wk+ +t.dataset.wk));S.otherOpen=false;S.err='';S.billOpen=false;S.ffOpen=false;render();}
   else if(t.dataset.role){S.role=t.dataset.role;S.err='';render();}
   else if(t.dataset.step){const [m,d]=t.dataset.step.split('|');h[m]=Math.max(0,(+h[m]||0)+ +d);$('#h_'+m).value=h[m];refreshBudget();}
   else if(t.id==='byDay'){
@@ -326,11 +353,15 @@ document.addEventListener('click',e=>{
   else if(t.dataset.delitem)sure(t,()=>{a.items=a.items.filter(x=>x.id!=t.dataset.delitem);render();});
   else if(t.id==='ffOpen'){S.ffOpen=true;S.err='';render();$('#fA').focus();}
   else if(t.id==='ffX'){S.ffOpen=false;S.err='';render();}
-  else if(t.dataset.ffback){const x=S.ff[S.wk].find(x=>x.id==t.dataset.ffback);x.back=!x.back;render();}
   else if(t.dataset.delff)sure(t,()=>{S.ff[S.wk]=S.ff[S.wk].filter(x=>x.id!=t.dataset.delff);render();});
+  else if(t.id==='otherOpen'){S.otherOpen=true;render();$('#oA').focus();}
+  else if(t.id==='otherX'){S.otherOpen=false;render();}
+  else if(t.dataset.ocat){S.otherCat=t.dataset.ocat;document.querySelectorAll('[data-ocat]').forEach(b=>b.classList.toggle('on',b===t));}
+  else if(t.dataset.delother)sure(t,()=>{S.other[S.wk]=S.other[S.wk].filter(x=>x.id!=t.dataset.delother);render();});
   else if(t.id==='closeAdv'){a.status='closed';a.checked=TODAY;render();}
   else if(t.id==='reopenAdv'){a.status='out';a.back=null;render();}
 });
+document.addEventListener('change',e=>{if(e.target.id==='wkSel'){S.wk=+e.target.value;S.err='';S.billOpen=false;S.ffOpen=false;S.otherOpen=false;render();}});
 document.addEventListener('input',e=>{
   if(e.target.id==='ffDish'){S.ffDish[S.wk]=e.target.value;return;}
   const t=e.target,h=heads(),v=Math.max(0,parseInt(t.value,10)||0);
