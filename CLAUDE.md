@@ -3785,6 +3785,37 @@ kept flexible: services and roles are settings, not code.
   `numbersStatus_` skips `tool:worship` rows like `tool:dts`, so "numbers due" waits on the typed Salvations.
 - tests/test-worship.mjs (server), tests/test-worship-ui.mjs. Khmer: docs/khmer-needed.md §140. sw.js SHELL v32 (with the school tool and Intercession).
 
+## Kitchen Finance — Culinary's weekly budget and spending (teams/32-kitchen.js, Nov 2026, Uriah)
+Designed with Uriah as a draft first (docs/drafts/kitchen-finance.html, published as an artifact): "not so much reporting … more
+the input and budgeting", weekly. A tab of its own on Skills Training › Culinary's My Ministry, **between Today and Our tools**
+(`kfin`, in `MM_SHELL_KEYS`; `mmTabsFor_` adds it for Culinary only, `isKitchenMin_`; the simple shell draws it as a top tab
+beside Today, never on Our tools — `kfTab`, `top==='kfin'`).
+- **The week** (`#kfWeekSel` + ‹ ›, `#kfThisWeek`): always opens on this week (`S.kf.week` '' → the server's this week); the
+  last 26 weeks and next week. Weeks are Mondays on Cambodia's calendar (`kfMonday_`), not week numbers.
+- **1. People this week → Budget this week** (`#kfBudget`, `#kfPeople`): people at breakfast, lunch and dinner (one number for
+  every day, or `#kfByDay` → a Mon–Sun grid), × `KF_RATES` (breakfast $0.50, lunch and dinner $1) on `KF_DAYS` (breakfast and
+  lunch Monday–Friday, dinner Monday–Saturday) — both from the server, so page and server can't disagree. A new week starts
+  from the last week with people (`headsSaved` false until saved). Typing repaints the budget and the bar without a redraw
+  (`kfHeadsChanged_`) and saves 700 ms later.
+- **2. Spending** (`#kfSpend`), against that budget: **Include in budget** ticks (`#kfInc`, `[data-kfinc]`: the cook's pay and
+  foreigner food; one setting for every week, `settings.inc`, **both off to start with**); the bar and Spent / Left / Budget
+  (`#kfSum`); **👩‍🍳 Cook's pay** — `KF_COOK` ($180) a month spread day by day (each day $180 ÷ the days in its month,
+  `kfCook_`; a week across two months takes a part of each) — one folded line (`#kfCook`, details); **🛒 Grocery payment**
+  (the vendor's weekly bill: vendor, date, total; the office marks it paid, `[data-kfpaid]`); **💵 Cash advance** (the office
+  gives it, ~$100 → the kitchen records each thing bought — type Food / Water / Gas / Supplies / Transport / delivery / Other
+  (`KF_CATS`), amount, what, receipt → **Hand in receipts** with the cash left → the office **✓ Checked** or **Send back**; a
+  difference shows as "$7 short"); **🌍 Foreigner food Wednesday** (the dish, and each expense with who bought it — often
+  not the kitchen, so apart from the advance); **🧾 Other expenses** at the bottom (not from the advance; counts).
+  Everything is US$ (a riel receipt ÷ 4,000, a hint only). No money in: it comes in through the office.
+- **Server** ("Kitchen Finance" in api.js): `kitchenFin:<campus>` = {settings:{inc}, weeks:{Monday: {heads, bills, adv, ff,
+  dish, other}}} via `mutateKey_`. `getKitchenFin(user, pin, week)` / `kitchenFinSave(user, pin, week, op, x)` (ops heads, bill,
+  billDel, advItem, advItemDel, advHand, other, otherDel, ff, ffDel, dish — the kitchen; billPaid, advGive, advClose,
+  advReopen — the office; inc — either), each answering the whole week with `totals`. **The kitchen** = `canLogFor_` Culinary;
+  **the office** = admins, Campus Leadership, the Finances office (`canEnterStaffDebt_`). Up to a week ahead; 160 weeks kept.
+  Nothing of it reaches the roster, the boot, getData or the Scorecard.
+- tests/test-kitchen-fin.mjs (server), tests/test-kitchen-fin-ui.mjs (the page, real api.js; `KF_SHOTS=<folder>` saves a
+  picture). Khmer: docs/khmer-needed.md §161. sw.js SHELL v38.
+
 ## Admin → Invite staff: links that let new staff straight in (Nov 2026, Andrew)
 "If I want to invite someone in the admin section … the invite link will be already pre-approved by the admin."
 Admin → ✉️ Invite staff (`groups`, `adminInviteHtml_`): campus, and if wanted department and ministry; who it's for

@@ -17606,7 +17606,170 @@ async function qrGlance_(s) {
   return keys.length ? { year: W.year, q: W.q, since: W.since, keys: keys } : null;
 }
 
+/* ==================== Kitchen Finance (Skills Training › Culinary, public/teams/32-kitchen.js) ====================
+   Nov 2026, the kitchen's weekly money: how many eat at each meal sets the week's budget (KF_RATES a person a meal,
+   on the days each meal is cooked, KF_DAYS), and the spending is typed in against it — the grocery vendor's bill(s),
+   the cash advance (given → the kitchen records what it buys → receipts and the cash left handed in → checked), and
+   other expenses. The cook's pay (KF_COOK a month, spread day by day) and foreigner food Wednesday (new dishes we
+   are trying, listed with who bought it) count only when their "Include in budget" tick is on (settings.inc, one
+   setting for every week, both off to start with). No money comes in here: the kitchen's money comes in through the office.
+   kitchenFin:<campus> = { settings: { inc: { cook, ff } }, weeks: { 'YYYY-MM-DD' (Monday): week } }, written with mutateKey_.
+   Who: the kitchen — anyone who can log for Culinary (canLogFor_: its people, its leader, the Skills Training director,
+   admins, the Finances leader); the office — admins, Campus Leadership of the campus and the Finances office
+   (canEnterStaffDebt_): it gives the advance, checks it, and marks a bill paid. Both read the week. */
+const KF_DEPT = 'Skills Training', KF_MIN = 'Culinary';
+const KF_RATES = { b: 0.5, l: 1, d: 1 };
+const KF_DAYS = { b: [0, 1, 2, 3, 4], l: [0, 1, 2, 3, 4], d: [0, 1, 2, 3, 4, 5] };   // 0 = Monday: no breakfast or lunch at the weekend, dinner Monday–Saturday
+const KF_CATS = ['food', 'water', 'gas', 'supplies', 'transport', 'other'];
+const KF_COOK = 180;   // the cook's pay a month, spread over the month day by day (each day: KF_COOK ÷ the days in its month)
+const KF_MAX = { bills: 10, items: 120, amt: 20000, heads: 2000, weeks: 160, ahead: 7 };
+function kfOffice_(s) { return !!(s && (s.isAdmin || deptOf_(s) === 'Campus Leadership' || canEnterStaffDebt_(s))); }
+function kfKitchen_(s) { return !!(s && canLogFor_(s, s.campus, KF_DEPT, KF_MIN)); }
+async function kfAuth_(username, pin) {
+  const s = await verifyStaff_(username, pin);
+  if (!s) return { out: { ok: false } };
+  const can = { kitchen: kfKitchen_(s), office: kfOffice_(s) };
+  if (!can.kitchen && !can.office) return { out: { ok: false, err: 'not_authorized' } };
+  return { s: s, campus: s.campus, can: can };
+}
+function kfMonday_(v) {
+  const d = String(v || '').slice(0, 10); if (dayNo_(d) == null) return '';
+  const n = new Date(d + 'T00:00:00Z'); n.setUTCDate(n.getUTCDate() - ((n.getUTCDay() + 6) % 7)); return n.toISOString().slice(0, 10);
+}
+function kfThisMonday_() { return kfMonday_(baseToday_()); }
+function kfMoney_(v) { const n = finiteNum_(v, 0, KF_MAX.amt); return n == null || n <= 0 ? null : Math.round(n * 100) / 100; }
+function kfId_() { return 'k' + Date.now().toString(36) + crypto.randomBytes(3).toString('hex'); }
+function kfCount_(v) { const n = finiteNum_(v, 0, KF_MAX.heads); return n == null ? 0 : Math.round(n); }
+function kfHeads_(h) {
+  h = h && typeof h === 'object' ? h : {};
+  const out = { b: kfCount_(h.b), l: kfCount_(h.l), d: kfCount_(h.d), byDay: null };
+  if (Array.isArray(h.byDay) && h.byDay.length === 7) out.byDay = h.byDay.map(function (r) { r = r && typeof r === 'object' ? r : {}; return { b: kfCount_(r.b), l: kfCount_(r.l), d: kfCount_(r.d) }; });
+  return out;
+}
+function kfFresh_() { return { heads: null, bills: [], adv: null, other: [], ff: [], dish: '' }; }
+function kfShape_(w) {
+  w = w && typeof w === 'object' ? w : {};
+  return { heads: w.heads ? kfHeads_(w.heads) : null, bills: Array.isArray(w.bills) ? w.bills : [], adv: w.adv && typeof w.adv === 'object' ? w.adv : null,
+    other: Array.isArray(w.other) ? w.other : [], ff: Array.isArray(w.ff) ? w.ff : [], dish: str_(w.dish, 60) || '' };
+}
+function kfBudget_(heads) {
+  let t = 0; if (!heads) return 0;
+  Object.keys(KF_RATES).forEach(function (m) { KF_DAYS[m].forEach(function (i) { t += (heads.byDay ? heads.byDay[i][m] : heads[m]) * KF_RATES[m]; }); });
+  return Math.round(t * 100) / 100;
+}
+/* the cook's share of a week: each day carries its month's pay ÷ the days in that month, so a week across two months
+   takes a part of each and a month's weeks add up to KF_COOK */
+function kfCook_(monday) {
+  const parts = {};
+  for (let i = 0; i < 7; i++) {
+    const day = addDays_(monday, i), ym = day.slice(0, 7), y = Number(day.slice(0, 4)), m = Number(day.slice(5, 7));
+    const inMonth = new Date(Date.UTC(y, m, 0)).getUTCDate();
+    if (!parts[ym]) parts[ym] = { month: ym, days: 0, inMonth: inMonth, amt: 0 };
+    parts[ym].days++; parts[ym].amt += KF_COOK / inMonth;
+  }
+  const list = Object.keys(parts).sort().map(function (k) { const p = parts[k]; p.amt = Math.round(p.amt * 100) / 100; return p; });
+  return { month: KF_COOK, parts: list, total: Math.round(list.reduce(function (t, p) { return t + p.amt; }, 0) * 100) / 100 };
+}
+function kfInc_(doc) { const i = (doc && doc.settings && doc.settings.inc) || {}; return { cook: i.cook === true, ff: i.ff === true }; }
+function kfOut_(a, weeks, monday, doc) {
+  const w = kfShape_(weeks[monday]);
+  const prev = Object.keys(weeks).filter(function (k) { return k < monday && weeks[k] && weeks[k].heads; }).sort().pop();
+  const heads = w.heads || (prev ? kfHeads_(weeks[prev].heads) : { b: 0, l: 0, d: 0, byDay: null });
+  const sum = function (l) { return Math.round(l.reduce(function (t, x) { return t + (Number(x.amt) || 0); }, 0) * 100) / 100; };
+  const advSpent = w.adv ? sum(w.adv.items || []) : 0;
+  const cook = kfCook_(monday), inc = kfInc_(doc);
+  return { ok: true, week: monday, thisWeek: kfThisMonday_(), can: a.can, rates: KF_RATES, days: KF_DAYS, cats: KF_CATS, cook: cook, inc: inc,
+    rec: Object.assign(w, { heads: heads, headsSaved: !!w.heads }),
+    totals: { budget: kfBudget_(heads), bills: sum(w.bills), cash: advSpent, other: sum(w.other), ff: sum(w.ff), cook: cook.total,
+      spent: Math.round((sum(w.bills) + advSpent + sum(w.other) + (inc.cook ? cook.total : 0) + (inc.ff ? sum(w.ff) : 0)) * 100) / 100 } };
+}
+async function getKitchenFin(username, pin, week) {
+  const a = await kfAuth_(username, pin); if (a.out) return a.out;
+  const monday = kfMonday_(week) || kfThisMonday_();
+  const doc = await readJSON('kitchenFin:' + a.campus, {});
+  return kfOut_(a, (doc && doc.weeks) || {}, monday, doc);
+}
+/* one change to one week; every answer is the whole week again */
+async function kitchenFinSave(username, pin, week, op, x) {
+  const a = await kfAuth_(username, pin); if (a.out) return a.out;
+  const monday = kfMonday_(week);
+  if (!monday || monday > addDays_(kfThisMonday_(), KF_MAX.ahead)) return { ok: false, err: 'bad_week' };
+  x = x && typeof x === 'object' ? x : {};
+  op = String(op || '');
+  const KITCHEN = ['heads', 'bill', 'billDel', 'advItem', 'advItemDel', 'advHand', 'other', 'otherDel', 'ff', 'ffDel', 'dish'];
+  const OFFICE = ['billPaid', 'advGive', 'advClose', 'advReopen'];
+  if (op === 'inc' ? false : KITCHEN.indexOf(op) > -1 ? !a.can.kitchen : OFFICE.indexOf(op) > -1 ? !a.can.office : true) return { ok: false, err: op && (KITCHEN.indexOf(op) > -1 || OFFICE.indexOf(op) > -1 || op === 'inc') ? 'not_authorized' : 'bad_op' };
+  const today = baseToday_(), now = new Date().toISOString(), sunday = addDays_(monday, 6);
+  const day = (today >= monday && today <= sunday) ? today : monday;   // a thing typed for another week is dated its Monday
+  const s = a.s, who = { by: s.id, byName: s.name || '' };
+  const amt = kfMoney_(x.amt), cat = KF_CATS.indexOf(x.cat) > -1 ? x.cat : 'other';
+  const res = await mutateKey_('kitchenFin:' + a.campus, {}, function (d) {
+    if (!d.weeks || typeof d.weeks !== 'object') d.weeks = {};
+    const w = d.weeks[monday] = kfShape_(d.weeks[monday] || kfFresh_());
+    const find = function (l, id) { return l.find(function (r) { return r.id === String(id || ''); }); };
+    const drop = function (k, id) { const n = w[k].length; w[k] = w[k].filter(function (r) { return r.id !== String(id || ''); }); return n !== w[k].length; };
+    const full = function (l) { return l.length >= KF_MAX.items; };
+    switch (op) {
+      case 'inc': {   // "Include in budget" — one setting for every week, both off to start with
+        if (!d.settings || typeof d.settings !== 'object') d.settings = {};
+        const cur = kfInc_(d); if (typeof x.cook === 'boolean') cur.cook = x.cook; if (typeof x.ff === 'boolean') cur.ff = x.ff;
+        d.settings.inc = cur; break; }
+      case 'heads': w.heads = kfHeads_(x); break;
+      case 'bill': {
+        if (amt == null) return { abort: true, ok: false, err: 'bad_amount' };
+        const date = dayNo_(x.date) != null ? String(x.date).slice(0, 10) : day;
+        const old = x.id ? find(w.bills, x.id) : null;
+        if (old) Object.assign(old, { vendor: str_(x.vendor, 60) || 'Grocery vendor', date: date, amt: amt, updated: now });
+        else { if (w.bills.length >= KF_MAX.bills) return { abort: true, ok: false, err: 'too_many' };
+          w.bills.push(Object.assign({ id: kfId_(), vendor: str_(x.vendor, 60) || 'Grocery vendor', date: date, amt: amt, paid: false, at: now }, who)); }
+        break; }
+      case 'billDel': if (!drop('bills', x.id)) return { abort: true, ok: false, err: 'not_found' }; break;
+      case 'billPaid': { const b = find(w.bills, x.id); if (!b) return { abort: true, ok: false, err: 'not_found' }; b.paid = !!x.paid; b.paidBy = s.id; b.paidAt = now; break; }
+      case 'advGive': {
+        if (amt == null) return { abort: true, ok: false, err: 'bad_amount' };
+        if (w.adv && (w.adv.items || []).length) { if (w.adv.status !== 'out') return { abort: true, ok: false, err: 'adv_done' }; w.adv.amt = amt; break; }
+        w.adv = { amt: amt, given: day, givenBy: s.id, givenByName: s.name || '', status: 'out', back: null, items: [], at: now }; break; }
+      case 'advItem': {
+        if (!w.adv) return { abort: true, ok: false, err: 'no_advance' };
+        if (w.adv.status !== 'out') return { abort: true, ok: false, err: 'adv_done' };
+        if (amt == null) return { abort: true, ok: false, err: 'bad_amount' };
+        if (full(w.adv.items)) return { abort: true, ok: false, err: 'too_many' };
+        w.adv.items.push(Object.assign({ id: kfId_(), date: day, cat: cat, amt: amt, memo: str_(x.memo, 80) || '', rec: x.rec !== false, at: now }, who)); break; }
+      case 'advItemDel': {
+        if (!w.adv || w.adv.status !== 'out') return { abort: true, ok: false, err: 'adv_done' };
+        const n = w.adv.items.length; w.adv.items = w.adv.items.filter(function (r) { return r.id !== String(x.id || ''); });
+        if (n === w.adv.items.length) return { abort: true, ok: false, err: 'not_found' }; break; }
+      case 'advHand': {
+        if (!w.adv || w.adv.status !== 'out') return { abort: true, ok: false, err: 'adv_done' };
+        const back = finiteNum_(x.back, 0, KF_MAX.amt); if (back == null) return { abort: true, ok: false, err: 'bad_amount' };
+        Object.assign(w.adv, { status: 'handed', back: Math.round(back * 100) / 100, handedBy: s.id, handedAt: now }); break; }
+      case 'advClose': if (!w.adv || w.adv.status !== 'handed') return { abort: true, ok: false, err: 'not_handed' };
+        Object.assign(w.adv, { status: 'closed', checked: today, checkedBy: s.id, checkedByName: s.name || '' }); break;
+      case 'advReopen': if (!w.adv || w.adv.status !== 'handed') return { abort: true, ok: false, err: 'not_handed' };
+        Object.assign(w.adv, { status: 'out', back: null }); break;
+      case 'other': {
+        if (amt == null) return { abort: true, ok: false, err: 'bad_amount' };
+        if (full(w.other)) return { abort: true, ok: false, err: 'too_many' };
+        w.other.push(Object.assign({ id: kfId_(), date: day, cat: cat, amt: amt, memo: str_(x.memo, 80) || '', where: str_(x.where, 60) || '', rec: x.rec !== false, at: now }, who)); break; }
+      case 'otherDel': if (!drop('other', x.id)) return { abort: true, ok: false, err: 'not_found' }; break;
+      case 'ff': {
+        if (amt == null) return { abort: true, ok: false, err: 'bad_amount' };
+        const buyer = str_(x.who, 40); if (!buyer) return { abort: true, ok: false, err: 'no_who' };
+        if (full(w.ff)) return { abort: true, ok: false, err: 'too_many' };
+        w.ff.push(Object.assign({ id: kfId_(), date: day, who: buyer, amt: amt, memo: str_(x.memo, 80) || '', rec: x.rec !== false, at: now }, who)); break; }
+      case 'ffDel': if (!drop('ff', x.id)) return { abort: true, ok: false, err: 'not_found' }; break;
+      case 'dish': w.dish = str_(x.text, 60) || ''; break;
+    }
+    const keys = Object.keys(d.weeks).sort(); while (keys.length > KF_MAX.weeks) delete d.weeks[keys.shift()];
+    return { ok: true, weeks: d.weeks, doc: d };
+  });
+  if (!res || res.ok === false) return res || { ok: false, err: 'busy' };
+  return kfOut_(a, res.weeks, monday, res.doc);
+}
+
 const HANDLERS = {
+  getKitchenFin: function (a) { return getKitchenFin(a[0], a[1], a[2]); },
+  kitchenFinSave: function (a) { return kitchenFinSave(a[0], a[1], a[2], a[3], a[4]); },
   getQuarterReport: function (a) { return getQuarterReport(a[0], a[1], a[2], a[3], a[4]); },
   saveQuarterStory: function (a) { return saveQuarterStory(a[0], a[1], a[2], a[3], a[4], a[5], a[6]); },
   fin2Get: function (a) { return fin2Get(a[0], a[1], a[2]); },
