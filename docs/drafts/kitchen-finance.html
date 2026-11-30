@@ -2,9 +2,9 @@
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wght@600;800&family=Hanken+Grotesk:wght@400;600;700&display=swap">
 <style>
-/* VOICE work — a money tool for the kitchen's operator, in the Impact app's own look
-   IDEA the cook's cash tin and receipt spike: what came in, what went out, what is left of the month
-   PICTURE the month's budget as one bar with a "today" mark, then every category as its own bar
+/* VOICE work — an input tool for the kitchen's operator, in the Impact app's own look
+   IDEA the cook's weekly sheet: how many we feed → what we may spend → what we spent
+   PICTURE the headcount grid that turns straight into the week's budget, then one spent/left bar
    COLOUR Impact paper #FAF6F0, ink #17150F, cobalt #1F44FF, marigold #FFB323; green in, red out
    TYPE Archivo + Hanken Grotesk (the app's Latin faces)
    LAYOUT the phone screen as the app draws it; from 900px the draft notes sit beside it */
@@ -13,281 +13,241 @@
 *{box-sizing:border-box;min-width:0}
 body{background:var(--bg);color:var(--ink);font:16px/1.5 "Hanken Grotesk",system-ui,sans-serif;overflow-x:clip;margin:0}
 .wrap{display:grid;gap:32px;max-width:1120px;margin:0 auto;padding-block:24px 48px;padding-left:max(5vw,16px,env(safe-area-inset-left,0px));padding-right:max(5vw,16px,env(safe-area-inset-right,0px))}
-@media(min-width:900px){.wrap{grid-template-columns:minmax(0,440px) minmax(0,1fr);align-items:start}.notes{position:sticky;top:24px}}
+@media(min-width:900px){.wrap{grid-template-columns:minmax(0,460px) minmax(0,1fr);align-items:start}.notes{position:sticky;top:24px}}
 h1,h2,h3{font-family:Archivo,sans-serif;letter-spacing:-.02em;line-height:1.1;margin:0}
+button{font:inherit;color:inherit;cursor:pointer}
 .app{background:var(--bg);border:1px solid var(--line);border-radius:22px;overflow:hidden}
-.top{background:var(--head);color:var(--onDark);padding:14px 16px 18px}
-.back{background:none;border:0;color:var(--onDarkFaint);font:inherit;font-size:14px;padding:0;cursor:pointer}
+.top{background:var(--head);color:var(--onDark);padding:14px 16px 16px}
+.back{background:none;border:0;color:var(--onDarkFaint);font-size:14px;padding:0}
 .top h1{font-size:26px;margin:6px 0 2px}
 .top .sub{color:var(--onDarkFaint);font-size:14px}
-.month{display:flex;align-items:center;gap:8px;margin:14px 0 10px}
-.month button{width:36px;height:36px;border-radius:50%;border:1px solid #4a453d;background:none;color:var(--onDark);font-size:18px;cursor:pointer}
-.month b{font-size:16px;flex:1;text-align:center}
-.big{display:flex;justify-content:space-between;align-items:flex-end;gap:12px;flex-wrap:wrap}
-.big .n{font-family:Archivo,sans-serif;font-size:40px;font-weight:800;letter-spacing:-.02em;line-height:1}
-.big .of{color:var(--onDarkFaint);font-size:14px}
-.meter{position:relative;height:16px;border-radius:8px;background:#3a352e;margin:14px 0 6px;overflow:visible}
-.meter i{position:absolute;inset:0 auto 0 0;border-radius:8px;background:var(--marigold)}
-.meter i.over{background:#ff7a6e}
-.meter s{position:absolute;top:-5px;bottom:-5px;width:2px;background:var(--onDark)}
-.pace{font-size:13px;color:var(--onDarkFaint)}
-.trio{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:14px}
-.trio div{background:#24211c;border-radius:12px;padding:8px 10px}
-.trio small{display:block;color:var(--onDarkFaint);font-size:12px}
-.trio b{font-size:17px;white-space:nowrap}
-.tabs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;padding:12px 12px 0}
-.tabs button{border:1px solid var(--line);background:var(--surface);color:var(--ink);border-radius:999px;padding:9px 6px;font:600 14px "Hanken Grotesk",sans-serif;cursor:pointer}
-.tabs button.on{background:var(--accent);border-color:var(--accent);color:#fff}
-.enter{display:grid;grid-template-columns:1fr 1fr;gap:8px;padding:12px}
-.enter button{border:0;border-radius:14px;padding:12px;text-align:left;font:inherit;cursor:pointer;color:var(--ink)}
-.enter .in{background:var(--inTint);box-shadow:inset 4px 0 var(--in)}
-.enter .out{background:var(--outTint);box-shadow:inset 4px 0 var(--out)}
-.enter b{display:block;font-size:15px}.enter small{color:var(--muted);font-size:13px}
-.pane{padding:4px 16px 20px}
-.pane h2{font-size:18px;margin:14px 0 8px}
-.row{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 10px;padding:10px 0;border-bottom:1px solid var(--line)}
-.row .lab{font-weight:600}.row .val{white-space:nowrap;font-variant-numeric:tabular-nums}
-.row .bar{grid-column:1/-1;height:8px;background:var(--line);border-radius:4px;position:relative}
-.row .bar i{position:absolute;inset:0 auto 0 0;border-radius:4px;background:var(--accent)}
-.row .bar i.over{background:var(--out)}.row .bar s{position:absolute;top:-3px;bottom:-3px;width:2px;background:var(--ink);opacity:.5}
-.row .note{grid-column:1/-1;font-size:13px;color:var(--muted)}
-.warn{color:var(--out);font-weight:600}
-.ent{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:2px 10px;align-items:center;padding:10px 0;border-bottom:1px solid var(--line)}
-.ent .dot{width:10px;height:10px;border-radius:50%}
-.ent .m{font-size:13px;color:var(--muted)}
-.ent .amt{font-weight:700;white-space:nowrap;font-variant-numeric:tabular-nums}
-.ent .amt.in{color:var(--in)}.ent .amt.out{color:var(--out)}
-.ent button{grid-column:3;justify-self:end;background:none;border:0;color:var(--muted);font:inherit;font-size:13px;cursor:pointer;padding:0}
-.chips{display:flex;flex-wrap:wrap;gap:6px;margin:4px 0 6px}
-.chips button{border:1px solid var(--line);background:var(--surface);color:var(--ink);border-radius:999px;padding:6px 12px;font:inherit;font-size:13px;cursor:pointer}
-.chips button.on{border-color:var(--ink);font-weight:700}
-.tick{font-size:12px;border-radius:999px;padding:1px 8px;background:var(--line);color:var(--muted);white-space:nowrap}
-.tick.ok{background:var(--inTint);color:var(--in)}
-.budget input{width:96px;font:16px inherit;padding:6px 8px;border:1px solid var(--line);border-radius:8px;background:var(--surface);color:var(--ink);text-align:right}
-.sheet{position:fixed;inset:0;background:rgba(0,0,0,.45);display:flex;align-items:flex-end;justify-content:center;z-index:10}
-.sheet form{background:var(--surface);width:min(480px,100%);border-radius:20px 20px 0 0;padding:18px 18px calc(18px + env(safe-area-inset-bottom,0px));display:grid;gap:10px;max-height:92vh;overflow:auto}
-.sheet label{display:grid;gap:4px;font-size:14px;font-weight:600}
-.sheet input,.sheet select{font:16px "Hanken Grotesk",sans-serif;padding:10px;border:1px solid var(--line);border-radius:10px;background:var(--bg);color:var(--ink);width:100%}
-.sheet .two{display:grid;grid-template-columns:1fr 1fr;gap:10px}
-.sheet .chk{display:flex;gap:8px;align-items:center;font-weight:400}.sheet .chk input{width:20px;height:20px}
-.sheet .go{border:0;border-radius:12px;padding:13px;font:700 16px "Hanken Grotesk",sans-serif;color:#fff;cursor:pointer}
-.sheet .cancel{border:0;background:none;color:var(--muted);font:inherit;cursor:pointer;padding:8px}
+.week{display:flex;align-items:center;gap:8px;margin-top:14px}
+.week button{width:40px;height:40px;border-radius:50%;border:1px solid #4a453d;background:none;color:var(--onDark);font-size:18px}
+.week div{flex:1;text-align:center}.week b{display:block}.week small{color:var(--onDarkFaint);font-size:13px}
+.sec{padding:16px;border-bottom:1px solid var(--line)}
+.sec h2{font-size:19px;display:flex;gap:8px;align-items:baseline}
+.sec h2 span{font:700 13px "Hanken Grotesk",sans-serif;background:var(--accent);color:#fff;border-radius:50%;width:22px;height:22px;display:inline-grid;place-items:center;flex:none;transform:translateY(-2px)}
+.hint{font-size:14px;color:var(--muted);margin:4px 0 10px}
+.meal{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:6px 10px;padding:10px 0;border-top:1px solid var(--line)}
+.meal .lab b{display:block}.meal .lab small{color:var(--muted);font-size:13px}
+.step{display:flex;align-items:center;border:1px solid var(--line);border-radius:12px;background:var(--surface);overflow:hidden}
+.step button{width:44px;height:44px;border:0;background:none;font-size:20px}
+.step input{width:56px;height:44px;border:0;text-align:center;font:700 18px "Hanken Grotesk",sans-serif;background:none;color:var(--ink);font-variant-numeric:tabular-nums}
+.toggle{margin-top:10px;background:none;border:0;color:var(--accent);font-weight:600;padding:6px 0}
+.gridw{overflow-x:auto;margin-top:8px}
+.grid{border-collapse:collapse;width:100%;font-size:14px}
+.grid th{font-weight:600;color:var(--muted);padding:4px 2px;font-size:13px}
+.grid td{padding:3px 2px;text-align:center}
+.grid td:first-child,.grid th:first-child{text-align:left;font-weight:600;color:var(--ink)}
+.grid input{width:100%;max-width:52px;height:38px;border:1px solid var(--line);border-radius:8px;text-align:center;font:600 16px "Hanken Grotesk",sans-serif;background:var(--surface);color:var(--ink)}
+.grid tr.today td:first-child{color:var(--accent)}
+.result{margin-top:14px;background:var(--head);color:var(--onDark);border-radius:16px;padding:14px 16px}
+.result .n{font-family:Archivo,sans-serif;font-size:38px;font-weight:800;line-height:1;letter-spacing:-.02em}
+.result small{color:var(--onDarkFaint);font-size:14px}
+.sum{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:2px 10px;margin-top:12px;font-size:14px;font-variant-numeric:tabular-nums}
+.sum span:nth-child(3n){text-align:right;font-weight:700;color:var(--onDark)}
+.sum span{color:var(--onDarkFaint)}
+.bar{height:14px;border-radius:7px;background:var(--line);position:relative;margin:12px 0 6px}
+.bar i{position:absolute;inset:0 auto 0 0;border-radius:7px;background:var(--marigold)}
+.bar i.over{background:var(--out)}
+.bar s{position:absolute;top:-4px;bottom:-4px;width:2px;background:var(--ink)}
+.three{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;font-variant-numeric:tabular-nums}
+.three b{font-size:22px;display:block;white-space:nowrap}.three small{color:var(--muted);font-size:13px}
+.three .left b{color:var(--in)}.three .left.over b{color:var(--out)}
+.form{margin-top:14px;background:var(--surface);border:1px solid var(--line);border-radius:16px;padding:14px;display:grid;gap:10px}
+.seg{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+.seg button{border:1px solid var(--line);background:var(--bg);border-radius:10px;padding:9px;font-weight:600}
+.seg button.on.out{background:var(--out);border-color:var(--out);color:#fff}
+.seg button.on.in{background:var(--in);border-color:var(--in);color:#fff}
+.amt{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px}
+.form input,.form select{font:16px "Hanken Grotesk",sans-serif;padding:11px;border:1px solid var(--line);border-radius:10px;background:var(--bg);color:var(--ink);width:100%}
+.form label{display:grid;gap:4px;font-size:14px;font-weight:600}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chips button{border:1px solid var(--line);background:var(--bg);border-radius:999px;padding:7px 12px;font-size:14px}
+.chips button.on{border-color:var(--ink);background:var(--ink);color:var(--bg);font-weight:600}
+.chk{display:flex!important;gap:8px;align-items:center;font-weight:400!important}.chk input{width:20px;height:20px}
+.go{border:0;border-radius:12px;padding:13px;font-weight:700;color:#fff;background:var(--out)}
+.go.in{background:var(--in)}
 .conv{font-size:13px;color:var(--muted)}
+.warn{color:var(--out);font-size:14px;font-weight:600}
+.ent{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 10px;padding:10px 0;border-top:1px solid var(--line)}
+.ent .m{font-size:13px;color:var(--muted)}
+.ent .a{font-weight:700;white-space:nowrap;font-variant-numeric:tabular-nums;text-align:right}
+.ent .a.in{color:var(--in)}.ent .a.out{color:var(--out)}
+.ent .del{background:none;border:0;color:var(--muted);font-size:13px;padding:0;text-align:right}
+.cats{display:grid;gap:6px;margin-top:6px}
+.cats div{display:grid;grid-template-columns:minmax(0,1fr) auto;font-size:14px}
+.cats span:last-child{font-variant-numeric:tabular-nums;white-space:nowrap}
+.sample{font-size:13px;color:var(--muted);text-align:center;padding:14px 16px}
 .notes{background:var(--surface);border:1px solid var(--line);border-radius:18px;padding:20px 22px}
 .notes h2{font-size:24px;margin-bottom:6px}.notes h3{font-size:16px;margin:18px 0 4px}
-.notes p,.notes li{font-size:15px;color:var(--ink)}.notes ul{padding-left:20px;margin:4px 0}
-.notes .q li{margin-bottom:6px}
-.sample{font-size:13px;color:var(--muted);text-align:center;padding:0 16px 16px}
+.notes p,.notes li{font-size:15px}.notes ul,.notes ol{padding-left:20px;margin:4px 0}.notes li{margin-bottom:5px}
 </style>
 
 <div class="wrap">
   <div class="app" id="app"></div>
   <aside class="notes">
-    <h2>Kitchen Finance — draft</h2>
-    <p>A new tool on Culinary's <b>Our tools</b>, beside Schedule. The kitchen's operator types each payment as it happens; the page keeps the month's budget in view so they can see what is left before the next market run.</p>
-    <h3>What it does</h3>
-    <ul>
-      <li><b>Money in</b> by source: the base's food budget from the Finances office, team and guest meals (Hospitality), staff and student meal fees, donations.</li>
-      <li><b>Money out</b> by category, in dollars or riel (riel is turned into dollars at the rate on the form, since the market takes riel).</li>
-      <li><b>Budget</b> per category each month, set by the Culinary leader; the operator sees it, spent and left, with a line for how far through the month we are.</li>
-      <li><b>Cost per meal</b> = spent ÷ People Cooked For, the number Culinary already logs on its Scorecard.</li>
-      <li>Receipt ticks: "have a receipt" and "given to the office", like GPDTS's finances, so the Finances office can chase what is missing.</li>
-    </ul>
-    <h3>Questions for the kitchen and Finances office</h3>
-    <ol class="q">
-      <li>Who is "the operator" — one person per campus, or everyone on the Culinary team?</li>
-      <li>Are these the right categories and sources? What would you add or rename?</li>
-      <li>Is the budget monthly, or set per quarter?</li>
-      <li>Should team and guest meal money come in by itself from SR Hospitality bookings?</li>
-      <li>Who else sees it: the Finances office, Campus Leadership, the Skills Training director?</li>
-      <li>Do you keep a petty-cash float to count each week?</li>
+    <h2>Kitchen Finance — draft 2</h2>
+    <p>Weekly, and built for typing in, not reports. A tool on Culinary's <b>Our tools</b>, beside Schedule.</p>
+    <h3>How it works</h3>
+    <ol>
+      <li><b>People this week.</b> The operator types how many people eat breakfast, lunch and dinner. It's one number each, the same every day; "Numbers change by day" opens a day-by-day grid instead.</li>
+      <li><b>The week's budget comes from that.</b> Breakfast $0.50 a person, lunch $1, dinner $1. For example, 60 people at every meal for 7 days = $210 + $420 + $420 = $1,050.</li>
+      <li><b>Spending.</b> Each payment goes in as it happens (amount in dollars or riel, category, what it was for, receipt). Spent and left update straight away. Money that comes in, like a team's meal payment, uses the same form.</li>
     </ol>
-    <p class="conv">Nothing here is saved — this is a draft to try. All names and numbers are made up.</p>
+    <h3>Questions</h3>
+    <ol>
+      <li>Should a week run Monday to Sunday, like the rest of the app?</li>
+      <li>Who can change the $0.50 / $1 / $1 rates? Only the Culinary leader, or the Finances office?</li>
+      <li>Does money left at the end of a week roll on to the next week?</li>
+      <li>Are these the right spending categories?</li>
+      <li>Should the people numbers also fill Culinary's "People Cooked For" on the Scorecard, so it's typed once?</li>
+    </ol>
+    <p class="conv">Nothing here is saved. Names and amounts are made up.</p>
   </aside>
 </div>
-<div id="sheetRoot"></div>
 
 <script>
 {
 const RATE = 4100;
-const OUT = [
-  {id:'rice', name:'Rice & dry goods', c:'#b07a1f'},
-  {id:'meat', name:'Meat & fish', c:'#c0362c'},
-  {id:'veg', name:'Vegetables & fruit', c:'#2f8a4a'},
-  {id:'gas', name:'Gas & drinking water', c:'#1F44FF'},
-  {id:'clean', name:'Cleaning & supplies', c:'#7a5cc7'},
-  {id:'equip', name:'Equipment & repairs', c:'#5e574c'},
-  {id:'event', name:'Events & special meals', c:'#d4890a'}
-];
-const IN = [
-  {id:'base', name:'Base food budget (Finances office)'},
-  {id:'hosp', name:'Team & guest meals'},
-  {id:'fees', name:'Staff & student meal fees'},
-  {id:'gift', name:'Donations'},
-  {id:'other', name:'Other'}
-];
+const MEALS = [{id:'b',name:'Breakfast',price:.5},{id:'l',name:'Lunch',price:1},{id:'d',name:'Dinner',price:1}];
+const DAYS = ['Mon','Tue','Wed','Thu','Fri','Sat','Sun'];
+const CATS = [['rice','Rice & dry goods'],['meat','Meat & fish'],['veg','Vegetables & fruit'],['gas','Gas & water'],['clean','Cleaning'],['other','Other']];
+const SRC = [['hosp','Team & guest meals'],['fees','Meal fees'],['office','Finances office'],['gift','Donation']];
+const W1 = new Date('2025-12-29T12:00'); // Monday of week 1 (the week holding 1 Jan 2026)
+const TODAY = '2026-11-30';
+const flat = (b,l,d)=>({b,l,d,byDay:null});
 const S = {
-  ym:'2026-11', tab:'over', filter:'all', today:'2026-11-30', meals:{'2026-11':4180,'2026-10':4410},
-  budget:{rice:600, meat:900, veg:450, gas:220, clean:120, equip:150, event:200},
-  plan:{base:1800, hosp:600, fees:350, gift:0, other:0},
+  wk:49, byDayOpen:false,
+  heads:{48:{b:52,l:64,d:58,byDay:null}, 49:flat(55,68,60)},
   entries:[
-    ['2026-11-01','in','base',1800,'November food budget','Office'],
-    ['2026-11-02','out','rice',212,'Rice 4 sacks, oil, sugar','Sokha',1,1],
-    ['2026-11-03','out','meat',96.5,'Chicken & pork, Psar Leu','Sokha',1,1],
-    ['2026-11-03','out','veg',41,'Morning glory, cabbage, bananas','Chanthy',1,1],
-    ['2026-11-05','out','gas',38,'2 gas tanks','Sokha',1,1],
-    ['2026-11-07','in','hosp',420,'YWAM Nelson team, 7 days','Hospitality'],
-    ['2026-11-08','out','meat',134,'Fish & beef for the team','Chanthy',1,1],
-    ['2026-11-10','out','veg',58.25,'Vegetables, week 2','Chanthy',1,0],
-    ['2026-11-12','out','clean',27,'Dish soap, sponges, bin bags','Sokha',1,1],
-    ['2026-11-14','in','fees',180,'Staff meal fees, first half','Office'],
-    ['2026-11-15','out','meat',188,'Pork & eggs, two weeks','Sokha',1,0],
-    ['2026-11-17','out','equip',65,'Fixed the rice cooker','Vannak',1,1],
-    ['2026-11-18','out','rice',140,'Rice 3 sacks, noodles','Sokha',0,0],
-    ['2026-11-20','out','event',96,'Thanksgiving dinner extras','Chanthy',1,1],
-    ['2026-11-21','out','veg',63,'Vegetables, week 3','Chanthy',1,0],
-    ['2026-11-22','in','gift',150,'Gift for the kitchen','Office'],
-    ['2026-11-24','out','meat',176,'Chicken, fish','Sokha',1,0],
-    ['2026-11-25','out','gas',41,'2 gas tanks, water','Sokha',1,0],
-    ['2026-11-26','out','veg',52,'Vegetables, week 4','Chanthy',0,0],
-    ['2026-11-28','in','fees',165,'Staff meal fees, second half','Office'],
-    ['2026-11-28','out','meat',122,'Beef for Sunday','Sokha',1,0],
-    ['2026-10-02','in','base',1800,'October food budget','Office'],
-    ['2026-10-04','out','meat',760,'October meat (total)','Sokha',1,1],
-    ['2026-10-04','out','rice',540,'October dry goods (total)','Sokha',1,1],
-    ['2026-10-04','out','veg',410,'October vegetables (total)','Chanthy',1,1]
-  ].map((e,i)=>({id:i+1,date:e[0],kind:e[1],cat:e[2],amt:e[3],memo:e[4],who:e[5],rec:!!e[6],office:!!e[7]})),
-  form:null, nextId:100
+    [48,'2026-11-23','out','rice',212,'Rice 4 sacks, oil, sugar','Sokha',1],
+    [48,'2026-11-23','out','meat',190,'Chicken & pork, Psar Leu','Sokha',1],
+    [48,'2026-11-24','out','veg',61,'Vegetables','Chanthy',1],
+    [48,'2026-11-25','out','gas',38,'2 gas tanks','Sokha',1],
+    [48,'2026-11-26','in','hosp',140,'YWAM Nelson team, 4 days','Hospitality',0],
+    [48,'2026-11-27','out','meat',176,'Fish & beef','Chanthy',0],
+    [48,'2026-11-28','out','veg',54,'Vegetables','Chanthy',1],
+    [49,'2026-11-30','out','meat',148,'Pork & eggs','Sokha',1],
+    [49,'2026-11-30','out','veg',42.75,'Morning glory, cabbage, bananas','Chanthy',1,175000]
+  ].map((e,i)=>({id:i+1,wk:e[0],date:e[1],kind:e[2],cat:e[3],amt:e[4],memo:e[5],who:e[6],rec:!!e[7],khr:e[8]||0})),
+  f:{kind:'out',cat:'veg',cur:'usd'}, nextId:100, err:''
 };
 const $ = s=>document.querySelector(s);
 const esc = s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const usd = n=>(n<0?'−':'')+'$'+Math.abs(n).toLocaleString('en-US',{minimumFractionDigits:Math.abs(n)%1?2:0,maximumFractionDigits:2});
-const catOf = id=>OUT.find(c=>c.id===id)||IN.find(c=>c.id===id)||{name:id};
-const monthName = ym=>new Date(ym+'-15').toLocaleDateString('en-GB',{month:'long',year:'numeric'});
-const dayName = d=>new Date(d+'T12:00').toLocaleDateString('en-GB',{weekday:'short',day:'numeric',month:'short'});
-const shiftYm = (ym,n)=>{const d=new Date(ym+'-15');d.setMonth(d.getMonth()+n);return d.toISOString().slice(0,7)};
+const usd = n=>'$'+n.toLocaleString('en-US',{minimumFractionDigits:n%1?2:0,maximumFractionDigits:2});
+const dayOf = (wk,i)=>{const d=new Date(W1);d.setDate(d.getDate()+(wk-1)*7+i);return d};
+const iso = d=>d.toISOString().slice(0,10);
+const fmt = d=>d.toLocaleDateString('en-GB',{day:'numeric',month:'short'});
 
-function month(){
-  const es = S.entries.filter(e=>e.date.startsWith(S.ym));
-  const out = es.filter(e=>e.kind==='out'), inn = es.filter(e=>e.kind==='in');
-  const spent = out.reduce((a,e)=>a+e.amt,0), got = inn.reduce((a,e)=>a+e.amt,0);
-  const budget = OUT.reduce((a,c)=>a+(+S.budget[c.id]||0),0);
-  const [y,m] = S.ym.split('-').map(Number), days = new Date(y,m,0).getDate();
-  const gone = S.ym<S.today.slice(0,7)?days:S.ym>S.today.slice(0,7)?0:+S.today.slice(8);
-  const byCat = id=>out.filter(e=>e.cat===id).reduce((a,e)=>a+e.amt,0);
-  const bySrc = id=>inn.filter(e=>e.cat===id).reduce((a,e)=>a+e.amt,0);
-  return {es,spent,got,budget,days,gone,byCat,bySrc,meals:S.meals[S.ym]||0,
-    noRec:out.filter(e=>!e.rec).length, notOffice:out.filter(e=>e.rec&&!e.office).length};
+function heads(){
+  if(!S.heads[S.wk]){const prev=S.heads[S.wk-1]; S.heads[S.wk]=prev?JSON.parse(JSON.stringify(prev)):flat(0,0,0);}
+  return S.heads[S.wk];
+}
+function count(h,m,i){return h.byDay?(+h.byDay[i][m]||0):(+h[m]||0)}
+function budget(h){
+  const per=MEALS.map(m=>{let n=0;for(let i=0;i<7;i++)n+=count(h,m.id,i);return {m,n,cost:n*m.price}});
+  return {per,total:per.reduce((a,x)=>a+x.cost,0)};
 }
 
-function heroHtml(M){
-  const left = M.budget-M.spent, pct = M.budget?Math.min(100,M.spent/M.budget*100):0, tpct = M.gone/M.days*100;
-  const ahead = pct - tpct;
-  const paceTxt = M.gone===0 ? 'This month hasn’t started yet.' :
-    `${M.gone} of ${M.days} days gone · ${Math.round(pct)}% of the budget spent` + (ahead>10?' — spending is running ahead':'');
-  return `<div class="top">
-    <button class="back" type="button">← Our tools</button>
-    <h1>Kitchen Finance</h1><div class="sub">🍲 Culinary · Siem Reap</div>
-    <div class="month"><button type="button" data-ym="-1" aria-label="Last month">‹</button><b>${monthName(S.ym)}</b><button type="button" data-ym="1" aria-label="Next month">›</button></div>
-    <div class="big"><div><div class="of">${left<0?'Over budget by':'Left to spend'}</div><div class="n">${usd(Math.abs(left))}</div></div><div class="of">of ${usd(M.budget)} budget</div></div>
-    <div class="meter" role="img" aria-label="${Math.round(pct)}% spent, ${Math.round(tpct)}% of the month gone"><i class="${M.spent>M.budget?'over':''}" style="width:${pct}%"></i><s style="left:${tpct}%"></s></div>
-    <div class="pace">${paceTxt}</div>
-    <div class="trio">
-      <div><small>Came in</small><b>${usd(M.got)}</b></div>
-      <div><small>Went out</small><b>${usd(M.spent)}</b></div>
-      <div><small>Cost a meal</small><b>${M.meals?usd(Math.round(M.spent/M.meals*100)/100):'–'}</b></div>
-    </div>
+function headsHtml(h){
+  const flatRows = MEALS.map(m=>`<div class="meal"><div class="lab"><b>${m.name}</b><small>${usd(m.price)} a person · × 7 days</small></div>
+    <div class="step"><button type="button" data-step="${m.id}|-1" aria-label="One fewer at ${m.name}">−</button><input id="h_${m.id}" inputmode="numeric" data-head="${m.id}" value="${h[m.id]}" aria-label="People at ${m.name}"><button type="button" data-step="${m.id}|1" aria-label="One more at ${m.name}">＋</button></div></div>`).join('');
+  const grid = !h.byDay ? '' : `<div class="gridw"><table class="grid"><thead><tr><th></th>${MEALS.map(m=>`<th>${m.name}</th>`).join('')}</tr></thead><tbody>
+    ${DAYS.map((d,i)=>`<tr class="${iso(dayOf(S.wk,i))===TODAY?'today':''}"><td>${d} ${dayOf(S.wk,i).getDate()}</td>${MEALS.map(m=>`<td><input inputmode="numeric" data-cell="${i}|${m.id}" value="${h.byDay[i][m.id]}" aria-label="${m.name} ${d}"></td>`).join('')}</tr>`).join('')}
+  </tbody></table></div>`;
+  return `<div class="sec"><h2><span>1</span>People this week</h2>
+    <p class="hint">How many eat at each meal. ${h.byDay?'Type each day.':'The same number every day.'}</p>
+    ${h.byDay?grid:flatRows}
+    <button type="button" class="toggle" id="byDay">${h.byDay?'← Same number every day':'Numbers change by day →'}</button>
+    ${resultHtml(budget(h))}</div>`;
+}
+function resultHtml(B){
+  return `<div class="result"><small>Budget this week</small><div class="n">${usd(B.total)}</div>
+    <div class="sum">${B.per.map(x=>`<span>${x.m.name}</span><span>${x.n.toLocaleString()} meals × ${usd(x.m.price)}</span><span>${usd(x.cost)}</span>`).join('')}</div></div>`;
+}
+
+function spendHtml(B){
+  const es=S.entries.filter(e=>e.wk===S.wk).sort((a,b)=>b.date.localeCompare(a.date)||b.id-a.id);
+  const spent=es.filter(e=>e.kind==='out').reduce((a,e)=>a+e.amt,0), got=es.filter(e=>e.kind==='in').reduce((a,e)=>a+e.amt,0);
+  const avail=B.total+got, left=avail-spent, pct=avail?Math.min(100,spent/avail*100):0;
+  const todayIdx=DAYS.findIndex((d,i)=>iso(dayOf(S.wk,i))===TODAY);
+  const gone=todayIdx<0?(iso(dayOf(S.wk,0))<TODAY?7:0):todayIdx+1;
+  const F=S.f, list=F.kind==='out'?CATS:SRC;
+  if(!list.some(c=>c[0]===F.cat))F.cat=list[0][0];
+  const byCat=CATS.map(([id,n])=>[n,es.filter(e=>e.kind==='out'&&e.cat===id).reduce((a,e)=>a+e.amt,0)]).filter(x=>x[1]);
+  return `<div class="sec"><h2><span>2</span>Spending</h2>
+    <div class="bar" role="img" aria-label="${Math.round(pct)}% of the week's money spent"><i class="${spent>avail?'over':''}" style="width:${pct}%"></i><s style="left:${gone/7*100}%"></s></div>
+    <div class="three"><div><small>Spent</small><b>${usd(spent)}</b></div>
+      <div class="left ${left<0?'over':''}"><small>${left<0?'Over by':'Left'}</small><b>${usd(Math.abs(left))}</b></div>
+      <div><small>Budget${got?' + in':''}</small><b>${usd(avail)}</b></div></div>
+    <p class="conv">${gone?`Day ${gone} of 7`:'This week hasn’t started'}${got?` · ${usd(got)} came in this week and is added to what you can spend`:''}</p>
+
+    <form class="form" id="f" novalidate>
+      <div class="seg"><button type="button" data-kind="out" class="out ${F.kind==='out'?'on':''}">－ Money out</button><button type="button" data-kind="in" class="in ${F.kind==='in'?'on':''}">＋ Money in</button></div>
+      <div class="amt"><input id="fAmt" inputmode="decimal" placeholder="Amount" aria-label="Amount">
+        <select id="fCur" aria-label="Currency"><option value="usd" ${F.cur==='usd'?'selected':''}>US$</option><option value="khr" ${F.cur==='khr'?'selected':''}>Riel ៛</option></select></div>
+      <div class="conv" id="fConv">${F.cur==='khr'?'':'Riel is counted at '+RATE.toLocaleString()+' ៛ to the dollar.'}</div>
+      <div class="chips">${list.map(([id,n])=>`<button type="button" data-cat="${id}" class="${F.cat===id?'on':''}">${n}</button>`).join('')}</div>
+      <input id="fMemo" maxlength="80" placeholder="${F.kind==='out'?'What for (e.g. vegetables, Psar Leu)':'From whom (e.g. team name)'}" aria-label="What for">
+      ${F.kind==='out'?'<label class="chk"><input type="checkbox" id="fRec" checked> I have a receipt</label>':''}
+      ${S.err?`<p class="warn">${S.err}</p>`:''}
+      <button class="go ${F.kind}" type="submit">Save</button>
+    </form>
+    ${byCat.length?`<h3 style="font-size:16px;margin-top:16px">By category</h3><div class="cats">${byCat.map(([n,v])=>`<div><span>${n}</span><span>${usd(v)}</span></div>`).join('')}</div>`:''}
+    <h3 style="font-size:16px;margin:16px 0 4px">This week's entries</h3>
+    ${es.length?es.map(e=>{const n=(e.kind==='out'?CATS:SRC).find(c=>c[0]===e.cat)[1];return `<div class="ent"><div>${esc(e.memo||n)}<div class="m">${fmt(new Date(e.date+'T12:00'))} · ${n} · ${esc(e.who)}${e.khr?` · ${e.khr.toLocaleString()} ៛`:''}${e.kind==='out'&&!e.rec?' · no receipt':''}</div></div>
+      <div><div class="a ${e.kind}">${e.kind==='in'?'+':'−'}${usd(e.amt)}</div><button type="button" class="del" data-del="${e.id}">Delete</button></div></div>`}).join(''):'<p class="conv">Nothing typed in yet this week.</p>'}
   </div>`;
 }
 
-function overHtml(M){
-  const rows = OUT.map(c=>{
-    const b=+S.budget[c.id]||0, s=M.byCat(c.id), p=b?Math.min(100,s/b*100):(s?100:0);
-    return `<div class="row"><span class="lab">${esc(c.name)}</span><span class="val">${usd(s)} <span style="color:var(--muted)">/ ${usd(b)}</span></span>
-      <div class="bar"><i class="${s>b?'over':''}" style="width:${p}%;${s>b?'':'background:'+c.c}"></i><s style="left:${M.gone/M.days*100}%"></s></div>
-      ${s>b?`<span class="note warn">${usd(s-b)} over</span>`:`<span class="note">${usd(b-s)} left</span>`}</div>`;
-  }).join('');
-  const flags = (M.noRec||M.notOffice)?`<h2>Receipts</h2><div class="row"><span class="lab">🧾 ${M.noRec} with no receipt · ${M.notOffice} not yet given to the office</span></div>`:'';
-  return `<h2>Where it went</h2>${rows}
-    <p class="conv">The thin line on each bar is today: a bar past it is spending faster than the month.</p>
-    <h2>Where it came from</h2>${IN.filter(c=>S.plan[c.id]||M.bySrc(c.id)).map(c=>`<div class="row"><span class="lab">${esc(c.name)}</span><span class="val">${usd(M.bySrc(c.id))} <span style="color:var(--muted)">/ ${usd(S.plan[c.id]||0)} expected</span></span></div>`).join('')}
-    ${flags}`;
-}
-
-function listHtml(M){
-  const f=S.filter, es=M.es.filter(e=>f==='all'||e.kind===f||(f==='norec'&&e.kind==='out'&&(!e.rec||!e.office))).sort((a,b)=>b.date.localeCompare(a.date)||b.id-a.id);
-  const chip=(k,t)=>`<button type="button" data-f="${k}" class="${f===k?'on':''}">${t}</button>`;
-  return `<h2>Every entry</h2><div class="chips">${chip('all','All')}${chip('in','Money in')}${chip('out','Money out')}${chip('norec','Receipts to chase')}</div>
-  ${es.length?es.map(e=>{const c=catOf(e.cat);return `<div class="ent"><span class="dot" style="background:${e.kind==='in'?'var(--in)':c.c}"></span>
-    <div><div>${esc(e.memo||c.name)}</div><div class="m">${dayName(e.date)} · ${esc(c.name)} · ${esc(e.who)}${e.khr?` · ${e.khr.toLocaleString()}៛`:''}</div></div>
-    <span class="amt ${e.kind}">${e.kind==='in'?'+':'−'}${usd(e.amt)}</span>
-    ${e.kind==='out'?`<span style="grid-column:2" class="m"><span class="tick ${e.rec?'ok':''}">${e.rec?'✓ Receipt':'No receipt'}</span> <button type="button" data-office="${e.id}" class="tick ${e.office?'ok':''}" style="border:0">${e.office?'✓ Given to office':'Give to office'}</button></span>`:''}
-    <button type="button" data-del="${e.id}">Delete</button></div>`}).join(''):'<p class="conv">Nothing here for this month yet.</p>'}`;
-}
-
-function budgetHtml(){
-  const tot = OUT.reduce((a,c)=>a+(+S.budget[c.id]||0),0), inTot = IN.reduce((a,c)=>a+(+S.plan[c.id]||0),0);
-  return `<div class="budget"><h2>Spending budget a month</h2><p class="conv">Set by the Culinary leader. The operator sees it on every page.</p>
-  ${OUT.map(c=>`<div class="row"><label class="lab" for="b_${c.id}">${esc(c.name)}</label><span class="val">$ <input id="b_${c.id}" inputmode="decimal" data-b="${c.id}" value="${S.budget[c.id]}"></span></div>`).join('')}
-  <div class="row"><span class="lab">Total</span><span class="val"><b>${usd(tot)}</b></span></div>
-  <h2>Expected money in a month</h2>
-  ${IN.map(c=>`<div class="row"><label class="lab" for="p_${c.id}">${esc(c.name)}</label><span class="val">$ <input id="p_${c.id}" inputmode="decimal" data-p="${c.id}" value="${S.plan[c.id]}"></span></div>`).join('')}
-  <div class="row"><span class="lab">Plan balances by</span><span class="val ${inTot<tot?'warn':''}"><b>${usd(inTot-tot)}</b></span></div></div>`;
-}
-
 function render(){
-  const M = month();
-  const tab=(k,t)=>`<button type="button" data-tab="${k}" class="${S.tab===k?'on':''}">${t}</button>`;
-  $('#app').innerHTML = heroHtml(M) +
-    `<div class="enter"><button type="button" class="in" data-new="in"><b>＋ Money in</b><small>${usd(M.got)} this month</small></button><button type="button" class="out" data-new="out"><b>－ Money out</b><small>${usd(M.spent)} this month</small></button></div>
-    <div class="tabs">${tab('over','Overview')}${tab('list','Entries')}${tab('budget','Budget')}</div>
-    <div class="pane">${S.tab==='over'?overHtml(M):S.tab==='list'?listHtml(M):budgetHtml()}</div>
-    <div class="sample">Sample entries — names and amounts are made up.</div>`;
-  renderSheet();
+  const h=heads(), B=budget(h), mon=dayOf(S.wk,0), sun=dayOf(S.wk,6);
+  $('#app').innerHTML=`<div class="top"><button class="back" type="button">← Our tools</button>
+    <h1>Kitchen Finance</h1><div class="sub">🍲 Culinary · Siem Reap</div>
+    <div class="week"><button type="button" data-wk="-1" aria-label="Last week">‹</button><div><b>Week ${S.wk}${S.wk===49?' · this week':''}</b><small>${fmt(mon)} – ${fmt(sun)}</small></div><button type="button" data-wk="1" aria-label="Next week">›</button></div></div>
+    ${headsHtml(h)}${spendHtml(B)}<div class="sample">Sample numbers — made up for the draft. A new week starts from last week's people.</div>`;
+  bindForm();
 }
 
-function renderSheet(){
-  const F=S.form, root=$('#sheetRoot');
-  if(!F){root.innerHTML='';return;}
-  const opts=(F.kind==='in'?IN:OUT).map(c=>`<option value="${c.id}">${esc(c.name)}</option>`).join('');
-  root.innerHTML=`<div class="sheet" id="scrim"><form id="f" novalidate>
-    <h2 style="font-size:20px">${F.kind==='in'?'Money in':'Money out'}</h2>
-    <div class="two"><label>Amount<input id="fAmt" inputmode="decimal" required placeholder="0"></label>
-      <label>In<select id="fCur"><option value="usd">US$</option><option value="khr">Riel ៛</option></select></label></div>
-    <div class="conv" id="fConv">Riel is counted at ${RATE.toLocaleString()} ៛ to the dollar.</div>
-    <label>${F.kind==='in'?'Where it came from':'Category'}<select id="fCat">${opts}</select></label>
-    <label>What for<input id="fMemo" maxlength="80" placeholder="${F.kind==='in'?'e.g. November food budget':'e.g. Vegetables, Psar Leu'}"></label>
-    <div class="two"><label>Day<input id="fDate" type="date" value="${S.ym===S.today.slice(0,7)?S.today:S.ym+'-01'}"></label>
-      <label>${F.kind==='in'?'Given by':'Paid by'}<input id="fWho" maxlength="40" value="${F.kind==='in'?'Office':'Sokha'}"></label></div>
-    ${F.kind==='out'?'<label class="chk"><input type="checkbox" id="fRec" checked> I have a receipt</label>':''}
-    <p class="warn" id="fErr" hidden>Type an amount above zero.</p>
-    <button class="go" type="submit" style="background:var(${F.kind==='in'?'--in':'--out'})">Save</button>
-    <button class="cancel" type="button" id="fCancel">Cancel</button></form></div>`;
-  const conv=()=>{const a=parseFloat($('#fAmt').value)||0;$('#fConv').textContent=$('#fCur').value==='khr'?`${a.toLocaleString()} ៛ ≈ ${usd(Math.round(a/RATE*100)/100)}`:`Riel is counted at ${RATE.toLocaleString()} ៛ to the dollar.`};
-  $('#fAmt').oninput=conv;$('#fCur').onchange=conv;$('#fAmt').focus();
-  $('#fCancel').onclick=()=>{S.form=null;renderSheet()};
-  $('#scrim').onclick=e=>{if(e.target.id==='scrim'){S.form=null;renderSheet()}};
+function refreshBudget(){ // after typing a number: update the totals without losing the cursor
+  const h=heads(), B=budget(h);
+  $('.result').outerHTML=resultHtml(B);
+  const box=document.querySelectorAll('.sec')[1]; const tmp=document.createElement('div'); tmp.innerHTML=spendHtml(B);
+  box.querySelector('.bar').outerHTML=tmp.querySelector('.bar').outerHTML;
+  box.querySelector('.three').outerHTML=tmp.querySelector('.three').outerHTML;
+}
+
+function bindForm(){
+  const conv=()=>{const a=parseFloat($('#fAmt').value)||0;$('#fConv').textContent=$('#fCur').value==='khr'?`${a.toLocaleString()} ៛ ≈ ${usd(Math.round(a/RATE*100)/100)}`:'Riel is counted at '+RATE.toLocaleString()+' ៛ to the dollar.'};
+  $('#fAmt').oninput=conv; $('#fCur').onchange=()=>{S.f.cur=$('#fCur').value;conv()};
   $('#f').onsubmit=e=>{e.preventDefault();
-    const raw=parseFloat($('#fAmt').value), khr=$('#fCur').value==='khr';
-    if(!(raw>0)){$('#fErr').hidden=false;return;}
-    const date=$('#fDate').value||S.today;
-    S.entries.push({id:S.nextId++,date,kind:F.kind,cat:$('#fCat').value,amt:khr?Math.round(raw/RATE*100)/100:raw,khr:khr?raw:0,
-      memo:$('#fMemo').value.trim(),who:$('#fWho').value.trim()||'—',rec:F.kind==='out'&&$('#fRec').checked,office:false});
-    S.ym=date.slice(0,7);S.form=null;render();};
+    const raw=parseFloat($('#fAmt').value), khr=S.f.cur==='khr';
+    if(!(raw>0)){S.err='Type an amount above zero.';render();$('#fAmt').focus();return;}
+    S.err='';
+    const date=S.wk===49?TODAY:iso(dayOf(S.wk,0));
+    S.entries.push({id:S.nextId++,wk:S.wk,date,kind:S.f.kind,cat:S.f.cat,amt:khr?Math.round(raw/RATE*100)/100:raw,khr:khr?raw:0,
+      memo:$('#fMemo').value.trim(),who:'Sokha',rec:S.f.kind==='out'&&$('#fRec').checked});
+    render();};
 }
 
 document.addEventListener('click',e=>{
   const t=e.target.closest('button');if(!t||!$('#app').contains(t))return;
-  if(t.dataset.ym){S.ym=shiftYm(S.ym,+t.dataset.ym);render();}
-  else if(t.dataset.tab){S.tab=t.dataset.tab;render();}
-  else if(t.dataset.f){S.filter=t.dataset.f;render();}
-  else if(t.dataset.new){S.form={kind:t.dataset.new};renderSheet();}
-  else if(t.dataset.office){const x=S.entries.find(x=>x.id==t.dataset.office);x.office=!x.office;if(x.office)x.rec=true;render();}
+  const h=heads();
+  if(t.dataset.wk){S.wk=Math.max(1,Math.min(52,S.wk+ +t.dataset.wk));S.err='';render();}
+  else if(t.dataset.step){const [m,d]=t.dataset.step.split('|');h[m]=Math.max(0,(+h[m]||0)+ +d);$('#h_'+m).value=h[m];refreshBudget();}
+  else if(t.id==='byDay'){
+    if(h.byDay){const avg=m=>Math.round(h.byDay.reduce((a,r)=>a+(+r[m]||0),0)/7);MEALS.forEach(x=>h[x.id]=avg(x.id));h.byDay=null;}
+    else h.byDay=DAYS.map(()=>({b:h.b,l:h.l,d:h.d}));
+    render();}
+  else if(t.dataset.kind){S.f.kind=t.dataset.kind;S.err='';render();}
+  else if(t.dataset.cat){S.f.cat=t.dataset.cat;document.querySelectorAll('[data-cat]').forEach(b=>b.classList.toggle('on',b===t));}
   else if(t.dataset.del){if(t.dataset.sure){S.entries=S.entries.filter(x=>x.id!=t.dataset.del);render();}else{t.dataset.sure=1;t.textContent='Tap again to delete';t.style.color='var(--out)';}}
 });
-document.addEventListener('change',e=>{
-  const t=e.target;if(t.dataset.b){S.budget[t.dataset.b]=Math.max(0,parseFloat(t.value)||0);render();}
-  if(t.dataset.p){S.plan[t.dataset.p]=Math.max(0,parseFloat(t.value)||0);render();}
+document.addEventListener('input',e=>{
+  const t=e.target,h=heads(),v=Math.max(0,parseInt(t.value,10)||0);
+  if(t.dataset.head){h[t.dataset.head]=v;refreshBudget();}
+  if(t.dataset.cell){const [i,m]=t.dataset.cell.split('|');h.byDay[i][m]=v;refreshBudget();}
 });
 render();
 }
