@@ -16,6 +16,9 @@ import { fileURLToPath } from 'node:url';
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 
 const SERVER = [
+  'test-support-share.mjs',  // support raising: one tracker for a husband and wife — nothing shared until the other says yes, both change one list, each keeps a copy on stopping
+  'test-socials.mjs',        // GP Media's socials: followers from Facebook, Instagram and YouTube, a stand-in for Meta and Google; tokens never sent
+  'test-kitchen-fin.mjs',    // Kitchen Finance (Culinary): who opens it, people → the week's budget, the grocery bill, the cash advance given → handed in → checked, cook's pay and foreigner food only when ticked
   'test-worship.mjs',        // the Worship rota: who makes it, drafts hidden until published, cleaned weeks, its numbers as tool:worship rows never over a typed one
   'test-tests.mjs',          // Tests: the fivefold gifts are scored on the server; the couple check-up is only ever sent to the two partners and their counsellor
   'test-library-club.mjs',   // the Library, read together: book of the month, plans, notes, sharing only with a yes, recommendations, who may give a plan
@@ -25,6 +28,7 @@ const SERVER = [
   'test-library.mjs',   // the Library's books: every field, shelves, unique ids, valid ISBNs, no quotations
   'test-required.mjs',  // books read on your account; the papers everyone signs, who sees what, versions, the contract
   'test-ministry-tools.mjs', // Campus Leadership "My week" and the Cafe tool fill their weekly numbers; who may use them; server-side prices
+  'test-pip.mjs',            // performance improvement plans: who may start one, the person sees it only once shared, ack / self-ratings theirs, check-ins and closing the leaders', nothing on the roster or a profile
   'test-p360.mjs',           // 360 reviews: answers kept with no name, counts not who, results only closed and from 3+, comments shuffled, plan and quarterly reviews the person's own
   'test-fin2.mjs',           // the finance tool's records: only the office saves, leadership reads, a save from an older copy is refused
   'test-finance.mjs',        // the finance tool: only the Finances office saves; leadership sees debt as totals only; shape checks; names matched; dept staff debt follows
@@ -101,6 +105,7 @@ const SERVER = [
 ];
 
 const BROWSER = [
+  'test-kitchen-fin-ui.mjs', // Kitchen Finance on Culinary's page: the tab between Today and Our tools, the week picker, the budget, every kind of spending, the office's steps, Khmer, 320px
   'test-worship-ui.mjs',     // the Worship rota on My Ministry: tabs, the people picker, songs, publish; My Home's line, the bell, ☰ → Worship rota for anyone
   'test-fin2-frame-ui.mjs',  // the finance tool in My Ministry is one page with the app: the frame as tall as the page, the bar sticks, sheets on screen
   'test-fin2-page.mjs',      // the finance tool in Impact: loads from the server, saves, a clash shows the newer copy, leadership read-only, the demo's entries brought in
@@ -119,6 +124,7 @@ const BROWSER = [
   'test-guest-ui.mjs',    // Look around without an account: the preview — the app itself on a made-up campus, the real Library, the real store untouched, no credentials ever sent
   'test-required-ui.mjs', // books-read tally, "Finish your profile", read + sign with a drawn signature, admin view, HR → Required
   'test-ministry-tools-ui.mjs', // My week: log, partners, reflection, base plants; Cafe: open, till, counters, expenses, rota, close, set up; Khmer at 320px
+  'test-pip-ui.mjs',         // a performance improvement plan on the page: start from the mentee, goals, share, the person reads and rates, check-in, extend, close; fits 320px
   'test-p360-ui.mjs',        // 360 reviews on the page: start with quick picks, answer (a board login too), close, results, plan from a growth area, the quarter's review, share
   'test-lead-roles-ui.mjs',  // each Campus Leadership role its own My Ministry: International, National, a department's Director, untitled; opens on Overview each time
   'test-pull-drill.mjs',    // the pull gesture on both pages, and which figures open

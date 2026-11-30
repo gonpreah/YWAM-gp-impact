@@ -7349,6 +7349,66 @@ A short line under a ministry's Scorecard, and the leader's link beside it.
 - Show all our numbers ({n} more)
 - Back to our core numbers
 
+## 164. Support raising: one tracker for a husband and wife (Nov 2026)
+
+The card at the top of Support raising, and the two phone messages (in api.js PUSH_TEXT).
+
+- Your ministry partners, who you support each month, and what you are trusting God for. Only you and {name} see these lists.
+- Shared with {name} — you both see and change the same lists.
+- Stop sharing
+- {name} would like to keep one support tracker with you.
+- Your partners and who you support are put together in one list you both see and change. If you stop sharing later, you each keep a copy.
+- Yes, share it
+- Waiting for {name} to say yes.
+- Take it back
+- Married? Keep one tracker with your husband or wife
+- Keep one tracker with your husband or wife
+- They get a message and say yes first. Then your lists become one list you both see and change.
+- Who?
+- Choose…
+- Ask them
+- They already share a tracker with someone else.
+- You already share your tracker.
+- Choose who first.
+- Asked — they’ll get a message.
+- Your tracker is shared now.
+- Stop sharing? You each keep a copy of the lists as they are now.
+- Take back the ask?
+
+## 162. Today: the week's numbers any day, for ministries with nothing to count daily (Nov 2026)
+
+- This week’s numbers
+- {n} numbers for the week — enter them any day. Most carry over from last week.
+- Enter this week’s numbers
+- Our numbers here are for the whole week — enter them below any day. Share a win when there is one.
+
+## 163. GP Media: Our socials — followers that come in by themselves (Nov 2026)
+
+The tool page under Our tools, and one line on the Scorecard. Facebook, Instagram, YouTube, TikTok, Netlify and the variable names stay as written.
+
+- Our socials
+- Followers come in by themselves
+- Nothing to read yet — the keys or the channel are not set.
+- That doesn’t look like a YouTube channel. Paste its link or its @name.
+- Could not load our socials.
+- Facebook, Instagram and YouTube followers come in by themselves every morning — nobody types them. TikTok is still typed on the Scorecard.
+- Not connected yet — an admin adds the Facebook page’s key.
+- Comes with the Facebook page, once the Instagram account is linked to it.
+- Not connected yet — an admin adds the YouTube key.
+- Add our channel below.
+- TikTok doesn’t let apps read followers yet — type it on the Scorecard.
+- Our YouTube channel
+- Its link or @name
+- Bringing them in…
+- Bring the numbers in now
+- Last brought in {when}.
+- A number someone typed this week is kept, not replaced.
+- For an admin: how to connect them
+- In Netlify → Site configuration → Environment variables, add:
+- a long-lived Page access token for this campus’s Facebook page (Meta for Developers → Graph API Explorer). Its Instagram must be a business or creator account linked to the page.
+- an API key from Google Cloud with the YouTube Data API v3 turned on.
+- Then redeploy. The keys never go in the app, the chat or the code.
+- Followers on Facebook, Instagram and YouTube come in by themselves from our socials. Enter the rest here.
 
 ## 156. The Finances leader opens every ministry (Nov 2026)
 
@@ -7422,7 +7482,222 @@ Ministry and number names (My Ministry, the Scorecard, the KPI guide). The Worsh
 | Documents Processed | ឯកសារដែលបានរៀបចំ |
 | Visas Processed | ទិដ្ឋាការដែលបានដំណើរការ |
 
-## 161. HR: students, and Campus Leadership in HR; who sees each ☰ item (Nov 2026)
+## 165. Performance improvement plans (Nov 2026)
+
+Mentorship → a person → 📋 Performance improvement plan, and the plan's own page. Hard words for the person reading them: the consequence line (they go home if the goals are not met) and "Not improved — they will go home" are worth checking first — kind, but leaving no doubt. Also the phone notifications in api.js PUSH_TEXT (pipShared, pipSelf, pipExtended, pipImproved, pipClosedEnd, pipEnded).
+
+| English | Khmer (draft) |
+|---|---|
+| Draft — not shared yet | សេចក្តីព្រាង — មិនទាន់ចែករំលែកនៅឡើយ |
+| Extended | បានពន្យារ |
+| Improved — closed | បានកែលម្អ — បានបិទ |
+| Not improved — ended | មិនបានកែលម្អ — បានបញ្ចប់ |
+| {n} days left | នៅសល់ {n} ថ្ងៃ |
+| 1 day left | នៅសល់ 1 ថ្ងៃ |
+| Ends today | បញ្ចប់នៅថ្ងៃនេះ |
+| The end date has passed | ថ្ងៃបញ្ចប់បានកន្លងផុតហើយ |
+| Check-ins every two weeks | ជួបពិនិត្យរៀងរាល់ពីរសប្តាហ៍ម្តង |
+| Check-ins every week | ជួបពិនិត្យរៀងរាល់សប្តាហ៍ |
+| If these goals are not met by {date}, your time on staff at YWAM GP will end and you will go home. We want you to succeed, and we will walk with you through this. | ប្រសិនបើគោលដៅទាំងនេះមិនសម្រេចបានត្រឹម {date} ទេ ពេលវេលារបស់អ្នកជាបុគ្គលិកនៅ YWAM GP នឹងត្រូវបញ្ចប់ ហើយអ្នកនឹងត្រឡប់ទៅផ្ទះវិញ។ យើងចង់ឲ្យអ្នកជោគជ័យ ហើយយើងនឹងដើរជាមួយអ្នកក្នុងដំណើរនេះ។ |
+| Performance improvement plan | ផែនការកែលម្អការងារ |
+| For when things aren’t improving: clear goals, the help you’ll give, check-ins, and a clear end date. | សម្រាប់ពេលដែលអ្វីៗមិនបានប្រសើរឡើង៖ គោលដៅច្បាស់លាស់ ជំនួយដែលអ្នកនឹងផ្តល់ ការជួបពិនិត្យ និងថ្ងៃបញ្ចប់ច្បាស់លាស់។ |
+| Start a plan for {name} | ចាប់ផ្តើមផែនការសម្រាប់ {name} |
+| Your improvement plan | ផែនការកែលម្អរបស់អ្នក |
+| It runs until {date}. Rate your own progress as you go. | វាដំណើរការរហូតដល់ {date}។ សូមវាយតម្លៃវឌ្ឍនភាពរបស់អ្នកផ្ទាល់ តាមដំណើរ។ |
+| Please read it and let your leader know you understand it. | សូមអានវា ហើយប្រាប់អ្នកដឹកនាំរបស់អ្នកថាអ្នកយល់។ |
+| Open my plan | បើកផែនការរបស់ខ្ញុំ |
+| Improvement plans you lead | ផែនការកែលម្អដែលអ្នកដឹកនាំ |
+| No open plans. Start one from the page of someone you mentor. | គ្មានផែនការបើកទេ។ ចាប់ផ្តើមមួយពីទំព័ររបស់អ្នកដែលអ្នកណែនាំ។ |
+| Closed plans · {n} | ផែនការដែលបានបិទ · {n} |
+| Start a plan for someone on staff | ចាប់ផ្តើមផែនការសម្រាប់បុគ្គលិកម្នាក់ |
+| Your improvement plan is waiting for you to read it | ផែនការកែលម្អរបស់អ្នកកំពុងរង់ចាំឲ្យអ្នកអាន |
+| Time to rate your own progress on your improvement plan | ដល់ពេលវាយតម្លៃវឌ្ឍនភាពផ្ទាល់ខ្លួនលើផែនការកែលម្អរបស់អ្នកហើយ |
+| This plan isn’t here — it may have been removed, or it isn’t yours to see. | ផែនការនេះមិនមាននៅទីនេះទេ — វាប្រហែលជាត្រូវបានលុប ឬវាមិនមែនសម្រាប់អ្នកមើលទេ។ |
+| next around {date} | លើកក្រោយប្រហែល {date} |
+| Made by {name} | បង្កើតដោយ {name} |
+| Only you and the other leaders can see this draft. {name} sees it once you share it. | មានតែអ្នក និងអ្នកដឹកនាំផ្សេងទៀតទេ ដែលអាចមើលសេចក្តីព្រាងនេះ។ {name} នឹងឃើញវា ពេលអ្នកចែករំលែក។ |
+| This plan is here to help you grow. Read it slowly, ask about anything that isn’t clear, and rate your own progress as you go. | ផែនការនេះមានដើម្បីជួយអ្នកឲ្យរីកចម្រើន។ សូមអានវាយឺតៗ សួរអំពីអ្វីដែលមិនច្បាស់ ហើយវាយតម្លៃវឌ្ឍនភាពរបស់អ្នកផ្ទាល់តាមដំណើរ។ |
+| What isn’t working | អ្វីដែលមិនដំណើរការល្អ |
+| How we’ll know | របៀបដែលយើងនឹងដឹង |
+| The help we’ll give | ជំនួយដែលយើងនឹងផ្តល់ |
+| Leader’s last rating | ការវាយតម្លៃចុងក្រោយរបស់អ្នកដឹកនាំ |
+| Your own rating | ការវាយតម្លៃផ្ទាល់ខ្លួនរបស់អ្នក |
+| {name}’s own rating | ការវាយតម្លៃផ្ទាល់ខ្លួនរបស់ {name} |
+| How do you think you’re doing? | តើអ្នកគិតថាអ្នកធ្វើបានយ៉ាងដូចម្តេច? |
+| A few words (optional) | ពាក្យពីរបីឃ្លា (ស្រេចចិត្ត) |
+| Save my rating | រក្សាទុកការវាយតម្លៃរបស់ខ្ញុំ |
+| If things don’t change | ប្រសិនបើអ្វីៗមិនផ្លាស់ប្តូរ |
+| {who} read and understood this on {date}. | {who} បានអាន និងយល់រឿងនេះនៅ {date}។ |
+| Have you read it all? | តើអ្នកបានអានវាទាំងអស់ហើយឬនៅ? |
+| Anything you want to say (optional) | អ្វីដែលអ្នកចង់និយាយ (ស្រេចចិត្ត) |
+| I’ve read and understand | ខ្ញុំបានអាន ហើយយល់ |
+| {name} hasn’t said they’ve read it yet. | {name} មិនទាន់បានប្រាប់ថាបានអានវានៅឡើយទេ។ |
+| Share with {name} | ចែករំលែកជាមួយ {name} |
+| Delete the draft | លុបសេចក្តីព្រាង |
+| Add a check-in | បន្ថែមការជួបពិនិត្យ |
+| Save the check-in | រក្សាទុកការជួបពិនិត្យ |
+| Close or extend the plan | បិទ ឬពន្យារផែនការ |
+| Improved — close the plan | បានកែលម្អ — បិទផែនការ |
+| Extend | ពន្យារ |
+| Not improved — they will go home | មិនបានកែលម្អ — ពួកគេនឹងត្រឡប់ទៅផ្ទះវិញ |
+| New end date | ថ្ងៃបញ្ចប់ថ្មី |
+| This ends {name}’s time on staff. HR and the admins on their campus will be told so they can help arrange it. | រឿងនេះបញ្ចប់ពេលវេលារបស់ {name} ជាបុគ្គលិក។ ធនធានមនុស្ស និងអ្នកគ្រប់គ្រងនៅទីតាំងរបស់ពួកគេនឹងត្រូវបានប្រាប់ ដើម្បីជួយរៀបចំ។ |
+| A note | កំណត់ចំណាំ |
+| Close the plan | បិទផែនការ |
+| Extend the plan | ពន្យារផែនការ |
+| End the plan — they will go home | បញ្ចប់ផែនការ — ពួកគេនឹងត្រឡប់ទៅផ្ទះវិញ |
+| Check-ins | ការជួបពិនិត្យ |
+| Extended from {from} to {to} | បានពន្យារពី {from} ដល់ {to} |
+| Edit the plan | កែផែនការ |
+| A plan for {name} | ផែនការសម្រាប់ {name} |
+| Say it kindly and plainly. Clear goals, the help you’ll give, and a clear end date are what make a plan fair. | និយាយដោយសប្បុរស និងច្បាស់លាស់។ គោលដៅច្បាស់ ជំនួយដែលអ្នកនឹងផ្តល់ និងថ្ងៃបញ្ចប់ច្បាស់ ធ្វើឲ្យផែនការមួយយុត្តិធម៌។ |
+| What you have seen, and why it matters | អ្វីដែលអ្នកបានឃើញ និងហេតុអ្វីវាសំខាន់ |
+| The goal | គោលដៅ |
+| Add a goal | បន្ថែមគោលដៅ |
+| How long | រយៈពេលប៉ុន្មាន |
+| End date | ថ្ងៃបញ្ចប់ |
+| Every week | រៀងរាល់សប្តាហ៍ |
+| Every two weeks | រៀងរាល់ពីរសប្តាហ៍ម្តង |
+| Leave it empty to use the standard words, with the end date. | ទុកវាទទេ ដើម្បីប្រើពាក្យធម្មតា ជាមួយថ្ងៃបញ្ចប់។ |
+| Save as a draft | រក្សាទុកជាសេចក្តីព្រាង |
+| {name} won’t see it until you share it. | {name} នឹងមិនឃើញវាទេ រហូតដល់អ្នកចែករំលែក។ |
+| Say what isn’t working first. | សូមប្រាប់អ្វីដែលមិនដំណើរការល្អជាមុនសិន។ |
+| Add at least one goal. | សូមបន្ថែមគោលដៅយ៉ាងហោចណាស់មួយ។ |
+| Pick an end date after the start. | សូមជ្រើសថ្ងៃបញ្ចប់ក្រោយថ្ងៃចាប់ផ្តើម។ |
+| They already have an open plan. | ពួកគេមានផែនការមួយកំពុងបើករួចហើយ។ |
+| You can’t do that on this plan. | អ្នកមិនអាចធ្វើរឿងនោះលើផែនការនេះបានទេ។ |
+| Rate a goal or write a note first. | សូមវាយតម្លៃគោលដៅមួយ ឬសរសេរកំណត់ចំណាំជាមុនសិន។ |
+| Shared with {name} | បានចែករំលែកជាមួយ {name} |
+| Delete this draft? | លុបសេចក្តីព្រាងនេះ? |
+| End the plan? {name} will go home, and HR will be told. | បញ្ចប់ផែនការ? {name} នឹងត្រឡប់ទៅផ្ទះវិញ ហើយធនធានមនុស្សនឹងត្រូវបានប្រាប់។ |
+| Met | សម្រេចបាន |
+| Making progress | កំពុងរីកចម្រើន |
+
+## 161. Kitchen Finance — Culinary's weekly budget and spending (Nov 2026)
+
+The Kitchen Finance tab on Culinary's My Ministry (teams/32-kitchen.js). "Cash advance" is ប្រាក់បុរេប្រទាន, "receipt"
+បង្កាន់ដៃ, "bill" វិក្កយបត្រ — worth checking those three first, they repeat. "Tab: Kitchen Finance" is the short tab label.
+
+| English | Khmer (draft) |
+|---|---|
+| Type an amount above zero. | សូមវាយចំនួនទឹកប្រាក់លើសពីសូន្យ។ |
+| Say who bought it. | សូមប្រាប់ថានរណាជាអ្នកទិញ។ |
+| This advance has already been handed in. | ប្រាក់បុរេប្រទាននេះបានប្រគល់ត្រឡប់រួចហើយ។ |
+| No cash advance has been given this week. | សប្តាហ៍នេះមិនទាន់មានប្រាក់បុរេប្រទាននៅឡើយទេ។ |
+| Only the office can do that. | មានតែការិយាល័យទេដែលអាចធ្វើបាន។ |
+| That list is full for this week. | បញ្ជីនោះពេញហើយសម្រាប់សប្តាហ៍នេះ។ |
+| That week can’t be changed yet. | មិនទាន់អាចកែប្រែសប្តាហ៍នោះបានទេ។ |
+| Which week | សប្តាហ៍ណា |
+| Back to this week | ត្រឡប់ទៅសប្តាហ៍នេះ |
+| Budget this week | ថវិកាសប្តាហ៍នេះ |
+| {n} meals × {price} | {n} ពេល × {price} |
+| {price} a person · {n} days ({from}) | {price} ក្នុងម្នាក់ · {n} ថ្ងៃ ({from}) |
+| One fewer at {meal} | ដកមួយនាក់ពី{meal} |
+| People at {meal} | ចំនួនមនុស្សនៅ{meal} |
+| One more at {meal} | បន្ថែមមួយនាក់ទៅ{meal} |
+| Not cooked | មិនចម្អិន |
+| People this week | ចំនួនមនុស្សសប្តាហ៍នេះ |
+| How many eat at each meal, day by day. | ចំនួនអ្នកញ៉ាំនៅពេលនីមួយៗ តាមថ្ងៃនីមួយៗ។ |
+| How many eat at each meal — the same number every day. | ចំនួនអ្នកញ៉ាំនៅពេលនីមួយៗ — ចំនួនដដែលរៀងរាល់ថ្ងៃ។ |
+| Started from last week’s numbers. | ចាប់ផ្តើមពីចំនួនសប្តាហ៍មុន។ |
+| ← Same number every day | ← ចំនួនដដែលរៀងរាល់ថ្ងៃ |
+| Numbers change by day → | ចំនួនប្រែប្រួលតាមថ្ងៃ → |
+| {p}% of the week’s budget spent | បានចំណាយ {p}% នៃថវិកាសប្តាហ៍ |
+| Over by | លើសចំនួន |
+| Cook {a} | ចុងភៅ {a} |
+| not counted | មិនរាប់បញ្ចូល |
+| Groceries {a} · cash advance {b} · other {c} | គ្រឿងម្ហូប {a} · ប្រាក់បុរេប្រទាន {b} · ផ្សេងៗ {c} |
+| Foreigner food {a} | ម្ហូបបរទេស {a} |
+| Include in budget: | រាប់បញ្ចូលក្នុងថវិកា៖ |
+| Cook’s pay | ប្រាក់ខែចុងភៅ |
+| Foreigner food | ម្ហូបបរទេស |
+| {d} of {n} days · {amt} a month | {d} ក្នុងចំណោម {n} ថ្ងៃ · {amt} ក្នុងមួយខែ |
+| {amt} a month, spread day by day. | {amt} ក្នុងមួយខែ បែងចែកតាមថ្ងៃ។ |
+| In US$. Receipt in riel? Divide by {rate} (40,000 ៛ = $10). | ជាដុល្លារ។ បង្កាន់ដៃជាប្រាក់រៀល? ចែកនឹង {rate} (40,000 ៛ = $10)។ |
+| no receipt | គ្មានបង្កាន់ដៃ |
+| ✓ Paid | ✓ បានបង់ |
+| Not paid yet | មិនទាន់បង់ |
+| Bill of {date} | វិក្កយបត្រ {date} |
+| Vendor | អ្នកលក់ |
+| Who sent the bill | អ្នកផ្ញើវិក្កយបត្រ |
+| Bill date | កាលបរិច្ឆេទវិក្កយបត្រ |
+| Total $ | សរុប $ |
+| Save bill | រក្សាទុកវិក្កយបត្រ |
+| Add another bill | បន្ថែមវិក្កយបត្រមួយទៀត |
+| Add this week’s grocery bill | បន្ថែមវិក្កយបត្រគ្រឿងម្ហូបសប្តាហ៍នេះ |
+| Grocery payment | ការបង់ប្រាក់គ្រឿងម្ហូប |
+| The vendor adds up the week’s order and sends one bill. | អ្នកលក់បូកសរុបការបញ្ជាទិញប្រចាំសប្តាហ៍ ហើយផ្ញើវិក្កយបត្រមួយ។ |
+| Cash advance | ប្រាក់បុរេប្រទាន |
+| Give the kitchen $ | ឲ្យផ្ទះបាយ $ |
+| Give cash advance | ឲ្យប្រាក់បុរេប្រទាន |
+| No advance for this week yet. It shows here once the office gives it. | សប្តាហ៍នេះមិនទាន់មានប្រាក់បុរេប្រទានទេ។ វានឹងបង្ហាញនៅទីនេះ ពេលការិយាល័យផ្តល់ឲ្យ។ |
+| Kitchen has it | ផ្ទះបាយកំពុងកាន់ |
+| Receipts handed in | បានប្រគល់បង្កាន់ដៃ |
+| Checked ✓ | បានពិនិត្យ ✓ |
+| {a} short | ខ្វះ {a} |
+| {a} over | លើស {a} |
+| given | បានឲ្យ |
+| spent | បានចំណាយ |
+| left | នៅសល់ |
+| Given by {name} on {date}. | ឲ្យដោយ {name} នៅ {date}។ |
+| $ amount | ចំនួន $ |
+| Amount in US dollars | ចំនួនទឹកប្រាក់ជាដុល្លារ |
+| What (optional) | អ្វី (មិនចាំបាច់) |
+| What was bought | អ្វីដែលបានទិញ |
+| Got a receipt | មានបង្កាន់ដៃ |
+| {n} without a receipt. | {n} គ្មានបង្កាន់ដៃ។ |
+| Cash giving back $ | ប្រាក់សងត្រឡប់ $ |
+| Hand in receipts | ប្រគល់បង្កាន់ដៃ |
+| The kitchen is spending it. It comes to you to check once the receipts are handed in. | ផ្ទះបាយកំពុងចាយ។ វានឹងមកដល់អ្នកដើម្បីពិនិត្យ ពេលបង្កាន់ដៃត្រូវបានប្រគល់។ |
+| {cash} cash and {n} receipts handed in. | បានប្រគល់ប្រាក់ {cash} និងបង្កាន់ដៃ {n}។ |
+| It adds up. | ត្រូវគ្នា។ |
+| Send back | ផ្ញើត្រឡប់ |
+| ✓ Checked | ✓ បានពិនិត្យ |
+| Waiting for the office to check it. | កំពុងរង់ចាំការិយាល័យពិនិត្យ។ |
+| Checked {date} by {name} · {cash} cash came back. | បានពិនិត្យ {date} ដោយ {name} · ប្រាក់ត្រឡប់មកវិញ {cash}។ |
+| Dish on {date} | ម្ហូបនៅ {date} |
+| e.g. Mexican tacos | ឧ. តាកូម៉ិកស៊ិក |
+| bought by {name} | ទិញដោយ {name} |
+| Nothing bought for it yet. | មិនទាន់ទិញអ្វីសម្រាប់វានៅឡើយ។ |
+| Bought by | ទិញដោយ |
+| What (e.g. cheese, tortillas) | អ្វី (ឧ. ឈីស នំតរទីយ៉ា) |
+| Add a foreigner food expense | បន្ថែមការចំណាយម្ហូបបរទេស |
+| Separate from the cash advance — often bought by whoever is cooking it. | ដាច់ដោយឡែកពីប្រាក់បុរេប្រទាន — ជាញឹកញាប់ទិញដោយអ្នកដែលចម្អិន។ |
+| Foreigner food Wednesday | ម្ហូបបរទេសថ្ងៃពុធ |
+| Nothing else this week. | សប្តាហ៍នេះគ្មានអ្វីផ្សេងទៀតទេ។ |
+| Paid how or by whom (optional) | បង់ដោយរបៀបណា ឬដោយនរណា (មិនចាំបាច់) |
+| Paid how or by whom | បង់ដោយរបៀបណា ឬដោយនរណា |
+| Add an other expense | បន្ថែមការចំណាយផ្សេងទៀត |
+| Kitchen expenses not paid from the cash advance. These count towards the budget. | ការចំណាយផ្ទះបាយដែលមិនបានបង់ពីប្រាក់បុរេប្រទាន។ ទាំងនេះរាប់បញ្ចូលក្នុងថវិកា។ |
+| Other expenses | ការចំណាយផ្សេងៗ |
+| Kitchen Finance is for the kitchen and the office. | ហិរញ្ញវត្ថុផ្ទះបាយ សម្រាប់ផ្ទះបាយ និងការិយាល័យ។ |
+| Couldn’t load Kitchen Finance. | មិនអាចផ្ទុកហិរញ្ញវត្ថុផ្ទះបាយបានទេ។ |
+| Spending | ការចំណាយ |
+| Tap again to delete | ចុចម្តងទៀតដើម្បីលុប |
+| Type the bill’s total. | សូមវាយចំនួនសរុបនៃវិក្កយបត្រ។ |
+| Type the cash you’re giving back (0 if none). | សូមវាយប្រាក់ដែលអ្នកសងត្រឡប់ (0 បើគ្មាន)។ |
+| Kitchen Finance | ហិរញ្ញវត្ថុផ្ទះបាយ |
+| Tab: Kitchen Finance | ហិរញ្ញវត្ថុ |
+| Food | អាហារ |
+| Water | ទឹក |
+| Gas | ហ្គាស |
+| Transport / delivery | ដឹកជញ្ជូន |
+| Breakfast | អាហារពេលព្រឹក |
+| Lunch | អាហារថ្ងៃត្រង់ |
+| Dinner | អាហារពេលល្ងាច |
+| January | មករា |
+| February | កុម្ភៈ |
+| March | មីនា |
+| April | មេសា |
+| June | មិថុនា |
+| July | កក្កដា |
+| August | សីហា |
+| September | កញ្ញា |
+| October | តុលា |
+| November | វិច្ឆិកា |
+| December | ធ្នូ |
+
+## 166. HR: students, and Campus Leadership in HR; who sees each ☰ item (Nov 2026)
 
 HR's Students tab, and the small line under each ☰ item that admins see.
 

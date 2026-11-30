@@ -318,17 +318,21 @@ function tdWinSlimHtml_(sel, data, can){
 }
 function tdWrapDue_(){ var dow=new Date().getDay(); return dow===5 || dow===6 || dow===0; }
 function tdWrapHtml_(sel, data, M, can){
-  if(!can || !M.levels.length || !tdWrapDue_()) return '';
+  /* a ministry with nothing to count day by day (a community school, GP Media, Church Partnerships — their core numbers are
+     all weekly) has the week's numbers open every day, as "This week's numbers": otherwise Today had nothing to do Mon–Thu */
+  var any=!M.taps.length;
+  if(!can || !M.levels.length || !(any || tdWrapDue_())) return '';
   var wk=thisWeek(), entries=(data && data.entries) || {}, key=tdKey_(sel)+'|'+wk;
+  var title=any ? '📋 '+t('This week’s numbers') : '📦 '+t('Wrap up the week');
   var allIn=M.levels.some(function(m){ return (entries[m]||{})[String(wk)]!==undefined; });   // the wrap was saved (a box left empty is allowed)
   if(allIn && !S.td.wrapOpen) return '<div class="tdWrap done" id="tdWrapDone" data-tdfresh="'+(S.td.wrapDone===key ? '1' : '')+'"><b>🎉 '+esc(gpT('Week {wk} complete',{wk:wk}))+'</b>'+
     '<span class="hint">'+esc(t('The week’s numbers are in. Thank you.'))+'</span><button type="button" class="linkbtn inline" id="tdWrapOpen">'+esc(t('Change them'))+'</button></div>';
-  if(!S.td.wrapOpen) return '<div class="tdWrap" id="tdWrap"><div class="tdHead">📦 '+esc(t('Wrap up the week'))+'</div>'+
-    '<p class="hint">'+esc(gpT('{n} numbers for the whole week — most are already filled in from last week.',{n:M.levels.length}))+'</p>'+
-    '<button type="button" class="btn" id="tdWrapOpen">'+esc(t('Wrap up the week'))+'</button></div>';
+  if(!S.td.wrapOpen) return '<div class="tdWrap" id="tdWrap"><div class="tdHead">'+esc(title)+'</div>'+
+    '<p class="hint">'+esc(any ? gpT('{n} numbers for the week — enter them any day. Most carry over from last week.',{n:M.levels.length}) : gpT('{n} numbers for the whole week — most are already filled in from last week.',{n:M.levels.length}))+'</p>'+
+    '<button type="button" class="btn" id="tdWrapOpen">'+esc(any ? t('Enter this week’s numbers') : t('Wrap up the week'))+'</button></div>';
   var draft=S.td.wrapDraft[key] || (S.td.wrapDraft[key]={});
   var rows=M.levels.map(function(m){ return kpiWeekRowHtml_(m, wk, entries, (data && data.prev) || {}, draft, S.me.campus, sel.dept, sel.min).replace(/data-kpiweek=/g, 'data-tdweek='); }).join('');
-  return '<div class="tdWrap open" id="tdWrap" data-tdwrapkey="'+esc(key)+'"><div class="tdHead">📦 '+esc(t('Wrap up the week'))+'</div>'+
+  return '<div class="tdWrap open" id="tdWrap" data-tdwrapkey="'+esc(key)+'"><div class="tdHead">'+esc(title)+'</div>'+
     '<p class="hint">'+esc(t('One number per week — headcounts and scores carry forward until changed; the rest is logged fresh each week.'))+'</p>'+rows+
     '<div class="btnRow"><button type="button" class="btn" id="tdWrapSave">'+esc(gpT('Save week {wk}',{wk:wk}))+'</button><button type="button" class="btn ghost" id="tdWrapClose">'+esc(t('Not now'))+'</button></div></div>';
 }
@@ -476,7 +480,7 @@ function tdInnerHtml_(sel){
   var h='';   // no heading: the tab already says Today, and the counters should need no scrolling
   var cfg=tdCfg_(sel);
   if(!can) h+='<p class="hint" id="tdReadOnly">👀 '+esc(t('You can look, but only this ministry’s own people enter its numbers.'))+'</p>';
-  else if(!M.taps.length) h+='<p class="hint" id="tdCalm">'+esc(cfg && cfg.prompt ? cfg.prompt() : M.levels.length ? t('Nothing to count day by day here. Share a win when there is one, and wrap up the week on Friday.') : t('Nothing to count day by day here. Share a win when there is one.'))+'</p>';
+  else if(!M.taps.length) h+='<p class="hint" id="tdCalm">'+esc(M.levels.length ? t('Our numbers here are for the whole week — enter them below any day. Share a win when there is one.') : cfg && cfg.prompt ? cfg.prompt() : t('Nothing to count day by day here. Share a win when there is one.'))+'</p>';   // with only weekly numbers to enter, the ministry's own tap prompt would ask for taps that aren't there
   else if(cfg && cfg.prompt) h+='<p class="hint" id="tdHow"><b class="tdPrompt" id="tdPrompt">'+esc(cfg.prompt())+'</b></p>';   // the ministry's own line, in the generic line's place
   else h+='<p class="hint" id="tdHow">'+esc(t('Tap a tile each time it happens.'))+'</p>';
   h+=tdExtrasHtml_(sel, can);
@@ -660,4 +664,60 @@ function tdReportWinsHtml_(campus, key, year, q){
   if(!wins.length) return '';
   return '<div class="tdQrWins noPrint" id="tdQrWins"><div class="hint">🌟 '+esc(t('This quarter’s wins — tap one to add it to Highlights'))+'</div>'+
     wins.slice(0, 20).map(function(w){ return '<button type="button" class="tdQrWin" data-qrwin="'+esc(w.text)+'">'+esc(w.text)+'</button>'; }).join('')+'</div>';
+}
+
+/* ---------- GP Media: Our socials (Nov 2026, Uriah: "can you connect to our socials") ----------
+   A tool on GP Media's page (Our tools → 📲 Our socials): Facebook, Instagram and YouTube followers come in by
+   themselves (api.js "GP Media: our socials count themselves"); this page shows each one, the channel the leader
+   typed for YouTube, when they last came in and what went wrong, and "Bring the numbers in now". TikTok stays typed. */
+S.soc=S.soc||{};
+function isSocMinistry_(dept, min){ return dept==='Youth Education' && min==='GP Media'; }
+function socLoad_(campus, fn, args){
+  var c=campus||S.me.campus, box=S.soc[c]=S.soc[c]||{};
+  box.busy=true;
+  run(fn||'getSocials', [S.auth.user, S.auth.pin, c].concat(args||[]), function(d){
+    box.busy=false;
+    if(d && d.ok){ box.d=d; box.err=''; }
+    else if(d && d.err==='not_set_up'){ box.d=d; box.err=t('Nothing to read yet — the keys or the channel are not set.'); }
+    else if(d && d.err==='bad_channel') box.err=t('That doesn’t look like a YouTube channel. Paste its link or its @name.');
+    else box.err=t('Could not load our socials.');
+    if(d && d.last && Object.keys(d.last.counts||{}).length){ SOCIAL_AUTO[c]=Object.keys(d.last.counts); }
+    if(S.view==='ministry') render();
+  }, function(){ box.busy=false; box.err=t('No connection — try again when you’re back online.'); if(S.view==='ministry') render(); });
+}
+function socHtml_(sel){
+  var c=S.me.campus, box=S.soc[c]=S.soc[c]||{};
+  if(!box.d && !box.busy && !box.err) socLoad_(c);
+  if(!box.d) return '<div class="card" id="socPage"><p class="sub" style="margin:0">'+esc(box.err || t('Loading…'))+'</p></div>';
+  var d=box.d, L=d.last||{}, counts=L.counts||{}, names=L.names||{}, errs=L.errs||{};
+  var row=function(id, icon, label, ready, how){
+    var m=d.metrics[id], n=counts[m], e=errs[id];
+    return '<div class="socRow" data-socrow="'+id+'"><span class="socIc" aria-hidden="true">'+icon+'</span><div class="socTxt"><b>'+esc(label)+'</b>'+
+      (names[id] ? '<small>'+esc(names[id])+'</small>' : '')+
+      (e ? '<small class="socErr">⚠️ '+esc(e)+'</small>' : !ready ? '<small class="hint">'+esc(how)+'</small>' : '')+'</div>'+
+      '<span class="socN">'+(n!=null ? esc(Number(n).toLocaleString()) : '—')+'</span></div>';
+  };
+  var h='<div class="card" id="socPage"><h3 style="margin-top:0">📲 '+esc(t('Our socials'))+'</h3>'+
+    '<p class="hint">'+esc(t('Facebook, Instagram and YouTube followers come in by themselves every morning — nobody types them. TikTok is still typed on the Scorecard.'))+'</p>'+
+    row('facebook', '📘', 'Facebook', d.keys.meta, t('Not connected yet — an admin adds the Facebook page’s key.'))+
+    row('instagram', '📸', 'Instagram', d.keys.meta, t('Comes with the Facebook page, once the Instagram account is linked to it.'))+
+    row('youtube', '▶️', 'YouTube', d.keys.youtube && !!d.youtube, !d.keys.youtube ? t('Not connected yet — an admin adds the YouTube key.') : t('Add our channel below.'))+
+    '<div class="socRow"><span class="socIc" aria-hidden="true">🎵</span><div class="socTxt"><b>TikTok</b><small class="hint">'+esc(t('TikTok doesn’t let apps read followers yet — type it on the Scorecard.'))+'</small></div><span class="socN"></span></div>';
+  if(d.canEdit) h+='<label class="f" for="socYt">'+esc(t('Our YouTube channel'))+'</label><div class="dateRow"><input id="socYt" placeholder="'+esc(t('Its link or @name'))+'" value="'+esc(box.draft!=null ? box.draft : d.youtube)+'"><button type="button" class="btn ghost" id="socYtSave">'+esc(t('Save'))+'</button></div>';
+  else if(d.youtube) h+='<p class="hint">'+esc(t('Our YouTube channel'))+': '+esc(d.youtube)+'</p>';
+  if(box.err) h+='<p class="hint socErr" id="socMsg">'+esc(box.err)+'</p>';
+  h+='<div class="btnRow"><button type="button" class="btn" id="socSync"'+(box.busy?' disabled':'')+'>'+esc(box.busy ? t('Bringing them in…') : t('Bring the numbers in now'))+'</button></div>';
+  if(L.at) h+='<p class="hint" id="socWhen">'+esc(gpT('Last brought in {when}.',{when:new Date(L.at).toLocaleString()}))+(L.skipped && L.skipped.length ? ' '+esc(t('A number someone typed this week is kept, not replaced.')) : '')+'</p>';
+  if(S.me.isAdmin && (!d.keys.meta || !d.keys.youtube)) h+='<details class="socHow" id="socHow"><summary>'+esc(t('For an admin: how to connect them'))+'</summary>'+
+    '<p class="hint">'+esc(t('In Netlify → Site configuration → Environment variables, add:'))+'</p><ul class="hint">'+
+    (!d.keys.meta ? '<li><code>GP_META_TOKEN_'+esc(c.toUpperCase())+'</code> — '+esc(t('a long-lived Page access token for this campus’s Facebook page (Meta for Developers → Graph API Explorer). Its Instagram must be a business or creator account linked to the page.'))+'</li>' : '')+
+    (!d.keys.youtube ? '<li><code>GP_YOUTUBE_KEY</code> — '+esc(t('an API key from Google Cloud with the YouTube Data API v3 turned on.'))+'</li>' : '')+
+    '</ul><p class="hint">'+esc(t('Then redeploy. The keys never go in the app, the chat or the code.'))+'</p></details>';
+  return h+'</div>';
+}
+function bindSoc_(){
+  var c=S.me && S.me.campus, box=c && S.soc[c];
+  var yt=document.getElementById('socYt'); if(yt){ yt.oninput=function(){ box.draft=yt.value; }; }
+  var sv=document.getElementById('socYtSave'); if(sv) sv.onclick=function(){ box.draft=null; socLoad_(c, 'saveSocials', [{ youtube: yt ? yt.value : '' }]); render(); };
+  var sy=document.getElementById('socSync'); if(sy) sy.onclick=function(){ socLoad_(c, 'socialsSyncNow'); render(); };
 }

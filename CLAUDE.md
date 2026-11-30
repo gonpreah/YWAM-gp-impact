@@ -55,7 +55,7 @@ Netlify iframe "shell" — that setup is retired; see git history if you need it
   (personality, Library, papers, guest, YWAM GP & the board, report, first 30 days, prayer,
   support raising, reminders, Khmer review) · `04-ministry-strengths.js` · `05-admin-hr.js` ·
   `06-numbers-contract.js` · `07-health-leave.js` · `08-team-profile.js` · `09-finance.js`
-  (the finance tool) · `10-review360.js` (360 reviews) · `11-bind-boot.js` (bind() and starting the app); later ones (12-tasks … 31-today) load before 11. `finance.js` (public/,
+  (the finance tool) · `10-review360.js` (360 reviews) · `11-bind-boot.js` (bind() and starting the app); later ones (12-tasks … 33-pip) load before 11. `finance.js` (public/,
   shared like taxonomy.js) reads the reports; `vendor/pdfjs/` is pdf.js, loaded on demand. **One global scope**, exactly as when it was one inline
   script: any function may call any other, but code that RUNS while a file loads (not
   inside a function) may only use what that file or an earlier one defines. Add new code to
@@ -398,6 +398,9 @@ history is orphaned (`test-numbers-people.mjs` §5 covers the move).
     Scorecard says so (`#mmCoreNote`); a leader has **Show all our numbers (n more)** for the visit (`#mmCoreToggle`,
     `S.mmAllNums['Dept|Min']`). To end phase one for a ministry, delete its line in `CORE_METRICS`. Tests written round
     a whole list start with `ALL_NUMBERS` (tests/env.mjs → `gp-core-off` on the phone). Khmer §155.
+    **A ministry with nothing to count day by day** (its core numbers all weekly: the community schools, GP Media, Church
+    Partnerships) has Today's weekly card open every day as **📋 This week's numbers** (`tdWrapHtml_`, same ids as the Friday
+    wrap; `#tdCalm` says enter them any day, in place of the ministry's own tap prompt). Others keep the Friday wrap. Khmer §162.
   - **Rocks and Tasks are for those who lead** (Nov 2026, Uriah: "Remove all rocks from ministry pages and tasks … Leave them for
     leaders and departments. Just need to get the ministries using their app for gathering data for now"): `mmTabsFor_` adds
     `tasks` / `okr` only when `mmLeads_(sel)` — the ministry's leader, Campus Leadership, an admin (`canEditMetricsClient_`).
@@ -876,6 +879,12 @@ students, board, files), each finding proved against the real handlers. Fixed:
 - **A new couple-check-up counsellor needs both partners once either has answered** (`mcSetCounselor`: the first choice
   waits as `counselorAsk`, `{asked:true}`; taking the counsellor off needs one).
 - **HR can't archive an admin** (`hrArchive` → `admin_only`; `hrArchiveMany` leaves them).
+- **A one-person invite link lets one person in, even two at the same moment** (Nov 2026): `staffRegister` first takes a slot
+  of its own for the use — `inviteUse:<inviteId>:<n>`, written with `onlyIfNew` (a conditional write the blob store does in
+  one step) — and only then marks the `invites` list; no slot left → `invite_used`; an account that can't be made frees its
+  slot (`inviteSlotFree_`). `mutateKey_` alone couldn't promise it: its read-back check can pass for two writes a few
+  milliseconds apart. A store without conditional writes (the test fakes, the preview) answers nothing to `onlyIfNew` and
+  the list's check stands alone. tests/test-access-fixes-2.mjs §10 (its fake store models `onlyIfNew`).
 - **The smaller items, fixed too** (Nov 2026; tests/test-access-fixes-2.mjs runs each against the real api.js — the code
   before fails 13 of its checks):
   - `saveEntries` (the old dashboard's door, no caller left) writes only ministries the person may enter (`canLogFor_`);
@@ -1285,6 +1294,26 @@ school's home.
   `isPortalAdmin_`): the person's name and their applicant account's (never a staff member's), a team's team
   name (its application's answer), logged, the Teams Database following. tests/test-portal-outcome.mjs.
 - Tests: tests/test-dts.mjs (server), tests/test-dts-ui.mjs (GPDTS page, portal, Google, Admin).
+
+## GP Media: our socials count themselves (end of teams/31-today.js; api.js "GP Media: our socials", Nov 2026, Uriah)
+"Can you connect to our socials." GP Media's core numbers are its followers; three of the four platforms are read for it.
+- **Facebook + Instagram**: Meta's Graph API with a **Page access token per campus** in Netlify's environment —
+  `GP_META_TOKEN_SIEMREAP` / `GP_META_TOKEN_POIPET`. A page token's `/me` is the page: its followers and its linked
+  `instagram_business_account` (Instagram must be a business or creator account linked to the page). **YouTube**: one
+  `GP_YOUTUBE_KEY` (YouTube Data API v3) and each campus's channel, typed by GP Media's leader (a link, an @handle or a
+  UC… id, `cleanSocChannel_`). **TikTok** has no API without TikTok's approval: it stays typed.
+- `socSync_` writes this week's followers as `tool:socials` rows through `toolSync_` — **never over a number typed that
+  week** (`skipped`) — and keeps `socials:<campus>` = {youtube, by, last:{counts, names, errs, skipped, at}}. It runs on
+  "Bring the numbers in now" (`socialsSyncNow`, anyone in GP Media), when the channel is saved (`saveSocials`, its
+  leader, Campus Leadership, admins), and every morning at 06:20 Phnom Penh (`netlify/functions/socials-sync.js` →
+  `runSocialsSync`). Nothing is called for a campus with no token or channel (`not_set_up`). **The tokens and the key
+  never leave the server**: `socOut_` says only whether each is set; an error from Meta or Google is passed on with any
+  token or key cut out.
+- The page: GP Media's Our tools → **📲 Our socials** (`socHtml_` / `bindSoc_`, `#socPage`, `[data-socrow]`, `#socYt` /
+  `#socYtSave`, `#socSync`, `#socWhen`, and for an admin the folded setup steps `#socHow`). The boot's `socialAuto`
+  (`socAutoAll_`: per campus, the followers its last read brought in within 8 days) fills `SOCIAL_AUTO` (taxonomy.js), so
+  `autoMetricsFor` leaves those boxes off Today and the Scorecard, which says so (`#socAutoHint`).
+- tests/test-socials.mjs (server, a stand-in Graph and YouTube on a local port), test-ministry-today-ui.mjs. Khmer §163.
 
 ## Intercession on My Ministry — Wednesdays and the fast (teams/25-intercession.js, Nov 2026, Uriah)
 "For intercession, we only do it once a week, every Wednesday … but it would be great for them to also plan like a
@@ -2510,8 +2539,12 @@ make it easy, like all in one place." (This replaces what the sections below say
   `findDoc_`, `studentsArchive`, `studentAdminView`) refuses one on the other campus. The required-papers list
   (`reqDocs`) is the base's own, so they edit it like HR. The boot's own card says `hr: canHR_(s)`, so every page check
   (`S.me.hr`) follows; `hrHtml` shows a 🔒 line to anyone without it.
+  **Not the improvement plans**: they keep Uriah's rule for Campus Leadership (`pipClOf_`: the Campus Directors and the
+  person's department director, their campus), so `pipCanStart_` / `pipLeads_` / the "HR will be told" push ask
+  `hrTeam_(s)` (admins and anyone ticked HR) — the boot's card carries it as `hrTeam`, read by the page's `pipHr_`. The
+  e-visa info reader (`visaReader_`) asks it too.
 - tests: test-menu (the lines, Campus Leadership's HR), test-hr / test-hr-page (Campus Leadership: their campus only), test-students,
-  test-student-app-ui (HR → Students), test-admin-select. Khmer §161.
+  test-student-app-ui (HR → Students), test-admin-select. Khmer §166.
 
 ## Human Resources (the HR page)
 In the hamburger menu for an admin or anyone an admin has ticked **HR access** (`hr` on the
@@ -3818,6 +3851,37 @@ kept flexible: services and roles are settings, not code.
   `numbersStatus_` skips `tool:worship` rows like `tool:dts`, so "numbers due" waits on the typed Salvations.
 - tests/test-worship.mjs (server), tests/test-worship-ui.mjs. Khmer: docs/khmer-needed.md §140. sw.js SHELL v32 (with the school tool and Intercession).
 
+## Kitchen Finance — Culinary's weekly budget and spending (teams/32-kitchen.js, Nov 2026, Uriah)
+Designed with Uriah as a draft first (docs/drafts/kitchen-finance.html, published as an artifact): "not so much reporting … more
+the input and budgeting", weekly. A tab of its own on Skills Training › Culinary's My Ministry, **between Today and Our tools**
+(`kfin`, in `MM_SHELL_KEYS`; `mmTabsFor_` adds it for Culinary only, `isKitchenMin_`; the simple shell draws it as a top tab
+beside Today, never on Our tools — `kfTab`, `top==='kfin'`).
+- **The week** (`#kfWeekSel` + ‹ ›, `#kfThisWeek`): always opens on this week (`S.kf.week` '' → the server's this week); the
+  last 26 weeks and next week. Weeks are Mondays on Cambodia's calendar (`kfMonday_`), not week numbers.
+- **1. People this week → Budget this week** (`#kfBudget`, `#kfPeople`): people at breakfast, lunch and dinner (one number for
+  every day, or `#kfByDay` → a Mon–Sun grid), × `KF_RATES` (breakfast $0.50, lunch and dinner $1) on `KF_DAYS` (breakfast and
+  lunch Monday–Friday, dinner Monday–Saturday) — both from the server, so page and server can't disagree. A new week starts
+  from the last week with people (`headsSaved` false until saved). Typing repaints the budget and the bar without a redraw
+  (`kfHeadsChanged_`) and saves 700 ms later.
+- **2. Spending** (`#kfSpend`), against that budget: **Include in budget** ticks (`#kfInc`, `[data-kfinc]`: the cook's pay and
+  foreigner food; one setting for every week, `settings.inc`, **both off to start with**); the bar and Spent / Left / Budget
+  (`#kfSum`); **👩‍🍳 Cook's pay** — `KF_COOK` ($180) a month spread day by day (each day $180 ÷ the days in its month,
+  `kfCook_`; a week across two months takes a part of each) — one folded line (`#kfCook`, details); **🛒 Grocery payment**
+  (the vendor's weekly bill: vendor, date, total; the office marks it paid, `[data-kfpaid]`); **💵 Cash advance** (the office
+  gives it, ~$100 → the kitchen records each thing bought — type Food / Water / Gas / Supplies / Transport / delivery / Other
+  (`KF_CATS`), amount, what, receipt → **Hand in receipts** with the cash left → the office **✓ Checked** or **Send back**; a
+  difference shows as "$7 short"); **🌍 Foreigner food Wednesday** (the dish, and each expense with who bought it — often
+  not the kitchen, so apart from the advance); **🧾 Other expenses** at the bottom (not from the advance; counts).
+  Everything is US$ (a riel receipt ÷ 4,000, a hint only). No money in: it comes in through the office.
+- **Server** ("Kitchen Finance" in api.js): `kitchenFin:<campus>` = {settings:{inc}, weeks:{Monday: {heads, bills, adv, ff,
+  dish, other}}} via `mutateKey_`. `getKitchenFin(user, pin, week)` / `kitchenFinSave(user, pin, week, op, x)` (ops heads, bill,
+  billDel, advItem, advItemDel, advHand, other, otherDel, ff, ffDel, dish — the kitchen; billPaid, advGive, advClose,
+  advReopen — the office; inc — either), each answering the whole week with `totals`. **The kitchen** = `canLogFor_` Culinary;
+  **the office** = admins, Campus Leadership, the Finances office (`canEnterStaffDebt_`). Up to a week ahead; 160 weeks kept.
+  Nothing of it reaches the roster, the boot, getData or the Scorecard.
+- tests/test-kitchen-fin.mjs (server), tests/test-kitchen-fin-ui.mjs (the page, real api.js; `KF_SHOTS=<folder>` saves a
+  picture). Khmer: docs/khmer-needed.md §161. sw.js SHELL v38.
+
 ## Admin → Invite staff: links that let new staff straight in (Nov 2026, Andrew)
 "If I want to invite someone in the admin section … the invite link will be already pre-approved by the admin."
 Admin → ✉️ Invite staff (`groups`, `adminInviteHtml_`): campus, and if wanted department and ministry; who it's for
@@ -4105,6 +4169,42 @@ with quarterly reviews on progress." teams/10-review360.js; api.js "360 reviews"
 - Store: `p360` (one list), written with `mutateKey_` (mutateStaff_'s write-and-check, for
   any key) so two answers at once can't lose one.
 - Tests: tests/test-p360.mjs (the server, anonymity), test-p360-ui.mjs (the whole journey).
+
+## Performance improvement plans (teams/33-pip.js, Nov 2026, Uriah)
+"When people we're mentoring are having an issue, we can put them on a PIP where we don't see improvement, and then they can
+kind of evaluate that improvement, and … understand that if they don't improve, that then they have to go home."
+- **Where**: Mentorship → a mentee's page has a **📋 Performance improvement plan** card (`pipMenteeCardHtml_`, `#pipMentee`):
+  a kind line and **Start a plan for {name}** (`#pipStartMentee`), or the open plan with Open. The Mentorship page leads with
+  **📋 Your improvement plan** for the person on one (`pipMineTopHtml_`, `#pipMineTop`) and lists **Improvement plans you
+  lead** (`pipLeadListHtml_`, `#pipLead`, closed ones folded); HR, admins and Campus Leadership also get "Start a plan for
+  someone on staff" there (the people picker, key `pip`, `pipStartable_`). A plan is its own page, `S.view='pip'`
+  (`pipPageHtml_`, `?view=pip&pip=<id>`, `[data-gopip]`): the person, status, start → end, days left, the rhythm; what isn't
+  working; each goal with how we'll know, the help we'll give, the leader's last rating and the person's own side by side;
+  the consequence in an amber box (`#pipConseq`: "If these goals are not met by {date}, your time on staff at YWAM GP will
+  end and you will go home…" unless the leader wrote their own); read and understood (`#pipAck`); check-ins newest first.
+  Leaders: Edit (`pipFormHtml_`, typing kept in `S.pipForm`: concern, 1–6 goals, 30 / 60 / 90 days or an end date, every
+  week / two weeks, the consequence), Share, Delete the draft, Add a check-in (`#pipCkForm`: Met / Making progress / Not yet
+  per goal, notes), and Close or extend (`[data-pipclose]`: ✅ improved, ⏳ extend to a later end, 🏠 not improved — they
+  go home, through gpAsk_). The person: **I've read and understand** (`#pipAckBtn`, a comment) and their own rating per goal
+  (`[data-pipself]`, `[data-pipselfsave]`). The bell (`pipNotifItems_`): unread, or a rating of their own due once a rhythm
+  has passed.
+- **Who sees what** (api.js `pipLeads_` / `pipCanStart_`): the person — only once shared, never a draft; its maker; the
+  person's CURRENT approved mentor (a pending one nothing); **Campus Leadership on the person's own campus** — the Campus
+  Directors and the director of the person's department (`pipClOf_`; not another department's director, not another campus;
+  Uriah, Nov 2026); anyone with HR, and admins. Leaders start one only for active staff (never an applicant or someone
+  archived) — a mentor only for their own mentees — and there is one open plan (draft / active / extended) per person.
+  Nothing of it is on the roster, a profile, the board or anyone else's boot.
+- **Store**: `pips` (one list, `mutateKey_`): {id, staffId, campus, by, start, end, every, concern, goals [{id, text, measure,
+  support}], consequence, status draft | active | improved | extended | ended, shared, ack {at, note}, self {goalId: {rating,
+  note, at}}, checkins [{id, date, by, ratings, notes, selfSnapshot}], extensions [{at, by, from, to, note}], outcome, at, updated}.
+- **Handlers**: `pipList`, `pipSave` (create a draft / edit while open), `pipShare` (draft → active, push `pipShared`), `pipAck`
+  and `pipSelf` (the person only, while active / extended; `pipSelf` pushes the maker), `pipCheckin` (leaders; not in the future;
+  keeps the person's ratings as they were), `pipClose` (leaders; extended needs a later end and stays open; ended pushes the
+  person and every HR person and admin on that campus, `pipEnded`), `pipDelete` (a draft only). Every write answers with the
+  whole list. The boot carries a glance only (`pips`: my own open plan {id, status, acked, end, nextCheck, selfDue}, and how
+  many I lead — no names; `pips` is in BOOT_KEYS); the list loads when Mentorship or a plan opens and the glance says there is
+  something (`pipNeedLoad_`), so an ordinary open is still one call.
+- tests/test-pip.mjs (server), tests/test-pip-ui.mjs. Khmer: docs/khmer-needed.md §165. sw.js SHELL v39.
 
 ## Conventions / must-preserve
 - **Khmer-first.** Khmer is never smaller/lighter than English. All KPI/ministry/department
@@ -4568,6 +4668,17 @@ inferred from volunteer counts.
   (checked); the month-by-month trackers after them are ignored. Previewed, then "Add to
   my lists": same channel + name updates, new ones are added (partners as giving, monthly).
   Never commit anyone's tracker — tests/fin-fixtures.mjs `supportTracker()` is made up.
+- **One tracker for a husband and wife** (Nov 2026, Uriah: "for the husband and wives … a shared support finance tracker …
+  automatically link across their profiles"): a card at the top of the page (`supShareHtml_`, `#supCouple[data-supshare]`,
+  `#supShareOpen` → `#supShareWho` / `#supShareAsk`; `#supShareYes` / `#supShareNo`; `#supShareStop`). One asks
+  (`supportShareAsk(user, pin, staffId)`, pushed `supShare` → `?view=support`), the other says yes or no
+  (`supportShareAnswer(user, pin, yes)`, pushed `supShareYes`); then both carry `supportLink = {with, state:'on', holder}` and
+  their two lists are merged (`supMerge_`: same name + channel once, goals added) onto the asker's record — `supRecOf_` is the
+  one place that picks whose `support` to read and write, for getMySupport, saveMySupport, the boot's `supportSummary` and a
+  mentor's totals (their `mentorVisible` is the shared list's). `supportShareStop` ends it, each keeping a copy, or takes back
+  an ask / says no. While asking: `asked` on the asker, `invited` on the other; nobody can ask someone who shares or has an
+  ask waiting (`they_share`), and one sharing can't ask anyone else (`already_shared`). Nothing reaches anyone else.
+  tests/test-support-share.mjs (server), test-support-ui.mjs. Khmer §164.
 - **Language** needed nothing new: the "Language study" habit tile streaks, the weekly
   check-in has language hours, and the 1-on-1 check-in rates language 1–5.
 - tests/test-support-ui.mjs (and the tracker parser in test-finance-parse.mjs).
@@ -4621,6 +4732,11 @@ inferred from volunteer counts.
   admin taps "Download the checked phrases" (khmer-review-<date>.json) and a developer runs
   `node scripts/apply-km-review.mjs <file>` — "reads right" moves the draft as it is, a fix
   moves the reviewer's Khmer; both leave PENDING_KM. Commit km.js after.
+- **Gemini, run by hand** (Nov 2026, Uriah: "run all of the Khmer through Gemini"): `scripts/gemini-km.mjs` re-translates
+  PENDING_KM with the person's own `GEMINI_API_KEY` on their own computer (`--list-models`, `--dry-run`, `--limit`, `--model`,
+  `--redo`), REVIEWED_KM sent as the glossary and never touched; answers go to `km-gemini.json` (gitignored, resumable),
+  refused when the {placeholders} differ or there is no Khmer; `--apply` writes them into PENDING_KM in the file's own
+  spacing. Still unreviewed after it — nothing moves into REVIEWED_KM.
 - "Where it is used" comes from `public/km-notes.js`, built from docs/khmer-needed.md's
   headings by `node scripts/build-km-notes.mjs` (a hash of the English → section). Run it
   after adding a section to the doc. Loaded only on this screen.

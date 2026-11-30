@@ -1085,6 +1085,8 @@ function needsApproval_(dept) { return normDept_(String(dept || '')) === LEADERS
    exp, off, by, byName, at }]. A link is a key: say so to whoever shares it, keep groups' links short. */
 const INVITE_MAX_USES = 50, INVITE_MAX_DAYS = 30;
 async function getInvites_() { return readJSON('invites', []); }
+/* a use given back (the account couldn't be made): its slot is free again for the next person */
+async function inviteSlotFree_(key) { if (!key) return; try { const b = store(); if (typeof b.delete === 'function') await b.delete(key); } catch (e) {} }
 function inviteFind_(rows, token) {
   token = String(token || '');
   if (!/^[a-f0-9]{48}$/.test(token)) return null;
@@ -1206,16 +1208,30 @@ async function staffRegister(payload) {
   let gtok = '';
   if (gg) { gtok = addDeviceToken_(rec); rec.google = { sub: gg.sub, lastAt: now }; }
   else { rec.pinHash = hashPin_(payload.pin, salt); rec.pinSalt = salt; }
-  /* the invite's use is claimed BEFORE the account is made, in one checked write — two people opening a one-person link at
-     the same moment can't both get in (access audit, Nov 2026); if the account then can't be made, the use is given back */
+  /* the invite's use is claimed BEFORE the account is made — two people opening a one-person link at the same moment can't
+     both get in (access audit, Nov 2026); if the account then can't be made, the use is given back.
+     mutateKey_ alone can't promise that: it reads, writes and reads back, and two writes a few milliseconds apart can each
+     read back their own copy before the other lands, so both "win". So each use is first taken as a slot of its own —
+     inviteUse:<inviteId>:<n>, written only if it doesn't exist yet (onlyIfNew, a conditional write the blob store does
+     atomically) — and only the one who got a slot goes on to the list below. A store without conditional writes (the test
+     fakes, the preview's store) answers nothing and the list's check stands alone, as before. */
+  let inviteSlot = '';
   if (invite) {
+    const blobs = store(), uses = Math.max(1, Math.min(INVITE_MAX_USES, Math.round(Number(invite.uses)) || 1));
+    let got = false;
+    for (let i = 0; i < uses && !got; i++) {
+      const key = 'inviteUse:' + invite.id + ':' + i;
+      const w = await blobs.setJSON(key, { staffId: rec.id, at: now }, { onlyIfNew: true });
+      if (!w || w.modified !== false) { got = true; inviteSlot = w ? key : ''; }
+    }
+    if (!got) return { ok: false, err: 'invite_used' };
     const claim = await mutateKey_('invites', [], function (rows) {
       const r = rows.find(function (x) { return x && x.id === invite.id; }), st = inviteState_(r);
       if (st !== 'ok') return { abort: true, ok: false, err: 'invite_' + st };
       r.used = (r.used || []).concat([{ staffId: rec.id, name: rec.name, at: now }]);
       return { ok: true };
     });
-    if (!claim || !claim.ok) return claim || { ok: false, err: 'invite_bad' };
+    if (!claim || !claim.ok) { await inviteSlotFree_(inviteSlot); return claim || { ok: false, err: 'invite_bad' }; }
   }
   // checked and added in one write, so two sign-ups at once can't both take a username or an email
   const added = await mutateStaff_(function (rows) {
@@ -1226,6 +1242,7 @@ async function staffRegister(payload) {
   });
   if (!added.ok) {
     if (invite) await mutateKey_('invites', [], function (rows) { const r = rows.find(function (x) { return x && x.id === invite.id; }); if (!r) return { abort: true }; r.used = (r.used || []).filter(function (x) { return x && x.staffId !== rec.id; }); return { ok: true }; });
+    await inviteSlotFree_(inviteSlot);
     return added;
   }
   // No staff/profile in a pending response: this account has no session yet,
@@ -2367,7 +2384,7 @@ async function getMenteeLogs(username, pin, menteeId) {
     goals: goalsFor_(await getGoals_(), m.id),
     checkins: checkins,
     profile: { debt: m.debt },
-    support: (m.support && m.support.mentorVisible) ? supportSummary_(m.support) : null,   // totals only, and only when shared
+    support: await (async function () { const rec = supRecOf_(await getStaff_(), m); return (rec.support && rec.support.mentorVisible) ? supportSummary_(rec.support) : null; })(),   // totals only, and only when shared (a couple's shared list: its totals)
     library: { read: cleanLibRead_(m.libRead), plans: libMine_(m).plans, goal: libMine_(m).goal, quiz: libMine_(m).quiz },   // what they've read and their reading plans — never their notes
     ministry: await ministryDataFor_(m),
     trips: { trips: menteeTrips.map(tripOut_), totals: awayTotals_(menteeTrips), ptoCap: PTO_ANNUAL_CAP, holidays: holidayList_() },
@@ -6060,22 +6077,126 @@ function supportSummary_(v) {
 async function getMySupport(username, pin) {
   const s = await verifyStaff_(username, pin);
   if (!s) return { ok: false };
-  const sup = cleanSupport_(s.support);
-  return { ok: true, support: sup, summary: supportSummary_(sup), givenMonthly: supGivenMonthly_(sup), followDays: SUP_FOLLOW_DAYS };
+  return supAnswer_(s);   // their own lists, or the couple's (below)
 }
 async function saveMySupport(username, pin, support) {
   const s = await verifyStaff_(username, pin);
   if (!s) return { ok: false };
   const clean = cleanSupport_(support);
   const r = await mutateStaff_(function (rows) {
-    const i = rows.findIndex(function (x) { return x.id === s.id; });
-    if (i === -1) return { abort: true, ok: false };
-    rows[i].support = clean;
+    const me = rows.find(function (x) { return x.id === s.id; });
+    if (!me) return { abort: true, ok: false };
+    supRecOf_(rows, me).support = clean;   // shared with a husband or wife: the one list they both keep
     return { ok: true };
   });
   if (!r.ok) return r;
-  return { ok: true, support: clean, summary: supportSummary_(clean), givenMonthly: supGivenMonthly_(clean), followDays: SUP_FOLLOW_DAYS };
+  return supAnswer_(s);
 }
+/* ---------- One support tracker for a husband and wife (Nov 2026, Uriah: "for the husband and wives, for them to have a
+   shared support finance tracker, for it automatically to link across their profiles") ----------
+   One of them asks (supportShareAsk), the other says yes (supportShareAnswer). Both records then carry
+   supportLink = {with, state:'on', holder, at}: the lists live on the holder's record (the one who asked, their two lists
+   merged when the other said yes), and getMySupport / saveMySupport / the boot's totals / a mentor's totals read and write
+   that one for either of them. While asking: {with, state:'asked'} on the asker, {with, state:'invited'} on the other.
+   supportShareStop ends it — each keeps a copy of the shared lists — or takes back an ask / says no. Nothing is shared
+   until the other says yes, and nobody else sees either list. */
+function supLinkOf_(rows, s) {
+  const L = s && s.supportLink;
+  if (!L || !L.with) return null;
+  const o = rows.find(function (x) { return x.id === L.with; });
+  if (!o || o.active === false || isApplicant_(o)) return null;
+  const B = o.supportLink;
+  if (!B || B.with !== s.id) return null;
+  return { L: L, other: o, on: L.state === 'on' && B.state === 'on' };
+}
+/* the support record that is theirs to read and change: their own, or the couple's */
+function supRecOf_(rows, s) {
+  const k = supLinkOf_(rows, s);
+  if (k && k.on) { const h = rows.find(function (x) { return x.id === k.L.holder; }); if (h) return h; }
+  return s;
+}
+function supShareOut_(rows, s) {
+  const k = supLinkOf_(rows, s);
+  if (!k) return { state: 'none' };
+  return { state: k.on ? 'on' : k.L.state === 'asked' ? 'asked' : 'invited', with: { id: k.other.id, name: k.other.name || '' } };
+}
+function supMerge_(a, b) {
+  const A = cleanSupport_(a), Bs = cleanSupport_(b);
+  const key = function (x) { return String(x.name || '').toLowerCase().trim() + '|' + String(x.channel || '').toLowerCase().trim(); };
+  const add = function (list, more) { const seen = {}; list.forEach(function (x) { seen[key(x)] = 1; });
+    return list.concat(more.filter(function (x) { if (seen[key(x)]) return false; seen[key(x)] = 1; return true; })); };
+  return cleanSupport_({ goal: (A.goal || 0) + (Bs.goal || 0), partners: add(A.partners, Bs.partners), giving: add(A.giving, Bs.giving),
+    mentorVisible: A.mentorVisible || Bs.mentorVisible });
+}
+async function supAnswer_(s) {
+  const rows = await getStaff_(), me = rows.find(function (x) { return x.id === s.id; }) || s;
+  const sup = cleanSupport_(supRecOf_(rows, me).support);
+  return { ok: true, support: sup, summary: supportSummary_(sup), givenMonthly: supGivenMonthly_(sup), followDays: SUP_FOLLOW_DAYS, share: supShareOut_(rows, me) };
+}
+async function supportShareAsk(username, pin, otherId) {
+  const s = await verifyStaff_(username, pin);
+  if (!s) return { ok: false };
+  let name = '';
+  const r = await mutateStaff_(function (rows) {
+    const me = rows.find(function (x) { return x.id === s.id; });
+    const o = rows.find(function (x) { return x.id === otherId; });
+    if (!me) return { abort: true, ok: false };
+    if (!o || o.id === me.id || o.active === false || isApplicant_(o) || (o.archived && o.archived.at)) return { abort: true, ok: false, err: 'no_person' };
+    const mine = supLinkOf_(rows, me);
+    if (mine && mine.on) return { abort: true, ok: false, err: 'already_shared' };
+    const theirs = o.supportLink && o.supportLink.with && o.supportLink.with !== me.id ? supLinkOf_(rows, o) : null;
+    if (theirs) return { abort: true, ok: false, err: 'they_share' };
+    if (mine && mine.other.id !== o.id) delete mine.other.supportLink;   // an earlier ask to someone else is taken back
+    const at = new Date().toISOString();
+    me.supportLink = { with: o.id, state: 'asked', at: at };
+    o.supportLink = { with: me.id, state: 'invited', at: at };
+    name = me.name || '';
+    return { ok: true };
+  });
+  if (!r.ok) return r;
+  await pushNow_(otherId, 'supShare', { name: name }, 'teams.html?view=support');
+  return supAnswer_(s);
+}
+async function supportShareAnswer(username, pin, yes) {
+  const s = await verifyStaff_(username, pin);
+  if (!s) return { ok: false };
+  let askerId = '', name = '';
+  const r = await mutateStaff_(function (rows) {
+    const me = rows.find(function (x) { return x.id === s.id; });
+    const k = me && supLinkOf_(rows, me);
+    if (!k || k.on || k.L.state !== 'invited') return { abort: true, ok: false, err: 'no_invite' };
+    const o = k.other;
+    askerId = o.id; name = me.name || '';
+    if (!yes) { delete me.supportLink; delete o.supportLink; return { ok: true }; }
+    const at = new Date().toISOString();
+    o.support = supMerge_(o.support, me.support);   // their two lists become one, on the asker's record
+    o.supportLink = { with: me.id, state: 'on', holder: o.id, at: at };
+    me.supportLink = { with: o.id, state: 'on', holder: o.id, at: at };
+    return { ok: true };
+  });
+  if (!r.ok) return r;
+  if (yes) await pushNow_(askerId, 'supShareYes', { name: name }, 'teams.html?view=support');
+  return supAnswer_(s);
+}
+async function supportShareStop(username, pin) {
+  const s = await verifyStaff_(username, pin);
+  if (!s) return { ok: false };
+  const r = await mutateStaff_(function (rows) {
+    const me = rows.find(function (x) { return x.id === s.id; });
+    if (!me) return { abort: true, ok: false };
+    const k = supLinkOf_(rows, me);
+    if (k && k.on) {
+      const shared = cleanSupport_(supRecOf_(rows, me).support);
+      me.support = JSON.parse(JSON.stringify(shared)); k.other.support = JSON.parse(JSON.stringify(shared));   // each keeps a copy
+    }
+    if (k) delete k.other.supportLink;
+    delete me.supportLink;
+    return { ok: true };
+  });
+  if (!r.ok) return r;
+  return supAnswer_(s);
+}
+
 
 /* ==================== 360 reviews (Oct 2026) ====================
    Uriah: "an anonymous 360 peer review option that we can send to a group of our peers or
@@ -6368,6 +6489,259 @@ async function p360Glance_(s) {
   return { asked: asked, reviewDue: due, open: open, has: mine.length > 0, quarter: q };
 }
 
+/* ==================== Performance improvement plans (Nov 2026, Uriah) ====================
+   "When people we're mentoring are having an issue … we can put them on a PIP where we don't see
+   improvement, and then they can kind of evaluate that improvement, and … understand that if they don't
+   improve, that then they have to go home." teams/33-pip.js is the page.
+   A plan: {id, staffId, campus, by, start, end, every ('week'|'2weeks'), concern, goals:[{id, text, measure,
+   support}], consequence ('' = the standard words, drawn by the page with the end date), status 'draft' |
+   'active' | 'improved' | 'extended' | 'ended', shared, ack {at, note}, self {goalId: {rating, note, at}},
+   checkins:[{id, date, by, ratings, notes, selfSnapshot}], extensions:[{at, by, from, to, note}],
+   outcome {at, by, kind, note}, at, updated}. Store 'pips' (one list, written with mutateKey_).
+   WHO: the person it is about — only once shared, never a draft; its maker; the person's CURRENT approved
+   mentor; Campus Leadership on the person's campus (the Campus Directors and their department's director);
+   anyone with HR and admins. Nobody else: not a teammate, not the roster or a profile, not the board,
+   never an applicant (verifyStaff_ refuses them). A leader starts one only for active staff — a mentor only for
+   their own mentees, Campus Leadership for their campus as above, HR / admins for anyone on staff — and one open plan (draft / active / extended) each. */
+const PIP_OPEN = ['draft', 'active', 'extended'];
+const PIP_RATINGS = ['met', 'progress', 'not'];
+const PIP_EVERY = ['week', '2weeks'];
+const PIP_MAX_GOALS = 6, PIP_MAX_CHECKINS = 60;
+function pipId_(pre) { return pre + Date.now().toString(36) + crypto.randomBytes(4).toString('hex'); }
+function pipIsOpen_(p) { return PIP_OPEN.indexOf(p.status) > -1; }
+function pipLive_(p) { return p.status === 'active' || p.status === 'extended'; }
+function pipStaffOk_(r) { return !!(r && r.active !== false && !r.archived && !isApplicant_(r)); }
+function pipMentorOf_(person, me) { return !!(person && me && person.mentorId === me.id && person.mentorStatus === 'approved'); }
+/* Campus Leadership on the person's own campus (Uriah, Nov 2026): the Campus Directors, and the director of the
+   person's department — not another department's director, not another campus. */
+function pipClOf_(person, me) {
+  if (!person || !me || me.id === person.id || deptOf_(me) !== LEADERSHIP_DEPT || !me.campus || me.campus !== person.campus) return false;
+  return me.ministry === 'Campus Director' || (!!person.dept && me.ministry === person.dept);
+}
+/* May `me` start a plan for `person`? */
+function pipCanStart_(me, person) {
+  if (!me || !pipStaffOk_(person) || person.id === me.id) return false;
+  return hrTeam_(me) || pipMentorOf_(person, me) || pipClOf_(person, me);
+}
+/* Does `me` lead this plan (see it, edit it, check in, close it)? Never the person it is about. */
+function pipLeads_(me, p, staff) {
+  if (!me || !p || p.staffId === me.id) return false;
+  if (hrTeam_(me) || p.by === me.id) return true;
+  const person = staff.find(function (x) { return x.id === p.staffId; });
+  return pipMentorOf_(person, me) || pipClOf_(person, me);
+}
+function pipDays_(every) { return every === '2weeks' ? 14 : 7; }
+function pipAddDays_(iso, n) { const d = new Date(iso + 'T00:00:00Z'); d.setUTCDate(d.getUTCDate() + n); return d.toISOString().slice(0, 10); }
+/* When the next check-in is due: the rhythm after the last one (or after the start). */
+function pipNextCheck_(p) {
+  const last = (p.checkins || []).reduce(function (a, c) { return c.date > a ? c.date : a; }, p.shared || p.start);
+  return pipAddDays_(last, pipDays_(p.every));
+}
+/* The person's own rating is due once a rhythm has passed since they last rated anything. */
+function pipSelfDue_(p) {
+  if (!pipLive_(p)) return false;
+  const last = Object.keys(p.self || {}).reduce(function (a, k) { const at = String(p.self[k].at || '').slice(0, 10); return at > a ? at : a; }, '');
+  return !last || pipAddDays_(last, pipDays_(p.every)) <= baseToday_();
+}
+function pipGoals_(list, prev) {
+  const old = {}; (prev || []).forEach(function (g) { old[g.id] = true; });
+  const out = [];
+  (Array.isArray(list) ? list : []).forEach(function (g) {
+    if (!g || typeof g !== 'object' || out.length >= PIP_MAX_GOALS) return;
+    const text = ooText_(g.text, 300); if (!text) return;
+    const id = (typeof g.id === 'string' && old[g.id] && !out.some(function (x) { return x.id === g.id; })) ? g.id : pipId_('pg');
+    out.push({ id: id, text: text, measure: ooText_(g.measure, 300), support: ooText_(g.support, 300) });
+  });
+  return out;
+}
+function pipOut_(p, me, staff) {
+  const person = staff.find(function (x) { return x.id === p.staffId; }) || {};
+  const maker = staff.find(function (x) { return x.id === p.by; }) || {};
+  const nm = function (id) { const r = staff.find(function (x) { return x.id === id; }); return r ? r.name : ''; };
+  const o = copy_(p);
+  o.person = { id: p.staffId, name: person.name || '', photo: photoOf_(person), campus: person.campus || p.campus, ministry: person.ministry || '', dept: person.dept || '' };
+  o.byName = maker.name || '';
+  o.mine = p.staffId === me.id;
+  o.iLead = pipLeads_(me, p, staff);
+  o.checkins = (p.checkins || []).map(function (c) { return Object.assign({}, c, { byName: nm(c.by) }); });
+  if (o.outcome) o.outcome.byName = nm(o.outcome.by);
+  o.nextCheck = pipLive_(p) ? pipNextCheck_(p) : '';
+  o.selfDue = o.mine && pipSelfDue_(p);
+  return o;
+}
+async function pipListOut_(s) {
+  const staff = await getStaff_();
+  const rows = await readJSON('pips', []);
+  const mine = rows.filter(function (p) { return p.staffId === s.id && p.status !== 'draft'; });
+  const lead = rows.filter(function (p) { return pipLeads_(s, p, staff); });
+  const byNew = function (a, b) { return String(b.at) < String(a.at) ? -1 : 1; };
+  return { ok: true, hr: hrTeam_(s), today: baseToday_(), ratings: PIP_RATINGS,
+    mine: mine.sort(byNew).map(function (p) { return pipOut_(p, s, staff); }),
+    lead: lead.sort(byNew).map(function (p) { return pipOut_(p, s, staff); }),
+    glance: pipGlanceOf_(s, rows, staff) };
+}
+/* For the boot: my own open plan (shared), and how many open plans I lead — no names. */
+function pipGlanceOf_(s, rows, staff) {
+  const open = rows.filter(function (p) { return p.staffId === s.id && pipLive_(p); }).sort(function (a, b) { return String(b.at) < String(a.at) ? -1 : 1; })[0];
+  const led = rows.filter(function (p) { return pipLeads_(s, p, staff); });
+  return {
+    mine: open ? { id: open.id, status: open.status, acked: !!open.ack, end: open.end, nextCheck: pipNextCheck_(open), selfDue: pipSelfDue_(open) } : null,
+    lead: led.filter(pipIsOpen_).length, led: led.length
+  };
+}
+async function pipGlance_(s, staff) { return pipGlanceOf_(s, await readJSON('pips', []), staff || await getStaff_()); }
+async function pipList(username, pin) {
+  const s = await verifyStaff_(username, pin); if (!s) return { ok: false };
+  return pipListOut_(s);
+}
+/* One plan changed under mutateKey_, by a leader or by the person: `fn(p, staff)` returns an error string or
+   nothing; the answer is the whole list again, as pipList. */
+async function pipChange_(s, id, who, fn) {
+  const staff = await getStaff_();
+  let after = null;
+  const res = await mutateKey_('pips', [], function (rows) {
+    const p = rows.find(function (x) { return x.id === id; });
+    if (!p) return { abort: true, ok: false, err: 'not_found' };
+    if (who === 'lead' && !pipLeads_(s, p, staff)) return { abort: true, ok: false, err: 'not_authorized' };
+    if (who === 'person' && (p.staffId !== s.id || p.status === 'draft')) return { abort: true, ok: false, err: 'not_authorized' };
+    const err = fn(p, staff, rows);
+    if (err) return { abort: true, ok: false, err: err };
+    p.updated = new Date().toISOString();
+    after = copy_(p);
+    return { ok: true };
+  });
+  if (!res || !res.ok) return res || { ok: false };
+  return Object.assign(await pipListOut_(s), { id: id, plan: after });
+}
+async function pipSave(username, pin, rec) {
+  const s = await verifyStaff_(username, pin); if (!s) return { ok: false };
+  rec = rec && typeof rec === 'object' ? rec : {};
+  const concern = ooText_(rec.concern, 2000);
+  const every = PIP_EVERY.indexOf(rec.every) > -1 ? rec.every : 'week';
+  const consequence = ooText_(rec.consequence, 600);
+  if (!concern) return { ok: false, err: 'need_concern' };
+  if (rec.id) {
+    return pipChange_(s, String(rec.id), 'lead', function (p) {
+      if (!pipIsOpen_(p)) return 'closed';
+      const goals = pipGoals_(rec.goals, p.goals);
+      if (!goals.length) return 'need_goal';
+      const start = p.status === 'draft' ? (isoDate_(rec.start) || p.start) : p.start;
+      const end = isoDate_(rec.end) || p.end;
+      if (end <= start) return 'bad_date';
+      p.concern = concern; p.goals = goals; p.every = every; p.consequence = consequence; p.start = start; p.end = end;
+      const keep = {}; goals.forEach(function (g) { keep[g.id] = true; });
+      Object.keys(p.self || {}).forEach(function (k) { if (!keep[k]) delete p.self[k]; });
+    });
+  }
+  const staff = await getStaff_();
+  const person = staff.find(function (x) { return x.id === rec.staffId; });
+  if (!pipCanStart_(s, person)) return { ok: false, err: 'not_authorized' };
+  const goals = pipGoals_(rec.goals, []);
+  if (!goals.length) return { ok: false, err: 'need_goal' };
+  const start = isoDate_(rec.start) || baseToday_();
+  const end = isoDate_(rec.end);
+  if (!end || end <= start) return { ok: false, err: 'bad_date' };
+  const now = new Date().toISOString();
+  const p = { id: pipId_('pip'), staffId: person.id, campus: person.campus || '', by: s.id, start: start, end: end, every: every,
+    concern: concern, goals: goals, consequence: consequence, status: 'draft', shared: '', ack: null, self: {}, checkins: [],
+    extensions: [], outcome: null, at: now, updated: now };
+  const res = await mutateKey_('pips', [], function (rows) {
+    if (rows.some(function (x) { return x.staffId === person.id && pipIsOpen_(x); })) return { abort: true, ok: false, err: 'open_exists' };
+    rows.push(p); return { ok: true };
+  });
+  if (!res || !res.ok) return res || { ok: false };
+  return Object.assign(await pipListOut_(s), { id: p.id, plan: p });
+}
+async function pipShare(username, pin, id) {
+  const s = await verifyStaff_(username, pin); if (!s) return { ok: false };
+  const out = await pipChange_(s, String(id || ''), 'lead', function (p) {
+    if (p.status !== 'draft') return 'not_draft';
+    p.status = 'active'; p.shared = baseToday_();
+  });
+  if (out.ok) await pushNow_(out.plan.staffId, 'pipShared', { name: s.name }, 'teams.html?view=pip&pip=' + encodeURIComponent(out.plan.id));
+  return out;
+}
+async function pipAck(username, pin, id, note) {
+  const s = await verifyStaff_(username, pin); if (!s) return { ok: false };
+  return pipChange_(s, String(id || ''), 'person', function (p) {
+    if (!pipLive_(p)) return 'closed';
+    p.ack = { at: new Date().toISOString(), note: ooText_(note, 600) };
+  });
+}
+async function pipSelf(username, pin, id, goalId, x) {
+  const s = await verifyStaff_(username, pin); if (!s) return { ok: false };
+  x = x && typeof x === 'object' ? x : {};
+  if (PIP_RATINGS.indexOf(x.rating) === -1) return { ok: false, err: 'bad_rating' };
+  const out = await pipChange_(s, String(id || ''), 'person', function (p) {
+    if (!pipLive_(p)) return 'closed';
+    if (!p.goals.some(function (g) { return g.id === goalId; })) return 'not_found';
+    p.self = p.self || {};
+    p.self[goalId] = { rating: x.rating, note: ooText_(x.note, 600), at: new Date().toISOString() };
+  });
+  if (out.ok && out.plan.by !== s.id) await pushNow_(out.plan.by, 'pipSelf', { name: s.name }, 'teams.html?view=pip&pip=' + encodeURIComponent(out.plan.id));
+  return out;
+}
+async function pipCheckin(username, pin, id, x) {
+  const s = await verifyStaff_(username, pin); if (!s) return { ok: false };
+  x = x && typeof x === 'object' ? x : {};
+  const date = isoDate_(x.date) || baseToday_();
+  if (date > baseToday_()) return { ok: false, err: 'bad_date' };
+  return pipChange_(s, String(id || ''), 'lead', function (p) {
+    if (!pipLive_(p)) return 'closed';
+    const ratings = {}, r = x.ratings && typeof x.ratings === 'object' ? x.ratings : {};
+    p.goals.forEach(function (g) { if (PIP_RATINGS.indexOf(r[g.id]) > -1) ratings[g.id] = r[g.id]; });
+    const notes = ooText_(x.notes, 2000);
+    if (!Object.keys(ratings).length && !notes) return 'empty';
+    p.checkins = (p.checkins || []).concat([{ id: pipId_('pc'), date: date, by: s.id, ratings: ratings, notes: notes, selfSnapshot: copy_(p.self || {}) }]).slice(-PIP_MAX_CHECKINS);
+  });
+}
+async function pipClose(username, pin, id, x) {
+  const s = await verifyStaff_(username, pin); if (!s) return { ok: false };
+  x = x && typeof x === 'object' ? x : {};
+  const kind = ['improved', 'extended', 'ended'].indexOf(x.kind) > -1 ? x.kind : '';
+  if (!kind) return { ok: false, err: 'bad_kind' };
+  const note = ooText_(x.note, 2000);
+  let newEnd = '';
+  const out = await pipChange_(s, String(id || ''), 'lead', function (p) {
+    if (!pipLive_(p)) return p.status === 'draft' ? 'not_shared' : 'closed';
+    const at = new Date().toISOString();
+    if (kind === 'extended') {
+      newEnd = isoDate_(x.end);
+      if (!newEnd || newEnd <= p.end || newEnd <= baseToday_()) return 'bad_date';
+      p.extensions = (p.extensions || []).concat([{ at: at, by: s.id, from: p.end, to: newEnd, note: note }]);
+      p.end = newEnd; p.status = 'extended';
+      return;
+    }
+    p.status = kind; p.outcome = { at: at, by: s.id, kind: kind, note: note };
+  });
+  if (!out.ok) return out;
+  const url = 'teams.html?view=pip&pip=' + encodeURIComponent(out.plan.id);
+  const person = (await getStaff_()).find(function (r) { return r.id === out.plan.staffId; }) || {};
+  if (kind === 'extended') await pushNow_(out.plan.staffId, 'pipExtended', { date: newEnd }, url);
+  else if (kind === 'improved') await pushNow_(out.plan.staffId, 'pipImproved', {}, url);
+  else {
+    await pushNow_(out.plan.staffId, 'pipClosedEnd', { name: s.name }, url);
+    /* every HR person and admin on that campus, so they can arrange it */
+    const hr = (await getStaff_()).filter(function (r) { return pipStaffOk_(r) && hrTeam_(r) && r.campus === out.plan.campus && r.id !== s.id; });
+    for (const r of hr) await pushNow_(r.id, 'pipEnded', { name: person.name || '' }, url);
+    out.told = hr.length;
+  }
+  return out;
+}
+async function pipDelete(username, pin, id) {
+  const s = await verifyStaff_(username, pin); if (!s) return { ok: false };
+  const staff = await getStaff_();
+  const res = await mutateKey_('pips', [], function (rows) {
+    const i = rows.findIndex(function (x) { return x.id === id; });
+    if (i === -1) return { abort: true, ok: false, err: 'not_found' };
+    if (!pipLeads_(s, rows[i], staff)) return { abort: true, ok: false, err: 'not_authorized' };
+    if (rows[i].status !== 'draft') return { abort: true, ok: false, err: 'not_draft' };
+    rows.splice(i, 1); return { ok: true };
+  });
+  if (!res || !res.ok) return res || { ok: false };
+  return pipListOut_(s);
+}
+
 /* ==================== Reminders: web push (Oct 2026) ====================
    One reminder a day at the hour a person chooses (Phnom Penh time), only when there
    is something to say, all in one notification:
@@ -6416,6 +6790,12 @@ const PUSH_TEXT = {
   signup: { en: '{name} made a GP app account — approve or decline it in Admin.', km: '{name} បានបង្កើតគណនីកម្មវិធី GP — សូមអនុម័ត ឬបដិសេធនៅក្នុងផ្នែកអ្នកគ្រប់គ្រង។' },
   admin: { en: '{n} waiting for your approval in Admin.', km: '{n} កំពុងរង់ចាំការអនុម័តរបស់អ្នក ក្នុងផ្នែកអ្នកគ្រប់គ្រង។' },
   p360ask: { en: 'A 360 review is waiting for your feedback ({n}).', km: 'ការវាយតម្លៃ 360 កំពុងរង់ចាំមតិរបស់អ្នក ({n})។' },
+  pipShared: { en: '{name} shared a performance improvement plan with you. Please read it.', km: '{name} បានចែករំលែកផែនការកែលម្អការងារមួយជាមួយអ្នក។ សូមអានវា។' },
+  pipSelf: { en: '{name} rated their own progress on their improvement plan.', km: '{name} បានវាយតម្លៃវឌ្ឍនភាពផ្ទាល់ខ្លួនលើផែនការកែលម្អរបស់ពួកគេ។' },
+  pipExtended: { en: 'Your improvement plan has been extended to {date}.', km: 'ផែនការកែលម្អរបស់អ្នកត្រូវបានពន្យារដល់ {date}។' },
+  pipImproved: { en: 'Your improvement plan is closed — you improved. Well done!', km: 'ផែនការកែលម្អរបស់អ្នកត្រូវបានបិទ — អ្នកបានកែលម្អ។ ល្អណាស់!' },
+  pipClosedEnd: { en: 'Your improvement plan has ended. {name} will talk with you about what comes next.', km: 'ផែនការកែលម្អរបស់អ្នកបានបញ្ចប់។ {name} នឹងនិយាយជាមួយអ្នកអំពីអ្វីដែលបន្ទាប់។' },
+  pipEnded: { en: '{name}’s improvement plan ended without the change needed — they will go home. Please help arrange it.', km: 'ផែនការកែលម្អរបស់ {name} បានបញ្ចប់ដោយគ្មានការផ្លាស់ប្តូរដែលត្រូវការ — ពួកគេនឹងត្រឡប់ទៅផ្ទះវិញ។ សូមជួយរៀបចំ។' },
   p360plan: { en: 'Your 360 action plan’s {q} review is due.', km: 'ដល់ពេលពិនិត្យផែនការសកម្មភាព 360 របស់អ្នកសម្រាប់ {q} ហើយ។' },
   hr: { en: '{n} contracts end soon.', km: 'កិច្ចសន្យា {n} នឹងផុតកំណត់ឆាប់ៗនេះ។' },
   listShared: { en: '{name} shared a task list with you: {title}', km: '{name} បានចែករំលែកបញ្ជីកិច្ចការជាមួយអ្នក៖ {title}' },
@@ -6430,6 +6810,8 @@ const PUSH_TEXT = {
   ooSet: { en: '{name} set your 1-on-1 for {when}.', km: '{name} បានកំណត់ការជួបមួយទល់មួយរបស់អ្នកនៅ {when}។' },
   ooDeclined: { en: '{name} can’t do the 1-on-1 you asked for.', km: '{name} មិនអាចជួបមួយទល់មួយដែលអ្នកបានសុំបានទេ។' },
   mentorAsk: { en: '{name} asked you to be their mentor.', km: '{name} បានសុំឲ្យអ្នកធ្វើជាគ្រូណែនាំរបស់គាត់។' },
+  supShare: { en: '{name} would like to keep one support raising tracker with you.', km: '{name} ចង់រក្សាតារាងតាមដានការរៃអង្គាសការគាំទ្រមួយជាមួយអ្នក។' },
+  supShareYes: { en: '{name} said yes — your support raising tracker is shared now.', km: '{name} បានយល់ព្រម — តារាងតាមដានការរៃអង្គាសការគាំទ្ររបស់អ្នកឥឡូវនេះបានចែករំលែកហើយ។' },
   leaveAsk: { en: '{name} asked for leave: {range}.', km: '{name} បានស្នើសុំច្បាប់៖ {range}។' },
   leaveDone: { en: 'Your leave ({range}) was {how}.', km: 'ការស្នើសុំច្បាប់របស់អ្នក ({range}) ត្រូវបាន{how}។' },
   test: { en: 'Reminders are on. You will hear from the app at the time you chose.', km: 'ការរំលឹកត្រូវបានបើក។ កម្មវិធីនឹងរំលឹកអ្នកនៅម៉ោងដែលអ្នកបានជ្រើសរើស។' }
@@ -6698,6 +7080,7 @@ async function runReminders(now) {
 }
 export { runReminders, pushEncrypt_, vapidJwt_ };
 export { runDtsSync };
+export { runSocialsSync };
 export { runGameBank };
 export { voiceClean_, voiceSystem_ };
 export { qboCallback, runQboSync, qboPlFromReport_, qboDebtFromReport_, qboTable_, qboPeriod_ };
@@ -6769,7 +7152,7 @@ async function saveKmReview(username, pin, key, verdict, km) {
 function bootStaffCard_(s) {
   /* mentorStatus: their own — the page reads S.me.mentorStatus (whether their mentor has said yes); it was only on
      the profile, so every 1-on-1 with one's own mentor also showed in "Asking you" and leave said "Save this request" */
-  return selfStaff_(s, { mentorStatus: s.mentorStatus || '', isAdmin: !!s.isAdmin, hr: canHR_(s), portalStaff: !!s.portalStaff, portalAdmin: !!s.portalAdmin, portal: canPortal_(s), signIn: authKindOf_(s), google: !!s.google, hospitality: canHosp_(s), kmReviewer: isKmReviewer_(s), allMins: allMins_(s), created: s.created || '', langLevel: langMine_(s), seeLangLevels: canSeeLangLevels_(s), quickApps: Array.isArray(s.quickApps) ? s.quickApps : null, dashLayout: (s.dashLayout && typeof s.dashLayout === 'object') ? s.dashLayout : null });   // created: for My Home's first 30 days; quickApps: My Home's quick-apps bar
+  return selfStaff_(s, { mentorStatus: s.mentorStatus || '', isAdmin: !!s.isAdmin, hr: canHR_(s), hrTeam: hrTeam_(s), portalStaff: !!s.portalStaff, portalAdmin: !!s.portalAdmin, portal: canPortal_(s), signIn: authKindOf_(s), google: !!s.google, hospitality: canHosp_(s), kmReviewer: isKmReviewer_(s), allMins: allMins_(s), created: s.created || '', langLevel: langMine_(s), seeLangLevels: canSeeLangLevels_(s), quickApps: Array.isArray(s.quickApps) ? s.quickApps : null, dashLayout: (s.dashLayout && typeof s.dashLayout === 'object') ? s.dashLayout : null });   // created: for My Home's first 30 days; quickApps: My Home's quick-apps bar
 }
 /* GP Tasks as an app of its own (tasks.html, Nov 2026, Andrew: "a separate app for our tasks and calendar …
    synced and linked to the main app"). It is the same data, so there is nothing to sync: this is the tasks
@@ -6804,7 +7187,7 @@ async function getTasksBoot(username, pin, calFrom) {
 }
 
 const BOOT_KEYS = ['libClub', 'entries', 'survey', 'okrs', 'dailyLogs', 'goals', 'holidays', 'smartGoals', 'broadcasts',
-  'personalKpi', 'trips', 'kpiDaily', 'oneOnOnes', 'numbersPeople', 'metricOverrides', 'teamTrips', 'tasks', 'reqDocs', 'board', 'kmReview', 'pushKeys', 'lastSeen', 'gpTasks', 'holidayCatch', 'gameWeeks', 'libHl', 'worshipWeeks:poipet', 'worshipWeeks:siemreap', 'structurePlans', 'rocks', 'leadMeet:poipet', 'leadMeet:siemreap', 'qreport:poipet', 'qreport:siemreap', 'mwins:poipet', 'mwins:siemreap'];
+  'personalKpi', 'trips', 'kpiDaily', 'oneOnOnes', 'numbersPeople', 'metricOverrides', 'teamTrips', 'tasks', 'reqDocs', 'board', 'kmReview', 'pushKeys', 'lastSeen', 'gpTasks', 'holidayCatch', 'gameWeeks', 'libHl', 'worshipWeeks:poipet', 'worshipWeeks:siemreap', 'structurePlans', 'rocks', 'leadMeet:poipet', 'leadMeet:siemreap', 'qreport:poipet', 'qreport:siemreap', 'mwins:poipet', 'mwins:siemreap', 'pips'];
 async function awaitingBoot_(username, pin) {
   const w = await verifyAwaiting_(username, pin);
   if (!w) return null;
@@ -6891,9 +7274,10 @@ async function getMyBoot(username, pin) {
     libRead: cleanLibRead_(s.libRead),
     lib: await part(async function () { return libOut_(s, staffRows || [], await readJSON('libClub', {}), await readJSON('libHl', [])); }),   // the Library together: book of the month, plans, what the campus reads
     stuMentor: deptOf_(s) === STU_LD_DEPT ? await part(function () { return stuMentorFor_(s.id); }) : null,   // students who chose them as mentor
-    supportSummary: s.support ? supportSummary_(s.support) : null,   // support raising: your own totals, for My Home's tile
+    supportSummary: await part(function () { const rec = supRecOf_(staffRows || [], s); return rec.support ? supportSummary_(rec.support) : null; }),   // support raising: your own totals (or the couple's), for My Home's tile
     game: await part(function () { return gameBoard_(s, staffRows || [], s.campus); }),   // the week's board: points, streaks, who is active
-    p360: await part(function () { return p360Glance_(s); }),   // 360 reviews: waiting for my answer, a plan's quarterly review due
+    p360: await part(function () { return p360Glance_(s); }),
+    pips: await part(function () { return pipGlance_(s, staffRows || null); }),   // a performance improvement plan: my own (shared), and how many open ones I lead — no names (teams/33-pip.js)   // 360 reviews: waiting for my answer, a plan's quarterly review due
     reqDocs: reqDocs ? reqDocsAnswer_(reqDocs) : [],
     required: (reqDocs && !isApplicant_(s)) ? requiredFor_(s, reqDocs) : null,
     // admins only: when the nightly backup last ran (netlify/functions/backup.js)
@@ -6906,6 +7290,7 @@ async function getMyBoot(username, pin) {
     hospNews: canHosp_(s) ? await part(function () { return hospNews_(s.campus); }) : null,
     worship: await part(async function () { return { mine: await worshipMine_(s), canEdit: canWorship_(s) }; }),   // the Worship rota: the services I'm on in the next eight days (teams/26-worship.js)   // SR Hospitality: a team's new dates, someone who left
     qstory: await part(function () { return qrGlance_(s); }),   // the quarterly report: ministries I lead with no story written yet (teams/29-report.js)
+    socialAuto: await part(function () { return socAutoAll_(); }),   // GP Media: the followers its socials brought in (this file, "our socials count themselves")
     fast: await part(function () { return fastGlance_(s); }),   // the campus's fast, running or coming (Intercession): the bell and ☰   // SR Hospitality: a team's new dates, someone who left
     // the roster is already top-level above; no need to ship it twice in one response
     base: base ? Object.assign({}, base, { roster: undefined }) : null
@@ -9516,6 +9901,9 @@ const HR_CAMPUSES = ['poipet', 'siemreap'];
    HR" — full HR, like the HR team) — Campus Leadership for its own campus only (hrCampusOnly_ / hrSees_ / hrCandOk_). */
 function canHR_(s) { return !!(s && (s.isAdmin || s.hr || canLead_(s))); }
 function hrCampusOnly_(s) { return !!(s && !s.isAdmin && !s.hr); }
+/* The HR team itself — admins and anyone ticked HR — for rules that are not HR's pages: the improvement plans keep their own
+   rule for Campus Leadership (pipClOf_: Campus Directors and the person's department director), so they ask this. */
+function hrTeam_(s) { return !!(s && (s.isAdmin || s.hr)); }
 function hrSees_(s, r) { return !hrCampusOnly_(s) || !!(r && r.campus === s.campus); }
 function hrCandOk_(s, c) { return !!(c && ((canHR_(s) && hrSees_(s, { campus: c.campus || s.campus })) || (canPortal_(s) && portalMaySee_(s, c)))); }
 function hrId_(prefix) { return prefix + Date.now().toString(36) + Math.random().toString(36).slice(2, 7); }
@@ -13534,7 +13922,7 @@ async function visaReader_(username, pin, campus) {
     if (!cand || !visaOpen_(cand)) return { out: { ok: false, err: 'not_yet' } };
     return { s: s, campus: visaCampus_(cand.campus) };
   }
-  if (!(canPortal_(s) || canHR_(s))) return { out: { ok: false, err: 'not_authorized' } };
+  if (!(canPortal_(s) || hrTeam_(s))) return { out: { ok: false, err: 'not_authorized' } };
   return { s: s, campus: visaCampus_(campus) };
 }
 async function visaAdmin_(username, pin) {
@@ -17617,7 +18005,308 @@ async function qrGlance_(s) {
   return keys.length ? { year: W.year, q: W.q, since: W.since, keys: keys } : null;
 }
 
+/* ==================== GP Media: our socials count themselves (Nov 2026, Uriah: "can you connect to our socials") ====================
+   GP Media's core numbers are its followers (taxonomy.js CORE_METRICS). Three of the four platforms can be read:
+   - Facebook and Instagram from Meta's Graph API with a PAGE access token, one per campus, kept only in Netlify's
+     environment: GP_META_TOKEN_SIEMREAP / GP_META_TOKEN_POIPET. A page token's /me is the page itself, so nothing else
+     is needed: its followers, and the Instagram business account linked to it (instagram_business_account).
+   - YouTube from the YouTube Data API with one key, GP_YOUTUBE_KEY, and each campus's channel (a link, an @handle or a
+     channel id), which GP Media's leader types in the app. Subscribers are public, so the key needs no sign-in.
+   - TikTok has no API without an app TikTok approves, so its followers stay typed.
+   Each read writes this week's figure as a row by 'tool:socials' (toolSync_) — never over a number someone typed that
+   week — and keeps the last result in `socials:<campus>` = {youtube, last:{counts, names, at, errs}}. It runs when the
+   page asks ("Bring the numbers in now"), when the channel is saved, and every morning (socials-sync.js → runSocialsSync).
+   The tokens and the key never leave the server: the page is told only whether each is set. */
+const SOC_DEPT = 'Youth Education', SOC_MIN = 'GP Media', SOC_TAG = 'tool:socials';
+const SOC_METRIC = { facebook: 'Facebook Followers', instagram: 'Instagram Followers', youtube: 'YouTube Followers' };
+function socMetaToken_(campus) { return process.env['GP_META_TOKEN_' + String(campus || '').toUpperCase()] || ''; }
+function socYtKey_() { return process.env.GP_YOUTUBE_KEY || ''; }
+function socGraph_() { return process.env.GP_SOCIAL_GRAPH_BASE || 'https://graph.facebook.com/v21.0'; }
+function socYt_() { return process.env.GP_SOCIAL_YT_BASE || 'https://www.googleapis.com/youtube/v3'; }
+function socKeys_(campus) { return { meta: !!socMetaToken_(campus), youtube: !!socYtKey_() }; }
+/* a channel as people paste it: a link (…/channel/UC…, …/@name), an @handle, or a channel id */
+function cleanSocChannel_(v) {
+  v = String(v == null ? '' : v).trim().slice(0, 200);
+  if (!v) return '';
+  let m = v.match(/youtube\.com\/channel\/(UC[\w-]{20,40})/i) || v.match(/^(UC[\w-]{20,40})$/);
+  if (m) return m[1];
+  m = v.match(/youtube\.com\/@([\w.\-]{3,40})/i) || v.match(/^@([\w.\-]{3,40})$/) || v.match(/^([\w.\-]{3,40})$/);
+  return m ? '@' + m[1] : null;
+}
+function socErr_(what, e) { return (what + ': ' + String((e && e.message) || e || 'failed')).replace(/access_token=[^&\s]+/g, 'access_token=…').slice(0, 180); }
+async function socFetch_(url) {
+  const r = await fetch(url, { signal: AbortSignal.timeout ? AbortSignal.timeout(10000) : undefined });
+  let j = null; try { j = await r.json(); } catch (e) { j = null; }
+  if (!r.ok || !j || j.error) throw new Error((j && j.error && (j.error.message || j.error.status)) || ('HTTP ' + r.status));
+  return j;
+}
+async function socRead_(campus, cfg) {
+  const counts = {}, names = {}, errs = {};
+  const tok = socMetaToken_(campus);
+  if (tok) {
+    try {
+      const j = await socFetch_(socGraph_() + '/me?fields=name,followers_count,fan_count,instagram_business_account%7Busername,followers_count%7D&access_token=' + encodeURIComponent(tok));
+      const fb = finiteNum_(j.followers_count != null ? j.followers_count : j.fan_count, 0, 1e10);
+      if (fb !== null) { counts[SOC_METRIC.facebook] = Math.round(fb); names.facebook = String(j.name || '').slice(0, 80); }
+      const ig = j.instagram_business_account;
+      if (ig) {
+        const n = finiteNum_(ig.followers_count, 0, 1e10);
+        if (n !== null) { counts[SOC_METRIC.instagram] = Math.round(n); names.instagram = String(ig.username || '').slice(0, 80); }
+      } else errs.instagram = 'No Instagram business account is linked to this Facebook page.';
+    } catch (e) { errs.facebook = socErr_('Facebook', e); }
+  }
+  const key = socYtKey_(), ch = cfg.youtube;
+  if (key && ch) {
+    try {
+      const q = ch.charAt(0) === '@' ? 'forHandle=' + encodeURIComponent(ch) : 'id=' + encodeURIComponent(ch);
+      const j = await socFetch_(socYt_() + '/channels?part=statistics,snippet&' + q + '&key=' + encodeURIComponent(key));
+      const it = (j.items || [])[0];
+      if (!it) errs.youtube = 'YouTube found no channel ' + ch + '.';
+      else if (it.statistics && it.statistics.hiddenSubscriberCount) errs.youtube = 'This channel hides its subscriber count.';
+      else {
+        const n = finiteNum_(it.statistics && it.statistics.subscriberCount, 0, 1e10);
+        if (n !== null) { counts[SOC_METRIC.youtube] = Math.round(n); names.youtube = String((it.snippet && it.snippet.title) || '').slice(0, 80); }
+      }
+    } catch (e) { errs.youtube = socErr_('YouTube', e).replace(/key=[^&\s]+/g, 'key=…'); }
+  }
+  return { counts: counts, names: names, errs: errs };
+}
+async function socSync_(campus) {
+  const cfg = await readJSON('socials:' + campus, {});
+  const got = await socRead_(campus, cfg);
+  const week = isoWeek_(baseToday_()), yr = thisWeekYear_();
+  const rows = await getEntries_();
+  const values = {}, skipped = [];
+  Object.keys(got.counts).forEach(function (m) {
+    const typed = rows.find(function (r) { return r.campus === campus && r.dept === SOC_DEPT && r.ministry === SOC_MIN && r.metric === m &&
+      String(r.week) === String(week) && yearOf_(r) === yr && r.by !== SOC_TAG; });
+    if (typed) skipped.push(m); else values[m] = got.counts[m];
+  });
+  if (Object.keys(values).length) await toolSync_(campus, SOC_DEPT, SOC_MIN, week, values, SOC_TAG, yr);
+  const last = { counts: got.counts, names: got.names, errs: got.errs, skipped: skipped, at: new Date().toISOString() };
+  await mutateKey_('socials:' + campus, {}, function (d) { d.last = last; return { ok: true }; });
+  return last;
+}
+function socOut_(s, campus, cfg) {
+  return { ok: true, campus: campus, youtube: cfg.youtube || '', keys: socKeys_(campus), last: cfg.last || null,
+    canEdit: !!(s.isAdmin || isLeaderOf_(s, SOC_DEPT, SOC_MIN) || (s.dept === 'Campus Leadership' && s.campus === campus)),
+    metrics: SOC_METRIC };
+}
+async function socGate_(username, pin, campus) {
+  const s = await verifyStaff_(username, pin);
+  if (!s) return { err: { ok: false } };
+  const c = (s.isAdmin && CAMPUS_IDS_.indexOf(campus) > -1) ? campus : s.campus;
+  if (!(s.isAdmin && c !== s.campus) && !canLogFor_(s, c, SOC_DEPT, SOC_MIN)) return { err: { ok: false, err: 'not_authorized' } };
+  return { s: s, campus: c };
+}
+async function getSocials(username, pin, campus) {
+  const g = await socGate_(username, pin, campus); if (g.err) return g.err;
+  return socOut_(g.s, g.campus, await readJSON('socials:' + g.campus, {}));
+}
+async function saveSocials(username, pin, campus, p) {
+  const g = await socGate_(username, pin, campus); if (g.err) return g.err;
+  if (!socOut_(g.s, g.campus, {}).canEdit) return { ok: false, err: 'not_authorized' };
+  const ch = cleanSocChannel_(p && p.youtube);
+  if (ch === null) return { ok: false, err: 'bad_channel' };
+  await mutateKey_('socials:' + g.campus, {}, function (d) { d.youtube = ch; d.by = g.s.id; d.byAt = new Date().toISOString(); return { ok: true }; });
+  try { await socSync_(g.campus); } catch (e) { /* the result is in last.errs, or the next morning's run */ }
+  return socOut_(g.s, g.campus, await readJSON('socials:' + g.campus, {}));
+}
+async function socialsSyncNow(username, pin, campus) {
+  const g = await socGate_(username, pin, campus); if (g.err) return g.err;
+  const cfg = await readJSON('socials:' + g.campus, {});
+  const k = socKeys_(g.campus);
+  if (!k.meta && !(k.youtube && cfg.youtube)) return Object.assign(socOut_(g.s, g.campus, cfg), { ok: false, err: 'not_set_up' });
+  await socSync_(g.campus);
+  return socOut_(g.s, g.campus, await readJSON('socials:' + g.campus, {}));
+}
+/* the boot's socialAuto: for each campus, the followers its last read brought in (within 8 days) — the page leaves those
+   boxes out of the Scorecard, as it does every number a tool counts */
+async function socAutoAll_() {
+  const out = {};
+  for (const c of CAMPUS_IDS_) {
+    const d = await readJSON('socials:' + c, {}), l = d.last;
+    out[c] = (l && l.at && Date.now() - Date.parse(l.at) < 8 * 86400000) ? Object.keys(l.counts || {}) : [];
+  }
+  return out;
+}
+async function runSocialsSync() {
+  const done = {};
+  for (const c of CAMPUS_IDS_) {
+    const cfg = await readJSON('socials:' + c, {}), k = socKeys_(c);
+    if (!k.meta && !(k.youtube && cfg.youtube)) { done[c] = 'not set up'; continue; }
+    try { const l = await socSync_(c); done[c] = { counts: l.counts, errs: l.errs }; } catch (e) { done[c] = 'failed: ' + socErr_('', e); }
+  }
+  return done;
+}
+
+/* ==================== Kitchen Finance (Skills Training › Culinary, public/teams/32-kitchen.js) ====================
+   Nov 2026, the kitchen's weekly money: how many eat at each meal sets the week's budget (KF_RATES a person a meal,
+   on the days each meal is cooked, KF_DAYS), and the spending is typed in against it — the grocery vendor's bill(s),
+   the cash advance (given → the kitchen records what it buys → receipts and the cash left handed in → checked), and
+   other expenses. The cook's pay (KF_COOK a month, spread day by day) and foreigner food Wednesday (new dishes we
+   are trying, listed with who bought it) count only when their "Include in budget" tick is on (settings.inc, one
+   setting for every week, both off to start with). No money comes in here: the kitchen's money comes in through the office.
+   kitchenFin:<campus> = { settings: { inc: { cook, ff } }, weeks: { 'YYYY-MM-DD' (Monday): week } }, written with mutateKey_.
+   Who: the kitchen — anyone who can log for Culinary (canLogFor_: its people, its leader, the Skills Training director,
+   admins, the Finances leader); the office — admins, Campus Leadership of the campus and the Finances office
+   (canEnterStaffDebt_): it gives the advance, checks it, and marks a bill paid. Both read the week. */
+const KF_DEPT = 'Skills Training', KF_MIN = 'Culinary';
+const KF_RATES = { b: 0.5, l: 1, d: 1 };
+const KF_DAYS = { b: [0, 1, 2, 3, 4], l: [0, 1, 2, 3, 4], d: [0, 1, 2, 3, 4, 5] };   // 0 = Monday: no breakfast or lunch at the weekend, dinner Monday–Saturday
+const KF_CATS = ['food', 'water', 'gas', 'supplies', 'transport', 'other'];
+const KF_COOK = 180;   // the cook's pay a month, spread over the month day by day (each day: KF_COOK ÷ the days in its month)
+const KF_MAX = { bills: 10, items: 120, amt: 20000, heads: 2000, weeks: 160, ahead: 7 };
+function kfOffice_(s) { return !!(s && (s.isAdmin || deptOf_(s) === 'Campus Leadership' || canEnterStaffDebt_(s))); }
+function kfKitchen_(s) { return !!(s && canLogFor_(s, s.campus, KF_DEPT, KF_MIN)); }
+async function kfAuth_(username, pin) {
+  const s = await verifyStaff_(username, pin);
+  if (!s) return { out: { ok: false } };
+  const can = { kitchen: kfKitchen_(s), office: kfOffice_(s) };
+  if (!can.kitchen && !can.office) return { out: { ok: false, err: 'not_authorized' } };
+  return { s: s, campus: s.campus, can: can };
+}
+function kfMonday_(v) {
+  const d = String(v || '').slice(0, 10); if (dayNo_(d) == null) return '';
+  const n = new Date(d + 'T00:00:00Z'); n.setUTCDate(n.getUTCDate() - ((n.getUTCDay() + 6) % 7)); return n.toISOString().slice(0, 10);
+}
+function kfThisMonday_() { return kfMonday_(baseToday_()); }
+function kfMoney_(v) { const n = finiteNum_(v, 0, KF_MAX.amt); return n == null || n <= 0 ? null : Math.round(n * 100) / 100; }
+function kfId_() { return 'k' + Date.now().toString(36) + crypto.randomBytes(3).toString('hex'); }
+function kfCount_(v) { const n = finiteNum_(v, 0, KF_MAX.heads); return n == null ? 0 : Math.round(n); }
+function kfHeads_(h) {
+  h = h && typeof h === 'object' ? h : {};
+  const out = { b: kfCount_(h.b), l: kfCount_(h.l), d: kfCount_(h.d), byDay: null };
+  if (Array.isArray(h.byDay) && h.byDay.length === 7) out.byDay = h.byDay.map(function (r) { r = r && typeof r === 'object' ? r : {}; return { b: kfCount_(r.b), l: kfCount_(r.l), d: kfCount_(r.d) }; });
+  return out;
+}
+function kfFresh_() { return { heads: null, bills: [], adv: null, other: [], ff: [], dish: '' }; }
+function kfShape_(w) {
+  w = w && typeof w === 'object' ? w : {};
+  return { heads: w.heads ? kfHeads_(w.heads) : null, bills: Array.isArray(w.bills) ? w.bills : [], adv: w.adv && typeof w.adv === 'object' ? w.adv : null,
+    other: Array.isArray(w.other) ? w.other : [], ff: Array.isArray(w.ff) ? w.ff : [], dish: str_(w.dish, 60) || '' };
+}
+function kfBudget_(heads) {
+  let t = 0; if (!heads) return 0;
+  Object.keys(KF_RATES).forEach(function (m) { KF_DAYS[m].forEach(function (i) { t += (heads.byDay ? heads.byDay[i][m] : heads[m]) * KF_RATES[m]; }); });
+  return Math.round(t * 100) / 100;
+}
+/* the cook's share of a week: each day carries its month's pay ÷ the days in that month, so a week across two months
+   takes a part of each and a month's weeks add up to KF_COOK */
+function kfCook_(monday) {
+  const parts = {};
+  for (let i = 0; i < 7; i++) {
+    const day = addDays_(monday, i), ym = day.slice(0, 7), y = Number(day.slice(0, 4)), m = Number(day.slice(5, 7));
+    const inMonth = new Date(Date.UTC(y, m, 0)).getUTCDate();
+    if (!parts[ym]) parts[ym] = { month: ym, days: 0, inMonth: inMonth, amt: 0 };
+    parts[ym].days++; parts[ym].amt += KF_COOK / inMonth;
+  }
+  const list = Object.keys(parts).sort().map(function (k) { const p = parts[k]; p.amt = Math.round(p.amt * 100) / 100; return p; });
+  return { month: KF_COOK, parts: list, total: Math.round(list.reduce(function (t, p) { return t + p.amt; }, 0) * 100) / 100 };
+}
+function kfInc_(doc) { const i = (doc && doc.settings && doc.settings.inc) || {}; return { cook: i.cook === true, ff: i.ff === true }; }
+function kfOut_(a, weeks, monday, doc) {
+  const w = kfShape_(weeks[monday]);
+  const prev = Object.keys(weeks).filter(function (k) { return k < monday && weeks[k] && weeks[k].heads; }).sort().pop();
+  const heads = w.heads || (prev ? kfHeads_(weeks[prev].heads) : { b: 0, l: 0, d: 0, byDay: null });
+  const sum = function (l) { return Math.round(l.reduce(function (t, x) { return t + (Number(x.amt) || 0); }, 0) * 100) / 100; };
+  const advSpent = w.adv ? sum(w.adv.items || []) : 0;
+  const cook = kfCook_(monday), inc = kfInc_(doc);
+  return { ok: true, week: monday, thisWeek: kfThisMonday_(), can: a.can, rates: KF_RATES, days: KF_DAYS, cats: KF_CATS, cook: cook, inc: inc,
+    rec: Object.assign(w, { heads: heads, headsSaved: !!w.heads }),
+    totals: { budget: kfBudget_(heads), bills: sum(w.bills), cash: advSpent, other: sum(w.other), ff: sum(w.ff), cook: cook.total,
+      spent: Math.round((sum(w.bills) + advSpent + sum(w.other) + (inc.cook ? cook.total : 0) + (inc.ff ? sum(w.ff) : 0)) * 100) / 100 } };
+}
+async function getKitchenFin(username, pin, week) {
+  const a = await kfAuth_(username, pin); if (a.out) return a.out;
+  const monday = kfMonday_(week) || kfThisMonday_();
+  const doc = await readJSON('kitchenFin:' + a.campus, {});
+  return kfOut_(a, (doc && doc.weeks) || {}, monday, doc);
+}
+/* one change to one week; every answer is the whole week again */
+async function kitchenFinSave(username, pin, week, op, x) {
+  const a = await kfAuth_(username, pin); if (a.out) return a.out;
+  const monday = kfMonday_(week);
+  if (!monday || monday > addDays_(kfThisMonday_(), KF_MAX.ahead)) return { ok: false, err: 'bad_week' };
+  x = x && typeof x === 'object' ? x : {};
+  op = String(op || '');
+  const KITCHEN = ['heads', 'bill', 'billDel', 'advItem', 'advItemDel', 'advHand', 'other', 'otherDel', 'ff', 'ffDel', 'dish'];
+  const OFFICE = ['billPaid', 'advGive', 'advClose', 'advReopen'];
+  if (op === 'inc' ? false : KITCHEN.indexOf(op) > -1 ? !a.can.kitchen : OFFICE.indexOf(op) > -1 ? !a.can.office : true) return { ok: false, err: op && (KITCHEN.indexOf(op) > -1 || OFFICE.indexOf(op) > -1 || op === 'inc') ? 'not_authorized' : 'bad_op' };
+  const today = baseToday_(), now = new Date().toISOString(), sunday = addDays_(monday, 6);
+  const day = (today >= monday && today <= sunday) ? today : monday;   // a thing typed for another week is dated its Monday
+  const s = a.s, who = { by: s.id, byName: s.name || '' };
+  const amt = kfMoney_(x.amt), cat = KF_CATS.indexOf(x.cat) > -1 ? x.cat : 'other';
+  const res = await mutateKey_('kitchenFin:' + a.campus, {}, function (d) {
+    if (!d.weeks || typeof d.weeks !== 'object') d.weeks = {};
+    const w = d.weeks[monday] = kfShape_(d.weeks[monday] || kfFresh_());
+    const find = function (l, id) { return l.find(function (r) { return r.id === String(id || ''); }); };
+    const drop = function (k, id) { const n = w[k].length; w[k] = w[k].filter(function (r) { return r.id !== String(id || ''); }); return n !== w[k].length; };
+    const full = function (l) { return l.length >= KF_MAX.items; };
+    switch (op) {
+      case 'inc': {   // "Include in budget" — one setting for every week, both off to start with
+        if (!d.settings || typeof d.settings !== 'object') d.settings = {};
+        const cur = kfInc_(d); if (typeof x.cook === 'boolean') cur.cook = x.cook; if (typeof x.ff === 'boolean') cur.ff = x.ff;
+        d.settings.inc = cur; break; }
+      case 'heads': w.heads = kfHeads_(x); break;
+      case 'bill': {
+        if (amt == null) return { abort: true, ok: false, err: 'bad_amount' };
+        const date = dayNo_(x.date) != null ? String(x.date).slice(0, 10) : day;
+        const old = x.id ? find(w.bills, x.id) : null;
+        if (old) Object.assign(old, { vendor: str_(x.vendor, 60) || 'Grocery vendor', date: date, amt: amt, updated: now });
+        else { if (w.bills.length >= KF_MAX.bills) return { abort: true, ok: false, err: 'too_many' };
+          w.bills.push(Object.assign({ id: kfId_(), vendor: str_(x.vendor, 60) || 'Grocery vendor', date: date, amt: amt, paid: false, at: now }, who)); }
+        break; }
+      case 'billDel': if (!drop('bills', x.id)) return { abort: true, ok: false, err: 'not_found' }; break;
+      case 'billPaid': { const b = find(w.bills, x.id); if (!b) return { abort: true, ok: false, err: 'not_found' }; b.paid = !!x.paid; b.paidBy = s.id; b.paidAt = now; break; }
+      case 'advGive': {
+        if (amt == null) return { abort: true, ok: false, err: 'bad_amount' };
+        if (w.adv && (w.adv.items || []).length) { if (w.adv.status !== 'out') return { abort: true, ok: false, err: 'adv_done' }; w.adv.amt = amt; break; }
+        w.adv = { amt: amt, given: day, givenBy: s.id, givenByName: s.name || '', status: 'out', back: null, items: [], at: now }; break; }
+      case 'advItem': {
+        if (!w.adv) return { abort: true, ok: false, err: 'no_advance' };
+        if (w.adv.status !== 'out') return { abort: true, ok: false, err: 'adv_done' };
+        if (amt == null) return { abort: true, ok: false, err: 'bad_amount' };
+        if (full(w.adv.items)) return { abort: true, ok: false, err: 'too_many' };
+        w.adv.items.push(Object.assign({ id: kfId_(), date: day, cat: cat, amt: amt, memo: str_(x.memo, 80) || '', rec: x.rec !== false, at: now }, who)); break; }
+      case 'advItemDel': {
+        if (!w.adv || w.adv.status !== 'out') return { abort: true, ok: false, err: 'adv_done' };
+        const n = w.adv.items.length; w.adv.items = w.adv.items.filter(function (r) { return r.id !== String(x.id || ''); });
+        if (n === w.adv.items.length) return { abort: true, ok: false, err: 'not_found' }; break; }
+      case 'advHand': {
+        if (!w.adv || w.adv.status !== 'out') return { abort: true, ok: false, err: 'adv_done' };
+        const back = finiteNum_(x.back, 0, KF_MAX.amt); if (back == null) return { abort: true, ok: false, err: 'bad_amount' };
+        Object.assign(w.adv, { status: 'handed', back: Math.round(back * 100) / 100, handedBy: s.id, handedAt: now }); break; }
+      case 'advClose': if (!w.adv || w.adv.status !== 'handed') return { abort: true, ok: false, err: 'not_handed' };
+        Object.assign(w.adv, { status: 'closed', checked: today, checkedBy: s.id, checkedByName: s.name || '' }); break;
+      case 'advReopen': if (!w.adv || w.adv.status !== 'handed') return { abort: true, ok: false, err: 'not_handed' };
+        Object.assign(w.adv, { status: 'out', back: null }); break;
+      case 'other': {
+        if (amt == null) return { abort: true, ok: false, err: 'bad_amount' };
+        if (full(w.other)) return { abort: true, ok: false, err: 'too_many' };
+        w.other.push(Object.assign({ id: kfId_(), date: day, cat: cat, amt: amt, memo: str_(x.memo, 80) || '', where: str_(x.where, 60) || '', rec: x.rec !== false, at: now }, who)); break; }
+      case 'otherDel': if (!drop('other', x.id)) return { abort: true, ok: false, err: 'not_found' }; break;
+      case 'ff': {
+        if (amt == null) return { abort: true, ok: false, err: 'bad_amount' };
+        const buyer = str_(x.who, 40); if (!buyer) return { abort: true, ok: false, err: 'no_who' };
+        if (full(w.ff)) return { abort: true, ok: false, err: 'too_many' };
+        w.ff.push(Object.assign({ id: kfId_(), date: day, who: buyer, amt: amt, memo: str_(x.memo, 80) || '', rec: x.rec !== false, at: now }, who)); break; }
+      case 'ffDel': if (!drop('ff', x.id)) return { abort: true, ok: false, err: 'not_found' }; break;
+      case 'dish': w.dish = str_(x.text, 60) || ''; break;
+    }
+    const keys = Object.keys(d.weeks).sort(); while (keys.length > KF_MAX.weeks) delete d.weeks[keys.shift()];
+    return { ok: true, weeks: d.weeks, doc: d };
+  });
+  if (!res || res.ok === false) return res || { ok: false, err: 'busy' };
+  return kfOut_(a, res.weeks, monday, res.doc);
+}
+
 const HANDLERS = {
+  getKitchenFin: function (a) { return getKitchenFin(a[0], a[1], a[2]); },
+  kitchenFinSave: function (a) { return kitchenFinSave(a[0], a[1], a[2], a[3], a[4]); },
+  getSocials: function (a) { return getSocials(a[0], a[1], a[2]); },
+  saveSocials: function (a) { return saveSocials(a[0], a[1], a[2], a[3]); },
+  socialsSyncNow: function (a) { return socialsSyncNow(a[0], a[1], a[2]); },
   getQuarterReport: function (a) { return getQuarterReport(a[0], a[1], a[2], a[3], a[4]); },
   saveQuarterStory: function (a) { return saveQuarterStory(a[0], a[1], a[2], a[3], a[4], a[5], a[6]); },
   fin2Get: function (a) { return fin2Get(a[0], a[1], a[2]); },
@@ -17669,6 +18358,9 @@ const HANDLERS = {
   getKmReview: function (a) { return getKmReview(a[0], a[1]); },
   savePushSub: function (a) { return savePushSub(a[0], a[1], a[2], a[3]); },
   getMySupport: function (a) { return getMySupport(a[0], a[1]); },
+  supportShareAsk: function (a) { return supportShareAsk(a[0], a[1], a[2]); },
+  supportShareAnswer: function (a) { return supportShareAnswer(a[0], a[1], a[2]); },
+  supportShareStop: function (a) { return supportShareStop(a[0], a[1]); },
   getPrayers: function (a) { return getPrayers(a[0], a[1]); },
   savePrayer: function (a) { return savePrayer(a[0], a[1], a[2]); },
   prayedFor: function (a) { return prayedFor(a[0], a[1], a[2], !!a[3]); },
@@ -17701,6 +18393,14 @@ const HANDLERS = {
   getDeptPulse: function (a) { return getDeptPulse(a[0], a[1], a[2]); },
   getStaffDebt: function (a) { return getStaffDebt(a[0], a[1]); },
   p360List: function (a) { return p360List(a[0], a[1]); },
+  pipList: function (a) { return pipList(a[0], a[1]); },
+  pipSave: function (a) { return pipSave(a[0], a[1], a[2]); },
+  pipShare: function (a) { return pipShare(a[0], a[1], a[2]); },
+  pipAck: function (a) { return pipAck(a[0], a[1], a[2], a[3]); },
+  pipSelf: function (a) { return pipSelf(a[0], a[1], a[2], a[3], a[4]); },
+  pipCheckin: function (a) { return pipCheckin(a[0], a[1], a[2], a[3]); },
+  pipClose: function (a) { return pipClose(a[0], a[1], a[2], a[3]); },
+  pipDelete: function (a) { return pipDelete(a[0], a[1], a[2]); },
   libState: function (a) { return libState(a[0], a[1]); },
   libSetMonth: function (a) { return libSetMonth(a[0], a[1], a[2], a[3], a[4]); },
   libSaveMine: function (a) { return libSaveMine(a[0], a[1], a[2]); },
