@@ -827,7 +827,7 @@ function mmTabsHtml_(tabs, cur, extraClass){
   return '<div class="gtBar mmTabsBar"><div class="gtTabs mmTabs'+(extraClass?' '+extraClass:'')+'" role="tablist">'+tabs.map(function(x){
     return '<button class="gtTab'+(cur===x[0]?' on':'')+'" '+(x[2]||'data-mmtab')+'="'+esc(x[0])+'" role="tab">'+esc(x[1])+'</button>'; }).join('')+'</div></div>';
 }
-var MM_SHELL_KEYS=['mmtools','mmplan','mmtoday','numbers','sched','tasks','okr','teams','dtsdash','dtsdb','dtsfin','sctoday','scstu','sctest','scpay','scdash','icwed','icfast','icreq','icdash','wsweek','wsrota','wsteam','wssongs','wsdash'];
+var MM_SHELL_KEYS=['mmtools','mmplan','mmtoday','kfin','numbers','sched','tasks','okr','teams','dtsdash','dtsdb','dtsfin','sctoday','scstu','sctest','scpay','scdash','icwed','icfast','icreq','icdash','wsweek','wsrota','wsteam','wssongs','wsdash'];
 function mmTabsFor_(sel, mine, schedH){
   var out=[];
   if(sel.dept==='Community Service' && sel.min==='Cafe'){
@@ -845,7 +845,7 @@ function mmTabsFor_(sel, mine, schedH){
     out=dtsTabs_();   // GPDTS: the school's home — every number counts itself, so no Numbers tab (teams/16-dts.js)
   } else if(isSchoolMinistry_(sel.dept, sel.min)){
     out=schTabs_(sel);   // the school tool (YDC; a community school keeps the shared Today and its Scorecard round it): roll, students, tests, payments — every number counts itself (teams/24-school.js)
-  } else out=[['mmtoday',t('Today')],['numbers',t('Scorecard')]];   // Today first (teams/31-today.js), then the ministry's weekly numbers page (key still 'numbers')
+  } else out=[['mmtoday',t('Today')]].concat(isKitchenMin_(sel.dept, sel.min) ? [['kfin',t('Kitchen Finance')]] : [], [['numbers',t('Scorecard')]]);   // Culinary: Kitchen Finance, a tab of its own beside Today (teams/32-kitchen.js)   // Today first (teams/31-today.js), then the ministry's weekly numbers page (key still 'numbers')
   if(schedH && !isTeamsMinistry_(sel.dept, sel.min)) out.push(['sched',t('Schedule')]);
   if(sel.dept==='Skills Training' && sel.min==='Hospitality' && canHospClient_()) out.push(['goHosp',t('SR Hospitality'),'id']);   // a way in, not a tab (#goHosp opens it)
   /* Rocks and Tasks are for those who lead (Nov 2026, Uriah: "Remove all rocks from ministry pages and tasks … Leave them for
@@ -993,15 +993,16 @@ function myMinistryHtml(){
   var tabs=mmTabsFor_(sel, mine, schedH), simple=mmSimple_(sel), top='', planKeys=[], tools=[];
   if(simple){
     planKeys=MM_PLAN_KEYS.filter(function(k){ return tabs.some(function(x){ return x[0]===k; }); });
-    tools=tabs.slice(1).filter(function(x){ return MM_PLAN_KEYS.indexOf(x[0])===-1; });
+    tools=tabs.slice(1).filter(function(x){ return MM_PLAN_KEYS.indexOf(x[0])===-1 && x[0]!=='kfin'; });
   }
   var planOne=planKeys.length===1, planTab=!planKeys.length ? [] : [['mmplan', planOne ? t('Scorecard') : navLabel_('Our plan')]];   // only the Scorecard left: the tab is the Scorecard itself, nothing to fold
   var cur=mmCurTab_(sel, simple ? tabs.concat(tools.length ? [['mmtools']] : [], planTab) : tabs);
-  if(simple) top = cur===tabs[0][0] ? 'today' : (cur==='mmplan' || planKeys.indexOf(cur)>-1) ? 'plan' : (MM_PLAN_KEYS.indexOf(cur)>-1 || !tools.length) ? 'today' : 'tools';
+  var kfTab=simple && tabs.some(function(x){ return x[0]==='kfin'; });
+  if(simple) top = cur===tabs[0][0] ? 'today' : cur==='kfin' ? 'kfin' : (cur==='mmplan' || planKeys.indexOf(cur)>-1) ? 'plan' : (MM_PLAN_KEYS.indexOf(cur)>-1 || !tools.length) ? 'today' : 'tools';
   if(simple && top==='today') cur=tabs[0][0];
   S.mmPlanWant = top==='plan' && cur!=='mmplan' ? cur : '';
   if(sel.dept==='Community Service' && sel.min==='Cafe' && cur!=='numbers' && MM_SHELL_KEYS.indexOf(cur)===-1) S.cafeTab=cur;
-  if(simple) h+=mmTabsHtml_([[tabs[0][0], t('Today'), tabs[0][2]]].concat(tools.length ? [['mmtools', navLabel_('Our tools')]] : [], planTab), top==='today' ? tabs[0][0] : top==='tools' ? 'mmtools' : 'mmplan', 'mmTop3');
+  if(simple) h+=mmTabsHtml_([[tabs[0][0], t('Today'), tabs[0][2]]].concat(kfTab ? [['kfin', navLabel_('Kitchen Finance')]] : [], tools.length ? [['mmtools', navLabel_('Our tools')]] : [], planTab), top==='today' ? tabs[0][0] : top==='kfin' ? 'kfin' : top==='tools' ? 'mmtools' : 'mmplan', 'mmTop3');
   else h+=mmTabsHtml_(tabs, cur);
   var pane='';
   var mmTop=(sel.dept==='Skills Training' && sel.min==='Hospitality' && canHospClient_()) ? hospChangesHtml_(S.hospNews, false) : '';   // a team's new dates, someone who left (Nov 2026)
@@ -1012,6 +1013,7 @@ function myMinistryHtml(){
   else if(WS_TABS.indexOf(cur)>-1) pane=wsPaneHtml_(cur);
   else if(SCH_TABS.indexOf(cur)>-1) pane=schPaneHtml_(cur);
   else if(ICP_TABS.indexOf(cur)>-1) pane=icpPaneHtml_(cur);
+  else if(cur==='kfin') pane=kfPaneHtml_();   // Culinary's Kitchen Finance (teams/32-kitchen.js)
   else if(cur==='mmtools') pane=mmToolsHtml_(tools);
   else if(top==='plan') pane='';   // built below, once the Scorecard's pane can be asked for
   else if(cur==='okr') pane=rocksTabHtml_(sel);

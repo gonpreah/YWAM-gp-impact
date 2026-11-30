@@ -21,7 +21,11 @@ const mem={};
 const tick=()=>new Promise(r=>setTimeout(r, Math.random()*3));
 export function getStore(){ return {
   get: async (k)=>{ await tick(); return (k in mem)?JSON.parse(JSON.stringify(mem[k])):null; },
-  setJSON: async (k,v)=>{ await tick(); mem[k]=JSON.parse(JSON.stringify(v)); },
+  setJSON: async (k,v,o)=>{ await tick();
+    // like the real store: onlyIfNew is checked and written in one step
+    if(o && o.onlyIfNew){ if(k in mem) return { modified:false }; mem[k]=JSON.parse(JSON.stringify(v)); return { modified:true, etag:'e' }; }
+    mem[k]=JSON.parse(JSON.stringify(v)); return { modified:true, etag:'e' }; },
+  delete: async (k)=>{ await tick(); delete mem[k]; },
 };}
 export const __mem=mem;
 `);
@@ -148,6 +152,14 @@ const token = r.token;
 const two = await Promise.all(['one', 'two'].map(n => call('staffRegister', [{ name: 'New ' + n, username: 'new' + n, email: n + '@example.org', pin: '2468', invite: token }])));
 const made = mem.staff.filter(x => /^new(one|two)$/.test(x.username));
 ok('two people opening a one-person link at once: one account, the other told it’s used', made.length === 1 && two.filter(x => x.ok !== false).length === 1 && two.some(x => x.err === 'invite_used'), JSON.stringify(two.map(x => x.err || 'ok')));
+r = await call('adminMakeInvite', ['uriah', '1234', { campus: 'siemreap', uses: 2, days: 7 }]);
+const tok2 = r.token;
+r = await call('staffRegister', [{ name: 'Taken Name', username: 'uriah', email: 'x1@example.org', pin: '2468', invite: tok2 }]);
+ok('a sign-up that can’t be made (username taken) gives its use back', r.err === 'taken' && !Object.keys(mem).some(k => k.startsWith('inviteUse:') && mem[k].staffId && !mem.staff.some(x => x.id === mem[k].staffId)), JSON.stringify(r));
+r = await call('staffRegister', [{ name: 'Pair One', username: 'pairone', email: 'p1@example.org', pin: '2468', invite: tok2 }]);
+const r2 = await call('staffRegister', [{ name: 'Pair Two', username: 'pairtwo', email: 'p2@example.org', pin: '2468', invite: tok2 }]);
+const r3 = await call('staffRegister', [{ name: 'Pair Three', username: 'pairthree', email: 'p3@example.org', pin: '2468', invite: tok2 }]);
+ok('… so a two-person link still lets two people in, and not a third', r.ok !== false && r2.ok !== false && r3.err === 'invite_used', JSON.stringify([r, r2, r3].map(x => x.err || 'ok')));
 
 console.log('\n' + pass + ' passed, ' + fail + ' failed');
 process.exit(fail ? 1 : 0);
