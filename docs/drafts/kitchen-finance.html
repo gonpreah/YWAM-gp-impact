@@ -1,0 +1,294 @@
+<title>Kitchen Finance draft</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wght@600;800&family=Hanken+Grotesk:wght@400;600;700&display=swap">
+<style>
+/* VOICE work — a money tool for the kitchen's operator, in the Impact app's own look
+   IDEA the cook's cash tin and receipt spike: what came in, what went out, what is left of the month
+   PICTURE the month's budget as one bar with a "today" mark, then every category as its own bar
+   COLOUR Impact paper #FAF6F0, ink #17150F, cobalt #1F44FF, marigold #FFB323; green in, red out
+   TYPE Archivo + Hanken Grotesk (the app's Latin faces)
+   LAYOUT the phone screen as the app draws it; from 900px the draft notes sit beside it */
+:root{color-scheme:light dark;--bg:light-dark(#FAF6F0,#121110);--surface:light-dark(#fff,#1c1a17);--ink:light-dark(#17150F,#f3eee6);--muted:light-dark(#5e574c,#b3aa9c);--line:light-dark(#e6ddd0,#34302a);--head:#17150F;--onDark:#FAF6F0;--onDarkFaint:#c9c0b2;--accent:light-dark(#1F44FF,#7d93ff);--marigold:#FFB323;--in:light-dark(#1f7a3a,#5fcf82);--out:light-dark(#c0362c,#ff7a6e);--inTint:light-dark(#e7f4ea,#173222);--outTint:light-dark(#fbe9e6,#3a1d1a)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.5 "Hanken Grotesk",system-ui,sans-serif;overflow-x:clip;margin:0}
+.wrap{display:grid;gap:32px;max-width:1120px;margin:0 auto;padding-block:24px 48px;padding-left:max(5vw,16px,env(safe-area-inset-left,0px));padding-right:max(5vw,16px,env(safe-area-inset-right,0px))}
+@media(min-width:900px){.wrap{grid-template-columns:minmax(0,440px) minmax(0,1fr);align-items:start}.notes{position:sticky;top:24px}}
+h1,h2,h3{font-family:Archivo,sans-serif;letter-spacing:-.02em;line-height:1.1;margin:0}
+.app{background:var(--bg);border:1px solid var(--line);border-radius:22px;overflow:hidden}
+.top{background:var(--head);color:var(--onDark);padding:14px 16px 18px}
+.back{background:none;border:0;color:var(--onDarkFaint);font:inherit;font-size:14px;padding:0;cursor:pointer}
+.top h1{font-size:26px;margin:6px 0 2px}
+.top .sub{color:var(--onDarkFaint);font-size:14px}
+.month{display:flex;align-items:center;gap:8px;margin:14px 0 10px}
+.month button{width:36px;height:36px;border-radius:50%;border:1px solid #4a453d;background:none;color:var(--onDark);font-size:18px;cursor:pointer}
+.month b{font-size:16px;flex:1;text-align:center}
+.big{display:flex;justify-content:space-between;align-items:flex-end;gap:12px;flex-wrap:wrap}
+.big .n{font-family:Archivo,sans-serif;font-size:40px;font-weight:800;letter-spacing:-.02em;line-height:1}
+.big .of{color:var(--onDarkFaint);font-size:14px}
+.meter{position:relative;height:16px;border-radius:8px;background:#3a352e;margin:14px 0 6px;overflow:visible}
+.meter i{position:absolute;inset:0 auto 0 0;border-radius:8px;background:var(--marigold)}
+.meter i.over{background:#ff7a6e}
+.meter s{position:absolute;top:-5px;bottom:-5px;width:2px;background:var(--onDark)}
+.pace{font-size:13px;color:var(--onDarkFaint)}
+.trio{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:14px}
+.trio div{background:#24211c;border-radius:12px;padding:8px 10px}
+.trio small{display:block;color:var(--onDarkFaint);font-size:12px}
+.trio b{font-size:17px;white-space:nowrap}
+.tabs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;padding:12px 12px 0}
+.tabs button{border:1px solid var(--line);background:var(--surface);color:var(--ink);border-radius:999px;padding:9px 6px;font:600 14px "Hanken Grotesk",sans-serif;cursor:pointer}
+.tabs button.on{background:var(--accent);border-color:var(--accent);color:#fff}
+.enter{display:grid;grid-template-columns:1fr 1fr;gap:8px;padding:12px}
+.enter button{border:0;border-radius:14px;padding:12px;text-align:left;font:inherit;cursor:pointer;color:var(--ink)}
+.enter .in{background:var(--inTint);box-shadow:inset 4px 0 var(--in)}
+.enter .out{background:var(--outTint);box-shadow:inset 4px 0 var(--out)}
+.enter b{display:block;font-size:15px}.enter small{color:var(--muted);font-size:13px}
+.pane{padding:4px 16px 20px}
+.pane h2{font-size:18px;margin:14px 0 8px}
+.row{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 10px;padding:10px 0;border-bottom:1px solid var(--line)}
+.row .lab{font-weight:600}.row .val{white-space:nowrap;font-variant-numeric:tabular-nums}
+.row .bar{grid-column:1/-1;height:8px;background:var(--line);border-radius:4px;position:relative}
+.row .bar i{position:absolute;inset:0 auto 0 0;border-radius:4px;background:var(--accent)}
+.row .bar i.over{background:var(--out)}.row .bar s{position:absolute;top:-3px;bottom:-3px;width:2px;background:var(--ink);opacity:.5}
+.row .note{grid-column:1/-1;font-size:13px;color:var(--muted)}
+.warn{color:var(--out);font-weight:600}
+.ent{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:2px 10px;align-items:center;padding:10px 0;border-bottom:1px solid var(--line)}
+.ent .dot{width:10px;height:10px;border-radius:50%}
+.ent .m{font-size:13px;color:var(--muted)}
+.ent .amt{font-weight:700;white-space:nowrap;font-variant-numeric:tabular-nums}
+.ent .amt.in{color:var(--in)}.ent .amt.out{color:var(--out)}
+.ent button{grid-column:3;justify-self:end;background:none;border:0;color:var(--muted);font:inherit;font-size:13px;cursor:pointer;padding:0}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin:4px 0 6px}
+.chips button{border:1px solid var(--line);background:var(--surface);color:var(--ink);border-radius:999px;padding:6px 12px;font:inherit;font-size:13px;cursor:pointer}
+.chips button.on{border-color:var(--ink);font-weight:700}
+.tick{font-size:12px;border-radius:999px;padding:1px 8px;background:var(--line);color:var(--muted);white-space:nowrap}
+.tick.ok{background:var(--inTint);color:var(--in)}
+.budget input{width:96px;font:16px inherit;padding:6px 8px;border:1px solid var(--line);border-radius:8px;background:var(--surface);color:var(--ink);text-align:right}
+.sheet{position:fixed;inset:0;background:rgba(0,0,0,.45);display:flex;align-items:flex-end;justify-content:center;z-index:10}
+.sheet form{background:var(--surface);width:min(480px,100%);border-radius:20px 20px 0 0;padding:18px 18px calc(18px + env(safe-area-inset-bottom,0px));display:grid;gap:10px;max-height:92vh;overflow:auto}
+.sheet label{display:grid;gap:4px;font-size:14px;font-weight:600}
+.sheet input,.sheet select{font:16px "Hanken Grotesk",sans-serif;padding:10px;border:1px solid var(--line);border-radius:10px;background:var(--bg);color:var(--ink);width:100%}
+.sheet .two{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.sheet .chk{display:flex;gap:8px;align-items:center;font-weight:400}.sheet .chk input{width:20px;height:20px}
+.sheet .go{border:0;border-radius:12px;padding:13px;font:700 16px "Hanken Grotesk",sans-serif;color:#fff;cursor:pointer}
+.sheet .cancel{border:0;background:none;color:var(--muted);font:inherit;cursor:pointer;padding:8px}
+.conv{font-size:13px;color:var(--muted)}
+.notes{background:var(--surface);border:1px solid var(--line);border-radius:18px;padding:20px 22px}
+.notes h2{font-size:24px;margin-bottom:6px}.notes h3{font-size:16px;margin:18px 0 4px}
+.notes p,.notes li{font-size:15px;color:var(--ink)}.notes ul{padding-left:20px;margin:4px 0}
+.notes .q li{margin-bottom:6px}
+.sample{font-size:13px;color:var(--muted);text-align:center;padding:0 16px 16px}
+</style>
+
+<div class="wrap">
+  <div class="app" id="app"></div>
+  <aside class="notes">
+    <h2>Kitchen Finance — draft</h2>
+    <p>A new tool on Culinary's <b>Our tools</b>, beside Schedule. The kitchen's operator types each payment as it happens; the page keeps the month's budget in view so they can see what is left before the next market run.</p>
+    <h3>What it does</h3>
+    <ul>
+      <li><b>Money in</b> by source: the base's food budget from the Finances office, team and guest meals (Hospitality), staff and student meal fees, donations.</li>
+      <li><b>Money out</b> by category, in dollars or riel (riel is turned into dollars at the rate on the form, since the market takes riel).</li>
+      <li><b>Budget</b> per category each month, set by the Culinary leader; the operator sees it, spent and left, with a line for how far through the month we are.</li>
+      <li><b>Cost per meal</b> = spent ÷ People Cooked For, the number Culinary already logs on its Scorecard.</li>
+      <li>Receipt ticks: "have a receipt" and "given to the office", like GPDTS's finances, so the Finances office can chase what is missing.</li>
+    </ul>
+    <h3>Questions for the kitchen and Finances office</h3>
+    <ol class="q">
+      <li>Who is "the operator" — one person per campus, or everyone on the Culinary team?</li>
+      <li>Are these the right categories and sources? What would you add or rename?</li>
+      <li>Is the budget monthly, or set per quarter?</li>
+      <li>Should team and guest meal money come in by itself from SR Hospitality bookings?</li>
+      <li>Who else sees it: the Finances office, Campus Leadership, the Skills Training director?</li>
+      <li>Do you keep a petty-cash float to count each week?</li>
+    </ol>
+    <p class="conv">Nothing here is saved — this is a draft to try. All names and numbers are made up.</p>
+  </aside>
+</div>
+<div id="sheetRoot"></div>
+
+<script>
+{
+const RATE = 4100;
+const OUT = [
+  {id:'rice', name:'Rice & dry goods', c:'#b07a1f'},
+  {id:'meat', name:'Meat & fish', c:'#c0362c'},
+  {id:'veg', name:'Vegetables & fruit', c:'#2f8a4a'},
+  {id:'gas', name:'Gas & drinking water', c:'#1F44FF'},
+  {id:'clean', name:'Cleaning & supplies', c:'#7a5cc7'},
+  {id:'equip', name:'Equipment & repairs', c:'#5e574c'},
+  {id:'event', name:'Events & special meals', c:'#d4890a'}
+];
+const IN = [
+  {id:'base', name:'Base food budget (Finances office)'},
+  {id:'hosp', name:'Team & guest meals'},
+  {id:'fees', name:'Staff & student meal fees'},
+  {id:'gift', name:'Donations'},
+  {id:'other', name:'Other'}
+];
+const S = {
+  ym:'2026-11', tab:'over', filter:'all', today:'2026-11-30', meals:{'2026-11':4180,'2026-10':4410},
+  budget:{rice:600, meat:900, veg:450, gas:220, clean:120, equip:150, event:200},
+  plan:{base:1800, hosp:600, fees:350, gift:0, other:0},
+  entries:[
+    ['2026-11-01','in','base',1800,'November food budget','Office'],
+    ['2026-11-02','out','rice',212,'Rice 4 sacks, oil, sugar','Sokha',1,1],
+    ['2026-11-03','out','meat',96.5,'Chicken & pork, Psar Leu','Sokha',1,1],
+    ['2026-11-03','out','veg',41,'Morning glory, cabbage, bananas','Chanthy',1,1],
+    ['2026-11-05','out','gas',38,'2 gas tanks','Sokha',1,1],
+    ['2026-11-07','in','hosp',420,'YWAM Nelson team, 7 days','Hospitality'],
+    ['2026-11-08','out','meat',134,'Fish & beef for the team','Chanthy',1,1],
+    ['2026-11-10','out','veg',58.25,'Vegetables, week 2','Chanthy',1,0],
+    ['2026-11-12','out','clean',27,'Dish soap, sponges, bin bags','Sokha',1,1],
+    ['2026-11-14','in','fees',180,'Staff meal fees, first half','Office'],
+    ['2026-11-15','out','meat',188,'Pork & eggs, two weeks','Sokha',1,0],
+    ['2026-11-17','out','equip',65,'Fixed the rice cooker','Vannak',1,1],
+    ['2026-11-18','out','rice',140,'Rice 3 sacks, noodles','Sokha',0,0],
+    ['2026-11-20','out','event',96,'Thanksgiving dinner extras','Chanthy',1,1],
+    ['2026-11-21','out','veg',63,'Vegetables, week 3','Chanthy',1,0],
+    ['2026-11-22','in','gift',150,'Gift for the kitchen','Office'],
+    ['2026-11-24','out','meat',176,'Chicken, fish','Sokha',1,0],
+    ['2026-11-25','out','gas',41,'2 gas tanks, water','Sokha',1,0],
+    ['2026-11-26','out','veg',52,'Vegetables, week 4','Chanthy',0,0],
+    ['2026-11-28','in','fees',165,'Staff meal fees, second half','Office'],
+    ['2026-11-28','out','meat',122,'Beef for Sunday','Sokha',1,0],
+    ['2026-10-02','in','base',1800,'October food budget','Office'],
+    ['2026-10-04','out','meat',760,'October meat (total)','Sokha',1,1],
+    ['2026-10-04','out','rice',540,'October dry goods (total)','Sokha',1,1],
+    ['2026-10-04','out','veg',410,'October vegetables (total)','Chanthy',1,1]
+  ].map((e,i)=>({id:i+1,date:e[0],kind:e[1],cat:e[2],amt:e[3],memo:e[4],who:e[5],rec:!!e[6],office:!!e[7]})),
+  form:null, nextId:100
+};
+const $ = s=>document.querySelector(s);
+const esc = s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const usd = n=>(n<0?'−':'')+'$'+Math.abs(n).toLocaleString('en-US',{minimumFractionDigits:Math.abs(n)%1?2:0,maximumFractionDigits:2});
+const catOf = id=>OUT.find(c=>c.id===id)||IN.find(c=>c.id===id)||{name:id};
+const monthName = ym=>new Date(ym+'-15').toLocaleDateString('en-GB',{month:'long',year:'numeric'});
+const dayName = d=>new Date(d+'T12:00').toLocaleDateString('en-GB',{weekday:'short',day:'numeric',month:'short'});
+const shiftYm = (ym,n)=>{const d=new Date(ym+'-15');d.setMonth(d.getMonth()+n);return d.toISOString().slice(0,7)};
+
+function month(){
+  const es = S.entries.filter(e=>e.date.startsWith(S.ym));
+  const out = es.filter(e=>e.kind==='out'), inn = es.filter(e=>e.kind==='in');
+  const spent = out.reduce((a,e)=>a+e.amt,0), got = inn.reduce((a,e)=>a+e.amt,0);
+  const budget = OUT.reduce((a,c)=>a+(+S.budget[c.id]||0),0);
+  const [y,m] = S.ym.split('-').map(Number), days = new Date(y,m,0).getDate();
+  const gone = S.ym<S.today.slice(0,7)?days:S.ym>S.today.slice(0,7)?0:+S.today.slice(8);
+  const byCat = id=>out.filter(e=>e.cat===id).reduce((a,e)=>a+e.amt,0);
+  const bySrc = id=>inn.filter(e=>e.cat===id).reduce((a,e)=>a+e.amt,0);
+  return {es,spent,got,budget,days,gone,byCat,bySrc,meals:S.meals[S.ym]||0,
+    noRec:out.filter(e=>!e.rec).length, notOffice:out.filter(e=>e.rec&&!e.office).length};
+}
+
+function heroHtml(M){
+  const left = M.budget-M.spent, pct = M.budget?Math.min(100,M.spent/M.budget*100):0, tpct = M.gone/M.days*100;
+  const ahead = pct - tpct;
+  const paceTxt = M.gone===0 ? 'This month hasn’t started yet.' :
+    `${M.gone} of ${M.days} days gone · ${Math.round(pct)}% of the budget spent` + (ahead>10?' — spending is running ahead':'');
+  return `<div class="top">
+    <button class="back" type="button">← Our tools</button>
+    <h1>Kitchen Finance</h1><div class="sub">🍲 Culinary · Siem Reap</div>
+    <div class="month"><button type="button" data-ym="-1" aria-label="Last month">‹</button><b>${monthName(S.ym)}</b><button type="button" data-ym="1" aria-label="Next month">›</button></div>
+    <div class="big"><div><div class="of">${left<0?'Over budget by':'Left to spend'}</div><div class="n">${usd(Math.abs(left))}</div></div><div class="of">of ${usd(M.budget)} budget</div></div>
+    <div class="meter" role="img" aria-label="${Math.round(pct)}% spent, ${Math.round(tpct)}% of the month gone"><i class="${M.spent>M.budget?'over':''}" style="width:${pct}%"></i><s style="left:${tpct}%"></s></div>
+    <div class="pace">${paceTxt}</div>
+    <div class="trio">
+      <div><small>Came in</small><b>${usd(M.got)}</b></div>
+      <div><small>Went out</small><b>${usd(M.spent)}</b></div>
+      <div><small>Cost a meal</small><b>${M.meals?usd(Math.round(M.spent/M.meals*100)/100):'–'}</b></div>
+    </div>
+  </div>`;
+}
+
+function overHtml(M){
+  const rows = OUT.map(c=>{
+    const b=+S.budget[c.id]||0, s=M.byCat(c.id), p=b?Math.min(100,s/b*100):(s?100:0);
+    return `<div class="row"><span class="lab">${esc(c.name)}</span><span class="val">${usd(s)} <span style="color:var(--muted)">/ ${usd(b)}</span></span>
+      <div class="bar"><i class="${s>b?'over':''}" style="width:${p}%;${s>b?'':'background:'+c.c}"></i><s style="left:${M.gone/M.days*100}%"></s></div>
+      ${s>b?`<span class="note warn">${usd(s-b)} over</span>`:`<span class="note">${usd(b-s)} left</span>`}</div>`;
+  }).join('');
+  const flags = (M.noRec||M.notOffice)?`<h2>Receipts</h2><div class="row"><span class="lab">🧾 ${M.noRec} with no receipt · ${M.notOffice} not yet given to the office</span></div>`:'';
+  return `<h2>Where it went</h2>${rows}
+    <p class="conv">The thin line on each bar is today: a bar past it is spending faster than the month.</p>
+    <h2>Where it came from</h2>${IN.filter(c=>S.plan[c.id]||M.bySrc(c.id)).map(c=>`<div class="row"><span class="lab">${esc(c.name)}</span><span class="val">${usd(M.bySrc(c.id))} <span style="color:var(--muted)">/ ${usd(S.plan[c.id]||0)} expected</span></span></div>`).join('')}
+    ${flags}`;
+}
+
+function listHtml(M){
+  const f=S.filter, es=M.es.filter(e=>f==='all'||e.kind===f||(f==='norec'&&e.kind==='out'&&(!e.rec||!e.office))).sort((a,b)=>b.date.localeCompare(a.date)||b.id-a.id);
+  const chip=(k,t)=>`<button type="button" data-f="${k}" class="${f===k?'on':''}">${t}</button>`;
+  return `<h2>Every entry</h2><div class="chips">${chip('all','All')}${chip('in','Money in')}${chip('out','Money out')}${chip('norec','Receipts to chase')}</div>
+  ${es.length?es.map(e=>{const c=catOf(e.cat);return `<div class="ent"><span class="dot" style="background:${e.kind==='in'?'var(--in)':c.c}"></span>
+    <div><div>${esc(e.memo||c.name)}</div><div class="m">${dayName(e.date)} · ${esc(c.name)} · ${esc(e.who)}${e.khr?` · ${e.khr.toLocaleString()}៛`:''}</div></div>
+    <span class="amt ${e.kind}">${e.kind==='in'?'+':'−'}${usd(e.amt)}</span>
+    ${e.kind==='out'?`<span style="grid-column:2" class="m"><span class="tick ${e.rec?'ok':''}">${e.rec?'✓ Receipt':'No receipt'}</span> <button type="button" data-office="${e.id}" class="tick ${e.office?'ok':''}" style="border:0">${e.office?'✓ Given to office':'Give to office'}</button></span>`:''}
+    <button type="button" data-del="${e.id}">Delete</button></div>`}).join(''):'<p class="conv">Nothing here for this month yet.</p>'}`;
+}
+
+function budgetHtml(){
+  const tot = OUT.reduce((a,c)=>a+(+S.budget[c.id]||0),0), inTot = IN.reduce((a,c)=>a+(+S.plan[c.id]||0),0);
+  return `<div class="budget"><h2>Spending budget a month</h2><p class="conv">Set by the Culinary leader. The operator sees it on every page.</p>
+  ${OUT.map(c=>`<div class="row"><label class="lab" for="b_${c.id}">${esc(c.name)}</label><span class="val">$ <input id="b_${c.id}" inputmode="decimal" data-b="${c.id}" value="${S.budget[c.id]}"></span></div>`).join('')}
+  <div class="row"><span class="lab">Total</span><span class="val"><b>${usd(tot)}</b></span></div>
+  <h2>Expected money in a month</h2>
+  ${IN.map(c=>`<div class="row"><label class="lab" for="p_${c.id}">${esc(c.name)}</label><span class="val">$ <input id="p_${c.id}" inputmode="decimal" data-p="${c.id}" value="${S.plan[c.id]}"></span></div>`).join('')}
+  <div class="row"><span class="lab">Plan balances by</span><span class="val ${inTot<tot?'warn':''}"><b>${usd(inTot-tot)}</b></span></div></div>`;
+}
+
+function render(){
+  const M = month();
+  const tab=(k,t)=>`<button type="button" data-tab="${k}" class="${S.tab===k?'on':''}">${t}</button>`;
+  $('#app').innerHTML = heroHtml(M) +
+    `<div class="enter"><button type="button" class="in" data-new="in"><b>＋ Money in</b><small>${usd(M.got)} this month</small></button><button type="button" class="out" data-new="out"><b>－ Money out</b><small>${usd(M.spent)} this month</small></button></div>
+    <div class="tabs">${tab('over','Overview')}${tab('list','Entries')}${tab('budget','Budget')}</div>
+    <div class="pane">${S.tab==='over'?overHtml(M):S.tab==='list'?listHtml(M):budgetHtml()}</div>
+    <div class="sample">Sample entries — names and amounts are made up.</div>`;
+  renderSheet();
+}
+
+function renderSheet(){
+  const F=S.form, root=$('#sheetRoot');
+  if(!F){root.innerHTML='';return;}
+  const opts=(F.kind==='in'?IN:OUT).map(c=>`<option value="${c.id}">${esc(c.name)}</option>`).join('');
+  root.innerHTML=`<div class="sheet" id="scrim"><form id="f" novalidate>
+    <h2 style="font-size:20px">${F.kind==='in'?'Money in':'Money out'}</h2>
+    <div class="two"><label>Amount<input id="fAmt" inputmode="decimal" required placeholder="0"></label>
+      <label>In<select id="fCur"><option value="usd">US$</option><option value="khr">Riel ៛</option></select></label></div>
+    <div class="conv" id="fConv">Riel is counted at ${RATE.toLocaleString()} ៛ to the dollar.</div>
+    <label>${F.kind==='in'?'Where it came from':'Category'}<select id="fCat">${opts}</select></label>
+    <label>What for<input id="fMemo" maxlength="80" placeholder="${F.kind==='in'?'e.g. November food budget':'e.g. Vegetables, Psar Leu'}"></label>
+    <div class="two"><label>Day<input id="fDate" type="date" value="${S.ym===S.today.slice(0,7)?S.today:S.ym+'-01'}"></label>
+      <label>${F.kind==='in'?'Given by':'Paid by'}<input id="fWho" maxlength="40" value="${F.kind==='in'?'Office':'Sokha'}"></label></div>
+    ${F.kind==='out'?'<label class="chk"><input type="checkbox" id="fRec" checked> I have a receipt</label>':''}
+    <p class="warn" id="fErr" hidden>Type an amount above zero.</p>
+    <button class="go" type="submit" style="background:var(${F.kind==='in'?'--in':'--out'})">Save</button>
+    <button class="cancel" type="button" id="fCancel">Cancel</button></form></div>`;
+  const conv=()=>{const a=parseFloat($('#fAmt').value)||0;$('#fConv').textContent=$('#fCur').value==='khr'?`${a.toLocaleString()} ៛ ≈ ${usd(Math.round(a/RATE*100)/100)}`:`Riel is counted at ${RATE.toLocaleString()} ៛ to the dollar.`};
+  $('#fAmt').oninput=conv;$('#fCur').onchange=conv;$('#fAmt').focus();
+  $('#fCancel').onclick=()=>{S.form=null;renderSheet()};
+  $('#scrim').onclick=e=>{if(e.target.id==='scrim'){S.form=null;renderSheet()}};
+  $('#f').onsubmit=e=>{e.preventDefault();
+    const raw=parseFloat($('#fAmt').value), khr=$('#fCur').value==='khr';
+    if(!(raw>0)){$('#fErr').hidden=false;return;}
+    const date=$('#fDate').value||S.today;
+    S.entries.push({id:S.nextId++,date,kind:F.kind,cat:$('#fCat').value,amt:khr?Math.round(raw/RATE*100)/100:raw,khr:khr?raw:0,
+      memo:$('#fMemo').value.trim(),who:$('#fWho').value.trim()||'—',rec:F.kind==='out'&&$('#fRec').checked,office:false});
+    S.ym=date.slice(0,7);S.form=null;render();};
+}
+
+document.addEventListener('click',e=>{
+  const t=e.target.closest('button');if(!t||!$('#app').contains(t))return;
+  if(t.dataset.ym){S.ym=shiftYm(S.ym,+t.dataset.ym);render();}
+  else if(t.dataset.tab){S.tab=t.dataset.tab;render();}
+  else if(t.dataset.f){S.filter=t.dataset.f;render();}
+  else if(t.dataset.new){S.form={kind:t.dataset.new};renderSheet();}
+  else if(t.dataset.office){const x=S.entries.find(x=>x.id==t.dataset.office);x.office=!x.office;if(x.office)x.rec=true;render();}
+  else if(t.dataset.del){if(t.dataset.sure){S.entries=S.entries.filter(x=>x.id!=t.dataset.del);render();}else{t.dataset.sure=1;t.textContent='Tap again to delete';t.style.color='var(--out)';}}
+});
+document.addEventListener('change',e=>{
+  const t=e.target;if(t.dataset.b){S.budget[t.dataset.b]=Math.max(0,parseFloat(t.value)||0);render();}
+  if(t.dataset.p){S.plan[t.dataset.p]=Math.max(0,parseFloat(t.value)||0);render();}
+});
+render();
+}
+</script>
