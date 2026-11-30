@@ -328,6 +328,19 @@ on My Database, and `gpKrTargetNote()` says the same thing in the OKR editor as 
 target is typed, against what that metric has already logged this quarter. Fix the
 target where it was set; the app is not guessing which of the two numbers is wrong.
 
+## New ministries and a new name (Nov 2026, Andrew: "add in community night in develop leaders department, HR and Admin in Skills Training. And change Worship to GP music")
+- **Community Night** (Leadership Development, both campuses): Community Nights Held, People Attended, First-Time Guests,
+  Salvations (its core numbers: the first two and Salvations). **HR** and **Admin** (Skills Training): Contracts Signed,
+  Candidates Followed Up, Interviews Held, New Staff Welcomed; Requests Handled, Documents Processed, Visas Processed.
+  Each has its focus in jobfocus.js AND help.html (a section and a jump link each), its lines in kpiguide.js AND help.html,
+  an emoji, and Khmer (PENDING_KM, §160). The ministry "Admin" reads អ្នកគ្រប់គ្រង in Khmer, the same word as an app admin.
+- **Worship is shown as GP Music**: the data key stays `Worship` (`Youth Education|Worship` — its numbers, people, leaders,
+  rota, rocks, tasks and every rule that names it, `isWorshipMinistry_`, `WORSHIP_AUTO`), and `MIN_DISPLAY` (taxonomy.js)
+  makes `t('Worship')` read "GP Music" (Khmer តន្ត្រី GP) everywhere a ministry is named; jobfocus.js reads "GP Music" as
+  Worship (`JOB_FOCUS_ALIAS`); help.html says GP Music; ☰ → "GP Music rota". Worship as a thing done (a "Monday night
+  worship" service, the "Worship leader" role, a "worship team") keeps its word. Renaming the key itself would mean moving
+  it in every store — don't, unless that is really wanted (see MINISTRY_MOVES for how the layer would do it).
+
 ## The leadership department's name
 The department is **Campus Leadership** (it was 'Base Director', then 'Base Leadership'),
 and its own ministry row — the campus director's figures — is **Campus Director** (it was
@@ -863,10 +876,33 @@ students, board, files), each finding proved against the real handlers. Fixed:
 - **A new couple-check-up counsellor needs both partners once either has answered** (`mcSetCounselor`: the first choice
   waits as `counselorAsk`, `{asked:true}`; taking the counsellor off needs one).
 - **HR can't archive an admin** (`hrArchive` → `admin_only`; `hrArchiveMany` leaves them).
-- Left for later (reported, not fixed): old mentors and leave requests / mentor-scoped notes and prayers; team face photos to
-  all staff; the student app before arrival; school staff seeing other schools' student invites; a single-use staff invite
-  raced twice; device tokens surviving a PIN reset; the unused `saveEntries` path; the leader / admin codes have no
-  attempt limit; `staffRegister`'s typed email and the GP app's Google sign-in by email (approval softens it).
+- **The smaller items, fixed too** (Nov 2026; tests/test-access-fixes-2.mjs runs each against the real api.js — the code
+  before fails 13 of its checks):
+  - `saveEntries` (the old dashboard's door, no caller left) writes only ministries the person may enter (`canLogFor_`);
+    the leadership code is as before.
+  - `studentsList`: someone there only through the portal sees the students of the schools they work (`portalMaySee_`) —
+    each row's invite link is a key; admins, HR and Hospitality see all.
+  - An admin's PIN reset (`adminResetPin`), a portal admin's new PIN or password (`portalUpdateAccount`) and a board
+    member's new PIN clear `tokens`: every phone is signed out.
+  - A waiting leave request goes to the person's mentor NOW (approved): `getTripRequests` / `respondToTrip` look the
+    person up; the old mentor no longer sees the reason or decides.
+  - Shared with "my mentor" (prayers, library notes and their prayer): the row keeps `mentorFor` (the mentor when it was
+    written); `prCanSee_` / `lnCanSee_` also need `mentorForOk_`. Rows from before have none and follow the current mentor.
+  - `whosHereTeamPhotos`: a team's faces only while it has a booking tonight (its trip's `candidateId`), else only
+    admins, Hospitality and those who work that application.
+  - The student app opens once the student is accepted (`studentAuth_` → `not_yet` before accepted; Andrew: "they can open
+    it when they're accepted"); the portal shows "Once you are accepted, the GP app opens…" (`#gpAppLater`) instead of the
+    button, and the GP app sends a `not_yet` back to the portal.
+  - `adminSetActive` refuses switching your own account off (`self_off`).
+  - **The leadership and admin codes have a limit on wrong guesses** (`codeOk_` / `leaderCode_`, `safeEq_`): a code given is
+    a try reserved on the caller's own counter `codeTry:<address>` (`clientIp_` from `x-nf-client-connection-ip`, kept in
+    `clientScope`), 10 failures in 15 minutes → refused unchecked from that address; one try per code per request; no code
+    is no try (the public `getData('')` writes nothing).
+  - `staffRegister` claims an invite's use BEFORE making the account, in one checked write, and gives it back if the account
+    can't be made — a one-person link opened twice at once makes one account (`invite_used`).
+- Still not done, on purpose: the department pulse worked out by moving one person (Campus Leadership only, leaves a
+  record); `staffRegister`'s typed email (approval stops it; everyone is moving to Google); deleting a whole GP Tasks list;
+  a team's signing link never expiring; flood limits on public sign-ups; the server's error text.
 
 ## Outreach Teams — one record per team, not a weekly form
 Outreach Teams (Community Service) doesn't log week by week: a team comes for a stretch
