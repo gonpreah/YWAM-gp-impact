@@ -7348,3 +7348,14 @@ A short line under a ministry's Scorecard, and the leader's link beside it.
 - Showing all our numbers.
 - Show all our numbers ({n} more)
 - Back to our core numbers
+
+
+## 156. The Finances leader opens every ministry (Nov 2026)
+
+The line under a ministry's name on My Ministry for the Finances ministry's leader, and a sentence added under "Ministry
+leader of" in Admin → a person → Edit profile.
+
+| English | Khmer (draft) |
+|---|---|
+| As the Finances leader you can open every ministry on your campus | ក្នុងនាមជាអ្នកដឹកនាំផ្នែកហិរញ្ញវត្ថុ អ្នកអាចបើកកិច្ចការបម្រើទាំងអស់នៅសាខារបស់អ្នក |
+| The Finances leader can also open every ministry on their campus (not Campus Leadership). | អ្នកដឹកនាំផ្នែកហិរញ្ញវត្ថុក៏អាចបើកកិច្ចការបម្រើទាំងអស់នៅសាខារបស់ពួកគេផងដែរ (មិនមែនថ្នាក់ដឹកនាំសាខា)។ |

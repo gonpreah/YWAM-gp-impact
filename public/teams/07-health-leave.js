@@ -391,6 +391,7 @@ function schedMinistryHtml_(dept, min){
 function canLogForClient_(dept, min){
   var m=S.me; if(!m) return false;
   if(m.isAdmin) return true;
+  if(m.allMins && dept!==BL_DEPT) return true;   // every ministry on their campus (canLogFor_)
   var key=dept+'|'+min;
   return (m.dept===dept && m.ministry===min) || (m.ministries||[]).indexOf(key)>-1 || (m.leads||[]).indexOf(key)>-1 || (m.dept==='Campus Leadership' && m.ministry===dept);
 }

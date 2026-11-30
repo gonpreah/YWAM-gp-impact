@@ -138,5 +138,35 @@ ok('the boot payload carries the personal numbers (no extra call on open)', r.bo
 r = await call('getData', ['leadercode']);
 ok('personal numbers never reach the dashboard payload', !JSON.stringify(r.body).includes('People I Encouraged'));
 
+console.log('=== the Finances leader opens every ministry on their campus (Nov 2026, Andrew) ===');
+mem.staff.push({ id: 'st_ben', name: 'Ben', username: 'ben', campus: 'poipet', dept: 'Skills Training', ministry: 'Finances', role: '', active: true, pinSalt: 'st_ben', pinHash: mkHash('1234', 'st_ben') });
+r = await call('getMinistryFor', ['ben', '1234', 'Community Service', 'Cafe']);
+ok('before he leads Finances, Ben cannot open the Cafe', r.body.ok === false && r.body.err === 'not_authorized', JSON.stringify(r.body).slice(0, 120));
+r = await call('getMyBoot', ['ben', '1234']);
+ok('… and his boot says he cannot open every ministry', r.body.staff && r.body.staff.allMins === false);
+r = await call('adminUpdateStaff', ['uriah', '1234', 'st_ben', { leads: ['Skills Training|Finances'] }]);
+ok('an admin makes him the Finances leader — the only thing set', r.body.ok === true && JSON.stringify(r.body.staff.leads) === '["Skills Training|Finances"]' && !r.body.staff.isAdmin);
+r = await call('getMyBoot', ['ben', '1234']);
+ok('his boot now says he can open every ministry, and he is not an admin', r.body.staff && r.body.staff.allMins === true && !r.body.staff.isAdmin);
+r = await call('getMinistryFor', ['ben', '1234', 'Community Service', 'Cafe']);
+ok('he can open the Cafe (a ministry he is not in)', r.body.ok !== false && !r.body.err, JSON.stringify(r.body).slice(0, 120));
+r = await call('saveMinistryFor', ['ben', '1234', 'Community Service', 'Cafe', 20, [{ metric: 'Customers Served', value: 12 }]]);
+ok('… and enter its numbers', r.body.ok !== false && !r.body.err, JSON.stringify(r.body).slice(0, 160));
+r = await call('getMinistryFor', ['ben', '1234', 'Campus Leadership', 'Campus Director']);
+ok('not Campus Leadership’s own rows', r.body.ok === false && r.body.err === 'not_authorized');
+r = await call('getLeadBoard', ['ben', '1234']);
+ok('not the leadership board', r.body.ok === false, JSON.stringify(r.body).slice(0, 120));
+r = await call('adminListStaff', ['ben', '1234']);
+ok('no admin tools', r.body.ok === false, JSON.stringify(r.body).slice(0, 120));
+r = await call('saveMetricOverrides', ['ben', '1234', ...cafe, [], ['Latte Art Score (1-10)']]);
+ok('he cannot change what another ministry tracks', r.body.ok === false && r.body.err === 'not_authorized', JSON.stringify(r.body));
+mem.staff.find(x => x.id === 'st_ben').campus = 'siemreap';
+r = await call('getMinistryFor', ['ben', '1234', 'Community Service', 'Cafe']);
+ok('his own campus only: moved to Siem Reap, he opens Siem Reap’s ministries', r.body.ok !== false && !r.body.err);
+mem.staff.find(x => x.id === 'st_ben').campus = 'poipet';
+r = await call('adminUpdateStaff', ['uriah', '1234', 'st_ben', { leads: [] }]);
+r = await call('getMinistryFor', ['ben', '1234', 'Community Service', 'Cafe']);
+ok('no longer the Finances leader → no longer every ministry', r.body.ok === false && r.body.err === 'not_authorized');
+
 console.log('\n' + pass + ' passed, ' + fail + ' failed');
 process.exit(fail ? 1 : 0);

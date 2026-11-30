@@ -232,6 +232,18 @@ await p.click('#saveProfBtn'); await p.waitForTimeout(600);
 ok('saving the profile keeps the Admin menu (the admin flag is not lost with the public card)', await p.evaluate(() => S.me.isAdmin === true));
 ok('no console/page errors (admin)', errs.length === 0, errs.slice(0, 3).join(' | '));
 
+// the Finances leader (Nov 2026, Andrew): every ministry on the campus, like an admin, but not Campus Leadership and no admin
+const fin = await p.evaluate(() => {
+  S.me = Object.assign({}, S.me, { isAdmin: false, dept: 'Skills Training', ministry: 'Finances', leads: ['Skills Training|Finances'], allMins: true, ministries: [] });
+  const o = mmOptions_(), all = [];
+  Object.keys(getDepartments('poipet')).forEach(d => { if (d !== 'Campus Leadership') Object.keys(getDepartments('poipet')[d]).forEach(m => all.push(d + '|' + m)); });
+  return { missing: all.filter(k => !o.some(x => x.dept + '|' + x.min === k)), bl: o.filter(x => x.dept === 'Campus Leadership').length,
+    canCafe: canLogForClient_('Community Service', 'Cafe'), canBl: canLogForClient_('Campus Leadership', 'Campus Director') };
+});
+ok('the Finances leader can pick every ministry on the campus, none of Campus Leadership', fin.missing.length === 0 && fin.bl === 0 && fin.canCafe && !fin.canBl, JSON.stringify(fin));
+await p.evaluate(() => { S.view = 'ministry'; S.mmBrowseDept = 'Community Service'; S.mmBrowseMinistry = 'Cafe'; render(); }); await p.waitForTimeout(500);
+ok('… and the banner says why', /As the Finances leader you can open every ministry/.test(await p.$eval('#mmBanner', e => e.textContent)), await p.$eval('#mmBanner', e => e.textContent));
+
 await b.close(); srv.close();
 
 console.log('\n' + pass + ' passed, ' + fail + ' failed');

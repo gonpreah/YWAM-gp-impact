@@ -722,6 +722,7 @@ function mmOptions_(){
   (S.me.leads||[]).forEach(function(k){ pushKey(k, 'leader'); });
   if(oversees) Object.keys(deps[oversees]||{}).forEach(function(m){ push(oversees, m, 'oversee'); });
   if(S.me.isAdmin) Object.keys(deps).forEach(function(d){ if(d===BL_DEPT) return; Object.keys(deps[d]).forEach(function(m){ push(d, m, 'admin'); }); });
+  else if(S.me.allMins) Object.keys(deps).forEach(function(d){ if(d===BL_DEPT) return; Object.keys(deps[d]).forEach(function(m){ push(d, m, 'all'); }); });   // the Finances leader: every ministry on the campus (not Campus Leadership) — allMins_ in api.js
   if(S.me.ministry && isBL) push(S.me.dept, blMyKey_(), 'main');   // last, never the default
   // a Campus Director or an admin can open every leadership role's board (blRoleKeys_)
   if(canBrowseBl_()) blRoleKeys_().forEach(function(k){ push(BL_DEPT, k, 'browse'); });
@@ -798,7 +799,7 @@ function mmHeadHtml_(opts, sel, mine){
   var leaders = isBL ? [] : ministryLeaders_(S.me.campus, sel.dept, sel.min);
   var sub=[isBL ? '' : t(sel.dept), campusName(S.me.campus)].filter(Boolean).join(' · ');
   if(leaders.length) sub+=' · 👑 '+esc(t('Led by'))+' '+leaders.map(function(p){ return esc(p.name); }).join(', ');
-  var note = isBL ? '' : mine ? t('Your main ministry — you are entering its numbers') : sel.role==='member' ? t('One of your ministries — you are entering its numbers') : sel.role==='leader' ? t('You lead this ministry — you are entering its numbers') : sel.role==='admin' ? t('As an admin you can see and enter its numbers') : sel.role==='oversee' ? t('Viewing as its director') : '';
+  var note = isBL ? '' : mine ? t('Your main ministry — you are entering its numbers') : sel.role==='member' ? t('One of your ministries — you are entering its numbers') : sel.role==='leader' ? t('You lead this ministry — you are entering its numbers') : sel.role==='admin' ? t('As an admin you can see and enter its numbers') : sel.role==='all' ? t('As the Finances leader you can open every ministry on your campus') : sel.role==='oversee' ? t('Viewing as its director') : '';
   /* one row (Nov 2026, Uriah: "how can we simplify them?"): emoji, name, Switch ▾. Where it sits, who leads it, whose
      numbers these are and the quarter's report are behind a tap on the name (#mmAbout — always in the page, hidden
      until opened, flipped without a redraw). */

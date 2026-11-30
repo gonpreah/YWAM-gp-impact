@@ -896,6 +896,11 @@ function publicStaff_(s) {
 function leadsOf_(s) { return Array.isArray(s && s.leads) ? s.leads : []; }
 function isLeaderOf_(s, dept, ministry) { return leadsOf_(s).indexOf(dept + '|' + ministry) > -1; }
 function isLeadership_(s) { return deptOf_(s) === 'Campus Leadership'; }
+/* The Finances ministry's leader opens every ministry on their campus — never Campus Leadership's rows, and no admin
+   rights (Nov 2026, Andrew: Ben, setting up each ministry's finances — "just as ministry leader of finances they have
+   access to the ministries … Not access to the leadership section, or admin access"). Read by canLogFor_; the boot's
+   own card carries it as allMins, which the page's picker and canLogForClient_ follow. */
+function allMins_(s) { return isLeaderOf_(s, 'Skills Training', 'Finances'); }
 const MAX_LEADS = 20;
 function cleanLeads_(list) {
   const out = [];
@@ -4227,6 +4232,7 @@ async function getMyMinistry(username, pin) {
 function canLogFor_(s, campus, dept, ministry) {
   if (campus !== s.campus) return false;
   if (s.isAdmin) return true;
+  if (allMins_(s) && dept !== LEADERSHIP_DEPT) return true;
   if (memberOf_(s, dept, ministry)) return true;
   if (isLeaderOf_(s, dept, ministry)) return true;
   return s.dept === 'Campus Leadership' && s.ministry === dept;
@@ -6583,7 +6589,7 @@ async function saveKmReview(username, pin, key, verdict, km) {
 function bootStaffCard_(s) {
   /* mentorStatus: their own — the page reads S.me.mentorStatus (whether their mentor has said yes); it was only on
      the profile, so every 1-on-1 with one's own mentor also showed in "Asking you" and leave said "Save this request" */
-  return selfStaff_(s, { mentorStatus: s.mentorStatus || '', isAdmin: !!s.isAdmin, hr: !!s.hr, portalStaff: !!s.portalStaff, portalAdmin: !!s.portalAdmin, portal: canPortal_(s), signIn: authKindOf_(s), google: !!s.google, hospitality: canHosp_(s), kmReviewer: isKmReviewer_(s), created: s.created || '', langLevel: langMine_(s), seeLangLevels: canSeeLangLevels_(s), quickApps: Array.isArray(s.quickApps) ? s.quickApps : null, dashLayout: (s.dashLayout && typeof s.dashLayout === 'object') ? s.dashLayout : null });   // created: for My Home's first 30 days; quickApps: My Home's quick-apps bar
+  return selfStaff_(s, { mentorStatus: s.mentorStatus || '', isAdmin: !!s.isAdmin, hr: !!s.hr, portalStaff: !!s.portalStaff, portalAdmin: !!s.portalAdmin, portal: canPortal_(s), signIn: authKindOf_(s), google: !!s.google, hospitality: canHosp_(s), kmReviewer: isKmReviewer_(s), allMins: allMins_(s), created: s.created || '', langLevel: langMine_(s), seeLangLevels: canSeeLangLevels_(s), quickApps: Array.isArray(s.quickApps) ? s.quickApps : null, dashLayout: (s.dashLayout && typeof s.dashLayout === 'object') ? s.dashLayout : null });   // created: for My Home's first 30 days; quickApps: My Home's quick-apps bar
 }
 /* GP Tasks as an app of its own (tasks.html, Nov 2026, Andrew: "a separate app for our tasks and calendar …
    synced and linked to the main app"). It is the same data, so there is nothing to sync: this is the tasks
