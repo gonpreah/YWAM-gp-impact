@@ -328,6 +328,19 @@ on My Database, and `gpKrTargetNote()` says the same thing in the OKR editor as 
 target is typed, against what that metric has already logged this quarter. Fix the
 target where it was set; the app is not guessing which of the two numbers is wrong.
 
+## New ministries and a new name (Nov 2026, Andrew: "add in community night in develop leaders department, HR and Admin in Skills Training. And change Worship to GP music")
+- **Community Night** (Leadership Development, both campuses): Community Nights Held, People Attended, First-Time Guests,
+  Salvations (its core numbers: the first two and Salvations). **HR** and **Admin** (Skills Training): Contracts Signed,
+  Candidates Followed Up, Interviews Held, New Staff Welcomed; Requests Handled, Documents Processed, Visas Processed.
+  Each has its focus in jobfocus.js AND help.html (a section and a jump link each), its lines in kpiguide.js AND help.html,
+  an emoji, and Khmer (PENDING_KM, §160). The ministry "Admin" reads អ្នកគ្រប់គ្រង in Khmer, the same word as an app admin.
+- **Worship is shown as GP Music**: the data key stays `Worship` (`Youth Education|Worship` — its numbers, people, leaders,
+  rota, rocks, tasks and every rule that names it, `isWorshipMinistry_`, `WORSHIP_AUTO`), and `MIN_DISPLAY` (taxonomy.js)
+  makes `t('Worship')` read "GP Music" (Khmer តន្ត្រី GP) everywhere a ministry is named; jobfocus.js reads "GP Music" as
+  Worship (`JOB_FOCUS_ALIAS`); help.html says GP Music; ☰ → "GP Music rota". Worship as a thing done (a "Monday night
+  worship" service, the "Worship leader" role, a "worship team") keeps its word. Renaming the key itself would mean moving
+  it in every store — don't, unless that is really wanted (see MINISTRY_MOVES for how the layer would do it).
+
 ## The leadership department's name
 The department is **Campus Leadership** (it was 'Base Director', then 'Base Leadership'),
 and its own ministry row — the campus director's figures — is **Campus Director** (it was
