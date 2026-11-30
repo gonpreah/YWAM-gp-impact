@@ -160,6 +160,25 @@ r = await call('adminListStaff', ['ben', '1234']);
 ok('no admin tools', r.body.ok === false, JSON.stringify(r.body).slice(0, 120));
 r = await call('saveMetricOverrides', ['ben', '1234', ...cafe, [], ['Latte Art Score (1-10)']]);
 ok('he cannot change what another ministry tracks', r.body.ok === false && r.body.err === 'not_authorized', JSON.stringify(r.body));
+// nothing of leadership or admin, not even to look at (Nov 2026, Andrew: "doesn't have view access as well to leadership and admin")
+for (const [fn, args] of [
+  ['getLeadBoard', []], ['getLeadMeeting', []], ['getDeptPulse', ['Community Service']], ['getBoardOverview', []], ['getBoardLeadership', ['poipet']],
+  ['getLangLevels', ['poipet']], ['getStructure', ['poipet']], ['adminListStaff', []], ['adminLooseEnds', []], ['adminAppUse', ['poipet']],
+  ['adminListTrips', []], ['hrList', []], ['hrCandidates', []], ['getMinistryFor', ['Campus Leadership', 'Community Service']],
+]) {
+  r = await call(fn, ['ben', '1234', ...args]);
+  const b = r.body || {};
+  const opened = fn === 'getStructure' ? !!b.diff : b.ok !== false;
+  ok('… no ' + fn, !opened, JSON.stringify(b).slice(0, 120));
+}
+r = await call('saveRock', ['ben', '1234', { dept: 'Campus Leadership', ministry: '', title: 'Not his', campus: 'poipet' }]);
+ok('… can’t add to leadership’s rocks', r.body.ok === false, JSON.stringify(r.body).slice(0, 120));
+r = await call('saveStructurePlan', ['ben', '1234', 'poipet', 2026, 4, {}, {}, null, [], null, null]);
+ok('… can’t arrange the structure', r.body.ok === false);
+r = await call('setMinistryLeader', ['ben', '1234', 'Community Service', 'Cafe', 'st_ben', true]);
+ok('… can’t say who leads what', r.body.ok === false);
+r = await call('getQuarterReport', ['ben', '1234', 'poipet', 2026, 4]);
+ok('… in the quarterly report: no cover, letter or staff mix, and he can’t write the letter', !r.body.ok || (!r.body.letter && !r.body.mix && !(r.body.can && r.body.can.letter)), JSON.stringify(r.body).slice(0, 160));
 mem.staff.find(x => x.id === 'st_ben').campus = 'siemreap';
 r = await call('getMinistryFor', ['ben', '1234', 'Community Service', 'Cafe']);
 ok('his own campus only: moved to Siem Reap, he opens Siem Reap’s ministries', r.body.ok !== false && !r.body.err);
