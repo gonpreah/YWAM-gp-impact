@@ -466,6 +466,15 @@ is never a doubt whose boxes these are:
   the campus leadership department, or that ministry's leader. Logging numbers
   (`canLogFor_`): anyone in the ministry (main or other), its leader, its overseer. Not
   an admin as such. The client mirrors it in `canEditMetricsClient_` to draw "Edit what we track".
+- **The Finances leader opens every ministry on their campus** (Nov 2026, Andrew: Ben, setting up each ministry's
+  finances — "just as ministry leader of finances they have access to the ministries … Not access to the leadership
+  section, or admin access"): `allMins_(s)` in api.js = leads `Skills Training|Finances`; `canLogFor_` lets them into any
+  ministry of their own campus except Campus Leadership's rows (so every tool gated by it too — numbers, the Cafe, the
+  school tool, GPDTS, Worship, Intercession, the Teams Database, the quarter's stories). Nothing is ticked: making someone
+  Finances' leader (Admin → Edit profile → "Ministry leader of") is the grant, and taking it off takes it away. Not
+  admin, not Campus Leadership, not "Edit what we track" or Rocks / Tasks elsewhere (`canEditMetrics_` is unchanged). The
+  boot's own card carries `allMins`; `mmOptions_` lists every ministry (role `all`, "As the Finances leader…") and
+  `canLogForClient_` follows it. tests/test-ministry-leader.mjs, test-ministry-browse.mjs. Khmer §156.
 - **Renaming a custom metric moves its numbers** (`renameCustomMetric`): weekly
   `entries`, `kpiDaily` rows and any key result's `metricKey` follow the name, scoped to
   that campus/dept/ministry. Baseline metrics can't be renamed — they are the taxonomy.
