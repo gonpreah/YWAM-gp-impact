@@ -109,6 +109,8 @@ button{font:inherit;color:inherit;cursor:pointer}
 .cook summary{cursor:pointer;list-style:none;border-bottom:0}.cook summary::-webkit-details-marker{display:none}
 .cook[open] summary{border-bottom:1px solid var(--line)}.cook[open] .chev{display:inline-block;transform:rotate(90deg)}
 .chev{color:var(--muted);font-size:13px}
+.part label.inc{display:flex;align-items:center;gap:8px;padding:10px 14px;border-top:1px solid var(--line);font-size:14px;font-weight:600;cursor:pointer}
+.part .inc input{width:20px;height:20px;padding:0;flex:none}
 </style>
 
 <div class="wrap">
@@ -122,8 +124,8 @@ button{font:inherit;color:inherit;cursor:pointer}
       <li><b>People this week.</b> The kitchen types how many eat at each meal: one number each, or day by day.</li>
       <li><b>🛒 Grocery payment.</b> The vendor adds up the week's order and sends one bill. It goes in with the vendor, bill date, amount, and whether it's paid yet.</li>
       <li><b>💵 Cash advance.</b> About $100 a week for supplies, new pans, seasoning the grocer doesn't have, and so on. You give it; the kitchen adds each thing it buys (type, amount in US$, receipt or not); then it taps <b>Hand in receipts</b> with the cash left; you check it and tap <b>Checked</b>. Types: Food, Water, Gas, Supplies, Transport / delivery, Other.</li>
-      <li><b>🌍 Foreigner food Wednesday.</b> New dishes not on the usual rota, which often need new or pricier ingredients. Its own list, separate from the cash advance, because it's often bought by whoever is cooking it: what, who bought it, amount and receipt. While we're trying it, none of it counts in the budget.</li>
-      <li><b>👩‍🍳 Cook's pay.</b> $180 a month, spread over the month: each day counts $180 ÷ the days in that month, so a week takes its share (about $42) and a week across two months takes a part of each. It counts towards the budget, and nobody types it.</li>
+      <li><b>🌍 Foreigner food Wednesday.</b> New dishes not on the usual rota, which often need new or pricier ingredients. Its own list, separate from the cash advance, because it's often bought by whoever is cooking it: what, who bought it, amount and receipt. An <b>Include in budget</b> tick decides whether it counts (off for now, while we're trying new meals).</li>
+      <li><b>👩‍🍳 Cook's pay.</b> $180 a month, spread over the month: each day counts $180 ÷ the days in that month, so a week takes its share (about $42) and a week across two months takes a part of each. Nobody types it. An <b>Include in budget</b> tick decides whether it counts (on to start with).</li>
       <li><b>🧾 Other expenses.</b> Kitchen spending that wasn't from the cash advance (paid by the office, delivery, someone else). Same types as the advance, plus "paid how or by whom". These count towards the budget.</li>
     </ol>
     <p>The week picker at the top opens on this week. Pick any earlier week (or next week) from the list, or use ‹ ›.</p>
@@ -151,6 +153,7 @@ const ADV_CATS = [['food','Food'],['water','Water'],['gas','Gas'],['supplies','S
 const VENDOR = 'Sokun Fresh Market';
 const W1 = new Date('2025-12-29T12:00'); // Monday of week 1 (the week holding 1 Jan 2026)
 const TODAY = '2026-11-30';
+const INC = {cook:true, ff:false}; // "Include in budget" ticks — a setting, the same for every week
 const COOK_MONTH = 180; // the cook's pay a month, spread over the month day by day
 const THIS_WK = 49; // the week holding TODAY (30 Nov 2026) — in the app this comes from the phone's date
 // "16–22 Nov", or "30 Nov – 6 Dec" across two months
@@ -212,14 +215,14 @@ function spentOf(){const bs=S.bills[S.wk]||[], a=S.adv[S.wk];
   return {bills,cash,other,ff,cook:cookShare(S.wk).total}}
 
 function sumHtml(B){
-  const sp=spentOf(), spent=sp.bills+sp.cash+sp.other+sp.cook, left=B.total-spent, pct=B.total?Math.min(100,spent/B.total*100):0;
+  const sp=spentOf(), spent=sp.bills+sp.cash+sp.other+(INC.cook?sp.cook:0)+(INC.ff?sp.ff:0), left=B.total-spent, pct=B.total?Math.min(100,spent/B.total*100):0;
   const todayIdx=DAYS.findIndex((d,i)=>iso(dayOf(S.wk,i))===TODAY);
   const gone=todayIdx<0?(iso(dayOf(S.wk,0))<TODAY?7:0):todayIdx+1;
   return `<div id="sumBox"><div class="bar" role="img" aria-label="${Math.round(pct)}% of the week's budget spent"><i class="${spent>B.total?'over':''}" style="width:${pct}%"></i><s style="left:${gone/7*100}%"></s></div>
     <div class="three"><div><small>Spent</small><b>${usd(spent)}</b></div>
       <div class="left ${left<0?'over':''}"><small>${left<0?'Over by':'Left'}</small><b>${usd(Math.abs(left))}</b></div>
       <div><small>Budget</small><b>${usd(B.total)}</b></div></div>
-    <p class="conv">👩‍🍳 Cook ${usd(sp.cook)} · 🛒 Groceries ${usd(sp.bills)} · 💵 Cash spent ${usd(sp.cash)} · 🧾 Other ${usd(sp.other)}${sp.ff?` · 🌍 ${usd(sp.ff)} foreigner food not counted`:''}${(S.bills[S.wk]||[]).length?'':' · the grocery bill isn’t in yet'}</p></div>`;
+    <p class="conv">👩‍🍳 Cook ${usd(sp.cook)}${INC.cook?'':' (not counted)'} · 🛒 Groceries ${usd(sp.bills)} · 💵 Cash spent ${usd(sp.cash)} · 🧾 Other ${usd(sp.other)}${sp.ff?` · 🌍 Foreigner food ${usd(sp.ff)}${INC.ff?'':' (not counted)'}`:''}${(S.bills[S.wk]||[]).length?'':' · the grocery bill isn’t in yet'}</p></div>`;
 }
 
 function billsHtml(){
@@ -281,7 +284,7 @@ function ffHtml(){
       ${S.err?`<p class="warn">${S.err}</p>`:''}
       <div class="two"><button class="btn ghost" type="button" id="ffX">Cancel</button><button class="btn" type="submit">Add</button></div></form>`
     :`<button type="button" class="btn ghost" id="ffOpen">＋ Add a foreigner food expense</button>`}
-    <p class="conv">Separate from the cash advance: often bought by whoever is cooking it. Listed, but not counted in the week's budget while we try new meals.</p></div></div>`;
+    <p class="conv">Separate from the cash advance: often bought by whoever is cooking it.</p></div>${incHtml('ff')}</div>`;
 }
 /* The cook's monthly pay, spread over the month: each day of the week carries the month's pay ÷ the days in that
    month, so a week across two months takes a part of each, and the four or five weeks of a month add up to $180. */
@@ -292,11 +295,14 @@ function cookShare(w){
   const list=Object.values(parts).map(p=>({...p,amt:Math.round(p.amt*100)/100}));
   return {list,total:Math.round(list.reduce((s,p)=>s+p.amt,0)*100)/100};
 }
+function incHtml(k){
+  return `<label class="inc"><input type="checkbox" data-inc="${k}" ${INC[k]?'checked':''}> Include in budget</label>`;
+}
 function cookHtml(){
   const C=cookShare(S.wk);
-  return `<details class="part cook"><summary class="ph"><h3>👩‍🍳 Cook's pay</h3><b>${usd(C.total)} <span class="chev" aria-hidden="true">▸</span></b></summary><div class="pb">
+  return `<div class="part"><details class="cook"><summary class="ph"><h3>👩‍🍳 Cook's pay</h3><b>${usd(C.total)} <span class="chev" aria-hidden="true">▸</span></b></summary><div class="pb">
     ${C.list.map(p=>`<div class="ent"><div>${p.name}<div class="m">${p.days} of ${p.inMonth} days · ${usd(COOK_MONTH)} a month</div></div><div class="a out">−${usd(p.amt)}</div></div>`).join('')}
-    <p class="conv">${usd(COOK_MONTH)} a month, spread day by day.</p></div></details>`;
+    <p class="conv">${usd(COOK_MONTH)} a month, spread day by day.</p></div></details>${incHtml('cook')}</div>`;
 }
 function otherHtml(){
   const it=S.other[S.wk]||[], tot=it.reduce((s,x)=>s+x.amt,0), kitchen=S.role==='kitchen';
@@ -381,7 +387,7 @@ document.addEventListener('click',e=>{
   else if(t.id==='closeAdv'){a.status='closed';a.checked=TODAY;render();}
   else if(t.id==='reopenAdv'){a.status='out';a.back=null;render();}
 });
-document.addEventListener('change',e=>{if(e.target.id==='wkSel'){S.wk=+e.target.value;S.err='';S.billOpen=false;S.ffOpen=false;S.otherOpen=false;render();}});
+document.addEventListener('change',e=>{if(e.target.dataset.inc){INC[e.target.dataset.inc]=e.target.checked;render();return;}if(e.target.id==='wkSel'){S.wk=+e.target.value;S.err='';S.billOpen=false;S.ffOpen=false;S.otherOpen=false;render();}});
 document.addEventListener('input',e=>{
   if(e.target.id==='ffDish'){S.ffDish[S.wk]=e.target.value;return;}
   const t=e.target,h=heads(),v=Math.max(0,parseInt(t.value,10)||0);
