@@ -55,7 +55,7 @@ Netlify iframe "shell" — that setup is retired; see git history if you need it
   (personality, Library, papers, guest, YWAM GP & the board, report, first 30 days, prayer,
   support raising, reminders, Khmer review) · `04-ministry-strengths.js` · `05-admin-hr.js` ·
   `06-numbers-contract.js` · `07-health-leave.js` · `08-team-profile.js` · `09-finance.js`
-  (the finance tool) · `10-review360.js` (360 reviews) · `11-bind-boot.js` (bind() and starting the app); later ones (12-tasks … 32-pip) load before 11. `finance.js` (public/,
+  (the finance tool) · `10-review360.js` (360 reviews) · `11-bind-boot.js` (bind() and starting the app); later ones (12-tasks … 33-pip) load before 11. `finance.js` (public/,
   shared like taxonomy.js) reads the reports; `vendor/pdfjs/` is pdf.js, loaded on demand. **One global scope**, exactly as when it was one inline
   script: any function may call any other, but code that RUNS while a file loads (not
   inside a function) may only use what that file or an earlier one defines. Add new code to
@@ -400,7 +400,7 @@ history is orphaned (`test-numbers-people.mjs` §5 covers the move).
     a whole list start with `ALL_NUMBERS` (tests/env.mjs → `gp-core-off` on the phone). Khmer §155.
     **A ministry with nothing to count day by day** (its core numbers all weekly: the community schools, GP Media, Church
     Partnerships) has Today's weekly card open every day as **📋 This week's numbers** (`tdWrapHtml_`, same ids as the Friday
-    wrap; `#tdCalm` says enter them any day, in place of the ministry's own tap prompt). Others keep the Friday wrap. Khmer §161.
+    wrap; `#tdCalm` says enter them any day, in place of the ministry's own tap prompt). Others keep the Friday wrap. Khmer §162.
   - **Rocks and Tasks are for those who lead** (Nov 2026, Uriah: "Remove all rocks from ministry pages and tasks … Leave them for
     leaders and departments. Just need to get the ministries using their app for gathering data for now"): `mmTabsFor_` adds
     `tasks` / `okr` only when `mmLeads_(sel)` — the ministry's leader, Campus Leadership, an admin (`canEditMetricsClient_`).
@@ -879,6 +879,12 @@ students, board, files), each finding proved against the real handlers. Fixed:
 - **A new couple-check-up counsellor needs both partners once either has answered** (`mcSetCounselor`: the first choice
   waits as `counselorAsk`, `{asked:true}`; taking the counsellor off needs one).
 - **HR can't archive an admin** (`hrArchive` → `admin_only`; `hrArchiveMany` leaves them).
+- **A one-person invite link lets one person in, even two at the same moment** (Nov 2026): `staffRegister` first takes a slot
+  of its own for the use — `inviteUse:<inviteId>:<n>`, written with `onlyIfNew` (a conditional write the blob store does in
+  one step) — and only then marks the `invites` list; no slot left → `invite_used`; an account that can't be made frees its
+  slot (`inviteSlotFree_`). `mutateKey_` alone couldn't promise it: its read-back check can pass for two writes a few
+  milliseconds apart. A store without conditional writes (the test fakes, the preview) answers nothing to `onlyIfNew` and
+  the list's check stands alone. tests/test-access-fixes-2.mjs §10 (its fake store models `onlyIfNew`).
 - **The smaller items, fixed too** (Nov 2026; tests/test-access-fixes-2.mjs runs each against the real api.js — the code
   before fails 13 of its checks):
   - `saveEntries` (the old dashboard's door, no caller left) writes only ministries the person may enter (`canLogFor_`);
@@ -1303,7 +1309,7 @@ school's home.
   `#socYtSave`, `#socSync`, `#socWhen`, and for an admin the folded setup steps `#socHow`). The boot's `socialAuto`
   (`socAutoAll_`: per campus, the followers its last read brought in within 8 days) fills `SOCIAL_AUTO` (taxonomy.js), so
   `autoMetricsFor` leaves those boxes off Today and the Scorecard, which says so (`#socAutoHint`).
-- tests/test-socials.mjs (server, a stand-in Graph and YouTube on a local port), test-ministry-today-ui.mjs. Khmer §162.
+- tests/test-socials.mjs (server, a stand-in Graph and YouTube on a local port), test-ministry-today-ui.mjs. Khmer §163.
 
 ## Intercession on My Ministry — Wednesdays and the fast (teams/25-intercession.js, Nov 2026, Uriah)
 "For intercession, we only do it once a week, every Wednesday … but it would be great for them to also plan like a
@@ -3808,6 +3814,37 @@ kept flexible: services and roles are settings, not code.
   `numbersStatus_` skips `tool:worship` rows like `tool:dts`, so "numbers due" waits on the typed Salvations.
 - tests/test-worship.mjs (server), tests/test-worship-ui.mjs. Khmer: docs/khmer-needed.md §140. sw.js SHELL v32 (with the school tool and Intercession).
 
+## Kitchen Finance — Culinary's weekly budget and spending (teams/32-kitchen.js, Nov 2026, Uriah)
+Designed with Uriah as a draft first (docs/drafts/kitchen-finance.html, published as an artifact): "not so much reporting … more
+the input and budgeting", weekly. A tab of its own on Skills Training › Culinary's My Ministry, **between Today and Our tools**
+(`kfin`, in `MM_SHELL_KEYS`; `mmTabsFor_` adds it for Culinary only, `isKitchenMin_`; the simple shell draws it as a top tab
+beside Today, never on Our tools — `kfTab`, `top==='kfin'`).
+- **The week** (`#kfWeekSel` + ‹ ›, `#kfThisWeek`): always opens on this week (`S.kf.week` '' → the server's this week); the
+  last 26 weeks and next week. Weeks are Mondays on Cambodia's calendar (`kfMonday_`), not week numbers.
+- **1. People this week → Budget this week** (`#kfBudget`, `#kfPeople`): people at breakfast, lunch and dinner (one number for
+  every day, or `#kfByDay` → a Mon–Sun grid), × `KF_RATES` (breakfast $0.50, lunch and dinner $1) on `KF_DAYS` (breakfast and
+  lunch Monday–Friday, dinner Monday–Saturday) — both from the server, so page and server can't disagree. A new week starts
+  from the last week with people (`headsSaved` false until saved). Typing repaints the budget and the bar without a redraw
+  (`kfHeadsChanged_`) and saves 700 ms later.
+- **2. Spending** (`#kfSpend`), against that budget: **Include in budget** ticks (`#kfInc`, `[data-kfinc]`: the cook's pay and
+  foreigner food; one setting for every week, `settings.inc`, **both off to start with**); the bar and Spent / Left / Budget
+  (`#kfSum`); **👩‍🍳 Cook's pay** — `KF_COOK` ($180) a month spread day by day (each day $180 ÷ the days in its month,
+  `kfCook_`; a week across two months takes a part of each) — one folded line (`#kfCook`, details); **🛒 Grocery payment**
+  (the vendor's weekly bill: vendor, date, total; the office marks it paid, `[data-kfpaid]`); **💵 Cash advance** (the office
+  gives it, ~$100 → the kitchen records each thing bought — type Food / Water / Gas / Supplies / Transport / delivery / Other
+  (`KF_CATS`), amount, what, receipt → **Hand in receipts** with the cash left → the office **✓ Checked** or **Send back**; a
+  difference shows as "$7 short"); **🌍 Foreigner food Wednesday** (the dish, and each expense with who bought it — often
+  not the kitchen, so apart from the advance); **🧾 Other expenses** at the bottom (not from the advance; counts).
+  Everything is US$ (a riel receipt ÷ 4,000, a hint only). No money in: it comes in through the office.
+- **Server** ("Kitchen Finance" in api.js): `kitchenFin:<campus>` = {settings:{inc}, weeks:{Monday: {heads, bills, adv, ff,
+  dish, other}}} via `mutateKey_`. `getKitchenFin(user, pin, week)` / `kitchenFinSave(user, pin, week, op, x)` (ops heads, bill,
+  billDel, advItem, advItemDel, advHand, other, otherDel, ff, ffDel, dish — the kitchen; billPaid, advGive, advClose,
+  advReopen — the office; inc — either), each answering the whole week with `totals`. **The kitchen** = `canLogFor_` Culinary;
+  **the office** = admins, Campus Leadership, the Finances office (`canEnterStaffDebt_`). Up to a week ahead; 160 weeks kept.
+  Nothing of it reaches the roster, the boot, getData or the Scorecard.
+- tests/test-kitchen-fin.mjs (server), tests/test-kitchen-fin-ui.mjs (the page, real api.js; `KF_SHOTS=<folder>` saves a
+  picture). Khmer: docs/khmer-needed.md §161. sw.js SHELL v38.
+
 ## Admin → Invite staff: links that let new staff straight in (Nov 2026, Andrew)
 "If I want to invite someone in the admin section … the invite link will be already pre-approved by the admin."
 Admin → ✉️ Invite staff (`groups`, `adminInviteHtml_`): campus, and if wanted department and ministry; who it's for
@@ -4096,7 +4133,7 @@ with quarterly reviews on progress." teams/10-review360.js; api.js "360 reviews"
   any key) so two answers at once can't lose one.
 - Tests: tests/test-p360.mjs (the server, anonymity), test-p360-ui.mjs (the whole journey).
 
-## Performance improvement plans (teams/32-pip.js, Nov 2026, Uriah)
+## Performance improvement plans (teams/33-pip.js, Nov 2026, Uriah)
 "When people we're mentoring are having an issue, we can put them on a PIP where we don't see improvement, and then they can
 kind of evaluate that improvement, and … understand that if they don't improve, that then they have to go home."
 - **Where**: Mentorship → a mentee's page has a **📋 Performance improvement plan** card (`pipMenteeCardHtml_`, `#pipMentee`):
@@ -4130,7 +4167,7 @@ kind of evaluate that improvement, and … understand that if they don't improve
   whole list. The boot carries a glance only (`pips`: my own open plan {id, status, acked, end, nextCheck, selfDue}, and how
   many I lead — no names; `pips` is in BOOT_KEYS); the list loads when Mentorship or a plan opens and the glance says there is
   something (`pipNeedLoad_`), so an ordinary open is still one call.
-- tests/test-pip.mjs (server), tests/test-pip-ui.mjs. Khmer: docs/khmer-needed.md §164. sw.js SHELL v38.
+- tests/test-pip.mjs (server), tests/test-pip-ui.mjs. Khmer: docs/khmer-needed.md §165. sw.js SHELL v39.
 
 ## Conventions / must-preserve
 - **Khmer-first.** Khmer is never smaller/lighter than English. All KPI/ministry/department
@@ -4604,7 +4641,7 @@ inferred from volunteer counts.
   mentor's totals (their `mentorVisible` is the shared list's). `supportShareStop` ends it, each keeping a copy, or takes back
   an ask / says no. While asking: `asked` on the asker, `invited` on the other; nobody can ask someone who shares or has an
   ask waiting (`they_share`), and one sharing can't ask anyone else (`already_shared`). Nothing reaches anyone else.
-  tests/test-support-share.mjs (server), test-support-ui.mjs. Khmer §163.
+  tests/test-support-share.mjs (server), test-support-ui.mjs. Khmer §164.
 - **Language** needed nothing new: the "Language study" habit tile streaks, the weekly
   check-in has language hours, and the 1-on-1 check-in rates language 1–5.
 - tests/test-support-ui.mjs (and the tracker parser in test-finance-parse.mjs).

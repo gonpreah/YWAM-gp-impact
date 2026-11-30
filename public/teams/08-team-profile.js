@@ -487,7 +487,7 @@ function mentorHtml(){
     h+=supMentorCardHtml_(S.menteeSupport, m);
     h+=libMenteeHtml_(m);
     h+=ooMenteeSectionHtml_(m);
-    h+=pipMenteeCardHtml_(m);   // a performance improvement plan (32-pip.js)
+    h+=pipMenteeCardHtml_(m);   // a performance improvement plan (33-pip.js)
 
     /* Any week, not just the latest: a picker at the top, and every section
        below — check-in, habits, goals, daily logs — follows it. Opens on the
@@ -744,7 +744,7 @@ function mentorHtml(){
     });
     h+='</div>';
   } else h+='<div class="card"><p class="sub" style="margin:0">'+esc(t('Nobody has chosen you as their mentor yet.'))+'</p></div>';
-  h+=pipLeadListHtml_();   // improvement plans I lead (32-pip.js)
+  h+=pipLeadListHtml_();   // improvement plans I lead (33-pip.js)
 
   /* your own mentor */
   h+='<h3>🧭 '+esc(t('Your mentor'))+'</h3>';

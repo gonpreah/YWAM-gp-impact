@@ -1,4 +1,4 @@
-/* Performance improvement plans on the page (teams/32-pip.js): a mentor starts one from their mentee's page,
+/* Performance improvement plans on the page (teams/33-pip.js): a mentor starts one from their mentee's page,
    writes two goals and shares it; the person reads it (the consequence and its end date plainly there),
    acknowledges it and rates a goal; the mentor checks in, extends it and closes it as improved. And the plan
    page fits a 320px phone. Real api.js, fake store; all names made up. */
