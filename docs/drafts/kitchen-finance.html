@@ -117,7 +117,7 @@ button{font:inherit;color:inherit;cursor:pointer}
       <li><b>People this week.</b> The kitchen types how many eat at each meal: one number each, or day by day.</li>
       <li><b>🛒 Grocery payment.</b> The vendor adds up the week's order and sends one bill. It goes in with the vendor, bill date, amount, and whether it's paid yet.</li>
       <li><b>💵 Cash advance.</b> About $100 a week for supplies, new pans, seasoning the grocer doesn't have, and so on. You give it; the kitchen adds each thing it buys (type, amount in US$, receipt or not); then it taps <b>Hand in receipts</b> with the cash left; you check it and tap <b>Checked</b>. Types: Food, Water, Gas, Supplies, Transport / delivery, Other.</li>
-      <li><b>🌍 Foreigner food Wednesday.</b> New dishes not on the usual rota, which often need new or pricier ingredients. Its own list, separate from the cash advance, because it's often bought by whoever is cooking it: what, who bought it, amount, receipt, and whether they've been paid back. You can also say how much of the grocery bill was foreigner food. While we're trying it, none of it counts in the budget.</li>
+      <li><b>🌍 Foreigner food Wednesday.</b> New dishes not on the usual rota, which often need new or pricier ingredients. Its own list, separate from the cash advance, because it's often bought by whoever is cooking it: what, who bought it, amount, receipt, and whether they've been paid back. While we're trying it, none of it counts in the budget.</li>
     </ol>
     <p>Everything is typed in US dollars. For a receipt in riel the hint says to divide by 4,000.</p>
     <p>No money in here: all the kitchen's money comes in through the office.</p>
@@ -150,7 +150,7 @@ const S = {
   ff:{48:[{id:8,date:'2026-11-25',who:'Hannah',memo:'Chickpeas, garam masala, naan flour',amt:24,rec:true,back:true}],
       49:[{id:9,date:'2026-11-30',who:'Ben',memo:'Tortillas, avocados, limes',amt:14.5,rec:true,back:false}]}, err:'', nextId:100, cat:'food', billOpen:false,
   heads:{48:{b:52,l:64,d:58,byDay:null}, 49:flat(55,68,60)},
-  bills:{48:[{id:1,vendor:VENDOR,date:'2026-11-28',amt:512.40,ff:35,paid:true}], 49:[]},
+  bills:{48:[{id:1,vendor:VENDOR,date:'2026-11-28',amt:512.40,paid:true}], 49:[]},
   adv:{
     48:{amt:100,given:'2026-11-23',by:'Uriah',status:'closed',back:9.5,checked:'2026-11-29',
         items:[item(2,'2026-11-24','food',18,'Fish sauce, star anise',1),item(3,'2026-11-25','supplies',45,'Large frying pan',1),item(4,'2026-11-27','transport',8,'Tuk-tuk from the market',1),item(7,'2026-11-27','gas',19.5,'Gas tank',1)]},
@@ -194,8 +194,8 @@ function resultHtml(B){
 function advSpent(a){return a?a.items.reduce((s,x)=>s+x.amt,0):0}
 // Foreigner food Wednesday is listed but never counted against the budget.
 function spentOf(){const bs=S.bills[S.wk]||[], a=S.adv[S.wk];
-  const bills=bs.reduce((s,b)=>s+b.amt-(b.ff||0),0), cash=advSpent(a);
-  const ff=bs.reduce((s,b)=>s+(b.ff||0),0)+(S.ff[S.wk]||[]).reduce((s,x)=>s+x.amt,0);
+  const bills=bs.reduce((s,b)=>s+b.amt,0), cash=advSpent(a);
+  const ff=(S.ff[S.wk]||[]).reduce((s,x)=>s+x.amt,0);
   return {bills,cash,ff}}
 
 function sumHtml(B){
@@ -212,12 +212,11 @@ function sumHtml(B){
 function billsHtml(){
   const bs=S.bills[S.wk]||[], tot=bs.reduce((s,b)=>s+b.amt,0);
   return `<div class="part"><div class="ph"><h3>🛒 Grocery payment</h3><b>${usd(tot)}</b></div><div class="pb">
-    ${bs.map(b=>`<div class="ent" style="border:0;padding:0"><div>${esc(b.vendor)}<div class="m">Bill of ${fmt(new Date(b.date+'T12:00'))}${b.ff?` · 🌍 ${usd(b.ff)} foreigner food`:''} · <button type="button" class="pill ${b.paid?'ok':'wait'}" style="border:0" data-paid="${b.id}">${b.paid?'✓ Paid':'Not paid yet'}</button></div></div>
+    ${bs.map(b=>`<div class="ent" style="border:0;padding:0"><div>${esc(b.vendor)}<div class="m">Bill of ${fmt(new Date(b.date+'T12:00'))} · <button type="button" class="pill ${b.paid?'ok':'wait'}" style="border:0" data-paid="${b.id}">${b.paid?'✓ Paid':'Not paid yet'}</button></div></div>
       <div><div class="a out">−${usd(b.amt)}</div><button type="button" class="del" data-delbill="${b.id}">Delete</button></div></div>`).join('')}
     ${S.billOpen?`<form id="billF" novalidate style="display:grid;gap:8px">
       <label>Vendor<input id="bV" value="${esc(bs[0]?.vendor||VENDOR)}" maxlength="60"></label>
       <div class="two"><label>Bill date<input id="bD" type="date" value="${iso(dayOf(S.wk,5))}"></label><label>Total $<input id="bA" inputmode="decimal" placeholder="0.00"></label></div>
-      <label>🌍 Foreigner food on this bill $ <small style="font-weight:400;color:var(--muted)">optional, not counted in the budget</small><input id="bF" inputmode="decimal" placeholder="0"></label>
       <label class="chk"><input type="checkbox" id="bP"> Already paid</label>
       ${S.err?`<p class="warn">${S.err}</p>`:''}
       <div class="two"><button class="btn ghost" type="button" id="billX">Cancel</button><button class="btn" type="submit">Save bill</button></div></form>`
@@ -256,14 +255,13 @@ function advHtml(){
 }
 
 function ffHtml(){
-  const bs=(S.bills[S.wk]||[]).filter(b=>b.ff), it=S.ff[S.wk]||[], tot=spentOf().ff, wed=dayOf(S.wk,2), fin=S.role==='finance';
+  const it=S.ff[S.wk]||[], tot=spentOf().ff, wed=dayOf(S.wk,2), fin=S.role==='finance';
   const owed=it.filter(x=>!x.back).reduce((s,x)=>s+x.amt,0);
   return `<div class="part ff"><div class="ph"><h3>🌍 Foreigner food Wednesday</h3><b>${usd(tot)}</b></div><div class="pb">
     <label>Dish on ${fmt(wed)}<input id="ffDish" maxlength="60" value="${esc(S.ffDish[S.wk]||'')}" placeholder="e.g. Mexican tacos"></label>
     <div>${it.slice().reverse().map(x=>`<div class="ent"><div>${esc(x.memo||'—')}<div class="m">${fmt(new Date(x.date+'T12:00'))} · bought by ${esc(x.who)}${x.rec?'':' · <span class="warn">no receipt</span>'} · <button type="button" class="pill ${x.back?'ok':'wait'}" style="border:0" data-ffback="${x.id}" ${fin?'':'disabled'}>${x.back?'✓ Paid back':'Not paid back yet'}</button></div></div>
       <div><div class="a">${usd(x.amt)}</div><button type="button" class="del" data-delff="${x.id}">Delete</button></div></div>`).join('')}
-      ${bs.map(b=>`<div class="ent"><div>On the grocery bill<div class="m">${esc(b.vendor)}</div></div><div class="a">${usd(b.ff)}</div></div>`).join('')}
-      ${!it.length&&!bs.length?'<p class="conv">Nothing bought for it yet.</p>':''}</div>
+      ${!it.length?'<p class="conv">Nothing bought for it yet.</p>':''}</div>
     ${owed?`<p class="conv">${usd(owed)} still to pay back.${fin?' Tap a line once it’s paid back.':''}</p>`:''}
     ${S.ffOpen?`<form id="ffF" novalidate class="itemF">
       <div class="amt"><input id="fA" inputmode="decimal" placeholder="$ amount" aria-label="Amount in US dollars"><input id="fW" maxlength="40" placeholder="Bought by" aria-label="Bought by"></div>
@@ -306,7 +304,7 @@ function bindForms(){
     if(!(v>0))return fail('Type an amount above zero.','#gA');S.err='';S.adv[S.wk]={amt:v,given:S.wk===49?TODAY:iso(dayOf(S.wk,0)),by:'Uriah',status:'out',back:null,items:[]};render();};
   if($('#billF')) $('#billF').onsubmit=e=>{e.preventDefault();const v=num('#bA');
     if(!(v>0))return fail('Type the bill’s total.','#bA');S.err='';
-    (S.bills[S.wk]=S.bills[S.wk]||[]).push({id:S.nextId++,vendor:$('#bV').value.trim()||VENDOR,date:$('#bD').value||iso(dayOf(S.wk,5)),amt:v,ff:Math.min(v,Math.max(0,num('#bF')||0)),paid:$('#bP').checked});S.billOpen=false;render();};
+    (S.bills[S.wk]=S.bills[S.wk]||[]).push({id:S.nextId++,vendor:$('#bV').value.trim()||VENDOR,date:$('#bD').value||iso(dayOf(S.wk,5)),amt:v,paid:$('#bP').checked});S.billOpen=false;render();};
 }
 
 const sure=(t,go)=>{if(t.dataset.sure)go();else{t.dataset.sure=1;t.textContent='Tap again to delete';t.style.color='var(--out)';}};
