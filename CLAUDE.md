@@ -3415,7 +3415,8 @@ but you can't delete them."
   widgets from `DASH_W_EXTRA` — Days off (personal days left → Leave), Mentor (1-on-1s held this month of
   `OO_PER_MONTH` → Mentorship), Streak (days in a row → the week's board), Books (books read against their year's goal →
   the Library), Year goals (average % → Goals & Tasks), each opening through `data-dashgo` (`dashGo_`). Up to `QA_MAX` (10)
-  apps and `DASH_W_MAX` (8) widgets; the grid is four across and wraps.
+  apps and `DASH_W_MAX` (8) widgets; the grid is four across and wraps, and the quick apps wrap onto a new row underneath
+  too (`.qaBar` flex-wrap — Nov 2026, Andrew: "not like a side scrolling"; it used to scroll sideways).
 - **Editing**: hold anything on the card (`DASH_HOLD_MS` 450) or tap the small ✎ in its top corner (`#qaEditBtn`,
   `.dashPencil`) → `S.qaEdit`: the card gets `.dashEditing` and everything on it wiggles (`dashWiggle`, rows a gentler
   `dashWiggleRow`, every other one out of step; off under reduced motion); a bar on top has ＋ (`#qaAdd` → `#qaAddSheet`:
