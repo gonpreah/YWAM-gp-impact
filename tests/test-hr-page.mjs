@@ -355,6 +355,20 @@ console.log('\n=== signing: the legal documents and the staff contract ===');
   d.contracts = []; delete d.legal;
 }
 
+console.log('=== Campus Leadership: HR, like the HR team (Nov 2026) ===');
+{
+  const LEAD = { ...base, id: 'st_lead', name: 'Lena Lead', username: 'lena', dept: 'Campus Leadership', ministry: 'Community Service', hr: true };   // hr: the server's canHR_
+  const { ctx, page, errors } = await open(LEAD);
+  await page.click('#menuBtn'); await page.waitForTimeout(300);
+  ok('Campus Leadership has HR in the menu', !!(await page.$('[data-menu-item="hr"]')));
+  await page.click('[data-menu-item="hr"]'); await page.waitForTimeout(800);
+  ok('all four tabs, and people open', !!(await page.$('[data-hrtab="docs"]')) && !!(await page.$('[data-hrperson="st_1"]')));
+  await page.click('[data-hrperson="st_1"]'); await page.waitForTimeout(500);
+  ok('… to their contracts', /contract 2021\.pdf/.test(await page.$eval('#main', e => e.textContent)));
+  ok('no page errors (Campus Leadership)', errors.length === 0, errors.join(' | '));
+  await ctx.close();
+}
+
 await browser.close();
 server.close();
 console.log('\n' + pass + ' passed, ' + fail + ' failed');

@@ -34,6 +34,7 @@ const WHO = {
   teamsLeader: { ...base, id: 's4', name: 'Teams Lead', username: 'teamslead', dept: 'Community Service', ministry: 'Outreach Teams', leads: ['Community Service|Outreach Teams'], portal: true },
   cafeLeader: { ...base, id: 's5', name: 'Cafe Lead', username: 'cafelead', dept: 'Community Service', ministry: 'Cafe', leads: ['Community Service|Cafe'] },
   hr: { ...base, id: 's6', name: 'HR Example', username: 'hrx', dept: 'Community Service', ministry: 'Cafe', hr: true },
+  lead: { ...base, id: 's8', name: 'Lead Example', username: 'leadx', dept: 'Campus Leadership', ministry: 'Community Service', hr: true },   // the server's hr is canHR_: Campus Leadership too
   admin: { ...base, id: 's7', name: 'Admin Example', username: 'admx', dept: 'Campus Leadership', ministry: 'Campus Director', isAdmin: true, hospitality: true, portal: true },
 };
 const browser = await chromium.launch({ executablePath: CHROMIUM });
@@ -58,24 +59,32 @@ async function menuOf(who) {
   await page.waitForTimeout(300);
   await page.click('#menuBtn'); await page.waitForTimeout(200);
   const out = await page.evaluate(() => [].map.call(document.querySelectorAll('.drawer .drawerSection, .drawer [data-menu-item]'), el => el.classList.contains('drawerSection') ? '# ' + el.textContent : el.getAttribute('data-menu-item')).join(' '));
+  const whoLines = await page.evaluate(() => [].map.call(document.querySelectorAll('.drawer [data-menuwho]'), el => el.getAttribute('data-menuwho') + '=' + el.textContent));
   await ctx.close();
-  return { out, errors };
+  return { out, errors, who: whoLines };
 }
 /* Language is Learn Khmer / English for everyone (Oct 2026); Khmer review sits under Admin for its reviewers.
    Quarterly report (qreport, Nov 2026): Campus Leadership, admins and anyone who leads a ministry */
 const EXPECT = {
   staff: 'base caltasks ywamgp prayer p360 tests leave library support # Operations sched worship asktech # Language khmer',
-  hosp: 'base caltasks ywamgp prayer p360 tests leave library support # Operations sched worship asktech hosp students # Language khmer',
-  hospLeader: 'base caltasks ywamgp qreport prayer p360 tests leave library support # Operations sched worship asktech hosp students # Language khmer',
-  teamsLeader: 'base caltasks ywamgp qreport prayer p360 tests leave library support # Operations sched worship asktech students # Applications portal portalapp # Language khmer',
+  hosp: 'base caltasks ywamgp prayer p360 tests leave library support # Operations sched worship asktech hosp # Language khmer',
+  hospLeader: 'base caltasks ywamgp qreport prayer p360 tests leave library support # Operations sched worship asktech hosp # Language khmer',
+  teamsLeader: 'base caltasks ywamgp qreport prayer p360 tests leave library support # Operations sched worship asktech # Applications portal portalapp # Language khmer',
   cafeLeader: 'base caltasks ywamgp qreport prayer p360 tests leave library support # Operations sched worship asktech # Language khmer',
-  hr: 'base caltasks ywamgp prayer p360 tests leave library support # Operations sched worship asktech students # Admin hr # Language khmer',
-  admin: 'base caltasks ywamgp bdhub qreport prayer p360 tests leave library support # Operations sched worship asktech hosp students # Applications portal portalapp # Admin hr admin kmreview # Language khmer',   // bdhub: 🛡️ Advisory Board — an admin (and a staff member on the board) opens the board's Overview and room (Nov 2026)
+  hr: 'base caltasks ywamgp prayer p360 tests leave library support # Operations sched worship asktech # Admin hr # Language khmer',
+  lead: 'base caltasks ywamgp qreport prayer p360 tests leave library support # Operations sched worship asktech # Admin hr # Language khmer',   // Campus Leadership: HR (Nov 2026)
+  admin: 'base caltasks ywamgp bdhub qreport prayer p360 tests leave library support # Operations sched worship asktech hosp # Applications portal portalapp # Admin hr admin kmreview # Language khmer',   // bdhub: 🛡️ Advisory Board — an admin (and a staff member on the board) opens the board's Overview and room (Nov 2026)
 };
+const WHOS = {};
 for (const k of Object.keys(EXPECT)) {
-  const { out, errors } = await menuOf(WHO[k]);
+  const { out, errors, who } = await menuOf(WHO[k]);
+  WHOS[k] = who;
   ok(k + ': ' + EXPECT[k], out === EXPECT[k] && errors.length === 0, out + (errors.length ? ' | ' + errors.join(' | ') : ''));
 }
+/* Nov 2026, Andrew: an admin sees under each item who else can see it; nobody else does */
+ok('an admin sees who can see every item', WHOS.admin.length === EXPECT.admin.split(' ').filter(x => x && x !== '#' && !/^[A-Z]/.test(x)).length && WHOS.admin.every(w => /=.+/.test(w)), WHOS.admin.join(' | '));
+ok('… e.g. HR: HR, Campus Leadership and admins; Admin: admins only', WHOS.admin.indexOf('hr=HR, Campus Leadership and admins') >= 0 && WHOS.admin.indexOf('admin=Admins only') >= 0);
+ok('nobody but an admin sees those lines', ['staff', 'hr', 'lead', 'hosp'].every(k => WHOS[k].length === 0));
 await browser.close();
 server.close();
 console.log('\n' + pass + ' passed, ' + fail + ' failed');

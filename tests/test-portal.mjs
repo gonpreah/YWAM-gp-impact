@@ -651,7 +651,7 @@ r = await call('hrCandidates', ['mealea', '1234']);
 ok('HR keeps its full reach', r.body.ok === true && r.body.candidates.some(c => c.type === 'team') && r.body.candidates.some(c => c.type === 'student'));
 
 console.log('\n=== the Outreach Teams leader gets team applications without a tick ===');
-mem.staff = mem.staff.concat([withPin({ id: 'st_otlead', name: 'Sokun Lead', username: 'sokun', campus: 'siemreap', dept: 'Campus Leadership', ministry: 'Campus Director', active: true, leads: ['Community Service|Outreach Teams'], email: 'sk@x.org' })]);
+mem.staff = mem.staff.concat([withPin({ id: 'st_otlead', name: 'Sokun Lead', username: 'sokun', campus: 'siemreap', dept: 'Community Service', ministry: 'Cafe', active: true, leads: ['Community Service|Outreach Teams'], email: 'sk@x.org' })]);
 r = await call('portalBoot', ['sokun', '1234']);
 ok('leading Outreach Teams opens the portal, no Portal access tick needed', r.body.ok === true && r.body.role === 'portal-staff', JSON.stringify(r.body && [r.body.ok, r.body.err, r.body.role]));
 ok('on team applications only', r.body.ok === true && JSON.stringify(r.body.scope) === '["team"]' && r.body.applicants.length && r.body.applicants.every(a => a.type === 'team'), JSON.stringify([r.body.scope, (r.body.applicants||[]).map(a => a.type)]));

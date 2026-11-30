@@ -7421,3 +7421,27 @@ Ministry and number names (My Ministry, the Scorecard, the KPI guide). The Worsh
 | Requests Handled | សំណើដែលបានដោះស្រាយ |
 | Documents Processed | ឯកសារដែលបានរៀបចំ |
 | Visas Processed | ទិដ្ឋាការដែលបានដំណើរការ |
+
+## 161. HR: students, and Campus Leadership in HR; who sees each ☰ item (Nov 2026)
+
+HR's Students tab, and the small line under each ☰ item that admins see.
+
+| English | Khmer (draft) |
+|---|---|
+| Every student profile by school, who is staying with us now, and each one’s app. | ប្រវត្តិរូបសិស្សទាំងអស់តាមសាលា អ្នកដែលកំពុងស្នាក់នៅជាមួយយើងឥឡូវនេះ និងកម្មវិធីរបស់ម្នាក់ៗ។ |
+| No student profiles yet. | មិនទាន់មានប្រវត្តិរូបសិស្សនៅឡើយទេ។ |
+| The Advisory Board and admins | ក្រុមប្រឹក្សាយោបល់ និងអ្នកគ្រប់គ្រង |
+| YWAM GP’s own team | ក្រុមរបស់ YWAM GP ផ្ទាល់ |
+| Campus Leadership, ministry leaders and admins | ថ្នាក់ដឹកនាំសាខា អ្នកដឹកនាំកិច្ចការបម្រើ និងអ្នកគ្រប់គ្រង |
+| Everyone, while a fast runs | មនុស្សគ្រប់គ្នា ក្នុងពេលតមអាហារ |
+| Everyone, students and guests too | មនុស្សគ្រប់គ្នា រួមទាំងសិស្ស និងភ្ញៀវ |
+| Every staff member | បុគ្គលិកគ្រប់រូប |
+| Hospitality and admins | បដិសណ្ឋារកិច្ច និងអ្នកគ្រប់គ្រង |
+| Portal staff, school staff and admins | បុគ្គលិកវិបផតថល បុគ្គលិកសាលា និងអ្នកគ្រប់គ្រង |
+| HR, Campus Leadership and admins | ធនធានមនុស្ស ថ្នាក់ដឹកនាំសាខា និងអ្នកគ្រប់គ្រង |
+| Admins only | សម្រាប់តែអ្នកគ្រប់គ្រង |
+| Khmer reviewers and admins | អ្នកពិនិត្យភាសាខ្មែរ និងអ្នកគ្រប់គ្រង |
+| Make their profile, then send the invite: they open it, sign in with Google, and have their own GP app. | បង្កើតប្រវត្តិរូបរបស់គាត់ រួចផ្ញើការអញ្ជើញ៖ គាត់បើកវា ចូលជាមួយ Google ហើយមានកម្មវិធី GP ផ្ទាល់ខ្លួន។ |
+| Papers | ឯកសារ |
+| People in the app | មនុស្សនៅក្នុងកម្មវិធី |
+| The people on our base: staff and their contracts, everyone on their way in, and our students. | មនុស្សនៅមូលដ្ឋានរបស់យើង៖ បុគ្គលិក និងកិច្ចសន្យារបស់ពួកគេ អ្នកដែលកំពុងមក និងសិស្សរបស់យើង។ |

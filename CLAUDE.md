@@ -1076,7 +1076,11 @@ quietest bucket named), Requests, Calendar, Bookings, Rooms.
   ministry — members, leaders, the Skills Training overseer — and admins);
 - **Applications**: YWAM GP Portal (admins, portal staff / portal admins, the Outreach Teams
   leader — `S.me.portal` from the server);
-- **Admin**: HR (admins, or anyone given `hr`), Admin (admins).
+- **Admin**: HR (admins, anyone given `hr`, and Campus Leadership for its campus), Admin (admins).
+**An admin sees who can see each item** (Nov 2026, Andrew): a small line under every item (`MENU_WHO` / `menuWho_` in
+01-core.js, `<small class="drawerWho" data-menuwho="id">`) — "Everyone", "Hospitality and admins", "HR, Campus
+Leadership and admins"… Only admins, never a student, the board, a guest or the tasks app. A new ☰ item needs its
+line in `MENU_WHO` (test-menu counts them). Students left Operations (they are in HR now, below).
 Weekly Check-in is not in the menu (the Health tab is its home) and the GP Dashboard is hidden
 for now. `test-menu.mjs` checks each role.
 
@@ -2479,6 +2483,35 @@ as "Could not save" (the leads / profile save in Admin). Don't drop the option.
 
 `test-admin-select.mjs` drives the home → Accounts → person → back flow;
 `test-admin-edit.mjs` the edit form and campus tabs; `test-admin.mjs` the server side.
+
+## Admin looks after the app; HR the people on the base (Nov 2026, Andrew)
+"Admin is for maintaining the app itself … HR is more so on the people on our base … students, staff, volunteers, teams …
+make it easy, like all in one place." (This replaces what the sections below say where they differ.)
+- **Admin** (admins only) is the app's upkeep, in three sections: "People in the app" (accounts, approvals, invite links,
+  mentors, leave, archiving several, merging, portal access), Ministries & numbers, Messages & settings. No Students card.
+- **HR** (☰ → Admin → HR) is the people: tabs **📄 Staff · 🌱 Pipeline · 🎓 Students · ✍️ Papers** (`hrTabsHtml_`, keys
+  `staff` / `cands` / `stu` / `docs` unchanged), under one line saying what HR holds (`.hrWhat`).
+  - **🎓 Students** (`S.hrTab='stu'`, `hrStudentsPageHtml_`) is the one place for students — what was Admin → Students
+    and ☰ → Operations → Students: **＋ Add a student** by name and school (`#stuNewCard`, `#stuNewName`,
+    `#stuNewSchool`, `#stuNewAdd` → `studentMakeProfile`, for ANY student, staying with us or not), who is staying
+    now (Make profile / Copy invite), every profile by school with **Copy invite** / Share on each not yet joined
+    (`.adminStuRowWrap`, `[data-stucopy]`), one student's page (`S.hrStuOne`, ← `#hrStuBack`), Preview / See their
+    app ("Back to HR" brings you back here, `gp-stu-back`), and archiving a finished school. Bound by
+    `bindStudentsAdmin_()` (05-admin-hr.js) from `bindHr` too; `S.view='students'` (old links) lands here.
+    Server: `studentsAdmin` / `studentAdminView` / `studentsArchive` are `canHR_` (HR and admins; were admins only).
+    `studentsList` / `studentMakeProfile` still answer Hospitality and portal staff (`canStudents_`), but nothing in
+    their menu opens them now.
+- **Campus Leadership has HR, like the HR team — for its own campus** (Andrew, the same day: "people in campus leadership
+  team has access to HR"; a read-only version came first and was replaced). `canHR_(s)` = admin, `hr`, or Campus
+  Leadership (`canLead_`); `hrCampusOnly_(s)` (HR only through Campus Leadership) narrows it with `hrSees_(s, staffRow)` /
+  `hrCandOk_(s, candidate)`: lists (`hrList`, `hrCandidates`, `studentsAdmin`, `reqStatusAll`, the boot's `hrDue` /
+  `hrFollowUps`, the Monday HR reminder) hold their campus, and every write or file on a person (`hrMutate_`,
+  `hrGetFile`, `reqSignature`, `hrArchiveMany`, `hrContractGate_`, `staffPdfGate_`, the candidate handlers,
+  `findDoc_`, `studentsArchive`, `studentAdminView`) refuses one on the other campus. The required-papers list
+  (`reqDocs`) is the base's own, so they edit it like HR. The boot's own card says `hr: canHR_(s)`, so every page check
+  (`S.me.hr`) follows; `hrHtml` shows a 🔒 line to anyone without it.
+- tests: test-menu (the lines, Campus Leadership's HR), test-hr / test-hr-page (Campus Leadership: their campus only), test-students,
+  test-student-app-ui (HR → Students), test-admin-select. Khmer §161.
 
 ## Human Resources (the HR page)
 In the hamburger menu for an admin or anyone an admin has ticked **HR access** (`hr` on the
@@ -4717,6 +4750,7 @@ A fixture that pairs a year with a week takes it from `weekYearOf(now)`, not
 - **Mentors are Leadership Development only** (`STU_LD_DEPT`), names and photos only. A request sits in
   `stuIndex`; the mentor sees it on their Mentorship page (🎓 Students) and accepts or declines
   (`respondStudentMentor`). 1-on-1 forms for students are not built yet.
+- *(Nov 2026: students are in **HR → 🎓 Students** now, for HR and admins — see "Admin looks after the app; HR the people on the base". "Admin → Students" below reads "HR → Students".)*
 - **Admin → 🎓 Students is the one place for students** (admins only): who is staying now with Make
   profile / Copy invite (`stuStayingHtml_`, shared with ☰ → Students for HR/Hospitality), then each school,
   with **School finished? Archive these profiles** (`studentsArchive`: candidates archived, their GP app

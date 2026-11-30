@@ -93,8 +93,8 @@ let link = '';
   /* the Admin home in sections (Nov 2026, Andrew: "simplify … categorizing them into sections") */
   await page.evaluate(() => { S.view = 'admin'; S.adminSub = 'home'; render(); }); await page.waitForTimeout(800);
   const secs = await page.$$eval('[data-adminsec]', els => els.map(e => e.getAttribute('data-adminsec') + ':' + e.querySelectorAll('[data-adminsub]').length));
-  ok('Admin is in four sections — People, Students & applications, Ministries & numbers, Messages & settings — every tool in one', secs.join() === 'people:7,school:2,numbers:3,settings:4', secs.join());
-  ok('… with each section’s heading', (await page.$$eval('.adminSecHead', hs => hs.map(h => h.innerText.trim().toLowerCase()))).join('|') === 'people|students & applications|ministries & numbers|messages & settings');
+  ok('Admin is in three sections — People in the app, Ministries & numbers, Messages & settings — every tool in one (students are in HR, Nov 2026)', secs.join() === 'people:8,numbers:3,settings:4', secs.join());
+  ok('… with each section’s heading', (await page.$$eval('.adminSecHead', hs => hs.map(h => h.innerText.trim().toLowerCase()))).join('|') === 'people in the app|ministries & numbers|messages & settings');
   ok('… and nothing waiting says so', /Nothing is waiting on you/.test(await page.$eval('#adminDue', e => e.innerText)));
   await page.screenshot({ path: OUT + '/admin-home.png', fullPage: true });
   await toGroups(page);

@@ -4489,3 +4489,11 @@ details.tdAlso[open] > summary::after { content:'▾'; }
 .sbList .orgMinN { display:inline-flex; align-items:center; }
 .sbList .sbChip { cursor:pointer; }
 .sbList .sbWaitTag { font-size:11px; }
+
+/* ☰: who else has each item — admins only (Nov 2026) */
+.drawerLabel .drawerWho { display:block; font-size:11.5px; font-weight:500; color:var(--muted); margin-top:1px; line-height:1.25; }
+
+/* HR → Students: a student's row with their invite beside it */
+.adminStuRowWrap { display:flex; align-items:center; gap:6px; flex-wrap:wrap; }
+.adminStuRowWrap .adminStuRow { flex:1 1 220px; min-width:0; }
+.adminStuRowWrap .stuRowInv { display:flex; gap:6px; padding:0 0 6px 46px; }

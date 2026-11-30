@@ -29,9 +29,10 @@
    and data- attribute, so the handlers in bindAdmin() are unchanged. */
 /* Grouped, with one short line each (Nov 2026, Andrew: "there's just a lot going on there … simplify … categorizing them
    into sections … easy to navigate"). `sec` is the heading a tool sits under (ADMIN_SECS, in order). */
+/* Admin looks after the app itself — who is in it, who can do what, its settings — and HR the people on the base (staff,
+   the pipeline, students: ☰ → HR). Nov 2026, Andrew: "admin is for maintaining the app … HR is more so on the people". */
 var ADMIN_SECS = [
-  { id:'people', label:'People' },
-  { id:'school', label:'Students & applications' },
+  { id:'people', label:'People in the app' },
   { id:'numbers', label:'Ministries & numbers' },
   { id:'settings', label:'Messages & settings' }
 ];
@@ -43,8 +44,7 @@ var ADMIN_SUBS = [
   { id:'leave', sec:'people', label:'Leave', emoji:'🗓️', blurb:'Requests waiting, and days used' },
   { id:'leaving', sec:'people', label:'Archive several people', emoji:'🚪', blurb:'When a group leaves' },
   { id:'merge', sec:'people', label:'Merge duplicates', emoji:'🔀', blurb:'Two profiles that are one person' },
-  { id:'students', sec:'school', label:'Students', emoji:'🎓', blurb:'Who is staying, each school, their app' },
-  { id:'portal', sec:'school', label:'Portal access', emoji:'🛂', blurb:'Who works in applications' },
+  { id:'portal', sec:'people', label:'Portal access', emoji:'🛂', blurb:'Who works in applications' },
   { id:'kpis', sec:'numbers', label:'Ministry KPIs', emoji:'🗂️', blurb:'What each ministry tracks' },
   { id:'loose', sec:'numbers', label:'Loose ends', emoji:'🧵', blurb:'Gaps that make the totals wrong' },
   { id:'use', sec:'numbers', label:'App use', emoji:'📊', blurb:'Who uses the app, and how often' },
@@ -123,7 +123,12 @@ function adminStuStatus_(r){
     : r.invite ? t('Invite sent — not joined yet') : t('No account yet');
 }
 function adminStudentsHtml_(){
-  var h='<button type="button" class="btn ghost" id="adminStuSample" style="margin:0 0 6px">👁 '+esc(t('Preview the student app'))+'</button>'+
+  var h='<div class="card" id="stuNewCard"><div class="goalCardTitle">＋ '+esc(t('Add a student'))+'</div>'+
+    '<p class="hint" style="margin:2px 0 6px">'+esc(t('Make their profile, then send the invite: they open it, sign in with Google, and have their own GP app.'))+'</p>'+
+    '<div class="btnRow" style="align-items:center"><input type="text" id="stuNewName" maxlength="120" placeholder="'+esc(t('Their full name'))+'" style="flex:1 1 160px;min-width:0">'+
+    '<select id="stuNewSchool" aria-label="'+esc(t('School'))+'"><option value="dts">DTS</option><option value="dbs">DBS</option><option value="bcs">BCS</option><option value="sms">SMS</option></select>'+
+    '<button type="button" class="btn small" id="stuNewAdd">'+esc(t('Add'))+'</button></div></div>';
+  h+='<button type="button" class="btn ghost" id="adminStuSample" style="margin:0 0 6px">👁 '+esc(t('Preview the student app'))+'</button>'+
     '<p class="hint" style="margin:0 0 10px">'+esc(t('A sample student, read only — what a student sees once they join.'))+'</p>'+
     '<h3 class="adminStuH">🛏️ '+esc(t('Staying with us now'))+'</h3>'+
     '<p class="looseWhy">'+esc(t('From SR Hospitality’s student bookings. Make each a profile, then send the invite — they sign in with Google and have their own GP app.'))+'</p>'+
@@ -144,14 +149,17 @@ function adminStudentsHtml_(){
       var bits=[adminStuStatus_(r)];
       if(r.mentor) bits.push(gpT('Mentor: {name}',{name:r.mentor})+(r.mentorStatus==='pending' ? ' ('+t('asked')+')' : ''));
       if(r.linked) bits.push(gpT('{n} goals this week',{n:r.goalsThisWeek}));
-      return '<button type="button" class="adminStuRow" data-adminstu="'+esc(r.candId)+'">'+avatarHtml({ name:r.name }, 'sm')+
+      /* not joined yet: the invite is right here, as on the list of who is staying (one place for students, Nov 2026) */
+      var inv = !r.linked && r.invite ? '<span class="stuActs stuRowInv"><button class="btn small ghost" data-stucopy="'+esc(r.invite)+'" data-stuname="'+esc(r.name)+'">'+esc(t('Copy invite'))+'</button>'+
+        (navigator.share ? '<button class="btn small" data-stucopy="'+esc(r.invite)+'" data-stuname="'+esc(r.name)+'" data-stushare="1">'+esc(t('Share'))+'</button>' : '')+'</span>' : '';
+      return '<div class="adminStuRowWrap"><button type="button" class="adminStuRow" data-adminstu="'+esc(r.candId)+'">'+avatarHtml({ name:r.name }, 'sm')+
         '<span class="stuRowTxt"><b>'+esc(r.name)+'</b><span class="rowSub">'+esc(bits.join(' · '))+'</span></span>'+
-        '<span class="accChevron" style="transform:rotate(-90deg)">'+ACC_CHEVRON+'</span></button>';
+        '<span class="accChevron" style="transform:rotate(-90deg)">'+ACC_CHEVRON+'</span></button>'+inv+'</div>';
     }).join('')+arch+'</div>';
   }).join('');
 }
 function adminStudentHtml_(){
-  var h=adminBackHtml_('students', t('Students'));
+  var h=S.view==='hr' ? '<button class="linkbtn" id="hrStuBack" style="text-align:left;text-decoration:none;padding-left:0">← '+esc(t('Students'))+'</button>' : adminBackHtml_('students', t('Students'));
   var V=S.adminStuView;
   if(!V || V.id!==S.adminStuId) return h+'<p class="sub">'+esc(t('Loading…'))+'</p>';
   if(!V.ok) return h+'<p class="sub">'+esc(t('Couldn’t load this student.'))+'</p>';
@@ -1208,6 +1216,7 @@ function hrPut_(d){
 function hrFail_(d){ return d && d.err==='not_authorized' ? t('Only HR or an admin can do that.') : d && d.err==='too_large' ? t('That file is too big — keep it under 4 MB.') : d && d.err==='bad_type' ? t('Only a PDF or a photo can be attached.') : d && d.err==='bad_contract' ? t('Pick the month signed and how many years.') : t('Could not save'); }
 function bindHr(){
   if(S.view!=='hr') return;
+  if(S.hrTab==='stu') bindStudentsAdmin_();
   if(S.hrTab==='docs') bindReqHr_();
   if(!S.hrStaff && !S.hrLoading && !S.hrError){
     S.hrLoading=true;
@@ -1545,37 +1554,7 @@ function bindAdmin(){
   document.querySelectorAll('[data-adminsub]').forEach(function(b){
     b.onclick=function(){ gpTap(); S.adminSub=b.getAttribute('data-adminsub'); if(S.adminSub==='loose') S.adminLoose=null; if(S.adminSub==='use'){ S.adminUse={}; S.adminUseBand=''; } if(S.adminSub==='students'){ S.adminStu=null; S.stuList=null; S.stuArchSchool=null; } render(); };
   });
-  // --- students ---
-  if(S.adminSub==='students' && !S.stuList && !S.stuListLoading){ S.stuListLoading=true; run('studentsList',[S.auth.user,S.auth.pin],function(d){ S.stuListLoading=false; S.stuList=d||{ ok:false }; render(); }); }
-  document.querySelectorAll('[data-stuarch]').forEach(function(b){ b.onclick=function(){ gpTap(); S.stuArchSchool=b.getAttribute('data-stuarch'); render(); }; });
-  var san=document.getElementById('stuArchNo'); if(san) san.onclick=function(){ S.stuArchSchool=null; render(); };
-  document.querySelectorAll('[data-stuarchyes]').forEach(function(b){ b.onclick=function(){
-    var k=b.getAttribute('data-stuarchyes'), ids=((S.adminStu && S.adminStu.schools[k])||[]).map(function(r){ return r.candId; });
-    b.disabled=true;
-    run('studentsArchive',[S.auth.user,S.auth.pin,ids,'School finished'],function(d){
-      S.stuArchSchool=null;
-      if(d && d.ok){ S.adminStu=d; S.stuList=null; showMsg(gpT('{n} archived',{n:d.archived})); } else showMsg(t('Could not save'));
-      render();
-    });
-  }; });
-  if(S.adminSub==='students' && !S.adminStu && !S.adminStuLoading){
-    S.adminStuLoading=true;
-    run('studentsAdmin',[S.auth.user,S.auth.pin],function(d){ S.adminStuLoading=false; S.adminStu=d||{ ok:false }; render(); },
-      function(){ S.adminStuLoading=false; S.adminStu={ ok:false }; render(); });
-  }
-  document.querySelectorAll('[data-adminstu]').forEach(function(b){
-    b.onclick=function(){ gpTap(); S.adminStuId=b.getAttribute('data-adminstu'); S.adminStuView=null; S.adminSub='stuone'; render(); window.scrollTo(0,0); };
-  });
-  if(S.adminSub==='stuone' && S.adminStuId && !(S.adminStuView && S.adminStuView.id===S.adminStuId) && S.adminStuLoading!==S.adminStuId){
-    var sid=S.adminStuId; S.adminStuLoading=sid;
-    run('studentAdminView',[S.auth.user,S.auth.pin,sid],function(d){ S.adminStuLoading=false; S.adminStuView=Object.assign({ id:sid }, d||{ ok:false }); render(); },
-      function(){ S.adminStuLoading=false; S.adminStuView={ id:sid, ok:false }; render(); });
-  }
-  var ass=document.getElementById('adminStuSample');
-  if(ass) ass.onclick=function(){ gpTap(); stuPreviewEnter_(true); };
-  var asp=document.getElementById('adminStuPreview');
-  if(asp) asp.onclick=function(){ gpTap(); stuPreviewEnter_(); };
-
+  bindStudentsAdmin_();
   document.querySelectorAll('[data-admincampustab]').forEach(function(b){
     b.onclick=function(){ gpTap(); S.adminCampusTab=b.getAttribute('data-admincampustab'); render(); };
   });
@@ -2233,3 +2212,50 @@ function ministryDashboardHtml_(campus, dept, ministry, data){
 /* Which week, whether it's been logged, and the one button that unfolds the
    form. The strip is the last eight weeks: filled means something was logged,
    hollow means nothing was — tap one to open it. */
+
+/* HR → Students (Nov 2026, Andrew: students out of ☰ Operations and Admin, into HR) — the same pages Admin had */
+function stuAdminOn_(){ return (S.view==='admin' && S.adminSub==='students') || (S.view==='hr' && S.hrTab==='stu' && !S.hrStuOne); }
+function bindStudentsAdmin_(){
+  var list=stuAdminOn_(), one=(S.view==='admin' && S.adminSub==='stuone') || (S.view==='hr' && S.hrTab==='stu' && !!S.hrStuOne);
+  var hb=document.getElementById('hrStuBack'); if(hb) hb.onclick=function(){ gpTap(); S.hrStuOne=false; render(); };
+  var na=document.getElementById('stuNewAdd');
+  if(na) na.onclick=function(){
+    var nm=((document.getElementById('stuNewName')||{}).value||'').trim(); if(!nm){ var ni=document.getElementById('stuNewName'); if(ni) ni.focus(); return; }
+    na.disabled=true;
+    run('studentMakeProfile',[S.auth.user,S.auth.pin,nm,(document.getElementById('stuNewSchool')||{}).value||'dts'],function(d){
+      if(d && d.ok){ S.stuList=d; S.adminStu=null; showMsg(t('Profile made — send them the invite link')); } else { na.disabled=false; showMsg(d && d.err==='exists' ? t('They have a profile already') : t('Could not save')); }
+      render();
+    }, function(){ na.disabled=false; showMsg(t('Connection problem — try again.')); });
+  };
+  var nn=document.getElementById('stuNewName'); if(nn) nn.onkeydown=function(e){ if(e.key==='Enter'){ e.preventDefault(); var b=document.getElementById('stuNewAdd'); if(b) b.click(); } };
+  if(list && !S.stuList && !S.stuListLoading){ S.stuListLoading=true; run('studentsList',[S.auth.user,S.auth.pin],function(d){ S.stuListLoading=false; S.stuList=d||{ ok:false }; render(); }); }
+  document.querySelectorAll('[data-stuarch]').forEach(function(b){ b.onclick=function(){ gpTap(); S.stuArchSchool=b.getAttribute('data-stuarch'); render(); }; });
+  var san=document.getElementById('stuArchNo'); if(san) san.onclick=function(){ S.stuArchSchool=null; render(); };
+  document.querySelectorAll('[data-stuarchyes]').forEach(function(b){ b.onclick=function(){
+    var k=b.getAttribute('data-stuarchyes'), ids=((S.adminStu && S.adminStu.schools[k])||[]).map(function(r){ return r.candId; });
+    b.disabled=true;
+    run('studentsArchive',[S.auth.user,S.auth.pin,ids,'School finished'],function(d){
+      S.stuArchSchool=null;
+      if(d && d.ok){ S.adminStu=d; S.stuList=null; showMsg(gpT('{n} archived',{n:d.archived})); } else showMsg(t('Could not save'));
+      render();
+    });
+  }; });
+  if(list && !S.adminStu && !S.adminStuLoading){
+    S.adminStuLoading=true;
+    run('studentsAdmin',[S.auth.user,S.auth.pin],function(d){ S.adminStuLoading=false; S.adminStu=d||{ ok:false }; render(); },
+      function(){ S.adminStuLoading=false; S.adminStu={ ok:false }; render(); });
+  }
+  document.querySelectorAll('[data-adminstu]').forEach(function(b){
+    b.onclick=function(){ gpTap(); S.adminStuId=b.getAttribute('data-adminstu'); S.adminStuView=null; if(S.view==='hr') S.hrStuOne=true; else S.adminSub='stuone'; render(); window.scrollTo(0,0); };
+  });
+  if(one && S.adminStuId && !(S.adminStuView && S.adminStuView.id===S.adminStuId) && S.adminStuLoading!==S.adminStuId){
+    var sid=S.adminStuId; S.adminStuLoading=sid;
+    run('studentAdminView',[S.auth.user,S.auth.pin,sid],function(d){ S.adminStuLoading=false; S.adminStuView=Object.assign({ id:sid }, d||{ ok:false }); render(); },
+      function(){ S.adminStuLoading=false; S.adminStuView={ id:sid, ok:false }; render(); });
+  }
+  var ass=document.getElementById('adminStuSample');
+  if(ass) ass.onclick=function(){ gpTap(); stuPreviewEnter_(true); };
+  var asp=document.getElementById('adminStuPreview');
+  if(asp) asp.onclick=function(){ gpTap(); stuPreviewEnter_(); };
+
+}

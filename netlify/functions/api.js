@@ -5674,7 +5674,7 @@ async function staffProfile(username, pin, staffId) {
     // how many Library books they have read — the count only, never the list
     booksRead: Object.keys(cleanLibRead_(p.libRead)).length,
     // what their profile still needs — for them, and for admins / HR only
-    required: (p.id === me.id || canHR_(me)) ? requiredFor_(p, await getReqDocs_()) : null,
+    required: (p.id === me.id || (canHR_(me) && hrSees_(me, p))) ? requiredFor_(p, await getReqDocs_()) : null,
     isMe: p.id === me.id
   };
 }
@@ -6619,7 +6619,8 @@ function reminderItems_(s, ctx) {
     });
   }
   if (p.admin && s.isAdmin && ctx.waiting) out.push({ key: 'admin', params: { n: ctx.waiting } });
-  if (p.hr && canHR_(s) && ctx.monday && ctx.hrDue) out.push({ key: 'hr', params: { n: ctx.hrDue } });
+  const hrN = hrCampusOnly_(s) && ctx.staff ? hrDueCount_(ctx.staff.filter(function (r) { return hrSees_(s, r); })) : ctx.hrDue;   // Campus Leadership: their campus
+  if (p.hr && canHR_(s) && ctx.monday && hrN) out.push({ key: 'hr', params: { n: hrN } });
   /* 360 reviews, with the daily reminder: one waiting for your feedback; on Mondays, your plan's quarterly review */
   if (p.daily && ctx.p360) {
     const asked = ctx.p360.filter(function (r) { return r.reviewers.indexOf(s.id) > -1 && !p360Closed_(r) && r.done.indexOf(s.id) === -1 && (r.declined || []).indexOf(s.id) === -1; }).length;
@@ -6768,7 +6769,7 @@ async function saveKmReview(username, pin, key, verdict, km) {
 function bootStaffCard_(s) {
   /* mentorStatus: their own — the page reads S.me.mentorStatus (whether their mentor has said yes); it was only on
      the profile, so every 1-on-1 with one's own mentor also showed in "Asking you" and leave said "Save this request" */
-  return selfStaff_(s, { mentorStatus: s.mentorStatus || '', isAdmin: !!s.isAdmin, hr: !!s.hr, portalStaff: !!s.portalStaff, portalAdmin: !!s.portalAdmin, portal: canPortal_(s), signIn: authKindOf_(s), google: !!s.google, hospitality: canHosp_(s), kmReviewer: isKmReviewer_(s), allMins: allMins_(s), created: s.created || '', langLevel: langMine_(s), seeLangLevels: canSeeLangLevels_(s), quickApps: Array.isArray(s.quickApps) ? s.quickApps : null, dashLayout: (s.dashLayout && typeof s.dashLayout === 'object') ? s.dashLayout : null });   // created: for My Home's first 30 days; quickApps: My Home's quick-apps bar
+  return selfStaff_(s, { mentorStatus: s.mentorStatus || '', isAdmin: !!s.isAdmin, hr: canHR_(s), portalStaff: !!s.portalStaff, portalAdmin: !!s.portalAdmin, portal: canPortal_(s), signIn: authKindOf_(s), google: !!s.google, hospitality: canHosp_(s), kmReviewer: isKmReviewer_(s), allMins: allMins_(s), created: s.created || '', langLevel: langMine_(s), seeLangLevels: canSeeLangLevels_(s), quickApps: Array.isArray(s.quickApps) ? s.quickApps : null, dashLayout: (s.dashLayout && typeof s.dashLayout === 'object') ? s.dashLayout : null });   // created: for My Home's first 30 days; quickApps: My Home's quick-apps bar
 }
 /* GP Tasks as an app of its own (tasks.html, Nov 2026, Andrew: "a separate app for our tasks and calendar …
    synced and linked to the main app"). It is the same data, so there is nothing to sync: this is the tasks
@@ -6882,10 +6883,10 @@ async function getMyBoot(username, pin) {
     teamTrips: teamTrips || null,
     schedules: schedules && schedules.ok ? schedules : null,
     // for the HR menu item's badge: contracts run out or running out within 90 days
-    hrDue: canHR_(s) ? hrDueCount_(staffRows) : null,
+    hrDue: canHR_(s) ? hrDueCount_(staffRows.filter(function (r) { return hrSees_(s, r); })) : null,
     // whose numbers are due, and (for a department overseer) which ministries are in
     numbers: await part(function () { return numbersStatus_(s, staffRows || []); }),
-    hrFollowUps: canHR_(s) ? candFollowUpsCount_(candRows || []) : null,
+    hrFollowUps: canHR_(s) ? candFollowUpsCount_((candRows || []).filter(function (c) { return hrCandOk_(s, c); })) : null,
     // the books they have marked read in the Library, and the papers every staff member signs
     libRead: cleanLibRead_(s.libRead),
     lib: await part(async function () { return libOut_(s, staffRows || [], await readJSON('libClub', {}), await readJSON('libHl', [])); }),   // the Library together: book of the month, plans, what the campus reads
@@ -9511,7 +9512,12 @@ const HR_MAX_CONTRACTS = 30, HR_MAX_FILES = 10;
    ids as CAMPUSES in taxonomy.js. A contract from before this has none,
    which reads as the person's own campus. */
 const HR_CAMPUSES = ['poipet', 'siemreap'];
-function canHR_(s) { return !!(s && (s.isAdmin || s.hr)); }
+/* HR: admins, anyone ticked HR, and Campus Leadership (Nov 2026, Andrew: "people in campus leadership team has access to
+   HR" — full HR, like the HR team) — Campus Leadership for its own campus only (hrCampusOnly_ / hrSees_ / hrCandOk_). */
+function canHR_(s) { return !!(s && (s.isAdmin || s.hr || canLead_(s))); }
+function hrCampusOnly_(s) { return !!(s && !s.isAdmin && !s.hr); }
+function hrSees_(s, r) { return !hrCampusOnly_(s) || !!(r && r.campus === s.campus); }
+function hrCandOk_(s, c) { return !!(c && ((canHR_(s) && hrSees_(s, { campus: c.campus || s.campus })) || (canPortal_(s) && portalMaySee_(s, c)))); }
 function hrId_(prefix) { return prefix + Date.now().toString(36) + Math.random().toString(36).slice(2, 7); }
 function archivedOf_(s) {
   const a = s && s.archived;
@@ -9603,7 +9609,7 @@ async function hrList(username, pin) {
   if (!s) return { ok: false };
   if (!canHR_(s)) return { ok: false, err: 'not_authorized' };
   const rows = await getStaff_();
-  return { ok: true, staff: rows.filter(function (r) { return !isApplicant_(r); }).map(hrStaffOut_), legalDocs: (await legalDocs_()).map(function (d) { return { id: d.id, title: d.title }; }) };
+  return { ok: true, staff: rows.filter(function (r) { return !isApplicant_(r) && hrSees_(s, r); }).map(hrStaffOut_), legalDocs: (await legalDocs_()).map(function (d) { return { id: d.id, title: d.title }; }) };
 }
 async function hrMutate_(username, pin, staffId, fn) {
   const s = await verifyStaff_(username, pin);
@@ -9612,6 +9618,7 @@ async function hrMutate_(username, pin, staffId, fn) {
   return mutateStaff_(function (rows) {
     const idx = rows.findIndex(function (r) { return r.id === staffId; });
     if (idx === -1) return { abort: true, ok: false, err: 'not_found' };
+    if (!hrSees_(s, rows[idx])) return { abort: true, ok: false, err: 'not_authorized' };   // Campus Leadership: their campus
     const res = fn(rows[idx], s, rows);
     if (res && res.abort) return res;
     rows[idx].updated = new Date().toISOString();
@@ -9718,6 +9725,7 @@ async function hrGetFile(username, pin, fileId) {
   if (!canHR_(s)) return { ok: false, err: 'not_authorized' };
   const f = await readJSON('hrfile:' + str_(fileId, 60), null);
   if (!f || !f.data) return { ok: false, err: 'not_found' };
+  if (hrCampusOnly_(s) && !hrSees_(s, (await getStaff_()).find(function (x) { return x.id === f.staffId; }))) return { ok: false, err: 'not_authorized' };
   return { ok: true, id: f.id, name: f.name, mime: f.mime, dataUrl: 'data:' + f.mime + ';base64,' + f.data };
 }
 async function hrDeleteFile(username, pin, staffId, contractId, fileId) {
@@ -10115,6 +10123,7 @@ async function reqSignature(username, pin, docId, staffId) {
   if (!s) return { ok: false };
   const who = str_(staffId, 60) || s.id;
   if (who !== s.id && !canHR_(s)) return { ok: false, err: 'not_authorized' };
+  if (who !== s.id && hrCampusOnly_(s) && !hrSees_(s, (await getStaff_()).find(function (x) { return x.id === who; }))) return { ok: false, err: 'not_authorized' };
   const g = await readJSON('reqsig:' + str_(docId, 60) + ':' + who, null);
   if (!g || !g.sig) return { ok: false, err: 'not_found' };
   return { ok: true, name: g.name, at: g.at, v: g.v, title: g.title || '', sig: g.sig };
@@ -10125,7 +10134,7 @@ async function reqStatusAll(username, pin) {
   if (!s) return { ok: false };
   if (!canHR_(s)) return { ok: false, err: 'not_authorized' };
   const docs = await getReqDocs_();
-  const rows = (await getStaff_()).filter(function (r) { return r.active && !r.archived && !isApplicant_(r); });
+  const rows = (await getStaff_()).filter(function (r) { return r.active && !r.archived && !isApplicant_(r) && hrSees_(s, r); });
   return { ok: true, docs: reqDocsAnswer_(docs), people: rows.map(function (r) {
     return { id: r.id, name: r.name, campus: r.campus, dept: r.dept, ministry: r.ministry || '', photo: photoOf_(r), required: requiredFor_(r, docs) };
   }) };
@@ -10165,7 +10174,7 @@ async function hrArchiveMany(username, pin, ids, info) {
     let n = 0;
     const now = new Date().toISOString();
     rows.forEach(function (r) {
-      if (!want.has(r.id) || r.archived) return;
+      if (!want.has(r.id) || r.archived || !hrSees_(s, r)) return;
       if (r.isAdmin && !s.isAdmin) return;   // HR can't archive an admin (access audit, Nov 2026): left as they were
       r.archived = { at: at, reason: reason, by: s.id };
       r.active = false;
@@ -10269,7 +10278,7 @@ async function hrCandidates(username, pin) {
   /* HR and admins every record; portal staff only the kinds they see (portalMaySee_) — this used to send every record to
      anyone through the gate, a DTS-only school worker included (access audit, Nov 2026) */
   const all = await getCandidates_();
-  return { ok: true, candidates: canHR_(g.s) ? all : all.filter(function (c) { return c && portalMaySee_(g.s, c); }) };
+  return { ok: true, candidates: all.filter(function (c) { return hrCandOk_(g.s, c); }) };
 }
 async function hrSaveCandidate(username, pin, cand) {
   const g = await hrGate_(username, pin); if (g.out) return g.out;
@@ -10278,10 +10287,10 @@ async function hrSaveCandidate(username, pin, cand) {
   const idx = id ? rows.findIndex(function (r) { return r && r.id === id; }) : -1;
   if (id && idx === -1) return { ok: false, err: 'not_found' };
   const prev = idx > -1 ? rows[idx] : null;
-  if (prev && !canHR_(g.s) && !portalMaySee_(g.s, prev)) return { ok: false, err: 'not_authorized' };
+  if (prev && !hrCandOk_(g.s, prev)) return { ok: false, err: 'not_authorized' };
   const rec = cleanCandidate_(cand, prev, g.s);
   if (!rec) return { ok: false, err: 'bad_candidate' };
-  if (!canHR_(g.s) && !portalMaySee_(g.s, rec)) return { ok: false, err: 'not_authorized' };
+  if (!hrCandOk_(g.s, rec)) return { ok: false, err: 'not_authorized' };
   if (!prev && rows.length >= CAND_MAX) return { ok: false, err: 'too_many' };
   if (prev && prev.stage !== rec.stage) rec.log = rec.log.concat([{ at: rec.updated, by: g.s.id, kind: 'stage', text: rec.stage }]).slice(-CAND_LOG_MAX);
   if (idx > -1) rows[idx] = rec; else rows.push(rec);
@@ -10297,7 +10306,7 @@ async function hrCandidateNote(username, pin, id, text) {
   const rows = await getCandidates_();
   const idx = rows.findIndex(function (r) { return r && r.id === str_(id, 60); });
   if (idx === -1) return { ok: false, err: 'not_found' };
-  if (!canHR_(g.s) && !portalMaySee_(g.s, rows[idx])) return { ok: false, err: 'not_authorized' };
+  if (!hrCandOk_(g.s, rows[idx])) return { ok: false, err: 'not_authorized' };
   const now = new Date().toISOString();
   rows[idx].log = (Array.isArray(rows[idx].log) ? rows[idx].log : []).concat([{ at: now, by: g.s.id, kind: 'note', text: text }]).slice(-CAND_LOG_MAX);
   rows[idx].updated = now; rows[idx].updatedBy = g.s.id;
@@ -10316,7 +10325,7 @@ async function hrCandidateCall(username, pin, id, call) {
   const rows = await getCandidates_();
   const idx = rows.findIndex(function (r) { return r && r.id === str_(id, 60); });
   if (idx === -1) return { ok: false, err: 'not_found' };
-  if (!canHR_(g.s) && !portalMaySee_(g.s, rows[idx])) return { ok: false, err: 'not_authorized' };
+  if (!hrCandOk_(g.s, rows[idx])) return { ok: false, err: 'not_authorized' };
   const c = rows[idx], now = new Date().toISOString();
   const calls = Array.isArray(c.calls) ? c.calls.slice() : [];
   const cid = str_(call.id, 40);
@@ -10356,7 +10365,7 @@ async function hrArchiveCandidate(username, pin, id, info) {
   const rows = await getCandidates_();
   const idx = rows.findIndex(function (r) { return r && r.id === str_(id, 60); });
   if (idx === -1) return { ok: false, err: 'not_found' };
-  if (!canHR_(g.s) && !portalMaySee_(g.s, rows[idx])) return { ok: false, err: 'not_authorized' };
+  if (!hrCandOk_(g.s, rows[idx])) return { ok: false, err: 'not_authorized' };
   const now = new Date().toISOString();
   if (info === null) { if (rows[idx].archived && rows[idx].archived.left) rows[idx].archiveOff = true; rows[idx].archived = null; }
   else {
@@ -11311,7 +11320,7 @@ async function portalGpAdd(username, pin, candId, opts) {
   const rows = await getCandidates_();
   const c = rows.find(function (r) { return r && r.id === str_(candId, 60); });
   if (!c) return { ok: false, err: 'not_found' };
-  if (!canHR_(g.s) && !portalMaySee_(g.s, c)) return { ok: false, err: 'not_authorized' };
+  if (!hrCandOk_(g.s, c)) return { ok: false, err: 'not_authorized' };
   if (c.type !== 'staff' && c.type !== 'volunteer') return { ok: false, err: 'not_staff' };
   if (GP_ADD_STAGES.indexOf(c.stage) === -1) return { ok: false, err: 'not_accepted' };
   if (c.hired) return { ok: false, err: 'hired' };
@@ -12335,9 +12344,9 @@ function stuAdminRow_(c, acct, d, staffById) {
 async function studentsAdmin(username, pin) {
   const s = await verifyStaff_(username, pin);
   if (!s) return { ok: false };
-  if (!s.isAdmin) return { ok: false, err: 'not_authorized' };
+  if (!canHR_(s)) return { ok: false, err: 'not_authorized' };   // HR → Students: HR and admins (Nov 2026; was admins only)
   const staff = await getStaff_(), byId = {}; staff.forEach(function (r) { if (r && r.id) byId[r.id] = r; });
-  const cands = (await getCandidates_()).filter(function (c) { return c && c.type === 'student' && !c.archived; });
+  const cands = (await getCandidates_()).filter(function (c) { return c && c.type === 'student' && !c.archived && hrCandOk_(s, c); });
   const rows = await Promise.all(cands.map(async function (c) {
     const acct = c.staffId ? byId[c.staffId] : null;
     return stuAdminRow_(c, acct, acct ? await getStu_(acct.id) : {}, byId);
@@ -12352,12 +12361,12 @@ async function studentsAdmin(username, pin) {
 async function studentsArchive(username, pin, candIds, reason) {
   const s = await verifyStaff_(username, pin);
   if (!s) return { ok: false };
-  if (!s.isAdmin) return { ok: false, err: 'not_authorized' };
+  if (!canHR_(s)) return { ok: false, err: 'not_authorized' };
   const ids = {}; (Array.isArray(candIds) ? candIds : []).slice(0, 300).forEach(function (id) { if (typeof id === 'string') ids[id] = 1; });
   const rows = await getCandidates_(), at = baseToday_();
   let n = 0;
   rows.forEach(function (c) {
-    if (!c || !ids[c.id] || c.type !== 'student' || c.archived) return;
+    if (!c || !ids[c.id] || c.type !== 'student' || c.archived || !hrCandOk_(s, c)) return;
     c.archived = { at: at, reason: str_(reason, 300) || 'School finished', by: s.id }; c.updated = new Date().toISOString(); c.updatedBy = s.id; n++;
   });
   if (n) await writeJSON('candidates', rows);
@@ -12366,9 +12375,9 @@ async function studentsArchive(username, pin, candIds, reason) {
 async function studentAdminView(username, pin, candId) {
   const s = await verifyStaff_(username, pin);
   if (!s) return { ok: false };
-  if (!s.isAdmin) return { ok: false, err: 'not_authorized' };
+  if (!canHR_(s)) return { ok: false, err: 'not_authorized' };
   const c = (await getCandidates_()).find(function (x) { return x && x.id === candId && x.type === 'student' && !x.archived; });
-  if (!c) return { ok: false, err: 'not_found' };
+  if (!c || !hrCandOk_(s, c)) return { ok: false, err: 'not_found' };
   const staff = await getStaff_(), byId = {}; staff.forEach(function (r) { if (r && r.id) byId[r.id] = r; });
   const acct = c.staffId ? byId[c.staffId] : null, d = acct ? await getStu_(acct.id) : {};
   return { ok: true, student: stuAdminRow_(c, acct, d, byId), boot: acct ? await stuBootOut_(acct, c, d) : null };
@@ -12906,7 +12915,7 @@ async function findDoc_(username, pin, docId) {
   if (isApplicant_(s)) {
     const mine = await candidateFor_(rows, s);
     if (!mine || mine.id !== cand.id) return { out: { ok: false, err: 'not_found' } };
-  } else if (!(canPortal_(s) || canHR_(s)) || (!canHR_(s) && !portalMaySee_(s, cand))) return { out: { ok: false, err: 'not_authorized' } };
+  } else if (!(canPortal_(s) || canHR_(s)) || !hrCandOk_(s, cand)) return { out: { ok: false, err: 'not_authorized' } };
   return { s: s, rows: rows, cand: cand, docId: docId };
 }
 async function portalGetDoc(username, pin, docId) {
@@ -13324,6 +13333,7 @@ async function hrContractGate_(username, pin, staffId) {
   if (!canHR_(me)) return { out: { ok: false, err: 'not_authorized' } };
   const r = (await getStaff_()).find(function (x) { return x.id === str_(staffId, 60); });
   if (!r) return { out: { ok: false, err: 'not_found' } };
+  if (!hrSees_(me, r)) return { out: { ok: false, err: 'not_authorized' } };
   return { me: me, r: r, wait: contractsOf_(r).filter(function (c) { return c.digital && (c.digital.status === 'awaiting_staff' || c.digital.status === 'awaiting_leader'); }) };
 }
 /* the signing page, on HR's phone: the person signs, then HR approves — or, for one the person
@@ -13402,7 +13412,7 @@ async function contractLinkSign(token, key, docId, p) {
     return { ok: true };
   });
   if (!out || !out.ok) return out || { ok: false };
-  for (const h of (await getStaff_()).filter(function (x) { return canHR_(x) && x.id !== g.r.id; }).slice(0, 12)) await pushNow_(h.id, 'contractSigned', { name: g.r.name }, 'teams.html?view=hr&hr=' + g.r.id);
+  for (const h of (await getStaff_()).filter(function (x) { return canHR_(x) && hrSees_(x, g.r) && x.id !== g.r.id; }).slice(0, 12)) await pushNow_(h.id, 'contractSigned', { name: g.r.name }, 'teams.html?view=hr&hr=' + g.r.id);
   return { ok: true, done: { [docId]: true } };
 }
 /* My contract (the ☰ menu, every staff member): their profile as HR sees it —
@@ -13423,6 +13433,7 @@ async function staffPdfGate_(username, pin, staffId) {
   if (id !== s.id && !canHR_(s)) return { out: { ok: false, err: 'not_authorized' } };
   const r = (await getStaff_()).find(function (x) { return x.id === id; });
   if (!r) return { out: { ok: false, err: 'not_found' } };
+  if (id !== s.id && !hrSees_(s, r)) return { out: { ok: false, err: 'not_authorized' } };
   return { s: s, r: r };
 }
 function pdfOut_(doc, rec, who) {
@@ -13483,7 +13494,7 @@ async function portalStaffCand_(username, pin, candidateId) {
   const rows = await getCandidates_();
   const idx = rows.findIndex(function (r) { return r && r.id === str_(candidateId, 60); });
   if (idx === -1) return { out: { ok: false, err: 'not_found' } };
-  if (!canHR_(g.s) && !portalMaySee_(g.s, rows[idx])) return { out: { ok: false, err: 'not_authorized' } };
+  if (!hrCandOk_(g.s, rows[idx])) return { out: { ok: false, err: 'not_authorized' } };
   return { s: g.s, rows: rows, cand: rows[idx] };
 }
 /* ==================== e-visa info (per campus) ====================
@@ -13737,7 +13748,7 @@ async function portalImportApplications(username, pin, opts, rowsIn) {
   const school = PORTAL_SCHOOLS.indexOf(opts.school) > -1 ? opts.school : '';
   if (!school) return { ok: false, err: 'school_required' };
   if (PORTAL_CAMPUSES[campus].indexOf(school) === -1) return { ok: false, err: 'school_not_at_campus' };
-  if (!canHR_(g.s) && !portalMaySee_(g.s, { type: 'student', school: school })) return { ok: false, err: 'not_authorized' };
+  if (!hrCandOk_(g.s, { type: 'student', school: school })) return { ok: false, err: 'not_authorized' };
   if (!Array.isArray(rowsIn) || !rowsIn.length) return { ok: false, err: 'empty' };
   if (rowsIn.length > IMPORT_MAX_ROWS) return { ok: false, err: 'too_many_rows' };
   const country = cleanCountry_(opts.country) || 'Cambodia';
