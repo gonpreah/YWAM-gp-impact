@@ -4107,7 +4107,7 @@ kind of evaluate that improvement, and … understand that if they don't improve
   whole list. The boot carries a glance only (`pips`: my own open plan {id, status, acked, end, nextCheck, selfDue}, and how
   many I lead — no names; `pips` is in BOOT_KEYS); the list loads when Mentorship or a plan opens and the glance says there is
   something (`pipNeedLoad_`), so an ordinary open is still one call.
-- tests/test-pip.mjs (server), tests/test-pip-ui.mjs. Khmer: docs/khmer-needed.md §161. sw.js SHELL v38.
+- tests/test-pip.mjs (server), tests/test-pip-ui.mjs. Khmer: docs/khmer-needed.md §164. sw.js SHELL v38.
 
 ## Conventions / must-preserve
 - **Khmer-first.** Khmer is never smaller/lighter than English. All KPI/ministry/department
