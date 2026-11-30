@@ -1085,6 +1085,8 @@ function needsApproval_(dept) { return normDept_(String(dept || '')) === LEADERS
    exp, off, by, byName, at }]. A link is a key: say so to whoever shares it, keep groups' links short. */
 const INVITE_MAX_USES = 50, INVITE_MAX_DAYS = 30;
 async function getInvites_() { return readJSON('invites', []); }
+/* a use given back (the account couldn't be made): its slot is free again for the next person */
+async function inviteSlotFree_(key) { if (!key) return; try { const b = store(); if (typeof b.delete === 'function') await b.delete(key); } catch (e) {} }
 function inviteFind_(rows, token) {
   token = String(token || '');
   if (!/^[a-f0-9]{48}$/.test(token)) return null;
@@ -1206,16 +1208,30 @@ async function staffRegister(payload) {
   let gtok = '';
   if (gg) { gtok = addDeviceToken_(rec); rec.google = { sub: gg.sub, lastAt: now }; }
   else { rec.pinHash = hashPin_(payload.pin, salt); rec.pinSalt = salt; }
-  /* the invite's use is claimed BEFORE the account is made, in one checked write — two people opening a one-person link at
-     the same moment can't both get in (access audit, Nov 2026); if the account then can't be made, the use is given back */
+  /* the invite's use is claimed BEFORE the account is made — two people opening a one-person link at the same moment can't
+     both get in (access audit, Nov 2026); if the account then can't be made, the use is given back.
+     mutateKey_ alone can't promise that: it reads, writes and reads back, and two writes a few milliseconds apart can each
+     read back their own copy before the other lands, so both "win". So each use is first taken as a slot of its own —
+     inviteUse:<inviteId>:<n>, written only if it doesn't exist yet (onlyIfNew, a conditional write the blob store does
+     atomically) — and only the one who got a slot goes on to the list below. A store without conditional writes (the test
+     fakes, the preview's store) answers nothing and the list's check stands alone, as before. */
+  let inviteSlot = '';
   if (invite) {
+    const blobs = store(), uses = Math.max(1, Math.min(INVITE_MAX_USES, Math.round(Number(invite.uses)) || 1));
+    let got = false;
+    for (let i = 0; i < uses && !got; i++) {
+      const key = 'inviteUse:' + invite.id + ':' + i;
+      const w = await blobs.setJSON(key, { staffId: rec.id, at: now }, { onlyIfNew: true });
+      if (!w || w.modified !== false) { got = true; inviteSlot = w ? key : ''; }
+    }
+    if (!got) return { ok: false, err: 'invite_used' };
     const claim = await mutateKey_('invites', [], function (rows) {
       const r = rows.find(function (x) { return x && x.id === invite.id; }), st = inviteState_(r);
       if (st !== 'ok') return { abort: true, ok: false, err: 'invite_' + st };
       r.used = (r.used || []).concat([{ staffId: rec.id, name: rec.name, at: now }]);
       return { ok: true };
     });
-    if (!claim || !claim.ok) return claim || { ok: false, err: 'invite_bad' };
+    if (!claim || !claim.ok) { await inviteSlotFree_(inviteSlot); return claim || { ok: false, err: 'invite_bad' }; }
   }
   // checked and added in one write, so two sign-ups at once can't both take a username or an email
   const added = await mutateStaff_(function (rows) {
@@ -1226,6 +1242,7 @@ async function staffRegister(payload) {
   });
   if (!added.ok) {
     if (invite) await mutateKey_('invites', [], function (rows) { const r = rows.find(function (x) { return x && x.id === invite.id; }); if (!r) return { abort: true }; r.used = (r.used || []).filter(function (x) { return x && x.staffId !== rec.id; }); return { ok: true }; });
+    await inviteSlotFree_(inviteSlot);
     return added;
   }
   // No staff/profile in a pending response: this account has no session yet,

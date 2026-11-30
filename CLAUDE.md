@@ -876,6 +876,12 @@ students, board, files), each finding proved against the real handlers. Fixed:
 - **A new couple-check-up counsellor needs both partners once either has answered** (`mcSetCounselor`: the first choice
   waits as `counselorAsk`, `{asked:true}`; taking the counsellor off needs one).
 - **HR can't archive an admin** (`hrArchive` → `admin_only`; `hrArchiveMany` leaves them).
+- **A one-person invite link lets one person in, even two at the same moment** (Nov 2026): `staffRegister` first takes a slot
+  of its own for the use — `inviteUse:<inviteId>:<n>`, written with `onlyIfNew` (a conditional write the blob store does in
+  one step) — and only then marks the `invites` list; no slot left → `invite_used`; an account that can't be made frees its
+  slot (`inviteSlotFree_`). `mutateKey_` alone couldn't promise it: its read-back check can pass for two writes a few
+  milliseconds apart. A store without conditional writes (the test fakes, the preview) answers nothing to `onlyIfNew` and
+  the list's check stands alone. tests/test-access-fixes-2.mjs §10 (its fake store models `onlyIfNew`).
 - **The smaller items, fixed too** (Nov 2026; tests/test-access-fixes-2.mjs runs each against the real api.js — the code
   before fails 13 of its checks):
   - `saveEntries` (the old dashboard's door, no caller left) writes only ministries the person may enter (`canLogFor_`);
