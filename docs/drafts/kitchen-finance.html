@@ -106,6 +106,9 @@ button{font:inherit;color:inherit;cursor:pointer}
 .itemF,.handF{display:grid;gap:8px}.handF{grid-template-columns:minmax(0,1fr) auto;align-items:end;border-top:1px solid var(--line);padding-top:10px}
 .part .chk input{width:20px;height:20px;padding:0;flex:none}
 .itemF .amt{grid-template-columns:110px minmax(0,1fr)}
+.cook summary{cursor:pointer;list-style:none;border-bottom:0}.cook summary::-webkit-details-marker{display:none}
+.cook[open] summary{border-bottom:1px solid var(--line)}.cook[open] .chev{display:inline-block;transform:rotate(90deg)}
+.chev{color:var(--muted);font-size:13px}
 </style>
 
 <div class="wrap">
@@ -291,9 +294,9 @@ function cookShare(w){
 }
 function cookHtml(){
   const C=cookShare(S.wk);
-  return `<div class="part"><div class="ph"><h3>👩‍🍳 Cook's pay</h3><b>${usd(C.total)}</b></div><div class="pb">
+  return `<details class="part cook"><summary class="ph"><h3>👩‍🍳 Cook's pay</h3><b>${usd(C.total)} <span class="chev" aria-hidden="true">▸</span></b></summary><div class="pb">
     ${C.list.map(p=>`<div class="ent"><div>${p.name}<div class="m">${p.days} of ${p.inMonth} days · ${usd(COOK_MONTH)} a month</div></div><div class="a out">−${usd(p.amt)}</div></div>`).join('')}
-    <p class="conv">The cook is paid ${usd(COOK_MONTH)} a month. Each week counts its share, day by day, so the month adds up to ${usd(COOK_MONTH)}. Nothing to type.</p></div></div>`;
+    <p class="conv">${usd(COOK_MONTH)} a month, spread day by day.</p></div></details>`;
 }
 function otherHtml(){
   const it=S.other[S.wk]||[], tot=it.reduce((s,x)=>s+x.amt,0), kitchen=S.role==='kitchen';
