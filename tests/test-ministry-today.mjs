@@ -163,7 +163,7 @@ console.log('=== 4. a page open writes nothing ===');
   const b = await call('getMyBoot', ['dara', '1234']);
   ok('the boot carries the ministry’s wins and active days', b.ok && b.ministry && Array.isArray(b.ministry.wins) && b.ministry.wins.length > 0 && Array.isArray(b.ministry.active));
   await call('getMinistryFor', ['ada', '1234', ...SP]);
-  ok('… and neither read wrote a blob', io.writes.filter((k) => k !== 'loginThrottle').length === 0, io.writes);
+  ok('… and neither read wrote a blob (but the PIN sign-in’s own try counter, loginTry:, which a Google sign-in never writes — access audit, Nov 2026)', io.writes.filter((k) => k !== 'loginThrottle' && !String(k).startsWith('loginTry:')).length === 0, io.writes);
 }
 
 console.log('\n' + pass + ' passed, ' + fail + ' failed');
