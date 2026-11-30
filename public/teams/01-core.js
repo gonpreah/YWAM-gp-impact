@@ -1887,7 +1887,7 @@ function baseHtml(){
   h+=accRowHtml('baseAcc', 'baseKpi', '🏠 '+esc(t('Campus Leadership')), t('Department leaders’ own figures'),
     function(){
       var b='<div class="grid">';
-      ['Staff Debt ($)','One-on-Ones Held','Partner Connections','Spoke at YWAM Bases',
+      ['One-on-Ones Held','Partner Connections','Spoke at YWAM Bases',   // (no staff debt: private since Nov 2026 — PUBLIC_HIDE in api.js)
        'Hours Sharing the Gospel','Base Vision (1-10)','Communications (1-10)',
        'Partner Relationships (1-10)'].forEach(function(m){
         b+='<div class="stat"><div class="statNum">'+fmt(R.blAgg(S.me.campus,m),m)+'</div>'+

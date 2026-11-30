@@ -93,7 +93,7 @@ const okrsBefore = JSON.stringify(mem.okrs), meetBefore = JSON.stringify(mem['le
 
 io.reset();
 let boot = await call('getMyBoot', P('cam'));
-ok('a page open carries the rocks and writes no blob', Array.isArray(boot.rocks) && io.writes.length === 0, io.writes.join(','));
+ok('a page open carries the rocks and writes no blob (but the PIN sign-in’s own try counter, loginTry:, which a Google sign-in never writes — access audit, Nov 2026)', Array.isArray(boot.rocks) && io.writes.filter(k => !String(k).startsWith('loginTry:')).length === 0, io.writes.join(','));
 const byId = (list, id) => list.filter(r => r.id === id)[0];
 let R = boot.rocks;
 const cafe = byId(R, 'rk_o_o_cafe');

@@ -95,7 +95,7 @@ check('no PIN hash anywhere in the payload',
   !JSON.stringify(r).includes('pinHash') && !JSON.stringify(r).includes('pinSalt'), 'hash leaked');
 
 // a page open should not write anything
-check('a page open writes no blobs', bootWrites.length===0, bootWrites.join(','));
+check('a page open writes no blobs (but the PIN sign-in’s own try counter, loginTry:, which a Google sign-in never writes)', bootWrites.filter(k=>!k.startsWith('loginTry:')).length===0, bootWrites.join(','));
 
 // wrong PIN
 r=await call('getMyBoot',['sokha','9999']);
@@ -120,12 +120,12 @@ check('getMyWeekly still works on its own', r.ok===true && r.checkins.length===1
 // the throttle blob is only written when a lock needs lifting
 seed(); io.reset();
 await call('getMyLogs',['sokha','1234']);
-check('a clean login writes no throttle blob', !io.writes.includes('loginThrottle'), io.writes.join(','));
+check('a clean login writes no shared throttle blob', !io.writes.includes('loginThrottle'), io.writes.join(','));
 await call('getMyLogs',['sokha','0000']);   // a failure records the attempt
-check('a failed login does record the attempt', io.writes.includes('loginThrottle'), io.writes.join(','));
+check('a failed login does record the attempt (on the account’s own counter)', io.writes.includes('loginTry:sokha'), io.writes.join(','));
 io.reset();
 await call('getMyLogs',['sokha','1234']);   // success now clears it
-check('a success after a failure clears the lock', io.writes.includes('loginThrottle'), io.writes.join(','));
+check('a success after a failure clears the lock', io.writes.includes('loginTry:sokha'), io.writes.join(','));
 
 console.log(fails.length ? '\n'+fails.length+' FAILED:\n - '+fails.join('\n - ')
                          : '\nall boot checks passed');

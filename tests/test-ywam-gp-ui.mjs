@@ -154,39 +154,35 @@ const main = (page) => page.$eval('#main', e => e.innerText);
   await ctx.close();
 }
 
-/* ---------- 1c. Campus Leadership picks its own title in the profile ---------- */
+/* ---------- 1c. a Campus Leadership title: chosen by an admin (or once, in the steps after sign-up), shown on the profile ---------- */
 {
-  const { ctx, page } = await open('dara');
-  await page.evaluate(() => { S.view = 'profile'; render(); }); await page.waitForTimeout(600);
-  const opts = await page.$$eval('#p_ministry option', (o) => o.map((x) => x.value + '=' + x.textContent));
+  const call = (fn, args) => api.default({ method: 'POST', json: async () => ({ fn, args }), headers: new Map() }, {});
+  const a = await open('uriah');
+  await a.page.evaluate(() => { S.view = 'admin'; S.adminSub = 'person'; S.adminPersonId = 'st3'; S.adminEditId = 'st3'; render(); }); await a.page.waitForTimeout(700);
+  const opts = await a.page.$$eval('#adm_ministry option', (o) => o.map((x) => x.value + '=' + x.textContent));
   ok('the Main ministry list for Campus Leadership is titles: International / National Campus Director, Director of each department',
     opts.some((o) => o === 'Campus Director#international=International Campus Director') && opts.some((o) => o === 'Campus Director#national=National Campus Director') &&
     opts.some((o) => o === 'Community Service=Director of Community Service') && !opts.some((o) => /=Campus Director$/.test(o)), opts.join(' | '));
-  ok('… with their own title chosen', await page.$eval('#p_ministry', (e) => e.value) === 'Community Service');
-  await page.selectOption('#p_ministry', 'Campus Director#national');
-  await page.click('#saveProfBtn'); await page.waitForTimeout(900);
+  await a.ctx.close();
+  await call('adminUpdateStaff', ['uriah', '1234', 'st3', { dept: 'Campus Leadership', ministry: 'Campus Director#national' }]);
   const d = mem.staff.find((r) => r.id === 'st3');
   ok('choosing National Campus Director saves it', d.ministry === 'Campus Director' && d.cdKind === 'national', d.ministry + '/' + d.cdKind);
+  const { ctx, page } = await open('dara');
   await page.evaluate(() => { S.view = 'profile'; render(); }); await page.waitForTimeout(600);
-  ok('… and the profile shows it next time', await page.$eval('#p_ministry', (e) => e.value) === 'Campus Director#national');
-  await page.selectOption('#p_ministry', 'Community Service');
-  await page.click('#saveProfBtn'); await page.waitForTimeout(900);
+  ok('… and the profile shows it, to read — no picker there any more', /National Campus Director/.test(await page.$eval('#profPlaceMin', (e) => e.textContent)) && !(await page.$('#p_ministry')));
+  await ctx.close();
+  await call('adminUpdateStaff', ['uriah', '1234', 'st3', { dept: 'Campus Leadership', ministry: 'Community Service', cdKind: '' }]);
   const d2 = mem.staff.find((r) => r.id === 'st3');
   ok('… and back to Director of Community Service', d2.ministry === 'Community Service' && !d2.cdKind, d2.ministry + '/' + d2.cdKind);
-  await page.evaluate(() => { S.view = 'profile'; render(); }); await page.waitForTimeout(400);
-  await page.selectOption('#p_dept', 'Community Service'); await page.waitForTimeout(200);
-  const other = await page.$$eval('#p_ministry option', (o) => o.map((x) => x.value));
-  ok('another department still lists its ministries', other.indexOf('Cafe') > -1 && !other.some((v) => v.indexOf('#') > -1));
-  await ctx.close();
 }
 
-/* ---------- 1d. moving yourself into Campus Leadership waits for an admin ---------- */
+/* ---------- 1d. moving into Campus Leadership (the one time someone picks: the steps after sign-up) waits for an admin ---------- */
 {
+  const call = (fn, args) => api.default({ method: 'POST', json: async () => ({ fn, args }), headers: new Map() }, {});
+  mem.staff.find((r) => r.id === 'st4').setupTodo = true;
+  await call('updateProfile', ['kanha', '1234', { dept: 'Campus Leadership', ministry: 'Community Service' }]);
+  delete mem.staff.find((r) => r.id === 'st4').setupTodo;
   const { ctx, page } = await open('kanha');
-  await page.evaluate(() => { S.view = 'profile'; render(); }); await page.waitForTimeout(500);
-  await page.selectOption('#p_dept', 'Campus Leadership'); await page.waitForTimeout(200);
-  await page.selectOption('#p_ministry', 'Community Service');
-  await page.click('#saveProfBtn'); await page.waitForTimeout(900);
   let k = mem.staff.find((r) => r.id === 'st4');
   ok('a staff member choosing Campus Leadership is not moved yet', k.dept === 'Community Service' && k.cltRequest && k.cltRequest.ministry === 'Community Service');
   await page.evaluate(() => { S.view = 'profile'; render(); }); await page.waitForTimeout(400);

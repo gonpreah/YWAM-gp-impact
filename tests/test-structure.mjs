@@ -256,9 +256,11 @@ ok('someone given a ministry here has it on their own card', r.body.ok && JSON.s
 console.log('\n=== live, then edited: a change on the board waits for Apply again (Nov 2026, Andrew) ===');
 r = await call('saveStructure', ['uriah', '1234', 'poipet', CY, CQ]);
 ok('a snapshot of the quarter carries the other ministries', JSON.stringify(r.body.doc.people.find(p => p.id === 'pp_a').also) === JSON.stringify(prof('pp_a').ministries) && !r.body.doc.people.find(p => p.id === 'pp_b').also);
-// Rith edits his own profile; then an unrelated change on the board
+// Rith can no longer move himself (Nov 2026: where someone serves is an admin's or the structure's) —
 r = await call('updateProfile', ['rith', '1234', { dept: 'Community Service', ministry: 'Cafe' }]);
-ok('(Rith moves himself back on his own profile)', prof('pp_a').ministry === 'Cafe');
+ok('Rith cannot move himself on his own profile any more', prof('pp_a').ministry === 'YDC');
+// — so his profile is made to differ by hand (as a record from before would), then an unrelated change on the board
+prof('pp_a').dept = 'Community Service'; prof('pp_a').ministry = 'Cafe';
 r = await call('saveStructurePlan', ['vanna', '1234', 'poipet', CY, CQ, { pp_e: 'dts' }, { ...PLACE, pp_b: { dept: 'Youth Education', ministry: 'YDC' } }, { 'Youth Education|YDC': ['pp_a'], 'Community Service|Cafe': ['x_typed001'] }, [{ id: 'x_typed001', name: 'Coming Soon' }], null, { pp_a: ALSO_A, pp_b: ['Community Service|Cafe'] }]);
 const pbBefore = JSON.stringify(prof('pp_b'));
 ok('a change on a live board writes no profile', r.body.ok && JSON.stringify(prof('pp_b')) === pbBefore && r.body.applied.length === 0 && r.body.plan.live, JSON.stringify(prof('pp_b')));

@@ -391,6 +391,7 @@ function schedMinistryHtml_(dept, min){
 function canLogForClient_(dept, min){
   var m=S.me; if(!m) return false;
   if(m.isAdmin) return true;
+  if(m.allMins && dept!==BL_DEPT) return true;   // every ministry on their campus (canLogFor_)
   var key=dept+'|'+min;
   return (m.dept===dept && m.ministry===min) || (m.ministries||[]).indexOf(key)>-1 || (m.leads||[]).indexOf(key)>-1 || (m.dept==='Campus Leadership' && m.ministry===dept);
 }
@@ -1682,7 +1683,11 @@ function hxModel_(spec){
   var prevSpec = hxPrevSpec_(spec);
   var prevRows = prevSpec ? hxRowsFor_(R, prevSpec, ids) : [];
   var people = {}, weeks = {};
-  rows.forEach(function(r){ people[r.device||'?']=1; weeks[r.week]=1; });
+  /* a row's tag changes each quarter (surveyTag_ in api.js), so people are counted within each quarter and the period
+     takes the largest of those — never the same person twice across a quarter's edge */
+  var perQ = {};
+  rows.forEach(function(r){ var q=Math.min(4, Math.max(1, Math.ceil((Number(r.week)||1)/13))); (perQ[q]=perQ[q]||{})[r.device||'?']=1; weeks[r.week]=1; });
+  Object.keys(perQ).forEach(function(q){ if(Object.keys(perQ[q]).length > Object.keys(people).length) people = perQ[q]; });
   var scales = HX_SCALES.map(function(q){
     return { id:q.id, label:q.label, sub:q.sub||'', hours:!!q.hours, higherBetter:q.higherBetter,
       value: rows.length ? R.avg(rows, q.id) : null };

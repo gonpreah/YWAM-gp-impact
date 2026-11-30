@@ -57,31 +57,21 @@ function orgStructureHtml_(campus){
   var h=orgQuarterBarHtml_(campus);
   h+='<h3 style="margin:8px 0 2px">'+esc(gpT('{campus} · Q{q} {year}',{campus:campusShort(campus), q:q, year:year}))+'</h3>';
   if(structIsLive_()){
-    var isSaved = c && c.doc && c.source==='saved', early = structIsNext_();
-    var savedNote = isSaved ? gpT('Q{q} {year} structure saved on {date}',{q:q, year:year, date:teamDate_((c.doc.savedAt||'').slice(0,10))}) : gpT('Q{q} {year} structure not saved yet',{q:q, year:year});
-    h+='<p class="sub" style="margin:0 0 8px">'+esc(early ? t('Next quarter — it starts from this quarter’s chart. Arrange it, then save it early.') : t('Live from everyone’s profile and this quarter’s arrangement.'))+' '+esc(savedNote)+'.</p>';
-    if(S.me.isAdmin) h+='<button class="btn ghost" id="structSaveBtn" style="margin:0 0 10px;width:auto;padding:9px 14px">💾 '+esc(isSaved ? gpT('Update Q{q} {year} structure',{q:q, year:year}) : early ? gpT('Save Q{q} {year} structure early',{q:q, year:year}) : gpT('Save Q{q} {year} structure',{q:q, year:year}))+'</button>';
-    var stu=(c && c.plan && c.plan.students) || {}, stuN=Object.keys(stu).length;
-    if(S.me.isAdmin){
-      h+='<button class="btn ghost" id="structStudentsBtn" style="margin:0 0 10px 8px;width:auto;padding:9px 14px">🎓 '+esc(gpT('Students in Q{q} {year}',{q:q, year:year}))+(stuN?' · '+stuN:'')+'</button>';
-      if(S.structStudentsEdit===key) h+=structStudentsEditorHtml_(campus, q, year);
-    }
-    var place=(c && c.plan && c.plan.place) || {}, arranging=false;
+    /* Team → Structure only shows, for everyone — admins and Campus Leadership too (Nov 2026, Andrew: "when you go to My Team
+       … you can only just view the structure, even as admin or leadership … then in the leadership section in My Ministry,
+       there with the structure, being able to edit … and when it's live there, it'll be live in the structure in the team
+       section for everybody to see"). So this quarter is what was made live (the plan, once applyStructure marked it
+       live), else everyone's profile; the quarter ahead shows only once it is made live. Drafts stay on the leadership tab. */
+    var early=structIsNext_(), live=c && c.plan && c.plan.live ? c.plan : null;
+    if(!c && S.structError[key]) return h+'<div class="card"><p class="sub" style="margin:0 0 8px">⚠️ '+esc(t('Couldn’t load this quarter.'))+'</p><button class="btn ghost" id="structRetry" style="margin-top:0">'+esc(t('Try again'))+'</button></div>';
+    if(early && !c) return h+'<div class="card"><p class="sub" style="margin:0">'+esc(t('Loading…'))+'</p></div>';
+    if(early && !live) return h+'<div class="card" id="structNotLive"><p class="sub" style="margin:0">🕒 '+esc(gpT('Q{q} {year}’s structure isn’t live yet. It shows here once Campus Leadership makes it live.',{q:q, year:year}))+'</p></div>';
+    h+='<p class="sub" id="structLiveNote" style="margin:0 0 8px">'+esc(live ? gpT('Made live on {date}.',{date:teamDate_(String(live.live.at||'').slice(0,10))}) : t('From everyone’s profile — this quarter’s structure hasn’t been made live yet.'))+'</p>';
     S.structCtx={ campus:campus, year:year, q:q, key:key };
-    /* Nov 2026 (Andrew): the structure is arranged on Campus Leadership's whiteboard (teams/23-structure.js) — here it is
-       shown, as this list or as the same tree */
-    if(S.sbTeam && typeof sbTeamHtml_==='function') return h+sbTeamHtml_(campus, year, q);
-    h+='<div class="sbTeamBtns"><button class="btn ghost" id="sbTeamOpen">🗺️ '+esc(t('See it as a tree'))+'</button>'+
-      (typeof sbCanEdit_==='function' && sbCanEdit_(campus) ? '<button class="btn ghost" id="sbTeamEdit">✏️ '+esc(gpT('Edit Q{q} {year}',{q:q, year:year}))+'</button>' : '')+'</div>';
-    if(c && c.plan && c.plan.inherited && c.plan.from) h+='<p class="hint" style="margin:0 0 8px">'+esc(gpT('Starting from the Q{q} {year} arrangement.',{q:c.plan.from.quarter, year:c.plan.from.year}))+'</p>';
-    if(arranging){
-      h+='<div class="arrangeBar" id="arrangeBar"><div><b>✏️ '+esc(gpT('Arranging Q{q} {year}',{q:q, year:year}))+'</b><p class="hint" style="margin:2px 0 0">'+
-        esc(t('Drag someone onto a ministry, the Campus Director box or a department’s Overseer spot — or tap them to choose. Each move saves for this quarter only; profiles stay as they are.'))+'</p></div>'+
-        '<div class="arrangeBtns">'+(Object.keys(place).length ? '<button class="btn ghost small" id="structArrangeReset">'+esc(t('Back to profiles'))+'</button>' : '')+
-        '<button class="btn small" id="structArrangeDone">'+esc(t('Done'))+'</button></div></div>';
-      if(S.structMove) h+=structMoveHtml_(campus, S.structMove, place, stu);
-    }
-    return h+orgChartHtml_(campus, S.roster, stu, place, arranging, c && c.plan ? c.plan.leads : null, c && c.plan ? c.plan.extra : null, c && c.plan ? c.plan.schools : null, c && c.plan ? c.plan.also : null);
+    if(S.sbTeam && typeof sbTeamHtml_==='function') return h+sbTeamHtml_(campus, year, q, live);
+    h+='<div class="sbTeamBtns"><button class="btn ghost" id="sbTeamOpen">🗺️ '+esc(t('See it as a tree'))+'</button></div>';
+    if(typeof sbCanEdit_==='function' && sbCanEdit_(campus)) h+='<p class="hint" id="structEditWhere" style="margin:0 0 8px">'+esc(t('To change it: My Ministry → Campus Leadership → Structure.'))+'</p>';
+    return h+orgChartHtml_(campus, S.roster, live ? live.students : {}, live ? live.place : null, false, live ? live.leads : null, live ? live.extra : null, live ? live.schools : null, live ? live.also : null);
   }
   if(S.structError[key]) return h+'<div class="card"><p class="sub" style="margin:0 0 8px">⚠️ '+esc(t('Couldn’t load this quarter.'))+'</p><p class="hint" style="margin:0 0 8px;overflow-wrap:anywhere">'+esc(S.structError[key])+'</p><button class="btn ghost" id="structRetry" style="margin-top:0">'+esc(t('Try again'))+'</button></div>';
   if(!c) return h+'<div class="card"><p class="sub" style="margin:0">'+esc(t('Loading…'))+'</p></div>';
@@ -790,6 +780,21 @@ function applyTheme(v){
 /* Every position you hold, together: your campus role, the ministries you lead, your
    YWAM GP places and your seat on the Advisory Board. The campus role is yours to change
    below; the YWAM GP and board places an admin sets, on your account (Admin → Positions). */
+/* Where someone serves is set by an admin or the quarter's structure, not on their own profile (Nov 2026, Andrew) —
+   updateProfile ignores it once the steps after sign-up are done. Shown here to read. */
+function profPlaceLocked_(){ return !(S.me && S.me.setupTodo); }
+function profPlaceHtml_(){
+  var c=(CAMPUSES.filter(function(x){ return x.id===S.me.campus; })[0]||{}).name||S.me.campus||'—';
+  var others=(S.me.ministries||[]).map(function(k){ var p=String(k).split('|'); return t(p[1]||p[0]); });
+  var row=function(label, val, id){ return '<div class="profPlaceRow"'+(id?' id="'+id+'"':'')+'><span class="profPlaceK">'+esc(label)+'</span><b>'+esc(val||'—')+'</b></div>'; };
+  return '<div class="profPlace" id="profPlace">'+cltRequestBannerHtml_()+
+    row(t('Campus'), c, 'profPlaceCampus')+
+    (gpHomeIs_(S.me) ? '<p class="hint" id="profGpHome" style="margin:6px 0 0">🌏 '+esc(gpT('{where}. Your job is YWAM GP itself, so there is no campus ministry to choose. An admin sets this on your account.',{where:gpHomeLine_(S.me)}))+'</p>' :
+      row(t('Main department'), S.me.dept ? t(S.me.dept) : '', 'profPlaceDept')+
+      row(t('Main ministry'), S.me.ministry ? (orgTitleOf_(S.me) && S.me.dept===BL_DEPT ? orgTitleText_(orgTitleOf_(S.me)) : t(S.me.ministry)) : '', 'profPlaceMin')+
+      (others.length ? row(t('Other ministries'), others.join(' · '), 'profPlaceOthers') : ''))+
+    '<p class="hint" id="profPlaceHint" style="margin:6px 0 0">🔒 '+esc(t('Where you serve is set each quarter by your campus leadership’s structure, or by an admin. If it’s wrong, ask an admin.'))+'</p></div>';
+}
 function myPositionsHtml_(){
   var me=S.me, O=S.org||{}, rows=[];
   var title=orgTitleOf_(me);
@@ -871,6 +876,7 @@ function profileHtml(){
     '<label class="f">'+esc(t('Full name'))+'</label><input type="text" id="p_name" value="'+esc(S.me.name)+'">'+
     '<label class="f">'+esc(t('Email'))+'</label><input type="email" id="p_email" value="'+esc(p.email||'')+'" placeholder="you@example.com">'+
     '<div class="hint">'+esc(t('One profile per email — this is what stops a duplicate sign-up.'))+'</div>'+
+    (profPlaceLocked_() ? profPlaceHtml_() : (
     '<label class="f">'+esc(t('Campus'))+'</label><select id="p_campus">'+CAMPUSES.map(function(c){return '<option value="'+c.id+'"'+(S.me.campus===c.id?' selected':'')+'>'+c.name+'</option>';}).join('')+'</select>'+
     (gpHomeIs_(S.me) ? '<p class="hint" id="profGpHome" style="margin:10px 0 0">🌏 '+esc(gpT('{where}. Your job is YWAM GP itself, so there is no campus ministry to choose. An admin sets this on your account.',{where:gpHomeLine_(S.me)}))+'</p><div hidden>' : '<div>')+
     cltRequestBannerHtml_()+
@@ -878,7 +884,7 @@ function profileHtml(){
     '<label class="f">'+esc(t('Main ministry'))+'</label><select id="p_ministry"></select><div class="hint">'+esc(t('The one My Ministry opens on.'))+'</div>'+
     '<label class="f">'+esc(t('Other ministries I’m part of'))+'</label>'+
     '<div class="hint" style="margin:0 0 6px">'+esc(t('Tick every other ministry you serve in. You see and enter numbers for your main ministry and these.'))+'</div>'+
-    '<div class="leadsPick" id="p_ministries">'+leadsPickHtml_(S.me.campus, S.me.ministries||[], 'data-pmin', S.me.dept+'|'+(S.me.ministry||''))+'</div></div>'+
+    '<div class="leadsPick" id="p_ministries">'+leadsPickHtml_(S.me.campus, S.me.ministries||[], 'data-pmin', S.me.dept+'|'+(S.me.ministry||''))+'</div></div>'))+
     '<label class="f">'+esc(t('Role / team'))+'</label><input type="text" id="p_role" value="'+esc(S.me.role)+'">'+
     staffTypeFieldHtml('p_type', S.me.staffType||'')+
     '<label class="f">'+esc(t('Male or female'))+'</label><select id="p_sex">'+

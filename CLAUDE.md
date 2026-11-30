@@ -428,8 +428,8 @@ is never a doubt whose boxes these are:
 
 - **Who can pick what** (`mmOptions_`, mirroring `canLogFor_`): only the ministries you
   are part of. That is your **main ministry** (profile dept + ministry), your **other
-  ministries** (`ministries`: "Dept|Ministry" keys, ticked on your own profile under "Other
-  ministries I’m part of" or by an admin on the person page; `cleanMinistries_` drops
+  ministries** (`ministries`: "Dept|Ministry" keys, set by an admin on the person page or by the quarter's structure —
+  no longer on your own profile, see "Where someone serves"; `cleanMinistries_` drops
   repeats, malformed keys and the main one), any ministry you **lead**, and for a Campus
   Leadership overseer (dept Campus Leadership, ministry = a department name) every ministry
   in that department. **An admin gets every ministry on their campus** (role `admin`, after
@@ -466,6 +466,15 @@ is never a doubt whose boxes these are:
   the campus leadership department, or that ministry's leader. Logging numbers
   (`canLogFor_`): anyone in the ministry (main or other), its leader, its overseer. Not
   an admin as such. The client mirrors it in `canEditMetricsClient_` to draw "Edit what we track".
+- **The Finances leader opens every ministry on their campus** (Nov 2026, Andrew: Ben, setting up each ministry's
+  finances — "just as ministry leader of finances they have access to the ministries … Not access to the leadership
+  section, or admin access"): `allMins_(s)` in api.js = leads `Skills Training|Finances`; `canLogFor_` lets them into any
+  ministry of their own campus except Campus Leadership's rows (so every tool gated by it too — numbers, the Cafe, the
+  school tool, GPDTS, Worship, Intercession, the Teams Database, the quarter's stories). Nothing is ticked: making someone
+  Finances' leader (Admin → Edit profile → "Ministry leader of") is the grant, and taking it off takes it away. Not
+  admin, not Campus Leadership, not "Edit what we track" or Rocks / Tasks elsewhere (`canEditMetrics_` is unchanged). The
+  boot's own card carries `allMins`; `mmOptions_` lists every ministry (role `all`, "As the Finances leader…") and
+  `canLogForClient_` follows it. tests/test-ministry-leader.mjs, test-ministry-browse.mjs. Khmer §156.
 - **Renaming a custom metric moves its numbers** (`renameCustomMetric`): weekly
   `entries`, `kpiDaily` rows and any key result's `metricKey` follow the name, scoped to
   that campus/dept/ministry. Baseline metrics can't be renamed — they are the taxonomy.
@@ -648,6 +657,29 @@ someone leaves. An earlier version had hand-editable team boxes; it read as mess
 removed — don't bring the editor back. `test-org-chart.mjs` (browser) and
 `test-structure.mjs` (server) cover it.
 
+## The structure: edited on Campus Leadership's tab, as a list or a whiteboard; Team → Structure only shows (Nov 2026, Andrew)
+"I prefer the view of the structure in My Team better than the whiteboard. Let's keep both views and be able to edit on both …
+when you go to My Team … you can only just view the structure, even as admin or leadership … being able to look through the
+quarter and the year. Then in the leadership section in My Ministry … being able to edit … and when it's live there, it'll be
+live in the structure in the team section for everybody to see." (This replaces the notes below where they differ.)
+- **Campus Leadership → Structure** has **📋 List | 🗺️ Whiteboard** (`sbLookHtml_`, `[data-sblook]`, `S.sb.look`, kept on the
+  phone as `gp-sb-look`; the list first). Both read and edit the same quarter through the same model (`sbModel_`). The list
+  (`sbListHtml_` / `sbListBoardHtml_`, `#sbList`, `.sbList`): Team → Structure's look — Campus Directors, each department
+  with its Director spot and its ministries, students, not placed — built from the model, so it can't disagree with the
+  tree. Editing (View / Edit as before): a `.sbListPlus` ＋ on every box (`data-sbbox`, the same sheet), each person a chip
+  (`.sbChip[data-sbp]`, a tap opens the same person sheet; dragging onto a box works with a mouse), every box a drop target
+  (`data-sbdrop`), and the same tray under it (`sbTrayHtml_`). `bindSb_` = `bindSbView_` (the whiteboard's zoom, pan, pinch —
+  only when `#sbView` is there) + `bindSbEdit_` (drag, ＋, the sheets — for either view).
+- **Team → Structure only shows**, for everyone, admins and Campus Leadership included: no Save, Students, Edit or Arrange
+  buttons (`#structEditWhere` points Campus Leadership and admins to the tab). The year picker and Q1–Q4 chips stay. A
+  quarter shows **only once made live**: this quarter is its plan once `plan.live` is set, else everyone's profile
+  (`#structLiveNote`); the quarter ahead says "isn't live yet" (`#structNotLive`) until it is made live; an earlier quarter
+  is its snapshot. "See it as a tree" (`sbTeamHtml_(campus, year, q, live)`) draws the same — never a draft
+  (`sbBoardHtml_`'s `planOver`). **Making a quarter live saves its snapshot** if it had none (`structSnapFollow_(…, by)`), so
+  a quarter that is over still shows as it was made live.
+- tests/test-structure-board-ui.mjs (the list's editing, the switch, Team's view; `teamAsLive`), test-org-chart.mjs.
+  Khmer §158.
+
 ## The structure whiteboard (teams/23-structure.js, Nov 2026, Andrew)
 "Every quarter we restructure everything … a whiteboard view … zoom in and out … a tree graph of the whole structure … a plus
 sign in each ministry and department … add people's names and who the leader is … not synced into our staff profile … edited
@@ -775,6 +807,66 @@ in the leadership My Ministry, and it shows in Team → Structure … profile fa
   (`sbAlsoAdd_`), their main place unchanged.
 - tests/test-structure.mjs (server), tests/test-structure-board-ui.mjs (mouse and touch; the second ministry, making a
   quarter live, the bell, the pills, SR Ministries, Also serves here). Khmer: docs/khmer-needed.md §135, §137, §141, §143. sw.js SHELL v29.
+
+## Where someone serves: an admin or the quarter's structure, never their own profile (Nov 2026, Andrew)
+"Instead of edit profile details of the individual, have that in the admin section. Like ministry, ministry leaders, admin,
+leadership etc. Once a person makes their profile the ministry will change based on where they are according to the
+structure that leadership team sets quarterly. But also, as admin, you can override to custom add people in ministries and
+it won't affect the structure."
+- **Not on your own profile**: `updateProfile_` ignores campus, dept, ministry, cdKind and ministries unless the account
+  is still in the steps after sign-up (`setupTodo`) or waiting for an admin (`awaiting`) — the one time someone picks, as a
+  first guess. Profile & settings shows them to read (`profPlaceHtml_`, `#profPlace`, `#profPlaceCampus` / `Dept` / `Min` /
+  `Others`, `#profPlaceHint`; the old pickers stay in the page only while `setupTodo`, `profPlaceLocked_`); the save sends
+  none of them. (The audit found ticking yourself into Finances, a school or YDC opened their data, and changing your own
+  campus moved a leader's access across — this is what closes it.)
+- **An admin's placements are overrides** (`adminSet` on the staff record, `adminSetOf_` / `adminSetPut_`): what an
+  admin's save ADDS to `ministries` or `leads` is recorded in `adminSet.also` / `adminSet.leads` (what it takes away goes
+  from both); a changed main ministry is `adminSet.main = {dept, ministry, cdKind, y, q, by, at}`. `ministries` / `leads`
+  stay the lists every gate reads. **`structApplyRows_` (making a quarter live) always keeps `also` / `leads` overrides**,
+  and keeps `main` for the quarter it was set in (or one not yet reached, `yq`); a later quarter's structure replaces it
+  and clears the hold. "Hand it back to the structure" (`[data-admmainback]` → `adminUpdateStaff {adminMain:false}`) clears
+  it at once. The structure never counts an admin's additions as the profile's own: `structOwnMins_` / `structOwnLeads_` on
+  the server, and `publicStaff_` carries `adminAlso` / `adminLeads` so the board's `profAlso` / `profLeads` leave them out —
+  so the overrides never enter a plan, and nobody "differs" because of them. Admin → a person shows `#admMainNote` (held, or
+  "usually set by the structure") and `#admOvAlso` / `#admOvLeads` ("Added by an admin: …"); `adminStaffOut_` carries
+  `adminSet`.
+- tests/test-access-fixes.mjs (server), test-ministry-browse.mjs, test-ywam-gp-ui.mjs, test-structure.mjs. Khmer §157.
+
+## The access audit (Nov 2026, Andrew: "look for loopholes regarding the access and who has access to what")
+Four read-throughs of api.js (sign-in and public doors; private data; ministry / leadership / admin rights; portal,
+students, board, files), each finding proved against the real handlers. Fixed:
+- **The sign-in limit holds against a burst**: a PIN or password try is reserved BEFORE it is checked, on the account's own
+  counter `loginTry:<username>` (`loginReserve_` / `loginSettle_`, `mutateKey_` with an id per try): more than
+  `LOGIN_GATE_MAX` (20) in flight or 5 failures in the window → refused unchecked / locked 15 minutes. A 48-hex device token
+  (Google, a sign-in link) is never held up (`loginGuessable_`), so nobody can sign a Google user out with bad PINs; a lock
+  answers `'locked'`, never `'auth'` (`loginLockedNow_` via `clientScope`), so the page doesn't sign anyone out; unknown
+  usernames write nothing; a busy counter lets the check go ahead the old way. `clearLoginThrottle_` (a PIN reset, a sign-in
+  link) lifts the new lock too. **A PIN or password call now writes that counter** (twice: reserve, settle) — the boot
+  test's "a page open writes no blobs" allows `loginTry:` keys; a Google sign-in writes nothing. tests/test-login-burst.mjs
+  (600 parallel guesses with the right PIN among them get nobody in — the old code let it through).
+- **The public roster** (`teamRoster` with no sign-in, `getData`) has no `username` or `mentorId` (`publicStaff_` =
+  `staffCard_` minus those); signed in, `rosterStaff_` / `selfStaff_` / a mentor's lists use `staffCard_`.
+- **HR → Candidates follows the portal's scope** (`hrCandidates`: HR and admins everything, portal staff `portalMaySee_`).
+- **A typed email never takes over an imported application** (`createApplicant_`: only a Google sign-up or a portal admin
+  joins a `portal.imported` record; a hand-added lead still joins on the email), and **the first Google sign-in on an
+  applicant account drops the password / PIN and every device token** made by whoever typed the email
+  (`portalLoginGoogle`).
+- **Staff Debt ($) is not in the public getData** (`PUBLIC_HIDE`; still everywhere else — the finance tool, the pulse,
+  Campus Leadership's page, the board's totals); Base's Campus Leadership row no longer lists it.
+- **Admin-only leaders** (`rightsLeadKey_` / the page's `rightsLeadKeyClient_` — test-checked): Finances (every ministry),
+  Outreach Teams (portal teams), the Leadership Development schools (their applicants), Hospitality (SR Hospitality).
+  Campus Leadership's "Who leads what" shows 🔒 for them and `setMinistryLeader` answers `admin_only`; a structure made
+  live by someone not an admin neither adds nor removes them.
+- **The check-in tag in the public getData changes every quarter** (`surveyTag_`: a hash of the survey token and the
+  quarter — never the token), so a former mentor can't follow someone's answers; the health export counts "people who
+  answered" within each quarter and takes the largest (`hxModel_`).
+- **A new couple-check-up counsellor needs both partners once either has answered** (`mcSetCounselor`: the first choice
+  waits as `counselorAsk`, `{asked:true}`; taking the counsellor off needs one).
+- **HR can't archive an admin** (`hrArchive` → `admin_only`; `hrArchiveMany` leaves them).
+- Left for later (reported, not fixed): old mentors and leave requests / mentor-scoped notes and prayers; team face photos to
+  all staff; the student app before arrival; school staff seeing other schools' student invites; a single-use staff invite
+  raced twice; device tokens surviving a PIN reset; the unused `saveEntries` path; the leader / admin codes have no
+  attempt limit; `staffRegister`'s typed email and the GP app's Google sign-in by email (approval softens it).
 
 ## Outreach Teams — one record per team, not a weekly form
 Outreach Teams (Community Service) doesn't log week by week: a team comes for a stretch
@@ -3346,7 +3438,8 @@ but you can't delete them."
   widgets from `DASH_W_EXTRA` — Days off (personal days left → Leave), Mentor (1-on-1s held this month of
   `OO_PER_MONTH` → Mentorship), Streak (days in a row → the week's board), Books (books read against their year's goal →
   the Library), Year goals (average % → Goals & Tasks), each opening through `data-dashgo` (`dashGo_`). Up to `QA_MAX` (10)
-  apps and `DASH_W_MAX` (8) widgets; the grid is four across and wraps.
+  apps and `DASH_W_MAX` (8) widgets; the grid is four across and wraps, and the quick apps wrap onto a new row underneath
+  too (`.qaBar` flex-wrap — Nov 2026, Andrew: "not like a side scrolling"; it used to scroll sideways).
 - **Editing**: hold anything on the card (`DASH_HOLD_MS` 450) or tap the small ✎ in its top corner (`#qaEditBtn`,
   `.dashPencil`) → `S.qaEdit`: the card gets `.dashEditing` and everything on it wiggles (`dashWiggle`, rows a gentler
   `dashWiggleRow`, every other one out of step; off under reduced motion); a bar on top has ＋ (`#qaAdd` → `#qaAddSheet`:
