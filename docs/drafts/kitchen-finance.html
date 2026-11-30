@@ -41,7 +41,8 @@ button{font:inherit;color:inherit;cursor:pointer}
 .grid td:first-child,.grid th:first-child{text-align:left;font-weight:600;color:var(--ink)}
 .grid input{width:100%;max-width:52px;height:38px;border:1px solid var(--line);border-radius:8px;text-align:center;font:600 16px "Hanken Grotesk",sans-serif;background:var(--surface);color:var(--ink)}
 .grid tr.today td:first-child{color:var(--accent)}
-.result{margin-top:14px;background:var(--head);color:var(--onDark);border-radius:16px;padding:14px 16px}
+.lead{padding:16px 16px 0}
+.result{background:var(--head);color:var(--onDark);border-radius:16px;padding:14px 16px}
 .result .n{font-family:Archivo,sans-serif;font-size:38px;font-weight:800;line-height:1;letter-spacing:-.02em}
 .result small{color:var(--onDarkFaint);font-size:14px}
 .sum{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:2px 10px;margin-top:12px;font-size:14px;font-variant-numeric:tabular-nums}
@@ -159,8 +160,7 @@ function headsHtml(h){
   return `<div class="sec"><h2><span>1</span>People this week</h2>
     <p class="hint">How many eat at each meal. ${h.byDay?'Type each day.':'The same number every day.'}</p>
     ${h.byDay?grid:flatRows}
-    <button type="button" class="toggle" id="byDay">${h.byDay?'← Same number every day':'Numbers change by day →'}</button>
-    ${resultHtml(budget(h))}</div>`;
+    <button type="button" class="toggle" id="byDay">${h.byDay?'← Same number every day':'Numbers change by day →'}</button></div>`;
 }
 function resultHtml(B){
   return `<div class="result"><small>Budget this week</small><div class="n">${usd(B.total)}</div>
@@ -206,7 +206,7 @@ function render(){
   $('#app').innerHTML=`<div class="top"><button class="back" type="button">← Our tools</button>
     <h1>Kitchen Finance</h1><div class="sub">🍲 Culinary · Siem Reap</div>
     <div class="week"><button type="button" data-wk="-1" aria-label="Last week">‹</button><div><b>Week ${S.wk}${S.wk===49?' · this week':''}</b><small>${fmt(mon)} – ${fmt(sun)}</small></div><button type="button" data-wk="1" aria-label="Next week">›</button></div></div>
-    ${headsHtml(h)}${spendHtml(B)}<div class="sample">Sample numbers — made up for the draft. A new week starts from last week's people.</div>`;
+    <div class="lead">${resultHtml(B)}</div>${headsHtml(h)}${spendHtml(B)}<div class="sample">Sample numbers — made up for the draft. A new week starts from last week's people.</div>`;
   bindForm();
 }
 
