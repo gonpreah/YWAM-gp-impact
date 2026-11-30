@@ -110,7 +110,7 @@ const row = (id, o) => Object.assign({ campus: 'siemreap', week: WK, year: YR, d
 
 /* ---------- 4. 1-on-1s and numbers ---------- */
 {
-  const now = new Date().toISOString();
+  const now = TODAY + 'T05:00:00.000Z';   // a moment on Cambodia's today: in the first hours of a month, UTC's date is still last month's
   mem.oneOnOnes = [
     { id: 'o1', fromId: 'st2', toId: 'st1', status: 'accepted', created: now, decidedAt: now },
     { id: 'o2', fromId: 'st2', toId: 'st1', status: 'pending', created: now, decidedAt: '' },
