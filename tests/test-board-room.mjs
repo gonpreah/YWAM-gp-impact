@@ -276,7 +276,7 @@ const BOARD_OK = new Set(['getBoardOverview', 'getBoardLeadership', 'fin2Get', '
 const BOARD_WRITES = new Set(['boardRoom']);
 const ROOM_KEYS = ['leadBoard:board', 'leadMeet:board', 'rocks:board'];
 const tries = [[], ['siemreap'], ['poipet', YEAR, 4], ['st_ned'], [{}], ['st_ned', {}], [{ title: 'x', name: 'x', text: 'x' }], ['siemreap', { bal: [] }, 3], ['Community Service', 'Cafe', 'st_ned', true]];
-const opened = [], wroteBad = [], snap = () => JSON.stringify(Object.keys(mem).filter(k => k !== 'loginThrottle' && ROOM_KEYS.indexOf(k) === -1).sort().map(k => [k, mem[k]]));
+const opened = [], wroteBad = [], snap = () => JSON.stringify(Object.keys(mem).filter(k => k !== 'loginThrottle' && !/^(loginTry|codeTry):/.test(k) && ROOM_KEYS.indexOf(k) === -1).sort().map(k => [k, mem[k]]));
 let base = snap();
 for (const fn of names) {
   for (const extra of tries) {
