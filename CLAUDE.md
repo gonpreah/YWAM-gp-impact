@@ -55,7 +55,7 @@ Netlify iframe "shell" — that setup is retired; see git history if you need it
   (personality, Library, papers, guest, YWAM GP & the board, report, first 30 days, prayer,
   support raising, reminders, Khmer review) · `04-ministry-strengths.js` · `05-admin-hr.js` ·
   `06-numbers-contract.js` · `07-health-leave.js` · `08-team-profile.js` · `09-finance.js`
-  (the finance tool) · `10-review360.js` (360 reviews) · `11-bind-boot.js` (bind() and starting the app); later ones (12-tasks … 31-today) load before 11. `finance.js` (public/,
+  (the finance tool) · `10-review360.js` (360 reviews) · `11-bind-boot.js` (bind() and starting the app); later ones (12-tasks … 33-pip) load before 11. `finance.js` (public/,
   shared like taxonomy.js) reads the reports; `vendor/pdfjs/` is pdf.js, loaded on demand. **One global scope**, exactly as when it was one inline
   script: any function may call any other, but code that RUNS while a file loads (not
   inside a function) may only use what that file or an earlier one defines. Add new code to
@@ -4132,6 +4132,42 @@ with quarterly reviews on progress." teams/10-review360.js; api.js "360 reviews"
 - Store: `p360` (one list), written with `mutateKey_` (mutateStaff_'s write-and-check, for
   any key) so two answers at once can't lose one.
 - Tests: tests/test-p360.mjs (the server, anonymity), test-p360-ui.mjs (the whole journey).
+
+## Performance improvement plans (teams/33-pip.js, Nov 2026, Uriah)
+"When people we're mentoring are having an issue, we can put them on a PIP where we don't see improvement, and then they can
+kind of evaluate that improvement, and … understand that if they don't improve, that then they have to go home."
+- **Where**: Mentorship → a mentee's page has a **📋 Performance improvement plan** card (`pipMenteeCardHtml_`, `#pipMentee`):
+  a kind line and **Start a plan for {name}** (`#pipStartMentee`), or the open plan with Open. The Mentorship page leads with
+  **📋 Your improvement plan** for the person on one (`pipMineTopHtml_`, `#pipMineTop`) and lists **Improvement plans you
+  lead** (`pipLeadListHtml_`, `#pipLead`, closed ones folded); HR, admins and Campus Leadership also get "Start a plan for
+  someone on staff" there (the people picker, key `pip`, `pipStartable_`). A plan is its own page, `S.view='pip'`
+  (`pipPageHtml_`, `?view=pip&pip=<id>`, `[data-gopip]`): the person, status, start → end, days left, the rhythm; what isn't
+  working; each goal with how we'll know, the help we'll give, the leader's last rating and the person's own side by side;
+  the consequence in an amber box (`#pipConseq`: "If these goals are not met by {date}, your time on staff at YWAM GP will
+  end and you will go home…" unless the leader wrote their own); read and understood (`#pipAck`); check-ins newest first.
+  Leaders: Edit (`pipFormHtml_`, typing kept in `S.pipForm`: concern, 1–6 goals, 30 / 60 / 90 days or an end date, every
+  week / two weeks, the consequence), Share, Delete the draft, Add a check-in (`#pipCkForm`: Met / Making progress / Not yet
+  per goal, notes), and Close or extend (`[data-pipclose]`: ✅ improved, ⏳ extend to a later end, 🏠 not improved — they
+  go home, through gpAsk_). The person: **I've read and understand** (`#pipAckBtn`, a comment) and their own rating per goal
+  (`[data-pipself]`, `[data-pipselfsave]`). The bell (`pipNotifItems_`): unread, or a rating of their own due once a rhythm
+  has passed.
+- **Who sees what** (api.js `pipLeads_` / `pipCanStart_`): the person — only once shared, never a draft; its maker; the
+  person's CURRENT approved mentor (a pending one nothing); **Campus Leadership on the person's own campus** — the Campus
+  Directors and the director of the person's department (`pipClOf_`; not another department's director, not another campus;
+  Uriah, Nov 2026); anyone with HR, and admins. Leaders start one only for active staff (never an applicant or someone
+  archived) — a mentor only for their own mentees — and there is one open plan (draft / active / extended) per person.
+  Nothing of it is on the roster, a profile, the board or anyone else's boot.
+- **Store**: `pips` (one list, `mutateKey_`): {id, staffId, campus, by, start, end, every, concern, goals [{id, text, measure,
+  support}], consequence, status draft | active | improved | extended | ended, shared, ack {at, note}, self {goalId: {rating,
+  note, at}}, checkins [{id, date, by, ratings, notes, selfSnapshot}], extensions [{at, by, from, to, note}], outcome, at, updated}.
+- **Handlers**: `pipList`, `pipSave` (create a draft / edit while open), `pipShare` (draft → active, push `pipShared`), `pipAck`
+  and `pipSelf` (the person only, while active / extended; `pipSelf` pushes the maker), `pipCheckin` (leaders; not in the future;
+  keeps the person's ratings as they were), `pipClose` (leaders; extended needs a later end and stays open; ended pushes the
+  person and every HR person and admin on that campus, `pipEnded`), `pipDelete` (a draft only). Every write answers with the
+  whole list. The boot carries a glance only (`pips`: my own open plan {id, status, acked, end, nextCheck, selfDue}, and how
+  many I lead — no names; `pips` is in BOOT_KEYS); the list loads when Mentorship or a plan opens and the glance says there is
+  something (`pipNeedLoad_`), so an ordinary open is still one call.
+- tests/test-pip.mjs (server), tests/test-pip-ui.mjs. Khmer: docs/khmer-needed.md §165. sw.js SHELL v39.
 
 ## Conventions / must-preserve
 - **Khmer-first.** Khmer is never smaller/lighter than English. All KPI/ministry/department

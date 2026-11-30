@@ -7482,6 +7482,96 @@ Ministry and number names (My Ministry, the Scorecard, the KPI guide). The Worsh
 | Documents Processed | ឯកសារដែលបានរៀបចំ |
 | Visas Processed | ទិដ្ឋាការដែលបានដំណើរការ |
 
+## 165. Performance improvement plans (Nov 2026)
+
+Mentorship → a person → 📋 Performance improvement plan, and the plan's own page. Hard words for the person reading them: the consequence line (they go home if the goals are not met) and "Not improved — they will go home" are worth checking first — kind, but leaving no doubt. Also the phone notifications in api.js PUSH_TEXT (pipShared, pipSelf, pipExtended, pipImproved, pipClosedEnd, pipEnded).
+
+| English | Khmer (draft) |
+|---|---|
+| Draft — not shared yet | សេចក្តីព្រាង — មិនទាន់ចែករំលែកនៅឡើយ |
+| Extended | បានពន្យារ |
+| Improved — closed | បានកែលម្អ — បានបិទ |
+| Not improved — ended | មិនបានកែលម្អ — បានបញ្ចប់ |
+| {n} days left | នៅសល់ {n} ថ្ងៃ |
+| 1 day left | នៅសល់ 1 ថ្ងៃ |
+| Ends today | បញ្ចប់នៅថ្ងៃនេះ |
+| The end date has passed | ថ្ងៃបញ្ចប់បានកន្លងផុតហើយ |
+| Check-ins every two weeks | ជួបពិនិត្យរៀងរាល់ពីរសប្តាហ៍ម្តង |
+| Check-ins every week | ជួបពិនិត្យរៀងរាល់សប្តាហ៍ |
+| If these goals are not met by {date}, your time on staff at YWAM GP will end and you will go home. We want you to succeed, and we will walk with you through this. | ប្រសិនបើគោលដៅទាំងនេះមិនសម្រេចបានត្រឹម {date} ទេ ពេលវេលារបស់អ្នកជាបុគ្គលិកនៅ YWAM GP នឹងត្រូវបញ្ចប់ ហើយអ្នកនឹងត្រឡប់ទៅផ្ទះវិញ។ យើងចង់ឲ្យអ្នកជោគជ័យ ហើយយើងនឹងដើរជាមួយអ្នកក្នុងដំណើរនេះ។ |
+| Performance improvement plan | ផែនការកែលម្អការងារ |
+| For when things aren’t improving: clear goals, the help you’ll give, check-ins, and a clear end date. | សម្រាប់ពេលដែលអ្វីៗមិនបានប្រសើរឡើង៖ គោលដៅច្បាស់លាស់ ជំនួយដែលអ្នកនឹងផ្តល់ ការជួបពិនិត្យ និងថ្ងៃបញ្ចប់ច្បាស់លាស់។ |
+| Start a plan for {name} | ចាប់ផ្តើមផែនការសម្រាប់ {name} |
+| Your improvement plan | ផែនការកែលម្អរបស់អ្នក |
+| It runs until {date}. Rate your own progress as you go. | វាដំណើរការរហូតដល់ {date}។ សូមវាយតម្លៃវឌ្ឍនភាពរបស់អ្នកផ្ទាល់ តាមដំណើរ។ |
+| Please read it and let your leader know you understand it. | សូមអានវា ហើយប្រាប់អ្នកដឹកនាំរបស់អ្នកថាអ្នកយល់។ |
+| Open my plan | បើកផែនការរបស់ខ្ញុំ |
+| Improvement plans you lead | ផែនការកែលម្អដែលអ្នកដឹកនាំ |
+| No open plans. Start one from the page of someone you mentor. | គ្មានផែនការបើកទេ។ ចាប់ផ្តើមមួយពីទំព័ររបស់អ្នកដែលអ្នកណែនាំ។ |
+| Closed plans · {n} | ផែនការដែលបានបិទ · {n} |
+| Start a plan for someone on staff | ចាប់ផ្តើមផែនការសម្រាប់បុគ្គលិកម្នាក់ |
+| Your improvement plan is waiting for you to read it | ផែនការកែលម្អរបស់អ្នកកំពុងរង់ចាំឲ្យអ្នកអាន |
+| Time to rate your own progress on your improvement plan | ដល់ពេលវាយតម្លៃវឌ្ឍនភាពផ្ទាល់ខ្លួនលើផែនការកែលម្អរបស់អ្នកហើយ |
+| This plan isn’t here — it may have been removed, or it isn’t yours to see. | ផែនការនេះមិនមាននៅទីនេះទេ — វាប្រហែលជាត្រូវបានលុប ឬវាមិនមែនសម្រាប់អ្នកមើលទេ។ |
+| next around {date} | លើកក្រោយប្រហែល {date} |
+| Made by {name} | បង្កើតដោយ {name} |
+| Only you and the other leaders can see this draft. {name} sees it once you share it. | មានតែអ្នក និងអ្នកដឹកនាំផ្សេងទៀតទេ ដែលអាចមើលសេចក្តីព្រាងនេះ។ {name} នឹងឃើញវា ពេលអ្នកចែករំលែក។ |
+| This plan is here to help you grow. Read it slowly, ask about anything that isn’t clear, and rate your own progress as you go. | ផែនការនេះមានដើម្បីជួយអ្នកឲ្យរីកចម្រើន។ សូមអានវាយឺតៗ សួរអំពីអ្វីដែលមិនច្បាស់ ហើយវាយតម្លៃវឌ្ឍនភាពរបស់អ្នកផ្ទាល់តាមដំណើរ។ |
+| What isn’t working | អ្វីដែលមិនដំណើរការល្អ |
+| How we’ll know | របៀបដែលយើងនឹងដឹង |
+| The help we’ll give | ជំនួយដែលយើងនឹងផ្តល់ |
+| Leader’s last rating | ការវាយតម្លៃចុងក្រោយរបស់អ្នកដឹកនាំ |
+| Your own rating | ការវាយតម្លៃផ្ទាល់ខ្លួនរបស់អ្នក |
+| {name}’s own rating | ការវាយតម្លៃផ្ទាល់ខ្លួនរបស់ {name} |
+| How do you think you’re doing? | តើអ្នកគិតថាអ្នកធ្វើបានយ៉ាងដូចម្តេច? |
+| A few words (optional) | ពាក្យពីរបីឃ្លា (ស្រេចចិត្ត) |
+| Save my rating | រក្សាទុកការវាយតម្លៃរបស់ខ្ញុំ |
+| If things don’t change | ប្រសិនបើអ្វីៗមិនផ្លាស់ប្តូរ |
+| {who} read and understood this on {date}. | {who} បានអាន និងយល់រឿងនេះនៅ {date}។ |
+| Have you read it all? | តើអ្នកបានអានវាទាំងអស់ហើយឬនៅ? |
+| Anything you want to say (optional) | អ្វីដែលអ្នកចង់និយាយ (ស្រេចចិត្ត) |
+| I’ve read and understand | ខ្ញុំបានអាន ហើយយល់ |
+| {name} hasn’t said they’ve read it yet. | {name} មិនទាន់បានប្រាប់ថាបានអានវានៅឡើយទេ។ |
+| Share with {name} | ចែករំលែកជាមួយ {name} |
+| Delete the draft | លុបសេចក្តីព្រាង |
+| Add a check-in | បន្ថែមការជួបពិនិត្យ |
+| Save the check-in | រក្សាទុកការជួបពិនិត្យ |
+| Close or extend the plan | បិទ ឬពន្យារផែនការ |
+| Improved — close the plan | បានកែលម្អ — បិទផែនការ |
+| Extend | ពន្យារ |
+| Not improved — they will go home | មិនបានកែលម្អ — ពួកគេនឹងត្រឡប់ទៅផ្ទះវិញ |
+| New end date | ថ្ងៃបញ្ចប់ថ្មី |
+| This ends {name}’s time on staff. HR and the admins on their campus will be told so they can help arrange it. | រឿងនេះបញ្ចប់ពេលវេលារបស់ {name} ជាបុគ្គលិក។ ធនធានមនុស្ស និងអ្នកគ្រប់គ្រងនៅទីតាំងរបស់ពួកគេនឹងត្រូវបានប្រាប់ ដើម្បីជួយរៀបចំ។ |
+| A note | កំណត់ចំណាំ |
+| Close the plan | បិទផែនការ |
+| Extend the plan | ពន្យារផែនការ |
+| End the plan — they will go home | បញ្ចប់ផែនការ — ពួកគេនឹងត្រឡប់ទៅផ្ទះវិញ |
+| Check-ins | ការជួបពិនិត្យ |
+| Extended from {from} to {to} | បានពន្យារពី {from} ដល់ {to} |
+| Edit the plan | កែផែនការ |
+| A plan for {name} | ផែនការសម្រាប់ {name} |
+| Say it kindly and plainly. Clear goals, the help you’ll give, and a clear end date are what make a plan fair. | និយាយដោយសប្បុរស និងច្បាស់លាស់។ គោលដៅច្បាស់ ជំនួយដែលអ្នកនឹងផ្តល់ និងថ្ងៃបញ្ចប់ច្បាស់ ធ្វើឲ្យផែនការមួយយុត្តិធម៌។ |
+| What you have seen, and why it matters | អ្វីដែលអ្នកបានឃើញ និងហេតុអ្វីវាសំខាន់ |
+| The goal | គោលដៅ |
+| Add a goal | បន្ថែមគោលដៅ |
+| How long | រយៈពេលប៉ុន្មាន |
+| End date | ថ្ងៃបញ្ចប់ |
+| Every week | រៀងរាល់សប្តាហ៍ |
+| Every two weeks | រៀងរាល់ពីរសប្តាហ៍ម្តង |
+| Leave it empty to use the standard words, with the end date. | ទុកវាទទេ ដើម្បីប្រើពាក្យធម្មតា ជាមួយថ្ងៃបញ្ចប់។ |
+| Save as a draft | រក្សាទុកជាសេចក្តីព្រាង |
+| {name} won’t see it until you share it. | {name} នឹងមិនឃើញវាទេ រហូតដល់អ្នកចែករំលែក។ |
+| Say what isn’t working first. | សូមប្រាប់អ្វីដែលមិនដំណើរការល្អជាមុនសិន។ |
+| Add at least one goal. | សូមបន្ថែមគោលដៅយ៉ាងហោចណាស់មួយ។ |
+| Pick an end date after the start. | សូមជ្រើសថ្ងៃបញ្ចប់ក្រោយថ្ងៃចាប់ផ្តើម។ |
+| They already have an open plan. | ពួកគេមានផែនការមួយកំពុងបើករួចហើយ។ |
+| You can’t do that on this plan. | អ្នកមិនអាចធ្វើរឿងនោះលើផែនការនេះបានទេ។ |
+| Rate a goal or write a note first. | សូមវាយតម្លៃគោលដៅមួយ ឬសរសេរកំណត់ចំណាំជាមុនសិន។ |
+| Shared with {name} | បានចែករំលែកជាមួយ {name} |
+| Delete this draft? | លុបសេចក្តីព្រាងនេះ? |
+| End the plan? {name} will go home, and HR will be told. | បញ្ចប់ផែនការ? {name} នឹងត្រឡប់ទៅផ្ទះវិញ ហើយធនធានមនុស្សនឹងត្រូវបានប្រាប់។ |
+| Met | សម្រេចបាន |
+| Making progress | កំពុងរីកចម្រើន |
 
 ## 161. Kitchen Finance — Culinary's weekly budget and spending (Nov 2026)
 

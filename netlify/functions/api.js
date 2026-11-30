@@ -6489,6 +6489,259 @@ async function p360Glance_(s) {
   return { asked: asked, reviewDue: due, open: open, has: mine.length > 0, quarter: q };
 }
 
+/* ==================== Performance improvement plans (Nov 2026, Uriah) ====================
+   "When people we're mentoring are having an issue … we can put them on a PIP where we don't see
+   improvement, and then they can kind of evaluate that improvement, and … understand that if they don't
+   improve, that then they have to go home." teams/33-pip.js is the page.
+   A plan: {id, staffId, campus, by, start, end, every ('week'|'2weeks'), concern, goals:[{id, text, measure,
+   support}], consequence ('' = the standard words, drawn by the page with the end date), status 'draft' |
+   'active' | 'improved' | 'extended' | 'ended', shared, ack {at, note}, self {goalId: {rating, note, at}},
+   checkins:[{id, date, by, ratings, notes, selfSnapshot}], extensions:[{at, by, from, to, note}],
+   outcome {at, by, kind, note}, at, updated}. Store 'pips' (one list, written with mutateKey_).
+   WHO: the person it is about — only once shared, never a draft; its maker; the person's CURRENT approved
+   mentor; Campus Leadership on the person's campus (the Campus Directors and their department's director);
+   anyone with HR and admins. Nobody else: not a teammate, not the roster or a profile, not the board,
+   never an applicant (verifyStaff_ refuses them). A leader starts one only for active staff — a mentor only for
+   their own mentees, Campus Leadership for their campus as above, HR / admins for anyone on staff — and one open plan (draft / active / extended) each. */
+const PIP_OPEN = ['draft', 'active', 'extended'];
+const PIP_RATINGS = ['met', 'progress', 'not'];
+const PIP_EVERY = ['week', '2weeks'];
+const PIP_MAX_GOALS = 6, PIP_MAX_CHECKINS = 60;
+function pipId_(pre) { return pre + Date.now().toString(36) + crypto.randomBytes(4).toString('hex'); }
+function pipIsOpen_(p) { return PIP_OPEN.indexOf(p.status) > -1; }
+function pipLive_(p) { return p.status === 'active' || p.status === 'extended'; }
+function pipStaffOk_(r) { return !!(r && r.active !== false && !r.archived && !isApplicant_(r)); }
+function pipMentorOf_(person, me) { return !!(person && me && person.mentorId === me.id && person.mentorStatus === 'approved'); }
+/* Campus Leadership on the person's own campus (Uriah, Nov 2026): the Campus Directors, and the director of the
+   person's department — not another department's director, not another campus. */
+function pipClOf_(person, me) {
+  if (!person || !me || me.id === person.id || deptOf_(me) !== LEADERSHIP_DEPT || !me.campus || me.campus !== person.campus) return false;
+  return me.ministry === 'Campus Director' || (!!person.dept && me.ministry === person.dept);
+}
+/* May `me` start a plan for `person`? */
+function pipCanStart_(me, person) {
+  if (!me || !pipStaffOk_(person) || person.id === me.id) return false;
+  return canHR_(me) || pipMentorOf_(person, me) || pipClOf_(person, me);
+}
+/* Does `me` lead this plan (see it, edit it, check in, close it)? Never the person it is about. */
+function pipLeads_(me, p, staff) {
+  if (!me || !p || p.staffId === me.id) return false;
+  if (canHR_(me) || p.by === me.id) return true;
+  const person = staff.find(function (x) { return x.id === p.staffId; });
+  return pipMentorOf_(person, me) || pipClOf_(person, me);
+}
+function pipDays_(every) { return every === '2weeks' ? 14 : 7; }
+function pipAddDays_(iso, n) { const d = new Date(iso + 'T00:00:00Z'); d.setUTCDate(d.getUTCDate() + n); return d.toISOString().slice(0, 10); }
+/* When the next check-in is due: the rhythm after the last one (or after the start). */
+function pipNextCheck_(p) {
+  const last = (p.checkins || []).reduce(function (a, c) { return c.date > a ? c.date : a; }, p.shared || p.start);
+  return pipAddDays_(last, pipDays_(p.every));
+}
+/* The person's own rating is due once a rhythm has passed since they last rated anything. */
+function pipSelfDue_(p) {
+  if (!pipLive_(p)) return false;
+  const last = Object.keys(p.self || {}).reduce(function (a, k) { const at = String(p.self[k].at || '').slice(0, 10); return at > a ? at : a; }, '');
+  return !last || pipAddDays_(last, pipDays_(p.every)) <= baseToday_();
+}
+function pipGoals_(list, prev) {
+  const old = {}; (prev || []).forEach(function (g) { old[g.id] = true; });
+  const out = [];
+  (Array.isArray(list) ? list : []).forEach(function (g) {
+    if (!g || typeof g !== 'object' || out.length >= PIP_MAX_GOALS) return;
+    const text = ooText_(g.text, 300); if (!text) return;
+    const id = (typeof g.id === 'string' && old[g.id] && !out.some(function (x) { return x.id === g.id; })) ? g.id : pipId_('pg');
+    out.push({ id: id, text: text, measure: ooText_(g.measure, 300), support: ooText_(g.support, 300) });
+  });
+  return out;
+}
+function pipOut_(p, me, staff) {
+  const person = staff.find(function (x) { return x.id === p.staffId; }) || {};
+  const maker = staff.find(function (x) { return x.id === p.by; }) || {};
+  const nm = function (id) { const r = staff.find(function (x) { return x.id === id; }); return r ? r.name : ''; };
+  const o = copy_(p);
+  o.person = { id: p.staffId, name: person.name || '', photo: photoOf_(person), campus: person.campus || p.campus, ministry: person.ministry || '', dept: person.dept || '' };
+  o.byName = maker.name || '';
+  o.mine = p.staffId === me.id;
+  o.iLead = pipLeads_(me, p, staff);
+  o.checkins = (p.checkins || []).map(function (c) { return Object.assign({}, c, { byName: nm(c.by) }); });
+  if (o.outcome) o.outcome.byName = nm(o.outcome.by);
+  o.nextCheck = pipLive_(p) ? pipNextCheck_(p) : '';
+  o.selfDue = o.mine && pipSelfDue_(p);
+  return o;
+}
+async function pipListOut_(s) {
+  const staff = await getStaff_();
+  const rows = await readJSON('pips', []);
+  const mine = rows.filter(function (p) { return p.staffId === s.id && p.status !== 'draft'; });
+  const lead = rows.filter(function (p) { return pipLeads_(s, p, staff); });
+  const byNew = function (a, b) { return String(b.at) < String(a.at) ? -1 : 1; };
+  return { ok: true, hr: canHR_(s), today: baseToday_(), ratings: PIP_RATINGS,
+    mine: mine.sort(byNew).map(function (p) { return pipOut_(p, s, staff); }),
+    lead: lead.sort(byNew).map(function (p) { return pipOut_(p, s, staff); }),
+    glance: pipGlanceOf_(s, rows, staff) };
+}
+/* For the boot: my own open plan (shared), and how many open plans I lead — no names. */
+function pipGlanceOf_(s, rows, staff) {
+  const open = rows.filter(function (p) { return p.staffId === s.id && pipLive_(p); }).sort(function (a, b) { return String(b.at) < String(a.at) ? -1 : 1; })[0];
+  const led = rows.filter(function (p) { return pipLeads_(s, p, staff); });
+  return {
+    mine: open ? { id: open.id, status: open.status, acked: !!open.ack, end: open.end, nextCheck: pipNextCheck_(open), selfDue: pipSelfDue_(open) } : null,
+    lead: led.filter(pipIsOpen_).length, led: led.length
+  };
+}
+async function pipGlance_(s, staff) { return pipGlanceOf_(s, await readJSON('pips', []), staff || await getStaff_()); }
+async function pipList(username, pin) {
+  const s = await verifyStaff_(username, pin); if (!s) return { ok: false };
+  return pipListOut_(s);
+}
+/* One plan changed under mutateKey_, by a leader or by the person: `fn(p, staff)` returns an error string or
+   nothing; the answer is the whole list again, as pipList. */
+async function pipChange_(s, id, who, fn) {
+  const staff = await getStaff_();
+  let after = null;
+  const res = await mutateKey_('pips', [], function (rows) {
+    const p = rows.find(function (x) { return x.id === id; });
+    if (!p) return { abort: true, ok: false, err: 'not_found' };
+    if (who === 'lead' && !pipLeads_(s, p, staff)) return { abort: true, ok: false, err: 'not_authorized' };
+    if (who === 'person' && (p.staffId !== s.id || p.status === 'draft')) return { abort: true, ok: false, err: 'not_authorized' };
+    const err = fn(p, staff, rows);
+    if (err) return { abort: true, ok: false, err: err };
+    p.updated = new Date().toISOString();
+    after = copy_(p);
+    return { ok: true };
+  });
+  if (!res || !res.ok) return res || { ok: false };
+  return Object.assign(await pipListOut_(s), { id: id, plan: after });
+}
+async function pipSave(username, pin, rec) {
+  const s = await verifyStaff_(username, pin); if (!s) return { ok: false };
+  rec = rec && typeof rec === 'object' ? rec : {};
+  const concern = ooText_(rec.concern, 2000);
+  const every = PIP_EVERY.indexOf(rec.every) > -1 ? rec.every : 'week';
+  const consequence = ooText_(rec.consequence, 600);
+  if (!concern) return { ok: false, err: 'need_concern' };
+  if (rec.id) {
+    return pipChange_(s, String(rec.id), 'lead', function (p) {
+      if (!pipIsOpen_(p)) return 'closed';
+      const goals = pipGoals_(rec.goals, p.goals);
+      if (!goals.length) return 'need_goal';
+      const start = p.status === 'draft' ? (isoDate_(rec.start) || p.start) : p.start;
+      const end = isoDate_(rec.end) || p.end;
+      if (end <= start) return 'bad_date';
+      p.concern = concern; p.goals = goals; p.every = every; p.consequence = consequence; p.start = start; p.end = end;
+      const keep = {}; goals.forEach(function (g) { keep[g.id] = true; });
+      Object.keys(p.self || {}).forEach(function (k) { if (!keep[k]) delete p.self[k]; });
+    });
+  }
+  const staff = await getStaff_();
+  const person = staff.find(function (x) { return x.id === rec.staffId; });
+  if (!pipCanStart_(s, person)) return { ok: false, err: 'not_authorized' };
+  const goals = pipGoals_(rec.goals, []);
+  if (!goals.length) return { ok: false, err: 'need_goal' };
+  const start = isoDate_(rec.start) || baseToday_();
+  const end = isoDate_(rec.end);
+  if (!end || end <= start) return { ok: false, err: 'bad_date' };
+  const now = new Date().toISOString();
+  const p = { id: pipId_('pip'), staffId: person.id, campus: person.campus || '', by: s.id, start: start, end: end, every: every,
+    concern: concern, goals: goals, consequence: consequence, status: 'draft', shared: '', ack: null, self: {}, checkins: [],
+    extensions: [], outcome: null, at: now, updated: now };
+  const res = await mutateKey_('pips', [], function (rows) {
+    if (rows.some(function (x) { return x.staffId === person.id && pipIsOpen_(x); })) return { abort: true, ok: false, err: 'open_exists' };
+    rows.push(p); return { ok: true };
+  });
+  if (!res || !res.ok) return res || { ok: false };
+  return Object.assign(await pipListOut_(s), { id: p.id, plan: p });
+}
+async function pipShare(username, pin, id) {
+  const s = await verifyStaff_(username, pin); if (!s) return { ok: false };
+  const out = await pipChange_(s, String(id || ''), 'lead', function (p) {
+    if (p.status !== 'draft') return 'not_draft';
+    p.status = 'active'; p.shared = baseToday_();
+  });
+  if (out.ok) await pushNow_(out.plan.staffId, 'pipShared', { name: s.name }, 'teams.html?view=pip&pip=' + encodeURIComponent(out.plan.id));
+  return out;
+}
+async function pipAck(username, pin, id, note) {
+  const s = await verifyStaff_(username, pin); if (!s) return { ok: false };
+  return pipChange_(s, String(id || ''), 'person', function (p) {
+    if (!pipLive_(p)) return 'closed';
+    p.ack = { at: new Date().toISOString(), note: ooText_(note, 600) };
+  });
+}
+async function pipSelf(username, pin, id, goalId, x) {
+  const s = await verifyStaff_(username, pin); if (!s) return { ok: false };
+  x = x && typeof x === 'object' ? x : {};
+  if (PIP_RATINGS.indexOf(x.rating) === -1) return { ok: false, err: 'bad_rating' };
+  const out = await pipChange_(s, String(id || ''), 'person', function (p) {
+    if (!pipLive_(p)) return 'closed';
+    if (!p.goals.some(function (g) { return g.id === goalId; })) return 'not_found';
+    p.self = p.self || {};
+    p.self[goalId] = { rating: x.rating, note: ooText_(x.note, 600), at: new Date().toISOString() };
+  });
+  if (out.ok && out.plan.by !== s.id) await pushNow_(out.plan.by, 'pipSelf', { name: s.name }, 'teams.html?view=pip&pip=' + encodeURIComponent(out.plan.id));
+  return out;
+}
+async function pipCheckin(username, pin, id, x) {
+  const s = await verifyStaff_(username, pin); if (!s) return { ok: false };
+  x = x && typeof x === 'object' ? x : {};
+  const date = isoDate_(x.date) || baseToday_();
+  if (date > baseToday_()) return { ok: false, err: 'bad_date' };
+  return pipChange_(s, String(id || ''), 'lead', function (p) {
+    if (!pipLive_(p)) return 'closed';
+    const ratings = {}, r = x.ratings && typeof x.ratings === 'object' ? x.ratings : {};
+    p.goals.forEach(function (g) { if (PIP_RATINGS.indexOf(r[g.id]) > -1) ratings[g.id] = r[g.id]; });
+    const notes = ooText_(x.notes, 2000);
+    if (!Object.keys(ratings).length && !notes) return 'empty';
+    p.checkins = (p.checkins || []).concat([{ id: pipId_('pc'), date: date, by: s.id, ratings: ratings, notes: notes, selfSnapshot: copy_(p.self || {}) }]).slice(-PIP_MAX_CHECKINS);
+  });
+}
+async function pipClose(username, pin, id, x) {
+  const s = await verifyStaff_(username, pin); if (!s) return { ok: false };
+  x = x && typeof x === 'object' ? x : {};
+  const kind = ['improved', 'extended', 'ended'].indexOf(x.kind) > -1 ? x.kind : '';
+  if (!kind) return { ok: false, err: 'bad_kind' };
+  const note = ooText_(x.note, 2000);
+  let newEnd = '';
+  const out = await pipChange_(s, String(id || ''), 'lead', function (p) {
+    if (!pipLive_(p)) return p.status === 'draft' ? 'not_shared' : 'closed';
+    const at = new Date().toISOString();
+    if (kind === 'extended') {
+      newEnd = isoDate_(x.end);
+      if (!newEnd || newEnd <= p.end || newEnd <= baseToday_()) return 'bad_date';
+      p.extensions = (p.extensions || []).concat([{ at: at, by: s.id, from: p.end, to: newEnd, note: note }]);
+      p.end = newEnd; p.status = 'extended';
+      return;
+    }
+    p.status = kind; p.outcome = { at: at, by: s.id, kind: kind, note: note };
+  });
+  if (!out.ok) return out;
+  const url = 'teams.html?view=pip&pip=' + encodeURIComponent(out.plan.id);
+  const person = (await getStaff_()).find(function (r) { return r.id === out.plan.staffId; }) || {};
+  if (kind === 'extended') await pushNow_(out.plan.staffId, 'pipExtended', { date: newEnd }, url);
+  else if (kind === 'improved') await pushNow_(out.plan.staffId, 'pipImproved', {}, url);
+  else {
+    await pushNow_(out.plan.staffId, 'pipClosedEnd', { name: s.name }, url);
+    /* every HR person and admin on that campus, so they can arrange it */
+    const hr = (await getStaff_()).filter(function (r) { return pipStaffOk_(r) && canHR_(r) && r.campus === out.plan.campus && r.id !== s.id; });
+    for (const r of hr) await pushNow_(r.id, 'pipEnded', { name: person.name || '' }, url);
+    out.told = hr.length;
+  }
+  return out;
+}
+async function pipDelete(username, pin, id) {
+  const s = await verifyStaff_(username, pin); if (!s) return { ok: false };
+  const staff = await getStaff_();
+  const res = await mutateKey_('pips', [], function (rows) {
+    const i = rows.findIndex(function (x) { return x.id === id; });
+    if (i === -1) return { abort: true, ok: false, err: 'not_found' };
+    if (!pipLeads_(s, rows[i], staff)) return { abort: true, ok: false, err: 'not_authorized' };
+    if (rows[i].status !== 'draft') return { abort: true, ok: false, err: 'not_draft' };
+    rows.splice(i, 1); return { ok: true };
+  });
+  if (!res || !res.ok) return res || { ok: false };
+  return pipListOut_(s);
+}
+
 /* ==================== Reminders: web push (Oct 2026) ====================
    One reminder a day at the hour a person chooses (Phnom Penh time), only when there
    is something to say, all in one notification:
@@ -6537,6 +6790,12 @@ const PUSH_TEXT = {
   signup: { en: '{name} made a GP app account — approve or decline it in Admin.', km: '{name} បានបង្កើតគណនីកម្មវិធី GP — សូមអនុម័ត ឬបដិសេធនៅក្នុងផ្នែកអ្នកគ្រប់គ្រង។' },
   admin: { en: '{n} waiting for your approval in Admin.', km: '{n} កំពុងរង់ចាំការអនុម័តរបស់អ្នក ក្នុងផ្នែកអ្នកគ្រប់គ្រង។' },
   p360ask: { en: 'A 360 review is waiting for your feedback ({n}).', km: 'ការវាយតម្លៃ 360 កំពុងរង់ចាំមតិរបស់អ្នក ({n})។' },
+  pipShared: { en: '{name} shared a performance improvement plan with you. Please read it.', km: '{name} បានចែករំលែកផែនការកែលម្អការងារមួយជាមួយអ្នក។ សូមអានវា។' },
+  pipSelf: { en: '{name} rated their own progress on their improvement plan.', km: '{name} បានវាយតម្លៃវឌ្ឍនភាពផ្ទាល់ខ្លួនលើផែនការកែលម្អរបស់ពួកគេ។' },
+  pipExtended: { en: 'Your improvement plan has been extended to {date}.', km: 'ផែនការកែលម្អរបស់អ្នកត្រូវបានពន្យារដល់ {date}។' },
+  pipImproved: { en: 'Your improvement plan is closed — you improved. Well done!', km: 'ផែនការកែលម្អរបស់អ្នកត្រូវបានបិទ — អ្នកបានកែលម្អ។ ល្អណាស់!' },
+  pipClosedEnd: { en: 'Your improvement plan has ended. {name} will talk with you about what comes next.', km: 'ផែនការកែលម្អរបស់អ្នកបានបញ្ចប់។ {name} នឹងនិយាយជាមួយអ្នកអំពីអ្វីដែលបន្ទាប់។' },
+  pipEnded: { en: '{name}’s improvement plan ended without the change needed — they will go home. Please help arrange it.', km: 'ផែនការកែលម្អរបស់ {name} បានបញ្ចប់ដោយគ្មានការផ្លាស់ប្តូរដែលត្រូវការ — ពួកគេនឹងត្រឡប់ទៅផ្ទះវិញ។ សូមជួយរៀបចំ។' },
   p360plan: { en: 'Your 360 action plan’s {q} review is due.', km: 'ដល់ពេលពិនិត្យផែនការសកម្មភាព 360 របស់អ្នកសម្រាប់ {q} ហើយ។' },
   hr: { en: '{n} contracts end soon.', km: 'កិច្ចសន្យា {n} នឹងផុតកំណត់ឆាប់ៗនេះ។' },
   listShared: { en: '{name} shared a task list with you: {title}', km: '{name} បានចែករំលែកបញ្ជីកិច្ចការជាមួយអ្នក៖ {title}' },
@@ -6927,7 +7186,7 @@ async function getTasksBoot(username, pin, calFrom) {
 }
 
 const BOOT_KEYS = ['libClub', 'entries', 'survey', 'okrs', 'dailyLogs', 'goals', 'holidays', 'smartGoals', 'broadcasts',
-  'personalKpi', 'trips', 'kpiDaily', 'oneOnOnes', 'numbersPeople', 'metricOverrides', 'teamTrips', 'tasks', 'reqDocs', 'board', 'kmReview', 'pushKeys', 'lastSeen', 'gpTasks', 'holidayCatch', 'gameWeeks', 'libHl', 'worshipWeeks:poipet', 'worshipWeeks:siemreap', 'structurePlans', 'rocks', 'leadMeet:poipet', 'leadMeet:siemreap', 'qreport:poipet', 'qreport:siemreap', 'mwins:poipet', 'mwins:siemreap'];
+  'personalKpi', 'trips', 'kpiDaily', 'oneOnOnes', 'numbersPeople', 'metricOverrides', 'teamTrips', 'tasks', 'reqDocs', 'board', 'kmReview', 'pushKeys', 'lastSeen', 'gpTasks', 'holidayCatch', 'gameWeeks', 'libHl', 'worshipWeeks:poipet', 'worshipWeeks:siemreap', 'structurePlans', 'rocks', 'leadMeet:poipet', 'leadMeet:siemreap', 'qreport:poipet', 'qreport:siemreap', 'mwins:poipet', 'mwins:siemreap', 'pips'];
 async function awaitingBoot_(username, pin) {
   const w = await verifyAwaiting_(username, pin);
   if (!w) return null;
@@ -7016,7 +7275,8 @@ async function getMyBoot(username, pin) {
     stuMentor: deptOf_(s) === STU_LD_DEPT ? await part(function () { return stuMentorFor_(s.id); }) : null,   // students who chose them as mentor
     supportSummary: await part(function () { const rec = supRecOf_(staffRows || [], s); return rec.support ? supportSummary_(rec.support) : null; }),   // support raising: your own totals (or the couple's), for My Home's tile
     game: await part(function () { return gameBoard_(s, staffRows || [], s.campus); }),   // the week's board: points, streaks, who is active
-    p360: await part(function () { return p360Glance_(s); }),   // 360 reviews: waiting for my answer, a plan's quarterly review due
+    p360: await part(function () { return p360Glance_(s); }),
+    pips: await part(function () { return pipGlance_(s, staffRows || null); }),   // a performance improvement plan: my own (shared), and how many open ones I lead — no names (teams/33-pip.js)   // 360 reviews: waiting for my answer, a plan's quarterly review due
     reqDocs: reqDocs ? reqDocsAnswer_(reqDocs) : [],
     required: (reqDocs && !isApplicant_(s)) ? requiredFor_(s, reqDocs) : null,
     // admins only: when the nightly backup last ran (netlify/functions/backup.js)
@@ -18119,6 +18379,14 @@ const HANDLERS = {
   getDeptPulse: function (a) { return getDeptPulse(a[0], a[1], a[2]); },
   getStaffDebt: function (a) { return getStaffDebt(a[0], a[1]); },
   p360List: function (a) { return p360List(a[0], a[1]); },
+  pipList: function (a) { return pipList(a[0], a[1]); },
+  pipSave: function (a) { return pipSave(a[0], a[1], a[2]); },
+  pipShare: function (a) { return pipShare(a[0], a[1], a[2]); },
+  pipAck: function (a) { return pipAck(a[0], a[1], a[2], a[3]); },
+  pipSelf: function (a) { return pipSelf(a[0], a[1], a[2], a[3], a[4]); },
+  pipCheckin: function (a) { return pipCheckin(a[0], a[1], a[2], a[3]); },
+  pipClose: function (a) { return pipClose(a[0], a[1], a[2], a[3]); },
+  pipDelete: function (a) { return pipDelete(a[0], a[1], a[2]); },
   libState: function (a) { return libState(a[0], a[1]); },
   libSetMonth: function (a) { return libSetMonth(a[0], a[1], a[2], a[3], a[4]); },
   libSaveMine: function (a) { return libSaveMine(a[0], a[1], a[2]); },

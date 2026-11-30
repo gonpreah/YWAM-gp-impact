@@ -4502,6 +4502,46 @@ details.tdAlso[open] > summary::after { content:'▾'; }
 .sbList .sbChip { cursor:pointer; }
 .sbList .sbWaitTag { font-size:11px; }
 
+/* ---------- Performance improvement plans (teams/33-pip.js) ---------- */
+.pipCard .pipHead, #pipCkForm .pipHead, #pipCloseBox .pipHead { font-weight:800; margin-bottom:2px; }
+.pipLine { display:flex; flex-wrap:wrap; gap:6px; align-items:center; margin-top:4px; }
+.pipPast { display:flex; flex-wrap:wrap; gap:4px 12px; margin-top:8px; }
+.pipStatus { display:inline-block; border-radius:999px; padding:2px 10px; font-size:12px; font-weight:800; background:var(--banner); border:1px solid var(--bannerBorder); color:var(--bannerInk); }
+.pipStatus.s-active, .pipStatus.s-extended { background:var(--accentSoft); border-color:var(--accentSoftBorder); color:var(--ink); }
+.pipStatus.s-improved { background:var(--goodSoft); border-color:var(--goodSoft); color:var(--ink); }
+.pipStatus.s-ended { background:var(--badSoft); border-color:var(--badSoft); color:var(--ink); }
+.pipFacts { margin-top:10px; display:grid; gap:2px; }
+.pipKind { margin:4px 2px 10px; }
+.pipText { white-space:pre-wrap; margin:4px 0; overflow-wrap:anywhere; }
+.pipGoalT { font-weight:800; display:flex; gap:8px; align-items:flex-start; overflow-wrap:anywhere; }
+.pipN { flex:none; width:22px; height:22px; border-radius:50%; background:var(--accent); color:var(--accentInk); font-size:12px; display:inline-flex; align-items:center; justify-content:center; }
+.pipSub { margin-top:6px; overflow-wrap:anywhere; }
+.pipK { display:block; font-size:12px; font-weight:800; color:var(--muted); text-transform:none; margin-bottom:2px; }
+.pipRates { display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1fr); gap:8px; margin-top:10px; padding-top:8px; border-top:1px solid var(--line); }
+.pipRate { font-size:13px; font-weight:700; }
+.pipRate.none { color:var(--muted); }
+.pipSelfBox { margin-top:10px; padding-top:8px; border-top:1px solid var(--line); }
+.pipSelfBox .chip.on, #pipCkForm .chip.on, #pipForm .chip.on { background:var(--accent); border-color:var(--accent); color:var(--accentInk); }
+.pipIn { width:100%; box-sizing:border-box; margin-top:6px; min-width:0; }
+.pipConseq { background:var(--banner); border:1px solid var(--bannerBorder); border-left:5px solid var(--amber); border-radius:var(--r); padding:12px 14px; margin:14px 0; color:var(--bannerInk); }
+.pipConseqH { font-weight:800; }
+.pipActs { display:flex; flex-wrap:wrap; gap:8px; margin:8px 0; }
+.pipActs .btn { flex:1 1 140px; margin:0; }
+.pipCloseBtns { display:grid; gap:6px; margin:8px 0; }
+.pipCloseBtns .btn { margin:0; text-align:left; }
+.pipCloseBtns .btn.on { border-color:var(--accent); box-shadow:0 0 0 2px var(--accent) inset; }
+.pipDanger { color:var(--bad); }
+.pipDangerFill { background:var(--bad); border-color:var(--bad); color:var(--onDark); }
+.pipWarn { color:var(--bad); }
+.pipCk { padding:8px 0; border-bottom:1px solid var(--line); }
+.pipCk:last-child { border-bottom:0; }
+.pipCkRow { display:flex; justify-content:space-between; gap:8px; font-size:13px; margin-top:4px; }
+.pipCkRow span:first-child { min-width:0; overflow-wrap:anywhere; }
+.pipGoalForm { border:1px solid var(--line); border-radius:var(--rSm); padding:8px; margin-top:8px; }
+.pipGfHead { display:flex; justify-content:space-between; align-items:center; }
+.pipRow { width:100%; display:flex; gap:10px; align-items:center; text-align:left; background:none; border:0; border-bottom:1px solid var(--line); padding:8px 0; color:var(--ink); }
+.pipRow .rowName { flex:1; min-width:0; }
+.pipFold summary { cursor:pointer; font-weight:700; padding:8px 0; }
 /* ==================== Kitchen Finance (Culinary, teams/32-kitchen.js) ==================== */
 .kfPane { display:grid; gap:14px; }
 .kfWeek { display:flex; align-items:center; gap:8px; }
