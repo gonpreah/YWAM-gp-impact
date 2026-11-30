@@ -7392,3 +7392,32 @@ The List | Whiteboard switch on Campus Leadership's Structure tab, and Team → 
 | Made live on {date}. | បានដាក់ឲ្យប្រើនៅថ្ងៃ {date}។ |
 | From everyone’s profile — this quarter’s structure hasn’t been made live yet. | តាមប្រវត្តិរូបរបស់មនុស្សគ្រប់គ្នា — រចនាសម្ព័ន្ធត្រីមាសនេះមិនទាន់ដាក់ឲ្យប្រើនៅឡើយទេ។ |
 | To change it: My Ministry → Campus Leadership → Structure. | ដើម្បីផ្លាស់ប្តូរ៖ ការបម្រើរបស់ខ្ញុំ → ថ្នាក់ដឹកនាំសាខា → រចនាសម្ព័ន្ធ។ |
+
+## 159. The smaller access fixes (Nov 2026)
+
+A student's portal before they are accepted; leadership and admin codes after too many wrong tries.
+
+| English | Khmer (draft) |
+|---|---|
+| Once you are accepted, the GP app opens for you here: your weekly schedules, goals, habits, mentorship and the Library. | ពេលអ្នកត្រូវបានទទួលយក កម្មវិធី GP នឹងបើកសម្រាប់អ្នកនៅទីនេះ៖ កាលវិភាគប្រចាំសប្តាហ៍ គោលដៅ ទម្លាប់ ការណែនាំ និងបណ្ណាល័យ។ |
+
+## 160. New ministries — Community Night, HR, Admin — and Worship as GP Music (Nov 2026)
+
+Ministry and number names (My Ministry, the Scorecard, the KPI guide). The Worship ministry is now shown as GP Music.
+
+| English | Khmer (draft) |
+|---|---|
+| GP Music | តន្ត្រី GP |
+| GP Music rota | កាលវិភាគតន្ត្រី GP |
+| Services held, how many came and practice hours fill in GP Music’s numbers by themselves. | កម្មវិធីដែលបានធ្វើ ចំនួនអ្នកមក និងម៉ោងហាត់សម បំពេញលេខរបស់តន្ត្រី GP ដោយខ្លួនឯង។ |
+| Songs of our own: when one is written, recorded or uploaded, GP Music’s song numbers count it in that week. | ចម្រៀងផ្ទាល់ខ្លួនរបស់យើង៖ ពេលបទមួយត្រូវបានសរសេរ ថត ឬបង្ហោះ លេខចម្រៀងរបស់តន្ត្រី GP រាប់វាក្នុងសប្តាហ៍នោះ។ |
+| Community Nights Held | រាត្រីសហគមន៍ដែលបានរៀបចំ |
+| People Attended | មនុស្សដែលបានចូលរួម |
+| First-Time Guests | ភ្ញៀវដែលមកលើកដំបូង |
+| Contracts Signed | កិច្ចសន្យាដែលបានចុះហត្ថលេខា |
+| Candidates Followed Up | បេក្ខជនដែលបានតាមដាន |
+| Interviews Held | ការសម្ភាសន៍ដែលបានធ្វើ |
+| New Staff Welcomed | បុគ្គលិកថ្មីដែលបានស្វាគមន៍ |
+| Requests Handled | សំណើដែលបានដោះស្រាយ |
+| Documents Processed | ឯកសារដែលបានរៀបចំ |
+| Visas Processed | ទិដ្ឋាការដែលបានដំណើរការ |

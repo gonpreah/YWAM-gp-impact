@@ -254,8 +254,38 @@ async function writeJSON(key, value) {
 function isLeader_(code) {
   const real = process.env.GP_LEADER_CODE;
   if (!real) return false;
-  return String(code || '') === real;
+  return safeEq_(String(code || ''), real);
 }
+/* The leadership and admin codes have a limit on wrong guesses, like PINs (access audit, Nov 2026): a code given is a try,
+   reserved before it is checked on its caller's own counter (codeTry:<their address>), so one person guessing can't lock
+   anyone else out; CODE_MAX tries failed or in flight within the window → refused unchecked. No code given is no try. */
+const CODE_MAX = 10, CODE_WINDOW_MS = 15 * 60 * 1000, CODE_PENDING_MS = 30 * 1000;
+function clientIp_() { const c = clientScope.getStore(); return (c && c.ip) || 'unknown'; }
+async function codeOk_(code, test) {
+  const c = String(code == null ? '' : code);
+  if (!c) return false;
+  const cs = clientScope.getStore(), memo = cs ? (cs.codes = cs.codes || {}) : {};   // one try per code per request
+  const mk = (test === isAdminCode_ ? 'a:' : 'l:') + c;
+  if (Object.prototype.hasOwnProperty.call(memo, mk)) return memo[mk];
+  const key = 'codeTry:' + encodeURIComponent(clientIp_()).slice(0, 80), id = Date.now().toString(36) + crypto.randomBytes(5).toString('hex');
+  const r = await mutateKey_(key, {}, function (rec) {
+    const now = Date.now();
+    const tries = (Array.isArray(rec.tries) ? rec.tries : []).filter(function (x) { return x && (x.fail ? now - x.at < CODE_WINDOW_MS : now - x.at < CODE_PENDING_MS); });
+    if (tries.filter(function (x) { return x.fail; }).length >= CODE_MAX || tries.length >= CODE_MAX * 2) return { abort: true, locked: true };
+    tries.push({ id: id, at: now }); rec.tries = tries;
+    return { ok: true };
+  });
+  if (r && r.locked) { memo[mk] = false; return false; }
+  const good = test(c);
+  await mutateKey_(key, {}, function (rec) {
+    if (!Array.isArray(rec.tries)) return { abort: true };
+    rec.tries = good ? rec.tries.filter(function (x) { return x && x.id !== id; }) : rec.tries.map(function (x) { return x && x.id === id ? Object.assign({}, x, { fail: true }) : x; });
+    return { ok: true };
+  });
+  memo[mk] = good;
+  return good;
+}
+async function leaderCode_(code) { return codeOk_(code, isLeader_); }
 
 /* ---- password hashing (Node crypto instead of Utilities.computeDigest) ---- */
 function hashPin_(pin, salt) {
@@ -1176,6 +1206,17 @@ async function staffRegister(payload) {
   let gtok = '';
   if (gg) { gtok = addDeviceToken_(rec); rec.google = { sub: gg.sub, lastAt: now }; }
   else { rec.pinHash = hashPin_(payload.pin, salt); rec.pinSalt = salt; }
+  /* the invite's use is claimed BEFORE the account is made, in one checked write — two people opening a one-person link at
+     the same moment can't both get in (access audit, Nov 2026); if the account then can't be made, the use is given back */
+  if (invite) {
+    const claim = await mutateKey_('invites', [], function (rows) {
+      const r = rows.find(function (x) { return x && x.id === invite.id; }), st = inviteState_(r);
+      if (st !== 'ok') return { abort: true, ok: false, err: 'invite_' + st };
+      r.used = (r.used || []).concat([{ staffId: rec.id, name: rec.name, at: now }]);
+      return { ok: true };
+    });
+    if (!claim || !claim.ok) return claim || { ok: false, err: 'invite_bad' };
+  }
   // checked and added in one write, so two sign-ups at once can't both take a username or an email
   const added = await mutateStaff_(function (rows) {
     if (findStaff_(rows, u)) return { abort: true, ok: false, err: 'taken' };
@@ -1183,10 +1224,9 @@ async function staffRegister(payload) {
     rows.push(rec);
     return { ok: true };
   });
-  if (!added.ok) return added;
-  if (invite) {   // the invite is used once more (or, if it ran out a moment ago, the account still stands: it was checked above)
-    const rows = await getInvites_(), r = rows.find(function (x) { return x && x.id === invite.id; });
-    if (r) { r.used = (r.used || []).concat([{ staffId: rec.id, name: rec.name, at: now }]); await writeJSON('invites', rows); }
+  if (!added.ok) {
+    if (invite) await mutateKey_('invites', [], function (rows) { const r = rows.find(function (x) { return x && x.id === invite.id; }); if (!r) return { abort: true }; r.used = (r.used || []).filter(function (x) { return x && x.staffId !== rec.id; }); return { ok: true }; });
+    return added;
   }
   // No staff/profile in a pending response: this account has no session yet,
   // and returning one would let the client log it straight in anyway.
@@ -1325,7 +1365,7 @@ async function staffLogin(username, pin) {
 function isAdminCode_(code) {
   const real = process.env.GP_ADMIN_CODE;
   if (!real) return false;
-  return String(code || '') === real;
+  return safeEq_(String(code || ''), real);
 }
 
 function adminStaffOut_(s) {
@@ -1421,7 +1461,7 @@ async function mutateStaff_(mutate) {
 }
 
 async function grantAdmin(adminCode, targetUsername, makeAdmin) {
-  if (!isAdminCode_(adminCode)) return { ok: false, err: 'bad_code' };
+  if (!(await codeOk_(adminCode, isAdminCode_))) return { ok: false, err: 'bad_code' };
   return mutateStaff_(function (rows) {
     const idx = rows.findIndex(function (r) { return r.username === normUser_(targetUsername); });
     if (idx === -1) return { abort: true, ok: false, err: 'not_found' };
@@ -1476,6 +1516,7 @@ async function adminDecideCltRequest(username, pin, staffId, approve) {
 async function adminSetActive(username, pin, staffId, active) {
   const admin = await adminGate_(username, pin);
   if (!admin) return { ok: false };
+  if (!active && staffId === admin.id) return { ok: false, err: 'self_off' };   // nobody locks themselves out by accident (access audit, Nov 2026)
   const out = await mutateStaff_(function (rows) {
     const idx = rows.findIndex(function (r) { return r.id === staffId; });
     if (idx === -1) return { abort: true, ok: false, err: 'not_found' };
@@ -1526,6 +1567,7 @@ async function adminResetPin(username, pin, staffId, newPin) {
     /* a password account (made from the portal) checks only its password, so a new PIN would never
        work while one is there: the admin is replacing how they sign in, so the forgotten password goes */
     delete rows[idx].secretHash; delete rows[idx].secretSalt;
+    rows[idx].tokens = [];   // every phone signed in is signed out: a reset is what follows a lost phone (access audit, Nov 2026)
     rows[idx].updated = new Date().toISOString();
     resetUsername = rows[idx].username;
     return { ok: true };
@@ -2369,7 +2411,7 @@ function surveyTag_(token, year, week) {
   return 't' + crypto.createHash('sha256').update(String(token) + '|' + year + '|q' + q).digest('hex').slice(0, 16);
 }
 async function getData(code, year) {
-  const leader = isLeader_(code);
+  const leader = await leaderCode_(code);
   const yr = askedYear_(year);
   const entryRows = (await withTeamRows_(await getEntries_())).filter(inYear_(yr));
   const entries = {};
@@ -2440,7 +2482,7 @@ async function getData(code, year) {
    has required an account to reach this form since the front door was added.
    A staff member with no campus on their record is refused rather than guessed at. */
 async function saveEntries(campus, updates, code, username, pin) {
-  const leader = isLeader_(code);
+  const leader = await leaderCode_(code);
   let writer = null;
   if (!leader) {
     writer = await verifyStaff_(username, pin);
@@ -2461,6 +2503,9 @@ async function saveEntries(campus, updates, code, username, pin) {
     // Reads are already filtered by leader status in getData(); mirror that
     // here so a non-leader can't blindly overwrite a value they can't see.
     if (!leader && SENSITIVE.indexOf(metric) > -1) return;
+    /* a staff member writes only the ministries they may enter (canLogFor_) — this old door took any ministry of their
+       campus, Campus Leadership's rows included (access audit, Nov 2026); nothing in the app calls it any more */
+    if (writer && !canLogFor_(writer, campus, normDept_(dept, ministry), normMinistry_(normDept_(dept, ministry), ministry))) return;
     const idx = rows.findIndex(function (r) {
       return r.campus === campus && r.dept === dept && r.ministry === ministry &&
         r.metric === metric && String(r.week) === String(week) && yearOf_(r) === yr;
@@ -2504,7 +2549,7 @@ function deptOf_(s) { return normDept_(s.dept); }
 /* An app admin (isAdmin) writes every campus's and department's objectives,
    the same reach as the leader code; everyone else stays pinned to their own. */
 async function okrWriter_(code, username, pin) {
-  if (isLeader_(code)) return { leader: true };
+  if (await leaderCode_(code)) return { leader: true };
   const s = await verifyStaff_(username, pin);
   if (!s) return null;
   if (s.isAdmin && s.active !== false) return { leader: true, admin: true };
@@ -5023,7 +5068,10 @@ async function getTripRequests(username, pin) {
   if (!s) return { ok: false };
   const staff = await getStaff_();
   const trips = await getTrips_();
-  const pending = trips.filter(function (r) { return r.mentorId === s.id && r.status === 'pending'; })
+  /* the person's mentor NOW (approved) sees and decides their waiting requests — not whoever was their mentor when they
+     asked: after a change of mentor the old one kept the reasons (access audit, Nov 2026) */
+  const mentorNow = function (staffId) { const p = staff.find(function (x) { return x.id === staffId; }); return !!(p && p.mentorId === s.id && p.mentorStatus === 'approved'); };
+  const pending = trips.filter(function (r) { return r.status === 'pending' && mentorNow(r.staffId); })
     .sort(function (a, b) { return a.from < b.from ? -1 : 1; })
     .map(function (r) {
       const who = staff.find(function (x) { return x.id === r.staffId; });
@@ -5035,9 +5083,14 @@ async function getTripRequests(username, pin) {
 async function respondToTrip(username, pin, tripId, approve) {
   const s = await verifyStaff_(username, pin);
   if (!s) return { ok: false };
-  const rows = await getTrips_();
-  const idx = rows.findIndex(function (r) { return r.id === tripId && r.mentorId === s.id; });
+  const rows = await getTrips_(), staff = await getStaff_();
+  const idx = rows.findIndex(function (r) {
+    if (r.id !== tripId) return false;
+    const p = staff.find(function (x) { return x.id === r.staffId; });
+    return !!(p && p.mentorId === s.id && p.mentorStatus === 'approved');   // their mentor now (see getTripRequests)
+  });
   if (idx === -1) return { ok: false, err: 'not_found' };
+  rows[idx].mentorId = s.id;
   rows[idx].status = approve ? 'approved' : 'declined';
   rows[idx].decidedBy = s.id;
   rows[idx].decidedAt = new Date().toISOString();
@@ -5656,9 +5709,12 @@ function prCanSee_(r, s, staff) {
   if (r.staffId === s.id) return true;
   if (r.scope === 'all') return true;
   if (r.scope === 'campus') return r.campus === s.campus;
-  if (r.scope === 'mentor') { const a = staff.find(function (x) { return x.id === r.staffId; }); return !!(a && a.mentorId === s.id && a.mentorStatus === 'approved'); }
+  if (r.scope === 'mentor') { const a = staff.find(function (x) { return x.id === r.staffId; }); return !!(a && a.mentorId === s.id && a.mentorStatus === 'approved') && mentorForOk_(r, s); }
   return false;
 }
+/* Something shared with "my mentor" stays with the mentor it was written for (`mentorFor`, set when it is written): a
+   later mentor doesn't inherit it (access audit, Nov 2026). Rows from before carry none and follow the current mentor. */
+function mentorForOk_(r, s) { return !r.mentorFor || r.mentorFor === s.id; }
 function prOut_(r, s, staff) {
   const a = staff.find(function (x) { return x.id === r.staffId; });
   return { id: r.id, mine: r.staffId === s.id, name: a ? a.name : '—', photo: photoOf_(a), campus: r.campus, scope: r.scope,
@@ -5685,7 +5741,7 @@ async function savePrayer(username, pin, req) {
   const rows = (await getPrayers_()).filter(function (r) { return prDays_(r.created) <= PR_KEEP_DAYS; });
   if (rows.filter(function (r) { return r.staffId === s.id && prDays_(r.created) < 1; }).length >= PR_PER_DAY) return { ok: false, err: 'too_many' };
   rows.push({ id: 'pr' + crypto.randomBytes(6).toString('hex'), staffId: s.id, campus: s.campus, scope: scope, text: text,
-    created: new Date().toISOString(), prayed: [], answered: '', answerNote: '' });
+    created: new Date().toISOString(), prayed: [], answered: '', answerNote: '', mentorFor: scope === 'mentor' ? s.mentorId : '' });
   await writeJSON('prayers', rows);
   return getPrayers(username, pin);
 }
@@ -5741,7 +5797,7 @@ function lnCanSee_(r, s, staff) {
   if (r.staffId === s.id) return true;
   if (isApplicant_(s)) return false;
   if (r.vis === 'campus') return r.campus === s.campus;
-  if (r.vis === 'mentor') { const a = (staff || []).find(function (x) { return x.id === r.staffId; }); return !!(a && a.mentorId === s.id && a.mentorStatus === 'approved'); }
+  if (r.vis === 'mentor') { const a = (staff || []).find(function (x) { return x.id === r.staffId; }); return !!(a && a.mentorId === s.id && a.mentorStatus === 'approved') && mentorForOk_(r, s); }
   return false;
 }
 function lnOut_(r, s, staff, prayers) {
@@ -5812,7 +5868,7 @@ async function libNoteSave(username, pin, rec) {
     if (i === -1) {
       if (lnMineCount_(s, rows) >= LN_PER_PERSON) return { abort: true, ok: false, err: 'too_many' };
       const row = { id: 'ln_' + crypto.randomBytes(6).toString('hex'), staffId: s.id, campus: s.campus, bookId: bookId, title: title, lang: lang, step: step, p: pIdx,
-        quote: quote, color: color, note: note, vis: vis, prayerId: '', likes: [], comments: [], at: now, edited: '' };
+        quote: quote, color: color, note: note, vis: vis, prayerId: '', likes: [], comments: [], at: now, edited: '', mentorFor: vis === 'mentor' ? s.mentorId : '' };
       if (sIdx >= 0) { row.s = sIdx; row.e = eIdx; }
       rows.push(row);
       i = rows.length - 1;
@@ -5820,6 +5876,7 @@ async function libNoteSave(username, pin, rec) {
       const r = rows[i]; wasMentor = r.vis === 'mentor';
       if (r.note !== note) r.edited = now;
       r.color = color; r.note = note; r.vis = vis; r.campus = s.campus; if (title) r.title = title; if (quote) r.quote = quote;
+      r.mentorFor = vis === 'mentor' ? s.mentorId : '';   // shared with the mentor they have now
       if (vis === 'private') { r.likes = []; r.comments = []; }   // a row taken back to private keeps no conversation
     }
     oldPrayer = rows[i].prayerId || '';
@@ -5833,7 +5890,7 @@ async function libNoteSave(username, pin, rec) {
     await mutateKey_('prayers', [], function (rows) {
       let r = rows.find(function (x) { return x.id === prId; });
       if (!r) { r = { id: prId, staffId: s.id, campus: s.campus, created: now, prayed: [], answered: '', answerNote: '' }; rows.push(r); }
-      r.scope = vis === 'mentor' ? 'mentor' : 'campus'; r.text = note.slice(0, PR_MAX_TEXT); r.lib = { bookId: bookId, title: saved.title || '', noteId: saved.id };
+      r.scope = vis === 'mentor' ? 'mentor' : 'campus'; r.mentorFor = vis === 'mentor' ? s.mentorId : ''; r.text = note.slice(0, PR_MAX_TEXT); r.lib = { bookId: bookId, title: saved.title || '', noteId: saved.id };
       return { ok: true };
     });
     if (!oldPrayer) await mutateKey_('libHl', [], function (rows) { const r = rows.find(function (x) { return x.id === saved.id; }); if (r) r.prayerId = prId; return { ok: true }; });
@@ -8061,6 +8118,14 @@ async function whosHereTeamPhotos(username, pin, candidateId) {
   if (!s) return { ok: false, err: loginLockedNow_() ? 'locked' : 'auth' };
   const cand = (await getCandidates_()).find(function (c) { return c && c.id === str_(candidateId, 60) && c.type === 'team'; });
   if (!cand || (cand.campus && cand.campus !== s.campus && !s.isAdmin)) return { ok: false, err: 'not_found' };
+  /* faces only of a team staying on campus tonight (who's here) — any team, coming or cancelled, was open to every staff
+     member (access audit, Nov 2026); Hospitality and those who work that application see them any time */
+  if (!(s.isAdmin || canHosp_(s) || (canPortal_(s) && portalMaySee_(s, cand)))) {
+    const today = baseToday_(), d = await getHosp_(cand.campus || s.campus), trips = await getTeamTrips_();
+    const mine = {}; trips.forEach(function (t) { if (t && t.candidateId === cand.id) mine[t.id] = 1; });   // the same link getWhosHere follows
+    const here = (d.bookings || []).some(function (k) { return k && k.tripId && mine[k.tripId] && k.from && k.from <= today && (k.permanent || (k.to && k.to > today)); });
+    if (!here) return { ok: false, err: 'not_found' };
+  }
   const store = await getTeamPhotos_(cand), out = {};
   teamPhotoPeople_(cand).forEach(function (p) { const ph = store.photos && store.photos[p.key]; if (ph && ph.data) out[p.key] = ph.data; });
   return { ok: true, photos: out };
@@ -12038,6 +12103,10 @@ async function studentAuth_(username, pin) {
   if (!isApplicant_(s)) return { out: { ok: false, err: 'not_student' } };
   const cand = await candidateFor_(await getCandidates_(), s);
   if (!cand || cand.type !== 'student' || cand.archived) return { out: { ok: false, err: 'not_student' } };
+  /* the student app opens once they are accepted (access audit, Nov 2026, Andrew: "they can open it when they're
+     accepted") — before, anyone who signed up as a student had it: this week's schedules with names, Leadership
+     Development's staff. A profile made from SR Hospitality is at arrived. */
+  if (CAND_STAGES.indexOf(cand.stage) < CAND_STAGES.indexOf('accepted')) return { out: { ok: false, err: 'not_yet' } };
   return { s: s, cand: cand };
 }
 function stuKey_(id) { return 'stu:' + id; }
@@ -12211,7 +12280,10 @@ async function studentsList(username, pin) {
   if (!s) return { ok: false };
   if (!canStudents_(s)) return { ok: false, err: 'not_authorized' };
   const campus = s.campus, today = baseToday_();
-  const cands = (await getCandidates_()).filter(function (c) { return c && c.type === 'student' && (c.campus || campus) === campus && !c.archived; });
+  /* admins, HR and Hospitality (who make the profiles) see every student; someone here only through the portal sees the
+     students of the schools they work — the invite link in each row is a key to that profile (access audit, Nov 2026) */
+  const seeAll = !!(s.isAdmin || canHR_(s) || canHosp_(s));
+  const cands = (await getCandidates_()).filter(function (c) { return c && c.type === 'student' && (c.campus || campus) === campus && !c.archived && (seeAll || portalMaySee_(s, c)); });
   const byName = {}; cands.forEach(function (c) { byName[stuNameKey_(c.name)] = c; });
   const staying = [], seen = {};
   (await getHosp_(campus)).bookings.forEach(function (k) {
@@ -12408,6 +12480,7 @@ async function portalUpdateAccount(username, pin, staffId, payload) {
       if (pw.length < 8 || pw.length > 200) return { abort: true, ok: false, err: 'bad_password' };
       rec.secretSalt = pinSalt_() + pinSalt_(); rec.secretHash = hashSecret_(pw, rec.secretSalt);
       delete rec.pinHash; delete rec.pinSalt;
+      rec.tokens = [];   // a new password signs every phone out (access audit, Nov 2026)
     }
     if (payload.phone !== undefined) { const ph = cleanPhone_(payload.phone); if (!ph) return { abort: true, ok: false, err: 'phone_required' }; rec.phone = ph; }
     if (payload.messenger !== undefined) { if (PORTAL_MESSENGERS.indexOf(payload.messenger) === -1) return { abort: true, ok: false, err: 'messenger_required' }; rec.messenger = payload.messenger; }
@@ -12416,6 +12489,7 @@ async function portalUpdateAccount(username, pin, staffId, payload) {
       if (authKindOf_(rec) !== 'pin') return { abort: true, ok: false, err: 'no_pin_account' };
       if (!/^\d{4}$/.test(String(payload.newPin))) return { abort: true, ok: false, err: 'bad_pin' };
       rec.pinSalt = pinSalt_(); rec.pinHash = hashPin_(payload.newPin, rec.pinSalt);
+      rec.tokens = [];   // a new PIN signs every phone out (access audit, Nov 2026)
     }
     rec.updated = new Date().toISOString();
     rows[idx] = rec; changed = rec;
@@ -16398,7 +16472,7 @@ async function saveLeadTuesday(username, pin, m) {
    the latest Base Finances and Cash Reserve, and a month-by-month projection
    of income and spending. Without the code there is nothing here at all. */
 async function finProjGet(code, campus) {
-  if (!isLeader_(code)) return { ok: false, err: 'not_leader' };
+  if (!(await leaderCode_(code))) return { ok: false, err: 'not_leader' };
   const c = HR_CAMPUSES.indexOf(campus) > -1 ? campus : null; if (!c) return { ok: false, err: 'bad_campus' };
   const latest = {};
   (await getEntries_()).forEach(function (r) {
@@ -16412,7 +16486,7 @@ async function finProjGet(code, campus) {
   return { ok: true, campus: c, latest: latest, months: (p && p.months) || {}, updated: (p && p.updated) || '' };
 }
 async function finProjSave(code, campus, months) {
-  if (!isLeader_(code)) return { ok: false, err: 'not_leader' };
+  if (!(await leaderCode_(code))) return { ok: false, err: 'not_leader' };
   const c = HR_CAMPUSES.indexOf(campus) > -1 ? campus : null; if (!c) return { ok: false, err: 'bad_campus' };
   const m = months && typeof months === 'object' ? months : {}, out = {};
   Object.keys(m).slice(0, 36).forEach(function (k) {
@@ -16708,6 +16782,7 @@ async function adminSaveBoardMember(username, pin, m) {
       if (!/^\d{4}$/.test(String(m.newPin))) return { ok: false, err: 'bad_pin' };
       if (!rec.username) return { ok: false, err: 'bad_username' };
       rec.pinSalt = pinSalt_(); rec.pinHash = hashPin_(m.newPin, rec.pinSalt);
+      rec.tokens = [];   // a new PIN signs every phone out (access audit, Nov 2026)
     }
   }
   if (idx > -1) rows[idx] = rec; else rows.push(rec);
@@ -17953,7 +18028,8 @@ export default async (req) => {
   try {
     /* One scope per request, so this request's writes are visible to this
        request's reads and to nobody else's. See readJSON. */
-    const result = await clientScope.run({}, function () { return requestScope.run(new Map(), function () {
+    const ip = (req.headers && typeof req.headers.get === 'function' && (req.headers.get('x-nf-client-connection-ip') || String(req.headers.get('x-forwarded-for') || '').split(',')[0].trim())) || '';
+    const result = await clientScope.run({ ip: ip }, function () { return requestScope.run(new Map(), function () {
       return fn(Array.isArray(body.args) ? body.args : []);
     }); });
     return new Response(JSON.stringify(result), { status: 200, headers: { 'Content-Type': 'application/json' } });

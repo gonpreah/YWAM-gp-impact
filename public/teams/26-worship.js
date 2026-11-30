@@ -86,7 +86,7 @@ function wsThisWeekHtml_(){
   if(W.isNew) h+='<p class="hint">'+esc(t('Nobody is on this week yet. Fill it in on the Rota tab.'))+'</p>';
   rec.services.forEach(function(svc){ h+=wsSvcReadHtml_(rec, svc, true).replace(/<\/div>$/, wsHeldHtml_(svc)+'</div>'); });
   return h+'<button class="btn ghost" data-wsgotab="wsrota">✏️ '+esc(t('Edit this week’s rota'))+'</button>'+
-    '<p class="hint">'+esc(t('Services held, how many came and practice hours fill in Worship’s numbers by themselves.'))+'</p>';
+    '<p class="hint">'+esc(t('Services held, how many came and practice hours fill in GP Music’s numbers by themselves.'))+'</p>';
 }
 /* who can be picked for a role: the team members who play it, the rest of the team, then everyone on the campus */
 function wsPeopleFor_(rid, date){
@@ -207,7 +207,7 @@ function wsSongsHtml_(){
     return '<button class="wsSongRow" data-wssong="'+esc(s.id)+'" data-wsq="'+esc((s.title+' '+(s.key||'')).toLowerCase())+'"><span><b>'+esc(s.title)+'</b>'+(s.key ? ' <span class="wsKey">'+esc(s.key)+'</span>' : '')+
       (s.lang ? ' <span class="hint">· '+esc(s.lang==='km' ? t('Khmer') : t('English'))+'</span>' : '')+(s.own ? ' <span class="wsTag">'+esc(wsSongStatus_(s))+'</span>' : '')+'</span>'+(s.link ? '<span>🔗</span>' : '')+'</button>'; }).join('')
     : '<p class="sub" style="margin:0">'+esc(t('No songs yet. Add the ones the team plays.'))+'</p>')+'</div>';
-  return h+'<p class="hint">'+esc(t('Songs of our own: when one is written, recorded or uploaded, Worship’s song numbers count it in that week.'))+'</p>';
+  return h+'<p class="hint">'+esc(t('Songs of our own: when one is written, recorded or uploaded, GP Music’s song numbers count it in that week.'))+'</p>';
 }
 function wsSongFormHtml_(){
   var E=S.wsSongEdit, o=E.own||null;
@@ -251,7 +251,7 @@ function wsPaneHtml_(cur){
 /* ☰ → Worship rota: the published week, for everyone on the campus */
 function wsOpen_(week){ S.view='worship'; S.wsWeek=week||null; S.ws=null; S.wsErr=''; render(); window.scrollTo(0,0); }
 function wsPageHtml_(){
-  var h='<button class="linkbtn" id="wsHomeBack" style="text-align:left;text-decoration:none;padding-left:0">← '+esc(t('My Home'))+'</button><h2>🎵 '+esc(t('Worship rota'))+'</h2>';
+  var h='<button class="linkbtn" id="wsHomeBack" style="text-align:left;text-decoration:none;padding-left:0">← '+esc(t('My Home'))+'</button><h2>🎵 '+esc(t('GP Music rota'))+'</h2>';
   if(!wsHave_(S.wsWeek||'')) return h+wsWaitHtml_();
   var W=S.ws, rec=W.rec;
   h+='<div class="weekNavRow"><button class="weekArrow" id="wsPrevWeek" aria-label="'+esc(t('Previous week'))+'">‹</button><div class="weekPill">'+esc(gpT('Week of {date}',{date:teamDate_(W.week)}))+(W.week===W.thisWeek?' · '+esc(t('this week')):'')+'</div>'+
