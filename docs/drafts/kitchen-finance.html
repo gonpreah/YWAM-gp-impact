@@ -98,30 +98,26 @@ button{font:inherit;color:inherit;cursor:pointer}
 .pill.ok{background:var(--inTint);color:var(--in)}.pill.no{background:var(--outTint);color:var(--out)}
 .btn{border:0;border-radius:12px;padding:12px;font-weight:700;color:#fff;background:var(--accent)}
 .btn.ghost{background:none;border:1px solid var(--line);color:var(--ink)}
-.cash{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;text-align:center;font-variant-numeric:tabular-nums}
-.cash div{background:var(--bg);border-radius:10px;padding:8px 4px}.cash small{display:block;color:var(--muted);font-size:12px}.cash b{white-space:nowrap}
-.steps{display:flex;gap:4px;font-size:12px;color:var(--muted)}.steps span{flex:1;text-align:center;padding:5px 2px;border-radius:8px;background:var(--bg)}
-.steps span.now{background:var(--accent);color:#fff;font-weight:700}.steps span.done{color:var(--in);font-weight:600}
+.advLine{display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;font-size:14px;color:var(--muted)}
+.advLine b{font-size:18px;color:var(--ink);font-variant-numeric:tabular-nums}
+.itemF,.handF{display:grid;gap:8px}.handF{grid-template-columns:minmax(0,1fr) auto;align-items:end;border-top:1px solid var(--line);padding-top:10px}
+.part .chk input{width:20px;height:20px;padding:0;flex:none}
+.itemF .amt{grid-template-columns:110px minmax(0,1fr)}
 </style>
 
 <div class="wrap">
   <div class="app" id="app"></div>
   <aside class="notes">
-    <h2>Kitchen Finance — draft 3</h2>
+    <h2>Kitchen Finance — draft 4</h2>
     <p>Weekly, and built for typing in, not reports. A tool on Culinary's <b>Our tools</b>, beside Schedule.</p>
     <h3>How it works</h3>
     <ol>
       <li><b>Budget this week</b> comes from the people. Breakfast $0.50, lunch $1, dinner $1 a person. Breakfast and lunch are Monday to Friday, dinner Monday to Saturday.</li>
       <li><b>People this week.</b> The kitchen types how many eat at each meal: one number each, or day by day.</li>
       <li><b>🛒 Grocery payment.</b> The vendor adds up the week's order and sends one bill. It goes in with the vendor, bill date, amount, and whether it's paid yet.</li>
-      <li><b>💵 Cash advance.</b> About $100 a week for supplies, new pans, seasoning the grocer doesn't have, and so on.
-        <ul>
-          <li><b>Given:</b> you give the advance, and it shows as cash in the kitchen's hands.</li>
-          <li><b>Spending:</b> the kitchen records each thing it buys, with a category and whether there's a receipt. Cash left = advance − spent.</li>
-          <li><b>Receipts handed in:</b> the kitchen taps "Hand in receipts and cash", saying how much cash it is giving back.</li>
-          <li><b>Checked:</b> you check the receipts and the cash, then close the advance. Anything that doesn't add up shows as a difference.</li>
-        </ul></li>
+      <li><b>💵 Cash advance.</b> About $100 a week for supplies, new pans, seasoning the grocer doesn't have, and so on. You give it; the kitchen adds each thing it buys (type, amount in US$, receipt or not); then it taps <b>Hand in receipts</b> with the cash left; you check it and tap <b>Checked</b>. Types: Food, Water, Gas, Supplies, Transport / delivery, Other.</li>
     </ol>
+    <p>Everything is typed in US dollars. For a receipt in riel the hint says to divide by 4,000.</p>
     <p>No money in here: all the kitchen's money comes in through the office.</p>
     <p>Use <b>Viewing as</b> at the top of the screen to switch between the kitchen's side and yours.</p>
     <h3>Questions</h3>
@@ -129,7 +125,6 @@ button{font:inherit;color:inherit;cursor:pointer}
       <li>Who gives the advance and checks the receipts: you, or the Finances office?</li>
       <li>Is the vendor bill paid by the office, so the kitchen only types it in, or does the kitchen pay it?</li>
       <li>If an advance isn't closed by the end of the week, should it carry on into the next week?</li>
-      <li>Are these the right categories for the cash advance?</li>
     </ol>
     <p class="conv">Nothing here is saved. Names and amounts are made up.</p>
   </aside>
@@ -137,26 +132,26 @@ button{font:inherit;color:inherit;cursor:pointer}
 
 <script>
 {
-const RATE = 4100;
+const RATE = 4000; // only shown as a hint: everything is typed in US$
 // Days each meal is cooked (0 = Mon). No breakfast or lunch on Sat/Sun; dinner Mon–Sat.
 const MEALS = [{id:'b',name:'Breakfast',price:.5,days:[0,1,2,3,4]},{id:'l',name:'Lunch',price:1,days:[0,1,2,3,4]},{id:'d',name:'Dinner',price:1,days:[0,1,2,3,4,5]}];
 const served = (m,i)=>MEALS.find(x=>x.id===m).days.includes(+i);
 const DAYS = ['Mon','Tue','Wed','Thu','Fri','Sat','Sun'];
-const ADV_CATS = [['supplies','Kitchen supplies'],['equip','Pans & equipment'],['season','Seasoning & extras'],['gas','Gas & water'],['other','Other']];
+const ADV_CATS = [['food','Food'],['water','Water'],['gas','Gas'],['supplies','Supplies'],['transport','Transport / delivery'],['other','Other']];
 const VENDOR = 'Sokun Fresh Market';
 const W1 = new Date('2025-12-29T12:00'); // Monday of week 1 (the week holding 1 Jan 2026)
 const TODAY = '2026-11-30';
 const flat = (b,l,d)=>({b,l,d,byDay:null});
-const item = (id,date,cat,amt,memo,rec,khr)=>({id,date,cat,amt,memo,rec:!!rec,khr:khr||0});
+const item = (id,date,cat,amt,memo,rec)=>({id,date,cat,amt,memo,rec:!!rec});
 const S = {
-  wk:49, role:'kitchen', err:'', nextId:100, cat:'supplies', cur:'usd', billOpen:false,
+  wk:49, role:'kitchen', err:'', nextId:100, cat:'food', billOpen:false,
   heads:{48:{b:52,l:64,d:58,byDay:null}, 49:flat(55,68,60)},
   bills:{48:[{id:1,vendor:VENDOR,date:'2026-11-28',amt:512.40,paid:true}], 49:[]},
   adv:{
     48:{amt:100,given:'2026-11-23',by:'Uriah',status:'closed',back:9.5,checked:'2026-11-29',
-        items:[item(2,'2026-11-24','season',18,'Fish sauce, star anise',1),item(3,'2026-11-25','equip',45,'Large frying pan',1),item(4,'2026-11-27','supplies',27.5,'Gloves, foil, sponges',1)]},
+        items:[item(2,'2026-11-24','food',18,'Fish sauce, star anise',1),item(3,'2026-11-25','supplies',45,'Large frying pan',1),item(4,'2026-11-27','transport',8,'Tuk-tuk from the market',1),item(7,'2026-11-27','gas',19.5,'Gas tank',1)]},
     49:{amt:100,given:'2026-11-30',by:'Uriah',status:'out',back:null,
-        items:[item(5,'2026-11-30','gas',21,'Drinking water, 6 bottles',1),item(6,'2026-11-30','season',9.75,'Lemongrass, galangal',0,40000)]}
+        items:[item(5,'2026-11-30','water',21,'Drinking water, 6 bottles',1),item(6,'2026-11-30','food',10,'Lemongrass, galangal',0)]}
   }
 };
 const $ = s=>document.querySelector(s);
@@ -227,36 +222,28 @@ function advHtml(){
     ${fin?`<form id="giveF" novalidate style="display:grid;gap:8px"><label>Give the kitchen $<input id="gA" inputmode="decimal" value="100"></label>
       <button class="btn" type="submit">Give cash advance</button></form>`
     :`<p class="conv">No advance for this week yet. It shows here once it's given.</p>`}</div></div>`;
-  const spent=advSpent(a), left=a.amt-spent, noRec=a.items.filter(x=>!x.rec).length;
-  const st=['out','handed','closed'], si=st.indexOf(a.status);
-  const steps=['Given','Receipts handed in','Checked'].map((t,i)=>`<span class="${i<si?'done':i===si?'now':''}">${i<si?'✓ ':''}${t}</span>`).join('');
-  const pill={out:['wait','Kitchen has it'],handed:['wait','Waiting to be checked'],closed:['ok','Closed']}[a.status];
-  const canAdd=a.status==='out'&&!fin;
-  let action='';
-  if(a.status==='out'&&!fin) action=`<form id="handF" novalidate style="display:grid;gap:8px;border-top:1px solid var(--line);padding-top:10px">
-      <label>Cash you're giving back $<input id="hB" inputmode="decimal" value="${Math.max(0,Math.round(left*100)/100)}"></label>
-      ${noRec?`<p class="warn">${noRec} ${noRec>1?'things have':'thing has'} no receipt.</p>`:''}
-      <button class="btn" type="submit">Hand in ${a.items.length} receipts and cash</button></form>`;
-  if(a.status==='out'&&fin) action=`<p class="conv">The kitchen is spending it. You'll check it once they hand in the receipts.</p>`;
-  if(a.status==='handed'){const diff=Math.round((left-a.back)*100)/100;
-    action=`<div style="border-top:1px solid var(--line);padding-top:10px;display:grid;gap:8px"><p class="conv">Handed in: ${a.items.length} receipts and ${usd(a.back)} cash.${diff?` <span class="warn">${usd(Math.abs(diff))} ${diff>0?'short':'more than expected'}.</span>`:' It adds up.'}</p>
-      ${fin?`<button class="btn" type="button" id="closeAdv">✓ Receipts and cash checked — close</button><button class="btn ghost" type="button" id="reopenAdv">Send back to the kitchen</button>`:`<p class="conv">Waiting for the receipts to be checked.</p>`}</div>`;}
-  if(a.status==='closed'){const diff=Math.round((left-a.back)*100)/100;action=`<p class="conv" style="border-top:1px solid var(--line);padding-top:10px">✓ Checked ${fmt(new Date(a.checked+'T12:00'))}. ${usd(a.back)} cash came back${diff?` <span class="warn">(${usd(Math.abs(diff))} ${diff>0?'short':'over'})</span>`:''}.</p>`;}
+  const spent=advSpent(a), left=a.amt-spent, noRec=a.items.filter(x=>!x.rec).length, open=a.status==='out';
+  const pill={out:['wait','Kitchen has it'],handed:['wait','Receipts handed in'],closed:['ok','Checked ✓']}[a.status];
+  const diff=a.back==null?0:Math.round((left-a.back)*100)/100, diffTxt=diff?` <span class="warn">${usd(Math.abs(diff))} ${diff>0?'short':'over'}</span>`:'';
+  let foot='';
+  if(open&&!fin) foot=`<form id="handF" novalidate class="handF"><label>Cash giving back $<input id="hB" inputmode="decimal" value="${Math.max(0,Math.round(left*100)/100)}"></label>
+      <button class="btn" type="submit">Hand in receipts</button></form>`;
+  if(open&&!fin&&noRec) foot=`<p class="warn">${noRec} without a receipt.</p>`+foot;
+  if(a.status==='handed') foot=`<p class="conv">${usd(a.back)} cash and ${a.items.length} receipts handed in.${diffTxt||' It adds up.'}</p>
+      ${fin?`<div class="two"><button class="btn ghost" type="button" id="reopenAdv">Send back</button><button class="btn" type="button" id="closeAdv">✓ Checked</button></div>`:''}`;
+  if(a.status==='closed') foot=`<p class="conv">Checked ${fmt(new Date(a.checked+'T12:00'))} · ${usd(a.back)} cash came back.${diffTxt}</p>`;
   return `<div class="part"><div class="ph"><h3>💵 Cash advance</h3><span class="pill ${pill[0]}">${pill[1]}</span></div><div class="pb">
-    <div class="steps">${steps}</div>
-    <div class="cash"><div><small>Given</small><b>${usd(a.amt)}</b></div><div><small>Spent</small><b>${usd(spent)}</b></div><div><small>Cash left</small><b style="color:var(${left<0?'--out':'--in'})">${usd(left)}</b></div></div>
-    <p class="conv">Given by ${esc(a.by)} on ${fmt(new Date(a.given+'T12:00'))}.</p>
-    ${canAdd?`<form id="itemF" novalidate style="display:grid;gap:8px">
-      <div class="amt"><input id="iA" inputmode="decimal" placeholder="Amount" aria-label="Amount"><select id="iC" aria-label="Currency"><option value="usd" ${S.cur==='usd'?'selected':''}>US$</option><option value="khr" ${S.cur==='khr'?'selected':''}>Riel ៛</option></select></div>
-      <div class="conv" id="iConv">Riel is counted at ${RATE.toLocaleString()} ៛ to the dollar.</div>
+    <div class="advLine"><span><b>${usd(a.amt)}</b> given</span><span><b>${usd(spent)}</b> spent</span><span><b style="color:var(${left<0?'--out':'--in'})">${usd(left)}</b> left</span></div>
+    ${open&&!fin?`<form id="itemF" novalidate class="itemF">
       <div class="chips">${ADV_CATS.map(([id,n])=>`<button type="button" data-cat="${id}" class="${S.cat===id?'on':''}">${n}</button>`).join('')}</div>
-      <input id="iM" maxlength="80" placeholder="What did you buy?" aria-label="What did you buy">
-      <label class="chk"><input type="checkbox" id="iR" checked> I have the receipt</label>
+      <div class="amt"><input id="iA" inputmode="decimal" placeholder="$ amount" aria-label="Amount in US dollars"><input id="iM" maxlength="80" placeholder="What (optional)" aria-label="What did you buy"></div>
+      <div class="conv">In US$. Receipt in riel? Divide by ${RATE.toLocaleString()} (40,000 ៛ = $10).</div>
+      <label class="chk"><input type="checkbox" id="iR" checked> Got a receipt</label>
       ${S.err?`<p class="warn">${S.err}</p>`:''}
-      <button class="go" type="submit">Record this expense</button></form>`:''}
-    <div>${a.items.length?a.items.slice().reverse().map(x=>`<div class="ent"><div>${esc(x.memo||'—')}<div class="m">${fmt(new Date(x.date+'T12:00'))} · ${ADV_CATS.find(c=>c[0]===x.cat)[1]}${x.khr?` · ${x.khr.toLocaleString()} ៛`:''} · <span class="pill ${x.rec?'ok':'no'}">${x.rec?'Receipt':'No receipt'}</span></div></div>
-      <div><div class="a out">−${usd(x.amt)}</div>${canAdd?`<button type="button" class="del" data-delitem="${x.id}">Delete</button>`:''}</div></div>`).join(''):'<p class="conv">Nothing bought from the advance yet.</p>'}</div>
-    ${action}</div></div>`;
+      <button class="go" type="submit">Add</button></form>`:''}
+    <div>${a.items.slice().reverse().map(x=>`<div class="ent"><div>${ADV_CATS.find(c=>c[0]===x.cat)[1]}${x.memo?` · ${esc(x.memo)}`:''}<div class="m">${fmt(new Date(x.date+'T12:00'))}${x.rec?'':' · <span class="warn">no receipt</span>'}</div></div>
+      <div><div class="a out">−${usd(x.amt)}</div>${open&&!fin?`<button type="button" class="del" data-delitem="${x.id}">Delete</button>`:''}</div></div>`).join('')}</div>
+    ${foot}</div></div>`;
 }
 
 function render(){
@@ -276,11 +263,9 @@ const fail=(msg,focus)=>{S.err=msg;render();if(focus&&$(focus))$(focus).focus();
 
 function bindForms(){
   const a=S.adv[S.wk];
-  if($('#iA')){const conv=()=>{const v=num('#iA')||0;$('#iConv').textContent=$('#iC').value==='khr'?`${v.toLocaleString()} ៛ ≈ ${usd(Math.round(v/RATE*100)/100)}`:`Riel is counted at ${RATE.toLocaleString()} ៛ to the dollar.`};
-    $('#iA').oninput=conv;$('#iC').onchange=()=>{S.cur=$('#iC').value;conv()};}
-  if($('#itemF')) $('#itemF').onsubmit=e=>{e.preventDefault();const raw=num('#iA'),khr=S.cur==='khr';
+  if($('#itemF')) $('#itemF').onsubmit=e=>{e.preventDefault();const raw=num('#iA');
     if(!(raw>0))return fail('Type an amount above zero.','#iA');S.err='';
-    a.items.push(item(S.nextId++,S.wk===49?TODAY:iso(dayOf(S.wk,0)),S.cat,khr?Math.round(raw/RATE*100)/100:raw,$('#iM').value.trim(),$('#iR').checked,khr?raw:0));render();};
+    a.items.push(item(S.nextId++,S.wk===49?TODAY:iso(dayOf(S.wk,0)),S.cat,Math.round(raw*100)/100,$('#iM').value.trim(),$('#iR').checked));render();};
   if($('#handF')) $('#handF').onsubmit=e=>{e.preventDefault();const b=num('#hB');
     if(!(b>=0))return fail('Type the cash you’re giving back (0 if none).','#hB');S.err='';a.back=b;a.status='handed';render();};
   if($('#giveF')) $('#giveF').onsubmit=e=>{e.preventDefault();const v=num('#gA');
