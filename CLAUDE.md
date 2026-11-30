@@ -351,7 +351,10 @@ history is orphaned (`test-numbers-people.mjs` §5 covers the move).
 ## My Ministry — the shell (Oct 2026, Uriah: "so cluttered, a lot of boxes")
 - **Three tabs, a one-line header (Nov 2026, Uriah: "how can we simplify them?" — "Do all and keep improving")** — this replaces
   the header and the row of up to nine tabs described below for every ministry but Campus Leadership's rows and the
-  Finances office (the finance tool), which are as they were (`mmSimple_`).
+  Finances office (the finance tool) and GPDTS, which are as they were (`mmSimple_`).
+  - **GPDTS is left out** (Nov 2026, Andrew: "Let's not have that apply for the GP DTS"): `mmSimple_` is false for it
+    (`isDtsMinistry_`), so its page keeps its own row of tabs — Dashboard · Database · Finances, then Tasks · Rocks for
+    those who lead it. It has the one-line header like everyone.
   - **Header** (`mmHeadHtml_`, still `#mmBanner`): one row — `#mmNameBtn` (emoji, name, ⓘ) and Switch ▾ (`#mmSwitch`). A tap on
     the name opens `#mmAbout` (department · campus · 👑 led by, `.mmBannerNote`, `.qrMmLink` "This quarter's report") — always
     in the page, `hidden` until opened, flipped without a redraw (`S.mmAboutOpen`). No eyebrow. The pills row (`#mmMine`) stays.
@@ -363,7 +366,7 @@ history is orphaned (`test-numbers-people.mjs` §5 covers the move).
   - **Our tools** (`mmToolsHtml_`, `#mmTools .mmTool`, two a row): emoji, name and one line (`MM_TOOL_INFO`, static text), each
     button carrying the attribute the old tab had (`data-cafetab`, `data-mmtab`, `id="goHosp"`), so the tools' handlers are
     unchanged. A tool opens in place under `.mmToolBack` (`#mmToolBack` "← Our tools" + its name), Our tools still marked.
-    Cafe: Till · Rota · Week (· Set up); school: (Roll ·) Students · Tests · Payments · Dashboard; GPDTS: Database · Finances;
+    Cafe: Till · Rota · Week (· Set up); school: (Roll ·) Students · Tests · Payments · Dashboard;
     Intercession: 21-day fast · Requests · Dashboard; Worship: Rota · Team · Songs · Dashboard; Culinary / Hospitality:
     Schedule (+ SR Hospitality). Outreach Teams has none: its Today is the door to the Teams Database.
   - **Our plan** (`mmPlanHtml_`, `#mmPlan`, `section#mmPlan_<key>.mmPlanSec`, head `[data-mmplan]` with `aria-expanded`, body
