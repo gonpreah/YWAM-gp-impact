@@ -1,0 +1,401 @@
+<title>Kitchen Finance draft</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wght@600;800&family=Hanken+Grotesk:wght@400;600;700&display=swap">
+<style>
+/* VOICE work — an input tool for the kitchen's operator, in the Impact app's own look
+   IDEA the cook's weekly sheet: how many we feed → what we may spend → what we spent
+   PICTURE the headcount grid that turns straight into the week's budget, then one spent/left bar
+   COLOUR Impact paper #FAF6F0, ink #17150F, cobalt #1F44FF, marigold #FFB323; green in, red out
+   TYPE Archivo + Hanken Grotesk (the app's Latin faces)
+   LAYOUT the phone screen as the app draws it; from 900px the draft notes sit beside it */
+:root{color-scheme:light dark;--bg:light-dark(#FAF6F0,#121110);--surface:light-dark(#fff,#1c1a17);--ink:light-dark(#17150F,#f3eee6);--muted:light-dark(#5e574c,#b3aa9c);--line:light-dark(#e6ddd0,#34302a);--head:#17150F;--onDark:#FAF6F0;--onDarkFaint:#c9c0b2;--accent:light-dark(#1F44FF,#7d93ff);--marigold:#FFB323;--in:light-dark(#1f7a3a,#5fcf82);--out:light-dark(#c0362c,#ff7a6e);--inTint:light-dark(#e7f4ea,#173222);--outTint:light-dark(#fbe9e6,#3a1d1a)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.5 "Hanken Grotesk",system-ui,sans-serif;overflow-x:clip;margin:0}
+.wrap{display:grid;gap:32px;max-width:1120px;margin:0 auto;padding-block:24px 48px;padding-left:max(5vw,16px,env(safe-area-inset-left,0px));padding-right:max(5vw,16px,env(safe-area-inset-right,0px))}
+@media(min-width:900px){.wrap{grid-template-columns:minmax(0,460px) minmax(0,1fr);align-items:start}.notes{position:sticky;top:24px}}
+h1,h2,h3{font-family:Archivo,sans-serif;letter-spacing:-.02em;line-height:1.1;margin:0}
+button{font:inherit;color:inherit;cursor:pointer}
+.app{background:var(--bg);border:1px solid var(--line);border-radius:22px;overflow:hidden}
+.top{background:var(--head);color:var(--onDark);padding:14px 16px 16px}
+.back{background:none;border:0;color:var(--onDarkFaint);font-size:14px;padding:0}
+.top h1{font-size:26px;margin:6px 0 2px}
+.top .sub{color:var(--onDarkFaint);font-size:14px}
+.week{display:flex;align-items:center;gap:8px;margin-top:14px}
+.week button{width:40px;height:40px;border-radius:50%;border:1px solid #4a453d;background:none;color:var(--onDark);font-size:18px}
+.week select{flex:1;min-width:0;font:600 16px "Hanken Grotesk",sans-serif;padding:9px 10px;border-radius:12px;border:1px solid #4a453d;background:#24211c;color:var(--onDark)}
+.week button:disabled{opacity:.35}
+.thisWk{margin-top:10px;background:none;border:0;color:var(--marigold);font:600 14px "Hanken Grotesk",sans-serif;padding:4px 0;cursor:pointer}
+.sec{padding:16px;border-bottom:1px solid var(--line)}
+.sec h2{font-size:19px;display:flex;gap:8px;align-items:baseline}
+.sec h2 span{font:700 13px "Hanken Grotesk",sans-serif;background:var(--accent);color:#fff;border-radius:50%;width:22px;height:22px;display:inline-grid;place-items:center;flex:none;transform:translateY(-2px)}
+.hint{font-size:14px;color:var(--muted);margin:4px 0 10px}
+.meal{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:6px 10px;padding:10px 0;border-top:1px solid var(--line)}
+.meal .lab b{display:block}.meal .lab small{color:var(--muted);font-size:13px}
+.step{display:flex;align-items:center;border:1px solid var(--line);border-radius:12px;background:var(--surface);overflow:hidden}
+.step button{width:44px;height:44px;border:0;background:none;font-size:20px}
+.step input{width:56px;height:44px;border:0;text-align:center;font:700 18px "Hanken Grotesk",sans-serif;background:none;color:var(--ink);font-variant-numeric:tabular-nums}
+.toggle{margin-top:10px;background:none;border:0;color:var(--accent);font-weight:600;padding:6px 0}
+.gridw{overflow-x:auto;margin-top:8px}
+.grid{border-collapse:collapse;width:100%;font-size:14px}
+.grid th{font-weight:600;color:var(--muted);padding:4px 2px;font-size:13px}
+.grid td{padding:3px 2px;text-align:center}
+.grid td:first-child,.grid th:first-child{text-align:left;font-weight:600;color:var(--ink)}
+.grid input{width:100%;max-width:52px;height:38px;border:1px solid var(--line);border-radius:8px;text-align:center;font:600 16px "Hanken Grotesk",sans-serif;background:var(--surface);color:var(--ink)}
+.grid tr.today td:first-child{color:var(--accent)}
+.lead{padding:16px 16px 0}
+.result{background:var(--head);color:var(--onDark);border-radius:16px;padding:14px 16px}
+.result .n{font-family:Archivo,sans-serif;font-size:38px;font-weight:800;line-height:1;letter-spacing:-.02em}
+.result small{color:var(--onDarkFaint);font-size:14px}
+.sum{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:2px 10px;margin-top:12px;font-size:14px;font-variant-numeric:tabular-nums}
+.sum span:nth-child(3n){text-align:right;font-weight:700;color:var(--onDark)}
+.sum span{color:var(--onDarkFaint)}
+.bar{height:14px;border-radius:7px;background:var(--line);position:relative;margin:12px 0 6px}
+.bar i{position:absolute;inset:0 auto 0 0;border-radius:7px;background:var(--marigold)}
+.bar i.over{background:var(--out)}
+.bar s{position:absolute;top:-4px;bottom:-4px;width:2px;background:var(--ink)}
+.three{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;font-variant-numeric:tabular-nums}
+.three b{font-size:22px;display:block;white-space:nowrap}.three small{color:var(--muted);font-size:13px}
+.three .left b{color:var(--in)}.three .left.over b{color:var(--out)}
+.form{margin-top:14px;background:var(--surface);border:1px solid var(--line);border-radius:16px;padding:14px;display:grid;gap:10px}
+.seg{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+.seg button{border:1px solid var(--line);background:var(--bg);border-radius:10px;padding:9px;font-weight:600}
+.seg button.on.out{background:var(--out);border-color:var(--out);color:#fff}
+.seg button.on.in{background:var(--in);border-color:var(--in);color:#fff}
+.amt{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px}
+.form input,.form select{font:16px "Hanken Grotesk",sans-serif;padding:11px;border:1px solid var(--line);border-radius:10px;background:var(--bg);color:var(--ink);width:100%}
+.form label{display:grid;gap:4px;font-size:14px;font-weight:600}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chips button{border:1px solid var(--line);background:var(--bg);border-radius:999px;padding:7px 12px;font-size:14px}
+.chips button.on{border-color:var(--ink);background:var(--ink);color:var(--bg);font-weight:600}
+.chk{display:flex!important;gap:8px;align-items:center;font-weight:400!important}.chk input{width:20px;height:20px}
+.go{border:0;border-radius:12px;padding:13px;font-weight:700;color:#fff;background:var(--out)}
+.go.in{background:var(--in)}
+.conv{font-size:13px;color:var(--muted)}
+.warn{color:var(--out);font-size:14px;font-weight:600}
+.ent{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 10px;padding:10px 0;border-top:1px solid var(--line)}
+.ent .m{font-size:13px;color:var(--muted)}
+.ent .a{font-weight:700;white-space:nowrap;font-variant-numeric:tabular-nums;text-align:right}
+.ent .a.in{color:var(--in)}.ent .a.out{color:var(--out)}
+.ent .del{background:none;border:0;color:var(--muted);font-size:13px;padding:0;text-align:right}
+.cats{display:grid;gap:6px;margin-top:6px}
+.cats div{display:grid;grid-template-columns:minmax(0,1fr) auto;font-size:14px}
+.cats span:last-child{font-variant-numeric:tabular-nums;white-space:nowrap}
+.sample{font-size:13px;color:var(--muted);text-align:center;padding:14px 16px}
+.notes{background:var(--surface);border:1px solid var(--line);border-radius:18px;padding:20px 22px}
+.notes h2{font-size:24px;margin-bottom:6px}.notes h3{font-size:16px;margin:18px 0 4px}
+.notes p,.notes li{font-size:15px}.notes ul,.notes ol{padding-left:20px;margin:4px 0}.notes li{margin-bottom:5px}
+.role{display:flex;gap:6px;align-items:center;justify-content:center;padding:10px 16px;background:light-dark(#efe8dc,#24211c);font-size:13px;color:var(--muted)}
+.role button{border:1px solid var(--line);background:var(--surface);border-radius:999px;padding:5px 12px;font-size:13px}
+.role button.on{background:var(--ink);color:var(--bg);border-color:var(--ink);font-weight:600}
+.part{margin-top:16px;border:1px solid var(--line);border-radius:16px;background:var(--surface);overflow:hidden}
+.part .ph{display:flex;justify-content:space-between;align-items:baseline;gap:10px;padding:12px 14px;border-bottom:1px solid var(--line)}
+.part .ph h3{font-size:17px}.part .ph b{font-variant-numeric:tabular-nums;white-space:nowrap}
+.part .pb{padding:12px 14px;display:grid;gap:10px}
+.part input,.part select{font:16px "Hanken Grotesk",sans-serif;padding:10px;border:1px solid var(--line);border-radius:10px;background:var(--bg);color:var(--ink);width:100%}
+.part label{display:grid;gap:4px;font-size:14px;font-weight:600}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.pill{font-size:12px;font-weight:700;border-radius:999px;padding:2px 9px;white-space:nowrap}
+.pill.wait{background:light-dark(#fff1d6,#3a2e12);color:light-dark(#8a5a00,#ffcf70)}
+.pill.ok{background:var(--inTint);color:var(--in)}.pill.no{background:var(--outTint);color:var(--out)}
+.btn{border:0;border-radius:12px;padding:12px;font-weight:700;color:#fff;background:var(--accent)}
+.btn.ghost{background:none;border:1px solid var(--line);color:var(--ink)}
+.part.ff{box-shadow:inset 4px 0 var(--marigold)}
+.advLine{display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;font-size:14px;color:var(--muted)}
+.advLine b{font-size:18px;color:var(--ink);font-variant-numeric:tabular-nums}
+.itemF,.handF{display:grid;gap:8px}.handF{grid-template-columns:minmax(0,1fr) auto;align-items:end;border-top:1px solid var(--line);padding-top:10px}
+.part .chk input{width:20px;height:20px;padding:0;flex:none}
+.itemF .amt{grid-template-columns:110px minmax(0,1fr)}
+.cook summary{cursor:pointer;list-style:none;border-bottom:0}.cook summary::-webkit-details-marker{display:none}
+.cook[open] summary{border-bottom:1px solid var(--line)}.cook[open] .chev{display:inline-block;transform:rotate(90deg)}
+.chev{color:var(--muted);font-size:13px}
+.incRow{display:flex;flex-wrap:wrap;align-items:center;gap:6px 14px;margin:10px 0 2px;font-size:14px}.incRow span{color:var(--muted)}
+.incRow label{display:flex;align-items:center;gap:6px;font-weight:600;cursor:pointer}
+.incRow input{width:20px;height:20px;margin:0}
+</style>
+
+<div class="wrap">
+  <div class="app" id="app"></div>
+  <aside class="notes">
+    <h2>Kitchen Finance — draft 7</h2>
+    <p>Weekly, and built for typing in, not reports. A tool on Culinary's <b>Our tools</b>, beside Schedule.</p>
+    <h3>How it works</h3>
+    <ol>
+      <li><b>Budget this week</b> comes from the people. Breakfast $0.50, lunch $1, dinner $1 a person. Breakfast and lunch are Monday to Friday, dinner Monday to Saturday.</li>
+      <li><b>People this week.</b> The kitchen types how many eat at each meal: one number each, or day by day.</li>
+      <li><b>🛒 Grocery payment.</b> The vendor adds up the week's order and sends one bill. It goes in with the vendor, bill date, amount, and whether it's paid yet.</li>
+      <li><b>💵 Cash advance.</b> About $100 a week for supplies, new pans, seasoning the grocer doesn't have, and so on. You give it; the kitchen adds each thing it buys (type, amount in US$, receipt or not); then it taps <b>Hand in receipts</b> with the cash left; you check it and tap <b>Checked</b>. Types: Food, Water, Gas, Supplies, Transport / delivery, Other.</li>
+      <li><b>🌍 Foreigner food Wednesday.</b> New dishes not on the usual rota, which often need new or pricier ingredients. Its own list, separate from the cash advance, because it's often bought by whoever is cooking it: what, who bought it, amount and receipt. The <b>Include in budget</b> tick at the top of Spending decides whether it counts (off for now, while we're trying new meals).</li>
+      <li><b>👩‍🍳 Cook's pay.</b> $180 a month, spread over the month: each day counts $180 ÷ the days in that month, so a week takes its share (about $42) and a week across two months takes a part of each. Nobody types it. The <b>Include in budget</b> tick at the top of Spending decides whether it counts (off to start with).</li>
+      <li><b>🧾 Other expenses.</b> Kitchen spending that wasn't from the cash advance (paid by the office, delivery, someone else). Same types as the advance, plus "paid how or by whom". These count towards the budget.</li>
+    </ol>
+    <p>The week picker at the top opens on this week. Pick any earlier week (or next week) from the list, or use ‹ ›.</p>
+    <p>Everything is typed in US dollars. For a receipt in riel the hint says to divide by 4,000.</p>
+    <p>No money in here: all the kitchen's money comes in through the office.</p>
+    <p>Use <b>Viewing as</b> at the top of the screen to switch between the kitchen's side and yours.</p>
+    <h3>Questions</h3>
+    <ol>
+      <li>Who gives the advance and checks the receipts: you, or the Finances office?</li>
+      <li>Is the vendor bill paid by the office, so the kitchen only types it in, or does the kitchen pay it?</li>
+      <li>If an advance isn't closed by the end of the week, should it carry on into the next week?</li>
+    </ol>
+    <p class="conv">Nothing here is saved. Names and amounts are made up.</p>
+  </aside>
+</div>
+
+<script>
+{
+const RATE = 4000; // only shown as a hint: everything is typed in US$
+// Days each meal is cooked (0 = Mon). No breakfast or lunch on Sat/Sun; dinner Mon–Sat.
+const MEALS = [{id:'b',name:'Breakfast',price:.5,days:[0,1,2,3,4]},{id:'l',name:'Lunch',price:1,days:[0,1,2,3,4]},{id:'d',name:'Dinner',price:1,days:[0,1,2,3,4,5]}];
+const served = (m,i)=>MEALS.find(x=>x.id===m).days.includes(+i);
+const DAYS = ['Mon','Tue','Wed','Thu','Fri','Sat','Sun'];
+const ADV_CATS = [['food','Food'],['water','Water'],['gas','Gas'],['supplies','Supplies'],['transport','Transport / delivery'],['other','Other']];
+const VENDOR = 'Sokun Fresh Market';
+const W1 = new Date('2025-12-29T12:00'); // Monday of week 1 (the week holding 1 Jan 2026)
+const TODAY = '2026-11-30';
+const INC = {cook:false, ff:false}; // "Include in budget" ticks — a setting, the same for every week
+const COOK_MONTH = 180; // the cook's pay a month, spread over the month day by day
+const THIS_WK = 49; // the week holding TODAY (30 Nov 2026) — in the app this comes from the phone's date
+// "16–22 Nov", or "30 Nov – 6 Dec" across two months
+const span = w=>{const a=dayOf(w,0),z=dayOf(w,6);return a.getMonth()===z.getMonth()?`${a.getDate()}–${fmt(z)}`:`${fmt(a)} – ${fmt(z)}`};
+const flat = (b,l,d)=>({b,l,d,byDay:null});
+const item = (id,date,cat,amt,memo,rec)=>({id,date,cat,amt,memo,rec:!!rec});
+const S = {
+  wk:THIS_WK, role:'kitchen', ffDish:{48:'Indian chickpea curry',49:'Mexican tacos'}, ffOpen:false,
+  other:{48:[{id:20,date:'2026-11-26',cat:'transport',memo:'Delivery of the rice',where:'Paid by the office',amt:6,rec:true}],49:[]}, otherOpen:false, otherCat:'food',
+  ff:{48:[{id:8,date:'2026-11-25',who:'Hannah',memo:'Chickpeas, garam masala, naan flour',amt:24,rec:true}],
+      49:[{id:9,date:'2026-11-30',who:'Ben',memo:'Tortillas, avocados, limes',amt:14.5,rec:true}]}, err:'', nextId:100, cat:'food', billOpen:false,
+  heads:{48:{b:52,l:64,d:58,byDay:null}, 49:flat(55,68,60)},
+  bills:{48:[{id:1,vendor:VENDOR,date:'2026-11-28',amt:512.40,paid:true}], 49:[]},
+  adv:{
+    48:{amt:100,given:'2026-11-23',by:'Uriah',status:'closed',back:9.5,checked:'2026-11-29',
+        items:[item(2,'2026-11-24','food',18,'Fish sauce, star anise',1),item(3,'2026-11-25','supplies',45,'Large frying pan',1),item(4,'2026-11-27','transport',8,'Tuk-tuk from the market',1),item(7,'2026-11-27','gas',19.5,'Gas tank',1)]},
+    49:{amt:100,given:'2026-11-30',by:'Uriah',status:'out',back:null,
+        items:[item(5,'2026-11-30','water',21,'Drinking water, 6 bottles',1),item(6,'2026-11-30','food',10,'Lemongrass, galangal',0)]}
+  }
+};
+const $ = s=>document.querySelector(s);
+const esc = s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const usd = n=>'$'+n.toLocaleString('en-US',{minimumFractionDigits:n%1?2:0,maximumFractionDigits:2});
+const dayOf = (wk,i)=>{const d=new Date(W1);d.setDate(d.getDate()+(wk-1)*7+i);return d};
+const iso = d=>d.toISOString().slice(0,10);
+const fmt = d=>d.toLocaleDateString('en-GB',{day:'numeric',month:'short'});
+
+function heads(){
+  if(!S.heads[S.wk]){const prev=S.heads[S.wk-1]; S.heads[S.wk]=prev?JSON.parse(JSON.stringify(prev)):flat(0,0,0);}
+  return S.heads[S.wk];
+}
+function count(h,m,i){if(!served(m,i))return 0;return h.byDay?(+h.byDay[i][m]||0):(+h[m]||0)}
+function budget(h){
+  const per=MEALS.map(m=>{let n=0;for(let i=0;i<7;i++)n+=count(h,m.id,i);return {m,n,cost:n*m.price}});
+  return {per,total:per.reduce((a,x)=>a+x.cost,0)};
+}
+
+function headsHtml(h){
+  const flatRows = MEALS.map(m=>`<div class="meal"><div class="lab"><b>${m.name}</b><small>${usd(m.price)} a person · × ${m.days.length} days (${DAYS[m.days[0]]}–${DAYS[m.days[m.days.length-1]]})</small></div>
+    <div class="step"><button type="button" data-step="${m.id}|-1" aria-label="One fewer at ${m.name}">−</button><input id="h_${m.id}" inputmode="numeric" data-head="${m.id}" value="${h[m.id]}" aria-label="People at ${m.name}"><button type="button" data-step="${m.id}|1" aria-label="One more at ${m.name}">＋</button></div></div>`).join('');
+  const grid = !h.byDay ? '' : `<div class="gridw"><table class="grid"><thead><tr><th></th>${MEALS.map(m=>`<th>${m.name}</th>`).join('')}</tr></thead><tbody>
+    ${DAYS.map((d,i)=>`<tr class="${iso(dayOf(S.wk,i))===TODAY?'today':''}"><td>${d} ${dayOf(S.wk,i).getDate()}</td>${MEALS.map(m=>served(m.id,i)?`<td><input inputmode="numeric" data-cell="${i}|${m.id}" value="${h.byDay[i][m.id]}" aria-label="${m.name} ${d}"></td>`:'<td class="conv" title="Not cooked">—</td>').join('')}</tr>`).join('')}
+  </tbody></table></div>`;
+  return `<div class="sec"><h2><span>1</span>People this week</h2>
+    <p class="hint">How many eat at each meal. ${h.byDay?'Type each day.':'The same number every day.'}</p>
+    ${h.byDay?grid:flatRows}
+    <button type="button" class="toggle" id="byDay">${h.byDay?'← Same number every day':'Numbers change by day →'}</button></div>`;
+}
+function resultHtml(B){
+  return `<div class="result"><small>Budget this week</small><div class="n">${usd(B.total)}</div>
+    <div class="sum">${B.per.map(x=>`<span>${x.m.name}</span><span>${x.n.toLocaleString()} meals × ${usd(x.m.price)}</span><span>${usd(x.cost)}</span>`).join('')}</div></div>`;
+}
+
+function advSpent(a){return a?a.items.reduce((s,x)=>s+x.amt,0):0}
+// Foreigner food Wednesday is listed but never counted against the budget.
+function spentOf(){const bs=S.bills[S.wk]||[], a=S.adv[S.wk];
+  const bills=bs.reduce((s,b)=>s+b.amt,0), cash=advSpent(a), other=(S.other[S.wk]||[]).reduce((s,x)=>s+x.amt,0);
+  const ff=(S.ff[S.wk]||[]).reduce((s,x)=>s+x.amt,0);
+  return {bills,cash,other,ff,cook:cookShare(S.wk).total}}
+
+function sumHtml(B){
+  const sp=spentOf(), spent=sp.bills+sp.cash+sp.other+(INC.cook?sp.cook:0)+(INC.ff?sp.ff:0), left=B.total-spent, pct=B.total?Math.min(100,spent/B.total*100):0;
+  const todayIdx=DAYS.findIndex((d,i)=>iso(dayOf(S.wk,i))===TODAY);
+  const gone=todayIdx<0?(iso(dayOf(S.wk,0))<TODAY?7:0):todayIdx+1;
+  return `<div id="sumBox"><div class="bar" role="img" aria-label="${Math.round(pct)}% of the week's budget spent"><i class="${spent>B.total?'over':''}" style="width:${pct}%"></i><s style="left:${gone/7*100}%"></s></div>
+    <div class="three"><div><small>Spent</small><b>${usd(spent)}</b></div>
+      <div class="left ${left<0?'over':''}"><small>${left<0?'Over by':'Left'}</small><b>${usd(Math.abs(left))}</b></div>
+      <div><small>Budget</small><b>${usd(B.total)}</b></div></div>
+    <p class="conv">👩‍🍳 Cook ${usd(sp.cook)}${INC.cook?'':' (not counted)'} · 🛒 Groceries ${usd(sp.bills)} · 💵 Cash spent ${usd(sp.cash)} · 🧾 Other ${usd(sp.other)}${sp.ff?` · 🌍 Foreigner food ${usd(sp.ff)}${INC.ff?'':' (not counted)'}`:''}${(S.bills[S.wk]||[]).length?'':' · the grocery bill isn’t in yet'}</p></div>`;
+}
+
+function billsHtml(){
+  const bs=S.bills[S.wk]||[], tot=bs.reduce((s,b)=>s+b.amt,0);
+  return `<div class="part"><div class="ph"><h3>🛒 Grocery payment</h3><b>${usd(tot)}</b></div><div class="pb">
+    ${bs.map(b=>`<div class="ent" style="border:0;padding:0"><div>${esc(b.vendor)}<div class="m">Bill of ${fmt(new Date(b.date+'T12:00'))} · <button type="button" class="pill ${b.paid?'ok':'wait'}" style="border:0" data-paid="${b.id}">${b.paid?'✓ Paid':'Not paid yet'}</button></div></div>
+      <div><div class="a out">−${usd(b.amt)}</div><button type="button" class="del" data-delbill="${b.id}">Delete</button></div></div>`).join('')}
+    ${S.billOpen?`<form id="billF" novalidate style="display:grid;gap:8px">
+      <label>Vendor<input id="bV" value="${esc(bs[0]?.vendor||VENDOR)}" maxlength="60"></label>
+      <div class="two"><label>Bill date<input id="bD" type="date" value="${iso(dayOf(S.wk,5))}"></label><label>Total $<input id="bA" inputmode="decimal" placeholder="0.00"></label></div>
+      <label class="chk"><input type="checkbox" id="bP"> Already paid</label>
+      ${S.err?`<p class="warn">${S.err}</p>`:''}
+      <div class="two"><button class="btn ghost" type="button" id="billX">Cancel</button><button class="btn" type="submit">Save bill</button></div></form>`
+    :`<button type="button" class="btn ghost" id="billOpen">＋ ${bs.length?'Add another bill':'Add this week’s grocery bill'}</button>`}
+    <p class="conv">The vendor adds up the week's order and sends one bill.</p></div></div>`;
+}
+
+function advHtml(){
+  const a=S.adv[S.wk], fin=S.role==='finance';
+  if(!a) return `<div class="part"><div class="ph"><h3>💵 Cash advance</h3><span class="pill wait">None yet</span></div><div class="pb">
+    ${fin?`<form id="giveF" novalidate style="display:grid;gap:8px"><label>Give the kitchen $<input id="gA" inputmode="decimal" value="100"></label>
+      <button class="btn" type="submit">Give cash advance</button></form>`
+    :`<p class="conv">No advance for this week yet. It shows here once it's given.</p>`}</div></div>`;
+  const spent=advSpent(a), left=a.amt-spent, noRec=a.items.filter(x=>!x.rec).length, open=a.status==='out';
+  const pill={out:['wait','Kitchen has it'],handed:['wait','Receipts handed in'],closed:['ok','Checked ✓']}[a.status];
+  const diff=a.back==null?0:Math.round((left-a.back)*100)/100, diffTxt=diff?` <span class="warn">${usd(Math.abs(diff))} ${diff>0?'short':'over'}</span>`:'';
+  let foot='';
+  if(open&&!fin) foot=`<form id="handF" novalidate class="handF"><label>Cash giving back $<input id="hB" inputmode="decimal" value="${Math.max(0,Math.round(left*100)/100)}"></label>
+      <button class="btn" type="submit">Hand in receipts</button></form>`;
+  if(open&&!fin&&noRec) foot=`<p class="warn">${noRec} without a receipt.</p>`+foot;
+  if(a.status==='handed') foot=`<p class="conv">${usd(a.back)} cash and ${a.items.length} receipts handed in.${diffTxt||' It adds up.'}</p>
+      ${fin?`<div class="two"><button class="btn ghost" type="button" id="reopenAdv">Send back</button><button class="btn" type="button" id="closeAdv">✓ Checked</button></div>`:''}`;
+  if(a.status==='closed') foot=`<p class="conv">Checked ${fmt(new Date(a.checked+'T12:00'))} · ${usd(a.back)} cash came back.${diffTxt}</p>`;
+  return `<div class="part"><div class="ph"><h3>💵 Cash advance</h3><span class="pill ${pill[0]}">${pill[1]}</span></div><div class="pb">
+    <div class="advLine"><span><b>${usd(a.amt)}</b> given</span><span><b>${usd(spent)}</b> spent</span><span><b style="color:var(${left<0?'--out':'--in'})">${usd(left)}</b> left</span></div>
+    ${open&&!fin?`<form id="itemF" novalidate class="itemF">
+      <div class="chips">${ADV_CATS.map(([id,n])=>`<button type="button" data-cat="${id}" class="${S.cat===id?'on':''}">${n}</button>`).join('')}</div>
+      <div class="amt"><input id="iA" inputmode="decimal" placeholder="$ amount" aria-label="Amount in US dollars"><input id="iM" maxlength="80" placeholder="What (optional)" aria-label="What did you buy"></div>
+      <div class="conv">In US$. Receipt in riel? Divide by ${RATE.toLocaleString()} (40,000 ៛ = $10).</div>
+      <label class="chk"><input type="checkbox" id="iR" checked> Got a receipt</label>
+      ${S.err?`<p class="warn">${S.err}</p>`:''}
+      <button class="go" type="submit">Add</button></form>`:''}
+    <div>${a.items.slice().reverse().map(x=>`<div class="ent"><div>${ADV_CATS.find(c=>c[0]===x.cat)[1]}${x.memo?` · ${esc(x.memo)}`:''}<div class="m">${fmt(new Date(x.date+'T12:00'))}${x.rec?'':' · <span class="warn">no receipt</span>'}</div></div>
+      <div><div class="a out">−${usd(x.amt)}</div>${open&&!fin?`<button type="button" class="del" data-delitem="${x.id}">Delete</button>`:''}</div></div>`).join('')}</div>
+    ${foot}</div></div>`;
+}
+
+function ffHtml(){
+  const it=S.ff[S.wk]||[], tot=spentOf().ff, wed=dayOf(S.wk,2), fin=S.role==='finance';
+  return `<div class="part ff"><div class="ph"><h3>🌍 Foreigner food Wednesday</h3><b>${usd(tot)}</b></div><div class="pb">
+    <label>Dish on ${fmt(wed)}<input id="ffDish" maxlength="60" value="${esc(S.ffDish[S.wk]||'')}" placeholder="e.g. Mexican tacos"></label>
+    <div>${it.slice().reverse().map(x=>`<div class="ent"><div>${esc(x.memo||'—')}<div class="m">${fmt(new Date(x.date+'T12:00'))} · bought by ${esc(x.who)}${x.rec?'':' · <span class="warn">no receipt</span>'}</div></div>
+      <div><div class="a">${usd(x.amt)}</div><button type="button" class="del" data-delff="${x.id}">Delete</button></div></div>`).join('')}
+      ${!it.length?'<p class="conv">Nothing bought for it yet.</p>':''}</div>
+    ${S.ffOpen?`<form id="ffF" novalidate class="itemF">
+      <div class="amt"><input id="fA" inputmode="decimal" placeholder="$ amount" aria-label="Amount in US dollars"><input id="fW" maxlength="40" placeholder="Bought by" aria-label="Bought by"></div>
+      <input id="fM" maxlength="80" placeholder="What (e.g. cheese, tortillas)" aria-label="What was bought">
+      <label class="chk"><input type="checkbox" id="fR" checked> Got a receipt</label>
+      ${S.err?`<p class="warn">${S.err}</p>`:''}
+      <div class="two"><button class="btn ghost" type="button" id="ffX">Cancel</button><button class="btn" type="submit">Add</button></div></form>`
+    :`<button type="button" class="btn ghost" id="ffOpen">＋ Add a foreigner food expense</button>`}
+    <p class="conv">Separate from the cash advance: often bought by whoever is cooking it.</p></div></div>`;
+}
+/* The cook's monthly pay, spread over the month: each day of the week carries the month's pay ÷ the days in that
+   month, so a week across two months takes a part of each, and the four or five weeks of a month add up to $180. */
+function cookShare(w){
+  const parts={};
+  for(let i=0;i<7;i++){const d=dayOf(w,i), key=d.getFullYear()+'-'+d.getMonth(), inMonth=new Date(d.getFullYear(),d.getMonth()+1,0).getDate();
+    (parts[key]=parts[key]||{name:d.toLocaleDateString('en-GB',{month:'long'}),days:0,inMonth,amt:0}); parts[key].days++; parts[key].amt+=COOK_MONTH/inMonth;}
+  const list=Object.values(parts).map(p=>({...p,amt:Math.round(p.amt*100)/100}));
+  return {list,total:Math.round(list.reduce((s,p)=>s+p.amt,0)*100)/100};
+}
+function incHtml(){
+  const box=(k,n)=>`<label><input type="checkbox" data-inc="${k}" ${INC[k]?'checked':''}> ${n}</label>`;
+  return `<div class="incRow"><span>Include in budget:</span>${box('cook','👩‍🍳 Cook\'s pay')}${box('ff','🌍 Foreigner food')}</div>`;
+}
+function cookHtml(){
+  const C=cookShare(S.wk);
+  return `<div class="part"><details class="cook"><summary class="ph"><h3>👩‍🍳 Cook's pay</h3><b>${usd(C.total)} <span class="chev" aria-hidden="true">▸</span></b></summary><div class="pb">
+    ${C.list.map(p=>`<div class="ent"><div>${p.name}<div class="m">${p.days} of ${p.inMonth} days · ${usd(COOK_MONTH)} a month</div></div><div class="a out">−${usd(p.amt)}</div></div>`).join('')}
+    <p class="conv">${usd(COOK_MONTH)} a month, spread day by day.</p></div></details></div>`;
+}
+function otherHtml(){
+  const it=S.other[S.wk]||[], tot=it.reduce((s,x)=>s+x.amt,0), kitchen=S.role==='kitchen';
+  return `<div class="part"><div class="ph"><h3>🧾 Other expenses</h3><b>${usd(tot)}</b></div><div class="pb">
+    <div>${it.slice().reverse().map(x=>`<div class="ent"><div>${ADV_CATS.find(c=>c[0]===x.cat)[1]}${x.memo?` · ${esc(x.memo)}`:''}<div class="m">${fmt(new Date(x.date+'T12:00'))}${x.where?` · ${esc(x.where)}`:''}${x.rec?'':' · <span class="warn">no receipt</span>'}</div></div>
+      <div><div class="a out">−${usd(x.amt)}</div>${kitchen?`<button type="button" class="del" data-delother="${x.id}">Delete</button>`:''}</div></div>`).join('')||'<p class="conv">Nothing else this week.</p>'}</div>
+    ${!kitchen?'':S.otherOpen?`<form id="otherF" novalidate class="itemF">
+      <div class="chips">${ADV_CATS.map(([id,n])=>`<button type="button" data-ocat="${id}" class="${S.otherCat===id?'on':''}">${n}</button>`).join('')}</div>
+      <div class="amt"><input id="oA" inputmode="decimal" placeholder="$ amount" aria-label="Amount in US dollars"><input id="oM" maxlength="80" placeholder="What (optional)" aria-label="What was bought"></div>
+      <input id="oW" maxlength="60" placeholder="Paid how or by whom (optional)" aria-label="Paid how or by whom">
+      <div class="conv">In US$. Receipt in riel? Divide by ${RATE.toLocaleString()} (40,000 ៛ = $10).</div>
+      <label class="chk"><input type="checkbox" id="oR" checked> Got a receipt</label>
+      <div class="two"><button class="btn ghost" type="button" id="otherX">Cancel</button><button class="btn" type="submit">Add</button></div></form>`
+    :`<button type="button" class="btn ghost" id="otherOpen">＋ Add an other expense</button>`}
+    <p class="conv">Kitchen expenses not paid from the cash advance. These count towards the budget.</p></div></div>`;
+}
+function render(){
+  const h=heads(), B=budget(h), mon=dayOf(S.wk,0), sun=dayOf(S.wk,6);
+  $('#app').innerHTML=`<div class="top"><button class="back" type="button">← Our tools</button>
+    <h1>Kitchen Finance</h1><div class="sub">🍲 Culinary · Siem Reap</div>
+    <div class="week"><button type="button" data-wk="-1" aria-label="Last week">‹</button>
+      <select id="wkSel" aria-label="Which week">${Array.from({length:THIS_WK+1},(_,i)=>THIS_WK+1-i).map(w=>`<option value="${w}" ${w===S.wk?'selected':''}>${w===THIS_WK?'This week':w===THIS_WK+1?'Next week':'Week '+w} · ${span(w)}</option>`).join('')}</select>
+      <button type="button" data-wk="1" aria-label="Next week" ${S.wk>=THIS_WK+1?'disabled':''}>›</button></div>
+    ${S.wk!==THIS_WK?`<button type="button" class="thisWk" id="thisWk">← Back to this week</button>`:''}</div>
+    <div class="role">Viewing as <button type="button" data-role="kitchen" class="${S.role==='kitchen'?'on':''}">Kitchen</button><button type="button" data-role="finance" class="${S.role==='finance'?'on':''}">Finance (you)</button></div>
+    <div class="lead">${resultHtml(B)}</div>${headsHtml(h)}
+    <div class="sec"><h2><span>2</span>Spending</h2>${incHtml()}${sumHtml(B)}${cookHtml()}${billsHtml()}${advHtml()}${ffHtml()}${otherHtml()}</div>
+    <div class="sample">Sample numbers — made up for the draft. A new week starts from last week's people.</div>`;
+  bindForms();
+}
+function refreshBudget(){const B=budget(heads());$('.result').outerHTML=resultHtml(B);$('#sumBox').outerHTML=sumHtml(B);}
+const num=id=>parseFloat(($(id)||{}).value);
+// Show the problem in the form itself, without redrawing (so nothing typed is lost).
+const fail=(msg,focus)=>{const el=$(focus),f=el&&el.closest('form');if(!f)return;let w=f.querySelector('.warn.formErr');
+  if(!w){w=document.createElement('p');w.className='warn formErr';f.insertBefore(w,f.querySelector('button[type=submit]')?.closest('.two')||f.querySelector('button[type=submit]'));}
+  w.textContent=msg;el.focus();};
+
+function bindForms(){
+  const a=S.adv[S.wk];
+  if($('#itemF')) $('#itemF').onsubmit=e=>{e.preventDefault();const raw=num('#iA');
+    if(!(raw>0))return fail('Type an amount above zero.','#iA');S.err='';
+    a.items.push(item(S.nextId++,S.wk===THIS_WK?TODAY:iso(dayOf(S.wk,0)),S.cat,Math.round(raw*100)/100,$('#iM').value.trim(),$('#iR').checked));render();};
+  if($('#ffF')) $('#ffF').onsubmit=e=>{e.preventDefault();const v=num('#fA'),who=$('#fW').value.trim();
+    if(!(v>0))return fail('Type an amount above zero.','#fA');if(!who)return fail('Say who bought it.','#fW');S.err='';
+    (S.ff[S.wk]=S.ff[S.wk]||[]).push({id:S.nextId++,date:S.wk===THIS_WK?TODAY:iso(dayOf(S.wk,2)),who,memo:$('#fM').value.trim(),amt:Math.round(v*100)/100,rec:$('#fR').checked});S.ffOpen=false;render();};
+  if($('#handF')) $('#handF').onsubmit=e=>{e.preventDefault();const b=num('#hB');
+    if(!(b>=0))return fail('Type the cash you’re giving back (0 if none).','#hB');S.err='';a.back=b;a.status='handed';render();};
+  if($('#giveF')) $('#giveF').onsubmit=e=>{e.preventDefault();const v=num('#gA');
+    if(!(v>0))return fail('Type an amount above zero.','#gA');S.err='';S.adv[S.wk]={amt:v,given:S.wk===THIS_WK?TODAY:iso(dayOf(S.wk,0)),by:'Uriah',status:'out',back:null,items:[]};render();};
+  if($('#otherF')) $('#otherF').onsubmit=e=>{e.preventDefault();const v=num('#oA');
+    if(!(v>0))return fail('Type an amount above zero.','#oA');
+    (S.other[S.wk]=S.other[S.wk]||[]).push({id:S.nextId++,date:S.wk===THIS_WK?TODAY:iso(dayOf(S.wk,0)),cat:S.otherCat,memo:$('#oM').value.trim(),where:$('#oW').value.trim(),amt:Math.round(v*100)/100,rec:$('#oR').checked});S.otherOpen=false;render();};
+  if($('#billF')) $('#billF').onsubmit=e=>{e.preventDefault();const v=num('#bA');
+    if(!(v>0))return fail('Type the bill’s total.','#bA');S.err='';
+    (S.bills[S.wk]=S.bills[S.wk]||[]).push({id:S.nextId++,vendor:$('#bV').value.trim()||VENDOR,date:$('#bD').value||iso(dayOf(S.wk,5)),amt:v,paid:$('#bP').checked});S.billOpen=false;render();};
+}
+
+const sure=(t,go)=>{if(t.dataset.sure)go();else{t.dataset.sure=1;t.textContent='Tap again to delete';t.style.color='var(--out)';}};
+document.addEventListener('click',e=>{
+  const t=e.target.closest('button');if(!t||!$('#app').contains(t))return;
+  const h=heads(), a=S.adv[S.wk];
+  if(t.dataset.wk||t.id==='thisWk'){S.wk=t.id==='thisWk'?THIS_WK:Math.max(1,Math.min(THIS_WK+1,S.wk+ +t.dataset.wk));S.otherOpen=false;S.err='';S.billOpen=false;S.ffOpen=false;render();}
+  else if(t.dataset.role){S.role=t.dataset.role;S.err='';render();}
+  else if(t.dataset.step){const [m,d]=t.dataset.step.split('|');h[m]=Math.max(0,(+h[m]||0)+ +d);$('#h_'+m).value=h[m];refreshBudget();}
+  else if(t.id==='byDay'){
+    if(h.byDay){const avg=m=>{const ds=MEALS.find(x=>x.id===m).days;return Math.round(ds.reduce((s,i)=>s+(+h.byDay[i][m]||0),0)/ds.length)};MEALS.forEach(x=>h[x.id]=avg(x.id));h.byDay=null;}
+    else h.byDay=DAYS.map(()=>({b:h.b,l:h.l,d:h.d}));
+    render();}
+  else if(t.dataset.cat){S.cat=t.dataset.cat;document.querySelectorAll('[data-cat]').forEach(b=>b.classList.toggle('on',b===t));}
+  else if(t.id==='billOpen'){S.billOpen=true;S.err='';render();$('#bA').focus();}
+  else if(t.id==='billX'){S.billOpen=false;S.err='';render();}
+  else if(t.dataset.paid){const b=S.bills[S.wk].find(x=>x.id==t.dataset.paid);b.paid=!b.paid;render();}
+  else if(t.dataset.delbill)sure(t,()=>{S.bills[S.wk]=S.bills[S.wk].filter(x=>x.id!=t.dataset.delbill);render();});
+  else if(t.dataset.delitem)sure(t,()=>{a.items=a.items.filter(x=>x.id!=t.dataset.delitem);render();});
+  else if(t.id==='ffOpen'){S.ffOpen=true;S.err='';render();$('#fA').focus();}
+  else if(t.id==='ffX'){S.ffOpen=false;S.err='';render();}
+  else if(t.dataset.delff)sure(t,()=>{S.ff[S.wk]=S.ff[S.wk].filter(x=>x.id!=t.dataset.delff);render();});
+  else if(t.id==='otherOpen'){S.otherOpen=true;render();$('#oA').focus();}
+  else if(t.id==='otherX'){S.otherOpen=false;render();}
+  else if(t.dataset.ocat){S.otherCat=t.dataset.ocat;document.querySelectorAll('[data-ocat]').forEach(b=>b.classList.toggle('on',b===t));}
+  else if(t.dataset.delother)sure(t,()=>{S.other[S.wk]=S.other[S.wk].filter(x=>x.id!=t.dataset.delother);render();});
+  else if(t.id==='closeAdv'){a.status='closed';a.checked=TODAY;render();}
+  else if(t.id==='reopenAdv'){a.status='out';a.back=null;render();}
+});
+document.addEventListener('change',e=>{if(e.target.dataset.inc){INC[e.target.dataset.inc]=e.target.checked;render();return;}if(e.target.id==='wkSel'){S.wk=+e.target.value;S.err='';S.billOpen=false;S.ffOpen=false;S.otherOpen=false;render();}});
+document.addEventListener('input',e=>{
+  if(e.target.id==='ffDish'){S.ffDish[S.wk]=e.target.value;return;}
+  const t=e.target,h=heads(),v=Math.max(0,parseInt(t.value,10)||0);
+  if(t.dataset.head){h[t.dataset.head]=v;refreshBudget();}
+  if(t.dataset.cell){const [i,m]=t.dataset.cell.split('|');h.byDay[i][m]=v;refreshBudget();}
+});
+render();
+}
+</script>
