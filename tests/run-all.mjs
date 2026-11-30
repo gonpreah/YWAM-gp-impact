@@ -17,6 +17,7 @@ const HERE = path.dirname(fileURLToPath(import.meta.url));
 
 const SERVER = [
   'test-support-share.mjs',  // support raising: one tracker for a husband and wife — nothing shared until the other says yes, both change one list, each keeps a copy on stopping
+  'test-socials.mjs',        // GP Media's socials: followers from Facebook, Instagram and YouTube, a stand-in for Meta and Google; tokens never sent
   'test-worship.mjs',        // the Worship rota: who makes it, drafts hidden until published, cleaned weeks, its numbers as tool:worship rows never over a typed one
   'test-tests.mjs',          // Tests: the fivefold gifts are scored on the server; the couple check-up is only ever sent to the two partners and their counsellor
   'test-library-club.mjs',   // the Library, read together: book of the month, plans, notes, sharing only with a yes, recommendations, who may give a plan
@@ -36,6 +37,9 @@ const SERVER = [
   'test-library-audio.mjs', // recording the Library by hand (scripts/record-library-audio.mjs, Azure stood in): each screen's words, only what changed, the key never printed, upload; audio.js / libAudioIndex read-only
   'test-firstrun.mjs',   // empty / junk / ragged store, malformed requests
   'test-boot.mjs',       // getMyBoot: one call per page open
+  'test-access-fixes.mjs',
+  'test-access-fixes-2.mjs',  // the access audit's smaller items (Nov 2026)  // the access audit's fixes and where someone serves (Nov 2026)
+  'test-login-burst.mjs',  // the sign-in limit holds against a burst of guesses (access audit, Nov 2026)
   'test-week-auth.mjs',  // weekly health: anonymity + mentor visibility
   'test-okr-auth.mjs',   // OKR writes stay inside your campus + department
   'test-okr-easy.mjs',   // (was the OKR editor) the OKR pages are gone from the page's code and its words; the stored objectives and their handlers stay

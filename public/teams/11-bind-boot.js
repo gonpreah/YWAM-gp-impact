@@ -574,6 +574,7 @@ function bindAway(){
   bindKmReview_();
   bindBoardReport_();
   bindReport_();   // the quarterly report, ministry by ministry (29-report.js)
+  if(typeof bindSoc_==='function') bindSoc_();   // GP Media's Our socials (31-today.js)
   var mct=document.getElementById('mmCoreToggle'); if(mct) mct.onclick=function(){ var k=mct.getAttribute('data-mmcore'); S.mmAllNums=S.mmAllNums||{}; S.mmAllNums[k]=!S.mmAllNums[k]; S.kpiAutoKey=''; render(); };   // phase one: the core numbers, or all of them for this visit (leaders)
   if(typeof mmPlanAfter_==='function') mmPlanAfter_();   // Our plan: a section asked for from elsewhere is scrolled to, once
   bindToday_();   // My Ministry → Today: tap counters, streak, win of the day, the Friday wrap (31-today.js)
@@ -1895,10 +1896,6 @@ function bind(){
     var payload={
       name:document.getElementById('p_name').value.trim(),
       email:document.getElementById('p_email').value.trim(),
-      campus:document.getElementById('p_campus').value,
-      dept:document.getElementById('p_dept').value,
-      ministry:minSelValue_('p_ministry','p_dept').ministry,
-      ministries:[].map.call(document.querySelectorAll('[data-pmin]:checked'), function(c){ return c.getAttribute('data-pmin'); }),
       role:document.getElementById('p_role').value.trim(),
       staffType:document.getElementById('p_type').value,
       sex:(document.getElementById('p_sex')||{}).value||'',
@@ -1908,7 +1905,12 @@ function bind(){
       joined:document.getElementById('p_joined').value.trim(),
       debt:S.profile&&S.profile.debt?true:false
     };
-    var pk=minSelValue_('p_ministry','p_dept'); if(pk.cdKind!==undefined) payload.cdKind=pk.cdKind;
+    if(document.getElementById('p_dept')){   // only while setting up — afterwards an admin or the structure sets it (profPlaceLocked_)
+      payload.campus=document.getElementById('p_campus').value; payload.dept=document.getElementById('p_dept').value;
+      payload.ministry=minSelValue_('p_ministry','p_dept').ministry;
+      payload.ministries=[].map.call(document.querySelectorAll('[data-pmin]:checked'), function(c){ return c.getAttribute('data-pmin'); });
+      var pk=minSelValue_('p_ministry','p_dept'); if(pk.cdKind!==undefined) payload.cdKind=pk.cdKind;
+    }
     sp.disabled=true; sp.textContent=t('Saving…');
     run('updateProfile',[S.auth.user,S.auth.pin,payload],function(d){
       if(d.ok){

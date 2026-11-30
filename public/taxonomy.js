@@ -122,11 +122,18 @@ var CORE_METRICS = {
   'Leadership Development|Church Partnerships': ['Partner Churches Supported', 'Combined Congregation Attendance', 'Salvations'],
   'Skills Training|Hospitality': ['Guests Welcomed', 'Trainees in Track', 'Training Hours Delivered'],
   'Skills Training|Technical': ['Projects Completed', 'Trainees in Track', 'Training Hours Delivered'],
-  'Skills Training|Culinary': ['People Cooked For', 'Trainees in Track', 'Training Hours Delivered']
+  'Skills Training|Culinary': ['People Cooked For', 'Trainees in Track', 'Training Hours Delivered'],
+  'Leadership Development|Community Night': ['Community Nights Held', 'People Attended', 'Salvations']
 };
+/* A ministry's name as people read it, where it differs from the name the data is kept under (Nov 2026, Andrew: "change
+   Worship to GP Music"). The key stays 'Worship' — its numbers, people, rota, rocks and tasks are all kept under it —
+   and t() shows the new name everywhere a ministry is named. */
+var MIN_DISPLAY = { 'Worship': 'GP Music' };
 function coreMetricsFor(dept, ministry) { var l = CORE_METRICS[dept + '|' + ministry]; return l ? l.slice() : null; }
 
+var SOCIAL_AUTO = {};   // campus → GP Media's followers that come in by themselves (the boot's socialAuto)
 function autoMetricsFor(campus, dept, ministry) {
+  if (dept === 'Youth Education' && ministry === 'GP Media') return (SOCIAL_AUTO[campus] || []).slice();   // the followers its socials brought in (set from the boot; teams/31-today.js "Our socials")
   if (dept === 'Youth Education' && ministry === 'Worship') return WORSHIP_AUTO_METRICS.slice();
   if (dept === 'Youth Education' && ministry === 'Intercession') return ICP_AUTO_METRICS.slice();
   var sc = schoolToolFor(dept, ministry);
@@ -181,7 +188,9 @@ function getBaselineDepartments(campusId){
         'Projects in Process','Base Upkeep Score (1-10)'],
       'Culinary': ['Training Hours Delivered','Trainees in Track','People Cooked For',
         'Breakfasts Served','Lunches Served','Dinners Served','New Meals Tried',
-        'Food Taste (1-10)','Food On Time (1-10)','Food On Budget (1-10)']
+        'Food Taste (1-10)','Food On Time (1-10)','Food On Budget (1-10)'],
+      'HR': ["Contracts Signed","Candidates Followed Up","Interviews Held","New Staff Welcomed"],   // Nov 2026, Andrew
+      'Admin': ["Requests Handled","Documents Processed","Visas Processed"]
     },
     'Campus Leadership': {
       'Community Service': BL_COMMON.concat(BL_DEPT_EXTRA),
@@ -214,6 +223,7 @@ function getBaselineDepartments(campusId){
     'People Reached with Gospel','Salvations','Baptisms','People Connected to Local Church'];
   LD['Church Partnerships'] = ['Partner Churches Supported','Churches Being Led',
     'Combined Congregation Attendance','Salvations','Baptisms','New Churches Planted'];
+  LD['Community Night'] = ["Community Nights Held","People Attended","First-Time Guests","Salvations"];   // Nov 2026, Andrew
   /* The community schools differ by campus: Poipet runs GP Education; Siem
      Reap runs Ponlork, LTN and Sry Noi (no GP Education there — Oct 2026). */
   if (campusId === 'siemreap') {
@@ -322,6 +332,7 @@ var MIN_EMOJI = {
   'GPDTS':'\ud83d\udd25', 'DTS':'\ud83d\udd25', 'DBS':'\ud83d\udcd6', 'SMS':'\ud83d\udcf1',
   'BCS':'\ud83d\udcac', 'SOMD':'\ud83c\udf93', 'Evangelism':'\ud83d\udce2', 'Church Partnerships':'\u26ea',
   'Finances':'\ud83d\udcb0', 'Hospitality':'\ud83c\udf3a', 'Technical':'\ud83d\udd27', 'Culinary':'\ud83c\udf72',
+  'Community Night':'\ud83c\udf19', 'HR':'\ud83d\uddc2\ufe0f', 'Admin':'\ud83d\udccb',
   'Community Service':'\ud83e\udd1d', 'Youth Education':'\ud83c\udf1f', 'Leadership Development':'\ud83c\udf31',
   'Skills Training':'\ud83d\udee0\ufe0f', 'Campus Leadership':'\u2726', 'Campus Director':'\u2726'
 };

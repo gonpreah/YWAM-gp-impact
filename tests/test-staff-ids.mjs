@@ -17,7 +17,7 @@ fs.writeFileSync(TMP + '/node_modules/@netlify/blobs/index.js', `
 const mem={}; let writes=0;
 export function getStore(){ return {
   get: async (k)=> (k in mem)?JSON.parse(JSON.stringify(mem[k])):null,
-  setJSON: async (k,v)=>{ writes++; mem[k]=JSON.parse(JSON.stringify(v)); },
+  setJSON: async (k,v)=>{ if (!String(k).startsWith('loginTry:')) writes++; mem[k]=JSON.parse(JSON.stringify(v)); },   // a PIN sign-in's own try counter isn't the staff list (access audit, Nov 2026)
 };}
 export const __mem=mem; export const __writes=()=>writes;
 `);

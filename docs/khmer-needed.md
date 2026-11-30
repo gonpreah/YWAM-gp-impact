@@ -7349,7 +7349,7 @@ A short line under a ministry's Scorecard, and the leader's link beside it.
 - Show all our numbers ({n} more)
 - Back to our core numbers
 
-## 158. Support raising: one tracker for a husband and wife (Nov 2026)
+## 163. Support raising: one tracker for a husband and wife (Nov 2026)
 
 The card at the top of Support raising, and the two phone messages (in api.js PUSH_TEXT).
 
@@ -7374,3 +7374,109 @@ The card at the top of Support raising, and the two phone messages (in api.js PU
 - Your tracker is shared now.
 - Stop sharing? You each keep a copy of the lists as they are now.
 - Take back the ask?
+## 161. Today: the week's numbers any day, for ministries with nothing to count daily (Nov 2026)
+
+- This week’s numbers
+- {n} numbers for the week — enter them any day. Most carry over from last week.
+- Enter this week’s numbers
+- Our numbers here are for the whole week — enter them below any day. Share a win when there is one.
+
+## 162. GP Media: Our socials — followers that come in by themselves (Nov 2026)
+
+The tool page under Our tools, and one line on the Scorecard. Facebook, Instagram, YouTube, TikTok, Netlify and the variable names stay as written.
+
+- Our socials
+- Followers come in by themselves
+- Nothing to read yet — the keys or the channel are not set.
+- That doesn’t look like a YouTube channel. Paste its link or its @name.
+- Could not load our socials.
+- Facebook, Instagram and YouTube followers come in by themselves every morning — nobody types them. TikTok is still typed on the Scorecard.
+- Not connected yet — an admin adds the Facebook page’s key.
+- Comes with the Facebook page, once the Instagram account is linked to it.
+- Not connected yet — an admin adds the YouTube key.
+- Add our channel below.
+- TikTok doesn’t let apps read followers yet — type it on the Scorecard.
+- Our YouTube channel
+- Its link or @name
+- Bringing them in…
+- Bring the numbers in now
+- Last brought in {when}.
+- A number someone typed this week is kept, not replaced.
+- For an admin: how to connect them
+- In Netlify → Site configuration → Environment variables, add:
+- a long-lived Page access token for this campus’s Facebook page (Meta for Developers → Graph API Explorer). Its Instagram must be a business or creator account linked to the page.
+- an API key from Google Cloud with the YouTube Data API v3 turned on.
+- Then redeploy. The keys never go in the app, the chat or the code.
+- Followers on Facebook, Instagram and YouTube come in by themselves from our socials. Enter the rest here.
+
+## 156. The Finances leader opens every ministry (Nov 2026)
+
+The line under a ministry's name on My Ministry for the Finances ministry's leader, and a sentence added under "Ministry
+leader of" in Admin → a person → Edit profile.
+
+| English | Khmer (draft) |
+|---|---|
+| As the Finances leader you can open every ministry on your campus | ក្នុងនាមជាអ្នកដឹកនាំផ្នែកហិរញ្ញវត្ថុ អ្នកអាចបើកកិច្ចការបម្រើទាំងអស់នៅសាខារបស់អ្នក |
+| The Finances leader can also open every ministry on their campus (not Campus Leadership). | អ្នកដឹកនាំផ្នែកហិរញ្ញវត្ថុក៏អាចបើកកិច្ចការបម្រើទាំងអស់នៅសាខារបស់ពួកគេផងដែរ (មិនមែនថ្នាក់ដឹកនាំសាខា)។ |
+
+## 157. Where someone serves (set by an admin or the quarter's structure), and the access fixes (Nov 2026)
+
+Profile & settings shows campus, department and ministry to read; Admin → a person → Edit profile says which placements an
+admin made (they stay when a quarter's structure is made live).
+
+| English | Khmer (draft) |
+|---|---|
+| Where you serve is set each quarter by your campus leadership’s structure, or by an admin. If it’s wrong, ask an admin. | កន្លែងដែលអ្នកបម្រើ ត្រូវបានកំណត់រៀងរាល់ត្រីមាសដោយរចនាសម្ព័ន្ធរបស់ថ្នាក់ដឹកនាំសាខា ឬដោយអ្នកគ្រប់គ្រង។ បើវាមិនត្រឹមត្រូវ សូមសួរអ្នកគ្រប់គ្រង។ |
+| What you add here stays when a quarter’s structure is made live. | អ្វីដែលអ្នកបន្ថែមនៅទីនេះ នៅដដែល ពេលរចនាសម្ព័ន្ធត្រីមាសណាមួយត្រូវបានដាក់ឲ្យប្រើ។ |
+| Usually set by the quarter’s structure. A change here holds until a later quarter’s structure is made live. | ជាធម្មតាកំណត់ដោយរចនាសម្ព័ន្ធប្រចាំត្រីមាស។ ការផ្លាស់ប្តូរនៅទីនេះនៅដដែល រហូតដល់រចនាសម្ព័ន្ធត្រីមាសក្រោយត្រូវបានដាក់ឲ្យប្រើ។ |
+| Set by an admin in Q{q} {y} — the structure leaves it until a later quarter is made live. | កំណត់ដោយអ្នកគ្រប់គ្រងក្នុងត្រីមាសទី {q} ឆ្នាំ {y} — រចនាសម្ព័ន្ធមិនប៉ះវាទេ រហូតដល់ត្រីមាសក្រោយត្រូវបានដាក់ឲ្យប្រើ។ |
+| Hand it back to the structure | ប្រគល់វាទៅរចនាសម្ព័ន្ធវិញ |
+| Added by an admin: | បន្ថែមដោយអ្នកគ្រប់គ្រង៖ |
+| Handed back — the next structure made live sets it. | បានប្រគល់វិញ — រចនាសម្ព័ន្ធបន្ទាប់ដែលដាក់ឲ្យប្រើនឹងកំណត់វា។ |
+| Only an admin can choose this ministry’s leader — leading it opens more of the app. | មានតែអ្នកគ្រប់គ្រងទេ ដែលអាចជ្រើសរើសអ្នកដឹកនាំកិច្ចការបម្រើនេះ — ការដឹកនាំវា បើកផ្នែកផ្សេងៗទៀតនៃកម្មវិធី។ |
+| Asked — your partner needs to choose the same counsellor too, since they will see both your answers. | បានស្នើសុំហើយ — ដៃគូរបស់អ្នកក៏ត្រូវជ្រើសរើសអ្នកប្រឹក្សាដដែលនេះដែរ ព្រោះគាត់នឹងឃើញចម្លើយរបស់អ្នកទាំងពីរ។ |
+
+## 158. The structure: a list or a whiteboard to edit, Team → Structure to look at (Nov 2026)
+
+The List | Whiteboard switch on Campus Leadership's Structure tab, and Team → Structure's lines (it only shows what was made live).
+
+| English | Khmer (draft) |
+|---|---|
+| Whiteboard | ក្តារស |
+| How to show it | របៀបបង្ហាញ |
+| Editing: tap ＋ to add someone, tap a person for more. | កំពុងកែ៖ ចុច ＋ ដើម្បីបន្ថែមអ្នកណាម្នាក់ ចុចលើមនុស្សម្នាក់ដើម្បីមើលបន្ថែម។ |
+| Viewing — nobody can be moved by accident. | កំពុងមើល — គ្មាននរណាម្នាក់ត្រូវបានផ្លាស់ទីដោយចៃដន្យទេ។ |
+| Tap ＋ to add someone to a box, tap a person for more — or drag them onto a box. | ចុច ＋ ដើម្បីបន្ថែមអ្នកណាម្នាក់ទៅក្នុងប្រអប់ ចុចលើមនុស្សម្នាក់ដើម្បីមើលបន្ថែម — ឬអូសគាត់ទៅលើប្រអប់។ |
+| Q{q} {year}’s structure isn’t live yet. It shows here once Campus Leadership makes it live. | រចនាសម្ព័ន្ធត្រីមាសទី {q} ឆ្នាំ {year} មិនទាន់ដាក់ឲ្យប្រើនៅឡើយទេ។ វានឹងបង្ហាញនៅទីនេះ ពេលថ្នាក់ដឹកនាំសាខាដាក់វាឲ្យប្រើ។ |
+| Made live on {date}. | បានដាក់ឲ្យប្រើនៅថ្ងៃ {date}។ |
+| From everyone’s profile — this quarter’s structure hasn’t been made live yet. | តាមប្រវត្តិរូបរបស់មនុស្សគ្រប់គ្នា — រចនាសម្ព័ន្ធត្រីមាសនេះមិនទាន់ដាក់ឲ្យប្រើនៅឡើយទេ។ |
+| To change it: My Ministry → Campus Leadership → Structure. | ដើម្បីផ្លាស់ប្តូរ៖ ការបម្រើរបស់ខ្ញុំ → ថ្នាក់ដឹកនាំសាខា → រចនាសម្ព័ន្ធ។ |
+
+## 159. The smaller access fixes (Nov 2026)
+
+A student's portal before they are accepted; leadership and admin codes after too many wrong tries.
+
+| English | Khmer (draft) |
+|---|---|
+| Once you are accepted, the GP app opens for you here: your weekly schedules, goals, habits, mentorship and the Library. | ពេលអ្នកត្រូវបានទទួលយក កម្មវិធី GP នឹងបើកសម្រាប់អ្នកនៅទីនេះ៖ កាលវិភាគប្រចាំសប្តាហ៍ គោលដៅ ទម្លាប់ ការណែនាំ និងបណ្ណាល័យ។ |
+
+## 160. New ministries — Community Night, HR, Admin — and Worship as GP Music (Nov 2026)
+
+Ministry and number names (My Ministry, the Scorecard, the KPI guide). The Worship ministry is now shown as GP Music.
+
+| English | Khmer (draft) |
+|---|---|
+| GP Music | តន្ត្រី GP |
+| GP Music rota | កាលវិភាគតន្ត្រី GP |
+| Services held, how many came and practice hours fill in GP Music’s numbers by themselves. | កម្មវិធីដែលបានធ្វើ ចំនួនអ្នកមក និងម៉ោងហាត់សម បំពេញលេខរបស់តន្ត្រី GP ដោយខ្លួនឯង។ |
+| Songs of our own: when one is written, recorded or uploaded, GP Music’s song numbers count it in that week. | ចម្រៀងផ្ទាល់ខ្លួនរបស់យើង៖ ពេលបទមួយត្រូវបានសរសេរ ថត ឬបង្ហោះ លេខចម្រៀងរបស់តន្ត្រី GP រាប់វាក្នុងសប្តាហ៍នោះ។ |
+| Community Nights Held | រាត្រីសហគមន៍ដែលបានរៀបចំ |
+| People Attended | មនុស្សដែលបានចូលរួម |
+| First-Time Guests | ភ្ញៀវដែលមកលើកដំបូង |
+| Contracts Signed | កិច្ចសន្យាដែលបានចុះហត្ថលេខា |
+| Candidates Followed Up | បេក្ខជនដែលបានតាមដាន |
+| Interviews Held | ការសម្ភាសន៍ដែលបានធ្វើ |
+| New Staff Welcomed | បុគ្គលិកថ្មីដែលបានស្វាគមន៍ |
+| Requests Handled | សំណើដែលបានដោះស្រាយ |
+| Documents Processed | ឯកសារដែលបានរៀបចំ |
+| Visas Processed | ទិដ្ឋាការដែលបានដំណើរការ |

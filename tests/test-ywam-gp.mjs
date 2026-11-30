@@ -117,7 +117,11 @@ ok('an admin removes a board member', r.body.ok && r.body.board.length === 2);
 r = await call('getYwamGp', ['mary', '4321']);
 ok('… whose login then stops working', r.body.ok === false);
 
-/* ---------- Campus Leadership picks its own title (Profile & settings) ---------- */
+/* ---------- Campus Leadership picks its own title — once, in the steps after sign-up (Nov 2026: afterwards an admin or
+   the quarter's structure sets where someone serves; Profile & settings only shows it) ---------- */
+r = await call('updateProfile', ['vanna', '1234', { dept: 'Campus Leadership', ministry: 'Campus Director', cdKind: 'national' }]);
+ok('a set-up profile can’t change its own title any more', mem.staff.find((x) => x.id === 'st_pp').cdKind !== 'national');
+mem.staff.forEach((x) => { if (x.id === 'st_pp' || x.id === 'st_cafe') x.setupTodo = true; });   // the steps after sign-up
 r = await call('updateProfile', ['vanna', '1234', { dept: 'Campus Leadership', ministry: 'Campus Director', cdKind: 'national' }]);
 let g = await call('getYwamGp', ['kanha', '1234']);
 ok('a Campus Leadership member makes themselves the National Campus Director', r.body.ok && g.body.titles.st_pp === 'National Campus Director');
@@ -158,6 +162,7 @@ ok('… or declines: they stay where they are', r.body.ok && kan.dept === 'Commu
 await call('updateProfile', ['kanha', '1234', { dept: 'Campus Leadership', ministry: 'Community Service' }]);
 r = await call('updateProfile', ['kanha', '1234', { cancelCltRequest: true }]);
 ok('and someone can cancel their own request', r.body.ok && !r.body.profile.cltRequest && !mem.staff.find((x) => x.id === 'st_cafe').cltRequest);
+mem.staff.forEach((x) => { if (x.id === 'st_pp' || x.id === 'st_cafe') delete x.setupTodo; });
 
 /* ---------- several positions for one person (Oct 2026) ---------- */
 r = await call('adminUpdateStaff', ['uriah', '1234', 'st_nat', { gpRoles: ['campuses', 'leaders', 'campuses', 'wizard'], board: { on: true, role: 'Secretary' } }]);

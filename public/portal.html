@@ -1426,6 +1426,8 @@ function joinWithGoogle_(tok){
 /* a student's portal has a way into the GP app — the real app, in its student mode */
 function gpAppBtnHtml_(app){
   if(!app || app.type!=='student' || app.status==='closed') return '';
+  /* the GP app opens once they are accepted (studentAuth_, Nov 2026) */
+  if(['accepted','practical','arrived'].indexOf(app.status)===-1) return '<p class="hint" id="gpAppLater" style="margin:12px 0 0">📱 '+esc(t('Once you are accepted, the GP app opens for you here: your weekly schedules, goals, habits, mentorship and the Library.'))+'</p>';
   return '<button type="button" class="btn gpAppBtn" id="goGpApp" style="margin:12px 0 0">📱 '+esc(t('Go to GP app'))+'</button>'+
     '<p class="hint" style="margin:6px 0 0">'+esc(t('Your weekly schedules, goals, habits, mentorship, strengths and the Library.'))+'</p>';
 }
