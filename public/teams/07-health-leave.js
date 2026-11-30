@@ -391,6 +391,7 @@ function schedMinistryHtml_(dept, min){
 function canLogForClient_(dept, min){
   var m=S.me; if(!m) return false;
   if(m.isAdmin) return true;
+  if(m.allMins && dept!==BL_DEPT) return true;   // every ministry on their campus (canLogFor_)
   var key=dept+'|'+min;
   return (m.dept===dept && m.ministry===min) || (m.ministries||[]).indexOf(key)>-1 || (m.leads||[]).indexOf(key)>-1 || (m.dept==='Campus Leadership' && m.ministry===dept);
 }
@@ -576,7 +577,7 @@ function leadNotesHtml_(){
   if(made.length) h+='<h4 style="margin:14px 0 4px">'+esc(t('From this meeting'))+'</h4>'+made.map(function(x){ return '<div class="leadMade">'+esc(x)+'</div>'; }).join('');
   return h+'</div></div></div>';
 }
-/* Edit the board: its columns (and which one is finished), focus areas and
+/* Edit the board: its columns (and which one is finished) and
    the agenda items every Monday has. */
 function leadSettingsHtml_(){
   var e=S.leadEdit;
@@ -592,7 +593,6 @@ function leadSettingsHtml_(){
   };
   return '<div class="card" id="leadSettings"><h3 style="margin-top:0">✏️ '+esc(t('Edit the board'))+'</h3>'+
     list('cols', t('Columns'), t('Add a column'), true)+
-    list('areas', t('Focus areas'), t('Add a focus area'), false)+
     list('standing', t('Every meeting’s agenda'), t('Add an agenda item'), false)+
     '<p class="hint">'+esc(t('Cards in a column you take away move to the first column. “Finished” is the column that counts as done.'))+'</p>'+
     '<button class="btn" id="leadSetSave">'+esc(t('Save the board'))+'</button><button class="btn ghost" id="leadSetCancel">'+esc(t('Cancel'))+'</button></div>';
@@ -621,8 +621,7 @@ function leadFormHtml_(){
     owners.map(function(p){ return '<option value="'+esc(p.id)+'"'+(f.owner===p.id?' selected':'')+'>'+esc(p.name)+'</option>'; }).join('')+'</select></div>'+
     '<div><label class="f">'+esc(t('Due'))+'</label><input type="date" data-lf="due" value="'+esc(f.due||'')+'"></div></div>';
   h+='<label class="f">'+esc(t('Column'))+'</label><div class="leadFilters leadColPick">'+leadCols_().map(function(c){ return '<button class="leadSeg'+(f.col===c.id?' on':'')+'" data-lfcol="'+esc(c.id)+'">'+esc(c.title)+'</button>'; }).join('')+'</div>';
-  h+='<div class="teamGrid2"><div><label class="f">'+esc(t('Focus area'))+'</label><select data-lf="area"><option value="">'+esc(t('— none —'))+'</option>'+(S.lead.areas||[]).map(function(a){ return '<option value="'+esc(a.id)+'"'+(f.area===a.id?' selected':'')+'>'+esc(a.title)+'</option>'; }).join('')+'</select></div>';
-  h+='</div>';
+  /* no focus area on a card (Nov 2026, Andrew: "get rid of focus area") — a card saved with one keeps it, nothing shows it */
   h+='<label class="f">'+esc(t('Notes'))+'</label><textarea data-lf="notes" rows="3" maxlength="2000" placeholder="'+esc(t('What to decide, next steps, who to ask…'))+'">'+esc(f.notes||'')+'</textarea>';
   /* an existing card's tasks save as they change; a new card's go with it */
   var cur=isNew ? null : S.lead.cards.filter(function(c){ return c.id===f.id; })[0], tasks=isNew ? (f.tasks||[]) : leadTasks_(cur);
@@ -1684,7 +1683,11 @@ function hxModel_(spec){
   var prevSpec = hxPrevSpec_(spec);
   var prevRows = prevSpec ? hxRowsFor_(R, prevSpec, ids) : [];
   var people = {}, weeks = {};
-  rows.forEach(function(r){ people[r.device||'?']=1; weeks[r.week]=1; });
+  /* a row's tag changes each quarter (surveyTag_ in api.js), so people are counted within each quarter and the period
+     takes the largest of those — never the same person twice across a quarter's edge */
+  var perQ = {};
+  rows.forEach(function(r){ var q=Math.min(4, Math.max(1, Math.ceil((Number(r.week)||1)/13))); (perQ[q]=perQ[q]||{})[r.device||'?']=1; weeks[r.week]=1; });
+  Object.keys(perQ).forEach(function(q){ if(Object.keys(perQ[q]).length > Object.keys(people).length) people = perQ[q]; });
   var scales = HX_SCALES.map(function(q){
     return { id:q.id, label:q.label, sub:q.sub||'', hours:!!q.hours, higherBetter:q.higherBetter,
       value: rows.length ? R.avg(rows, q.id) : null };

@@ -47,7 +47,10 @@ function sbLoad_(campus, year, q){
 }
 function sbPlan_(campus, year, q){
   var c=S.structCache[sbKey_(campus, year, q)];
-  var p=(c && c.plan) || {};
+  return sbPlanNorm_((c && c.plan) || {});
+}
+function sbPlanNorm_(p){
+  p=p||{};
   return { students:p.students||{}, place:p.place||{}, leads:p.leads||null, extra:p.extra||[], schools:Array.isArray(p.schools) ? p.schools : null,
     also:(p.also && typeof p.also==='object') ? p.also : null, live:p.live||null, inherited:!!p.inherited, from:p.from||null };
 }
@@ -59,7 +62,7 @@ function sbModel_(campus, plan){
   (S.roster||[]).forEach(function(p){
     if(p.campus!==campus || p.kind==='applicant' || p.gpHome) return;   // gpHome: their job is YWAM GP — on no campus chart, tray included
     people[p.id]={ id:p.id, name:p.name, photo:p.photo, avatar:p.avatar, real:true,
-      prof:{ dept:p.dept==='Base Director' ? BL_DEPT : (p.dept||''), ministry:p.ministry||'' }, profLeads:(p.leads||[]).slice(), profAlso:(p.ministries||[]).slice() };
+      prof:{ dept:p.dept==='Base Director' ? BL_DEPT : (p.dept||''), ministry:p.ministry||'' }, profLeads:(p.leads||[]).filter(function(k){ return (p.adminLeads||[]).indexOf(k)===-1; }), profAlso:(p.ministries||[]).filter(function(k){ return (p.adminAlso||[]).indexOf(k)===-1; }) };   // an admin's additions stand apart from the structure (adminSetOf_ in api.js)
     order.push(p.id);
   });
   (plan.extra||[]).forEach(function(x){ people[x.id]={ id:x.id, name:x.name, extra:true, prof:{ dept:'_off', ministry:'' }, profLeads:[] }; order.push(x.id); });
@@ -205,8 +208,8 @@ var SB_GROUPS=[{ id:'srmin', name:'SR Ministries', emoji:'🏫', dept:'Community
 function sbGroupOf_(dept, m){ for(var i=0;i<SB_GROUPS.length;i++){ var g=SB_GROUPS[i]; if(g.dept===dept && g.mins.indexOf(m)>-1) return g; } return null; }
 function sbMinName_(dept, m){ var g=sbGroupOf_(dept, m); return g && g.label && g.label[m] ? g.label[m] : t(m); }
 /* the whole board: the bar, the zoomable view, and (editing) the tray of faces */
-function sbBoardHtml_(campus, year, q, edit){
-  var B=sbState_(), plan=sbPlan_(campus, year, q), M=sbModel_(campus, plan);
+function sbBoardHtml_(campus, year, q, edit, planOver){
+  var B=sbState_(), plan=planOver ? sbPlanNorm_(planOver) : sbPlan_(campus, year, q), M=sbModel_(campus, plan);
   B.cur={ campus:campus, year:year, q:q, edit:!!edit, key:sbKey_(campus, year, q) };
   var title=gpT('{campus} · Q{q} {year}',{campus:campusShort(campus), q:q, year:year});
   /* data-noptr: a drag on the board is never the app's pull to refresh (Nov 2026, Andrew: "when I move down, it refreshes the page") */
@@ -222,19 +225,87 @@ function sbBoardHtml_(campus, year, q, edit){
     '<button type="button" class="btn small" id="sbNudgeEdit">✏️ '+esc(t('Switch to Edit'))+'</button></div>';
   h+='<div class="sbView" id="sbView"><div class="sbCanvas" id="sbCanvas" style="transform:translate('+B.x+'px,'+B.y+'px) scale('+B.k+')">'+sbTreeHtml_(M, edit, title)+'</div>'+
     '<p class="sbHint">'+esc(edit ? t('Drag a face onto a box. Tap ＋ to add, tap a face for more.') : B.canEdit ? t('Looking only — nobody moves. Tap Edit to make changes.') : t('Pinch or scroll to zoom, drag to move around.'))+'</p></div>';
-  if(edit){
-    var q2=(B.trayQ||'').trim().toLowerCase();
-    var list=M.order.filter(function(id){ return !q2 || String(M.people[id].name).toLowerCase().indexOf(q2)>-1; });
-    var off=list.filter(function(id){ return M.tray.indexOf(id)>-1; }), on=list.filter(function(id){ return M.tray.indexOf(id)===-1; });
-    h+='<div class="sbTray" id="sbTray" data-sbdrop="_off"><div class="sbTrayHead"><b>'+esc(off.length ? gpT('Not on the chart yet · {n}',{n:M.tray.length}) : t('Everyone'))+'</b>'+
-      '<input type="search" id="sbTrayQ" value="'+esc(B.trayQ||'')+'" placeholder="'+esc(t('Find someone…'))+'" autocomplete="off"></div>'+
-      '<div class="sbTrayFaces" id="sbTrayFaces">'+off.map(function(id){ return sbFace_(M, id, { edit:true, from:'_off' }); }).join('')+
-        (off.length && on.length ? '<span class="sbTraySep" aria-hidden="true"></span>' : '')+
-        on.map(function(id){ return sbFace_(M, id, { edit:true, from:M.placed[id] }); }).join('')+'</div>'+
-      '<p class="sbTrayHint">'+esc(t('Drop a face here to take them off the chart for this quarter.'))+'</p></div>';
-  }
+  if(edit) h+=sbTrayHtml_(M);
   h+='</div>';
   if(!B.full) h+=orgGpHereHtml_(campus);   // who lives here and works for YWAM GP: on this campus's staff, not on its chart
+  if(edit && B.sheet) h+=sbSheetHtml_(M, B.sheet);
+  if(edit && B.drop && !B.sheet) h+=sbDropHtml_(M, B.drop);
+  return h;
+}
+
+/* everyone on the campus as faces under the chart while editing — drag one onto a box, or onto here to take them off */
+function sbTrayHtml_(M){
+  var B=sbState_(), q2=(B.trayQ||'').trim().toLowerCase();
+  var list=M.order.filter(function(id){ return !q2 || String(M.people[id].name).toLowerCase().indexOf(q2)>-1; });
+  var off=list.filter(function(id){ return M.tray.indexOf(id)>-1; }), on=list.filter(function(id){ return M.tray.indexOf(id)===-1; });
+  return '<div class="sbTray" id="sbTray" data-sbdrop="_off"><div class="sbTrayHead"><b>'+esc(off.length ? gpT('Not on the chart yet · {n}',{n:M.tray.length}) : t('Everyone'))+'</b>'+
+    '<input type="search" id="sbTrayQ" value="'+esc(B.trayQ||'')+'" placeholder="'+esc(t('Find someone…'))+'" autocomplete="off"></div>'+
+    '<div class="sbTrayFaces" id="sbTrayFaces">'+off.map(function(id){ return sbFace_(M, id, { edit:true, from:'_off' }); }).join('')+
+      (off.length && on.length ? '<span class="sbTraySep" aria-hidden="true"></span>' : '')+
+      on.map(function(id){ return sbFace_(M, id, { edit:true, from:M.placed[id] }); }).join('')+'</div>'+
+    '<p class="sbTrayHint">'+esc(t('Drop a face here to take them off the chart for this quarter.'))+'</p></div>';
+}
+
+/* ---- The list (Nov 2026, Andrew: "I prefer the view of the structure in My Team better than the whiteboard. Let's keep
+   both views and be able to edit on both") ----
+   The same quarter as Team → Structure's list — Campus Directors, then each department with its Director and its
+   ministries, then students and anyone not placed — drawn from the same model as the whiteboard (sbModel_), so the
+   two can't disagree. Editing, each box has ＋ and a person is a chip to tap (the same sheets) or drag (the same drop). */
+function sbChip_(M, id, o){
+  var p=M.people[id]; if(!p) return '';
+  var wait=!o.also && sbWaits_(M, id, o.from||'');
+  var title=p.real ? orgTitleOf_((S.roster||[]).filter(function(x){ return x.id===id; })[0] || {}) : '';
+  var tag=o.also ? ' <small class="orgAlsoTag">'+esc(t('also'))+'</small>' : '';
+  var inner=avatarHtml(p,'sm')+'<span>'+(o.lead?'👑 ':'')+esc(p.name)+tag+(title && !o.also && o.from && o.from.indexOf(BL_DEPT+'|')===0 ? '<small class="orgChipTitle">'+esc(orgTitleText_(title))+'</small>' : '')+
+    (wait ? ' <small class="sbWaitTag" data-sbwait="'+esc(id)+'">⏳ '+esc(t('admin'))+'</small>' : '')+'</span>';
+  var cls='orgPerson'+(o.lead?' lead':'')+(o.also?' also':'')+(p.extra?' extra':'');
+  if(o.edit) return '<button type="button" class="'+cls+' sbChip" data-sbp="'+esc(id)+'" data-sbfrom="'+esc(o.from||'')+'"'+(o.also?' data-sbalso="1"':'')+'>'+inner+'</button>';
+  if(p.extra || !p.real) return '<span class="'+cls+'">'+inner+'</span>';
+  return '<button type="button" class="'+cls+'" data-person="'+esc(id)+'">'+inner+'</button>';
+}
+function sbListPlus_(key, edit, label){ return edit ? '<button type="button" class="sbPlus sbListPlus" data-sbbox="'+esc(key)+'" aria-label="'+esc(gpT('Add to {box}',{box:sbBoxName_(key)}))+'">＋'+(label?' '+esc(label):'')+'</button>' : ''; }
+function sbListHtml_(M, edit){
+  var chips=function(ids, key, leads, also){ return '<div class="orgPeople">'+ids.map(function(id){ return sbChip_(M, id, { edit:edit, from:key, lead:(leads||[]).indexOf(id)>-1, also:also }); }).join('')+'</div>'; };
+  var h='<div class="orgChart sbList'+(edit?' editing':'')+'" id="sbList">';
+  var lk=BL_DEPT+'|Campus Director', dirs=M.boxes[lk]||[];
+  h+='<div class="orgLevelLabel">'+esc(t('Campus Leadership'))+'</div>';
+  h+='<div class="orgBox top" data-orgbox="leadership" data-sbdrop="'+esc(lk)+'"><div class="orgBoxTitle">🧭 '+esc(t('Campus Directors'))+sbListPlus_(lk, edit)+'</div>'+
+    (dirs.length ? chips(dirs, lk, dirs) : '<div class="orgEmpty">'+esc(edit ? t('Drop the directors here') : t('Nobody here yet'))+'</div>')+'</div>';
+  h+='<div class="orgConnector"></div><div class="orgLevelLabel">'+esc(t('Departments'))+' · '+M.depts.length+'</div><div class="orgGrid">';
+  M.depts.forEach(function(dept){
+    var dk=BL_DEPT+'|'+dept, dd=M.boxes[dk]||[], allMins=Object.keys(M.deps[dept]||{}), mins=allMins.filter(function(m){ return M.runs(m); }), off=allMins.filter(function(m){ return !M.runs(m); });
+    var n=0; mins.forEach(function(m){ n+=(M.boxes[dept+'|'+m]||[]).length; });
+    h+='<div class="orgBox dept" data-orgbox="'+esc(dept)+'"><div class="orgBoxTitle">'+(MIN_EMOJI[dept]?MIN_EMOJI[dept]+' ':'')+esc(t(dept))+'<span class="orgBoxMeta">'+esc(gpT('{n} staff',{n:n}))+'</span></div>';
+    h+='<div class="sbListDir" data-sbdrop="'+esc(dk)+'"><div class="orgSub">'+esc(t('Director'))+sbListPlus_(dk, edit)+'</div>'+(dd.length ? chips(dd, dk, dd) : (edit ? '<div class="orgEmpty">'+esc(t('Nobody yet'))+'</div>' : ''))+'</div>';
+    h+='<div class="orgMins">';
+    mins.forEach(function(m){
+      var key=dept+'|'+m, F=M.boxFaces(key), solid=F.solid, also=F.also;
+      h+='<div class="orgMin'+(solid.length||also.length?'':' bare')+'" data-orgmin="'+esc(key)+'" data-sbdrop="'+esc(key)+'"><div class="orgMinHead"><span>'+(MIN_EMOJI[m]?MIN_EMOJI[m]+' ':'')+esc(sbMinName_(dept, m))+'</span>'+
+        '<span class="orgMinN">'+(solid.length||(also.length?'0':'—'))+(also.length?' +'+also.length:'')+sbListPlus_(key, edit)+'</span></div>'+
+        (solid.length||also.length ? '<div class="orgPeople">'+solid.map(function(id){ return sbChip_(M, id, { edit:edit, from:key, lead:F.leads.indexOf(id)>-1 }); }).join('')+
+          also.map(function(id){ return sbChip_(M, id, { edit:edit, from:key, lead:F.leads.indexOf(id)>-1, also:true }); }).join('')+'</div>' : '')+'</div>';
+    });
+    h+='</div>'+(off.length ? '<p class="hint orgNotRun" style="margin:6px 0 0">'+esc(gpT('Not running this quarter: {list}',{list:off.map(function(m){ return t(m); }).join(' · ')}))+'</p>' : '')+'</div>';
+  });
+  h+='</div>';
+  var stuN=0; STRUCT_SCHOOLS_C.forEach(function(sc){ stuN+=(M.students[sc]||[]).length; });
+  if(stuN || edit){
+    h+='<div class="orgLevelLabel">🎓 '+esc(t('Students this quarter'))+' · '+stuN+'</div><div class="orgBox students" data-orgbox="students" data-sbdrop="_students">'+
+      (stuN ? STRUCT_SCHOOLS_C.map(function(sc){ var g=M.students[sc]||[]; return g.length ? '<div class="orgSub" data-orgschool="'+sc+'">'+sc.toUpperCase()+' · '+g.length+'</div>'+chips(g, '_students', []) : ''; }).join('')
+        : '<div class="orgEmpty">'+esc(t('Drop staff doing a school here'))+'</div>')+'</div>';
+  }
+  if(!edit && M.tray.length) h+='<div class="orgLevelLabel">'+esc(t('Not placed yet'))+' · '+M.tray.length+'</div><div class="orgBox loose">'+chips(M.tray, '', [])+'</div>';
+  return h+'</div>';
+}
+/* the list with what editing needs round it: the tray under it, the sheets and the drop chooser */
+function sbListBoardHtml_(campus, year, q, edit){
+  var B=sbState_(), plan=sbPlan_(campus, year, q), M=sbModel_(campus, plan);
+  B.cur={ campus:campus, year:year, q:q, edit:!!edit, key:sbKey_(campus, year, q) };
+  var h='<div class="sbListWrap'+(edit?' editing':'')+'" id="sbListWrap">';
+  if(edit) h+='<span class="sbSaved sbListSaved" id="sbSaved">'+esc(B.saving ? t('Saving…') : B.saved ? t('Saved ✓') : '')+'</span>';
+  h+=sbListHtml_(M, edit);
+  if(edit) h+=sbTrayHtml_(M)+'<p class="sbHint">'+esc(t('Tap ＋ to add someone to a box, tap a person for more — or drag them onto a box.'))+'</p>';
+  h+='</div>'+orgGpHereHtml_(campus);
   if(edit && B.sheet) h+=sbSheetHtml_(M, B.sheet);
   if(edit && B.drop && !B.sheet) h+=sbDropHtml_(M, B.drop);
   return h;
@@ -530,11 +601,16 @@ function sbFit_(first){
   B.k=k; B.x=Math.round((vw-w*k)/2); B.y=Math.max(8, Math.round((vh-h*k)/2)); sbApply_();
 }
 function bindSb_(){
-  var v=document.getElementById('sbView'); if(!v) return;
+  var v=document.getElementById('sbView'); if(!v && !document.getElementById('sbList')) return;
   var B=sbState_(), c=B.cur;
-  if(c && !B.fitted[c.key+(B.full?'f':'')]){ B.fitted[c.key+(B.full?'f':'')]=1; requestAnimationFrame(function(){ sbFit_(true); }); }
   document.body.classList.toggle('sbFullOn', !!B.full && !!document.getElementById('sbWrap'));
   var on=function(id, fn){ var el=document.getElementById(id); if(el) el.onclick=fn; };
+  if(v) bindSbView_(v, B, c, on);
+  bindSbEdit_(v, B, c, on);
+}
+/* the whiteboard's own: zoom, pan, pinch, full screen */
+function bindSbView_(v, B, c, on){
+  if(c && !B.fitted[c.key+(B.full?'f':'')]){ B.fitted[c.key+(B.full?'f':'')]=1; requestAnimationFrame(function(){ sbFit_(true); }); }
   var mid=function(){ var r=v.getBoundingClientRect(); return [r.width/2, r.height/2]; };
   on('sbIn', function(){ var m=mid(); sbZoomAt_(B.k*1.25, m[0], m[1]); });
   on('sbOut', function(){ var m=mid(); sbZoomAt_(B.k/1.25, m[0], m[1]); });
@@ -589,6 +665,9 @@ function bindSb_(){
     if(e.ctrlKey || !e.shiftKey && Math.abs(e.deltaY)>=Math.abs(e.deltaX)) sbZoomAt_(B.k*Math.exp(-e.deltaY*(e.ctrlKey?0.01:0.0018)), e.clientX-r.left, e.clientY-r.top);
     else { B.x-=e.deltaX||e.deltaY; sbApply_(); }
   };
+}
+/* editing, the whiteboard and the list alike: drag a face, ＋ on a box, the sheets */
+function bindSbEdit_(v, B, c, on){
   if(!c || !c.edit) return;
   /* editing: drag a face (from the chart or the tray) onto a box, or onto the tray to take them off; a tap opens them */
   document.querySelectorAll('[data-sbp]').forEach(function(f){
@@ -599,7 +678,7 @@ function bindSb_(){
       var id=f.getAttribute('data-sbp'), from=f.getAttribute('data-sbfrom')||'', sx=e.clientX, sy=e.clientY, ghost=null, over=null, inTray=!!f.closest('#sbTray'), edgeT=null, last=null;
       var isAlso=f.getAttribute('data-sbalso')==='1', scroll=null;
       try{ f.setPointerCapture(e.pointerId); }catch(err){}
-      var edge=function(){ if(!ghost || !last) return; var r=v.getBoundingClientRect(), dx=0, dy=0;
+      var edge=function(){ if(!ghost || !last || !v) return; var r=v.getBoundingClientRect(), dx=0, dy=0;
         if(last.x<r.left+30) dx=12; else if(last.x>r.right-30) dx=-12; if(last.y<r.top+30) dy=12; else if(last.y>r.bottom-30 && last.y<r.bottom) dy=-12;
         if(dx||dy){ B.x+=dx; B.y+=dy; sbApply_(); } edgeT=requestAnimationFrame(edge); };
       var stood=false, standDown=function(){ stood=true; if(edgeT) cancelAnimationFrame(edgeT); if(ghost){ ghost.remove(); ghost=null; } f.classList.remove('dragging'); document.body.classList.remove('sbDragging'); if(over){ over.classList.remove('sbOver'); over=null; } };
@@ -688,6 +767,22 @@ function sbSchoolsHtml_(campus, plan, Q, edit){
     '<p class="hint" style="margin:4px 0 0">'+esc(t('A school that isn’t running has no box this quarter. Add its leaders and staff in its box once it runs.'))+'</p></div>';
 }
 
+/* List or whiteboard — whichever someone prefers, kept on their phone (Nov 2026, Andrew: "keep both views … just for
+   preference, who prefers what"); the list first, as Team → Structure has it. Both edit the same quarter. */
+function sbLook_(){ var B=sbState_(); if(!B.look){ var v=''; try{ v=localStorage.getItem('gp-sb-look')||''; }catch(e){} B.look = v==='board' ? 'board' : 'list'; } return B.look; }
+function sbLookHtml_(look){
+  return '<div class="sbLook" role="group" aria-label="'+esc(t('How to show it'))+'">'+
+    '<button type="button" class="sbLookB'+(look==='list'?' on':'')+'" data-sblook="list" aria-pressed="'+(look==='list')+'">📋 '+esc(t('List'))+'</button>'+
+    '<button type="button" class="sbLookB'+(look==='board'?' on':'')+'" data-sblook="board" aria-pressed="'+(look==='board')+'">🗺️ '+esc(t('Whiteboard'))+'</button></div>';
+}
+function bindSbLook_(){
+  var B=sbState_();
+  document.querySelectorAll('[data-sblook]').forEach(function(b){ b.onclick=function(){
+    var v=b.getAttribute('data-sblook')==='board' ? 'board' : 'list'; if(B.look===v) return;
+    gpTap(); B.look=v; B.sheet=null; B.drop=null; B.full=false; try{ localStorage.setItem('gp-sb-look', v); }catch(e){} render();
+  }; });
+}
+
 /* ---- Campus Leadership → My Ministry → Structure ---- */
 function sbLeadHtml_(){
   var B=sbState_(), campus=B.campus || S.me.campus, Q=sbQuarter_(), now={ year:new Date().getFullYear(), q:currentQuarter_() }, nx=nextQuarter_();
@@ -703,12 +798,14 @@ function sbLeadHtml_(){
   var plan=sbPlan_(campus, Q.year, Q.q), cache=S.structCache[key];
   var own=cache.plan && !cache.plan.inherited && cache.plan.leads;
   if(!own) h+='<p class="hint sbFrom">'+esc(plan.inherited && plan.from ? gpT('Starting from the Q{q} {year} structure — your first change makes Q{q2} {year2} its own.',{q:plan.from.quarter, year:plan.from.year, q2:Q.q, year2:Q.year}) : gpT('Starting from everyone’s profile — your first change makes Q{q} {year} its own.',{q:Q.q, year:Q.year}))+'</p>';
-  var can=sbCanEdit_(campus), edit=can && !!B.editing;
+  var can=sbCanEdit_(campus), edit=can && !!B.editing, look=sbLook_();
   B.canEdit=can;
-  if(can && !B.full) h+='<div class="sbModeRow">'+sbModeHtml_()+'<span class="sub sbModeSub">'+esc(edit ? t('Editing: drag faces, tap ＋ to add, tap a face for more.') : t('Viewing: move around and zoom — nobody can be moved by accident.'))+'</span></div>';
+  if(!B.full) h+=sbLookHtml_(look);
+  if(can && !B.full) h+='<div class="sbModeRow">'+sbModeHtml_()+'<span class="sub sbModeSub">'+esc(edit ? (look==='list' ? t('Editing: tap ＋ to add someone, tap a person for more.') : t('Editing: drag faces, tap ＋ to add, tap a face for more.')) : (look==='list' ? t('Viewing — nobody can be moved by accident.') : t('Viewing: move around and zoom — nobody can be moved by accident.')))+'</span></div>';
   if(can) h+=sbLiveHtml_(campus, Q);
   h+=sbSchoolsHtml_(campus, plan, Q, edit);
-  h+=sbBoardHtml_(campus, Q.year, Q.q, edit);
+  if(look==='list'){ B.full=false; h+=sbListBoardHtml_(campus, Q.year, Q.q, edit); }
+  else h+=sbBoardHtml_(campus, Q.year, Q.q, edit);
   if(can && B.liveOpen) h+=sbLiveSheetHtml_(campus, Q);
   if(own && edit) h+='<button class="linkbtn" id="sbReset" style="margin-top:6px">'+esc(gpT('Start Q{q} {year} again from everyone’s profile',{q:Q.q, year:Q.year}))+'</button>';
   h+='<p class="hint" style="margin:8px 0 0">'+esc(t('Everyone sees this quarter’s structure under Team → Structure.'))+'</p>';
@@ -716,6 +813,7 @@ function sbLeadHtml_(){
 }
 function bindSbLead_(){
   var B=sbState_();
+  bindSbLook_();
   document.querySelectorAll('[data-sbq]').forEach(function(b){ b.onclick=function(){ gpTap(); var v=b.getAttribute('data-sbq').split('|'); B.year=Number(v[0]); B.q=Number(v[1]); B.sheet=null; render(); }; });
   document.querySelectorAll('[data-sbcampus]').forEach(function(b){ b.onclick=function(){ gpTap(); B.campus=b.getAttribute('data-sbcampus'); B.sheet=null; render(); }; });
   bindSbMode_();
@@ -849,14 +947,15 @@ function bindGoStruct_(sel){
   }; });
 }
 /* Team → Structure: the same quarter as a tree, read only (opened from the list) */
-function sbTeamHtml_(campus, year, q){
+function sbTeamHtml_(campus, year, q, live){
   sbState_().canEdit=false;
-  return '<div class="sbTeamBar"><button class="linkbtn" id="sbTeamBack" style="text-decoration:none">← '+esc(t('The list'))+'</button></div>'+sbBoardHtml_(campus, year, q, false);
+  /* only what was made live: the live plan, else everyone's profile (no draft) */
+  return '<div class="sbTeamBar"><button class="linkbtn" id="sbTeamBack" style="text-decoration:none">← '+esc(t('The list'))+'</button></div>'+sbBoardHtml_(campus, year, q, false, live || { students:{}, place:{}, leads:null, extra:[], schools:null, also:null });
 }
 function bindSbTeam_(){
   var b=document.getElementById('sbTeamBack'); if(b) b.onclick=function(){ S.sbTeam=false; sbState_().full=false; render(); };
   var o=document.getElementById('sbTeamOpen'); if(o) o.onclick=function(){ gpTap(); S.sbTeam=true; render(); window.scrollTo(0,0); };
-  var e=document.getElementById('sbTeamEdit'); if(e) e.onclick=function(){
+  var e=document.getElementById('sbTeamEdit'); if(e) e.onclick=function(){   // (no longer drawn: Team → Structure only shows — Nov 2026)
     gpTap(); var B=sbState_(); B.year=structYear_(); B.q=structQ_(); B.campus=S.teamCampus||S.me.campus; B.sheet=null; B.editing=true;
     S.view='ministry'; S.mmBrowseDept=BL_DEPT; S.mmBrowseMinistry=S.me.dept===BL_DEPT ? (S.me.ministry||'') : ''; S.lwTab='struct'; try{ lwTabKeep_('struct'); }catch(er){}
     render(); window.scrollTo(0,0);

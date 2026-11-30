@@ -29,6 +29,10 @@ import { buildSignedPdf, isJpeg as isJpeg_ } from './legal-pdf.js';
 import { audioStore, readIndex, publicIndex } from './library-audio-lib.js';
 
 const SENSITIVE = ['Base Finances ($)', 'Base Cash Reserve ($)'];
+/* Never in the public getData either (access audit, Nov 2026): each department's staff-debt total answered anyone on the
+   internet, and in a small department it points at people. Unlike SENSITIVE it is still written and read everywhere
+   else (the finance tool, the department pulse, Campus Leadership's own page, the board's totals). */
+const PUBLIC_HIDE = ['Staff Debt ($)'];
 
 /* ---- lightweight input validation (reject junk, not a full taxonomy check —
    the campus/dept/ministry/metric option lists live in the frontend and
@@ -250,8 +254,38 @@ async function writeJSON(key, value) {
 function isLeader_(code) {
   const real = process.env.GP_LEADER_CODE;
   if (!real) return false;
-  return String(code || '') === real;
+  return safeEq_(String(code || ''), real);
 }
+/* The leadership and admin codes have a limit on wrong guesses, like PINs (access audit, Nov 2026): a code given is a try,
+   reserved before it is checked on its caller's own counter (codeTry:<their address>), so one person guessing can't lock
+   anyone else out; CODE_MAX tries failed or in flight within the window → refused unchecked. No code given is no try. */
+const CODE_MAX = 10, CODE_WINDOW_MS = 15 * 60 * 1000, CODE_PENDING_MS = 30 * 1000;
+function clientIp_() { const c = clientScope.getStore(); return (c && c.ip) || 'unknown'; }
+async function codeOk_(code, test) {
+  const c = String(code == null ? '' : code);
+  if (!c) return false;
+  const cs = clientScope.getStore(), memo = cs ? (cs.codes = cs.codes || {}) : {};   // one try per code per request
+  const mk = (test === isAdminCode_ ? 'a:' : 'l:') + c;
+  if (Object.prototype.hasOwnProperty.call(memo, mk)) return memo[mk];
+  const key = 'codeTry:' + encodeURIComponent(clientIp_()).slice(0, 80), id = Date.now().toString(36) + crypto.randomBytes(5).toString('hex');
+  const r = await mutateKey_(key, {}, function (rec) {
+    const now = Date.now();
+    const tries = (Array.isArray(rec.tries) ? rec.tries : []).filter(function (x) { return x && (x.fail ? now - x.at < CODE_WINDOW_MS : now - x.at < CODE_PENDING_MS); });
+    if (tries.filter(function (x) { return x.fail; }).length >= CODE_MAX || tries.length >= CODE_MAX * 2) return { abort: true, locked: true };
+    tries.push({ id: id, at: now }); rec.tries = tries;
+    return { ok: true };
+  });
+  if (r && r.locked) { memo[mk] = false; return false; }
+  const good = test(c);
+  await mutateKey_(key, {}, function (rec) {
+    if (!Array.isArray(rec.tries)) return { abort: true };
+    rec.tries = good ? rec.tries.filter(function (x) { return x && x.id !== id; }) : rec.tries.map(function (x) { return x && x.id === id ? Object.assign({}, x, { fail: true }) : x; });
+    return { ok: true };
+  });
+  memo[mk] = good;
+  return good;
+}
+async function leaderCode_(code) { return codeOk_(code, isLeader_); }
 
 /* ---- password hashing (Node crypto instead of Utilities.computeDigest) ---- */
 function hashPin_(pin, salt) {
@@ -306,18 +340,53 @@ async function isLoginLocked_(username) {
   const rec = throttle[normUser_(username)];
   return !!(rec && rec.lockedUntil && Date.now() < rec.lockedUntil);
 }
-async function recordFailedLogin_(username) {
-  const key = normUser_(username);
-  const throttle = await readJSON('loginThrottle', {});
-  let rec = throttle[key] || { attempts: 0, firstAt: Date.now() };
-  if (Date.now() - (rec.firstAt || 0) > LOGIN_ATTEMPT_WINDOW_MS) rec = { attempts: 0, firstAt: Date.now() };
-  rec.attempts = (rec.attempts || 0) + 1;
-  if (rec.attempts >= LOGIN_MAX_ATTEMPTS) rec.lockedUntil = Date.now() + LOGIN_LOCK_MS;
-  throttle[key] = rec;
-  await writeJSON('loginThrottle', throttle);
+/* A guessable credential (a PIN or a password, never a 48-hex device token) reserves a try BEFORE it is checked (access
+   audit, Nov 2026: the old read-then-record let a burst of parallel guesses all pass an unlocked read). Each real
+   account has its own counter blob, loginTry:<username>, written with mutateKey_ and a fresh id per try, so two tries
+   never look alike and nobody else's sign-in contends with it. More than LOGIN_GATE_MAX tries in flight or failed within
+   the window → refused unchecked; LOGIN_MAX_ATTEMPTS failures → locked for LOGIN_LOCK_MS. A right answer clears it.
+   Made-up usernames write nothing (there is nothing to guess). If the counter can't be written (busy), the check goes
+   ahead the old way rather than refuse a real person. A device token is never held up: it can't be guessed, and
+   locking it let anyone sign a Google user out with five bad PINs on their public username. A lock answers 'locked',
+   never 'auth', so the page doesn't sign the person out (loginLockedNow_). */
+const LOGIN_GATE_MAX = 20, LOGIN_PENDING_MS = 30 * 1000;   // tries in flight at once (a page's own parallel calls stay well under it)
+const clientScope = new AsyncLocalStorage();   // what this request learnt about its caller: { locked }
+function loginGuessable_(pin) { return !/^[0-9a-f]{48}$/.test(String(pin == null ? '' : pin)); }
+function loginLockedNow_() { const c = clientScope.getStore(); return !!(c && c.locked); }
+function loginMarkLocked_() { const c = clientScope.getStore(); if (c) c.locked = true; }
+function loginTryKey_(username) { return 'loginTry:' + encodeURIComponent(normUser_(username)).slice(0, 80); }
+async function loginReserve_(username, pin) {
+  if (!loginGuessable_(pin)) return { ok: true };
+  const id = Date.now().toString(36) + crypto.randomBytes(5).toString('hex');
+  const r = await mutateKey_(loginTryKey_(username), {}, function (rec) {
+    const now = Date.now();
+    if (rec.lockedUntil && now < rec.lockedUntil) return { abort: true, locked: true };
+    const tries = (Array.isArray(rec.tries) ? rec.tries : []).filter(function (x) { return x && (x.fail ? now - x.at < LOGIN_ATTEMPT_WINDOW_MS : now - x.at < LOGIN_PENDING_MS); });
+    if (tries.length >= LOGIN_GATE_MAX) return { abort: true, locked: true };
+    tries.push({ id: id, at: now });
+    delete rec.lockedUntil; rec.tries = tries;
+    return { ok: true, id: id };
+  });
+  if (r && r.locked) { loginMarkLocked_(); return { ok: false, locked: true }; }
+  return r && r.ok ? r : { ok: true };   // busy: go ahead unreserved rather than refuse a real person
 }
-async function clearLoginThrottle_(username) {
+async function loginSettle_(username, res, good) {
+  if (!res || !res.id) return;
+  await mutateKey_(loginTryKey_(username), {}, function (rec) {
+    if (!Array.isArray(rec.tries) && !rec.lockedUntil) return { abort: true };
+    if (good) { rec.tries = []; delete rec.lockedUntil; return { ok: true }; }
+    const now = Date.now();
+    rec.tries = (rec.tries || []).map(function (x) { return x && x.id === res.id ? Object.assign({}, x, { fail: true }) : x; });
+    if (rec.tries.filter(function (x) { return x && x.fail && now - x.at < LOGIN_ATTEMPT_WINDOW_MS; }).length >= LOGIN_MAX_ATTEMPTS) { rec.lockedUntil = now + LOGIN_LOCK_MS; rec.tries = []; }
+    return { ok: true };
+  });
+}
+async function clearLoginThrottle_(username, mapOnly) {
   const key = normUser_(username);
+  /* the account's own counter too (loginReserve_) — a PIN reset or a sign-in link lifts that lock as well
+     (an ordinary sign-in has just settled its own try: mapOnly, no extra read) */
+  const own = mapOnly ? null : await readJSON(loginTryKey_(username), {});
+  if (own && (own.lockedUntil || (Array.isArray(own.tries) && own.tries.some(function (x) { return x && x.fail; })))) await writeJSON(loginTryKey_(username), {});
   const throttle = await readJSON('loginThrottle', {});
   // Nothing to clear is the normal case, and a no-op write is not free: every
   // authenticated call used to read AND write this blob, so a page open wrote it
@@ -411,14 +480,19 @@ function findStaff_(rows, username) {
 }
 
 async function verifyStaff_(username, pin, allowApplicant) {
-  if (await isLoginLocked_(username)) return null;
+  const guess = loginGuessable_(pin);
+  if (guess && await isLoginLocked_(username)) { loginMarkLocked_(); return null; }   // the older, shared lock
   const rows = await getStaff_();
   const s = findStaff_(rows, username);
-  if (!s || !credOk_(s, pin)) {
-    await recordFailedLogin_(username);
+  if (!s) return null;   // no such account: nothing to guess, nothing written
+  const res = await loginReserve_(s.username, pin);
+  if (!res.ok) return null;
+  if (!credOk_(s, pin)) {
+    if (res.id) await loginSettle_(s.username, res, false); else if (guess) await recordFailedLogin_(username);
     return null;
   }
-  await clearLoginThrottle_(username);
+  if (res.id) await loginSettle_(s.username, res, true);
+  await clearLoginThrottle_(username, true);
   // `active` used to only hide someone from the roster — nothing actually
   // stopped an inactive account from authenticating, so "deactivating"
   // somebody was cosmetic. Gating the one shared verify function closes that
@@ -441,7 +515,7 @@ async function verifyStaff_(username, pin, allowApplicant) {
    answers with the waiting page's few things), updateProfile (the setup questions) and getTasksBoot. Never a failed-login
    count: verifyStaff_ has just checked the same credentials. */
 async function verifyAwaiting_(username, pin) {
-  if (await isLoginLocked_(username)) return null;
+  if (loginGuessable_(pin) && await isLoginLocked_(username)) return null;
   const s = findStaff_(await getStaff_(), username);
   if (!s || !credOk_(s, pin)) return null;
   if (s.active !== false || !s.awaiting || s.archived || isApplicant_(s)) return null;
@@ -809,11 +883,19 @@ async function mcSetCounselor(username, pin, id, counselorId) {
     const r = rows.find(function (x) { return x.id === id; });
     if (!r || !(r.a === c.me || r.b === c.me)) return { abort: true, ok: false, err: 'not_found' };
     if (cid && (cid === r.a || cid === r.b || !c.people[cid] || !c.people[cid].active)) return { abort: true, ok: false, err: 'bad_counselor' };
-    r.counselor = cid;
+    /* once either partner has answered, a NEW counsellor (who would see both partners' answers) needs both of them: the
+       first one's choice waits as counselorAsk until the other picks the same person (access audit, Nov 2026). Taking the
+       counsellor off needs only one of them. */
+    if (cid && cid !== r.counselor && r.answers && Object.keys(r.answers).length) {
+      if (r.counselorAsk && r.counselorAsk.id === cid && r.counselorAsk.by !== c.me) { r.counselor = cid; delete r.counselorAsk; return { ok: true }; }
+      r.counselorAsk = { id: cid, by: c.me, at: new Date().toISOString() };
+      return { ok: true, asked: true };
+    }
+    r.counselor = cid; delete r.counselorAsk;
     return { ok: true };
   });
   if (!res.ok) return res;
-  return mcList(username, pin);
+  return Object.assign(await mcList(username, pin), res.asked ? { asked: true } : {});
 }
 async function mcDelete(username, pin, id) {
   const c = await mcCtx_(username, pin); if (!c) return { ok: false };
@@ -835,7 +917,7 @@ function sharedAvatar_(s) {
 }
 /* publicStaff_ plus the shared avatar — for signed-in readers only. */
 function rosterStaff_(s) {
-  const out = publicStaff_(s);
+  const out = staffCard_(s);
   const av = sharedAvatar_(s);
   if (av) out.avatar = av;
   /* the directory and the team map only need the Top 5 ids, in order */
@@ -872,9 +954,17 @@ function photoOf_(s) { return (s && (s.photoThumb || s.photo)) || ''; }
 /* The owner's own record: the full photo, and whether a small copy exists yet. */
 function selfStaff_(s, extra) {
   /* setupTodo: a new account still to go through "Set up my profile" (Nov 2026) — their own card only */
-  return Object.assign(publicStaff_(s), { photo: s.photo || '', hasThumb: !!s.photoThumb }, s.setupTodo ? { setupTodo: true } : {}, extra || {});
+  return Object.assign(staffCard_(s), { photo: s.photo || '', hasThumb: !!s.photoThumb }, s.setupTodo ? { setupTodo: true } : {}, extra || {});
 }
+/* What anyone on the internet gets (teamRoster with no sign-in, getData): no username and no mentor pairing — a public
+   username was half of a PIN guess (access audit, Nov 2026). Signed in, staffCard_ puts them back (rosterStaff_,
+   selfStaff_, a mentee's card). */
 function publicStaff_(s) {
+  const out = staffCard_(s);
+  delete out.username; delete out.mentorId;
+  return out;
+}
+function staffCard_(s) {
   const out = {
     id: s.id, name: s.name, username: s.username, campus: s.campus, dept: s.dept,
     ministry: s.ministry || '', role: s.role, photo: photoOf_(s), mentorId: s.mentorId || '',
@@ -882,6 +972,9 @@ function publicStaff_(s) {
     leads: leadsOf_(s), ministries: ministriesOf_(s)
   };
   if (s.gpHome) out.gpHome = true;   // their job is YWAM GP: a directory fact like a department (only ever present when true)
+  const ov = adminSetOf_(s);   // an admin's additions: the structure board starts from the rest (adminSetOf_)
+  if (ov.also.length) out.adminAlso = ov.also.slice();
+  if (ov.leads.length) out.adminLeads = ov.leads.slice();
   return out;
 }
 
@@ -894,8 +987,43 @@ function publicStaff_(s) {
    staff record as "Dept|Ministry" keys, so one person can lead more than
    one ministry — a real situation on a staff this size. */
 function leadsOf_(s) { return Array.isArray(s && s.leads) ? s.leads : []; }
+/* An admin's own placements, kept apart from the quarter's structure (Nov 2026, Andrew: "as admin, you can override to
+   custom add people in ministries and it won't affect the structure"). On the staff record as adminSet = {main?, also,
+   leads}: `also` / `leads` are the entries of `ministries` / `leads` an admin added — applyStructure always keeps them,
+   and the structure board never counts them as the profile's; `main` = {dept, ministry, cdKind, y, q} is a main
+   ministry an admin set in quarter y-q — a quarter made live for that quarter leaves it alone, a later one replaces it.
+   `ministries` / `leads` stay the lists every gate reads (canLogFor_, memberOf_, isLeaderOf_). */
+function adminSetOf_(s) {
+  const a = s && s.adminSet && typeof s.adminSet === 'object' ? s.adminSet : {};
+  return { main: a.main && typeof a.main === 'object' ? a.main : null, also: Array.isArray(a.also) ? a.also : [], leads: Array.isArray(a.leads) ? a.leads : [] };
+}
+function adminSetPut_(rec, a) {
+  const out = {};
+  if (a.main) out.main = a.main;
+  if (a.also.length) out.also = a.also;
+  if (a.leads.length) out.leads = a.leads;
+  if (Object.keys(out).length) rec.adminSet = out; else delete rec.adminSet;
+}
+/* what the structure takes as the profile's own (the board's starting point): everything but an admin's additions */
+function structOwnMins_(s) { const a = adminSetOf_(s).also; return ministriesOf_(s).filter(function (k) { return a.indexOf(k) === -1; }); }
+function structOwnLeads_(s) { const a = adminSetOf_(s).leads; return leadsOf_(s).filter(function (k) { return a.indexOf(k) === -1; }); }
 function isLeaderOf_(s, dept, ministry) { return leadsOf_(s).indexOf(dept + '|' + ministry) > -1; }
 function isLeadership_(s) { return deptOf_(s) === 'Campus Leadership'; }
+/* The Finances ministry's leader opens every ministry on their campus — never Campus Leadership's rows, and no admin
+   rights (Nov 2026, Andrew: Ben, setting up each ministry's finances — "just as ministry leader of finances they have
+   access to the ministries … Not access to the leadership section, or admin access"). Read by canLogFor_; the boot's
+   own card carries it as allMins, which the page's picker and canLogForClient_ follow. */
+function allMins_(s) { return isLeaderOf_(s, 'Skills Training', 'Finances'); }
+/* Leading these ministries carries access beyond the ministry — every ministry (Finances, allMins_), the portal's team
+   applications (Outreach Teams, leadsTeams_), a school's applicants (Leadership Development schools, schoolScope_), SR
+   Hospitality (canHosp_). So only an admin makes or unmakes their leaders (access audit, Nov 2026): Campus Leadership's
+   "Who leads what" refuses them (setMinistryLeader → 'admin_only'), and a quarter's structure made live by someone who is
+   not an admin leaves them as they are (structApplyRows_). Everything else about who leads what is unchanged. */
+function rightsLeadKey_(k) {
+  const p = String(k || '').split('|');
+  return k === 'Skills Training|Finances' || k === 'Community Service|Outreach Teams' || k === 'Skills Training|Hospitality' ||
+    (p[0] === 'Leadership Development' && ['GPDTS', 'DTS', 'DBS', 'BCS', 'SMS'].indexOf(p[1]) > -1);
+}
 const MAX_LEADS = 20;
 function cleanLeads_(list) {
   const out = [];
@@ -1078,6 +1206,17 @@ async function staffRegister(payload) {
   let gtok = '';
   if (gg) { gtok = addDeviceToken_(rec); rec.google = { sub: gg.sub, lastAt: now }; }
   else { rec.pinHash = hashPin_(payload.pin, salt); rec.pinSalt = salt; }
+  /* the invite's use is claimed BEFORE the account is made, in one checked write — two people opening a one-person link at
+     the same moment can't both get in (access audit, Nov 2026); if the account then can't be made, the use is given back */
+  if (invite) {
+    const claim = await mutateKey_('invites', [], function (rows) {
+      const r = rows.find(function (x) { return x && x.id === invite.id; }), st = inviteState_(r);
+      if (st !== 'ok') return { abort: true, ok: false, err: 'invite_' + st };
+      r.used = (r.used || []).concat([{ staffId: rec.id, name: rec.name, at: now }]);
+      return { ok: true };
+    });
+    if (!claim || !claim.ok) return claim || { ok: false, err: 'invite_bad' };
+  }
   // checked and added in one write, so two sign-ups at once can't both take a username or an email
   const added = await mutateStaff_(function (rows) {
     if (findStaff_(rows, u)) return { abort: true, ok: false, err: 'taken' };
@@ -1085,10 +1224,9 @@ async function staffRegister(payload) {
     rows.push(rec);
     return { ok: true };
   });
-  if (!added.ok) return added;
-  if (invite) {   // the invite is used once more (or, if it ran out a moment ago, the account still stands: it was checked above)
-    const rows = await getInvites_(), r = rows.find(function (x) { return x && x.id === invite.id; });
-    if (r) { r.used = (r.used || []).concat([{ staffId: rec.id, name: rec.name, at: now }]); await writeJSON('invites', rows); }
+  if (!added.ok) {
+    if (invite) await mutateKey_('invites', [], function (rows) { const r = rows.find(function (x) { return x && x.id === invite.id; }); if (!r) return { abort: true }; r.used = (r.used || []).filter(function (x) { return x && x.staffId !== rec.id; }); return { ok: true }; });
+    return added;
   }
   // No staff/profile in a pending response: this account has no session yet,
   // and returning one would let the client log it straight in anyway.
@@ -1227,13 +1365,13 @@ async function staffLogin(username, pin) {
 function isAdminCode_(code) {
   const real = process.env.GP_ADMIN_CODE;
   if (!real) return false;
-  return String(code || '') === real;
+  return safeEq_(String(code || ''), real);
 }
 
 function adminStaffOut_(s) {
   return {
     id: s.id, name: s.name, username: s.username, campus: s.campus, dept: s.dept,
-    ministry: s.ministry || '', role: s.role, active: s.active !== false, isAdmin: !!s.isAdmin, hr: !!s.hr, kmReviewer: !!s.kmReviewer,
+    ministry: s.ministry || '', role: s.role, active: s.active !== false, isAdmin: !!s.isAdmin, hr: !!s.hr, kmReviewer: !!s.kmReviewer, adminSet: adminSetOf_(s),
     kind: s.kind || 'staff', portalStaff: !!s.portalStaff, portalAdmin: !!s.portalAdmin,
     portalScope: portalSetScope_(s), portal: !isApplicant_(s) && canPortal_(s), portalSees: canPortal_(s) ? portalTypes_(s) : [],
     staffType: s.staffType || '', country: s.country || '', email: s.email || '',
@@ -1323,7 +1461,7 @@ async function mutateStaff_(mutate) {
 }
 
 async function grantAdmin(adminCode, targetUsername, makeAdmin) {
-  if (!isAdminCode_(adminCode)) return { ok: false, err: 'bad_code' };
+  if (!(await codeOk_(adminCode, isAdminCode_))) return { ok: false, err: 'bad_code' };
   return mutateStaff_(function (rows) {
     const idx = rows.findIndex(function (r) { return r.username === normUser_(targetUsername); });
     if (idx === -1) return { abort: true, ok: false, err: 'not_found' };
@@ -1378,6 +1516,7 @@ async function adminDecideCltRequest(username, pin, staffId, approve) {
 async function adminSetActive(username, pin, staffId, active) {
   const admin = await adminGate_(username, pin);
   if (!admin) return { ok: false };
+  if (!active && staffId === admin.id) return { ok: false, err: 'self_off' };   // nobody locks themselves out by accident (access audit, Nov 2026)
   const out = await mutateStaff_(function (rows) {
     const idx = rows.findIndex(function (r) { return r.id === staffId; });
     if (idx === -1) return { abort: true, ok: false, err: 'not_found' };
@@ -1428,6 +1567,7 @@ async function adminResetPin(username, pin, staffId, newPin) {
     /* a password account (made from the portal) checks only its password, so a new PIN would never
        work while one is there: the admin is replacing how they sign in, so the forgotten password goes */
     delete rows[idx].secretHash; delete rows[idx].secretSalt;
+    rows[idx].tokens = [];   // every phone signed in is signed out: a reset is what follows a lost phone (access audit, Nov 2026)
     rows[idx].updated = new Date().toISOString();
     resetUsername = rows[idx].username;
     return { ok: true };
@@ -1500,6 +1640,7 @@ async function adminUpdateStaff(username, pin, staffId, payload) {
     const idx = rows.findIndex(function (r) { return r.id === staffId; });
     if (idx === -1) return { abort: true, ok: false, err: 'not_found' };
     const rec = rows[idx];
+    const ovWas = { main: (rec.dept || '') + '|' + (rec.ministry || '') + '|' + (rec.cdKind || ''), mins: ministriesOf_(rec).slice(), leads: leadsOf_(rec).slice() };
     /* "Works for YWAM GP (not in a campus ministry)" — gpHome_. Ticking it clears their campus job (kept in gpWas);
        unticking gives it back, unless this same save names another. While it is on, no campus job can be set. */
     const wasHome = gpHome_(rec), home = payload.gpHome !== undefined ? !!payload.gpHome : wasHome;
@@ -1564,6 +1705,19 @@ async function adminUpdateStaff(username, pin, staffId, payload) {
     else if (rec.ministries) rec.ministries = cleanMinistries_(rec.ministries, rec);
     // Which ministries this person leads — admin-assigned only; see leadsOf_.
     if (payload.leads !== undefined) rec.leads = cleanLeads_(payload.leads);
+    /* an admin's edits are overrides the quarter's structure keeps (adminSetOf_): what this save added to the other
+       ministries or the leading is the admin's; what it took away is gone from both; a new main ministry is held until a
+       later quarter's structure goes live. adminMain:false hands the main ministry back to the structure. */
+    if (!home) {
+      const ov = adminSetOf_(rec), nowMins = ministriesOf_(rec), nowLeads = leadsOf_(rec);
+      ov.also = ov.also.filter(function (k) { return nowMins.indexOf(k) > -1; }).concat(nowMins.filter(function (k) { return ovWas.mins.indexOf(k) === -1 && ov.also.indexOf(k) === -1; }));
+      ov.leads = ov.leads.filter(function (k) { return nowLeads.indexOf(k) > -1; }).concat(nowLeads.filter(function (k) { return ovWas.leads.indexOf(k) === -1 && ov.leads.indexOf(k) === -1; }));
+      if ((rec.dept || '') + '|' + (rec.ministry || '') + '|' + (rec.cdKind || '') !== ovWas.main && rec.dept && !isApplicant_(rec)) {
+        ov.main = { dept: rec.dept, ministry: rec.ministry || '', cdKind: rec.cdKind || '', y: currentYear_(), q: currentQuarter_(), by: admin.id, at: new Date().toISOString() };
+      }
+      if (payload.adminMain === false) ov.main = null;
+      adminSetPut_(rec, ov);
+    }
     // HR access — the Human Resources page (staff contracts, archiving). Admin-assigned.
     if (payload.hr !== undefined) rec.hr = !!payload.hr;
     // Khmer reviewer — checks the draft Khmer from Khmer review (kmReview_ below). Admin-assigned.
@@ -1720,6 +1874,12 @@ async function updateProfile_(s, payload) {
     const idx = rows.findIndex(function (r) { return r.id === s.id; });
     if (idx === -1) return { abort: true, ok: false };
     const rec = rows[idx];
+    /* Where someone serves is not theirs to change (Nov 2026, Andrew: "instead of edit profile details of the individual,
+       have that in the admin section … the ministry will change based on where they are according to the structure that
+       leadership team sets quarterly"): campus, department, ministry, title and other ministries are set by an admin
+       (adminUpdateStaff) or by the quarter's structure (applyStructure). The person picks them once, as a first guess,
+       in the steps after sign-up (setupTodo) or while their account waits for an admin (awaiting). */
+    if (!(rec.setupTodo || rec.awaiting)) { payload = Object.assign({}, payload); delete payload.campus; delete payload.dept; delete payload.ministry; delete payload.cdKind; delete payload.ministries; }
     if (payload.name !== undefined) rec.name = payload.name;
     if (payload.campus !== undefined && CAMPUS_IDS_.indexOf(payload.campus) > -1) rec.campus = payload.campus;   // a real campus or nothing
     /* Moving yourself INTO Campus Leadership waits for an admin (Oct 2026, Uriah) — the
@@ -2138,7 +2298,7 @@ async function getMyMentees(username, pin) {
   const s = await verifyStaff_(username, pin);
   if (!s) return { ok: false };
   const rows = await getStaff_();
-  const mine = rows.filter(function (x) { return x.active && x.mentorId === s.id && x.mentorStatus === 'approved'; }).map(publicStaff_);
+  const mine = rows.filter(function (x) { return x.active && x.mentorId === s.id && x.mentorStatus === 'approved'; }).map(staffCard_);
   /* How my mentees are doing with THEIR 1-on-1s (Nov 2026, Uriah: "looking at the people I'm mentoring, how they're doing
      with their one-on-ones — how many have they done and logged this month?"). For a mentee who mentors other people:
      each of those people's first name and how many 1-on-1s the mentee has held with them this month (Cambodia's
@@ -2201,7 +2361,7 @@ async function getMenteeLogs(username, pin, menteeId) {
   const menteeSmart = (await getSmartGoals_()).filter(function (r) { return r.staffId === m.id; });
   const menteeTasks = (await getTasks_()).filter(function (r) { return r.staffId === m.id; });
   return {
-    ok: true, mentee: publicStaff_(m),
+    ok: true, mentee: staffCard_(m),
     logs: logsFor_(dailyRows, m.id),
     habits: cfg,
     goals: goalsFor_(await getGoals_(), m.id),
@@ -2218,7 +2378,7 @@ async function getMyMentorRequests(username, pin) {
   const s = await verifyStaff_(username, pin);
   if (!s) return { ok: false };
   const rows = await getStaff_();
-  const pending = rows.filter(function (x) { return x.active && x.mentorId === s.id && x.mentorStatus === 'pending'; }).map(publicStaff_);
+  const pending = rows.filter(function (x) { return x.active && x.mentorId === s.id && x.mentorStatus === 'pending'; }).map(staffCard_);
   return { ok: true, requests: pending };
 }
 async function respondToMentorRequest(username, pin, menteeId, approve) {
@@ -2241,14 +2401,23 @@ async function getOkrs_() { return normRows_(await readJSON('okrs', [])); }
 async function getSurvey_() { return readJSON('survey', []); }
 async function getMetricOverrides_() { return normRows_(await readJSON('metricOverrides', [])); }
 
+/* A check-in row's tag in the public getData: one person's rows still share it within a quarter (the base's "people who
+   answered"), but it changes every quarter and can't be worked back to the survey token (a hash of the token and the
+   quarter) — so someone who once matched a row to a person (a former mentor) can't follow their answers for good
+   (access audit, Nov 2026). The token itself never leaves the server; its owner's own rows are found server-side. */
+function surveyTag_(token, year, week) {
+  if (!token) return '';
+  const q = Math.min(4, Math.max(1, Math.ceil((Number(week) || 1) / 13)));
+  return 't' + crypto.createHash('sha256').update(String(token) + '|' + year + '|q' + q).digest('hex').slice(0, 16);
+}
 async function getData(code, year) {
-  const leader = isLeader_(code);
+  const leader = await leaderCode_(code);
   const yr = askedYear_(year);
   const entryRows = (await withTeamRows_(await getEntries_())).filter(inYear_(yr));
   const entries = {};
   entryRows.forEach(function (r) {
     const dept = normDept_(r.dept); // rows are normalised on read; belt and braces
-    if (!leader && SENSITIVE.indexOf(r.metric) > -1) return;
+    if (!leader && (SENSITIVE.indexOf(r.metric) > -1 || PUBLIC_HIDE.indexOf(r.metric) > -1)) return;
     const val = Number(r.value);
     if (!r.campus || isNaN(val)) return;
     const key = dept + '|' + r.ministry + '|' + r.metric;
@@ -2273,7 +2442,7 @@ async function getData(code, year) {
   const surveyRows = (await getSurvey_()).filter(inYear_(yr));
   const survey = surveyRows.map(function (s) {
     return {
-      campus: s.campus, week: Number(s.week), device: s.device,
+      campus: s.campus, week: Number(s.week), device: surveyTag_(s.device, yr, s.week),
       lonely: Number(s.lonely), clarity: Number(s.clarity), porn: Number(s.porn), oneOnOne: Number(s.oneOnOne),
       exercise: Number(s.exercise), quietTime: Number(s.quietTime), debt: Number(s.debt),
       langHours: Number(s.langHours) || 0, minHours: Number(s.minHours) || 0,
@@ -2313,7 +2482,7 @@ async function getData(code, year) {
    has required an account to reach this form since the front door was added.
    A staff member with no campus on their record is refused rather than guessed at. */
 async function saveEntries(campus, updates, code, username, pin) {
-  const leader = isLeader_(code);
+  const leader = await leaderCode_(code);
   let writer = null;
   if (!leader) {
     writer = await verifyStaff_(username, pin);
@@ -2334,6 +2503,9 @@ async function saveEntries(campus, updates, code, username, pin) {
     // Reads are already filtered by leader status in getData(); mirror that
     // here so a non-leader can't blindly overwrite a value they can't see.
     if (!leader && SENSITIVE.indexOf(metric) > -1) return;
+    /* a staff member writes only the ministries they may enter (canLogFor_) — this old door took any ministry of their
+       campus, Campus Leadership's rows included (access audit, Nov 2026); nothing in the app calls it any more */
+    if (writer && !canLogFor_(writer, campus, normDept_(dept, ministry), normMinistry_(normDept_(dept, ministry), ministry))) return;
     const idx = rows.findIndex(function (r) {
       return r.campus === campus && r.dept === dept && r.ministry === ministry &&
         r.metric === metric && String(r.week) === String(week) && yearOf_(r) === yr;
@@ -2377,7 +2549,7 @@ function deptOf_(s) { return normDept_(s.dept); }
 /* An app admin (isAdmin) writes every campus's and department's objectives,
    the same reach as the leader code; everyone else stays pinned to their own. */
 async function okrWriter_(code, username, pin) {
-  if (isLeader_(code)) return { leader: true };
+  if (await leaderCode_(code)) return { leader: true };
   const s = await verifyStaff_(username, pin);
   if (!s) return null;
   if (s.isAdmin && s.active !== false) return { leader: true, admin: true };
@@ -4227,6 +4399,7 @@ async function getMyMinistry(username, pin) {
 function canLogFor_(s, campus, dept, ministry) {
   if (campus !== s.campus) return false;
   if (s.isAdmin) return true;
+  if (allMins_(s) && dept !== LEADERSHIP_DEPT) return true;
   if (memberOf_(s, dept, ministry)) return true;
   if (isLeaderOf_(s, dept, ministry)) return true;
   return s.dept === 'Campus Leadership' && s.ministry === dept;
@@ -4895,7 +5068,10 @@ async function getTripRequests(username, pin) {
   if (!s) return { ok: false };
   const staff = await getStaff_();
   const trips = await getTrips_();
-  const pending = trips.filter(function (r) { return r.mentorId === s.id && r.status === 'pending'; })
+  /* the person's mentor NOW (approved) sees and decides their waiting requests — not whoever was their mentor when they
+     asked: after a change of mentor the old one kept the reasons (access audit, Nov 2026) */
+  const mentorNow = function (staffId) { const p = staff.find(function (x) { return x.id === staffId; }); return !!(p && p.mentorId === s.id && p.mentorStatus === 'approved'); };
+  const pending = trips.filter(function (r) { return r.status === 'pending' && mentorNow(r.staffId); })
     .sort(function (a, b) { return a.from < b.from ? -1 : 1; })
     .map(function (r) {
       const who = staff.find(function (x) { return x.id === r.staffId; });
@@ -4907,9 +5083,14 @@ async function getTripRequests(username, pin) {
 async function respondToTrip(username, pin, tripId, approve) {
   const s = await verifyStaff_(username, pin);
   if (!s) return { ok: false };
-  const rows = await getTrips_();
-  const idx = rows.findIndex(function (r) { return r.id === tripId && r.mentorId === s.id; });
+  const rows = await getTrips_(), staff = await getStaff_();
+  const idx = rows.findIndex(function (r) {
+    if (r.id !== tripId) return false;
+    const p = staff.find(function (x) { return x.id === r.staffId; });
+    return !!(p && p.mentorId === s.id && p.mentorStatus === 'approved');   // their mentor now (see getTripRequests)
+  });
   if (idx === -1) return { ok: false, err: 'not_found' };
+  rows[idx].mentorId = s.id;
   rows[idx].status = approve ? 'approved' : 'declined';
   rows[idx].decidedBy = s.id;
   rows[idx].decidedAt = new Date().toISOString();
@@ -5528,9 +5709,12 @@ function prCanSee_(r, s, staff) {
   if (r.staffId === s.id) return true;
   if (r.scope === 'all') return true;
   if (r.scope === 'campus') return r.campus === s.campus;
-  if (r.scope === 'mentor') { const a = staff.find(function (x) { return x.id === r.staffId; }); return !!(a && a.mentorId === s.id && a.mentorStatus === 'approved'); }
+  if (r.scope === 'mentor') { const a = staff.find(function (x) { return x.id === r.staffId; }); return !!(a && a.mentorId === s.id && a.mentorStatus === 'approved') && mentorForOk_(r, s); }
   return false;
 }
+/* Something shared with "my mentor" stays with the mentor it was written for (`mentorFor`, set when it is written): a
+   later mentor doesn't inherit it (access audit, Nov 2026). Rows from before carry none and follow the current mentor. */
+function mentorForOk_(r, s) { return !r.mentorFor || r.mentorFor === s.id; }
 function prOut_(r, s, staff) {
   const a = staff.find(function (x) { return x.id === r.staffId; });
   return { id: r.id, mine: r.staffId === s.id, name: a ? a.name : '—', photo: photoOf_(a), campus: r.campus, scope: r.scope,
@@ -5557,7 +5741,7 @@ async function savePrayer(username, pin, req) {
   const rows = (await getPrayers_()).filter(function (r) { return prDays_(r.created) <= PR_KEEP_DAYS; });
   if (rows.filter(function (r) { return r.staffId === s.id && prDays_(r.created) < 1; }).length >= PR_PER_DAY) return { ok: false, err: 'too_many' };
   rows.push({ id: 'pr' + crypto.randomBytes(6).toString('hex'), staffId: s.id, campus: s.campus, scope: scope, text: text,
-    created: new Date().toISOString(), prayed: [], answered: '', answerNote: '' });
+    created: new Date().toISOString(), prayed: [], answered: '', answerNote: '', mentorFor: scope === 'mentor' ? s.mentorId : '' });
   await writeJSON('prayers', rows);
   return getPrayers(username, pin);
 }
@@ -5613,7 +5797,7 @@ function lnCanSee_(r, s, staff) {
   if (r.staffId === s.id) return true;
   if (isApplicant_(s)) return false;
   if (r.vis === 'campus') return r.campus === s.campus;
-  if (r.vis === 'mentor') { const a = (staff || []).find(function (x) { return x.id === r.staffId; }); return !!(a && a.mentorId === s.id && a.mentorStatus === 'approved'); }
+  if (r.vis === 'mentor') { const a = (staff || []).find(function (x) { return x.id === r.staffId; }); return !!(a && a.mentorId === s.id && a.mentorStatus === 'approved') && mentorForOk_(r, s); }
   return false;
 }
 function lnOut_(r, s, staff, prayers) {
@@ -5684,7 +5868,7 @@ async function libNoteSave(username, pin, rec) {
     if (i === -1) {
       if (lnMineCount_(s, rows) >= LN_PER_PERSON) return { abort: true, ok: false, err: 'too_many' };
       const row = { id: 'ln_' + crypto.randomBytes(6).toString('hex'), staffId: s.id, campus: s.campus, bookId: bookId, title: title, lang: lang, step: step, p: pIdx,
-        quote: quote, color: color, note: note, vis: vis, prayerId: '', likes: [], comments: [], at: now, edited: '' };
+        quote: quote, color: color, note: note, vis: vis, prayerId: '', likes: [], comments: [], at: now, edited: '', mentorFor: vis === 'mentor' ? s.mentorId : '' };
       if (sIdx >= 0) { row.s = sIdx; row.e = eIdx; }
       rows.push(row);
       i = rows.length - 1;
@@ -5692,6 +5876,7 @@ async function libNoteSave(username, pin, rec) {
       const r = rows[i]; wasMentor = r.vis === 'mentor';
       if (r.note !== note) r.edited = now;
       r.color = color; r.note = note; r.vis = vis; r.campus = s.campus; if (title) r.title = title; if (quote) r.quote = quote;
+      r.mentorFor = vis === 'mentor' ? s.mentorId : '';   // shared with the mentor they have now
       if (vis === 'private') { r.likes = []; r.comments = []; }   // a row taken back to private keeps no conversation
     }
     oldPrayer = rows[i].prayerId || '';
@@ -5705,7 +5890,7 @@ async function libNoteSave(username, pin, rec) {
     await mutateKey_('prayers', [], function (rows) {
       let r = rows.find(function (x) { return x.id === prId; });
       if (!r) { r = { id: prId, staffId: s.id, campus: s.campus, created: now, prayed: [], answered: '', answerNote: '' }; rows.push(r); }
-      r.scope = vis === 'mentor' ? 'mentor' : 'campus'; r.text = note.slice(0, PR_MAX_TEXT); r.lib = { bookId: bookId, title: saved.title || '', noteId: saved.id };
+      r.scope = vis === 'mentor' ? 'mentor' : 'campus'; r.mentorFor = vis === 'mentor' ? s.mentorId : ''; r.text = note.slice(0, PR_MAX_TEXT); r.lib = { bookId: bookId, title: saved.title || '', noteId: saved.id };
       return { ok: true };
     });
     if (!oldPrayer) await mutateKey_('libHl', [], function (rows) { const r = rows.find(function (x) { return x.id === saved.id; }); if (r) r.prayerId = prId; return { ok: true }; });
@@ -6584,7 +6769,7 @@ async function saveKmReview(username, pin, key, verdict, km) {
 function bootStaffCard_(s) {
   /* mentorStatus: their own — the page reads S.me.mentorStatus (whether their mentor has said yes); it was only on
      the profile, so every 1-on-1 with one's own mentor also showed in "Asking you" and leave said "Save this request" */
-  return selfStaff_(s, { mentorStatus: s.mentorStatus || '', isAdmin: !!s.isAdmin, hr: !!s.hr, portalStaff: !!s.portalStaff, portalAdmin: !!s.portalAdmin, portal: canPortal_(s), signIn: authKindOf_(s), google: !!s.google, hospitality: canHosp_(s), kmReviewer: isKmReviewer_(s), created: s.created || '', langLevel: langMine_(s), seeLangLevels: canSeeLangLevels_(s), quickApps: Array.isArray(s.quickApps) ? s.quickApps : null, dashLayout: (s.dashLayout && typeof s.dashLayout === 'object') ? s.dashLayout : null });   // created: for My Home's first 30 days; quickApps: My Home's quick-apps bar
+  return selfStaff_(s, { mentorStatus: s.mentorStatus || '', isAdmin: !!s.isAdmin, hr: !!s.hr, portalStaff: !!s.portalStaff, portalAdmin: !!s.portalAdmin, portal: canPortal_(s), signIn: authKindOf_(s), google: !!s.google, hospitality: canHosp_(s), kmReviewer: isKmReviewer_(s), allMins: allMins_(s), created: s.created || '', langLevel: langMine_(s), seeLangLevels: canSeeLangLevels_(s), quickApps: Array.isArray(s.quickApps) ? s.quickApps : null, dashLayout: (s.dashLayout && typeof s.dashLayout === 'object') ? s.dashLayout : null });   // created: for My Home's first 30 days; quickApps: My Home's quick-apps bar
 }
 /* GP Tasks as an app of its own (tasks.html, Nov 2026, Andrew: "a separate app for our tasks and calendar …
    synced and linked to the main app"). It is the same data, so there is nothing to sync: this is the tasks
@@ -6596,7 +6781,7 @@ async function getTasksBoot(username, pin, calFrom) {
   const waiting = await awaitingBoot_(username, pin);
   if (waiting) return waiting;
   const s = await verifyStaff_(username, pin);
-  if (!s) return { ok: false, err: 'auth' };
+  if (!s) return { ok: false, err: loginLockedNow_() ? 'locked' : 'auth' };
   const part = async function (fn) { try { return await fn(); } catch (e) { return null; } };
   const [staffRows, gpTasks, cal, info, kmFixes] = await Promise.all([
     part(function () { return getStaff_(); }),
@@ -6637,7 +6822,7 @@ async function getMyBoot(username, pin) {
   const s = await verifyStaff_(username, pin);
   // `err:'auth'` on purpose: the page must be able to tell "your PIN is wrong"
   // from "the request failed", because only the first should log somebody out.
-  if (!s) return { ok: false, err: 'auth' };
+  if (!s) return { ok: false, err: loginLockedNow_() ? 'locked' : 'auth' };
 
   const part = async function (fn) {
     try { return await fn(); } catch (e) { return null; }
@@ -6856,7 +7041,7 @@ function structAlsoOf_(plan, r, dept, ministry) {
   if (dept === undefined) { dept = r.dept; ministry = r.ministry || ''; }
   const list = plan && plan.also ? (plan.also[r.id] || [])
     : dept === LEADERSHIP_DEPT ? []
-    : ministriesOf_(r).filter(function (k) { return k.split('|')[0] !== LEADERSHIP_DEPT && k !== r.dept + '|' + (r.ministry || ''); }).slice(0, STRUCT_ALSO_MAX);
+    : structOwnMins_(r).filter(function (k) { return k.split('|')[0] !== LEADERSHIP_DEPT && k !== r.dept + '|' + (r.ministry || ''); }).slice(0, STRUCT_ALSO_MAX);
   return list.filter(function (k) { return !structOversees_(dept, ministry, k); });
 }
 
@@ -6870,8 +7055,9 @@ function structAlsoOf_(plan, r, dept, ministry) {
    else on a profile. A move INTO Campus Leadership by someone who is not an admin is not written: it becomes the
    person's cltRequest, as when they ask themselves (updateProfile), and waits in Admin → Approvals. */
 function structSameSet_(a, b) { return a.length === b.length && a.every(function (k) { return b.indexOf(k) > -1; }); }
-function structApplyRows_(rows, campus, plan, isAdmin, only) {
+function structApplyRows_(rows, campus, plan, isAdmin, only, yq) {
   const place = plan.place || {}, students = plan.students || {}, leads = plan.leads, also = plan.also;
+  yq = yq || (currentYear_() * 10 + currentQuarter_());   // the quarter being made live
   const changes = [], waiting = [], now = new Date().toISOString();
   rows.forEach(function (rec) {
     if (!rec || !rec.active || rec.archived || isApplicant_(rec) || rec.campus !== campus) return;
@@ -6881,7 +7067,11 @@ function structApplyRows_(rows, campus, plan, isAdmin, only) {
     const pl = place[rec.id];
     if (pl && pl.dept === STRUCT_OFF) return;
     const ch = { id: rec.id, name: rec.name, from: (rec.dept || '') + '|' + (rec.ministry || ''), to: '', waits: '', alsoAdd: [], alsoDrop: [], leadAdd: [], leadDrop: [] };
-    const want = pl && pl.dept && pl.ministry ? { dept: normDept_(pl.dept, pl.ministry), ministry: normMinistry_(pl.dept, pl.ministry) } : null;
+    const ov = adminSetOf_(rec);
+    /* a main ministry an admin set this quarter (or for a quarter not yet reached) holds; a later quarter replaces it */
+    const holdMain = !!(ov.main && Number(ov.main.y) * 10 + Number(ov.main.q) >= yq);
+    if (ov.main && !holdMain && pl && pl.dept && pl.ministry) { ov.main = null; adminSetPut_(rec, ov); ch.unheld = true; }
+    const want = !holdMain && pl && pl.dept && pl.ministry ? { dept: normDept_(pl.dept, pl.ministry), ministry: normMinistry_(pl.dept, pl.ministry) } : null;
     if (want && (want.dept !== rec.dept || want.ministry !== (rec.ministry || ''))) {
       if (want.dept === LEADERSHIP_DEPT && deptOf_(rec) !== LEADERSHIP_DEPT && !isAdmin) {
         const w = { id: rec.id, name: rec.name, waits: LEADERSHIP_DEPT + '|' + want.ministry };
@@ -6907,6 +7097,7 @@ function structApplyRows_(rows, campus, plan, isAdmin, only) {
        those pages, and the chart no longer draws them there — so a quarter made live must not take that access away,
        nor list them as "differs" for ever. */
     else if (also) wantMin = cleanMinistries_(curMin.concat(wantMin), rec);
+    if (also && ov.also.length) wantMin = cleanMinistries_(wantMin.concat(ov.also.filter(function (k) { return curMin.indexOf(k) > -1; })), rec);   // an admin's additions stay
     if (!structSameSet_(curMin, wantMin)) {
       ch.alsoAdd = wantMin.filter(function (k) { return curMin.indexOf(k) === -1; });
       ch.alsoDrop = curMin.filter(function (k) { return wantMin.indexOf(k) === -1 && k !== main; });
@@ -6915,8 +7106,9 @@ function structApplyRows_(rows, campus, plan, isAdmin, only) {
     }
     if (leads) {
       const cur = leadsOf_(rec);
-      const wantL = cur.filter(function (k) { return k.split('|')[0] === LEADERSHIP_DEPT; });
-      Object.keys(leads).forEach(function (k) { if (k.split('|')[0] !== LEADERSHIP_DEPT && leads[k].indexOf(rec.id) > -1 && wantL.indexOf(k) === -1) wantL.push(k); });
+      const wantL = cur.filter(function (k) { return k.split('|')[0] === LEADERSHIP_DEPT || (!isAdmin && rightsLeadKey_(k)); });   // only an admin changes these (rightsLeadKey_)
+      Object.keys(leads).forEach(function (k) { if (k.split('|')[0] !== LEADERSHIP_DEPT && !(!isAdmin && rightsLeadKey_(k)) && leads[k].indexOf(rec.id) > -1 && wantL.indexOf(k) === -1) wantL.push(k); });
+      ov.leads.forEach(function (k) { if (cur.indexOf(k) > -1 && wantL.indexOf(k) === -1) wantL.push(k); });   // an admin's leaders stay
       if (!structSameSet_(cur, wantL)) {
         ch.leadAdd = wantL.filter(function (k) { return cur.indexOf(k) === -1; });
         ch.leadDrop = cur.filter(function (k) { return wantL.indexOf(k) === -1; });
@@ -6924,7 +7116,7 @@ function structApplyRows_(rows, campus, plan, isAdmin, only) {
       }
     }
     if (!(ch.to || ch.min || ch.unasked || ch.leadAdd.length || ch.leadDrop.length)) return;
-    delete ch.min; delete ch.unasked;
+    delete ch.min; delete ch.unasked; delete ch.unheld;
     rec.updated = now;
     ch.now = { dept: rec.dept, ministry: rec.ministry || '', ministries: ministriesOf_(rec).slice(), leads: leadsOf_(rec).slice() };
     changes.push(ch);
@@ -6932,8 +7124,8 @@ function structApplyRows_(rows, campus, plan, isAdmin, only) {
   return { changes: changes, waiting: waiting };
 }
 /* what a look-first says to whoever may edit that campus's quarter (the page's "n profiles would change") */
-function structDiff_(staff, campus, plan, editor) {
-  const r = structApplyRows_(copy_(staff), campus, plan, !!(editor && editor.isAdmin));
+function structDiff_(staff, campus, plan, editor, yq) {
+  const r = structApplyRows_(copy_(staff), campus, plan, !!(editor && editor.isAdmin), null, yq);
   return { changes: r.changes, waiting: r.waiting };
 }
 /* Tell each person whose ministry, other ministries or leading changed — the bell on their phone. Never throws. */
@@ -6949,9 +7141,13 @@ async function structTell_(changes, y, q) {
   }
 }
 /* the quarter's saved snapshot follows the arrangement (this quarter or a later one) */
-async function structSnapFollow_(campus, y, q, rec, staff) {
+async function structSnapFollow_(campus, y, q, rec, staff, by) {
   const rows = await getStructures_();
-  const snap = rows.find(function (r) { return r.campus === campus && Number(r.year) === y && Number(r.quarter) === q; });
+  let snap = rows.find(function (r) { return r.campus === campus && Number(r.year) === y && Number(r.quarter) === q; });
+  /* made live (`by` given, applyStructure): the quarter's snapshot is saved then if it wasn't — so Team → Structure can show
+     that quarter as it was made live once it is over (Nov 2026, Andrew: "when it's live there, it'll be live in the
+     structure in the team section for everybody to see") */
+  if (!snap && by && y * 10 + q >= currentYear_() * 10 + currentQuarter_()) { snap = { campus: campus, year: y, quarter: q, people: [], schools: null, savedAt: new Date().toISOString(), savedBy: by }; rows.push(snap); }
   if (!snap || y * 10 + q < currentYear_() * 10 + currentQuarter_()) return snap || null;
   snap.people = structPeople_(staff, campus, rec);
   snap.schools = rec.schools || null;
@@ -6975,9 +7171,9 @@ async function applyStructure(username, pin, campus, year, quarter, opts) {
   if (y == null || q == null) return { ok: false, err: 'bad_quarter' };
   if (y * 10 + q < currentYear_() * 10 + currentQuarter_()) return { ok: false, err: 'past_quarter' };
   const plan = planFor_(await getPlans_(), campus, y, q);
-  if (opts && opts.dry) return Object.assign({ ok: true, dry: true, live: plan.live || null }, structDiff_(await getStaff_(), campus, plan, ed));
+  if (opts && opts.dry) return Object.assign({ ok: true, dry: true, live: plan.live || null }, structDiff_(await getStaff_(), campus, plan, ed, y * 10 + q));
   const res = await mutateStaff_(function (rows) {
-    const r = structApplyRows_(rows, campus, plan, !!ed.isAdmin);
+    const r = structApplyRows_(rows, campus, plan, !!ed.isAdmin, null, y * 10 + q);
     return r.changes.length ? { ok: true, changes: r.changes, waiting: r.waiting } : { abort: true, ok: true, changes: [], waiting: r.waiting };
   });
   if (!res || !res.ok) return res || { ok: false };
@@ -6988,10 +7184,10 @@ async function applyStructure(username, pin, campus, year, quarter, opts) {
   if (idx > -1) plans[idx] = rec; else plans.push(rec);
   await writeJSON('structurePlans', plans);
   const staff = await getStaff_();
-  const snap = await structSnapFollow_(campus, y, q, rec, staff);
+  const snap = await structSnapFollow_(campus, y, q, rec, staff, ed.id);
   await structTell_(res.changes, y, q);
   return { ok: true, campus: campus, year: y, quarter: q, changes: res.changes, waiting: res.waiting, plan: structPlanOut_(rec),
-    diff: structDiff_(staff, campus, rec, ed), doc: snap ? structPeopleOnly_(snap, staff) : null };
+    diff: structDiff_(staff, campus, rec, ed, y * 10 + q), doc: snap ? structPeopleOnly_(snap, staff) : null };
 }
 /* Campus Leadership's bell (the boot): this quarter has an arrangement of its own that nobody has made live yet. */
 async function structReady_(s) {
@@ -7025,7 +7221,7 @@ async function getStructure(username, pin, campus, year, quarter) {
   const plan = planFor_(await getPlans_(), campus, y, q), staff = await getStaff_();
   const out = { ok: true, campus: campus, year: y, quarter: q, doc: structPeopleOnly_(found.doc, staff), source: found.source, plan: plan };
   // whoever may arrange this quarter also hears what making it live would change on people's profiles
-  if (canLead_(s) && (s.isAdmin || campus === s.campus) && y * 10 + q >= currentYear_() * 10 + currentQuarter_()) out.diff = structDiff_(staff, campus, plan, s);
+  if (canLead_(s) && (s.isAdmin || campus === s.campus) && y * 10 + q >= currentYear_() * 10 + currentQuarter_()) out.diff = structDiff_(staff, campus, plan, s, y * 10 + q);
   return out;
 }
 async function saveStructurePlan(username, pin, campus, year, quarter, students, place, leads, extra, schools, also) {
@@ -7085,7 +7281,7 @@ async function saveStructurePlan(username, pin, campus, year, quarter, students,
     await writeJSON('structure', rows);
   }
   const out = { ok: true, campus: campus, year: y, quarter: q, plan: structPlanOut_(rec), doc: snap ? structPeopleOnly_(snap, staffNow) : null, applied: applied };
-  if (y * 10 + q >= currentYear_() * 10 + currentQuarter_()) out.diff = structDiff_(staffNow, campus, rec, admin);
+  if (y * 10 + q >= currentYear_() * 10 + currentQuarter_()) out.diff = structDiff_(staffNow, campus, rec, admin, y * 10 + q);
   return out;
 }
 /* The people of a snapshot: the campus's staff where the quarter's arrangement puts them (else their profile), who leads
@@ -7878,7 +8074,7 @@ function whoNames_(k) {
 }
 async function getWhosHere(username, pin, campus) {
   const s = await verifyStaff_(username, pin);
-  if (!s) return { ok: false, err: 'auth' };
+  if (!s) return { ok: false, err: loginLockedNow_() ? 'locked' : 'auth' };
   campus = CAMPUS_IDS_.indexOf(campus) > -1 ? campus : s.campus;
   return whosHere_(campus);
 }
@@ -7921,9 +8117,17 @@ async function whosHere_(campus) {   // also read by the board's Overview (getBo
 }
 async function whosHereTeamPhotos(username, pin, candidateId) {
   const s = await verifyStaff_(username, pin);
-  if (!s) return { ok: false, err: 'auth' };
+  if (!s) return { ok: false, err: loginLockedNow_() ? 'locked' : 'auth' };
   const cand = (await getCandidates_()).find(function (c) { return c && c.id === str_(candidateId, 60) && c.type === 'team'; });
   if (!cand || (cand.campus && cand.campus !== s.campus && !s.isAdmin)) return { ok: false, err: 'not_found' };
+  /* faces only of a team staying on campus tonight (who's here) — any team, coming or cancelled, was open to every staff
+     member (access audit, Nov 2026); Hospitality and those who work that application see them any time */
+  if (!(s.isAdmin || canHosp_(s) || (canPortal_(s) && portalMaySee_(s, cand)))) {
+    const today = baseToday_(), d = await getHosp_(cand.campus || s.campus), trips = await getTeamTrips_();
+    const mine = {}; trips.forEach(function (t) { if (t && t.candidateId === cand.id) mine[t.id] = 1; });   // the same link getWhosHere follows
+    const here = (d.bookings || []).some(function (k) { return k && k.tripId && mine[k.tripId] && k.from && k.from <= today && (k.permanent || (k.to && k.to > today)); });
+    if (!here) return { ok: false, err: 'not_found' };
+  }
   const store = await getTeamPhotos_(cand), out = {};
   teamPhotoPeople_(cand).forEach(function (p) { const ph = store.photos && store.photos[p.key]; if (ph && ph.data) out[p.key] = ph.data; });
   return { ok: true, photos: out };
@@ -8792,6 +8996,7 @@ async function setMinistryLeader(username, pin, dept, ministry, staffId, on) {
     const r = rows.find(function (x) { return x.id === id; });
     if (!r || isApplicant_(r) || r.active === false || r.archived || r.campus !== a.campus) return { abort: true, ok: false, err: 'not_found' };
     if (on && gpHome_(r)) return { abort: true, ok: false, err: 'gp_home' };   // their job is YWAM GP: no seat on the campus chart
+    if (rightsLeadKey_(key) && !a.s.isAdmin) return { abort: true, ok: false, err: 'admin_only' };   // a leader whose role carries more access
     const leads = leadsOf_(r).filter(function (k) { return k !== key; });
     if (on) leads.push(key);
     r.leads = cleanLeads_(leads);
@@ -9932,6 +10137,7 @@ async function hrArchive(username, pin, staffId, info) {
   let by = '';
   const out = await hrMutate_(username, pin, staffId, function (rec, me) {
     if (rec.id === me.id) return { abort: true, ok: false, err: 'self_archive' };
+    if (rec.isAdmin && !me.isAdmin) return { abort: true, ok: false, err: 'admin_only' };   // HR can't archive an admin (access audit, Nov 2026)
     const at = isoDate_(info && info.at) || new Date().toISOString().slice(0, 10);
     rec.archived = { at: at, reason: str_(info && info.reason, 300), by: me.id };
     rec.active = false;
@@ -9962,6 +10168,7 @@ async function hrArchiveMany(username, pin, ids, info) {
     const now = new Date().toISOString();
     rows.forEach(function (r) {
       if (!want.has(r.id) || r.archived) return;
+      if (r.isAdmin && !s.isAdmin) return;   // HR can't archive an admin (access audit, Nov 2026): left as they were
       r.archived = { at: at, reason: reason, by: s.id };
       r.active = false;
       r.updated = now;
@@ -10061,7 +10268,10 @@ async function hrGate_(username, pin) {
 }
 async function hrCandidates(username, pin) {
   const g = await hrGate_(username, pin); if (g.out) return g.out;
-  return { ok: true, candidates: await getCandidates_() };
+  /* HR and admins every record; portal staff only the kinds they see (portalMaySee_) — this used to send every record to
+     anyone through the gate, a DTS-only school worker included (access audit, Nov 2026) */
+  const all = await getCandidates_();
+  return { ok: true, candidates: canHR_(g.s) ? all : all.filter(function (c) { return c && portalMaySee_(g.s, c); }) };
 }
 async function hrSaveCandidate(username, pin, cand) {
   const g = await hrGate_(username, pin); if (g.out) return g.out;
@@ -11484,9 +11694,14 @@ async function portalLoginGoogle(idToken) {
   const out = await mutateStaff_(function (all) {
     const idx = all.findIndex(function (r) { return r.id === rec.id; });
     if (idx === -1) return { abort: true, ok: false };
-    tok = addDeviceToken_(all[idx]);
-    all[idx].google = { sub: g.sub, lastAt: new Date().toISOString() };
-    all[idx].updated = new Date().toISOString();
+    const r = all[idx];
+    /* The first time Google proves an applicant account's email, a password or PIN typed by whoever made the account goes,
+       with every phone signed in by it: someone who signed up first with another person's email must not keep a way in
+       once its owner arrives (access audit, Nov 2026). From then on they sign in with Google. */
+    if (isApplicant_(r) && !(r.google && r.google.sub === g.sub)) { delete r.secretHash; delete r.secretSalt; delete r.pinHash; delete r.pinSalt; r.tokens = []; }
+    tok = addDeviceToken_(r);
+    r.google = { sub: g.sub, lastAt: new Date().toISOString() };
+    r.updated = new Date().toISOString();
     return { ok: true };
   });
   if (!out || !out.ok) return { ok: false };
@@ -11532,7 +11747,7 @@ async function portalSetPassword(username, pin, newPassword) {
    heading is "<campus> Campus Staff" — the campus name already says YWAM. */
 async function portalMeetTeam(username, pin) {
   const s = await verifyStaff_(username, pin, true);
-  if (!s) return { ok: false, err: 'auth' };
+  if (!s) return { ok: false, err: loginLockedNow_() ? 'locked' : 'auth' };
   const campus = s.campus || PORTAL_DEFAULT_CAMPUS, admin = isPortalAdmin_(s);
   const blob = await getTeamBlob_(), cards = blob.cards;
   const list = (await getStaff_()).filter(function (r) {
@@ -11569,7 +11784,7 @@ function meetStaffOk_(r, s) {
 }
 async function portalStaffPhoto(username, pin, staffId) {
   const s = await verifyStaff_(username, pin, true);
-  if (!s) return { ok: false, err: 'auth' };
+  if (!s) return { ok: false, err: loginLockedNow_() ? 'locked' : 'auth' };
   const id = str_(staffId, 60), blob = await getTeamBlob_();
   if (/^pc_/.test(id)) {
     const c = blob.extra.find(function (x) { return x.id === id && x.campus === (s.campus || PORTAL_DEFAULT_CAMPUS); });
@@ -11742,7 +11957,7 @@ async function getResources_() {
 }
 async function portalResources(username, pin) {
   const s = await verifyStaff_(username, pin, true);
-  if (!s) return { ok: false, err: 'auth' };
+  if (!s) return { ok: false, err: loginLockedNow_() ? 'locked' : 'auth' };
   return Object.assign({ ok: true }, await getResources_());
 }
 async function portalSaveResources(username, pin, items) {
@@ -11808,7 +12023,11 @@ async function createApplicant_(payload, by) {
   /* Someone the team added by hand and has been following up (Nov 2026, Andrew): signing
      up with the same email, for the same kind of application on the same campus, joins
      that record — the contacts logged stay, and nothing is in the list twice. */
+  /* An imported application (its answers — health, guardians — are already on it) is joined only when the email is proved:
+     a Google sign-up, or a portal admin making the account. A typed email proves nothing, and joined, the record's answers
+     were handed to whoever typed it (access audit, Nov 2026). A lead the team added by hand still joins on the email. */
   const lead = cands.find(function (c) {
+    if (c && c.portal && c.portal.imported && !google && !by) return false;
     return c && !c.archived && (!c.portal || c.portal.imported) && !c.staffId && c.email && String(c.email).toLowerCase() === email &&
       c.type === type && c.campus === campus && (type !== 'student' || String(c.school || '').toLowerCase() === school);
   }) || null;
@@ -11886,6 +12105,10 @@ async function studentAuth_(username, pin) {
   if (!isApplicant_(s)) return { out: { ok: false, err: 'not_student' } };
   const cand = await candidateFor_(await getCandidates_(), s);
   if (!cand || cand.type !== 'student' || cand.archived) return { out: { ok: false, err: 'not_student' } };
+  /* the student app opens once they are accepted (access audit, Nov 2026, Andrew: "they can open it when they're
+     accepted") — before, anyone who signed up as a student had it: this week's schedules with names, Leadership
+     Development's staff. A profile made from SR Hospitality is at arrived. */
+  if (CAND_STAGES.indexOf(cand.stage) < CAND_STAGES.indexOf('accepted')) return { out: { ok: false, err: 'not_yet' } };
   return { s: s, cand: cand };
 }
 function stuKey_(id) { return 'stu:' + id; }
@@ -12059,7 +12282,10 @@ async function studentsList(username, pin) {
   if (!s) return { ok: false };
   if (!canStudents_(s)) return { ok: false, err: 'not_authorized' };
   const campus = s.campus, today = baseToday_();
-  const cands = (await getCandidates_()).filter(function (c) { return c && c.type === 'student' && (c.campus || campus) === campus && !c.archived; });
+  /* admins, HR and Hospitality (who make the profiles) see every student; someone here only through the portal sees the
+     students of the schools they work — the invite link in each row is a key to that profile (access audit, Nov 2026) */
+  const seeAll = !!(s.isAdmin || canHR_(s) || canHosp_(s));
+  const cands = (await getCandidates_()).filter(function (c) { return c && c.type === 'student' && (c.campus || campus) === campus && !c.archived && (seeAll || portalMaySee_(s, c)); });
   const byName = {}; cands.forEach(function (c) { byName[stuNameKey_(c.name)] = c; });
   const staying = [], seen = {};
   (await getHosp_(campus)).bookings.forEach(function (k) {
@@ -12256,6 +12482,7 @@ async function portalUpdateAccount(username, pin, staffId, payload) {
       if (pw.length < 8 || pw.length > 200) return { abort: true, ok: false, err: 'bad_password' };
       rec.secretSalt = pinSalt_() + pinSalt_(); rec.secretHash = hashSecret_(pw, rec.secretSalt);
       delete rec.pinHash; delete rec.pinSalt;
+      rec.tokens = [];   // a new password signs every phone out (access audit, Nov 2026)
     }
     if (payload.phone !== undefined) { const ph = cleanPhone_(payload.phone); if (!ph) return { abort: true, ok: false, err: 'phone_required' }; rec.phone = ph; }
     if (payload.messenger !== undefined) { if (PORTAL_MESSENGERS.indexOf(payload.messenger) === -1) return { abort: true, ok: false, err: 'messenger_required' }; rec.messenger = payload.messenger; }
@@ -12264,6 +12491,7 @@ async function portalUpdateAccount(username, pin, staffId, payload) {
       if (authKindOf_(rec) !== 'pin') return { abort: true, ok: false, err: 'no_pin_account' };
       if (!/^\d{4}$/.test(String(payload.newPin))) return { abort: true, ok: false, err: 'bad_pin' };
       rec.pinSalt = pinSalt_(); rec.pinHash = hashPin_(payload.newPin, rec.pinSalt);
+      rec.tokens = [];   // a new PIN signs every phone out (access audit, Nov 2026)
     }
     rec.updated = new Date().toISOString();
     rows[idx] = rec; changed = rec;
@@ -12322,7 +12550,7 @@ function sweepLeftTeams_(rows, today) {
 }
 async function portalBoot(username, pin) {
   const s = await verifyStaff_(username, pin, true);
-  if (!s) return { ok: false, err: 'auth' };
+  if (!s) return { ok: false, err: loginLockedNow_() ? 'locked' : 'auth' };
   const cands = await getCandidates_();
   if (sweepLeftTeams_(cands)) await writeJSON('candidates', cands);
   if (isApplicant_(s)) {
@@ -13933,7 +14161,7 @@ async function gameBoard_(s, staff, campus) {
    the newest HOLIDAY_KEEP_DAYS. Answers with the board again, so the points show at once. */
 async function catchHoliday(username, pin) {
   const s = await verifyStaff_(username, pin);
-  if (!s) return { ok: false, err: 'auth' };
+  if (!s) return { ok: false, err: loginLockedNow_() ? 'locked' : 'auth' };
   const today = baseToday_();
   if (!holidaySeason_(today)) return { ok: false, err: 'season' };
   const now = Date.now(), from = icsDay_(today, -HOLIDAY_KEEP_DAYS);
@@ -13956,7 +14184,7 @@ async function catchHoliday(username, pin) {
    beside the snowflakes: santa = { staffId: { 'YYYY-MM-DD': n } }, santaLast = { staffId: ms }. */
 async function catchSanta(username, pin) {
   const s = await verifyStaff_(username, pin);
-  if (!s) return { ok: false, err: 'auth' };
+  if (!s) return { ok: false, err: loginLockedNow_() ? 'locked' : 'auth' };
   const today = baseToday_();
   if (!holidaySeason_(today)) return { ok: false, err: 'season' };
   const now = Date.now(), from = icsDay_(today, -HOLIDAY_KEEP_DAYS);
@@ -16246,7 +16474,7 @@ async function saveLeadTuesday(username, pin, m) {
    the latest Base Finances and Cash Reserve, and a month-by-month projection
    of income and spending. Without the code there is nothing here at all. */
 async function finProjGet(code, campus) {
-  if (!isLeader_(code)) return { ok: false, err: 'not_leader' };
+  if (!(await leaderCode_(code))) return { ok: false, err: 'not_leader' };
   const c = HR_CAMPUSES.indexOf(campus) > -1 ? campus : null; if (!c) return { ok: false, err: 'bad_campus' };
   const latest = {};
   (await getEntries_()).forEach(function (r) {
@@ -16260,7 +16488,7 @@ async function finProjGet(code, campus) {
   return { ok: true, campus: c, latest: latest, months: (p && p.months) || {}, updated: (p && p.updated) || '' };
 }
 async function finProjSave(code, campus, months) {
-  if (!isLeader_(code)) return { ok: false, err: 'not_leader' };
+  if (!(await leaderCode_(code))) return { ok: false, err: 'not_leader' };
   const c = HR_CAMPUSES.indexOf(campus) > -1 ? campus : null; if (!c) return { ok: false, err: 'bad_campus' };
   const m = months && typeof months === 'object' ? months : {}, out = {};
   Object.keys(m).slice(0, 36).forEach(function (k) {
@@ -16437,11 +16665,16 @@ function boardSort_(a, b) {
 }
 /* A board member with their own login (not a staff member). */
 async function verifyBoard_(username, pin) {
-  if (await isLoginLocked_(username)) return null;
+  const guess = loginGuessable_(pin);
+  if (guess && await isLoginLocked_(username)) { loginMarkLocked_(); return null; }
   const u = normUser_(username);
   const b = (await getBoard_()).find(function (x) { return x.username && x.username === u; });
-  if (!b || b.staffId || b.active === false || !credOk_(b, pin)) { await recordFailedLogin_(username); return null; }
-  await clearLoginThrottle_(username);
+  if (!b || b.staffId || b.active === false) return null;
+  const res = await loginReserve_(u, pin);
+  if (!res.ok) return null;
+  if (!credOk_(b, pin)) { if (res.id) await loginSettle_(u, res, false); else if (guess) await recordFailedLogin_(username); return null; }
+  if (res.id) await loginSettle_(u, res, true);
+  await clearLoginThrottle_(username, true);
   return b;
 }
 /* Staff, or a board member — decided by which list holds the username, so a board
@@ -16551,6 +16784,7 @@ async function adminSaveBoardMember(username, pin, m) {
       if (!/^\d{4}$/.test(String(m.newPin))) return { ok: false, err: 'bad_pin' };
       if (!rec.username) return { ok: false, err: 'bad_username' };
       rec.pinSalt = pinSalt_(); rec.pinHash = hashPin_(m.newPin, rec.pinSalt);
+      rec.tokens = [];   // a new PIN signs every phone out (access audit, Nov 2026)
     }
   }
   if (idx > -1) rows[idx] = rec; else rows.push(rec);
@@ -17934,9 +18168,10 @@ export default async (req) => {
   try {
     /* One scope per request, so this request's writes are visible to this
        request's reads and to nobody else's. See readJSON. */
-    const result = await requestScope.run(new Map(), function () {
+    const ip = (req.headers && typeof req.headers.get === 'function' && (req.headers.get('x-nf-client-connection-ip') || String(req.headers.get('x-forwarded-for') || '').split(',')[0].trim())) || '';
+    const result = await clientScope.run({ ip: ip }, function () { return requestScope.run(new Map(), function () {
       return fn(Array.isArray(body.args) ? body.args : []);
-    });
+    }); });
     return new Response(JSON.stringify(result), { status: 200, headers: { 'Content-Type': 'application/json' } });
   } catch (err) {
     return new Response(JSON.stringify({ ok: false, error: String((err && err.message) || err) }), { status: 500, headers: { 'Content-Type': 'application/json' } });

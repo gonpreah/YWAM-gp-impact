@@ -9,6 +9,16 @@
     Keyed by metric name, which is the same join key the entries use; a metric
     with no line here simply shows no ⓘ.  */
 var KPI_GLOSS = {
+  "Community Nights Held": "Community nights you held this week.",
+  "People Attended": "People who came to community night this week.",
+  "First-Time Guests": "People who came for the first time this week.",
+  "Contracts Signed": "Staff contracts signed this week, new or renewed.",
+  "Candidates Followed Up": "Potential staff and volunteers you contacted or followed up this week.",
+  "Interviews Held": "Interviews with potential staff or volunteers this week.",
+  "New Staff Welcomed": "New staff who started this week.",
+  "Requests Handled": "Admin requests you completed this week.",
+  "Documents Processed": "Letters, forms and documents you prepared or filed this week.",
+  "Visas Processed": "Visas and permits you helped with this week.",
   "Answered-Prayer Testimonies": "Answered-prayer stories reported this week.",
   "Attendance at Gatherings": "Total people at your worship gatherings.",
   "Avg English Proficiency (1-10)": "Your read of students' average English level, 1–10.",

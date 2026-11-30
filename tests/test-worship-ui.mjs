@@ -135,7 +135,7 @@ await ctx.close();
 ({ ctx, page } = await open('rae', { small: true }));
 await page.click('#menuBtn'); await page.waitForTimeout(300);
 await page.click('[data-menu-item="worship"]'); await page.waitForTimeout(900);
-ok('☰ → Worship rota opens this week for anyone', /Worship rota/.test(await page.textContent('#main')));
+ok('☰ → GP Music rota (Worship’s new name, Nov 2026) opens this week for anyone', /GP Music rota/.test(await page.textContent('#main')));
 await page.click('#wsNextWeek'); await page.waitForTimeout(900);
 ok('the published week reads with its people and setlist, nothing to edit', /Kai Keys/.test(await page.textContent('#main')) && /Example Praise/.test(await page.textContent('#main')) && !(await page.$('[data-wspick]')) && !(await page.$('#wsGoEdit')));
 const wide = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);

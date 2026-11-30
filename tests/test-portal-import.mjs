@@ -106,9 +106,18 @@ console.log('=== the same sheet again, and someone already applying ===');
   ok('there are three imported records in all', mem.candidates.filter(x => x.portal && x.portal.imported).length === 3);
 }
 
-console.log('=== signing up later with the same email takes over the application ===');
+console.log('=== a typed email never takes over an imported application (access audit, Nov 2026) ===');
 {
-  const r = await call('portalRegister', [{ username: 'sokha.e', pin: '2468', name: 'Sokha Example', email: 'sokha@example.org', phone: '012 345 678', messenger: 'telegram', type: 'student', school: 'dts', country: 'Cambodia', campus: 'siemreap' }]);
+  const r = await call('portalRegister', [{ email: 'sokha@example.org', password: 'not-really-sokha', name: 'Someone Else', phone: '011 111 111', messenger: 'telegram', type: 'student', school: 'dts', country: 'Cambodia', campus: 'siemreap' }]);
+  const imp = mem.candidates.find(x => x.id === ids[0]);
+  const acct = mem.staff.find(x => x.username === 'sokha@example.org');
+  ok('a sign-up with a typed email (unproved) gets a record of its own, not the imported one with its answers', r.body && r.body.ok && acct && acct.applicant.candidateId !== ids[0] && !imp.staffId && !JSON.stringify(r.body).includes('To know God more.'), JSON.stringify(r.body && r.body.err));
+  mem.staff = mem.staff.filter(x => x !== acct);   // a portal admin deletes the impostor account and its application
+  mem.candidates = mem.candidates.filter(x => x.id !== acct.applicant.candidateId);
+}
+console.log('=== an account a portal admin makes with that email takes over the application ===');
+{
+  const r = await call('portalCreateApplicant', ['sina', '1234', { username: 'sokha.e', pin: '2468', name: 'Sokha Example', email: 'sokha@example.org', phone: '012 345 678', messenger: 'telegram', type: 'student', school: 'dts', country: 'Cambodia', campus: 'siemreap' }]);
   ok('sign-up works', r.body && r.body.ok, JSON.stringify(r.body && r.body.err));
   const c = mem.candidates.find(x => x.id === ids[0]);
   const acct = mem.staff.find(x => x.username === 'sokha.e');
