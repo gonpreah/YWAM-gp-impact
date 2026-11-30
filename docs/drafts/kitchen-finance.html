@@ -120,6 +120,7 @@ button{font:inherit;color:inherit;cursor:pointer}
       <li><b>🛒 Grocery payment.</b> The vendor adds up the week's order and sends one bill. It goes in with the vendor, bill date, amount, and whether it's paid yet.</li>
       <li><b>💵 Cash advance.</b> About $100 a week for supplies, new pans, seasoning the grocer doesn't have, and so on. You give it; the kitchen adds each thing it buys (type, amount in US$, receipt or not); then it taps <b>Hand in receipts</b> with the cash left; you check it and tap <b>Checked</b>. Types: Food, Water, Gas, Supplies, Transport / delivery, Other.</li>
       <li><b>🌍 Foreigner food Wednesday.</b> New dishes not on the usual rota, which often need new or pricier ingredients. Its own list, separate from the cash advance, because it's often bought by whoever is cooking it: what, who bought it, amount and receipt. While we're trying it, none of it counts in the budget.</li>
+      <li><b>👩‍🍳 Cook's pay.</b> $180 a month, spread over the month: each day counts $180 ÷ the days in that month, so a week takes its share (about $42) and a week across two months takes a part of each. It counts towards the budget, and nobody types it.</li>
       <li><b>🧾 Other expenses.</b> Kitchen spending that wasn't from the cash advance (paid by the office, delivery, someone else). Same types as the advance, plus "paid how or by whom". These count towards the budget.</li>
     </ol>
     <p>The week picker at the top opens on this week. Pick any earlier week (or next week) from the list, or use ‹ ›.</p>
@@ -147,6 +148,7 @@ const ADV_CATS = [['food','Food'],['water','Water'],['gas','Gas'],['supplies','S
 const VENDOR = 'Sokun Fresh Market';
 const W1 = new Date('2025-12-29T12:00'); // Monday of week 1 (the week holding 1 Jan 2026)
 const TODAY = '2026-11-30';
+const COOK_MONTH = 180; // the cook's pay a month, spread over the month day by day
 const THIS_WK = 49; // the week holding TODAY (30 Nov 2026) — in the app this comes from the phone's date
 // "16–22 Nov", or "30 Nov – 6 Dec" across two months
 const span = w=>{const a=dayOf(w,0),z=dayOf(w,6);return a.getMonth()===z.getMonth()?`${a.getDate()}–${fmt(z)}`:`${fmt(a)} – ${fmt(z)}`};
@@ -204,17 +206,17 @@ function advSpent(a){return a?a.items.reduce((s,x)=>s+x.amt,0):0}
 function spentOf(){const bs=S.bills[S.wk]||[], a=S.adv[S.wk];
   const bills=bs.reduce((s,b)=>s+b.amt,0), cash=advSpent(a), other=(S.other[S.wk]||[]).reduce((s,x)=>s+x.amt,0);
   const ff=(S.ff[S.wk]||[]).reduce((s,x)=>s+x.amt,0);
-  return {bills,cash,other,ff}}
+  return {bills,cash,other,ff,cook:cookShare(S.wk).total}}
 
 function sumHtml(B){
-  const sp=spentOf(), spent=sp.bills+sp.cash+sp.other, left=B.total-spent, pct=B.total?Math.min(100,spent/B.total*100):0;
+  const sp=spentOf(), spent=sp.bills+sp.cash+sp.other+sp.cook, left=B.total-spent, pct=B.total?Math.min(100,spent/B.total*100):0;
   const todayIdx=DAYS.findIndex((d,i)=>iso(dayOf(S.wk,i))===TODAY);
   const gone=todayIdx<0?(iso(dayOf(S.wk,0))<TODAY?7:0):todayIdx+1;
   return `<div id="sumBox"><div class="bar" role="img" aria-label="${Math.round(pct)}% of the week's budget spent"><i class="${spent>B.total?'over':''}" style="width:${pct}%"></i><s style="left:${gone/7*100}%"></s></div>
     <div class="three"><div><small>Spent</small><b>${usd(spent)}</b></div>
       <div class="left ${left<0?'over':''}"><small>${left<0?'Over by':'Left'}</small><b>${usd(Math.abs(left))}</b></div>
       <div><small>Budget</small><b>${usd(B.total)}</b></div></div>
-    <p class="conv">🛒 Groceries ${usd(sp.bills)} · 💵 Cash spent ${usd(sp.cash)} · 🧾 Other ${usd(sp.other)}${sp.ff?` · 🌍 ${usd(sp.ff)} foreigner food not counted`:''}${(S.bills[S.wk]||[]).length?'':' · the grocery bill isn’t in yet'}</p></div>`;
+    <p class="conv">👩‍🍳 Cook ${usd(sp.cook)} · 🛒 Groceries ${usd(sp.bills)} · 💵 Cash spent ${usd(sp.cash)} · 🧾 Other ${usd(sp.other)}${sp.ff?` · 🌍 ${usd(sp.ff)} foreigner food not counted`:''}${(S.bills[S.wk]||[]).length?'':' · the grocery bill isn’t in yet'}</p></div>`;
 }
 
 function billsHtml(){
@@ -278,6 +280,21 @@ function ffHtml(){
     :`<button type="button" class="btn ghost" id="ffOpen">＋ Add a foreigner food expense</button>`}
     <p class="conv">Separate from the cash advance: often bought by whoever is cooking it. Listed, but not counted in the week's budget while we try new meals.</p></div></div>`;
 }
+/* The cook's monthly pay, spread over the month: each day of the week carries the month's pay ÷ the days in that
+   month, so a week across two months takes a part of each, and the four or five weeks of a month add up to $180. */
+function cookShare(w){
+  const parts={};
+  for(let i=0;i<7;i++){const d=dayOf(w,i), key=d.getFullYear()+'-'+d.getMonth(), inMonth=new Date(d.getFullYear(),d.getMonth()+1,0).getDate();
+    (parts[key]=parts[key]||{name:d.toLocaleDateString('en-GB',{month:'long'}),days:0,inMonth,amt:0}); parts[key].days++; parts[key].amt+=COOK_MONTH/inMonth;}
+  const list=Object.values(parts).map(p=>({...p,amt:Math.round(p.amt*100)/100}));
+  return {list,total:Math.round(list.reduce((s,p)=>s+p.amt,0)*100)/100};
+}
+function cookHtml(){
+  const C=cookShare(S.wk);
+  return `<div class="part"><div class="ph"><h3>👩‍🍳 Cook's pay</h3><b>${usd(C.total)}</b></div><div class="pb">
+    ${C.list.map(p=>`<div class="ent"><div>${p.name}<div class="m">${p.days} of ${p.inMonth} days · ${usd(COOK_MONTH)} a month</div></div><div class="a out">−${usd(p.amt)}</div></div>`).join('')}
+    <p class="conv">The cook is paid ${usd(COOK_MONTH)} a month. Each week counts its share, day by day, so the month adds up to ${usd(COOK_MONTH)}. Nothing to type.</p></div></div>`;
+}
 function otherHtml(){
   const it=S.other[S.wk]||[], tot=it.reduce((s,x)=>s+x.amt,0), kitchen=S.role==='kitchen';
   return `<div class="part"><div class="ph"><h3>🧾 Other expenses</h3><b>${usd(tot)}</b></div><div class="pb">
@@ -303,7 +320,7 @@ function render(){
     ${S.wk!==THIS_WK?`<button type="button" class="thisWk" id="thisWk">← Back to this week</button>`:''}</div>
     <div class="role">Viewing as <button type="button" data-role="kitchen" class="${S.role==='kitchen'?'on':''}">Kitchen</button><button type="button" data-role="finance" class="${S.role==='finance'?'on':''}">Finance (you)</button></div>
     <div class="lead">${resultHtml(B)}</div>${headsHtml(h)}
-    <div class="sec"><h2><span>2</span>Spending</h2>${sumHtml(B)}${billsHtml()}${advHtml()}${ffHtml()}${otherHtml()}</div>
+    <div class="sec"><h2><span>2</span>Spending</h2>${sumHtml(B)}${cookHtml()}${billsHtml()}${advHtml()}${ffHtml()}${otherHtml()}</div>
     <div class="sample">Sample numbers — made up for the draft. A new week starts from last week's people.</div>`;
   bindForms();
 }
