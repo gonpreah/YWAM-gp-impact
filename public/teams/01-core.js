@@ -918,6 +918,7 @@ function applyBoot(d, fromCache){
   S.numbers = d.numbers || null;
   S.structReady = d.structReady || null;   // Campus Leadership: this quarter's structure is arranged and not live yet (23-structure.js)
   S.qstory = d.qstory || null;   // the quarterly report: ministries I lead with no story written yet (29-report.js)
+  if(d.socialAuto && typeof d.socialAuto==='object') SOCIAL_AUTO=d.socialAuto;   // GP Media's followers that count themselves (31-today.js "Our socials")
   S.fast = d.fast || null;   // the campus's fast, running or coming (25-intercession.js): the bell and ☰
   S.hospNews = d.hospNews || null;   // SR Hospitality: a team's new dates, someone who left (06-numbers-contract.js hospChangesHtml_)
   S.pulse = {}; S.staffDebt = null;

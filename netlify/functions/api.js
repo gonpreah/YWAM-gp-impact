@@ -6714,6 +6714,7 @@ async function runReminders(now) {
 }
 export { runReminders, pushEncrypt_, vapidJwt_ };
 export { runDtsSync };
+export { runSocialsSync };
 export { runGameBank };
 export { voiceClean_, voiceSystem_ };
 export { qboCallback, runQboSync, qboPlFromReport_, qboDebtFromReport_, qboTable_, qboPeriod_ };
@@ -6922,6 +6923,7 @@ async function getMyBoot(username, pin) {
     hospNews: canHosp_(s) ? await part(function () { return hospNews_(s.campus); }) : null,
     worship: await part(async function () { return { mine: await worshipMine_(s), canEdit: canWorship_(s) }; }),   // the Worship rota: the services I'm on in the next eight days (teams/26-worship.js)   // SR Hospitality: a team's new dates, someone who left
     qstory: await part(function () { return qrGlance_(s); }),   // the quarterly report: ministries I lead with no story written yet (teams/29-report.js)
+    socialAuto: await part(function () { return socAutoAll_(); }),   // GP Media: the followers its socials brought in (this file, "our socials count themselves")
     fast: await part(function () { return fastGlance_(s); }),   // the campus's fast, running or coming (Intercession): the bell and ☰   // SR Hospitality: a team's new dates, someone who left
     // the roster is already top-level above; no need to ship it twice in one response
     base: base ? Object.assign({}, base, { roster: undefined }) : null
@@ -17623,6 +17625,141 @@ async function qrGlance_(s) {
   return keys.length ? { year: W.year, q: W.q, since: W.since, keys: keys } : null;
 }
 
+/* ==================== GP Media: our socials count themselves (Nov 2026, Uriah: "can you connect to our socials") ====================
+   GP Media's core numbers are its followers (taxonomy.js CORE_METRICS). Three of the four platforms can be read:
+   - Facebook and Instagram from Meta's Graph API with a PAGE access token, one per campus, kept only in Netlify's
+     environment: GP_META_TOKEN_SIEMREAP / GP_META_TOKEN_POIPET. A page token's /me is the page itself, so nothing else
+     is needed: its followers, and the Instagram business account linked to it (instagram_business_account).
+   - YouTube from the YouTube Data API with one key, GP_YOUTUBE_KEY, and each campus's channel (a link, an @handle or a
+     channel id), which GP Media's leader types in the app. Subscribers are public, so the key needs no sign-in.
+   - TikTok has no API without an app TikTok approves, so its followers stay typed.
+   Each read writes this week's figure as a row by 'tool:socials' (toolSync_) — never over a number someone typed that
+   week — and keeps the last result in `socials:<campus>` = {youtube, last:{counts, names, at, errs}}. It runs when the
+   page asks ("Bring the numbers in now"), when the channel is saved, and every morning (socials-sync.js → runSocialsSync).
+   The tokens and the key never leave the server: the page is told only whether each is set. */
+const SOC_DEPT = 'Youth Education', SOC_MIN = 'GP Media', SOC_TAG = 'tool:socials';
+const SOC_METRIC = { facebook: 'Facebook Followers', instagram: 'Instagram Followers', youtube: 'YouTube Followers' };
+function socMetaToken_(campus) { return process.env['GP_META_TOKEN_' + String(campus || '').toUpperCase()] || ''; }
+function socYtKey_() { return process.env.GP_YOUTUBE_KEY || ''; }
+function socGraph_() { return process.env.GP_SOCIAL_GRAPH_BASE || 'https://graph.facebook.com/v21.0'; }
+function socYt_() { return process.env.GP_SOCIAL_YT_BASE || 'https://www.googleapis.com/youtube/v3'; }
+function socKeys_(campus) { return { meta: !!socMetaToken_(campus), youtube: !!socYtKey_() }; }
+/* a channel as people paste it: a link (…/channel/UC…, …/@name), an @handle, or a channel id */
+function cleanSocChannel_(v) {
+  v = String(v == null ? '' : v).trim().slice(0, 200);
+  if (!v) return '';
+  let m = v.match(/youtube\.com\/channel\/(UC[\w-]{20,40})/i) || v.match(/^(UC[\w-]{20,40})$/);
+  if (m) return m[1];
+  m = v.match(/youtube\.com\/@([\w.\-]{3,40})/i) || v.match(/^@([\w.\-]{3,40})$/) || v.match(/^([\w.\-]{3,40})$/);
+  return m ? '@' + m[1] : null;
+}
+function socErr_(what, e) { return (what + ': ' + String((e && e.message) || e || 'failed')).replace(/access_token=[^&\s]+/g, 'access_token=…').slice(0, 180); }
+async function socFetch_(url) {
+  const r = await fetch(url, { signal: AbortSignal.timeout ? AbortSignal.timeout(10000) : undefined });
+  let j = null; try { j = await r.json(); } catch (e) { j = null; }
+  if (!r.ok || !j || j.error) throw new Error((j && j.error && (j.error.message || j.error.status)) || ('HTTP ' + r.status));
+  return j;
+}
+async function socRead_(campus, cfg) {
+  const counts = {}, names = {}, errs = {};
+  const tok = socMetaToken_(campus);
+  if (tok) {
+    try {
+      const j = await socFetch_(socGraph_() + '/me?fields=name,followers_count,fan_count,instagram_business_account%7Busername,followers_count%7D&access_token=' + encodeURIComponent(tok));
+      const fb = finiteNum_(j.followers_count != null ? j.followers_count : j.fan_count, 0, 1e10);
+      if (fb !== null) { counts[SOC_METRIC.facebook] = Math.round(fb); names.facebook = String(j.name || '').slice(0, 80); }
+      const ig = j.instagram_business_account;
+      if (ig) {
+        const n = finiteNum_(ig.followers_count, 0, 1e10);
+        if (n !== null) { counts[SOC_METRIC.instagram] = Math.round(n); names.instagram = String(ig.username || '').slice(0, 80); }
+      } else errs.instagram = 'No Instagram business account is linked to this Facebook page.';
+    } catch (e) { errs.facebook = socErr_('Facebook', e); }
+  }
+  const key = socYtKey_(), ch = cfg.youtube;
+  if (key && ch) {
+    try {
+      const q = ch.charAt(0) === '@' ? 'forHandle=' + encodeURIComponent(ch) : 'id=' + encodeURIComponent(ch);
+      const j = await socFetch_(socYt_() + '/channels?part=statistics,snippet&' + q + '&key=' + encodeURIComponent(key));
+      const it = (j.items || [])[0];
+      if (!it) errs.youtube = 'YouTube found no channel ' + ch + '.';
+      else if (it.statistics && it.statistics.hiddenSubscriberCount) errs.youtube = 'This channel hides its subscriber count.';
+      else {
+        const n = finiteNum_(it.statistics && it.statistics.subscriberCount, 0, 1e10);
+        if (n !== null) { counts[SOC_METRIC.youtube] = Math.round(n); names.youtube = String((it.snippet && it.snippet.title) || '').slice(0, 80); }
+      }
+    } catch (e) { errs.youtube = socErr_('YouTube', e).replace(/key=[^&\s]+/g, 'key=…'); }
+  }
+  return { counts: counts, names: names, errs: errs };
+}
+async function socSync_(campus) {
+  const cfg = await readJSON('socials:' + campus, {});
+  const got = await socRead_(campus, cfg);
+  const week = isoWeek_(baseToday_()), yr = thisWeekYear_();
+  const rows = await getEntries_();
+  const values = {}, skipped = [];
+  Object.keys(got.counts).forEach(function (m) {
+    const typed = rows.find(function (r) { return r.campus === campus && r.dept === SOC_DEPT && r.ministry === SOC_MIN && r.metric === m &&
+      String(r.week) === String(week) && yearOf_(r) === yr && r.by !== SOC_TAG; });
+    if (typed) skipped.push(m); else values[m] = got.counts[m];
+  });
+  if (Object.keys(values).length) await toolSync_(campus, SOC_DEPT, SOC_MIN, week, values, SOC_TAG, yr);
+  const last = { counts: got.counts, names: got.names, errs: got.errs, skipped: skipped, at: new Date().toISOString() };
+  await mutateKey_('socials:' + campus, {}, function (d) { d.last = last; return { ok: true }; });
+  return last;
+}
+function socOut_(s, campus, cfg) {
+  return { ok: true, campus: campus, youtube: cfg.youtube || '', keys: socKeys_(campus), last: cfg.last || null,
+    canEdit: !!(s.isAdmin || isLeaderOf_(s, SOC_DEPT, SOC_MIN) || (s.dept === 'Campus Leadership' && s.campus === campus)),
+    metrics: SOC_METRIC };
+}
+async function socGate_(username, pin, campus) {
+  const s = await verifyStaff_(username, pin);
+  if (!s) return { err: { ok: false } };
+  const c = (s.isAdmin && CAMPUS_IDS_.indexOf(campus) > -1) ? campus : s.campus;
+  if (!(s.isAdmin && c !== s.campus) && !canLogFor_(s, c, SOC_DEPT, SOC_MIN)) return { err: { ok: false, err: 'not_authorized' } };
+  return { s: s, campus: c };
+}
+async function getSocials(username, pin, campus) {
+  const g = await socGate_(username, pin, campus); if (g.err) return g.err;
+  return socOut_(g.s, g.campus, await readJSON('socials:' + g.campus, {}));
+}
+async function saveSocials(username, pin, campus, p) {
+  const g = await socGate_(username, pin, campus); if (g.err) return g.err;
+  if (!socOut_(g.s, g.campus, {}).canEdit) return { ok: false, err: 'not_authorized' };
+  const ch = cleanSocChannel_(p && p.youtube);
+  if (ch === null) return { ok: false, err: 'bad_channel' };
+  await mutateKey_('socials:' + g.campus, {}, function (d) { d.youtube = ch; d.by = g.s.id; d.byAt = new Date().toISOString(); return { ok: true }; });
+  try { await socSync_(g.campus); } catch (e) { /* the result is in last.errs, or the next morning's run */ }
+  return socOut_(g.s, g.campus, await readJSON('socials:' + g.campus, {}));
+}
+async function socialsSyncNow(username, pin, campus) {
+  const g = await socGate_(username, pin, campus); if (g.err) return g.err;
+  const cfg = await readJSON('socials:' + g.campus, {});
+  const k = socKeys_(g.campus);
+  if (!k.meta && !(k.youtube && cfg.youtube)) return Object.assign(socOut_(g.s, g.campus, cfg), { ok: false, err: 'not_set_up' });
+  await socSync_(g.campus);
+  return socOut_(g.s, g.campus, await readJSON('socials:' + g.campus, {}));
+}
+/* the boot's socialAuto: for each campus, the followers its last read brought in (within 8 days) — the page leaves those
+   boxes out of the Scorecard, as it does every number a tool counts */
+async function socAutoAll_() {
+  const out = {};
+  for (const c of CAMPUS_IDS_) {
+    const d = await readJSON('socials:' + c, {}), l = d.last;
+    out[c] = (l && l.at && Date.now() - Date.parse(l.at) < 8 * 86400000) ? Object.keys(l.counts || {}) : [];
+  }
+  return out;
+}
+async function runSocialsSync() {
+  const done = {};
+  for (const c of CAMPUS_IDS_) {
+    const cfg = await readJSON('socials:' + c, {}), k = socKeys_(c);
+    if (!k.meta && !(k.youtube && cfg.youtube)) { done[c] = 'not set up'; continue; }
+    try { const l = await socSync_(c); done[c] = { counts: l.counts, errs: l.errs }; } catch (e) { done[c] = 'failed: ' + socErr_('', e); }
+  }
+  return done;
+}
+
 /* ==================== Kitchen Finance (Skills Training › Culinary, public/teams/32-kitchen.js) ====================
    Nov 2026, the kitchen's weekly money: how many eat at each meal sets the week's budget (KF_RATES a person a meal,
    on the days each meal is cooked, KF_DAYS), and the spending is typed in against it — the grocery vendor's bill(s),
@@ -17787,6 +17924,9 @@ async function kitchenFinSave(username, pin, week, op, x) {
 const HANDLERS = {
   getKitchenFin: function (a) { return getKitchenFin(a[0], a[1], a[2]); },
   kitchenFinSave: function (a) { return kitchenFinSave(a[0], a[1], a[2], a[3], a[4]); },
+  getSocials: function (a) { return getSocials(a[0], a[1], a[2]); },
+  saveSocials: function (a) { return saveSocials(a[0], a[1], a[2], a[3]); },
+  socialsSyncNow: function (a) { return socialsSyncNow(a[0], a[1], a[2]); },
   getQuarterReport: function (a) { return getQuarterReport(a[0], a[1], a[2], a[3], a[4]); },
   saveQuarterStory: function (a) { return saveQuarterStory(a[0], a[1], a[2], a[3], a[4], a[5], a[6]); },
   fin2Get: function (a) { return fin2Get(a[0], a[1], a[2]); },
