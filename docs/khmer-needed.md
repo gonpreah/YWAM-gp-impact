@@ -7349,7 +7349,7 @@ A short line under a ministry's Scorecard, and the leader's link beside it.
 - Show all our numbers ({n} more)
 - Back to our core numbers
 
-## 163. Support raising: one tracker for a husband and wife (Nov 2026)
+## 164. Support raising: one tracker for a husband and wife (Nov 2026)
 
 The card at the top of Support raising, and the two phone messages (in api.js PUSH_TEXT).
 
@@ -7374,14 +7374,15 @@ The card at the top of Support raising, and the two phone messages (in api.js PU
 - Your tracker is shared now.
 - Stop sharing? You each keep a copy of the lists as they are now.
 - Take back the ask?
-## 161. Today: the week's numbers any day, for ministries with nothing to count daily (Nov 2026)
+
+## 162. Today: the week's numbers any day, for ministries with nothing to count daily (Nov 2026)
 
 - This week’s numbers
 - {n} numbers for the week — enter them any day. Most carry over from last week.
 - Enter this week’s numbers
 - Our numbers here are for the whole week — enter them below any day. Share a win when there is one.
 
-## 162. GP Media: Our socials — followers that come in by themselves (Nov 2026)
+## 163. GP Media: Our socials — followers that come in by themselves (Nov 2026)
 
 The tool page under Our tools, and one line on the Scorecard. Facebook, Instagram, YouTube, TikTok, Netlify and the variable names stay as written.
 
@@ -7480,3 +7481,128 @@ Ministry and number names (My Ministry, the Scorecard, the KPI guide). The Worsh
 | Requests Handled | សំណើដែលបានដោះស្រាយ |
 | Documents Processed | ឯកសារដែលបានរៀបចំ |
 | Visas Processed | ទិដ្ឋាការដែលបានដំណើរការ |
+
+
+## 161. Kitchen Finance — Culinary's weekly budget and spending (Nov 2026)
+
+The Kitchen Finance tab on Culinary's My Ministry (teams/32-kitchen.js). "Cash advance" is ប្រាក់បុរេប្រទាន, "receipt"
+បង្កាន់ដៃ, "bill" វិក្កយបត្រ — worth checking those three first, they repeat. "Tab: Kitchen Finance" is the short tab label.
+
+| English | Khmer (draft) |
+|---|---|
+| Type an amount above zero. | សូមវាយចំនួនទឹកប្រាក់លើសពីសូន្យ។ |
+| Say who bought it. | សូមប្រាប់ថានរណាជាអ្នកទិញ។ |
+| This advance has already been handed in. | ប្រាក់បុរេប្រទាននេះបានប្រគល់ត្រឡប់រួចហើយ។ |
+| No cash advance has been given this week. | សប្តាហ៍នេះមិនទាន់មានប្រាក់បុរេប្រទាននៅឡើយទេ។ |
+| Only the office can do that. | មានតែការិយាល័យទេដែលអាចធ្វើបាន។ |
+| That list is full for this week. | បញ្ជីនោះពេញហើយសម្រាប់សប្តាហ៍នេះ។ |
+| That week can’t be changed yet. | មិនទាន់អាចកែប្រែសប្តាហ៍នោះបានទេ។ |
+| Which week | សប្តាហ៍ណា |
+| Back to this week | ត្រឡប់ទៅសប្តាហ៍នេះ |
+| Budget this week | ថវិកាសប្តាហ៍នេះ |
+| {n} meals × {price} | {n} ពេល × {price} |
+| {price} a person · {n} days ({from}) | {price} ក្នុងម្នាក់ · {n} ថ្ងៃ ({from}) |
+| One fewer at {meal} | ដកមួយនាក់ពី{meal} |
+| People at {meal} | ចំនួនមនុស្សនៅ{meal} |
+| One more at {meal} | បន្ថែមមួយនាក់ទៅ{meal} |
+| Not cooked | មិនចម្អិន |
+| People this week | ចំនួនមនុស្សសប្តាហ៍នេះ |
+| How many eat at each meal, day by day. | ចំនួនអ្នកញ៉ាំនៅពេលនីមួយៗ តាមថ្ងៃនីមួយៗ។ |
+| How many eat at each meal — the same number every day. | ចំនួនអ្នកញ៉ាំនៅពេលនីមួយៗ — ចំនួនដដែលរៀងរាល់ថ្ងៃ។ |
+| Started from last week’s numbers. | ចាប់ផ្តើមពីចំនួនសប្តាហ៍មុន។ |
+| ← Same number every day | ← ចំនួនដដែលរៀងរាល់ថ្ងៃ |
+| Numbers change by day → | ចំនួនប្រែប្រួលតាមថ្ងៃ → |
+| {p}% of the week’s budget spent | បានចំណាយ {p}% នៃថវិកាសប្តាហ៍ |
+| Over by | លើសចំនួន |
+| Cook {a} | ចុងភៅ {a} |
+| not counted | មិនរាប់បញ្ចូល |
+| Groceries {a} · cash advance {b} · other {c} | គ្រឿងម្ហូប {a} · ប្រាក់បុរេប្រទាន {b} · ផ្សេងៗ {c} |
+| Foreigner food {a} | ម្ហូបបរទេស {a} |
+| Include in budget: | រាប់បញ្ចូលក្នុងថវិកា៖ |
+| Cook’s pay | ប្រាក់ខែចុងភៅ |
+| Foreigner food | ម្ហូបបរទេស |
+| {d} of {n} days · {amt} a month | {d} ក្នុងចំណោម {n} ថ្ងៃ · {amt} ក្នុងមួយខែ |
+| {amt} a month, spread day by day. | {amt} ក្នុងមួយខែ បែងចែកតាមថ្ងៃ។ |
+| In US$. Receipt in riel? Divide by {rate} (40,000 ៛ = $10). | ជាដុល្លារ។ បង្កាន់ដៃជាប្រាក់រៀល? ចែកនឹង {rate} (40,000 ៛ = $10)។ |
+| no receipt | គ្មានបង្កាន់ដៃ |
+| ✓ Paid | ✓ បានបង់ |
+| Not paid yet | មិនទាន់បង់ |
+| Bill of {date} | វិក្កយបត្រ {date} |
+| Vendor | អ្នកលក់ |
+| Who sent the bill | អ្នកផ្ញើវិក្កយបត្រ |
+| Bill date | កាលបរិច្ឆេទវិក្កយបត្រ |
+| Total $ | សរុប $ |
+| Save bill | រក្សាទុកវិក្កយបត្រ |
+| Add another bill | បន្ថែមវិក្កយបត្រមួយទៀត |
+| Add this week’s grocery bill | បន្ថែមវិក្កយបត្រគ្រឿងម្ហូបសប្តាហ៍នេះ |
+| Grocery payment | ការបង់ប្រាក់គ្រឿងម្ហូប |
+| The vendor adds up the week’s order and sends one bill. | អ្នកលក់បូកសរុបការបញ្ជាទិញប្រចាំសប្តាហ៍ ហើយផ្ញើវិក្កយបត្រមួយ។ |
+| Cash advance | ប្រាក់បុរេប្រទាន |
+| Give the kitchen $ | ឲ្យផ្ទះបាយ $ |
+| Give cash advance | ឲ្យប្រាក់បុរេប្រទាន |
+| No advance for this week yet. It shows here once the office gives it. | សប្តាហ៍នេះមិនទាន់មានប្រាក់បុរេប្រទានទេ។ វានឹងបង្ហាញនៅទីនេះ ពេលការិយាល័យផ្តល់ឲ្យ។ |
+| Kitchen has it | ផ្ទះបាយកំពុងកាន់ |
+| Receipts handed in | បានប្រគល់បង្កាន់ដៃ |
+| Checked ✓ | បានពិនិត្យ ✓ |
+| {a} short | ខ្វះ {a} |
+| {a} over | លើស {a} |
+| given | បានឲ្យ |
+| spent | បានចំណាយ |
+| left | នៅសល់ |
+| Given by {name} on {date}. | ឲ្យដោយ {name} នៅ {date}។ |
+| $ amount | ចំនួន $ |
+| Amount in US dollars | ចំនួនទឹកប្រាក់ជាដុល្លារ |
+| What (optional) | អ្វី (មិនចាំបាច់) |
+| What was bought | អ្វីដែលបានទិញ |
+| Got a receipt | មានបង្កាន់ដៃ |
+| {n} without a receipt. | {n} គ្មានបង្កាន់ដៃ។ |
+| Cash giving back $ | ប្រាក់សងត្រឡប់ $ |
+| Hand in receipts | ប្រគល់បង្កាន់ដៃ |
+| The kitchen is spending it. It comes to you to check once the receipts are handed in. | ផ្ទះបាយកំពុងចាយ។ វានឹងមកដល់អ្នកដើម្បីពិនិត្យ ពេលបង្កាន់ដៃត្រូវបានប្រគល់។ |
+| {cash} cash and {n} receipts handed in. | បានប្រគល់ប្រាក់ {cash} និងបង្កាន់ដៃ {n}។ |
+| It adds up. | ត្រូវគ្នា។ |
+| Send back | ផ្ញើត្រឡប់ |
+| ✓ Checked | ✓ បានពិនិត្យ |
+| Waiting for the office to check it. | កំពុងរង់ចាំការិយាល័យពិនិត្យ។ |
+| Checked {date} by {name} · {cash} cash came back. | បានពិនិត្យ {date} ដោយ {name} · ប្រាក់ត្រឡប់មកវិញ {cash}។ |
+| Dish on {date} | ម្ហូបនៅ {date} |
+| e.g. Mexican tacos | ឧ. តាកូម៉ិកស៊ិក |
+| bought by {name} | ទិញដោយ {name} |
+| Nothing bought for it yet. | មិនទាន់ទិញអ្វីសម្រាប់វានៅឡើយ។ |
+| Bought by | ទិញដោយ |
+| What (e.g. cheese, tortillas) | អ្វី (ឧ. ឈីស នំតរទីយ៉ា) |
+| Add a foreigner food expense | បន្ថែមការចំណាយម្ហូបបរទេស |
+| Separate from the cash advance — often bought by whoever is cooking it. | ដាច់ដោយឡែកពីប្រាក់បុរេប្រទាន — ជាញឹកញាប់ទិញដោយអ្នកដែលចម្អិន។ |
+| Foreigner food Wednesday | ម្ហូបបរទេសថ្ងៃពុធ |
+| Nothing else this week. | សប្តាហ៍នេះគ្មានអ្វីផ្សេងទៀតទេ។ |
+| Paid how or by whom (optional) | បង់ដោយរបៀបណា ឬដោយនរណា (មិនចាំបាច់) |
+| Paid how or by whom | បង់ដោយរបៀបណា ឬដោយនរណា |
+| Add an other expense | បន្ថែមការចំណាយផ្សេងទៀត |
+| Kitchen expenses not paid from the cash advance. These count towards the budget. | ការចំណាយផ្ទះបាយដែលមិនបានបង់ពីប្រាក់បុរេប្រទាន។ ទាំងនេះរាប់បញ្ចូលក្នុងថវិកា។ |
+| Other expenses | ការចំណាយផ្សេងៗ |
+| Kitchen Finance is for the kitchen and the office. | ហិរញ្ញវត្ថុផ្ទះបាយ សម្រាប់ផ្ទះបាយ និងការិយាល័យ។ |
+| Couldn’t load Kitchen Finance. | មិនអាចផ្ទុកហិរញ្ញវត្ថុផ្ទះបាយបានទេ។ |
+| Spending | ការចំណាយ |
+| Tap again to delete | ចុចម្តងទៀតដើម្បីលុប |
+| Type the bill’s total. | សូមវាយចំនួនសរុបនៃវិក្កយបត្រ។ |
+| Type the cash you’re giving back (0 if none). | សូមវាយប្រាក់ដែលអ្នកសងត្រឡប់ (0 បើគ្មាន)។ |
+| Kitchen Finance | ហិរញ្ញវត្ថុផ្ទះបាយ |
+| Tab: Kitchen Finance | ហិរញ្ញវត្ថុ |
+| Food | អាហារ |
+| Water | ទឹក |
+| Gas | ហ្គាស |
+| Transport / delivery | ដឹកជញ្ជូន |
+| Breakfast | អាហារពេលព្រឹក |
+| Lunch | អាហារថ្ងៃត្រង់ |
+| Dinner | អាហារពេលល្ងាច |
+| January | មករា |
+| February | កុម្ភៈ |
+| March | មីនា |
+| April | មេសា |
+| June | មិថុនា |
+| July | កក្កដា |
+| August | សីហា |
+| September | កញ្ញា |
+| October | តុលា |
+| November | វិច្ឆិកា |
+| December | ធ្នូ |
