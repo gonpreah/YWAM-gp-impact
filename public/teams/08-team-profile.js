@@ -487,6 +487,7 @@ function mentorHtml(){
     h+=supMentorCardHtml_(S.menteeSupport, m);
     h+=libMenteeHtml_(m);
     h+=ooMenteeSectionHtml_(m);
+    h+=pipMenteeCardHtml_(m);   // a performance improvement plan (32-pip.js)
 
     /* Any week, not just the latest: a picker at the top, and every section
        below — check-in, habits, goals, daily logs — follows it. Opens on the
@@ -671,7 +672,7 @@ function mentorHtml(){
   /* The Mentorship page (Oct 2026, Uriah): everything about mentoring in one
      place — what is waiting on you, the people you mentor (tap one for their
      page and every 1-on-1 you've had), your own mentor, and what's coming up. */
-  var h='<h2>🤝 '+esc(t('Mentorship'))+'</h2><p class="sub" style="margin-bottom:6px">'+esc(t('Who you mentor and who mentors you, each with their next 1-on-1.'))+'</p>'+ooHowHtml_();
+  var h='<h2>🤝 '+esc(t('Mentorship'))+'</h2><p class="sub" style="margin-bottom:6px">'+esc(t('Who you mentor and who mentors you, each with their next 1-on-1.'))+'</p>'+pipMineTopHtml_()+ooHowHtml_();
 
   /* 1-on-1 requests sit with their person below (Oct 2026, Uriah: "I'm mentoring Uriah and he's
      mentoring me — I don't know who asked whom"). Only one that has no place there any more
@@ -743,6 +744,7 @@ function mentorHtml(){
     });
     h+='</div>';
   } else h+='<div class="card"><p class="sub" style="margin:0">'+esc(t('Nobody has chosen you as their mentor yet.'))+'</p></div>';
+  h+=pipLeadListHtml_();   // improvement plans I lead (32-pip.js)
 
   /* your own mentor */
   h+='<h3>🧭 '+esc(t('Your mentor'))+'</h3>';
