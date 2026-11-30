@@ -81,8 +81,10 @@ r = await call('saveMinistryFor', ['dara', '1234', 'Community Service', 'Cafe', 
 ok('and cannot save its numbers', r.body && r.body.ok === false && mem.entries[0].value === 900);
 seed();
 
-r = await call('updateProfile', ['dara', '1234', { ministries: ['Community Service|Cafe', 'Youth Education|Sports', 'Community Service|Cafe', 'nonsense', 'A|B|C'] }]);
-ok('the profile keeps the other ministries — no repeats, not the main one, nothing malformed', r.body.ok === true && JSON.stringify(r.body.staff.ministries) === '["Community Service|Cafe"]', JSON.stringify(r.body.staff && r.body.staff.ministries));
+r = await call('updateProfile', ['dara', '1234', { ministries: ['Community Service|Cafe'] }]);
+ok('nobody adds themselves to a ministry on their own profile (Nov 2026 — an admin or the structure does)', r.body.ok === true && !(r.body.staff.ministries || []).length, JSON.stringify(r.body.staff && r.body.staff.ministries));
+r = await call('adminUpdateStaff', ['uriah', '1234', 'st_staff', { ministries: ['Community Service|Cafe', 'Youth Education|Sports', 'Community Service|Cafe', 'nonsense', 'A|B|C'] }]);
+ok('an admin sets the other ministries — no repeats, not the main one, nothing malformed', r.body.ok === true && JSON.stringify(r.body.staff.ministries) === '["Community Service|Cafe"]', JSON.stringify(r.body.staff && r.body.staff.ministries));
 r = await call('saveMinistryFor', ['dara', '1234', 'Community Service', 'Cafe', 34, [{ metric: 'Total in Bank Account ($)', value: 900 }]]);
 ok('with Cafe on their profile they save its numbers',
   r.body && r.body.ok === true && r.body.entries['Total in Bank Account ($)']['34'] === 900, JSON.stringify(r.body));
@@ -90,7 +92,7 @@ r = await call('saveKpiDayFor', ['dara', '1234', 'Community Service', 'Cafe', '2
 ok('daily figures too', r.body && r.body.ok === true);
 r = await call('getMinistryFor', ['dara', '1234', 'Community Service', 'Outreach Teams']);
 ok('but still not a ministry that isn’t on it', r.body && r.body.ok === false);
-r = await call('updateProfile', ['dara', '1234', { dept: 'Community Service', ministry: 'Cafe' }]);
+r = await call('adminUpdateStaff', ['uriah', '1234', 'st_staff', { dept: 'Community Service', ministry: 'Cafe' }]);
 ok('making an other ministry the main one takes it off the other list', r.body.ok === true && r.body.staff.ministry === 'Cafe' && r.body.staff.ministries.length === 0, JSON.stringify(r.body.staff.ministries));
 mem.staff = mem.staff.map(x => x.id === 'st_member' ? { ...x, leads: ['Youth Education|Sports'] } : x);
 r = await call('getMinistryFor', ['sokha', '1234', 'Youth Education', 'Sports']);
@@ -188,19 +190,14 @@ if (savedCalls.length) {
     savedCalls[0][2] === 'Community Service' && savedCalls[0][3] === 'Cafe', JSON.stringify(savedCalls[0]));
 }
 
-// the profile: main ministry, then tick boxes for the others
+// the profile: where you serve, to read — set by an admin or the quarter's structure (Nov 2026)
 await p.evaluate(() => { S.view = 'profile'; render(); });
 await p.waitForTimeout(300);
-ok('the profile asks for a main ministry and the other ministries', /Main ministry/.test(await p.$eval('#main', e => e.textContent)) && !!(await p.$('#p_ministries')));
-ok('Cafe is ticked, and the main ministry is not offered again', await p.$eval('[data-pmin="Community Service|Cafe"]', c => c.checked) && !(await p.$('[data-pmin="Youth Education|Sports"]')));
-await p.check('[data-pmin="Community Service|Outreach Teams"]');
+ok('the profile shows the main ministry and the other ministries, to read', /Main ministry/.test(await p.$eval('#profPlace', e => e.textContent)) && /Cafe/.test(await p.$eval('#profPlaceOthers', e => e.textContent)) && !(await p.$('#p_ministries')) && !(await p.$('#p_dept')) && !(await p.$('#p_campus')));
+ok('… and says who changes it', /structure|admin/i.test(await p.$eval('#profPlaceHint', e => e.textContent)));
 await p.click('#saveProfBtn');
 await p.waitForTimeout(600);
-ok('saving sends the ticked ministries', profileSaves.length === 1 && JSON.stringify(profileSaves[0].ministries.sort()) === '["Community Service|Cafe","Community Service|Outreach Teams"]', JSON.stringify(profileSaves));
-await p.evaluate(() => { S.view = 'ministry'; S.mmBrowseDept = null; S.mmBrowseMinistry = null; render(); });
-await p.waitForTimeout(300);
-await p.click('#mmSwitch', { timeout: 1500 }).catch(() => {}); await p.waitForTimeout(250);
-ok('the new ministry shows in My Ministry straight away', (await p.$$eval('[data-mmpick]', b => b.map(x => x.getAttribute('data-mmpick')))).includes('Community Service|Outreach Teams'));
+ok('saving the profile sends no campus, department or ministries', profileSaves.length === 1 && !('ministries' in profileSaves[0]) && !('dept' in profileSaves[0]) && !('campus' in profileSaves[0]), JSON.stringify(profileSaves));
 ok('no console/page errors', errs.length === 0, errs.slice(0, 3).join(' | '));
 
 // an admin: every ministry on the campus, as Department / Ministry dropdowns

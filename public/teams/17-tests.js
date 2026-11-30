@@ -179,6 +179,7 @@ function mcTake_(d, after){
     var why={ bad_partner:t('Pick your partner from the list.'), bad_counselor:t('Pick someone else as your counsellor.'), too_many:t('You already have three check-ups waiting to be finished.'), incomplete:t('Answer every statement first.') }[d && d.err];
     showMsg(why || t('Could not save — check your connection and try again.')); render(); return;
   }
+  if(d.asked) showMsg(t('Asked — your partner needs to choose the same counsellor too, since they will see both your answers.'));
   T.mc=d.list||[]; if(after) after(d); render(); window.scrollTo(0,0);
 }
 function apestSave_(payload, then){

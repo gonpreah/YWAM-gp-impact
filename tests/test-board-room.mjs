@@ -219,7 +219,7 @@ ok('the room opens empty: its own meeting and Kanban, the board’s focus areas'
 wrote.length = 0;
 const c1 = await R(BEA, 'saveLeadCard', [{ title: 'Board issue one', type: 'agenda', col: 'agenda', owner: 'bd_bea', taskMin: 'Community Service|' }]);
 ok('a card on the board’s Kanban', c1.ok && c1.saved.title === 'Board issue one' && c1.saved.taskMin === '' && c1.campus === 'board');
-ok('… written to the board’s blob and nothing of a campus or GP Tasks', wrote.filter(k => k !== 'loginThrottle').join() === 'leadBoard:board' && mem['leadBoard:siemreap'].cards.length === 1 && !mem.gpTasks);
+ok('… written to the board’s blob and nothing of a campus or GP Tasks', wrote.filter(k => k !== 'loginThrottle' && !k.startsWith('loginTry:')).join() === 'leadBoard:board' && mem['leadBoard:siemreap'].cards.length === 1 && !mem.gpTasks);
 wrote.length = 0;
 const t1 = await R(SAM, 'leadMeetTodo', [{ text: 'Call the auditor', owner: 'bd_bea', cardId: c1.saved.id }]);
 const tk = t1.board.cards[0].tasks[0];

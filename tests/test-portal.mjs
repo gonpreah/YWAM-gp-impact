@@ -123,6 +123,16 @@ console.log('=== signing in with Google or an email and password (Oct 2026) ==='
   r = await call('portalRegister', [{ googleToken: 'h.p.s', phone: '+1 555 0100', messenger: 'whatsapp', type: 'volunteer', school: '', country: 'United States', campus: 'siemreap' }]);
   ok('sign-up with Google: the email and name are Google’s, there is no password, and a device token comes back', r.body && r.body.ok && r.body.user === 'gus@example.org' && r.body.me.name === 'Gus Google' && r.body.me.authKind === 'google' && /^[a-f0-9]{48}$/.test(r.body.token), JSON.stringify(r.body && { user: r.body.user, token: r.body.token, me: r.body.me }));
   const gusTok1 = r.body.token;
+  /* someone signed up first with Eve's email and a password; Eve arrives with Google (access audit, Nov 2026) */
+  INFO = { aud: 'test-client.apps.googleusercontent.com', iss: 'https://accounts.google.com', email: 'eve@example.org', email_verified: 'true', exp: soon, name: 'Eve', sub: '2002' };
+  r = await call('portalLoginGoogle', ['h.p.s']);
+  const eveTok = r.body && r.body.token;
+  ok('Google proving the email signs its owner in', r.body && r.body.ok && /^[a-f0-9]{48}$/.test(eveTok || ''), JSON.stringify(r.body && r.body.err));
+  r = await call('portalBoot', ['eve@example.org', 'new horse 2026']);
+  ok('… and the password whoever made the account typed no longer works', r.body && r.body.ok === false);
+  r = await call('portalBoot', ['eve@example.org', eveTok]);
+  ok('… while the owner’s Google sign-in does, and says so', r.body && r.body.ok && r.body.me.authKind === 'google');
+  INFO = { aud: 'test-client.apps.googleusercontent.com', iss: 'https://accounts.google.com', email: 'Gus@Example.org', email_verified: 'true', exp: soon, name: 'Gus Google', sub: '1001' };
   const gus = mem.staff.find(x => x.username === 'gus@example.org');
   ok('the account holds the token hashed only, no PIN, no password', gus && gus.tokens.length === 1 && !gus.pinHash && !gus.secretHash && JSON.stringify(gus).indexOf(gusTok1) === -1 && gus.google.sub === '1001');
   r = await call('portalBoot', ['gus@example.org', gusTok1]);
@@ -157,7 +167,7 @@ console.log('=== signing in with Google or an email and password (Oct 2026) ==='
   /* Accounts (portal admin) */
   r = await call('portalListAccounts', ['sina', '1234']);
   const accs = (r.body && r.body.accounts) || [];
-  ok('the accounts list says how each one signs in', accs.find(a => a.username === 'eve@example.org').authKind === 'password' && accs.find(a => a.username === 'gus@example.org').authKind === 'google');
+  ok('the accounts list says how each one signs in', accs.find(a => a.username === 'eve@example.org').authKind === 'google' && accs.find(a => a.username === 'gus@example.org').authKind === 'google');
   r = await call('portalUpdateAccount', ['sina', '1234', eve.id, { newPin: '1234' }]);
   ok('a PIN cannot be set on an email account', r.body && r.body.err === 'no_pin_account');
   r = await call('portalUpdateAccount', ['sina', '1234', eve.id, { username: 'eve.x' }]);

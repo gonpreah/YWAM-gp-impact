@@ -7359,3 +7359,20 @@ leader of" in Admin → a person → Edit profile.
 |---|---|
 | As the Finances leader you can open every ministry on your campus | ក្នុងនាមជាអ្នកដឹកនាំផ្នែកហិរញ្ញវត្ថុ អ្នកអាចបើកកិច្ចការបម្រើទាំងអស់នៅសាខារបស់អ្នក |
 | The Finances leader can also open every ministry on their campus (not Campus Leadership). | អ្នកដឹកនាំផ្នែកហិរញ្ញវត្ថុក៏អាចបើកកិច្ចការបម្រើទាំងអស់នៅសាខារបស់ពួកគេផងដែរ (មិនមែនថ្នាក់ដឹកនាំសាខា)។ |
+
+## 157. Where someone serves (set by an admin or the quarter's structure), and the access fixes (Nov 2026)
+
+Profile & settings shows campus, department and ministry to read; Admin → a person → Edit profile says which placements an
+admin made (they stay when a quarter's structure is made live).
+
+| English | Khmer (draft) |
+|---|---|
+| Where you serve is set each quarter by your campus leadership’s structure, or by an admin. If it’s wrong, ask an admin. | កន្លែងដែលអ្នកបម្រើ ត្រូវបានកំណត់រៀងរាល់ត្រីមាសដោយរចនាសម្ព័ន្ធរបស់ថ្នាក់ដឹកនាំសាខា ឬដោយអ្នកគ្រប់គ្រង។ បើវាមិនត្រឹមត្រូវ សូមសួរអ្នកគ្រប់គ្រង។ |
+| What you add here stays when a quarter’s structure is made live. | អ្វីដែលអ្នកបន្ថែមនៅទីនេះ នៅដដែល ពេលរចនាសម្ព័ន្ធត្រីមាសណាមួយត្រូវបានដាក់ឲ្យប្រើ។ |
+| Usually set by the quarter’s structure. A change here holds until a later quarter’s structure is made live. | ជាធម្មតាកំណត់ដោយរចនាសម្ព័ន្ធប្រចាំត្រីមាស។ ការផ្លាស់ប្តូរនៅទីនេះនៅដដែល រហូតដល់រចនាសម្ព័ន្ធត្រីមាសក្រោយត្រូវបានដាក់ឲ្យប្រើ។ |
+| Set by an admin in Q{q} {y} — the structure leaves it until a later quarter is made live. | កំណត់ដោយអ្នកគ្រប់គ្រងក្នុងត្រីមាសទី {q} ឆ្នាំ {y} — រចនាសម្ព័ន្ធមិនប៉ះវាទេ រហូតដល់ត្រីមាសក្រោយត្រូវបានដាក់ឲ្យប្រើ។ |
+| Hand it back to the structure | ប្រគល់វាទៅរចនាសម្ព័ន្ធវិញ |
+| Added by an admin: | បន្ថែមដោយអ្នកគ្រប់គ្រង៖ |
+| Handed back — the next structure made live sets it. | បានប្រគល់វិញ — រចនាសម្ព័ន្ធបន្ទាប់ដែលដាក់ឲ្យប្រើនឹងកំណត់វា។ |
+| Only an admin can choose this ministry’s leader — leading it opens more of the app. | មានតែអ្នកគ្រប់គ្រងទេ ដែលអាចជ្រើសរើសអ្នកដឹកនាំកិច្ចការបម្រើនេះ — ការដឹកនាំវា បើកផ្នែកផ្សេងៗទៀតនៃកម្មវិធី។ |
+| Asked — your partner needs to choose the same counsellor too, since they will see both your answers. | បានស្នើសុំហើយ — ដៃគូរបស់អ្នកក៏ត្រូវជ្រើសរើសអ្នកប្រឹក្សាដដែលនេះដែរ ព្រោះគាត់នឹងឃើញចម្លើយរបស់អ្នកទាំងពីរ។ |

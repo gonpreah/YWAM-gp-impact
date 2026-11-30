@@ -59,7 +59,7 @@ function sbModel_(campus, plan){
   (S.roster||[]).forEach(function(p){
     if(p.campus!==campus || p.kind==='applicant' || p.gpHome) return;   // gpHome: their job is YWAM GP — on no campus chart, tray included
     people[p.id]={ id:p.id, name:p.name, photo:p.photo, avatar:p.avatar, real:true,
-      prof:{ dept:p.dept==='Base Director' ? BL_DEPT : (p.dept||''), ministry:p.ministry||'' }, profLeads:(p.leads||[]).slice(), profAlso:(p.ministries||[]).slice() };
+      prof:{ dept:p.dept==='Base Director' ? BL_DEPT : (p.dept||''), ministry:p.ministry||'' }, profLeads:(p.leads||[]).filter(function(k){ return (p.adminLeads||[]).indexOf(k)===-1; }), profAlso:(p.ministries||[]).filter(function(k){ return (p.adminAlso||[]).indexOf(k)===-1; }) };   // an admin's additions stand apart from the structure (adminSetOf_ in api.js)
     order.push(p.id);
   });
   (plan.extra||[]).forEach(function(x){ people[x.id]={ id:x.id, name:x.name, extra:true, prof:{ dept:'_off', ministry:'' }, profLeads:[] }; order.push(x.id); });

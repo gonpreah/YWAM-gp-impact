@@ -790,6 +790,21 @@ function applyTheme(v){
 /* Every position you hold, together: your campus role, the ministries you lead, your
    YWAM GP places and your seat on the Advisory Board. The campus role is yours to change
    below; the YWAM GP and board places an admin sets, on your account (Admin → Positions). */
+/* Where someone serves is set by an admin or the quarter's structure, not on their own profile (Nov 2026, Andrew) —
+   updateProfile ignores it once the steps after sign-up are done. Shown here to read. */
+function profPlaceLocked_(){ return !(S.me && S.me.setupTodo); }
+function profPlaceHtml_(){
+  var c=(CAMPUSES.filter(function(x){ return x.id===S.me.campus; })[0]||{}).name||S.me.campus||'—';
+  var others=(S.me.ministries||[]).map(function(k){ var p=String(k).split('|'); return t(p[1]||p[0]); });
+  var row=function(label, val, id){ return '<div class="profPlaceRow"'+(id?' id="'+id+'"':'')+'><span class="profPlaceK">'+esc(label)+'</span><b>'+esc(val||'—')+'</b></div>'; };
+  return '<div class="profPlace" id="profPlace">'+cltRequestBannerHtml_()+
+    row(t('Campus'), c, 'profPlaceCampus')+
+    (gpHomeIs_(S.me) ? '<p class="hint" id="profGpHome" style="margin:6px 0 0">🌏 '+esc(gpT('{where}. Your job is YWAM GP itself, so there is no campus ministry to choose. An admin sets this on your account.',{where:gpHomeLine_(S.me)}))+'</p>' :
+      row(t('Main department'), S.me.dept ? t(S.me.dept) : '', 'profPlaceDept')+
+      row(t('Main ministry'), S.me.ministry ? (orgTitleOf_(S.me) && S.me.dept===BL_DEPT ? orgTitleText_(orgTitleOf_(S.me)) : t(S.me.ministry)) : '', 'profPlaceMin')+
+      (others.length ? row(t('Other ministries'), others.join(' · '), 'profPlaceOthers') : ''))+
+    '<p class="hint" id="profPlaceHint" style="margin:6px 0 0">🔒 '+esc(t('Where you serve is set each quarter by your campus leadership’s structure, or by an admin. If it’s wrong, ask an admin.'))+'</p></div>';
+}
 function myPositionsHtml_(){
   var me=S.me, O=S.org||{}, rows=[];
   var title=orgTitleOf_(me);
@@ -871,6 +886,7 @@ function profileHtml(){
     '<label class="f">'+esc(t('Full name'))+'</label><input type="text" id="p_name" value="'+esc(S.me.name)+'">'+
     '<label class="f">'+esc(t('Email'))+'</label><input type="email" id="p_email" value="'+esc(p.email||'')+'" placeholder="you@example.com">'+
     '<div class="hint">'+esc(t('One profile per email — this is what stops a duplicate sign-up.'))+'</div>'+
+    (profPlaceLocked_() ? profPlaceHtml_() : (
     '<label class="f">'+esc(t('Campus'))+'</label><select id="p_campus">'+CAMPUSES.map(function(c){return '<option value="'+c.id+'"'+(S.me.campus===c.id?' selected':'')+'>'+c.name+'</option>';}).join('')+'</select>'+
     (gpHomeIs_(S.me) ? '<p class="hint" id="profGpHome" style="margin:10px 0 0">🌏 '+esc(gpT('{where}. Your job is YWAM GP itself, so there is no campus ministry to choose. An admin sets this on your account.',{where:gpHomeLine_(S.me)}))+'</p><div hidden>' : '<div>')+
     cltRequestBannerHtml_()+
@@ -878,7 +894,7 @@ function profileHtml(){
     '<label class="f">'+esc(t('Main ministry'))+'</label><select id="p_ministry"></select><div class="hint">'+esc(t('The one My Ministry opens on.'))+'</div>'+
     '<label class="f">'+esc(t('Other ministries I’m part of'))+'</label>'+
     '<div class="hint" style="margin:0 0 6px">'+esc(t('Tick every other ministry you serve in. You see and enter numbers for your main ministry and these.'))+'</div>'+
-    '<div class="leadsPick" id="p_ministries">'+leadsPickHtml_(S.me.campus, S.me.ministries||[], 'data-pmin', S.me.dept+'|'+(S.me.ministry||''))+'</div></div>'+
+    '<div class="leadsPick" id="p_ministries">'+leadsPickHtml_(S.me.campus, S.me.ministries||[], 'data-pmin', S.me.dept+'|'+(S.me.ministry||''))+'</div></div>'))+
     '<label class="f">'+esc(t('Role / team'))+'</label><input type="text" id="p_role" value="'+esc(S.me.role)+'">'+
     staffTypeFieldHtml('p_type', S.me.staffType||'')+
     '<label class="f">'+esc(t('Male or female'))+'</label><select id="p_sex">'+

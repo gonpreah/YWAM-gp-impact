@@ -4469,3 +4469,9 @@ details.tdAlso[open] > summary::after { content:'▾'; }
 .mmPlanChev { margin-left:auto; flex:0 0 auto; color:var(--muted); font-size:13px; }
 .mmPlanBody { padding:2px 0 14px; min-width:0; }
 .mmPlanSec { scroll-margin-top:70px; }
+
+/* Profile & settings: where you serve, to read (Nov 2026 — set by an admin or the quarter's structure) */
+.profPlace { margin:12px 0 4px; padding:10px 12px; border:1px solid var(--border); border-radius:12px; background:var(--paper2, var(--surface)); }
+.profPlaceRow { display:flex; justify-content:space-between; gap:12px; padding:4px 0; font-size:14px; }
+.profPlaceRow .profPlaceK { color:var(--muted); }
+.profPlaceRow b { text-align:right; min-width:0; overflow-wrap:anywhere; }

@@ -1054,9 +1054,9 @@ function adminRowBodyHtml_(s){
       CAMPUSES.map(function(c){return '<option value="'+c.id+'"'+(dCampus===c.id?' selected':'')+'>'+c.name+'</option>';}).join('')+'</select>'+
       cj+'<label class="f">'+esc(t('Department'))+'</label><select id="adm_dept">'+
       deptsFor(dCampus).map(function(dp){return '<option value="'+esc(dp)+'"'+(dDept===dp?' selected':'')+'>'+esc(t(dp))+'</option>';}).join('')+'</select>'+
-      '<label class="f">'+esc(t('Main ministry'))+'</label><select id="adm_ministry"></select>'+
+      '<label class="f">'+esc(t('Main ministry'))+'</label><select id="adm_ministry"></select>'+admMainNoteHtml_(s)+
       '<label class="f">'+esc(t('Other ministries'))+'</label>'+
-      '<p class="hint" style="margin:0 0 6px">'+esc(t('The other ministries they serve in. They see and enter numbers for their main ministry and these.'))+'</p>'+
+      '<p class="hint" style="margin:0 0 6px">'+esc(t('The other ministries they serve in. They see and enter numbers for their main ministry and these.'))+' '+esc(t('What you add here stays when a quarter’s structure is made live.'))+admOvListHtml_((s.adminSet||{}).also, 'admOvAlso')+'</p>'+
       '<div class="leadsPick" id="adm_ministries">'+leadsPickHtml_(dCampus, d.ministries!==undefined?d.ministries:(s.ministries||[]), 'data-admmin', (s.dept||'')+'|'+(s.ministry||''))+'</div></div>'+
       '<label class="f">'+esc(t('Role / team'))+'</label><input type="text" id="adm_role" value="'+esc(d.role!==undefined?d.role:(s.role||''))+'">'+
       staffTypeFieldHtml('adm_type', d.staffType!==undefined?d.staffType:(s.staffType||''))+
@@ -1066,7 +1066,7 @@ function adminRowBodyHtml_(s){
       admPositionsHtml_(s, d)+
       countryFieldHtml('adm_country', d.country!==undefined?d.country:(s.country||''))+
       cj+'<label class="f">👑 '+esc(t('Ministry leader of'))+'</label>'+
-      '<p class="hint" style="margin:0 0 6px">'+esc(t('A leader can add, rename, remove and re-time the metrics their ministry tracks. Anyone can still log the numbers.'))+' '+esc(t('The Finances leader can also open every ministry on their campus (not Campus Leadership).'))+'</p>'+
+      '<p class="hint" style="margin:0 0 6px">'+esc(t('A leader can add, rename, remove and re-time the metrics their ministry tracks. Anyone can still log the numbers.'))+' '+esc(t('The Finances leader can also open every ministry on their campus (not Campus Leadership).'))+' '+esc(t('What you add here stays when a quarter’s structure is made live.'))+admOvListHtml_((s.adminSet||{}).leads, 'admOvLeads')+'</p>'+
       '<div class="leadsPick" id="adm_leads">'+leadsPickHtml_(dCampus, d.leads!==undefined?d.leads:(s.leads||[]))+'</div></div>'+
       '<label class="f" style="display:flex;align-items:center;gap:8px;text-transform:none;letter-spacing:0;font-weight:400;font-size:13px;margin-top:12px">'+
         '<input type="checkbox" id="adm_hr"'+((d.hr!==undefined?d.hr:!!s.hr)?' checked':'')+'> 🗂️ '+esc(t('HR access — staff contracts and archiving'))+'</label>'+
@@ -1119,6 +1119,19 @@ function adminRowBodyHtml_(s){
 function admWhere_(x){
   if(x && x.gpHome) return t('YWAM GP')+((x.gpRoles||[]).length ? ' · '+x.gpRoles.map(gpRoleLabel_).filter(Boolean).join(', ') : '');
   return t(x.dept)+(x.ministry ? ' · '+t(x.ministry) : '');
+}
+/* An admin's own placements stand apart from the quarter's structure (Nov 2026, Andrew: "as admin, you can override to
+   custom add people in ministries and it won't affect the structure" — adminSetOf_ in api.js): a main ministry set here
+   holds until a later quarter's structure goes live; what is added to the other ministries or the leading stays. */
+function admMainNoteHtml_(s){
+  var m=s && s.adminSet && s.adminSet.main;
+  if(!m) return '<p class="hint" id="admMainNote" style="margin:4px 0 0">'+esc(t('Usually set by the quarter’s structure. A change here holds until a later quarter’s structure is made live.'))+'</p>';
+  return '<p class="hint" id="admMainNote" data-admmainheld="1" style="margin:4px 0 0">✋ '+esc(gpT('Set by an admin in Q{q} {y} — the structure leaves it until a later quarter is made live.',{q:m.q, y:m.y}))+
+    ' <button type="button" class="linkbtn inline" data-admmainback="'+esc(s.id)+'" style="width:auto;padding:0">'+esc(t('Hand it back to the structure'))+'</button></p>';
+}
+function admOvListHtml_(list, id){
+  list=(list||[]).filter(Boolean); if(!list.length) return '';
+  return '<span class="admOvList" id="'+id+'"><br>✋ '+esc(t('Added by an admin:'))+' '+esc(list.map(function(k){ var p=String(k).split('|'); return t(p[1]||p[0]); }).join(' · '))+'</span>';
 }
 function admPositionsHtml_(s, d){
   var gps = d.gpRoles!==undefined ? d.gpRoles : (s.gpRoles || (s.gpRole ? [s.gpRole] : []));
@@ -1963,6 +1976,15 @@ function bindAdmin(){
             : d && d.err==='bad_email' ? t('That email doesn’t look right')
             : t('Could not save'));
         }
+      });
+    };
+  });
+  document.querySelectorAll('[data-admmainback]').forEach(function(b){
+    b.onclick=function(){
+      var id=b.getAttribute('data-admmainback'); b.disabled=true;
+      run('adminUpdateStaff',[S.auth.user,S.auth.pin,id,{adminMain:false}],function(d){
+        if(d && d.ok){ if(S.adminStaff && d.staff) S.adminStaff=S.adminStaff.map(function(x){ return x.id===id ? d.staff : x; }); showMsg(t('Handed back — the next structure made live sets it.')); render(); }
+        else { b.disabled=false; showMsg(t('Could not save')); }
       });
     };
   });
