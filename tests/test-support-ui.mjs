@@ -127,6 +127,10 @@ const call = async (fn, args) => {
   await page.screenshot({ path: OUT + '/support-add.png', fullPage: true });
   ok('the new-partner form: a styled name box, a tap for where things are and how often', await page.$eval('#supName', (e) => e.type === 'text' && getComputedStyle(e).paddingLeft !== '0px') &&
     (await page.$$('[data-supstatus]')).length === 4 && (await page.$$('[data-supfreq]')).length === 3 && !(await page.$('#supForm select')));
+  await page.focus('#supAmt');
+  { const g = await page.evaluate(() => { const i = document.getElementById('supAmt'), w = i.closest('.supMoney'), a = i.getBoundingClientRect(), b = w.getBoundingClientRect();
+      return { inside: a.right <= b.right + 0.5 && a.left >= b.left - 0.5, ring: getComputedStyle(w).outlineStyle, ringW: getComputedStyle(w).outlineWidth, own: getComputedStyle(i).outlineStyle }; });
+    ok('the amount box stays inside its frame, and the focus ring goes all the way round it', g.inside && g.ring === 'solid' && g.ringW === '3px' && g.own === 'none', JSON.stringify(g)); }
   await page.fill('#supName', 'Phnom Penh Fellowship'); await page.fill('#supAmt', '100'); await page.click('[data-supstatus="giving"]');
   ok('… a tap changes the choice and keeps what was typed', await page.$eval('#supStatus', (e) => e.value) === 'giving' && await page.$eval('#supName', (e) => e.value) === 'Phnom Penh Fellowship' && !!(await page.$('[data-supstatus="giving"].on')));
   await page.click('#supToday'); await page.click('#supSave'); await page.waitForTimeout(800);

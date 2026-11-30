@@ -1631,8 +1631,9 @@ body.hxOn { overflow:hidden; }
 .supPick.on.giving { background:var(--good); border-color:var(--good); color:var(--goodInk); }
 .supMoney { display:flex; align-items:center; border:1.5px solid var(--ink); border-radius:10px; background:var(--surface); margin-bottom:8px; }
 .supMoney span { padding:0 2px 0 12px; font-size:16px; font-weight:700; color:var(--muted); }
-.supMoney input[type=number] { border:0; background:transparent; padding-left:4px; }
-.supMoney:focus-within { outline:2px solid var(--accent); outline-offset:1px; }
+.supMoney input[type=number] { border:0; background:transparent; padding-left:4px; flex:1; min-width:0; width:auto; }   /* width:100% beside the $ ran past the frame, so the ring was cut off on the right (Nov 2026) */
+.supMoney input[type=number]:focus { outline:none; }
+.supMoney:focus-within { outline:3px solid var(--accent); outline-offset:1px; }   /* one ring round the whole box, $ and all, as thick as every other box's */
 .supDate { display:flex; align-items:center; gap:12px; }
 .supDate input[type=date] { flex:1; min-width:0; font-size:16px; border-color:var(--ink); background:var(--surface); }
 .supDate .linkbtn { margin:0; white-space:nowrap; font-weight:700; }
