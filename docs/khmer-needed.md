@@ -7392,3 +7392,11 @@ The List | Whiteboard switch on Campus Leadership's Structure tab, and Team → 
 | Made live on {date}. | បានដាក់ឲ្យប្រើនៅថ្ងៃ {date}។ |
 | From everyone’s profile — this quarter’s structure hasn’t been made live yet. | តាមប្រវត្តិរូបរបស់មនុស្សគ្រប់គ្នា — រចនាសម្ព័ន្ធត្រីមាសនេះមិនទាន់ដាក់ឲ្យប្រើនៅឡើយទេ។ |
 | To change it: My Ministry → Campus Leadership → Structure. | ដើម្បីផ្លាស់ប្តូរ៖ ការបម្រើរបស់ខ្ញុំ → ថ្នាក់ដឹកនាំសាខា → រចនាសម្ព័ន្ធ។ |
+
+## 159. The smaller access fixes (Nov 2026)
+
+A student's portal before they are accepted; leadership and admin codes after too many wrong tries.
+
+| English | Khmer (draft) |
+|---|---|
+| Once you are accepted, the GP app opens for you here: your weekly schedules, goals, habits, mentorship and the Library. | ពេលអ្នកត្រូវបានទទួលយក កម្មវិធី GP នឹងបើកសម្រាប់អ្នកនៅទីនេះ៖ កាលវិភាគប្រចាំសប្តាហ៍ គោលដៅ ទម្លាប់ ការណែនាំ និងបណ្ណាល័យ។ |

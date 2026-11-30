@@ -996,7 +996,7 @@ function gpStudentBoot_(stu){
   try { document.body.classList.add('studentMode'); } catch(e){}
   run('getMyBoot', [stu.user, stu.pin], function(d){
     if(d && d.ok && d.student){ S.me=d.staff; S.profile=d.profile||{}; applyBoot(d); return; }
-    if(d && (d.err==='auth' || d.err==='not_student')){ lsDel('gp-student'); location.href='portal.html'; return; }
+    if(d && (d.err==='auth' || d.err==='not_student' || d.err==='not_yet')){ lsDel('gp-student'); location.href='portal.html'; return; }   // not_yet: not accepted yet — the portal says so
     showMsg(t('Couldn’t load your page — pull down to try again.')); render();
   }, function(){ showMsg(t('No connection — your page will load once you’re back online.')); render(); });
 }
