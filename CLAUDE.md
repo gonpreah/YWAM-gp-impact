@@ -398,6 +398,9 @@ history is orphaned (`test-numbers-people.mjs` §5 covers the move).
     Scorecard says so (`#mmCoreNote`); a leader has **Show all our numbers (n more)** for the visit (`#mmCoreToggle`,
     `S.mmAllNums['Dept|Min']`). To end phase one for a ministry, delete its line in `CORE_METRICS`. Tests written round
     a whole list start with `ALL_NUMBERS` (tests/env.mjs → `gp-core-off` on the phone). Khmer §155.
+    **A ministry with nothing to count day by day** (its core numbers all weekly: the community schools, GP Media, Church
+    Partnerships) has Today's weekly card open every day as **📋 This week's numbers** (`tdWrapHtml_`, same ids as the Friday
+    wrap; `#tdCalm` says enter them any day, in place of the ministry's own tap prompt). Others keep the Friday wrap. Khmer §161.
   - **Rocks and Tasks are for those who lead** (Nov 2026, Uriah: "Remove all rocks from ministry pages and tasks … Leave them for
     leaders and departments. Just need to get the ministries using their app for gathering data for now"): `mmTabsFor_` adds
     `tasks` / `okr` only when `mmLeads_(sel)` — the ministry's leader, Campus Leadership, an admin (`canEditMetricsClient_`).
@@ -1281,6 +1284,26 @@ school's home.
   `isPortalAdmin_`): the person's name and their applicant account's (never a staff member's), a team's team
   name (its application's answer), logged, the Teams Database following. tests/test-portal-outcome.mjs.
 - Tests: tests/test-dts.mjs (server), tests/test-dts-ui.mjs (GPDTS page, portal, Google, Admin).
+
+## GP Media: our socials count themselves (end of teams/31-today.js; api.js "GP Media: our socials", Nov 2026, Uriah)
+"Can you connect to our socials." GP Media's core numbers are its followers; three of the four platforms are read for it.
+- **Facebook + Instagram**: Meta's Graph API with a **Page access token per campus** in Netlify's environment —
+  `GP_META_TOKEN_SIEMREAP` / `GP_META_TOKEN_POIPET`. A page token's `/me` is the page: its followers and its linked
+  `instagram_business_account` (Instagram must be a business or creator account linked to the page). **YouTube**: one
+  `GP_YOUTUBE_KEY` (YouTube Data API v3) and each campus's channel, typed by GP Media's leader (a link, an @handle or a
+  UC… id, `cleanSocChannel_`). **TikTok** has no API without TikTok's approval: it stays typed.
+- `socSync_` writes this week's followers as `tool:socials` rows through `toolSync_` — **never over a number typed that
+  week** (`skipped`) — and keeps `socials:<campus>` = {youtube, by, last:{counts, names, errs, skipped, at}}. It runs on
+  "Bring the numbers in now" (`socialsSyncNow`, anyone in GP Media), when the channel is saved (`saveSocials`, its
+  leader, Campus Leadership, admins), and every morning at 06:20 Phnom Penh (`netlify/functions/socials-sync.js` →
+  `runSocialsSync`). Nothing is called for a campus with no token or channel (`not_set_up`). **The tokens and the key
+  never leave the server**: `socOut_` says only whether each is set; an error from Meta or Google is passed on with any
+  token or key cut out.
+- The page: GP Media's Our tools → **📲 Our socials** (`socHtml_` / `bindSoc_`, `#socPage`, `[data-socrow]`, `#socYt` /
+  `#socYtSave`, `#socSync`, `#socWhen`, and for an admin the folded setup steps `#socHow`). The boot's `socialAuto`
+  (`socAutoAll_`: per campus, the followers its last read brought in within 8 days) fills `SOCIAL_AUTO` (taxonomy.js), so
+  `autoMetricsFor` leaves those boxes off Today and the Scorecard, which says so (`#socAutoHint`).
+- tests/test-socials.mjs (server, a stand-in Graph and YouTube on a local port), test-ministry-today-ui.mjs. Khmer §162.
 
 ## Intercession on My Ministry — Wednesdays and the fast (teams/25-intercession.js, Nov 2026, Uriah)
 "For intercession, we only do it once a week, every Wednesday … but it would be great for them to also plan like a
@@ -4571,6 +4594,17 @@ inferred from volunteer counts.
   (checked); the month-by-month trackers after them are ignored. Previewed, then "Add to
   my lists": same channel + name updates, new ones are added (partners as giving, monthly).
   Never commit anyone's tracker — tests/fin-fixtures.mjs `supportTracker()` is made up.
+- **One tracker for a husband and wife** (Nov 2026, Uriah: "for the husband and wives … a shared support finance tracker …
+  automatically link across their profiles"): a card at the top of the page (`supShareHtml_`, `#supCouple[data-supshare]`,
+  `#supShareOpen` → `#supShareWho` / `#supShareAsk`; `#supShareYes` / `#supShareNo`; `#supShareStop`). One asks
+  (`supportShareAsk(user, pin, staffId)`, pushed `supShare` → `?view=support`), the other says yes or no
+  (`supportShareAnswer(user, pin, yes)`, pushed `supShareYes`); then both carry `supportLink = {with, state:'on', holder}` and
+  their two lists are merged (`supMerge_`: same name + channel once, goals added) onto the asker's record — `supRecOf_` is the
+  one place that picks whose `support` to read and write, for getMySupport, saveMySupport, the boot's `supportSummary` and a
+  mentor's totals (their `mentorVisible` is the shared list's). `supportShareStop` ends it, each keeping a copy, or takes back
+  an ask / says no. While asking: `asked` on the asker, `invited` on the other; nobody can ask someone who shares or has an
+  ask waiting (`they_share`), and one sharing can't ask anyone else (`already_shared`). Nothing reaches anyone else.
+  tests/test-support-share.mjs (server), test-support-ui.mjs. Khmer §163.
 - **Language** needed nothing new: the "Language study" habit tile streaks, the weekly
   check-in has language hours, and the 1-on-1 check-in rates language 1–5.
 - tests/test-support-ui.mjs (and the tracker parser in test-finance-parse.mjs).
@@ -4624,6 +4658,11 @@ inferred from volunteer counts.
   admin taps "Download the checked phrases" (khmer-review-<date>.json) and a developer runs
   `node scripts/apply-km-review.mjs <file>` — "reads right" moves the draft as it is, a fix
   moves the reviewer's Khmer; both leave PENDING_KM. Commit km.js after.
+- **Gemini, run by hand** (Nov 2026, Uriah: "run all of the Khmer through Gemini"): `scripts/gemini-km.mjs` re-translates
+  PENDING_KM with the person's own `GEMINI_API_KEY` on their own computer (`--list-models`, `--dry-run`, `--limit`, `--model`,
+  `--redo`), REVIEWED_KM sent as the glossary and never touched; answers go to `km-gemini.json` (gitignored, resumable),
+  refused when the {placeholders} differ or there is no Khmer; `--apply` writes them into PENDING_KM in the file's own
+  spacing. Still unreviewed after it — nothing moves into REVIEWED_KM.
 - "Where it is used" comes from `public/km-notes.js`, built from docs/khmer-needed.md's
   headings by `node scripts/build-km-notes.mjs` (a hash of the English → section). Run it
   after adding a section to the doc. Loaded only on this screen.

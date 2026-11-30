@@ -2109,10 +2109,38 @@ function supDatalist_(id, values){
   var seen={}; values.forEach(function(v){ if(v) seen[v]=1; });
   return '<datalist id="'+id+'">'+Object.keys(seen).sort().map(function(v){ return '<option value="'+esc(v)+'">'; }).join('')+'</datalist>';
 }
+/* one tracker for a husband and wife (api.js "One support tracker for a husband and wife") */
+function supShareHtml_(shr){
+  var nm=esc((shr.with||{}).name||'');
+  if(shr.state==='on') return '<div class="supCouple on" id="supCouple" data-supshare="on">👫 <span>'+esc(gpT('Shared with {name} — you both see and change the same lists.',{name:(shr.with||{}).name||''}))+'</span>'+
+    '<button type="button" class="linkbtn inline" id="supShareStop">'+esc(t('Stop sharing'))+'</button></div>';
+  if(shr.state==='invited') return '<div class="card supCouple" id="supCouple" data-supshare="invited"><b>👫 '+esc(gpT('{name} would like to keep one support tracker with you.',{name:(shr.with||{}).name||''}))+'</b>'+
+    '<p class="hint">'+esc(t('Your partners and who you support are put together in one list you both see and change. If you stop sharing later, you each keep a copy.'))+'</p>'+
+    '<div class="btnRow"><button type="button" class="btn" id="supShareYes">'+esc(t('Yes, share it'))+'</button><button type="button" class="btn ghost" id="supShareNo">'+esc(t('Not now'))+'</button></div></div>';
+  if(shr.state==='asked') return '<div class="supCouple" id="supCouple" data-supshare="asked">⏳ <span>'+esc(gpT('Waiting for {name} to say yes.',{name:(shr.with||{}).name||''}))+'</span>'+
+    '<button type="button" class="linkbtn inline" id="supShareStop">'+esc(t('Take it back'))+'</button></div>';
+  if(!S.supShareOpen) return '<button type="button" class="linkbtn" id="supShareOpen" style="text-align:left;padding-left:0">👫 '+esc(t('Married? Keep one tracker with your husband or wife'))+'</button>';
+  var me=S.me||{}, ppl=(S.roster||[]).filter(function(r){ return r.id && r.id!==me.id; }).sort(function(a,b){ return ((a.campus===me.campus?0:1)-(b.campus===me.campus?0:1)) || String(a.name||'').localeCompare(String(b.name||'')); });
+  return '<div class="card supCouple" id="supCouple" data-supshare="none"><b>👫 '+esc(t('Keep one tracker with your husband or wife'))+'</b>'+
+    '<p class="hint">'+esc(t('They get a message and say yes first. Then your lists become one list you both see and change.'))+'</p>'+
+    '<label class="f" for="supShareWho">'+esc(t('Who?'))+'</label><select id="supShareWho"><option value="">'+esc(t('Choose…'))+'</option>'+
+    ppl.map(function(r){ return '<option value="'+esc(r.id)+'">'+esc(r.name||'')+'</option>'; }).join('')+'</select>'+
+    '<div class="btnRow"><button type="button" class="btn" id="supShareAsk">'+esc(t('Ask them'))+'</button><button type="button" class="btn ghost" id="supShareCancel">'+esc(t('Cancel'))+'</button></div></div>';
+}
+function supShareRun_(fn, args, msg){
+  S.supBusy=true;
+  run(fn, [S.auth.user, S.auth.pin].concat(args||[]), function(d){
+    S.supBusy=false;
+    if(d && d.ok){ S.sup=d; S.supSum=d.summary; S.supShareOpen=false; render(); if(msg) showMsg(msg); }
+    else { render(); showMsg(d && d.err==='they_share' ? t('They already share a tracker with someone else.') : d && d.err==='already_shared' ? t('You already share your tracker.') : t('Could not save')); }
+  }, function(){ S.supBusy=false; showMsg(t('No connection — try again when you’re back online.')); });
+}
 function supportHtml_(){
   var h='<button class="linkbtn" id="supBack" style="text-align:left;text-decoration:none;padding-left:0">← '+esc(t('My Home'))+'</button>'+
-    '<h2>💰 '+esc(t('Support raising'))+'</h2><p class="sub">'+esc(t('Your ministry partners, who you support each month, and what you are trusting God for. Only you see these lists.'))+'</p>';
-  if(!S.sup){ supLoad_(); return h+'<div class="card"><p class="sub" style="margin:0">'+esc(S.supErr||t('Loading…'))+'</p></div>'; }
+    '<h2>💰 '+esc(t('Support raising'))+'</h2>';
+  if(!S.sup){ supLoad_(); return h+'<p class="sub">'+esc(t('Your ministry partners, who you support each month, and what you are trusting God for. Only you see these lists.'))+'</p><div class="card"><p class="sub" style="margin:0">'+esc(S.supErr||t('Loading…'))+'</p></div>'; }
+  var shr=S.sup.share||{ state:'none' };
+  h+='<p class="sub">'+esc(shr.state==='on' ? gpT('Your ministry partners, who you support each month, and what you are trusting God for. Only you and {name} see these lists.',{name:shr.with.name}) : t('Your ministry partners, who you support each month, and what you are trusting God for. Only you see these lists.'))+'</p>'+supShareHtml_(shr);
   var sup=S.sup.support, sm=S.sup.summary, days=S.sup.followDays||90, pct=sm.goal ? Math.min(100, sm.pct) : 0;
   var giving=sup.giving||[], gm=S.sup.givenMonthly!=null ? S.sup.givenMonthly : giving.reduce(function(a,g){ return a+supMonthly_(g); }, 0);
   h+='<div class="card"><label class="f" for="supGoal">'+esc(t('My monthly goal (US$)'))+'</label>'+
@@ -2276,6 +2304,12 @@ function bindSupport_(){
   var on=function(id, fn){ var el=document.getElementById(id); if(el) el.onclick=fn; };
   var val=function(id){ var el=document.getElementById(id); return el ? el.value : ''; };
   on('supBack', function(){ S.view='week'; render(); });
+  on('supShareOpen', function(){ S.supShareOpen=true; render(); });
+  on('supShareCancel', function(){ S.supShareOpen=false; render(); });
+  on('supShareAsk', function(){ var w=val('supShareWho'); if(!w){ showMsg(t('Choose who first.')); return; } supShareRun_('supportShareAsk', [w], t('Asked — they’ll get a message.')); });
+  on('supShareYes', function(){ supShareRun_('supportShareAnswer', [true], t('Your tracker is shared now.')); });
+  on('supShareNo', function(){ supShareRun_('supportShareAnswer', [false]); });
+  on('supShareStop', function(){ if(!gpAsk_(S.sup.share && S.sup.share.state==='on' ? t('Stop sharing? You each keep a copy of the lists as they are now.') : t('Take back the ask?'))) return; supShareRun_('supportShareStop', [], t('Saved')); });
   var g=document.getElementById('supGoal');
   if(g) g.onchange=function(){ var c=copy(); c.goal=Math.max(0, Math.round(Number(g.value)||0)); supSave_(c, t('Saved')); };
   var sh=document.getElementById('supShare');

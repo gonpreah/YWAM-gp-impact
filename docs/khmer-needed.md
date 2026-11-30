@@ -7349,6 +7349,65 @@ A short line under a ministry's Scorecard, and the leader's link beside it.
 - Show all our numbers ({n} more)
 - Back to our core numbers
 
+## 163. Support raising: one tracker for a husband and wife (Nov 2026)
+
+The card at the top of Support raising, and the two phone messages (in api.js PUSH_TEXT).
+
+- Your ministry partners, who you support each month, and what you are trusting God for. Only you and {name} see these lists.
+- Shared with {name} — you both see and change the same lists.
+- Stop sharing
+- {name} would like to keep one support tracker with you.
+- Your partners and who you support are put together in one list you both see and change. If you stop sharing later, you each keep a copy.
+- Yes, share it
+- Waiting for {name} to say yes.
+- Take it back
+- Married? Keep one tracker with your husband or wife
+- Keep one tracker with your husband or wife
+- They get a message and say yes first. Then your lists become one list you both see and change.
+- Who?
+- Choose…
+- Ask them
+- They already share a tracker with someone else.
+- You already share your tracker.
+- Choose who first.
+- Asked — they’ll get a message.
+- Your tracker is shared now.
+- Stop sharing? You each keep a copy of the lists as they are now.
+- Take back the ask?
+## 161. Today: the week's numbers any day, for ministries with nothing to count daily (Nov 2026)
+
+- This week’s numbers
+- {n} numbers for the week — enter them any day. Most carry over from last week.
+- Enter this week’s numbers
+- Our numbers here are for the whole week — enter them below any day. Share a win when there is one.
+
+## 162. GP Media: Our socials — followers that come in by themselves (Nov 2026)
+
+The tool page under Our tools, and one line on the Scorecard. Facebook, Instagram, YouTube, TikTok, Netlify and the variable names stay as written.
+
+- Our socials
+- Followers come in by themselves
+- Nothing to read yet — the keys or the channel are not set.
+- That doesn’t look like a YouTube channel. Paste its link or its @name.
+- Could not load our socials.
+- Facebook, Instagram and YouTube followers come in by themselves every morning — nobody types them. TikTok is still typed on the Scorecard.
+- Not connected yet — an admin adds the Facebook page’s key.
+- Comes with the Facebook page, once the Instagram account is linked to it.
+- Not connected yet — an admin adds the YouTube key.
+- Add our channel below.
+- TikTok doesn’t let apps read followers yet — type it on the Scorecard.
+- Our YouTube channel
+- Its link or @name
+- Bringing them in…
+- Bring the numbers in now
+- Last brought in {when}.
+- A number someone typed this week is kept, not replaced.
+- For an admin: how to connect them
+- In Netlify → Site configuration → Environment variables, add:
+- a long-lived Page access token for this campus’s Facebook page (Meta for Developers → Graph API Explorer). Its Instagram must be a business or creator account linked to the page.
+- an API key from Google Cloud with the YouTube Data API v3 turned on.
+- Then redeploy. The keys never go in the app, the chat or the code.
+- Followers on Facebook, Instagram and YouTube come in by themselves from our socials. Enter the rest here.
 
 ## 156. The Finances leader opens every ministry (Nov 2026)
 

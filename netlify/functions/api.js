@@ -2367,7 +2367,7 @@ async function getMenteeLogs(username, pin, menteeId) {
     goals: goalsFor_(await getGoals_(), m.id),
     checkins: checkins,
     profile: { debt: m.debt },
-    support: (m.support && m.support.mentorVisible) ? supportSummary_(m.support) : null,   // totals only, and only when shared
+    support: await (async function () { const rec = supRecOf_(await getStaff_(), m); return (rec.support && rec.support.mentorVisible) ? supportSummary_(rec.support) : null; })(),   // totals only, and only when shared (a couple's shared list: its totals)
     library: { read: cleanLibRead_(m.libRead), plans: libMine_(m).plans, goal: libMine_(m).goal, quiz: libMine_(m).quiz },   // what they've read and their reading plans — never their notes
     ministry: await ministryDataFor_(m),
     trips: { trips: menteeTrips.map(tripOut_), totals: awayTotals_(menteeTrips), ptoCap: PTO_ANNUAL_CAP, holidays: holidayList_() },
@@ -6060,22 +6060,126 @@ function supportSummary_(v) {
 async function getMySupport(username, pin) {
   const s = await verifyStaff_(username, pin);
   if (!s) return { ok: false };
-  const sup = cleanSupport_(s.support);
-  return { ok: true, support: sup, summary: supportSummary_(sup), givenMonthly: supGivenMonthly_(sup), followDays: SUP_FOLLOW_DAYS };
+  return supAnswer_(s);   // their own lists, or the couple's (below)
 }
 async function saveMySupport(username, pin, support) {
   const s = await verifyStaff_(username, pin);
   if (!s) return { ok: false };
   const clean = cleanSupport_(support);
   const r = await mutateStaff_(function (rows) {
-    const i = rows.findIndex(function (x) { return x.id === s.id; });
-    if (i === -1) return { abort: true, ok: false };
-    rows[i].support = clean;
+    const me = rows.find(function (x) { return x.id === s.id; });
+    if (!me) return { abort: true, ok: false };
+    supRecOf_(rows, me).support = clean;   // shared with a husband or wife: the one list they both keep
     return { ok: true };
   });
   if (!r.ok) return r;
-  return { ok: true, support: clean, summary: supportSummary_(clean), givenMonthly: supGivenMonthly_(clean), followDays: SUP_FOLLOW_DAYS };
+  return supAnswer_(s);
 }
+/* ---------- One support tracker for a husband and wife (Nov 2026, Uriah: "for the husband and wives, for them to have a
+   shared support finance tracker, for it automatically to link across their profiles") ----------
+   One of them asks (supportShareAsk), the other says yes (supportShareAnswer). Both records then carry
+   supportLink = {with, state:'on', holder, at}: the lists live on the holder's record (the one who asked, their two lists
+   merged when the other said yes), and getMySupport / saveMySupport / the boot's totals / a mentor's totals read and write
+   that one for either of them. While asking: {with, state:'asked'} on the asker, {with, state:'invited'} on the other.
+   supportShareStop ends it — each keeps a copy of the shared lists — or takes back an ask / says no. Nothing is shared
+   until the other says yes, and nobody else sees either list. */
+function supLinkOf_(rows, s) {
+  const L = s && s.supportLink;
+  if (!L || !L.with) return null;
+  const o = rows.find(function (x) { return x.id === L.with; });
+  if (!o || o.active === false || isApplicant_(o)) return null;
+  const B = o.supportLink;
+  if (!B || B.with !== s.id) return null;
+  return { L: L, other: o, on: L.state === 'on' && B.state === 'on' };
+}
+/* the support record that is theirs to read and change: their own, or the couple's */
+function supRecOf_(rows, s) {
+  const k = supLinkOf_(rows, s);
+  if (k && k.on) { const h = rows.find(function (x) { return x.id === k.L.holder; }); if (h) return h; }
+  return s;
+}
+function supShareOut_(rows, s) {
+  const k = supLinkOf_(rows, s);
+  if (!k) return { state: 'none' };
+  return { state: k.on ? 'on' : k.L.state === 'asked' ? 'asked' : 'invited', with: { id: k.other.id, name: k.other.name || '' } };
+}
+function supMerge_(a, b) {
+  const A = cleanSupport_(a), Bs = cleanSupport_(b);
+  const key = function (x) { return String(x.name || '').toLowerCase().trim() + '|' + String(x.channel || '').toLowerCase().trim(); };
+  const add = function (list, more) { const seen = {}; list.forEach(function (x) { seen[key(x)] = 1; });
+    return list.concat(more.filter(function (x) { if (seen[key(x)]) return false; seen[key(x)] = 1; return true; })); };
+  return cleanSupport_({ goal: (A.goal || 0) + (Bs.goal || 0), partners: add(A.partners, Bs.partners), giving: add(A.giving, Bs.giving),
+    mentorVisible: A.mentorVisible || Bs.mentorVisible });
+}
+async function supAnswer_(s) {
+  const rows = await getStaff_(), me = rows.find(function (x) { return x.id === s.id; }) || s;
+  const sup = cleanSupport_(supRecOf_(rows, me).support);
+  return { ok: true, support: sup, summary: supportSummary_(sup), givenMonthly: supGivenMonthly_(sup), followDays: SUP_FOLLOW_DAYS, share: supShareOut_(rows, me) };
+}
+async function supportShareAsk(username, pin, otherId) {
+  const s = await verifyStaff_(username, pin);
+  if (!s) return { ok: false };
+  let name = '';
+  const r = await mutateStaff_(function (rows) {
+    const me = rows.find(function (x) { return x.id === s.id; });
+    const o = rows.find(function (x) { return x.id === otherId; });
+    if (!me) return { abort: true, ok: false };
+    if (!o || o.id === me.id || o.active === false || isApplicant_(o) || (o.archived && o.archived.at)) return { abort: true, ok: false, err: 'no_person' };
+    const mine = supLinkOf_(rows, me);
+    if (mine && mine.on) return { abort: true, ok: false, err: 'already_shared' };
+    const theirs = o.supportLink && o.supportLink.with && o.supportLink.with !== me.id ? supLinkOf_(rows, o) : null;
+    if (theirs) return { abort: true, ok: false, err: 'they_share' };
+    if (mine && mine.other.id !== o.id) delete mine.other.supportLink;   // an earlier ask to someone else is taken back
+    const at = new Date().toISOString();
+    me.supportLink = { with: o.id, state: 'asked', at: at };
+    o.supportLink = { with: me.id, state: 'invited', at: at };
+    name = me.name || '';
+    return { ok: true };
+  });
+  if (!r.ok) return r;
+  await pushNow_(otherId, 'supShare', { name: name }, 'teams.html?view=support');
+  return supAnswer_(s);
+}
+async function supportShareAnswer(username, pin, yes) {
+  const s = await verifyStaff_(username, pin);
+  if (!s) return { ok: false };
+  let askerId = '', name = '';
+  const r = await mutateStaff_(function (rows) {
+    const me = rows.find(function (x) { return x.id === s.id; });
+    const k = me && supLinkOf_(rows, me);
+    if (!k || k.on || k.L.state !== 'invited') return { abort: true, ok: false, err: 'no_invite' };
+    const o = k.other;
+    askerId = o.id; name = me.name || '';
+    if (!yes) { delete me.supportLink; delete o.supportLink; return { ok: true }; }
+    const at = new Date().toISOString();
+    o.support = supMerge_(o.support, me.support);   // their two lists become one, on the asker's record
+    o.supportLink = { with: me.id, state: 'on', holder: o.id, at: at };
+    me.supportLink = { with: o.id, state: 'on', holder: o.id, at: at };
+    return { ok: true };
+  });
+  if (!r.ok) return r;
+  if (yes) await pushNow_(askerId, 'supShareYes', { name: name }, 'teams.html?view=support');
+  return supAnswer_(s);
+}
+async function supportShareStop(username, pin) {
+  const s = await verifyStaff_(username, pin);
+  if (!s) return { ok: false };
+  const r = await mutateStaff_(function (rows) {
+    const me = rows.find(function (x) { return x.id === s.id; });
+    if (!me) return { abort: true, ok: false };
+    const k = supLinkOf_(rows, me);
+    if (k && k.on) {
+      const shared = cleanSupport_(supRecOf_(rows, me).support);
+      me.support = JSON.parse(JSON.stringify(shared)); k.other.support = JSON.parse(JSON.stringify(shared));   // each keeps a copy
+    }
+    if (k) delete k.other.supportLink;
+    delete me.supportLink;
+    return { ok: true };
+  });
+  if (!r.ok) return r;
+  return supAnswer_(s);
+}
+
 
 /* ==================== 360 reviews (Oct 2026) ====================
    Uriah: "an anonymous 360 peer review option that we can send to a group of our peers or
@@ -6689,6 +6793,8 @@ const PUSH_TEXT = {
   ooSet: { en: '{name} set your 1-on-1 for {when}.', km: '{name} បានកំណត់ការជួបមួយទល់មួយរបស់អ្នកនៅ {when}។' },
   ooDeclined: { en: '{name} can’t do the 1-on-1 you asked for.', km: '{name} មិនអាចជួបមួយទល់មួយដែលអ្នកបានសុំបានទេ។' },
   mentorAsk: { en: '{name} asked you to be their mentor.', km: '{name} បានសុំឲ្យអ្នកធ្វើជាគ្រូណែនាំរបស់គាត់។' },
+  supShare: { en: '{name} would like to keep one support raising tracker with you.', km: '{name} ចង់រក្សាតារាងតាមដានការរៃអង្គាសការគាំទ្រមួយជាមួយអ្នក។' },
+  supShareYes: { en: '{name} said yes — your support raising tracker is shared now.', km: '{name} បានយល់ព្រម — តារាងតាមដានការរៃអង្គាសការគាំទ្ររបស់អ្នកឥឡូវនេះបានចែករំលែកហើយ។' },
   leaveAsk: { en: '{name} asked for leave: {range}.', km: '{name} បានស្នើសុំច្បាប់៖ {range}។' },
   leaveDone: { en: 'Your leave ({range}) was {how}.', km: 'ការស្នើសុំច្បាប់របស់អ្នក ({range}) ត្រូវបាន{how}។' },
   test: { en: 'Reminders are on. You will hear from the app at the time you chose.', km: 'ការរំលឹកត្រូវបានបើក។ កម្មវិធីនឹងរំលឹកអ្នកនៅម៉ោងដែលអ្នកបានជ្រើសរើស។' }
@@ -6956,6 +7062,7 @@ async function runReminders(now) {
 }
 export { runReminders, pushEncrypt_, vapidJwt_ };
 export { runDtsSync };
+export { runSocialsSync };
 export { runGameBank };
 export { voiceClean_, voiceSystem_ };
 export { qboCallback, runQboSync, qboPlFromReport_, qboDebtFromReport_, qboTable_, qboPeriod_ };
@@ -7149,7 +7256,7 @@ async function getMyBoot(username, pin) {
     libRead: cleanLibRead_(s.libRead),
     lib: await part(async function () { return libOut_(s, staffRows || [], await readJSON('libClub', {}), await readJSON('libHl', [])); }),   // the Library together: book of the month, plans, what the campus reads
     stuMentor: deptOf_(s) === STU_LD_DEPT ? await part(function () { return stuMentorFor_(s.id); }) : null,   // students who chose them as mentor
-    supportSummary: s.support ? supportSummary_(s.support) : null,   // support raising: your own totals, for My Home's tile
+    supportSummary: await part(function () { const rec = supRecOf_(staffRows || [], s); return rec.support ? supportSummary_(rec.support) : null; }),   // support raising: your own totals (or the couple's), for My Home's tile
     game: await part(function () { return gameBoard_(s, staffRows || [], s.campus); }),   // the week's board: points, streaks, who is active
     p360: await part(function () { return p360Glance_(s); }),
     pips: await part(function () { return pipGlance_(s, staffRows || null); }),   // a performance improvement plan: my own (shared), and how many open ones I lead — no names (teams/32-pip.js)   // 360 reviews: waiting for my answer, a plan's quarterly review due
@@ -7165,6 +7272,7 @@ async function getMyBoot(username, pin) {
     hospNews: canHosp_(s) ? await part(function () { return hospNews_(s.campus); }) : null,
     worship: await part(async function () { return { mine: await worshipMine_(s), canEdit: canWorship_(s) }; }),   // the Worship rota: the services I'm on in the next eight days (teams/26-worship.js)   // SR Hospitality: a team's new dates, someone who left
     qstory: await part(function () { return qrGlance_(s); }),   // the quarterly report: ministries I lead with no story written yet (teams/29-report.js)
+    socialAuto: await part(function () { return socAutoAll_(); }),   // GP Media: the followers its socials brought in (this file, "our socials count themselves")
     fast: await part(function () { return fastGlance_(s); }),   // the campus's fast, running or coming (Intercession): the bell and ☰   // SR Hospitality: a team's new dates, someone who left
     // the roster is already top-level above; no need to ship it twice in one response
     base: base ? Object.assign({}, base, { roster: undefined }) : null
@@ -17866,7 +17974,145 @@ async function qrGlance_(s) {
   return keys.length ? { year: W.year, q: W.q, since: W.since, keys: keys } : null;
 }
 
+/* ==================== GP Media: our socials count themselves (Nov 2026, Uriah: "can you connect to our socials") ====================
+   GP Media's core numbers are its followers (taxonomy.js CORE_METRICS). Three of the four platforms can be read:
+   - Facebook and Instagram from Meta's Graph API with a PAGE access token, one per campus, kept only in Netlify's
+     environment: GP_META_TOKEN_SIEMREAP / GP_META_TOKEN_POIPET. A page token's /me is the page itself, so nothing else
+     is needed: its followers, and the Instagram business account linked to it (instagram_business_account).
+   - YouTube from the YouTube Data API with one key, GP_YOUTUBE_KEY, and each campus's channel (a link, an @handle or a
+     channel id), which GP Media's leader types in the app. Subscribers are public, so the key needs no sign-in.
+   - TikTok has no API without an app TikTok approves, so its followers stay typed.
+   Each read writes this week's figure as a row by 'tool:socials' (toolSync_) — never over a number someone typed that
+   week — and keeps the last result in `socials:<campus>` = {youtube, last:{counts, names, at, errs}}. It runs when the
+   page asks ("Bring the numbers in now"), when the channel is saved, and every morning (socials-sync.js → runSocialsSync).
+   The tokens and the key never leave the server: the page is told only whether each is set. */
+const SOC_DEPT = 'Youth Education', SOC_MIN = 'GP Media', SOC_TAG = 'tool:socials';
+const SOC_METRIC = { facebook: 'Facebook Followers', instagram: 'Instagram Followers', youtube: 'YouTube Followers' };
+function socMetaToken_(campus) { return process.env['GP_META_TOKEN_' + String(campus || '').toUpperCase()] || ''; }
+function socYtKey_() { return process.env.GP_YOUTUBE_KEY || ''; }
+function socGraph_() { return process.env.GP_SOCIAL_GRAPH_BASE || 'https://graph.facebook.com/v21.0'; }
+function socYt_() { return process.env.GP_SOCIAL_YT_BASE || 'https://www.googleapis.com/youtube/v3'; }
+function socKeys_(campus) { return { meta: !!socMetaToken_(campus), youtube: !!socYtKey_() }; }
+/* a channel as people paste it: a link (…/channel/UC…, …/@name), an @handle, or a channel id */
+function cleanSocChannel_(v) {
+  v = String(v == null ? '' : v).trim().slice(0, 200);
+  if (!v) return '';
+  let m = v.match(/youtube\.com\/channel\/(UC[\w-]{20,40})/i) || v.match(/^(UC[\w-]{20,40})$/);
+  if (m) return m[1];
+  m = v.match(/youtube\.com\/@([\w.\-]{3,40})/i) || v.match(/^@([\w.\-]{3,40})$/) || v.match(/^([\w.\-]{3,40})$/);
+  return m ? '@' + m[1] : null;
+}
+function socErr_(what, e) { return (what + ': ' + String((e && e.message) || e || 'failed')).replace(/access_token=[^&\s]+/g, 'access_token=…').slice(0, 180); }
+async function socFetch_(url) {
+  const r = await fetch(url, { signal: AbortSignal.timeout ? AbortSignal.timeout(10000) : undefined });
+  let j = null; try { j = await r.json(); } catch (e) { j = null; }
+  if (!r.ok || !j || j.error) throw new Error((j && j.error && (j.error.message || j.error.status)) || ('HTTP ' + r.status));
+  return j;
+}
+async function socRead_(campus, cfg) {
+  const counts = {}, names = {}, errs = {};
+  const tok = socMetaToken_(campus);
+  if (tok) {
+    try {
+      const j = await socFetch_(socGraph_() + '/me?fields=name,followers_count,fan_count,instagram_business_account%7Busername,followers_count%7D&access_token=' + encodeURIComponent(tok));
+      const fb = finiteNum_(j.followers_count != null ? j.followers_count : j.fan_count, 0, 1e10);
+      if (fb !== null) { counts[SOC_METRIC.facebook] = Math.round(fb); names.facebook = String(j.name || '').slice(0, 80); }
+      const ig = j.instagram_business_account;
+      if (ig) {
+        const n = finiteNum_(ig.followers_count, 0, 1e10);
+        if (n !== null) { counts[SOC_METRIC.instagram] = Math.round(n); names.instagram = String(ig.username || '').slice(0, 80); }
+      } else errs.instagram = 'No Instagram business account is linked to this Facebook page.';
+    } catch (e) { errs.facebook = socErr_('Facebook', e); }
+  }
+  const key = socYtKey_(), ch = cfg.youtube;
+  if (key && ch) {
+    try {
+      const q = ch.charAt(0) === '@' ? 'forHandle=' + encodeURIComponent(ch) : 'id=' + encodeURIComponent(ch);
+      const j = await socFetch_(socYt_() + '/channels?part=statistics,snippet&' + q + '&key=' + encodeURIComponent(key));
+      const it = (j.items || [])[0];
+      if (!it) errs.youtube = 'YouTube found no channel ' + ch + '.';
+      else if (it.statistics && it.statistics.hiddenSubscriberCount) errs.youtube = 'This channel hides its subscriber count.';
+      else {
+        const n = finiteNum_(it.statistics && it.statistics.subscriberCount, 0, 1e10);
+        if (n !== null) { counts[SOC_METRIC.youtube] = Math.round(n); names.youtube = String((it.snippet && it.snippet.title) || '').slice(0, 80); }
+      }
+    } catch (e) { errs.youtube = socErr_('YouTube', e).replace(/key=[^&\s]+/g, 'key=…'); }
+  }
+  return { counts: counts, names: names, errs: errs };
+}
+async function socSync_(campus) {
+  const cfg = await readJSON('socials:' + campus, {});
+  const got = await socRead_(campus, cfg);
+  const week = isoWeek_(baseToday_()), yr = thisWeekYear_();
+  const rows = await getEntries_();
+  const values = {}, skipped = [];
+  Object.keys(got.counts).forEach(function (m) {
+    const typed = rows.find(function (r) { return r.campus === campus && r.dept === SOC_DEPT && r.ministry === SOC_MIN && r.metric === m &&
+      String(r.week) === String(week) && yearOf_(r) === yr && r.by !== SOC_TAG; });
+    if (typed) skipped.push(m); else values[m] = got.counts[m];
+  });
+  if (Object.keys(values).length) await toolSync_(campus, SOC_DEPT, SOC_MIN, week, values, SOC_TAG, yr);
+  const last = { counts: got.counts, names: got.names, errs: got.errs, skipped: skipped, at: new Date().toISOString() };
+  await mutateKey_('socials:' + campus, {}, function (d) { d.last = last; return { ok: true }; });
+  return last;
+}
+function socOut_(s, campus, cfg) {
+  return { ok: true, campus: campus, youtube: cfg.youtube || '', keys: socKeys_(campus), last: cfg.last || null,
+    canEdit: !!(s.isAdmin || isLeaderOf_(s, SOC_DEPT, SOC_MIN) || (s.dept === 'Campus Leadership' && s.campus === campus)),
+    metrics: SOC_METRIC };
+}
+async function socGate_(username, pin, campus) {
+  const s = await verifyStaff_(username, pin);
+  if (!s) return { err: { ok: false } };
+  const c = (s.isAdmin && CAMPUS_IDS_.indexOf(campus) > -1) ? campus : s.campus;
+  if (!(s.isAdmin && c !== s.campus) && !canLogFor_(s, c, SOC_DEPT, SOC_MIN)) return { err: { ok: false, err: 'not_authorized' } };
+  return { s: s, campus: c };
+}
+async function getSocials(username, pin, campus) {
+  const g = await socGate_(username, pin, campus); if (g.err) return g.err;
+  return socOut_(g.s, g.campus, await readJSON('socials:' + g.campus, {}));
+}
+async function saveSocials(username, pin, campus, p) {
+  const g = await socGate_(username, pin, campus); if (g.err) return g.err;
+  if (!socOut_(g.s, g.campus, {}).canEdit) return { ok: false, err: 'not_authorized' };
+  const ch = cleanSocChannel_(p && p.youtube);
+  if (ch === null) return { ok: false, err: 'bad_channel' };
+  await mutateKey_('socials:' + g.campus, {}, function (d) { d.youtube = ch; d.by = g.s.id; d.byAt = new Date().toISOString(); return { ok: true }; });
+  try { await socSync_(g.campus); } catch (e) { /* the result is in last.errs, or the next morning's run */ }
+  return socOut_(g.s, g.campus, await readJSON('socials:' + g.campus, {}));
+}
+async function socialsSyncNow(username, pin, campus) {
+  const g = await socGate_(username, pin, campus); if (g.err) return g.err;
+  const cfg = await readJSON('socials:' + g.campus, {});
+  const k = socKeys_(g.campus);
+  if (!k.meta && !(k.youtube && cfg.youtube)) return Object.assign(socOut_(g.s, g.campus, cfg), { ok: false, err: 'not_set_up' });
+  await socSync_(g.campus);
+  return socOut_(g.s, g.campus, await readJSON('socials:' + g.campus, {}));
+}
+/* the boot's socialAuto: for each campus, the followers its last read brought in (within 8 days) — the page leaves those
+   boxes out of the Scorecard, as it does every number a tool counts */
+async function socAutoAll_() {
+  const out = {};
+  for (const c of CAMPUS_IDS_) {
+    const d = await readJSON('socials:' + c, {}), l = d.last;
+    out[c] = (l && l.at && Date.now() - Date.parse(l.at) < 8 * 86400000) ? Object.keys(l.counts || {}) : [];
+  }
+  return out;
+}
+async function runSocialsSync() {
+  const done = {};
+  for (const c of CAMPUS_IDS_) {
+    const cfg = await readJSON('socials:' + c, {}), k = socKeys_(c);
+    if (!k.meta && !(k.youtube && cfg.youtube)) { done[c] = 'not set up'; continue; }
+    try { const l = await socSync_(c); done[c] = { counts: l.counts, errs: l.errs }; } catch (e) { done[c] = 'failed: ' + socErr_('', e); }
+  }
+  return done;
+}
+
 const HANDLERS = {
+  getSocials: function (a) { return getSocials(a[0], a[1], a[2]); },
+  saveSocials: function (a) { return saveSocials(a[0], a[1], a[2], a[3]); },
+  socialsSyncNow: function (a) { return socialsSyncNow(a[0], a[1], a[2]); },
   getQuarterReport: function (a) { return getQuarterReport(a[0], a[1], a[2], a[3], a[4]); },
   saveQuarterStory: function (a) { return saveQuarterStory(a[0], a[1], a[2], a[3], a[4], a[5], a[6]); },
   fin2Get: function (a) { return fin2Get(a[0], a[1], a[2]); },
@@ -17918,6 +18164,9 @@ const HANDLERS = {
   getKmReview: function (a) { return getKmReview(a[0], a[1]); },
   savePushSub: function (a) { return savePushSub(a[0], a[1], a[2], a[3]); },
   getMySupport: function (a) { return getMySupport(a[0], a[1]); },
+  supportShareAsk: function (a) { return supportShareAsk(a[0], a[1], a[2]); },
+  supportShareAnswer: function (a) { return supportShareAnswer(a[0], a[1], a[2]); },
+  supportShareStop: function (a) { return supportShareStop(a[0], a[1]); },
   getPrayers: function (a) { return getPrayers(a[0], a[1]); },
   savePrayer: function (a) { return savePrayer(a[0], a[1], a[2]); },
   prayedFor: function (a) { return prayedFor(a[0], a[1], a[2], !!a[3]); },
