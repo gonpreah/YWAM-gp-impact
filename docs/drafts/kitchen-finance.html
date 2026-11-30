@@ -98,6 +98,7 @@ button{font:inherit;color:inherit;cursor:pointer}
 .pill.ok{background:var(--inTint);color:var(--in)}.pill.no{background:var(--outTint);color:var(--out)}
 .btn{border:0;border-radius:12px;padding:12px;font-weight:700;color:#fff;background:var(--accent)}
 .btn.ghost{background:none;border:1px solid var(--line);color:var(--ink)}
+.part.ff{box-shadow:inset 4px 0 var(--marigold)}
 .advLine{display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;font-size:14px;color:var(--muted)}
 .advLine b{font-size:18px;color:var(--ink);font-variant-numeric:tabular-nums}
 .itemF,.handF{display:grid;gap:8px}.handF{grid-template-columns:minmax(0,1fr) auto;align-items:end;border-top:1px solid var(--line);padding-top:10px}
@@ -108,7 +109,7 @@ button{font:inherit;color:inherit;cursor:pointer}
 <div class="wrap">
   <div class="app" id="app"></div>
   <aside class="notes">
-    <h2>Kitchen Finance — draft 4</h2>
+    <h2>Kitchen Finance — draft 5</h2>
     <p>Weekly, and built for typing in, not reports. A tool on Culinary's <b>Our tools</b>, beside Schedule.</p>
     <h3>How it works</h3>
     <ol>
@@ -116,6 +117,7 @@ button{font:inherit;color:inherit;cursor:pointer}
       <li><b>People this week.</b> The kitchen types how many eat at each meal: one number each, or day by day.</li>
       <li><b>🛒 Grocery payment.</b> The vendor adds up the week's order and sends one bill. It goes in with the vendor, bill date, amount, and whether it's paid yet.</li>
       <li><b>💵 Cash advance.</b> About $100 a week for supplies, new pans, seasoning the grocer doesn't have, and so on. You give it; the kitchen adds each thing it buys (type, amount in US$, receipt or not); then it taps <b>Hand in receipts</b> with the cash left; you check it and tap <b>Checked</b>. Types: Food, Water, Gas, Supplies, Transport / delivery, Other.</li>
+      <li><b>🌍 Foreigner food Wednesday.</b> New dishes not on the usual rota, which often need new or pricier ingredients. While we're trying them, what they cost is listed but <b>not counted in the budget</b>. Two ways in: tick 🌍 when adding a cash advance expense, or type how much of the grocery bill was foreigner food. The cash advance still counts it, so the cash adds up when receipts are handed in.</li>
     </ol>
     <p>Everything is typed in US dollars. For a receipt in riel the hint says to divide by 4,000.</p>
     <p>No money in here: all the kitchen's money comes in through the office.</p>
@@ -142,16 +144,16 @@ const VENDOR = 'Sokun Fresh Market';
 const W1 = new Date('2025-12-29T12:00'); // Monday of week 1 (the week holding 1 Jan 2026)
 const TODAY = '2026-11-30';
 const flat = (b,l,d)=>({b,l,d,byDay:null});
-const item = (id,date,cat,amt,memo,rec)=>({id,date,cat,amt,memo,rec:!!rec});
+const item = (id,date,cat,amt,memo,rec,ff)=>({id,date,cat,amt,memo,rec:!!rec,ff:!!ff});
 const S = {
-  wk:49, role:'kitchen', err:'', nextId:100, cat:'food', billOpen:false,
+  wk:49, role:'kitchen', ffDish:{48:'Indian chickpea curry',49:'Mexican tacos'}, ffTick:false, err:'', nextId:100, cat:'food', billOpen:false,
   heads:{48:{b:52,l:64,d:58,byDay:null}, 49:flat(55,68,60)},
-  bills:{48:[{id:1,vendor:VENDOR,date:'2026-11-28',amt:512.40,paid:true}], 49:[]},
+  bills:{48:[{id:1,vendor:VENDOR,date:'2026-11-28',amt:512.40,ff:35,paid:true}], 49:[]},
   adv:{
     48:{amt:100,given:'2026-11-23',by:'Uriah',status:'closed',back:9.5,checked:'2026-11-29',
-        items:[item(2,'2026-11-24','food',18,'Fish sauce, star anise',1),item(3,'2026-11-25','supplies',45,'Large frying pan',1),item(4,'2026-11-27','transport',8,'Tuk-tuk from the market',1),item(7,'2026-11-27','gas',19.5,'Gas tank',1)]},
+        items:[item(2,'2026-11-24','food',18,'Fish sauce, star anise',1),item(3,'2026-11-25','supplies',45,'Large frying pan',1),item(4,'2026-11-27','transport',8,'Tuk-tuk from the market',1),item(7,'2026-11-27','gas',19.5,'Gas tank',1),item(8,'2026-11-25','food',24,'Chickpeas, garam masala, naan flour',1,1)]},
     49:{amt:100,given:'2026-11-30',by:'Uriah',status:'out',back:null,
-        items:[item(5,'2026-11-30','water',21,'Drinking water, 6 bottles',1),item(6,'2026-11-30','food',10,'Lemongrass, galangal',0)]}
+        items:[item(5,'2026-11-30','water',21,'Drinking water, 6 bottles',1),item(6,'2026-11-30','food',10,'Lemongrass, galangal',0),item(9,'2026-11-30','food',14.5,'Tortillas, avocados, limes',1,1)]}
   }
 };
 const $ = s=>document.querySelector(s);
@@ -187,8 +189,12 @@ function resultHtml(B){
     <div class="sum">${B.per.map(x=>`<span>${x.m.name}</span><span>${x.n.toLocaleString()} meals × ${usd(x.m.price)}</span><span>${usd(x.cost)}</span>`).join('')}</div></div>`;
 }
 
-function advSpent(a){return a?a.items.reduce((s,x)=>s+x.amt,0):0}
-function spentOf(){const bills=(S.bills[S.wk]||[]).reduce((s,b)=>s+b.amt,0);return {bills,cash:advSpent(S.adv[S.wk])}}
+function advSpent(a,onlyBudget){return a?a.items.filter(x=>!(onlyBudget&&x.ff)).reduce((s,x)=>s+x.amt,0):0}
+// Foreigner food Wednesday is listed but never counted against the budget.
+function spentOf(){const bs=S.bills[S.wk]||[], a=S.adv[S.wk];
+  const bills=bs.reduce((s,b)=>s+b.amt-(b.ff||0),0), cash=advSpent(a,true);
+  const ff=bs.reduce((s,b)=>s+(b.ff||0),0)+(a?a.items.filter(x=>x.ff).reduce((s,x)=>s+x.amt,0):0);
+  return {bills,cash,ff}}
 
 function sumHtml(B){
   const sp=spentOf(), spent=sp.bills+sp.cash, left=B.total-spent, pct=B.total?Math.min(100,spent/B.total*100):0;
@@ -198,17 +204,18 @@ function sumHtml(B){
     <div class="three"><div><small>Spent</small><b>${usd(spent)}</b></div>
       <div class="left ${left<0?'over':''}"><small>${left<0?'Over by':'Left'}</small><b>${usd(Math.abs(left))}</b></div>
       <div><small>Budget</small><b>${usd(B.total)}</b></div></div>
-    <p class="conv">🛒 Groceries ${usd(sp.bills)} · 💵 Cash spent ${usd(sp.cash)}${(S.bills[S.wk]||[]).length?'':' · the grocery bill isn’t in yet'}</p></div>`;
+    <p class="conv">🛒 Groceries ${usd(sp.bills)} · 💵 Cash spent ${usd(sp.cash)}${sp.ff?` · 🌍 ${usd(sp.ff)} foreigner food not counted`:''}${(S.bills[S.wk]||[]).length?'':' · the grocery bill isn’t in yet'}</p></div>`;
 }
 
 function billsHtml(){
   const bs=S.bills[S.wk]||[], tot=bs.reduce((s,b)=>s+b.amt,0);
   return `<div class="part"><div class="ph"><h3>🛒 Grocery payment</h3><b>${usd(tot)}</b></div><div class="pb">
-    ${bs.map(b=>`<div class="ent" style="border:0;padding:0"><div>${esc(b.vendor)}<div class="m">Bill of ${fmt(new Date(b.date+'T12:00'))} · <button type="button" class="pill ${b.paid?'ok':'wait'}" style="border:0" data-paid="${b.id}">${b.paid?'✓ Paid':'Not paid yet'}</button></div></div>
+    ${bs.map(b=>`<div class="ent" style="border:0;padding:0"><div>${esc(b.vendor)}<div class="m">Bill of ${fmt(new Date(b.date+'T12:00'))}${b.ff?` · 🌍 ${usd(b.ff)} foreigner food`:''} · <button type="button" class="pill ${b.paid?'ok':'wait'}" style="border:0" data-paid="${b.id}">${b.paid?'✓ Paid':'Not paid yet'}</button></div></div>
       <div><div class="a out">−${usd(b.amt)}</div><button type="button" class="del" data-delbill="${b.id}">Delete</button></div></div>`).join('')}
     ${S.billOpen?`<form id="billF" novalidate style="display:grid;gap:8px">
       <label>Vendor<input id="bV" value="${esc(bs[0]?.vendor||VENDOR)}" maxlength="60"></label>
       <div class="two"><label>Bill date<input id="bD" type="date" value="${iso(dayOf(S.wk,5))}"></label><label>Total $<input id="bA" inputmode="decimal" placeholder="0.00"></label></div>
+      <label>🌍 Foreigner food on this bill $ <small style="font-weight:400;color:var(--muted)">optional, not counted in the budget</small><input id="bF" inputmode="decimal" placeholder="0"></label>
       <label class="chk"><input type="checkbox" id="bP"> Already paid</label>
       ${S.err?`<p class="warn">${S.err}</p>`:''}
       <div class="two"><button class="btn ghost" type="button" id="billX">Cancel</button><button class="btn" type="submit">Save bill</button></div></form>`
@@ -239,13 +246,23 @@ function advHtml(){
       <div class="amt"><input id="iA" inputmode="decimal" placeholder="$ amount" aria-label="Amount in US dollars"><input id="iM" maxlength="80" placeholder="What (optional)" aria-label="What did you buy"></div>
       <div class="conv">In US$. Receipt in riel? Divide by ${RATE.toLocaleString()} (40,000 ៛ = $10).</div>
       <label class="chk"><input type="checkbox" id="iR" checked> Got a receipt</label>
+      <label class="chk"><input type="checkbox" id="iF" ${S.ffTick?'checked':''}> 🌍 For foreigner food Wednesday</label>
       ${S.err?`<p class="warn">${S.err}</p>`:''}
       <button class="go" type="submit">Add</button></form>`:''}
-    <div>${a.items.slice().reverse().map(x=>`<div class="ent"><div>${ADV_CATS.find(c=>c[0]===x.cat)[1]}${x.memo?` · ${esc(x.memo)}`:''}<div class="m">${fmt(new Date(x.date+'T12:00'))}${x.rec?'':' · <span class="warn">no receipt</span>'}</div></div>
+    <div>${a.items.slice().reverse().map(x=>`<div class="ent"><div>${ADV_CATS.find(c=>c[0]===x.cat)[1]}${x.memo?` · ${esc(x.memo)}`:''}<div class="m">${fmt(new Date(x.date+'T12:00'))}${x.ff?' · 🌍 foreigner food':''}${x.rec?'':' · <span class="warn">no receipt</span>'}</div></div>
       <div><div class="a out">−${usd(x.amt)}</div>${open&&!fin?`<button type="button" class="del" data-delitem="${x.id}">Delete</button>`:''}</div></div>`).join('')}</div>
     ${foot}</div></div>`;
 }
 
+function ffHtml(){
+  const bs=(S.bills[S.wk]||[]).filter(b=>b.ff), it=(S.adv[S.wk]?.items||[]).filter(x=>x.ff), tot=spentOf().ff, wed=dayOf(S.wk,2);
+  const open=S.adv[S.wk]?.status==='out'&&S.role==='kitchen';
+  return `<div class="part ff"><div class="ph"><h3>🌍 Foreigner food Wednesday</h3><b>${usd(tot)}</b></div><div class="pb">
+    <label>Dish on ${fmt(wed)}<input id="ffDish" maxlength="60" value="${esc(S.ffDish[S.wk]||'')}" placeholder="e.g. Mexican tacos"></label>
+    <div>${bs.map(b=>`<div class="ent"><div>🛒 On the grocery bill<div class="m">${esc(b.vendor)}</div></div><div class="a">${usd(b.ff)}</div></div>`).join('')}
+      ${it.map(x=>`<div class="ent"><div>💵 ${ADV_CATS.find(c=>c[0]===x.cat)[1]}${x.memo?` · ${esc(x.memo)}`:''}<div class="m">${fmt(new Date(x.date+'T12:00'))} · from the cash advance${x.rec?'':' · <span class="warn">no receipt</span>'}</div></div><div class="a">${usd(x.amt)}</div></div>`).join('')||'<p class="conv">Nothing bought for it yet.</p>'}</div>
+    <p class="conv">Listed, but not counted in the week's budget while we try new meals. ${open?'Add an expense in the cash advance and tick 🌍.':''}</p></div></div>`;
+}
 function render(){
   const h=heads(), B=budget(h), mon=dayOf(S.wk,0), sun=dayOf(S.wk,6);
   $('#app').innerHTML=`<div class="top"><button class="back" type="button">← Our tools</button>
@@ -253,7 +270,7 @@ function render(){
     <div class="week"><button type="button" data-wk="-1" aria-label="Last week">‹</button><div><b>Week ${S.wk}${S.wk===49?' · this week':''}</b><small>${fmt(mon)} – ${fmt(sun)}</small></div><button type="button" data-wk="1" aria-label="Next week">›</button></div></div>
     <div class="role">Viewing as <button type="button" data-role="kitchen" class="${S.role==='kitchen'?'on':''}">Kitchen</button><button type="button" data-role="finance" class="${S.role==='finance'?'on':''}">Finance (you)</button></div>
     <div class="lead">${resultHtml(B)}</div>${headsHtml(h)}
-    <div class="sec"><h2><span>2</span>Spending</h2>${sumHtml(B)}${billsHtml()}${advHtml()}</div>
+    <div class="sec"><h2><span>2</span>Spending</h2>${sumHtml(B)}${billsHtml()}${advHtml()}${ffHtml()}</div>
     <div class="sample">Sample numbers — made up for the draft. A new week starts from last week's people.</div>`;
   bindForms();
 }
@@ -265,14 +282,14 @@ function bindForms(){
   const a=S.adv[S.wk];
   if($('#itemF')) $('#itemF').onsubmit=e=>{e.preventDefault();const raw=num('#iA');
     if(!(raw>0))return fail('Type an amount above zero.','#iA');S.err='';
-    a.items.push(item(S.nextId++,S.wk===49?TODAY:iso(dayOf(S.wk,0)),S.cat,Math.round(raw*100)/100,$('#iM').value.trim(),$('#iR').checked));render();};
+    a.items.push(item(S.nextId++,S.wk===49?TODAY:iso(dayOf(S.wk,0)),S.cat,Math.round(raw*100)/100,$('#iM').value.trim(),$('#iR').checked,$('#iF').checked));S.ffTick=$('#iF').checked;render();};
   if($('#handF')) $('#handF').onsubmit=e=>{e.preventDefault();const b=num('#hB');
     if(!(b>=0))return fail('Type the cash you’re giving back (0 if none).','#hB');S.err='';a.back=b;a.status='handed';render();};
   if($('#giveF')) $('#giveF').onsubmit=e=>{e.preventDefault();const v=num('#gA');
     if(!(v>0))return fail('Type an amount above zero.','#gA');S.err='';S.adv[S.wk]={amt:v,given:S.wk===49?TODAY:iso(dayOf(S.wk,0)),by:'Uriah',status:'out',back:null,items:[]};render();};
   if($('#billF')) $('#billF').onsubmit=e=>{e.preventDefault();const v=num('#bA');
     if(!(v>0))return fail('Type the bill’s total.','#bA');S.err='';
-    (S.bills[S.wk]=S.bills[S.wk]||[]).push({id:S.nextId++,vendor:$('#bV').value.trim()||VENDOR,date:$('#bD').value||iso(dayOf(S.wk,5)),amt:v,paid:$('#bP').checked});S.billOpen=false;render();};
+    (S.bills[S.wk]=S.bills[S.wk]||[]).push({id:S.nextId++,vendor:$('#bV').value.trim()||VENDOR,date:$('#bD').value||iso(dayOf(S.wk,5)),amt:v,ff:Math.min(v,Math.max(0,num('#bF')||0)),paid:$('#bP').checked});S.billOpen=false;render();};
 }
 
 const sure=(t,go)=>{if(t.dataset.sure)go();else{t.dataset.sure=1;t.textContent='Tap again to delete';t.style.color='var(--out)';}};
@@ -296,6 +313,7 @@ document.addEventListener('click',e=>{
   else if(t.id==='reopenAdv'){a.status='out';a.back=null;render();}
 });
 document.addEventListener('input',e=>{
+  if(e.target.id==='ffDish'){S.ffDish[S.wk]=e.target.value;return;}
   const t=e.target,h=heads(),v=Math.max(0,parseInt(t.value,10)||0);
   if(t.dataset.head){h[t.dataset.head]=v;refreshBudget();}
   if(t.dataset.cell){const [i,m]=t.dataset.cell.split('|');h.byDay[i][m]=v;refreshBudget();}
