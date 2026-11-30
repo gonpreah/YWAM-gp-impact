@@ -7376,3 +7376,19 @@ admin made (they stay when a quarter's structure is made live).
 | Handed back — the next structure made live sets it. | បានប្រគល់វិញ — រចនាសម្ព័ន្ធបន្ទាប់ដែលដាក់ឲ្យប្រើនឹងកំណត់វា។ |
 | Only an admin can choose this ministry’s leader — leading it opens more of the app. | មានតែអ្នកគ្រប់គ្រងទេ ដែលអាចជ្រើសរើសអ្នកដឹកនាំកិច្ចការបម្រើនេះ — ការដឹកនាំវា បើកផ្នែកផ្សេងៗទៀតនៃកម្មវិធី។ |
 | Asked — your partner needs to choose the same counsellor too, since they will see both your answers. | បានស្នើសុំហើយ — ដៃគូរបស់អ្នកក៏ត្រូវជ្រើសរើសអ្នកប្រឹក្សាដដែលនេះដែរ ព្រោះគាត់នឹងឃើញចម្លើយរបស់អ្នកទាំងពីរ។ |
+
+## 158. The structure: a list or a whiteboard to edit, Team → Structure to look at (Nov 2026)
+
+The List | Whiteboard switch on Campus Leadership's Structure tab, and Team → Structure's lines (it only shows what was made live).
+
+| English | Khmer (draft) |
+|---|---|
+| Whiteboard | ក្តារស |
+| How to show it | របៀបបង្ហាញ |
+| Editing: tap ＋ to add someone, tap a person for more. | កំពុងកែ៖ ចុច ＋ ដើម្បីបន្ថែមអ្នកណាម្នាក់ ចុចលើមនុស្សម្នាក់ដើម្បីមើលបន្ថែម។ |
+| Viewing — nobody can be moved by accident. | កំពុងមើល — គ្មាននរណាម្នាក់ត្រូវបានផ្លាស់ទីដោយចៃដន្យទេ។ |
+| Tap ＋ to add someone to a box, tap a person for more — or drag them onto a box. | ចុច ＋ ដើម្បីបន្ថែមអ្នកណាម្នាក់ទៅក្នុងប្រអប់ ចុចលើមនុស្សម្នាក់ដើម្បីមើលបន្ថែម — ឬអូសគាត់ទៅលើប្រអប់។ |
+| Q{q} {year}’s structure isn’t live yet. It shows here once Campus Leadership makes it live. | រចនាសម្ព័ន្ធត្រីមាសទី {q} ឆ្នាំ {year} មិនទាន់ដាក់ឲ្យប្រើនៅឡើយទេ។ វានឹងបង្ហាញនៅទីនេះ ពេលថ្នាក់ដឹកនាំសាខាដាក់វាឲ្យប្រើ។ |
+| Made live on {date}. | បានដាក់ឲ្យប្រើនៅថ្ងៃ {date}។ |
+| From everyone’s profile — this quarter’s structure hasn’t been made live yet. | តាមប្រវត្តិរូបរបស់មនុស្សគ្រប់គ្នា — រចនាសម្ព័ន្ធត្រីមាសនេះមិនទាន់ដាក់ឲ្យប្រើនៅឡើយទេ។ |
+| To change it: My Ministry → Campus Leadership → Structure. | ដើម្បីផ្លាស់ប្តូរ៖ ការបម្រើរបស់ខ្ញុំ → ថ្នាក់ដឹកនាំសាខា → រចនាសម្ព័ន្ធ។ |

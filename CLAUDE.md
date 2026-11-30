@@ -657,6 +657,29 @@ someone leaves. An earlier version had hand-editable team boxes; it read as mess
 removed — don't bring the editor back. `test-org-chart.mjs` (browser) and
 `test-structure.mjs` (server) cover it.
 
+## The structure: edited on Campus Leadership's tab, as a list or a whiteboard; Team → Structure only shows (Nov 2026, Andrew)
+"I prefer the view of the structure in My Team better than the whiteboard. Let's keep both views and be able to edit on both …
+when you go to My Team … you can only just view the structure, even as admin or leadership … being able to look through the
+quarter and the year. Then in the leadership section in My Ministry … being able to edit … and when it's live there, it'll be
+live in the structure in the team section for everybody to see." (This replaces the notes below where they differ.)
+- **Campus Leadership → Structure** has **📋 List | 🗺️ Whiteboard** (`sbLookHtml_`, `[data-sblook]`, `S.sb.look`, kept on the
+  phone as `gp-sb-look`; the list first). Both read and edit the same quarter through the same model (`sbModel_`). The list
+  (`sbListHtml_` / `sbListBoardHtml_`, `#sbList`, `.sbList`): Team → Structure's look — Campus Directors, each department
+  with its Director spot and its ministries, students, not placed — built from the model, so it can't disagree with the
+  tree. Editing (View / Edit as before): a `.sbListPlus` ＋ on every box (`data-sbbox`, the same sheet), each person a chip
+  (`.sbChip[data-sbp]`, a tap opens the same person sheet; dragging onto a box works with a mouse), every box a drop target
+  (`data-sbdrop`), and the same tray under it (`sbTrayHtml_`). `bindSb_` = `bindSbView_` (the whiteboard's zoom, pan, pinch —
+  only when `#sbView` is there) + `bindSbEdit_` (drag, ＋, the sheets — for either view).
+- **Team → Structure only shows**, for everyone, admins and Campus Leadership included: no Save, Students, Edit or Arrange
+  buttons (`#structEditWhere` points Campus Leadership and admins to the tab). The year picker and Q1–Q4 chips stay. A
+  quarter shows **only once made live**: this quarter is its plan once `plan.live` is set, else everyone's profile
+  (`#structLiveNote`); the quarter ahead says "isn't live yet" (`#structNotLive`) until it is made live; an earlier quarter
+  is its snapshot. "See it as a tree" (`sbTeamHtml_(campus, year, q, live)`) draws the same — never a draft
+  (`sbBoardHtml_`'s `planOver`). **Making a quarter live saves its snapshot** if it had none (`structSnapFollow_(…, by)`), so
+  a quarter that is over still shows as it was made live.
+- tests/test-structure-board-ui.mjs (the list's editing, the switch, Team's view; `teamAsLive`), test-org-chart.mjs.
+  Khmer §158.
+
 ## The structure whiteboard (teams/23-structure.js, Nov 2026, Andrew)
 "Every quarter we restructure everything … a whiteboard view … zoom in and out … a tree graph of the whole structure … a plus
 sign in each ministry and department … add people's names and who the leader is … not synced into our staff profile … edited

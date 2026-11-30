@@ -7082,9 +7082,13 @@ async function structTell_(changes, y, q) {
   }
 }
 /* the quarter's saved snapshot follows the arrangement (this quarter or a later one) */
-async function structSnapFollow_(campus, y, q, rec, staff) {
+async function structSnapFollow_(campus, y, q, rec, staff, by) {
   const rows = await getStructures_();
-  const snap = rows.find(function (r) { return r.campus === campus && Number(r.year) === y && Number(r.quarter) === q; });
+  let snap = rows.find(function (r) { return r.campus === campus && Number(r.year) === y && Number(r.quarter) === q; });
+  /* made live (`by` given, applyStructure): the quarter's snapshot is saved then if it wasn't — so Team → Structure can show
+     that quarter as it was made live once it is over (Nov 2026, Andrew: "when it's live there, it'll be live in the
+     structure in the team section for everybody to see") */
+  if (!snap && by && y * 10 + q >= currentYear_() * 10 + currentQuarter_()) { snap = { campus: campus, year: y, quarter: q, people: [], schools: null, savedAt: new Date().toISOString(), savedBy: by }; rows.push(snap); }
   if (!snap || y * 10 + q < currentYear_() * 10 + currentQuarter_()) return snap || null;
   snap.people = structPeople_(staff, campus, rec);
   snap.schools = rec.schools || null;
@@ -7121,7 +7125,7 @@ async function applyStructure(username, pin, campus, year, quarter, opts) {
   if (idx > -1) plans[idx] = rec; else plans.push(rec);
   await writeJSON('structurePlans', plans);
   const staff = await getStaff_();
-  const snap = await structSnapFollow_(campus, y, q, rec, staff);
+  const snap = await structSnapFollow_(campus, y, q, rec, staff, ed.id);
   await structTell_(res.changes, y, q);
   return { ok: true, campus: campus, year: y, quarter: q, changes: res.changes, waiting: res.waiting, plan: structPlanOut_(rec),
     diff: structDiff_(staff, campus, rec, ed, y * 10 + q), doc: snap ? structPeopleOnly_(snap, staff) : null };

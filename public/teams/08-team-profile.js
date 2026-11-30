@@ -57,31 +57,21 @@ function orgStructureHtml_(campus){
   var h=orgQuarterBarHtml_(campus);
   h+='<h3 style="margin:8px 0 2px">'+esc(gpT('{campus} · Q{q} {year}',{campus:campusShort(campus), q:q, year:year}))+'</h3>';
   if(structIsLive_()){
-    var isSaved = c && c.doc && c.source==='saved', early = structIsNext_();
-    var savedNote = isSaved ? gpT('Q{q} {year} structure saved on {date}',{q:q, year:year, date:teamDate_((c.doc.savedAt||'').slice(0,10))}) : gpT('Q{q} {year} structure not saved yet',{q:q, year:year});
-    h+='<p class="sub" style="margin:0 0 8px">'+esc(early ? t('Next quarter — it starts from this quarter’s chart. Arrange it, then save it early.') : t('Live from everyone’s profile and this quarter’s arrangement.'))+' '+esc(savedNote)+'.</p>';
-    if(S.me.isAdmin) h+='<button class="btn ghost" id="structSaveBtn" style="margin:0 0 10px;width:auto;padding:9px 14px">💾 '+esc(isSaved ? gpT('Update Q{q} {year} structure',{q:q, year:year}) : early ? gpT('Save Q{q} {year} structure early',{q:q, year:year}) : gpT('Save Q{q} {year} structure',{q:q, year:year}))+'</button>';
-    var stu=(c && c.plan && c.plan.students) || {}, stuN=Object.keys(stu).length;
-    if(S.me.isAdmin){
-      h+='<button class="btn ghost" id="structStudentsBtn" style="margin:0 0 10px 8px;width:auto;padding:9px 14px">🎓 '+esc(gpT('Students in Q{q} {year}',{q:q, year:year}))+(stuN?' · '+stuN:'')+'</button>';
-      if(S.structStudentsEdit===key) h+=structStudentsEditorHtml_(campus, q, year);
-    }
-    var place=(c && c.plan && c.plan.place) || {}, arranging=false;
+    /* Team → Structure only shows, for everyone — admins and Campus Leadership too (Nov 2026, Andrew: "when you go to My Team
+       … you can only just view the structure, even as admin or leadership … then in the leadership section in My Ministry,
+       there with the structure, being able to edit … and when it's live there, it'll be live in the structure in the team
+       section for everybody to see"). So this quarter is what was made live (the plan, once applyStructure marked it
+       live), else everyone's profile; the quarter ahead shows only once it is made live. Drafts stay on the leadership tab. */
+    var early=structIsNext_(), live=c && c.plan && c.plan.live ? c.plan : null;
+    if(!c && S.structError[key]) return h+'<div class="card"><p class="sub" style="margin:0 0 8px">⚠️ '+esc(t('Couldn’t load this quarter.'))+'</p><button class="btn ghost" id="structRetry" style="margin-top:0">'+esc(t('Try again'))+'</button></div>';
+    if(early && !c) return h+'<div class="card"><p class="sub" style="margin:0">'+esc(t('Loading…'))+'</p></div>';
+    if(early && !live) return h+'<div class="card" id="structNotLive"><p class="sub" style="margin:0">🕒 '+esc(gpT('Q{q} {year}’s structure isn’t live yet. It shows here once Campus Leadership makes it live.',{q:q, year:year}))+'</p></div>';
+    h+='<p class="sub" id="structLiveNote" style="margin:0 0 8px">'+esc(live ? gpT('Made live on {date}.',{date:teamDate_(String(live.live.at||'').slice(0,10))}) : t('From everyone’s profile — this quarter’s structure hasn’t been made live yet.'))+'</p>';
     S.structCtx={ campus:campus, year:year, q:q, key:key };
-    /* Nov 2026 (Andrew): the structure is arranged on Campus Leadership's whiteboard (teams/23-structure.js) — here it is
-       shown, as this list or as the same tree */
-    if(S.sbTeam && typeof sbTeamHtml_==='function') return h+sbTeamHtml_(campus, year, q);
-    h+='<div class="sbTeamBtns"><button class="btn ghost" id="sbTeamOpen">🗺️ '+esc(t('See it as a tree'))+'</button>'+
-      (typeof sbCanEdit_==='function' && sbCanEdit_(campus) ? '<button class="btn ghost" id="sbTeamEdit">✏️ '+esc(gpT('Edit Q{q} {year}',{q:q, year:year}))+'</button>' : '')+'</div>';
-    if(c && c.plan && c.plan.inherited && c.plan.from) h+='<p class="hint" style="margin:0 0 8px">'+esc(gpT('Starting from the Q{q} {year} arrangement.',{q:c.plan.from.quarter, year:c.plan.from.year}))+'</p>';
-    if(arranging){
-      h+='<div class="arrangeBar" id="arrangeBar"><div><b>✏️ '+esc(gpT('Arranging Q{q} {year}',{q:q, year:year}))+'</b><p class="hint" style="margin:2px 0 0">'+
-        esc(t('Drag someone onto a ministry, the Campus Director box or a department’s Overseer spot — or tap them to choose. Each move saves for this quarter only; profiles stay as they are.'))+'</p></div>'+
-        '<div class="arrangeBtns">'+(Object.keys(place).length ? '<button class="btn ghost small" id="structArrangeReset">'+esc(t('Back to profiles'))+'</button>' : '')+
-        '<button class="btn small" id="structArrangeDone">'+esc(t('Done'))+'</button></div></div>';
-      if(S.structMove) h+=structMoveHtml_(campus, S.structMove, place, stu);
-    }
-    return h+orgChartHtml_(campus, S.roster, stu, place, arranging, c && c.plan ? c.plan.leads : null, c && c.plan ? c.plan.extra : null, c && c.plan ? c.plan.schools : null, c && c.plan ? c.plan.also : null);
+    if(S.sbTeam && typeof sbTeamHtml_==='function') return h+sbTeamHtml_(campus, year, q, live);
+    h+='<div class="sbTeamBtns"><button class="btn ghost" id="sbTeamOpen">🗺️ '+esc(t('See it as a tree'))+'</button></div>';
+    if(typeof sbCanEdit_==='function' && sbCanEdit_(campus)) h+='<p class="hint" id="structEditWhere" style="margin:0 0 8px">'+esc(t('To change it: My Ministry → Campus Leadership → Structure.'))+'</p>';
+    return h+orgChartHtml_(campus, S.roster, live ? live.students : {}, live ? live.place : null, false, live ? live.leads : null, live ? live.extra : null, live ? live.schools : null, live ? live.also : null);
   }
   if(S.structError[key]) return h+'<div class="card"><p class="sub" style="margin:0 0 8px">⚠️ '+esc(t('Couldn’t load this quarter.'))+'</p><p class="hint" style="margin:0 0 8px;overflow-wrap:anywhere">'+esc(S.structError[key])+'</p><button class="btn ghost" id="structRetry" style="margin-top:0">'+esc(t('Try again'))+'</button></div>';
   if(!c) return h+'<div class="card"><p class="sub" style="margin:0">'+esc(t('Loading…'))+'</p></div>';
