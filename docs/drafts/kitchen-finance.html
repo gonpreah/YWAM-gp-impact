@@ -93,7 +93,7 @@ button{font:inherit;color:inherit;cursor:pointer}
     <h3>How it works</h3>
     <ol>
       <li><b>People this week.</b> The operator types how many people eat breakfast, lunch and dinner. It's one number each, the same every day; "Numbers change by day" opens a day-by-day grid instead.</li>
-      <li><b>The week's budget comes from that.</b> Breakfast $0.50 a person, lunch $1, dinner $1. For example, 60 people at every meal for 7 days = $210 + $420 + $420 = $1,050.</li>
+      <li><b>The week's budget comes from that.</b> Breakfast $0.50 a person, lunch $1, dinner $1. Breakfast and lunch are cooked Monday to Friday (5 days) and dinner Monday to Saturday (6 days). For example, 60 people at every meal = $150 + $300 + $360 = $810.</li>
       <li><b>Spending.</b> Each payment goes in as it happens (amount in dollars or riel, category, what it was for, receipt). Spent and left update straight away. Money that comes in, like a team's meal payment, uses the same form.</li>
     </ol>
     <h3>Questions</h3>
@@ -111,7 +111,9 @@ button{font:inherit;color:inherit;cursor:pointer}
 <script>
 {
 const RATE = 4100;
-const MEALS = [{id:'b',name:'Breakfast',price:.5},{id:'l',name:'Lunch',price:1},{id:'d',name:'Dinner',price:1}];
+// Days each meal is cooked (0 = Mon). No breakfast or lunch on Sat/Sun; dinner Mon–Sat.
+const MEALS = [{id:'b',name:'Breakfast',price:.5,days:[0,1,2,3,4]},{id:'l',name:'Lunch',price:1,days:[0,1,2,3,4]},{id:'d',name:'Dinner',price:1,days:[0,1,2,3,4,5]}];
+const served = (m,i)=>MEALS.find(x=>x.id===m).days.includes(+i);
 const DAYS = ['Mon','Tue','Wed','Thu','Fri','Sat','Sun'];
 const CATS = [['rice','Rice & dry goods'],['meat','Meat & fish'],['veg','Vegetables & fruit'],['gas','Gas & water'],['clean','Cleaning'],['other','Other']];
 const SRC = [['hosp','Team & guest meals'],['fees','Meal fees'],['office','Finances office'],['gift','Donation']];
@@ -145,17 +147,17 @@ function heads(){
   if(!S.heads[S.wk]){const prev=S.heads[S.wk-1]; S.heads[S.wk]=prev?JSON.parse(JSON.stringify(prev)):flat(0,0,0);}
   return S.heads[S.wk];
 }
-function count(h,m,i){return h.byDay?(+h.byDay[i][m]||0):(+h[m]||0)}
+function count(h,m,i){if(!served(m,i))return 0;return h.byDay?(+h.byDay[i][m]||0):(+h[m]||0)}
 function budget(h){
   const per=MEALS.map(m=>{let n=0;for(let i=0;i<7;i++)n+=count(h,m.id,i);return {m,n,cost:n*m.price}});
   return {per,total:per.reduce((a,x)=>a+x.cost,0)};
 }
 
 function headsHtml(h){
-  const flatRows = MEALS.map(m=>`<div class="meal"><div class="lab"><b>${m.name}</b><small>${usd(m.price)} a person · × 7 days</small></div>
+  const flatRows = MEALS.map(m=>`<div class="meal"><div class="lab"><b>${m.name}</b><small>${usd(m.price)} a person · × ${m.days.length} days (${DAYS[m.days[0]]}–${DAYS[m.days[m.days.length-1]]})</small></div>
     <div class="step"><button type="button" data-step="${m.id}|-1" aria-label="One fewer at ${m.name}">−</button><input id="h_${m.id}" inputmode="numeric" data-head="${m.id}" value="${h[m.id]}" aria-label="People at ${m.name}"><button type="button" data-step="${m.id}|1" aria-label="One more at ${m.name}">＋</button></div></div>`).join('');
   const grid = !h.byDay ? '' : `<div class="gridw"><table class="grid"><thead><tr><th></th>${MEALS.map(m=>`<th>${m.name}</th>`).join('')}</tr></thead><tbody>
-    ${DAYS.map((d,i)=>`<tr class="${iso(dayOf(S.wk,i))===TODAY?'today':''}"><td>${d} ${dayOf(S.wk,i).getDate()}</td>${MEALS.map(m=>`<td><input inputmode="numeric" data-cell="${i}|${m.id}" value="${h.byDay[i][m.id]}" aria-label="${m.name} ${d}"></td>`).join('')}</tr>`).join('')}
+    ${DAYS.map((d,i)=>`<tr class="${iso(dayOf(S.wk,i))===TODAY?'today':''}"><td>${d} ${dayOf(S.wk,i).getDate()}</td>${MEALS.map(m=>served(m.id,i)?`<td><input inputmode="numeric" data-cell="${i}|${m.id}" value="${h.byDay[i][m.id]}" aria-label="${m.name} ${d}"></td>`:'<td class="conv" title="Not cooked">—</td>').join('')}</tr>`).join('')}
   </tbody></table></div>`;
   return `<div class="sec"><h2><span>1</span>People this week</h2>
     <p class="hint">How many eat at each meal. ${h.byDay?'Type each day.':'The same number every day.'}</p>
@@ -237,7 +239,7 @@ document.addEventListener('click',e=>{
   if(t.dataset.wk){S.wk=Math.max(1,Math.min(52,S.wk+ +t.dataset.wk));S.err='';render();}
   else if(t.dataset.step){const [m,d]=t.dataset.step.split('|');h[m]=Math.max(0,(+h[m]||0)+ +d);$('#h_'+m).value=h[m];refreshBudget();}
   else if(t.id==='byDay'){
-    if(h.byDay){const avg=m=>Math.round(h.byDay.reduce((a,r)=>a+(+r[m]||0),0)/7);MEALS.forEach(x=>h[x.id]=avg(x.id));h.byDay=null;}
+    if(h.byDay){const avg=m=>{const ds=MEALS.find(x=>x.id===m).days;return Math.round(ds.reduce((a,i)=>a+(+h.byDay[i][m]||0),0)/ds.length)};MEALS.forEach(x=>h[x.id]=avg(x.id));h.byDay=null;}
     else h.byDay=DAYS.map(()=>({b:h.b,l:h.l,d:h.d}));
     render();}
   else if(t.dataset.kind){S.f.kind=t.dataset.kind;S.err='';render();}
