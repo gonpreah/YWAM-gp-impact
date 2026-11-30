@@ -4406,6 +4406,17 @@ inferred from volunteer counts.
   (checked); the month-by-month trackers after them are ignored. Previewed, then "Add to
   my lists": same channel + name updates, new ones are added (partners as giving, monthly).
   Never commit anyone's tracker — tests/fin-fixtures.mjs `supportTracker()` is made up.
+- **One tracker for a husband and wife** (Nov 2026, Uriah: "for the husband and wives … a shared support finance tracker …
+  automatically link across their profiles"): a card at the top of the page (`supShareHtml_`, `#supCouple[data-supshare]`,
+  `#supShareOpen` → `#supShareWho` / `#supShareAsk`; `#supShareYes` / `#supShareNo`; `#supShareStop`). One asks
+  (`supportShareAsk(user, pin, staffId)`, pushed `supShare` → `?view=support`), the other says yes or no
+  (`supportShareAnswer(user, pin, yes)`, pushed `supShareYes`); then both carry `supportLink = {with, state:'on', holder}` and
+  their two lists are merged (`supMerge_`: same name + channel once, goals added) onto the asker's record — `supRecOf_` is the
+  one place that picks whose `support` to read and write, for getMySupport, saveMySupport, the boot's `supportSummary` and a
+  mentor's totals (their `mentorVisible` is the shared list's). `supportShareStop` ends it, each keeping a copy, or takes back
+  an ask / says no. While asking: `asked` on the asker, `invited` on the other; nobody can ask someone who shares or has an
+  ask waiting (`they_share`), and one sharing can't ask anyone else (`already_shared`). Nothing reaches anyone else.
+  tests/test-support-share.mjs (server), test-support-ui.mjs. Khmer §158.
 - **Language** needed nothing new: the "Language study" habit tile streaks, the weekly
   check-in has language hours, and the 1-on-1 check-in rates language 1–5.
 - tests/test-support-ui.mjs (and the tracker parser in test-finance-parse.mjs).
@@ -4459,6 +4470,11 @@ inferred from volunteer counts.
   admin taps "Download the checked phrases" (khmer-review-<date>.json) and a developer runs
   `node scripts/apply-km-review.mjs <file>` — "reads right" moves the draft as it is, a fix
   moves the reviewer's Khmer; both leave PENDING_KM. Commit km.js after.
+- **Gemini, run by hand** (Nov 2026, Uriah: "run all of the Khmer through Gemini"): `scripts/gemini-km.mjs` re-translates
+  PENDING_KM with the person's own `GEMINI_API_KEY` on their own computer (`--list-models`, `--dry-run`, `--limit`, `--model`,
+  `--redo`), REVIEWED_KM sent as the glossary and never touched; answers go to `km-gemini.json` (gitignored, resumable),
+  refused when the {placeholders} differ or there is no Khmer; `--apply` writes them into PENDING_KM in the file's own
+  spacing. Still unreviewed after it — nothing moves into REVIEWED_KM.
 - "Where it is used" comes from `public/km-notes.js`, built from docs/khmer-needed.md's
   headings by `node scripts/build-km-notes.mjs` (a hash of the English → section). Run it
   after adding a section to the doc. Loaded only on this screen.
