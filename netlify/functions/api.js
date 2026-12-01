@@ -8450,6 +8450,9 @@ async function hospChangeDone(username, pin, id) {
    Staff come back as ids (the page has their names and photos already); team
    photos are a separate call per team (whosHereTeamPhotos), as they are heavy. */
 const WHOS_KINDS = ['team', 'student', 'volunteer', 'guest', 'speaker'];
+/* Who's on campus leaves out the SR Ministries — Sry Noi, LTN and Ponlork School (Dec 2026, Andrew: "don't count the people in
+   SR ministries"); the structure board draws them as one group (SB_GROUPS in teams/23-structure.js). Their own staff only. */
+const WHOS_SKIP = ['Community Service|Sry Noi', 'Community Service|LTN', 'Community Service|Ponlork School'];
 function whoNames_(k) {
   const names = [];
   (k.people || []).forEach(function (p) { const n = dutyText_(p && p.name, 120); if (n && names.indexOf(n) === -1) names.push(n); });
@@ -8468,8 +8471,10 @@ async function whosHere_(campus) {   // also read by the board's Overview (getBo
   (await getTrips_()).forEach(function (t) {
     if (t && (t.status === 'approved' || t.status === 'noted') && t.from <= today && today <= t.to) away[t.staffId] = { type: leaveTypeOf_(t), to: t.to };
   });
-  const staff = (await getStaff_()).filter(function (r) { return r && r.active !== false && !r.archived && !isApplicant_(r) && r.campus === campus; })
-    .map(function (r) { return { id: r.id, away: away[r.id] || null }; });
+  const all = (await getStaff_()).filter(function (r) { return r && r.active !== false && !r.archived && !isApplicant_(r) && r.campus === campus; });
+  const skip = function (r) { return WHOS_SKIP.indexOf(r.dept + '|' + r.ministry) > -1; };
+  const staff = all.filter(function (r) { return !skip(r); }).map(function (r) { return { id: r.id, away: away[r.id] || null }; });
+  const srMin = all.length - staff.length;
   const groups = { team: [], student: [], volunteer: [], guest: [], speaker: [] };
   let beds = null;   // SR Hospitality tonight: { total, filled } — every booking, whoever it is for
   if (campus === 'siemreap' || (await readJSON(hospKey_(campus), null))) {
@@ -8496,7 +8501,7 @@ async function whosHere_(campus) {   // also read by the board's Overview (getBo
   }
   const others = WHOS_KINDS.reduce(function (sum, kind) { return sum + groups[kind].reduce(function (a, g) { return a + g.count; }, 0); }, 0);
   const staffHere = staff.filter(function (x) { return !x.away; }).length;
-  return { ok: true, campus: campus, date: today, staff: staff, groups: groups, count: staffHere + others, staffHere: staffHere, staffAway: staff.length - staffHere,
+  return { ok: true, campus: campus, date: today, staff: staff, groups: groups, count: staffHere + others, staffHere: staffHere, staffAway: staff.length - staffHere, srMin: srMin,
     beds: beds, capacity: beds ? Math.round(beds.filled / beds.total * 100) : null };
 }
 async function whosHereTeamPhotos(username, pin, candidateId) {

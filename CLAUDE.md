@@ -2210,6 +2210,9 @@ teams (people from the portal: `teamPhotoPeople_` — leader, co-leaders, member
 volunteers, guests, speakers (names from `people` / `bedNames`, else the booking's name ×count).
 `count` = staff here + everyone booked. Team photos load per team (`whosHereTeamPhotos`).
 tests/test-whos-here-ui.mjs.
+- **The SR Ministries aren't counted** (Dec 2026, Andrew: "don't count the people in SR ministries"): staff whose main ministry
+  is Sry Noi, LTN or Ponlork School (`WHOS_SKIP` in api.js) are left out of the staff list and every count (Base's On campus, My
+  Home's figure, the board's Overview); `srMin` says how many, shown as one line under the staff (`#whoSrMin`). Khmer §167.
 
 - **Capacity** (`beds`, `capacity` in getWhosHere): SR Hospitality's beds booked tonight (every booking,
   `max(count, bedIds)`) over its beds not marked out — "· 72% full" next to On campus now on Base (not My Home
