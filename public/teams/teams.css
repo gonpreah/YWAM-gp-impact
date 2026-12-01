@@ -4722,7 +4722,7 @@ button.kfPill:not(:disabled) { cursor:pointer; }
 .wsHubFoot .wsHubImp:hover { border-color:var(--accent); }
 .wsHubFoot .wsHubImp::after { content:'›'; margin-left:auto; color:var(--muted); font-size:18px; font-weight:400; }
 .wsHubFoot .wsIc { width:22px; text-align:center; font-size:16px; flex:none; }
-.wsHub { position:absolute; z-index:1; display:none; border:1px solid var(--border); border-radius:var(--r); background:var(--bg); box-sizing:border-box; }
+.wsHub { position:absolute; z-index:1; display:none; border:0; background:var(--bg); box-sizing:border-box; }   /* no frame round the hub: it reads as part of the page (Dec 2026) */
 
 /* a Worship-only account: the hub is the page */
 .wsOnly { padding-top:4px; }
