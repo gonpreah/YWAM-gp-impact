@@ -7847,3 +7847,10 @@ The 💰 Finance quick app on My Home and its page (teams/34-myfinance.js). Mone
 - Write an update for your supporters
 - Kept — find it under “Updates you kept”.
 - Delete this update?
+
+## 168. Who's here: the SR Ministries aren't counted (Dec 2026)
+A quiet line under the staff on the Who's here page, when the campus has staff in Sry Noi, LTN or Ponlork School. The ministry names stay in Latin letters.
+
+| English | Draft Khmer |
+|---|---|
+| Not counted: the SR Ministries (Sry Noi, LTN, Ponlork Hope) · {n} staff | មិនរាប់បញ្ចូល៖ កិច្ចការបម្រើ SR (Sry Noi, LTN, Ponlork Hope) · បុគ្គលិក {n} នាក់ |

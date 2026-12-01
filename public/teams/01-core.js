@@ -1651,7 +1651,8 @@ function whosHereHtml_(){
     '<div class="whoGrid">'+people.map(function(x){
       return '<div class="whoTile'+(x.away?' away':'')+'">'+avatarHtml(x.p,'md')+'<div class="whoName">'+esc(x.p.name)+'</div>'+
         (x.away ? '<div class="whoAway">'+esc(t('Off campus right now'))+'<br>'+esc(whosAwayLabel_(x.away))+'</div>' : '<div class="whoMeta">'+esc(t(x.p.ministry||x.p.dept||''))+'</div>')+'</div>';
-    }).join('')+'</div>';
+    }).join('')+'</div>'+
+    (W.srMin ? '<p class="sub" id="whoSrMin" style="margin:6px 0 0">'+esc(gpT('Not counted: the SR Ministries (Sry Noi, LTN, Ponlork Hope) · {n} staff',{n:W.srMin}))+'</p>' : '');
   /* teams */
   (G.team||[]).forEach(function(g, i){
     if(!i) h+='<h3>👥 '+esc(t('Teams'))+' <small>· '+nOf('team')+'</small></h3>';

@@ -214,6 +214,10 @@ const drag = async (page, fromSel, toSel) => {
   await page.click('#qaAdd'); await page.waitForSelector('#qaAddSheet');
   const offer = await page.$$eval('#qaAddSheet [data-qapick]', els => els.map(e => e.getAttribute('data-qapick')));
   ok('an admin can put Admin and HR on his card', offer.includes('a:admin') && offer.includes('a:hr'), JSON.stringify(offer));
+  // the ☰ shows an admin who can see each item (MENU_WHO); that line is no part of the item's name (Nov 2026, Andrew)
+  const names = await page.evaluate(() => gpFindPages_().map(p => p.label));
+  const sheet = await page.$eval('#qaAddSheet', el => el.textContent);
+  ok('… named plainly — no "who can see it" line in the picker or in search', names.length > 5 && !names.some(x => /Everyone|and admins|Every staff member/.test(x)) && !/and admins/.test(sheet), JSON.stringify(names));
   await page.click('#qaAddSheet [data-qapick="a:admin"]'); await page.waitForTimeout(300);
   await page.click('#qaDone'); await page.waitForTimeout(900);
   ok('… saved on his record, Di’s untouched', lay('st1').apps.includes('admin') && !lay('st5').apps.includes('admin'));

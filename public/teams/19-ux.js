@@ -24,7 +24,8 @@ function gpFindPages_(){
   var was=S.menuOpen; S.menuOpen=true; renderMenu();
   document.querySelectorAll('#menuRoot [data-menu-item]').forEach(function(b){
     var id=b.getAttribute('data-menu-item'), ic=b.querySelector('.drawerIcon'), lb=b.querySelector('.drawerLabel');
-    push(id, (lb ? lb.textContent : '').replace(/ · \d+$/,''), ic ? ic.innerHTML : '', function(){ S.menuOpen=true; renderMenu(); var x=document.querySelector('#menuRoot [data-menu-item="'+id+'"]'); if(x) x.click(); else { S.menuOpen=false; renderMenu(); } });
+    push(id, (lb ? Array.prototype.map.call(lb.childNodes, function(n){ return n.nodeType===3 ? n.textContent : ''; }).join('') : '').trim().replace(/ · \d+$/,''),   /* the label alone — never an admin's who-can-see line (.drawerWho) */
+      ic ? ic.innerHTML : '', function(){ S.menuOpen=true; renderMenu(); var x=document.querySelector('#menuRoot [data-menu-item="'+id+'"]'); if(x) x.click(); else { S.menuOpen=false; renderMenu(); } });
   });
   S.menuOpen=!!was; renderMenu();
   if(!S.guest && !S.student && !S.board){
