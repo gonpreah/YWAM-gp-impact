@@ -85,7 +85,8 @@ await page.waitForTimeout(700);
 
 console.log('=== OFFLINE: WEEKLY GOALS ===');
 await ctx.setOffline(true);
-await page.click('[data-goalcomplete="0"]');
+/* Mark Complete left the card (Dec 2026); the slider to 100% is the same save */
+await page.$eval('[data-goalpct="0"]', el => { el.value = '100'; el.dispatchEvent(new Event('input', { bubbles: true })); el.dispatchEvent(new Event('change', { bubbles: true })); });
 await page.waitForTimeout(600);
 
 ok('marking complete while offline updates the screen anyway', await page.$eval('.wgPct', el => el.textContent.trim()).then(t => /100%/.test(t)));

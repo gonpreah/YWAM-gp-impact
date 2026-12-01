@@ -2237,6 +2237,27 @@ typing (`body.kbOpen` only hides the phone bar). The same `nav.bottom button[dat
 tests/test-bottom-bar.mjs §3.
 
 ## My Home — the layout (reorganised Oct 2026)
+**Shorter, Dec 2026 (Andrew: "trying to keep the my home short and not too much scrolling")** — this replaces the notes
+below where they differ:
+- My Home is the dark card, Weekly Goals and 📅 Coming up — nothing else (`homeHtml`). The full Habits card shows under
+  the card only while one of its panels is open (choosing habits, an earlier day, streaks, the other days —
+  `#homeHabits`), and goes when it is closed.
+- **The habit tracker is a row of the card** (`row:habits`, `habitsDashRowHtml_` in 19-ux.js, `.dashHabits#sec-habits`):
+  today's tiles (`.dhBtn[data-habit]`, the same tick handler), "n of N done", and small links
+  `[data-dashhabit="past|rest|streaks|edit"]` (Forgot one? · n more on other days · Streaks · Choose) that open the
+  card's panel (`dashHabitGo_`). It is in `DASH_ROWS` (moved like the others, never taken off); a saved layout without it
+  gets it right after the widgets.
+- **Weekly Goals, condensed**: no "Link to a scorecard number" picker (a goal already linked shows its number as a line)
+  and no Mark Complete — the slider to 100% does it. The bindings for both are left, harmless.
+- **Goals & Tasks, Mentorship and About me are in ☰** (first group, staff only: `goals`, `mentor`, `aboutme`; About me
+  is its own page, `S.view='aboutme'`, `aboutPageHtml_` in 03-library-org.js — `aboutMeHtml_`'s tiles with ← My Home,
+  `#aboutBack`). A student's My Home is unchanged (`studentHomeHtml_`).
+- **Editing the card is smooth** (`dashDragStart_`): the thing dragged follows the finger (CSS `translate`, which
+  composes with the wiggle's `transform`), the others slide out of its way (FLIP) — it changes place when the finger is
+  inside another, and not back until the finger leaves where that one was; the page scrolls near the edge the finger is
+  heading for; and **a hold carries straight on into the drag** (the held thing is picked up on the redrawn card, no
+  second press). tests/test-quick-apps-ui.mjs, test-home-layout-ui.mjs.
+
 **Made simpler, Nov 2026 (Andrew: "I don't want it to be too much to see … like the widgets on an iPhone … if the
 leave form is already in there, why is it on twice?")** — each thing is on My Home once:
 - **The dark card** (arranged by each person since Nov 2026 — see "My Home's dashboard card, arranged like a phone's Home

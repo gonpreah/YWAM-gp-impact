@@ -101,11 +101,11 @@ mem.tasks = [
 /* ---------- 1. My Home → the page ---------- */
 {
   const { ctx, page } = await open('sreilea');
-  const card = await text(page, '#goGoalsFromMe');
-  ok('My Home sums the year up on one card: goals, average (33 and 30), tasks due', new RegExp(YR + ' goals 2 goals · 32% on average · 2 tasks due').test(card), card);
-  ok('… and there is no editor on My Home', !(await page.$('[data-smartcat]')) && !(await page.$('#smartToggle')));
-  await page.click('#goGoalsFromMe'); await page.waitForTimeout(400);
-  ok('tapping it opens the Goals & Tasks page', await page.evaluate(() => S.view === 'goals') && (await text(page, '#main h2')) === 'Goals & Tasks');
+  /* Dec 2026 (Andrew: "keep the my home short"): the year's goals are in ☰, not on My Home */
+  ok('My Home has no annual goals card and no editor', !(await page.$('#goGoalsFromMe')) && !(await page.$('[data-smartcat]')) && !(await page.$('#smartToggle')));
+  await page.click('#menuBtn'); await page.waitForTimeout(250);
+  await page.click('.drawer [data-menu-item="goals"]'); await page.waitForTimeout(400);
+  ok('☰ → Goals & Tasks opens the page', await page.evaluate(() => S.view === 'goals') && (await text(page, '#main h2')) === 'Goals & Tasks');
   const tabs = await page.$$eval('[data-gtab]', bs => bs.map(b => b.innerText.replace(/\s+/g, ' ').trim()));
   ok('two tabs, Tasks with its open count', tabs[0] === '🎯 Goals' && /^✅ Tasks 3$/.test(tabs[1]), tabs.join(' | '));
   ok('nav stays on My Home underneath', !!(await page.$('nav.bottom button[data-tab="week"]')));
@@ -217,7 +217,7 @@ mem.tasks = [
 
   /* back */
   await page.click('#goalsBack'); await page.waitForTimeout(300);
-  ok('← My Home goes back', await page.evaluate(() => S.view === 'week') && !!(await page.$('#goGoalsFromMe')));
+  ok('← My Home goes back', await page.evaluate(() => S.view === 'week') && !!(await page.$('#qaBar')));
   ok('fits a phone: no sideways scroll', await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth + 1));
   await ctx.close();
 }
@@ -225,7 +225,8 @@ mem.tasks = [
 /* ---------- 2. in Khmer, and a mentor sees the mentee's goals with steps ---------- */
 {
   const { ctx, page } = await open('sreilea', { km: true });
-  await page.click('#goGoalsFromMe'); await page.waitForTimeout(400);
+  await page.click('#menuBtn'); await page.waitForTimeout(250);
+  await page.click('.drawer [data-menu-item="goals"]'); await page.waitForTimeout(400);
   const h2 = await text(page, '#main h2');
   ok('the page reads in Khmer', /[ក-៿]/.test(h2) && /[ក-៿]/.test(await text(page, '#smartHelpToggle')), h2);
   await page.click('[data-gtab="tasks"]'); await page.waitForTimeout(300);

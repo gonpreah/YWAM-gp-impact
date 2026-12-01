@@ -1007,12 +1007,13 @@ function homeHtml(){
   /* Tuesday's check-in is the slide-down reminder and the bell now, not a card here (Andrew, Nov 2026) */
   h += f30CardHtml_();
   /* 📚 Reading is a row in the summary card now (libHeroRowHtml_, Andrew, Nov 2026: "make it small") */
+  /* Shorter, Dec 2026 (Andrew: "trying to keep the my home short and not too much scrolling"): the habits are a row
+     in the dashboard card (habitsDashRowHtml_, 19-ux.js) — the full Habits card shows here only while one of its
+     panels is open (choosing habits, an earlier day, streaks, the others); Annual goals, Mentorship and About me are
+     in ☰. */
+  if(S.habitEdit || S.habitPast || S.habitMore || S.habitShowRest) h += '<span id="homeHabits" class="homeAnchor"></span>'+habitsCardHtml();
   h += goalsCardHtml(goalsViewWeek());
-  h += '<span id="homeHabits" class="homeAnchor"></span>'+habitsCardHtml();
-  h += annualGoalsHtml();
   h += calHomeCardHtml_();   // 📅 Coming up: the campus's Google Calendar, the next seven days
-  h += mentorshipCardHtml();
-  h += aboutMeHtml_();
   return h;
 }
 
@@ -1349,11 +1350,8 @@ function goalsCardHtml(wk){
             ? '<div class="wgTop"><input type="text" class="addGoalInput" id="editGoalText" maxlength="200" value="'+esc(g.text)+'" style="flex:1"></div>'
             : '<div class="wgTop"><span class="wgText">'+esc(g.text)+'</span>'+
               '<span class="wgPct" style="color:'+pctColor(gp)+'">'+gp+'% · '+esc(pctWord(gp))+'</span></div>')+
-          (S.student ? '' :   // students have no ministry scorecard
-          '<label class="goalLink'+(g.metricKey?'':' unlinked')+'" style="display:flex;align-items:center;gap:4px">📊 '+
-            '<select class="goalLinkSel" data-goallink="'+i+'" style="border:0;background:none;color:inherit;font:inherit;padding:0">'+
-            metricLinkOptions_(g.metricKey, g.metricKey ? 'Not linked to a scorecard number' : 'Link to a scorecard number')+
-            '</select></label>')+
+          /* condensed (Dec 2026, Andrew): no "Link to a scorecard number" for now — a goal linked before still says so */
+          (g.metricKey && !S.student ? '<span class="goalLink" style="display:block">📊 '+esc(t(String(g.metricKey).split('|').pop()))+'</span>' : '')+
           (isNext ? '' : '<input type="range" class="gSlide" min="0" max="100" step="5" value="'+gp+'" data-goalpct="'+i+'"'+
             ' style="'+ringVars(gp)+'"'+
             ' aria-label="'+esc(t('Progress'))+': '+esc(g.text)+'">')+
@@ -1361,8 +1359,7 @@ function goalsCardHtml(wk){
             (editing
               ? '<button class="linkbtn inline" data-goaleditsave="'+i+'">'+esc(t('Save'))+'</button>'+
                 '<button class="linkbtn inline" data-goaleditcancel="'+i+'">'+esc(t('Cancel'))+'</button>'
-              : (gp<100 && !isNext?'<button class="completePill" data-goalcomplete="'+i+'">'+esc(t('Mark Complete'))+'</button>':'')+
-                '<button class="removeX" data-goaledit="'+i+'" aria-label="'+esc(t('Edit goal text'))+'">'+
+              : '<button class="removeX" data-goaledit="'+i+'" aria-label="'+esc(t('Edit goal text'))+'">'+
                   '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg></button>'+
                 '<button class="removeX" data-goalremove="'+i+'" aria-label="'+esc(t('Remove goal'))+'">'+
                   '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><line x1="5" y1="5" x2="19" y2="19"/><line x1="19" y1="5" x2="5" y2="19"/></svg></button>')+

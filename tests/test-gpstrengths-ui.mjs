@@ -191,6 +191,7 @@ const pick = i => { const p = G.GP_GSPAIRS[i]; const L = LIKES.includes(p[0]), R
 /* ---------- 4. in Khmer ---------- */
 {
   const { ctx, page } = await open('mealea', { km: true });
+  await page.evaluate(() => { S.view = 'aboutme'; render(); });   // ☰ → About me (it left My Home, Dec 2026)
   const h = await page.$eval('#sec-strengths', e => e.textContent);
   ok('the card heading follows the language', /[ក-៿]/.test(h), h);
   await ctx.close();

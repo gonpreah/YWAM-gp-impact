@@ -145,12 +145,12 @@ const TICKED_TODAY = thisWk === NOW;
   ok('the card shows only what is due today — the daily one, today’s, and the times-a-week one every day', tiles.join() === 'bible,workout,quietTime', tiles.join());
   const qt = await text(page, '[data-habit="quietTime"]');
   ok('a times-a-week habit shows this week’s count, and the weeks in a row it was reached', /1 of 2 this week/.test(qt) && /🔥 2 wk/.test(qt), qt);
-  ok('… not done yet, so it counts against the day', (TICKED_TODAY ? /1 of 3 done/ : /Tap what you/).test(await text(page, '#sec-habits + .card')), await text(page, '#sec-habits + .card .rowName'));
+  ok('… not done yet, so it counts against the day', (TICKED_TODAY ? /1 of 3 done/ : /0 of 3 done/).test(await text(page, '#sec-habits')), await text(page, '#sec-habits .dhCount'));
   if (!TICKED_TODAY) {
     await page.click('[data-habit="quietTime"]'); await page.waitForTimeout(900);
     const qt2 = await text(page, '[data-habit="quietTime"]');
     ok('ticking it today reaches the number: ✓ 2 of 2 this week, 🔥 3 wk', /✓ 2 of 2 this week/.test(qt2) && /🔥 3 wk/.test(qt2), qt2);
-    ok('… and the day counts it done', /1 of 3 done/.test(await text(page, '#sec-habits + .card')));
+    ok('… and the day counts it done', /1 of 3 done/.test(await text(page, '#sec-habits')));
     await page.click('[data-habit="quietTime"]'); await page.waitForTimeout(900);
     ok('… untick: back to 1 of 2', /1 of 2 this week/.test(await text(page, '[data-habit="quietTime"]')));
   } else {
@@ -238,8 +238,8 @@ const TICKED_TODAY = thisWk === NOW;
   await page.goto(BASE + '/teams.html', { waitUntil: 'load' });
   await page.waitForSelector('nav.bottom button', { timeout: 15000 });
   await page.click('nav.bottom button[data-tab="week"]'); await page.waitForTimeout(600);
-  ok('under the habits: “Forgot one? Mark an earlier day”', /Forgot one\? Mark an earlier day/.test(await text(page, '#habitPastOpen')));
-  await page.click('#habitPastOpen'); await page.waitForTimeout(300);
+  ok('under the habits in the dashboard card: “Forgot one?”', /Forgot one\?/.test(await text(page, '#sec-habits [data-dashhabit="past"]')));
+  await page.click('[data-dashhabit="past"]'); await page.waitForTimeout(300);
   const chips = await page.$$eval('[data-habitday]', bs => bs.map(b => b.getAttribute('data-habitday')));
   ok('it opens on yesterday, with the last seven days to pick from', chips.length === 7 && chips[0] === addDays(NOW, -1) && chips[6] === addDays(NOW, -7) &&
     (await page.$eval('[data-habitday].on', b => b.getAttribute('data-habitday'))) === addDays(NOW, -1) && /Yesterday/.test(await text(page, '[data-habitday].on')), chips.join());
@@ -266,7 +266,7 @@ const TICKED_TODAY = thisWk === NOW;
      the old check expected it gone when yesterday was a weekend, and failed every Sunday and Monday */
   ok('yesterday shows what was already ticked then', await page.$eval('[data-habitpast="bible"]', e => e.classList.contains('on')));
   await page.click('#habitPastClose'); await page.waitForTimeout(300);
-  ok('Done closes it, back to today’s tiles', !(await page.$('#habitPast')) && !!(await page.$('#habitPastOpen')) && (await page.$$('[data-habit]')).length > 0);
+  ok('Done closes it, back to today’s tiles', !(await page.$('#habitPast')) && !!(await page.$('[data-dashhabit="past"]')) && (await page.$$('[data-habit]')).length > 0);
   ok('the chips scroll sideways without stopping the page scrolling', await page.evaluate(() => { S.habitPast = fmtD(new Date(Date.now() - 864e5)); render(); const t = getComputedStyle(document.querySelector('.habitPastDays')).touchAction; return /pan-x/.test(t) && /pan-y/.test(t); }));
   ok('no sideways scroll on a phone', await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth + 1));
   await ctx.close();

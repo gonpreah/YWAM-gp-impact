@@ -87,6 +87,7 @@ const lay = (id) => (mem.staff.find(s => s.id === id) || {}).dashLayout;
 const call = async (fn, args) => JSON.parse(await (await api.default({ method: 'POST', json: async () => ({ fn, args }), headers: new Map() }, {})).text());
 const hold = async (page, sel) => { const b = await (await page.$(sel)).boundingBox(); await page.mouse.move(b.x + b.width / 2, b.y + b.height / 2); await page.mouse.down(); await page.waitForTimeout(650); await page.mouse.up(); await page.waitForTimeout(350); };
 const drag = async (page, fromSel, toSel) => {
+  await page.$eval(fromSel, e => { const r = e.getBoundingClientRect(); if (r.top < 0 || r.bottom > innerHeight - 70) e.scrollIntoView({ block: 'center' }); }); await page.waitForTimeout(100);   // the card is taller with the habits in it
   const a = await (await page.$(fromSel)).boundingBox(), b = await (await page.$(toSel)).boundingBox();
   const ax = a.x + a.width / 2, ay = a.y + a.height / 2, bx = b.x + b.width / 2, by = b.y + b.height / 2;
   await page.mouse.move(ax, ay); await page.mouse.down();
@@ -190,6 +191,27 @@ const drag = async (page, fromSel, toSel) => {
   await page.click('#qaDone'); await page.waitForTimeout(400);
   await hold(page, '#qaBar [data-qago="khmer"]');
   ok('holding an app does the same, without opening it', await page.$eval('.myHero', e => e.classList.contains('dashEditing')) && await page.evaluate(() => S.view) === 'week');
+  await page.click('#qaDone'); await page.waitForTimeout(900);
+
+  /* the habit tracker is a row of the card (Dec 2026, Andrew), moved like the others, never taken off */
+  ok('the habits are a row in the card, with no ✕', (await rowIds(page)).includes('habits') && !(await page.$('.dashRow[data-dashrow="habits"] .qaX')));
+  /* a hold that keeps going moves it — no lifting the finger and pressing again (Dec 2026: "a little glitchy") */
+  {
+    await page.evaluate(() => window.scrollTo(0, 0)); await page.waitForTimeout(100);
+    const a = await (await page.$('.dashRow[data-dashrow="habits"] .dhHead')).boundingBox();
+    const t = await (await page.$('#dashBlocks > .dashBlock')).boundingBox();
+    const ax = a.x + 20, ay = a.y + a.height / 2;
+    await page.mouse.move(ax, ay); await page.mouse.down(); await page.waitForTimeout(650);
+    const mid = await page.evaluate(() => !!document.querySelector('.myHero.dashEditing.dashDragging .dashBlock.drag[data-dashblock="row:habits"]'));
+    for (let i = 1; i <= 16; i++) { await page.mouse.move(ax, ay + (t.y + 4 - ay) * i / 16); await page.waitForTimeout(30); }
+    const follows = await page.$eval('.dashBlock[data-dashblock="row:habits"]', e => e.style.translate || '');
+    await page.mouse.up(); await page.waitForTimeout(900);
+    ok('holding the habits row starts the drag at once', mid);
+    ok('… the row follows the finger while it moves', /px/.test(follows), follows);
+    const bh = await blocks(page);
+    ok('… and letting go puts it at the top of the card, saved', bh[0] === 'row:habits' && lay('st5').order[0] === 'row:habits', JSON.stringify(bh));
+    ok('… with nothing left out of place', await page.$$eval('#dashBlocks .dashBlock', els => els.every(e => !e.style.translate && !e.classList.contains('drag'))));
+  }
   await page.click('#qaDone'); await page.waitForTimeout(900);
 
   const before = { apps: await ids(page), w: await wids(page), r: await rowIds(page), b: await blocks(page) };

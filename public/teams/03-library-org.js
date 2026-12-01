@@ -79,6 +79,11 @@ function aboutMeHtml_(){
   if(!S.student && G3 && (G3.asked || G3.reviewDue)) tiles += p3TileHtml_();
   return '<h3 id="sec-ptype">🧭 '+esc(t('About me'))+'</h3><div class="homeTiles" id="sec-strengths">'+tiles+'</div>';
 }
+/* ☰ → About me (Dec 2026, Andrew: it left My Home): Personality and Strengths, and 360 reviews while something waits */
+function aboutPageHtml_(){
+  return '<button class="linkbtn" id="aboutBack" data-tab="week" style="text-align:left;text-decoration:none;padding-left:0">← '+esc(t('My Home'))+'</button>'+
+    '<h2>🧭 '+esc(t('About me'))+'</h2>'+aboutMeHtml_().replace(/^<h3[^>]*>.*?<\/h3>/, '');
+}
 var PCHEV='<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" style="color:var(--faint);flex:0 0 auto"><path d="M9 6l6 6-6 6"/></svg>';
 
 /* On a teammate's profile: their character and a way into their type. */
@@ -1946,7 +1951,7 @@ function f30Items_(){
     { id:'mentor', done:pr.mentorStatus==='approved', label: me.mentorId && pr.mentorStatus!=='approved' ? t('Your mentor accepts — ask them to open the app') : t('Choose a mentor'), go:'profile' },
     { id:'papers', done:!!(S.required && S.required.finished), label:t('Read and sign the papers every staff member signs'), go:'mycontract' },
     { id:'checkin', done:(S.logs||[]).length>0, label:t('Your first daily check-in'), go:'sec-habits' },
-    { id:'oneonone', done:(S.oneOnOnes||[]).some(function(o){ return o.heldOn; }), label:t('Your first 1-on-1 with your mentor'), go:'sec-mentor' },
+    { id:'oneonone', done:(S.oneOnOnes||[]).some(function(o){ return o.heldOn; }), label:t('Your first 1-on-1 with your mentor'), go:'mentor' },
     { id:'fight', done:!!read['fight-our-values'], label:t('Read FIGHT: Our Values'), go:'lib:fight-our-values' },
     { id:'safe', done:!!read['keeping-each-other-safe'], label:t('Read Keeping Each Other Safe'), go:'lib:keeping-each-other-safe' }
   ];

@@ -145,8 +145,8 @@ await page.waitForTimeout(400);
 {
   await page.click('nav.bottom button[data-tab="week"]');
   await page.waitForTimeout(300);
-  const card = await page.$('#goGoalsFromMe');   // Annual Goals open into the Goals & Tasks page from My Home
-  if (card) { await card.click(); await page.waitForTimeout(300); }
+  await page.evaluate(() => { S.view = 'goals'; S.goalsTab = 'goals'; render(); });   // Annual Goals: ☰ → Goals & Tasks
+  await page.waitForTimeout(300);
   const sg = await page.$('[data-smartedit], #smartNewBtn, [data-sgedit]');
   if (sg) { await sg.click(); await page.waitForTimeout(350); }
   const pct = await page.$('#sg_pct');

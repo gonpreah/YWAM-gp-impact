@@ -7889,3 +7889,11 @@ Someone on the worship team who isn't YWAM GP staff signs up from a Worship invi
 | Invite to the worship team only | អញ្ជើញចូលតែក្រុមថ្វាយបង្គំ |
 | Whoever signs up with this link joins the worship team and sees Worship Hub only — not the rest of the app, and they don’t count as staff. It works for 10 people over the next 14 days. | អ្នកណាដែលចុះឈ្មោះតាមតំណនេះ នឹងចូលក្រុមថ្វាយបង្គំ ហើយឃើញតែមជ្ឈមណ្ឌលថ្វាយបង្គំប៉ុណ្ណោះ — មិនឃើញផ្នែកផ្សេងទៀតនៃកម្មវិធី ហើយមិនរាប់ជាបុគ្គលិកទេ។ តំណនេះប្រើបានសម្រាប់មនុស្ស ១០ នាក់ ក្នុងរយៈពេល ១៤ ថ្ងៃខាងមុខ។ |
 | Worship team | ក្រុមថ្វាយបង្គំ |
+
+## 171. My Home: habits in the dashboard card (Dec 2026)
+
+The habit tracker sits in My Home's dark card now; a small link under the tiles opens the way to tick an earlier day.
+
+| English | Khmer (draft) |
+|---|---|
+| Forgot one? | ភ្លេចចុច? |
