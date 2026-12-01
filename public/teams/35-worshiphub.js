@@ -8,12 +8,12 @@
 /* the hub's admins: Worship's leaders, the Youth Education director, app admins (whubLead_ in api.js) */
 function wsHubLead_(){ var m=S.me||{}; return !!(m.isAdmin || (m.leads||[]).indexOf('Youth Education|Worship')>-1 || (m.dept==='Campus Leadership' && m.ministry==='Youth Education')); }
 /* Worship's tabs on My Ministry are Worship Hub's own pages (Dec 2026): Plans · Songs · Month review (its leaders) ·
-   Requests (n) (while someone waits on their answer), then the app's Tasks. The hub says which pages it has and where it
+   Requests (always; with a count while something waits on an answer), then the app's Tasks. The hub says which pages it has and where it
    is ({gpWs:'nav'}); a tab tells it where to go ({gpWs:'go'}). Its own row of links is hidden inside the app (&apptabs=1). */
 var WS_PAGES={ plans:'Plans', songs:'Songs', review:'Admin', signup:'Requests' };
 function whTabKey_(k){ return /^wh(plans|songs|review|signup)$/.test(k||'') ? k.slice(2) : ''; }
 function whTabs_(){
-  var nav=S.wsNav || [['plans'],['songs']].concat(wsHubLead_() ? [['review']] : []);
+  var nav=S.wsNav || [['plans'],['songs']].concat(wsHubLead_() ? [['review']] : [], [['signup']]);   // Requests is always there (Dec 2026)
   return nav.filter(function(x){ return WS_PAGES[x[0]]; }).map(function(x){
     return ['wh'+x[0], t(WS_PAGES[x[0]])+(x[0]==='signup' && x[1] ? ' ('+x[1]+')' : '')];
   });

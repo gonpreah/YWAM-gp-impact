@@ -90,9 +90,9 @@ html.gpEmbed .bellpanel{max-height:min(calc(var(--vh,100vh) * .7),520px)}
      (availability, what they play) is in the avatar menu. */
   const swap = (from, to) => { if (h.indexOf(from) === -1) throw new Error('worship hub: not found: ' + from.slice(0, 60)); h = h.split(from).join(to); };
   swap("const it=[['home','Home'],['plans','Plans'],['songs','Songs'],...(A()?[['people','People']]:[]),['signup',me?'Me':'Sign up']];",
-    "const it=[['plans','Plans'],['songs','Songs'],...(A()?[['review','Admin']]:[]),...(me&&pend()?[['signup','Requests']]:[])];");
+    "const it=[['plans','Plans'],['songs','Songs'],...(A()?[['review','Admin']]:[]),...(me?[['signup','Requests']]:[])];");
   swap("$('nav').innerHTML=[['home','Home'],['plans','Plans'],['songs','Songs'],...(A()?[['people','People']]:[]),['signup',me?'My page'+(pend()?' ('+pend()+')':''):'Sign up'],]",
-    "$('nav').innerHTML=gpNavPost([['plans','Plans'],['songs','Songs'],...(A()?[['review','Admin']]:[]),...(me&&pend()?[['signup','Requests ('+pend()+')']]:[])])");
+    "$('nav').innerHTML=gpNavPost([['plans','Plans'],['songs','Songs'],...(A()?[['review','Admin']]:[]),...(me?[['signup','Requests'+(pend()?' ('+pend()+')':'')]]:[])])");
   swap("go('home');\n(async", "go('plans');\n(async");
   // no ⚙ Services and roles on Plans (Dec 2026, asked for): the recurring services and the roles stay as they are set
   swap(`<button class="btn sm" onclick="planView='setup';svcSub='';render();window.scrollTo(0,0)">⚙ Services and roles</button>`, '');

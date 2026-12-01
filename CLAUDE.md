@@ -3818,8 +3818,8 @@ The worship team's own app (Worship Hub, a claude.ai artifact app) is My Ministr
 `S.worship` is set null in applyBoot). **public/worship.html is built, never edited**: `node scripts/build-worship-page.mjs`
 writes it from `docs/drafts/worship-hub.html` (the hub's own source) through string patches (`swap`, which throws when the
 hub's text moves); `public/worship-shim.js` hands it `GP_CLAUDE.use('db'|'user')`, a store kept on our server.
-- **Tabs**: Plans · Songs · Admin (Worship's leaders; the hub's Month review page) · Requests (n) while someone waits on an
-  answer — the hub's own pages (`whTabs_`, keys `whplans`/`whsongs`/`whreview`/`whsignup`, not mmSimple_). The hub sits in ONE
+- **Tabs**: Plans · Songs · Admin (Worship's leaders; the hub's Month review page) · Requests (always; "(n)" while
+  something waits on an answer) — the hub's own pages (`whTabs_`, keys `whplans`/`whsongs`/`whreview`/`whsignup`, not mmSimple_). The hub sits in ONE
   iframe laid over `#wsHubSlot` and never reloads on a redraw; inside the app (`&apptabs=1`) its own header is hidden.
   The two talk by postMessage (`'*'`, each side checks `e.source`): the hub says its pages and where it is (`{gpWs:'nav'}`) and
   its height (`{gpWs:'h'}`); the app says where to go (`{gpWs:'go'}`) and which part of the frame is on screen
