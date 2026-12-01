@@ -1185,11 +1185,13 @@ function hrBackHtml_(to, label){
   return '<button class="linkbtn" id="hrBack" data-hrback="'+to+'" style="text-align:left;text-decoration:none;padding-left:0">← '+esc(label)+'</button>';
 }
 function hrHtml(){
+  if(!S.me || !(S.me.isAdmin || S.me.hr)) return hrBackHtml_('week', t('My Home'))+'<div class="card" id="hrNotYours"><p class="sub" style="margin:0">🔒 '+esc(t('HR, Campus Leadership and admins'))+'</p></div>';   // S.me.hr is the server's canHR_
   if(S.hrSub==='person' && S.hrStaff){
     var who=S.hrStaff.filter(function(x){ return x.id===S.hrPersonId; })[0];
     if(who) return hrPersonHtml_(who);
     S.hrSub='home';
   }
+  if(S.hrTab==='stu') return hrStudentsPageHtml_();
   if(S.hrTab==='cands') return candsHtml_();
   if(S.hrTab==='docs') return hrBackHtml_('week', t('My Home'))+'<h2>🗂️ '+esc(t('Human Resources'))+'</h2>'+hrTabsHtml_()+reqHrHtml_();
   var h=hrBackHtml_('week', t('My Home'));
@@ -1251,11 +1253,20 @@ function hrHtml(){
   return h;
 }
 function hrTabsHtml_(){
-  var tab=S.hrTab==='cands'||S.hrTab==='docs' ? S.hrTab : 'staff';
-  return '<div class="campusSeg" style="max-width:none">'+
-    '<button class="campusBtn'+(tab==='staff'?' on':'')+'" data-hrtab="staff">📄 '+esc(t('Staff contracts'))+'</button>'+
-    '<button class="campusBtn'+(tab==='cands'?' on':'')+'" data-hrtab="cands">🌱 '+esc(t('Candidates'))+((S.hrFollowUps)?' · '+S.hrFollowUps:'')+'</button>'+
-    '<button class="campusBtn'+(tab==='docs'?' on':'')+'" data-hrtab="docs">✍️ '+esc(t('Required'))+'</button></div>';
+  var tab=S.hrTab==='cands'||S.hrTab==='stu'||S.hrTab==='docs' ? S.hrTab : 'staff';
+  return '<p class="sub hrWhat" style="margin:0 0 8px">'+esc(t('The people on our base: staff and their contracts, everyone on their way in, and our students.'))+'</p>'+
+    '<div class="campusSeg" style="max-width:none">'+
+    '<button class="campusBtn'+(tab==='staff'?' on':'')+'" data-hrtab="staff">📄 '+esc(t('Staff'))+'</button>'+
+    '<button class="campusBtn'+(tab==='cands'?' on':'')+'" data-hrtab="cands">🌱 '+esc(t('Pipeline'))+(S.hrFollowUps?' · '+S.hrFollowUps:'')+'</button>'+
+    '<button class="campusBtn'+(tab==='stu'?' on':'')+'" data-hrtab="stu">🎓 '+esc(t('Students'))+'</button>'+
+    '<button class="campusBtn'+(tab==='docs'?' on':'')+'" data-hrtab="docs">✍️ '+esc(t('Papers'))+'</button></div>';
+}
+/* HR → Students: every student profile by school, who is staying now, a student's page and their app (was Admin → Students
+   and ☰ → Students; Nov 2026). */
+function hrStudentsPageHtml_(){
+  if(S.hrStuOne && S.adminStuId) return adminStudentHtml_();
+  var h=hrBackHtml_('week', t('My Home'))+'<h2>🗂️ '+esc(t('Human Resources'))+'</h2>'+hrTabsHtml_();
+  return h+'<p class="sub">'+esc(t('Every student profile by school, who is staying with us now, and each one’s app.'))+'</p>'+adminStudentsHtml_();
 }
 
 /* ---------- Candidates — potential staff, volunteers, students ----------

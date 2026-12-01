@@ -778,7 +778,7 @@ function gpViewFromUrl_(){
 function gpResumeView_(){
   /* back from looking at a student's app (Admin → Students): their profile again */
   try { var sb=sessionStorage.getItem('gp-stu-back');
-    if(sb){ sessionStorage.removeItem('gp-stu-back'); S.view='admin'; S.adminSub=sb==='sample' ? 'students' : 'stuone'; S.adminStuId=sb==='sample' ? null : sb; S.adminStuView=null; S.adminStu=null; return; } } catch(e){}
+    if(sb){ sessionStorage.removeItem('gp-stu-back'); S.view='hr'; S.hrTab='stu'; S.hrSub='home'; S.hrStuOne = sb!=='sample'; S.adminStuId=sb==='sample' ? null : sb; S.adminStuView=null; S.adminStu=null; return; } } catch(e){}   // HR → Students (Nov 2026)
   try { var rv=sessionStorage.getItem('gp-resume');
     if(rv){ sessionStorage.removeItem('gp-resume'); if(['week','base','team','health','library','ministry','mentor','goals','leave','admin'].indexOf(rv)>-1) S.view=rv; } } catch(e){}
 }
@@ -1156,7 +1156,7 @@ function render(){
   else if(S.view==='tasks') m.innerHTML=gptPageHtml_(S.gptPageScope||null);
   else if(S.view==='calendar') m.innerHTML=calendarHtml_();
   else if(S.view==='whoshere') m.innerHTML=whosHereHtml_();
-  else if(S.view==='students') m.innerHTML=studentsPageHtml_();
+  else if(S.view==='students'){ S.view='hr'; S.hrTab='stu'; S.hrSub='home'; m.innerHTML=hrHtml(); }   // Students live in HR now (Nov 2026)
   else if(S.view==='team') m.innerHTML=teamHtml();
   else if(S.view==='mentor') m.innerHTML=mentorHtml();
   else if(S.view==='oneonone') m.innerHTML=oneOnOneHtml();
@@ -1389,6 +1389,17 @@ function renderNotifPanel(){
     });
   });
 }
+/* Who else has each ☰ item — a small line under it, for admins only (Nov 2026, Andrew: "I don't know what is something that
+   admin can see and what are things that students can see … leadership … normal staff"). Keep it in step with renderMenu. */
+var MENU_WHO = {
+  base:'Everyone', caltasks:'Everyone', ywamgp:'Everyone', bdhub:'The Advisory Board and admins', gpover:'YWAM GP’s own team',
+  qreport:'Campus Leadership, ministry leaders and admins', prayer:'Everyone', fast:'Everyone, while a fast runs', p360:'Everyone',
+  tests:'Everyone', leave:'Everyone', library:'Everyone, students and guests too', support:'Every staff member',
+  sched:'Everyone', worship:'Everyone', asktech:'Every staff member', hosp:'Hospitality and admins',
+  portal:'Portal staff, school staff and admins', portalapp:'Portal staff, school staff and admins',
+  hr:'HR, Campus Leadership and admins', admin:'Admins only', kmreview:'Khmer reviewers and admins', khmer:'Everyone'
+};
+function menuWho_(id){ return S.me && S.me.isAdmin && !S.student && !S.board && !S.guest && !gpTasksApp_() && MENU_WHO[id] ? t(MENU_WHO[id]) : ''; }
 function renderMenu(){
   var root = document.getElementById('menuRoot');
   if(!root) return;
@@ -1432,7 +1443,7 @@ function renderMenu(){
     { title:'', items:[it('tasks', t('Tasks')), it('calendar', t('Calendar'))] },
     { title:t('YWAM GP'), items:[it('openapp', t('Open the YWAM GP app')), it('applogout', t('Log out'))] }
   ] : S.stuPreview ? [
-    { title:'', items:[it('library', t('Library')), it('stuexit', t('Back to Admin'))] }
+    { title:'', items:[it('library', t('Library')), it('stuexit', t('Back to HR'))] }
   ] : S.student ? [
     { title:'', items:[it('library', t('Library')), it('stuportal', t('My application (portal)')), it('boardlogout', t('Log out'))] }
   ] : S.board ? [
@@ -1441,7 +1452,7 @@ function renderMenu(){
     { title:'', items:[it('library', t('Library')), it('guestreg', t('Create my profile')), it('guestlogin', t('Log in'))] }
   ] : [
     { title:'', items:[it('base', t('Base')), it('caltasks', t('GP Calendar/Tasks')), it('ywamgp', t('YWAM GP'))].concat(bdRoomCan_() ? [it('bdhub', '🛡️ '+t('Advisory Board'))] : gpOverCan_() ? [it('gpover', '🌏 '+t('YWAM GP oversight'))] : [], qrMenu_() ? [it('qreport', t('Quarterly report'))] : [], [it('prayer', t('Prayer'))], S.fast ? [it('fast', S.fast.title)] : [], [ it('p360', t('360 reviews')), it('tests', t('Tests')), it('leave', t('Leave Request')), it('library', t('Library'))], S.student ? [] : [it('support', t('Support raising'))]) },
-    { title:t('Operations'), items:[].concat(typeof dutyHtml==='function' ? [it('sched', t('Weekly schedules'))] : [], [it('worship', t('GP Music rota'))], S.student ? [] : [it('asktech', t('Ask Technical'))], canHospClient_() ? [it('hosp', t('SR Hospitality'))] : [], canStudentsClient_() ? [it('students', t('Students'))] : []) },
+    { title:t('Operations'), items:[].concat(typeof dutyHtml==='function' ? [it('sched', t('Weekly schedules'))] : [], [it('worship', t('GP Music rota'))], S.student ? [] : [it('asktech', t('Ask Technical'))], canHospClient_() ? [it('hosp', t('SR Hospitality'))] : []) },   // Students are in HR now (Nov 2026)
     { title:t('Applications'), items:(S.me.isAdmin || S.me.portalStaff || S.me.portalAdmin || S.me.portal) ? [it('portal', t('YWAM GP Portal')), it('portalapp', t('The Portal on your phone'))] : [] },
     { title:t('Admin'), items:[].concat((S.me.isAdmin || S.me.hr) ? [it('hr', t('HR')+(hrN ? ' · '+hrN : ''))] : [], S.me.isAdmin ? [it('admin', t('Admin'))] : [], kmrCan_() ? [it('kmreview', t('Khmer review'))] : []) },
     { title:t('Language'), items:[it('khmer', t('Learn Khmer / English'))] }
@@ -1452,8 +1463,9 @@ function renderMenu(){
         '<button class="hbtn icon" id="menuCloseBtn" style="border-color:var(--border2);color:var(--ink)" aria-label="'+esc(t('Dismiss'))+'">'+DRAWER_CLOSE_SVG+'</button></div>'+
       sections.filter(function(sec){ return sec.items.length; }).map(function(sec){
         return (sec.title ? '<div class="drawerSection">'+esc(sec.title)+'</div>' : '')+sec.items.map(function(x){
+          var who=menuWho_(x.id);
           return '<button class="drawerItem" data-menu-item="'+x.id+'"><span class="drawerIcon">'+x.icon+'</span>'+
-            '<span class="drawerLabel">'+esc(x.label)+'</span></button>';
+            '<span class="drawerLabel">'+esc(x.label)+(who ? '<small class="drawerWho" data-menuwho="'+x.id+'">'+esc(who)+'</small>' : '')+'</span></button>';
         }).join('');
       }).join('')+
     '</div>';

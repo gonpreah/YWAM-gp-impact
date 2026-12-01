@@ -44,6 +44,7 @@ mem.staff = [
   withPin({ id: 'st_andrew', name: 'Andrew Lee', username: 'andrew', campus: 'siemreap', dept: 'Community Service', ministry: 'Cafe', active: true, joined: '2021' }),
   withPin({ id: 'st_yi', name: 'Yi Tout', username: 'yi', campus: 'siemreap', dept: 'Skills Training', ministry: 'Technical', active: true }),
   withPin({ id: 'st_dara', name: 'Dara Pen', username: 'dara', campus: 'siemreap', dept: 'Community Service', ministry: 'Cafe', active: true }),
+  withPin({ id: 'st_pp', name: 'Pich Poi', username: 'pich', campus: 'poipet', dept: 'Community Service', ministry: 'Cafe', active: true }),
 ];
 
 async function call(fn, args) {
@@ -60,7 +61,14 @@ console.log('=== who may open HR ===');
 let r = await call('hrList', ['dara', '1234']);
 ok('an ordinary staff member cannot read HR', r.body.ok === false && r.body.err === 'not_authorized', JSON.stringify(r.body));
 r = await call('hrList', ['sina', '1234']);
-ok('nor an overseer without the HR flag', r.body.ok === false && r.body.err === 'not_authorized');
+ok('Campus Leadership has HR without the flag — their own campus (Nov 2026, Andrew)',
+  r.body.ok === true && !r.body.limited && r.body.staff.length === 5 && r.body.staff.every(p => p.campus === 'siemreap'), JSON.stringify(r.body).slice(0, 200));
+r = await call('hrSaveContract', ['sina', '1234', 'st_pp', { signed: '2021-10', years: 5 }]);
+ok('… and cannot change someone on the other campus', r.body.ok === false && r.body.err === 'not_authorized');
+r = await call('hrArchiveMany', ['sina', '1234', ['st_pp'], { reason: 'x' }]);
+ok('… nor archive them', r.body.ok === true && r.body.archived === 0 && mem.staff.find(x => x.id === 'st_pp').active === true);
+r = await call('hrList', ['uriah', '1234']);
+ok('an admin sees both campuses', r.body.ok === true && r.body.staff.length === 6);
 r = await call('adminUpdateStaff', ['sina', '1234', 'st_hr', { hr: true }]);
 ok('a non-admin cannot give themselves HR', r.body.ok === false);
 r = await call('adminUpdateStaff', ['uriah', '1234', 'st_hr', { hr: true }]);
@@ -70,7 +78,7 @@ ok('and their boot carries the flag (the menu item hangs on it)', r.body.staff.h
 r = await call('getMyBoot', ['dara', '1234']);
 ok('everyone else’s says no', r.body.staff.hr === false);
 r = await call('hrList', ['sina', '1234']);
-ok('HR reads the whole staff list', r.body.ok === true && r.body.staff.length === 5);
+ok('HR reads the whole staff list, both campuses', r.body.ok === true && r.body.staff.length === 6);
 ok('the list never carries a PIN hash', !JSON.stringify(r.body).includes('pinHash'));
 
 console.log('\n=== contracts ===');

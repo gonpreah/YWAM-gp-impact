@@ -30,6 +30,8 @@ mem.staff = [
   mk({ id: 'hosp', name: 'Hana Host', username: 'hana', dept: 'Skills Training', ministry: 'Hospitality' }),
   mk({ id: 'plain', name: 'Pat Plain', username: 'pat' }),
   mk({ id: 'adm', name: 'Ada Admin', username: 'ada', isAdmin: true }),
+  mk({ id: 'cl1', name: 'Cleo Lead', username: 'cleo', dept: 'Campus Leadership', ministry: 'Leadership Development' }),
+  mk({ id: 'hr1', name: 'Hera Hr', username: 'hera', hr: true }),
   mk({ id: 'ld1', name: 'Lina Leader', username: 'lina', dept: 'Leadership Development', ministry: 'GPDTS' }),
   mk({ id: 'ld2', name: 'Leo Leader', username: 'leo', dept: 'Leadership Development', ministry: 'DBS', campus: 'poipet' })
 ];
@@ -115,6 +117,14 @@ console.log('=== Admin → Students: by school, each one, read only ===');
 r = await call('studentsAdmin', ['hana', '1234']);
 ok('Hospitality can make profiles but not open what students put in', r.ok === false && r.err === 'not_authorized');
 ok('… nor can a student', (await call('studentsAdmin', U)).ok === false && (await call('studentAdminView', [...U, mem.candidates[0].id])).ok === false);
+/* HR → Students (Nov 2026): HR as well as admins; Campus Leadership a list to read */
+r = await call('studentsAdmin', ['cleo', '1234']);
+const cl = ((r.schools || {}).dts || [])[0] || {};
+ok('Campus Leadership: HR → Students like the HR team, their own campus', r.ok && !r.limited && cl.name === 'Sokha Student' && cl.email === 'sokha@example.org', JSON.stringify(cl));
+ok('… and opens one', (await call('studentAdminView', ['cleo', '1234', cl.candId])).ok === true);
+r = await call('studentsAdmin', ['hera', '1234']);
+ok('HR sees what an admin sees', r.ok && !r.limited && ((r.schools || {}).dts || []).some(x => x.email === 'sokha@example.org'));
+ok('… and opens one', (await call('studentAdminView', ['hera', '1234', cl.candId])).ok === true);
 r = await call('studentsAdmin', ['ada', '1234']);
 const dts = (r.schools || {}).dts || [];
 const sok = dts.find(x => x.name === 'Sokha Student');

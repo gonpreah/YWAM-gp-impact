@@ -1185,7 +1185,7 @@ function bind(){
     run('respondStudentMentor',[S.auth.user,S.auth.pin,id,acc],function(d){ if(d && d.ok){ S.stuMentor={ requests:d.requests, students:d.students }; showMsg(acc?t('Accepted'):t('Declined')); } else showMsg(t('Could not save')); render(); });
   }; });
   /* 🎓 Students (staff): the students staying with us, their profiles and invite links */
-  if(S.view==='students' || (S.view==='admin' && S.adminSub==='students')){
+  if(S.view==='students' || (S.view==='admin' && S.adminSub==='students') || (S.view==='hr' && S.hrTab==='stu')){
     if(S.view==='students' && !S.stuList && !S.stuListLoading){ S.stuListLoading=true; run('studentsList',[S.auth.user,S.auth.pin],function(d){ S.stuListLoading=false; S.stuList=d||{ ok:false }; render(); }); }
     document.querySelectorAll('[data-stumake]').forEach(function(b){ b.onclick=function(){
       b.disabled=true;

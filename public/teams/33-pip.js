@@ -13,7 +13,7 @@ var PIP_RATE = [['met','Met'],['progress','Making progress'],['not','Not yet']];
 var PIP_RATE_EMO = { met:'✅', progress:'🌱', not:'⏳' };
 
 function pipOn_(){ return !!(S.me && S.auth && S.auth.user && !S.guest && !S.student && !S.board && !S.demo); }
-function pipHr_(){ return !!(S.me && (S.me.isAdmin || S.me.hr)); }
+function pipHr_(){ return !!(S.me && (S.me.isAdmin || (S.me.hrTeam!==undefined ? S.me.hrTeam : S.me.hr))); }   // the HR team itself: Campus Leadership has HR's pages but the plans' own rule (pipClFor_)
 /* Campus Leadership on the person's own campus: the Campus Directors, and the director of the person's department
    (the server's pipClOf_). */
 function pipClFor_(r){ return !!(S.me && r && r.id!==S.me.id && S.me.dept===BL_DEPT && r.campus===S.me.campus && (S.me.ministry==='Campus Director' || (!!r.dept && S.me.ministry===r.dept))); }
