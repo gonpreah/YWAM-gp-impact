@@ -159,6 +159,10 @@ go('plans');
   /* Month review (Nov 2026): for Worship's leaders, a tab after Songs — for a month, who is off and when (approved time off
      from the app, days marked unavailable) and how many times each person is scheduled: the week's team on each service
      day (a day's own swap counts for that day), the week's worship leader, and events. */
+  /* No availability on Requests (Dec 2026): the app's own leave is the one place for time away — approved leave is
+     still laid over each profile by worship-shim.js and still stops a request. */
+  swap("+rq.wait+pl.up+availFold()+rq.later", "+rq.wait+pl.up+rq.later");
+  swap(",['Check your availability',Object.keys(mm.unavail||{}).length>0||seenFlag('avail'),\"availOpen=true;go('signup')\"]", "");
   swap("page=='signup'?signup():", "page=='signup'?signup():page=='review'&&A()?gpReview():");
   swap("go('plans');\n(async", `/* Inside the app's My Ministry (&apptabs=1, Dec 2026) the app draws these pages as its own tabs: tell it which there are and
    where we are, and go where its tab says (35-worshiphub.js) */

@@ -6995,6 +6995,7 @@ const PUSH_TEXT = {
   taskRequest: { en: '{name} is asking your ministry for help: {title}', km: '{name} កំពុងសុំជំនួយពីក្រសួងរបស់អ្នក៖ {title}' },
   taskDeclined: { en: '{name} can’t take on: {title}', km: '{name} មិនអាចទទួលយក៖ {title}' },
   taskAskDone: { en: 'Done — {name} finished what you asked for: {title}', km: 'រួចរាល់ — {name} បានធ្វើអ្វីដែលអ្នកបានស្នើសុំ៖ {title}' },
+  wsWeek: { en: 'Next week on the worship team: {roles}. Open GP Music to see the plan.', km: 'សប្តាហ៍ក្រោយ អ្នកនៅក្នុងក្រុមថ្វាយបង្គំ៖ {roles}។ បើក តន្ត្រី GP ដើម្បីមើលផែនការ។' },
   wsAsk: { en: '{name} asked you to serve on the worship team. Open Worship to say yes or no.', km: '{name} បានសុំឲ្យអ្នកបម្រើក្នុងក្រុមថ្វាយបង្គំ។ បើកការថ្វាយបង្គំ ដើម្បីឆ្លើយ។' },
   ooAsk: { en: '{name} asked you for a 1-on-1. Open Mentorship to set a time.', km: '{name} បានសុំជួបមួយទល់មួយជាមួយអ្នក។ បើកការណែនាំ ដើម្បីកំណត់ពេល។' },
   contractSigned: { en: '{name} signed their staff contract — open their HR profile to approve it.', km: '{name} បានចុះហត្ថលេខាលើកិច្ចសន្យាបុគ្គលិករបស់ពួកគេ — បើកប្រវត្តិរូប HR របស់ពួកគេដើម្បីអនុម័ត។' },
@@ -7184,6 +7185,10 @@ async function adminPushStatus(username, pin) {
 /* What a person's reminder says right now, if anything (keys of PUSH_TEXT + params). */
 function reminderItems_(s, ctx) {
   const p = pushPrefsOf_(s), out = [];
+  /* Thursdays: your roles on next week's worship team (Worship Hub) */
+  const wa = ctx.whub && ctx.whub[s.campus], wr = wa ? whubRolesFor_(wa, s) : [];
+  if (p.daily && wr.length) out.push({ key: 'wsWeek', params: { roles: wr.join(', ') } });
+  if (s.worshipOnly) return out;   // a worship-team-only account hears only this
   if (p.daily && !ctx.loggedToday[s.id]) out.push({ key: 'daily' });
   /* the weekly health check-in is done together at Tuesday's staff meeting (Nov 2026, Andrew): from Tuesday
      to the end of the week, while this week's isn't in (the anonymous token only — nobody else learns who) */
@@ -7217,6 +7222,34 @@ function reminderItems_(s, ctx) {
   }
   return out;
 }
+/* Worship Hub, the week ahead (Dec 2026): on Thursdays everyone on the coming week's worship team (the week's team,
+   its worship leader, and any event that week) hears which roles they have. Read from the hub's plan book as stored:
+   a slot counts as theirs by its id, else by their name written in it. */
+function whubWeekAhead_(state, mon) {
+  const st = state && typeof state === 'object' ? state : {}, out = {};
+  const inst = Array.isArray(st.instruments) ? st.instruments : null;
+  const isRole = function (k) { return !inst || inst.indexOf(k) > -1 || inst.indexOf(String(k).replace(/ \d+$/, '')) > -1; };
+  const add = function (key, role) { const a = out[key] = out[key] || []; if (a.indexOf(role) === -1) a.push(role); };
+  const take = function (slots, ids, leader, leaderId) {
+    slots = slots && typeof slots === 'object' ? slots : {}; ids = ids && typeof ids === 'object' ? ids : {};
+    if (leaderId) add('id:' + leaderId, 'Worship leader'); else if (leader && String(leader).trim()) add('nm:' + String(leader).trim().toLowerCase(), 'Worship leader');
+    Object.keys(slots).forEach(function (k) {
+      const v = String(slots[k] || '').trim(); if (!v || !isRole(k)) return;
+      const r = String(k).replace(/ \d+$/, '');
+      if (ids[k]) add('id:' + ids[k], r); else add('nm:' + v.toLowerCase(), r);
+    });
+  };
+  const t = (st.teams || {})[mon] || {};
+  take(t.slots, t.ids, (st.leaders || {})[mon], (st.leaderIds || {})[mon]);
+  const end = addDays_(mon, 6);
+  (Array.isArray(st.events) ? st.events : []).forEach(function (e) { if (e && e.date >= mon && e.date <= end) take(e.slots, e.ids, e.leader, e.leaderId); });
+  return out;
+}
+function whubRolesFor_(ahead, s) {
+  const roles = (ahead['id:' + s.id] || []).slice(), nm = String(s.name || '').trim().toLowerCase();
+  if (nm) Object.keys(ahead).forEach(function (k) { if (k.indexOf('nm:') === 0 && k.slice(3).indexOf(nm) > -1) ahead[k].forEach(function (r) { if (roles.indexOf(r) === -1) roles.push(r); }); });
+  return roles;
+}
 /* netlify/functions/reminders.js, every hour: everyone whose hour it is gets one
    notification with whatever applies to them. `now` is for tests. */
 async function runReminders(now) {
@@ -7230,7 +7263,7 @@ async function runReminders(now) {
     if (!subs.length) return { ok: true, sent: 0, people: 0 };
     const run = await readJSON('pushRun', {});
     if (run.slot === today + 'T' + hour) return { ok: true, sent: 0, skipped: 'already_ran' };
-    const staff = (await getStaff_()).filter(function (r) { return !isApplicant_(r); });
+    const staff = (await getStaff_()).filter(function (r) { return !isApplicant_(r) || r.worshipOnly; });
     const daily = await getDaily_(), loggedToday = {};
     daily.forEach(function (r) { if (r.date === today) loggedToday[r.staffId] = 1; });
     const held = {};
@@ -7251,6 +7284,16 @@ async function runReminders(now) {
     for (const c of staff.map(function (r) { return r.campus; }).filter(function (c, i, a) { return c && a.indexOf(c) === i; })) {
       const f = fastCurrent_((await fastDoc_(c)).fasts, today);
       if (f && fastState_(f, today) === 'running') ctx.fasts[c] = { fast: f, n: fastDayNo_(f, today), joins: (await readJSON('fastJoin:' + c, {}))[f.id] || {} };
+    }
+    /* Thursday: next week's worship team, from each campus's Worship Hub plan book */
+    ctx.whub = {};
+    if (dow === 4) {
+      const nextMon = addDays_(whubMonday_(today), 7);
+      for (const c of staff.map(function (r) { return r.campus; }).filter(function (c, i, a) { return c && a.indexOf(c) === i; })) {
+        const doc = await readJSON('whub:' + c + ':app/state', null);
+        let st = null; try { st = doc && doc.json ? JSON.parse(doc.json) : null; } catch (e) { st = null; }
+        if (st) ctx.whub[c] = whubWeekAhead_(st, nextMon);
+      }
     }
     let sent = 0, people = 0, gone = [];
     for (const s of staff) {

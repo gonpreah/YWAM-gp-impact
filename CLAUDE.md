@@ -3851,6 +3851,12 @@ hub's text moves); `public/worship-shim.js` hands it `GP_CLAUDE.use('db'|'user')
 - **Worship-only accounts** (`worshipOnly` on the staff record, from a worship invite or an admin's tick): `isApplicant_` is
   true for them (off every staff list), `verifyStaff_` lets them reach only `WORSHIP_ONLY_FNS`; the page is the hub, the
   language and Log out (`wsOnlyHtml_`), the hub's own links shown.
+- **Thursday reminder for next week** (Dec 2026): on Thursdays `runReminders` reads each campus's plan book and adds, to the
+  daily reminder of everyone on next week's team (the week's team, its worship leader, an event that week — by id, else
+  their name in the slot), "Next week on the worship team: Keys, …" (`whubWeekAhead_` / `whubRolesFor_`, `PUSH_TEXT.wsWeek`).
+  Worship-only accounts can't turn reminders on yet (no Profile page). tests/test-reminders.mjs §4b.
+- **No Availability on Requests** (Dec 2026): the build drops the hub's Availability fold and its "Get ready" step; approved
+  leave from the app still stops a request.
 - Never commit the team's songs, charts or lyrics (public repo): the preview's copy lives in `previews/` (git-ignored).
 - tests/test-worship-hub.mjs (server). Khmer: docs/khmer-needed.md §169, §170.
 

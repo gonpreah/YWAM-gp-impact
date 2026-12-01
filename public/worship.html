@@ -1656,7 +1656,7 @@ function chkCard(title,steps,key){
 }
 function readyCard(){
   if(!uid||!me||tipHidden('ready'))return '';
-  const mm=norm(me),steps=[['Fill in your profile',!!(mm.name&&mm.main),"openProfile()"],['Check your availability',Object.keys(mm.unavail||{}).length>0||seenFlag('avail'),"availOpen=true;go('signup')"],['Answer your requests',pendMine().length==0,"go('signup')"]];
+  const mm=norm(me),steps=[['Fill in your profile',!!(mm.name&&mm.main),"openProfile()"],['Answer your requests',pendMine().length==0,"go('signup')"]];
   return steps.every(x=>x[1])?'':chkCard('Get ready',steps,'ready');
 }
 function setupCard(){
@@ -2136,7 +2136,7 @@ function availFold(){
 function myPage(){
   const m=norm(me),rq=reqParts(),pl=myPlans(m);
   return `<div class="sec row mph" style="gap:14px;flex-wrap:nowrap">${avatar(m,56)}<div style="flex:1;min-width:0"><div class="tag" style="margin:0 0 4px">My page · ${esc(m.main)}</div><h2>${esc(m.name)}</h2></div><button class="btn sm" style="flex:none" onclick="openProfile()">✎ Edit profile</button></div>`
-  +rq.wait+pl.up+availFold()+rq.later+pl.past+pl.help;
+  +rq.wait+pl.up+rq.later+pl.past+pl.help;
 }
 const myDates=()=>{if(!me)return [];const {mine,st}=myEntries(norm(me)),t=ymd(new Date());return [...new Set(mine.filter(x=>!x.ev&&!(x.k>=t&&x.roles.length&&x.roles.every(r=>(st[wkKey(x.k)+'|'+r]||st[x.k+'|'+r])=='declined'))).map(x=>x.k))].sort()};
 const planTarget=()=>{if(A())return nextPlanDay();const md=myDates(),t=ymd(new Date());return md.find(k=>k>=t)||md[md.length-1]||nextPlanDay()};
