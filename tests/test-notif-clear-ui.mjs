@@ -39,7 +39,7 @@ function boot() {
   };
 }
 const b = await chromium.launch({ executablePath: CHROMIUM });
-const ctx = await b.newContext({ viewport: { width: 400, height: 900 } });
+const ctx = await b.newContext({ viewport: { width: 400, height: 900 }, timezoneId: 'Asia/Phnom_Penh' });   // the app's days are Cambodia's
 const p = await ctx.newPage();
 const errs = []; p.on('pageerror', e => errs.push(String(e)));
 await p.route('**/.netlify/functions/api', r => {
