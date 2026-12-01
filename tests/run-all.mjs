@@ -220,6 +220,7 @@ const BROWSER = [
   'test-rocks-ui.mjs',      // Rocks and the Scorecard on the page: a ministry's Rocks tab (add in a line, on / off / done, a note, next quarter), the Scorecard with goals and ✓ / ✗, Campus Leadership and its meeting, a teammate's page, Khmer, 320px, dark
   'test-ministry-today-ui.mjs',   // My Ministry opens on Today: tap +1 (three taps, one save), undo, a long press to type, faith numbers plain, the ring, the streak, the win of the day, the Friday wrap, offline then back, read-only, a tool ministry's strip, Khmer, 320px
   'test-notif-bell-actions.mjs', // an action button drawn in the bell drawer actually works, not just the inline card
+  'test-notif-clear-ui.mjs',    // Clear all hides what it cleared, not what comes later; news that is over leaves the bell
   'test-okr-admin-view.mjs', // (was the admin's OKR view) an admin sees every department's rocks on both campuses, folded, and changes or adds any; a non-admin sees none of it
   'test-ministry-browse.mjs', // My Ministry's "jump to any ministry" picker: admin authorization, and Save Week uses the browsed ministry's own dept
   'test-personal-metrics-cadence.mjs', // Campus Leadership personal figures move to the weekly card; Total Staff/Staff Debt get their own Department Headcount section

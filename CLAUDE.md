@@ -3487,6 +3487,22 @@ the phone, and English left in Khmer. What it found, and the rules that came out
 - **Every test file must be in run-all.mjs's SERVER or BROWSER list.** Eight were in neither, so CI never ran them; the
   runner's pre-flight now fails when a `tests/test-*.mjs` is in neither list.
 
+## The bell: Clear all, and news that is over (Dec 2026, Andrew: "If you clear all, it will stop sending you notifications … when you get a leave request accepted … once it passes, some people continue to get that")
+- **Clear all remembers the items it cleared, not a moment** (`visibleNotifItems_` / `clearNotifications`, 02-goals-okrs.js):
+  each item has a key — its date and its English words (`notifKeyed_` works them out in English, so switching to Khmer
+  brings nothing back) — and Clear all keeps the keys on the phone (`gp-notif-hidden` = {key: day cleared},
+  `NOTIF_KEEP_DAYS` 120). It used to keep ONE time (`gp-notif-cleared`) and hide everything dated before it, so a notice
+  that arrived later but was dated earlier (a decision whose leave began before, a phone clock running ahead) never
+  showed. Items dated today or this week (numbers due, HR, the check-in) still come back the next day / week while the
+  work waits, because their date is in the key. `sticky` items can't be cleared (add your email, `key:'email'`). A phone
+  that cleared the old way has what that time hid turned into cleared keys once, and the time dropped.
+- **News that is over leaves by itself**: a leave decision only while `decidedAt` is within `NOTIF_FRESH_DAYS` (30) and the
+  leave hasn't ended (none without a `decidedAt` — old records sat there for good, dated by the leave's first day); a
+  1-on-1's answer once its day has passed, or a month after an answer with no day (`notifFresh_`).
+- **The slide-down shows an item once**, not once a day (`gp-banner-seen` keeps 60 days, keyed like the bell): an old
+  approval used to come down again every morning. What is dated today still comes again tomorrow.
+- tests/test-notif-clear-ui.mjs.
+
 ## Search, and the app's own "are you sure?" (teams/19-ux.js, Nov 2026, Uriah: "build 1, 2 and 5")
 - **No Today card on My Home** (Nov 2026, Andrew: "let's get rid of that"): the ☀️ Today list that sat above the
   summary card was taken out; the bell and each page's own cards say what is waiting.
@@ -3509,7 +3525,7 @@ the phone, and English left in Khmer. What it found, and the rules that came out
 - **The slide-down reminder** (Nov 2026, Andrew: "a small notification slides down from the top like on a smartphone …
   swipe up and it's just in your notification bell … tap it and you can finish that one thing"; `gpBanner*`, end of
   19-ux.js, `#gpBanner`, `#gpBanMsg`, `#gpBanX`): the bell's own items (`visibleNotifItems_`, not `bellOnly`), one at a
-  time, newest first, each once a day (`gp-banner-seen` = {key: date}, today's only), the first ~4 s after the app is up
+  time, newest first, each once (`gp-banner-seen` = {key: date}, 60 days; see "The bell: Clear all"), the first ~4 s after the app is up
   and then at most one a minute; it stays 9 s, or goes with ✕ or a swipe up — and stays in the bell (nothing is
   cleared). A tap opens the bell and, when the item has exactly one action (Answer it, Enter them, Set them, Open),
   presses that button — so it does just what the bell does; with two (Approve / Deny) or none, the bell stays open on
