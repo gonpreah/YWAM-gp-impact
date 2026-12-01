@@ -4713,3 +4713,18 @@ button.kfPill:not(:disabled) { cursor:pointer; }
 .mfPast { padding:10px 0; border-top:1px solid var(--line); }
 .mfPast:first-child { border-top:0; padding-top:0; }
 .mfPastText { white-space:pre-wrap; overflow-wrap:anywhere; font:inherit; font-size:14px; background:var(--bg); border-radius:var(--rSm); padding:10px; margin:8px 0; }
+/* ---------- Worship Hub on My Ministry (teams/24-worship.js) ---------- */
+.wsHubSlot { height:640px; }
+.wsHubFoot { display:flex; flex-direction:column; gap:8px; margin:0 0 12px; }
+.wsHubFoot .wsHubImp { display:flex; align-items:center; gap:10px; width:100%; box-sizing:border-box; min-height:44px; padding:10px 14px;
+  border:1px solid var(--border); border-radius:12px; background:var(--surface); color:var(--ink); font:inherit; font-size:14px; font-weight:600;
+  text-align:left; text-decoration:none; cursor:pointer; }
+.wsHubFoot .wsHubImp:hover { border-color:var(--accent); }
+.wsHubFoot .wsHubImp::after { content:'›'; margin-left:auto; color:var(--muted); font-size:18px; font-weight:400; }
+.wsHubFoot .wsIc { width:22px; text-align:center; font-size:16px; flex:none; }
+.wsHub { position:absolute; z-index:1; display:none; border:1px solid var(--border); border-radius:var(--r); background:var(--bg); box-sizing:border-box; }
+
+/* a Worship-only account: the hub is the page */
+.wsOnly { padding-top:4px; }
+.wsInviteCard { margin:0 0 12px; }
+.wsInviteCard input { width:100%; box-sizing:border-box; font-size:13px; }

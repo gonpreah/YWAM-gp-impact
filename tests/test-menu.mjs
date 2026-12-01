@@ -66,14 +66,14 @@ async function menuOf(who) {
 /* Language is Learn Khmer / English for everyone (Oct 2026); Khmer review sits under Admin for its reviewers.
    Quarterly report (qreport, Nov 2026): Campus Leadership, admins and anyone who leads a ministry */
 const EXPECT = {
-  staff: 'base caltasks ywamgp prayer p360 tests leave library finance # Operations sched worship asktech # Language khmer',
-  hosp: 'base caltasks ywamgp prayer p360 tests leave library finance # Operations sched worship asktech hosp # Language khmer',
-  hospLeader: 'base caltasks ywamgp qreport prayer p360 tests leave library finance # Operations sched worship asktech hosp # Language khmer',
-  teamsLeader: 'base caltasks ywamgp qreport prayer p360 tests leave library finance # Operations sched worship asktech # Applications portal portalapp # Language khmer',
-  cafeLeader: 'base caltasks ywamgp qreport prayer p360 tests leave library finance # Operations sched worship asktech # Language khmer',
-  hr: 'base caltasks ywamgp prayer p360 tests leave library finance # Operations sched worship asktech # Admin hr # Language khmer',
-  lead: 'base caltasks ywamgp qreport prayer p360 tests leave library finance # Operations sched worship asktech # Admin hr # Language khmer',   // Campus Leadership: HR (Nov 2026)
-  admin: 'base caltasks ywamgp bdhub qreport prayer p360 tests leave library finance # Operations sched worship asktech hosp # Applications portal portalapp # Admin hr admin kmreview # Language khmer',   // bdhub: 🛡️ Advisory Board — an admin (and a staff member on the board) opens the board's Overview and room (Nov 2026)
+  staff: 'base caltasks ywamgp prayer p360 tests leave library finance # Operations sched asktech # Language khmer',
+  hosp: 'base caltasks ywamgp prayer p360 tests leave library finance # Operations sched asktech hosp # Language khmer',
+  hospLeader: 'base caltasks ywamgp qreport prayer p360 tests leave library finance # Operations sched asktech hosp # Language khmer',
+  teamsLeader: 'base caltasks ywamgp qreport prayer p360 tests leave library finance # Operations sched asktech # Applications portal portalapp # Language khmer',
+  cafeLeader: 'base caltasks ywamgp qreport prayer p360 tests leave library finance # Operations sched asktech # Language khmer',
+  hr: 'base caltasks ywamgp prayer p360 tests leave library finance # Operations sched asktech # Admin hr # Language khmer',
+  lead: 'base caltasks ywamgp qreport prayer p360 tests leave library finance # Operations sched asktech # Admin hr # Language khmer',   // Campus Leadership: HR (Nov 2026)
+  admin: 'base caltasks ywamgp bdhub qreport prayer p360 tests leave library finance # Operations sched asktech hosp # Applications portal portalapp # Admin hr admin kmreview # Language khmer',   // bdhub: 🛡️ Advisory Board — an admin (and a staff member on the board) opens the board's Overview and room (Nov 2026)
 };
 const WHOS = {};
 for (const k of Object.keys(EXPECT)) {

@@ -771,6 +771,7 @@ function gpViewFromUrl_(){
     else if(v==='library'){ S.view='library'; S.libBook=null; S.libStep=null; S.libShelf='all'; if(/^[a-z0-9-]{1,80}$/.test(qv.get('book')||'')){ S.libBook=qv.get('book'); if(S.ln) S.ln.open=qv.get('note')||''; } if(typeof libLoad_==='function') libLoad_(); }   // a phone notification about a book, or a note on one
     else if(v==='tests'){ S.view='tests'; S.tests.sub='home'; S.tests.mc=null; }   // a phone notification about a couple check-up   // a phone notification about a 1-on-1 opens Mentorship
     else if(v==='approvals'){ S.view='admin'; S.adminSub='approvals'; S.adminStaff=null; }   // a phone notification about a new account
+    else if(v==='worship'){ S.view='ministry'; S.mmBrowseDept='Youth Education'; S.mmBrowseMinistry='Worship'; S.mmTab='whplans'; S.mmTabTouched=true; }   // asked to serve (push): Worship Hub
     else if(v==='gpdts'){ S.view='ministry'; S.mmBrowseDept='Leadership Development'; S.mmBrowseMinistry='GPDTS'; S.mmTab='dtsdash'; S.mmTabTouched=true; }   // the portal's way back to GPDTS
     else if(v==='hr' && qv.get('hr')){ S.view='hr'; S.hrTab='staff'; S.hrSub='person'; S.hrPersonId=qv.get('hr'); S.hrStaff=null; }
   } catch(e){}
@@ -824,7 +825,7 @@ function boot(){
          hiccuped is the wrong answer. run() already reports a dropped connection;
          this covers a server that answered but not with a page. */
       if(d && d.err === 'auth'){
-        lsDel('gp-staff'); lsDel('gp-boot-cache'); lsDel('gp-tasks-boot-cache');
+        lsDel('gp-staff'); lsDel('gp-boot-cache'); lsDel('gp-tasks-boot-cache'); lsDel('gp-whub-cache');
         S.bootStale = false; _gpHeld = [];   // nothing held goes out under a PIN the server refused
         S.me = null; S.auth = { user:'', pin:'' };
         showMsg(t('Your PIN didn’t work — please log in again.'));
@@ -888,11 +889,21 @@ function applyBoot(d, fromCache){
   S.qaCat=null;
   /* a new account waiting for an admin: the setup questions, then the waiting page — nothing else (22-setup.js) */
   S.awaiting=!!(d && d.awaiting);
+  /* a Worship-only account (Nov 2026): Worship Hub, full screen, and nothing else of the app (teams/35-worshiphub.js) */
+  S.worshipOnly=!!(d && (d.worshipOnly || (d.staff && d.staff.worshipOnly)));
+  if(S.worshipOnly){
+    if(d.staff) S.me=d.staff;
+    if(d.googleId!==undefined){ _ggl.cfg={ google:d.googleId||'', redirect:!!d.googleRedirect }; _ggl.asked=true; }
+    S.roster=[]; S.offlineSince=fromCache ? S.offlineSince : null; S.bootStale=false;
+    S.view='ministry'; S.mmBrowseDept='Youth Education'; S.mmBrowseMinistry='Worship'; S.mmTab='whplans'; S.mmTabTouched=true;
+    render(); return;
+  }
   if(S.awaiting){
     if(d.googleId!==undefined){ _ggl.cfg={ google:d.googleId||'', redirect:!!d.googleRedirect }; _ggl.asked=true; }
     S.roster=d.roster || []; S.offlineSince=null; S.bootStale=false;
     render(); return;
   }   // the quick apps' catalogue follows the menu, which can change with a fresh boot
+  if(d) S.whubImported=d.whubImported||null;   // Worship Hub's one-time song import, used up (35-worshiphub.js)
   if(d && d.voice!==undefined) S.voiceOn=!!d.voice;   // talk it through → tasks (21-voice.js)
   if(d && d.googleId!==undefined){ _ggl.cfg={ google:d.googleId||'', redirect:!!d.googleRedirect }; _ggl.asked=true; }   // the site's Google client, for Continue with Google
   if(!fromCache){ S.offlineSince = null; if(!S.student && !S.demo) gpBootCacheSave_(d); gpMarkSeen_(); setTimeout(function(){ if(typeof gpThumbBackfill_==='function') gpThumbBackfill_(); }, 1500); }
@@ -940,7 +951,7 @@ function applyBoot(d, fromCache){
   S.broadcasts = d.broadcasts || [];
   /* this week's chores and cooking come with the boot, so My Home's card has its line from
      the first frame (a kept copy from last week is no use — then it asks, as before) */
-  S.worship=d.worship || null;   // the Worship rota: the services I'm on soon (teams/26-worship.js)
+  S.worship=null;   // the Worship rota (teams/26-worship.js) is replaced by Worship Hub (Dec 2026): no rota line on My Home, no rota reminders in the bell
   if(d.schedules && d.schedules.ok && typeof dutyWeekOf==='function' && d.schedules.week===dutyWeekOf()){ S.sched = d.schedules; S.schedError = ''; }
   if(d.base && d.base.entries) S.base = d.base;
   /* A boot payload is always the server's view, which for a week still
@@ -1007,8 +1018,9 @@ function gpStudentBoot_(stu){
 function gpStudentLeave_(toPortal){ if(!toPortal) lsDel('gp-student'); location.href='portal.html'; }
 function logout(){
   if(S.student){ gpStudentLeave_(false); return; }
+  S.worshipOnly=false; var wf=document.getElementById('wsHub'); if(wf) wf.remove();
   if(S.demo){ lsDel(GUEST_KEY); S.demo=false; }   // leaving the preview
-  lsDel('gp-staff'); lsDel('gp-boot-cache'); lsDel('gp-tasks-boot-cache'); S.offlineSince=null;
+  lsDel('gp-staff'); lsDel('gp-boot-cache'); lsDel('gp-tasks-boot-cache'); lsDel('gp-whub-cache'); S.offlineSince=null;
   lsDel('gp-lib-read'); lsDel('gp-lib-pending'); lsDel('gp-lib-synced'); lsDel('gp-lib-progress');
   lsDel('gp-staff-card');
   S.me=null; S.linkSignIn=false; S.auth={user:'',pin:''}; S.logs=[]; S.mentees=[];
@@ -1135,6 +1147,8 @@ function render(){
   document.body.classList.toggle('libReading', S.view==='library' && !!S.libBook && S.libStep!=null);   // not 'reading': that is the Bible-reading box's class, and its yellow, border and font leaked onto the whole page
   if(LIBA.on && !(S.view==='library' && S.libBook && S.libStep!=null)) libAudioStop_();
   if(gglStepWanted_()) m.innerHTML=gglStepHtml_();   // moving everyone to Google: once, after a PIN sign-in (07-health-leave.js)
+  else if(S.worshipOnly){ m.innerHTML=wsOnlyHtml_(); nav.classList.add('hidden'); nav.innerHTML='';   // Worship-only: the hub, the language and Log out
+    hb.innerHTML='<button class="hbtn" id="langBtn">'+(LANG==='km'?'EN':'ខ្មែរ')+'</button><button class="hbtn" id="wsOnlyOut">'+esc(t('Log out'))+'</button>'; }
   else if(setupWanted_() || S.awaiting){ m.innerHTML=setupWanted_() ? setupHtml_() : awaitingHtml_(); nav.classList.add('hidden'); nav.innerHTML=''; hb.innerHTML='<button class="hbtn" id="langBtn">'+(LANG==='km'?'EN':'ខ្មែរ')+'</button>'; }   // a new account's first steps (22-setup.js): nothing else to tap but the language
   else if(S.guest && S.view==='week') m.innerHTML=gpGuestHomeHtml_();
   else if(S.guest && (S.view==='team' || S.view==='health')) m.innerHTML=gpGuestLockHtml_(S.view);
@@ -1452,7 +1466,7 @@ function renderMenu(){
     { title:'', items:[it('library', t('Library')), it('guestreg', t('Create my profile')), it('guestlogin', t('Log in'))] }
   ] : [
     { title:'', items:[it('base', t('Base')), it('caltasks', t('GP Calendar/Tasks')), it('ywamgp', t('YWAM GP'))].concat(bdRoomCan_() ? [it('bdhub', '🛡️ '+t('Advisory Board'))] : gpOverCan_() ? [it('gpover', '🌏 '+t('YWAM GP oversight'))] : [], qrMenu_() ? [it('qreport', t('Quarterly report'))] : [], [it('prayer', t('Prayer'))], S.fast ? [it('fast', S.fast.title)] : [], [ it('p360', t('360 reviews')), it('tests', t('Tests')), it('leave', t('Leave Request')), it('library', t('Library'))], S.student ? [] : [it('finance', t('My finances'))]) },
-    { title:t('Operations'), items:[].concat(typeof dutyHtml==='function' ? [it('sched', t('Weekly schedules'))] : [], [it('worship', t('GP Music rota'))], S.student ? [] : [it('asktech', t('Ask Technical'))], canHospClient_() ? [it('hosp', t('SR Hospitality'))] : []) },   // Students are in HR now (Nov 2026)
+    { title:t('Operations'), items:[].concat(typeof dutyHtml==='function' ? [it('sched', t('Weekly schedules'))] : [], [], S.student ? [] : [it('asktech', t('Ask Technical'))], canHospClient_() ? [it('hosp', t('SR Hospitality'))] : []) },   // Students are in HR now (Nov 2026)
     { title:t('Applications'), items:(S.me.isAdmin || S.me.portalStaff || S.me.portalAdmin || S.me.portal) ? [it('portal', t('YWAM GP Portal')), it('portalapp', t('The Portal on your phone'))] : [] },
     { title:t('Admin'), items:[].concat((S.me.isAdmin || S.me.hr) ? [it('hr', t('HR')+(hrN ? ' · '+hrN : ''))] : [], S.me.isAdmin ? [it('admin', t('Admin'))] : [], kmrCan_() ? [it('kmreview', t('Khmer review'))] : []) },
     { title:t('Language'), items:[it('khmer', t('Learn Khmer / English'))] }

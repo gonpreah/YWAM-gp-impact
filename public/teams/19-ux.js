@@ -195,7 +195,7 @@ var _gpBan={ timer:0, hide:0, last:0, cur:null };
 function gpBannerOn_(){
   if(!S.me || S.guest || S.student || S.board || S.stuPreview || !S.auth || !S.auth.user) return false;
   if(S.bootStale || S.offlineSince || S.view==='login') return false;
-  if(S.awaiting || (typeof setupWanted_==='function' && setupWanted_())) return false;   // the setup steps and the waiting page
+  if(S.awaiting || S.worshipOnly || (typeof setupWanted_==='function' && setupWanted_())) return false;   // the setup steps, the waiting page, a Worship-only account
   if(typeof gpTasksApp_==='function' && gpTasksApp_()) return false;
   if(navigator.webdriver && !lsGet('gp-banner-test')) return false;
   return true;

@@ -1,0 +1,214 @@
+/* public/worship.html is built, never edited: node scripts/build-worship-page.mjs
+   Source: docs/drafts/worship-hub.html — Worship's own Worship Hub, as written for claude.ai. The
+   build leaves its code as it is and adds only:
+   - public/worship-shim.js first, which hands the hub the app's sign-in and the app's server in place
+     of claude.ai's document store (window.claude.use('db' | 'user'));
+   - the app's colours (teams.html's theme tokens, renamed --gp-*) laid over the hub's own --bg/--tx/…,
+     so it follows the app's light and dark, and the app's own Kantumruy Pro files under the hub's
+     font names (no Google Fonts);
+   - in the app (?embed=1): no language button and no bottom bar of its own (the app has them), and
+     its menu always showing, on a row of its own under the title;
+   - the person's name and photo from the app as the sign-up form's start.
+   tests/test-worship-hub-page.mjs fails while public/worship.html is out of date. */
+import fs from 'node:fs';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+const ROOT = path.join(path.dirname(fileURLToPath(import.meta.url)), '..');
+export function buildWorshipPage() {
+  const src = fs.readFileSync(path.join(ROOT, 'docs/drafts/worship-hub.html'), 'utf8');
+  const teams = fs.readFileSync(path.join(ROOT, 'public/teams.html'), 'utf8');
+  let h = src.slice(src.indexOf('<!DOCTYPE html>'));
+  h = h.replace(/<link rel="preconnect"[^>]*>\n?/g, '').replace(/<link rel="stylesheet" href="https:\/\/fonts\.googleapis\.com[^>]*>\n?/g, '');
+  // the app's colours, renamed so they can't collide with the hub's own --bg / --tx
+  const a = teams.indexOf('/* ==================== THEME TOKENS'), b = teams.indexOf(':root { --spring');
+  const tokens = teams.slice(teams.indexOf('*/', a) + 2, b).replace(/--([a-zA-Z])/g, '--gp-$1');
+  // the app's font files under the hub's font names
+  const faces = teams.match(/@font-face \{ font-family:'Kantumruy Pro';[^}]+\}/g) || [];
+  const alias = ['Unbounded', 'Space Grotesk', 'Noto Sans Khmer'].map(n => faces.map(f => f.replace("'Kantumruy Pro'", "'" + n + "'").replace('font-weight:400 700', 'font-weight:300 800')).join('\n')).join('\n');
+  const head = `<script>window.GP_WS_APP=true;</script>
+<script src="worship-shim.js"></script>
+<style>
+${alias}
+${tokens}
+</style>`;
+  const over = `<style>
+/* the app's look over the hub's own (scripts/build-worship-page.mjs) */
+:root:root:root{--bg:var(--gp-bg);--pg:var(--gp-bg);--bx:var(--gp-surface);--tx:var(--gp-ink);--mu:var(--gp-muted);--bd:var(--gp-border);
+  --in:color-mix(in srgb,var(--gp-ink) 7%,transparent);--cd:var(--gp-surface);--g1:transparent;--g2:transparent;--ac:var(--gp-accent);--acx:var(--gp-accent);--on:var(--gp-accentInk)}
+:root:root:root{--plg:var(--gp-accent)}
+html .heroframe.heroframe{background:radial-gradient(ellipse 80% 70% at 75% 10%,color-mix(in srgb,var(--gp-accent) 42%,transparent),transparent 70%),var(--gp-headerBg);
+  --bg:var(--gp-headerBg);--acx:var(--gp-amber);--ac:var(--gp-accent);--on:#fff}
+.edp.on{background:color-mix(in srgb,var(--gp-accent) 30%,transparent);box-shadow:0 0 0 2px var(--gp-accent)}
+.edchip.on{background:var(--gp-accent);color:var(--gp-accentInk);border-color:var(--gp-accent)}
+/* no personal page at the top (Nov 2026): the avatar and its menu (My page, Profile) are gone; Requests (n) still shows while someone is waiting on an answer */
+#who .uwrap{display:none!important}
+html.gpEmbed #who .lgsw{display:none!important}
+html.gpEmbed #bnav{display:none!important}
+html.gpEmbed header{position:sticky;top:0;flex-wrap:wrap;row-gap:4px;padding:8px 12px 4px}
+html.gpEmbed header nav{display:flex!important;order:3;flex:1 1 100%;min-width:0;overflow-x:auto;gap:2px;scrollbar-width:none}
+html.gpEmbed header nav::-webkit-scrollbar{display:none}
+html.gpEmbed header nav a{white-space:nowrap}
+html.gpAppTabs header{display:none!important}   /* inside My Ministry (Dec 2026): no campus name, no bell, no links — the app's header and tabs say it all */
+html.gpEmbed #savecue{bottom:18px}
+/* One page, one scroll (Dec 2026): inside the app the frame is as tall as the hub, and the app's page scrolls. The app says
+   which part of the frame is on screen (--vt: its top, --vh: its height, worship-shim.js); what stuck to the top or the
+   bottom of the hub's screen (the header, sheets, pop-ups, the chart on its own) sits there, and nothing measures the
+   frame's own height (vh) — that would grow it for ever. */
+/* smaller inside the app (Dec 2026): the app already says where you are, so the hub's own bar and page titles step down */
+html.gpEmbed header{padding:4px 12px 2px!important;min-height:0}
+html.gpEmbed .logo{font-size:11px!important;letter-spacing:.12em}
+html.gpEmbed .bellbtn{width:28px;height:28px}
+html.gpEmbed .bellbtn svg{width:15px;height:15px}
+html.gpEmbed .sec h2{font-size:20px!important;margin:2px 0 10px!important;letter-spacing:0}
+html.gpEmbed main,html.gpEmbed #view{padding-top:6px}
+html.gpEmbed,html.gpEmbed body{overflow:hidden!important}   /* the app's page scrolls, never the frame (a stray pixel would catch the wheel) */
+html.gpEmbed body{min-height:0!important}
+html.gpEmbed header{top:var(--vt,0px)}
+html.gpEmbed .plwrap{min-height:calc(var(--vh,100vh) - 200px)}
+html.gpEmbed .plside,html.gpEmbed .plin{top:calc(var(--vt,0px) + 76px)!important;max-height:calc(var(--vh,100vh) - 96px)!important}
+html.gpEmbed .edtxt{min-height:calc(var(--vh,100vh) * .62)}
+html.gpEmbed .edbar{top:calc(var(--vt,0px) + 60px)}
+html.gpEmbed .chbar,html.gpEmbed .pvroot:not(.pvfull) .pvbar{top:calc(var(--vt,0px) + 40px)!important}
+html.gpEmbed .modal,html.gpEmbed #fview,html.gpEmbed #psheet,html.gpEmbed .cside-bg,html.gpEmbed .pvroot.pvfull,html.gpEmbed .plback.on{inset:auto 0 auto 0!important;top:var(--vt,0px)!important;height:var(--vh,100vh)!important}
+html.gpEmbed .cside{top:var(--vt,0px)!important;bottom:auto!important;height:var(--vh,100vh)!important}
+@media(max-width:900px){html.gpEmbed .plside{bottom:auto!important;height:var(--vh,100vh)!important;max-height:none!important;top:var(--vt,0px)!important}}
+html.gpEmbed .sheet{bottom:calc(100% - var(--vt,0px) - var(--vh,100%))!important;max-height:calc(var(--vh,100vh) * .6)!important}
+html.gpEmbed #status{bottom:calc(100% - var(--vt,0px) - var(--vh,100%) + 18px)!important;max-height:none}
+html.gpEmbed #savecue{bottom:calc(100% - var(--vt,0px) - var(--vh,100%) + 18px)!important}
+html.gpEmbed .pop{max-height:calc(var(--vh,100vh) * .75)}
+@media(max-width:700px){html.gpEmbed .pop{top:calc(var(--vt,0px) + 80px)!important}html.gpEmbed .bellpanel{top:calc(var(--vt,0px) + 66px)!important}}
+html.gpEmbed .bellpanel{max-height:min(calc(var(--vh,100vh) * .7),520px)}
+</style>`;
+  h = h.replace(/<head>([\s\S]*?)<style>/, (m, pre) => '<head>' + pre + head + '\n<style>');
+  h = h.replace('</style></head>', '</style>\n' + over + '</head>');
+  // the sign-up form starts with the person's name and photo from the app
+  const hook = "uid=user?await user.id():null;";
+  if (h.indexOf(hook) === -1) throw new Error('worship hub: sign-in hook not found');
+  h = h.replace(hook, hook + "try{const gm=window.GP_WS&&GP_WS.me();if(gm&&!pf.name){pf.name=gm.name||'';if(gm.photo&&!pf.photo)pf.photo=gm.photo}}catch(e){}");
+  /* No Home, no Sign up and no People (Nov 2026): it opens on Plans; people come from the app; everyone in Worship has a profile made from the
+     app's (whubLoad); "Requests (n)" shows only while someone is waiting on their answer, and My page
+     (availability, what they play) is in the avatar menu. */
+  const swap = (from, to) => { if (h.indexOf(from) === -1) throw new Error('worship hub: not found: ' + from.slice(0, 60)); h = h.split(from).join(to); };
+  swap("const it=[['home','Home'],['plans','Plans'],['songs','Songs'],...(A()?[['people','People']]:[]),['signup',me?'Me':'Sign up']];",
+    "const it=[['plans','Plans'],['songs','Songs'],...(A()?[['review','Admin']]:[]),...(me&&pend()?[['signup','Requests']]:[])];");
+  swap("$('nav').innerHTML=[['home','Home'],['plans','Plans'],['songs','Songs'],...(A()?[['people','People']]:[]),['signup',me?'My page'+(pend()?' ('+pend()+')':''):'Sign up'],]",
+    "$('nav').innerHTML=gpNavPost([['plans','Plans'],['songs','Songs'],...(A()?[['review','Admin']]:[]),...(me&&pend()?[['signup','Requests ('+pend()+')']]:[])])");
+  swap("go('home');\n(async", "go('plans');\n(async");
+  // no ⚙ Services and roles on Plans (Dec 2026, asked for): the recurring services and the roles stay as they are set
+  swap(`<button class="btn sm" onclick="planView='setup';svcSub='';render();window.scrollTo(0,0)">⚙ Services and roles</button>`, '');
+  swap("onclick=\"go('home')\"", "onclick=\"gpLogo()\"");   // the title: My Home in the app on its own page, Plans inside My Ministry (worship-shim.js)
+  swap('<button type="button" role="menuitem" onclick="openProfile()">Profile</button>',
+    '<button type="button" role="menuitem" onclick="menuGo(\'signup\')">My page</button><button type="button" role="menuitem" onclick="openProfile()">Profile</button>');
+  /* the hub asks GP_CLAUDE (worship-shim.js), not window.claude — a page that has its own window.claude
+     (claude.ai's preview has one) must never answer in the app's place */
+  h = h.split('claude.use(').join('GP_CLAUDE.use(');
+  /* Approved time off (the app's leave, laid over each profile by worship-shim.js as unavail entries with
+     leave:true): the hub warns about a day someone marked unavailable and lets the leader send anyway —
+     approved leave it refuses, one request or Request all (the server refuses it too, whubSet). */
+  swap("const ud=cxUnav(n);\n  if(ud.length&&!await ask(",
+    "const ud=cxUnav(n);\n  {const lv=ud.filter(d=>n.unavail[d]&&n.unavail[d].leave);if(lv.length){status(n.name+' is on approved time off ('+lv.map(d=>fmt(d).slice(0,-5)).join(', ')+'), so they can’t be asked for this.');return}}\n  if(ud.length&&!await ask(");
+  swap("todo=[],skip=[],unav=[],L=cxLeader();", "todo=[],skip=[],unav=[],leave=[],L=cxLeader();");
+  swap("todo.push({n,role});if(cxUnav(n).length)unav.push(n.name)});",
+    "if(cxUnav(n).some(d=>n.unavail[d]&&n.unavail[d].leave)){leave.push(n.name);return}todo.push({n,role});if(cxUnav(n).length)unav.push(n.name)});");
+  swap("if(!todo.length){if(!quiet)status(skip.length?",
+    "if(!todo.length){if(!quiet)status(leave.length?'Not asked — on approved time off: '+[...new Set(leave)].join(', ')+'.':skip.length?");
+  swap("(unav.length?' Marked unavailable on some days: '+[...new Set(unav)].join(', ')+'.':'')",
+    "(unav.length?' Marked unavailable on some days: '+[...new Set(unav)].join(', ')+'.':'')+(leave.length?' Not asked — on approved time off: '+[...new Set(leave)].join(', ')+'.':'')");
+  /* The worship leader of a plan builds its run sheet (Nov 2026): whoever is set as a week's (or an event's) worship
+     leader may add, move and remove songs and items on that plan's Order — and add songs to it from Songs — though
+     not an admin; everyone else on the team sees it read only. The server takes only those run sheets from such a
+     save (whubSet → whubLeaderSave_), so nothing else in the plan book can change that way. */
+  swap("const ev0=curEv(),can=ev0?canEditEvt(ev0):canEditWeek(wkKey(k)),ref=", "const ev0=curEv(),can=(ev0?canEditEvt(ev0):canEditWeek(wkKey(k)))||gpLeads(ev0,k),ref=");
+  swap("${canEditWeek(wkKey(sel||nextPlanDay()))?`<div class=\"row\"><button class=\"btn\" style=\"padding:6px 16px\" onclick=\"addToPlan(${i})\">",
+    "${(canEditWeek(wkKey(sel||nextPlanDay()))||gpLeads(curEv(),sel||nextPlanDay()))?`<div class=\"row\"><button class=\"btn\" style=\"padding:6px 16px\" onclick=\"addToPlan(${i})\">");
+  swap("  if(!A()||!doc)return;\n  pendingSave=true;", "  if(!(A()||gpLeads(curEv(),sel))||!doc)return;\n  pendingSave=true;");
+  swap("go('plans');\n(async", "function gpLeads(ev,k){if(!uid||A())return false;return ev?ev.leaderId===uid:!!k&&(S.leaderIds||{})[wkKey(k)]===uid}\ngo('plans');\n(async");
+  /* The plan's calendar closes when you tap anywhere else (Nov 2026) — in the hub or on the app around it (24-worship.js
+     posts {gpWs:'away'}) — or press Esc: watched before any other click
+     handler (capture), so the tap still does what it was for; inside the calendar or on its own 📅 button, nothing changes. */
+  swap("</script></body></html>", `</script>
+<script>
+document.addEventListener('click',function(e){
+  if(typeof calOpen==='undefined'||!calOpen)return;
+  var t=e.target;if(t&&t.closest&&(t.closest('.pop')||t.closest('[onclick*="calOpen=!calOpen"]')))return;
+  calOpen=false;setTimeout(function(){if(document.querySelector('.card.pop'))render()},0);
+},true);
+document.addEventListener('keydown',function(e){if(e.key==='Escape'&&typeof calOpen!=='undefined'&&calOpen){calOpen=false;render()}});
+window.addEventListener('message',function(e){if(e.source===window.parent&&e.data&&e.data.gpWs==='away'&&typeof calOpen!=='undefined'&&calOpen){calOpen=false;render()}});
+</script></body></html>`);
+  /* No "⚠ n weeks need attention" chip or its list on Plans (Nov 2026) */
+  swap("const iss=canSch()?issuesBar():{flag:'',panel:''};", "const iss={flag:'',panel:''};");
+  /* + New event: one time, or repeating (Nov 2026, "an option for a reoccurring event or one time") — every week, every
+     2 weeks, or every month on the same weekday of the month (the 4th Friday, the last Wednesday), until a day (3 months
+     if left empty, a year at most, 60 events at most). Each date is an event of its own — its own team and run sheet —
+     and they share a `series` id. */
+  swap('<input id="evm" type="time" style="width:auto">',
+    '<input id="evm" type="time" style="width:auto"><select id="evr" style="width:auto" aria-label="Repeat" onchange="document.getElementById(\'evuw\').style.display=this.value?\'\':\'none\'"><option value="">One time</option><option value="week">Every week</option><option value="2week">Every 2 weeks</option><option value="month">Every month (same weekday)</option></select><span id="evuw" style="display:none;align-items:center;gap:6px"><span class="mu" style="font-size:12px">Until</span><input id="evu" type="date" style="width:auto"></span>');
+  swap("  const id=Date.now().toString(36);\n  (S.events=S.events||[]).push({id,title:t,date:d,time:$('evm').value,note:$('evn').value.trim(),slots:{}});\n  evOpen=id;setSel(d);planEdit=false;evDef='';evForm=false;save();status('Event created. Add the team on the right.');render();",
+    "  const id=Date.now().toString(36),rep=($('evr')||{}).value||'',dates=gpSeries(d,rep,($('evu')||{}).value||''),sid=dates.length>1?'s'+id:'';\n  dates.forEach((k,i)=>{const e={id:i?id+'-'+i:id,title:t,date:k,time:$('evm').value,note:$('evn').value.trim(),slots:{}};if(sid)e.series=sid;(S.events=S.events||[]).push(e)});\n  evOpen=id;setSel(d);planEdit=false;evDef='';evForm=false;save();status(dates.length>1?'Created '+dates.length+' events, the last on '+fmt(dates[dates.length-1])+'. Add the team for each on its own date.':'Event created. Add the team on the right.');render();");
+  swap("go('plans');\n(async", `function gpSeries(date,repeat,until){
+  const out=[date];if(['week','2week','month'].indexOf(repeat)<0)return out;
+  const cap=addD(date,366),end=until&&until>date?(until<cap?until:cap):addD(date,91);
+  if(repeat=='month'){const d0=pd(date),y=d0.getFullYear(),m=d0.getMonth(),dim=(yy,mm)=>new Date(yy,mm+1,0).getDate(),nth=d0.getDate()+7>dim(y,m)?4:Math.floor((d0.getDate()-1)/7),dow=d0.getDay();
+    for(let i=1;i<60;i++){const x=new Date(y,m+i,1),yy=x.getFullYear(),mm=x.getMonth();let day=1+((dow-x.getDay()+7)%7);if(nth==4){while(day+7<=dim(yy,mm))day+=7}else day+=7*nth;const k=ymd(new Date(yy,mm,day));if(k>end)break;out.push(k)}
+    return out}
+  for(let k=addD(date,repeat=='2week'?14:7);k<=end&&out.length<60;k=addD(k,repeat=='2week'?14:7))out.push(k);
+  return out}
+go('plans');
+(async`);
+  /* Month review (Nov 2026): for Worship's leaders, a tab after Songs — for a month, who is off and when (approved time off
+     from the app, days marked unavailable) and how many times each person is scheduled: the week's team on each service
+     day (a day's own swap counts for that day), the week's worship leader, and events. */
+  swap("page=='signup'?signup():", "page=='signup'?signup():page=='review'&&A()?gpReview():");
+  swap("go('plans');\n(async", `/* Inside the app's My Ministry (&apptabs=1, Dec 2026) the app draws these pages as its own tabs: tell it which there are and
+   where we are, and go where its tab says (35-worshiphub.js) */
+if(/[?&]apptabs=1/.test(location.search))document.documentElement.classList.add('gpAppTabs');
+let gpNavLast='';
+function gpNavPost(items){try{if(parent!==window){const pg=page=='chart'?'songs':page,m=JSON.stringify([items.map(x=>[x[0],x[0]=='signup'?pend():0]),pg]);if(m!==gpNavLast){gpNavLast=m;parent.postMessage({gpWs:'nav',items:JSON.parse(m)[0],page:pg},'*')}}}catch(e){}return items}
+window.addEventListener('message',function(e){if(e.source===window.parent&&e.data&&e.data.gpWs==='go'&&typeof e.data.page==='string'){const p=e.data.page;if(['plans','songs','review','signup'].indexOf(p)>-1){if(page==p||(p=='songs'&&page=='chart')){gpNavLast='';render()}else go(p)}}});
+let rvM=null;
+function rvNav(d){const n=new Date(),c=rvM||[n.getFullYear(),n.getMonth()],x=new Date(c[0],c[1]+d,1);rvM=[x.getFullYear(),x.getMonth()];render()}
+function gpReview(){
+  const n=new Date(),c=rvM||[n.getFullYear(),n.getMonth()],y=c[0],m=c[1],first=ymd(new Date(y,m,1)),last=ymd(new Date(y,m+1,0));
+  const people=ppl.map(norm).filter(p=>p.name),tally={},short=d=>fmt(d).slice(0,-5);
+  const find=(nm,id)=>id?people.find(x=>x._id==id):people.find(x=>x.name.trim().toLowerCase()==String(nm||'').trim().toLowerCase());
+  const add=(nm,id,d,role,what)=>{if(!String(nm||'').trim())return;const p=find(nm,id),k=p?p._id:'n:'+String(nm).trim().toLowerCase();
+    const t=tally[k]||(tally[k]={name:p?p.name:String(nm).trim(),app:!!p,times:[]});t.times.push({d,role,what})};
+  let svcN=0,evN=0;
+  for(let d=first;d<=last;d=addD(d,1)){
+    const dow=pd(d).getDay();if(!REGD().includes(dow))continue;
+    const ef=effFor(d),sv=svcName(dow),has=Object.values(ef.slots).some(v=>String(v||'').trim())||!!leaderOf(d);if(has)svcN++;
+    Object.keys(ef.slots).forEach(r=>{if(typeof isRoleKey=='function'&&!isRoleKey(r))return;add(ef.slots[r],ef.ids[r],d,typeof baseOf=='function'?baseOf(r):r,sv)});
+    add(leaderOf(d),leaderIdOf(d),d,'Worship leader',sv);
+  }
+  (S.events||[]).forEach(e=>{if(!e||e.date<first||e.date>last)return;evN++;Object.keys(e.slots||{}).forEach(r=>add(e.slots[r],(e.ids||{})[r],e.date,r,e.title||'Event'));add(e.leader,e.leaderId,e.date,'Worship leader',e.title||'Event')});
+  /* who is off: runs of days with the same reason */
+  const off=[];
+  people.forEach(p=>{let run=null;
+    for(let d=first;d<=last;d=addD(d,1)){const u=(p.unavail||{})[d],lab=u?(u.leave?'Approved time off':'Marked unavailable'+(u.r?': '+u.r:'')+(u.n?' — '+u.n:'')):'';
+      if(lab&&run&&run.lab==lab&&run.to==addD(d,-1))run.to=d;else{if(run)off.push(run);run=lab?{name:p.name,from:d,to:d,lab,leave:!!(u&&u.leave)}:null}}
+    if(run)off.push(run)});
+  off.sort((a,b)=>a.from<b.from?-1:a.from>b.from?1:a.name<b.name?-1:1);
+  const rows=Object.values(tally).sort((a,b)=>b.times.length-a.times.length||(a.name<b.name?-1:1));
+  const none=people.filter(p=>!tally[p._id]).map(p=>p.name).sort();
+  const most=rows.length?rows[0].times.length:0;
+  const nav=\`<div class="row" style="justify-content:space-between;align-items:center;margin:0 0 12px"><button class="btn" style="padding:4px 14px" onclick="rvNav(-1)" aria-label="Previous month">←</button><b style="font-size:18px">\${MONTHS[m]} \${y}</b><button class="btn" style="padding:4px 14px" onclick="rvNav(1)" aria-label="Next month">→</button></div>\`;
+  const offH=off.length?off.map(o=>\`<div style="display:flex;gap:10px;padding:8px 0;border-top:1px solid var(--bd)"><b data-notr style="flex:0 0 auto;min-width:110px">\${esc(o.name)}</b><span style="flex:1"><span>\${o.from==o.to?short(o.from):short(o.from)+' – '+short(o.to)}</span><div class="mu" style="font-size:13px">\${o.leave?'🌴 ':''}\${esc(o.lab)}</div></span></div>\`).join(''):'<p class="mu" style="margin:4px 0 0">Nobody is off this month.</p>';
+  const schH=rows.length?rows.map(r=>{const roles=[...new Set(r.times.map(x=>x.role))].join(', '),days=[...new Set(r.times.map(x=>x.d))].sort();
+    return \`<div style="display:flex;gap:10px;align-items:flex-start;padding:8px 0;border-top:1px solid var(--bd)"><span class="pill" style="flex:0 0 auto;min-width:34px;text-align:center;font-weight:700\${r.times.length==most&&most>2?';border-color:#d9a441;color:#d9a441':''}">\${r.times.length}</span><span style="flex:1;min-width:0"><b data-notr>\${esc(r.name)}</b>\${r.app?'':' <span class="mu" style="font-size:12px">(not signed up)</span>'}<div class="mu" style="font-size:13px">\${esc(roles)}</div><div class="mu" style="font-size:12px">\${days.map(short).join(' · ')}</div></span></div>\`}).join(''):'<p class="mu" style="margin:4px 0 0">Nobody is scheduled this month yet.</p>';
+  return \`<div class="sec"><h2>Month review</h2></div>\${nav}
+<p class="mu" style="margin:0 0 12px">\${svcN} service\${svcN==1?'':'s'} with a team and \${evN} event\${evN==1?'':'s'} this month.</p>
+<div class="card" style="margin-bottom:12px"><div class="tag">Who is off</div>\${offH}</div>
+<div class="card" style="margin-bottom:12px"><div class="tag">Times scheduled</div><p class="mu" style="font-size:12px;margin:4px 0 6px">Each service day and event someone serves on, any role.</p>\${schH}</div>
+<div class="card"><div class="tag">Not scheduled this month</div>\${none.length?'<p data-notr style="margin:6px 0 0">'+none.map(esc).join(', ')+'</p>':'<p class="mu" style="margin:4px 0 0">Everyone is scheduled at least once.</p>'}</div>\`;
+}
+go('plans');
+(async`);
+  // the campus in its title
+  h = h.replace("$('lg').innerHTML='YWAM <b>SIEM REAP</b><small>Worship</small>';", "$('lg').innerHTML='YWAM <b>'+((window.GP_WS&&GP_WS.me()&&GP_WS.me().campus=='poipet')?'POIPET':'SIEM REAP')+'</b><small>Worship</small>';");
+  return h.replace('<!DOCTYPE html>', '<!DOCTYPE html>\n<!-- Built by scripts/build-worship-page.mjs from docs/drafts/worship-hub.html — do not edit. -->');
+}
+if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
+  fs.writeFileSync(path.join(ROOT, 'public/worship.html'), buildWorshipPage());
+  console.log('wrote public/worship.html');
+}
