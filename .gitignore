@@ -1,3 +1,6 @@
 node_modules/
 library-audio/
 km-gemini.json
+
+# local design previews (node previews/worship-preview.mjs), never pushed
+previews/

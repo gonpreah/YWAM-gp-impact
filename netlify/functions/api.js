@@ -479,6 +479,7 @@ function findStaff_(rows, username) {
   return rows.find(function (s) { return s.username === u; }) || null;
 }
 
+const WORSHIP_ONLY_FNS = new Set(['staffLogin', 'getMyBoot', 'markSeen', 'changePin', 'staffLinkGoogle', 'whubLoad', 'whubSet', 'whubDel']);
 async function verifyStaff_(username, pin, allowApplicant) {
   const guess = loginGuessable_(pin);
   if (guess && await isLoginLocked_(username)) { loginMarkLocked_(); return null; }   // the older, shared lock
@@ -501,6 +502,9 @@ async function verifyStaff_(username, pin, allowApplicant) {
   // has no session until an admin flips it, the same switch as deactivating
   // someone later.
   if (s.active === false) return null;
+  /* A Worship-only account (Nov 2026): Worship Hub and signing in, nothing else — every other handler is closed to
+     them here, at once, whatever it asks for (WORSHIP_ONLY_FNS; the dispatcher keeps which handler this is). */
+  if (s.worshipOnly) { const sc = requestScope.getStore(); return sc && WORSHIP_ONLY_FNS.has(sc.get('__fn')) ? s : null; }
   // An applicant (the portal) holds a real PIN but is not staff: every staff
   // handler is closed to them unless it asks for them by name — see the
   // YWAM GP Portal block. Failing here closes them all at once.
@@ -1100,7 +1104,7 @@ function inviteState_(r) {
   return 'ok';
 }
 function inviteOut_(r) {
-  return { id: r.id, campus: r.campus, dept: r.dept || '', ministry: r.ministry || '', note: r.note || '', uses: r.uses || 1,
+  return { id: r.id, campus: r.campus, dept: r.dept || '', ministry: r.ministry || '', note: r.note || '', uses: r.uses || 1, worshipOnly: !!r.worshipOnly,
     used: (r.used || []).map(function (u) { return { staffId: u.staffId, name: u.name, at: u.at }; }), exp: r.exp, off: !!r.off,
     byName: r.byName || '', at: r.at, state: inviteState_(r) };
 }
@@ -1141,7 +1145,7 @@ async function adminInviteOff(username, pin, id) {
 async function inviteInfo(token) {
   const r = inviteFind_(await getInvites_(), token), st = inviteState_(r);
   if (st !== 'ok') return { ok: false, err: st };
-  return { ok: true, campus: r.campus, dept: r.dept || '', ministry: r.ministry || '', byName: r.byName || '' };
+  return { ok: true, campus: r.campus, dept: r.dept || '', ministry: r.ministry || '', byName: r.byName || '', worshipOnly: !!r.worshipOnly };
 }
 
 async function staffRegister(payload) {
@@ -1202,6 +1206,8 @@ async function staffRegister(payload) {
     setupTodo: true, awaiting: !invite
   };
   if (invite) rec.invitedBy = { inviteId: invite.id, adminId: invite.by, at: now };
+  /* a Worship team invite: Worship Hub only — none of the staff setup steps */
+  if (invite && invite.worshipOnly) { rec.worshipOnly = true; rec.dept = WS_DEPT; rec.ministry = WS_MIN; rec.staffType = ''; delete rec.setupTodo; }
   if (!rec.awaiting) delete rec.awaiting;
   if (!CAMPUS_IDS_.includes(rec.campus)) rec.campus = '';
   if (CD_KINDS.indexOf(payload.cdKind) > -1 && rec.dept === LEADERSHIP_DEPT && rec.ministry === 'Campus Director') rec.cdKind = payload.cdKind;
@@ -1265,7 +1271,7 @@ async function staffRegister(payload) {
    unchanged, and credOk_ checks the token. An email with no profile gets 'new' (sign up with Google). */
 function staffLoginOut_(s, extra) {
   return Object.assign({
-    ok: true, user: s.username, staff: selfStaff_(s, { isAdmin: !!s.isAdmin }),
+    ok: true, user: s.username, staff: selfStaff_(s, Object.assign({ isAdmin: !!s.isAdmin }, s.worshipOnly ? { worshipOnly: true } : {})),
     profile: { phone: s.phone, joined: s.joined, debt: s.debt, mentorStatus: s.mentorStatus || '', dashboardColor: s.dashboardColor || '', dashboardBg: s.dashboardBg || '', email: s.email || '' }
   }, extra || {});
 }
@@ -1283,19 +1289,19 @@ function staffByEmail_(rows, email) {
   const key = emailKey_(email);
   if (!key || key.indexOf('@') < 1) return null;
   const exact = String(email || '').trim().toLowerCase();
-  return rows.find(function (r) { return r && !isApplicant_(r) && String(r.email || '').trim().toLowerCase() === exact; }) ||
-    rows.find(function (r) { return r && !isApplicant_(r) && r.email && emailKey_(r.email) === key; }) || null;
+  return rows.find(function (r) { return r && !isPortalApplicant_(r) && String(r.email || '').trim().toLowerCase() === exact; }) ||
+    rows.find(function (r) { return r && !isPortalApplicant_(r) && r.email && emailKey_(r.email) === key; }) || null;
 }
 async function staffLoginGoogle(token) {
   const gg = await verifyGoogleToken_(token);
   if (!gg) return { ok: false, err: 'google' };
   const rows = await getStaff_();
   // the Google account linked to a profile first (staffLinkGoogle, made while signed in with the PIN), then the email
-  const rec = rows.find(function (r) { return r && !isApplicant_(r) && r.google && r.google.sub && r.google.sub === gg.sub; }) || staffByEmail_(rows, gg.email);
+  const rec = rows.find(function (r) { return r && !isPortalApplicant_(r) && r.google && r.google.sub && r.google.sub === gg.sub; }) || staffByEmail_(rows, gg.email);
   if (!rec) {
     const bd = await boardGoogleLogin_(gg);   // not staff: perhaps a board member with their own sign-in
     if (bd) return bd;
-    const app = rows.find(function (r) { return r && isApplicant_(r) && (r.email === gg.email || r.username === gg.email); });
+    const app = rows.find(function (r) { return r && isPortalApplicant_(r) && (r.email === gg.email || r.username === gg.email); });
     return app ? { ok: false, err: 'applicant' } : { ok: false, err: 'new', email: gg.email, name: gg.name };
   }
   if (rec.archived) return { ok: false, err: 'auth' };
@@ -1341,7 +1347,7 @@ async function staffLogin(username, pin) {
   const s = await verifyStaff_(username, pin);
   if (s) {
     return {
-      ok: true, user: s.username, staff: selfStaff_(s, { isAdmin: !!s.isAdmin }),
+      ok: true, user: s.username, staff: selfStaff_(s, Object.assign({ isAdmin: !!s.isAdmin }, s.worshipOnly ? { worshipOnly: true } : {})),
       profile: {
         phone: s.phone, joined: s.joined, debt: s.debt, mentorStatus: s.mentorStatus || '',
         dashboardColor: s.dashboardColor || '', dashboardBg: s.dashboardBg || '', email: s.email || ''
@@ -1361,7 +1367,7 @@ async function staffLogin(username, pin) {
       return { ok: false, err: 'pending' };
     }
     // A portal applicant signing in on the staff app: right PIN, wrong door.
-    if (raw && isApplicant_(raw) && credOk_(raw, pin)) {
+    if (raw && isPortalApplicant_(raw) && credOk_(raw, pin)) {
       return { ok: false, err: 'applicant' };
     }
   }
@@ -1388,7 +1394,7 @@ function isAdminCode_(code) {
 function adminStaffOut_(s) {
   return {
     id: s.id, name: s.name, username: s.username, campus: s.campus, dept: s.dept,
-    ministry: s.ministry || '', role: s.role, active: s.active !== false, isAdmin: !!s.isAdmin, hr: !!s.hr, kmReviewer: !!s.kmReviewer, adminSet: adminSetOf_(s),
+    ministry: s.ministry || '', role: s.role, active: s.active !== false, isAdmin: !!s.isAdmin, hr: !!s.hr, kmReviewer: !!s.kmReviewer, adminSet: adminSetOf_(s), worshipOnly: !!s.worshipOnly,
     kind: s.kind || 'staff', portalStaff: !!s.portalStaff, portalAdmin: !!s.portalAdmin,
     portalScope: portalSetScope_(s), portal: !isApplicant_(s) && canPortal_(s), portalSees: canPortal_(s) ? portalTypes_(s) : [],
     staffType: s.staffType || '', country: s.country || '', email: s.email || '',
@@ -1498,7 +1504,7 @@ async function adminListStaff(username, pin) {
   // each person's Advisory Board seat, when it is linked to them, so one screen shows every position
   const seats = {};
   (await getBoard_()).forEach(function (b) { if (b.staffId && b.active !== false) seats[b.staffId] = { id: b.id, role: b.role || 'Advisor' }; });
-  return { ok: true, staff: rows.filter(function (r) { return !isApplicant_(r); }).map(function (r) { return Object.assign(adminStaffOut_(r), { board: seats[r.id] || null }); }) };
+  return { ok: true, staff: rows.filter(function (r) { return !isPortalApplicant_(r); }).map(function (r) { return Object.assign(adminStaffOut_(r), { board: seats[r.id] || null }); }) };
 }
 
 /* A staff member's request to move into Campus Leadership (updateProfile), and an
@@ -1627,7 +1633,7 @@ async function staffUseSignInLink(token) {
     const r = rows.find(function (x) { return x && x.signInLink && x.signInLink.hash && safeEq_(hashPin_(token, x.signInLink.salt), x.signInLink.hash); });
     if (!r) return { abort: true, ok: false, err: 'link' };
     if (!(Date.parse(r.signInLink.exp) > Date.now())) { delete r.signInLink; return { ok: false, err: 'expired' }; }
-    if (r.archived || isApplicant_(r)) return { abort: true, ok: false, err: 'link' };
+    if (r.archived || isPortalApplicant_(r)) return { abort: true, ok: false, err: 'link' };
     if (r.active === false) return { abort: true, ok: false, err: 'pending' };
     delete r.signInLink;
     dev = addDeviceToken_(r);
@@ -1739,6 +1745,12 @@ async function adminUpdateStaff(username, pin, staffId, payload) {
     if (payload.hr !== undefined) rec.hr = !!payload.hr;
     // Khmer reviewer — checks the draft Khmer from Khmer review (kmReview_ below). Admin-assigned.
     if (payload.kmReviewer !== undefined) rec.kmReviewer = !!payload.kmReviewer;
+    /* Worship team only (Nov 2026): on, they see Worship Hub alone and stay out of every staff list; off, a full staff
+       account again — nothing of their Worship Hub history is lost either way */
+    if (payload.worshipOnly !== undefined) {
+      if (payload.worshipOnly) { if (rec.isAdmin) return { abort: true, ok: false, err: 'admin' }; rec.worshipOnly = true; rec.dept = WS_DEPT; rec.ministry = WS_MIN; delete rec.setupTodo; }
+      else if (rec.worshipOnly) { delete rec.worshipOnly; rec.setupTodo = true; }   // a staff member now: the setup steps (kind of staff, mentor, papers) on their next sign-in
+    }
     // Portal access — who works applications. Admin-assigned; never to an applicant account.
     if (payload.portalStaff !== undefined || payload.portalAdmin !== undefined) {
       if (isApplicant_(rec)) return { abort: true, ok: false, err: 'is_applicant' };
@@ -6983,6 +6995,7 @@ const PUSH_TEXT = {
   taskRequest: { en: '{name} is asking your ministry for help: {title}', km: '{name} កំពុងសុំជំនួយពីក្រសួងរបស់អ្នក៖ {title}' },
   taskDeclined: { en: '{name} can’t take on: {title}', km: '{name} មិនអាចទទួលយក៖ {title}' },
   taskAskDone: { en: 'Done — {name} finished what you asked for: {title}', km: 'រួចរាល់ — {name} បានធ្វើអ្វីដែលអ្នកបានស្នើសុំ៖ {title}' },
+  wsAsk: { en: '{name} asked you to serve on the worship team. Open Worship to say yes or no.', km: '{name} បានសុំឲ្យអ្នកបម្រើក្នុងក្រុមថ្វាយបង្គំ។ បើកការថ្វាយបង្គំ ដើម្បីឆ្លើយ។' },
   ooAsk: { en: '{name} asked you for a 1-on-1. Open Mentorship to set a time.', km: '{name} បានសុំជួបមួយទល់មួយជាមួយអ្នក។ បើកការណែនាំ ដើម្បីកំណត់ពេល។' },
   contractSigned: { en: '{name} signed their staff contract — open their HR profile to approve it.', km: '{name} បានចុះហត្ថលេខាលើកិច្ចសន្យាបុគ្គលិករបស់ពួកគេ — បើកប្រវត្តិរូប HR របស់ពួកគេដើម្បីអនុម័ត។' },
   ooAskWhen: { en: '{name} asked you for a 1-on-1 on {when}. Open Mentorship to accept it or pick another time.', km: '{name} បានសុំជួបមួយទល់មួយជាមួយអ្នកនៅ {when}។ បើកការណែនាំ ដើម្បីយល់ព្រម ឬជ្រើសរើសពេលផ្សេង។' },
@@ -7387,6 +7400,9 @@ async function getMyBoot(username, pin) {
   // `err:'auth'` on purpose: the page must be able to tell "your PIN is wrong"
   // from "the request failed", because only the first should log somebody out.
   if (!s) return { ok: false, err: loginLockedNow_() ? 'locked' : 'auth' };
+  /* a Worship-only account: their own card — the page opens Worship Hub and nothing else (no roster, no base, nothing of staff) */
+  if (s.worshipOnly) return { ok: true, worshipOnly: true, staff: selfStaff_(s, { worshipOnly: true, signIn: authKindOf_(s), google: !!s.google }),
+    profile: { email: s.email || '' }, roster: [], logs: [], mentees: [], mentorRequests: [], goals: [], checkins: [] };
 
   const part = async function (fn) {
     try { return await fn(); } catch (e) { return null; }
@@ -7417,11 +7433,14 @@ async function getMyBoot(username, pin) {
     ]);
   const reqDocs = await part(getReqDocs_);
   const gpTaskInfo = await part(function () { return gpTaskInfo_(s); });   // GP Tasks: open, due, and what the bell says
+  // Worship's leaders: has the one-time import from the old Worship Hub been used (24-worship.js hides the button)
+  const whubImported = (whubLead_(s) && s.campus) ? await part(function () { return readJSON('whubImported:' + s.campus, null); }) : null;
 
   return {
     ok: true,
     googleId: googleClientId_(), googleRedirect: googleRedirect_(), voice: voiceOn_(),   // Continue with Google / the move off PINs (07-health-leave.js)
     staff: bootStaffCard_(s),
+    whubImported: whubImported && whubImported.at ? { at: whubImported.at, byName: whubImported.byName || '' } : null,
     profile: {
       phone: s.phone, joined: s.joined, debt: s.debt, mentorStatus: s.mentorStatus || '',
       dashboardColor: s.dashboardColor || '', dashboardBg: s.dashboardBg || '', email: s.email || '',
@@ -11964,7 +11983,13 @@ const PORTAL_MESSENGERS = ['whatsapp', 'telegram'];
    usually contacted before they apply — on the portal it is the other way
    round, and a stage move by staff can land anywhere on this line). */
 const PORTAL_STAGE_ORDER = ['new', 'applied', 'contacted', 'interview', 'accepted', 'practical', 'arrived'];
-function isApplicant_(s) { return !!(s && s.kind === 'applicant'); }
+/* "Not staff" (98 places keep these out of rosters, headcounts, health, papers, the org chart, Admin's lists…): a portal
+   applicant, and since Nov 2026 a Worship-only account — someone on the worship team who is not YWAM GP staff and sees
+   Worship Hub and nothing else (Uriah: "people … I don't want to have full access to the complete GP app, but will need
+   to have access to the worship app"). Where the question really is "a portal account?" (signing in, the portal), it is
+   isPortalApplicant_. */
+function isApplicant_(s) { return !!(s && (s.kind === 'applicant' || s.worshipOnly)); }
+function isPortalApplicant_(s) { return !!(s && s.kind === 'applicant'); }
 /* The leader of Outreach Teams hosts the short-term teams, so they work team
    applications on the portal without anyone ticking Portal access for them:
    the admin who makes someone that ministry's leader has already said so. */
@@ -18487,6 +18512,254 @@ async function kitchenFinSave(username, pin, week, op, x) {
   return kfOut_(a, res.weeks, monday, res.doc);
 }
 
+/* ---------- Worship Hub (Nov 2026) ----------
+   Youth Education › Worship's own app (public/worship.html, built from docs/drafts/worship-hub.html), shown on
+   My Ministry. It was written for claude.ai's document store; public/worship-shim.js hands it this one instead:
+   one document per path — app/state, people/<id>, requests/<id>, responses/<id>, photos/<id>, charts/<id>,
+   filechunks/<id> — kept per campus as `whub:<campus>:<path>`, with an index `whubIdx:<campus>` =
+   { rev, p: { path: { r, del? } } } so a page can ask "anything new since rev n?" in one cheap read.
+   Who: Worship's people (canLogFor_ — its members, leaders, the Youth Education director, admins). The hub's
+   "admin" (plans the team, sees People) is a leader of Worship, the director, or an app admin (`lead`).
+   An `id` in people/requests/responses is the app's staff id — the hub's user id is the person signed in. */
+const WS_DEPT = 'Youth Education', WS_MIN = 'Worship';
+const WHUB_COLLS = ['people', 'requests', 'responses', 'photos', 'charts', 'filechunks'];
+const WHUB_MAX = 4500000;
+function canWhub_(s) { return !!(s && canLogFor_(s, s.campus, WS_DEPT, WS_MIN)); }
+function whubLead_(s) { return !!(s && (s.isAdmin || isLeaderOf_(s, WS_DEPT, WS_MIN) || (s.dept === 'Campus Leadership' && s.ministry === WS_DEPT))); }
+function whubPath_(p) {
+  const v = String(p || '');
+  if (v === 'app/state') return v;
+  const m = v.match(/^([a-z]+)\/([A-Za-z0-9_\-]{1,100})$/);
+  return m && WHUB_COLLS.indexOf(m[1]) > -1 ? v : '';
+}
+/* what a member may write: their own profile (people/<id>) and their own answers (responses/<id>) — the
+   hub saves the plans, songs, charts, files, photos and requests only for its admins, and so does this */
+function whubMayWrite_(s, path) {
+  if (whubLead_(s)) return true;
+  const m = path.split('/');
+  return (m[0] === 'people' || m[0] === 'responses') && m[1] === s.id;
+}
+async function whubGate_(username, pin) {
+  const s = await verifyStaff_(username, pin);
+  if (!s) return { err: { ok: false, err: 'auth' } };
+  if (!canWhub_(s)) return { err: { ok: false, err: 'not_authorized' } };
+  return { s: s };
+}
+/* No sign-up (Nov 2026): every Worship member — main ministry, another of theirs, or leading it — has a hub
+   profile, made from their app profile the first time the hub opens on the campus after they join, so they
+   can be put on a team before they ever open it. A profile someone (or an admin) deleted is not made again. */
+async function whubEnsurePeople_(campus) {
+  const idx = await readJSON('whubIdx:' + campus, { rev: 0, p: {} }), P = idx.p || {};
+  const missing = (await getStaff_()).filter(function (x) {
+    return x.campus === campus && x.active !== false && !x.archived && !isPortalApplicant_(x) &&
+      (memberOf_(x, WS_DEPT, WS_MIN) || isLeaderOf_(x, WS_DEPT, WS_MIN)) && !P['people/' + x.id];
+  });
+  if (!missing.length) return;
+  await Promise.all(missing.map(function (x) {
+    return writeJSON('whub:' + campus + ':people/' + x.id, { name: x.name || '', main: '', tags: [], other: '', notes: '', photo: photoOf_(x), unavail: {}, updated: Date.now(), fromApp: true });
+  }));
+  await mutateKey_('whubIdx:' + campus, { rev: 0, p: {} }, function (ix) {
+    ix.rev = (ix.rev || 0) + 1; if (!ix.p || typeof ix.p !== 'object') ix.p = {};
+    missing.forEach(function (x) { if (!ix.p['people/' + x.id]) ix.p['people/' + x.id] = { r: ix.rev }; });
+    return { ok: true };
+  });
+}
+/* Approved time off (Nov 2026): leave and trips approved — or noted, for someone with no mentor to approve
+   — are days a person is away. The hub shows them as unavailable (worship-shim.js lays them over each
+   profile, marked leave:true, never saved), and nobody can be asked to serve on one (whubSet, below).
+   Only the dates leave the server: never the reason or the kind of leave. */
+async function whubAway_(campus) {
+  const ids = {}; (await getStaff_()).forEach(function (x) { if (x.campus === campus) ids[x.id] = true; });
+  const from = new Date(Date.parse(baseToday_() + 'T00:00:00Z') - 14 * 86400000).toISOString().slice(0, 10);
+  const out = {};
+  (await getTrips_()).forEach(function (t) {
+    if (!t || !ids[t.staffId] || (t.status !== 'approved' && t.status !== 'noted')) return;
+    if (!isoDate_(t.from) || !isoDate_(t.to) || t.to < from) return;
+    (out[t.staffId] = out[t.staffId] || []).push([t.from, t.to]);
+  });
+  return out;
+}
+/* the days a request asks someone to serve: an event's day, or the service days of its week */
+function whubItemDays_(item, services) {
+  if (!item || !isoDate_(item.date)) return [];
+  if (!item.wk) return [item.date];
+  const svc = Array.isArray(services) && services.length ? services : [{ day: 1 }, { day: 3 }, { day: 4 }];   // the hub's own defaults (DEFSVC)
+  const d0 = new Date(item.date + 'T00:00:00Z'), mon = new Date(d0.getTime() - ((d0.getUTCDay() + 6) % 7) * 86400000);
+  return svc.map(function (x) { return new Date(mon.getTime() + (((Number(x.day) || 0) + 6) % 7) * 86400000).toISOString().slice(0, 10); });
+}
+/* Worship's leaders (the hub's admins) invite someone to the worship team only (Nov 2026): a link like Admin's staff invite,
+   for this campus, marked worshipOnly — signing up with it makes a Worship-only account, in at once. */
+async function whubInvite(username, pin, p) {
+  const g = await whubGate_(username, pin); if (g.err) return g.err;
+  const s = g.s; if (!whubLead_(s)) return { ok: false, err: 'not_authorized' };
+  p = p && typeof p === 'object' ? p : {};
+  const uses = Math.max(1, Math.min(INVITE_MAX_USES, Math.round(Number(p.uses) || 10)));
+  const days = Math.max(1, Math.min(INVITE_MAX_DAYS, Math.round(Number(p.days) || 14)));
+  const token = crypto.randomBytes(24).toString('hex'), salt = crypto.randomBytes(8).toString('hex');
+  const rec = { id: 'inv' + crypto.randomBytes(6).toString('hex'), hash: hashPin_(token, salt), salt: salt, campus: s.campus, dept: WS_DEPT, ministry: WS_MIN,
+    worshipOnly: true, note: str_(p.note, 80) || 'Worship team', uses: uses, used: [], exp: new Date(Date.now() + days * 864e5).toISOString(), off: false,
+    by: s.id, byName: s.name || '', at: new Date().toISOString() };
+  const rows = (await getInvites_()).filter(function (r) { return r && (Date.parse(r.exp) > Date.now() - 60 * 864e5); });
+  rows.unshift(rec);
+  await writeJSON('invites', rows.slice(0, 200));
+  return { ok: true, token: token, invite: inviteOut_(rec) };
+}
+async function whubLoad(username, pin, want, since) {
+  const g = await whubGate_(username, pin); if (g.err) return g.err;
+  if (!Number(since)) await whubEnsurePeople_(g.s.campus);
+  const s = g.s, campus = s.campus, idx = await readJSON('whubIdx:' + campus, { rev: 0, p: {} });
+  const P = idx.p && typeof idx.p === 'object' ? idx.p : {};
+  const out = { ok: true, rev: idx.rev || 0, docs: {}, colls: {},
+    me: { id: s.id, name: s.name, photo: photoOf_(s), lead: whubLead_(s), owner: whubLead_(s), campus: campus } };
+  out.away = await whubAway_(campus);
+  const n = Number(since) || 0;
+  if (n && n === out.rev) return out;
+  const w = want && typeof want === 'object' ? want : {};
+  const paths = (Array.isArray(w.docs) ? w.docs : []).slice(0, 60).map(whubPath_).filter(Boolean);
+  const names = (Array.isArray(w.colls) ? w.colls : []).filter(function (c) { return WHUB_COLLS.indexOf(c) > -1 && c !== 'filechunks'; });
+  const fresh = function (p) { return !n || (P[p] && P[p].r > n); };
+  await Promise.all(paths.filter(fresh).map(async function (p) {
+    out.docs[p] = P[p] && !P[p].del ? await readJSON('whub:' + campus + ':' + p, null) : null;
+  }));
+  await Promise.all(names.map(async function (c) {
+    const mine = Object.keys(P).filter(function (p) { return p.indexOf(c + '/') === 0; });
+    if (n && !mine.some(fresh)) return;
+    const live = mine.filter(function (p) { return !P[p].del; });
+    const vals = await Promise.all(live.map(function (p) { return readJSON('whub:' + campus + ':' + p, null); }));
+    out.colls[c] = live.map(function (p, i) { return { id: p.slice(c.length + 1), data: vals[i] }; }).filter(function (x) { return x.data != null; });
+  }));
+  return out;
+}
+async function whubMark_(campus, path, del) {
+  let rev = 0;
+  await mutateKey_('whubIdx:' + campus, { rev: 0, p: {} }, function (idx) {
+    idx.rev = (idx.rev || 0) + 1; if (!idx.p || typeof idx.p !== 'object') idx.p = {};
+    idx.p[path] = del ? { r: idx.rev, del: true } : { r: idx.rev };
+    rev = idx.rev; return { ok: true };
+  });
+  return rev;
+}
+/* A worship leader builds their plan's run sheet (Nov 2026): someone who isn't the hub's admin but is set as the
+   worship leader of a week (state.leaderIds[<that week's Monday>]) or of an event (event.leaderId) may change that
+   plan's run sheet — the items, their order and its songs — and nothing else. Who leads what is read from the plan
+   book as stored, never from what is sent; everything else in what they send is left out. */
+const WHUB_RUNSHEET = ['items', 'order', 'songs'];
+function whubMonday_(d) { const x = new Date(d + 'T00:00:00Z'); x.setUTCDate(x.getUTCDate() - ((x.getUTCDay() + 6) % 7)); return x.toISOString().slice(0, 10); }
+async function whubLeaderSave_(s, data) {
+  let incoming = null; try { incoming = data && data.json ? JSON.parse(data.json) : null; } catch (e) { incoming = null; }
+  if (!incoming || typeof incoming !== 'object') return { ok: false, err: 'bad_data' };
+  const key = 'whub:' + s.campus + ':app/state', st0 = await readJSON(key, null);
+  let state = {}; try { state = st0 && st0.json ? JSON.parse(st0.json) : {}; } catch (e) { state = {}; }
+  const leads = state.leaderIds && typeof state.leaderIds === 'object' ? state.leaderIds : {};
+  let n = 0;
+  const take = function (to, from) {
+    WHUB_RUNSHEET.forEach(function (f) {
+      if (JSON.stringify(to[f]) === JSON.stringify(from[f])) return;
+      if (from[f] === undefined) delete to[f]; else to[f] = JSON.parse(JSON.stringify(from[f]));
+      n++;
+    });
+  };
+  const inPlans = incoming.plans && typeof incoming.plans === 'object' ? incoming.plans : {};
+  Object.keys(inPlans).forEach(function (d) {
+    if (!isoDate_(d) || leads[whubMonday_(d)] !== s.id || !inPlans[d] || typeof inPlans[d] !== 'object') return;
+    state.plans = state.plans && typeof state.plans === 'object' ? state.plans : {};
+    state.plans[d] = state.plans[d] && typeof state.plans[d] === 'object' ? state.plans[d] : { title: '', slots: {} };
+    take(state.plans[d], inPlans[d]);
+  });
+  (Array.isArray(incoming.events) ? incoming.events : []).forEach(function (e) {
+    const mine = e && (Array.isArray(state.events) ? state.events : []).find(function (x) { return x && x.id === e.id && x.leaderId === s.id; });
+    if (mine) take(mine, e);
+  });
+  if (!n) return { ok: false, err: 'not_authorized' };
+  const text = JSON.stringify({ json: JSON.stringify(state) }); if (text.length > WHUB_MAX) return { ok: false, err: 'too_big' };
+  await writeJSON(key, JSON.parse(text));
+  return { ok: true, rev: await whubMark_(s.campus, 'app/state', false), runSheet: n };
+}
+async function whubSet(username, pin, path, data) {
+  const g = await whubGate_(username, pin); if (g.err) return g.err;
+  const s = g.s, p = whubPath_(path);
+  if (!p) return { ok: false, err: 'bad_path' };
+  if (p === 'app/state' && !whubLead_(s)) return whubLeaderSave_(s, data);   // a week's or an event's worship leader: their run sheet only
+  if (!whubMayWrite_(s, p)) return { ok: false, err: 'not_authorized' };
+  if (data == null || typeof data !== 'object' || Array.isArray(data)) return { ok: false, err: 'bad_data' };
+  /* approved time off is shown over a profile, never kept in it */
+  if (p.indexOf('people/') === 0 && data.unavail && typeof data.unavail === 'object') {
+    Object.keys(data.unavail).forEach(function (d) { if (data.unavail[d] && data.unavail[d].leave) delete data.unavail[d]; });
+  }
+  const text = JSON.stringify(data); if (text.length > WHUB_MAX) return { ok: false, err: 'too_big' };
+  const key = 'whub:' + s.campus + ':' + p;
+  const before = p.indexOf('requests/') === 0 ? await readJSON(key, null) : null;
+  /* nobody is asked to serve on a day of approved time off */
+  if (p.indexOf('requests/') === 0) {
+    const had0 = {}; ((before && before.items) || []).forEach(function (x) { if (x && x.id) had0[x.id] = true; });
+    const fresh = (Array.isArray(data.items) ? data.items : []).filter(function (x) { return x && x.id && !had0[x.id]; });
+    if (fresh.length) {
+      const away = ((await whubAway_(s.campus))[p.slice(9)] || []);
+      let svc = null; try { const st = await readJSON('whub:' + s.campus + ':app/state', null); svc = st && st.json ? JSON.parse(st.json).services : null; } catch (e) { svc = null; }
+      const hit = [];
+      fresh.forEach(function (x) { whubItemDays_(x, svc).forEach(function (d) { if (away.some(function (r) { return r[0] <= d && d <= r[1]; }) && hit.indexOf(d) === -1) hit.push(d); }); });
+      if (hit.length) return { ok: false, err: 'on_leave', days: hit.sort() };
+    }
+  }
+  await writeJSON(key, JSON.parse(text));
+  const rev = await whubMark_(s.campus, p, false);
+  /* asked to serve: the person hears of it on their phone */
+  if (p.indexOf('requests/') === 0) {
+    const to = p.slice(9), had = {};
+    ((before && before.items) || []).forEach(function (x) { if (x && x.id) had[x.id] = true; });
+    const added = (Array.isArray(data.items) ? data.items : []).filter(function (x) { return x && x.id && !had[x.id]; });
+    if (added.length && to !== s.id) await pushNow_(to, 'wsAsk', { name: s.name }, 'teams.html?view=worship');
+  }
+  return { ok: true, rev: rev };
+}
+/* Bringing songs in from the old Worship Hub (ywamsiemreapworship.netlify.app), once, by the hub's admins:
+   `pack` = { songs: [ {title, key, artist, notes, youtube, chart, category, langs, cid, …} ], charts: { id: chart } }.
+   A song whose title is already in the songlist is left as it is; a chart is written only where there is none
+   under that id. Nothing else in the hub changes (plans, teams, people). */
+async function whubImport(username, pin, pack) {
+  const g = await whubGate_(username, pin); if (g.err) return g.err;
+  const s = g.s, campus = s.campus;
+  if (!whubLead_(s)) return { ok: false, err: 'not_authorized' };
+  /* once per campus (Dec 2026): the old hub's songs come in one time; after that songs are added in the hub itself */
+  const done0 = await readJSON('whubImported:' + campus, null);
+  if (done0 && done0.at) return { ok: false, err: 'already_imported', imported: done0 };
+  const p = pack && typeof pack === 'object' ? pack : {};
+  const songs = (Array.isArray(p.songs) ? p.songs : []).filter(function (x) { return x && typeof x === 'object' && String(x.title || '').trim(); }).slice(0, 2000);
+  const charts = p.charts && typeof p.charts === 'object' && !Array.isArray(p.charts) ? p.charts : {};
+  const idx = await readJSON('whubIdx:' + campus, { rev: 0, p: {} }), P = idx.p || {};
+  // the songlist lives in app/state (the hub's whole plan book, as JSON text)
+  const st0 = await readJSON('whub:' + campus + ':app/state', null);
+  let state = {}; try { state = st0 && st0.json ? JSON.parse(st0.json) : {}; } catch (e) { state = {}; }
+  if (!Array.isArray(state.songs)) state.songs = [];
+  const have = {}; state.songs.forEach(function (x) { have[String(x.title || '').trim().toLowerCase()] = true; });
+  let added = 0;
+  songs.forEach(function (x) { const k = String(x.title).trim().toLowerCase(); if (have[k]) return; have[k] = true; state.songs.push(JSON.parse(JSON.stringify(x))); added++; });
+  const chartIds = Object.keys(charts).filter(function (id) { return /^[A-Za-z0-9_\-]{1,100}$/.test(id) && charts[id] && typeof charts[id] === 'object' && (!P['charts/' + id] || P['charts/' + id].del); }).slice(0, 2000);
+  const big = chartIds.filter(function (id) { return JSON.stringify(charts[id]).length > WHUB_MAX; });
+  const okIds = chartIds.filter(function (id) { return big.indexOf(id) === -1; });
+  const stateText = JSON.stringify({ json: JSON.stringify(state) });
+  if (stateText.length > WHUB_MAX) return { ok: false, err: 'too_big' };
+  await writeJSON('whub:' + campus + ':app/state', JSON.parse(stateText));
+  for (let i = 0; i < okIds.length; i += 20) await Promise.all(okIds.slice(i, i + 20).map(function (id) { return writeJSON('whub:' + campus + ':charts/' + id, charts[id]); }));
+  await mutateKey_('whubIdx:' + campus, { rev: 0, p: {} }, function (ix) {
+    ix.rev = (ix.rev || 0) + 1; if (!ix.p || typeof ix.p !== 'object') ix.p = {};
+    ix.p['app/state'] = { r: ix.rev }; okIds.forEach(function (id) { ix.p['charts/' + id] = { r: ix.rev }; });
+    return { ok: true };
+  });
+  const imported = (added || okIds.length) ? { at: new Date().toISOString(), by: s.id, byName: s.name || '', songs: added, charts: okIds.length } : null;
+  if (imported) await writeJSON('whubImported:' + campus, imported);   // a file that added nothing doesn't use it up
+  return { ok: true, songs: added, songsSkipped: songs.length - added, charts: okIds.length, chartsSkipped: Object.keys(charts).length - okIds.length, imported: imported };
+}
+async function whubDel(username, pin, path) {
+  const g = await whubGate_(username, pin); if (g.err) return g.err;
+  const s = g.s, p = whubPath_(path);
+  if (!p) return { ok: false, err: 'bad_path' };
+  if (!whubMayWrite_(s, p)) return { ok: false, err: 'not_authorized' };
+  try { await store().delete('whub:' + s.campus + ':' + p); } catch (e) { /* already gone */ }
+  const rev = await whubMark_(s.campus, p, true);
+  return { ok: true, rev: rev };
+}
+
 const HANDLERS = {
   getKitchenFin: function (a) { return getKitchenFin(a[0], a[1], a[2]); },
   kitchenFinSave: function (a) { return kitchenFinSave(a[0], a[1], a[2], a[3], a[4]); },
@@ -18873,6 +19146,11 @@ const HANDLERS = {
   leadPartnerSave: function (a) { return leadPartnerSave(a[0], a[1], a[2], a[3]); },
   leadPartnerDelete: function (a) { return leadPartnerDelete(a[0], a[1], a[2], a[3]); },
   basePlantSave: function (a) { return basePlantSave(a[0], a[1], a[2], a[3]); },
+  whubLoad: function (a) { return whubLoad(a[0], a[1], a[2], a[3]); },
+  whubSet: function (a) { return whubSet(a[0], a[1], a[2], a[3]); },
+  whubDel: function (a) { return whubDel(a[0], a[1], a[2]); },
+  whubImport: function (a) { return whubImport(a[0], a[1], a[2]); },
+  whubInvite: function (a) { return whubInvite(a[0], a[1], a[2]); },
   cafeGet: function (a) { return cafeGet(a[0], a[1], a[2]); },
   schoolBoard: function (a) { return schoolBoard(a[0], a[1], a[2]); },
   schoolSave: function (a) { return schoolSave(a[0], a[1], a[2], a[3], a[4]); },
@@ -18931,7 +19209,7 @@ export default async (req) => {
     /* One scope per request, so this request's writes are visible to this
        request's reads and to nobody else's. See readJSON. */
     const ip = (req.headers && typeof req.headers.get === 'function' && (req.headers.get('x-nf-client-connection-ip') || String(req.headers.get('x-forwarded-for') || '').split(',')[0].trim())) || '';
-    const result = await clientScope.run({ ip: ip }, function () { return requestScope.run(new Map(), function () {
+    const result = await clientScope.run({ ip: ip }, function () { return requestScope.run(new Map([['__fn', String(body.fn)]]), function () {
       return fn(Array.isArray(body.args) ? body.args : []);
     }); });
     return new Response(JSON.stringify(result), { status: 200, headers: { 'Content-Type': 'application/json' } });

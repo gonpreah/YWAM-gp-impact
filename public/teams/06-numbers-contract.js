@@ -799,7 +799,7 @@ function mmHeadHtml_(opts, sel, mine){
   var leaders = isBL ? [] : ministryLeaders_(S.me.campus, sel.dept, sel.min);
   var sub=[isBL ? '' : t(sel.dept), campusName(S.me.campus)].filter(Boolean).join(' · ');
   if(leaders.length) sub+=' · 👑 '+esc(t('Led by'))+' '+leaders.map(function(p){ return esc(p.name); }).join(', ');
-  var note = isBL ? '' : mine ? t('Your main ministry — you are entering its numbers') : sel.role==='member' ? t('One of your ministries — you are entering its numbers') : sel.role==='leader' ? t('You lead this ministry — you are entering its numbers') : sel.role==='admin' ? t('As an admin you can see and enter its numbers') : sel.role==='all' ? t('As the Finances leader you can open every ministry on your campus') : sel.role==='oversee' ? t('Viewing as its director') : '';
+  var note = isBL ? '' : isWorshipMinistry_(sel.dept, sel.min) ? '' : mine ? t('Your main ministry — you are entering its numbers') : sel.role==='member' ? t('One of your ministries — you are entering its numbers') : sel.role==='leader' ? t('You lead this ministry — you are entering its numbers') : sel.role==='admin' ? t('As an admin you can see and enter its numbers') : sel.role==='all' ? t('As the Finances leader you can open every ministry on your campus') : sel.role==='oversee' ? t('Viewing as its director') : '';
   /* one row (Nov 2026, Uriah: "how can we simplify them?"): emoji, name, Switch ▾. Where it sits, who leads it, whose
      numbers these are and the quarter's report are behind a tap on the name (#mmAbout — always in the page, hidden
      until opened, flipped without a redraw). */
@@ -828,6 +828,7 @@ function mmTabsHtml_(tabs, cur, extraClass){
     return '<button class="gtTab'+(cur===x[0]?' on':'')+'" '+(x[2]||'data-mmtab')+'="'+esc(x[0])+'" role="tab">'+esc(x[1])+'</button>'; }).join('')+'</div></div>';
 }
 var MM_SHELL_KEYS=['socials','mmtools','mmplan','mmtoday','kfin','numbers','sched','tasks','okr','teams','dtsdash','dtsdb','dtsfin','sctoday','scstu','sctest','scpay','scdash','icwed','icfast','icreq','icdash','wsweek','wsrota','wsteam','wssongs','wsdash'];
+MM_SHELL_KEYS.push('whplans','whsongs','whreview','whsignup');   // Worship Hub's pages as My Ministry's tabs (teams/35-worshiphub.js)
 function mmTabsFor_(sel, mine, schedH){
   var out=[];
   if(sel.dept==='Community Service' && sel.min==='Cafe'){
@@ -840,7 +841,7 @@ function mmTabsFor_(sel, mine, schedH){
   } else if(isIcpMinistry_(sel.dept, sel.min)){
     out=icpTabs_(); out.push(['numbers',t('Scorecard')]);   // Intercession: its Wednesdays and the fast, then Numbers for the one typed figure (teams/25-intercession.js)
   } else if(isWorshipMinistry_(sel.dept, sel.min)){
-    out=wsTabs_().concat([['numbers',t('Scorecard')]]);   // Worship's rota, team, songs — the numbers count themselves but Salvations (teams/26-worship.js)
+    return whTabs_();   // Worship Hub replaces the rota tool (Dec 2026): Plans · Songs · Admin, its own pages and nothing else (teams/35-worshiphub.js)
   } else if(isDtsMinistry_(sel.dept, sel.min)){
     out=dtsTabs_();   // GPDTS: the school's home — every number counts itself, so no Numbers tab (teams/16-dts.js)
   } else if(isSchoolMinistry_(sel.dept, sel.min)){
@@ -878,7 +879,7 @@ var MM_TOOL_INFO={
 function mmLeads_(sel){ return sel.dept===BL_DEPT || canEditMetricsClient_(S.me.campus, sel.dept, sel.min); }
 /* GPDTS keeps its own row of tabs — Dashboard · Database · Finances (· Tasks · Rocks for those who lead) — Nov 2026, Andrew:
    "Let's not have that apply for the GP DTS" */
-function mmSimple_(sel){ return sel.dept!==BL_DEPT && !(sel.dept==='Skills Training' && sel.min==='Finances' && finCanEditClient_()) && !isDtsMinistry_(sel.dept, sel.min); }
+function mmSimple_(sel){ return sel.dept!==BL_DEPT && !isWorshipMinistry_(sel.dept, sel.min) && !(sel.dept==='Skills Training' && sel.min==='Finances' && finCanEditClient_()) && !isDtsMinistry_(sel.dept, sel.min); }
 function mmPlanMem_(){ if(!S.mmPlanOpen){ try { S.mmPlanOpen=JSON.parse(sessionStorage.getItem('gp-mm-plan')||'{}') || {}; } catch(e){ S.mmPlanOpen={}; } } return S.mmPlanOpen; }
 function mmPlanSet_(k, on){ var m=mmPlanMem_(); m[k]=!!on; try { sessionStorage.setItem('gp-mm-plan', JSON.stringify(m)); } catch(e){} }
 /* open: the one asked for; what was opened earlier in the visit; and, arriving on Our plan itself, the first (the Scorecard) */
@@ -1008,9 +1009,10 @@ function myMinistryHtml(){
   var pane='';
   var mmTop=(sel.dept==='Skills Training' && sel.min==='Hospitality' && canHospClient_()) ? hospChangesHtml_(S.hospNews, false) : '';   // a team's new dates, someone who left (Nov 2026)
   S.mmSkip=autoMetricsFor(S.me.campus, sel.dept, sel.min);   // what counts itself (GPDTS) is not "logged" by hand
-  if(cur===tabs[0][0] && tdToolMin_(sel)) mmTop+=todayStripHtml_(sel);   // a ministry with its own daily home: the streak, the ring, the win of the day on top of it (teams/31-today.js)
+  if(cur===tabs[0][0] && tdToolMin_(sel) && !isWorshipMinistry_(sel.dept, sel.min)) mmTop+=todayStripHtml_(sel);   // a ministry with its own daily home: the streak, the ring, the win of the day on top of it (teams/31-today.js)
   if(cur==='mmtoday') pane=todayPaneHtml_(sel);   // Today: tap counters, the week's ring, the streak, the win of the day, the Friday wrap
   else if(DTS_TABS.indexOf(cur)>-1) pane=dtsPaneHtml_(cur);
+  else if(whTabKey_(cur)) pane=wsHubHtml_();   // Worship Hub (teams/35-worshiphub.js)
   else if(WS_TABS.indexOf(cur)>-1) pane=wsPaneHtml_(cur);
   else if(SCH_TABS.indexOf(cur)>-1) pane=schPaneHtml_(cur);
   else if(ICP_TABS.indexOf(cur)>-1) pane=icpPaneHtml_(cur);

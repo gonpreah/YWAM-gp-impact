@@ -7854,3 +7854,38 @@ A quiet line under the staff on the Who's here page, when the campus has staff i
 | English | Draft Khmer |
 |---|---|
 | Not counted: the SR Ministries (Sry Noi, LTN, Ponlork Hope) · {n} staff | មិនរាប់បញ្ចូល៖ កិច្ចការបម្រើ SR (Sry Noi, LTN, Ponlork Hope) · បុគ្គលិក {n} នាក់ |
+
+## 169. Worship Hub on My Ministry (Dec 2026)
+Youth Education › Worship's own app sits in the first tab of its My Ministry page. These are the app's words around it;
+the hub's own words come with the hub (its own dictionary). "Worship Hub" is the tab's label — keep it short.
+
+| English | Khmer (draft) |
+|---|---|
+| Worship Hub | មជ្ឈមណ្ឌលថ្វាយបង្គំ |
+| Open Worship Hub on its own page | បើកមជ្ឈមណ្ឌលថ្វាយបង្គំនៅលើទំព័រដាច់ដោយឡែក |
+| Import songs from the old Worship Hub | នាំចូលចម្រៀងពីមជ្ឈមណ្ឌលថ្វាយបង្គំចាស់ |
+| The songs from the old Worship Hub were already brought in. | ចម្រៀងពីមជ្ឈមណ្ឌលថ្វាយបង្គំចាស់ត្រូវបាននាំចូលរួចហើយ។ |
+| Plans | ផែនការ |
+| Songs | ចម្រៀង |
+| Month review | ពិនិត្យប្រចាំខែ |
+| That file is not a Worship Hub song file. | ឯកសារនោះមិនមែនជាឯកសារចម្រៀងរបស់មជ្ឈមណ្ឌលថ្វាយបង្គំទេ។ |
+| Only Worship’s leaders can import songs. | មានតែអ្នកដឹកនាំក្រុមថ្វាយបង្គំប៉ុណ្ណោះដែលអាចនាំចូលចម្រៀងបាន។ |
+| Could not import the songs. | មិនអាចនាំចូលចម្រៀងបានទេ។ |
+| Added {n} songs and {c} chord charts | បានបន្ថែមចម្រៀង {n} និងតារាងអង្កត់ភ្លេង {c} |
+| {n} were already there | មាន {n} រួចហើយ |
+
+## 170. Worship-only accounts (Dec 2026)
+Someone on the worship team who isn't YWAM GP staff signs up from a Worship invite and sees Worship Hub only. "Worship team only" is a tag in Admin's account list (short); the long line is the sign-up page's banner.
+
+| English | Khmer (draft) |
+|---|---|
+| Worship team only | សម្រាប់តែក្រុមថ្វាយបង្គំ |
+| Worship team only — sees Worship Hub and nothing else; not counted as staff | សម្រាប់តែក្រុមថ្វាយបង្គំ — ឃើញតែមជ្ឈមណ្ឌលថ្វាយបង្គំ ហើយមិនរាប់ជាបុគ្គលិកទេ |
+| {name} invited you to the worship team at {campus}. Sign up and you’re in — you’ll see Worship Hub: the plans, the songs and your requests to serve. | {name} បានអញ្ជើញអ្នកចូលក្រុមថ្វាយបង្គំនៅ {campus}។ ចុះឈ្មោះ ហើយអ្នកអាចចូលបានភ្លាម — អ្នកនឹងឃើញមជ្ឈមណ្ឌលថ្វាយបង្គំ៖ ផែនការ ចម្រៀង និងសំណើឲ្យអ្នកបម្រើ។ |
+| Worship’s leader | អ្នកដឹកនាំក្រុមថ្វាយបង្គំ |
+| Invite someone to the worship team only | អញ្ជើញនរណាម្នាក់ចូលតែក្រុមថ្វាយបង្គំ |
+| Making the link… | កំពុងបង្កើតតំណ… |
+| Could not make the link. | មិនអាចបង្កើតតំណបានទេ។ |
+| Invite to the worship team only | អញ្ជើញចូលតែក្រុមថ្វាយបង្គំ |
+| Whoever signs up with this link joins the worship team and sees Worship Hub only — not the rest of the app, and they don’t count as staff. It works for 10 people over the next 14 days. | អ្នកណាដែលចុះឈ្មោះតាមតំណនេះ នឹងចូលក្រុមថ្វាយបង្គំ ហើយឃើញតែមជ្ឈមណ្ឌលថ្វាយបង្គំប៉ុណ្ណោះ — មិនឃើញផ្នែកផ្សេងទៀតនៃកម្មវិធី ហើយមិនរាប់ជាបុគ្គលិកទេ។ តំណនេះប្រើបានសម្រាប់មនុស្ស ១០ នាក់ ក្នុងរយៈពេល ១៤ ថ្ងៃខាងមុខ។ |
+| Worship team | ក្រុមថ្វាយបង្គំ |

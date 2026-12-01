@@ -968,6 +968,7 @@ function adminAccountsHtml_(){
     var status = x.archived ? '📦 '+t('Archived') : !x.active ? '⏳ '+t('Pending approval') : (x.isAdmin ? '🛡️ '+t('Admin') : '');
     var leadsN = (x.leads||[]).length;
     if(x.active && !x.archived && !x.google) status = (status?status+' · ':'')+'🔑 '+t('PIN only');
+    if(x.worshipOnly) status = (status?status+' · ':'')+'🎵 '+t('Worship team only');
     var summary = '@'+x.username+' · '+admWhere_(x)+(status?' · '+status:'')+
       (leadsN ? ' · 👑 '+x.leads.map(function(k){ return t(k.split('|')[1]||k); }).join(', ') : '');
     var mine = !!x.id && x.id===S.me.id;
@@ -1081,6 +1082,8 @@ function adminRowBodyHtml_(s){
       '<label class="f" style="display:flex;align-items:center;gap:8px;text-transform:none;letter-spacing:0;font-weight:400;font-size:13px;margin-top:8px">'+
         '<input type="checkbox" id="adm_kmrev"'+((d.kmReviewer!==undefined?d.kmReviewer:!!s.kmReviewer)?' checked':'')+'> 🇰🇭 '+esc(t('Khmer reviewer — checks the draft Khmer'))+'</label>'+
 
+      '<label class="f" style="display:flex;align-items:center;gap:8px;text-transform:none;letter-spacing:0;font-weight:400;font-size:13px;margin-top:8px">'+
+        '<input type="checkbox" id="adm_wsonly"'+((d.worshipOnly!==undefined?d.worshipOnly:!!s.worshipOnly)?' checked':'')+'> 🎵 '+esc(t('Worship team only — sees Worship Hub and nothing else; not counted as staff'))+'</label>'+
       '<label class="f" style="display:flex;align-items:center;gap:8px;text-transform:none;letter-spacing:0;font-weight:400;font-size:13px;margin-top:8px">'+
         '<input type="checkbox" id="adm_portalstaff"'+((d.portalStaff!==undefined?d.portalStaff:!!s.portalStaff)?' checked':'')+'> 🛂 '+esc(t('Portal staff — sees and works every application'))+'</label>'+
       '<label class="f" style="display:flex;align-items:center;gap:8px;text-transform:none;letter-spacing:0;font-weight:400;font-size:13px;margin-top:8px">'+
@@ -1930,6 +1933,7 @@ function bindAdmin(){
         ministries:[].map.call(document.querySelectorAll('[data-admmin]:checked'), function(c){ return c.getAttribute('data-admmin'); }),
         hr:!!(document.getElementById('adm_hr')||{}).checked,
         kmReviewer:!!(document.getElementById('adm_kmrev')||{}).checked,
+        worshipOnly:!!(document.getElementById('adm_wsonly')||{}).checked,
         portalStaff:!!(document.getElementById('adm_portalstaff')||{}).checked,
         portalAdmin:!!(document.getElementById('adm_portaladmin')||{}).checked
       };

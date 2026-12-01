@@ -3812,7 +3812,34 @@ phones to take a photo of the student … they fill out the tests on paper … t
   get… handler, so `demoCall` refuses it); applicants are walled out (test-applicant-walls). Tests use made-up names.
 - tests/test-school.mjs (server, 69), tests/test-school-ui.mjs (browser, 39). Khmer: docs/khmer-needed.md §139. sw.js SHELL v30 (v31 with Intercession).
 
+## Worship Hub replaces the rota on My Ministry (teams/35-worshiphub.js, Dec 2026)
+The worship team's own app (Worship Hub, a claude.ai artifact app) is My Ministry → GP Music, in place of the rota tool below
+(its code, server and saved data are left in place, unshown: no ☰ "GP Music rota", no My Home rota line, no rota reminders —
+`S.worship` is set null in applyBoot). **public/worship.html is built, never edited**: `node scripts/build-worship-page.mjs`
+writes it from `docs/drafts/worship-hub.html` (the hub's own source) through string patches (`swap`, which throws when the
+hub's text moves); `public/worship-shim.js` hands it `GP_CLAUDE.use('db'|'user')`, a store kept on our server.
+- **Tabs**: Plans · Songs · Admin (Worship's leaders; the hub's Month review page) · Requests (n) while someone waits on an
+  answer — the hub's own pages (`whTabs_`, keys `whplans`/`whsongs`/`whreview`/`whsignup`, not mmSimple_). The hub sits in ONE
+  iframe laid over `#wsHubSlot` and never reloads on a redraw; inside the app (`&apptabs=1`) its own header is hidden.
+  The two talk by postMessage (`'*'`, each side checks `e.source`): the hub says its pages and where it is (`{gpWs:'nav'}`) and
+  its height (`{gpWs:'h'}`); the app says where to go (`{gpWs:'go'}`) and which part of the frame is on screen
+  (`{gpWs:'view', top, h}` → `--vt`/`--vh`, which the hub's sticky and fixed parts use). **One page, one scroll**: the frame is
+  as tall as the hub, so nothing in the hub may size itself in `vh` inside the app (the build's CSS overrides).
+- **Admin tab**: Month review (who is off, times scheduled, nobody scheduled), Import songs from the old Worship Hub (once per
+  campus — `whubImported:<campus>`, the boot's `whubImported`), Invite someone to the worship team only (`whubInvite`).
+- **Server** ("Worship Hub" in api.js): `whub:<campus>:<path>` docs (app/state, people/, requests/, responses/, photos/,
+  charts/, filechunks/) and `whubIdx:<campus>`; `whubLoad` / `whubSet` / `whubDel` / `whubImport` / `whubInvite`. Who:
+  `canWhub_` (Worship's people) to open; `whubLead_` (its leaders, the Youth Education director, admins) to change anything;
+  members write their own people/ and responses/ only; the week's or event's worship leader builds that plan's run sheet
+  (`whubLeaderSave_`); chord charts are the leaders' alone. Approved time off (`whubAway_`) blocks asking someone to serve.
+- **Worship-only accounts** (`worshipOnly` on the staff record, from a worship invite or an admin's tick): `isApplicant_` is
+  true for them (off every staff list), `verifyStaff_` lets them reach only `WORSHIP_ONLY_FNS`; the page is the hub, the
+  language and Log out (`wsOnlyHtml_`), the hub's own links shown.
+- Never commit the team's songs, charts or lyrics (public repo): the preview's copy lives in `previews/` (git-ignored).
+- tests/test-worship-hub.mjs (server). Khmer: docs/khmer-needed.md §169, §170.
+
 ## Worship: the week's rota (teams/26-worship.js, Nov 2026, Uriah)
+**Replaced on My Ministry by Worship Hub (Dec 2026, above); kept for its data.**
 "Every Monday morning they do worship, Monday night they do worship, and usually for Wednesday morning intercession there's
 a worship team, and then Thursday night there's a worship team. So they need to every week have those 4 worship things filled
 out." Youth Education › Worship, both campuses. Uriah will send more about the ministry (someone designed an app for them) —
