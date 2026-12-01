@@ -2073,14 +2073,14 @@ var SUP_STATUS_LABEL={ toask:'To ask', asked:'Asked', giving:'Giving', paused:'P
 var SUP_FREQ_LABEL={ month:'a month', year:'a year', once:'once' };
 function supLoad_(){
   if(S.supLoading) return; S.supLoading=true;
-  run('getMySupport',[S.auth.user,S.auth.pin],function(d){ S.supLoading=false; if(d && d.ok){ S.sup=d; S.supSum=d.summary; } else S.supErr=t('Could not load'); if(S.view==='support') render(); },
-    function(){ S.supLoading=false; S.supErr=t('Could not load'); if(S.view==='support') render(); });
+  run('getMySupport',[S.auth.user,S.auth.pin],function(d){ S.supLoading=false; if(d && d.ok){ S.sup=d; S.supSum=d.summary; } else S.supErr=t('Could not load'); if(S.view==='support' || S.view==='finance') render(); },
+    function(){ S.supLoading=false; S.supErr=t('Could not load'); if(S.view==='support' || S.view==='finance') render(); });
 }
 function supSave_(next, msg){
   S.supBusy=true;
   run('saveMySupport',[S.auth.user,S.auth.pin,next],function(d){
     S.supBusy=false;
-    if(d && d.ok){ S.sup=d; S.supSum=d.summary; S.supEdit=null; S.supGEdit=null; render(); if(msg) showMsg(msg); }
+    if(d && d.ok){ S.sup=d; S.supSum=d.summary; if(S.mf) S.mf.support=d.support; S.supEdit=null; S.supGEdit=null; render(); if(msg) showMsg(msg); }
     else { render(); showMsg(t('Could not save')); }
   });
 }
@@ -2135,8 +2135,8 @@ function supShareRun_(fn, args, msg){
     else { render(); showMsg(d && d.err==='they_share' ? t('They already share a tracker with someone else.') : d && d.err==='already_shared' ? t('You already share your tracker.') : t('Could not save')); }
   }, function(){ S.supBusy=false; showMsg(t('No connection — try again when you’re back online.')); });
 }
-function supportHtml_(){
-  var h='<button class="linkbtn" id="supBack" style="text-align:left;text-decoration:none;padding-left:0">← '+esc(t('My Home'))+'</button>'+
+function supportHtml_(inFin){   // inFin: the Support tab of My finances (34-myfinance.js), which has its own heading and back link
+  var h=inFin ? '' : '<button class="linkbtn" id="supBack" style="text-align:left;text-decoration:none;padding-left:0">← '+esc(t('My Home'))+'</button>'+
     '<h2>💰 '+esc(t('Support raising'))+'</h2>';
   if(!S.sup){ supLoad_(); return h+'<p class="sub">'+esc(t('Your ministry partners, who you support each month, and what you are trusting God for. Only you see these lists.'))+'</p><div class="card"><p class="sub" style="margin:0">'+esc(S.supErr||t('Loading…'))+'</p></div>'; }
   var shr=S.sup.share||{ state:'none' };
@@ -2298,7 +2298,7 @@ function supReadFile_(file){
 function bindSupport_(){
   var tile=document.getElementById('supTile');
   if(tile) tile.onclick=function(){ gpTap(); S.sup=null; S.supErr=''; S.supEdit=null; S.supGEdit=null; S.view='support'; render(); window.scrollTo(0,0); };
-  if(S.view!=='support' || !S.sup) { var bk0=document.getElementById('supBack'); if(bk0) bk0.onclick=function(){ S.view='week'; render(); }; return; }
+  if(!(S.view==='support' || (S.view==='finance' && S.mfTab==='support')) || !S.sup) { var bk0=document.getElementById('supBack'); if(bk0) bk0.onclick=function(){ S.view='week'; render(); }; return; }
   var sup=S.sup.support;
   var copy=function(){ var c=JSON.parse(JSON.stringify(sup)); c.giving=c.giving||[]; return c; };
   var on=function(id, fn){ var el=document.getElementById(id); if(el) el.onclick=fn; };

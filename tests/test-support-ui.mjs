@@ -118,8 +118,9 @@ const call = async (fn, args) => {
 /* ---------- 2. the page ---------- */
 {
   const { ctx, page } = await open('kanha');
-  ok('Support raising is in ☰ (and a quick app), no longer a tile on My Home', !(await page.$('#supTile')) && await page.evaluate(() => { S.menuOpen = true; renderMenu(); return !!document.querySelector('#menuRoot [data-menu-item="support"]'); }));
-  await page.click('#menuRoot [data-menu-item="support"]'); await page.waitForTimeout(800);
+  ok('Support raising lives in My finances: ☰ and a quick app on My Home (Dec 2026)', !(await page.$('#supTile')) && !!(await page.$('#qaBar [data-qago="finance"]')) && await page.evaluate(() => { S.menuOpen = true; renderMenu(); return !!document.querySelector('#menuRoot [data-menu-item="finance"]'); }));
+  await page.click('#menuRoot [data-menu-item="finance"]'); await page.waitForTimeout(800);
+  await page.click('[data-mftab="support"]'); await page.waitForTimeout(400);
   let txt = await main(page);
   ok('the page: goal, pledged, the partners', /\$600 a month pledged/.test(txt) && /Grace Church/.test(txt) && /Pastor Lee/.test(txt) && /50%/.test(txt));
   await page.screenshot({ path: OUT + '/support.png', fullPage: true });
