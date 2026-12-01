@@ -1352,6 +1352,9 @@ function renderNotifPanel(){
   document.querySelectorAll('#notifRoot [data-jumpgoals]').forEach(function(b){
     b.onclick=function(){ gpTap(); S.bellOpen=false; S.view='week'; render(); };
   });
+  document.querySelectorAll('#notifRoot [data-gop360]').forEach(function(b){
+    b.onclick=function(){ gpTap(); S.bellOpen=false; renderNotifPanel(); S.view='p360'; S.p3Sub='home'; S.p3=null; render(); window.scrollTo(0,0); };
+  });
   document.querySelectorAll('#notifRoot [data-libgo]').forEach(function(b){
     b.onclick=function(){ gpTap(); var id=b.getAttribute('data-libgo'); S.bellOpen=false; renderNotifPanel(); libOpen_(); if(id){ S.libBook=id; render(); } };
   });

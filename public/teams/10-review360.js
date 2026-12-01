@@ -338,6 +338,15 @@ function p3TileHtml_(){
   return homeTile_('p3Tile', '🪞', t('360 reviews'), (G.asked || G.reviewDue ? '<b class="p3TileDue">' : '')+esc(sub)+(G.asked || G.reviewDue ? '</b>' : ''));
 }
 
+/* the bell: feedback waiting on you, or your plan's review due (Dec 2026 — About me, where the tile said so, left My Home) */
+function p3NotifItems_(){
+  var G=S.p3Glance; if(!G || S.student || S.board) return [];
+  var btn='<button class="linkbtn" style="width:auto;margin:0;padding:6px 10px" data-gop360="1">'+esc(t('Open'))+'</button>';
+  var out=[];
+  if(G.asked) out.push({ when:todayStr(), text:'🪞 '+gpT(G.asked===1 ? '1 waiting for your feedback' : '{n} waiting for your feedback',{n:G.asked})+' · '+t('360 reviews'), actions:btn });
+  else if(G.reviewDue) out.push({ when:todayStr(), text:'🪞 '+gpT('Your plan’s {q} review is due',{q:p3QName_(G.quarter)}), actions:btn });
+  return out;
+}
 function bindP360_(){
   var tile=document.getElementById('p3Tile');
   if(tile) tile.onclick=function(){ gpTap(); S.view='p360'; S.p3Sub='home'; S.p3=null; render(); window.scrollTo(0,0); };
