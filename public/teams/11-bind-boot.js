@@ -732,6 +732,7 @@ function bindHome(){
   });
   var hpo=document.getElementById('habitPastOpen');
   if(hpo) hpo.onclick=function(){ gpTap(); var d=new Date(); d.setDate(d.getDate()-1); S.habitPast=fmtD(d); render(); };
+  ['habSheetX', 'habSheetScrim', 'habSheetDone'].forEach(function(id){ var el=document.getElementById(id); if(el) el.onclick=function(){ gpTap(); habitSheetClose_(); }; });
   var hpc=document.getElementById('habitPastClose');
   if(hpc) hpc.onclick=function(){ S.habitPast=null; render(); };
   document.querySelectorAll('[data-habitday]').forEach(function(b){
@@ -744,7 +745,7 @@ function bindHome(){
   var hlm=document.getElementById('habitLoadMore');
   if(hlm) hlm.onclick=function(){ S.habitMore=!S.habitMore; render(); };
   var sh=document.getElementById('saveHabits');
-  if(sh) sh.onclick=function(){ S.habitEdit=false; S.habitNew=null; pushHabits(); };
+  if(sh) sh.onclick=function(){ S.habitEdit=false; S.habitNew=null; S.habitSnap=null; pushHabits(); };
   document.querySelectorAll('[data-hpick]').forEach(function(b){
     b.onclick=function(){
       var id=b.getAttribute('data-hpick');

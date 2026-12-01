@@ -7897,3 +7897,4 @@ The habit tracker sits in My Home's dark card now; a small link under the tiles 
 | English | Khmer (draft) |
 |---|---|
 | Forgot one? | ភ្លេចចុច? |
+| Other days | ថ្ងៃផ្សេងទៀត |

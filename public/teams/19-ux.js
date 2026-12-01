@@ -438,11 +438,10 @@ function habitsDashRowHtml_(){
 function dashHabitGo_(what){
   gpTap();
   if(what==='past'){ var d=new Date(); d.setDate(d.getDate()-1); S.habitPast=fmtD(d); }
-  else if(what==='edit'){ S.habitEdit=true; S.habitNew=null; }
+  else if(what==='edit'){ S.habitEdit=true; S.habitNew=null; S.habitSnap=JSON.parse(JSON.stringify(myHabits())); }
   else if(what==='streaks') S.habitMore=true;
   else if(what==='rest') S.habitShowRest=true;
-  render();
-  setTimeout(function(){ var a=document.getElementById('homeHabits'); if(a && a.scrollIntoView) a.scrollIntoView({ behavior:'smooth', block:'start' }); }, 30);
+  render();   // the part opens in a pop-up (habitSheetHtml_), so the page stays where it is
 }
 
 /* ---- the card ---- */

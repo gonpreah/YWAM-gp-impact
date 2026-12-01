@@ -2239,9 +2239,11 @@ tests/test-bottom-bar.mjs §3.
 ## My Home — the layout (reorganised Oct 2026)
 **Shorter, Dec 2026 (Andrew: "trying to keep the my home short and not too much scrolling")** — this replaces the notes
 below where they differ:
-- My Home is the dark card, Weekly Goals and 📅 Coming up — nothing else (`homeHtml`). The full Habits card shows under
-  the card only while one of its panels is open (choosing habits, an earlier day, streaks, the other days —
-  `#homeHabits`), and goes when it is closed.
+- My Home is the dark card, Weekly Goals and 📅 Coming up — nothing else (`homeHtml`). The habit row's links open their
+  part in a **pop-up** (Andrew, Dec 2026: "a pop up … to edit and save. And you can exit out of it";
+  `habitSheetHtml_` in 04-ministry-strengths.js, `#habSheet` over `#habSheetScrim`): choosing habits (its own Done saves),
+  an earlier day, streaks, the other days. ✕ (`#habSheetX`), a tap outside or Done (`#habSheetDone`) closes it
+  (`habitSheetClose_`); closing the picker without Done puts the habits back as they were (`S.habitSnap`).
 - **The habit tracker is a row of the card** (`row:habits`, `habitsDashRowHtml_` in 19-ux.js, `.dashHabits#sec-habits`):
   today's tiles (`.dhBtn[data-habit]`, the same tick handler), "n of N done", and small links
   `[data-dashhabit="past|rest|streaks|edit"]` (Forgot one? · n more on other days · Streaks · Choose) that open the
