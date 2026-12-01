@@ -1011,7 +1011,7 @@ function homeHtml(){
      in the dashboard card (habitsDashRowHtml_, 19-ux.js) — the full Habits card shows here only while one of its
      panels is open (choosing habits, an earlier day, streaks, the others); Annual goals, Mentorship and About me are
      in ☰. */
-  if(S.habitEdit || S.habitPast || S.habitMore || S.habitShowRest) h += '<span id="homeHabits" class="homeAnchor"></span>'+habitsCardHtml();
+  h += habitSheetHtml_();   // Forgot one? / Choose / Streaks / the other days: a pop-up over My Home (Dec 2026, Andrew)
   h += goalsCardHtml(goalsViewWeek());
   h += calHomeCardHtml_();   // 📅 Coming up: the campus's Google Calendar, the next seven days
   return h;
@@ -1138,6 +1138,33 @@ function gpConfetti(el){
   } catch(e){}
 }
 
+/* the dashboard row's links open their part in a pop-up, with ✕ to close (Dec 2026, Andrew: "just have a pop up come up
+   to edit and save. And you can exit out of it instead of showing up below") */
+function habitSheetHtml_(){
+  var title, body;
+  if(S.habitEdit){ title='⚙️ '+t('Choose my habits'); body=habitPickerHtml_(myHabits()); }
+  else if(S.habitPast){ title='📅 '+t('Mark an earlier day'); body=habitPastHtml_(); }
+  else if(S.habitMore){ title='🔥 '+t('Streaks'); body=streaksHtml() || '<p class="sub">'+esc(t('Nothing logged yet'))+'</p>'; }
+  else if(S.habitShowRest){
+    var rest=myHabits().filter(function(hb){ return !habitDue(hb, new Date()); });
+    title=t('Other days');
+    body='<div class="habitRestList">'+rest.map(function(hb){
+      var meta=habitMeta(hb);
+      return '<div class="habitRestRow"><span>'+esc(meta.icon)+' '+esc(t(meta.label))+'</span><span class="pmeta">'+esc(habitScheduleLabel(hb))+'</span></div>';
+    }).join('')+'</div>';
+  }
+  else return '';
+  return '<div class="scrim" id="habSheetScrim"></div><div class="gtSheet habSheet" id="habSheet" role="dialog" aria-modal="true" aria-label="'+esc(title)+'">'+
+    '<div class="habSheetHead"><b>'+esc(title)+'</b><button class="habSheetX" id="habSheetX" aria-label="'+esc(t('Close'))+'">✕</button></div>'+
+    '<div class="habSheetBody">'+body+'</div>'+
+    (S.habitEdit ? '' : '<button class="btn" id="habSheetDone">'+esc(t('Done'))+'</button>')+'</div>';   // the picker has its own Done, which saves
+}
+/* ✕ or a tap outside: close without saving — a habit list being chosen goes back to how it was */
+function habitSheetClose_(){
+  if(S.habitEdit && S.habitSnap) S.habits=S.habitSnap;
+  S.habitEdit=false; S.habitNew=null; S.habitSnap=null; S.habitPast=null; S.habitMore=false; S.habitShowRest=false;
+  render();
+}
 function habitsCardHtml(){
   var today=todayStr();
   var log=logForDate(today);
