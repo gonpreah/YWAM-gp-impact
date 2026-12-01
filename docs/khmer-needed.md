@@ -7721,7 +7721,134 @@ HR's Students tab, and the small line under each ☰ item that admins see.
 | People in the app | មនុស្សនៅក្នុងកម្មវិធី |
 | The people on our base: staff and their contracts, everyone on their way in, and our students. | មនុស្សនៅមូលដ្ឋានរបស់យើង៖ បុគ្គលិក និងកិច្ចសន្យារបស់ពួកគេ អ្នកដែលកំពុងមក និងសិស្សរបស់យើង។ |
 
-## 167. Who's here: the SR Ministries aren't counted (Dec 2026)
+## 167. My finances — support, who gave, a budget, and paying the base (Dec 2026)
+
+The 💰 Finance quick app on My Home and its page (teams/34-myfinance.js). Money words matter here: "owed to the base" is the staff fees a person still owes; check the ABA steps read naturally.
+
+- Type an amount more than 0.
+- Pick a day in the last year, not in the future.
+- You have 10 payments waiting for the office already.
+- An account number has only digits, spaces and dashes.
+- The payment link must start with https://
+- That picture is too big — try a smaller one.
+- My finances
+- Only you and {name} see this page.
+- Only you see this page.
+- Owed to the base
+- The finance office hasn’t put balances in yet.
+- Tap to pay the base
+- Nothing owed ✓
+- Support in {month}
+- of {money} expected · {a} gave, {b} not yet
+- Mark who gave this month
+- {a} in · {b} out · plan {c} out
+- Make a simple budget
+- ${n} a month
+- {pct}% of your goal
+- {n} giving
+- Pay the base {money}
+- Support, month by month
+- The light bar is what your giving partners pledge; the dark bar is what came in.
+- of {money} expected
+- gave
+- Your giving partners show here. Add them on the Support tab and mark them “Giving”.
+- Go to Support
+- Type what each partner gave this month, or tap ✓ for the amount they pledged.
+- pledged {money}
+- {name} gave {money}
+- What {name} gave
+- Someone not on your list gave? Add them on the Support tab first.
+- Your plan: {a} in, {b} out a month.
+- You plan to spend more than comes in.
+- plan {money}
+- {name} this month
+- Plan
+- Support from your partners
+- Add spending
+- You owe the base {money} — put it in your plan.
+- Start with the usual lines
+- Tap a line’s name to change its plan or take it off. Type what really came in or went out each month.
+- e.g. Part-time work
+- e.g. Food
+- Plan a month (US$)
+- Take it off
+- From the finance office’s report as of {date}.
+- From the finance office’s last report.
+- A payment shows here once the office records it.
+- If that looks wrong, ask the finance office.
+- The finance office hasn’t added how to pay yet. Ask them, or pay at the office.
+- Pay the base
+- Pay with ABA
+- ABA account
+- The base’s KHQR code
+- Save the QR picture
+- In ABA Mobile: Scan → the picture icon → choose the saved QR.
+- Tell the office you paid
+- How much (US$)
+- The day you paid
+- Cash at the office
+- Another way
+- Reference or note (optional)
+- e.g. the ABA transaction number
+- Send to the office
+- I’ve paid — tell the office
+- Payments you told the office about
+- Recorded by {name}
+- Waiting for the office
+- Take back
+- For the finance office
+- Payments staff told us about
+- Recorded ✓
+- Mark recorded
+- Nothing yet.
+- Change how staff pay
+- Set up how staff pay the base
+- How staff pay the base
+- Account name
+- ABA account number
+- ABA payment link (optional)
+- In ABA Mobile, a payment link (or “Pay me” link) opens the app straight to the base’s account.
+- KHQR picture (optional)
+- Take the picture off
+- A note for staff (optional)
+- e.g. Put your name in the remark.
+- Last changed by {name}
+- Take this line off your budget?
+- Sent — the office will record it.
+- Take this back?
+- Picture ready — tap Save.
+- Support
+- Who gave
+- 1 month
+- 2 months
+- 3 months
+- Over 3 months
+- Rent and housing
+- Phone and internet
+- Staff fees to the base
+- Giving and tithe
+- Savings
+- Other income
+- (Updates tab: the ministry's scorecard and an update for supporters)
+- Your ministry’s numbers show here once you are in a ministry.
+- My ministry in {month}
+- From your ministry’s Scorecard. Tick the numbers to put in your update.
+- No numbers in for {month} yet — they come from your ministry’s Scorecard.
+- An update for your supporters
+- What happened this month? A story, a name, a moment (optional)
+- e.g. Sokha came to Jesus at our Friday youth night.
+- What can they pray for? (optional)
+- Your update — change anything you like
+- Start again from the numbers
+- Ministry update — {month}
+- Keep this update
+- Updates you kept
+- No numbers in yet this month — they come from your ministry’s Scorecard.
+- Write an update for your supporters
+- Kept — find it under “Updates you kept”.
+- Delete this update?
+
+## 168. Who's here: the SR Ministries aren't counted (Dec 2026)
 A quiet line under the staff on the Who's here page, when the campus has staff in Sry Noi, LTN or Ponlork School. The ministry names stay in Latin letters.
 
 | English | Draft Khmer |

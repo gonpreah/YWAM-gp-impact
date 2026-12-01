@@ -12,7 +12,7 @@ var FIND_WORDS={ asktech:'fix broken repair maintenance technical leak light fan
   library:'books read reading summaries', sched:'cooking chores kitchen duty rota', hosp:'rooms beds bookings guests', students:'dts school', portal:'applications applicants teams',
   hr:'contracts candidates human resources', admin:'accounts approvals settings', kmreview:'translation', khmer:'language vocabulary english flashcards',
   'tab:week':'home goals habits', 'tab:ministry':'scorecard rocks numbers kpis okrs metrics priorities goals', 'tab:team':'directory people staff structure', 'tab:health':'check-in checkin weekly', 'tab:profile':'settings photo pin password reminders appearance dark',
-  mycontract:'contract papers sign legal', mentor:'mentorship mentor mentee one-on-one 1-on-1', goals:'annual goals smart tasks', support:'support raising partners donors fundraising', whoshere:'on campus who is here' };
+  mycontract:'contract papers sign legal', mentor:'mentorship mentor mentee one-on-one 1-on-1', goals:'annual goals smart tasks', finance:'money support raising partners donors fundraising budget fees staff fees pay aba base owe debt who gave', whoshere:'on campus who is here' };
 function gpFindPages_(){
   var out=[], seen={};
   var push=function(id, label, icon, go){ if(seen[id]) return; seen[id]=1; out.push({ kind:'page', id:id, label:label, icon:icon||'', words:FIND_WORDS[id]||'', go:go }); };
@@ -33,7 +33,6 @@ function gpFindPages_(){
     v('mycontract', t('My contract'), '📄', '', function(){ openMyContract_(); });
     v('mentor', t('Mentorship'), '🤝', 'mentor');
     v('goals', t('Goals & Tasks'), '🎯', 'goals');
-    v('support', t('Support raising'), '💰', 'support');
     v('intercession', t('Wednesday intercession'), '🙏', '', function(){ icpOpen_('wed'); });
     v('whoshere', t('Who’s here'), '🏠', '', function(){ S.whosFrom='week'; S.view='whoshere'; render(); window.scrollTo(0,0); whosHereLoad_(true); });
   }
@@ -285,7 +284,8 @@ function gpBannerOpen_(){
      (`dashSwallow_`), and the tap that ends a hold never opens what was held.
    - Saved with `saveDashLayout` (`{apps, widgets, rows}`, on the staff record; the apps also as `quickApps`) a moment
      after each change (`dashSoon_`), and at once on Done. */
-var QA_DEFAULT=['caltasks','library','khmer','leave'], QA_MAX=10, QA_HOLD_MS=450, DASH_HOLD_MS=450;
+// Dec 2026: 💰 Finance (My finances, 34-myfinance.js) came with the card, first.
+var QA_DEFAULT=['finance','caltasks','library','khmer','leave'], QA_MAX=10, QA_HOLD_MS=450, DASH_HOLD_MS=450;
 var QA_SKIP={ applogout:1, boardlogout:1, stuexit:1, openapp:1, stuportal:1, guestreg:1, guestlogin:1 };
 var DASH_LOCKED_APPS=QA_DEFAULT;
 var DASH_W_LOCKED=['goals','habits','health','tasks'];
@@ -294,7 +294,7 @@ var DASH_ROWS=['sched','base'];          // the rows that come with the card
 var DASH_ROW_EXTRA=['reading'];          // a row someone can add (Nov 2026: the book suggestions became notes; the reading row is off unless added)
 var DASH_W_MAX=8;
 /* the bar's own short names, so a name fits under its icon (the menu's full name is the button's label for a screen reader) */
-var QA_SHORT={ caltasks:'Calendar', khmer:'Language', leave:'Leave', mycontract:'My contract', whoshere:'Who’s here', goals:'Goals', mentor:'Mentor', p360:'360 reviews' };
+var QA_SHORT={ finance:'Finance', caltasks:'Calendar', khmer:'Language', leave:'Leave', mycontract:'My contract', whoshere:'Who’s here', goals:'Goals', mentor:'Mentor', p360:'360 reviews' };
 function qaName_(p){ return QA_SHORT[p.id] ? t(QA_SHORT[p.id]) : p.label; }
 function qaOn_(){ return !!(S.me && S.auth && S.auth.user && !S.guest && !S.student && !S.board && !S.stuPreview); }
 function qaCatalog_(){
@@ -309,7 +309,8 @@ function dashUniq_(a){ return (a||[]).filter(function(x, i, arr){ return typeof 
 /* the person's order, with everything that came with the card put back if it is missing */
 function dashLayout_(){
   var L=(S.me && S.me.dashLayout) || {};
-  var apps=dashUniq_(Array.isArray(L.apps) ? L.apps : (Array.isArray(S.me.quickApps) ? S.me.quickApps : QA_DEFAULT));
+  var apps=dashUniq_((Array.isArray(L.apps) ? L.apps : (Array.isArray(S.me.quickApps) ? S.me.quickApps : QA_DEFAULT)).map(function(id){ return id==='support' ? 'finance' : id; }));
+  if(apps.indexOf('finance')<0) apps.unshift('finance');   // My finances came with the card in Dec 2026: first, for a layout saved before
   DASH_LOCKED_APPS.forEach(function(id){ if(apps.indexOf(id)<0) apps.push(id); });
   var widgets=dashUniq_(Array.isArray(L.widgets) ? L.widgets : DASH_W_LOCKED).filter(function(id){ return DASH_W_LOCKED.indexOf(id)>-1 || DASH_W_EXTRA.indexOf(id)>-1; });
   DASH_W_LOCKED.forEach(function(id){ if(widgets.indexOf(id)<0) widgets.push(id); });
