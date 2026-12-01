@@ -55,7 +55,7 @@ Netlify iframe "shell" — that setup is retired; see git history if you need it
   (personality, Library, papers, guest, YWAM GP & the board, report, first 30 days, prayer,
   support raising, reminders, Khmer review) · `04-ministry-strengths.js` · `05-admin-hr.js` ·
   `06-numbers-contract.js` · `07-health-leave.js` · `08-team-profile.js` · `09-finance.js`
-  (the finance tool) · `10-review360.js` (360 reviews) · `11-bind-boot.js` (bind() and starting the app); later ones (12-tasks … 33-pip) load before 11. `finance.js` (public/,
+  (the finance tool) · `10-review360.js` (360 reviews) · `11-bind-boot.js` (bind() and starting the app); later ones (12-tasks … 34-myfinance) load before 11. `finance.js` (public/,
   shared like taxonomy.js) reads the reports; `vendor/pdfjs/` is pdf.js, loaded on demand. **One global scope**, exactly as when it was one inline
   script: any function may call any other, but code that RUNS while a file loads (not
   inside a function) may only use what that file or an earlier one defines. Add new code to
@@ -4682,6 +4682,38 @@ inferred from volunteer counts.
 - **Language** needed nothing new: the "Language study" habit tile streaks, the weekly
   check-in has language hours, and the 1-on-1 check-in rates language 1–5.
 - tests/test-support-ui.mjs (and the tracker parser in test-finance-parse.mjs).
+
+## My finances (☰ and the 💰 Finance quick app on My Home; teams/34-myfinance.js, Dec 2026, Uriah)
+"Make one of the main buttons on the home dashboard … a finance one, and put the support tracker in there … a place where they
+can pay the base for their staff fees, and also how much they owe, and they can see who gave them support each month … a
+personal budget … easy click here to pay the base, where it'll go to … ABA."
+- **Where**: `finance` is the first locked quick app (`QA_DEFAULT`; a layout saved before gets it put first, and an old
+  `support` quick app becomes it, `dashLayout_`) and a ☰ item (it replaced "Support raising"; `MENU_WHO.finance`). One page,
+  `S.view='finance'`, tabs `S.mfTab` (`[data-mftab]`): **Overview** (tiles `#mfOwedTile` / `#mfGaveTile` / `#mfBudTile` /
+  `#mfSupTile`, `#mfPayNow`, six months of support `#mfStrip`) · **Support** (the support raising page as it was,
+  `supportHtml_(true)`, every id unchanged) · **Who gave** (`mfGaveHtml_`: a month picker `#mfPrevM` / `#mfNextM` / `#mfThisM`,
+  each giving partner with ✓ their pledge `[data-mfgave]` or a typed amount `[data-mfrcv]`, not-yet first) · **Budget**
+  (`mfBudgetHtml_`: support that came in counts as income, your own lines planned a month and typed per month `[data-mfact]`,
+  "Left", ✨ the usual lines `MF_STARTER`) · **Pay the base** (`mfBaseHtml_`). `?view=support` (the couple's push) opens the
+  Support tab, `?view=finance&tab=base` a tab. One `getMyFinance` call per open.
+- **Who gave and the budget ride on the support record** (`cleanSupport_`: `received` = {'YYYY-MM': {partnerId: amount}},
+  `budget` = {lines: [{id, kind in|out, name, amount}], actual: {'YYYY-MM': {lineId: amount}}}, 36 months, `mfMonthMap_` /
+  `mfBudget_`), saved with `saveMySupport` — so a husband and wife who share the tracker share them (`supMerge_` joins them),
+  and they are as private as the partners: only `getMyFinance` / `getMySupport` for the person send them.
+- **What is owed is the finance office's own**: the A/R Ageing report in the finance tool (`fin2:<campus>.state.debt.people`,
+  each name linked there to a `staffId`). `mfOwed_` reads only the rows linked to this person — and their husband or wife
+  while they share the tracker — with the report's "as of" day and the five age buckets; no report → "hasn't put balances in
+  yet", never $0. Nothing here changes a balance: the next report does.
+- **Pay the base**: the office (`finCanEdit_`) sets the base's ABA account name and number, the payment link ABA gives (https
+  only, opened in ABA Mobile), a KHQR picture (shrunk on the phone, ≤400 KB) and a note — `basePaySave`, blob
+  `basePay:<campus>`.settings. Staff see **Pay with ABA** (`#mfAbaLink`), the account with Copy, the QR with Save, the note.
+  **I've paid — tell the office** (`#mfPaidOpen` → `basePayReport` {amount, date (last year, not ahead), how aba|cash|other,
+  ref}, 10 waiting each) pushes the Finances office (`basePaid`) and lists it as "Waiting for the office"; the person can take
+  a waiting one back (`basePayDelete`); the office sees its campus's reports under **For the finance office** on the same page
+  (`#mfOffice`, `[data-mfmark]` → `basePayMark`) and sets how to pay there (`#mfOfficeOpen`).
+- **Next** (Uriah: "we'll eventually build it out"): the budget is a first, simple one; one-off income lines, savings goals and
+  bringing the bank's statement in could follow.
+- tests/test-my-finance.mjs (server and page). Khmer: docs/khmer-needed.md §167. sw.js SHELL v40.
 
 ## Your first 30 days (My Home, Oct 2026)
 - For someone whose account is under `F30_DAYS` (45) old (`created`, now in the boot's own

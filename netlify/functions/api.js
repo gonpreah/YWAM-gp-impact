@@ -6055,7 +6055,42 @@ function cleanSupport_(v) {
     return { id: supId_(g.id, gseen, 'g'), name: name, amount: supAmt_(g.amount), freq: SUP_FREQS.indexOf(g.freq) > -1 ? g.freq : 'month',
       channel: String(str_(g.channel, 40) || '').trim(), location: String(str_(g.location, 40) || '').trim(), note: String(str_(g.note, 300) || '') };
   }).filter(Boolean);
-  return { goal: goal == null ? 0 : Math.round(goal), partners: partners, giving: giving, mentorVisible: !!o.mentorVisible };
+  const pids = {}; partners.forEach(function (p) { pids[p.id] = 1; });
+  return { goal: goal == null ? 0 : Math.round(goal), partners: partners, giving: giving, mentorVisible: !!o.mentorVisible,
+    received: mfMonthMap_(o.received, pids), budget: mfBudget_(o.budget) };
+}
+/* ---------- My finances (Dec 2026, Uriah: "make … a finance tab … the support tracker … who gave them support each month …
+   a personal budget … money they owe to the base, and then easy click here to pay the base") ----------
+   Two more parts of the support record (so a husband and wife who share it share these too, and they are just as private):
+   received = {'YYYY-MM': {partnerId: amount}} — what each partner gave that month; budget = {lines: [{id, kind 'in'|'out',
+   name, amount (planned a month)}], actual: {'YYYY-MM': {lineId: amount}}}. 36 months of each are kept. */
+const MF_MONTHS = 36, MF_LINES = 40;
+function mfMonthOk_(k) { return /^\d{4}-(0[1-9]|1[0-2])$/.test(String(k)); }
+function mfMonthMap_(m, ids) {
+  const out = {};
+  if (!m || typeof m !== 'object' || Array.isArray(m)) return out;
+  Object.keys(m).filter(mfMonthOk_).sort().slice(-MF_MONTHS).forEach(function (k) {
+    const row = m[k]; if (!row || typeof row !== 'object' || Array.isArray(row)) return;
+    const r = {};
+    Object.keys(row).slice(0, 400).forEach(function (id) {
+      if (ids && !ids[id]) return;
+      const a = finiteNum_(row[id], 0, 1000000);
+      if (a != null && a > 0) r[id] = Math.round(a * 100) / 100;
+    });
+    if (Object.keys(r).length) out[k] = r;
+  });
+  return out;
+}
+function mfBudget_(b) {
+  b = b && typeof b === 'object' && !Array.isArray(b) ? b : {};
+  const seen = {}, ids = {};
+  const lines = (Array.isArray(b.lines) ? b.lines : []).slice(0, MF_LINES).map(function (l) {
+    const name = String(str_(l && l.name, 60) || '').trim();
+    if (!name) return null;
+    const id = supId_(l.id, seen, 'b'); ids[id] = 1;
+    return { id: id, kind: l.kind === 'in' ? 'in' : 'out', name: name, amount: supAmt_(l.amount) };
+  }).filter(Boolean);
+  return { lines: lines, actual: mfMonthMap_(b.actual, ids) };
 }
 /* What the person gives out a month — their own page only. */
 function supGivenMonthly_(s) {
@@ -6125,8 +6160,10 @@ function supMerge_(a, b) {
   const key = function (x) { return String(x.name || '').toLowerCase().trim() + '|' + String(x.channel || '').toLowerCase().trim(); };
   const add = function (list, more) { const seen = {}; list.forEach(function (x) { seen[key(x)] = 1; });
     return list.concat(more.filter(function (x) { if (seen[key(x)]) return false; seen[key(x)] = 1; return true; })); };
+  const rcv = JSON.parse(JSON.stringify(A.received || {}));   // the two months' gifts side by side (each partner keeps their own id)
+  Object.keys(Bs.received || {}).forEach(function (k) { rcv[k] = Object.assign({}, Bs.received[k], rcv[k] || {}); });
   return cleanSupport_({ goal: (A.goal || 0) + (Bs.goal || 0), partners: add(A.partners, Bs.partners), giving: add(A.giving, Bs.giving),
-    mentorVisible: A.mentorVisible || Bs.mentorVisible });
+    mentorVisible: A.mentorVisible || Bs.mentorVisible, received: rcv, budget: (A.budget && A.budget.lines.length) ? A.budget : Bs.budget });
 }
 async function supAnswer_(s) {
   const rows = await getStaff_(), me = rows.find(function (x) { return x.id === s.id; }) || s;
@@ -6195,6 +6232,139 @@ async function supportShareStop(username, pin) {
   });
   if (!r.ok) return r;
   return supAnswer_(s);
+}
+
+/* ---------- What I owe the base, and paying it (Dec 2026, Uriah) ----------
+   The balance is the finance office's own: the A/R Ageing report in the finance tool (fin2:<campus>.state.debt), each name
+   linked there to a staff member (staffId). getMyFinance reads only the rows linked to this person — and to a husband or wife
+   who shares the support tracker with them — never anyone else's. How to pay is the office's: `basePay:<campus>` =
+   {settings: {name, acct, link, qr, note, by, at}, reports: [...]} — the base's ABA account, the payment link ABA gives
+   (opened in ABA Mobile), a KHQR picture and a note. "I've paid" puts a report in for the office to record
+   ({id, staffId, name, amount, date, how, ref, at, done:{at, by, byName}|null}); it moves no money and no balance — the next
+   A/R Ageing report does. The office (finCanEdit_) sets how to pay and sees its campus's reports. */
+const MF_HOW = ['aba', 'cash', 'other'];
+const MF_REPORTS_MAX = 400, MF_OPEN_EACH = 10;
+function mfRound_(n) { return Math.round((Number(n) || 0) * 100) / 100; }
+async function mfOwed_(rows, me) {
+  const ids = [me.id], k = supLinkOf_(rows, me);
+  if (k && k.on) ids.push(k.other.id);
+  const out = { asOf: '', total: 0, people: [], report: false };
+  for (const id of ids) {
+    const who = rows.find(function (x) { return x.id === id; }); if (!who || CAMPUS_IDS_.indexOf(who.campus) < 0) continue;
+    const d = await readJSON(fin2Key_(who.campus), {}), D = d && d.state && d.state.debt;
+    if (!D || !Array.isArray(D.people)) continue;
+    out.report = true; if (id === me.id || !out.asOf) out.asOf = String(str_(D.asOf, 40) || '');
+    D.people.forEach(function (p) {
+      if (!p || typeof p !== 'object' || p.staffId !== id) return;
+      const b = (Array.isArray(p.b) ? p.b : []).slice(0, 5).map(mfRound_); while (b.length < 5) b.push(0);
+      const tot = Array.isArray(p.b) ? mfRound_(b.reduce(function (a, v) { return a + v; }, 0)) : mfRound_(p.tot);
+      out.people.push({ name: String(str_(p.n, 80) || ''), me: id === me.id, b: b, tot: tot });
+    });
+  }
+  out.total = mfRound_(out.people.reduce(function (a, p) { return a + p.tot; }, 0));
+  return out;
+}
+function mfPayOut_(st) {
+  st = st && typeof st === 'object' ? st : null;
+  if (!st || !(st.acct || st.link || st.qr)) return null;
+  return { name: st.name || '', acct: st.acct || '', link: st.link || '', qr: st.qr || '', note: st.note || '', at: st.at || '' };
+}
+function mfReportOut_(r) {
+  return { id: r.id, staffId: r.staffId, name: r.name || '', amount: r.amount, date: r.date, how: r.how, ref: r.ref || '', at: r.at,
+    done: r.done ? { at: r.done.at, byName: r.done.byName || '' } : null };
+}
+async function mfAnswer_(s) {
+  const base = await supAnswer_(s);
+  const rows = await getStaff_(), me = rows.find(function (x) { return x.id === s.id; }) || s;
+  const bp = await readJSON('basePay:' + me.campus, {});
+  const reps = Array.isArray(bp.reports) ? bp.reports : [];
+  const office = finCanEdit_(me) ? {
+    settings: bp.settings && typeof bp.settings === 'object' ? { name: bp.settings.name || '', acct: bp.settings.acct || '', link: bp.settings.link || '',
+      qr: bp.settings.qr || '', note: bp.settings.note || '', at: bp.settings.at || '', byName: bp.settings.byName || '' } : null,
+    reports: reps.filter(function (r) { return !r.done || Date.now() - Date.parse(r.done.at || 0) < 60 * 86400000; }).slice(-120).reverse().map(mfReportOut_),
+    campus: me.campus } : null;
+  return Object.assign(base, {
+    owed: await mfOwed_(rows, me),
+    pay: mfPayOut_(bp.settings),
+    myReports: reps.filter(function (r) { return r.staffId === me.id; }).slice(-20).reverse().map(mfReportOut_),
+    office: office });
+}
+async function getMyFinance(username, pin) {
+  const s = await verifyStaff_(username, pin);
+  if (!s) return { ok: false };
+  return mfAnswer_(s);
+}
+function mfLink_(v) {
+  v = String(v == null ? '' : v).trim().slice(0, 400);
+  if (!v) return '';
+  try { const u = new URL(v); return u.protocol === 'https:' ? u.toString() : null; } catch (e) { return null; }
+}
+async function basePaySave(username, pin, p) {
+  const s = await verifyStaff_(username, pin);
+  if (!s) return { ok: false };
+  if (!finCanEdit_(s)) return { ok: false, err: 'not_authorized' };
+  p = p && typeof p === 'object' ? p : {};
+  const acct = String(str_(p.acct, 40) || '').trim();
+  if (acct && !/^[0-9][0-9 \-]{3,39}$/.test(acct)) return { ok: false, err: 'bad_account' };
+  const link = mfLink_(p.link);
+  if (link === null) return { ok: false, err: 'bad_link' };
+  const qr = String(p.qr == null ? '' : p.qr);
+  if (qr && (!/^data:image\/(png|jpeg|webp);base64,[A-Za-z0-9+/=]+$/.test(qr) || qr.length > 400000)) return { ok: false, err: 'bad_qr' };
+  const settings = { name: String(str_(p.name, 80) || '').trim(), acct: acct, link: link, qr: qr, note: String(str_(p.note, 400) || '').trim(),
+    by: s.id, byName: s.name || '', at: new Date().toISOString() };
+  await mutateKey_('basePay:' + s.campus, {}, function (d) { d.settings = settings; return { ok: true }; });
+  return mfAnswer_(s);
+}
+async function basePayReport(username, pin, p) {
+  const s = await verifyStaff_(username, pin);
+  if (!s) return { ok: false };
+  if (CAMPUS_IDS_.indexOf(s.campus) < 0) return { ok: false, err: 'no_campus' };
+  p = p && typeof p === 'object' ? p : {};
+  const amount = finiteNum_(p.amount, 0, 1000000);
+  if (amount == null || amount <= 0) return { ok: false, err: 'bad_amount' };
+  const today = baseToday_(), date = isDate_(p.date) ? p.date : today;
+  if (date > today || date < addDays_(today, -366)) return { ok: false, err: 'bad_date' };
+  const rec = { id: 'bp' + crypto.randomBytes(5).toString('hex'), staffId: s.id, name: s.name || '', amount: mfRound_(amount), date: date,
+    how: MF_HOW.indexOf(p.how) > -1 ? p.how : 'aba', ref: String(str_(p.ref, 80) || '').trim(), at: new Date().toISOString(), done: null };
+  const r = await mutateKey_('basePay:' + s.campus, {}, function (d) {
+    const reps = Array.isArray(d.reports) ? d.reports : [];
+    if (reps.filter(function (x) { return x.staffId === s.id && !x.done; }).length >= MF_OPEN_EACH) return { abort: true, ok: false, err: 'too_many' };
+    reps.push(rec);
+    while (reps.length > MF_REPORTS_MAX) { const i = reps.findIndex(function (x) { return x.done; }); reps.splice(i > -1 ? i : 0, 1); }
+    d.reports = reps;
+    return { ok: true };
+  });
+  if (!r || r.ok === false) return r || { ok: false, err: 'busy' };
+  const office = (await getStaff_()).filter(function (x) { return x.campus === s.campus && x.active !== false && !x.archived && x.id !== s.id &&
+    !isApplicant_(x) && (memberOf_(x, 'Skills Training', 'Finances') || isLeaderOf_(x, 'Skills Training', 'Finances')); });
+  for (const o of office) await pushNow_(o.id, 'basePaid', { name: s.name || '', amount: '$' + rec.amount }, 'teams.html?view=finance&tab=base');
+  return mfAnswer_(s);
+}
+async function basePayMark(username, pin, id, done) {
+  const s = await verifyStaff_(username, pin);
+  if (!s) return { ok: false };
+  if (!finCanEdit_(s)) return { ok: false, err: 'not_authorized' };
+  const r = await mutateKey_('basePay:' + s.campus, {}, function (d) {
+    const x = (Array.isArray(d.reports) ? d.reports : []).find(function (y) { return y.id === String(id || ''); });
+    if (!x) return { abort: true, ok: false, err: 'not_found' };
+    x.done = done ? { at: new Date().toISOString(), by: s.id, byName: s.name || '' } : null;
+    return { ok: true };
+  });
+  if (!r || r.ok === false) return r || { ok: false, err: 'busy' };
+  return mfAnswer_(s);
+}
+async function basePayDelete(username, pin, id) {
+  const s = await verifyStaff_(username, pin);
+  if (!s) return { ok: false };
+  const r = await mutateKey_('basePay:' + s.campus, {}, function (d) {
+    const reps = Array.isArray(d.reports) ? d.reports : [];
+    const i = reps.findIndex(function (y) { return y.id === String(id || '') && y.staffId === s.id && !y.done; });
+    if (i < 0) return { abort: true, ok: false, err: 'not_found' };
+    reps.splice(i, 1); d.reports = reps;
+    return { ok: true };
+  });
+  if (!r || r.ok === false) return r || { ok: false, err: 'busy' };
+  return mfAnswer_(s);
 }
 
 
@@ -6812,6 +6982,7 @@ const PUSH_TEXT = {
   mentorAsk: { en: '{name} asked you to be their mentor.', km: '{name} បានសុំឲ្យអ្នកធ្វើជាគ្រូណែនាំរបស់គាត់។' },
   supShare: { en: '{name} would like to keep one support raising tracker with you.', km: '{name} ចង់រក្សាតារាងតាមដានការរៃអង្គាសការគាំទ្រមួយជាមួយអ្នក។' },
   supShareYes: { en: '{name} said yes — your support raising tracker is shared now.', km: '{name} បានយល់ព្រម — តារាងតាមដានការរៃអង្គាសការគាំទ្ររបស់អ្នកឥឡូវនេះបានចែករំលែកហើយ។' },
+  basePaid: { en: '{name} says they paid the base {amount}. Record it when it shows in the bank.', km: '{name} និយាយថាបានបង់ប្រាក់ទៅមូលដ្ឋាន {amount}។ សូមកត់ត្រានៅពេលវាបង្ហាញក្នុងធនាគារ។' },
   leaveAsk: { en: '{name} asked for leave: {range}.', km: '{name} បានស្នើសុំច្បាប់៖ {range}។' },
   leaveDone: { en: 'Your leave ({range}) was {how}.', km: 'ការស្នើសុំច្បាប់របស់អ្នក ({range}) ត្រូវបាន{how}។' },
   test: { en: 'Reminders are on. You will hear from the app at the time you chose.', km: 'ការរំលឹកត្រូវបានបើក។ កម្មវិធីនឹងរំលឹកអ្នកនៅម៉ោងដែលអ្នកបានជ្រើសរើស។' }
@@ -18358,6 +18529,11 @@ const HANDLERS = {
   getKmReview: function (a) { return getKmReview(a[0], a[1]); },
   savePushSub: function (a) { return savePushSub(a[0], a[1], a[2], a[3]); },
   getMySupport: function (a) { return getMySupport(a[0], a[1]); },
+  getMyFinance: function (a) { return getMyFinance(a[0], a[1]); },
+  basePaySave: function (a) { return basePaySave(a[0], a[1], a[2]); },
+  basePayReport: function (a) { return basePayReport(a[0], a[1], a[2]); },
+  basePayMark: function (a) { return basePayMark(a[0], a[1], a[2], a[3]); },
+  basePayDelete: function (a) { return basePayDelete(a[0], a[1], a[2]); },
   supportShareAsk: function (a) { return supportShareAsk(a[0], a[1], a[2]); },
   supportShareAnswer: function (a) { return supportShareAnswer(a[0], a[1], a[2]); },
   supportShareStop: function (a) { return supportShareStop(a[0], a[1]); },
