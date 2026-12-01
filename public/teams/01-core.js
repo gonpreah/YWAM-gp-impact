@@ -767,7 +767,7 @@ function gpViewFromUrl_(){
     else if(v==='tasks'){ S.view='tasks'; S.gptFrom='week'; }   // a phone notification about a task opens GP Tasks
     else if(v==='mentor'){ S.view='mentor'; S.mentee=null; }
     else if(v==='pip'){ S.view='pip'; S.pipId=qv.get('pip')||null; S.pipForm=null; S.mentee=null; }   // a phone notification about an improvement plan (33-pip.js)
-    else if(v==='support' || v==='finance'){ S.view='finance'; S.mfTab=v==='support' ? 'support' : (['home','support','gave','budget','base'].indexOf(qv.get('tab'))>-1 ? qv.get('tab') : 'home'); S.mf=null; S.sup=null; }   // a phone notification: a husband or wife asked to share the support tracker, someone told the finance office they paid
+    else if(v==='support' || v==='finance'){ S.view='finance'; S.mfTab=v==='support' ? 'support' : (['home','support','gave','budget','base','news'].indexOf(qv.get('tab'))>-1 ? qv.get('tab') : 'home'); S.mf=null; S.sup=null; }   // a phone notification: a husband or wife asked to share the support tracker, someone told the finance office they paid
     else if(v==='library'){ S.view='library'; S.libBook=null; S.libStep=null; S.libShelf='all'; if(/^[a-z0-9-]{1,80}$/.test(qv.get('book')||'')){ S.libBook=qv.get('book'); if(S.ln) S.ln.open=qv.get('note')||''; } if(typeof libLoad_==='function') libLoad_(); }   // a phone notification about a book, or a note on one
     else if(v==='tests'){ S.view='tests'; S.tests.sub='home'; S.tests.mc=null; }   // a phone notification about a couple check-up   // a phone notification about a 1-on-1 opens Mentorship
     else if(v==='approvals'){ S.view='admin'; S.adminSub='approvals'; S.adminStaff=null; }   // a phone notification about a new account

@@ -7829,3 +7829,21 @@ The 💰 Finance quick app on My Home and its page (teams/34-myfinance.js). Mone
 - Giving and tithe
 - Savings
 - Other income
+- (Updates tab: the ministry's scorecard and an update for supporters)
+- Your ministry’s numbers show here once you are in a ministry.
+- My ministry in {month}
+- From your ministry’s Scorecard. Tick the numbers to put in your update.
+- No numbers in for {month} yet — they come from your ministry’s Scorecard.
+- An update for your supporters
+- What happened this month? A story, a name, a moment (optional)
+- e.g. Sokha came to Jesus at our Friday youth night.
+- What can they pray for? (optional)
+- Your update — change anything you like
+- Start again from the numbers
+- Ministry update — {month}
+- Keep this update
+- Updates you kept
+- No numbers in yet this month — they come from your ministry’s Scorecard.
+- Write an update for your supporters
+- Kept — find it under “Updates you kept”.
+- Delete this update?

@@ -4711,6 +4711,18 @@ personal budget … easy click here to pay the base, where it'll go to … ABA."
   ref}, 10 waiting each) pushes the Finances office (`basePaid`) and lists it as "Waiting for the office"; the person can take
   a waiting one back (`basePayDelete`); the office sees its campus's reports under **For the finance office** on the same page
   (`#mfOffice`, `[data-mfmark]` → `basePayMark`) and sets how to pay there (`#mfOfficeOpen`).
+- **📣 Updates** (the sixth tab, `S.mfTab='news'`, `mfNewsHtml_` / `bindMfNews_`; Uriah: "a little scorecard … from their
+  scorecard for their ministries … easily communicate to their supporters … based upon their scorecard"): each ministry the
+  person is in (main, other, leads — `mfMins_` from `mmOptions_`, not Campus Leadership's rows) with every metric that has a
+  figure in the month picked, core numbers first (`mfScore_`: the base's entries from the boot, `baseR` / `baseRFor` +
+  `ensureBaseYear` for another year — nothing new fetched or stored; a week counts in a month when its Monday or Sunday falls
+  in it; the metric's own rule; ▲/▼ on last month), each a tick (`[data-mfpick]`, all on by default). Under it an update
+  (`mfNewsBuild_`): "Hi friends! Here is what God did through {ministry} in {month}: • Metric: n …", the story and prayer typed
+  (`#mfNewsStory`, `#mfNewsPray`), "Thank you …", their first name — English or Khmer at a tap (`[data-mfnewslang]`,
+  `MF_NEWS_TPL`, metric names through BUILTIN_KM), editable (`#mfNewsText`; once edited it stops following, ↺ starts again),
+  Share / Copy / Telegram / Email (`#mfNewsTg`, `#mfNewsMail`, links following the text) and **Keep this update**
+  (`support.updates`, the last 24, `mfUpdates_`; "Updates you kept", open / copy / delete). The Overview has the month's top
+  numbers and a way in (`#mfNewsCard`).
 - **Next** (Uriah: "we'll eventually build it out"): the budget is a first, simple one; one-off income lines, savings goals and
   bringing the bank's statement in could follow.
 - tests/test-my-finance.mjs (server and page). Khmer: docs/khmer-needed.md §167. sw.js SHELL v40.

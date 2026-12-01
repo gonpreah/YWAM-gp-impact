@@ -109,6 +109,18 @@ const rid2 = r.myReports[0].id;
 ok('a waiting one can', (await call('basePayDelete', ['kanha', '1234', rid2])).myReports.length === 1);
 ok('the roster and a teammate\'s page carry none of it', !/000 111 222|TX 123|received|budget/.test(JSON.stringify(await call('teamRoster', ['dara', '1234'])) + JSON.stringify(await call('staffProfile', ['dara', '1234', 'st2']))));
 
+/* the Cafe's scorecard: this month and last month (weeks counted the app's way: week 1 holds 1 January) */
+const pnp = (d) => new Date(d.getTime() + 7 * 3600000);
+const weekOfDate = (iso) => { const d = new Date(iso + 'T00:00:00Z'), y = d.getUTCFullYear(); const j = new Date(Date.UTC(y, 0, 1)); const m1 = new Date(j); m1.setUTCDate(1 - ((j.getUTCDay() + 6) % 7));
+  const md = new Date(d); md.setUTCDate(d.getUTCDate() - ((d.getUTCDay() + 6) % 7)); return { y, w: Math.floor((md - m1) / 604800000) + 1 }; };
+const todayIso = pnp(new Date()).toISOString().slice(0, 10);
+const thisW = weekOfDate(todayIso.slice(0, 8) + '15'), lastMonthIso = new Date(Date.UTC(+todayIso.slice(0, 4), +todayIso.slice(5, 7) - 2, 15)).toISOString().slice(0, 10), lastW = weekOfDate(lastMonthIso);
+mem.entries = [
+  { campus: 'siemreap', dept: 'Community Service', ministry: 'Cafe', metric: 'Salvations', week: thisW.w, year: thisW.y, value: 3 },
+  { campus: 'siemreap', dept: 'Community Service', ministry: 'Cafe', metric: 'Cups Sold', week: thisW.w, year: thisW.y, value: 420 },
+  { campus: 'siemreap', dept: 'Community Service', ministry: 'Cafe', metric: 'Cups Sold', week: lastW.w, year: lastW.y, value: 300 },
+];
+
 /* ---------- 2. the page ---------- */
 const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.png': 'image/png', '.woff2': 'font/woff2' };
 const srv = http.createServer(async (req, res) => {
@@ -180,6 +192,23 @@ const main = (page) => page.$eval('#main', (e) => e.innerText);
   await page.fill('#mfPaidRef', 'TX 999'); await page.click('#mfPaidSend'); await page.waitForTimeout(900);
   ok('… and sends it to the office, waiting', (mem['basePay:siemreap'].reports || []).some((x) => x.ref === 'TX 999' && !x.done) && /Waiting for the office/.test(await main(page)));
   await page.screenshot({ path: OUT + '/base.png', fullPage: true });
+  await page.click('[data-mftab="home"]'); await page.waitForTimeout(400);
+  ok('the Overview shows this month\'s numbers from her ministry\'s Scorecard', /My ministry in/.test(await page.$eval('#mfNewsCard', (e) => e.innerText)) && /420/.test(await page.$eval('#mfNewsCard', (e) => e.innerText)));
+  await page.click('#mfNewsCard [data-mfgo="news"]'); await page.waitForTimeout(500);
+  let nt = await page.$eval('#mfNewsText', (e) => e.value);
+  ok('Updates: the Cafe\'s numbers this month, with the change on last month', /Cups Sold/.test(await main(page)) && /▲ 40% vs last month/.test(await main(page)));
+  ok('… and an update built from them', /Here is what God did through Cafe in/.test(nt) && /• Cups Sold: 420/.test(nt) && /• Salvations: 3/.test(nt) && /— Kanha/.test(nt), nt.replace(/\n/g, ' | '));
+  await page.uncheck('[data-mfpick="Community Service|Cafe|Cups Sold"]');
+  await page.fill('#mfNewsStory', 'A student came to Jesus over coffee.'); await page.fill('#mfNewsPray', 'our new barista');
+  nt = await page.$eval('#mfNewsText', (e) => e.value);
+  ok('… unticking a number takes it out; the story and prayer go in as typed', !/Cups Sold/.test(nt) && /A student came to Jesus over coffee\./.test(nt) && /Please pray for: our new barista/.test(nt));
+  ok('… the Telegram link carries the text', decodeURIComponent(await page.$eval('#mfNewsTg', (e) => e.href)).includes('our new barista'));
+  await page.click('[data-mfnewslang="km"]'); await page.waitForTimeout(300);
+  ok('… in Khmer at a tap', /សួស្តីមិត្តភក្តិ/.test(await page.$eval('#mfNewsText', (e) => e.value)));
+  await page.click('[data-mfnewslang="en"]'); await page.waitForTimeout(300);
+  await page.click('#mfNewsSave'); await page.waitForTimeout(800);
+  ok('… "Keep this update" saves it on her record, and lists it', (mem.staff.find((x) => x.id === 'st2').support.updates || []).some((u) => /our new barista/.test(u.text)) && !!(await page.$('#mfNewsPast')));
+  await page.screenshot({ path: OUT + '/news.png', fullPage: true });
   await page.click('[data-mftab="support"]'); await page.waitForTimeout(300);
   ok('the Support tab is the support raising tracker, as it was', !!(await page.$('#supGoal')) && /Grace Church/.test(await main(page)));
   await ctx.close();
@@ -198,7 +227,7 @@ const main = (page) => page.$eval('#main', (e) => e.innerText);
 }
 {
   const { ctx, page } = await open('kanha', { small: true });
-  for (const tab of ['home', 'gave', 'budget', 'base', 'support']) {
+  for (const tab of ['home', 'gave', 'budget', 'base', 'support', 'news']) {
     await page.evaluate((tb) => { S.view = 'finance'; S.mfTab = tb; render(); }, tab); await page.waitForTimeout(tab === 'home' ? 900 : 300);
     ok('the ' + tab + ' tab fits a 320px phone', await page.evaluate(() => document.documentElement.scrollWidth <= 321));
   }

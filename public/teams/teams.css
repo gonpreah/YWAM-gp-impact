@@ -4695,3 +4695,21 @@ button.kfPill:not(:disabled) { cursor:pointer; }
 .mfOk { color:var(--good); font-size:13px; font-weight:700; }
 .mfWait { color:var(--muted); font-size:13px; }
 .mfOffice { margin-top:22px; padding-top:12px; border-top:2px solid var(--line); }
+.mfScoreHead { margin-bottom:8px; }
+.mfScoreGrid { display:grid; grid-template-columns:repeat(auto-fill, minmax(130px, 1fr)); gap:8px; }
+.mfScoreTile { position:relative; display:grid; gap:2px; border:1px solid var(--border); border-radius:var(--rSm); padding:10px; background:var(--bg); cursor:pointer; min-width:0; }
+.mfScoreTile.on { border-color:var(--accent); box-shadow:inset 0 0 0 1px var(--accent); }
+.mfScoreTile input { position:absolute; top:8px; right:8px; width:18px; height:18px; margin:0; }
+.mfScoreTile b { font-size:22px; font-variant-numeric:tabular-nums; }
+.mfScoreTile span { font-size:13px; color:var(--muted); overflow-wrap:anywhere; padding-right:18px; }
+.mfScoreTile small { font-size:12px; font-weight:700; }
+.mfScoreTile small.up { color:var(--good); }
+.mfScoreTile small.down { color:var(--bad); }
+.mfNewsCard .btn { margin-top:12px; }
+#mfNews textarea, #mfNews input[type=text] { width:100%; box-sizing:border-box; min-width:0; }
+#mfNewsText { font:inherit; font-size:15px; line-height:1.5; }
+.mfShareRow { display:grid; grid-template-columns:repeat(2, minmax(0,1fr)); gap:8px; margin-top:10px; }
+.mfShareRow .btn { margin:0; text-align:center; text-decoration:none; width:auto; }
+.mfPast { padding:10px 0; border-top:1px solid var(--line); }
+.mfPast:first-child { border-top:0; padding-top:0; }
+.mfPastText { white-space:pre-wrap; overflow-wrap:anywhere; font:inherit; font-size:14px; background:var(--bg); border-radius:var(--rSm); padding:10px; margin:8px 0; }

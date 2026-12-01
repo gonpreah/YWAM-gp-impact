@@ -10,7 +10,7 @@
    budget are saved through saveMySupport with the rest of the support record, so a husband and wife who share the tracker
    share them too. Everything here is as private as the support list: only the person (and their husband or wife) sees it. */
 S.mf=null; S.mfErr=''; S.mfTab='home'; S.mfMonth=''; S.mfBusy=false; S.mfLineEdit=null; S.mfPayForm=false; S.mfOfficeOpen=false;
-var MF_TABS=[['home','🏠','Overview'],['support','🤝','Support'],['gave','📅','Who gave'],['budget','📊','Budget'],['base','🏦','Pay the base']];
+var MF_TABS=[['home','🏠','Overview'],['support','🤝','Support'],['gave','📅','Who gave'],['budget','📊','Budget'],['base','🏦','Pay the base'],['news','📣','Updates']];
 var MF_BUCKETS=['Current','1 month','2 months','3 months','Over 3 months'];
 var MF_STARTER=[['out','Food'],['out','Rent and housing'],['out','Transport'],['out','Phone and internet'],['out','Staff fees to the base'],['out','Giving and tithe'],['out','Health'],['out','Savings'],['in','Other income']];
 function mfThisMonth_(){ return todayStr().slice(0,7); }
@@ -67,7 +67,7 @@ function financeHtml_(){
       return '<button class="mfTab'+(S.mfTab===x[0]?' on':'')+'" role="tab" aria-selected="'+(S.mfTab===x[0])+'" data-mftab="'+x[0]+'"><span aria-hidden="true">'+x[1]+'</span> '+esc(t(x[2]))+'</button>';
     }).join('')+'</div>';
   if(!S.mf){ mfLoad_(); return h+'<div class="card"><p class="sub" style="margin:0">'+esc(S.mfErr||t('Loading…'))+'</p>'+(S.mfErr ? '<button class="btn ghost" id="mfRetry">'+esc(t('Try again'))+'</button>' : '')+'</div>'; }
-  var body = S.mfTab==='support' ? supportHtml_(true) : S.mfTab==='gave' ? mfGaveHtml_() : S.mfTab==='budget' ? mfBudgetHtml_() : S.mfTab==='base' ? mfBaseHtml_() : mfHomeHtml_();
+  var body = S.mfTab==='support' ? supportHtml_(true) : S.mfTab==='gave' ? mfGaveHtml_() : S.mfTab==='budget' ? mfBudgetHtml_() : S.mfTab==='base' ? mfBaseHtml_() : S.mfTab==='news' ? mfNewsHtml_() : mfHomeHtml_();
   return h+'<div id="mfPage" data-mftab="'+esc(S.mfTab)+'">'+body+'</div>'+
     '<p class="hint">🔒 '+esc(S.sup.share && S.sup.share.state==='on' ? gpT('Only you and {name} see this page.',{name:S.sup.share.with.name}) : t('Only you see this page.'))+'</p>';
 }
@@ -91,6 +91,7 @@ function mfHomeHtml_(){
     '<span>'+esc((sm.goal ? gpT('{pct}% of your goal',{pct:sm.pct})+' · ' : '')+gpT('{n} giving',{n:sm.giving})+(sm.followUp ? ' · '+gpT('{n} to thank or follow up',{n:sm.followUp}) : ''))+'</span></button>';
   h+='</div>';
   if(O.total>0 && S.mf.pay) h+='<button class="btn" id="mfPayNow">🏦 '+esc(gpT('Pay the base {money}',{money:mfMoney_(O.total)}))+'</button>';
+  h+=mfNewsCardHtml_();   // my ministry's numbers this month, and an update for supporters
   /* the last six months of support at a glance */
   h+=mfMonthsStripHtml_(sup);
   return h;
@@ -265,6 +266,7 @@ function bindMyFinance_(){
   on('mfNextM', function(){ var n=mfMonthAdd_(mfMonth_(), 1); if(n<=mfThisMonth_()){ S.mfMonth=n; S.mfLineEdit=null; render(); } });
   on('mfThisM', function(){ S.mfMonth=''; render(); });
   if(!S.mf || !S.sup) return;
+  bindMfNews_();
   var ym=mfMonth_();
   /* who gave */
   var setRcv=function(pid, amt){ mfSupSave_(function(c){ c.received=c.received||{}; var m=c.received[ym]=c.received[ym]||{}; if(amt>0) m[pid]=amt; else delete m[pid]; }, t('Saved')); };
@@ -317,4 +319,166 @@ function bindMyFinance_(){
     mfRun_('basePaySave', [{ name:val('mfSetName'), acct:val('mfSetAcct'), link:val('mfSetLink'), note:val('mfSetNote'), qr:S.mfQr!==undefined ? S.mfQr : (st.qr||'') }], t('Saved'),
       function(){ S.mfOfficeOpen=false; S.mfQr=undefined; });
   });
+}
+
+/* ==================== Updates: my ministry's scorecard, and an update for supporters ====================
+   Dec 2026, Uriah: "a little scorecard, like from their scorecard for their ministries … in the finance tracker … to where
+   they can easily … see what they're accomplishing and … easily communicate to their supporters … little updates about how
+   their ministry is going based upon their scorecard." The numbers are the ones the ministry already logs on its Scorecard
+   — read from the base's entries the boot carries (baseR / baseRFor for another year), so nothing new is fetched or stored:
+   each metric of each ministry the person is in (main, other, leads — mmOptions_), for the month picked, by the metric's own
+   rule (a count adds up the month's weeks, a level is its latest week, a score its average), with last month's beside it.
+   A week counts in a month when its Monday or its Sunday falls in it (as weekInPeriod_). The person ticks which numbers go
+   in, writes a line or two (what happened, what to pray for), and gets an update — in English or Khmer, whatever the app is
+   in — to edit, share, copy, send by Telegram or email, and keep (support.updates, the last 24, saved with saveMySupport). */
+S.mfNews={ lang:'', story:'', pray:'', pick:{}, text:'', edited:false, open:null };
+var MF_NEWS_TPL={
+  en:{ hi:'Hi friends!', lead:'Here is what God did through {ministry} in {month}:', lead2:'Here is what God did through my ministries in {month}:', pray:'Please pray for:', thanks:'Thank you for standing with me!' },
+  km:{ hi:'សួស្តីមិត្តភក្តិ!', lead:'នេះជាអ្វីដែលព្រះបានធ្វើតាមរយៈ {ministry} ក្នុង {month}៖', lead2:'នេះជាអ្វីដែលព្រះបានធ្វើតាមរយៈកិច្ចការបម្រើរបស់ខ្ញុំក្នុង {month}៖', pray:'សូមអធិស្ឋានសម្រាប់៖', thanks:'សូមអរគុណដែលបានឈរជាមួយខ្ញុំ!' }
+};
+function mfMins_(){
+  var opts=[]; try { opts=mmOptions_(); } catch(e){ opts=[]; }
+  return opts.filter(function(o){ return (o.role==='main' || o.role==='member' || o.role==='leader') && o.dept!==BL_DEPT; });
+}
+function mfMonthWeeks_(ym){
+  var y=Number(ym.slice(0,4)), out=[];
+  for(var w=1; w<=52; w++){ var b=weekBounds_(w, y); if(b.from.slice(0,7)===ym || b.to.slice(0,7)===ym) out.push(w); }
+  return out;
+}
+/* the base's numbers for a year: this year's from the boot, another year's once fetched */
+function mfRoll_(y){
+  if(S.base && Number(S.base.year)===Number(y)) return baseR();
+  var r=baseRFor(y);
+  if(!r && !S.mfYearAsk){ S.mfYearAsk=y; ensureBaseYear(y, function(){ S.mfYearAsk=null; if(S.view==='finance') render(); }); }
+  return r;
+}
+function mfMetricVal_(m, v){
+  if(v===null || v===undefined || isNaN(v)) return '—';
+  if(/\(\$\)/.test(m)) return mfMoney_(v);
+  if(/\(%\)/.test(m)) return Math.round(v)+'%';
+  if(/1-10/.test(m)) return (Math.round(v*10)/10).toString();
+  return fmt(Math.round(v*10)/10);
+}
+function mfMetricName_(m, lang){ var n=String(m).replace(/\s*\((\$|%|1-10)\)\s*$/, ''); return lang==='km' ? ((typeof BUILTIN_KM!=='undefined' && BUILTIN_KM[n]) || (typeof BUILTIN_KM!=='undefined' && BUILTIN_KM[m]) || n) : n; }
+/* each of my ministries: every metric with a figure in the month, its core numbers first */
+function mfScore_(ym){
+  var y=Number(ym.slice(0,4)), R=mfRoll_(y); if(!R) return null;
+  var prev=mfMonthAdd_(ym, -1), Rp=Number(prev.slice(0,4))===y ? R : mfRoll_(Number(prev.slice(0,4)));
+  var wk=mfMonthWeeks_(ym), wkp=mfMonthWeeks_(prev), campus=S.me.campus;
+  var pickWeeks=function(weeks, list){ if(!weeks) return null; var o={}, any=false; list.forEach(function(w){ if(weeks[w]!==undefined && weeks[w]!==null && weeks[w]!==''){ o[w]=weeks[w]; any=true; } }); return any ? o : null; };
+  return mfMins_().map(function(o){
+    var all=metricsFor(campus, o.dept, o.min), core=inputMetricsFor(campus, o.dept, o.min);
+    var order=core.concat(all.filter(function(m){ return core.indexOf(m)<0; }));
+    var rows=order.map(function(m){
+      var mode=modeOf(m), v=aggregate(pickWeeks(R.entryWeeks(campus, o.dept, o.min, m), wk), mode);
+      var p=Rp ? aggregate(pickWeeks(Rp.entryWeeks(campus, o.dept, o.min, m), wkp), mode) : null;
+      return { metric:m, v:v, p:p, key:o.dept+'|'+o.min+'|'+m };
+    }).filter(function(r){ return r.v!==null; });
+    return { dept:o.dept, min:o.min, rows:rows };
+  });
+}
+function mfPicked_(r){ var P=S.mfNews.pick; return P[r.key]===undefined ? true : !!P[r.key]; }
+function mfNewsLang_(){ return S.mfNews.lang || (LANG==='km' ? 'km' : 'en'); }
+function mfNewsBuild_(score, ym){
+  var L=mfNewsLang_(), T=MF_NEWS_TPL[L], first=String((S.me && S.me.name)||'').split(' ')[0];
+  var mons=(score||[]).filter(function(g){ return g.rows.some(mfPicked_); });
+  var monthName= L==='km' ? ((typeof BUILTIN_KM!=='undefined' && BUILTIN_KM[MONTH_SHORT[Number(ym.slice(5,7))-1]]) || MONTH_SHORT[Number(ym.slice(5,7))-1])+' '+ym.slice(0,4) : MONTH_SHORT[Number(ym.slice(5,7))-1]+' '+ym.slice(0,4);
+  var minName=function(g){ return L==='km' ? ((typeof BUILTIN_KM!=='undefined' && BUILTIN_KM[g.min]) || g.min) : (typeof MIN_DISPLAY!=='undefined' && MIN_DISPLAY[g.min] ? MIN_DISPLAY[g.min] : g.min); };
+  var out=[T.hi, ''];
+  if(mons.length===1) out.push(T.lead.replace('{ministry}', minName(mons[0])).replace('{month}', monthName));
+  else if(mons.length) out.push(T.lead2.replace('{month}', monthName));
+  mons.forEach(function(g){
+    if(mons.length>1) out.push('', minName(g)+':');
+    g.rows.filter(mfPicked_).forEach(function(r){ out.push('• '+mfMetricName_(r.metric, L)+': '+mfMetricVal_(r.metric, r.v)); });
+  });
+  if(S.mfNews.story.trim()) out.push('', S.mfNews.story.trim());
+  if(S.mfNews.pray.trim()) out.push('', T.pray+' '+S.mfNews.pray.trim());
+  out.push('', T.thanks, '— '+first);
+  return out.join('\n');
+}
+function mfNewsHtml_(){
+  var ym=mfMonth_(), score=mfScore_(ym), N=S.mfNews;
+  var h=mfMonthPickHtml_();
+  if(!score) return h+'<div class="card"><p class="sub" style="margin:0">'+esc(t('Loading…'))+'</p></div>';
+  if(!mfMins_().length) return h+'<div class="card"><p class="sub" style="margin:0">'+esc(t('Your ministry’s numbers show here once you are in a ministry.'))+'</p></div>';
+  h+='<div class="mfBHead"><b>📊 '+esc(gpT('My ministry in {month}',{month:mfMonthName_(ym)}))+'</b></div>';
+  h+='<p class="hint" style="margin:0 0 8px">'+esc(t('From your ministry’s Scorecard. Tick the numbers to put in your update.'))+'</p>';
+  score.forEach(function(g){
+    h+='<div class="card mfScore" data-mfscore="'+esc(g.dept+'|'+g.min)+'"><div class="mfScoreHead">'+esc(MIN_EMOJI[g.min]||'')+' <b>'+esc(t(g.min))+'</b></div>';
+    if(!g.rows.length) h+='<p class="hint" style="margin:4px 0 0">'+esc(gpT('No numbers in for {month} yet — they come from your ministry’s Scorecard.',{month:mfMonthName_(ym)}))+'</p>';
+    else h+='<div class="mfScoreGrid">'+g.rows.map(function(r){
+      var ch = r.p!==null && r.p!==0 ? Math.round((r.v-r.p)/Math.abs(r.p)*100) : null, low=!!LOWER_BETTER[r.metric];
+      return '<label class="mfScoreTile'+(mfPicked_(r)?' on':'')+'"><input type="checkbox" data-mfpick="'+esc(r.key)+'"'+(mfPicked_(r)?' checked':'')+'><b>'+esc(mfMetricVal_(r.metric, r.v))+'</b><span>'+esc(t(r.metric))+'</span>'+
+        (ch!==null && ch!==0 ? '<small class="'+((ch>0)!==low?'up':'down')+'">'+(ch>0?'▲':'▼')+' '+Math.abs(ch)+'% '+esc(t('vs last month'))+'</small>' : '')+'</label>';
+    }).join('')+'</div>';
+    h+='</div>';
+  });
+  /* the update */
+  var L=mfNewsLang_(), text=N.edited ? N.text : mfNewsBuild_(score, ym);
+  h+='<div class="mfBHead"><b>📣 '+esc(t('An update for your supporters'))+'</b></div><div class="card" id="mfNews">'+
+    '<label class="f" for="mfNewsStory">'+esc(t('What happened this month? A story, a name, a moment (optional)'))+'</label>'+
+    '<textarea id="mfNewsStory" rows="3" maxlength="1500" placeholder="'+esc(t('e.g. Sokha came to Jesus at our Friday youth night.'))+'">'+esc(N.story)+'</textarea>'+
+    '<label class="f" for="mfNewsPray">'+esc(t('What can they pray for? (optional)'))+'</label>'+
+    '<input type="text" id="mfNewsPray" maxlength="300" value="'+esc(N.pray)+'">'+
+    '<div class="campusSeg" style="margin-top:10px"><button class="campusBtn'+(L==='en'?' on':'')+'" data-mfnewslang="en">English</button><button class="campusBtn'+(L==='km'?' on':'')+'" data-mfnewslang="km">ខ្មែរ</button></div>'+
+    '<label class="f" for="mfNewsText">'+esc(t('Your update — change anything you like'))+'</label>'+
+    '<textarea id="mfNewsText" rows="12" maxlength="4000">'+esc(text)+'</textarea>'+
+    (N.edited ? '<button class="linkbtn inline" id="mfNewsRedo">↺ '+esc(t('Start again from the numbers'))+'</button>' : '')+
+    '<div class="mfShareRow"><button class="btn" id="mfNewsShare">📤 '+esc(t('Share'))+'</button><button class="btn ghost" id="mfNewsCopy">'+esc(t('Copy'))+'</button>'+
+    '<a class="btn ghost" id="mfNewsTg" target="_blank" rel="noopener" href="https://t.me/share/url?url=&text='+encodeURIComponent(text)+'">Telegram</a>'+
+    '<a class="btn ghost" id="mfNewsMail" href="mailto:?subject='+encodeURIComponent(gpT('Ministry update — {month}',{month:mfMonthName_(ym)}))+'&body='+encodeURIComponent(text)+'">'+esc(t('Email'))+'</a></div>'+
+    '<button class="btn ghost" id="mfNewsSave"'+(S.supBusy?' disabled':'')+'>💾 '+esc(t('Keep this update'))+'</button></div>';
+  var past=((S.sup.support.updates)||[]).slice().reverse();
+  if(past.length) h+='<div class="mfBHead"><b>'+esc(t('Updates you kept'))+'</b></div><div class="card" id="mfNewsPast">'+past.map(function(u){
+    var open=N.open===u.id;
+    return '<div class="mfPast"><button class="mfBName" data-mfnewsopen="'+esc(u.id)+'">'+esc(u.month ? mfMonthName_(u.month) : '')+'<small>'+esc(u.text.split('\n').filter(Boolean).slice(1,2).join(' ').slice(0,80))+'</small></button>'+
+      (open ? '<pre class="mfPastText">'+esc(u.text)+'</pre><div class="btnRow"><button class="btn ghost" data-mfnewscopy="'+esc(u.id)+'">'+esc(t('Copy'))+'</button><button class="supRemove" data-mfnewsdel="'+esc(u.id)+'">🗑 '+esc(t('Delete'))+'</button></div>' : '')+'</div>';
+  }).join('')+'</div>';
+  return h;
+}
+/* on the Overview: the month's top numbers, and a way in */
+function mfNewsCardHtml_(){
+  if(!mfMins_().length) return '';
+  var ym=mfThisMonth_(), score=mfScore_(ym); if(!score) return '';
+  var rows=[]; score.forEach(function(g){ g.rows.forEach(function(r){ rows.push(r); }); });
+  return '<div class="card mfNewsCard" id="mfNewsCard"><div class="goalCardTitle" style="margin-bottom:6px">📊 '+esc(gpT('My ministry in {month}',{month:mfMonthName_(ym)}))+'</div>'+
+    (rows.length ? '<div class="mfScoreGrid">'+rows.slice(0,4).map(function(r){ return '<div class="mfScoreTile on"><b>'+esc(mfMetricVal_(r.metric, r.v))+'</b><span>'+esc(t(r.metric))+'</span></div>'; }).join('')+'</div>'
+      : '<p class="hint" style="margin:0">'+esc(t('No numbers in yet this month — they come from your ministry’s Scorecard.'))+'</p>')+
+    '<button class="btn" data-mfgo="news">📣 '+esc(t('Write an update for your supporters'))+'</button></div>';
+}
+function bindMfNews_(){
+  if(S.view!=='finance' || S.mfTab!=='news') return;
+  var N=S.mfNews, ym=mfMonth_();
+  var preview=function(){ if(N.edited) return; var tx=document.getElementById('mfNewsText'); if(tx) tx.value=mfNewsBuild_(mfScore_(ym), ym); mfNewsLinks_(); };
+  document.querySelectorAll('[data-mfpick]').forEach(function(c){ c.onchange=function(){ N.pick[c.getAttribute('data-mfpick')]=c.checked; c.parentNode.classList.toggle('on', c.checked); preview(); }; });
+  var st=document.getElementById('mfNewsStory'); if(st) st.oninput=function(){ N.story=st.value; preview(); };
+  var pr=document.getElementById('mfNewsPray'); if(pr) pr.oninput=function(){ N.pray=pr.value; preview(); };
+  var tx=document.getElementById('mfNewsText'); if(tx) tx.oninput=function(){ N.text=tx.value; if(!N.edited){ N.edited=true; } mfNewsLinks_(); };
+  document.querySelectorAll('[data-mfnewslang]').forEach(function(b){ b.onclick=function(){ N.lang=b.getAttribute('data-mfnewslang'); N.edited=false; render(); }; });
+  var on=function(id, fn){ var el=document.getElementById(id); if(el) el.onclick=fn; };
+  on('mfNewsRedo', function(){ N.edited=false; N.text=''; render(); });
+  var cur=function(){ var el=document.getElementById('mfNewsText'); return el ? el.value : ''; };
+  on('mfNewsCopy', function(){ gpCopyText_(cur()); });
+  on('mfNewsShare', function(){
+    var text=cur();
+    if(navigator.share) navigator.share({ text:text }).catch(function(){});
+    else gpCopyText_(text);
+  });
+  on('mfNewsSave', function(){
+    var text=cur().trim(); if(!text) return;
+    mfSupSave_(function(c){ c.updates=(c.updates||[]).concat([{ id:'', month:ym, text:text, at:new Date().toISOString() }]).slice(-24); }, t('Kept — find it under “Updates you kept”.'));
+  });
+  document.querySelectorAll('[data-mfnewsopen]').forEach(function(b){ b.onclick=function(){ var id=b.getAttribute('data-mfnewsopen'); N.open=N.open===id ? null : id; render(); }; });
+  document.querySelectorAll('[data-mfnewscopy]').forEach(function(b){ b.onclick=function(){ var u=(S.sup.support.updates||[]).filter(function(x){ return x.id===b.getAttribute('data-mfnewscopy'); })[0]; if(u) gpCopyText_(u.text); }; });
+  document.querySelectorAll('[data-mfnewsdel]').forEach(function(b){ b.onclick=function(){
+    if(!gpAsk_(t('Delete this update?'))) return;
+    var id=b.getAttribute('data-mfnewsdel'); N.open=null;
+    mfSupSave_(function(c){ c.updates=(c.updates||[]).filter(function(x){ return x.id!==id; }); }, t('Removed'));
+  }; });
+}
+/* the Telegram and email links follow the text as it is typed, without a redraw */
+function mfNewsLinks_(){
+  var el=document.getElementById('mfNewsText'); if(!el) return; var text=el.value, ym=mfMonth_();
+  var tg=document.getElementById('mfNewsTg'); if(tg) tg.href='https://t.me/share/url?url=&text='+encodeURIComponent(text);
+  var ml=document.getElementById('mfNewsMail'); if(ml) ml.href='mailto:?subject='+encodeURIComponent(gpT('Ministry update — {month}',{month:mfMonthName_(ym)}))+'&body='+encodeURIComponent(text);
 }

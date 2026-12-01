@@ -6057,7 +6057,7 @@ function cleanSupport_(v) {
   }).filter(Boolean);
   const pids = {}; partners.forEach(function (p) { pids[p.id] = 1; });
   return { goal: goal == null ? 0 : Math.round(goal), partners: partners, giving: giving, mentorVisible: !!o.mentorVisible,
-    received: mfMonthMap_(o.received, pids), budget: mfBudget_(o.budget) };
+    received: mfMonthMap_(o.received, pids), budget: mfBudget_(o.budget), updates: mfUpdates_(o.updates) };
 }
 /* ---------- My finances (Dec 2026, Uriah: "make … a finance tab … the support tracker … who gave them support each month …
    a personal budget … money they owe to the base, and then easy click here to pay the base") ----------
@@ -6080,6 +6080,15 @@ function mfMonthMap_(m, ids) {
     if (Object.keys(r).length) out[k] = r;
   });
   return out;
+}
+/* the updates written for supporters (My finances → Updates): the last 24, each {id, month, text, at} */
+function mfUpdates_(u) {
+  const seen = {};
+  return (Array.isArray(u) ? u : []).slice(-24).map(function (x) {
+    const text = String(x && x.text == null ? '' : x.text).replace(/\r/g, '').slice(0, 4000).trim();
+    if (!text) return null;
+    return { id: supId_(x.id, seen, 'u'), month: mfMonthOk_(x.month) ? x.month : '', text: text, at: isNaN(Date.parse(x.at)) ? new Date().toISOString() : new Date(x.at).toISOString() };
+  }).filter(Boolean);
 }
 function mfBudget_(b) {
   b = b && typeof b === 'object' && !Array.isArray(b) ? b : {};
@@ -6163,7 +6172,8 @@ function supMerge_(a, b) {
   const rcv = JSON.parse(JSON.stringify(A.received || {}));   // the two months' gifts side by side (each partner keeps their own id)
   Object.keys(Bs.received || {}).forEach(function (k) { rcv[k] = Object.assign({}, Bs.received[k], rcv[k] || {}); });
   return cleanSupport_({ goal: (A.goal || 0) + (Bs.goal || 0), partners: add(A.partners, Bs.partners), giving: add(A.giving, Bs.giving),
-    mentorVisible: A.mentorVisible || Bs.mentorVisible, received: rcv, budget: (A.budget && A.budget.lines.length) ? A.budget : Bs.budget });
+    mentorVisible: A.mentorVisible || Bs.mentorVisible, received: rcv, budget: (A.budget && A.budget.lines.length) ? A.budget : Bs.budget,
+    updates: (A.updates || []).concat(Bs.updates || []).sort(function (x, y) { return x.at < y.at ? -1 : 1; }) });
 }
 async function supAnswer_(s) {
   const rows = await getStaff_(), me = rows.find(function (x) { return x.id === s.id; }) || s;
