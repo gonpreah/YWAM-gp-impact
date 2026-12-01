@@ -80,6 +80,9 @@ function aboutMeHtml_(){
   return '<h3 id="sec-ptype">🧭 '+esc(t('About me'))+'</h3><div class="homeTiles" id="sec-strengths">'+tiles+'</div>';
 }
 /* ☰ → About me (Dec 2026, Andrew: it left My Home): Personality and Strengths, and 360 reviews while something waits */
+/* opened from About me, the personality and strengths screens go back there; from My Home or Tests, to My Home */
+function pgBack_(){ return S.aboutCame ? 'aboutme' : 'week'; }
+function pgBackLabel_(){ return S.aboutCame ? t('About me') : t('My Home'); }
 function aboutPageHtml_(){
   return '<button class="linkbtn" id="aboutBack" data-tab="week" style="text-align:left;text-decoration:none;padding-left:0">← '+esc(t('My Home'))+'</button>'+
     '<h2>🧭 '+esc(t('About me'))+'</h2>'+aboutMeHtml_().replace(/^<h3[^>]*>.*?<\/h3>/, '');
@@ -102,7 +105,7 @@ function personTypeCardHtml(d){
 function ptestHtml(){
   if(!pOK()) return '<p class="sub">'+esc(t('Personality types could not load. Pull down to refresh.'))+'</p>';
   var T=S.ptest||(S.ptest={stage:'intro', answers:pDraftLoad(), page:0, sex:mySex()});
-  var h='<button class="linkbtn" id="pBack" style="text-align:left;text-decoration:none;padding-left:0">← '+esc(t('My Home'))+'</button>';
+  var h='<button class="linkbtn" id="pBack" style="text-align:left;text-decoration:none;padding-left:0">← '+esc(pgBackLabel_())+'</button>';
 
   if(T.stage==='intro'){
     var started = Object.keys(T.answers||{}).length;
@@ -192,7 +195,7 @@ function ptypeHtml(){
   var mine=!other;
   var P = mine ? myPType() : other;
   var back='<button class="linkbtn" id="ptypeBack" style="text-align:left;text-decoration:none;padding-left:0">← '+
-    esc(mine?t('My Home'):firstName_(other.name))+'</button>';
+    esc(mine?pgBackLabel_():firstName_(other.name))+'</button>';
   if(!P || !GP_PTYPES[P.type]) return back+'<p class="sub">'+esc(t('No type chosen yet.'))+'</p>';
   var ty=GP_PTYPES[P.type], g=gpPGroupOf(P.type);
   var sex = mine ? mySex() : (other.sex||'');
@@ -287,7 +290,7 @@ function bindPersonality(){
   var st=document.getElementById('pStart');
   if(st) st.onclick=function(){ S.ptest={stage:'intro', answers:pDraftLoad(), page:0, sex:mySex()}; S.view='ptest'; render(); };
   var sm=document.getElementById('pSeeMine');
-  if(sm) sm.onclick=function(){ S.ptypeOther=null; S.ptypeBack='week'; S.view='ptype'; render(); };
+  if(sm) sm.onclick=function(){ S.ptypeOther=null; S.ptypeBack=pgBack_(); S.view='ptype'; render(); };
   var sp=document.getElementById('pSeePerson');
   if(sp) sp.onclick=function(){
     var d=S.person; if(!d || !d.personality) return;
@@ -301,7 +304,7 @@ function bindPersonality(){
     /* inside the questions, Back steps a page; from the start screen it leaves */
     if(T && T.stage==='q' && T.page>0){ T.page--; render(); window.scrollTo(0,0); return; }
     if(T && T.stage!=='intro'){ T.stage='intro'; render(); return; }
-    S.view='week'; render();
+    S.view=pgBack_(); render();
   };
   var tb=document.getElementById('ptypeBack');
   if(tb) tb.onclick=function(){ S.view=S.ptypeBack||'week'; S.ptypeOther=null; render(); };
@@ -346,14 +349,14 @@ function bindPersonality(){
     if(!r){ showMsg(t('Answer every statement first.')); return; }
     S.busy=true; fin.disabled=true; fin.textContent=t('Saving…');
     pSave({ type:r.type, scores:r.scores, source:'test', sex:S.ptest.sex }, function(){
-      pDraftClear(); S.ptest=null; S.ptypeOther=null; S.ptypeBack='week'; S.view='ptype'; render(); window.scrollTo(0,0);
+      pDraftClear(); S.ptest=null; S.ptypeOther=null; S.ptypeBack=pgBack_(); S.view='ptype'; render(); window.scrollTo(0,0);
     });
   };
   document.querySelectorAll('[data-ppick]').forEach(function(b){
     b.onclick=function(){
       if(S.busy) return; S.busy=true;
       pSave({ type:b.getAttribute('data-ppick'), source:'self', sex:S.ptest.sex }, function(){
-        S.ptest=null; S.ptypeOther=null; S.ptypeBack='week'; S.view='ptype'; render(); window.scrollTo(0,0);
+        S.ptest=null; S.ptypeOther=null; S.ptypeBack=pgBack_(); S.view='ptype'; render(); window.scrollTo(0,0);
       });
     };
   });

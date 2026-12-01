@@ -801,7 +801,7 @@ function gstrHtml(){
   var other=S.gsOther, mine=!other;
   var G = mine ? myGS() : other;
   var back='<button class="linkbtn" id="gstrBack" style="text-align:left;text-decoration:none;padding-left:0">← '+
-    esc(mine?t('My Home'):firstName_(other.name))+'</button>';
+    esc(mine?pgBackLabel_():firstName_(other.name))+'</button>';
   if(!G || !G.top || !G.top.length) return back+'<p class="sub">'+esc(t('No strengths yet.'))+'</p>';
   var g1=gpGSGroup(G.top[0]), lean=gsLean(G.top);
   var h=back;
@@ -881,7 +881,7 @@ function bindGStrengths(){
   var st=document.getElementById('gsStart');
   if(st) st.onclick=function(){ S.gtest={stage:'intro', answers:gsDraftLoad(), page:0}; S.view='gtest'; render(); window.scrollTo(0,0); };
   var sm=document.getElementById('gsSeeMine');
-  if(sm) sm.onclick=function(){ S.gsOther=null; S.gsBack='week'; S.view='gstr'; render(); window.scrollTo(0,0); };
+  if(sm) sm.onclick=function(){ S.gsOther=null; S.gsBack=pgBack_(); S.view='gstr'; render(); window.scrollTo(0,0); };
   var sp=document.getElementById('gsSeePerson');
   if(sp) sp.onclick=function(){
     var d=S.person; if(!d || !d.gstrengths) return;
@@ -893,7 +893,7 @@ function bindGStrengths(){
     var T=S.gtest;
     if(T && T.stage==='q' && T.page>0){ T.page--; render(); window.scrollTo(0,0); return; }
     if(T && T.stage!=='intro'){ T.stage='intro'; render(); return; }
-    S.view='week'; render();
+    S.view=pgBack_(); render();
   };
   var rb=document.getElementById('gstrBack');
   if(rb) rb.onclick=function(){ S.view=S.gsBack||'week'; S.gsOther=null; render(); };
@@ -929,7 +929,7 @@ function bindGStrengths(){
     if(!gpGSScore(S.gtest.answers)){ showMsg(t('Answer every pair first.')); return; }
     S.busy=true; fin.disabled=true; fin.textContent=t('Saving…');
     gsSave({ answers:S.gtest.answers }, function(){
-      gsDraftClear(); S.gtest=null; S.gsOther=null; S.gsBack='week'; S.view='gstr'; render(); window.scrollTo(0,0);
+      gsDraftClear(); S.gtest=null; S.gsOther=null; S.gsBack=pgBack_(); S.view='gstr'; render(); window.scrollTo(0,0);
     });
   };
   var on=document.getElementById('gsShareOn'), off=document.getElementById('gsShareOff');

@@ -200,7 +200,7 @@ mem.goals.push({ staffId: 'me', week: WK - 1, year: YR, items: [{ text: 'Visit t
   await page.waitForSelector('nav.bottom button', { timeout: 15000 });
   await page.waitForTimeout(800);
   ok('at 320px in Khmer nothing scrolls sideways', await page.evaluate(() => document.documentElement.scrollWidth <= 321));
-  ok('… and the new headings are in Khmer', /អំពីខ្ញុំ/.test(await page.$eval('#main', e => e.innerText)));
+  ok('… and the new headings are in Khmer', /ទម្លាប់/.test(await page.$eval('#sec-habits', e => e.innerText)));
   await page.screenshot({ path: OUT + '/home-km-320.png', fullPage: true });
   await ctx.close();
 }

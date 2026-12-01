@@ -126,7 +126,7 @@ let firstId;
 {
   const { ctx, page } = await open('andrew');
   firstId = rows()[0].id;
-  ok('My Home tells the mentor something is waiting', /1 request waiting for you/.test(await main(page)));
+  ok('the bell tells the mentor something is waiting', await page.evaluate(() => notifItems_().some(i => /Sokha/.test(i.text) && /asked you/.test(i.text))));
   await goMentor(page);
   ok('Mentorship puts the request with Sokha, under You mentor: Sokha asked you — pick a day and time', /Sokha asked you for a 1-on-1\. Pick a day and time/.test(await page.$eval('#mentee-st2', e => e.innerText)) && !!(await page.$('#mentee-st2 [data-ooset="' + firstId + '"]')), (await main(page)).slice(0, 300));
   const bell = await page.evaluate(() => notifItems_().map(i => i.text).join(' | '));
@@ -180,7 +180,8 @@ let firstId;
 /* ---------- 3. the mentee sees the notes and ticks a follow-up ---------- */
 {
   const { ctx, page } = await open('sokha');
-  ok('the mentee\'s month is full too', /2 1-on-1s this month ✓/.test(await main(page)));
+  await goMentor(page);
+  ok('the mentee\'s month is full too', /2 1-on-1s this month ✓/.test(await main(page)), (await main(page)).slice(0, 300));
   await page.evaluate(id => ooGo_(id), firstId); await page.waitForTimeout(300);
   const txt = await main(page);
   ok('they see the notes and what to follow up', /Talked through the support letters/.test(txt) && /Book a Khmer tutor/.test(txt) && !(await page.$('#ooFinish')) && !(await page.$('#ooBegin')) && !(await page.$('#ooEditNotes')));

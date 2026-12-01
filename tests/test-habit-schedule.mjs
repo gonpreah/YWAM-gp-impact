@@ -144,20 +144,20 @@ const TICKED_TODAY = thisWk === NOW;
   const tiles = await page.$$eval('[data-habit]', es => es.map(e => e.getAttribute('data-habit')));
   ok('the card shows only what is due today — the daily one, today’s, and the times-a-week one every day', tiles.join() === 'bible,workout,quietTime', tiles.join());
   const qt = await text(page, '[data-habit="quietTime"]');
-  ok('a times-a-week habit shows this week’s count, and the weeks in a row it was reached', /1 of 2 this week/.test(qt) && /🔥 2 wk/.test(qt), qt);
+  ok('a times-a-week habit shows this week’s count, and the weeks in a row it was reached', /1\/2/.test(qt) && /🔥 ?2\b/.test(qt), qt);
   ok('… not done yet, so it counts against the day', (TICKED_TODAY ? /1 of 3 done/ : /0 of 3 done/).test(await text(page, '#sec-habits')), await text(page, '#sec-habits .dhCount'));
   if (!TICKED_TODAY) {
     await page.click('[data-habit="quietTime"]'); await page.waitForTimeout(900);
     const qt2 = await text(page, '[data-habit="quietTime"]');
-    ok('ticking it today reaches the number: ✓ 2 of 2 this week, 🔥 3 wk', /✓ 2 of 2 this week/.test(qt2) && /🔥 3 wk/.test(qt2), qt2);
+    ok('ticking it today reaches the number: ✓ 2 of 2 this week, 🔥 3 wk', /2\/2/.test(qt2) && /🔥 ?3\b/.test(qt2), qt2);
     ok('… and the day counts it done', /1 of 3 done/.test(await text(page, '#sec-habits')));
     await page.click('[data-habit="quietTime"]'); await page.waitForTimeout(900);
-    ok('… untick: back to 1 of 2', /1 of 2 this week/.test(await text(page, '[data-habit="quietTime"]')));
+    ok('… untick: back to 1 of 2', /1\/2/.test(await text(page, '[data-habit="quietTime"]')));
   } else {
     ok('(Monday) ticking it today would reach the number', true);
   }
-  ok('… and says how many more sit on other days', /1 more on other days/.test(await text(page, '#habitShowRest')));
-  await page.click('#habitShowRest'); await page.waitForTimeout(200);
+  ok('… and says how many more sit on other days', /1 more on other days/.test(await text(page, '[data-dashhabit="rest"]')));
+  await page.click('[data-dashhabit="rest"]'); await page.waitForTimeout(200);
   ok('… which open with their schedule', /Language study/.test(await text(page, '.habitRestList')) && /Every (Sun|Mon|Tue|Wed|Thu|Fri|Sat)/.test(await text(page, '.habitRestList')), await text(page, '.habitRestList'));
   ok('the summary card counts today’s habits only', (TICKED_TODAY ? /1\/3/ : /0\/3/).test(await text(page, '.heroW[data-jump="sec-habits"]')), await text(page, '.heroW[data-jump="sec-habits"]'));
   ok('a weekly habit’s streak counts its own days — two weeks running', /🔥 2/.test(await text(page, '[data-habit="workout"]')), await text(page, '[data-habit="workout"]'));

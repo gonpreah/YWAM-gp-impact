@@ -424,7 +424,7 @@ function habitsDashRowHtml_(){
   if(!all.length) return h+'<button class="dhLink" data-dashhabit="edit">'+esc(t('Choose my habits'))+' ›</button></div>';
   if(list.length) h+='<div class="dhGrid">'+list.map(function(hb){
     var meta=habitMeta(hb), on=!!(log && didHabit(log, hb.id)), met=!on && habitWeekMet(hb, now);
-    var run=hb.perWeek ? habitWeekCount(hb, now)+'/'+hb.perWeek : (habitStreak(hb)>0 ? '🔥'+habitStreak(hb) : '');
+    var ws=hb.perWeek ? habitWeekStreak_(hb).now : 0, run=hb.perWeek ? habitWeekCount(hb, now)+'/'+hb.perWeek+(ws>0 ? ' 🔥 '+ws : '') : (habitStreak(hb)>0 ? '🔥 '+habitStreak(hb) : '');
     return '<button class="habitBtn dhBtn'+(on?' on':'')+(met?' met':'')+'" data-habit="'+esc(hb.id)+'" aria-pressed="'+(on?'true':'false')+'">'+
       '<span class="hIcon">'+esc(meta.icon)+'</span><span class="hLabel">'+esc(t(meta.label))+'</span>'+
       '<span class="hRun">'+(run ? esc(run) : '&nbsp;')+'</span></button>';

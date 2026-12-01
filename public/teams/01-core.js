@@ -1164,8 +1164,8 @@ function render(){
   else if(S.view==='khmer') m.innerHTML=khmerHtml_();
   else if(S.view==='p360') m.innerHTML=p360Html_();
   else if(S.view==='pip') m.innerHTML=pipPageHtml_();   // a performance improvement plan (33-pip.js)
-  else if(S.view==='tests') m.innerHTML=testsHtml_();
-  else if(S.view==='week') m.innerHTML=S.student ? studentHomeHtml_() : homeHtml();
+  else if(S.view==='tests'){ S.aboutCame=false; m.innerHTML=testsHtml_(); }
+  else if(S.view==='week'){ S.aboutCame=false; m.innerHTML=S.student ? studentHomeHtml_() : homeHtml(); }
   else if(S.view==='health') m.innerHTML=healthHtml();
   else if(S.view==='tasks') m.innerHTML=gptPageHtml_(S.gptPageScope||null);
   else if(S.view==='calendar') m.innerHTML=calendarHtml_();
@@ -1176,7 +1176,7 @@ function render(){
   else if(S.view==='oneonone') m.innerHTML=oneOnOneHtml();
   else if(S.view==='leave') m.innerHTML=leaveHtml();
   else if(S.view==='goals') m.innerHTML=goalsPageHtml();
-  else if(S.view==='aboutme') m.innerHTML=aboutPageHtml_();   // ☰ → About me (Dec 2026: it left My Home)
+  else if(S.view==='aboutme'){ S.aboutCame=true; m.innerHTML=aboutPageHtml_(); }   // ☰ → About me (Dec 2026: it left My Home)
   else if(S.view==='ministry') m.innerHTML=myMinistryHtml();
   else if(S.view==='teamsdb') m.innerHTML=teamsDbHtml();
   else if(S.view==='hr') m.innerHTML=hrHtml();
