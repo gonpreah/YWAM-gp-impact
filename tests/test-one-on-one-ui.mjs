@@ -65,6 +65,11 @@ function ok(name, cond, extra) {
 
 const browser = await chromium.launch({ executablePath: CHROMIUM });
 const errors = [];
+/* ☰ → Mentorship (the My Home card went, Dec 2026) */
+async function goMentor(page) {
+  await page.click('#menuBtn'); await page.waitForTimeout(250);
+  await page.click('.drawer [data-menu-item="mentor"]'); await page.waitForTimeout(300);
+}
 async function open(user, opts) {
   opts = opts || {};
   const ctx = await browser.newContext(opts.small ? { viewport: { width: 320, height: 700 }, timezoneId: 'Asia/Phnom_Penh' } : { ...devices['iPhone 13'], timezoneId: 'Asia/Phnom_Penh' });
@@ -85,10 +90,10 @@ const rows = () => mem.oneOnOnes || [];
 /* ---------- 1. the mentee asks, with their check-in ---------- */
 {
   const { ctx, page } = await open('sokha');
-  ok('My Home shows the month: 0 of 2 1-on-1s', /0 of 2 1-on-1s this month/.test(await main(page)));
-  ok('My Home keeps a short Mentorship card that opens the page', !!(await page.$('#goMentorshipHome')) && !(await page.$('#main [data-request121]')));
-  await page.click('#goMentorshipHome'); await page.waitForTimeout(300);
+  ok('My Home has no Mentorship card any more — it is in ☰ (Dec 2026)', !(await page.$('#goMentorshipHome')) && !(await page.$('#main [data-request121]')));
+  await goMentor(page);
   let txt = await main(page);
+  ok('the Mentorship page shows the month: 0 of 2 1-on-1s', /0 of 2/.test(txt), txt.slice(0, 300));
   ok('tapping Mentor on the dashboard opens the Mentorship page: your mentor, people you mentor', /🤝 Mentorship/.test(txt) && /Your mentor/i.test(txt) && /You mentor/.test(txt) && /Nobody has chosen you as their mentor yet/.test(txt), txt.slice(0, 200));
   ok('Mentorship says how a 1-on-1 works, folded: ask → day and time → check-in → Begin, notes, Finish', !!(await page.$('#ooHow:not([open])')) && /Begin 1-on-1/.test(await page.$eval('#ooHow', e => e.textContent)));
   ok('… with a plain button: Ask Andrew for a 1-on-1', /Ask Andrew for a 1-on-1/.test(await page.$eval('#myMentorCard [data-request121="st1"]', b => b.textContent)));
@@ -121,8 +126,8 @@ let firstId;
 {
   const { ctx, page } = await open('andrew');
   firstId = rows()[0].id;
-  ok('My Home tells the mentor something is waiting', /1 request waiting for you/.test(await main(page)));
-  await page.click('#goMentorshipHome'); await page.waitForTimeout(300);
+  ok('the bell tells the mentor something is waiting', await page.evaluate(() => notifItems_().some(i => /Sokha/.test(i.text) && /asked you/.test(i.text))));
+  await goMentor(page);
   ok('Mentorship puts the request with Sokha, under You mentor: Sokha asked you — pick a day and time', /Sokha asked you for a 1-on-1\. Pick a day and time/.test(await page.$eval('#mentee-st2', e => e.innerText)) && !!(await page.$('#mentee-st2 [data-ooset="' + firstId + '"]')), (await main(page)).slice(0, 300));
   const bell = await page.evaluate(() => notifItems_().map(i => i.text).join(' | '));
   ok('the bell says it plainly too: Sokha (you mentor them) asked you for a 1-on-1', /Sokha Chan \(you mentor them\) asked you for a 1-on-1/.test(bell), bell);
@@ -175,7 +180,8 @@ let firstId;
 /* ---------- 3. the mentee sees the notes and ticks a follow-up ---------- */
 {
   const { ctx, page } = await open('sokha');
-  ok('the mentee\'s month is full too', /2 1-on-1s this month ✓/.test(await main(page)));
+  await goMentor(page);
+  ok('the mentee\'s month is full too', /2 1-on-1s this month ✓/.test(await main(page)), (await main(page)).slice(0, 300));
   await page.evaluate(id => ooGo_(id), firstId); await page.waitForTimeout(300);
   const txt = await main(page);
   ok('they see the notes and what to follow up', /Talked through the support letters/.test(txt) && /Book a Khmer tutor/.test(txt) && !(await page.$('#ooFinish')) && !(await page.$('#ooBegin')) && !(await page.$('#ooEditNotes')));
@@ -187,7 +193,7 @@ let firstId;
 /* ---------- 4. the mentor asks; the mentee accepts and lands on the check-in ---------- */
 {
   const a = await open('andrew');
-  await a.page.click('#goMentorshipHome'); await a.page.waitForTimeout(300);
+  await goMentor(a.page);
   await a.page.click('#main [data-mentee="st2"]'); await a.page.waitForTimeout(900);
   const hist = await a.page.$eval('#ooHistory + .card', e => e.innerText);
   ok('the history shows both held 1-on-1s, newest first, with how the follow-ups went', (hist.match(/✓ Done/g) || []).length === 2 && !/\d{4}-\d{2}-\d{2}/.test(hist) && /1 of 2 follow-ups done/.test(hist) && /Coffee after church/.test(hist), hist);
@@ -202,7 +208,7 @@ let firstId;
   ok('the mentor\'s request goes, with no check-in yet, and the sheet says it is waiting', rows().length === 3 && rows()[2].status === 'pending' && !rows()[2].prep && /Waiting for Sokha to pick a day and time/.test(await main(a.page)));
   await a.ctx.close();
   const { ctx, page } = await open('sokha', { small: true });
-  await page.click('#goMentorshipHome'); await page.waitForTimeout(300);
+  await goMentor(page);
   ok('the mentee is told, under Your mentor: Andrew asked you — pick a day and time', /Andrew asked you for a 1-on-1\. Pick a day and time/.test(await page.$eval('#myMentorCard', e => e.innerText)));
   ok('the Mentorship page fits a 320px phone', await page.evaluate(() => document.documentElement.scrollWidth <= 321));
   await page.click('#main [data-ooset="' + askId + '"]'); await page.waitForTimeout(300);
@@ -223,7 +229,7 @@ let firstId;
   await ctx.close();
   /* the mentor begins it from Mentorship, saves halfway, carries on later */
   const b = await open('andrew');
-  await b.page.click('#goMentorshipHome'); await b.page.waitForTimeout(300);
+  await goMentor(b.page);
   ok('the mentor line under Sokha: the check-in is in, and Begin 1-on-1', /Sokha answered the check-in/.test(await b.page.$eval('#mentee-st2', e => e.innerText)) && !!(await b.page.$('#mentee-st2 [data-oobegin="' + askId + '"]')));
   await b.page.screenshot({ path: OUT + '/mentorship-begin.png', fullPage: true });
   await b.page.click('#mentee-st2 [data-oobegin="' + askId + '"]'); await b.page.waitForTimeout(300);
@@ -283,7 +289,7 @@ mem.oneOnOnes.push({ id: 'ooU', fromId: 'st4', toId: 'st5', menteeId: 'st4', not
   const pr = () => rows().filter(o => [o.fromId, o.toId].includes('st1') && [o.fromId, o.toId].includes('st2'));
   const day = n => new Date(Date.now() + 7 * 3600e3 + n * 864e5).toISOString().slice(0, 10);
   const a = await open('andrew');
-  await a.page.click('#goMentorshipHome'); await a.page.waitForTimeout(300);
+  await goMentor(a.page);
   await a.page.click('#mentee-st2 [data-request121="st2"]'); await a.page.waitForTimeout(300);
   ok('asking, a day and time can be suggested (optional)', !!(await a.page.$('#ooNext #ooSugDate')) && !!(await a.page.$('#ooNext #ooSugTime')) && /Suggest a day and time \(optional\)/.test(await a.page.$eval('#ooNext', e => e.textContent)));
   await a.page.fill('#ooSugDate', day(3)); await a.page.waitForTimeout(100);
@@ -298,7 +304,7 @@ mem.oneOnOnes.push({ id: 'ooU', fromId: 'st4', toId: 'st5', menteeId: 'st4', not
   const { ctx, page } = await open('sokha');
   const bell = await page.evaluate(() => notifItems_().map(i => i.text).join(' | '));
   ok('the bell says the time it was asked for', /Andrew Mentor, your mentor, asked you for a 1-on-1 on /.test(bell), bell);
-  await page.click('#goMentorshipHome'); await page.waitForTimeout(300);
+  await goMentor(page);
   const line = await page.$eval('#myMentorCard', e => e.innerText);
   ok('Mentorship: Andrew suggests this time — Accept this time, or Pick another time', /Andrew suggests this time/.test(line) && !!(await page.$('#myMentorCard [data-ooacceptwhen="' + sug.id + '"]')) && !!(await page.$('#myMentorCard [data-oochange="' + sug.id + '"]')) && !(await page.$('#myMentorCard [data-ooset]')), line);
   await page.screenshot({ path: OUT + '/suggested.png' });

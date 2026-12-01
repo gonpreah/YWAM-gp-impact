@@ -269,7 +269,7 @@ mem.dailyLogs = [{ staffId: 'st5', date: today, habits: { bible: true, prayer: t
   const { ctx, page } = await open('ev');
   const s0 = await page.evaluate(() => S.game.me.streak);
   ok('Ev forgot yesterday: a one-day streak', s0 === 1, String(s0));
-  await page.click('#habitPastOpen'); await page.waitForTimeout(300);
+  await page.click('[data-dashhabit="past"]'); await page.waitForTimeout(300);
   await page.click('[data-habitpast="bible"]'); await page.waitForTimeout(1500);
   const line = await page.$eval('#gameHome', e => e.innerText.replace(/\s+/g, ' ')).catch(() => '');
   ok('marking yesterday\'s habit carries the streak on, on My Home at once', /🔥 2\b/.test(line) && await page.evaluate(() => S.game.me.streak === 2), line);
