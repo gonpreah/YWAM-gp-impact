@@ -184,7 +184,7 @@ function bindUx_(){ bindFind_(); bindQuickApps_(); if(typeof gameIntroMaybe_==='
    slides down from the top, like on a smartphone … swipe it up and it's just in your notification bell … tap it and you
    can finish that one thing") ----------
    What it shows is the bell's own list (visibleNotifItems_: the check-in on Tuesday, goals not set, numbers due, a 1-on-1
-   asked for…): one at a time, the newest first, each once a day (gp-banner-seen = {key: date}, only today's kept), the
+   asked for…): one at a time, the newest first, each once (gp-banner-seen = {key: date}, 60 days kept), the
    first a few seconds after the app is up, then at most one every GP_BANNER_GAP_MS. It stays GP_BANNER_SHOW_MS and slides
    away by itself; ✕ or a swipe up sends it away now. Nothing is cleared — it is still in the bell. A tap does the thing:
    with one action (Answer it, Enter them, Open) that action, exactly as the bell's button does it; with two (Approve /
@@ -200,11 +200,14 @@ function gpBannerOn_(){
   if(navigator.webdriver && !lsGet('gp-banner-test')) return false;
   return true;
 }
-function gpBannerKey_(it){ return String(it.when||'').slice(0,10)+'|'+String(it.text||'').slice(0,120); }
+/* each item slides down ONCE (Dec 2026 — it was once a day, so an old leave approval came down again every day): its
+   key is the bell's own (date + English words), so what is dated today (numbers overdue, HR) still comes again tomorrow */
+function gpBannerKey_(it){ return it.key || (String(it.when||'').slice(0,10)+'|'+String(it.text||'').slice(0,120)); }
 function gpBannerSeen_(){
-  var today=todayStr(), m={};
+  var cut=new Date(Date.now()-60*864e5).toISOString().slice(0,10), m={};
   try { m=JSON.parse(lsGet('gp-banner-seen')||'{}')||{}; } catch(e){ m={}; }
-  Object.keys(m).forEach(function(k){ if(m[k]!==today) delete m[k]; });
+  if(!m || typeof m!=='object' || Array.isArray(m)) m={};
+  Object.keys(m).forEach(function(k){ if(!(String(m[k])>=cut)) delete m[k]; });
   return m;
 }
 function gpBannerMark_(it){ var m=gpBannerSeen_(); m[gpBannerKey_(it)]=todayStr(); lsSet('gp-banner-seen', JSON.stringify(m)); }
