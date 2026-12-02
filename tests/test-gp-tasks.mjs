@@ -103,7 +103,7 @@ r = await call('saveGpTaskFilter', [...as('uriah'), null]);
 ok('… and cleared', r.ok && r.filter === null);
 
 console.log('=== a board card for a ministry and a person ===');
-r = await call('saveLeadCard', [...as('uriah'), { title: 'Fix the cafe sign', type: 'project', owner: 'c2', due: day(5), taskMin: 'Community Service|' }]);
+r = await call('saveLeadCard', [...as('uriah'), { title: 'Fix the cafe sign', type: 'project', rockId: 'rk_sign', owner: 'c2', due: day(5), taskMin: 'Community Service|' }]);
 const card = r.saved;
 r = await call('getGpTasks', as('kanha'));
 let ct = (r.tasks || []).find(t => t.cardId === card.id);

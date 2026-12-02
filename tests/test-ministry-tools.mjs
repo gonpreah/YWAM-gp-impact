@@ -204,7 +204,7 @@ console.log('\n=== Campus Leadership: the Tuesday morning meeting ===');
 const st = JSON.parse(mem.get('staff'));
 st.push(withPin({ id: 'st_pp', name: 'Poipet Person', username: 'pp', campus: 'poipet', dept: 'Campus Leadership', ministry: 'Campus Director', active: true }));
 mem.set('staff', JSON.stringify(st));
-const tue = (() => { const d = new Date(); d.setUTCDate(d.getUTCDate() + ((2 - d.getUTCDay() + 7) % 7)); return d.toISOString().slice(0, 10); })();
+const tue = /* the meeting day: Monday since Dec 2026 (the name is older) */ (() => { const d = new Date(); d.setUTCDate(d.getUTCDate() + ((1 - d.getUTCDay() + 7) % 7)); return d.toISOString().slice(0, 10); })();
 const wed = new Date(new Date(tue + 'T12:00:00Z').getTime() + 86400000).toISOString().slice(0, 10);
 r = await call('saveLeadTuesday', ['vanna', '1234', { date: tue, facilitator: { id: 'st_cd' } }]);
 ok('only Campus Leadership plans Tuesdays', !r.ok && r.err === 'not_authorized');

@@ -43,7 +43,7 @@ const dow = new Date(today + 'T12:00:00Z').getUTCDay();
 const D = ['dee', '1234'];
 await call('saveLeadCard', D.concat([{ title: 'Water pump keeps failing', type: 'agenda', col: 'agenda', notes: 'Third time this month' }]));
 await call('saveLeadCard', D.concat([{ title: 'Who covers reception in January', type: 'agenda', col: 'agenda' }]));
-const proj = (await call('saveLeadCard', D.concat([{ title: 'Staff retreat', type: 'project', col: 'doing' }]))).saved.id;
+const proj = (await call('saveLeadCard', D.concat([{ title: 'Staff retreat', type: 'project', col: 'doing', rockId: 'rk_retreat' }]))).saved.id;   // a project names its rock (Dec 2026)
 await call('saveLeadTask', D.concat([proj, { text: 'Book the venue', owner: 'st_o', due: today }]));
 await call('saveLeadTask', D.concat([proj, { text: 'Send the invite', owner: 'st_d', due: addDays(today, -1) }]));
 const g0 = await call('getLeadMeeting', D);
@@ -84,11 +84,13 @@ async function open(user, opts) {
   await page.waitForSelector('nav.bottom button', { timeout: 15000 });
   await page.waitForTimeout(600);
   await page.click('nav.bottom [data-tab="ministry"]');
-  await page.waitForSelector('[data-leadtab], #lbMeetGo', { timeout: 10000 });
+  await page.waitForSelector('[data-leadtab], #lbMeetGo, #leadMeet', { timeout: 10000 });
   return { ctx, page };
 }
 const txt = (page, sel) => page.$eval(sel, e => e.innerText);
 const wait = (page, ms) => page.waitForTimeout(ms || 450);
+/* Dec 2026: the Meeting tab has no tabs inside it — its parts are rows on one screen, each opening under "← Meeting" */
+const hub = async (page) => { for (const b of ['#leadBack', '#lmHubBack']) if (await page.$(b)) { await page.click(b); await page.waitForTimeout(350); } };
 const overflow = (page) => page.evaluate(() => document.documentElement.scrollWidth > document.documentElement.clientWidth + 1);
 
 console.log('=== the way in ===');
@@ -97,7 +99,7 @@ await page.waitForSelector('#lbMeetGo', { timeout: 8000 });
 ok('the Overview has a way in: one card with the next meeting and who leads it, beside the tiles that were there', /Next meeting/.test(await txt(page, '#lbTues')) && /Nobody yet/.test(await txt(page, '#lbTues')) && !!(await page.$('#lbTues #lbMeetGo')) && (await page.$$('#lbMeetGo')).length === 1 && !!(await page.$('#lbOkrTile')) && !!(await page.$('#lbBoardTile')));
 let mark = sent.length;
 await page.click('#lbMeetGo'); await page.waitForSelector('#lmStart', { timeout: 8000 });
-ok('it opens Board → Meeting, the first of four tabs — the board one tap away', (await page.$$eval('[data-leadtab]', b => b.map(x => x.getAttribute('data-leadtab')).join())) === 'meet,board,tues,notes' && !!(await page.$('[data-leadtab="meet"].on')));
+ok('it opens the Meeting tab on the meeting: Start, then its parts as rows — no tabs inside the tab (Dec 2026)', !(await page.$('.leadTabs')) && (await page.$$eval('#lmHub .lmHubRow', b => b.map(x => x.getAttribute('data-lmsec') || (x.getAttribute('data-leadtab') + (x.getAttribute('data-lmfilter') ? ':' + x.getAttribute('data-lmfilter') : ''))).join())) === 'score,rocks,board:agenda,board:project,todos,headlines,tues,notes,past' && !!(await page.$('.mmTabs [data-lwtab="board"].on')));
 ok('one call loads it', sent.slice(mark).filter(f => f === 'getLeadMeeting').length === 1 && sent.slice(mark).filter(f => /Lead/.test(f)).length === 1, sent.slice(mark).join());
 ok('the head says when, how long, and has Start', /90 minutes/.test(await txt(page, '.lmHead')) && /Start the meeting/.test(await txt(page, '#lmStart')));
 ok('a folded guide: how the meeting works, the seven parts, rules of thumb', !(await page.$eval('#lmGuide', e => e.open)) && (await page.$$eval('#lmGuide .lmParts li', l => l.length)) === 7 && (await page.$$eval('#lmGuide .lmRules li', l => l.length)) >= 6);
@@ -105,18 +107,18 @@ ok('the fine print: not affiliated with EOS Worldwide', /not affiliated with or 
 ok('it is called a leadership meeting — no “L10” or “EOS” as its name', !/\bL10\b|EOS[- ]style/.test(await txt(page, '#leadMeet')));
 
 console.log('=== the meeting day is a setting ===');
-await page.click('#lmSetOpen'); await page.waitForSelector('#lmSettings');
-ok('settings: the day (Tuesday to start) and seven boxes of minutes', (await page.$eval('#lmSetDay', e => e.value)) === '2' && (await page.$$('[data-lmsetmin]')).length === 7 && (await page.$eval('[data-lmsetmin="issues"]', e => e.value)) === '60');
-const other = (dow + 3) % 7 === 2 ? (dow + 4) % 7 : (dow + 3) % 7, DAYS = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
+await hub(page); await page.click('#lmSetOpen'); await page.waitForSelector('#lmSettings');
+ok('settings: the day (Monday to start — Dec 2026) and seven boxes of minutes', (await page.$eval('#lmSetDay', e => e.value)) === '1' && (await page.$$('[data-lmsetmin]')).length === 7 && (await page.$eval('[data-lmsetmin="issues"]', e => e.value)) === '60');
+const other = (dow + 3) % 7 === 1 ? (dow + 4) % 7 : (dow + 3) % 7, DAYS = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
 await page.selectOption('#lmSetDay', String(other)); await page.fill('[data-lmsetmin="issues"]', '50');
 await page.click('#lmSetSave'); await wait(page, 700);
-ok('saved: the head and the schedule tab now carry that weekday', new RegExp(DAYS[other]).test(await txt(page, '.lmNextLine')) && new RegExp(DAYS[other]).test(await txt(page, '[data-leadtab="tues"]')) && /80 minutes/.test(await txt(page, '.lmHead')), await txt(page, '.lmNextLine'));
-await page.click('[data-leadtab="tues"]'); await wait(page);
+ok('saved: the head now carries that weekday', new RegExp(DAYS[other]).test(await txt(page, '.lmNextLine')) && /80 minutes/.test(await txt(page, '.lmHead')), await txt(page, '.lmNextLine'));
+await hub(page); await page.click('[data-leadtab=\"tues\"]'); await wait(page);
 const tueHeads = await page.$$eval('.leadTueDate', l => l.map(x => x.textContent));
 ok('the next eight dates on the schedule are that weekday', tueHeads.length === 8 && tueHeads.every(x => x.indexOf(DAYS[other]) === 0), tueHeads[0]);
 /* back to today, so today's meeting has someone down to lead */
-await page.click('[data-leadtab="meet"]'); await wait(page);
-await page.click('#lmSetOpen'); await page.selectOption('#lmSetDay', String(dow)); await page.fill('[data-lmsetmin="issues"]', '60'); await page.click('#lmSetSave'); await wait(page, 700);
+await hub(page); await wait(page);
+await hub(page); await page.click('#lmSetOpen'); await page.selectOption('#lmSetDay', String(dow)); await page.fill('[data-lmsetmin="issues"]', '60'); await page.click('#lmSetSave'); await wait(page, 700);
 await call('saveLeadTuesday', D.concat([{ date: today, facilitator: { id: 'st_o' }, topics: ['Christmas outreach plan'] }]));
 await page.click('#lmPlanWho').catch(() => {}); await wait(page);
 await page.evaluate(() => { S.lead = null; S.meet = null; S.leadTab = 'meet'; render(); }); await page.waitForSelector('#lmStart'); await wait(page);
@@ -127,9 +129,10 @@ await page.fill('#lmIssueText', 'Kitchen budget is over');
 await page.evaluate(() => render());
 ok('typing survives a redraw', (await page.$eval('#lmIssueText', e => e.value)) === 'Kitchen budget is over');
 await page.press('#lmIssueText', 'Enter'); await wait(page, 700);
-ok('Enter adds it to the board’s first column', mem['leadBoard:siemreap'].cards.some(c => c.title === 'Kitchen budget is over' && c.col === 'agenda') && /3 on the issues list/.test(await txt(page, '.lmQuick')) && (await page.$eval('#lmIssueText', e => e.value)) === '');
+ok('Enter adds it to the board’s first column', mem['leadBoard:siemreap'].cards.some(c => c.title === 'Kitchen budget is over' && c.col === 'agenda') && /3 open/.test(await txt(page, '#lmHub [data-lmfilter="agenda"]')) && (await page.$eval('#lmIssueText', e => e.value)) === '');
 
 console.log('=== the scorecard ===');
+await hub(page); await page.click('[data-lmsec="score"]'); await wait(page);
 await page.click('#lmScoreAdd'); await page.waitForSelector('#lmScoreForm');
 await page.fill('[data-lmsf="name"]', '1-on-1s held');
 await page.fill('[data-ppickq="lmso"]', 'Oli'); await wait(page, 200); await page.click('[data-ppickit="lmso|st_o"]'); await wait(page, 200);
@@ -153,7 +156,7 @@ const row2 = await page.$$eval('.lmScoreRow', r => r[1].innerText);
 ok('a number linked to a ministry’s metric fills itself: 180 last week, on track ✓, nothing to type', /Cafe › Cups Sold/.test(row2) && /180/.test(row2) && /✓/.test(row2) && (await page.$$eval('.lmScoreRow', r => r[1].querySelectorAll('input').length)) === 0, row2.replace(/\n/g, ' '));
 
 console.log('=== rocks ===');
-await page.click('[data-lmsec="rocks"]'); await wait(page);
+await hub(page); await page.click('[data-lmsec="rocks"]'); await wait(page);
 await page.click('#lmRockAdd'); await page.fill('[data-lmrf="title"]', 'The new dorm is open');
 await page.fill('[data-ppickq="lmro"]', 'Oli'); await wait(page, 200); await page.click('[data-ppickit="lmro|st_o"]'); await wait(page, 200);
 await page.fill('[data-lmrf="note"]', 'Roof first'); await page.click('#lmRockSave'); await wait(page, 700);
@@ -165,24 +168,24 @@ ok('next quarter’s can be written ahead (none yet)', /No rocks for Q/.test(awa
 await page.click('[data-lmrq="now"]'); await wait(page);
 
 console.log('=== headlines ===');
-await page.click('[data-lmsec="headlines"]'); await wait(page);
+await hub(page); await page.click('[data-lmsec="headlines"]'); await wait(page);
 await page.fill('#lmHlText', 'Three students baptised on Sunday'); await page.click('#lmHlAdd'); await wait(page, 700);
 await page.click('[data-lmhk="hard"]'); await page.fill('#lmHlText', 'A staff member’s father is in hospital'); await page.press('#lmHlText', 'Enter'); await wait(page, 700);
 ok('good and hard news, one line each, with who added it', (await page.$$('#lmHeads .lmLine')).length === 2 && !!(await page.$('#lmHeads .lmLine.hard')) && /Dee/.test(await txt(page, '#lmHeads .lmLine')));
 
 console.log('=== to-dos are the board’s tasks ===');
-await page.click('[data-lmsec="todos"]'); await wait(page);
+await hub(page); await page.click('[data-lmsec="todos"]'); await wait(page);
 ok('last week’s two, none done yet', /0 of 2 done/.test(await txt(page, '#lmTodoPct')) && (await page.$$('#lmTodos .lmTodo')).length === 2);
 
 console.log('=== running the meeting ===');
-await page.click('#lmStart'); await page.waitForSelector('#lmRun'); await wait(page, 1300);
+await hub(page); await page.click('#lmStart'); await page.waitForSelector('#lmRun'); await wait(page, 1300);
 ok('Start: part 1 of 7, the Check-in, led by the day’s facilitator', (await page.$eval('#lmRun', e => e.getAttribute('data-lmpartnow'))) === 'checkin' && /Part 1 of 7/i.test(await txt(page, '.lmStep')) && /Led by Oli Overseer/.test(await txt(page, '.lmLedBy')));
 const clock = await txt(page, '#lmPartClock');
 ok('two clocks: this part against its minutes, the meeting against 90', /^0:0\d \/ 5:00$/.test(clock) && /\/ 90:00$/.test(await txt(page, '#lmTotalClock')), clock);
 await wait(page, 1200);
 ok('… and they tick without a redraw', (await txt(page, '#lmPartClock')) !== clock);
 ok('coaching on the screen: what to do, and what not to', /good news/.test(await txt(page, '.lmDo')) && /only for arriving/.test(await txt(page, '.lmDont')));
-ok('the setup pages step aside while it runs', !(await page.$('#lmStart')) && !(await page.$('.lmSecs')));
+ok('the setup pages step aside while it runs', !(await page.$('#lmStart')) && !(await page.$('#lmHub')));
 await page.click('[data-lmhere="st_o"]'); await wait(page, 900);
 ok('who is here: tap a name', /2 here/.test(await txt(page, '#lmCheckin')) && mem['leadMeet:siemreap'].run.present.join() === 'st_d,st_o');
 /* over time turns amber and never blocks */
@@ -198,7 +201,7 @@ ok('… and it lands on the issues list', mem['leadBoard:siemreap'].cards.some(c
 
 console.log('=== a second leader’s phone ===');
 const two = await open('oli');
-await two.page.click('[data-leadtab="meet"]'); await two.page.waitForSelector('#lmRun', { timeout: 8000 });
+await hub(two.page); await two.page.waitForSelector('#lmRun', { timeout: 8000 });
 ok('Oli’s phone opens on the same part', (await two.page.$eval('#lmRun', e => e.getAttribute('data-lmpartnow'))) === 'score');
 await page.click('#lmNext'); await wait(page, 800);
 await two.page.click('#lmRefresh'); await two.page.waitForFunction(() => document.querySelector('#lmRun').getAttribute('data-lmpartnow') === 'rocks', null, { timeout: 6000 }).catch(() => {});
@@ -252,9 +255,9 @@ await page.click('#lmSolve'); await wait(page, 900);
 const pumpCard = mem['leadBoard:siemreap'].cards.find(c => c.id === pump);
 ok('Solved: the decision is on the card, which is in Done', pumpCard.col === 'done' && /Nobody owns maintenance/.test(pumpCard.notes) && /Oli owns maintenance from today\./.test(pumpCard.notes) && /Third time this month/.test(pumpCard.notes));
 ok('… back on the list: it is under “Solved today”, and number 2 is now number 1', /Solved today · 1/.test(await txt(page, '#lmSolved')) && /Work on number 1: Kitchen budget/.test(await txt(page, '#lmWork')) && !(await page.$('#lmIds')));
-await page.click('[data-leadtab="board"]'); await wait(page);
+await page.click('#lmSeeBoard'); await wait(page); await page.click('[data-leadfilter="all"]'); await wait(page);
 ok('the Kanban board shows the same: the pump card in Done', /Water pump/.test(await page.$eval('[data-leadcol="done"]', e => e.textContent)));
-await page.click('[data-leadtab="meet"]'); await wait(page);
+await hub(page); await wait(page);
 ok('… and coming back, the meeting is where it was', (await page.$eval('#lmRun', e => e.getAttribute('data-lmpartnow'))) === 'issues');
 
 console.log('=== wrap up, and the record ===');
@@ -272,13 +275,13 @@ ok('End: the meeting is over and its record is open under Past meetings', !mem['
 ok('… led by, who was there, the average, to-dos done, the issue solved, the headlines and the message', /Oli Overseer/.test(pastText) && /Dee, Oli/.test(pastText) && /8\.5/.test(pastText) && /1 of 2 done/.test(pastText) && /Water pump keeps failing/.test(pastText) && /Oli owns maintenance/.test(pastText) && /baptised/.test(pastText) && /Water off Thursday/.test(pastText), pastText.replace(/\n/g, ' ').slice(0, 200));
 ok('… the minutes each part took', rec.mins.checkin >= 6 && typeof rec.total === 'number');
 ok('the rating trend has its first column', (await page.$$('#lmTrend .lmTrendCol')).length === 1 && /8\.5/.test(await txt(page, '#lmTrend')));
-await page.click('[data-lmsec="headlines"]'); await wait(page);
+await hub(page); await page.click('[data-lmsec="headlines"]'); await wait(page);
 ok('the headlines went with the meeting', /No headlines yet/.test(await txt(page, '#lmHeads')));
-ok('Start is back for next week', !!(await page.$('#lmStart')));
+await hub(page); ok('Start is back for next week', !!(await page.$('#lmStart')));
 ok('no page fits wider than the phone (390px)', !(await overflow(page)));
 
 console.log('=== started by mistake ===');
-await page.click('#lmStart'); await page.waitForSelector('#lmRun'); await wait(page);
+await hub(page); await page.click('#lmStart'); await page.waitForSelector('#lmRun'); await wait(page);
 await page.click('#lmCancel'); await wait(page, 900);
 ok('Cancel asks, then drops it with no record', !mem['leadMeet:siemreap'].run && mem['leadMeet:siemreap'].past.length === 1 && !!(await page.$('#lmStart')));
 await ctx.close();
@@ -301,7 +304,7 @@ console.log('=== Khmer, and a 320px phone ===');
 {
   const k = await open('oli', { width: 320, height: 700, lang: 'km' });
   await k.page.evaluate(() => { try { if (typeof setLang === 'function') setLang('km'); } catch (e) {} });
-  await k.page.click('[data-leadtab="meet"]'); await k.page.waitForSelector('#lmStart', { timeout: 8000 }); await wait(k.page);
+  await hub(k.page); await k.page.waitForSelector('#lmStart', { timeout: 8000 }); await wait(k.page);
   const isKm = await k.page.evaluate(() => (document.documentElement.lang || '') + '|' + (typeof S !== 'undefined' && S.lang));
   const count = (s) => ({ km: (s.match(/[ក-៿]/g) || []).length, lat: (s.replace(/YWAM GP|EOS Worldwide|Level 10|OKRs?|GP Tasks|Q\d|[A-Z][a-z]+ [A-Z][a-z]+/g, '').match(/[A-Za-z]/g) || []).length });
   let body = await txt(k.page, '#leadMeet'), n = count(body);
@@ -311,15 +314,15 @@ console.log('=== Khmer, and a 320px phone ===');
   n = count(await txt(k.page, '#lmGuide'));
   ok('the guide is in Khmer too', n.km > 400 && n.lat < 30, JSON.stringify(n));
   for (const sec of ['score', 'rocks', 'headlines', 'todos', 'past']) {
-    await k.page.click(`[data-lmsec="${sec}"]`); await wait(k.page, 300);
+    await hub(k.page); await k.page.click(`[data-lmsec="${sec}"]`); await wait(k.page, 300);
     if (await overflow(k.page)) { ok('320px: ' + sec + ' fits', false); }
   }
   ok('every setup page fits 320px', !(await overflow(k.page)));
-  await k.page.click('[data-lmsec="score"]'); await wait(k.page, 300);
+  await hub(k.page); await k.page.click('[data-lmsec="score"]'); await wait(k.page, 300);
   await k.page.click('#lmScoreAdd'); await wait(k.page, 300); await k.page.click('[data-lmsrc="metric"]'); await wait(k.page, 300);
   ok('… and the scorecard form', !(await overflow(k.page)));
   await k.page.click('#lmScoreCancel'); await wait(k.page, 200);
-  await k.page.click('#lmStart'); await k.page.waitForSelector('#lmRun'); await wait(k.page);
+  await hub(k.page); await k.page.click('#lmStart'); await k.page.waitForSelector('#lmRun'); await wait(k.page);
   let fits = true, kmParts = true;
   for (let i = 0; i < 7; i++) {
     if (await overflow(k.page)) fits = false;
@@ -338,8 +341,8 @@ console.log('=== Khmer, and a 320px phone ===');
 console.log('=== a wide screen (an iPad on its side, a projector) ===');
 {
   const w = await open('dee', { width: 1180, height: 820 });
-  await w.page.click('[data-leadtab="meet"]'); await w.page.waitForSelector('#lmStart', { timeout: 8000 });
-  await w.page.click('#lmStart'); await w.page.waitForSelector('#lmRun'); await wait(w.page);
+  await hub(w.page); await w.page.waitForSelector('#lmStart', { timeout: 8000 });
+  await hub(w.page); await w.page.click('#lmStart'); await w.page.waitForSelector('#lmRun'); await wait(w.page);
   const size = await w.page.$eval('.lmRunTitle', e => parseFloat(getComputedStyle(e).fontSize));
   ok('the part’s title is big enough to read across a room', size >= 28 && !(await overflow(w.page)), size);
   await w.page.click('#lmCancel'); await wait(w.page, 800);
