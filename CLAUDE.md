@@ -3692,6 +3692,8 @@ the phone, and English left in Khmer. What it found, and the rules that came out
   Outside a tap (a server answer coming back — no `window.event`) the browser's own box is still used; so it is under
   a test browser unless `localStorage['gp-ask-test']` is set, because every older test answers those boxes already.
   Three "copy this link" prompts (the clipboard's fallback) are left as they were. Never write a new `confirm(`.
+- **The slide-down reminder is OFF** (Dec 2026, Uriah: "Stop the constant pop up notifications"): `GP_BANNER_ON=false` in 19-ux.js —
+  nothing slides down; the bell has everything. The code below is kept; set it to true to bring it back (tests use `gp-banner-test`).
 - **The slide-down reminder** (Nov 2026, Andrew: "a small notification slides down from the top like on a smartphone …
   swipe up and it's just in your notification bell … tap it and you can finish that one thing"; `gpBanner*`, end of
   19-ux.js, `#gpBanner`, `#gpBanMsg`, `#gpBanX`): the bell's own items (`visibleNotifItems_`, not `bellOnly`), one at a

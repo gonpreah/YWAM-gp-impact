@@ -190,9 +190,14 @@ function bindUx_(){ bindFind_(); bindQuickApps_(); if(typeof gameIntroMaybe_==='
    with one action (Answer it, Enter them, Open) that action, exactly as the bell's button does it; with two (Approve /
    Deny, Accept / Pick another time) or none, the bell opens so the person chooses there. Not for guests, students, the
    board, a preview or the GP Tasks app, and not under a test browser unless localStorage 'gp-banner-test' is set. */
+/* TURNED OFF (Dec 2026, Uriah: "Stop the constant pop up notifications"): nothing slides down any more; everything is
+   still in the bell. The code is kept — set GP_BANNER_ON to true to bring it back. A test browser can still try it with
+   localStorage 'gp-banner-test'. */
+var GP_BANNER_ON=false;
 var GP_BANNER_FIRST_MS=4000, GP_BANNER_GAP_MS=60000, GP_BANNER_SHOW_MS=9000;
 var _gpBan={ timer:0, hide:0, last:0, cur:null };
 function gpBannerOn_(){
+  if(!GP_BANNER_ON && !lsGet('gp-banner-test')) return false;
   if(!S.me || S.guest || S.student || S.board || S.stuPreview || !S.auth || !S.auth.user) return false;
   if(S.bootStale || S.offlineSince || S.view==='login') return false;
   if(S.awaiting || S.worshipOnly || (typeof setupWanted_==='function' && setupWanted_())) return false;   // the setup steps, the waiting page, a Worship-only account
