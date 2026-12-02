@@ -40,7 +40,8 @@ const TUE = firstOf(2), THU = firstOf(4);
 const nextThu = new Date(Date.parse(THU + 'T00:00:00Z') + 7 * 864e5).toISOString().slice(0, 10);
 
 mem.staff = [
-  mk({ id: 'st_s', name: 'Sok Outreach', username: 'sok', dept: 'Community Service', ministry: 'Outreach Teams' }),
+  mk({ id: 'st_s', name: 'Sok Outreach', username: 'sok', dept: 'Community Service', ministry: 'Outreach Teams', portalStaff: true }),
+  mk({ id: 'st_h', name: 'Hana Host', username: 'hana', dept: 'Skills Training', ministry: 'Hospitality' }),
   mk({ id: 'st_v', name: 'Vanna Sport', username: 'vanna', dept: 'Youth Education', ministry: 'Sports', leads: ['Youth Education|Sports'] }),
   mk({ id: 'st_d', name: 'Dara Cafe', username: 'dara', dept: 'Community Service', ministry: 'Cafe' }),
   { id: 'ap_1', kind: 'applicant', name: 'Lena Leader', username: 'lena', email: 'lena@example.org', phone: '+1 555 0100', messenger: 'whatsapp', country: 'United States',
@@ -48,7 +49,8 @@ mem.staff = [
 ];
 mem.teamTrips = [{ id: 'ta_cand_1', candidateId: 'cand_1', campus: 'siemreap', name: 'Harbour Church', org: 'Harbour Church', country: 'United States', from: FROM, to: TO, size: 8, status: 'active', metrics: {}, reached: {} }];
 mem.candidates = [{ id: 'cand_1', type: 'team', campus: 'siemreap', name: 'Harbour Church', email: 'lena@example.org', staffId: 'ap_1', stage: 'practical', messenger: 'whatsapp',
-  portal: { submittedAt: '2026-09-01T00:00:00Z', form: { answers: { teamName: 'Harbour Church' } }, visa: { flightsConfirmed: true } } }];
+  portal: { submittedAt: '2026-09-01T00:00:00Z', form: { answers: { teamName: 'Harbour Church', leaderName: 'Lena Leader', coLeaders: [{ name: 'Tom Co' }], size: 8, males: 3, females: 5, couples: 0,
+    itinerary: [{ base: true, place: 'Siem Reap', from: FROM, to: TO }] } }, visa: { flightsConfirmed: true } } }];
 mem['outreach:siemreap'] = { mins: {
   'Youth Education|Sports': { location: 'Base football field', about: '', contacts: [{ name: 'Vanna', phone: '012 345 678', note: 'Leader' }],
     slots: [{ id: 'os1', days: [2, 4], from: '15:00', to: '17:00', cap: 10 }], closed: [{ from: nextThu, to: nextThu, note: 'Tournament' }] },
@@ -229,6 +231,54 @@ console.log('\n=== the team’s portal ===');
   ok('“Add to my calendar” gives a calendar file with each visit', /BEGIN:VCALENDAR/.test(ics) && (ics.match(/BEGIN:VEVENT/g) || []).length === sportsDays.length - 1 && /TZID=Asia\/Phnom_Penh/.test(ics), ics.slice(0, 200));
   await pctx.close();
 }
+
+console.log('\n=== dates and team size: the team changes them, staff change them ===');
+{
+  const pctx = await browser.newContext({ ...devices['iPhone 13'], timezoneId: 'Asia/Phnom_Penh' });
+  const pp = await pctx.newPage();
+  pp.on('pageerror', e => errors.push('portal PAGEERROR ' + e.message));
+  pp.on('dialog', d => d.accept());
+  await pp.route('**fonts.g**', r => r.abort());
+  await pp.addInitScript(() => localStorage.setItem('gp-portal', JSON.stringify({ user: 'lena', pin: '2468' })));
+  await pp.goto(BASE + '/portal.html', { waitUntil: 'load' });
+  await pp.waitForSelector('#teamQuick', { timeout: 15000 });
+  ok('the team sees its dates and size, leaders included, with one Change button', /8/.test(await txt(pp, '#tqSize')) && !!(await pp.$('#tqEdit')));
+  await pp.click('#tqEdit'); await pp.waitForSelector('#tqSizeIn');
+  await pp.fill('#tqSizeIn', '10'); await pp.fill('#tqMales', '4'); await pp.fill('#tqFemales', '5'); await pp.dispatchEvent('#tqFemales', 'input');
+  ok('it says when the men and women don’t add up to the total', /add up to 9/.test(await txt(pp, '#tqCheck')));
+  await pp.fill('#tqFemales', '6'); await pp.dispatchEvent('#tqFemales', 'input');
+  await pp.fill('#tqTo', new Date(Date.parse(TO + 'T00:00:00Z') + 2 * 864e5).toISOString().slice(0, 10)); await pp.dispatchEvent('#tqTo', 'change');
+  await pp.click('#tqSave');
+  await pp.waitForSelector('#tqEdit', { timeout: 8000 });
+  ok('saved: the card shows the new size and who changed it', /10/.test(await txt(pp, '#tqSize')) && /Last changed/.test(await txt(pp, '#tqLast')));
+  const tr = mem.teamTrips.find(t => t.id === 'ta_cand_1');
+  ok('… and the Teams Database follows (size and leaving day)', tr.size === 10 && tr.to > TO, tr.size + ' ' + tr.to);
+  await pctx.close();
+  /* staff, on the record's Trip tab */
+  const sctx = await browser.newContext({ viewport: { width: 1280, height: 900 }, timezoneId: 'Asia/Phnom_Penh' });
+  const sp = await sctx.newPage();
+  sp.on('pageerror', e => errors.push('portal-staff PAGEERROR ' + e.message));
+  sp.on('dialog', d => d.accept());
+  await sp.route('**fonts.g**', r => r.abort());
+  await sp.addInitScript(() => localStorage.setItem('gp-portal', JSON.stringify({ user: 'sok', pin: '1234' })));
+  await sp.goto(BASE + '/portal.html?open=cand_1', { waitUntil: 'load' });
+  await sp.waitForSelector('[data-ptab="trip"]', { timeout: 15000 });
+  await sp.click('[data-ptab="trip"]'); await sp.waitForSelector('#teamQuick');
+  ok('staff see the same card on the record’s Trip tab, saying the team changed it last', /10/.test(await txt(sp, '#tqSize')) && /the team/.test(await txt(sp, '#tqLast')), await txt(sp, '#teamQuick'));
+  await sp.click('#tqEdit'); await sp.waitForSelector('#tqSizeIn');
+  await sp.fill('#tqSizeIn', '12'); await sp.fill('#tqMales', '5'); await sp.fill('#tqFemales', '7'); await sp.dispatchEvent('#tqFemales', 'input');
+  await sp.click('#tqSave'); await sp.waitForSelector('#tqEdit', { timeout: 8000 });
+  ok('staff save a new head count; the Teams Database follows', /12/.test(await txt(sp, '#tqSize')) && mem.teamTrips.find(t => t.id === 'ta_cand_1').size === 12);
+  await sctx.close();
+}
+
+console.log('\n=== SR Hospitality: the request says the leaders are counted ===');
+({ ctx, page } = await open('hana'));
+await page.evaluate(() => { S.view = 'hosp'; S.hospTab = 'req'; render(); });
+await page.waitForSelector('[data-hospcount]', { timeout: 10000 });
+const hc = await txt(page, '[data-hospreq="ta_cand_1"]');
+ok('the team’s bed request: 12 people, leaders included, the leader and a co-leader named', /12 people, leaders included/.test(hc) && /The leader and a co-leader/.test(hc), hc);
+await ctx.close();
 
 console.log('\n=== Khmer, and a 320px phone ===');
 ({ ctx, page } = await open('sok', { small: true, km: true }));

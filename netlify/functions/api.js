@@ -8103,6 +8103,85 @@ async function syncTeamTrip_(c, by, status) {
   try { await hospTripMoved_(rec, prev, by, 'portal'); } catch (e) { console.error('hosp: trip moved', e); }   // its booking follows the new dates
   return rec;
 }
+/* ---- A team's dates and head count, changed in one place (Dec 2026, Andrew: "make it easy to edit and change the application for
+   both ends if dates change or the number of people in the team changes") ----
+   The team (its portal) and staff (the record on the portal, or the Teams Database) each change the same few answers — the days
+   at our base and how many are coming — without going through the whole form. The answers are the truth: the Teams Database,
+   SR Hospitality's booking (hospTripMoved_) and the head count's floor (teamCountFloor_) follow through syncTeamTrip_, and a
+   change in the Teams Database is written back here, so the two ends never disagree. Each change is logged, and the last one is
+   kept as portal.quick = {at, by, byName, side: 'team' | 'staff', was, now} for both ends to see. */
+const TEAM_QUICK_NUMS = ['size', 'males', 'females', 'couples'];
+function teamQuickNow_(a) {
+  const it = Array.isArray(a.itinerary) ? a.itinerary : [], base = it.filter(function (x) { return x && x.base; })[0] || it[0] || {};
+  const o = { from: isoDate_(base.from) || '', to: isoDate_(base.to) || '' };
+  TEAM_QUICK_NUMS.forEach(function (k) { const n = Number(a[k]); o[k] = a[k] === '' || a[k] == null || !isFinite(n) ? null : n; });
+  return o;
+}
+function teamQuickApply_(cand, q, who, side) {
+  if (!cand || cand.type !== 'team') return { ok: false, err: 'not_team' };
+  q = q && typeof q === 'object' ? q : {};
+  cand.portal = cand.portal || {};
+  const sent = !!cand.portal.submittedAt && !!cand.portal.form;
+  const ans = Object.assign({}, sent ? (cand.portal.form.answers || {}) : (cand.portal.draft || {}));
+  const was = teamQuickNow_(ans);
+  let from = q.from === undefined ? was.from : isoDate_(q.from), to = q.to === undefined ? was.to : isoDate_(q.to);
+  if ((q.from !== undefined && q.from && !from) || (q.to !== undefined && q.to && !to)) return { ok: false, err: 'bad_date' };
+  if (from && to && to < from) return { ok: false, err: 'bad_dates' };
+  const it = (Array.isArray(ans.itinerary) ? ans.itinerary : []).map(function (x) { return Object.assign({}, x); });
+  if (!it.length) it.push({ base: true, place: '', from: '', to: '' });
+  const bi = Math.max(0, it.findIndex(function (x) { return x && x.base; }));
+  it[bi].from = from || ''; it[bi].to = to || ''; it[bi].base = true;
+  ans.itinerary = it;
+  for (const k of TEAM_QUICK_NUMS) {
+    if (q[k] === undefined) continue;
+    if (q[k] === '' || q[k] === null) { if (k === 'size') return { ok: false, err: 'bad_number' }; delete ans[k]; continue; }
+    const n = Number(q[k]);
+    if (!isFinite(n) || n < 0 || n > 999 || Math.round(n) !== n || (k === 'size' && n < 1)) return { ok: false, err: 'bad_number' };
+    ans[k] = n;
+  }
+  const now = teamQuickNow_(ans);
+  if (JSON.stringify(now) === JSON.stringify(was)) return { ok: true, same: true };
+  const at = new Date().toISOString();
+  if (sent) cand.portal.form = Object.assign({}, cand.portal.form, { answers: ans, updatedAt: at });
+  else { cand.portal.draft = ans; cand.portal.draftAt = at; }
+  cand.portal.quick = { at: at, by: who.id, byName: who.name || '', side: side, was: was, now: now };
+  const bits = [];
+  if (was.from !== now.from || was.to !== now.to) bits.push('dates ' + (was.from || '?') + ' – ' + (was.to || '?') + ' → ' + (now.from || '?') + ' – ' + (now.to || '?'));
+  TEAM_QUICK_NUMS.forEach(function (k) { if (was[k] !== now[k]) bits.push(k + ' ' + (was[k] == null ? '—' : was[k]) + ' → ' + (now[k] == null ? '—' : now[k])); });
+  cand.log = (Array.isArray(cand.log) ? cand.log : []).concat([{ at: at, by: who.id, kind: 'note', text: (side === 'team' ? 'Changed their ' : 'Changed the team\u2019s ') + bits.join(', ') }]).slice(-CAND_LOG_MAX);
+  cand.updated = at; cand.updatedBy = who.id;
+  return { ok: true };
+}
+/* the team, on its portal: q = {from, to, size, males, females, couples} — any left out stay as they are */
+async function portalTeamQuick(username, pin, q) {
+  const a = await applicantCand_(username, pin); if (a.out) return a.out;
+  const res = teamQuickApply_(a.cand, q, a.s, 'team');
+  if (!res.ok) return res;
+  if (!res.same) { await writeJSON('candidates', a.rows); await syncTeamTrip_(a.cand, a.s.id); }
+  return portalBoot(username, pin);
+}
+/* staff, on the team's record (anyone who may work it — portalStaffCand_) */
+async function portalStaffTeamQuick(username, pin, candidateId, q) {
+  const a = await portalStaffCand_(username, pin, candidateId); if (a.out) return a.out;
+  const res = teamQuickApply_(a.cand, q, a.s, 'staff');
+  if (!res.ok) return res;
+  if (!res.same) { await writeJSON('candidates', a.rows); await syncTeamTrip_(a.cand, a.s.id); }
+  const staffRows = await getStaff_(); const byId = {}; staffRows.forEach(function (r) { byId[r.id] = r; });
+  return { ok: true, candidate: portalCandOut_(a.cand, byId) };
+}
+/* the Teams Database changed a linked team's dates or head count: the application follows (no second sync — the trip is already right) */
+async function teamTripBack_(rec, prev, s) {
+  if (!rec || !rec.candidateId) return;
+  const rows = await getCandidates_(), c = rows.find(function (r) { return r && r.id === rec.candidateId; });
+  if (!c || c.type !== 'team') return;
+  const q = {}, nv = function (v) { return v == null || v === '' ? undefined : v; };
+  if (!prev || prev.from !== rec.from) q.from = rec.from || '';
+  if (!prev || prev.to !== rec.to) q.to = rec.to || '';
+  TEAM_QUICK_NUMS.forEach(function (k) { if ((!prev || prev[k] !== rec[k]) && nv(rec[k]) !== undefined && !(k === 'size' && !rec[k])) q[k] = rec[k]; });
+  if (!Object.keys(q).length) return;
+  const res = teamQuickApply_(c, q, s, 'staff');
+  if (res.ok && !res.same) await writeJSON('candidates', rows);
+}
 async function linkedTrip_(c) {
   if (!c || c.type !== 'team') return null;
   return (await getTeamTripsRaw_()).find(function (r) { return r && r.candidateId === c.id && !r.deleted; }) || null;
@@ -8231,6 +8310,7 @@ async function saveTeamTrip(username, pin, trip) {
   if (idx > -1) rows[idx] = rec; else rows.push(rec);
   await writeJSON('teamTrips', rows);
   try { await hospTripMoved_(rec, prev, s.id, 'teamsdb'); } catch (e) { console.error('hosp: trip moved', e); }
+  try { await teamTripBack_(rec, prev, s); } catch (e) { console.error('teams db → application', e); }   // the team's application follows (both ends agree)
   return getTeamTrips(username, pin, campus);
 }
 async function deleteTeamTrip(username, pin, id) {
@@ -12505,6 +12585,7 @@ function portalAppOut_(c) {
     visa: (c.portal && c.portal.visa) || {},
     visaOpen: visaOpen_(c),
     rooms: c.type === 'team' ? ((c.portal && c.portal.rooms) || null) : undefined,
+    quick: c.type === 'team' ? ((c.portal && c.portal.quick) || null) : undefined,   // the last change of dates / head count, by which side
     outreach: c.type === 'team' ? ((c.portal && c.portal.outreach) || null) : undefined,   // the outreach schedule, once published (36-outreach.js)
     photos: c.type === 'team' ? ((c.portal && c.portal.photos) || null) : undefined,
     answers: (c.portal && c.portal.form && c.portal.form.answers) || (c.portal && c.portal.draft) || {},
@@ -19334,6 +19415,8 @@ const HANDLERS = {
   getMyPersonal: function (a) { return getMyPersonal(a[0], a[1]); },
   saveMyPersonalWeek: function (a) { return saveMyPersonalWeek(a[0], a[1], a[2], a[3]); },
   getTeamTrips: function (a) { return getTeamTrips(a[0], a[1], a[2]); },
+  portalTeamQuick: function (a) { return portalTeamQuick(a[0], a[1], a[2]); },
+  portalStaffTeamQuick: function (a) { return portalStaffTeamQuick(a[0], a[1], a[2], a[3]); },
   outreachBoard: function (a) { return outreachBoard(a[0], a[1], a[2]); },
   outreachSaveMin: function (a) { return outreachSaveMin(a[0], a[1], a[2], a[3], a[4]); },
   outreachSaveSched: function (a) { return outreachSaveSched(a[0], a[1], a[2], a[3], a[4], a[5]); },

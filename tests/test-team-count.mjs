@@ -87,5 +87,36 @@ ok('… and the names listed', q && q.people.length === 9);
 const q2 = r && r.ok && (r.requests || []).find(x => x.candidateId === 'cand_2');
 ok('a team that has said nothing yet is not given a made-up number', !q2 || !q2.size, q2 && q2.size);
 
+console.log('\n=== dates and team size, changed in one place (both ends) ===');
+mem.staff.push({ id: 'st_p', name: 'Pia Portal', username: 'pia', campus: 'siemreap', dept: 'Community Service', ministry: 'Outreach Teams', active: true, portalStaff: true, pinSalt: 'st_p', pinHash: H('1234', 'st_p') });
+const ansOf = () => mem.candidates[0].portal.form.answers;
+const tripOf = () => (mem.teamTrips || []).find(t => t.candidateId === 'cand_1');
+r = await call('portalTeamQuick', ['lena', '2468', { from: day(25), to: day(22) }]);
+ok('the team: a leaving day before the arriving day is refused', r && r.ok === false && r.err === 'bad_dates');
+r = await call('portalTeamQuick', ['lena', '2468', { size: 0 }]);
+ok('… and a team of nobody', r && r.ok === false && r.err === 'bad_number');
+r = await call('portalTeamQuick', ['lena', '2468', { from: day(22), to: day(33), size: 11, males: 4, females: 7 }]);
+ok('the team changes its dates and head count from its dashboard', r && r.ok === true && r.application && r.application.quick && r.application.quick.side === 'team', JSON.stringify(r && r.err));
+const base = (ansOf().itinerary || []).find(x => x.base);
+ok('… the application’s answers follow (the base’s days, the numbers), other places untouched', base && base.from === day(22) && base.to === day(33) && ansOf().size === 11 && ansOf().males === 4 && ansOf().teamName === 'Harbour Church');
+ok('… and so does the Teams Database', tripOf().from === day(22) && tripOf().to === day(33) && tripOf().size === 11);
+ok('… the change is in the record’s log', /Changed their dates/.test(mem.candidates[0].log.slice(-1)[0].text) && /size 6 → 11/.test(mem.candidates[0].log.slice(-1)[0].text), mem.candidates[0].log.slice(-1)[0].text);
+r = await call('portalStaffTeamQuick', ['lena', '2468', 'cand_1', { size: 40 }]);
+ok('the team cannot use the staff door', r && r.ok === false);
+r = await call('portalStaffTeamQuick', ['pia', '1234', 'cand_1', { to: day(35), couples: 1 }]);
+ok('staff change it on the record: only what they changed moves', r && r.ok === true && ansOf().itinerary.find(x => x.base).from === day(22) && ansOf().itinerary.find(x => x.base).to === day(35) && ansOf().couples === 1 && ansOf().size === 11);
+ok('… marked as staff’s change, by name', mem.candidates[0].portal.quick.side === 'staff' && mem.candidates[0].portal.quick.byName === 'Pia Portal');
+ok('… the Teams Database follows', tripOf().to === day(35) && tripOf().couples === 1);
+r = await call('portalTeamQuick', ['lena', '2468', { size: 11 }]);
+ok('saving nothing new changes nothing', r && r.ok === true && mem.candidates[0].portal.quick.side === 'staff');
+/* the Teams Database is the other end: a change there goes back into the application */
+const t = Object.assign({}, tripOf(), { from: day(23), to: day(36), size: 12, males: 5 });
+r = await call('saveTeamTrip', ['pia', '1234', t]);
+ok('a change in the Teams Database is saved', r && r.ok === true, JSON.stringify(r && r.err));
+ok('… and written back into the team’s application, so the two ends agree', ansOf().itinerary.find(x => x.base).from === day(23) && ansOf().itinerary.find(x => x.base).to === day(36) && ansOf().size === 12 && ansOf().males === 5);
+ok('… the team sees it was staff', mem.candidates[0].portal.quick.side === 'staff');
+r = await call('portalTeamQuick', ['lena', '2468', { couples: 2 }]);
+ok('… and a later change by the team keeps those dates (no going back)', tripOf().from === day(23) && tripOf().to === day(36) && tripOf().size === 12);
+
 console.log('\n' + pass + ' passed, ' + fail + ' failed');
 process.exit(fail ? 1 : 0);

@@ -8133,3 +8133,19 @@ SR Hospitality's team requests: how many beds, leaders included, and where the n
 | The leader | អ្នកដឹកនាំ |
 | {n} names listed | មានឈ្មោះ {n} ក្នុងបញ្ជី |
 | Their application says {said} in total — with the leaders and the names listed it is {n}. Book {n} beds, or check with them. | ពាក្យសុំរបស់ពួកគេនិយាយថាសរុប {said} នាក់ — រាប់ទាំងអ្នកដឹកនាំ និងឈ្មោះក្នុងបញ្ជី គឺ {n} នាក់។ កក់គ្រែ {n} ឬសាកសួរពួកគេ។ |
+| The leader and a co-leader | អ្នកដឹកនាំ និងអ្នកដឹកនាំរួមម្នាក់ |
+| Dates and team size | កាលបរិច្ឆេទ និងចំនួនក្រុម |
+| At {campus} | នៅ {campus} |
+| People, leaders included | ចំនួនមនុស្ស រួមទាំងអ្នកដឹកនាំ |
+| Men · women · couples or families | បុរស · ស្ត្រី · គូស្វាមីភរិយា ឬគ្រួសារ |
+| YWAM GP staff | បុគ្គលិក YWAM GP |
+| A change here goes to the team’s application, the Teams Database and SR Hospitality’s booking. | ការផ្លាស់ប្តូរនៅទីនេះ ទៅដល់ពាក្យសុំរបស់ក្រុម មូលដ្ឋានទិន្នន័យក្រុម និងការកក់របស់ SR Hospitality។ |
+| Plans changed? Change them here any time — our hospitality and outreach teams see it straight away. | ផែនការផ្លាស់ប្តូរ? កែវានៅទីនេះបានគ្រប់ពេល — ក្រុមបដិសណ្ឋារកិច្ច និងក្រុមផ្សព្វផ្សាយរបស់យើងឃើញវាភ្លាមៗ។ |
+| How many people in total, leaders included? | មានមនុស្សប៉ុន្មាននាក់សរុប រួមទាំងអ្នកដឹកនាំ? |
+| Couples or families | គូស្វាមីភរិយា ឬគ្រួសារ |
+| The leaving day is before the arriving day. | ថ្ងៃចាកចេញ នៅមុនថ្ងៃមកដល់។ |
+| Men and women add up to {n} — is the total {n}? | បុរស និងស្ត្រីបូកបាន {n} — តើចំនួនសរុបគឺ {n} មែនទេ? |
+| Say how many people are coming, leaders included. | សូមប្រាប់ថាមានមនុស្សប៉ុន្មាននាក់មក រួមទាំងអ្នកដឹកនាំ។ |
+| Check the numbers — whole numbers only. | ពិនិត្យលេខ — លេខគត់ប៉ុណ្ណោះ។ |
+| Saved — the Teams Database and SR Hospitality follow. | បានរក្សាទុក — មូលដ្ឋានទិន្នន័យក្រុម និង SR Hospitality ធ្វើតាម។ |
+| Saved — thank you for letting us know. | បានរក្សាទុក — សូមអរគុណដែលបានប្រាប់យើង។ |

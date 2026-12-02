@@ -1988,6 +1988,7 @@ function meHtml_(){
       : '<p class="sub" style="margin:0 0 8px">'+esc(done ? gpT('{done} of {total} answered — pick up where you left off.',{done:done,total:total}) : t('A few sections about you, your faith and what you are applying for. Your answers save as you go.'))+'</p>'+
         '<button class="btn small" id="openForm">'+esc(done ? t('Continue my application') : t('Fill out my application'))+'</button>')+'</div>';
   if(app.refNeeded) restH+='<div class="card" id="refCard"><h3 style="margin-top:0">🙏 '+esc(t('Leader reference'))+'</h3>'+refCardHtml_(app)+'</div>';
+  if(app.type===TEAM_TYPE && app.status!=='closed') restH+=teamQuickHtml_(app.answers||{}, app.quick, 'me', app.campus, false);   // dates and team size, changed in one place (Dec 2026)
   restH+=outreachCardHtml_(app);   // the outreach schedule, once Outreach Teams publish it (Dec 2026)
   restH+=legalCardHtml_(app);
   restH+=membersCardHtml_(app);
@@ -3290,7 +3291,7 @@ function scheduleTabHtml_(){
 }
 function openMySign_(){ P.sign={ token:{ user:P.auth.user, pin:P.auth.pin }, inApp:true, data:null, who:null, under18:null, idx:0, form:{}, pads:{}, done:false }; P.view='sign'; render(); window.scrollTo(0,0); }
 function bindMembersAndSchedules_(){
-  bindOutreachCard_();
+  bindOutreachCard_(); bindTeamQuick_();
   on_('openSign', openMySign_);
   var app=P.boot && P.boot.application;
   on_('editMembers', function(){ var l=(app.members||[]).map(function(m){ return { id:m.id||'', name:m.name, sex:m.sex||'' }; }); if(!l.length) l=[{ name:'', sex:'' }]; P.members=l; render(); });
@@ -3456,6 +3457,61 @@ function bindOutreachCard_(){
     var blob=new Blob([orIcs_(app)], { type:'text/calendar' }), url=URL.createObjectURL(blob), a=document.createElement('a');
     a.href=url; a.download='ywam-gp-outreach.ics'; document.body.appendChild(a); a.click(); a.remove(); setTimeout(function(){ URL.revokeObjectURL(url); }, 4000);
   };
+}
+/* ---- Dates and team size, changed in one place (Dec 2026, Andrew: "make it easy to edit and change the application for both
+   ends if dates change or the number of people in the team changes") ----
+   The same card for the team (on its dashboard) and for staff (the record's Trip tab): the days at our base and how many are
+   coming, leaders included, with one Change button — no going through the whole form. portalTeamQuick / portalStaffTeamQuick
+   write the answers; the Teams Database, SR Hospitality's booking and the outreach schedule follow, and the card says who
+   changed it last and when (portal.quick). */
+function tqNow_(ans){
+  var it=Array.isArray(ans.itinerary) ? ans.itinerary : [], b=it.filter(function(x){ return x && x.base; })[0] || it[0] || {};
+  var n=function(v){ return v===''||v==null||isNaN(Number(v)) ? '' : String(Number(v)); };
+  return { from:b.from||'', to:b.to||'', size:n(ans.size), males:n(ans.males), females:n(ans.females), couples:n(ans.couples) };
+}
+function teamQuickHtml_(ans, quick, key, campus, staff){
+  var v=tqNow_(ans||{}), editing=P.tq && P.tq.key===key, f=editing ? P.tq : v, n=v.from && v.to ? daysIncl_(v.from, v.to) : 0;
+  var h='<div class="card" id="teamQuick" data-tqfor="'+esc(key)+'"><div class="panelHead"><h3 style="margin-top:0">📅 '+esc(t('Dates and team size'))+'</h3>'+
+    (editing ? '' : '<button class="btn small" id="tqEdit">✏️ '+esc(t('Change'))+'</button>')+'</div>';
+  if(!editing){
+    h+='<div class="kv"><b>'+esc(gpT('At {campus}',{campus:campusName_(campus||DEFAULT_CAMPUS)}))+'</b><span id="tqDates">'+esc(v.from ? rangeLabel_(v.from, v.to, true)+(n ? ' · '+daysLabel_(n) : '') : t('no dates yet'))+'</span></div>'+
+      '<div class="kv"><b>'+esc(t('People, leaders included'))+'</b><span id="tqSize">'+esc(v.size||'—')+'</span></div>'+
+      '<div class="kv"><b>'+esc(t('Men · women · couples or families'))+'</b><span id="tqMix">'+esc([v.males||'—', v.females||'—', v.couples||'—'].join(' · '))+'</span></div>';
+    if(quick && quick.at) h+='<p class="hint" id="tqLast">'+esc(gpT('Last changed {date} by {name}',{date:fmtDate_(quick.at), name:quick.side==='team' ? (staff ? (quick.byName||t('the team'))+' ('+t('the team')+')' : (quick.byName||t('you'))) : (staff ? quick.byName||'' : t('YWAM GP staff'))}))+'</p>';
+    h+='<p class="hint" style="margin-bottom:0">'+esc(staff ? t('A change here goes to the team’s application, the Teams Database and SR Hospitality’s booking.') : t('Plans changed? Change them here any time — our hospitality and outreach teams see it straight away.'))+'</p>';
+    return h+'</div>';
+  }
+  h+='<div class="two"><div><label class="f" for="tqFrom">'+esc(t('Arriving'))+'</label><input type="date" id="tqFrom" value="'+esc(f.from)+'"></div>'+
+    '<div><label class="f" for="tqTo">'+esc(t('Leaving'))+'</label><input type="date" id="tqTo" value="'+esc(f.to)+'" min="'+esc(f.from)+'"></div></div>'+
+    '<label class="f" for="tqSizeIn">'+esc(t('How many people in total, leaders included?'))+'</label><input type="number" inputmode="numeric" min="1" id="tqSizeIn" value="'+esc(f.size)+'">'+
+    '<div class="two"><div><label class="f" for="tqMales">'+esc(t('Men'))+'</label><input type="number" inputmode="numeric" min="0" id="tqMales" value="'+esc(f.males)+'"></div>'+
+    '<div><label class="f" for="tqFemales">'+esc(t('Women'))+'</label><input type="number" inputmode="numeric" min="0" id="tqFemales" value="'+esc(f.females)+'"></div></div>'+
+    '<label class="f" for="tqCouples">'+esc(t('Couples or families'))+'</label><input type="number" inputmode="numeric" min="0" id="tqCouples" value="'+esc(f.couples)+'">'+
+    '<p class="hint" id="tqCheck"></p>'+
+    '<div class="row" style="gap:8px;margin-top:8px"><button class="btn small" id="tqSave"'+(P.busy?' disabled':'')+'>'+esc(P.busy ? t('Saving…') : t('Save'))+'</button><button class="btn ghost small" id="tqCancel">'+esc(t('Cancel'))+'</button></div>';
+  return h+'</div>';
+}
+function bindTeamQuick_(){
+  var card=document.getElementById('teamQuick'); if(!card) return;
+  var key=card.getAttribute('data-tqfor'), staff=key!=='me';
+  var ansOf=function(){ if(!staff) return (P.boot.application && P.boot.application.answers)||{}; var c=(P.boot.applicants||[]).filter(function(x){ return x.id===key; })[0]; return (c && c.portal && ((c.portal.form && c.portal.form.answers) || c.portal.draft)) || {}; };
+  on_('tqEdit', function(){ P.tq=Object.assign({ key:key }, tqNow_(ansOf())); render(); var el=document.getElementById('teamQuick'); if(el) el.scrollIntoView({ block:'start', behavior:'smooth' }); });
+  on_('tqCancel', function(){ P.tq=null; render(); });
+  var ids={ tqFrom:'from', tqTo:'to', tqSizeIn:'size', tqMales:'males', tqFemales:'females', tqCouples:'couples' };
+  var check=function(){ var el=document.getElementById('tqCheck'); if(!el || !P.tq) return; var m=Number(P.tq.males)||0, w=Number(P.tq.females)||0, sz=Number(P.tq.size)||0;
+    el.textContent = P.tq.from && P.tq.to && P.tq.to<P.tq.from ? t('The leaving day is before the arriving day.') : (m+w && sz && m+w!==sz ? gpT('Men and women add up to {n} — is the total {n}?',{n:m+w}) : ''); };
+  Object.keys(ids).forEach(function(id){ var el=document.getElementById(id); if(el) el.oninput=el.onchange=function(){ if(P.tq) P.tq[ids[id]]=el.value; if(id==='tqFrom'){ var to=document.getElementById('tqTo'); if(to) to.min=el.value; } check(); }; });
+  check();
+  on_('tqSave', function(){
+    var q=P.tq; if(!q || P.busy) return;
+    if(q.from && q.to && q.to<q.from){ showMsg(t('The leaving day is before the arriving day.')); return; }
+    if(!(Number(q.size)>=1)){ showMsg(t('Say how many people are coming, leaders included.')); return; }
+    var send={ from:q.from, to:q.to, size:q.size, males:q.males, females:q.females, couples:q.couples };
+    P.busy=true; render();
+    var fail=function(d){ P.busy=false; showMsg(d && d.err==='bad_dates' ? t('The leaving day is before the arriving day.') : d && d.err==='bad_number' ? t('Check the numbers — whole numbers only.') : t('Could not save — try again.')); render(); };
+    if(staff) run('portalStaffTeamQuick', [P.auth.user, P.auth.pin, key, send], function(d){ P.busy=false; if(putCand_(d)){ P.tq=null; showMsg(t('Saved — the Teams Database and SR Hospitality follow.')); } render(); }, fail);
+    else run('portalTeamQuick', [P.auth.user, P.auth.pin, send], function(d){ if(!(d && d.ok)) return fail(d); P.busy=false; P.boot=d; P.answers=d.application.answers||P.answers; P.tq=null; showMsg(t('Saved — thank you for letting us know.')); render(); }, fail);
+  });
 }
 /* "Rooms booked": how many beds and the nights, as SR Hospitality booked them */
 function roomsLine_(r){
@@ -4092,7 +4148,7 @@ function panelTripHtml_(c){
   if(c.type!=='team') return '';
   var ans=(c.portal && ((c.portal.form && c.portal.form.answers) || c.portal.draft)) || {};
   var base=campusName_(c.campus||DEFAULT_CAMPUS), trip=tripOf_(ans, base);
-  var h='<h3>✈️ '+esc(t('Trip'))+'</h3>';
+  var h=teamQuickHtml_(ans, c.portal && c.portal.quick, c.id, c.campus, true)+'<h3>✈️ '+esc(t('Trip'))+'</h3>';   // dates and team size, changed in one place (Dec 2026)
   if(!trip || !trip.days){ return h+'<p class="sub" style="margin:0">'+esc(t('No dates yet.'))+'</p>'+hospitalityHtml_(c, ans, trip); }
   h+='<div class="tripBox"><div class="kv"><b>'+esc(t('In Cambodia'))+'</b><span id="tripTotal">'+esc(daysLabel_(trip.days))+' · '+esc(rangeLabel_(trip.start, trip.end))+'</span></div>'+
     trip.stays.map(function(r){ var n=daysIncl_(r.from, r.to); return '<div class="kv tripStay"><b>📍 '+esc(r.place||'—')+'</b><span>'+esc(rangeLabel_(r.from, r.to))+(n?' · '+esc(daysLabel_(n)):'')+'</span></div>'; }).join('')+
@@ -4209,6 +4265,7 @@ function bindPanelExtras_(){
   document.querySelectorAll('[data-seestep]').forEach(function(b){ b.onclick=function(){ var id=b.getAttribute('data-seestep'); P.seeStep = P.seeStep && P.seeStep.id===c.id && P.seeStep.step===id ? null : { id:c.id, step:id }; if(P.seeStep && id==='evisa'){ P.fold=P.fold||{}; P.fold.visaHow=true; } render(); }; });
   var sv=document.getElementById('seeVisa'); if(sv) sv.onclick=function(){ P.seeVisa = P.seeVisa===c.id ? null : c.id; render(); };
   if(P.ptab==='legal') bindLegalTab_(c);
+  if(P.ptab==='trip') bindTeamQuick_();
   document.querySelectorAll('[data-ptab]').forEach(function(b){ b.onclick=function(){ P.ptab=b.getAttribute('data-ptab'); P.editAnswers=false; render(); var p=document.getElementById('ptabs'); if(p && p.getBoundingClientRect().top<0) p.scrollIntoView({ block:'start' }); }; });
   var aq=document.getElementById('ansQ');
   if(aq) aq.oninput=function(){ P.ansQ=aq.value; var form=(P.boot.forms||{})[c.formKey], answers=(c.portal && ((c.portal.form && c.portal.form.answers) || c.portal.draft)) || {}; var b=document.getElementById('ansBody'); if(b) b.innerHTML=answersHtml_(form, answers, c.audience, { fold:true, q:P.ansQ }); };

@@ -1894,7 +1894,7 @@ function hospTeamCountHtml_(q){
   var need=hospReqNeed_(q), ppl=q.people||[], lead=Number(q.leaders)||0;
   var h='<div class="rowSub hospCount" data-hospcount="'+need+'">👥 <b>'+esc(need ? gpT('{n} people, leaders included',{n:need}) : t('Head count not in yet'))+'</b>'+
     (q.males!=null && q.males!=='' ? ' · '+esc(q.males+' '+t('men')) : '')+(q.females!=null && q.females!=='' ? ' · '+esc(q.females+' '+t('women')) : '')+'</div>';
-  if(lead) h+='<div class="rowSub" data-hospleaders>👑 '+esc(lead>1 ? gpT('The leader and {n} co-leaders',{n:lead-1}) : t('The leader'))+(ppl.length ? ' · '+esc(gpT('{n} names listed',{n:ppl.length})) : '')+'</div>';
+  if(lead) h+='<div class="rowSub" data-hospleaders>👑 '+esc(lead>2 ? gpT('The leader and {n} co-leaders',{n:lead-1}) : lead===2 ? t('The leader and a co-leader') : t('The leader'))+(ppl.length ? ' · '+esc(gpT('{n} names listed',{n:ppl.length})) : '')+'</div>';
   if(q.said!=null && q.said<need) h+='<div class="rowSub hospChangeWarn" data-hospsaid>⚠️ '+esc(gpT('Their application says {said} in total — with the leaders and the names listed it is {n}. Book {n} beds, or check with them.',{said:q.said, n:need}))+'</div>';
   return h;
 }

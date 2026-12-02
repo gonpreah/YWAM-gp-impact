@@ -959,7 +959,16 @@ show up here too), men/women reached, notes.
 - SR Hospitality's team request carries `said` (the application's own total) and `leaders`; the card (`hospTeamCountHtml_`,
   `[data-hospcount]`) says "n people, leaders included", "The leader and n co-leaders · m names listed", and when `said` is lower,
   a ⚠️ line saying which number the beds follow (`[data-hospsaid]`). `hospReqNeed_` counts the names listed for a team.
-- tests/test-team-count.mjs. Khmer §176.
+- **Dates and team size, changed in one place** ("make it easy to edit and change the application for both ends if dates change or
+  the number of people in the team changes"): one card, `teamQuickHtml_` / `bindTeamQuick_` (portal.html, `#teamQuick[data-tqfor]`,
+  `#tqEdit` → `#tqFrom` / `#tqTo` / `#tqSizeIn` / `#tqMales` / `#tqFemales` / `#tqCouples` / `#tqSave`, `#tqCheck` says when men + women
+  don't make the total, `#tqLast` who changed it last) — on the team's dashboard (`portalTeamQuick(user, pin, q)`) and on the staff
+  record's Trip tab (`portalStaffTeamQuick(user, pin, candId, q)`, `portalStaffCand_`). `teamQuickApply_` changes only what was sent
+  (the base row of `itinerary`, size / males / females / couples), on the form's answers (or the draft), logs "Changed their / the
+  team's …" and keeps `portal.quick` {at, by, byName, side, was, now} (sent as `application.quick`); then `syncTeamTrip_` moves the
+  Teams Database and SR Hospitality's booking. **The other end**: `saveTeamTrip` on a linked team writes its new dates and counts back
+  into the application (`teamTripBack_`), so a later change by the team can't put the old dates back.
+- tests/test-team-count.mjs, test-outreach-ui.mjs. Khmer §176.
 
 ## Outreach Teams: schedules for the teams, and the ministries directory (teams/36-outreach.js, Dec 2026, Andrew)
 "For the teams … a tools/resources tab … ministries with contacts and ministry leaders with location and a description … we create
