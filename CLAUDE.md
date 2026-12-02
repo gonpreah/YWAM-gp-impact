@@ -3986,6 +3986,12 @@ numbers and inputting metrics things … clear tabs of the quarter and year … 
   is "⚽ Scoreboard · Qn yyyy" with a line saying what goals are (`#cafeGoalsWhat`); with none set it shows an empty board
   (`#scbEmpty`) and, for whoever may set them, **Set this quarter's goals** (`#cafeQgStart`) — Today has a line to it too
   (`#cafeGoalsLine.none`). Every ministry's Our plan opens with one line saying what it holds (`#mmPlanWhat`). Khmer §179.
+- **Each year its own goals** (Dec 2026, Andrew: "add separate goals for 2027"): `qgoalsYr` {'2027': {metric: n}} on the same
+  metricOverrides row, beside `qgoals`. `saveMetricGoals(…, goals, qgoals, year)` (8th argument; 2024 to next year, else
+  `bad_year`; an empty set takes the year's own away) stores that year's; a save for this week year also writes `qgoals`.
+  `qgoalsFor_(rec, yr)` (04-ministry-strengths.js) is the one reader: the year's own, else the latest earlier year's own, else
+  `qgoals` — so a new year starts from the year before. The Dashboard's goals card edits the year on show ("Goals for {year}")
+  and says when it borrows (`#cafeGoalsFrom`); the league table (`lgQGoals_`) reads this year's. Khmer §180.
 - **The scoreboard** (Dec 2026, Andrew: "like a soccer scoreboard with home and away — the home is the current and away is the score
   to reach/beat … make it fun and interactive … when the ministry leader inputs the cups sold and incomes, it will show like a
   confetti and show how many more to go"): the quarter's goals are drawn as one board (`scbHtml_(model)`, `#cafeScb`, end of the

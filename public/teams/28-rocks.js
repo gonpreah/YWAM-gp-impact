@@ -209,7 +209,7 @@ function rkOpenProject_(cardId, rockId){
 /* ---------- the league table: every ministry with goals, last week's and the quarter's ---------- */
 function lgQGoals_(campus, dept, ministry){
   var rec=((S.base && S.base.metricOverrides) || []).filter(function(r){ return r.campus===campus && r.dept===dept && r.ministry===ministry; })[0];
-  return (rec && rec.qgoals && typeof rec.qgoals==='object') ? rec.qgoals : {};
+  return qgoalsFor_(rec, thisWeekYear()).g;   // this year's own, else the year before's (04-ministry-strengths.js)
 }
 function lgPaceOn_(wks, goal){
   var cur=thisWeek(), qi=qOf(cur), a=qi*13+1, b=qi===3 ? 52 : qi*13+13, pick={};

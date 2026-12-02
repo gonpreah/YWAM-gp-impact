@@ -201,6 +201,15 @@ const txt = p => p.$eval('#main', e => e.innerText);
     ok('next year: not started, its quarters show the goals to aim for', !!(await page.$('#cafeYrNext')) && /🎯/.test(await page.$eval('#cafeYear tbody', e => e.textContent)));
     await page.click('[data-cafeper="quarter"]'); await page.waitForTimeout(250);
     ok('… and its quarter’s scoreboard waits for kick-off, Q1 to Q4 all open', /Kick-off/i.test(await page.$eval('#cafeGoals', e => e.textContent)) && (await page.$$('[data-cafeq]:not([disabled])')).length === 4);
+    ok('… until it has its own, next year uses this year’s goals, and says so', /2,000/.test(await page.$eval('[data-cafegoal="Cups Sold"] .scbDig.away', e => e.textContent)) && !!(await page.$('#cafeGoalsFrom')));
+    await page.click('#cafeQgEdit'); await page.waitForTimeout(200);
+    ok('… setting them says which year', new RegExp('Goals for ' + (y0 + 1)).test(await page.$eval('#cafeGoals', e => e.textContent)));
+    await page.fill('[data-cafeqg="Cups Sold"]', '3000'); await page.click('#cafeQgSave'); await page.waitForTimeout(1200);
+    { const rw = (mem.metricOverrides || []).find(r => r.dept === 'Community Service' && r.ministry === 'Cafe');
+      ok('next year’s own goals are saved apart; this year’s stay', rw.qgoalsYr && rw.qgoalsYr[String(y0 + 1)]['Cups Sold'] === 3000 && rw.qgoals['Cups Sold'] === 2000, JSON.stringify(rw.qgoalsYr));
+      ok('… and its scoreboard aims for them', /3,000/.test(await page.$eval('[data-cafegoal="Cups Sold"] .scbDig.away', e => e.textContent)) && !(await page.$('#cafeGoalsFrom'))); }
+    await page.click(`[data-cafeyr="${y0}"]`); await page.waitForTimeout(250);
+    ok('… this year’s scoreboard is as it was', /2,000/.test(await page.$eval('[data-cafegoal="Cups Sold"] .scbDig.away', e => e.textContent)));
     await page.click(`[data-cafeyr="${y0 - 1}"]`); await page.waitForFunction(() => !!document.querySelector('#cafeGoals'), null, { timeout: 8000 }).catch(() => {});
     ok('last year loads on its own and opens on its Q4, every quarter open', !!(await page.$('#cafeGoals')) && !!(await page.$('[data-cafeq="3"].blue')) && (await page.$$('[data-cafeq]:not([disabled])')).length === 4 && !(await page.$('#cafeYrNext')));
     await page.click(`[data-cafeyr="${y0}"]`); await page.waitForTimeout(250);

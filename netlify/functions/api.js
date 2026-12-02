@@ -4671,6 +4671,7 @@ async function saveMetricOverrides(username, pin, campus, dept, ministry, hidden
   const rec = { campus: campus, dept: dept, ministry: ministry, hidden: cleanHidden, custom: cleanCustom, cadence: cleanCadence, updated: new Date().toISOString() };
   if (existing && existing.goals && typeof existing.goals === 'object') rec.goals = existing.goals;   // the Scorecard's weekly goals (saveMetricGoals) ride on the same row
   if (existing && existing.qgoals && typeof existing.qgoals === 'object') rec.qgoals = existing.qgoals;   // and the quarter's (Dec 2026)
+  if (existing && existing.qgoalsYr && typeof existing.qgoalsYr === 'object') rec.qgoalsYr = existing.qgoalsYr;   // a year's own (Dec 2026)
   if (idx > -1) rows[idx] = rec; else rows.push(rec);
   await writeJSON('metricOverrides', rows);
   return { ok: true, metricOverrides: rows };
@@ -4700,7 +4701,12 @@ function cleanQGoals_(q, rejected) {
   });
   return out;
 }
-async function saveMetricGoals(username, pin, campus, dept, ministry, goals, qgoals) {
+/* A year's own quarter goals (Dec 2026, Andrew: "add separate goals for 2027"): `qgoalsYr` {'2027': {metric: n}} beside
+   `qgoals`. A year without its own uses the latest earlier year that has some, else `qgoals` (the page's qgoalsFor_).
+   Sent with a year (from 2024 to next year), the goals are that year's; an empty set takes the year's own away. A save for
+   this week year also writes `qgoals`, so whatever reads the quarter now (the league table) has this year's. */
+const QGOAL_YEAR_FROM = 2024;
+async function saveMetricGoals(username, pin, campus, dept, ministry, goals, qgoals, year) {
   const s = await verifyStaff_(username, pin);
   if (!s) return { ok: false };
   campus = str_(campus, 40); ministry = str_(ministry, 80); dept = normDept_(str_(dept, 80), ministry);
@@ -4719,7 +4725,16 @@ async function saveMetricGoals(username, pin, campus, dept, ministry, goals, qgo
   const idx = rows.findIndex(function (r) { return r.campus === campus && r.dept === dept && r.ministry === ministry; });
   const rec = idx > -1 ? rows[idx] : { campus: campus, dept: dept, ministry: ministry, hidden: [], custom: [], cadence: {} };
   rec.goals = clean; rec.goalsBy = s.id; rec.updated = new Date().toISOString();
-  if (qgoals !== undefined) rec.qgoals = cleanQGoals_(qgoals, rejected);
+  if (qgoals !== undefined) {
+    const qg = cleanQGoals_(qgoals, rejected), y0 = thisWeekYear_();
+    if (year != null && year !== '') {
+      const y = Number(year);
+      if (!Number.isInteger(y) || y < QGOAL_YEAR_FROM || y > y0 + 1) return { ok: false, err: 'bad_year' };
+      rec.qgoalsYr = rec.qgoalsYr && typeof rec.qgoalsYr === 'object' ? rec.qgoalsYr : {};
+      if (Object.keys(qg).length) rec.qgoalsYr[String(y)] = qg; else delete rec.qgoalsYr[String(y)];
+      if (y === y0) rec.qgoals = qg;
+    } else rec.qgoals = qg;
+  }
   if (idx === -1) rows.push(rec);
   await writeJSON('metricOverrides', rows);
   return { ok: true, metricOverrides: rows, rejected: rejected };
@@ -4752,6 +4767,8 @@ async function renameCustomMetric(username, pin, campus, dept, ministry, oldName
   if (rec.cadence && rec.cadence[oldName]) { rec.cadence[newName] = rec.cadence[oldName]; delete rec.cadence[oldName]; }
   if (rec.goals && rec.goals[oldName]) { rec.goals[newName] = rec.goals[oldName]; delete rec.goals[oldName]; }
   if (rec.qgoals && rec.qgoals[oldName] != null) { rec.qgoals[newName] = rec.qgoals[oldName]; delete rec.qgoals[oldName]; }
+  Object.keys(rec.qgoalsYr && typeof rec.qgoalsYr === 'object' ? rec.qgoalsYr : {}).forEach(function (y) {
+    const g = rec.qgoalsYr[y]; if (g && g[oldName] != null) { g[newName] = g[oldName]; delete g[oldName]; } });
   rec.updated = now;
   await writeJSON('metricOverrides', rows);
 
@@ -19343,7 +19360,7 @@ const HANDLERS = {
   saveObjective: function (a) { return saveObjective(a[0], a[1], a[2], a[3]); },
   saveRock: function (a) { return saveRock(a[0], a[1], a[2]); },
   deleteRock: function (a) { return deleteRock(a[0], a[1], a[2]); },
-  saveMetricGoals: function (a) { return saveMetricGoals(a[0], a[1], a[2], a[3], a[4], a[5], a[6]); },
+  saveMetricGoals: function (a) { return saveMetricGoals(a[0], a[1], a[2], a[3], a[4], a[5], a[6], a[7]); },
   deleteObjective: function (a) { return deleteObjective(a[0], a[1], a[2], a[3]); },
   teamRoster: function (a) { return teamRoster(a[0], a[1]); },
   saveMyPersonality: function (a) { return saveMyPersonality(a[0], a[1], a[2]); },
