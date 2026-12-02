@@ -249,7 +249,12 @@ console.log('=== Campus Leadership ===');
 {
   const { ctx, page } = await open('oli');
   await page.click('[data-lwtab="okrs"]'); await page.waitForTimeout(300);
-  ok('a department’s director also carries that department’s rocks, each ministry’s named', /Every ministry visits one school/.test(await txt(page, '[data-rkscope="siemreap|Youth Education|"]')) && /Sports/.test(await txt(page, '[data-rkscope="siemreap|Youth Education|"] [data-rock="r1"]')));
+  /* Dec 2026 (Andrew: "3-4 quarterly goals per department (not ministry level yet)"): Campus Leadership's Rocks tab has each department's
+     own rocks, "n of 4"; a ministry's rocks stay on its own page and are only counted here */
+  ok('each department’s own rocks, with how many of four — a ministry’s rocks only counted', /Every ministry visits one school/.test(await txt(page, '[data-rkscope="siemreap|Youth Education|"]')) &&
+    /of 4/.test(await txt(page, '[data-rkscope="siemreap|Youth Education|"] .rkCap')) && !(await page.$('[data-rkscope="siemreap|Youth Education|"] [data-rock="r1"]')) && /ministry rocks/.test(await txt(page, '[data-rkscope="siemreap|Youth Education|"] .goalCardTitle')));
+  ok('… every department on the campus has its card', (await page.$$('#rkDepts .rkGroup')).length >= 4);
+  await page.screenshot({ path: SHOTS + '/rocks-depts.png', fullPage: true });
   await page.click('[data-lwtab="base"]'); await page.waitForTimeout(1500);
   ok('the department pulse counts its rocks on track', /Rocks/.test(await txt(page, '.pulseCard')) && !/OKR/.test(await txt(page, '.pulseCard')), (await txt(page, '.pulseCard')).slice(0, 200));
   await ctx.close();

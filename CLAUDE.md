@@ -1756,6 +1756,8 @@ rocks." (This replaces what the two sections below say where they differ.)
   `#leadBack` for the board, the rota and the notes). Rows carry the old attributes — `data-lmsec` for the meeting's parts,
   `data-leadtab="board|tues|notes"` (+ `data-lmfilter="agenda|project"`) for the rest — so `lmT_().sec` (null = the hub) and
   `S.leadTab` (default `meet`) are still the state. The Advisory Board's room gets the same, without Projects and the rota.
+  **The Kanban mid-meeting** ("maybe putting the kanban board into the meeting when we start it"): the running meeting's Issues
+  part has "See the issues on the board" / "See the projects" (`#lmSeeBoard`, `#lmSeeProjects`); "← Meeting" comes back to the part.
 - **Monday**: `meetDay_` (api.js), `lmDay_` / `leadMeetDay_` default to 1. A board that never chose a day had its rota on
   Tuesdays: `leadTuesMonday_` moves each one still to come to that week's Monday on read (unless the Monday has one); the next write
   keeps it. The "Tuesday" labels already followed the day.

@@ -8015,3 +8015,5 @@ The Meeting tab now opens on Start and the meeting's parts as rows; each departm
 | Planning next quarter: carry over what isn’t finished, and pick each department’s three or four from what is off track on the scorecard. | រៀបចំត្រីមាសបន្ទាប់៖ យកបន្តនូវអ្វីដែលមិនទាន់បញ្ចប់ ហើយជ្រើសរើសថ្មធំបី ឬបួនសម្រាប់នាយកដ្ឋាននីមួយៗ ពីអ្វីដែលមិនត្រូវតាមគោលដៅនៅលើតារាងពិន្ទុ។ |
 | Carried into next quarter | បានយកបន្តទៅត្រីមាសបន្ទាប់ |
 | Four rocks is the most a department has in a quarter — finish or drop one first. | ថ្មធំបួន គឺជាចំនួនច្រើនបំផុតដែលនាយកដ្ឋានមួយមានក្នុងមួយត្រីមាស — បញ្ចប់ ឬដកមួយចេញជាមុនសិន។ |
+| See the issues on the board | មើលបញ្ហានៅលើក្តារ |
+| See the projects | មើលគម្រោង |
