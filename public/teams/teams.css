@@ -4758,3 +4758,30 @@ button.kfPill:not(:disabled) { cursor:pointer; }
 .habSheetBody .habitPast { margin:0; }
 .habSheetBody .habitPast { border:0; background:none; padding:0; }
 .habSheetBody .habitPast .panelHead { display:none; }   /* the pop-up's own head names it, and its Done is at the foot */
+
+/* ---- the Cafe's Dashboard, Friday's cups and income, events, the quarter's goals (Dec 2026) ---- */
+.cafePer { max-width:none; margin:4px 0 10px; }
+.cafeQs { margin:0 0 2px; } .cafeQs .chip[disabled] { opacity:.4; }
+.cafeDashTiles { display:grid; grid-template-columns:repeat(2, minmax(0,1fr)); gap:8px; margin:6px 0 12px; }
+@media (min-width:560px){ .cafeDashTiles { grid-template-columns:repeat(4, minmax(0,1fr)); } }
+.cafeDashTile { background:var(--surface); border:1px solid var(--border); border-radius:14px; padding:10px 12px; display:flex; flex-direction:column; gap:2px; min-width:0; }
+.cafeDashIcon { font-size:18px; } .cafeDashNum { font-size:22px; font-weight:800; line-height:1.15; overflow-wrap:anywhere; } .cafeDashName { font-size:12.5px; color:var(--muted); font-weight:600; }
+.cafeDashTile .trend { margin:2px 0 0; align-self:flex-start; }
+.cafeGoals { padding:14px; } .cafeGoal { margin-top:12px; } .cafeGoal:first-of-type { margin-top:6px; }
+.cafeGoalTop { display:flex; justify-content:space-between; align-items:baseline; gap:8px; font-weight:700; } .cafeGoalTop small { color:var(--muted); font-weight:600; }
+.cafeGoalBar { height:10px; border-radius:6px; background:var(--surface2); overflow:hidden; margin:6px 0 4px; }
+.cafeGoalBar span { display:block; height:100%; background:var(--accent); border-radius:6px; }
+.cafeGoal.on .cafeGoalBar span, .cafeGoal.won .cafeGoalBar span { background:var(--good); }
+.cafeGoal.behind .cafeGoalBar span, .cafeGoal.missed .cafeGoalBar span { background:var(--amber); }
+.cafeGoalLine { font-size:12.5px; color:var(--muted); } .cafeGoal.won .cafeGoalLine { color:var(--good); font-weight:700; }
+.cafeQgRow { display:flex; align-items:center; justify-content:space-between; gap:10px; margin:6px 0; font-weight:600; } .cafeQgRow input { width:120px; flex:0 0 120px; }
+.cafeYear { padding:10px; overflow-x:auto; } .cafeYear table { width:100%; border-collapse:collapse; font-size:13px; }
+.cafeYear th, .cafeYear td { padding:6px 5px; text-align:right; border-bottom:1px solid var(--border); white-space:nowrap; }
+.cafeYear tbody th { text-align:left; font-weight:600; white-space:normal; } .cafeYear thead th.cur { color:var(--accent); }
+.cafeYear td.won { color:var(--good); font-weight:800; } .cafeYear td.none { color:var(--faint); } .cafeYear td.tot { font-weight:800; }
+.cafeQBars { gap:3px; } .cafeQBars .cafeBarNum { font-size:9.5px; } .cafeQBars .cafeBarDay { font-size:9.5px; }
+.cafeBar.cur .cafeBarDay { color:var(--accent); font-weight:800; } .cafeBar.future .cafeBarFill { opacity:.25; } .cafeBarFill.on { background:var(--good); }
+.cafeCups { padding:14px; } .cafeCups.due { border-color:var(--amber); } .cafeCups .cafePosGrid { grid-template-columns:repeat(2, minmax(0,1fr)); }
+.cafeDue { font-size:12px; font-weight:800; color:var(--amberInk); background:var(--amber); border-radius:8px; padding:1px 7px; margin-left:4px; }
+.cafeEvents { padding:14px; } .cafeEvents input { width:100%; }
+.cafeGoalsLine { display:block; width:100%; text-align:left; background:var(--surface); border:1px solid var(--border); border-radius:12px; padding:10px 12px; margin:8px 0; font:inherit; font-size:13.5px; color:var(--ink); cursor:pointer; }

@@ -29,8 +29,10 @@ const BASE = 'http://127.0.0.1:' + srv.address().port;
 /* Sreilea runs the Cafe: Days Open / Cups Sold / Customers Served / Gospel
    Conversations / Salvations are counts, and the money ones are levels — so this
    ministry exercises both cards and the $ format at once. */
+/* (Dec 2026: the Cafe's own tool fills its numbers and it has no Scorecard to type into — so this page is a ministry
+   with the Cafe's numbers laid on it: Skills Training › Admin, its own three hidden.) */
 const ME = { id: 'st1', name: 'Sreilea Chan', username: 'sreilea', campus: 'siemreap',
-  dept: 'Community Service', ministry: 'Cafe', role: 'Cafe manager', photo: '', mentorId: '',
+  dept: 'Skills Training', ministry: 'Admin', role: 'Cafe manager', photo: '', mentorId: '',
   staffType: 'ministry', country: 'Cambodia' };
 
 const WK = (function () {           // the page's own week maths, mirrored
@@ -67,7 +69,8 @@ const BOOT = {
   roster: [ME], logs: [], habits: null, mentees: [], mentorRequests: [],
   goals: [], checkins: [], trips: { ok: true, trips: [], years: {} }, tripRequests: [],
   ministry: MINISTRY,
-  base: { leader: false, entries: {}, okrs: [], survey: [], roster: [ME] },
+  base: { leader: false, entries: {}, okrs: [], survey: [], roster: [ME],
+    metricOverrides: [{ campus: 'siemreap', dept: 'Skills Training', ministry: 'Admin', hidden: ['Requests Handled','Documents Processed','Visas Processed'], custom: ['Days Open','Cups Sold','Customers Served','Gospel Conversations','Salvations','Weekly Profit ($)','Weekly Expenses ($)','Total in Bank Account ($)'], cadence: {} }] },
 };
 
 const sent = [];
@@ -119,7 +122,7 @@ function ok(name, cond, extra) {
     day: [].map.call(document.querySelectorAll('[data-kpi]'), i => i.getAttribute('data-kpi')),
     week: [].map.call(document.querySelectorAll('[data-kpiweek]'), i => i.getAttribute('data-kpiweek')),
   }));
-  const all = await page.evaluate(() => metricsFor('siemreap', 'Community Service', 'Cafe'));
+  const all = await page.evaluate(() => metricsFor('siemreap', 'Skills Training', 'Admin'));
   const together = shown.day.concat(shown.week).sort();
   ok('the ministry’s whole metric list is on the page',
     JSON.stringify(together) === JSON.stringify(all.slice().sort()),

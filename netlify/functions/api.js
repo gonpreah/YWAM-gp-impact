@@ -3149,7 +3149,7 @@ function numbersKey_(campus, dept, ministry) { return campus + '|' + dept + '|' 
 function isTeamsMinistry_(dept, ministry) { return dept === TEAM_DEPT && ministry === TEAM_MIN; }
 /* Outreach Teams (the Teams Database) and Campus Leadership's own rows (OKRs and
    the Monday board, no weekly numbers) have no numbers people. */
-function numbersExempt_(dept, ministry) { return isTeamsMinistry_(dept, ministry) || dept === 'Campus Leadership' || (dept === 'Leadership Development' && ministry === 'GPDTS') || (isSchoolMinistry_(dept, ministry) && !schoolConf_(dept, ministry).optIn); }   // GPDTS and the school tool (YDC) count themselves
+function numbersExempt_(dept, ministry) { return isTeamsMinistry_(dept, ministry) || dept === 'Campus Leadership' || (dept === 'Leadership Development' && ministry === 'GPDTS') || (isSchoolMinistry_(dept, ministry) && !schoolConf_(dept, ministry).optIn) || (dept === CAFE_DEPT && ministry === CAFE_MIN); }   // … and the Cafe, whose tool fills its numbers (Dec 2026)   // GPDTS and the school tool (YDC) count themselves
 async function getNumbersPeople_() {
   const v = await readJSON('numbersPeople', {});
   if (!(v && typeof v === 'object' && !Array.isArray(v))) return {};
@@ -4662,6 +4662,7 @@ async function saveMetricOverrides(username, pin, campus, dept, ministry, hidden
 
   const rec = { campus: campus, dept: dept, ministry: ministry, hidden: cleanHidden, custom: cleanCustom, cadence: cleanCadence, updated: new Date().toISOString() };
   if (existing && existing.goals && typeof existing.goals === 'object') rec.goals = existing.goals;   // the Scorecard's weekly goals (saveMetricGoals) ride on the same row
+  if (existing && existing.qgoals && typeof existing.qgoals === 'object') rec.qgoals = existing.qgoals;   // and the quarter's (Dec 2026)
   if (idx > -1) rows[idx] = rec; else rows.push(rec);
   await writeJSON('metricOverrides', rows);
   return { ok: true, metricOverrides: rows };
@@ -4676,7 +4677,22 @@ async function saveMetricOverrides(username, pin, campus, dept, ministry, hidden
    A goal outside a score's or a percentage's edges (kpiRange_) is refused and named in `rejected`,
    the good ones beside it kept — as a typed number is. */
 const MAX_METRIC_GOALS = 60;
-async function saveMetricGoals(username, pin, campus, dept, ministry, goals) {
+/* Quarterly goals (Dec 2026, Andrew: "scorecard goals for the cafe quarterly — how many cups of coffee sold, how many
+   gospel shared, how many salvations, and how many events hosted"): `qgoals` {metric: n} on the same row — a total for
+   the quarter (the app's 13-week quarters), only for numbers that add up week by week (modeOf_ 'sum'). The page shows
+   the quarter so far against it and whether it is on pace. Left out of the call (undefined), the row keeps its own. */
+function cleanQGoals_(q, rejected) {
+  const out = {};
+  Object.keys(q && typeof q === 'object' && !Array.isArray(q) ? q : {}).forEach(function (m) {
+    const name = str_(m, 80), raw = q[m];
+    if (!name || SENSITIVE.indexOf(name) > -1 || raw === '' || raw == null) return;
+    const v = finiteNum_(raw, 1, 1e9);
+    if (v == null || modeOf_(name) !== 'sum' || Object.keys(out).length >= MAX_METRIC_GOALS) { rejected.push(name); return; }
+    out[name] = Math.round(v * 100) / 100;
+  });
+  return out;
+}
+async function saveMetricGoals(username, pin, campus, dept, ministry, goals, qgoals) {
   const s = await verifyStaff_(username, pin);
   if (!s) return { ok: false };
   campus = str_(campus, 40); ministry = str_(ministry, 80); dept = normDept_(str_(dept, 80), ministry);
@@ -4695,6 +4711,7 @@ async function saveMetricGoals(username, pin, campus, dept, ministry, goals) {
   const idx = rows.findIndex(function (r) { return r.campus === campus && r.dept === dept && r.ministry === ministry; });
   const rec = idx > -1 ? rows[idx] : { campus: campus, dept: dept, ministry: ministry, hidden: [], custom: [], cadence: {} };
   rec.goals = clean; rec.goalsBy = s.id; rec.updated = new Date().toISOString();
+  if (qgoals !== undefined) rec.qgoals = cleanQGoals_(qgoals, rejected);
   if (idx === -1) rows.push(rec);
   await writeJSON('metricOverrides', rows);
   return { ok: true, metricOverrides: rows, rejected: rejected };
@@ -4726,6 +4743,7 @@ async function renameCustomMetric(username, pin, campus, dept, ministry, oldName
   rec.custom = rec.custom.map(function (m) { return m === oldName ? newName : m; });
   if (rec.cadence && rec.cadence[oldName]) { rec.cadence[newName] = rec.cadence[oldName]; delete rec.cadence[oldName]; }
   if (rec.goals && rec.goals[oldName]) { rec.goals[newName] = rec.goals[oldName]; delete rec.goals[oldName]; }
+  if (rec.qgoals && rec.qgoals[oldName] != null) { rec.qgoals[newName] = rec.qgoals[oldName]; delete rec.qgoals[oldName]; }
   rec.updated = now;
   await writeJSON('metricOverrides', rows);
 
@@ -15060,7 +15078,9 @@ async function cafeSettings_(campus) {
   const v = await readJSON('cafe:' + campus, null);
   return v && typeof v === 'object' && !Array.isArray(v) ? Object.assign({}, CAFE_DEFAULT, v) : JSON.parse(JSON.stringify(CAFE_DEFAULT));
 }
-function cafeDayBlank_(date) { return { date: date, opened: null, closed: null, orders: [], gospel: 0, salvations: 0, expenses: [], pos: null }; }
+function cafeDayBlank_(date) { return { date: date, opened: null, closed: null, orders: [], gospel: 0, salvations: 0, expenses: [], pos: null, events: [] }; }
+/* Events the cafe hosts (Dec 2026, Andrew: "how many events hosted (game night, open mic, etc)") — each one logged on its day */
+const CAFE_EVENT_KINDS = ['game', 'music', 'other'];
 async function cafeDay_(campus, date) {
   const v = await readJSON('cafeDay:' + campus + ':' + date, null);
   return v && typeof v === 'object' && !Array.isArray(v) ? Object.assign(cafeDayBlank_(date), v) : cafeDayBlank_(date);
@@ -15070,10 +15090,11 @@ function cafeDayTotals_(d) {
   const takings = d.orders.reduce(function (a, o) { return a + (Number(o.total) || 0); }, 0);
   const spent = d.expenses.reduce(function (a, e) { return a + (Number(e.amount) || 0); }, 0);
   const pos = d.pos || {};   // the day's totals typed from HangPopok, when that is the till
-  const touched = !!(d.opened || d.orders.length || d.gospel || d.salvations || d.expenses.length || d.closed || d.pos);
+  const events = Array.isArray(d.events) ? d.events.length : 0;
+  const touched = !!(d.opened || d.orders.length || d.gospel || d.salvations || d.expenses.length || d.closed || d.pos || events);
   return { open: !!d.opened, cups: cups + (Number(pos.cups) || 0), customers: d.orders.length + (Number(pos.receipts) || 0),
     takings: Math.round((takings + (Number(pos.sales) || 0)) * 100) / 100, spent: Math.round(spent * 100) / 100,
-    gospel: d.gospel || 0, salvations: d.salvations || 0, touched: touched };
+    gospel: d.gospel || 0, salvations: d.salvations || 0, events: events, touched: touched };
 }
 function weekDates_(date) {
   const d = new Date(date + 'T00:00:00Z'), mon = new Date(d.getTime() - ((d.getUTCDay() + 6) % 7) * 86400000), out = [];
@@ -15093,24 +15114,68 @@ async function cafeSync_(campus, date) {
   const yr = weekYear_(date);
   if (yr !== thisWeekYear_()) return;
   const wk = cafeWeekNo_(date), week = await cafeWeek_(campus, date);
-  const used = week.some(function (d) { return d.touched; });
+  /* Cups sold are typed once a week, on Friday (Dec 2026, Andrew: "for cups sold instead of tracking it every day, lets
+     do it weekly on fridays"): once the week's number is in it is the week's Cups Sold, else the days' own count */
+  const W = cafeWeekOf_(await cafeSettings_(campus), weekDates_(date)[0]), typed = W.cups, inc = W.income;
+  const used = typed != null || inc != null || week.some(function (d) { return d.touched; });
+  const income = inc != null ? inc : Math.round(week.reduce(function (a, d) { return a + d.takings; }, 0) * 100) / 100;   // the week's income typed on Friday, else the days' takings
   const sum = function (k) { return week.reduce(function (a, d) { return a + d[k]; }, 0); };
   const r2 = function (n) { return Math.round(n * 100) / 100; };
   await toolSync_(campus, CAFE_DEPT, CAFE_MIN, wk, {
     'Days Open': used ? week.filter(function (d) { return d.open; }).length : null,
-    'Cups Sold': used ? sum('cups') : null,
+    'Cups Sold': used ? (typed != null ? typed : sum('cups')) : null,
+    'Events Hosted': used ? sum('events') : null,
     'Customers Served': used ? sum('customers') : null,
     'Gospel Conversations': used ? sum('gospel') : null,
     'Salvations': used ? sum('salvations') : null,
     'Weekly Expenses ($)': used ? r2(sum('spent')) : null,
-    'Weekly Profit ($)': used ? r2(sum('takings') - sum('spent')) : null
+    'Weekly Income ($)': used ? r2(income) : null,
+    'Weekly Profit ($)': used ? r2(income - sum('spent')) : null
   }, 'tool:cafe', yr);
 }
 function cafeWeekNo_(date) { return isoWeek_(date); }
+function cafeWeekOf_(st, monday) {
+  const w = (st && st.weeks && st.weeks[monday]) || {}, n = function (v) { return v != null && v !== '' && isFinite(Number(v)) ? Number(v) : null; };
+  return { cups: n(w.cups), income: n(w.income) };
+}
 async function cafeAnswer_(s, date) {
-  const settings = await cafeSettings_(s.campus);
+  const settings = await cafeSettings_(s.campus), mon = weekDates_(date)[0];
   return { ok: true, date: date, settings: settings, day: await cafeDay_(s.campus, date), week: await cafeWeek_(s.campus, date),
-    canSetup: canCafeSetup_(s), weekNo: cafeWeekNo_(date) };
+    canSetup: canCafeSetup_(s), weekNo: cafeWeekNo_(date), monday: mon, weekCups: (settings.weeks && settings.weeks[mon]) || null };
+}
+/* The week's cups sold and total income, typed on Friday from the till's own report (HangPopok isn't connected yet).
+   Anyone on the cafe team; `x` = {cups, income} (a bare number is the cups, as at first); each '' or null takes that
+   one away (the days' own count is the week's again); both gone, the week's entry goes. Not a week still to come. */
+async function cafeWeekCups(username, pin, date, x) {
+  const s = await verifyStaff_(username, pin);
+  if (!s) return { ok: false };
+  if (!canCafe_(s)) return { ok: false, err: 'not_authorized' };
+  const d = toolDate_(date); if (!d) return { ok: false, err: 'bad_date' };
+  const mon = weekDates_(d)[0];
+  if (mon > weekDates_(baseToday_())[0]) return { ok: false, err: 'bad_date' };
+  const o = x && typeof x === 'object' ? x : { cups: x };
+  const blank = function (v) { return v === '' || v == null; };
+  const cups = blank(o.cups) ? null : finiteNum_(o.cups, 0, 1e6), income = blank(o.income) ? null : finiteNum_(o.income, 0, 1e7);
+  if ((!blank(o.cups) && cups == null) || (!blank(o.income) && income == null)) return { ok: false, err: 'bad_number' };
+  const st = await cafeSettings_(s.campus);
+  st.weeks = Object.assign({}, st.weeks || {});
+  if (cups == null && income == null) delete st.weeks[mon];
+  else st.weeks[mon] = { cups: cups == null ? null : Math.round(cups), income: income == null ? null : Math.round(income * 100) / 100, at: new Date().toISOString(), by: s.id };
+  Object.keys(st.weeks).sort().slice(0, -30).forEach(function (k) { delete st.weeks[k]; });   // half a year is plenty
+  await writeJSON('cafe:' + s.campus, st);
+  await cafeSync_(s.campus, d);
+  return cafeAnswer_(s, d);
+}
+/* An event the cafe hosted that day: a kind (game night, music / open mic, other) and an optional name; removeId takes one off */
+function cafeEvent(username, pin, date, ev, removeId) {
+  return cafeDayChange_(username, pin, date, function (day, st, s) {
+    day.events = Array.isArray(day.events) ? day.events : [];
+    if (removeId) { const n = day.events.length; day.events = day.events.filter(function (e) { return e.id !== removeId; }); if (day.events.length === n) return { err: 'not_found' }; return; }
+    const x = ev && typeof ev === 'object' ? ev : {};
+    const kind = CAFE_EVENT_KINDS.indexOf(x.kind) > -1 ? x.kind : 'other';
+    if (day.events.length >= 10) return { err: 'too_many' };
+    day.events.push({ id: toolId_('cv'), kind: kind, name: str_(x.name, 80) || '', at: new Date().toISOString(), by: s.id });
+  });
 }
 async function cafeGet(username, pin, date) {
   const s = await verifyStaff_(username, pin);
@@ -18779,6 +18844,8 @@ const HANDLERS = {
   getTasksBoot: function (a) { return getTasksBoot(a[0], a[1], a[2]); },
   libAudioIndex: function () { return libAudioIndex(); },
   cafePos: function (a) { return cafePos(a[0], a[1], a[2], a[3]); },
+  cafeWeekCups: function (a) { return cafeWeekCups(a[0], a[1], a[2], a[3]); },
+  cafeEvent: function (a) { return cafeEvent(a[0], a[1], a[2], a[3], a[4]); },
   worshipBoard: function (a) { return worshipBoard(a[0], a[1], a[2]); },
   worshipSaveWeek: function (a) { return worshipSaveWeek(a[0], a[1], a[2], a[3], a[4]); },
   worshipCopyWeek: function (a) { return worshipCopyWeek(a[0], a[1], a[2]); },
@@ -18794,7 +18861,7 @@ const HANDLERS = {
   saveObjective: function (a) { return saveObjective(a[0], a[1], a[2], a[3]); },
   saveRock: function (a) { return saveRock(a[0], a[1], a[2]); },
   deleteRock: function (a) { return deleteRock(a[0], a[1], a[2]); },
-  saveMetricGoals: function (a) { return saveMetricGoals(a[0], a[1], a[2], a[3], a[4], a[5]); },
+  saveMetricGoals: function (a) { return saveMetricGoals(a[0], a[1], a[2], a[3], a[4], a[5], a[6]); },
   deleteObjective: function (a) { return deleteObjective(a[0], a[1], a[2], a[3]); },
   teamRoster: function (a) { return teamRoster(a[0], a[1]); },
   saveMyPersonality: function (a) { return saveMyPersonality(a[0], a[1], a[2]); },

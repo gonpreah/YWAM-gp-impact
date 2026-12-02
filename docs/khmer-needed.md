@@ -7898,3 +7898,49 @@ The habit tracker sits in My Home's dark card now; a small link under the tiles 
 |---|---|
 | Forgot one? | ភ្លេចចុច? |
 | Other days | ថ្ងៃផ្សេងទៀត |
+
+## 172. The Cafe: Dashboard, Friday cups and income, events, quarter goals (Dec 2026)
+
+The Cafe's new Dashboard (Week · Quarter · Year), the card where the week's cups and income are typed on Friday, the events the cafe hosts, and the quarter's goals with whether they are on pace. "Events Hosted" and "Weekly Income ($)" are metric names — they show on the Base and in reports.
+
+| English | Khmer (draft) |
+|---|---|
+| Events Hosted | ព្រឹត្តិការណ៍ដែលបានរៀបចំ |
+| Weekly Income ($) | ចំណូលប្រចាំសប្តាហ៍ ($) |
+| Events the café hosted this week — game nights, open mics and the like. | ព្រឹត្តិការណ៍ដែលហាងកាហ្វេបានរៀបចំក្នុងសប្តាហ៍នេះ — យប់លេងល្បែង កម្មវិធីច្រៀងបើកចំហ ជាដើម។ |
+| All the money the café took in this week — typed on Friday from the till’s report. | ប្រាក់ទាំងអស់ដែលហាងកាហ្វេទទួលបានក្នុងសប្តាហ៍នេះ — វាយបញ្ចូលនៅថ្ងៃសុក្រ ពីរបាយការណ៍របស់ម៉ាស៊ីនគិតលុយ។ |
+| Opening the cafe counts the day as open. Conversations, salvations, events and expenses fill this week’s numbers by themselves; the cups sold and the income are typed once a week, on Friday. | ការបើកហាងកាហ្វេ រាប់ថ្ងៃនោះថាបានបើក។ ការសន្ទនា ការទទួលសង្គ្រោះ ព្រឹត្តិការណ៍ និងការចំណាយ បំពេញលេខសប្តាហ៍នេះដោយខ្លួនឯង ចំណែកចំនួនកែវដែលលក់ និងចំណូល វាយបញ្ចូលម្តងក្នុងមួយសប្តាហ៍ នៅថ្ងៃសុក្រ។ |
+| The week’s cups sold and total income are typed once, on Friday — on the Today tab or the Dashboard. | ចំនួនកែវដែលលក់ និងចំណូលសរុបប្រចាំសប្តាហ៍ វាយបញ្ចូលម្តង នៅថ្ងៃសុក្រ — នៅលើផ្ទាំង ថ្ងៃនេះ ឬ ផ្ទាំងគ្រប់គ្រង។ |
+| Change the goals | ប្តូរគោលដៅ |
+| Set the goals | កំណត់គោលដៅ |
+| A goal for each quarter — how many in 13 weeks. Leave a box empty for no goal. | គោលដៅសម្រាប់ត្រីមាសនីមួយៗ — ចំនួនប៉ុន្មានក្នុង ១៣ សប្តាហ៍។ ទុកប្រអប់ទទេ បើគ្មានគោលដៅ។ |
+| No goals yet. Set how many cups, gospel conversations, salvations and events to aim for this quarter. | មិនទាន់មានគោលដៅនៅឡើយ។ កំណត់ចំនួនកែវ ការសន្ទនាអំពីដំណឹងល្អ ការទទួលសង្គ្រោះ និងព្រឹត្តិការណ៍ ដែលត្រូវឈានទៅដល់ក្នុងត្រីមាសនេះ។ |
+| No goals set for this quarter yet. | មិនទាន់មានគោលដៅសម្រាប់ត្រីមាសនេះនៅឡើយ។ |
+| Goal reached! | បានសម្រេចគោលដៅ! |
+| Goal reached | បានសម្រេចគោលដៅ |
+| Ended at {n} of {goal} | បានបញ្ចប់នៅ {n} ក្នុងចំណោម {goal} |
+| Not started yet | មិនទាន់ចាប់ផ្តើម |
+| On pace — about {n} a week to go | តាមល្បឿន — ប្រហែល {n} ក្នុងមួយសប្តាហ៍ទៀត |
+| Behind by {n} — about {w} a week to reach it | នៅក្រោយ {n} — ត្រូវការប្រហែល {w} ក្នុងមួយសប្តាហ៍ ដើម្បីឈានដល់ |
+| This week’s cups and income | កែវ និងចំណូលសប្តាហ៍នេះ |
+| Due today | ត្រូវធ្វើថ្ងៃនេះ |
+| Once a week, on Friday: copy the week’s cups sold and total income from the till’s report. | ម្តងក្នុងមួយសប្តាហ៍ នៅថ្ងៃសុក្រ៖ ចម្លងចំនួនកែវដែលលក់ និងចំណូលសរុបប្រចាំសប្តាហ៍ ពីរបាយការណ៍របស់ម៉ាស៊ីនគិតលុយ។ |
+| Total income ($) | ចំណូលសរុប ($) |
+| Saved {day} by {name} | បានរក្សាទុកថ្ងៃ {day} ដោយ {name} |
+| Hosting an event today? | រៀបចំព្រឹត្តិការណ៍ថ្ងៃនេះឬ? |
+| Its name (optional) — e.g. Friday game night | ឈ្មោះរបស់វា (មិនចាំបាច់) — ឧ. យប់លេងល្បែងថ្ងៃសុក្រ |
+| Its name (optional) | ឈ្មោះរបស់វា (មិនចាំបាច់) |
+| {d} of {n} on pace | {d} ក្នុងចំណោម {n} តាមល្បឿន |
+| marks a quarter that reached its goal. | សម្គាល់ត្រីមាសដែលបានសម្រេចគោលដៅ។ |
+| Weeks {a}–{b} of {year} | សប្តាហ៍ទី {a}–{b} នៃឆ្នាំ {year} |
+| week {n} now | ឥឡូវសប្តាហ៍ទី {n} |
+| Cups each week | កែវក្នុងមួយសប្តាហ៍ |
+| About {n} a week reaches the quarter’s goal. | ប្រហែល {n} ក្នុងមួយសប្តាហ៍ នឹងឈានដល់គោលដៅត្រីមាស។ |
+| Type the week’s cups and income. | វាយបញ្ចូលចំនួនកែវ និងចំណូលប្រចាំសប្តាហ៍។ |
+| Take this event off? | ដកព្រឹត្តិការណ៍នេះចេញឬ? |
+| A goal is a number above 0. | គោលដៅគឺជាលេខធំជាង ០។ |
+| Gospel shared | ការចែកចាយដំណឹងល្អ |
+| Events hosted | ព្រឹត្តិការណ៍ដែលបានរៀបចំ |
+| Game night | យប់លេងល្បែង |
+| Open mic / music | ច្រៀងបើកចំហ / តន្ត្រី |
+| Other event | ព្រឹត្តិការណ៍ផ្សេងទៀត |

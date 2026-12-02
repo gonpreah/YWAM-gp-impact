@@ -163,8 +163,8 @@ function getBaselineDepartments(campusId){
       'Outreach Teams': ['Teams Hosted','Gospel Presentations Given','People Heard the Gospel',
         'People Served','Volunteers Mobilized','Community Service Hours','Healings',
         'Kids Classes Run','Total Kids','Salvations','Baptisms','People Connected to Local Church'],
-      'Cafe': ['Days Open','Cups Sold','Customers Served','Gospel Conversations','Salvations',
-        'Weekly Profit ($)','Weekly Expenses ($)','Total in Bank Account ($)'],
+      'Cafe': ['Days Open','Cups Sold','Customers Served','Gospel Conversations','Salvations','Events Hosted',
+        'Weekly Income ($)','Weekly Profit ($)','Weekly Expenses ($)','Total in Bank Account ($)'],
     },
     'Youth Education': {
       'Intercession': ['Prayer Hours Covered','Prayer Meetings Held','Ministries Covered in Prayer',

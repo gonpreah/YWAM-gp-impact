@@ -3796,6 +3796,41 @@ numbers fill themselves in from using it (like Teams and Hospitality). Two so fa
   someone typed by hand is never overwritten by an empty tool week.
 - YDC's school tool is built (see "The school tool" below); the community schools join it with one line in `SCHOOL_TOOL`.
 
+## The Cafe: a Dashboard, Friday's cups and income, events and quarter goals (Dec 2026, Andrew)
+"I like the daily open and close and the till. But for cups sold instead of tracking it every day, lets do it weekly on fridays
+… also every friday will put in the total income … scorecard goals for the cafe quarterly — how many cups of coffee sold, how
+many gospel shared, how many salvations, and how many events hosted (game night, open mic, etc) … get rid of the week 49
+numbers and inputting metrics things … clear tabs of the quarter and year … a cafe dashboard that shows the overview."
+(This replaces what "My Ministry tools" says about the Cafe where they differ.)
+- **Tabs**: **Today · Dashboard · Our tools** (Till · Rota · Set up), and Our plan (Rocks · Tasks) for those who lead. **No
+  Scorecard** — nothing to type week by week; the old Week tool is the Dashboard's Week (`S.cafeTab='week'` lands there). The
+  Dashboard is a top tab of its own like Kitchen Finance (`MM_TOP_X` = kfin, cafedash in 06-numbers-contract.js). The Cafe is
+  `numbersExempt_` (both sides): no numbers people, no "numbers due".
+- **Friday: the week's cups sold and total income** (`cafeCupsCardHtml_`, `#cafeCups`, `#cafeWkCups` / `#cafeWkIncome` /
+  `#cafeWkCupsSave`): on Today from Friday to Sunday ("Due today" on Friday) and always on the Dashboard's Week. Server
+  `cafeWeekCups(user, pin, date, {cups, income})` (the cafe team, `canCafe_`; not a week still to come; '' takes one away) →
+  `cafe:<campus>.weeks[Monday]` = {cups, income, at, by} (30 kept); `cafeAnswer_` carries `monday` and `weekCups`. In
+  `cafeSync_` the typed cups ARE the week's Cups Sold (else the days' own count) and the typed income the week's **Weekly
+  Income ($)** (a new Cafe metric; else the days' takings); Weekly Profit = that income less the till's expenses. The HangPopok
+  day form no longer asks for cups (a day's typed before still count). HangPopok stays unconnected.
+- **Events** (`cafeEventsHtml_`, `#cafeEvents`, `[data-cafeev="game|music|other"]`, `#cafeEvName`, `[data-cafeevdel]`): logged
+  on their day (`cafeEvent(user, pin, date, {kind, name} | null, removeId)`, `day.events`, ≤10 a day) → **Events Hosted** (a new
+  Cafe metric, in kpiguide.js and help.html).
+- **Quarter goals** (`qgoals` on the ministry's metricOverrides row — `saveMetricGoals(…, goals, qgoals)`, `cleanQGoals_`: a
+  number above 0, only for numbers that add up (`modeOf_` 'sum'), the same targets each quarter; left out, the row keeps its
+  own; `saveMetricOverrides` and `renameCustomMetric` carry them). Set by whoever may edit the metrics (`#cafeQgEdit`,
+  `[data-cafeqg]`) for Cups Sold, Gospel Conversations, Salvations, Events Hosted (`CAFE_QG`).
+- **The Dashboard** (`cafeDashHtml_` / `bindCafeDash_`, end of the Cafe section in 04-ministry-strengths.js, `#cafeDash`):
+  **Week · Quarter · Year** (`[data-cafeper]`, `S.cafePer`, Quarter first). Quarter: Q1–Q4 chips (`[data-cafeq]`, those still
+  to come shut), the goals (`#cafeGoals`, `[data-cafegoal]`: so far / goal, a bar, "On pace — about n a week to go" / "Behind
+  by n" / "Goal reached!" — `cafeGoalState_`, pace by the days gone in the quarter), tiles with ▲/▼ on the quarter before
+  (`cafeTilesFor_`, `[data-cafetile]`), and cups week by week (`#cafeQBars`). Year: the year so far and a table of quarters
+  (`#cafeYear`, ✓ where a goal was reached). Week: the Friday card and the week's tiles, cups each day, best sellers. Figures
+  are the base's entries (getData on the boot) by each number's own rule (`aggregate` / `modeOf`), with the tool's own week laid
+  over this week (`cafeLive_`, `cafeBaseFollow_`). Today has one line with the goals (`#cafeGoalsLine` → the Dashboard).
+- tests/test-ministry-tools.mjs (server), test-ministry-tools-ui.mjs. test-ministry-kpis / test-metric-cadence (the Scorecard's
+  page) now use Skills Training › Admin with the Cafe's numbers laid on it, and test-numbers-people(-ui) use LTN. Khmer §172.
+
 ## The school tool — YDC runs its school on My Ministry (teams/24-school.js, Nov 2026, Uriah)
 "A really good software for managing a school … add students, … grades, taking roll, testing the students … use their
 phones to take a photo of the student … they fill out the tests on paper … then have they paid."
