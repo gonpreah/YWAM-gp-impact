@@ -434,6 +434,10 @@ function lmIssuesHtml_(){
     if(top.length){ var first=issues.filter(function(c){ return c.id===top[0]; })[0]; h+='<button class="btn" id="lmWork">'+esc(gpT('Work on number 1: {title}',{title:first.title}))+'</button>'; }
     h+='</div>';
   }
+  /* the Kanban in the meeting (Dec 2026, Andrew: "maybe putting the kanban board into the meeting when we start it"): one tap,
+     and "← Meeting" comes back to this part */
+  h+='<div class="lmSeeBoard"><button class="linkbtn inline" id="lmSeeBoard" data-leadtab="board" data-lmfilter="agenda">🗂️ '+esc(t('See the issues on the board'))+'</button>'+
+    (brOn_() ? '' : '<button class="linkbtn inline" id="lmSeeProjects" data-leadtab="board" data-lmfilter="project">🔨 '+esc(t('See the projects'))+'</button>')+'</div>';
   if((r.solved||[]).length) h+='<div class="card" id="lmSolved"><div class="goalCardTitle" style="margin-bottom:6px">✓ '+esc(gpT('Solved today · {n}',{n:r.solved.length}))+'</div>'+r.solved.map(function(x){ return '<div class="lmLine"><span class="lmLineText"><b>'+esc(x.title)+'</b> — '+esc(x.decision)+'</span></div>'; }).join('')+'</div>';
   return h+'</div>';
 }

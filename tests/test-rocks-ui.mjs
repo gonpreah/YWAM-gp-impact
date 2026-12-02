@@ -236,7 +236,7 @@ console.log('=== Campus Leadership ===');
   ok('Poipet’s leadership rocks are not offered for changing here', !(await page.$('[data-rock="r6"]')));
   /* the same rocks in the leadership meeting */
   await page.click('[data-lwtab="board"]'); await page.waitForTimeout(300);
-  await page.click('[data-leadtab="meet"]'); await page.waitForSelector('#leadMeet [data-lmsec]', { timeout: 10000 });
+  await page.waitForSelector('#leadMeet [data-lmsec]', { timeout: 10000 });   // the Meeting tab opens on the meeting (Dec 2026)
   ok('the meeting’s numbers part is the Scorecard', /Scorecard/.test(await txt(page, '[data-lmsec="score"]')) && !/Scoreboard/i.test(await txt(page, '#leadMeet')));
   await page.click('[data-lmsec="rocks"]'); await page.waitForTimeout(300);
   ok('the meeting shows the very same rocks', !!(await page.$('#lmRocks [data-lmrock="r4"]')) && !!(await page.$('#lmRocks [data-lmrock="' + kit.id + '"]')) && !(await page.$('#lmRocks select[data-lmrf="okrId"]')));
