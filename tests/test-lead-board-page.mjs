@@ -119,7 +119,7 @@ const h1 = await page.$eval('[data-leadcard="c3"]', e => e.getBoundingClientRect
 ok('a card is small', h1 < 70, h1);
 ok('a card shows its owner, late due date and tasks done — not more (an old OKR link is kept but no longer drawn)', await page.$eval('[data-leadcard="c1"]', e => e.querySelector('.leadWho').textContent === 'OO' && !!e.querySelector('.leadDue.late') && e.querySelector('.leadTaskCount').textContent === '☑ 1/2' && !e.querySelector('.leadOkrLine') && !/Siem Reap finances/.test(e.textContent)));
 const segs = await page.$$eval('#leadBoard .leadFilters [data-leadfilter]', b => b.map(x => x.textContent.replace(/^[^A-Za-z]+/, '')));
-ok('one slim “show” switch: Issues / Projects / Mine / All', segs.join(' / ') === 'Issues / Projects / Mine / All', segs.join(' / '));
+ok('one slim “show” switch: Agenda / Projects / Mine / All', segs.join(' / ') === 'Agenda / Projects / Mine / All', segs.join(' / '));
 ok('Edit the board sits with Add a card', !!(await page.$('.leadHead #leadEditBoard')) && !!(await page.$('.leadHead #leadNew')));
 await page.click('[data-leadfilter="project"]'); await page.waitForTimeout(150);
 ok('Projects shows only projects', (await page.$$eval('[data-leadcard]', c => c.map(x => x.getAttribute('data-leadcard')).sort().join())) === 'c1,c2');

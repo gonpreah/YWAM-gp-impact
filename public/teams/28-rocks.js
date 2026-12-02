@@ -92,7 +92,7 @@ function rkPeople_(campus, dept, ministry){
 /* ---------- one rock, drawn one way everywhere ----------
    o.p      the attribute prefix: 'rock' (data-rock, data-rockst="id|on", data-rockedit) or the meeting's 'lmrock'
    o.edit   may this reader change it (the three buttons); otherwise the status is a plain badge
-   o.meeting  in the meeting going on: no Edit link    o.drop  an off-track rock offers "Drop it to Issues"
+   o.meeting  in the meeting going on: no Edit link    o.drop  an off-track rock offers "Add it to the agenda"
    o.who    say whose it is on the row    o.where  a word on where it belongs (a ministry's name) */
 function rockHtml_(r, o){
   o=o||{}; var p=o.p||'rock', st=r.status==='off' || r.status==='done' ? r.status : 'on';
@@ -108,7 +108,7 @@ function rockHtml_(r, o){
   h+=rkPctHtml_(r, p, !!o.edit);
   if(o.edit){
     h+='<div class="lmStRow" role="group" aria-label="'+esc(t('Status'))+'">'+ROCK_ST.map(function(s){ return '<button class="lmSt '+s[0]+(st===s[0]?' sel':'')+'" data-'+p+'st="'+esc(r.id)+'|'+s[0]+'" aria-pressed="'+(st===s[0])+'">'+rkMark_(s[0])+esc(t(s[1]))+'</button>'; }).join('')+
-      (st==='off' && o.drop ? '<button class="hospChip" data-'+p+'drop="'+esc(r.id)+'">🧩 '+esc(t('Drop it to Issues'))+'</button>' : '')+'</div>';
+      (st==='off' && o.drop ? '<button class="hospChip" data-'+p+'drop="'+esc(r.id)+'">🗒️ '+esc(t('Add it to the agenda'))+'</button>' : '')+'</div>';
   } else h+='<div class="lmStRow"><span class="lmSt sel '+st+' rkBadge">'+rkMark_(st)+esc(rkStName_(st))+'</span></div>';
   if(o.projects) h+=rkProjectsHtml_(r, !!o.edit);
   return h+'</div>';

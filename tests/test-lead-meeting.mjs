@@ -174,6 +174,12 @@ const rkr = await call('saveLeadRock', D.concat([{ title: 'Staff care this quart
 b = await call('saveLeadCard', D.concat([{ title: 'Retreat', type: 'project', col: 'doing', rockId: rkId }]));
 ok('… with its rock it is made, and keeps it', b.ok && b.saved.rockId === rkId, JSON.stringify(b.saved));
 const proj = b.saved.id;
+{ const tg = await call('saveLeadCard', D.concat([{ title: 'Christmas party', type: 'agenda', col: 'agenda', topic: 'event' }]));
+  const cd = tg.cards.find(c => c.title === 'Christmas party');
+  const bad = await call('saveLeadCard', D.concat([{ id: cd.id, title: 'Christmas party', type: 'agenda', col: 'agenda', topic: 'party' }]));
+  const kept = await call('saveLeadCard', D.concat([{ id: cd.id, title: 'Christmas party!', type: 'agenda', col: 'agenda' }]));
+  ok('an agenda item keeps what it is about (Dec 2026): a known kind, none for anything else, unchanged when not sent', cd.topic === 'event' && bad.cards.find(c => c.id === cd.id).topic === '' && kept.cards.find(c => c.id === cd.id).topic === '');
+  await call('deleteLeadCard', D.concat([cd.id])); }
 ok('… an issue needs no rock', (await call('saveLeadCard', D.concat([{ id: iss2, title: 'Who covers reception in January', type: 'agenda', col: 'agenda' }]))).ok === true);
 const t1 = (await call('saveLeadTask', D.concat([proj, { text: 'Book the venue', owner: 'st_o', due: today }]))).saved.id;
 const t2 = (await call('saveLeadTask', D.concat([proj, { text: 'Send the invite', owner: 'st_d', due: addDays(today, -1) }]))).saved.id;
@@ -226,6 +232,10 @@ ok('an unknown card is not found', (await call('leadMeetSolve', D.concat([{ card
 
 console.log('=== wrapping up ===');
 r = await call('leadMeetUpdate', O.concat([{ part: 6, messages: ['  Water off Thursday morning ', '', 'Retreat is 14–16 March'], rating: 8 }]));
+{ const sp = await call('leadMeetUpdate', D.concat([{ staffPlan: { date: '2026-13-40', time: ' 8:00 am ', lead: 'Sopheap', translate: 'Dara', worship: 'x'.repeat(90), agenda: ['  Welcome ', '', 5].concat(Array(20).fill('More')), note: 'Bring a Bible', extra: 'no' } }]));
+  const p = sp.run.staffPlan;
+  ok('Tuesday’s staff meeting is kept on the run, cleaned: no bad date, trimmed, capped, nothing extra', !!p && p.date === '' && p.time === '8:00 am' && p.lead === 'Sopheap' && p.worship.length === 60 && p.agenda[0] === 'Welcome' && p.agenda.length === 15 && !('extra' in p), JSON.stringify(p));
+  await call('leadMeetUpdate', D.concat([{ staffPlan: Object.assign({}, p, { date: '2026-12-08', agenda: ['Welcome'] }) }])); }
 ok('the messages for our teams, and a leader’s own rating', r.run.messages.length === 2 && r.run.messages[0] === 'Water off Thursday morning' && r.run.ratings.st_o === 8);
 r = await call('leadMeetUpdate', D.concat([{ ratings: { st_d: 9, st_o: 3, st_c: 10, st_p: 10 } }]));
 ok('whoever started (or leads) may enter the others’ — only this campus’s people', r.run.ratings.st_d === 9 && r.run.ratings.st_o === 3 && r.run.ratings.st_c === 10 && !('st_p' in r.run.ratings));
@@ -241,6 +251,7 @@ ok('carried to-dos are remembered by the meeting', r.run.carried.join() === t2);
 r = await call('leadMeetEnd', D.concat([{}]));
 const rec = r.past[r.past.length - 1];
 ok('End: the meeting is over and a record is kept', r.ok && !r.run && r.past.length === 1 && rec.date === today && rec.id === r.ended);
+ok('… with Tuesday’s staff meeting as it was planned', rec.staffPlan && rec.staffPlan.date === '2026-12-08' && rec.staffPlan.agenda.join() === 'Welcome');
 ok('… who led and who was there, by name', rec.leader.name === 'Oli Overseer' && rec.present.map(p => p.name).join() === 'Dee Director,Oli Overseer');
 ok('… the minutes each part took', rec.mins.checkin === 5 && typeof rec.mins.issues === 'number' && rec.total >= 5 && rec.planned === 90, JSON.stringify(rec.mins));
 ok('… last week’s to-dos: one of two done (the carried one still counts; the one due later and the new ones don’t)', rec.todo.done === 1 && rec.todo.total === 2 && rec.todo.pct === 50, JSON.stringify(rec.todo));

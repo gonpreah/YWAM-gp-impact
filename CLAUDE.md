@@ -1863,6 +1863,31 @@ rocks." (This replaces what the two sections below say where they differ.)
   "n more ministries have no goals yet". The scorecard's own numbers stay the same quarter to quarter.
 - tests: test-lead-meeting, test-lead-board, test-rocks (server); test-lead-meeting-ui, test-lead-board-page, test-lead-roles-ui,
   test-rocks-ui, test-board-room-ui (pages). Khmer §173.
+- **Meeting | Board** (Dec 2026, Andrew: "where's the kanban board? … good to look at not only when you start a meeting … in the
+  meeting tab, there will be a tab that says board"): a switch on top of the Meeting tab (`leadSegHtml_`, `#leadSeg`,
+  `[data-leadseg="meet|kanban"]`, a `ctSeg`), shown over the meeting's page but not inside one of its parts. Board is
+  `S.leadTab='kanban'`: the whole Kanban (filter All) with no back row; bindLead_ loads `S.lead` for it as for any board view.
+  In the Advisory Board's room the second half reads "Issues and To-Dos".
+- **Agenda items, not "issues"** (Andrew: "we discuss issues and problems … but also events, base finances, upcoming schools,
+  staff, base structure, projects … we used to call them agenda items … simple and easy … flow together"): every card that isn't
+  a project is an **agenda item**, on screen "Agenda" (the hub row, the board's filter, the card form's type, the meeting's sixth
+  part — `LM_INFO.issues`, key unchanged). A card may say what it is about, `topic` (`LEAD_TOPICS` in api.js = `LM_TOPICS` in
+  27-meeting.js: issue (Problem) · event · money · school · staff · structure · project · other; '' = not said; kept when not
+  sent): small chips on the quick add (`[data-lmkind]`, `T.addKind`) and the card form (`[data-lftopic]`), a tag on the card and
+  in the meeting's list (`lmTopicTag_`, `[data-lmtopictag]`), and chips on the board's Agenda view (`[data-leadtopic]`,
+  `S.leadTopic`). What the scorecard, rocks and to-dos drop in is tagged Problem. In the meeting's Agenda part a project that needs
+  the team comes in with one tap (`#lmBring`, `[data-lmbring]` → an agenda item tagged Project). "Agenda items, projects, to-dos:
+  what goes where?" is one folded card under the hub and the board (`lmWhatHtml_`, `#lmWhat`). Identify / Discuss / Solve now
+  reads "What do we really need to decide?" and "Decided — write it on the card"; the IDS server handlers are unchanged.
+- **Tuesday's staff meeting, planned at the end** (Andrew: "at the end, you will be able to plan the tuesday staff meeting and
+  able to copy and paste to send to our leadership groupchat"): the wrap-up has "📋 Plan Tuesday's staff meeting"
+  (`lmStaffHtml_`, `#lmStaff`, not in the board room): the day (the next Tuesday after the meeting, `lmNextTue_`), time and
+  place (carried over from the last plan), who leads, translates and leads worship, the agenda (`#lmSpAgText` / `#lmSpAgAdd`,
+  `[data-lmspdel]`, ≤15) and a note. Kept as `run.staffPlan` (`leadMeetUpdate({staffPlan})` → `cleanStaffPlan_`) and in the
+  meeting's record (`leadMeetEnd` → `rec.staffPlan`). Typing never redraws: each box saves 700 ms after the last key
+  (`lmSpChanged_` → `lmSpSend_`, `S.meetSpPend` laid back over any answer in `lmApply_`). The message (`lmStaffText_`, `#lmSpText`)
+  is the plan plus the meeting's "what to tell our teams" as the announcements → **Copy for the group chat** (`#lmSpCopy`),
+  Share, Telegram (`#lmSpTg`); Past meetings show it with Copy (`[data-lmspcopy]`). Khmer §178.
 
 ## The leadership meeting (teams/27-meeting.js, Nov 2026, Uriah)
 "We want to move more to an EOS-style leadership meeting, and still use our Kanban board … we need a little more training
@@ -3952,6 +3977,15 @@ numbers and inputting metrics things … clear tabs of the quarter and year … 
   over this week (`cafeLive_`, `cafeBaseFollow_`). Today has one line with the goals (`#cafeGoalsLine` → the Dashboard).
 - tests/test-ministry-tools.mjs (server), test-ministry-tools-ui.mjs. test-ministry-kpis / test-metric-cadence (the Scorecard's
   page) now use Skills Training › Admin with the Cafe's numbers laid on it, and test-numbers-people(-ui) use LTN. Khmer §172.
+- **A year at a time, and the scoreboard always there** (Dec 2026, Andrew: "show 2027 as well … toggle through the previous
+  years … I'm not sure what setting goals is and what 'our plan' is … what happened to the scoreboard"): Quarter and Year have
+  year chips from `CAFE_YEAR_FROM` (2024) to next year (`[data-cafeyr]`, `S.cafeYr`, `cafeYr_`); a year gone by is fetched once
+  (`ensureBaseYear` → `S.baseByYear`) and opens on Q4, next year shows each quarter's goals (`#cafeYrNext`, "Kick-off soon").
+  Every figure takes the year (`cafeWeeks_` / `cafeSpan_` / `cafeGoalState_` / `scbClock_` / `cafeScbModel_(…, yr)`, "now" from
+  `cafeCur_`); Today's line and the GOAL! pop-up stay on this year. Goals are still one set for every quarter. The goals card
+  is "⚽ Scoreboard · Qn yyyy" with a line saying what goals are (`#cafeGoalsWhat`); with none set it shows an empty board
+  (`#scbEmpty`) and, for whoever may set them, **Set this quarter's goals** (`#cafeQgStart`) — Today has a line to it too
+  (`#cafeGoalsLine.none`). Every ministry's Our plan opens with one line saying what it holds (`#mmPlanWhat`). Khmer §179.
 - **The scoreboard** (Dec 2026, Andrew: "like a soccer scoreboard with home and away — the home is the current and away is the score
   to reach/beat … make it fun and interactive … when the ministry leader inputs the cups sold and incomes, it will show like a
   confetti and show how many more to go"): the quarter's goals are drawn as one board (`scbHtml_(model)`, `#cafeScb`, end of the
