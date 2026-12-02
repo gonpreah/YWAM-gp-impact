@@ -305,6 +305,9 @@ async function open(viewport, query, seed) {
       CANDS = CANDS.map(x => x.id === b.args[2] ? { ...x, stage: b.args[3] === 'call1' ? 'docs' : x.stage, steps: TEAM_STEPS(b.args[3] === 'call1' ? 'passports' : 'call1') } : x); out = { ok: true, candidate: CANDS.find(x => x.id === b.args[2]) };
     } else if (b.fn === 'portalStaffSyncTeam') {
       CANDS = CANDS.map(x => x.id === b.args[2] ? { ...x, teamTrip: { id: 'ta_' + x.id, from: '2027-01-10', to: '2027-01-20', metrics: {}, reached: {} } } : x); out = { ok: true, candidate: CANDS.find(x => x.id === b.args[2]) };
+    } else if (b.fn === 'portalStaffSaveTeamWeek') {
+      CANDS = CANDS.map(x => { if (x.id !== b.args[2]) return x; const wk = { ...((x.teamTrip || {}).weeks || {}) }; wk[String(b.args[3])] = { metrics: b.args[4], reached: b.args[5] };
+        return { ...x, teamTrip: { ...x.teamTrip, weeks: wk, metrics: b.args[4], reached: b.args[5] } }; }); out = { ok: true, candidate: CANDS.find(x => x.id === b.args[2]) };
     } else if (b.fn === 'portalStaffSaveTeamNumbers') {
       CANDS = CANDS.map(x => x.id === b.args[2] ? { ...x, teamTrip: { id: 'ta_' + x.id, metrics: b.args[3], reached: b.args[4] } } : x); out = { ok: true, candidate: CANDS.find(x => x.id === b.args[2]) };
     } else if (b.fn === 'portalSaveTeamMembers') {
@@ -1667,14 +1670,15 @@ async function open(viewport, query, seed) {
   await page.click('#syncTeamBtn');
   await page.waitForSelector('[data-snum]');
   ok('Add to the Teams Database puts it in and says so', sent.some(b => b.fn === 'portalStaffSyncTeam' && b.args[2] === 'cd_team') && /In the Teams Database/.test(await page.$eval('#teamDbState', e => e.textContent)));
-  ok('the record has the team’s numbers to fill in, like the Teams Database', !!(await page.$('[data-snum="People Served"]')) && !(await page.$('[data-snum="Teams Hosted"]')) && !(await page.$('[data-snum="Volunteers Mobilized"]')) && !!(await page.$('#saveStaffNums')));
+  /* week by week on the team's dates (Dec 2026): 10–20 Jan is two weeks; staff may fill in any of them */
+  ok('the record has the team’s numbers to fill in, week by week, like the Teams Database', (await page.$$('#twWeeks_s .twWeek')).length === 2 && !!(await page.$('[data-snum="People Served"]')) && !(await page.$('[data-snum="Teams Hosted"]')) && !(await page.$('[data-snum="Volunteers Mobilized"]')) && !!(await page.$('[data-twsave="s|1"]')));
   await page.fill('[data-snum="People Served"]', '42');
   await page.fill('[data-sreach="male"]', '8');
-  await page.click('#saveStaffNums');
+  await page.click('[data-twsave="s|1"]');
   await page.waitForTimeout(400);
-  const sn = sent.filter(b => b.fn === 'portalStaffSaveTeamNumbers').pop();
-  ok('staff save them for that team', sn && sn.args[2] === 'cd_team' && sn.args[3]['People Served'] === 42 && sn.args[4].male === 8, JSON.stringify(sn && sn.args.slice(2)));
-  ok('and they stay in the boxes', (await page.$eval('[data-snum="People Served"]', i => i.value)) === '42');
+  const sn = sent.filter(b => b.fn === 'portalStaffSaveTeamWeek').pop();
+  ok('staff save week 1 for that team', sn && sn.args[2] === 'cd_team' && sn.args[3] === 1 && sn.args[4]['People Served'] === 42 && sn.args[5].male === 8, JSON.stringify(sn && sn.args.slice(2)));
+  ok('and they stay in the week’s boxes', (await page.$eval('[data-snum="People Served"]', i => i.value)) === '42');
   await ptab(page, 'overview');
   await page.check('[data-teamstep="call1"]');
   await page.waitForTimeout(400);
