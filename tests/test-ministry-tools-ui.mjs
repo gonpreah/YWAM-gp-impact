@@ -225,7 +225,7 @@ const txt = p => p.$eval('#main', e => e.innerText);
   ok('the week’s cups and income typed on Friday are the week’s Cups Sold and Weekly Income, and Profit follows', ent('Cafe', 'Cups Sold').value === 412 && ent('Cafe', 'Weekly Income ($)').value === 980.5 &&
     ent('Cafe', 'Weekly Profit ($)').value === Math.round((980.5 - ent('Cafe', 'Weekly Expenses ($)').value) * 100) / 100 && /Saved/.test(await page.$eval('#cafeCups', e => e.innerText)), JSON.stringify([ent('Cafe', 'Cups Sold'), ent('Cafe', 'Weekly Income ($)')]));
   ok('… and with goals set, GOAL! pops up — the scoreboard counting up, and how many more to go', !!(await page.$('#scbPop')) && /GOAL|beat the goal/i.test(await page.$eval('#scbPop .scbGoalWord', e => e.textContent)) &&
-    /412/.test(await page.$eval('#scbPop [data-scbhome="Cups Sold"]', e => e.textContent)) && /more to go|Beat it|reached/i.test(await page.$eval('#scbPop [data-scbrow="Cups Sold"] .scbLine', e => e.textContent)) && /\+412/.test(await page.$eval('#scbPop .scbPopSub', e => e.textContent)));
+    /412/.test(await page.$eval('#scbPop [data-scbhome="Cups Sold"]', e => e.textContent)) && /more to go|Beat it|reached/i.test(await page.$eval('#scbPop [data-scbrow="Cups Sold"] .scbLine', e => e.textContent)) && /☕ \+\d+/.test(await page.$eval('#scbPop .scbPopSub', e => e.textContent)));
   await page.screenshot({ path: OUT + '/cafe-goal.png' });
   await page.click('#scbPopDone'); await page.waitForTimeout(200);
   ok('… and Let’s go! closes it', !(await page.$('#scbPop')));

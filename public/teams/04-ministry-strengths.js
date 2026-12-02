@@ -478,7 +478,7 @@ function scbClock_(qi){
   var frac=Math.min(1, (cur-R.a+(((new Date().getDay()+6)%7)+1)/7)/weeks);
   return { min:Math.max(1, Math.min(90, Math.round(frac*90))) };
 }
-function scbFmt_(v, m){ return /\(\$\)/.test(m) ? money_(Math.round(v)) : fmt(Math.round(v), m); }
+function scbFmt_(v, m){ var n=Math.round(Number(v)||0); return /\(\$\)/.test(m) ? (n<0?'-':'')+'$'+Math.abs(n).toLocaleString('en-US') : fmt(n, m); }   // a scoreboard shows whole numbers: $9,000
 function cafeScbModel_(C, qi){
   var G=cafeQGoals_(), R=cafeQWeeks_(qi), cur=thisWeek(), P=qi>0 ? cafeQWeeks_(qi-1) : null;
   return { id:'cafeScb', home:'☕ '+t(CAFE_M), away:'🎯 '+t('Goal'), title:gpT('Q{q} {year}',{q:qi+1, year:thisWeekYear()}), clock:scbClock_(qi),
