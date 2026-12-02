@@ -31,11 +31,11 @@ const api = await import(TMP + '/api.js');
 const mem = blobs.__mem;
 
 const H = (p, s) => crypto.createHash('sha256').update(s + ':' + String(p), 'utf8').digest('hex');
-const mk = o => Object.assign({ active: true, campus: 'siemreap', dept: 'Community Service', ministry: 'Cafe',
+const mk = o => Object.assign({ active: true, campus: 'siemreap', dept: 'Community Service', ministry: 'LTN',
   role: 'Staff', surveyToken: 'tok_' + o.id }, o, { pinSalt: o.id, pinHash: H('1234', o.id) });
 mem.staff = [
-  mk({ id: 'st1', name: 'Sreilea Chan', username: 'sreilea', email: 's@e.com' }),                       // on the Cafe
-  mk({ id: 'st2', name: 'Mealea Sok', username: 'mealea', email: 'm@e.com', leads: ['Community Service|Cafe'] }),   // leads the Cafe
+  mk({ id: 'st1', name: 'Sreilea Chan', username: 'sreilea', email: 's@e.com' }),                       // on the LTN
+  mk({ id: 'st2', name: 'Mealea Sok', username: 'mealea', email: 'm@e.com', leads: ['Community Service|LTN'] }),   // leads the LTN
   mk({ id: 'st3', name: 'Dara Pen', username: 'dara', email: 'd@e.com', dept: 'Campus Leadership', ministry: 'Community Service' }), // overseer
   mk({ id: 'st4', name: 'Vuthy Lim', username: 'vuthy', email: 'v@e.com', ministry: 'Ponlork School' }),
   mk({ id: 'st5', name: 'Bopha Keo', username: 'bopha', email: 'b@e.com', campus: 'poipet' }),
@@ -58,9 +58,9 @@ const set = (u, dept, min, p) => call('setNumbersPeople', [u, '1234', dept, min,
 
 /* ---------- 1. who may set them ---------- */
 {
-  let r = await set('sreilea', 'Community Service', 'Cafe', { main: 'st1' });
+  let r = await set('sreilea', 'Community Service', 'LTN', { main: 'st1' });
   ok('an ordinary member cannot choose the numbers people', r.ok === false && r.err === 'not_authorized', JSON.stringify(r));
-  r = await set('mealea', 'Community Service', 'Cafe', { main: 'st1', backup: 'st4' });
+  r = await set('mealea', 'Community Service', 'LTN', { main: 'st1', backup: 'st4' });
   ok('the ministry\'s leader can', r.ok === true && r.numbers.main.name === 'Sreilea Chan' && r.numbers.backup.name === 'Vuthy Lim', JSON.stringify(r.numbers));
   r = await set('dara', 'Community Service', 'Ponlork School', { main: 'st4' });
   ok('so can the department\'s overseer, for any ministry in it', r.ok === true && r.numbers.main.id === 'st4');
@@ -72,17 +72,17 @@ const set = (u, dept, min, p) => call('setNumbersPeople', [u, '1234', dept, min,
 
 /* ---------- 2. what may be set ---------- */
 {
-  let r = await set('mealea', 'Community Service', 'Cafe', { main: 'st5' });
+  let r = await set('mealea', 'Community Service', 'LTN', { main: 'st5' });
   ok('not someone from the other campus', r.ok === false && r.err === 'bad_person');
-  r = await set('mealea', 'Community Service', 'Cafe', { main: 'st1', backup: 'st1' });
+  r = await set('mealea', 'Community Service', 'LTN', { main: 'st1', backup: 'st1' });
   ok('not the same person twice', r.ok === false && r.err === 'same_person');
-  r = await set('mealea', 'Community Service', 'Cafe', { main: '', backup: 'st4' });
+  r = await set('mealea', 'Community Service', 'LTN', { main: '', backup: 'st4' });
   ok('not a backup without a main', r.ok === false && r.err === 'backup_needs_main');
   r = await set('admin', 'Community Service', 'Outreach Teams', { main: 'st1' });
   ok('Outreach Teams has none — left as it is', r.ok === false);
   r = await set('admin', 'Campus Leadership', 'Community Service', { main: 'st3' });
   ok('nor do Campus Leadership\'s own rows (no weekly numbers)', r.ok === false);
-  ok('nothing refused was stored', mem.numbersPeople['siemreap|Community Service|Cafe'].main === 'st1' &&
+  ok('nothing refused was stored', mem.numbersPeople['siemreap|Community Service|LTN'].main === 'st1' &&
     !mem.numbersPeople['siemreap|Community Service|Outreach Teams']);
 }
 
@@ -91,21 +91,21 @@ const set = (u, dept, min, p) => call('setNumbersPeople', [u, '1234', dept, min,
   let d = await call('getMyMinistry', ['sreilea', '1234']);
   ok('My Ministry carries the numbers people', d.numbers && d.numbers.main.name === 'Sreilea Chan' && d.numbers.backup.name === 'Vuthy Lim');
   ok('and an ordinary member may not change them', d.numbers.canSet === false);
-  d = await call('getMinistryFor', ['mealea', '1234', 'Community Service', 'Cafe']);
+  d = await call('getMinistryFor', ['mealea', '1234', 'Community Service', 'LTN']);
   ok('the leader may', d.numbers && d.numbers.canSet === true);
-  d = await call('getMinistryFor', ['dara', '1234', 'Community Service', 'Cafe']);
+  d = await call('getMinistryFor', ['dara', '1234', 'Community Service', 'LTN']);
   ok('and so may the overseer', d.numbers && d.numbers.canSet === true);
-  await set('mealea', 'Community Service', 'Cafe', { main: '' });
+  await set('mealea', 'Community Service', 'LTN', { main: '' });
   d = await call('getMyMinistry', ['sreilea', '1234']);
   ok('cleared, it falls back to the ministry\'s leaders', d.numbers.main === null && d.numbers.defaulted === true &&
     d.numbers.leaders.map(p => p.name).join() === 'Mealea Sok', JSON.stringify(d.numbers));
-  await set('mealea', 'Community Service', 'Cafe', { main: 'st1', backup: 'st4' });
+  await set('mealea', 'Community Service', 'LTN', { main: 'st1', backup: 'st4' });
 
   await call('saveMyMinistry', ['sreilea', '1234', WK, [{ metric: 'Weekly Profit ($)', value: 120 }]]);
   d = await call('getMyMinistry', ['sreilea', '1234']);
   ok('a saved week says who entered it', d.numbers.lastBy[String(WK)] && d.numbers.lastBy[String(WK)].name === 'Sreilea Chan', JSON.stringify(d.numbers.lastBy));
   const day = new Date(Date.now() + 7 * 3600 * 1000).toISOString().slice(0, 10);
-  await call('saveKpiDayFor', ['mealea', '1234', 'Community Service', 'Cafe', day, [{ metric: 'Cups Sold', mode: 'sum', value: 30 }]]);
+  await call('saveKpiDayFor', ['mealea', '1234', 'Community Service', 'LTN', day, [{ metric: 'Salvations', mode: 'sum', value: 30 }]]);
   d = await call('getMyMinistry', ['sreilea', '1234']);
   ok('a day\'s numbers count too, and the latest person wins', d.numbers.lastBy[String(WK)].name === 'Mealea Sok', JSON.stringify(d.numbers.lastBy));
   ok('Outreach Teams\' page carries nothing new', !(await call('getMinistryFor', ['admin', '1234', 'Community Service', 'Outreach Teams'])).numbers);
@@ -114,26 +114,26 @@ const set = (u, dept, min, p) => call('setNumbersPeople', [u, '1234', dept, min,
 /* ---------- 4. what the reminders need ---------- */
 {
   let b = await call('getMyBoot', ['vuthy', '1234']);
-  const cafe = b.numbers.duty.find(x => x.ministry === 'Cafe'), inter = b.numbers.duty.find(x => x.ministry === 'Ponlork School');
-  ok('the backup is responsible for the Cafe', cafe && cafe.role === 'backup');
+  const cafe = b.numbers.duty.find(x => x.ministry === 'LTN'), inter = b.numbers.duty.find(x => x.ministry === 'Ponlork School');
+  ok('the backup is responsible for the LTN', cafe && cafe.role === 'backup');
   ok('and the main for Ponlork School', inter && inter.role === 'main');
-  ok('the Cafe is in this week', cafe.logged[WK] === true, JSON.stringify(cafe.logged));
+  ok('the LTN is in this week', cafe.logged[WK] === true, JSON.stringify(cafe.logged));
   ok('Ponlork School is not', inter.logged[WK] === false);
   b = await call('getMyBoot', ['sreilea', '1234']);
-  ok('the main person has the Cafe too', b.numbers.duty.some(x => x.ministry === 'Cafe' && x.role === 'main'));
+  ok('the main person has the LTN too', b.numbers.duty.some(x => x.ministry === 'LTN' && x.role === 'main'));
   b = await call('getMyBoot', ['mealea', '1234']);
-  ok('a leader is not nagged once someone is set', !b.numbers.duty.some(x => x.ministry === 'Cafe'));
-  await set('mealea', 'Community Service', 'Cafe', { main: '' });
+  ok('a leader is not nagged once someone is set', !b.numbers.duty.some(x => x.ministry === 'LTN'));
+  await set('mealea', 'Community Service', 'LTN', { main: '' });
   b = await call('getMyBoot', ['mealea', '1234']);
-  ok('but is, by default, when nobody is', b.numbers.duty.some(x => x.ministry === 'Cafe' && x.role === 'leader'));
-  await set('mealea', 'Community Service', 'Cafe', { main: 'st1', backup: 'st4' });
+  ok('but is, by default, when nobody is', b.numbers.duty.some(x => x.ministry === 'LTN' && x.role === 'leader'));
+  await set('mealea', 'Community Service', 'LTN', { main: 'st1', backup: 'st4' });
 
   b = await call('getMyBoot', ['dara', '1234']);
   const D = b.numbers.dept;
   ok('the overseer gets the department\'s list', D && D.dept === 'Community Service');
-  ok('with which ministries are in this week', D.logged[WK].indexOf('Cafe') > -1 && D.logged[WK].indexOf('Ponlork School') === -1, JSON.stringify(D.logged));
-  ok('and who is responsible for each', D.people.Cafe.main.name === 'Sreilea Chan' && D.people['Ponlork School'].main.name === 'Vuthy Lim');
-  ok('and the leaders, for ministries nobody is set on', D.leaders.Cafe.map(p => p.name).join() === 'Mealea Sok');
+  ok('with which ministries are in this week', D.logged[WK].indexOf('LTN') > -1 && D.logged[WK].indexOf('Ponlork School') === -1, JSON.stringify(D.logged));
+  ok('and who is responsible for each', D.people.LTN.main.name === 'Sreilea Chan' && D.people['Ponlork School'].main.name === 'Vuthy Lim');
+  ok('and the leaders, for ministries nobody is set on', D.leaders.LTN.map(p => p.name).join() === 'Mealea Sok');
   b = await call('getMyBoot', ['sreilea', '1234']);
   ok('an ordinary member gets no department list', b.numbers.dept === null);
 }

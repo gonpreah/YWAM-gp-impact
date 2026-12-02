@@ -120,7 +120,7 @@ document.addEventListener('click', function(e){
    data.numbers.canSet). Outreach Teams and Campus Leadership's own rows have
    none (numbersExempt_). The reminders are in notifItems_; the department
    overseer's done / not done list is numbersDeptListHtml_, inside their department card (pulseCardHtml_). */
-function numbersExempt_(dept, min){ return isTeamsMinistry_(dept, min) || dept===BL_DEPT || (dept==='Leadership Development' && min==='GPDTS'); }   // GPDTS counts itself
+function numbersExempt_(dept, min){ return isTeamsMinistry_(dept, min) || dept===BL_DEPT || (dept==='Leadership Development' && min==='GPDTS') || (dept==='Community Service' && min==='Cafe'); }   // the Cafe's tool fills its numbers (Dec 2026)   // GPDTS counts itself
 function weekFriday_(wk){ var d=new Date(mondayOfWeek_(wk)); d.setDate(d.getDate()+4); return d; }
 function shortDay_(d){ return MONTH_ABBR[d.getMonth()]+' '+d.getDate(); }
 /* 'done' · 'upcoming' (before Friday) · 'today' (Friday) · 'late' */
@@ -832,8 +832,10 @@ MM_SHELL_KEYS.push('whplans','whsongs','whreview','whsignup');   // Worship Hub'
 function mmTabsFor_(sel, mine, schedH){
   var out=[];
   if(sel.dept==='Community Service' && sel.min==='Cafe'){
-    out=[['today',t('Today'),'data-cafetab'],['till',t('Till'),'data-cafetab'],['rota',t('Rota'),'data-cafetab'],['week',t('Week'),'data-cafetab']].concat(S.cafe && S.cafe.canSetup ? [['setup',t('Set up'),'data-cafetab']] : []);
-    out.push(['numbers',t('Scorecard')]);
+    /* Dec 2026 (Andrew: "get rid of the week 49 numbers and inputting metrics things … clear tabs of the quarter and year …
+       a cafe dashboard that shows the overview"): Today · Dashboard (a top tab, like Kitchen Finance) · Our tools — no
+       Scorecard to type into: the tool fills every number, and the cups are typed once a week, on Friday */
+    out=[['today',t('Today'),'data-cafetab'],['cafedash',t('Dashboard'),'data-cafetab'],['till',t('Till'),'data-cafetab'],['rota',t('Rota'),'data-cafetab']].concat(S.cafe && S.cafe.canSetup ? [['setup',t('Set up'),'data-cafetab']] : []);
   } else if(sel.dept==='Skills Training' && sel.min==='Finances' && finCanEditClient_()){
     out=[['fdash',t('Dashboard'),'data-fintab'],['fmins',t('Ministries'),'data-fintab'],['finput',t('Input'),'data-fintab']];   // the finance tool (public/finance.html, teams/09-finance.js fin2FrameHtml_)
   } else if(isTeamsMinistry_(sel.dept, sel.min)){
@@ -868,6 +870,7 @@ function mmTabsFor_(sel, mine, schedH){
    where they did: the section opened (and scrolled to), the tool's pane opened. Campus Leadership's rows and the
    Finances office (the finance tool) keep their own tabs. */
 var MM_PLAN_KEYS=['numbers','okr','tasks'];
+var MM_TOP_X=['kfin','cafedash'];   // a top tab of its own, never a button on Our tools
 var MM_TOOL_INFO={
   till:['🧾','Take orders and count the day’s sales'], rota:['🗓️','Who is on which shift'], week:['📈','The week’s cups, sales and best sellers'], setup:['⚙️','Menu, checklists and shifts'],
   sctoday:['✅','Take today’s roll'], scstu:['🎒','Every student’s page'], sctest:['📝','Test scores and passing'], scpay:['💵','Who has paid'], scdash:['📊','Enrolment, attendance and results'],
@@ -924,7 +927,7 @@ function mmCurTab_(sel, tabs){
   var keys=tabs.map(function(x){ return x[0]; });
   if(MM_SHELL_KEYS.indexOf(S.mmTab)>-1 && keys.indexOf(S.mmTab)>-1) return S.mmTab;
   if(S.mmTab==='ministry' && !S.mmTabTouched){ var kept=mmTabKept_(); if(kept && keys.indexOf(kept)>-1){ if(MM_SHELL_KEYS.indexOf(kept)>-1) S.mmTab=kept; else if(sel.min==='Cafe') S.cafeTab=kept; else S.finTab=kept; S.mmTabTouched=true; return kept; } }
-  if(sel.dept==='Community Service' && sel.min==='Cafe') return keys.indexOf(S.cafeTab)>-1 ? S.cafeTab : 'today';
+  if(sel.dept==='Community Service' && sel.min==='Cafe'){ if(S.cafeTab==='week') S.cafeTab='cafedash'; return keys.indexOf(S.cafeTab)>-1 ? S.cafeTab : 'today'; }   // the old Week tool is the Dashboard's Week (Dec 2026)
   if(sel.dept==='Skills Training' && sel.min==='Finances' && finCanEditClient_()) return keys.indexOf(S.finTab)>-1 ? S.finTab : 'fdash';
   return keys[0];
 }
@@ -995,16 +998,16 @@ function myMinistryHtml(){
   var tabs=mmTabsFor_(sel, mine, schedH), simple=mmSimple_(sel), top='', planKeys=[], tools=[];
   if(simple){
     planKeys=MM_PLAN_KEYS.filter(function(k){ return tabs.some(function(x){ return x[0]===k; }); });
-    tools=tabs.slice(1).filter(function(x){ return MM_PLAN_KEYS.indexOf(x[0])===-1 && x[0]!=='kfin'; });
+    tools=tabs.slice(1).filter(function(x){ return MM_PLAN_KEYS.indexOf(x[0])===-1 && MM_TOP_X.indexOf(x[0])===-1; });
   }
   var planOne=planKeys.length===1, planTab=!planKeys.length ? [] : [['mmplan', planOne ? t('Scorecard') : navLabel_('Our plan')]];   // only the Scorecard left: the tab is the Scorecard itself, nothing to fold
   var cur=mmCurTab_(sel, simple ? tabs.concat(tools.length ? [['mmtools']] : [], planTab) : tabs);
-  var kfTab=simple && tabs.some(function(x){ return x[0]==='kfin'; });
-  if(simple) top = cur===tabs[0][0] ? 'today' : cur==='kfin' ? 'kfin' : (cur==='mmplan' || planKeys.indexOf(cur)>-1) ? 'plan' : (MM_PLAN_KEYS.indexOf(cur)>-1 || !tools.length) ? 'today' : 'tools';
+  var topX=simple ? tabs.filter(function(x){ return MM_TOP_X.indexOf(x[0])>-1; }) : [];   // tabs of their own beside Today: Kitchen Finance, the Cafe's Dashboard
+  if(simple) top = cur===tabs[0][0] ? 'today' : MM_TOP_X.indexOf(cur)>-1 ? cur : (cur==='mmplan' || planKeys.indexOf(cur)>-1) ? 'plan' : (MM_PLAN_KEYS.indexOf(cur)>-1 || !tools.length) ? 'today' : 'tools';
   if(simple && top==='today') cur=tabs[0][0];
   S.mmPlanWant = top==='plan' && cur!=='mmplan' ? cur : '';
   if(sel.dept==='Community Service' && sel.min==='Cafe' && cur!=='numbers' && MM_SHELL_KEYS.indexOf(cur)===-1) S.cafeTab=cur;
-  if(simple) h+=mmTabsHtml_([[tabs[0][0], t('Today'), tabs[0][2]]].concat(kfTab ? [['kfin', navLabel_('Kitchen Finance')]] : [], tools.length ? [['mmtools', navLabel_('Our tools')]] : [], planTab), top==='today' ? tabs[0][0] : top==='kfin' ? 'kfin' : top==='tools' ? 'mmtools' : 'mmplan', 'mmTop3');
+  if(simple) h+=mmTabsHtml_([[tabs[0][0], t('Today'), tabs[0][2]]].concat(topX.map(function(x){ return [x[0], x[0]==='kfin' ? navLabel_('Kitchen Finance') : x[1], x[2]]; }), tools.length ? [['mmtools', navLabel_('Our tools')]] : [], planTab), top==='today' ? tabs[0][0] : MM_TOP_X.indexOf(top)>-1 ? top : top==='tools' ? 'mmtools' : 'mmplan', 'mmTop3');
   else h+=mmTabsHtml_(tabs, cur);
   var pane='';
   var mmTop=(sel.dept==='Skills Training' && sel.min==='Hospitality' && canHospClient_()) ? hospChangesHtml_(S.hospNews, false) : '';   // a team's new dates, someone who left (Nov 2026)
