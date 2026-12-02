@@ -379,6 +379,7 @@ const kInboxId = (mem) => ((mem.gpTasks.lists || []).find(l => l.scope === 'pers
   await page.click('#gptFilterAll'); await page.waitForTimeout(700);
   await page.click('nav.bottom [data-tab="ministry"]'); await page.waitForTimeout(800);
   await page.click('.lwSeg [data-lwtab="board"]'); await page.waitForTimeout(800);
+  await page.click('#lmHub [data-leadtab="board"]'); await page.waitForTimeout(500);   // the Meeting tab opens on the meeting; Issues is its board (Dec 2026)
   await page.click('#leadNew'); await page.waitForTimeout(300);
   await page.fill('#leadForm [data-lf="title"]', 'Fix the cafe sign');
   ok('a card is for a department, not a ministry', (await page.$$eval('#leadForm [data-lf="taskMin"] option', o => o.map(x => x.value))).every(v => !v || /\|$/.test(v)) && /A task for which department/.test(await page.$eval('#leadForm', e => e.textContent)));
