@@ -7944,3 +7944,31 @@ The Cafe's new Dashboard (Week · Quarter · Year), the card where the week's cu
 | Game night | យប់លេងល្បែង |
 | Open mic / music | ច្រៀងបើកចំហ / តន្ត្រី |
 | Other event | ព្រឹត្តិការណ៍ផ្សេងទៀត |
+
+## 174. The scoreboard: home vs the goal to beat (Dec 2026)
+
+A soccer-style scoreboard for a ministry's quarter goals (the Cafe first): HOME is the score so far, AWAY the goal to beat, a match clock (the quarter as 90 minutes), and a "GOAL!" pop-up when the week's numbers are saved. "Live" and "Full time" are the clock's little labels.
+
+| English | Khmer (draft) |
+|---|---|
+| No goals yet. Set how many cups, how much income, gospel conversations, salvations and events to aim for this quarter. | មិនទាន់មានគោលដៅនៅឡើយ។ កំណត់ចំនួនកែវ ចំណូល ការសន្ទនាអំពីដំណឹងល្អ ការទទួលសង្គ្រោះ និងព្រឹត្តិការណ៍ ដែលត្រូវឈានទៅដល់ក្នុងត្រីមាសនេះ។ |
+| Q{q} {year} | ត្រីមាសទី {q} ឆ្នាំ {year} |
+| Best week: {n} | សប្តាហ៍ល្អបំផុត៖ {n} |
+| Last quarter: {n} | ត្រីមាសមុន៖ {n} |
+| Beat it — {n} over! | ឈ្នះហើយ — លើស {n}! |
+| Full time — {n} short | ចប់ការប្រកួត — ខ្វះ {n} |
+| Kick-off soon | ជិតចាប់ផ្តើមហើយ |
+| {n} more to go · on pace | នៅសល់ {n} ទៀត · ទៅតាមល្បឿន |
+| {n} more to go · about {w} a week | នៅសល់ {n} ទៀត · ប្រហែល {w} ក្នុងមួយសប្តាហ៍ |
+| Full time | ចប់ការប្រកួត |
+| Live | ផ្សាយផ្ទាល់ |
+| {n} minutes played | បានលេង {n} នាទី |
+| Home · so far | ម្ចាស់ផ្ទះ · រហូតមកដល់ពេលនេះ |
+| goals beaten | គោលដៅដែលបានឈ្នះ |
+| Away · to beat | ភ្ញៀវ · ត្រូវឈ្នះ |
+| No weeks in yet. | មិនទាន់មានសប្តាហ៍ណាមួយនៅឡើយ។ |
+| You beat the goal! | អ្នកបានឈ្នះគោលដៅ! |
+| GOAL! | គ្រាប់បាល់! |
+| Week saved | បានរក្សាទុកសប្តាហ៍ |
+| The scoreboard is up to date. | តារាងពិន្ទុត្រូវបានធ្វើបច្ចុប្បន្នភាពហើយ។ |
+| {n} to go | នៅសល់ {n} |
