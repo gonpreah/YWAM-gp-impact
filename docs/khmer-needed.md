@@ -8241,3 +8241,13 @@ The Cafe's Dashboard: a year at a time (2024 to next year), the scoreboard alway
 | 🪨 Rocks: the three or four big things we must get done this quarter. | 🪨 ថ្មធំ៖ រឿងធំៗបី ឬបួនដែលយើងត្រូវធ្វើឲ្យរួចក្នុងត្រីមាសនេះ។ |
 | ✅ Tasks: the jobs on our list, each given to someone. | ✅ កិច្ចការ៖ ការងារក្នុងបញ្ជីរបស់យើង ដែលនីមួយៗប្រគល់ឲ្យនរណាម្នាក់។ |
 | Our plan is how we get there. | ផែនការរបស់យើង គឺជារបៀបដែលយើងទៅដល់ទីនោះ។ |
+
+## 180. The Cafe's goals, a year at a time (Dec 2026)
+
+The Cafe Dashboard's goals card when a year is picked: each year can have its own quarter goals; a year without its own uses the year before's.
+
+| English | Draft Khmer |
+|---|---|
+| Goals for {year}: how many to aim for in each quarter (13 weeks). Leave a box empty for no goal. | គោលដៅសម្រាប់ឆ្នាំ {year}៖ ចំនួនដែលត្រូវតម្រង់ក្នុងត្រីមាសនីមួយៗ (១៣ សប្តាហ៍)។ ទុកប្រអប់ទទេ ប្រសិនបើគ្មានគោលដៅ។ |
+| Using {from}’s goals until {year} has its own. | កំពុងប្រើគោលដៅឆ្នាំ {from} រហូតដល់ឆ្នាំ {year} មានគោលដៅផ្ទាល់ខ្លួន។ |
+| These goals count for every year until {year} has its own. | គោលដៅទាំងនេះប្រើសម្រាប់គ្រប់ឆ្នាំ រហូតដល់ឆ្នាំ {year} មានគោលដៅផ្ទាល់ខ្លួន។ |

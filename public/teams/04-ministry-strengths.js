@@ -411,10 +411,17 @@ var CAFE_QG=[['Cups Sold','☕','Cups sold'],['Weekly Income ($)','💰','Income
 var CAFE_TILES=[['Cups Sold','☕','Cups sold'],['Customers Served','🙋','Customers'],['Gospel Conversations','💬','Gospel shared'],['Salvations','🙌','Salvations'],
   ['Events Hosted','🎉','Events hosted'],['Days Open','📅','Days open'],['Weekly Income ($)','💰','Income'],['Weekly Expenses ($)','💸','Expenses'],['Weekly Profit ($)','💵','Profit']];
 var CAFE_EV=[['game','🎲','Game night'],['music','🎤','Open mic / music'],['other','✨','Other event']];
-function cafeQGoals_(){
-  var rec=((S.base && S.base.metricOverrides) || []).filter(function(r){ return r.campus===S.me.campus && r.dept===CAFE_D && r.ministry===CAFE_M; })[0];
-  return (rec && rec.qgoals && typeof rec.qgoals==='object') ? rec.qgoals : {};
+/* a year's quarter goals (Dec 2026, Andrew: "add separate goals for 2027"): its own (`qgoalsYr[year]`), else the latest
+   earlier year's own, else `qgoals` — so a new year starts from the year before. {g, from: the year they belong to, or 0} */
+function qgoalsFor_(rec, yr){
+  yr=Number(yr) || thisWeekYear();
+  var Y=(rec && rec.qgoalsYr && typeof rec.qgoalsYr==='object') ? rec.qgoalsYr : {}, best=0;
+  Object.keys(Y).forEach(function(k){ var y=Number(k); if(y<=yr && y>best && Y[k] && typeof Y[k]==='object') best=y; });
+  if(best) return { g:Y[String(best)], from:best };
+  return { g:(rec && rec.qgoals && typeof rec.qgoals==='object') ? rec.qgoals : {}, from:0 };
 }
+function cafeRec_(){ return ((S.base && S.base.metricOverrides) || []).filter(function(r){ return r.campus===S.me.campus && r.dept===CAFE_D && r.ministry===CAFE_M; })[0]; }
+function cafeQGoals_(yr){ return qgoalsFor_(cafeRec_(), yr).g; }
 /* this week's figures from the cafe tool itself (the week of the day on show), else null */
 function cafeLive_(C){
   if(!C || !C.week || C.monday!==cafeMonday_(todayStr())) return null;
@@ -461,16 +468,17 @@ function cafeGoalState_(C, m, goal, qi, yr){
   return { v:v, pct:Math.min(100, Math.round(v/goal*100)), state:state, left:left, perWeek:weeksLeft ? Math.ceil(left/weeksLeft) : 0, behind:Math.ceil(pace-v) };
 }
 function cafeGoalsHtml_(C, qi, yr){
-  var G=cafeQGoals_(), list=CAFE_QG.filter(function(x){ return G[x[0]]>0; }), can=canEditMetricsClient_(S.me.campus, CAFE_D, CAFE_M), E=S.cafeQgEdit;
+  var QG=qgoalsFor_(cafeRec_(), yr), G=QG.g, list=CAFE_QG.filter(function(x){ return G[x[0]]>0; }), can=canEditMetricsClient_(S.me.campus, CAFE_D, CAFE_M), E=S.cafeQgEdit;
   var h='<div class="card cafeGoals" id="cafeGoals"><div class="lmRowHead"><div class="goalCardTitle">⚽ '+esc(gpT('Scoreboard · Q{q} {year}',{q:qi+1, year:yr||thisWeekYear()}))+'</div>'+
     (can && !E ? '<button class="linkbtn inline" id="cafeQgEdit">'+esc(list.length ? t('Change the goals') : t('Set the goals'))+'</button>' : '')+'</div>';
   if(E){
-    h+='<p class="hint" style="margin:0 0 8px">'+esc(t('How many to aim for in each quarter (13 weeks). The same goals count for every quarter, this year and next, until you change them. Leave a box empty for no goal.'))+'</p>'+CAFE_QG.map(function(x){
+    h+='<p class="hint" style="margin:0 0 8px">'+esc(gpT('Goals for {year}: how many to aim for in each quarter (13 weeks). Leave a box empty for no goal.',{year:yr||thisWeekYear()}))+'</p>'+CAFE_QG.map(function(x){
       return '<label class="cafeQgRow"><span>'+x[1]+' '+esc(t(x[2]))+'</span><input type="number" inputmode="numeric" min="1" data-cafeqg="'+esc(x[0])+'" value="'+esc(E[x[0]]==null ? '' : String(E[x[0]]))+'" placeholder="'+esc(t('a number'))+'"></label>'; }).join('')+
       '<div class="btnRow" style="margin-top:10px"><button class="btn" id="cafeQgSave">'+esc(t('Save'))+'</button><button class="btn ghost" id="cafeQgCancel">'+esc(t('Cancel'))+'</button></div></div>';
     return h;
   }
-  var what='<p class="hint cafeGoalsWhat" id="cafeGoalsWhat">'+esc(t('Goals are what we aim for each quarter: cups sold, income, gospel conversations, salvations and events. The scoreboard puts our score so far (home) against the goal (away).'))+'</p>';
+  var yN=yr||thisWeekYear(), borrowed=list.length && QG.from!==yN ? '<p class="hint cafeGoalsFrom" id="cafeGoalsFrom">'+esc(QG.from ? gpT('Using {from}’s goals until {year} has its own.',{from:QG.from, year:yN}) : gpT('These goals count for every year until {year} has its own.',{year:yN}))+'</p>' : '';
+  var what=borrowed+'<p class="hint cafeGoalsWhat" id="cafeGoalsWhat">'+esc(t('Goals are what we aim for each quarter: cups sold, income, gospel conversations, salvations and events. The scoreboard puts our score so far (home) against the goal (away).'))+'</p>';
   if(!list.length) return h+what+'<div class="scbEmpty" id="scbEmpty"><span class="scbEmptyBall" aria-hidden="true">⚽</span><b>'+esc(t('No goals yet — the scoreboard starts once they are set.'))+'</b>'+
     (can ? '<button class="btn" id="cafeQgStart">🎯 '+esc(t('Set this quarter’s goals'))+'</button>' : '<span class="hint">'+esc(t('The cafe’s leader sets them.'))+'</span>')+'</div></div>';
   return h+scbHtml_(cafeScbModel_(C, qi, yr))+what+'</div>';
@@ -490,7 +498,7 @@ function scbClock_(qi, yr){
 }
 function scbFmt_(v, m){ var n=Math.round(Number(v)||0); return /\(\$\)/.test(m) ? (n<0?'-':'')+'$'+Math.abs(n).toLocaleString('en-US') : fmt(n, m); }   // a scoreboard shows whole numbers: $9,000
 function cafeScbModel_(C, qi, yr){
-  var G=cafeQGoals_(), R=cafeQWeeks_(qi), cur=cafeCur_(yr), P=qi>0 ? cafeQWeeks_(qi-1) : null;
+  var G=cafeQGoals_(yr), R=cafeQWeeks_(qi), cur=cafeCur_(yr), P=qi>0 ? cafeQWeeks_(qi-1) : null;
   return { id:'cafeScb', home:'☕ '+t(CAFE_M), away:'🎯 '+t('Goal'), title:gpT('Q{q} {year}',{q:qi+1, year:yr||thisWeekYear()}), clock:scbClock_(qi, yr),
     rows:CAFE_QG.filter(function(x){ return G[x[0]]>0; }).map(function(x){
       var st=cafeGoalState_(C, x[0], G[x[0]], qi, yr), wks=cafeWeeks_(x[0], C, yr), best=0;
@@ -610,7 +618,7 @@ function cafeDashHtml_(C){
   if(yr>y0) h+='<p class="hint cafeYrNote" id="cafeYrNext">'+esc(gpT('{year} hasn’t started yet. These are the goals each quarter will aim for — change them any time.',{year:yr}))+'</p>';
   if(per==='year'){
     h+='<h3>📅 '+esc(yr===y0 ? gpT('{year} so far',{year:yr}) : String(yr))+'</h3>'+cafeTilesFor_(C, 1, cur, 0, 0, yr);
-    var G=cafeQGoals_();
+    var G=cafeQGoals_(yr);
     h+='<h3>📊 '+esc(t('Quarter by quarter'))+'</h3><div class="card cafeYear" id="cafeYear"><table><thead><tr><th></th>'+[0,1,2,3].map(function(q){ return '<th'+(q===cq?' class="cur"':'')+'>Q'+(q+1)+'</th>'; }).join('')+'<th>'+esc(t('Year'))+'</th></tr></thead><tbody>'+
       CAFE_TILES.map(function(x){
         return '<tr><th>'+x[1]+' '+esc(t(x[2]))+'</th>'+[0,1,2,3].map(function(q){
@@ -631,7 +639,7 @@ function cafeDashHtml_(C){
   /* cups, week by week across the quarter */
   var wks=cafeWeeks_('Cups Sold', C, yr), vals=[], max=1;
   for(var w=R.a; w<=R.b; w++){ var v=wks[String(w)]; v=(v==null || v==='') ? null : Number(v); vals.push([w, v]); if(v!=null && v>max) max=v; }
-  var g=cafeQGoals_()['Cups Sold'], per13=g>0 ? g/(R.b-R.a+1) : 0; if(per13>max) max=per13;
+  var g=cafeQGoals_(yr)['Cups Sold'], per13=g>0 ? g/(R.b-R.a+1) : 0; if(per13>max) max=per13;
   h+='<h3>☕ '+esc(t('Cups each week'))+'</h3><div class="card cafeBars cafeQBars" id="cafeQBars">'+vals.map(function(x){
     return '<div class="cafeBar'+(x[0]===cur?' cur':'')+(x[0]>cur?' future':'')+'"><span class="cafeBarNum">'+(x[1]!=null ? x[1] : '')+'</span><span class="cafeBarFill'+(per13 && x[1]!=null && x[1]>=per13 ? ' on' : '')+'" style="height:'+Math.round((x[1]||0)/max*100)+'%"></span><span class="cafeBarDay">'+x[0]+'</span></div>'; }).join('')+'</div>'+
     (per13 ? '<p class="hint" style="margin:6px 0 0">'+esc(gpT('About {n} a week reaches the quarter’s goal.',{n:Math.ceil(per13)}))+'</p>' : '');
@@ -654,7 +662,7 @@ function bindCafeDash_(call){
     call('cafeEvent',[S.cafeDate, { kind:b.getAttribute('data-cafeev'), name:n ? n.value : '' }, null], function(){ showMsg(t('Saved')); }); }; });
   document.querySelectorAll('[data-cafeevdel]').forEach(function(b){ b.onclick=function(){ if(!gpAsk_(t('Take this event off?'))) return; call('cafeEvent',[S.cafeDate, null, b.getAttribute('data-cafeevdel')]); }; });
   var qst=document.getElementById('cafeQgStart'); if(qst) qst.onclick=function(){ gpTap(); S.cafeQgEdit={}; render(); };
-  var qe=document.getElementById('cafeQgEdit'); if(qe) qe.onclick=function(){ gpTap(); var G=cafeQGoals_(), E={}; CAFE_QG.forEach(function(x){ if(G[x[0]]>0) E[x[0]]=G[x[0]]; }); S.cafeQgEdit=E; render(); };
+  var qe=document.getElementById('cafeQgEdit'); if(qe) qe.onclick=function(){ gpTap(); var G=cafeQGoals_(cafeYr_()), E={}; CAFE_QG.forEach(function(x){ if(G[x[0]]>0) E[x[0]]=G[x[0]]; }); S.cafeQgEdit=E; render(); };
   document.querySelectorAll('[data-cafeqg]').forEach(function(inp){ inp.oninput=function(){ S.cafeQgEdit[inp.getAttribute('data-cafeqg')]=inp.value; }; });
   var qc=document.getElementById('cafeQgCancel'); if(qc) qc.onclick=function(){ S.cafeQgEdit=null; render(); };
   var qs=document.getElementById('cafeQgSave'); if(qs) qs.onclick=function(){
@@ -663,7 +671,7 @@ function bindCafeDash_(call){
     if(bad){ showMsg(t('A goal is a number above 0.')); return; }
     var weekly=sbdGoals_(S.me.campus, CAFE_D, CAFE_M);   // the weekly goals stay as they are
     qs.disabled=true;
-    run('saveMetricGoals',[S.auth.user,S.auth.pin,S.me.campus,CAFE_D,CAFE_M,weekly,q],function(d){
+    run('saveMetricGoals',[S.auth.user,S.auth.pin,S.me.campus,CAFE_D,CAFE_M,weekly,q,cafeYr_()],function(d){
       if(d && d.ok){ if(S.base) S.base.metricOverrides=d.metricOverrides; S.cafeQgEdit=null; showMsg(t('Saved')); }
       else showMsg(d && d.err==='not_authorized' ? t('Only the ministry’s leader, Campus Leadership or an admin sets the goals.') : t('That didn’t save — try again.'));
       render(); }, function(){ showMsg(t('No connection — try again when you are online.')); render(); });

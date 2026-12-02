@@ -199,6 +199,15 @@ r = await call('saveMetricGoals', ['kanha', '1234', 'siemreap', 'Community Servi
 ok('saving the weekly goals alone keeps the quarter’s', r.ok && qrow(r).qgoals['Cups Sold'] === 2000 && !qrow(r).goals['Cups Sold']);
 r = await call('getData', ['']);
 ok('… and they reach every page with the base’s figures', JSON.stringify(r.metricOverrides || []).includes('"qgoals"'));
+{ const Y = new Date().getFullYear() + 1;
+  r = await call('saveMetricGoals', ['kanha', '1234', 'siemreap', 'Community Service', 'Cafe', {}, { 'Cups Sold': 3000 }, Y]);
+  ok('a year can have its own goals (Dec 2026): next year’s kept apart', r.ok && qrow(r).qgoalsYr[String(Y)]['Cups Sold'] === 3000, JSON.stringify(qrow(r)));
+  ok('… a year too far, or one before 2024, is refused', (await call('saveMetricGoals', ['kanha', '1234', 'siemreap', 'Community Service', 'Cafe', {}, { 'Cups Sold': 1 }, Y + 3])).err === 'bad_year' &&
+    (await call('saveMetricGoals', ['kanha', '1234', 'siemreap', 'Community Service', 'Cafe', {}, { 'Cups Sold': 1 }, 2023])).err === 'bad_year');
+  r = await call('saveMetricGoals', ['kanha', '1234', 'siemreap', 'Community Service', 'Cafe', {}]);
+  ok('… saving the weekly goals keeps every year’s', r.ok && qrow(r).qgoalsYr[String(Y)]['Cups Sold'] === 3000);
+  r = await call('saveMetricGoals', ['kanha', '1234', 'siemreap', 'Community Service', 'Cafe', {}, {}, Y]);
+  ok('… an empty set takes that year’s own away', r.ok && !(String(Y) in qrow(r).qgoalsYr)); }
 
 console.log('\n=== Campus Leadership: the Tuesday morning meeting ===');
 const st = JSON.parse(mem.get('staff'));
