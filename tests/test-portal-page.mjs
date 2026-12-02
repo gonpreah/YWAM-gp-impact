@@ -310,6 +310,10 @@ async function open(viewport, query, seed) {
     } else if (b.fn === 'portalSaveTeamMembers') {
       TEAM_APP = { ...TEAM_APP, members: b.args[2].map((m, i) => ({ ...m, id: m.id || ('m00000' + i) })) };
       out = { ok: true, role: 'applicant', me: { ...ME_APP, name: 'Grace Team', username: 'team.au', country: 'Australia', type: 'team', school: '' }, application: TEAM_APP, form: TEAM_FORM, metricOverrides: [], schedules: TEAM_APP.stage === 'arrived' ? TEAM_SCHED : { here: false } };
+    } else if (b.fn === 'portalSaveTeamWeek') {
+      const wk = { ...((TEAM_APP.trip || {}).weeks || {}) }; wk[String(b.args[2])] = { metrics: b.args[3], reached: b.args[4] };
+      TEAM_APP = { ...TEAM_APP, trip: { ...TEAM_APP.trip, weeks: wk, metrics: { ...TEAM_APP.trip.metrics, ...b.args[3] } } };
+      out = { ok: true, role: 'applicant', me: { ...ME_APP, name: 'Grace Team', username: 'team.au', country: 'Australia', type: 'team', school: '' }, application: TEAM_APP, form: TEAM_FORM, metricOverrides: [], schedules: TEAM_APP.stage === 'arrived' ? TEAM_SCHED : { here: false } };
     } else if (b.fn === 'portalSaveTeamNumbers') {
       TEAM_APP = { ...TEAM_APP, trip: { ...TEAM_APP.trip, metrics: b.args[2], reached: b.args[3] } };
       out = { ok: true, role: 'applicant', me: { ...ME_APP, name: 'Grace Team', username: 'team.au', country: 'Australia', type: 'team', school: '' }, application: TEAM_APP, form: TEAM_FORM, metricOverrides: [], schedules: TEAM_APP.stage === 'arrived' ? TEAM_SCHED : { here: false } };
@@ -654,14 +658,17 @@ async function open(viewport, query, seed) {
   await page.reload(); await page.waitForSelector('#statusPill');
   ok('the numbers live on their own Metrics tab now, not on the Application tab', !(await page.$('#teamNumbers')));
   await page.click('[data-aview="metrics"]'); await page.waitForSelector('#teamNumbers');
-  ok('once arrived, the team’s numbers card shows, with what is saved', /Your team’s numbers/.test(await page.$eval('#teamNumbers', e => e.textContent)) && (await page.$eval('[data-tnum="People Served"]', i => i.value)) === '30' && !(await page.$('[data-tnum="Teams Hosted"]')));
-  await page.fill('[data-tnum="Salvations"]', '3');
-  await page.fill('[data-treach="female"]', '7');
-  await page.click('#saveTeamNums');
+  /* week by week on the team's own dates (Dec 2026): 1–20 Sept is three weeks, all over, the last one open */
+  ok('once arrived, the team’s numbers card shows its weeks, and the visit so far', /Your team’s numbers/.test(await page.$eval('#teamNumbers', e => e.textContent)) && (await page.$$('#twWeeks_t .twWeek')).length === 3 &&
+    /People Served\s*30/.test(await page.$eval('#twTotals_t', e => e.textContent)) && !(await page.$('[data-tnum="Teams Hosted"]')));
+  ok('… the last week is open to fill in', await page.$eval('.twWeek.open', w => w.getAttribute('data-twweek')) === '3');
+  await page.fill('.twWeek.open [data-tnum="Salvations"]', '3');
+  await page.fill('.twWeek.open [data-treach="female"]', '7');
+  await page.click('[data-twsave="t|3"]');
   await page.waitForTimeout(400);
-  const tn = sent.filter(b => b.fn === 'portalSaveTeamNumbers').pop();
+  const tn = sent.filter(b => b.fn === 'portalSaveTeamWeek').pop();
   await page.click('[data-aview="status"]'); await page.waitForSelector('#statusPill');
-  ok('saving sends the numbers into the Teams Database', tn && tn.args[2]['People Served'] === 30 && tn.args[2]['Salvations'] === 3 && tn.args[3].female === 7 && tn.args[3].male === 5, JSON.stringify(tn && tn.args.slice(2)));
+  ok('saving sends that week’s numbers into the Teams Database', tn && tn.args[2] === 3 && tn.args[3]['Salvations'] === 3 && tn.args[4].female === 7, JSON.stringify(tn && tn.args.slice(2)));
   await page.click('[data-aview="schedule"]'); await page.waitForSelector('#pSchedule');
   ok('once arrived, the 📅 Schedule tab has this week’s cooking schedule, their own names picked out, and the chores marked not out yet', /Weekly schedule/.test(await page.$eval('#main h2', e => e.textContent)) && /Member One/.test(await page.$eval('#pSchedule [data-duty="grid"]', e => e.textContent)) && (await page.$$eval('#pSchedule .dutyName.me', ns => ns.map(n => n.textContent))).includes('Member One') && /not out yet/.test(await page.$eval('[data-pschedshow="chores"]', b => b.textContent)) && !!(await page.$('#pschedShare')));
   ok('on a phone the schedule scrolls inside its card, not the page', await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth + 1));
