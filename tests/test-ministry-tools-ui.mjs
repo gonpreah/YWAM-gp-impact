@@ -180,18 +180,24 @@ const txt = p => p.$eval('#main', e => e.innerText);
   /* the quarter's goals: the cafe's leader sets them on the Dashboard */
   await mmGo(page, 'cafedash'); await page.waitForTimeout(400);
   await page.click('#cafeQgEdit'); await page.waitForTimeout(200);
-  await page.fill('[data-cafeqg="Cups Sold"]', '2000'); await page.fill('[data-cafeqg="Gospel Conversations"]', '120'); await page.fill('[data-cafeqg="Salvations"]', '12'); await page.fill('[data-cafeqg="Events Hosted"]', '6');
+  await page.fill('[data-cafeqg="Cups Sold"]', '2000'); await page.fill('[data-cafeqg="Gospel Conversations"]', '120'); await page.fill('[data-cafeqg="Salvations"]', '12'); await page.fill('[data-cafeqg="Events Hosted"]', '6'); await page.fill('[data-cafeqg="Weekly Income ($)"]', '9000');
   await page.click('#cafeQgSave'); await page.waitForTimeout(1200);
   const row = (mem.metricOverrides || []).find(r => r.dept === 'Community Service' && r.ministry === 'Cafe');
   ok('the leader sets the quarter’s goals — cups, gospel, salvations, events — and they are saved', row && row.qgoals && row.qgoals['Cups Sold'] === 2000 && row.qgoals['Events Hosted'] === 6, JSON.stringify(row && row.qgoals));
-  ok('… each shows how far along it is, and whether it is on pace', (await page.$$('#cafeGoals [data-cafegoal]')).length === 4 && /of|\//.test(await page.$eval('[data-cafegoal="Cups Sold"]', e => e.innerText)) && /pace|Behind|reached/i.test(await page.$eval('[data-cafegoal="Cups Sold"]', e => e.innerText)));
+  ok('… income too', row && row.qgoals && row.qgoals['Weekly Income ($)'] === 9000);
+  /* the scoreboard (Dec 2026, Andrew: "like a soccer scoreboard with home and away") */
+  ok('the goals are a scoreboard: home (so far) against away (the goal), a match clock, one row a goal', !!(await page.$('#cafeScb .scbTeams')) && /\d+′|FT/.test(await page.$eval('#cafeScb .scbClock', e => e.textContent)) &&
+    (await page.$$('#cafeGoals [data-cafegoal]')).length === 5 && /2,000/.test(await page.$eval('[data-cafegoal="Cups Sold"] .scbDig.away', e => e.textContent)) && /\$9,000/.test(await page.$eval('[data-cafegoal="Weekly Income ($)"] .scbDig.away', e => e.textContent)));
+  ok('… each row says how many more to go', /more to go|Goal reached|Beat it|short|Kick-off/i.test(await page.$eval('[data-cafegoal="Cups Sold"] .scbLine', e => e.textContent)));
+  await page.click('[data-scbrow="Cups Sold"]'); await page.waitForTimeout(250);
+  ok('… a tap on a row opens its details, without a redraw', await page.$eval('[data-scbrow="Cups Sold"]', e => e.getAttribute('aria-expanded') === 'true' && !e.querySelector('.scbMore').hidden) && /week|quarter|No weeks/i.test(await page.$eval('[data-scbrow="Cups Sold"] .scbMore', e => e.textContent)));
   await page.screenshot({ path: OUT + '/cafe-dash-quarter.png', fullPage: true });
   await page.click('[data-cafeper="year"]'); await page.waitForTimeout(300);
   ok('Year: the year so far and a table of quarters', !!(await page.$('#cafeYear table')) && (await page.$$('#cafeYear thead th')).length === 6);
   await page.screenshot({ path: OUT + '/cafe-dash-year.png', fullPage: true });
   await page.click('.mmTabs [data-cafetab="today"]'); await page.waitForTimeout(300);
   await page.screenshot({ path: OUT + '/cafe-today.png', fullPage: true });
-  ok('Today has the goals in one line, which opens the Dashboard', !!(await page.$('#cafeGoalsLine')));
+  ok('Today has a little scoreboard — the cups against their goal — which opens the Dashboard', !!(await page.$('#cafeGoalsLine.scbMini')) && /2,000/.test(await page.$eval('#cafeGoalsLine', e => e.textContent)));
   await page.click('#cafeGoalsLine'); await page.waitForTimeout(300);
   ok('… on its quarter', !!(await page.$('#cafeGoals')) && !!(await page.$('[data-cafeper="quarter"].on')));
   await ctx.close();
@@ -218,6 +224,11 @@ const txt = p => p.$eval('#main', e => e.innerText);
   await page.fill('#cafeWkCups', '412'); await page.fill('#cafeWkIncome', '980.5'); await page.click('#cafeWkCupsSave'); await page.waitForTimeout(1200);
   ok('the week’s cups and income typed on Friday are the week’s Cups Sold and Weekly Income, and Profit follows', ent('Cafe', 'Cups Sold').value === 412 && ent('Cafe', 'Weekly Income ($)').value === 980.5 &&
     ent('Cafe', 'Weekly Profit ($)').value === Math.round((980.5 - ent('Cafe', 'Weekly Expenses ($)').value) * 100) / 100 && /Saved/.test(await page.$eval('#cafeCups', e => e.innerText)), JSON.stringify([ent('Cafe', 'Cups Sold'), ent('Cafe', 'Weekly Income ($)')]));
+  ok('… and with goals set, GOAL! pops up — the scoreboard counting up, and how many more to go', !!(await page.$('#scbPop')) && /GOAL|beat the goal/i.test(await page.$eval('#scbPop .scbGoalWord', e => e.textContent)) &&
+    /412/.test(await page.$eval('#scbPop [data-scbhome="Cups Sold"]', e => e.textContent)) && /more to go|Beat it|reached/i.test(await page.$eval('#scbPop [data-scbrow="Cups Sold"] .scbLine', e => e.textContent)) && /☕ \+\d+/.test(await page.$eval('#scbPop .scbPopSub', e => e.textContent)));
+  await page.screenshot({ path: OUT + '/cafe-goal.png' });
+  await page.click('#scbPopDone'); await page.waitForTimeout(200);
+  ok('… and Let’s go! closes it', !(await page.$('#scbPop')));
   await page.screenshot({ path: OUT + '/cafe-hangpopok.png', fullPage: true });
   await ctx.close();
 }

@@ -405,7 +405,7 @@ function bindCafe_(){
    it is on pace; the year as a table of quarters. The figures are the base's entries (getData, on the boot) with the cafe
    tool's own week laid over this week, so a sale or a conversation shows at once. */
 var CAFE_D='Community Service', CAFE_M='Cafe';
-var CAFE_QG=[['Cups Sold','☕','Cups sold'],['Gospel Conversations','💬','Gospel shared'],['Salvations','🙌','Salvations'],['Events Hosted','🎉','Events hosted']];
+var CAFE_QG=[['Cups Sold','☕','Cups sold'],['Weekly Income ($)','💰','Income'],['Gospel Conversations','💬','Gospel shared'],['Salvations','🙌','Salvations'],['Events Hosted','🎉','Events hosted']];
 var CAFE_TILES=[['Cups Sold','☕','Cups sold'],['Customers Served','🙋','Customers'],['Gospel Conversations','💬','Gospel shared'],['Salvations','🙌','Salvations'],
   ['Events Hosted','🎉','Events hosted'],['Days Open','📅','Days open'],['Weekly Income ($)','💰','Income'],['Weekly Expenses ($)','💸','Expenses'],['Weekly Profit ($)','💵','Profit']];
 var CAFE_EV=[['game','🎲','Game night'],['music','🎤','Open mic / music'],['other','✨','Other event']];
@@ -462,16 +462,95 @@ function cafeGoalsHtml_(C, qi){
       '<div class="btnRow" style="margin-top:10px"><button class="btn" id="cafeQgSave">'+esc(t('Save'))+'</button><button class="btn ghost" id="cafeQgCancel">'+esc(t('Cancel'))+'</button></div></div>';
     return h;
   }
-  if(!list.length) return h+'<p class="sub" style="margin:0">'+esc(can ? t('No goals yet. Set how many cups, gospel conversations, salvations and events to aim for this quarter.') : t('No goals set for this quarter yet.'))+'</p></div>';
-  list.forEach(function(x){
-    var g=G[x[0]], st=cafeGoalState_(C, x[0], g, qi);
-    var line = st.state==='won' ? '🏆 '+t('Goal reached!') : st.state==='missed' ? gpT('Ended at {n} of {goal}',{n:fmt(st.v, x[0]), goal:fmt(g, x[0])})
-      : st.state==='ahead' ? t('Not started yet') : st.state==='on' ? '✓ '+gpT('On pace — about {n} a week to go',{n:fmt(st.perWeek, x[0])})
-      : gpT('Behind by {n} — about {w} a week to reach it',{n:fmt(st.behind, x[0]), w:fmt(st.perWeek, x[0])});
-    h+='<div class="cafeGoal '+st.state+'" data-cafegoal="'+esc(x[0])+'"><div class="cafeGoalTop"><span>'+x[1]+' '+esc(t(x[2]))+'</span><b>'+esc(fmt(st.v, x[0]))+' <small>/ '+esc(fmt(g, x[0]))+'</small></b></div>'+
-      '<div class="cafeGoalBar" role="img" aria-label="'+esc(st.pct+'%')+'"><span style="width:'+st.pct+'%"></span></div><div class="cafeGoalLine">'+esc(line)+'</div></div>';
+  if(!list.length) return h+'<p class="sub" style="margin:0">'+esc(can ? t('No goals yet. Set how many cups, how much income, gospel conversations, salvations and events to aim for this quarter.') : t('No goals set for this quarter yet.'))+'</p></div>';
+  return h+scbHtml_(cafeScbModel_(C, qi))+'</div>';
+}
+/* ---------- The scoreboard (Dec 2026, Andrew: "like a soccer scoreboard with home and away — the home is the current and
+   away is the score to reach/beat. make it fun and interactive … at the end of the week when the ministry leader inputs
+   the cups sold and incomes, it will show confetti and how many more to go") ----------
+   One board for a quarter: HOME is the ministry's score so far, AWAY the goal to beat, the match clock runs through the
+   quarter's 13 weeks (90 minutes), each goal a row with the ball on the way to the goal. Tap a row for its details.
+   Written for any ministry with quarter goals; the Cafe is the first. */
+function scbClock_(qi){
+  var R=cafeQWeeks_(qi), cur=thisWeek(), weeks=R.b-R.a+1;
+  if(cur>R.b) return { full:true, min:90 };
+  if(cur<R.a) return { soon:true, min:0 };
+  var frac=Math.min(1, (cur-R.a+(((new Date().getDay()+6)%7)+1)/7)/weeks);
+  return { min:Math.max(1, Math.min(90, Math.round(frac*90))) };
+}
+function scbFmt_(v, m){ var n=Math.round(Number(v)||0); return /\(\$\)/.test(m) ? (n<0?'-':'')+'$'+Math.abs(n).toLocaleString('en-US') : fmt(n, m); }   // a scoreboard shows whole numbers: $9,000
+function cafeScbModel_(C, qi){
+  var G=cafeQGoals_(), R=cafeQWeeks_(qi), cur=thisWeek(), P=qi>0 ? cafeQWeeks_(qi-1) : null;
+  return { id:'cafeScb', home:'☕ '+t(CAFE_M), away:'🎯 '+t('Goal'), title:gpT('Q{q} {year}',{q:qi+1, year:thisWeekYear()}), clock:scbClock_(qi),
+    rows:CAFE_QG.filter(function(x){ return G[x[0]]>0; }).map(function(x){
+      var st=cafeGoalState_(C, x[0], G[x[0]], qi), wks=cafeWeeks_(x[0], C), best=0;
+      for(var w=R.a; w<=Math.min(R.b, cur); w++){ var v=Number(wks[String(w)]); if(v>best) best=v; }
+      var tw=wks[String(cur)], lq=P ? cafeSpan_(x[0], C, P.a, P.b) : null;
+      return { key:x[0], icon:x[1], name:t(x[2]), home:st.v, away:G[x[0]], st:st,
+        more:[ qi===qOf(cur) && tw!=null && tw!=='' ? gpT('This week: {n}',{n:scbFmt_(Number(tw), x[0])}) : '', best ? gpT('Best week: {n}',{n:scbFmt_(best, x[0])}) : '', lq!=null ? gpT('Last quarter: {n}',{n:scbFmt_(lq, x[0])}) : '' ].filter(Boolean) }; }) };
+}
+function scbLine_(r){
+  var st=r.st, m=r.key;
+  return st.state==='won' ? '🏆 '+(st.v>r.away ? gpT('Beat it — {n} over!',{n:scbFmt_(st.v-r.away, m)}) : t('Goal reached!'))
+    : st.state==='missed' ? gpT('Full time — {n} short',{n:scbFmt_(r.away-st.v, m)})
+    : st.state==='ahead' ? t('Kick-off soon')
+    : st.state==='on' ? gpT('{n} more to go · on pace',{n:scbFmt_(st.left, m)})
+    : gpT('{n} more to go · about {w} a week',{n:scbFmt_(st.left, m), w:scbFmt_(st.perWeek, m)});
+}
+function scbHtml_(o){
+  var c=o.clock||{}, won=o.rows.filter(function(r){ return r.st.state==='won'; }).length;
+  var h='<div class="scb" id="'+esc(o.id)+'"><div class="scbTop">'+
+    '<span class="scbLive'+(c.full ? ' ft' : c.soon ? ' soon' : '')+'">'+(c.full ? esc(t('Full time')) : c.soon ? esc(t('Kick-off soon')) : '<i aria-hidden="true"></i>'+esc(t('Live')))+'</span>'+
+    '<span class="scbTitle">'+esc(o.title)+'</span><span class="scbClock" aria-label="'+esc(gpT('{n} minutes played',{n:c.min||0}))+'">'+(c.full ? 'FT' : (c.min||0)+'′')+'</span></div>'+
+    '<div class="scbTeams"><span class="scbTeam">'+esc(o.home)+'<small>'+esc(t('Home · so far'))+'</small></span><span class="scbVs">'+won+' / '+o.rows.length+'<small>'+esc(t('goals beaten'))+'</small></span><span class="scbTeam away">'+esc(o.away)+'<small>'+esc(t('Away · to beat'))+'</small></span></div>';
+  o.rows.forEach(function(r, i){
+    var open=S.scbOpen===r.key, pct=r.st.pct;
+    h+='<button class="scbRow '+r.st.state+(i===0?' lead':'')+(open?' open':'')+'" data-scbrow="'+esc(r.key)+'" data-cafegoal="'+esc(r.key)+'" aria-expanded="'+(open?'true':'false')+'">'+
+      '<span class="scbName">'+r.icon+' '+esc(r.name)+'</span>'+
+      '<span class="scbScore"><span class="scbDig home" data-scbhome="'+esc(r.key)+'">'+esc(scbFmt_(r.home, r.key))+'</span><span class="scbDash">–</span><span class="scbDig away">'+esc(scbFmt_(r.away, r.key))+'</span></span>'+
+      '<span class="scbPitch" role="img" aria-label="'+esc(pct+'%')+'"><span class="scbRun" style="width:'+pct+'%"></span><span class="scbBall" style="left:'+pct+'%" aria-hidden="true">⚽</span><span class="scbNet" aria-hidden="true">🥅</span></span>'+
+      '<span class="scbLine">'+esc(scbLine_(r))+'</span>'+
+      '<span class="scbMore"'+(open?'':' hidden')+'>'+esc(r.more.join(' · ') || t('No weeks in yet.'))+'</span></button>';
   });
   return h+'</div>';
+}
+function bindScb_(){
+  document.querySelectorAll('[data-scbrow]').forEach(function(b){ b.onclick=function(){
+    gpTap(); var k=b.getAttribute('data-scbrow'); S.scbOpen = S.scbOpen===k ? null : k;
+    document.querySelectorAll('[data-scbrow]').forEach(function(x){ var on=x.getAttribute('data-scbrow')===S.scbOpen;
+      x.classList.toggle('open', on); x.setAttribute('aria-expanded', on?'true':'false'); var mo=x.querySelector('.scbMore'); if(mo) mo.hidden=!on; });
+    var ball=b.querySelector('.scbBall'); if(ball && ball.animate) try { ball.animate([{transform:'translate(-50%,-50%) rotate(0)'},{transform:'translate(-50%,-90%) rotate(180deg)'},{transform:'translate(-50%,-50%) rotate(360deg)'}],{duration:500}); } catch(e){}
+  }; });
+}
+/* the quarter's score now, for the week's save: {metric: score} */
+function cafeScbSnap_(C){
+  var G=cafeQGoals_(), qi=qOf(thisWeek()), o={};
+  CAFE_QG.forEach(function(x){ if(G[x[0]]>0) o[x[0]]=cafeGoalState_(C, x[0], G[x[0]], qi).v; });
+  return o;
+}
+/* the week saved: confetti, "GOAL!", the home score counting up from where it was, and how many more to go */
+function cafeScbCelebrate_(before, C){
+  var qi=qOf(thisWeek()), M=cafeScbModel_(C, qi), up=M.rows.filter(function(r){ return r.home>(before[r.key]||0); });
+  var newWin=M.rows.filter(function(r){ return r.st.state==='won' && (before[r.key]||0)<r.away; });
+  var old=document.getElementById('scbPop'); if(old) old.remove();
+  var head = newWin.length ? '🏆 '+t('You beat the goal!') : up.length ? '⚽ '+t('GOAL!') : '✓ '+t('Week saved');
+  var sub = newWin.length ? newWin.map(function(r){ return r.icon+' '+r.name; }).join(' · ') : up.length ? up.map(function(r){ return r.icon+' +'+scbFmt_(r.home-(before[r.key]||0), r.key); }).join(' · ') : t('The scoreboard is up to date.');
+  var w=document.createElement('div'); w.id='scbPop'; w.className='scbPop'; w.setAttribute('role','dialog'); w.setAttribute('aria-modal','true'); w.setAttribute('aria-label', head);
+  w.innerHTML='<div class="scbPopIn"><div class="scbGoalWord">'+esc(head)+'</div><p class="scbPopSub">'+esc(sub)+'</p>'+
+    scbHtml_({ id:'scbPopBoard', home:M.home, away:M.away, title:M.title, clock:M.clock, rows:M.rows.map(function(r){ return Object.assign({}, r, { more:[] }); }) })+
+    '<button class="btn" id="scbPopDone">'+esc(t('Let’s go!'))+'</button></div>';
+  document.body.appendChild(w);
+  var close=function(){ w.remove(); };
+  document.getElementById('scbPopDone').onclick=close; w.onclick=function(e){ if(e.target===w) close(); };
+  /* the home numbers count up from last week's score */
+  var reduce=false; try { reduce=window.matchMedia('(prefers-reduced-motion: reduce)').matches; } catch(e){}
+  M.rows.forEach(function(r){
+    var el=w.querySelector('[data-scbhome="'+r.key.replace(/"/g,'')+'"]'), from=before[r.key]||0, to=r.home; if(!el || reduce || to<=from) return;
+    el.classList.add('flip'); var start=performance.now(), dur=1100;
+    (function step(now){ var p=Math.min(1,(now-start)/dur); el.textContent=scbFmt_(from+(to-from)*(1-Math.pow(1-p,3)), r.key); if(p<1) requestAnimationFrame(step); })(start);
+  });
+  if(up.length || newWin.length){ gpConfetti(w.querySelector('.scbGoalWord')); setTimeout(function(){ if(document.body.contains(w)) gpConfetti(w.querySelector('#scbPopBoard')); }, 450); }
+  setTimeout(function(){ var b=document.getElementById('scbPopDone'); if(b) b.focus(); }, 50);
 }
 /* this week's cups sold and total income — typed once, on Friday, from the till's own report (Dec 2026, Andrew) */
 function cafeCupsCardHtml_(C, due){
@@ -495,9 +574,11 @@ function cafeEventsHtml_(C){
 /* one line on Today: the quarter's goals at a glance, a tap opens the Dashboard */
 function cafeGoalsLineHtml_(C){
   var G=cafeQGoals_(), list=CAFE_QG.filter(function(x){ return G[x[0]]>0; }); if(!list.length) return '';
-  var qi=qOf(thisWeek()), on=0;
-  var bits=list.map(function(x){ var st=cafeGoalState_(C, x[0], G[x[0]], qi); if(st.state==='on' || st.state==='won') on++; return x[1]+' '+st.pct+'%'; });
-  return '<button class="cafeGoalsLine" id="cafeGoalsLine" data-cafetab="cafedash">🎯 <b>'+esc(gpT('Q{q} goals',{q:qi+1}))+'</b> · '+esc(bits.join(' · '))+' · '+esc(gpT('{d} of {n} on pace',{d:on, n:list.length}))+' ›</button>';
+  var qi=qOf(thisWeek()), on=0, c=scbClock_(qi), x0=list[0], st0=cafeGoalState_(C, x0[0], G[x0[0]], qi);
+  list.forEach(function(x){ var st=cafeGoalState_(C, x[0], G[x[0]], qi); if(st.state==='on' || st.state==='won') on++; });
+  return '<button class="cafeGoalsLine scbMini" id="cafeGoalsLine" data-cafetab="cafedash"><span class="scbMiniClock">'+(c.full ? 'FT' : (c.min||0)+'′')+'</span>'+
+    '<span class="scbMiniScore">'+x0[1]+' <b>'+esc(scbFmt_(st0.v, x0[0]))+'</b> – <b>'+esc(scbFmt_(G[x0[0]], x0[0]))+'</b> 🎯</span>'+
+    '<span class="scbMiniMore">'+esc(st0.state==='won' ? t('Goal reached!') : gpT('{n} to go',{n:scbFmt_(st0.left, x0[0])}))+' · '+esc(gpT('{d} of {n} on pace',{d:on, n:list.length}))+' ›</span></button>';
 }
 function cafeDashHtml_(C){
   var per=S.cafePer||'quarter', cur=thisWeek(), cq=qOf(cur), qi=S.cafeQ==null || S.cafeQ>cq ? cq : S.cafeQ;
@@ -538,12 +619,16 @@ function cafeDashHtml_(C){
 }
 function bindCafeDash_(call){
   document.querySelectorAll('[data-cafeper]').forEach(function(b){ b.onclick=function(){ gpTap(); S.cafePer=b.getAttribute('data-cafeper'); S.cafeQgEdit=null; render(); }; });
+  bindScb_();
   document.querySelectorAll('[data-cafeq]').forEach(function(b){ b.onclick=function(){ gpTap(); S.cafeQ=Number(b.getAttribute('data-cafeq')); render(); }; });
   var gl=document.getElementById('cafeGoalsLine'); if(gl) gl.onclick=function(){ gpTap(); S.cafeTab='cafedash'; S.cafePer='quarter'; S.cafeQ=null; S.mmTab='ministry'; S.mmTabTouched=true; mmTabKeep_('cafedash'); render(); window.scrollTo(0,0); };
   var ws=document.getElementById('cafeWkCupsSave'); if(ws) ws.onclick=function(){
     var num=function(id){ var el=document.getElementById(id); return el && el.value!=='' ? Number(el.value) : null; }, cups=num('cafeWkCups'), inc=num('cafeWkIncome');
     if((cups==null && inc==null) || (cups!=null && !(cups>=0)) || (inc!=null && !(inc>=0))){ showMsg(t('Type the week’s cups and income.')); return; }
-    call('cafeWeekCups',[S.cafeDate, { cups:cups, income:inc }], function(d){ gpTap(); showMsg(t('Saved')); cafeBaseFollow_(d); }); };
+    var before=cafeScbSnap_(S.cafe), goals=Object.keys(before).length;
+    call('cafeWeekCups',[S.cafeDate, { cups:cups, income:inc }], function(d){ gpTap(); cafeBaseFollow_(d);
+      if(goals && d.monday===cafeMonday_(todayStr())) setTimeout(function(){ cafeScbCelebrate_(before, d); }, 60);
+      else { showMsg(t('Saved')); var c=document.getElementById('cafeCups'); if(c) gpConfetti(c); } }); };
   document.querySelectorAll('[data-cafeev]').forEach(function(b){ b.onclick=function(){ gpTap(); var n=document.getElementById('cafeEvName');
     call('cafeEvent',[S.cafeDate, { kind:b.getAttribute('data-cafeev'), name:n ? n.value : '' }, null], function(){ showMsg(t('Saved')); }); }; });
   document.querySelectorAll('[data-cafeevdel]').forEach(function(b){ b.onclick=function(){ if(!gpAsk_(t('Take this event off?'))) return; call('cafeEvent',[S.cafeDate, null, b.getAttribute('data-cafeevdel')]); }; });

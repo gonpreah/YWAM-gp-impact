@@ -4785,3 +4785,58 @@ button.kfPill:not(:disabled) { cursor:pointer; }
 .cafeDue { font-size:12px; font-weight:800; color:var(--amberInk); background:var(--amber); border-radius:8px; padding:1px 7px; margin-left:4px; }
 .cafeEvents { padding:14px; } .cafeEvents input { width:100%; }
 .cafeGoalsLine { display:block; width:100%; text-align:left; background:var(--surface); border:1px solid var(--border); border-radius:12px; padding:10px 12px; margin:8px 0; font:inherit; font-size:13.5px; color:var(--ink); cursor:pointer; }
+
+/* ---------- The scoreboard: home (so far) vs away (the goal to beat), Dec 2026 ---------- */
+.scb { background:var(--headerBg); color:var(--onDark); border-radius:16px; padding:12px 12px 6px; margin:8px 0 4px; box-shadow:inset 0 0 0 2px var(--onDarkBorder), var(--shadow); }
+.scbTop { display:flex; align-items:center; justify-content:space-between; gap:8px; font-size:12px; letter-spacing:.06em; text-transform:uppercase; }
+.scbTitle { font-weight:800; color:var(--onDark); }
+.scbLive { display:inline-flex; align-items:center; gap:5px; font-weight:800; color:var(--onDark); }
+.scbLive i { width:8px; height:8px; border-radius:50%; background:var(--bad); box-shadow:0 0 0 0 var(--bad); animation:scbPulse 1.6s infinite; }
+.scbLive.ft, .scbLive.soon { color:var(--onDarkFaint); }
+.scbClock { font-variant-numeric:tabular-nums; font-weight:800; color:var(--headerBg); background:var(--amber); border-radius:6px; padding:2px 7px; min-width:34px; text-align:center; }
+@keyframes scbPulse { 0% { box-shadow:0 0 0 0 rgba(229,62,62,.6); } 70% { box-shadow:0 0 0 8px rgba(229,62,62,0); } 100% { box-shadow:0 0 0 0 rgba(229,62,62,0); } }
+.scbTeams { display:grid; grid-template-columns:1fr auto 1fr; align-items:center; gap:8px; margin:10px 0 6px; padding-bottom:8px; border-bottom:1px dashed var(--onDarkBorder); }
+.scbTeam { font-weight:900; font-size:15px; text-transform:uppercase; letter-spacing:.03em; display:flex; flex-direction:column; min-width:0; overflow-wrap:anywhere; }
+.scbTeam.away { text-align:right; }
+.scbTeam small, .scbVs small { font-size:10.5px; font-weight:600; letter-spacing:.04em; color:var(--onDarkFaint); text-transform:none; }
+.scbVs { text-align:center; font-weight:900; font-size:14px; display:flex; flex-direction:column; color:var(--onDark); }
+.scbRow { display:grid; grid-template-columns:1fr; width:100%; text-align:left; background:none; border:0; border-top:1px solid var(--onDarkBorder); color:var(--onDark); font:inherit; padding:10px 2px; cursor:pointer; }
+.scbTeams + .scbRow { border-top:0; }
+.scbName { font-size:13px; font-weight:700; color:var(--onDarkFaint); }
+.scbScore { display:grid; grid-template-columns:1fr auto 1fr; align-items:center; gap:8px; margin:4px 0 8px; }
+.scbDig { font-variant-numeric:tabular-nums; font-family:ui-monospace,'SF Mono',Menlo,Consolas,monospace; font-weight:800; font-size:24px; letter-spacing:.02em; padding:4px 8px; border-radius:8px; background:rgba(0,0,0,.45); box-shadow:inset 0 2px 6px rgba(0,0,0,.6); min-width:0; overflow-wrap:anywhere; }
+.scbDig.home { color:var(--amber); }
+.scbDig.away { color:var(--onDark); text-align:right; }
+.scbRow.lead .scbDig { font-size:30px; }
+.scbDash { font-weight:900; font-size:22px; color:var(--onDarkFaint); }
+.scbDig.flip { animation:scbFlip .35s ease-out 3; }
+@keyframes scbFlip { 0% { transform:scaleY(1); } 45% { transform:scaleY(.15); } 100% { transform:scaleY(1); } }
+.scbPitch { position:relative; display:block; height:10px; border-radius:6px; background:rgba(255,255,255,.12); margin:2px 22px 6px 6px; }
+.scbRun { position:absolute; left:0; top:0; bottom:0; border-radius:6px; background:var(--amber); transition:width .8s ease; }
+.scbRow.on .scbRun, .scbRow.won .scbRun { background:var(--good); }
+.scbBall { position:absolute; top:50%; transform:translate(-50%,-50%); font-size:16px; line-height:1; transition:left .8s ease; }
+.scbNet { position:absolute; right:-24px; top:50%; transform:translateY(-50%); font-size:16px; line-height:1; }
+.scbLine { font-size:12.5px; font-weight:700; color:var(--onDark); }
+.scbRow.won .scbLine { color:var(--amber); }
+.scbRow.behind .scbLine, .scbRow.missed .scbLine { color:var(--onDarkFaint); }
+.scbMore { font-size:12px; color:var(--onDarkFaint); margin-top:4px; }
+.scbRow.open { background:rgba(255,255,255,.05); border-radius:10px; }
+.scbRow:focus-visible { outline:2px solid var(--amber); outline-offset:2px; border-radius:10px; }
+/* Today's strip */
+.scbMini { display:flex; align-items:center; gap:10px; flex-wrap:wrap; background:var(--headerBg); color:var(--onDark); border:0; }
+.scbMiniClock { font-weight:800; font-variant-numeric:tabular-nums; background:var(--amber); color:var(--headerBg); border-radius:6px; padding:2px 7px; font-size:12px; }
+.scbMiniScore { font-size:15px; font-variant-numeric:tabular-nums; }
+.scbMiniScore b { color:var(--amber); font-family:ui-monospace,'SF Mono',Menlo,Consolas,monospace; }
+.scbMiniScore b + b { color:var(--onDark); }
+.scbMiniMore { font-size:12.5px; color:var(--onDarkFaint); flex:1 1 140px; text-align:right; }
+/* the week saved: GOAL! */
+.scbPop { position:fixed; inset:0; z-index:9000; background:var(--scrim); display:flex; align-items:center; justify-content:center; padding:16px; animation:scbFade .2s ease; }
+.scbPopIn { width:100%; max-width:440px; max-height:calc(100dvh - 32px); overflow:auto; background:var(--surface); color:var(--ink); border-radius:20px; padding:18px 14px 14px; text-align:center; box-shadow:var(--shadow); animation:scbIn .45s cubic-bezier(.2,1.4,.4,1); }
+.scbGoalWord { font-size:34px; font-weight:900; letter-spacing:.02em; animation:scbBounce .9s ease 1; }
+.scbPopSub { margin:4px 0 8px; font-size:14px; color:var(--ink); }
+.scbPopIn .scb { text-align:left; }
+.scbPopIn .btn { margin-top:10px; }
+@keyframes scbFade { from { opacity:0; } to { opacity:1; } }
+@keyframes scbIn { from { transform:scale(.7); opacity:0; } to { transform:scale(1); opacity:1; } }
+@keyframes scbBounce { 0% { transform:scale(.4); } 50% { transform:scale(1.25); } 70% { transform:scale(.95); } 100% { transform:scale(1); } }
+@media (prefers-reduced-motion: reduce) { .scbLive i, .scbDig.flip, .scbGoalWord, .scbPopIn, .scbPop { animation:none; } .scbRun, .scbBall { transition:none; } }

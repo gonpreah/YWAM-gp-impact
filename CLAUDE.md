@@ -3830,6 +3830,18 @@ numbers and inputting metrics things … clear tabs of the quarter and year … 
   over this week (`cafeLive_`, `cafeBaseFollow_`). Today has one line with the goals (`#cafeGoalsLine` → the Dashboard).
 - tests/test-ministry-tools.mjs (server), test-ministry-tools-ui.mjs. test-ministry-kpis / test-metric-cadence (the Scorecard's
   page) now use Skills Training › Admin with the Cafe's numbers laid on it, and test-numbers-people(-ui) use LTN. Khmer §172.
+- **The scoreboard** (Dec 2026, Andrew: "like a soccer scoreboard with home and away — the home is the current and away is the score
+  to reach/beat … make it fun and interactive … when the ministry leader inputs the cups sold and incomes, it will show like a
+  confetti and show how many more to go"): the quarter's goals are drawn as one board (`scbHtml_(model)`, `#cafeScb`, end of the
+  Cafe section in 04-ministry-strengths.js — written for any ministry with quarter goals, the Cafe first): HOME is the score so far,
+  AWAY the goal to beat (`.scbDig.home` / `.away`), a match clock — the quarter's 13 weeks as 90 minutes, "FT" once it is over
+  (`scbClock_`) — "n / m goals beaten", and a row a goal (`[data-scbrow]`, still `[data-cafegoal]`): the score, a ⚽ on its way to 🥅,
+  and "n more to go · about w a week" / "on pace" / "Beat it — n over!" / "Full time — n short" (`scbLine_`). A tap opens a row's
+  details without a redraw (this week, best week, last quarter; `S.scbOpen`, `bindScb_`). **Income** is a quarter goal too
+  (`CAFE_QG` now has `Weekly Income ($)`). Today's goals line is a little scoreboard (`#cafeGoalsLine.scbMini`). **Saving the
+  Friday cups and income** takes the score before (`cafeScbSnap_`) and after, and pops up "⚽ GOAL!" — or "🏆 You beat the goal!"
+  when one is beaten for the first time — with confetti, the home numbers counting up, what the week added and how many more to go
+  (`cafeScbCelebrate_`, `#scbPop`, `#scbPopDone` "Let's go!"); without goals set, confetti on the card. Khmer §174.
 
 ## The school tool — YDC runs its school on My Ministry (teams/24-school.js, Nov 2026, Uriah)
 "A really good software for managing a school … add students, … grades, taking roll, testing the students … use their
