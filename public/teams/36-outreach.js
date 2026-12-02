@@ -27,7 +27,7 @@ function orLoad_(){
   S.or.loading=true; S.or.err='';
   run('outreachBoard',[S.auth.user,S.auth.pin,orCampus_()],function(d){
     S.or.loading=false;
-    if(d && d.ok){ S.or.data=d; } else S.or.err=(d && d.err) || 'failed';
+    if(d && d.ok){ d.campus=d.campus||orCampus_(); d.trips=d.trips||[]; d.scheds=d.scheds||{}; d.mins=d.mins||{}; S.or.data=d; } else S.or.err=(d && d.err) || 'failed';   // never ask again on every draw
     render();
   }, function(e){ S.or.loading=false; S.or.err=String(e && e.message || e || 'failed'); render(); });
 }
