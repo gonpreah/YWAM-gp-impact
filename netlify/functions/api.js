@@ -2677,6 +2677,7 @@ async function deleteObjective(id, code, username, pin) {
 const ROCKS_START = { year: 2026, q: 4, from: '2026-09-28' };   // the quarter the app moved to rocks in; its first Monday
 const ROCK_STATUS = ['on', 'off', 'done'];
 const ROCK_MAX = { title: 120, note: 1200, each: 10, total: 8000 };
+const ROCK_DEPT_MAX = 4;   // a department's own rocks a quarter
 /* How a metric adds up over weeks — public/taxonomy.js's modeOf() and its LATEST_SET, mirrored
    (tests/test-rocks.mjs fails if they drift). Only used to read an objective's progress once. */
 const LATEST_SET_ = ['Total Staff', 'Staff Debt ($)', 'Base Finances ($)', 'Total in Bank Account ($)',
@@ -2796,6 +2797,7 @@ function canWriteRock_(s, campus, dept, ministry) {
   if (s.isAdmin) return true;
   if (campus !== s.campus) return false;
   if (dept === LEADERSHIP_DEPT) return deptOf_(s) === LEADERSHIP_DEPT;
+  if (deptOf_(s) === LEADERSHIP_DEPT && !ministry) return true;   // the leadership team sets each department's rocks with its directors (Dec 2026)
   if (deptOf_(s) === dept) return true;                                     // your own department's, as its objectives were
   if (deptOf_(s) === LEADERSHIP_DEPT && s.ministry === dept) return true;   // its director
   return !!ministry && canLogFor_(s, campus, dept, ministry);              // a ministry you are in (main or other) or lead
@@ -2833,12 +2835,18 @@ async function rockSave_(s, x, only) {
     const same = function (r) { return r !== prev && r.campus === campus && r.dept === dept && (r.ministry || '') === ministry && (r.owner || '') === owner && r.year === year && r.q === q; };
     if ((!prev || (prev.owner || '') !== owner || prev.year !== year || prev.q !== q) && d.rocks.filter(same).length >= ROCK_MAX.each) return { abort: true, ok: false, err: 'too_many' };
     if (!prev && d.rocks.length >= ROCK_MAX.total) return { abort: true, ok: false, err: 'too_many' };
+    /* 3–4 a department a quarter (Dec 2026, Andrew: "rocks — 3-4 quarterly goals per department (not ministry level yet)"):
+       a department's own rocks (no ministry) on a campus, a fifth refused until one is finished or dropped */
+    const deptRock = !ministry && !inRoom && !gpRock && dept !== LEADERSHIP_DEPT;   // leadership's own are by person, as the meeting lays them out
+    const sameDept = function (r) { return r !== prev && r.campus === campus && r.dept === dept && !(r.ministry || '') && r.year === year && r.q === q; };
+    if (deptRock && (!prev || prev.year !== year || prev.q !== q) && d.rocks.filter(sameDept).length >= ROCK_DEPT_MAX) return { abort: true, ok: false, err: 'dept_full', max: ROCK_DEPT_MAX };
     const now = new Date().toISOString();
     const rec = Object.assign({}, prev || {}, { id: prev ? prev.id : meetId_('rk_'), campus: campus, dept: dept, ministry: ministry, owner: owner, year: year, q: q, title: title,
       status: ROCK_STATUS.indexOf(x.status) > -1 ? x.status : (prev ? prev.status : 'on'), note: String(x.note == null ? (prev ? prev.note || '' : '') : x.note).trim().slice(0, ROCK_MAX.note),
       updated: now, updatedBy: s.id });
     rec.pct = rockPct_(x.pct, prev, rec.status);
     if (x.okrId !== undefined) rec.okrId = dutyText_(x.okrId, 60);   // an old link is kept; nothing shows it
+    if (x.scoreId !== undefined) rec.scoreId = dutyText_(x.scoreId, 60);   // the scorecard number this rock moves (the meeting's, Dec 2026)
     if (!prev) { rec.at = now; rec.by = s.id; }
     if (i > -1) d.rocks[i] = rec; else d.rocks.push(rec);
     return { ok: true, saved: rec.id, rocks: d.rocks };
@@ -9555,9 +9563,24 @@ async function getLeadDoc_(campus) {
     standing: Array.isArray(d.standing) ? d.standing : JSON.parse(JSON.stringify(LEAD_DEFAULT.standing)),
     cards: Array.isArray(d.cards) ? d.cards : [],
     notes: Array.isArray(d.notes) ? d.notes : [],
-    tues: Array.isArray(d.tues) ? d.tues : [],
-    meetDay: meetDay_(d.meetDay)   // the leadership meeting's weekday (0 Sunday … 6 Saturday; Tuesday unless changed)
+    tues: leadTuesMonday_(d),
+    meetDay: meetDay_(d.meetDay)   // the leadership meeting's weekday (0 Sunday … 6 Saturday; Monday unless changed)
   };
+}
+/* The default day moved from Tuesday to Monday (Dec 2026). A board that never chose a day had its rota on Tuesdays: each
+   week still to come moves to that week's Monday (unless the Monday already has one), so who leads stays with its week.
+   Worked out on every read; the next write keeps it. */
+function leadTuesMonday_(d) {
+  const rows = Array.isArray(d.tues) ? d.tues : [];
+  if (d.meetDay != null && d.meetDay !== '') return rows;
+  const today = baseToday_(), have = {};
+  rows.forEach(function (t) { have[t && t.date] = 1; });
+  return rows.map(function (t) {
+    if (!t || !t.date || t.date < today || new Date(t.date + 'T12:00:00Z').getUTCDay() !== 2) return t;
+    const mon = addDays_(t.date, -1);
+    if (have[mon]) return t;
+    have[mon] = 1; return Object.assign({}, t, { date: mon });
+  });
 }
 function leadOut_(campus, d, extra) { return Object.assign({ ok: true, campus: campus, cols: d.cols, areas: d.areas, standing: d.standing, cards: d.cards, notes: d.notes, tues: d.tues || [], meetDay: meetDay_(d.meetDay) }, extra || {}); }
 async function getLeadBoard(username, pin) {
@@ -9585,6 +9608,8 @@ function cleanLeadCard_(c, prev, d) {
     area: areaIds.indexOf(c.area) > -1 ? c.area : '',
     owner: str_(c.owner, 60) || '', due: isoDate_(c.due) || '',
     okrId: str_(c.okrId, 60) || '', meeting: isoDate_(c.meeting) || '',
+    /* a project belongs to a rock (Dec 2026, Andrew: "projects scoped strictly to rocks only to avoid project sprawl") */
+    rockId: c.rockId === undefined ? ((prev && prev.rockId) || '') : (str_(c.rockId, 120) || ''),
     /* for a ministry (or a whole department, 'Dept|'): the card is also a task in its GP Tasks list */
     taskMin: (c.taskMin && !boardScope.getStore()) ? (function (k) { const p = String(k).split('|'); return p.length === 2 && p[0] ? normKey_((str_(p[0], 80) || '') + '|' + (str_(p[1], 80) || ''), 2) : ''; })(c.taskMin) : '',
     fromNotes: !!(c.fromNotes || (prev && prev.fromNotes))
@@ -9616,6 +9641,7 @@ async function saveLeadCard(username, pin, card) {
   const idx = cards.findIndex(function (c) { return c.id === str_(card && card.id, 60); });
   const rec = cleanLeadCard_(card, idx > -1 ? cards[idx] : null, d);
   if (!rec) return { ok: false, err: 'bad_card' };
+  if (rec.type === 'project' && !rec.rockId && !a.board && !card.todoCard && (idx === -1 || cards[idx].type !== 'project')) return { ok: false, err: 'need_rock' };   // a new project names its rock; old ones keep working
   if (idx === -1 && cards.length >= LEAD_MAX.cards) return { ok: false, err: 'too_many' };
   const now = new Date().toISOString();
   const doneCol = function (id) { return d.cols.some(function (x) { return x.id === id && x.done; }); };
@@ -9767,7 +9793,7 @@ const MEET_MAX = { score: 15, rocks: 400, rocksEach: 10, headlines: 40, past: 12
 const MEET_WEEKS = 13, MEET_ROCK_STATUS = ['on', 'off', 'done'];
 function meetKey_(campus) { return 'leadMeet:' + campus; }
 function meetId_(p) { return p + Date.now().toString(36) + Math.random().toString(36).slice(2, 6); }
-function meetDay_(v) { const n = Number(v); return (v !== '' && v != null && Number.isInteger(n) && n >= 0 && n <= 6) ? n : 2; }
+function meetDay_(v) { const n = Number(v); return (v !== '' && v != null && Number.isInteger(n) && n >= 0 && n <= 6) ? n : 1; }   // Monday unless changed (Dec 2026, Andrew: "our leadership meetings are very monday"; it was Tuesday)
 function meetMinutes_(m) {
   const out = {}; m = m && typeof m === 'object' ? m : {};
   MEET_PARTS.forEach(function (k) { const n = finiteNum_(m[k], 1, 180); out[k] = n == null ? MEET_MINUTES[k] : Math.round(n); });
@@ -10028,7 +10054,7 @@ async function leadMeetTodo(username, pin, x) {
   let cardId = has(x.cardId) ? x.cardId : has(meet.todoCard) ? meet.todoCard : '', made = '';
   if (!cardId) {
     const col = lead.cols.filter(function (c, i) { return i > 0 && !c.done; })[0] || lead.cols.filter(function (c, i) { return i > 0; })[0] || lead.cols[0];
-    const c = await saveLeadCard(username, pin, { title: dutyText_(x.cardTitle, 80) || 'Meeting to-dos', type: 'project', col: col.id });
+    const c = await saveLeadCard(username, pin, { title: dutyText_(x.cardTitle, 80) || 'Meeting to-dos', type: 'project', col: col.id, todoCard: true });
     if (!c || !c.ok) return c || { ok: false };
     cardId = made = c.saved.id;
   }

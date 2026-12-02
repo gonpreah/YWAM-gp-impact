@@ -7972,3 +7972,46 @@ A soccer-style scoreboard for a ministry's quarter goals (the Cafe first): HOME 
 | Week saved | បានរក្សាទុកសប្តាហ៍ |
 | The scoreboard is up to date. | តារាងពិន្ទុត្រូវបានធ្វើបច្ចុប្បន្នភាពហើយ។ |
 | {n} to go | នៅសល់ {n} |
+
+## 173. Campus Leadership: the Meeting tab, each department's rocks, projects under rocks, the league table (Dec 2026)
+
+The Meeting tab now opens on Start and the meeting's parts as rows; each department has three or four rocks a quarter (four at most); every project on the board belongs to a rock; the scorecard has a league table of ministries. "Rock" is ថ្មធំ and "Scorecard" តារាងពិន្ទុ, as elsewhere. "{n} of {max}" is a small badge beside a department's name.
+
+| English | Khmer (draft) |
+|---|---|
+| open issues | បញ្ហាដែលនៅបើក |
+| Issues and projects | បញ្ហា និងគម្រោង |
+| No rock yet | មិនទាន់មានថ្មធំ |
+| Every department | គ្រប់នាយកដ្ឋាន |
+| Every project belongs to a rock. A new one starts from its rock, on the Rocks tab — or here, picking the rock. | គម្រោងនីមួយៗជាកម្មសិទ្ធិរបស់ថ្មធំមួយ។ គម្រោងថ្មីចាប់ផ្តើមពីថ្មធំរបស់វា នៅលើផ្ទាំង ថ្មធំ — ឬនៅទីនេះ ដោយជ្រើសរើសថ្មធំ។ |
+| Which rock does it move forward? | តើវាជំរុញថ្មធំមួយណាទៅមុខ? |
+| — pick its rock — | — ជ្រើសរើសថ្មធំរបស់វា — |
+| No rocks yet this quarter — add the rock first, on the Rocks tab. | មិនទាន់មានថ្មធំក្នុងត្រីមាសនេះ — បន្ថែមថ្មធំជាមុនសិន នៅលើផ្ទាំង ថ្មធំ។ |
+| Pick the rock this project moves forward. | ជ្រើសរើសថ្មធំដែលគម្រោងនេះជំរុញទៅមុខ។ |
+| {d} of {n} on track last week | {d} ក្នុងចំណោម {n} ត្រូវតាមគោលដៅកាលពីសប្តាហ៍មុន |
+| {n} ministries in the league | កិច្ចការបម្រើ {n} ក្នុងតារាងចំណាត់ថ្នាក់ |
+| {n} under way | {n} កំពុងដំណើរការ |
+| {d} of {n} done since last time | បានធ្វើរួច {d} ក្នុងចំណោម {n} តាំងពីលើកមុន |
+| Five to fifteen numbers you can count every week — the same ones every quarter. Each has one owner and a goal. Thirteen weeks, the newest first. | លេខពីប្រាំ ដល់ដប់ប្រាំ ដែលអ្នកអាចរាប់បានរៀងរាល់សប្តាហ៍ — លេខដដែលៗគ្រប់ត្រីមាស។ លេខនីមួយៗមានម្ចាស់ម្នាក់ និងគោលដៅមួយ។ ដប់បីសប្តាហ៍ ថ្មីបំផុតមុនគេ។ |
+| Add a leadership rock | បន្ថែមថ្មធំរបស់ក្រុមដឹកនាំ |
+| {n} of {max} | {n} ក្នុងចំណោម {max} |
+| {max} rocks — that’s the most for a quarter. Finish or drop one before adding another. | ថ្មធំ {max} — នោះជាចំនួនច្រើនបំផុតសម្រាប់មួយត្រីមាស។ បញ្ចប់ ឬដកមួយចេញ មុននឹងបន្ថែមមួយទៀត។ |
+| Carry over from this quarter: | យកបន្តពីត្រីមាសនេះ៖ |
+| Off track — a rock could fix it: | មិនត្រូវតាមគោលដៅ — ថ្មធំមួយអាចជួសជុលវាបាន៖ |
+| Each department’s rocks | ថ្មធំរបស់នាយកដ្ឋាននីមួយៗ |
+| Three or four a quarter for each department — {max} at most. Every project on the board belongs to one of them. | បី ឬបួន ក្នុងមួយត្រីមាស សម្រាប់នាយកដ្ឋាននីមួយៗ — យ៉ាងច្រើន {max}។ គម្រោងនីមួយៗនៅលើក្តារ ជាកម្មសិទ្ធិរបស់ថ្មធំមួយក្នុងចំណោមនោះ។ |
+| +{n} ministry rocks | +ថ្មធំរបស់កិច្ចការបម្រើ {n} |
+| Which scorecard number does it move? (optional) | តើវាជំរុញលេខណាមួយនៅលើតារាងពិន្ទុ? (មិនចាំបាច់) |
+| Get “{name}” back on track | នាំ “{name}” ឲ្យត្រឡប់មកត្រូវតាមគោលដៅវិញ |
+| {ministry} reaches its {metric} goal | {ministry} ឈានដល់គោលដៅ {metric} របស់ខ្លួន |
+| Projects ({n}) | គម្រោង ({n}) |
+| The ministries’ league table | តារាងចំណាត់ថ្នាក់របស់កិច្ចការបម្រើ |
+| Each ministry’s goals hit last week, and its quarter’s goals on pace. The ones near the bottom may need a rock. | គោលដៅរបស់កិច្ចការបម្រើនីមួយៗដែលសម្រេចបានកាលពីសប្តាហ៍មុន និងគោលដៅត្រីមាសដែលទៅតាមល្បឿន។ អ្នកដែលនៅជិតខាងក្រោម ប្រហែលជាត្រូវការថ្មធំមួយ។ |
+| No ministry has set goals yet — each sets them on its Scorecard. | មិនទាន់មានកិច្ចការបម្រើណាមួយកំណត់គោលដៅនៅឡើយ — នីមួយៗកំណត់វានៅលើតារាងពិន្ទុរបស់ខ្លួន។ |
+| {n} more ministries have no goals yet. | កិច្ចការបម្រើ {n} ទៀតមិនទាន់មានគោលដៅ។ |
+| Q{q} ends this week | ត្រីមាសទី {q} បញ្ចប់នៅសប្តាហ៍នេះ |
+| Q{q} ends in {n} weeks | ត្រីមាសទី {q} បញ្ចប់ក្នុងរយៈពេល {n} សប្តាហ៍ទៀត |
+| plan Q{q}’s rocks | រៀបចំផែនការថ្មធំសម្រាប់ត្រីមាសទី {q} |
+| Planning next quarter: carry over what isn’t finished, and pick each department’s three or four from what is off track on the scorecard. | រៀបចំត្រីមាសបន្ទាប់៖ យកបន្តនូវអ្វីដែលមិនទាន់បញ្ចប់ ហើយជ្រើសរើសថ្មធំបី ឬបួនសម្រាប់នាយកដ្ឋាននីមួយៗ ពីអ្វីដែលមិនត្រូវតាមគោលដៅនៅលើតារាងពិន្ទុ។ |
+| Carried into next quarter | បានយកបន្តទៅត្រីមាសបន្ទាប់ |
+| Four rocks is the most a department has in a quarter — finish or drop one first. | ថ្មធំបួន គឺជាចំនួនច្រើនបំផុតដែលនាយកដ្ឋានមួយមានក្នុងមួយត្រីមាស — បញ្ចប់ ឬដកមួយចេញជាមុនសិន។ |

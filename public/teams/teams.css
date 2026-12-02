@@ -4840,3 +4840,40 @@ button.kfPill:not(:disabled) { cursor:pointer; }
 @keyframes scbIn { from { transform:scale(.7); opacity:0; } to { transform:scale(1); opacity:1; } }
 @keyframes scbBounce { 0% { transform:scale(.4); } 50% { transform:scale(1.25); } 70% { transform:scale(.95); } 100% { transform:scale(1); } }
 @media (prefers-reduced-motion: reduce) { .scbLive i, .scbDig.flip, .scbGoalWord, .scbPopIn, .scbPop { animation:none; } .scbRun, .scbBall { transition:none; } }
+/* ---------- Campus Leadership, Dec 2026: the meeting's parts as rows, department rocks, projects, the league table ---------- */
+.lmHub { padding:4px 0; }
+.lmHubRow { display:grid; grid-template-columns:28px 1fr auto 14px; align-items:center; gap:8px; width:100%; background:none; border:0; border-top:1px solid var(--line); padding:12px 14px; font:inherit; color:var(--ink); text-align:left; cursor:pointer; }
+.lmHubRow:first-child { border-top:0; }
+.lmHubIcon { font-size:18px; }
+.lmHubName { font-weight:700; font-size:15px; }
+.lmHubSay { font-size:12.5px; color:var(--muted); text-align:right; }
+.lmHubGo { color:var(--muted); font-size:18px; }
+.lmHubRow:focus-visible { outline:2px solid var(--accent); outline-offset:-2px; border-radius:10px; }
+.lmBackRow { display:flex; align-items:center; gap:10px; margin:0 0 10px; flex-wrap:wrap; }
+.lmBackRow .lmBack { padding-left:0; text-decoration:none; font-weight:700; }
+.lmBackRow b { font-size:16px; }
+.rkCap { margin-left:auto; font-size:12px; font-weight:800; border-radius:999px; padding:2px 9px; background:var(--accentSoft); color:var(--ink); white-space:nowrap; }
+.rkCap.full { background:var(--banner); color:var(--bannerInk); }
+.rkFull { margin:6px 0 0; }
+.rkProjects { display:flex; flex-wrap:wrap; gap:6px; align-items:center; margin:8px 0 2px; padding-top:8px; border-top:1px dashed var(--line); }
+.rkProjHead { width:100%; font-size:12px; font-weight:700; color:var(--muted); }
+.rkProj { display:inline-flex; align-items:center; gap:6px; max-width:100%; border:1px solid var(--border); background:var(--surface); color:var(--ink); border-radius:10px; padding:6px 10px; font:inherit; font-size:13px; cursor:pointer; text-align:left; }
+.rkProj.done { opacity:.7; }
+.rkProj .rkProjName { min-width:0; overflow-wrap:anywhere; }
+.rkProj small { color:var(--muted); font-size:11.5px; white-space:nowrap; }
+.rkIdeas, .rkCarry { display:flex; flex-wrap:wrap; gap:6px; align-items:center; margin:8px 0 4px; }
+.rkIdeas .hint, .rkCarry .hint { width:100%; margin:0; }
+.rkPlanNext { display:block; width:100%; text-align:left; font:inherit; color:var(--bannerInk); background:var(--banner); border:1px solid var(--bannerBorder); cursor:pointer; }
+.rkPlanHint { margin:4px 0 8px; }
+.leadRock { display:inline-block; max-width:100%; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; font-size:11.5px; color:var(--muted); }
+.leadRock.none { color:var(--bad); }
+.leadDeptChips { margin:4px 0 2px; }
+.lmLeague { margin-top:12px; }
+.lgTable { width:100%; border-collapse:collapse; font-size:13.5px; }
+.lgTable th, .lgTable td { padding:7px 6px; border-top:1px solid var(--line); text-align:left; vertical-align:top; }
+.lgTable thead th { border-top:0; font-size:12px; color:var(--muted); font-weight:700; }
+.lgTable td:nth-child(3), .lgTable td:nth-child(4), .lgTable th:nth-child(3), .lgTable th:nth-child(4) { text-align:right; white-space:nowrap; font-variant-numeric:tabular-nums; font-weight:700; }
+.lgTable td small { display:block; color:var(--muted); font-size:11.5px; }
+.lgTable tr.low td:nth-child(3), .lgTable tr.low td:nth-child(4) { color:var(--bad); }
+.lgTable tr.top td:nth-child(3), .lgTable tr.top td:nth-child(4) { color:var(--good); }
+.lgPos { width:28px; }

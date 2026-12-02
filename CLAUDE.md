@@ -1742,6 +1742,49 @@ week strip / input: two tabs.
   in the campus boards and the Advisory Board's room alike.
 - tests: test-lead-roles-ui, test-lead-meeting-ui, test-ministry-tools-ui, test-lead-board-page. Khmer §150.
 
+## Campus Leadership, restructured: Meeting · Rocks by department · projects under rocks (Dec 2026, Andrew)
+"The current navigation is cluttered and the way we do our meetings … follows the EOS framework and it conflicts our board kanban.
+In board, why is there board in the board tab … our leadership meetings are very monday … rocks — 3-4 quarterly goals per department
+(not ministry level yet). Scoreboard: fixed weekly/daily metrics tracked every quarter … Rocks change quarterly based on which
+scoreboard area needs improvement … 'start meeting' button needed on entry … Kanban boards kept, but projects scoped strictly to
+rocks." (This replaces what the two sections below say where they differ.)
+- **Tabs**: every role has Overview · **Meeting** · Rocks · My week · Structure · Finances (`LW_ROLES`; the key is still `board`,
+  the label `Meeting`). The Overview's board tile is "🧩 Meeting · n open issues" (`#lbBoardTile`).
+- **No tabs inside the tab** (`leadSectionHtml_`): Meeting opens on the meeting — Start, then its parts as rows (`lmHubHtml_`,
+  `#lmHub`, `.lmHubRow`, each saying where it stands): 📊 Scorecard · 🪨 Rocks · 🧩 Issues · 🔨 Projects · ☑️ To-dos · 📣 Headlines ·
+  🎤 Who leads each week · 📝 Notes · 🗂️ Past meetings. A part opens alone under "← Meeting" (`#lmHubBack` in the meeting,
+  `#leadBack` for the board, the rota and the notes). Rows carry the old attributes — `data-lmsec` for the meeting's parts,
+  `data-leadtab="board|tues|notes"` (+ `data-lmfilter="agenda|project"`) for the rest — so `lmT_().sec` (null = the hub) and
+  `S.leadTab` (default `meet`) are still the state. The Advisory Board's room gets the same, without Projects and the rota.
+- **Monday**: `meetDay_` (api.js), `lmDay_` / `leadMeetDay_` default to 1. A board that never chose a day had its rota on
+  Tuesdays: `leadTuesMonday_` moves each one still to come to that week's Monday on read (unless the Monday has one); the next write
+  keeps it. The "Tuesday" labels already followed the day.
+- **The Kanban, split**: **Issues** are the cards that aren't projects and aren't finished (`lmIssues_` — the meeting ranks and
+  solves them; new ones still land in the first column). **Projects** belong to a rock: a card keeps `rockId` (`cleanLeadCard_`),
+  and a NEW project with none is refused (`need_rock`; an old one keeps working; not in the board room; the meeting's own to-do
+  card is exempt — `todoCard: true` from `leadMeetTodo`, and it is never listed as a project). The card form is Issue | Project, a
+  project picks its rock (this quarter's or next, by department, `data-lf="rockId"`); a project card shows its rock (`.leadRock`).
+  The board's filters are Issues · Projects · Mine · All (default Issues); Projects adds department chips (`[data-leaddept]`, by
+  the rock's department).
+- **Rocks by department** (Rocks tab and the meeting's Rocks part, `rkDeptGroupsHtml_`): leadership's own (by person, as before),
+  then each department's — **four at most a quarter** (`ROCK_DEPT_MAX`: `rockSave_` answers `dept_full`, a finished one still
+  counts; not for Campus Leadership's own, ministries' rocks, YWAM GP's or the board room). **The leadership team writes any
+  department's own rocks on its campus** (`canWriteRock_` / `rkCanWrite_`: Campus Leadership + ministry ''). Each department card
+  says "n of 4", and each rock lists its projects (`rkProjectsHtml_`, `[data-rkproj]`) with ＋ Project (`[data-rkprojadd]`), which
+  open the card on the projects board (`rkOpenProject_`; "← Rocks" comes back, `S.leadBack`). The Rocks tab loads the meeting
+  (`lmLoad_`) for its scorecard and board.
+- **Rocks come from the scorecard**: a rock may name the scorecard number it moves (`scoreId`, kept by `rockSave_`; the form's
+  `rkScorePickHtml_`, shown on the rock as 📊). Adding a department's rock offers ideas (`rkSuggest_`, `[data-rksug]`): the
+  scorecard's numbers off track last week, and that department's ministries behind on their goals (from the league table).
+- **The quarter's end**: in a quarter's last three weeks the Rocks tab leads with "Qn ends in n weeks — plan Qn+1's rocks"
+  (`#rkPlanNext`); on Next, each department offers this quarter's unfinished rocks to carry over with a tap (`[data-rkcarry]`, a
+  new rock in the next quarter, its `scoreId` kept).
+- **The league table** (`lmLeagueHtml_`, `#lmLeague`, under the meeting's Scorecard, `lgRows_`): every ministry on the campus with
+  weekly goals (`sbdGoals_`) or quarter goals (`qgoals`) — last week's goals hit and the quarter's goals on pace, ranked, 🥇🥈🥉,
+  "n more ministries have no goals yet". The scorecard's own numbers stay the same quarter to quarter.
+- tests: test-lead-meeting, test-lead-board, test-rocks (server); test-lead-meeting-ui, test-lead-board-page, test-lead-roles-ui,
+  test-rocks-ui, test-board-room-ui (pages). Khmer §173.
+
 ## The leadership meeting (teams/27-meeting.js, Nov 2026, Uriah)
 "We want to move more to an EOS-style leadership meeting, and still use our Kanban board … we need a little more training
 to do the meeting well … who's going to lead the Tuesday morning leadership meeting, topics and all that … where everyone is

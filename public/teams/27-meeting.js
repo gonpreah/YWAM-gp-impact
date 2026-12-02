@@ -54,15 +54,17 @@ var LM_GUIDE=[
   'To solve an issue: say the real issue in one sentence, let everyone speak once, then decide and write down who does what.'
 ];
 function lmM_(){ return S.meet; }
-function lmT_(){ return S.mt || (S.mt={ sec:'score', d:{}, rockQ:'now' }); }
-function lmDay_(){ var n=S.lead && Number(S.lead.meetDay); return (S.lead && S.lead.meetDay!=null && n>=0 && n<=6) ? n : 2; }
+function lmT_(){ return S.mt || (S.mt={ sec:null, d:{}, rockQ:'now' }); }
+function lmDay_(){ var n=S.lead && Number(S.lead.meetDay); return (S.lead && S.lead.meetDay!=null && n>=0 && n<=6) ? n : 1; }   // Monday unless changed (Dec 2026)
 function lmDayName_(){ return t(LM_DAYS[lmDay_()]); }
 function lmNextDate_(){ return leadTuesdays_(1)[0]; }
 function lmWho_(p){ return p ? (p.id ? (staffName_(p.id) || '') : (p.name||'')) : ''; }
 function lmFirst_(id){ return id ? firstName_(staffName_(id) || '') : ''; }
 function lmTeam_(){ return leadOwnerOptions_().map(function(p){ return { id:p.id, name:p.name, sub:'', first:true, group:'' }; }); }
 function lmFirstCol_(){ var c=leadCols_()[0]; return c ? c.id : ''; }
-function lmIssues_(){ var col=lmFirstCol_(); return ((S.lead && S.lead.cards) || []).filter(function(c){ return c.col===col && col!==leadDoneId_(); }); }
+/* the issues: every card that isn't a project and isn't finished (Dec 2026 — projects live under their rocks) */
+function lmIssues_(){ var done=leadDoneId_(); return ((S.lead && S.lead.cards) || []).filter(function(c){ return c.type!=='project' && c.col!==done; }); }
+function lmProjects_(){ var done=leadDoneId_(), tc=S.meet && S.meet.todoCard; return ((S.lead && S.lead.cards) || []).filter(function(c){ return c.type==='project' && c.col!==done && c.id!==tc; }); }   // the meeting's own to-do card is not a project
 function lmNum_(v){ if(v==null || v==='') return '—'; var n=Number(v); return Math.abs(n)>=1000 ? Math.round(n).toLocaleString('en-US') : String(Math.round(n*100)/100); }
 /* is this number where it should be? null when there is no number or no goal to hold it against */
 function lmOn_(m, v){ if(v==null || m.goal==null) return null; return m.dir==='lte' ? v<=m.goal : v>=m.goal; }
@@ -151,6 +153,9 @@ function leadMeetHtml_(){
   if(!M) return h+'<div class="card"><p class="sub" style="margin:0">'+esc(S.meetErr || t('Loading…'))+'</p>'+(S.meetErr ? '<button class="btn ghost" id="lmRetry">'+esc(t('Try again'))+'</button>' : '')+'</div></div>';
   if(!S.lead) return h+'<div class="card"><p class="sub" style="margin:0">'+esc(S.leadErr || t('Loading…'))+'</p></div></div>';
   if(M.run) return h+lmRunHtml_()+lmFineHtml_()+'</div>';
+  var SECS={ score:[t('Scorecard'), lmScoreHtml_], rocks:[t('Rocks'), lmRocksHtml_], headlines:[t('Headlines'), lmHeadsHtml_], todos:[t('To-dos'), lmTodosHtml_], past:[t('Past meetings'), lmPastHtml_] };
+  if(T.sec && SECS[T.sec]) return h+'<div class="lmBackRow"><button class="linkbtn lmBack" id="lmHubBack">← '+esc(brOn_() ? t('Board meeting') : t('Meeting'))+'</button><b>'+esc(SECS[T.sec][0])+'</b></div>'+
+    (T.sec==='rocks' ? lmRocksHtml_(false) : SECS[T.sec][1]())+lmFineHtml_()+'</div>';
   var next=lmNextDate_(), tr=leadTuesFor_(next), who=leadTuesWho_(tr && tr.facilitator), total=LM_PARTS.reduce(function(a,k){ return a+(Number(M.minutes[k])||0); },0);
   /* the Advisory Board's room: its meeting has no weekly day or rota — whoever starts it leads, and can hand that on */
   h+='<div class="card lmHead">'+(brOn_() ? '<div class="lmNextLine"><b>🛡️ '+esc(t('Board meeting'))+'</b></div><div class="lmLedBy">🎤 '+esc(t('Whoever starts the meeting leads it.'))+'</div>'
@@ -162,12 +167,28 @@ function leadMeetHtml_(){
   if(T.set) h+=lmSettingsHtml_();
   h+=lmGuideHtml_();
   h+='<div class="card lmQuick"><label class="f" style="margin-top:0">🧩 '+esc(t('Something in the way? Add it to the issues list'))+'</label><div class="lmAddRow">'+lmIn_('issue', t('An issue, a question, an idea…'), 160, ' id="lmIssueText"')+
-    '<button class="btn small" id="lmIssueAdd">'+esc(t('Add'))+'</button></div><div class="hint" style="margin:6px 0 0">'+esc(gpT('{n} on the issues list — the first column of the board.',{n:lmIssues_().length}))+'</div></div>';
-  var secs=[['score','📊',t('Scorecard')],['rocks','🪨',t('Rocks')],['headlines','📣',t('Headlines')],['todos','☑️',t('To-dos')],['past','🗂️',t('Past meetings')]];
-  var sec=secs.some(function(x){ return x[0]===T.sec; }) ? T.sec : 'score';
-  h+='<div class="lmSecs" role="tablist">'+secs.map(function(x){ return '<button class="lmSec'+(sec===x[0]?' on':'')+'" role="tab" data-lmsec="'+x[0]+'"><span aria-hidden="true">'+x[1]+'</span> '+esc(x[2])+'</button>'; }).join('')+'</div>';
-  h+= sec==='rocks' ? lmRocksHtml_(false) : sec==='headlines' ? lmHeadsHtml_() : sec==='todos' ? lmTodosHtml_() : sec==='past' ? lmPastHtml_() : lmScoreHtml_();
+    '<button class="btn small" id="lmIssueAdd">'+esc(t('Add'))+'</button></div></div>';
+  h+=lmHubHtml_();
   return h+lmFineHtml_()+'</div>';
+}
+/* The meeting's parts, one row each (Dec 2026): what each holds in a word, a tap opens it, "← Meeting" comes back */
+function lmHubHtml_(){
+  var M=lmM_(), br=brOn_(), wks=M.weeks||[], w1=wks[1]||wks[0], on=0, has=0;
+  (M.score||[]).forEach(function(m){ var o=lmOn_(m, m.vals && w1 ? m.vals[w1.key] : null); if(o!=null){ has++; if(o) on++; } });
+  var Q=rkQ_('now'), rocks=br ? lmRocks_('now') : rocksAll_().filter(function(r){ return r.campus===S.me.campus && !r.ministry && r.year===Q.year && r.q===Q.q; });
+  var tw=lmTodoWeek_(), next=lmNextDate_(), tr=br ? null : leadTuesFor_(next), lg=br ? [] : lgRows_(S.me.campus);
+  var row=function(attrs, icon, name, say){ return '<button class="lmHubRow" '+attrs+'><span class="lmHubIcon" aria-hidden="true">'+icon+'</span><span class="lmHubName">'+esc(name)+'</span><span class="lmHubSay">'+esc(say)+'</span><span class="lmHubGo" aria-hidden="true">›</span></button>'; };
+  var h='<div class="card lmHub" id="lmHub">';
+  h+=row('data-lmsec="score"', '📊', t('Scorecard'), (M.score||[]).length ? gpT('{d} of {n} on track last week',{d:on, n:has||M.score.length})+(lg.length ? ' · '+gpT('{n} ministries in the league',{n:lg.length}) : '') : t('No numbers yet'));
+  h+=row('data-lmsec="rocks"', '🪨', t('Rocks'), rocks.length ? gpT('{d} of {n} on track',{d:rkOnTrack_(rocks), n:rocks.length}) : t('None set yet'));
+  h+=row('data-leadtab="board" data-lmfilter="agenda"', '🧩', t('Issues'), gpT('{n} open',{n:lmIssues_().length}));
+  if(!br) h+=row('data-leadtab="board" data-lmfilter="project"', '🔨', t('Projects'), gpT('{n} under way',{n:lmProjects_().length}));
+  h+=row('data-lmsec="todos"', '☑️', t('To-dos'), tw.total ? gpT('{d} of {n} done since last time',{d:tw.done, n:tw.total}) : t('Nothing due'));
+  h+=row('data-lmsec="headlines"', '📣', t('Headlines'), (M.headlines||[]).length ? gpT('{n} this week',{n:M.headlines.length}) : t('None yet'));
+  if(!br) h+=row('data-leadtab="tues"', '🎤', t('Who leads each week'), leadTuesWho_(tr && tr.facilitator) || t('Nobody yet'));
+  h+=row('data-leadtab="notes"', '📝', t('Notes'), '');
+  h+=row('data-lmsec="past"', '🗂️', t('Past meetings'), (M.past||[]).length ? String(M.past.length) : t('None yet'));
+  return h+'</div>';
 }
 function lmFineHtml_(){ return '<p class="hint lmFine" id="lmFine">'+esc(t('This follows the widely used “Level 10” weekly meeting format. YWAM GP is not affiliated with or endorsed by EOS Worldwide.'))+'</p>'; }
 function lmGuideHtml_(){
@@ -206,13 +227,14 @@ function lmScoreRowHtml_(m, meeting){
 }
 function lmScoreHtml_(meeting){
   var M=lmM_(), T=lmT_(), h='<div id="lmScore">';
-  if(!meeting) h+='<p class="sub">'+esc(t('Five to fifteen numbers you can count every week. Each has one owner and a goal. Thirteen weeks, the newest first.'))+'</p>';
+  if(!meeting) h+='<p class="sub">'+esc(t('Five to fifteen numbers you can count every week — the same ones every quarter. Each has one owner and a goal. Thirteen weeks, the newest first.'))+'</p>';
   if(!M.score.length) h+='<div class="card"><p class="sub" style="margin:0">'+esc(t('No numbers on the scorecard yet.'))+'</p></div>';
   M.score.forEach(function(m){ h+=(T.scoreForm && T.scoreForm.id===m.id && !meeting) ? lmScoreFormHtml_() : lmScoreRowHtml_(m, meeting); });
   if(!meeting){
     if(T.scoreForm && !T.scoreForm.id) h+=lmScoreFormHtml_();
     else if(M.score.length<15) h+='<button class="btn ghost" id="lmScoreAdd">＋ '+esc(t('Add a number'))+'</button>';
   }
+  if(!brOn_()) h+=lmLeagueHtml_();   // every ministry with goals, ranked (teams/28-rocks.js)
   return h+'</div>';
 }
 function lmScoreFormHtml_(){
@@ -259,8 +281,9 @@ function lmRocksHtml_(meeting){
   });
   if(!meeting){
     if(T.rockForm && !T.rockForm.id) h+=lmRockFormHtml_();
-    else h+='<button class="btn ghost" id="lmRockAdd">＋ '+esc(t('Add a rock'))+'</button>';
+    else h+='<button class="btn ghost" id="lmRockAdd">＋ '+esc(t('Add a leadership rock'))+'</button>';
   }
+  if(!brOn_()) h+=rkDeptGroupsHtml_(S.me.campus, which, { meeting:meeting });   // each department's rocks, with their projects (teams/28-rocks.js)
   return h+'</div>';
 }
 function lmRockFormHtml_(){
@@ -269,6 +292,7 @@ function lmRockFormHtml_(){
     '<label class="f">'+esc(t('Whose is it?'))+'</label>'+ppickHtml_({ key:'lmro', people:lmTeam_(), chosen:f.owner ? [f.owner] : [], multi:false, open:true, placeholder:t('Type a name — or leave empty for the whole team'),
       onPick:function(id){ lmT_().rockForm.owner=id; render(); }, onRemove:function(){ lmT_().rockForm.owner=''; render(); } })+
     (f.owner ? '' : '<p class="hint" style="margin:4px 0 0">🤝 '+esc(t('Nobody picked: it is the whole team’s rock.'))+'</p>')+
+    rkScorePickHtml_('data-lmrf="scoreId"', f.scoreId)+
     '<label class="f">'+esc(t('A short note (optional)'))+'</label><input type="text" data-lmrf="note" maxlength="300" value="'+esc(f.note||'')+'" placeholder="'+esc(t('What done looks like, or where it stands'))+'">'+
     '<div class="btnRow" style="margin-top:10px"><button class="btn" id="lmRockSave">'+esc(t('Save'))+'</button><button class="btn ghost" id="lmRockCancel">'+esc(t('Cancel'))+'</button></div>';
   if(f.id) h+='<button class="linkbtn teamDelete" id="lmRockDel">'+esc(t('Delete this rock'))+'</button>';
@@ -476,9 +500,11 @@ function bindMeeting_(){
     lmDrop_(gpT('Scorecard: {name}',{name:m.name}), lmGoalText_(m)+' · '+gpT('W{n}',{n:w.week})+': '+lmNum_(v)); });
   /* rocks */
   on('[data-lmrq]', function(b){ T.rockQ=b.getAttribute('data-lmrq'); T.rockForm=null; render(); });
-  id('lmRockAdd', function(){ var Q=lmQ_(T.rockQ); T.rockForm={ id:'', title:'', owner:'', note:'', status:'on', year:Q.year, q:Q.q }; render(); });
+  id('lmRockAdd', function(){ var Q=lmQ_(T.rockQ); T.rockForm={ id:'', title:'', owner:'', note:'', scoreId:'', status:'on', year:Q.year, q:Q.q }; render(); });
+  id('lmHubBack', function(){ T.sec=null; T.scoreForm=null; T.rockForm=null; render(); window.scrollTo(0,0); });
+  if(!brOn_() && root.querySelector('[data-rock],[data-rkadd],[data-rkproj],[data-rkprojadd],[data-rkcarry]')) bindRocks_();   // the departments' rocks are the Rocks tab's own
   var rockOf=function(rid){ return (M.rocks||[]).filter(function(x){ return x.id===rid; })[0]; };
-  on('[data-lmrockedit]', function(b){ var r=rockOf(b.getAttribute('data-lmrockedit')); if(r){ T.rockForm={ id:r.id, title:r.title, owner:r.owner||'', okrId:r.okrId||'', note:r.note||'', status:r.status, year:r.year, q:r.q }; render(); } });
+  on('[data-lmrockedit]', function(b){ var r=rockOf(b.getAttribute('data-lmrockedit')); if(r){ T.rockForm={ id:r.id, title:r.title, owner:r.owner||'', okrId:r.okrId||'', scoreId:r.scoreId||'', note:r.note||'', status:r.status, year:r.year, q:r.q }; render(); } });
   root.querySelectorAll('[data-lmrf]').forEach(function(el){ var k=el.getAttribute('data-lmrf'); var set=function(){ if(T.rockForm) T.rockForm[k]=el.value; }; if(el.tagName==='SELECT') el.onchange=set; else el.oninput=set; });
   id('lmRockCancel', function(){ T.rockForm=null; render(); });
   id('lmRockSave', function(){ var f=T.rockForm; if(!String(f.title||'').trim()){ showMsg(t('Give it a name first.')); return; } lmCall_('saveLeadRock',[f], function(){ T.rockForm=null; showMsg(t('Saved')); }); });
