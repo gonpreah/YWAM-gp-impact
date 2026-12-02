@@ -8042,6 +8042,14 @@ function teamEntryRows_(trips) {
    the team enters on the portal (portalSaveTeamNumbers) and staff can edit
    in the Teams Database as ever. Deleting it there keeps it deleted. */
 function teamAnswers_(c) { return (c && c.portal && ((c.portal.form && c.portal.form.answers) || c.portal.draft)) || {}; }
+function teamCountFloor_(t, c, a) {
+  const ppl = teamPeople_(c), num = function (v) { const n = Number(v); return v === null || v === undefined || v === '' || !isFinite(n) ? null : n; };
+  const m = ppl.filter(function (p) { return p.sex === 'm'; }).length, f = ppl.filter(function (p) { return p.sex === 'f'; }).length;
+  if (num(t.males) !== null || m) t.males = Math.max(num(t.males) || 0, m);
+  if (num(t.females) !== null || f) t.females = Math.max(num(t.females) || 0, f);
+  if (num(a.size) === null && ppl.length < 2 && num(t.males) === null && num(t.females) === null) return;   // nothing said yet: leave "Head count not in yet"
+  t.size = Math.max(num(t.size) || 0, (num(t.males) || 0) + (num(t.females) || 0), ppl.length);
+}
 function tripFromApp_(c, prev) {
   const a = teamAnswers_(c);
   const it = Array.isArray(a.itinerary) ? a.itinerary : [];
@@ -8064,6 +8072,11 @@ function tripFromApp_(c, prev) {
     focus: cut(a.focus, 200) || (prev && prev.focus) || '',
     status: c.archived && !c.archived.left ? 'cancelled' : (prev && prev.status === 'cancelled' && c.archived && c.archived.left ? 'active' : (prev && prev.status) || 'active')
   });
+  /* The head count includes the leaders (Dec 2026, Andrew: "check that the number of people on the team is including team
+     leaders as well … for better clarity when booking beds"): "How many people in total?" was read by some leaders as the members
+     only. So the team's size is never fewer than the men and women it gave, nor than the people it has listed — the leader, each
+     co-leader and every member (teamPeople_) — and the men / women never fewer than those listed as men / women. */
+  teamCountFloor_(merged, c, a);
   const rec = cleanTrip_(merged, c.campus || PORTAL_DEFAULT_CAMPUS);
   if (!rec) return null;
   rec.candidateId = c.id;
@@ -8666,6 +8679,10 @@ async function hospStayStatus(username, pin, id, status) {
    request until a booking points at it. */
 /* Everyone a team's leader has listed on the portal: the leader, co-leaders
    and the members — [{name, sex:'m'|'f'|''}]. */
+function teamLeadersN_(c) {
+  const a = teamAnswers_(c);
+  return 1 + (Array.isArray(a.coLeaders) ? a.coLeaders.filter(function (p) { return p && String(p.name || '').trim(); }).length : 0);
+}
 function teamPeople_(c) {
   if (!c) return [];
   const a = teamAnswers_(c), out = [], seen = {};
@@ -8711,7 +8728,9 @@ async function hospRequests_(campus, bookings) {
       couples: t.couples == null ? null : t.couples,
       pending: !!(t.candidateId && pend[t.candidateId]), portalStage: (t.candidateId && pend[t.candidateId]) || '',
       candidateId: t.candidateId || '', bookingId: booked[t.id] || '',
-      people: teamPeople_(t.candidateId && byCand[t.candidateId])
+      people: teamPeople_(t.candidateId && byCand[t.candidateId]),
+      leaders: t.candidateId && byCand[t.candidateId] ? teamLeadersN_(byCand[t.candidateId]) : 0,   // the leader and co-leaders, counted in the size
+      said: t.candidateId && byCand[t.candidateId] ? (function (v) { const n = Number(v); return v === '' || v == null || !isFinite(n) ? null : n; })(teamAnswers_(byCand[t.candidateId]).size) : null   // what the application said in total
     };
   }).concat(gone, (await schoolGroups_(campus, Object.keys(byCand).map(function (id) { return byCand[id]; }))).filter(function (g) {
     return g.school.to >= today && (g.accepted.length || g.applied || bookedSchool[g.school.id]);
@@ -9672,6 +9691,7 @@ async function portalSaveTeamMembers(username, pin, members) {
   teamAutoStage_(a.cand, a.s.id);
   a.cand.updated = new Date().toISOString(); a.cand.updatedBy = a.s.id;
   await writeJSON('candidates', a.rows);
+  try { await syncTeamTrip_(a.cand, a.s.id); } catch (e) { console.error('members: trip', e); }   // the head count follows the people listed (teamCountFloor_)
   return portalBoot(username, pin);
 }
 

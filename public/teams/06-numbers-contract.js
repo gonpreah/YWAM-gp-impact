@@ -1704,7 +1704,7 @@ function hospDaily_(list, start, end, skip){
   });
   return out;
 }
-function hospReqNeed_(q){ var n=Number(q.size)||0; var mf=(Number(q.males)||0)+(Number(q.females)||0); return Math.max(n, mf); }
+function hospReqNeed_(q){ var n=Number(q.size)||0; var mf=(Number(q.males)||0)+(Number(q.females)||0); return Math.max(n, mf, q.schoolId || q.stayId ? 0 : (q.people||[]).length); }   // a team: never fewer than its leaders and the names it listed (Dec 2026)
 // the team requests nobody has booked yet, as bookings-to-be (for "if they all come")
 /* teams cancelled or deleted with beds still booked for them */
 function hospGoneReqs_(H){ return (H.requests||[]).filter(function(q){ return q.cancelled; }); }
@@ -1886,6 +1886,18 @@ function bindHospNews_(){
   }; });
   var o=document.getElementById('hospNewsOpen'); if(o) o.onclick=function(){ gpTap(); S.view='hosp'; S.hospTab='dash'; render(); };
 }
+/* A team's head count, said so nobody wonders whether the leaders are in it (Dec 2026, Andrew: "check that the number of people
+   on the team is including team leaders … for better clarity when booking beds"): the beds to book (hospReqNeed_), "leaders
+   included", the men and women, who leads it and how many names they listed — and when the application's own total was lower
+   than the leaders and names listed, it says so, and which number the beds follow. */
+function hospTeamCountHtml_(q){
+  var need=hospReqNeed_(q), ppl=q.people||[], lead=Number(q.leaders)||0;
+  var h='<div class="rowSub hospCount" data-hospcount="'+need+'">👥 <b>'+esc(need ? gpT('{n} people, leaders included',{n:need}) : t('Head count not in yet'))+'</b>'+
+    (q.males!=null && q.males!=='' ? ' · '+esc(q.males+' '+t('men')) : '')+(q.females!=null && q.females!=='' ? ' · '+esc(q.females+' '+t('women')) : '')+'</div>';
+  if(lead) h+='<div class="rowSub" data-hospleaders>👑 '+esc(lead>1 ? gpT('The leader and {n} co-leaders',{n:lead-1}) : t('The leader'))+(ppl.length ? ' · '+esc(gpT('{n} names listed',{n:ppl.length})) : '')+'</div>';
+  if(q.said!=null && q.said<need) h+='<div class="rowSub hospChangeWarn" data-hospsaid>⚠️ '+esc(gpT('Their application says {said} in total — with the leaders and the names listed it is {n}. Book {n} beds, or check with them.',{said:q.said, n:need}))+'</div>';
+  return h;
+}
 function hospReqCardHtml_(H, q){
   if(q.cancelled) return '<div class="card slim hospReq hospGone" data-hospreq="'+esc(q.tripId)+'"><div class="rowName"><b>'+esc(q.name)+'</b> <span class="teamStat hospFit no" data-cancelled>✕ '+esc(q.cancelled==='deleted' ? t('Deleted') : t('Cancelled'))+'</span></div>'+
     '<div class="rowSub">📅 '+esc(hospRange_(q))+(q.count?' · 🛏 '+esc(gpT('{n} beds still booked',{n:q.count})):'')+'</div>'+
@@ -1910,7 +1922,8 @@ function hospReqCardHtml_(H, q){
       q.people.map(function(p){ return esc(p.name)+(p.sex?' '+(p.sex==='m'?'♂':'♀'):'')+(p.arrive?' · '+esc(hospDate_(p.arrive)):'')+(p.here?' · '+esc(t('here')):''); }).join('<br>')+'</div></details>';
     var sh=hospSchoolShort_(q);
     if(sh) h+='<div class="rowSub hospChangeWarn" data-schoolshort>⚠️ '+esc(gpT('{n} more students than beds booked ({b} booked)',{n:sh, b:q.booked}))+'</div>';
-  } else h+='<div class="rowSub">👥 '+esc(teamPeopleLine_(q))+'</div>';
+  } else if(q.stayId) h+='<div class="rowSub">👥 '+esc(teamPeopleLine_(q))+'</div>';
+  else h+=hospTeamCountHtml_(q);   // a team: how many, leaders included, and where the number comes from (Dec 2026)
   if(q.stayId && (q.phone || q.email)) h+='<div class="rowSub">'+(q.phone?'📞 <a href="tel:'+esc(q.phone.replace(/[^\d+]/g,''))+'">'+esc(q.phone)+'</a>':'')+(q.phone && q.email?' · ':'')+(q.email?'✉️ <a href="mailto:'+esc(q.email)+'">'+esc(q.email)+'</a>':'')+'</div>';
   if(q.stayId && q.notes) h+='<div class="rowSub" style="white-space:pre-line">📝 '+esc(q.notes)+'</div>';
   h+='<div class="teamStats">'+(q.bookingId ? '<span class="teamStat hospFit ok" data-booked>✓ '+esc(t('Booked'))+'</span>' : hospFitChip_(f, need))+'</div>';

@@ -57,6 +57,7 @@ const SERVER = [
   'test-admin-race.mjs', // two admin writes to the same staff record at once don't let one silently undo the other
   'test-ministry-leader.mjs', // ministry leaders (admin-assigned) own the metric list; personal numbers; renaming a custom metric moves its history
   'test-leadership-rename.mjs', // Base Leadership → Campus Leadership (and its director row → Campus Director): old-name rows read back new, old-name accounts keep every right
+  'test-team-count.mjs', // a team's head count includes its leader and co-leaders: the question says so, the Teams Database never counts fewer than the people listed, SR Hospitality's request says where the number comes from
   'test-outreach.mjs', // Outreach Teams: who reads and writes the ministries directory and the teams' schedules, repeating visits (the page and the server lay them on the same days), publishing onto the team's portal, the Calendar's visits
   'test-team-trips.mjs', // Outreach Teams: one record per team (seeded from the Lovable hub), campus-bound add/edit/delete, teams become weekly rows in the week they leave and replace hand-logged ones
   'test-hospitality.mjs', // SR Hospitality: Hospitality ministry + admins only; buildings, rooms, beds; bookings cleaned, no bed in two bookings a night, maintenance beds out; upcoming Teams Database teams are bed requests until booked; bed board moves / swaps / placing / taking off

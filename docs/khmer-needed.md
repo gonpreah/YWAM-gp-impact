@@ -8121,3 +8121,15 @@ Outreach Teams' tools (Our tools → 📅 Outreach schedules, 📇 Ministries & 
 | We plan your days with our ministries. Your schedule shows here once it is ready. | យើងរៀបចំថ្ងៃរបស់អ្នកជាមួយកិច្ចការបម្រើរបស់យើង។ កាលវិភាគរបស់អ្នកនឹងបង្ហាញនៅទីនេះ នៅពេលវារួចរាល់។ |
 | Plan each team’s days with the ministries | រៀបចំថ្ងៃរបស់ក្រុមនីមួយៗជាមួយកិច្ចការបម្រើ |
 | Who leads each ministry, where it is, who to call | អ្នកដឹកនាំកិច្ចការបម្រើនីមួយៗ ទីតាំង និងអ្នកដែលត្រូវទូរស័ព្ទទៅ |
+
+## 176. A team's head count, leaders included (Dec 2026)
+
+SR Hospitality's team requests: how many beds, leaders included, and where the number comes from. The portal's team form also asks "How many people in total, leaders included?" (its Khmer is in portal-forms-default.js).
+
+| English | Draft Khmer |
+|---|---|
+| {n} people, leaders included | {n} នាក់ រួមទាំងអ្នកដឹកនាំ |
+| The leader and {n} co-leaders | អ្នកដឹកនាំ និងអ្នកដឹកនាំរួម {n} នាក់ |
+| The leader | អ្នកដឹកនាំ |
+| {n} names listed | មានឈ្មោះ {n} ក្នុងបញ្ជី |
+| Their application says {said} in total — with the leaders and the names listed it is {n}. Book {n} beds, or check with them. | ពាក្យសុំរបស់ពួកគេនិយាយថាសរុប {said} នាក់ — រាប់ទាំងអ្នកដឹកនាំ និងឈ្មោះក្នុងបញ្ជី គឺ {n} នាក់។ កក់គ្រែ {n} ឬសាកសួរពួកគេ។ |

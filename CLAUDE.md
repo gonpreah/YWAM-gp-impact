@@ -950,6 +950,17 @@ show up here too), men/women reached, notes.
   new server test needs that line too.
 - `test-team-trips.mjs` (server) and `test-outreach-teams.mjs` (browser) cover it.
 
+## A team's head count includes its leaders (Dec 2026, Andrew: "check that … the number of people on the team is including team leaders … for better clarity when booking beds")
+- The team form asks "How many people in total, leaders included?" (help: you, your co-leaders and every member), and the men /
+  women "leaders included" (portal-forms-default.js; an admin-edited stored copy keeps its own wording).
+- `teamCountFloor_` (in `tripFromApp_`): the Teams Database's size is never fewer than the men + women given, nor than the people
+  listed (`teamPeople_`: the leader, each co-leader, each member); men / women never fewer than those listed as such. A team that
+  has said nothing is left alone. `portalSaveTeamMembers` now syncs the trip, so listing people moves the count.
+- SR Hospitality's team request carries `said` (the application's own total) and `leaders`; the card (`hospTeamCountHtml_`,
+  `[data-hospcount]`) says "n people, leaders included", "The leader and n co-leaders · m names listed", and when `said` is lower,
+  a ⚠️ line saying which number the beds follow (`[data-hospsaid]`). `hospReqNeed_` counts the names listed for a team.
+- tests/test-team-count.mjs. Khmer §176.
+
 ## Outreach Teams: schedules for the teams, and the ministries directory (teams/36-outreach.js, Dec 2026, Andrew)
 "For the teams … a tools/resources tab … ministries with contacts and ministry leaders with location and a description … we create
 outreach schedules for teams on google calendar … it will also show which ministries are available for the teams, kinda like our
