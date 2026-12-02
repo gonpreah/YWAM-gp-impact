@@ -7196,7 +7196,7 @@ async function adminSetUpPush(username, pin) {
   const have = await pushKeys_();
   if (have) return { ok: true, ready: true, fromEnv: !!process.env.GP_VAPID_PUBLIC };
   const ecdh = crypto.createECDH('prime256v1'); ecdh.generateKeys();
-  await writeJSON('pushKeys', { pub: b64u_(ecdh.getPublicKey()), priv: b64u_(ecdh.getPrivateKey()),
+  await writeJSON('pushKeys', { pub: b64u_(ecdh.getPublicKey()), priv: b64u_((function (k) { return k.length < 32 ? Buffer.concat([Buffer.alloc(32 - k.length), k]) : k; })(ecdh.getPrivateKey())),   /* always 32 bytes: Node drops leading zero bytes (1 key in 256) */
     subject: admin.email ? 'mailto:' + admin.email : 'mailto:admin@gonpreah.org', at: new Date().toISOString(), by: admin.id });
   return { ok: true, ready: true, fromEnv: false };
 }
