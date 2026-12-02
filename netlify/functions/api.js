@@ -12415,7 +12415,7 @@ function teamSteps_(c) {
     intl && { id: 'invitation', done: past || hasDoc_(c, 'invitation') || !!visa.invitationSent || !!f.invitation, byDoc: hasDoc_(c, 'invitation') || !!visa.invitationSent, marked: !!f.invitation, mark: true, who: 'us', auto: true, group: 'visa' },
     intl && { id: 'evisa', done: past || hasDoc_(c, 'evisa') || !!f.evisa, byDoc: hasDoc_(c, 'evisa'), marked: !!f.evisa, mark: true, who: 'you', auto: true, group: 'visa' },
     { id: 'rooms', done: !!(c.portal && c.portal.rooms) || at('arrived'), who: 'us', auto: true, side: true },   // SR Hospitality booked their beds (syncTeamRooms_); any time, so never the current step
-    { id: 'outreach', done: !!(c.portal && c.portal.outreach), who: 'us', auto: true, side: true },   // Outreach Teams published their schedule (orSyncAll_); any time, never the current step
+    { id: 'outreach', done: !!(c.portal && c.portal.outreach) || at('arrived'), who: 'us', auto: true, side: true },   // Outreach Teams published their schedule (orSyncAll_); any time, never the current step
     { id: 'call2', done: !!f.call2 || at('practical'), who: 'us', tick: true },
     { id: 'practical', done: at('arrived'), who: 'you' },
     { id: 'arrived', done: at('arrived'), who: 'us', tick: true }
