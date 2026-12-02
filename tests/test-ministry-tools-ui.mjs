@@ -147,7 +147,8 @@ const txt = p => p.$eval('#main', e => e.innerText);
   ok('the Dashboard: Week · Quarter · Year, opening on the quarter, its tiles from what the tool filled', (await page.$$eval('[data-cafeper]', b => b.map(x => x.getAttribute('data-cafeper')).join())) === 'week,quarter,year' &&
     !!(await page.$('[data-cafeper="quarter"].on')) && /\b3\b/.test(await page.$eval('[data-cafetile="Cups Sold"]', e => e.innerText)) && /\b1\b/.test(await page.$eval('[data-cafetile="Events Hosted"]', e => e.innerText)) && (await page.$$('#cafeQBars .cafeBar')).length === 13);
   ok('… with the quarter as Q1–Q4 chips, the ones still to come shut', (await page.$$('[data-cafeq]')).length === 4 && !!(await page.$('[data-cafeq].blue')));
-  ok('… and no goals yet says so (a barista can’t set them)', /No goals set/.test(await page.$eval('#cafeGoals', e => e.innerText)) && !(await page.$('#cafeQgEdit')));
+  ok('… and no goals yet says so — the scoreboard waits for them (a barista can’t set them)', /No goals yet/.test(await page.$eval('#cafeGoals', e => e.innerText)) && !!(await page.$('#scbEmpty')) && !(await page.$('#cafeQgEdit')) && !(await page.$('#cafeQgStart')));
+  ok('… and what goals are, in a line', /what we aim for each quarter/.test(await page.$eval('#cafeGoalsWhat', e => e.textContent)));
   await page.click('[data-cafeper="week"]'); await page.waitForTimeout(300);
   ok('Week shows the numbers the tool fills in, and the Friday card for cups and income', /Cups sold\s*3/i.test(await txt(page)) && (await page.$$('.cafeBars:not(.cafeQBars) .cafeBar')).length === 7 && !!(await page.$('#cafeWkCups')) && !!(await page.$('#cafeWkIncome')));
   await page.screenshot({ path: OUT + '/cafe-week.png', fullPage: true });
@@ -194,6 +195,16 @@ const txt = p => p.$eval('#main', e => e.innerText);
   await page.screenshot({ path: OUT + '/cafe-dash-quarter.png', fullPage: true });
   await page.click('[data-cafeper="year"]'); await page.waitForTimeout(300);
   ok('Year: the year so far and a table of quarters', !!(await page.$('#cafeYear table')) && (await page.$$('#cafeYear thead th')).length === 6);
+  { const y0 = await page.evaluate(() => thisWeekYear()), yrs = await page.$$eval('[data-cafeyr]', b => b.map(x => Number(x.getAttribute('data-cafeyr'))));
+    ok('a year at a time: from 2024 to next year, this year marked', yrs[0] === 2024 && yrs[yrs.length - 1] === y0 + 1 && !!(await page.$(`[data-cafeyr="${y0}"].blue`)), yrs.join());
+    await page.click(`[data-cafeyr="${y0 + 1}"]`); await page.waitForTimeout(250);
+    ok('next year: not started, its quarters show the goals to aim for', !!(await page.$('#cafeYrNext')) && /🎯/.test(await page.$eval('#cafeYear tbody', e => e.textContent)));
+    await page.click('[data-cafeper="quarter"]'); await page.waitForTimeout(250);
+    ok('… and its quarter’s scoreboard waits for kick-off, Q1 to Q4 all open', /Kick-off/i.test(await page.$eval('#cafeGoals', e => e.textContent)) && (await page.$$('[data-cafeq]:not([disabled])')).length === 4);
+    await page.click(`[data-cafeyr="${y0 - 1}"]`); await page.waitForFunction(() => !!document.querySelector('#cafeGoals'), null, { timeout: 8000 }).catch(() => {});
+    ok('last year loads on its own and opens on its Q4, every quarter open', !!(await page.$('#cafeGoals')) && !!(await page.$('[data-cafeq="3"].blue')) && (await page.$$('[data-cafeq]:not([disabled])')).length === 4 && !(await page.$('#cafeYrNext')));
+    await page.click(`[data-cafeyr="${y0}"]`); await page.waitForTimeout(250);
+    await page.click('[data-cafeper="year"]'); await page.waitForTimeout(250); }
   await page.screenshot({ path: OUT + '/cafe-dash-year.png', fullPage: true });
   await page.click('.mmTabs [data-cafetab="today"]'); await page.waitForTimeout(300);
   await page.screenshot({ path: OUT + '/cafe-today.png', fullPage: true });

@@ -8169,3 +8169,75 @@ The portal's Metrics / team numbers card for a team leader, and the same weeks o
 | Week {n} saved — thank you! | បានរក្សាទុកសប្តាហ៍ទី {n} — សូមអរគុណ! |
 | That week hasn’t started yet. | សប្តាហ៍នោះមិនទាន់ចាប់ផ្តើមនៅឡើយ។ |
 | These add up the team’s weekly numbers ({n} weeks in). Change them week by week on the team’s record in the portal. | តួលេខទាំងនេះបូកបញ្ចូលលេខប្រចាំសប្តាហ៍របស់ក្រុម (បានបញ្ចូល {n} សប្តាហ៍)។ កែវាម្តងមួយសប្តាហ៍ នៅលើកំណត់ត្រារបស់ក្រុមក្នុងវិបផតថល។ |
+
+## 178. The leadership meeting: agenda items, the board, and Tuesday's staff meeting (Dec 2026)
+
+Campus Leadership → Meeting. The Kanban is now "the board" (ក្តារ) beside the meeting; everything the team talks about is an **agenda item** (as leadership always called them), with an optional small tag for what it is about (problem, event, finances…). At the end of the meeting the team plans the Tuesday staff meeting and copies a message for the leadership group chat — "Leads: {name}" etc. are lines of that message.
+
+| English | Draft Khmer |
+|---|---|
+| Agenda and projects | របៀបវារៈ និងគម្រោង |
+| What is it about? | វានិយាយអំពីអ្វី? |
+| Agenda items, projects, to-dos: what goes where? | របៀបវារៈ គម្រោង កិច្ចការត្រូវធ្វើ៖ អ្វីទៅកន្លែងណា? |
+| Already on the agenda. | មានក្នុងរបៀបវារៈរួចហើយ។ |
+| On the agenda. | បានដាក់ក្នុងរបៀបវារៈ។ |
+| Something to talk about? Add it to the agenda | មានអ្វីត្រូវនិយាយគ្នាទេ? បន្ថែមវាទៅក្នុងរបៀបវារៈ |
+| A problem, an event, a question… | បញ្ហា ព្រឹត្តិការណ៍ សំណួរ… |
+| {n} items | {n} ចំណុច |
+| Add it to the agenda | បន្ថែមទៅក្នុងរបៀបវារៈ |
+| Agenda items decided | ចំណុចរបៀបវារៈដែលបានសម្រេច |
+| Tuesday’s staff meeting | ការប្រជុំបុគ្គលិកថ្ងៃអង្គារ |
+| Copy for the group chat | ចម្លងសម្រាប់ក្រុមជជែក |
+| On the table | កំពុងពិភាក្សា |
+| What do we really need to decide? One sentence. | តើយើងពិតជាត្រូវសម្រេចអ្វី? មួយប្រយោគ។ |
+| What we need to decide is… | អ្វីដែលយើងត្រូវសម្រេចគឺ… |
+| Decided — write it on the card | បានសម្រេច — សរសេរវាលើកាត |
+| The agenda | របៀបវារៈ |
+| Nothing on the agenda yet. Add what we need to talk about. | មិនទាន់មានអ្វីក្នុងរបៀបវារៈនៅឡើយ។ បន្ថែមអ្វីដែលយើងត្រូវនិយាយគ្នា។ |
+| A project needs the team? Bring it in | គម្រោងមួយត្រូវការក្រុមទេ? យកវាចូលមក |
+| See the agenda on the board | មើលរបៀបវារៈនៅលើក្តារ |
+| Decided today · {n} | បានសម្រេចថ្ងៃនេះ · {n} |
+| Staff meeting | ការប្រជុំបុគ្គលិក |
+| Leads: {name} | ដឹកនាំ៖ {name} |
+| Translates: {name} | បកប្រែ៖ {name} |
+| Worship: {name} | ថ្វាយបង្គំ៖ {name} |
+| Plan Tuesday’s staff meeting | រៀបចំការប្រជុំបុគ្គលិកថ្ងៃអង្គារ |
+| Fill it in together, then copy it into the leadership group chat. What we tell our teams (above) goes in as the announcements. | បំពេញវាជាមួយគ្នា រួចចម្លងវាទៅក្នុងក្រុមជជែករបស់ក្រុមដឹកនាំ។ អ្វីដែលយើងប្រាប់ក្រុមរបស់យើង (ខាងលើ) ចូលជាសេចក្តីប្រកាស។ |
+| e.g. 8:00 am | ឧ. ម៉ោង ៨:០០ ព្រឹក |
+| A name | ឈ្មោះ |
+| Who translates | អ្នកណាបកប្រែ |
+| Who leads worship | អ្នកណាដឹកនាំការថ្វាយបង្គំ |
+| e.g. the main hall | ឧ. សាលធំ |
+| An agenda item | ចំណុចរបៀបវារៈមួយ |
+| The message | សារ |
+| Write the agenda item first. | សរសេរចំណុចរបៀបវារៈជាមុនសិន។ |
+| That is as many as it can hold. | វាពេញហើយ។ |
+| Problem | បញ្ហា |
+| Event | ព្រឹត្តិការណ៍ |
+| Anything we need to talk about or decide together: a problem, an event coming up, base finances, a school, staff, the structure. Add them any day of the week; at the meeting we pick the three that matter most. | អ្វីៗដែលយើងត្រូវនិយាយ ឬសម្រេចជាមួយគ្នា៖ បញ្ហា ព្រឹត្តិការណ៍ខាងមុខ ហិរញ្ញវត្ថុមូលដ្ឋាន សាលារៀន បុគ្គលិក រចនាសម្ព័ន្ធ។ បន្ថែមវានៅថ្ងៃណាក៏បានក្នុងសប្តាហ៍ — នៅពេលប្រជុំ យើងជ្រើសបីដែលសំខាន់បំផុត។ |
+| A piece of work with several steps that moves one of our rocks forward. It lives on the board under its rock. When it needs the team, bring it to the meeting as an agenda item. | ការងារមួយដែលមានជំហានច្រើន ដែលជំរុញថ្មធំមួយរបស់យើងទៅមុខ។ វានៅលើក្តារក្រោមថ្មធំរបស់វា។ ពេលវាត្រូវការក្រុម យកវាមកកិច្ចប្រជុំជាចំណុចរបៀបវារៈ។ |
+| One thing, one person, done within a week. They come out of the meeting. | មួយកិច្ចការ មនុស្សម្នាក់ ធ្វើរួចក្នុងមួយសប្តាហ៍។ វាចេញមកពីកិច្ចប្រជុំ។ |
+| The three or four things each department must get done this quarter. | រឿងបី ឬបួនដែលនាយកដ្ឋាននីមួយៗត្រូវធ្វើឲ្យរួចក្នុងត្រីមាសនេះ។ |
+| The numbers we read every week. One off track becomes an agenda item. | តួលេខដែលយើងអានរៀងរាល់សប្តាហ៍។ តួលេខណាមិនដើរតាមគោលដៅ ក្លាយជាចំណុចរបៀបវារៈ។ |
+| No reasons needed. Not done: carry it on a week, or add it to the agenda. | មិនចាំបាច់ពន្យល់មូលហេតុទេ។ មិនទាន់រួច៖ ពន្យារវាមួយសប្តាហ៍ ឬបន្ថែមវាទៅក្នុងរបៀបវារៈ។ |
+| Pick the three agenda items that matter most. Then one at a time: say what we really need to decide, talk it through, decide. | ជ្រើសចំណុចរបៀបវារៈបីដែលសំខាន់បំផុត។ បន្ទាប់មកម្តងមួយ៖ និយាយថាយើងពិតជាត្រូវសម្រេចអ្វី ពិភាក្សា ហើយសម្រេច។ |
+| Don’t start at the top of the list, and don’t work on three at once. One item, one decision, then the next. | កុំចាប់ផ្តើមពីខាងលើបញ្ជី ហើយកុំធ្វើបីក្នុងពេលតែមួយ។ មួយចំណុច មួយការសម្រេច បន្ទាប់មកចំណុចបន្ទាប់។ |
+
+## 179. The Cafe's scoreboard and years, and what "Our plan" is (Dec 2026)
+
+The Cafe's Dashboard: a year at a time (2024 to next year), the scoreboard always shown with a way to set the goals, and a line saying what goals are. "Our plan" on every ministry page gets one line saying what Rocks, Tasks and the Scorecard are. "Home" and "away" are the football scoreboard's two sides.
+
+| English | Draft Khmer |
+|---|---|
+| Scoreboard · Q{q} {year} | តារាងពិន្ទុ · ត្រីមាសទី {q} {year} |
+| How many to aim for in each quarter (13 weeks). The same goals count for every quarter, this year and next, until you change them. Leave a box empty for no goal. | ចំនួនដែលត្រូវតម្រង់ក្នុងត្រីមាសនីមួយៗ (១៣ សប្តាហ៍)។ គោលដៅដដែលប្រើសម្រាប់គ្រប់ត្រីមាស ឆ្នាំនេះ និងឆ្នាំក្រោយ រហូតដល់អ្នកផ្លាស់ប្តូរវា។ ទុកប្រអប់ទទេ ប្រសិនបើគ្មានគោលដៅ។ |
+| Goals are what we aim for each quarter: cups sold, income, gospel conversations, salvations and events. The scoreboard puts our score so far (home) against the goal (away). | គោលដៅ គឺជាអ្វីដែលយើងតម្រង់ក្នុងត្រីមាសនីមួយៗ៖ កែវដែលលក់ ចំណូល ការចែកចាយដំណឹងល្អ ការសង្គ្រោះ និងព្រឹត្តិការណ៍។ តារាងពិន្ទុដាក់ពិន្ទុរបស់យើងរហូតមកដល់ពេលនេះ (ផ្ទះ) ទល់នឹងគោលដៅ (ភ្ញៀវ)។ |
+| No goals yet — the scoreboard starts once they are set. | មិនទាន់មានគោលដៅនៅឡើយ — តារាងពិន្ទុចាប់ផ្តើមនៅពេលកំណត់គោលដៅរួច។ |
+| Set this quarter’s goals | កំណត់គោលដៅត្រីមាសនេះ |
+| The cafe’s leader sets them. | អ្នកដឹកនាំហាងកាហ្វេជាអ្នកកំណត់វា។ |
+| Scoreboard: set this quarter’s goals | តារាងពិន្ទុ៖ កំណត់គោលដៅត្រីមាសនេះ |
+| {year} hasn’t started yet. These are the goals each quarter will aim for — change them any time. | ឆ្នាំ {year} មិនទាន់ចាប់ផ្តើមនៅឡើយ។ ទាំងនេះជាគោលដៅដែលត្រីមាសនីមួយៗនឹងតម្រង់ — អាចផ្លាស់ប្តូរបានគ្រប់ពេល។ |
+| 📊 Scorecard: the numbers we report each week. | 📊 តារាងពិន្ទុ៖ តួលេខដែលយើងរាយការណ៍រៀងរាល់សប្តាហ៍។ |
+| 🪨 Rocks: the three or four big things we must get done this quarter. | 🪨 ថ្មធំ៖ រឿងធំៗបី ឬបួនដែលយើងត្រូវធ្វើឲ្យរួចក្នុងត្រីមាសនេះ។ |
+| ✅ Tasks: the jobs on our list, each given to someone. | ✅ កិច្ចការ៖ ការងារក្នុងបញ្ជីរបស់យើង ដែលនីមួយៗប្រគល់ឲ្យនរណាម្នាក់។ |
+| Our plan is how we get there. | ផែនការរបស់យើង គឺជារបៀបដែលយើងទៅដល់ទីនោះ។ |

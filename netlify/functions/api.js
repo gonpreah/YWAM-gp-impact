@@ -9959,6 +9959,10 @@ async function portalDeleteTeamPhoto(username, pin, key, candidateId) {
    Campus Leadership on the campus and admins read and change it; nobody
    else sees it. */
 const LEAD_TYPES = ['agenda', 'project'];
+/* what a topic on the meeting's list is about (Dec 2026, Andrew: "we do discuss issues and problems we have, but we
+   also talk about events, base finances, upcoming schools, staff, base structure, projects") — mirrored as LM_TOPICS
+   in teams/27-meeting.js. '' = not said. */
+const LEAD_TOPICS = ['issue', 'event', 'money', 'school', 'staff', 'structure', 'project', 'other'];
 const LEAD_MAX = { cards: 600, cols: 8, areas: 12, standing: 12, tasks: 40, notes: 260, noteText: 8000 };
 const LEAD_DEFAULT = {
   cols: [{ id: 'agenda', title: 'Agenda', done: false }, { id: 'doing', title: 'In progress', done: false }, { id: 'done', title: 'Done', done: true }],
@@ -10038,6 +10042,7 @@ function cleanLeadCard_(c, prev, d) {
     okrId: str_(c.okrId, 60) || '', meeting: isoDate_(c.meeting) || '',
     /* a project belongs to a rock (Dec 2026, Andrew: "projects scoped strictly to rocks only to avoid project sprawl") */
     rockId: c.rockId === undefined ? ((prev && prev.rockId) || '') : (str_(c.rockId, 120) || ''),
+    topic: c.topic === undefined ? ((prev && prev.topic) || '') : (LEAD_TOPICS.indexOf(c.topic) > -1 ? c.topic : ''),
     /* for a ministry (or a whole department, 'Dept|'): the card is also a task in its GP Tasks list */
     taskMin: (c.taskMin && !boardScope.getStore()) ? (function (k) { const p = String(k).split('|'); return p.length === 2 && p[0] ? normKey_((str_(p[0], 80) || '') + '|' + (str_(p[1], 80) || ''), 2) : ''; })(c.taskMin) : '',
     fromNotes: !!(c.fromNotes || (prev && prev.fromNotes))
@@ -10217,7 +10222,7 @@ async function saveLeadSettings(username, pin, settings) {
    Campus Leadership on the campus and admins (leadAuth_) read and write all of it; nobody else. */
 const MEET_PARTS = ['checkin', 'score', 'rocks', 'headlines', 'todos', 'issues', 'wrap'];
 const MEET_MINUTES = { checkin: 5, score: 5, rocks: 5, headlines: 5, todos: 5, issues: 60, wrap: 5 };
-const MEET_MAX = { score: 15, rocks: 400, rocksEach: 10, headlines: 40, past: 120, messages: 12, solved: 30, present: 40, todos: 40, vals: 80 };
+const MEET_MAX = { score: 15, rocks: 400, rocksEach: 10, headlines: 40, past: 120, messages: 12, agenda: 15, solved: 30, present: 40, todos: 40, vals: 80 };
 const MEET_WEEKS = 13, MEET_ROCK_STATUS = ['on', 'off', 'done'];
 function meetKey_(campus) { return 'leadMeet:' + campus; }
 function meetId_(p) { return p + Date.now().toString(36) + Math.random().toString(36).slice(2, 6); }
@@ -10436,6 +10441,16 @@ async function leadMeetStart(username, pin) {
       part: 0, partAt: now, spent: {}, present: [a.s.id], top: [], issue: '', identify: '', solved: [], todos: [], messages: [], ratings: {} };
   });
 }
+/* The Tuesday staff meeting, planned at the end of the leadership meeting (Dec 2026, Andrew): its day and time,
+   who leads, translates and leads worship, the agenda and a note. Plain text — the page builds the message for
+   the leadership group chat from it, with the meeting's "to tell our teams" as the announcements. */
+function cleanStaffPlan_(x) {
+  const date = isDate_(x.date) && !isNaN(Date.parse(x.date + 'T00:00:00Z')) ? String(x.date) : '';
+  return { date: date, time: dutyText_(x.time, 20), lead: dutyText_(x.lead, 60), translate: dutyText_(x.translate, 60),
+    worship: dutyText_(x.worship, 60), place: dutyText_(x.place, 80),
+    agenda: Array.isArray(x.agenda) ? x.agenda.map(function (m) { return dutyText_(m, 200); }).filter(Boolean).slice(0, MEET_MAX.agenda) : [],
+    note: dutyText_(x.note, 400) };
+}
 /* Move it on, and everything the meeting keeps as it goes. Only the keys sent are changed. */
 async function leadMeetUpdate(username, pin, x) {
   const a = await leadAuth_(username, pin); if (a.out) return a.out;
@@ -10458,6 +10473,7 @@ async function leadMeetUpdate(username, pin, x) {
     if (typeof x.identify === 'string') r.identify = dutyText_(x.identify, 300);
     if (Array.isArray(x.carried)) r.carried = x.carried.filter(function (id, i, arr) { return typeof id === 'string' && id && id.length <= 60 && arr.indexOf(id) === i; }).slice(0, MEET_MAX.todos);
     if (Array.isArray(x.messages)) r.messages = x.messages.map(function (m) { return dutyText_(m, 200); }).filter(Boolean).slice(0, MEET_MAX.messages);
+    if (x.staffPlan && typeof x.staffPlan === 'object') r.staffPlan = cleanStaffPlan_(x.staffPlan);
     /* a rating: your own; whoever leads or started the meeting (or an admin) may enter everyone's */
     const all = a.s.isAdmin || r.by === a.s.id || (r.leader && r.leader.id === a.s.id);
     const rate = function (id, v) {
@@ -10541,7 +10557,7 @@ async function leadMeetEnd(username, pin, x) {
       solved: (r.solved || []).map(function (s) { return { title: s.title, decision: s.decision }; }),
       newTodos: (r.todos || []).map(function (id) { const tk = tasks[id]; return tk ? { text: tk.text, owner: names[tk.owner] || '', due: tk.due || '' } : null; }).filter(Boolean),
       headlines: d.headlines.map(function (h) { return { text: h.text, kind: h.kind, by: names[h.by] || '' }; }),
-      messages: (r.messages || []).slice(), ratings: ratings,
+      messages: (r.messages || []).slice(), staffPlan: r.staffPlan || null, ratings: ratings,
       avg: ratings.length ? Math.round(ratings.reduce(function (s, q) { return s + q.n; }, 0) / ratings.length * 10) / 10 : null, by: a.s.id };
     d.past.push(rec); if (d.past.length > MEET_MAX.past) d.past.splice(0, d.past.length - MEET_MAX.past);
     d.headlines = []; d.run = null;

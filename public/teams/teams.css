@@ -4940,3 +4940,38 @@ button.kfPill:not(:disabled) { cursor:pointer; }
 .orBackBtn { display:block; text-align:left; padding-left:0; text-decoration:none; }
 .orDirTop b { flex:1; min-width:0; } .orDirTop .linkbtn { flex:none; }
 .orForm input[type="date"], .orForm input[type="time"] { width:100%; min-width:0; }
+
+/* Campus Leadership's Meeting tab (Dec 2026): Meeting | Board, what an agenda item is about, what goes where,
+   and Tuesday's staff meeting planned in the wrap-up */
+.lmSeg { margin:2px 0 10px; }
+.lmTopicTag { display:inline-block; font-size:12px; font-weight:700; color:var(--muted); background:var(--surface2); border-radius:999px; padding:1px 8px; margin:0 6px 2px 0; vertical-align:1px; white-space:nowrap; }
+.leadTitle .lmTopicTag { display:table; margin:0 0 3px; }
+.lmKinds { gap:6px; margin:4px 0 8px; }
+.lmKinds .hospChip { font-size:13px; padding:5px 10px; }
+.leadTopicChips { margin:2px 0 8px; }
+.lmWhat summary { cursor:pointer; }
+.lmWhatList { margin:8px 0 0; padding-left:18px; display:grid; gap:8px; font-size:14px; line-height:1.45; color:var(--ink); }
+.lmWhatList b { white-space:nowrap; }
+.lmBring { margin-top:10px; }
+.lmBring summary { cursor:pointer; font-weight:600; font-size:14px; color:var(--muted); }
+.lmBring .chips { margin-top:8px; }
+.lmSpGrid { display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1fr); gap:0 10px; }
+.lmSpF input { width:100%; box-sizing:border-box; min-width:0; }
+.lmSpAgenda { margin:4px 0 6px; padding-left:22px; }
+.lmSpAgenda li { display:flex; align-items:center; gap:6px; padding:3px 0; }
+.lmSpAgenda li::marker { color:var(--muted); }
+.lmSpAgenda .lmLineText { flex:1 1 auto; }
+.lmSpText { white-space:pre-wrap; background:var(--surface2); border-radius:12px; padding:10px 12px; font-size:14px; line-height:1.5; color:var(--ink); margin:4px 0 8px; overflow-wrap:anywhere; }
+.lmSpBtns { display:flex; flex-wrap:wrap; gap:8px; }
+.lmSpBtns .btn { margin:0; flex:1 1 auto; text-align:center; }
+#lmStaff textarea { width:100%; box-sizing:border-box; }
+@media (max-width:359px) { .lmSpGrid { grid-template-columns:minmax(0,1fr); } }
+/* the Cafe's Dashboard: a year at a time, and a scoreboard that is always there (Dec 2026) */
+.cafeYrs { margin:6px 0 2px; }
+.cafeYrNote { margin:6px 0 2px; }
+.cafeGoalsWhat { margin:8px 0 0; }
+.scbEmpty { display:grid; justify-items:center; text-align:center; gap:8px; padding:14px 8px 6px; background:var(--surface2); border-radius:14px; margin-top:8px; }
+.scbEmptyBall { font-size:34px; line-height:1; }
+.scbEmpty .btn { margin:2px 0 0; }
+.cafeGoalsLine.none .scbMiniMore { flex:1 1 auto; text-align:left; }
+.mmPlanWhat { margin:0 0 10px; line-height:1.5; }
