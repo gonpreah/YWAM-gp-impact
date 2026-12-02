@@ -950,6 +950,47 @@ show up here too), men/women reached, notes.
   new server test needs that line too.
 - `test-team-trips.mjs` (server) and `test-outreach-teams.mjs` (browser) cover it.
 
+## Outreach Teams: schedules for the teams, and the ministries directory (teams/36-outreach.js, Dec 2026, Andrew)
+"For the teams … a tools/resources tab … ministries with contacts and ministry leaders with location and a description … we create
+outreach schedules for teams on google calendar … it will also show which ministries are available for the teams, kinda like our
+hospitality system … the portal teams applications synced … says schedule not made yet and once the schedule is made, it will show up
+in the outreach leaders app view on the portal" — and "make it like google calendar like there's recurring and repeating things".
+Andrew's answers: the directory is staff only; availability is each ministry's weekly times; Outreach Teams staff (and admins) edit;
+schedules move into the app (nothing is written to Google).
+- **Where**: Outreach Teams' My Ministry → Our tools: **📅 Outreach schedules** (`orsched`, `orSchedHtml_`) and **📇 Ministries &
+  contacts** (`ordir`, `orDirHtml_`) — `mmTabsFor_`, `MM_SHELL_KEYS`, `MM_TOOL_INFO`. Today (the Teams Database door) adds `#orToday`:
+  the teams coming in 60 days without a published schedule. A Teams Database card says where its schedule stands
+  (`orTeamCardLine_`, `[data-orschedgo]` opens it; `getTeamTrips` carries `outreach` {tripId: {n, pub, changed}}, kept on
+  `S.teamTrips[campus].outreach` and followed after each save, `orFollowTeamsDb_`). One `outreachBoard` per open (`S.or`).
+- **Schedules**: every team from the Teams Database (portal applications included — the same trips), "📅 Schedule not made yet" /
+  "Draft · n visits" / "Published · n visits" (`orStatusOf_`, `.orSt[data-orst]`). A team (`S.or.trip`, `#orTeam`) shows its days one
+  under another (`#orAgenda`, `.orDay[data-orday]`, ＋ `[data-oradd]`, a visit `[data-orvisit="id|date"]`). **A visit** = {id, min
+  'Dept|Ministry', date, from, to, freq none | daily | weekly, days, until (default the day the team leaves), skip [dates], people (0 =
+  the team), note} — like a Google Calendar event: it repeats every day or every week on chosen days, and one day can come out of the
+  series (`#orfDelDay`, or `#orSkipBad` for the days that are full or closed). Edits apply to the whole series. **The picker**
+  (`orPickHtml_`, `[data-orfmin]`): every ministry with its state for that day and time (`orAvail_`): free (places left of its cap),
+  open (no regular times set — allowed), nottime (offers its own times, `[data-orfslot]`), full, closed, notday — the last three
+  disabled, as SR Hospitality's bed picker greys full rooms. Booked = every team's visits overlapping, drafts included
+  (`orBooked_`). **Publish** (`#orPublish` / "Publish the changes" / `#orUnpublish`) → the team's portal.
+- **The directory**: each ministry (not Campus Leadership's rows, not Outreach Teams) by department — leaders (`ministryLeaders_`),
+  📍 place, 📞 contacts (tel: links), 🕒 when it can host teams (weekly slots: days, from, to, cap — 0 = no limit), closed days, a note,
+  and what it does (jobfocus.js). Search (`#orDirFind`, no redraw). Edit (`[data-ordiredit]` → `#orDirForm`).
+- **Server** (api.js "Outreach schedules"): blob `outreach:<campus>` = {mins: {'Dept|Ministry': {location, about, contacts, slots,
+  closed}}, scheds: {tripId: {items, note, pub: {items, note, at, by, byName} | null, changed}}} via `mutateKey_`. `outreachBoard`
+  (staff of the campus read — contacts are for staff; admins any campus), `outreachSaveMin`, `outreachSaveSched(…, tripId, {items,
+  note}, save | publish | unpublish)` — `orAuth_`: writes by `canLogFor_` Outreach Teams or an admin. `cleanOrMin_` / `cleanOrItem_`
+  hold the shapes (≤150 visits, a repeat ≤180 days). `orOccur_` lays a visit on its days — **mirrored on the page** (tests compare
+  them). Publishing (and a directory change) runs `orSyncAll_`: each portal team's application gets `cand.portal.outreach = {at, note,
+  visits: [{date, from, to, dept, ministry, location, note}]}` (or null), the way SR Hospitality's rooms are; leaders of the visited
+  ministries are pushed once (`orVisit`).
+- **The team's portal**: a step "Your outreach schedule" (`teamSteps_` `outreach`, side, ticks itself) and a card (`outreachCardHtml_`,
+  `#outreachCard`): day by day, times, ministry, 📍 place, note — never a contact — and **Add to my calendar** (`#orIcs`, an .ics made on
+  the phone, Asia/Phnom_Penh). `portalAppOut_` carries `outreach`.
+- **The Calendar**: the boot's `outreach` (`orGlance_`: published visits, last week to 120 days ahead — Outreach Teams and admins every
+  one; anyone else those booked with a ministry they are in, lead or direct) → `S.outreach` → `orCalEvents_` ("Team visits", lavender)
+  in `calAllEvents_`. `outreach:poipet` / `outreach:siemreap` are in BOOT_KEYS.
+- tests/test-outreach.mjs (server), tests/test-outreach-ui.mjs (`OR_SHOTS=<folder>` saves pictures). Khmer §175. sw.js SHELL v42.
+
 ## SR Hospitality — rooms, beds and bookings
 The Hospitality team's booking book (`S.view='hosp'`, `hospHtml` / `bindHosp` in
 teams.html), reached from the menu (`canHospClient_()`) and from a button on My Ministry

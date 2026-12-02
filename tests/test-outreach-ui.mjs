@@ -1,0 +1,247 @@
+/* Outreach schedules and the ministries directory on the page (teams/36-outreach.js, portal.html), against the real api.js.
+   Outreach Teams' Our tools has both; Today lists the teams coming without a schedule; a team opens on its days; a visit
+   is made with a picker that says which ministries are free that day and time — greying out the closed and the full, and
+   offering a ministry's own times; a weekly visit lands on its days, a closed day is left out with one tap, one day is
+   taken out of it; publishing puts it on the team's portal (with its step ticked, and a calendar file) and the Teams
+   Database card says so; the directory searches and edits; the Sports leader sees the visits on their Calendar; Khmer and
+   a 320px phone don't break it. Names are made up. */
+import { REPO, PUBLIC, tmpDir, CHROMIUM, mmGo } from './env.mjs';
+import { chromium, devices } from 'playwright';
+import http from 'node:http';
+import fs from 'node:fs';
+import path from 'node:path';
+import crypto from 'node:crypto';
+
+const TMP = tmpDir('outreach-ui');
+fs.mkdirSync(TMP + '/node_modules/@netlify/blobs', { recursive: true });
+fs.writeFileSync(TMP + '/node_modules/@netlify/blobs/index.js', `
+const mem={};
+export function getStore(){ return {
+  get: async (k)=> (k in mem)?JSON.parse(JSON.stringify(mem[k])):null,
+  setJSON: async (k,v)=>{ mem[k]=JSON.parse(JSON.stringify(v)); },
+  delete: async (k)=>{ delete mem[k]; },
+};}
+export const __mem=mem;`);
+fs.writeFileSync(TMP + '/node_modules/@netlify/blobs/package.json', JSON.stringify({ name: '@netlify/blobs', version: '0.0.0', type: 'module', main: 'index.js' }));
+fs.writeFileSync(TMP + '/package.json', JSON.stringify({ type: 'module' }));
+for (const f of fs.readdirSync(REPO + '/netlify/functions')) if (f.endsWith('.js')) fs.copyFileSync(REPO + '/netlify/functions/' + f, TMP + '/' + f);
+const blobs = await import(TMP + '/node_modules/@netlify/blobs/index.js');
+const api = await import(TMP + '/api.js');
+const mem = blobs.__mem;
+const H = (p, s) => crypto.createHash('sha256').update(s + ':' + String(p), 'utf8').digest('hex');
+const mk = o => Object.assign({ active: true, campus: 'siemreap', role: 'Staff', staffType: 'campus', country: 'Cambodia', surveyToken: 'tok_' + o.id }, o, { pinSalt: o.id, pinHash: H('1234', o.id) });
+
+/* the team comes in ~3 weeks, for 11 days; days counted on Cambodia's calendar */
+const day = (n) => new Date(Date.now() + 7 * 3600e3 + n * 864e5).toISOString().slice(0, 10);
+const wd = (iso) => new Date(iso + 'T00:00:00Z').getUTCDay();
+const FROM = day(20), TO = day(30);
+const firstOf = (w) => { let d = FROM; while (wd(d) !== w) d = new Date(Date.parse(d + 'T00:00:00Z') + 864e5).toISOString().slice(0, 10); return d; };
+const TUE = firstOf(2), THU = firstOf(4);
+const nextThu = new Date(Date.parse(THU + 'T00:00:00Z') + 7 * 864e5).toISOString().slice(0, 10);
+
+mem.staff = [
+  mk({ id: 'st_s', name: 'Sok Outreach', username: 'sok', dept: 'Community Service', ministry: 'Outreach Teams' }),
+  mk({ id: 'st_v', name: 'Vanna Sport', username: 'vanna', dept: 'Youth Education', ministry: 'Sports', leads: ['Youth Education|Sports'] }),
+  mk({ id: 'st_d', name: 'Dara Cafe', username: 'dara', dept: 'Community Service', ministry: 'Cafe' }),
+  { id: 'ap_1', kind: 'applicant', name: 'Lena Leader', username: 'lena', email: 'lena@example.org', phone: '+1 555 0100', messenger: 'whatsapp', country: 'United States',
+    campus: 'siemreap', active: true, applicant: { type: 'team', school: '', candidateId: 'cand_1' }, pinSalt: 'ap_1', pinHash: H('2468', 'ap_1') }
+];
+mem.teamTrips = [{ id: 'ta_cand_1', candidateId: 'cand_1', campus: 'siemreap', name: 'Harbour Church', org: 'Harbour Church', country: 'United States', from: FROM, to: TO, size: 8, status: 'active', metrics: {}, reached: {} }];
+mem.candidates = [{ id: 'cand_1', type: 'team', campus: 'siemreap', name: 'Harbour Church', email: 'lena@example.org', staffId: 'ap_1', stage: 'practical', messenger: 'whatsapp',
+  portal: { submittedAt: '2026-09-01T00:00:00Z', form: { answers: { teamName: 'Harbour Church' } }, visa: { flightsConfirmed: true } } }];
+mem['outreach:siemreap'] = { mins: {
+  'Youth Education|Sports': { location: 'Base football field', about: '', contacts: [{ name: 'Vanna', phone: '012 345 678', note: 'Leader' }],
+    slots: [{ id: 'os1', days: [2, 4], from: '15:00', to: '17:00', cap: 10 }], closed: [{ from: nextThu, to: nextThu, note: 'Tournament' }] },
+  'Youth Education|YDC': { location: 'YDC centre', about: '', contacts: [], slots: [{ id: 'os2', days: [0, 1, 2, 3, 4, 5, 6], from: '08:00', to: '12:00', cap: 0 }], closed: [] }
+}, scheds: {} };
+
+const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.png': 'image/png', '.woff2': 'font/woff2', '.jpg': 'image/jpeg' };
+const srv = http.createServer(async (req, res) => {
+  if (req.url.indexOf('/.netlify/functions/api') === 0) {
+    let b = ''; for await (const c of req) b += c;
+    const r = await api.default({ method: 'POST', json: async () => JSON.parse(b || '{}'), headers: new Map() }, {});
+    const t = await r.text(); res.writeHead(r.status || 200, { 'Content-Type': 'application/json' }); res.end(t); return;
+  }
+  let u = req.url.split('?')[0]; if (u === '/') u = '/index.html';
+  const f = path.join(PUBLIC, u);
+  if (!fs.existsSync(f) || fs.statSync(f).isDirectory()) { res.writeHead(404); res.end(); return; }
+  res.writeHead(200, { 'Content-Type': TYPES[path.extname(f)] || 'text/plain' }); res.end(fs.readFileSync(f));
+});
+await new Promise(r => srv.listen(0, r));
+const BASE = 'http://127.0.0.1:' + srv.address().port;
+
+let pass = 0, fail = 0;
+function ok(name, cond, extra) {
+  if (cond) { pass++; console.log('ok   ' + name); }
+  else { fail++; console.log('FAIL ' + name + (extra !== undefined ? '  → ' + extra : '')); }
+}
+const browser = await chromium.launch({ executablePath: CHROMIUM });
+const errors = [];
+async function open(user, opts) {
+  opts = opts || {};
+  const ctx = await browser.newContext(opts.small ? { viewport: { width: 320, height: 700 }, timezoneId: 'Asia/Phnom_Penh' } : { ...devices['iPhone 13'], timezoneId: 'Asia/Phnom_Penh', acceptDownloads: true });
+  const page = await ctx.newPage();
+  page.on('pageerror', e => errors.push(user + ' PAGEERROR ' + e.message));
+  page.on('console', m => { if (m.type() === 'error' && !/net::|ERR_|404/.test(m.text())) errors.push(user + ' CONSOLE ' + m.text()); });
+  page.on('dialog', d => d.accept());
+  await page.route('**fonts.g**', r => r.abort());
+  await page.addInitScript(a => { localStorage.setItem('gp-staff', JSON.stringify({ user: a.u, pin: '1234' })); if (a.km) localStorage.setItem('gp-lang', 'km'); }, { u: user, km: !!opts.km });
+  await page.goto(BASE + '/teams.html', { waitUntil: 'load' });
+  await page.waitForSelector('nav.bottom button', { timeout: 15000 });
+  await page.waitForTimeout(400);
+  return { ctx, page };
+}
+async function toTeams(page) {
+  await page.evaluate(() => { S.view = 'ministry'; S.mmBrowseDept = 'Community Service'; S.mmBrowseMinistry = 'Outreach Teams'; S.mmTab = 'ministry'; render(); window.scrollTo(0, 0); });
+  await page.waitForTimeout(900);
+}
+const txt = async (page, sel) => ((await page.innerText(sel)) || '').replace(/\s+/g, ' ').trim();
+const rowState = (page, key) => page.$eval('[data-orfmin="' + key + '"]', b => b.closest('.orPickRow').className.replace('orPickRow', '').trim().split(' ')[0]);
+
+console.log('=== Outreach Teams: Today and Our tools ===');
+let { ctx, page } = await open('sok');
+await toTeams(page);
+await page.waitForSelector('#orToday .orTrip', { timeout: 8000 });
+ok('Today lists the team coming with no schedule', /Harbour Church/.test(await txt(page, '#orToday')) && /Schedule not made yet/.test(await txt(page, '#orToday')));
+await page.click('.mmTabs [data-mmtab="mmtools"]'); await page.waitForSelector('#mmTools');
+const tools = await page.$$eval('#mmTools .mmTool', b => b.map(x => x.getAttribute('data-mmtab')));
+ok('Our tools has the schedules and the ministries directory', tools.indexOf('orsched') > -1 && tools.indexOf('ordir') > -1, tools.join(','));
+await mmGo(page, 'orsched');
+await page.waitForSelector('#orSched .orTrip');
+if (process.env.OR_SHOTS) await page.screenshot({ path: process.env.OR_SHOTS + '/list.png', fullPage: true });
+ok('the schedules list the team, “Schedule not made yet”', await page.$eval('[data-ortrip="ta_cand_1"] .orSt', e => e.getAttribute('data-orst')) === 'none');
+ok('… and say how many still need one', /1 teams coming have no schedule yet|1 team/.test(await txt(page, '#orNeed')));
+await page.click('[data-ortrip="ta_cand_1"]');
+await page.waitForSelector('#orTeam');
+ok('a team opens on its days, one under another', (await page.$$('#orAgenda .orDay')).length === 11, (await page.$$('#orAgenda .orDay')).length);
+
+console.log('\n=== a visit: which ministries are free ===');
+await page.click('[data-oradd="' + TUE + '"]');
+await page.waitForSelector('#orForm');
+ok('the form opens on the day tapped', await page.inputValue('#orfDate') === TUE);
+await page.fill('#orfFrom', '09:00'); await page.dispatchEvent('#orfFrom', 'change');
+await page.fill('#orfTo', '10:00'); await page.dispatchEvent('#orfTo', 'change');
+await page.waitForTimeout(200);
+ok('at 9–10 on a Tuesday YDC is free', await rowState(page, 'Youth Education|YDC') === 'free');
+ok('… Sports only hosts teams 3–5, and offers its time', await rowState(page, 'Youth Education|Sports') === 'nottime' && !!(await page.$('[data-orfslot="Youth Education|Sports|15:00|17:00"]')));
+ok('… a ministry with no times set can still be picked', await rowState(page, 'Community Service|Cafe') === 'open' && !(await page.$eval('[data-orfmin="Community Service|Cafe"]', b => b.disabled)));
+ok('… free ones are listed first', await page.$eval('#orPick .orPickRow', r => r.classList.contains('free')));
+await page.click('[data-orfslot="Youth Education|Sports|15:00|17:00"]');
+await page.waitForTimeout(200);
+ok('tapping Sports’ time picks Sports at 3–5', await page.inputValue('#orfFrom') === '15:00' && await page.inputValue('#orfTo') === '17:00' && await rowState(page, 'Youth Education|Sports') === 'free' &&
+  await page.$eval('[data-orfmin="Youth Education|Sports"]', b => b.getAttribute('aria-pressed')) === 'true');
+if (process.env.OR_SHOTS) await page.screenshot({ path: process.env.OR_SHOTS + '/form.png', fullPage: true });
+ok('… with places left out of its 10', /8 of 10|10 of 10/.test(await txt(page, '[data-orfmin="Youth Education|Sports"]')), await txt(page, '[data-orfmin="Youth Education|Sports"]'));
+/* repeat every week on Tuesday and Thursday */
+await page.click('[data-orfreq="weekly"]'); await page.waitForSelector('[data-orfday="4"]');
+await page.click('[data-orfday="4"]'); await page.waitForTimeout(200);
+ok('a weekly visit says which days it falls on, and that the tournament Thursday is closed', /closed/.test(await txt(page, '#orConf')) && !!(await page.$('#orSkipBad')), await txt(page, '#orConf'));
+await page.click('#orSkipBad'); await page.waitForTimeout(200);
+ok('… one tap leaves the closed day out', !!(await page.$('[data-orunskip="' + nextThu + '"]')) && !(await page.$('#orSkipBad')));
+await page.fill('#orfNote', 'Bring a ball');
+await page.click('#orfSave');
+await page.waitForFunction(() => !document.getElementById('orForm'), null, { timeout: 8000 });
+const sportsDays = await page.$$eval('#orAgenda .orDay', ds => ds.filter(d => /Sports/.test(d.textContent)).map(d => d.getAttribute('data-orday')));
+ok('the visit lands on every Tuesday and Thursday of the stay but the closed one', sportsDays.length >= 2 && sportsDays.every(d => [2, 4].indexOf(new Date(d + 'T00:00:00Z').getUTCDay()) > -1) && sportsDays.indexOf(nextThu) < 0, sportsDays.join(','));
+ok('… marked as repeating', !!(await page.$('#orAgenda .orRep')));
+if (process.env.OR_SHOTS) await page.screenshot({ path: process.env.OR_SHOTS + '/agenda.png', fullPage: true });
+ok('the schedule is a draft', await page.$eval('#orPubBar .orSt', e => e.getAttribute('data-orst')) === 'draft');
+
+console.log('\n=== full and closed are greyed out ===');
+await page.click('[data-oradd="' + THU + '"]'); await page.waitForSelector('#orForm');
+await page.fill('#orfFrom', '15:00'); await page.dispatchEvent('#orfFrom', 'change');
+await page.fill('#orfTo', '17:00'); await page.dispatchEvent('#orfTo', 'change');
+await page.waitForTimeout(200);
+ok('a second group of 8 at Sports that Thursday: full (8 of 10 already booked), and not tappable', await rowState(page, 'Youth Education|Sports') === 'full' && await page.$eval('[data-orfmin="Youth Education|Sports"]', b => b.disabled));
+await page.fill('#orfPeople', '2'); await page.dispatchEvent('#orfPeople', 'input'); await page.fill('#orfFind', 'spo'); await page.waitForTimeout(200);
+ok('the search narrows the list', (await page.$$('#orPick .orPickRow')).length === 1);
+await page.click('#orfCancel'); await page.waitForTimeout(300);
+/* take one day out of the series */
+await page.click('[data-orvisit$="|' + THU + '"]'); await page.waitForSelector('#orfDelDay');
+await page.click('#orfDelDay');
+await page.waitForFunction(t => !document.querySelector('[data-orday="' + t + '"] .orVisit'), THU, { timeout: 8000 });
+ok('taking one day out leaves the rest of the series', !(await page.$('[data-orday="' + THU + '"] .orVisit')) && !!(await page.$('[data-orday="' + TUE + '"] .orVisit')));
+
+console.log('\n=== publishing ===');
+await page.click('#orPublish');
+await page.waitForFunction(() => document.querySelector('#orPubBar .orSt') && document.querySelector('#orPubBar .orSt').getAttribute('data-orst') === 'pub', null, { timeout: 8000 });
+ok('published: the bar says so and offers to take it down', !!(await page.$('#orUnpublish')) && !(await page.$('#orPublish')));
+ok('the team’s application has it', mem.candidates[0].portal.outreach && mem.candidates[0].portal.outreach.visits.length === sportsDays.length - 1);
+await page.click('#orBack'); await page.waitForSelector('#orSched');
+ok('the list says Published', await page.$eval('[data-ortrip="ta_cand_1"] .orSt', e => e.getAttribute('data-orst')) === 'pub');
+/* the Teams Database card */
+await page.evaluate(() => { S.view = 'teamsdb'; S.teamTrips = {}; render(); });
+await page.waitForSelector('[data-orschedgo="ta_cand_1"]', { timeout: 8000 });
+{ const tx = await txt(page, '[data-orschedgo="ta_cand_1"]'); ok('the Teams Database card says the schedule is published', /Published/.test(tx), tx); }
+await page.click('[data-orschedgo="ta_cand_1"]'); await page.waitForSelector('#orTeam');
+ok('… and opens it', true);
+
+console.log('\n=== the ministries directory ===');
+await page.evaluate(() => { S.or.trip = ''; S.mmTab = 'ordir'; render(); });
+await page.waitForSelector('#orDir');
+ok('every ministry is listed by department, with its leader, place and contacts', /Vanna Sport/.test(await txt(page, '[data-ordir="Youth Education|Sports"]')) && /Base football field/.test(await txt(page, '[data-ordir="Youth Education|Sports"]')) &&
+  !!(await page.$('[data-ordir="Youth Education|Sports"] a[href="tel:012345678"]')));
+ok('… with when it can host a team', /Tue, Thu/.test(await txt(page, '[data-ordir="Youth Education|Sports"]')));
+ok('… and what it does, from the ministry guide', !!(await page.$('[data-ordir="Youth Education|Sports"] .orDirFocus')));
+await page.fill('#orDirFind', 'football'); await page.dispatchEvent('#orDirFind', 'input');
+if (process.env.OR_SHOTS) await page.screenshot({ path: process.env.OR_SHOTS + '/dir.png', fullPage: true });
+ok('the search finds a place', await page.$$eval('#orDir .orDirCard', c => c.filter(x => !x.hidden).length) === 1);
+await page.fill('#orDirFind', ''); await page.dispatchEvent('#orDirFind', 'input');
+await page.click('[data-ordiredit="Community Service|Cafe"]'); await page.waitForSelector('#orDirForm');
+await page.fill('#ordLoc', 'Pub Street');
+await page.click('#ordAddC'); await page.fill('[data-ordc="0|name"]', 'Dara'); await page.dispatchEvent('[data-ordc="0|name"]', 'input');
+await page.fill('[data-ordc="0|phone"]', '099 111 222'); await page.dispatchEvent('[data-ordc="0|phone"]', 'input');
+await page.click('#ordAddS'); await page.click('[data-ords="0|5"]');
+await page.click('#ordSave');
+await page.waitForFunction(() => !document.getElementById('orDirForm'), null, { timeout: 8000 });
+ok('a ministry’s place, contact and time are saved', /Pub Street/.test(await txt(page, '[data-ordir="Community Service|Cafe"]')) && /099 111 222/.test(await txt(page, '[data-ordir="Community Service|Cafe"]')) && /Fri/.test(await txt(page, '[data-ordir="Community Service|Cafe"]')));
+await ctx.close();
+
+console.log('\n=== the Sports leader’s Calendar; the Cafe reads but cannot edit ===');
+({ ctx, page } = await open('vanna'));
+const ev = await page.evaluate(([a, b]) => calAllEvents_(null, a, b).filter(e => e.cal === 'outreach').map(e => e.date + ' ' + e.title), [FROM, TO]);
+ok('the Sports leader sees the team’s visits on their Calendar', ev.length === sportsDays.length - 1 && ev.every(x => /Harbour Church/.test(x)), ev.join(' | '));
+await ctx.close();
+({ ctx, page } = await open('dara'));
+await page.evaluate(() => { S.view = 'ministry'; S.mmBrowseDept = 'Community Service'; S.mmBrowseMinistry = 'Cafe'; render(); });
+const cafeEv = await page.evaluate(([a, b]) => calAllEvents_(null, a, b).filter(e => e.cal === 'outreach').length, [FROM, TO]);
+ok('the Cafe has no visits booked, so none on its Calendar', cafeEv === 0);
+await ctx.close();
+
+console.log('\n=== the team’s portal ===');
+{
+  const pctx = await browser.newContext({ ...devices['iPhone 13'], timezoneId: 'Asia/Phnom_Penh', acceptDownloads: true });
+  const pp = await pctx.newPage();
+  pp.on('pageerror', e => errors.push('portal PAGEERROR ' + e.message));
+  pp.on('dialog', d => d.accept());
+  await pp.route('**fonts.g**', r => r.abort());
+  await pp.addInitScript(() => localStorage.setItem('gp-portal', JSON.stringify({ user: 'lena', pin: '2468' })));
+  await pp.goto(BASE + '/portal.html', { waitUntil: 'load' });
+  await pp.waitForSelector('#outreachCard', { timeout: 15000 });
+  const card = await txt(pp, '#outreachCard');
+  ok('the team leader sees the published schedule', /Your outreach schedule/i.test(card) && /Base football field/.test(card) && /Bring a ball/.test(card), card.slice(0,300));
+  if (process.env.OR_SHOTS) await pp.screenshot({ path: process.env.OR_SHOTS + '/portal.png', fullPage: true });
+  ok('… day by day', (await pp.$$('#outreachCard .orPDay')).length === sportsDays.length - 1);
+  ok('… and never a contact', !/012 345 678/.test(await pp.content()));
+  ok('the “Your outreach schedule” step is ticked', await pp.$eval('[data-step="outreach"]', li => li.classList.contains('done')));
+  const [dl] = await Promise.all([pp.waitForEvent('download'), pp.click('#orIcs')]);
+  const ics = fs.readFileSync(await dl.path(), 'utf8');
+  ok('“Add to my calendar” gives a calendar file with each visit', /BEGIN:VCALENDAR/.test(ics) && (ics.match(/BEGIN:VEVENT/g) || []).length === sportsDays.length - 1 && /TZID=Asia\/Phnom_Penh/.test(ics), ics.slice(0, 200));
+  await pctx.close();
+}
+
+console.log('\n=== Khmer, and a 320px phone ===');
+({ ctx, page } = await open('sok', { small: true, km: true }));
+await page.evaluate(() => { S.view = 'ministry'; S.mmBrowseDept = 'Community Service'; S.mmBrowseMinistry = 'Outreach Teams'; S.mmTab = 'orsched'; S.or = { trip: 'ta_cand_1' }; render(); });
+await page.waitForSelector('#orAgenda', { timeout: 8000 });
+await page.click('[data-oradd="' + TUE + '"]'); await page.waitForSelector('#orForm');
+ok('nothing wider than the phone (the agenda and the form)', await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth + 1), await page.evaluate(() => document.documentElement.scrollWidth));
+await page.evaluate(() => { S.mmTab = 'ordir'; S.or.form = null; render(); });
+await page.waitForSelector('#orDir');
+ok('… nor the directory', await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth + 1));
+await ctx.close();
+
+ok('no script errors', errors.length === 0, errors.join(' | '));
+await browser.close(); srv.close();
+console.log('\n' + pass + ' passed, ' + fail + ' failed');
+process.exit(fail ? 1 : 0);

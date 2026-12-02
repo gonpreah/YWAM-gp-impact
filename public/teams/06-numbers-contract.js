@@ -537,7 +537,7 @@ function teamCardHtml_(tr, canEdit, campus){
       (tr.status==='cancelled'?' <span class="teamStat">'+esc(t('Cancelled'))+'</span>':'')+'</div>'+
       '<div class="rowSub">📅 '+(tr.from && tr.to ? esc(teamDate_(tr.from))+' → '+esc(teamDate_(tr.to))+' · '+esc(gpT('{n} days',{n:n})) : esc(t('Dates not set yet')))+'</div>'+
       '<div class="rowSub">👥 '+esc(teamPeopleLine_(tr))+'</div>'+
-      (teamCrossNote_(tr) ? '<div class="rowSub teamCross">↪ '+esc(teamCrossNote_(tr))+'</div>' : '')+'</div>'+
+      (teamCrossNote_(tr) ? '<div class="rowSub teamCross">↪ '+esc(teamCrossNote_(tr))+'</div>' : '')+orTeamCardLine_(tr, campus)+'</div>'+
     (canEdit?'<button class="linkbtn inline" data-teamedit="'+esc(tr.id)+'">'+esc(t('Edit'))+'</button>':'')+'</div>';
   if(tripFinished_(tr)){
     var any=Object.keys(tr.metrics||{}).some(function(m){ return tr.metrics[m]!=null; });
@@ -827,7 +827,7 @@ function mmTabsHtml_(tabs, cur, extraClass){
   return '<div class="gtBar mmTabsBar"><div class="gtTabs mmTabs'+(extraClass?' '+extraClass:'')+'" role="tablist">'+tabs.map(function(x){
     return '<button class="gtTab'+(cur===x[0]?' on':'')+'" '+(x[2]||'data-mmtab')+'="'+esc(x[0])+'" role="tab">'+esc(x[1])+'</button>'; }).join('')+'</div></div>';
 }
-var MM_SHELL_KEYS=['socials','mmtools','mmplan','mmtoday','kfin','numbers','sched','tasks','okr','teams','dtsdash','dtsdb','dtsfin','sctoday','scstu','sctest','scpay','scdash','icwed','icfast','icreq','icdash','wsweek','wsrota','wsteam','wssongs','wsdash'];
+var MM_SHELL_KEYS=['orsched','ordir','socials','mmtools','mmplan','mmtoday','kfin','numbers','sched','tasks','okr','teams','dtsdash','dtsdb','dtsfin','sctoday','scstu','sctest','scpay','scdash','icwed','icfast','icreq','icdash','wsweek','wsrota','wsteam','wssongs','wsdash'];
 MM_SHELL_KEYS.push('whplans','whsongs','whreview','whsignup');   // Worship Hub's pages as My Ministry's tabs (teams/35-worshiphub.js)
 function mmTabsFor_(sel, mine, schedH){
   var out=[];
@@ -839,7 +839,7 @@ function mmTabsFor_(sel, mine, schedH){
   } else if(sel.dept==='Skills Training' && sel.min==='Finances' && finCanEditClient_()){
     out=[['fdash',t('Dashboard'),'data-fintab'],['fmins',t('Ministries'),'data-fintab'],['finput',t('Input'),'data-fintab']];   // the finance tool (public/finance.html, teams/09-finance.js fin2FrameHtml_)
   } else if(isTeamsMinistry_(sel.dept, sel.min)){
-    out=[['teams',t('Teams')]];
+    out=[['teams',t('Teams')],['orsched',t('Outreach schedules')],['ordir',t('Ministries & contacts')]];   // the teams' days with the ministries, and every ministry's people and place (teams/36-outreach.js)
   } else if(isIcpMinistry_(sel.dept, sel.min)){
     out=icpTabs_(); out.push(['numbers',t('Scorecard')]);   // Intercession: its Wednesdays and the fast, then Numbers for the one typed figure (teams/25-intercession.js)
   } else if(isWorshipMinistry_(sel.dept, sel.min)){
@@ -877,6 +877,7 @@ var MM_TOOL_INFO={
   dtsdb:['🗂️','Speakers, students, events and outreach'], dtsfin:['💰','Fees, income, expenses and the budget'],
   icfast:['🕊️','Plan the fast and its gatherings'], icreq:['🙏','Prayer needs sent to the team'], icdash:['📊','Wednesdays, hours and testimonies'],
   wsrota:['🗓️','Who plays and sings each service'], wsteam:['🎸','The musicians and what they play'], wssongs:['🎵','Our song list'], wsdash:['📊','Services, practice and training'],
+  orsched:['📅','Plan each team’s days with the ministries'], ordir:['📇','Who leads each ministry, where it is, who to call'],
   socials:['📲','Followers come in by themselves'], sched:['📅','This week’s schedule'], goHosp:['🛏️','Rooms, beds and bookings']
 };
 function mmLeads_(sel){ return sel.dept===BL_DEPT || canEditMetricsClient_(S.me.campus, sel.dept, sel.min); }
@@ -1019,7 +1020,9 @@ function myMinistryHtml(){
   else if(WS_TABS.indexOf(cur)>-1) pane=wsPaneHtml_(cur);
   else if(SCH_TABS.indexOf(cur)>-1) pane=schPaneHtml_(cur);
   else if(ICP_TABS.indexOf(cur)>-1) pane=icpPaneHtml_(cur);
-  else if(cur==='kfin') pane=kfPaneHtml_();   // Culinary's Kitchen Finance (teams/32-kitchen.js)
+  else if(cur==='kfin') pane=kfPaneHtml_();
+  else if(cur==='orsched') pane=orSchedHtml_();   // Outreach Teams: the teams' schedules (teams/36-outreach.js)
+  else if(cur==='ordir') pane=orDirHtml_();   // … and every ministry's leaders, place and contacts   // Culinary's Kitchen Finance (teams/32-kitchen.js)
   else if(cur==='mmtools') pane=mmToolsHtml_(tools);
   else if(top==='plan') pane='';   // built below, once the Scorecard's pane can be asked for
   else if(cur==='okr') pane=rocksTabHtml_(sel);
@@ -1028,7 +1031,7 @@ function myMinistryHtml(){
   else if(cur==='teams'){
     pane=schedH+'<div class="card"><p class="sub" style="margin:0 0 10px">'+
       esc(t('Teams are entered one at a time, once their visit is over — not week by week. Each team counts in the week it leaves, and the Base dashboard picks it up from there.'))+'</p>'+
-      '<button class="btn" id="goTeamsDb" style="margin-top:0">🗂️ '+esc(t('Open the Teams Database'))+'</button></div>';
+      '<button class="btn" id="goTeamsDb" style="margin-top:0">🗂️ '+esc(t('Open the Teams Database'))+'</button></div>'+orTodayHtml_();   // the teams still needing a schedule (teams/36-outreach.js)
   }
   else if(cur==='fdash' || cur==='finput' || cur==='fmins') pane=fin2FrameHtml_(cur==='finput' ? 'input' : cur==='fmins' ? 'mins' : 'dash');
   else if(cur==='socials') pane=socHtml_(sel);

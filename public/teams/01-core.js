@@ -914,6 +914,7 @@ function applyBoot(d, fromCache){
   S.mentorRequests = d.mentorRequests || [];
   S.stuMentor = d.stuMentor || null;
   S.gpTaskInfo = d.gpTaskInfo || null;
+  S.outreach = d.outreach || null;   // the team visits booked with my ministries, for the Calendar (36-outreach.js)
   if(d.gpTasks && d.gpTasks.ok && S.me && typeof gptTake_==='function'){ S.gptLoading=false; S.gptErr=''; gptTake_(d.gpTasks); }   // the tasks app: its boot brings the tasks
   if(d.cal && d.cal.ok && typeof calGridStart_==='function' && d.cal.from===calGridStart_(calMonthNow_())){ S.cal=d.cal; S.calLoading=false; }   // … and the calendar's month, when it opened on it      // GP Tasks: open, due, and what the bell says        // Leadership Development: students who chose them as mentor
   S.goals = d.goals || [];
@@ -944,7 +945,7 @@ function applyBoot(d, fromCache){
   libAdoptServer_(d.libRead, fromCache);
   if(d.game) S.game=d.game;   // the week's board (20-game.js)
   if(d.lib) S.lib=d.lib;   // the Library together: the month's book, plans, what the campus reads (18-library-plus.js)
-  if(d.teamTrips && d.teamTrips.ok) S.teamTrips[d.teamTrips.campus] = { trips: d.teamTrips.trips || [], canEdit: !!d.teamTrips.canEdit };
+  if(d.teamTrips && d.teamTrips.ok) S.teamTrips[d.teamTrips.campus] = { trips: d.teamTrips.trips || [], canEdit: !!d.teamTrips.canEdit, outreach: d.teamTrips.outreach || {} };
   S.smartGoals = d.smartGoals || [];
   S.tasks = d.tasks || [];
   S.oneOnOnes = d.oneOnOnes || [];

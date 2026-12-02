@@ -245,6 +245,7 @@ textarea { min-height:80px; resize:vertical; }
 .step.current .dot { background:var(--ink); border-color:var(--ink); color:var(--accentInk); box-shadow:0 0 0 5px rgba(255,255,255,.14); }
 .stepName { font-size:15px; font-weight:600; padding-top:3px; } .step.todo .stepName { color:var(--muted); font-weight:400; }
 .stepNote { font-size:12.5px; color:var(--muted); margin-top:2px; line-height:1.4; }
+.orPDay { padding:8px 0; border-top:1px solid var(--border); } .orPVisit { display:flex; gap:10px; margin-top:6px; } .orPTime { flex:none; min-width:96px; color:var(--muted); font-size:13px; font-variant-numeric:tabular-nums; }   /* the team's outreach schedule (Dec 2026) */
 .subItems { margin:6px 0 0; padding:0; list-style:none; font-size:13px; }
 .whoTag { font-size:10.5px; font-weight:700; letter-spacing:.4px; text-transform:uppercase; border-radius:999px; padding:1px 7px; margin-left:4px; vertical-align:2px; border:1px solid var(--border2); color:var(--muted); }
 .whoTag.you { color:var(--ink); border-color:var(--ink); }
@@ -649,7 +650,7 @@ var SUBITEM_LABEL = { documents:'Documents', reference:'Leader reference' };
    line on what it means while it is still ahead, and who does it. */
 var TEAM_STEP_LABEL = { account:'Create your account', form:'Send your application', call1:'1st call — getting to know each other',
   passports:'Passport copies for the whole team', photo:'Your team’s names and photos', flights:'Flight itineraries',
-  invitation:'Letter of invitation & supporting documents', evisa:'E-visas approved', rooms:'Rooms booked', call2:'2nd call — cultural orientation with your team',
+  invitation:'Letter of invitation & supporting documents', evisa:'E-visas approved', rooms:'Rooms booked', outreach:'Your outreach schedule', call2:'2nd call — cultural orientation with your team',
   practical:'Getting ready to travel', arrived:'Arrival at the base' };
 var TEAM_STEP_NOTE = {
   form:'Your answers save as a draft — come back any time.',
@@ -660,6 +661,7 @@ var TEAM_STEP_NOTE = {
   invitation:'From us — we prepare them once your passports, your team’s names and photos, and flights are in. You will find them under Documents and in “How to apply for your e-visa online”.',
   evisa:'Once we upload your letter of invitation, “How to apply for your e-visa online” opens right here, with everything you need. Then upload each approved e-visa under Documents.',
   rooms:'Our hospitality team books your beds for your dates. It ticks here once they have.',
+  outreach:'We plan your days with our ministries. Your schedule shows here once it is ready.',
   call2:'A call with your whole team to prepare for Cambodian culture and serving here.',
   practical:'Pack, pray and get ready. Message us with any last questions.'
 };
@@ -1945,6 +1947,7 @@ function stepLiHtml_(app, st, i){
       (it.id==='reference' && !it.done && app.submittedAt && app.status!=='closed' ? ' <button class="linkbtn inline" data-refgo="1">'+esc(t('Send the link to my leader'))+' →</button>' : '')+'</li>'; }).join('')+'</ul>' : '')+
     (isTeam && st.id==='evisa' && app.visaOpen ? visaHowHtml_(app) : '')+
     (isTeam && st.id==='rooms' && app.rooms ? '<div class="stepNote">🛏 '+esc(roomsLine_(app.rooms))+'</div>' : '')+
+    (isTeam && st.id==='outreach' && app.outreach ? '<div class="stepNote">📅 '+esc(gpT('{n} visits planned',{n:(app.outreach.visits||[]).length}))+' <button class="linkbtn inline" data-gooutreach="1">'+esc(t('See it'))+' ↓</button></div>' : '')+
     '</div></li>';
 }
 /* the staff record, shaped like the applicant's own view of it (portalAppOut_ on the server), so the
@@ -1954,6 +1957,7 @@ function asApplicant_(c){
   var visaOpen = !!c.needsVisa && (!!v.early || (c.type==='team' ? (docs.some(function(d){ return d.kind==='invitation'; }) || !!v.invitationSent || (c.steps||[]).some(function(st){ return st.id==='invitation' && st.marked; })) : !!v.invitationSent));
   return { id:c.id, campus:c.campus||'', type:c.type, school:c.school||'', stage:c.stage, status:c.status, submittedAt:(c.portal && c.portal.submittedAt)||null,
     needsVisa:!!c.needsVisa, refNeeded:!!c.refNeeded, visa:v, visaOpen:visaOpen, rooms:c.type==='team' ? ((c.portal && c.portal.rooms)||null) : undefined,
+    outreach:c.type==='team' ? ((c.portal && c.portal.outreach)||null) : undefined,
     docs:docs, steps:c.steps||[] };
 }
 function asSeenHtml_(c, inner){ return '<div class="asSeen" data-ascampus="'+esc(c.campus||DEFAULT_CAMPUS)+'"><div class="eyebrow">👁 '+esc(c.type==='team' ? t('As the team sees it') : t('As they see it'))+'</div>'+inner+'</div>'; }
@@ -1984,6 +1988,7 @@ function meHtml_(){
       : '<p class="sub" style="margin:0 0 8px">'+esc(done ? gpT('{done} of {total} answered — pick up where you left off.',{done:done,total:total}) : t('A few sections about you, your faith and what you are applying for. Your answers save as you go.'))+'</p>'+
         '<button class="btn small" id="openForm">'+esc(done ? t('Continue my application') : t('Fill out my application'))+'</button>')+'</div>';
   if(app.refNeeded) restH+='<div class="card" id="refCard"><h3 style="margin-top:0">🙏 '+esc(t('Leader reference'))+'</h3>'+refCardHtml_(app)+'</div>';
+  restH+=outreachCardHtml_(app);   // the outreach schedule, once Outreach Teams publish it (Dec 2026)
   restH+=legalCardHtml_(app);
   restH+=membersCardHtml_(app);
   restH+=visaCardHtml_(app);
@@ -3285,6 +3290,7 @@ function scheduleTabHtml_(){
 }
 function openMySign_(){ P.sign={ token:{ user:P.auth.user, pin:P.auth.pin }, inApp:true, data:null, who:null, under18:null, idx:0, form:{}, pads:{}, done:false }; P.view='sign'; render(); window.scrollTo(0,0); }
 function bindMembersAndSchedules_(){
+  bindOutreachCard_();
   on_('openSign', openMySign_);
   var app=P.boot && P.boot.application;
   on_('editMembers', function(){ var l=(app.members||[]).map(function(m){ return { id:m.id||'', name:m.name, sex:m.sex||'' }; }); if(!l.length) l=[{ name:'', sex:'' }]; P.members=l; render(); });
@@ -3408,6 +3414,48 @@ function visaCardHtml_(app){
     '<ol class="guide">'+VISA_STEPS.map(function(s){ return '<li>'+esc(t(s))+'</li>'; }).join('')+'</ol>'+
     '<div class="eyebrow" style="margin-top:12px">'+esc(t('Preparing to come'))+'</div><ol class="guide">'+VISA_PREP.map(function(s){ return '<li>'+esc(t(s))+'</li>'; }).join('')+'</ol>'+
     '<p class="hint"><a href="https://www.evisa.gov.kh/" target="_blank" rel="noopener">evisa.gov.kh ↗</a></p>')+'</div>';
+}
+/* ---- Your outreach schedule (Dec 2026, Andrew: "once the schedule is made, it will show up in the outreach leaders app
+   view on the portal") ----
+   What Outreach Teams published (cand.portal.outreach, api.js orSyncAll_): each day of the team's stay, the times and the
+   ministries, where each is and a note. A repeating visit comes already laid out day by day. "Add to my calendar" makes an
+   .ics file on the phone — every visit as an event, Cambodia time — for Google Calendar, Apple's or Outlook. */
+function orTimeTxt_(hm){ var p=String(hm||'').split(':'); if(p.length<2) return hm||''; return new Date(2026,0,1,+p[0],+p[1]).toLocaleTimeString(LANG==='km'?'km-KH':'en-US', { hour:'numeric', minute:'2-digit' }); }
+function orMinTxt_(m){ return (typeof MIN_EMOJI!=='undefined' && MIN_EMOJI[m] ? MIN_EMOJI[m]+' ' : '')+t(m); }
+function outreachCardHtml_(app){
+  if(app.type!==TEAM_TYPE || !app.outreach) return '';
+  var O=app.outreach, days=[], by={};
+  (O.visits||[]).forEach(function(v){ if(!by[v.date]){ by[v.date]=[]; days.push(v.date); } by[v.date].push(v); });
+  var h='<div class="card" id="outreachCard"><h3 style="margin-top:0">📅 '+esc(t('Your outreach schedule'))+'</h3>'+
+    '<p class="sub" style="margin:0 0 8px">'+esc(t('The ministries you will serve with and when. It can still change — check back here before each day.'))+'</p>'+
+    (O.note ? '<p class="orNote" style="white-space:pre-line">'+esc(O.note)+'</p>' : '');
+  if(!days.length) h+='<p class="sub">'+esc(t('Nothing planned yet.'))+'</p>';
+  days.forEach(function(d){
+    h+='<div class="orPDay" data-orpday="'+esc(d)+'"><div class="eyebrow">'+esc(fmtDay_(d, true))+'</div>'+by[d].map(function(v){
+      return '<div class="orPVisit"><span class="orPTime">'+esc(orTimeTxt_(v.from))+'–'+esc(orTimeTxt_(v.to))+'</span><span><b>'+esc(orMinTxt_(v.ministry))+'</b>'+
+        (v.location ? '<span class="hint" style="display:block">📍 '+esc(v.location)+'</span>' : '')+(v.note ? '<span class="hint" style="display:block">'+esc(v.note)+'</span>' : '')+'</span></div>'; }).join('')+'</div>';
+  });
+  if(days.length) h+='<button class="btn ghost small" id="orIcs" style="margin-top:10px">📲 '+esc(t('Add to my calendar'))+'</button>';
+  return h+'</div>';
+}
+function orIcs_(app){
+  var O=app.outreach||{}, esc2=function(x){ return String(x||'').replace(/[\\;,]/g, function(c){ return '\\'+c; }).replace(/\n/g,'\\n'); };
+  var stamp=new Date().toISOString().replace(/[-:]/g,'').slice(0,15)+'Z', L=['BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//YWAM GP//Outreach schedule//EN','CALSCALE:GREGORIAN'];
+  (O.visits||[]).forEach(function(v, i){
+    var d=v.date.replace(/-/g,''), a=v.from.replace(':','')+'00', b=v.to.replace(':','')+'00';
+    L.push('BEGIN:VEVENT','UID:'+esc2(v.id+'-'+v.date+'-'+i)+'@ywamgp','DTSTAMP:'+stamp,'DTSTART;TZID=Asia/Phnom_Penh:'+d+'T'+a,'DTEND;TZID=Asia/Phnom_Penh:'+d+'T'+b,
+      'SUMMARY:'+esc2(t(v.ministry)+' — YWAM GP'), v.location ? 'LOCATION:'+esc2(v.location) : '', v.note ? 'DESCRIPTION:'+esc2(v.note) : '', 'END:VEVENT');
+  });
+  L.push('END:VCALENDAR');
+  return L.filter(Boolean).join('\r\n');
+}
+function bindOutreachCard_(){
+  document.querySelectorAll('[data-gooutreach]').forEach(function(b){ b.onclick=function(){ var el=document.getElementById('outreachCard'); if(el) el.scrollIntoView({ behavior:'smooth', block:'start' }); }; });
+  var ic=document.getElementById('orIcs'), app=P.boot && P.boot.application;
+  if(ic && app) ic.onclick=function(){
+    var blob=new Blob([orIcs_(app)], { type:'text/calendar' }), url=URL.createObjectURL(blob), a=document.createElement('a');
+    a.href=url; a.download='ywam-gp-outreach.ics'; document.body.appendChild(a); a.click(); a.remove(); setTimeout(function(){ URL.revokeObjectURL(url); }, 4000);
+  };
 }
 /* "Rooms booked": how many beds and the nights, as SR Hospitality booked them */
 function roomsLine_(r){
@@ -4122,8 +4170,9 @@ function panelTeamFlowHtml_(c){
     if(st.mark && !st.byDoc && (!st.done || st.marked)) return '<li class="'+(st.state==='current'?'cur':'')+'"><label class="portalTick"><input type="checkbox" data-teamstep="'+esc(st.id)+'"'+(st.marked?' checked':'')+(P.busy?' disabled':'')+'> '+name+'</label>'+
       ' <span class="hint">'+esc(st.marked ? t('ticked by staff') : st.id==='invitation' ? t('ticks when you upload it below — or tick it here if you sent it another way') : t('ticks when they upload it — or tick it here if they sent it another way'))+'</span>'+eye(st)+seen(st)+'</li>';
     if(st.id==='rooms' && st.done && c.portal && c.portal.rooms) name+=' <span class="hint">· 🛏 '+esc(roomsLine_(c.portal.rooms))+'</span>';
+    if(st.id==='outreach' && st.done && c.portal && c.portal.outreach) name+=' <span class="hint">· 📅 '+esc(gpT('{n} visits planned',{n:(c.portal.outreach.visits||[]).length}))+'</span>';
     return '<li class="auto'+(st.done?' done':'')+(st.state==='current'?' cur':'')+'"><span class="flowMark">'+(st.done?'✓':'○')+'</span> '+name+
-      ' <span class="hint">'+esc(st.id==='form' ? t('when they submit') : st.id==='invitation' ? t('ticks when you upload it below') : st.id==='rooms' ? t('ticks when SR Hospitality books their beds') : st.id==='practical' ? t('until they arrive') : t('ticks when they upload it'))+'</span>'+eye(st)+seen(st)+'</li>';
+      ' <span class="hint">'+esc(st.id==='form' ? t('when they submit') : st.id==='invitation' ? t('ticks when you upload it below') : st.id==='rooms' ? t('ticks when SR Hospitality books their beds') : st.id==='outreach' ? t('ticks when Outreach Teams publish their schedule') : st.id==='practical' ? t('until they arrive') : t('ticks when they upload it'))+'</span>'+eye(st)+seen(st)+'</li>';
   }).join('')+visaEarlyHtml_(c)+'</ul><p class="hint" style="margin:4px 0 0">'+esc(t('Tap 👁 on a step to see it exactly as the team does.'))+'</p><p class="hint">'+esc(t('The stage follows the steps: the 1st call moves them to Awaiting documents, the last e-visa to the 2nd call, and the 2nd call to Getting ready. The team sees the same steps on their dashboard, and is in the Teams Database from the day it applies.'))+'</p>';
   return h;
 }
