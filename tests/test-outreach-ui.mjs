@@ -272,6 +272,33 @@ console.log('\n=== dates and team size: the team changes them, staff change them
   await sctx.close();
 }
 
+console.log('\n=== the team’s numbers, week by week, on its own dates ===');
+{
+  const c = mem.candidates[0]; c.stage = 'arrived';
+  const tr = mem.teamTrips.find(t => t.id === 'ta_cand_1'); const savedFrom = tr.from, savedTo = tr.to;
+  tr.from = day(-9); tr.to = day(4); c.portal.form.answers.itinerary[0].from = tr.from; c.portal.form.answers.itinerary[0].to = tr.to;
+  const pctx = await browser.newContext({ ...devices['iPhone 13'], timezoneId: 'Asia/Phnom_Penh' });
+  const pp = await pctx.newPage();
+  pp.on('pageerror', e => errors.push('portal PAGEERROR ' + e.message));
+  await pp.route('**fonts.g**', r => r.abort());
+  await pp.addInitScript(() => localStorage.setItem('gp-portal', JSON.stringify({ user: 'lena', pin: '2468' })));
+  await pp.goto(BASE + '/portal.html', { waitUntil: 'load' });
+  await pp.waitForSelector('[data-aview="metrics"]', { timeout: 15000 });
+  await pp.click('[data-aview="metrics"]');
+  await pp.waitForSelector('#twWeeks_t', { timeout: 8000 });
+  ok('the weeks follow the team’s dates: two weeks, week 1 open (last week, not in yet)', (await pp.$$('#twWeeks_t .twWeek')).length === 2 && await pp.$eval('.twWeek.open', w => w.getAttribute('data-twweek')) === '1', await pp.$eval('.twWeek.open', w => w.getAttribute('data-twweek')));
+  const box = await pp.$('.twWeek.open [data-tnum="People Served"]');
+  await box.fill('25');
+  await pp.click('.twWeek.open [data-twsave]');
+  await pp.waitForFunction(() => /✓/.test((document.querySelector('[data-twweek="1"] .twSt') || {}).textContent || ''), null, { timeout: 8000 });
+  ok('week 1 saved: marked in, and the visit so far adds it up', /25/.test(await txt(pp, '#twTotals_t')) && mem.teamTrips.find(t => t.id === 'ta_cand_1').metrics['People Served'] === 25);
+  await pp.click('[data-twopen="t|2"]'); await pp.waitForSelector('.twWeek.open[data-twweek="2"]');
+  ok('week 2 opens on a tap', !!(await pp.$('.twWeek.open [data-twsave="t|2"]')));
+  await pctx.close();
+  const tr2 = mem.teamTrips.find(t => t.id === 'ta_cand_1'), c2 = mem.candidates[0];   // the store was written since: find them again
+  tr2.from = savedFrom; tr2.to = savedTo; c2.portal.form.answers.itinerary[0].from = savedFrom; c2.portal.form.answers.itinerary[0].to = savedTo;
+}
+
 console.log('\n=== SR Hospitality: the request says the leaders are counted ===');
 ({ ctx, page } = await open('hana'));
 await page.evaluate(() => { S.view = 'hosp'; S.hospTab = 'req'; render(); });

@@ -969,6 +969,22 @@ show up here too), men/women reached, notes.
   Teams Database and SR Hospitality's booking. **The other end**: `saveTeamTrip` on a linked team writes its new dates and counts back
   into the application (`teamTripBack_`), so a later change by the team can't put the old dates back.
 - tests/test-team-count.mjs, test-outreach-ui.mjs. Khmer §176.
+- **The team's numbers, week by week** (Dec 2026, Andrew: "have them input it weekly … synced and aligned to the dates they will be in
+  Siem Reap"): the weeks are the team's own — week 1 is the day they arrive and the six after it, the last ends the day they leave
+  (`tripWeeksOf_` in api.js, mirrored by `twWeeks_` in portal.html). `trip.weeks` = {'1': {metrics, reached, at, by}, …}, kept by number
+  (changed dates keep week 1 week 1); `'0'` holds a total typed before weekly numbers began (kept, counted). `cleanTrip_` keeps the
+  weeks and makes the visit's `metrics` / `reached` their sum (`tripWeekSums_`), so the Teams Database, the dashboards (still in the
+  week the team leaves) and the report read totals as before; a total typed in the Teams Database can't disagree (its boxes are read
+  only there while weeks exist, `#teamWeeksNote`). `portalSaveTeamWeek(user, pin, week, metrics, reached)` — the team, once
+  arrived, a week that has started (`not_yet`, `bad_week`); `portalStaffSaveTeamWeek(…, candId, week, …)` — staff, any week; an
+  emptied week goes. The page (`teamWeeksHtml_` / `bindTeamWeeks_(pre, onSave)`, `#twWeeks_t` on the team's Metrics, `#twWeeks_s` on the
+  staff record's Numbers tab): one week open at a time (`[data-twopen]`, last week first while it isn't in), status In / Not in yet /
+  Opens {date}, `[data-twsave]`, and the visit so far (`#twTotals_<pre>`). `portalSaveTeamNumbers` (whole-visit totals) is left for
+  anything old.
+- **"View as applicant" on a real record shows what the team sees** (Dec 2026, the Worcester team): `portalViewAs` with a candidateId
+  now sends the weekly cooking / chores schedules, the trip (dates, weekly numbers) and the metric list, exactly as the team's own
+  `portalBoot` does — it sent none, so staff never saw the schedules there. A team sees the schedules while its dates take in this
+  week or next (or once Arrived), and only weeks that were published. Khmer §177.
 
 ## Outreach Teams: schedules for the teams, and the ministries directory (teams/36-outreach.js, Dec 2026, Andrew)
 "For the teams … a tools/resources tab … ministries with contacts and ministry leaders with location and a description … we create

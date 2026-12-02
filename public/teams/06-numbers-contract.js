@@ -637,13 +637,17 @@ function teamFormHtml_(campus){
     '<option value="cancelled"'+(f.status==='cancelled'?' selected':'')+'>'+esc(t('Cancelled'))+'</option></select>';
   h+='<h4 style="margin:16px 0 4px">'+esc(t('The team’s numbers — totals for the whole visit'))+'</h4>';
   h+='<p class="hint" style="margin:0 0 6px">'+esc(t('Gathered at the end of their trip. Leave a box empty if you don’t have it.'))+'</p>';
+  /* a team that enters its numbers week by week on the portal (Dec 2026): the totals are the weeks' sum, changed week by week on its
+     record in the portal — read only here, so a typed total can't disagree with the weeks */
+  var wkN=f.weeks ? Object.keys(f.weeks).filter(function(k){ return k!=='0'; }).length : 0, ro=wkN ? ' disabled' : '';
+  if(wkN) h+='<p class="hint" id="teamWeeksNote">📅 '+esc(gpT('These add up the team’s weekly numbers ({n} weeks in). Change them week by week on the team’s record in the portal.',{n:wkN}))+'</p>';
   metrics.forEach(function(m){
     var v=f.metrics[m]; if(v==null) v='';
-    h+='<div class="row"><div class="rowName">'+esc(t(m))+'</div><input type="number" inputmode="numeric" class="kpiIn" data-tfm="'+esc(m)+'" value="'+esc(String(v))+'"></div>';
+    h+='<div class="row"><div class="rowName">'+esc(t(m))+'</div><input type="number" inputmode="numeric" class="kpiIn" data-tfm="'+esc(m)+'" value="'+esc(String(v))+'"'+ro+'></div>';
   });
   var rm=f.reached.male==null?'':f.reached.male, rf=f.reached.female==null?'':f.reached.female;
-  h+='<div class="row"><div class="rowName">'+esc(t('Men reached'))+'</div><input type="number" inputmode="numeric" class="kpiIn" data-tfr="male" value="'+esc(String(rm))+'"></div>';
-  h+='<div class="row"><div class="rowName">'+esc(t('Women reached'))+'</div><input type="number" inputmode="numeric" class="kpiIn" data-tfr="female" value="'+esc(String(rf))+'"></div>';
+  h+='<div class="row"><div class="rowName">'+esc(t('Men reached'))+'</div><input type="number" inputmode="numeric" class="kpiIn" data-tfr="male" value="'+esc(String(rm))+'"'+ro+'></div>';
+  h+='<div class="row"><div class="rowName">'+esc(t('Women reached'))+'</div><input type="number" inputmode="numeric" class="kpiIn" data-tfr="female" value="'+esc(String(rf))+'"'+ro+'></div>';
   h+='<label class="f">'+esc(t('Notes'))+'</label><textarea data-tf="notes" rows="2" maxlength="1000">'+esc(f.notes||'')+'</textarea>';
   h+='<button class="btn" id="teamSaveBtn">'+esc(isNew?t('Add this team'):t('Save team'))+'</button>';
   h+='<button class="btn ghost" id="teamCancelBtn">'+esc(t('Cancel'))+'</button>';

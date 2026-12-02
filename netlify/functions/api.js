@@ -7999,7 +7999,50 @@ function cleanTrip_(t, campus) {
   });
   const r = (t.reached && typeof t.reached === 'object') ? t.reached : {};
   rec.reached = { male: finiteNum_(r.male, 0, 1e9), female: finiteNum_(r.female, 0, 1e9) };
+  /* the team's numbers week by week (Dec 2026): the visit's totals are then their sum */
+  const wk = cleanTripWeeks_(t.weeks);
+  if (wk) { rec.weeks = wk; const sum = tripWeekSums_(wk); rec.metrics = sum.metrics; rec.reached = sum.reached; }
   return rec;
+}
+/* ---- A team's numbers, week by week (Dec 2026, Andrew: "for the metrics that the team leaders will input on the portal, can you
+   have them input it weekly? and the weeks they track will be synced and aligned to the dates they will be in Siem Reap") ----
+   The weeks are the team's own: week 1 is the day they arrive and the six after it, the last one ends the day they leave
+   (tripWeeksOf_, mirrored by twWeeks_ on the portal page). trip.weeks = {'1': {metrics, reached:{male, female}, at, by}, …};
+   '0' holds the totals a team had typed before weekly numbers came in (kept, and counted). The visit's metrics and reached are
+   the sum of the weeks (tripWeekSums_), so everything that reads a team's totals — the Teams Database, the dashboards (still in
+   the week the team leaves), the quarterly report — is unchanged. Weeks are kept by number, so changed dates keep week 1 week 1. */
+const TRIP_WEEKS_MAX = 26;
+function tripWeeksOf_(from, to) {
+  const out = [];
+  if (!isoDate_(from) || !isoDate_(to) || to < from) return out;
+  for (let n = 1, d = from; d <= to && n <= TRIP_WEEKS_MAX; n++, d = addDays_(d, 7)) { const e = addDays_(d, 6); out.push({ n: n, from: d, to: e < to ? e : to }); }
+  return out;
+}
+function cleanTripWeeks_(w) {
+  if (!w || typeof w !== 'object' || Array.isArray(w)) return null;
+  const out = {};
+  Object.keys(w).forEach(function (k) {
+    if (!/^(?:[0-9]|1[0-9]|2[0-6])$/.test(k)) return;
+    const x = w[k] && typeof w[k] === 'object' ? w[k] : {}, m = x.metrics && typeof x.metrics === 'object' ? x.metrics : {}, mm = {};
+    Object.keys(m).forEach(function (key) {
+      if (!str_(key, 80) || key === 'Teams Hosted' || SENSITIVE.indexOf(key) > -1 || m[key] === '' || m[key] == null) return;
+      const n = finiteNum_(m[key], 0, 1e9); if (n != null) mm[key] = n;
+    });
+    const rr = x.reached && typeof x.reached === 'object' ? x.reached : {}, nn = function (v) { return v === '' || v == null ? null : finiteNum_(v, 0, 1e9); };
+    const reached = { male: nn(rr.male), female: nn(rr.female) };
+    if (!Object.keys(mm).length && reached.male == null && reached.female == null) return;
+    out[k] = { metrics: mm, reached: reached, at: str_(x.at, 40) || '', by: str_(x.by, 60) || '' };
+  });
+  return Object.keys(out).length ? out : null;
+}
+function tripWeekSums_(wk) {
+  const metrics = {}, reached = { male: null, female: null };
+  Object.keys(wk).forEach(function (k) {
+    const x = wk[k];
+    Object.keys(x.metrics).forEach(function (m) { metrics[m] = (metrics[m] || 0) + x.metrics[m]; });
+    ['male', 'female'].forEach(function (g) { if (x.reached[g] != null) reached[g] = (reached[g] || 0) + x.reached[g]; });
+  });
+  return { metrics: metrics, reached: reached };
 }
 /* Volunteers Mobilized for a team is the team itself — everyone who came —
    so it is no longer typed in: for a team that leaves on or after
@@ -8186,7 +8229,51 @@ async function linkedTrip_(c) {
   if (!c || c.type !== 'team') return null;
   return (await getTeamTripsRaw_()).find(function (r) { return r && r.candidateId === c.id && !r.deleted; }) || null;
 }
-function teamTripOut_(t) { return t ? { id: t.id, from: t.from, to: t.to, metrics: t.metrics || {}, reached: t.reached || {} } : null; }
+function teamTripOut_(t) { return t ? { id: t.id, from: t.from, to: t.to, metrics: t.metrics || {}, reached: t.reached || {}, weeks: t.weeks || null } : null; }
+/* one week of a team's numbers. team: only a week that has started (Cambodia's calendar). An empty week takes it away. The first
+   weekly save keeps a total typed before as week '0'. */
+async function saveTeamWeek_(c, n, metrics, reached, by, team) {
+  let trip = await linkedTrip_(c);
+  if (!trip) trip = await syncTeamTrip_(c, by);
+  if (!trip) return { err: 'no_trip' };
+  n = Math.round(Number(n));
+  const weeks = tripWeeksOf_(trip.from, trip.to), w = weeks.filter(function (x) { return x.n === n; })[0];
+  const have = trip.weeks && typeof trip.weeks === 'object' ? trip.weeks : {};
+  if (!w && !(n === 0 && have['0']) && !(have[String(n)])) return { err: 'bad_week' };
+  if (team && w && w.from > baseToday_()) return { err: 'not_yet' };
+  const wk = JSON.parse(JSON.stringify(have));
+  if (!Object.keys(wk).length) {
+    const old = trip.metrics || {}, oldR = trip.reached || {};
+    if (Object.keys(old).some(function (k) { return Number(old[k]); }) || Number(oldR.male) || Number(oldR.female)) wk['0'] = { metrics: old, reached: { male: oldR.male == null ? null : oldR.male, female: oldR.female == null ? null : oldR.female }, at: trip.updated || '', by: '' };
+  }
+  wk[String(n)] = { metrics: metrics && typeof metrics === 'object' ? metrics : {}, reached: reached && typeof reached === 'object' ? reached : {}, at: new Date().toISOString(), by: by };
+  const rec = cleanTrip_(Object.assign({}, trip, { weeks: wk }), trip.campus);
+  if (!rec) return { err: 'no_trip' };
+  if (!rec.weeks) { rec.metrics = {}; rec.reached = { male: null, female: null }; }
+  rec.candidateId = c.id; rec.updated = new Date().toISOString(); rec.updatedBy = by;
+  const rows = await getTeamTripsRaw_();
+  const idx = rows.findIndex(function (r) { return r && r.id === rec.id; });
+  if (idx > -1) rows[idx] = rec; else rows.push(rec);
+  await writeJSON('teamTrips', rows);
+  return { rec: rec };
+}
+async function portalSaveTeamWeek(username, pin, week, metrics, reached) {
+  const a = await applicantCand_(username, pin, true); if (a.out) return a.out;
+  if (a.cand.type !== 'team') return { ok: false, err: 'not_team' };
+  if (a.cand.stage !== 'arrived') return { ok: false, err: 'not_arrived' };
+  const res = await saveTeamWeek_(a.cand, week, metrics, reached, a.s.id, true);
+  if (res.err) return { ok: false, err: res.err };
+  return portalBoot(username, pin);
+}
+async function portalStaffSaveTeamWeek(username, pin, candidateId, week, metrics, reached) {
+  const a = await portalStaffCand_(username, pin, candidateId); if (a.out) return a.out;
+  if (a.cand.type !== 'team') return { ok: false, err: 'not_team' };
+  const res = await saveTeamWeek_(a.cand, week, metrics, reached, a.s.id, false);
+  if (res.err) return { ok: false, err: res.err };
+  const staffRows = await getStaff_(); const byId = {}; staffRows.forEach(function (r) { byId[r.id] = r; });
+  const out = portalCandOut_(a.cand, byId); out.teamTrip = teamTripOut_(res.rec);
+  return { ok: true, candidate: out };
+}
 /* Writes a team's numbers onto its linked team (made first if it is missing). */
 async function saveTeamNumbers_(c, metrics, reached, by) {
   let trip = await linkedTrip_(c);
@@ -13940,7 +14027,16 @@ async function portalViewAs(username, pin, opts) {
     const rows = await getStaff_();
     const acct = cand.staffId ? rows.find(function (r) { return r.id === cand.staffId && isApplicant_(r); }) : null;
     const me = acct ? portalMeOut_(acct) : { id: '', name: cand.name, username: '', email: cand.email || '', phone: cand.phone || '', messenger: cand.messenger || '', country: cand.country || '', campus: cand.campus || '', type: cand.type, school: cand.school || '' };
-    return { ok: true, preview: 'record', role: 'applicant', me: me, application: portalAppOut_(cand), form: forms[formKeyOf_(cand)], strengths: strengthsOut_(cand, await getStrengths_(cand)) };
+    /* exactly what the team's own portalBoot sends (Dec 2026: "looking at the YWAM Worcester team applicant view and I don't see"
+       the weekly schedules — the record's preview sent no schedules, trip or metric list, so it never showed them) */
+    const out = { ok: true, preview: 'record', role: 'applicant', me: me, application: portalAppOut_(cand), form: forms[formKeyOf_(cand)], strengths: strengthsOut_(cand, await getStrengths_(cand)) };
+    if (cand.type === 'team') {
+      const trip = await linkedTrip_(cand);
+      out.application.trip = teamTripOut_(trip);
+      out.metricOverrides = (await getMetricOverrides_()).filter(function (o) { return o.dept === TEAM_DEPT && o.ministry === TEAM_MIN; });
+      out.schedules = await applicantSchedules_(cand, trip);
+    } else out.schedules = await applicantSchedules_(cand, null);
+    return out;
   }
   const g = await hrGate_(username, pin); if (g.out) return g.out;
   const type = PORTAL_TYPES.indexOf(opts.type) > -1 ? opts.type : 'student';
@@ -19415,6 +19511,8 @@ const HANDLERS = {
   getMyPersonal: function (a) { return getMyPersonal(a[0], a[1]); },
   saveMyPersonalWeek: function (a) { return saveMyPersonalWeek(a[0], a[1], a[2], a[3]); },
   getTeamTrips: function (a) { return getTeamTrips(a[0], a[1], a[2]); },
+  portalSaveTeamWeek: function (a) { return portalSaveTeamWeek(a[0], a[1], a[2], a[3], a[4]); },
+  portalStaffSaveTeamWeek: function (a) { return portalStaffSaveTeamWeek(a[0], a[1], a[2], a[3], a[4], a[5]); },
   portalTeamQuick: function (a) { return portalTeamQuick(a[0], a[1], a[2]); },
   portalStaffTeamQuick: function (a) { return portalStaffTeamQuick(a[0], a[1], a[2], a[3]); },
   outreachBoard: function (a) { return outreachBoard(a[0], a[1], a[2]); },

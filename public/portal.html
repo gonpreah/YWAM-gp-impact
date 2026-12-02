@@ -245,6 +245,11 @@ textarea { min-height:80px; resize:vertical; }
 .step.current .dot { background:var(--ink); border-color:var(--ink); color:var(--accentInk); box-shadow:0 0 0 5px rgba(255,255,255,.14); }
 .stepName { font-size:15px; font-weight:600; padding-top:3px; } .step.todo .stepName { color:var(--muted); font-weight:400; }
 .stepNote { font-size:12.5px; color:var(--muted); margin-top:2px; line-height:1.4; }
+.twWeek { border:1px solid var(--border); border-radius:var(--rSm); margin:6px 0; } .twWeek.open { border-color:var(--accent); }
+.twHead { display:flex; flex-wrap:wrap; align-items:center; gap:6px 10px; width:100%; background:none; border:0; color:var(--ink); font:inherit; text-align:left; padding:10px 12px; cursor:pointer; }
+.twHead[disabled] { cursor:default; opacity:.7; } .twHead .hint { margin:0; flex:1 1 auto; }
+.twSt { font-size:12px; border-radius:999px; padding:2px 8px; border:1px solid var(--border); } .twSt.done { color:var(--good); border-color:var(--good); } .twSt.due { color:var(--warn); border-color:var(--warn); } .twSt.later { color:var(--muted); }
+.twBody { padding:0 12px 12px; } .twTotals { margin-top:12px; }   /* a team's numbers, week by week (Dec 2026) */
 .orPDay { padding:8px 0; border-top:1px solid var(--border); } .orPVisit { display:flex; gap:10px; margin-top:6px; } .orPTime { flex:none; min-width:96px; color:var(--muted); font-size:13px; font-variant-numeric:tabular-nums; }   /* the team's outreach schedule (Dec 2026) */
 .subItems { margin:6px 0 0; padding:0; list-style:none; font-size:13px; }
 .whoTag { font-size:10.5px; font-weight:700; letter-spacing:.4px; text-transform:uppercase; border-radius:999px; padding:1px 7px; margin-left:4px; vertical-align:2px; border:1px solid var(--border2); color:var(--muted); }
@@ -3331,9 +3336,47 @@ var MONTH_SHORT_=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','N
 function teamNumbersHtml_(app){
   if(app.type!=='team' || !app.submittedAt || app.stage!=='arrived') return '';
   return '<div class="card" id="teamNumbers"><h3 style="margin-top:0">📊 '+esc(t('Your team’s numbers'))+'</h3>'+
-    '<p class="sub" style="margin:0 0 8px">'+esc(t('Totals for your whole time with us — fill them in as you go. They go straight into our Outreach Teams figures.'))+'</p>'+
-    teamNumberRowsHtml_(app.trip, app.campus, 't')+
-    '<button class="btn small" id="saveTeamNums"'+(P.busy?' disabled':'')+'>'+esc(t('Save our numbers'))+'</button></div>';
+    '<p class="sub" style="margin:0 0 8px">'+esc(t('Week by week, following your dates with us — week 1 starts the day you arrive. Fill in each week as it ends; the weeks add up to your visit’s totals in our Outreach Teams figures.'))+'</p>'+
+    teamWeeksHtml_(app.trip, app.campus, 't', true)+'</div>';
+}
+/* ---- A team's numbers, week by week (Dec 2026, Andrew: "have them input it weekly … synced and aligned to the dates they will be
+   in Siem Reap") ----
+   twWeeks_ is the server's tripWeeksOf_: week 1 the day they arrive and the six after, the last ending the day they leave. One week
+   open at a time ([data-twopen]); the team fills in a week once it has started (portalSaveTeamWeek), staff any week
+   (portalStaffSaveTeamWeek). Under the weeks, the visit so far — their sum, which is what the Teams Database counts. */
+function twAdd_(iso, n){ var d=new Date(iso+'T00:00:00Z'); d.setUTCDate(d.getUTCDate()+n); return d.toISOString().slice(0,10); }
+function twWeeks_(from, to){ var out=[]; if(!from || !to || to<from) return out; for(var n=1, d=from; d<=to && n<=26; n++, d=twAdd_(d,7)){ var e=twAdd_(d,6); out.push({ n:n, from:d, to:e<to?e:to }); } return out; }
+function twToday_(){ return new Date(Date.now()+7*3600e3).toISOString().slice(0,10); }
+function twShort_(iso){ var d=new Date(iso+'T00:00:00'); return d.toLocaleDateString(LANG==='km'?'km-KH':'en-GB', { day:'numeric', month:'short' }); }
+function teamWeeksHtml_(trip, campus, pre, team){
+  trip=trip||{};
+  var weeks=twWeeks_(trip.from, trip.to), have=trip.weeks||{}, today=twToday_();
+  if(!weeks.length) return '<p class="sub" id="twNoDates">'+esc(t('The weeks follow your dates with us — they show here once the dates are in.'))+'</p>';
+  P.twOpen=P.twOpen||{};
+  var open=P.twOpen[pre];
+  if(open==null){ var cur=weeks.filter(function(w){ return w.from<=today && today<=w.to; })[0], last=weeks.filter(function(w){ return w.from<=today; }).slice(-1)[0];
+    open=(cur||last||weeks[0]).n; if(cur && cur.n>1 && !have[String(cur.n-1)]) open=cur.n-1; }   // last week first while it isn't in
+  var h='<div class="twWeeks" id="twWeeks_'+pre+'">';
+  weeks.forEach(function(w){
+    var started=w.from<=today, done=!!have[String(w.n)], isOpen=open===w.n && (started || !team);
+    var st = done ? '<span class="twSt done">✓ '+esc(t('In'))+'</span>' : started ? '<span class="twSt due">'+esc(t('Not in yet'))+'</span>' : '<span class="twSt later">'+esc(gpT('Opens {date}',{date:twShort_(w.from)}))+'</span>';
+    h+='<div class="twWeek'+(isOpen?' open':'')+'" data-twweek="'+w.n+'"><button type="button" class="twHead" data-twopen="'+pre+'|'+w.n+'"'+(team && !started ? ' disabled' : '')+' aria-expanded="'+isOpen+'">'+
+      '<b>'+esc(gpT('Week {n}',{n:w.n}))+'</b><span class="hint">'+esc(twShort_(w.from)+(w.to!==w.from ? ' – '+twShort_(w.to) : ''))+'</span>'+st+'</button>';
+    if(isOpen) h+='<div class="twBody">'+teamNumberRowsHtml_(have[String(w.n)]||{}, campus, pre)+
+      '<button class="btn small" data-twsave="'+pre+'|'+w.n+'"'+(P.busy?' disabled':'')+'>'+esc(gpT('Save week {n}',{n:w.n}))+'</button></div>';
+    h+='</div>';
+  });
+  if(have['0']) h+='<p class="hint" id="twEarlier">'+esc(t('Totals entered before weekly numbers began are kept and counted in the visit.'))+'</p>';
+  var sum=trip.metrics||{}, keys=Object.keys(sum).filter(function(k){ return Number(sum[k]); }), rr=trip.reached||{};
+  h+='<div class="twTotals" id="twTotals_'+pre+'"><div class="eyebrow">'+esc(team ? t('Your visit so far') : t('The visit so far'))+'</div>'+
+    (keys.length || rr.male || rr.female ? keys.map(function(k){ return '<div class="kv"><b>'+esc(t(k))+'</b><span>'+esc(String(sum[k]))+'</span></div>'; }).join('')+
+      (rr.male ? '<div class="kv"><b>'+esc(t('Men reached'))+'</b><span>'+esc(String(rr.male))+'</span></div>' : '')+(rr.female ? '<div class="kv"><b>'+esc(t('Women reached'))+'</b><span>'+esc(String(rr.female))+'</span></div>' : '')
+      : '<p class="sub" style="margin:4px 0 0">'+esc(t('Nothing in yet.'))+'</p>')+'</div>';
+  return h+'</div>';
+}
+function bindTeamWeeks_(pre0, onSave){
+  document.querySelectorAll('[data-twopen^="'+pre0+'|"]').forEach(function(b){ b.onclick=function(){ var p=b.getAttribute('data-twopen').split('|'); P.twOpen=P.twOpen||{}; P.twOpen[p[0]] = P.twOpen[p[0]]===Number(p[1]) ? -1 : Number(p[1]); render(); }; });
+  document.querySelectorAll('[data-twsave^="'+pre0+'|"]').forEach(function(b){ b.onclick=function(){ var p=b.getAttribute('data-twsave').split('|'); if(P.busy) return; var n=readTeamNumbers_(p[0]); onSave(p[0], Number(p[1]), n); }; });
 }
 /* Staff see the team's own list of who is coming. */
 function panelMembersHtml_(c){
@@ -3396,9 +3439,8 @@ function panelTeamNumbersHtml_(c){
       '<button class="btn small ghost" id="syncTeamBtn"'+(P.busy?' disabled':'')+'>🗂️ '+esc(t('Add to the Teams Database'))+'</button>';
   }
   h+='<p class="sub" style="margin:0 0 6px" id="teamDbState">✓ '+esc(gpT('In the Teams Database · {from} → {to}',{from:fmtDate_(c.teamTrip.from), to:fmtDate_(c.teamTrip.to)}))+'</p>';
-  return h+'<p class="hint" style="margin:0 0 6px">'+esc(t('Once you tick Arrived, the team fills these in on their dashboard; you can too. They are the same numbers as in the Teams Database, and count on the dashboards once the team has arrived.'))+'</p>'+
-    teamNumberRowsHtml_(c.teamTrip, c.campus, 's')+
-    '<button class="btn small ghost" id="saveStaffNums"'+(P.busy?' disabled':'')+'>'+esc(t('Save numbers'))+'</button>';
+  return h+'<p class="hint" style="margin:0 0 6px">'+esc(t('Week by week, following the team’s dates — week 1 starts the day they arrive. Once you tick Arrived, the team fills these in on their dashboard; you can too, any week. The weeks add up to the visit’s totals in the Teams Database.'))+'</p>'+
+    teamWeeksHtml_(c.teamTrip, c.campus, 's', false);
 }
 function visaCardHtml_(app){
   if(!app.needsVisa) return '';
@@ -4301,6 +4343,8 @@ function bindPanelExtras_(){
       render();
     }, function(){ P.busy=false; showMsg(t('Connection problem — try again.')); render(); });
   });
+  bindTeamWeeks_('s', function(pre, wk, n){ P.busy=true; render();
+    run('portalStaffSaveTeamWeek', [P.auth.user, P.auth.pin, c.id, wk, n.metrics, n.reached], function(d){ P.busy=false; if(putCand_(d)) showMsg(gpT('Week {n} saved',{n:wk})); render(); }, function(){ P.busy=false; showMsg(t('Connection problem — try again.')); render(); }); });
   on_('saveStaffNums', function(){
     var n=readTeamNumbers_('s'); P.busy=true; render();
     run('portalStaffSaveTeamNumbers', [P.auth.user, P.auth.pin, c.id, n.metrics, n.reached], function(d){ P.busy=false; if(putCand_(d)) showMsg(t('Saved')); render(); }, function(){ P.busy=false; showMsg(t('Connection problem — try again.')); render(); });
@@ -4355,6 +4399,10 @@ function bind_(){
   on_('cancelPw', function(){ P.changePw=false; render(); });
   on_('savePw', savePassword_);
   // applicant
+  bindTeamWeeks_('t', function(pre, wk, n){ P.busy=true; render();
+    run('portalSaveTeamWeek', [P.auth.user, P.auth.pin, wk, n.metrics, n.reached], function(d){ P.busy=false;
+      if(d && d.ok){ P.boot=d; showMsg(gpT('Week {n} saved — thank you!',{n:wk})); } else showMsg(d && d.err==='not_yet' ? t('That week hasn’t started yet.') : t('Could not save — try again.')); render(); },
+      function(){ P.busy=false; showMsg(t('Connection problem — try again.')); render(); }); });
   on_('saveTeamNums', function(){
     var n=readTeamNumbers_('t');
     P.busy=true; render();

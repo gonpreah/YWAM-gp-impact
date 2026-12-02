@@ -118,5 +118,44 @@ ok('… the team sees it was staff', mem.candidates[0].portal.quick.side === 'st
 r = await call('portalTeamQuick', ['lena', '2468', { couples: 2 }]);
 ok('… and a later change by the team keeps those dates (no going back)', tripOf().from === day(23) && tripOf().to === day(36) && tripOf().size === 12);
 
+console.log('\n=== the team’s numbers, week by week, on its own dates ===');
+mem.candidates[0].stage = 'arrived';
+await call('portalStaffTeamQuick', ['pia', '1234', 'cand_1', { from: day(-10), to: day(5) }]);   // here now: three weeks, the last one still to come
+const M = 'People Served';
+r = await call('portalSaveTeamNumbers', ['lena', '2468', { [M]: 40 }, { male: 10, female: 12 }]);
+ok('(a total typed the old way first)', r && r.ok === true && tripOf().metrics[M] === 40);
+r = await call('portalBoot', ['lena', '2468']);
+ok('the team’s weeks follow its dates: week 1 starts the day it arrived', r.application.trip && r.application.trip.from === day(-10) && r.application.trip.to === day(5));
+r = await call('portalSaveTeamWeek', ['lena', '2468', 3, { [M]: 5 }, {}]);
+ok('a week that hasn’t started can’t be filled in by the team', r && r.ok === false && r.err === 'not_yet');
+r = await call('portalSaveTeamWeek', ['lena', '2468', 9, { [M]: 5 }, {}]);
+ok('nor a week outside its stay', r && r.ok === false && r.err === 'bad_week');
+r = await call('portalSaveTeamWeek', ['lena', '2468', 1, { [M]: 30, 'Salvations': 2 }, { male: 6, female: 9 }]);
+ok('the team saves week 1', r && r.ok === true && r.application.trip.weeks && r.application.trip.weeks['1'].metrics[M] === 30);
+ok('… the total typed before is kept as an earlier total, and counted', tripOf().weeks['0'] && tripOf().weeks['0'].metrics[M] === 40 && tripOf().metrics[M] === 70 && tripOf().metrics['Salvations'] === 2);
+ok('… men and women reached add up too', tripOf().reached.male === 16 && tripOf().reached.female === 21);
+r = await call('portalSaveTeamWeek', ['lena', '2468', 2, { [M]: 25 }, {}]);
+ok('week 2 adds to the visit', tripOf().metrics[M] === 95);
+r = await call('portalSaveTeamWeek', ['lena', '2468', 2, { [M]: 20 }, {}]);
+ok('changing a week changes it, not adds again', tripOf().metrics[M] === 90);
+r = await call('portalStaffSaveTeamWeek', ['pia', '1234', 'cand_1', 3, { [M]: 7 }, {}]);
+ok('staff can fill in any week, even one still to come', r && r.ok === true && tripOf().weeks['3'].metrics[M] === 7 && r.candidate.teamTrip.weeks['3']);
+r = await call('portalStaffSaveTeamWeek', ['pia', '1234', 'cand_1', 3, {}, {}]);
+ok('an emptied week is taken away', !tripOf().weeks['3'] && tripOf().metrics[M] === 90);
+/* the Teams Database: totals are the weeks' sum, whatever is typed there */
+r = await call('saveTeamTrip', ['pia', '1234', Object.assign({}, tripOf(), { metrics: { [M]: 999 } })]);
+ok('a total typed in the Teams Database can’t disagree with the weeks', r && r.ok === true && tripOf().metrics[M] === 90 && tripOf().weeks['1']);
+await call('portalStaffTeamQuick', ['pia', '1234', 'cand_1', { from: day(-9) }]);
+ok('new dates keep each week’s numbers (week 1 stays week 1)', tripOf().weeks['1'].metrics[M] === 30 && tripOf().metrics[M] === 90);
+r = await call('getTeamTrips', ['pia', '1234', 'siemreap']);
+ok('the Teams Database reads the visit’s total (what the dashboards count)', r.trips.find(t => t.candidateId === 'cand_1').metrics[M] === 90);
+
+console.log('\n=== “View as applicant” shows staff what the team sees ===');
+r = await call('portalViewAs', ['pia', '1234', { candidateId: 'cand_1' }]);
+ok('the record’s preview carries the weekly schedules, as the team’s own page does', r && r.ok === true && r.schedules && r.schedules.here === true && 'kitchen' in r.schedules, JSON.stringify(r && r.schedules).slice(0, 120));
+ok('… and its dates and weekly numbers', r.application.trip && r.application.trip.weeks && r.application.trip.weeks['1']);
+const own = await call('portalBoot', ['lena', '2468']);
+ok('… the same as the team’s own', JSON.stringify(own.schedules) === JSON.stringify(r.schedules));
+
 console.log('\n' + pass + ' passed, ' + fail + ' failed');
 process.exit(fail ? 1 : 0);

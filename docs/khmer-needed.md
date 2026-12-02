@@ -8149,3 +8149,23 @@ SR Hospitality's team requests: how many beds, leaders included, and where the n
 | Check the numbers — whole numbers only. | ពិនិត្យលេខ — លេខគត់ប៉ុណ្ណោះ។ |
 | Saved — the Teams Database and SR Hospitality follow. | បានរក្សាទុក — មូលដ្ឋានទិន្នន័យក្រុម និង SR Hospitality ធ្វើតាម។ |
 | Saved — thank you for letting us know. | បានរក្សាទុក — សូមអរគុណដែលបានប្រាប់យើង។ |
+
+## 177. A team's numbers, week by week (Dec 2026)
+
+The portal's Metrics / team numbers card for a team leader, and the same weeks on the staff record. "Week {n}" is the team's own week (week 1 starts the day they arrive), not a calendar week number.
+
+| English | Draft Khmer |
+|---|---|
+| Week by week, following your dates with us — week 1 starts the day you arrive. Fill in each week as it ends; the weeks add up to your visit’s totals in our Outreach Teams figures. | មួយសប្តាហ៍ម្តងៗ តាមកាលបរិច្ឆេទរបស់អ្នកជាមួយយើង — សប្តាហ៍ទី ១ ចាប់ផ្តើមនៅថ្ងៃដែលអ្នកមកដល់។ បំពេញសប្តាហ៍នីមួយៗនៅពេលវាចប់ — សប្តាហ៍ទាំងអស់បូកបញ្ចូលគ្នាជាចំនួនសរុបនៃដំណើររបស់អ្នក ក្នុងតួលេខក្រុមផ្សព្វផ្សាយរបស់យើង។ |
+| The weeks follow your dates with us — they show here once the dates are in. | សប្តាហ៍នានាធ្វើតាមកាលបរិច្ឆេទរបស់អ្នកជាមួយយើង — វានឹងបង្ហាញនៅទីនេះ នៅពេលមានកាលបរិច្ឆេទ។ |
+| Not in yet | មិនទាន់បញ្ចូល |
+| Opens {date} | បើកនៅថ្ងៃ {date} |
+| Save week {n} | រក្សាទុកសប្តាហ៍ទី {n} |
+| Totals entered before weekly numbers began are kept and counted in the visit. | ចំនួនសរុបដែលបានបញ្ចូលមុនពេលចាប់ផ្តើមលេខប្រចាំសប្តាហ៍ ត្រូវបានរក្សាទុក និងរាប់បញ្ចូលក្នុងដំណើរនេះ។ |
+| Your visit so far | ដំណើររបស់អ្នករហូតមកដល់ពេលនេះ |
+| The visit so far | ដំណើររហូតមកដល់ពេលនេះ |
+| Week by week, following the team’s dates — week 1 starts the day they arrive. Once you tick Arrived, the team fills these in on their dashboard; you can too, any week. The weeks add up to the visit’s totals in the Teams Database. | មួយសប្តាហ៍ម្តងៗ តាមកាលបរិច្ឆេទរបស់ក្រុម — សប្តាហ៍ទី ១ ចាប់ផ្តើមនៅថ្ងៃដែលពួកគេមកដល់។ នៅពេលអ្នកគូស «បានមកដល់» ក្រុមបំពេញវានៅលើផ្ទាំងរបស់ពួកគេ — អ្នកក៏អាចបំពេញបានដែរ គ្រប់សប្តាហ៍។ សប្តាហ៍ទាំងអស់បូកបញ្ចូលគ្នាជាចំនួនសរុបនៃដំណើរក្នុងមូលដ្ឋានទិន្នន័យក្រុម។ |
+| Week {n} saved | បានរក្សាទុកសប្តាហ៍ទី {n} |
+| Week {n} saved — thank you! | បានរក្សាទុកសប្តាហ៍ទី {n} — សូមអរគុណ! |
+| That week hasn’t started yet. | សប្តាហ៍នោះមិនទាន់ចាប់ផ្តើមនៅឡើយ។ |
+| These add up the team’s weekly numbers ({n} weeks in). Change them week by week on the team’s record in the portal. | តួលេខទាំងនេះបូកបញ្ចូលលេខប្រចាំសប្តាហ៍របស់ក្រុម (បានបញ្ចូល {n} សប្តាហ៍)។ កែវាម្តងមួយសប្តាហ៍ នៅលើកំណត់ត្រារបស់ក្រុមក្នុងវិបផតថល។ |
