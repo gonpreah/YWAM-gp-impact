@@ -1,0 +1,173 @@
+/* Outreach schedules and the ministries directory (api.js "Outreach schedules", public/teams/36-outreach.js) — the server.
+
+   Against the real api.js: who reads (staff of the campus, admins any) and who writes (Outreach Teams, admins); a ministry's
+   directory entry is held to its shape; a team's schedule is kept per team from the Teams Database; a visit can repeat every
+   day or every week until the team leaves, and a day can be taken out; publishing copies the schedule, day by day, onto the
+   team's portal application (and its step ticks), changes after it are marked, taking it down clears the portal; the page's
+   orOccur_ and the server's lay a repeating visit on the same days; the boot's `outreach` gives each person the published
+   visits booked with their own ministries — Outreach Teams every one — and nobody's contacts. */
+import { REPO, tmpDir } from './env.mjs';
+import fs from 'node:fs';
+import vm from 'node:vm';
+import crypto from 'node:crypto';
+
+const TMP = tmpDir('outreach');
+fs.mkdirSync(TMP + '/node_modules/@netlify/blobs', { recursive: true });
+fs.writeFileSync(TMP + '/node_modules/@netlify/blobs/index.js', `
+const mem={};
+export function getStore(){ return {
+  get: async (k)=> (k in mem)?JSON.parse(JSON.stringify(mem[k])):null,
+  setJSON: async (k,v)=>{ mem[k]=JSON.parse(JSON.stringify(v)); },
+  delete: async (k)=>{ delete mem[k]; },
+};}
+export const __mem=mem;
+`);
+fs.writeFileSync(TMP + '/node_modules/@netlify/blobs/package.json', JSON.stringify({ name: '@netlify/blobs', version: '0.0.0', type: 'module', main: 'index.js' }));
+fs.writeFileSync(TMP + '/package.json', JSON.stringify({ type: 'module' }));
+for (const f of ['api.js', 'team-seed.js', 'portal-forms-default.js', 'legal-docs-default.js', 'legal-pdf.js', 'library-audio-lib.js'])
+  fs.copyFileSync(REPO + '/netlify/functions/' + f, TMP + '/' + f);
+const blobs = await import(TMP + '/node_modules/@netlify/blobs/index.js');
+const api = await import(TMP + '/api.js');
+const mem = blobs.__mem;
+const mkHash = (pin, salt) => crypto.createHash('sha256').update(salt + ':' + String(pin), 'utf8').digest('hex');
+
+const TEAMS = { id: 'st_teams', name: 'Sok', username: 'sok', campus: 'siemreap', dept: 'Community Service', ministry: 'Outreach Teams', active: true };
+const CAFE = { id: 'st_cafe', name: 'Dara', username: 'dara', campus: 'siemreap', dept: 'Community Service', ministry: 'Cafe', active: true };
+const SPORTS = { id: 'st_sport', name: 'Vanna', username: 'vanna', campus: 'siemreap', dept: 'Youth Education', ministry: 'Sports', active: true, leads: ['Youth Education|Sports'] };
+const POIPET = { id: 'st_pp', name: 'Bopha', username: 'bopha', campus: 'poipet', dept: 'Community Service', ministry: 'Outreach Teams', active: true };
+const ADMIN = { id: 'st_admin', name: 'Uriah', username: 'uriah', campus: 'poipet', dept: 'Campus Leadership', ministry: 'Campus Director', active: true, isAdmin: true };
+mem.staff = [TEAMS, CAFE, SPORTS, POIPET, ADMIN].map(s => ({ ...s, pinSalt: s.id, pinHash: mkHash('1234', s.id) }));
+
+async function call(fn, args) {
+  const res = await api.default({ method: 'POST', json: async () => ({ fn, args }), headers: new Map() }, {});
+  return await res.json().catch(() => null);
+}
+let pass = 0, fail = 0;
+function ok(name, cond, extra) {
+  if (cond) { pass++; console.log('ok   ' + name); }
+  else { fail++; console.log('FAIL ' + name + (extra !== undefined ? '  → ' + extra : '')); }
+}
+const day = (n) => new Date(Date.now() + 7 * 3600e3 + n * 864e5).toISOString().slice(0, 10);
+const wd = (iso) => new Date(iso + 'T00:00:00Z').getUTCDay();
+
+/* the page's own orOccur_, run as the page runs it */
+const pageSrc = fs.readFileSync(REPO + '/public/teams/36-outreach.js', 'utf8');
+const ctx = {}; vm.createContext(ctx); vm.runInContext(pageSrc, ctx);
+const pageOccur = (it, a, b) => Array.from(ctx.orOccur_(it, a, b));
+
+console.log('=== who reads, who writes ===');
+let r = await call('outreachBoard', ['sok', '1234', 'siemreap']);
+ok('Outreach Teams reads its campus’s board and may edit', r.ok === true && r.canEdit === true && Array.isArray(r.trips) && r.trips.length > 0, JSON.stringify(r).slice(0, 200));
+r = await call('outreachBoard', ['dara', '1234', 'siemreap']);
+ok('anyone else on the campus reads it (the directory is for staff), but cannot edit', r.ok === true && r.canEdit === false);
+r = await call('outreachBoard', ['bopha', '1234', 'siemreap']);
+ok('staff of the other campus cannot read it', r.ok === false && r.err === 'not_authorized');
+r = await call('outreachBoard', ['uriah', '1234', 'siemreap']);
+ok('an admin reads and edits any campus', r.ok === true && r.canEdit === true);
+r = await call('outreachBoard', ['sok', '9999', 'siemreap']);
+ok('a wrong PIN gets nothing', r.ok === false);
+
+console.log('\n=== the directory ===');
+const SPORTS_REC = { location: '  Base football field  ', about: 'Bring water.', contacts: [{ name: 'Vanna', phone: '012 345 678', note: 'Leader' }, { name: '', phone: '' }],
+  slots: [{ days: [2, 4], from: '15:00', to: '17:00', cap: 10 }, { days: [], from: '09:00', to: '10:00' }, { days: [1], from: '12:00', to: '11:00' }, { days: [9, 3, 3], from: '08:00', to: '09:30', cap: -4 }],
+  closed: [{ from: day(30), to: day(32), note: 'Tournament' }, { from: 'nope' }] };
+r = await call('outreachSaveMin', ['dara', '1234', 'siemreap', 'Youth Education|Sports', SPORTS_REC]);
+ok('the Cafe cannot change the directory', r.ok === false && r.err === 'not_authorized');
+r = await call('outreachSaveMin', ['sok', '1234', 'siemreap', 'Campus Leadership|Campus Director', SPORTS_REC]);
+ok('Campus Leadership’s rows are not a ministry teams visit', r.ok === false && r.err === 'bad_ministry');
+r = await call('outreachSaveMin', ['sok', '1234', 'siemreap', 'Youth Education|Sports', SPORTS_REC]);
+const sp = r.ok && r.mins['Youth Education|Sports'];
+ok('Outreach Teams saves a ministry’s place, contacts, times and closed days', !!sp && sp.location === 'Base football field' && sp.about === 'Bring water.', JSON.stringify(r).slice(0, 200));
+ok('… an empty contact is dropped', sp && sp.contacts.length === 1 && sp.contacts[0].phone === '012 345 678');
+ok('… a time with no day, or ending before it starts, is dropped; days are cleaned; no cap means no limit', sp && sp.slots.length === 2 && sp.slots[0].cap === 10 && JSON.stringify(sp.slots[1].days) === '[3]' && sp.slots[1].cap === 0, JSON.stringify(sp && sp.slots));
+ok('… a closed day that isn’t a date is dropped', sp && sp.closed.length === 1 && sp.closed[0].note === 'Tournament');
+await call('outreachSaveMin', ['sok', '1234', 'siemreap', 'Youth Education|YDC', { location: 'YDC centre', slots: [{ days: [0, 1, 2, 3, 4, 5, 6], from: '08:00', to: '12:00' }] }]);
+
+console.log('\n=== a team’s schedule ===');
+const FROM = day(10), TO = day(20);
+r = await call('saveTeamTrip', ['sok', '1234', { name: 'Endeavour DTS', org: 'YWAM Kona', country: 'United States', from: FROM, to: TO, size: 8, status: 'active' }]);
+const trip = r.trips.find(t => t.name === 'Endeavour DTS');
+ok('a team in the Teams Database', !!trip && trip.from === FROM);
+r = await call('getTeamTrips', ['sok', '1234', 'siemreap']);
+ok('the Teams Database says it has no schedule yet', r.ok && r.outreach && !r.outreach[trip.id]);
+/* the portal application behind it */
+const rowT = mem.teamTrips.find(x => x.id === trip.id); rowT.candidateId = 'cand_1';
+mem.candidates = [{ id: 'cand_1', type: 'team', campus: 'siemreap', name: 'Endeavour DTS', stage: 'call2', portal: { submittedAt: '2026-01-01T00:00:00Z' } }];
+
+const firstTue = (() => { let d = FROM; while (wd(d) !== 2) d = new Date(Date.parse(d + 'T00:00:00Z') + 864e5).toISOString().slice(0, 10); return d; })();
+const ITEMS = [
+  { min: 'Youth Education|Sports', date: firstTue, from: '15:00', to: '17:00', freq: 'weekly', days: [2, 4], note: 'Bring a ball' },   // until: the day they leave
+  { min: 'Youth Education|YDC', date: FROM, from: '08:30', to: '11:00', freq: 'daily', until: day(13), skip: [day(11), '2001-01-01'] },
+  { min: 'Community Service|Cafe', date: day(15), from: '18:00', to: '20:00', freq: 'none', people: 4 },
+  { min: 'Youth Education|Sports', date: FROM, from: '17:00', to: '15:00' },                // ends before it starts — dropped
+  { min: 'Campus Leadership|Campus Director', date: FROM, from: '09:00', to: '10:00' }        // not a ministry teams visit — dropped
+];
+r = await call('outreachSaveSched', ['dara', '1234', 'siemreap', trip.id, { items: ITEMS }, 'save']);
+ok('the Cafe cannot make a team’s schedule', r.ok === false && r.err === 'not_authorized');
+r = await call('outreachSaveSched', ['sok', '1234', 'siemreap', 'tt_nope', { items: ITEMS }, 'save']);
+ok('a team that isn’t in the Teams Database is refused', r.ok === false && r.err === 'no_team');
+r = await call('outreachSaveSched', ['sok', '1234', 'siemreap', trip.id, { items: [], note: '' }, 'publish']);
+ok('nothing to publish → refused', r.ok === false && r.err === 'empty');
+r = await call('outreachSaveSched', ['sok', '1234', 'siemreap', trip.id, { items: ITEMS, note: 'Meet at the gate.' }, 'save']);
+const sc = r.ok && r.scheds[trip.id];
+ok('Outreach Teams saves a draft: the good visits kept, the bad ones dropped', !!sc && sc.items.length === 3 && !sc.pub, JSON.stringify(sc).slice(0, 300));
+const wk = sc.items[0], dl = sc.items[1], one = sc.items[2];
+ok('a weekly visit with no end repeats until the team leaves', wk.freq === 'weekly' && wk.until === TO && JSON.stringify(wk.days) === '[2,4]');
+ok('a skipped day outside the visit is dropped, one inside kept', JSON.stringify(dl.skip) === JSON.stringify([day(11)]));
+ok('a one-off visit has no repeat', one.freq === 'none' && one.until === '' && one.people === 4);
+ok('ids are minted', sc.items.every(x => /^ov/.test(x.id)));
+ok('the portal hears nothing of a draft', !(mem.candidates[0].portal.outreach));
+r = await call('getTeamTrips', ['sok', '1234', 'siemreap']);
+ok('the Teams Database now says: a draft of 3 visits', r.outreach[trip.id] && r.outreach[trip.id].n === 3 && r.outreach[trip.id].pub === false);
+
+console.log('\n=== the same days, on the page and the server ===');
+const cases = [wk, dl, one, { date: FROM, freq: 'weekly', days: [0, 6], until: day(40), skip: [] }, { date: FROM, freq: 'daily', until: day(5), skip: [] }];
+cases.forEach((it, i) => {
+  const a = pageOccur(it, FROM, TO);
+  ok('case ' + (i + 1) + ': the page lays it on ' + a.length + ' day(s) within the stay', a.every(d => d >= FROM && d <= TO));
+});
+const expectN = pageOccur(wk, FROM, TO).length + pageOccur(dl, FROM, TO).length + pageOccur(one, FROM, TO).length;
+ok('the daily visit skips its left-out day', pageOccur(dl, FROM, TO).indexOf(day(11)) === -1 && pageOccur(dl, FROM, TO).length === 3);
+ok('the weekly one lands only on Tuesdays and Thursdays', pageOccur(wk, FROM, TO).every(d => wd(d) === 2 || wd(d) === 4) && pageOccur(wk, FROM, TO).length >= 2);
+
+console.log('\n=== publishing ===');
+r = await call('outreachSaveSched', ['sok', '1234', 'siemreap', trip.id, { items: sc.items, note: 'Meet at the gate.' }, 'publish']);
+ok('published', r.ok && r.scheds[trip.id].pub && r.scheds[trip.id].pub.n === 3 && r.scheds[trip.id].changed === false);
+let po = mem.candidates[0].portal.outreach;
+ok('the team’s application carries it, laid out day by day', po && po.visits.length === expectN && po.note === 'Meet at the gate.', po && po.visits.length + ' vs ' + expectN);
+ok('… the server laid each visit on the page’s days', po && JSON.stringify(po.visits.filter(v => v.id === wk.id).map(v => v.date)) === JSON.stringify(pageOccur(wk, '0000-00-00', '9999-12-31')));
+ok('… each with its place and note, never a contact', po && po.visits.some(v => v.location === 'Base football field' && v.note === 'Bring a ball') && !JSON.stringify(po).includes('012 345 678'));
+ok('… in order of day and time', po && po.visits.every((v, i, a) => !i || a[i - 1].date < v.date || (a[i - 1].date === v.date && a[i - 1].from <= v.from)));
+r = await call('getTeamTrips', ['sok', '1234', 'siemreap']);
+ok('the Teams Database says it is published', r.outreach[trip.id].pub === true && r.outreach[trip.id].changed === false);
+/* a change after publishing */
+const items2 = sc.items.concat([{ min: 'Community Service|Cafe', date: day(16), from: '18:00', to: '20:00', freq: 'none' }]);
+r = await call('outreachSaveSched', ['sok', '1234', 'siemreap', trip.id, { items: items2, note: 'Meet at the gate.' }, 'save']);
+ok('a change after publishing is marked, and the team still sees the published one', r.scheds[trip.id].changed === true && mem.candidates[0].portal.outreach.visits.length === expectN);
+r = await call('outreachSaveSched', ['sok', '1234', 'siemreap', trip.id, { items: r.scheds[trip.id].items, note: 'Meet at the gate.' }, 'publish']);
+ok('publishing the changes brings the team up to date', r.scheds[trip.id].changed === false && mem.candidates[0].portal.outreach.visits.length === expectN + 1);
+/* the directory's place follows onto a published schedule */
+await call('outreachSaveMin', ['sok', '1234', 'siemreap', 'Youth Education|Sports', { ...SPORTS_REC, location: 'New field' }]);
+ok('a ministry’s new place shows on the team’s published schedule', mem.candidates[0].portal.outreach.visits.some(v => v.location === 'New field'));
+
+console.log('\n=== the Calendar (the boot) ===');
+let b = await call('getMyBoot', ['sok', '1234']);
+ok('Outreach Teams sees every published visit', b.outreach && b.outreach.canEdit === true && b.outreach.visits.length === expectN + 1, b.outreach && b.outreach.visits.length);
+b = await call('getMyBoot', ['vanna', '1234']);
+ok('Sports’ leader sees only the visits booked with Sports', b.outreach && b.outreach.visits.length === pageOccur(wk, FROM, TO).length && b.outreach.visits.every(v => v.ministry === 'Sports' && v.team === 'Endeavour DTS'));
+ok('… and no contacts', !JSON.stringify(b.outreach).includes('012 345 678'));
+b = await call('getMyBoot', ['dara', '1234']);
+ok('the Cafe sees its own two evenings', b.outreach && b.outreach.visits.length === 2 && b.outreach.visits.every(v => v.ministry === 'Cafe'));
+b = await call('getMyBoot', ['bopha', '1234']);
+ok('Poipet sees none of Siem Reap’s', b.outreach && b.outreach.visits.length === 0);
+
+console.log('\n=== taking it down ===');
+r = await call('outreachSaveSched', ['sok', '1234', 'siemreap', trip.id, { items: items2, note: '' }, 'unpublish']);
+ok('taken off the portal', r.ok && !r.scheds[trip.id].pub && mem.candidates[0].portal.outreach === null);
+b = await call('getMyBoot', ['vanna', '1234']);
+ok('… and off the Calendar', b.outreach.visits.length === 0);
+r = await call('outreachSaveSched', ['sok', '1234', 'siemreap', trip.id, { items: [], note: '' }, 'save']);
+ok('an empty, unpublished schedule is gone', r.ok && !r.scheds[trip.id]);
+
+console.log('\n' + pass + ' passed, ' + fail + ' failed');
+process.exit(fail ? 1 : 0);

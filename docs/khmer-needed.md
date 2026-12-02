@@ -8017,3 +8017,155 @@ The Meeting tab now opens on Start and the meeting's parts as rows; each departm
 | Four rocks is the most a department has in a quarter — finish or drop one first. | ថ្មធំបួន គឺជាចំនួនច្រើនបំផុតដែលនាយកដ្ឋានមួយមានក្នុងមួយត្រីមាស — បញ្ចប់ ឬដកមួយចេញជាមុនសិន។ |
 | See the issues on the board | មើលបញ្ហានៅលើក្តារ |
 | See the projects | មើលគម្រោង |
+
+## 175. Outreach Teams: schedules for the teams and the ministries directory (Dec 2026)
+
+Outreach Teams' tools (Our tools → 📅 Outreach schedules, 📇 Ministries & contacts), the team's portal card "Your outreach schedule", and the Calendar's "Team visits". "Visit" (ការទៅជួប) is a team going to serve with a ministry for a few hours. Labels in the visit form are short. The directory's line "For staff only — teams never see the contacts" is a promise: check it first.
+
+| English | Draft Khmer |
+|---|---|
+| Outreach schedules | កាលវិភាគផ្សព្វផ្សាយរបស់ក្រុម |
+| Ministries & contacts | កិច្ចការបម្រើ និងទំនាក់ទំនង |
+| Only Outreach Teams and admins can change this. | មានតែក្រុមផ្សព្វផ្សាយ និងអ្នកគ្រប់គ្រងប៉ុណ្ណោះដែលអាចផ្លាស់ប្តូរនេះបាន។ |
+| That team isn’t in the Teams Database any more. | ក្រុមនោះលែងមាននៅក្នុងមូលដ្ឋានទិន្នន័យក្រុមទៀតហើយ។ |
+| Add a visit before publishing. | បន្ថែមការទៅជួបមួយ មុនពេលចេញផ្សាយ។ |
+| That is more than this can hold. | នោះច្រើនជាងអ្វីដែលវាអាចផ្ទុកបាន។ |
+| Pick a ministry. | ជ្រើសរើសកិច្ចការបម្រើមួយ។ |
+| Someone else was saving — try again. | មាននរណាម្នាក់ផ្សេងទៀតកំពុងរក្សាទុក — សូមព្យាយាមម្តងទៀត។ |
+| up to {n} | រហូតដល់ {n} នាក់ |
+| Closed that day | បិទនៅថ្ងៃនោះ |
+| No regular times set | មិនទាន់កំណត់ម៉ោងទៀងទាត់ |
+| Not on {day}s | មិនមែននៅថ្ងៃ{day}ទេ |
+| Only {n} places left | នៅសល់កន្លែងតែ {n} ប៉ុណ្ណោះ |
+| {n} of {cap} places left | នៅសល់កន្លែង {n} ក្នុងចំណោម {cap} |
+| Hosts teams {times} | ទទួលក្រុមនៅម៉ោង {times} |
+| Schedule not made yet | មិនទាន់បានធ្វើកាលវិភាគ |
+| Draft · {n} visits | សេចក្តីព្រាង · ការទៅជួប {n} |
+| changes not published yet | ការផ្លាស់ប្តូរមិនទាន់បានចេញផ្សាយ |
+| Published · {n} visits | បានចេញផ្សាយ · ការទៅជួប {n} |
+| Couldn’t load the outreach schedules. | មិនអាចផ្ទុកកាលវិភាគផ្សព្វផ្សាយបានទេ។ |
+| Every team from the Teams Database and the portal. Plan each team’s days with the ministries — the team sees it on their portal once it is published. | ក្រុមនីមួយៗពីមូលដ្ឋានទិន្នន័យក្រុម និងវិបផតថល។ រៀបចំថ្ងៃរបស់ក្រុមនីមួយៗជាមួយកិច្ចការបម្រើ — ក្រុមនឹងឃើញវានៅលើវិបផតថលរបស់ពួកគេ នៅពេលវាត្រូវបានចេញផ្សាយ។ |
+| {n} teams coming have no schedule yet | ក្រុម {n} ដែលនឹងមក មិនទាន់មានកាលវិភាគនៅឡើយ |
+| No teams coming yet. | មិនទាន់មានក្រុមណានឹងមកនៅឡើយ។ |
+| Teams that have left | ក្រុមដែលបានចាកចេញ |
+| The team sees it on their portal once it is published. | ក្រុមនឹងឃើញវានៅលើវិបផតថលរបស់ពួកគេ នៅពេលវាត្រូវបានចេញផ្សាយ។ |
+| Publish the changes | ចេញផ្សាយការផ្លាស់ប្តូរ |
+| Publish to the team’s portal | ចេញផ្សាយទៅវិបផតថលរបស់ក្រុម |
+| Take it off their portal | ដកវាចេញពីវិបផតថលរបស់ពួកគេ |
+| This team has no dates yet — add them in the Teams Database (or the team adds them on the portal), then plan their days here. | ក្រុមនេះមិនទាន់មានកាលបរិច្ឆេទនៅឡើយ — បន្ថែមវានៅក្នុងមូលដ្ឋានទិន្នន័យក្រុម (ឬក្រុមបន្ថែមវានៅលើវិបផតថល) រួចរៀបចំថ្ងៃរបស់ពួកគេនៅទីនេះ។ |
+| Add a visit | បន្ថែមការទៅជួប |
+| A note for the team (on their schedule) | កំណត់ចំណាំសម្រាប់ក្រុម (នៅលើកាលវិភាគរបស់ពួកគេ) |
+| Add a visit on {day} | បន្ថែមការទៅជួបនៅថ្ងៃ {day} |
+| Nothing planned | មិនទាន់មានអ្វីគ្រោងទុក |
+| Repeats | កើតឡើងម្តងទៀត |
+| Outside the team’s dates | ក្រៅកាលបរិច្ឆេទរបស់ក្រុម |
+| Free at that time: {n} | ទំនេរនៅម៉ោងនោះ៖ {n} |
+| full | ពេញ |
+| closed | បិទ |
+| not that day | មិនមែនថ្ងៃនោះ |
+| not at that time | មិនមែនម៉ោងនោះ |
+| Leave these days out | ដកថ្ងៃទាំងនេះចេញ |
+| Left out: | បានដកចេញ៖ |
+| New visit | ការទៅជួបថ្មី |
+| Change this visit | ផ្លាស់ប្តូរការទៅជួបនេះ |
+| Repeat | ធ្វើម្តងទៀត |
+| Does not repeat | មិនធ្វើម្តងទៀត |
+| Every week on… | រៀងរាល់សប្តាហ៍នៅថ្ងៃ… |
+| Until | រហូតដល់ |
+| How many going | ចំនួនអ្នកទៅ |
+| What to bring, who meets them… | អ្វីដែលត្រូវយកមក អ្នកណាជួបពួកគេ… |
+| Changes apply to every day of this visit. To change one day, leave it out and add it on its own. | ការផ្លាស់ប្តូរអនុវត្តចំពោះគ្រប់ថ្ងៃនៃការទៅជួបនេះ។ ដើម្បីផ្លាស់ប្តូរថ្ងៃតែមួយ សូមដកវាចេញ ហើយបន្ថែមវាដាច់ដោយឡែក។ |
+| Add this visit | បន្ថែមការទៅជួបនេះ |
+| Take out {day} only | ដកតែថ្ងៃ {day} ចេញ |
+| Remove every day of this visit | លុបគ្រប់ថ្ងៃនៃការទៅជួបនេះ |
+| Remove this visit | លុបការទៅជួបនេះ |
+| Publish {team}’s schedule? They will see it on their portal. | ចេញផ្សាយកាលវិភាគរបស់ {team}? ពួកគេនឹងឃើញវានៅលើវិបផតថលរបស់ពួកគេ។ |
+| the team | ក្រុម |
+| Published — the team can see it now | បានចេញផ្សាយ — ក្រុមអាចមើលឃើញវាឥឡូវនេះ |
+| Take the schedule off the team’s portal? You can publish it again. | ដកកាលវិភាគចេញពីវិបផតថលរបស់ក្រុម? អ្នកអាចចេញផ្សាយវាម្តងទៀតបាន។ |
+| Taken off the portal | បានដកចេញពីវិបផតថល |
+| The end time must be after the start. | ម៉ោងបញ្ចប់ត្រូវតែនៅក្រោយម៉ោងចាប់ផ្តើម។ |
+| Visit saved | បានរក្សាទុកការទៅជួប |
+| Remove every day of this visit? | លុបគ្រប់ថ្ងៃនៃការទៅជួបនេះ? |
+| Remove this visit? | លុបការទៅជួបនេះ? |
+| Visit removed | បានលុបការទៅជួប |
+| That day is taken out | ថ្ងៃនោះត្រូវបានដកចេញ |
+| Every team coming in the next two months has a published schedule. | ក្រុមទាំងអស់ដែលនឹងមកក្នុងរយៈពេលពីរខែខាងមុខ មានកាលវិភាគដែលបានចេញផ្សាយហើយ។ |
+| {n} teams coming in the next two months still need a published schedule | ក្រុម {n} ដែលនឹងមកក្នុងរយៈពេលពីរខែខាងមុខ នៅត្រូវការកាលវិភាគដែលបានចេញផ្សាយ |
+| Couldn’t load the ministries. | មិនអាចផ្ទុកកិច្ចការបម្រើបានទេ។ |
+| Every ministry on the campus: what it does, who leads it, where it is, who to call and when it can host a team. For staff only — teams never see the contacts. | កិច្ចការបម្រើនីមួយៗនៅលើមូលដ្ឋាន៖ អ្វីដែលវាធ្វើ អ្នកណាដឹកនាំ វានៅឯណា ត្រូវទូរស័ព្ទទៅអ្នកណា និងពេលណាវាអាចទទួលក្រុមបាន។ សម្រាប់តែបុគ្គលិកប៉ុណ្ណោះ — ក្រុមមិនដែលឃើញព័ត៌មានទំនាក់ទំនងទេ។ |
+| Search a ministry, a person or a place | ស្វែងរកកិច្ចការបម្រើ មនុស្ស ឬទីកន្លែង |
+| No leader set | មិនទាន់កំណត់អ្នកដឹកនាំ |
+| Location not set | មិនទាន់កំណត់ទីតាំង |
+| Can host teams: | អាចទទួលក្រុម៖ |
+| Closed: | បិទ៖ |
+| What this ministry does | អ្វីដែលកិច្ចការបម្រើនេះធ្វើ |
+| Where it is | ទីតាំងរបស់វា |
+| A place, a village, a building… | ទីកន្លែង ភូមិ អគារ… |
+| A note for staff | កំណត់ចំណាំសម្រាប់បុគ្គលិក |
+| Role, Telegram… | តួនាទី តេឡេក្រាម… |
+| When it can host a team (every week) | ពេលដែលវាអាចទទួលក្រុម (រៀងរាល់សប្តាហ៍) |
+| Add a time | បន្ថែមម៉ោង |
+| How many: the most people it can take at once. Leave it empty for no limit. | ចំនួន៖ មនុស្សច្រើនបំផុតដែលវាអាចទទួលបានក្នុងពេលតែមួយ។ ទុកឲ្យទទេ ប្រសិនបើគ្មានដែនកំណត់។ |
+| Days it is closed | ថ្ងៃដែលវាបិទ |
+| Add days it is closed | បន្ថែមថ្ងៃដែលវាបិទ |
+| Each time needs a day, and an end after its start. | ម៉ោងនីមួយៗត្រូវការថ្ងៃ និងម៉ោងបញ្ចប់នៅក្រោយម៉ោងចាប់ផ្តើម។ |
+| Team visits | ការទៅជួបរបស់ក្រុម |
+| {n} visits planned | បានគ្រោងការទៅជួប {n} |
+| See it | មើលវា |
+| Your outreach schedule | កាលវិភាគផ្សព្វផ្សាយរបស់អ្នក |
+| The ministries you will serve with and when. It can still change — check back here before each day. | កិច្ចការបម្រើដែលអ្នកនឹងបម្រើជាមួយ និងពេលណា។ វានៅតែអាចផ្លាស់ប្តូរបាន — សូមពិនិត្យមើលនៅទីនេះម្តងទៀតមុនថ្ងៃនីមួយៗ។ |
+| Nothing planned yet. | មិនទាន់មានអ្វីគ្រោងទុកនៅឡើយ។ |
+| Add to my calendar | បន្ថែមទៅប្រតិទិនរបស់ខ្ញុំ |
+| ticks when Outreach Teams publish their schedule | គូសធីកនៅពេលក្រុមផ្សព្វផ្សាយចេញផ្សាយកាលវិភាគរបស់ពួកគេ |
+| We plan your days with our ministries. Your schedule shows here once it is ready. | យើងរៀបចំថ្ងៃរបស់អ្នកជាមួយកិច្ចការបម្រើរបស់យើង។ កាលវិភាគរបស់អ្នកនឹងបង្ហាញនៅទីនេះ នៅពេលវារួចរាល់។ |
+| Plan each team’s days with the ministries | រៀបចំថ្ងៃរបស់ក្រុមនីមួយៗជាមួយកិច្ចការបម្រើ |
+| Who leads each ministry, where it is, who to call | អ្នកដឹកនាំកិច្ចការបម្រើនីមួយៗ ទីតាំង និងអ្នកដែលត្រូវទូរស័ព្ទទៅ |
+
+## 176. A team's head count, leaders included (Dec 2026)
+
+SR Hospitality's team requests: how many beds, leaders included, and where the number comes from. The portal's team form also asks "How many people in total, leaders included?" (its Khmer is in portal-forms-default.js).
+
+| English | Draft Khmer |
+|---|---|
+| {n} people, leaders included | {n} នាក់ រួមទាំងអ្នកដឹកនាំ |
+| The leader and {n} co-leaders | អ្នកដឹកនាំ និងអ្នកដឹកនាំរួម {n} នាក់ |
+| The leader | អ្នកដឹកនាំ |
+| {n} names listed | មានឈ្មោះ {n} ក្នុងបញ្ជី |
+| Their application says {said} in total — with the leaders and the names listed it is {n}. Book {n} beds, or check with them. | ពាក្យសុំរបស់ពួកគេនិយាយថាសរុប {said} នាក់ — រាប់ទាំងអ្នកដឹកនាំ និងឈ្មោះក្នុងបញ្ជី គឺ {n} នាក់។ កក់គ្រែ {n} ឬសាកសួរពួកគេ។ |
+| The leader and a co-leader | អ្នកដឹកនាំ និងអ្នកដឹកនាំរួមម្នាក់ |
+| Dates and team size | កាលបរិច្ឆេទ និងចំនួនក្រុម |
+| At {campus} | នៅ {campus} |
+| People, leaders included | ចំនួនមនុស្ស រួមទាំងអ្នកដឹកនាំ |
+| Men · women · couples or families | បុរស · ស្ត្រី · គូស្វាមីភរិយា ឬគ្រួសារ |
+| YWAM GP staff | បុគ្គលិក YWAM GP |
+| A change here goes to the team’s application, the Teams Database and SR Hospitality’s booking. | ការផ្លាស់ប្តូរនៅទីនេះ ទៅដល់ពាក្យសុំរបស់ក្រុម មូលដ្ឋានទិន្នន័យក្រុម និងការកក់របស់ SR Hospitality។ |
+| Plans changed? Change them here any time — our hospitality and outreach teams see it straight away. | ផែនការផ្លាស់ប្តូរ? កែវានៅទីនេះបានគ្រប់ពេល — ក្រុមបដិសណ្ឋារកិច្ច និងក្រុមផ្សព្វផ្សាយរបស់យើងឃើញវាភ្លាមៗ។ |
+| How many people in total, leaders included? | មានមនុស្សប៉ុន្មាននាក់សរុប រួមទាំងអ្នកដឹកនាំ? |
+| Couples or families | គូស្វាមីភរិយា ឬគ្រួសារ |
+| The leaving day is before the arriving day. | ថ្ងៃចាកចេញ នៅមុនថ្ងៃមកដល់។ |
+| Men and women add up to {n} — is the total {n}? | បុរស និងស្ត្រីបូកបាន {n} — តើចំនួនសរុបគឺ {n} មែនទេ? |
+| Say how many people are coming, leaders included. | សូមប្រាប់ថាមានមនុស្សប៉ុន្មាននាក់មក រួមទាំងអ្នកដឹកនាំ។ |
+| Check the numbers — whole numbers only. | ពិនិត្យលេខ — លេខគត់ប៉ុណ្ណោះ។ |
+| Saved — the Teams Database and SR Hospitality follow. | បានរក្សាទុក — មូលដ្ឋានទិន្នន័យក្រុម និង SR Hospitality ធ្វើតាម។ |
+| Saved — thank you for letting us know. | បានរក្សាទុក — សូមអរគុណដែលបានប្រាប់យើង។ |
+
+## 177. A team's numbers, week by week (Dec 2026)
+
+The portal's Metrics / team numbers card for a team leader, and the same weeks on the staff record. "Week {n}" is the team's own week (week 1 starts the day they arrive), not a calendar week number.
+
+| English | Draft Khmer |
+|---|---|
+| Week by week, following your dates with us — week 1 starts the day you arrive. Fill in each week as it ends; the weeks add up to your visit’s totals in our Outreach Teams figures. | មួយសប្តាហ៍ម្តងៗ តាមកាលបរិច្ឆេទរបស់អ្នកជាមួយយើង — សប្តាហ៍ទី ១ ចាប់ផ្តើមនៅថ្ងៃដែលអ្នកមកដល់។ បំពេញសប្តាហ៍នីមួយៗនៅពេលវាចប់ — សប្តាហ៍ទាំងអស់បូកបញ្ចូលគ្នាជាចំនួនសរុបនៃដំណើររបស់អ្នក ក្នុងតួលេខក្រុមផ្សព្វផ្សាយរបស់យើង។ |
+| The weeks follow your dates with us — they show here once the dates are in. | សប្តាហ៍នានាធ្វើតាមកាលបរិច្ឆេទរបស់អ្នកជាមួយយើង — វានឹងបង្ហាញនៅទីនេះ នៅពេលមានកាលបរិច្ឆេទ។ |
+| Not in yet | មិនទាន់បញ្ចូល |
+| Opens {date} | បើកនៅថ្ងៃ {date} |
+| Save week {n} | រក្សាទុកសប្តាហ៍ទី {n} |
+| Totals entered before weekly numbers began are kept and counted in the visit. | ចំនួនសរុបដែលបានបញ្ចូលមុនពេលចាប់ផ្តើមលេខប្រចាំសប្តាហ៍ ត្រូវបានរក្សាទុក និងរាប់បញ្ចូលក្នុងដំណើរនេះ។ |
+| Your visit so far | ដំណើររបស់អ្នករហូតមកដល់ពេលនេះ |
+| The visit so far | ដំណើររហូតមកដល់ពេលនេះ |
+| Week by week, following the team’s dates — week 1 starts the day they arrive. Once you tick Arrived, the team fills these in on their dashboard; you can too, any week. The weeks add up to the visit’s totals in the Teams Database. | មួយសប្តាហ៍ម្តងៗ តាមកាលបរិច្ឆេទរបស់ក្រុម — សប្តាហ៍ទី ១ ចាប់ផ្តើមនៅថ្ងៃដែលពួកគេមកដល់។ នៅពេលអ្នកគូស «បានមកដល់» ក្រុមបំពេញវានៅលើផ្ទាំងរបស់ពួកគេ — អ្នកក៏អាចបំពេញបានដែរ គ្រប់សប្តាហ៍។ សប្តាហ៍ទាំងអស់បូកបញ្ចូលគ្នាជាចំនួនសរុបនៃដំណើរក្នុងមូលដ្ឋានទិន្នន័យក្រុម។ |
+| Week {n} saved | បានរក្សាទុកសប្តាហ៍ទី {n} |
+| Week {n} saved — thank you! | បានរក្សាទុកសប្តាហ៍ទី {n} — សូមអរគុណ! |
+| That week hasn’t started yet. | សប្តាហ៍នោះមិនទាន់ចាប់ផ្តើមនៅឡើយ។ |
+| These add up the team’s weekly numbers ({n} weeks in). Change them week by week on the team’s record in the portal. | តួលេខទាំងនេះបូកបញ្ចូលលេខប្រចាំសប្តាហ៍របស់ក្រុម (បានបញ្ចូល {n} សប្តាហ៍)។ កែវាម្តងមួយសប្តាហ៍ នៅលើកំណត់ត្រារបស់ក្រុមក្នុងវិបផតថល។ |

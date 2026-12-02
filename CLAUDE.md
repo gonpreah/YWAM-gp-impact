@@ -950,6 +950,83 @@ show up here too), men/women reached, notes.
   new server test needs that line too.
 - `test-team-trips.mjs` (server) and `test-outreach-teams.mjs` (browser) cover it.
 
+## A team's head count includes its leaders (Dec 2026, Andrew: "check that … the number of people on the team is including team leaders … for better clarity when booking beds")
+- The team form asks "How many people in total, leaders included?" (help: you, your co-leaders and every member), and the men /
+  women "leaders included" (portal-forms-default.js; an admin-edited stored copy keeps its own wording).
+- `teamCountFloor_` (in `tripFromApp_`): the Teams Database's size is never fewer than the men + women given, nor than the people
+  listed (`teamPeople_`: the leader, each co-leader, each member); men / women never fewer than those listed as such. A team that
+  has said nothing is left alone. `portalSaveTeamMembers` now syncs the trip, so listing people moves the count.
+- SR Hospitality's team request carries `said` (the application's own total) and `leaders`; the card (`hospTeamCountHtml_`,
+  `[data-hospcount]`) says "n people, leaders included", "The leader and n co-leaders · m names listed", and when `said` is lower,
+  a ⚠️ line saying which number the beds follow (`[data-hospsaid]`). `hospReqNeed_` counts the names listed for a team.
+- **Dates and team size, changed in one place** ("make it easy to edit and change the application for both ends if dates change or
+  the number of people in the team changes"): one card, `teamQuickHtml_` / `bindTeamQuick_` (portal.html, `#teamQuick[data-tqfor]`,
+  `#tqEdit` → `#tqFrom` / `#tqTo` / `#tqSizeIn` / `#tqMales` / `#tqFemales` / `#tqCouples` / `#tqSave`, `#tqCheck` says when men + women
+  don't make the total, `#tqLast` who changed it last) — on the team's dashboard (`portalTeamQuick(user, pin, q)`) and on the staff
+  record's Trip tab (`portalStaffTeamQuick(user, pin, candId, q)`, `portalStaffCand_`). `teamQuickApply_` changes only what was sent
+  (the base row of `itinerary`, size / males / females / couples), on the form's answers (or the draft), logs "Changed their / the
+  team's …" and keeps `portal.quick` {at, by, byName, side, was, now} (sent as `application.quick`); then `syncTeamTrip_` moves the
+  Teams Database and SR Hospitality's booking. **The other end**: `saveTeamTrip` on a linked team writes its new dates and counts back
+  into the application (`teamTripBack_`), so a later change by the team can't put the old dates back.
+- tests/test-team-count.mjs, test-outreach-ui.mjs. Khmer §176.
+- **The team's numbers, week by week** (Dec 2026, Andrew: "have them input it weekly … synced and aligned to the dates they will be in
+  Siem Reap"): the weeks are the team's own — week 1 is the day they arrive and the six after it, the last ends the day they leave
+  (`tripWeeksOf_` in api.js, mirrored by `twWeeks_` in portal.html). `trip.weeks` = {'1': {metrics, reached, at, by}, …}, kept by number
+  (changed dates keep week 1 week 1); `'0'` holds a total typed before weekly numbers began (kept, counted). `cleanTrip_` keeps the
+  weeks and makes the visit's `metrics` / `reached` their sum (`tripWeekSums_`), so the Teams Database, the dashboards (still in the
+  week the team leaves) and the report read totals as before; a total typed in the Teams Database can't disagree (its boxes are read
+  only there while weeks exist, `#teamWeeksNote`). `portalSaveTeamWeek(user, pin, week, metrics, reached)` — the team, once
+  arrived, a week that has started (`not_yet`, `bad_week`); `portalStaffSaveTeamWeek(…, candId, week, …)` — staff, any week; an
+  emptied week goes. The page (`teamWeeksHtml_` / `bindTeamWeeks_(pre, onSave)`, `#twWeeks_t` on the team's Metrics, `#twWeeks_s` on the
+  staff record's Numbers tab): one week open at a time (`[data-twopen]`, last week first while it isn't in), status In / Not in yet /
+  Opens {date}, `[data-twsave]`, and the visit so far (`#twTotals_<pre>`). `portalSaveTeamNumbers` (whole-visit totals) is left for
+  anything old.
+- **"View as applicant" on a real record shows what the team sees** (Dec 2026, the Worcester team): `portalViewAs` with a candidateId
+  now sends the weekly cooking / chores schedules, the trip (dates, weekly numbers) and the metric list, exactly as the team's own
+  `portalBoot` does — it sent none, so staff never saw the schedules there. A team sees the schedules while its dates take in this
+  week or next (or once Arrived), and only weeks that were published. Khmer §177.
+
+## Outreach Teams: schedules for the teams, and the ministries directory (teams/36-outreach.js, Dec 2026, Andrew)
+"For the teams … a tools/resources tab … ministries with contacts and ministry leaders with location and a description … we create
+outreach schedules for teams on google calendar … it will also show which ministries are available for the teams, kinda like our
+hospitality system … the portal teams applications synced … says schedule not made yet and once the schedule is made, it will show up
+in the outreach leaders app view on the portal" — and "make it like google calendar like there's recurring and repeating things".
+Andrew's answers: the directory is staff only; availability is each ministry's weekly times; Outreach Teams staff (and admins) edit;
+schedules move into the app (nothing is written to Google).
+- **Where**: Outreach Teams' My Ministry → Our tools: **📅 Outreach schedules** (`orsched`, `orSchedHtml_`) and **📇 Ministries &
+  contacts** (`ordir`, `orDirHtml_`) — `mmTabsFor_`, `MM_SHELL_KEYS`, `MM_TOOL_INFO`. Today (the Teams Database door) adds `#orToday`:
+  the teams coming in 60 days without a published schedule. A Teams Database card says where its schedule stands
+  (`orTeamCardLine_`, `[data-orschedgo]` opens it; `getTeamTrips` carries `outreach` {tripId: {n, pub, changed}}, kept on
+  `S.teamTrips[campus].outreach` and followed after each save, `orFollowTeamsDb_`). One `outreachBoard` per open (`S.or`).
+- **Schedules**: every team from the Teams Database (portal applications included — the same trips), "📅 Schedule not made yet" /
+  "Draft · n visits" / "Published · n visits" (`orStatusOf_`, `.orSt[data-orst]`). A team (`S.or.trip`, `#orTeam`) shows its days one
+  under another (`#orAgenda`, `.orDay[data-orday]`, ＋ `[data-oradd]`, a visit `[data-orvisit="id|date"]`). **A visit** = {id, min
+  'Dept|Ministry', date, from, to, freq none | daily | weekly, days, until (default the day the team leaves), skip [dates], people (0 =
+  the team), note} — like a Google Calendar event: it repeats every day or every week on chosen days, and one day can come out of the
+  series (`#orfDelDay`, or `#orSkipBad` for the days that are full or closed). Edits apply to the whole series. **The picker**
+  (`orPickHtml_`, `[data-orfmin]`): every ministry with its state for that day and time (`orAvail_`): free (places left of its cap),
+  open (no regular times set — allowed), nottime (offers its own times, `[data-orfslot]`), full, closed, notday — the last three
+  disabled, as SR Hospitality's bed picker greys full rooms. Booked = every team's visits overlapping, drafts included
+  (`orBooked_`). **Publish** (`#orPublish` / "Publish the changes" / `#orUnpublish`) → the team's portal.
+- **The directory**: each ministry (not Campus Leadership's rows, not Outreach Teams) by department — leaders (`ministryLeaders_`),
+  📍 place, 📞 contacts (tel: links), 🕒 when it can host teams (weekly slots: days, from, to, cap — 0 = no limit), closed days, a note,
+  and what it does (jobfocus.js). Search (`#orDirFind`, no redraw). Edit (`[data-ordiredit]` → `#orDirForm`).
+- **Server** (api.js "Outreach schedules"): blob `outreach:<campus>` = {mins: {'Dept|Ministry': {location, about, contacts, slots,
+  closed}}, scheds: {tripId: {items, note, pub: {items, note, at, by, byName} | null, changed}}} via `mutateKey_`. `outreachBoard`
+  (staff of the campus read — contacts are for staff; admins any campus), `outreachSaveMin`, `outreachSaveSched(…, tripId, {items,
+  note}, save | publish | unpublish)` — `orAuth_`: writes by `canLogFor_` Outreach Teams or an admin. `cleanOrMin_` / `cleanOrItem_`
+  hold the shapes (≤150 visits, a repeat ≤180 days). `orOccur_` lays a visit on its days — **mirrored on the page** (tests compare
+  them). Publishing (and a directory change) runs `orSyncAll_`: each portal team's application gets `cand.portal.outreach = {at, note,
+  visits: [{date, from, to, dept, ministry, location, note}]}` (or null), the way SR Hospitality's rooms are; leaders of the visited
+  ministries are pushed once (`orVisit`).
+- **The team's portal**: a step "Your outreach schedule" (`teamSteps_` `outreach`, side, ticks itself) and a card (`outreachCardHtml_`,
+  `#outreachCard`): day by day, times, ministry, 📍 place, note — never a contact — and **Add to my calendar** (`#orIcs`, an .ics made on
+  the phone, Asia/Phnom_Penh). `portalAppOut_` carries `outreach`.
+- **The Calendar**: the boot's `outreach` (`orGlance_`: published visits, last week to 120 days ahead — Outreach Teams and admins every
+  one; anyone else those booked with a ministry they are in, lead or direct) → `S.outreach` → `orCalEvents_` ("Team visits", lavender)
+  in `calAllEvents_`. `outreach:poipet` / `outreach:siemreap` are in BOOT_KEYS.
+- tests/test-outreach.mjs (server), tests/test-outreach-ui.mjs (`OR_SHOTS=<folder>` saves pictures). Khmer §175. sw.js SHELL v42.
+
 ## SR Hospitality — rooms, beds and bookings
 The Hospitality team's booking book (`S.view='hosp'`, `hospHtml` / `bindHosp` in
 teams.html), reached from the menu (`canHospClient_()`) and from a button on My Ministry

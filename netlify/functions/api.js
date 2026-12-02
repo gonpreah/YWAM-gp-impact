@@ -7020,6 +7020,7 @@ const PUSH_TEXT = {
   taskAssigned: { en: '{name} gave you a task: {title}', km: '{name} បានផ្តល់ភារកិច្ចមួយដល់អ្នក៖ {title}' },
   taskRequest: { en: '{name} is asking your ministry for help: {title}', km: '{name} កំពុងសុំជំនួយពីក្រសួងរបស់អ្នក៖ {title}' },
   taskDeclined: { en: '{name} can’t take on: {title}', km: '{name} មិនអាចទទួលយក៖ {title}' },
+  orVisit: { en: 'A team is coming to {ministry}: {team}, from {date} — see your Calendar', km: 'ក្រុមមួយនឹងមក {ministry}៖ {team} ចាប់ពី {date} — មើលប្រតិទិនរបស់អ្នក' },
   taskAskDone: { en: 'Done — {name} finished what you asked for: {title}', km: 'រួចរាល់ — {name} បានធ្វើអ្វីដែលអ្នកបានស្នើសុំ៖ {title}' },
   wsAsk: { en: '{name} asked you to serve on the worship team. Open Worship to say yes or no.', km: '{name} បានសុំឲ្យអ្នកបម្រើក្នុងក្រុមថ្វាយបង្គំ។ បើកការថ្វាយបង្គំ ដើម្បីឆ្លើយ។' },
   ooAsk: { en: '{name} asked you for a 1-on-1. Open Mentorship to set a time.', km: '{name} បានសុំជួបមួយទល់មួយជាមួយអ្នក។ បើកការណែនាំ ដើម្បីកំណត់ពេល។' },
@@ -7195,7 +7196,7 @@ async function adminSetUpPush(username, pin) {
   const have = await pushKeys_();
   if (have) return { ok: true, ready: true, fromEnv: !!process.env.GP_VAPID_PUBLIC };
   const ecdh = crypto.createECDH('prime256v1'); ecdh.generateKeys();
-  await writeJSON('pushKeys', { pub: b64u_(ecdh.getPublicKey()), priv: b64u_(ecdh.getPrivateKey()),
+  await writeJSON('pushKeys', { pub: b64u_(ecdh.getPublicKey()), priv: b64u_((function (k) { return k.length < 32 ? Buffer.concat([Buffer.alloc(32 - k.length), k]) : k; })(ecdh.getPrivateKey())),   /* always 32 bytes: Node drops leading zero bytes (1 key in 256) */
     subject: admin.email ? 'mailto:' + admin.email : 'mailto:admin@gonpreah.org', at: new Date().toISOString(), by: admin.id });
   return { ok: true, ready: true, fromEnv: false };
 }
@@ -7407,7 +7408,7 @@ async function getTasksBoot(username, pin, calFrom) {
 }
 
 const BOOT_KEYS = ['libClub', 'entries', 'survey', 'okrs', 'dailyLogs', 'goals', 'holidays', 'smartGoals', 'broadcasts',
-  'personalKpi', 'trips', 'kpiDaily', 'oneOnOnes', 'numbersPeople', 'metricOverrides', 'teamTrips', 'tasks', 'reqDocs', 'board', 'kmReview', 'pushKeys', 'lastSeen', 'gpTasks', 'holidayCatch', 'gameWeeks', 'libHl', 'worshipWeeks:poipet', 'worshipWeeks:siemreap', 'structurePlans', 'rocks', 'leadMeet:poipet', 'leadMeet:siemreap', 'qreport:poipet', 'qreport:siemreap', 'mwins:poipet', 'mwins:siemreap', 'pips'];
+  'personalKpi', 'trips', 'kpiDaily', 'oneOnOnes', 'numbersPeople', 'metricOverrides', 'teamTrips', 'tasks', 'reqDocs', 'board', 'kmReview', 'pushKeys', 'lastSeen', 'gpTasks', 'holidayCatch', 'gameWeeks', 'libHl', 'worshipWeeks:poipet', 'worshipWeeks:siemreap', 'structurePlans', 'rocks', 'leadMeet:poipet', 'leadMeet:siemreap', 'qreport:poipet', 'qreport:siemreap', 'mwins:poipet', 'mwins:siemreap', 'pips', 'outreach:poipet', 'outreach:siemreap'];
 async function awaitingBoot_(username, pin) {
   const w = await verifyAwaiting_(username, pin);
   if (!w) return null;
@@ -7459,6 +7460,7 @@ async function getMyBoot(username, pin) {
     ]);
   const reqDocs = await part(getReqDocs_);
   const gpTaskInfo = await part(function () { return gpTaskInfo_(s); });   // GP Tasks: open, due, and what the bell says
+  const outreach = await part(function () { return orGlance_(s); });   // the team visits booked with my ministries, for the Calendar (36-outreach.js)
   // Worship's leaders: has the one-time import from the old Worship Hub been used (24-worship.js hides the button)
   const whubImported = (whubLead_(s) && s.campus) ? await part(function () { return readJSON('whubImported:' + s.campus, null); }) : null;
 
@@ -7486,6 +7488,7 @@ async function getMyBoot(username, pin) {
     smartGoals: (smart && smart.smartGoals) || [],
     tasks: (tasks && tasks.tasks) || [],
     gpTaskInfo: gpTaskInfo || null,
+    outreach: outreach || null,
     oneOnOnes: (oneOnOnes && oneOnOnes.oneOnOnes) || [],
     broadcasts: (broadcasts && broadcasts.broadcasts) || [],
     personal: personal || null,
@@ -7996,7 +7999,50 @@ function cleanTrip_(t, campus) {
   });
   const r = (t.reached && typeof t.reached === 'object') ? t.reached : {};
   rec.reached = { male: finiteNum_(r.male, 0, 1e9), female: finiteNum_(r.female, 0, 1e9) };
+  /* the team's numbers week by week (Dec 2026): the visit's totals are then their sum */
+  const wk = cleanTripWeeks_(t.weeks);
+  if (wk) { rec.weeks = wk; const sum = tripWeekSums_(wk); rec.metrics = sum.metrics; rec.reached = sum.reached; }
   return rec;
+}
+/* ---- A team's numbers, week by week (Dec 2026, Andrew: "for the metrics that the team leaders will input on the portal, can you
+   have them input it weekly? and the weeks they track will be synced and aligned to the dates they will be in Siem Reap") ----
+   The weeks are the team's own: week 1 is the day they arrive and the six after it, the last one ends the day they leave
+   (tripWeeksOf_, mirrored by twWeeks_ on the portal page). trip.weeks = {'1': {metrics, reached:{male, female}, at, by}, …};
+   '0' holds the totals a team had typed before weekly numbers came in (kept, and counted). The visit's metrics and reached are
+   the sum of the weeks (tripWeekSums_), so everything that reads a team's totals — the Teams Database, the dashboards (still in
+   the week the team leaves), the quarterly report — is unchanged. Weeks are kept by number, so changed dates keep week 1 week 1. */
+const TRIP_WEEKS_MAX = 26;
+function tripWeeksOf_(from, to) {
+  const out = [];
+  if (!isoDate_(from) || !isoDate_(to) || to < from) return out;
+  for (let n = 1, d = from; d <= to && n <= TRIP_WEEKS_MAX; n++, d = addDays_(d, 7)) { const e = addDays_(d, 6); out.push({ n: n, from: d, to: e < to ? e : to }); }
+  return out;
+}
+function cleanTripWeeks_(w) {
+  if (!w || typeof w !== 'object' || Array.isArray(w)) return null;
+  const out = {};
+  Object.keys(w).forEach(function (k) {
+    if (!/^(?:[0-9]|1[0-9]|2[0-6])$/.test(k)) return;
+    const x = w[k] && typeof w[k] === 'object' ? w[k] : {}, m = x.metrics && typeof x.metrics === 'object' ? x.metrics : {}, mm = {};
+    Object.keys(m).forEach(function (key) {
+      if (!str_(key, 80) || key === 'Teams Hosted' || SENSITIVE.indexOf(key) > -1 || m[key] === '' || m[key] == null) return;
+      const n = finiteNum_(m[key], 0, 1e9); if (n != null) mm[key] = n;
+    });
+    const rr = x.reached && typeof x.reached === 'object' ? x.reached : {}, nn = function (v) { return v === '' || v == null ? null : finiteNum_(v, 0, 1e9); };
+    const reached = { male: nn(rr.male), female: nn(rr.female) };
+    if (!Object.keys(mm).length && reached.male == null && reached.female == null) return;
+    out[k] = { metrics: mm, reached: reached, at: str_(x.at, 40) || '', by: str_(x.by, 60) || '' };
+  });
+  return Object.keys(out).length ? out : null;
+}
+function tripWeekSums_(wk) {
+  const metrics = {}, reached = { male: null, female: null };
+  Object.keys(wk).forEach(function (k) {
+    const x = wk[k];
+    Object.keys(x.metrics).forEach(function (m) { metrics[m] = (metrics[m] || 0) + x.metrics[m]; });
+    ['male', 'female'].forEach(function (g) { if (x.reached[g] != null) reached[g] = (reached[g] || 0) + x.reached[g]; });
+  });
+  return { metrics: metrics, reached: reached };
 }
 /* Volunteers Mobilized for a team is the team itself — everyone who came —
    so it is no longer typed in: for a team that leaves on or after
@@ -8039,6 +8085,14 @@ function teamEntryRows_(trips) {
    the team enters on the portal (portalSaveTeamNumbers) and staff can edit
    in the Teams Database as ever. Deleting it there keeps it deleted. */
 function teamAnswers_(c) { return (c && c.portal && ((c.portal.form && c.portal.form.answers) || c.portal.draft)) || {}; }
+function teamCountFloor_(t, c, a) {
+  const ppl = teamPeople_(c), num = function (v) { const n = Number(v); return v === null || v === undefined || v === '' || !isFinite(n) ? null : n; };
+  const m = ppl.filter(function (p) { return p.sex === 'm'; }).length, f = ppl.filter(function (p) { return p.sex === 'f'; }).length;
+  if (num(t.males) !== null || m) t.males = Math.max(num(t.males) || 0, m);
+  if (num(t.females) !== null || f) t.females = Math.max(num(t.females) || 0, f);
+  if (num(a.size) === null && ppl.length < 2 && num(t.males) === null && num(t.females) === null) return;   // nothing said yet: leave "Head count not in yet"
+  t.size = Math.max(num(t.size) || 0, (num(t.males) || 0) + (num(t.females) || 0), ppl.length);
+}
 function tripFromApp_(c, prev) {
   const a = teamAnswers_(c);
   const it = Array.isArray(a.itinerary) ? a.itinerary : [];
@@ -8061,6 +8115,11 @@ function tripFromApp_(c, prev) {
     focus: cut(a.focus, 200) || (prev && prev.focus) || '',
     status: c.archived && !c.archived.left ? 'cancelled' : (prev && prev.status === 'cancelled' && c.archived && c.archived.left ? 'active' : (prev && prev.status) || 'active')
   });
+  /* The head count includes the leaders (Dec 2026, Andrew: "check that the number of people on the team is including team
+     leaders as well … for better clarity when booking beds"): "How many people in total?" was read by some leaders as the members
+     only. So the team's size is never fewer than the men and women it gave, nor than the people it has listed — the leader, each
+     co-leader and every member (teamPeople_) — and the men / women never fewer than those listed as men / women. */
+  teamCountFloor_(merged, c, a);
   const rec = cleanTrip_(merged, c.campus || PORTAL_DEFAULT_CAMPUS);
   if (!rec) return null;
   rec.candidateId = c.id;
@@ -8087,11 +8146,134 @@ async function syncTeamTrip_(c, by, status) {
   try { await hospTripMoved_(rec, prev, by, 'portal'); } catch (e) { console.error('hosp: trip moved', e); }   // its booking follows the new dates
   return rec;
 }
+/* ---- A team's dates and head count, changed in one place (Dec 2026, Andrew: "make it easy to edit and change the application for
+   both ends if dates change or the number of people in the team changes") ----
+   The team (its portal) and staff (the record on the portal, or the Teams Database) each change the same few answers — the days
+   at our base and how many are coming — without going through the whole form. The answers are the truth: the Teams Database,
+   SR Hospitality's booking (hospTripMoved_) and the head count's floor (teamCountFloor_) follow through syncTeamTrip_, and a
+   change in the Teams Database is written back here, so the two ends never disagree. Each change is logged, and the last one is
+   kept as portal.quick = {at, by, byName, side: 'team' | 'staff', was, now} for both ends to see. */
+const TEAM_QUICK_NUMS = ['size', 'males', 'females', 'couples'];
+function teamQuickNow_(a) {
+  const it = Array.isArray(a.itinerary) ? a.itinerary : [], base = it.filter(function (x) { return x && x.base; })[0] || it[0] || {};
+  const o = { from: isoDate_(base.from) || '', to: isoDate_(base.to) || '' };
+  TEAM_QUICK_NUMS.forEach(function (k) { const n = Number(a[k]); o[k] = a[k] === '' || a[k] == null || !isFinite(n) ? null : n; });
+  return o;
+}
+function teamQuickApply_(cand, q, who, side) {
+  if (!cand || cand.type !== 'team') return { ok: false, err: 'not_team' };
+  q = q && typeof q === 'object' ? q : {};
+  cand.portal = cand.portal || {};
+  const sent = !!cand.portal.submittedAt && !!cand.portal.form;
+  const ans = Object.assign({}, sent ? (cand.portal.form.answers || {}) : (cand.portal.draft || {}));
+  const was = teamQuickNow_(ans);
+  let from = q.from === undefined ? was.from : isoDate_(q.from), to = q.to === undefined ? was.to : isoDate_(q.to);
+  if ((q.from !== undefined && q.from && !from) || (q.to !== undefined && q.to && !to)) return { ok: false, err: 'bad_date' };
+  if (from && to && to < from) return { ok: false, err: 'bad_dates' };
+  const it = (Array.isArray(ans.itinerary) ? ans.itinerary : []).map(function (x) { return Object.assign({}, x); });
+  if (!it.length) it.push({ base: true, place: '', from: '', to: '' });
+  const bi = Math.max(0, it.findIndex(function (x) { return x && x.base; }));
+  it[bi].from = from || ''; it[bi].to = to || ''; it[bi].base = true;
+  ans.itinerary = it;
+  for (const k of TEAM_QUICK_NUMS) {
+    if (q[k] === undefined) continue;
+    if (q[k] === '' || q[k] === null) { if (k === 'size') return { ok: false, err: 'bad_number' }; delete ans[k]; continue; }
+    const n = Number(q[k]);
+    if (!isFinite(n) || n < 0 || n > 999 || Math.round(n) !== n || (k === 'size' && n < 1)) return { ok: false, err: 'bad_number' };
+    ans[k] = n;
+  }
+  const now = teamQuickNow_(ans);
+  if (JSON.stringify(now) === JSON.stringify(was)) return { ok: true, same: true };
+  const at = new Date().toISOString();
+  if (sent) cand.portal.form = Object.assign({}, cand.portal.form, { answers: ans, updatedAt: at });
+  else { cand.portal.draft = ans; cand.portal.draftAt = at; }
+  cand.portal.quick = { at: at, by: who.id, byName: who.name || '', side: side, was: was, now: now };
+  const bits = [];
+  if (was.from !== now.from || was.to !== now.to) bits.push('dates ' + (was.from || '?') + ' – ' + (was.to || '?') + ' → ' + (now.from || '?') + ' – ' + (now.to || '?'));
+  TEAM_QUICK_NUMS.forEach(function (k) { if (was[k] !== now[k]) bits.push(k + ' ' + (was[k] == null ? '—' : was[k]) + ' → ' + (now[k] == null ? '—' : now[k])); });
+  cand.log = (Array.isArray(cand.log) ? cand.log : []).concat([{ at: at, by: who.id, kind: 'note', text: (side === 'team' ? 'Changed their ' : 'Changed the team\u2019s ') + bits.join(', ') }]).slice(-CAND_LOG_MAX);
+  cand.updated = at; cand.updatedBy = who.id;
+  return { ok: true };
+}
+/* the team, on its portal: q = {from, to, size, males, females, couples} — any left out stay as they are */
+async function portalTeamQuick(username, pin, q) {
+  const a = await applicantCand_(username, pin); if (a.out) return a.out;
+  const res = teamQuickApply_(a.cand, q, a.s, 'team');
+  if (!res.ok) return res;
+  if (!res.same) { await writeJSON('candidates', a.rows); await syncTeamTrip_(a.cand, a.s.id); }
+  return portalBoot(username, pin);
+}
+/* staff, on the team's record (anyone who may work it — portalStaffCand_) */
+async function portalStaffTeamQuick(username, pin, candidateId, q) {
+  const a = await portalStaffCand_(username, pin, candidateId); if (a.out) return a.out;
+  const res = teamQuickApply_(a.cand, q, a.s, 'staff');
+  if (!res.ok) return res;
+  if (!res.same) { await writeJSON('candidates', a.rows); await syncTeamTrip_(a.cand, a.s.id); }
+  const staffRows = await getStaff_(); const byId = {}; staffRows.forEach(function (r) { byId[r.id] = r; });
+  return { ok: true, candidate: portalCandOut_(a.cand, byId) };
+}
+/* the Teams Database changed a linked team's dates or head count: the application follows (no second sync — the trip is already right) */
+async function teamTripBack_(rec, prev, s) {
+  if (!rec || !rec.candidateId) return;
+  const rows = await getCandidates_(), c = rows.find(function (r) { return r && r.id === rec.candidateId; });
+  if (!c || c.type !== 'team') return;
+  const q = {}, nv = function (v) { return v == null || v === '' ? undefined : v; };
+  if (!prev || prev.from !== rec.from) q.from = rec.from || '';
+  if (!prev || prev.to !== rec.to) q.to = rec.to || '';
+  TEAM_QUICK_NUMS.forEach(function (k) { if ((!prev || prev[k] !== rec[k]) && nv(rec[k]) !== undefined && !(k === 'size' && !rec[k])) q[k] = rec[k]; });
+  if (!Object.keys(q).length) return;
+  const res = teamQuickApply_(c, q, s, 'staff');
+  if (res.ok && !res.same) await writeJSON('candidates', rows);
+}
 async function linkedTrip_(c) {
   if (!c || c.type !== 'team') return null;
   return (await getTeamTripsRaw_()).find(function (r) { return r && r.candidateId === c.id && !r.deleted; }) || null;
 }
-function teamTripOut_(t) { return t ? { id: t.id, from: t.from, to: t.to, metrics: t.metrics || {}, reached: t.reached || {} } : null; }
+function teamTripOut_(t) { return t ? { id: t.id, from: t.from, to: t.to, metrics: t.metrics || {}, reached: t.reached || {}, weeks: t.weeks || null } : null; }
+/* one week of a team's numbers. team: only a week that has started (Cambodia's calendar). An empty week takes it away. The first
+   weekly save keeps a total typed before as week '0'. */
+async function saveTeamWeek_(c, n, metrics, reached, by, team) {
+  let trip = await linkedTrip_(c);
+  if (!trip) trip = await syncTeamTrip_(c, by);
+  if (!trip) return { err: 'no_trip' };
+  n = Math.round(Number(n));
+  const weeks = tripWeeksOf_(trip.from, trip.to), w = weeks.filter(function (x) { return x.n === n; })[0];
+  const have = trip.weeks && typeof trip.weeks === 'object' ? trip.weeks : {};
+  if (!w && !(n === 0 && have['0']) && !(have[String(n)])) return { err: 'bad_week' };
+  if (team && w && w.from > baseToday_()) return { err: 'not_yet' };
+  const wk = JSON.parse(JSON.stringify(have));
+  if (!Object.keys(wk).length) {
+    const old = trip.metrics || {}, oldR = trip.reached || {};
+    if (Object.keys(old).some(function (k) { return Number(old[k]); }) || Number(oldR.male) || Number(oldR.female)) wk['0'] = { metrics: old, reached: { male: oldR.male == null ? null : oldR.male, female: oldR.female == null ? null : oldR.female }, at: trip.updated || '', by: '' };
+  }
+  wk[String(n)] = { metrics: metrics && typeof metrics === 'object' ? metrics : {}, reached: reached && typeof reached === 'object' ? reached : {}, at: new Date().toISOString(), by: by };
+  const rec = cleanTrip_(Object.assign({}, trip, { weeks: wk }), trip.campus);
+  if (!rec) return { err: 'no_trip' };
+  if (!rec.weeks) { rec.metrics = {}; rec.reached = { male: null, female: null }; }
+  rec.candidateId = c.id; rec.updated = new Date().toISOString(); rec.updatedBy = by;
+  const rows = await getTeamTripsRaw_();
+  const idx = rows.findIndex(function (r) { return r && r.id === rec.id; });
+  if (idx > -1) rows[idx] = rec; else rows.push(rec);
+  await writeJSON('teamTrips', rows);
+  return { rec: rec };
+}
+async function portalSaveTeamWeek(username, pin, week, metrics, reached) {
+  const a = await applicantCand_(username, pin, true); if (a.out) return a.out;
+  if (a.cand.type !== 'team') return { ok: false, err: 'not_team' };
+  if (a.cand.stage !== 'arrived') return { ok: false, err: 'not_arrived' };
+  const res = await saveTeamWeek_(a.cand, week, metrics, reached, a.s.id, true);
+  if (res.err) return { ok: false, err: res.err };
+  return portalBoot(username, pin);
+}
+async function portalStaffSaveTeamWeek(username, pin, candidateId, week, metrics, reached) {
+  const a = await portalStaffCand_(username, pin, candidateId); if (a.out) return a.out;
+  if (a.cand.type !== 'team') return { ok: false, err: 'not_team' };
+  const res = await saveTeamWeek_(a.cand, week, metrics, reached, a.s.id, false);
+  if (res.err) return { ok: false, err: res.err };
+  const staffRows = await getStaff_(); const byId = {}; staffRows.forEach(function (r) { byId[r.id] = r; });
+  const out = portalCandOut_(a.cand, byId); out.teamTrip = teamTripOut_(res.rec);
+  return { ok: true, candidate: out };
+}
 /* Writes a team's numbers onto its linked team (made first if it is missing). */
 async function saveTeamNumbers_(c, metrics, reached, by) {
   let trip = await linkedTrip_(c);
@@ -8194,7 +8376,10 @@ async function getTeamTrips(username, pin, campus) {
   const trips = (await getTeamTrips_()).filter(function (t) { return t.campus === campus; })
     .map(function (t) { return t.candidateId && pend[t.candidateId] ? Object.assign({}, t, { pending: true, portalStage: pend[t.candidateId] }) : t; })
     .sort(function (a, b) { return a.from < b.from ? 1 : a.from > b.from ? -1 : 0; });
-  return { ok: true, campus: campus, trips: trips, canEdit: canLogFor_(s, campus, TEAM_DEPT, TEAM_MIN) };
+  /* each team's outreach schedule: how many visits, published or not (the card says "Schedule not made yet") — 36-outreach.js */
+  const od = orDoc_(await readJSON(orKey_(campus), {})), outreach = {};
+  Object.keys(od.scheds).forEach(function (k) { const sc = od.scheds[k]; outreach[k] = { n: (sc.items || []).length, pub: !!sc.pub, changed: !!sc.changed }; });
+  return { ok: true, campus: campus, trips: trips, canEdit: canLogFor_(s, campus, TEAM_DEPT, TEAM_MIN), outreach: outreach };
 }
 async function saveTeamTrip(username, pin, trip) {
   const s = await verifyStaff_(username, pin);
@@ -8212,6 +8397,7 @@ async function saveTeamTrip(username, pin, trip) {
   if (idx > -1) rows[idx] = rec; else rows.push(rec);
   await writeJSON('teamTrips', rows);
   try { await hospTripMoved_(rec, prev, s.id, 'teamsdb'); } catch (e) { console.error('hosp: trip moved', e); }
+  try { await teamTripBack_(rec, prev, s); } catch (e) { console.error('teams db → application', e); }   // the team's application follows (both ends agree)
   return getTeamTrips(username, pin, campus);
 }
 async function deleteTeamTrip(username, pin, id) {
@@ -8228,6 +8414,241 @@ async function deleteTeamTrip(username, pin, id) {
   if (idx > -1) rows[idx] = tomb; else rows.push(tomb);
   await writeJSON('teamTrips', rows);
   return getTeamTrips(username, pin, cur.campus);
+}
+
+/* ==================== Outreach schedules and the ministries directory (public/teams/36-outreach.js, Dec 2026, Andrew) ====================
+   "For the teams … a tools/resources tab … ministries with contacts and ministry leaders with location and a description … we
+   create outreach schedules for teams on google calendar … based on when the teams are coming … it will also show which
+   ministries are available for the teams. kinda like our hospitality system … have the portal teams applications be synced
+   to this … it will show like the teams and says schedule not made yet and once the schedule is made, it will show up in the
+   outreach leaders app view on the portal" — and: "make it like google calendar like there's recurring and repeating things".
+   One blob a campus, outreach:<campus> = {
+     mins:   { 'Dept|Ministry': { location, about, contacts:[{name, phone, note}],
+                                  slots:[{id, days:[0-6], from:'HH:MM', to:'HH:MM', cap}],   // the times it can host a team, every week
+                                  closed:[{from, to, note}], at, by } },                       // days it can't
+     scheds: { <trip id>: { items:[visit], note, pub:{items, at, by, byName}|null, changed, at, by, byName } } }
+   A visit: {id, min:'Dept|Ministry', date, from, to, freq:'none'|'daily'|'weekly', days:[0-6], until, skip:[dates], people, note}
+   — like a Google Calendar event: it can repeat every day or every week on chosen days until a date (by default the day
+   the team leaves), and a single day can be taken out of the series (skip). Schedules are made in the app; nothing is
+   written to Google. The working copy is staff's; the team's portal sees only what was published (pub), copied onto its
+   application as cand.portal.outreach (orSyncCand_), as SR Hospitality's rooms are.
+   Who: reading — staff of the campus (admins any campus); writing — Outreach Teams (canLogFor_) and admins. A ministry's
+   own people see the published visits booked with it on their Calendar (the boot's `outreach`, orGlance_). Contacts and
+   the working schedules never leave staff. */
+const OR_MAX = { mins: 120, contacts: 8, slots: 14, closed: 30, items: 150, skip: 60, scheds: 600 };
+const OR_FREQS = ['none', 'daily', 'weekly'];
+function orKey_(campus) { return 'outreach:' + campus; }
+function orDoc_(d) {
+  d = d && typeof d === 'object' ? d : {};
+  return { mins: d.mins && typeof d.mins === 'object' && !Array.isArray(d.mins) ? d.mins : {},
+    scheds: d.scheds && typeof d.scheds === 'object' && !Array.isArray(d.scheds) ? d.scheds : {} };
+}
+function orTime_(v) { const m = /^(\d{2}):(\d{2})$/.exec(String(v || '')); return m && Number(m[1]) < 24 && Number(m[2]) < 60 ? m[0] : ''; }
+function orMinKey_(k) {
+  const p = String(k || '').split('|');
+  return (p.length === 2 && p[0] && p[1] && p[0].length <= 60 && p[1].length <= 60 && p[0] !== LEADERSHIP_DEPT) ? p[0] + '|' + p[1] : '';
+}
+function orDays_(a) {
+  const o = [];
+  (Array.isArray(a) ? a : []).forEach(function (d) { d = Number(d); if (d >= 0 && d <= 6 && Math.round(d) === d && o.indexOf(d) < 0) o.push(d); });
+  return o.sort();
+}
+function orWeekday_(iso) { return new Date(iso + 'T00:00:00Z').getUTCDay(); }
+function orTxt_(v, n) { return String(v == null ? '' : v).replace(/[\u0000-\u001f]+/g, ' ').trim().slice(0, n); }
+function orId_(p) { return p + Date.now().toString(36) + crypto.randomBytes(3).toString('hex'); }
+function cleanOrMin_(r) {
+  r = r && typeof r === 'object' ? r : {};
+  const contacts = (Array.isArray(r.contacts) ? r.contacts : []).map(function (c) {
+    c = c && typeof c === 'object' ? c : {};
+    return { name: orTxt_(c.name, 60), phone: orTxt_(c.phone, 40), note: orTxt_(c.note, 80) };
+  }).filter(function (c) { return c.name || c.phone; }).slice(0, OR_MAX.contacts);
+  const ids = {};
+  const slots = (Array.isArray(r.slots) ? r.slots : []).map(function (x) {
+    x = x && typeof x === 'object' ? x : {};
+    let id = /^[a-z0-9_]{2,30}$/i.test(String(x.id || '')) ? String(x.id) : orId_('os');
+    if (ids[id]) id = orId_('os'); ids[id] = 1;
+    const cap = Math.round(Number(x.cap) || 0);
+    return { id: id, days: orDays_(x.days), from: orTime_(x.from), to: orTime_(x.to), cap: cap > 0 ? Math.min(cap, 500) : 0 };
+  }).filter(function (x) { return x.days.length && x.from && x.to && x.to > x.from; }).slice(0, OR_MAX.slots);
+  const closed = (Array.isArray(r.closed) ? r.closed : []).map(function (x) {
+    x = x && typeof x === 'object' ? x : {};
+    const from = isDate_(x.from) ? x.from : '', to = isDate_(x.to) ? x.to : from;
+    return { from: from, to: to, note: orTxt_(x.note, 80) };
+  }).filter(function (x) { return x.from && x.to >= x.from; }).slice(0, OR_MAX.closed);
+  return { location: orTxt_(r.location, 120), about: orTxt_(r.about, 600), contacts: contacts, slots: slots, closed: closed };
+}
+/* a visit, held to its shape; `trip` gives the default end of a repeat (the day the team leaves) */
+function cleanOrItem_(x, trip) {
+  x = x && typeof x === 'object' ? x : {};
+  const min = orMinKey_(x.min), date = isDate_(x.date) ? x.date : '', from = orTime_(x.from), to = orTime_(x.to);
+  if (!min || !date || !from || !to || to <= from) return null;
+  const freq = OR_FREQS.indexOf(x.freq) > -1 ? x.freq : 'none';
+  let days = freq === 'weekly' ? orDays_(x.days) : [];
+  if (freq === 'weekly' && !days.length) days = [orWeekday_(date)];
+  let until = '';
+  if (freq !== 'none') {
+    until = isDate_(x.until) && x.until >= date ? x.until : ((trip && isDate_(trip.to) && trip.to >= date) ? trip.to : date);
+    const cap = addDays_(date, 180); if (until > cap) until = cap;
+  }
+  const skip = freq === 'none' ? [] : (Array.isArray(x.skip) ? x.skip : []).filter(function (d, i, a) { return isDate_(d) && d >= date && d <= until && a.indexOf(d) === i; }).sort().slice(0, OR_MAX.skip);
+  const people = Math.round(Number(x.people) || 0);
+  return { id: /^[a-z0-9_]{2,30}$/i.test(String(x.id || '')) ? String(x.id) : orId_('ov'), min: min, date: date, from: from, to: to,
+    freq: freq, days: days, until: until, skip: skip, people: people > 0 ? Math.min(people, 999) : 0, note: orTxt_(x.note, 300) };
+}
+/* the days a visit happens on, between from and to (inclusive) — one rule, mirrored by orOccur_ on the page (test-checked) */
+function orOccur_(it, from, to) {
+  const out = [];
+  if (!it || !it.date) return out;
+  if (it.freq !== 'daily' && it.freq !== 'weekly') { if (it.date >= from && it.date <= to) out.push(it.date); return out; }
+  const end = it.until && it.until < to ? it.until : to, skip = it.skip || [];
+  let d = it.date, n = 0;
+  while (d <= end && n++ < 400) {
+    if (d >= from && skip.indexOf(d) < 0 && (it.freq === 'daily' || (it.days || []).indexOf(orWeekday_(d)) > -1)) out.push(d);
+    d = addDays_(d, 1);
+  }
+  return out;
+}
+/* every day of a list of visits, with the ministry's place: what the team and the Calendar read */
+function orExpand_(items, mins, from, to) {
+  const out = [];
+  (items || []).forEach(function (it) {
+    const p = it.min.split('|'), m = mins[it.min] || {};
+    orOccur_(it, from || '0000-00-00', to || '9999-12-31').forEach(function (d) {
+      out.push({ id: it.id, date: d, from: it.from, to: it.to, dept: p[0], ministry: p[1], location: m.location || '', note: it.note || '', people: it.people || 0, repeats: it.freq !== 'none' });
+    });
+  });
+  return out.sort(function (a, b) { return a.date < b.date ? -1 : a.date > b.date ? 1 : a.from < b.from ? -1 : a.from > b.from ? 1 : 0; });
+}
+async function orAuth_(username, pin, campus) {
+  const s = await verifyStaff_(username, pin);
+  if (!s) return null;
+  campus = str_(campus, 40) || s.campus;
+  if (campus !== s.campus && !s.isAdmin) return { s: s, campus: campus, err: 'not_authorized' };
+  return { s: s, campus: campus, canEdit: !!s.isAdmin || canLogFor_(s, campus, TEAM_DEPT, TEAM_MIN) };
+}
+function orTripOut_(t) {
+  return { id: t.id, name: t.name || '', org: t.org || '', country: t.country || '', from: t.from || '', to: t.to || '', size: Number(t.size) || 0,
+    status: t.status || '', pending: !!t.pending, candidateId: t.candidateId || '' };
+}
+function orSchedOut_(sc) {
+  return { items: Array.isArray(sc.items) ? sc.items : [], note: sc.note || '', changed: !!sc.changed, at: sc.at || '', byName: sc.byName || '',
+    pub: sc.pub ? { at: sc.pub.at || '', byName: sc.pub.byName || '', n: (sc.pub.items || []).length } : null };
+}
+async function orTrips_(campus) {
+  const pend = await pendingTeamIds_();
+  return (await getTeamTrips_()).filter(function (t) { return t.campus === campus; })
+    .map(function (t) { return orTripOut_(t.candidateId && pend[t.candidateId] ? Object.assign({}, t, { pending: true }) : t); });
+}
+async function orBoardOut_(a) {
+  const d = orDoc_(await readJSON(orKey_(a.campus), {})), sc = {};
+  Object.keys(d.scheds).forEach(function (k) { sc[k] = orSchedOut_(d.scheds[k]); });
+  return { ok: true, campus: a.campus, canEdit: a.canEdit, mins: d.mins, scheds: sc, trips: await orTrips_(a.campus) };
+}
+async function outreachBoard(username, pin, campus) {
+  const a = await orAuth_(username, pin, campus);
+  if (!a) return { ok: false };
+  if (a.err) return { ok: false, err: a.err };
+  return orBoardOut_(a);
+}
+async function outreachSaveMin(username, pin, campus, key, rec) {
+  const a = await orAuth_(username, pin, campus);
+  if (!a) return { ok: false };
+  if (a.err || !a.canEdit) return { ok: false, err: 'not_authorized' };
+  key = orMinKey_(key);
+  if (!key) return { ok: false, err: 'bad_ministry' };
+  const clean = rec ? Object.assign(cleanOrMin_(rec), { at: new Date().toISOString(), by: a.s.id }) : null;
+  const res = await mutateKey_(orKey_(a.campus), {}, function (d) {
+    const doc = orDoc_(d); d.mins = doc.mins; d.scheds = doc.scheds;
+    if (clean) {
+      if (!d.mins[key] && Object.keys(d.mins).length >= OR_MAX.mins) return { abort: true, ok: false, err: 'too_many' };
+      d.mins[key] = clean;
+    } else delete d.mins[key];
+    return { ok: true };
+  });
+  if (!res || !res.ok) return res || { ok: false };
+  try { await orSyncAll_(a.campus); } catch (e) { console.error('outreach: sync', e); }   // a new place shows on the teams' published schedules
+  return orBoardOut_(a);
+}
+/* action: 'save' (the working copy), 'publish' (the team sees it from now), 'unpublish' (taken off the team's portal) */
+async function outreachSaveSched(username, pin, campus, tripId, data, action) {
+  const a = await orAuth_(username, pin, campus);
+  if (!a) return { ok: false };
+  if (a.err || !a.canEdit) return { ok: false, err: 'not_authorized' };
+  tripId = str_(tripId, 60);
+  const trip = tripId && (await getTeamTrips_()).find(function (t) { return t.id === tripId && t.campus === a.campus; });
+  if (!trip) return { ok: false, err: 'no_team' };
+  action = ['save', 'publish', 'unpublish'].indexOf(action) > -1 ? action : 'save';
+  data = data && typeof data === 'object' ? data : {};
+  const items = (Array.isArray(data.items) ? data.items : []).map(function (x) { return cleanOrItem_(x, trip); }).filter(Boolean);
+  if (items.length > OR_MAX.items) return { ok: false, err: 'too_many' };
+  const seen = {}; items.forEach(function (x) { if (seen[x.id]) x.id = orId_('ov'); seen[x.id] = 1; });
+  const now = new Date().toISOString();
+  const res = await mutateKey_(orKey_(a.campus), {}, function (d) {
+    const doc = orDoc_(d); d.mins = doc.mins; d.scheds = doc.scheds;
+    const cur = d.scheds[tripId] || null;
+    if (!cur && Object.keys(d.scheds).length >= OR_MAX.scheds) return { abort: true, ok: false, err: 'too_many' };
+    const sc = { items: items, note: orTxt_(data.note, 600), pub: cur && cur.pub ? cur.pub : null, at: now, by: a.s.id, byName: a.s.name || '' };
+    if (action === 'publish') {
+      if (!items.length) return { abort: true, ok: false, err: 'empty' };
+      sc.pub = { items: items, note: sc.note, at: now, by: a.s.id, byName: a.s.name || '' };
+    }
+    if (action === 'unpublish') sc.pub = null;
+    sc.changed = !!sc.pub && (JSON.stringify(sc.pub.items) !== JSON.stringify(items) || (sc.pub.note || '') !== sc.note);
+    if (!items.length && !sc.pub && !sc.note) delete d.scheds[tripId]; else d.scheds[tripId] = sc;
+    return { ok: true };
+  });
+  if (!res || !res.ok) return res || { ok: false };
+  if (action !== 'save') {
+    try { await orSyncAll_(a.campus); } catch (e) { console.error('outreach: sync', e); }
+    if (action === 'publish') try { await orTellLeaders_(a.campus, trip, items, a.s.id); } catch (e) { console.error('outreach: push', e); }
+  }
+  return orBoardOut_(a);
+}
+/* the team's portal: each team application with a published schedule carries it (cand.portal.outreach), else null */
+async function orSyncAll_(campus) {
+  const d = orDoc_(await readJSON(orKey_(campus), {}));
+  const trips = (await getTeamTrips_()).filter(function (t) { return t && t.campus === campus && t.candidateId; });
+  if (!trips.length) return;
+  const rows = await getCandidates_();
+  let changed = false;
+  trips.forEach(function (t) {
+    const c = rows.find(function (r) { return r && r.id === t.candidateId; });
+    if (!c) return;
+    const sc = d.scheds[t.id], pub = sc && sc.pub;
+    const want = pub ? { at: pub.at, note: pub.note || '', visits: orExpand_(pub.items, d.mins) } : null;
+    const have = (c.portal && c.portal.outreach) || null;
+    if (JSON.stringify(want) === JSON.stringify(have)) return;
+    c.portal = c.portal || {}; c.portal.outreach = want; changed = true;
+  });
+  if (changed) await writeJSON('candidates', rows);
+}
+/* the leaders of each ministry a team will visit hear of it once, on publishing */
+async function orTellLeaders_(campus, trip, items, by) {
+  const keys = []; items.forEach(function (x) { if (keys.indexOf(x.min) < 0) keys.push(x.min); });
+  const staff = (await getStaff_()).filter(function (r) { return r && r.active && !isApplicant_(r) && r.campus === campus && r.id !== by; });
+  for (const k of keys) {
+    const p = k.split('|'), first = items.filter(function (x) { return x.min === k; }).map(function (x) { return x.date; }).sort()[0] || '';
+    for (const r of staff) if (isLeaderOf_(r, p[0], p[1])) await pushNow_(r.id, 'orVisit', { team: trip.name || '', ministry: p[1], date: first }, 'teams.html?view=calendar');
+  }
+}
+/* the boot: the published visits of the next 120 days (and last week) for those who should see them on their Calendar —
+   Outreach Teams and admins every one on the campus; anyone else the ones booked with a ministry they are in, lead or direct */
+async function orGlance_(s) {
+  if (!s || !s.campus) return null;
+  const d = orDoc_(await readJSON(orKey_(s.campus), {}));
+  const keys = Object.keys(d.scheds).filter(function (k) { return d.scheds[k] && d.scheds[k].pub; });
+  const canEdit = !!s.isAdmin || canLogFor_(s, s.campus, TEAM_DEPT, TEAM_MIN);
+  if (!keys.length) return { canEdit: canEdit, visits: [] };
+  const trips = {}; (await getTeamTrips_()).forEach(function (t) { if (t.campus === s.campus) trips[t.id] = t; });
+  const from = addDays_(baseToday_(), -7), to = addDays_(baseToday_(), 120), out = [];
+  keys.forEach(function (k) {
+    const t = trips[k]; if (!t || t.deleted || t.status === 'cancelled') return;
+    orExpand_(d.scheds[k].pub.items, d.mins, from, to).forEach(function (v) {
+      if (!canEdit && !(memberOf_(s, v.dept, v.ministry) || isLeaderOf_(s, v.dept, v.ministry) || (s.dept === LEADERSHIP_DEPT && s.ministry === v.dept))) return;
+      out.push(Object.assign(v, { tripId: k, team: t.name || '', size: Number(t.size) || 0 }));
+    });
+  });
+  return { canEdit: canEdit, visits: out.slice(0, 600) };
 }
 
 /* ==================== SR Hospitality ====================
@@ -8425,6 +8846,10 @@ async function hospStayStatus(username, pin, id, status) {
    request until a booking points at it. */
 /* Everyone a team's leader has listed on the portal: the leader, co-leaders
    and the members — [{name, sex:'m'|'f'|''}]. */
+function teamLeadersN_(c) {
+  const a = teamAnswers_(c);
+  return 1 + (Array.isArray(a.coLeaders) ? a.coLeaders.filter(function (p) { return p && String(p.name || '').trim(); }).length : 0);
+}
 function teamPeople_(c) {
   if (!c) return [];
   const a = teamAnswers_(c), out = [], seen = {};
@@ -8470,7 +8895,9 @@ async function hospRequests_(campus, bookings) {
       couples: t.couples == null ? null : t.couples,
       pending: !!(t.candidateId && pend[t.candidateId]), portalStage: (t.candidateId && pend[t.candidateId]) || '',
       candidateId: t.candidateId || '', bookingId: booked[t.id] || '',
-      people: teamPeople_(t.candidateId && byCand[t.candidateId])
+      people: teamPeople_(t.candidateId && byCand[t.candidateId]),
+      leaders: t.candidateId && byCand[t.candidateId] ? teamLeadersN_(byCand[t.candidateId]) : 0,   // the leader and co-leaders, counted in the size
+      said: t.candidateId && byCand[t.candidateId] ? (function (v) { const n = Number(v); return v === '' || v == null || !isFinite(n) ? null : n; })(teamAnswers_(byCand[t.candidateId]).size) : null   // what the application said in total
     };
   }).concat(gone, (await schoolGroups_(campus, Object.keys(byCand).map(function (id) { return byCand[id]; }))).filter(function (g) {
     return g.school.to >= today && (g.accepted.length || g.applied || bookedSchool[g.school.id]);
@@ -9431,6 +9858,7 @@ async function portalSaveTeamMembers(username, pin, members) {
   teamAutoStage_(a.cand, a.s.id);
   a.cand.updated = new Date().toISOString(); a.cand.updatedBy = a.s.id;
   await writeJSON('candidates', a.rows);
+  try { await syncTeamTrip_(a.cand, a.s.id); } catch (e) { console.error('members: trip', e); }   // the head count follows the people listed (teamCountFloor_)
   return portalBoot(username, pin);
 }
 
@@ -12174,6 +12602,7 @@ function teamSteps_(c) {
     intl && { id: 'invitation', done: past || hasDoc_(c, 'invitation') || !!visa.invitationSent || !!f.invitation, byDoc: hasDoc_(c, 'invitation') || !!visa.invitationSent, marked: !!f.invitation, mark: true, who: 'us', auto: true, group: 'visa' },
     intl && { id: 'evisa', done: past || hasDoc_(c, 'evisa') || !!f.evisa, byDoc: hasDoc_(c, 'evisa'), marked: !!f.evisa, mark: true, who: 'you', auto: true, group: 'visa' },
     { id: 'rooms', done: !!(c.portal && c.portal.rooms) || at('arrived'), who: 'us', auto: true, side: true },   // SR Hospitality booked their beds (syncTeamRooms_); any time, so never the current step
+    { id: 'outreach', done: !!(c.portal && c.portal.outreach) || at('arrived'), who: 'us', auto: true, side: true },   // Outreach Teams published their schedule (orSyncAll_); any time, never the current step
     { id: 'call2', done: !!f.call2 || at('practical'), who: 'us', tick: true },
     { id: 'practical', done: at('arrived'), who: 'you' },
     { id: 'arrived', done: at('arrived'), who: 'us', tick: true }
@@ -12243,6 +12672,8 @@ function portalAppOut_(c) {
     visa: (c.portal && c.portal.visa) || {},
     visaOpen: visaOpen_(c),
     rooms: c.type === 'team' ? ((c.portal && c.portal.rooms) || null) : undefined,
+    quick: c.type === 'team' ? ((c.portal && c.portal.quick) || null) : undefined,   // the last change of dates / head count, by which side
+    outreach: c.type === 'team' ? ((c.portal && c.portal.outreach) || null) : undefined,   // the outreach schedule, once published (36-outreach.js)
     photos: c.type === 'team' ? ((c.portal && c.portal.photos) || null) : undefined,
     answers: (c.portal && c.portal.form && c.portal.form.answers) || (c.portal && c.portal.draft) || {},
     draftAt: (c.portal && c.portal.draftAt) || null,
@@ -13596,7 +14027,16 @@ async function portalViewAs(username, pin, opts) {
     const rows = await getStaff_();
     const acct = cand.staffId ? rows.find(function (r) { return r.id === cand.staffId && isApplicant_(r); }) : null;
     const me = acct ? portalMeOut_(acct) : { id: '', name: cand.name, username: '', email: cand.email || '', phone: cand.phone || '', messenger: cand.messenger || '', country: cand.country || '', campus: cand.campus || '', type: cand.type, school: cand.school || '' };
-    return { ok: true, preview: 'record', role: 'applicant', me: me, application: portalAppOut_(cand), form: forms[formKeyOf_(cand)], strengths: strengthsOut_(cand, await getStrengths_(cand)) };
+    /* exactly what the team's own portalBoot sends (Dec 2026: "looking at the YWAM Worcester team applicant view and I don't see"
+       the weekly schedules — the record's preview sent no schedules, trip or metric list, so it never showed them) */
+    const out = { ok: true, preview: 'record', role: 'applicant', me: me, application: portalAppOut_(cand), form: forms[formKeyOf_(cand)], strengths: strengthsOut_(cand, await getStrengths_(cand)) };
+    if (cand.type === 'team') {
+      const trip = await linkedTrip_(cand);
+      out.application.trip = teamTripOut_(trip);
+      out.metricOverrides = (await getMetricOverrides_()).filter(function (o) { return o.dept === TEAM_DEPT && o.ministry === TEAM_MIN; });
+      out.schedules = await applicantSchedules_(cand, trip);
+    } else out.schedules = await applicantSchedules_(cand, null);
+    return out;
   }
   const g = await hrGate_(username, pin); if (g.out) return g.out;
   const type = PORTAL_TYPES.indexOf(opts.type) > -1 ? opts.type : 'student';
@@ -19071,6 +19511,13 @@ const HANDLERS = {
   getMyPersonal: function (a) { return getMyPersonal(a[0], a[1]); },
   saveMyPersonalWeek: function (a) { return saveMyPersonalWeek(a[0], a[1], a[2], a[3]); },
   getTeamTrips: function (a) { return getTeamTrips(a[0], a[1], a[2]); },
+  portalSaveTeamWeek: function (a) { return portalSaveTeamWeek(a[0], a[1], a[2], a[3], a[4]); },
+  portalStaffSaveTeamWeek: function (a) { return portalStaffSaveTeamWeek(a[0], a[1], a[2], a[3], a[4], a[5]); },
+  portalTeamQuick: function (a) { return portalTeamQuick(a[0], a[1], a[2]); },
+  portalStaffTeamQuick: function (a) { return portalStaffTeamQuick(a[0], a[1], a[2], a[3]); },
+  outreachBoard: function (a) { return outreachBoard(a[0], a[1], a[2]); },
+  outreachSaveMin: function (a) { return outreachSaveMin(a[0], a[1], a[2], a[3], a[4]); },
+  outreachSaveSched: function (a) { return outreachSaveSched(a[0], a[1], a[2], a[3], a[4], a[5]); },
   saveTeamTrip: function (a) { return saveTeamTrip(a[0], a[1], a[2]); },
   deleteTeamTrip: function (a) { return deleteTeamTrip(a[0], a[1], a[2]); },
   hrList: function (a) { return hrList(a[0], a[1]); },

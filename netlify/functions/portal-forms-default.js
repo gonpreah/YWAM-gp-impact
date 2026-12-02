@@ -206,7 +206,9 @@ const teamForm = {
       /* A 'people' answer is a list — as many as the team has: [{name, email, phone}, …]. */
       q('coLeaders', 'people', 'Co-leaders', 'អ្នកដឹកនាំរួម', { addLabel: T('Add a co-leader', 'បន្ថែមអ្នកដឹកនាំរួម'),
         help: T('Anyone who leads the team with you. Add as many as you have — or none.', 'អ្នកដែលដឹកនាំក្រុមជាមួយអ្នក។ បន្ថែមប៉ុន្មាននាក់ក៏បាន — ឬគ្មានក៏បាន។') }),
-      q('size', 'number', 'How many people in total?', 'មានមនុស្សប៉ុន្មាននាក់សរុប?', { required: true }),
+      /* Dec 2026: the leaders count — some read "in total" as the members only, and SR Hospitality books beds from it */
+      q('size', 'number', 'How many people in total, leaders included?', 'មានមនុស្សប៉ុន្មាននាក់សរុប រួមទាំងអ្នកដឹកនាំ?', { required: true,
+        help: T('Count everyone coming: you, your co-leaders and every team member.', 'រាប់អ្នកដែលមកទាំងអស់៖ អ្នក អ្នកដឹកនាំរួម និងសមាជិកក្រុមគ្រប់រូប។') }),
       q('focus', 'long', 'What kind of outreach is your team hoping to do?', 'ក្រុមរបស់អ្នកសង្ឃឹមធ្វើការផ្សព្វផ្សាយប្រភេទណា?', { required: true })
     ]
   }, {
@@ -229,10 +231,10 @@ const teamForm = {
         help: T('If yes, attach your itinerary here — a PDF or a picture. Not yet? That is fine; add it later from your dashboard. We use it to arrange your transport from the airport.', 'បើបាទ/ចាស សូមភ្ជាប់កាលវិភាគជើងហោះហើររបស់អ្នកនៅទីនេះ — PDF ឬរូបភាព។ មិនទាន់ទេ? មិនអីទេ; បន្ថែមនៅពេលក្រោយពីផ្ទាំងរបស់អ្នក។ យើងប្រើវាដើម្បីរៀបចំការដឹកជញ្ជូនរបស់អ្នកពីព្រលានយន្តហោះ។') })
     ]
   }, {
-    id: 'hospitality', title: T('Hospitality', 'បដិសណ្ឋារកិច្ច'), help: T('So we can prepare rooms and meals. Your best estimate for now — update the numbers in your account once your team is confirmed.', 'ដើម្បីឱ្យយើងរៀបចំបន្ទប់ និងអាហារ។ ប៉ាន់ស្មានឱ្យបានល្អបំផុតសិន — កែចំនួនក្នុងគណនីរបស់អ្នក នៅពេលក្រុមរបស់អ្នកបានបញ្ជាក់ច្បាស់។'),
+    id: 'hospitality', title: T('Hospitality', 'បដិសណ្ឋារកិច្ច'), help: T('So we can prepare rooms and meals. Count everyone, the leaders too. Your best estimate for now — update the numbers in your account once your team is confirmed.', 'ដើម្បីឱ្យយើងរៀបចំបន្ទប់ និងអាហារ។ រាប់មនុស្សទាំងអស់ រួមទាំងអ្នកដឹកនាំផង។ ប៉ាន់ស្មានឱ្យបានល្អបំផុតសិន — កែចំនួនក្នុងគណនីរបស់អ្នក នៅពេលក្រុមរបស់អ្នកបានបញ្ជាក់ច្បាស់។'),
     questions: [
-      q('males', 'number', 'How many males?', 'បុរសប៉ុន្មាននាក់?', { required: true }),
-      q('females', 'number', 'How many females?', 'ស្ត្រីប៉ុន្មាននាក់?', { required: true }),
+      q('males', 'number', 'How many males, leaders included?', 'បុរសប៉ុន្មាននាក់ រួមទាំងអ្នកដឹកនាំ?', { required: true }),
+      q('females', 'number', 'How many females, leaders included?', 'ស្ត្រីប៉ុន្មាននាក់ រួមទាំងអ្នកដឹកនាំ?', { required: true }),
       q('couples', 'number', 'How many couples or families?', 'គូស្វាមីភរិយា ឬគ្រួសារប៉ុន្មាន?', { required: true }),
       q('allergies', 'long', 'Any food allergies?', 'មានអាឡែស៉ីអាហារទេ?')
     ]
