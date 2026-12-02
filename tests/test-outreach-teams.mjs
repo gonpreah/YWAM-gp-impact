@@ -251,7 +251,7 @@ console.log('\n=== a Cafe member: period toggle, folded personal card, teams rea
   ok('and the heading says so', await page.evaluate((y) => document.querySelector('h3').textContent.includes(String(y)), weekYearOf(NOW)));
   await page.click('[data-mmperiod="month"]');
   await page.waitForTimeout(300);
-  ok('Month reads “this month”', await page.evaluate(() => /this month/.test(document.querySelector('.mmTileSub').textContent)));
+  ok('Month reads “this month”', await page.evaluate(() => /this month/.test([].find.call(document.querySelectorAll('.mmTile'), x => /Salvations/.test(x.textContent)).querySelector('.mmTileSub').textContent)));
   ok('the personal numbers are off the page for now', !s.personalFold && s.personalOpen === 0);
   ok('a single-ministry member gets no Switch ▾ — just the header', await page.evaluate(() => !document.querySelector('#mmSwitch') && !document.querySelector('[data-mmpick]') && !!document.querySelector('#mmBanner')));
 
@@ -265,7 +265,7 @@ console.log('\n=== the department’s overseer: the teams page among the ministr
   const { ctx, page, errors, sent } = await open(OVERSEER, { stayOnMinistry: true });
   await page.waitForTimeout(800);
   ok('the overseer’s My Ministry opens on Campus Leadership (its OKRs and meeting board)', !!(await page.$('.lwSeg, #leadOkrs')));
-  await page.click('#mmSwitch', { timeout: 1500 }).catch(() => {}); await page.waitForTimeout(250); await page.click('[data-mmpick="Community Service|Cafe"]'); await page.waitForTimeout(800);
+  await page.click('#mmSwitch', { timeout: 1500 }).catch(() => {}); await page.waitForTimeout(250); await page.click('[data-mmpick="Community Service|Sry Noi"]'); await page.waitForTimeout(800);
   let s = await state(page);
   await page.click('#mmSwitch'); await page.waitForTimeout(250);
   const chips = await page.evaluate(() => [].map.call(document.querySelectorAll('[data-mmpick]'), b => b.getAttribute('data-mmpick')));

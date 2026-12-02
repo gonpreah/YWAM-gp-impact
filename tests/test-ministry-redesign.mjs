@@ -86,7 +86,7 @@ console.log('=== the leader’s page ===');
     personal: document.querySelectorAll('[data-personal]').length,
     overflow: document.documentElement.scrollWidth > document.documentElement.clientWidth,
   }));
-  ok('one row of tabs for the ministry — Scorecard, Tasks, Rocks among them — and it opens where it was left (the numbers)', JSON.stringify(s.tabs) === '["mmtools","mmplan"]' && !!(await page.$('.mmTabs .gtTab.on[data-mmtab="mmplan"]')) && (await page.$$eval('[data-mmplan]', b => b.map(x => x.getAttribute('data-mmplan')).join())) === 'numbers,okr,tasks' && !!(await page.$('[data-mmplan="numbers"][aria-expanded="true"]')), JSON.stringify(s.tabs));   // three tabs since Nov 2026: the Scorecard, Rocks and Tasks are the sections of Our plan
+  ok('one row of tabs for the ministry — Scorecard, Tasks, Rocks among them — and it opens where it was left (the numbers)', JSON.stringify(s.tabs) === '["mmtoday","mmplan"]' && !!(await page.$('.mmTabs .gtTab.on[data-mmtab="mmplan"]')) && (await page.$$eval('[data-mmplan]', b => b.map(x => x.getAttribute('data-mmplan')).join())) === 'numbers,okr,tasks' && !!(await page.$('[data-mmplan="numbers"][aria-expanded="true"]')), JSON.stringify(s.tabs));   // three tabs since Nov 2026: the Scorecard, Rocks and Tasks are the sections of Our plan
   ok('the dashboard shows the ministry’s own metrics as tiles', s.tiles === 6, s.tiles);
   /* This week is in the current quarter by definition, so a count logged
      this week must show a real quarter total — "—" here meant the quarter
@@ -123,8 +123,8 @@ console.log('=== the leader’s page ===');
   await page.waitForTimeout(400);
   const ed = await page.evaluate(() => ({ cadence: document.querySelectorAll('[data-metriccadence]').length, rename: document.querySelectorAll('[data-metricrename]').length }));
   ok('every count offers weekly / monthly / quarterly to the leader', ed.cadence > 0, ed.cadence);
-  ok('only the custom metric offers Rename', ed.rename === 1, ed.rename);
-  await page.click('[data-metricrename]');
+  ok('only the custom metrics offer Rename (the ministry’s own can’t be)', ed.rename === OVERRIDES[0].custom.length, ed.rename);
+  await page.click('[data-metricrename="Latte Art Score (1-10)"]');
   await page.waitForTimeout(300);
   await page.fill('#metricRenameInput', 'Latte Art (1-10)');
   await page.click('[data-metricrenamesave]');
@@ -156,7 +156,7 @@ console.log('\n=== an ordinary member ===');
   await page.click('nav.bottom [data-tab="ministry"]'); await page.waitForTimeout(400);
   /* Rocks and Tasks are for those who lead (Nov 2026, Uriah): a member has Today, the tools and the Scorecard */
   await page.evaluate(() => { S.mmTab = 'okr'; render(); }); await page.waitForTimeout(300);
-  ok('a member has no Rocks and no Tasks on the ministry page — a link to Rocks lands on Today', await page.evaluate(() => S.view === 'ministry' && !document.querySelector('#rocksTab') && !document.querySelector('[data-mmplan]') && [].map.call(document.querySelectorAll('.mmTabs .gtTab'), (b) => b.textContent.trim()).join() === 'Today,Our tools,Scorecard' && !!document.querySelector('.mmTabs .gtTab.on[data-cafetab="today"]')), await page.evaluate(() => [].map.call(document.querySelectorAll('.mmTabs .gtTab'), (b) => b.textContent.trim()).join()));
+  ok('a member has no Rocks and no Tasks on the ministry page — a link to Rocks lands on Today', await page.evaluate(() => S.view === 'ministry' && !document.querySelector('#rocksTab') && !document.querySelector('[data-mmplan]') && [].map.call(document.querySelectorAll('.mmTabs .gtTab'), (b) => b.textContent.trim()).join() === 'Today,Scorecard' && !!document.querySelector('.mmTabs .gtTab.on[data-mmtab="mmtoday"]')), await page.evaluate(() => [].map.call(document.querySelectorAll('.mmTabs .gtTab'), (b) => b.textContent.trim()).join()));
   await mmGo(page, 'numbers'); await page.waitForTimeout(300);
   ok('… the Scorecard is its own tab', await page.evaluate(() => !!document.querySelector('.mmTabs .gtTab.on[data-mmtab="mmplan"]') && !!document.querySelector('#mmPlan_numbers')));
   ok('no console/page errors', errors.length === 0, errors.slice(0, 3).join(' | '));
