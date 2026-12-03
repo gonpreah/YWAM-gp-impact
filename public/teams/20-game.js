@@ -171,6 +171,15 @@ function bindGame_(){
    three a day) and the points show at once. Not for guests, students, the board or a preview; not under a test browser
    unless localStorage 'gp-hol-test' is set (S.holMs sets the wait, for tests). */
 var HOL_FIRST_MS=[90000, 240000], HOL_GAP_MS=[240000, 600000], HOL_FALL_MS=9000;
+/* Calmer since Dec 2026 (Andrew: "Can you stop the notifications. It's becoming too much"): on each phone, Santa flies
+   at most SANTA_DAY_FLIGHTS times a day, SANTA_DAY_GAP_MS apart, and at most HOL_DAY_DROPS snowflakes / candy canes fall
+   a day, HOL_DAY_GAP_MS apart — counted in 'gp-fly-day' {d, santa, santaAt, hol, holAt}. The server's caps on what can be
+   caught are unchanged. Under a test browser the count is skipped unless 'gp-fly-cap-test' is set. */
+var SANTA_DAY_FLIGHTS=2, SANTA_DAY_GAP_MS=3*3600*1000, HOL_DAY_DROPS=3, HOL_DAY_GAP_MS=3600*1000;
+function flyCapOff_(){ return navigator.webdriver && !lsGet('gp-fly-cap-test'); }
+function flyDay_(){ var x={}; try{ x=JSON.parse(lsGet('gp-fly-day')||'{}')||{}; }catch(e){ x={}; } if(x.d!==todayStr()) x={d:todayStr()}; return x; }
+function flyOk_(k, max, gap){ if(flyCapOff_()) return true; var x=flyDay_(); return (x[k]||0)<max && Date.now()-(x[k+'At']||0)>=gap; }
+function flyMark_(k){ if(flyCapOff_()) return; var x=flyDay_(); x[k]=(x[k]||0)+1; x[k+'At']=Date.now(); lsSet('gp-fly-day', JSON.stringify(x)); }
 var _hol={ timer:0, el:null, started:false, busy:false };
 var HOL_CANE='<svg viewBox="0 0 40 64" width="30" height="48" aria-hidden="true"><path d="M13 60V22a9 9 0 0 1 18 0v5" fill="none" stroke="white" stroke-width="8" stroke-linecap="round"/>'+
   '<path d="M13 60V22a9 9 0 0 1 18 0v5" fill="none" stroke="crimson" stroke-width="8" stroke-dasharray="5 6"/></svg>';
@@ -183,7 +192,7 @@ function holOn_(){
   return true;
 }
 function holSchedule_(){
-  if(_hol.timer || _hol.el || !holOn_()) return;
+  if(_hol.timer || _hol.el || !holOn_() || !flyOk_('hol', HOL_DAY_DROPS, HOL_DAY_GAP_MS)) return;
   var r=_hol.started ? HOL_GAP_MS : HOL_FIRST_MS; _hol.started=true;
   var ms=(typeof S.holMs==='number') ? S.holMs : r[0]+Math.random()*(r[1]-r[0]);
   _hol.timer=setTimeout(function(){
@@ -193,7 +202,8 @@ function holSchedule_(){
   }, ms);
 }
 function holDrop_(){
-  if(_hol.el || !holOn_()) return;
+  if(_hol.el || !holOn_() || !flyOk_('hol', HOL_DAY_DROPS, HOL_DAY_GAP_MS)) return;
+  flyMark_('hol');
   var cane=Math.random()<0.4, b=document.createElement('button');
   b.className='holDrop'+(cane?' cane':'');
   b.id='holDrop';
@@ -260,7 +270,7 @@ function santaOn_(){
 }
 /* called on every bind and after each flight: it only sets a timer when none is waiting */
 function santaSchedule_(){
-  if(_santa.timer || _santa.el || !santaOn_()) return;
+  if(_santa.timer || _santa.el || !santaOn_() || !flyOk_('santa', SANTA_DAY_FLIGHTS, SANTA_DAY_GAP_MS)) return;
   var ms;
   if(!_santa.started) ms=typeof S.santaMs==='number' ? S.santaMs : SANTA_FIRST_MS;
   else ms=typeof S.santaGapMs==='number' ? S.santaGapMs : SANTA_GAP_MS[0]+Math.random()*(SANTA_GAP_MS[1]-SANTA_GAP_MS[0]);
@@ -275,7 +285,8 @@ function santaSchedule_(){
   }, ms);
 }
 function santaFly_(){
-  if(_santa.el || !santaOn_()) return;
+  if(_santa.el || !santaOn_() || !flyOk_('santa', SANTA_DAY_FLIGHTS, SANTA_DAY_GAP_MS)) return;
+  flyMark_('santa');
   var b=document.createElement('button');
   b.className='santaFly'+(Math.random()<0.5?' ltr':'');
   b.id='santaFly';

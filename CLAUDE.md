@@ -3697,6 +3697,10 @@ the phone, and English left in Khmer. What it found, and the rules that came out
   the bell, and phone pushes are unchanged. The code is kept (set it to true to bring it back); tests that set
   `gp-banner-test` still run it (test-game-ui checks it stays off). So the Tuesday check-in is asked only in the bell and the
   daily phone reminder. What follows describes it as it was.
+- **The bell keeps what is waiting, not nudges** (Dec 2026, the same request): `GP_BELL_NUDGES=false` (02-goals-okrs.js) leaves
+  out "Don't forget to set your three goals", this month's book and "Pick up where you left off" (`libNudgeItems_`). A book a
+  teammate recommended stays, as do check-ins, numbers, requests, leave and 1-on-1s. True brings them back
+  (test-library-club-ui, test-game-ui turn it on to test them).
 - **The slide-down reminder** (Nov 2026, Andrew: "a small notification slides down from the top like on a smartphone …
   swipe up and it's just in your notification bell … tap it and you can finish that one thing"; `gpBanner*`, end of
   19-ux.js, `#gpBanner`, `#gpBanMsg`, `#gpBanX`): the bell's own items (`visibleNotifItems_`, not `bellOnly`), one at a
@@ -3775,6 +3779,10 @@ no extra call on open. `getGame(user, pin, campus)` reads the other campus on de
   Not under a test browser unless `gp-hol-test` is set (`S.holMs` / `S.holFallMs` set the timing).
   The page can't claim a point. **The weekly health check-in gives none, on purpose** — its rows are anonymous and a
   point would say who answered; the page says so. Don't add it.
+- **Calmer since Dec 2026** (Andrew: "It's becoming too much"): on each phone Santa flies at most `SANTA_DAY_FLIGHTS` (2) a
+  day, `SANTA_DAY_GAP_MS` (3 h) apart, and at most `HOL_DAY_DROPS` (3) snowflakes / candy canes fall a day, an hour apart
+  (`flyOk_` / `flyMark_`, `gp-fly-day`; skipped under a test browser unless `gp-fly-cap-test`). The server's catch caps are
+  unchanged. What follows says "every 3–6 minutes" — that is now only within those limits.
 - **Santa** (Nov 2026, Uriah: "a little Santa Claus that flies around the screen every time you open the app … click on
   him, you get … points"; then "make him fly pretty regularly"; end of 20-game.js, `santa*`): in the holiday season (the
   board's `santa: {left}`) Santa and two reindeer fly across the screen (`#santaFly`, `.santaFly`, either way, `.ltr`)
