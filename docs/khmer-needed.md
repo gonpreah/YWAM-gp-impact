@@ -7889,3 +7889,365 @@ Someone on the worship team who isn't YWAM GP staff signs up from a Worship invi
 | Invite to the worship team only | អញ្ជើញចូលតែក្រុមថ្វាយបង្គំ |
 | Whoever signs up with this link joins the worship team and sees Worship Hub only — not the rest of the app, and they don’t count as staff. It works for 10 people over the next 14 days. | អ្នកណាដែលចុះឈ្មោះតាមតំណនេះ នឹងចូលក្រុមថ្វាយបង្គំ ហើយឃើញតែមជ្ឈមណ្ឌលថ្វាយបង្គំប៉ុណ្ណោះ — មិនឃើញផ្នែកផ្សេងទៀតនៃកម្មវិធី ហើយមិនរាប់ជាបុគ្គលិកទេ។ តំណនេះប្រើបានសម្រាប់មនុស្ស ១០ នាក់ ក្នុងរយៈពេល ១៤ ថ្ងៃខាងមុខ។ |
 | Worship team | ក្រុមថ្វាយបង្គំ |
+
+## 171. My Home: habits in the dashboard card (Dec 2026)
+
+The habit tracker sits in My Home's dark card now; a small link under the tiles opens the way to tick an earlier day.
+
+| English | Khmer (draft) |
+|---|---|
+| Forgot one? | ភ្លេចចុច? |
+| Other days | ថ្ងៃផ្សេងទៀត |
+
+## 172. The Cafe: Dashboard, Friday cups and income, events, quarter goals (Dec 2026)
+
+The Cafe's new Dashboard (Week · Quarter · Year), the card where the week's cups and income are typed on Friday, the events the cafe hosts, and the quarter's goals with whether they are on pace. "Events Hosted" and "Weekly Income ($)" are metric names — they show on the Base and in reports.
+
+| English | Khmer (draft) |
+|---|---|
+| Events Hosted | ព្រឹត្តិការណ៍ដែលបានរៀបចំ |
+| Weekly Income ($) | ចំណូលប្រចាំសប្តាហ៍ ($) |
+| Events the café hosted this week — game nights, open mics and the like. | ព្រឹត្តិការណ៍ដែលហាងកាហ្វេបានរៀបចំក្នុងសប្តាហ៍នេះ — យប់លេងល្បែង កម្មវិធីច្រៀងបើកចំហ ជាដើម។ |
+| All the money the café took in this week — typed on Friday from the till’s report. | ប្រាក់ទាំងអស់ដែលហាងកាហ្វេទទួលបានក្នុងសប្តាហ៍នេះ — វាយបញ្ចូលនៅថ្ងៃសុក្រ ពីរបាយការណ៍របស់ម៉ាស៊ីនគិតលុយ។ |
+| Opening the cafe counts the day as open. Conversations, salvations, events and expenses fill this week’s numbers by themselves; the cups sold and the income are typed once a week, on Friday. | ការបើកហាងកាហ្វេ រាប់ថ្ងៃនោះថាបានបើក។ ការសន្ទនា ការទទួលសង្គ្រោះ ព្រឹត្តិការណ៍ និងការចំណាយ បំពេញលេខសប្តាហ៍នេះដោយខ្លួនឯង ចំណែកចំនួនកែវដែលលក់ និងចំណូល វាយបញ្ចូលម្តងក្នុងមួយសប្តាហ៍ នៅថ្ងៃសុក្រ។ |
+| The week’s cups sold and total income are typed once, on Friday — on the Today tab or the Dashboard. | ចំនួនកែវដែលលក់ និងចំណូលសរុបប្រចាំសប្តាហ៍ វាយបញ្ចូលម្តង នៅថ្ងៃសុក្រ — នៅលើផ្ទាំង ថ្ងៃនេះ ឬ ផ្ទាំងគ្រប់គ្រង។ |
+| Change the goals | ប្តូរគោលដៅ |
+| Set the goals | កំណត់គោលដៅ |
+| A goal for each quarter — how many in 13 weeks. Leave a box empty for no goal. | គោលដៅសម្រាប់ត្រីមាសនីមួយៗ — ចំនួនប៉ុន្មានក្នុង ១៣ សប្តាហ៍។ ទុកប្រអប់ទទេ បើគ្មានគោលដៅ។ |
+| No goals yet. Set how many cups, gospel conversations, salvations and events to aim for this quarter. | មិនទាន់មានគោលដៅនៅឡើយ។ កំណត់ចំនួនកែវ ការសន្ទនាអំពីដំណឹងល្អ ការទទួលសង្គ្រោះ និងព្រឹត្តិការណ៍ ដែលត្រូវឈានទៅដល់ក្នុងត្រីមាសនេះ។ |
+| No goals set for this quarter yet. | មិនទាន់មានគោលដៅសម្រាប់ត្រីមាសនេះនៅឡើយ។ |
+| Goal reached! | បានសម្រេចគោលដៅ! |
+| Goal reached | បានសម្រេចគោលដៅ |
+| Ended at {n} of {goal} | បានបញ្ចប់នៅ {n} ក្នុងចំណោម {goal} |
+| Not started yet | មិនទាន់ចាប់ផ្តើម |
+| On pace — about {n} a week to go | តាមល្បឿន — ប្រហែល {n} ក្នុងមួយសប្តាហ៍ទៀត |
+| Behind by {n} — about {w} a week to reach it | នៅក្រោយ {n} — ត្រូវការប្រហែល {w} ក្នុងមួយសប្តាហ៍ ដើម្បីឈានដល់ |
+| This week’s cups and income | កែវ និងចំណូលសប្តាហ៍នេះ |
+| Due today | ត្រូវធ្វើថ្ងៃនេះ |
+| Once a week, on Friday: copy the week’s cups sold and total income from the till’s report. | ម្តងក្នុងមួយសប្តាហ៍ នៅថ្ងៃសុក្រ៖ ចម្លងចំនួនកែវដែលលក់ និងចំណូលសរុបប្រចាំសប្តាហ៍ ពីរបាយការណ៍របស់ម៉ាស៊ីនគិតលុយ។ |
+| Total income ($) | ចំណូលសរុប ($) |
+| Saved {day} by {name} | បានរក្សាទុកថ្ងៃ {day} ដោយ {name} |
+| Hosting an event today? | រៀបចំព្រឹត្តិការណ៍ថ្ងៃនេះឬ? |
+| Its name (optional) — e.g. Friday game night | ឈ្មោះរបស់វា (មិនចាំបាច់) — ឧ. យប់លេងល្បែងថ្ងៃសុក្រ |
+| Its name (optional) | ឈ្មោះរបស់វា (មិនចាំបាច់) |
+| {d} of {n} on pace | {d} ក្នុងចំណោម {n} តាមល្បឿន |
+| marks a quarter that reached its goal. | សម្គាល់ត្រីមាសដែលបានសម្រេចគោលដៅ។ |
+| Weeks {a}–{b} of {year} | សប្តាហ៍ទី {a}–{b} នៃឆ្នាំ {year} |
+| week {n} now | ឥឡូវសប្តាហ៍ទី {n} |
+| Cups each week | កែវក្នុងមួយសប្តាហ៍ |
+| About {n} a week reaches the quarter’s goal. | ប្រហែល {n} ក្នុងមួយសប្តាហ៍ នឹងឈានដល់គោលដៅត្រីមាស។ |
+| Type the week’s cups and income. | វាយបញ្ចូលចំនួនកែវ និងចំណូលប្រចាំសប្តាហ៍។ |
+| Take this event off? | ដកព្រឹត្តិការណ៍នេះចេញឬ? |
+| A goal is a number above 0. | គោលដៅគឺជាលេខធំជាង ០។ |
+| Gospel shared | ការចែកចាយដំណឹងល្អ |
+| Events hosted | ព្រឹត្តិការណ៍ដែលបានរៀបចំ |
+| Game night | យប់លេងល្បែង |
+| Open mic / music | ច្រៀងបើកចំហ / តន្ត្រី |
+| Other event | ព្រឹត្តិការណ៍ផ្សេងទៀត |
+
+## 174. The scoreboard: home vs the goal to beat (Dec 2026)
+
+A soccer-style scoreboard for a ministry's quarter goals (the Cafe first): HOME is the score so far, AWAY the goal to beat, a match clock (the quarter as 90 minutes), and a "GOAL!" pop-up when the week's numbers are saved. "Live" and "Full time" are the clock's little labels.
+
+| English | Khmer (draft) |
+|---|---|
+| No goals yet. Set how many cups, how much income, gospel conversations, salvations and events to aim for this quarter. | មិនទាន់មានគោលដៅនៅឡើយ។ កំណត់ចំនួនកែវ ចំណូល ការសន្ទនាអំពីដំណឹងល្អ ការទទួលសង្គ្រោះ និងព្រឹត្តិការណ៍ ដែលត្រូវឈានទៅដល់ក្នុងត្រីមាសនេះ។ |
+| Q{q} {year} | ត្រីមាសទី {q} ឆ្នាំ {year} |
+| Best week: {n} | សប្តាហ៍ល្អបំផុត៖ {n} |
+| Last quarter: {n} | ត្រីមាសមុន៖ {n} |
+| Beat it — {n} over! | ឈ្នះហើយ — លើស {n}! |
+| Full time — {n} short | ចប់ការប្រកួត — ខ្វះ {n} |
+| Kick-off soon | ជិតចាប់ផ្តើមហើយ |
+| {n} more to go · on pace | នៅសល់ {n} ទៀត · ទៅតាមល្បឿន |
+| {n} more to go · about {w} a week | នៅសល់ {n} ទៀត · ប្រហែល {w} ក្នុងមួយសប្តាហ៍ |
+| Full time | ចប់ការប្រកួត |
+| Live | ផ្សាយផ្ទាល់ |
+| {n} minutes played | បានលេង {n} នាទី |
+| Home · so far | ម្ចាស់ផ្ទះ · រហូតមកដល់ពេលនេះ |
+| goals beaten | គោលដៅដែលបានឈ្នះ |
+| Away · to beat | ភ្ញៀវ · ត្រូវឈ្នះ |
+| No weeks in yet. | មិនទាន់មានសប្តាហ៍ណាមួយនៅឡើយ។ |
+| You beat the goal! | អ្នកបានឈ្នះគោលដៅ! |
+| GOAL! | គ្រាប់បាល់! |
+| Week saved | បានរក្សាទុកសប្តាហ៍ |
+| The scoreboard is up to date. | តារាងពិន្ទុត្រូវបានធ្វើបច្ចុប្បន្នភាពហើយ។ |
+| {n} to go | នៅសល់ {n} |
+
+## 173. Campus Leadership: the Meeting tab, each department's rocks, projects under rocks, the league table (Dec 2026)
+
+The Meeting tab now opens on Start and the meeting's parts as rows; each department has three or four rocks a quarter (four at most); every project on the board belongs to a rock; the scorecard has a league table of ministries. "Rock" is ថ្មធំ and "Scorecard" តារាងពិន្ទុ, as elsewhere. "{n} of {max}" is a small badge beside a department's name.
+
+| English | Khmer (draft) |
+|---|---|
+| open issues | បញ្ហាដែលនៅបើក |
+| Issues and projects | បញ្ហា និងគម្រោង |
+| No rock yet | មិនទាន់មានថ្មធំ |
+| Every department | គ្រប់នាយកដ្ឋាន |
+| Every project belongs to a rock. A new one starts from its rock, on the Rocks tab — or here, picking the rock. | គម្រោងនីមួយៗជាកម្មសិទ្ធិរបស់ថ្មធំមួយ។ គម្រោងថ្មីចាប់ផ្តើមពីថ្មធំរបស់វា នៅលើផ្ទាំង ថ្មធំ — ឬនៅទីនេះ ដោយជ្រើសរើសថ្មធំ។ |
+| Which rock does it move forward? | តើវាជំរុញថ្មធំមួយណាទៅមុខ? |
+| — pick its rock — | — ជ្រើសរើសថ្មធំរបស់វា — |
+| No rocks yet this quarter — add the rock first, on the Rocks tab. | មិនទាន់មានថ្មធំក្នុងត្រីមាសនេះ — បន្ថែមថ្មធំជាមុនសិន នៅលើផ្ទាំង ថ្មធំ។ |
+| Pick the rock this project moves forward. | ជ្រើសរើសថ្មធំដែលគម្រោងនេះជំរុញទៅមុខ។ |
+| {d} of {n} on track last week | {d} ក្នុងចំណោម {n} ត្រូវតាមគោលដៅកាលពីសប្តាហ៍មុន |
+| {n} ministries in the league | កិច្ចការបម្រើ {n} ក្នុងតារាងចំណាត់ថ្នាក់ |
+| {n} under way | {n} កំពុងដំណើរការ |
+| {d} of {n} done since last time | បានធ្វើរួច {d} ក្នុងចំណោម {n} តាំងពីលើកមុន |
+| Five to fifteen numbers you can count every week — the same ones every quarter. Each has one owner and a goal. Thirteen weeks, the newest first. | លេខពីប្រាំ ដល់ដប់ប្រាំ ដែលអ្នកអាចរាប់បានរៀងរាល់សប្តាហ៍ — លេខដដែលៗគ្រប់ត្រីមាស។ លេខនីមួយៗមានម្ចាស់ម្នាក់ និងគោលដៅមួយ។ ដប់បីសប្តាហ៍ ថ្មីបំផុតមុនគេ។ |
+| Add a leadership rock | បន្ថែមថ្មធំរបស់ក្រុមដឹកនាំ |
+| {n} of {max} | {n} ក្នុងចំណោម {max} |
+| {max} rocks — that’s the most for a quarter. Finish or drop one before adding another. | ថ្មធំ {max} — នោះជាចំនួនច្រើនបំផុតសម្រាប់មួយត្រីមាស។ បញ្ចប់ ឬដកមួយចេញ មុននឹងបន្ថែមមួយទៀត។ |
+| Carry over from this quarter: | យកបន្តពីត្រីមាសនេះ៖ |
+| Off track — a rock could fix it: | មិនត្រូវតាមគោលដៅ — ថ្មធំមួយអាចជួសជុលវាបាន៖ |
+| Each department’s rocks | ថ្មធំរបស់នាយកដ្ឋាននីមួយៗ |
+| Three or four a quarter for each department — {max} at most. Every project on the board belongs to one of them. | បី ឬបួន ក្នុងមួយត្រីមាស សម្រាប់នាយកដ្ឋាននីមួយៗ — យ៉ាងច្រើន {max}។ គម្រោងនីមួយៗនៅលើក្តារ ជាកម្មសិទ្ធិរបស់ថ្មធំមួយក្នុងចំណោមនោះ។ |
+| +{n} ministry rocks | +ថ្មធំរបស់កិច្ចការបម្រើ {n} |
+| Which scorecard number does it move? (optional) | តើវាជំរុញលេខណាមួយនៅលើតារាងពិន្ទុ? (មិនចាំបាច់) |
+| Get “{name}” back on track | នាំ “{name}” ឲ្យត្រឡប់មកត្រូវតាមគោលដៅវិញ |
+| {ministry} reaches its {metric} goal | {ministry} ឈានដល់គោលដៅ {metric} របស់ខ្លួន |
+| Projects ({n}) | គម្រោង ({n}) |
+| The ministries’ league table | តារាងចំណាត់ថ្នាក់របស់កិច្ចការបម្រើ |
+| Each ministry’s goals hit last week, and its quarter’s goals on pace. The ones near the bottom may need a rock. | គោលដៅរបស់កិច្ចការបម្រើនីមួយៗដែលសម្រេចបានកាលពីសប្តាហ៍មុន និងគោលដៅត្រីមាសដែលទៅតាមល្បឿន។ អ្នកដែលនៅជិតខាងក្រោម ប្រហែលជាត្រូវការថ្មធំមួយ។ |
+| No ministry has set goals yet — each sets them on its Scorecard. | មិនទាន់មានកិច្ចការបម្រើណាមួយកំណត់គោលដៅនៅឡើយ — នីមួយៗកំណត់វានៅលើតារាងពិន្ទុរបស់ខ្លួន។ |
+| {n} more ministries have no goals yet. | កិច្ចការបម្រើ {n} ទៀតមិនទាន់មានគោលដៅ។ |
+| Q{q} ends this week | ត្រីមាសទី {q} បញ្ចប់នៅសប្តាហ៍នេះ |
+| Q{q} ends in {n} weeks | ត្រីមាសទី {q} បញ្ចប់ក្នុងរយៈពេល {n} សប្តាហ៍ទៀត |
+| plan Q{q}’s rocks | រៀបចំផែនការថ្មធំសម្រាប់ត្រីមាសទី {q} |
+| Planning next quarter: carry over what isn’t finished, and pick each department’s three or four from what is off track on the scorecard. | រៀបចំត្រីមាសបន្ទាប់៖ យកបន្តនូវអ្វីដែលមិនទាន់បញ្ចប់ ហើយជ្រើសរើសថ្មធំបី ឬបួនសម្រាប់នាយកដ្ឋាននីមួយៗ ពីអ្វីដែលមិនត្រូវតាមគោលដៅនៅលើតារាងពិន្ទុ។ |
+| Carried into next quarter | បានយកបន្តទៅត្រីមាសបន្ទាប់ |
+| Four rocks is the most a department has in a quarter — finish or drop one first. | ថ្មធំបួន គឺជាចំនួនច្រើនបំផុតដែលនាយកដ្ឋានមួយមានក្នុងមួយត្រីមាស — បញ្ចប់ ឬដកមួយចេញជាមុនសិន។ |
+| See the issues on the board | មើលបញ្ហានៅលើក្តារ |
+| See the projects | មើលគម្រោង |
+
+## 175. Outreach Teams: schedules for the teams and the ministries directory (Dec 2026)
+
+Outreach Teams' tools (Our tools → 📅 Outreach schedules, 📇 Ministries & contacts), the team's portal card "Your outreach schedule", and the Calendar's "Team visits". "Visit" (ការទៅជួប) is a team going to serve with a ministry for a few hours. Labels in the visit form are short. The directory's line "For staff only — teams never see the contacts" is a promise: check it first.
+
+| English | Draft Khmer |
+|---|---|
+| Outreach schedules | កាលវិភាគផ្សព្វផ្សាយរបស់ក្រុម |
+| Ministries & contacts | កិច្ចការបម្រើ និងទំនាក់ទំនង |
+| Only Outreach Teams and admins can change this. | មានតែក្រុមផ្សព្វផ្សាយ និងអ្នកគ្រប់គ្រងប៉ុណ្ណោះដែលអាចផ្លាស់ប្តូរនេះបាន។ |
+| That team isn’t in the Teams Database any more. | ក្រុមនោះលែងមាននៅក្នុងមូលដ្ឋានទិន្នន័យក្រុមទៀតហើយ។ |
+| Add a visit before publishing. | បន្ថែមការទៅជួបមួយ មុនពេលចេញផ្សាយ។ |
+| That is more than this can hold. | នោះច្រើនជាងអ្វីដែលវាអាចផ្ទុកបាន។ |
+| Pick a ministry. | ជ្រើសរើសកិច្ចការបម្រើមួយ។ |
+| Someone else was saving — try again. | មាននរណាម្នាក់ផ្សេងទៀតកំពុងរក្សាទុក — សូមព្យាយាមម្តងទៀត។ |
+| up to {n} | រហូតដល់ {n} នាក់ |
+| Closed that day | បិទនៅថ្ងៃនោះ |
+| No regular times set | មិនទាន់កំណត់ម៉ោងទៀងទាត់ |
+| Not on {day}s | មិនមែននៅថ្ងៃ{day}ទេ |
+| Only {n} places left | នៅសល់កន្លែងតែ {n} ប៉ុណ្ណោះ |
+| {n} of {cap} places left | នៅសល់កន្លែង {n} ក្នុងចំណោម {cap} |
+| Hosts teams {times} | ទទួលក្រុមនៅម៉ោង {times} |
+| Schedule not made yet | មិនទាន់បានធ្វើកាលវិភាគ |
+| Draft · {n} visits | សេចក្តីព្រាង · ការទៅជួប {n} |
+| changes not published yet | ការផ្លាស់ប្តូរមិនទាន់បានចេញផ្សាយ |
+| Published · {n} visits | បានចេញផ្សាយ · ការទៅជួប {n} |
+| Couldn’t load the outreach schedules. | មិនអាចផ្ទុកកាលវិភាគផ្សព្វផ្សាយបានទេ។ |
+| Every team from the Teams Database and the portal. Plan each team’s days with the ministries — the team sees it on their portal once it is published. | ក្រុមនីមួយៗពីមូលដ្ឋានទិន្នន័យក្រុម និងវិបផតថល។ រៀបចំថ្ងៃរបស់ក្រុមនីមួយៗជាមួយកិច្ចការបម្រើ — ក្រុមនឹងឃើញវានៅលើវិបផតថលរបស់ពួកគេ នៅពេលវាត្រូវបានចេញផ្សាយ។ |
+| {n} teams coming have no schedule yet | ក្រុម {n} ដែលនឹងមក មិនទាន់មានកាលវិភាគនៅឡើយ |
+| No teams coming yet. | មិនទាន់មានក្រុមណានឹងមកនៅឡើយ។ |
+| Teams that have left | ក្រុមដែលបានចាកចេញ |
+| The team sees it on their portal once it is published. | ក្រុមនឹងឃើញវានៅលើវិបផតថលរបស់ពួកគេ នៅពេលវាត្រូវបានចេញផ្សាយ។ |
+| Publish the changes | ចេញផ្សាយការផ្លាស់ប្តូរ |
+| Publish to the team’s portal | ចេញផ្សាយទៅវិបផតថលរបស់ក្រុម |
+| Take it off their portal | ដកវាចេញពីវិបផតថលរបស់ពួកគេ |
+| This team has no dates yet — add them in the Teams Database (or the team adds them on the portal), then plan their days here. | ក្រុមនេះមិនទាន់មានកាលបរិច្ឆេទនៅឡើយ — បន្ថែមវានៅក្នុងមូលដ្ឋានទិន្នន័យក្រុម (ឬក្រុមបន្ថែមវានៅលើវិបផតថល) រួចរៀបចំថ្ងៃរបស់ពួកគេនៅទីនេះ។ |
+| Add a visit | បន្ថែមការទៅជួប |
+| A note for the team (on their schedule) | កំណត់ចំណាំសម្រាប់ក្រុម (នៅលើកាលវិភាគរបស់ពួកគេ) |
+| Add a visit on {day} | បន្ថែមការទៅជួបនៅថ្ងៃ {day} |
+| Nothing planned | មិនទាន់មានអ្វីគ្រោងទុក |
+| Repeats | កើតឡើងម្តងទៀត |
+| Outside the team’s dates | ក្រៅកាលបរិច្ឆេទរបស់ក្រុម |
+| Free at that time: {n} | ទំនេរនៅម៉ោងនោះ៖ {n} |
+| full | ពេញ |
+| closed | បិទ |
+| not that day | មិនមែនថ្ងៃនោះ |
+| not at that time | មិនមែនម៉ោងនោះ |
+| Leave these days out | ដកថ្ងៃទាំងនេះចេញ |
+| Left out: | បានដកចេញ៖ |
+| New visit | ការទៅជួបថ្មី |
+| Change this visit | ផ្លាស់ប្តូរការទៅជួបនេះ |
+| Repeat | ធ្វើម្តងទៀត |
+| Does not repeat | មិនធ្វើម្តងទៀត |
+| Every week on… | រៀងរាល់សប្តាហ៍នៅថ្ងៃ… |
+| Until | រហូតដល់ |
+| How many going | ចំនួនអ្នកទៅ |
+| What to bring, who meets them… | អ្វីដែលត្រូវយកមក អ្នកណាជួបពួកគេ… |
+| Changes apply to every day of this visit. To change one day, leave it out and add it on its own. | ការផ្លាស់ប្តូរអនុវត្តចំពោះគ្រប់ថ្ងៃនៃការទៅជួបនេះ។ ដើម្បីផ្លាស់ប្តូរថ្ងៃតែមួយ សូមដកវាចេញ ហើយបន្ថែមវាដាច់ដោយឡែក។ |
+| Add this visit | បន្ថែមការទៅជួបនេះ |
+| Take out {day} only | ដកតែថ្ងៃ {day} ចេញ |
+| Remove every day of this visit | លុបគ្រប់ថ្ងៃនៃការទៅជួបនេះ |
+| Remove this visit | លុបការទៅជួបនេះ |
+| Publish {team}’s schedule? They will see it on their portal. | ចេញផ្សាយកាលវិភាគរបស់ {team}? ពួកគេនឹងឃើញវានៅលើវិបផតថលរបស់ពួកគេ។ |
+| the team | ក្រុម |
+| Published — the team can see it now | បានចេញផ្សាយ — ក្រុមអាចមើលឃើញវាឥឡូវនេះ |
+| Take the schedule off the team’s portal? You can publish it again. | ដកកាលវិភាគចេញពីវិបផតថលរបស់ក្រុម? អ្នកអាចចេញផ្សាយវាម្តងទៀតបាន។ |
+| Taken off the portal | បានដកចេញពីវិបផតថល |
+| The end time must be after the start. | ម៉ោងបញ្ចប់ត្រូវតែនៅក្រោយម៉ោងចាប់ផ្តើម។ |
+| Visit saved | បានរក្សាទុកការទៅជួប |
+| Remove every day of this visit? | លុបគ្រប់ថ្ងៃនៃការទៅជួបនេះ? |
+| Remove this visit? | លុបការទៅជួបនេះ? |
+| Visit removed | បានលុបការទៅជួប |
+| That day is taken out | ថ្ងៃនោះត្រូវបានដកចេញ |
+| Every team coming in the next two months has a published schedule. | ក្រុមទាំងអស់ដែលនឹងមកក្នុងរយៈពេលពីរខែខាងមុខ មានកាលវិភាគដែលបានចេញផ្សាយហើយ។ |
+| {n} teams coming in the next two months still need a published schedule | ក្រុម {n} ដែលនឹងមកក្នុងរយៈពេលពីរខែខាងមុខ នៅត្រូវការកាលវិភាគដែលបានចេញផ្សាយ |
+| Couldn’t load the ministries. | មិនអាចផ្ទុកកិច្ចការបម្រើបានទេ។ |
+| Every ministry on the campus: what it does, who leads it, where it is, who to call and when it can host a team. For staff only — teams never see the contacts. | កិច្ចការបម្រើនីមួយៗនៅលើមូលដ្ឋាន៖ អ្វីដែលវាធ្វើ អ្នកណាដឹកនាំ វានៅឯណា ត្រូវទូរស័ព្ទទៅអ្នកណា និងពេលណាវាអាចទទួលក្រុមបាន។ សម្រាប់តែបុគ្គលិកប៉ុណ្ណោះ — ក្រុមមិនដែលឃើញព័ត៌មានទំនាក់ទំនងទេ។ |
+| Search a ministry, a person or a place | ស្វែងរកកិច្ចការបម្រើ មនុស្ស ឬទីកន្លែង |
+| No leader set | មិនទាន់កំណត់អ្នកដឹកនាំ |
+| Location not set | មិនទាន់កំណត់ទីតាំង |
+| Can host teams: | អាចទទួលក្រុម៖ |
+| Closed: | បិទ៖ |
+| What this ministry does | អ្វីដែលកិច្ចការបម្រើនេះធ្វើ |
+| Where it is | ទីតាំងរបស់វា |
+| A place, a village, a building… | ទីកន្លែង ភូមិ អគារ… |
+| A note for staff | កំណត់ចំណាំសម្រាប់បុគ្គលិក |
+| Role, Telegram… | តួនាទី តេឡេក្រាម… |
+| When it can host a team (every week) | ពេលដែលវាអាចទទួលក្រុម (រៀងរាល់សប្តាហ៍) |
+| Add a time | បន្ថែមម៉ោង |
+| How many: the most people it can take at once. Leave it empty for no limit. | ចំនួន៖ មនុស្សច្រើនបំផុតដែលវាអាចទទួលបានក្នុងពេលតែមួយ។ ទុកឲ្យទទេ ប្រសិនបើគ្មានដែនកំណត់។ |
+| Days it is closed | ថ្ងៃដែលវាបិទ |
+| Add days it is closed | បន្ថែមថ្ងៃដែលវាបិទ |
+| Each time needs a day, and an end after its start. | ម៉ោងនីមួយៗត្រូវការថ្ងៃ និងម៉ោងបញ្ចប់នៅក្រោយម៉ោងចាប់ផ្តើម។ |
+| Team visits | ការទៅជួបរបស់ក្រុម |
+| {n} visits planned | បានគ្រោងការទៅជួប {n} |
+| See it | មើលវា |
+| Your outreach schedule | កាលវិភាគផ្សព្វផ្សាយរបស់អ្នក |
+| The ministries you will serve with and when. It can still change — check back here before each day. | កិច្ចការបម្រើដែលអ្នកនឹងបម្រើជាមួយ និងពេលណា។ វានៅតែអាចផ្លាស់ប្តូរបាន — សូមពិនិត្យមើលនៅទីនេះម្តងទៀតមុនថ្ងៃនីមួយៗ។ |
+| Nothing planned yet. | មិនទាន់មានអ្វីគ្រោងទុកនៅឡើយ។ |
+| Add to my calendar | បន្ថែមទៅប្រតិទិនរបស់ខ្ញុំ |
+| ticks when Outreach Teams publish their schedule | គូសធីកនៅពេលក្រុមផ្សព្វផ្សាយចេញផ្សាយកាលវិភាគរបស់ពួកគេ |
+| We plan your days with our ministries. Your schedule shows here once it is ready. | យើងរៀបចំថ្ងៃរបស់អ្នកជាមួយកិច្ចការបម្រើរបស់យើង។ កាលវិភាគរបស់អ្នកនឹងបង្ហាញនៅទីនេះ នៅពេលវារួចរាល់។ |
+| Plan each team’s days with the ministries | រៀបចំថ្ងៃរបស់ក្រុមនីមួយៗជាមួយកិច្ចការបម្រើ |
+| Who leads each ministry, where it is, who to call | អ្នកដឹកនាំកិច្ចការបម្រើនីមួយៗ ទីតាំង និងអ្នកដែលត្រូវទូរស័ព្ទទៅ |
+
+## 176. A team's head count, leaders included (Dec 2026)
+
+SR Hospitality's team requests: how many beds, leaders included, and where the number comes from. The portal's team form also asks "How many people in total, leaders included?" (its Khmer is in portal-forms-default.js).
+
+| English | Draft Khmer |
+|---|---|
+| {n} people, leaders included | {n} នាក់ រួមទាំងអ្នកដឹកនាំ |
+| The leader and {n} co-leaders | អ្នកដឹកនាំ និងអ្នកដឹកនាំរួម {n} នាក់ |
+| The leader | អ្នកដឹកនាំ |
+| {n} names listed | មានឈ្មោះ {n} ក្នុងបញ្ជី |
+| Their application says {said} in total — with the leaders and the names listed it is {n}. Book {n} beds, or check with them. | ពាក្យសុំរបស់ពួកគេនិយាយថាសរុប {said} នាក់ — រាប់ទាំងអ្នកដឹកនាំ និងឈ្មោះក្នុងបញ្ជី គឺ {n} នាក់។ កក់គ្រែ {n} ឬសាកសួរពួកគេ។ |
+| The leader and a co-leader | អ្នកដឹកនាំ និងអ្នកដឹកនាំរួមម្នាក់ |
+| Dates and team size | កាលបរិច្ឆេទ និងចំនួនក្រុម |
+| At {campus} | នៅ {campus} |
+| People, leaders included | ចំនួនមនុស្ស រួមទាំងអ្នកដឹកនាំ |
+| Men · women · couples or families | បុរស · ស្ត្រី · គូស្វាមីភរិយា ឬគ្រួសារ |
+| YWAM GP staff | បុគ្គលិក YWAM GP |
+| A change here goes to the team’s application, the Teams Database and SR Hospitality’s booking. | ការផ្លាស់ប្តូរនៅទីនេះ ទៅដល់ពាក្យសុំរបស់ក្រុម មូលដ្ឋានទិន្នន័យក្រុម និងការកក់របស់ SR Hospitality។ |
+| Plans changed? Change them here any time — our hospitality and outreach teams see it straight away. | ផែនការផ្លាស់ប្តូរ? កែវានៅទីនេះបានគ្រប់ពេល — ក្រុមបដិសណ្ឋារកិច្ច និងក្រុមផ្សព្វផ្សាយរបស់យើងឃើញវាភ្លាមៗ។ |
+| How many people in total, leaders included? | មានមនុស្សប៉ុន្មាននាក់សរុប រួមទាំងអ្នកដឹកនាំ? |
+| Couples or families | គូស្វាមីភរិយា ឬគ្រួសារ |
+| The leaving day is before the arriving day. | ថ្ងៃចាកចេញ នៅមុនថ្ងៃមកដល់។ |
+| Men and women add up to {n} — is the total {n}? | បុរស និងស្ត្រីបូកបាន {n} — តើចំនួនសរុបគឺ {n} មែនទេ? |
+| Say how many people are coming, leaders included. | សូមប្រាប់ថាមានមនុស្សប៉ុន្មាននាក់មក រួមទាំងអ្នកដឹកនាំ។ |
+| Check the numbers — whole numbers only. | ពិនិត្យលេខ — លេខគត់ប៉ុណ្ណោះ។ |
+| Saved — the Teams Database and SR Hospitality follow. | បានរក្សាទុក — មូលដ្ឋានទិន្នន័យក្រុម និង SR Hospitality ធ្វើតាម។ |
+| Saved — thank you for letting us know. | បានរក្សាទុក — សូមអរគុណដែលបានប្រាប់យើង។ |
+
+## 177. A team's numbers, week by week (Dec 2026)
+
+The portal's Metrics / team numbers card for a team leader, and the same weeks on the staff record. "Week {n}" is the team's own week (week 1 starts the day they arrive), not a calendar week number.
+
+| English | Draft Khmer |
+|---|---|
+| Week by week, following your dates with us — week 1 starts the day you arrive. Fill in each week as it ends; the weeks add up to your visit’s totals in our Outreach Teams figures. | មួយសប្តាហ៍ម្តងៗ តាមកាលបរិច្ឆេទរបស់អ្នកជាមួយយើង — សប្តាហ៍ទី ១ ចាប់ផ្តើមនៅថ្ងៃដែលអ្នកមកដល់។ បំពេញសប្តាហ៍នីមួយៗនៅពេលវាចប់ — សប្តាហ៍ទាំងអស់បូកបញ្ចូលគ្នាជាចំនួនសរុបនៃដំណើររបស់អ្នក ក្នុងតួលេខក្រុមផ្សព្វផ្សាយរបស់យើង។ |
+| The weeks follow your dates with us — they show here once the dates are in. | សប្តាហ៍នានាធ្វើតាមកាលបរិច្ឆេទរបស់អ្នកជាមួយយើង — វានឹងបង្ហាញនៅទីនេះ នៅពេលមានកាលបរិច្ឆេទ។ |
+| Not in yet | មិនទាន់បញ្ចូល |
+| Opens {date} | បើកនៅថ្ងៃ {date} |
+| Save week {n} | រក្សាទុកសប្តាហ៍ទី {n} |
+| Totals entered before weekly numbers began are kept and counted in the visit. | ចំនួនសរុបដែលបានបញ្ចូលមុនពេលចាប់ផ្តើមលេខប្រចាំសប្តាហ៍ ត្រូវបានរក្សាទុក និងរាប់បញ្ចូលក្នុងដំណើរនេះ។ |
+| Your visit so far | ដំណើររបស់អ្នករហូតមកដល់ពេលនេះ |
+| The visit so far | ដំណើររហូតមកដល់ពេលនេះ |
+| Week by week, following the team’s dates — week 1 starts the day they arrive. Once you tick Arrived, the team fills these in on their dashboard; you can too, any week. The weeks add up to the visit’s totals in the Teams Database. | មួយសប្តាហ៍ម្តងៗ តាមកាលបរិច្ឆេទរបស់ក្រុម — សប្តាហ៍ទី ១ ចាប់ផ្តើមនៅថ្ងៃដែលពួកគេមកដល់។ នៅពេលអ្នកគូស «បានមកដល់» ក្រុមបំពេញវានៅលើផ្ទាំងរបស់ពួកគេ — អ្នកក៏អាចបំពេញបានដែរ គ្រប់សប្តាហ៍។ សប្តាហ៍ទាំងអស់បូកបញ្ចូលគ្នាជាចំនួនសរុបនៃដំណើរក្នុងមូលដ្ឋានទិន្នន័យក្រុម។ |
+| Week {n} saved | បានរក្សាទុកសប្តាហ៍ទី {n} |
+| Week {n} saved — thank you! | បានរក្សាទុកសប្តាហ៍ទី {n} — សូមអរគុណ! |
+| That week hasn’t started yet. | សប្តាហ៍នោះមិនទាន់ចាប់ផ្តើមនៅឡើយ។ |
+| These add up the team’s weekly numbers ({n} weeks in). Change them week by week on the team’s record in the portal. | តួលេខទាំងនេះបូកបញ្ចូលលេខប្រចាំសប្តាហ៍របស់ក្រុម (បានបញ្ចូល {n} សប្តាហ៍)។ កែវាម្តងមួយសប្តាហ៍ នៅលើកំណត់ត្រារបស់ក្រុមក្នុងវិបផតថល។ |
+
+## 178. The leadership meeting: agenda items, the board, and Tuesday's staff meeting (Dec 2026)
+
+Campus Leadership → Meeting. The Kanban is now "the board" (ក្តារ) beside the meeting; everything the team talks about is an **agenda item** (as leadership always called them), with an optional small tag for what it is about (problem, event, finances…). At the end of the meeting the team plans the Tuesday staff meeting and copies a message for the leadership group chat — "Leads: {name}" etc. are lines of that message.
+
+| English | Draft Khmer |
+|---|---|
+| Agenda and projects | របៀបវារៈ និងគម្រោង |
+| What is it about? | វានិយាយអំពីអ្វី? |
+| Agenda items, projects, to-dos: what goes where? | របៀបវារៈ គម្រោង កិច្ចការត្រូវធ្វើ៖ អ្វីទៅកន្លែងណា? |
+| Already on the agenda. | មានក្នុងរបៀបវារៈរួចហើយ។ |
+| On the agenda. | បានដាក់ក្នុងរបៀបវារៈ។ |
+| Something to talk about? Add it to the agenda | មានអ្វីត្រូវនិយាយគ្នាទេ? បន្ថែមវាទៅក្នុងរបៀបវារៈ |
+| A problem, an event, a question… | បញ្ហា ព្រឹត្តិការណ៍ សំណួរ… |
+| {n} items | {n} ចំណុច |
+| Add it to the agenda | បន្ថែមទៅក្នុងរបៀបវារៈ |
+| Agenda items decided | ចំណុចរបៀបវារៈដែលបានសម្រេច |
+| Tuesday’s staff meeting | ការប្រជុំបុគ្គលិកថ្ងៃអង្គារ |
+| Copy for the group chat | ចម្លងសម្រាប់ក្រុមជជែក |
+| On the table | កំពុងពិភាក្សា |
+| What do we really need to decide? One sentence. | តើយើងពិតជាត្រូវសម្រេចអ្វី? មួយប្រយោគ។ |
+| What we need to decide is… | អ្វីដែលយើងត្រូវសម្រេចគឺ… |
+| Decided — write it on the card | បានសម្រេច — សរសេរវាលើកាត |
+| The agenda | របៀបវារៈ |
+| Nothing on the agenda yet. Add what we need to talk about. | មិនទាន់មានអ្វីក្នុងរបៀបវារៈនៅឡើយ។ បន្ថែមអ្វីដែលយើងត្រូវនិយាយគ្នា។ |
+| A project needs the team? Bring it in | គម្រោងមួយត្រូវការក្រុមទេ? យកវាចូលមក |
+| See the agenda on the board | មើលរបៀបវារៈនៅលើក្តារ |
+| Decided today · {n} | បានសម្រេចថ្ងៃនេះ · {n} |
+| Staff meeting | ការប្រជុំបុគ្គលិក |
+| Leads: {name} | ដឹកនាំ៖ {name} |
+| Translates: {name} | បកប្រែ៖ {name} |
+| Worship: {name} | ថ្វាយបង្គំ៖ {name} |
+| Plan Tuesday’s staff meeting | រៀបចំការប្រជុំបុគ្គលិកថ្ងៃអង្គារ |
+| Fill it in together, then copy it into the leadership group chat. What we tell our teams (above) goes in as the announcements. | បំពេញវាជាមួយគ្នា រួចចម្លងវាទៅក្នុងក្រុមជជែករបស់ក្រុមដឹកនាំ។ អ្វីដែលយើងប្រាប់ក្រុមរបស់យើង (ខាងលើ) ចូលជាសេចក្តីប្រកាស។ |
+| e.g. 8:00 am | ឧ. ម៉ោង ៨:០០ ព្រឹក |
+| A name | ឈ្មោះ |
+| Who translates | អ្នកណាបកប្រែ |
+| Who leads worship | អ្នកណាដឹកនាំការថ្វាយបង្គំ |
+| e.g. the main hall | ឧ. សាលធំ |
+| An agenda item | ចំណុចរបៀបវារៈមួយ |
+| The message | សារ |
+| Write the agenda item first. | សរសេរចំណុចរបៀបវារៈជាមុនសិន។ |
+| That is as many as it can hold. | វាពេញហើយ។ |
+| Problem | បញ្ហា |
+| Event | ព្រឹត្តិការណ៍ |
+| Anything we need to talk about or decide together: a problem, an event coming up, base finances, a school, staff, the structure. Add them any day of the week; at the meeting we pick the three that matter most. | អ្វីៗដែលយើងត្រូវនិយាយ ឬសម្រេចជាមួយគ្នា៖ បញ្ហា ព្រឹត្តិការណ៍ខាងមុខ ហិរញ្ញវត្ថុមូលដ្ឋាន សាលារៀន បុគ្គលិក រចនាសម្ព័ន្ធ។ បន្ថែមវានៅថ្ងៃណាក៏បានក្នុងសប្តាហ៍ — នៅពេលប្រជុំ យើងជ្រើសបីដែលសំខាន់បំផុត។ |
+| A piece of work with several steps that moves one of our rocks forward. It lives on the board under its rock. When it needs the team, bring it to the meeting as an agenda item. | ការងារមួយដែលមានជំហានច្រើន ដែលជំរុញថ្មធំមួយរបស់យើងទៅមុខ។ វានៅលើក្តារក្រោមថ្មធំរបស់វា។ ពេលវាត្រូវការក្រុម យកវាមកកិច្ចប្រជុំជាចំណុចរបៀបវារៈ។ |
+| One thing, one person, done within a week. They come out of the meeting. | មួយកិច្ចការ មនុស្សម្នាក់ ធ្វើរួចក្នុងមួយសប្តាហ៍។ វាចេញមកពីកិច្ចប្រជុំ។ |
+| The three or four things each department must get done this quarter. | រឿងបី ឬបួនដែលនាយកដ្ឋាននីមួយៗត្រូវធ្វើឲ្យរួចក្នុងត្រីមាសនេះ។ |
+| The numbers we read every week. One off track becomes an agenda item. | តួលេខដែលយើងអានរៀងរាល់សប្តាហ៍។ តួលេខណាមិនដើរតាមគោលដៅ ក្លាយជាចំណុចរបៀបវារៈ។ |
+| No reasons needed. Not done: carry it on a week, or add it to the agenda. | មិនចាំបាច់ពន្យល់មូលហេតុទេ។ មិនទាន់រួច៖ ពន្យារវាមួយសប្តាហ៍ ឬបន្ថែមវាទៅក្នុងរបៀបវារៈ។ |
+| Pick the three agenda items that matter most. Then one at a time: say what we really need to decide, talk it through, decide. | ជ្រើសចំណុចរបៀបវារៈបីដែលសំខាន់បំផុត។ បន្ទាប់មកម្តងមួយ៖ និយាយថាយើងពិតជាត្រូវសម្រេចអ្វី ពិភាក្សា ហើយសម្រេច។ |
+| Don’t start at the top of the list, and don’t work on three at once. One item, one decision, then the next. | កុំចាប់ផ្តើមពីខាងលើបញ្ជី ហើយកុំធ្វើបីក្នុងពេលតែមួយ។ មួយចំណុច មួយការសម្រេច បន្ទាប់មកចំណុចបន្ទាប់។ |
+
+## 179. The Cafe's scoreboard and years, and what "Our plan" is (Dec 2026)
+
+The Cafe's Dashboard: a year at a time (2024 to next year), the scoreboard always shown with a way to set the goals, and a line saying what goals are. "Our plan" on every ministry page gets one line saying what Rocks, Tasks and the Scorecard are. "Home" and "away" are the football scoreboard's two sides.
+
+| English | Draft Khmer |
+|---|---|
+| Scoreboard · Q{q} {year} | តារាងពិន្ទុ · ត្រីមាសទី {q} {year} |
+| How many to aim for in each quarter (13 weeks). The same goals count for every quarter, this year and next, until you change them. Leave a box empty for no goal. | ចំនួនដែលត្រូវតម្រង់ក្នុងត្រីមាសនីមួយៗ (១៣ សប្តាហ៍)។ គោលដៅដដែលប្រើសម្រាប់គ្រប់ត្រីមាស ឆ្នាំនេះ និងឆ្នាំក្រោយ រហូតដល់អ្នកផ្លាស់ប្តូរវា។ ទុកប្រអប់ទទេ ប្រសិនបើគ្មានគោលដៅ។ |
+| Goals are what we aim for each quarter: cups sold, income, gospel conversations, salvations and events. The scoreboard puts our score so far (home) against the goal (away). | គោលដៅ គឺជាអ្វីដែលយើងតម្រង់ក្នុងត្រីមាសនីមួយៗ៖ កែវដែលលក់ ចំណូល ការចែកចាយដំណឹងល្អ ការសង្គ្រោះ និងព្រឹត្តិការណ៍។ តារាងពិន្ទុដាក់ពិន្ទុរបស់យើងរហូតមកដល់ពេលនេះ (ផ្ទះ) ទល់នឹងគោលដៅ (ភ្ញៀវ)។ |
+| No goals yet — the scoreboard starts once they are set. | មិនទាន់មានគោលដៅនៅឡើយ — តារាងពិន្ទុចាប់ផ្តើមនៅពេលកំណត់គោលដៅរួច។ |
+| Set this quarter’s goals | កំណត់គោលដៅត្រីមាសនេះ |
+| The cafe’s leader sets them. | អ្នកដឹកនាំហាងកាហ្វេជាអ្នកកំណត់វា។ |
+| Scoreboard: set this quarter’s goals | តារាងពិន្ទុ៖ កំណត់គោលដៅត្រីមាសនេះ |
+| {year} hasn’t started yet. These are the goals each quarter will aim for — change them any time. | ឆ្នាំ {year} មិនទាន់ចាប់ផ្តើមនៅឡើយ។ ទាំងនេះជាគោលដៅដែលត្រីមាសនីមួយៗនឹងតម្រង់ — អាចផ្លាស់ប្តូរបានគ្រប់ពេល។ |
+| 📊 Scorecard: the numbers we report each week. | 📊 តារាងពិន្ទុ៖ តួលេខដែលយើងរាយការណ៍រៀងរាល់សប្តាហ៍។ |
+| 🪨 Rocks: the three or four big things we must get done this quarter. | 🪨 ថ្មធំ៖ រឿងធំៗបី ឬបួនដែលយើងត្រូវធ្វើឲ្យរួចក្នុងត្រីមាសនេះ។ |
+| ✅ Tasks: the jobs on our list, each given to someone. | ✅ កិច្ចការ៖ ការងារក្នុងបញ្ជីរបស់យើង ដែលនីមួយៗប្រគល់ឲ្យនរណាម្នាក់។ |
+| Our plan is how we get there. | ផែនការរបស់យើង គឺជារបៀបដែលយើងទៅដល់ទីនោះ។ |
+
+## 180. The Cafe's goals, a year at a time (Dec 2026)
+
+The Cafe Dashboard's goals card when a year is picked: each year can have its own quarter goals; a year without its own uses the year before's.
+
+| English | Draft Khmer |
+|---|---|
+| Goals for {year}: how many to aim for in each quarter (13 weeks). Leave a box empty for no goal. | គោលដៅសម្រាប់ឆ្នាំ {year}៖ ចំនួនដែលត្រូវតម្រង់ក្នុងត្រីមាសនីមួយៗ (១៣ សប្តាហ៍)។ ទុកប្រអប់ទទេ ប្រសិនបើគ្មានគោលដៅ។ |
+| Using {from}’s goals until {year} has its own. | កំពុងប្រើគោលដៅឆ្នាំ {from} រហូតដល់ឆ្នាំ {year} មានគោលដៅផ្ទាល់ខ្លួន។ |
+| These goals count for every year until {year} has its own. | គោលដៅទាំងនេះប្រើសម្រាប់គ្រប់ឆ្នាំ រហូតដល់ឆ្នាំ {year} មានគោលដៅផ្ទាល់ខ្លួន។ |

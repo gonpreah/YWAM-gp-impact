@@ -34,10 +34,10 @@ var LM_INFO={
     no:'If a headline needs a conversation, drop it to Issues.' },
   todos:{ icon:'☑️', name:'To-dos',
     yes:'Go down last week’s list: done, or not done. We aim for nine in ten done.',
-    no:'No reasons needed. Not done: carry it on a week, or drop it to Issues.' },
-  issues:{ icon:'🧩', name:'Issues',
-    yes:'Pick the three that matter most. Then one at a time: name the real issue, talk it through, decide.',
-    no:'Don’t start at the top of the list, and don’t work on three at once. One issue, one decision, then the next.' },
+    no:'No reasons needed. Not done: carry it on a week, or add it to the agenda.' },
+  issues:{ icon:'🗒️', name:'Agenda',
+    yes:'Pick the three agenda items that matter most. Then one at a time: say what we really need to decide, talk it through, decide.',
+    no:'Don’t start at the top of the list, and don’t work on three at once. One item, one decision, then the next.' },
   wrap:{ icon:'🏁', name:'Wrap up',
     yes:'Read back the new to-dos, agree what to tell our teams, and each rate the meeting from 1 to 10.',
     no:'End on time, even with issues left. They wait on the list for next week.' }
@@ -54,15 +54,37 @@ var LM_GUIDE=[
   'To solve an issue: say the real issue in one sentence, let everyone speak once, then decide and write down who does what.'
 ];
 function lmM_(){ return S.meet; }
-function lmT_(){ return S.mt || (S.mt={ sec:'score', d:{}, rockQ:'now' }); }
-function lmDay_(){ var n=S.lead && Number(S.lead.meetDay); return (S.lead && S.lead.meetDay!=null && n>=0 && n<=6) ? n : 2; }
+function lmT_(){ return S.mt || (S.mt={ sec:null, d:{}, rockQ:'now' }); }
+function lmDay_(){ var n=S.lead && Number(S.lead.meetDay); return (S.lead && S.lead.meetDay!=null && n>=0 && n<=6) ? n : 1; }   // Monday unless changed (Dec 2026)
 function lmDayName_(){ return t(LM_DAYS[lmDay_()]); }
 function lmNextDate_(){ return leadTuesdays_(1)[0]; }
 function lmWho_(p){ return p ? (p.id ? (staffName_(p.id) || '') : (p.name||'')) : ''; }
 function lmFirst_(id){ return id ? firstName_(staffName_(id) || '') : ''; }
 function lmTeam_(){ return leadOwnerOptions_().map(function(p){ return { id:p.id, name:p.name, sub:'', first:true, group:'' }; }); }
+/* What an agenda item is about (Dec 2026, Andrew: "we do discuss issues and problems we have, but we also talk about events,
+   base finances, upcoming schools, staff, base structure, projects … we used to call them agenda items"). A card that isn't a
+   project is an agenda item; `topic` says what about. Mirrors LEAD_TOPICS in api.js. */
+var LM_TOPICS=[{ id:'issue', icon:'⚠️', name:'Problem' }, { id:'event', icon:'📅', name:'Event' }, { id:'money', icon:'💵', name:'Finances' },
+  { id:'school', icon:'🎓', name:'Schools' }, { id:'staff', icon:'👥', name:'Staff' }, { id:'structure', icon:'🏗️', name:'Structure' },
+  { id:'project', icon:'🔨', name:'Project' }, { id:'other', icon:'💬', name:'Other' }];
+function lmTopicOf_(id){ return LM_TOPICS.filter(function(x){ return x.id===id; })[0] || null; }
+function lmTopicTag_(c){ var k=c && c.type!=='project' ? lmTopicOf_(c.topic) : null; return k ? '<span class="lmTopicTag" data-lmtopictag="'+k.id+'">'+k.icon+' '+esc(t(k.name))+'</span>' : ''; }
+function lmKindChipsHtml_(on, attr){ return '<div class="chips lmKinds" role="group" aria-label="'+esc(t('What is it about?'))+'">'+LM_TOPICS.map(function(x){
+  return '<button class="hospChip'+(on===x.id?' on':'')+'" '+attr+'="'+x.id+'" aria-pressed="'+(on===x.id)+'">'+x.icon+' '+esc(t(x.name))+'</button>'; }).join('')+'</div>'; }
+/* what goes where — said once, folded, on the meeting's page and above the board */
+function lmWhatHtml_(){
+  var row=function(icon, name, say){ return '<li><b>'+icon+' '+esc(t(name))+'</b> — '+esc(t(say))+'</li>'; };
+  return '<details class="card lmWhat" id="lmWhat"'+(lmT_().what?' open':'')+'><summary class="goalCardTitle">❓ '+esc(t('Agenda items, projects, to-dos: what goes where?'))+'</summary><ul class="lmWhatList">'+
+    row('🗒️', 'Agenda items', 'Anything we need to talk about or decide together: a problem, an event coming up, base finances, a school, staff, the structure. Add them any day of the week; at the meeting we pick the three that matter most.')+
+    row('🔨', 'Projects', 'A piece of work with several steps that moves one of our rocks forward. It lives on the board under its rock. When it needs the team, bring it to the meeting as an agenda item.')+
+    row('☑️', 'To-dos', 'One thing, one person, done within a week. They come out of the meeting.')+
+    row('🪨', 'Rocks', 'The three or four things each department must get done this quarter.')+
+    row('📊', 'Scorecard', 'The numbers we read every week. One off track becomes an agenda item.')+'</ul></details>';
+}
 function lmFirstCol_(){ var c=leadCols_()[0]; return c ? c.id : ''; }
-function lmIssues_(){ var col=lmFirstCol_(); return ((S.lead && S.lead.cards) || []).filter(function(c){ return c.col===col && col!==leadDoneId_(); }); }
+/* the issues: every card that isn't a project and isn't finished (Dec 2026 — projects live under their rocks) */
+function lmIssues_(){ var done=leadDoneId_(); return ((S.lead && S.lead.cards) || []).filter(function(c){ return c.type!=='project' && c.col!==done; }); }
+function lmProjects_(){ var done=leadDoneId_(), tc=S.meet && S.meet.todoCard; return ((S.lead && S.lead.cards) || []).filter(function(c){ return c.type==='project' && c.col!==done && c.id!==tc; }); }   // the meeting's own to-do card is not a project
 function lmNum_(v){ if(v==null || v==='') return '—'; var n=Number(v); return Math.abs(n)>=1000 ? Math.round(n).toLocaleString('en-US') : String(Math.round(n*100)/100); }
 /* is this number where it should be? null when there is no number or no goal to hold it against */
 function lmOn_(m, v){ if(v==null || m.goal==null) return null; return m.dir==='lte' ? v<=m.goal : v>=m.goal; }
@@ -101,6 +123,7 @@ function lmApply_(d){
   ['score','rocks','headlines','past','weeks'].forEach(function(k){ if(!Array.isArray(m[k])) m[k]=[]; });
   m.minutes=m.minutes||{}; S.meet=m; rocksFromMeet_(m);   // leadership's rocks are the app's rocks (teams/28-rocks.js)
   if(S.meetPend && m.run) Object.assign(m.run, S.meetPend);   // taps not sent yet stay on screen
+  if(S.meetSpPend && m.run) m.run.staffPlan=S.meetSpPend;       // so does a staff-meeting plan still being typed
   if(d.now) S.meetSkew=Date.now()-Date.parse(d.now);
 }
 var LM_ERR={ too_many:'That’s the most this list can hold.', no_meeting:'The meeting has already ended.', bad_decision:'Write the decision first.', linked:'This number fills itself in.',
@@ -125,12 +148,12 @@ function lmPatchSend_(){
   var p=S.meetPend; S.meetPend=null; lmCall_('leadMeetUpdate',[p], null, true);
 }
 /* a card straight onto the issues list (the board's first column), unless it is there already */
-function lmDrop_(title, notes){
+function lmDrop_(title, notes, topic){
   title=String(title||'').trim().slice(0,160); if(!title || !S.lead) return;
-  if(lmIssues_().some(function(c){ return c.title.toLowerCase()===title.toLowerCase(); })){ showMsg(t('Already on the issues list.')); return; }
+  if(lmIssues_().some(function(c){ return c.title.toLowerCase()===title.toLowerCase(); })){ showMsg(t('Already on the agenda.')); return; }
   if(S.meetBusy) return; S.meetBusy=true;
-  run('saveLeadCard',[S.auth.user,S.auth.pin,{ title:title, type:'agenda', col:lmFirstCol_(), notes:notes||'', meeting:(S.meet && S.meet.run && S.meet.run.date)||'' }],function(d){ S.meetBusy=false;
-    if(d && d.ok){ S.lead=d; showMsg(t('On the issues list.')); } else showMsg(t('Could not save')); render(); },
+  run('saveLeadCard',[S.auth.user,S.auth.pin,{ title:title, type:'agenda', topic:topic||'', col:lmFirstCol_(), notes:notes||'', meeting:(S.meet && S.meet.run && S.meet.run.date)||'' }],function(d){ S.meetBusy=false;
+    if(d && d.ok){ S.lead=d; showMsg(t('On the agenda.')); } else showMsg(t('Could not save')); render(); },
     function(){ S.meetBusy=false; showMsg(t('No connection — try again when you are online.')); });
 }
 function lmSaveTask_(cardId, tk, change){
@@ -151,6 +174,9 @@ function leadMeetHtml_(){
   if(!M) return h+'<div class="card"><p class="sub" style="margin:0">'+esc(S.meetErr || t('Loading…'))+'</p>'+(S.meetErr ? '<button class="btn ghost" id="lmRetry">'+esc(t('Try again'))+'</button>' : '')+'</div></div>';
   if(!S.lead) return h+'<div class="card"><p class="sub" style="margin:0">'+esc(S.leadErr || t('Loading…'))+'</p></div></div>';
   if(M.run) return h+lmRunHtml_()+lmFineHtml_()+'</div>';
+  var SECS={ score:[t('Scorecard'), lmScoreHtml_], rocks:[t('Rocks'), lmRocksHtml_], headlines:[t('Headlines'), lmHeadsHtml_], todos:[t('To-dos'), lmTodosHtml_], past:[t('Past meetings'), lmPastHtml_] };
+  if(T.sec && SECS[T.sec]) return h+'<div class="lmBackRow"><button class="linkbtn lmBack" id="lmHubBack">← '+esc(brOn_() ? t('Board meeting') : t('Meeting'))+'</button><b>'+esc(SECS[T.sec][0])+'</b></div>'+
+    (T.sec==='rocks' ? lmRocksHtml_(false) : SECS[T.sec][1]())+lmFineHtml_()+'</div>';
   var next=lmNextDate_(), tr=leadTuesFor_(next), who=leadTuesWho_(tr && tr.facilitator), total=LM_PARTS.reduce(function(a,k){ return a+(Number(M.minutes[k])||0); },0);
   /* the Advisory Board's room: its meeting has no weekly day or rota — whoever starts it leads, and can hand that on */
   h+='<div class="card lmHead">'+(brOn_() ? '<div class="lmNextLine"><b>🛡️ '+esc(t('Board meeting'))+'</b></div><div class="lmLedBy">🎤 '+esc(t('Whoever starts the meeting leads it.'))+'</div>'
@@ -161,13 +187,29 @@ function leadMeetHtml_(){
     '<button class="linkbtn inline" id="lmSetOpen">⚙️ '+esc(brOn_() ? t('Minutes for each part') : t('Meeting day and minutes'))+'</button></div>';
   if(T.set) h+=lmSettingsHtml_();
   h+=lmGuideHtml_();
-  h+='<div class="card lmQuick"><label class="f" style="margin-top:0">🧩 '+esc(t('Something in the way? Add it to the issues list'))+'</label><div class="lmAddRow">'+lmIn_('issue', t('An issue, a question, an idea…'), 160, ' id="lmIssueText"')+
-    '<button class="btn small" id="lmIssueAdd">'+esc(t('Add'))+'</button></div><div class="hint" style="margin:6px 0 0">'+esc(gpT('{n} on the issues list — the first column of the board.',{n:lmIssues_().length}))+'</div></div>';
-  var secs=[['score','📊',t('Scorecard')],['rocks','🪨',t('Rocks')],['headlines','📣',t('Headlines')],['todos','☑️',t('To-dos')],['past','🗂️',t('Past meetings')]];
-  var sec=secs.some(function(x){ return x[0]===T.sec; }) ? T.sec : 'score';
-  h+='<div class="lmSecs" role="tablist">'+secs.map(function(x){ return '<button class="lmSec'+(sec===x[0]?' on':'')+'" role="tab" data-lmsec="'+x[0]+'"><span aria-hidden="true">'+x[1]+'</span> '+esc(x[2])+'</button>'; }).join('')+'</div>';
-  h+= sec==='rocks' ? lmRocksHtml_(false) : sec==='headlines' ? lmHeadsHtml_() : sec==='todos' ? lmTodosHtml_() : sec==='past' ? lmPastHtml_() : lmScoreHtml_();
+  h+='<div class="card lmQuick"><label class="f" style="margin-top:0">🗒️ '+esc(t('Something to talk about? Add it to the agenda'))+'</label>'+lmKindChipsHtml_(T.addKind||'', 'data-lmkind')+
+    '<div class="lmAddRow">'+lmIn_('issue', t('A problem, an event, a question…'), 160, ' id="lmIssueText"')+'<button class="btn small" id="lmIssueAdd">'+esc(t('Add'))+'</button></div></div>';
+  h+=lmHubHtml_()+lmWhatHtml_();
   return h+lmFineHtml_()+'</div>';
+}
+/* The meeting's parts, one row each (Dec 2026): what each holds in a word, a tap opens it, "← Meeting" comes back */
+function lmHubHtml_(){
+  var M=lmM_(), br=brOn_(), wks=M.weeks||[], w1=wks[1]||wks[0], on=0, has=0;
+  (M.score||[]).forEach(function(m){ var o=lmOn_(m, m.vals && w1 ? m.vals[w1.key] : null); if(o!=null){ has++; if(o) on++; } });
+  var Q=rkQ_('now'), rocks=br ? lmRocks_('now') : rocksAll_().filter(function(r){ return r.campus===S.me.campus && !r.ministry && r.year===Q.year && r.q===Q.q; });
+  var tw=lmTodoWeek_(), next=lmNextDate_(), tr=br ? null : leadTuesFor_(next), lg=br ? [] : lgRows_(S.me.campus);
+  var row=function(attrs, icon, name, say){ return '<button class="lmHubRow" '+attrs+'><span class="lmHubIcon" aria-hidden="true">'+icon+'</span><span class="lmHubName">'+esc(name)+'</span><span class="lmHubSay">'+esc(say)+'</span><span class="lmHubGo" aria-hidden="true">›</span></button>'; };
+  var h='<div class="card lmHub" id="lmHub">';
+  h+=row('data-lmsec="score"', '📊', t('Scorecard'), (M.score||[]).length ? gpT('{d} of {n} on track last week',{d:on, n:has||M.score.length})+(lg.length ? ' · '+gpT('{n} ministries in the league',{n:lg.length}) : '') : t('No numbers yet'));
+  h+=row('data-lmsec="rocks"', '🪨', t('Rocks'), rocks.length ? gpT('{d} of {n} on track',{d:rkOnTrack_(rocks), n:rocks.length}) : t('None set yet'));
+  h+=row('data-leadtab="board" data-lmfilter="agenda"', '🗒️', t('Agenda'), gpT('{n} items',{n:lmIssues_().length}));
+  if(!br) h+=row('data-leadtab="board" data-lmfilter="project"', '🔨', t('Projects'), gpT('{n} under way',{n:lmProjects_().length}));
+  h+=row('data-lmsec="todos"', '☑️', t('To-dos'), tw.total ? gpT('{d} of {n} done since last time',{d:tw.done, n:tw.total}) : t('Nothing due'));
+  h+=row('data-lmsec="headlines"', '📣', t('Headlines'), (M.headlines||[]).length ? gpT('{n} this week',{n:M.headlines.length}) : t('None yet'));
+  if(!br) h+=row('data-leadtab="tues"', '🎤', t('Who leads each week'), leadTuesWho_(tr && tr.facilitator) || t('Nobody yet'));
+  h+=row('data-leadtab="notes"', '📝', t('Notes'), '');
+  h+=row('data-lmsec="past"', '🗂️', t('Past meetings'), (M.past||[]).length ? String(M.past.length) : t('None yet'));
+  return h+'</div>';
 }
 function lmFineHtml_(){ return '<p class="hint lmFine" id="lmFine">'+esc(t('This follows the widely used “Level 10” weekly meeting format. YWAM GP is not affiliated with or endorsed by EOS Worldwide.'))+'</p>'; }
 function lmGuideHtml_(){
@@ -200,19 +242,20 @@ function lmScoreRowHtml_(m, meeting){
   if(meeting){
     var w1=wks[1]||wks[0], v1=m.vals ? m.vals[w1.key] : null, on1=lmOn_(m, v1);
     h+='<div class="lmWeeks one">'+cell(w1, 1)+'<div class="lmSay '+(on1===true?'on':on1===false?'off':'')+'">'+esc(on1===true ? t('On track') : on1===false ? t('Off track') : t('No number yet'))+'</div>'+
-      (on1===true ? '' : '<button class="hospChip" data-lmscoredrop="'+esc(m.id)+'">🧩 '+esc(t('Drop it to Issues'))+'</button>')+'</div>';
+      (on1===true ? '' : '<button class="hospChip" data-lmscoredrop="'+esc(m.id)+'">🗒️ '+esc(t('Add it to the agenda'))+'</button>')+'</div>';
   } else h+='<div class="lmWeeks">'+wks.map(cell).join('')+'</div>';
   return h+'</div>';
 }
 function lmScoreHtml_(meeting){
   var M=lmM_(), T=lmT_(), h='<div id="lmScore">';
-  if(!meeting) h+='<p class="sub">'+esc(t('Five to fifteen numbers you can count every week. Each has one owner and a goal. Thirteen weeks, the newest first.'))+'</p>';
+  if(!meeting) h+='<p class="sub">'+esc(t('Five to fifteen numbers you can count every week — the same ones every quarter. Each has one owner and a goal. Thirteen weeks, the newest first.'))+'</p>';
   if(!M.score.length) h+='<div class="card"><p class="sub" style="margin:0">'+esc(t('No numbers on the scorecard yet.'))+'</p></div>';
   M.score.forEach(function(m){ h+=(T.scoreForm && T.scoreForm.id===m.id && !meeting) ? lmScoreFormHtml_() : lmScoreRowHtml_(m, meeting); });
   if(!meeting){
     if(T.scoreForm && !T.scoreForm.id) h+=lmScoreFormHtml_();
     else if(M.score.length<15) h+='<button class="btn ghost" id="lmScoreAdd">＋ '+esc(t('Add a number'))+'</button>';
   }
+  if(!brOn_()) h+=lmLeagueHtml_();   // every ministry with goals, ranked (teams/28-rocks.js)
   return h+'</div>';
 }
 function lmScoreFormHtml_(){
@@ -259,8 +302,9 @@ function lmRocksHtml_(meeting){
   });
   if(!meeting){
     if(T.rockForm && !T.rockForm.id) h+=lmRockFormHtml_();
-    else h+='<button class="btn ghost" id="lmRockAdd">＋ '+esc(t('Add a rock'))+'</button>';
+    else h+='<button class="btn ghost" id="lmRockAdd">＋ '+esc(t('Add a leadership rock'))+'</button>';
   }
+  if(!brOn_()) h+=rkDeptGroupsHtml_(S.me.campus, which, { meeting:meeting });   // each department's rocks, with their projects (teams/28-rocks.js)
   return h+'</div>';
 }
 function lmRockFormHtml_(){
@@ -269,6 +313,7 @@ function lmRockFormHtml_(){
     '<label class="f">'+esc(t('Whose is it?'))+'</label>'+ppickHtml_({ key:'lmro', people:lmTeam_(), chosen:f.owner ? [f.owner] : [], multi:false, open:true, placeholder:t('Type a name — or leave empty for the whole team'),
       onPick:function(id){ lmT_().rockForm.owner=id; render(); }, onRemove:function(){ lmT_().rockForm.owner=''; render(); } })+
     (f.owner ? '' : '<p class="hint" style="margin:4px 0 0">🤝 '+esc(t('Nobody picked: it is the whole team’s rock.'))+'</p>')+
+    rkScorePickHtml_('data-lmrf="scoreId"', f.scoreId)+
     '<label class="f">'+esc(t('A short note (optional)'))+'</label><input type="text" data-lmrf="note" maxlength="300" value="'+esc(f.note||'')+'" placeholder="'+esc(t('What done looks like, or where it stands'))+'">'+
     '<div class="btnRow" style="margin-top:10px"><button class="btn" id="lmRockSave">'+esc(t('Save'))+'</button><button class="btn ghost" id="lmRockCancel">'+esc(t('Cancel'))+'</button></div>';
   if(f.id) h+='<button class="linkbtn teamDelete" id="lmRockDel">'+esc(t('Delete this rock'))+'</button>';
@@ -283,7 +328,7 @@ function lmHeadsHtml_(meeting){
   if(!M.headlines.length) h+='<p class="sub" style="margin:0 0 8px">'+esc(t('No headlines yet this week.'))+'</p>';
   M.headlines.forEach(function(x){
     h+='<div class="lmLine '+esc(x.kind)+'"><span aria-hidden="true">'+(x.kind==='hard'?'💔':'🎉')+'</span><span class="lmLineText">'+esc(x.text)+'<span class="lmLineBy"> — '+esc(lmFirst_(x.by))+'</span></span>'+
-      (meeting ? '<button class="hospChip" data-lmhldrop="'+esc(x.id)+'" title="'+esc(t('Drop it to Issues'))+'" aria-label="'+esc(t('Drop it to Issues'))+'">🧩</button>' : '')+
+      (meeting ? '<button class="hospChip" data-lmhldrop="'+esc(x.id)+'" title="'+esc(t('Add it to the agenda'))+'" aria-label="'+esc(t('Add it to the agenda'))+'">🗒️</button>' : '')+
       '<button class="lwDel" data-lmhldel="'+esc(x.id)+'" aria-label="'+esc(t('Remove'))+'">×</button></div>';
   });
   h+='<div class="leadFilters lmKind"><button class="leadSeg'+(kind==='good'?' on':'')+'" data-lmhk="good">🎉 '+esc(t('Good news'))+'</button><button class="leadSeg'+(kind==='hard'?' on':'')+'" data-lmhk="hard">💔 '+esc(t('Hard news'))+'</button></div>'+
@@ -309,7 +354,7 @@ function lmTodosHtml_(meeting){
     var key=esc(x.c.id)+'|'+esc(x.tk.id);
     h+='<div class="lmTodo'+(x.tk.done?' done':'')+'"><label class="leadTaskTick"><input type="checkbox" data-lmtick="'+key+'"'+(x.tk.done?' checked':'')+'> <span>'+esc(x.tk.text)+'</span></label>'+
       '<div class="leadTaskSub">'+(x.tk.owner ? '👤 '+esc(lmFirst_(x.tk.owner))+' · ' : '')+(x.tk.due ? '📅 '+esc(hospDate_(x.tk.due))+' · ' : '')+esc(x.c.title)+'</div>'+
-      (x.tk.done ? '' : x.carried ? '<div class="hint">↻ '+esc(t('Carried on a week.'))+'</div>' : '<div class="lmTodoBtns"><button class="hospChip" data-lmcarry="'+key+'">↻ '+esc(t('Carry it on a week'))+'</button><button class="hospChip" data-lmtododrop="'+key+'">🧩 '+esc(t('Drop it to Issues'))+'</button></div>')+'</div>';
+      (x.tk.done ? '' : x.carried ? '<div class="hint">↻ '+esc(t('Carried on a week.'))+'</div>' : '<div class="lmTodoBtns"><button class="hospChip" data-lmcarry="'+key+'">↻ '+esc(t('Carry it on a week'))+'</button><button class="hospChip" data-lmtododrop="'+key+'">🗒️ '+esc(t('Add it to the agenda'))+'</button></div>')+'</div>';
   });
   if(W.later) h+='<div class="hint" style="margin:8px 0 0">'+esc(gpT('{n} more are not due yet.',{n:W.later}))+'</div>';
   h+='</div><div class="card"><div class="goalCardTitle" style="margin-bottom:6px">＋ '+esc(t('A new to-do'))+'</div>'+lmTodoAddHtml_('todo', '')+
@@ -329,17 +374,19 @@ function lmPastHtml_(){
   past.forEach(function(p){
     var mins=p.mins||{};
     h+='<details class="card lmPastItem" data-lmpast="'+esc(p.id)+'"'+(T.pastOpen===p.id?' open':'')+'><summary><b>'+esc(hospDate_(p.date)+' '+String(p.date).slice(0,4))+'</b> <span class="hint">· '+esc(gpT('{n} min',{n:p.total}))+
-      (p.avg!=null ? ' · ⭐ '+esc(p.avg) : '')+(p.todo && p.todo.pct!=null ? ' · ☑️ '+p.todo.pct+'%' : '')+' · 🧩 '+(p.solved||[]).length+'</span></summary>'+
+      (p.avg!=null ? ' · ⭐ '+esc(p.avg) : '')+(p.todo && p.todo.pct!=null ? ' · ☑️ '+p.todo.pct+'%' : '')+' · 🗒️ '+(p.solved||[]).length+'</span></summary>'+
       '<div class="lbWho"><span>'+esc(t('Led by'))+'</span><b>'+esc((p.leader && p.leader.name) || '—')+'</b></div>'+
       '<div class="lbWho"><span>'+esc(t('There'))+'</span><b>'+esc((p.present||[]).map(function(x){ return firstName_(x.name); }).join(', ') || '—')+'</b></div>'+
       '<div class="lbWho"><span>'+esc(t('Time'))+'</span><b>'+esc(gpT('{n} of {m} minutes',{n:p.total, m:p.planned||90}))+'</b></div>'+
       '<div class="lmPastMins">'+LM_PARTS.map(function(k){ return '<span>'+LM_INFO[k].icon+' '+(mins[k]||0)+'</span>'; }).join('')+'</div>';
     if(p.todo && p.todo.total) h+='<div class="lbWho"><span>'+esc(t('To-dos'))+'</span><b>'+esc(gpT('{d} of {n} done',{d:p.todo.done, n:p.todo.total}))+' · '+p.todo.pct+'%</b></div>';
     var list=function(title, rows){ return rows.length ? '<div class="lbListH">'+title+'</div><ul class="lbTopics">'+rows.map(function(x){ return '<li>'+x+'</li>'; }).join('')+'</ul>' : ''; };
-    h+=list('🧩 '+esc(t('Issues solved')), (p.solved||[]).map(function(x){ return '<b>'+esc(x.title)+'</b> — '+esc(x.decision); }))+
+    h+=list('🗒️ '+esc(t('Agenda items decided')), (p.solved||[]).map(function(x){ return '<b>'+esc(x.title)+'</b> — '+esc(x.decision); }))+
       list('☑️ '+esc(t('New to-dos')), (p.newTodos||[]).map(function(x){ return esc(x.text)+(x.owner ? ' — '+esc(firstName_(x.owner)) : ''); }))+
       list('📣 '+esc(t('Headlines')), (p.headlines||[]).map(function(x){ return (x.kind==='hard'?'💔 ':'🎉 ')+esc(x.text); }))+
       list('📨 '+esc(t('To tell our teams')), (p.messages||[]).map(function(x){ return esc(x); }));
+    if(p.staffPlan && lmSpHas_(p.staffPlan)) h+='<div class="lbListH">📋 '+esc(t('Tuesday’s staff meeting'))+'</div><div class="lmSpText">'+esc(lmStaffText_(p.staffPlan, p.messages))+'</div>'+
+      '<button class="btn ghost small" data-lmspcopy="'+esc(p.id)+'">📋 '+esc(t('Copy for the group chat'))+'</button>';
     if((p.ratings||[]).length) h+='<div class="lbListH">⭐ '+esc(t('Ratings'))+'</div><div class="lmPastMins">'+p.ratings.map(function(x){ return '<span>'+esc(firstName_(x.name))+' '+x.n+'</span>'; }).join('')+'</div>';
     h+='</details>';
   });
@@ -386,31 +433,38 @@ function lmIssuesHtml_(){
   var cur=r.issue && issues.filter(function(c){ return c.id===r.issue; })[0], h='<div id="lmIssues">';
   if(cur){
     var ik='identify:'+cur.id, dk='decision:'+cur.id; if(T.d[ik]==null) T.d[ik]=r.identify||'';
-    h+='<div class="card" id="lmIds" data-lmissue="'+esc(cur.id)+'"><div class="leadNextLabel">'+esc(t('The issue on the table'))+'</div><h3 style="margin:2px 0 4px">'+esc(cur.title)+'</h3>'+(cur.notes ? '<p class="sub lmIssueNotes">'+esc(cur.notes)+'</p>' : '')+
-      '<div class="lmIdsStep"><b>1 · '+esc(t('Identify'))+'</b><span class="hint"> '+esc(t('What is the real issue underneath? One sentence.'))+'</span></div>'+
-      '<input type="text" id="lmIdentify" data-lmd="'+esc(ik)+'" maxlength="300" value="'+esc(T.d[ik]||'')+'" placeholder="'+esc(t('The real issue is…'))+'" aria-label="'+esc(t('The real issue is…'))+'">'+
+    h+='<div class="card" id="lmIds" data-lmissue="'+esc(cur.id)+'"><div class="leadNextLabel">'+esc(t('On the table'))+'</div><h3 style="margin:2px 0 4px">'+esc(cur.title)+'</h3>'+(cur.notes ? '<p class="sub lmIssueNotes">'+esc(cur.notes)+'</p>' : '')+
+      '<div class="lmIdsStep"><b>1 · '+esc(t('Identify'))+'</b><span class="hint"> '+esc(t('What do we really need to decide? One sentence.'))+'</span></div>'+
+      '<input type="text" id="lmIdentify" data-lmd="'+esc(ik)+'" maxlength="300" value="'+esc(T.d[ik]||'')+'" placeholder="'+esc(t('What we need to decide is…'))+'" aria-label="'+esc(t('What we need to decide is…'))+'">'+
       '<div class="lmIdsStep"><b>2 · '+esc(t('Discuss'))+'</b><span class="hint"> '+esc(t('Everyone says what they think, once. No repeating, no side roads.'))+'</span></div>'+
       '<div class="lmIdsStep"><b>3 · '+esc(t('Solve'))+'</b><span class="hint"> '+esc(t('Decide. Write the decision, and a to-do for whoever acts on it.'))+'</span></div>'+
       '<textarea id="lmDecision" data-lmd="'+esc(dk)+'" rows="3" maxlength="600" placeholder="'+esc(t('We decided…'))+'" aria-label="'+esc(t('We decided…'))+'">'+esc(T.d[dk]||'')+'</textarea>';
     var tasks=leadTasks_(cur);
     if(tasks.length) h+='<ul class="lbTopics lmIssueTodos">'+tasks.map(function(tk){ return '<li>☑️ '+esc(tk.text)+(tk.owner ? ' — '+esc(lmFirst_(tk.owner)) : '')+'</li>'; }).join('')+'</ul>';
     h+=lmTodoAddHtml_('itodo', cur.id)+
-      '<div class="btnRow" style="margin-top:10px"><button class="btn" id="lmSolve">✓ '+esc(t('Solved — write it on the card'))+'</button><button class="btn ghost" id="lmIssueBack">'+esc(t('Not today — back to the list'))+'</button></div></div>';
+      '<div class="btnRow" style="margin-top:10px"><button class="btn" id="lmSolve">✓ '+esc(t('Decided — write it on the card'))+'</button><button class="btn ghost" id="lmIssueBack">'+esc(t('Not today — back to the list'))+'</button></div></div>';
   } else {
-    h+='<div class="card"><div class="lmRowHead"><div class="goalCardTitle">'+esc(t('The issues list'))+'</div><span class="hint">'+esc(gpT('{n} picked of 3',{n:top.length}))+'</span></div>'+
+    h+='<div class="card"><div class="lmRowHead"><div class="goalCardTitle">'+esc(t('The agenda'))+'</div><span class="hint">'+esc(gpT('{n} picked of 3',{n:top.length}))+'</span></div>'+
       '<p class="hint" style="margin:0 0 6px">'+esc(t('Tap the three that matter most, in order. Then work on number 1.'))+'</p>';
-    if(!issues.length) h+='<p class="sub" style="margin:0 0 8px">'+esc(t('Nothing on the issues list. Add what is in the way.'))+'</p>';
+    if(!issues.length) h+='<p class="sub" style="margin:0 0 8px">'+esc(t('Nothing on the agenda yet. Add what we need to talk about.'))+'</p>';
     issues.forEach(function(c){ var n=top.indexOf(c.id);
-      h+='<button class="lmIssue'+(n>-1?' picked':'')+'" data-lmrank="'+esc(c.id)+'" aria-pressed="'+(n>-1)+'"><span class="lmRank">'+(n>-1 ? (n+1) : '')+'</span><span class="lmIssueTitle">'+esc(c.title)+(c.owner ? '<span class="lmLineBy"> — '+esc(lmFirst_(c.owner))+'</span>' : '')+'</span></button>'; });
+      h+='<button class="lmIssue'+(n>-1?' picked':'')+'" data-lmrank="'+esc(c.id)+'" aria-pressed="'+(n>-1)+'"><span class="lmRank">'+(n>-1 ? (n+1) : '')+'</span><span class="lmIssueTitle">'+lmTopicTag_(c)+esc(c.title)+(c.owner ? '<span class="lmLineBy"> — '+esc(lmFirst_(c.owner))+'</span>' : '')+'</span></button>'; });
     /* this meeting's topics on the schedule, not yet on the list: one tap puts each there */
     var tr=leadTuesFor_(r.date), sug=((tr && tr.topics) || []).filter(function(x){ return !((S.lead.cards)||[]).some(function(c){ return c.title.toLowerCase()===String(x).toLowerCase(); }); });
     if(sug.length) h+='<div class="lbListH">📌 '+esc(t('From today’s topics'))+'</div><div class="chips">'+sug.map(function(x, i){ return '<button class="hospChip" data-lmtopic="'+i+'">＋ '+esc(x)+'</button>'; }).join('')+'</div>';
     T.sug=sug;
-    h+='<div class="lmAddRow" style="margin-top:10px">'+lmIn_('issue', t('An issue, a question, an idea…'), 160, ' id="lmIssueText"')+'<button class="btn small" id="lmIssueAdd">'+esc(t('Add'))+'</button></div>';
+    h+='<div style="margin-top:10px">'+lmKindChipsHtml_(T.addKind||'', 'data-lmkind')+'</div><div class="lmAddRow">'+lmIn_('issue', t('A problem, an event, a question…'), 160, ' id="lmIssueText"')+'<button class="btn small" id="lmIssueAdd">'+esc(t('Add'))+'</button></div>';
+    /* a project that needs the team comes in as an agenda item, tagged Project */
+    var pr=brOn_() ? [] : lmProjects_().filter(function(c){ return !issues.some(function(x){ return x.title.toLowerCase()===c.title.toLowerCase(); }); });
+    if(pr.length) h+='<details class="lmBring" id="lmBring"><summary>🔨 '+esc(t('A project needs the team? Bring it in'))+'</summary><div class="chips">'+pr.map(function(c){ return '<button class="hospChip" data-lmbring="'+esc(c.id)+'">＋ '+esc(c.title)+'</button>'; }).join('')+'</div></details>';
     if(top.length){ var first=issues.filter(function(c){ return c.id===top[0]; })[0]; h+='<button class="btn" id="lmWork">'+esc(gpT('Work on number 1: {title}',{title:first.title}))+'</button>'; }
     h+='</div>';
   }
-  if((r.solved||[]).length) h+='<div class="card" id="lmSolved"><div class="goalCardTitle" style="margin-bottom:6px">✓ '+esc(gpT('Solved today · {n}',{n:r.solved.length}))+'</div>'+r.solved.map(function(x){ return '<div class="lmLine"><span class="lmLineText"><b>'+esc(x.title)+'</b> — '+esc(x.decision)+'</span></div>'; }).join('')+'</div>';
+  /* the Kanban in the meeting (Dec 2026, Andrew: "maybe putting the kanban board into the meeting when we start it"): one tap,
+     and "← Meeting" comes back to this part */
+  h+='<div class="lmSeeBoard"><button class="linkbtn inline" id="lmSeeBoard" data-leadtab="board" data-lmfilter="agenda">🗂️ '+esc(t('See the agenda on the board'))+'</button>'+
+    (brOn_() ? '' : '<button class="linkbtn inline" id="lmSeeProjects" data-leadtab="board" data-lmfilter="project">🔨 '+esc(t('See the projects'))+'</button>')+'</div>';
+  if((r.solved||[]).length) h+='<div class="card" id="lmSolved"><div class="goalCardTitle" style="margin-bottom:6px">✓ '+esc(gpT('Decided today · {n}',{n:r.solved.length}))+'</div>'+r.solved.map(function(x){ return '<div class="lmLine"><span class="lmLineText"><b>'+esc(x.title)+'</b> — '+esc(x.decision)+'</span></div>'; }).join('')+'</div>';
   return h+'</div>';
 }
 function lmWrapHtml_(){
@@ -423,6 +477,7 @@ function lmWrapHtml_(){
   h+='<div class="card" id="lmMsgs"><div class="goalCardTitle" style="margin-bottom:6px">📨 '+esc(t('What do we need to tell our teams?'))+'</div>'+
     (r.messages||[]).map(function(x, i){ return '<div class="lmLine"><span class="lmLineText">'+esc(x)+'</span><button class="lwDel" data-lmmsgdel="'+i+'" aria-label="'+esc(t('Remove'))+'">×</button></div>'; }).join('')+
     '<div class="lmAddRow">'+lmIn_('msg', t('One message, in one line'), 200, ' id="lmMsgText"')+'<button class="btn small" id="lmMsgAdd">'+esc(t('Add'))+'</button></div></div>';
+  if(!brOn_()) h+=lmStaffHtml_(r);
   var all=S.me.isAdmin || r.by===S.me.id || (r.leader && r.leader.id===S.me.id), rated=Object.keys(r.ratings||{}), sum=0;
   rated.forEach(function(id){ sum+=Number(r.ratings[id])||0; });
   var people=(r.present||[]).slice(); if(people.indexOf(S.me.id)===-1) people.push(S.me.id);
@@ -432,6 +487,64 @@ function lmWrapHtml_(){
       return '<div class="lmSetRow"><span>'+esc(staffName_(id) || '—')+'</span><select data-lmrate="'+esc(id)+'"'+(can?'':' disabled')+' aria-label="'+esc(gpT('{name}’s rating',{name:firstName_(staffName_(id)||'')}))+'"><option value="">—</option>'+
         [1,2,3,4,5,6,7,8,9,10].map(function(n){ return '<option value="'+n+'"'+(Number(v)===n?' selected':'')+'>'+n+'</option>'; }).join('')+'</select></div>'; }).join('')+'</div>';
   return h+'</div>';
+}
+
+/* ---------- the Tuesday staff meeting, planned in the wrap-up (Dec 2026, Andrew: "at the end, you will be able to
+   plan the tuesday staff meeting and able to copy and paste to send to our leadership groupchat") ----------
+   run.staffPlan = {date, time, place, lead, translate, worship, agenda:[…], note}; leadMeetUpdate({staffPlan}) keeps it,
+   leadMeetEnd puts it in the meeting's record. The message is built here, with what we tell our teams as the
+   announcements. Typing never redraws the page: each box saves a moment after the last key (lmSpChanged_). */
+function lmIsoLocal_(d){ return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0'); }
+function lmNextTue_(iso){ var d=iso ? new Date(iso+'T12:00:00') : new Date(); if(isNaN(d)) d=new Date(); do { d.setDate(d.getDate()+1); } while(d.getDay()!==2); return lmIsoLocal_(d); }
+function lmSpHas_(p){ return !!(p && (p.lead || p.translate || p.worship || p.note || p.time || p.place || (p.agenda||[]).length)); }
+function lmSpPlan_(r){
+  if(r.staffPlan && typeof r.staffPlan==='object') return Object.assign({ date:'', time:'', place:'', lead:'', translate:'', worship:'', note:'' }, r.staffPlan, { agenda:(r.staffPlan.agenda||[]).slice() });
+  var last=((lmM_().past||[]).slice().reverse().filter(function(p){ return p.staffPlan; })[0] || {}).staffPlan || {};
+  return { date:lmNextTue_(r.date), time:last.time||'', place:last.place||'', lead:'', translate:'', worship:'', agenda:[], note:'' };   // the usual time and place carry over
+}
+function lmStaffText_(p, msgs){
+  var L=[], d=p.date ? new Date(p.date+'T12:00:00') : null, ag=(p.agenda||[]).filter(Boolean), ms=(msgs||[]).filter(Boolean);
+  L.push('📋 '+t('Staff meeting')+(d && !isNaN(d) ? ' — '+t(LM_DAYS[d.getDay()])+' '+hospDate_(p.date) : '')+(p.time ? ', '+p.time : '')+(p.place ? ' · '+p.place : ''));
+  if(p.lead) L.push('🎤 '+gpT('Leads: {name}',{name:p.lead}));
+  if(p.translate) L.push('🗣️ '+gpT('Translates: {name}',{name:p.translate}));
+  if(p.worship) L.push('🎵 '+gpT('Worship: {name}',{name:p.worship}));
+  if(ag.length){ L.push(''); L.push('🗒️ '+t('Agenda')); ag.forEach(function(a, i){ L.push((i+1)+'. '+a); }); }
+  if(ms.length){ L.push(''); L.push('📣 '+t('Announcements')); ms.forEach(function(m){ L.push('• '+m); }); }
+  if(p.note){ L.push(''); L.push(p.note); }
+  return L.join('\n');
+}
+function lmStaffHtml_(r){
+  var p=lmSpPlan_(r), text=lmStaffText_(p, r.messages);
+  var f=function(k, label, ph, max, type){ return '<div class="lmSpF"><label class="f">'+esc(label)+'</label><input type="'+(type||'text')+'" data-lmsp="'+k+'" maxlength="'+max+'" value="'+esc(p[k]||'')+'" placeholder="'+esc(ph)+'"></div>'; };
+  return '<div class="card" id="lmStaff"><div class="goalCardTitle" style="margin-bottom:4px">📋 '+esc(t('Plan Tuesday’s staff meeting'))+'</div>'+
+    '<p class="hint" style="margin:0 0 6px">'+esc(t('Fill it in together, then copy it into the leadership group chat. What we tell our teams (above) goes in as the announcements.'))+'</p>'+
+    '<div class="lmSpGrid">'+f('date', t('Day'), '', 10, 'date')+f('time', t('Time'), t('e.g. 8:00 am'), 20)+'</div>'+
+    f('lead', t('Who leads'), t('A name'), 60)+'<div class="lmSpGrid">'+f('translate', t('Who translates'), t('A name'), 60)+f('worship', t('Who leads worship'), t('A name'), 60)+'</div>'+
+    f('place', t('Where'), t('e.g. the main hall'), 80)+
+    '<label class="f">🗒️ '+esc(t('Agenda'))+'</label>'+
+    (p.agenda.length ? '<ol class="lmSpAgenda" id="lmSpAgenda">'+p.agenda.map(function(a, i){ return '<li><span class="lmLineText">'+esc(a)+'</span><button class="lwDel" data-lmspdel="'+i+'" aria-label="'+esc(t('Remove'))+'">×</button></li>'; }).join('')+'</ol>' : '')+
+    '<div class="lmAddRow">'+lmIn_('spag', t('An agenda item'), 200, ' id="lmSpAgText"')+'<button class="btn small" id="lmSpAgAdd">'+esc(t('Add'))+'</button></div>'+
+    '<label class="f">'+esc(t('A note (optional)'))+'</label><textarea data-lmsp="note" maxlength="400" rows="2">'+esc(p.note||'')+'</textarea>'+
+    '<div class="lbListH">'+esc(t('The message'))+'</div><div class="lmSpText" id="lmSpText">'+esc(text)+'</div>'+
+    '<div class="lmSpBtns"><button class="btn" id="lmSpCopy">📋 '+esc(t('Copy for the group chat'))+'</button>'+
+      (navigator.share ? '<button class="btn ghost" id="lmSpShare">'+esc(t('Share'))+'</button>' : '')+
+      '<a class="btn ghost" id="lmSpTg" target="_blank" rel="noopener" href="https://t.me/share/url?url=&text='+encodeURIComponent(text)+'">Telegram</a></div></div>';
+}
+function lmSpChanged_(p){
+  var r=S.meet && S.meet.run; if(!r) return;
+  r.staffPlan=p; S.meetSpPend=p;
+  var text=lmStaffText_(p, r.messages), el=document.getElementById('lmSpText'), tg=document.getElementById('lmSpTg');
+  if(el) el.textContent=text; if(tg) tg.href='https://t.me/share/url?url=&text='+encodeURIComponent(text);
+  clearTimeout(S.meetSpT); S.meetSpT=setTimeout(lmSpSend_, 700);
+}
+function lmSpSend_(){
+  if(!S.meetSpPend) return;
+  if(S.meetBusy){ clearTimeout(S.meetSpT); S.meetSpT=setTimeout(lmSpSend_, 300); return; }
+  var p=S.meetSpPend; S.meetSpPend=null;
+  run('leadMeetUpdate',[S.auth.user,S.auth.pin,{ staffPlan:p }],function(d){
+    if(d && d.ok) lmApply_(d);   // no redraw: whoever is typing keeps their place
+    else { if(!S.meetSpPend) S.meetSpPend=p; showMsg(t((d && LM_ERR[d.err]) || 'Could not save')); } },
+    function(){ if(!S.meetSpPend) S.meetSpPend=p; showMsg(t('No connection — try again when you are online.')); });
 }
 
 /* ---------- binding ---------- */
@@ -455,7 +568,9 @@ function bindMeeting_(){
   root.querySelectorAll('[data-lmsetmin]').forEach(function(el){ el.oninput=function(){ T.set.minutes[el.getAttribute('data-lmsetmin')]=el.value; }; });
   id('lmSetSave', function(){ lmCall_('saveLeadMeetSettings',[{ day:T.set.day, minutes:T.set.minutes }], function(){ T.set=null; S.ltOpen=null; S.ltDraft=null; showMsg(t('Saved')); }); });
   /* an issue from anywhere */
-  id('lmIssueAdd', function(){ var v=(T.d.issue||'').trim(); if(!v){ showMsg(t('Write the issue first.')); return; } T.d.issue=''; lmDrop_(v, ''); });
+  id('lmIssueAdd', function(){ var v=(T.d.issue||'').trim(); if(!v){ showMsg(t('Write the agenda item first.')); return; } T.d.issue=''; lmDrop_(v, '', T.addKind||''); });
+  on('[data-lmkind]', function(b){ var k=b.getAttribute('data-lmkind'); T.addKind = T.addKind===k ? '' : k; render(); });
+  var wh=document.getElementById('lmWhat'); if(wh) wh.ontoggle=function(){ T.what=wh.open; };
   enter('lmIssueText', 'lmIssueAdd');
   /* scorecard */
   id('lmScoreAdd', function(){ T.scoreForm={ id:'', name:'', owner:'', goal:'', dir:'gte', src:'manual', dept:'', ministry:'', metric:'' }; render(); });
@@ -473,12 +588,14 @@ function bindMeeting_(){
   id('lmScoreDel', function(){ if(!gpAsk_(t('Take this number off the scorecard? Its weeks of numbers go with it.'))) return; lmCall_('deleteLeadScore',[T.scoreForm.id], function(){ T.scoreForm=null; }); });
   root.querySelectorAll('[data-lmval]').forEach(function(el){ el.onchange=function(){ var p=el.getAttribute('data-lmval').split('|'); lmCall_('saveLeadScoreValue',[p[0], p[1], el.value.trim()]); }; });
   on('[data-lmscoredrop]', function(b){ var m=M.score.filter(function(x){ return x.id===b.getAttribute('data-lmscoredrop'); })[0]; if(!m) return; var w=M.weeks[1]||M.weeks[0], v=m.vals[w.key];
-    lmDrop_(gpT('Scorecard: {name}',{name:m.name}), lmGoalText_(m)+' · '+gpT('W{n}',{n:w.week})+': '+lmNum_(v)); });
+    lmDrop_(gpT('Scorecard: {name}',{name:m.name}), lmGoalText_(m)+' · '+gpT('W{n}',{n:w.week})+': '+lmNum_(v), 'issue'); });
   /* rocks */
   on('[data-lmrq]', function(b){ T.rockQ=b.getAttribute('data-lmrq'); T.rockForm=null; render(); });
-  id('lmRockAdd', function(){ var Q=lmQ_(T.rockQ); T.rockForm={ id:'', title:'', owner:'', note:'', status:'on', year:Q.year, q:Q.q }; render(); });
+  id('lmRockAdd', function(){ var Q=lmQ_(T.rockQ); T.rockForm={ id:'', title:'', owner:'', note:'', scoreId:'', status:'on', year:Q.year, q:Q.q }; render(); });
+  id('lmHubBack', function(){ T.sec=null; T.scoreForm=null; T.rockForm=null; render(); window.scrollTo(0,0); });
+  if(!brOn_() && root.querySelector('[data-rock],[data-rkadd],[data-rkproj],[data-rkprojadd],[data-rkcarry]')) bindRocks_();   // the departments' rocks are the Rocks tab's own
   var rockOf=function(rid){ return (M.rocks||[]).filter(function(x){ return x.id===rid; })[0]; };
-  on('[data-lmrockedit]', function(b){ var r=rockOf(b.getAttribute('data-lmrockedit')); if(r){ T.rockForm={ id:r.id, title:r.title, owner:r.owner||'', okrId:r.okrId||'', note:r.note||'', status:r.status, year:r.year, q:r.q }; render(); } });
+  on('[data-lmrockedit]', function(b){ var r=rockOf(b.getAttribute('data-lmrockedit')); if(r){ T.rockForm={ id:r.id, title:r.title, owner:r.owner||'', okrId:r.okrId||'', scoreId:r.scoreId||'', note:r.note||'', status:r.status, year:r.year, q:r.q }; render(); } });
   root.querySelectorAll('[data-lmrf]').forEach(function(el){ var k=el.getAttribute('data-lmrf'); var set=function(){ if(T.rockForm) T.rockForm[k]=el.value; }; if(el.tagName==='SELECT') el.onchange=set; else el.oninput=set; });
   id('lmRockCancel', function(){ T.rockForm=null; render(); });
   id('lmRockSave', function(){ var f=T.rockForm; if(!String(f.title||'').trim()){ showMsg(t('Give it a name first.')); return; } lmCall_('saveLeadRock',[f], function(){ T.rockForm=null; showMsg(t('Saved')); }); });
@@ -486,7 +603,7 @@ function bindMeeting_(){
   on('[data-lmrockst]', function(b){ var p=b.getAttribute('data-lmrockst').split('|'), r=rockOf(p[0]); if(!r || r.status===p[1]) return;
     var x=Object.assign({}, r, { status:p[1] }); if(p[1]==='done') x.pct=100; else if(rockPctOf_(r)>=100) x.pct=90; lmCall_('saveLeadRock',[x]); });
   rkBindSliders_('lmrock', function(rid, v){ var r=rockOf(rid); if(!r || v===rockPctOf_(r)) return; lmCall_('saveLeadRock',[Object.assign({}, r, { pct:v, status:rkPctStatus_(r, v) })]); });
-  on('[data-lmrockdrop]', function(b){ var r=rockOf(b.getAttribute('data-lmrockdrop')); if(r) lmDrop_(gpT('Rock off track: {title}',{title:r.title}), (r.owner ? staffName_(r.owner)+'. ' : '')+(r.note||'')); });
+  on('[data-lmrockdrop]', function(b){ var r=rockOf(b.getAttribute('data-lmrockdrop')); if(r) lmDrop_(gpT('Rock off track: {title}',{title:r.title}), (r.owner ? staffName_(r.owner)+'. ' : '')+(r.note||''), 'issue'); });
   /* headlines */
   on('[data-lmhk]', function(b){ T.hlKind=b.getAttribute('data-lmhk'); render(); });
   id('lmHlAdd', function(){ var v=(T.d.hl||'').trim(); if(!v) return; lmCall_('saveLeadHeadline',[{ text:v, kind:T.hlKind==='hard'?'hard':'good' }], function(){ T.d.hl=''; }); });
@@ -498,7 +615,7 @@ function bindMeeting_(){
   root.querySelectorAll('[data-lmtick]').forEach(function(el){ el.onchange=function(){ var x=taskOf(el.getAttribute('data-lmtick')); if(x) lmSaveTask_(x.c.id, x.tk, { done:el.checked }); }; });
   on('[data-lmcarry]', function(b){ var x=taskOf(b.getAttribute('data-lmcarry')); if(!x) return; var d=new Date(); d.setHours(12,0,0,0); d.setDate(d.getDate()+7); lmSaveTask_(x.c.id, x.tk, { due:calIso_(d) }); showMsg(t('Carried on a week.'));
     if(M.run) lmPatch_({ carried:(M.run.carried||[]).concat([x.tk.id]) }); });
-  on('[data-lmtododrop]', function(b){ var x=taskOf(b.getAttribute('data-lmtododrop')); if(x) lmDrop_(gpT('Not done: {text}',{text:x.tk.text}), (x.tk.owner ? staffName_(x.tk.owner)+' · ' : '')+x.c.title); });
+  on('[data-lmtododrop]', function(b){ var x=taskOf(b.getAttribute('data-lmtododrop')); if(x) lmDrop_(gpT('Not done: {text}',{text:x.tk.text}), (x.tk.owner ? staffName_(x.tk.owner)+' · ' : '')+x.c.title, 'issue'); });
   on('[data-lmtodoadd]', function(b){ var key=b.getAttribute('data-lmtodoadd'), v=(T.d[key]||'').trim(); if(!v){ showMsg(t('Write the to-do first.')); return; }
     lmCall_('leadMeetTodo',[{ text:v, owner:T.d['own:'+key]||'', cardId:b.getAttribute('data-lmcard')||'', cardTitle:t('Meeting to-dos') }], function(){ T.d[key]=''; T.d['own:'+key]=''; if(S.ppick['lmt_'+key]) S.ppick['lmt_'+key].q=''; showMsg(brOn_() ? t('Added') : t('Added — it is in their GP Tasks.')); }); });
   root.querySelectorAll('[data-lmtodoin]').forEach(function(el){ el.onkeydown=function(e){ if(e.key==='Enter'){ e.preventDefault(); var b=root.querySelector('[data-lmtodoadd="'+el.getAttribute('data-lmtodoin')+'"]'); if(b) b.click(); } }; });
@@ -506,6 +623,7 @@ function bindMeeting_(){
   root.querySelectorAll('[data-lmpast]').forEach(function(d){ d.ontoggle=function(){ if(d.open) T.pastOpen=d.getAttribute('data-lmpast'); else if(T.pastOpen===d.getAttribute('data-lmpast')) T.pastOpen=null; }; });
   /* running it */
   id('lmStart', function(){ lmCall_('leadMeetStart',[], function(d){ T.set=null; if(d.already) showMsg(t('A meeting is already going — you’ve joined it.')); window.scrollTo(0,0); }); });
+  on('[data-lmspcopy]', function(b){ var p=(M.past||[]).filter(function(x){ return x.id===b.getAttribute('data-lmspcopy'); })[0]; if(p && p.staffPlan) gpCopyText_(lmStaffText_(p.staffPlan, p.messages)); });
   var r=M.run; if(!r){ return; }
   lmTick_();
   var goPart=function(n){ lmCall_('leadMeetUpdate',[{ part:n }], function(){ window.scrollTo(0,0); }); };
@@ -521,6 +639,7 @@ function bindMeeting_(){
     if(i>-1) top.splice(i,1); else { if(top.length>=3){ showMsg(t('Three at a time. Tap one to take it off first.')); return; } top.push(cid); }
     lmPatch_({ top:top }); });
   on('[data-lmtopic]', function(b){ var x=(T.sug||[])[Number(b.getAttribute('data-lmtopic'))]; if(x) lmDrop_(x, ''); });
+  on('[data-lmbring]', function(b){ var c=lmProjects_().filter(function(x){ return x.id===b.getAttribute('data-lmbring'); })[0]; if(c) lmDrop_(c.title, (c.rockId && rkFind_(c.rockId) ? '🪨 '+rkFind_(c.rockId).title+'. ' : '')+(c.notes||''), 'project'); });
   id('lmWork', function(){ lmCall_('leadMeetUpdate',[{ issue:r.top[0] }], function(){ window.scrollTo(0,0); }); });
   var idn=document.getElementById('lmIdentify'); if(idn) idn.onchange=function(){ lmCall_('leadMeetUpdate',[{ identify:idn.value }], null, true); };
   id('lmIssueBack', function(){ lmCall_('leadMeetUpdate',[{ issue:'' }]); });
@@ -529,6 +648,14 @@ function bindMeeting_(){
   /* wrap up */
   id('lmMsgAdd', function(){ var v=(T.d.msg||'').trim(); if(!v) return; lmCall_('leadMeetUpdate',[{ messages:(r.messages||[]).concat([v]) }], function(){ T.d.msg=''; }); });
   enter('lmMsgText', 'lmMsgAdd');
+  if(document.getElementById('lmStaff') && r){
+    root.querySelectorAll('[data-lmsp]').forEach(function(el){ el.oninput=function(){ var p=lmSpPlan_(r); p[el.getAttribute('data-lmsp')]=el.value; lmSpChanged_(p); }; });
+    id('lmSpAgAdd', function(){ var v=(T.d.spag||'').trim(); if(!v) return; var p=lmSpPlan_(r); if(p.agenda.length>=15){ showMsg(t('That is as many as it can hold.')); return; } p.agenda.push(v); T.d.spag=''; lmSpChanged_(p); render(); });
+    enter('lmSpAgText', 'lmSpAgAdd');
+    on('[data-lmspdel]', function(b){ var p=lmSpPlan_(r); p.agenda.splice(Number(b.getAttribute('data-lmspdel')),1); lmSpChanged_(p); render(); });
+    id('lmSpCopy', function(){ gpCopyText_(lmStaffText_(lmSpPlan_(r), r.messages)); });
+    id('lmSpShare', function(){ try { navigator.share({ text:lmStaffText_(lmSpPlan_(r), r.messages) }).catch(function(){}); } catch(e){} });
+  }
   on('[data-lmmsgdel]', function(b){ var list=(r.messages||[]).slice(); list.splice(Number(b.getAttribute('data-lmmsgdel')),1); lmCall_('leadMeetUpdate',[{ messages:list }]); });
   root.querySelectorAll('[data-lmrate]').forEach(function(el){ el.onchange=function(){ var pid=el.getAttribute('data-lmrate'), x={}; x[pid]=el.value; lmCall_('leadMeetUpdate',[pid===S.me.id ? { rating:el.value } : { ratings:x }]); }; });
 }

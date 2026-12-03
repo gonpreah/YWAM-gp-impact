@@ -3,6 +3,7 @@
    used this year against the cap, and the year's earlier requests folded
    away. Names open the person's account page. */
 import { PUBLIC, CHROMIUM } from './env.mjs';
+import { testNow, pinClock } from './clock.mjs';
 import { chromium } from 'playwright';
 import http from 'node:http';
 import fs from 'node:fs';
@@ -23,8 +24,11 @@ function ok(name, cond, extra) {
   if (cond) { pass++; console.log('ok   ' + name + (extra !== undefined ? '  → ' + extra : '')); }
   else { fail++; console.log('FAIL ' + name + (extra !== undefined ? '  → ' + extra : '')); }
 }
-const day = (n) => { const d = new Date(); d.setDate(d.getDate() + n); return d.toISOString().slice(0, 10); };
-const Y = new Date().getFullYear();
+/* One fixed day, the page's too (tests/clock.mjs): the requests are built from it, and one 30 days out must stay in the same year —
+   from 2 December on, a real "today" put it in the next year and the year's counts fell by one. */
+const NOW = testNow('2026-08-12');
+const day = (n) => { const d = new Date(NOW); d.setDate(d.getDate() + n); return d.toISOString().slice(0, 10); };
+const Y = NOW.getFullYear();
 const base = { campus: 'siemreap', photo: '', mentorId: '', mentorStatus: '', isAdmin: false, leads: [], active: true, archived: null };
 const ME = { ...base, id: 'st_admin', name: 'Uriah Lyford', username: 'uriah', dept: 'Campus Leadership', ministry: 'Campus Director', role: 'Director', isAdmin: true };
 const staff = [ME,
@@ -44,6 +48,7 @@ let trips = [
 const totals = { st_dara: { [Y]: { personal: 9, outside: 0, special: 0, trips: 2 } }, st_sina: { [Y]: { personal: 5, outside: 5, special: 0, trips: 2 } }, st_bopha: { [Y]: { personal: 0, outside: 0, special: 5, trips: 1 } } };
 const browser = await chromium.launch({ executablePath: CHROMIUM });
 const ctx = await browser.newContext({ viewport: { width: 390, height: 900 } });
+await pinClock(ctx, NOW);
 const page = await ctx.newPage();
 const errors = [], sent = [];
 page.on('pageerror', e => errors.push(String(e)));

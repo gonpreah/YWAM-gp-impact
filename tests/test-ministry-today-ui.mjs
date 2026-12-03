@@ -272,7 +272,7 @@ console.log('=== the Cafe keeps its own Today, with the strip on top ===');
 {
   const { ctx, page } = await open('cora');
   const tabs = await tabLabels(page);
-  ok('the Cafe: Today · Our tools · Scorecard, its own Today first', JSON.stringify(tabs) === JSON.stringify(['Today', 'Our tools', 'Scorecard']), tabs);
+  ok('the Cafe: Today · Dashboard · Our tools (no Scorecard since Dec 2026), its own Today first', JSON.stringify(tabs) === JSON.stringify(['Today', 'Dashboard', 'Our tools']), tabs);
   ok('… and it is the Cafe’s tool that opens', !!(await page.$('.mmTabs [data-cafetab="today"].on')));
   /* the strip is ONE compact row (streak · ring · badges · ＋ Win) until it is tapped */
   ok('the shared strip sits on top as one row: streak, ring, badges, ＋ Win', !!(await page.$('#tdToday[data-tdstrip] #tdBarStreak')) && !!(await page.$('#tdBarRing .gRing')) && !!(await page.$('#tdBarBadges')) && !!(await page.$('#tdBarWin')));

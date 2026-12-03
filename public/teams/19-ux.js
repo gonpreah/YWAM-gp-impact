@@ -293,11 +293,11 @@ var QA_SKIP={ applogout:1, boardlogout:1, stuexit:1, openapp:1, stuportal:1, gue
 var DASH_LOCKED_APPS=QA_DEFAULT;
 var DASH_W_LOCKED=['goals','habits','health','tasks'];
 var DASH_W_EXTRA=['daysoff','mentor','streak','books','yeargoals'];
-var DASH_ROWS=['sched','base'];          // the rows that come with the card
+var DASH_ROWS=['habits','sched','base'];   // the rows that come with the card (habits since Dec 2026, Andrew: "easier to track your habits if it's sitting in the dashboard")
 var DASH_ROW_EXTRA=['reading'];          // a row someone can add (Nov 2026: the book suggestions became notes; the reading row is off unless added)
 var DASH_W_MAX=8;
 /* the bar's own short names, so a name fits under its icon (the menu's full name is the button's label for a screen reader) */
-var QA_SHORT={ finance:'Finance', caltasks:'Calendar', khmer:'Language', leave:'Leave', mycontract:'My contract', whoshere:'Who’s here', goals:'Goals', mentor:'Mentor', p360:'360 reviews' };
+var QA_SHORT={ finance:'Finance', caltasks:'Calendar', khmer:'Language', leave:'Leave', mycontract:'My contract', whoshere:'Who’s here', goals:'Goals', mentor:'Mentor', p360:'360 reviews', aboutme:'About me' };
 function qaName_(p){ return QA_SHORT[p.id] ? t(QA_SHORT[p.id]) : p.label; }
 function qaOn_(){ return !!(S.me && S.auth && S.auth.user && !S.guest && !S.student && !S.board && !S.stuPreview); }
 function qaCatalog_(){
@@ -324,6 +324,8 @@ function dashLayout_(){
      chores … to the very top … mix and match") */
   var all=['apps','widgets'].concat(rows.map(function(r){ return 'row:'+r; }));
   var order=dashUniq_(Array.isArray(L.order) ? L.order : []).filter(function(b){ return all.indexOf(b)>-1; });
+  /* the habits row came to a card already arranged (Dec 2026): it goes in under the widgets, not at the very bottom */
+  if(order.length && order.indexOf('row:habits')<0){ var wi=order.indexOf('widgets'); order.splice(wi>-1 ? wi+1 : order.length, 0, 'row:habits'); }
   all.forEach(function(b){ if(order.indexOf(b)<0) order.push(b); });
   return { apps:apps.slice(0, QA_MAX), widgets:widgets.slice(0, DASH_W_MAX), rows:rows, order:order, v:2 };
 }
@@ -406,10 +408,41 @@ function qaBarHtml_(){
 
 /* ---- the rows ---- */
 function dashRowHtml_(id, edit){
-  var inner = id==='sched' ? (typeof dutyHtml==='function' ? schedHomeHtml_() : '') : id==='reading' ? libHeroRowHtml_() : id==='base' ? homeBaseHtml_() : '';
+  var inner = id==='habits' ? habitsDashRowHtml_() : id==='sched' ? (typeof dutyHtml==='function' ? schedHomeHtml_() : '') : id==='reading' ? libHeroRowHtml_() : id==='base' ? homeBaseHtml_() : '';
   return inner ? '<div class="dashRow" data-dashrow="'+id+'">'+inner+(edit && DASH_ROW_EXTRA.indexOf(id)>-1 ? dashX_('r', id, t(DASH_ROW_NAME[id]||id)) : '')+'</div>' : '';
 }
-var DASH_ROW_NAME={ sched:'Chores and cooking', reading:'Reading', base:'The base at a glance' };
+var DASH_ROW_NAME={ habits:'Habits', sched:'Chores and cooking', reading:'Reading', base:'The base at a glance' };
+/* The habit tracker in the dashboard card (Dec 2026, Andrew): today's habits as small tiles to tap ([data-habit], the same
+   handler as the Habits card), "n of m today", and small ways into the rest — an earlier day, choosing habits, streaks,
+   the ones due on other days — which open the full Habits card under the card (homeHtml) until it is closed. */
+function habitsDashRowHtml_(){
+  var all=myHabits(), now=new Date(), log=logForDate(todayStr());
+  var list=all.filter(function(hb){ return habitDue(hb, now); }), rest=all.length-list.length;
+  var doneN=list.filter(function(hb){ return habitDoneToday(hb, log); }).length;
+  var h='<div class="dashHabits" id="sec-habits"><div class="dhHead"><span class="dhTitle">✅ '+esc(t('Habits'))+'</span>'+
+    '<span class="dhCount">'+esc(!all.length ? '' : list.length ? gpT('{done} of {total} done',{done:doneN,total:list.length}) : t('Nothing due today — enjoy the rest.'))+'</span></div>';
+  if(!all.length) return h+'<button class="dhLink" data-dashhabit="edit">'+esc(t('Choose my habits'))+' ›</button></div>';
+  if(list.length) h+='<div class="dhGrid">'+list.map(function(hb){
+    var meta=habitMeta(hb), on=!!(log && didHabit(log, hb.id)), met=!on && habitWeekMet(hb, now);
+    var ws=hb.perWeek ? habitWeekStreak_(hb).now : 0, run=hb.perWeek ? habitWeekCount(hb, now)+'/'+hb.perWeek+(ws>0 ? ' 🔥 '+ws : '') : (habitStreak(hb)>0 ? '🔥 '+habitStreak(hb) : '');
+    return '<button class="habitBtn dhBtn'+(on?' on':'')+(met?' met':'')+'" data-habit="'+esc(hb.id)+'" aria-pressed="'+(on?'true':'false')+'">'+
+      '<span class="hIcon">'+esc(meta.icon)+'</span><span class="hLabel">'+esc(t(meta.label))+'</span>'+
+      '<span class="hRun">'+(run ? esc(run) : '&nbsp;')+'</span></button>';
+  }).join('')+'</div>';
+  return h+'<div class="dhLinks">'+
+    '<button class="dhLink" data-dashhabit="past">📅 '+esc(t('Forgot one?'))+'</button>'+
+    (rest ? '<button class="dhLink" data-dashhabit="rest">'+esc(rest===1 ? t('1 more on other days') : gpT('{n} more on other days',{n:rest}))+'</button>' : '')+
+    '<button class="dhLink" data-dashhabit="streaks">🔥 '+esc(t('Streaks'))+'</button>'+
+    '<button class="dhLink" data-dashhabit="edit">⚙️ '+esc(t('Choose'))+'</button></div></div>';
+}
+function dashHabitGo_(what){
+  gpTap();
+  if(what==='past'){ var d=new Date(); d.setDate(d.getDate()-1); S.habitPast=fmtD(d); }
+  else if(what==='edit'){ S.habitEdit=true; S.habitNew=null; S.habitSnap=JSON.parse(JSON.stringify(myHabits())); }
+  else if(what==='streaks') S.habitMore=true;
+  else if(what==='rest') S.habitShowRest=true;
+  render();   // the part opens in a pop-up (habitSheetHtml_), so the page stays where it is
+}
 
 /* ---- the card ---- */
 function dashBodyHtml_(c){
@@ -481,10 +514,14 @@ function dashSwallow_(){
   }, true);
 }
 function bindQuickApps_(){
+  Array.prototype.forEach.call(document.querySelectorAll('[data-dashhabit]'), function(b){ b.onclick=function(){ if(!S.qaEdit) dashHabitGo_(b.getAttribute('data-dashhabit')); }; });
   var hero=document.querySelector('.myHero'); if(!hero || !document.getElementById('qaBar') && !document.getElementById('dashWidgets')) return;
   if(!qaOn_()) return;
   dashSwallow_();
   hero.classList.toggle('dashEditing', !!S.qaEdit);
+  /* a touch that turns into a drag keeps the page still: touch events go on to the element the touch began on even once
+     the card is drawn again, so the listener sits on this card, present from the touch's start */
+  if(!hero._dashTouch){ hero._dashTouch=true; hero.addEventListener('touchmove', function(ev){ if(_dashDrag && ev.cancelable) ev.preventDefault(); }, { passive:false }); }
   /* what each thing opens */
   Array.prototype.forEach.call(hero.querySelectorAll('[data-qago]'), function(b){
     b.onclick=function(){ if(S.qaEdit) return; var id=b.getAttribute('data-qago'); var p=qaCatalog_().filter(function(x){ return x.id===id; })[0]; if(!p) return; gpTap(); p.go(); };
@@ -492,13 +529,24 @@ function bindQuickApps_(){
   Array.prototype.forEach.call(hero.querySelectorAll('[data-dashgo]'), function(b){ b.onclick=function(){ if(!S.qaEdit) dashGo_(b.getAttribute('data-dashgo')); }; });
   /* hold anything on the card to arrange it */
   if(!S.qaEdit){
-    var timer=0, x0=0, y0=0;
+    var timer=0, x0=0, y0=0, cx=0, cy=0;
     hero.onpointerdown=function(e){
-      if(!e.target.closest('.qaItem, .dashItem, .dashRow')) return;
-      x0=e.clientX; y0=e.clientY; clearTimeout(timer);
-      timer=setTimeout(function(){ _dash.held=true; _dash.heldAt=Date.now(); dashEnter_(); }, DASH_HOLD_MS);
+      var tgt=e.target.closest('.qaItem, .dashItem, .dashRow'); if(!tgt) return;
+      x0=cx=e.clientX; y0=cy=e.clientY; clearTimeout(timer);
+      /* which thing was held, so the drag can carry on with it once the card is drawn for editing */
+      var key=tgt.matches('.qaItem') ? '#qaBar .qaItem[data-qa="'+tgt.getAttribute('data-qa')+'"]'
+        : tgt.matches('.dashItem') ? '#dashWidgets .dashItem[data-dashw="'+tgt.getAttribute('data-dashw')+'"]'
+        : '#dashBlocks .dashBlock[data-dashblock="row:'+tgt.getAttribute('data-dashrow')+'"]';
+      timer=setTimeout(function(){
+        timer=0; _dash.held=true; _dash.heldAt=Date.now(); dashEnter_();
+        var el=document.querySelector(key), box=el && el.parentNode;
+        if(!el || !box) return;
+        if(box.id==='qaBar') dashDragStart_(box, el, '.qaItem[data-qa]', 'data-qa', function(ids){ var L=dashLayout_(); L.apps=ids; dashSet_(L); }, cx, cy);
+        else if(box.id==='dashWidgets') dashDragStart_(box, el, '.dashItem[data-dashw]', 'data-dashw', function(ids){ var L=dashLayout_(); L.widgets=ids.concat(L.widgets.filter(function(x){ return ids.indexOf(x)<0; })); dashSet_(L); }, cx, cy);
+        else dashDragStart_(box, el, '.dashBlock[data-dashblock]', 'data-dashblock', function(ids){ var L=dashLayout_(); L.order=ids.concat(L.order.filter(function(x){ return ids.indexOf(x)<0; })); dashSet_(L); }, cx, cy);
+      }, DASH_HOLD_MS);
     };
-    hero.onpointermove=function(e){ if(timer && (Math.abs(e.clientX-x0)>8 || Math.abs(e.clientY-y0)>8)){ clearTimeout(timer); timer=0; } };
+    hero.onpointermove=function(e){ cx=e.clientX; cy=e.clientY; if(timer && (Math.abs(e.clientX-x0)>8 || Math.abs(e.clientY-y0)>8)){ clearTimeout(timer); timer=0; } };
     hero.onpointerup=hero.onpointercancel=hero.onpointerleave=function(){ clearTimeout(timer); timer=0; };
     hero.oncontextmenu=function(e){ if(e.target.closest('.qaItem, .dashItem, .dashRow')) e.preventDefault(); };
   } else {
@@ -533,32 +581,90 @@ function qaAddOpen_(){
     if(kind==='r' && L.rows.indexOf(id)<0){ L.rows.push(id); L.order.push('row:'+id); }
     dashSet_(L); shut(); render(); }; });
 }
-/* dragging within one group: the held thing lifts, and the others make room as it passes over them. The window has
-   the pointer while dragging, because moving the node in the page can drop the element's own pointer capture. */
+/* Dragging within one group (smoother, Dec 2026 — Andrew: "a little glitchy using the edit mode"). What made it jumpy:
+   the held thing stayed in its slot until the finger was over another one, then jumped there; things of different
+   sizes (the rows) swapped back and forth under a still finger; and a hold had to be let go and pressed again before
+   anything moved. Now the held thing follows the finger (`translate`, so the wiggle's `transform` still runs on the
+   others), the others slide out of its way (FLIP: they are drawn where they were and eased to where they now are), a
+   thing it has just passed over is left alone until the finger has left it, near the top or bottom of the screen the
+   page scrolls, and on letting go it eases into its place. A hold that opens editing carries straight on into the drag
+   (dashDragStart_ from the hold's timer), and while dragging the page doesn't scroll under the finger. */
+var _dashDrag=null;
 function dashDrag_(box, sel, attr, done, startOk){
   if(!box) return;
   Array.prototype.forEach.call(box.querySelectorAll(sel), function(it){
     it.addEventListener('pointerdown', function(e){
-      if(e.target.closest('.qaX')) return;
+      if(e.button>0 || e.target.closest('.qaX')) return;
       if(startOk && !startOk(e)) return;
-      e.preventDefault();
-      var moved=false, x0=e.clientX, y0=e.clientY;
-      it.classList.add('drag');
-      var move=function(ev){
-        if(Math.abs(ev.clientX-x0)>4 || Math.abs(ev.clientY-y0)>4) moved=true;
-        var sibs=Array.prototype.filter.call(box.children, function(x){ return x!==it && x.matches(sel); }), over=null, best=1e9;
-        sibs.forEach(function(x){ var r=x.getBoundingClientRect(), cx=r.left+r.width/2, cy=r.top+r.height/2, d=Math.hypot(ev.clientX-cx, ev.clientY-cy);
-          var inside=ev.clientX>=r.left && ev.clientX<=r.right && ev.clientY>=r.top && ev.clientY<=r.bottom; if(inside && d<best){ best=d; over=x; } });
-        if(!over) return;
-        var all=Array.prototype.filter.call(box.children, function(x){ return x.matches(sel); });
-        if(all.indexOf(it)<all.indexOf(over)) box.insertBefore(it, over.nextSibling); else box.insertBefore(it, over);
-      };
-      var up=function(){
-        window.removeEventListener('pointermove', move); window.removeEventListener('pointerup', up); window.removeEventListener('pointercancel', up);
-        it.classList.remove('drag');
-        if(moved) done(Array.prototype.filter.call(box.children, function(x){ return x.matches(sel); }).map(function(x){ return x.getAttribute(attr); }));
-      };
-      window.addEventListener('pointermove', move); window.addEventListener('pointerup', up); window.addEventListener('pointercancel', up);
+      e.preventDefault(); e.stopPropagation();
+      dashDragStart_(box, it, sel, attr, done, e.clientX, e.clientY);
     });
   });
+}
+function dashDragStart_(box, it, sel, attr, done, x, y){
+  if(_dashDrag || !box || !it) return;
+  var hero=box.closest('.myHero'); if(hero) hero.classList.add('dashDragging');
+  it.classList.add('drag');
+  var D=_dashDrag={ box:box, it:it, sel:sel, attr:attr, done:done, x0:x+window.scrollX, y0:y+window.scrollY, cx:x, cy:y, sy:y,
+    moved:false, skip:null, skipR:null, raf:0, nat:null, start:null };
+  D.start=D.nat=dashNat_(it);
+  var place=function(){
+    var dx=(D.cx+window.scrollX)-D.x0-(D.nat.left-D.start.left), dy=(D.cy+window.scrollY)-D.y0-(D.nat.top-D.start.top);
+    it.style.translate=dx+'px '+dy+'px';
+  };
+  var others=function(){ return Array.prototype.filter.call(box.children, function(x){ return x!==it && x.matches(sel); }); };
+  var reorder=function(){
+    var px=D.cx, py=D.cy, over=null;
+    if(D.skip){ var k=D.skipR; if(px<k.left-window.scrollX || px>k.right-window.scrollX || py<k.top-window.scrollY || py>k.bottom-window.scrollY){ D.skip=null; D.skipR=null; } }
+    others().some(function(x){
+      if(x===D.skip) return false;
+      var r=x.getBoundingClientRect();
+      if(px>=r.left && px<=r.right && py>=r.top && py<=r.bottom){ over=x; return true; }
+      return false;
+    });
+    if(!over) return;
+    var sibs=others(), first=sibs.map(function(x){ return x.getBoundingClientRect(); });
+    var all=Array.prototype.filter.call(box.children, function(x){ return x.matches(sel); });
+    if(all.indexOf(it)<all.indexOf(over)) box.insertBefore(it, over.nextSibling); else box.insertBefore(it, over);
+    sibs.forEach(function(x, n){   // FLIP: each moved one is drawn where it was, then eased home
+      x.style.transition='none'; x.style.translate='';
+      var r=x.getBoundingClientRect(), dx=first[n].left-r.left, dy=first[n].top-r.top;
+      if(dx || dy){ x.style.translate=dx+'px '+dy+'px'; x.getBoundingClientRect(); x.style.transition='translate .18s ease'; x.style.translate=''; }
+      else x.style.transition='';
+    });
+    D.skip=over; var o=over.getBoundingClientRect(); D.skipR={ left:o.left+window.scrollX, right:o.right+window.scrollX, top:o.top+window.scrollY, bottom:o.bottom+window.scrollY };
+    D.nat=dashNat_(it); place();
+  };
+  var tick=function(){   // near the top or bottom of the screen, the page scrolls
+    D.raf=0; if(_dashDrag!==D) return;
+    /* only toward the edge the finger is heading for: a row held near the bottom and dragged up must not scroll down */
+    var edge=64, v=(D.cy<edge && D.cy<D.sy-8) ? -Math.ceil((edge-D.cy)/6) : (D.cy>window.innerHeight-edge-60 && D.cy>D.sy+8) ? Math.ceil((D.cy-(window.innerHeight-edge-60))/6) : 0;
+    if(v){ window.scrollBy(0, v); place(); reorder(); D.raf=requestAnimationFrame(tick); }
+  };
+  var move=function(ev){
+    if(ev.cancelable) ev.preventDefault();
+    D.cx=ev.clientX; D.cy=ev.clientY;
+    if(Math.abs(D.cx+window.scrollX-D.x0)>4 || Math.abs(D.cy+window.scrollY-D.y0)>4) D.moved=true;
+    place(); reorder();
+    if(!D.raf) D.raf=requestAnimationFrame(tick);
+  };
+  var touch=function(ev){ if(ev.cancelable) ev.preventDefault(); };   // the page stays put under the finger
+  var up=function(){
+    window.removeEventListener('pointermove', move); window.removeEventListener('pointerup', up); window.removeEventListener('pointercancel', up);
+    document.removeEventListener('touchmove', touch, { passive:false });
+    if(D.raf) cancelAnimationFrame(D.raf);
+    _dashDrag=null;
+    it.style.transition='translate .16s ease'; it.style.translate='';   // eases into its place
+    setTimeout(function(){ it.style.transition=''; it.classList.remove('drag'); if(hero) hero.classList.remove('dashDragging'); }, 170);
+    others().forEach(function(x){ setTimeout(function(){ x.style.transition=''; }, 200); });
+    if(D.moved) done(Array.prototype.filter.call(box.children, function(x){ return x.matches(sel); }).map(function(x){ return x.getAttribute(attr); }));
+  };
+  window.addEventListener('pointermove', move, { passive:false }); window.addEventListener('pointerup', up); window.addEventListener('pointercancel', up);
+  document.addEventListener('touchmove', touch, { passive:false });
+}
+/* where a thing sits in the page, without the translate it is drawn with */
+function dashNat_(el){
+  var tr=el.style.translate, tn=el.style.transition; el.style.transition='none'; el.style.translate='';
+  var r=el.getBoundingClientRect(); el.style.translate=tr; el.style.transition=tn;
+  return { left:r.left+window.scrollX, top:r.top+window.scrollY };
 }

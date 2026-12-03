@@ -28,7 +28,7 @@ function ok(name, cond, extra) {
   else { fail++; console.log('FAIL ' + name + (extra !== undefined ? '  → ' + extra : '')); }
 }
 const base = { campus: 'siemreap', photo: '', mentorId: '', isAdmin: false, leads: [], active: true };
-const ADMIN = { ...base, id: 'st_admin', name: 'Uriah Lyford', username: 'uriah', dept: 'Campus Leadership', ministry: 'Campus Director', role: 'Director', isAdmin: true, ministries: ['Community Service|Cafe'] };   // admins only reach ministries they are part of
+const ADMIN = { ...base, id: 'st_admin', name: 'Uriah Lyford', username: 'uriah', dept: 'Campus Leadership', ministry: 'Campus Director', role: 'Director', isAdmin: true, ministries: ['Skills Training|Culinary'] };   // admins only reach ministries they are part of
 const SOK = { ...base, id: 'st_sok', name: 'Sok Chan', username: 'sok', dept: 'Community Service', ministry: 'Outreach Teams', role: '' };
 
 const browser = await chromium.launch({ executablePath: CHROMIUM });
@@ -59,7 +59,7 @@ async function open(who, failFn) {
   await page.click('nav.bottom [data-tab="ministry"]');
   await page.waitForTimeout(800);
   // Campus Leadership opens on its own OKRs and meeting board — this file is about another ministry's numbers, so go to one
-  if (await page.$('.lwSeg, #leadOkrs')) { await page.evaluate(() => { S.mmBrowseDept = 'Community Service'; S.mmBrowseMinistry = 'Cafe'; render(); }); await page.waitForTimeout(800); }
+  if (await page.$('.lwSeg, #leadOkrs')) { await page.evaluate(() => { S.mmBrowseDept = 'Skills Training'; S.mmBrowseMinistry = 'Culinary';   /* (the Cafe until Dec 2026: its page no longer asks for the ministry's numbers) */ render(); }); await page.waitForTimeout(800); }
   return { ctx, page, errors, sent, recover: () => { failing = false; } };
 }
 

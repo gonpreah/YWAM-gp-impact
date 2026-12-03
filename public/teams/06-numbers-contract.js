@@ -120,7 +120,7 @@ document.addEventListener('click', function(e){
    data.numbers.canSet). Outreach Teams and Campus Leadership's own rows have
    none (numbersExempt_). The reminders are in notifItems_; the department
    overseer's done / not done list is numbersDeptListHtml_, inside their department card (pulseCardHtml_). */
-function numbersExempt_(dept, min){ return isTeamsMinistry_(dept, min) || dept===BL_DEPT || (dept==='Leadership Development' && min==='GPDTS'); }   // GPDTS counts itself
+function numbersExempt_(dept, min){ return isTeamsMinistry_(dept, min) || dept===BL_DEPT || (dept==='Leadership Development' && min==='GPDTS') || (dept==='Community Service' && min==='Cafe'); }   // the Cafe's tool fills its numbers (Dec 2026)   // GPDTS counts itself
 function weekFriday_(wk){ var d=new Date(mondayOfWeek_(wk)); d.setDate(d.getDate()+4); return d; }
 function shortDay_(d){ return MONTH_ABBR[d.getMonth()]+' '+d.getDate(); }
 /* 'done' · 'upcoming' (before Friday) · 'today' (Friday) · 'late' */
@@ -537,7 +537,7 @@ function teamCardHtml_(tr, canEdit, campus){
       (tr.status==='cancelled'?' <span class="teamStat">'+esc(t('Cancelled'))+'</span>':'')+'</div>'+
       '<div class="rowSub">📅 '+(tr.from && tr.to ? esc(teamDate_(tr.from))+' → '+esc(teamDate_(tr.to))+' · '+esc(gpT('{n} days',{n:n})) : esc(t('Dates not set yet')))+'</div>'+
       '<div class="rowSub">👥 '+esc(teamPeopleLine_(tr))+'</div>'+
-      (teamCrossNote_(tr) ? '<div class="rowSub teamCross">↪ '+esc(teamCrossNote_(tr))+'</div>' : '')+'</div>'+
+      (teamCrossNote_(tr) ? '<div class="rowSub teamCross">↪ '+esc(teamCrossNote_(tr))+'</div>' : '')+orTeamCardLine_(tr, campus)+'</div>'+
     (canEdit?'<button class="linkbtn inline" data-teamedit="'+esc(tr.id)+'">'+esc(t('Edit'))+'</button>':'')+'</div>';
   if(tripFinished_(tr)){
     var any=Object.keys(tr.metrics||{}).some(function(m){ return tr.metrics[m]!=null; });
@@ -637,13 +637,17 @@ function teamFormHtml_(campus){
     '<option value="cancelled"'+(f.status==='cancelled'?' selected':'')+'>'+esc(t('Cancelled'))+'</option></select>';
   h+='<h4 style="margin:16px 0 4px">'+esc(t('The team’s numbers — totals for the whole visit'))+'</h4>';
   h+='<p class="hint" style="margin:0 0 6px">'+esc(t('Gathered at the end of their trip. Leave a box empty if you don’t have it.'))+'</p>';
+  /* a team that enters its numbers week by week on the portal (Dec 2026): the totals are the weeks' sum, changed week by week on its
+     record in the portal — read only here, so a typed total can't disagree with the weeks */
+  var wkN=f.weeks ? Object.keys(f.weeks).filter(function(k){ return k!=='0'; }).length : 0, ro=wkN ? ' disabled' : '';
+  if(wkN) h+='<p class="hint" id="teamWeeksNote">📅 '+esc(gpT('These add up the team’s weekly numbers ({n} weeks in). Change them week by week on the team’s record in the portal.',{n:wkN}))+'</p>';
   metrics.forEach(function(m){
     var v=f.metrics[m]; if(v==null) v='';
-    h+='<div class="row"><div class="rowName">'+esc(t(m))+'</div><input type="number" inputmode="numeric" class="kpiIn" data-tfm="'+esc(m)+'" value="'+esc(String(v))+'"></div>';
+    h+='<div class="row"><div class="rowName">'+esc(t(m))+'</div><input type="number" inputmode="numeric" class="kpiIn" data-tfm="'+esc(m)+'" value="'+esc(String(v))+'"'+ro+'></div>';
   });
   var rm=f.reached.male==null?'':f.reached.male, rf=f.reached.female==null?'':f.reached.female;
-  h+='<div class="row"><div class="rowName">'+esc(t('Men reached'))+'</div><input type="number" inputmode="numeric" class="kpiIn" data-tfr="male" value="'+esc(String(rm))+'"></div>';
-  h+='<div class="row"><div class="rowName">'+esc(t('Women reached'))+'</div><input type="number" inputmode="numeric" class="kpiIn" data-tfr="female" value="'+esc(String(rf))+'"></div>';
+  h+='<div class="row"><div class="rowName">'+esc(t('Men reached'))+'</div><input type="number" inputmode="numeric" class="kpiIn" data-tfr="male" value="'+esc(String(rm))+'"'+ro+'></div>';
+  h+='<div class="row"><div class="rowName">'+esc(t('Women reached'))+'</div><input type="number" inputmode="numeric" class="kpiIn" data-tfr="female" value="'+esc(String(rf))+'"'+ro+'></div>';
   h+='<label class="f">'+esc(t('Notes'))+'</label><textarea data-tf="notes" rows="2" maxlength="1000">'+esc(f.notes||'')+'</textarea>';
   h+='<button class="btn" id="teamSaveBtn">'+esc(isNew?t('Add this team'):t('Save team'))+'</button>';
   h+='<button class="btn ghost" id="teamCancelBtn">'+esc(t('Cancel'))+'</button>';
@@ -827,17 +831,19 @@ function mmTabsHtml_(tabs, cur, extraClass){
   return '<div class="gtBar mmTabsBar"><div class="gtTabs mmTabs'+(extraClass?' '+extraClass:'')+'" role="tablist">'+tabs.map(function(x){
     return '<button class="gtTab'+(cur===x[0]?' on':'')+'" '+(x[2]||'data-mmtab')+'="'+esc(x[0])+'" role="tab">'+esc(x[1])+'</button>'; }).join('')+'</div></div>';
 }
-var MM_SHELL_KEYS=['socials','mmtools','mmplan','mmtoday','kfin','numbers','sched','tasks','okr','teams','dtsdash','dtsdb','dtsfin','sctoday','scstu','sctest','scpay','scdash','icwed','icfast','icreq','icdash','wsweek','wsrota','wsteam','wssongs','wsdash'];
+var MM_SHELL_KEYS=['orsched','ordir','socials','mmtools','mmplan','mmtoday','kfin','numbers','sched','tasks','okr','teams','dtsdash','dtsdb','dtsfin','sctoday','scstu','sctest','scpay','scdash','icwed','icfast','icreq','icdash','wsweek','wsrota','wsteam','wssongs','wsdash'];
 MM_SHELL_KEYS.push('whplans','whsongs','whreview','whsignup');   // Worship Hub's pages as My Ministry's tabs (teams/35-worshiphub.js)
 function mmTabsFor_(sel, mine, schedH){
   var out=[];
   if(sel.dept==='Community Service' && sel.min==='Cafe'){
-    out=[['today',t('Today'),'data-cafetab'],['till',t('Till'),'data-cafetab'],['rota',t('Rota'),'data-cafetab'],['week',t('Week'),'data-cafetab']].concat(S.cafe && S.cafe.canSetup ? [['setup',t('Set up'),'data-cafetab']] : []);
-    out.push(['numbers',t('Scorecard')]);
+    /* Dec 2026 (Andrew: "get rid of the week 49 numbers and inputting metrics things … clear tabs of the quarter and year …
+       a cafe dashboard that shows the overview"): Today · Dashboard (a top tab, like Kitchen Finance) · Our tools — no
+       Scorecard to type into: the tool fills every number, and the cups are typed once a week, on Friday */
+    out=[['today',t('Today'),'data-cafetab'],['cafedash',t('Dashboard'),'data-cafetab'],['till',t('Till'),'data-cafetab'],['rota',t('Rota'),'data-cafetab']].concat(S.cafe && S.cafe.canSetup ? [['setup',t('Set up'),'data-cafetab']] : []);
   } else if(sel.dept==='Skills Training' && sel.min==='Finances' && finCanEditClient_()){
     out=[['fdash',t('Dashboard'),'data-fintab'],['fmins',t('Ministries'),'data-fintab'],['finput',t('Input'),'data-fintab']];   // the finance tool (public/finance.html, teams/09-finance.js fin2FrameHtml_)
   } else if(isTeamsMinistry_(sel.dept, sel.min)){
-    out=[['teams',t('Teams')]];
+    out=[['teams',t('Teams')],['orsched',t('Outreach schedules')],['ordir',t('Ministries & contacts')]];   // the teams' days with the ministries, and every ministry's people and place (teams/36-outreach.js)
   } else if(isIcpMinistry_(sel.dept, sel.min)){
     out=icpTabs_(); out.push(['numbers',t('Scorecard')]);   // Intercession: its Wednesdays and the fast, then Numbers for the one typed figure (teams/25-intercession.js)
   } else if(isWorshipMinistry_(sel.dept, sel.min)){
@@ -868,12 +874,14 @@ function mmTabsFor_(sel, mine, schedH){
    where they did: the section opened (and scrolled to), the tool's pane opened. Campus Leadership's rows and the
    Finances office (the finance tool) keep their own tabs. */
 var MM_PLAN_KEYS=['numbers','okr','tasks'];
+var MM_TOP_X=['kfin','cafedash'];   // a top tab of its own, never a button on Our tools
 var MM_TOOL_INFO={
   till:['🧾','Take orders and count the day’s sales'], rota:['🗓️','Who is on which shift'], week:['📈','The week’s cups, sales and best sellers'], setup:['⚙️','Menu, checklists and shifts'],
   sctoday:['✅','Take today’s roll'], scstu:['🎒','Every student’s page'], sctest:['📝','Test scores and passing'], scpay:['💵','Who has paid'], scdash:['📊','Enrolment, attendance and results'],
   dtsdb:['🗂️','Speakers, students, events and outreach'], dtsfin:['💰','Fees, income, expenses and the budget'],
   icfast:['🕊️','Plan the fast and its gatherings'], icreq:['🙏','Prayer needs sent to the team'], icdash:['📊','Wednesdays, hours and testimonies'],
   wsrota:['🗓️','Who plays and sings each service'], wsteam:['🎸','The musicians and what they play'], wssongs:['🎵','Our song list'], wsdash:['📊','Services, practice and training'],
+  orsched:['📅','Plan each team’s days with the ministries'], ordir:['📇','Who leads each ministry, where it is, who to call'],
   socials:['📲','Followers come in by themselves'], sched:['📅','This week’s schedule'], goHosp:['🛏️','Rooms, beds and bookings']
 };
 function mmLeads_(sel){ return sel.dept===BL_DEPT || canEditMetricsClient_(S.me.campus, sel.dept, sel.min); }
@@ -896,7 +904,10 @@ function mmPlanSum_(k, sel){
 /* Our plan: the Scorecard, the Rocks and the Tasks, stacked — each a line until opened (which are open is kept for the visit) */
 function mmPlanHtml_(sel, cur, keys, paneOf){
   var NAMES={ numbers:['📊',t('Scorecard')], okr:['🪨',t('Rocks')], tasks:['✅',t('Tasks')] };
-  return '<div class="mmPlan" id="mmPlan">'+keys.map(function(k){
+  /* what "Our plan" is, in a line (Dec 2026, Andrew: "I'm not sure … what 'our plan' is") */
+  var SAY={ numbers:t('📊 Scorecard: the numbers we report each week.'), okr:t('🪨 Rocks: the three or four big things we must get done this quarter.'), tasks:t('✅ Tasks: the jobs on our list, each given to someone.') };
+  var what=keys.length>1 ? '<p class="hint mmPlanWhat" id="mmPlanWhat"><b>'+esc(t('Our plan is how we get there.'))+'</b> '+keys.map(function(k){ return esc(SAY[k]||''); }).join(' ')+'</p>' : '';
+  return '<div class="mmPlan" id="mmPlan">'+what+keys.map(function(k){
     var open=mmPlanIsOpen_(k, cur, keys[0]), sum=mmPlanSum_(k, sel);
     if(open) mmPlanMem_()[k]=true;
     return '<section class="mmPlanSec'+(open?' open':'')+'" id="mmPlan_'+k+'" data-mmplansec="'+k+'"><button type="button" class="mmPlanHead" data-mmplan="'+k+'" aria-expanded="'+open+'" aria-controls="mmPlanBody_'+k+'">'+
@@ -924,7 +935,7 @@ function mmCurTab_(sel, tabs){
   var keys=tabs.map(function(x){ return x[0]; });
   if(MM_SHELL_KEYS.indexOf(S.mmTab)>-1 && keys.indexOf(S.mmTab)>-1) return S.mmTab;
   if(S.mmTab==='ministry' && !S.mmTabTouched){ var kept=mmTabKept_(); if(kept && keys.indexOf(kept)>-1){ if(MM_SHELL_KEYS.indexOf(kept)>-1) S.mmTab=kept; else if(sel.min==='Cafe') S.cafeTab=kept; else S.finTab=kept; S.mmTabTouched=true; return kept; } }
-  if(sel.dept==='Community Service' && sel.min==='Cafe') return keys.indexOf(S.cafeTab)>-1 ? S.cafeTab : 'today';
+  if(sel.dept==='Community Service' && sel.min==='Cafe'){ if(S.cafeTab==='week') S.cafeTab='cafedash'; return keys.indexOf(S.cafeTab)>-1 ? S.cafeTab : 'today'; }   // the old Week tool is the Dashboard's Week (Dec 2026)
   if(sel.dept==='Skills Training' && sel.min==='Finances' && finCanEditClient_()) return keys.indexOf(S.finTab)>-1 ? S.finTab : 'fdash';
   return keys[0];
 }
@@ -976,7 +987,7 @@ function myMinistryHtml(){
         var myTitle=orgTitleOf_(S.me);
         if(myTitle) h+='<div class="orgYou">🧭 '+esc(gpT('Your role: {title}',{title:orgTitleText_(myTitle)}))+'</div>';
       }
-      var TABS={ week:t('My week'), base: role==='dept' ? (view ? t(view.key) : t('My department')) : t('Overview'), money:t('Finances'), board:t('Board'), okrs:t('Rocks'), struct:t('Structure') };
+      var TABS={ week:t('My week'), base: role==='dept' ? (view ? t(view.key) : t('My department')) : t('Overview'), money:t('Finances'), board:t('Meeting'), okrs:t('Rocks'), struct:t('Structure') };
       h+=mmTabsHtml_(tabList.map(function(k){ return [k, TABS[k], 'data-lwtab']; }), lwt, 'lwSeg');
       if(R.focus) h+='<p class="hint lwFocus">'+esc(t(R.focus))+'</p>';
       var pane;
@@ -995,16 +1006,16 @@ function myMinistryHtml(){
   var tabs=mmTabsFor_(sel, mine, schedH), simple=mmSimple_(sel), top='', planKeys=[], tools=[];
   if(simple){
     planKeys=MM_PLAN_KEYS.filter(function(k){ return tabs.some(function(x){ return x[0]===k; }); });
-    tools=tabs.slice(1).filter(function(x){ return MM_PLAN_KEYS.indexOf(x[0])===-1 && x[0]!=='kfin'; });
+    tools=tabs.slice(1).filter(function(x){ return MM_PLAN_KEYS.indexOf(x[0])===-1 && MM_TOP_X.indexOf(x[0])===-1; });
   }
   var planOne=planKeys.length===1, planTab=!planKeys.length ? [] : [['mmplan', planOne ? t('Scorecard') : navLabel_('Our plan')]];   // only the Scorecard left: the tab is the Scorecard itself, nothing to fold
   var cur=mmCurTab_(sel, simple ? tabs.concat(tools.length ? [['mmtools']] : [], planTab) : tabs);
-  var kfTab=simple && tabs.some(function(x){ return x[0]==='kfin'; });
-  if(simple) top = cur===tabs[0][0] ? 'today' : cur==='kfin' ? 'kfin' : (cur==='mmplan' || planKeys.indexOf(cur)>-1) ? 'plan' : (MM_PLAN_KEYS.indexOf(cur)>-1 || !tools.length) ? 'today' : 'tools';
+  var topX=simple ? tabs.filter(function(x){ return MM_TOP_X.indexOf(x[0])>-1; }) : [];   // tabs of their own beside Today: Kitchen Finance, the Cafe's Dashboard
+  if(simple) top = cur===tabs[0][0] ? 'today' : MM_TOP_X.indexOf(cur)>-1 ? cur : (cur==='mmplan' || planKeys.indexOf(cur)>-1) ? 'plan' : (MM_PLAN_KEYS.indexOf(cur)>-1 || !tools.length) ? 'today' : 'tools';
   if(simple && top==='today') cur=tabs[0][0];
   S.mmPlanWant = top==='plan' && cur!=='mmplan' ? cur : '';
   if(sel.dept==='Community Service' && sel.min==='Cafe' && cur!=='numbers' && MM_SHELL_KEYS.indexOf(cur)===-1) S.cafeTab=cur;
-  if(simple) h+=mmTabsHtml_([[tabs[0][0], t('Today'), tabs[0][2]]].concat(kfTab ? [['kfin', navLabel_('Kitchen Finance')]] : [], tools.length ? [['mmtools', navLabel_('Our tools')]] : [], planTab), top==='today' ? tabs[0][0] : top==='kfin' ? 'kfin' : top==='tools' ? 'mmtools' : 'mmplan', 'mmTop3');
+  if(simple) h+=mmTabsHtml_([[tabs[0][0], t('Today'), tabs[0][2]]].concat(topX.map(function(x){ return [x[0], x[0]==='kfin' ? navLabel_('Kitchen Finance') : x[1], x[2]]; }), tools.length ? [['mmtools', navLabel_('Our tools')]] : [], planTab), top==='today' ? tabs[0][0] : MM_TOP_X.indexOf(top)>-1 ? top : top==='tools' ? 'mmtools' : 'mmplan', 'mmTop3');
   else h+=mmTabsHtml_(tabs, cur);
   var pane='';
   var mmTop=(sel.dept==='Skills Training' && sel.min==='Hospitality' && canHospClient_()) ? hospChangesHtml_(S.hospNews, false) : '';   // a team's new dates, someone who left (Nov 2026)
@@ -1016,7 +1027,9 @@ function myMinistryHtml(){
   else if(WS_TABS.indexOf(cur)>-1) pane=wsPaneHtml_(cur);
   else if(SCH_TABS.indexOf(cur)>-1) pane=schPaneHtml_(cur);
   else if(ICP_TABS.indexOf(cur)>-1) pane=icpPaneHtml_(cur);
-  else if(cur==='kfin') pane=kfPaneHtml_();   // Culinary's Kitchen Finance (teams/32-kitchen.js)
+  else if(cur==='kfin') pane=kfPaneHtml_();
+  else if(cur==='orsched') pane=orSchedHtml_();   // Outreach Teams: the teams' schedules (teams/36-outreach.js)
+  else if(cur==='ordir') pane=orDirHtml_();   // … and every ministry's leaders, place and contacts   // Culinary's Kitchen Finance (teams/32-kitchen.js)
   else if(cur==='mmtools') pane=mmToolsHtml_(tools);
   else if(top==='plan') pane='';   // built below, once the Scorecard's pane can be asked for
   else if(cur==='okr') pane=rocksTabHtml_(sel);
@@ -1025,7 +1038,7 @@ function myMinistryHtml(){
   else if(cur==='teams'){
     pane=schedH+'<div class="card"><p class="sub" style="margin:0 0 10px">'+
       esc(t('Teams are entered one at a time, once their visit is over — not week by week. Each team counts in the week it leaves, and the Base dashboard picks it up from there.'))+'</p>'+
-      '<button class="btn" id="goTeamsDb" style="margin-top:0">🗂️ '+esc(t('Open the Teams Database'))+'</button></div>';
+      '<button class="btn" id="goTeamsDb" style="margin-top:0">🗂️ '+esc(t('Open the Teams Database'))+'</button></div>'+orTodayHtml_();   // the teams still needing a schedule (teams/36-outreach.js)
   }
   else if(cur==='fdash' || cur==='finput' || cur==='fmins') pane=fin2FrameHtml_(cur==='finput' ? 'input' : cur==='fmins' ? 'mins' : 'dash');
   else if(cur==='socials') pane=socHtml_(sel);
@@ -1698,7 +1711,7 @@ function hospDaily_(list, start, end, skip){
   });
   return out;
 }
-function hospReqNeed_(q){ var n=Number(q.size)||0; var mf=(Number(q.males)||0)+(Number(q.females)||0); return Math.max(n, mf); }
+function hospReqNeed_(q){ var n=Number(q.size)||0; var mf=(Number(q.males)||0)+(Number(q.females)||0); return Math.max(n, mf, q.schoolId || q.stayId ? 0 : (q.people||[]).length); }   // a team: never fewer than its leaders and the names it listed (Dec 2026)
 // the team requests nobody has booked yet, as bookings-to-be (for "if they all come")
 /* teams cancelled or deleted with beds still booked for them */
 function hospGoneReqs_(H){ return (H.requests||[]).filter(function(q){ return q.cancelled; }); }
@@ -1880,6 +1893,18 @@ function bindHospNews_(){
   }; });
   var o=document.getElementById('hospNewsOpen'); if(o) o.onclick=function(){ gpTap(); S.view='hosp'; S.hospTab='dash'; render(); };
 }
+/* A team's head count, said so nobody wonders whether the leaders are in it (Dec 2026, Andrew: "check that the number of people
+   on the team is including team leaders … for better clarity when booking beds"): the beds to book (hospReqNeed_), "leaders
+   included", the men and women, who leads it and how many names they listed — and when the application's own total was lower
+   than the leaders and names listed, it says so, and which number the beds follow. */
+function hospTeamCountHtml_(q){
+  var need=hospReqNeed_(q), ppl=q.people||[], lead=Number(q.leaders)||0;
+  var h='<div class="rowSub hospCount" data-hospcount="'+need+'">👥 <b>'+esc(need ? gpT('{n} people, leaders included',{n:need}) : t('Head count not in yet'))+'</b>'+
+    (q.males!=null && q.males!=='' ? ' · '+esc(q.males+' '+t('men')) : '')+(q.females!=null && q.females!=='' ? ' · '+esc(q.females+' '+t('women')) : '')+'</div>';
+  if(lead) h+='<div class="rowSub" data-hospleaders>👑 '+esc(lead>2 ? gpT('The leader and {n} co-leaders',{n:lead-1}) : lead===2 ? t('The leader and a co-leader') : t('The leader'))+(ppl.length ? ' · '+esc(gpT('{n} names listed',{n:ppl.length})) : '')+'</div>';
+  if(q.said!=null && q.said<need) h+='<div class="rowSub hospChangeWarn" data-hospsaid>⚠️ '+esc(gpT('Their application says {said} in total — with the leaders and the names listed it is {n}. Book {n} beds, or check with them.',{said:q.said, n:need}))+'</div>';
+  return h;
+}
 function hospReqCardHtml_(H, q){
   if(q.cancelled) return '<div class="card slim hospReq hospGone" data-hospreq="'+esc(q.tripId)+'"><div class="rowName"><b>'+esc(q.name)+'</b> <span class="teamStat hospFit no" data-cancelled>✕ '+esc(q.cancelled==='deleted' ? t('Deleted') : t('Cancelled'))+'</span></div>'+
     '<div class="rowSub">📅 '+esc(hospRange_(q))+(q.count?' · 🛏 '+esc(gpT('{n} beds still booked',{n:q.count})):'')+'</div>'+
@@ -1904,7 +1929,8 @@ function hospReqCardHtml_(H, q){
       q.people.map(function(p){ return esc(p.name)+(p.sex?' '+(p.sex==='m'?'♂':'♀'):'')+(p.arrive?' · '+esc(hospDate_(p.arrive)):'')+(p.here?' · '+esc(t('here')):''); }).join('<br>')+'</div></details>';
     var sh=hospSchoolShort_(q);
     if(sh) h+='<div class="rowSub hospChangeWarn" data-schoolshort>⚠️ '+esc(gpT('{n} more students than beds booked ({b} booked)',{n:sh, b:q.booked}))+'</div>';
-  } else h+='<div class="rowSub">👥 '+esc(teamPeopleLine_(q))+'</div>';
+  } else if(q.stayId) h+='<div class="rowSub">👥 '+esc(teamPeopleLine_(q))+'</div>';
+  else h+=hospTeamCountHtml_(q);   // a team: how many, leaders included, and where the number comes from (Dec 2026)
   if(q.stayId && (q.phone || q.email)) h+='<div class="rowSub">'+(q.phone?'📞 <a href="tel:'+esc(q.phone.replace(/[^\d+]/g,''))+'">'+esc(q.phone)+'</a>':'')+(q.phone && q.email?' · ':'')+(q.email?'✉️ <a href="mailto:'+esc(q.email)+'">'+esc(q.email)+'</a>':'')+'</div>';
   if(q.stayId && q.notes) h+='<div class="rowSub" style="white-space:pre-line">📝 '+esc(q.notes)+'</div>';
   h+='<div class="teamStats">'+(q.bookingId ? '<span class="teamStat hospFit ok" data-booked>✓ '+esc(t('Booked'))+'</span>' : hospFitChip_(f, need))+'</div>';

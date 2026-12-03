@@ -99,7 +99,7 @@ const litOnes = page => page.$$eval('[data-habit]', els =>
 
 /* Add a habit through the picker and press Done. */
 async function addGratitude(page) {
-  await page.click('#editHabits');
+  await page.click('[data-dashhabit="edit"]');   // the habits are a row of My Home's card (Dec 2026)
   await page.waitForTimeout(400);
   await page.click('[data-hpick="gratitude"]');
   await page.waitForTimeout(300);

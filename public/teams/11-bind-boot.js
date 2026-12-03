@@ -349,14 +349,14 @@ function bindAway(){
       S.teamLoading[tCampus]=true;
       run('getTeamTrips',[S.auth.user,S.auth.pin,tCampus],function(d){
         S.teamLoading[tCampus]=false;
-        if(d && d.ok) S.teamTrips[tCampus] = { trips:d.trips||[], canEdit:!!d.canEdit };
+        if(d && d.ok) S.teamTrips[tCampus] = { trips:d.trips||[], canEdit:!!d.canEdit, outreach:d.outreach||{} };
         else S.teamError[tCampus] = (d && d.err) || t('The server answered without the teams.');
         render();
       }, function(e){ S.teamLoading[tCampus]=false; S.teamError[tCampus]=(e && e.message) || t('Connection problem — try again.'); render(); });
     }
     var tre=document.getElementById('teamRetry');
     if(tre) tre.onclick=function(){ S.teamError[tCampus]=''; render(); };
-    var putTrips=function(d){ S.teamTrips[d.campus]={ trips:d.trips||[], canEdit:!!d.canEdit }; };
+    var putTrips=function(d){ S.teamTrips[d.campus]={ trips:d.trips||[], canEdit:!!d.canEdit, outreach:d.outreach||{} }; };
     var toForm=function(){ var el=document.getElementById('teamFormCard'); if(el) el.scrollIntoView({behavior:'smooth',block:'start'}); };
     document.querySelectorAll('[data-teamperiod]').forEach(function(b){
       b.onclick=function(){ gpTap(); S.teamPeriod=b.getAttribute('data-teamperiod'); render(); };
@@ -579,6 +579,7 @@ function bindAway(){
   var mct=document.getElementById('mmCoreToggle'); if(mct) mct.onclick=function(){ var k=mct.getAttribute('data-mmcore'); S.mmAllNums=S.mmAllNums||{}; S.mmAllNums[k]=!S.mmAllNums[k]; S.kpiAutoKey=''; render(); };   // phase one: the core numbers, or all of them for this visit (leaders)
   if(typeof mmPlanAfter_==='function') mmPlanAfter_();   // Our plan: a section asked for from elsewhere is scrolled to, once
   bindKf_();   // Culinary's Kitchen Finance (32-kitchen.js)
+  bindOutreach_(); bindOrTeamCards_();   // Outreach Teams' schedules and the ministries directory (36-outreach.js)
   bindToday_();   // My Ministry → Today: tap counters, streak, win of the day, the Friday wrap (31-today.js)
   bindF30_();
   bindSupport_();
@@ -732,6 +733,7 @@ function bindHome(){
   });
   var hpo=document.getElementById('habitPastOpen');
   if(hpo) hpo.onclick=function(){ gpTap(); var d=new Date(); d.setDate(d.getDate()-1); S.habitPast=fmtD(d); render(); };
+  ['habSheetX', 'habSheetScrim', 'habSheetDone'].forEach(function(id){ var el=document.getElementById(id); if(el) el.onclick=function(){ gpTap(); habitSheetClose_(); }; });
   var hpc=document.getElementById('habitPastClose');
   if(hpc) hpc.onclick=function(){ S.habitPast=null; render(); };
   document.querySelectorAll('[data-habitday]').forEach(function(b){
@@ -744,7 +746,7 @@ function bindHome(){
   var hlm=document.getElementById('habitLoadMore');
   if(hlm) hlm.onclick=function(){ S.habitMore=!S.habitMore; render(); };
   var sh=document.getElementById('saveHabits');
-  if(sh) sh.onclick=function(){ S.habitEdit=false; S.habitNew=null; pushHabits(); };
+  if(sh) sh.onclick=function(){ S.habitEdit=false; S.habitNew=null; S.habitSnap=null; pushHabits(); };
   document.querySelectorAll('[data-hpick]').forEach(function(b){
     b.onclick=function(){
       var id=b.getAttribute('data-hpick');
@@ -1999,7 +2001,7 @@ function refreshAll(){
    ?fresh). If the page itself came from the offline copy (the worker leaves a
    note in the gp-meta cache), the first pull that reaches the server reloads. */
 /* the page and its code (teams/*) — a change to any of them is a new version */
-var GP_VER_FILES=['teams.html','teams/teams.css','teams/01-core.js','teams/02-goals-okrs.js','teams/03-library-org.js','teams/04-ministry-strengths.js','teams/05-admin-hr.js','teams/06-numbers-contract.js','teams/07-health-leave.js','teams/08-team-profile.js','teams/09-finance.js','teams/10-review360.js','teams/16-dts.js','teams/17-tests.js','teams/18-library-plus.js','teams/19-ux.js','teams/20-game.js','teams/21-voice.js','teams/22-setup.js','teams/23-structure.js','teams/24-school.js','teams/25-intercession.js','teams/26-worship.js','teams/27-meeting.js','teams/28-rocks.js','teams/24-school.js','teams/11-bind-boot.js','finance.js','km.js','library.js', 'teams/29-report.js', 'teams/30-boardroom.js','teams/31-today.js','teams/32-kitchen.js','teams/33-pip.js','teams/34-myfinance.js','teams/35-worshiphub.js'];
+var GP_VER_FILES=['teams.html','teams/teams.css','teams/01-core.js','teams/02-goals-okrs.js','teams/03-library-org.js','teams/04-ministry-strengths.js','teams/05-admin-hr.js','teams/06-numbers-contract.js','teams/07-health-leave.js','teams/08-team-profile.js','teams/09-finance.js','teams/10-review360.js','teams/16-dts.js','teams/17-tests.js','teams/18-library-plus.js','teams/19-ux.js','teams/20-game.js','teams/21-voice.js','teams/22-setup.js','teams/23-structure.js','teams/24-school.js','teams/25-intercession.js','teams/26-worship.js','teams/27-meeting.js','teams/28-rocks.js','teams/24-school.js','teams/11-bind-boot.js','finance.js','km.js','library.js', 'teams/29-report.js', 'teams/30-boardroom.js','teams/31-today.js','teams/32-kitchen.js','teams/33-pip.js','teams/34-myfinance.js','teams/35-worshiphub.js','teams/36-outreach.js'];
 if(gpTasksApp_()) GP_VER_FILES=['tasks.html'].concat(GP_VER_FILES.slice(1), ['teams/12-tasks.js','teams/13-calendar.js']);   // the tasks app's page is tasks.html
 var gpVerBase=null, gpVerStale=false;
 function gpVerSig_(){

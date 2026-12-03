@@ -83,6 +83,7 @@ async function open(user, opts) {
   await page.waitForSelector('nav.bottom button', { timeout: 15000 });
   await page.click('nav.bottom button[data-tab="week"]');
   await page.waitForTimeout(400);
+  await page.evaluate(() => { S.view = 'aboutme'; render(); });   // personality and strengths sit in ☰ → About me (Dec 2026)
   return { ctx, page };
 }
 const qs = await (async () => {
@@ -95,7 +96,7 @@ const val = (q, i) => ('ENFJ'.indexOf(q.key) > -1 ? 1 : -1) * [3, 2, 1, 2, 3][i 
 /* ---------- 1. taking the test ---------- */
 {
   const { ctx, page } = await open('sreilea');
-  ok('My Home offers the test to someone without a type', !!(await page.$('#pStart')));
+  ok('About me offers the test to someone without a type', !!(await page.$('#pStart')));
   await page.click('#pStart'); await page.waitForTimeout(250);
   ok('the test will not start until a character is chosen', await page.$eval('#pBegin', b => b.disabled));
   await page.click('[data-psex="male"]'); await page.waitForTimeout(150);
@@ -109,7 +110,7 @@ const val = (q, i) => ('ENFJ'.indexOf(q.key) > -1 ? 1 : -1) * [3, 2, 1, 2, 3][i 
   }
   await page.reload({ waitUntil: 'load' });
   await page.waitForSelector('nav.bottom button');
-  await page.click('nav.bottom button[data-tab="week"]'); await page.waitForTimeout(300);
+  await page.click('nav.bottom button[data-tab="week"]'); await page.waitForTimeout(300); await page.evaluate(() => { S.view = 'aboutme'; render(); });
   await page.click('#pStart'); await page.waitForTimeout(200);
   const resume = await page.$eval('#pBegin', b => b.textContent);
   ok('a half-finished test is still there after a reload', /12/.test(resume), resume);

@@ -71,6 +71,7 @@ function rkCanWrite_(campus, dept, ministry){
   if(me.isAdmin) return true;
   if(campus!==me.campus) return false;
   if(dept===BL_DEPT) return me.dept===BL_DEPT;
+  if(me.dept===BL_DEPT && !ministry) return true;   // the leadership team sets each department's rocks with its director (Dec 2026)
   if(me.dept===dept) return true;
   if(me.dept===BL_DEPT && me.ministry===dept) return true;
   var k=dept+'|'+ministry;
@@ -91,13 +92,14 @@ function rkPeople_(campus, dept, ministry){
 /* ---------- one rock, drawn one way everywhere ----------
    o.p      the attribute prefix: 'rock' (data-rock, data-rockst="id|on", data-rockedit) or the meeting's 'lmrock'
    o.edit   may this reader change it (the three buttons); otherwise the status is a plain badge
-   o.meeting  in the meeting going on: no Edit link    o.drop  an off-track rock offers "Drop it to Issues"
+   o.meeting  in the meeting going on: no Edit link    o.drop  an off-track rock offers "Add it to the agenda"
    o.who    say whose it is on the row    o.where  a word on where it belongs (a ministry's name) */
 function rockHtml_(r, o){
   o=o||{}; var p=o.p||'rock', st=r.status==='off' || r.status==='done' ? r.status : 'on';
   var lines=String(r.note||'').split('\n').map(function(x){ return x.trim(); }).filter(Boolean), sub=[];
   if(o.who) sub.push(r.owner ? '👤 '+esc(firstName_(staffName_(r.owner)) || t('Someone who has left')) : '🤝 '+esc(t('The team')));
   if(o.where) sub.push(esc(o.where));
+  var sc=r.scoreId ? rkScoreOf_(r.scoreId) : null; if(sc) sub.push('📊 '+esc(sc.name));
   var note = !lines.length ? '' : lines.length<=2 ? '<div class="rowSub rkNote">'+esc(lines.join('\n'))+'</div>'
     : '<details class="rkNoteFold"><summary class="rowSub">'+esc(lines[0])+' <span class="hint">'+esc(gpT('+{n} more',{n:lines.length-1}))+'</span></summary><div class="rowSub rkNote">'+esc(lines.slice(1).join('\n'))+'</div></details>';
   var h='<div class="lmRock '+st+'" data-'+p+'="'+esc(r.id)+'"><div class="lmRowHead"><div style="min-width:0"><b class="lmName">'+esc(r.title)+'</b>'+
@@ -106,8 +108,9 @@ function rockHtml_(r, o){
   h+=rkPctHtml_(r, p, !!o.edit);
   if(o.edit){
     h+='<div class="lmStRow" role="group" aria-label="'+esc(t('Status'))+'">'+ROCK_ST.map(function(s){ return '<button class="lmSt '+s[0]+(st===s[0]?' sel':'')+'" data-'+p+'st="'+esc(r.id)+'|'+s[0]+'" aria-pressed="'+(st===s[0])+'">'+rkMark_(s[0])+esc(t(s[1]))+'</button>'; }).join('')+
-      (st==='off' && o.drop ? '<button class="hospChip" data-'+p+'drop="'+esc(r.id)+'">🧩 '+esc(t('Drop it to Issues'))+'</button>' : '')+'</div>';
+      (st==='off' && o.drop ? '<button class="hospChip" data-'+p+'drop="'+esc(r.id)+'">🗒️ '+esc(t('Add it to the agenda'))+'</button>' : '')+'</div>';
   } else h+='<div class="lmStRow"><span class="lmSt sel '+st+' rkBadge">'+rkMark_(st)+esc(rkStName_(st))+'</span></div>';
+  if(o.projects) h+=rkProjectsHtml_(r, !!o.edit);
   return h+'</div>';
 }
 /* the form a rock opens into: its title, whose it is, a note */
@@ -117,6 +120,7 @@ function rkFormHtml_(){
     '<label class="f">'+esc(t('Whose is it?'))+'</label>'+ppickHtml_({ key:'rko', people:rkPeople_(f.campus, f.dept, f.ministry), chosen:f.owner ? [f.owner] : [], multi:false, placeholder:t('Type a name — or leave empty for the whole team'),
       onPick:function(id){ rkT_().form.owner=id; render(); }, onRemove:function(){ rkT_().form.owner=''; render(); } })+
     (f.owner ? '' : '<p class="hint" style="margin:4px 0 0">🤝 '+esc(t('Nobody picked: it is the whole team’s rock.'))+'</p>')+
+    (f.campus===S.me.campus && !f.ministry ? rkScorePickHtml_('data-rkf="scoreId"', f.scoreId) : '')+
     '<label class="f">'+esc(t('How far along?'))+'</label><div class="rkPctRow"><input type="range" class="gSlide rkSlide" min="0" max="100" step="5" value="'+(f.pct||0)+'" data-rkfpct="1" style="'+ringVars(f.pct||0)+'" aria-label="'+esc(t('How far along'))+'"><span class="rkPctVal" style="color:'+pctColor(f.pct||0)+'">'+(f.pct||0)+'%</span></div>'+
     '<label class="f">'+esc(t('A short note (optional)'))+'</label><textarea data-rkf="note" rows="3" maxlength="1200" placeholder="'+esc(t('What done looks like, or where it stands'))+'">'+esc(f.note||'')+'</textarea>'+
     '<div class="btnRow" style="margin-top:10px"><button class="btn" id="rkSave">'+esc(t('Save'))+'</button><button class="btn ghost" id="rkCancel">'+esc(t('Cancel'))+'</button></div>'+
@@ -126,11 +130,16 @@ function rkFormHtml_(){
 /* a team's rocks in one card: the heading with "n of m on track", each rock, and — for someone who may
    write them — one line to add another */
 function rkGroupHtml_(g){
-  var T=rkT_(), key=rkKey_(g.campus, g.dept, g.ministry), list=g.rocks, canAdd=g.edit && g.add!==false;
+  var T=rkT_(), key=rkKey_(g.campus, g.dept, g.ministry), list=g.rocks, canAdd=g.edit && g.add!==false && !(g.cap && list.length>=g.cap);
   var h='<div class="card rkGroup" data-rkscope="'+esc(key)+'"><div class="lmRowHead"><div class="goalCardTitle">'+g.title+'</div>'+
+    (g.cap ? '<span class="rkCap'+(list.length>=g.cap?' full':'')+'">'+esc(gpT('{n} of {max}',{n:list.length, max:g.cap}))+'</span>' : '')+
     (list.length ? '<span class="hint rkCount">'+esc(gpT('{d} of {n} on track',{d:rkOnTrack_(list), n:list.length}))+' · '+esc(gpT('{p}% done',{p:rkAvgPct_(list)}))+'</span>' : '')+'</div>';
   if(!list.length) h+='<p class="sub rkEmpty" style="margin:0 0 6px">'+esc(g.empty || t('No rocks yet for this quarter.'))+'</p>';
-  list.forEach(function(r){ h+=(T.form && T.form.id===r.id && g.edit) ? rkFormHtml_() : rockHtml_(r, { edit:g.edit, who:g.who!==false, where:g.where ? g.where(r) : '' }); });
+  list.forEach(function(r){ h+=(T.form && T.form.id===r.id && g.edit && !g.meeting) ? rkFormHtml_() : rockHtml_(r, { edit:g.edit, meeting:g.meeting, who:g.who!==false, where:g.where ? g.where(r) : '', projects:g.projects }); });
+  if(g.cap && g.edit && list.length>=g.cap) h+='<p class="hint rkFull">'+esc(gpT('{max} rocks — that’s the most for a quarter. Finish or drop one before adding another.',{max:g.cap}))+'</p>';
+  /* the quarter ahead: this quarter's rocks not finished, to carry over with a tap */
+  if(g.carry && g.carry.length && canAdd) h+='<div class="rkCarry"><span class="hint">↪ '+esc(t('Carry over from this quarter:'))+'</span>'+g.carry.map(function(r){ return '<button class="hospChip" data-rkcarry="'+esc(r.id)+'">'+esc(r.title)+'</button>'; }).join('')+'</div>';
+  if(canAdd && g.ideas){ var sg=rkSuggest_(g.dept, g.campus); if(sg.length) h+='<div class="rkIdeas"><span class="hint">💡 '+esc(t('Off track — a rock could fix it:'))+'</span>'+sg.map(function(x, i){ return '<button class="hospChip" data-rksug="'+esc(key)+'§'+i+'">'+esc(x.label)+'</button>'; }).join('')+'</div>'; }
   if(canAdd){
     if(g.fold && !T.deptAdd[key] && !T.d[key]) h+='<button class="linkbtn inline rkAddOpen" data-rkaddopen="'+esc(key)+'">＋ '+esc(g.fold)+'</button>';
     else h+='<div class="lmAddRow rkAdd"><input type="text" data-rkadd="'+esc(key)+'" maxlength="120" value="'+esc(T.d[key]||'')+'" placeholder="'+esc(t('A rock: one thing that must get done this quarter'))+'" aria-label="'+esc(t('Add a rock'))+'">'+
@@ -142,6 +151,94 @@ function rkQuarterSegHtml_(){
   var T=rkT_(), C=rkQ_('now'), N=rkQ_('next');
   return '<div class="leadFilters rkQSeg"><button class="leadSeg'+(T.q!=='next'?' on':'')+'" data-rkq="now">'+esc(gpT('This quarter · Q{q} {year}',{q:C.q, year:C.year}))+'</button>'+
     '<button class="leadSeg'+(T.q==='next'?' on':'')+'" data-rkq="next">'+esc(gpT('Next · Q{q} {year}',{q:N.q, year:N.year}))+'</button></div>';
+}
+/* ---------- Dec 2026: each department's rocks, their projects, the scorecard behind them ---------- */
+var ROCK_DEPT_MAX=4;   // the server's ROCK_DEPT_MAX
+function rkWeeksLeft_(){ var q=qOf(thisWeek()); return (q===3 ? 52 : (q+1)*13)-thisWeek(); }
+function rkDeptGroupsHtml_(campus, which, o){
+  o=o||{}; var deps=Object.keys(getDepartments(campus)).filter(function(d){ return d!==BL_DEPT; }), C=rkQ_('now');
+  var h='<div id="rkDepts"><h3 style="margin:14px 0 4px">🏢 '+esc(t('Each department’s rocks'))+'</h3><p class="sub" style="margin:0 0 6px">'+esc(gpT('Three or four a quarter for each department — {max} at most. Every project on the board belongs to one of them.',{max:ROCK_DEPT_MAX}))+'</p>';
+  deps.forEach(function(d){
+    var list=rocksFor_(campus, d, '', which), carry=which==='next' ? rocksFor_(campus, d, '', 'now').filter(function(r){ return r.status!=='done' && !list.some(function(x){ return x.title===r.title; }); }) : [];
+    var mins=rocksFor_(campus, d, null, which).length-list.length;
+    h+=rkGroupHtml_({ campus:campus, dept:d, ministry:'', rocks:list, edit:rkCanWrite_(campus, d, ''), cap:ROCK_DEPT_MAX, projects:true, meeting:o.meeting, ideas:!o.meeting, carry:carry, who:true,
+      title:(MIN_EMOJI[d]?MIN_EMOJI[d]+' ':'')+esc(t(d))+(mins>0 ? ' <small class="hint">'+esc(gpT('+{n} ministry rocks',{n:mins}))+'</small>' : ''), empty:t('No rocks for this department yet.') });
+  });
+  return h+'</div>';
+}
+/* the leadership meeting's scorecard numbers, and one by its id */
+function rkScoreOf_(id){ return ((S.meet && S.meet.score) || []).filter(function(m){ return m.id===id; })[0] || null; }
+function rkScorePickHtml_(attr, cur){
+  var sc=(S.meet && S.meet.score) || []; if(!sc.length || brOn_()) return '';
+  return '<label class="f">📊 '+esc(t('Which scorecard number does it move? (optional)'))+'</label><select '+attr+'><option value="">'+esc(t('— none —'))+'</option>'+
+    sc.map(function(m){ return '<option value="'+esc(m.id)+'"'+(cur===m.id?' selected':'')+'>'+esc(m.name)+'</option>'; }).join('')+'</select>';
+}
+/* ideas for a rock: the scorecard's numbers off track last week, and the department's ministries behind on their goals */
+function rkSuggest_(dept, campus){
+  if(brOn_() || campus!==S.me.campus) return [];
+  var out=[], M=S.meet;
+  if(M && M.score && M.weeks && M.weeks.length){ var w1=M.weeks[1]||M.weeks[0];
+    M.score.forEach(function(m){ var v=m.vals ? m.vals[w1.key] : null; if(lmOn_(m, v)===false && (dept===BL_DEPT || (m.metric && m.metric.dept===dept) || !m.metric))
+      out.push({ label:'📊 '+m.name, title:gpT('Get “{name}” back on track',{name:m.name}), scoreId:m.id }); }); }
+  if(dept!==BL_DEPT) lgRows_(campus).filter(function(r){ return r.dept===dept && r.behind.length; }).forEach(function(r){
+    out.push({ label:(MIN_EMOJI[r.min]?MIN_EMOJI[r.min]+' ':'')+t(r.min)+' · '+t(r.behind[0]), title:gpT('{ministry} reaches its {metric} goal',{ministry:t(r.min), metric:t(r.behind[0])}), scoreId:'' }); });
+  return out.slice(0, 4);
+}
+/* a rock's projects: the meeting board's project cards that name it */
+function rkProjCol_(){ var cols=leadCols_().filter(function(c){ return !c.done; }); return (cols[1] || cols[0] || {}).id || ''; }
+function rkProjectsHtml_(r, can){
+  if(!S.lead || brOn_()) return '';
+  var done=leadDoneId_(), list=((S.lead.cards)||[]).filter(function(c){ return c.type==='project' && c.rockId===r.id; });
+  list.sort(function(a,b){ return (a.col===done)-(b.col===done); });
+  var h='<div class="rkProjects" data-rkprojects="'+esc(r.id)+'">'+(list.length ? '<span class="rkProjHead">🔨 '+esc(gpT('Projects ({n})',{n:list.length}))+'</span>' : '');
+  list.forEach(function(c){ var tk=leadTasks_(c), td=tk.filter(function(x){ return x.done; }).length, fin=c.col===done;
+    h+='<button class="rkProj'+(fin?' done':'')+'" data-rkproj="'+esc(c.id)+'"><span class="rkProjName">'+(fin?'✓ ':'')+esc(c.title)+'</span>'+(c.owner ? '<small>👤 '+esc(firstName_(staffName_(c.owner)||''))+'</small>' : '')+(tk.length ? '<small>☑ '+td+'/'+tk.length+'</small>' : '')+'</button>'; });
+  if(can) h+='<button class="linkbtn inline rkProjAdd" data-rkprojadd="'+esc(r.id)+'">＋ '+esc(t('Project'))+'</button>';
+  return h+'</div>';
+}
+/* open a project (or a new one for a rock) on the meeting's projects board; "← Rocks" comes back */
+function rkOpenProject_(cardId, rockId){
+  if(!S.lead) return;
+  var c=cardId ? S.lead.cards.filter(function(x){ return x.id===cardId; })[0] : null, r=rockId ? rkFind_(rockId) : (c && c.rockId ? rkFind_(c.rockId) : null);
+  S.leadBack = S.lwTab==='okrs' ? 'okrs' : null;
+  S.lwTab='board'; lwTabKeep_('board'); S.leadTab='board'; S.leadFilter='project'; S.leadDept=r ? r.dept : '';
+  S.leadForm = c ? JSON.parse(JSON.stringify(c)) : { id:'', type:'project', rockId:rockId||'', col:rkProjCol_(), area:'', title:'', owner:'', due:'', okrId:'', notes:'', meeting:leadTuesdays_(1)[0], tasks:[] };
+  render(); window.scrollTo(0,0);
+  if(!c){ var el=document.querySelector('#leadForm [data-lf="title"]'); if(el) el.focus(); }
+}
+/* ---------- the league table: every ministry with goals, last week's and the quarter's ---------- */
+function lgQGoals_(campus, dept, ministry){
+  var rec=((S.base && S.base.metricOverrides) || []).filter(function(r){ return r.campus===campus && r.dept===dept && r.ministry===ministry; })[0];
+  return qgoalsFor_(rec, thisWeekYear()).g;   // this year's own, else the year before's (04-ministry-strengths.js)
+}
+function lgPaceOn_(wks, goal){
+  var cur=thisWeek(), qi=qOf(cur), a=qi*13+1, b=qi===3 ? 52 : qi*13+13, pick={};
+  for(var w=a; w<=Math.min(b, cur); w++){ var v=wks[String(w)]; if(v!=null && v!=='' && !isNaN(Number(v))) pick[w]=Number(v); }
+  var so=aggregate(pick, 'sum')||0, frac=Math.min(1, (cur-a+(((new Date().getDay()+6)%7)+1)/7)/(b-a+1));
+  return so>=goal*frac;
+}
+function lgRows_(campus){
+  var deps=getDepartments(campus), wk=thisWeek()-1, E=(S.base && S.base.entries && S.base.entries[campus]) || {}, rows=[];
+  Object.keys(deps).filter(function(d){ return d!==BL_DEPT; }).forEach(function(d){ Object.keys(deps[d]).forEach(function(mn){
+    var G=sbdGoals_(campus, d, mn), Q=lgQGoals_(campus, d, mn), won=0, n=0, pOn=0, pN=0, behind=[];
+    Object.keys(G).forEach(function(m){ if(!G[m] || G[m].goal==null) return; var v=wk>0 ? (E[d+'|'+mn+'|'+m]||{})[String(wk)] : null, on=sbdOn_(G[m], v); n++; if(on) won++; else behind.push(m); });
+    Object.keys(Q).forEach(function(m){ if(!(Q[m]>0)) return; pN++; if(lgPaceOn_(E[d+'|'+mn+'|'+m]||{}, Q[m])) pOn++; else if(behind.indexOf(m)===-1) behind.push(m); });
+    if(n || pN) rows.push({ dept:d, min:mn, won:won, n:n, pOn:pOn, pN:pN, behind:behind, rate:(won+pOn)/(n+pN) });
+  }); });
+  rows.sort(function(a,b){ return (b.rate-a.rate) || ((b.won+b.pOn)-(a.won+a.pOn)) || String(t(a.min)).localeCompare(String(t(b.min))); });
+  return rows;
+}
+function lmLeagueHtml_(){
+  var rows=lgRows_(S.me.campus), deps=getDepartments(S.me.campus), all=0;
+  Object.keys(deps).filter(function(d){ return d!==BL_DEPT; }).forEach(function(d){ all+=Object.keys(deps[d]).length; });
+  var h='<div class="card lmLeague" id="lmLeague"><div class="goalCardTitle">🏆 '+esc(t('The ministries’ league table'))+'</div>'+
+    '<p class="hint" style="margin:2px 0 8px">'+esc(t('Each ministry’s goals hit last week, and its quarter’s goals on pace. The ones near the bottom may need a rock.'))+'</p>';
+  if(!rows.length) return h+'<p class="sub" style="margin:0">'+esc(t('No ministry has set goals yet — each sets them on its Scorecard.'))+'</p></div>';
+  h+='<table class="lgTable"><thead><tr><th scope="col">#</th><th scope="col">'+esc(t('Ministry'))+'</th><th scope="col">'+esc(t('Last week'))+'</th><th scope="col">'+esc(t('Quarter'))+'</th></tr></thead><tbody>'+rows.map(function(r, i){
+    return '<tr data-lgrow="'+esc(r.dept+'|'+r.min)+'" class="'+(r.rate>=0.75 ? 'top' : r.rate<0.5 ? 'low' : '')+'"><td class="lgPos">'+(i===0 ? '🥇' : i===1 ? '🥈' : i===2 ? '🥉' : (i+1))+'</td>'+
+      '<td>'+(MIN_EMOJI[r.min]?MIN_EMOJI[r.min]+' ':'')+esc(t(r.min))+'<small>'+esc(t(r.dept))+'</small></td><td>'+(r.n ? r.won+'/'+r.n : '—')+'</td><td>'+(r.pN ? r.pOn+'/'+r.pN : '—')+'</td></tr>'; }).join('')+'</tbody></table>';
+  if(all>rows.length) h+='<p class="hint" style="margin:6px 0 0">'+esc(gpT('{n} more ministries have no goals yet.',{n:all-rows.length}))+'</p>';
+  return h+'</div>';
 }
 /* leadership's rocks on a campus, by person — the team's first (as the meeting lays them out) */
 function rkLeadGroupsHtml_(campus, edit, which){
@@ -167,11 +264,15 @@ function rocksTabHtml_(sel){
     '<p class="sub" style="margin:0 0 8px">'+esc(t('The few things that must get done this quarter. Slide each one to show how far along it is, and say if it is on track.'))+'</p>'+rkQuarterSegHtml_();
   var earlier=[];
   if(isBL){
-    h+=rkLeadGroupsHtml_(campus, rkCanWrite_(campus, BL_DEPT, ''), which);
-    /* a department's director also carries that department's rocks */
-    var view=S.lwView, od = view ? (view.role==='dept' ? view.key : null) : myOversightDept_();
-    if(od){ h+=rkGroupHtml_({ campus:campus, dept:od, ministry:'', rocks:rocksFor_(campus, od, null, which), edit:rkCanWrite_(campus, od, ''),
-      title:(MIN_EMOJI[od]?MIN_EMOJI[od]+' ':'')+esc(t(od)), where:function(r){ return r.ministry ? t(r.ministry) : ''; }, empty:t('No rocks for this department yet.') }); earlier.push(od); }
+    /* Dec 2026 (Andrew): "rocks — 3-4 quarterly goals per department (not ministry level yet) … rocks change quarterly based on
+       which scoreboard area needs improvement … projects scoped strictly to rocks". Leadership's own, then each department's. */
+    if(!brOn_() && !S.meet && !S.meetLoading && !S.meetErr) setTimeout(function(){ lmLoad_(); }, 0);   // the scorecard and the board, for ideas and projects
+    var left=rkWeeksLeft_();
+    if(which==='now' && left<=3) h+='<button class="card rkPlanNext" id="rkPlanNext">🗓️ <b>'+esc(left<=0 ? gpT('Q{q} ends this week',{q:Q.q}) : gpT('Q{q} ends in {n} weeks',{q:Q.q, n:left}))+'</b> — '+esc(gpT('plan Q{q}’s rocks',{q:rkQ_('next').q}))+' ›</button>';
+    if(which==='next') h+='<p class="hint rkPlanHint">'+esc(t('Planning next quarter: carry over what isn’t finished, and pick each department’s three or four from what is off track on the scorecard.'))+'</p>';
+    h+='<h3 style="margin:10px 0 4px">🧭 '+esc(t('Leadership’s rocks'))+'</h3>'+rkLeadGroupsHtml_(campus, rkCanWrite_(campus, BL_DEPT, ''), which);
+    h+=rkDeptGroupsHtml_(campus, which, {});
+    Object.keys(getDepartments(campus)).forEach(function(d){ if(d!==BL_DEPT) earlier.push(d); });
     earlier.unshift(BL_DEPT);
   } else {
     var canMin=rkCanWrite_(campus, sel.dept, sel.min), canDept=rkCanWrite_(campus, sel.dept, '');
@@ -278,7 +379,7 @@ function rkReportHtml_(campus, year, q){
 }
 
 /* ---------- saving ---------- */
-var RK_ERR={ not_authorized:'Only that team can change its rocks.', too_many:'That’s the most this list can hold.', past:'An earlier quarter’s rocks are kept as they were.', bad_title:'Give it a name first.', not_found:'That rock is no longer there.' };
+var RK_ERR={ dept_full:'Four rocks is the most a department has in a quarter — finish or drop one first.', not_authorized:'Only that team can change its rocks.', too_many:'That’s the most this list can hold.', past:'An earlier quarter’s rocks are kept as they were.', bad_title:'Give it a name first.', not_found:'That rock is no longer there.' };
 function rocksTake_(list){
   if(!Array.isArray(list)) return; S.rocks=list;
   if(S.meet && S.meet.campus) S.meet.rocks=list.filter(function(r){ return r.campus===S.meet.campus && r.dept===BL_DEPT && !r.ministry; });
@@ -301,7 +402,9 @@ function rkFind_(id){ return rocksAll_().filter(function(r){ return r.id===id; }
 function rkAdd_(key){
   var T=rkT_(), p=key.split('|'), title=String(T.d[key]||'').trim(); if(!title){ showMsg(t('Give it a name first.')); return; }
   var Q=rkQ_(T.q);
-  rkCall_('saveRock', { campus:p[0], dept:p[1], ministry:p[2]||'', title:title, owner:(p[0]===GP_ROCK.campus ? !!S.me.gpHome : (S.me.campus===p[0] && p[1]!==BL_DEPT)) ? S.me.id : '', year:Q.year, q:Q.q, status:'on', note:'' }, function(){ T.d[key]=''; });
+  var x={ campus:p[0], dept:p[1], ministry:p[2]||'', title:title, owner:(p[0]===GP_ROCK.campus ? !!S.me.gpHome : (S.me.campus===p[0] && p[1]!==BL_DEPT && S.me.dept===p[1])) ? S.me.id : '', year:Q.year, q:Q.q, status:'on', note:'' };
+  if(T.sug && T.sug[key]) x.scoreId=T.sug[key];
+  rkCall_('saveRock', x, function(){ T.d[key]=''; if(T.sug) delete T.sug[key]; });
 }
 function bindRocks_(){
   var T=rkT_(), each=function(sel, fn){ document.querySelectorAll(sel).forEach(function(b){ b.onclick=function(){ gpTap(); fn(b); }; }); };
@@ -320,11 +423,21 @@ function bindRocks_(){
   var fp=document.querySelector('[data-rkfpct]'); if(fp){ var fpv=fp.parentNode.querySelector('.rkPctVal'), fpg=gpSlideGuard(fp, null, function(){});
     fp.oninput=function(){ if(fpg.scrolling()) return; var v=Number(fp.value)||0; fp.setAttribute('style', ringVars(v)); if(fpv){ fpv.textContent=v+'%'; fpv.style.color=pctColor(v); } if(T.form){ T.form.pct=v; T.form.status=rkPctStatus_(T.form, v); } }; }
   each('[data-rockedit]', function(b){ var r=rkFind_(b.getAttribute('data-rockedit')); if(!r) return;
-    T.form={ id:r.id, title:r.title, owner:r.owner||'', note:r.note||'', status:r.status, pct:rockPctOf_(r), year:r.year, q:r.q, campus:r.campus, dept:r.dept, ministry:r.ministry||'' }; render();
+    T.form={ id:r.id, title:r.title, owner:r.owner||'', note:r.note||'', status:r.status, pct:rockPctOf_(r), year:r.year, q:r.q, campus:r.campus, dept:r.dept, ministry:r.ministry||'', scoreId:r.scoreId||'' }; render();
     var f=document.getElementById('rkForm'); if(f && f.scrollIntoView) f.scrollIntoView({ block:'nearest' }); });
-  document.querySelectorAll('[data-rkf]').forEach(function(el){ el.oninput=function(){ if(T.form) T.form[el.getAttribute('data-rkf')]=el.value; }; });
+  document.querySelectorAll('[data-rkf]').forEach(function(el){ el.oninput=el.onchange=function(){ if(T.form) T.form[el.getAttribute('data-rkf')]=el.value; }; });
   var sv=document.getElementById('rkSave'); if(sv) sv.onclick=function(){ var f=T.form; if(!String(f.title||'').trim()){ showMsg(t('Give it a name first.')); return; }
-    rkCall_('saveRock', { id:f.id, title:f.title, owner:f.owner, year:f.year, q:f.q, status:f.status, note:f.note, pct:f.pct }, function(){ T.form=null; showMsg(t('Saved')); }); };
+    var x={ id:f.id, title:f.title, owner:f.owner, year:f.year, q:f.q, status:f.status, note:f.note, pct:f.pct }; if(f.scoreId!=null) x.scoreId=f.scoreId;
+    rkCall_('saveRock', x, function(){ T.form=null; showMsg(t('Saved')); }); };
+  /* Dec 2026: a rock's projects (the board's cards), carrying a rock into next quarter, ideas from what is off track */
+  each('[data-rkproj]', function(b){ rkOpenProject_(b.getAttribute('data-rkproj'), null); });
+  each('[data-rkprojadd]', function(b){ rkOpenProject_(null, b.getAttribute('data-rkprojadd')); });
+  each('[data-rkcarry]', function(b){ var r=rkFind_(b.getAttribute('data-rkcarry')), N=rkQ_('next'); if(!r) return;
+    var x={ campus:r.campus, dept:r.dept, ministry:r.ministry||'', title:r.title, owner:r.owner||'', year:N.year, q:N.q, status:'on', pct:0, note:r.note||'' }; if(r.scoreId) x.scoreId=r.scoreId;
+    rkCall_('saveRock', x, function(){ showMsg(t('Carried into next quarter')); }); });
+  each('[data-rksug]', function(b){ var p=b.getAttribute('data-rksug').split('§'), key=p[0], sg=(rkSuggest_(key.split('|')[1], key.split('|')[0])||[])[Number(p[1])]; if(!sg) return;
+    T.d[key]=sg.title; T.sug=T.sug||{}; T.sug[key]=sg.scoreId||''; T.deptAdd[key]=true; render(); var i=document.querySelector('[data-rkadd="'+key+'"]'); if(i){ i.focus(); try { i.setSelectionRange(i.value.length, i.value.length); } catch(e){} } });
+  each('#rkPlanNext', function(){ T.q='next'; T.form=null; render(); var el=document.getElementById('rocksTab'); if(el && el.scrollIntoView) el.scrollIntoView({ block:'start' }); });
   var cn=document.getElementById('rkCancel'); if(cn) cn.onclick=function(){ T.form=null; render(); };
   var dl=document.getElementById('rkDel'); if(dl) dl.onclick=function(){ if(!gpAsk_(t('Delete this rock?'))) return; rkCall_('deleteRock', T.form.id, function(){ T.form=null; }); };
   var ac=document.getElementById('rkAdmCampus'); if(ac) ac.onchange=function(){ T.adm={ campus:ac.value, dept:'' }; render(); };

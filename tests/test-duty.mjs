@@ -167,7 +167,7 @@ Object.assign(tripT, { from: addD(W0, 30), to: addD(W0, 40) });   // not here ye
 r = await call('portalSaveTeamMembers', ['lead', '1234', [{ name: '  Member  One ', sex: 'f' }, { name: '' }, 'Plain Name', { name: 'x'.repeat(200), sex: 'zz' }]]);
 ok('the leader keeps the team’s member list: names cleaned, blanks dropped', r.ok && r.application.members.length === 3 && r.application.members[0].name === 'Member One' && r.application.members[1].name === 'Plain Name' && r.application.members[2].name.length === 80 && r.application.members[2].sex === '', JSON.stringify(r.application && r.application.members));
 ok('before the team has arrived, the portal shows no schedules — only that they are not here yet', r.schedules && r.schedules.here === false && !r.schedules.kitchen && !r.schedules.chores, JSON.stringify(r.schedules));
-Object.assign(tripT, tripDates);
+Object.assign(mem.teamTrips.find(t => t.id === 'ta_cd_t'), tripDates);   // the store was written since (saving the members syncs the team): find it again
 r = await call('portalBoot', ['lead', '1234']);
 ok('a team whose dates in Cambodia take in this week sees them, even before it is marked arrived', r.schedules && r.schedules.here === true && !!r.schedules.kitchen);
 mem.candidates[0].stage = 'arrived';

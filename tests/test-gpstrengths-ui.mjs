@@ -80,6 +80,7 @@ async function open(user, opts) {
   await page.waitForSelector('nav.bottom button', { timeout: 15000 });
   await page.click('nav.bottom button[data-tab="week"]');
   await page.waitForTimeout(400);
+  await page.evaluate(() => { S.view = 'aboutme'; render(); });   // personality and strengths sit in ☰ → About me (Dec 2026)
   return { ctx, page };
 }
 
@@ -91,7 +92,8 @@ const pick = i => { const p = G.GP_GSPAIRS[i]; const L = LIKES.includes(p[0]), R
 /* ---------- 1. taking the test ---------- */
 {
   const { ctx, page } = await open('sreilea');
-  ok('My Home offers the free test', /Find your top 5 strengths/.test(await page.$eval('#gsStart', e => e.innerText)));
+  await page.evaluate(() => { S.view = 'aboutme'; render(); });   // ☰ → About me (it left My Home, Dec 2026)
+  ok('About me offers the free test', /Find your top 5 strengths/.test(await page.$eval('#gsStart', e => e.innerText)));
   await page.click('#gsStart'); await page.waitForTimeout(250);
   let txt = await page.$eval('#main', e => e.innerText);
   ok('the start screen says it is YWAM GP\'s own', /YWAM GP’s own free questionnaire/.test(txt));
@@ -111,8 +113,9 @@ const pick = i => { const p = G.GP_GSPAIRS[i]; const L = LIKES.includes(p[0]), R
   /* coming back later: the draft is still there */
   await page.reload({ waitUntil: 'load' });
   await page.waitForSelector('nav.bottom button', { timeout: 15000 });
-  await page.click('nav.bottom button[data-tab="week"]'); await page.waitForTimeout(400);
+  await page.click('nav.bottom button[data-tab="week"]'); await page.waitForTimeout(400); await page.evaluate(() => { S.view = 'aboutme'; render(); });
   const p2 = page;
+  await p2.evaluate(() => { S.view = 'aboutme'; render(); });
   await p2.click('#gsStart'); await p2.waitForTimeout(250);
   ok('coming back offers to carry on', /12 of 102 answered/.test(await p2.$eval('#gsBegin', e => e.innerText)));
   await p2.click('#gsBegin'); await p2.waitForTimeout(250);
@@ -141,7 +144,7 @@ const pick = i => { const p = G.GP_GSPAIRS[i]; const L = LIKES.includes(p[0]), R
   await p2.click('#gsShareOn'); await p2.waitForTimeout(600);
   await p2.click('#gstrBack'); await p2.waitForTimeout(250);
   const chips = await p2.$$eval('#gsSeeMine .sChip', c => c.map(x => x.innerText.replace(/\s+/g, ' ')));
-  ok('My Home shows the five, numbered', chips.length === 5 && /^1 /.test(chips[0]), JSON.stringify(chips));
+  ok('back on About me, the five, numbered', chips.length === 5 && /^1 /.test(chips[0]), JSON.stringify(chips));
   await ctx.close();
 }
 
@@ -191,6 +194,7 @@ const pick = i => { const p = G.GP_GSPAIRS[i]; const L = LIKES.includes(p[0]), R
 /* ---------- 4. in Khmer ---------- */
 {
   const { ctx, page } = await open('mealea', { km: true });
+  await page.evaluate(() => { S.view = 'aboutme'; render(); });   // ☰ → About me (it left My Home, Dec 2026)
   const h = await page.$eval('#sec-strengths', e => e.textContent);
   ok('the card heading follows the language', /[ក-៿]/.test(h), h);
   await ctx.close();

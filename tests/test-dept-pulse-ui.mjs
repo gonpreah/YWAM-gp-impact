@@ -92,7 +92,8 @@ const WK = isoWeek(NOW);
 const row = (id, o) => Object.assign({ campus: 'siemreap', week: WK, year: YR, device: 'tok_' + id, lonely: 2, clarity: 8, porn: 0, oneOnOne: 1,
   exercise: 1, quietTime: 1, debt: 0 }, o || {});
 mem.survey = [row('st1'), row('st2'), row('st3', { clarity: 6 })];
-mem.entries = [{ campus: 'siemreap', dept: 'Community Service', ministry: 'Cafe', metric: 'Cups Sold', week: WK, year: YR, value: 9, updated: '' }];
+/* LTN's numbers in this week (the Cafe until Dec 2026: its numbers count themselves now, so it owes none) */
+mem.entries = [{ campus: 'siemreap', dept: 'Community Service', ministry: 'LTN', metric: 'Salvations', week: WK, year: YR, value: 9, updated: '' }];
 const mon = new Date(NOW + 'T00:00:00Z'); mon.setUTCDate(mon.getUTCDate() - ((mon.getUTCDay() + 6) % 7));
 const dd = n => { const x = new Date(mon); x.setUTCDate(x.getUTCDate() + n); return x.toISOString().slice(0, 10); };
 mem.trips = [{ id: 't1', staffId: 'st1', campus: 'siemreap', from: dd(1), to: dd(2), status: 'approved', reason: 'family' }];
@@ -105,11 +106,11 @@ const tiles = page => page.$$eval('.pulseCard .pulseTile', ts => ts.map(t => t.i
   await toMinistry(page);
   const t = await tiles(page);
   ok('a department leader\'s page leads with the department, six figures, nothing to type', t.length === 6 && !(await page.$('.pulseCard input')), JSON.stringify(t));
-  ok('numbers in on time', /Numbers in 1 \/ 4/.test(t[0]), t[0]);
+  ok('numbers in on time', /Numbers in 1 \/ 3/.test(t[0]), t[0]);
   ok('staff, and who is away', /Staff 3 1 away this week/.test(t[1]) && /Away: Sreilea/.test(await page.$eval('.pulseCard', e => e.innerText)), t[1]);
   ok('the department\'s health score, from three check-ins', /Health \d\.\d 3 of 3 answered/.test(t[2]), t[2]);
   ok('staff debt not entered yet', /Staff debt — not entered yet/.test(t[5]), t[5]);
-  ok('with the ministries\' list under it', /✅ Cafe/.test(await page.$eval('.pulseCard', e => e.innerText)));
+  ok('with the ministries\' list under it', /✅ LTN/.test(await page.$eval('.pulseCard', e => e.innerText)));
   await ctx.close();
 }
 

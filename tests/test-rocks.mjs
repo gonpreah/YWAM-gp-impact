@@ -180,8 +180,26 @@ ok('a new rock for any other quarter is this quarter’s', r.ok && byId(r.rocks,
 mem.rocks.rocks.push({ id: 'rk_hist', campus: 'siemreap', dept: 'Community Service', ministry: 'Cafe', owner: '', year: 2025, q: 2, title: 'History', status: 'done', note: '', by: 'st_c' });
 ok('an earlier quarter’s rock is history: nobody changes or deletes it, an admin included',
   (await call('saveRock', P('cam').concat([{ id: 'rk_hist', title: 'Rewritten', ...Q }]))).err === 'past' && (await call('deleteRock', P('ada').concat(['rk_hist']))).err === 'past' && byId(await rocksOf('cam'), 'rk_hist').title === 'History');
-for (let i = 0; i < 12; i++) r = await call('saveRock', P('lee').concat([{ title: 'Culinary rock ' + i, ...Q, owner: 'st_l' }]));
-ok('ten a person a team a quarter at most', r.err === 'too_many' && (await rocksOf('lee')).filter(x => x.dept === 'Skills Training' && x.owner === 'st_l').length === 10);
+for (let i = 0; i < 12; i++) r = await call('saveRock', P('lee').concat([{ dept: 'Skills Training', ministry: 'Culinary', title: 'Culinary rock ' + i, ...Q, owner: 'st_l' }]));
+ok('ten a person a team a quarter at most', r.err === 'too_many' && (await rocksOf('lee')).filter(x => x.dept === 'Skills Training' && x.ministry === 'Culinary' && x.owner === 'st_l').length === 10);
+/* Dec 2026 (Andrew): "rocks — 3-4 quarterly goals per department (not ministry level yet)". Four of a department's own a quarter,
+   set by the department or by the leadership team; leadership's own are by person and not held to it; ministries' aren't either. */
+{ const mine = (rs) => rs.filter(x => x.campus === 'siemreap' && x.dept === 'Youth Education' && !x.ministry && x.year === Q.year && x.q === Q.q);
+  const have = mine(await rocksOf('dee')).length; let last;
+  for (let i = have; i < 5; i++) last = await call('saveRock', P('dee').concat([{ campus: 'siemreap', dept: 'Youth Education', ministry: '', title: 'YE rock ' + i, ...Q }]));
+  ok('the leadership team sets a department’s rocks — and a fifth in a quarter is refused', last.err === 'dept_full' && last.max === 4 && mine(await rocksOf('dee')).length === 4, JSON.stringify(last));
+  const done = mine(await rocksOf('dee'))[0];
+  ok('… a finished one still counts: four is four', (await call('saveRock', P('dee').concat([{ id: done.id, title: done.title, status: 'done', ...Q }]))).ok === true &&
+    (await call('saveRock', P('dee').concat([{ campus: 'siemreap', dept: 'Youth Education', ministry: '', title: 'One more', ...Q }]))).err === 'dept_full');
+  ok('… next quarter has its own four — a rock carried over is a new one there', (await call('saveRock', P('dee').concat([{ campus: 'siemreap', dept: 'Youth Education', ministry: '', title: done.title, ...NQ }]))).ok === true);
+  ok('… editing one of the four is fine', (await call('saveRock', P('dee').concat([{ id: done.id, title: 'Renamed', ...Q }]))).ok === true);
+  ok('… a ministry’s own rocks aren’t held to it', (await call('saveRock', P('lee').concat([{ dept: 'Youth Education', ministry: 'Kids Club', title: 'Kids rock', ...Q }]))).ok === true);
+  let lr; for (let i = 0; i < 5; i++) lr = await call('saveLeadRock', P('dee').concat([{ title: 'Leadership rock ' + i, owner: '' }]));
+  ok('… nor is leadership’s own (by person, as the meeting lays them out)', lr.ok === true);
+  const sid = await call('saveRock', P('dee').concat([{ id: done.id, title: 'Renamed', scoreId: 'sc_1', ...Q }]));
+  ok('a rock keeps the scorecard number it moves', sid.ok && byId(sid.rocks, done.id).scoreId === 'sc_1' && byId((await call('saveRock', P('dee').concat([{ id: done.id, title: 'Renamed again', ...Q }]))).rocks, done.id).scoreId === 'sc_1');
+  ok('someone outside Campus Leadership can’t set another department’s rocks', (await call('saveRock', P('cam').concat([{ campus: 'siemreap', dept: 'Youth Education', ministry: '', title: 'Not mine', ...NQ }]))).err === 'not_authorized');
+}
 r = await call('saveRock', P('cam').concat([{ title: 'x'.repeat(300), note: 'y'.repeat(3000), ...Q }]));
 ok('a title is cut at 120 and a note at 1200', r.ok && byId(r.rocks, r.saved).title.length === 120 && byId(r.rocks, r.saved).note.length === 1200);
 /* how far along (Nov 2026, Andrew: "slider bars like we have for the health check in") */

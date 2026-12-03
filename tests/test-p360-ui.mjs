@@ -141,7 +141,9 @@ a = await answer('', { board: 'mary' }, { faith: 5, vision: 4, care: 4, comms: 3
 ok('a board member answers from their own board login', p3()[0].answers.length === 3 && p3()[0].done.includes('bd1'));
 {
   const { ctx, page } = await open('cy');
-  ok('My Home tells someone asked that one is waiting', /1 waiting for your feedback/.test(await page.$eval('#p3Tile', (e) => e.innerText)));
+  ok('the bell tells someone asked that one is waiting (About me left My Home, Dec 2026)', await page.evaluate(() => visibleNotifItems_().some(i => /1 waiting for your feedback/.test(i.text))));
+  await page.evaluate(() => { S.view = 'aboutme'; render(); });
+  ok('… and About me says so too', /1 waiting for your feedback/.test(await page.$eval('#p3Tile', (e) => e.innerText)));
   await go(page); await page.click('[data-p3decline]'); await page.waitForTimeout(900);
   ok('… and they can say not this time', !(await page.$('[data-p3answer]')) && (p3()[0].declined || []).includes('st4'));
   await ctx.close();

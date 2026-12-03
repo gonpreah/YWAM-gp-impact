@@ -6,7 +6,7 @@
    (metricGoalNote_ in teams/04-ministry-strengths.js, from sbdGoals_). Scoped to the number's own
    campus and ministry — another campus's goal for the same number must not show. (The file keeps
    its old name; it is the same row of the same form.) */
-import { PUBLIC, CHROMIUM, SCORECARD_FIRST } from './env.mjs';
+import { PUBLIC, CHROMIUM, SCORECARD_FIRST, ALL_NUMBERS } from './env.mjs';
 import { chromium } from 'playwright';
 import http from 'node:http'; import fs from 'node:fs'; import path from 'node:path';
 
@@ -19,13 +19,14 @@ const srv = http.createServer((q, res) => {
 });
 await new Promise(res => srv.listen(4420, res));
 
-const ME = { id: 'st1', name: 'Sokha', username: 'sokha', campus: 'poipet', dept: 'Community Service', ministry: 'Cafe', role: '', photo: '', mentorId: '', isAdmin: false };
+/* (Dec 2026: the Cafe has no Scorecard any more — Skills Training › Admin carries the Cafe's numbers here) */
+const ME = { id: 'st1', name: 'Sokha', username: 'sokha', campus: 'poipet', dept: 'Skills Training', ministry: 'Admin', role: '', photo: '', mentorId: '', isAdmin: false };
 const GOALS = [
-  { campus: 'poipet', dept: 'Community Service', ministry: 'Cafe', hidden: [], custom: [], cadence: {}, goals: { 'Cups Sold': { goal: 150, dir: 'gte' }, 'Weekly Expenses ($)': { goal: 80, dir: 'lte' } } },
+  { campus: 'poipet', dept: 'Skills Training', ministry: 'Admin', hidden: ['Requests Handled','Documents Processed','Visas Processed'], custom: ['Days Open','Cups Sold','Customers Served','Gospel Conversations','Salvations','Weekly Profit ($)','Weekly Expenses ($)','Total in Bank Account ($)'], cadence: {}, goals: { 'Cups Sold': { goal: 150, dir: 'gte' }, 'Weekly Expenses ($)': { goal: 80, dir: 'lte' } } },
   // a different campus, the same department / ministry / number — must NOT show
-  { campus: 'siemreap', dept: 'Community Service', ministry: 'Cafe', hidden: [], custom: [], cadence: {}, goals: { 'Salvations': { goal: 3, dir: 'gte' } } }
+  { campus: 'siemreap', dept: 'Skills Training', ministry: 'Admin', hidden: [], custom: ['Salvations'], cadence: {}, goals: { 'Salvations': { goal: 3, dir: 'gte' } } }
 ];
-const MINISTRY = { ok: true, campus: 'poipet', dept: 'Community Service', ministry: 'Cafe', entries: {}, prev: {}, daily: {}, pins: [] };
+const MINISTRY = { ok: true, campus: 'poipet', dept: 'Skills Training', ministry: 'Admin', entries: {}, prev: {}, daily: {}, pins: [] };
 const BOOT = {
   ok: true, staff: ME, profile: { email: 'x@example.com' }, roster: [ME], logs: [], habits: null,
   mentees: [], mentorRequests: [], goals: [], checkins: [], ministry: MINISTRY,
@@ -46,7 +47,7 @@ await p.route('**/.netlify/functions/api', r => {
   else if (/^getMy/.test(q.fn)) o = { ok: true, logs: [], goals: [], checkins: [], mentees: [], requests: [] };
   r.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(o) });
 });
-await p.addInitScript(SCORECARD_FIRST);   // this test is about the Scorecard: start the visit on it, not on Today
+await p.addInitScript(SCORECARD_FIRST); await p.addInitScript(ALL_NUMBERS);   // this test is about the Scorecard: start the visit on it, not on Today
 await p.addInitScript((u) => { sessionStorage.setItem('gp-lw-tab', 'board'); localStorage.setItem('gp-staff', JSON.stringify({ user: u, pin: '1234' })); }, ME.username);
 await p.goto('http://localhost:4420/teams.html'); await p.waitForSelector('nav.bottom button', { timeout: 15000 });
 await p.waitForTimeout(700);
