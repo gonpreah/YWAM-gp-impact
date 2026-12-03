@@ -34,7 +34,10 @@ const mk = o => Object.assign({ active: true, campus: 'siemreap', role: 'Staff',
 /* the team comes in ~3 weeks, for 11 days; days counted on Cambodia's calendar */
 const day = (n) => new Date(Date.now() + 7 * 3600e3 + n * 864e5).toISOString().slice(0, 10);
 const wd = (iso) => new Date(iso + 'T00:00:00Z').getUTCDay();
-const FROM = day(20), TO = day(30);
+/* the stay starts on a Monday ~3 weeks out, so its first Tuesday comes before its first Thursday whatever today is
+   (from a Wednesday the first Thursday came first and the weekly series, started on the Tuesday, missed it) */
+const plus = (iso, n) => new Date(Date.parse(iso + 'T00:00:00Z') + n * 864e5).toISOString().slice(0, 10);
+const FROM = plus(day(20), (8 - new Date(day(20) + 'T00:00:00Z').getUTCDay()) % 7), TO = plus(FROM, 10);
 const firstOf = (w) => { let d = FROM; while (wd(d) !== w) d = new Date(Date.parse(d + 'T00:00:00Z') + 864e5).toISOString().slice(0, 10); return d; };
 const TUE = firstOf(2), THU = firstOf(4);
 const nextThu = new Date(Date.parse(THU + 'T00:00:00Z') + 7 * 864e5).toISOString().slice(0, 10);

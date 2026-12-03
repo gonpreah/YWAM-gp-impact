@@ -263,6 +263,10 @@ mem.dailyLogs = [{ staffId: 'st5', date: today, habits: { bible: true, prayer: t
   ok('under a test browser without the flag, nothing slides, falls, flies or pops up (other tests are not disturbed)', !(await page.$('#gpBanner')) && !(await page.$('#holDrop')) && !(await page.$('#santaFly')) && !(await page.$('#gameIntro')));
   await ctx.close();
 }
+{ /* Dec 2026, Andrew: "Can you stop the notifications. It's becoming too much" — off for everyone; the bell keeps them */
+  const src = fs.readFileSync(path.join(PUBLIC, 'teams', '19-ux.js'), 'utf8');
+  ok('the slide-down reminders are off for everyone (GP_BANNER_ON=false, and the check reads it)', /var GP_BANNER_ON=false;/.test(src) && /if\(!GP_BANNER_ON && !lsGet\('gp-banner-test'\)\) return false;/.test(src));
+}
 
 /* ---------- 3b. habits marked the next day carry the day streak on (Nov 2026, Andrew) ---------- */
 {

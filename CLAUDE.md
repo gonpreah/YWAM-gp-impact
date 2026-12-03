@@ -3692,6 +3692,11 @@ the phone, and English left in Khmer. What it found, and the rules that came out
   Outside a tap (a server answer coming back — no `window.event`) the browser's own box is still used; so it is under
   a test browser unless `localStorage['gp-ask-test']` is set, because every older test answers those boxes already.
   Three "copy this link" prompts (the clipboard's fallback) are left as they were. Never write a new `confirm(`.
+- **The slide-down reminder is OFF for everyone** (Dec 2026, Andrew: "Can you stop the notifications. It's becoming too
+  much"): `GP_BANNER_ON=false` at the top of the `gpBanner*` code in 19-ux.js — nothing slides down; every item is still in
+  the bell, and phone pushes are unchanged. The code is kept (set it to true to bring it back); tests that set
+  `gp-banner-test` still run it (test-game-ui checks it stays off). So the Tuesday check-in is asked only in the bell and the
+  daily phone reminder. What follows describes it as it was.
 - **The slide-down reminder** (Nov 2026, Andrew: "a small notification slides down from the top like on a smartphone …
   swipe up and it's just in your notification bell … tap it and you can finish that one thing"; `gpBanner*`, end of
   19-ux.js, `#gpBanner`, `#gpBanMsg`, `#gpBanX`): the bell's own items (`visibleNotifItems_`, not `bellOnly`), one at a
@@ -4228,7 +4233,7 @@ use it while it lasts. tests/test-groups-ui.mjs. Khmer §125.
 
 ## The weekly health check-in is on Tuesdays (Nov 2026, Andrew: "every Tuesday during our staff meeting")
 `CHECKIN_DOW` = 2 (02-goals-okrs.js, and api.js for the phone): on a Tuesday, while this week's check-in isn't in, it
-slides down from the top (the slide-down reminder below — My Home's `#tueCheckin` card went, Andrew: "instead of a box
+slides down from the top (no longer: the slide-down is off since Dec 2026 — it is in the bell) (the slide-down reminder below — My Home's `#tueCheckin` card went, Andrew: "instead of a box
 on My Home"); its "Answer it" (`data-gohealth="open"`) opens this week's form —
 every `[data-gohealth]` handler takes `open`; the bell's nudge starts on Tuesday (it was Friday), worded for the
 staff meeting on the day itself; the Health tab says when it's done (`#checkinTueHint`); the daily phone reminder
