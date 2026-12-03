@@ -3855,6 +3855,9 @@ hub's text moves); `public/worship-shim.js` hands it `GP_CLAUDE.use('db'|'user')
   daily reminder of everyone on next week's team (the week's team, its worship leader, an event that week — by id, else
   their name in the slot), "Next week on the worship team: Keys, …" (`whubWeekAhead_` / `whubRolesFor_`, `PUSH_TEXT.wsWeek`).
   Worship-only accounts can't turn reminders on yet (no Profile page). tests/test-reminders.mjs §4b.
+- **The chord editor's bar never covers the chart** (Dec 2026): inside My Ministry the hub's header is hidden, so the build sets
+  `.edbar` (and the chart / preview bars, the plan's side list) to stick at the top of what is on screen (`--vt`), on a solid
+  background — it used to keep the hidden header's 60px and drop onto the chart.
 - **No Availability on Requests** (Dec 2026): the build drops the hub's Availability fold and its "Get ready" step; approved
   leave from the app still stops a request.
 - Never commit the team's songs, charts or lyrics (public repo): the preview's copy lives in `previews/` (git-ignored).

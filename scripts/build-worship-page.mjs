@@ -78,6 +78,11 @@ html.gpEmbed #savecue{bottom:calc(100% - var(--vt,0px) - var(--vh,100%) + 18px)!
 html.gpEmbed .pop{max-height:calc(var(--vh,100vh) * .75)}
 @media(max-width:700px){html.gpEmbed .pop{top:calc(var(--vt,0px) + 80px)!important}html.gpEmbed .bellpanel{top:calc(var(--vt,0px) + 66px)!important}}
 html.gpEmbed .bellpanel{max-height:min(calc(var(--vh,100vh) * .7),520px)}
+/* inside My Ministry the hub's header is hidden (gpAppTabs), so nothing sticks below where it was: the chord editor's bar
+   (Cancel · Chords · Text · Save chart) sits at the top of what is on screen, on a solid background, and never on the chart (Dec 2026) */
+html.gpAppTabs.gpEmbed .edbar{top:var(--vt,0px)!important;background:var(--bg)!important;margin:0 0 12px!important;border-bottom:1px solid var(--bd)}
+html.gpAppTabs.gpEmbed .chbar,html.gpAppTabs.gpEmbed .pvroot:not(.pvfull) .pvbar{top:var(--vt,0px)!important}
+@media(min-width:901px){html.gpAppTabs.gpEmbed .plside,html.gpAppTabs.gpEmbed .plin{top:calc(var(--vt,0px) + 12px)!important}}
 </style>`;
   h = h.replace(/<head>([\s\S]*?)<style>/, (m, pre) => '<head>' + pre + head + '\n<style>');
   h = h.replace('</style></head>', '</style>\n' + over + '</head>');
