@@ -190,6 +190,10 @@ function bindUx_(){ bindFind_(); bindQuickApps_(); if(typeof gameIntroMaybe_==='
    with one action (Answer it, Enter them, Open) that action, exactly as the bell's button does it; with two (Approve /
    Deny, Accept / Pick another time) or none, the bell opens so the person chooses there. Not for guests, students, the
    board, a preview or the GP Tasks app, and not under a test browser unless localStorage 'gp-banner-test' is set. */
+/* Turned off for everyone (Dec 2026, Andrew: "Can you stop the notifications. It's becoming too much"): nothing slides
+   down; every item is still in the bell. The code is kept — set this to true to bring it back. Tests that set
+   'gp-banner-test' still run it. */
+var GP_BANNER_ON=false;
 var GP_BANNER_FIRST_MS=4000, GP_BANNER_GAP_MS=60000, GP_BANNER_SHOW_MS=9000;
 var _gpBan={ timer:0, hide:0, last:0, cur:null };
 function gpBannerOn_(){
@@ -198,6 +202,7 @@ function gpBannerOn_(){
   if(S.awaiting || S.worshipOnly || (typeof setupWanted_==='function' && setupWanted_())) return false;   // the setup steps, the waiting page, a Worship-only account
   if(typeof gpTasksApp_==='function' && gpTasksApp_()) return false;
   if(navigator.webdriver && !lsGet('gp-banner-test')) return false;
+  if(!GP_BANNER_ON && !lsGet('gp-banner-test')) return false;
   return true;
 }
 /* each item slides down ONCE (Dec 2026 — it was once a day, so an old leave approval came down again every day): its
