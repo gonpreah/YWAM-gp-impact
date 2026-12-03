@@ -19,6 +19,7 @@
    readJSON/writeJSON now keep a per-request scope so a request reads its own
    writes. This file is what stops that being quietly removed, and what catches
    a NEW handler written in the old shape. */
+import { weekOf } from './clock.mjs';
 import { REPO, tmpDir } from './env.mjs';
 import fs from 'node:fs';
 import crypto from 'node:crypto';
@@ -67,10 +68,8 @@ const call = async (fn, args) => {
   const r = await api.default({ method: 'POST', json: async () => ({ fn, args }), headers: new Map() }, {});
   return { status: r.status, body: await r.json().catch(() => null) };
 };
-const YEAR = new Date().getFullYear();
-const WK = (() => { const d = new Date(), j = new Date(YEAR, 0, 1);
-  const m = new Date(YEAR, 0, 1 - ((j.getDay() + 6) % 7));
-  return Math.max(1, Math.min(52, Math.floor((d - m) / (7 * 86400000)) + 1)); })();
+const YEAR = new Date().getFullYear();   // annual goals go by the calendar year
+const WK = weekOf(new Date());   // the app's week (clock.mjs): on 28–31 Dec it is next year's week 1
 const TODAY = new Date().toLocaleDateString('en-CA');
 
 let pass = 0, fail = 0;

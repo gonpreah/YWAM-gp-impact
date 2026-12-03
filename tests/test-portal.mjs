@@ -7,6 +7,8 @@
    a stage move by staff shows up on the applicant's timeline; the CRM's
    own edits keep the portal's fields. All fixtures are fake people. */
 import { REPO, tmpDir } from './env.mjs';
+import { pinNodeClock } from './clock.mjs';
+pinNodeClock('2026-11-20T10:00:00+07:00');   // one fixed scenario: its fixtures assume a day well inside a year (Q4) — not 28 Dec – 3 Jan
 import fs from 'node:fs';
 import crypto from 'node:crypto';
 

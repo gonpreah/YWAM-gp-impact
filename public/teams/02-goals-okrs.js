@@ -1121,15 +1121,16 @@ function notifItems_(){
     }
   }
   /* This week's goals not set yet (Nov 2026, Andrew: "don't forget your goals") — dated this week's Monday, so a
-     Clear holds for the week and it comes back next Monday while they are still not set. */
-  if(S.me && !S.student){
+     Clear holds for the week and it comes back next Monday while they are still not set.
+     Off since Dec 2026 with the reading nudges (GP_BELL_NUDGES, below): the bell keeps work that is waiting. */
+  if(S.me && !S.student && GP_BELL_NUDGES){
     var sgwk=thisWeek(), sgrec=goalsForWeek(sgwk);
     if(!(sgrec && (sgrec.items||[]).some(function(i){ return i && i.text; }))){
       items.push({ when:isoDateOf_(new Date(weekBounds_(sgwk).from)), text:t('Don’t forget to set your three goals for this week'),
         actions:'<button class="linkbtn" style="width:auto;margin:0;padding:6px 10px" data-jumpgoals="1">'+esc(t('Set them'))+'</button>' });
     }
   }
-  /* this month's book now and then, and a teammate's recommendation (18-library-plus.js) */
+  /* this month's book now and then (off with GP_BELL_NUDGES), and a teammate's recommendation (18-library-plus.js) */
   if(S.me && !S.student && typeof libNudgeItems_==='function') libNudgeItems_().forEach(function(it){ items.push(it); });
   if(S.me && typeof p3NotifItems_==='function') p3NotifItems_().forEach(function(it){ items.push(it); });
   /* the campus's fast: the day's focus for those who joined, an invitation for the rest (25-intercession.js) */
@@ -1283,6 +1284,10 @@ function clearNotifications(){
    every Tuesday during our staff meeting") ----
    CHECKIN_DOW (0 Sunday … 6 Saturday; api.js has its own for the phone reminder): the bell's nudge starts that
    day — on the day itself as the slide-down reminder (19-ux.js) — while this week's isn't in, and the Health tab says when it is done (#checkinTueHint). Any day still works. */
+/* Reminders that are only nudges — set this week's goals, this month's book, pick up the book you were in — stay out
+   of the bell (Dec 2026, Andrew: "Can you stop the notifications. It's becoming too much"). The bell keeps what is
+   waiting on someone: check-ins, numbers, requests, leave, 1-on-1s, a book a teammate recommended. True brings them back. */
+var GP_BELL_NUDGES=false;
 var CHECKIN_DOW=2;
 function checkinDayOf_(wk){ var d=new Date(weekBounds_(wk).from); d.setDate(d.getDate()+((CHECKIN_DOW+6)%7)); return d; }
 function checkinIsToday_(){ return new Date().getDay()===CHECKIN_DOW; }

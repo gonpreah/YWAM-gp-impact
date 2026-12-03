@@ -3,6 +3,8 @@
    the day and no survey row, however many days are logged; a row the old roll-up
    wrote is left exactly as it was; the weekly check-in still writes its row and
    replaces an old rolled-up one for that week; the day's answer carries no week. */
+import { weekYearOf, pinNodeClock } from './clock.mjs';
+pinNodeClock('2026-11-20T10:00:00+07:00');   // one fixed scenario: its fixtures assume a day well inside a year (Q4) — not 28 Dec – 3 Jan
 import { REPO, tmpDir } from './env.mjs';
 import fs from 'node:fs';
 import crypto from 'node:crypto';
@@ -28,7 +30,7 @@ const api = await import(TMP + '/api.js');
 const mem = blobs.__mem;
 const mkHash = (pin, salt) => crypto.createHash('sha256').update(salt + ':' + String(pin), 'utf8').digest('hex');
 mem.staff = [{ id: 'st1', name: 'Sokha', username: 'sokha', campus: 'poipet', dept: 'Community Service', ministry: 'Cafe', active: true, surveyToken: 'tok1', pinSalt: 'st1', pinHash: mkHash('1234', 'st1') }];
-const Y = new Date().getUTCFullYear();
+const Y = weekYearOf(new Date());   // the week's year: 28–31 Dec are next year's week 1
 mem.survey = [{ campus: 'poipet', week: 20, year: Y, device: 'tok1', clarity: 6, lonely: 3, days: 4 }];   // written by the old roll-up
 async function call(fn, args) {
   const res = await api.default({ method: 'POST', json: async () => ({ fn, args }), headers: new Map() }, {});

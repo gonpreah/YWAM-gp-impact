@@ -3,6 +3,7 @@
    never read or written; only the made-up person can be signed in; nothing outside the everyday reads and writes
    (accounts, admin, HR, QuickBooks, Google, Anthropic) runs; and a "save" never outlives its request. */
 import { REPO, tmpDir } from './env.mjs';
+import { weekOf } from './clock.mjs';   // in week 1 (28 Dec – 3 Jan) Dara has one week of check-ins, not six
 import fs from 'node:fs';
 import crypto from 'node:crypto';
 
@@ -37,7 +38,7 @@ blobs.touched.length = 0;
 
 const b = await call('demoCall', ['getMyBoot', ['demo', '0000']]);
 ok('the preview boots as the made-up person — not the real account that happens to share the username', b.ok && b.staff.name === 'Dara Sok' && !b.staff.isAdmin, b.staff && b.staff.name);
-ok('… with a made-up team, goals, check-ins and the base’s numbers', b.roster.length >= 10 && b.goals.length >= 1 && b.checkins.length > 5 && !!b.base);
+ok('… with a made-up team, goals, check-ins and the base’s numbers', b.roster.length >= 10 && b.goals.length >= 1 && b.checkins.length >= Math.min(6, weekOf(new Date())) && !!b.base, JSON.stringify({ r: b.roster.length, g: b.goals.length, c: b.checkins.length, base: !!b.base }));
 ok('… and none of the real data: no real person, no real number', !/Real Person|real@e\.com/.test(JSON.stringify(b)) && !/"value":777/.test(JSON.stringify(b)));
 ok('the real store is not touched at all', blobs.touched.length === 0, JSON.stringify(blobs.touched));
 const other = await call('demoCall', ['getMyBoot', ['demo-grace', '0000']]);

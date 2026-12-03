@@ -41,6 +41,41 @@ export async function pinClock(p, now) {
     window.Date = Shifted;
   }, now.getTime());
 }
+/* pinNodeClock(iso) — the same shift for the test's own Node process (the server code a server test imports runs in it).
+   For a test whose fixtures are one fixed scenario on the calendar, e.g. the quarter the app moved to rocks in: without
+   it, the test starts failing on the real date once that quarter is over. Call it before importing api.js. */
+export function pinNodeClock(iso) {
+  const Real = globalThis.Date, offset = new Real(iso).getTime() - Real.now();
+  function Shifted(...a) {
+    if (!new.target) return new Real(Real.now() + offset).toString();
+    return a.length ? new Real(...a) : new Real(Real.now() + offset);
+  }
+  Shifted.prototype = Real.prototype;
+  Object.setPrototypeOf(Shifted, Real);
+  Shifted.now = () => Real.now() + offset;
+  Shifted.parse = Real.parse; Shifted.UTC = Real.UTC;
+  globalThis.Date = Shifted;
+}
+/* pinAll(iso) — pinNodeClock, and every browser this process launches reads the same moment: each new context (and
+   browser.newPage's own) gets pinClock's script. For a browser test whose fixtures are one fixed scenario (dates written
+   in, "last night", "this week"). Call it at the top, before the fixtures are built and before launching. */
+export async function pinAll(iso) {
+  pinNodeClock(iso);
+  const target = new Date().getTime();
+  const pw = await import('playwright');
+  const ch = pw.chromium || (pw.default && pw.default.chromium);
+  if (!ch || ch.__gpPinned) return;
+  ch.__gpPinned = true;
+  const launch = ch.launch.bind(ch);
+  ch.launch = async (...a) => {
+    const b = await launch(...a);
+    const nc = b.newContext.bind(b), np = b.newPage.bind(b);
+    b.newContext = async (...x) => { const c = await nc(...x); await pinClock(c, new Date()); return c; };
+    b.newPage = async (...x) => { const p = await np(...x); await pinClock(p.context(), new Date()); return p; };
+    return b;
+  };
+  return target;
+}
 const monW1Of = (y) => { const jan1 = new Date(y, 0, 1); return new Date(y, 0, 1 - ((jan1.getDay() + 6) % 7)); };
 export function weekYearOf(d) {
   const y = d.getFullYear();

@@ -3697,6 +3697,10 @@ the phone, and English left in Khmer. What it found, and the rules that came out
   the bell, and phone pushes are unchanged. The code is kept (set it to true to bring it back); tests that set
   `gp-banner-test` still run it (test-game-ui checks it stays off). So the Tuesday check-in is asked only in the bell and the
   daily phone reminder. What follows describes it as it was.
+- **The bell keeps what is waiting, not nudges** (Dec 2026, the same request): `GP_BELL_NUDGES=false` (02-goals-okrs.js) leaves
+  out "Don't forget to set your three goals", this month's book and "Pick up where you left off" (`libNudgeItems_`). A book a
+  teammate recommended stays, as do check-ins, numbers, requests, leave and 1-on-1s. True brings them back
+  (test-library-club-ui, test-game-ui turn it on to test them).
 - **The slide-down reminder** (Nov 2026, Andrew: "a small notification slides down from the top like on a smartphone …
   swipe up and it's just in your notification bell … tap it and you can finish that one thing"; `gpBanner*`, end of
   19-ux.js, `#gpBanner`, `#gpBanMsg`, `#gpBanX`): the bell's own items (`visibleNotifItems_`, not `bellOnly`), one at a
@@ -3775,6 +3779,10 @@ no extra call on open. `getGame(user, pin, campus)` reads the other campus on de
   Not under a test browser unless `gp-hol-test` is set (`S.holMs` / `S.holFallMs` set the timing).
   The page can't claim a point. **The weekly health check-in gives none, on purpose** — its rows are anonymous and a
   point would say who answered; the page says so. Don't add it.
+- **Calmer since Dec 2026** (Andrew: "It's becoming too much"): on each phone Santa flies at most `SANTA_DAY_FLIGHTS` (2) a
+  day, `SANTA_DAY_GAP_MS` (3 h) apart, and at most `HOL_DAY_DROPS` (3) snowflakes / candy canes fall a day, an hour apart
+  (`flyOk_` / `flyMark_`, `gp-fly-day`; skipped under a test browser unless `gp-fly-cap-test`). The server's catch caps are
+  unchanged. What follows says "every 3–6 minutes" — that is now only within those limits.
 - **Santa** (Nov 2026, Uriah: "a little Santa Claus that flies around the screen every time you open the app … click on
   him, you get … points"; then "make him fly pretty regularly"; end of 20-game.js, `santa*`): in the holiday season (the
   board's `santa: {left}`) Santa and two reindeer fly across the screen (`#santaFly`, `.santaFly`, either way, `.ltr`)
@@ -5168,6 +5176,15 @@ now)` before the first goto (time is shifted, not frozen). Count quarters the ap
 `testNow()` and is checked at the edges with `GP_TEST_NOW=YYYY-MM-DD node tests/<file>`.
 A fixture that pairs a year with a week takes it from `weekYearOf(now)`, not
 `getFullYear()`: on 30 December 2026 `weekOf` is 1 and the year is 2027.
+**Checked over the year end (Dec 2026)**: the whole suite was run with the clock moved to 27 and 29 December 2026 and
+2 January 2027 (Node and every browser page shifted by a `--require` preload). Two app fixes came of it: a row with no
+`year` and no date now counts in the week year when `GP_LEGACY_YEAR` is unset (`legacyYear_` → `thisWeekYear_()`; it was
+the calendar year, so on 28–31 Dec those rows dropped out of every read), and the preview's made-up numbers and
+check-ins include this week (`demoData_`; in week 1 it had none). Everything else was tests: ones counting weeks or years
+by the calendar now use clock.mjs's `weekOf` / `weekYearOf`; ones that are one fixed scenario (dates written in, Q4 2026,
+"last night") are pinned — `pinNodeClock(iso)` for a server test (before api.js is imported), `await pinAll(iso)` for a
+browser test (the test and every browser page it opens) — to 20 Nov 2026, so they pass on any real date. A test that sets
+the page's clock itself (`page.clock`, e.g. test-backup-ui) must not also use pinAll.
 - **Structure: the next quarter can be saved early** (`nextQuarter_`, `structIsNext_`, `structIsLive_` in teams.html): it shows the live chart like the current quarter, with "Save Q{n} {year} structure early" for admins, so the base can set up a quarter while planning it a couple of weeks ahead. Q4's next is Q1 of next year (the year picker then offers next year). The server already took any quarter from an admin.
 - **Structure: staff who are students for a quarter** (`saveStructurePlan`, blob `structurePlans`, one row per campus / year / quarter: `students: {staffId: 'dts'|'dbs'|'bcs'|'sms'}`): set by an admin from Structure on the current or next quarter ("🎓 Students in Q4 2026"), for that quarter only — profiles are untouched. The chart moves them out of their ministry into a "Students this quarter" box by school; `saveStructure` writes `student` onto each snapshot person, and changing the plan updates a snapshot already saved. `getStructure` answers with `plan`. Portal applicant accounts are never on the chart: `saveStructure` skips them and `structPeopleOnly_` drops them from snapshots saved before that rule.
 - *(Nov 2026: now "Leadership's rocks" — `leadershipRocksHtml_`, `#leadRocks`, `[data-leadrocks="<campus>"]` — and "Every department's rocks" for admins, `rkAdminHtml_`.)*

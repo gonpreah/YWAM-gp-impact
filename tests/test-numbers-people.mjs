@@ -7,6 +7,8 @@
    whether the viewer may change them, and who last entered each week; and that
    the boot carries what the reminders need — whose numbers are due and whether
    they are in, and a department overseer's done / not done list. */
+import { weekYearOf, pinNodeClock } from './clock.mjs';
+pinNodeClock('2026-11-20T10:00:00+07:00');   // one fixed scenario: its fixtures assume a day well inside a year (Q4) — not 28 Dec – 3 Jan
 import { REPO, tmpDir } from './env.mjs';
 import fs from 'node:fs';
 import crypto from 'node:crypto';
@@ -143,7 +145,7 @@ const set = (u, dept, min, p) => call('setNumbersPeople', [u, '1234', dept, min,
   // rows written under the old department read as the new one — nothing in the store is rewritten
   mem.staff.push(mk({ id: 'st7', name: 'Legacy Pray', username: 'legacy', email: 'l@e.com', ministry: 'Intercession' }));   // dept: Community Service, as stored
   mem.numbersPeople['siemreap|Community Service|Intercession'] = { main: 'st7', backup: '' };
-  mem.entries.push({ campus: 'siemreap', dept: 'Community Service', ministry: 'Intercession', metric: 'Prayer Hours Covered', week: WK, year: new Date().getFullYear(), value: 7, updated: '' });
+  mem.entries.push({ campus: 'siemreap', dept: 'Community Service', ministry: 'Intercession', metric: 'Prayer Hours Covered', week: WK, year: weekYearOf(new Date()), value: 7, updated: '' });
   const b = await call('getMyBoot', ['legacy', '1234']);
   ok('a staff row stored under Community Service / Intercession reads as Youth Education', b.ok && b.staff.dept === 'Youth Education' && b.staff.ministry === 'Intercession', b.staff && b.staff.dept);
   const d = b.numbers.duty.find(x => x.ministry === 'Intercession');

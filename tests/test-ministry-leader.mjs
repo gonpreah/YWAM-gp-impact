@@ -13,6 +13,7 @@
      the daily rows behind them, and any key result pointing at it. The name
      is the join key, so a rename that only changed the list would orphan
      the ministry's own history. */
+import { weekYearOf } from './clock.mjs';
 import { REPO, tmpDir } from './env.mjs';
 import fs from 'node:fs';
 import crypto from 'node:crypto';
@@ -95,9 +96,9 @@ ok('logging the numbers is still open to every member', r.body.ok === true, JSON
 
 console.log('\n=== renaming a custom metric moves its history ===');
 mem.entries = [
-  { campus: 'poipet', dept: 'Community Service', ministry: 'Cafe', metric: 'Latte Art Score (1-10)', week: 20, year: new Date().getUTCFullYear(), value: 7 },
-  { campus: 'poipet', dept: 'Community Service', ministry: 'Cafe', metric: 'Cups Sold', week: 20, year: new Date().getUTCFullYear(), value: 40 },
-  { campus: 'siemreap', dept: 'Community Service', ministry: 'Cafe', metric: 'Latte Art Score (1-10)', week: 20, year: new Date().getUTCFullYear(), value: 3 },
+  { campus: 'poipet', dept: 'Community Service', ministry: 'Cafe', metric: 'Latte Art Score (1-10)', week: 20, year: weekYearOf(new Date()), value: 7 },
+  { campus: 'poipet', dept: 'Community Service', ministry: 'Cafe', metric: 'Cups Sold', week: 20, year: weekYearOf(new Date()), value: 40 },
+  { campus: 'siemreap', dept: 'Community Service', ministry: 'Cafe', metric: 'Latte Art Score (1-10)', week: 20, year: weekYearOf(new Date()), value: 3 },
 ];
 mem.kpiDaily = [{ campus: 'poipet', dept: 'Community Service', ministry: 'Cafe', metric: 'Latte Art Score (1-10)', date: '2026-05-12', week: 20, value: 7 }];
 // the okrs blob is one row per key result, as saveObjective writes it

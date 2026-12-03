@@ -250,7 +250,7 @@ function libNudgeItems_(){
   var out=[]; if(typeof libOn_!=='function' || !libOn_()) return out;
   var read=libRead_(), m=S.lib.month;
   var btn=function(id){ return '<button class="linkbtn" style="width:auto;margin:0;padding:6px 10px" data-libgo="'+esc(id)+'">'+esc(t('Read it'))+'</button>'; };
-  var day=libNudgeDay_(), last=libLast_();
+  var day=(typeof GP_BELL_NUDGES==='undefined' || GP_BELL_NUDGES) && libNudgeDay_(), last=libLast_();   // off since Dec 2026 (02-goals-okrs.js)
   if(m && m.bookId && m.title && !read[m.bookId] && day)
     out.push({ when:todayStr(), text:'📚 '+gpT('This month’s book: {title} — a ten-minute read',{title:m.title}), actions:btn(m.bookId) });
   /* the book they were in — now and then, not a fixture on My Home (Nov 2026, Andrew) */

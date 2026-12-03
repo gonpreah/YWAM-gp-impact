@@ -135,7 +135,7 @@ function yearForWeek_(week) {
 
 function legacyYear_() {
   const n = finiteNum_(process.env.GP_LEGACY_YEAR, YEAR_MIN, YEAR_MAX);
-  return n == null ? currentYear_() : n;
+  return n == null ? thisWeekYear_() : n;   // the week year, as reads default to: on 28–31 Dec it is next year (Dec 2026)
 }
 
 /* The year a request is asking about. Absent or junk means "this year" — the week
@@ -18487,10 +18487,12 @@ function demoData_() {
     ['poipet', 'Community Service', 'GP Education', 'Students Enrolled', 45, 48], ['poipet', 'Leadership Development', 'DTS', 'Salvations', 0, 2],
     ['poipet', 'Youth Education', 'YDC', 'Youth Enrolled', 25, 30], ['poipet', 'Campus Leadership', 'Campus Director', 'Total Staff', 22, 22]
   ];
-  for (let w = 1; w < wk; w++) plan.forEach(function (p) { entries.push({ campus: p[0], dept: p[1], ministry: p[2], metric: p[3], week: w, year: yr, value: between(p[4], p[5]), updated: now }); });
+  /* up to this week, this week included: in week 1 of a year (28 Dec – 3 Jan) the weeks before would be none at all, and
+     the preview looked empty (Dec 2026) */
+  for (let w = 1; w <= wk; w++) plan.forEach(function (p) { entries.push({ campus: p[0], dept: p[1], ministry: p[2], metric: p[3], week: w, year: yr, value: between(p[4], p[5]), updated: now }); });
   /* the weekly health check-ins: anonymous rows, as always */
   const survey = [];
-  for (let w = 1; w < wk; w++) staff.forEach(function (s, i) {
+  for (let w = 1; w <= wk; w++) staff.forEach(function (s, i) {
     if (rnd() < 0.2 && s.username !== DEMO_USER) return;
     survey.push({ campus: s.campus, week: w, year: yr, device: s.surveyToken, source: 'weekly', days: 7, updated: now,
       lonely: between(2, 5), clarity: between(6, 9), growth: between(6, 9), porn: 0, oneOnOne: rnd() < 0.6 ? 1 : 0, exercise: rnd() < 0.7 ? 1 : 0,
