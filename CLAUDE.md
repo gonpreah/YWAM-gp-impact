@@ -5176,6 +5176,15 @@ now)` before the first goto (time is shifted, not frozen). Count quarters the ap
 `testNow()` and is checked at the edges with `GP_TEST_NOW=YYYY-MM-DD node tests/<file>`.
 A fixture that pairs a year with a week takes it from `weekYearOf(now)`, not
 `getFullYear()`: on 30 December 2026 `weekOf` is 1 and the year is 2027.
+**Checked over the year end (Dec 2026)**: the whole suite was run with the clock moved to 27 and 29 December 2026 and
+2 January 2027 (Node and every browser page shifted by a `--require` preload). Two app fixes came of it: a row with no
+`year` and no date now counts in the week year when `GP_LEGACY_YEAR` is unset (`legacyYear_` → `thisWeekYear_()`; it was
+the calendar year, so on 28–31 Dec those rows dropped out of every read), and the preview's made-up numbers and
+check-ins include this week (`demoData_`; in week 1 it had none). Everything else was tests: ones counting weeks or years
+by the calendar now use clock.mjs's `weekOf` / `weekYearOf`; ones that are one fixed scenario (dates written in, Q4 2026,
+"last night") are pinned — `pinNodeClock(iso)` for a server test (before api.js is imported), `await pinAll(iso)` for a
+browser test (the test and every browser page it opens) — to 20 Nov 2026, so they pass on any real date. A test that sets
+the page's clock itself (`page.clock`, e.g. test-backup-ui) must not also use pinAll.
 - **Structure: the next quarter can be saved early** (`nextQuarter_`, `structIsNext_`, `structIsLive_` in teams.html): it shows the live chart like the current quarter, with "Save Q{n} {year} structure early" for admins, so the base can set up a quarter while planning it a couple of weeks ahead. Q4's next is Q1 of next year (the year picker then offers next year). The server already took any quarter from an admin.
 - **Structure: staff who are students for a quarter** (`saveStructurePlan`, blob `structurePlans`, one row per campus / year / quarter: `students: {staffId: 'dts'|'dbs'|'bcs'|'sms'}`): set by an admin from Structure on the current or next quarter ("🎓 Students in Q4 2026"), for that quarter only — profiles are untouched. The chart moves them out of their ministry into a "Students this quarter" box by school; `saveStructure` writes `student` onto each snapshot person, and changing the plan updates a snapshot already saved. `getStructure` answers with `plan`. Portal applicant accounts are never on the chart: `saveStructure` skips them and `structPeopleOnly_` drops them from snapshots saved before that rule.
 - *(Nov 2026: now "Leadership's rocks" — `leadershipRocksHtml_`, `#leadRocks`, `[data-leadrocks="<campus>"]` — and "Every department's rocks" for admins, `rkAdminHtml_`.)*

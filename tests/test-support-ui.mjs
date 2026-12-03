@@ -10,6 +10,8 @@ import fs from 'node:fs';
 import path from 'node:path';
 import crypto from 'node:crypto';
 import { makePdf, supportTracker, SUP_OUT } from './fin-fixtures.mjs';
+import { pinAll } from './clock.mjs';
+await pinAll('2026-11-20T10:00:00+07:00');   // one fixed scenario: dates written into its fixtures, and weeks counted its own way
 
 const TMP = tmpDir('sup-ui');
 const OUT = tmpDir('sup-ui-out');

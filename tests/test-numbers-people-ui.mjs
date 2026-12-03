@@ -11,6 +11,8 @@ import http from 'node:http';
 import fs from 'node:fs';
 import path from 'node:path';
 import crypto from 'node:crypto';
+import { pinAll } from './clock.mjs';
+await pinAll('2026-11-20T10:00:00+07:00');   // one fixed scenario: dates written into its fixtures, and weeks counted its own way
 
 const TMP = tmpDir('numbers-people-ui');
 fs.mkdirSync(TMP + '/node_modules/@netlify/blobs', { recursive: true });
