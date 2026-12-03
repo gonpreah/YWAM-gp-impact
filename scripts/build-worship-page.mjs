@@ -78,6 +78,11 @@ html.gpEmbed #savecue{bottom:calc(100% - var(--vt,0px) - var(--vh,100%) + 18px)!
 html.gpEmbed .pop{max-height:calc(var(--vh,100vh) * .75)}
 @media(max-width:700px){html.gpEmbed .pop{top:calc(var(--vt,0px) + 80px)!important}html.gpEmbed .bellpanel{top:calc(var(--vt,0px) + 66px)!important}}
 html.gpEmbed .bellpanel{max-height:min(calc(var(--vh,100vh) * .7),520px)}
+/* inside My Ministry the hub's header is hidden (gpAppTabs), so nothing sticks below where it was: the chord editor's bar
+   (Cancel · Chords · Text · Save chart) sits at the top of what is on screen, on a solid background, and never on the chart (Dec 2026) */
+html.gpAppTabs.gpEmbed .edbar{top:var(--vt,0px)!important;background:var(--bg)!important;margin:0 0 12px!important;border-bottom:1px solid var(--bd)}
+html.gpAppTabs.gpEmbed .chbar,html.gpAppTabs.gpEmbed .pvroot:not(.pvfull) .pvbar{top:var(--vt,0px)!important}
+@media(min-width:901px){html.gpAppTabs.gpEmbed .plside,html.gpAppTabs.gpEmbed .plin{top:calc(var(--vt,0px) + 12px)!important}}
 </style>`;
   h = h.replace(/<head>([\s\S]*?)<style>/, (m, pre) => '<head>' + pre + head + '\n<style>');
   h = h.replace('</style></head>', '</style>\n' + over + '</head>');
@@ -90,9 +95,9 @@ html.gpEmbed .bellpanel{max-height:min(calc(var(--vh,100vh) * .7),520px)}
      (availability, what they play) is in the avatar menu. */
   const swap = (from, to) => { if (h.indexOf(from) === -1) throw new Error('worship hub: not found: ' + from.slice(0, 60)); h = h.split(from).join(to); };
   swap("const it=[['home','Home'],['plans','Plans'],['songs','Songs'],...(A()?[['people','People']]:[]),['signup',me?'Me':'Sign up']];",
-    "const it=[['plans','Plans'],['songs','Songs'],...(A()?[['review','Admin']]:[]),...(me&&pend()?[['signup','Requests']]:[])];");
+    "const it=[['plans','Plans'],['songs','Songs'],...(A()?[['review','Admin']]:[]),...(me?[['signup','Requests']]:[])];");
   swap("$('nav').innerHTML=[['home','Home'],['plans','Plans'],['songs','Songs'],...(A()?[['people','People']]:[]),['signup',me?'My page'+(pend()?' ('+pend()+')':''):'Sign up'],]",
-    "$('nav').innerHTML=gpNavPost([['plans','Plans'],['songs','Songs'],...(A()?[['review','Admin']]:[]),...(me&&pend()?[['signup','Requests ('+pend()+')']]:[])])");
+    "$('nav').innerHTML=gpNavPost([['plans','Plans'],['songs','Songs'],...(A()?[['review','Admin']]:[]),...(me?[['signup','Requests'+(pend()?' ('+pend()+')':'')]]:[])])");
   swap("go('home');\n(async", "go('plans');\n(async");
   // no ⚙ Services and roles on Plans (Dec 2026, asked for): the recurring services and the roles stay as they are set
   swap(`<button class="btn sm" onclick="planView='setup';svcSub='';render();window.scrollTo(0,0)">⚙ Services and roles</button>`, '');
@@ -159,6 +164,10 @@ go('plans');
   /* Month review (Nov 2026): for Worship's leaders, a tab after Songs — for a month, who is off and when (approved time off
      from the app, days marked unavailable) and how many times each person is scheduled: the week's team on each service
      day (a day's own swap counts for that day), the week's worship leader, and events. */
+  /* No availability on Requests (Dec 2026): the app's own leave is the one place for time away — approved leave is
+     still laid over each profile by worship-shim.js and still stops a request. */
+  swap("+rq.wait+pl.up+availFold()+rq.later", "+rq.wait+pl.up+rq.later");
+  swap(",['Check your availability',Object.keys(mm.unavail||{}).length>0||seenFlag('avail'),\"availOpen=true;go('signup')\"]", "");
   swap("page=='signup'?signup():", "page=='signup'?signup():page=='review'&&A()?gpReview():");
   swap("go('plans');\n(async", `/* Inside the app's My Ministry (&apptabs=1, Dec 2026) the app draws these pages as its own tabs: tell it which there are and
    where we are, and go where its tab says (35-worshiphub.js) */

@@ -1326,6 +1326,11 @@ html.gpEmbed #savecue{bottom:calc(100% - var(--vt,0px) - var(--vh,100%) + 18px)!
 html.gpEmbed .pop{max-height:calc(var(--vh,100vh) * .75)}
 @media(max-width:700px){html.gpEmbed .pop{top:calc(var(--vt,0px) + 80px)!important}html.gpEmbed .bellpanel{top:calc(var(--vt,0px) + 66px)!important}}
 html.gpEmbed .bellpanel{max-height:min(calc(var(--vh,100vh) * .7),520px)}
+/* inside My Ministry the hub's header is hidden (gpAppTabs), so nothing sticks below where it was: the chord editor's bar
+   (Cancel · Chords · Text · Save chart) sits at the top of what is on screen, on a solid background, and never on the chart (Dec 2026) */
+html.gpAppTabs.gpEmbed .edbar{top:var(--vt,0px)!important;background:var(--bg)!important;margin:0 0 12px!important;border-bottom:1px solid var(--bd)}
+html.gpAppTabs.gpEmbed .chbar,html.gpAppTabs.gpEmbed .pvroot:not(.pvfull) .pvbar{top:var(--vt,0px)!important}
+@media(min-width:901px){html.gpAppTabs.gpEmbed .plside,html.gpAppTabs.gpEmbed .plin{top:calc(var(--vt,0px) + 12px)!important}}
 </style></head><body>
 <header><div class="logo" id="lg" onclick="gpLogo()"></div><nav id="nav"></nav><div class="row" id="who"></div></header>
 <main id="view"></main>
@@ -1479,7 +1484,7 @@ function save(){
 }
 const IC={home:'<path d="M3 11l9-8 9 8v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/>',plans:'<path d="M4 6h16v14H4zM4 10h16M8 3v4M16 3v4"/>',songs:'<path d="M9 18V5l11-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="17" cy="16" r="3"/>',schedule:'<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',signup:'<circle cx="12" cy="8" r="4"/><path d="M4 21c0-4.4 3.6-7 8-7s8 2.6 8 7"/>',people:'<circle cx="9" cy="8" r="3.5"/><path d="M2 20c0-3.6 3-6 7-6s7 2.4 7 6M17 5a3.5 3.5 0 0 1 0 7M22 20c0-2.8-1.8-4.8-4.5-5.6"/>'};
 function bnav(){
-  const it=[['plans','Plans'],['songs','Songs'],...(A()?[['review','Admin']]:[]),...(me&&pend()?[['signup','Requests']]:[])];
+  const it=[['plans','Plans'],['songs','Songs'],...(A()?[['review','Admin']]:[]),...(me?[['signup','Requests']]:[])];
   $('bnav').innerHTML=it.map(([k,n])=>`<a class="${page==k?'on':''}" onclick="go('${k}')"><svg viewBox="0 0 24 24">${IC[k]}</svg><span>${n}</span>${k=='signup'&&pend()?'<i class="dot"></i>':''}</a>`).join('');
 }
 function cue(state){
@@ -1588,7 +1593,7 @@ function render(){
   weCache.clear();histC=null;
   $('lg').innerHTML='YWAM <b>'+((window.GP_WS&&GP_WS.me()&&GP_WS.me().campus=='poipet')?'POIPET':'SIEM REAP')+'</b><small>Worship</small>';
   bnav();
-  $('nav').innerHTML=gpNavPost([['plans','Plans'],['songs','Songs'],...(A()?[['review','Admin']]:[]),...(me&&pend()?[['signup','Requests ('+pend()+')']]:[])]).map(([k,n])=>`<a class="${page==k?'on':''} ${k=='signup'?'cta':''}" onclick="go('${k}')">${n}</a>`).join('');
+  $('nav').innerHTML=gpNavPost([['plans','Plans'],['songs','Songs'],...(A()?[['review','Admin']]:[]),...(me?[['signup','Requests'+(pend()?' ('+pend()+')':'')]]:[])]).map(([k,n])=>`<a class="${page==k?'on':''} ${k=='signup'?'cta':''}" onclick="go('${k}')">${n}</a>`).join('');
   $('who').innerHTML=`<button class="btn lgsw" style="padding:4px 12px" onclick="setLang('${lang=='km'?'en':'km'}')" title="${lang=='km'?'Switch to English':'ប្តូរទៅភាសាខ្មែរ'}" aria-label="Language" data-notr>${lang=='km'?'English':'ខ្មែរ'}</button>`+bellHtml()+(me?`<span class="uwrap"><button type="button" class="avbtn" onclick="toggleMenu(event)" aria-haspopup="menu" aria-expanded="${menuOpen}" title="${esc(me.name||'')}" aria-label="Menu">${avatar(me,32)}</button>${menuOpen?menuHtml():''}</span>`:'');
   $('view').innerHTML=viewBar()+(page=='home'?home():page=='plans'?plans():page=='songs'?songs():page=='chart'?chartView():page=='signup'?signup():page=='review'&&A()?gpReview():page=='people'&&A()?peopleView():home());
   trDom(document.body);a11yPass();paintSheet();
@@ -1656,7 +1661,7 @@ function chkCard(title,steps,key){
 }
 function readyCard(){
   if(!uid||!me||tipHidden('ready'))return '';
-  const mm=norm(me),steps=[['Fill in your profile',!!(mm.name&&mm.main),"openProfile()"],['Check your availability',Object.keys(mm.unavail||{}).length>0||seenFlag('avail'),"availOpen=true;go('signup')"],['Answer your requests',pendMine().length==0,"go('signup')"]];
+  const mm=norm(me),steps=[['Fill in your profile',!!(mm.name&&mm.main),"openProfile()"],['Answer your requests',pendMine().length==0,"go('signup')"]];
   return steps.every(x=>x[1])?'':chkCard('Get ready',steps,'ready');
 }
 function setupCard(){
@@ -2136,7 +2141,7 @@ function availFold(){
 function myPage(){
   const m=norm(me),rq=reqParts(),pl=myPlans(m);
   return `<div class="sec row mph" style="gap:14px;flex-wrap:nowrap">${avatar(m,56)}<div style="flex:1;min-width:0"><div class="tag" style="margin:0 0 4px">My page · ${esc(m.main)}</div><h2>${esc(m.name)}</h2></div><button class="btn sm" style="flex:none" onclick="openProfile()">✎ Edit profile</button></div>`
-  +rq.wait+pl.up+availFold()+rq.later+pl.past+pl.help;
+  +rq.wait+pl.up+rq.later+pl.past+pl.help;
 }
 const myDates=()=>{if(!me)return [];const {mine,st}=myEntries(norm(me)),t=ymd(new Date());return [...new Set(mine.filter(x=>!x.ev&&!(x.k>=t&&x.roles.length&&x.roles.every(r=>(st[wkKey(x.k)+'|'+r]||st[x.k+'|'+r])=='declined'))).map(x=>x.k))].sort()};
 const planTarget=()=>{if(A())return nextPlanDay();const md=myDates(),t=ymd(new Date());return md.find(k=>k>=t)||md[md.length-1]||nextPlanDay()};
@@ -3674,7 +3679,7 @@ function gpSeries(date,repeat,until){
   for(let k=addD(date,repeat=='2week'?14:7);k<=end&&out.length<60;k=addD(k,repeat=='2week'?14:7))out.push(k);
   return out}
 /* Inside the app's My Ministry (&apptabs=1, Dec 2026) the app draws these pages as its own tabs: tell it which there are and
-   where we are, and go where its tab says (24-worship.js) */
+   where we are, and go where its tab says (35-worshiphub.js) */
 if(/[?&]apptabs=1/.test(location.search))document.documentElement.classList.add('gpAppTabs');
 let gpNavLast='';
 function gpNavPost(items){try{if(parent!==window){const pg=page=='chart'?'songs':page,m=JSON.stringify([items.map(x=>[x[0],x[0]=='signup'?pend():0]),pg]);if(m!==gpNavLast){gpNavLast=m;parent.postMessage({gpWs:'nav',items:JSON.parse(m)[0],page:pg},'*')}}}catch(e){}return items}

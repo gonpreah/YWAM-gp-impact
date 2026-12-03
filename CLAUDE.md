@@ -4066,8 +4066,8 @@ The worship team's own app (Worship Hub, a claude.ai artifact app) is My Ministr
 `S.worship` is set null in applyBoot). **public/worship.html is built, never edited**: `node scripts/build-worship-page.mjs`
 writes it from `docs/drafts/worship-hub.html` (the hub's own source) through string patches (`swap`, which throws when the
 hub's text moves); `public/worship-shim.js` hands it `GP_CLAUDE.use('db'|'user')`, a store kept on our server.
-- **Tabs**: Plans · Songs · Admin (Worship's leaders; the hub's Month review page) · Requests (n) while someone waits on an
-  answer — the hub's own pages (`whTabs_`, keys `whplans`/`whsongs`/`whreview`/`whsignup`, not mmSimple_). The hub sits in ONE
+- **Tabs**: Plans · Songs · Admin (Worship's leaders; the hub's Month review page) · Requests (always; "(n)" while
+  something waits on an answer) — the hub's own pages (`whTabs_`, keys `whplans`/`whsongs`/`whreview`/`whsignup`, not mmSimple_). The hub sits in ONE
   iframe laid over `#wsHubSlot` and never reloads on a redraw; inside the app (`&apptabs=1`) its own header is hidden.
   The two talk by postMessage (`'*'`, each side checks `e.source`): the hub says its pages and where it is (`{gpWs:'nav'}`) and
   its height (`{gpWs:'h'}`); the app says where to go (`{gpWs:'go'}`) and which part of the frame is on screen
@@ -4083,6 +4083,15 @@ hub's text moves); `public/worship-shim.js` hands it `GP_CLAUDE.use('db'|'user')
 - **Worship-only accounts** (`worshipOnly` on the staff record, from a worship invite or an admin's tick): `isApplicant_` is
   true for them (off every staff list), `verifyStaff_` lets them reach only `WORSHIP_ONLY_FNS`; the page is the hub, the
   language and Log out (`wsOnlyHtml_`), the hub's own links shown.
+- **Thursday reminder for next week** (Dec 2026): on Thursdays `runReminders` reads each campus's plan book and adds, to the
+  daily reminder of everyone on next week's team (the week's team, its worship leader, an event that week — by id, else
+  their name in the slot), "Next week on the worship team: Keys, …" (`whubWeekAhead_` / `whubRolesFor_`, `PUSH_TEXT.wsWeek`).
+  Worship-only accounts can't turn reminders on yet (no Profile page). tests/test-reminders.mjs §4b.
+- **The chord editor's bar never covers the chart** (Dec 2026): inside My Ministry the hub's header is hidden, so the build sets
+  `.edbar` (and the chart / preview bars, the plan's side list) to stick at the top of what is on screen (`--vt`), on a solid
+  background — it used to keep the hidden header's 60px and drop onto the chart.
+- **No Availability on Requests** (Dec 2026): the build drops the hub's Availability fold and its "Get ready" step; approved
+  leave from the app still stops a request.
 - Never commit the team's songs, charts or lyrics (public repo): the preview's copy lives in `previews/` (git-ignored).
 - tests/test-worship-hub.mjs (server). Khmer: docs/khmer-needed.md §169, §170.
 

@@ -146,6 +146,20 @@ sent = [];
 await api.runReminders(new Date('2026-10-20T02:00:00Z'));   // Tuesday 09:00: Kanha's day and week are in; Uriah: 1-on-1s only on Mondays, admin off, daily off
 ok('nothing to say, nothing sent — and each kind can be switched off, 1-on-1 reminders wait for Monday', sent.length === 0, sent.length);
 
+/* ---------- 4b. Thursdays: next week's worship team (Worship Hub, Dec 2026) ---------- */
+mem['whub:siemreap:app/state'] = { json: JSON.stringify({ instruments: ['Keys', 'Vocals', 'Drums'],
+  teams: { '2026-10-26': { slots: { Keys: 'Kanha Lim', 'Vocals 2': 'Someone Else', Drums: 'Dara' }, ids: { Keys: 'st2' } } },
+  leaderIds: { '2026-10-26': 'st2' },
+  events: [{ id: 'e1', date: '2026-10-30', title: 'Night of worship', slots: { Vocals: 'kanha lim' }, ids: {} }] }) };
+sent = [];
+await api.runReminders(new Date('2026-10-21T02:00:00Z'));   // Wednesday 09:00: not the day
+ok('Wednesday: no worship line', sent.every((x) => !/worship team/.test(decrypt(k, x.opts.body).body)));
+sent = [];
+await api.runReminders(new Date('2026-10-22T02:00:00Z'));   // Thursday 09:00
+const kThu = sent.find((x) => x.url === k.sub.endpoint), kThuB = kThu ? decrypt(k, kThu.opts.body).body : '';
+ok('Thursday: Kanha hears her roles next week — leader, Keys (by id), Vocals at the event (by name)', /Next week on the worship team: Worship leader, Keys, Vocals/.test(kThuB), kThuB.replace(/\n/g, ' / '));
+delete mem['whub:siemreap:app/state'];
+
 /* ---------- 5. a phone that's gone ---------- */
 await call('savePushPrefs', ['kanha', '1234', { hour: 10 }]);
 mem.dailyLogs = [];
