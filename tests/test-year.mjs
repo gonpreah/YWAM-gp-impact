@@ -8,6 +8,7 @@
    that matter most here are the ones about legacy rows still reading correctly. */
 /* Paths and the browser binary come from tests/env.mjs so this runs from a clone
    rather than from one machine's scratch directory. */
+import { weekYearOf } from './clock.mjs';
 import { REPO, tmpDir } from './env.mjs';
 import fs from 'node:fs';
 import crypto from 'node:crypto';
@@ -36,7 +37,7 @@ process.env.GP_LEGACY_YEAR = '2024';     // so "inferred" is distinguishable fro
 const blobs = await import(TMP + '/node_modules/@netlify/blobs/index.js');
 const api = await import(TMP + '/api.js');
 const mem = blobs.__mem;
-const NOW = new Date().getUTCFullYear();
+const NOW = weekYearOf(new Date());   // the week's year, as the app counts: 28–31 Dec 2026 are 2027's week 1
 const mkHash = (pin, salt) => crypto.createHash('sha256').update(salt + ':' + String(pin), 'utf8').digest('hex');
 
 const ME = {

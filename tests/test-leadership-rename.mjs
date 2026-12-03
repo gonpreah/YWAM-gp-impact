@@ -12,6 +12,7 @@
    that every right keyed on the department (admin approval, overseeing a
    department's ministries, campus leadership editing a metric list) still
    works for those accounts. */
+import { weekYearOf } from './clock.mjs';
 import { REPO, tmpDir } from './env.mjs';
 import fs from 'node:fs';
 import crypto from 'node:crypto';
@@ -41,7 +42,7 @@ const blobs = await import(TMP + '/node_modules/@netlify/blobs/index.js');
 const api = await import(TMP + '/api.js');
 const mem = blobs.__mem;
 const mkHash = (pin, salt) => crypto.createHash('sha256').update(salt + ':' + String(pin), 'utf8').digest('hex');
-const YR = new Date().getUTCFullYear();
+const YR = weekYearOf(new Date());   // the week's year: 28–31 Dec are next year's week 1
 
 // Everything under the OLD names, as the live store has it.
 const DIRECTOR = { id: 'st_dir', name: 'Uriah', username: 'uriah', campus: 'poipet', dept: 'Base Leadership',
