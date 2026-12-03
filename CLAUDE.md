@@ -5448,6 +5448,26 @@ Claude build out tasks and calendar dates in line with our verbal processing."
   for the SDK written into the test's own node_modules — no test calls Anthropic. Khmer: docs/khmer-needed.md §113.
   sw.js SHELL v26.
 
+## The morning brain dump (end of teams/21-voice.js, Dec 2026, Uriah)
+"Brain dump every morning … tell you the things I need to get done … automatically assign to-do lists and to focus today …
+create kind of a day thing" — tried in GP Tasks first, to move to the main page later.
+- **The Inbox leads with 🧠 Brain dump** (`gvDumpBtnHtml_`, `#gvDump`; the Inbox has no microphone fab — other lists keep
+  `#gvOpen`). It opens the same sheet as Talk it through, which now asks how the week is going too.
+- **`voiceTasks` sends the person's open tasks** (`<open>`, O1…: their Inbox, what they were given, unassigned ones they
+  made; ≤40, titles and due dates) so nothing is made twice, and asks for three more things (`VOICE_SCHEMA`): `focus` (≤3
+  codes, T = new task by its place, O = open task — `voiceClean_(…, open)` turns them into `{n}` / `{id}`), `plan` (the
+  day in order, `{time, text}`, ≤8, `cleanDayPlanRows_`) and `reflect` (one line back about how they said they are).
+- **The review**: the line back (`#gvReflect`), "☀️ Focus today" (`gvFocusHtml_`, `#gvDay`: ☆ on each new task
+  `[data-gvstar]`, the open ones it picked with ✕ `[data-gvoldrm]`, three at most) and "🗓 Your day" (`#gvPlan`,
+  `[data-gvplanrm]`). Add saves the tasks one by one as before, then `saveDayPlan` with the starred tasks' new ids.
+- **`saveDayPlan(user, pin, {focus, plan, reflect} | null)`**: the person's own record, `dayPlan` = {date (today,
+  Cambodia), focus (task ids they can see, ≤3), plan, reflect, at}; empty or null clears it. `getGpTasks` answers
+  `dayPlan` only on its day (`dayPlanOf_`). In DEMO_WRITES.
+- **The ☀️ Today card** (`gvTodayHtml_`, `#gvToday`, above the Inbox): the focus tasks as rows (tick them there), "n of m
+  done", the plan, the line, **Clear** (`#gvTodayClear`). Tasks with a day and time show on the GP Calendar as always;
+  nothing is written to Google Calendar.
+- tests/test-voice-tasks.mjs, test-voice-tasks-ui.mjs. Khmer §182.
+
 ## GP Tasks — an app of its own (tasks.html, Nov 2026, Andrew)
 "A separate app for our tasks and calendar … like a separate download for it but it's synced and linked to
 the main app." An installable web app, like the portal — not an App Store app.

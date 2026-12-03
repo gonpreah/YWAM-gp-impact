@@ -4484,7 +4484,7 @@ details.tdAlso[open] > summary::after { content:'▾'; }
 .socN{font-weight:700;font-size:20px;font-variant-numeric:tabular-nums}
 .socErr{color:var(--warm)}
 /* Profile & settings: where you serve, to read (Nov 2026 — set by an admin or the quarter's structure) */
-.profPlace { margin:12px 0 4px; padding:10px 12px; border:1px solid var(--border); border-radius:12px; background:var(--paper2, var(--surface)); }
+.profPlace { margin:12px 0 4px; padding:10px 12px; border:1px solid var(--border); border-radius:12px; background:var(--surface); }
 .profPlaceRow { display:flex; justify-content:space-between; gap:12px; padding:4px 0; font-size:14px; }
 .profPlaceRow .profPlaceK { color:var(--muted); }
 .profPlaceRow b { text-align:right; min-width:0; overflow-wrap:anywhere; }
@@ -4975,3 +4975,21 @@ button.kfPill:not(:disabled) { cursor:pointer; }
 .scbEmpty .btn { margin:2px 0 0; }
 .cafeGoalsLine.none .scbMiniMore { flex:1 1 auto; text-align:left; }
 .mmPlanWhat { margin:0 0 10px; line-height:1.5; }
+/* the morning brain dump (21-voice.js) */
+.gvDump { display:flex; align-items:center; gap:12px; width:100%; text-align:left; margin:8px 0 10px; padding:14px; border-radius:18px; border:1.5px solid var(--accent); background:var(--surface); color:var(--ink); font:inherit; cursor:pointer; }
+.gvDump b { display:block; font-size:17px; color:var(--accent); }
+.gvDump small { display:block; color:var(--muted); font-size:13px; line-height:1.35; margin-top:2px; }
+.gvDumpIc { font-size:28px; line-height:1; }
+.gvToday { margin:0 0 12px; padding:12px; border-radius:16px; border:1px solid var(--line); background:var(--surface); }
+.gvTodayHead { display:flex; align-items:center; gap:8px; margin-bottom:6px; }
+.gvTodayHead b { flex:1; }
+.gvReflect { margin:4px 0 8px; font-size:14px; line-height:1.4; }
+.gvDay { margin:0 0 12px; padding:10px 12px; border-radius:14px; background:var(--surface); border:1px dashed var(--line); }
+.gvOld { display:flex; align-items:center; gap:8px; margin-top:6px; }
+.gvOld span { flex:1; min-width:0; }
+.gvPlan { margin-top:8px; display:flex; flex-direction:column; gap:4px; }
+.gvPlanRow { display:flex; gap:10px; align-items:baseline; font-size:14px; }
+.gvPlanRow > span:nth-child(2) { flex:1; min-width:0; }
+.gvPlanTime { min-width:44px; font-variant-numeric:tabular-nums; color:var(--muted); font-weight:700; }
+.gvStar { flex:none; width:32px; height:32px; border-radius:10px; border:1px solid var(--line); background:none; color:var(--muted); font-size:18px; line-height:1; cursor:pointer; }
+.gvStar.on { color:var(--amberDeep, var(--amber)); border-color:var(--amber); }
