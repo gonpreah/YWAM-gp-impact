@@ -4975,3 +4975,27 @@ button.kfPill:not(:disabled) { cursor:pointer; }
 .scbEmpty .btn { margin:2px 0 0; }
 .cafeGoalsLine.none .scbMiniMore { flex:1 1 auto; text-align:left; }
 .mmPlanWhat { margin:0 0 10px; line-height:1.5; }
+
+/* ==================== Rotas: Community Night, Friday staff development (teams/37-rota.js) ==================== */
+.rotaDate.off { opacity:.7; }
+.rotaHead { width:100%; display:flex; justify-content:space-between; align-items:baseline; gap:10px; border:0; background:none; color:var(--ink); font:inherit; padding:0; text-align:left; cursor:pointer; }
+.rotaHead b { font-size:17px; }
+.rotaGaps { color:var(--amberDeep); font-size:13px; font-weight:700; white-space:nowrap; }
+.rotaFull { color:var(--good); font-size:13px; font-weight:700; white-space:nowrap; }
+.rotaOff { color:var(--muted); font-size:13px; }
+.rotaTopic { margin-top:6px; font-weight:600; overflow-wrap:anywhere; }
+.rotaRoles { display:grid; grid-template-columns:repeat(auto-fill, minmax(140px, 1fr)); gap:6px 12px; margin-top:8px; }
+.rotaRole { display:grid; min-width:0; }
+.rotaRole small { color:var(--muted); font-size:12px; }
+.rotaRole span { overflow-wrap:anywhere; }
+.rotaRole .rotaNeed { color:var(--amberDeep); font-weight:700; }
+.rotaForm { margin-top:10px; border-top:1px solid var(--line); padding-top:6px; }
+.rotaForm input[type=text], .rotaForm textarea, .rotaForm select { width:100%; box-sizing:border-box; min-width:0; }
+.rotaPick { margin-top:4px; }
+.rotaChips { display:flex; flex-wrap:wrap; gap:6px; margin:2px 0 6px; }
+.rotaChip { display:inline-flex; align-items:center; gap:4px; background:var(--accentSoft); border:1px solid var(--accent); border-radius:999px; padding:4px 4px 4px 10px; font-size:14px; }
+.rotaChip button { border:0; background:none; color:var(--ink); font-size:16px; line-height:1; cursor:pointer; padding:2px 6px; }
+.rotaAddRow { display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1fr) auto; gap:6px; }
+.rotaAddRow .btn { margin:0; width:auto; padding:9px 12px; }
+@media (max-width:420px) { .rotaAddRow { grid-template-columns:minmax(0,1fr) auto; } .rotaAddRow select { grid-column:1 / -1; } }
+.rotaQuarter textarea, .rotaQuarter input { width:100%; box-sizing:border-box; }

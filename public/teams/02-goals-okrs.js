@@ -1135,6 +1135,7 @@ function notifItems_(){
   /* the campus's fast: the day's focus for those who joined, an invitation for the rest (25-intercession.js) */
   if(S.me && !S.student && typeof pipNotifItems_==='function') pipNotifItems_().forEach(function(it){ items.push(it); });   // my improvement plan: read it, rate myself (33-pip.js)
   if(S.me && !S.student && typeof fastNotifItems_==='function') fastNotifItems_().forEach(function(it){ items.push(it); });
+  if(S.me && !S.student && typeof rotaNotifItems_==='function') rotaNotifItems_().forEach(function(it){ items.push(it); });   // a rota date I'm on (37-rota.js)
   if(S.me && !S.student && typeof sbNotifItems_==='function') sbNotifItems_().forEach(function(it){ items.push(it); });
   if(S.me && !S.student && typeof qrNotifItems_==='function') qrNotifItems_().forEach(function(it){ items.push(it); });   // write the quarter's story (29-report.js)
   /* End of the week, goals not all the way there — used to be a big banner
