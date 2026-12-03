@@ -125,7 +125,7 @@ const main = (page) => page.$eval('#main', (e) => e.innerText);
 {
   const { ctx, page } = await open('ian');
   await page.evaluate(() => { S.view = 'ministry'; S.mmTab = 'ministry'; render(); }); await page.waitForTimeout(800);
-  ok('the International Campus Director has a Staff development tab', !!(await page.$('[data-lwtab="sdev"]')));
+  ok('the International Campus Director has a Fridays (staff development) tab', !!(await page.$('[data-lwtab="sdev"]')));
   await page.click('[data-lwtab="sdev"]'); await page.waitForSelector('#rotaPage', { timeout: 8000 });
   let txt = await main(page);
   ok('… the quarter\'s Fridays, the theme, and who leads with the topic', /Character/.test(await page.$eval('#rotaQTheme', (e) => e.value)) && /Nara National/.test(txt) && /Leading from rest/.test(txt));
@@ -144,7 +144,7 @@ const main = (page) => page.$eval('#main', (e) => e.innerText);
 {
   const { ctx, page } = await open('lida');
   await page.evaluate(() => { S.view = 'ministry'; S.mmTab = 'ministry'; render(); }); await page.waitForTimeout(800);
-  ok('the Leadership Development director has a Community Night tab, and no Staff development', !!(await page.$('[data-lwtab="cnrota"]')) && !(await page.$('[data-lwtab="sdev"]')));
+  ok('the Leadership Development director has a Rota (Community Night) tab, and no Fridays', !!(await page.$('[data-lwtab="cnrota"]')) && !(await page.$('[data-lwtab="sdev"]')));
   await ctx.close();
 }
 {

@@ -992,12 +992,12 @@ leadership development because it's an evangelistic ministry … and then the Fr
 and the national campus director's job … pick the Friday morning staff development plan for the quarter … pick the person, pick the
 topics."
 - **🌙 Community Night rota** (`cn`): a tool on Leadership Development › Community Night and › Evangelism (`cnrota` in `mmTabsFor_`,
-  `MM_SHELL_KEYS`, `MM_TOOL_INFO`), a **Community Night** tab on the Leadership Development director's leadership row (added to the
+  `MM_SHELL_KEYS`, `MM_TOOL_INFO`), a **Rota** tab (Community Night) on the Leadership Development director's leadership row (added to the
   `dept` role's tabs for that department only), and ☰ → Operations → **Community Night rota** for everyone to read (`MENU_WHO.cnrota`).
   Jobs by default: Kids ministry, Welcome team, Worship team, MC, Speaker; Fridays 18:30 — the day, time and jobs can be changed
   (`#rotaSet`, ≤10 jobs). The page shows the next eight nights; each date: who does each job (people from the campus, or a typed
   name), a theme, a note, or "No Community Night this week".
-- **📚 Friday staff development** (`sd`): a **Staff development** tab (`sdev`) on the International and National Campus Directors'
+- **📚 Friday staff development** (`sd`): a **Fridays** tab (`sdev`; seven tabs lay out two rows of four, `.lwSeg4`) on the International and National Campus Directors'
   rows (`LW_ROLES.icd/ncd.tabs`): Q-this and Q-next chips, the quarter's theme and plan (`#rotaQuarter`), and each Friday of the
   quarter with who leads, a translator and the topic.
 - **One page** (`rotaHtml_(kind, embed)` / `bindRota_`, `#rotaPage[data-rotakind]`, a date `[data-rotadate]` / `[data-rotaopen]`, its

@@ -775,6 +775,7 @@ body.libReading nav.bottom { display:none; } body.libReading { overflow:hidden; 
 /* Campus Leadership's six tabs, every one in sight (Nov 2026, Andrew: "too much going on" — the last was cut off and
    had to be scrolled to): two rows of three on a phone, one row from 700px */
 .mmTabs.lwSeg { display:grid; grid-template-columns:repeat(3, minmax(0,1fr)); gap:2px 4px; width:100%; overflow:visible; }
+.mmTabs.lwSeg.lwSeg4 { grid-template-columns:repeat(4, minmax(0,1fr)); }
 .mmTabs.lwSeg .gtTab { white-space:nowrap; text-align:center; justify-content:center; overflow:hidden; text-overflow:ellipsis; min-width:0; }
 @media (min-width:700px) { .mmTabs.lwSeg { display:flex; } .mmTabs.lwSeg .gtTab { flex:1 1 0; } }
 /* the tab's content: sections under hairlines, not boxes — the cards keep their padding rhythm, lose their frames */

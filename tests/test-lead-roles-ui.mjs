@@ -98,7 +98,7 @@ const firstKinds = async (p) => { await p.click('[data-lwtab="week"]'); await p.
   const { ctx, page } = await open('icd');
   ok('International Campus Director: opens on Overview', (await tabOn(page)) === 'base');
   ok('… “Vision, partners and new bases”', /Vision, partners and new bases/.test(await focus(page)));
-  ok('… Overview, Meeting, Staff development (Dec 2026, Uriah: the Friday plan is the Campus Directors\' job), Rocks, My week, Structure, Finances', (await tabs(page)).join() === 'base,board,sdev,okrs,week,struct,money', (await tabs(page)).join());
+  ok('… Overview, Meeting, Fridays (Dec 2026, Uriah: the Friday staff development plan is the Campus Directors\' job), Rocks, My week, Structure, Finances', (await tabs(page)).join() === 'base,board,sdev,okrs,week,struct,money', (await tabs(page)).join());
   const tl = await tiles(page);
   ok('… partners to reach, base plants, money ahead, clear leaders', tl.length === 4 && /Partners to reach/.test(tl[0]) && /Base Plants in Planning/.test(tl[1]) && /Money ahead/.test(tl[2]) && /Clear leaders/.test(tl[3]), tl.join(' | '));
   const nums = await page.$$eval('.lbGlance .mmTile:not(.lbNav) .mmTileNum', (e) => e.map((x) => x.textContent));

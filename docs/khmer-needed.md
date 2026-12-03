@@ -8282,3 +8282,4 @@ teams/37-rota.js: the jobs at Community Night (kids ministry, welcome team, wors
 - Leads
 - Kids ministry, welcome team, worship team, MC and speaker
 - Every staff member (Community Night, Evangelism and the Leadership Development director fill it in)
+- Fridays (the Campus Directors' staff development tab)
