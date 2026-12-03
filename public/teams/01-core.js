@@ -1410,6 +1410,9 @@ function renderNotifPanel(){
 }
 /* Who else has each ☰ item — a small line under it, for admins only (Nov 2026, Andrew: "I don't know what is something that
    admin can see and what are things that students can see … leadership … normal staff"). Keep it in step with renderMenu. */
+/* ☰ → Prayer is OFF (Dec 2026, Uriah: "get rid of the prayer thingy … don't even know how we would use it"): no menu item, so no
+   search entry or quick app either. The page and its requests are kept (S.view='prayer' still draws it); set this to true to bring it back. */
+var PRAYER_ON=false;
 var MENU_WHO = {
   base:'Everyone', caltasks:'Everyone', ywamgp:'Everyone', bdhub:'The Advisory Board and admins', gpover:'YWAM GP’s own team',
   qreport:'Campus Leadership, ministry leaders and admins', prayer:'Everyone', fast:'Everyone, while a fast runs', p360:'Everyone',
@@ -1474,7 +1477,7 @@ function renderMenu(){
   ] : S.guest ? [
     { title:'', items:[it('library', t('Library')), it('guestreg', t('Create my profile')), it('guestlogin', t('Log in'))] }
   ] : [
-    { title:'', items:[it('base', t('Base')), it('caltasks', t('GP Calendar/Tasks')), it('ywamgp', t('YWAM GP'))].concat(bdRoomCan_() ? [it('bdhub', '🛡️ '+t('Advisory Board'))] : gpOverCan_() ? [it('gpover', '🌏 '+t('YWAM GP oversight'))] : [], qrMenu_() ? [it('qreport', t('Quarterly report'))] : [], [it('prayer', t('Prayer'))], S.fast ? [it('fast', S.fast.title)] : [], [ it('p360', t('360 reviews')), it('tests', t('Tests')), it('leave', t('Leave Request')), it('library', t('Library'))], S.student ? [] : [it('finance', t('My finances')), it('goals', t('Goals & Tasks')), it('mentor', t('Mentorship')), it('aboutme', t('About me'))]) },   // the last three left My Home (Dec 2026, Andrew: "keep the my home short")
+    { title:'', items:[it('base', t('Base')), it('caltasks', t('GP Calendar/Tasks')), it('ywamgp', t('YWAM GP'))].concat(bdRoomCan_() ? [it('bdhub', '🛡️ '+t('Advisory Board'))] : gpOverCan_() ? [it('gpover', '🌏 '+t('YWAM GP oversight'))] : [], qrMenu_() ? [it('qreport', t('Quarterly report'))] : [], (PRAYER_ON ? [it('prayer', t('Prayer'))] : []), S.fast ? [it('fast', S.fast.title)] : [], [ it('p360', t('360 reviews')), it('tests', t('Tests')), it('leave', t('Leave Request')), it('library', t('Library'))], S.student ? [] : [it('finance', t('My finances')), it('goals', t('Goals & Tasks')), it('mentor', t('Mentorship')), it('aboutme', t('About me'))]) },   // the last three left My Home (Dec 2026, Andrew: "keep the my home short")
     { title:t('Operations'), items:[].concat(typeof dutyHtml==='function' ? [it('sched', t('Weekly schedules'))] : [], [], S.student ? [] : [it('asktech', t('Ask Technical'))], canHospClient_() ? [it('hosp', t('SR Hospitality'))] : []) },   // Students are in HR now (Nov 2026)
     { title:t('Applications'), items:(S.me.isAdmin || S.me.portalStaff || S.me.portalAdmin || S.me.portal) ? [it('portal', t('YWAM GP Portal')), it('portalapp', t('The Portal on your phone'))] : [] },
     { title:t('Admin'), items:[].concat((S.me.isAdmin || S.me.hr) ? [it('hr', t('HR')+(hrN ? ' · '+hrN : ''))] : [], S.me.isAdmin ? [it('admin', t('Admin'))] : [], kmrCan_() ? [it('kmreview', t('Khmer review'))] : []) },

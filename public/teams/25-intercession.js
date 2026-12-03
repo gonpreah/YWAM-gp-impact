@@ -190,7 +190,7 @@ function icpSendFormHtml_(){
     '<label class="f" for="icpNeedWed">'+esc(t('For which Wednesday'))+'</label><select id="icpNeedWed">'+wedOpts.map(function(d,i){ return '<option value="'+d+'">'+esc(i===0 ? gpT('The next Wednesday — {date}',{date:icpDay_(d)}) : icpDay_(d))+'</option>'; }).join('')+'</select>'+
     '<label class="icpPriv"><input type="checkbox" id="icpNeedPriv"> '+esc(t('Only the intercession team sees it'))+'</label>'+
     '<button class="btn" id="icpNeedSend"'+(S.icpBusy?' disabled':'')+'>'+esc(t('Send'))+'</button>'+
-    '<p class="hint" style="margin:8px 0 0">'+esc(t('To share a request with everyone and see who prays, use Prayer.'))+' <button class="linkbtn inline" id="icpToPrayer" style="width:auto;padding:0">🙏 '+esc(t('Prayer'))+'</button></p></div>';
+    (PRAYER_ON ? '<p class="hint" style="margin:8px 0 0">'+esc(t('To share a request with everyone and see who prays, use Prayer.'))+' <button class="linkbtn inline" id="icpToPrayer" style="width:auto;padding:0">🙏 '+esc(t('Prayer'))+'</button></p>' : '')+'</div>';
 }
 function icpNeedRowHtml_(n, canEdit){
   var h='<div class="icpNeed'+(n.status!=='open'?' done':'')+'" data-icpneedrow="'+esc(n.id)+'"><div class="icpNeedText">'+(n.private?'🔒 ':'')+esc(n.text)+'</div>'+
