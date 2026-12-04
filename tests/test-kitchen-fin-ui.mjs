@@ -83,7 +83,7 @@ console.log('=== the tab ===');
 let { ctx, page } = await open('cora');
 await toCulinary(page);
 const tabs = await page.$$eval('.mmTabs .gtTab', b => b.map(x => x.getAttribute('data-mmtab') || x.textContent.trim()));
-ok('Culinary’s tabs: Today, then Kitchen Finance, then Our tools', tabs[1] === 'kfin' && tabs.indexOf('mmtools') === 2, tabs.join(','));
+ok('Culinary’s tabs: Today, then Kitchen Finance, By month (Dec 2026), then Our tools', tabs[1] === 'kfin' && tabs[2] === 'mbook' && tabs.indexOf('mmtools') === 3, tabs.join(','));
 ok('it opens on Today as before', await page.$eval('.mmTabs .gtTab.on', b => b.getAttribute('data-mmtab')) !== 'kfin');
 await page.click('.mmTabs [data-mmtab="kfin"]');
 await page.waitForSelector('#kfPane', { timeout: 8000 });

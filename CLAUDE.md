@@ -4207,6 +4207,30 @@ kept flexible: services and roles are settings, not code.
   `numbersStatus_` skips `tool:worship` rows like `tool:dts`, so "numbers due" waits on the typed Salvations.
 - tests/test-worship.mjs (server), tests/test-worship-ui.mjs. Khmer: docs/khmer-needed.md §140. sw.js SHELL v32 (with the school tool and Intercession).
 
+## Month by month: Train's numbers and the Cafe's cups (teams/41-mbook.js, Dec 2026, Andrew)
+"For the app recap view: kitchen — how many meals prepared, hospitality — how many beds made, technical — how many repairs and
+projects made with how many hours it took … easily input per month or quarter. For hospitality, using the data from teams with
+beds but also adding more if we hosted more than just teams" — and the Cafe's cups, January to December 2026. Siem Reap only
+for now (`MB_CAMPUSES` / `MB_CAMPUSES_C`).
+- **A top tab, 📅 By month** (`mbook`, in `MM_SHELL_KEYS` and `MM_TOP_X`; `isMbookMin_`): Skills Training › Culinary (after
+  Kitchen Finance), Hospitality, Technical (after Today), and the Cafe (after its Dashboard). Year chips (`[data-mby]`), the
+  year's totals (`#mbYear`, `[data-mbtile]`) and its quarters (`[data-mbq]`), then each month newest first (`[data-mbrow]`,
+  `.in` entered / `.auto` from the app), **Enter / Edit** (`[data-mbedit]`) opening the month's boxes in its place (`#mbForm`,
+  `#mbIn_<field>`, `#mbNoteIn`, `#mbSave`, `#mbClear`).
+- **Fields** (`MB_FIELDS` in api.js; labels `mbLabel_` on the page): Culinary meals · Hospitality beds, nights · Technical
+  repairs, projects, hours · Cafe cups, events. **What the app already knows** is sent as `auto` by month (`mbAuto_`) and said
+  beside the box: Culinary's meals from Kitchen Finance's people at each meal on the days each is cooked (`KF_DAYS`), each day
+  in its month; Hospitality's beds made (each booking that isn't a lasting stay or staff, its beds in the month of its first
+  night) and nights hosted (beds × nights, in the months they fall) from SR Hospitality; the Cafe's weekly `Cups Sold` /
+  `Events Hosted` entries, each week in the month of its Thursday. A typed number **replaces** the app's for meals and the
+  Cafe; for Hospitality it is **added** (`add: true` — the people who never had a booking).
+- **Server**: `mbookGet(user, pin, dept, ministry)` → {fields, months (MB_FROM 2025-01 to this month), book, auto, can};
+  `mbookSave(…, 'YYYY-MM', {v, note} | null)` (`bad_month` past this month or before 2025-01; empty boxes are not entered;
+  null clears). Blob `mbook:<campus>` = {mins: {'Dept|Ministry': {m: {'YYYY-MM': {v, note, by, byName, at}}}}}, `mutateKey_`.
+  Who: `canLogFor_` writes; Campus Leadership of the campus reads; Poipet `not_here`. Nothing is written into `entries`, so a
+  month typed here never counts twice on the dashboards — the year's story reads this book.
+- tests/test-mbook.mjs (server), tests/test-mbook-ui.mjs. Khmer §188. sw.js SHELL v48.
+
 ## Kitchen Finance — Culinary's weekly budget and spending (teams/32-kitchen.js, Nov 2026, Uriah)
 Designed with Uriah as a draft first (docs/drafts/kitchen-finance.html, published as an artifact): "not so much reporting … more
 the input and budgeting", weekly. A tab of its own on Skills Training › Culinary's My Ministry, **between Today and Our tools**
@@ -4609,7 +4633,7 @@ Myers-Briggs, Strengths and APEST tell us what staff are suited for which roles.
   campus; `people` = the campus's active, unarchived staff). The boot's `jobPlan` {year, started, submitted, leads}; the
   bell (`jpNotifItems_`, `[data-gojobs]`, `bellOnly`: never the slide-down — fewer pop-ups) asks November to February until
   it is in. Staff only (not students: ☰ shows it to staff). Nothing on the roster or a profile.
-- tests/test-job-plan.mjs (server), tests/test-job-plan-ui.mjs. Khmer §187. sw.js SHELL v46.
+- tests/test-job-plan.mjs (server), tests/test-job-plan-ui.mjs. Khmer §188. sw.js SHELL v47.
 
 ## Conventions / must-preserve
 - **Khmer-first.** Khmer is never smaller/lighter than English. All KPI/ministry/department

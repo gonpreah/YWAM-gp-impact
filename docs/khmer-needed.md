@@ -8551,3 +8551,33 @@ draft Khmer beside the English, also unreviewed: "campus" there is មូលដ�
 | October – December | តុលា – ធ្នូ |
 | Handed in — see or change it | បានដាក់ជូនហើយ — មើល ឬកែ |
 | Your first and second choice of job for each quarter | ជម្រើសការងារទីមួយ និងទីពីររបស់អ្នកសម្រាប់ត្រីមាសនីមួយៗ |
+
+## 188. Month by month: Train's and the Cafe's numbers (teams/41-mbook.js, Dec 2026)
+
+The By month tab on Culinary, Hospitality, Technical and the Cafe. Field names are short labels on tiles; the long lines explain where the app's own number came from.
+
+- Meals prepared → អាហារដែលបានរៀបចំ
+- Beds made → គ្រែដែលបានរៀបចំ
+- Nights hosted → យប់ដែលបានទទួលភ្ញៀវ
+- Repairs done → ការជួសជុលដែលបានធ្វើ
+- Projects finished → គម្រោងដែលបានបញ្ចប់
+- Hours they took → ម៉ោងដែលបានចំណាយ
+- By month → តាមខែ
+- Tab: By month → តាមខែ
+- Kitchen Finance counts {n} meals from the people at each meal. A number typed here replaces it. → ហិរញ្ញវត្ថុផ្ទះបាយរាប់បាន {n} អាហារ ពីចំនួនមនុស្សនៅពេលអាហារនីមួយៗ។ លេខដែលវាយនៅទីនេះនឹងជំនួសវា។
+- SR Hospitality has {n} beds made for the bookings that arrived. Type only the beds made for people who weren’t booked there — it is added. → SR Hospitality មាន {n} គ្រែដែលបានរៀបចំសម្រាប់ការកក់ដែលបានមកដល់។ សូមវាយតែគ្រែដែលបានរៀបចំសម្រាប់អ្នកដែលមិនបានកក់នៅទីនោះ — វានឹងត្រូវបូកបន្ថែម។
+- SR Hospitality has {n} nights hosted (beds × nights). Type only the nights for people who weren’t booked there — it is added. → SR Hospitality មាន {n} យប់ដែលបានទទួលភ្ញៀវ (គ្រែ × យប់)។ សូមវាយតែយប់សម្រាប់អ្នកដែលមិនបានកក់នៅទីនោះ — វានឹងត្រូវបូកបន្ថែម។
+- The cafe’s weeks add up to {n}. A number typed here replaces it. → សប្ដាហ៍នានារបស់ហាងកាហ្វេបូកបានសរុប {n}។ លេខដែលវាយនៅទីនេះនឹងជំនួសវា។
+- This is for YWAM Siem Reap for now. → សម្រាប់ពេលនេះ នេះគឺសម្រាប់ YWAM សៀមរាប។
+- Couldn’t load the months. → មិនអាចផ្ទុកខែនានាបានទេ។
+- Enter each month’s numbers once. They go into the year’s story and the report for supporters. → បញ្ចូលលេខរបស់ខែនីមួយៗតែម្ដង។ ពួកវានឹងចូលទៅក្នុងរឿងរ៉ាវប្រចាំឆ្នាំ និងរបាយការណ៍សម្រាប់អ្នកគាំទ្រ។
+- Entered → បានបញ្ចូល
+- From the app → ពីកម្មវិធី
+- Enter → បញ្ចូល
+- Read only — the ministry enters these. → សម្រាប់អានតែប៉ុណ្ណោះ — ក្រុមបម្រើជាអ្នកបញ្ចូលលេខទាំងនេះ។
+- {what} — more, not booked in SR Hospitality → {what} — បន្ថែម ដែលមិនបានកក់នៅ SR Hospitality
+- Anything to remember about this month (optional) → អ្វីដែលគួរចងចាំអំពីខែនេះ (មិនចាំបាច់)
+- Clear this month → លុបខែនេះ
+- {month} saved → បានរក្សាទុក {month}
+- That month can’t be entered yet. → មិនទាន់អាចបញ្ចូលខែនោះបានទេ។
+- Clear this month’s numbers? → លុបលេខរបស់ខែនេះ?

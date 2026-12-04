@@ -19590,6 +19590,114 @@ async function srqSave(username, pin, dept, ministry, kind, x) {
   return srqGet(username, pin, dept, ministry);
 }
 
+/* ==================== Month by month: Train's numbers and the Cafe's cups (public/teams/41-mbook.js, Dec 2026, Andrew) ====================
+   "For the app recap view: kitchen — how many meals prepared, hospitality — how many beds made, technical — how many repairs and
+   projects made with how many hours it took. These metrics to easily input per month or quarter. For hospitality, using the data
+   from teams with beds but also adding more if we hosted more than just teams" — and the Cafe's cups sold, January to December.
+   Siem Reap only for now (MB_CAMPUSES). A month's numbers are typed once (any month from MB_FROM up to this one); where the app
+   already knows a number it says so beside the box:
+   - Culinary's meals: Kitchen Finance's people at each meal, on the days each meal is cooked (KF_DAYS), week by week → each day's
+     meals counted in its own month. A number typed for the month is the month's (it replaces the estimate).
+   - Hospitality's beds: every booking in SR Hospitality that isn't a lasting stay (team, school, guest, speaker, volunteer), its
+     beds counted in the month of its first night ("beds made"), and its beds × nights in the months they fall ("nights hosted").
+     What is typed is ADDED: the beds made for people who never had a booking.
+   - The Cafe's cups and events: the weekly figures (the Friday cups, the till, events) from entries, each week in the month of its
+     Thursday; a typed month replaces it (the months before the app counted).
+   mbook:<campus> = { mins: { 'Dept|Ministry': { m: { 'YYYY-MM': { v: { key: n }, note, by, byName, at } } } } }, mutateKey_.
+   Who: canLogFor_ the ministry writes and reads; Campus Leadership of the campus reads (the year's story). */
+const MB_FROM = '2025-01';
+const MB_CAMPUSES = ['siemreap'];
+const MB_FIELDS = {
+  'Skills Training|Culinary': [{ k: 'meals', auto: 'kfMeals', add: false }],
+  'Skills Training|Hospitality': [{ k: 'beds', auto: 'hospBeds', add: true }, { k: 'nights', auto: 'hospNights', add: true }],
+  'Skills Training|Technical': [{ k: 'repairs', auto: '', add: false }, { k: 'projects', auto: '', add: false }, { k: 'hours', auto: '', add: false }],
+  'Community Service|Cafe': [{ k: 'cups', auto: 'cafeCups', add: false }, { k: 'events', auto: 'cafeEvents', add: false }]
+};
+const MB_MAX = { n: 1000000, note: 600 };
+function mbMonthOk_(m) {
+  m = String(m || ''); if (!/^\d{4}-(0[1-9]|1[0-2])$/.test(m)) return false;
+  return m >= MB_FROM && m <= baseToday_().slice(0, 7);
+}
+function mbMonths_() { const out = []; let y = Number(MB_FROM.slice(0, 4)), mo = Number(MB_FROM.slice(5, 7)); const last = baseToday_().slice(0, 7);
+  for (let i = 0; i < 240; i++) { const k = y + '-' + String(mo).padStart(2, '0'); if (k > last) break; out.push(k); mo++; if (mo > 12) { mo = 1; y++; } } return out; }
+function mbDay_(no) { return new Date(no * 86400000).toISOString().slice(0, 10); }
+async function mbAuth_(username, pin, dept, ministry, write) {
+  const s = await verifyStaff_(username, pin);
+  if (!s) return { out: { ok: false } };
+  const key = dept + '|' + ministry;
+  if (!MB_FIELDS[key]) return { out: { ok: false, err: 'bad_ministry' } };
+  if (MB_CAMPUSES.indexOf(s.campus) === -1) return { out: { ok: false, err: 'not_here' } };
+  const can = canLogFor_(s, s.campus, dept, ministry);
+  if (!can && (write || !canLead_(s))) return { out: { ok: false, err: 'not_authorized' } };
+  return { s: s, campus: s.campus, key: key, can: can };
+}
+/* what the app already knows, month by month: { 'YYYY-MM': { field: n } } */
+async function mbAuto_(campus, key) {
+  const want = {}; MB_FIELDS[key].forEach(function (f) { if (f.auto) want[f.auto] = f.k; });
+  const out = {}; const add = function (m, k, n) { if (!n || m < MB_FROM) return; out[m] = out[m] || {}; out[m][k] = (out[m][k] || 0) + n; };
+  if (want.kfMeals) {
+    const doc = await readJSON('kitchenFin:' + campus, { weeks: {} });
+    const weeks = (doc && doc.weeks) || {};
+    Object.keys(weeks).forEach(function (mon) {
+      const h = weeks[mon] && weeks[mon].heads; const d0 = dayNo_(mon); if (!h || d0 == null) return;
+      const H = kfHeads_(h);
+      for (let i = 0; i < 7; i++) {
+        let n = 0; ['b', 'l', 'd'].forEach(function (ml) { if (KF_DAYS[ml].indexOf(i) > -1) n += H.byDay ? H.byDay[i][ml] : H[ml]; });
+        add(mbDay_(d0 + i).slice(0, 7), want.kfMeals, n);
+      }
+    });
+  }
+  if (want.hospBeds || want.hospNights) {
+    const H = await getHosp_(campus);
+    H.bookings.forEach(function (b) {
+      if (!b || b.permanent || ['staff'].indexOf(b.category) > -1) return;
+      const from = dayNo_(b.from), to = dayNo_(b.to); if (from == null) return;
+      const n = Math.max(hospCount_(b.count), Array.isArray(b.bedIds) ? b.bedIds.length : 0); if (!n) return;
+      if (want.hospBeds) add(String(b.from).slice(0, 7), want.hospBeds, n);
+      if (want.hospNights && to != null && to > from) for (let d = from; d < Math.min(to, from + 400); d++) add(mbDay_(d).slice(0, 7), want.hospNights, n);
+    });
+  }
+  if (want.cafeCups || want.cafeEvents) {
+    const metric = { 'Cups Sold': want.cafeCups, 'Events Hosted': want.cafeEvents };
+    const [dept, ministry] = key.split('|');
+    (await getEntries_()).forEach(function (r) {
+      if (!r || r.campus !== campus || r.dept !== dept || r.ministry !== ministry || !metric[r.metric]) return;
+      const y = yearOf_(r), w = Number(r.week); if (!y || !(w >= 1 && w <= 52)) return;
+      const thu = mondayOfWeek1No_(y) + (w - 1) * 7 + 3;
+      add(mbDay_(thu).slice(0, 7), metric[r.metric], Math.round(Number(r.value) || 0));
+    });
+  }
+  return out;
+}
+function mbBook_(b) { b = b && typeof b === 'object' ? b : {}; return { m: b.m && typeof b.m === 'object' ? b.m : {} }; }
+async function mbookGet(username, pin, dept, ministry) {
+  const a = await mbAuth_(username, pin, dept, ministry, false); if (a.out) return a.out;
+  const doc = await readJSON('mbook:' + a.campus, { mins: {} });
+  return { ok: true, can: { write: !!a.can }, fields: MB_FIELDS[a.key], months: mbMonths_(), from: MB_FROM,
+    book: mbBook_(((doc && doc.mins) || {})[a.key]), auto: await mbAuto_(a.campus, a.key) };
+}
+/* one month: { v: { field: n | '' }, note } — a field left empty is not entered; null takes the month away */
+async function mbookSave(username, pin, dept, ministry, month, rec) {
+  const a = await mbAuth_(username, pin, dept, ministry, true); if (a.out) return a.out;
+  if (!mbMonthOk_(month)) return { ok: false, err: 'bad_month' };
+  let clean = null;
+  if (rec !== null) {
+    rec = rec && typeof rec === 'object' ? rec : {};
+    const src = rec.v && typeof rec.v === 'object' ? rec.v : {}, v = {};
+    MB_FIELDS[a.key].forEach(function (f) { if (src[f.k] === '' || src[f.k] == null) return; const n = finiteNum_(src[f.k], 0, MB_MAX.n); if (n != null) v[f.k] = Math.round(n * 10) / 10; });
+    const note = String(str_(rec.note, MB_MAX.note) || '').trim();
+    if (Object.keys(v).length || note) clean = { v: v, note: note, by: a.s.id, byName: a.s.name || '', at: new Date().toISOString() };
+  }
+  const res = await mutateKey_('mbook:' + a.campus, { mins: {} }, function (doc) {
+    if (!doc.mins || typeof doc.mins !== 'object') doc.mins = {};
+    const book = doc.mins[a.key] = mbBook_(doc.mins[a.key]);
+    if (clean) book.m[month] = clean; else delete book.m[month];
+    return { ok: true };
+  });
+  if (!res || !res.ok) return res || { ok: false };
+  return mbookGet(username, pin, dept, ministry);
+}
+
 /* ==================== Kitchen Finance (Skills Training › Culinary, public/teams/32-kitchen.js) ====================
    Nov 2026, the kitchen's weekly money: how many eat at each meal sets the week's budget (KF_RATES a person a meal,
    on the days each meal is cooked, KF_DAYS), and the spending is typed in against it — the grocery vendor's bill(s),
@@ -20115,6 +20223,8 @@ const HANDLERS = {
   bibleText: function (a) { return bibleText(a[0], a[1], a[2]); },
   srqGet: function (a) { return srqGet(a[0], a[1], a[2], a[3]); },
   srqSave: function (a) { return srqSave(a[0], a[1], a[2], a[3], a[4], a[5]); },
+  mbookGet: function (a) { return mbookGet(a[0], a[1], a[2], a[3]); },
+  mbookSave: function (a) { return mbookSave(a[0], a[1], a[2], a[3], a[4], a[5]); },
   getKitchenFin: function (a) { return getKitchenFin(a[0], a[1], a[2]); },
   kitchenFinSave: function (a) { return kitchenFinSave(a[0], a[1], a[2], a[3], a[4]); },
   getSocials: function (a) { return getSocials(a[0], a[1], a[2]); },

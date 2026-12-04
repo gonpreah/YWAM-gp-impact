@@ -5316,3 +5316,19 @@ html.iosApp header { background:linear-gradient(var(--chromeBand), var(--chromeB
 .rotaAddRow .btn { margin:0; width:auto; padding:9px 12px; }
 @media (max-width:420px) { .rotaAddRow { grid-template-columns:minmax(0,1fr) auto; } .rotaAddRow select { grid-column:1 / -1; } }
 .rotaQuarter textarea, .rotaQuarter input { width:100%; box-sizing:border-box; }
+/* ==================== Month by month (teams/39-mbook.js, Dec 2026) ==================== */
+.mbYear h3, .mbMonths h3 { margin:6px 0 8px; }
+.mbQs { display:flex; flex-direction:column; gap:6px; margin:10px 0 4px; }
+.mbQ { display:flex; flex-wrap:wrap; align-items:center; gap:6px 14px; padding:8px 12px; border:1px solid var(--border); border-radius:12px; background:var(--surface); font-size:14px; }
+.mbQ b { min-width:28px; }
+.mbRow { border:1px solid var(--border); background:var(--surface); border-radius:14px; padding:10px 12px; margin:0 0 8px; }
+.mbRow.in { border-left:4px solid var(--good); }
+.mbRow.auto { border-left:4px solid var(--accentSoftBorder); }
+.mbRowHead { display:flex; justify-content:space-between; align-items:baseline; gap:8px; }
+.mbRowHead small { color:var(--muted); font-weight:700; font-size:12px; }
+.mbRowVals { display:flex; flex-wrap:wrap; gap:4px 14px; margin:4px 0 2px; font-size:14px; color:var(--muted); }
+.mbRowVals b { color:var(--ink); }
+.mbNote { margin:4px 0 0; font-size:13px; color:var(--muted); white-space:pre-wrap; }
+.mbForm { border:2px solid var(--accent); background:var(--surface); border-radius:14px; padding:12px; margin:0 0 10px; }
+.mbForm h4 { margin:0 0 4px; font-size:16px; }
+.mbHint { margin:4px 0 0; font-size:12.5px; }
