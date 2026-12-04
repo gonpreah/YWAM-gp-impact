@@ -4506,7 +4506,7 @@ kind of evaluate that improvement, and … understand that if they don't improve
   something (`pipNeedLoad_`), so an ordinary open is still one call.
 - tests/test-pip.mjs (server), tests/test-pip-ui.mjs. Khmer: docs/khmer-needed.md §165. sw.js SHELL v39.
 
-## Jobs and the year's plan (teams/37-jobs.js, public/jobs.js, Dec 2026, Uriah)
+## Jobs and the year's plan (teams/38-jobs.js, public/jobs.js, Dec 2026, Uriah)
 "Every staff to look at all of the jobs available and to pick … their first, their second … for each quarter … whatever
 they pick, they need to do it joyfully … if there's nothing for them to do, they either have to pioneer some ministry …
 or go find another YWAM base … with EOS: do I get it, do I want it, do I have the capacity … and a function where
@@ -4519,7 +4519,7 @@ Myers-Briggs, Strengths and APEST tell us what staff are suited for which roles.
   and three GP Strengths ids (the doc's strength words were placeholders "to be swapped for GP strengths test categories").
   A ministry the doc doesn't describe (Worship, Intercession, Community Night, HR, Admin, the community schools, DBS / SMS /
   BCS / SOMD) is `draft: true`, written for the app, and the page says so. The doc's "Local Outreach Leader" has no ministry
-  in the taxonomy and is left out. Every line is {en, km}; the Khmer is a draft (docs/khmer-needed.md §184). Loaded
+  in the taxonomy and is left out. Every line is {en, km}; the Khmer is a draft (docs/khmer-needed.md §186). Loaded
   `data-optional`; the page reaches it only through `jpJob_` / `jpFitNote_`.
 - **The page** (`S.view='jobs'`, `jobsHtml_`, ☰ → **Jobs & your plan**, a tile on Tests, `?view=jobs&tab=`): tabs (`S.jp.tab`)
   plan · jobs, and for `jpLeadsC_()` (the boot's `jobPlan.leads`) all · fit.
@@ -4553,7 +4553,7 @@ Myers-Briggs, Strengths and APEST tell us what staff are suited for which roles.
   campus; `people` = the campus's active, unarchived staff). The boot's `jobPlan` {year, started, submitted, leads}; the
   bell (`jpNotifItems_`, `[data-gojobs]`, `bellOnly`: never the slide-down — fewer pop-ups) asks November to February until
   it is in. Staff only (not students: ☰ shows it to staff). Nothing on the roster or a profile.
-- tests/test-job-plan.mjs (server), tests/test-job-plan-ui.mjs. Khmer §184. sw.js SHELL v43.
+- tests/test-job-plan.mjs (server), tests/test-job-plan-ui.mjs. Khmer §186. sw.js SHELL v45.
 
 ## Conventions / must-preserve
 - **Khmer-first.** Khmer is never smaller/lighter than English. All KPI/ministry/department
@@ -4987,6 +4987,55 @@ inferred from volunteer counts.
 - `prayers` blob; open requests show for 60 days, answered for 30 (your own always), rows
   older than a year drop on the next new request. Not in the roster or any report.
 - tests/test-prayer-ui.mjs.
+
+## The verse of the day (teams/37-bible.js, Dec 2026, Andrew — step 1 of the Bible section)
+"The same for everyone each day … everyone can comment in it if they wanted to write something or an encouragement for everyone
+to see live and people can like it and react to it." Steps still to come: reading plans (chronological, own pace, themed —
+Prayer and fasting, Unity, Humility, Gratitude, Identity), then reading groups and the link to the habit tile and check-in.
+- **The verse**: `VOTD_LIST` in api.js (281 references, USFM book codes, `VOTD_BOOKS` names them) — `votdFor_(date)` picks one by
+  the day of the year on Cambodia's calendar, the same for everyone on both campuses. Kept inside api.js on purpose: 59 tests copy
+  api.js's own files one by one, so a new module would need adding to each.
+- **The words are the ESV's**, through Crossway's API (`GP_ESV_KEY` in Netlify's environment — never in the repo; `GP_ESV_URL` is
+  only for tests' stand-in): asked once a day by `votdText_` and kept in `votdText` (7 days), the key in the Authorization header,
+  never sent to a page. Without a key, or when the ESV refuses, the verse shows as its reference and a link to it in the Bible
+  app (`https://www.bible.com/bible/59/JHN.15.5.ESV`) — nothing breaks. With words comes `VOTD_COPYRIGHT`, which Crossway asks
+  to be shown. Khmer readers open it in the Bible app for now.
+- **The wall** (blob `votdWall` = {days: {date: {react: {emoji: [ids]}, comments: [{id, staffId, campus, text, at, react}]}}},
+  `mutateKey_`, ten days kept): `votdComment` (≤280, `VOTD_PER_DAY` 5 a person a day, 300 a day), `votdReact(id | '' for the
+  verse, emoji)` (❤️ 🙏 🙌 🔥, a tap again takes it off), `votdDelete` (your own, or an admin). Answers carry names and campus
+  but **never ids**, and reactions only as counts plus whether I reacted. Any active staff on either campus; not applicants,
+  students, guests or the board.
+- **The page**: My Home opens with a slim strip (`votdStripHtml_`, `#votdStrip`, `[data-votd]`) above the dashboard card, and
+  `bible` is an extra widget (`DASH_W_EXTRA`). Either opens the pop-up (`#votdRoot`, drawn without a render): soft glows, the
+  verse, its reactions, Open in the Bible app / Read the chapter / Copy, the copyright line, then the live wall — write
+  (`#votdIn`, `#votdSend`), react, take your own down. While it is open `getVerseOfDay` is asked every `VOTD_POLL_MS` (15 s);
+  a redraw keeps typing, focus and scroll. The boot carries only a glance (`votdGlance_`: reference, link, kept words, count).
+- tests/test-votd.mjs (server, a stand-in ESV), tests/test-votd-ui.mjs. Khmer §184. sw.js SHELL v43.
+
+## The Bible: reading plans (teams/37-bible.js, Dec 2026, Andrew — step 2 of the Bible section)
+"Read it chronologically, or if you choose to do it manually and custom, you can just check off as you go … ESV if possible …
+themed plans: prayer and fasting, unity, humility, gratitude, identity." Step 3 (reading groups, Tuesday's check-in) is next.
+- **The plans are data**: `public/bible-plans.js` (`GP_BIBLE`: `books` [code, English, Khmer, chapters], `plans`), **built, never
+  edited**: `python3 scripts/build-bible-plans.py` from `scripts/bible/themes.json`. The year plan (`chron`, 365 days) is every
+  chapter once in our own arrangement of the order things happened (Job beside Genesis, the psalms beside David's life, the
+  prophets beside the kings, Paul's letters beside Acts), split evenly by chapters; the themed plans (`prayer`, `unity`,
+  `humility`, `gratitude`, `identity`) and their daily thoughts were written for YWAM GP, Khmer drafts beside the English. A part
+  is "BOOK c", "BOOK c-c2" or "BOOK c:v-v2" (USFM codes). Loaded when the page first opens (`bibLoad_`; in sw.js's PRECACHE).
+  tests/test-bible.mjs checks the file is whole, is what the script makes, and agrees with the server's `BIBLE_PLANS` / `BIBLE_CH`.
+- **Each person's own reading**: `bibleRead` = {people: {staffId: {plans: {id: {start, done: {day: 1 | [parts]}}}, own: {BOOK:
+  [chapters]}, log: {date: ticks}}}}, `mutateKey_`. `getBible`, `bibleSave(op: start | stop | tick | own)`; the boot's `bible`
+  (`bibleGlance_`, null until they read anything; `bibleRead` in BOOT_KEYS). Nobody else is sent it. A plan's day is days since
+  its start + 1; the year plan offers "Start on 1 January" in December (else "Read with everyone — Day n") and "Start today".
+- **The words**: `bibleText(part)` — the ESV through the verse of the day's key, verse numbers and paragraphs kept, and at most
+  `BIBLE_CACHE_VERSES` (450) verses kept in `bibleText` for others reading the same day, as Crossway's terms ask; without a key
+  the reader says to read it in the Bible app (a link at the passage) and come back to tick it.
+- **The page** (☰ → 📖 Bible, `S.view='bible'`, `bibleHtml_` / `bindBible_`, `S.bib`): Today (🔥 days in a row and the week's
+  dots, the verse of the day, each plan's day with its parts ticked `[data-bibtick]` and read `[data-bibread]`, the day's thought,
+  "n days behind — catch up from Day d", own-pace progress) · Plans (tiles; a plan's page lists its days, `#bibStart`, Stop) ·
+  own pace (`[data-bibbook]` → chapter buttons `[data-bibch]` that tick as you go) · the reader (`#bibReader`, `#bibMark`,
+  `#bibNextPart`). **Reading anything today ticks the Bible reading habit** when it is one of theirs (`bibHabit_`). The `bible`
+  widget shows the streak and opens the page; the verse pop-up has "Reading plans" (`#votdPlans`); search finds it.
+- tests/test-bible.mjs (server), tests/test-bible-ui.mjs. Khmer §185. sw.js SHELL v44.
 
 ## Support raising (☰ → Support raising, or a quick app; Oct 2026 — a My Home tile until Nov 2026)
 - **A partner's status is four explained choices** (Dec 2026, Andrew: "not quite sure which one … if they're already supporting
