@@ -769,7 +769,7 @@ function gpViewFromUrl_(){
     else if(v==='pip'){ S.view='pip'; S.pipId=qv.get('pip')||null; S.pipForm=null; S.mentee=null; }   // a phone notification about an improvement plan (33-pip.js)
     else if(v==='support' || v==='finance'){ S.view='finance'; S.mfTab=v==='support' ? 'support' : (['home','support','gave','budget','base','news'].indexOf(qv.get('tab'))>-1 ? qv.get('tab') : 'home'); S.mf=null; S.sup=null; }   // a phone notification: a husband or wife asked to share the support tracker, someone told the finance office they paid
     else if(v==='library'){ S.view='library'; S.libBook=null; S.libStep=null; S.libShelf='all'; if(/^[a-z0-9-]{1,80}$/.test(qv.get('book')||'')){ S.libBook=qv.get('book'); if(S.ln) S.ln.open=qv.get('note')||''; } if(typeof libLoad_==='function') libLoad_(); }   // a phone notification about a book, or a note on one
-    else if(v==='jobs'){ S.view='jobs'; S.jp.tab=['plan','jobs','all','fit'].indexOf(qv.get('tab'))>-1 ? qv.get('tab') : 'plan'; }   // the year's plan and the job descriptions (38-jobs.js)
+    else if(v==='jobs'){ S.view='jobs'; S.jp.tab=['plan','jobs','all','fit'].indexOf(qv.get('tab'))>-1 ? qv.get('tab') : 'plan'; }   // the year's plan and the job descriptions (39-jobs.js)
     else if(v==='tests'){ S.view='tests'; S.tests.sub='home'; S.tests.mc=null; }   // a phone notification about a couple check-up   // a phone notification about a 1-on-1 opens Mentorship
     else if(v==='approvals'){ S.view='admin'; S.adminSub='approvals'; S.adminStaff=null; }   // a phone notification about a new account
     else if(v==='worship'){ S.view='ministry'; S.mmBrowseDept='Youth Education'; S.mmBrowseMinistry='Worship'; S.mmTab='whplans'; S.mmTabTouched=true; }   // asked to serve (push): Worship Hub
@@ -943,7 +943,7 @@ function applyBoot(d, fromCache){
   S.reqDocs = d.reqDocs || [];
   S.required = d.required || null;      // what this profile still needs (the papers and the contract)
   S.supSum = d.supportSummary || null;   // support raising: your own totals (the full list loads on its page)
-  S.jpGlance = d.jobPlan || null;   // my plan for the year: started, handed in (38-jobs.js)
+  S.jpGlance = d.jobPlan || null;   // my plan for the year: started, handed in (39-jobs.js)
   S.pipGlance = d.pips || null; S.pips = null; S.pipErr = '';   // an improvement plan: my own, and how many I lead; the full list loads when needed (33-pip.js)
   S.p3Glance = d.p360 || null;           // 360 reviews: waiting for my feedback, my plan's quarterly review due
   libAdoptServer_(d.libRead, fromCache);
@@ -1170,7 +1170,7 @@ function render(){
   else if(S.view==='khmer') m.innerHTML=khmerHtml_();
   else if(S.view==='p360') m.innerHTML=p360Html_();
   else if(S.view==='pip') m.innerHTML=pipPageHtml_();
-  else if(S.view==='jobs') m.innerHTML=jobsHtml_();   // jobs and the year's plan (38-jobs.js)   // a performance improvement plan (33-pip.js)
+  else if(S.view==='jobs') m.innerHTML=jobsHtml_();   // jobs and the year's plan (39-jobs.js)   // a performance improvement plan (33-pip.js)
   else if(S.view==='tests'){ S.aboutCame=false; m.innerHTML=testsHtml_(); }
   else if(S.view==='week'){ S.aboutCame=false; m.innerHTML=S.student ? studentHomeHtml_() : homeHtml(); }
   else if(S.view==='health') m.innerHTML=healthHtml();
@@ -1356,7 +1356,7 @@ function renderNotifPanel(){
   if(typeof bindGoStruct_==='function') bindGoStruct_('#notifRoot [data-gostruct]');   // this quarter's structure, ready to make live (23-structure.js)
   if(typeof bindGoFast_==='function') bindGoFast_('#notifRoot [data-gofast]');
   if(typeof bindGoPip_==='function') bindGoPip_('#notifRoot [data-gopip]');
-  if(typeof bindGoJobs_==='function') bindGoJobs_('#notifRoot [data-gojobs]');   // the year's plan (38-jobs.js)   // an improvement plan (33-pip.js)   // the fast (25-intercession.js)
+  if(typeof bindGoJobs_==='function') bindGoJobs_('#notifRoot [data-gojobs]');   // the year's plan (39-jobs.js)   // an improvement plan (33-pip.js)   // the fast (25-intercession.js)
   document.querySelectorAll('#notifRoot [data-jumpgoals]').forEach(function(b){
     b.onclick=function(){ gpTap(); S.bellOpen=false; S.view='week'; render(); };
   });

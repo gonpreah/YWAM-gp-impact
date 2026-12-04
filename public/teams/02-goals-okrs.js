@@ -1134,7 +1134,7 @@ function notifItems_(){
   if(S.me && !S.student && typeof libNudgeItems_==='function') libNudgeItems_().forEach(function(it){ items.push(it); });
   if(S.me && typeof p3NotifItems_==='function') p3NotifItems_().forEach(function(it){ items.push(it); });
   /* the campus's fast: the day's focus for those who joined, an invitation for the rest (25-intercession.js) */
-  if(typeof jpNotifItems_==='function') jpNotifItems_().forEach(function(it){ items.push(it); });   // hand in the year's plan (38-jobs.js)
+  if(typeof jpNotifItems_==='function') jpNotifItems_().forEach(function(it){ items.push(it); });   // hand in the year's plan (39-jobs.js)
   if(S.me && !S.student && typeof pipNotifItems_==='function') pipNotifItems_().forEach(function(it){ items.push(it); });   // my improvement plan: read it, rate myself (33-pip.js)
   if(S.me && !S.student && typeof fastNotifItems_==='function') fastNotifItems_().forEach(function(it){ items.push(it); });
   if(S.me && !S.student && typeof sbNotifItems_==='function') sbNotifItems_().forEach(function(it){ items.push(it); });

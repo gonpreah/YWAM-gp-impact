@@ -1,4 +1,4 @@
-/* Jobs & the year's plan on the page (teams/38-jobs.js): a staff member opens it from the menu, reads the rules and
+/* Jobs & the year's plan on the page (teams/39-jobs.js): a staff member opens it from the menu, reads the rules and
    the roles that fit them, picks a 1st and 2nd choice for each quarter with EOS's three questions, pioneers in one
    quarter, commits with their name and hands it in; the job descriptions open with the ideal fit; Campus Leadership
    see everyone's plans and who fits where; a teammate doesn't. Fits a 320px phone, and in Khmer. Real api.js, fake

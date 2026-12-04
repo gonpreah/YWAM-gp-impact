@@ -3157,7 +3157,7 @@ function numbersKey_(campus, dept, ministry) { return campus + '|' + dept + '|' 
 function isTeamsMinistry_(dept, ministry) { return dept === TEAM_DEPT && ministry === TEAM_MIN; }
 /* Outreach Teams (the Teams Database) and Campus Leadership's own rows (OKRs and
    the Monday board, no weekly numbers) have no numbers people. */
-function numbersExempt_(dept, ministry) { return isTeamsMinistry_(dept, ministry) || dept === 'Campus Leadership' || (dept === 'Leadership Development' && ministry === 'GPDTS') || (isSchoolMinistry_(dept, ministry) && !schoolConf_(dept, ministry).optIn) || (dept === CAFE_DEPT && ministry === CAFE_MIN); }   // … and the Cafe, whose tool fills its numbers (Dec 2026)   // GPDTS and the school tool (YDC) count themselves
+function numbersExempt_(dept, ministry) { return isSrqMin_(dept, ministry) || isTeamsMinistry_(dept, ministry) || dept === 'Campus Leadership' || (dept === 'Leadership Development' && ministry === 'GPDTS') || (isSchoolMinistry_(dept, ministry) && !schoolConf_(dept, ministry).optIn) || (dept === CAFE_DEPT && ministry === CAFE_MIN); }   // … and the Cafe, whose tool fills its numbers (Dec 2026)   // GPDTS and the school tool (YDC) count themselves
 async function getNumbersPeople_() {
   const v = await readJSON('numbersPeople', {});
   if (!(v && typeof v === 'object' && !Array.isArray(v))) return {};
@@ -7876,7 +7876,7 @@ async function getMyBoot(username, pin) {
     game: await part(function () { return gameBoard_(s, staffRows || [], s.campus); }),   // the week's board: points, streaks, who is active
     p360: await part(function () { return p360Glance_(s); }),
     pips: await part(function () { return pipGlance_(s, staffRows || null); }),
-    jobPlan: await part(async function () { return jpGlanceOf_(s, await readJSON('jobPlans', [])); }),   // my plan for the year: started, handed in (teams/38-jobs.js)   // a performance improvement plan: my own (shared), and how many open ones I lead — no names (teams/33-pip.js)   // 360 reviews: waiting for my answer, a plan's quarterly review due
+    jobPlan: await part(async function () { return jpGlanceOf_(s, await readJSON('jobPlans', [])); }),   // my plan for the year: started, handed in (teams/39-jobs.js)   // a performance improvement plan: my own (shared), and how many open ones I lead — no names (teams/33-pip.js)   // 360 reviews: waiting for my answer, a plan's quarterly review due
     reqDocs: reqDocs ? reqDocsAnswer_(reqDocs) : [],
     required: (reqDocs && !isApplicant_(s)) ? requiredFor_(s, reqDocs) : null,
     // admins only: when the nightly backup last ran (netlify/functions/backup.js)
@@ -19331,6 +19331,109 @@ async function runSocialsSync() {
   return done;
 }
 
+/* ==================== SR Ministries: each school, quarter by quarter (public/teams/38-srmin.js, Dec 2026, Andrew) ====================
+   "Simplify the user experience for the ministry leaders … start fresh … how many students are in their schools with
+   breakdowns of age and male or female, how many schools they are running with the name of the school, broken down by
+   quarter and at the end of the year getting an average. How many salvations and healings that quarter … input the
+   metrics from the past year … how many staff and volunteers within their team. Don't do the scorecard or rocks."
+   For Sry Noi, LTN and Ponlork School (SRQ_MINS — the same three as WHOS_SKIP), Siem Reap. Their old weekly numbers
+   stay saved (entries, the school tool) and are no longer asked for or shown on their page.
+   srq:<campus> = { mins: { 'Dept|Ministry': { schools: [{ id, name, place, off }], ages: [{ id, label }],
+     q: { 'YYYY-Qn': { schools: { schoolId: { a: { ageId: [boys, girls] } } }, staff, vols, salv, heal, note, by, byName, at } } } } }
+   Quarters are calendar quarters (Jan–Mar …), from SRQ_FROM to the quarter after this one. Age groups are the
+   ministry's own (SRQ_AGES_DEFAULT to start), added, renamed and taken off by them; one with numbers in it can't be
+   taken off (in_use), nor can a school — it is marked as no longer running instead.
+   Who: anyone who can log for that ministry (canLogFor_ — its people, its leader, the Community Service director,
+   admins, the Finances leader) reads and writes; Campus Leadership of the campus reads (the annual report). */
+const SRQ_MINS = WHOS_SKIP;
+const SRQ_FROM = 2024;
+const SRQ_AGES_DEFAULT = ['Under 6', '6–11', '12–14', '15–18', '19 and over'];
+const SRQ_MAX = { schools: 30, ages: 10, n: 5000, note: 800, name: 60 };
+function isSrqMin_(dept, ministry) { return SRQ_MINS.indexOf(dept + '|' + ministry) > -1; }
+function srqId_(p) { return p + Date.now().toString(36) + crypto.randomBytes(3).toString('hex'); }
+function srqNum_(v) { const n = finiteNum_(v, 0, SRQ_MAX.n); return n == null ? 0 : Math.round(n); }
+function srqNow_() { const d = baseToday_(); return { y: Number(d.slice(0, 4)), q: Math.floor((Number(d.slice(5, 7)) - 1) / 3) + 1 }; }
+function srqQKey_(y, q) { y = Number(y); q = Number(q); return (y >= SRQ_FROM && y <= 2100 && q >= 1 && q <= 4 && Math.round(y) === y && Math.round(q) === q) ? y + '-Q' + q : ''; }
+function srqQOk_(key) { const n = srqNow_(), last = n.q === 4 ? (n.y + 1) + '-Q1' : n.y + '-Q' + (n.q + 1); return !!key && key <= last; }
+function srqBook_(b) {
+  b = b && typeof b === 'object' ? b : {};
+  const ages = Array.isArray(b.ages) && b.ages.length ? b.ages : SRQ_AGES_DEFAULT.map(function (l, i) { return { id: 'a' + (i + 1), label: l }; });
+  return { schools: Array.isArray(b.schools) ? b.schools : [], ages: ages, q: b.q && typeof b.q === 'object' ? b.q : {} };
+}
+async function srqAuth_(username, pin, dept, ministry, write) {
+  const s = await verifyStaff_(username, pin);
+  if (!s) return { out: { ok: false } };
+  if (!isSrqMin_(dept, ministry)) return { out: { ok: false, err: 'bad_ministry' } };
+  const can = canLogFor_(s, s.campus, dept, ministry);
+  if (!can && (write || !canLead_(s))) return { out: { ok: false, err: 'not_authorized' } };
+  return { s: s, campus: s.campus, key: dept + '|' + ministry, can: can };
+}
+function srqOut_(a, book) { return { ok: true, can: { write: !!a.can }, now: srqNow_(), from: SRQ_FROM, book: book }; }
+async function srqGet(username, pin, dept, ministry) {
+  const a = await srqAuth_(username, pin, dept, ministry, false); if (a.out) return a.out;
+  const doc = await readJSON('srq:' + a.campus, { mins: {} });
+  return srqOut_(a, srqBook_(((doc && doc.mins) || {})[a.key]));
+}
+/* a quarter's numbers, cleaned against the ministry's own schools and age groups */
+function srqCleanQ_(rec, book) {
+  rec = rec && typeof rec === 'object' ? rec : {};
+  const out = { schools: {}, staff: srqNum_(rec.staff), vols: srqNum_(rec.vols), salv: srqNum_(rec.salv), heal: srqNum_(rec.heal), note: String(str_(rec.note, SRQ_MAX.note) || '').trim() };
+  const ages = book.ages.map(function (x) { return x.id; });
+  const sch = rec.schools && typeof rec.schools === 'object' ? rec.schools : {};
+  book.schools.forEach(function (S) {
+    const r = sch[S.id]; if (!r || typeof r !== 'object') return;
+    const a = {}; const src = r.a && typeof r.a === 'object' ? r.a : {};
+    ages.forEach(function (id) { const p = Array.isArray(src[id]) ? src[id] : []; const b = srqNum_(p[0]), g = srqNum_(p[1]); if (b || g) a[id] = [b, g]; });
+    out.schools[S.id] = { a: a };
+  });
+  return out;
+}
+/* kind: 'quarter' {y, q, rec | null} · 'school' {id?, name, place, off, remove} · 'ages' {list: [{id?, label}]} */
+async function srqSave(username, pin, dept, ministry, kind, x) {
+  const a = await srqAuth_(username, pin, dept, ministry, true); if (a.out) return a.out;
+  x = x && typeof x === 'object' ? x : {};
+  const s = a.s;
+  if (['quarter', 'school', 'ages'].indexOf(kind) === -1) return { ok: false, err: 'bad_kind' };
+  let qk = '';
+  if (kind === 'quarter') { qk = srqQKey_(x.y, x.q); if (!qk || !srqQOk_(qk)) return { ok: false, err: 'bad_quarter' }; }
+  const res = await mutateKey_('srq:' + a.campus, { mins: {} }, function (doc) {
+    if (!doc.mins || typeof doc.mins !== 'object') doc.mins = {};
+    const book = doc.mins[a.key] = srqBook_(doc.mins[a.key]);
+    const used = function (test) { return Object.keys(book.q).some(function (k) { return test(book.q[k]); }); };
+    if (kind === 'quarter') {
+      if (x.rec === null) { delete book.q[qk]; return { ok: true }; }
+      book.q[qk] = Object.assign(srqCleanQ_(x.rec, book), { by: s.id, byName: s.name || '', at: new Date().toISOString() });
+      return { ok: true };
+    }
+    if (kind === 'school') {
+      const id = String(x.id || '');
+      const cur = id ? book.schools.find(function (r) { return r.id === id; }) : null;
+      if (id && !cur) return { abort: true, ok: false, err: 'not_found' };
+      if (x.remove) {
+        if (used(function (r) { return r.schools && r.schools[id]; })) return { abort: true, ok: false, err: 'in_use' };
+        book.schools = book.schools.filter(function (r) { return r.id !== id; }); return { ok: true };
+      }
+      const name = String(str_(x.name, SRQ_MAX.name) || '').trim(); if (!name) return { abort: true, ok: false, err: 'no_name' };
+      const place = String(str_(x.place, SRQ_MAX.name) || '').trim();
+      if (cur) { cur.name = name; cur.place = place; cur.off = !!x.off; return { ok: true }; }
+      if (book.schools.length >= SRQ_MAX.schools) return { abort: true, ok: false, err: 'too_many' };
+      book.schools.push({ id: srqId_('s'), name: name, place: place, off: false }); return { ok: true };
+    }
+    /* ages: the whole list, in order */
+    const list = Array.isArray(x.list) ? x.list.slice(0, SRQ_MAX.ages) : [];
+    const next = []; const seen = {};
+    list.forEach(function (r) { r = r && typeof r === 'object' ? r : {}; const label = String(str_(r.label, 30) || '').trim(); if (!label) return;
+      let id = String(r.id || ''); if (!book.ages.some(function (g) { return g.id === id; }) || seen[id]) id = srqId_('a'); seen[id] = true; next.push({ id: id, label: label }); });
+    if (!next.length) return { abort: true, ok: false, err: 'no_ages' };
+    const gone = book.ages.filter(function (g) { return !next.some(function (n) { return n.id === g.id; }); });
+    const busy = gone.filter(function (g) { return used(function (r) { return Object.keys(r.schools || {}).some(function (k) { const v = ((r.schools[k] || {}).a || {})[g.id]; return v && (v[0] || v[1]); }); }); });
+    if (busy.length) return { abort: true, ok: false, err: 'in_use', ages: busy.map(function (g) { return g.label; }) };
+    book.ages = next; return { ok: true };
+  });
+  if (!res || !res.ok) return res || { ok: false };
+  return srqGet(username, pin, dept, ministry);
+}
+
 /* ==================== Kitchen Finance (Skills Training › Culinary, public/teams/32-kitchen.js) ====================
    Nov 2026, the kitchen's weekly money: how many eat at each meal sets the week's budget (KF_RATES a person a meal,
    on the days each meal is cooked, KF_DAYS), and the spending is typed in against it — the grocery vendor's bill(s),
@@ -19854,6 +19957,8 @@ const HANDLERS = {
   getBible: function (a) { return getBible(a[0], a[1]); },
   bibleSave: function (a) { return bibleSave(a[0], a[1], a[2], a[3]); },
   bibleText: function (a) { return bibleText(a[0], a[1], a[2]); },
+  srqGet: function (a) { return srqGet(a[0], a[1], a[2], a[3]); },
+  srqSave: function (a) { return srqSave(a[0], a[1], a[2], a[3], a[4], a[5]); },
   getKitchenFin: function (a) { return getKitchenFin(a[0], a[1], a[2]); },
   kitchenFinSave: function (a) { return kitchenFinSave(a[0], a[1], a[2], a[3], a[4]); },
   getSocials: function (a) { return getSocials(a[0], a[1], a[2]); },

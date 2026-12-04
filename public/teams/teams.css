@@ -5134,8 +5134,75 @@ body.votdOn { overflow:hidden; }
 .bibReadBtns .btn { width:auto; flex:1; margin:0; min-width:120px; text-align:center; text-decoration:none; }
 .bibFine { font-size:11px; }
 @media (max-width:359px){ .bibPlanList { grid-template-columns:1fr; } .bibDot { width:22px; height:22px; } }
+/* ==================== SR Ministries: each school, quarter by quarter (teams/38-srmin.js, Dec 2026) ==================== */
+.srqChips { display:flex; gap:6px; flex-wrap:wrap; margin:0 0 10px; }
+.srqChip { border:1px solid var(--border); background:var(--surface); color:var(--ink); border-radius:999px; padding:7px 14px; font:inherit; font-weight:700; font-size:14px; cursor:pointer; min-height:36px; }
+.srqChip.on { background:var(--accent); color:var(--accentInk); border-color:var(--accent); }
+.srqChip.done:not(.on) { border-color:var(--good); }
+.srqChip:disabled { opacity:.4; cursor:default; }
+.srqDash h3, .srqIn h3, .srqSet h3 { margin:16px 0 8px; font-size:16px; }
+.srqTiles { display:grid; grid-template-columns:repeat(3, minmax(0,1fr)); gap:8px; }
+.srqTile { border:1px solid var(--border); background:var(--surface); border-radius:14px; padding:10px; display:flex; flex-direction:column; gap:2px; min-width:0; }
+.srqTile b { font-size:24px; line-height:1.1; }
+.srqTile span:not(:first-child) { font-size:13px; font-weight:700; color:var(--muted); }
+.srqTile small { font-size:12px; color:var(--faint); }
+.srqQRow { display:grid; grid-template-columns:repeat(4, minmax(0,1fr)); gap:8px; }
+.srqQ { border:1px solid var(--border); background:var(--surface); border-radius:14px; padding:10px 8px; display:flex; flex-direction:column; align-items:center; gap:2px; text-align:center; min-width:0; }
+.srqQ.empty { opacity:.6; }
+.srqQBar { width:22px; height:64px; display:flex; align-items:flex-end; background:var(--surface2); border-radius:6px; overflow:hidden; margin:4px 0; }
+.srqQBar i { display:block; width:100%; background:var(--accent); border-radius:6px 6px 0 0; }
+.srqQN { font-size:20px; font-weight:800; }
+.srqQ small { font-size:11.5px; color:var(--muted); }
+.srqTblWrap { overflow-x:auto; border:1px solid var(--border); border-radius:14px; background:var(--surface); }
+.srqTbl { width:100%; border-collapse:collapse; font-size:14px; }
+.srqTbl th, .srqTbl td { padding:9px 8px; border-bottom:1px solid var(--border); text-align:right; white-space:nowrap; }
+.srqTbl th:first-child { text-align:left; white-space:normal; }
+.srqTbl th small { display:block; font-weight:400; color:var(--muted); font-size:12px; }
+.srqTbl tr:last-child th, .srqTbl tr:last-child td { border-bottom:0; }
+.srqKey { display:flex; align-items:center; gap:6px; font-size:13px; color:var(--muted); margin:0 0 8px; }
+.srqSw { width:12px; height:12px; border-radius:3px; display:inline-block; margin-left:6px; }
+.srqSw.boy, .srqAgeBar i.boy { background:var(--vizIn, var(--accent)); }
+.srqSw.girl, .srqAgeBar i.girl { background:var(--vizOut, var(--amber)); }
+.srqAgeRow { display:grid; grid-template-columns:minmax(70px, 30%) 1fr auto; gap:8px; align-items:center; margin:0 0 6px; font-size:14px; }
+.srqAgeL { font-weight:700; overflow-wrap:anywhere; }
+.srqAgeBar { display:flex; height:14px; background:var(--surface2); border-radius:7px; overflow:hidden; }
+.srqAgeBar i { display:block; height:100%; }
+.srqAgeN { font-variant-numeric:tabular-nums; color:var(--muted); font-size:13px; }
+.srqWhen { margin:0 0 10px; }
+.srqCopy { width:auto; margin:0 0 10px; }
+.srqSchIn { border:1px solid var(--border); background:var(--surface); border-radius:16px; padding:10px 12px; margin:0 0 10px; }
+.srqSchIn.off { opacity:.7; }
+.srqRun { display:flex; align-items:center; gap:8px; flex-wrap:wrap; cursor:pointer; }
+.srqRun input { width:20px; height:20px; }
+.srqRun small { color:var(--muted); }
+.srqSchTot { margin-left:auto; font-size:13px; color:var(--muted); font-weight:700; }
+.srqGrid { margin-top:8px; }
+.srqGH, .srqGR { display:grid; grid-template-columns:minmax(0,1fr) 80px 80px; gap:8px; align-items:center; }
+.srqGH { font-size:12px; font-weight:800; color:var(--muted); padding-bottom:4px; }
+.srqGR { padding:4px 0; border-top:1px solid var(--border); }
+.srqGR span { font-weight:700; font-size:14px; overflow-wrap:anywhere; }
+.srqNum { width:100%; min-width:0; padding:9px 8px; border-radius:10px; border:1px solid var(--border); background:var(--bg); color:var(--ink); font:inherit; font-size:16px; text-align:center; }
+.srqTeamGrid { display:grid; grid-template-columns:1fr 1fr; gap:8px; }
+.srqField { display:flex; flex-direction:column; gap:4px; font-size:14px; font-weight:700; }
+.srqTotal { margin:12px 0 4px; font-weight:800; }
+.srqSave { display:flex; gap:12px; align-items:center; flex-wrap:wrap; margin:10px 0; }
+.srqSave .btn { width:auto; margin:0; }
+.srqList { display:flex; flex-direction:column; border:1px solid var(--border); border-radius:14px; overflow:hidden; background:var(--surface); margin-bottom:10px; }
+.srqItem { display:flex; justify-content:space-between; align-items:center; gap:10px; padding:10px 12px; border-bottom:1px solid var(--border); }
+.srqItem:last-child { border-bottom:0; }
+.srqItem.off { opacity:.6; }
+.srqItem small { display:block; color:var(--muted); font-size:12.5px; }
+.srqForm { border:1px solid var(--border); background:var(--surface); border-radius:14px; padding:10px 12px; margin:0 0 10px; }
+.srqAgeList { display:flex; gap:6px; flex-wrap:wrap; margin:0 0 10px; }
+.srqAgeTag { border-radius:999px; padding:5px 12px; background:var(--surface2); font-weight:700; font-size:14px; }
+.srqAgeE { display:flex; gap:6px; align-items:center; margin:0 0 6px; }
+.srqAgeE input { flex:1; min-width:0; }
+.srqAgeE .iconbtn { width:36px; height:36px; flex:none; border-radius:10px; border:1px solid var(--border); background:var(--surface); color:var(--ink); cursor:pointer; }
+.srqAgeE .iconbtn:disabled { opacity:.35; }
+@media (max-width:380px){ .srqTiles { grid-template-columns:1fr 1fr; } .srqGH, .srqGR { grid-template-columns:minmax(0,1fr) 64px 64px; } }
 
-/* ---------- Jobs & the year's plan (teams/38-jobs.js) ---------- */
+
+/* ---------- Jobs & the year's plan (teams/39-jobs.js) ---------- */
 .jpTabs{ display:flex; flex-wrap:wrap; gap:6px; margin:8px 0 12px; }
 .jpSteps{ display:grid; grid-template-columns:repeat(6, minmax(0,1fr)); gap:4px; margin:4px 0 12px; }
 .jpStep{ border:1px solid var(--border2); background:var(--surface); color:var(--ink); border-radius:10px; padding:8px 2px; font:inherit; font-size:13px; font-weight:600; }

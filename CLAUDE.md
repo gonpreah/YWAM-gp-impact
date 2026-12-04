@@ -1392,6 +1392,34 @@ school's home.
   `autoMetricsFor` leaves those boxes off Today and the Scorecard, which says so (`#socAutoHint`).
 - tests/test-socials.mjs (server, a stand-in Graph and YouTube on a local port), test-ministry-today-ui.mjs. Khmer §163.
 
+## SR Ministries: each school, quarter by quarter (teams/38-srmin.js, Dec 2026, Andrew)
+"Simplify the user experience for the ministry leaders … start fresh … how many students are in their schools with breakdowns
+of age and male or female, how many schools they are running with the name of the school, broken down by quarter and at the
+end of the year getting an average … salvations and healing … the metrics from the past year … staff and volunteers … don't do
+the scorecard or rocks." Age groups: "can edit and add different custom age groups". (This replaces the school tool, the
+shared Today, the Scorecard, Rocks and Tasks on these three ministries' pages — "The school tool" below still holds for YDC and
+GP Education.)
+- **Sry Noi, LTN and Ponlork School** (`isSrqMinistry_` on the page, `SRQ_MINS` = `WHOS_SKIP` in api.js) have three tabs and
+  nothing else (`mmTabsFor_` → `srqTabs_`, not `mmSimple_`): **📊 Dashboard** (`srqdash`: a year at a time `[data-srqdy]`; the
+  year — students on average with boys and girls, schools running, salvations, healings, staff and volunteers on average, over
+  the quarters entered; the four quarters side by side `[data-srqq]`; each school quarter by quarter with its average
+  `[data-srqschool]`; by age group, boys and girls, for the year or a quarter `[data-srqageq]`, `[data-srqage]`) · **✏️ Enter a
+  quarter** (`srqin`: year `[data-srqy]` and quarter `[data-srqqin]` chips; each school ticked when it ran `[data-srqrun]`, a box
+  for boys and girls in each age group `[data-srqn="school|age|0|1"]`, totals painted as you type without a redraw (`srqPaint_`,
+  `#srqTotal`); staff, volunteers, salvations, healings `[data-srqf]`; a note; `#srqSave`, `#srqClear`; **Copy last quarter's
+  students** `#srqCopy`) · **🏫 Schools & ages** (`srqset`: schools with a place, "not running any more"; the age groups —
+  renamed, added, moved, taken off, `#srqAEdit` … `#srqASave`). With no schools yet the first two say "First, your schools".
+- **Calendar quarters** (Jan–Mar …), `SRQ_FROM` 2024 to the quarter after this one; past years can be entered.
+- **Store** `srq:<campus>` = {mins: {'Dept|Ministry': {schools: [{id, name, place, off}], ages: [{id, label}], q: {'YYYY-Qn':
+  {schools: {schoolId: {a: {ageId: [boys, girls]}}}, staff, vols, salv, heal, note, by, byName, at}}}}}, `mutateKey_`.
+  `srqGet(user, pin, dept, ministry)` / `srqSave(…, kind: quarter | school | ages, x)`. The age groups start as
+  `SRQ_AGES_DEFAULT` (Under 6 · 6–11 · 12–14 · 15–18 · 19 and over, shown through `t()` so the defaults read in Khmer); one with
+  numbers in it, or a school with numbers, can't be taken off (`in_use`). Numbers are whole, 0–5000; others are left out.
+- **Who**: writing — `canLogFor_` that ministry (its people, its leader, the Community Service director, admins, the Finances
+  leader); reading — those and Campus Leadership of the campus (for the annual report). They are `numbersExempt_` (no numbers
+  people, no "numbers due"). Their old weekly numbers and school-tool data stay saved and are no longer shown on their page.
+- tests/test-srq.mjs (server), tests/test-srq-ui.mjs. Khmer §186. sw.js SHELL v45.
+
 ## Intercession on My Ministry — Wednesdays and the fast (teams/25-intercession.js, Nov 2026, Uriah)
 "For intercession, we only do it once a week, every Wednesday … but it would be great for them to also plan like a
 January 21-day fast and prayer as well." Youth Education › Intercession, both campuses. Tabs **Wednesdays · 21-day fast ·
@@ -4506,7 +4534,7 @@ kind of evaluate that improvement, and … understand that if they don't improve
   something (`pipNeedLoad_`), so an ordinary open is still one call.
 - tests/test-pip.mjs (server), tests/test-pip-ui.mjs. Khmer: docs/khmer-needed.md §165. sw.js SHELL v39.
 
-## Jobs and the year's plan (teams/38-jobs.js, public/jobs.js, Dec 2026, Uriah)
+## Jobs and the year's plan (teams/39-jobs.js, public/jobs.js, Dec 2026, Uriah)
 "Every staff to look at all of the jobs available and to pick … their first, their second … for each quarter … whatever
 they pick, they need to do it joyfully … if there's nothing for them to do, they either have to pioneer some ministry …
 or go find another YWAM base … with EOS: do I get it, do I want it, do I have the capacity … and a function where
@@ -4519,7 +4547,7 @@ Myers-Briggs, Strengths and APEST tell us what staff are suited for which roles.
   and three GP Strengths ids (the doc's strength words were placeholders "to be swapped for GP strengths test categories").
   A ministry the doc doesn't describe (Worship, Intercession, Community Night, HR, Admin, the community schools, DBS / SMS /
   BCS / SOMD) is `draft: true`, written for the app, and the page says so. The doc's "Local Outreach Leader" has no ministry
-  in the taxonomy and is left out. Every line is {en, km}; the Khmer is a draft (docs/khmer-needed.md §186). Loaded
+  in the taxonomy and is left out. Every line is {en, km}; the Khmer is a draft (docs/khmer-needed.md §187). Loaded
   `data-optional`; the page reaches it only through `jpJob_` / `jpFitNote_`.
 - **The page** (`S.view='jobs'`, `jobsHtml_`, ☰ → **Jobs & your plan**, a tile on Tests, `?view=jobs&tab=`): tabs (`S.jp.tab`)
   plan · jobs, and for `jpLeadsC_()` (the boot's `jobPlan.leads`) all · fit.
@@ -4553,7 +4581,7 @@ Myers-Briggs, Strengths and APEST tell us what staff are suited for which roles.
   campus; `people` = the campus's active, unarchived staff). The boot's `jobPlan` {year, started, submitted, leads}; the
   bell (`jpNotifItems_`, `[data-gojobs]`, `bellOnly`: never the slide-down — fewer pop-ups) asks November to February until
   it is in. Staff only (not students: ☰ shows it to staff). Nothing on the roster or a profile.
-- tests/test-job-plan.mjs (server), tests/test-job-plan-ui.mjs. Khmer §186. sw.js SHELL v45.
+- tests/test-job-plan.mjs (server), tests/test-job-plan-ui.mjs. Khmer §187. sw.js SHELL v46.
 
 ## Conventions / must-preserve
 - **Khmer-first.** Khmer is never smaller/lighter than English. All KPI/ministry/department
