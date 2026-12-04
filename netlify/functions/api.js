@@ -17180,7 +17180,7 @@ async function getGpTasks(username, pin) {
   /* a task assigned to you (or one you asked another ministry for) from a list you don't see brings its list's name along */
   tasks.forEach(function (t) { if (!seen[t.listId]) { const L = d.lists.find(function (x) { return x.id === t.listId; }); if (L) { lists.push(Object.assign(gptListOut_(L, s), { onlyAssigned: true })); seen[L.id] = 1; } } });
   return { ok: true, lists: lists.map(function (L) { return L.onlyAssigned ? L : gptListOut_(L, s); }), tasks: tasks.map(gptTaskOut_),
-    canAll: gptAll_(s), filter: gptFilterOf_(s), listOrder: Array.isArray(s.taskListOrder) ? s.taskListOrder.slice(0, GPT_MAX.lists) : [], me: s.id, campus: s.campus };
+    canAll: gptAll_(s), filter: gptFilterOf_(s), listOrder: Array.isArray(s.taskListOrder) ? s.taskListOrder.slice(0, GPT_MAX.lists) : [], me: s.id, campus: s.campus, dayPlan: dayPlanOf_(s) };
 }
 /* what the bell and My Home need, without loading every list */
 async function gpTaskInfo_(s) {
@@ -18290,8 +18290,14 @@ const VOICE_MAX = { text: 6000, tasks: 25, day: 40 };
 const VOICE_WAIT_MS = 17000;   // under the page's 20 s request limit, so a slow answer says "too slow", not "no connection"   // characters heard at once, tasks back, asks a person a day
 function voiceOn_() { return !!process.env.ANTHROPIC_API_KEY; }
 const VOICE_SCHEMA = {
-  type: 'object', additionalProperties: false, required: ['tasks', 'note'],
+  type: 'object', additionalProperties: false, required: ['tasks', 'note', 'focus', 'plan', 'reflect'],
   properties: {
+    reflect: { type: 'string', description: 'If they said how they are doing or how their week is going, one warm, short sentence back to them in the language of their app, naming what they said (not advice, not a sermon). Otherwise empty.' },
+    focus: { type: 'array', items: { type: 'string' }, description: 'Up to 3 codes for what to focus on TODAY, most important first: T1, T2 … for the new tasks in your answer (by their order), O1, O2 … for their open tasks. Pick what they said matters today, what is due today or overdue, or what others are waiting on. Empty when nothing fits today.' },
+    plan: { type: 'array', items: { type: 'object', additionalProperties: false, required: ['time', 'text'], properties: {
+      time: { type: 'string', description: 'HH:MM (24 hour) when they said or clearly implied a time, else empty.' },
+      text: { type: 'string', description: 'What happens then, short, in the speaker\'s language.' } } },
+      description: 'Today in order, only when they talked about their day: their fixed things (meetings, classes, times they gave) and when to do the focus tasks. At most 8 lines. Empty when they did not talk about today.' },
     note: { type: 'string', description: 'One short sentence to the speaker, in their language, only if something they said could not be turned into a task or was unclear. Otherwise empty.' },
     tasks: { type: 'array', items: {
       type: 'object', additionalProperties: false, required: ['title', 'notes', 'due', 'time', 'list', 'people', 'steps'],
@@ -18316,6 +18322,9 @@ function voiceSystem_(today, weekday, lang, spoke) {
     'Several small parts of one piece of work are one task with steps, not several tasks. Put a task in one of their lists only when it clearly belongs there by the list\'s name; otherwise leave the list empty. A task that is part of the same piece of work as one that belongs in a list (booking the room for the outreach meeting) goes in that list too. ' +
     'Give a task to a person only when the speaker said to ("ask Sokha to…", "Dara needs to…") and exactly one name in the list of people fits; a person merely mentioned is not given the task. ' +
     'Something the speaker will do themselves has no people.\n\n' +
+    'This is their morning brain dump: they may also say how they are doing and how their week is going, and what today looks like. ' +
+    'Their open tasks are in <open>: never make a new task for something already there; you may name them in focus. ' +
+    'Choose at most three things for today\'s focus, and only lay out the day\'s plan when they talked about today.\n\n' +
     (spoke === 'km' ? VOICE_KHMER : '') +
     'Write each title and its notes in the language the person used for that thing (they said they were talking in ' + (spoke === 'km' ? 'Khmer' : 'English') +
     ', but follow the words themselves; mixed Khmer and English stays mixed, keeping English words as they said them). ' +
@@ -18337,7 +18346,7 @@ const VOICE_KHMER =
   'Andrew may be អេនឌ្រូ). Words of respect before a name are not part of it: បង, ប្អូន, លោក, អ្នកគ្រូ, លោកគ្រូ, ពូ, មីង, មិត្ត. ' +
   'Asking someone: ប្រាប់ … ឲ្យ (tell … to), សុំ … ជួយ (ask … to help), ឲ្យ … ធ្វើ (have … do).\n\n';
 /* what Claude gave back, held to what a task may be — the same edges saveGpTask keeps */
-function voiceClean_(out, lists, people, today) {
+function voiceClean_(out, lists, people, today, open) {
   const o = out && typeof out === 'object' ? out : {};
   const listOf = {}, personOf = {};
   lists.forEach(function (L, i) { listOf['L' + (i + 1)] = L.id; });
@@ -18355,8 +18364,54 @@ function voiceClean_(out, lists, people, today) {
     const steps = (Array.isArray(x.steps) ? x.steps : []).map(function (v) { return String(v == null ? '' : v).replace(/\s+/g, ' ').trim().slice(0, GPT_MAX.title); }).filter(Boolean).slice(0, GPT_MAX.subs);
     return { title: title, notes: String(x.notes == null ? '' : x.notes).trim().slice(0, GPT_MAX.notes), due: due, time: time, listId: listOf[String(x.list)] || '', assignees: who, steps: steps };
   }).filter(Boolean);
-  return { tasks: tasks, note: String(o.note == null ? '' : o.note).trim().slice(0, 300) };
+  /* today's focus: new tasks by their place in the answer (T1 = the first kept), open ones by code (O1 …) — at most 3 */
+  const keptAt = {}; let k = 0;
+  (Array.isArray(o.tasks) ? o.tasks : []).slice(0, VOICE_MAX.tasks).forEach(function (x, i) {
+    x = x && typeof x === 'object' ? x : {};
+    if (String(x.title == null ? '' : x.title).replace(/\s+/g, ' ').trim()) keptAt['T' + (i + 1)] = k++;
+  });
+  const openOf = {}; (open || []).forEach(function (t, i) { openOf['O' + (i + 1)] = t.id; });
+  const focus = [];
+  (Array.isArray(o.focus) ? o.focus : []).forEach(function (c) {
+    c = String(c); if (focus.length >= DAY_FOCUS_MAX) return;
+    if (Object.prototype.hasOwnProperty.call(keptAt, c)) { const f = { n: keptAt[c] }; if (!focus.some(function (x) { return x.n === f.n; })) focus.push(f); }
+    else if (openOf[c] && !focus.some(function (x) { return x.id === openOf[c]; })) focus.push({ id: openOf[c] });
+  });
+  return { tasks: tasks, note: String(o.note == null ? '' : o.note).trim().slice(0, 300),
+    focus: focus, plan: cleanDayPlanRows_(o.plan), reflect: String(o.reflect == null ? '' : o.reflect).replace(/\s+/g, ' ').trim().slice(0, 300) };
 }
+const DAY_FOCUS_MAX = 3, DAY_PLAN_MAX = 8;
+function cleanDayPlanRows_(rows) {
+  return (Array.isArray(rows) ? rows : []).map(function (r) {
+    r = r && typeof r === 'object' ? r : {};
+    const text = String(r.text == null ? '' : r.text).replace(/\s+/g, ' ').trim().slice(0, 140);
+    return text ? { time: /^([01]\d|2[0-3]):[0-5]\d$/.test(String(r.time || '')) ? r.time : '', text: text } : null;
+  }).filter(Boolean).slice(0, DAY_PLAN_MAX);
+}
+/* Today's focus and the day's plan, kept on the person's own record for one day (Dec 2026, Uriah: "brain dump every
+   morning … and it'll automatically assign to-do lists and to focus today … automatically create kind of a day thing").
+   Only their own; only tasks they can see; read back by getGpTasks while it is still that day. */
+async function saveDayPlan(username, pin, plan) {
+  const s = await gptAuth_(username, pin); if (!s) return { ok: false };
+  const today = baseToday_();
+  let clean = null;
+  if (plan && typeof plan === 'object') {
+    const d = await getGpt_();
+    const seen = {}; d.lists.forEach(function (L) { if (gptSees_(s, L)) seen[L.id] = 1; });
+    const mineIds = {}; d.tasks.forEach(function (t) { if (seen[t.listId] || (t.assignees || []).indexOf(s.id) > -1 || t.by === s.id) mineIds[t.id] = 1; });
+    const focus = []; (Array.isArray(plan.focus) ? plan.focus : []).forEach(function (id) { id = String(id); if (mineIds[id] && focus.indexOf(id) < 0 && focus.length < DAY_FOCUS_MAX) focus.push(id); });
+    clean = { date: today, focus: focus, plan: cleanDayPlanRows_(plan.plan), reflect: String(plan.reflect == null ? '' : plan.reflect).replace(/\s+/g, ' ').trim().slice(0, 300), at: new Date().toISOString() };
+    if (!clean.focus.length && !clean.plan.length && !clean.reflect) clean = null;
+  }
+  const r = await mutateStaff_(function (rows) {
+    const rec = rows.find(function (x) { return x.id === s.id; }); if (!rec) return { abort: true, ok: false };
+    if (clean) rec.dayPlan = clean; else delete rec.dayPlan;
+    return { ok: true };
+  });
+  if (!r || !r.ok) return { ok: false };
+  return getGpTasks(username, pin);
+}
+function dayPlanOf_(s) { const p = s && s.dayPlan; return p && typeof p === 'object' && p.date === baseToday_() ? p : null; }
 async function voiceAsk_(system, user) {
   const { default: Anthropic } = await import('@anthropic-ai/sdk');
   const client = new Anthropic({ timeout: VOICE_WAIT_MS, maxRetries: 0 });   // reads ANTHROPIC_API_KEY; one try, answered before the page's own 20 s limit
@@ -18401,17 +18456,21 @@ async function voiceTasks(username, pin, text, opts) {
   const people = (await getStaff_()).filter(function (r) { return r.active !== false && !r.archived && !isApplicant_(r) && r.campus === s.campus && r.id !== s.id && r.name; })
     .slice(0, 300).map(function (r) { return { id: r.id, name: String(r.name).slice(0, 60) }; });
   const offer = lists.filter(function (L) { return !main || L.id !== main.id; });
+  /* their open tasks — their own and what they were given — so nothing is made twice and today's focus can be one of them */
+  const open = g.tasks.filter(function (t) { return !t.done && t.status !== 'declined' && (t.assignees.indexOf(s.id) > -1 || (main && t.listId === main.id) || (!t.assignees.length && t.by === s.id)); })
+    .sort(function (a, b) { return String(a.due || '9999').localeCompare(String(b.due || '9999')); }).slice(0, 40);
   const lang = opts && opts.lang === 'km' ? 'km' : 'en';
   const spoke = opts && (opts.spoke === 'km' || opts.spoke === 'en') ? opts.spoke : lang;
   const weekday = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'][new Date(today + 'T00:00:00Z').getUTCDay()];
   const user = '<lists>\n' + (offer.length ? offer.map(function (L, i) { return 'L' + (i + 1) + ': ' + L.title + (L.scope === 'personal' ? ' (my own list)' : ' (shared with ' + (L.ministry || L.dept) + ')'); }).join('\n') : '(none besides the Inbox)') + '\n</lists>\n' +
+    '<open>\n' + (open.length ? open.map(function (t, i) { return 'O' + (i + 1) + ': ' + String(t.title).slice(0, 120) + (t.due ? ' (due ' + t.due + (t.time ? ' ' + t.time : '') + ')' : ''); }).join('\n') : '(none)') + '\n</open>\n' +
     '<people>\n' + (people.length ? people.map(function (p, i) { return 'P' + (i + 1) + ': ' + p.name; }).join('\n') : '(nobody)') + '\n</people>\n' +
     '<spoken>\n' + said + '\n</spoken>';
   const a = await voiceAsk_(voiceSystem_(today, weekday, lang, spoke), user);
   if (a.err) return { ok: false, err: a.err };
-  const c = voiceClean_(a.out, offer, people, today);
+  const c = voiceClean_(a.out, offer, people, today, open);
   c.tasks.forEach(function (t) { if (!t.listId && main) t.listId = main.id; });
-  return { ok: true, tasks: c.tasks, note: c.note, today: today };
+  return { ok: true, tasks: c.tasks, note: c.note, today: today, focus: c.focus, plan: c.plan, reflect: c.reflect };
 }
 
 /* ==================== the preview: the app on a made-up campus ====================
@@ -18441,7 +18500,7 @@ function demoStore_(data) {
 }
 const DEMO_USER = 'demo', DEMO_PIN = '0000';
 const DEMO_WRITES = ['saveRock', 'deleteRock', 'saveDaily', 'saveGoals', 'saveMyWeek', 'deleteMyWeek', 'saveMyHabits', 'saveGpTask', 'deleteGpTask', 'respondGpTask',
-  'orderGpTasks', 'fileGpTask', 'saveGpTaskList', 'saveGpListOrder', 'saveGpTaskFilter', 'saveTask', 'deleteTask', 'clearDoneTasks',
+  'orderGpTasks', 'fileGpTask', 'saveDayPlan', 'saveGpTaskList', 'saveGpListOrder', 'saveGpTaskFilter', 'saveTask', 'deleteTask', 'clearDoneTasks',
   'saveDashLayout', 'saveQuickApps', 'libSaveReads', 'libSaveMine', 'markSeen', 'catchSanta', 'catchHoliday', 'saveMyKpiDay', 'saveKpiDayFor', 'saveMinistryWin', 'deleteMinistryWin',
   'saveMyMinistry', 'staffProfile', 'teamRoster', 'savePrayer', 'prayedFor', 'saveMyPersonality', 'saveMyGStrengths', 'saveMyApest',
   'cafeGet', 'libNotes', 'myContract', 'mcList', 'leadWeek', 'whosHereTeamPhotos', 'requestOneOnOne', 'respondToOneOnOne', 'logOneOnOne',
@@ -19573,6 +19632,7 @@ const HANDLERS = {
   saveGpTaskList: function (a) { return saveGpTaskList(a[0], a[1], a[2]); },
   saveGpTask: function (a) { return saveGpTask(a[0], a[1], a[2]); },
   voiceTasks: function (a) { return voiceTasks(a[0], a[1], a[2], a[3]); },
+  saveDayPlan: function (a) { return saveDayPlan(a[0], a[1], a[2]); },
   respondGpTask: function (a) { return respondGpTask(a[0], a[1], a[2], a[3]); },
   deleteGpTask: function (a) { return deleteGpTask(a[0], a[1], a[2]); },
   clearDoneGpTasks: function (a) { return clearDoneGpTasks(a[0], a[1], a[2]); },

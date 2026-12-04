@@ -23,6 +23,7 @@ var GV_ASK_WAIT=30000;     // the answer: past this the button comes back
 var GV_MIC='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg>';
 function gvFabHtml_(){
   if(!gvOn_() || S.gtMenu) return '';
+  if(!S.gptScope && gptIsMain_(gptListById_(S.gptList))) return '';   // the Inbox has the big Brain dump button instead
   return '<button class="gtFab gvFab" id="gvOpen" aria-label="'+esc(t('Talk it through'))+'">'+GV_MIC+'</button>';
 }
 function gvLists_(){ return ((S.gpt && S.gpt.lists)||[]).filter(function(L){ return L.canEdit && !L.onlyAssigned; }); }
@@ -32,11 +33,14 @@ function gvHtml_(){
   if(V.items){
     var n=V.items.filter(function(x){ return x.on; }).length, lists=gvLists_();
     h+='<div class="gtSheetHead"><b>'+esc(V.items.length ? t('Here is what I heard') : t('I didn’t hear anything to do'))+'</b></div>';
+    if(V.reflect) h+='<p class="gvReflect" id="gvReflect">💛 '+esc(V.reflect)+'</p>';
     if(V.note) h+='<p class="hint gvNote" id="gvNote">'+esc(V.note)+'</p>';
+    h+=gvFocusHtml_();
     if(V.items.length) h+='<p class="hint">'+esc(t('Check each one. Nothing is saved until you tap Add.'))+'</p>';
     h+='<div class="gvItems" id="gvItems">'+V.items.map(function(x, i){
       return '<div class="gvItem'+(x.on?'':' off')+'" data-gvitem="'+i+'">'+
         '<button class="gvTick'+(x.on?' on':'')+'" data-gvon="'+i+'" role="checkbox" aria-checked="'+(x.on?'true':'false')+'" aria-label="'+esc(t('Add this one'))+'">'+(x.on?'✓':'')+'</button>'+
+        '<button class="gvStar'+(x.star?' on':'')+'" data-gvstar="'+i+'" aria-pressed="'+(x.star?'true':'false')+'" aria-label="'+esc(t('Focus on it today'))+'">'+(x.star?'★':'☆')+'</button>'+
         '<div class="gvBody"><input type="text" class="gvTitle" data-gvf="'+i+'|title" maxlength="200" value="'+esc(x.title)+'" aria-label="'+esc(t('Task'))+'">'+
           (x.notes ? '<div class="gvNotes">'+esc(x.notes)+'</div>' : '')+
           (x.steps.length ? '<ul class="gvSteps">'+x.steps.map(function(s){ return '<li>'+esc(s)+'</li>'; }).join('')+'</ul>' : '')+
@@ -47,20 +51,31 @@ function gvHtml_(){
         '</div></div>';
     }).join('')+'</div>';
     h+='<div class="gtTools"><button class="gtTool gvBack" id="gvBack">← '+esc(t('Say more'))+'</button><span style="flex:1"></span>'+
-      '<button class="btn" id="gvAdd"'+((!n || V.saving)?' disabled':'')+'>'+esc(V.saving ? t('Saving…') : n===1 ? t('Add 1 task') : gpT('Add {n} tasks',{n:n}))+'</button></div>';
+      '<button class="btn" id="gvAdd"'+((!(n || gvHasDay_()) || V.saving)?' disabled':'')+'>'+esc(V.saving ? t('Saving…') : !n ? t('Plan my day') : n===1 ? t('Add 1 task') : gpT('Add {n} tasks',{n:n}))+'</button></div>';
     return h+'</div>';
   }
-  h+='<div class="gtSheetHead"><b>'+esc(t('Talk it through'))+'</b></div>'+
-    '<p class="hint">'+esc(t('Say everything on your mind — what needs doing, by when, and who should do it. I’ll turn it into tasks for you to check.'))+'</p>'+
+  h+='<div class="gtSheetHead"><b>🧠 '+esc(t('Brain dump'))+'</b></div>'+
+    '<p class="hint">'+esc(t('Say everything on your mind — how your week is going, what needs doing, by when, and who should do it. I’ll turn it into tasks, pick your focus for today and lay out your day for you to check.'))+'</p>'+
     gvLangHtml_()+
-    '<textarea id="gvText" rows="6" maxlength="6000" placeholder="'+esc(t('“Tomorrow I need to call the plumber, and Friday at two we meet about the outreach — ask Sokha to book the room…”'))+'">'+esc(V.text||'')+'</textarea>'+
+    '<textarea id="gvText" rows="6" maxlength="6000" placeholder="'+esc(t('“This week has been heavy. Today I have staff meeting at nine, then I need to finish the budget. Tomorrow call the plumber, and Friday at two we meet about the outreach — ask Sokha to book the room…”'))+'">'+esc(V.text||'')+'</textarea>'+
     (gvRec_() ? '<button class="gvMic'+(V.listening?' on':'')+'" id="gvMic">'+GV_MIC+'<span id="gvMicText">'+esc(V.listening ? t('Listening… tap to stop') : t('Tap to talk'))+'</span></button>'
               : '<p class="hint" id="gvKeyHint">🎙 '+esc(t('Tap the box, then the microphone on your keyboard, and talk.'))+'</p>')+
     gvKmHintHtml_()+
     (V.err ? '<p class="hint gvErr" id="gvErr">'+esc(V.err)+'</p>' : '')+
-    '<p class="hint gvFine">'+esc(t('Your words are sent to Claude (Anthropic) to be turned into tasks, with the names of your lists and your campus’s staff.'))+'</p>'+
+    '<p class="hint gvFine">'+esc(t('Your words are sent to Claude (Anthropic) to be turned into tasks, with the names of your lists, your open tasks and your campus’s staff.'))+'</p>'+
     '<div class="gtTools"><button class="gtTool" id="gvClose">'+esc(t('Cancel'))+'</button><span style="flex:1"></span>'+
       '<button class="btn" id="gvGo"'+(V.busy?' disabled':'')+'>'+esc(V.busy ? t('Working it out…') : t('Make my tasks'))+'</button></div>';
+  return h+'</div>';
+}
+/* today's focus and the day's plan, as Claude laid them out — a star on a new task above, the open tasks it picked here */
+function gvStarCount_(){ var V=S.gv; return V ? V.items.filter(function(x){ return x.on && x.star; }).length + (V.focusOld||[]).length : 0; }
+function gvHasDay_(){ var V=S.gv; return !!(V && (gvStarCount_() || (V.plan||[]).length || V.reflect)); }
+function gvFocusHtml_(){
+  var V=S.gv, old=(V.focusOld||[]).map(function(id){ return ((S.gpt && S.gpt.tasks)||[]).filter(function(x){ return x.id===id; })[0]; }).filter(Boolean);
+  var h='<div class="gvDay" id="gvDay"><b>☀️ '+esc(t('Focus today'))+'</b> <span class="hint">'+esc(gpT('{n} of {max} — tap ☆ to change',{n:gvStarCount_(), max:3}))+'</span>';
+  if(old.length) h+=old.map(function(x){ return '<div class="gvOld"><span>★ '+esc(x.title)+'</span><button class="linkbtn inline" data-gvoldrm="'+esc(x.id)+'" aria-label="'+esc(t('Not today'))+'">✕</button></div>'; }).join('');
+  if((V.plan||[]).length) h+='<div class="gvPlan" id="gvPlan"><b>🗓 '+esc(t('Your day'))+'</b>'+V.plan.map(function(r, i){
+    return '<div class="gvPlanRow"><span class="gvPlanTime">'+esc(r.time||'·')+'</span><span>'+esc(r.text)+'</span><button class="linkbtn inline" data-gvplanrm="'+i+'" aria-label="'+esc(t('Take this off'))+'">✕</button></div>'; }).join('')+'</div>';
   return h+'</div>';
 }
 function gvLangHtml_(){
@@ -123,8 +138,9 @@ function gvGo_(){
     clearTimeout(V.askTimer); V.busy=false;
     if(d && d.ok){
       var open=S.gptList && gptListById_(S.gptList), main=gptMain_();
-      V.note=d.note||'';
-      V.items=(d.tasks||[]).map(function(x){ return { on:true, title:x.title, notes:x.notes||'', due:x.due||'', time:x.time||'', steps:x.steps||[], assignees:x.assignees||[],
+      V.note=d.note||''; V.reflect=d.reflect||''; V.plan=Array.isArray(d.plan) ? d.plan : [];
+      var stars={}; V.focusOld=[]; (d.focus||[]).forEach(function(f){ if(f && typeof f.n==='number') stars[f.n]=1; else if(f && f.id) V.focusOld.push(f.id); });
+      V.items=(d.tasks||[]).map(function(x, i){ return { on:true, star:!!stars[i], title:x.title, notes:x.notes||'', due:x.due||'', time:x.time||'', steps:x.steps||[], assignees:x.assignees||[],
         listId:(x.listId && gptListById_(x.listId) && !(main && x.listId===main.id)) ? x.listId : (S.gptPageScope && open && open.canEdit ? open.id : (x.listId || (main && main.id) || '')) }; });
     } else V.err=t(GV_ERR[d && d.err] || GV_ERR.ai_error);
     render();
@@ -134,29 +150,39 @@ function gvGo_(){
 /* one at a time, in order: each save reads and writes the whole task store */
 function gvAdd_(){
   var V=S.gv; if(!V || !V.items || V.saving) return;
-  var todo=V.items.filter(function(x){ return x.on && (x.title||'').trim() && !x.saved; }); if(!todo.length) return;
+  var todo=V.items.filter(function(x){ return x.on && (x.title||'').trim() && !x.saved; }); if(!todo.length && !gvHasDay_()) return;
   V.saving=true; render();
   var made=0, last=null;
+  var finish=function(){
+    S.gv=null; if(typeof gpConfetti==='function') try{ gpConfetti(); }catch(e){}
+    showMsg(!made ? t('Your day is planned') : made===1 ? t('Added 1 task') : gpT('Added {n} tasks',{n:made})); render();
+  };
   var done=function(failed){
     V.saving=false;
     if(last) gptTake_(last);
     if(failed){ showMsg(made ? gpT('Added {n} — the rest could not be saved. Try again.',{n:made}) : t('Could not save')); render(); return; }
-    S.gv=null; if(typeof gpConfetti==='function') try{ gpConfetti(); }catch(e){}
-    showMsg(made===1 ? t('Added 1 task') : gpT('Added {n} tasks',{n:made})); render();
+    if(!gvHasDay_()){ finish(); return; }
+    /* the day: the starred new tasks (now saved, with their ids) and the open ones it picked */
+    var focus=V.items.filter(function(x){ return x.star && x.savedId; }).map(function(x){ return x.savedId; }).concat(V.focusOld||[]).slice(0, 3);
+    run('saveDayPlan',[S.auth.user,S.auth.pin,{ focus:focus, plan:V.plan||[], reflect:V.reflect||'' }],function(d){
+      if(d && d.ok) gptTake_(d); finish();
+    }, function(){ showMsg(t('Your tasks are saved, but today’s plan could not be — try again.')); finish(); });
   };
   var next=function(){
     var x=todo.shift(); if(!x){ done(false); return; }
     x.rid=x.rid || ('v'+Date.now().toString(36)+Math.random().toString(36).slice(2, 10));
     run('saveGpTask',[S.auth.user,S.auth.pin,{ rid:x.rid, listId:x.listId, title:x.title.trim(), notes:x.notes, due:x.due||'', time:x.due ? (x.time||'') : '', assignees:x.assignees,
       subs:x.steps.map(function(s){ return { id:'', text:s, done:false }; }) }],function(d){
-        if(d && d.ok){ x.saved=true; x.on=false; made++; last=d; next(); } else done(true);
+        if(d && d.ok){ x.saved=true; x.savedId=d.saved||''; x.on=false; made++; last=d; next(); } else done(true);
       }, function(){ done(true); });
   };
   next();
 }
 function bindVoice_(){
   var on=function(id, fn){ var el=document.getElementById(id); if(el) el.onclick=fn; };
-  on('gvOpen', function(){ gpTap(); S.gv={ text:'', listening:false, busy:false, items:null, err:'', note:'' }; render(); if(!gvRec_()){ var el=document.getElementById('gvText'); if(el) el.focus(); } });
+  var openIt=function(){ gpTap(); S.gv={ text:'', listening:false, busy:false, items:null, err:'', note:'' }; render(); if(!gvRec_()){ var el=document.getElementById('gvText'); if(el) el.focus(); } };
+  on('gvOpen', openIt); on('gvDump', openIt);
+  bindGvToday_();
   var V=S.gv; if(!V) return;
   on('gvScrim', function(){ if(!V.saving) gvClose_(); });
   on('gvClose', gvClose_);
@@ -169,10 +195,45 @@ function bindVoice_(){
   var tx=document.getElementById('gvText'); if(tx) tx.oninput=function(){ V.text=tx.value; };
   on('gvBack', function(){ V.items=null; V.note=''; render(); });
   on('gvAdd', gvAdd_);
+  document.querySelectorAll('[data-gvstar]').forEach(function(b){ b.onclick=function(){ var x=V.items[+b.getAttribute('data-gvstar')]; if(!x) return;
+    if(!x.star && gvStarCount_()>=3){ showMsg(t('Three is enough for one day — take one off first.')); return; } x.star=!x.star; if(x.star) x.on=true; render(); }; });
+  document.querySelectorAll('[data-gvoldrm]').forEach(function(b){ b.onclick=function(){ var id=b.getAttribute('data-gvoldrm'); V.focusOld=(V.focusOld||[]).filter(function(x){ return x!==id; }); render(); }; });
+  document.querySelectorAll('[data-gvplanrm]').forEach(function(b){ b.onclick=function(){ V.plan.splice(+b.getAttribute('data-gvplanrm'), 1); render(); }; });
   document.querySelectorAll('[data-gvon]').forEach(function(b){ b.onclick=function(){ var x=V.items[+b.getAttribute('data-gvon')]; if(x){ x.on=!x.on; render(); } }; });
   document.querySelectorAll('[data-gvf]').forEach(function(inp){
     var p=inp.getAttribute('data-gvf').split('|'), x=V.items && V.items[+p[0]]; if(!x) return;
     inp.oninput=inp.onchange=function(){ x[p[1]]=inp.value; if(p[1]==='due'){ if(!inp.value) x.time=''; var tm=document.querySelector('[data-gvf="'+p[0]+'|time"]'); if(tm){ tm.disabled=!inp.value; if(!inp.value) tm.value=''; } } };
   });
   document.querySelectorAll('[data-gvrm]').forEach(function(b){ b.onclick=function(){ var p=b.getAttribute('data-gvrm').split('|'), x=V.items[+p[0]]; if(x){ x.assignees=x.assignees.filter(function(id){ return id!==p[1]; }); render(); } }; });
+}
+
+/* ---- The morning brain dump, in the Inbox (Dec 2026, Uriah: "the very central thing of the app is a brain dump … dump the
+   things they need to do, how they're doing on their week … push things into tasks … put it on other people's tasks …
+   automatically assign to-do lists and to focus today … a day thing … add to calendar events"). Try it in the to-do list
+   first, then move it to the main page. A big button on top of the Inbox opens the same sheet as the microphone; what it
+   keeps for the day (saveDayPlan → the person's own record, `dayPlan`, only today's) shows as the Today card above the
+   Inbox: the three focus tasks (tick them right there), the day's plan, and the line it said back. Tasks with a day and a
+   time are on the GP Calendar like any other. ---- */
+function gvDumpBtnHtml_(){
+  if(!gvOn_()) return '';
+  var has=!!(S.gpt && S.gpt.dayPlan);
+  return '<button class="gvDump" id="gvDump"><span class="gvDumpIc">🧠</span><span><b>'+esc(has ? t('Brain dump again') : t('Brain dump'))+'</b>'+
+    '<small>'+esc(t('Say or type everything on your mind — I’ll make the tasks, pick today’s focus and plan your day.'))+'</small></span></button>';
+}
+function gvTodayHtml_(L){
+  var P=S.gpt && S.gpt.dayPlan; if(!P) return '';
+  var byId={}; (S.gpt.tasks||[]).forEach(function(x){ byId[x.id]=x; });
+  var tasks=(P.focus||[]).map(function(id){ return byId[id]; }).filter(Boolean);
+  var doneN=tasks.filter(function(x){ return x.done; }).length;
+  var h='<div class="gvToday" id="gvToday"><div class="gvTodayHead"><b>☀️ '+esc(t('Today'))+'</b>'+
+    (tasks.length ? '<span class="hint">'+esc(gpT('{n} of {m} done',{n:doneN, m:tasks.length}))+'</span>' : '')+
+    '<button class="linkbtn inline" id="gvTodayClear">'+esc(t('Clear'))+'</button></div>';
+  if(P.reflect) h+='<p class="gvReflect">💛 '+esc(P.reflect)+'</p>';
+  if(tasks.length) h+='<div class="gvTodayTasks">'+tasks.map(function(x){ return gtItemHtml_(x, gptListById_(x.listId)||L, { noDrag:true }); }).join('')+'</div>';
+  if((P.plan||[]).length) h+='<div class="gvPlan">'+P.plan.map(function(r){ return '<div class="gvPlanRow"><span class="gvPlanTime">'+esc(r.time||'·')+'</span><span>'+esc(r.text)+'</span></div>'; }).join('')+'</div>';
+  return h+'</div>';
+}
+function bindGvToday_(){
+  var b=document.getElementById('gvTodayClear'); if(!b) return;
+  b.onclick=function(){ gpTap(); run('saveDayPlan',[S.auth.user,S.auth.pin,null],function(d){ if(d && d.ok){ gptTake_(d); render(); } }, function(){ showMsg(t('Could not save')); }); };
 }

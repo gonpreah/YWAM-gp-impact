@@ -8251,3 +8251,27 @@ The Cafe Dashboard's goals card when a year is picked: each year can have its ow
 | Goals for {year}: how many to aim for in each quarter (13 weeks). Leave a box empty for no goal. | គោលដៅសម្រាប់ឆ្នាំ {year}៖ ចំនួនដែលត្រូវតម្រង់ក្នុងត្រីមាសនីមួយៗ (១៣ សប្តាហ៍)។ ទុកប្រអប់ទទេ ប្រសិនបើគ្មានគោលដៅ។ |
 | Using {from}’s goals until {year} has its own. | កំពុងប្រើគោលដៅឆ្នាំ {from} រហូតដល់ឆ្នាំ {year} មានគោលដៅផ្ទាល់ខ្លួន។ |
 | These goals count for every year until {year} has its own. | គោលដៅទាំងនេះប្រើសម្រាប់គ្រប់ឆ្នាំ រហូតដល់ឆ្នាំ {year} មានគោលដៅផ្ទាល់ខ្លួន។ |
+
+
+## 182. The morning brain dump in GP Tasks (Dec 2026)
+The Inbox's 🧠 Brain dump button and sheet, the stars for today's focus, the day's plan and the ☀️ Today card. "Brain dump" is the button's name — a short, plain phrase is better than a literal one.
+
+| English | Draft Khmer |
+|---|---|
+| Brain dump | ចាក់គំនិតចេញ |
+| Brain dump again | ចាក់គំនិតចេញម្តងទៀត |
+| Say everything on your mind — how your week is going, what needs doing, by when, and who should do it. I’ll turn it into tasks, pick your focus for today and lay out your day for you to check. | និយាយអ្វីៗទាំងអស់ដែលនៅក្នុងគំនិតរបស់អ្នក — សប្តាហ៍របស់អ្នកយ៉ាងម៉េចដែរ អ្វីដែលត្រូវធ្វើ ត្រូវរួចនៅពេលណា និងអ្នកណាគួរធ្វើ។ ខ្ញុំនឹងបំប្លែងវាទៅជាកិច្ចការ ជ្រើសរើសអ្វីដែលត្រូវផ្តោតនៅថ្ងៃនេះ និងរៀបចំថ្ងៃរបស់អ្នក ឲ្យអ្នកពិនិត្យមើល។ |
+| “This week has been heavy. Today I have staff meeting at nine, then I need to finish the budget. Tomorrow call the plumber, and Friday at two we meet about the outreach — ask Sokha to book the room…” | «សប្តាហ៍នេះធ្ងន់បន្តិច។ ថ្ងៃនេះខ្ញុំមានប្រជុំបុគ្គលិកម៉ោង ៩ បន្ទាប់មកត្រូវបញ្ចប់ថវិកា។ ស្អែកទូរស័ព្ទទៅជាងទឹក ហើយថ្ងៃសុក្រម៉ោង ២ យើងប្រជុំអំពីការផ្សព្វផ្សាយ — សុំឲ្យសុខាកក់បន្ទប់…» |
+| Your words are sent to Claude (Anthropic) to be turned into tasks, with the names of your lists, your open tasks and your campus’s staff. | ពាក្យរបស់អ្នកត្រូវបានផ្ញើទៅ Claude (Anthropic) ដើម្បីបំប្លែងជាកិច្ចការ រួមជាមួយឈ្មោះបញ្ជីរបស់អ្នក កិច្ចការដែលអ្នកមិនទាន់ធ្វើរួច និងបុគ្គលិកនៅមូលដ្ឋានរបស់អ្នក។ |
+| Focus on it today | ផ្តោតលើវានៅថ្ងៃនេះ |
+| Focus today | ផ្តោតថ្ងៃនេះ |
+| {n} of {max} — tap ☆ to change | {n} ក្នុងចំណោម {max} — ចុច ☆ ដើម្បីប្តូរ |
+| Not today | មិនមែនថ្ងៃនេះ |
+| Your day | ថ្ងៃរបស់អ្នក |
+| Take this off | ដកចេញ |
+| Plan my day | រៀបចំថ្ងៃរបស់ខ្ញុំ |
+| Your day is planned | ថ្ងៃរបស់អ្នកត្រូវបានរៀបចំហើយ |
+| Your tasks are saved, but today’s plan could not be — try again. | កិច្ចការរបស់អ្នកត្រូវបានរក្សាទុកហើយ ប៉ុន្តែផែនការថ្ងៃនេះមិនអាចរក្សាទុកបានទេ — សូមព្យាយាមម្តងទៀត។ |
+| Three is enough for one day — take one off first. | បីគឺគ្រប់គ្រាន់សម្រាប់មួយថ្ងៃ — សូមដកមួយចេញសិន។ |
+| Say or type everything on your mind — I’ll make the tasks, pick today’s focus and plan your day. | និយាយ ឬវាយអ្វីៗដែលនៅក្នុងគំនិតរបស់អ្នក — ខ្ញុំនឹងបង្កើតកិច្ចការ ជ្រើសរើសអ្វីដែលត្រូវផ្តោតថ្ងៃនេះ និងរៀបចំថ្ងៃរបស់អ្នក។ |
+| {n} of {m} done | រួច {n} ក្នុងចំណោម {m} |
