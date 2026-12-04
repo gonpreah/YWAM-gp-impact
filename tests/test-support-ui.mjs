@@ -138,6 +138,9 @@ const call = async (fn, args) => {
   await page.screenshot({ path: OUT + '/support-add.png', fullPage: true });
   ok('the new-partner form: a styled name box, a tap for where things are and how often', await page.$eval('#supName', (e) => e.type === 'text' && getComputedStyle(e).paddingLeft !== '0px') &&
     (await page.$$('[data-supstatus]')).length === 4 && (await page.$$('[data-supfreq]')).length === 3 && !(await page.$('#supForm select')));
+  ok('it asks "Are they supporting you?" and each choice says what it means', /Are they supporting you\?/.test(await page.$eval('#supForm', (e) => e.textContent)) &&
+    /They give now, or have said yes/.test(await page.$eval('[data-supstatus="giving"]', (e) => e.innerText)) && /waiting to hear/.test(await page.$eval('[data-supstatus="asked"]', (e) => e.innerText)) &&
+    /Not asked yet/.test(await page.$eval('[data-supstatus="toask"]', (e) => e.innerText)) && /stopped/.test(await page.$eval('[data-supstatus="paused"]', (e) => e.innerText)));
   await page.focus('#supAmt');
   { const g = await page.evaluate(() => { const i = document.getElementById('supAmt'), w = i.closest('.supMoney'), a = i.getBoundingClientRect(), b = w.getBoundingClientRect();
       return { inside: a.right <= b.right + 0.5 && a.left >= b.left - 0.5, ring: getComputedStyle(w).outlineStyle, ringW: getComputedStyle(w).outlineWidth, own: getComputedStyle(i).outlineStyle }; });
