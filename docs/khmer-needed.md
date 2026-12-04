@@ -8288,6 +8288,58 @@ A partner's card now asks "Are they supporting you?" with four choices, each wit
 | Not asked yet | មិនទាន់បានសុំនៅឡើយ |
 | They gave before but have stopped | ពួកគេធ្លាប់ផ្ដល់ ប៉ុន្តែឥឡូវឈប់ហើយ |
 
+## 184. The verse of the day (Dec 2026)
+A slim strip at the top of My Home, a pop-up with the verse (in English, the ESV) and a wall where everyone can write an
+encouragement and react. "ខគម្ពីរប្រចាំថ្ងៃ" is the strip's label and the widget's title; "ព្រះគម្ពីរ" is the widget's one-word
+name under a small icon, so it must stay short.
+
+| English | Draft Khmer |
+|---|---|
+| Verse of the day | ខគម្ពីរប្រចាំថ្ងៃ |
+| Tap to read today’s verse | ចុចដើម្បីអានខគម្ពីរថ្ងៃនេះ |
+| Read it in the Bible app | អាននៅក្នុងកម្មវិធីព្រះគម្ពីរ |
+| Read it in the Bible app (ESV) | អាននៅក្នុងកម្មវិធីព្រះគម្ពីរ (ESV) |
+| Read {chapter} | អាន {chapter} |
+| Encouragements | ពាក្យលើកទឹកចិត្ត |
+| For everyone at YWAM GP to see | សម្រាប់ទាំងអស់គ្នានៅ YWAM GP មើល |
+| Write something that encourages everyone… | សរសេរអ្វីមួយដែលលើកទឹកចិត្តទាំងអស់គ្នា… |
+| Nobody has written yet today. Be the first to encourage everyone. | ថ្ងៃនេះមិនទាន់មាននរណាសរសេរនៅឡើយ។ សូមធ្វើជាអ្នកដំបូងដែលលើកទឹកចិត្តទាំងអស់គ្នា។ |
+| Write something first | សូមសរសេរអ្វីមួយសិន |
+| That’s five for today — thank you! | ថ្ងៃនេះគ្រប់ប្រាំហើយ — អរគុណ! |
+| Take this down? | ដកវាចេញ? |
+| Bible | ព្រះគម្ពីរ |
+
+## 185. The Bible: reading plans (teams/37-bible.js, Dec 2026)
+The Bible page: the day streak, each plan's day, ticking each part as it is read, own-pace reading. The themed plans' names, descriptions and daily thoughts are in public/bible-plans.js (scripts/bible/themes.json, `km` and the second line of each note) — Claude's drafts, please check them too. Book names are the Khmer Standard Version's, as in Learn Khmer.
+
+- `{n} day in a row` → {n} ថ្ងៃជាប់ៗគ្នា
+- `{n} days in a row` → {n} ថ្ងៃជាប់ៗគ្នា
+- `Read at your own pace` → អានតាមល្បឿនរបស់អ្នក
+- `{n} of {m} chapters` → {n} ក្នុងចំណោម {m} ជំពូក
+- `Next: {ref}` → បន្ទាប់៖ {ref}
+- `Tick off chapters` → គូសធីកជំពូកដែលបានអាន
+- `Pick a plan to read along each day — the whole Bible in a year, your own pace, or a short themed plan.` → ជ្រើសរើសផែនការមួយដើម្បីអានរៀងរាល់ថ្ងៃ — ព្រះគម្ពីរទាំងមូលក្នុងមួយឆ្នាំ តាមល្បឿនរបស់អ្នក ឬផែនការខ្លីតាមប្រធានបទ។
+- `Choose a plan` → ជ្រើសរើសផែនការ
+- `Day {d} of {n}` → ថ្ងៃទី {d} ក្នុងចំណោម {n}
+- `You finished this plan!` → អ្នកបានបញ្ចប់ផែនការនេះហើយ!
+- `Your first reading will be here on the day it starts.` → ការអានដំបូងរបស់អ្នកនឹងមាននៅទីនេះ នៅថ្ងៃដែលវាចាប់ផ្តើម។
+- `Today’s reading is done` → ការអានថ្ងៃនេះរួចរាល់ហើយ
+- `{n} days behind — catch up from Day {d}` → យឺត {n} ថ្ងៃ — អានតាមឲ្យទាន់ពីថ្ងៃទី {d}
+- `You’re on it` → អ្នកកំពុងអាន
+- `The themed plans and their thoughts were written for YWAM GP. The year plan puts the chapters in the order things happened: Job beside Genesis, the psalms beside David’s life, the prophets beside the kings, Paul’s letters beside Acts.` → ផែនការតាមប្រធានបទ និងគំនិតរបស់វាត្រូវបានសរសេរសម្រាប់ YWAM GP។ ផែនការប្រចាំឆ្នាំដាក់ជំពូកតាមលំដាប់ដែលហេតុការណ៍បានកើតឡើង៖ យ៉ូបនៅជាមួយលោកុប្បត្តិ ទំនុកតម្កើងនៅជាមួយជីវិតរបស់ដាវីឌ ហោរានៅជាមួយស្ដេច និងសំបុត្ររបស់ប៉ុលនៅជាមួយកិច្ចការ។
+- `{n} days read` → បានអាន {n} ថ្ងៃ
+- `Start on 1 January {year}` → ចាប់ផ្តើមនៅថ្ងៃទី ១ មករា {year}
+- `Read with everyone — Day {d} today` → អានជាមួយគ្នា — ថ្ងៃនេះជាថ្ងៃទី {d}
+- `Start today from Day 1` → ចាប់ផ្តើមថ្ងៃនេះពីថ្ងៃទី ១
+- `Start today` → ចាប់ផ្តើមថ្ងៃនេះ
+- `Stop this plan` → បញ្ឈប់ផែនការនេះ
+- `Read in any order, and tick each chapter as you go.` → អានតាមលំដាប់ណាក៏បាន ហើយគូសធីកជំពូកនីមួយៗពេលអានរួច។
+- `Read a chapter` → អានមួយជំពូក
+- `Day {d}` → ថ្ងៃទី {d}
+- `Read it in the Bible app, then come back and tick it.` → អាននៅក្នុងកម្មវិធីព្រះគម្ពីរ រួចត្រឡប់មកគូសធីកវិញ។
+- `Open in the Bible app` → បើកក្នុងកម្មវិធីព្រះគម្ពីរ
+- `Stop this plan? What you have read stays ticked if you start it again.` → បញ្ឈប់ផែនការនេះមែនទេ? អ្វីដែលអ្នកបានអាននៅតែត្រូវបានគូសធីក ប្រសិនបើអ្នកចាប់ផ្តើមវាម្តងទៀត។
+- `Start this plan first` → សូមចាប់ផ្តើមផែនការនេះជាមុនសិន
 ## 186. SR Ministries: each school, quarter by quarter (teams/38-srmin.js, Dec 2026)
 Sry Noi, LTN and Ponlork School's page: a dashboard of the year, entering a quarter (students by age group, boys and girls, staff, volunteers, salvations, healings), and their schools and age groups. The age groups are their own and can be renamed; the five to start with are at the end.
 
