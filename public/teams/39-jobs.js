@@ -9,8 +9,8 @@
              the 1st, then the commitment with my name (jobPlanGet / jobPlanSave, api.js "The year's plan").
    - jobs  — every job on my campus with its description (public/jobs.js, from Uriah's Google Doc) and its ideal fit.
    - all   — (Campus Leadership, HR, admins) everyone's plans: who handed in, each quarter's picks by job, who said no.
-   - fit   — (the same people) who fits which role, from the tests people share with the team.
-   The fit is worked out on the page (jpFit_) from what is already on the roster — nothing new is stored or shared. */
+   - fit   — (the same people) who fits which role, from what leaders have seen and the tests people share (see jpFit_).
+   The fit is worked out on the page (jpFit_); leaders' marks are the 'jobSeen' blob (jobSeenSave). */
 
 S.jp = { tab:'plan', plan:null, draft:null, step:0, loading:false, err:'', busy:false, edit:false, commit:{ yes:false, name:'' },
   all:{}, allErr:'', allLoading:false, campus:'', allQ:'1', job:null, fitMode:'person' };
@@ -62,47 +62,90 @@ function jpLabel_(key, short){
 }
 function jpQLabel_(q){ return 'Q'+q+' '+jpYearC_()+' · '+t(JP_QMONTHS[Number(q)-1]); }
 
-/* ---------- who fits which role (Personality, GP Strengths, APEST) ---------- */
+/* ---------- who fits which role ----------
+   Reworked Dec 2026 (Uriah: "according to my personality profiles, I'm not a great fit for any of the jobs"). It used to
+   ask for a role's three strengths among someone's Top 5 of 34 and their top two gifts, so most people read "Possible
+   fit" for everything. Now, each part 0..1, weighed over the parts a person has:
+   - what leaders have seen them do in that role (jobSeen: proven 1, growing 0.6)  — weight 0.4, the most accurate
+   - GP Strengths: each of the role's three — in the Top 5 1, in 6–10 0.6, else one of the same group in the Top 5 0.3 — 0.3
+   - Energy at work: each of the role's two kinds — gives energy 1, middle 0.5, drains 0 — 0.25
+   - the fivefold: the best of the role's gifts by its place in the person's order (1, .75, .5, .25, 0) — 0.2
+   - working style: the share of the role's letters in their type — 0.1
+   Labels: 70% Strong, 50% Good, else Possible (for a random profile, its best role is Strong about half the time) — and a person's own top three roles are marked "best for you", so
+   everyone sees where they fit best whatever their spread. A teammate's Top 10, all five gifts and leaders' marks come
+   only to leaders, from jobPlansAll (api.js jpFitProfile_ / jobSeen). */
+function jpGSOrder_(gs){
+  if(!gs || !gs.top) return [];
+  var sc=gs.scores||{}, ids=Object.keys(sc).filter(function(id){ return gs.top.indexOf(id)===-1; })
+    .sort(function(a, b){ return (sc[b]||0)-(sc[a]||0); });
+  return gs.top.concat(ids).slice(0, 10);
+}
+function jpLeadData_(campus){ var k=(campus||S.jp.campus||S.me.campus||'')+'|'+jpYearC_(); return S.jp.all[k]||null; }
 function jpPersonOf_(r){
   if(!r) return null;
   if(S.me && r.id===S.me.id){
-    var pt=typeof myPType==='function' ? myPType() : null, gs=typeof myGS==='function' ? myGS() : null, ap=typeof myApest_==='function' ? myApest_() : null;
-    return { type:pt&&pt.type||'', gs:gs&&gs.top||[], ap:ap&&ap.top||[] };
+    var pt=typeof myPType==='function' ? myPType() : null, gs=typeof myGS==='function' ? myGS() : null,
+      ap=typeof myApest_==='function' ? myApest_() : null, we=typeof myWE_==='function' ? myWE_() : null;
+    var me={ id:r.id, type:pt&&pt.type||'', gs:jpGSOrder_(gs), ap:ap&&ap.top||[], we:we&&we.top ? { top:we.top.slice(0,2), low:we.top.slice(4) } : null };
+    var ld0=jpLeadData_(r.campus); if(ld0 && ld0.seen) me.seen=ld0.seen[r.id]||null;
+    return me;
   }
-  return { type:(r.avatar&&r.avatar.type)||'', gs:r.gstrengths||[], ap:r.apest||[] };
+  var p={ id:r.id, type:(r.avatar&&r.avatar.type)||'', gs:r.gstrengths||[], ap:r.apest||[], we:r.wenergy||null };
+  var ld=jpLeadData_(r.campus), f=ld && ld.fit && ld.fit[r.id];
+  if(f){ if(f.type) p.type=f.type; if(f.gs) p.gs=f.gs; if(f.ap) p.ap=f.ap; if(f.we) p.we=f.we; }
+  if(ld && ld.seen) p.seen=ld.seen[r.id]||null;
+  return p;
 }
-function jpTests_(p){ return p ? (p.type?1:0)+(p.gs&&p.gs.length?1:0)+(p.ap&&p.ap.length?1:0) : 0; }
-/* 0..1, or null when the person has none of the three tests or the job has no profile. The GP Strengths test carries
-   the most weight, then the fivefold, then the working style — the order Uriah's document gives. */
+function jpTests_(p){ return p ? (p.type?1:0)+(p.gs&&p.gs.length?1:0)+(p.ap&&p.ap.length?1:0)+(p.we?1:0) : 0; }
+function jpGroupOf_(id){ var s=typeof gpGSById==='function' ? gpGSById(id) : null; return s ? s.group : ''; }
+/* 0..1, or null when there is nothing to go on (no tests, no mark) or the job has no profile. */
 function jpFit_(p, key){
   var j=(typeof gpJob==='function') ? jpJob_(key) : null, f=j&&j.fit;
-  if(!f || !p || !jpTests_(p)) return null;
-  var w=0, sum=0, why={ gs:[], gift:'', mbti:'' };
+  if(!f || !p) return null;
+  var seen=p.seen && p.seen[key];
+  if(!jpTests_(p) && !seen) return null;
+  var w=0, sum=0, why={ gs:[], gift:'', mbti:'', we:[], drain:[], seen:'' };
+  if(seen){ var sv=seen.v==='proven' ? 1 : 0.6; why.seen=seen.v; w+=0.4; sum+=0.4*sv; }
   if(p.gs && p.gs.length && f.strengths && f.strengths.length){
-    var hit=f.strengths.filter(function(id){ return p.gs.indexOf(id)>-1; });
-    why.gs=hit; w+=0.5; sum+=0.5*(hit.length/f.strengths.length);
+    var top5=p.gs.slice(0,5), groups=top5.map(jpGroupOf_), part=0;
+    f.strengths.forEach(function(id){
+      var i=p.gs.indexOf(id), v=0;
+      if(i>-1 && i<5){ v=1; why.gs.push(id); }
+      else if(i>-1){ v=0.6; why.gs.push(id); }
+      else if(groups.indexOf(jpGroupOf_(id))>-1) v=0.3;
+      part+=v;
+    });
+    w+=0.3; sum+=0.3*(part/f.strengths.length);
+  }
+  if(p.we && f.work && f.work.length){
+    var wp=0;
+    f.work.forEach(function(k){ if(p.we.top.indexOf(k)>-1){ wp+=1; why.we.push(k); } else if(p.we.low.indexOf(k)>-1) why.drain.push(k); else wp+=0.5; });
+    w+=0.25; sum+=0.25*(wp/f.work.length);
   }
   if(p.ap && p.ap.length && f.gifts && f.gifts.length){
-    var best=0;
-    f.gifts.forEach(function(g){ var i=p.ap.indexOf(g); var v=i===0 ? 1 : i===1 ? 0.7 : i===2 ? 0.3 : 0; if(v>best){ best=v; why.gift=g; } });
-    w+=0.3; sum+=0.3*best;
+    var best=0, known=p.ap.length>=5;
+    f.gifts.forEach(function(g){ var i=p.ap.indexOf(g); var v=i>-1 ? [1,0.75,0.5,0.25,0][i] : (known ? 0 : 0.35); if(v>best){ best=v; if(i>-1 && i<3) why.gift=g; } });
+    w+=0.2; sum+=0.2*best;
   }
   if(p.type && f.mbti){
     var L=f.mbti.split(''), got=L.filter(function(c){ return p.type.indexOf(c)>-1; });
-    why.mbti=got.join(''); w+=0.2; sum+=0.2*(got.length/L.length);
+    why.mbti=got.join(''); w+=0.1; sum+=0.1*(got.length/L.length);
   }
   if(!w) return null;
   return { score:sum/w, why:why, tests:jpTests_(p) };
 }
-function jpFitWord_(s){ return s>=0.7 ? t('Strong fit') : s>=0.45 ? t('Good fit') : t('Possible fit'); }
-function jpFitCls_(s){ return s>=0.7 ? 'strong' : s>=0.45 ? 'good' : 'maybe'; }
-function jpFitTag_(f){ return f ? '<span class="jpFit '+jpFitCls_(f.score)+'">'+esc(jpFitWord_(f.score))+' · '+Math.round(f.score*100)+'%</span>' : ''; }
+function jpFitWord_(s){ return s>=0.7 ? t('Strong fit') : s>=0.5 ? t('Good fit') : t('Possible fit'); }
+function jpFitCls_(s){ return s>=0.7 ? 'strong' : s>=0.5 ? 'good' : 'maybe'; }
+function jpFitTag_(f, best){ return f ? '<span class="jpFit '+jpFitCls_(f.score)+'">'+esc(jpFitWord_(f.score))+' · '+Math.round(f.score*100)+'%</span>'+(best?'<span class="jpBestTag">⭐ '+esc(t('Best for you'))+'</span>':'') : ''; }
 function jpFitWhy_(f){
   if(!f) return '';
   var bits=[];
+  if(f.why.seen) bits.push('👁 '+(f.why.seen==='proven' ? t('Proven here') : t('Growing into it')));
+  if(f.why.we.length && typeof weName_==='function') bits.push(t('Energy from')+': '+f.why.we.map(weName_).join(', '));
   if(f.why.gs.length) bits.push(t('Strengths')+': '+f.why.gs.map(function(id){ var s=typeof gpGSById==='function' ? gpGSById(id) : null; return s ? t(s.name) : id; }).join(', '));
   if(f.why.gift && typeof apestName_==='function') bits.push(t('Gift')+': '+apestName_(f.why.gift));
   if(f.why.mbti) bits.push(t('Style')+': '+f.why.mbti);
+  if(f.why.drain.length && typeof weName_==='function') bits.push('🪫 '+t('Drains')+': '+f.why.drain.map(weName_).join(', '));
   return bits.join(' · ');
 }
 /* the best jobs on my campus for a person, best first */
@@ -110,6 +153,8 @@ function jpBestFor_(p, campus, n){
   return jpSeats_(campus).map(function(x){ return { key:x.key, f:jpFit_(p, x.key) }; })
     .filter(function(x){ return x.f; }).sort(function(a, b){ return b.f.score-a.f.score; }).slice(0, n||5);
 }
+/* a person's own top three roles — "best for you", whatever their scores */
+function jpBestKeys_(p, campus){ var m={}; jpBestFor_(p, campus, 3).forEach(function(x){ m[x.key]=true; }); return m; }
 
 /* ---------- loading and saving ---------- */
 function jpLoad_(){
@@ -209,23 +254,23 @@ function jpIntroHtml_(){
     '<p class="sub" style="margin:0 0 6px">'+esc(t('From EOS’s People Analyzer: the right person in the right seat gets it, wants it, and has the capacity to do it.'))+'</p>'+
     '<ul class="jpGwcList">'+JP_GWC_C.map(function(g){ return '<li><b>'+esc(t(g[1]))+'</b> '+esc(t(g[2]))+'</li>'; }).join('')+'</ul></div>';
   h+='<div class="card" id="jpBest"><h3 style="margin-top:0">🧩 '+esc(t('Roles that fit how God made you'))+'</h3>';
-  if(!best.length) h+='<p class="sub">'+esc(t('Take the Personality, Strengths and Fivefold gifts tests to see which roles fit you best.'))+'</p><button class="btn ghost" id="jpTests">🧪 '+esc(t('Tests'))+'</button>';
+  if(!best.length) h+='<p class="sub">'+esc(t('Take the Strengths, Energy at work, Fivefold gifts and Personality tests to see which roles fit you best.'))+'</p><button class="btn ghost" id="jpTests">🧪 '+esc(t('Tests'))+'</button>';
   else {
     h+='<p class="sub" style="margin:0 0 6px">'+esc(t('From the tests you have taken. A guide for the conversation — not the answer.'))+'</p>';
-    best.forEach(function(x){ h+='<button class="row jpBestRow" data-jpjob="'+esc(x.key)+'"><span class="rowName"><strong>'+esc(jpLabel_(x.key))+'</strong><div class="pmeta">'+esc(jpFitWhy_(x.f))+'</div></span>'+jpFitTag_(x.f)+'</button>'; });
-    if(jpTests_(me)<3) h+='<p class="pmeta">'+esc(t('Take all three tests for a clearer picture.'))+' <button class="linkbtn" id="jpTests" style="width:auto;display:inline;padding:0">'+esc(t('Tests'))+' ›</button></p>';
+    best.forEach(function(x, i){ h+='<button class="row jpBestRow" data-jpjob="'+esc(x.key)+'"><span class="rowName"><strong>'+esc(jpLabel_(x.key))+'</strong><div class="pmeta">'+esc(jpFitWhy_(x.f))+'</div></span>'+jpFitTag_(x.f, i<3)+'</button>'; });
+    if(jpTests_(me)<4) h+='<p class="pmeta">'+esc(t('Take all four tests for a clearer picture.'))+' <button class="linkbtn" id="jpTests" style="width:auto;display:inline;padding:0">'+esc(t('Tests'))+' ›</button></p>';
   }
   h+='</div><button class="btn" id="jpStart">'+esc(S.jp.plan ? t('Carry on with my plan') : t('Start my plan'))+' →</button>';
   return h;
 }
 function jpOptionsHtml_(sel, other, me){
-  var seats=jpSeats_(S.me.campus), groups={}, order=[];
+  var seats=jpSeats_(S.me.campus), groups={}, order=[], bestK=jpBestKeys_(me, S.me.campus);
   seats.forEach(function(x){ if(!groups[x.dept]){ groups[x.dept]=[]; order.push(x.dept); } groups[x.dept].push(x); });
   var h='<option value="">'+esc(t('Choose…'))+'</option>';
   order.forEach(function(d){
     h+='<optgroup label="'+esc(t(d))+'">'+groups[d].map(function(x){
       var f=jpFit_(me, x.key);
-      return '<option value="'+esc(x.key)+'"'+(sel===x.key?' selected':'')+(other===x.key?' disabled':'')+'>'+esc(jpLabel_(x.key, true))+(f&&f.score>=0.7?' ★':'')+'</option>'; }).join('')+'</optgroup>';
+      return '<option value="'+esc(x.key)+'"'+(sel===x.key?' selected':'')+(other===x.key?' disabled':'')+'>'+esc(jpLabel_(x.key, true))+(bestK[x.key]?' ⭐':'')+'</option>'; }).join('')+'</optgroup>';
   });
   h+='<optgroup label="'+esc(t('Something else'))+'">'+JP_SPECIAL_C.map(function(x){ return '<option value="'+x[0]+'"'+(sel===x[0]?' selected':'')+(other===x[0]?' disabled':'')+'>'+esc(x[1]+' '+t(x[2]))+'</option>'; }).join('')+'</optgroup>';
   return h;
@@ -304,8 +349,9 @@ function jpJobBodyHtml_(key, inPlan){
       '<div class="jpProfRow"><b>'+esc(t('Fivefold gift'))+'</b> '+esc((f.gifts||[]).map(function(g){ return typeof apestName_==='function' ? apestName_(g) : g; }).join(' · '))+'</div>'+
       '<div class="jpProfRow"><b>'+esc(t('Working style'))+'</b> '+esc(lx_(f.style))+' ('+esc(f.mbti.split('').join(', '))+')</div>'+
       '<div class="jpProfRow"><b>'+esc(t('Key strengths'))+'</b> <span class="sChips">'+(f.strengths||[]).map(function(id){ return typeof gsChipHtml==='function' ? gsChipHtml(id) : esc(id); }).join('')+'</span></div>';
+    if(f.work && f.work.length && typeof weName_==='function') h+='<div class="jpProfRow"><b>'+esc(t('Work that gives energy'))+'</b> '+esc(f.work.map(weName_).join(' · '))+'</div>';
     var mine=jpFit_(me, key);
-    if(mine && !inPlan) h+='<div class="jpProfRow" id="jpMyFit"><b>'+esc(t('You'))+'</b> '+jpFitTag_(mine)+' <span class="pmeta">'+esc(jpFitWhy_(mine))+'</span></div>';
+    if(mine && !inPlan) h+='<div class="jpProfRow" id="jpMyFit"><b>'+esc(t('You'))+'</b> '+jpFitTag_(mine, !!jpBestKeys_(me, S.me.campus)[key])+' <span class="pmeta">'+esc(jpFitWhy_(mine))+'</span></div>';
     h+='<p class="pmeta" style="margin:6px 0 0">'+esc(jpFitNote_())+'</p></div>';
   }
   return h;
@@ -322,14 +368,14 @@ function jpJobsHtml_(){
   var seats=jpSeats_(S.me.campus), byDept={}, order=[];
   seats.forEach(function(x){ if(!byDept[x.dept]){ byDept[x.dept]=[]; order.push(x.dept); } byDept[x.dept].push(x); });
   order.sort(function(a, b){ return (a===BL_DEPT?-1:0)-(b===BL_DEPT?-1:0); });
-  var me=jpPersonOf_(S.me);
+  var me=jpPersonOf_(S.me), bestK=jpBestKeys_(me, S.me.campus);
   var h='<p class="sub" style="margin:0 0 8px">'+esc(t('Every job on our campus, from the leadership’s job descriptions. Tap one to read it.'))+'</p>';
   order.forEach(function(d){
     h+='<h3 class="jpDept">'+esc(t(d))+'</h3>';
     byDept[d].forEach(function(x){
       var j=jpJob_(x.key), f=jpFit_(me, x.key);
       h+='<button class="row jpJobRow" data-jpjob="'+esc(x.key)+'"><span class="rowName"><strong>'+esc(j ? lx_(j.title) : t(x.ministry))+'</strong>'+
-        '<div class="pmeta">'+esc(d===BL_DEPT ? t(BL_DEPT) : t(x.ministry))+(j&&j.draft?' · '+esc(t('draft')):'')+'</div></span>'+jpFitTag_(f)+'<span class="ooChev">›</span></button>';
+        '<div class="pmeta">'+esc(d===BL_DEPT ? t(BL_DEPT) : t(x.ministry))+(j&&j.draft?' · '+esc(t('draft')):'')+'</div></span>'+jpFitTag_(f, !!bestK[x.key])+'<span class="ooChev">›</span></button>';
     });
   });
   return h;
@@ -340,6 +386,7 @@ function jpCampusStaff_(campus){
   return (S.roster||[]).filter(function(r){ return r.campus===campus && r.active!==false && !r.archived; });
 }
 function jpWhoFitsHtml_(key, n){
+  jpAllLoad_();
   var rows=jpCampusStaff_(S.jp.campus||S.me.campus).map(function(r){ return { r:r, f:jpFit_(jpPersonOf_(r), key) }; })
     .filter(function(x){ return x.f; }).sort(function(a, b){ return b.f.score-a.f.score; }).slice(0, n||5);
   var h='<div class="card" id="jpWhoFits"><h3 style="margin-top:0">🧩 '+esc(t('Who fits this best'))+'</h3>';
@@ -354,9 +401,12 @@ function jpCampusChipsHtml_(){
 }
 function jpFitHtml_(){
   var J=S.jp, campus=J.campus||S.me.campus, staff=jpCampusStaff_(campus);
-  var h=jpCampusChipsHtml_()+'<p class="sub" style="margin:0 0 8px">'+esc(t('From the Personality, Strengths and Fivefold gifts results each person shares with the team. A guide for conversations — the people you know, and what they want, matter more.'))+'</p>'+
+  jpAllLoad_();
+  var h=jpCampusChipsHtml_()+'<p class="sub" style="margin:0 0 8px">'+esc(t('From what leaders have seen each person do, and the tests they share with the team: Strengths, Energy at work, Fivefold gifts and Personality. A guide for conversations — the people you know, and what they want, matter more.'))+'</p>'+
     '<div class="jpTabs"><button class="chip'+(J.fitMode==='person'?' on':'')+'" data-jpfitmode="person">'+esc(t('By person'))+'</button><button class="chip'+(J.fitMode==='role'?' on':'')+'" data-jpfitmode="role">'+esc(t('By role'))+'</button></div>';
-  var none=staff.filter(function(r){ return !jpTests_(jpPersonOf_(r)); });
+  if(J.allErr) h+='<div class="card"><p class="sub">'+esc(J.allErr)+'</p><button class="btn ghost" id="jpAllRetry">'+esc(t('Try again'))+'</button></div>';
+  else if(!jpLeadData_(campus)) h+='<div class="pmeta">'+esc(t('Loading…'))+'</div>';
+  var none=staff.filter(function(r){ var p=jpPersonOf_(r); return !jpTests_(p) && !(p.seen && Object.keys(p.seen).length); });
   if(J.fitMode==='role'){
     jpSeats_(campus).forEach(function(x){
       var j=jpJob_(x.key); if(!j || !j.fit) return;
@@ -366,15 +416,36 @@ function jpFitHtml_(){
         (top.length ? top.map(function(y){ return '<div class="jpRoleWho">'+esc(y.r.name)+' '+jpFitTag_(y.f)+'</div>'; }).join('') : '<div class="pmeta">—</div>')+'</div>';
     });
   } else {
-    staff.filter(function(r){ return jpTests_(jpPersonOf_(r)); }).sort(function(a, b){ return String(a.name).localeCompare(String(b.name)); }).forEach(function(r){
-      var best=jpBestFor_(jpPersonOf_(r), campus, 3);
+    staff.filter(function(r){ return none.indexOf(r)===-1; }).sort(function(a, b){ return String(a.name).localeCompare(String(b.name)); }).forEach(function(r){
+      var p=jpPersonOf_(r), best=jpBestFor_(p, campus, 3);
       h+='<div class="card jpPersonFit" data-jpperson="'+esc(r.id)+'"><div class="row" style="padding:0">'+avatarHtml(r,'sm')+'<span class="rowName"><strong>'+esc(r.name)+'</strong><div class="pmeta">'+
-        esc(t(r.ministry||''))+' · '+esc(gpT('{n} of 3 tests',{n:jpTests_(jpPersonOf_(r))}))+'</div></span></div>'+
-        best.map(function(b, i){ return '<div class="jpRoleWho">'+(i+1)+'. '+esc(jpLabel_(b.key, true))+' '+jpFitTag_(b.f)+'</div>'; }).join('')+'</div>';
+        esc(t(r.ministry||''))+' · '+esc(gpT('{n} of 4 tests',{n:jpTests_(p)}))+'</div></span></div>'+
+        best.map(function(b, i){ return '<div class="jpRoleWho">'+(i+1)+'. '+esc(jpLabel_(b.key, true))+' '+jpFitTag_(b.f)+'</div>'; }).join('')+jpSeenHtml_(r, campus)+'</div>';
     });
   }
-  if(none.length) h+='<div class="card" id="jpNoTests"><b>'+esc(gpT('{n} haven’t shared any tests yet',{n:none.length}))+'</b><div class="pmeta">'+esc(none.map(function(r){ return r.name; }).join(', '))+'</div></div>';
+  if(none.length) h+='<div class="card" id="jpNoTests"><b>'+esc(gpT('{n} haven’t shared any tests yet',{n:none.length}))+'</b><div class="pmeta">'+esc(none.map(function(r){ return r.name; }).join(', '))+'</div>'+
+    (J.fitMode==='person' ? none.map(function(r){ return '<div class="jpNoTestSeen" data-jpperson="'+esc(r.id)+'"><b style="font-size:13px">'+esc(r.name)+'</b>'+jpSeenHtml_(r, campus)+'</div>'; }).join('') : '')+'</div>';
   return h;
+}
+/* What leaders have seen someone do — leaders only, never shown to the person. */
+function jpSeenHtml_(r, campus){
+  var ld=jpLeadData_(campus); if(!ld) return '';
+  var m=(ld.seen && ld.seen[r.id]) || {}, keys=Object.keys(m);
+  var h='<details class="jpSeen" data-jpseen="'+esc(r.id)+'"'+(S.jp.seenOpen===r.id?' open':'')+'><summary class="pmeta">👁 '+esc(t('What we’ve seen them do'))+(keys.length?' · '+keys.length:'')+'</summary>';
+  h+='<div class="pmeta" style="margin:4px 0">'+esc(t('Leaders only — the most accurate guide to fit. They don’t see this.'))+'</div>';
+  keys.forEach(function(k){ h+='<span class="jpSeenTag">'+esc(jpLabel_(k, true))+' · '+esc(m[k].v==='proven' ? t('Proven') : t('Growing'))+'<button data-jpseendel="'+esc(r.id+'|'+k)+'" aria-label="'+esc(t('Remove'))+'">✕</button></span>'; });
+  h+='<div class="jpSeenAdd"><select id="jpSeenSel_'+esc(r.id)+'" aria-label="'+esc(t('Role'))+'"><option value="">'+esc(t('Choose a role…'))+'</option>'+
+    jpSeats_(campus).map(function(x){ return '<option value="'+esc(x.key)+'">'+esc(jpLabel_(x.key, true))+'</option>'; }).join('')+'</select>'+
+    '<button class="btn ghost small" data-jpseenset="'+esc(r.id)+'|proven">✓ '+esc(t('Proven'))+'</button>'+
+    '<button class="btn ghost small" data-jpseenset="'+esc(r.id)+'|growing">🌱 '+esc(t('Growing'))+'</button></div></details>';
+  return h;
+}
+function jpSeenSave_(id, key, v){
+  run('jobSeenSave',[S.auth.user,S.auth.pin,id,key,v],function(d){
+    if(!d || !d.ok){ showMsg(t('Could not save — check your connection and try again.')); return; }
+    Object.keys(S.jp.all).forEach(function(k){ var x=S.jp.all[k]; if(x && x.people && x.people.indexOf(id)>-1){ x.seen=x.seen||{}; if(Object.keys(d.seen||{}).length) x.seen[id]=d.seen; else delete x.seen[id]; } });
+    S.jp.seenOpen=id; var y=window.scrollY; render(); window.scrollTo(0,y);
+  }, function(){ showMsg(t('Could not save — check your connection and try again.')); });
 }
 
 /* --- Everyone's plans (leaders) --- */
@@ -487,5 +558,11 @@ function bindJobs_(){
   page.querySelectorAll('[data-jpallq]').forEach(function(b){ b.onclick=function(){ J.allQ=b.getAttribute('data-jpallq'); render(); }; });
   page.querySelectorAll('[data-jpfitmode]').forEach(function(b){ b.onclick=function(){ J.fitMode=b.getAttribute('data-jpfitmode'); render(); }; });
   var csv=$('jpCsv'); if(csv) csv.onclick=jpCsv_;
+  page.querySelectorAll('[data-jpseenset]').forEach(function(b){ b.onclick=function(){
+    var v=b.getAttribute('data-jpseenset').split('|'), sel=$('jpSeenSel_'+v[0]);
+    if(!sel || !sel.value){ showMsg(t('Choose a role first.')); return; }
+    jpSeenSave_(v[0], sel.value, v[1]);
+  }; });
+  page.querySelectorAll('[data-jpseendel]').forEach(function(b){ b.onclick=function(e){ e.preventDefault(); var v=b.getAttribute('data-jpseendel'), i=v.indexOf('|'); jpSeenSave_(v.slice(0,i), v.slice(i+1), ''); }; });
   if(typeof gpSelSearch_==='function') gpSelSearch_(page);
 }
