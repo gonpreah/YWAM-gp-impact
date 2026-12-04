@@ -5055,3 +5055,82 @@ body.votdOn { overflow:hidden; }
 .votdC .votdReact { font-size:13px; padding:3px 9px; min-height:30px; }
 /* the fade-in is on the layer drawn once — the pop-up inside is redrawn by each live refresh, and must not fade again */
 @media (prefers-reduced-motion:no-preference){ #votdRoot { animation:votdIn .35s ease; } @keyframes votdIn { from { opacity:0; transform:scale(1.02); } } }
+/* ==================== The Bible: reading plans (teams/37-bible.js, Dec 2026) ==================== */
+.bibTitle { margin:4px 0 10px; }
+.bibSeg { margin-bottom:12px; max-width:none; }
+.bibStreak { display:flex; align-items:center; justify-content:space-between; gap:10px; flex-wrap:wrap; margin:0 0 12px; }
+.bibStreak b { font-size:16px; }
+.bibWeek { display:flex; gap:5px; }
+.bibDot { width:26px; height:26px; border-radius:50%; display:grid; place-items:center; font-size:11px; font-weight:700; background:var(--surface2, var(--surface)); color:var(--faint); border:1px solid var(--border); }
+.bibDot.on { background:var(--accent); color:var(--accentInk); border-color:var(--accent); }
+.bibDot.now { box-shadow:0 0 0 2px var(--accent); }
+.bibDot.fut { opacity:.5; }
+.bibVotd { display:block; width:100%; text-align:left; border:1px solid var(--border); background:var(--surface); color:var(--ink); border-radius:16px; padding:12px 14px; margin:0 0 12px; font:inherit; cursor:pointer; }
+.bibVotd small { display:block; color:var(--muted); font-weight:700; font-size:12px; margin-bottom:3px; }
+.bibVotd span { display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; overflow:hidden; }
+.bibPlanCard { border:1px solid var(--border); background:var(--surface); border-radius:18px; overflow:hidden; margin:0 0 12px; }
+.bibPlanTop, .bibPlanTile, .bibHero { position:relative; isolation:isolate; overflow:hidden; color:var(--onDark); }
+.bibPlanTop::after, .bibPlanTile::after, .bibHero::after { content:''; position:absolute; inset:0; z-index:-1; pointer-events:none; background-image:var(--votdGrain); background-size:220px 220px; mix-blend-mode:overlay; opacity:.42; }
+.bibPlanTop { display:flex; align-items:center; justify-content:space-between; gap:10px; padding:14px; text-shadow:0 1px 8px rgba(0,0,0,.3); }
+.bibPlanTop span { font-size:13px; font-weight:700; opacity:.92; flex:none; }
+.bibPlanName { border:0; background:none; color:inherit; font:inherit; font-weight:800; font-size:16px; text-align:left; padding:0; cursor:pointer; }
+.bibParts { padding:6px 10px; }
+.bibPart { display:flex; align-items:center; gap:10px; padding:6px 2px; border-bottom:1px solid var(--border); }
+.bibPart:last-child { border-bottom:0; }
+.bibTick { width:30px; height:30px; flex:none; border-radius:50%; border:2px solid var(--border); background:var(--surface); color:var(--accentInk); font-weight:800; cursor:pointer; }
+.bibPart.on .bibTick { background:var(--accent); border-color:var(--accent); }
+.bibPartName { flex:1; min-width:0; text-align:left; border:0; background:none; color:var(--ink); font:inherit; font-weight:700; font-size:15px; padding:6px 0; cursor:pointer; }
+.bibPart.on .bibPartName { color:var(--muted); text-decoration:line-through; }
+.bibGo { border:0; background:none; color:var(--accent); font:inherit; font-weight:700; font-size:14px; cursor:pointer; flex:none; padding:6px 4px; }
+.bibNote { margin:4px 14px 12px; color:var(--muted); font-size:14px; line-height:1.45; }
+.bibDayDone, .bibDoneAll { margin:6px 14px 12px; font-weight:800; color:var(--good); }
+.bibCatch { display:block; margin:0 14px 12px; text-align:left; }
+.bibCardHead { display:flex; justify-content:space-between; gap:8px; flex-wrap:wrap; margin-bottom:8px; }
+.bibCardHead span { color:var(--muted); font-size:13px; }
+.bibBar { height:8px; border-radius:99px; background:var(--border); overflow:hidden; margin:0 0 10px; }
+.bibBar i { display:block; height:100%; background:var(--accent); border-radius:inherit; }
+.bibBar.light { background:rgba(255,255,255,.3); }
+.bibBar.light i { background:var(--onDark); }
+.bibNext { width:auto; margin:0 0 6px; }
+.bibPlanList { display:grid; grid-template-columns:1fr 1fr; gap:10px; margin:0 0 12px; }
+.bibPlanTile { border:0; border-radius:18px; padding:16px 14px; min-height:104px; text-align:left; font:inherit; cursor:pointer; display:flex; flex-direction:column; justify-content:flex-end; gap:4px; text-shadow:0 1px 8px rgba(0,0,0,.3); }
+.bibPlanTile.big { grid-column:1 / -1; min-height:140px; }
+.bibPlanTile b { font-size:17px; line-height:1.25; }
+.bibPlanTile.big b { font-size:21px; }
+.bibPlanTile small { font-size:13px; font-weight:700; opacity:.9; }
+.bibHero { border-radius:20px; padding:22px 18px 16px; margin:4px 0 12px; text-shadow:0 1px 10px rgba(0,0,0,.3); }
+.bibHero h2 { margin:0 0 6px; color:inherit; }
+.bibHero p { margin:0 0 10px; line-height:1.45; opacity:.95; }
+.bibHeroLine { font-weight:800; font-size:14px; margin-bottom:8px; }
+.bibStart { display:flex; flex-direction:column; gap:8px; margin:0 0 14px; }
+.bibStart .btn { margin:0; }
+.bibDays { display:flex; flex-direction:column; border:1px solid var(--border); border-radius:16px; overflow:hidden; background:var(--surface); }
+.bibDay { display:flex; align-items:center; gap:10px; padding:10px 12px; border:0; border-bottom:1px solid var(--border); background:none; color:var(--ink); font:inherit; text-align:left; cursor:pointer; }
+.bibDay:last-child { border-bottom:0; }
+.bibDay > span:nth-child(2) { flex:1; min-width:0; }
+.bibDay small { color:var(--muted); }
+.bibDayN { width:34px; height:34px; flex:none; border-radius:50%; display:grid; place-items:center; font-weight:800; font-size:13px; background:var(--bg); border:1px solid var(--border); }
+.bibDay.done .bibDayN { background:var(--accent); color:var(--accentInk); border-color:var(--accent); }
+.bibDay.now { background:var(--bg); }
+.bibDay.now .bibDayN { box-shadow:0 0 0 2px var(--accent); }
+.bibStop { display:block; margin:14px 0; color:var(--muted); }
+.bibTestament { margin:16px 0 8px; font-size:15px; }
+.bibBooks { display:flex; flex-direction:column; border:1px solid var(--border); border-radius:16px; overflow:hidden; background:var(--surface); }
+.bibBookRow { display:flex; justify-content:space-between; align-items:center; gap:10px; padding:11px 14px; border:0; border-bottom:1px solid var(--border); background:none; color:var(--ink); font:inherit; font-weight:700; text-align:left; cursor:pointer; }
+.bibBookRow small { color:var(--muted); font-weight:700; }
+.bibBookRow.done small { color:var(--accent); }
+.bibBookRow.open { background:var(--bg); }
+.bibChs { display:grid; grid-template-columns:repeat(auto-fill, minmax(44px,1fr)); gap:6px; padding:10px 12px; border-bottom:1px solid var(--border); }
+.bibCh { min-height:44px; border-radius:12px; border:1px solid var(--border); background:var(--bg); color:var(--ink); font:inherit; font-weight:700; cursor:pointer; }
+.bibCh.on { background:var(--accent); color:var(--accentInk); border-color:var(--accent); }
+.bibChRead { display:block; padding:10px 14px; border-bottom:1px solid var(--border); text-align:left; }
+.bibReader { max-width:680px; margin:0 auto; }
+.bibReadHead small { color:var(--muted); font-weight:700; }
+.bibReadHead h2 { margin:2px 0 12px; }
+.bibText { font-family:Georgia, 'Times New Roman', serif; font-size:19px; line-height:1.65; color:var(--ink); }
+.bibText p { margin:0 0 1em; }
+.bibV { font-family:inherit; font-size:.62em; font-weight:700; color:var(--faint); vertical-align:super; line-height:0; margin-right:3px; }
+.bibReadBtns { display:flex; gap:8px; flex-wrap:wrap; margin:16px 0 8px; position:sticky; bottom:calc(76px + env(safe-area-inset-bottom,0px)); background:var(--bg); padding:8px 0; }
+.bibReadBtns .btn { width:auto; flex:1; margin:0; min-width:120px; text-align:center; text-decoration:none; }
+.bibFine { font-size:11px; }
+@media (max-width:359px){ .bibPlanList { grid-template-columns:1fr; } .bibDot { width:22px; height:22px; } }

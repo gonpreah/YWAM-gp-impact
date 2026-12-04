@@ -914,7 +914,8 @@ function applyBoot(d, fromCache){
   S.mentorRequests = d.mentorRequests || [];
   S.stuMentor = d.stuMentor || null;
   S.gpTaskInfo = d.gpTaskInfo || null;
-  S.votd = d.votd || null;   // the verse of the day: its reference, its words once kept, how many wrote today (37-bible.js)
+  S.votd = d.votd || null;
+  S.bible = d.bible || null;   // their own reading plans and ticks (37-bible.js)   // the verse of the day: its reference, its words once kept, how many wrote today (37-bible.js)
   S.outreach = d.outreach || null;   // the team visits booked with my ministries, for the Calendar (36-outreach.js)
   if(d.gpTasks && d.gpTasks.ok && S.me && typeof gptTake_==='function'){ S.gptLoading=false; S.gptErr=''; gptTake_(d.gpTasks); }   // the tasks app: its boot brings the tasks
   if(d.cal && d.cal.ok && typeof calGridStart_==='function' && d.cal.from===calGridStart_(calMonthNow_())){ S.cal=d.cal; S.calLoading=false; }   // … and the calendar's month, when it opened on it      // GP Tasks: open, due, and what the bell says        // Leadership Development: students who chose them as mentor
@@ -1161,6 +1162,7 @@ function render(){
   else if(S.view==='report') m.innerHTML=boardReportHtml_();
   else if(S.view==='qreport') m.innerHTML=qrHtml_();
   else if(S.view==='support' || S.view==='finance') m.innerHTML=financeHtml_();   // My finances (34-myfinance.js); 'support' is its Support tab's old address
+  else if(S.view==='bible') m.innerHTML=bibleHtml_();   // reading plans (37-bible.js)
   else if(S.view==='prayer') m.innerHTML=prayerHtml_();
   else if(S.view==='icp') m.innerHTML=icpPageHtml_();   // Wednesday intercession and the fast, for everyone (25-intercession.js)
   else if(S.view==='khmer') m.innerHTML=khmerHtml_();
@@ -1413,7 +1415,7 @@ function renderNotifPanel(){
    admin can see and what are things that students can see … leadership … normal staff"). Keep it in step with renderMenu. */
 var MENU_WHO = {
   base:'Everyone', caltasks:'Everyone', ywamgp:'Everyone', bdhub:'The Advisory Board and admins', gpover:'YWAM GP’s own team',
-  qreport:'Campus Leadership, ministry leaders and admins', prayer:'Everyone', fast:'Everyone, while a fast runs', p360:'Everyone',
+  qreport:'Campus Leadership, ministry leaders and admins', bible:'Every staff member', prayer:'Everyone', fast:'Everyone, while a fast runs', p360:'Everyone',
   tests:'Everyone', leave:'Everyone', library:'Everyone, students and guests too', finance:'Every staff member',
   goals:'Every staff member', mentor:'Every staff member', aboutme:'Every staff member',
   sched:'Everyone', worship:'Everyone', asktech:'Every staff member', hosp:'Hospitality and admins',
@@ -1475,7 +1477,7 @@ function renderMenu(){
   ] : S.guest ? [
     { title:'', items:[it('library', t('Library')), it('guestreg', t('Create my profile')), it('guestlogin', t('Log in'))] }
   ] : [
-    { title:'', items:[it('base', t('Base')), it('caltasks', t('GP Calendar/Tasks')), it('ywamgp', t('YWAM GP'))].concat(bdRoomCan_() ? [it('bdhub', '🛡️ '+t('Advisory Board'))] : gpOverCan_() ? [it('gpover', '🌏 '+t('YWAM GP oversight'))] : [], qrMenu_() ? [it('qreport', t('Quarterly report'))] : [], [it('prayer', t('Prayer'))], S.fast ? [it('fast', S.fast.title)] : [], [ it('p360', t('360 reviews')), it('tests', t('Tests')), it('leave', t('Leave Request')), it('library', t('Library'))], S.student ? [] : [it('finance', t('My finances')), it('goals', t('Goals & Tasks')), it('mentor', t('Mentorship')), it('aboutme', t('About me'))]) },   // the last three left My Home (Dec 2026, Andrew: "keep the my home short")
+    { title:'', items:[it('base', t('Base')), it('caltasks', t('GP Calendar/Tasks')), it('ywamgp', t('YWAM GP'))].concat(bdRoomCan_() ? [it('bdhub', '🛡️ '+t('Advisory Board'))] : gpOverCan_() ? [it('gpover', '🌏 '+t('YWAM GP oversight'))] : [], qrMenu_() ? [it('qreport', t('Quarterly report'))] : [], [it('bible', '📖 '+t('Bible')), it('prayer', t('Prayer'))], S.fast ? [it('fast', S.fast.title)] : [], [ it('p360', t('360 reviews')), it('tests', t('Tests')), it('leave', t('Leave Request')), it('library', t('Library'))], S.student ? [] : [it('finance', t('My finances')), it('goals', t('Goals & Tasks')), it('mentor', t('Mentorship')), it('aboutme', t('About me'))]) },   // the last three left My Home (Dec 2026, Andrew: "keep the my home short")
     { title:t('Operations'), items:[].concat(typeof dutyHtml==='function' ? [it('sched', t('Weekly schedules'))] : [], [], S.student ? [] : [it('asktech', t('Ask Technical'))], canHospClient_() ? [it('hosp', t('SR Hospitality'))] : []) },   // Students are in HR now (Nov 2026)
     { title:t('Applications'), items:(S.me.isAdmin || S.me.portalStaff || S.me.portalAdmin || S.me.portal) ? [it('portal', t('YWAM GP Portal')), it('portalapp', t('The Portal on your phone'))] : [] },
     { title:t('Admin'), items:[].concat((S.me.isAdmin || S.me.hr) ? [it('hr', t('HR')+(hrN ? ' · '+hrN : ''))] : [], S.me.isAdmin ? [it('admin', t('Admin'))] : [], kmrCan_() ? [it('kmreview', t('Khmer review'))] : []) },
@@ -1515,6 +1517,7 @@ function renderMenu(){
       else if(id==='openapp'){ renderMenu(); location.href='teams.html'; }
       else if(id==='applogout'){ logout(); }
       else if(id==='calendar' || id==='caltasks'){ S.view='calendar'; S.cal=null; S.calFrom=null; render(); window.scrollTo(0,0); }
+      else if(id==='bible'){ bibOpen_(); }
       else if(id==='prayer'){ S.view='prayer'; S.pr=null; render(); window.scrollTo(0,0); }
       else if(id==='fast'){ icpOpen_('fast'); }
       else if(id==='asktech'){ renderMenu(); tdAskTechOpen_(); }   // a work request for Technical: a GP Task asked of it (31-today.js)

@@ -6022,6 +6022,144 @@ async function votdDelete(username, pin, id) {
   return getVerseOfDay(username, pin);
 }
 
+/* ==================== The Bible: reading plans (Dec 2026, Andrew — step 2 of the Bible section) ====================
+   "Read it chronologically, or if you choose to do it manually and custom, you can just check off as you go … ESV if
+   possible … themed plans: prayer and fasting, unity, humility, gratitude, identity." The plans themselves are
+   public/bible-plans.js (built by scripts/build-bible-plans.py); the server knows only each plan's id and length
+   (BIBLE_PLANS — tests/test-bible.mjs checks the two agree) and the chapters in each book (BIBLE_CH).
+   - Each person's reading: 'bibleRead' = { people: { staffId: { plans: { id: { start: 'YYYY-MM-DD', done: { day: 1 |
+     [part indexes] }, at } }, own: { BOOK: [chapters] }, log: { date: ticks } } } }, written with mutateKey_. Their own
+     only: nobody else is sent it (reading groups, step 3, will send ticks and streaks, never more).
+   - The words: bibleText(part) asks the ESV (the same key as the verse of the day) and keeps a few passages in
+     'bibleText' — never more than BIBLE_CACHE_VERSES verses in all, as Crossway's terms ask; without a key the page
+     shows the passage's link to the Bible app. */
+const BIBLE_CH = (function () {
+  const o = {}; 'GEN 50 EXO 40 LEV 27 NUM 36 DEU 34 JOS 24 JDG 21 RUT 4 1SA 31 2SA 24 1KI 22 2KI 25 1CH 29 2CH 36 EZR 10 NEH 13 EST 10 JOB 42 PSA 150 PRO 31 ECC 12 SNG 8 ISA 66 JER 52 LAM 5 EZK 48 DAN 12 HOS 14 JOL 3 AMO 9 OBA 1 JON 4 MIC 7 NAM 3 HAB 3 ZEP 3 HAG 2 ZEC 14 MAL 4 MAT 28 MRK 16 LUK 24 JHN 21 ACT 28 ROM 16 1CO 16 2CO 13 GAL 6 EPH 6 PHP 4 COL 4 1TH 5 2TH 3 1TI 6 2TI 4 TIT 3 PHM 1 HEB 13 JAS 5 1PE 5 2PE 3 1JN 5 2JN 1 3JN 1 JUD 1 REV 22'
+    .split(' ').forEach(function (w, i, a) { if (i % 2 === 0) o[w] = Number(a[i + 1]); }); return o;
+})();
+const BIBLE_PLANS = { chron: 365, prayer: 7, unity: 7, humility: 5, gratitude: 7, identity: 7 };
+const BIBLE_PARTS_MAX = 6, BIBLE_LOG_DAYS = 400, BIBLE_CACHE_VERSES = 450, BIBLE_ESV_DAY = 400;
+/* a part: "BOOK c", "BOOK c-c2" or "BOOK c:v-v2" (v2 may be left out) — null when it isn't one */
+function bibleRef_(p) {
+  const m = /^([1-3A-Z]{3}) (\d{1,3})(?:-(\d{1,3})|:(\d{1,3})(?:-(\d{1,3}))?)?$/.exec(String(p || ''));
+  if (!m || !BIBLE_CH[m[1]] || !VOTD_BOOKS[m[1]]) return null;
+  const b = m[1], c = Number(m[2]), c2 = m[3] ? Number(m[3]) : c, v = m[4] ? Number(m[4]) : 0, v2 = m[5] ? Number(m[5]) : v;
+  if (c < 1 || c2 < c || c2 > BIBLE_CH[b] || (v && (v < 1 || v2 < v || v2 > 200))) return null;
+  const name = VOTD_BOOKS[b], one = BIBLE_CH[b] === 1;
+  const span = v ? c + ':' + v + (v2 !== v ? '-' + v2 : '') : (c2 !== c ? c + '-' + c2 : String(c));
+  return { part: p, book: b, c: c, c2: c2, v: v, v2: v2, q: name + ' ' + span, ref: one && !v ? name : name + ' ' + span,
+    link: 'https://www.bible.com/bible/59/' + b + '.' + c + (v ? '.' + v + (v2 !== v ? '-' + v2 : '') : '') + '.ESV' };
+}
+function bibleRec_(r) {
+  r = r && typeof r === 'object' ? r : {};
+  return { plans: r.plans && typeof r.plans === 'object' ? r.plans : {}, own: r.own && typeof r.own === 'object' ? r.own : {}, log: r.log && typeof r.log === 'object' ? r.log : {} };
+}
+function bibleMine_(doc, s) { return bibleRec_(((doc && doc.people) || {})[s.id]); }
+/* what the boot carries: the person's own reading, or null when they have none */
+async function bibleGlance_(s) {
+  if (!votdCan_(s)) return null;
+  const r = bibleMine_(await readJSON('bibleRead', { people: {} }), s);
+  return Object.keys(r.plans).length || Object.keys(r.own).length || Object.keys(r.log).length ? r : null;
+}
+async function bibleAuth_(username, pin) {
+  const s = await verifyStaff_(username, pin);
+  if (!s) return { out: { ok: false } };
+  if (!votdCan_(s)) return { out: { ok: false, err: 'not_authorized' } };
+  return { s: s };
+}
+async function getBible(username, pin) {
+  const a = await bibleAuth_(username, pin); if (a.out) return a.out;
+  return { ok: true, today: baseToday_(), esv: !!votdEsvKey_(), me: bibleMine_(await readJSON('bibleRead', { people: {} }), a.s) };
+}
+/* op: 'start' {plan, start}, 'stop' {plan}, 'tick' {plan, day, part (-1 = the whole day), parts (how many the day has), on},
+   'own' {book, ch, on}. Every answer is the person's whole reading again. */
+async function bibleSave(username, pin, op, x) {
+  const a = await bibleAuth_(username, pin); if (a.out) return a.out;
+  x = x && typeof x === 'object' ? x : {};
+  const today = baseToday_(), id = a.s.id;
+  const plan = String(x.plan || ''), len = BIBLE_PLANS[plan];
+  if ((op === 'start' || op === 'stop' || op === 'tick') && !len) return { ok: false, err: 'bad_plan' };
+  if (op === 'start') { const st = String(x.start || ''); if (!/^\d{4}-\d\d-\d\d$/.test(st) || dayNo_(st) == null || st < addDays_(today, -400) || st > addDays_(today, 60)) return { ok: false, err: 'bad_date' }; }
+  if (op === 'tick') {
+    const d = Number(x.day), n = Number(x.parts), p = Number(x.part);
+    if (!(d >= 1 && d <= len && Math.round(d) === d)) return { ok: false, err: 'bad_day' };
+    if (!(n >= 1 && n <= BIBLE_PARTS_MAX && Math.round(n) === n) || !(p === -1 || (p >= 0 && p < n && Math.round(p) === p))) return { ok: false, err: 'bad_part' };
+  }
+  if (op === 'own') { const c = Number(x.ch); if (!BIBLE_CH[x.book] || !(c >= 1 && c <= BIBLE_CH[x.book] && Math.round(c) === c)) return { ok: false, err: 'bad_chapter' }; }
+  if (['start', 'stop', 'tick', 'own'].indexOf(op) === -1) return { ok: false, err: 'bad_op' };
+  const res = await mutateKey_('bibleRead', { people: {} }, function (doc) {
+    if (!doc.people || typeof doc.people !== 'object') doc.people = {};
+    const r = doc.people[id] = bibleRec_(doc.people[id]);
+    const logIt = function () {
+      r.log[today] = Math.min(999, (Number(r.log[today]) || 0) + 1);
+      const keep = addDays_(today, -BIBLE_LOG_DAYS); Object.keys(r.log).forEach(function (k) { if (k < keep) delete r.log[k]; });
+    };
+    if (op === 'start') { r.plans[plan] = { start: String(x.start), done: (r.plans[plan] && r.plans[plan].done) || {}, at: new Date().toISOString() }; return { ok: true }; }
+    if (op === 'stop') { if (!r.plans[plan]) return { abort: true, ok: false, err: 'not_found' }; delete r.plans[plan]; return { ok: true }; }
+    if (op === 'tick') {
+      const P = r.plans[plan]; if (!P) return { abort: true, ok: false, err: 'not_started' };
+      if (!P.done || typeof P.done !== 'object') P.done = {};
+      const d = String(Number(x.day)), n = Number(x.parts), p = Number(x.part), on = x.on !== false;
+      let cur = P.done[d] === 1 ? Array.from({ length: n }, function (_, i) { return i; }) : (Array.isArray(P.done[d]) ? P.done[d].filter(function (i) { return i >= 0 && i < n; }) : []);
+      if (p === -1) cur = on ? Array.from({ length: n }, function (_, i) { return i; }) : [];
+      else if (on && cur.indexOf(p) === -1) cur.push(p);
+      else if (!on) cur = cur.filter(function (i) { return i !== p; });
+      if (cur.length >= n) P.done[d] = 1; else if (cur.length) P.done[d] = cur.sort(); else delete P.done[d];
+      if (on) logIt();
+      return { ok: true };
+    }
+    const b = String(x.book), c = Number(x.ch), on = x.on !== false;
+    const l = Array.isArray(r.own[b]) ? r.own[b].filter(function (n) { return n >= 1 && n <= BIBLE_CH[b]; }) : [];
+    if (on && l.indexOf(c) === -1) l.push(c);
+    const next = on ? l : l.filter(function (n) { return n !== c; });
+    if (next.length) r.own[b] = next.sort(function (p, q) { return p - q; }); else delete r.own[b];
+    if (on) logIt();
+    return { ok: true };
+  });
+  if (!res || !res.ok) return res || { ok: false };
+  return getBible(username, pin);
+}
+/* the ESV's words for one part of a reading, kept for others reading the same day (never more than
+   BIBLE_CACHE_VERSES verses kept in all); without a key, or when it fails, only the reference and the link */
+async function bibleText(username, pin, part) {
+  const a = await bibleAuth_(username, pin); if (a.out) return a.out;
+  const R = bibleRef_(part); if (!R) return { ok: false, err: 'bad_part' };
+  const out = { ok: true, part: R.part, ref: R.ref, link: R.link, text: '', esv: !!votdEsvKey_() };
+  if (!out.esv || demoScope.getStore()) return out;
+  const cache = await readJSON('bibleText', { items: [], used: {} });
+  const hit = (cache.items || []).find(function (it) { return it.part === R.part; });
+  if (hit && hit.text) return Object.assign(out, { text: hit.text, copyright: VOTD_COPYRIGHT });
+  if (((cache.used || {})[baseToday_()] || 0) >= BIBLE_ESV_DAY) return Object.assign(out, { err: 'busy' });
+  const text = await bibleEsvPassage_(R.q);
+  if (!text) return out;
+  const verses = (text.match(/\[\d+\]/g) || []).length || 1;
+  if (verses <= BIBLE_CACHE_VERSES) {
+    await mutateKey_('bibleText', { items: [], used: {} }, function (c) {
+      if (!Array.isArray(c.items)) c.items = [];
+      if (!c.used || typeof c.used !== 'object') c.used = {};
+      const day = baseToday_(); c.used = { [day]: (Number(c.used[day]) || 0) + 1 };
+      c.items = c.items.filter(function (it) { return it.part !== R.part; });
+      c.items.unshift({ part: R.part, text: text, verses: verses });
+      let total = 0; c.items = c.items.filter(function (it) { total += it.verses || 1; return total <= BIBLE_CACHE_VERSES; });
+    });
+  }
+  return Object.assign(out, { text: text, copyright: VOTD_COPYRIGHT });
+}
+/* a passage with its verse numbers ("[12]") and its paragraphs (blank lines), poetry lines kept */
+async function bibleEsvPassage_(q) {
+  const key = votdEsvKey_(); if (!key) return '';
+  try {
+    const qs = 'q=' + encodeURIComponent(q) + '&include-passage-references=false&include-verse-numbers=true&include-first-verse-numbers=true' +
+      '&include-footnotes=false&include-footnote-body=false&include-headings=false&include-short-copyright=false&include-copyright=false' +
+      '&include-passage-horizontal-lines=false&include-heading-horizontal-lines=false&indent-paragraphs=0&indent-poetry=false&indent-declares=0&indent-psalm-doxology=0';
+    const r = await fetch(votdEsvUrl_() + '/v3/passage/text/?' + qs, { headers: { Authorization: 'Token ' + key }, signal: AbortSignal.timeout ? AbortSignal.timeout(9000) : undefined });
+    if (!r.ok) return '';
+    const j = await r.json();
+    const t = Array.isArray(j && j.passages) ? j.passages.join('\n\n') : '';
+    return t.replace(/\r/g, '').replace(/[ \t]+\n/g, '\n').replace(/\n{3,}/g, '\n\n').replace(/[ \t]{2,}/g, ' ').trim().slice(0, 60000);
+  } catch (e) { return ''; }
+}
+
 /* ==================== The Library: highlights, notes and talking about them (Nov 2026, Andrew) ====================
    "Like the Bible app … highlight things you like in the reading … write a note on it … private, or public for everyone
    in our base … people can comment on it, like it … even ask for prayer from it — private, public, or just to your mentor."
@@ -7639,7 +7777,7 @@ async function getTasksBoot(username, pin, calFrom) {
 }
 
 const BOOT_KEYS = ['libClub', 'entries', 'survey', 'okrs', 'dailyLogs', 'goals', 'holidays', 'smartGoals', 'broadcasts',
-  'personalKpi', 'trips', 'kpiDaily', 'oneOnOnes', 'numbersPeople', 'metricOverrides', 'teamTrips', 'tasks', 'reqDocs', 'board', 'kmReview', 'pushKeys', 'lastSeen', 'gpTasks', 'holidayCatch', 'gameWeeks', 'libHl', 'worshipWeeks:poipet', 'worshipWeeks:siemreap', 'structurePlans', 'rocks', 'leadMeet:poipet', 'leadMeet:siemreap', 'qreport:poipet', 'qreport:siemreap', 'mwins:poipet', 'mwins:siemreap', 'pips', 'outreach:poipet', 'outreach:siemreap', 'votdText', 'votdWall'];
+  'personalKpi', 'trips', 'kpiDaily', 'oneOnOnes', 'numbersPeople', 'metricOverrides', 'teamTrips', 'tasks', 'reqDocs', 'board', 'kmReview', 'pushKeys', 'lastSeen', 'gpTasks', 'holidayCatch', 'gameWeeks', 'libHl', 'worshipWeeks:poipet', 'worshipWeeks:siemreap', 'structurePlans', 'rocks', 'leadMeet:poipet', 'leadMeet:siemreap', 'qreport:poipet', 'qreport:siemreap', 'mwins:poipet', 'mwins:siemreap', 'pips', 'outreach:poipet', 'outreach:siemreap', 'votdText', 'votdWall', 'bibleRead'];
 async function awaitingBoot_(username, pin) {
   const w = await verifyAwaiting_(username, pin);
   if (!w) return null;
@@ -7751,7 +7889,8 @@ async function getMyBoot(username, pin) {
     worship: await part(async function () { return { mine: await worshipMine_(s), canEdit: canWorship_(s) }; }),   // the Worship rota: the services I'm on in the next eight days (teams/26-worship.js)   // SR Hospitality: a team's new dates, someone who left
     qstory: await part(function () { return qrGlance_(s); }),   // the quarterly report: ministries I lead with no story written yet (teams/29-report.js)
     socialAuto: await part(function () { return socAutoAll_(); }),   // GP Media: the followers its socials brought in (this file, "our socials count themselves")
-    votd: await part(function () { return votdGlance_(s); }),   // the verse of the day: its reference, its words once kept, how many wrote today (teams/37-bible.js)
+    votd: await part(function () { return votdGlance_(s); }),
+    bible: await part(function () { return bibleGlance_(s); }),   // their own reading plans and ticks (teams/37-bible.js)   // the verse of the day: its reference, its words once kept, how many wrote today (teams/37-bible.js)
     fast: await part(function () { return fastGlance_(s); }),   // the campus's fast, running or coming (Intercession): the bell and ☰   // SR Hospitality: a team's new dates, someone who left
     // the roster is already top-level above; no need to ship it twice in one response
     base: base ? Object.assign({}, base, { roster: undefined }) : null
@@ -19605,6 +19744,9 @@ const HANDLERS = {
   votdComment: function (a) { return votdComment(a[0], a[1], a[2]); },
   votdReact: function (a) { return votdReact(a[0], a[1], a[2], a[3]); },
   votdDelete: function (a) { return votdDelete(a[0], a[1], a[2]); },
+  getBible: function (a) { return getBible(a[0], a[1]); },
+  bibleSave: function (a) { return bibleSave(a[0], a[1], a[2], a[3]); },
+  bibleText: function (a) { return bibleText(a[0], a[1], a[2]); },
   getKitchenFin: function (a) { return getKitchenFin(a[0], a[1], a[2]); },
   kitchenFinSave: function (a) { return kitchenFinSave(a[0], a[1], a[2], a[3], a[4]); },
   getSocials: function (a) { return getSocials(a[0], a[1], a[2]); },

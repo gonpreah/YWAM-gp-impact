@@ -8,7 +8,7 @@
 /* ---------- 2. Search ---------- */
 /* Other words people type for a page. English; a page's own label (in the app's language) always matches too. */
 var FIND_WORDS={ asktech:'fix broken repair maintenance technical leak light fan aircon plumbing electric request help', qreport:'report quarter quarterly donors government ministry story pdf print', worship:'music songs band rota roster worship team gp music', intercession:'prayer need wednesday fast fasting', fast:'fasting prayer 21 days intercession', base:'dashboard figures numbers salvations staff', caltasks:'calendar tasks to-do todo events', ywamgp:'organisation organization board leadership structure',
-  prayer:'pray requests', p360:'feedback review peers', tests:'personality strengths apest gifts couple marriage quiz', leave:'time off holiday vacation pto away',
+  bible:'scripture reading plan chronological verse esv devotion', prayer:'pray requests', p360:'feedback review peers', tests:'personality strengths apest gifts couple marriage quiz', leave:'time off holiday vacation pto away',
   library:'books read reading summaries', sched:'cooking chores kitchen duty rota', hosp:'rooms beds bookings guests', students:'dts school', portal:'applications applicants teams',
   hr:'contracts candidates human resources', admin:'accounts approvals settings', kmreview:'translation', khmer:'language vocabulary english flashcards',
   'tab:week':'home goals habits', 'tab:ministry':'scorecard rocks numbers kpis okrs metrics priorities goals', 'tab:team':'directory people staff structure', 'tab:health':'check-in checkin weekly', 'tab:profile':'settings photo pin password reminders appearance dark',
@@ -358,9 +358,10 @@ function dashWidget_(id, c){
     var n=I.inbox || I.open || 0;
     return { label:t('Tasks'), title:t('GP Tasks'), attrs:'id="goGpTasks"', inner:'<span class="heroWRing heroWIcon">'+GPT_SVG.tasks+(n ? '<span class="gtBadge heroWBadge'+(I.inbox?'':' quiet')+'">'+n+'</span>' : '')+'</span>' };
   }
-  if(id==='bible'){   // the verse of the day (37-bible.js); the reading plans come next
-    if(!S.votd) return null;
-    return { label:t('Bible'), title:t('Verse of the day'), attrs:'data-votd="1"', inner:'<span class="heroWRing heroWIcon" aria-hidden="true">📖</span>' };
+  if(id==='bible'){   // the Bible: its reading plans and the day streak (37-bible.js)
+    if(!bibOn_()) return null;
+    var bst=bibStreak_(bibMe_().log);
+    return { label:t('Bible'), title:t('Bible'), attrs:'data-gobible="1"', inner:'<span class="heroWRing heroWIcon" aria-hidden="true">📖'+(bst ? '<span class="gtBadge heroWBadge quiet">🔥'+bst+'</span>' : '')+'</span>' };
   }
   if(id==='daysoff'){
     var yr=String(new Date().getFullYear()), yt=(S.trips && S.trips.totals && S.trips.totals[yr]) || {personal:0}, cap=(S.trips && S.trips.ptoCap) || 30;

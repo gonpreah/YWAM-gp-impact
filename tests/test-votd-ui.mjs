@@ -144,9 +144,8 @@ const B = await open('pich');
   ok('the strip now has the words and the count', /Words of/.test(await txt(page, '#votdStrip')) && /💬 1/.test(await txt(page, '#votdStrip')));
   await page.evaluate(() => { S.me.dashLayout = { apps: [], widgets: ['goals', 'habits', 'health', 'tasks', 'bible'], rows: ['habits', 'sched', 'base'], order: [], v: 2 }; render(); });
   ok('the Bible widget can sit in the dashboard card', !!(await page.$('[data-dashw="bible"]')));
-  await page.click('[data-dashw="bible"] button'); await page.waitForSelector('#votdRoot');
-  ok('… and opens the verse', !!(await page.$('#votdText')));
-  await page.click('#votdClose');
+  await page.click('[data-dashw="bible"] button'); await page.waitForTimeout(500);
+  ok('… and opens the Bible page (its reading plans, since step 2)', await page.evaluate(() => S.view) === 'bible');
 }
 /* ---------- Khmer; a small phone ---------- */
 {

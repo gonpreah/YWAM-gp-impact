@@ -52,6 +52,7 @@ function votdHtml_(){
         (link ? '<a class="votdBtn" id="votdOpenApp" href="'+esc(link)+'" target="_blank" rel="noopener">📖 '+esc(text ? t('Read it in the Bible app') : t('Read it in the Bible app (ESV)'))+'</a>' : '')+
         (D && D.chapter ? '<a class="votdBtn" id="votdChapter" href="'+esc(D.chapter)+'" target="_blank" rel="noopener">'+esc(gpT('Read {chapter}',{chapter:D.chapterRef}))+'</a>' : '')+
         (text ? '<button class="votdBtn" id="votdCopy">'+esc(t('Copy'))+'</button>' : '')+
+        (bibOn_() && S.view!=='bible' ? '<button class="votdBtn" id="votdPlans">📖 '+esc(t('Reading plans'))+'</button>' : '')+
       '</div>'+
       (D && D.copyright ? '<p class="votdFine">'+esc(D.copyright)+'</p>' : '')+
     '</div>';
@@ -114,6 +115,7 @@ function votdBindPop_(){
   var P=S.votdPop; if(!P) return;
   var on=function(id, fn){ var el=document.getElementById(id); if(el) el.onclick=fn; };
   on('votdClose', votdClose_);
+  on('votdPlans', function(){ votdClose_(); bibOpen_(); });
   var root=document.getElementById('votdRoot');
   if(root && !root._esc){ root._esc=true; root.addEventListener('keydown', function(e){ if(e.key==='Escape') votdClose_(); }); }
   var inp=document.getElementById('votdIn'); if(inp) inp.oninput=function(){ P.draft=inp.value; };
@@ -146,4 +148,256 @@ function votdBindPop_(){
 }
 function bindVotd_(){
   document.querySelectorAll('[data-votd]').forEach(function(b){ b.onclick=function(){ votdOpen_(); }; });
+}
+
+/* ==================== Reading plans (Dec 2026, Andrew — step 2 of the Bible section) ====================
+   "Read it chronologically, or if you choose to do it manually and custom, you can just check off as you go … ESV …
+   themed plans: prayer and fasting, unity, humility, gratitude, identity." ☰ → 📖 Bible (S.view='bible', bibleHtml_):
+   - Today: the day streak and the week, the verse of the day, then each plan you are on with today's reading — each part
+     ticked as it is read (here, or in the Bible app), "n days behind — catch up" when there are gaps — and own-pace reading.
+   - Plans: the Bible in a year in the order it happened (365 days), Read at your own pace (tick chapters as you go), and
+     the five themed plans. A plan's page lists its days; a day opens the reader.
+   - The reader (S.bib.read): the passage in the ESV once the site has its key, else a link to it in the Bible app;
+     ✓ Mark as read, then the next part. Anything read today also ticks the Bible reading habit, when it is one of yours.
+   The plans are public/bible-plans.js (loaded the first time the page opens); each person's own ticks are the boot's
+   `bible` → S.bible, saved with bibleSave (api.js "The Bible: reading plans"). Nobody else sees them. */
+function bibOn_(){ return !!(S.me && S.auth && S.auth.user && !S.guest && !S.student && !S.board && !S.stuPreview && !S.demo && !gpTasksApp_()); }
+function bibLoad_(){
+  if(typeof GP_BIBLE!=='undefined' || S.bibLoading) return;
+  S.bibLoading=true; S.bibError=false;
+  var sc=document.createElement('script'); sc.src='bible-plans.js'; sc.setAttribute('data-optional','');
+  sc.onload=function(){ S.bibLoading=false; if(S.view==='bible') render(); };
+  sc.onerror=function(){ S.bibLoading=false; S.bibError=true; sc.remove(); if(S.view==='bible') render(); };
+  document.head.appendChild(sc);
+}
+function bibMe_(){ var r=S.bible||{}; return { plans:r.plans||{}, own:r.own||{}, log:r.log||{} }; }
+function bibPlan_(id){ return typeof GP_BIBLE==='undefined' ? null : GP_BIBLE.plans.filter(function(p){ return p.id===id; })[0]||null; }
+function bibBook_(code){ var b=(GP_BIBLE.books||[]).filter(function(x){ return x[0]===code; })[0]; return b||[code, code, code, 0]; }
+function bibBookName_(code){ var b=bibBook_(code); return LANG==='km' ? b[2] : b[1]; }
+function bibPartName_(p){
+  var m=/^(\S+) (.+)$/.exec(p||''); if(!m) return p||'';
+  var b=bibBook_(m[1]); return bibBookName_(m[1])+(b[3]===1 && m[2]==='1' ? '' : ' '+m[2].replace('-','–'));
+}
+function bibName_(P){ return LANG==='km' && P.km ? P.km : t(P.name); }
+function bibToday_(){ return todayStr(); }
+function bibDaysBetween_(a, b){ return Math.round((Date.parse(b+'T00:00:00Z')-Date.parse(a+'T00:00:00Z'))/86400000); }
+function bibAddDays_(d, n){ var x=new Date(d+'T00:00:00Z'); x.setUTCDate(x.getUTCDate()+n); return x.toISOString().slice(0,10); }
+/* the plan's day for today: 0 before it starts, never past its last day */
+function bibDayNo_(P, rec){ var n=bibDaysBetween_(rec.start, bibToday_())+1; return n<1 ? 0 : Math.min(n, P.days); }
+function bibDone_(rec, d, n){ var x=rec && rec.done && rec.done[String(d)]; return x===1 ? n : (Array.isArray(x) ? x.length : 0); }
+function bibPartDone_(rec, d, i){ var x=rec && rec.done && rec.done[String(d)]; return x===1 || (Array.isArray(x) && x.indexOf(i)>-1); }
+function bibDaysDone_(P, rec){ var c=0; for(var d=1; d<=P.days; d++) if(bibDone_(rec, d, P.read[d-1].length)>=P.read[d-1].length) c++; return c; }
+function bibFirstUndone_(P, rec, upTo){ for(var d=1; d<=upTo; d++) if(bibDone_(rec, d, P.read[d-1].length)<P.read[d-1].length) return d; return 0; }
+function bibStreak_(log){
+  var n=0, d=bibToday_();
+  if(!log[d]) d=bibAddDays_(d,-1);   // today isn't over yet: a streak to yesterday still counts
+  while(log[d]){ n++; d=bibAddDays_(d,-1); }
+  return n;
+}
+function bibOwnCount_(own){ var n=0; Object.keys(own||{}).forEach(function(b){ n+=(own[b]||[]).length; }); return n; }
+/* the next chapter not yet read, in the Bible's order */
+function bibOwnNext_(own){
+  var B=GP_BIBLE.books;
+  for(var i=0;i<B.length;i++){ var l=own[B[i][0]]||[]; for(var c=1;c<=B[i][3];c++) if(l.indexOf(c)===-1) return { book:B[i][0], ch:c }; }
+  return null;
+}
+function bibOpen_(tab){ if(!bibOn_()) return; S.view='bible'; S.bib={ tab:tab||'today' }; render(); window.scrollTo(0,0); }
+function bibGrain_(cols){ cols=cols||['#2B1FA8','#1F44FF','#2EE6D6'];
+  return 'background:radial-gradient(120% 140% at 0% 0%,'+cols[2]+' 0%,transparent 55%),radial-gradient(100% 140% at 100% 100%,'+cols[0]+' 0%,transparent 60%),linear-gradient(120deg,'+cols[0]+','+cols[1]+')'; }
+function bibleHtml_(){
+  var h='<button class="linkbtn" id="bibBack" style="text-align:left;text-decoration:none;padding-left:0">← '+esc(S.bib && (S.bib.read || S.bib.plan || S.bib.own) ? t('Bible') : t('My Home'))+'</button>';
+  bibLoad_();
+  if(typeof GP_BIBLE==='undefined') return h+'<h2>📖 '+esc(t('Bible'))+'</h2><div class="card"><p class="sub" style="margin:0">'+esc(S.bibError ? t('Could not load') : t('Loading…'))+'</p>'+(S.bibError ? '<button class="btn ghost" id="bibRetry">'+esc(t('Try again'))+'</button>' : '')+'</div>';
+  S.bib=S.bib||{ tab:'today' };
+  if(S.bib.read) return h+bibReaderHtml_();
+  if(S.bib.plan) return h+bibPlanHtml_(S.bib.plan);
+  if(S.bib.own) return h+bibOwnHtml_();
+  h+='<h2 class="bibTitle">📖 '+esc(t('Bible'))+'</h2>';
+  h+='<div class="campusSeg bibSeg" id="bibSeg">'+[['today',t('Today')],['plans',t('Plans')]].map(function(x){ return '<button class="campusBtn'+(S.bib.tab===x[0]?' on':'')+'" data-bibtab="'+x[0]+'">'+esc(x[1])+'</button>'; }).join('')+'</div>';
+  return h+(S.bib.tab==='plans' ? bibPlansHtml_() : bibTodayHtml_());
+}
+function bibWeekHtml_(log){
+  var d=bibToday_(), dow=(new Date(d+'T00:00:00Z').getUTCDay()+6)%7, mon=bibAddDays_(d,-dow), L=['M','T','W','T','F','S','S'];
+  return '<div class="bibWeek" aria-hidden="true">'+L.map(function(l,i){ var day=bibAddDays_(mon,i), on=!!log[day], fut=day>d;
+    return '<span class="bibDot'+(on?' on':'')+(day===d?' now':'')+(fut?' fut':'')+'">'+(on?'✓':esc(t(l)))+'</span>'; }).join('')+'</div>';
+}
+function bibTodayHtml_(){
+  var me=bibMe_(), st=bibStreak_(me.log), h='';
+  h+='<div class="bibStreak" id="bibStreak"><b>🔥 '+esc(gpT('{n} days in a row',{n:st}))+'</b>'+bibWeekHtml_(me.log)+'</div>';
+  if(S.votd) h+='<button class="bibVotd" data-votd="1"><small>✦ '+esc(t('Verse of the day'))+' · '+esc(S.votd.ref)+'</small><span>'+esc(S.votd.text || t('Tap to read today’s verse'))+'</span></button>';
+  var ids=GP_BIBLE.plans.map(function(p){ return p.id; }).filter(function(id){ return me.plans[id]; });
+  ids.forEach(function(id){ h+=bibTodayPlanHtml_(bibPlan_(id), me.plans[id]); });
+  var own=bibOwnCount_(me.own);
+  if(own){ var nx=bibOwnNext_(me.own);
+    h+='<div class="card bibOwnCard" id="bibOwnToday"><div class="bibCardHead"><b>✅ '+esc(t('Read at your own pace'))+'</b><span>'+esc(gpT('{n} of {m} chapters',{n:own, m:1189}))+'</span></div>'+
+      '<div class="bibBar"><i style="width:'+Math.round(own/1189*100)+'%"></i></div>'+
+      (nx ? '<button class="btn ghost bibNext" data-bibownread="'+esc(nx.book)+'|'+nx.ch+'">📖 '+esc(gpT('Next: {ref}',{ref:bibBookName_(nx.book)+' '+nx.ch}))+'</button>' : '')+
+      '<button class="linkbtn" data-bibownopen="1">'+esc(t('Tick off chapters'))+' ›</button></div>';
+  }
+  if(!ids.length && !own) h+='<div class="card bibEmpty" id="bibEmpty"><p class="sub" style="margin:0 0 10px">'+esc(t('Pick a plan to read along each day — the whole Bible in a year, your own pace, or a short themed plan.'))+'</p><button class="btn" data-bibtab="plans">'+esc(t('Choose a plan'))+'</button></div>';
+  return h;
+}
+function bibTodayPlanHtml_(P, rec){
+  if(!P) return '';
+  var d=bibDayNo_(P, rec), done=bibDaysDone_(P, rec);
+  var h='<div class="bibPlanCard" data-bibplancard="'+P.id+'"><div class="bibPlanTop" style="'+bibGrain_(P.colors)+'"><button class="bibPlanName" data-bibplan="'+P.id+'">'+esc(bibName_(P))+' ›</button>'+
+    '<span>'+esc(d ? gpT('Day {d} of {n}',{d:d, n:P.days}) : gpT('Starts {date}',{date:fmtDateNice_(rec.start)}))+'</span></div>';
+  if(done>=P.days) return h+'<p class="bibDoneAll">🎉 '+esc(t('You finished this plan!'))+'</p></div>';
+  if(!d) return h+'<p class="hint" style="margin:10px 14px">'+esc(t('Your first reading will be here on the day it starts.'))+'</p></div>';
+  var parts=P.read[d-1], n=parts.length, dd=bibDone_(rec, d, n);
+  h+='<div class="bibParts">'+parts.map(function(p,i){ var on=bibPartDone_(rec, d, i);
+    return '<div class="bibPart'+(on?' on':'')+'"><button class="bibTick" data-bibtick="'+P.id+'|'+d+'|'+i+'" aria-pressed="'+on+'" aria-label="'+esc(on ? t('Read') : t('Mark as read'))+'">'+(on?'✓':'')+'</button>'+
+      '<button class="bibPartName" data-bibread="'+P.id+'|'+d+'|'+i+'">'+esc(bibPartName_(p))+'</button><button class="bibGo" data-bibread="'+P.id+'|'+d+'|'+i+'">'+esc(t('Read'))+' ›</button></div>'; }).join('')+'</div>';
+  if(P.notes && P.notes[d-1]) h+='<p class="bibNote">💭 '+esc(LANG==='km' ? P.notes[d-1][1] : P.notes[d-1][0])+'</p>';
+  if(dd>=n) h+='<p class="bibDayDone">✓ '+esc(t('Today’s reading is done'))+'</p>';
+  var gap=bibFirstUndone_(P, rec, d-1);
+  if(gap){ var behind=0; for(var x=1;x<d;x++) if(bibDone_(rec, x, P.read[x-1].length)<P.read[x-1].length) behind++;
+    h+='<button class="linkbtn bibCatch" data-bibread="'+P.id+'|'+gap+'|0">'+esc(gpT('{n} days behind — catch up from Day {d}',{n:behind, d:gap}))+' ›</button>'; }
+  return h+'</div>';
+}
+function bibPlansHtml_(){
+  var me=bibMe_(), h='<div class="bibPlanList" id="bibPlans">';
+  GP_BIBLE.plans.forEach(function(P){
+    var rec=me.plans[P.id];
+    h+='<button class="bibPlanTile'+(P.kind==='year'?' big':'')+'" data-bibplan="'+P.id+'" style="'+bibGrain_(P.colors)+'"><b>'+esc(bibName_(P))+'</b><small>'+esc(gpT('{n} days',{n:P.days}))+(rec ? ' · '+esc(t('You’re on it')) : '')+'</small></button>';
+    if(P.kind==='year') h+='<button class="bibPlanTile" data-bibownopen="1" style="'+bibGrain_(['#2E9E5B','#1F7A4A','#B9F27C'])+'"><b>'+esc(t('Read at your own pace'))+'</b><small>'+esc(gpT('{n} of {m} chapters',{n:bibOwnCount_(me.own), m:1189}))+'</small></button>';
+  });
+  return h+'</div><p class="hint">'+esc(t('The themed plans and their thoughts were written for YWAM GP. The year plan puts the chapters in the order things happened: Job beside Genesis, the psalms beside David’s life, the prophets beside the kings, Paul’s letters beside Acts.'))+'</p>';
+}
+function bibPlanHtml_(id){
+  var P=bibPlan_(id), me=bibMe_(), rec=me.plans[id];
+  if(!P){ S.bib.plan=null; return bibleHtml_(); }
+  var h='<div class="bibHero" style="'+bibGrain_(P.colors)+'"><h2>'+esc(bibName_(P))+'</h2><p>'+esc(LANG==='km' && P.aboutKm ? P.aboutKm : t(P.about))+'</p>';
+  if(rec){ var d=bibDayNo_(P, rec), done=bibDaysDone_(P, rec);
+    h+='<div class="bibHeroLine">'+esc(d ? gpT('Day {d} of {n}',{d:d, n:P.days}) : gpT('Starts {date}',{date:fmtDateNice_(rec.start)}))+' · '+esc(gpT('{n} days read',{n:done}))+'</div>'+
+      '<div class="bibBar light"><i style="width:'+Math.round(done/P.days*100)+'%"></i></div>';
+  }
+  h+='</div>';
+  if(!rec){
+    var today=bibToday_(), y=Number(today.slice(0,4)), opts=[];
+    if(P.kind==='year'){
+      if(today.slice(5,7)==='12') opts.push([(y+1)+'-01-01', gpT('Start on 1 January {year}',{year:y+1})]);
+      else opts.push([y+'-01-01', gpT('Read with everyone — Day {d} today',{d:bibDaysBetween_(y+'-01-01', today)+1})]);
+    }
+    opts.push([today, P.kind==='year' ? t('Start today from Day 1') : t('Start today')]);
+    h+='<div class="bibStart" id="bibStart">'+opts.map(function(o,i){ return '<button class="btn'+(i?' ghost':'')+'" data-bibstart="'+P.id+'|'+o[0]+'">'+esc(o[1])+'</button>'; }).join('')+'</div>';
+  }
+  var cur=rec ? bibDayNo_(P, rec) : 0;
+  h+='<div class="bibDays" id="bibDays">'+P.read.map(function(parts, i){ var d=i+1, n=parts.length, dd=rec ? bibDone_(rec, d, n) : 0;
+    return '<button class="bibDay'+(dd>=n?' done':'')+(d===cur?' now':'')+'" data-bibread="'+P.id+'|'+d+'|0"'+(d===cur?' id="bibDayNow"':'')+'><span class="bibDayN">'+(dd>=n ? '✓' : d)+'</span><span>'+
+      esc(parts.map(bibPartName_).join(' · '))+'</span>'+(dd && dd<n ? '<small>'+dd+'/'+n+'</small>' : '')+'</button>'; }).join('')+'</div>';
+  if(rec) h+='<button class="linkbtn bibStop" data-bibstop="'+P.id+'">'+esc(t('Stop this plan'))+'</button>';
+  return h;
+}
+function bibOwnHtml_(){
+  var me=bibMe_(), B=GP_BIBLE.books, open=S.bib.ownBook, nx=bibOwnNext_(me.own), n=bibOwnCount_(me.own);
+  var h='<div class="bibHero" style="'+bibGrain_(['#2E9E5B','#1F7A4A','#B9F27C'])+'"><h2>'+esc(t('Read at your own pace'))+'</h2><p>'+esc(t('Read in any order, and tick each chapter as you go.'))+'</p>'+
+    '<div class="bibHeroLine">'+esc(gpT('{n} of {m} chapters',{n:n, m:1189}))+'</div><div class="bibBar light"><i style="width:'+Math.round(n/1189*100)+'%"></i></div></div>';
+  if(nx) h+='<button class="btn bibNext" data-bibownread="'+esc(nx.book)+'|'+nx.ch+'">📖 '+esc(gpT('Next: {ref}',{ref:bibBookName_(nx.book)+' '+nx.ch}))+'</button>';
+  [[t('Old Testament'),0,39],[t('New Testament'),39,66]].forEach(function(g){
+    h+='<h3 class="bibTestament">'+esc(g[0])+'</h3><div class="bibBooks">';
+    B.slice(g[1],g[2]).forEach(function(b){ var l=me.own[b[0]]||[], isOpen=open===b[0];
+      h+='<button class="bibBookRow'+(l.length>=b[3]?' done':'')+(isOpen?' open':'')+'" data-bibbook="'+b[0]+'"><span>'+esc(bibBookName_(b[0]))+'</span><small>'+(l.length>=b[3] ? '✓' : l.length+'/'+b[3])+'</small></button>';
+      if(isOpen){ h+='<div class="bibChs" id="bibChs">';
+        for(var c=1;c<=b[3];c++){ var on=l.indexOf(c)>-1; h+='<button class="bibCh'+(on?' on':'')+'" data-bibch="'+b[0]+'|'+c+'" aria-pressed="'+on+'">'+c+'</button>'; }
+        h+='</div><button class="linkbtn bibChRead" data-bibownread="'+b[0]+'|'+((l.length<b[3] ? (function(){ for(var c=1;c<=b[3];c++) if(l.indexOf(c)===-1) return c; return 1; })() : 1))+'">📖 '+esc(t('Read a chapter'))+' ›</button>'; }
+    });
+    h+='</div>';
+  });
+  return h;
+}
+/* the reader: one part of a plan's day, or one chapter at your own pace */
+function bibReadRef_(R){
+  if(R.own) return R.own+' '+R.ch;
+  var P=bibPlan_(R.plan); return P && P.read[R.day-1] ? P.read[R.day-1][R.part] : '';
+}
+function bibReaderHtml_(){
+  var R=S.bib.read, ref=bibReadRef_(R), me=bibMe_(), T=(S.bibText||{})[ref], P=R.plan ? bibPlan_(R.plan) : null;
+  var read = R.own ? ((me.own[R.own]||[]).indexOf(R.ch)>-1) : bibPartDone_(me.plans[R.plan], R.day, R.part);
+  var h='<div class="bibReader" id="bibReader"><div class="bibReadHead">'+(P ? '<small>'+esc(bibName_(P))+' · '+esc(gpT('Day {d}',{d:R.day}))+(P.read[R.day-1].length>1 ? ' · '+(R.part+1)+'/'+P.read[R.day-1].length : '')+'</small>' : '<small>'+esc(t('Read at your own pace'))+'</small>')+
+    '<h2 id="bibRef">'+esc(bibPartName_(ref))+'</h2></div>';
+  if(!T){ bibTextLoad_(ref); h+='<p class="hint">'+esc(t('Loading…'))+'</p>'; }
+  else if(T.text) h+='<div class="bibText" id="bibText" lang="en">'+bibTextHtml_(T.text)+'</div>';
+  else h+='<div class="card bibNoText" id="bibNoText"><p class="sub" style="margin:0 0 10px">'+esc(t('Read it in the Bible app, then come back and tick it.'))+'</p></div>';
+  h+='<div class="bibReadBtns">'+(T && T.link ? '<a class="btn ghost" id="bibOpenApp" href="'+esc(T.link)+'" target="_blank" rel="noopener">📖 '+esc(t('Open in the Bible app'))+'</a>' : '')+
+    '<button class="btn'+(read?' ghost':'')+'" id="bibMark" aria-pressed="'+read+'">'+(read ? '✓ '+esc(t('Read')) : esc(t('Mark as read')))+'</button>'+
+    (bibNextOf_(R) ? '<button class="btn ghost" id="bibNextPart">'+esc(t('Next'))+' ›</button>' : '')+'</div>';
+  if(T && T.text && T.copyright) h+='<p class="hint bibFine">'+esc(T.copyright)+'</p>';
+  return h+'</div>';
+}
+function bibTextHtml_(text){
+  return String(text).split(/\n\n+/).map(function(p){ return '<p>'+esc(p).replace(/\n/g,'<br>').replace(/\[(\d+)\]\s*/g,'<sup class="bibV">$1</sup>')+'</p>'; }).join('');
+}
+function bibTextLoad_(ref){
+  S.bibText=S.bibText||{}; S.bibTextAsk=S.bibTextAsk||{};
+  if(S.bibTextAsk[ref]) return; S.bibTextAsk[ref]=true;
+  var done=function(d){ S.bibTextAsk[ref]=false; S.bibText[ref]=d && d.ok ? d : { text:'', link:'' }; if(S.view==='bible' && S.bib && S.bib.read && bibReadRef_(S.bib.read)===ref) render(); };
+  run('bibleText',[S.auth.user,S.auth.pin,ref], done, function(){ done(null); });
+}
+/* the next part of the day, then the next day; at your own pace, the next chapter */
+function bibNextOf_(R){
+  if(R.own){ var b=bibBook_(R.own); if(R.ch<b[3]) return { own:R.own, ch:R.ch+1 };
+    var i=GP_BIBLE.books.indexOf(b); return GP_BIBLE.books[i+1] ? { own:GP_BIBLE.books[i+1][0], ch:1 } : null; }
+  var P=bibPlan_(R.plan); if(!P) return null;
+  if(R.part+1<P.read[R.day-1].length) return { plan:R.plan, day:R.day, part:R.part+1 };
+  return R.day<P.days ? { plan:R.plan, day:R.day+1, part:0 } : null;
+}
+function bibSave_(op, x, then){
+  run('bibleSave',[S.auth.user,S.auth.pin,op,x],function(d){
+    if(d && d.ok){ S.bible=d.me; if(then) then(d); if(op!=='start' && op!=='stop' && x.on!==false) bibHabit_(); if(S.view==='bible') render(); }
+    else { showMsg(t('Could not save')); if(S.view==='bible') render(); }
+  }, function(){ showMsg(t('Could not save')); if(S.view==='bible') render(); });
+}
+/* reading anything today ticks the Bible reading habit, when it is one of yours and not ticked yet */
+function bibHabit_(){
+  try {
+    if(typeof myHabits!=='function' || !myHabits().some(function(hb){ return hb.id==='bible'; })) return;
+    if(!todayHabitMap().bible) toggleHabit('bible');
+  } catch(e){}
+}
+function bibTick_(plan, day, part, on){
+  var P=bibPlan_(plan), me=bibMe_(), rec=me.plans[plan]; if(!P || !rec) return;
+  gpTap();
+  /* shown at once */
+  var n=P.read[day-1].length, cur=[]; for(var i=0;i<n;i++) if(bibPartDone_(rec, day, i)) cur.push(i);
+  if(part===-1) cur=on ? P.read[day-1].map(function(_,i){ return i; }) : []; else if(on){ if(cur.indexOf(part)===-1) cur.push(part); } else cur=cur.filter(function(i){ return i!==part; });
+  rec.done=rec.done||{}; if(cur.length>=n) rec.done[String(day)]=1; else if(cur.length) rec.done[String(day)]=cur; else delete rec.done[String(day)];
+  if(on){ me.log[bibToday_()]=(me.log[bibToday_()]||0)+1; S.bible=me; }
+  if(on && cur.length>=n && typeof gpConfetti==='function') gpConfetti();
+  render();
+  bibSave_('tick', { plan:plan, day:day, part:part, parts:n, on:on });
+}
+function bindBible_(){
+  if(S.view!=='bible') return;
+  var on=function(id, fn){ var el=document.getElementById(id); if(el) el.onclick=fn; };
+  on('bibBack', function(){ if(S.bib && S.bib.read){ var b=S.bib.readFrom||{}; S.bib.read=null; S.bib.plan=b.plan||null; S.bib.own=b.own||false; }
+    else if(S.bib && (S.bib.plan || S.bib.own)){ S.bib.plan=null; S.bib.own=false; S.bib.ownBook=null; }
+    else { S.view='week'; } render(); window.scrollTo(0,0); });
+  on('bibRetry', function(){ S.bibError=false; bibLoad_(); render(); });
+  document.querySelectorAll('[data-bibtab]').forEach(function(b){ b.onclick=function(){ S.bib.tab=b.getAttribute('data-bibtab'); S.bib.plan=null; S.bib.own=false; render(); }; });
+  document.querySelectorAll('[data-bibplan]').forEach(function(b){ b.onclick=function(){ S.bib.plan=b.getAttribute('data-bibplan'); render(); window.scrollTo(0,0);
+    setTimeout(function(){ var n=document.getElementById('bibDayNow'); if(n && n.scrollIntoView) n.scrollIntoView({ block:'center' }); }, 60); }; });
+  document.querySelectorAll('[data-bibownopen]').forEach(function(b){ b.onclick=function(){ S.bib.own=true; S.bib.plan=null; render(); window.scrollTo(0,0); }; });
+  document.querySelectorAll('[data-bibbook]').forEach(function(b){ b.onclick=function(){ var k=b.getAttribute('data-bibbook'); S.bib.ownBook=S.bib.ownBook===k ? null : k; render(); }; });
+  document.querySelectorAll('[data-bibch]').forEach(function(b){ b.onclick=function(){
+    var p=b.getAttribute('data-bibch').split('|'), me=bibMe_(), l=me.own[p[0]]||[], c=Number(p[1]), was=l.indexOf(c)>-1;
+    gpTap(); me.own[p[0]] = was ? l.filter(function(x){ return x!==c; }) : l.concat([c]); if(!was) me.log[bibToday_()]=(me.log[bibToday_()]||0)+1; S.bible=me; render();
+    bibSave_('own', { book:p[0], ch:c, on:!was });
+  }; });
+  document.querySelectorAll('[data-bibownread]').forEach(function(b){ b.onclick=function(){ var p=b.getAttribute('data-bibownread').split('|');
+    S.bib.readFrom={ own:!!S.bib.own }; S.bib.read={ own:p[0], ch:Number(p[1]) }; render(); window.scrollTo(0,0); }; });
+  document.querySelectorAll('[data-bibread]').forEach(function(b){ b.onclick=function(){ var p=b.getAttribute('data-bibread').split('|');
+    S.bib.readFrom={ plan:S.bib.plan||null }; S.bib.read={ plan:p[0], day:Number(p[1]), part:Number(p[2]) }; render(); window.scrollTo(0,0); }; });
+  document.querySelectorAll('[data-bibtick]').forEach(function(b){ b.onclick=function(){ var p=b.getAttribute('data-bibtick').split('|');
+    bibTick_(p[0], Number(p[1]), Number(p[2]), b.getAttribute('aria-pressed')!=='true'); }; });
+  document.querySelectorAll('[data-bibstart]').forEach(function(b){ b.onclick=function(){ var p=b.getAttribute('data-bibstart').split('|');
+    gpTap(); bibSave_('start', { plan:p[0], start:p[1] }, function(){ S.bib.plan=null; S.bib.tab='today'; window.scrollTo(0,0); if(typeof gpConfetti==='function') gpConfetti(); }); }; });
+  document.querySelectorAll('[data-bibstop]').forEach(function(b){ b.onclick=function(){ if(!gpAsk_(t('Stop this plan? What you have read stays ticked if you start it again.'))) return;
+    bibSave_('stop', { plan:b.getAttribute('data-bibstop') }, function(){ S.bib.plan=null; }); }; });
+  on('bibMark', function(){ var R=S.bib.read, me=bibMe_(), was=document.getElementById('bibMark').getAttribute('aria-pressed')==='true';
+    if(R.own){ var l=me.own[R.own]||[]; gpTap(); me.own[R.own]=was ? l.filter(function(x){ return x!==R.ch; }) : l.concat([R.ch]); if(!was) me.log[bibToday_()]=(me.log[bibToday_()]||0)+1; S.bible=me; render(); bibSave_('own', { book:R.own, ch:R.ch, on:!was }); return; }
+    if(!me.plans[R.plan]){ showMsg(t('Start this plan first')); return; }
+    bibTick_(R.plan, R.day, R.part, !was); });
+  on('bibNextPart', function(){ var nx=bibNextOf_(S.bib.read); if(nx){ S.bib.read=nx; render(); window.scrollTo(0,0); } });
+  bindVotd_();
 }
