@@ -1417,7 +1417,7 @@ function renderNotifPanel(){
 var MENU_WHO = {
   base:'Everyone', caltasks:'Everyone', ywamgp:'Everyone', bdhub:'The Advisory Board and admins', gpover:'YWAM GP’s own team',
   qreport:'Campus Leadership, ministry leaders and admins', prayer:'Everyone', fast:'Everyone, while a fast runs', p360:'Everyone',
-  tests:'Everyone', leave:'Everyone', library:'Everyone, students and guests too', finance:'Every staff member',
+  tests:'Everyone', jobs:'Every staff member', leave:'Everyone', library:'Everyone, students and guests too', finance:'Every staff member',
   goals:'Every staff member', mentor:'Every staff member', aboutme:'Every staff member',
   sched:'Everyone', worship:'Everyone', asktech:'Every staff member', hosp:'Hospitality and admins',
   portal:'Portal staff, school staff and admins', portalapp:'Portal staff, school staff and admins',
@@ -1479,7 +1479,7 @@ function renderMenu(){
   ] : S.guest ? [
     { title:'', items:[it('library', t('Library')), it('guestreg', t('Create my profile')), it('guestlogin', t('Log in'))] }
   ] : [
-    { title:'', items:[it('base', t('Base')), it('caltasks', t('GP Calendar/Tasks')), it('ywamgp', t('YWAM GP'))].concat(bdRoomCan_() ? [it('bdhub', '🛡️ '+t('Advisory Board'))] : gpOverCan_() ? [it('gpover', '🌏 '+t('YWAM GP oversight'))] : [], qrMenu_() ? [it('qreport', t('Quarterly report'))] : [], [it('prayer', t('Prayer'))], S.fast ? [it('fast', S.fast.title)] : [], [ it('p360', t('360 reviews')), it('tests', t('Tests')), it('jobs', t('Jobs & your plan')), it('leave', t('Leave Request')), it('library', t('Library'))], S.student ? [] : [it('finance', t('My finances')), it('goals', t('Goals & Tasks')), it('mentor', t('Mentorship')), it('aboutme', t('About me'))]) },   // the last three left My Home (Dec 2026, Andrew: "keep the my home short")
+    { title:'', items:[it('base', t('Base')), it('caltasks', t('GP Calendar/Tasks')), it('ywamgp', t('YWAM GP'))].concat(bdRoomCan_() ? [it('bdhub', '🛡️ '+t('Advisory Board'))] : gpOverCan_() ? [it('gpover', '🌏 '+t('YWAM GP oversight'))] : [], qrMenu_() ? [it('qreport', t('Quarterly report'))] : [], [it('prayer', t('Prayer'))], S.fast ? [it('fast', S.fast.title)] : [], [ it('p360', t('360 reviews')), it('tests', t('Tests')), it('leave', t('Leave Request')), it('library', t('Library'))], S.student ? [] : [it('jobs', t('Jobs & your plan')), it('finance', t('My finances')), it('goals', t('Goals & Tasks')), it('mentor', t('Mentorship')), it('aboutme', t('About me'))]) },   // the last three left My Home (Dec 2026, Andrew: "keep the my home short")
     { title:t('Operations'), items:[].concat(typeof dutyHtml==='function' ? [it('sched', t('Weekly schedules'))] : [], [], S.student ? [] : [it('asktech', t('Ask Technical'))], canHospClient_() ? [it('hosp', t('SR Hospitality'))] : []) },   // Students are in HR now (Nov 2026)
     { title:t('Applications'), items:(S.me.isAdmin || S.me.portalStaff || S.me.portalAdmin || S.me.portal) ? [it('portal', t('YWAM GP Portal')), it('portalapp', t('The Portal on your phone'))] : [] },
     { title:t('Admin'), items:[].concat((S.me.isAdmin || S.me.hr) ? [it('hr', t('HR')+(hrN ? ' · '+hrN : ''))] : [], S.me.isAdmin ? [it('admin', t('Admin'))] : [], kmrCan_() ? [it('kmreview', t('Khmer review'))] : []) },

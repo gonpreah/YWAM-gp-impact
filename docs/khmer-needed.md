@@ -8299,7 +8299,6 @@ draft Khmer beside the English, also unreviewed: "campus" there is មូលដ�
 
 | English | Draft Khmer |
 |---|---|
-| Q{n} {year} | Q{n} {year} |
 | Strong fit | ស័ក្តិសមខ្លាំង |
 | Good fit | ស័ក្តិសមល្អ |
 | Possible fit | អាចស័ក្តិសម |

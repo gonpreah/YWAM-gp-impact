@@ -60,7 +60,7 @@ function jpLabel_(key, short){
   if(parts[0]===BL_DEPT && j) return lx_(j.title);
   return t(parts[1]||'')+(short ? '' : ' · '+t(parts[0]||''));
 }
-function jpQLabel_(q){ return gpT('Q{n} {year}',{n:q, year:jpYearC_()})+' · '+t(JP_QMONTHS[Number(q)-1]); }
+function jpQLabel_(q){ return 'Q'+q+' '+jpYearC_()+' · '+t(JP_QMONTHS[Number(q)-1]); }
 
 /* ---------- who fits which role (Personality, GP Strengths, APEST) ---------- */
 function jpPersonOf_(r){
@@ -274,8 +274,9 @@ function jpCommitHtml_(){
 }
 function jpDoneHtml_(){
   var p=S.jp.plan, y=jpYearC_(), at=p.submitted.at ? new Date(p.submitted.at) : null;
+  var loc=LANG==='km' ? 'km-KH' : 'en-GB', when=at ? ' · '+at.toLocaleDateString(loc, { day:'numeric', month:'short', year:'numeric' }) : '';
   return '<div class="card jpDone" id="jpDone"><h3 style="margin-top:0">✅ '+esc(gpT('Your {year} plan is in',{year:y}))+'</h3>'+
-    '<p class="sub" style="margin:0 0 8px">'+esc(gpT('Handed in by {name}{when}.',{name:p.submitted.name, when: at ? ' · '+at.toLocaleDateString(LANG==='km'?'km-KH':'en-GB',{day:'numeric',month:'short',year:'numeric'}) : ''}))+'</p>'+
+    '<p class="sub" style="margin:0 0 8px">'+esc(gpT('Handed in by {name}{when}.',{name:p.submitted.name, when:when}))+'</p>'+
     jpSummaryHtml_(p.q)+(p.why?'<p class="pmeta" style="white-space:pre-wrap">'+esc(p.why)+'</p>':'')+
     '<p class="sub">'+esc(t('Leadership will put the year together and tell you your focus for each quarter. Whatever it is, do it fully and joyfully.'))+'</p>'+
     '<button class="btn ghost" id="jpEdit">✏️ '+esc(t('Change my plan'))+'</button></div>';
@@ -398,7 +399,7 @@ function jpAllHtml_(){
     if(x.a){ (firsts[x.a]=firsts[x.a]||[]).push(p.staffId); if(x.a.indexOf('x:')===0) (specials[x.a]=specials[x.a]||[]).push({ id:p.staffId, note:x.note }); }
     if(x.b) (seconds[x.b]=seconds[x.b]||[]).push(p.staffId);
     var g=x.gwc||{}, bad=JP_GWC_C.filter(function(c){ return g[c[0]]==='no' || g[c[0]]==='unsure'; });
-    if(x.a && x.a.indexOf('x:')!==0 && bad.length) flags.push({ id:p.staffId, job:x.a, bad:bad.map(function(c){ return t(c[1])+' '+t(g[c[0]]==='no'?'No':'Not sure'); }) });
+    if(x.a && x.a.indexOf('x:')!==0 && bad.length) flags.push({ id:p.staffId, job:x.a, bad:bad.map(function(c){ return t(c[1])+' '+(g[c[0]]==='no' ? t('No') : t('Not sure')); }) });
   });
   h+='<div class="card" id="jpByJob"><h3 style="margin-top:0">'+esc(jpQLabel_(q))+'</h3><table class="jpSum jpAllTbl"><thead><tr><th>'+esc(t('Job'))+'</th><th>'+esc(t('1st choice'))+'</th><th>'+esc(t('2nd choice'))+'</th></tr></thead><tbody>';
   var any=false;
@@ -436,11 +437,11 @@ function jpLabelEn_(k){
   var j=jpJob_(k); return j ? j.title.en : k.replace('|',' · ');
 }
 
-/* ---------- the bell: hand in the plan ---------- */
+/* ---------- the bell: hand in the plan — in the bell only, never the slide-down (fewer pop-ups, Dec 2026) ---------- */
 function jpNotifItems_(){
   var g=S.jpGlance; if(!jpOn_() || !g || g.submitted) return [];
   var m=new Date().getMonth(); if(!(m>=10 || m<=1)) return [];   // November to February
-  return [{ when:todayStr(), text:'📝 '+gpT('Make your {year} plan: your first and second choice for each quarter',{year:g.year}),
+  return [{ when:todayStr(), bellOnly:true, text:'📝 '+gpT('Make your {year} plan: your first and second choice for each quarter',{year:g.year}),
     actions:'<button class="linkbtn" style="width:auto;margin:0;padding:6px 10px" data-gojobs="plan">'+esc(t('Open'))+'</button>' }];
 }
 function bindGoJobs_(sel){
