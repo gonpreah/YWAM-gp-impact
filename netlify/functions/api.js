@@ -7777,7 +7777,7 @@ async function getTasksBoot(username, pin, calFrom) {
 }
 
 const BOOT_KEYS = ['libClub', 'entries', 'survey', 'okrs', 'dailyLogs', 'goals', 'holidays', 'smartGoals', 'broadcasts',
-  'personalKpi', 'trips', 'kpiDaily', 'oneOnOnes', 'numbersPeople', 'metricOverrides', 'teamTrips', 'tasks', 'reqDocs', 'board', 'kmReview', 'pushKeys', 'lastSeen', 'gpTasks', 'holidayCatch', 'gameWeeks', 'libHl', 'worshipWeeks:poipet', 'worshipWeeks:siemreap', 'structurePlans', 'rocks', 'leadMeet:poipet', 'leadMeet:siemreap', 'qreport:poipet', 'qreport:siemreap', 'mwins:poipet', 'mwins:siemreap', 'pips', 'outreach:poipet', 'outreach:siemreap', 'votdText', 'votdWall', 'bibleRead'];
+  'personalKpi', 'trips', 'kpiDaily', 'oneOnOnes', 'numbersPeople', 'metricOverrides', 'teamTrips', 'tasks', 'reqDocs', 'board', 'kmReview', 'pushKeys', 'lastSeen', 'gpTasks', 'holidayCatch', 'gameWeeks', 'libHl', 'worshipWeeks:poipet', 'worshipWeeks:siemreap', 'structurePlans', 'rocks', 'leadMeet:poipet', 'leadMeet:siemreap', 'qreport:poipet', 'qreport:siemreap', 'mwins:poipet', 'mwins:siemreap', 'pips', 'outreach:poipet', 'outreach:siemreap', 'votdText', 'votdWall', 'bibleRead', 'jobPlans'];
 async function awaitingBoot_(username, pin) {
   const w = await verifyAwaiting_(username, pin);
   if (!w) return null;
@@ -7875,7 +7875,8 @@ async function getMyBoot(username, pin) {
     supportSummary: await part(function () { const rec = supRecOf_(staffRows || [], s); return rec.support ? supportSummary_(rec.support) : null; }),   // support raising: your own totals (or the couple's), for My Home's tile
     game: await part(function () { return gameBoard_(s, staffRows || [], s.campus); }),   // the week's board: points, streaks, who is active
     p360: await part(function () { return p360Glance_(s); }),
-    pips: await part(function () { return pipGlance_(s, staffRows || null); }),   // a performance improvement plan: my own (shared), and how many open ones I lead — no names (teams/33-pip.js)   // 360 reviews: waiting for my answer, a plan's quarterly review due
+    pips: await part(function () { return pipGlance_(s, staffRows || null); }),
+    jobPlan: await part(async function () { return jpGlanceOf_(s, await readJSON('jobPlans', [])); }),   // my plan for the year: started, handed in (teams/39-jobs.js)   // a performance improvement plan: my own (shared), and how many open ones I lead — no names (teams/33-pip.js)   // 360 reviews: waiting for my answer, a plan's quarterly review due
     reqDocs: reqDocs ? reqDocsAnswer_(reqDocs) : [],
     required: (reqDocs && !isApplicant_(s)) ? requiredFor_(s, reqDocs) : null,
     // admins only: when the nightly backup last ran (netlify/functions/backup.js)
@@ -18810,7 +18811,7 @@ function demoStore_(data) {
   };
 }
 const DEMO_USER = 'demo', DEMO_PIN = '0000';
-const DEMO_WRITES = ['saveRock', 'deleteRock', 'saveDaily', 'saveGoals', 'saveMyWeek', 'deleteMyWeek', 'saveMyHabits', 'saveGpTask', 'deleteGpTask', 'respondGpTask',
+const DEMO_WRITES = ['saveRock', 'jobPlanSave', 'deleteRock', 'saveDaily', 'saveGoals', 'saveMyWeek', 'deleteMyWeek', 'saveMyHabits', 'saveGpTask', 'deleteGpTask', 'respondGpTask',
   'orderGpTasks', 'fileGpTask', 'saveDayPlan', 'saveGpTaskList', 'saveGpListOrder', 'saveGpTaskFilter', 'saveTask', 'deleteTask', 'clearDoneTasks',
   'saveDashLayout', 'saveQuickApps', 'libSaveReads', 'libSaveMine', 'markSeen', 'catchSanta', 'catchHoliday', 'saveMyKpiDay', 'saveKpiDayFor', 'saveMinistryWin', 'deleteMinistryWin',
   'saveMyMinistry', 'staffProfile', 'teamRoster', 'savePrayer', 'prayedFor', 'saveMyPersonality', 'saveMyGStrengths', 'saveMyApest',
@@ -19433,7 +19434,7 @@ async function srqSave(username, pin, dept, ministry, kind, x) {
   return srqGet(username, pin, dept, ministry);
 }
 
-/* ==================== Month by month: Train's numbers and the Cafe's cups (public/teams/39-mbook.js, Dec 2026, Andrew) ====================
+/* ==================== Month by month: Train's numbers and the Cafe's cups (public/teams/40-mbook.js, Dec 2026, Andrew) ====================
    "For the app recap view: kitchen — how many meals prepared, hospitality — how many beds made, technical — how many repairs and
    projects made with how many hours it took. These metrics to easily input per month or quarter. For hospitality, using the data
    from teams with beds but also adding more if we hosted more than just teams" — and the Cafe's cups sold, January to December.
@@ -19950,6 +19951,112 @@ async function whubDel(username, pin, path) {
   return { ok: true, rev: rev };
 }
 
+/* ---------------- The year's plan: every staff member's 1st and 2nd choice for each quarter (Dec 2026, Uriah) ----------------
+   "Every staff to look at all of the jobs available and to pick one for each quarter … their first, their second … whatever
+   they pick, they need to do it joyfully. And if there's nothing for them to do, then they either have to pioneer some ministry
+   … or go find another YWAM base … do it fully unto the Lord as worship." With EOS's three questions for each first choice:
+   do I get it, do I want it, do I have the capacity for it.
+   Store 'jobPlans' (one list, mutateKey_): {staffId, campus, year, q:{'1'..'4': {a, b, note, gwc:{get, want, cap}}}, why,
+   submitted:{at, name}|null, at, updated}. A pick is a 'Dept|Ministry' key as taxonomy.js names it (a Campus Director seat
+   adds '#international' / '#national'), or one of JP_SPECIAL. The server has no copy of the taxonomy, so it checks only the
+   shape. Who sees a plan: its owner; Campus Leadership of that campus, HR and admins (jpLeads_). */
+const JP_SPECIAL = ['x:pioneer', 'x:student', 'x:home', 'x:elsewhere'];
+const JP_GWC = ['yes', 'unsure', 'no'];
+const JP_QS = ['1', '2', '3', '4'];
+/* The year being planned: from October, next year; before then, this one. */
+function jpYear_() { const d = baseToday_(); const y = Number(d.slice(0, 4)); return Number(d.slice(5, 7)) >= 10 ? y + 1 : y; }
+function jpYearOk_(y) { const n = Number(y), c = Number(baseToday_().slice(0, 4)); return (n === c || n === c + 1) ? n : 0; }
+function jpPick_(v) {
+  v = String(v == null ? '' : v).trim();
+  if (JP_SPECIAL.indexOf(v) > -1) return v;
+  return /^[^|#]{1,60}\|[^|#]{1,60}(#(international|national))?$/.test(v) ? v : '';
+}
+function jpClean_(p) {
+  p = p && typeof p === 'object' ? p : {};
+  const q = p.q && typeof p.q === 'object' ? p.q : {};
+  const out = { q: {}, why: ooText_(p.why, 600) };
+  JP_QS.forEach(function (k) {
+    const x = q[k] && typeof q[k] === 'object' ? q[k] : {};
+    const g = x.gwc && typeof x.gwc === 'object' ? x.gwc : {};
+    const a = jpPick_(x.a); let b = jpPick_(x.b); if (b && b === a) b = '';
+    const one = function (v) { return JP_GWC.indexOf(v) > -1 ? v : ''; };
+    out.q[k] = { a: a, b: b, note: ooText_(x.note, 300), gwc: { get: one(g.get), want: one(g.want), cap: one(g.cap) } };
+  });
+  return out;
+}
+/* What a plan still needs before it can be handed in: '' when ready. */
+function jpMissing_(plan) {
+  for (let i = 0; i < JP_QS.length; i++) {
+    const k = JP_QS[i], x = plan.q[k];
+    if (!x.a) return 'need_pick:' + k;
+    if (x.a === 'x:pioneer' && !x.note) return 'need_note:' + k;
+    if (x.a.indexOf('x:') !== 0 && (!x.gwc.get || !x.gwc.want || !x.gwc.cap)) return 'need_gwc:' + k;
+  }
+  return '';
+}
+function jpLeads_(s) { return !!(s && (canLead_(s) || hrTeam_(s))); }
+function jpOut_(r) {
+  if (!r) return null;
+  return { year: r.year, q: copy_(r.q || {}), why: r.why || '', submitted: r.submitted ? copy_(r.submitted) : null, at: r.at || '', updated: r.updated || '' };
+}
+/* For the boot: whether my plan for the year is started and handed in — the bell nudges until it is. */
+function jpGlanceOf_(s, rows) {
+  const y = jpYear_();
+  const r = (rows || []).find(function (x) { return x.staffId === s.id && x.year === y; });
+  return { year: y, started: !!r, submitted: !!(r && r.submitted), leads: jpLeads_(s) };
+}
+async function jobPlanGet(username, pin, year) {
+  const s = await verifyStaff_(username, pin); if (!s) return { ok: false };
+  const y = jpYearOk_(year) || jpYear_();
+  const rows = await readJSON('jobPlans', []);
+  const r = rows.find(function (x) { return x.staffId === s.id && x.year === y; });
+  return { ok: true, year: y, planYear: jpYear_(), plan: jpOut_(r), leads: jpLeads_(s) };
+}
+/* Save my plan (a draft any time); with `submit`, hand it in — every quarter picked, the three questions answered for each
+   ministry picked first, and the commitment made with my name. Handing in again later replaces it. */
+async function jobPlanSave(username, pin, year, plan, submit, commit) {
+  const s = await verifyStaff_(username, pin); if (!s) return { ok: false };
+  const y = jpYearOk_(year); if (!y) return { ok: false, err: 'bad_year' };
+  const clean = jpClean_(plan);
+  let submitted = null;
+  if (submit) {
+    const miss = jpMissing_(clean);
+    if (miss) { const [err, q] = miss.split(':'); return { ok: false, err: err, q: q }; }
+    const c = commit && typeof commit === 'object' ? commit : {};
+    const name = ooText_(c.name, 80);
+    if (c.yes !== true || name.length < 2) return { ok: false, err: 'need_commit' };
+    submitted = { at: new Date().toISOString(), name: name };
+  }
+  const now = new Date().toISOString();
+  let saved = null;
+  const res = await mutateKey_('jobPlans', [], function (rows) {
+    let r = rows.find(function (x) { return x.staffId === s.id && x.year === y; });
+    if (!r) { r = { staffId: s.id, campus: s.campus || '', year: y, at: now }; rows.push(r); }
+    r.q = clean.q; r.why = clean.why; r.campus = s.campus || r.campus || '';
+    if (submit) r.submitted = submitted;
+    r.updated = now;
+    saved = copy_(r);
+    return { ok: true };
+  });
+  if (!res || !res.ok) return res || { ok: false };
+  return { ok: true, year: y, planYear: jpYear_(), plan: jpOut_(saved), leads: jpLeads_(s) };
+}
+/* Everyone's plans on a campus, for its Campus Leadership, HR and admins (an admin may pass either campus; everyone else
+   gets their own). `people` is every active staff member there, so the page can say who hasn't handed one in. */
+async function jobPlansAll(username, pin, campus, year) {
+  const s = await verifyStaff_(username, pin); if (!s) return { ok: false };
+  if (!jpLeads_(s)) return { ok: false, err: 'not_authorized' };
+  const c = (s.isAdmin && typeof campus === 'string' && campus) ? campus : (s.campus || '');
+  const y = jpYearOk_(year) || jpYear_();
+  const staff = await getStaff_();
+  const people = staff.filter(function (x) { return x.campus === c && x.active !== false && !x.archived && !isApplicant_(x); })
+    .map(function (x) { return x.id; });
+  const here = {}; people.forEach(function (id) { here[id] = true; });
+  const rows = (await readJSON('jobPlans', [])).filter(function (r) { return r.year === y && here[r.staffId]; })
+    .map(function (r) { return Object.assign({ staffId: r.staffId }, jpOut_(r)); });
+  return { ok: true, campus: c, year: y, planYear: jpYear_(), people: people, plans: rows };
+}
+
 const HANDLERS = {
   getVerseOfDay: function (a) { return getVerseOfDay(a[0], a[1]); },
   votdComment: function (a) { return votdComment(a[0], a[1], a[2]); },
@@ -20061,6 +20168,9 @@ const HANDLERS = {
   getStaffDebt: function (a) { return getStaffDebt(a[0], a[1]); },
   p360List: function (a) { return p360List(a[0], a[1]); },
   pipList: function (a) { return pipList(a[0], a[1]); },
+  jobPlanGet: function (a) { return jobPlanGet(a[0], a[1], a[2]); },
+  jobPlanSave: function (a) { return jobPlanSave(a[0], a[1], a[2], a[3], a[4], a[5]); },
+  jobPlansAll: function (a) { return jobPlansAll(a[0], a[1], a[2], a[3]); },
   pipSave: function (a) { return pipSave(a[0], a[1], a[2]); },
   pipShare: function (a) { return pipShare(a[0], a[1], a[2]); },
   pipAck: function (a) { return pipAck(a[0], a[1], a[2], a[3]); },

@@ -31,6 +31,7 @@ const SERVER = [
   'test-required.mjs',  // books read on your account; the papers everyone signs, who sees what, versions, the contract
   'test-ministry-tools.mjs', // Campus Leadership "My week" and the Cafe tool fill their weekly numbers; who may use them; server-side prices
   'test-pip.mjs',            // performance improvement plans: who may start one, the person sees it only once shared, ack / self-ratings theirs, check-ins and closing the leaders', nothing on the roster or a profile
+  'test-job-plan.mjs',       // the year's plan: a 1st and 2nd choice each quarter, EOS's three questions, the commitment; everyone's plans only for Campus Leadership, HR and admins
   'test-p360.mjs',           // 360 reviews: answers kept with no name, counts not who, results only closed and from 3+, comments shuffled, plan and quarterly reviews the person's own
   'test-fin2.mjs',           // the finance tool's records: only the office saves, leadership reads, a save from an older copy is refused
   'test-finance.mjs',        // the finance tool: only the Finances office saves; leadership sees debt as totals only; shape checks; names matched; dept staff debt follows
@@ -133,6 +134,7 @@ const BROWSER = [
   'test-required-ui.mjs', // books-read tally, "Finish your profile", read + sign with a drawn signature, admin view, HR → Required
   'test-ministry-tools-ui.mjs', // My week: log, partners, reflection, base plants; Cafe: open, till, counters, expenses, rota, close, set up; Khmer at 320px
   'test-pip-ui.mjs',         // a performance improvement plan on the page: start from the mentee, goals, share, the person reads and rates, check-in, extend, close; fits 320px
+  'test-job-plan-ui.mjs',    // the year's plan on the page: rules, roles that fit, four quarters with EOS's questions, hand in; job descriptions; leaders' views; 320px and Khmer
   'test-p360-ui.mjs',        // 360 reviews on the page: start with quick picks, answer (a board login too), close, results, plan from a growth area, the quarter's review, share
   'test-lead-roles-ui.mjs',  // each Campus Leadership role its own My Ministry: International, National, a department's Director, untitled; opens on Overview each time
   'test-pull-drill.mjs',    // the pull gesture on both pages, and which figures open

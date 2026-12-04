@@ -516,7 +516,7 @@ nav.bottom button.on { color:var(--accent); font-weight:700; }
 .lbDeptLine { font-size:13.5px; line-height:1.45; padding:3px 0; border-top:1px solid var(--line); } .lbDeptLine:first-of-type { border-top:0; }
 .lbPulseFold { padding:12px; } .lbPulseFold > summary { cursor:pointer; list-style:none; } .lbPulseFold > summary::after { content:' ▾'; color:var(--muted); } .lbPulseFold[open] > summary { margin-bottom:10px; } .lbPulseFold .pulseCard { box-shadow:none; }
 .lbBig { margin:0; font-size:15px; } .lbBig b { font-size:22px; }
-.lbChips { display:flex; flex-wrap:wrap; gap:6px; } .lbChip { background:var(--surface2, var(--surface)); border:1px solid var(--border2); border-radius:999px; padding:4px 10px; font-size:13px; font-weight:700; }
+.lbChips { display:flex; flex-wrap:wrap; gap:6px; } .lbChip { background:var(--surface2); border:1px solid var(--border2); border-radius:999px; padding:4px 10px; font-size:13px; font-weight:700; }
 .lbChip small { font-weight:500; color:var(--muted); } .lbNone { color:var(--bad); font-weight:700; }
 .lbWho { display:flex; justify-content:space-between; gap:10px; padding:4px 0; font-size:14px; } .lbWho span { color:var(--muted); } .lbWho b { text-align:right; overflow-wrap:anywhere; }
 .lbTopics { margin:6px 0 0; padding-left:20px; font-size:14px; line-height:1.45; }
@@ -2490,10 +2490,10 @@ body.gtDragOn { user-select:none; -webkit-user-select:none; cursor:grabbing; }
 .qrWrap { overflow-x:auto; -webkit-overflow-scrolling:touch; border:1px solid var(--line); border-radius:10px; max-height:70vh; }
 .qrTable { border-collapse:collapse; width:100%; font-size:13px; }
 .qrTable th, .qrTable td { padding:5px 8px; white-space:nowrap; text-align:left; }
-.qrTable th { position:sticky; top:0; background:var(--surface2, var(--surface)); font-weight:700; border-bottom:1px solid var(--line); }
+.qrTable th { position:sticky; top:0; background:var(--surface2); font-weight:700; border-bottom:1px solid var(--line); }
 .qrTable .num { text-align:right; font-variant-numeric:tabular-nums; }
 .qrTable tr.qrh td { font-weight:700; padding-top:9px; } .qrTable tr.qrt td { font-weight:700; border-top:1px solid var(--line); }
-.qrForm { margin-top:10px; background:var(--surface2, var(--surface)); }
+.qrForm { margin-top:10px; background:var(--surface2); }
 .qrForm label.chk { display:flex; gap:8px; align-items:flex-start; margin:10px 0 0; font-size:14px; }
 .qrForm label.chk input { width:auto; margin:2px 0 0; flex:0 0 auto; }
 .qrTable th:first-child, .qrTable td:first-child { white-space:normal; overflow-wrap:anywhere; min-width:140px; }
@@ -5200,6 +5200,46 @@ body.votdOn { overflow:hidden; }
 .srqAgeE .iconbtn { width:36px; height:36px; flex:none; border-radius:10px; border:1px solid var(--border); background:var(--surface); color:var(--ink); cursor:pointer; }
 .srqAgeE .iconbtn:disabled { opacity:.35; }
 @media (max-width:380px){ .srqTiles { grid-template-columns:1fr 1fr; } .srqGH, .srqGR { grid-template-columns:minmax(0,1fr) 64px 64px; } }
+
+
+/* ---------- Jobs & the year's plan (teams/39-jobs.js) ---------- */
+.jpTabs{ display:flex; flex-wrap:wrap; gap:6px; margin:8px 0 12px; }
+.jpSteps{ display:grid; grid-template-columns:repeat(6, minmax(0,1fr)); gap:4px; margin:4px 0 12px; }
+.jpStep{ border:1px solid var(--border2); background:var(--surface); color:var(--ink); border-radius:10px; padding:8px 2px; font:inherit; font-size:13px; font-weight:600; }
+.jpStep.on{ background:var(--accent); color:var(--accentInk); border-color:var(--accent); }
+.jpStep.done:not(.on){ border-color:var(--good); }
+.jpRules{ padding-left:20px; margin:4px 0 10px; } .jpRules li{ margin:0 0 6px; line-height:1.45; }
+.jpGwcList{ padding-left:18px; margin:4px 0 0; } .jpGwcList li{ margin:0 0 4px; }
+.jpVerse{ margin:10px 0; padding:8px 12px; border-left:3px solid var(--accent); background:var(--surface2); font-style:italic; }
+.jpVerse span{ font-style:normal; font-size:13px; color:var(--muted); }
+.jpSel{ width:100%; margin-bottom:8px; }
+.jpFitLine{ margin:-2px 0 10px; }
+.jpFit{ display:inline-block; border-radius:999px; padding:2px 8px; font-size:12px; font-weight:700; white-space:nowrap; border:1px solid var(--border2); color:var(--ink); background:var(--surface); }
+.jpFit.strong{ background:var(--accent); color:var(--accentInk); border-color:var(--accent); }
+.jpFit.good{ background:var(--amber); color:var(--amberInk); border-color:var(--amber); }
+.jpGwc{ margin-top:10px; border-top:1px solid var(--border); padding-top:8px; }
+.jpGwcHead{ font-weight:700; margin-bottom:6px; }
+.jpGwcRow{ display:flex; flex-wrap:wrap; gap:6px 10px; align-items:center; justify-content:space-between; padding:6px 0; border-bottom:1px solid var(--border); }
+.jpGwcRow > div:first-child{ flex:1 1 180px; min-width:0; }
+.jpAns{ display:flex; gap:4px; flex-wrap:wrap; }
+.jpAns .chip.on.no{ background:var(--badSoft); border-color:var(--bad); color:var(--ink); }
+.jpTalk{ margin-top:8px; }
+.jpJd{ margin-top:10px; } .jpJd summary{ cursor:pointer; font-weight:600; }
+.jpNav{ display:flex; gap:8px; justify-content:space-between; margin:8px 0 16px; } .jpNav .btn{ flex:1; }
+.jpSum{ width:100%; border-collapse:collapse; margin:4px 0 10px; font-size:14px; table-layout:fixed; }
+.jpSum th, .jpSum td{ text-align:left; padding:6px 4px; border-bottom:1px solid var(--border); vertical-align:top; overflow-wrap:anywhere; }
+.jpSum thead th{ font-size:12px; color:var(--muted); } .jpSum tbody th{ width:38px; }
+.jpAllTbl tbody th{ width:auto; }
+.jpCommitTick{ display:flex; gap:8px; align-items:flex-start; margin:10px 0; line-height:1.45; } .jpCommitTick input{ margin-top:4px; flex:none; width:18px; height:18px; }
+.jpDept{ margin:14px 0 6px; }
+.jpJobRow, .jpBestRow{ width:100%; text-align:left; gap:8px; }
+.jpProfile{ margin-top:10px; padding:10px; border:1px solid var(--border); border-radius:12px; }
+.jpProfRow{ margin:4px 0; } .jpProfRow b{ margin-right:4px; }
+.jpFocus{ color:var(--muted); }
+.jpTiles{ display:grid; grid-template-columns:repeat(3, minmax(0,1fr)); gap:6px; margin-bottom:10px; }
+.jpTile{ background:var(--surface); border:1px solid var(--border); border-radius:12px; padding:10px 8px; text-align:center; }
+.jpTile b{ display:block; font-size:22px; } .jpTile span{ font-size:12px; color:var(--muted); }
+.jpRoleWho{ margin:4px 0; } .jpRoleCard, .jpPersonFit{ margin-bottom:8px; }
 /* ==================== Month by month (teams/39-mbook.js, Dec 2026) ==================== */
 .mbYear h3, .mbMonths h3 { margin:6px 0 8px; }
 .mbQs { display:flex; flex-direction:column; gap:6px; margin:10px 0 4px; }
