@@ -5451,8 +5451,9 @@ Claude build out tasks and calendar dates in line with our verbal processing."
 ## The morning brain dump (end of teams/21-voice.js, Dec 2026, Uriah)
 "Brain dump every morning … tell you the things I need to get done … automatically assign to-do lists and to focus today …
 create kind of a day thing" — tried in GP Tasks first, to move to the main page later.
-- **The Inbox leads with 🧠 Brain dump** (`gvDumpBtnHtml_`, `#gvDump`; the Inbox has no microphone fab — other lists keep
-  `#gvOpen`). It opens the same sheet as Talk it through, which now asks how the week is going too.
+- **The microphone by the ＋ on every list, the Inbox too** (`#gvOpen`; Dec 2026, Andrew: "get rid of the brain dump thing and
+  just have that mic button by the plus" — the big 🧠 Brain dump button and `gvDumpBtnHtml_` are gone). The sheet, "🎙 Talk
+  it through", asks how the week is going too.
 - **`voiceTasks` sends the person's open tasks** (`<open>`, O1…: their Inbox, what they were given, unassigned ones they
   made; ≤40, titles and due dates) so nothing is made twice, and asks for three more things (`VOICE_SCHEMA`): `focus` (≤3
   codes, T = new task by its place, O = open task — `voiceClean_(…, open)` turns them into `{n}` / `{id}`), `plan` (the
