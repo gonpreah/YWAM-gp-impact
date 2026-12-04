@@ -197,7 +197,7 @@ const drag = async (page, fromSel, toSel) => {
   ok('the habits are a row in the card, with no ✕', (await rowIds(page)).includes('habits') && !(await page.$('.dashRow[data-dashrow="habits"] .qaX')));
   /* a hold that keeps going moves it — no lifting the finger and pressing again (Dec 2026: "a little glitchy") */
   {
-    await page.evaluate(() => window.scrollTo(0, 0)); await page.waitForTimeout(100);
+    await page.evaluate(() => { window.scrollTo(0, 0); const c = document.querySelector('.myHero'); window.scrollTo(0, c.getBoundingClientRect().top - 8); }); await page.waitForTimeout(100);
     const a = await (await page.$('.dashRow[data-dashrow="habits"] .dhHead')).boundingBox();
     const t = await (await page.$('#dashBlocks > .dashBlock')).boundingBox();
     const ax = a.x + 20, ay = a.y + a.height / 2;

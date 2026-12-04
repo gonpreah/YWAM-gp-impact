@@ -5851,6 +5851,177 @@ async function deletePrayer(username, pin, id) {
   return getPrayers(username, pin);
 }
 
+/* ==================== The verse of the day (Dec 2026, Andrew) ====================
+   "A small verse of the day … when you click on it, it'll pop up and show the verse with nice imagery … the same for
+   everyone each day … everyone can comment in it if they wanted to write something or an encouragement for everyone to
+   see live, and people can like it and react to it." Step 1 of the Bible section (plans and reading groups follow).
+   - The verse: one list (VOTD_LIST, references only), the same for everyone, by the day of the year on Cambodia's clock.
+   - Its words are the ESV, from Crossway's ESV API (api.esv.org; free for non-commercial use, with a key in Netlify's
+     environment as GP_ESV_KEY — never in the repo). Today's text is kept in 'votdText' (a week, so the API is asked once
+     a day). With no key there are no words, only the reference and a link that opens the Bible app at it, in the ESV.
+   - The wall: 'votdWall' = { days: { date: { react: { emoji: [staffIds] }, comments: [{ id, staffId, campus, text, at,
+     react }] } } }, ten days kept, written with mutateKey_. Active staff of both campuses read and write (never
+     applicants, students, the board or guests); a person's own comment (or an admin) can be taken down. Reactions are
+     counts to everyone else, never who. */
+const VOTD_BOOKS = { GEN: 'Genesis', EXO: 'Exodus', LEV: 'Leviticus', NUM: 'Numbers', DEU: 'Deuteronomy', JOS: 'Joshua', JDG: 'Judges', RUT: 'Ruth',
+  '1SA': '1 Samuel', '2SA': '2 Samuel', '1KI': '1 Kings', '2KI': '2 Kings', '1CH': '1 Chronicles', '2CH': '2 Chronicles', EZR: 'Ezra', NEH: 'Nehemiah',
+  EST: 'Esther', JOB: 'Job', PSA: 'Psalm', PRO: 'Proverbs', ECC: 'Ecclesiastes', SNG: 'Song of Solomon', ISA: 'Isaiah', JER: 'Jeremiah',
+  LAM: 'Lamentations', EZK: 'Ezekiel', DAN: 'Daniel', HOS: 'Hosea', JOL: 'Joel', AMO: 'Amos', OBA: 'Obadiah', JON: 'Jonah', MIC: 'Micah',
+  NAM: 'Nahum', HAB: 'Habakkuk', ZEP: 'Zephaniah', HAG: 'Haggai', ZEC: 'Zechariah', MAL: 'Malachi', MAT: 'Matthew', MRK: 'Mark', LUK: 'Luke',
+  JHN: 'John', ACT: 'Acts', ROM: 'Romans', '1CO': '1 Corinthians', '2CO': '2 Corinthians', GAL: 'Galatians', EPH: 'Ephesians', PHP: 'Philippians',
+  COL: 'Colossians', '1TH': '1 Thessalonians', '2TH': '2 Thessalonians', '1TI': '1 Timothy', '2TI': '2 Timothy', TIT: 'Titus', PHM: 'Philemon',
+  HEB: 'Hebrews', JAS: 'James', '1PE': '1 Peter', '2PE': '2 Peter', '1JN': '1 John', '2JN': '2 John', '3JN': '3 John', JUD: 'Jude', REV: 'Revelation' };
+const VOTD_LIST = ('GEN 1:27|GEN 28:15|GEN 50:20|EXO 14:14|EXO 15:2|EXO 33:14|NUM 6:24-26|DEU 6:5|DEU 31:6|DEU 31:8|JOS 1:9|RUT 1:16|1SA 16:7|' +
+  '2SA 22:31|1CH 16:11|1CH 16:34|2CH 7:14|NEH 8:10|EST 4:14|JOB 19:25|PSA 1:2-3|PSA 4:8|PSA 16:11|PSA 18:2|PSA 19:14|PSA 23:1|PSA 23:4|' +
+  'PSA 25:4-5|PSA 27:1|PSA 27:14|PSA 28:7|PSA 30:5|PSA 32:8|PSA 34:8|PSA 34:18|PSA 37:4|PSA 37:5|PSA 40:1|PSA 42:11|PSA 46:1|PSA 46:10|' +
+  'PSA 51:10|PSA 55:22|PSA 56:3|PSA 62:1-2|PSA 63:1|PSA 73:26|PSA 84:11|PSA 90:12|PSA 91:1-2|PSA 94:19|PSA 95:1|PSA 96:3|PSA 100:4-5|' +
+  'PSA 103:2-3|PSA 103:12|PSA 107:1|PSA 118:24|PSA 119:11|PSA 119:105|PSA 121:1-2|PSA 133:1|PSA 136:1|PSA 139:14|PSA 139:23-24|PSA 143:8|' +
+  'PSA 145:18|PSA 147:3|PSA 150:6|PRO 3:5-6|PRO 4:23|PRO 11:2|PRO 16:3|PRO 16:9|PRO 17:17|PRO 18:10|PRO 27:17|PRO 31:25|ECC 3:1|ECC 4:12|' +
+  'ISA 6:8|ISA 9:6|ISA 26:3|ISA 40:8|ISA 40:29|ISA 40:31|ISA 41:10|ISA 43:1|ISA 43:2|ISA 43:19|ISA 49:16|ISA 52:7|ISA 53:5|ISA 54:10|' +
+  'ISA 55:8-9|ISA 58:11|ISA 61:1|JER 17:7-8|JER 29:11|JER 29:13|JER 31:3|JER 32:17|JER 33:3|LAM 3:22-23|EZK 36:26|DAN 3:17-18|HOS 6:3|' +
+  'JOL 2:28|AMO 5:24|MIC 6:8|MIC 7:18|NAM 1:7|HAB 3:17-18|HAB 3:19|ZEP 3:17|ZEC 4:6|MAL 3:10|MAT 4:4|MAT 4:19|MAT 5:14|MAT 5:16|MAT 5:44|' +
+  'MAT 6:6|MAT 6:16-18|MAT 6:33|MAT 6:34|MAT 7:7|MAT 9:37-38|MAT 11:28-29|MAT 16:24|MAT 18:20|MAT 22:37-39|MAT 28:19-20|MRK 1:35|' +
+  'MRK 10:27|MRK 10:45|MRK 11:24|MRK 16:15|LUK 1:37|LUK 6:31|LUK 6:38|LUK 9:23|LUK 10:2|LUK 15:7|LUK 18:1|LUK 19:10|JHN 1:5|JHN 1:12|' +
+  'JHN 1:14|JHN 3:16|JHN 3:30|JHN 6:35|JHN 8:12|JHN 8:32|JHN 8:36|JHN 10:10|JHN 10:11|JHN 11:25|JHN 13:34-35|JHN 14:1|JHN 14:6|JHN 14:27|' +
+  'JHN 15:5|JHN 15:12|JHN 15:13|JHN 16:33|JHN 17:21|JHN 20:21|ACT 1:8|ACT 2:42|ACT 4:12|ACT 4:32|ACT 13:2-3|ACT 20:24|ROM 1:16|ROM 3:23-24|' +
+  'ROM 5:1|ROM 5:5|ROM 5:8|ROM 6:23|ROM 8:1|ROM 8:18|ROM 8:28|ROM 8:31|ROM 8:38-39|ROM 10:9|ROM 12:1|ROM 12:2|ROM 12:10|ROM 12:12|' +
+  'ROM 12:16|ROM 15:5-6|ROM 15:13|1CO 1:10|1CO 10:13|1CO 12:12|1CO 13:4-5|1CO 13:13|1CO 15:58|1CO 16:14|2CO 4:16|2CO 4:18|2CO 5:7|' +
+  '2CO 5:17|2CO 9:7|2CO 12:9|GAL 2:20|GAL 5:1|GAL 5:13|GAL 5:22-23|GAL 6:2|GAL 6:9|EPH 1:7|EPH 2:8-9|EPH 2:10|EPH 3:20|EPH 4:2-3|' +
+  'EPH 4:29|EPH 4:32|EPH 5:20|EPH 6:10|PHP 1:6|PHP 2:3-4|PHP 2:5|PHP 3:13-14|PHP 4:4|PHP 4:6-7|PHP 4:8|PHP 4:13|PHP 4:19|COL 2:6-7|' +
+  'COL 3:2|COL 3:12|COL 3:14|COL 3:15|COL 3:17|COL 3:23|COL 4:2|1TH 5:11|1TH 5:16-18|2TH 3:3|1TI 4:12|2TI 1:7|2TI 3:16-17|TIT 3:5|' +
+  'HEB 4:12|HEB 4:16|HEB 10:23|HEB 10:24-25|HEB 11:1|HEB 11:6|HEB 12:1-2|HEB 13:5|HEB 13:8|JAS 1:2-3|JAS 1:5|JAS 1:17|JAS 1:22|JAS 4:6|' +
+  'JAS 4:8|JAS 4:10|JAS 5:16|1PE 2:9|1PE 3:15|1PE 4:8|1PE 4:10|1PE 5:6-7|2PE 1:3|2PE 3:9|1JN 1:9|1JN 3:1|1JN 3:18|1JN 4:7|1JN 4:18|' +
+  '1JN 4:19|1JN 5:14|3JN 1:4|JUD 1:24-25|REV 3:20|REV 21:4|REV 21:5').split('|');
+const VOTD_REACTS = ['❤️', '🙏', '🙌', '🔥'];
+const VOTD_TEXT_MAX = 280, VOTD_PER_DAY = 5, VOTD_DAY_MAX = 300, VOTD_KEEP_DAYS = 10;
+const VOTD_COPYRIGHT = 'Scripture quotations are from the ESV® Bible (The Holy Bible, English Standard Version®), © 2001 by Crossway, a publishing ministry of Good News Publishers. Used by permission. All rights reserved.';
+function votdEsvKey_() { return process.env.GP_ESV_KEY || ''; }
+function votdEsvUrl_() { return (process.env.GP_ESV_URL || 'https://api.esv.org').replace(/\/+$/, ''); }
+/* the day's verse: the day of the year on Cambodia's clock, through the list (a leap year's last day wraps round) */
+function votdFor_(date) {
+  const d = date || baseToday_(), y = Number(d.slice(0, 4));
+  const doy = Math.round((Date.UTC(y, Number(d.slice(5, 7)) - 1, Number(d.slice(8, 10))) - Date.UTC(y, 0, 1)) / 86400000);
+  const code = VOTD_LIST[(doy + (y % 7) * 37) % VOTD_LIST.length];
+  const m = /^(\S+) (\d+):([\d-]+)$/.exec(code), book = VOTD_BOOKS[m[1]];
+  const single = { OBA: 1, PHM: 1, '2JN': 1, '3JN': 1, JUD: 1 }[m[1]];
+  return { date: d, code: code, ref: single ? book + ' ' + m[3] : book + ' ' + m[2] + ':' + m[3],
+    esvQ: book + ' ' + m[2] + ':' + m[3], link: 'https://www.bible.com/bible/59/' + m[1] + '.' + m[2] + '.' + m[3] + '.ESV',
+    chapter: 'https://www.bible.com/bible/59/' + m[1] + '.' + m[2] + '.ESV', chapterRef: book + ' ' + m[2] };
+}
+/* the ESV's words for a reference, or '' — never throws, never waits more than eight seconds */
+async function votdEsvText_(q) {
+  const key = votdEsvKey_(); if (!key) return '';
+  try {
+    const qs = 'q=' + encodeURIComponent(q) + '&include-passage-references=false&include-verse-numbers=false&include-first-verse-numbers=false' +
+      '&include-footnotes=false&include-footnote-body=false&include-headings=false&include-short-copyright=false&include-copyright=false' +
+      '&include-passage-horizontal-lines=false&include-heading-horizontal-lines=false&indent-paragraphs=0&indent-poetry=false&indent-declares=0&indent-psalm-doxology=0';
+    const r = await fetch(votdEsvUrl_() + '/v3/passage/text/?' + qs, { headers: { Authorization: 'Token ' + key }, signal: AbortSignal.timeout ? AbortSignal.timeout(8000) : undefined });
+    if (!r.ok) return '';
+    const j = await r.json();
+    const t = Array.isArray(j && j.passages) ? j.passages.join(' ') : '';
+    return t.replace(/\s+/g, ' ').trim().slice(0, 1200);
+  } catch (e) { return ''; }
+}
+/* today's text, from the week's cache or asked for once (and kept) */
+async function votdText_(v) {
+  const cache = await readJSON('votdText', {});
+  const hit = cache[v.date];
+  if (hit && hit.code === v.code && hit.text) return hit.text;
+  if (demoScope.getStore()) return '';
+  const text = await votdEsvText_(v.esvQ);
+  if (!text) return '';
+  await mutateKey_('votdText', {}, function (c) {
+    c[v.date] = { code: v.code, text: text };
+    Object.keys(c).forEach(function (k) { if (k < baseDayOffset_(-7)) delete c[k]; });
+    return { ok: true };
+  });
+  return text;
+}
+function baseDayOffset_(n) { return new Date(Date.now() + 7 * 3600 * 1000 + n * 86400000).toISOString().slice(0, 10); }
+function votdReactOut_(rx, s) {
+  const out = {}, mine = [];
+  VOTD_REACTS.forEach(function (e) { const l = (rx && rx[e]) || []; if (l.length) out[e] = l.length; if (l.indexOf(s.id) > -1) mine.push(e); });
+  return { counts: out, mine: mine };
+}
+function votdWallOut_(day, s, staff) {
+  const by = {}; (staff || []).forEach(function (x) { if (x && x.id) by[x.id] = x; });
+  const d = day || {};
+  return { react: votdReactOut_(d.react, s), comments: (d.comments || []).slice().sort(function (a, b) { return a.at < b.at ? 1 : -1; }).map(function (c) {
+    const w = by[c.staffId];
+    return { id: c.id, name: w ? w.name : '—', photo: photoOf_(w), campus: c.campus || '', text: c.text, at: c.at, mine: c.staffId === s.id, react: votdReactOut_(c.react, s) };
+  }) };
+}
+function votdCan_(s) { return !!(s && s.active !== false && !isApplicant_(s) && !s.archived); }
+/* what the boot carries: the reference, the words if they are already kept, how many have written today */
+async function votdGlance_(s) {
+  if (!votdCan_(s)) return null;
+  const v = votdFor_(), cache = await readJSON('votdText', {}), wall = await readJSON('votdWall', { days: {} });
+  const hit = cache[v.date], day = (wall.days || {})[v.date] || {};
+  return { date: v.date, ref: v.ref, link: v.link, text: hit && hit.code === v.code ? hit.text : '', esv: !!votdEsvKey_(), n: (day.comments || []).length };
+}
+async function getVerseOfDay(username, pin) {
+  const s = await verifyStaff_(username, pin);
+  if (!votdCan_(s)) return { ok: false };
+  const v = votdFor_();
+  const [text, wall, staff] = await Promise.all([votdText_(v), readJSON('votdWall', { days: {} }), getStaff_()]);
+  return Object.assign({ ok: true, date: v.date, ref: v.ref, link: v.link, chapter: v.chapter, chapterRef: v.chapterRef, text: text,
+    esv: !!votdEsvKey_(), copyright: text ? VOTD_COPYRIGHT : '', reacts: VOTD_REACTS }, votdWallOut_((wall.days || {})[v.date], s, staff));
+}
+function votdKeep_(w) { const from = baseDayOffset_(-VOTD_KEEP_DAYS); w.days = w.days || {}; Object.keys(w.days).forEach(function (k) { if (k < from) delete w.days[k]; }); }
+async function votdComment(username, pin, text) {
+  const s = await verifyStaff_(username, pin);
+  if (!votdCan_(s)) return { ok: false };
+  const t = String(text == null ? '' : text).replace(/[\u0000-\u0008\u000b-\u001f\u007f]/g, ' ').replace(/\n{3,}/g, '\n\n').trim().slice(0, VOTD_TEXT_MAX);
+  if (!t) return { ok: false, err: 'empty' };
+  const date = baseToday_();
+  const res = await mutateKey_('votdWall', { days: {} }, function (w) {
+    votdKeep_(w);
+    const d = w.days[date] = w.days[date] || { react: {}, comments: [] };
+    d.comments = d.comments || [];
+    if (d.comments.length >= VOTD_DAY_MAX) return { abort: true, ok: false, err: 'full' };
+    if (d.comments.filter(function (c) { return c.staffId === s.id; }).length >= VOTD_PER_DAY) return { abort: true, ok: false, err: 'too_many' };
+    d.comments.push({ id: 'vc' + crypto.randomBytes(6).toString('hex'), staffId: s.id, campus: s.campus || '', text: t, at: new Date().toISOString(), react: {} });
+    return { ok: true };
+  });
+  if (!res || !res.ok) return res || { ok: false };
+  return getVerseOfDay(username, pin);
+}
+/* a reaction on the verse itself (id '') or on a comment: on and off, one of each kind per person */
+async function votdReact(username, pin, id, emoji) {
+  const s = await verifyStaff_(username, pin);
+  if (!votdCan_(s)) return { ok: false };
+  if (VOTD_REACTS.indexOf(emoji) < 0) return { ok: false, err: 'bad_react' };
+  const date = baseToday_(), cid = String(id || '');
+  const res = await mutateKey_('votdWall', { days: {} }, function (w) {
+    votdKeep_(w);
+    const d = w.days[date] = w.days[date] || { react: {}, comments: [] };
+    let target = d;
+    if (cid) { target = (d.comments || []).find(function (c) { return c.id === cid; }); if (!target) return { abort: true, ok: false, err: 'not_found' }; }
+    target.react = target.react || {};
+    const l = (target.react[emoji] || []).filter(function (x) { return x !== s.id; });
+    if (l.length === (target.react[emoji] || []).length) l.push(s.id);
+    if (l.length) target.react[emoji] = l; else delete target.react[emoji];
+    return { ok: true };
+  });
+  if (!res || !res.ok) return res || { ok: false };
+  return getVerseOfDay(username, pin);
+}
+async function votdDelete(username, pin, id) {
+  const s = await verifyStaff_(username, pin);
+  if (!votdCan_(s)) return { ok: false };
+  const cid = String(id || '');
+  const res = await mutateKey_('votdWall', { days: {} }, function (w) {
+    let found = false;
+    Object.keys(w.days || {}).forEach(function (k) {
+      const d = w.days[k]; const c = (d.comments || []).find(function (x) { return x.id === cid; });
+      if (c && (c.staffId === s.id || s.isAdmin)) { d.comments = d.comments.filter(function (x) { return x.id !== cid; }); found = true; }
+    });
+    return found ? { ok: true } : { abort: true, ok: false, err: 'not_found' };
+  });
+  if (!res || !res.ok) return res || { ok: false };
+  return getVerseOfDay(username, pin);
+}
+
 /* ==================== The Library: highlights, notes and talking about them (Nov 2026, Andrew) ====================
    "Like the Bible app … highlight things you like in the reading … write a note on it … private, or public for everyone
    in our base … people can comment on it, like it … even ask for prayer from it — private, public, or just to your mentor."
@@ -7468,7 +7639,7 @@ async function getTasksBoot(username, pin, calFrom) {
 }
 
 const BOOT_KEYS = ['libClub', 'entries', 'survey', 'okrs', 'dailyLogs', 'goals', 'holidays', 'smartGoals', 'broadcasts',
-  'personalKpi', 'trips', 'kpiDaily', 'oneOnOnes', 'numbersPeople', 'metricOverrides', 'teamTrips', 'tasks', 'reqDocs', 'board', 'kmReview', 'pushKeys', 'lastSeen', 'gpTasks', 'holidayCatch', 'gameWeeks', 'libHl', 'worshipWeeks:poipet', 'worshipWeeks:siemreap', 'structurePlans', 'rocks', 'leadMeet:poipet', 'leadMeet:siemreap', 'qreport:poipet', 'qreport:siemreap', 'mwins:poipet', 'mwins:siemreap', 'pips', 'outreach:poipet', 'outreach:siemreap'];
+  'personalKpi', 'trips', 'kpiDaily', 'oneOnOnes', 'numbersPeople', 'metricOverrides', 'teamTrips', 'tasks', 'reqDocs', 'board', 'kmReview', 'pushKeys', 'lastSeen', 'gpTasks', 'holidayCatch', 'gameWeeks', 'libHl', 'worshipWeeks:poipet', 'worshipWeeks:siemreap', 'structurePlans', 'rocks', 'leadMeet:poipet', 'leadMeet:siemreap', 'qreport:poipet', 'qreport:siemreap', 'mwins:poipet', 'mwins:siemreap', 'pips', 'outreach:poipet', 'outreach:siemreap', 'votdText', 'votdWall'];
 async function awaitingBoot_(username, pin) {
   const w = await verifyAwaiting_(username, pin);
   if (!w) return null;
@@ -7580,6 +7751,7 @@ async function getMyBoot(username, pin) {
     worship: await part(async function () { return { mine: await worshipMine_(s), canEdit: canWorship_(s) }; }),   // the Worship rota: the services I'm on in the next eight days (teams/26-worship.js)   // SR Hospitality: a team's new dates, someone who left
     qstory: await part(function () { return qrGlance_(s); }),   // the quarterly report: ministries I lead with no story written yet (teams/29-report.js)
     socialAuto: await part(function () { return socAutoAll_(); }),   // GP Media: the followers its socials brought in (this file, "our socials count themselves")
+    votd: await part(function () { return votdGlance_(s); }),   // the verse of the day: its reference, its words once kept, how many wrote today (teams/37-bible.js)
     fast: await part(function () { return fastGlance_(s); }),   // the campus's fast, running or coming (Intercession): the bell and ☰   // SR Hospitality: a team's new dates, someone who left
     // the roster is already top-level above; no need to ship it twice in one response
     base: base ? Object.assign({}, base, { roster: undefined }) : null
@@ -19429,6 +19601,10 @@ async function whubDel(username, pin, path) {
 }
 
 const HANDLERS = {
+  getVerseOfDay: function (a) { return getVerseOfDay(a[0], a[1]); },
+  votdComment: function (a) { return votdComment(a[0], a[1], a[2]); },
+  votdReact: function (a) { return votdReact(a[0], a[1], a[2], a[3]); },
+  votdDelete: function (a) { return votdDelete(a[0], a[1], a[2]); },
   getKitchenFin: function (a) { return getKitchenFin(a[0], a[1], a[2]); },
   kitchenFinSave: function (a) { return kitchenFinSave(a[0], a[1], a[2], a[3], a[4]); },
   getSocials: function (a) { return getSocials(a[0], a[1], a[2]); },

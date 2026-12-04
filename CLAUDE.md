@@ -4939,6 +4939,30 @@ inferred from volunteer counts.
   older than a year drop on the next new request. Not in the roster or any report.
 - tests/test-prayer-ui.mjs.
 
+## The verse of the day (teams/37-bible.js, Dec 2026, Andrew — step 1 of the Bible section)
+"The same for everyone each day … everyone can comment in it if they wanted to write something or an encouragement for everyone
+to see live and people can like it and react to it." Steps still to come: reading plans (chronological, own pace, themed —
+Prayer and fasting, Unity, Humility, Gratitude, Identity), then reading groups and the link to the habit tile and check-in.
+- **The verse**: `VOTD_LIST` in api.js (281 references, USFM book codes, `VOTD_BOOKS` names them) — `votdFor_(date)` picks one by
+  the day of the year on Cambodia's calendar, the same for everyone on both campuses. Kept inside api.js on purpose: 59 tests copy
+  api.js's own files one by one, so a new module would need adding to each.
+- **The words are the ESV's**, through Crossway's API (`GP_ESV_KEY` in Netlify's environment — never in the repo; `GP_ESV_URL` is
+  only for tests' stand-in): asked once a day by `votdText_` and kept in `votdText` (7 days), the key in the Authorization header,
+  never sent to a page. Without a key, or when the ESV refuses, the verse shows as its reference and a link to it in the Bible
+  app (`https://www.bible.com/bible/59/JHN.15.5.ESV`) — nothing breaks. With words comes `VOTD_COPYRIGHT`, which Crossway asks
+  to be shown. Khmer readers open it in the Bible app for now.
+- **The wall** (blob `votdWall` = {days: {date: {react: {emoji: [ids]}, comments: [{id, staffId, campus, text, at, react}]}}},
+  `mutateKey_`, ten days kept): `votdComment` (≤280, `VOTD_PER_DAY` 5 a person a day, 300 a day), `votdReact(id | '' for the
+  verse, emoji)` (❤️ 🙏 🙌 🔥, a tap again takes it off), `votdDelete` (your own, or an admin). Answers carry names and campus
+  but **never ids**, and reactions only as counts plus whether I reacted. Any active staff on either campus; not applicants,
+  students, guests or the board.
+- **The page**: My Home opens with a slim strip (`votdStripHtml_`, `#votdStrip`, `[data-votd]`) above the dashboard card, and
+  `bible` is an extra widget (`DASH_W_EXTRA`). Either opens the pop-up (`#votdRoot`, drawn without a render): soft glows, the
+  verse, its reactions, Open in the Bible app / Read the chapter / Copy, the copyright line, then the live wall — write
+  (`#votdIn`, `#votdSend`), react, take your own down. While it is open `getVerseOfDay` is asked every `VOTD_POLL_MS` (15 s);
+  a redraw keeps typing, focus and scroll. The boot carries only a glance (`votdGlance_`: reference, link, kept words, count).
+- tests/test-votd.mjs (server, a stand-in ESV), tests/test-votd-ui.mjs. Khmer §184. sw.js SHELL v43.
+
 ## Support raising (☰ → Support raising, or a quick app; Oct 2026 — a My Home tile until Nov 2026)
 - **A partner's status is four explained choices** (Dec 2026, Andrew: "not quite sure which one … if they're already supporting
   you or if they're starting to support you"): "Are they supporting you?" (`supStatusPickHtml_`, `SUP_STATUS_PICK`, `.supOpt`,

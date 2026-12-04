@@ -8287,3 +8287,24 @@ A partner's card now asks "Are they supporting you?" with four choices, each wit
 | You asked and are waiting to hear | អ្នកបានសុំហើយ ហើយកំពុងរង់ចាំចម្លើយ |
 | Not asked yet | មិនទាន់បានសុំនៅឡើយ |
 | They gave before but have stopped | ពួកគេធ្លាប់ផ្ដល់ ប៉ុន្តែឥឡូវឈប់ហើយ |
+
+## 184. The verse of the day (Dec 2026)
+A slim strip at the top of My Home, a pop-up with the verse (in English, the ESV) and a wall where everyone can write an
+encouragement and react. "ខគម្ពីរប្រចាំថ្ងៃ" is the strip's label and the widget's title; "ព្រះគម្ពីរ" is the widget's one-word
+name under a small icon, so it must stay short.
+
+| English | Draft Khmer |
+|---|---|
+| Verse of the day | ខគម្ពីរប្រចាំថ្ងៃ |
+| Tap to read today’s verse | ចុចដើម្បីអានខគម្ពីរថ្ងៃនេះ |
+| Read it in the Bible app | អាននៅក្នុងកម្មវិធីព្រះគម្ពីរ |
+| Read it in the Bible app (ESV) | អាននៅក្នុងកម្មវិធីព្រះគម្ពីរ (ESV) |
+| Read {chapter} | អាន {chapter} |
+| Encouragements | ពាក្យលើកទឹកចិត្ត |
+| For everyone at YWAM GP to see | សម្រាប់ទាំងអស់គ្នានៅ YWAM GP មើល |
+| Write something that encourages everyone… | សរសេរអ្វីមួយដែលលើកទឹកចិត្តទាំងអស់គ្នា… |
+| Nobody has written yet today. Be the first to encourage everyone. | ថ្ងៃនេះមិនទាន់មាននរណាសរសេរនៅឡើយ។ សូមធ្វើជាអ្នកដំបូងដែលលើកទឹកចិត្តទាំងអស់គ្នា។ |
+| Write something first | សូមសរសេរអ្វីមួយសិន |
+| That’s five for today — thank you! | ថ្ងៃនេះគ្រប់ប្រាំហើយ — អរគុណ! |
+| Take this down? | ដកវាចេញ? |
+| Bible | ព្រះគម្ពីរ |

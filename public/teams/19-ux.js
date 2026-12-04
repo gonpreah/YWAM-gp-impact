@@ -297,7 +297,7 @@ var QA_DEFAULT=['finance','caltasks','library','khmer','leave'], QA_MAX=10, QA_H
 var QA_SKIP={ applogout:1, boardlogout:1, stuexit:1, openapp:1, stuportal:1, guestreg:1, guestlogin:1 };
 var DASH_LOCKED_APPS=QA_DEFAULT;
 var DASH_W_LOCKED=['goals','habits','health','tasks'];
-var DASH_W_EXTRA=['daysoff','mentor','streak','books','yeargoals'];
+var DASH_W_EXTRA=['bible','daysoff','mentor','streak','books','yeargoals'];
 var DASH_ROWS=['habits','sched','base'];   // the rows that come with the card (habits since Dec 2026, Andrew: "easier to track your habits if it's sitting in the dashboard")
 var DASH_ROW_EXTRA=['reading'];          // a row someone can add (Nov 2026: the book suggestions became notes; the reading row is off unless added)
 var DASH_W_MAX=8;
@@ -357,6 +357,10 @@ function dashWidget_(id, c){
     var I=S.gpTaskInfo; if(!I) return null;
     var n=I.inbox || I.open || 0;
     return { label:t('Tasks'), title:t('GP Tasks'), attrs:'id="goGpTasks"', inner:'<span class="heroWRing heroWIcon">'+GPT_SVG.tasks+(n ? '<span class="gtBadge heroWBadge'+(I.inbox?'':' quiet')+'">'+n+'</span>' : '')+'</span>' };
+  }
+  if(id==='bible'){   // the verse of the day (37-bible.js); the reading plans come next
+    if(!S.votd) return null;
+    return { label:t('Bible'), title:t('Verse of the day'), attrs:'data-votd="1"', inner:'<span class="heroWRing heroWIcon" aria-hidden="true">📖</span>' };
   }
   if(id==='daysoff'){
     var yr=String(new Date().getFullYear()), yt=(S.trips && S.trips.totals && S.trips.totals[yr]) || {personal:0}, cap=(S.trips && S.trips.ptoCap) || 30;
