@@ -129,11 +129,12 @@ const texts = async (u) => ((await call('getPrayers', [u, '1234'])).prayers || [
 /* ---------- 2. the page ---------- */
 {
   const { ctx, page } = await open('pich');
-  await page.click('#menuBtn'); await page.waitForTimeout(200);
-  await page.click('[data-menu-item="prayer"]'); await page.waitForTimeout(900);
+  ok('☰ has no Prayer any more (Dec 2026, Uriah: "get rid of the prayer thingy"), and search doesn\'t offer it', await page.evaluate(() => { S.menuOpen = true; renderMenu(); const x = !document.querySelector('#menuRoot [data-menu-item="prayer"]'); S.menuOpen = false; renderMenu(); return x && !gpFindPages_().some((p) => p.id === 'prayer'); }));
+  /* the page itself is kept (PRAYER_ON brings the menu item back): open it straight */
+  await page.evaluate(() => { S.view = 'prayer'; S.pr = null; render(); }); await page.waitForTimeout(900);
   let txt = await main(page);
   const seen = ((await call('getPrayers', ['pich', '1234'])).prayers || []);
-  ok('☰ → Prayer: ask for prayer, and the requests Pich can see, open and answered', /Ask for prayer/i.test(txt) &&
+  ok('the Prayer page: ask for prayer, and the requests Pich can see, open and answered', /Ask for prayer/i.test(txt) &&
     new RegExp('Praying · ' + seen.filter((x) => !x.answered).length).test(txt) && new RegExp('Answered · ' + seen.filter((x) => x.answered).length).test(txt));
   await page.fill('#prText', 'Rain for the rice fields');
   await page.click('#prSend'); await page.waitForTimeout(800);

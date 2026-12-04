@@ -5050,6 +5050,10 @@ inferred from volunteer counts.
   who speaks Khmer has read them yet. **Khmer review** (below) is how they get read.
 
 ## Prayer requests (☰ → Prayer, Oct 2026)
+- **OFF since Dec 2026** (Uriah: "get rid of the prayer thingy … don't even know how we would use it"): `PRAYER_ON=false` (01-core.js) takes
+  ☰ → Prayer away, so search and the quick apps don't offer it, and Wednesday intercession no longer points to it. The page, the
+  handlers and every request are kept (`S.view='prayer'` still draws it); set the flag to true to bring it back. A Library note's
+  🙏 Ask for prayer is unchanged (its count and "I prayed" live on the note).
 - Share a request with **my campus**, **all of YWAM GP**, or **only my mentor** (an accepted
   one); `prCanSee_` decides, and the server only ever returns what you may see. "I prayed"
   is a count (`prayedN`, `iPrayed`) — who prayed is never sent. The asker marks it answered
