@@ -10,8 +10,9 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="GP Tasks">
-<!-- The header is dark in both themes, so the status bar matches it either way. -->
-<meta name="theme-color" content="#17150F" media="(prefers-color-scheme: light)">
+<!-- The header is the page's paper in light mode and near-black in dark (Dec 2026), and the browser's bar follows it; a
+     theme chosen in the app re-points both below (gpThemeColor_). -->
+<meta name="theme-color" content="#FAF6F0" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="#0C0B09" media="(prefers-color-scheme: dark)">
 <link rel="apple-touch-icon" sizes="180x180" href="tasks-180.png">
 <link rel="icon" type="image/png" sizes="512x512" href="tasks-512.png">
@@ -48,6 +49,20 @@
     var t = localStorage.getItem('gp-theme');
     if(t === 'light' || t === 'dark') document.documentElement.setAttribute('data-theme', t);
   } catch(e){}
+  /* an iPhone Home Screen app draws the status bar's clock in white whatever the page is: teams.css keeps a dark band
+     under it there, and only there, while the header is light (Dec 2026) */
+  try { if(navigator.standalone) document.documentElement.className += ' iosApp'; } catch(e){}
+  /* the browser's own bar (Android, Safari's tab bar) follows the theme chosen in the app, not only the phone's */
+  window.gpThemeColor_ = function(v){
+    try {
+      var ms = document.querySelectorAll('meta[name="theme-color"]');
+      for(var i=0;i<ms.length;i++){
+        var light = /light/.test(ms[i].getAttribute('media')||'');
+        ms[i].setAttribute('content', v === 'light' ? '#FAF6F0' : v === 'dark' ? '#0C0B09' : (light ? '#FAF6F0' : '#0C0B09'));
+      }
+    } catch(e){}
+  };
+  try { var tc = localStorage.getItem('gp-theme'); if(tc === 'light' || tc === 'dark') document.addEventListener('DOMContentLoaded', function(){ gpThemeColor_(tc); }); } catch(e){}
 })();
 </script>
 <style>
@@ -64,7 +79,9 @@
    Two pairs must never be collapsed into one token, because they diverge between
    themes and a blind find-and-replace inverts them:
      --ink (body text) vs --headerBg (the black header, hero and coin, which stay
-       dark in BOTH themes — this is the brand, not the background)
+       dark in BOTH themes — this is the brand, not the background; since Dec 2026
+       teams.css re-points it to paper inside the header and the big cards in light
+       mode, see "Light mode follows the page" there)
      --surface (cards) vs --onDark (text sitting on that black header)
    The brand marks in logo.js are white and drawn for the black header, so anything
    showing them needs --headerBg behind it in either theme or they vanish. */
@@ -294,7 +311,10 @@
    than the splash's --headerBg but not identical to it; with html carrying
    the same colour as the splash, there is nothing left for that gap to
    reveal that reads as a different tone. */
-html { overflow-x:hidden; background:var(--headerBg); }
+html { overflow-x:hidden; background:var(--chromeBg, var(--headerBg)); }
+/* light mode's paper header carries on into the overscroll above it; while the splash is up the page edge stays dark, for
+   the iOS gap described above (Dec 2026) */
+html:has(#splash:not(.gone)) { background:var(--headerBg); }
 /* body clips sideways overflow with `clip`, not `hidden`, where the browser
    knows it (`hidden` stays as the fallback). `hidden` on body as well as html
    turns body into a scroll container of its own, and iOS WebKit mishandles
@@ -548,7 +568,8 @@ body { background:var(--bg); color:var(--ink); font-family:'Kantumruy Pro',syste
 <script src="teams/37-bible.js"></script>
 <script src="teams/38-srmin.js"></script>
 <script src="teams/39-jobs.js"></script>
-<script src="teams/40-mbook.js"></script>
+<script src="teams/40-rota.js"></script>
+<script src="teams/41-mbook.js"></script>
 <script src="teams/11-bind-boot.js"></script>
 </body>
 </html>

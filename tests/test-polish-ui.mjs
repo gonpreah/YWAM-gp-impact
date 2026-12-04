@@ -89,7 +89,7 @@ const KH = /[ក-៿]/;
   await page.evaluate(() => { S.view = 'leave'; render(); }); await page.waitForTimeout(900);
   ok('the leave dates fit the screen', await fits(page, '#lv_from, #lv_to'));
   const hol = await page.evaluate(() => { const b = document.querySelector('.allowCard .holidayNote b'); if (!b) return null; const lum = (c) => { const m = c.match(/\d+(\.\d+)?/g).map(Number); return (0.2126 * m[0] + 0.7152 * m[1] + 0.0722 * m[2]) / 255; }; return { name: b.innerText, fg: lum(getComputedStyle(b).color), bg: lum(getComputedStyle(document.querySelector('.allowCard')).backgroundColor) }; });
-  ok('the holiday names can be read on the dark card', !!hol && hol.name.length > 2 && hol.fg - hol.bg > 0.5, JSON.stringify(hol));
+  ok('the holiday names can be read on the allowance card (dark in dark mode, white in light)', !!hol && hol.name.length > 2 && Math.abs(hol.fg - hol.bg) > 0.5, JSON.stringify(hol));
   ok('the leave boxes have names for a screen reader', await page.$eval('#lv_from', (e) => !!e.getAttribute('aria-label')) && await page.$eval('#lv_ack', (e) => e.getAttribute('role') === 'checkbox' && e.getAttribute('aria-checked') === 'false'));
   await page.evaluate(() => khOpen_()); await page.waitForTimeout(1200);
   ok('Learn Khmer does not push the page wider than the phone', await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1));

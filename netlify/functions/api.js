@@ -7359,6 +7359,7 @@ const PUSH_TEXT = {
   mentorAsk: { en: '{name} asked you to be their mentor.', km: '{name} បានសុំឲ្យអ្នកធ្វើជាគ្រូណែនាំរបស់គាត់។' },
   supShare: { en: '{name} would like to keep one support raising tracker with you.', km: '{name} ចង់រក្សាតារាងតាមដានការរៃអង្គាសការគាំទ្រមួយជាមួយអ្នក។' },
   supShareYes: { en: '{name} said yes — your support raising tracker is shared now.', km: '{name} បានយល់ព្រម — តារាងតាមដានការរៃអង្គាសការគាំទ្ររបស់អ្នកឥឡូវនេះបានចែករំលែកហើយ។' },
+  rotaOn: { en: 'You are on the {what} rota on {date}: {role}.', km: 'អ្នកមានក្នុងកាលវិភាគ {what} នៅថ្ងៃ {date}៖ {role}។' },
   basePaid: { en: '{name} says they paid the base {amount}. Record it when it shows in the bank.', km: '{name} និយាយថាបានបង់ប្រាក់ទៅមូលដ្ឋាន {amount}។ សូមកត់ត្រានៅពេលវាបង្ហាញក្នុងធនាគារ។' },
   leaveAsk: { en: '{name} asked for leave: {range}.', km: '{name} បានស្នើសុំច្បាប់៖ {range}។' },
   leaveDone: { en: 'Your leave ({range}) was {how}.', km: 'ការស្នើសុំច្បាប់របស់អ្នក ({range}) ត្រូវបាន{how}។' },
@@ -7776,7 +7777,7 @@ async function getTasksBoot(username, pin, calFrom) {
   };
 }
 
-const BOOT_KEYS = ['libClub', 'entries', 'survey', 'okrs', 'dailyLogs', 'goals', 'holidays', 'smartGoals', 'broadcasts',
+const BOOT_KEYS = ['rota:poipet', 'rota:siemreap', 'libClub', 'entries', 'survey', 'okrs', 'dailyLogs', 'goals', 'holidays', 'smartGoals', 'broadcasts',
   'personalKpi', 'trips', 'kpiDaily', 'oneOnOnes', 'numbersPeople', 'metricOverrides', 'teamTrips', 'tasks', 'reqDocs', 'board', 'kmReview', 'pushKeys', 'lastSeen', 'gpTasks', 'holidayCatch', 'gameWeeks', 'libHl', 'worshipWeeks:poipet', 'worshipWeeks:siemreap', 'structurePlans', 'rocks', 'leadMeet:poipet', 'leadMeet:siemreap', 'qreport:poipet', 'qreport:siemreap', 'mwins:poipet', 'mwins:siemreap', 'pips', 'outreach:poipet', 'outreach:siemreap', 'votdText', 'votdWall', 'bibleRead', 'jobPlans'];
 async function awaitingBoot_(username, pin) {
   const w = await verifyAwaiting_(username, pin);
@@ -7890,12 +7891,167 @@ async function getMyBoot(username, pin) {
     worship: await part(async function () { return { mine: await worshipMine_(s), canEdit: canWorship_(s) }; }),   // the Worship rota: the services I'm on in the next eight days (teams/26-worship.js)   // SR Hospitality: a team's new dates, someone who left
     qstory: await part(function () { return qrGlance_(s); }),   // the quarterly report: ministries I lead with no story written yet (teams/29-report.js)
     socialAuto: await part(function () { return socAutoAll_(); }),   // GP Media: the followers its socials brought in (this file, "our socials count themselves")
+    rota: await part(function () { return rotaMine_(s); }),   // the Community Night / Friday staff development dates I'm on in the next eight days (teams/40-rota.js)
     votd: await part(function () { return votdGlance_(s); }),
     bible: await part(function () { return bibleGlance_(s); }),   // their own reading plans and ticks (teams/37-bible.js)   // the verse of the day: its reference, its words once kept, how many wrote today (teams/37-bible.js)
     fast: await part(function () { return fastGlance_(s); }),   // the campus's fast, running or coming (Intercession): the bell and ☰   // SR Hospitality: a team's new dates, someone who left
     // the roster is already top-level above; no need to ship it twice in one response
     base: base ? Object.assign({}, base, { roster: undefined }) : null
   };
+}
+
+/* ==================== Rotas: Community Night, and Friday staff development (Dec 2026, Uriah) ====================
+   "Their rota needs to be community night schedule … the community night jobs is kids ministry, welcome team, worship team, MC,
+   speaker … and then the Friday morning staff development … the international … and the national campus director's job …
+   pick the Friday morning staff development plan for the quarter … pick the person, pick the topics."
+   One blob a campus, `rota:<campus>` = { cn: rota, sd: rota }, a rota = { day (0 Sunday … 6 Saturday), time, roles: [{id, name}],
+   dates: {'YYYY-MM-DD': {who: {roleId: [{id} | {name}]}, topic, note, off}}, quarters: {'YYYY-Qn': {theme, note}} }.
+   - cn, Community Night: written by the Community Night and Evangelism ministries (canLogFor_ — their people, leaders and the
+     Leadership Development director) and admins.
+   - sd, Friday staff development: written by Campus Leadership of the campus (the International and National Campus Directors
+     plan it) and admins.
+   Anyone on the campus's staff reads both. A person put on a date hears of it on their phone (rotaOn), and the boot's `rota`
+   lists the dates in the next eight days someone is on (the bell). */
+const ROTA_KINDS = {
+  cn: { day: 5, time: '18:30', roles: [['kids', 'Kids ministry'], ['welcome', 'Welcome team'], ['worship', 'Worship team'], ['mc', 'MC'], ['speaker', 'Speaker']] },
+  sd: { day: 5, time: '08:00', roles: [['lead', 'Leads'], ['translate', 'Translator']] }
+};
+const ROTA_MAX = { roles: 10, per: 10, dates: 200 };
+function rotaDefault_(kind) {
+  const K = ROTA_KINDS[kind];
+  return { day: K.day, time: K.time, roles: K.roles.map(function (r) { return { id: r[0], name: r[1] }; }), dates: {}, quarters: {} };
+}
+function rotaOf_(doc, kind) {
+  const r = doc && doc[kind] && typeof doc[kind] === 'object' ? doc[kind] : null;
+  const d = rotaDefault_(kind);
+  if (!r) return d;
+  return { day: Number.isInteger(r.day) && r.day >= 0 && r.day <= 6 ? r.day : d.day, time: /^\d{2}:\d{2}$/.test(r.time || '') ? r.time : d.time,
+    roles: Array.isArray(r.roles) && r.roles.length ? r.roles : d.roles, dates: r.dates && typeof r.dates === 'object' ? r.dates : {},
+    quarters: r.quarters && typeof r.quarters === 'object' ? r.quarters : {} };
+}
+function rotaCanEdit_(s, kind, campus) {
+  if (!s || isApplicant_(s) || s.active === false) return false;
+  if (s.isAdmin) return true;
+  if (s.campus !== campus) return false;
+  if (kind === 'cn') return canLogFor_(s, campus, 'Leadership Development', 'Community Night') || canLogFor_(s, campus, 'Leadership Development', 'Evangelism');
+  return deptOf_(s) === LEADERSHIP_DEPT;
+}
+async function rotaAuth_(username, pin, kind, campus) {
+  const s = await verifyStaff_(username, pin);
+  if (!s) return { out: { ok: false } };
+  if (!ROTA_KINDS[kind]) return { out: { ok: false, err: 'bad_kind' } };
+  const c = (s.isAdmin && CAMPUS_IDS_.indexOf(campus) > -1) ? campus : s.campus;
+  if (CAMPUS_IDS_.indexOf(c) < 0) return { out: { ok: false, err: 'no_campus' } };
+  return { s: s, campus: c, can: rotaCanEdit_(s, kind, c) };
+}
+function rotaOut_(a, kind, doc) {
+  const r = rotaOf_(doc, kind);
+  return { ok: true, kind: kind, campus: a.campus, canEdit: a.can, today: baseToday_(), day: r.day, time: r.time, roles: r.roles, dates: r.dates, quarters: r.quarters };
+}
+async function getRota(username, pin, kind, campus) {
+  const a = await rotaAuth_(username, pin, kind, campus); if (a.out) return a.out;
+  return rotaOut_(a, kind, await readJSON('rota:' + a.campus, {}));
+}
+function rotaPeople_(v, ids) {
+  const out = [], seen = {};
+  (Array.isArray(v) ? v : []).forEach(function (p) {
+    if (out.length >= ROTA_MAX.per || !p || typeof p !== 'object') return;
+    const id = String(str_(p.id, 60) || '');
+    if (id) { if (ids[id] && !seen[id]) { seen[id] = 1; out.push({ id: id }); } return; }
+    const name = String(str_(p.name, 60) || '').trim();
+    if (name && !seen['n:' + name.toLowerCase()]) { seen['n:' + name.toLowerCase()] = 1; out.push({ name: name }); }
+  });
+  return out;
+}
+async function rotaSaveDate(username, pin, kind, campus, date, rec) {
+  const a = await rotaAuth_(username, pin, kind, campus); if (a.out) return a.out;
+  if (!a.can) return { ok: false, err: 'not_authorized' };
+  const day = isoDate_(date);
+  if (!day) return { ok: false, err: 'bad_date' };
+  const today = baseToday_();
+  if (day < addDays_(today, -180) || day > addDays_(today, 400)) return { ok: false, err: 'bad_date' };
+  const ids = {}; (await getStaff_()).forEach(function (p) { if (p.campus === a.campus && p.active !== false && !isApplicant_(p) && !(p.archived && p.archived.at)) ids[p.id] = p; });
+  let added = [], roleNames = {};
+  const res = await mutateKey_('rota:' + a.campus, {}, function (d) {
+    const r = rotaOf_(d, kind);
+    r.roles.forEach(function (x) { roleNames[x.id] = x.name; });
+    const old = r.dates[day] || null;
+    if (!rec) delete r.dates[day];
+    else {
+      const who = {};
+      r.roles.forEach(function (x) { const ppl = rotaPeople_(rec.who && rec.who[x.id], ids); if (ppl.length) who[x.id] = ppl; });
+      const out = { who: who, topic: String(str_(rec.topic, 160) || '').trim(), note: String(str_(rec.note, 400) || '').trim(), off: !!rec.off,
+        by: a.s.id, at: new Date().toISOString() };
+      if (!Object.keys(who).length && !out.topic && !out.note && !out.off) delete r.dates[day];
+      else r.dates[day] = out;
+      /* who is newly on it, and as what */
+      const was = {}; Object.keys((old && old.who) || {}).forEach(function (k) { (old.who[k] || []).forEach(function (p) { if (p.id) was[p.id + '|' + k] = 1; }); });
+      Object.keys(who).forEach(function (k) { who[k].forEach(function (p) { if (p.id && !was[p.id + '|' + k] && p.id !== a.s.id) added.push({ id: p.id, role: k }); }); });
+    }
+    const keys = Object.keys(r.dates).sort(); while (keys.length > ROTA_MAX.dates) delete r.dates[keys.shift()];
+    d[kind] = r;
+    return { ok: true, doc: d };
+  });
+  if (!res || res.ok === false) return res || { ok: false, err: 'busy' };
+  const label = kind === 'cn' ? 'Community Night' : 'Friday staff development';
+  for (const x of added) await pushNow_(x.id, 'rotaOn', { what: label, role: roleNames[x.role] || x.role, date: day }, 'teams.html?view=rota&kind=' + kind);
+  return rotaOut_(a, kind, res.doc);
+}
+async function rotaSaveSettings(username, pin, kind, campus, p) {
+  const a = await rotaAuth_(username, pin, kind, campus); if (a.out) return a.out;
+  if (!a.can) return { ok: false, err: 'not_authorized' };
+  p = p && typeof p === 'object' ? p : {};
+  const res = await mutateKey_('rota:' + a.campus, {}, function (d) {
+    const r = rotaOf_(d, kind);
+    if (Number.isInteger(Number(p.day)) && Number(p.day) >= 0 && Number(p.day) <= 6 && p.day !== '' && p.day != null) r.day = Number(p.day);
+    if (/^\d{2}:\d{2}$/.test(p.time || '')) r.time = p.time;
+    if (Array.isArray(p.roles)) {
+      const seen = {}, roles = [];
+      p.roles.slice(0, ROTA_MAX.roles).forEach(function (x) {
+        const name = String(str_(x && x.name, 40) || '').trim(); if (!name) return;
+        let id = String(str_(x.id, 24) || '').replace(/[^a-z0-9_]/gi, '');
+        if (!id || seen[id]) id = 'r' + crypto.randomBytes(4).toString('hex');
+        seen[id] = 1; roles.push({ id: id, name: name });
+      });
+      if (!roles.length) return { abort: true, ok: false, err: 'no_roles' };
+      r.roles = roles;
+    }
+    d[kind] = r;
+    return { ok: true, doc: d };
+  });
+  if (!res || res.ok === false) return res || { ok: false, err: 'busy' };
+  return rotaOut_(a, kind, res.doc);
+}
+async function rotaSaveQuarter(username, pin, kind, campus, yq, p) {
+  const a = await rotaAuth_(username, pin, kind, campus); if (a.out) return a.out;
+  if (!a.can) return { ok: false, err: 'not_authorized' };
+  if (!/^\d{4}-Q[1-4]$/.test(String(yq || ''))) return { ok: false, err: 'bad_quarter' };
+  p = p && typeof p === 'object' ? p : {};
+  const res = await mutateKey_('rota:' + a.campus, {}, function (d) {
+    const r = rotaOf_(d, kind);
+    const theme = String(str_(p.theme, 160) || '').trim(), note = String(str_(p.note, 1500) || '').trim();
+    if (!theme && !note) delete r.quarters[yq]; else r.quarters[yq] = { theme: theme, note: note, by: a.s.id, at: new Date().toISOString() };
+    const keys = Object.keys(r.quarters).sort(); while (keys.length > 16) delete r.quarters[keys.shift()];
+    d[kind] = r;
+    return { ok: true, doc: d };
+  });
+  if (!res || res.ok === false) return res || { ok: false, err: 'busy' };
+  return rotaOut_(a, kind, res.doc);
+}
+/* the boot: the dates in the next eight days I'm on, both rotas (the bell) */
+async function rotaMine_(s) {
+  if (!s || CAMPUS_IDS_.indexOf(s.campus) < 0) return [];
+  const doc = await readJSON('rota:' + s.campus, {}), today = baseToday_(), end = addDays_(today, 8), out = [];
+  Object.keys(ROTA_KINDS).forEach(function (kind) {
+    const r = rotaOf_(doc, kind), names = {}; r.roles.forEach(function (x) { names[x.id] = x.name; });
+    Object.keys(r.dates).sort().forEach(function (day) {
+      if (day < today || day > end) return;
+      const rec = r.dates[day]; if (!rec || rec.off) return;
+      const roles = Object.keys(rec.who || {}).filter(function (k) { return (rec.who[k] || []).some(function (p) { return p.id === s.id; }); }).map(function (k) { return names[k] || k; });
+      if (roles.length) out.push({ kind: kind, date: day, time: r.time, roles: roles, topic: rec.topic || '' });
+    });
+  });
+  return out;
 }
 
 /* ==================== org structure snapshots ====================
@@ -19434,7 +19590,7 @@ async function srqSave(username, pin, dept, ministry, kind, x) {
   return srqGet(username, pin, dept, ministry);
 }
 
-/* ==================== Month by month: Train's numbers and the Cafe's cups (public/teams/40-mbook.js, Dec 2026, Andrew) ====================
+/* ==================== Month by month: Train's numbers and the Cafe's cups (public/teams/41-mbook.js, Dec 2026, Andrew) ====================
    "For the app recap view: kitchen — how many meals prepared, hospitality — how many beds made, technical — how many repairs and
    projects made with how many hours it took. These metrics to easily input per month or quarter. For hospitality, using the data
    from teams with beds but also adding more if we hosted more than just teams" — and the Cafe's cups sold, January to December.
@@ -20127,6 +20283,10 @@ const HANDLERS = {
   getKmReview: function (a) { return getKmReview(a[0], a[1]); },
   savePushSub: function (a) { return savePushSub(a[0], a[1], a[2], a[3]); },
   getMySupport: function (a) { return getMySupport(a[0], a[1]); },
+  getRota: function (a) { return getRota(a[0], a[1], a[2], a[3]); },
+  rotaSaveDate: function (a) { return rotaSaveDate(a[0], a[1], a[2], a[3], a[4], a[5]); },
+  rotaSaveSettings: function (a) { return rotaSaveSettings(a[0], a[1], a[2], a[3], a[4]); },
+  rotaSaveQuarter: function (a) { return rotaSaveQuarter(a[0], a[1], a[2], a[3], a[4], a[5]); },
   getMyFinance: function (a) { return getMyFinance(a[0], a[1]); },
   basePaySave: function (a) { return basePaySave(a[0], a[1], a[2]); },
   basePayReport: function (a) { return basePayReport(a[0], a[1], a[2]); },

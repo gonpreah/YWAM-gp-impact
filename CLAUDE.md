@@ -55,7 +55,7 @@ Netlify iframe "shell" — that setup is retired; see git history if you need it
   (personality, Library, papers, guest, YWAM GP & the board, report, first 30 days, prayer,
   support raising, reminders, Khmer review) · `04-ministry-strengths.js` · `05-admin-hr.js` ·
   `06-numbers-contract.js` · `07-health-leave.js` · `08-team-profile.js` · `09-finance.js`
-  (the finance tool) · `10-review360.js` (360 reviews) · `11-bind-boot.js` (bind() and starting the app); later ones (12-tasks … 34-myfinance) load before 11. `finance.js` (public/,
+  (the finance tool) · `10-review360.js` (360 reviews) · `11-bind-boot.js` (bind() and starting the app); later ones (12-tasks … 40-rota) load before 11. `finance.js` (public/,
   shared like taxonomy.js) reads the reports; `vendor/pdfjs/` is pdf.js, loaded on demand. **One global scope**, exactly as when it was one inline
   script: any function may call any other, but code that RUNS while a file loads (not
   inside a function) may only use what that file or an earlier one defines. Add new code to
@@ -985,6 +985,34 @@ show up here too), men/women reached, notes.
   now sends the weekly cooking / chores schedules, the trip (dates, weekly numbers) and the metric list, exactly as the team's own
   `portalBoot` does — it sent none, so staff never saw the schedules there. A team sees the schedules while its dates take in this
   week or next (or once Arrived), and only weeks that were published. Khmer §177.
+
+## Rotas: Community Night, and Friday staff development (teams/40-rota.js; api.js "Rotas", Dec 2026, Uriah)
+"Their rota needs to be community night schedule … kids ministry, welcome team, worship team, MC, speaker … community night under
+leadership development because it's an evangelistic ministry … and then the Friday morning staff development … the international
+and the national campus director's job … pick the Friday morning staff development plan for the quarter … pick the person, pick the
+topics."
+- **🌙 Community Night rota** (`cn`): a tool on Leadership Development › Community Night and › Evangelism (`cnrota` in `mmTabsFor_`,
+  `MM_SHELL_KEYS`, `MM_TOOL_INFO`), a **Rota** tab (Community Night) on the Leadership Development director's leadership row (added to the
+  `dept` role's tabs for that department only), and ☰ → Operations → **Community Night rota** for everyone to read (`MENU_WHO.cnrota`).
+  Jobs by default: Kids ministry, Welcome team, Worship team, MC, Speaker; Fridays 18:30 — the day, time and jobs can be changed
+  (`#rotaSet`, ≤10 jobs). The page shows the next eight nights; each date: who does each job (people from the campus, or a typed
+  name), a theme, a note, or "No Community Night this week".
+- **📚 Friday staff development** (`sd`): a **Fridays** tab (`sdev`; seven tabs lay out two rows of four, `.lwSeg4`) on the International and National Campus Directors'
+  rows (`LW_ROLES.icd/ncd.tabs`): Q-this and Q-next chips, the quarter's theme and plan (`#rotaQuarter`), and each Friday of the
+  quarter with who leads, a translator and the topic.
+- **One page** (`rotaHtml_(kind, embed)` / `bindRota_`, `#rotaPage[data-rotakind]`, a date `[data-rotadate]` / `[data-rotaopen]`, its
+  form `#rotaForm`: `[data-rotasel]` / `[data-rotaname]` / `[data-rotaadd]` / `[data-rotarm]`, `#rotaTopic`, `#rotaNote`, `#rotaOff`,
+  `#rotaSave`); `S.view='rota'` (`?view=rota&kind=cn|sd`) opens it on its own.
+- **Server**: `rota:<campus>` = {cn, sd}, each {day, time, roles: [{id, name}], dates: {'YYYY-MM-DD': {who: {roleId: [{id} | {name}]},
+  topic, note, off, by, at}}, quarters: {'YYYY-Qn': {theme, note}}} via `mutateKey_`. `getRota` (any staff on the campus; admins any
+  campus), `rotaSaveDate` (only campus staff by id, ≤10 a job; a date from 180 days back to 400 ahead), `rotaSaveSettings`,
+  `rotaSaveQuarter`. **Who writes** (`rotaCanEdit_`): cn — `canLogFor_` Community Night or Evangelism (their people, leaders, the
+  Leadership Development director) and admins; sd — Campus Leadership of the campus and admins. Someone newly put on a date is pushed
+  (`rotaOn`); the boot's `rota` (`rotaMine_`: the dates in the next eight days I'm on; `rota:poipet` / `rota:siemreap` in BOOT_KEYS) →
+  `S.rotaMine` → the bell (`rotaNotifItems_`, `[data-gorota]`).
+- **Later** (Uriah): an evangelism leader who carries Community Night and community outreach — today the rota already lets Evangelism
+  in; when that person is named, making them Evangelism's leader is enough.
+- tests/test-rota.mjs (server and page). Khmer: docs/khmer-needed.md §181. sw.js SHELL v47.
 
 ## Outreach Teams: schedules for the teams, and the ministries directory (teams/36-outreach.js, Dec 2026, Andrew)
 "For the teams … a tools/resources tab … ministries with contacts and ministry leaders with location and a description … we create
@@ -4179,7 +4207,7 @@ kept flexible: services and roles are settings, not code.
   `numbersStatus_` skips `tool:worship` rows like `tool:dts`, so "numbers due" waits on the typed Salvations.
 - tests/test-worship.mjs (server), tests/test-worship-ui.mjs. Khmer: docs/khmer-needed.md §140. sw.js SHELL v32 (with the school tool and Intercession).
 
-## Month by month: Train's numbers and the Cafe's cups (teams/40-mbook.js, Dec 2026, Andrew)
+## Month by month: Train's numbers and the Cafe's cups (teams/41-mbook.js, Dec 2026, Andrew)
 "For the app recap view: kitchen — how many meals prepared, hospitality — how many beds made, technical — how many repairs and
 projects made with how many hours it took … easily input per month or quarter. For hospitality, using the data from teams with
 beds but also adding more if we hosted more than just teams" — and the Cafe's cups, January to December 2026. Siem Reap only
@@ -4201,7 +4229,7 @@ for now (`MB_CAMPUSES` / `MB_CAMPUSES_C`).
   null clears). Blob `mbook:<campus>` = {mins: {'Dept|Ministry': {m: {'YYYY-MM': {v, note, by, byName, at}}}}}, `mutateKey_`.
   Who: `canLogFor_` writes; Campus Leadership of the campus reads; Poipet `not_here`. Nothing is written into `entries`, so a
   month typed here never counts twice on the dashboards — the year's story reads this book.
-- tests/test-mbook.mjs (server), tests/test-mbook-ui.mjs. Khmer §188. sw.js SHELL v47.
+- tests/test-mbook.mjs (server), tests/test-mbook-ui.mjs. Khmer §188. sw.js SHELL v48.
 
 ## Kitchen Finance — Culinary's weekly budget and spending (teams/32-kitchen.js, Nov 2026, Uriah)
 Designed with Uriah as a draft first (docs/drafts/kitchen-finance.html, published as an artifact): "not so much reporting … more
@@ -4903,6 +4931,20 @@ inferred from volunteer counts.
   it finds an opaque one. It also caught three contrast failures that predated dark
   mode, so `--faint`, `--amberDeep` and `--warm` are darker than they used to be.
   Run it after any colour change; do not chase contrast by looking at screenshots.
+- **Light mode follows the page (Dec 2026, Andrew: "on the white version it pops too much … have the top white as well, not
+  just that black bar")** — end of teams.css. Tokens `--chrome*` (the header), `--panel*` (the big cards) and `--glow*` (the
+  verse of the day and the Bible's plan tiles) are what they always were in dark mode and paper / white / washed in light
+  (`:root[data-theme="light"]` and `@media (prefers-color-scheme: light)`, both written out). `header` and `.hero:not(.custom)`,
+  `.focusCard`, `.allowCard`, `.gameIntroMe`, `.kfBudget` re-point `--headerBg` / `--onDark*` / `--amber` / `--onTint*` inside
+  themselves, so everything drawn on them follows without each rule knowing; the white logo gets `filter:var(--chromeLogo)`
+  (brightness(0) in light). White tints inside My Home's card are `--onTint` / `--onTint2` / `--onTintLine` / `--onTintDash`,
+  never a raw rgba — a raw white tint vanishes on the light card. A card with the reader's own photo (`.custom`) stays dark.
+  The splash, the loading coin, toasts and the scoreboard stay dark in both (brand moments). `html`'s background is
+  `--chromeBg` (paper over-scroll) but dark while the splash is up (`html:has(#splash:not(.gone))`). **An iPhone Home Screen
+  app always draws its clock in white** (`black-translucent`, and iOS keeps the style it was installed with), so teams.html's
+  head marks it `html.iosApp` (`navigator.standalone`) and the light header keeps a dark band exactly the status bar's height
+  (`--chromeBand`, `env(safe-area-inset-top)`). The `theme-color` metas follow a theme chosen in the app (`gpThemeColor_`, from
+  the head script and `applyTheme`). tests/test-light-mode-ui.mjs.
 - **Pull-to-refresh is `gpPullToRefresh(onRefresh, opts)` in `rollup.js`, once.** Both
   pages had their own copy and the copies drifted twice — first the staff coin had no
   mark in it, then it did not *turn* as you pulled, which is what made the gesture feel

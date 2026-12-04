@@ -8252,6 +8252,37 @@ The Cafe Dashboard's goals card when a year is picked: each year can have its ow
 | Using {from}’s goals until {year} has its own. | កំពុងប្រើគោលដៅឆ្នាំ {from} រហូតដល់ឆ្នាំ {year} មានគោលដៅផ្ទាល់ខ្លួន។ |
 | These goals count for every year until {year} has its own. | គោលដៅទាំងនេះប្រើសម្រាប់គ្រប់ឆ្នាំ រហូតដល់ឆ្នាំ {year} មានគោលដៅផ្ទាល់ខ្លួន។ |
 
+## 181. The Community Night rota and Friday staff development (Dec 2026)
+
+teams/40-rota.js: the jobs at Community Night (kids ministry, welcome team, worship team, MC, speaker) and the Campus Directors' Friday staff development plan. "MC" and "Speaker" are drafted as អ្នកដឹកនាំកម្មវិធី and អ្នកចែកចាយព្រះបន្ទូល — check they are what the team says.
+
+- Every {day} at {time}.
+- The theme for {q}
+- e.g. Leading like Jesus
+- The plan for the quarter (optional)
+- {n} still to fill
+- All filled ✓
+- Theme or message (optional)
+- or type a name
+- Change the day, time or jobs
+- The jobs
+- Add a job
+- {what} on {date}: you are {role}
+- Keep at least one job.
+- That’s plenty for one job.
+- Community Night rota
+- Staff development
+- Who does each job at Community Night: kids ministry, welcome team, worship team, MC and the speaker.
+- Friday staff development
+- The Friday morning staff development for the quarter: who leads, and the topic each week.
+- No Community Night this week
+- No staff development this week
+- Kids ministry
+- Welcome team
+- Leads
+- Kids ministry, welcome team, worship team, MC and speaker
+- Every staff member (Community Night, Evangelism and the Leadership Development director fill it in)
+- Fridays (the Campus Directors' staff development tab)
 
 ## 182. The morning brain dump in GP Tasks (Dec 2026)
 The Inbox's 🧠 Brain dump button and sheet, the stars for today's focus, the day's plan and the ☀️ Today card. "Brain dump" is the button's name — a short, plain phrase is better than a literal one.
@@ -8521,7 +8552,7 @@ draft Khmer beside the English, also unreviewed: "campus" there is មូលដ�
 | Handed in — see or change it | បានដាក់ជូនហើយ — មើល ឬកែ |
 | Your first and second choice of job for each quarter | ជម្រើសការងារទីមួយ និងទីពីររបស់អ្នកសម្រាប់ត្រីមាសនីមួយៗ |
 
-## 188. Month by month: Train's and the Cafe's numbers (teams/40-mbook.js, Dec 2026)
+## 188. Month by month: Train's and the Cafe's numbers (teams/41-mbook.js, Dec 2026)
 
 The By month tab on Culinary, Hospitality, Technical and the Cafe. Field names are short labels on tiles; the long lines explain where the app's own number came from.
 
