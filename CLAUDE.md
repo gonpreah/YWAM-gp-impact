@@ -4551,7 +4551,8 @@ Myers-Briggs, Strengths and APEST tell us what staff are suited for which roles.
   what to pioneer (`need_note`), the commitment ticked with a name (`need_commit`); handing in again replaces it),
   `jobPlansAll(user, pin, campus, year)` (`jpLeads_` = Campus Leadership or HR / admins; only an admin may pass the other
   campus; `people` = the campus's active, unarchived staff). The boot's `jobPlan` {year, started, submitted, leads}; the
-  bell (`jpNotifItems_`, `[data-gojobs]`) asks November to February until it is in. Nothing on the roster or a profile.
+  bell (`jpNotifItems_`, `[data-gojobs]`, `bellOnly`: never the slide-down — fewer pop-ups) asks November to February until
+  it is in. Staff only (not students: ☰ shows it to staff). Nothing on the roster or a profile.
 - tests/test-job-plan.mjs (server), tests/test-job-plan-ui.mjs. Khmer §184. sw.js SHELL v43.
 
 ## Conventions / must-preserve
