@@ -97,9 +97,12 @@ C.reply = function (req) {
 /* ---------- a phone that can listen ---------- */
 {
   const { ctx, page } = await open('cora');
-  ok('GP Tasks has a microphone above the ＋', !!(await page.$('#gvOpen')) && !!(await page.$('#gtAdd')));
+  ok('the Inbox has the microphone by the ＋, and no Brain dump button', !!(await page.$('#gvOpen')) && !(await page.$('#gvDump')) && !!(await page.$('#gtAdd')));
+  await page.click('[data-gptlist]:not(.on)'); await page.waitForSelector('#gvOpen');
+  ok('another list has a microphone above the ＋', !!(await page.$('#gvOpen')) && !!(await page.$('#gtAdd')));
   const fab = await page.$eval('#gvOpen', e => e.getBoundingClientRect().bottom), plus = await page.$eval('#gtAdd', e => e.getBoundingClientRect().top);
   ok('… and they don\'t overlap', fab <= plus, fab + ' vs ' + plus);
+  await page.click('[data-gptlist]:not(.on)'); await page.waitForSelector('#gvOpen');
   await page.click('#gvOpen'); await page.waitForTimeout(200);
   ok('it opens "Talk it through" with a box and Tap to talk', !!(await page.$('#gvSheet')) && !!(await page.$('#gvText')) && /Tap to talk/.test(await txt(page, '#gvMic')));
   ok('and says where the words go', /sent to Claude \(Anthropic\)/.test(await txt(page, '#gvSheet')));
@@ -145,6 +148,45 @@ C.reply = function (req) {
   ok('a task with a day shows on the Calendar', /Call the plumber about the sink|Meet about the outreach/.test(await txt(page, '#main')));
   await ctx.close();
 }
+/* ---------- the morning brain dump: the big button, today's focus, the day's plan, the Today card ---------- */
+{
+  const { ctx, page } = await open('cora');
+  ok('the Inbox has the microphone, and no Today card yet', !!(await page.$('#gvOpen')) && !(await page.$('#gvToday')));
+  C.reply = function (req) {
+    const u = req.messages[0].content, o1 = (u.match(/(O\d+): Call the plumber about the sink/) || [])[1];
+    return { note: '', reflect: 'A full week — thanks for saying so.', focus: [o1, 'T1'],
+      plan: [{ time: '09:00', text: 'Staff meeting' }, { time: '10:30', text: 'Write the newsletter' }, { time: '', text: 'Walk with Kanha' }],
+      tasks: [{ title: 'Write the newsletter', notes: '', due: day(0), time: '', list: '', people: [], steps: [] },
+        { title: 'Plan the picnic', notes: '', due: '', time: '', list: '', people: [], steps: [] }] };
+  };
+  await page.click('#gvOpen'); await page.waitForSelector('#gvSheet');
+  ok('it opens Talk it through', /Talk it through/.test(await txt(page, '#gvSheet .gtSheetHead')));
+  await page.fill('#gvText', 'Full week. Staff meeting at nine, then the newsletter. Call the plumber. Plan the picnic sometime.');
+  await page.click('#gvGo'); await page.waitForSelector('#gvItems', { timeout: 8000 });
+  ok('her open tasks were sent along', /<open>\nO1: /.test(C.calls[C.calls.length - 1].messages[0].content));
+  ok('the line it says back shows', /A full week/.test(await txt(page, '#gvReflect')));
+  ok('today\'s focus: the new task starred, the open one listed', (await page.$$('.gvStar.on')).length === 1 && await page.$eval('[data-gvstar="0"]', e => e.classList.contains('on')) && /Call the plumber about the sink/.test(await txt(page, '#gvDay')));
+  ok('the day\'s plan shows', /09:00[\s\S]*Staff meeting[\s\S]*Walk with Kanha/.test(await txt(page, '#gvPlan')));
+  await page.click('[data-gvplanrm="2"]'); await page.waitForTimeout(100);
+  ok('a plan line can be taken off', !/Walk with Kanha/.test(await txt(page, '#gvPlan')));
+  await page.click('[data-gvstar="1"]'); await page.waitForTimeout(100);
+  ok('a second new task can be starred (three at most)', (await page.$$('.gvStar.on')).length === 2 && /3 of 3/.test(await txt(page, '#gvDay')));
+  await page.click('[data-gvoldrm]'); await page.waitForTimeout(100);
+  ok('…and an open one taken off today', !(await page.$('[data-gvoldrm]')));
+  if (SHOTS) await page.screenshot({ path: SHOTS + '/brain-dump-review.png' });
+  await page.click('#gvAdd'); await page.waitForFunction(() => !document.getElementById('gvSheet'), null, { timeout: 8000 });
+  await page.waitForTimeout(300);
+  const me = mem.staff.find(x => x.username === 'cora'), nl = T().find(t => t.title === 'Write the newsletter'), pic = T().find(t => t.title === 'Plan the picnic');
+  ok('the tasks are saved and today\'s plan kept on her record', nl && pic && me.dayPlan && JSON.stringify(me.dayPlan.focus) === JSON.stringify([nl.id, pic.id]) && me.dayPlan.plan.length === 2 && /A full week/.test(me.dayPlan.reflect), JSON.stringify(me.dayPlan));
+  ok('the Today card shows the focus, the plan and the line', /Write the newsletter/.test(await txt(page, '#gvToday')) && /Plan the picnic/.test(await txt(page, '#gvToday')) && /Staff meeting/.test(await txt(page, '#gvToday')) && /A full week/.test(await txt(page, '#gvToday')) && /0 of 2 done/.test(await txt(page, '#gvToday')));
+  ok('the microphone is still by the ＋', !!(await page.$('#gvOpen')));
+  if (SHOTS) await page.screenshot({ path: SHOTS + '/brain-dump-today.png', fullPage: true });
+  const wide = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
+  ok('the Today card fits the phone', wide <= 1, String(wide));
+  await page.click('#gvTodayClear'); await page.waitForFunction(() => !document.getElementById('gvToday'), null, { timeout: 8000 });
+  ok('Clear takes today\'s plan off', !('dayPlan' in mem.staff.find(x => x.username === 'cora')));
+  await ctx.close();
+}
 /* ---------- a phone that can't listen; when Claude can't answer; Khmer; 320px ---------- */
 {
   const { ctx, page } = await open('cora', { rec: false, small: true, km: true });
@@ -170,11 +212,11 @@ C.reply = function (req) {
 /* ---------- the tasks app has it too; off without the key ---------- */
 {
   const { ctx, page } = await open('cora', { path: '/tasks.html' });
-  ok('GP Tasks, the app of its own, has the microphone', !!(await page.$('#gvOpen')));
+  ok('GP Tasks, the app of its own, has the microphone', !!(await page.$('#gvOpen')) && !(await page.$('#gvDump')));
   await ctx.close();
   delete process.env.ANTHROPIC_API_KEY;
   const o = await open('cora');
-  ok('with no key on the site there is no microphone at all', !(await o.page.$('#gvOpen')) && !!(await o.page.$('#gtAdd')));
+  ok('with no key on the site there is no microphone at all', !(await o.page.$('#gvOpen')) && !(await o.page.$('#gvDump')) && !!(await o.page.$('#gtAdd')));
   await o.ctx.close();
 }
 /* ---------- never stuck: a phone that hears nothing, a slow answer ---------- */

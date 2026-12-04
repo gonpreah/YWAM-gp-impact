@@ -18,6 +18,7 @@ const HERE = path.dirname(fileURLToPath(import.meta.url));
 const SERVER = [
   'test-support-share.mjs',  // support raising: one tracker for a husband and wife — nothing shared until the other says yes, both change one list, each keeps a copy on stopping
   'test-socials.mjs',        // GP Media's socials: followers from Facebook, Instagram and YouTube, a stand-in for Meta and Google; tokens never sent
+  'test-srq.mjs',  // SR Ministries' quarter book (server): schools, their own age groups, a quarter cleaned, who may, what has numbers stays
   'test-kitchen-fin.mjs',    // Kitchen Finance (Culinary): who opens it, people → the week's budget, the grocery bill, the cash advance given → handed in → checked, cook's pay and foreigner food only when ticked
   'test-worship.mjs',        // the Worship rota: who makes it, drafts hidden until published, cleaned weeks, its numbers as tool:worship rows never over a typed one
   'test-tests.mjs',          // Tests: the fivefold gifts are scored on the server; the couple check-up is only ever sent to the two partners and their counsellor
@@ -29,6 +30,7 @@ const SERVER = [
   'test-required.mjs',  // books read on your account; the papers everyone signs, who sees what, versions, the contract
   'test-ministry-tools.mjs', // Campus Leadership "My week" and the Cafe tool fill their weekly numbers; who may use them; server-side prices
   'test-pip.mjs',            // performance improvement plans: who may start one, the person sees it only once shared, ack / self-ratings theirs, check-ins and closing the leaders', nothing on the roster or a profile
+  'test-job-plan.mjs',       // the year's plan: a 1st and 2nd choice each quarter, EOS's three questions, the commitment; everyone's plans only for Campus Leadership, HR and admins
   'test-p360.mjs',           // 360 reviews: answers kept with no name, counts not who, results only closed and from 3+, comments shuffled, plan and quarterly reviews the person's own
   'test-fin2.mjs',           // the finance tool's records: only the office saves, leadership reads, a save from an older copy is refused
   'test-finance.mjs',        // the finance tool: only the Finances office saves; leadership sees debt as totals only; shape checks; names matched; dept staff debt follows
@@ -104,10 +106,13 @@ const SERVER = [
   'test-gpstrengths.mjs', // the free GP Strengths test: content, fair pairs, server scoring, who sees what
   'test-staff-email.mjs', // one profile per email; adminMergeStaff cleans up a real duplicate
   'test-overscroll-behavior.mjs', // none of the three pages' html/body may go back to overscroll-behavior:none (confirmed live: it disabled scrolling entirely on real desktop Chrome)
+  'test-bible.mjs',  // the Bible's reading plans (server): the plan file whole and agreeing with the server, start / stop / tick / own pace, only your own, the ESV kept under 450 verses
+  'test-votd.mjs',  // the verse of the day (server): the same for everyone, the ESV words only with a key and kept a day, the wall, reactions as counts, who may
   'test-voice-tasks.mjs',  // Talk it through → tasks (server): off without the key, what is sent to Claude, the answer held to real days / lists / people, nothing saved, the day's limit
 ];
 
 const BROWSER = [
+  'test-srq-ui.mjs',  // SR Ministries on My Ministry: three tabs, schools and age groups, a quarter entered, the dashboard, read-only for leadership, Khmer, 320px
   'test-kitchen-fin-ui.mjs', // Kitchen Finance on Culinary's page: the tab between Today and Our tools, the week picker, the budget, every kind of spending, the office's steps, Khmer, 320px
   'test-fin2-frame-ui.mjs',  // the finance tool in My Ministry is one page with the app: the frame as tall as the page, the bar sticks, sheets on screen
   'test-fin2-page.mjs',      // the finance tool in Impact: loads from the server, saves, a clash shows the newer copy, leadership read-only, the demo's entries brought in
@@ -127,6 +132,7 @@ const BROWSER = [
   'test-required-ui.mjs', // books-read tally, "Finish your profile", read + sign with a drawn signature, admin view, HR → Required
   'test-ministry-tools-ui.mjs', // My week: log, partners, reflection, base plants; Cafe: open, till, counters, expenses, rota, close, set up; Khmer at 320px
   'test-pip-ui.mjs',         // a performance improvement plan on the page: start from the mentee, goals, share, the person reads and rates, check-in, extend, close; fits 320px
+  'test-job-plan-ui.mjs',    // the year's plan on the page: rules, roles that fit, four quarters with EOS's questions, hand in; job descriptions; leaders' views; 320px and Khmer
   'test-p360-ui.mjs',        // 360 reviews on the page: start with quick picks, answer (a board login too), close, results, plan from a growth area, the quarter's review, share
   'test-lead-roles-ui.mjs',  // each Campus Leadership role its own My Ministry: International, National, a department's Director, untitled; opens on Overview each time
   'test-pull-drill.mjs',    // the pull gesture on both pages, and which figures open
@@ -198,6 +204,8 @@ const BROWSER = [
   'test-gp-tasks.mjs',  // GP Tasks: ministry/department/personal lists, who sees and changes what, requests, Campus Leadership, the filter, board cards
   'test-gp-tasks-ui.mjs',  // GP Tasks in the browser: lists, Enter to add, day/time/person, the bell, asking another ministry, My Ministry's tab, the board card
   'test-gp-tasks-week-ui.mjs',  // GP Tasks: light / dark, the Inbox's This week across every list; the Portal as an app with its own icon
+  'test-bible-ui.mjs',  // the Bible page: a plan started, today's reading ticked and read, the habit ticked, catching up, own pace, a themed plan, Khmer, 320px
+  'test-votd-ui.mjs',  // the verse of the day: My Home's strip, the pop-up, writing and reacting, live on another phone, the Bible widget, Khmer, 320px
   'test-voice-tasks-ui.mjs',  // Talk it through → tasks: the microphone, the words sent once, the tasks to check, Add, a phone that can't listen, Khmer
   'test-students.mjs',  // students: profiles from SR Hospitality, invite + Google join, the student door (own data only), LD-only mentors
   'test-student-app-ui.mjs',  // the student GP app: staff Students page + invite, portal Go to GP app, student mode tabs/home/menu, mentor accept

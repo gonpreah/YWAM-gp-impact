@@ -8251,3 +8251,272 @@ The Cafe Dashboard's goals card when a year is picked: each year can have its ow
 | Goals for {year}: how many to aim for in each quarter (13 weeks). Leave a box empty for no goal. | គោលដៅសម្រាប់ឆ្នាំ {year}៖ ចំនួនដែលត្រូវតម្រង់ក្នុងត្រីមាសនីមួយៗ (១៣ សប្តាហ៍)។ ទុកប្រអប់ទទេ ប្រសិនបើគ្មានគោលដៅ។ |
 | Using {from}’s goals until {year} has its own. | កំពុងប្រើគោលដៅឆ្នាំ {from} រហូតដល់ឆ្នាំ {year} មានគោលដៅផ្ទាល់ខ្លួន។ |
 | These goals count for every year until {year} has its own. | គោលដៅទាំងនេះប្រើសម្រាប់គ្រប់ឆ្នាំ រហូតដល់ឆ្នាំ {year} មានគោលដៅផ្ទាល់ខ្លួន។ |
+
+
+## 182. The morning brain dump in GP Tasks (Dec 2026)
+The Inbox's 🧠 Brain dump button and sheet, the stars for today's focus, the day's plan and the ☀️ Today card. "Brain dump" is the button's name — a short, plain phrase is better than a literal one.
+
+| English | Draft Khmer |
+|---|---|
+| Brain dump | ចាក់គំនិតចេញ |
+| Brain dump again | ចាក់គំនិតចេញម្តងទៀត |
+| Say everything on your mind — how your week is going, what needs doing, by when, and who should do it. I’ll turn it into tasks, pick your focus for today and lay out your day for you to check. | និយាយអ្វីៗទាំងអស់ដែលនៅក្នុងគំនិតរបស់អ្នក — សប្តាហ៍របស់អ្នកយ៉ាងម៉េចដែរ អ្វីដែលត្រូវធ្វើ ត្រូវរួចនៅពេលណា និងអ្នកណាគួរធ្វើ។ ខ្ញុំនឹងបំប្លែងវាទៅជាកិច្ចការ ជ្រើសរើសអ្វីដែលត្រូវផ្តោតនៅថ្ងៃនេះ និងរៀបចំថ្ងៃរបស់អ្នក ឲ្យអ្នកពិនិត្យមើល។ |
+| “This week has been heavy. Today I have staff meeting at nine, then I need to finish the budget. Tomorrow call the plumber, and Friday at two we meet about the outreach — ask Sokha to book the room…” | «សប្តាហ៍នេះធ្ងន់បន្តិច។ ថ្ងៃនេះខ្ញុំមានប្រជុំបុគ្គលិកម៉ោង ៩ បន្ទាប់មកត្រូវបញ្ចប់ថវិកា។ ស្អែកទូរស័ព្ទទៅជាងទឹក ហើយថ្ងៃសុក្រម៉ោង ២ យើងប្រជុំអំពីការផ្សព្វផ្សាយ — សុំឲ្យសុខាកក់បន្ទប់…» |
+| Your words are sent to Claude (Anthropic) to be turned into tasks, with the names of your lists, your open tasks and your campus’s staff. | ពាក្យរបស់អ្នកត្រូវបានផ្ញើទៅ Claude (Anthropic) ដើម្បីបំប្លែងជាកិច្ចការ រួមជាមួយឈ្មោះបញ្ជីរបស់អ្នក កិច្ចការដែលអ្នកមិនទាន់ធ្វើរួច និងបុគ្គលិកនៅមូលដ្ឋានរបស់អ្នក។ |
+| Focus on it today | ផ្តោតលើវានៅថ្ងៃនេះ |
+| Focus today | ផ្តោតថ្ងៃនេះ |
+| {n} of {max} — tap ☆ to change | {n} ក្នុងចំណោម {max} — ចុច ☆ ដើម្បីប្តូរ |
+| Not today | មិនមែនថ្ងៃនេះ |
+| Your day | ថ្ងៃរបស់អ្នក |
+| Take this off | ដកចេញ |
+| Plan my day | រៀបចំថ្ងៃរបស់ខ្ញុំ |
+| Your day is planned | ថ្ងៃរបស់អ្នកត្រូវបានរៀបចំហើយ |
+| Your tasks are saved, but today’s plan could not be — try again. | កិច្ចការរបស់អ្នកត្រូវបានរក្សាទុកហើយ ប៉ុន្តែផែនការថ្ងៃនេះមិនអាចរក្សាទុកបានទេ — សូមព្យាយាមម្តងទៀត។ |
+| Three is enough for one day — take one off first. | បីគឺគ្រប់គ្រាន់សម្រាប់មួយថ្ងៃ — សូមដកមួយចេញសិន។ |
+| Say or type everything on your mind — I’ll make the tasks, pick today’s focus and plan your day. | និយាយ ឬវាយអ្វីៗដែលនៅក្នុងគំនិតរបស់អ្នក — ខ្ញុំនឹងបង្កើតកិច្ចការ ជ្រើសរើសអ្វីដែលត្រូវផ្តោតថ្ងៃនេះ និងរៀបចំថ្ងៃរបស់អ្នក។ |
+| {n} of {m} done | រួច {n} ក្នុងចំណោម {m} |
+
+## 183. Support raising: is this partner supporting you? (Dec 2026)
+A partner's card now asks "Are they supporting you?" with four choices, each with a short line under it (the short names
+— Giving, Asked, To ask, Paused — were already reviewed). The lines must stay short: two sit side by side on a phone.
+
+| English | Draft Khmer |
+|---|---|
+| Are they supporting you? | តើពួកគេកំពុងគាំទ្រអ្នកទេ? |
+| They give now, or have said yes | ពួកគេកំពុងផ្ដល់ឥឡូវនេះ ឬបានយល់ព្រមហើយ |
+| You asked and are waiting to hear | អ្នកបានសុំហើយ ហើយកំពុងរង់ចាំចម្លើយ |
+| Not asked yet | មិនទាន់បានសុំនៅឡើយ |
+| They gave before but have stopped | ពួកគេធ្លាប់ផ្ដល់ ប៉ុន្តែឥឡូវឈប់ហើយ |
+
+## 184. The verse of the day (Dec 2026)
+A slim strip at the top of My Home, a pop-up with the verse (in English, the ESV) and a wall where everyone can write an
+encouragement and react. "ខគម្ពីរប្រចាំថ្ងៃ" is the strip's label and the widget's title; "ព្រះគម្ពីរ" is the widget's one-word
+name under a small icon, so it must stay short.
+
+| English | Draft Khmer |
+|---|---|
+| Verse of the day | ខគម្ពីរប្រចាំថ្ងៃ |
+| Tap to read today’s verse | ចុចដើម្បីអានខគម្ពីរថ្ងៃនេះ |
+| Read it in the Bible app | អាននៅក្នុងកម្មវិធីព្រះគម្ពីរ |
+| Read it in the Bible app (ESV) | អាននៅក្នុងកម្មវិធីព្រះគម្ពីរ (ESV) |
+| Read {chapter} | អាន {chapter} |
+| Encouragements | ពាក្យលើកទឹកចិត្ត |
+| For everyone at YWAM GP to see | សម្រាប់ទាំងអស់គ្នានៅ YWAM GP មើល |
+| Write something that encourages everyone… | សរសេរអ្វីមួយដែលលើកទឹកចិត្តទាំងអស់គ្នា… |
+| Nobody has written yet today. Be the first to encourage everyone. | ថ្ងៃនេះមិនទាន់មាននរណាសរសេរនៅឡើយ។ សូមធ្វើជាអ្នកដំបូងដែលលើកទឹកចិត្តទាំងអស់គ្នា។ |
+| Write something first | សូមសរសេរអ្វីមួយសិន |
+| That’s five for today — thank you! | ថ្ងៃនេះគ្រប់ប្រាំហើយ — អរគុណ! |
+| Take this down? | ដកវាចេញ? |
+| Bible | ព្រះគម្ពីរ |
+
+## 185. The Bible: reading plans (teams/37-bible.js, Dec 2026)
+The Bible page: the day streak, each plan's day, ticking each part as it is read, own-pace reading. The themed plans' names, descriptions and daily thoughts are in public/bible-plans.js (scripts/bible/themes.json, `km` and the second line of each note) — Claude's drafts, please check them too. Book names are the Khmer Standard Version's, as in Learn Khmer.
+
+- `{n} day in a row` → {n} ថ្ងៃជាប់ៗគ្នា
+- `{n} days in a row` → {n} ថ្ងៃជាប់ៗគ្នា
+- `Read at your own pace` → អានតាមល្បឿនរបស់អ្នក
+- `{n} of {m} chapters` → {n} ក្នុងចំណោម {m} ជំពូក
+- `Next: {ref}` → បន្ទាប់៖ {ref}
+- `Tick off chapters` → គូសធីកជំពូកដែលបានអាន
+- `Pick a plan to read along each day — the whole Bible in a year, your own pace, or a short themed plan.` → ជ្រើសរើសផែនការមួយដើម្បីអានរៀងរាល់ថ្ងៃ — ព្រះគម្ពីរទាំងមូលក្នុងមួយឆ្នាំ តាមល្បឿនរបស់អ្នក ឬផែនការខ្លីតាមប្រធានបទ។
+- `Choose a plan` → ជ្រើសរើសផែនការ
+- `Day {d} of {n}` → ថ្ងៃទី {d} ក្នុងចំណោម {n}
+- `You finished this plan!` → អ្នកបានបញ្ចប់ផែនការនេះហើយ!
+- `Your first reading will be here on the day it starts.` → ការអានដំបូងរបស់អ្នកនឹងមាននៅទីនេះ នៅថ្ងៃដែលវាចាប់ផ្តើម។
+- `Today’s reading is done` → ការអានថ្ងៃនេះរួចរាល់ហើយ
+- `{n} days behind — catch up from Day {d}` → យឺត {n} ថ្ងៃ — អានតាមឲ្យទាន់ពីថ្ងៃទី {d}
+- `You’re on it` → អ្នកកំពុងអាន
+- `The themed plans and their thoughts were written for YWAM GP. The year plan puts the chapters in the order things happened: Job beside Genesis, the psalms beside David’s life, the prophets beside the kings, Paul’s letters beside Acts.` → ផែនការតាមប្រធានបទ និងគំនិតរបស់វាត្រូវបានសរសេរសម្រាប់ YWAM GP។ ផែនការប្រចាំឆ្នាំដាក់ជំពូកតាមលំដាប់ដែលហេតុការណ៍បានកើតឡើង៖ យ៉ូបនៅជាមួយលោកុប្បត្តិ ទំនុកតម្កើងនៅជាមួយជីវិតរបស់ដាវីឌ ហោរានៅជាមួយស្ដេច និងសំបុត្ររបស់ប៉ុលនៅជាមួយកិច្ចការ។
+- `{n} days read` → បានអាន {n} ថ្ងៃ
+- `Start on 1 January {year}` → ចាប់ផ្តើមនៅថ្ងៃទី ១ មករា {year}
+- `Read with everyone — Day {d} today` → អានជាមួយគ្នា — ថ្ងៃនេះជាថ្ងៃទី {d}
+- `Start today from Day 1` → ចាប់ផ្តើមថ្ងៃនេះពីថ្ងៃទី ១
+- `Start today` → ចាប់ផ្តើមថ្ងៃនេះ
+- `Stop this plan` → បញ្ឈប់ផែនការនេះ
+- `Read in any order, and tick each chapter as you go.` → អានតាមលំដាប់ណាក៏បាន ហើយគូសធីកជំពូកនីមួយៗពេលអានរួច។
+- `Read a chapter` → អានមួយជំពូក
+- `Day {d}` → ថ្ងៃទី {d}
+- `Read it in the Bible app, then come back and tick it.` → អាននៅក្នុងកម្មវិធីព្រះគម្ពីរ រួចត្រឡប់មកគូសធីកវិញ។
+- `Open in the Bible app` → បើកក្នុងកម្មវិធីព្រះគម្ពីរ
+- `Stop this plan? What you have read stays ticked if you start it again.` → បញ្ឈប់ផែនការនេះមែនទេ? អ្វីដែលអ្នកបានអាននៅតែត្រូវបានគូសធីក ប្រសិនបើអ្នកចាប់ផ្តើមវាម្តងទៀត។
+- `Start this plan first` → សូមចាប់ផ្តើមផែនការនេះជាមុនសិន
+## 186. SR Ministries: each school, quarter by quarter (teams/38-srmin.js, Dec 2026)
+Sry Noi, LTN and Ponlork School's page: a dashboard of the year, entering a quarter (students by age group, boys and girls, staff, volunteers, salvations, healings), and their schools and age groups. The age groups are their own and can be renamed; the five to start with are at the end.
+
+| English | Khmer (draft) |
+|---|---|
+| Enter a quarter | បញ្ចូលត្រីមាស |
+| Schools & ages | សាលា និងអាយុ |
+| Couldn’t load the schools. | មិនអាចផ្ទុកសាលាបានទេ។ |
+| First, your schools | ជាដំបូង សាលារបស់អ្នក |
+| Add each school you run, then enter each quarter’s numbers: students by age group, boys and girls, your team, salvations and healings. | បន្ថែមសាលានីមួយៗដែលអ្នកដំណើរការ រួចបញ្ចូលតួលេខរបស់ត្រីមាសនីមួយៗ៖ សិស្សតាមក្រុមអាយុ ប្រុស និងស្រី ក្រុមការងាររបស់អ្នក ការសង្គ្រោះ និងការប្រោសឲ្យជា។ |
+| Add our schools | បន្ថែមសាលារបស់យើង |
+| Nothing entered for {year} yet. | មិនទាន់មានអ្វីបញ្ចូលសម្រាប់ឆ្នាំ {year} នៅឡើយ។ |
+| From the one quarter entered so far | ពីត្រីមាសតែមួយដែលបានបញ្ចូលរហូតមកដល់ពេលនេះ |
+| Averages over the {n} quarters entered | មធ្យមភាគនៃត្រីមាស {n} ដែលបានបញ្ចូល |
+| Students on average | សិស្សជាមធ្យម |
+| {b} boys · {g} girls | ប្រុស {b} · ស្រី {g} |
+| Schools running | សាលាកំពុងដំណើរការ |
+| Staff on average | បុគ្គលិកជាមធ្យម |
+| Volunteers on average | អ្នកស្ម័គ្រចិត្តជាមធ្យម |
+| Q{n} | ត្រីមាសទី {n} |
+| students | សិស្ស |
+| {n} schools | សាលា {n} |
+| Not entered | មិនទាន់បញ្ចូល |
+| Each school | សាលានីមួយៗ |
+| Average | មធ្យម |
+| By age group | តាមក្រុមអាយុ |
+| The year (average) | ឆ្នាំ (មធ្យម) |
+| Boys | ប្រុស |
+| Girls | ស្រី |
+| Copy last quarter’s students | ចម្លងសិស្សពីត្រីមាសមុន |
+| Age group | ក្រុមអាយុ |
+| Our team and what God did | ក្រុមរបស់យើង និងអ្វីដែលព្រះបានធ្វើ |
+| Anything to remember about this quarter | អ្វីដែលត្រូវចងចាំអំពីត្រីមាសនេះ |
+| Save this quarter | រក្សាទុកត្រីមាសនេះ |
+| Clear this quarter | សម្អាតត្រីមាសនេះ |
+| Q{q} {year}: {from} – {to} | ត្រីមាសទី {q} ឆ្នាំ {year}៖ {from} – {to} |
+| {n} students in {s} schools · {b} boys · {g} girls | សិស្ស {n} នាក់ក្នុងសាលា {s} · ប្រុស {b} · ស្រី {g} |
+| Our schools | សាលារបស់យើង |
+| Not running any more | លែងដំណើរការហើយ |
+| No schools yet. | មិនទាន់មានសាលានៅឡើយ។ |
+| Add a school | បន្ថែមសាលា |
+| Age groups | ក្រុមអាយុ |
+| Your own groups, in the order you want them. Students are counted boys and girls in each. | ក្រុមផ្ទាល់ខ្លួនរបស់អ្នក តាមលំដាប់ដែលអ្នកចង់បាន។ សិស្សត្រូវបានរាប់ប្រុស និងស្រីក្នុងក្រុមនីមួយៗ។ |
+| Take off | ដកចេញ |
+| Add an age group | បន្ថែមក្រុមអាយុ |
+| Save the age groups | រក្សាទុកក្រុមអាយុ |
+| Change the age groups | ផ្លាស់ប្តូរក្រុមអាយុ |
+| School name | ឈ្មោះសាលា |
+| Where it is (optional) | ទីតាំង (ស្រេចចិត្ត) |
+| A village, an area… | ភូមិ តំបន់… |
+| These age groups have numbers in them, so they can’t be taken off: {list} | ក្រុមអាយុទាំងនេះមានតួលេខនៅក្នុង ដូច្នេះមិនអាចដកចេញបានទេ៖ {list} |
+| This school has numbers entered, so it can’t be removed. Mark it as not running instead. | សាលានេះមានតួលេខបានបញ្ចូលហើយ ដូច្នេះមិនអាចលុបបានទេ។ សូមសម្គាល់ថាលែងដំណើរការជំនួសវិញ។ |
+| Give the school a name. | សូមដាក់ឈ្មោះឲ្យសាលា។ |
+| Copied — change anything that moved | បានចម្លង — សូមកែអ្វីដែលបានផ្លាស់ប្តូរ |
+| Q{q} {year} saved | បានរក្សាទុកត្រីមាសទី {q} ឆ្នាំ {year} |
+| Clear this quarter’s numbers? | សម្អាតតួលេខរបស់ត្រីមាសនេះមែនទេ? |
+| Remove this school? | លុបសាលានេះមែនទេ? |
+| Age groups saved | បានរក្សាទុកក្រុមអាយុ |
+| Under 6 | ក្រោម ៦ ឆ្នាំ |
+| 6–11 | ៦–១១ ឆ្នាំ |
+| 12–14 | ១២–១៤ ឆ្នាំ |
+| 15–18 | ១៥–១៨ ឆ្នាំ |
+| 19 and over | ១៩ ឆ្នាំឡើងទៅ |
+
+## 187. Jobs and the year's plan (Dec 2026)
+☰ → Jobs & your plan (teams/39-jobs.js): every staff member picks a 1st and 2nd choice of job for each quarter of
+the year, answers EOS's three questions for each first choice and commits with their name; Campus Leadership see
+everyone's plans and "who fits where". **Check first** the rules (they say a staff member without a job will be asked
+to leave, and that half-hearted work may mean an improvement plan) and the commitment. The Colossians 3:23 line is
+Claude's own rendering, not a published Khmer Bible — swap in the Khmer Standard Version if wanted. "of {n} handed in"
+follows a number on a tile. The job descriptions themselves (public/jobs.js, from Uriah's document) carry their own
+draft Khmer beside the English, also unreviewed: "campus" there is មូលដ្ឋាន, "department director" នាយកនាយកដ្ឋាន.
+
+| English | Draft Khmer |
+|---|---|
+| Strong fit | ស័ក្តិសមខ្លាំង |
+| Good fit | ស័ក្តិសមល្អ |
+| Possible fit | អាចស័ក្តិសម |
+| Gift | អំណោយទាន |
+| Style | របៀបធ្វើការ |
+| Could not load your plan — check your connection and try again. | មិនអាចបើកផែនការរបស់អ្នកបានទេ — សូមពិនិត្យអ៊ីនធឺណិត ហើយសាកម្តងទៀត។ |
+| Pick your first choice for Q{n}. | សូមជ្រើសជម្រើសទីមួយរបស់អ្នកសម្រាប់ Q{n}។ |
+| Answer the three questions for Q{n}. | សូមឆ្លើយសំណួរទាំងបីសម្រាប់ Q{n}។ |
+| Say what you would pioneer in Q{n}. | សូមប្រាប់ថាអ្នកចង់ត្រួសត្រាយអ្វីក្នុង Q{n}។ |
+| Tick the commitment and type your full name. | សូមគូសធីកការប្តេជ្ញា ហើយវាយឈ្មោះពេញរបស់អ្នក។ |
+| Could not load the plans — check your connection and try again. | មិនអាចបើកផែនការបានទេ — សូមពិនិត្យអ៊ីនធឺណិត ហើយសាកម្តងទៀត។ |
+| Jobs & your plan | ការងារ និងផែនការរបស់អ្នក |
+| My {year} plan | ផែនការឆ្នាំ {year} របស់ខ្ញុំ |
+| Job descriptions | ការពិពណ៌នាការងារ |
+| Everyone’s plans | ផែនការរបស់គ្រប់គ្នា |
+| Who fits where | អ្នកណាសមនឹងកន្លែងណា |
+| Commit | ប្តេជ្ញា |
+| Pick a focus for every quarter of the year — your first and your second choice. | សូមជ្រើសការងារដែលអ្នកចង់ផ្តោតសម្រាប់គ្រប់ត្រីមាសក្នុងឆ្នាំ — ជម្រើសទីមួយ និងទីពីររបស់អ្នក។ |
+| Whatever you are placed in, do it fully and joyfully, as worship to the Lord. | មិនថាគេដាក់អ្នកឲ្យធ្វើអ្វីទេ សូមធ្វើវាឲ្យអស់ពីចិត្ត និងដោយអំណរ ជាការថ្វាយបង្គំដល់ព្រះអម្ចាស់។ |
+| If no job here fits you, pioneer something new and tell us what it is — or talk with us about serving at another YWAM base. | បើគ្មានការងារណានៅទីនេះសមនឹងអ្នកទេ សូមត្រួសត្រាយអ្វីថ្មី ហើយប្រាប់យើងថាវាជាអ្វី — ឬពិភាក្សាជាមួយយើងអំពីការទៅបម្រើនៅមូលដ្ឋាន YWAM ផ្សេង។ |
+| Nobody will come looking for you to ask if you have a job. Staying on the base without one, or keeping out of sight of leadership, means you will be asked to leave the base. | គ្មាននរណាដើររកអ្នកដើម្បីសួរថាអ្នកមានការងារធ្វើឬអត់ទេ។ ការនៅក្នុងមូលដ្ឋានដោយគ្មានការងារ ឬការគេចមិនឲ្យថ្នាក់ដឹកនាំឃើញ មានន័យថាអ្នកនឹងត្រូវបានស្នើឲ្យចាកចេញពីមូលដ្ឋាន។ |
+| Doing your job half-heartedly because it was not your first choice is not OK either. We will talk with you, and it may mean an improvement plan. | ការធ្វើការងារមិនអស់ពីចិត្ត ដោយសារវាមិនមែនជាជម្រើសទីមួយរបស់អ្នក ក៏មិនត្រឹមត្រូវដែរ។ យើងនឹងនិយាយជាមួយអ្នក ហើយអាចនឹងមានផែនការកែលម្អ។ |
+| Your {year} plan | ផែនការឆ្នាំ {year} របស់អ្នក |
+| Every year many of us don’t know what we will be doing the next year. So before the year starts, every staff member looks at every job on the base and picks a first and second choice for each quarter. Leadership then puts the year together — and you will know your focus for each quarter. | រៀងរាល់ឆ្នាំ យើងជាច្រើននាក់មិនដឹងថាឆ្នាំក្រោយខ្លួននឹងធ្វើអ្វីទេ។ ដូច្នេះ មុនឆ្នាំថ្មីចាប់ផ្តើម បុគ្គលិកគ្រប់រូបមើលការងារទាំងអស់ក្នុងមូលដ្ឋាន ហើយជ្រើសជម្រើសទីមួយ និងទីពីរសម្រាប់ត្រីមាសនីមួយៗ។ បន្ទាប់មក ថ្នាក់ដឹកនាំរៀបចំផែនការពេញមួយឆ្នាំ — ហើយអ្នកនឹងដឹងថាត្រីមាសនីមួយៗអ្នកផ្តោតលើអ្វី។ |
+| “Whatever you do, work at it with all your heart, as working for the Lord.” | “ការអ្វីក៏ដោយដែលអ្នករាល់គ្នាធ្វើ ចូរធ្វើឲ្យអស់ពីចិត្ត ដូចជាធ្វើថ្វាយព្រះអម្ចាស់។” |
+| Colossians 3:23 | កូឡុស ៣:២៣ |
+| What we ask of every staff member | អ្វីដែលយើងសុំពីបុគ្គលិកគ្រប់រូប |
+| Three questions for each first choice | សំណួរបីសម្រាប់ជម្រើសទីមួយនីមួយៗ |
+| From EOS’s People Analyzer: the right person in the right seat gets it, wants it, and has the capacity to do it. | ពី People Analyzer របស់ EOS៖ មនុស្សត្រឹមត្រូវនៅកន្លែងត្រឹមត្រូវ គឺយល់ពីការងារនោះ ចង់ធ្វើវា និងមានលទ្ធភាពធ្វើវា។ |
+| Roles that fit how God made you | តួនាទីដែលសមនឹងរបៀបដែលព្រះបានបង្កើតអ្នក |
+| Take the Personality, Strengths and Fivefold gifts tests to see which roles fit you best. | សូមធ្វើតេស្តបុគ្គលិកលក្ខណៈ ចំណុចខ្លាំង និងអំណោយទានប្រាំយ៉ាង ដើម្បីមើលថាតួនាទីណាសមនឹងអ្នកជាងគេ។ |
+| From the tests you have taken. A guide for the conversation — not the answer. | ពីតេស្តដែលអ្នកបានធ្វើ។ ជាមគ្គុទេសក៍សម្រាប់ការពិភាក្សា — មិនមែនជាចម្លើយទេ។ |
+| Take all three tests for a clearer picture. | សូមធ្វើតេស្តទាំងបី ដើម្បីឃើញកាន់តែច្បាស់។ |
+| Carry on with my plan | បន្តផែនការរបស់ខ្ញុំ |
+| Start my plan | ចាប់ផ្តើមផែនការរបស់ខ្ញុំ |
+| What would you pioneer, and why? | តើអ្នកចង់ត្រួសត្រាយអ្វី ហើយហេតុអ្វី? |
+| Which base, or what are you thinking? | មូលដ្ឋានណា ឬអ្នកកំពុងគិតយ៉ាងណា? |
+| Which school? | សាលាណា? |
+| When, and for how long? | ពេលណា និងរយៈពេលប៉ុន្មាន? |
+| Anything to add? | មានអ្វីចង់បន្ថែមទេ? |
+| Same as the quarter before | ដូចត្រីមាសមុន |
+| My first choice | ជម្រើសទីមួយរបស់ខ្ញុំ |
+| My second choice | ជម្រើសទីពីររបស់ខ្ញុំ |
+| About {job} | អំពី {job} |
+| That’s worth talking about. Tell your department director before the plan is final — it may be a sign this isn’t your seat, or that you need help to grow into it. | រឿងនេះគួរតែពិភាក្សាគ្នា។ សូមប្រាប់នាយកនាយកដ្ឋានរបស់អ្នក មុនពេលផែនការចប់សព្វគ្រប់ — វាអាចជាសញ្ញាថានេះមិនមែនជាកន្លែងរបស់អ្នក ឬថាអ្នកត្រូវការជំនួយដើម្បីរីកចម្រើនក្នុងតួនាទីនេះ។ |
+| Read the job description | អានការពិពណ៌នាការងារ |
+| 1st choice | ជម្រើសទី១ |
+| 2nd choice | ជម្រើសទី២ |
+| Anything leadership should know? (optional) | មានអ្វីដែលថ្នាក់ដឹកនាំគួរដឹងទេ? (មិនចាំបាច់) |
+| Whatever role I am placed in each quarter of {year}, I will do it fully and joyfully, as worship to the Lord. If I don’t have a role, I will pioneer one or talk with leadership about serving at another YWAM base. | មិនថាខ្ញុំត្រូវបានដាក់ក្នុងតួនាទីអ្វីក្នុងត្រីមាសនីមួយៗនៃឆ្នាំ {year} ទេ ខ្ញុំនឹងធ្វើវាឲ្យអស់ពីចិត្ត និងដោយអំណរ ជាការថ្វាយបង្គំដល់ព្រះអម្ចាស់។ បើខ្ញុំគ្មានតួនាទីទេ ខ្ញុំនឹងត្រួសត្រាយតួនាទីមួយ ឬពិភាក្សាជាមួយថ្នាក់ដឹកនាំអំពីការទៅបម្រើនៅមូលដ្ឋាន YWAM ផ្សេង។ |
+| Type your full name | វាយឈ្មោះពេញរបស់អ្នក |
+| Hand in my plan | ដាក់ជូនផែនការរបស់ខ្ញុំ |
+| Your {year} plan is in | ផែនការឆ្នាំ {year} របស់អ្នកបានដាក់ជូនហើយ |
+| Handed in by {name}{when}. | ដាក់ជូនដោយ {name}{when}។ |
+| Leadership will put the year together and tell you your focus for each quarter. Whatever it is, do it fully and joyfully. | ថ្នាក់ដឹកនាំនឹងរៀបចំផែនការពេញមួយឆ្នាំ ហើយប្រាប់អ្នកថាត្រីមាសនីមួយៗអ្នកផ្តោតលើអ្វី។ មិនថាវាជាអ្វីទេ សូមធ្វើវាឲ្យអស់ពីចិត្ត និងដោយអំណរ។ |
+| Change my plan | កែផែនការរបស់ខ្ញុំ |
+| No job description written for this yet. | មិនទាន់មានការពិពណ៌នាការងារសម្រាប់តួនាទីនេះទេ។ |
+| Draft — this one isn’t in the leadership document yet. Check it with your director. | សេចក្តីព្រាង — តួនាទីនេះមិនទាន់មានក្នុងឯកសាររបស់ថ្នាក់ដឹកនាំទេ។ សូមពិនិត្យជាមួយនាយករបស់អ្នក។ |
+| Purpose | គោលបំណង |
+| Ministries overseen | កិច្ចការបម្រើដែលមើលការខុសត្រូវ |
+| Key responsibilities | ការទទួលខុសត្រូវសំខាន់ៗ |
+| Shared by both campus directors | រួមគ្នាសម្រាប់នាយកមូលដ្ឋានទាំងពីរ |
+| Expected of every department director | អ្វីដែលរំពឹងពីនាយកនាយកដ្ឋានគ្រប់រូប |
+| Expected of every ministry leader | អ្វីដែលរំពឹងពីអ្នកដឹកនាំកិច្ចការបម្រើគ្រប់រូប |
+| Measures of success | រង្វាស់នៃភាពជោគជ័យ |
+| The ideal fit | អ្នកដែលសមបំផុត |
+| Fivefold gift | អំណោយទានប្រាំយ៉ាង |
+| Working style | របៀបធ្វើការ |
+| Key strengths | ចំណុចខ្លាំងសំខាន់ៗ |
+| All jobs | ការងារទាំងអស់ |
+| Every job on our campus, from the leadership’s job descriptions. Tap one to read it. | ការងារទាំងអស់ក្នុងមូលដ្ឋានរបស់យើង ពីការពិពណ៌នាការងាររបស់ថ្នាក់ដឹកនាំ។ ចុចលើមួយដើម្បីអាន។ |
+| Who fits this best | អ្នកណាសមនឹងតួនាទីនេះជាងគេ |
+| Nobody on the campus has shared their tests yet. | មិនទាន់មាននរណាក្នុងមូលដ្ឋានចែករំលែកតេស្តរបស់ខ្លួនទេ។ |
+| From the Personality, Strengths and Fivefold gifts results each person shares with the team. A guide for conversations — the people you know, and what they want, matter more. | ពីលទ្ធផលតេស្តបុគ្គលិកលក្ខណៈ ចំណុចខ្លាំង និងអំណោយទានប្រាំយ៉ាង ដែលម្នាក់ៗចែករំលែកជាមួយក្រុម។ ជាមគ្គុទេសក៍សម្រាប់ការពិភាក្សា — មនុស្សដែលអ្នកស្គាល់ និងអ្វីដែលពួកគេចង់ធ្វើ សំខាន់ជាង។ |
+| By person | តាមមនុស្ស |
+| By role | តាមតួនាទី |
+| {n} of 3 tests | តេស្ត {n} នៃ ៣ |
+| {n} haven’t shared any tests yet | {n} នាក់មិនទាន់ចែករំលែកតេស្តណាទេ |
+| of {n} handed in | នៃ {n} បានដាក់ជូន |
+| started, not handed in | បានចាប់ផ្តើម មិនទាន់ដាក់ជូន |
+| not started | មិនទាន់ចាប់ផ្តើម |
+| Not handed in yet · {n} | មិនទាន់ដាក់ជូន · {n} |
+| Job | ការងារ |
+| No picks for this quarter yet. | មិនទាន់មានជម្រើសសម្រាប់ត្រីមាសនេះទេ។ |
+| Nobody’s first choice | គ្មាននរណាជ្រើសជាទីមួយ |
+| Worth a conversation | គួរពិភាក្សាគ្នា |
+| Their first choice, with a No or a Not sure on one of the three questions. | ជម្រើសទីមួយរបស់ពួកគេ ដែលមានចម្លើយ ទេ ឬ មិនប្រាកដ លើសំណួរណាមួយក្នុងចំណោមសំណួរទាំងបី។ |
+| Make your {year} plan: your first and second choice for each quarter | ធ្វើផែនការឆ្នាំ {year} របស់អ្នក៖ ជម្រើសទីមួយ និងទីពីររបស់អ្នកសម្រាប់ត្រីមាសនីមួយៗ |
+| Pioneer something new | ត្រួសត្រាយអ្វីថ្មី |
+| Do a school as a student | ចូលរៀនសាលាមួយជាសិស្ស |
+| Home assignment or time away (agreed with leadership) | ទៅស្រុកកំណើត ឬសម្រាកពីការងារ (បានព្រមព្រៀងជាមួយថ្នាក់ដឹកនាំ) |
+| Serve at another YWAM base | បម្រើនៅមូលដ្ឋាន YWAM ផ្សេង |
+| I understand this role and what it really takes. | ខ្ញុំយល់ពីតួនាទីនេះ និងអ្វីដែលវាទាមទារពិតប្រាកដ។ |
+| I truly want to do this — not just fill a gap. | ខ្ញុំពិតជាចង់ធ្វើវា — មិនមែនគ្រាន់តែបំពេញចន្លោះទេ។ |
+| I have the time, the skills and the strength for it. | ខ្ញុំមានពេលវេលា ជំនាញ និងកម្លាំងសម្រាប់វា។ |
+| Do I get it? | តើខ្ញុំយល់ពីវាទេ? |
+| Do I want it? | តើខ្ញុំចង់ធ្វើវាទេ? |
+| Do I have the capacity? | តើខ្ញុំមានលទ្ធភាពទេ? |
+| Not sure | មិនប្រាកដ |
+| January – March | មករា – មីនា |
+| April – June | មេសា – មិថុនា |
+| July – September | កក្កដា – កញ្ញា |
+| October – December | តុលា – ធ្នូ |
+| Handed in — see or change it | បានដាក់ជូនហើយ — មើល ឬកែ |
+| Your first and second choice of job for each quarter | ជម្រើសការងារទីមួយ និងទីពីររបស់អ្នកសម្រាប់ត្រីមាសនីមួយៗ |

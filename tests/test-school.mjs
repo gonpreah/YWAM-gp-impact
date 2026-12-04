@@ -5,6 +5,8 @@
    on the roster or getData, and YDC's numbers counting themselves without touching a typed one.
    Every name here is made up. */
 import { REPO, tmpDir } from './env.mjs';
+import { pinNodeClock } from './clock.mjs';
+pinNodeClock('2026-11-20T10:00:00+07:00');   // one fixed scenario: its fixtures assume a day well inside a year (Q4) — not 28 Dec – 3 Jan
 import fs from 'node:fs';
 import crypto from 'node:crypto';
 

@@ -13,6 +13,7 @@
    is the team's. HangPopok as the till: the day's totals typed in count the
    same way. The Tuesday meeting is Campus Leadership's; the money ahead is
    the leadership code's alone, and fails closed. */
+import { weekYearOf, weekOf } from './clock.mjs';
 import { tmpDir } from './env.mjs';
 import { REPO } from './env.mjs';
 import fs from 'node:fs';
@@ -69,8 +70,7 @@ async function call(fn, args) {
 const entries = () => JSON.parse(mem.get('entries') || '[]');
 const entry = (ministry, metric, wk) => entries().find((r) => r.ministry === ministry && r.metric === metric && Number(r.week) === wk);
 const today = new Date().toISOString().slice(0, 10);
-function isoWeek(dateStr) { const d = new Date(dateStr + 'T00:00:00'); const y = d.getFullYear(); const jan1 = new Date(y, 0, 1);
-  const monW1 = new Date(y, 0, 1 - ((jan1.getDay() + 6) % 7)); return Math.max(1, Math.min(52, Math.floor((d - monW1) / (7 * 86400000)) + 1)); }
+function isoWeek(dateStr) { return weekOf(new Date(dateStr + 'T00:00:00')); }   // the app's week (clock.mjs): 28–31 Dec are next year's week 1
 const WK = isoWeek(today);
 
 console.log('=== Campus Leadership: My week ===');
@@ -105,7 +105,7 @@ r = await call('leadLogDelete', ['dl', '1234', (await call('leadWeek', ['cd', '1
 ok('nobody can delete someone else’s record', !r.ok && r.err === 'not_found');
 
 // a typed number survives the tool clearing its own
-const typed = entries(); typed.push({ campus: 'siemreap', dept: 'Campus Leadership', ministry: 'Community Service', metric: 'Teachings Prepped', week: WK, year: new Date().getUTCFullYear(), value: 4, by: 'st_dl' });
+const typed = entries(); typed.push({ campus: 'siemreap', dept: 'Campus Leadership', ministry: 'Community Service', metric: 'Teachings Prepped', week: WK, year: weekYearOf(new Date()), value: 4, by: 'st_dl' });
 mem.set('entries', JSON.stringify(typed));
 const dlLog = (await call('leadWeek', ['dl', '1234', WK])).log;
 await call('leadLogDelete', ['dl', '1234', dlLog[0].id]);
@@ -234,8 +234,8 @@ ok('emptying a Tuesday takes it off', r.ok && !r.tues.some((x) => x.date === tue
 
 console.log('\n=== Campus Leadership: the money ahead (leadership code only) ===');
 mem.set('entries', JSON.stringify(entries().concat([
-  { campus: 'siemreap', dept: 'Campus Leadership', ministry: 'Campus Director', metric: 'Base Finances ($)', week: Math.max(1, WK - 2), year: new Date().getFullYear(), value: 12000, updated: '', by: 'x' },
-  { campus: 'siemreap', dept: 'Campus Leadership', ministry: 'Campus Director', metric: 'Base Finances ($)', week: Math.max(1, WK - 1), year: new Date().getFullYear(), value: 11500, updated: '', by: 'x' }])));
+  { campus: 'siemreap', dept: 'Campus Leadership', ministry: 'Campus Director', metric: 'Base Finances ($)', week: Math.max(1, WK - 2), year: weekYearOf(new Date()), value: 12000, updated: '', by: 'x' },
+  { campus: 'siemreap', dept: 'Campus Leadership', ministry: 'Campus Director', metric: 'Base Finances ($)', week: Math.max(1, WK - 1), year: weekYearOf(new Date()), value: 11500, updated: '', by: 'x' }])));
 r = await call('finProjGet', ['', 'siemreap']);
 ok('no code, no finances', !r.ok && r.err === 'not_leader' && !JSON.stringify(r).includes('11500'));
 r = await call('finProjGet', ['wrong', 'siemreap']);

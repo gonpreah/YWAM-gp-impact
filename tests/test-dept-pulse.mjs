@@ -8,6 +8,8 @@
    by Finance only, stored as it always was and shown with who entered it; and
    the Campus Director's quarterly scores saving to their own row. */
 import { REPO, PUBLIC, tmpDir } from './env.mjs';
+import { pinNodeClock } from './clock.mjs';
+pinNodeClock('2026-11-20T10:00:00+07:00');   // one fixed scenario: its fixtures assume a day well inside a year (Q4) — not 28 Dec – 3 Jan
 import fs from 'node:fs';
 import crypto from 'node:crypto';
 

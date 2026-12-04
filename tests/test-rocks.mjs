@@ -14,6 +14,10 @@
      5. the server's copy of how a metric adds up (modeOf_) matches taxonomy.js.
    Every name is made up. */
 import { REPO, tmpDir } from './env.mjs';
+import { pinNodeClock } from './clock.mjs';
+/* The fixtures are Q4 2026, the quarter the app moved to rocks in (ROCKS_START), with objectives written ahead for Q1
+   2027: run on a day in that quarter, or from 28 Dec 2026 on (week 1 of 2027) every check about "this quarter" fails. */
+pinNodeClock('2026-11-20T10:00:00+07:00');
 import fs from 'node:fs';
 import crypto from 'node:crypto';
 

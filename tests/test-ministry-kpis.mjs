@@ -9,6 +9,7 @@
    wrong twice: you do not add up students, and the daily roll-up owns any metric
    it touches, so the two writers would fight over the same weekly cell. This
    drives the real pages and captures what they send. */
+import { weekYearOf } from './clock.mjs';
 import { PUBLIC, CHROMIUM, SCORECARD_FIRST, ALL_NUMBERS } from './env.mjs';
 import { chromium, devices } from 'playwright';
 import http from 'node:http';
@@ -225,12 +226,12 @@ function ok(name, cond, extra) {
      map only when this year knows nothing earlier, and never a week that has
      not happened yet. */
   const rule = await p3.evaluate(wk => {
-    const map = { M: { year: new Date().getFullYear() - 1, week: 50, value: 1450 } };
+    const map = { M: { year: weekYearOf(new Date()) - 1, week: 50, value: 1450 } };
     return {
       thisYearWins: prevLevel_({ [wk - 1]: 99 }, wk, 'M', map),
       crossYear: prevLevel_({}, wk, 'M', map),
       nothing: prevLevel_({}, wk, 'M', {}),
-      notAhead: prevLevel_({}, 2, 'M', { M: { year: new Date().getFullYear(), week: 30, value: 5 } }),
+      notAhead: prevLevel_({}, 2, 'M', { M: { year: weekYearOf(new Date()), week: 30, value: 5 } }),
     };
   }, WK);
   ok('this year’s own earlier week beats the cross-year map',

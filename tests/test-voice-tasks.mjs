@@ -149,5 +149,42 @@ mem.voiceUse = { date: day(-1), n: { c1: 40 } };
 r = await call('voiceTasks', [...as('cora'), 'a new day']);
 ok('and a new day starts again', r.ok === true && mem.voiceUse.date === day(0) && mem.voiceUse.n.c1 === 1);
 
+console.log('=== the morning brain dump: today\'s focus and the day\'s plan ===');
+mem.voiceUse = {};
+let bdx = await call('getGpTasks', as('cora'));
+const inboxId = bdx.lists.find(L => L.scope === 'personal' && L.ownerId === 'c1').id;
+bdx = await call('saveGpTask', [...as('cora'), { listId: inboxId, title: 'Finish the budget', due: day(0) }]);
+const oldId = bdx.saved;
+await call('saveGpTask', [...as('kanha'), { listId: bdx.lists.find(L => L.scope === 'ministry').id, title: 'Kanha only thing' }]);
+C.reply = (req) => ({ note: '', reflect: 'A heavy week — well done for naming it.',
+  focus: ['O1', 'T2', 'T9', 'O1', 'T1', 'X3'],
+  plan: [{ time: '09:00', text: 'Staff meeting' }, { time: '25:00', text: 'Budget' }, { time: '', text: '' }],
+  tasks: [{ title: '', notes: '', due: '', time: '', list: '', people: [], steps: [] },
+    { title: 'Call the plumber', notes: '', due: day(1), time: '', list: '', people: [], steps: [] },
+    { title: 'Book the room', notes: '', due: '', time: '', list: '', people: ['P1'], steps: [] }] });
+r = await call('voiceTasks', [...as('cora'), 'heavy week, staff meeting at nine, finish the budget, call the plumber tomorrow']);
+const bdSent = C.calls[C.calls.length - 1].messages[0].content;
+ok('her open tasks go with it, coded', /<open>\nO1: Finish the budget \(due /.test(bdSent), bdSent.slice(0, 300));
+ok('…never someone else\'s', !/Kanha only thing/.test(bdSent));
+ok('the schema asks for focus, plan and reflect', JSON.stringify(C.calls[C.calls.length - 1].output_config.format.schema.required) === JSON.stringify(['tasks', 'note', 'focus', 'plan', 'reflect']));
+ok('focus: O1 → her task, T2 → the first KEPT task (an empty one is dropped), no repeats, unknown codes out, three at most',
+  r.ok && JSON.stringify(r.focus) === JSON.stringify([{ id: oldId }, { n: 0 }]), JSON.stringify(r.focus));
+ok('plan: a bad time cleared, an empty line dropped', JSON.stringify(r.plan) === JSON.stringify([{ time: '09:00', text: 'Staff meeting' }, { time: '', text: 'Budget' }]), JSON.stringify(r.plan));
+ok('the line said back comes too', r.reflect === 'A heavy week — well done for naming it.');
+ok('nothing is saved by asking', !(mem.staff.find(x => x.id === 'c1').dayPlan));
+
+r = await call('saveDayPlan', [...as('cora'), { focus: [oldId, 'nope', oldId], plan: [{ time: '09:00', text: 'Staff meeting' }], reflect: 'Hi' }]);
+ok('saveDayPlan keeps only her own tasks, once', r.ok && r.dayPlan && JSON.stringify(r.dayPlan.focus) === JSON.stringify([oldId]) && r.dayPlan.date === day(0), JSON.stringify(r.dayPlan));
+const kanhaTask = (await call('getGpTasks', as('kanha'))).tasks.find(x => x.title === 'Kanha only thing').id;
+r = await call('saveDayPlan', [...as('hana'), { focus: [kanhaTask], plan: [], reflect: '' }]);
+ok('a task in a list she can\'t see can\'t be her focus (and an empty day saves nothing)', r.ok && r.dayPlan === null && !mem.staff.find(x => x.id === 'h1').dayPlan);
+mem.staff.find(x => x.id === 'c1').dayPlan.date = day(-1);
+r = await call('getGpTasks', as('cora'));
+ok('yesterday\'s plan is not today\'s', r.ok && r.dayPlan === null);
+r = await call('saveDayPlan', [...as('cora'), null]);
+ok('Clear takes it off', r.ok && !('dayPlan' in mem.staff.find(x => x.id === 'c1')));
+r = await call('saveDayPlan', ['cora', '0000', { focus: [], plan: [{ text: 'x' }] }]);
+ok('needs her sign-in', r.ok === false);
+
 console.log('\n' + pass + ' passed, ' + fail + ' failed');
 process.exit(fail ? 1 : 0);

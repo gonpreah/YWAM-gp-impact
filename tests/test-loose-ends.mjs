@@ -6,6 +6,8 @@
    when each was last updated (until Nov 2026: objectives, marked when a
    ministry's numbers fed them — rocks have no numbers behind them, so that
    mark is gone). */
+import { weekYearOf, pinNodeClock } from './clock.mjs';
+pinNodeClock('2026-11-20T10:00:00+07:00');   // one fixed scenario: its fixtures assume a day well inside a year (Q4) — not 28 Dec – 3 Jan
 import { REPO, tmpDir } from './env.mjs';
 import fs from 'node:fs';
 import crypto from 'node:crypto';
@@ -31,7 +33,7 @@ const api = await import(TMP + '/api.js');
 const mem = blobs.__mem, writes = blobs.__writes;
 const mkHash = (pin, salt) => crypto.createHash('sha256').update(salt + ':' + String(pin), 'utf8').digest('hex');
 const withPin = (s) => ({ ...s, pinSalt: s.id, pinHash: mkHash('1234', s.id) });
-const Y = new Date().getUTCFullYear();
+const Y = weekYearOf(new Date());   // the week's year: 28–31 Dec are next year's week 1
 const TODAY = new Date(Date.now() + 7 * 3600 * 1000).toISOString().slice(0, 10);
 const Q = Math.floor((Number(TODAY.slice(5, 7)) - 1) / 3) + 1;
 mem.staff = [

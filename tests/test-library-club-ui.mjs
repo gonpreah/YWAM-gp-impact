@@ -160,14 +160,17 @@ const rec = (id) => mem.staff.find((s) => s.id === id);
   const { ctx, page } = await open('bo');
   ok('My Home has no Reading row any more (Nov 2026: this month’s book and recommendations come now and then as notes)', !(await page.$('#libHome')));
   /* the month's book on one day in LIB_NUDGE_EVERY, the person's own; a recommendation every day until read or cleared */
-  const nudge = await page.evaluate(() => { const on = notifItems_().map((i) => i.text); LIB_NUDGE_EVERY = 1; const every = notifItems_().map((i) => i.text); LIB_NUDGE_EVERY = 3; return { on, every, day: libNudgeDay_() }; });
+  /* Dec 2026 ("Can you stop the notifications"): the month's book is off by default; a teammate's recommendation stays */
+  const quiet = await page.evaluate(() => { LIB_NUDGE_EVERY = 1; const x = notifItems_().map((i) => i.text); LIB_NUDGE_EVERY = 3; return x; });
+  ok('by default the bell has no "this month’s book" note — only the recommendation a teammate sent', !quiet.some((x) => /This month’s book|Pick up where you left off/.test(x)) && quiet.some((x) => /Di Sok recommends a book to you: Grit/.test(x)), JSON.stringify(quiet));
+  const nudge = await page.evaluate(() => { GP_BELL_NUDGES = true; const on = notifItems_().map((i) => i.text); LIB_NUDGE_EVERY = 1; const every = notifItems_().map((i) => i.text); LIB_NUDGE_EVERY = 3; return { on, every, day: libNudgeDay_() }; });
   ok('the bell carries this month’s book as a note — on the person’s own days, not every day', nudge.every.some((x) => /This month’s book: Atomic Habits/.test(x)) && (nudge.day === nudge.on.some((x) => /This month’s book/.test(x))), JSON.stringify(nudge));
   ok('… and Di’s recommendation', nudge.every.some((x) => /Di Sok recommends a book to you: Grit/.test(x)));
   await page.evaluate(() => { LIB_NUDGE_EVERY = 1; S.bellOpen = true; renderNotifPanel(); });
   await page.waitForSelector('#notifRoot [data-libgo="atomic-habits"]');
   await page.click('#notifRoot [data-libgo="atomic-habits"]'); await page.waitForFunction(() => typeof GP_LIBRARY !== 'undefined'); await page.waitForTimeout(500);
   ok('Read it opens that book', await page.evaluate(() => S.view === 'library' && S.libBook === 'atomic-habits' && !S.bellOpen));
-  await page.evaluate(() => { LIB_NUDGE_EVERY = 3; });
+  await page.evaluate(() => { LIB_NUDGE_EVERY = 3; GP_BELL_NUDGES = false; });
   await page.click('#libBack'); await page.waitForTimeout(400);
   const recs = await page.$eval('#libRecs', (e) => e.innerText);
   ok('the Library shows it: Grit, from Di, with her note', /Grit/.test(recs) && /from Di Sok/.test(recs) && /Made me think of you/.test(recs));
