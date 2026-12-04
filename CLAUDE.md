@@ -1012,7 +1012,7 @@ topics."
   `S.rotaMine` → the bell (`rotaNotifItems_`, `[data-gorota]`).
 - **Later** (Uriah): an evangelism leader who carries Community Night and community outreach — today the rota already lets Evangelism
   in; when that person is named, making them Evangelism's leader is enough.
-- tests/test-rota.mjs (server and page). Khmer: docs/khmer-needed.md §181. sw.js SHELL v46.
+- tests/test-rota.mjs (server and page). Khmer: docs/khmer-needed.md §181. sw.js SHELL v47.
 
 ## Outreach Teams: schedules for the teams, and the ministries directory (teams/36-outreach.js, Dec 2026, Andrew)
 "For the teams … a tools/resources tab … ministries with contacts and ministry leaders with location and a description … we create
@@ -4561,6 +4561,55 @@ kind of evaluate that improvement, and … understand that if they don't improve
   many I lead — no names; `pips` is in BOOT_KEYS); the list loads when Mentorship or a plan opens and the glance says there is
   something (`pipNeedLoad_`), so an ordinary open is still one call.
 - tests/test-pip.mjs (server), tests/test-pip-ui.mjs. Khmer: docs/khmer-needed.md §165. sw.js SHELL v39.
+
+## Jobs and the year's plan (teams/39-jobs.js, public/jobs.js, Dec 2026, Uriah)
+"Every staff to look at all of the jobs available and to pick … their first, their second … for each quarter … whatever
+they pick, they need to do it joyfully … if there's nothing for them to do, they either have to pioneer some ministry …
+or go find another YWAM base … with EOS: do I get it, do I want it, do I have the capacity … and a function where
+Myers-Briggs, Strengths and APEST tell us what staff are suited for which roles."
+- **The job descriptions** are `public/jobs.js` (`GP_JOBS`, `gpJob(key)`), from Uriah's Google Doc "GonPreah Org Structure,
+  Job Descriptions and EOS System" (30 Nov 2026): the two Campus Directors (`Campus Leadership|Campus Director#international`
+  / `#national`), the four department directors (`Campus Leadership|<dept>`) and the ministry leaders, keyed 'Dept|Ministry'
+  as taxonomy.js names them; `GP_JOB_SHARED` (campus / director / leader — what every one of that kind carries) and
+  `GP_JOB_FIT_NOTE`. Each role's `fit` is the doc's "Ideal role profiles" row: `gifts` (APEST a/p/e/s/t), `mbti` letters
+  and three GP Strengths ids (the doc's strength words were placeholders "to be swapped for GP strengths test categories").
+  A ministry the doc doesn't describe (Worship, Intercession, Community Night, HR, Admin, the community schools, DBS / SMS /
+  BCS / SOMD) is `draft: true`, written for the app, and the page says so. The doc's "Local Outreach Leader" has no ministry
+  in the taxonomy and is left out. Every line is {en, km}; the Khmer is a draft (docs/khmer-needed.md §187). Loaded
+  `data-optional`; the page reaches it only through `jpJob_` / `jpFitNote_`.
+- **The page** (`S.view='jobs'`, `jobsHtml_`, ☰ → **Jobs & your plan**, a tile on Tests, `?view=jobs&tab=`): tabs (`S.jp.tab`)
+  plan · jobs, and for `jpLeadsC_()` (the boot's `jobPlan.leads`) all · fit.
+  - **My plan** (`jpPlanHtml_`, steps `S.jp.step` 0–5, `[data-jpstep]`): Start (`#jpIntro`: why, Colossians 3:23, the five
+    rules `#jpRules` — a staff member without a job, or hiding from leadership, is asked to leave; half-hearted work may mean
+    an improvement plan — EOS's three questions, and **Roles that fit how God made you** `#jpBest`); Q1–Q4 (`jpQuarterHtml_`:
+    `#jpA` / `#jpB` from `jpSeats_(campus)` — every taxonomy ministry, the director seats, the two Campus Director seats —
+    plus `JP_SPECIAL_C` pioneer / student / home assignment / another YWAM base with a note `#jpNote`; the three questions
+    `[data-jpgwc="get|want|cap … |yes|unsure|no"]` for a ministry picked first, a No / Not sure → `#jpTalk`; the job
+    description folded; `#jpSame`); Commit (`#jpSum`, `#jpWhy`, `#jpYes`, `#jpName`, `#jpSubmit`). Each Next saves a draft.
+    Handed in: `#jpDone` with Change my plan (`#jpEdit`).
+  - **Job descriptions** (`jpJobsHtml_`, `[data-jpjob]`, `#jpJob`): by department, each with its fit for me; a leader also
+    gets **Who fits this best** (`#jpWhoFits`).
+  - **Everyone's plans** (`jpAllHtml_`, `jobPlansAll`): tiles (handed in of N, started, not started), Not handed in
+    (`#jpNotIn`), a quarter at a time (`[data-jpallq]`): each job's 1st / 2nd picks with names (`[data-jpalljob]`), Nobody's
+    first choice (`#jpUnpicked`), the specials with their notes (`[data-jpspecial]`), **Worth a conversation** (`#jpFlags`:
+    a No / Not sure on a first choice), CSV (`#jpCsv`). Admins pick the campus (`[data-jpcampus]`).
+  - **Who fits where** (`jpFitHtml_`, `[data-jpfitmode]` person | role): each person's top three roles / each role's top
+    four people, and who has shared no tests (`#jpNoTests`).
+- **The fit** (`jpFit_(person, key)`, on the page — nothing stored): GP Strengths 50% (the role's three in their Top 5),
+  fivefold 30% (the role's gift as their first 1, second 0.7, third 0.3), working style 20% (the role's letters in their
+  type); only the tests a person has count, re-weighted. ≥70% Strong, ≥45% Good, else Possible. A person's own results come
+  from their profile; a teammate's only from the roster's shared ones (type, Top 5, top two gifts) — so someone who hides
+  their results isn't scored. Always shown as a guide, never the answer (`GP_JOB_FIT_NOTE`).
+- **Server** (api.js "The year's plan"): blob `jobPlans` (in BOOT_KEYS) = [{staffId, campus, year, q:{'1'..'4': {a, b, note,
+  gwc:{get, want, cap}}}, why, submitted:{at, name}|null, at, updated}]. `jpYear_()` = next year from October. `jobPlanGet`,
+  `jobPlanSave(user, pin, year, plan, submit, commit)` (`jpClean_`: picks only 'Dept|Ministry[#seat]' or JP_SPECIAL, a 2nd
+  equal to the 1st dropped; submit needs every quarter (`need_pick` + q), the three answers for a ministry first (`need_gwc`),
+  what to pioneer (`need_note`), the commitment ticked with a name (`need_commit`); handing in again replaces it),
+  `jobPlansAll(user, pin, campus, year)` (`jpLeads_` = Campus Leadership or HR / admins; only an admin may pass the other
+  campus; `people` = the campus's active, unarchived staff). The boot's `jobPlan` {year, started, submitted, leads}; the
+  bell (`jpNotifItems_`, `[data-gojobs]`, `bellOnly`: never the slide-down — fewer pop-ups) asks November to February until
+  it is in. Staff only (not students: ☰ shows it to staff). Nothing on the roster or a profile.
+- tests/test-job-plan.mjs (server), tests/test-job-plan-ui.mjs. Khmer §187. sw.js SHELL v46.
 
 ## Conventions / must-preserve
 - **Khmer-first.** Khmer is never smaller/lighter than English. All KPI/ministry/department
