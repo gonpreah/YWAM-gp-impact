@@ -126,7 +126,7 @@ const main = (page) => page.$eval('#main', (e) => e.innerText);
   const { ctx, page } = await open('ian');
   await page.evaluate(() => { S.view = 'ministry'; S.mmTab = 'ministry'; render(); }); await page.waitForTimeout(800);
   ok('the International Campus Director has a Fridays (staff development) tab', !!(await page.$('[data-lwtab="sdev"]')));
-  await page.click('[data-lwtab="sdev"]'); await page.waitForSelector('#rotaPage', { timeout: 8000 });
+  await page.click('[data-lwtab="sdev"]'); await page.waitForSelector('#rotaQTheme', { timeout: 8000 });
   let txt = await main(page);
   ok('… the quarter\'s Fridays, the theme, and who leads with the topic', /Character/.test(await page.$eval('#rotaQTheme', (e) => e.value)) && /Nara National/.test(txt) && /Leading from rest/.test(txt));
   await page.click('[data-rotaopen="' + addD(fri, 7) + '"]').catch(() => {}); await page.waitForTimeout(300);
