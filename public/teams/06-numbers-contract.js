@@ -833,14 +833,14 @@ function mmTabsHtml_(tabs, cur, extraClass){
 }
 var MM_SHELL_KEYS=['orsched','ordir','socials','mmtools','mmplan','mmtoday','kfin','numbers','sched','tasks','okr','teams','dtsdash','dtsdb','dtsfin','sctoday','scstu','sctest','scpay','scdash','icwed','icfast','icreq','icdash','wsweek','wsrota','wsteam','wssongs','wsdash'];
 MM_SHELL_KEYS.push('whplans','whsongs','whreview','whsignup');
-MM_SHELL_KEYS.push('srqdash','srqin','srqset');   // SR Ministries' quarter book (teams/38-srmin.js)   // Worship Hub's pages as My Ministry's tabs (teams/35-worshiphub.js)
+MM_SHELL_KEYS.push('srqdash','srqin','srqset','mbook');   // SR Ministries' quarter book (teams/38-srmin.js)   // Worship Hub's pages as My Ministry's tabs (teams/35-worshiphub.js)
 function mmTabsFor_(sel, mine, schedH){
   var out=[];
   if(sel.dept==='Community Service' && sel.min==='Cafe'){
     /* Dec 2026 (Andrew: "get rid of the week 49 numbers and inputting metrics things … clear tabs of the quarter and year …
        a cafe dashboard that shows the overview"): Today · Dashboard (a top tab, like Kitchen Finance) · Our tools — no
        Scorecard to type into: the tool fills every number, and the cups are typed once a week, on Friday */
-    out=[['today',t('Today'),'data-cafetab'],['cafedash',t('Dashboard'),'data-cafetab'],['till',t('Till'),'data-cafetab'],['rota',t('Rota'),'data-cafetab']].concat(S.cafe && S.cafe.canSetup ? [['setup',t('Set up'),'data-cafetab']] : []);
+    out=[['today',t('Today'),'data-cafetab'],['cafedash',t('Dashboard'),'data-cafetab']].concat(isMbookMin_(sel) ? [['mbook',t('By month')]] : [], [['till',t('Till'),'data-cafetab'],['rota',t('Rota'),'data-cafetab']]).concat(S.cafe && S.cafe.canSetup ? [['setup',t('Set up'),'data-cafetab']] : []);
   } else if(sel.dept==='Skills Training' && sel.min==='Finances' && finCanEditClient_()){
     out=[['fdash',t('Dashboard'),'data-fintab'],['fmins',t('Ministries'),'data-fintab'],['finput',t('Input'),'data-fintab']];   // the finance tool (public/finance.html, teams/09-finance.js fin2FrameHtml_)
   } else if(isTeamsMinistry_(sel.dept, sel.min)){
@@ -855,7 +855,7 @@ function mmTabsFor_(sel, mine, schedH){
     out=dtsTabs_();   // GPDTS: the school's home — every number counts itself, so no Numbers tab (teams/16-dts.js)
   } else if(isSchoolMinistry_(sel.dept, sel.min)){
     out=schTabs_(sel);   // the school tool (YDC; a community school keeps the shared Today and its Scorecard round it): roll, students, tests, payments — every number counts itself (teams/24-school.js)
-  } else out=[['mmtoday',t('Today')]].concat(isKitchenMin_(sel.dept, sel.min) ? [['kfin',t('Kitchen Finance')]] : [], [['numbers',t('Scorecard')]]);   // Culinary: Kitchen Finance, a tab of its own beside Today (teams/32-kitchen.js)   // Today first (teams/31-today.js), then the ministry's weekly numbers page (key still 'numbers')
+  } else out=[['mmtoday',t('Today')]].concat(isKitchenMin_(sel.dept, sel.min) ? [['kfin',t('Kitchen Finance')]] : [], isMbookMin_(sel) ? [['mbook',t('By month')]] : [], [['numbers',t('Scorecard')]]);   // By month: Train's numbers a month at a time (teams/39-mbook.js)   // Culinary: Kitchen Finance, a tab of its own beside Today (teams/32-kitchen.js)   // Today first (teams/31-today.js), then the ministry's weekly numbers page (key still 'numbers')
   if(schedH && !isTeamsMinistry_(sel.dept, sel.min)) out.push(['sched',t('Schedule')]);
   if(isSocMinistry_(sel.dept, sel.min)) out.push(['socials',t('Our socials')]);   // Facebook, Instagram and YouTube followers count themselves (31-today.js)
   if(sel.dept==='Skills Training' && sel.min==='Hospitality' && canHospClient_()) out.push(['goHosp',t('SR Hospitality'),'id']);   // a way in, not a tab (#goHosp opens it)
@@ -877,7 +877,7 @@ function mmTabsFor_(sel, mine, schedH){
    where they did: the section opened (and scrolled to), the tool's pane opened. Campus Leadership's rows and the
    Finances office (the finance tool) keep their own tabs. */
 var MM_PLAN_KEYS=['numbers','okr','tasks'];
-var MM_TOP_X=['kfin','cafedash'];   // a top tab of its own, never a button on Our tools
+var MM_TOP_X=['kfin','cafedash','mbook'];   // a top tab of its own, never a button on Our tools
 var MM_TOOL_INFO={
   till:['🧾','Take orders and count the day’s sales'], rota:['🗓️','Who is on which shift'], week:['📈','The week’s cups, sales and best sellers'], setup:['⚙️','Menu, checklists and shifts'],
   sctoday:['✅','Take today’s roll'], scstu:['🎒','Every student’s page'], sctest:['📝','Test scores and passing'], scpay:['💵','Who has paid'], scdash:['📊','Enrolment, attendance and results'],
@@ -1032,6 +1032,7 @@ function myMinistryHtml(){
   else if(SCH_TABS.indexOf(cur)>-1) pane=schPaneHtml_(cur);
   else if(ICP_TABS.indexOf(cur)>-1) pane=icpPaneHtml_(cur);
   else if(cur==='kfin') pane=kfPaneHtml_();
+  else if(cur==='mbook') pane=mbHtml_(sel);   // Train's and the Cafe's numbers month by month (teams/39-mbook.js)
   else if(cur==='orsched') pane=orSchedHtml_();   // Outreach Teams: the teams' schedules (teams/36-outreach.js)
   else if(cur==='ordir') pane=orDirHtml_();   // … and every ministry's leaders, place and contacts   // Culinary's Kitchen Finance (teams/32-kitchen.js)
   else if(cur==='mmtools') pane=mmToolsHtml_(tools);

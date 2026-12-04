@@ -116,7 +116,7 @@ const txt = p => p.$eval('#main', e => e.innerText);
 }
 {
   const { ctx, page } = await open('vanna');
-  ok('the cafe’s My Ministry opens on Today — Today · Dashboard · Our tools, and no Scorecard to type into (Dec 2026)', !!(await page.$('.mmTabs .gtTab.on[data-cafetab="today"]')) && (await page.$$eval('.mmTabs .gtTab', b => b.map(x => x.textContent))).join() === 'Today,Dashboard,Our tools' && !!(await page.$('#cafeOpenBtn')) && (await page.$$('.cafeTick')).length >= 4);
+  ok('the cafe’s My Ministry opens on Today — Today · Dashboard · By month · Our tools, and no Scorecard to type into (Dec 2026)', !!(await page.$('.mmTabs .gtTab.on[data-cafetab="today"]')) && (await page.$$eval('.mmTabs .gtTab', b => b.map(x => x.textContent))).join() === 'Today,Dashboard,By month,Our tools' && !!(await page.$('#cafeOpenBtn')) && (await page.$$('.cafeTick')).length >= 4);
   await page.click('.mmTabs [data-mmtab="mmtools"]'); await page.waitForSelector('#mmTools');
   ok('Our tools is one page of big buttons: Till · Rota, each with a line under it', (await page.$$eval('#mmTools .mmTool', b => b.map(x => x.getAttribute('data-cafetab')).join())) === 'till,rota' && await page.$$eval('#mmTools .mmTool', b => b.every(x => x.querySelector('small') && x.querySelector('small').textContent.length > 5 && x.getBoundingClientRect().height >= 44)));
   ok('… and a barista gets no Set up tab', !(await page.$('[data-cafetab="setup"]')));
