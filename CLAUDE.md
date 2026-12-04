@@ -4940,6 +4940,10 @@ inferred from volunteer counts.
 - tests/test-prayer-ui.mjs.
 
 ## Support raising (☰ → Support raising, or a quick app; Oct 2026 — a My Home tile until Nov 2026)
+- **A partner's status is four explained choices** (Dec 2026, Andrew: "not quite sure which one … if they're already supporting
+  you or if they're starting to support you"): "Are they supporting you?" (`supStatusPickHtml_`, `SUP_STATUS_PICK`, `.supOpt`,
+  still `[data-supstatus]` and `#supStatus`) — 💚 Giving "They give now, or have said yes", ⏳ Asked "You asked and are waiting
+  to hear", 📝 To ask "Not asked yet", ⏸ Paused "They gave before but have stopped". Khmer §183.
 - Each staff member's ministry partners and monthly goal (US$), on their own staff record
   (`support`: { goal, partners[{ id, name, amount, freq month|year|once, status
   giving|asked|toask|paused, last, note, channel }], giving[{ id, name, amount, freq,

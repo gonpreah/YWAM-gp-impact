@@ -8275,3 +8275,15 @@ The Inbox's 🧠 Brain dump button and sheet, the stars for today's focus, the d
 | Three is enough for one day — take one off first. | បីគឺគ្រប់គ្រាន់សម្រាប់មួយថ្ងៃ — សូមដកមួយចេញសិន។ |
 | Say or type everything on your mind — I’ll make the tasks, pick today’s focus and plan your day. | និយាយ ឬវាយអ្វីៗដែលនៅក្នុងគំនិតរបស់អ្នក — ខ្ញុំនឹងបង្កើតកិច្ចការ ជ្រើសរើសអ្វីដែលត្រូវផ្តោតថ្ងៃនេះ និងរៀបចំថ្ងៃរបស់អ្នក។ |
 | {n} of {m} done | រួច {n} ក្នុងចំណោម {m} |
+
+## 183. Support raising: is this partner supporting you? (Dec 2026)
+A partner's card now asks "Are they supporting you?" with four choices, each with a short line under it (the short names
+— Giving, Asked, To ask, Paused — were already reviewed). The lines must stay short: two sit side by side on a phone.
+
+| English | Draft Khmer |
+|---|---|
+| Are they supporting you? | តើពួកគេកំពុងគាំទ្រអ្នកទេ? |
+| They give now, or have said yes | ពួកគេកំពុងផ្ដល់ឥឡូវនេះ ឬបានយល់ព្រមហើយ |
+| You asked and are waiting to hear | អ្នកបានសុំហើយ ហើយកំពុងរង់ចាំចម្លើយ |
+| Not asked yet | មិនទាន់បានសុំនៅឡើយ |
+| They gave before but have stopped | ពួកគេធ្លាប់ផ្ដល់ ប៉ុន្តែឥឡូវឈប់ហើយ |
