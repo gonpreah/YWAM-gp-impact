@@ -38,7 +38,7 @@ function ok(name, cond, extra) {
 const Y = SCENARIO_NOW.getFullYear();
 const base = { campus: 'siemreap', photo: '', mentorId: '', isAdmin: false, leads: [] };
 const SOK = { ...base, id: 'st_sok', name: 'Sok Chan', username: 'sok', dept: 'Community Service', ministry: 'Outreach Teams', role: 'Teams coordinator' };
-const DARA = { ...base, id: 'st_dara', name: 'Dara Pen', username: 'dara', dept: 'Community Service', ministry: 'Sry Noi', role: 'Teacher' };   // (a Cafe barista until Dec 2026: the Cafe has no Scorecard any more)
+const DARA = { ...base, id: 'st_dara', name: 'Dara Pen', username: 'dara', dept: 'Leadership Development', ministry: 'Evangelism', role: 'Evangelist' };   // (Sry Noi until Dec 2026: the SR Ministries have their own quarter page now, no weekly Scorecard)   // (a Cafe barista until Dec 2026: the Cafe has no Scorecard any more)
 const OVERSEER = { ...base, id: 'st_sina', name: 'Sina Sok', username: 'sina', dept: 'Campus Leadership', ministry: 'Community Service', role: 'Overseer' };
 const trip = (o) => ({ id: o.id, campus: 'siemreap', name: o.name, org: o.org || '', country: o.country || '', from: o.from, to: o.to, size: o.size ?? null,
   males: o.males ?? null, females: o.females ?? null, couples: null, families: null, staff: o.staff || '', focus: '', status: o.status || 'active', notes: '', metrics: o.metrics || {}, reached: o.reached || { male: null, female: null } });
@@ -63,7 +63,7 @@ const WK = weekOf(NOW);
    week, or Q1 (where week 1 is inside the quarter). */
 const WK_IN = WK > 1 && quarterOf(WK - 1) === quarterOf(WK) ? WK - 1 : WK + 1;
 const WK_OUT = quarterOf(WK) === 0 ? 40 : 1;
-const CAFE = { ok: true, campus: 'siemreap', dept: 'Community Service', ministry: 'Sry Noi', entries: { 'Salvations': { [WK_OUT]: 1000, [WK_IN]: 270, [WK]: 286 } }, daily: {}, prev: {}, pins: [] };
+const CAFE = { ok: true, campus: 'siemreap', dept: 'Leadership Development', ministry: 'Evangelism', entries: { 'Salvations': { [WK_OUT]: 1000, [WK_IN]: 270, [WK]: 286 } }, daily: {}, prev: {}, pins: [] };
 
 const browser = await chromium.launch({ executablePath: CHROMIUM });
 async function open(who, opts) {
@@ -272,7 +272,7 @@ console.log('\n=== the department’s overseer: the teams page among the ministr
   const onPick = await page.evaluate(() => (document.querySelector('[data-mmpick].on') || { getAttribute: () => '' }).getAttribute('data-mmpick'));
   await page.click('#mmPickScrim'); await page.waitForTimeout(250);
   ok('the overseer picks among the department’s ministries', chips.includes('Community Service|Sry Noi') && chips.includes('Community Service|Outreach Teams'), chips.join(' , '));
-  ok('a weekly ministry of theirs shows its week strip', s.strip && s.form && !s.teamsPage && onPick === 'Community Service|Sry Noi', onPick);
+  ok('an SR ministry of theirs shows its quarter page (Dashboard · Enter a quarter · Schools & ages), not a week strip', !s.strip && !s.teamsPage && onPick === 'Community Service|Sry Noi' && await page.evaluate(() => !!document.querySelector('.mmTabs [data-mmtab="srqdash"]')), onPick);
   ok('their own leadership figures are not the default, they sit last in the picker', chips[chips.length - 1] === 'Campus Leadership|Community Service');
   ok('no “Individual — your own numbers” paragraph any more', !(await page.evaluate(() => document.body.innerText.includes('Individual'))));
   await page.click('#mmSwitch', { timeout: 1500 }).catch(() => {}); await page.waitForTimeout(250); await page.click('[data-mmpick="Community Service|Outreach Teams"]');

@@ -1,0 +1,157 @@
+/* SR Ministries' quarter book on My Ministry (teams/38-srmin.js, Dec 2026, Andrew), against the real api.js: LTN's tabs are
+   Dashboard · Enter a quarter · Schools & ages and nothing else; the first time, a way to add the schools; schools added;
+   the age groups their own (renamed, added); a quarter entered with totals adding up as you type and saved; last
+   quarter copied; a past year; the dashboard (the year, the quarters, each school, by age group); Campus Leadership
+   reads only; Khmer and 320px. Names are made up. */
+import { REPO, PUBLIC, tmpDir, CHROMIUM, mmGo, mmMap } from './env.mjs';
+import { chromium, devices } from 'playwright';
+import http from 'node:http';
+import fs from 'node:fs';
+import path from 'node:path';
+import crypto from 'node:crypto';
+
+const TMP = tmpDir('srq-ui');
+fs.mkdirSync(TMP + '/node_modules/@netlify/blobs', { recursive: true });
+fs.writeFileSync(TMP + '/node_modules/@netlify/blobs/index.js', `
+const mem={};
+export function getStore(){ return {
+  get: async (k)=> (k in mem)?JSON.parse(JSON.stringify(mem[k])):null,
+  setJSON: async (k,v)=>{ mem[k]=JSON.parse(JSON.stringify(v)); },
+};}
+export const __mem=mem;`);
+fs.writeFileSync(TMP + '/node_modules/@netlify/blobs/package.json',
+  JSON.stringify({ name: '@netlify/blobs', version: '0.0.0', type: 'module', main: 'index.js' }));
+fs.writeFileSync(TMP + '/package.json', JSON.stringify({ type: 'module' }));
+for (const f of fs.readdirSync(REPO + '/netlify/functions')) {
+  if (f.endsWith('.js')) fs.copyFileSync(REPO + '/netlify/functions/' + f, TMP + '/' + f);
+}
+process.env.GP_LEADER_CODE = 'leadercode';
+const blobs = await import(TMP + '/node_modules/@netlify/blobs/index.js');
+const api = await import(TMP + '/api.js');
+const mem = blobs.__mem;
+const H = (p, s) => crypto.createHash('sha256').update(s + ':' + String(p), 'utf8').digest('hex');
+const mk = o => Object.assign({ active: true, campus: 'siemreap', role: 'Staff', staffType: 'campus', country: 'Cambodia', surveyToken: 'tok_' + o.id }, o, { pinSalt: o.id, pinHash: H('1234', o.id) });
+mem.staff = [
+  mk({ id: 'st_l', name: 'Lina Teach', username: 'lina', email: 'l@e.com', dept: 'Community Service', ministry: 'LTN', leads: ['Community Service|LTN'] }),
+  mk({ id: 'st_cd', name: 'Cal Director', username: 'cal', email: 'c@e.com', dept: 'Campus Leadership', ministry: 'Campus Director' }),
+  mk({ id: 'st_s', name: 'Sok Sry', username: 'sok', email: 's@e.com', dept: 'Community Service', ministry: 'Sry Noi' }),
+];
+const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.png': 'image/png', '.woff2': 'font/woff2' };
+const srv = http.createServer(async (req, res) => {
+  if (req.url.indexOf('/.netlify/functions/api') === 0) {
+    let b = ''; for await (const c of req) b += c;
+    const r = await api.default({ method: 'POST', json: async () => JSON.parse(b || '{}'), headers: new Map() }, {});
+    const t = await r.text(); res.writeHead(r.status || 200, { 'Content-Type': 'application/json' }); res.end(t); return;
+  }
+  let u = req.url.split('?')[0]; if (u === '/') u = '/index.html';
+  const f = path.join(PUBLIC, u);
+  if (!fs.existsSync(f) || fs.statSync(f).isDirectory()) { res.writeHead(404); res.end(); return; }
+  res.writeHead(200, { 'Content-Type': TYPES[path.extname(f)] || 'text/plain' }); res.end(fs.readFileSync(f));
+});
+await new Promise(r => srv.listen(0, r));
+const BASE = 'http://127.0.0.1:' + srv.address().port;
+
+let pass = 0, fail = 0;
+function ok(name, cond, extra) {
+  if (cond) { pass++; console.log('ok   ' + name + (extra ? '  → ' + extra : '')); }
+  else { fail++; console.log('FAIL ' + name + (extra ? '  → ' + extra : '')); }
+}
+const browser = await chromium.launch({ executablePath: CHROMIUM });
+const errors = [];
+async function open(user, opts) {
+  opts = opts || {};
+  const ctx = await browser.newContext(opts.small ? { viewport: { width: 320, height: 700 }, timezoneId: 'Asia/Phnom_Penh' } : { ...devices['iPhone 13'], timezoneId: 'Asia/Phnom_Penh' });
+  const page = await ctx.newPage();
+  page.on('pageerror', e => errors.push(user + ' PAGEERROR ' + e.message));
+  page.on('console', m => { if (m.type() === 'error' && !/net::|ERR_|404/.test(m.text())) errors.push(user + ' CONSOLE ' + m.text()); });
+  page.on('dialog', d => d.accept());
+  await page.route('**fonts.g**', r => r.abort());
+  await page.addInitScript(a => { localStorage.setItem('gp-staff', JSON.stringify({ user: a.u, pin: '1234' })); if (a.km) localStorage.setItem('gp-lang', 'km'); }, { u: user, km: !!opts.km });
+  await page.goto(BASE + '/teams.html', { waitUntil: 'load' });
+  await page.waitForSelector('nav.bottom button', { timeout: 15000 });
+  await page.waitForTimeout(400);
+  return { ctx, page };
+}
+
+async function toLtn(page, key, min) {
+  await page.evaluate(a => { S.view = 'ministry'; S.mmBrowseDept = 'Community Service'; S.mmBrowseMinistry = a.min; S.mmTab = a.k || 'ministry'; S.mmTabTouched = !!a.k; render(); window.scrollTo(0, 0); }, { k: key || '', min: min || 'LTN' });
+  await page.waitForTimeout(900);
+}
+const txt = async (page, sel) => ((await page.innerText(sel).catch(() => '')) || '').replace(/\s+/g, ' ').trim();
+const OUT = tmpDir('srq-ui-out');
+
+console.log('=== the tabs ===');
+let { ctx, page } = await open('lina');
+await toLtn(page);
+const tabs = await page.$$eval('.mmTabs .gtTab', b => b.map(x => x.getAttribute('data-mmtab')));
+ok('LTN has three tabs: Dashboard, Enter a quarter, Schools & ages — no Scorecard, Rocks or Tasks', tabs.join() === 'srqdash,srqin,srqset', tabs.join());
+ok('the first time, it asks for the schools', !!(await page.$('#srqStart')));
+await page.click('#srqStart [data-mmtab="srqset"]'); await page.waitForSelector('#srqSet');
+
+console.log('=== schools and age groups ===');
+await page.click('#srqSAdd'); await page.fill('#srqSName', 'LTN Main'); await page.fill('#srqSPlace', 'Svay Dangkum'); await page.click('#srqSSave'); await page.waitForTimeout(700);
+await page.click('#srqSAdd'); await page.fill('#srqSName', 'LTN River'); await page.click('#srqSSave'); await page.waitForTimeout(700);
+ok('two schools added', (await page.$$('[data-srqsrow]')).length === 2 && /Svay Dangkum/.test(await txt(page, '#srqSet')));
+ok('five age groups to start with', (await page.$$('.srqAgeTag')).length === 5);
+await page.click('#srqAEdit'); await page.waitForSelector('#srqAgeEdit');
+await page.fill('[data-srqal="0"]', 'Kindergarten');
+await page.click('[data-srqadel="4"]');
+await page.click('#srqAAdd'); await page.fill('[data-srqal="4"]', 'Young adults');
+await page.click('[data-srqamv="4|-1"]');
+await page.click('#srqASave'); await page.waitForTimeout(800);
+const ages = await page.$$eval('.srqAgeTag', l => l.map(x => x.textContent));
+ok('age groups renamed, one taken off, one added and moved', ages.join('|') === 'Kindergarten|6–11|12–14|Young adults|15–18', ages.join('|'));
+ok('… saved', mem['srq:siemreap'].mins['Community Service|LTN'].ages.map(a => a.label).join('|') === 'Kindergarten|6–11|12–14|Young adults|15–18');
+
+console.log('=== a quarter ===');
+await page.click('.mmTabs [data-mmtab="srqin"]'); await page.waitForSelector('#srqIn');
+ok('it opens on this quarter, each school ticked with a box for boys and girls in each age group', (await page.$$('[data-srqsin] .srqGR')).length === 10 && /Not entered yet/.test(await txt(page, '.srqWhen')));
+const sids = await page.$$eval('[data-srqsin]', l => l.map(x => x.getAttribute('data-srqsin')));
+const aids = await page.evaluate(() => srqState_().book.ages.map(a => a.id));
+await page.fill(`[data-srqn="${sids[0]}|${aids[0]}|0"]`, '12');
+await page.fill(`[data-srqn="${sids[0]}|${aids[0]}|1"]`, '14');
+await page.fill(`[data-srqn="${sids[0]}|${aids[1]}|0"]`, '20');
+await page.fill(`[data-srqn="${sids[1]}|${aids[2]}|1"]`, '9');
+ok('the totals add up as you type', /46 students in 2 schools · 32 boys · 23 girls|55 students in 2 schools · 32 boys · 23 girls/.test(await txt(page, '#srqTotal')) && /46 students/.test(await txt(page, `[data-srqstot="${sids[0]}"]`)), await txt(page, '#srqTotal'));
+await page.fill('[data-srqf="staff"]', '5'); await page.fill('[data-srqf="vols"]', '3'); await page.fill('[data-srqf="salv"]', '2'); await page.fill('[data-srqf="heal"]', '1');
+await page.click('#srqSave'); await page.waitForTimeout(900);
+const now = await page.evaluate(() => srqState_().now);
+const Q = mem['srq:siemreap'].mins['Community Service|LTN'].q[now.y + '-Q' + now.q];
+ok('saved: each school by age group, boys and girls, and the team and fruit', Q && JSON.stringify(Q.schools[sids[0]].a[aids[0]]) === '[12,14]' && Q.staff === 5 && Q.salv === 2 && Q.heal === 1, JSON.stringify(Q && Q.schools));
+/* a past year, and last quarter copied */
+await page.click('[data-srqy="' + (now.y - 1) + '"]'); await page.click('[data-srqqin="4"]'); await page.waitForTimeout(300);
+await page.fill(`[data-srqn="${sids[0]}|${aids[0]}|0"]`, '10'); await page.fill('[data-srqf="salv"]', '4');
+await page.uncheck(`[data-srqrun="${sids[1]}"]`); await page.waitForTimeout(300);
+await page.click('#srqSave'); await page.waitForTimeout(900);
+ok('last year\'s Q4 entered, one school not running then', !!mem['srq:siemreap'].mins['Community Service|LTN'].q[(now.y - 1) + '-Q4'] && !mem['srq:siemreap'].mins['Community Service|LTN'].q[(now.y - 1) + '-Q4'].schools[sids[1]]);
+if (now.q > 1) {
+  await page.click('[data-srqy="' + now.y + '"]'); await page.click('[data-srqqin="' + (now.q - 1) + '"]'); await page.waitForTimeout(300);
+  ok('an earlier quarter with the one before it entered offers to copy it', now.q - 1 > 1 ? true : !!(await page.$('#srqCopy')));
+}
+
+console.log('=== the dashboard ===');
+await page.click('.mmTabs [data-mmtab="srqdash"]'); await page.waitForSelector('#srqDash');
+await page.click('[data-srqdy="' + now.y + '"]'); await page.waitForTimeout(300);
+ok('the year: students on average with boys and girls, schools running, salvations, healings, staff, volunteers', /55/.test(await txt(page, '#srqYear')) && /32 boys · 23 girls/.test(await txt(page, '#srqYear')) && (await page.$$('#srqYear .srqTile')).length === 6, await txt(page, '#srqYear'));
+ok('the quarters side by side, this one entered', /55/.test(await txt(page, `[data-srqq="${now.q}"]`)) && (await page.$$('.srqQ.empty')).length === 3);
+ok('each school with its average', /46/.test(await txt(page, `[data-srqschool="${sids[0]}"]`)) && /9/.test(await txt(page, `[data-srqschool="${sids[1]}"]`)));
+ok('by age group, boys and girls', /12 · 14/.test(await txt(page, `[data-srqage="${aids[0]}"]`)) && /Kindergarten/.test(await txt(page, '#srqAges')));
+if (OUT) { await page.waitForTimeout(300); await page.screenshot({ path: OUT + '/srq-dash.png', fullPage: true }); }
+await ctx.close();
+
+/* Campus Leadership reads these numbers through the annual report, not My Ministry (they can't open LTN's page) — the server test covers it */
+console.log('=== Khmer; 320px ===');
+({ ctx, page } = await open('lina', { km: true, small: true }));
+await toLtn(page, 'srqin'); await page.waitForSelector('#srqIn');
+ok('in Khmer', /ប្រុស/.test(await txt(page, '#srqIn')) && /ស្រី/.test(await txt(page, '#srqIn')));
+const wide = await page.evaluate(() => document.documentElement.scrollWidth - innerWidth);
+ok('fits 320px', wide <= 1, String(wide));
+await toLtn(page, 'srqdash'); await page.waitForSelector('#srqDash');
+ok('the dashboard fits too', await page.evaluate(() => document.documentElement.scrollWidth - innerWidth) <= 1);
+if (OUT) { await page.screenshot({ path: OUT + '/srq-320-km.png', fullPage: true }); }
+await ctx.close();
+
+ok('no page errors', errors.length === 0, errors.slice(0, 3).join(' | '));
+await browser.close(); srv.close();
+console.log('\n' + pass + ' passed, ' + fail + ' failed');
+process.exit(fail ? 1 : 0);

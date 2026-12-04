@@ -8340,3 +8340,66 @@ The Bible page: the day streak, each plan's day, ticking each part as it is read
 - `Open in the Bible app` → បើកក្នុងកម្មវិធីព្រះគម្ពីរ
 - `Stop this plan? What you have read stays ticked if you start it again.` → បញ្ឈប់ផែនការនេះមែនទេ? អ្វីដែលអ្នកបានអាននៅតែត្រូវបានគូសធីក ប្រសិនបើអ្នកចាប់ផ្តើមវាម្តងទៀត។
 - `Start this plan first` → សូមចាប់ផ្តើមផែនការនេះជាមុនសិន
+## 186. SR Ministries: each school, quarter by quarter (teams/38-srmin.js, Dec 2026)
+Sry Noi, LTN and Ponlork School's page: a dashboard of the year, entering a quarter (students by age group, boys and girls, staff, volunteers, salvations, healings), and their schools and age groups. The age groups are their own and can be renamed; the five to start with are at the end.
+
+| English | Khmer (draft) |
+|---|---|
+| Enter a quarter | បញ្ចូលត្រីមាស |
+| Schools & ages | សាលា និងអាយុ |
+| Couldn’t load the schools. | មិនអាចផ្ទុកសាលាបានទេ។ |
+| First, your schools | ជាដំបូង សាលារបស់អ្នក |
+| Add each school you run, then enter each quarter’s numbers: students by age group, boys and girls, your team, salvations and healings. | បន្ថែមសាលានីមួយៗដែលអ្នកដំណើរការ រួចបញ្ចូលតួលេខរបស់ត្រីមាសនីមួយៗ៖ សិស្សតាមក្រុមអាយុ ប្រុស និងស្រី ក្រុមការងាររបស់អ្នក ការសង្គ្រោះ និងការប្រោសឲ្យជា។ |
+| Add our schools | បន្ថែមសាលារបស់យើង |
+| Nothing entered for {year} yet. | មិនទាន់មានអ្វីបញ្ចូលសម្រាប់ឆ្នាំ {year} នៅឡើយ។ |
+| From the one quarter entered so far | ពីត្រីមាសតែមួយដែលបានបញ្ចូលរហូតមកដល់ពេលនេះ |
+| Averages over the {n} quarters entered | មធ្យមភាគនៃត្រីមាស {n} ដែលបានបញ្ចូល |
+| Students on average | សិស្សជាមធ្យម |
+| {b} boys · {g} girls | ប្រុស {b} · ស្រី {g} |
+| Schools running | សាលាកំពុងដំណើរការ |
+| Staff on average | បុគ្គលិកជាមធ្យម |
+| Volunteers on average | អ្នកស្ម័គ្រចិត្តជាមធ្យម |
+| Q{n} | ត្រីមាសទី {n} |
+| students | សិស្ស |
+| {n} schools | សាលា {n} |
+| Not entered | មិនទាន់បញ្ចូល |
+| Each school | សាលានីមួយៗ |
+| Average | មធ្យម |
+| By age group | តាមក្រុមអាយុ |
+| The year (average) | ឆ្នាំ (មធ្យម) |
+| Boys | ប្រុស |
+| Girls | ស្រី |
+| Copy last quarter’s students | ចម្លងសិស្សពីត្រីមាសមុន |
+| Age group | ក្រុមអាយុ |
+| Our team and what God did | ក្រុមរបស់យើង និងអ្វីដែលព្រះបានធ្វើ |
+| Anything to remember about this quarter | អ្វីដែលត្រូវចងចាំអំពីត្រីមាសនេះ |
+| Save this quarter | រក្សាទុកត្រីមាសនេះ |
+| Clear this quarter | សម្អាតត្រីមាសនេះ |
+| Q{q} {year}: {from} – {to} | ត្រីមាសទី {q} ឆ្នាំ {year}៖ {from} – {to} |
+| {n} students in {s} schools · {b} boys · {g} girls | សិស្ស {n} នាក់ក្នុងសាលា {s} · ប្រុស {b} · ស្រី {g} |
+| Our schools | សាលារបស់យើង |
+| Not running any more | លែងដំណើរការហើយ |
+| No schools yet. | មិនទាន់មានសាលានៅឡើយ។ |
+| Add a school | បន្ថែមសាលា |
+| Age groups | ក្រុមអាយុ |
+| Your own groups, in the order you want them. Students are counted boys and girls in each. | ក្រុមផ្ទាល់ខ្លួនរបស់អ្នក តាមលំដាប់ដែលអ្នកចង់បាន។ សិស្សត្រូវបានរាប់ប្រុស និងស្រីក្នុងក្រុមនីមួយៗ។ |
+| Take off | ដកចេញ |
+| Add an age group | បន្ថែមក្រុមអាយុ |
+| Save the age groups | រក្សាទុកក្រុមអាយុ |
+| Change the age groups | ផ្លាស់ប្តូរក្រុមអាយុ |
+| School name | ឈ្មោះសាលា |
+| Where it is (optional) | ទីតាំង (ស្រេចចិត្ត) |
+| A village, an area… | ភូមិ តំបន់… |
+| These age groups have numbers in them, so they can’t be taken off: {list} | ក្រុមអាយុទាំងនេះមានតួលេខនៅក្នុង ដូច្នេះមិនអាចដកចេញបានទេ៖ {list} |
+| This school has numbers entered, so it can’t be removed. Mark it as not running instead. | សាលានេះមានតួលេខបានបញ្ចូលហើយ ដូច្នេះមិនអាចលុបបានទេ។ សូមសម្គាល់ថាលែងដំណើរការជំនួសវិញ។ |
+| Give the school a name. | សូមដាក់ឈ្មោះឲ្យសាលា។ |
+| Copied — change anything that moved | បានចម្លង — សូមកែអ្វីដែលបានផ្លាស់ប្តូរ |
+| Q{q} {year} saved | បានរក្សាទុកត្រីមាសទី {q} ឆ្នាំ {year} |
+| Clear this quarter’s numbers? | សម្អាតតួលេខរបស់ត្រីមាសនេះមែនទេ? |
+| Remove this school? | លុបសាលានេះមែនទេ? |
+| Age groups saved | បានរក្សាទុកក្រុមអាយុ |
+| Under 6 | ក្រោម ៦ ឆ្នាំ |
+| 6–11 | ៦–១១ ឆ្នាំ |
+| 12–14 | ១២–១៤ ឆ្នាំ |
+| 15–18 | ១៥–១៨ ឆ្នាំ |
+| 19 and over | ១៩ ឆ្នាំឡើងទៅ |
