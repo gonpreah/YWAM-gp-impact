@@ -6,6 +6,8 @@
    is still waiting — pending on a mentor, or noted because there is no
    mentor — but not one already decided. */
 import { REPO, tmpDir } from './env.mjs';
+import { pinNodeClock } from './clock.mjs';
+pinNodeClock('2026-11-20T10:00:00+07:00');   // its leave runs 2–6 Nov of this year, Monday to Friday in 2026 only
 import fs from 'node:fs';
 import crypto from 'node:crypto';
 

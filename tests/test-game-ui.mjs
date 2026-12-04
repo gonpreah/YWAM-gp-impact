@@ -227,7 +227,7 @@ mem.dailyLogs = [{ staffId: 'st5', date: today, habits: { bible: true, prayer: t
 {
   const { ctx, page } = await open('di', { ls: { 'gp-banner-test': '1' } });
   /* dated late today, so it is the newest even on a Tuesday, when the check-in nudge is dated today too */
-  await page.evaluate(() => { S.bannerShowMs = 60000; S.bannerGapMs = 300; S.broadcasts = [{ created: todayStr() + 'T23:59:59', text: 'Team lunch at noon' }]; });
+  await page.evaluate(() => { GP_BELL_NUDGES = true; S.bannerShowMs = 60000; S.bannerGapMs = 300; S.broadcasts = [{ created: todayStr() + 'T23:59:59', text: 'Team lunch at noon' }]; });
   await page.waitForSelector('#gpBanner.on', { timeout: 8000 });
   const first = await page.evaluate(() => visibleNotifItems_().filter(x => !x.bellOnly)[0].text);
   ok('a reminder slides down from the top: the newest in the bell', (await page.$eval('#gpBanMsg', e => e.textContent)) === first && first === '📣 Announcement: Team lunch at noon' && await page.evaluate(() => document.getElementById('gpBanner').getBoundingClientRect().top < 80), first);
@@ -255,6 +255,28 @@ mem.dailyLogs = [{ staffId: 'st5', date: today, habits: { bible: true, prayer: t
   await page.evaluate(() => { S.broadcasts = [{ created: todayStr() + 'T23:59:59', text: 'Team lunch at noon' }]; S.bannerGapMs = 300; });
   await page.waitForTimeout(5000);
   ok('reopened the same day: what was shown is not shown again', !/Team lunch/.test(await page.$eval('#gpBanMsg', e => e.textContent).catch(() => '')));
+  await ctx.close();
+}
+{
+  /* Dec 2026, Andrew: "It's becoming too much" — on a phone, Santa at most twice a day, 3 hours apart; snowflakes 3, an hour apart */
+  const { ctx, page } = await open('di', { ls: { 'gp-santa-test': '1', 'gp-hol-test': '1', 'gp-fly-cap-test': '1' } });
+  const cap = await page.evaluate(() => {
+    const now = Date.now(), set = (x) => lsSet('gp-fly-day', JSON.stringify(Object.assign({ d: todayStr() }, x)));
+    lsDel('gp-fly-day'); const fresh = flyOk_('santa', SANTA_DAY_FLIGHTS, SANTA_DAY_GAP_MS) && flyOk_('hol', HOL_DAY_DROPS, HOL_DAY_GAP_MS);
+    set({ santa: 1, santaAt: now - 3600e3 }); const soon = flyOk_('santa', SANTA_DAY_FLIGHTS, SANTA_DAY_GAP_MS);
+    set({ santa: 1, santaAt: now - 4 * 3600e3 }); const later = flyOk_('santa', SANTA_DAY_FLIGHTS, SANTA_DAY_GAP_MS);
+    set({ santa: 2, santaAt: now - 5 * 3600e3 }); const twice = flyOk_('santa', SANTA_DAY_FLIGHTS, SANTA_DAY_GAP_MS);
+    set({ hol: 3, holAt: now - 5 * 3600e3 }); const three = flyOk_('hol', HOL_DAY_DROPS, HOL_DAY_GAP_MS);
+    lsSet('gp-fly-day', JSON.stringify({ d: '2020-01-01', santa: 2, hol: 3 })); const nextDay = flyOk_('santa', SANTA_DAY_FLIGHTS, SANTA_DAY_GAP_MS) && flyOk_('hol', HOL_DAY_DROPS, HOL_DAY_GAP_MS);
+    lsDel('gp-fly-day');
+    return { fresh, soon, later, twice, three, nextDay };
+  });
+  ok('calmer: Santa flies at most twice a day, 3 hours apart; at most three snowflakes a day', cap.fresh && !cap.soon && cap.later && !cap.twice && !cap.three && cap.nextDay, JSON.stringify(cap));
+  if (await page.evaluate(() => santaOn_())) {
+    await page.evaluate(() => { lsSet('gp-fly-day', JSON.stringify({ d: todayStr(), santa: 2, santaAt: Date.now() })); S.santaMs = 200; _santa.started = false; santaSchedule_(); });
+    await page.waitForTimeout(900);
+    ok('… so with today’s two flights done, he doesn’t come again', !(await page.$('#santaFly')));
+  }
   await ctx.close();
 }
 {

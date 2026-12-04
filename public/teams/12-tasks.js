@@ -303,6 +303,7 @@ function gtListHtml_(L){
       '<button class="campusBtn'+(S.gptWeek?' on':'')+'" data-gptweek="1">📅 '+esc(t('This week'))+(wkN ? ' · '+wkN : '')+'</button></div>';
     if(S.gptWeek) return h+gptWeekHtml_(L)+'</div>';
   }
+  if(gptIsMain_(L) && !S.gptScope) h+=gvTodayHtml_(L);   // what talking it through planned for today (21-voice.js)
   if(!open.length) h+='<div class="gtEmpty small"><div class="gtEmptyIc">'+GPT_SVG.tasks+'</div><p>'+esc(t('No tasks yet.'))+'</p></div>';
   /* small dividers by day (Andrew, Oct 2026: "like today, tomorrow, and then the date and day, like in
      Google Tasks") — a list with no dates at all stays plain */

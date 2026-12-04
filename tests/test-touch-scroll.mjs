@@ -28,6 +28,7 @@
    an Android device profile, which is where this was seen. */
 /* Paths and the browser binary come from tests/env.mjs so this runs from a clone
    rather than from one machine's scratch directory. */
+import { weekYearOf } from './clock.mjs';
 import { PUBLIC, CHROMIUM } from './env.mjs';
 import { chromium } from 'playwright';
 import http from 'node:http';
@@ -53,7 +54,7 @@ const E = { [P]: {
 } };
 /* No check-in for this week, so the Health tab opens its form rather than a
    summary — the sliders only exist while the form is open. */
-const DATA = { leader: false, year: new Date().getFullYear(), entries: E, okrs: [], survey: [], roster: ROSTER };
+const DATA = { leader: false, year: weekYearOf(new Date()), entries: E, okrs: [], survey: [], roster: ROSTER };
 const GOALS = [{ user: 'sokha', week: WK, items: [
   { text: 'Visit three villages', pct: 40 },
   { text: 'Debrief every team', pct: 20 },

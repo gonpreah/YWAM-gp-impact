@@ -2078,6 +2078,21 @@ function bindPrayer_(){
 S.sup=null; S.supErr=''; S.supEdit=null; S.supGEdit=null; S.supFilter='all'; S.supBusy=false; S.supImport=null; S.supReading=false;
 S.supTab=(lsGet('gp-sup-tab')==='out' ? 'out' : 'in');
 var SUP_STATUS_LABEL={ toask:'To ask', asked:'Asked', giving:'Giving', paused:'Paused' };   // in the order it goes
+/* the four choices on a partner's card, each saying what it means (Dec 2026, Andrew: "I'm not quite sure which one it
+   is … if they're already supporting you or if they're starting to support you") — in the order a person reaches for them */
+var SUP_STATUS_PICK=[
+  { k:'giving', ic:'💚', d:'They give now, or have said yes' },
+  { k:'asked',  ic:'⏳', d:'You asked and are waiting to hear' },
+  { k:'toask',  ic:'📝', d:'Not asked yet' },
+  { k:'paused', ic:'⏸', d:'They gave before but have stopped' }
+];
+function supStatusPickHtml_(cur){
+  return '<div class="supStatusPick" role="radiogroup" aria-label="'+esc(t('Are they supporting you?'))+'">'+SUP_STATUS_PICK.map(function(o){
+    var on=o.k===cur;
+    return '<button type="button" role="radio" aria-checked="'+on+'" class="supPick supOpt '+o.k+(on?' on':'')+'" data-supstatus="'+o.k+'">'+
+      '<span class="supOptIc" aria-hidden="true">'+o.ic+'</span><span><b>'+esc(t(SUP_STATUS_LABEL[o.k]))+'</b><small>'+esc(t(o.d))+'</small></span></button>';
+  }).join('')+'</div><input type="hidden" id="supStatus" value="'+esc(cur)+'">';
+}
 var SUP_FREQ_LABEL={ month:'a month', year:'a year', once:'once' };
 function supLoad_(){
   if(S.supLoading) return; S.supLoading=true;
@@ -2222,7 +2237,7 @@ function supFormHtml_(p, isNew, sup){
   return '<div class="card supForm" id="supForm" data-supform="'+esc(p.id)+'">'+
     '<div class="supFormHead">'+esc(isNew ? t('New partner') : gpT('Edit {name}',{name:p.name}))+'</div>'+
     '<label class="f" for="supName">'+esc(t('Name'))+'</label><input type="text" id="supName" maxlength="80" autocomplete="off" value="'+esc(p.name)+'" placeholder="'+esc(t('e.g. Grace Church, or Tom & Ann'))+'">'+
-    '<label class="f">'+esc(t('Where things are'))+'</label>'+supChoicesHtml_('status', SUP_STATUS_LABEL, p.status)+
+    '<label class="f">'+esc(t('Are they supporting you?'))+'</label>'+supStatusPickHtml_(p.status)+
     '<label class="f" for="supAmt">'+esc(t('Amount (US$)'))+'</label>'+supMoneyHtml_(p.amount)+
     supChoicesHtml_('freq', SUP_FREQ_LABEL, p.freq)+
     '<p class="hint supAmtHint" style="margin:6px 0 0">'+esc(supAmtHint_(p.status))+'</p>'+

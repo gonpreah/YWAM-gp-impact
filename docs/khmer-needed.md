@@ -8254,7 +8254,7 @@ The Cafe Dashboard's goals card when a year is picked: each year can have its ow
 
 ## 181. The Community Night rota and Friday staff development (Dec 2026)
 
-teams/37-rota.js: the jobs at Community Night (kids ministry, welcome team, worship team, MC, speaker) and the Campus Directors' Friday staff development plan. "MC" and "Speaker" are drafted as អ្នកដឹកនាំកម្មវិធី and អ្នកចែកចាយព្រះបន្ទូល — check they are what the team says.
+teams/40-rota.js: the jobs at Community Night (kids ministry, welcome team, worship team, MC, speaker) and the Campus Directors' Friday staff development plan. "MC" and "Speaker" are drafted as អ្នកដឹកនាំកម្មវិធី and អ្នកចែកចាយព្រះបន្ទូល — check they are what the team says.
 
 - Every {day} at {time}.
 - The theme for {q}
@@ -8283,3 +8283,154 @@ teams/37-rota.js: the jobs at Community Night (kids ministry, welcome team, wors
 - Kids ministry, welcome team, worship team, MC and speaker
 - Every staff member (Community Night, Evangelism and the Leadership Development director fill it in)
 - Fridays (the Campus Directors' staff development tab)
+
+## 182. The morning brain dump in GP Tasks (Dec 2026)
+The Inbox's 🧠 Brain dump button and sheet, the stars for today's focus, the day's plan and the ☀️ Today card. "Brain dump" is the button's name — a short, plain phrase is better than a literal one.
+
+| English | Draft Khmer |
+|---|---|
+| Brain dump | ចាក់គំនិតចេញ |
+| Brain dump again | ចាក់គំនិតចេញម្តងទៀត |
+| Say everything on your mind — how your week is going, what needs doing, by when, and who should do it. I’ll turn it into tasks, pick your focus for today and lay out your day for you to check. | និយាយអ្វីៗទាំងអស់ដែលនៅក្នុងគំនិតរបស់អ្នក — សប្តាហ៍របស់អ្នកយ៉ាងម៉េចដែរ អ្វីដែលត្រូវធ្វើ ត្រូវរួចនៅពេលណា និងអ្នកណាគួរធ្វើ។ ខ្ញុំនឹងបំប្លែងវាទៅជាកិច្ចការ ជ្រើសរើសអ្វីដែលត្រូវផ្តោតនៅថ្ងៃនេះ និងរៀបចំថ្ងៃរបស់អ្នក ឲ្យអ្នកពិនិត្យមើល។ |
+| “This week has been heavy. Today I have staff meeting at nine, then I need to finish the budget. Tomorrow call the plumber, and Friday at two we meet about the outreach — ask Sokha to book the room…” | «សប្តាហ៍នេះធ្ងន់បន្តិច។ ថ្ងៃនេះខ្ញុំមានប្រជុំបុគ្គលិកម៉ោង ៩ បន្ទាប់មកត្រូវបញ្ចប់ថវិកា។ ស្អែកទូរស័ព្ទទៅជាងទឹក ហើយថ្ងៃសុក្រម៉ោង ២ យើងប្រជុំអំពីការផ្សព្វផ្សាយ — សុំឲ្យសុខាកក់បន្ទប់…» |
+| Your words are sent to Claude (Anthropic) to be turned into tasks, with the names of your lists, your open tasks and your campus’s staff. | ពាក្យរបស់អ្នកត្រូវបានផ្ញើទៅ Claude (Anthropic) ដើម្បីបំប្លែងជាកិច្ចការ រួមជាមួយឈ្មោះបញ្ជីរបស់អ្នក កិច្ចការដែលអ្នកមិនទាន់ធ្វើរួច និងបុគ្គលិកនៅមូលដ្ឋានរបស់អ្នក។ |
+| Focus on it today | ផ្តោតលើវានៅថ្ងៃនេះ |
+| Focus today | ផ្តោតថ្ងៃនេះ |
+| {n} of {max} — tap ☆ to change | {n} ក្នុងចំណោម {max} — ចុច ☆ ដើម្បីប្តូរ |
+| Not today | មិនមែនថ្ងៃនេះ |
+| Your day | ថ្ងៃរបស់អ្នក |
+| Take this off | ដកចេញ |
+| Plan my day | រៀបចំថ្ងៃរបស់ខ្ញុំ |
+| Your day is planned | ថ្ងៃរបស់អ្នកត្រូវបានរៀបចំហើយ |
+| Your tasks are saved, but today’s plan could not be — try again. | កិច្ចការរបស់អ្នកត្រូវបានរក្សាទុកហើយ ប៉ុន្តែផែនការថ្ងៃនេះមិនអាចរក្សាទុកបានទេ — សូមព្យាយាមម្តងទៀត។ |
+| Three is enough for one day — take one off first. | បីគឺគ្រប់គ្រាន់សម្រាប់មួយថ្ងៃ — សូមដកមួយចេញសិន។ |
+| Say or type everything on your mind — I’ll make the tasks, pick today’s focus and plan your day. | និយាយ ឬវាយអ្វីៗដែលនៅក្នុងគំនិតរបស់អ្នក — ខ្ញុំនឹងបង្កើតកិច្ចការ ជ្រើសរើសអ្វីដែលត្រូវផ្តោតថ្ងៃនេះ និងរៀបចំថ្ងៃរបស់អ្នក។ |
+| {n} of {m} done | រួច {n} ក្នុងចំណោម {m} |
+
+## 183. Support raising: is this partner supporting you? (Dec 2026)
+A partner's card now asks "Are they supporting you?" with four choices, each with a short line under it (the short names
+— Giving, Asked, To ask, Paused — were already reviewed). The lines must stay short: two sit side by side on a phone.
+
+| English | Draft Khmer |
+|---|---|
+| Are they supporting you? | តើពួកគេកំពុងគាំទ្រអ្នកទេ? |
+| They give now, or have said yes | ពួកគេកំពុងផ្ដល់ឥឡូវនេះ ឬបានយល់ព្រមហើយ |
+| You asked and are waiting to hear | អ្នកបានសុំហើយ ហើយកំពុងរង់ចាំចម្លើយ |
+| Not asked yet | មិនទាន់បានសុំនៅឡើយ |
+| They gave before but have stopped | ពួកគេធ្លាប់ផ្ដល់ ប៉ុន្តែឥឡូវឈប់ហើយ |
+
+## 184. The verse of the day (Dec 2026)
+A slim strip at the top of My Home, a pop-up with the verse (in English, the ESV) and a wall where everyone can write an
+encouragement and react. "ខគម្ពីរប្រចាំថ្ងៃ" is the strip's label and the widget's title; "ព្រះគម្ពីរ" is the widget's one-word
+name under a small icon, so it must stay short.
+
+| English | Draft Khmer |
+|---|---|
+| Verse of the day | ខគម្ពីរប្រចាំថ្ងៃ |
+| Tap to read today’s verse | ចុចដើម្បីអានខគម្ពីរថ្ងៃនេះ |
+| Read it in the Bible app | អាននៅក្នុងកម្មវិធីព្រះគម្ពីរ |
+| Read it in the Bible app (ESV) | អាននៅក្នុងកម្មវិធីព្រះគម្ពីរ (ESV) |
+| Read {chapter} | អាន {chapter} |
+| Encouragements | ពាក្យលើកទឹកចិត្ត |
+| For everyone at YWAM GP to see | សម្រាប់ទាំងអស់គ្នានៅ YWAM GP មើល |
+| Write something that encourages everyone… | សរសេរអ្វីមួយដែលលើកទឹកចិត្តទាំងអស់គ្នា… |
+| Nobody has written yet today. Be the first to encourage everyone. | ថ្ងៃនេះមិនទាន់មាននរណាសរសេរនៅឡើយ។ សូមធ្វើជាអ្នកដំបូងដែលលើកទឹកចិត្តទាំងអស់គ្នា។ |
+| Write something first | សូមសរសេរអ្វីមួយសិន |
+| That’s five for today — thank you! | ថ្ងៃនេះគ្រប់ប្រាំហើយ — អរគុណ! |
+| Take this down? | ដកវាចេញ? |
+| Bible | ព្រះគម្ពីរ |
+
+## 185. The Bible: reading plans (teams/37-bible.js, Dec 2026)
+The Bible page: the day streak, each plan's day, ticking each part as it is read, own-pace reading. The themed plans' names, descriptions and daily thoughts are in public/bible-plans.js (scripts/bible/themes.json, `km` and the second line of each note) — Claude's drafts, please check them too. Book names are the Khmer Standard Version's, as in Learn Khmer.
+
+- `{n} day in a row` → {n} ថ្ងៃជាប់ៗគ្នា
+- `{n} days in a row` → {n} ថ្ងៃជាប់ៗគ្នា
+- `Read at your own pace` → អានតាមល្បឿនរបស់អ្នក
+- `{n} of {m} chapters` → {n} ក្នុងចំណោម {m} ជំពូក
+- `Next: {ref}` → បន្ទាប់៖ {ref}
+- `Tick off chapters` → គូសធីកជំពូកដែលបានអាន
+- `Pick a plan to read along each day — the whole Bible in a year, your own pace, or a short themed plan.` → ជ្រើសរើសផែនការមួយដើម្បីអានរៀងរាល់ថ្ងៃ — ព្រះគម្ពីរទាំងមូលក្នុងមួយឆ្នាំ តាមល្បឿនរបស់អ្នក ឬផែនការខ្លីតាមប្រធានបទ។
+- `Choose a plan` → ជ្រើសរើសផែនការ
+- `Day {d} of {n}` → ថ្ងៃទី {d} ក្នុងចំណោម {n}
+- `You finished this plan!` → អ្នកបានបញ្ចប់ផែនការនេះហើយ!
+- `Your first reading will be here on the day it starts.` → ការអានដំបូងរបស់អ្នកនឹងមាននៅទីនេះ នៅថ្ងៃដែលវាចាប់ផ្តើម។
+- `Today’s reading is done` → ការអានថ្ងៃនេះរួចរាល់ហើយ
+- `{n} days behind — catch up from Day {d}` → យឺត {n} ថ្ងៃ — អានតាមឲ្យទាន់ពីថ្ងៃទី {d}
+- `You’re on it` → អ្នកកំពុងអាន
+- `The themed plans and their thoughts were written for YWAM GP. The year plan puts the chapters in the order things happened: Job beside Genesis, the psalms beside David’s life, the prophets beside the kings, Paul’s letters beside Acts.` → ផែនការតាមប្រធានបទ និងគំនិតរបស់វាត្រូវបានសរសេរសម្រាប់ YWAM GP។ ផែនការប្រចាំឆ្នាំដាក់ជំពូកតាមលំដាប់ដែលហេតុការណ៍បានកើតឡើង៖ យ៉ូបនៅជាមួយលោកុប្បត្តិ ទំនុកតម្កើងនៅជាមួយជីវិតរបស់ដាវីឌ ហោរានៅជាមួយស្ដេច និងសំបុត្ររបស់ប៉ុលនៅជាមួយកិច្ចការ។
+- `{n} days read` → បានអាន {n} ថ្ងៃ
+- `Start on 1 January {year}` → ចាប់ផ្តើមនៅថ្ងៃទី ១ មករា {year}
+- `Read with everyone — Day {d} today` → អានជាមួយគ្នា — ថ្ងៃនេះជាថ្ងៃទី {d}
+- `Start today from Day 1` → ចាប់ផ្តើមថ្ងៃនេះពីថ្ងៃទី ១
+- `Start today` → ចាប់ផ្តើមថ្ងៃនេះ
+- `Stop this plan` → បញ្ឈប់ផែនការនេះ
+- `Read in any order, and tick each chapter as you go.` → អានតាមលំដាប់ណាក៏បាន ហើយគូសធីកជំពូកនីមួយៗពេលអានរួច។
+- `Read a chapter` → អានមួយជំពូក
+- `Day {d}` → ថ្ងៃទី {d}
+- `Read it in the Bible app, then come back and tick it.` → អាននៅក្នុងកម្មវិធីព្រះគម្ពីរ រួចត្រឡប់មកគូសធីកវិញ។
+- `Open in the Bible app` → បើកក្នុងកម្មវិធីព្រះគម្ពីរ
+- `Stop this plan? What you have read stays ticked if you start it again.` → បញ្ឈប់ផែនការនេះមែនទេ? អ្វីដែលអ្នកបានអាននៅតែត្រូវបានគូសធីក ប្រសិនបើអ្នកចាប់ផ្តើមវាម្តងទៀត។
+- `Start this plan first` → សូមចាប់ផ្តើមផែនការនេះជាមុនសិន
+## 186. SR Ministries: each school, quarter by quarter (teams/38-srmin.js, Dec 2026)
+Sry Noi, LTN and Ponlork School's page: a dashboard of the year, entering a quarter (students by age group, boys and girls, staff, volunteers, salvations, healings), and their schools and age groups. The age groups are their own and can be renamed; the five to start with are at the end.
+
+| English | Khmer (draft) |
+|---|---|
+| Enter a quarter | បញ្ចូលត្រីមាស |
+| Schools & ages | សាលា និងអាយុ |
+| Couldn’t load the schools. | មិនអាចផ្ទុកសាលាបានទេ។ |
+| First, your schools | ជាដំបូង សាលារបស់អ្នក |
+| Add each school you run, then enter each quarter’s numbers: students by age group, boys and girls, your team, salvations and healings. | បន្ថែមសាលានីមួយៗដែលអ្នកដំណើរការ រួចបញ្ចូលតួលេខរបស់ត្រីមាសនីមួយៗ៖ សិស្សតាមក្រុមអាយុ ប្រុស និងស្រី ក្រុមការងាររបស់អ្នក ការសង្គ្រោះ និងការប្រោសឲ្យជា។ |
+| Add our schools | បន្ថែមសាលារបស់យើង |
+| Nothing entered for {year} yet. | មិនទាន់មានអ្វីបញ្ចូលសម្រាប់ឆ្នាំ {year} នៅឡើយ។ |
+| From the one quarter entered so far | ពីត្រីមាសតែមួយដែលបានបញ្ចូលរហូតមកដល់ពេលនេះ |
+| Averages over the {n} quarters entered | មធ្យមភាគនៃត្រីមាស {n} ដែលបានបញ្ចូល |
+| Students on average | សិស្សជាមធ្យម |
+| {b} boys · {g} girls | ប្រុស {b} · ស្រី {g} |
+| Schools running | សាលាកំពុងដំណើរការ |
+| Staff on average | បុគ្គលិកជាមធ្យម |
+| Volunteers on average | អ្នកស្ម័គ្រចិត្តជាមធ្យម |
+| Q{n} | ត្រីមាសទី {n} |
+| students | សិស្ស |
+| {n} schools | សាលា {n} |
+| Not entered | មិនទាន់បញ្ចូល |
+| Each school | សាលានីមួយៗ |
+| Average | មធ្យម |
+| By age group | តាមក្រុមអាយុ |
+| The year (average) | ឆ្នាំ (មធ្យម) |
+| Boys | ប្រុស |
+| Girls | ស្រី |
+| Copy last quarter’s students | ចម្លងសិស្សពីត្រីមាសមុន |
+| Age group | ក្រុមអាយុ |
+| Our team and what God did | ក្រុមរបស់យើង និងអ្វីដែលព្រះបានធ្វើ |
+| Anything to remember about this quarter | អ្វីដែលត្រូវចងចាំអំពីត្រីមាសនេះ |
+| Save this quarter | រក្សាទុកត្រីមាសនេះ |
+| Clear this quarter | សម្អាតត្រីមាសនេះ |
+| Q{q} {year}: {from} – {to} | ត្រីមាសទី {q} ឆ្នាំ {year}៖ {from} – {to} |
+| {n} students in {s} schools · {b} boys · {g} girls | សិស្ស {n} នាក់ក្នុងសាលា {s} · ប្រុស {b} · ស្រី {g} |
+| Our schools | សាលារបស់យើង |
+| Not running any more | លែងដំណើរការហើយ |
+| No schools yet. | មិនទាន់មានសាលានៅឡើយ។ |
+| Add a school | បន្ថែមសាលា |
+| Age groups | ក្រុមអាយុ |
+| Your own groups, in the order you want them. Students are counted boys and girls in each. | ក្រុមផ្ទាល់ខ្លួនរបស់អ្នក តាមលំដាប់ដែលអ្នកចង់បាន។ សិស្សត្រូវបានរាប់ប្រុស និងស្រីក្នុងក្រុមនីមួយៗ។ |
+| Take off | ដកចេញ |
+| Add an age group | បន្ថែមក្រុមអាយុ |
+| Save the age groups | រក្សាទុកក្រុមអាយុ |
+| Change the age groups | ផ្លាស់ប្តូរក្រុមអាយុ |
+| School name | ឈ្មោះសាលា |
+| Where it is (optional) | ទីតាំង (ស្រេចចិត្ត) |
+| A village, an area… | ភូមិ តំបន់… |
+| These age groups have numbers in them, so they can’t be taken off: {list} | ក្រុមអាយុទាំងនេះមានតួលេខនៅក្នុង ដូច្នេះមិនអាចដកចេញបានទេ៖ {list} |
+| This school has numbers entered, so it can’t be removed. Mark it as not running instead. | សាលានេះមានតួលេខបានបញ្ចូលហើយ ដូច្នេះមិនអាចលុបបានទេ។ សូមសម្គាល់ថាលែងដំណើរការជំនួសវិញ។ |
+| Give the school a name. | សូមដាក់ឈ្មោះឲ្យសាលា។ |
+| Copied — change anything that moved | បានចម្លង — សូមកែអ្វីដែលបានផ្លាស់ប្តូរ |
+| Q{q} {year} saved | បានរក្សាទុកត្រីមាសទី {q} ឆ្នាំ {year} |
+| Clear this quarter’s numbers? | សម្អាតតួលេខរបស់ត្រីមាសនេះមែនទេ? |
+| Remove this school? | លុបសាលានេះមែនទេ? |
+| Age groups saved | បានរក្សាទុកក្រុមអាយុ |
+| Under 6 | ក្រោម ៦ ឆ្នាំ |
+| 6–11 | ៦–១១ ឆ្នាំ |
+| 12–14 | ១២–១៤ ឆ្នាំ |
+| 15–18 | ១៥–១៨ ឆ្នាំ |
+| 19 and over | ១៩ ឆ្នាំឡើងទៅ |

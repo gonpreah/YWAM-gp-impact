@@ -5,6 +5,8 @@
    their details and 1-on-1 kept apart from their portal answers; an outreach team's weeks counting in
    GPDTS's numbers; and who may do any of it. Every person is made up. */
 import { REPO, tmpDir } from './env.mjs';
+import { pinNodeClock } from './clock.mjs';
+pinNodeClock('2026-11-20T10:00:00+07:00');   // one fixed scenario: its fixtures assume a day well inside a year (Q4) — not 28 Dec – 3 Jan
 import fs from 'node:fs';
 import crypto from 'node:crypto';
 

@@ -55,7 +55,7 @@ Netlify iframe "shell" — that setup is retired; see git history if you need it
   (personality, Library, papers, guest, YWAM GP & the board, report, first 30 days, prayer,
   support raising, reminders, Khmer review) · `04-ministry-strengths.js` · `05-admin-hr.js` ·
   `06-numbers-contract.js` · `07-health-leave.js` · `08-team-profile.js` · `09-finance.js`
-  (the finance tool) · `10-review360.js` (360 reviews) · `11-bind-boot.js` (bind() and starting the app); later ones (12-tasks … 37-rota) load before 11. `finance.js` (public/,
+  (the finance tool) · `10-review360.js` (360 reviews) · `11-bind-boot.js` (bind() and starting the app); later ones (12-tasks … 40-rota) load before 11. `finance.js` (public/,
   shared like taxonomy.js) reads the reports; `vendor/pdfjs/` is pdf.js, loaded on demand. **One global scope**, exactly as when it was one inline
   script: any function may call any other, but code that RUNS while a file loads (not
   inside a function) may only use what that file or an earlier one defines. Add new code to
@@ -986,7 +986,7 @@ show up here too), men/women reached, notes.
   `portalBoot` does — it sent none, so staff never saw the schedules there. A team sees the schedules while its dates take in this
   week or next (or once Arrived), and only weeks that were published. Khmer §177.
 
-## Rotas: Community Night, and Friday staff development (teams/37-rota.js; api.js "Rotas", Dec 2026, Uriah)
+## Rotas: Community Night, and Friday staff development (teams/40-rota.js; api.js "Rotas", Dec 2026, Uriah)
 "Their rota needs to be community night schedule … kids ministry, welcome team, worship team, MC, speaker … community night under
 leadership development because it's an evangelistic ministry … and then the Friday morning staff development … the international
 and the national campus director's job … pick the Friday morning staff development plan for the quarter … pick the person, pick the
@@ -1012,7 +1012,7 @@ topics."
   `S.rotaMine` → the bell (`rotaNotifItems_`, `[data-gorota]`).
 - **Later** (Uriah): an evangelism leader who carries Community Night and community outreach — today the rota already lets Evangelism
   in; when that person is named, making them Evangelism's leader is enough.
-- tests/test-rota.mjs (server and page). Khmer: docs/khmer-needed.md §181. sw.js SHELL v43.
+- tests/test-rota.mjs (server and page). Khmer: docs/khmer-needed.md §181. sw.js SHELL v46.
 
 ## Outreach Teams: schedules for the teams, and the ministries directory (teams/36-outreach.js, Dec 2026, Andrew)
 "For the teams … a tools/resources tab … ministries with contacts and ministry leaders with location and a description … we create
@@ -1419,6 +1419,34 @@ school's home.
   (`socAutoAll_`: per campus, the followers its last read brought in within 8 days) fills `SOCIAL_AUTO` (taxonomy.js), so
   `autoMetricsFor` leaves those boxes off Today and the Scorecard, which says so (`#socAutoHint`).
 - tests/test-socials.mjs (server, a stand-in Graph and YouTube on a local port), test-ministry-today-ui.mjs. Khmer §163.
+
+## SR Ministries: each school, quarter by quarter (teams/38-srmin.js, Dec 2026, Andrew)
+"Simplify the user experience for the ministry leaders … start fresh … how many students are in their schools with breakdowns
+of age and male or female, how many schools they are running with the name of the school, broken down by quarter and at the
+end of the year getting an average … salvations and healing … the metrics from the past year … staff and volunteers … don't do
+the scorecard or rocks." Age groups: "can edit and add different custom age groups". (This replaces the school tool, the
+shared Today, the Scorecard, Rocks and Tasks on these three ministries' pages — "The school tool" below still holds for YDC and
+GP Education.)
+- **Sry Noi, LTN and Ponlork School** (`isSrqMinistry_` on the page, `SRQ_MINS` = `WHOS_SKIP` in api.js) have three tabs and
+  nothing else (`mmTabsFor_` → `srqTabs_`, not `mmSimple_`): **📊 Dashboard** (`srqdash`: a year at a time `[data-srqdy]`; the
+  year — students on average with boys and girls, schools running, salvations, healings, staff and volunteers on average, over
+  the quarters entered; the four quarters side by side `[data-srqq]`; each school quarter by quarter with its average
+  `[data-srqschool]`; by age group, boys and girls, for the year or a quarter `[data-srqageq]`, `[data-srqage]`) · **✏️ Enter a
+  quarter** (`srqin`: year `[data-srqy]` and quarter `[data-srqqin]` chips; each school ticked when it ran `[data-srqrun]`, a box
+  for boys and girls in each age group `[data-srqn="school|age|0|1"]`, totals painted as you type without a redraw (`srqPaint_`,
+  `#srqTotal`); staff, volunteers, salvations, healings `[data-srqf]`; a note; `#srqSave`, `#srqClear`; **Copy last quarter's
+  students** `#srqCopy`) · **🏫 Schools & ages** (`srqset`: schools with a place, "not running any more"; the age groups —
+  renamed, added, moved, taken off, `#srqAEdit` … `#srqASave`). With no schools yet the first two say "First, your schools".
+- **Calendar quarters** (Jan–Mar …), `SRQ_FROM` 2024 to the quarter after this one; past years can be entered.
+- **Store** `srq:<campus>` = {mins: {'Dept|Ministry': {schools: [{id, name, place, off}], ages: [{id, label}], q: {'YYYY-Qn':
+  {schools: {schoolId: {a: {ageId: [boys, girls]}}}, staff, vols, salv, heal, note, by, byName, at}}}}}, `mutateKey_`.
+  `srqGet(user, pin, dept, ministry)` / `srqSave(…, kind: quarter | school | ages, x)`. The age groups start as
+  `SRQ_AGES_DEFAULT` (Under 6 · 6–11 · 12–14 · 15–18 · 19 and over, shown through `t()` so the defaults read in Khmer); one with
+  numbers in it, or a school with numbers, can't be taken off (`in_use`). Numbers are whole, 0–5000; others are left out.
+- **Who**: writing — `canLogFor_` that ministry (its people, its leader, the Community Service director, admins, the Finances
+  leader); reading — those and Campus Leadership of the campus (for the annual report). They are `numbersExempt_` (no numbers
+  people, no "numbers due"). Their old weekly numbers and school-tool data stay saved and are no longer shown on their page.
+- tests/test-srq.mjs (server), tests/test-srq-ui.mjs. Khmer §186. sw.js SHELL v45.
 
 ## Intercession on My Ministry — Wednesdays and the fast (teams/25-intercession.js, Nov 2026, Uriah)
 "For intercession, we only do it once a week, every Wednesday … but it would be great for them to also plan like a
@@ -3725,6 +3753,10 @@ the phone, and English left in Khmer. What it found, and the rules that came out
   the bell, and phone pushes are unchanged. The code is kept (set it to true to bring it back); tests that set
   `gp-banner-test` still run it (test-game-ui checks it stays off). So the Tuesday check-in is asked only in the bell and the
   daily phone reminder. What follows describes it as it was.
+- **The bell keeps what is waiting, not nudges** (Dec 2026, the same request): `GP_BELL_NUDGES=false` (02-goals-okrs.js) leaves
+  out "Don't forget to set your three goals", this month's book and "Pick up where you left off" (`libNudgeItems_`). A book a
+  teammate recommended stays, as do check-ins, numbers, requests, leave and 1-on-1s. True brings them back
+  (test-library-club-ui, test-game-ui turn it on to test them).
 - **The slide-down reminder** (Nov 2026, Andrew: "a small notification slides down from the top like on a smartphone …
   swipe up and it's just in your notification bell … tap it and you can finish that one thing"; `gpBanner*`, end of
   19-ux.js, `#gpBanner`, `#gpBanMsg`, `#gpBanX`): the bell's own items (`visibleNotifItems_`, not `bellOnly`), one at a
@@ -3803,6 +3835,10 @@ no extra call on open. `getGame(user, pin, campus)` reads the other campus on de
   Not under a test browser unless `gp-hol-test` is set (`S.holMs` / `S.holFallMs` set the timing).
   The page can't claim a point. **The weekly health check-in gives none, on purpose** — its rows are anonymous and a
   point would say who answered; the page says so. Don't add it.
+- **Calmer since Dec 2026** (Andrew: "It's becoming too much"): on each phone Santa flies at most `SANTA_DAY_FLIGHTS` (2) a
+  day, `SANTA_DAY_GAP_MS` (3 h) apart, and at most `HOL_DAY_DROPS` (3) snowflakes / candy canes fall a day, an hour apart
+  (`flyOk_` / `flyMark_`, `gp-fly-day`; skipped under a test browser unless `gp-fly-cap-test`). The server's catch caps are
+  unchanged. What follows says "every 3–6 minutes" — that is now only within those limits.
 - **Santa** (Nov 2026, Uriah: "a little Santa Claus that flies around the screen every time you open the app … click on
   him, you get … points"; then "make him fly pretty regularly"; end of 20-game.js, `santa*`): in the holiday season (the
   board's `santa: {left}`) Santa and two reindeer fly across the screen (`#santaFly`, `.santaFly`, either way, `.ltr`)
@@ -4959,7 +4995,60 @@ inferred from volunteer counts.
   older than a year drop on the next new request. Not in the roster or any report.
 - tests/test-prayer-ui.mjs.
 
+## The verse of the day (teams/37-bible.js, Dec 2026, Andrew — step 1 of the Bible section)
+"The same for everyone each day … everyone can comment in it if they wanted to write something or an encouragement for everyone
+to see live and people can like it and react to it." Steps still to come: reading plans (chronological, own pace, themed —
+Prayer and fasting, Unity, Humility, Gratitude, Identity), then reading groups and the link to the habit tile and check-in.
+- **The verse**: `VOTD_LIST` in api.js (281 references, USFM book codes, `VOTD_BOOKS` names them) — `votdFor_(date)` picks one by
+  the day of the year on Cambodia's calendar, the same for everyone on both campuses. Kept inside api.js on purpose: 59 tests copy
+  api.js's own files one by one, so a new module would need adding to each.
+- **The words are the ESV's**, through Crossway's API (`GP_ESV_KEY` in Netlify's environment — never in the repo; `GP_ESV_URL` is
+  only for tests' stand-in): asked once a day by `votdText_` and kept in `votdText` (7 days), the key in the Authorization header,
+  never sent to a page. Without a key, or when the ESV refuses, the verse shows as its reference and a link to it in the Bible
+  app (`https://www.bible.com/bible/59/JHN.15.5.ESV`) — nothing breaks. With words comes `VOTD_COPYRIGHT`, which Crossway asks
+  to be shown. Khmer readers open it in the Bible app for now.
+- **The wall** (blob `votdWall` = {days: {date: {react: {emoji: [ids]}, comments: [{id, staffId, campus, text, at, react}]}}},
+  `mutateKey_`, ten days kept): `votdComment` (≤280, `VOTD_PER_DAY` 5 a person a day, 300 a day), `votdReact(id | '' for the
+  verse, emoji)` (❤️ 🙏 🙌 🔥, a tap again takes it off), `votdDelete` (your own, or an admin). Answers carry names and campus
+  but **never ids**, and reactions only as counts plus whether I reacted. Any active staff on either campus; not applicants,
+  students, guests or the board.
+- **The page**: My Home opens with a slim strip (`votdStripHtml_`, `#votdStrip`, `[data-votd]`) above the dashboard card, and
+  `bible` is an extra widget (`DASH_W_EXTRA`). Either opens the pop-up (`#votdRoot`, drawn without a render): soft glows, the
+  verse, its reactions, Open in the Bible app / Read the chapter / Copy, the copyright line, then the live wall — write
+  (`#votdIn`, `#votdSend`), react, take your own down. While it is open `getVerseOfDay` is asked every `VOTD_POLL_MS` (15 s);
+  a redraw keeps typing, focus and scroll. The boot carries only a glance (`votdGlance_`: reference, link, kept words, count).
+- tests/test-votd.mjs (server, a stand-in ESV), tests/test-votd-ui.mjs. Khmer §184. sw.js SHELL v43.
+
+## The Bible: reading plans (teams/37-bible.js, Dec 2026, Andrew — step 2 of the Bible section)
+"Read it chronologically, or if you choose to do it manually and custom, you can just check off as you go … ESV if possible …
+themed plans: prayer and fasting, unity, humility, gratitude, identity." Step 3 (reading groups, Tuesday's check-in) is next.
+- **The plans are data**: `public/bible-plans.js` (`GP_BIBLE`: `books` [code, English, Khmer, chapters], `plans`), **built, never
+  edited**: `python3 scripts/build-bible-plans.py` from `scripts/bible/themes.json`. The year plan (`chron`, 365 days) is every
+  chapter once in our own arrangement of the order things happened (Job beside Genesis, the psalms beside David's life, the
+  prophets beside the kings, Paul's letters beside Acts), split evenly by chapters; the themed plans (`prayer`, `unity`,
+  `humility`, `gratitude`, `identity`) and their daily thoughts were written for YWAM GP, Khmer drafts beside the English. A part
+  is "BOOK c", "BOOK c-c2" or "BOOK c:v-v2" (USFM codes). Loaded when the page first opens (`bibLoad_`; in sw.js's PRECACHE).
+  tests/test-bible.mjs checks the file is whole, is what the script makes, and agrees with the server's `BIBLE_PLANS` / `BIBLE_CH`.
+- **Each person's own reading**: `bibleRead` = {people: {staffId: {plans: {id: {start, done: {day: 1 | [parts]}}}, own: {BOOK:
+  [chapters]}, log: {date: ticks}}}}, `mutateKey_`. `getBible`, `bibleSave(op: start | stop | tick | own)`; the boot's `bible`
+  (`bibleGlance_`, null until they read anything; `bibleRead` in BOOT_KEYS). Nobody else is sent it. A plan's day is days since
+  its start + 1; the year plan offers "Start on 1 January" in December (else "Read with everyone — Day n") and "Start today".
+- **The words**: `bibleText(part)` — the ESV through the verse of the day's key, verse numbers and paragraphs kept, and at most
+  `BIBLE_CACHE_VERSES` (450) verses kept in `bibleText` for others reading the same day, as Crossway's terms ask; without a key
+  the reader says to read it in the Bible app (a link at the passage) and come back to tick it.
+- **The page** (☰ → 📖 Bible, `S.view='bible'`, `bibleHtml_` / `bindBible_`, `S.bib`): Today (🔥 days in a row and the week's
+  dots, the verse of the day, each plan's day with its parts ticked `[data-bibtick]` and read `[data-bibread]`, the day's thought,
+  "n days behind — catch up from Day d", own-pace progress) · Plans (tiles; a plan's page lists its days, `#bibStart`, Stop) ·
+  own pace (`[data-bibbook]` → chapter buttons `[data-bibch]` that tick as you go) · the reader (`#bibReader`, `#bibMark`,
+  `#bibNextPart`). **Reading anything today ticks the Bible reading habit** when it is one of theirs (`bibHabit_`). The `bible`
+  widget shows the streak and opens the page; the verse pop-up has "Reading plans" (`#votdPlans`); search finds it.
+- tests/test-bible.mjs (server), tests/test-bible-ui.mjs. Khmer §185. sw.js SHELL v44.
+
 ## Support raising (☰ → Support raising, or a quick app; Oct 2026 — a My Home tile until Nov 2026)
+- **A partner's status is four explained choices** (Dec 2026, Andrew: "not quite sure which one … if they're already supporting
+  you or if they're starting to support you"): "Are they supporting you?" (`supStatusPickHtml_`, `SUP_STATUS_PICK`, `.supOpt`,
+  still `[data-supstatus]` and `#supStatus`) — 💚 Giving "They give now, or have said yes", ⏳ Asked "You asked and are waiting
+  to hear", 📝 To ask "Not asked yet", ⏸ Paused "They gave before but have stopped". Khmer §183.
 - Each staff member's ministry partners and monthly goal (US$), on their own staff record
   (`support`: { goal, partners[{ id, name, amount, freq month|year|once, status
   giving|asked|toask|paused, last, note, channel }], giving[{ id, name, amount, freq,
@@ -5196,6 +5285,15 @@ now)` before the first goto (time is shifted, not frozen). Count quarters the ap
 `testNow()` and is checked at the edges with `GP_TEST_NOW=YYYY-MM-DD node tests/<file>`.
 A fixture that pairs a year with a week takes it from `weekYearOf(now)`, not
 `getFullYear()`: on 30 December 2026 `weekOf` is 1 and the year is 2027.
+**Checked over the year end (Dec 2026)**: the whole suite was run with the clock moved to 27 and 29 December 2026 and
+2 January 2027 (Node and every browser page shifted by a `--require` preload). Two app fixes came of it: a row with no
+`year` and no date now counts in the week year when `GP_LEGACY_YEAR` is unset (`legacyYear_` → `thisWeekYear_()`; it was
+the calendar year, so on 28–31 Dec those rows dropped out of every read), and the preview's made-up numbers and
+check-ins include this week (`demoData_`; in week 1 it had none). Everything else was tests: ones counting weeks or years
+by the calendar now use clock.mjs's `weekOf` / `weekYearOf`; ones that are one fixed scenario (dates written in, Q4 2026,
+"last night") are pinned — `pinNodeClock(iso)` for a server test (before api.js is imported), `await pinAll(iso)` for a
+browser test (the test and every browser page it opens) — to 20 Nov 2026, so they pass on any real date. A test that sets
+the page's clock itself (`page.clock`, e.g. test-backup-ui) must not also use pinAll.
 - **Structure: the next quarter can be saved early** (`nextQuarter_`, `structIsNext_`, `structIsLive_` in teams.html): it shows the live chart like the current quarter, with "Save Q{n} {year} structure early" for admins, so the base can set up a quarter while planning it a couple of weeks ahead. Q4's next is Q1 of next year (the year picker then offers next year). The server already took any quarter from an admin.
 - **Structure: staff who are students for a quarter** (`saveStructurePlan`, blob `structurePlans`, one row per campus / year / quarter: `students: {staffId: 'dts'|'dbs'|'bcs'|'sms'}`): set by an admin from Structure on the current or next quarter ("🎓 Students in Q4 2026"), for that quarter only — profiles are untouched. The chart moves them out of their ministry into a "Students this quarter" box by school; `saveStructure` writes `student` onto each snapshot person, and changing the plan updates a snapshot already saved. `getStructure` answers with `plan`. Portal applicant accounts are never on the chart: `saveStructure` skips them and `structPeopleOnly_` drops them from snapshots saved before that rule.
 - *(Nov 2026: now "Leadership's rocks" — `leadershipRocksHtml_`, `#leadRocks`, `[data-leadrocks="<campus>"]` — and "Every department's rocks" for admins, `rkAdminHtml_`.)*
@@ -5458,6 +5556,27 @@ Claude build out tasks and calendar dates in line with our verbal processing."
 - tests/test-voice-tasks.mjs (server), tests/test-voice-tasks-ui.mjs; both use tests/voice-fixtures.mjs, a stand-in
   for the SDK written into the test's own node_modules — no test calls Anthropic. Khmer: docs/khmer-needed.md §113.
   sw.js SHELL v26.
+
+## The morning brain dump (end of teams/21-voice.js, Dec 2026, Uriah)
+"Brain dump every morning … tell you the things I need to get done … automatically assign to-do lists and to focus today …
+create kind of a day thing" — tried in GP Tasks first, to move to the main page later.
+- **The microphone by the ＋ on every list, the Inbox too** (`#gvOpen`; Dec 2026, Andrew: "get rid of the brain dump thing and
+  just have that mic button by the plus" — the big 🧠 Brain dump button and `gvDumpBtnHtml_` are gone). The sheet, "🎙 Talk
+  it through", asks how the week is going too.
+- **`voiceTasks` sends the person's open tasks** (`<open>`, O1…: their Inbox, what they were given, unassigned ones they
+  made; ≤40, titles and due dates) so nothing is made twice, and asks for three more things (`VOICE_SCHEMA`): `focus` (≤3
+  codes, T = new task by its place, O = open task — `voiceClean_(…, open)` turns them into `{n}` / `{id}`), `plan` (the
+  day in order, `{time, text}`, ≤8, `cleanDayPlanRows_`) and `reflect` (one line back about how they said they are).
+- **The review**: the line back (`#gvReflect`), "☀️ Focus today" (`gvFocusHtml_`, `#gvDay`: ☆ on each new task
+  `[data-gvstar]`, the open ones it picked with ✕ `[data-gvoldrm]`, three at most) and "🗓 Your day" (`#gvPlan`,
+  `[data-gvplanrm]`). Add saves the tasks one by one as before, then `saveDayPlan` with the starred tasks' new ids.
+- **`saveDayPlan(user, pin, {focus, plan, reflect} | null)`**: the person's own record, `dayPlan` = {date (today,
+  Cambodia), focus (task ids they can see, ≤3), plan, reflect, at}; empty or null clears it. `getGpTasks` answers
+  `dayPlan` only on its day (`dayPlanOf_`). In DEMO_WRITES.
+- **The ☀️ Today card** (`gvTodayHtml_`, `#gvToday`, above the Inbox): the focus tasks as rows (tick them there), "n of m
+  done", the plan, the line, **Clear** (`#gvTodayClear`). Tasks with a day and time show on the GP Calendar as always;
+  nothing is written to Google Calendar.
+- tests/test-voice-tasks.mjs, test-voice-tasks-ui.mjs. Khmer §182.
 
 ## GP Tasks — an app of its own (tasks.html, Nov 2026, Andrew)
 "A separate app for our tasks and calendar … like a separate download for it but it's synced and linked to

@@ -15,6 +15,8 @@
         support partners, an HR file, PIN / token / Google-id material, a child's name, a 360's words, a leave reason.
    Every name is made up. */
 import { REPO, PUBLIC, tmpDir } from './env.mjs';
+import { pinNodeClock } from './clock.mjs';
+pinNodeClock('2026-11-20T10:00:00+07:00');   // one fixed scenario: its fixtures assume a day well inside a year (Q4) — not 28 Dec – 3 Jan
 import fs from 'node:fs';
 import crypto from 'node:crypto';
 

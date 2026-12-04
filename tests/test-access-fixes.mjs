@@ -7,6 +7,7 @@
    · the public getData has no staff-debt totals and no survey token that lasts past a quarter;
    · the public roster has no usernames or mentor pairings;
    · HR → Candidates follows the portal's scope; HR can't archive an admin; a new couple-check-up counsellor needs both. */
+import { weekYearOf } from './clock.mjs';
 import { REPO, PUBLIC, tmpDir } from './env.mjs';
 import fs from 'node:fs';
 import crypto from 'node:crypto';
@@ -101,8 +102,8 @@ const norm = s => s.replace(/\bconst\b|\bvar\b/g, 'V').replace(/\s+/g, '').repla
 ok('the page’s list of admin-only leaders is the server’s', norm(body(srv, 'rightsLeadKey_')) === norm(body(page, 'rightsLeadKeyClient_')) && body(srv, 'rightsLeadKey_').length > 50);
 
 console.log('=== what anyone on the internet gets ===');
-mem.entries = [{ campus: 'poipet', dept: 'Campus Leadership', ministry: 'Community Service', metric: 'Staff Debt ($)', week: 10, value: 1234, year: new Date().getFullYear() },
-  { campus: 'poipet', dept: 'Community Service', ministry: 'Cafe', metric: 'Cups Sold', week: 10, value: 40, year: new Date().getFullYear() }];
+mem.entries = [{ campus: 'poipet', dept: 'Campus Leadership', ministry: 'Community Service', metric: 'Staff Debt ($)', week: 10, value: 1234, year: weekYearOf(new Date()) },
+  { campus: 'poipet', dept: 'Community Service', ministry: 'Cafe', metric: 'Cups Sold', week: 10, value: 40, year: weekYearOf(new Date()) }];
 r = await call('getData', ['']);
 const pub = JSON.stringify(r);
 ok('no staff-debt totals in the public figures (the rest are there)', !pub.includes('Staff Debt') && pub.includes('Cups Sold'));
