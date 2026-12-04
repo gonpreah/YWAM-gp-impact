@@ -796,6 +796,69 @@ async function saveMyApest(username, pin, payload) {
   });
 }
 
+/* ---------------- Tests: Energy at work — YWAM GP's own (Dec 2026, Uriah) ----------------
+   "Create a free Working Genius equivalent." Six kinds of work every ministry needs — dream, plan, weigh, rally,
+   help, finish — and which give a person energy and which drain them. The statements, names and descriptions are
+   YWAM GP's own (public/teams/17-tests.js, WE_QS); nothing of the Working Genius® assessment is copied. WE_ITEMS
+   is each statement's kind, in the page's order — the test checks the two agree. Scored here, like the gifts:
+   top = all six, most energy first; the first two give energy, the last two drain. */
+const WE_IDS = ['dream', 'plan', 'weigh', 'rally', 'help', 'finish'];
+const WE_ITEMS = ['dream', 'plan', 'weigh', 'rally', 'help', 'finish', 'rally', 'finish', 'dream', 'help', 'plan', 'weigh',
+  'help', 'weigh', 'finish', 'plan', 'rally', 'dream', 'plan', 'dream', 'rally', 'finish', 'weigh', 'help',
+  'weigh', 'help', 'plan', 'dream', 'finish', 'rally'];
+function weScore_(answers) {
+  if (!answers || typeof answers !== 'object') return null;
+  const clean = {}, sum = {}, per = {};
+  WE_IDS.forEach(function (k) { sum[k] = 0; per[k] = 0; });
+  for (let i = 0; i < WE_ITEMS.length; i++) {
+    const v = Number(answers['q' + i]);
+    if (!(v >= 1 && v <= 5) || Math.round(v) !== v) return null;
+    clean['q' + i] = v; sum[WE_ITEMS[i]] += v; per[WE_ITEMS[i]]++;
+  }
+  const scores = {};
+  WE_IDS.forEach(function (k) { scores[k] = Math.round((sum[k] - per[k]) / (per[k] * 4) * 100); });
+  const top = WE_IDS.slice().sort(function (x, y) { return (scores[y] - scores[x]) || (WE_IDS.indexOf(x) - WE_IDS.indexOf(y)); });
+  return { answers: clean, scores: scores, top: top };
+}
+/* A teammate sees what gives energy and what drains, while it is shared; never the answers or scores. */
+function sharedWEnergy_(s) {
+  const g = s && s.wenergy;
+  if (!g || !Array.isArray(g.top) || g.top.length !== WE_IDS.length || g.share === false) return null;
+  return { top: g.top.slice(0, 2), low: g.top.slice(4) };
+}
+function ownWEnergy_(s) {
+  const g = s && s.wenergy;
+  if (!g || !Array.isArray(g.top) || !g.top.length) return null;
+  return { top: g.top.slice(), scores: Object.assign({}, g.scores || {}), answers: Object.assign({}, g.answers || {}),
+    takenAt: g.takenAt || '', share: g.share !== false };
+}
+async function saveMyWEnergy(username, pin, payload) {
+  const s = await verifyStaff_(username, pin);
+  if (!s) return { ok: false };
+  const p = payload || {};
+  let result = null;
+  if (p.answers !== undefined) {
+    result = weScore_(p.answers);
+    if (!result) return { ok: false, err: 'incomplete' };
+  }
+  return mutateStaff_(function (rows) {
+    const idx = rows.findIndex(function (r) { return r.id === s.id; });
+    if (idx === -1) return { abort: true, ok: false, err: 'not_found' };
+    const rec = rows[idx];
+    if (p.clear) delete rec.wenergy;
+    else {
+      if (!result && !rec.wenergy) return { abort: true, ok: false, err: 'no_result' };
+      const cur = Object.assign({}, rec.wenergy || {});
+      if (result) { cur.answers = result.answers; cur.scores = result.scores; cur.top = result.top; cur.takenAt = new Date().toISOString(); }
+      if (p.share !== undefined) cur.share = !!p.share;
+      rec.wenergy = cur;
+    }
+    rec.updated = new Date().toISOString();
+    rows[idx] = rec;
+    return { ok: true, staff: rosterStaff_(rec), wenergy: ownWEnergy_(rec) };
+  });
+}
+
 /* ---------------- Tests: the couple check-up — YWAM GP's own (Nov 2026, Uriah) ----------------
    For pre-marriage counselling and married couples. PREPARE/ENRICH is a licensed assessment taken
    through a certified facilitator, so this is our own: MC_N statements (public/teams/17-tests.js,
@@ -929,6 +992,8 @@ function rosterStaff_(s) {
   if (gs) out.gstrengths = gs;
   const ap = sharedApest_(s);
   if (ap) out.apest = ap;
+  const we = sharedWEnergy_(s);
+  if (we) out.wenergy = we;
   return out;
 }
 /* The owner's own copy: everything, including season. */
@@ -1972,7 +2037,7 @@ async function updateProfile_(s, payload) {
         phone: rec.phone, joined: rec.joined, debt: rec.debt, mentorStatus: rec.mentorStatus || '',
         dashboardColor: rec.dashboardColor || '', dashboardBg: rec.dashboardBg || '', email: rec.email || '',
         sex: cleanSex_(rec.sex), personality: ownPersonality_(rec),
-        gstrengths: ownGStrengths_(rec), apest: ownApest_(rec), cltRequest: cltRequestOut_(rec)
+        gstrengths: ownGStrengths_(rec), apest: ownApest_(rec), wenergy: ownWEnergy_(rec), cltRequest: cltRequestOut_(rec)
       }
     };
   });
@@ -5736,6 +5801,7 @@ async function staffProfile(username, pin, staffId) {
       source: p.personality.source || 'test' } : null,
     gstrengths: sharedGStrengths_(p),
     apest: sharedApest_(p),
+    wenergy: sharedWEnergy_(p),
     goals: goals,
     activity: {
       weeksTracked: Object.keys(weeks).length,
@@ -7843,7 +7909,7 @@ async function getMyBoot(username, pin) {
       phone: s.phone, joined: s.joined, debt: s.debt, mentorStatus: s.mentorStatus || '',
       dashboardColor: s.dashboardColor || '', dashboardBg: s.dashboardBg || '', email: s.email || '',
       sex: cleanSex_(s.sex), personality: ownPersonality_(s),
-      gstrengths: ownGStrengths_(s), apest: ownApest_(s), cltRequest: cltRequestOut_(s)
+      gstrengths: ownGStrengths_(s), apest: ownApest_(s), wenergy: ownWEnergy_(s), cltRequest: cltRequestOut_(s)
     },
     roster: (staffRows || []).filter(function (r) { return r.active && !isApplicant_(r); }).map(rosterStaff_),
     logs: (logs && logs.logs) || [],
@@ -18970,7 +19036,7 @@ const DEMO_USER = 'demo', DEMO_PIN = '0000';
 const DEMO_WRITES = ['saveRock', 'jobPlanSave', 'deleteRock', 'saveDaily', 'saveGoals', 'saveMyWeek', 'deleteMyWeek', 'saveMyHabits', 'saveGpTask', 'deleteGpTask', 'respondGpTask',
   'orderGpTasks', 'fileGpTask', 'saveDayPlan', 'saveGpTaskList', 'saveGpListOrder', 'saveGpTaskFilter', 'saveTask', 'deleteTask', 'clearDoneTasks',
   'saveDashLayout', 'saveQuickApps', 'libSaveReads', 'libSaveMine', 'markSeen', 'catchSanta', 'catchHoliday', 'saveMyKpiDay', 'saveKpiDayFor', 'saveMinistryWin', 'deleteMinistryWin',
-  'saveMyMinistry', 'staffProfile', 'teamRoster', 'savePrayer', 'prayedFor', 'saveMyPersonality', 'saveMyGStrengths', 'saveMyApest',
+  'saveMyMinistry', 'staffProfile', 'teamRoster', 'savePrayer', 'prayedFor', 'saveMyPersonality', 'saveMyGStrengths', 'saveMyApest', 'saveMyWEnergy',
   'cafeGet', 'libNotes', 'myContract', 'mcList', 'leadWeek', 'whosHereTeamPhotos', 'requestOneOnOne', 'respondToOneOnOne', 'logOneOnOne',
   'tickOneOnOneFollowUp', 'updateProfile', 'uploadPhoto', 'savePhotoThumb'];
 const DEMO_NEVER = /^(qbo|voice|staffLogin|staffLink|staffRegister|staffUse|portal|admin|hr|grantAdmin|board|student|demoCall|getTasksBoot|libAudio)/i;
@@ -20210,7 +20276,59 @@ async function jobPlansAll(username, pin, campus, year) {
   const here = {}; people.forEach(function (id) { here[id] = true; });
   const rows = (await readJSON('jobPlans', [])).filter(function (r) { return r.year === y && here[r.staffId]; })
     .map(function (r) { return Object.assign({ staffId: r.staffId }, jpOut_(r)); });
-  return { ok: true, campus: c, year: y, planYear: jpYear_(), people: people, plans: rows };
+  const seenAll = await readJSON('jobSeen', {}), seen = {}, fit = {};
+  staff.forEach(function (x) {
+    if (!here[x.id]) return;
+    if (seenAll[x.id] && typeof seenAll[x.id] === 'object') seen[x.id] = jpSeenOut_(seenAll[x.id]);
+    const f = jpFitProfile_(x); if (f) fit[x.id] = f;
+  });
+  return { ok: true, campus: c, year: y, planYear: jpYear_(), people: people, plans: rows, seen: seen, fit: fit };
+}
+/* For leaders working out who fits which role (Dec 2026, Uriah): a little more than a teammate sees, and only of the
+   tests the person shares with the team — the Top 10 strengths (not 5), all five gifts in order (not two), what gives
+   and drains energy. Never answers or scores. */
+function jpFitProfile_(x) {
+  const out = {};
+  const av = sharedAvatar_(x); if (av) out.type = av.type;
+  const g = x.gstrengths;
+  if (g && Array.isArray(g.top) && g.top.length && g.share !== false) {
+    const sc = g.scores || {}, rest = GS_IDS.filter(function (id) { return g.top.indexOf(id) === -1 && typeof sc[id] === 'number'; })
+      .sort(function (a, b) { return (sc[b] - sc[a]) || (GS_IDS.indexOf(a) - GS_IDS.indexOf(b)); });
+    out.gs = g.top.concat(rest).slice(0, 10);
+  }
+  const ap = x.apest;
+  if (ap && Array.isArray(ap.top) && ap.top.length && ap.share !== false) out.ap = ap.top.slice();
+  const we = sharedWEnergy_(x); if (we) out.we = we;
+  return Object.keys(out).length ? out : null;
+}
+/* What leadership has seen someone do in a role — the most accurate part of the fit (Dec 2026, Uriah). Blob 'jobSeen' =
+   {staffId: {roleKey: {v: 'proven'|'growing', by, byName, at}}}. Only Campus Leadership, HR and admins read or write it,
+   for people on their own campus (an admin any); the person is never sent it. */
+const JP_SEEN = ['proven', 'growing'];
+function jpSeenOut_(m) {
+  const out = {};
+  Object.keys(m || {}).forEach(function (k) { const v = m[k]; if (v && JP_SEEN.indexOf(v.v) > -1) out[k] = { v: v.v, byName: v.byName || '', at: v.at || '' }; });
+  return out;
+}
+async function jobSeenSave(username, pin, staffId, key, v) {
+  const s = await verifyStaff_(username, pin); if (!s) return { ok: false };
+  if (!jpLeads_(s)) return { ok: false, err: 'not_authorized' };
+  const k = String(key || '');
+  if (!/^[A-Za-z][^|]{0,60}\|[^|#]{1,60}(#(international|national))?$/.test(k)) return { ok: false, err: 'bad_role' };
+  if (v && JP_SEEN.indexOf(v) === -1) return { ok: false, err: 'bad_value' };
+  const who = (await getStaff_()).filter(function (x) { return x.id === staffId; })[0];
+  if (!who || who.active === false || who.archived || isApplicant_(who)) return { ok: false, err: 'not_found' };
+  if (!s.isAdmin && who.campus !== s.campus) return { ok: false, err: 'not_authorized' };
+  let out = {};
+  await mutateKey_('jobSeen', {}, function (all) {
+    const m = (all[staffId] && typeof all[staffId] === 'object') ? all[staffId] : {};
+    if (v) m[k] = { v: v, by: s.id, byName: s.name || '', at: new Date().toISOString() };
+    else delete m[k];
+    if (Object.keys(m).length) all[staffId] = m; else delete all[staffId];
+    out = jpSeenOut_(m);
+    return all;
+  });
+  return { ok: true, staffId: staffId, seen: out };
 }
 
 const HANDLERS = {
@@ -20331,6 +20449,7 @@ const HANDLERS = {
   jobPlanGet: function (a) { return jobPlanGet(a[0], a[1], a[2]); },
   jobPlanSave: function (a) { return jobPlanSave(a[0], a[1], a[2], a[3], a[4], a[5]); },
   jobPlansAll: function (a) { return jobPlansAll(a[0], a[1], a[2], a[3]); },
+  jobSeenSave: function (a) { return jobSeenSave(a[0], a[1], a[2], a[3], a[4]); },
   pipSave: function (a) { return pipSave(a[0], a[1], a[2]); },
   pipShare: function (a) { return pipShare(a[0], a[1], a[2]); },
   pipAck: function (a) { return pipAck(a[0], a[1], a[2], a[3]); },
@@ -20352,6 +20471,7 @@ const HANDLERS = {
   libRecDone: function (a) { return libRecDone(a[0], a[1], a[2]); },
   libGivePlan: function (a) { return libGivePlan(a[0], a[1], a[2], a[3], a[4]); },
   saveMyApest: function (a) { return saveMyApest(a[0], a[1], a[2]); },
+  saveMyWEnergy: function (a) { return saveMyWEnergy(a[0], a[1], a[2]); },
   mcList: function (a) { return mcList(a[0], a[1]); },
   mcStart: function (a) { return mcStart(a[0], a[1], a[2]); },
   mcAnswer: function (a) { return mcAnswer(a[0], a[1], a[2], a[3]); },

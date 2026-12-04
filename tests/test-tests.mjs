@@ -77,6 +77,30 @@ ok('sharing off: a teammate sees nothing', r.ok && !p.apest && r.apest.share ===
 let boot = await call('getMyBoot', ['dara', '1234']);
 ok('the owner still has it all on their own boot', boot.profile && boot.profile.apest && boot.profile.apest.top[0] === 's' && Object.keys(boot.profile.apest.answers).length === 30);
 
+/* ---- Energy at work: scored on the server, shared like the gifts ---- */
+const pageWE = [...src.slice(src.indexOf('var WE_QS=['), src.indexOf('var WE_DRAFT')).matchAll(/\n  \['([a-z]+)',\{en:/g)].map((m) => m[1]);
+const srvWE = JSON.parse(apiSrc.match(/const WE_ITEMS = (\[[^\]]+\])/)[1].replace(/'/g, '"'));
+ok('Energy at work: the page and the server list the same 30 statements, kind for kind', pageWE.length === 30 && pageWE.join() === srvWE.join(), pageWE.length);
+ok('… five statements for each of the six kinds, never two of a kind in a row', ['dream', 'plan', 'weigh', 'rally', 'help', 'finish'].every((k) => srvWE.filter((x) => x === k).length === 5) && srvWE.every((k, i) => i === 0 || srvWE[i - 1] !== k));
+ok('… every statement and kind has its Khmer', kmOf(src.slice(src.indexOf('var WE_KINDS'), src.indexOf('var WE_DRAFT'))).every(khmer));
+ok('… our own words: nothing from Working Genius', !/wonder|invention|discernment|galvaniz|enablement|tenacity|widget/i.test(src.slice(src.indexOf('var WE_KINDS'), src.indexOf('var WE_DRAFT'))));
+r = await call('saveMyWEnergy', ['dara', '1234', { answers: { q0: 5 } }]);
+ok('half the test is refused', !r.ok && r.err === 'incomplete');
+r = await call('saveMyWEnergy', ['dara', '1234', { answers: all((i) => srvWE[i] === 'help' ? 5 : srvWE[i] === 'finish' ? 4 : srvWE[i] === 'dream' ? 1 : srvWE[i] === 'rally' ? 2 : 3), top: ['dream'] }]);
+ok('the server works out the order — what the page sends is ignored', r.ok && r.wenergy.top.join() === 'help,finish,plan,weigh,rally,dream' && r.wenergy.scores.help === 100 && r.wenergy.scores.dream === 0, r.wenergy && r.wenergy.top.join());
+ok('… the roster carries what gives energy and what drains, while shared', r.staff.wenergy && r.staff.wenergy.top.join() === 'help,finish' && r.staff.wenergy.low.join() === 'rally,dream');
+p = await call('staffProfile', ['lina', '1234', 's_dara']);
+ok('a teammate sees those, never the answers or scores', p.ok && p.wenergy && p.wenergy.top.join() === 'help,finish' && !p.wenergy.scores && !p.wenergy.answers);
+pub = await call('teamRoster', []);
+ok('the public roster carries none of it', !JSON.stringify(pub).includes('wenergy'));
+r = await call('saveMyWEnergy', ['dara', '1234', { share: false }]);
+p = await call('staffProfile', ['lina', '1234', 's_dara']);
+ok('sharing off: a teammate sees nothing', r.ok && !p.wenergy && r.wenergy.share === false);
+boot = await call('getMyBoot', ['dara', '1234']);
+ok('the owner has it all on their own boot', boot.profile && boot.profile.wenergy && boot.profile.wenergy.top[0] === 'help' && Object.keys(boot.profile.wenergy.answers).length === 30);
+r = await call('saveMyWEnergy', ['nobody', '1234', { answers: all(3) }]);
+ok('no sign-in, nothing', !r.ok);
+
 /* ---- the couple check-up: private to the two and their counsellor ---- */
 const mcA = Object.fromEntries(Array.from({ length: 40 }, (_, i) => ['q' + i, 4]));
 const mcB = Object.fromEntries(Array.from({ length: 40 }, (_, i) => ['q' + i, i < 4 ? 1 : 5]));
