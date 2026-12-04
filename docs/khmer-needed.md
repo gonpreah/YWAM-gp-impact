@@ -8287,3 +8287,121 @@ A partner's card now asks "Are they supporting you?" with four choices, each wit
 | You asked and are waiting to hear | អ្នកបានសុំហើយ ហើយកំពុងរង់ចាំចម្លើយ |
 | Not asked yet | មិនទាន់បានសុំនៅឡើយ |
 | They gave before but have stopped | ពួកគេធ្លាប់ផ្ដល់ ប៉ុន្តែឥឡូវឈប់ហើយ |
+
+## 184. Jobs and the year's plan (Dec 2026)
+☰ → Jobs & your plan (teams/37-jobs.js): every staff member picks a 1st and 2nd choice of job for each quarter of
+the year, answers EOS's three questions for each first choice and commits with their name; Campus Leadership see
+everyone's plans and "who fits where". **Check first** the rules (they say a staff member without a job will be asked
+to leave, and that half-hearted work may mean an improvement plan) and the commitment. The Colossians 3:23 line is
+Claude's own rendering, not a published Khmer Bible — swap in the Khmer Standard Version if wanted. "of {n} handed in"
+follows a number on a tile. The job descriptions themselves (public/jobs.js, from Uriah's document) carry their own
+draft Khmer beside the English, also unreviewed: "campus" there is មូលដ្ឋាន, "department director" នាយកនាយកដ្ឋាន.
+
+| English | Draft Khmer |
+|---|---|
+| Q{n} {year} | Q{n} {year} |
+| Strong fit | ស័ក្តិសមខ្លាំង |
+| Good fit | ស័ក្តិសមល្អ |
+| Possible fit | អាចស័ក្តិសម |
+| Gift | អំណោយទាន |
+| Style | របៀបធ្វើការ |
+| Could not load your plan — check your connection and try again. | មិនអាចបើកផែនការរបស់អ្នកបានទេ — សូមពិនិត្យអ៊ីនធឺណិត ហើយសាកម្តងទៀត។ |
+| Pick your first choice for Q{n}. | សូមជ្រើសជម្រើសទីមួយរបស់អ្នកសម្រាប់ Q{n}។ |
+| Answer the three questions for Q{n}. | សូមឆ្លើយសំណួរទាំងបីសម្រាប់ Q{n}។ |
+| Say what you would pioneer in Q{n}. | សូមប្រាប់ថាអ្នកចង់ត្រួសត្រាយអ្វីក្នុង Q{n}។ |
+| Tick the commitment and type your full name. | សូមគូសធីកការប្តេជ្ញា ហើយវាយឈ្មោះពេញរបស់អ្នក។ |
+| Could not load the plans — check your connection and try again. | មិនអាចបើកផែនការបានទេ — សូមពិនិត្យអ៊ីនធឺណិត ហើយសាកម្តងទៀត។ |
+| Jobs & your plan | ការងារ និងផែនការរបស់អ្នក |
+| My {year} plan | ផែនការឆ្នាំ {year} របស់ខ្ញុំ |
+| Job descriptions | ការពិពណ៌នាការងារ |
+| Everyone’s plans | ផែនការរបស់គ្រប់គ្នា |
+| Who fits where | អ្នកណាសមនឹងកន្លែងណា |
+| Commit | ប្តេជ្ញា |
+| Pick a focus for every quarter of the year — your first and your second choice. | សូមជ្រើសការងារដែលអ្នកចង់ផ្តោតសម្រាប់គ្រប់ត្រីមាសក្នុងឆ្នាំ — ជម្រើសទីមួយ និងទីពីររបស់អ្នក។ |
+| Whatever you are placed in, do it fully and joyfully, as worship to the Lord. | មិនថាគេដាក់អ្នកឲ្យធ្វើអ្វីទេ សូមធ្វើវាឲ្យអស់ពីចិត្ត និងដោយអំណរ ជាការថ្វាយបង្គំដល់ព្រះអម្ចាស់។ |
+| If no job here fits you, pioneer something new and tell us what it is — or talk with us about serving at another YWAM base. | បើគ្មានការងារណានៅទីនេះសមនឹងអ្នកទេ សូមត្រួសត្រាយអ្វីថ្មី ហើយប្រាប់យើងថាវាជាអ្វី — ឬពិភាក្សាជាមួយយើងអំពីការទៅបម្រើនៅមូលដ្ឋាន YWAM ផ្សេង។ |
+| Nobody will come looking for you to ask if you have a job. Staying on the base without one, or keeping out of sight of leadership, means you will be asked to leave the base. | គ្មាននរណាដើររកអ្នកដើម្បីសួរថាអ្នកមានការងារធ្វើឬអត់ទេ។ ការនៅក្នុងមូលដ្ឋានដោយគ្មានការងារ ឬការគេចមិនឲ្យថ្នាក់ដឹកនាំឃើញ មានន័យថាអ្នកនឹងត្រូវបានស្នើឲ្យចាកចេញពីមូលដ្ឋាន។ |
+| Doing your job half-heartedly because it was not your first choice is not OK either. We will talk with you, and it may mean an improvement plan. | ការធ្វើការងារមិនអស់ពីចិត្ត ដោយសារវាមិនមែនជាជម្រើសទីមួយរបស់អ្នក ក៏មិនត្រឹមត្រូវដែរ។ យើងនឹងនិយាយជាមួយអ្នក ហើយអាចនឹងមានផែនការកែលម្អ។ |
+| Your {year} plan | ផែនការឆ្នាំ {year} របស់អ្នក |
+| Every year many of us don’t know what we will be doing the next year. So before the year starts, every staff member looks at every job on the base and picks a first and second choice for each quarter. Leadership then puts the year together — and you will know your focus for each quarter. | រៀងរាល់ឆ្នាំ យើងជាច្រើននាក់មិនដឹងថាឆ្នាំក្រោយខ្លួននឹងធ្វើអ្វីទេ។ ដូច្នេះ មុនឆ្នាំថ្មីចាប់ផ្តើម បុគ្គលិកគ្រប់រូបមើលការងារទាំងអស់ក្នុងមូលដ្ឋាន ហើយជ្រើសជម្រើសទីមួយ និងទីពីរសម្រាប់ត្រីមាសនីមួយៗ។ បន្ទាប់មក ថ្នាក់ដឹកនាំរៀបចំផែនការពេញមួយឆ្នាំ — ហើយអ្នកនឹងដឹងថាត្រីមាសនីមួយៗអ្នកផ្តោតលើអ្វី។ |
+| “Whatever you do, work at it with all your heart, as working for the Lord.” | “ការអ្វីក៏ដោយដែលអ្នករាល់គ្នាធ្វើ ចូរធ្វើឲ្យអស់ពីចិត្ត ដូចជាធ្វើថ្វាយព្រះអម្ចាស់។” |
+| Colossians 3:23 | កូឡុស ៣:២៣ |
+| What we ask of every staff member | អ្វីដែលយើងសុំពីបុគ្គលិកគ្រប់រូប |
+| Three questions for each first choice | សំណួរបីសម្រាប់ជម្រើសទីមួយនីមួយៗ |
+| From EOS’s People Analyzer: the right person in the right seat gets it, wants it, and has the capacity to do it. | ពី People Analyzer របស់ EOS៖ មនុស្សត្រឹមត្រូវនៅកន្លែងត្រឹមត្រូវ គឺយល់ពីការងារនោះ ចង់ធ្វើវា និងមានលទ្ធភាពធ្វើវា។ |
+| Roles that fit how God made you | តួនាទីដែលសមនឹងរបៀបដែលព្រះបានបង្កើតអ្នក |
+| Take the Personality, Strengths and Fivefold gifts tests to see which roles fit you best. | សូមធ្វើតេស្តបុគ្គលិកលក្ខណៈ ចំណុចខ្លាំង និងអំណោយទានប្រាំយ៉ាង ដើម្បីមើលថាតួនាទីណាសមនឹងអ្នកជាងគេ។ |
+| From the tests you have taken. A guide for the conversation — not the answer. | ពីតេស្តដែលអ្នកបានធ្វើ។ ជាមគ្គុទេសក៍សម្រាប់ការពិភាក្សា — មិនមែនជាចម្លើយទេ។ |
+| Take all three tests for a clearer picture. | សូមធ្វើតេស្តទាំងបី ដើម្បីឃើញកាន់តែច្បាស់។ |
+| Carry on with my plan | បន្តផែនការរបស់ខ្ញុំ |
+| Start my plan | ចាប់ផ្តើមផែនការរបស់ខ្ញុំ |
+| What would you pioneer, and why? | តើអ្នកចង់ត្រួសត្រាយអ្វី ហើយហេតុអ្វី? |
+| Which base, or what are you thinking? | មូលដ្ឋានណា ឬអ្នកកំពុងគិតយ៉ាងណា? |
+| Which school? | សាលាណា? |
+| When, and for how long? | ពេលណា និងរយៈពេលប៉ុន្មាន? |
+| Anything to add? | មានអ្វីចង់បន្ថែមទេ? |
+| Same as the quarter before | ដូចត្រីមាសមុន |
+| My first choice | ជម្រើសទីមួយរបស់ខ្ញុំ |
+| My second choice | ជម្រើសទីពីររបស់ខ្ញុំ |
+| About {job} | អំពី {job} |
+| That’s worth talking about. Tell your department director before the plan is final — it may be a sign this isn’t your seat, or that you need help to grow into it. | រឿងនេះគួរតែពិភាក្សាគ្នា។ សូមប្រាប់នាយកនាយកដ្ឋានរបស់អ្នក មុនពេលផែនការចប់សព្វគ្រប់ — វាអាចជាសញ្ញាថានេះមិនមែនជាកន្លែងរបស់អ្នក ឬថាអ្នកត្រូវការជំនួយដើម្បីរីកចម្រើនក្នុងតួនាទីនេះ។ |
+| Read the job description | អានការពិពណ៌នាការងារ |
+| 1st choice | ជម្រើសទី១ |
+| 2nd choice | ជម្រើសទី២ |
+| Anything leadership should know? (optional) | មានអ្វីដែលថ្នាក់ដឹកនាំគួរដឹងទេ? (មិនចាំបាច់) |
+| Whatever role I am placed in each quarter of {year}, I will do it fully and joyfully, as worship to the Lord. If I don’t have a role, I will pioneer one or talk with leadership about serving at another YWAM base. | មិនថាខ្ញុំត្រូវបានដាក់ក្នុងតួនាទីអ្វីក្នុងត្រីមាសនីមួយៗនៃឆ្នាំ {year} ទេ ខ្ញុំនឹងធ្វើវាឲ្យអស់ពីចិត្ត និងដោយអំណរ ជាការថ្វាយបង្គំដល់ព្រះអម្ចាស់។ បើខ្ញុំគ្មានតួនាទីទេ ខ្ញុំនឹងត្រួសត្រាយតួនាទីមួយ ឬពិភាក្សាជាមួយថ្នាក់ដឹកនាំអំពីការទៅបម្រើនៅមូលដ្ឋាន YWAM ផ្សេង។ |
+| Type your full name | វាយឈ្មោះពេញរបស់អ្នក |
+| Hand in my plan | ដាក់ជូនផែនការរបស់ខ្ញុំ |
+| Your {year} plan is in | ផែនការឆ្នាំ {year} របស់អ្នកបានដាក់ជូនហើយ |
+| Handed in by {name}{when}. | ដាក់ជូនដោយ {name}{when}។ |
+| Leadership will put the year together and tell you your focus for each quarter. Whatever it is, do it fully and joyfully. | ថ្នាក់ដឹកនាំនឹងរៀបចំផែនការពេញមួយឆ្នាំ ហើយប្រាប់អ្នកថាត្រីមាសនីមួយៗអ្នកផ្តោតលើអ្វី។ មិនថាវាជាអ្វីទេ សូមធ្វើវាឲ្យអស់ពីចិត្ត និងដោយអំណរ។ |
+| Change my plan | កែផែនការរបស់ខ្ញុំ |
+| No job description written for this yet. | មិនទាន់មានការពិពណ៌នាការងារសម្រាប់តួនាទីនេះទេ។ |
+| Draft — this one isn’t in the leadership document yet. Check it with your director. | សេចក្តីព្រាង — តួនាទីនេះមិនទាន់មានក្នុងឯកសាររបស់ថ្នាក់ដឹកនាំទេ។ សូមពិនិត្យជាមួយនាយករបស់អ្នក។ |
+| Purpose | គោលបំណង |
+| Ministries overseen | កិច្ចការបម្រើដែលមើលការខុសត្រូវ |
+| Key responsibilities | ការទទួលខុសត្រូវសំខាន់ៗ |
+| Shared by both campus directors | រួមគ្នាសម្រាប់នាយកមូលដ្ឋានទាំងពីរ |
+| Expected of every department director | អ្វីដែលរំពឹងពីនាយកនាយកដ្ឋានគ្រប់រូប |
+| Expected of every ministry leader | អ្វីដែលរំពឹងពីអ្នកដឹកនាំកិច្ចការបម្រើគ្រប់រូប |
+| Measures of success | រង្វាស់នៃភាពជោគជ័យ |
+| The ideal fit | អ្នកដែលសមបំផុត |
+| Fivefold gift | អំណោយទានប្រាំយ៉ាង |
+| Working style | របៀបធ្វើការ |
+| Key strengths | ចំណុចខ្លាំងសំខាន់ៗ |
+| All jobs | ការងារទាំងអស់ |
+| Every job on our campus, from the leadership’s job descriptions. Tap one to read it. | ការងារទាំងអស់ក្នុងមូលដ្ឋានរបស់យើង ពីការពិពណ៌នាការងាររបស់ថ្នាក់ដឹកនាំ។ ចុចលើមួយដើម្បីអាន។ |
+| Who fits this best | អ្នកណាសមនឹងតួនាទីនេះជាងគេ |
+| Nobody on the campus has shared their tests yet. | មិនទាន់មាននរណាក្នុងមូលដ្ឋានចែករំលែកតេស្តរបស់ខ្លួនទេ។ |
+| From the Personality, Strengths and Fivefold gifts results each person shares with the team. A guide for conversations — the people you know, and what they want, matter more. | ពីលទ្ធផលតេស្តបុគ្គលិកលក្ខណៈ ចំណុចខ្លាំង និងអំណោយទានប្រាំយ៉ាង ដែលម្នាក់ៗចែករំលែកជាមួយក្រុម។ ជាមគ្គុទេសក៍សម្រាប់ការពិភាក្សា — មនុស្សដែលអ្នកស្គាល់ និងអ្វីដែលពួកគេចង់ធ្វើ សំខាន់ជាង។ |
+| By person | តាមមនុស្ស |
+| By role | តាមតួនាទី |
+| {n} of 3 tests | តេស្ត {n} នៃ ៣ |
+| {n} haven’t shared any tests yet | {n} នាក់មិនទាន់ចែករំលែកតេស្តណាទេ |
+| of {n} handed in | នៃ {n} បានដាក់ជូន |
+| started, not handed in | បានចាប់ផ្តើម មិនទាន់ដាក់ជូន |
+| not started | មិនទាន់ចាប់ផ្តើម |
+| Not handed in yet · {n} | មិនទាន់ដាក់ជូន · {n} |
+| Job | ការងារ |
+| No picks for this quarter yet. | មិនទាន់មានជម្រើសសម្រាប់ត្រីមាសនេះទេ។ |
+| Nobody’s first choice | គ្មាននរណាជ្រើសជាទីមួយ |
+| Worth a conversation | គួរពិភាក្សាគ្នា |
+| Their first choice, with a No or a Not sure on one of the three questions. | ជម្រើសទីមួយរបស់ពួកគេ ដែលមានចម្លើយ ទេ ឬ មិនប្រាកដ លើសំណួរណាមួយក្នុងចំណោមសំណួរទាំងបី។ |
+| Make your {year} plan: your first and second choice for each quarter | ធ្វើផែនការឆ្នាំ {year} របស់អ្នក៖ ជម្រើសទីមួយ និងទីពីររបស់អ្នកសម្រាប់ត្រីមាសនីមួយៗ |
+| Pioneer something new | ត្រួសត្រាយអ្វីថ្មី |
+| Do a school as a student | ចូលរៀនសាលាមួយជាសិស្ស |
+| Home assignment or time away (agreed with leadership) | ទៅស្រុកកំណើត ឬសម្រាកពីការងារ (បានព្រមព្រៀងជាមួយថ្នាក់ដឹកនាំ) |
+| Serve at another YWAM base | បម្រើនៅមូលដ្ឋាន YWAM ផ្សេង |
+| I understand this role and what it really takes. | ខ្ញុំយល់ពីតួនាទីនេះ និងអ្វីដែលវាទាមទារពិតប្រាកដ។ |
+| I truly want to do this — not just fill a gap. | ខ្ញុំពិតជាចង់ធ្វើវា — មិនមែនគ្រាន់តែបំពេញចន្លោះទេ។ |
+| I have the time, the skills and the strength for it. | ខ្ញុំមានពេលវេលា ជំនាញ និងកម្លាំងសម្រាប់វា។ |
+| Do I get it? | តើខ្ញុំយល់ពីវាទេ? |
+| Do I want it? | តើខ្ញុំចង់ធ្វើវាទេ? |
+| Do I have the capacity? | តើខ្ញុំមានលទ្ធភាពទេ? |
+| Not sure | មិនប្រាកដ |
+| January – March | មករា – មីនា |
+| April – June | មេសា – មិថុនា |
+| July – September | កក្កដា – កញ្ញា |
+| October – December | តុលា – ធ្នូ |
+| Handed in — see or change it | បានដាក់ជូនហើយ — មើល ឬកែ |
+| Your first and second choice of job for each quarter | ជម្រើសការងារទីមួយ និងទីពីររបស់អ្នកសម្រាប់ត្រីមាសនីមួយៗ |

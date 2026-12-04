@@ -214,6 +214,7 @@ function testsHtml_(){
   if(gsOK()){ var g=myGS(); h+=tile(g?'gsSeeMine':'gsStart', '💪', t('Strengths'), g ? '<span class="sChips homeTileChips">'+g.top.map(function(id,i){ return gsChipHtml(id,i+1); }).join('')+'</span>' : esc(t('Find your top 5 strengths')), !!g); }
   var ap=myApest_();
   h+=tile('testApest', '🔥', t('Fivefold gifts (APEST)'), esc(ap ? ap.top.slice(0,2).map(apestName_).join(' · ') : t('30 statements · about 5 minutes')), !!ap);
+  if(typeof jpOn_==='function' && jpOn_()){ var jg=S.jpGlance||{}; h+=tile('testJobPlan', '📝', gpT('My {year} plan',{year:jpYearC_()}), esc(jg.submitted ? t('Handed in — see or change it') : t('Your first and second choice of job for each quarter')), !!jg.submitted); }
   h+=tile('testLang', '🗣️', t('Language level test'), esc(t('Khmer or English — where you are, and what to learn next')), !!(S.me && S.me.langLevel && S.me.langLevel.latest));
   h+='<h3>💍 '+esc(t('Couple check-up'))+'</h3>'+
     '<p class="sub" style="margin:0 0 8px">'+esc(t('For couples getting ready for marriage, and for married couples. Each of you answers on your own; then you see together where you are strong and what to talk about. Only the two of you, and a counsellor if you choose one, ever see it.'))+'</p>';
@@ -364,6 +365,7 @@ function bindTests_(){
   on('mcRetry', function(){ mcLoad_(true); });
   on('testApest', function(){ testsOpen_(myApest_() ? 'apestres' : 'apest'); });
   on('apRetake', function(){ T.apAns={}; testsOpen_('apest'); });
+  on('testJobPlan', function(){ jpOpen_('plan'); });
   on('testLang', function(){ if(typeof khOpen_==='function'){ khOpen_(); if(S.kh){ S.kh.area='test'; } render(); } });
   on('mcStartNew', function(){ T.mcNew=null; testsOpen_('mcnew'); });
   document.querySelectorAll('[data-apq]').forEach(function(b){ b.onclick=function(){
