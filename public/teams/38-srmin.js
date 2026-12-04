@@ -22,9 +22,9 @@ function srqKey_(sel){ return (S.me && S.me.campus)+'|'+sel.dept+'|'+sel.min; }
 function srqState_(){ S.srq=S.srq||{}; var k=srqKey_(srqSel_()); S.srq[k]=S.srq[k]||{ draft:{} }; return S.srq[k]; }
 function srqLoad_(){
   var st=srqState_(), sel=srqSel_();
-  if(st.loading || st.book) return;
+  if(st.loading || st.book || st.err) return;   // a failed load waits for Try again — never asked again on every redraw
   st.loading=true; st.err='';
-  run('srqGet',[S.auth.user,S.auth.pin,sel.dept,sel.min],function(d){ st.loading=false; if(d && d.ok) srqTake_(st, d); else st.err=(d && d.err)||'load'; if(S.view==='ministry') render(); },
+  run('srqGet',[S.auth.user,S.auth.pin,sel.dept,sel.min],function(d){ st.loading=false; if(d && d.ok && d.book) srqTake_(st, d); else st.err=(d && d.err)||'load'; if(S.view==='ministry') render(); },
     function(){ st.loading=false; st.err='load'; if(S.view==='ministry') render(); });
 }
 function srqTake_(st, d){
