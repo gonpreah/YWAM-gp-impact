@@ -777,6 +777,7 @@ function applyTheme(v){
     document.documentElement.removeAttribute('data-theme');
     lsDel('gp-theme');
   }
+  if(typeof gpThemeColor_==='function') gpThemeColor_(v);
 }
 
 /* Every position you hold, together: your campus role, the ministries you lead, your
