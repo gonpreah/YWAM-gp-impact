@@ -4983,11 +4983,7 @@ button.kfPill:not(:disabled) { cursor:pointer; }
 .scbEmpty .btn { margin:2px 0 0; }
 .cafeGoalsLine.none .scbMiniMore { flex:1 1 auto; text-align:left; }
 .mmPlanWhat { margin:0 0 10px; line-height:1.5; }
-/* the morning brain dump (21-voice.js) */
-.gvDump { display:flex; align-items:center; gap:12px; width:100%; text-align:left; margin:8px 0 10px; padding:14px; border-radius:18px; border:1.5px solid var(--accent); background:var(--surface); color:var(--ink); font:inherit; cursor:pointer; }
-.gvDump b { display:block; font-size:17px; color:var(--accent); }
-.gvDump small { display:block; color:var(--muted); font-size:13px; line-height:1.35; margin-top:2px; }
-.gvDumpIc { font-size:28px; line-height:1; }
+/* talking it through: today's card and the review (21-voice.js) */
 .gvToday { margin:0 0 12px; padding:12px; border-radius:16px; border:1px solid var(--line); background:var(--surface); }
 .gvTodayHead { display:flex; align-items:center; gap:8px; margin-bottom:6px; }
 .gvTodayHead b { flex:1; }

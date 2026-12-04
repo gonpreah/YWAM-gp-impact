@@ -23,7 +23,6 @@ var GV_ASK_WAIT=30000;     // the answer: past this the button comes back
 var GV_MIC='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg>';
 function gvFabHtml_(){
   if(!gvOn_() || S.gtMenu) return '';
-  if(!S.gptScope && gptIsMain_(gptListById_(S.gptList))) return '';   // the Inbox has the big Brain dump button instead
   return '<button class="gtFab gvFab" id="gvOpen" aria-label="'+esc(t('Talk it through'))+'">'+GV_MIC+'</button>';
 }
 function gvLists_(){ return ((S.gpt && S.gpt.lists)||[]).filter(function(L){ return L.canEdit && !L.onlyAssigned; }); }
@@ -54,7 +53,7 @@ function gvHtml_(){
       '<button class="btn" id="gvAdd"'+((!(n || gvHasDay_()) || V.saving)?' disabled':'')+'>'+esc(V.saving ? t('Saving…') : !n ? t('Plan my day') : n===1 ? t('Add 1 task') : gpT('Add {n} tasks',{n:n}))+'</button></div>';
     return h+'</div>';
   }
-  h+='<div class="gtSheetHead"><b>🧠 '+esc(t('Brain dump'))+'</b></div>'+
+  h+='<div class="gtSheetHead"><b>🎙 '+esc(t('Talk it through'))+'</b></div>'+
     '<p class="hint">'+esc(t('Say everything on your mind — how your week is going, what needs doing, by when, and who should do it. I’ll turn it into tasks, pick your focus for today and lay out your day for you to check.'))+'</p>'+
     gvLangHtml_()+
     '<textarea id="gvText" rows="6" maxlength="6000" placeholder="'+esc(t('“This week has been heavy. Today I have staff meeting at nine, then I need to finish the budget. Tomorrow call the plumber, and Friday at two we meet about the outreach — ask Sokha to book the room…”'))+'">'+esc(V.text||'')+'</textarea>'+
@@ -181,7 +180,7 @@ function gvAdd_(){
 function bindVoice_(){
   var on=function(id, fn){ var el=document.getElementById(id); if(el) el.onclick=fn; };
   var openIt=function(){ gpTap(); S.gv={ text:'', listening:false, busy:false, items:null, err:'', note:'' }; render(); if(!gvRec_()){ var el=document.getElementById('gvText'); if(el) el.focus(); } };
-  on('gvOpen', openIt); on('gvDump', openIt);
+  on('gvOpen', openIt);
   bindGvToday_();
   var V=S.gv; if(!V) return;
   on('gvScrim', function(){ if(!V.saving) gvClose_(); });
@@ -210,16 +209,11 @@ function bindVoice_(){
 /* ---- The morning brain dump, in the Inbox (Dec 2026, Uriah: "the very central thing of the app is a brain dump … dump the
    things they need to do, how they're doing on their week … push things into tasks … put it on other people's tasks …
    automatically assign to-do lists and to focus today … a day thing … add to calendar events"). Try it in the to-do list
-   first, then move it to the main page. A big button on top of the Inbox opens the same sheet as the microphone; what it
+   first, then move it to the main page. The microphone by the ＋ opens it on every list, the Inbox too (Dec 2026, Andrew: no
+   separate Brain dump button); what it
    keeps for the day (saveDayPlan → the person's own record, `dayPlan`, only today's) shows as the Today card above the
    Inbox: the three focus tasks (tick them right there), the day's plan, and the line it said back. Tasks with a day and a
    time are on the GP Calendar like any other. ---- */
-function gvDumpBtnHtml_(){
-  if(!gvOn_()) return '';
-  var has=!!(S.gpt && S.gpt.dayPlan);
-  return '<button class="gvDump" id="gvDump"><span class="gvDumpIc">🧠</span><span><b>'+esc(has ? t('Brain dump again') : t('Brain dump'))+'</b>'+
-    '<small>'+esc(t('Say or type everything on your mind — I’ll make the tasks, pick today’s focus and plan your day.'))+'</small></span></button>';
-}
 function gvTodayHtml_(L){
   var P=S.gpt && S.gpt.dayPlan; if(!P) return '';
   var byId={}; (S.gpt.tasks||[]).forEach(function(x){ byId[x.id]=x; });
