@@ -8312,6 +8312,7 @@ name under a small icon, so it must stay short.
 ## 185. The Bible: reading plans (teams/37-bible.js, Dec 2026)
 The Bible page: the day streak, each plan's day, ticking each part as it is read, own-pace reading. The themed plans' names, descriptions and daily thoughts are in public/bible-plans.js (scripts/bible/themes.json, `km` and the second line of each note) — Claude's drafts, please check them too. Book names are the Khmer Standard Version's, as in Learn Khmer.
 
+- `{n} day in a row` → {n} ថ្ងៃជាប់ៗគ្នា
 - `{n} days in a row` → {n} ថ្ងៃជាប់ៗគ្នា
 - `Read at your own pace` → អានតាមល្បឿនរបស់អ្នក
 - `{n} of {m} chapters` → {n} ក្នុងចំណោម {m} ជំពូក

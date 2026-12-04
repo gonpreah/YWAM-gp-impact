@@ -223,7 +223,7 @@ function bibWeekHtml_(log){
 }
 function bibTodayHtml_(){
   var me=bibMe_(), st=bibStreak_(me.log), h='';
-  h+='<div class="bibStreak" id="bibStreak"><b>🔥 '+esc(gpT('{n} days in a row',{n:st}))+'</b>'+bibWeekHtml_(me.log)+'</div>';
+  h+='<div class="bibStreak" id="bibStreak"><b>🔥 '+esc((st===1 ? gpT('{n} day in a row',{n:st}) : gpT('{n} days in a row',{n:st})))+'</b>'+bibWeekHtml_(me.log)+'</div>';
   if(S.votd) h+='<button class="bibVotd" data-votd="1"><small>✦ '+esc(t('Verse of the day'))+' · '+esc(S.votd.ref)+'</small><span>'+esc(S.votd.text || t('Tap to read today’s verse'))+'</span></button>';
   var ids=GP_BIBLE.plans.map(function(p){ return p.id; }).filter(function(id){ return me.plans[id]; });
   ids.forEach(function(id){ h+=bibTodayPlanHtml_(bibPlan_(id), me.plans[id]); });

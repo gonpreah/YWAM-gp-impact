@@ -101,14 +101,14 @@ const addDays = (d, n) => { const x = new Date(d + 'T00:00:00Z'); x.setUTCDate(x
 const A = await open('kanha');
 {
   const page = A.page;
-  await page.click('#menuBtn'); await page.waitForTimeout(300);
-  ok('☰ has the Bible', !!(await page.$('[data-menu="bible"], #drawer [data-id="bible"], .drawerItem[data-menu="bible"]')) || /Bible/.test(await page.$eval('body', (e) => e.innerText)));
-  await page.evaluate(() => { bibOpen_(); }); await page.waitForSelector('#bibSeg');
+  await page.click('#menuBtn'); await page.waitForSelector('[data-menu-item="bible"]');
+  ok('☰ has the Bible', /Bible/.test(await txt(page, '[data-menu-item="bible"]')));
+  await page.click('[data-menu-item="bible"]'); await page.waitForSelector('#bibSeg');
   ok('the Bible page opens on Today, with the streak and a way to pick a plan', !!(await page.$('#bibStreak')) && !!(await page.$('#bibEmpty')));
   await page.click('#bibEmpty [data-bibtab="plans"]'); await page.waitForSelector('#bibPlans');
   ok('Plans: the year plan, own pace and the five themed plans', (await page.$$('#bibPlans .bibPlanTile')).length === 7 && /in the order it happened/.test(await txt(page, '#bibPlans')) && /Prayer and fasting/.test(await txt(page, '#bibPlans')) && /Identity/.test(await txt(page, '#bibPlans')));
   await page.click('[data-bibplan="chron"]'); await page.waitForSelector('#bibStart');
-  ok('the year plan lists its 365 days', (await page.$$('#bibDays .bibDay')).length === 365 && /Genesis 1–4/.test(await txt(page, '#bibDays')));
+  ok('the year plan lists its 365 days', (await page.$$('#bibDays .bibDay')).length === 365 && /Genesis 1–3/.test(await txt(page, '#bibDays')));
   const today = await page.evaluate(() => todayStr());
   const startBtns = await page.$$eval('#bibStart [data-bibstart]', (l) => l.map((b) => b.textContent));
   ok('… with a way to start with everyone (1 January) and a way to start today', startBtns.length === 2 && /1 January|Day \d+ today/.test(startBtns[0]) && /Start today from Day 1/.test(startBtns[1]), startBtns.join(' / '));
@@ -118,7 +118,7 @@ const A = await open('kanha');
   const parts = await page.$$eval('[data-bibplancard="chron"] .bibPart', (l) => l.length);
   await page.click('[data-bibread="chron|1|0"].bibGo'); await page.waitForSelector('#bibReader');
   await page.waitForSelector('#bibText', { timeout: 8000 });
-  ok('the reader shows the ESV words with verse numbers and paragraphs', /Words of Genesis 1-4, for the test\./.test(await txt(page, '#bibText')) && (await page.$$('#bibText sup.bibV')).length === 3 && (await page.$$('#bibText p')).length === 2);
+  ok('the reader shows the ESV words with verse numbers and paragraphs', /Words of Genesis 1-3, for the test\./.test(await txt(page, '#bibText')) && (await page.$$('#bibText sup.bibV')).length === 3 && (await page.$$('#bibText p')).length === 2);
   ok('… the copyright line and the Bible app link', /Crossway/.test(await txt(page, '.bibFine')) && /bible\.com\/bible\/59\/GEN\.1\.ESV$/.test(await page.$eval('#bibOpenApp', (a) => a.href)));
   const habitBefore = await page.evaluate(() => !!todayHabitMap().bible);
   await page.click('#bibMark'); await page.waitForTimeout(900);

@@ -21,6 +21,7 @@
     t() falls back to the English key when a string is missing, so adding entries
     is always safe and never breaks a page.  */
 var PENDING_KM = {
+  "{n} day in a row": "{n} ថ្ងៃជាប់ៗគ្នា",
   "{n} days in a row": "{n} ថ្ងៃជាប់ៗគ្នា",
   "Read at your own pace": "អានតាមល្បឿនរបស់អ្នក",
   "{n} of {m} chapters": "{n} ក្នុងចំណោម {m} ជំពូក",
