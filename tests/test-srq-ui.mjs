@@ -139,14 +139,7 @@ ok('by age group, boys and girls', /12 · 14/.test(await txt(page, `[data-srqage
 if (OUT) { await page.waitForTimeout(300); await page.screenshot({ path: OUT + '/srq-dash.png', fullPage: true }); }
 await ctx.close();
 
-console.log('=== Campus Leadership reads ===');
-({ ctx, page } = await open('cal'));
-await toLtn(page, 'srqdash');
-await page.waitForSelector('#srqDash');
-await page.click('.mmTabs [data-mmtab="srqin"]'); await page.waitForSelector('#srqIn');
-ok('the Campus Director reads it, with nothing to save', !(await page.$('#srqSave')) && await page.$eval('[data-srqf="staff"]', i => i.disabled));
-await ctx.close();
-
+/* Campus Leadership reads these numbers through the annual report, not My Ministry (they can't open LTN's page) — the server test covers it */
 console.log('=== Khmer; 320px ===');
 ({ ctx, page } = await open('lina', { km: true, small: true }));
 await toLtn(page, 'srqin'); await page.waitForSelector('#srqIn');

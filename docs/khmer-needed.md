@@ -8300,6 +8300,7 @@ Sry Noi, LTN and Ponlork School's page: a dashboard of the year, entering a quar
 | Add each school you run, then enter each quarter’s numbers: students by age group, boys and girls, your team, salvations and healings. | បន្ថែមសាលានីមួយៗដែលអ្នកដំណើរការ រួចបញ្ចូលតួលេខរបស់ត្រីមាសនីមួយៗ៖ សិស្សតាមក្រុមអាយុ ប្រុស និងស្រី ក្រុមការងាររបស់អ្នក ការសង្គ្រោះ និងការប្រោសឲ្យជា។ |
 | Add our schools | បន្ថែមសាលារបស់យើង |
 | Nothing entered for {year} yet. | មិនទាន់មានអ្វីបញ្ចូលសម្រាប់ឆ្នាំ {year} នៅឡើយ។ |
+| From the one quarter entered so far | ពីត្រីមាសតែមួយដែលបានបញ្ចូលរហូតមកដល់ពេលនេះ |
 | Averages over the {n} quarters entered | មធ្យមភាគនៃត្រីមាស {n} ដែលបានបញ្ចូល |
 | Students on average | សិស្សជាមធ្យម |
 | {b} boys · {g} girls | ប្រុស {b} · ស្រី {g} |

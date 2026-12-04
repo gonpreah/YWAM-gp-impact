@@ -76,7 +76,7 @@ function srqDashHtml_(st){
   var avgN=srqAvg_(have.map(function(s){ return s.n; })), avgB=srqAvg_(have.map(function(s){ return s.b; })), avgG=srqAvg_(have.map(function(s){ return s.g; }));
   var running={}; have.forEach(function(s){ Object.keys(s.by).forEach(function(k){ running[k]=1; }); });
   var salv=have.reduce(function(a,s){ return a+s.salv; },0), heal=have.reduce(function(a,s){ return a+s.heal; },0);
-  h+='<section class="srqYear" id="srqYear"><h3>'+esc(gpT('{year} at a glance',{year:y}))+'</h3><p class="hint" style="margin:-4px 0 10px">'+esc(gpT('Averages over the {n} quarters entered',{n:have.length}))+'</p><div class="srqTiles">'+
+  h+='<section class="srqYear" id="srqYear"><h3>'+esc(gpT('{year} at a glance',{year:y}))+'</h3><p class="hint" style="margin:-4px 0 10px">'+esc(have.length===1 ? t('From the one quarter entered so far') : gpT('Averages over the {n} quarters entered',{n:have.length}))+'</p><div class="srqTiles">'+
     srqTile_('🎒', avgN, t('Students on average'), gpT('{b} boys · {g} girls',{b:avgB, g:avgG}))+
     srqTile_('🏫', Object.keys(running).length, t('Schools running'), '')+
     srqTile_('✝️', salv, t('Salvations'), t('this year'))+
