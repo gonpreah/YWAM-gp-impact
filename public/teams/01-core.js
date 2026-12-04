@@ -767,6 +767,7 @@ function gpViewFromUrl_(){
     else if(v==='tasks'){ S.view='tasks'; S.gptFrom='week'; }   // a phone notification about a task opens GP Tasks
     else if(v==='mentor'){ S.view='mentor'; S.mentee=null; }
     else if(v==='pip'){ S.view='pip'; S.pipId=qv.get('pip')||null; S.pipForm=null; S.mentee=null; }   // a phone notification about an improvement plan (33-pip.js)
+    else if(v==='rota'){ S.view='rota'; S.rotaKind=qv.get('kind')==='sd' ? 'sd' : 'cn'; }   // a phone notification: you are on a rota (40-rota.js)
     else if(v==='support' || v==='finance'){ S.view='finance'; S.mfTab=v==='support' ? 'support' : (['home','support','gave','budget','base','news'].indexOf(qv.get('tab'))>-1 ? qv.get('tab') : 'home'); S.mf=null; S.sup=null; }   // a phone notification: a husband or wife asked to share the support tracker, someone told the finance office they paid
     else if(v==='library'){ S.view='library'; S.libBook=null; S.libStep=null; S.libShelf='all'; if(/^[a-z0-9-]{1,80}$/.test(qv.get('book')||'')){ S.libBook=qv.get('book'); if(S.ln) S.ln.open=qv.get('note')||''; } if(typeof libLoad_==='function') libLoad_(); }   // a phone notification about a book, or a note on one
     else if(v==='jobs'){ S.view='jobs'; S.jp.tab=['plan','jobs','all','fit'].indexOf(qv.get('tab'))>-1 ? qv.get('tab') : 'plan'; }   // the year's plan and the job descriptions (39-jobs.js)
@@ -936,6 +937,7 @@ function applyBoot(d, fromCache){
   S.structReady = d.structReady || null;   // Campus Leadership: this quarter's structure is arranged and not live yet (23-structure.js)
   S.qstory = d.qstory || null;   // the quarterly report: ministries I lead with no story written yet (29-report.js)
   if(d.socialAuto && typeof d.socialAuto==='object') SOCIAL_AUTO=d.socialAuto;   // GP Media's followers that count themselves (31-today.js "Our socials")
+  S.rotaMine = Array.isArray(d.rota) ? d.rota : [];   // the rota dates I'm on in the next eight days (40-rota.js): the bell
   S.fast = d.fast || null;   // the campus's fast, running or coming (25-intercession.js): the bell and ☰
   S.hospNews = d.hospNews || null;   // SR Hospitality: a team's new dates, someone who left (06-numbers-contract.js hospChangesHtml_)
   S.pulse = {}; S.staffDebt = null;
@@ -1163,6 +1165,7 @@ function render(){
   else if(S.view==='kmreview') m.innerHTML=kmReviewHtml();
   else if(S.view==='report') m.innerHTML=boardReportHtml_();
   else if(S.view==='qreport') m.innerHTML=qrHtml_();
+  else if(S.view==='rota') m.innerHTML=rotaHtml_(S.rotaKind||'cn', false);   // Community Night / Friday staff development (40-rota.js)
   else if(S.view==='support' || S.view==='finance') m.innerHTML=financeHtml_();   // My finances (34-myfinance.js); 'support' is its Support tab's old address
   else if(S.view==='bible') m.innerHTML=bibleHtml_();   // reading plans (37-bible.js)
   else if(S.view==='prayer') m.innerHTML=prayerHtml_();
@@ -1355,6 +1358,7 @@ function renderNotifPanel(){
   });
   if(typeof bindGoStruct_==='function') bindGoStruct_('#notifRoot [data-gostruct]');   // this quarter's structure, ready to make live (23-structure.js)
   if(typeof bindGoFast_==='function') bindGoFast_('#notifRoot [data-gofast]');
+  if(typeof bindGoRota_==='function') bindGoRota_('#notifRoot [data-gorota]');
   if(typeof bindGoPip_==='function') bindGoPip_('#notifRoot [data-gopip]');
   if(typeof bindGoJobs_==='function') bindGoJobs_('#notifRoot [data-gojobs]');   // the year's plan (39-jobs.js)   // an improvement plan (33-pip.js)   // the fast (25-intercession.js)
   document.querySelectorAll('#notifRoot [data-jumpgoals]').forEach(function(b){
@@ -1425,7 +1429,7 @@ var MENU_WHO = {
   qreport:'Campus Leadership, ministry leaders and admins', bible:'Every staff member', prayer:'Everyone', fast:'Everyone, while a fast runs', p360:'Everyone',
   tests:'Everyone', jobs:'Every staff member', leave:'Everyone', library:'Everyone, students and guests too', finance:'Every staff member',
   goals:'Every staff member', mentor:'Every staff member', aboutme:'Every staff member',
-  sched:'Everyone', worship:'Everyone', asktech:'Every staff member', hosp:'Hospitality and admins',
+  sched:'Everyone', worship:'Everyone', asktech:'Every staff member', cnrota:'Every staff member (Community Night, Evangelism and the Leadership Development director fill it in)', hosp:'Hospitality and admins',
   portal:'Portal staff, school staff and admins', portalapp:'Portal staff, school staff and admins',
   hr:'HR, Campus Leadership and admins', admin:'Admins only', kmreview:'Khmer reviewers and admins', khmer:'Everyone'
 };
@@ -1468,6 +1472,7 @@ function renderMenu(){
   IC.applogout=IC.profile;
   IC.worship='<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/></svg>';
   IC.fast=IC.prayer;
+  IC.cnrota=IC.sched;   // the Community Night rota (40-rota.js): a calendar grid, like the weekly schedules
   IC.bible='<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 6.5C10.3 5 7.8 4.5 4 4.5v13c3.8 0 6.3.5 8 2 1.7-1.5 4.2-2 8-2v-13c-3.8 0-6.3.5-8 2z"/><path d="M12 6.5v13"/></svg>';   // an open book: the Bible's reading plans (37-bible.js)
   IC.qreport=IC.mycontract;
   IC.goals='<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1.5"/></svg>';
@@ -1487,7 +1492,7 @@ function renderMenu(){
     { title:'', items:[it('library', t('Library')), it('guestreg', t('Create my profile')), it('guestlogin', t('Log in'))] }
   ] : [
     { title:'', items:[it('base', t('Base')), it('caltasks', t('GP Calendar/Tasks')), it('ywamgp', t('YWAM GP'))].concat(bdRoomCan_() ? [it('bdhub', '🛡️ '+t('Advisory Board'))] : gpOverCan_() ? [it('gpover', '🌏 '+t('YWAM GP oversight'))] : [], qrMenu_() ? [it('qreport', t('Quarterly report'))] : [], [it('bible', t('Bible'))].concat(PRAYER_ON ? [it('prayer', t('Prayer'))] : []), S.fast ? [it('fast', S.fast.title)] : [], [ it('p360', t('360 reviews')), it('tests', t('Tests')), it('leave', t('Leave Request')), it('library', t('Library'))], S.student ? [] : [it('jobs', t('Jobs & your plan')), it('finance', t('My finances')), it('goals', t('Goals & Tasks')), it('mentor', t('Mentorship')), it('aboutme', t('About me'))]) },   // the last three left My Home (Dec 2026, Andrew: "keep the my home short")
-    { title:t('Operations'), items:[].concat(typeof dutyHtml==='function' ? [it('sched', t('Weekly schedules'))] : [], [], S.student ? [] : [it('asktech', t('Ask Technical'))], canHospClient_() ? [it('hosp', t('SR Hospitality'))] : []) },   // Students are in HR now (Nov 2026)
+    { title:t('Operations'), items:[].concat(typeof dutyHtml==='function' ? [it('sched', t('Weekly schedules'))] : [], [], S.student ? [] : [it('cnrota', '🌙 '+t('Community Night rota')), it('asktech', t('Ask Technical'))], canHospClient_() ? [it('hosp', t('SR Hospitality'))] : []) },   // Students are in HR now (Nov 2026)
     { title:t('Applications'), items:(S.me.isAdmin || S.me.portalStaff || S.me.portalAdmin || S.me.portal) ? [it('portal', t('YWAM GP Portal')), it('portalapp', t('The Portal on your phone'))] : [] },
     { title:t('Admin'), items:[].concat((S.me.isAdmin || S.me.hr) ? [it('hr', t('HR')+(hrN ? ' · '+hrN : ''))] : [], S.me.isAdmin ? [it('admin', t('Admin'))] : [], kmrCan_() ? [it('kmreview', t('Khmer review'))] : []) },
     { title:t('Language'), items:[it('khmer', t('Learn Khmer / English'))] }
@@ -1546,6 +1551,7 @@ function renderMenu(){
       else if(id==='hosp'){ S.view='hosp'; render(); }
       else if(id==='sched'){ schedOpen_('kitchen', false, 'home'); }
       else if(id==='worship'){ wsOpen_(null); }
+      else if(id==='cnrota'){ rotaOpenPage_('cn'); }
       else if(id==='qreport'){ renderMenu(); qrOpen_({ from:S.view }); }
       else if(id==='portal'){ renderMenu(); window.open('portal.html', '_blank', 'noopener'); }
       else if(id==='portalapp'){ renderMenu(); gpPortalAppOpen_(); }
