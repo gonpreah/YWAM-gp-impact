@@ -147,7 +147,7 @@ const drag = async (page, fromSel, toSel) => {
   await page.click('#qaAdd'); await page.waitForSelector('#qaAddSheet');
   await page.click('#qaAddSheet [data-qapick="a:ywamgp"]'); await page.waitForTimeout(900);
   ok('an app added goes at the end of the row, with a ✕, saved', (await ids(page)).slice(-1)[0] === 'ywamgp' && !!(await page.$('.qaItem[data-qa="ywamgp"] .qaX')) && lay('st5').apps.slice(-1)[0] === 'ywamgp');
-  for (const a of ['base', 'prayer']) { await page.click('#qaAdd'); await page.waitForSelector('#qaAddSheet'); if (await page.$('#qaAddSheet [data-qapick="a:' + a + '"]')) await page.click('#qaAddSheet [data-qapick="a:' + a + '"]'); else await page.keyboard.press('Escape'); await page.waitForTimeout(700); }
+  for (const a of ['base', 'p360']) { await page.click('#qaAdd'); await page.waitForSelector('#qaAddSheet'); if (await page.$('#qaAddSheet [data-qapick="a:' + a + '"]')) await page.click('#qaAddSheet [data-qapick="a:' + a + '"]'); else await page.keyboard.press('Escape'); await page.waitForTimeout(700); }
   const rowsOf = sel => page.$$eval(sel, els => [...new Set(els.map(e => Math.round(e.getBoundingClientRect().top)))].length);
   const bar = await page.$eval('#qaBar', e => ({ sw: e.scrollWidth, cw: e.clientWidth, n: e.querySelectorAll('.qaItem').length }));
   ok('more apps than fit go on a new row underneath — nothing scrolls sideways (Nov 2026, Andrew)', bar.sw <= bar.cw + 1 && (await rowsOf('#qaBar .qaItem')) >= 2, JSON.stringify(bar));
