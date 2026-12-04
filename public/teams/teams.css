@@ -2203,7 +2203,7 @@ button.mmTile.lbTileBtn { font:inherit; color:inherit; text-align:left; cursor:p
 @media (max-width:360px){ .ooRel { padding-left:0; } }
 /* My Home card: a small › on My Health and Mentor; the campus's beds-filled % */
 .heroRowGo { position:relative; padding-right:34px; }
-.heroGo { position:absolute; right:6px; top:50%; transform:translateY(-50%); width:24px; height:24px; border-radius:50%; display:flex; align-items:center; justify-content:center; font-size:18px; font-weight:700; line-height:1; background:rgba(255,255,255,.14); color:inherit; }
+.heroGo { position:absolute; right:6px; top:50%; transform:translateY(-50%); width:24px; height:24px; border-radius:50%; display:flex; align-items:center; justify-content:center; font-size:18px; font-weight:700; line-height:1; background:var(--onTint2); color:inherit; }
 .whoCap { font-size:12.5px; font-weight:600; opacity:.8; white-space:nowrap; }
 
 /* GP Tasks (12-tasks.js): Google-Tasks-like lists */
@@ -3444,11 +3444,11 @@ body.findOn { overflow:hidden; }
 .qaItem { position:relative; flex:0 0 auto; }
 .qaBtn { display:flex; flex-direction:column; align-items:center; gap:4px; width:58px; padding:4px 0; background:none; border:0; color:var(--onDark); font:inherit; cursor:pointer;
   -webkit-touch-callout:none; -webkit-user-select:none; user-select:none; -webkit-tap-highlight-color:transparent; }
-.qaIc { width:40px; height:40px; border-radius:13px; background:rgba(255,255,255,.12); display:flex; align-items:center; justify-content:center; font-size:19px; line-height:1; }
+.qaIc { width:40px; height:40px; border-radius:13px; background:var(--onTint2); display:flex; align-items:center; justify-content:center; font-size:19px; line-height:1; }
 .qaIc svg { width:20px; height:20px; }
 .qaIc .findEmoji { font-size:19px; }
 .qaLabel { font-size:10.5px; line-height:1.15; color:var(--onDarkFaint); max-width:58px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
-.qaPlus { background:transparent; border:1.5px dashed rgba(255,255,255,.35); font-size:17px; color:var(--onDark); }
+.qaPlus { background:transparent; border:1.5px dashed var(--onTintDash); font-size:17px; color:var(--onDark); }
 .qaX { position:absolute; top:-2px; right:2px; width:20px; height:20px; border-radius:50%; border:0; background:var(--surface); color:var(--ink); font-size:14px; line-height:20px; padding:0; cursor:pointer; box-shadow:0 1px 3px rgba(0,0,0,.3); }
 .qaDone { background:var(--accent); color:var(--accentInk); border:0; border-radius:999px; padding:6px 14px; font:inherit; font-weight:700; font-size:13px; cursor:pointer; }
 .qaPick { display:flex; flex-direction:column; }
@@ -3463,12 +3463,12 @@ body.findOn { overflow:hidden; }
 /* ---------- My Home's card as widgets (02-goals-okrs.js heroWidgetsHtml_, Nov 2026) ---------- */
 .heroWidgets { display:grid; grid-template-columns:repeat(4, minmax(0,1fr)); gap:16px 14px; margin:8px 0 10px; }   /* air between the widgets (Andrew, Nov 2026: "a bit more gaps") */
 @media (max-width:359px) { .heroWidgets { gap:12px 10px; } }
-.heroW { display:flex; flex-direction:column; align-items:center; gap:6px; min-width:0; padding:10px 2px 8px; border:0; border-radius:14px; background:rgba(255,255,255,.07); color:var(--onDark); font-family:inherit; cursor:pointer; -webkit-tap-highlight-color:transparent; }
+.heroW { display:flex; flex-direction:column; align-items:center; gap:6px; min-width:0; padding:10px 2px 8px; border:0; border-radius:14px; background:var(--onTint); color:var(--onDark); font-family:inherit; cursor:pointer; -webkit-tap-highlight-color:transparent; }
 .heroW:active { opacity:.75; }
 .hero .heroWRing.gRing { width:46px; height:46px; }
 .hero .heroWRing.gRing::after { inset:4px; }
 .hero .heroWRing.gRing span { font-size:13.5px; }
-.heroWIcon { position:relative; width:46px; height:46px; border-radius:50%; display:flex; align-items:center; justify-content:center; background:rgba(255,255,255,.1); }
+.heroWIcon { position:relative; width:46px; height:46px; border-radius:50%; display:flex; align-items:center; justify-content:center; background:var(--onTint2); }
 .heroWIcon svg { width:22px; height:22px; }
 .heroWBadge { position:absolute; top:-4px; right:-6px; }
 .heroWBadge.quiet { background:var(--surface); color:var(--ink); }
@@ -3484,7 +3484,7 @@ button.homeBaseHead { width:100%; padding:0; border:0; background:none; color:in
 /* ---------- My Home's dashboard, arranged like an iPhone's Home Screen (19-ux.js, Nov 2026) ---------- */
 .myHero { position:relative; }
 .dashPencil { position:absolute; top:10px; right:10px; z-index:2; width:26px; height:26px; padding:0; border:0; border-radius:50%;
-  background:rgba(255,255,255,.12); color:var(--onDark); font:inherit; font-size:13px; line-height:26px; cursor:pointer; }
+  background:var(--onTint2); color:var(--onDark); font:inherit; font-size:13px; line-height:26px; cursor:pointer; }
 .dashPencil:active { opacity:.7; }
 .dashEditBar { display:flex; align-items:center; gap:10px; margin:-4px 0 10px; }
 .dashPlus { flex:0 0 auto; width:30px; height:30px; padding:0; border:0; border-radius:50%; background:var(--surface); color:var(--ink);
@@ -3502,7 +3502,7 @@ button.homeBaseHead { width:100%; padding:0; border:0; background:none; color:in
 .myHero.dashEditing .drag { animation:none; z-index:3; transform:scale(1.08); opacity:.92; cursor:grabbing; }
 .myHero.dashEditing .dashRow.drag, .myHero.dashEditing .dashBlock.drag { transform:scale(1.02); }
 .myHero.dashEditing .dashBlock.drag .dashRow { animation:none; }
-.dashGrip { display:inline-block; font-size:11px; font-weight:700; letter-spacing:.04em; text-transform:uppercase; color:var(--onDarkFaint); background:rgba(255,255,255,.1); border-radius:999px; padding:3px 10px; margin:6px 0 4px; cursor:grab; touch-action:none; }
+.dashGrip { display:inline-block; font-size:11px; font-weight:700; letter-spacing:.04em; text-transform:uppercase; color:var(--onDarkFaint); background:var(--onTint2); border-radius:999px; padding:3px 10px; margin:6px 0 4px; cursor:grab; touch-action:none; }
 .dashBlock { position:relative; }
 .dashRow .qaX { top:4px; right:4px; z-index:2; }
 @keyframes dashWiggle { from { transform:rotate(-2.2deg); } to { transform:rotate(2.2deg); } }
@@ -4743,7 +4743,7 @@ button.kfPill:not(:disabled) { cursor:pointer; }
 .dhTitle { font-size:13px; font-weight:800; color:var(--onDark); }
 .dhCount { font-size:12px; color:var(--onDarkFaint); text-align:right; }
 .dhGrid { display:grid; grid-template-columns:repeat(auto-fill, minmax(72px, 1fr)); gap:6px; }
-.myHero .habitBtn.dhBtn { padding:8px 4px 6px; gap:2px; border-radius:12px; background:rgba(255,255,255,.07); border:1px solid rgba(255,255,255,.12); color:var(--onDark); min-width:0; }
+.myHero .habitBtn.dhBtn { padding:8px 4px 6px; gap:2px; border-radius:12px; background:var(--onTint); border:1px solid var(--onTintLine); color:var(--onDark); min-width:0; }
 .myHero .habitBtn.dhBtn .hIcon { font-size:18px; }
 .myHero .habitBtn.dhBtn .hLabel { font-size:11px; color:var(--onDark); overflow:hidden; text-overflow:ellipsis; display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; max-width:100%; }
 .myHero .habitBtn.dhBtn .hRun { font-size:10px; color:var(--onDarkFaint); min-height:12px; }
@@ -4999,58 +4999,60 @@ button.kfPill:not(:disabled) { cursor:pointer; }
 .gvStar.on { color:var(--amberDeep, var(--amber)); border-color:var(--amber); }
 
 /* ==================== the verse of the day (37-bible.js) ==================== */
-.votdStrip, #votdRoot { --vW:#fff; --vInk:#17150F; --vBg:#141217; --vMint:#B6F5E6; --vA:#F2545B; --vB:#2EE6D6; --vC:#2B1FA8; --vD:#1F44FF; --vE:#5B3CF0; }
+.votdStrip, #votdRoot, .bibPlanTop, .bibPlanTile, .bibHero { --vW:var(--glowInk); --vInk:var(--glowOnInk); --vBg:var(--glowBg); --vMint:var(--glowRef); --vSoft:var(--glowSoft); --vLine:var(--glowLine); --vFill:var(--glowFill); --vFill2:var(--glowFill2); --vShadow:var(--glowShadow); --vA:#F2545B; --vB:#2EE6D6; --vC:#2B1FA8; --vD:#1F44FF; --vE:#5B3CF0; }
 .votdStrip { display:flex; align-items:center; gap:10px; width:100%; text-align:left; border:0; cursor:pointer; margin:0 0 12px; padding:10px 14px; border-radius:16px; color:var(--vW); font:inherit;
   position:relative; overflow:hidden; isolation:isolate;
   background:radial-gradient(120% 140% at 0% 0%,var(--vA) 0%,transparent 55%),radial-gradient(90% 160% at 100% 100%,var(--vB) 0%,transparent 60%),linear-gradient(110deg,var(--vC),var(--vD) 60%,var(--vE)); }
 .votdStrip::after, .votdGlow::after { content:''; position:absolute; inset:0; pointer-events:none; background-image:var(--votdGrain); background-size:220px 220px; mix-blend-mode:overlay; opacity:.42; }
 .votdStrip::after { z-index:-1; opacity:.4; border-radius:inherit; }
+/* light mode lays a paper wash over the colours, so the strip and the plan tiles sit with the page instead of shouting */
+.votdStrip::before, .bibPlanTop::before, .bibPlanTile::before, .bibHero::before { content:''; position:absolute; inset:0; z-index:-1; pointer-events:none; border-radius:inherit; background:var(--glowWash); }
 :root { --votdGrain:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='220' height='220'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='3' stitchTiles='stitch'/><feColorMatrix values='.6 .6 .6 0 -.05  .6 .6 .6 0 -.05  .6 .6 .6 0 -.05  0 0 0 0 1'/></filter><rect width='100%' height='100%' filter='url(%23n)'/></svg>"); }
 .votdSpark { font-size:18px; line-height:1; flex:none; }
-.votdStripTxt { min-width:0; text-shadow:0 1px 8px rgba(0,0,0,.25); }
+.votdStripTxt { min-width:0; text-shadow:0 1px 8px var(--vShadow); }
 .votdStripTxt small { display:block; font-weight:700; font-size:12px; opacity:.85; }
 .votdStripTxt span { display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; overflow:hidden; font-size:14px; line-height:1.35; }
 body.votdOn { overflow:hidden; }
 #votdRoot { position:fixed; inset:0; z-index:2600; }
 .votdPop { position:absolute; inset:0; background:var(--vBg); color:var(--vW); overflow:hidden; }
 .votdGlow { position:absolute; inset:0; pointer-events:none; }
-.votdGlow i { position:absolute; border-radius:50%; filter:blur(48px); opacity:.8; animation:votdDrift 18s ease-in-out infinite alternate; }
+.votdGlow i { position:absolute; border-radius:50%; filter:blur(48px); opacity:var(--glowOp); animation:votdDrift 18s ease-in-out infinite alternate; }
 .votdGlow i:nth-child(2n) { animation-duration:23s; animation-direction:alternate-reverse; }
 .votdGlow::after { opacity:.48; }
 @keyframes votdDrift { from { transform:translate3d(0,0,0) scale(1); } to { transform:translate3d(6%,4%,0) scale(1.12); } }
 @media (prefers-reduced-motion: reduce) { .votdGlow i { animation:none; } }
-.votdX { position:absolute; z-index:3; top:calc(12px + env(safe-area-inset-top,0px)); right:14px; width:40px; height:40px; border-radius:50%; border:0; background:rgba(255,255,255,.16); color:var(--vW); font-size:17px; cursor:pointer; }
+.votdX { position:absolute; z-index:3; top:calc(12px + env(safe-area-inset-top,0px)); right:14px; width:40px; height:40px; border-radius:50%; border:0; background:var(--vFill2); color:var(--vW); font-size:17px; cursor:pointer; }
 .votdScroll { position:absolute; inset:0; z-index:2; overflow-y:auto; -webkit-overflow-scrolling:touch; overscroll-behavior:contain; }
 .votdVerse { min-height:78vh; min-height:78dvh; display:flex; flex-direction:column; justify-content:center; gap:14px; max-width:620px; margin:0 auto;
   padding:calc(64px + env(safe-area-inset-top,0px)) max(24px, env(safe-area-inset-right,0px)) 30px max(24px, env(safe-area-inset-left,0px)); }
 .votdKicker { font-weight:800; font-size:13px; letter-spacing:.02em; opacity:.85; }
-.votdText { text-shadow:0 1px 18px rgba(0,0,0,.35); margin:0; font-weight:800; font-size:clamp(24px,6.6vw,34px); line-height:1.25; letter-spacing:-.01em; }
+.votdText { text-shadow:0 1px 18px var(--vShadow); margin:0; font-weight:800; font-size:clamp(24px,6.6vw,34px); line-height:1.25; letter-spacing:-.01em; }
 .votdText.none { opacity:.95; }
 .votdRef { font-weight:800; font-size:15px; color:var(--vMint); }
-.votdRef span { font-size:11px; font-weight:700; padding:2px 6px; border-radius:6px; background:rgba(255,255,255,.16); color:var(--vW); margin-left:4px; vertical-align:2px; }
+.votdRef span { font-size:11px; font-weight:700; padding:2px 6px; border-radius:6px; background:var(--vFill2); color:var(--vW); margin-left:4px; vertical-align:2px; }
 .votdReacts { display:flex; gap:6px; flex-wrap:wrap; }
-.votdReact { border:1px solid rgba(255,255,255,.28); background:rgba(255,255,255,.1); color:var(--vW); border-radius:999px; padding:5px 11px; font:inherit; font-size:15px; cursor:pointer; min-height:34px; }
+.votdReact { border:1px solid var(--vLine); background:var(--vFill); color:var(--vW); border-radius:999px; padding:5px 11px; font:inherit; font-size:15px; cursor:pointer; min-height:34px; }
 .votdReact b { font-size:13px; margin-left:2px; }
 .votdReact.on { background:var(--vW); color:var(--vInk); border-color:var(--vW); }
 .votdLinks { display:flex; gap:8px; flex-wrap:wrap; }
-.votdBtn { border:1px solid rgba(255,255,255,.3); background:rgba(255,255,255,.12); color:var(--vW); border-radius:999px; padding:9px 14px; font:inherit; font-size:14px; font-weight:600; text-decoration:none; cursor:pointer; }
+.votdBtn { border:1px solid var(--vLine); background:var(--vFill); color:var(--vW); border-radius:999px; padding:9px 14px; font:inherit; font-size:14px; font-weight:600; text-decoration:none; cursor:pointer; }
 .votdFine { font-size:11px; line-height:1.4; opacity:.65; margin:0; }
-.votdWall { position:relative; background:rgba(20,18,23,.78); -webkit-backdrop-filter:blur(14px); backdrop-filter:blur(14px); border-radius:24px 24px 0 0; max-width:680px; margin:0 auto;
+.votdWall { position:relative; background:var(--glowWall); -webkit-backdrop-filter:blur(14px); backdrop-filter:blur(14px); border-radius:24px 24px 0 0; max-width:680px; margin:0 auto;
   padding:16px max(16px, env(safe-area-inset-right,0px)) calc(28px + env(safe-area-inset-bottom,0px)) max(16px, env(safe-area-inset-left,0px)); min-height:40vh; }
 .votdWallHead { display:flex; align-items:baseline; gap:8px; flex-wrap:wrap; margin-bottom:10px; }
 .votdWallHead b { font-size:18px; }
-.votdWall .hint { color:rgba(255,255,255,.7); }
+.votdWall .hint { color:var(--vSoft); }
 .votdWrite { display:flex; gap:8px; align-items:flex-end; margin-bottom:14px; }
-.votdWrite textarea { flex:1; min-width:0; resize:none; border-radius:14px; border:1px solid rgba(255,255,255,.25); background:rgba(255,255,255,.08); color:var(--vW); padding:10px 12px; font:inherit; font-size:16px; }
-.votdWrite textarea::placeholder { color:rgba(255,255,255,.55); }
+.votdWrite textarea { flex:1; min-width:0; resize:none; border-radius:14px; border:1px solid var(--vLine); background:var(--vFill); color:var(--vW); padding:10px 12px; font:inherit; font-size:16px; }
+.votdWrite textarea::placeholder { color:var(--vSoft); }
 .votdWrite .btn { width:auto; margin:0; flex:none; }
 .votdList { display:flex; flex-direction:column; gap:12px; }
 .votdC { display:flex; gap:10px; align-items:flex-start; }
 .votdC .avatar.votdAv { width:34px; height:34px; flex:none; font-size:13px; }
 .votdCBody { flex:1; min-width:0; }
 .votdCHead { display:flex; gap:6px; align-items:baseline; flex-wrap:wrap; font-size:13px; }
-.votdCHead span { color:rgba(255,255,255,.6); }
-.votdCHead .votdDel { color:rgba(255,255,255,.6); margin-left:auto; }
+.votdCHead span { color:var(--vSoft); }
+.votdCHead .votdDel { color:var(--vSoft); margin-left:auto; }
 .votdCText { font-size:15px; line-height:1.4; margin:2px 0 6px; white-space:pre-wrap; overflow-wrap:anywhere; }
 .votdC .votdReact { font-size:13px; padding:3px 9px; min-height:30px; }
 /* the fade-in is on the layer drawn once — the pop-up inside is redrawn by each live refresh, and must not fade again */
@@ -5069,9 +5071,9 @@ body.votdOn { overflow:hidden; }
 .bibVotd small { display:block; color:var(--muted); font-weight:700; font-size:12px; margin-bottom:3px; }
 .bibVotd span { display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; overflow:hidden; }
 .bibPlanCard { border:1px solid var(--border); background:var(--surface); border-radius:18px; overflow:hidden; margin:0 0 12px; }
-.bibPlanTop, .bibPlanTile, .bibHero { position:relative; isolation:isolate; overflow:hidden; color:var(--onDark); }
+.bibPlanTop, .bibPlanTile, .bibHero { position:relative; isolation:isolate; overflow:hidden; color:var(--vW); }
 .bibPlanTop::after, .bibPlanTile::after, .bibHero::after { content:''; position:absolute; inset:0; z-index:-1; pointer-events:none; background-image:var(--votdGrain); background-size:220px 220px; mix-blend-mode:overlay; opacity:.42; }
-.bibPlanTop { display:flex; align-items:center; justify-content:space-between; gap:10px; padding:14px; text-shadow:0 1px 8px rgba(0,0,0,.3); }
+.bibPlanTop { display:flex; align-items:center; justify-content:space-between; gap:10px; padding:14px; text-shadow:0 1px 8px var(--vShadow); }
 .bibPlanTop span { font-size:13px; font-weight:700; opacity:.92; flex:none; }
 .bibPlanName { border:0; background:none; color:inherit; font:inherit; font-weight:800; font-size:16px; text-align:left; padding:0; cursor:pointer; }
 .bibParts { padding:6px 10px; }
@@ -5089,16 +5091,16 @@ body.votdOn { overflow:hidden; }
 .bibCardHead span { color:var(--muted); font-size:13px; }
 .bibBar { height:8px; border-radius:99px; background:var(--border); overflow:hidden; margin:0 0 10px; }
 .bibBar i { display:block; height:100%; background:var(--accent); border-radius:inherit; }
-.bibBar.light { background:rgba(255,255,255,.3); }
-.bibBar.light i { background:var(--onDark); }
+.bibBar.light { background:var(--vFill2); }
+.bibBar.light i { background:var(--vW); }
 .bibNext { width:auto; margin:0 0 6px; }
 .bibPlanList { display:grid; grid-template-columns:1fr 1fr; gap:10px; margin:0 0 12px; }
-.bibPlanTile { border:0; border-radius:18px; padding:16px 14px; min-height:104px; text-align:left; font:inherit; cursor:pointer; display:flex; flex-direction:column; justify-content:flex-end; gap:4px; text-shadow:0 1px 8px rgba(0,0,0,.3); }
+.bibPlanTile { border:0; border-radius:18px; padding:16px 14px; min-height:104px; text-align:left; font:inherit; cursor:pointer; display:flex; flex-direction:column; justify-content:flex-end; gap:4px; text-shadow:0 1px 8px var(--vShadow); }
 .bibPlanTile.big { grid-column:1 / -1; min-height:140px; }
 .bibPlanTile b { font-size:17px; line-height:1.25; }
 .bibPlanTile.big b { font-size:21px; }
 .bibPlanTile small { font-size:13px; font-weight:700; opacity:.9; }
-.bibHero { border-radius:20px; padding:22px 18px 16px; margin:4px 0 12px; text-shadow:0 1px 10px rgba(0,0,0,.3); }
+.bibHero { border-radius:20px; padding:22px 18px 16px; margin:4px 0 12px; text-shadow:0 1px 10px var(--vShadow); }
 .bibHero h2 { margin:0 0 6px; color:inherit; }
 .bibHero p { margin:0 0 10px; line-height:1.45; opacity:.95; }
 .bibHeroLine { font-weight:800; font-size:14px; margin-bottom:8px; }
@@ -5200,3 +5202,51 @@ body.votdOn { overflow:hidden; }
 .srqAgeE .iconbtn { width:36px; height:36px; flex:none; border-radius:10px; border:1px solid var(--border); background:var(--surface); color:var(--ink); cursor:pointer; }
 .srqAgeE .iconbtn:disabled { opacity:.35; }
 @media (max-width:380px){ .srqTiles { grid-template-columns:1fr 1fr; } .srqGH, .srqGR { grid-template-columns:minmax(0,1fr) 64px 64px; } }
+/* ==================== Light mode follows the page (Dec 2026, Andrew) ====================
+   "On the black version it looks really good, but on the white version it pops too much … if it's a white mode, have the
+   top white as well, not just that black bar at the top. Make it look seamless." In dark mode every token below is what it
+   was before (the header, My Home's card and the verse are drawn exactly as they were). In light mode:
+   - the header is the page's own paper, the white logo drawn dark (--chromeLogo), "MY YWAM GP" in the deeper amber;
+   - My Home's card, Base's hero and the other big black cards become white cards (their on-dark tokens are re-pointed
+     inside them, so everything drawn on them follows); a card with the reader's own photo keeps its dark look;
+   - the verse of the day and the Bible's plan tiles get a paper wash and ink text, the pop-up a paper ground.
+   The loading coin, the splash, toasts and the scoreboard stay dark on purpose: they are the brand moments.
+   An iPhone Home Screen app always draws the clock and battery in white (black-translucent), so under it, and only
+   there, the header keeps a dark band the height of the status bar (html.iosApp, set in teams.html's head). */
+:root {
+  --chromeBg:var(--headerBg); --chromeInk:var(--onDark); --chromeFaint:var(--onDarkFaint); --chromeBorder:var(--onDarkBorder);
+  --chromeLogo:none; --chromeBrand:var(--amber); --chromeBand:var(--headerBg);
+  --panelBg:var(--headerBg); --panelEdge:transparent;
+  --panelTint:rgba(255,255,255,.07); --panelTint2:rgba(255,255,255,.12); --panelLine:rgba(255,255,255,.12); --panelDash:rgba(255,255,255,.35);
+  --onTint:rgba(255,255,255,.07); --onTint2:rgba(255,255,255,.12); --onTintLine:rgba(255,255,255,.12); --onTintDash:rgba(255,255,255,.35);
+  --glowBg:#141217; --glowInk:#fff; --glowOnInk:#17150F; --glowRef:#B6F5E6; --glowSoft:rgba(255,255,255,.7);
+  --glowLine:rgba(255,255,255,.28); --glowFill:rgba(255,255,255,.12); --glowFill2:rgba(255,255,255,.16);
+  --glowShadow:rgba(0,0,0,.3); --glowWash:transparent; --glowWall:rgba(20,18,23,.78); --glowOp:.8;
+}
+:root[data-theme="light"] {
+  --chromeBg:var(--bg); --chromeInk:var(--ink); --chromeFaint:var(--muted); --chromeBorder:var(--border2);
+  --chromeLogo:brightness(0); --chromeBrand:var(--amberDeep); --chromeBand:#17150F;
+  --panelBg:var(--surface); --panelEdge:var(--border);
+  --panelTint:rgba(23,21,15,.045); --panelTint2:rgba(23,21,15,.07); --panelLine:rgba(23,21,15,.1); --panelDash:rgba(23,21,15,.3);
+  --glowBg:var(--bg); --glowInk:var(--ink); --glowOnInk:var(--bg); --glowRef:var(--accent); --glowSoft:var(--muted);
+  --glowLine:rgba(23,21,15,.16); --glowFill:rgba(255,255,255,.6); --glowFill2:rgba(23,21,15,.07);
+  --glowShadow:transparent; --glowWash:rgba(250,246,240,.66); --glowWall:rgba(255,255,255,.84); --glowOp:.42;
+}
+@media (prefers-color-scheme: light) {
+  :root:not([data-theme="dark"]) {
+    --chromeBg:var(--bg); --chromeInk:var(--ink); --chromeFaint:var(--muted); --chromeBorder:var(--border2);
+    --chromeLogo:brightness(0); --chromeBrand:var(--amberDeep); --chromeBand:#17150F;
+    --panelBg:var(--surface); --panelEdge:var(--border);
+    --panelTint:rgba(23,21,15,.045); --panelTint2:rgba(23,21,15,.07); --panelLine:rgba(23,21,15,.1); --panelDash:rgba(23,21,15,.3);
+    --glowBg:var(--bg); --glowInk:var(--ink); --glowOnInk:var(--bg); --glowRef:var(--accent); --glowSoft:var(--muted);
+    --glowLine:rgba(23,21,15,.16); --glowFill:rgba(255,255,255,.6); --glowFill2:rgba(23,21,15,.07);
+    --glowShadow:transparent; --glowWash:rgba(250,246,240,.66); --glowWall:rgba(255,255,255,.84); --glowOp:.42;
+  }
+}
+header { --headerBg:var(--chromeBg); --onDark:var(--chromeInk); --onDarkFaint:var(--chromeFaint); --onDarkBorder:var(--chromeBorder); --amber:var(--chromeBrand); }
+.logoImg { filter:var(--chromeLogo); }
+html.iosApp header { background:linear-gradient(var(--chromeBand), var(--chromeBand)) top / 100% env(safe-area-inset-top, 0px) no-repeat, var(--headerBg); }
+.hero:not(.custom), .focusCard, .allowCard, .gameIntroMe, .kfBudget {
+  --headerBg:var(--panelBg); --onDark:var(--chromeInk); --onDarkFaint:var(--chromeFaint); --onDarkBorder:var(--chromeBorder); --amber:var(--chromeBrand);
+  --onTint:var(--panelTint); --onTint2:var(--panelTint2); --onTintLine:var(--panelLine); --onTintDash:var(--panelDash); }
+.hero:not(.custom):not(.myHero), .focusCard, .allowCard, .gameIntroMe, .kfBudget { box-shadow:0 0 0 1px var(--panelEdge); }

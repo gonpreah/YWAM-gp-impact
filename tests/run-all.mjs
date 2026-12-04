@@ -111,6 +111,7 @@ const SERVER = [
 ];
 
 const BROWSER = [
+  'test-light-mode-ui.mjs',
   'test-srq-ui.mjs',  // SR Ministries on My Ministry: three tabs, schools and age groups, a quarter entered, the dashboard, read-only for leadership, Khmer, 320px
   'test-kitchen-fin-ui.mjs', // Kitchen Finance on Culinary's page: the tab between Today and Our tools, the week picker, the budget, every kind of spending, the office's steps, Khmer, 320px
   'test-fin2-frame-ui.mjs',  // the finance tool in My Ministry is one page with the app: the frame as tall as the page, the bar sticks, sheets on screen

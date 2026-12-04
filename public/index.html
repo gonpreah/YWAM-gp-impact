@@ -61,7 +61,9 @@
    Two pairs must never be collapsed into one token, because they diverge between
    themes and a blind find-and-replace inverts them:
      --ink (body text) vs --headerBg (the black header, hero and coin, which stay
-       dark in BOTH themes — this is the brand, not the background)
+       dark in BOTH themes — this is the brand, not the background; since Dec 2026
+       teams.css re-points it to paper inside the header and the big cards in light
+       mode, see "Light mode follows the page" there)
      --surface (cards) vs --onDark (text sitting on that black header)
    The brand marks in logo.js are white and drawn for the black header, so anything
    showing them needs --headerBg behind it in either theme or they vanish. */

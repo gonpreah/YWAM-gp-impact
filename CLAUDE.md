@@ -4830,6 +4830,20 @@ inferred from volunteer counts.
   it finds an opaque one. It also caught three contrast failures that predated dark
   mode, so `--faint`, `--amberDeep` and `--warm` are darker than they used to be.
   Run it after any colour change; do not chase contrast by looking at screenshots.
+- **Light mode follows the page (Dec 2026, Andrew: "on the white version it pops too much … have the top white as well, not
+  just that black bar")** — end of teams.css. Tokens `--chrome*` (the header), `--panel*` (the big cards) and `--glow*` (the
+  verse of the day and the Bible's plan tiles) are what they always were in dark mode and paper / white / washed in light
+  (`:root[data-theme="light"]` and `@media (prefers-color-scheme: light)`, both written out). `header` and `.hero:not(.custom)`,
+  `.focusCard`, `.allowCard`, `.gameIntroMe`, `.kfBudget` re-point `--headerBg` / `--onDark*` / `--amber` / `--onTint*` inside
+  themselves, so everything drawn on them follows without each rule knowing; the white logo gets `filter:var(--chromeLogo)`
+  (brightness(0) in light). White tints inside My Home's card are `--onTint` / `--onTint2` / `--onTintLine` / `--onTintDash`,
+  never a raw rgba — a raw white tint vanishes on the light card. A card with the reader's own photo (`.custom`) stays dark.
+  The splash, the loading coin, toasts and the scoreboard stay dark in both (brand moments). `html`'s background is
+  `--chromeBg` (paper over-scroll) but dark while the splash is up (`html:has(#splash:not(.gone))`). **An iPhone Home Screen
+  app always draws its clock in white** (`black-translucent`, and iOS keeps the style it was installed with), so teams.html's
+  head marks it `html.iosApp` (`navigator.standalone`) and the light header keeps a dark band exactly the status bar's height
+  (`--chromeBand`, `env(safe-area-inset-top)`). The `theme-color` metas follow a theme chosen in the app (`gpThemeColor_`, from
+  the head script and `applyTheme`). tests/test-light-mode-ui.mjs.
 - **Pull-to-refresh is `gpPullToRefresh(onRefresh, opts)` in `rollup.js`, once.** Both
   pages had their own copy and the copies drifted twice — first the staff coin had no
   mark in it, then it did not *turn* as you pulled, which is what made the gesture feel
