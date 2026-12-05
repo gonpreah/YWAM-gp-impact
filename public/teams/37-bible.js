@@ -7,6 +7,11 @@
      behind the verse (a different glow each day), the verse in the ESV once the site has its key (GP_ESV_KEY), else the
      reference with "Read it in the Bible app"; reactions on the verse; the wall — everyone's encouragements, newest first,
      with reactions on each, and a box to write one. While it is open it asks again every VOTD_POLL_MS, so it is live.
+   - Dec 2026 (Uriah): "show the verse … on that little thing … when you click on it … the boxes for today's Bible reading …
+     to click off". The strip carries the verse itself: when the boot's copy has no words yet (nobody has opened it today),
+     votdFill_ asks getVerseOfDay once, quietly, and puts them in. The pop-up shows today's reading of each plan you are on
+     straight under the verse (votdReadHtml_), each part a box to tick (the same bibTick_ as the Bible page); on no plan,
+     a button to start the year plan.
    - A Bible widget for the dashboard card (19-ux.js `bible`, added with ＋) opens the same pop-up.
    Server: getVerseOfDay / votdComment / votdReact / votdDelete (api.js "The verse of the day"); the boot's `votd`. */
 var VOTD_POLL_MS=15000;
@@ -48,6 +53,7 @@ function votdHtml_(){
       (text ? '<blockquote class="votdText" id="votdText">'+esc(text)+'</blockquote>' : '<div class="votdText none" id="votdText">'+esc(ref)+'</div>')+
       '<div class="votdRef">'+esc(ref)+(text ? ' <span>ESV</span>' : '')+'</div>'+
       (D ? votdReactsHtml_({ counts:D.react && D.react.counts, mine:D.react && D.react.mine }, '', D.reacts) : '')+
+      votdReadHtml_()+
       '<div class="votdLinks">'+
         (link ? '<a class="votdBtn" id="votdOpenApp" href="'+esc(link)+'" target="_blank" rel="noopener">📖 '+esc(text ? t('Read it in the Bible app') : t('Read it in the Bible app (ESV)'))+'</a>' : '')+
         (D && D.chapter ? '<a class="votdBtn" id="votdChapter" href="'+esc(D.chapter)+'" target="_blank" rel="noopener">'+esc(gpT('Read {chapter}',{chapter:D.chapterRef}))+'</a>' : '')+
@@ -69,6 +75,38 @@ function votdHtml_(){
         '<div class="votdCText">'+esc(c.text)+'</div>'+votdReactsHtml_(c.react, c.id, D.reacts)+'</div></div>';
   }).join('')+'</div>';
   return h+'</div></div></div>';
+}
+/* today's reading, ticked off right under the verse */
+function votdReadHtml_(){
+  if(!bibOn_()) return '';
+  if(typeof GP_BIBLE==='undefined'){ bibLoad_(); return '<div class="votdRead" id="votdRead"><p class="votdReadHint">'+esc(S.bibError ? t('Could not load') : t('Loading…'))+'</p></div>'; }
+  var me=bibMe_(), ids=GP_BIBLE.plans.map(function(p){ return p.id; }).filter(function(id){ return me.plans[id]; });
+  var h='<div class="votdRead" id="votdRead"><div class="votdReadHead">📖 '+esc(t('Today’s reading'))+'</div>';
+  if(!ids.length) return h+'<button class="votdBtn" id="votdBibStart">'+esc(t('Start reading the Bible in a year'))+'</button></div>';
+  ids.forEach(function(id){
+    var P=bibPlan_(id), rec=me.plans[id]; if(!P) return;
+    var d=bibDayNo_(P, rec);
+    h+='<div class="votdPlan" data-votdplan="'+esc(id)+'"><div class="votdPlanName"><b>'+esc(bibName_(P))+'</b><span>'+esc(d ? gpT('Day {d} of {n}',{d:d, n:P.days}) : gpT('Starts {date}',{date:fmtDateNice_(rec.start)}))+'</span></div>';
+    if(bibDaysDone_(P, rec)>=P.days){ h+='<p class="votdReadHint">🎉 '+esc(t('You finished this plan!'))+'</p></div>'; return; }
+    if(!d){ h+='</div>'; return; }
+    var parts=P.read[d-1], n=parts.length;
+    h+=parts.map(function(p, i){ var on=bibPartDone_(rec, d, i);
+      return '<div class="votdPart'+(on?' on':'')+'"><button class="votdTick" data-votdtick="'+esc(id)+'|'+d+'|'+i+'" aria-pressed="'+on+'" aria-label="'+esc(bibPartName_(p))+'">'+(on?'✓':'')+'</button>'+
+        '<button class="votdPartName" data-votdread="'+esc(id)+'|'+d+'|'+i+'">'+esc(bibPartName_(p))+' <span>›</span></button></div>'; }).join('');
+    if(bibDone_(rec, d, n)>=n) h+='<p class="votdReadHint">✓ '+esc(t('Today’s reading is done'))+'</p>';
+    h+='</div>';
+  });
+  return h+'</div>';
+}
+/* the strip carries the verse: when the boot's copy has none yet, ask once */
+function votdFill_(){
+  if(!votdOn_() || S.votd.text || !S.votd.esv || S.votdFillAsked===S.votd.date) return;
+  S.votdFillAsked=S.votd.date;
+  run('getVerseOfDay',[S.auth.user,S.auth.pin],function(d){
+    if(!d || !d.ok || !d.text || !S.votd) return;
+    S.votd=Object.assign({}, S.votd, { text:d.text, n:(d.comments||[]).length });
+    var st=document.getElementById('votdStrip'); if(st){ var w=document.createElement('div'); w.innerHTML=votdStripHtml_(); if(w.firstChild){ st.parentNode.replaceChild(w.firstChild, st); bindVotd_(); } }
+  }, function(){});
 }
 function votdOpen_(){
   if(!votdOn_()) return;
@@ -116,6 +154,11 @@ function votdBindPop_(){
   var on=function(id, fn){ var el=document.getElementById(id); if(el) el.onclick=fn; };
   on('votdClose', votdClose_);
   on('votdPlans', function(){ votdClose_(); bibOpen_(); });
+  on('votdBibStart', function(){ votdClose_(); bibOpen_('plans'); S.bib.plan='chron'; render(); });
+  document.querySelectorAll('[data-votdtick]').forEach(function(b){ b.onclick=function(){ var p=b.getAttribute('data-votdtick').split('|');
+    bibTick_(p[0], Number(p[1]), Number(p[2]), b.getAttribute('aria-pressed')!=='true'); }; });
+  document.querySelectorAll('[data-votdread]').forEach(function(b){ b.onclick=function(){ var p=b.getAttribute('data-votdread').split('|');
+    votdClose_(); bibOpen_(); S.bib.readFrom={}; S.bib.read={ plan:p[0], day:Number(p[1]), part:Number(p[2]) }; render(); window.scrollTo(0,0); }; });
   var root=document.getElementById('votdRoot');
   if(root && !root._esc){ root._esc=true; root.addEventListener('keydown', function(e){ if(e.key==='Escape') votdClose_(); }); }
   var inp=document.getElementById('votdIn'); if(inp) inp.oninput=function(){ P.draft=inp.value; };
@@ -148,6 +191,7 @@ function votdBindPop_(){
 }
 function bindVotd_(){
   document.querySelectorAll('[data-votd]').forEach(function(b){ b.onclick=function(){ votdOpen_(); }; });
+  if(document.getElementById('votdStrip')) votdFill_();
 }
 
 /* ==================== Reading plans (Dec 2026, Andrew — step 2 of the Bible section) ====================
@@ -166,8 +210,8 @@ function bibLoad_(){
   if(typeof GP_BIBLE!=='undefined' || S.bibLoading) return;
   S.bibLoading=true; S.bibError=false;
   var sc=document.createElement('script'); sc.src='bible-plans.js'; sc.setAttribute('data-optional','');
-  sc.onload=function(){ S.bibLoading=false; if(S.view==='bible') render(); };
-  sc.onerror=function(){ S.bibLoading=false; S.bibError=true; sc.remove(); if(S.view==='bible') render(); };
+  sc.onload=function(){ S.bibLoading=false; if(S.view==='bible') render(); if(S.votdPop) votdDraw_(); };
+  sc.onerror=function(){ S.bibLoading=false; S.bibError=true; sc.remove(); if(S.view==='bible') render(); if(S.votdPop) votdDraw_(); };
   document.head.appendChild(sc);
 }
 function bibMe_(){ var r=S.bible||{}; return { plans:r.plans||{}, own:r.own||{}, log:r.log||{} }; }
@@ -344,7 +388,7 @@ function bibNextOf_(R){
 }
 function bibSave_(op, x, then){
   run('bibleSave',[S.auth.user,S.auth.pin,op,x],function(d){
-    if(d && d.ok){ S.bible=d.me; if(then) then(d); if(op!=='start' && op!=='stop' && x.on!==false) bibHabit_(); if(S.view==='bible') render(); }
+    if(d && d.ok){ S.bible=d.me; if(then) then(d); if(op!=='start' && op!=='stop' && x.on!==false) bibHabit_(); if(S.view==='bible') render(); if(S.votdPop) votdDraw_(); }
     else { showMsg(t('Could not save')); if(S.view==='bible') render(); }
   }, function(){ showMsg(t('Could not save')); if(S.view==='bible') render(); });
 }
@@ -364,7 +408,7 @@ function bibTick_(plan, day, part, on){
   rec.done=rec.done||{}; if(cur.length>=n) rec.done[String(day)]=1; else if(cur.length) rec.done[String(day)]=cur; else delete rec.done[String(day)];
   if(on){ me.log[bibToday_()]=(me.log[bibToday_()]||0)+1; S.bible=me; }
   if(on && cur.length>=n && typeof gpConfetti==='function') gpConfetti();
-  render();
+  render(); if(S.votdPop) votdDraw_();
   bibSave_('tick', { plan:plan, day:day, part:part, parts:n, on:on });
 }
 function bindBible_(){
