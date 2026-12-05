@@ -101,7 +101,8 @@ const A = await open('kanha');
   ok('My Home leads with the verse of the day strip', !!(await page.$('#votdStrip')) && /Verse of the day/.test(await txt(page, '#votdStrip')));
   const firstTop = await page.$eval('#votdStrip', (e) => e.getBoundingClientRect().top), cardTop = await page.$eval('.miniDashHead', (e) => e.getBoundingClientRect().top).catch(() => 9999);
   ok('… above the dashboard card', firstTop < cardTop);
-  ok('before anyone opened it today, the strip says to tap', /Tap to read today/.test(await txt(page, '#votdStrip')));
+  await page.waitForFunction(() => /Words of/.test((document.getElementById('votdStrip') || {}).textContent || ''), null, { timeout: 8000 }).catch(() => {});
+  ok('before anyone opened it today, the strip fetches the verse and shows it', /Words of .*, for the test\./.test(await txt(page, '#votdStrip')));
   await page.evaluate(() => { S.votdPollMs = 900; });
   await page.click('#votdStrip'); await page.waitForSelector('#votdText');
   await page.waitForFunction(() => /Words of/.test((document.getElementById('votdText') || {}).textContent || ''), null, { timeout: 8000 });
@@ -146,6 +147,30 @@ const B = await open('pich');
   ok('the Bible widget can sit in the dashboard card', !!(await page.$('[data-dashw="bible"]')));
   await page.click('[data-dashw="bible"] button'); await page.waitForTimeout(500);
   ok('… and opens the Bible page (its reading plans, since step 2)', await page.evaluate(() => S.view) === 'bible');
+}
+/* ---------- today's reading, ticked off in the pop-up ---------- */
+{
+  const page = A.page;
+  await page.evaluate(() => { S.view = 'week'; render(); });
+  await page.click('#votdStrip'); await page.waitForSelector('#votdRead');
+  await page.waitForSelector('#votdBibStart', { timeout: 8000 });
+  ok('on no plan, the pop-up offers to start the Bible in a year', /Today’s reading/.test(await txt(page, '#votdRead')));
+  await page.click('#votdBibStart'); await page.waitForTimeout(500);
+  ok('… which opens the year plan', await page.evaluate(() => S.view === 'bible' && S.bib && S.bib.plan === 'chron') && !(await page.$('#votdRoot')));
+  const starts = await page.$$('[data-bibstart]'); await starts[starts.length - 1].click(); await page.waitForTimeout(900);   // 'Start today from Day 1' (in December the first is 1 January)
+  await page.evaluate(() => { S.view = 'week'; render(); });
+  await page.click('#votdStrip'); await page.waitForSelector('[data-votdtick]');
+  const n = (await page.$$('[data-votdtick]')).length;
+  await page.waitForTimeout(400); if (OUT) await page.screenshot({ path: OUT + '/votd-reading.png' });
+  ok('on the plan, today’s passages are boxes right under the verse', n >= 1 && /Day \d+ of 365/.test(await txt(page, '#votdRead')));
+  await page.click('[data-votdtick]'); await page.waitForTimeout(900);
+  ok('a tap ticks it, in the pop-up', await page.$eval('[data-votdtick]', (b) => b.getAttribute('aria-pressed') === 'true'));
+  const kanha = Object.values((mem.bibleRead || {}).people || {})[0] || {};
+  ok('… and saves it on the server', JSON.stringify((kanha.plans || {}).chron || {}).includes('done') && Object.keys(kanha.log || {}).length === 1);
+  await page.click('[data-votdtick]'); await page.waitForTimeout(700);
+  ok('a second tap takes it off', await page.$eval('[data-votdtick]', (b) => b.getAttribute('aria-pressed') === 'false'));
+  await page.click('[data-votdread]'); await page.waitForTimeout(600);
+  ok('the passage’s name opens it in the reader', await page.evaluate(() => S.view === 'bible' && !!(S.bib && S.bib.read)) && !(await page.$('#votdRoot')));
 }
 /* ---------- Khmer; a small phone ---------- */
 {

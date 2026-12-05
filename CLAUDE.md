@@ -5108,6 +5108,12 @@ Prayer and fasting, Unity, Humility, Gratitude, Identity), then reading groups a
   verse, its reactions, Open in the Bible app / Read the chapter / Copy, the copyright line, then the live wall — write
   (`#votdIn`, `#votdSend`), react, take your own down. While it is open `getVerseOfDay` is asked every `VOTD_POLL_MS` (15 s);
   a redraw keeps typing, focus and scroll. The boot carries only a glance (`votdGlance_`: reference, link, kept words, count).
+- **The verse on the strip, today's reading in the pop-up** (Dec 2026, Uriah: "put the verse there … when you click on it …
+  the boxes for today's Bible reading … to click off"): the strip shows the verse itself (five lines); when the boot's copy has
+  no words yet (nobody opened it today) and the ESV is on, `votdFill_` asks `getVerseOfDay` once, quietly, and puts them in.
+  Under the verse the pop-up has **📖 Today's reading** (`votdReadHtml_`, `#votdRead`): each plan you are on, its day, each
+  passage a box (`[data-votdtick]`, the Bible page's `bibTick_`) and its name opening the reader (`[data-votdread]`); on no plan,
+  **Start reading the Bible in a year** (`#votdBibStart` → the year plan's page). bible-plans.js loads when it opens. Khmer §190.
 - tests/test-votd.mjs (server, a stand-in ESV), tests/test-votd-ui.mjs. Khmer §184. sw.js SHELL v43.
 
 ## The Bible: reading plans (teams/37-bible.js, Dec 2026, Andrew — step 2 of the Bible section)
