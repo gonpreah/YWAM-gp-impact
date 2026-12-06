@@ -8617,3 +8617,11 @@ A new test of six kinds of work (dream, plan, weigh, rally, help, finish) — wh
 - Growing → កំពុងលូតលាស់
 - Choose a role… → ជ្រើសរើសតួនាទី…
 - Choose a role first. → សូមជ្រើសរើសតួនាទីជាមុនសិន។
+
+## 190. Today's reading in the verse of the day (teams/37-bible.js, Dec 2026)
+Under the verse in its pop-up: today's passages of each reading plan, each with a box to tick.
+
+| English | Draft Khmer | Note |
+|---|---|---|
+| Today’s reading | ការអានថ្ងៃនេះ | heading over the boxes |
+| Start reading the Bible in a year | ចាប់ផ្តើមអានព្រះគម្ពីរក្នុងមួយឆ្នាំ | button, when on no plan |

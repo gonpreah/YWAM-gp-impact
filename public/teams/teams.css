@@ -5014,7 +5014,7 @@ button.kfPill:not(:disabled) { cursor:pointer; }
 .votdSpark { font-size:18px; line-height:1; flex:none; }
 .votdStripTxt { min-width:0; text-shadow:0 1px 8px var(--vShadow); }
 .votdStripTxt small { display:block; font-weight:700; font-size:12px; opacity:.85; }
-.votdStripTxt span { display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; overflow:hidden; font-size:14px; line-height:1.35; }
+.votdStripTxt span { display:-webkit-box; -webkit-line-clamp:5; -webkit-box-orient:vertical; overflow:hidden; font-size:14px; line-height:1.35; }
 body.votdOn { overflow:hidden; }
 #votdRoot { position:fixed; inset:0; z-index:2600; }
 .votdPop { position:absolute; inset:0; background:var(--vBg); color:var(--vW); overflow:hidden; }
@@ -5060,6 +5060,19 @@ body.votdOn { overflow:hidden; }
 .votdC .votdReact { font-size:13px; padding:3px 9px; min-height:30px; }
 /* the fade-in is on the layer drawn once — the pop-up inside is redrawn by each live refresh, and must not fade again */
 @media (prefers-reduced-motion:no-preference){ #votdRoot { animation:votdIn .35s ease; } @keyframes votdIn { from { opacity:0; transform:scale(1.02); } } }
+/* today's reading in the verse pop-up */
+.votdRead { background:var(--vFill); border:1px solid var(--vLine); border-radius:18px; padding:12px 14px; display:flex; flex-direction:column; gap:10px; }
+.votdReadHead { font-weight:800; font-size:14px; }
+.votdReadHint { margin:0; font-size:13px; color:var(--vSoft); }
+.votdPlan { display:flex; flex-direction:column; gap:6px; }
+.votdPlanName { display:flex; justify-content:space-between; gap:8px; flex-wrap:wrap; font-size:13px; }
+.votdPlanName span { color:var(--vSoft); }
+.votdPart { display:flex; align-items:center; gap:10px; }
+.votdTick { flex:none; width:30px; height:30px; border-radius:9px; border:2px solid var(--vW); background:transparent; color:var(--vInk); font-weight:900; font-size:16px; cursor:pointer; padding:0; }
+.votdPart.on .votdTick { background:var(--vW); }
+.votdPartName { flex:1; min-width:0; text-align:left; border:0; background:none; color:var(--vW); font:inherit; font-size:16px; font-weight:700; padding:4px 0; cursor:pointer; }
+.votdPart.on .votdPartName { opacity:.7; text-decoration:line-through; }
+.votdPartName span { color:var(--vSoft); font-weight:600; }
 /* ==================== The Bible: reading plans (teams/37-bible.js, Dec 2026) ==================== */
 .bibTitle { margin:4px 0 10px; }
 .bibSeg { margin-bottom:12px; max-width:none; }
