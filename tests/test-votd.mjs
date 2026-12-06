@@ -64,7 +64,10 @@ let a = await call('getVerseOfDay', ['ana', '1234']);
 const b0 = await call('getVerseOfDay', ['bo', '1234']);
 ok('staff read today\'s verse', a.ok === true && /^\d{4}-\d\d-\d\d$/.test(a.date) && /\d+:\d/.test(a.ref), a.ref);
 ok('the same verse for everyone, on both campuses', b0.ok === true && b0.ref === a.ref && b0.date === a.date);
-ok('with no key: no words, and the Bible app link in the ESV', a.text === '' && a.esv === false && /^https:\/\/www\.bible\.com\/bible\/59\/[1-3A-Z]{3}\.\d+\.[\d-]+\.ESV$/.test(a.link) && !a.copyright, a.link);
+ok('with no key: the words from the Berean Standard Bible, and the Bible app link', a.text.length > 20 && a.tr === 'BSB' && a.esv === false && /^https:\/\/www\.bible\.com\/bible\/59\/[1-3A-Z]{3}\.\d+\.[\d-]+\.ESV$/.test(a.link) && /public domain/.test(a.copyright), a.text);
+const boot0 = await call('getMyBoot', ['ana', '1234']);
+ok('… and the boot\'s glance carries them, so the strip shows the verse at once', boot0.votd && boot0.votd.text === a.text && boot0.votd.tr === 'BSB', JSON.stringify(boot0.votd));
+ok('… nothing is kept for a text the app already has', !mem.votdText);
 ok('… and the ESV was not asked', asked.length === 0);
 ok('the reactions on offer', JSON.stringify(a.reacts) === JSON.stringify(['❤️', '🙏', '🙌', '🔥']));
 
@@ -76,18 +79,18 @@ ok('a wrong PIN may not', (await call('getVerseOfDay', ['ana', '0000'])).ok === 
 console.log('\n=== with the key ===');
 process.env.GP_ESV_KEY = 'ESV-KEY';
 a = await call('getVerseOfDay', ['ana', '1234']);
-ok('the words come from the ESV, tidied', a.text === 'These are the words of ' + asked[0].q + '.' && a.esv === true, a.text);
+ok('the words come from the ESV, tidied', a.text === 'These are the words of ' + asked[0].q + '.' && a.esv === true && a.tr === 'ESV', a.text);
 ok('the key went in the Authorization header, and the reference was asked plainly', asked.length === 1 && asked[0].auth === 'Token ESV-KEY' && asked[0].refs === 'false');
 ok('the copyright line comes with the words', /ESV® Bible/.test(a.copyright) && /Crossway/.test(a.copyright));
 await call('getVerseOfDay', ['bo', '1234']);
 ok('asked once a day: the second person reads what was kept', asked.length === 1 && mem.votdText[a.date] && mem.votdText[a.date].text === a.text);
 ok('no answer carries the key', !JSON.stringify(a).includes('ESV-KEY') && !JSON.stringify(await call('getMyBoot', ['ana', '1234'])).includes('ESV-KEY'));
 const boot = await call('getMyBoot', ['ana', '1234']);
-ok('the boot\'s glance: reference, the kept words, no comments yet', boot.votd && boot.votd.ref === a.ref && boot.votd.text === a.text && boot.votd.n === 0 && boot.votd.esv === true, JSON.stringify(boot.votd));
+ok('the boot\'s glance: reference, the kept words, no comments yet', boot.votd && boot.votd.ref === a.ref && boot.votd.text === a.text && boot.votd.tr === 'ESV' && boot.votd.n === 0 && boot.votd.esv === true, JSON.stringify(boot.votd));
 process.env.GP_ESV_KEY = 'WRONG';
 delete mem.votdText;
 a = await call('getVerseOfDay', ['ana', '1234']);
-ok('a key the ESV refuses: no words, nothing kept, still the link', a.ok === true && a.text === '' && !mem.votdText && !!a.link);
+ok('a key the ESV refuses: the BSB\'s words instead, nothing kept, still the link', a.ok === true && a.tr === 'BSB' && a.text.length > 20 && !mem.votdText && !!a.link);
 process.env.GP_ESV_KEY = 'ESV-KEY';
 
 console.log('\n=== the wall ===');
@@ -135,6 +138,16 @@ mem.votdWall.days['2020-01-01'] = { react: {}, comments: [{ id: 'old', staffId: 
 await call('votdComment', ['bo', '1234', 'today']);
 ok('days older than ten are dropped on the next write', !mem.votdWall.days['2020-01-01']);
 ok('the boot counts today\'s comments', (await call('getMyBoot', ['bo', '1234'])).votd.n === (await call('getVerseOfDay', ['bo', '1234'])).comments.length);
+
+console.log('\n=== every verse has its words ===');
+{
+  const src = fs.readFileSync(REPO + '/netlify/functions/api.js', 'utf8');
+  const list = eval(/const VOTD_LIST = (\([\s\S]*?\)\.split\('\|'\));/.exec(src)[1]);
+  const bsb = JSON.parse('{' + /const VOTD_BSB = \{([\s\S]*?)\n\};/.exec(src)[1] + '}');
+  const missing = list.filter((c) => !bsb[c] || bsb[c].length < 15);
+  ok('each of the ' + list.length + ' verses has the BSB\'s words', missing.length === 0 && Object.keys(bsb).length === list.length, missing.join(', '));
+  ok('… with no psalm heading left in', !Object.values(bsb).some((t) => /^(A Psalm|Of David|For the choirmaster|A song of ascents)/.test(t)));
+}
 
 srv.close();
 console.log('\n' + pass + ' passed, ' + fail + ' failed');

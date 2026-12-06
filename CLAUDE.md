@@ -5121,8 +5121,10 @@ Prayer and fasting, Unity, Humility, Gratitude, Identity), then reading groups a
   api.js's own files one by one, so a new module would need adding to each.
 - **The words are the ESV's**, through Crossway's API (`GP_ESV_KEY` in Netlify's environment — never in the repo; `GP_ESV_URL` is
   only for tests' stand-in): asked once a day by `votdText_` and kept in `votdText` (7 days), the key in the Authorization header,
-  never sent to a page. Without a key, or when the ESV refuses, the verse shows as its reference and a link to it in the Bible
-  app (`https://www.bible.com/bible/59/JHN.15.5.ESV`) — nothing breaks. With words comes `VOTD_COPYRIGHT`, which Crossway asks
+  never sent to a page. Without a key, or when the ESV refuses, the words are the **Berean Standard Bible**'s (public domain;
+  `VOTD_BSB` in api.js, all 281 verses, psalm headings taken off), so the strip always shows the verse — the boot's glance
+  carries them, no call; `tr` says ESV or BSB and the pop-up shows it beside the reference, with "Berean Standard Bible
+  (BSB), public domain." as its fine print. The Bible app link stays (`https://www.bible.com/bible/59/JHN.15.5.ESV`). With words comes `VOTD_COPYRIGHT`, which Crossway asks
   to be shown. Khmer readers open it in the Bible app for now.
 - **The wall** (blob `votdWall` = {days: {date: {react: {emoji: [ids]}, comments: [{id, staffId, campus, text, at, react}]}}},
   `mutateKey_`, ten days kept): `votdComment` (≤280, `VOTD_PER_DAY` 5 a person a day, 300 a day), `votdReact(id | '' for the
