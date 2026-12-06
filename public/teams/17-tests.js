@@ -14,7 +14,7 @@
      counsellor ever see it (mcList / mcStart / mcAnswer / mcSetCounselor / mcDelete).
    The questions are data with English and Khmer side by side (like OO_VALUES), read through lx_;
    the page's own words go through t(). */
-S.tests={ sub:'home', mc:null, mcLoading:false, mcErr:'', mcOpen:null, mcNew:null, mcAns:null, apAns:null, busy:false };
+S.tests={ sub:'home', mc:null, mcLoading:false, mcErr:'', mcOpen:null, mcNew:null, mcAns:null, apAns:null, weAns:null, busy:false };
 function lx_(o){ return o ? (LANG==='km' && o.km ? o.km : o.en) : ''; }
 
 /* ---------------- the fivefold gifts ---------------- */
@@ -93,6 +93,69 @@ var APEST_SCALE=[[1,{en:'Not like me',km:'មិនដូចខ្ញុំ'}],[
 var APEST_DRAFT='gp-apest-draft';
 function myApest_(){ return (S.profile && S.profile.apest) || null; }
 function apestName_(g){ var x=APEST_GIFTS[g]; return x ? x.emoji+' '+lx_(x.name) : ''; }
+
+/* ---------------- Energy at work (Dec 2026, Uriah: "create a free Working Genius equivalent") ----------------
+   Six kinds of work every ministry needs, and which ones give a person energy and which drain them. YWAM GP's own:
+   the names, statements and descriptions are ours, and nothing of the Working Genius® assessment is copied. 30
+   statements, 1–5, scored on the server (saveMyWEnergy, api.js WE_ITEMS — the test checks the page's order matches).
+   Results: the first two give energy, the middle two you can do, the last two drain. The Jobs page uses them for fit. */
+var WE_KINDS={
+  dream:{ emoji:'💡', name:{en:'Dream',km:'ស្រមៃ'}, short:{en:'Imagining what could be',km:'ស្រមៃពីអ្វីដែលអាចកើតមាន'},
+    is:{en:'You come alive imagining how things could be better. You ask “why?” and “what if?”, and new ideas come easily.',km:'អ្នកមានកម្លាំងចិត្ត ពេលស្រមៃថា អ្វីៗអាចប្រសើរជាងនេះ។ អ្នកសួរថា «ហេតុអ្វី?» និង «ចុះបើ?» ហើយគំនិតថ្មីៗកើតឡើងយ៉ាងងាយ។'},
+    drain:{en:'Ask a dreamer on your team for ideas instead of forcing them.',km:'សុំគំនិតពីអ្នកស្រមៃនៅក្នុងក្រុមរបស់អ្នក ជាជាងបង្ខំខ្លួនឯង។'} },
+  plan:{ emoji:'🗺️', name:{en:'Plan',km:'រៀបផែនការ'}, short:{en:'Turning ideas into steps',km:'បំប្លែងគំនិតទៅជាជំហាន'},
+    is:{en:'You love turning a good idea into a real plan — the steps, the people, the times and the money — so it can actually happen.',km:'អ្នកចូលចិត្តបំប្លែងគំនិតល្អមួយ ទៅជាផែនការពិតប្រាកដ — ជំហាន មនុស្ស ពេលវេលា និងលុយ — ដើម្បីឲ្យវាអាចកើតឡើងមែន។'},
+    drain:{en:'Partner with a planner, and ask them to map out the steps with you.',km:'ធ្វើការជាមួយអ្នករៀបផែនការ ហើយសុំឲ្យគាត់ជួយគូសជំហានជាមួយអ្នក។'} },
+  weigh:{ emoji:'⚖️', name:{en:'Weigh',km:'ថ្លឹងថ្លែង'}, short:{en:'Testing what will work',km:'សាកល្បងមើលអ្វីដែលនឹងដំណើរការ'},
+    is:{en:'You sense whether an idea will work, and help the team choose well through honest feedback, listening and prayer.',km:'អ្នកដឹងថា តើគំនិតមួយនឹងដំណើរការឬអត់ ហើយជួយក្រុមឲ្យជ្រើសរើសបានល្អ តាមរយៈមតិស្មោះត្រង់ ការស្តាប់ និងការអធិស្ឋាន។'},
+    drain:{en:'Ask someone you trust to look over an idea before you commit to it.',km:'សុំឲ្យអ្នកដែលអ្នកទុកចិត្ត ពិនិត្យមើលគំនិតមួយ មុនពេលអ្នកសម្រេចធ្វើវា។'} },
+  rally:{ emoji:'📣', name:{en:'Rally',km:'ជំរុញមនុស្ស'}, short:{en:'Getting people moving',km:'ធ្វើឲ្យមនុស្សចាប់ផ្តើមធ្វើ'},
+    is:{en:'You light a fire in people. You invite, inspire and get a group moving, and you lift them up when they lose heart.',km:'អ្នកដុតភ្លើងក្នុងចិត្តមនុស្ស។ អ្នកអញ្ជើញ បំផុសគំនិត និងធ្វើឲ្យក្រុមចាប់ផ្តើមធ្វើ ហើយអ្នកលើកទឹកចិត្តពួកគេពេលពួកគេបាក់ទឹកចិត្ត។'},
+    drain:{en:'Let someone who loves it do the inviting, and you bring the substance.',km:'ទុកឲ្យអ្នកដែលចូលចិត្តវាធ្វើការអញ្ជើញ ហើយអ្នកនាំខ្លឹមសារមក។'} },
+  help:{ emoji:'🤝', name:{en:'Help',km:'ជួយ'}, short:{en:'Supporting others',km:'គាំទ្រអ្នកដទៃ'},
+    is:{en:'You love helping other people’s work succeed. You notice what is needed, say yes when asked, and serve in practical ways.',km:'អ្នកចូលចិត្តជួយឲ្យការងាររបស់អ្នកដទៃទទួលបានជោគជ័យ។ អ្នកកត់សម្គាល់ឃើញអ្វីដែលត្រូវការ ឆ្លើយថាបាទ/ចាស ពេលគេសុំ ហើយបម្រើតាមរបៀបជាក់ស្តែង។'},
+    drain:{en:'Say clearly what you can take on, and don’t feel guilty passing the rest on.',km:'និយាយឲ្យច្បាស់ពីអ្វីដែលអ្នកអាចទទួលធ្វើបាន ហើយកុំមានអារម្មណ៍ខុស ពេលប្រគល់អ្វីដែលនៅសល់ទៅអ្នកផ្សេង។'} },
+  finish:{ emoji:'✅', name:{en:'Finish',km:'បញ្ចប់'}, short:{en:'Getting it done',km:'ធ្វើឲ្យរួចរាល់'},
+    is:{en:'You carry work all the way to done — the details, the follow-up and the last part others leave behind.',km:'អ្នកនាំការងាររហូតដល់រួចរាល់ — លម្អិតតូចៗ ការតាមដាន និងផ្នែកចុងក្រោយដែលអ្នកដទៃទុកចោល។'},
+    drain:{en:'Hand the last steps to a finisher, and set a check-in so nothing is dropped.',km:'ប្រគល់ជំហានចុងក្រោយទៅអ្នកដែលចូលចិត្តបញ្ចប់ ហើយកំណត់ពេលពិនិត្យ ដើម្បីកុំឲ្យភ្លេចអ្វី។'} }
+};
+var WE_ORDER=['dream','plan','weigh','rally','help','finish'];
+/* The statements, in the order the server scores them (api.js WE_ITEMS — each one's kind). */
+var WE_QS=[
+  ['dream',{en:'I come alive when I get to imagine how things could be better.',km:'ខ្ញុំមានកម្លាំងចិត្ត ពេលខ្ញុំបានស្រមៃថា អ្វីៗអាចប្រសើរជាងនេះយ៉ាងដូចម្តេច។'}],
+  ['plan',{en:'I enjoy turning a big idea into clear steps.',km:'ខ្ញុំចូលចិត្តបំប្លែងគំនិតធំ ទៅជាជំហានច្បាស់លាស់។'}],
+  ['weigh',{en:'I enjoy testing an idea to see if it will really work.',km:'ខ្ញុំចូលចិត្តសាកល្បងគំនិតមួយ ដើម្បីមើលថាវាពិតជាដំណើរការឬអត់។'}],
+  ['rally',{en:'I love getting people excited about something new.',km:'ខ្ញុំចូលចិត្តធ្វើឲ្យមនុស្សរំភើបចំពោះរឿងថ្មី។'}],
+  ['help',{en:'I come alive when I can help someone else’s idea succeed.',km:'ខ្ញុំមានកម្លាំងចិត្ត ពេលខ្ញុំអាចជួយឲ្យគំនិតរបស់អ្នកដទៃទទួលបានជោគជ័យ។'}],
+  ['finish',{en:'I love ticking the last item off the list.',km:'ខ្ញុំចូលចិត្តគូសធីកកិច្ចការចុងក្រោយក្នុងបញ្ជី។'}],
+  ['rally',{en:'I enjoy standing up front and getting a group moving.',km:'ខ្ញុំចូលចិត្តឈរនៅខាងមុខ ហើយធ្វើឲ្យក្រុមចាប់ផ្តើមធ្វើសកម្មភាព។'}],
+  ['finish',{en:'I keep going until a job is fully done, even when it gets boring.',km:'ខ្ញុំបន្តធ្វើរហូតដល់ការងាររួចរាល់ទាំងស្រុង ទោះបីវាគួរឲ្យធុញក៏ដោយ។'}],
+  ['dream',{en:'I love a blank page and a brand-new idea.',km:'ខ្ញុំចូលចិត្តក្រដាសទទេ និងគំនិតថ្មីស្រឡាង។'}],
+  ['help',{en:'I like being asked, “Can you give me a hand?”',km:'ខ្ញុំចូលចិត្តពេលគេសួរថា «អាចជួយខ្ញុំបន្តិចបានទេ?»'}],
+  ['plan',{en:'Working out who does what, and by when, gives me energy.',km:'ការរៀបចំថា នរណាធ្វើអ្វី និងត្រូវរួចពេលណា ផ្តល់កម្លាំងដល់ខ្ញុំ។'}],
+  ['weigh',{en:'People ask me for honest feedback, and I like giving it.',km:'មនុស្សសុំមតិស្មោះត្រង់ពីខ្ញុំ ហើយខ្ញុំចូលចិត្តផ្តល់វា។'}],
+  ['help',{en:'I notice what someone needs and I want to meet it.',km:'ខ្ញុំកត់សម្គាល់ឃើញអ្វីដែលនរណាម្នាក់ត្រូវការ ហើយខ្ញុំចង់ជួយបំពេញវា។'}],
+  ['weigh',{en:'I often sense early whether something will go well or badly.',km:'ខ្ញុំច្រើនតែដឹងមុន ថាអ្វីមួយនឹងទៅបានល្អ ឬអាក្រក់។'}],
+  ['finish',{en:'I enjoy the details that make work excellent.',km:'ខ្ញុំចូលចិត្តលម្អិតតូចៗ ដែលធ្វើឲ្យការងារល្អឥតខ្ចោះ។'}],
+  ['plan',{en:'I like making a timetable, a budget or a checklist.',km:'ខ្ញុំចូលចិត្តធ្វើកាលវិភាគ ថវិកា ឬបញ្ជីត្រួតពិនិត្យ។'}],
+  ['rally',{en:'Inviting people to join in gives me energy.',km:'ការអញ្ជើញមនុស្សឲ្យមកចូលរួម ផ្តល់កម្លាំងដល់ខ្ញុំ។'}],
+  ['dream',{en:'I enjoy asking “what if…?” and “why do we do it this way?”',km:'ខ្ញុំចូលចិត្តសួរថា «ចុះបើ…?» និង «ហេតុអ្វីបានជាយើងធ្វើបែបនេះ?»'}],
+  ['plan',{en:'I enjoy thinking ahead about what we will need.',km:'ខ្ញុំចូលចិត្តគិតទុកជាមុនអំពីអ្វីដែលយើងនឹងត្រូវការ។'}],
+  ['dream',{en:'Sharing ideas freely with others gives me energy.',km:'ការបញ្ចេញគំនិតដោយសេរីជាមួយអ្នកដទៃ ផ្តល់កម្លាំងដល់ខ្ញុំ។'}],
+  ['rally',{en:'When a team loses heart, I want to lift them up and push on.',km:'ពេលក្រុមបាក់ទឹកចិត្ត ខ្ញុំចង់លើកទឹកចិត្តពួកគេ ហើយបន្តទៅមុខ។'}],
+  ['finish',{en:'It bothers me to leave something half-finished.',km:'ខ្ញុំមិនស្រួលចិត្ត ពេលទុករឿងអ្វីមួយធ្វើបានតែពាក់កណ្តាល។'}],
+  ['weigh',{en:'I enjoy listening to many views and helping choose the best way.',km:'ខ្ញុំចូលចិត្តស្តាប់យោបល់ច្រើន ហើយជួយជ្រើសរើសផ្លូវល្អបំផុត។'}],
+  ['help',{en:'I would rather support the team than be the one in front.',km:'ខ្ញុំចូលចិត្តគាំទ្រក្រុម ជាជាងធ្វើជាអ្នកនៅខាងមុខ។'}],
+  ['weigh',{en:'I like to pray and think something through before we decide.',km:'ខ្ញុំចូលចិត្តអធិស្ឋាន និងគិតឲ្យល្អិតល្អន់ មុនពេលយើងសម្រេចចិត្ត។'}],
+  ['help',{en:'Serving people in practical ways gives me energy.',km:'ការបម្រើមនុស្សតាមរបៀបជាក់ស្តែង ផ្តល់កម្លាំងដល់ខ្ញុំ។'}],
+  ['plan',{en:'I feel good when a messy situation has a clear plan.',km:'ខ្ញុំមានអារម្មណ៍ល្អ ពេលស្ថានភាពរញ៉េរញ៉ៃមានផែនការច្បាស់លាស់។'}],
+  ['dream',{en:'I get bored when nothing new is being tried.',km:'ខ្ញុំធុញទ្រាន់ ពេលគ្មានអ្វីថ្មីត្រូវបានសាកល្បង។'}],
+  ['finish',{en:'I like following up to make sure what we decided really happened.',km:'ខ្ញុំចូលចិត្តតាមដាន ដើម្បីប្រាកដថា អ្វីដែលយើងសម្រេចពិតជាបានកើតឡើង។'}],
+  ['rally',{en:'I enjoy speaking about a vision until others want to join.',km:'ខ្ញុំចូលចិត្តនិយាយអំពីចក្ខុវិស័យ រហូតដល់អ្នកដទៃចង់ចូលរួម។'}]
+];
+var WE_DRAFT='gp-we-draft';
+function myWE_(){ return (S.profile && S.profile.wenergy) || null; }
+function weName_(k){ var x=WE_KINDS[k]; return x ? x.emoji+' '+lx_(x.name) : ''; }
 
 /* ---------------- the couple check-up ---------------- */
 var MC_AREAS=[
@@ -192,6 +255,16 @@ function apestSave_(payload, then){
     if(then) then(d); render(); window.scrollTo(0,0);
   }, function(){ S.tests.busy=false; showMsg(t('Could not save — check your connection and try again.')); render(); });
 }
+function weSave_(payload, then){
+  S.tests.busy=true;
+  run('saveMyWEnergy',[S.auth.user,S.auth.pin,payload],function(d){
+    S.tests.busy=false;
+    if(!d || !d.ok){ showMsg(d && d.err==='incomplete' ? t('Answer every statement first.') : t('Could not save — check your connection and try again.')); render(); return; }
+    S.profile=Object.assign({}, S.profile||{}, { wenergy:d.wenergy });
+    (S.roster||[]).forEach(function(r){ if(r.id===S.me.id){ if(d.staff && d.staff.wenergy) r.wenergy=d.staff.wenergy; else delete r.wenergy; } });
+    if(then) then(d); render(); window.scrollTo(0,0);
+  }, function(){ S.tests.busy=false; showMsg(t('Could not save — check your connection and try again.')); render(); });
+}
 function testsOpen_(sub){ S.view='tests'; S.tests.sub=sub||'home'; render(); window.scrollTo(0,0); }
 
 /* ---------------- the page ---------------- */
@@ -199,6 +272,8 @@ function testsHtml_(){
   var T=S.tests;
   if(T.sub==='apest') return apestTestHtml_();
   if(T.sub==='apestres') return apestResHtml_();
+  if(T.sub==='we') return weTestHtml_();
+  if(T.sub==='weres') return weResHtml_();
   if(T.sub==='mcnew') return mcNewHtml_();
   if(T.sub==='mcans') return mcAnsHtml_();
   if(T.sub==='mcres') return mcResHtml_();
@@ -214,6 +289,8 @@ function testsHtml_(){
   if(gsOK()){ var g=myGS(); h+=tile(g?'gsSeeMine':'gsStart', '💪', t('Strengths'), g ? '<span class="sChips homeTileChips">'+g.top.map(function(id,i){ return gsChipHtml(id,i+1); }).join('')+'</span>' : esc(t('Find your top 5 strengths')), !!g); }
   var ap=myApest_();
   h+=tile('testApest', '🔥', t('Fivefold gifts (APEST)'), esc(ap ? ap.top.slice(0,2).map(apestName_).join(' · ') : t('30 statements · about 5 minutes')), !!ap);
+  var we=myWE_();
+  h+=tile('testWE', '⚡', t('Energy at work'), esc(we ? t('Energy from')+': '+we.top.slice(0,2).map(weName_).join(' · ') : t('Which kinds of work give you energy · about 5 minutes')), !!we);
   if(typeof jpOn_==='function' && jpOn_()){ var jg=S.jpGlance||{}; h+=tile('testJobPlan', '📝', gpT('My {year} plan',{year:jpYearC_()}), esc(jg.submitted ? t('Handed in — see or change it') : t('Your first and second choice of job for each quarter')), !!jg.submitted); }
   h+=tile('testLang', '🗣️', t('Language level test'), esc(t('Khmer or English — where you are, and what to learn next')), !!(S.me && S.me.langLevel && S.me.langLevel.latest));
   h+='<h3>💍 '+esc(t('Couple check-up'))+'</h3>'+
@@ -224,7 +301,7 @@ function testsHtml_(){
     (T.mc||[]).forEach(function(r){ h+=mcRowHtml_(r); });
     h+='<button class="btn" id="mcStartNew" style="margin-top:6px">＋ '+esc(t('Start a couple check-up'))+'</button>';
   }
-  h+='<p class="pmeta" style="margin-top:16px">'+esc(t('These tests are YWAM GP’s own. They are not the official MBTI®, PREPARE/ENRICH or APEST assessments.'))+'</p>';
+  h+='<p class="pmeta" style="margin-top:16px">'+esc(t('These tests are YWAM GP’s own. They are not the official MBTI®, PREPARE/ENRICH, APEST or Working Genius® assessments.'))+'</p>';
   return '<div id="testsPage">'+h+'</div>';
 }
 function mcOther_(r){ var me=S.me.id; return r.role==='counselor' ? null : (r.a && r.a.id===me ? r.b : r.a); }
@@ -280,6 +357,46 @@ function apestResHtml_(){
     '<div class="card"><label style="display:flex;gap:10px;align-items:center"><input type="checkbox" id="apShare"'+(ap.share?' checked':'')+'> '+esc(t('Show my top two gifts to the team'))+'</label></div>'+
     '<button class="btn ghost" id="apRetake">'+esc(t('Take it again'))+'</button>';
   return '<div id="apestRes">'+h+'</div>';
+}
+
+/* ---- Energy at work: test and results ---- */
+function weTestHtml_(){
+  var T=S.tests; if(!T.weAns){ try{ T.weAns=JSON.parse(localStorage.getItem(WE_DRAFT)||'null')||{}; }catch(e){ T.weAns={}; } }
+  var A=T.weAns, n=Object.keys(A).length;
+  var h='<button class="linkbtn" style="text-align:left;text-decoration:none;padding-left:0" id="testsHome">← '+esc(t('Tests'))+'</button>'+
+    '<h2 style="margin:6px 0 2px">⚡ '+esc(t('Energy at work'))+'</h2>'+
+    '<p class="sub" style="margin:0 0 6px">'+esc(t('Every ministry needs six kinds of work: dreaming, planning, weighing, rallying people, helping and finishing. You can do all six — but some give you energy and some wear you out. This finds out which.'))+'</p>'+
+    '<p class="sub" style="margin:0 0 10px">'+esc(t('Answer by what gives you energy, not by what you are good at.'))+'</p>'+
+    '<div class="testProg"><span style="width:'+Math.round(n/WE_QS.length*100)+'%"></span></div><div class="pmeta" id="weProg">'+gpT('{n} of {total}',{n:n,total:WE_QS.length})+'</div>';
+  WE_QS.forEach(function(q, i){
+    h+='<div class="card testQ'+(A['q'+i]?' done':'')+'" id="weQ'+i+'"><div class="testQText">'+(i+1)+'. '+esc(lx_(q[1]))+'</div><div class="testScale">'+
+      APEST_SCALE.map(function(s){ return '<button class="testOpt'+(A['q'+i]===s[0]?' on':'')+'" data-weq="'+i+'|'+s[0]+'">'+esc(lx_(s[1]))+'</button>'; }).join('')+'</div></div>';
+  });
+  h+='<button class="btn" id="weSubmit"'+(n<WE_QS.length||T.busy?' disabled':'')+'>'+esc(T.busy?t('Saving…'):t('See my results'))+'</button>';
+  return '<div id="weTest">'+h+'</div>';
+}
+function weResHtml_(){
+  var we=myWE_();
+  var h='<button class="linkbtn" style="text-align:left;text-decoration:none;padding-left:0" id="testsHome">← '+esc(t('Tests'))+'</button>';
+  if(!we) return h+'<p class="sub">'+esc(t('You haven’t taken this test yet.'))+'</p><button class="btn" id="weRetake">'+esc(t('Take the test'))+'</button>';
+  h+='<h2 style="margin:6px 0 10px">⚡ '+esc(t('Your energy at work'))+'</h2><div class="card" id="weBars">';
+  we.top.forEach(function(k, i){
+    var v=we.scores[k]||0, cls=i<2?' top':(i>3?' low':'');
+    h+='<div class="apBar'+cls+'" data-wekind="'+k+'"><div class="apBarHead"><span>'+esc(weName_(k))+'</span><b>'+v+'%</b></div><div class="apTrack"><span style="width:'+Math.max(2,v)+'%"></span></div></div>';
+  });
+  h+='</div>';
+  var group=function(id, title, ks, note, drain){
+    return '<div class="card weGroup" id="'+id+'"><h3 style="margin:0 0 4px">'+esc(title)+'</h3>'+(note?'<p class="sub" style="margin:0 0 8px">'+esc(note)+'</p>':'')+
+      ks.map(function(k){ var x=WE_KINDS[k];
+        return '<div class="weKind"><b>'+x.emoji+' '+esc(lx_(x.name))+'</b> · <span class="sub">'+esc(lx_(x.short))+'</span><p style="margin:4px 0 0">'+esc(lx_(drain ? x.drain : x.is))+'</p></div>'; }).join('')+'</div>';
+  };
+  h+=group('weEnergy', '🔋 '+t('Gives you energy'), we.top.slice(0,2), t('Look for work with plenty of these. This is where you will last the longest and enjoy it most.'), false);
+  h+=group('weCan', '👍 '+t('You can do it'), we.top.slice(2,4), t('Fine for a while, and you may be good at them — but they won’t fill you up.'), false);
+  h+=group('weDrain', '🪫 '+t('Drains you'), we.top.slice(4), t('A drain isn’t a weakness — you may be good at it. Doing a lot of it will wear you out, so share it with someone it gives energy to.'), true);
+  h+='<p class="sub">'+esc(t('A healthy team has people who get energy from each of the six. Notice who on your team loves the work that drains you.'))+'</p>'+
+    '<div class="card"><label style="display:flex;gap:10px;align-items:center"><input type="checkbox" id="weShare"'+(we.share?' checked':'')+'> '+esc(t('Show what gives me energy and what drains me to the team'))+'</label></div>'+
+    '<button class="btn ghost" id="weRetake">'+esc(t('Take it again'))+'</button>';
+  return '<div id="weRes">'+h+'</div>';
 }
 
 /* ---- the couple check-up: start, answer, results ---- */
@@ -361,11 +478,20 @@ function bindTests_(){
   on('testsTile', function(){ gpTap(); T.mc=null; testsOpen_('home'); });
   if(S.view!=='tests') return;
   on('testsBack', function(){ S.view='week'; render(); window.scrollTo(0,0); });
-  on('testsHome', function(){ T.mcAns=null; testsOpen_('home'); });
+  on('testsHome', function(){ T.mcAns=null; T.weAns=null; testsOpen_('home'); });
   on('mcRetry', function(){ mcLoad_(true); });
   on('testApest', function(){ testsOpen_(myApest_() ? 'apestres' : 'apest'); });
   on('apRetake', function(){ T.apAns={}; testsOpen_('apest'); });
   on('testJobPlan', function(){ jpOpen_('plan'); });
+  on('testWE', function(){ testsOpen_(myWE_() ? 'weres' : 'we'); });
+  on('weRetake', function(){ T.weAns={}; testsOpen_('we'); });
+  document.querySelectorAll('[data-weq]').forEach(function(b){ b.onclick=function(){
+    var v=b.getAttribute('data-weq').split('|'); T.weAns['q'+v[0]]=Number(v[1]);
+    try{ localStorage.setItem(WE_DRAFT, JSON.stringify(T.weAns)); }catch(e){}
+    var y=window.scrollY; render(); window.scrollTo(0,y);
+  }; });
+  on('weSubmit', function(){ weSave_({ answers:T.weAns }, function(){ try{ localStorage.removeItem(WE_DRAFT); }catch(e){} T.weAns=null; T.sub='weres'; if(typeof gpConfetti==='function') gpConfetti(); }); });
+  var wsh=document.getElementById('weShare'); if(wsh) wsh.onchange=function(){ weSave_({ share:wsh.checked }); };
   on('testLang', function(){ if(typeof khOpen_==='function'){ khOpen_(); if(S.kh){ S.kh.area='test'; } render(); } });
   on('mcStartNew', function(){ T.mcNew=null; testsOpen_('mcnew'); });
   document.querySelectorAll('[data-apq]').forEach(function(b){ b.onclick=function(){

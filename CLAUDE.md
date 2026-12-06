@@ -4635,6 +4635,32 @@ Myers-Briggs, Strengths and APEST tell us what staff are suited for which roles.
   it is in. Staff only (not students: ☰ shows it to staff). Nothing on the roster or a profile.
 - tests/test-job-plan.mjs (server), tests/test-job-plan-ui.mjs. Khmer §188. sw.js SHELL v47.
 
+## Energy at work, and a fairer job fit (Dec 2026, Uriah)
+"According to my personality profiles, I'm not a great fit for any of the jobs" → "Do them but create a free Working Genius
+equivalent." (Changes "Jobs and the year's plan" above where they differ.)
+- **⚡ Energy at work** (Tests, teams/17-tests.js: `WE_KINDS`, `WE_QS`, `weTestHtml_` / `weResHtml_`, `#testWE`, `[data-weq]`,
+  `#weSubmit`, `#weBars`, `#weEnergy` / `#weCan` / `#weDrain`, `#weShare`): six kinds of work — 💡 dream, 🗺️ plan, ⚖️ weigh,
+  📣 rally, 🤝 help, ✅ finish — 30 statements (five each, never two of a kind in a row), 1–5. **YWAM GP's own words**; nothing of
+  the Working Genius® assessment is copied (test-tests checks its six names never appear), and the Tests page's fine print says
+  so. Scored on the server (`saveMyWEnergy`, `weScore_`, `WE_ITEMS` = the page's order, test-checked): `staff.wenergy` {answers,
+  scores, top (all six), takenAt, share}; the first two give energy, the middle two "you can do it", the last two drain. The
+  owner's boot `profile.wenergy`; a teammate (`rosterStaff_`, `staffProfile`) only `{top: 2, low: 2}` while shared; the
+  public roster nothing. A teammate's page shows it (`#wePerson`).
+- **Each role names the two kinds of work it needs** (`fit.work` in public/jobs.js), shown on the job as "Work that gives energy".
+- **The fit** (`jpFit_` in teams/39-jobs.js, weights re-spread over what a person has): what leaders have seen them do in that role
+  0.4 (proven 1, growing 0.6); GP Strengths 0.3 (each of the role's three: Top 5 1, 6–10 0.6, one of the same group in the Top 5
+  0.3); Energy at work 0.25 (gives energy 1, middle 0.5, drains 0 — named as "Drains"); the fivefold 0.2 (by place: 1, .75, .5,
+  .25, 0); working style 0.1. Strong ≥ 70%, Good ≥ 50%. A person's own top three roles are marked ⭐ Best for you
+  (`jpBestKeys_`) on My plan, the job list, a job and the choice drop-downs. The old version asked for three named strengths in a
+  Top 5 of 34 and the top two gifts, so nearly everyone read "Possible fit".
+- **What leaders get** (`jobPlansAll` → `fit` and `seen`): for each person on the campus, from the tests they share, their Top 10
+  strengths (by score), all five gifts in order, energy and type (`jpFitProfile_`) — never answers or scores. **What we've seen
+  them do** (Who fits where → a person, `jpSeenHtml_`, `[data-jpseen]`, `#jpSeenSel_<id>`, `[data-jpseenset="id|proven|growing"]`,
+  `[data-jpseendel]`): `jobSeenSave(user, pin, staffId, roleKey, 'proven'|'growing'|'')` → blob `jobSeen` = {staffId: {roleKey:
+  {v, by, byName, at}}}; Campus Leadership, HR and admins (`jpLeads_`), people on their own campus (an admin any). **The person
+  is never sent it.** Someone with no tests but a mark still gets a fit.
+- tests/test-tests.mjs, test-tests-ui.mjs, test-job-plan.mjs, test-job-plan-ui.mjs. Khmer §189.
+
 ## Conventions / must-preserve
 - **Khmer-first.** Khmer is never smaller/lighter than English. All KPI/ministry/department
   NAMES come from the reviewed `BUILTIN_KM` dictionary in `public/km.js`.

@@ -3074,6 +3074,8 @@ details.dtsPick input.gpSelBox { margin:6px 0 4px; }
 .apTrack { height:10px; border-radius:999px; background:var(--line); overflow:hidden; }
 .apTrack span { display:block; height:100%; border-radius:999px; background:var(--accent); }
 .apBar:not(.top) .apTrack span { opacity:.45; }
+.apBar.low .apTrack span { opacity:.2; }
+.weGroup .weKind { margin:8px 0 0; }
 .mcTiles { display:grid; grid-template-columns:repeat(3, minmax(0,1fr)); gap:8px; margin-bottom:10px; }
 .mcTile { border-radius:12px; padding:10px; text-align:center; border:1.5px solid var(--line); background:var(--surface); }
 .mcTile b { display:block; font-size:22px; color:var(--ink); }
@@ -5281,6 +5283,13 @@ html.iosApp header { background:linear-gradient(var(--chromeBand), var(--chromeB
 .jpFitLine{ margin:-2px 0 10px; }
 .jpFit{ display:inline-block; border-radius:999px; padding:2px 8px; font-size:12px; font-weight:700; white-space:nowrap; border:1px solid var(--border2); color:var(--ink); background:var(--surface); }
 .jpFit.strong{ background:var(--accent); color:var(--accentInk); border-color:var(--accent); }
+.jpBestTag{ display:inline-block; margin-left:4px; font-size:11px; font-weight:800; color:var(--ink); white-space:nowrap; }
+.jpSeenTag{ display:inline-block; border-radius:999px; padding:1px 7px; font-size:11.5px; font-weight:700; border:1px solid var(--border2); background:var(--surface); color:var(--ink); margin:2px 4px 2px 0; }
+.jpSeenTag button{ background:none; border:0; color:var(--muted); font-size:12px; padding:0 0 0 4px; cursor:pointer; }
+.jpSeenAdd{ display:flex; flex-wrap:wrap; gap:6px; align-items:center; margin-top:6px; }
+.jpSeenAdd select{ flex:1 1 180px; min-width:0; }
+.jpSeenAdd .btn{ width:auto; margin:0; padding:6px 10px; font-size:13px; }
+.jpNoTestSeen{ margin-top:8px; }
 .jpFit.good{ background:var(--amber); color:var(--amberInk); border-color:var(--amber); }
 .jpGwc{ margin-top:10px; border-top:1px solid var(--border); padding-top:8px; }
 .jpGwcHead{ font-weight:700; margin-bottom:6px; }

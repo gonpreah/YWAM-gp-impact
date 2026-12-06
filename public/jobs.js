@@ -5,7 +5,8 @@
     words. The doc's "Ideal role profiles" table gives each role a fivefold gift, a Myers-Briggs leaning
     and three key strengths; the doc says its strength words were placeholders "to be swapped for GP
     strengths test categories", so `fit.strengths` holds the GP Strengths ids (gpstrengths.js) that say
-    the same thing.
+    the same thing. `fit.work` (added Dec 2026) is the two kinds of work the role needs most, from the
+    Energy at work test (teams/17-tests.js): dream, plan, weigh, rally, help, finish.
 
     Keyed by 'Dept|Ministry' exactly as taxonomy.js names them, so the 2027 plan and My Ministry can
     find a job from a ministry. The Campus Director row is two seats ('#international' / '#national').
@@ -16,7 +17,7 @@
     Plain script, no modules, like jobfocus.js.  */
 
 /* the doc's "how to use these profiles" line, and the three EOS questions */
-var GP_JOB_FIT_NOTE = { en: 'Use these as a guide for conversations, not a deciding score: the GP Strengths test carries the most weight, Myers-Briggs shows working style only, and the fivefold shows calling. Then check the EOS People Analyzer: does the person get it, want it, and have the capacity for it?', km: 'សូមប្រើចំណុចទាំងនេះជាមគ្គុទេសក៍សម្រាប់ការពិភាក្សា មិនមែនជាពិន្ទុសម្រាប់សម្រេចចិត្តទេ៖ តេស្ត GP Strengths មានទម្ងន់ច្រើនជាងគេ Myers-Briggs បង្ហាញតែពីរបៀបធ្វើការ ហើយអំណោយទានប្រាំយ៉ាងបង្ហាញពីការត្រាស់ហៅ។ បន្ទាប់មក សូមពិនិត្យតាម EOS People Analyzer៖ តើគាត់យល់ពីតួនាទីនេះ ចង់ធ្វើវា និងមានលទ្ធភាពធ្វើវាដែរឬទេ?' };
+var GP_JOB_FIT_NOTE = { en: 'Use these as a guide for conversations, not a deciding score. What leaders have seen someone do counts most, then their GP Strengths and the kinds of work that give them energy; the fivefold shows calling, and Myers-Briggs only working style. Then check the EOS People Analyzer: does the person get it, want it, and have the capacity for it?', km: 'សូមប្រើចំណុចទាំងនេះជាមគ្គុទេសក៍សម្រាប់ការពិភាក្សា មិនមែនជាពិន្ទុសម្រាប់សម្រេចចិត្តទេ។ អ្វីដែលថ្នាក់ដឹកនាំបានឃើញគាត់ធ្វើ មានទម្ងន់ច្រើនជាងគេ បន្ទាប់មក GP Strengths របស់គាត់ និងប្រភេទការងារដែលផ្តល់កម្លាំងដល់គាត់។ អំណោយទានប្រាំយ៉ាងបង្ហាញពីការត្រាស់ហៅ ហើយ Myers-Briggs បង្ហាញតែពីរបៀបធ្វើការ។ បន្ទាប់មក សូមពិនិត្យតាម EOS People Analyzer៖ តើគាត់យល់ពីតួនាទីនេះ ចង់ធ្វើវា និងមានលទ្ធភាពធ្វើវាដែរឬទេ?' };
 
 /* what every campus director and every department director is asked to carry */
 var GP_JOB_SHARED = {
@@ -60,7 +61,7 @@ var GP_JOBS = {
       { en: 'Represent the campus internationally through communication and reports to partners.', km: 'តំណាងឲ្យមូលដ្ឋាននៅកម្រិតអន្តរជាតិ តាមរយៈការទំនាក់ទំនង និងរបាយការណ៍ជូនដៃគូ។' }
     ],
     measures: { en: 'International staff retention; internationals growing in language and cultural fluency; healthy, growing international partnerships and support.', km: 'បុគ្គលិកបរទេសនៅបម្រើបានយូរ; បុគ្គលិកបរទេសកាន់តែចេះភាសា និងយល់វប្បធម៌; ភាពជាដៃគូ និងការគាំទ្រពីអន្តរជាតិល្អ និងកំពុងរីកចម្រើន។' },
-    fit: { gifts: ['a'], mbti: 'NJ', style: { en: 'Big-picture, decisive', km: 'មើលឃើញរូបភាពធំ ហ៊ានសម្រេចចិត្ត' }, strengths: ['visionary', 'friendmaker', 'mentor'] } },
+    fit: { work: ['dream', 'rally'], gifts: ['a'], mbti: 'NJ', style: { en: 'Big-picture, decisive', km: 'មើលឃើញរូបភាពធំ ហ៊ានសម្រេចចិត្ត' }, strengths: ['visionary', 'friendmaker', 'mentor'] } },
   'Campus Leadership|Campus Director#national': { kind: 'campus',
     title: { en: 'National Campus Director', km: 'នាយកមូលដ្ឋានជាតិ' },
     purpose: { en: 'Develop Cambodian leaders who will lead the campus and the movement, and grow national partnerships.', km: 'អភិវឌ្ឍអ្នកដឹកនាំជនជាតិខ្មែរដែលនឹងដឹកនាំមូលដ្ឋាន និងចលនានេះ ហើយពង្រីកភាពជាដៃគូក្នុងប្រទេស។' },
@@ -72,7 +73,7 @@ var GP_JOBS = {
       { en: 'Make sure campus culture and decisions are rooted in Cambodian context.', km: 'ធ្វើឲ្យប្រាកដថា វប្បធម៌ និងការសម្រេចចិត្តរបស់មូលដ្ឋានចាក់ឫសក្នុងបរិបទកម្ពុជា។' }
     ],
     measures: { en: 'Number of Cambodian leaders developed and in key roles; strong national partnerships; smooth working relationships with local authorities.', km: 'ចំនួនអ្នកដឹកនាំជនជាតិខ្មែរដែលបានអភិវឌ្ឍ និងកំពុងកាន់តួនាទីសំខាន់ៗ; ភាពជាដៃគូក្នុងប្រទេសរឹងមាំ; ទំនាក់ទំនងការងាររលូនជាមួយអាជ្ញាធរមូលដ្ឋាន។' },
-    fit: { gifts: ['a', 's'], mbti: 'NF', style: { en: 'Big-picture, relational', km: 'មើលឃើញរូបភាពធំ ពូកែទំនាក់ទំនង' }, strengths: ['takecharge', 'mentor', 'dependable'] } },
+    fit: { work: ['rally', 'plan'], gifts: ['a', 's'], mbti: 'NF', style: { en: 'Big-picture, relational', km: 'មើលឃើញរូបភាពធំ ពូកែទំនាក់ទំនង' }, strengths: ['takecharge', 'mentor', 'dependable'] } },
   'Campus Leadership|Community Service': { kind: 'director',
     title: { en: 'Director of Community Service', km: 'នាយកសេវាកម្មសហគមន៍' },
     purpose: { en: 'Lead the campus’s direct service to the local community, so that people meet God’s love in practical ways.', km: 'ដឹកនាំការបម្រើផ្ទាល់របស់មូលដ្ឋានដល់សហគមន៍ក្នុងតំបន់ ដើម្បីឲ្យមនុស្សបានជួបសេចក្តីស្រឡាញ់របស់ព្រះតាមរបៀបជាក់ស្តែង។' },
@@ -85,7 +86,7 @@ var GP_JOBS = {
       { en: 'Build relationships with local leaders, churches and families in the community.', km: 'បង្កើតទំនាក់ទំនងជាមួយអ្នកដឹកនាំក្នុងតំបន់ ក្រុមជំនុំ និងគ្រួសារនានាក្នុងសហគមន៍។' }
     ],
     measures: { en: 'Cafe financially healthy; visiting teams well hosted and wanting to return; steady, safe outreach with growing community relationships; trained Cambodian leaders running each ministry.', km: 'ហាងកាហ្វេមានហិរញ្ញវត្ថុល្អ; ក្រុមដែលមកលេងទទួលបានការទទួលរាក់ទាក់ល្អ ហើយចង់ត្រឡប់មកវិញ; ការចេញផ្សព្វផ្សាយទៀងទាត់ និងមានសុវត្ថិភាព ហើយទំនាក់ទំនងជាមួយសហគមន៍កាន់តែរីកចម្រើន; អ្នកដឹកនាំជនជាតិខ្មែរដែលបានទទួលការបណ្តុះបណ្តាល ដឹកនាំកិច្ចការបម្រើនីមួយៗ។' },
-    fit: { gifts: ['e', 'a'], mbti: 'EJ', style: { en: 'Outgoing, organised', km: 'រួសរាយ មានសណ្តាប់ធ្នាប់' }, strengths: ['coordinator', 'friendmaker', 'comforter'] } },
+    fit: { work: ['plan', 'rally'], gifts: ['e', 'a'], mbti: 'EJ', style: { en: 'Outgoing, organised', km: 'រួសរាយ មានសណ្តាប់ធ្នាប់' }, strengths: ['coordinator', 'friendmaker', 'comforter'] } },
   'Campus Leadership|Youth Education': { kind: 'director',
     title: { en: 'Director of Youth Education', km: 'នាយកការអប់រំយុវជន' },
     purpose: { en: 'Invest in Cambodian young people through education, media and sport, helping them grow in skill, character and faith.', km: 'វិនិយោគលើយុវជនកម្ពុជាតាមរយៈការអប់រំ មេឌៀ និងកីឡា ដោយជួយពួកគេឲ្យរីកចម្រើនខាងជំនាញ ចរិតលក្ខណៈ និងជំនឿ។' },
@@ -98,7 +99,7 @@ var GP_JOBS = {
       { en: 'Track student progress and involve families.', km: 'តាមដានការរីកចម្រើនរបស់សិស្ស ហើយឲ្យគ្រួសារចូលរួមផង។' }
     ],
     measures: { en: 'Growing, well-run YDC programmes; consistent, quality media output; active sports programmes; young people moving into discipleship and leadership.', km: 'កម្មវិធី YDC រីកចម្រើន និងដំណើរការបានល្អ; ស្នាដៃមេឌៀចេញទៀងទាត់ និងមានគុណភាព; កម្មវិធីកីឡាសកម្ម; យុវជនបោះជំហានចូលក្នុងការបង្ហាត់បង្រៀនជាសិស្ស និងភាពជាអ្នកដឹកនាំ។' },
-    fit: { gifts: ['t', 'a'], mbti: 'FJ', style: { en: 'Organised, people-focused', km: 'មានសណ្តាប់ធ្នាប់ យកចិត្តទុកដាក់លើមនុស្ស' }, strengths: ['mentor', 'goalsetter', 'voice'] } },
+    fit: { work: ['rally', 'help'], gifts: ['t', 'a'], mbti: 'FJ', style: { en: 'Organised, people-focused', km: 'មានសណ្តាប់ធ្នាប់ យកចិត្តទុកដាក់លើមនុស្ស' }, strengths: ['mentor', 'goalsetter', 'voice'] } },
   'Campus Leadership|Leadership Development': { kind: 'director',
     title: { en: 'Director of Leadership Development', km: 'នាយកការអភិវឌ្ឍថ្នាក់ដឹកនាំ' },
     purpose: { en: 'Train and send leaders and missionaries, and strengthen the wider church in Cambodia.', km: 'បណ្តុះបណ្តាល និងចាត់បញ្ជូនអ្នកដឹកនាំ និងបេសកជន ហើយពង្រឹងក្រុមជំនុំទូទាំងប្រទេសកម្ពុជា។' },
@@ -111,7 +112,7 @@ var GP_JOBS = {
       { en: 'Train school leaders and staff in teaching, small groups and pastoral care.', km: 'បង្ហាត់អ្នកដឹកនាំ និងបុគ្គលិកសាលាអំពីការបង្រៀន ក្រុមតូច និងការមើលថែខាងវិញ្ញាណ។' }
     ],
     measures: { en: 'Number and quality of students trained; graduates joining staff or going into missions; strong church partnerships; fruitful evangelism.', km: 'ចំនួន និងគុណភាពនៃសិស្សដែលបានបណ្តុះបណ្តាល; អ្នកបញ្ចប់ការសិក្សាចូលធ្វើជាបុគ្គលិក ឬចេញទៅធ្វើបេសកកម្ម; ភាពជាដៃគូជាមួយក្រុមជំនុំរឹងមាំ; ការប្រកាសដំណឹងល្អបង្កើតផលផ្លែ។' },
-    fit: { gifts: ['a', 't'], mbti: 'NJ', style: { en: 'Big-picture, strategic', km: 'មើលឃើញរូបភាពធំ គិតជាយុទ្ធសាស្ត្រ' }, strengths: ['pathfinder', 'mentor', 'voice'] } },
+    fit: { work: ['dream', 'plan'], gifts: ['a', 't'], mbti: 'NJ', style: { en: 'Big-picture, strategic', km: 'មើលឃើញរូបភាពធំ គិតជាយុទ្ធសាស្ត្រ' }, strengths: ['pathfinder', 'mentor', 'voice'] } },
   'Campus Leadership|Skills Training': { kind: 'director',
     title: { en: 'Director of Skills Training', km: 'នាយកការបណ្តុះបណ្តាលជំនាញ' },
     purpose: { en: 'Keep the campus running well while giving Cambodians practical, job-ready skills.', km: 'ធ្វើឲ្យមូលដ្ឋានដំណើរការបានល្អ ព្រមទាំងផ្តល់ជំនាញជាក់ស្តែងដល់ជនជាតិខ្មែរ ដែលអាចយកទៅរកការងារធ្វើបាន។' },
@@ -124,7 +125,7 @@ var GP_JOBS = {
       { en: 'Turn each area into a training ground, so staff gain skills and certificates they can use for life.', km: 'ប្រែក្លាយផ្នែកនីមួយៗឲ្យទៅជាកន្លែងហ្វឹកហាត់ ដើម្បីឲ្យបុគ្គលិកទទួលបានជំនាញ និងវិញ្ញាបនបត្រដែលអាចប្រើបានពេញមួយជីវិត។' }
     ],
     measures: { en: 'Campus clean, safe and well maintained; finances in order and reported on time; good guest feedback; staff growing in practical skills.', km: 'មូលដ្ឋានស្អាត មានសុវត្ថិភាព និងបានថែទាំល្អ; ហិរញ្ញវត្ថុមានរបៀបរៀបរយ និងរាយការណ៍ទាន់ពេល; ភ្ញៀវផ្តល់មតិល្អ; បុគ្គលិករីកចម្រើនខាងជំនាញជាក់ស្តែង។' },
-    fit: { gifts: ['a'], mbti: 'SJ', style: { en: 'Practical, organised', km: 'ជាក់ស្តែង មានសណ្តាប់ធ្នាប់' }, strengths: ['orderly', 'coordinator', 'solver'] } },
+    fit: { work: ['plan', 'finish'], gifts: ['a'], mbti: 'SJ', style: { en: 'Practical, organised', km: 'ជាក់ស្តែង មានសណ្តាប់ធ្នាប់' }, strengths: ['orderly', 'coordinator', 'solver'] } },
 
   /* ---------------- Community Service ---------------- */
   'Community Service|Cafe': { kind: 'leader',
@@ -135,7 +136,7 @@ var GP_JOBS = {
       { en: 'Train Cambodian staff in barista, food and business skills.', km: 'បង្ហាត់បុគ្គលិកខ្មែរអំពីជំនាញឆុងកាហ្វេ ធ្វើម្ហូប និងអាជីវកម្ម។' },
       { en: 'Make the cafe a welcoming place for relationships and witness.', km: 'ធ្វើឲ្យហាងកាហ្វេជាកន្លែងកក់ក្តៅ សម្រាប់បង្កើតទំនាក់ទំនង និងធ្វើបន្ទាល់។' }
     ],
-    fit: { gifts: ['e'], mbti: 'ES', style: { en: 'Outgoing, practical', km: 'រួសរាយ ជាក់ស្តែង' }, strengths: ['welcomer', 'goalsetter', 'orderly'] } },
+    fit: { work: ['help', 'finish'], gifts: ['e'], mbti: 'ES', style: { en: 'Outgoing, practical', km: 'រួសរាយ ជាក់ស្តែង' }, strengths: ['welcomer', 'goalsetter', 'orderly'] } },
   'Community Service|Outreach Teams': { kind: 'leader',
     title: { en: 'Teams Ministry Leader', km: 'អ្នកដឹកនាំកិច្ចការបម្រើផ្នែកក្រុម' },
     resp: [
@@ -144,7 +145,7 @@ var GP_JOBS = {
       { en: 'Brief teams on culture, safety and child protection, and debrief them at the end.', km: 'ពន្យល់ក្រុមអំពីវប្បធម៌ សុវត្ថិភាព និងការការពារកុមារ ហើយជួបពិភាក្សាសង្ខេបជាមួយពួកគេនៅពេលចប់។' },
       { en: 'Follow up with team leaders to build lasting partnerships.', km: 'បន្តទាក់ទងជាមួយអ្នកដឹកនាំក្រុម ដើម្បីបង្កើតភាពជាដៃគូយូរអង្វែង។' }
     ],
-    fit: { gifts: ['s'], mbti: 'FJ', style: { en: 'Organised, people-focused', km: 'មានសណ្តាប់ធ្នាប់ យកចិត្តទុកដាក់លើមនុស្ស' }, strengths: ['goalsetter', 'welcomer', 'careful'] } },
+    fit: { work: ['plan', 'help'], gifts: ['s'], mbti: 'FJ', style: { en: 'Organised, people-focused', km: 'មានសណ្តាប់ធ្នាប់ យកចិត្តទុកដាក់លើមនុស្ស' }, strengths: ['goalsetter', 'welcomer', 'careful'] } },
   'Community Service|GP Education': { kind: 'leader', draft: true,
     title: { en: 'GP Education Leader', km: 'អ្នកដឹកនាំ GP Education' },
     resp: [
@@ -153,7 +154,7 @@ var GP_JOBS = {
       { en: 'Recruit, train and support teachers, with child protection checks for all.', km: 'ជ្រើសរើស បណ្តុះបណ្តាល និងគាំទ្រគ្រូ ដោយមានការត្រួតពិនិត្យផ្នែកការពារកុមារសម្រាប់គ្រប់គ្នា។' },
       { en: 'Connect students and families to discipleship and a local church.', km: 'ភ្ជាប់សិស្ស និងគ្រួសារទៅនឹងការបង្ហាត់បង្រៀនជាសិស្ស និងក្រុមជំនុំមូលដ្ឋាន។' }
     ],
-    fit: { gifts: ['t'], mbti: 'SJ', style: { en: 'Organised, practical', km: 'មានសណ្តាប់ធ្នាប់ ជាក់ស្តែង' }, strengths: ['mentor', 'orderly', 'dependable'] } },
+    fit: { work: ['help', 'finish'], gifts: ['t'], mbti: 'SJ', style: { en: 'Organised, practical', km: 'មានសណ្តាប់ធ្នាប់ ជាក់ស្តែង' }, strengths: ['mentor', 'orderly', 'dependable'] } },
 
   /* ---------------- Youth Education ---------------- */
   'Youth Education|YDC': { kind: 'leader',
@@ -164,7 +165,7 @@ var GP_JOBS = {
       { en: 'Recruit, train and support teachers.', km: 'ជ្រើសរើស បណ្តុះបណ្តាល និងគាំទ្រគ្រូ។' },
       { en: 'Keep in touch with parents and connect students to discipleship.', km: 'ទាក់ទងជាមួយឪពុកម្តាយជាប្រចាំ ហើយភ្ជាប់សិស្សទៅនឹងការបង្ហាត់បង្រៀនជាសិស្ស។' }
     ],
-    fit: { gifts: ['t'], mbti: 'SJ', style: { en: 'Organised, practical', km: 'មានសណ្តាប់ធ្នាប់ ជាក់ស្តែង' }, strengths: ['mentor', 'orderly', 'dependable'] } },
+    fit: { work: ['rally', 'help'], gifts: ['t'], mbti: 'SJ', style: { en: 'Organised, practical', km: 'មានសណ្តាប់ធ្នាប់ ជាក់ស្តែង' }, strengths: ['mentor', 'orderly', 'dependable'] } },
   'Youth Education|GP Media': { kind: 'leader',
     title: { en: 'Media Leader', km: 'អ្នកដឹកនាំផ្នែកមេឌៀ' },
     resp: [
@@ -173,7 +174,7 @@ var GP_JOBS = {
       { en: 'Look after media equipment and keep files organised.', km: 'ថែរក្សាឧបករណ៍មេឌៀ ហើយរៀបចំឯកសារឲ្យមានរបៀប។' },
       { en: 'Train Cambodian media staff, including in AI tools.', km: 'បង្ហាត់បុគ្គលិកមេឌៀជនជាតិខ្មែរ រួមទាំងការប្រើឧបករណ៍ AI។' }
     ],
-    fit: { gifts: ['p', 'e'], mbti: 'NP', style: { en: 'Creative, flexible', km: 'ច្នៃប្រឌិត បត់បែន' }, strengths: ['inventor', 'voice', 'solver'] } },
+    fit: { work: ['dream', 'finish'], gifts: ['p', 'e'], mbti: 'NP', style: { en: 'Creative, flexible', km: 'ច្នៃប្រឌិត បត់បែន' }, strengths: ['inventor', 'voice', 'solver'] } },
   'Youth Education|Sports': { kind: 'leader',
     title: { en: 'Sports Ministry Leader', km: 'អ្នកដឹកនាំកិច្ចការបម្រើផ្នែកកីឡា' },
     resp: [
@@ -182,7 +183,7 @@ var GP_JOBS = {
       { en: 'Recruit and train coaches, and keep equipment safe and in good condition.', km: 'ជ្រើសរើស និងបង្ហាត់គ្រូបង្វឹក ហើយរក្សាឧបករណ៍ឲ្យមានសុវត្ថិភាព និងនៅល្អ។' },
       { en: 'Partner with schools and local churches for events.', km: 'សហការជាមួយសាលារៀន និងក្រុមជំនុំមូលដ្ឋាន ដើម្បីរៀបចំព្រឹត្តិការណ៍។' }
     ],
-    fit: { gifts: ['e'], mbti: 'ES', style: { en: 'Outgoing, active', km: 'រួសរាយ សកម្ម' }, strengths: ['hardworker', 'mentor', 'coordinator'] } },
+    fit: { work: ['rally', 'help'], gifts: ['e'], mbti: 'ES', style: { en: 'Outgoing, active', km: 'រួសរាយ សកម្ម' }, strengths: ['hardworker', 'mentor', 'coordinator'] } },
   'Youth Education|Worship': { kind: 'leader', draft: true,
     title: { en: 'Worship Leader', km: 'អ្នកដឹកនាំការថ្វាយបង្គំ' },
     resp: [
@@ -191,7 +192,7 @@ var GP_JOBS = {
       { en: 'Look after the instruments and sound equipment.', km: 'ថែរក្សាឧបករណ៍ភ្លេង និងឧបករណ៍សំឡេង។' },
       { en: 'Keep worship rooted in prayer and in the life of the base.', km: 'ធ្វើឲ្យការថ្វាយបង្គំចាក់ឫសក្នុងការអធិស្ឋាន និងក្នុងជីវិតរស់នៅរបស់មូលដ្ឋាន។' }
     ],
-    fit: { gifts: ['p', 's'], mbti: 'NF', style: { en: 'Creative, people-focused', km: 'ច្នៃប្រឌិត យកចិត្តទុកដាក់លើមនុស្ស' }, strengths: ['inventor', 'mentor', 'valuesdriven'] } },
+    fit: { work: ['dream', 'rally'], gifts: ['p', 's'], mbti: 'NF', style: { en: 'Creative, people-focused', km: 'ច្នៃប្រឌិត យកចិត្តទុកដាក់លើមនុស្ស' }, strengths: ['inventor', 'mentor', 'valuesdriven'] } },
   'Youth Education|Intercession': { kind: 'leader', draft: true,
     title: { en: 'Intercession Leader', km: 'អ្នកដឹកនាំការអធិស្ឋានអង្វរករ' },
     resp: [
@@ -200,7 +201,7 @@ var GP_JOBS = {
       { en: 'Train staff and students to pray and to listen to God.', km: 'បង្ហាត់បុគ្គលិក និងសិស្សឲ្យចេះអធិស្ឋាន និងស្តាប់ព្រះ។' },
       { en: 'Keep a simple record of what we prayed for and what God answered.', km: 'កត់ត្រាទុកឲ្យសាមញ្ញនូវអ្វីដែលយើងបានអធិស្ឋាន និងអ្វីដែលព្រះបានឆ្លើយតប។' }
     ],
-    fit: { gifts: ['p', 's'], mbti: 'NF', style: { en: 'Reflective, people-focused', km: 'ចូលចិត្តគិតពិចារណា យកចិត្តទុកដាក់លើមនុស្ស' }, strengths: ['valuesdriven', 'deepthinker', 'comforter'] } },
+    fit: { work: ['weigh', 'help'], gifts: ['p', 's'], mbti: 'NF', style: { en: 'Reflective, people-focused', km: 'ចូលចិត្តគិតពិចារណា យកចិត្តទុកដាក់លើមនុស្ស' }, strengths: ['valuesdriven', 'deepthinker', 'comforter'] } },
 
   /* ---------------- Leadership Development ---------------- */
   'Leadership Development|GPDTS': { kind: 'leader',
@@ -211,7 +212,7 @@ var GP_JOBS = {
       { en: 'Make sure schools meet YWAM and University of the Nations standards and records.', km: 'ធ្វើឲ្យប្រាកដថា សាលានានាបំពេញតាមស្តង់ដារ និងការកត់ត្រារបស់ YWAM និង University of the Nations។' },
       { en: 'Track graduates and invite them into staff and leadership.', km: 'តាមដានអ្នកបញ្ចប់ការសិក្សា ហើយអញ្ជើញពួកគេឲ្យមកធ្វើជាបុគ្គលិក និងអ្នកដឹកនាំ។' }
     ],
-    fit: { gifts: ['t', 'a'], mbti: 'J', style: { en: 'Organised, structured', km: 'មានសណ្តាប់ធ្នាប់ មានរបៀបរបប' }, strengths: ['orderly', 'goalsetter', 'mentor'] } },
+    fit: { work: ['plan', 'finish'], gifts: ['t', 'a'], mbti: 'J', style: { en: 'Organised, structured', km: 'មានសណ្តាប់ធ្នាប់ មានរបៀបរបប' }, strengths: ['orderly', 'goalsetter', 'mentor'] } },
   'Leadership Development|Evangelism': { kind: 'leader',
     title: { en: 'Evangelism Leader', km: 'អ្នកដឹកនាំការប្រកាសដំណឹងល្អ' },
     resp: [
@@ -220,7 +221,7 @@ var GP_JOBS = {
       { en: 'Coordinate school outreach phases with church partners.', km: 'សម្របសម្រួលវគ្គចេញបេសកកម្មរបស់សាលាជាមួយក្រុមជំនុំដែលជាដៃគូ។' },
       { en: 'Make sure new believers are connected to a local church for follow-up.', km: 'ធ្វើឲ្យប្រាកដថា អ្នកជឿថ្មីត្រូវបានភ្ជាប់ទៅក្រុមជំនុំមូលដ្ឋាន ដើម្បីមានអ្នកមើលថែបន្ត។' }
     ],
-    fit: { gifts: ['e'], mbti: 'E', style: { en: 'Outgoing', km: 'រួសរាយ' }, strengths: ['confident', 'voice', 'starter'] } },
+    fit: { work: ['rally', 'dream'], gifts: ['e'], mbti: 'E', style: { en: 'Outgoing', km: 'រួសរាយ' }, strengths: ['confident', 'voice', 'starter'] } },
   'Leadership Development|Church Partnerships': { kind: 'leader',
     title: { en: 'Church Partnerships Leader', km: 'អ្នកដឹកនាំភាពជាដៃគូជាមួយក្រុមជំនុំ' },
     resp: [
@@ -229,7 +230,7 @@ var GP_JOBS = {
       { en: 'Represent the campus in national initiatives and church gatherings.', km: 'តំណាងឲ្យមូលដ្ឋានក្នុងគំនិតផ្តួចផ្តើមថ្នាក់ជាតិ និងការជួបជុំរបស់ក្រុមជំនុំ។' },
       { en: 'Keep a simple record of partner churches and shared activities.', km: 'កត់ត្រាទុកឲ្យសាមញ្ញអំពីក្រុមជំនុំដែលជាដៃគូ និងសកម្មភាពដែលធ្វើរួមគ្នា។' }
     ],
-    fit: { gifts: ['a', 's'], mbti: 'EF', style: { en: 'Outgoing, relational', km: 'រួសរាយ ពូកែទំនាក់ទំនង' }, strengths: ['friendmaker', 'peacemaker', 'weaver'] } },
+    fit: { work: ['rally', 'help'], gifts: ['a', 's'], mbti: 'EF', style: { en: 'Outgoing, relational', km: 'រួសរាយ ពូកែទំនាក់ទំនង' }, strengths: ['friendmaker', 'peacemaker', 'weaver'] } },
   'Leadership Development|Community Night': { kind: 'leader', draft: true,
     title: { en: 'Community Night Leader', km: 'អ្នកដឹកនាំយប់សហគមន៍' },
     resp: [
@@ -238,7 +239,7 @@ var GP_JOBS = {
       { en: 'Welcome guests and help newcomers connect with people and a church.', km: 'ទទួលស្វាគមន៍ភ្ញៀវ ហើយជួយអ្នកមកថ្មីឲ្យស្គាល់គ្នា និងភ្ជាប់ទៅក្រុមជំនុំ។' },
       { en: 'Gather the night’s stories and numbers for the base.', km: 'ប្រមូលរឿងរ៉ាវ និងតួលេខនៃយប់នោះជូនមូលដ្ឋាន។' }
     ],
-    fit: { gifts: ['e', 's'], mbti: 'EF', style: { en: 'Outgoing, people-focused', km: 'រួសរាយ យកចិត្តទុកដាក់លើមនុស្ស' }, strengths: ['welcomer', 'coordinator', 'optimist'] } },
+    fit: { work: ['plan', 'rally'], gifts: ['e', 's'], mbti: 'EF', style: { en: 'Outgoing, people-focused', km: 'រួសរាយ យកចិត្តទុកដាក់លើមនុស្ស' }, strengths: ['welcomer', 'coordinator', 'optimist'] } },
 
   /* ---------------- Skills Training ---------------- */
   'Skills Training|Culinary': { kind: 'leader',
@@ -248,7 +249,7 @@ var GP_JOBS = {
       { en: 'Manage food buying, stock and kitchen hygiene.', km: 'គ្រប់គ្រងការទិញម្ហូបអាហារ ស្តុក និងអនាម័យផ្ទះបាយ។' },
       { en: 'Train kitchen staff in cooking, food safety and cost control.', km: 'បង្ហាត់បុគ្គលិកផ្ទះបាយអំពីការចម្អិនអាហារ សុវត្ថិភាពម្ហូបអាហារ និងការគ្រប់គ្រងចំណាយ។' }
     ],
-    fit: { gifts: ['s'], mbti: 'SJ', style: { en: 'Practical, organised', km: 'ជាក់ស្តែង មានសណ្តាប់ធ្នាប់' }, strengths: ['hardworker', 'goalsetter', 'careful'] } },
+    fit: { work: ['plan', 'finish'], gifts: ['s'], mbti: 'SJ', style: { en: 'Practical, organised', km: 'ជាក់ស្តែង មានសណ្តាប់ធ្នាប់' }, strengths: ['hardworker', 'goalsetter', 'careful'] } },
   'Skills Training|Hospitality': { kind: 'leader',
     title: { en: 'Hospitality Leader', km: 'អ្នកដឹកនាំបដិសណ្ឋារកិច្ច' },
     resp: [
@@ -256,7 +257,7 @@ var GP_JOBS = {
       { en: 'Welcome guests and teams and make sure their needs are met.', km: 'ទទួលស្វាគមន៍ភ្ញៀវ និងក្រុម ហើយធ្វើឲ្យប្រាកដថា ពួកគេមានអ្វីដែលត្រូវការ។' },
       { en: 'Train staff in hospitality skills and service.', km: 'បង្ហាត់បុគ្គលិកអំពីជំនាញបដិសណ្ឋារកិច្ច និងការបម្រើភ្ញៀវ។' }
     ],
-    fit: { gifts: ['s'], mbti: 'SF', style: { en: 'People-focused, practical', km: 'យកចិត្តទុកដាក់លើមនុស្ស ជាក់ស្តែង' }, strengths: ['welcomer', 'hardworker', 'careful'] } },
+    fit: { work: ['help', 'finish'], gifts: ['s'], mbti: 'SF', style: { en: 'People-focused, practical', km: 'យកចិត្តទុកដាក់លើមនុស្ស ជាក់ស្តែង' }, strengths: ['welcomer', 'hardworker', 'careful'] } },
   'Skills Training|Finances': { kind: 'leader',
     title: { en: 'Accountant', km: 'គណនេយ្យករ' },
     resp: [
@@ -265,7 +266,7 @@ var GP_JOBS = {
       { en: 'Keep the campus compliant with NGO and tax requirements, and support audits.', km: 'ធ្វើឲ្យមូលដ្ឋានគោរពតាមលក្ខខណ្ឌសម្រាប់ NGO និងពន្ធដារ ហើយជួយក្នុងពេលធ្វើសវនកម្ម។' },
       { en: 'Train department leaders to manage their budgets.', km: 'បង្ហាត់អ្នកដឹកនាំនាយកដ្ឋានឲ្យចេះគ្រប់គ្រងថវិការបស់ខ្លួន។' }
     ],
-    fit: { gifts: ['t'], mbti: 'STJ', style: { en: 'Detailed, structured', km: 'ល្អិតល្អន់ មានរបៀបរបប' }, strengths: ['careful', 'valuesdriven', 'factfinder'] } },
+    fit: { work: ['weigh', 'finish'], gifts: ['t'], mbti: 'STJ', style: { en: 'Detailed, structured', km: 'ល្អិតល្អន់ មានរបៀបរបប' }, strengths: ['careful', 'valuesdriven', 'factfinder'] } },
   'Skills Training|Technical': { kind: 'leader',
     title: { en: 'Technical Team Leader', km: 'អ្នកដឹកនាំក្រុមបច្ចេកទេស' },
     resp: [
@@ -274,7 +275,7 @@ var GP_JOBS = {
       { en: 'Lead and train technicians in practical trade skills.', km: 'ដឹកនាំ និងបង្ហាត់ជាងអំពីជំនាញវិជ្ជាជីវៈជាក់ស្តែង។' },
       { en: 'Keep the campus safe, secure and well presented.', km: 'ធ្វើឲ្យមូលដ្ឋានមានសុវត្ថិភាព សន្តិសុខ និងមើលទៅស្អាតរៀបរយ។' }
     ],
-    fit: { gifts: ['a', 's'], mbti: 'ST', style: { en: 'Practical, hands-on', km: 'ជាក់ស្តែង ចូលចិត្តធ្វើដោយដៃផ្ទាល់' }, strengths: ['solver', 'hardworker', 'dependable'] } },
+    fit: { work: ['help', 'finish'], gifts: ['a', 's'], mbti: 'ST', style: { en: 'Practical, hands-on', km: 'ជាក់ស្តែង ចូលចិត្តធ្វើដោយដៃផ្ទាល់' }, strengths: ['solver', 'hardworker', 'dependable'] } },
   'Skills Training|HR': { kind: 'leader', draft: true,
     title: { en: 'HR Leader', km: 'អ្នកដឹកនាំផ្នែកធនធានមនុស្ស' },
     resp: [
@@ -283,7 +284,7 @@ var GP_JOBS = {
       { en: 'Follow up on potential staff and volunteers until they arrive.', km: 'បន្តទាក់ទងជាមួយអ្នកដែលអាចនឹងមកធ្វើជាបុគ្គលិក និងអ្នកស្ម័គ្រចិត្ត រហូតដល់ពួកគេមកដល់។' },
       { en: 'Keep personal information private and safe.', km: 'រក្សាព័ត៌មានផ្ទាល់ខ្លួនជាការសម្ងាត់ និងមានសុវត្ថិភាព។' }
     ],
-    fit: { gifts: ['s', 't'], mbti: 'SJ', style: { en: 'Organised, caring', km: 'មានសណ្តាប់ធ្នាប់ ចេះយកចិត្តទុកដាក់' }, strengths: ['careful', 'dependable', 'welcomer'] } },
+    fit: { work: ['weigh', 'help'], gifts: ['s', 't'], mbti: 'SJ', style: { en: 'Organised, caring', km: 'មានសណ្តាប់ធ្នាប់ ចេះយកចិត្តទុកដាក់' }, strengths: ['careful', 'dependable', 'welcomer'] } },
   'Skills Training|Admin': { kind: 'leader', draft: true,
     title: { en: 'Admin Leader', km: 'អ្នកដឹកនាំផ្នែករដ្ឋបាល' },
     resp: [
@@ -292,7 +293,7 @@ var GP_JOBS = {
       { en: 'Help every department with the admin that keeps their ministry running.', km: 'ជួយគ្រប់នាយកដ្ឋានលើការងាររដ្ឋបាល ដែលធ្វើឲ្យកិច្ចការបម្រើរបស់ពួកគេដំណើរការបាន។' },
       { en: 'Train Cambodian staff in office and admin skills.', km: 'បង្ហាត់បុគ្គលិកខ្មែរអំពីជំនាញការិយាល័យ និងរដ្ឋបាល។' }
     ],
-    fit: { gifts: ['t'], mbti: 'SJ', style: { en: 'Detailed, organised', km: 'ល្អិតល្អន់ មានសណ្តាប់ធ្នាប់' }, strengths: ['orderly', 'careful', 'dependable'] } }
+    fit: { work: ['plan', 'finish'], gifts: ['t'], mbti: 'SJ', style: { en: 'Detailed, organised', km: 'ល្អិតល្អន់ មានសណ្តាប់ធ្នាប់' }, strengths: ['orderly', 'careful', 'dependable'] } }
 };
 
 /* Several ministries share a description: the community schools, and the training schools besides GPDTS. */
@@ -311,7 +312,7 @@ var GP_JOBS = {
       { en: 'Keep the school’s records to YWAM and University of the Nations standards.', km: 'រក្សាកំណត់ត្រារបស់សាលាឲ្យស្របតាមស្តង់ដាររបស់ YWAM និង University of the Nations។' },
       { en: 'Invite graduates into staff and leadership.', km: 'អញ្ជើញអ្នកបញ្ចប់ការសិក្សាឲ្យមកធ្វើជាបុគ្គលិក និងអ្នកដឹកនាំ។' }
     ],
-    fit: { gifts: ['t', 'a'], mbti: 'J', style: { en: 'Organised, structured', km: 'មានសណ្តាប់ធ្នាប់ មានរបៀបរបប' }, strengths: ['mentor', 'goalsetter', 'voice'] } };
+    fit: { work: ['plan', 'help'], gifts: ['t', 'a'], mbti: 'J', style: { en: 'Organised, structured', km: 'មានសណ្តាប់ធ្នាប់ មានរបៀបរបប' }, strengths: ['mentor', 'goalsetter', 'voice'] } };
   ['DBS', 'SMS', 'BCS', 'SOMD'].forEach(function (m) {
     GP_JOBS['Leadership Development|' + m] = Object.assign({}, lead, { title: { en: m + ' School Leader', km: 'អ្នកដឹកនាំសាលា ' + m } });
   });
