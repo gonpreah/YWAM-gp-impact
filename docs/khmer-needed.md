@@ -8581,3 +8581,39 @@ The By month tab on Culinary, Hospitality, Technical and the Cafe. Field names a
 - {month} saved → បានរក្សាទុក {month}
 - That month can’t be entered yet. → មិនទាន់អាចបញ្ចូលខែនោះបានទេ។
 - Clear this month’s numbers? → លុបលេខរបស់ខែនេះ?
+
+## 189. Energy at work, and the reworked job fit (teams/17-tests.js, teams/39-jobs.js, Dec 2026)
+
+A new test of six kinds of work (dream, plan, weigh, rally, help, finish) — which give a person energy and which drain them — and the Jobs page's fit, which now counts what leaders have seen someone do. The test's statements and the six kinds are in 17-tests.js (English and Khmer side by side). "Proven" / "Growing" are short chips beside a role's name.
+
+- Energy at work → ថាមពលក្នុងការងារ
+- Energy from → ថាមពលពី
+- Which kinds of work give you energy · about 5 minutes → ប្រភេទការងារណាដែលផ្តល់កម្លាំងដល់អ្នក · ប្រហែល ៥ នាទី
+- These tests are YWAM GP’s own. They are not the official MBTI®, PREPARE/ENRICH, APEST or Working Genius® assessments. → តេស្តទាំងនេះជារបស់ YWAM GP ផ្ទាល់។ វាមិនមែនជាការវាយតម្លៃផ្លូវការរបស់ MBTI®, PREPARE/ENRICH, APEST ឬ Working Genius® ទេ។
+- Every ministry needs six kinds of work: dreaming, planning, weighing, rallying people, helping and finishing. You can do all six — but some give you energy and some wear you out. This finds out which. → កិច្ចការបម្រើនីមួយៗត្រូវការការងារប្រាំមួយប្រភេទ៖ ការស្រមៃ ការរៀបផែនការ ការថ្លឹងថ្លែង ការជំរុញមនុស្ស ការជួយ និងការបញ្ចប់។ អ្នកអាចធ្វើបានទាំងប្រាំមួយ — ប៉ុន្តែខ្លះផ្តល់កម្លាំងដល់អ្នក ហើយខ្លះធ្វើឲ្យអ្នកអស់កម្លាំង។ តេស្តនេះរកមើលថាមួយណា។
+- Answer by what gives you energy, not by what you are good at. → ឆ្លើយតាមអ្វីដែលផ្តល់កម្លាំងដល់អ្នក មិនមែនតាមអ្វីដែលអ្នកពូកែនោះទេ។
+- See my results → មើលលទ្ធផលរបស់ខ្ញុំ
+- Your energy at work → ថាមពលរបស់អ្នកក្នុងការងារ
+- Gives you energy → ផ្តល់កម្លាំងដល់អ្នក
+- Look for work with plenty of these. This is where you will last the longest and enjoy it most. → រកការងារដែលមានរឿងទាំងនេះច្រើន។ នេះជាកន្លែងដែលអ្នកនឹងធ្វើបានយូរជាងគេ ហើយរីករាយជាងគេ។
+- You can do it → អ្នកអាចធ្វើបាន
+- Fine for a while, and you may be good at them — but they won’t fill you up. → ធ្វើបានមួយរយៈ ហើយអ្នកប្រហែលជាពូកែផង — ប៉ុន្តែវានឹងមិនបំពេញកម្លាំងដល់អ្នកទេ។
+- Drains you → ធ្វើឲ្យអ្នកអស់កម្លាំង
+- A drain isn’t a weakness — you may be good at it. Doing a lot of it will wear you out, so share it with someone it gives energy to. → ការអស់កម្លាំងមិនមែនជាចំណុចខ្សោយទេ — អ្នកប្រហែលជាពូកែធ្វើវាផង។ ការធ្វើវាច្រើនពេកនឹងធ្វើឲ្យអ្នកអស់កម្លាំង ដូច្នេះសូមចែករំលែកវាជាមួយអ្នកដែលវាផ្តល់កម្លាំងដល់ពួកគេ។
+- A healthy team has people who get energy from each of the six. Notice who on your team loves the work that drains you. → ក្រុមដែលមានសុខភាពល្អ មានមនុស្សដែលទទួលបានកម្លាំងពីការងារនីមួយៗក្នុងចំណោមទាំងប្រាំមួយ។ សូមកត់សម្គាល់ថា នរណាក្នុងក្រុមរបស់អ្នកចូលចិត្តការងារដែលធ្វើឲ្យអ្នកអស់កម្លាំង។
+- Show what gives me energy and what drains me to the team → បង្ហាញក្រុមពីអ្វីដែលផ្តល់កម្លាំងដល់ខ្ញុំ និងអ្វីដែលធ្វើឲ្យខ្ញុំអស់កម្លាំង
+- Best for you → ល្អបំផុតសម្រាប់អ្នក
+- Proven here → បានបង្ហាញឲ្យឃើញនៅទីនេះ
+- Growing into it → កំពុងលូតលាស់ក្នុងតួនាទីនេះ
+- Drains → ធ្វើឲ្យអស់កម្លាំង
+- Take the Strengths, Energy at work, Fivefold gifts and Personality tests to see which roles fit you best. → ធ្វើតេស្តចំណុចខ្លាំង ថាមពលក្នុងការងារ អំណោយទានប្រាំយ៉ាង និងបុគ្គលិកលក្ខណៈ ដើម្បីមើលថាតួនាទីណាសមនឹងអ្នកបំផុត។
+- Take all four tests for a clearer picture. → ធ្វើតេស្តទាំងបួន ដើម្បីឲ្យឃើញកាន់តែច្បាស់។
+- Work that gives energy → ការងារដែលផ្តល់កម្លាំង
+- From what leaders have seen each person do, and the tests they share with the team: Strengths, Energy at work, Fivefold gifts and Personality. A guide for conversations — the people you know, and what they want, matter more. → ពីអ្វីដែលថ្នាក់ដឹកនាំបានឃើញមនុស្សម្នាក់ៗធ្វើ និងតេស្តដែលពួកគេចែករំលែកជាមួយក្រុម៖ ចំណុចខ្លាំង ថាមពលក្នុងការងារ អំណោយទានប្រាំយ៉ាង និងបុគ្គលិកលក្ខណៈ។ ជាមគ្គុទេសក៍សម្រាប់ការពិភាក្សា — មនុស្សដែលអ្នកស្គាល់ និងអ្វីដែលពួកគេចង់បាន សំខាន់ជាង។
+- {n} of 4 tests → {n} ក្នុងចំណោមតេស្ត ៤
+- What we’ve seen them do → អ្វីដែលយើងបានឃើញគាត់ធ្វើ
+- Leaders only — the most accurate guide to fit. They don’t see this. → សម្រាប់តែថ្នាក់ដឹកនាំ — ជាមគ្គុទេសក៍ត្រឹមត្រូវបំផុតពីភាពសមស្រប។ គាត់មិនឃើញរឿងនេះទេ។
+- Proven → បានបង្ហាញឲ្យឃើញ
+- Growing → កំពុងលូតលាស់
+- Choose a role… → ជ្រើសរើសតួនាទី…
+- Choose a role first. → សូមជ្រើសរើសតួនាទីជាមុនសិន។

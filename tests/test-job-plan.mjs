@@ -41,13 +41,17 @@ const withPin = (s) => ({ ...s, pinSalt: s.id, pinHash: mkHash('1234', s.id) });
 await blobs.getStore({ name: 'gp-data' }).setJSON('staff', [
   withPin({ id: 'st_men', name: 'Mona Teach', username: 'mona', campus: 'siemreap', dept: 'Community Service', ministry: 'Cafe', active: true }),
   withPin({ id: 'st_dan', name: 'Dan Fixit', username: 'dan', campus: 'siemreap', dept: 'Community Service', ministry: 'Cafe', active: true, mentorId: 'st_men', mentorStatus: 'approved' }),
-  withPin({ id: 'st_eve', name: 'Eve Other', username: 'eve', campus: 'siemreap', dept: 'Community Service', ministry: 'Cafe', active: true, mentorId: 'st_tim', mentorStatus: 'approved' }),
+  withPin({ id: 'st_eve', name: 'Eve Other', username: 'eve', campus: 'siemreap', dept: 'Community Service', ministry: 'Cafe', active: true, mentorId: 'st_tim', mentorStatus: 'approved',
+    gstrengths: { top: ['voice', 'starter', 'confident', 'visionary', 'inventor'], scores: { voice: 12 }, share: false }, wenergy: { top: ['dream', 'rally', 'plan', 'weigh', 'help', 'finish'], share: false } }),
   withPin({ id: 'st_tim', name: 'Tim Mentor', username: 'tim', campus: 'siemreap', dept: 'Community Service', ministry: 'Cafe', active: true }),
   withPin({ id: 'st_pen', name: 'Pen Ding', username: 'pen', campus: 'siemreap', dept: 'Community Service', ministry: 'Cafe', active: true }),
   withPin({ id: 'st_fay', name: 'Fay Wait', username: 'fay', campus: 'siemreap', dept: 'Community Service', ministry: 'Cafe', active: true, mentorId: 'st_pen', mentorStatus: 'pending' }),
   withPin({ id: 'st_hr', name: 'Hana Res', username: 'hana', campus: 'siemreap', dept: 'Skills Training', ministry: 'Finances', active: true, hr: true }),
   withPin({ id: 'st_adm', name: 'Ada Min', username: 'ada', campus: 'poipet', dept: 'Campus Leadership', ministry: 'Campus Director', active: true, isAdmin: true }),
-  withPin({ id: 'st_mate', name: 'Matt Mate', username: 'matt', campus: 'siemreap', dept: 'Community Service', ministry: 'Cafe', active: true }),
+  withPin({ id: 'st_mate', name: 'Matt Mate', username: 'matt', campus: 'siemreap', dept: 'Community Service', ministry: 'Cafe', active: true,
+    personality: { type: 'ESFJ' }, apest: { top: ['s', 'e', 't', 'a', 'p'], scores: { s: 90 }, answers: { q0: 5 } },
+    gstrengths: { top: ['welcomer', 'hardworker', 'careful', 'dependable', 'mentor'], scores: { welcomer: 12, hardworker: 11, careful: 10, dependable: 9, mentor: 8, orderly: 7, goalsetter: 6, solver: 5, voice: 4, coordinator: 3, optimist: 2, inventor: -3 }, answers: { p0: 1 } },
+    wenergy: { top: ['help', 'finish', 'plan', 'weigh', 'rally', 'dream'], scores: { help: 100 }, answers: { q0: 5 } } }),
   withPin({ id: 'st_gone', name: 'Gone Away', username: 'gone', campus: 'siemreap', dept: 'Community Service', ministry: 'Cafe', active: false, archived: { at: '2026-01-01' }, mentorId: 'st_men', mentorStatus: 'approved' }),
   withPin({ id: 'st_dcs', name: 'Dee Serve', username: 'dee', campus: 'siemreap', dept: 'Campus Leadership', ministry: 'Community Service', active: true }),
   withPin({ id: 'st_dst', name: 'Stu Skill', username: 'stu', campus: 'siemreap', dept: 'Campus Leadership', ministry: 'Skills Training', active: true }),
@@ -134,6 +138,34 @@ r = await call('jobPlansAll', ['ada', '1234', 'siemreap', Y]);
 ok('an admin from the other campus can pick this one', r.ok && r.campus === 'siemreap' && r.plans.length === 2);
 r = await call('jobPlansAll', ['pol', '1234', 'siemreap', Y]);
 ok('the other campus’s Campus Director sees their own campus, not this one', r.ok && r.campus === 'poipet' && r.plans.length === 0);
+
+console.log('=== who fits: what leaders get, and what leaders have seen ===');
+r = await call('jobPlansAll', ['dee', '1234', 'siemreap', Y]);
+const mf = r.fit && r.fit.st_mate;
+ok('leaders get a shared Top 10 strengths (by score), all five gifts and energy', mf && mf.gs.length === 10 && mf.gs.slice(0, 5).join() === 'welcomer,hardworker,careful,dependable,mentor' && mf.gs[5] === 'orderly' && mf.ap.join() === 's,e,t,a,p' && mf.we.top.join() === 'help,finish' && mf.we.low.join() === 'rally,dream' && mf.type === 'ESFJ', JSON.stringify(mf));
+ok('… never answers or scores', !JSON.stringify(r.fit).includes('"answers"') && !JSON.stringify(r.fit).includes('"scores"'));
+ok('… nothing of a test someone keeps to themselves', !r.fit.st_eve);
+r = await call('jobSeenSave', ['matt', '1234', 'st_dan', 'Community Service|Cafe', 'proven']);
+ok('a teammate can’t mark what they’ve seen', !r.ok && r.err === 'not_authorized');
+r = await call('jobSeenSave', ['dan', '1234', 'st_dan', 'Community Service|Cafe', 'proven']);
+ok('… nor mark themselves', !r.ok);
+r = await call('jobSeenSave', ['dee', '1234', 'st_dan', 'Community Service|Cafe', 'great']);
+ok('only proven or growing', !r.ok && r.err === 'bad_value');
+r = await call('jobSeenSave', ['dee', '1234', 'st_dan', 'not a role', 'proven']);
+ok('… for a real role key', !r.ok && r.err === 'bad_role');
+r = await call('jobSeenSave', ['dee', '1234', 'st_cdp', 'Community Service|Cafe', 'proven']);
+ok('Campus Leadership only mark people on their own campus', !r.ok && r.err === 'not_authorized');
+r = await call('jobSeenSave', ['dee', '1234', 'st_dan', 'Community Service|Cafe', 'proven']);
+ok('a director marks Dan proven at the Cafe', r.ok && r.seen['Community Service|Cafe'].v === 'proven' && r.seen['Community Service|Cafe'].byName === 'Dee Serve');
+r = await call('jobSeenSave', ['ada', '1234', 'st_dan', 'Campus Leadership|Campus Director#national', 'growing']);
+ok('an admin marks anyone, a Campus Director seat too', r.ok && Object.keys(r.seen).length === 2);
+r = await call('jobPlansAll', ['hana', '1234', 'siemreap', Y]);
+ok('leaders read the marks with everyone’s plans', r.ok && r.seen.st_dan && r.seen.st_dan['Community Service|Cafe'].v === 'proven' && !JSON.stringify(r.seen).includes('"by":'));
+r = await call('jobSeenSave', ['dee', '1234', 'st_dan', 'Community Service|Cafe', '']);
+ok('a mark can be taken off', r.ok && !r.seen['Community Service|Cafe'] && r.seen['Campus Leadership|Campus Director#national']);
+b = await call('getMyBoot', ['dan', '1234']);
+r = await call('jobPlanGet', ['dan', '1234', Y]);
+ok('the person is never sent what leaders marked', !JSON.stringify(b).includes('Campus Director#national') && !JSON.stringify(r).includes('growing'));
 
 console.log('=== nothing elsewhere ===');
 r = await call('teamRoster', ['matt', '1234']);

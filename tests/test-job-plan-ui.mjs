@@ -101,6 +101,7 @@ async function pickQ(page, a, b, gwc) {
   ok('the plan opens with why and the rules', /fully and joyfully/.test(await page.$eval('#jpRules', e => e.innerText)) && /another YWAM base/.test(await page.$eval('#jpRules', e => e.innerText)) && /asked to leave/.test(await page.$eval('#jpRules', e => e.innerText)));
   ok('… and EOS’s three questions', /Do I get it\?[\s\S]*Do I want it\?[\s\S]*capacity/.test(await page.$eval('#jpIntro', e => e.innerText)));
   const best = await page.$eval('#jpBest', e => e.innerText);
+  ok('their own top three are marked best for them', (await page.$$('#jpBest .jpBestTag')).length === 3);
   ok('roles that fit them, from their tests — hospitality and the cafe in the top five for a welcomer and evangelist', /Cafe · Community Service/.test(best) && /Hospitality · Skills Training/.test(best) && /Strong fit/.test(best), best.slice(0, 200));
   ok('no leaders’ tabs for a staff member', !(await page.$('[data-jptab="all"]')) && !(await page.$('[data-jptab="fit"]')));
   await page.click('#jpStart'); await page.waitForSelector('#jpQ1');
@@ -181,6 +182,14 @@ async function pickQ(page, a, b, gwc) {
   const byp = await page.$eval('[data-jpperson="st4"]', e => e.innerText);
   ok('who fits where, by person: the accountant-minded one fits Finances first', /^1\. (Finances|Accountant)/m.test(byp.split('\n').filter(l => /^\d\./.test(l)).join('\n')), byp.replace(/\s+/g, ' '));
   ok('people with no tests shared are counted and named', /Sopheap Ly/.test(await page.$eval('#jpNoTests', e => e.innerText)));
+  await page.click('[data-jpseen="st5"] summary'); await page.waitForTimeout(100);
+  await page.selectOption('#jpSeenSel_st5', 'Skills Training|Culinary');
+  await page.click('[data-jpseenset="st5|proven"]'); await page.waitForTimeout(900);
+  ok('a leader marks what they’ve seen: Sopheap proven in the kitchen', !!(((mem.jobSeen || {}).st5 || {})['Skills Training|Culinary']) && mem.jobSeen.st5['Skills Training|Culinary'].v === 'proven');
+  const sop = await page.$eval('[data-jpperson="st5"]', e => e.innerText);
+  ok('… and with no tests, that mark alone puts the kitchen first for her', /1\. Culinary[\s\S]*Strong fit/.test(sop), sop.replace(/\s+/g, ' ').slice(0, 200));
+  await page.click('[data-jpseendel="st5|Skills Training|Culinary"]'); await page.waitForTimeout(900);
+  ok('… and can take it off', !((mem.jobSeen || {}).st5));
   await page.click('[data-jpfitmode="role"]'); await page.waitForTimeout(200);
   ok('by role: the cafe’s best fit is Kanha', /Kanha Lim/.test(await page.$eval('[data-jprole="Community Service|Cafe"]', e => e.innerText)));
   await page.click('[data-jptab="jobs"]'); await page.click('[data-jpjob="Community Service|Cafe"]'); await page.waitForSelector('#jpWhoFits');
