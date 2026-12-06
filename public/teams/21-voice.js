@@ -90,7 +90,7 @@ function gvKmHintHtml_(){
   return '<p class="hint gvKmHint" id="gvKmHint">'+esc(t('Mixing Khmer and English is fine. Say names and times the way you normally would.'))+'</p>';
 }
 function gvStop_(){ var V=S.gv; if(V) clearTimeout(V.watch); if(V && V.rec){ try{ V.rec.onend=null; V.rec.stop(); }catch(e){} V.rec=null; } if(V) V.listening=false; }
-function gvClose_(){ gvStop_(); if(S.gv) clearTimeout(S.gv.askTimer); S.gv=null; render(); }
+function gvClose_(){ gvStop_(); if(S.gv){ clearTimeout(S.gv.askTimer); clearTimeout(S.gv.poll); } S.gv=null; render(); }
 function gvListen_(){
   var V=S.gv, R=gvRec_(); if(!V || !R) return;
   if(V.listening){ gvStop_(); render(); return; }
@@ -123,18 +123,28 @@ function gvListen_(){
 var GV_ERR={ empty:'Say or type something first.', too_long:'That is a lot at once — send it in two parts.', day_limit:'That’s enough for today — try again tomorrow, or add the tasks by hand.',
   not_set_up:'This isn’t set up yet — an admin needs to add the key.', bad_key:'The key for this isn’t working — tell an admin.', busy:'Claude is busy right now — try again in a moment.',
   slow:'That took too long — try again, or say a little less at once.', refused:'I couldn’t make tasks from that.', ai_error:'Something went wrong making the tasks — try again.' };
+/* Claude's answer often takes longer than the ~10 seconds Netlify gives the API function (Dec 2026: "that didn't work
+   at all"), so the words go to the background function voice-background.js and the page asks voiceResult for the
+   answer every two seconds. Where that door isn't there (a test server, an old deploy) it asks voiceTasks directly. */
+var GV_JOB_WAIT=95000, GV_POLL_MS=2000;
+function gvJobId_(){
+  var a=new Uint8Array(16), h='';
+  try{ crypto.getRandomValues(a); }catch(e){ for(var i=0;i<16;i++) a[i]=Math.floor(Math.random()*256); }
+  for(var j=0;j<16;j++) h+=(a[j]<16 ? '0' : '')+a[j].toString(16);
+  return h;
+}
 function gvGo_(){
   var V=S.gv; if(!V || V.busy) return;
   gvStop_();
   var el=document.getElementById('gvText'); if(el) V.text=el.value;
   var said=(V.text||'').trim(); if(said.length<3){ V.err=t(GV_ERR.empty); render(); return; }
   V.busy=true; V.err=''; render();
-  var ask=V.ask=(V.ask||0)+1;
-  clearTimeout(V.askTimer);
-  V.askTimer=setTimeout(function(){ if(S.gv!==V || V.ask!==ask || !V.busy) return; V.ask++; V.busy=false; V.err=t(GV_ERR.slow); render(); }, S.gvAskWait || GV_ASK_WAIT);
-  run('voiceTasks',[S.auth.user,S.auth.pin,said,{ lang:LANG, spoke:gvLang_() }],function(d){
-    if(S.gv!==V || V.ask!==ask) return;
-    clearTimeout(V.askTimer); V.busy=false;
+  var ask=V.ask=(V.ask||0)+1, opts={ lang:LANG, spoke:gvLang_() };
+  function live(){ return S.gv===V && V.ask===ask && V.busy; }
+  function fail(msg){ if(!live()) return; clearTimeout(V.askTimer); clearTimeout(V.poll); V.busy=false; V.err=msg; render(); }
+  function answer(d){
+    if(!live()) return;
+    clearTimeout(V.askTimer); clearTimeout(V.poll); V.busy=false;
     if(d && d.ok){
       var open=S.gptList && gptListById_(S.gptList), main=gptMain_();
       V.note=d.note||''; V.reflect=d.reflect||''; V.plan=Array.isArray(d.plan) ? d.plan : [];
@@ -143,8 +153,32 @@ function gvGo_(){
         listId:(x.listId && gptListById_(x.listId) && !(main && x.listId===main.id)) ? x.listId : (S.gptPageScope && open && open.canEdit ? open.id : (x.listId || (main && main.id) || '')) }; });
     } else V.err=t(GV_ERR[d && d.err] || GV_ERR.ai_error);
     render();
-  }, function(e){ if(S.gv!==V || V.ask!==ask) return; clearTimeout(V.askTimer); V.busy=false;
-    V.err=t(e && /abort|time/i.test(String(e.message||e)) ? GV_ERR.slow : 'No connection — try again when you are online.'); render(); });
+  }
+  function offline(e){ fail(t(e && /abort|time/i.test(String(e.message||e)) ? GV_ERR.slow : 'No connection — try again when you are online.')); }
+  function direct(){
+    if(!live()) return;
+    clearTimeout(V.askTimer);
+    V.askTimer=setTimeout(function(){ if(live()){ fail(t(GV_ERR.slow)); V.ask++; } }, S.gvAskWait || GV_ASK_WAIT);
+    run('voiceTasks',[S.auth.user,S.auth.pin,said,opts], answer, offline);
+  }
+  if(S.demo || S.gvDirect || typeof fetch!=='function'){ direct(); return; }
+  var id=gvJobId_();
+  V.askTimer=setTimeout(function(){ if(live()){ fail(t(GV_ERR.slow)); V.ask++; } }, S.gvAskWait || GV_JOB_WAIT);
+  function poll(){
+    if(!live()) return;
+    run('voiceResult',[S.auth.user,S.auth.pin,id], function(d){
+      if(!live()) return;
+      if(d && d.ok && d.pending){ V.poll=setTimeout(poll, S.gvPollMs || GV_POLL_MS); return; }
+      answer(d);
+    }, function(){ if(live()) V.poll=setTimeout(poll, (S.gvPollMs || GV_POLL_MS)*2); });
+  }
+  fetch('/.netlify/functions/voice-background', { method:'POST', headers:{ 'Content-Type':'application/json' },
+    body:JSON.stringify({ user:S.auth.user, pin:S.auth.pin, id:id, text:said, opts:opts }) })
+    .then(function(r){
+      if(!live()) return;
+      if(r.status===202 || r.ok) V.poll=setTimeout(poll, S.gvPollMs || GV_POLL_MS);
+      else direct();   // no background door here: ask directly
+    }, function(e){ if(live()) offline(e); });
 }
 /* one at a time, in order: each save reads and writes the whole task store */
 function gvAdd_(){

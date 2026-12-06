@@ -1,0 +1,19 @@
+/* ==================== Talk it through → tasks, in the background ====================
+   A background function (the "-background" in its name): Netlify answers the page at once with 202 and lets this
+   run for minutes, where the API function is stopped after about 10 seconds — too short for Claude to answer with
+   tasks, today's focus and a plan for the day. The page posts {user, pin, id, text, opts}; runVoiceJob (api.js,
+   "Talk it through → tasks") signs the person in, asks Claude, and keeps the answer in `voiceJob:<id>` for them
+   alone; the page asks voiceResult for it every two seconds. */
+import { runVoiceJob } from './api.js';
+
+export default async function (req) {
+  if (req.method !== 'POST') return;
+  let b = null;
+  try { b = await req.json(); } catch (e) { return; }
+  if (!b || typeof b !== 'object') return;
+  try {
+    await runVoiceJob(String(b.user || ''), String(b.pin || ''), String(b.id || ''), String(b.text || ''), b.opts && typeof b.opts === 'object' ? b.opts : {});
+  } catch (e) {
+    console.error('voice-background failed', e && e.message);
+  }
+}

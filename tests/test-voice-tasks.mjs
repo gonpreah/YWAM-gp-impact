@@ -186,5 +186,25 @@ ok('Clear takes it off', r.ok && !('dayPlan' in mem.staff.find(x => x.id === 'c1
 r = await call('saveDayPlan', ['cora', '0000', { focus: [], plan: [{ text: 'x' }] }]);
 ok('needs her sign-in', r.ok === false);
 
+/* ---------- in the background (Netlify stops the API function after ~10 s) ---------- */
+process.env.ANTHROPIC_API_KEY = 'test-key-not-real';
+C.reply = { tasks: [{ title: 'Background one', notes: '', due: '', time: '', list: '', people: [], steps: [] }], note: '', focus: [], plan: [], reflect: '' };
+const jid = 'ab'.repeat(16);
+r = await call('voiceResult', [...as('cora'), jid]);
+ok('before the job starts, the answer is "still working"', r.ok && r.pending === true);
+r = await api.runVoiceJob('cora', '0000', jid, 'call the plumber', {});
+ok('a job with a wrong PIN does nothing', r.ok === false && !mem['voiceJob:' + jid]);
+r = await api.runVoiceJob('cora', '1234', 'nothex', 'call the plumber', {});
+ok('a malformed job id is refused', r.err === 'bad_id');
+r = await api.runVoiceJob('cora', '1234', jid, 'call the plumber', {});
+ok('the job runs and keeps the answer for her', r.ok && mem['voiceJob:' + jid] && mem['voiceJob:' + jid].staffId === 'c1' && mem['voiceJob:' + jid].result.ok);
+r = await call('voiceResult', [...as('kanha'), jid]);
+ok('someone else can\'t read it', r.ok === false && !r.tasks && !!mem['voiceJob:' + jid]);
+r = await call('voiceResult', [...as('cora'), jid]);
+ok('she gets the tasks, and the answer is then gone', r.ok && r.tasks.length === 1 && r.tasks[0].title === 'Background one' && !mem['voiceJob:' + jid]);
+await api.runVoiceJob('kanha', '1234', jid, 'x y z', {});
+r = await api.runVoiceJob('cora', '1234', jid, 'call the plumber', {});
+ok('another person can\'t take over a job id in use', r.ok === false && mem['voiceJob:' + jid].staffId === 'c2');
+
 console.log('\n' + pass + ' passed, ' + fail + ' failed');
 process.exit(fail ? 1 : 0);

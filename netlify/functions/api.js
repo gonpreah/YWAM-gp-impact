@@ -8029,7 +8029,7 @@ export { runReminders, pushEncrypt_, vapidJwt_ };
 export { runDtsSync };
 export { runSocialsSync };
 export { runGameBank };
-export { voiceClean_, voiceSystem_ };
+export { voiceClean_, voiceSystem_, runVoiceJob };
 export { qboCallback, runQboSync, qboPlFromReport_, qboDebtFromReport_, qboTable_, qboPeriod_ };
 
 /* ---------- Khmer review (Oct 2026) ----------
@@ -19236,9 +19236,9 @@ async function saveDayPlan(username, pin, plan) {
   return getGpTasks(username, pin);
 }
 function dayPlanOf_(s) { const p = s && s.dayPlan; return p && typeof p === 'object' && p.date === baseToday_() ? p : null; }
-async function voiceAsk_(system, user) {
+async function voiceAsk_(system, user, waitMs) {
   const { default: Anthropic } = await import('@anthropic-ai/sdk');
-  const client = new Anthropic({ timeout: VOICE_WAIT_MS, maxRetries: 0 });   // reads ANTHROPIC_API_KEY; one try, answered before the page's own 20 s limit
+  const client = new Anthropic({ timeout: waitMs || VOICE_WAIT_MS, maxRetries: waitMs ? 1 : 0 });   // reads ANTHROPIC_API_KEY; one try, answered before the page's own 20 s limit
   try {
     const res = await client.beta.messages.create({
       model: VOICE_MODEL, max_tokens: 4000,
@@ -19259,7 +19259,7 @@ async function voiceAsk_(system, user) {
     throw e;
   }
 }
-async function voiceTasks(username, pin, text, opts) {
+async function voiceTasks(username, pin, text, opts, waitMs) {
   const s = await gptAuth_(username, pin); if (!s) return { ok: false };
   if (!voiceOn_()) return { ok: false, err: 'not_set_up' };
   const said = String(text == null ? '' : text).replace(/[ \t]+/g, ' ').trim();
@@ -19290,11 +19290,47 @@ async function voiceTasks(username, pin, text, opts) {
     '<open>\n' + (open.length ? open.map(function (t, i) { return 'O' + (i + 1) + ': ' + String(t.title).slice(0, 120) + (t.due ? ' (due ' + t.due + (t.time ? ' ' + t.time : '') + ')' : ''); }).join('\n') : '(none)') + '\n</open>\n' +
     '<people>\n' + (people.length ? people.map(function (p, i) { return 'P' + (i + 1) + ': ' + p.name; }).join('\n') : '(nobody)') + '\n</people>\n' +
     '<spoken>\n' + said + '\n</spoken>';
-  const a = await voiceAsk_(voiceSystem_(today, weekday, lang, spoke), user);
+  const a = await voiceAsk_(voiceSystem_(today, weekday, lang, spoke), user, waitMs);
   if (a.err) return { ok: false, err: a.err };
   const c = voiceClean_(a.out, offer, people, today, open);
   c.tasks.forEach(function (t) { if (!t.listId && main) t.listId = main.id; });
   return { ok: true, tasks: c.tasks, note: c.note, today: today, focus: c.focus, plan: c.plan, reflect: c.reflect };
+}
+
+/* Dec 2026: "that didn't work at all". A synchronous Netlify function is stopped after about 10 seconds, and Claude's
+   answer — tasks, today's focus, a plan for the day — often takes longer, so the ask died before it answered. The page
+   now sends the words to netlify/functions/voice-background.js (a background function, minutes to run), which calls
+   runVoiceJob; the answer is kept in `voiceJob:<id>` for the person who asked, and the page asks voiceResult for it
+   every two seconds. voiceTasks itself is unchanged (and still answers directly where the background door is missing). */
+const VOICE_JOB_WAIT_MS = 75000;
+const VOICE_JOB_RE = /^[0-9a-f]{24,64}$/;
+function runVoiceJob(username, pin, id, text, opts) {
+  return requestScope.run(new Map([['__fn', 'voiceTasks']]), function () { return runVoiceJob_(username, pin, id, text, opts); });
+}
+async function runVoiceJob_(username, pin, id, text, opts) {
+  if (!VOICE_JOB_RE.test(String(id || ''))) return { ok: false, err: 'bad_id' };
+  const s = await gptAuth_(username, pin); if (!s) return { ok: false };
+  const key = 'voiceJob:' + id;
+  const was = await readJSON(key, {});
+  if (was && was.staffId && was.staffId !== s.id) return { ok: false };
+  await writeJSON(key, { staffId: s.id, at: new Date().toISOString(), pending: true });
+  let out;
+  try { out = await voiceTasks(username, pin, text, opts, VOICE_JOB_WAIT_MS); }
+  catch (e) { console.error('voice job failed', e && e.message); out = { ok: false, err: 'ai_error' }; }
+  if (out && !out.ok && out.err) console.error('voice job', out.err);
+  await writeJSON(key, { staffId: s.id, at: new Date().toISOString(), result: out || { ok: false } });
+  return { ok: true };
+}
+async function voiceResult(username, pin, id) {
+  if (!VOICE_JOB_RE.test(String(id || ''))) return { ok: false, err: 'bad_id' };
+  const s = await gptAuth_(username, pin); if (!s) return { ok: false };
+  const key = 'voiceJob:' + id;
+  const j = await readJSON(key, {});
+  if (!j || !j.staffId) return { ok: true, pending: true, started: false };
+  if (j.staffId !== s.id) return { ok: false };
+  if (!j.result) return { ok: true, pending: true, started: true };
+  try { await store().delete(key); } catch (e) { /* kept: a later read answers the same */ }
+  return j.result;
 }
 
 /* ==================== the preview: the app on a made-up campus ====================
@@ -20845,6 +20881,7 @@ const HANDLERS = {
   saveGpTaskList: function (a) { return saveGpTaskList(a[0], a[1], a[2]); },
   saveGpTask: function (a) { return saveGpTask(a[0], a[1], a[2]); },
   voiceTasks: function (a) { return voiceTasks(a[0], a[1], a[2], a[3]); },
+  voiceResult: function (a) { return voiceResult(a[0], a[1], a[2]); },
   saveDayPlan: function (a) { return saveDayPlan(a[0], a[1], a[2]); },
   respondGpTask: function (a) { return respondGpTask(a[0], a[1], a[2], a[3]); },
   deleteGpTask: function (a) { return deleteGpTask(a[0], a[1], a[2]); },
