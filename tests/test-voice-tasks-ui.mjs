@@ -13,6 +13,7 @@ const mem={};
 export function getStore(){ return {
   get: async (k)=> (k in mem)?JSON.parse(JSON.stringify(mem[k])):null,
   setJSON: async (k,v)=>{ mem[k]=JSON.parse(JSON.stringify(v)); },
+  delete: async (k)=>{ delete mem[k]; },
 };}
 export const __mem=mem;`);
 fs.writeFileSync(TMP + '/node_modules/@netlify/blobs/package.json',
@@ -37,7 +38,15 @@ mem.staff = [
   mk({ id: 'l1', name: 'Uriah Lead', username: 'uriah', email: 'u@e.com', dept: 'Campus Leadership', ministry: 'Campus Director' })
 ];
 const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.png': 'image/png' };
+globalThis.__jobs = 0;
 const srv = http.createServer(async (req, res) => {
+  if (req.url.indexOf('/.netlify/functions/voice-background') === 0) {   // the background door: 202 at once, the job after
+    let b = ''; for await (const c of req) b += c;
+    res.writeHead(202); res.end(); globalThis.__jobs++;
+    const j = JSON.parse(b || '{}');
+    setTimeout(() => api.runVoiceJob(j.user, j.pin, j.id, j.text, j.opts), globalThis.__voiceSlow || 0);
+    return;
+  }
   if (req.url.indexOf('/.netlify/functions/api') === 0) {
     let b = ''; for await (const c of req) b += c;
     if (globalThis.__voiceSlow && b.indexOf('"voiceTasks"') > -1) await new Promise(r => setTimeout(r, globalThis.__voiceSlow));
@@ -77,6 +86,7 @@ async function open(user, opts) {
   await page.goto(BASE + (opts.path || '/teams.html?view=tasks'), { waitUntil: 'load' });
   await page.waitForSelector('nav.bottom button', { timeout: 15000 });
   await page.waitForSelector('#gtAdd', { timeout: 6000 })
+  await page.evaluate(() => { S.gvPollMs = 150; });
   await page.waitForTimeout(500);
   return { ctx, page };
 }
@@ -118,6 +128,7 @@ C.reply = function (req) {
   await page.fill('#gvText', (await page.$eval('#gvText', e => e.value)) + ' also buy flowers');
   await page.click('#gvGo'); await page.waitForSelector('#gvItems', { timeout: 8000 });
   ok('Make my tasks sends the words once', C.calls.length === 1 && /also buy flowers\n<\/spoken>/.test(C.calls[0].messages[0].content));
+  ok('… through the background function, so Netlify\'s 10-second limit can\'t cut it off', globalThis.__jobs === 1 && !Object.keys(mem).some(k => /^voiceJob:/.test(k)), globalThis.__jobs + ' ' + Object.keys(mem).filter(k => /^voiceJob:/.test(k)));
   const rows = await page.$$('[data-gvitem]');
   ok('three tasks to check, all ticked', rows.length === 3 && (await page.$$('.gvTick.on')).length === 3 && /Add 3 tasks/.test(await txt(page, '#gvAdd')));
   ok('each with its day and time', (await page.$eval('[data-gvf="0|due"]', e => e.value)) === day(1) && (await page.$eval('[data-gvf="1|due"]', e => e.value)) === day(3) && (await page.$eval('[data-gvf="1|time"]', e => e.value)) === '14:00');

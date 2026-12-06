@@ -320,7 +320,7 @@ function run(fn, args, onOk, onErr){
      today's data, not the copy, and a read answers with what is true now. They
      go out in order the moment it lands (gpBootFresh_), or, if it fails, fall
      to the offline handling they already have. */
-  if(S.bootStale && fn!=='getMyBoot' && fn!=='getTasksBoot' && fn!=='voiceTasks'){ _gpHeld.push([fn, args, onOk, onErr]); return; }
+  if(S.bootStale && fn!=='getMyBoot' && fn!=='getTasksBoot' && fn!=='voiceTasks' && fn!=='voiceResult'){ _gpHeld.push([fn, args, onOk, onErr]); return; }
   /* the Advisory Board's own room (teams/30-boardroom.js): the leadership team's tools sent through boardRoom, which
      runs them on the board's own data. An answer that lands after the room was left (or entered) is let go, so the
      board's Kanban and a campus's never end up in each other's place. */

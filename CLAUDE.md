@@ -5678,6 +5678,13 @@ Claude build out tasks and calendar dates in line with our verbal processing."
   in the words they used (mixed stays mixed), the note in the app's language. On an iPhone, Apple's dictation has no
   Khmer, so the sheet points to Gboard's microphone (`gvKmHintHtml_`). Tried on the real model with a made-up mixed
   Khmer ramble: days, 3 pm after "2… no, 3", and both people came out right. Khmer: docs/khmer-needed.md §131.
+- **In the background** (Dec 2026, Uriah: "that didn't work at all"): Netlify stops the API function after about 10 seconds, and
+  Claude's answer (tasks, focus, a plan for the day) often takes longer, so the ask died before it answered. The page now posts
+  the words to `netlify/functions/voice-background.js` (a background function: 202 at once, minutes to run) → `runVoiceJob`
+  (signs the person in, calls `voiceTasks` with a 75 s wait and one retry, keeps the answer as `voiceJob:<id>` = {staffId,
+  result}), and polls `voiceResult(user, pin, id)` every 2 s (`GV_POLL_MS`, up to `GV_JOB_WAIT` 95 s); only the person who
+  asked can read it, and reading it deletes it. Where the background door answers anything but 2xx the page asks
+  `voiceTasks` directly as before. A failure is logged (`voice job <err>`) in the function's log.
 - tests/test-voice-tasks.mjs (server), tests/test-voice-tasks-ui.mjs; both use tests/voice-fixtures.mjs, a stand-in
   for the SDK written into the test's own node_modules — no test calls Anthropic. Khmer: docs/khmer-needed.md §113.
   sw.js SHELL v26.
