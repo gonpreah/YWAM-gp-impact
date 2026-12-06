@@ -4,7 +4,7 @@
    and react to it." Step 1 of the Bible section (reading plans and reading groups come next).
    - My Home: a slim strip above the dashboard card (votdStripHtml_, #votdStrip) — the reference and the first words.
    - The pop-up (#votdRoot, drawn by votdDraw_ without a render, so typing and scrolling are kept): soft glowing colour
-     behind the verse (a different glow each day), the verse in the ESV once the site has its key (GP_ESV_KEY), else the
+     behind the verse (a different glow each day), the verse in the ESV once the site has its key (GP_ESV_KEY) — else in the Berean Standard Bible (public domain) — else the
      reference with "Read it in the Bible app"; reactions on the verse; the wall — everyone's encouragements, newest first,
      with reactions on each, and a box to write one. While it is open it asks again every VOTD_POLL_MS, so it is live.
    - Dec 2026 (Uriah): "show the verse … on that little thing … when you click on it … the boxes for today's Bible reading …
@@ -45,13 +45,13 @@ function votdReactsHtml_(rx, id, all){
 }
 function votdHtml_(){
   var P=S.votdPop||{}, D=P.d, V=S.votd||{};
-  var date=(D && D.date)||V.date, ref=(D && D.ref)||V.ref||'', text=(D ? D.text : V.text)||'', link=(D && D.link)||V.link||'';
+  var date=(D && D.date)||V.date, ref=(D && D.ref)||V.ref||'', text=(D ? D.text : V.text)||'', link=(D && D.link)||V.link||'', tr=(D ? D.tr : V.tr)||'';
   var h='<div class="votdPop" role="dialog" aria-modal="true" aria-label="'+esc(t('Verse of the day'))+'">'+votdGlowHtml_(date)+
     '<button class="votdX" id="votdClose" aria-label="'+esc(t('Close'))+'">✕</button>'+
     '<div class="votdScroll" id="votdScroll"><div class="votdVerse">'+
       '<div class="votdKicker">✦ '+esc(t('Verse of the day'))+'</div>'+
       (text ? '<blockquote class="votdText" id="votdText">'+esc(text)+'</blockquote>' : '<div class="votdText none" id="votdText">'+esc(ref)+'</div>')+
-      '<div class="votdRef">'+esc(ref)+(text ? ' <span>ESV</span>' : '')+'</div>'+
+      '<div class="votdRef">'+esc(ref)+(text && tr ? ' <span>'+esc(tr)+'</span>' : '')+'</div>'+
       (D ? votdReactsHtml_({ counts:D.react && D.react.counts, mine:D.react && D.react.mine }, '', D.reacts) : '')+
       votdReadHtml_()+
       '<div class="votdLinks">'+
@@ -104,7 +104,7 @@ function votdFill_(){
   S.votdFillAsked=S.votd.date;
   run('getVerseOfDay',[S.auth.user,S.auth.pin],function(d){
     if(!d || !d.ok || !d.text || !S.votd) return;
-    S.votd=Object.assign({}, S.votd, { text:d.text, n:(d.comments||[]).length });
+    S.votd=Object.assign({}, S.votd, { text:d.text, tr:d.tr||'', n:(d.comments||[]).length });
     var st=document.getElementById('votdStrip'); if(st){ var w=document.createElement('div'); w.innerHTML=votdStripHtml_(); if(w.firstChild){ st.parentNode.replaceChild(w.firstChild, st); bindVotd_(); } }
   }, function(){});
 }
@@ -162,7 +162,7 @@ function votdBindPop_(){
   var root=document.getElementById('votdRoot');
   if(root && !root._esc){ root._esc=true; root.addEventListener('keydown', function(e){ if(e.key==='Escape') votdClose_(); }); }
   var inp=document.getElementById('votdIn'); if(inp) inp.oninput=function(){ P.draft=inp.value; };
-  on('votdCopy', function(){ var D=P.d; if(D && D.text && typeof gpCopyText_==='function') gpCopyText_('“'+D.text+'” — '+D.ref+' (ESV)'); });
+  on('votdCopy', function(){ var D=P.d; if(D && D.text && typeof gpCopyText_==='function') gpCopyText_('“'+D.text+'” — '+D.ref+(D.tr ? ' ('+D.tr+')' : '')); });
   on('votdSend', function(){
     var v=((document.getElementById('votdIn')||{}).value||'').trim();
     if(!v){ showMsg(t('Write something first')); return; }
