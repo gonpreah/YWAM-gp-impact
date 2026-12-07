@@ -174,7 +174,7 @@ console.log('\n=== publishing ===');
 await page.click('#orPublish');
 await page.waitForFunction(() => document.querySelector('#orPubBar .orSt') && document.querySelector('#orPubBar .orSt').getAttribute('data-orst') === 'pub', null, { timeout: 8000 });
 ok('published: the bar says so and offers to take it down', !!(await page.$('#orUnpublish')) && !(await page.$('#orPublish')));
-ok('the team’s application has it', mem.candidates[0].portal.outreach && mem.candidates[0].portal.outreach.visits.length === sportsDays.length - 1);
+ok('the team’s application has it', mem.candidates[0].portal.outreach && mem.candidates[0].portal.outreach.visits.filter(v => !v.base).length === sportsDays.length - 1);
 await page.click('#orBack'); await page.waitForSelector('#orSched');
 ok('the list says Published', await page.$eval('[data-ortrip="ta_cand_1"] .orSt', e => e.getAttribute('data-orst')) === 'pub');
 /* the Teams Database card */
@@ -232,11 +232,11 @@ console.log('\n=== the team’s portal ===');
   const card = await txt(pp, '#main');
   ok('the team leader sees the published schedule in the app', /Base football field/.test(card) && /Bring a ball/.test(card), card.slice(0,300));
   if (process.env.OR_SHOTS) await pp.screenshot({ path: process.env.OR_SHOTS + '/portal.png', fullPage: true });
-  ok('… day by day', (await pp.$$('.toDay')).length === sportsDays.length - 1);
+  ok('… day by day', (await pp.$$('.toVisit:not(.base)')).length === sportsDays.length - 1 && (await pp.$$('.toVisit.base')).length > 0);
   ok('… and never a contact', !/012 345 678/.test(await pp.content()));
   const [dl] = await Promise.all([pp.waitForEvent('download'), pp.click('#toIcs')]);
   const ics = fs.readFileSync(await dl.path(), 'utf8');
-  ok('“Add to my calendar” gives a calendar file with each visit', /BEGIN:VCALENDAR/.test(ics) && (ics.match(/BEGIN:VEVENT/g) || []).length === sportsDays.length - 1 && /TZID=Asia\/Phnom_Penh/.test(ics), ics.slice(0, 200));
+  ok('“Add to my calendar” gives a calendar file with each visit', /BEGIN:VCALENDAR/.test(ics) && (ics.match(/SUMMARY:.*Sports/g) || []).length === sportsDays.length - 1 && /SUMMARY:.*Lunch/.test(ics) && /TZID=Asia\/Phnom_Penh/.test(ics), ics.slice(0, 200));
   await pctx.close();
 }
 
@@ -345,6 +345,33 @@ if (one) {
   const A = JSON.parse(after), B = JSON.parse(before);
   ok('holding a visit and dragging it moves it to that day, two hours later', A.date === await target.getAttribute('data-orcol') && (Number(A.from.slice(0, 2)) - Number(B.from.slice(0, 2))) === 2, before + ' → ' + after);
 } else ok('a one-off visit to drag', false);
+await ctx.close();
+
+console.log('\n=== every week at the base, already on each team’s schedule (Dec 2026) ===');
+({ ctx, page } = await open('sok'));
+await page.evaluate((w) => { S.view = 'ministry'; S.mmBrowseDept = 'Community Service'; S.mmBrowseMinistry = 'Outreach Teams'; S.mmTab = 'orsched'; S.or = { trip: 'ta_cand_1', wk: w }; render(); }, FROM);
+await page.waitForSelector('#orWeek', { timeout: 8000 });
+if (process.env.OR_SHOTS) { await page.$eval('#orWeek', e => e.scrollIntoView()); await page.screenshot({ path: process.env.OR_SHOTS + '/base.png' }); }
+ok('the team’s week has breakfast, chores and lunch greyed on its weekdays', !!(await page.$('[data-orcol="' + TUE + '"] [data-orbase="rb_break"]')) && !!(await page.$('[data-orcol="' + TUE + '"] [data-orbase="rb_lunch"]')) &&
+  !(await page.$('[data-orcol="' + TUE + '"] [data-orbase="rb_worship"]')) && !!(await page.$('[data-orcol="' + FROM + '"] [data-orbase="rb_worship"]')));
+ok('… Thursday: Community Night and the late dinner', !!(await page.$('[data-orcol="' + THU + '"] [data-orbase="rb_cn"]')) && !!(await page.$('[data-orcol="' + THU + '"] [data-orbase="rb_dinnerthu"]')));
+await page.click('[data-orlook="list"]'); await page.waitForSelector('#orAgenda');
+ok('the list shows the day’s base times on one quiet line', /Breakfast/.test(await txt(page, '[data-orrhyday="' + TUE + '"]')) && /Lunch/.test(await txt(page, '[data-orrhyday="' + TUE + '"]')));
+await page.click('[data-oradd="' + TUE + '"]'); await page.waitForSelector('#orForm');
+await page.fill('#orfFrom', '12:00'); await page.dispatchEvent('#orfFrom', 'change'); await page.fill('#orfTo', '13:00'); await page.dispatchEvent('#orfTo', 'change'); await page.waitForTimeout(200);
+ok('a visit over lunch says so', /Lunch/.test(await txt(page, '#orRhyWarn')));
+await page.fill('#orfFrom', '14:00'); await page.dispatchEvent('#orfFrom', 'change'); await page.fill('#orfTo', '15:00'); await page.dispatchEvent('#orfTo', 'change'); await page.waitForTimeout(200);
+ok('… and one in the afternoon doesn’t', (await txt(page, '#orRhyWarn').catch(() => '')) === '');
+await page.click('#orfCancel'); await page.click('#orBack'); await page.waitForSelector('#orRhythm');
+await page.click('#orRhythm summary');
+ok('the list of teams has the week at the base, in one place', /Breakfast/.test(await txt(page, '#orRhythm')) && /Community Night/.test(await txt(page, '#orRhythm')) && /Mon–Fri/.test(await txt(page, '#orRhythm')));
+await page.click('#orRhyEdit'); await page.waitForSelector('#orRhyForm');
+const iLunch = await page.$$eval('[data-orrhyf$="|name"]', ins => ins.findIndex(x => x.value === 'Lunch'));
+await page.fill('[data-orrhyf="' + iLunch + '|from"]', '12:00'); await page.dispatchEvent('[data-orrhyf="' + iLunch + '|from"]', 'change');
+await page.fill('[data-orrhyf="' + iLunch + '|to"]', '13:00'); await page.dispatchEvent('[data-orrhyf="' + iLunch + '|to"]', 'change');
+await page.click('#orRhySave'); await page.waitForSelector('#orRhythm[open]', { timeout: 8000 });
+ok('changing lunch to 12:00 is saved for every team', /12:00/.test(await txt(page, '[data-orrhy="rb_lunch"]')) && mem['outreach:siemreap'].rhythm.find(x => x.id === 'rb_lunch').from === '12:00');
+ok('… and the published schedule follows', mem.candidates[0].portal.outreach.visits.some(v => v.base && v.ministry === 'Lunch' && v.from === '12:00'));
 await ctx.close();
 
 console.log('\n=== the list of ministries: base, outside, our own (Dec 2026) ===');
