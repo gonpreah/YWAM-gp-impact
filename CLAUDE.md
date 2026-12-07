@@ -1161,7 +1161,19 @@ schedules move into the app (nothing is written to Google).
   with another team there, not then. All from `orDayOcc_(date)` (every team's visits, drafts included, kept on the board's data) and
   `orCellIssues_`; a team's row in the list shows ⚠️ n (`.orWarn`, `orTripIssueCount_`), and the visit picker says who else is there
   (`[data-oralso]`). Nothing new is stored.
-- tests/test-outreach.mjs (server), tests/test-outreach-ui.mjs (`OR_SHOTS=<folder>` saves pictures). Khmer §175, §199. sw.js SHELL v42.
+- **🔁 Every week at the base** (Dec 2026, Andrew: "there are things that are never changing … when you make the schedule, just have
+  these already input"): `rhythm` on `outreach:<campus>` = [{id, name, icon, days, from, to}]; until first saved `OR_RHYTHM_DEFAULT`
+  (Siem Reap; Poipet none) — breakfast 7:30–8 and morning chores 8–8:30 Mon–Fri, base worship Mon 8:30–9:30, base intercession Wed
+  8:30–9:30, lunch 12:30–1:30 Mon–Fri, Community Night Thu 6:15–7:30, dinner 6:30–7:30 Sun–Wed and Fri, 7:30–8:30 Thu, Monday night
+  worship 7:30–8:30. Not the staff meeting (Tuesday); Thu and Fri mornings are free. `outreachSaveRhythm(user, pin, campus, list)`
+  (Outreach Teams and admins; `cleanOrRhythm_`, ≤30). On a team's week each is a grey block behind the visits (`.orBase`
+  `[data-orbase]`, no taps), in the List a quiet line a day (`[data-orrhyday]`); the visit form says what a visit runs into
+  (`#orRhyWarn`); the list of teams has the card, folded, with **Change these** (`#orRhythm`, `#orRhyEdit` → `#orRhyForm`,
+  `[data-orrhyf="i|name|from|to"]`, `[data-orrhyd]`, `#orRhyAdd`, `#orRhySave`). Once a team's schedule is published, its portal / GP app
+  copy carries each day of its stay's rhythm beside its visits (`orRhythmDays_` in `orSyncAll_`, `base: true`, `icon`; the team app
+  greys them, `.toVisit.base`; Add to my calendar includes them). Never on anyone's Calendar (`orGlance_` doesn't add them). A
+  change follows onto every published schedule; `outreachBoard` (for an editor) syncs too, so a schedule published before this gets it.
+- tests/test-outreach.mjs (server), tests/test-outreach-ui.mjs (`OR_SHOTS=<folder>` saves pictures). Khmer §175, §199, §200. sw.js SHELL v42.
 
 ## SR Hospitality — rooms, beds and bookings
 The Hospitality team's booking book (`S.view='hosp'`, `hospHtml` / `bindHosp` in
