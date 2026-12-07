@@ -187,7 +187,7 @@ ok('… and opens it', true);
 console.log('\n=== the ministries directory ===');
 await page.evaluate(() => { S.or.trip = ''; S.mmTab = 'ordir'; render(); });
 await page.waitForSelector('#orDir');
-ok('every ministry is listed by department, with its leader, place and contacts', /Vanna Sport/.test(await txt(page, '[data-ordir="Youth Education|Sports"]')) && /Base football field/.test(await txt(page, '[data-ordir="Youth Education|Sports"]')) &&
+ok('the ministries are listed, base and outside, each with its leader, place and contacts', /Vanna Sport/.test(await txt(page, '[data-ordir="Youth Education|Sports"]')) && /Base football field/.test(await txt(page, '[data-ordir="Youth Education|Sports"]')) &&
   !!(await page.$('[data-ordir="Youth Education|Sports"] a[href="tel:012345678"]')));
 ok('… with when it can host a team', /Tue, Thu/.test(await txt(page, '[data-ordir="Youth Education|Sports"]')));
 ok('… and what it does, from the ministry guide', !!(await page.$('[data-ordir="Youth Education|Sports"] .orDirFocus')));
@@ -345,6 +345,79 @@ if (one) {
   const A = JSON.parse(after), B = JSON.parse(before);
   ok('holding a visit and dragging it moves it to that day, two hours later', A.date === await target.getAttribute('data-orcol') && (Number(A.from.slice(0, 2)) - Number(B.from.slice(0, 2))) === 2, before + ' → ' + after);
 } else ok('a one-off visit to drag', false);
+await ctx.close();
+
+console.log('\n=== the list of ministries: base, outside, our own (Dec 2026) ===');
+({ ctx, page } = await open('sok'));
+await page.evaluate(() => { S.view = 'ministry'; S.mmBrowseDept = 'Community Service'; S.mmBrowseMinistry = 'Outreach Teams'; S.mmTab = 'ordir'; S.or = {}; render(); });
+await page.waitForSelector('#orDir .orDirCard', { timeout: 8000 });
+const groupsOf = () => page.$$eval('#orDir .orDirDept', ss => ss.map(x => x.getAttribute('data-ordirdept') + ':' + [...x.querySelectorAll('.orDirCard .orDirTop b')].map(b => b.textContent.replace(/^\S+\s/, '')).join('/')));
+let G = await groupsOf();
+ok('the directory is the ministries teams go to — Base, then Outside — not the whole base', G[0] === 'base:Evangelism/Sports/Media/YDC/Cafe/Hospitality/Kitchen' && G[1] === 'outside:LTN/Ponlork Hope School/Sry Noi', G.join(' | '));
+ok('… no Worship, no Finances, no schools of the base', !/Worship|Finances|GPDTS/.test(await txt(page, '#orDir')));
+await page.fill('#orAddName_outside', 'Angkor Kids Home'); await page.dispatchEvent('#orAddName_outside', 'input');
+await page.click('[data-oraddmin="outside"]');
+await page.waitForFunction(() => [...document.querySelectorAll('#orDir [data-ordirdept="outside"] .orDirCard b')].some(b => /Angkor Kids Home/.test(b.textContent)), null, { timeout: 8000 });
+const ownKey = await page.evaluate(() => S.or.data.list.find(x => x.name === 'Angkor Kids Home').key);
+ok('a ministry of our own is added to Outside ministries', /^c\|om/.test(ownKey) && !(await page.inputValue('#orAddName_outside')));
+await page.click('[data-ordiredit="' + ownKey + '"]'); await page.waitForSelector('#ordName');
+await page.fill('#ordName', 'Angkor Kids'); await page.fill('#ordLoc', 'Road 6');
+await page.click('#ordSave'); await page.waitForFunction(() => !document.getElementById('orDirForm'), null, { timeout: 8000 });
+await page.waitForTimeout(300);
+ok('… renamed with its place, in the same card', /Angkor Kids/.test(await txt(page, '[data-ordir="' + ownKey + '"]')) && /Road 6/.test(await txt(page, '[data-ordir="' + ownKey + '"]')) && !/Angkor Kids Home/.test(await txt(page, '#orDir')));
+await page.click('[data-ordiredit="Skills Training|Hospitality"]'); await page.waitForSelector('#ordOff');
+await page.click('#ordOff');
+await page.waitForFunction(() => !document.querySelector('[data-ordir="Skills Training|Hospitality"]'), null, { timeout: 8000 });
+ok('taking one off the list moves it to “Taken off the list”, with Put it back', !!(await page.$('#orDirOff [data-oron="Skills Training|Hospitality"]')));
+await page.click('#orDirOff summary'); await page.click('[data-oron="Skills Training|Hospitality"]');
+await page.waitForSelector('[data-ordir="Skills Training|Hospitality"]', { timeout: 8000 });
+ok('… and it comes back', !(await page.$('#orDirOff')));
+await page.evaluate(() => { S.mmTab = 'orsched'; S.or.trip = 'ta_cand_1'; S.or.look = 'list'; render(); });
+await page.waitForSelector('#orAgenda', { timeout: 8000 });
+await page.click('[data-oradd="' + TUE + '"]'); await page.waitForSelector('#orPick');
+ok('the visit picker offers the list, our own included', !!(await page.$('[data-orfmin="' + ownKey + '"]')) && !(await page.$('[data-orfmin="Youth Education|Worship"]')) && /Outside ministries/.test(await txt(page, '[data-orfmin="' + ownKey + '"]')));
+await ctx.close();
+
+console.log('\n=== 🗓️ Plan all teams: overlaps, overbooking, who is free ===');
+const WED = plus(FROM, 2);
+mem.teamTrips.push({ id: 'ta_b', campus: 'siemreap', name: 'Nelson DTS', org: 'YWAM Nelson', country: 'New Zealand', from: FROM, to: plus(FROM, 6), size: 6, status: 'active', metrics: {}, reached: {} },
+  { id: 'ta_c', campus: 'siemreap', name: 'Dalat Team', org: 'YWAM Dalat', country: 'Vietnam', from: FROM, to: plus(FROM, 5), size: 4, status: 'active', metrics: {}, reached: {} });
+const sch = mem['outreach:siemreap'].scheds;
+sch.ta_b = { items: [{ id: 'ov_b1', min: 'Youth Education|Sports', date: TUE, from: '15:00', to: '17:00', freq: 'none', days: [], until: '', skip: [], people: 0, note: '' },
+  { id: 'ov_b2', min: 'Youth Education|YDC', date: WED, from: '09:00', to: '11:00', freq: 'none', days: [], until: '', skip: [], people: 0, note: '' }], note: '', pub: null, changed: false };
+sch.ta_c = { items: [{ id: 'ov_c1', min: 'Youth Education|YDC', date: WED, from: '10:00', to: '12:00', freq: 'none', days: [], until: '', skip: [], people: 0, note: '' }], note: '', pub: null, changed: false };
+({ ctx, page } = await open('sok'));
+await page.evaluate(() => { S.view = 'ministry'; S.mmBrowseDept = 'Community Service'; S.mmBrowseMinistry = 'Outreach Teams'; S.mmTab = 'orsched'; S.or = {}; render(); });
+await page.waitForSelector('#orSched .orTrip', { timeout: 8000 });
+ok('a team whose days clash shows a warning in the list', !!(await page.$('[data-ortrip="ta_b"] .orWarn')) && !!(await page.$('[data-ortrip="ta_c"] .orWarn')));
+await page.evaluate((w) => { S.or.pwk = w; }, FROM);
+await page.click('[data-orview="plan"]'); await page.waitForSelector('#orBoard');
+if (process.env.OR_SHOTS) await page.screenshot({ path: process.env.OR_SHOTS + '/plan.png', fullPage: true });
+ok('the week lists every team here, each in its colour', (await page.$$('#orPlTeams .orTeamChip')).length === 3 && /Harbour Church/.test(await txt(page, '#orPlTeams')));
+const cellCls = (k, d) => page.$eval('[data-orcell="' + k + '|' + d + '"]', b => b.closest('td').className);
+ok('Sports on Tuesday is over its places (Harbour 8 + Nelson 6, room for 10)', /\bover\b/.test(await cellCls('Youth Education|Sports', TUE)) && /Harbour Church/.test(await txt(page, '[data-orcell="Youth Education|Sports|' + TUE + '"]')) && /Nelson DTS/.test(await txt(page, '[data-orcell="Youth Education|Sports|' + TUE + '"]')));
+ok('YDC on Wednesday has two teams at once (no limit set)', /\bclash\b/.test(await cellCls('Youth Education|YDC', WED)));
+ok('Sports on Monday: it doesn’t host that day', /\bnotday\b/.test(await cellCls('Youth Education|Sports', FROM)));
+ok('the things to look at are listed on top', (await page.$$('#orPlIssues .orIssue.over')).length >= 1 && (await page.$$('#orPlIssues .orIssue.clash')).length >= 1 && /room for 10/.test(await txt(page, '#orPlIssues')), await txt(page, '#orPlIssues'));
+await page.click('[data-orcell="Youth Education|Sports|' + TUE + '"]'); await page.waitForSelector('#orCellSheet');
+ok('a tap on a day shows who is booked, when it hosts, and the teams here to book', (await page.$$('#orCellSheet [data-orplgo]')).length >= 2 && /Hosts teams/.test(await txt(page, '#orCellSheet')) && (await page.$$('#orCellSheet [data-orplbook]')).length === 3);
+await page.click('[data-orplbook="ta_c"]'); await page.waitForSelector('#orForm', { timeout: 8000 });
+ok('“Book a team here” opens that team’s new visit at that ministry, day and time', await page.evaluate(() => S.or.trip) === 'ta_c' && await page.inputValue('#orfDate') === TUE && await page.inputValue('#orfFrom') === '15:00' &&
+  await page.$eval('[data-orfmin="Youth Education|Sports"]', b => b.getAttribute('aria-pressed')) === 'true');
+ok('… and the picker says who else is there', /Also there:.*(Harbour Church|Nelson DTS)/.test(await txt(page, '[data-oralso="Youth Education|Sports"]')));
+await page.click('#orfCancel'); await page.waitForTimeout(200);
+ok('the way back says where it goes', /Plan all teams/.test(await txt(page, '#orBack')));
+await page.click('#orBack'); await page.waitForSelector('#orBoard');
+await page.click('[data-orfrday="' + TUE + '"]'); await page.waitForSelector('#orFrList');
+await page.fill('#orFrFrom', '15:00'); await page.dispatchEvent('#orFrFrom', 'change'); await page.fill('#orFrTo', '17:00'); await page.dispatchEvent('#orFrTo', 'change'); await page.waitForTimeout(200);
+ok('Who’s free? Tuesday 3–5: Sports is not (full), Evangelism is', !!(await page.$('.orFrNo [data-orfr="Youth Education|Sports"]')) && !(await page.$('.orFrNo [data-orfr="Leadership Development|Evangelism"]')) && !!(await page.$('#orFrList [data-orfr="Leadership Development|Evangelism"]')));
+await page.click('#orPlIssues .orIssue.clash'); await page.waitForSelector('#orForm', { timeout: 8000 });
+ok('a thing to look at opens that visit', /YDC/.test(await txt(page, '#orForm [aria-pressed="true"]')));
+await ctx.close();
+({ ctx, page } = await open('sok', { small: true }));
+await page.evaluate((w) => { S.view = 'ministry'; S.mmBrowseDept = 'Community Service'; S.mmBrowseMinistry = 'Outreach Teams'; S.mmTab = 'orsched'; S.or = { view: 'plan', pwk: w }; render(); }, FROM);
+await page.waitForSelector('#orBoard', { timeout: 8000 });
+ok('the planner fits a 320px phone (the board scrolls sideways in its own box)', await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth + 1) && await page.$eval('.orBoardWrap', e => e.scrollWidth > e.clientWidth));
 await ctx.close();
 
 console.log('\n=== Khmer, and a 320px phone ===');

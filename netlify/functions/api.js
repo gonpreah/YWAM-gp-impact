@@ -9456,14 +9456,54 @@ async function deleteTeamTrip(username, pin, id) {
    application as cand.portal.outreach (orSyncCand_), as SR Hospitality's rooms are.
    Who: reading — staff of the campus (admins any campus); writing — Outreach Teams (canLogFor_) and admins. A ministry's
    own people see the published visits booked with it on their Calendar (the boot's `outreach`, orGlance_). Contacts and
-   the working schedules never leave staff. */
+   the working schedules never leave staff.
+   The ministries teams go to are Outreach Teams' own list (Dec 2026, Andrew, after the leadership meeting: "Don't use the
+   ministries from our base … our base ministries will be evangelism, sports, media, YDC, cafe, hospitality, kitchen … the
+   outside ministries like LTN … the Ponlork Hope School … also can add in custom ministries"): `list` = [{key, name,
+   group:'base'|'outside', off}] — until it is first saved, OR_LIST_DEFAULT. A base ministry keeps its taxonomy key (so its
+   leaders see the visits on their Calendar and its directory card stays where it was); one added by hand is 'c|om…'.
+   Taking one off the list only hides it (off) — its name stays for the visits already booked with it. */
 const OR_MAX = { mins: 120, contacts: 8, slots: 14, closed: 30, items: 150, skip: 60, scheds: 600 };
+const OR_GROUPS = ['base', 'outside'];
+const OR_LIST_DEFAULT = [
+  { key: 'Leadership Development|Evangelism', name: 'Evangelism', group: 'base' },
+  { key: 'Youth Education|Sports', name: 'Sports', group: 'base' },
+  { key: 'Youth Education|GP Media', name: 'Media', group: 'base' },
+  { key: 'Youth Education|YDC', name: 'YDC', group: 'base' },
+  { key: 'Community Service|Cafe', name: 'Cafe', group: 'base' },
+  { key: 'Skills Training|Hospitality', name: 'Hospitality', group: 'base' },
+  { key: 'Skills Training|Culinary', name: 'Kitchen', group: 'base' },
+  { key: 'Community Service|LTN', name: 'LTN', group: 'outside', campus: 'siemreap' },
+  { key: 'Community Service|Ponlork School', name: 'Ponlork Hope School', group: 'outside', campus: 'siemreap' },
+  { key: 'Community Service|Sry Noi', name: 'Sry Noi', group: 'outside', campus: 'siemreap' }
+];
+function orListDefault_(campus) {
+  return OR_LIST_DEFAULT.filter(function (x) { return !x.campus || x.campus === campus; }).map(function (x) { return { key: x.key, name: x.name, group: x.group, off: false }; });
+}
+function orList_(doc, campus) { return Array.isArray(doc.list) ? doc.list : orListDefault_(campus); }
+function orNames_(list) { const n = {}; (list || []).forEach(function (x) { n[x.key] = x.name; }); return n; }
+/* the list as sent: names, groups, order; a new one (no key) gets 'c|om…'; anything the old list had that the new one
+   leaves out is kept, switched off — a name a booked visit still needs is never lost */
+function cleanOrList_(arr, old) {
+  const out = [], seen = {};
+  (Array.isArray(arr) ? arr : []).forEach(function (x) {
+    x = x && typeof x === 'object' ? x : {};
+    const name = orTxt_(x.name, 60); if (!name) return;
+    let key = x.key ? orMinKey_(x.key) : 'c|' + orId_('om');
+    if (!key || seen[key]) return;
+    seen[key] = 1;
+    out.push({ key: key, name: name, group: OR_GROUPS.indexOf(x.group) > -1 ? x.group : 'base', off: !!x.off });
+  });
+  (old || []).forEach(function (x) { if (x && x.key && !seen[x.key]) { seen[x.key] = 1; out.push({ key: x.key, name: x.name, group: x.group, off: true }); } });
+  return out.slice(0, OR_MAX.mins);
+}
 const OR_FREQS = ['none', 'daily', 'weekly'];
 function orKey_(campus) { return 'outreach:' + campus; }
 function orDoc_(d) {
   d = d && typeof d === 'object' ? d : {};
   return { mins: d.mins && typeof d.mins === 'object' && !Array.isArray(d.mins) ? d.mins : {},
-    scheds: d.scheds && typeof d.scheds === 'object' && !Array.isArray(d.scheds) ? d.scheds : {} };
+    scheds: d.scheds && typeof d.scheds === 'object' && !Array.isArray(d.scheds) ? d.scheds : {},
+    list: Array.isArray(d.list) ? d.list : null };
 }
 function orTime_(v) { const m = /^(\d{2}):(\d{2})$/.exec(String(v || '')); return m && Number(m[1]) < 24 && Number(m[2]) < 60 ? m[0] : ''; }
 function orMinKey_(k) {
@@ -9530,13 +9570,14 @@ function orOccur_(it, from, to) {
   }
   return out;
 }
-/* every day of a list of visits, with the ministry's place: what the team and the Calendar read */
-function orExpand_(items, mins, from, to) {
+/* every day of a list of visits, with the ministry's name and place: what the team and the Calendar read */
+function orExpand_(items, mins, from, to, names) {
   const out = [];
   (items || []).forEach(function (it) {
-    const p = it.min.split('|'), m = mins[it.min] || {};
+    const p = it.min.split('|'), m = mins[it.min] || {}, own = p[0] === 'c';
     orOccur_(it, from || '0000-00-00', to || '9999-12-31').forEach(function (d) {
-      out.push({ id: it.id, date: d, from: it.from, to: it.to, dept: p[0], ministry: p[1], location: m.location || '', note: it.note || '', people: it.people || 0, repeats: it.freq !== 'none' });
+      out.push({ id: it.id, key: it.min, date: d, from: it.from, to: it.to, dept: own ? '' : p[0], ministry: (names && names[it.min]) || (own ? '' : p[1]),
+        location: m.location || '', note: it.note || '', people: it.people || 0, repeats: it.freq !== 'none' });
     });
   });
   return out.sort(function (a, b) { return a.date < b.date ? -1 : a.date > b.date ? 1 : a.from < b.from ? -1 : a.from > b.from ? 1 : 0; });
@@ -9564,7 +9605,7 @@ async function orTrips_(campus) {
 async function orBoardOut_(a) {
   const d = orDoc_(await readJSON(orKey_(a.campus), {})), sc = {};
   Object.keys(d.scheds).forEach(function (k) { sc[k] = orSchedOut_(d.scheds[k]); });
-  return { ok: true, campus: a.campus, canEdit: a.canEdit, mins: d.mins, scheds: sc, trips: await orTrips_(a.campus) };
+  return { ok: true, campus: a.campus, canEdit: a.canEdit, list: orList_(d, a.campus), mins: d.mins, scheds: sc, trips: await orTrips_(a.campus) };
 }
 async function outreachBoard(username, pin, campus) {
   const a = await orAuth_(username, pin, campus);
@@ -9589,6 +9630,23 @@ async function outreachSaveMin(username, pin, campus, key, rec) {
   });
   if (!res || !res.ok) return res || { ok: false };
   try { await orSyncAll_(a.campus); } catch (e) { console.error('outreach: sync', e); }   // a new place shows on the teams' published schedules
+  return orBoardOut_(a);
+}
+/* the list of ministries teams go to: names, Base or Outside, the order, off (taken off the list) — Outreach Teams and admins */
+async function outreachSaveList(username, pin, campus, list) {
+  const a = await orAuth_(username, pin, campus);
+  if (!a) return { ok: false };
+  if (a.err || !a.canEdit) return { ok: false, err: 'not_authorized' };
+  if (!Array.isArray(list)) return { ok: false, err: 'bad_list' };
+  const res = await mutateKey_(orKey_(a.campus), {}, function (d) {
+    const doc = orDoc_(d); d.mins = doc.mins; d.scheds = doc.scheds;
+    const next = cleanOrList_(list, orList_(doc, a.campus));
+    if (!next.filter(function (x) { return !x.off; }).length) return { abort: true, ok: false, err: 'empty_list' };
+    d.list = next; d.listAt = new Date().toISOString(); d.listBy = a.s.id;
+    return { ok: true };
+  });
+  if (!res || !res.ok) return res || { ok: false };
+  try { await orSyncAll_(a.campus); } catch (e) { console.error('outreach: sync', e); }   // a new name shows on the teams' schedules
   return orBoardOut_(a);
 }
 /* action: 'save' (the working copy), 'publish' (the team sees it from now), 'unpublish' (taken off the team's portal) */
@@ -9628,7 +9686,7 @@ async function outreachSaveSched(username, pin, campus, tripId, data, action) {
 }
 /* the team's portal: each team application with a published schedule carries it (cand.portal.outreach), else null */
 async function orSyncAll_(campus) {
-  const d = orDoc_(await readJSON(orKey_(campus), {}));
+  const d = orDoc_(await readJSON(orKey_(campus), {})), names = orNames_(orList_(d, campus));
   const trips = (await getTeamTrips_()).filter(function (t) { return t && t.campus === campus && t.candidateId; });
   if (!trips.length) return;
   const rows = await getCandidates_();
@@ -9637,7 +9695,7 @@ async function orSyncAll_(campus) {
     const c = rows.find(function (r) { return r && r.id === t.candidateId; });
     if (!c) return;
     const sc = d.scheds[t.id], pub = sc && sc.pub;
-    const want = pub ? { at: pub.at, note: pub.note || '', visits: orExpand_(pub.items, d.mins) } : null;
+    const want = pub ? { at: pub.at, note: pub.note || '', visits: orExpand_(pub.items, d.mins, '', '', names) } : null;
     const have = (c.portal && c.portal.outreach) || null;
     if (JSON.stringify(want) === JSON.stringify(have)) return;
     c.portal = c.portal || {}; c.portal.outreach = want; changed = true;
@@ -9649,6 +9707,7 @@ async function orTellLeaders_(campus, trip, items, by) {
   const keys = []; items.forEach(function (x) { if (keys.indexOf(x.min) < 0) keys.push(x.min); });
   const staff = (await getStaff_()).filter(function (r) { return r && r.active && !isApplicant_(r) && r.campus === campus && r.id !== by; });
   for (const k of keys) {
+    if (k.indexOf('c|') === 0) continue;   // a ministry added by hand has no leaders in the app
     const p = k.split('|'), first = items.filter(function (x) { return x.min === k; }).map(function (x) { return x.date; }).sort()[0] || '';
     for (const r of staff) if (isLeaderOf_(r, p[0], p[1])) await pushNow_(r.id, 'orVisit', { team: trip.name || '', ministry: p[1], date: first }, 'teams.html?view=calendar');
   }
@@ -9662,11 +9721,12 @@ async function orGlance_(s) {
   const canEdit = !!s.isAdmin || canLogFor_(s, s.campus, TEAM_DEPT, TEAM_MIN);
   if (!keys.length) return { canEdit: canEdit, visits: [] };
   const trips = {}; (await getTeamTrips_()).forEach(function (t) { if (t.campus === s.campus) trips[t.id] = t; });
-  const from = addDays_(baseToday_(), -7), to = addDays_(baseToday_(), 120), out = [];
+  const from = addDays_(baseToday_(), -7), to = addDays_(baseToday_(), 120), out = [], names = orNames_(orList_(d, s.campus));
   keys.forEach(function (k) {
     const t = trips[k]; if (!t || t.deleted || t.status === 'cancelled') return;
-    orExpand_(d.scheds[k].pub.items, d.mins, from, to).forEach(function (v) {
-      if (!canEdit && !(memberOf_(s, v.dept, v.ministry) || isLeaderOf_(s, v.dept, v.ministry) || (s.dept === LEADERSHIP_DEPT && s.ministry === v.dept))) return;
+    orExpand_(d.scheds[k].pub.items, d.mins, from, to, names).forEach(function (v) {
+      const kp = String(v.key).split('|');
+      if (!canEdit && (kp[0] === 'c' || !(memberOf_(s, kp[0], kp[1]) || isLeaderOf_(s, kp[0], kp[1]) || (s.dept === LEADERSHIP_DEPT && s.ministry === kp[0])))) return;
       out.push(Object.assign(v, { tripId: k, team: t.name || '', size: Number(t.size) || 0 }));
     });
   });
@@ -21349,6 +21409,7 @@ const HANDLERS = {
   portalStaffTeamQuick: function (a) { return portalStaffTeamQuick(a[0], a[1], a[2], a[3]); },
   outreachBoard: function (a) { return outreachBoard(a[0], a[1], a[2]); },
   outreachSaveMin: function (a) { return outreachSaveMin(a[0], a[1], a[2], a[3], a[4]); },
+  outreachSaveList: function (a) { return outreachSaveList(a[0], a[1], a[2], a[3]); },
   outreachSaveSched: function (a) { return outreachSaveSched(a[0], a[1], a[2], a[3], a[4], a[5]); },
   saveTeamTrip: function (a) { return saveTeamTrip(a[0], a[1], a[2]); },
   deleteTeamTrip: function (a) { return deleteTeamTrip(a[0], a[1], a[2]); },

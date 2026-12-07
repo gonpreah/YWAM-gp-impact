@@ -8875,3 +8875,57 @@ A team's portal has no tabs now; the two links to send the team sit together und
 - Open our team’s GP app → បើកកម្មវិធី GP របស់ក្រុមយើង
 - Your numbers, the outreach schedule, chores and meals, Learn Khmer and the resources. Send your team the link below so each of them has it too. → លេខរបស់អ្នក កាលវិភាគផ្សព្វផ្សាយ ការងារផ្ទះ និងអាហារ រៀនភាសាខ្មែរ និងធនធាន។ ផ្ញើតំណខាងក្រោមទៅក្រុមរបស់អ្នក ដើម្បីឲ្យម្នាក់ៗមានវាផងដែរ។
 - Enter them in the GP app → បញ្ចូលវានៅក្នុងកម្មវិធី GP
+
+## 199. Outreach Teams: its own list of ministries, and Plan all teams (teams/36-outreach.js, Dec 2026)
+
+The directory and the visit picker read Outreach Teams' own list (Base / Outside ministries); 🗓️ Plan all teams shows every team's visits in a week, ministry by ministry, with clashes and overbooking. The short legend words sit under a table and have little room.
+
+- A ministry → កិច្ចការបម្រើមួយ
+- Also there: → មាននៅទីនោះផងដែរ៖
+- Another base ministry… → កិច្ចការបម្រើមួយទៀតនៅមូលដ្ឋាន…
+- Another outside ministry… → កិច្ចការបម្រើមួយទៀតនៅខាងក្រៅ…
+- Back on the list → បានដាក់ក្នុងបញ្ជីវិញ
+- Base ministries → កិច្ចការបម្រើនៅមូលដ្ឋាន
+- Book a team here: → កក់ក្រុមមួយនៅទីនេះ៖
+- Booked on a day or at a time it doesn’t host teams. → បានកក់នៅថ្ងៃ ឬម៉ោងដែលវាមិនទទួលក្រុម។
+- Clashes or overbooking on its days → មានការជាន់គ្នា ឬកក់លើសនៅថ្ងៃរបស់វា
+- Each team → ក្រុមនីមួយៗ
+- Every team’s visits in one week, ministry by ministry: who is where, what clashes or is over its places, and who is free. → ការទៅសួរសុខទុក្ខរបស់ក្រុមទាំងអស់ក្នុងមួយសប្តាហ៍ តាមកិច្ចការបម្រើនីមួយៗ៖ អ្នកណានៅឯណា អ្វីជាន់គ្នា ឬលើសកន្លែង និងអ្នកណាទំនេរ។
+- Free and nobody booked: {n} → ទំនេរ ហើយគ្មាននរណាកក់៖ {n}
+- Has room, another team is there: {n} → មានកន្លែង ក្រុមមួយទៀតនៅទីនោះ៖ {n}
+- Hosts teams → ទទួលក្រុម
+- Keep at least one ministry on the list. → ទុកកិច្ចការបម្រើយ៉ាងហោចណាស់មួយក្នុងបញ្ជី។
+- Ministries on our base that teams can join. → កិច្ចការបម្រើនៅមូលដ្ឋានរបស់យើងដែលក្រុមអាចចូលរួមបាន។
+- Ministries outside the base that teams serve with — LTN, Ponlork Hope School and others. → កិច្ចការបម្រើនៅខាងក្រៅមូលដ្ឋានដែលក្រុមបម្រើជាមួយ — LTN សាលាពន្លកក្តីសង្ឃឹម និងផ្សេងទៀត។
+- More people than it has places at that time. → មនុស្សច្រើនជាងកន្លែងដែលវាមាននៅម៉ោងនោះ។
+- More than one team at the same time — check with the ministry that it works. → មានក្រុមច្រើនជាងមួយនៅពេលតែមួយ — សូមពិនិត្យជាមួយកិច្ចការបម្រើថាវាអាចធ្វើបាន។
+- No clashes or overbooking this week. → គ្មានការជាន់គ្នា ឬកក់លើសនៅសប្តាហ៍នេះទេ។
+- No team is here that day. → គ្មានក្រុមណានៅទីនេះនៅថ្ងៃនោះទេ។
+- No teams here this week. → គ្មានក្រុមនៅទីនេះសប្តាហ៍នេះទេ។
+- Not then: {n} → មិនមែនពេលនោះទេ៖ {n}
+- Nothing booked → មិនទាន់មានការកក់
+- Nothing booked this week. → មិនមានការកក់សប្តាហ៍នេះទេ។
+- Outside ministries → កិច្ចការបម្រើនៅខាងក្រៅ
+- Plan all teams → រៀបចំក្រុមទាំងអស់
+- Put it back → ដាក់វាវិញ
+- Take it off the list → ដកវាចេញពីបញ្ជី
+- Take {name} off the list? Visits already booked with it stay, and you can put it back. → ដក {name} ចេញពីបញ្ជី? ការទៅដែលបានកក់ជាមួយវារួចហើយនៅដដែល ហើយអ្នកអាចដាក់វាវិញបាន។
+- Taken off the list → បានដកចេញពីបញ្ជី
+- That ministry is already on the list. → កិច្ចការបម្រើនោះមាននៅក្នុងបញ្ជីរួចហើយ។
+- The ministries teams serve with: on our base and outside it. Who leads each one, where it is, who to call and when it can host a team. For staff only — teams never see the contacts. → កិច្ចការបម្រើដែលក្រុមបម្រើជាមួយ៖ នៅមូលដ្ឋានរបស់យើង និងនៅខាងក្រៅ។ អ្នកណាដឹកនាំនីមួយៗ វានៅឯណា ត្រូវទូរសព្ទទៅអ្នកណា និងពេលណាវាអាចទទួលក្រុមបាន។ សម្រាប់បុគ្គលិកតែប៉ុណ្ណោះ — ក្រុមមិនដែលឃើញលេខទំនាក់ទំនងទេ។
+- Type the ministry’s name first. → សូមវាយឈ្មោះកិច្ចការបម្រើជាមុនសិន។
+- Who’s free? → អ្នកណាទំនេរ?
+- closed or not that day → បិទ ឬមិនមែនថ្ងៃនោះ
+- hosts teams that day → ទទួលក្រុមនៅថ្ងៃនោះ
+- it doesn’t host teams then → វាមិនទទួលក្រុមនៅពេលនោះទេ
+- more than one team at the same time → ក្រុមច្រើនជាងមួយនៅពេលតែមួយ
+- no schedule yet → មិនទាន់មានកាលវិភាគ
+- over its places or not hosting then → លើសកន្លែង ឬមិនទទួលនៅពេលនោះ
+- two teams at once → ក្រុមពីរក្នុងពេលតែមួយ
+- {name} is on the list → {name} មាននៅក្នុងបញ្ជីហើយ
+- {n} people, room for {cap} → {n} នាក់ មានកន្លែងសម្រាប់ {cap}
+- {n} things to look at this week → មាន {n} ចំណុចត្រូវពិនិត្យសប្តាហ៍នេះ
+- Media → ប្រព័ន្ធផ្សព្វផ្សាយ
+- Kitchen → ផ្ទះបាយ
+- Ponlork Hope School → សាលាពន្លកក្តីសង្ឃឹម
+- The ministries teams go to: who to call, where, when → កិច្ចការបម្រើដែលក្រុមទៅ៖ ទូរសព្ទទៅអ្នកណា នៅឯណា ពេលណា
