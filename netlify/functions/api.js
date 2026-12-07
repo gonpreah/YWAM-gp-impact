@@ -10325,13 +10325,27 @@ async function hospAuth_(username, pin) {
   if (!canHosp_(s)) return { out: { ok: false, err: 'not_authorized' } };
   return { s: s };
 }
+/* Staff away from the base now or in the next 60 days (Dec 2026, Andrew: "show who is currently not on base on leave … for the
+   hospitality team and the upcoming ones"): approved or noted leave of the campus's active staff — names, dates and the kind
+   (on break / serving off campus / away), never the reason or the cover; SR Hospitality plans beds with it. */
+const HOSP_AWAY_DAYS = 60;
+async function hospAway_(campus) {
+  const today = baseToday_(), until = addDays_(today, HOSP_AWAY_DAYS), staff = {};
+  (await getStaff_()).forEach(function (r) { if (r && r.active && !r.archived && !isApplicant_(r) && r.campus === campus) staff[r.id] = r; });
+  return (await getTrips_()).filter(function (t) {
+    return t && staff[t.staffId] && (t.status === 'approved' || t.status === 'noted') && t.to >= today && t.from <= until;
+  }).map(function (t) {
+    return { staffId: t.staffId, name: staff[t.staffId].name || '', from: t.from, to: t.to, type: leaveTypeOf_(t) };
+  }).sort(function (a, b) { return a.from < b.from ? -1 : a.from > b.from ? 1 : 0; });
+}
 async function getHospitality(username, pin) {
   const a = await hospAuth_(username, pin); if (a.out) return a.out;
   const campus = a.s.campus;
   await backfillTeamTrips_();
   const d = await getHosp_(campus);
   try { await syncTeamRooms_(campus, d.bookings); } catch (e) { console.error('rooms sync', e); }   // catches up teams booked before the step existed; writes only on a change
-  return { ok: true, campus: campus, buildings: d.buildings, rooms: d.rooms, bookings: d.bookings, requests: await hospRequests_(campus, d.bookings), changes: hospChangesOut_(d) };
+  return { ok: true, campus: campus, buildings: d.buildings, rooms: d.rooms, bookings: d.bookings, requests: await hospRequests_(campus, d.bookings), changes: hospChangesOut_(d),
+    away: await hospAway_(campus) };
 }
 /* One save for all three kinds — a building, a room (with its beds), a
    booking — so the page has one call to make and one answer to read. */

@@ -82,7 +82,11 @@ const s = await page.evaluate(() => ({
   text: document.body.innerText, year: (document.querySelector('#adminLeaveYear') || {}).value,
 }));
 ok('one campus at a time, opening on the admin’s own, with this year’s counts', JSON.stringify(s.chips) === JSON.stringify(['Poipet · 1', 'Siem Reap · 5*']) && s.year === String(Y), s.chips.join(' | '));
-ok('tiles: waiting, away right now, coming up, requests this year', JSON.stringify(s.tiles) === JSON.stringify(['Waiting for a yes=2', 'Away right now=1', 'Coming up=0', 'Requests in ' + Y + '=5']), s.tiles.join(' | '));
+ok('tiles: waiting, away right now, coming up (leave noted with no mentor counts — they are going), requests this year', JSON.stringify(s.tiles) === JSON.stringify(['Waiting for a yes=2', 'Away right now=1', 'Coming up=1', 'Requests in ' + Y + '=5']), s.tiles.join(' | '));
+const sec = await page.evaluate(() => { const ids = (h) => { const out = []; let el = document.getElementById(h); el = el && el.nextElementSibling; while (el && el.tagName !== 'H3') { if (el.getAttribute('data-adminleave')) out.push(el.getAttribute('data-adminleave') + ':' + ((el.querySelector('.leaveBack') || {}).textContent || '')); el = el.nextElementSibling; } return out; };
+  return { away: ids('adminLeaveAway'), soon: ids('adminLeaveSoon') }; });
+ok('“Off base now” lists who is away today, with the day they are back on base', sec.away.length === 1 && /^t_away:Back on base /.test(sec.away[0]), JSON.stringify(sec));
+ok('“Coming up” lists the leave still to come, with how many days until it starts', sec.soon.length === 1 && /^t_noted:In 30 days/.test(sec.soon[0]), JSON.stringify(sec));
 ok('the waiting ones carry Approve / Decline — the one pending on a mentor says so, the one with no mentor is noted', JSON.stringify(s.waiting) === JSON.stringify(['t_wait', 't_noted']) && /Waiting on Sina Sok/.test(s.text) && s.rows.includes('t_noted=Noted — no mentor'), s.rows.join(' | '));
 ok('a request shows its dates, work days, type, reason and cover', /5 work days/.test(s.text) && /Personal Time Off/.test(s.text) && /Family visit/.test(s.text) && /Cover: Sreilea/.test(s.text));
 ok('who is away now is listed, approved, with who decided', s.rows.includes('t_away=Approved') && /Decided by Sina Sok/.test(s.text));

@@ -459,5 +459,25 @@ console.log('=== a school is a group in SR Hospitality (Nov 2026) ===');
   ok('a student accepted after the booking: the request has 3, the booking 2 — Hospitality can see it is short', q.size === 3 && q.booked === 2 && q.applied === 0);
 }
 
+/* ---------- staff away: who is off base now and in the next 60 days (Dec 2026) ---------- */
+{
+  const dd = (n) => new Date(Date.now() + 7 * 3600e3 + n * 864e5).toISOString().slice(0, 10);
+  const tr = (o) => ({ id: o.id, staffId: o.staffId, from: o.from, to: o.to, days: 3, workDays: 3, type: o.type || 'personal', reason: 'Private reason', coverage: 'Someone', status: o.status, created: '' });
+  mem.trips = [
+    tr({ id: 'a_now', staffId: 'st_c', from: dd(-2), to: dd(3), status: 'approved' }),
+    tr({ id: 'a_soon', staffId: 'st_t', from: dd(10), to: dd(14), status: 'noted', type: 'outside' }),
+    tr({ id: 'a_far', staffId: 'st_ov', from: dd(90), to: dd(95), status: 'approved' }),
+    tr({ id: 'a_wait', staffId: 'st_m2', from: dd(5), to: dd(6), status: 'pending' }),
+    tr({ id: 'a_no', staffId: 'st_ld', from: dd(5), to: dd(6), status: 'declined' }),
+    tr({ id: 'a_done', staffId: 'st_ld', from: dd(-20), to: dd(-15), status: 'approved' }),
+    tr({ id: 'a_gone', staffId: 'st_off', from: dd(-1), to: dd(2), status: 'approved' }),
+    tr({ id: 'a_pp', staffId: 'st_pp', from: dd(-1), to: dd(2), status: 'approved' }),
+  ];
+  const h = await call('getHospitality', H);
+  const ids = (h.away || []).map(x => x.staffId);
+  ok('SR Hospitality is told who is off base now and in the next 60 days — approved or noted, its own campus, active staff', JSON.stringify(ids) === JSON.stringify(['st_c', 'st_t']), JSON.stringify(h.away));
+  ok('… with names, dates and the kind, never the reason or the cover', h.away[0].name === 'Cafe Kim' && h.away[0].to === dd(3) && h.away[1].type === 'outside' && !/Private reason|Someone/.test(JSON.stringify(h.away)));
+}
+
 console.log('\n' + pass + ' passed, ' + fail + ' failed');
 process.exit(fail ? 1 : 0);

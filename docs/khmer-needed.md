@@ -8946,3 +8946,16 @@ Meals, chores, base worship, intercession and Community Night, already on every 
 - Base worship → ការថ្វាយបង្គំនៅមូលដ្ឋាន
 - Base intercession → ការអធិស្ឋានអង្វរនៅមូលដ្ឋាន
 - Monday night worship → ការថ្វាយបង្គំយប់ថ្ងៃច័ន្ទ
+
+## 201. Who is off base: Admin → Leave and SR Hospitality's Overview (Dec 2026)
+
+Short headings and lines; the Hospitality team sees names, dates and the kind of leave only.
+
+- Off base now → នៅក្រៅមូលដ្ឋានឥឡូវនេះ
+- Everyone is on base. → គ្រប់គ្នានៅមូលដ្ឋាន។
+- Nobody is booked to be away. → គ្មាននរណាម្នាក់គ្រោងនឹងចាកចេញទេ។
+- Back on base {date} → ត្រឡប់មកមូលដ្ឋានវិញ {date}
+- In {n} days → ក្នុងរយៈពេល {n} ថ្ងៃទៀត
+- Staff away → បុគ្គលិកដែលមិននៅ
+- No staff are away in the next two months. → គ្មានបុគ្គលិកណាចាកចេញក្នុងរយៈពេលពីរខែខាងមុខទេ។
+- Back {date} → ត្រឡប់មកវិញ {date}

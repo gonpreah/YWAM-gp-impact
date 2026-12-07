@@ -748,6 +748,7 @@ function adminMentorsHtml_(){
    with no mentor has nobody else), what is coming up, this year's history,
    and each person's days used against the cap. Read from adminListTrips
    on first open. */
+function leaveAddDay_(iso){ var d=new Date(iso+'T00:00:00Z'); d.setUTCDate(d.getUTCDate()+1); return d.toISOString().slice(0,10); }
 function adminLeaveHtml_(){
   if(S.adminLeaveError) return '<div class="card"><p class="sub" style="margin:0 0 8px">⚠️ '+esc(t('Couldn’t load the leave requests.'))+'</p><p class="hint" style="margin:0 0 8px;overflow-wrap:anywhere">'+esc(S.adminLeaveError)+'</p><button class="btn ghost" id="adminLeaveRetry" style="margin-top:0">'+esc(t('Try again'))+'</button></div>';
   var L=S.adminLeave;
@@ -764,12 +765,16 @@ function adminLeaveHtml_(){
   var mine=L.trips.filter(function(tr){ return tr.campus===activeTab; });
   var inYear=mine.filter(function(tr){ return String(tr.from).slice(0,4)===String(year); });
   var waiting=mine.filter(function(tr){ return (tr.status==='pending'||tr.status==='noted') && tr.active; }).sort(function(a,b){ return a.from<b.from?-1:1; });
-  var upcoming=inYear.filter(function(tr){ return tr.status==='approved' && tr.to>=today; }).sort(function(a,b){ return a.from<b.from?-1:1; });
-  var away=upcoming.filter(function(tr){ return tr.from<=today; });
-  var past=inYear.filter(function(tr){ return !(tr.status==='approved' && tr.to>=today) && !((tr.status==='pending'||tr.status==='noted') && tr.active); }).sort(function(a,b){ return a.from<b.from?1:-1; });
+  /* off base: approved, or noted (no mentor to ask) — whatever year it started in (Dec 2026, Andrew: "show who is currently not on
+     base on leave … and the upcoming ones") */
+  var offOk=function(tr){ return tr.status==='approved' || tr.status==='noted'; };
+  var away=mine.filter(function(tr){ return offOk(tr) && tr.from<=today && tr.to>=today; }).sort(function(a,b){ return a.to<b.to?-1:1; });
+  var soon=mine.filter(function(tr){ return offOk(tr) && tr.from>today; }).sort(function(a,b){ return a.from<b.from?-1:1; });
+  var upcoming=away.concat(soon);
+  var past=inYear.filter(function(tr){ return !(offOk(tr) && tr.to>=today) && !((tr.status==='pending'||tr.status==='noted') && tr.active); }).sort(function(a,b){ return a.from<b.from?1:-1; });
   h+='<div class="mmGrid">'+[
       [t('Waiting for a yes'), waiting.length, waiting.length>0], [t('Away right now'), away.length, false],
-      [t('Coming up'), upcoming.length-away.length, false], [gpT('Requests in {year}',{year:year}), inYear.length, false]
+      [t('Coming up'), soon.length, false], [gpT('Requests in {year}',{year:year}), inYear.length, false]
     ].map(function(x){ return '<div class="mmTile'+(x[2]?' hot':'')+'"><div class="mmTileName">'+esc(x[0])+'</div><div class="mmTileNum">'+esc(String(x[1]))+'</div></div>'; }).join('')+'</div>';
   var statusChip=function(tr){
     var k=tr.status==='approved'?'active':tr.status==='declined'?'expired':(tr.status==='pending'||tr.status==='noted')?'due':'';
@@ -790,9 +795,13 @@ function adminLeaveHtml_(){
   h+='<h3>⏳ '+esc(t('Waiting for a yes'))+' <small>· '+waiting.length+'</small></h3>';
   if(!waiting.length) h+='<div class="card slim"><p class="sub" style="margin:0">'+esc(t('Nothing waiting.'))+'</p></div>';
   waiting.forEach(function(tr){ h+=row(tr, decide(tr)); });
-  h+='<h3>✈️ '+esc(t('Away now or coming up'))+' <small>· '+upcoming.length+'</small></h3>';
-  if(!upcoming.length) h+='<div class="card slim"><p class="sub" style="margin:0">'+esc(t('Nobody is away or booked to be.'))+'</p></div>';
-  upcoming.forEach(function(tr){ h+=row(tr); });
+  var back=function(tr){ return '<div class="hint leaveBack">'+esc(tr.from<=today ? gpT('Back on base {date}',{date:teamDate_(leaveAddDay_(tr.to))}) : gpT('In {n} days',{n:Math.round((Date.parse(tr.from+'T00:00:00Z')-Date.parse(today+'T00:00:00Z'))/864e5)}))+'</div>'; };
+  h+='<h3 id="adminLeaveAway">🧳 '+esc(t('Off base now'))+' <small>· '+away.length+'</small></h3>';
+  if(!away.length) h+='<div class="card slim"><p class="sub" style="margin:0">'+esc(t('Everyone is on base.'))+'</p></div>';
+  away.forEach(function(tr){ h+=row(tr, back(tr)); });
+  h+='<h3 id="adminLeaveSoon">📅 '+esc(t('Coming up'))+' <small>· '+soon.length+'</small></h3>';
+  if(!soon.length) h+='<div class="card slim"><p class="sub" style="margin:0">'+esc(t('Nobody is booked to be away.'))+'</p></div>';
+  soon.forEach(function(tr){ h+=row(tr, back(tr)); });
   // days used this year, per person on this campus
   var people={}; inYear.forEach(function(tr){ if(tr.status!=='declined') people[tr.staffId]=tr.name; });
   var ids=Object.keys(people).sort(function(a,b){ return people[a]<people[b]?-1:1; });
