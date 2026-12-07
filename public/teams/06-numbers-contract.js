@@ -887,7 +887,7 @@ var MM_TOOL_INFO={
   icfast:['🕊️','Plan the fast and its gatherings'], icreq:['🙏','Prayer needs sent to the team'], icdash:['📊','Wednesdays, hours and testimonies'],
   wsrota:['🗓️','Who plays and sings each service'], wsteam:['🎸','The musicians and what they play'], wssongs:['🎵','Our song list'], wsdash:['📊','Services, practice and training'],
   cnrota:['🌙','Kids ministry, welcome team, worship team, MC and speaker'],
-  orsched:['📅','Plan each team’s days with the ministries'], ordir:['📇','Who leads each ministry, where it is, who to call'],
+  orsched:['📅','Plan each team’s days with the ministries'], ordir:['📇','The ministries teams go to: who to call, where, when'],
   socials:['📲','Followers come in by themselves'], sched:['📅','This week’s schedule'], goHosp:['🛏️','Rooms, beds and bookings']
 };
 function mmLeads_(sel){ return sel.dept===BL_DEPT || canEditMetricsClient_(S.me.campus, sel.dept, sel.min); }

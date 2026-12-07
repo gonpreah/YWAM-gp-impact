@@ -169,5 +169,39 @@ ok('… and off the Calendar', b.outreach.visits.length === 0);
 r = await call('outreachSaveSched', ['sok', '1234', 'siemreap', trip.id, { items: [], note: '' }, 'save']);
 ok('an empty, unpublished schedule is gone', r.ok && !r.scheds[trip.id]);
 
+console.log('\n=== Outreach Teams’ own list of ministries: base, outside, added by hand (Dec 2026) ===');
+r = await call('outreachBoard', ['sok', '1234', 'siemreap']);
+const L0 = r.list || [];
+ok('until it is saved, the list is the base ministries and Siem Reap’s outside ones', L0.filter(x => x.group === 'base').map(x => x.name).join() === 'Evangelism,Sports,Media,YDC,Cafe,Hospitality,Kitchen' &&
+  L0.filter(x => x.group === 'outside').map(x => x.name).join() === 'LTN,Ponlork Hope School,Sry Noi', L0.map(x => x.name).join());
+ok('… a base ministry keeps its own key (Media is GP Media, Kitchen is Culinary)', L0.find(x => x.name === 'Media').key === 'Youth Education|GP Media' && L0.find(x => x.name === 'Kitchen').key === 'Skills Training|Culinary');
+r = await call('outreachBoard', ['bopha', '1234', 'poipet']);
+ok('Poipet starts with the base ministries only', r.ok && r.list.length === 7 && r.list.every(x => x.group === 'base'));
+r = await call('outreachSaveList', ['dara', '1234', 'siemreap', L0]);
+ok('the Cafe cannot change the list', r.ok === false && r.err === 'not_authorized');
+const L1 = L0.map(x => ({ ...x })).concat([{ key: '', name: '  Angkor Kids Home  ', group: 'outside' }, { key: '', name: '', group: 'base' }]);
+L1.find(x => x.name === 'Media').name = 'GP Media & Socials';
+L1.find(x => x.name === 'Hospitality').off = true;
+r = await call('outreachSaveList', ['sok', '1234', 'siemreap', L1.filter(x => x.name !== 'Sry Noi')]);
+const own = r.ok && r.list.find(x => x.name === 'Angkor Kids Home');
+ok('Outreach Teams adds its own, outside the base (a key of its own; no name, no ministry)', !!own && /^c\|om/.test(own.key) && own.group === 'outside' && !r.list.some(x => !x.name), JSON.stringify(r).slice(0, 300));
+ok('… renames one and takes one off — kept, switched off', r.list.find(x => x.key === 'Youth Education|GP Media').name === 'GP Media & Socials' && r.list.find(x => x.key === 'Skills Training|Hospitality').off === true);
+ok('… and one left out of the list it sent is kept, switched off (its name stays for visits booked with it)', r.list.find(x => x.key === 'Community Service|Sry Noi').off === true);
+r = await call('outreachSaveList', ['sok', '1234', 'siemreap', r.list.map(x => ({ ...x, off: true }))]);
+ok('the list can’t be left empty', r.ok === false && r.err === 'empty_list');
+r = await call('outreachSaveMin', ['sok', '1234', 'siemreap', own.key, { location: 'Road 6', contacts: [{ name: 'Srey', phone: '011 222 333' }] }]);
+ok('a ministry added by hand has a directory card like any other', r.ok && r.mins[own.key].location === 'Road 6');
+/* booked and published: the team sees its name; nobody's Calendar but Outreach Teams' has it */
+r = await call('outreachSaveSched', ['sok', '1234', 'siemreap', trip.id, { items: [{ min: own.key, date: FROM, from: '09:00', to: '11:00' }, { min: 'Youth Education|GP Media', date: FROM, from: '13:00', to: '14:00' }], note: '' }, 'publish']);
+const pv = mem.candidates[0].portal.outreach;
+ok('the team’s schedule names it as written, with no department', r.ok && pv.visits.some(v => v.ministry === 'Angkor Kids Home' && v.dept === '' && v.location === 'Road 6'), JSON.stringify(pv && pv.visits));
+ok('… and a renamed base ministry by its new name', pv.visits.some(v => v.ministry === 'GP Media & Socials'));
+b = await call('getMyBoot', ['sok', '1234']);
+ok('Outreach Teams’ Calendar has both', b.outreach.visits.length === 2 && b.outreach.visits.some(v => v.ministry === 'Angkor Kids Home'));
+b = await call('getMyBoot', ['vanna', '1234']);
+ok('Sports’ leader sees neither', b.outreach.visits.length === 0);
+r = await call('outreachSaveList', ['sok', '1234', 'siemreap', (await call('outreachBoard', ['sok', '1234', 'siemreap'])).list.map(x => x.key === own.key ? { ...x, name: 'Angkor Kids' } : x)]);
+ok('renaming it later renames it on the team’s published schedule too', mem.candidates[0].portal.outreach.visits.some(v => v.ministry === 'Angkor Kids'));
+
 console.log('\n' + pass + ' passed, ' + fail + ' failed');
 process.exit(fail ? 1 : 0);

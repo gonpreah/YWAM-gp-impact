@@ -5452,6 +5452,61 @@ html.iosApp header { background:linear-gradient(var(--chromeBand), var(--chromeB
 .orBlock span { display:block; color:var(--muted); font-size:10px; }
 .orBlock.rep { border-left-style:dashed; }
 .orBlock.dragging { z-index:5; box-shadow:0 6px 18px rgba(0,0,0,.25); opacity:.92; }
+/* Outreach: the ministries list (Base / Outside) and 🗓️ Plan all teams (Dec 2026) */
+.orViewSeg { margin:0 0 10px; }
+.orAddMin { display:flex; gap:6px; margin:6px 0 4px; }
+.orAddMin input { flex:1; min-width:0; }
+.orAddMin .btn { margin:0; flex:none; }
+.orOffRow { display:flex; justify-content:space-between; align-items:center; gap:8px; padding:6px 0; border-top:1px solid var(--line); }
+.orGroupPick { margin:4px 0 6px; }
+.orAlso { color:var(--ink); }
+.orWarn { flex:none; font-size:12px; font-weight:700; border-radius:999px; padding:3px 8px; background:var(--amber); color:var(--amberInk); margin-right:4px; }
+.orPlTeams { display:flex; flex-wrap:wrap; gap:6px; margin:0 0 10px; }
+.orTeamChip { display:flex; align-items:center; gap:7px; border:1px solid var(--border); border-left:5px solid var(--calc); border-radius:var(--rSm); background:var(--surface); color:var(--ink); padding:5px 9px; font:inherit; text-align:left; cursor:pointer; min-width:0; max-width:100%; }
+.orTeamChip i { display:none; }
+.orTeamChip b { display:block; font-size:13px; }
+.orTeamChip small { display:block; font-size:11px; color:var(--muted); }
+.orPlIssues { border-radius:var(--rSm); padding:8px 10px; margin:0 0 10px; font-size:13px; }
+.orPlIssues.ok { background:var(--goodSoft); color:var(--goodInk); }
+.orPlIssues.bad { background:var(--surface2); border:1px solid var(--amber); color:var(--ink); }
+.orIssue { display:flex; gap:6px; width:100%; text-align:left; border:0; border-top:1px solid var(--line); background:none; color:var(--ink); font:inherit; font-size:13px; padding:6px 0; cursor:pointer; }
+.orIssue:first-of-type { margin-top:6px; }
+.orBoardWrap { overflow-x:auto; -webkit-overflow-scrolling:touch; border:1px solid var(--border); border-radius:var(--rSm); margin:0 0 6px; touch-action:pan-x pan-y; }
+.orBoard { border-collapse:collapse; width:100%; min-width:640px; font-size:12px; table-layout:fixed; }
+.orBoard th, .orBoard td { border-bottom:1px solid var(--line); border-left:1px solid var(--line); vertical-align:top; padding:0; }
+.orBoard thead th { background:var(--surface2); color:var(--muted); font-weight:600; padding:4px 2px; text-align:center; font-size:11px; }
+.orBoard thead th b { display:block; font-size:14px; color:var(--ink); }
+.orBoard thead th small { display:block; font-size:10px; color:var(--muted); font-weight:400; }
+.orBoard thead th.today b { color:var(--accent); }
+.orBoard .orBoardMin { position:sticky; left:0; z-index:1; background:var(--surface); width:108px; text-align:left; padding:6px; font-size:12px; font-weight:600; color:var(--ink); border-left:0; }
+.orBoard thead .orBoardMin { background:var(--surface2); }
+.orBoardGroup th { position:sticky; left:0; background:var(--surface2); color:var(--muted); text-align:left; padding:5px 6px; font-size:11px; text-transform:uppercase; letter-spacing:.04em; }
+.orCell button { display:flex; flex-direction:column; gap:2px; width:100%; min-height:44px; border:0; background:none; padding:3px; font:inherit; color:var(--ink); cursor:pointer; text-align:left; }
+.orCell.can { background:var(--goodSoft); }
+.orCell.closed, .orCell.notday { background:repeating-linear-gradient(135deg, var(--bg) 0 5px, var(--line) 5px 6px); }
+.orCell.clash { background:var(--surface2); box-shadow:inset 0 0 0 2px var(--amber); }
+.orCell.over, .orCell.bad { background:var(--surface2); box-shadow:inset 0 0 0 2px var(--bad); }
+.orCell.on { outline:2px solid var(--accent); outline-offset:-2px; }
+.orBk { display:block; border-left:3px solid var(--calc); background:var(--surface); border-radius:4px; padding:1px 4px; font-size:11px; line-height:1.25; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+.orBk small { display:block; color:var(--muted); font-size:10px; }
+.orCellMark { font-size:12px; color:var(--muted); }
+.orCellMark.free { color:var(--goodInk); font-weight:700; }
+.orPlKey { margin:0 0 10px; }
+.orPlKey .k { display:inline-block; min-width:12px; height:12px; border-radius:3px; vertical-align:middle; font-size:10px; line-height:12px; text-align:center; }
+.orPlKey .k.can { background:var(--goodSoft); color:var(--goodInk); }
+.orPlKey .k.clash { box-shadow:inset 0 0 0 2px var(--amber); }
+.orPlKey .k.over { box-shadow:inset 0 0 0 2px var(--bad); }
+.orPlKey .k.closed { background:repeating-linear-gradient(135deg, var(--bg) 0 3px, var(--border) 3px 4px); box-shadow:inset 0 0 0 1px var(--line); }
+.orCellSheet { margin:0 0 12px; }
+.orCellTop { display:flex; justify-content:space-between; gap:8px; align-items:center; }
+.orCellBook { margin-top:8px; display:flex; flex-wrap:wrap; gap:6px; align-items:center; }
+.orTeamPick .calDot { background:var(--calc); }
+.orBad.clash { background:var(--surface2); border:1px solid var(--amber); }
+.orFreeBox { border-top:1px solid var(--line); padding-top:8px; margin-top:6px; }
+.orFrDays { margin:0 0 6px; }
+.orFrHead { font-weight:700; font-size:13px; margin:10px 0 4px; }
+.orFrRow { padding:5px 0; border-top:1px solid var(--line); font-size:13px; }
+.orFrNo summary { cursor:pointer; font-weight:700; font-size:13px; margin:10px 0 4px; color:var(--muted); }
 /* a team's view: our socials with a QR code each, and one made big to hold up (43-teamapp.js, socials.js) */
 .tSocGrid { display:grid; grid-template-columns:repeat(2, minmax(0,1fr)); gap:10px; margin-bottom:12px; }
 .tSoc { display:flex; flex-direction:column; gap:4px; margin:0; min-width:0; }

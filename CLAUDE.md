@@ -1135,7 +1135,33 @@ schedules move into the app (nothing is written to Google).
 - **The Calendar**: the boot's `outreach` (`orGlance_`: published visits, last week to 120 days ahead — Outreach Teams and admins every
   one; anyone else those booked with a ministry they are in, lead or direct) → `S.outreach` → `orCalEvents_` ("Team visits", lavender)
   in `calAllEvents_`. `outreach:poipet` / `outreach:siemreap` are in BOOT_KEYS.
-- tests/test-outreach.mjs (server), tests/test-outreach-ui.mjs (`OR_SHOTS=<folder>` saves pictures). Khmer §175. sw.js SHELL v42.
+- **Its own list of ministries** (Dec 2026, Andrew, after the leadership meeting: "Don't use the ministries from our base … our base
+  ministries will be evangelism, sports, media, YDC, cafe, hospitality, kitchen … the outside ministries like LTN … the Ponlork Hope
+  School … also can add in custom ministries"): `list` on `outreach:<campus>` = [{key, name, group 'base' | 'outside', off}]; until
+  first saved, `OR_LIST_DEFAULT` (Evangelism, Sports, Media, YDC, Cafe, Hospitality, Kitchen; Siem Reap adds LTN, Ponlork Hope School,
+  Sry Noi). A base ministry keeps its taxonomy key (`Youth Education|GP Media` reads "Media", `Skills Training|Culinary` "Kitchen"), so
+  its people still see the visits on their Calendar and its directory card is where it was; one added by hand is `c|om…` (no
+  leaders, no Calendar but Outreach Teams'). `outreachSaveList(user, pin, campus, list)` (`cleanOrList_`: a name each, ≤120; an
+  entry the page leaves out is kept switched off, so a booked visit never loses its name; `empty_list`). `orExpand_` names a visit by
+  the list (`ministry` = the name, `key` = the key, `dept` '' for one of our own) — the team's portal, its GP app and the Calendar
+  read that; a rename follows onto published schedules (`orSyncAll_`). The page: `orMinList_()` reads `S.or.data.list`; the directory
+  (`#orDir`) is Base ministries, then Outside (`[data-ordirdept="base|outside"]`), each with ＋ Add (`#orAddName_<group>`,
+  `[data-oraddmin]`); the card's Edit has the name (`#ordName`), Base / Outside (`[data-ordgroup]`) and **Take it off the list**
+  (`#ordOff`); "Taken off the list" (`#orDirOff`, `[data-oron]` Put it back). Nothing of the taxonomy is offered any more.
+- **🗓️ Plan all teams** (Andrew: "more like Google Calendar … which teams are overlapping with what ministries … if we're overbooking
+  ministries … which ministries we're able to book … more than 2 or 3 teams here at a time"): Outreach schedules has **👥 Each team |
+  🗓️ Plan all teams** (`[data-orview]`, `S.or.view`). The planner (`orPlanHtml_` / `bindOrPlan_`, `#orPlan`): a week (‹ › `#orPlPrev` /
+  `#orPlNext`, `#orPlToday`, `S.or.pwk`), the teams here (`#orPlTeams`, each in its own colour, `orTeamColor_` — a hash of its id over
+  the `cal-*` palette), **things to look at** (`#orPlIssues`, `.orIssue.over|bad|clash` `[data-orplgo="trip|item|date"]` → that visit's
+  form), and the board (`#orBoard`, ministries down by group, days across, scrolling sideways in `.orBoardWrap`): each cell
+  (`[data-orcell="key|date"]`) the teams booked, marked `over` (more people than the slot's places), `bad` (a day or time it doesn't
+  host), `clash` (two teams at once), `can` (hosts that day, nothing booked), `closed` / `notday` (hatched). A tap opens the cell
+  (`#orCellSheet`: who, when it hosts, **Book a team here** `[data-orplbook]` → that team's new visit at that ministry, day and the
+  slot's time). **Who's free?** (`#orFree`, `[data-orfrday]`, `#orFrFrom` / `#orFrTo`, `#orFrList`): free and nobody booked, has room
+  with another team there, not then. All from `orDayOcc_(date)` (every team's visits, drafts included, kept on the board's data) and
+  `orCellIssues_`; a team's row in the list shows ⚠️ n (`.orWarn`, `orTripIssueCount_`), and the visit picker says who else is there
+  (`[data-oralso]`). Nothing new is stored.
+- tests/test-outreach.mjs (server), tests/test-outreach-ui.mjs (`OR_SHOTS=<folder>` saves pictures). Khmer §175, §199. sw.js SHELL v42.
 
 ## SR Hospitality — rooms, beds and bookings
 The Hospitality team's booking book (`S.view='hosp'`, `hospHtml` / `bindHosp` in
