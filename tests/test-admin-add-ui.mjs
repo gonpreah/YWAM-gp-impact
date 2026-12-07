@@ -125,6 +125,26 @@ await page.click('#addpOr [data-adminsub="groups"]'); await page.waitForTimeout(
 ok('"Send an invite link instead" opens the invite page', !!(await page.$('#invForm')));
 await page.evaluate(() => { S.view = 'admin'; S.adminSub = 'accounts'; render(); }); await page.waitForTimeout(1200);
 ok('Accounts lists the new people', /Sokha Chan/.test(await txt(page, '#main')) && /Dara Lim/.test(await txt(page, '#main')));
+/* Admin → User view (Dec 2026): the app as each kind of person sees it, on the made-up preview campus */
+await page.evaluate(() => { S.view = 'admin'; S.adminSub = 'uview'; render(); }); await page.waitForSelector('#uvList');
+ok('User view lists guest, staff, ministry leader, campus leadership, student, team and admin', (await page.$$eval('[data-uv]', bs => bs.map(b => b.getAttribute('data-uv')).join())) === 'guest,staff,leader,cl,student,team,admin');
+const staffBefore = JSON.stringify(mem.staff);
+await page.click('[data-uv="leader"]'); await page.waitForSelector('#demoBar', { timeout: 15000 }); await page.waitForTimeout(600);
+ok('as a ministry leader: the made-up Sophea, who leads the Cafe, with a bar saying so', /Ministry leader/.test(await txt(page, '#demoBar')) && await page.evaluate(() => S.me && S.me.name === 'Sophea Chan'));
+ok('… the admin’s own sign-in stays on the phone, and nothing real is touched', JSON.parse(await page.evaluate(() => localStorage.getItem('gp-staff'))).user === 'uriah' && JSON.stringify(mem.staff) === staffBefore);
+await page.click('#uvBack'); await page.waitForSelector('#uvList', { timeout: 15000 });
+ok('Back to Admin: back on User view, as the admin', await page.evaluate(() => S.me && S.me.username === 'uriah' && !S.demo));
+await page.click('[data-uv="cl"]'); await page.waitForSelector('#demoBar', { timeout: 15000 }); await page.waitForTimeout(600);
+ok('as campus leadership: the made-up Campus Director', await page.evaluate(() => S.me && S.me.name === 'Vuthy Heng'));
+await page.click('#uvBack'); await page.waitForSelector('#uvList', { timeout: 15000 });
+await page.click('[data-uv="team"]'); await page.waitForSelector('#teamHero', { timeout: 8000 });
+ok('as a team: a made-up team in the team’s own view', /Sample Church Team/.test(await txt(page, '#teamHero')) && (await page.$$('#bottomNav [data-tab]')).length === 5);
+await page.click('#teamOut'); await page.waitForSelector('#uvList', { timeout: 15000 });
+ok('… and back', await page.evaluate(() => !S.teamApp));
+await page.click('[data-uv="student"]'); await page.waitForTimeout(600);
+ok('as a student: the made-up student’s app', await page.evaluate(() => S.student === true && !!S.stuPreview));
+await page.click('#stuPreviewExit'); await page.waitForSelector('#uvList', { timeout: 15000 });
+ok('… and back to User view', !!(await page.$('#uvList')));
 await ctx.close();
 
 ({ ctx, page } = await open('cora'));

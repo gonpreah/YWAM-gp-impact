@@ -111,7 +111,7 @@ function teamAppLeave_(){
 }
 function teamAppRender_(hb, nav){
   if(TEAM_VIEWS.indexOf(S.view)===-1) S.view='week';
-  hb.innerHTML='<button class="hbtn" id="langBtn">'+(LANG==='km'?'EN':'ខ្មែរ')+'</button><button class="hbtn" id="teamOut">'+esc(t('Log out'))+'</button>';
+  hb.innerHTML='<button class="hbtn" id="langBtn">'+(LANG==='km'?'EN':'ខ្មែរ')+'</button><button class="hbtn" id="teamOut">'+esc(S.tappPreview ? t('Back to Admin') : t('Log out'))+'</button>';
   var tabs=[['week','Our team'],['tnums','Numbers'],['tout','Outreach'],['sched','Chores & meals'],['tres','Resources']];
   nav.classList.remove('hidden');
   nav.innerHTML=tabs.map(function(tab){
@@ -124,7 +124,7 @@ function teamAppRender_(hb, nav){
 }
 function bindTeamApp_(){
   if(!S.teamApp) return;
-  var o=document.getElementById('teamOut'); if(o) o.onclick=function(){ gpTap(); if(!gpAsk_(t('Log out of the team app on this phone?'))) return; teamAppLeave_(); };
+  var o=document.getElementById('teamOut'); if(o) o.onclick=function(){ gpTap(); if(S.tappPreview){ uviewBack_(); return; } if(!gpAsk_(t('Log out of the team app on this phone?'))) return; teamAppLeave_(); };
   document.querySelectorAll('[data-tgo]').forEach(function(b){ b.onclick=function(){ gpTap(); S.view=b.getAttribute('data-tgo'); render(); window.scrollTo(0,0); }; });
   bindTeamNums_(); bindTeamRes_();
 }
@@ -272,4 +272,54 @@ function teamWeeksStaffHtml_(tr){
     '<div class="tableWrap"><table class="tWeeksTbl"><thead><tr><th>'+esc(t('Week'))+'</th>'+ml.map(function(m){ return '<th>'+esc(t(m))+'</th>'; }).join('')+'<th>'+esc(t('Men reached'))+'</th><th>'+esc(t('Women reached'))+'</th></tr></thead><tbody>'+
     ks.map(function(k){ var w=W[k], r=w.reached||{}; return '<tr><td>'+esc(k)+'</td>'+ml.map(function(m){ var v=(w.metrics||{})[m]; return '<td>'+esc(v==null?'':String(v))+'</td>'; }).join('')+'<td>'+esc(r.male==null?'':String(r.male))+'</td><td>'+esc(r.female==null?'':String(r.female))+'</td></tr>'; }).join('')+
     '</tbody></table></div></details>';
+}
+
+/* ---------- Admin → User view (Dec 2026, Andrew: "in admin … a 'user view' … student, team, guest, staff, ministry leader,
+   campus leadership, admin") ----------
+   See the app as each kind of person sees it — on the made-up preview campus (Look around's), never as a real person, so
+   nobody's private check-ins or notes are opened. Staff, a ministry leader and Campus Leadership sign in there as its made-up
+   Dara (Cafe), Sophea (who leads the Cafe) and Vuthy (Campus Director); a guest sees Look around itself; a student the made-up
+   student (stuPreviewEnter_); a team a made-up team in its own view. The admin's own sign-in stays on the phone: Back to Admin
+   reloads the page onto this page (gp-uv-back). */
+var UV_ROLES=[
+  { id:'guest', icon:'👀', label:'Guest', sub:'Someone looking around before they have a profile' },
+  { id:'staff', icon:'🙂', label:'Staff', sub:'Dara — on staff at the Cafe', as:'demo' },
+  { id:'leader', icon:'👑', label:'Ministry leader', sub:'Sophea — leads the Cafe', as:'demo-sophea' },
+  { id:'cl', icon:'🧭', label:'Campus leadership', sub:'Vuthy — National Campus Director', as:'demo-vuthy' },
+  { id:'student', icon:'🎓', label:'Student', sub:'A DTS student, once accepted' },
+  { id:'team', icon:'🌏', label:'Team', sub:'Someone on a short-term outreach team' },
+  { id:'admin', icon:'🛡️', label:'Admin', sub:'This is your own view' }
+];
+function uviewHtml_(){
+  return '<h2>👁 '+esc(t('User view'))+'</h2><p class="sub">'+esc(t('See the app as each kind of person sees it. It opens on a made-up campus — made-up people and numbers — so nobody’s private things are opened, and nothing you change is kept.'))+'</p>'+
+    '<div class="suChoices" id="uvList">'+UV_ROLES.map(function(r){
+      return '<button class="suChoice" data-uv="'+r.id+'"'+(r.id==='admin'?' disabled':'')+'><b>'+r.icon+' '+esc(t(r.label))+'</b><span>'+esc(t(r.sub))+'</span></button>'; }).join('')+'</div>';
+}
+function uviewGo_(id){
+  var r=UV_ROLES.filter(function(x){ return x.id===id; })[0]; if(!r || id==='admin') return;
+  try { sessionStorage.setItem('gp-uv-back', '1'); } catch(e){}
+  if(id==='student'){ stuPreviewEnter_(true); return; }
+  if(id==='team'){ teamAppPreview_(); return; }
+  S.uview=r.label;
+  gpEnterDemo_('week', r.as || 'demo');
+}
+function uviewBack_(){ try { sessionStorage.setItem('gp-uv-back', '1'); } catch(e){} location.reload(); }
+function bindUview_(){
+  document.querySelectorAll('[data-uv]').forEach(function(b){ b.onclick=function(){ gpTap(); uviewGo_(b.getAttribute('data-uv')); }; });
+}
+/* a made-up team, in the team's own view, read only */
+function teamAppPreview_(){
+  var d=function(n){ var x=new Date(); x.setDate(x.getDate()+n); return x.getFullYear()+'-'+('0'+(x.getMonth()+1)).slice(-2)+'-'+('0'+x.getDate()).slice(-2); };
+  var from=d(-8), to=d(10), wk=[{ n:1, from:from, to:d(-2), open:true }, { n:2, from:d(-1), to:d(5), open:true }, { n:3, from:d(6), to:to, open:false }];
+  S.teamApp=true; S.tappPreview=true; S.auth={ user:'', pin:'' };
+  try { document.body.classList.add('teamAppMode'); } catch(e){}
+  teamAppApply_({ ok:true, teamApp:true,
+    staff:{ id:'preview', name:t('Sam Sample'), campus:'siemreap', role:'Team member', team:true },
+    team:{ id:'preview', name:t('Sample Church Team'), campus:'siemreap', arrived:true, from:from, to:to, leader:false, me:'m1',
+      people:[{ key:'leader', name:t('Lee Leader'), role:'leader' }, { key:'m1', name:t('Sam Sample'), role:'member' }, { key:'m2', name:t('Kim Member'), role:'member' }] },
+    trip:{ id:'preview', from:from, to:to, metrics:{ 'People Served':40 }, reached:{}, weeks:{ '1':{ metrics:{ 'People Served':40 }, reached:{ male:12, female:15 } } } }, byName:{},
+    weeks:wk, metricOverrides:(S.base && S.base.metricOverrides)||[],
+    outreach:{ visits:[{ date:d(0), from:'09:00', to:'11:00', ministry:'YDC', location:t('Old Base'), note:'' }, { date:d(1), from:'14:00', to:'16:00', ministry:'Ponlork School', location:'', note:'' }] },
+    schedules:{ ok:true, here:false }, resources:[{ id:'r_police', kind:'phone', title:'Police', note:'Emergency — Cambodia', value:'117' }, { id:'r_grab', kind:'app', title:'Grab', note:'', value:'https://www.grab.com/kh/download/' }] });
+  S.view='week'; render(); window.scrollTo(0,0);
 }

@@ -269,12 +269,12 @@ function gpDemoNote_(){
   if(Date.now()-_demoNoteAt<15000) return; _demoNoteAt=Date.now();
   setTimeout(function(){ showMsg(t('This is a preview — what you change here isn’t kept. Make a profile to use it for real.')); }, 350);
 }
-function gpEnterDemo_(view){
-  lsSet(GUEST_KEY, '1');
+function gpEnterDemo_(view, as){
+  if(!S.uview) lsSet(GUEST_KEY, '1');   // Admin → User view keeps the admin's own sign-in on the phone
   S.demo=true; S.guest=false; S.demoLoading=true; S.regMode=false; S.me=null; S.view=view||'week';
-  S.auth={ user:'demo', pin:'0000' };
+  S.auth={ user:as||'demo', pin:'0000' };
   render();
-  run('getMyBoot',['demo','0000'],function(d){
+  run('getMyBoot',[S.auth.user, S.auth.pin],function(d){
     S.demoLoading=false;
     if(!(d && d.ok)){ gpDemoFallback_(); return; }
     S.me=d.staff; S.profile=d.profile; applyBoot(d); S.voiceOn=false;
@@ -293,6 +293,8 @@ function gpLeaveDemo_(toRegister){
   S.regMode=!!toRegister; S.view='week'; render(); window.scrollTo(0,0);
 }
 function gpDemoBarHtml_(){
+  if(S.uview) return '<div class="banner demoBar" id="demoBar"><span>👁 '+esc(gpT('You’re seeing the app as {who} — made-up people and numbers. Nothing you change is kept.',{who:t(S.uview)}))+'</span>'+
+    '<span class="demoBarBtns"><button class="btn small" id="uvBack">'+esc(t('Back to Admin'))+'</button></span></div>';
   return '<div class="banner demoBar" id="demoBar"><span>👀 '+esc(t('A preview of the app — the people and numbers are made up. The Library is real.'))+'</span>'+
     '<span class="demoBarBtns"><button class="btn small" id="demoReg">'+esc(t('Create my profile'))+'</button>'+
     '<button class="btn small ghost" id="demoLogin">'+esc(t('Log in'))+'</button></span></div>';
@@ -301,5 +303,6 @@ function bindDemo_(){
   var r=document.getElementById('demoReg'); if(r) r.onclick=function(){ gpTap(); gpLeaveDemo_(true); };
   var l=document.getElementById('demoLogin'); if(l) l.onclick=function(){ gpTap(); gpLeaveDemo_(false); };
   var g=document.getElementById('toGuest'); if(g) g.onclick=function(){ gpTap(); gpEnterDemo_(); };
+  var ub=document.getElementById('uvBack'); if(ub) ub.onclick=function(){ gpTap(); uviewBack_(); };
 }
 

@@ -1194,6 +1194,7 @@ function bind(){
   bindOnboard_(); bindTourAgain_(); tourAfterRender_();   // Getting set up and the tour (42-tour.js)
   bindAwaiting_();
   bindTeamAppLink_();   // a team's app link on the Teams Database card (43-teamapp.js)
+  bindUview_();   // Admin → User view
   bindDemo_();
   bindGame_();
   /* Who's here: Base's "On campus now" loads the count; the page loads team photos */

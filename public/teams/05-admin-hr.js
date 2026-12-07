@@ -39,6 +39,7 @@ var ADMIN_SECS = [
 var ADMIN_SUBS = [
   { id:'accounts', sec:'people', label:'Accounts', emoji:'👤', blurb:'Find anyone — profile, PIN, mentor, leader' },
   { id:'add', sec:'people', label:'Add people', emoji:'➕', blurb:'Type their name and Gmail — they’re in' },
+  { id:'uview', sec:'people', label:'User view', emoji:'👁', blurb:'See the app as a student, a team, a guest, staff or a leader' },
   { id:'approvals', sec:'people', label:'Approvals', emoji:'✅', blurb:'New sign-ups waiting for a yes' },
   { id:'groups', sec:'people', label:'Invite staff', emoji:'✉️', blurb:'A link that lets new staff straight in' },
   { id:'mentors', sec:'people', label:'Mentors', emoji:'🤝', blurb:'Who walks with whom, and who has nobody' },
@@ -106,6 +107,7 @@ function adminHtml(){
   if(sub==='loose') return h+adminLooseHtml_();
   if(sub==='use') return h+adminUseHtml_();
   if(sub==='add') return h+adminAddHtml_();
+  if(sub==='uview') return h+uviewHtml_();   // see the app as someone else would (43-teamapp.js)
   if(sub==='groups') return h+adminGroupsHtml_('link');
   if(sub==='leaving') return h+adminGroupsHtml_('leave');
   if(sub==='board') return h+adminBoardHtml_();

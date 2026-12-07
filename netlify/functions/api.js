@@ -19780,6 +19780,8 @@ function demoStore_(data) {
   };
 }
 const DEMO_USER = 'demo', DEMO_PIN = '0000';
+/* Admin → User view (Dec 2026) signs in to the same made-up campus as its ministry leader or its Campus Director */
+const DEMO_AS = [DEMO_USER, 'demo-sophea', 'demo-vuthy'];
 const DEMO_WRITES = ['saveRock', 'jobPlanSave', 'deleteRock', 'saveDaily', 'saveGoals', 'saveMyWeek', 'deleteMyWeek', 'saveMyHabits', 'saveGpTask', 'deleteGpTask', 'respondGpTask',
   'orderGpTasks', 'fileGpTask', 'saveDayPlan', 'saveGpTaskList', 'saveGpListOrder', 'saveGpTaskFilter', 'saveTask', 'deleteTask', 'clearDoneTasks',
   'saveDashLayout', 'saveQuickApps', 'libSaveReads', 'libSaveMine', 'markSeen', 'catchSanta', 'catchHoliday', 'saveMyKpiDay', 'saveKpiDayFor', 'saveMinistryWin', 'deleteMinistryWin',
@@ -19797,7 +19799,7 @@ function demoData_() {
   const rnd = demoRand_(Number(yr) * 53 + wk), between = function (a, b) { return Math.round(a + rnd() * (b - a)); };
   const secret = crypto.randomBytes(12).toString('hex');
   const P = function (o) {
-    const salt = 'demo-' + o.id, pin = o.username === DEMO_USER ? DEMO_PIN : secret;
+    const salt = 'demo-' + o.id, pin = DEMO_AS.indexOf(o.username) > -1 ? DEMO_PIN : secret;
     return Object.assign({ active: true, email: o.username + '@example.org', photo: '', mentorId: '', mentorStatus: '', role: '', leads: [], ministries: [],
       surveyToken: 'demo-tok-' + o.id, created: '2025-01-15T00:00:00.000Z', updated: now, google: { sub: 'demo-' + o.id } }, o, { pinSalt: salt, pinHash: hashPin_(pin, salt) });
   };

@@ -4355,6 +4355,15 @@ beside Today, never on Our tools — `kfTab`, `top==='kfin'`).
   (`#addpOr`) opens ✉️ Invite staff.
 - tests/test-admin-add.mjs (server, the first Google sign-in included), tests/test-admin-add-ui.mjs. Khmer §191.
 
+## Admin → 👁 User view (Dec 2026, Andrew: "in admin … a 'user view' … student, team, guest, staff, ministry leader, campus leadership, admin")
+The app as each kind of person sees it — always on Look around's made-up campus, never as a real person, so nobody's private
+check-ins, notes or numbers are opened (`uviewHtml_`, `#uvList`, `[data-uv]`, `UV_ROLES`, in 43-teamapp.js). Staff, Ministry
+leader and Campus leadership sign in there as its made-up Dara (Cafe), Sophea (leads the Cafe) and Vuthy (Campus Director) —
+`DEMO_AS` in api.js lets the preview sign in as those three; Guest is Look around itself; Student the made-up student
+(`stuPreviewEnter_(true)`); Team a made-up team in the team's own view (`teamAppPreview_`, `S.tappPreview`: `run()` sends nothing).
+The admin's own sign-in stays on the phone (`S.uview` keeps `gp-app-guest` unset), the bar says whose view it is (`#demoBar`,
+`#uvBack`), and Back to Admin reloads onto this page (`gp-uv-back`, `gpResumeView_`). tests/test-admin-add-ui.mjs. Khmer §195.
+
 ## Admin → Invite staff: links that let new staff straight in (Nov 2026, Andrew)
 "If I want to invite someone in the admin section … the invite link will be already pre-approved by the admin."
 Admin → ✉️ Invite staff (`groups`, `adminInviteHtml_`): campus, and if wanted department and ministry; who it's for

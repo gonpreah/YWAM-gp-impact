@@ -316,6 +316,13 @@ function run(fn, args, onOk, onErr){
     return;
   }
   /* a short-term team's view (43-teamapp.js): one door, teamCall, as the student app has */
+  if(S.tappPreview){   // Admin → User view's made-up team: nothing goes out
+    var tp={ ok:false, err:'preview' };
+    if(fn==='getDuty') tp={ ok:true, kind:args[2], week:args[3], canEdit:false, sched:null };
+    else showMsg(t('Just a preview — nothing is saved.'));
+    if(onOk) setTimeout(function(){ onOk(tp); }, 0);
+    return;
+  }
   if(S.teamApp && fn!=='teamCall'){
     if(TEAM_FNS_C[fn]) return run('teamCall', gpStudentArgs_(fn, args), onOk, onErr);
     if(onOk) setTimeout(function(){ onOk({ ok:false, err:'team' }); }, 0);
@@ -786,6 +793,7 @@ function gpViewFromUrl_(){
 }
 function gpResumeView_(){
   /* back from looking at a student's app (Admin → Students): their profile again */
+  try { if(sessionStorage.getItem('gp-uv-back')){ sessionStorage.removeItem('gp-uv-back'); sessionStorage.removeItem('gp-stu-back'); S.view='admin'; S.adminSub='uview'; return; } } catch(e){}   // back from Admin → User view
   try { var sb=sessionStorage.getItem('gp-stu-back');
     if(sb){ sessionStorage.removeItem('gp-stu-back'); S.view='hr'; S.hrTab='stu'; S.hrSub='home'; S.hrStuOne = sb!=='sample'; S.adminStuId=sb==='sample' ? null : sb; S.adminStuView=null; S.adminStu=null; return; } } catch(e){}   // HR → Students (Nov 2026)
   try { var rv=sessionStorage.getItem('gp-resume');

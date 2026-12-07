@@ -8815,3 +8815,26 @@ On the portal's school tabs (DTS, DBS, BCS, SMS) for staff, and the page a schoo
 - Our school in the YWAM GP app → សាលារបស់យើងនៅក្នុងកម្មវិធី YWAM GP
 - That isn’t the Google account on your application — choose the one you applied with. → នោះមិនមែនជាគណនី Google នៅលើពាក្យសុំរបស់អ្នកទេ — សូមជ្រើសរើសគណនីដែលអ្នកបានប្រើដាក់ពាក្យ។
 - The app opens once you are accepted. → កម្មវិធីបើក នៅពេលអ្នកត្រូវបានទទួលយក។
+
+## 195. Admin → User view (43-teamapp.js, Dec 2026)
+
+An admin sees the app as each kind of person would, on the made-up preview campus. The names are made up.
+
+- User view → មើលជាអ្នកប្រើ
+- See the app as a student, a team, a guest, staff or a leader → មើលកម្មវិធីដូចជាសិស្ស ក្រុម ភ្ញៀវ បុគ្គលិក ឬអ្នកដឹកនាំ
+- See the app as each kind of person sees it. It opens on a made-up campus — made-up people and numbers — so nobody’s private things are opened, and nothing you change is kept. → មើលកម្មវិធីដូចដែលមនុស្សប្រភេទនីមួយៗមើលឃើញ។ វាបើកនៅលើសាខាសម្មតិ — មនុស្ស និងលេខសម្មតិ — ដូច្នេះគ្មានរឿងឯកជនរបស់អ្នកណាត្រូវបានបើកទេ ហើយអ្វីដែលអ្នកផ្លាស់ប្ដូរមិនត្រូវបានរក្សាទុកទេ។
+- You’re seeing the app as {who} — made-up people and numbers. Nothing you change is kept. → អ្នកកំពុងមើលកម្មវិធីជា {who} — មនុស្ស និងលេខសម្មតិ។ អ្វីដែលអ្នកផ្លាស់ប្ដូរមិនត្រូវបានរក្សាទុកទេ។
+- Someone looking around before they have a profile → អ្នកដែលមើលជុំវិញ មុនពេលមានប្រវត្តិរូប
+- Dara — on staff at the Cafe → ដារ៉ា — បុគ្គលិកនៅហាងកាហ្វេ
+- Ministry leader → អ្នកដឹកនាំក្រុមបម្រើ
+- Sophea — leads the Cafe → សុភា — ដឹកនាំហាងកាហ្វេ
+- Campus leadership → ថ្នាក់ដឹកនាំសាខា
+- Vuthy — National Campus Director → វុទ្ធី — នាយកសាខាថ្នាក់ជាតិ
+- A DTS student, once accepted → សិស្ស DTS ម្នាក់ នៅពេលត្រូវបានទទួលយក
+- Someone on a short-term outreach team → អ្នកនៅក្នុងក្រុមផ្សព្វផ្សាយរយៈពេលខ្លី
+- This is your own view → នេះជាទិដ្ឋភាពផ្ទាល់ខ្លួនរបស់អ្នក
+- Sam Sample → សំ គំរូ
+- Sample Church Team → ក្រុមព្រះវិហារគំរូ
+- Lee Leader → លី អ្នកដឹកនាំ
+- Kim Member → គីម សមាជិក
+- Old Base → មូលដ្ឋានចាស់
