@@ -5453,6 +5453,17 @@ html.iosApp header { background:linear-gradient(var(--chromeBand), var(--chromeB
 .orBlock.rep { border-left-style:dashed; }
 .orBlock.dragging { z-index:5; box-shadow:0 6px 18px rgba(0,0,0,.25); opacity:.92; }
 /* Outreach: the ministries list (Base / Outside) and 🗓️ Plan all teams (Dec 2026) */
+/* 🔁 the week at the base on every team's schedule (Dec 2026) */
+.orBase { position:absolute; left:0; right:0; box-sizing:border-box; background:var(--surface2); border-top:1px dashed var(--border); color:var(--muted); font-size:10px; line-height:1.2; padding:1px 3px; overflow:hidden; pointer-events:none; z-index:0; }
+.orBase span { display:block; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+.orRhyLine { display:flex; flex-wrap:wrap; gap:4px 10px; font-size:12px; color:var(--muted); margin:2px 0 6px; }
+.orRhy summary { cursor:pointer; }
+.orRhyRow { display:flex; gap:10px; padding:5px 0; border-top:1px solid var(--line); font-size:13px; }
+.orRhyT { flex:none; width:110px; color:var(--muted); }
+.orRhyEd { border-top:1px solid var(--line); padding:6px 0; }
+.orRhyEd .orRow input[data-orrhyf$="|name"] { flex:2; }
+.toVisit.base { opacity:.75; }
+.toVisit.base b { font-weight:600; }
 .orViewSeg { margin:0 0 10px; }
 .orAddMin { display:flex; gap:6px; margin:6px 0 4px; }
 .orAddMin input { flex:1; min-width:0; }

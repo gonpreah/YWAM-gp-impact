@@ -9481,6 +9481,51 @@ function orListDefault_(campus) {
   return OR_LIST_DEFAULT.filter(function (x) { return !x.campus || x.campus === campus; }).map(function (x) { return { key: x.key, name: x.name, group: x.group, off: false }; });
 }
 function orList_(doc, campus) { return Array.isArray(doc.list) ? doc.list : orListDefault_(campus); }
+/* The week at the base every team lives by (Dec 2026, Andrew: "there are things that are never changing … when you make the
+   schedule, just have these already input"): meals, morning chores, base worship, intercession, Community Night — on every
+   team's schedule for each day of its stay, and on its portal and GP app once published. Not the staff meeting (Tuesday),
+   and nothing on Thursday and Friday mornings. `rhythm` on outreach:<campus> = [{id, name, icon, days:[0-6], from, to}];
+   until first saved, OR_RHYTHM_DEFAULT (Siem Reap's; Poipet starts empty). Outreach Teams and admins change it. */
+const OR_RHYTHM_DEFAULT = [
+  { id: 'rb_break', name: 'Breakfast', icon: '🍳', days: [1, 2, 3, 4, 5], from: '07:30', to: '08:00' },
+  { id: 'rb_chores', name: 'Morning chores', icon: '🧹', days: [1, 2, 3, 4, 5], from: '08:00', to: '08:30' },
+  { id: 'rb_worship', name: 'Base worship', icon: '🎵', days: [1], from: '08:30', to: '09:30' },
+  { id: 'rb_icp', name: 'Base intercession', icon: '🙏', days: [3], from: '08:30', to: '09:30' },
+  { id: 'rb_lunch', name: 'Lunch', icon: '🍽️', days: [1, 2, 3, 4, 5], from: '12:30', to: '13:30' },
+  { id: 'rb_cn', name: 'Community Night', icon: '🌙', days: [4], from: '18:15', to: '19:30' },
+  { id: 'rb_dinner', name: 'Dinner', icon: '🍲', days: [0, 1, 2, 3, 5], from: '18:30', to: '19:30' },
+  { id: 'rb_dinnerthu', name: 'Dinner', icon: '🍲', days: [4], from: '19:30', to: '20:30' },
+  { id: 'rb_mnw', name: 'Monday night worship', icon: '🎵', days: [1], from: '19:30', to: '20:30' }
+];
+const OR_RHYTHM_MAX = 30;
+function orRhythm_(doc, campus) { return Array.isArray(doc.rhythm) ? doc.rhythm : (campus === 'siemreap' ? OR_RHYTHM_DEFAULT.map(function (x) { return Object.assign({}, x, { days: x.days.slice() }); }) : []); }
+function cleanOrRhythm_(arr) {
+  const out = [], ids = {};
+  (Array.isArray(arr) ? arr : []).forEach(function (x) {
+    x = x && typeof x === 'object' ? x : {};
+    const name = orTxt_(x.name, 60), days = orDays_(x.days), from = orTime_(x.from), to = orTime_(x.to);
+    if (!name || !days.length || !from || !to || to <= from) return;
+    let id = /^[a-z0-9_]{2,30}$/i.test(String(x.id || '')) ? String(x.id) : orId_('rb');
+    if (ids[id]) id = orId_('rb'); ids[id] = 1;
+    out.push({ id: id, name: name, icon: orTxt_(x.icon, 8) || '📌', days: days, from: from, to: to });
+  });
+  return out.slice(0, OR_RHYTHM_MAX);
+}
+/* each day of the week's rhythm between two dates (a team's stay): what its portal and GP app show beside its visits */
+function orRhythmDays_(rhythm, from, to) {
+  const out = [];
+  if (!from || !to) return out;
+  let d = from, n = 0;
+  while (d <= to && n++ < 200) {
+    const wd = orWeekday_(d);
+    (rhythm || []).forEach(function (r) {
+      if (r.days.indexOf(wd) < 0) return;
+      out.push({ id: r.id, key: '', base: true, date: d, from: r.from, to: r.to, dept: '', ministry: r.name, icon: r.icon || '', location: '', note: '', people: 0, repeats: true });
+    });
+    d = addDays_(d, 1);
+  }
+  return out;
+}
 function orNames_(list) { const n = {}; (list || []).forEach(function (x) { n[x.key] = x.name; }); return n; }
 /* the list as sent: names, groups, order; a new one (no key) gets 'c|om…'; anything the old list had that the new one
    leaves out is kept, switched off — a name a booked visit still needs is never lost */
@@ -9503,7 +9548,7 @@ function orDoc_(d) {
   d = d && typeof d === 'object' ? d : {};
   return { mins: d.mins && typeof d.mins === 'object' && !Array.isArray(d.mins) ? d.mins : {},
     scheds: d.scheds && typeof d.scheds === 'object' && !Array.isArray(d.scheds) ? d.scheds : {},
-    list: Array.isArray(d.list) ? d.list : null };
+    list: Array.isArray(d.list) ? d.list : null, rhythm: Array.isArray(d.rhythm) ? d.rhythm : null };
 }
 function orTime_(v) { const m = /^(\d{2}):(\d{2})$/.exec(String(v || '')); return m && Number(m[1]) < 24 && Number(m[2]) < 60 ? m[0] : ''; }
 function orMinKey_(k) {
@@ -9605,12 +9650,13 @@ async function orTrips_(campus) {
 async function orBoardOut_(a) {
   const d = orDoc_(await readJSON(orKey_(a.campus), {})), sc = {};
   Object.keys(d.scheds).forEach(function (k) { sc[k] = orSchedOut_(d.scheds[k]); });
-  return { ok: true, campus: a.campus, canEdit: a.canEdit, list: orList_(d, a.campus), mins: d.mins, scheds: sc, trips: await orTrips_(a.campus) };
+  return { ok: true, campus: a.campus, canEdit: a.canEdit, list: orList_(d, a.campus), rhythm: orRhythm_(d, a.campus), mins: d.mins, scheds: sc, trips: await orTrips_(a.campus) };
 }
 async function outreachBoard(username, pin, campus) {
   const a = await orAuth_(username, pin, campus);
   if (!a) return { ok: false };
   if (a.err) return { ok: false, err: a.err };
+  if (a.canEdit) try { await orSyncAll_(a.campus); } catch (e) { console.error('outreach: sync', e); }   // a schedule published before the week's rhythm existed gets it (writes only what changed)
   return orBoardOut_(a);
 }
 async function outreachSaveMin(username, pin, campus, key, rec) {
@@ -9647,6 +9693,22 @@ async function outreachSaveList(username, pin, campus, list) {
   });
   if (!res || !res.ok) return res || { ok: false };
   try { await orSyncAll_(a.campus); } catch (e) { console.error('outreach: sync', e); }   // a new name shows on the teams' schedules
+  return orBoardOut_(a);
+}
+/* the week at the base (meals, chores, worship…) — Outreach Teams and admins; every published schedule follows */
+async function outreachSaveRhythm(username, pin, campus, rhythm) {
+  const a = await orAuth_(username, pin, campus);
+  if (!a) return { ok: false };
+  if (a.err || !a.canEdit) return { ok: false, err: 'not_authorized' };
+  if (!Array.isArray(rhythm)) return { ok: false, err: 'bad_list' };
+  const clean = cleanOrRhythm_(rhythm);
+  const res = await mutateKey_(orKey_(a.campus), {}, function (d) {
+    const doc = orDoc_(d); d.mins = doc.mins; d.scheds = doc.scheds;
+    d.rhythm = clean; d.rhythmAt = new Date().toISOString(); d.rhythmBy = a.s.id;
+    return { ok: true };
+  });
+  if (!res || !res.ok) return res || { ok: false };
+  try { await orSyncAll_(a.campus); } catch (e) { console.error('outreach: sync', e); }
   return orBoardOut_(a);
 }
 /* action: 'save' (the working copy), 'publish' (the team sees it from now), 'unpublish' (taken off the team's portal) */
@@ -9686,7 +9748,7 @@ async function outreachSaveSched(username, pin, campus, tripId, data, action) {
 }
 /* the team's portal: each team application with a published schedule carries it (cand.portal.outreach), else null */
 async function orSyncAll_(campus) {
-  const d = orDoc_(await readJSON(orKey_(campus), {})), names = orNames_(orList_(d, campus));
+  const d = orDoc_(await readJSON(orKey_(campus), {})), names = orNames_(orList_(d, campus)), rhythm = orRhythm_(d, campus);
   const trips = (await getTeamTrips_()).filter(function (t) { return t && t.campus === campus && t.candidateId; });
   if (!trips.length) return;
   const rows = await getCandidates_();
@@ -9695,7 +9757,8 @@ async function orSyncAll_(campus) {
     const c = rows.find(function (r) { return r && r.id === t.candidateId; });
     if (!c) return;
     const sc = d.scheds[t.id], pub = sc && sc.pub;
-    const want = pub ? { at: pub.at, note: pub.note || '', visits: orExpand_(pub.items, d.mins, '', '', names) } : null;
+    const want = pub ? { at: pub.at, note: pub.note || '', visits: orExpand_(pub.items, d.mins, '', '', names).concat(orRhythmDays_(rhythm, t.from, t.to))
+      .sort(function (x, y) { return x.date < y.date ? -1 : x.date > y.date ? 1 : x.from < y.from ? -1 : x.from > y.from ? 1 : 0; }) } : null;
     const have = (c.portal && c.portal.outreach) || null;
     if (JSON.stringify(want) === JSON.stringify(have)) return;
     c.portal = c.portal || {}; c.portal.outreach = want; changed = true;
@@ -21424,6 +21487,7 @@ const HANDLERS = {
   outreachBoard: function (a) { return outreachBoard(a[0], a[1], a[2]); },
   outreachSaveMin: function (a) { return outreachSaveMin(a[0], a[1], a[2], a[3], a[4]); },
   outreachSaveList: function (a) { return outreachSaveList(a[0], a[1], a[2], a[3]); },
+  outreachSaveRhythm: function (a) { return outreachSaveRhythm(a[0], a[1], a[2], a[3]); },
   outreachSaveSched: function (a) { return outreachSaveSched(a[0], a[1], a[2], a[3], a[4], a[5]); },
   saveTeamTrip: function (a) { return saveTeamTrip(a[0], a[1], a[2]); },
   deleteTeamTrip: function (a) { return deleteTeamTrip(a[0], a[1], a[2]); },

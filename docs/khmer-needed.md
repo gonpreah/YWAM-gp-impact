@@ -8929,3 +8929,20 @@ The directory and the visit picker read Outreach Teams' own list (Base / Outside
 - Kitchen → ផ្ទះបាយ
 - Ponlork Hope School → សាលាពន្លកក្តីសង្ឃឹម
 - The ministries teams go to: who to call, where, when → កិច្ចការបម្រើដែលក្រុមទៅ៖ ទូរសព្ទទៅអ្នកណា នៅឯណា ពេលណា
+
+## 200. Outreach: every week at the base on each team's schedule (teams/36-outreach.js, Dec 2026)
+
+Meals, chores, base worship, intercession and Community Night, already on every team's schedule. The default names (Base worship…) are also what the teams see on their own schedule.
+
+- Change these → ផ្លាស់ប្តូរទាំងនេះ
+- Changes show on every team’s schedule, and on the portal of teams whose schedule is published. → ការផ្លាស់ប្តូរបង្ហាញនៅលើកាលវិភាគរបស់ក្រុមនីមួយៗ និងនៅលើវិបផតថលរបស់ក្រុមដែលកាលវិភាគរបស់ពួកគេត្រូវបានផ្សព្វផ្សាយ។
+- Each time needs a name, a day, and an end after its start. → ពេលវេលានីមួយៗត្រូវការឈ្មោះ ថ្ងៃ និងម៉ោងបញ្ចប់ក្រោយម៉ោងចាប់ផ្តើម។
+- Every week at the base → រៀងរាល់សប្តាហ៍នៅមូលដ្ឋាន
+- Meals, chores, base worship and the rest — already on each team’s days, greyed, and on their portal and GP app once their schedule is published. → អាហារ ការងារផ្ទះ ការថ្វាយបង្គំនៅមូលដ្ឋាន និងផ្សេងៗទៀត — មាននៅលើថ្ងៃរបស់ក្រុមនីមួយៗរួចហើយ ជាពណ៌ប្រផេះ ហើយនៅលើវិបផតថល និងកម្មវិធី GP របស់ពួកគេ នៅពេលកាលវិភាគរបស់ពួកគេត្រូវបានផ្សព្វផ្សាយ។
+- Mon–Fri → ច័ន្ទ–សុក្រ
+- Nothing set yet. → មិនទាន់កំណត់អ្វីនៅឡើយទេ។
+- That runs into the week at the base: → វាជាន់នឹងកម្មវិធីប្រចាំសប្តាហ៍នៅមូលដ្ឋាន៖
+- {n} times, on every team’s schedule → {n} ពេល នៅលើកាលវិភាគរបស់ក្រុមនីមួយៗ
+- Base worship → ការថ្វាយបង្គំនៅមូលដ្ឋាន
+- Base intercession → ការអធិស្ឋានអង្វរនៅមូលដ្ឋាន
+- Monday night worship → ការថ្វាយបង្គំយប់ថ្ងៃច័ន្ទ

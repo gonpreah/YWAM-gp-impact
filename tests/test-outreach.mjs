@@ -134,7 +134,7 @@ console.log('\n=== publishing ===');
 r = await call('outreachSaveSched', ['sok', '1234', 'siemreap', trip.id, { items: sc.items, note: 'Meet at the gate.' }, 'publish']);
 ok('published', r.ok && r.scheds[trip.id].pub && r.scheds[trip.id].pub.n === 3 && r.scheds[trip.id].changed === false);
 let po = mem.candidates[0].portal.outreach;
-ok('the team’s application carries it, laid out day by day', po && po.visits.length === expectN && po.note === 'Meet at the gate.', po && po.visits.length + ' vs ' + expectN);
+ok('the team’s application carries it, laid out day by day', po && po.visits.filter(v => !v.base).length === expectN && po.note === 'Meet at the gate.', po && po.visits.length + ' vs ' + expectN);
 ok('… the server laid each visit on the page’s days', po && JSON.stringify(po.visits.filter(v => v.id === wk.id).map(v => v.date)) === JSON.stringify(pageOccur(wk, '0000-00-00', '9999-12-31')));
 ok('… each with its place and note, never a contact', po && po.visits.some(v => v.location === 'Base football field' && v.note === 'Bring a ball') && !JSON.stringify(po).includes('012 345 678'));
 ok('… in order of day and time', po && po.visits.every((v, i, a) => !i || a[i - 1].date < v.date || (a[i - 1].date === v.date && a[i - 1].from <= v.from)));
@@ -143,9 +143,9 @@ ok('the Teams Database says it is published', r.outreach[trip.id].pub === true &
 /* a change after publishing */
 const items2 = sc.items.concat([{ min: 'Community Service|Cafe', date: day(16), from: '18:00', to: '20:00', freq: 'none' }]);
 r = await call('outreachSaveSched', ['sok', '1234', 'siemreap', trip.id, { items: items2, note: 'Meet at the gate.' }, 'save']);
-ok('a change after publishing is marked, and the team still sees the published one', r.scheds[trip.id].changed === true && mem.candidates[0].portal.outreach.visits.length === expectN);
+ok('a change after publishing is marked, and the team still sees the published one', r.scheds[trip.id].changed === true && mem.candidates[0].portal.outreach.visits.filter(v => !v.base).length === expectN);
 r = await call('outreachSaveSched', ['sok', '1234', 'siemreap', trip.id, { items: r.scheds[trip.id].items, note: 'Meet at the gate.' }, 'publish']);
-ok('publishing the changes brings the team up to date', r.scheds[trip.id].changed === false && mem.candidates[0].portal.outreach.visits.length === expectN + 1);
+ok('publishing the changes brings the team up to date', r.scheds[trip.id].changed === false && mem.candidates[0].portal.outreach.visits.filter(v => !v.base).length === expectN + 1);
 /* the directory's place follows onto a published schedule */
 await call('outreachSaveMin', ['sok', '1234', 'siemreap', 'Youth Education|Sports', { ...SPORTS_REC, location: 'New field' }]);
 ok('a ministry’s new place shows on the team’s published schedule', mem.candidates[0].portal.outreach.visits.some(v => v.location === 'New field'));
@@ -202,6 +202,37 @@ b = await call('getMyBoot', ['vanna', '1234']);
 ok('Sports’ leader sees neither', b.outreach.visits.length === 0);
 r = await call('outreachSaveList', ['sok', '1234', 'siemreap', (await call('outreachBoard', ['sok', '1234', 'siemreap'])).list.map(x => x.key === own.key ? { ...x, name: 'Angkor Kids' } : x)]);
 ok('renaming it later renames it on the team’s published schedule too', mem.candidates[0].portal.outreach.visits.some(v => v.ministry === 'Angkor Kids'));
+
+console.log('\n=== every week at the base: meals, chores, worship, Community Night (Dec 2026) ===');
+r = await call('outreachBoard', ['sok', '1234', 'siemreap']);
+const RH = r.rhythm || [];
+const at = (name, wdays) => RH.find(x => x.name === name && JSON.stringify(x.days) === JSON.stringify(wdays));
+ok('Siem Reap starts with the week Andrew gave: breakfast, chores and lunch Mon–Fri', !!at('Breakfast', [1, 2, 3, 4, 5]) && at('Breakfast', [1, 2, 3, 4, 5]).from === '07:30' && at('Breakfast', [1, 2, 3, 4, 5]).to === '08:00' &&
+  at('Morning chores', [1, 2, 3, 4, 5]).from === '08:00' && at('Lunch', [1, 2, 3, 4, 5]).from === '12:30' && at('Lunch', [1, 2, 3, 4, 5]).to === '13:30', JSON.stringify(RH));
+ok('… dinner 6:30 on Sun, Mon, Tue, Wed and Fri, and late on Thursday after Community Night (6:15–7:30)', at('Dinner', [0, 1, 2, 3, 5]).from === '18:30' && at('Dinner', [4]).from === '19:30' && at('Dinner', [4]).to === '20:30' &&
+  at('Community Night', [4]).from === '18:15' && at('Community Night', [4]).to === '19:30');
+ok('… base worship Monday 8:30, Monday night worship 7:30, base intercession Wednesday 8:30 — no staff meeting, nothing Thu or Fri morning', at('Base worship', [1]).from === '08:30' && at('Monday night worship', [1]).from === '19:30' &&
+  at('Base intercession', [3]).from === '08:30' && !RH.some(x => /staff/i.test(x.name)) && !RH.some(x => (x.days.includes(4) || x.days.includes(5)) && x.from > '08:30' && x.from < '12:00'));
+r = await call('outreachBoard', ['bopha', '1234', 'poipet']);
+ok('Poipet starts with none', r.ok && Array.isArray(r.rhythm) && r.rhythm.length === 0);
+r = await call('outreachSaveRhythm', ['dara', '1234', 'siemreap', RH]);
+ok('the Cafe cannot change it', r.ok === false && r.err === 'not_authorized');
+/* published: every day of the team's stay carries the week at the base */
+await call('outreachSaveSched', ['sok', '1234', 'siemreap', trip.id, { items: [{ min: 'Youth Education|Sports', date: FROM, from: '15:00', to: '17:00' }], note: '' }, 'publish']);
+let vs = mem.candidates[0].portal.outreach.visits;
+const days = []; for (let d = trip.from; d <= trip.to; d = new Date(Date.parse(d + 'T00:00:00Z') + 864e5).toISOString().slice(0, 10)) days.push(d);
+const want = days.reduce((n, d) => n + RH.filter(x => x.days.includes(wd(d))).length, 0);
+ok('the team’s published schedule has the week at the base on each day of its stay, beside its visits', vs.filter(v => v.base).length === want && vs.filter(v => !v.base).length === 1, vs.filter(v => v.base).length + ' vs ' + want);
+const thu = days.find(d => wd(d) === 4);
+ok('… a Thursday: Community Night, then dinner at 7:30', !thu || (vs.some(v => v.date === thu && v.base && v.ministry === 'Community Night' && v.from === '18:15') && vs.some(v => v.date === thu && v.base && v.ministry === 'Dinner' && v.from === '19:30')));
+ok('… all in order of day and time', vs.every((v, i, a) => !i || a[i - 1].date < v.date || (a[i - 1].date === v.date && a[i - 1].from <= v.from)));
+b = await call('getMyBoot', ['vanna', '1234']);
+ok('nobody’s Calendar gets the teams’ breakfasts', !b.outreach.visits.some(v => v.base));
+const RH2 = RH.filter(x => x.name !== 'Monday night worship').map(x => x.name === 'Lunch' ? { ...x, from: '12:00', to: '13:00' } : x).concat([{ name: 'Team debrief', icon: '💬', days: [5], from: '16:00', to: '17:00' }, { name: '', days: [1], from: '09:00', to: '10:00' }, { name: 'Bad', days: [], from: '09:00', to: '10:00' }, { name: 'Back', days: [2], from: '11:00', to: '10:00' }]);
+r = await call('outreachSaveRhythm', ['sok', '1234', 'siemreap', RH2]);
+ok('Outreach Teams changes it (a time moved, one taken off, one added; nameless, dayless and backwards ones dropped)', r.ok && r.rhythm.length === RH.length && r.rhythm.find(x => x.name === 'Lunch').from === '12:00' && r.rhythm.some(x => x.name === 'Team debrief' && /^rb/.test(x.id)) && !r.rhythm.some(x => x.name === 'Monday night worship'), JSON.stringify(r.rhythm && r.rhythm.map(x => x.name)));
+vs = mem.candidates[0].portal.outreach.visits;
+ok('… and every published schedule follows at once', vs.some(v => v.base && v.ministry === 'Lunch' && v.from === '12:00') && !vs.some(v => v.ministry === 'Monday night worship'));
 
 console.log('\n' + pass + ' passed, ' + fail + ' failed');
 process.exit(fail ? 1 : 0);
