@@ -1270,6 +1270,7 @@ before changing a rule, and change it in the same commit.**
   Finances tab a **Dashboard | Ministries** switch (`[data-finlead]`, `S.finLeadView`) — read-only there (`body.ro`
   hides the include buttons). Input's Search, the bulk import's questions and the rest of this month's work came over
   with the same build. tests/test-fin2-frame-ui.mjs.
+- **Allocations can be negative** (7 Dec 2026, also in approved reports): the Allocation report then leads with "⚠️ $X over budget" (`#alOver`, the sum of every allocation below zero, each listed), so leadership knows how much to move across. A transfer may take a fund below zero (a warning, not a stop).
 - **Khmer**: the tab label is in PENDING_KM (§136); the finance tool's own text is English only so far.
 - Tests: tests/test-fin2.mjs (server), tests/test-fin2-page.mjs (the page, real api.js).
 

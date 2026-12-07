@@ -108,6 +108,12 @@ section.sec{ padding:18px 0; border-bottom:1px solid var(--line); }
 .alCheck{ font-size:12.5px; color:var(--muted); margin:2px 0 10px; }
 .alCheck.ok{ color:var(--good); }
 .alCheck.off{ color:var(--amberDeep); }
+.alOver{ border:1px solid var(--amberDeep); background:color-mix(in srgb, var(--amberDeep) 10%, transparent); color:var(--ink); border-radius:12px; padding:10px 12px; margin:0 0 10px; font-size:13px; line-height:1.4; }
+.alOver b{ color:var(--amberDeep); }
+.alOver ul{ list-style:none; margin:6px 0 0; padding:0; }
+.alOver li{ display:flex; justify-content:space-between; gap:10px; padding:3px 0; border-top:1px solid color-mix(in srgb, var(--amberDeep) 25%, transparent); }
+.alOver li b{ white-space:nowrap; }
+.alNeg td, .alAmt.neg{ color:var(--amberDeep); }
 .alList{ list-style:none; margin:0; padding:0; }
 .alRow{ border-top:1px solid var(--line); }
 .alRow > button{ width:100%; background:none; border:0; display:grid; grid-template-columns:14px minmax(0,1fr) auto; gap:10px; align-items:center; padding:12px 0; text-align:left; cursor:pointer; }
@@ -810,7 +816,7 @@ function alDeltaHtml(a){
    "$" and thousands commas are ignored; anything after "=" is dropped (5*6=30 → 30). */
 function calc_(v){
   if(typeof v==='number') return v;
-  var str=String(v==null?'':v).split('=')[0].replace(/[\s$,]/g,'').replace(/[x×]/gi,'*').replace(/÷/g,'/');
+  var str=String(v==null?'':v).split('=')[0].replace(/[\s$,]/g,'').replace(/[x×]/gi,'*').replace(/÷/g,'/').replace(/[−–]/g,'-');
   if(!str) return NaN;
   if(/[^0-9.+\-*/()]/.test(str)) return NaN;
   var i=0;
@@ -1039,7 +1045,7 @@ function inAlSumHtml_(){
 }
 function inAlSave_(){
   var err='';
-  ALLOC.forEach(function(g){ g.items.forEach(function(_, i){ var v=inAlVal_(g.id,i); if(v==='') err=err||('Fill in '+g.items[i][0]+' (0 if empty).'); else if(isNaN(calc_(v))) err=err||(g.items[i][0]+': that isn’t a number or a sum I can work out.'); else if(calc_(v)<0) err=err||'Balances can’t be below zero.'; }); });
+  ALLOC.forEach(function(g){ g.items.forEach(function(_, i){ var v=inAlVal_(g.id,i); if(v==='') err=err||('Fill in '+g.items[i][0]+' (0 if empty).'); else if(isNaN(calc_(v))) err=err||(g.items[i][0]+': that isn’t a number or a sum I can work out.'); }); });
   var day=reportDay_(); if(!err && (!day || day>TODAY)) err='Pick a “Reports as of” day at the top that isn’t in the future.';
   S.inAlErr=err; if(err){ render(); return; }
   snap_('Put back the allocations from before');
@@ -1636,7 +1642,7 @@ function xferPrevHtml_(){
       (ra+d<-0.004 ? '<div class="badc">That is more than '+esc(fundOf_(real).name)+' holds.</div>' : '')+'</div>'; }
   var fa=fundAmt_(D.from), ta=fundAmt_(D.to);
   return '<div class="xfPrevBox"><div><span>'+esc(fundOf_(D.from).name)+'</span><b>'+money(fa,true)+' → '+money(fa-a,true)+'</b></div><div><span>'+esc(fundOf_(D.to).name)+'</span><b>'+money(ta,true)+' → '+money(ta+a,true)+'</b></div>'+
-    (fa-a<-0.004 ? '<div class="badc">That is more than '+esc(fundOf_(D.from).name)+' holds.</div>' : '')+'</div>';
+    (fa-a<-0.004 ? '<div class="badc">That takes '+esc(fundOf_(D.from).name)+' below zero — it can be saved; it will show as over its allocation.</div>' : '')+'</div>';
 }
 function xferSave_(){
   var D=S.xfer, a=calc_(D.amt), err='';
@@ -1645,7 +1651,6 @@ function xferSave_(){
   else if(mix) err='Money can’t move between a bank account (or cash) and a fund. Bank and cash only move to each other, or to Financial tools to fix a mistake. To put money in a fund, use Allocations or Income.';
   else if(isTool_(D.from) && isTool_(D.to)) err='One side has to be a real fund or account.';
   else if(isNaN(a)||a<=0) err='Type an amount more than 0.'; else if(isAcct_(D.from) && a>acctAmt_(D.from)+0.004) err='That is more than '+ACCT_KEYS[D.from]+' holds ('+money(acctAmt_(D.from),true)+').';
-  else if(fundOf_(D.from) && a>fundAmt_(D.from)+0.004) err='That is more than '+fundOf_(D.from).name+' holds ('+money(fundAmt_(D.from),true)+').';
   else if(!D.date||D.date>TODAY) err='Pick the day of the transfer (not in the future).'; else if(!String(D.memo).trim()) err='Write a memo saying why.';
   S.xfErr=err; if(err){ render(); return; }
   if(!D.editing) snap_(isTool_(D.from) ? 'Undid adding '+money(a,true)+' to '+xferShort_(D.to)+' (Financial tools)' : isTool_(D.to) ? 'Undid removing '+money(a,true)+' from '+xferShort_(D.from)+' (Financial tools)' : 'Undid the transfer of '+money(a,true)+' from '+xferShort_(D.from)+' to '+xferShort_(D.to));
@@ -2767,11 +2772,12 @@ function allocHtml(){
       return '<button class="alKeyTile" data-al="'+a.id+'"><span class="sw" style="background:var('+a.c+')"></span><span><small>'+EST(x[1])+'</small><b>'+money(a.amt)+'</b><span class="alPct">'+Math.round(p)+'%</span></span></button>'; }).join('')+'</div>';
   h+='<div class="alBar'+(S.open?' focus':'')+'" role="img" aria-label="'+esc(allocOrder_().map(function(a){ return a.name+' '+money(a.amt)+' '+Math.round(a.amt/(T||A)*100)+'%'; }).join(', '))+'">'+
     allocOrder_().map(function(a){ var p=a.amt/(T||A)*100;
-      return '<button class="alSeg'+(a.dark?' dark':'')+(S.open===a.id?' on':'')+'" data-al="'+a.id+'" style="flex:'+a.amt+' 1 0;background:var('+a.c+')" title="'+esc(a.name+' · '+money(a.amt,true)+' · '+Math.round(p)+'%')+'">'+(p>=9?Math.round(p)+'%':'')+'</button>';
+      return '<button class="alSeg'+(a.dark?' dark':'')+(S.open===a.id?' on':'')+'" data-al="'+a.id+'" style="flex:'+Math.max(0,a.amt)+' 1 0;background:var('+a.c+')" title="'+esc(a.name+' · '+money(a.amt,true)+' · '+Math.round(p)+'%')+'">'+(p>=9?Math.round(p)+'%':'')+'</button>';
     }).join('')+'</div>';
   var advO=advOut_(); if(isLive_() && advO.length) h+='<div class="advLine">🤝 '+money(advO.reduce(function(s2,a){ return s2+a.amt; },0),true)+' out on advance · '+advO.length+' not settled yet</div>';
   h+= Math.abs(gap)<0.005 ? '<div class="alCheck ok">✓ Every dollar is allocated — '+money(A,true)+' of '+money(T,true)+'</div>'
     : '<div class="alCheck off">⚠️ '+money(Math.abs(gap),true)+(gap>0?' not allocated yet':' more allocated than is in hand')+'</div>';
+  h+=alOverHtml_();
   var alOn=!!S.alList;
   h+='<button class="flowDrop'+(alOn?' on':'')+'" data-allist="1" aria-expanded="'+alOn+'"><span>'+(alOn?'Hide':'Show')+' all '+ALLOC.length+' allocations</span><span class="chev">▾</span></button>';
   if(!alOn) return h+'</section>';
@@ -2779,11 +2785,20 @@ function allocHtml(){
     return '<li class="alRow'+(S.open===a.id?' on':'')+'"><button data-al="'+a.id+'" aria-expanded="'+(S.open===a.id)+'">'+
       '<span class="sw" style="background:var('+a.c+')"></span>'+
       '<span><span class="alName">'+esc(a.name)+'</span>'+(a.eg?'<br><span class="alEg">'+esc(a.eg)+'</span>':'')+'<br>'+alDeltaHtml(a)+'</span>'+
-      '<span class="alAmt">'+money(a.amt)+'<span class="alPct">'+(p<1?'<1':Math.round(p))+'%</span></span></button>'+
-      '<div class="alSub"><table>'+a.items.map(function(i){ return '<tr><td>'+itLabel_(i)+'</td><td>'+money(i[1],true)+'</td></tr>'; }).join('')+'</table><p class="note">'+esc(a.note)+'</p>'+
+      '<span class="alAmt'+(a.amt<-0.004?' neg':'')+'">'+money(a.amt)+'<span class="alPct">'+(p<1?'<1':Math.round(p))+'%</span></span></button>'+
+      '<div class="alSub"><table>'+a.items.map(function(i){ return '<tr'+(i[1]<-0.004?' class="alNeg"':'')+'><td>'+itLabel_(i)+'</td><td>'+money(i[1],true)+'</td></tr>'; }).join('')+'</table><p class="note">'+esc(a.note)+'</p>'+
       (function(){ var xs=xfersFor_(a.id, BAL.asOf); return xs.length ? '<div class="xfIn">'+xferRowsHtml_(xs, a.id)+'</div>' : ''; })()+'</div></li>';
   }).join('')+'</ul></section>';
   return h;
+}
+/* allocations below zero: a ministry has spent more than was set aside for it. Leadership
+   sees how much in all, and which, so they know how much to move across from elsewhere. */
+function alOverList_(){ var out=[]; ALLOC.forEach(function(g){ g.items.forEach(function(it){ if(it[1]<-0.004) out.push({ g:g, it:it }); }); }); return out; }
+function alOverHtml_(){
+  var L=alOverList_(); if(!L.length) return '';
+  var tot=L.reduce(function(s2,x){ return s2-x.it[1]; },0);
+  return '<div class="alOver" id="alOver" role="alert"><b>⚠️ '+money(tot,true)+' over budget</b> — '+L.length+' allocation'+(L.length>1?'s are':' is')+' below zero'+(isLive_()?'':' in this approved report')+'. Money needs moving to '+(L.length>1?'them':'it')+' from another allocation.'+
+    '<ul>'+L.map(function(x){ return '<li><span>'+esc(x.g.name)+' › '+itLabel_(x.it)+'</span><b>'+money(x.it[1],true)+'</b></li>'; }).join('')+'</ul></div>';
 }
 /* the report as the office lays it out. compact (the dashboard): 3 Months and 3+ Months share
    one column, so it fits a phone without scrolling; Details keeps every column. */

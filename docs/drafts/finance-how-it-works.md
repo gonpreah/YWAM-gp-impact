@@ -625,3 +625,11 @@ those and match the Dashboard's Live figures today.
 - **Replace everything** is still there ("Or replace everything here with the paste", a second tap to be sure).
 - tests/test-fin2-page.mjs §4.
 
+
+## Allocations below zero — over budget (7 Dec 2026)
+An allocation may be negative, in 📡 Live and in an approved report: Input → Allocations takes a minus amount (− or -),
+and an internal transfer may take a fund below zero (the form warns, it no longer refuses — a bank account still can't).
+A negative allocation means a ministry has spent more than was set aside for it. The Allocation report then leads with
+`#alOver` (`alOverHtml_` / `alOverList_`): "⚠️ $X over budget — n allocations are below zero in this approved report.
+Money needs moving to them from another allocation", with each one listed. $X is the sum of every sub-allocation below
+zero. Those rows and group amounts are in the amber colour; a negative group has no width in the bar.

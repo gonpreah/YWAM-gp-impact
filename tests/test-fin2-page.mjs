@@ -128,6 +128,12 @@ await page.click('#impGo'); await page.waitForTimeout(1500);
 ok('the demo’s entries are brought in and saved', await page.evaluate(() => BAL_DAYS.length === 1 && BAL_DAYS[0].aba === 1) && doc().rev === rev0 + 1 && doc().state.bal[0].aba === 1);
 await page.click('#undoLast'); await page.click('#undoLast'); await page.waitForTimeout(800); await page.click('#undoLast'); await page.click('#undoLast'); await page.waitForTimeout(1500);
 ok('Undo puts back what was there', await page.evaluate(() => BAL_DAYS[0].cash === 999) && doc().state.bal[0].cash === 999);
+/* an allocation can go below zero — even approved — and the report says how much is over */
+await page.evaluate(() => { S.inAl = {}; S.inAl[ALLOC[2].id + '|0'] = '-250'; (S.foldOpen = S.foldOpen || {}).alloc = true; render(); document.getElementById('inAlSave').click(); });
+ok('a negative allocation saves', await page.evaluate(() => !S.inAlErr && ALLOC[2].items[0][1] === -250));
+await page.click('#pubDay'); if (await page.$('#pubDay.warn')) await page.click('#pubDay');
+await page.evaluate(() => { S.tab = 'dash'; S.dashMode = 'approved'; render(); });
+ok('the approved report warns how much is over budget', /\$250\.00 over budget/.test(await page.$eval('#alOver', e => e.innerText).catch(() => '')));
 await ctx.close();
 
 /* 5. leadership: read-only */
