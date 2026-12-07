@@ -1045,6 +1045,25 @@ Hospitality's booking follows it as before.
   `details.tWeeksStaff`).
 - tests/test-team-app.mjs (server and pages). Khmer §193. sw.js SHELL v50.
 
+## A school as a group, with one link into the app (Dec 2026, Andrew)
+"What we do for teams portal and the impact app, I want to do the same for the DTS and other training schools … for each school
+like DTS 2027 … make it easy to make link for app for the individuals of students … view the current applicants for the DTS Jan
+2027, like put them in one 'team' so that you can make links for the school."
+- **The groups** (`appGroups_(campus)`, `schoolGroups(user, pin, campus)`): each DTS school of the campus (GPDTS → Database's
+  schools; a student is in the one `dtsSchoolOf_` says, key `dts:<schoolId>`, label "DTS · Jan 2027"), and DBS, BCS, SMS as one
+  group each (`SCHOOL_LINK_KINDS`). Members: the current applicants — applied or further (or sent in), not closed, not graduated —
+  each with their stage, `ok` (accepted or further) and `joined` (has an account). Each caller sees only who `hrCandOk_` lets them.
+- **The portal** (a school's tab: `schoolGroupsHtml_` / `bindSchoolGroups_`, `#sgCard`, `#sgLoad`, `[data-sgopen]`,
+  `[data-sgmake]`, `.sgUrl`): "🎓 Schools as groups" — each group's counts ("n applicants · a accepted · j in the app"), its names
+  and **Make the school's app link** (`schoolAppLink(user, pin, campus, key, make)`, `teams.html?school=<48 hex>`; blob
+  `schoolLinks` {'campus|key': {hash, at, by}}, only the hash; a new one turns the old off).
+- **Joining** (the team link's page, `S.tjoin.kind 'school'`; `schoolAppInfo` / `schoolAppJoin(token, candId, googleToken)`): the
+  link lists only the ACCEPTED students (the student app opens once accepted — `studentAuth_`; `not_yet` otherwise); a student
+  taps their name and signs in with Google. One with a portal account must use its Google / email (`not_you`); one with none gets
+  an applicant account joined to the application (as `portalJoin` does); a staff Google account is refused. Then `gp-student` and
+  the student app (`gpStudentBoot_`).
+- tests/test-team-app.mjs §4b and its pages. Khmer §194.
+
 ## Outreach Teams: schedules for the teams, and the ministries directory (teams/36-outreach.js, Dec 2026, Andrew)
 "For the teams … a tools/resources tab … ministries with contacts and ministry leaders with location and a description … we create
 outreach schedules for teams on google calendar … it will also show which ministries are available for the teams, kinda like our

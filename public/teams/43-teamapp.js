@@ -18,13 +18,15 @@ var TEAM_KEY='gp-team';
 var TEAM_ICONS={ week:'<span class="ic">🏠</span>', tnums:'<span class="ic">📊</span>', tout:'<span class="ic">📅</span>', sched:'<span class="ic">🍽️</span>', tres:'<span class="ic">🧰</span>' };
 
 /* ---------- the link: taken out of the address before boot ---------- */
+/* a school's link (teams.html?school=…, Dec 2026) joins the same way, into the student app (S.tjoin.kind 'school') */
 function teamJoinTake_(){
-  var tok='';
-  try { var q=new URLSearchParams(location.search||''); tok=q.get('team')||''; if(tok){ q.delete('team'); var qs=q.toString(); history.replaceState(null, '', location.pathname+(qs?'?'+qs:'')+location.hash); } } catch(e){}
-  try { if(tok) sessionStorage.setItem('gp-team-join', tok); else tok=sessionStorage.getItem('gp-team-join')||''; } catch(e){}
+  var tok='', kind='team';
+  try { var q=new URLSearchParams(location.search||''); tok=q.get('team')||''; if(!tok && q.get('school')){ tok=q.get('school'); kind='school'; }
+    if(tok){ q.delete('team'); q.delete('school'); var qs=q.toString(); history.replaceState(null, '', location.pathname+(qs?'?'+qs:'')+location.hash); } } catch(e){}
+  try { if(tok) sessionStorage.setItem('gp-team-join', kind+':'+tok); else { var kept=sessionStorage.getItem('gp-team-join')||''; kind=kept.split(':')[0]==='school' ? 'school' : 'team'; tok=kept.split(':').pop(); } } catch(e){}
   if(!/^[a-f0-9]{48}$/.test(tok)) return false;
-  S.tjoin={ token:tok, info:null, err:'', key:'', busy:false };
-  run('teamAppInfo',[tok],function(d){
+  S.tjoin={ token:tok, kind:kind, info:null, err:'', key:'', busy:false };
+  run(kind==='school' ? 'schoolAppInfo' : 'teamAppInfo',[tok],function(d){
     if(!S.tjoin) return;
     if(d && d.ok){ S.tjoin.info=d; if(d.googleId){ _ggl.cfg={ google:d.googleId, redirect:false }; _ggl.asked=true; } }
     else { S.tjoin.err=(d && d.err) || 'gone'; try { sessionStorage.removeItem('gp-team-join'); } catch(e){} }
@@ -38,19 +40,21 @@ var TJ_ERR={ gone:'This link has been replaced or doesn’t work any more — as
   taken:'Someone already joined with that name. If it’s you, use the same Google account as before — or ask your team leader.',
   other_account:'That Google account already has a portal account of its own — choose another Google account.',
   other_team:'That Google account is already on another team — choose another Google account.',
-  bad_person:'Pick your name first.', google:'Google didn’t confirm the sign-in — try again.' };
+  bad_person:'Pick your name first.', google:'Google didn’t confirm the sign-in — try again.',
+  not_you:'That isn’t the Google account on your application — choose the one you applied with.',
+  not_yet:'The app opens once you are accepted.' };
 function teamJoinHtml_(){
   var J=S.tjoin, h='<div class="suWrap" id="teamJoin"><div class="suHello">👋</div>';
   if(J.err && !J.info) return h+'<h2>'+esc(t('This link doesn’t work'))+'</h2><p class="sub" id="tjErr">'+esc(t(TJ_ERR[J.err]||TJ_ERR.gone))+'</p>'+
     '<button class="btn ghost" id="tjLeave">'+esc(t('Go to the sign-in page'))+'</button></div>';
   if(!J.info) return h+'<p class="sub">'+esc(t('Loading…'))+'</p></div>';
-  var I=J.info;
-  h+='<h2>'+esc(gpT('Join {team} in the YWAM GP app',{team:I.team}))+'</h2>'+
-    '<p class="sub">'+esc(t('Your team’s numbers, your outreach schedule, the chores and meals while you are here, and everything you need to know — on your phone.'))+'</p>'+
+  var I=J.info, school=J.kind==='school';
+  h+='<h2>'+esc(gpT('Join {team} in the YWAM GP app',{team:school ? I.school : I.team}))+'</h2>'+
+    '<p class="sub">'+esc(school ? t('Your weekly goals and habits, your mentor, the weekly cooking and chores, and the Library — on your phone.') : t('Your team’s numbers, your outreach schedule, the chores and meals while you are here, and everything you need to know — on your phone.'))+'</p>'+
     '<h3 style="margin:14px 0 6px">'+esc(t('Who are you?'))+'</h3><div class="suChoices" id="tjPeople">'+(I.people||[]).map(function(p){
       return '<button class="suChoice'+(J.key===p.key?' on':'')+'" data-tjkey="'+esc(p.key)+'"><b>'+(p.role==='leader'?'👑 ':'')+esc(p.name)+'</b>'+
         (p.joined ? '<span>✓ '+esc(t('Already joined'))+'</span>' : p.role==='leader' ? '<span>'+esc(t('Team leader'))+'</span>' : '')+'</button>'; }).join('')+'</div>'+
-    '<p class="hint">'+esc(t('Not on the list? Ask your team leader to add you to the team in the portal.'))+'</p>'+
+    '<p class="hint">'+esc(school ? t('Not on the list? The app opens once you are accepted — ask the school’s staff.') : t('Not on the list? Ask your team leader to add you to the team in the portal.'))+'</p>'+
     (J.err ? '<div class="banner" id="tjErr">⚠️ '+esc(t(TJ_ERR[J.err]||TJ_ERR.google))+'</div>' : '')+
     (J.key ? (gglOn_() ? gglBtnHtml_('tjGoogle', t('Continue with Google')) : '<p class="sub" id="tjNoGoogle">'+esc(t('Signing in with Google isn’t set up on this site yet — ask the team at the base.'))+'</p>') : '')+
     (J.busy ? '<p class="sub">'+esc(t('Signing you in…'))+'</p>' : '')+'</div>';
@@ -66,14 +70,17 @@ function bindTeamJoin_(){
 function teamJoinGoogle_(tok){
   var J=S.tjoin; if(!J || !J.key){ render(); return; }
   J.busy=true; J.err=''; render();
-  run('teamAppJoin',[J.token, J.key, tok], function(d){
+  var school=J.kind==='school';
+  run(school ? 'schoolAppJoin' : 'teamAppJoin',[J.token, J.key, tok], function(d){
     J.busy=false;
     if(d && d.ok){
-      lsSet(TEAM_KEY, JSON.stringify({ user:d.user, pin:d.token }));
+      var cred={ user:d.user, pin:d.token };
       try { sessionStorage.removeItem('gp-team-join'); } catch(e){}
       S.tjoin=null;
       try { if(typeof gpConfetti==='function') gpConfetti(); } catch(e){}
-      teamAppBoot_({ user:d.user, pin:d.token });
+      if(school){ lsSet('gp-student', JSON.stringify(cred)); gpStudentBoot_(cred); return; }   // the student app (gpStudentBoot_, 01-core.js)
+      lsSet(TEAM_KEY, JSON.stringify(cred));
+      teamAppBoot_(cred);
       return;
     }
     J.err=(d && d.err) || 'google'; render();

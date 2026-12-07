@@ -550,6 +550,9 @@ body.guideOn { overflow:hidden; }
 .filePrev { display:block; max-width:100%; max-height:45vh; margin:0 auto 12px; border-radius:var(--rSm); }
 .fileBtns { display:flex; flex-direction:column; gap:8px; }
 .fileBtns .btn { text-align:center; text-decoration:none; margin:0; }
+.sgGroup { border-top:1px solid var(--border); padding:8px 0; }
+.sgHead { display:flex; flex-direction:column; align-items:flex-start; gap:2px; width:100%; background:none; border:0; padding:0; color:inherit; font:inherit; text-align:left; cursor:pointer; }
+.sgRow { font-size:14px; }
 </style>
 </head>
 <body class="gate">
@@ -2271,6 +2274,7 @@ function crmHtml_(){
   var tileStages = P.what==='team' ? stagesOf_('team').filter(function(s){ return s!=='arrived'; }) : ['new','applied','contacted','interview','accepted','practical'];
   h+='<div class="tiles">'+tileStages.map(function(s){ return [s, t(STAGE_LABEL[s]||s)]; }).map(function(x){
     return '<div class="tile"><div class="tileNum">'+(counts[x[0]]||0)+'</div><div class="tileLbl">'+esc(x[1])+'</div></div>'; }).join('')+'</div>';
+  h+=schoolGroupsHtml_();   // a school as a group, with its app link
   h+='<div class="crm'+(P.sel?' open':'')+'"><div>';
   h+='<div class="tools"><input type="text" id="q" placeholder="'+esc(t('Search by name, email or phone'))+'" value="'+esc(P.q)+'"></div>';
   var dueN=list.filter(isDue_).length;
@@ -3417,6 +3421,55 @@ function bindTeamAppCard_(){
   on_('tappShare', function(){ if(P.tapp && P.tapp.url) try { navigator.share({ title:t('Our team in the YWAM GP app'), text:t('Open this, tap your name and sign in with Google:'), url:P.tapp.url }); } catch(e){} });
   on_('tappMine', function(){ lsSet('gp-team', JSON.stringify(P.auth)); location.href='teams.html?teamapp=1'; });
 }
+/* A school as a group (Dec 2026, Andrew: "in the dts staff portal view the current applicants for the DTS Jan 2027, like put
+   them in one 'team' so that you can make links for the school"): on a school's tab, each of its groups — every DTS school
+   (DTS · Jan 2027…), DBS, BCS, SMS — with its current applicants, where each stands, who has joined the app, and one link
+   (schoolGroups / schoolAppLink). Accepted students open it, tap their name and sign in with Google: the student app. */
+function schoolGroupsHtml_(){
+  var k=String(P.what||''); if(['dts','dbs','bcs','sms'].indexOf(k)===-1) return '';
+  var campus=P.campusFilter || (P.boot && P.boot.me && P.boot.me.campus) || 'siemreap';
+  var G=P.sgroups && P.sgroups.campus===campus ? P.sgroups : null;
+  var h='<div class="card" id="sgCard"><h3 style="margin:0 0 4px">🎓 '+esc(t('Schools as groups'))+'</h3>'+
+    '<p class="sub" style="margin:0 0 8px">'+esc(t('Each school with its current applicants, and one link into the YWAM GP app: accepted students open it, tap their name and sign in with Google.'))+'</p>';
+  if(!G) return h+'<button class="btn ghost small" id="sgLoad">'+esc(t('Show the groups'))+'</button></div>';
+  if(G.busy) return h+'<p class="sub">'+esc(t('Loading…'))+'</p></div>';
+  var gs=(G.groups||[]).filter(function(g){ return g.school===k; });
+  if(!gs.length) return h+'<p class="sub" style="margin:0" id="sgNone">'+esc(k==='dts' ? t('No DTS schools yet — add one in GPDTS → Database on My Ministry.') : t('No current applicants yet.'))+'</p></div>';
+  h+=gs.map(function(g){
+    var open=P.sgOpen===g.key, acc=g.members.filter(function(m){ return m.ok; }), joined=g.members.filter(function(m){ return m.joined; });
+    var x='<div class="sgGroup" data-sggroup="'+esc(g.key)+'"><button class="sgHead" data-sgopen="'+esc(g.key)+'"><b>'+esc(g.label)+'</b><span class="hint">'+
+      esc(gpT('{n} applicants · {a} accepted · {j} in the app',{n:g.members.length, a:acc.length, j:joined.length}))+'</span></button>';
+    if(!open) return x+'</div>';
+    x+=g.members.map(function(m){ return '<div class="row sgRow"><span>'+esc(m.name)+'</span><span class="hint">'+esc(t(STAGE_LABEL[m.stage]||m.stage))+(m.joined?' · ✓ '+esc(t('In the app')):'')+'</span></div>'; }).join('');
+    var L=(P.sglinks||{})[g.key]||{};
+    if(L.url) x+='<input type="text" readonly class="sgUrl" value="'+esc(L.url)+'" style="width:100%;font-size:13px;margin-top:8px"><div class="row" style="gap:6px;justify-content:flex-start;margin:6px 0"><button class="btn small" data-sgcopy="'+esc(g.key)+'">'+esc(t('Copy'))+'</button>'+
+      (navigator.share ? '<button class="btn small ghost" data-sgshare="'+esc(g.key)+'">'+esc(t('Share'))+'</button>' : '')+'</div>';
+    x+='<button class="'+(g.link && g.link.has ? 'linkbtn' : 'btn small')+'" data-sgmake="'+esc(g.key)+'"'+(L.busy?' disabled':'')+'>'+esc(g.link && g.link.has ? t('Make a new link — the one already sent stops working') : t('Make the school’s app link'))+'</button>';
+    return x+'</div>';
+  }).join('');
+  return h+'</div>';
+}
+function bindSchoolGroups_(){
+  if(!document.getElementById('sgCard')) return;
+  var campus=P.campusFilter || (P.boot && P.boot.me && P.boot.me.campus) || 'siemreap';
+  var load=function(){ P.sgroups={ campus:campus, busy:true }; render();
+    run('schoolGroups',[P.auth.user, P.auth.pin, campus], function(d){ P.sgroups={ campus:campus, groups:(d && d.groups)||[] }; render(); }, function(){ P.sgroups=null; showMsg(t('No connection — try again when you are online.')); render(); }); };
+  on_('sgLoad', load);
+  document.querySelectorAll('[data-sgopen]').forEach(function(b){ b.onclick=function(){ var k=b.getAttribute('data-sgopen'); P.sgOpen = P.sgOpen===k ? '' : k; render(); }; });
+  document.querySelectorAll('[data-sgmake]').forEach(function(b){ b.onclick=function(){
+    var k=b.getAttribute('data-sgmake'), g=(P.sgroups.groups||[]).filter(function(x){ return x.key===k; })[0];
+    if(g && g.link && g.link.has && !confirm(t('Make a new link? The one already sent stops working.'))) return;
+    var L=(P.sglinks=P.sglinks||{})[k]={ busy:true }; render();
+    run('schoolAppLink',[P.auth.user, P.auth.pin, campus, k, true], function(d){
+      L.busy=false;
+      if(d && d.ok && d.token){ L.url=location.origin+location.pathname.replace(/[^/]*$/,'')+'teams.html?school='+d.token; if(g) g.link={ has:true, at:d.at }; }
+      else showMsg(t('Could not make the link — try again.'));
+      render();
+    }, function(){ L.busy=false; showMsg(t('No connection — try again when you are online.')); render(); });
+  }; });
+  document.querySelectorAll('[data-sgcopy]').forEach(function(b){ b.onclick=function(){ var L=(P.sglinks||{})[b.getAttribute('data-sgcopy')]; if(L && L.url) copyText_(L.url); }; });
+  document.querySelectorAll('[data-sgshare]').forEach(function(b){ b.onclick=function(){ var L=(P.sglinks||{})[b.getAttribute('data-sgshare')]; if(L && L.url) try { navigator.share({ title:t('Our school in the YWAM GP app'), text:t('Open this, tap your name and sign in with Google:'), url:L.url }); } catch(e){} }; });
+}
 function panelMembersHtml_(c){
   if(c.type!=='team') return '';
   var l=(c.portal && c.portal.members) || [];
@@ -4403,6 +4456,7 @@ function bindPanelExtras_(){
 function on_(id, fn){ var el=document.getElementById(id); if(el) el.onclick=fn; }
 function bind_(){
   try { bindTeamAppCard_(); } catch(e){}   // the team in the GP app: its link
+  try { bindSchoolGroups_(); } catch(e){}   // a school as a group, with its app link
   bindCountrySearch_();
   on_('openGuide', function(){ P.guideOpen=true; render(); var o=document.getElementById('guideOverlay'); if(o) o.scrollTop=0; });
   on_('guideClose', function(){ P.guideOpen=false; render(); });

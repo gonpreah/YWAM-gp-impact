@@ -8797,3 +8797,21 @@ What a visiting team's members see: the page their team leader's link opens, the
 - That Google account already has a portal account of its own — choose another Google account. → គណនី Google នោះមានគណនីវិបផតថលផ្ទាល់ខ្លួនរួចហើយ — សូមជ្រើសរើសគណនី Google ផ្សេង។
 - That Google account is already on another team — choose another Google account. → គណនី Google នោះស្ថិតនៅក្នុងក្រុមមួយផ្សេងរួចហើយ — សូមជ្រើសរើសគណនី Google ផ្សេង។
 - Pick your name first. → សូមជ្រើសរើសឈ្មោះរបស់អ្នកជាមុនសិន។
+
+## 194. A school as a group, with one link into the app (portal.html, 43-teamapp.js, Dec 2026)
+
+On the portal's school tabs (DTS, DBS, BCS, SMS) for staff, and the page a school's link opens for its students.
+
+- Your weekly goals and habits, your mentor, the weekly cooking and chores, and the Library — on your phone. → គោលដៅ និងទម្លាប់ប្រចាំសប្ដាហ៍ អ្នកណែនាំរបស់អ្នក ការចម្អិនអាហារ និងការងារផ្ទះប្រចាំសប្ដាហ៍ និងបណ្ណាល័យ — នៅលើទូរស័ព្ទរបស់អ្នក។
+- Not on the list? The app opens once you are accepted — ask the school’s staff. → មិនមាននៅក្នុងបញ្ជីទេ? កម្មវិធីបើក នៅពេលអ្នកត្រូវបានទទួលយក — សូមសួរបុគ្គលិករបស់សាលា។
+- Schools as groups → សាលាជាក្រុម
+- Each school with its current applicants, and one link into the YWAM GP app: accepted students open it, tap their name and sign in with Google. → សាលានីមួយៗជាមួយអ្នកដាក់ពាក្យបច្ចុប្បន្ន និងតំណមួយចូលកម្មវិធី YWAM GP៖ សិស្សដែលត្រូវបានទទួលយកបើកវា ចុចឈ្មោះរបស់ខ្លួន ហើយចូលដោយ Google។
+- Show the groups → បង្ហាញក្រុម
+- No DTS schools yet — add one in GPDTS → Database on My Ministry. → មិនទាន់មានសាលា DTS នៅឡើយទេ — សូមបន្ថែមមួយនៅក្នុង GPDTS → មូលដ្ឋានទិន្នន័យ នៅលើទំព័រការបម្រើរបស់ខ្ញុំ។
+- No current applicants yet. → មិនទាន់មានអ្នកដាក់ពាក្យនៅឡើយទេ។
+- {n} applicants · {a} accepted · {j} in the app → អ្នកដាក់ពាក្យ {n} នាក់ · ទទួលយក {a} នាក់ · {j} នាក់នៅក្នុងកម្មវិធី
+- In the app → នៅក្នុងកម្មវិធី
+- Make the school’s app link → បង្កើតតំណកម្មវិធីរបស់សាលា
+- Our school in the YWAM GP app → សាលារបស់យើងនៅក្នុងកម្មវិធី YWAM GP
+- That isn’t the Google account on your application — choose the one you applied with. → នោះមិនមែនជាគណនី Google នៅលើពាក្យសុំរបស់អ្នកទេ — សូមជ្រើសរើសគណនីដែលអ្នកបានប្រើដាក់ពាក្យ។
+- The app opens once you are accepted. → កម្មវិធីបើក នៅពេលអ្នកត្រូវបានទទួលយក។

@@ -116,6 +116,34 @@ mem.candidates[0].stage = 'arrived';
 const ml = await call('teamCall', [MIA.user, MIA.pin, 'getDuty', ['kitchen', 'nope']]);
 ok('schedules: only a real week', ml.err === 'bad_week');
 
+/* ---------- 4b. a school as a group (Dec 2026, Andrew: "the same for the DTS and other training schools") ---------- */
+mem['dtsDb:siemreap'] = { schools: [{ id: 'sc27', year: 2027, name: 'Jan', from: '2027-01-11', to: '2027-06-18' }] };
+const stu = (o) => Object.assign({ type: 'student', school: 'dts', campus: 'siemreap', portal: { submittedAt: day(-30) }, log: [] }, o);
+mem.candidates.push(
+  stu({ id: 's_new', name: 'Ana Accepted', stage: 'accepted' }),
+  stu({ id: 's_app', name: 'Ben Applied', stage: 'applied' }),
+  stu({ id: 's_acct', name: 'Cat Account', stage: 'accepted', staffId: 'app_cat' }),
+  stu({ id: 's_gone', name: 'Dan Closed', stage: 'accepted', archived: { at: day(-1) } }),
+  stu({ id: 's_dbs', name: 'Eve DBS', school: 'dbs', stage: 'interview' }),
+  stu({ id: 's_po', name: 'Pat Poipet', campus: 'poipet', stage: 'accepted' }));
+mem.staff.push(mk({ id: 'app_cat', name: 'Cat Account', username: 'cat@gmail.com', email: 'cat@gmail.com', kind: 'applicant', applicant: { type: 'student', school: 'dts', candidateId: 's_acct' } }));
+Object.assign(ACCOUNTS, { 'tok-ana': { email: 'ana@gmail.com', sub: 'g-ana' }, 'tok-cat': { email: 'cat@gmail.com', sub: 'g-cat' }, 'tok-other': { email: 'other@gmail.com', sub: 'g-other' } });
+ok('someone at the Cafe can’t make a school’s link', !(await call('schoolAppLink', ['cora', '1234', 'siemreap', 'dts:sc27', true])).ok);
+let sg = await call('schoolGroups', ['uriah', '1234', 'siemreap']);
+const dtsG = sg.groups && sg.groups.find(g => g.key === 'dts:sc27');
+ok('the DTS Jan 2027 group: its current applicants — not the closed one, not the other campus', dtsG && dtsG.label === 'DTS · Jan 2027' && dtsG.members.map(m => m.name).join() === 'Ana Accepted,Ben Applied,Cat Account', JSON.stringify(dtsG && dtsG.members.map(m => m.name)));
+ok('… and DBS as a group of its own', sg.groups.some(g => g.key === 'dbs' && g.members.length === 1));
+r = await call('schoolAppLink', ['uriah', '1234', 'siemreap', 'dts:sc27', true]);
+ok('one link for the school, kept only as a hash', r.ok && /^[a-f0-9]{48}$/.test(r.token) && !JSON.stringify(mem.schoolLinks).includes(r.token));
+const SCH = r.token;
+const si = await call('schoolAppInfo', [SCH]);
+ok('the link lists only the accepted students', si.ok && si.school === 'DTS · Jan 2027' && si.people.map(p => p.name).join() === 'Ana Accepted,Cat Account');
+ok('someone still applying can’t join yet', (await call('schoolAppJoin', [SCH, 's_app', 'tok-ana'])).err === 'not_yet');
+ok('a staff member’s Google is turned away', (await call('schoolAppJoin', [SCH, 's_new', 'tok-mo'])).err === 'staff');
+ok('Cat, who applied with a portal account, must use that account’s Google', (await call('schoolAppJoin', [SCH, 's_acct', 'tok-other'])).err === 'not_you');
+r = await call('schoolAppJoin', [SCH, 's_acct', 'tok-cat']);
+ok('… with it, she is in', r.ok && r.user === 'cat@gmail.com');
+
 /* ---------- 5. the page ---------- */
 const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.png': 'image/png', '.woff2': 'font/woff2', '.jpg': 'image/jpeg' };
 const srv = http.createServer(async (req, res) => {
@@ -206,6 +234,31 @@ await page.addInitScript((m) => { localStorage.setItem('gp-portal', JSON.stringi
 await page.goto(BASE + '/portal.html', { waitUntil: 'load' });
 await page.waitForURL(/teams\.html\?teamapp=1/, { timeout: 15000 }); await page.waitForSelector('#teamHero', { timeout: 15000 });
 ok('Mia opening the portal lands in the team’s view of the app', /Hi Mia!/.test(await txt(page, '#teamHero')));
+await ctx.close();
+
+/* the portal: a school's tab shows its groups and makes the link */
+({ ctx, page } = await open());
+await page.addInitScript(() => { localStorage.setItem('gp-portal', JSON.stringify({ user: 'uriah', pin: '1234' })); });
+await page.goto(BASE + '/portal.html?what=dts', { waitUntil: 'load' }); await page.waitForSelector('#sgCard', { timeout: 15000 });
+await page.click('#sgLoad'); await page.waitForSelector('[data-sgopen="dts:sc27"]', { timeout: 8000 });
+ok('on the portal’s DTS tab: “DTS · Jan 2027” with its applicants and who is in the app', /DTS · Jan 2027/.test(await txt(page, '#sgCard')) && /3 applicants · 2 accepted · 1 in the app/.test(await txt(page, '#sgCard')), await txt(page, '#sgCard'));
+await page.click('[data-sgopen="dts:sc27"]'); await page.waitForSelector('[data-sgmake="dts:sc27"]');
+ok('… opened, the names', /Ben Applied/.test(await txt(page, '[data-sggroup="dts:sc27"]')));
+page.once('dialog', d => d.accept());
+await page.click('[data-sgmake="dts:sc27"]'); await page.waitForSelector('.sgUrl', { timeout: 8000 });
+const SURL = await page.$eval('.sgUrl', e => e.value);
+ok('… and makes the school’s link', /teams\.html\?school=[a-f0-9]{48}$/.test(SURL));
+await ctx.close();
+/* a student opens the school's link */
+({ ctx, page } = await open());
+await page.addInitScript(() => { window.__gtok = 'tok-ana'; });
+await page.goto(SURL.replace(/^https?:\/\/[^/]+/, BASE), { waitUntil: 'load' });
+await page.waitForSelector('#teamJoin [data-tjkey]', { timeout: 15000 });
+ok('the school’s link: “Join DTS · Jan 2027”, the accepted students', /Join DTS · Jan 2027/.test(await txt(page, '#teamJoin')) && (await page.$$('[data-tjkey]')).length === 2);
+await page.click('[data-tjkey="s_new"]'); await page.waitForSelector('#tjGoogle'); await page.click('#tjGoogle');
+await page.waitForFunction(() => window.S && S.student && S.me && S.me.student, null, { timeout: 15000 });
+const ana = mem.staff.find(x => x.email === 'ana@gmail.com');
+ok('… Ana (no portal account yet) picks her name, Continue with Google: an account joined to her application, and the student app', !!ana && ana.applicant.candidateId === 's_new' && mem.candidates.find(c => c.id === 's_new').staffId === ana.id && await page.evaluate(() => S.student === true && localStorage.getItem('gp-student') !== null));
 await ctx.close();
 
 ok('no page errors', errors.length === 0, errors.slice(0, 3).join(' | '));
