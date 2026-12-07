@@ -5363,3 +5363,47 @@ html.iosApp header { background:linear-gradient(var(--chromeBand), var(--chromeB
 .addpDoneRow:first-of-type { border-top:0; }
 .addpDoneRow textarea { width:100%; box-sizing:border-box; margin:6px 0; font-size:14px; }
 .addpSkip { margin:4px 0 0; padding-left:18px; color:var(--muted); font-size:14px; }
+
+/* ---------- The sign-up's four parts, Getting set up, the tour (Dec 2026; 22-setup.js, 42-tour.js) ---------- */
+.suParts { display:flex; gap:6px; flex-wrap:wrap; margin:2px 0 8px; }
+.suPart { font-size:12px; padding:4px 9px; border-radius:999px; background:var(--accentSoft); color:var(--muted); white-space:nowrap; }
+.suPart b { font-weight:600; }
+.suPart.on { background:var(--accent); color:var(--accentInk); }
+.suPart.done { color:var(--goodInk); background:var(--goodSoft); }
+.suCard { animation:suIn .28s ease both; }
+.suCard.suBackIn { animation-name:suBackIn; }
+@keyframes suIn { from { opacity:0; transform:translateX(26px); } to { opacity:1; transform:none; } }
+@keyframes suBackIn { from { opacity:0; transform:translateX(-26px); } to { opacity:1; transform:none; } }
+@media (prefers-reduced-motion: reduce) { .suCard { animation:none; } }
+.suCard input[type=text], .suCard input[type=date] { font-size:18px; padding:13px 14px; }
+.suPlan { display:flex; flex-direction:column; gap:6px; margin:12px 0 16px; padding:12px 14px; border-radius:14px; background:var(--accentSoft); }
+.awaitCode { margin-top:12px; }
+.awaitCodeRow { display:flex; gap:8px; }
+.awaitCodeRow input { flex:1; min-width:0; margin:0; }
+.awaitCodeRow .btn { width:auto; margin:0; flex:0 0 auto; }
+.obList { display:flex; flex-direction:column; gap:8px; margin:12px 0; }
+.obRow { display:flex; align-items:center; gap:12px; width:100%; text-align:left; padding:12px 14px; border-radius:14px; border:1.5px solid var(--line); background:var(--surface); color:var(--ink); font:inherit; cursor:pointer; }
+.obRow.info { cursor:default; }
+.obRow.done { border-color:var(--good); }
+.obIc { font-size:22px; flex:0 0 auto; }
+.obTxt { flex:1; min-width:0; }
+.obTxt b { display:block; }
+.obTxt span { display:block; font-size:13px; color:var(--muted); margin-top:2px; }
+.obGo { color:var(--muted); font-size:20px; }
+.obTourCard { padding:12px 14px; border-radius:14px; background:var(--accentSoft); margin:4px 0 12px; }
+.obTourCard b { display:block; }
+.obTourCard span { display:block; font-size:13px; color:var(--muted); margin-top:2px; }
+#tourRoot { position:fixed; inset:0; z-index:9000; pointer-events:none; }
+.tourCover { position:fixed; background:rgba(0,0,0,.55); pointer-events:auto; }
+.tourCover.clear { background:transparent; }
+.tourRing { position:fixed; border-radius:14px; box-shadow:0 0 0 3px var(--accent); pointer-events:none; transition:all .2s ease; }
+.tourRing.tap { animation:tourPulse 1.3s ease infinite; }
+@keyframes tourPulse { 0%,100% { box-shadow:0 0 0 3px var(--accent); } 50% { box-shadow:0 0 0 8px var(--accent); } }
+@media (prefers-reduced-motion: reduce) { .tourRing, .tourRing.tap { animation:none; transition:none; } }
+.tourBubble { position:fixed; left:12px; right:12px; max-width:420px; margin:0 auto; background:var(--surface); color:var(--ink); border-radius:16px; padding:14px 16px 12px; box-shadow:0 10px 30px rgba(0,0,0,.3); pointer-events:auto; }
+.tourStep { font-size:12px; color:var(--muted); }
+.tourTitle { display:block; font-size:17px; margin:2px 0 4px; }
+.tourBubble p { margin:0 0 10px; font-size:14px; line-height:1.45; }
+.tourBtns { display:flex; align-items:center; gap:8px; }
+.tourBtns .btn { width:auto; margin:0; }
+.tourTapHint { font-weight:700; color:var(--accent); }

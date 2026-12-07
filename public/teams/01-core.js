@@ -891,6 +891,7 @@ function applyBoot(d, fromCache){
   S.qaCat=null;
   /* a new account waiting for an admin: the setup questions, then the waiting page — nothing else (22-setup.js) */
   S.awaiting=!!(d && d.awaiting);
+  S.joinCodeOn=!!(d && d.joinCode);   // an admin has set an access code: the waiting page offers it
   /* a Worship-only account (Nov 2026): Worship Hub, full screen, and nothing else of the app (teams/35-worshiphub.js) */
   S.worshipOnly=!!(d && (d.worshipOnly || (d.staff && d.staff.worshipOnly)));
   if(S.worshipOnly){
@@ -1156,7 +1157,7 @@ function render(){
   if(gglStepWanted_()) m.innerHTML=gglStepHtml_();   // moving everyone to Google: once, after a PIN sign-in (07-health-leave.js)
   else if(S.worshipOnly){ m.innerHTML=wsOnlyHtml_(); nav.classList.add('hidden'); nav.innerHTML='';   // Worship-only: the hub, the language and Log out
     hb.innerHTML='<button class="hbtn" id="langBtn">'+(LANG==='km'?'EN':'ខ្មែរ')+'</button><button class="hbtn" id="wsOnlyOut">'+esc(t('Log out'))+'</button>'; }
-  else if(setupWanted_() || S.awaiting){ m.innerHTML=setupWanted_() ? setupHtml_() : awaitingHtml_(); nav.classList.add('hidden'); nav.innerHTML=''; hb.innerHTML='<button class="hbtn" id="langBtn">'+(LANG==='km'?'EN':'ខ្មែរ')+'</button>'; }   // a new account's first steps (22-setup.js): nothing else to tap but the language
+  else if(setupWanted_() || S.awaiting || onboardWanted_()){ m.innerHTML=setupWanted_() ? setupHtml_() : S.awaiting ? awaitingHtml_() : onboardHtml_(); nav.classList.add('hidden'); nav.innerHTML=''; hb.innerHTML='<button class="hbtn" id="langBtn">'+(LANG==='km'?'EN':'ខ្មែរ')+'</button>'; }   // a new account's first steps (22-setup.js): nothing else to tap but the language
   else if(S.guest && S.view==='week') m.innerHTML=gpGuestHomeHtml_();
   else if(S.guest && (S.view==='team' || S.view==='health')) m.innerHTML=gpGuestLockHtml_(S.view);
   else if(S.view==='base') m.innerHTML=(S.guest ? gpGuestCampusHtml_() : '')+(S.board ? orgCampusProfileHtml_(S.me.campus) : '')+baseHtml();

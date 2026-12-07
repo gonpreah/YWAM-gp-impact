@@ -1598,6 +1598,30 @@ then Numbers · Tasks · OKRs. One `getIntercession` load per open (`S.icp`).
     `updateProfile` with `setupDone` (which deletes `setupTodo`); while waiting, the waiting page; else "You're all set!" with Add a photo / Sign my
     papers / Go to My Home (`[data-sudone]` → `afterLogin()`, a fresh boot on their campus). The tasks app says to
     finish in the main app (`setupTaHtml_`). tests/test-signup-setup-ui.mjs. Khmer: docs/khmer-needed.md §123.
+- **The sign-up in four parts, the access code, Getting set up and the tour** (Dec 2026, Andrew: "more interactive like
+  filling out a jotform form … next button and at the end, either wait until approved by admin, or enter a code … then … signing
+  staff contract, and other legal docs, and give a small tutorial … skip tutorial … interactive"):
+  - **The steps** (22-setup.js): `SU_STEPS` hello · name · birthday · country · campus · ministry · kind · mentor · papers, in
+    `SU_PARTS` About you · Where you serve · Your mentor · Papers (`#suParts`, `[data-supart]` on / done, "Question n of 8"); each
+    screen slides in (`#suCard.suIn` / `.suBackIn`), Enter is Next on a typed answer; the birthday can be skipped. Finish sends
+    `name` and `birthday` with the rest. `birthday` (YYYY-MM-DD, `cleanBirthday_`) is on the person's own card and the admin's
+    only, never the roster.
+  - **The access code**: set in the app by an admin — Admin → Add people → "Access code for new sign-ups" (`#jcCard`,
+    `adminJoinCode(user, pin, {} | {code} | {off:true})`) — never in the repository. Blob `joinCode` = {on, hash, salt, at, by,
+    byName, uses}: only a salted hash, any case and outer spaces ignored (`joinNorm_`). While it is on, the waiting boot carries
+    `joinCode: true` and the waiting page has "Have an access code?" (`#awaitCode`, `#awaitCodeIn`, `#awaitCodeGo`) →
+    `staffJoinCode(user, pin, code)`: a waiting account (`verifyAwaiting_`) with the right code is let in as an admin's yes would
+    (`joinedBy {code}`); wrong guesses count on the caller's own counter (`codeOk_`).
+  - **Getting set up** (42-tour.js, `onboardWanted_` / `onboardHtml_`, `#onboard`): every new account has `onboardTodo` (staffRegister,
+    adminAddStaff) until `onboardDone`; once set up and let in, the app opens here — a photo, the papers to sign (`S.required`), the
+    staff contract with HR, then **Show me around** (`#obTour`) or **Skip the tour** (`#obSkip`). A row opens its page for the visit
+    (`S.obAway`); the page comes back on the next open until the tour is taken or skipped.
+  - **The tour** (`tourSteps_(page)`, `tourAfterRender_` after every render): a spotlight (`#tourRoot`, four `.tourCover`s round the
+    lit thing, `.tourRing`) and a bubble (`#tourBubble`: n of m, Back, Next, **Skip the tour** `#tourSkip`, Esc). A "tap it" step
+    (`#tourTapHint`) leaves only the lit thing tappable and it really opens the page, whose own tour picks up: My Home → My
+    Ministry → Team → Health → Profile. On this phone: `gp-tour-on`, `gp-tour-seen`; steps whose thing isn't on the page are left
+    out. Profile & settings → **Show me around** (`#tourAgain`) starts it again. It never starts on its own for anyone else.
+  - tests/test-signup-setup-ui.mjs, test-admin-add-ui.mjs. Khmer §192.
 - **Every new account waits for an admin** (Andrew: "admin will receive an approval whether they accept
   them or deny them"): `staffRegister` makes every sign-up pending (it used to be Campus Leadership only),
   pushes each admin at once (`pushNow_` 'signup' → `teams.html?view=approvals`), and Admin → Approvals has

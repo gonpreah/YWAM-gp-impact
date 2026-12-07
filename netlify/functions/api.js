@@ -1023,7 +1023,9 @@ function photoOf_(s) { return (s && (s.photoThumb || s.photo)) || ''; }
 /* The owner's own record: the full photo, and whether a small copy exists yet. */
 function selfStaff_(s, extra) {
   /* setupTodo: a new account still to go through "Set up my profile" (Nov 2026) — their own card only */
-  return Object.assign(staffCard_(s), { photo: s.photo || '', hasThumb: !!s.photoThumb }, s.setupTodo ? { setupTodo: true } : {}, extra || {});
+  /* onboardTodo: set up, let in, not yet through "Getting set up" and the tour (Dec 2026); birthday: their own card only */
+  return Object.assign(staffCard_(s), { photo: s.photo || '', hasThumb: !!s.photoThumb }, s.setupTodo ? { setupTodo: true } : {},
+    s.onboardTodo ? { onboardTodo: true } : {}, s.birthday ? { birthday: s.birthday } : {}, extra || {});
 }
 /* What anyone on the internet gets (teamRoster with no sign-in, getData): no username and no mentor pairing — a public
    username was half of a PIN guess (access audit, Nov 2026). Signed in, staffCard_ puts them back (rosterStaff_,
@@ -1240,7 +1242,7 @@ async function adminAddStaff(username, pin, p) {
         id: 's' + Date.now().toString(36) + crypto.randomBytes(3).toString('hex'), username: u, name: name, email: email,
         campus: campus, dept: dept, ministry: ministry, role: '', photo: '', staffType: '', country: '',
         mentorId: '', mentorStatus: '', phone: '', joined: '', debt: false, active: true, isAdmin: false,
-        created: now, updated: now, setupTodo: true, addedBy: { adminId: admin.id, name: admin.name || '', at: now },
+        created: now, updated: now, setupTodo: true, onboardTodo: true, addedBy: { adminId: admin.id, name: admin.name || '', at: now },
         pinHash: hashPin_(crypto.randomBytes(24).toString('hex'), salt), pinSalt: salt   // no PIN anyone knows: Google, or an admin's sign-in link
       };
       rows.push(rec);
@@ -1327,7 +1329,7 @@ async function staffRegister(payload) {
        easy … not overwhelming with a bunch of questions"); once an admin says yes, the first sign-in walks them
        through the rest — campus, ministry, kind of staff, country, mentor, papers — and updateProfile's setupDone
        clears this. An invite link's campus / department / ministry are still kept and start the steps off. */
-    setupTodo: true, awaiting: !invite
+    setupTodo: true, onboardTodo: true, awaiting: !invite
   };
   if (invite) rec.invitedBy = { inviteId: invite.id, adminId: invite.by, at: now };
   /* a Worship team invite: Worship Hub only — none of the staff setup steps */
@@ -2033,7 +2035,7 @@ async function updateProfile_(s, payload) {
        (adminUpdateStaff) or by the quarter's structure (applyStructure). The person picks them once, as a first guess,
        in the steps after sign-up (setupTodo) or while their account waits for an admin (awaiting). */
     if (!(rec.setupTodo || rec.awaiting)) { payload = Object.assign({}, payload); delete payload.campus; delete payload.dept; delete payload.ministry; delete payload.cdKind; delete payload.ministries; }
-    if (payload.name !== undefined) rec.name = payload.name;
+    if (payload.name !== undefined) { const nm = String(payload.name || '').replace(/\s+/g, ' ').trim().slice(0, 80); if (nm) rec.name = nm; }
     if (payload.campus !== undefined && CAMPUS_IDS_.indexOf(payload.campus) > -1) rec.campus = payload.campus;   // a real campus or nothing
     /* Moving yourself INTO Campus Leadership waits for an admin (Oct 2026, Uriah) — the
        same rule as a Campus Leadership sign-up, since the department carries the
@@ -2058,6 +2060,7 @@ async function updateProfile_(s, payload) {
     }
     if (payload.cancelCltRequest) delete rec.cltRequest;
     if (payload.setupDone) delete rec.setupTodo;   // the steps after sign-up are done (22-setup.js)
+    if (payload.birthday !== undefined) rec.birthday = cleanBirthday_(payload.birthday);
     if (payload.role !== undefined) rec.role = payload.role;
     if (payload.staffType !== undefined) rec.staffType = cleanStaffType_(payload.staffType);
     if (payload.country !== undefined) rec.country = cleanCountry_(payload.country);
@@ -8194,12 +8197,83 @@ async function getTasksBoot(username, pin, calFrom) {
 
 const BOOT_KEYS = ['rota:poipet', 'rota:siemreap', 'libClub', 'entries', 'survey', 'okrs', 'dailyLogs', 'goals', 'holidays', 'smartGoals', 'broadcasts',
   'personalKpi', 'trips', 'kpiDaily', 'oneOnOnes', 'numbersPeople', 'metricOverrides', 'teamTrips', 'tasks', 'reqDocs', 'board', 'kmReview', 'pushKeys', 'lastSeen', 'gpTasks', 'holidayCatch', 'gameWeeks', 'libHl', 'worshipWeeks:poipet', 'worshipWeeks:siemreap', 'structurePlans', 'rocks', 'leadMeet:poipet', 'leadMeet:siemreap', 'qreport:poipet', 'qreport:siemreap', 'mwins:poipet', 'mwins:siemreap', 'pips', 'outreach:poipet', 'outreach:siemreap', 'votdText', 'votdWall', 'bibleRead', 'jobPlans'];
+/* ==================== The access code, and "Getting set up" (Dec 2026, Andrew) ====================
+   "At the end, either wait until approved by admin, or enter a code to get access … after setting up the account and either
+   you get accepted by admin or you enter the code, it will show like a setting up like signing staff contract, and other legal
+   docs, and give a small tutorial." The code is set by an admin in the app (Admin → Add people) — never in the code or the
+   repository, which is public. Kept only as a salted hash (blob joinCode = {on, hash, salt, at, by, byName, uses}); typed in
+   any case, spaces at the ends ignored. A wrong code is a try on the caller's own counter (codeOk_: 10 in 15 minutes).
+   staffJoinCode lets a waiting account in, as an admin's yes would; adminJoinCode sets it, turns it off, or says how it stands.
+   onboardTodo: every new account has it until onboardDone (the page's "Getting set up" and its tour). */
+function cleanBirthday_(v) {
+  const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(v || '').trim());
+  if (!m) return '';
+  const y = +m[1], d = new Date(Date.UTC(y, +m[2] - 1, +m[3]));
+  if (d.getUTCMonth() !== +m[2] - 1 || y < 1920 || y > new Date().getUTCFullYear() - 10) return '';
+  return m[0];
+}
+function joinNorm_(c) { return String(c == null ? '' : c).trim().toLowerCase().replace(/\s+/g, ' '); }
+async function getJoinCode_() { const j = await readJSON('joinCode', {}); return j && typeof j === 'object' && !Array.isArray(j) ? j : {}; }
+function joinCodeOut_(j) { return { on: !!j.on, at: j.at || '', byName: j.byName || '', uses: j.uses || 0 }; }
+async function adminJoinCode(username, pin, x) {
+  const admin = await adminGate_(username, pin);
+  if (!admin) return { ok: false };
+  x = x && typeof x === 'object' ? x : {};
+  if (!x.code && !x.off) return { ok: true, code: joinCodeOut_(await getJoinCode_()) };
+  let out = null;
+  if (x.off) {
+    await mutateKey_('joinCode', {}, function (j) { j.on = false; out = joinCodeOut_(j); return { ok: true }; });
+    return { ok: true, code: out };
+  }
+  const c = joinNorm_(x.code);
+  if (c.length < 4 || c.length > 40) return { ok: false, err: 'bad_code' };
+  const salt = pinSalt_(), now = new Date().toISOString();
+  await mutateKey_('joinCode', {}, function (j) {
+    Object.keys(j).forEach(function (k) { delete j[k]; });
+    Object.assign(j, { on: true, hash: hashPin_(c, salt), salt: salt, at: now, by: admin.id, byName: admin.name || '', uses: 0 });
+    out = joinCodeOut_(j); return { ok: true };
+  });
+  return { ok: true, code: out };
+}
+async function staffJoinCode(username, pin, code) {
+  const w = await verifyAwaiting_(username, pin);
+  if (!w) return { ok: false, err: 'auth' };
+  const j = await getJoinCode_();
+  if (!j.on || !j.hash) return { ok: false, err: 'off' };
+  const c = joinNorm_(code);
+  if (!c) return { ok: false, err: 'wrong' };
+  const good = await codeOk_('j:' + c, function () { return safeEq_(hashPin_(c, j.salt), j.hash); });
+  if (!good) return { ok: false, err: 'wrong' };
+  const res = await mutateStaff_(function (rows) {
+    const r = rows.find(function (x) { return x.id === w.id; });
+    if (!r || !r.awaiting) return { abort: true, ok: false, err: 'auth' };
+    r.active = true; delete r.awaiting;
+    r.joinedBy = { code: true, at: new Date().toISOString() };
+    r.onboardTodo = true; r.updated = r.joinedBy.at;
+    return { ok: true };
+  });
+  if (!res || !res.ok) return res || { ok: false };
+  await mutateKey_('joinCode', {}, function (x) { if (x.hash !== j.hash) return { abort: true }; x.uses = (x.uses || 0) + 1; return { ok: true }; });
+  return { ok: true };
+}
+async function onboardDone(username, pin) {
+  const s = await verifyStaff_(username, pin);
+  if (!s) return { ok: false };
+  if (!s.onboardTodo) return { ok: true };
+  return mutateStaff_(function (rows) {
+    const r = rows.find(function (x) { return x.id === s.id; });
+    if (!r) return { abort: true, ok: false };
+    delete r.onboardTodo; r.updated = new Date().toISOString();
+    return { ok: true };
+  });
+}
 async function awaitingBoot_(username, pin) {
   const w = await verifyAwaiting_(username, pin);
   if (!w) return null;
   const rows = await getStaff_();
   return Object.assign(awaitingOut_(w), {
     staff: bootStaffCard_(w), googleId: googleClientId_(), googleRedirect: googleRedirect_(),
+    joinCode: !!(await getJoinCode_()).on,   // an admin has set an access code: the waiting page offers "I have a code"
     // names and departments only, as the public teamRoster already gives — for picking a mentor in the setup steps
     roster: rows.filter(function (r) { return r.active && !isApplicant_(r); }).map(publicStaff_)
   });
@@ -20770,6 +20844,9 @@ const HANDLERS = {
   saveMyPersonality: function (a) { return saveMyPersonality(a[0], a[1], a[2]); },
   saveMyGStrengths: function (a) { return saveMyGStrengths(a[0], a[1], a[2]); },
   staffRegister: function (a) { return staffRegister(a[0]); },
+  staffJoinCode: function (a) { return staffJoinCode(a[0], a[1], a[2]); },
+  adminJoinCode: function (a) { return adminJoinCode(a[0], a[1], a[2]); },
+  onboardDone: function (a) { return onboardDone(a[0], a[1]); },
   staffLogin: function (a) { return staffLogin(a[0], a[1]); },
   grantAdmin: function (a) { return grantAdmin(a[0], a[1], a[2]); },
   adminListStaff: function (a) { return adminListStaff(a[0], a[1]); },

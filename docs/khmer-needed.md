@@ -8659,3 +8659,85 @@ An admin types new people's names and Gmails; the numbered lines are the message
 - {n} people in the list — check them, then Add → មានមនុស្ស {n} នាក់ក្នុងបញ្ជី — ពិនិត្យមើល បន្ទាប់មកចុចបន្ថែម
 - Could not add them → មិនអាចបន្ថែមពួកគេបានទេ
 - Type their name and Gmail — they’re in → វាយឈ្មោះ និង Gmail — ពួកគេចូលបានហើយ
+
+## 192. The sign-up's four parts, the access code, Getting set up and the tour (22-setup.js, 42-tour.js, Dec 2026)
+
+A new person's first minutes in the app: one question a screen in four parts, the waiting page's access code, the “Getting set up” page, then a tour that lights up one thing at a time with a bubble (short — about two lines on a phone). The names in the tour (My Ministry, Team, Health, Profile, Today, Our tools, Scorecard) are the bottom bar's and the tabs' own words.
+
+- Where you serve → កន្លែងដែលអ្នកបម្រើ
+- Question {n} of {total} → សំណួរទី {n} ក្នុងចំណោម {total}
+- What’s your full name? → តើអ្នកឈ្មោះពេញអ្វី?
+- As the team will see it — first name and last name. → ដូចដែលក្រុមនឹងឃើញ — នាមខ្លួន និងនាមត្រកូល។
+- When is your birthday? → តើថ្ងៃកំណើតរបស់អ្នកនៅពេលណា?
+- So the team can celebrate you. Only you and the admins see it. → ដើម្បីឲ្យក្រុមអាចអបអរអ្នក។ មានតែអ្នក និងអ្នកគ្រប់គ្រងទេដែលឃើញវា។
+- You can leave it empty and add it later. → អ្នកអាចទុកវាទទេ ហើយបន្ថែមនៅពេលក្រោយ។
+- Type your name → វាយឈ្មោះរបស់អ្នក
+- Birthday → ថ្ងៃកំណើត
+- Have an access code? → មានលេខកូដចូលទេ?
+- If someone on staff gave you the code, type it here and the app opens now. If not, there’s nothing to do — an admin will say yes soon. → ប្រសិនបើបុគ្គលិកម្នាក់បានឲ្យលេខកូដដល់អ្នក សូមវាយវានៅទីនេះ ហើយកម្មវិធីនឹងបើកភ្លាម។ បើមិនមានទេ មិនចាំបាច់ធ្វើអ្វីទេ — អ្នកគ្រប់គ្រងនឹងយល់ព្រមឆាប់ៗ។
+- Access code → លេខកូដចូល
+- Type the code first → សូមវាយលេខកូដជាមុនសិន
+- You’re in! Welcome to the YWAM GP app. → អ្នកចូលបានហើយ! សូមស្វាគមន៍មកកាន់កម្មវិធី YWAM GP។
+- Access codes are switched off right now — wait for an admin. → លេខកូដចូលត្រូវបានបិទឥឡូវនេះ — សូមរង់ចាំអ្នកគ្រប់គ្រង។
+- That code isn’t right. Check it with whoever gave it to you. → លេខកូដនោះមិនត្រឹមត្រូវទេ។ សូមពិនិត្យជាមួយអ្នកដែលបានឲ្យវាដល់អ្នក។
+- You’re in, {name}! → អ្នកចូលបានហើយ {name}!
+- Welcome to the YWAM GP app. A few things to get you started: → សូមស្វាគមន៍មកកាន់កម្មវិធី YWAM GP។ រឿងមួយចំនួនដើម្បីចាប់ផ្ដើម៖
+- Done — the team can see your face. → រួចរាល់ — ក្រុមអាចឃើញមុខអ្នកហើយ។
+- Sign your papers → ចុះហត្ថលេខាលើឯកសាររបស់អ្នក
+- {n} of {m} signed — the Child Protection Agreement and the rest → បានចុះហត្ថលេខា {n} ក្នុងចំណោម {m} — កិច្ចព្រមព្រៀងការពារកុមារ និងឯកសារផ្សេងទៀត
+- Signed with HR. → បានចុះហត្ថលេខាជាមួយផ្នែកធនធានមនុស្សហើយ។
+- HR fills it out with you, in person — tell them you’re new. → ផ្នែកធនធានមនុស្សបំពេញវាជាមួយអ្នកដោយផ្ទាល់ — សូមប្រាប់ពួកគេថាអ្នកជាមនុស្សថ្មី។
+- Take the tour → ចូលរួមការណែនាំ
+- Two minutes. Tap along — it shows you where everything is and how it works. → ពីរនាទី។ ចុចតាម — វាបង្ហាញអ្នកថាអ្វីៗនៅទីណា និងដំណើរការយ៉ាងដូចម្ដេច។
+- Show me around → បង្ហាញខ្ញុំជុំវិញ
+- Skip the tour → រំលងការណែនាំ
+- You can take the tour any time — Profile & settings → Show me around. → អ្នកអាចចូលរួមការណែនាំនៅពេលណាក៏បាន — ប្រវត្តិរូប និងការកំណត់ → បង្ហាញខ្ញុំជុំវិញ។
+- Welcome to My Home → សូមស្វាគមន៍មកកាន់ទំព័រដើមរបស់ខ្ញុំ
+- This is your home page. Here is a quick look around — tap Next, or Skip the tour any time. → នេះជាទំព័រដើមរបស់អ្នក។ នេះជាការមើលជុំវិញយ៉ាងខ្លី — ចុច បន្ទាប់ ឬរំលងការណែនាំនៅពេលណាក៏បាន។
+- Your week at a glance → សប្ដាហ៍របស់អ្នកក្នុងមួយភ្លែត
+- Your goals, habits, health check-in and tasks, all on this card. Hold anything on it to move things around. → គោលដៅ ទម្លាប់ ការពិនិត្យសុខភាព និងកិច្ចការរបស់អ្នក ទាំងអស់នៅលើកាតនេះ។ ចុចសង្កត់អ្វីមួយនៅលើវា ដើម្បីរៀបចំទីតាំងឡើងវិញ។
+- Your tools, one tap away. The ✎ in the corner adds more from the menu. → ឧបករណ៍របស់អ្នក ចុចតែម្ដងគឺដល់។ ✎ នៅជ្រុងបន្ថែមឧបករណ៍ទៀតពីម៉ឺនុយ។
+- Three goals a week → គោលដៅបីក្នុងមួយសប្ដាហ៍
+- Write up to three goals for your week, and slide each one along as you go. → សរសេរគោលដៅរហូតដល់បីសម្រាប់សប្ដាហ៍របស់អ្នក ហើយរំកិលនីមួយៗទៅមុខ ពេលអ្នកធ្វើបាន។
+- The bell → កណ្ដឹង
+- Anything waiting for you — a 1-on-1, numbers due, a request — shows up here. → អ្វីដែលកំពុងរង់ចាំអ្នក — ការជួបមួយទល់មួយ លេខដែលត្រូវបញ្ចូល សំណើ — បង្ហាញនៅទីនេះ។
+- Find any page, person, ministry or book. → ស្វែងរកទំព័រ មនុស្ស ក្រុមបម្រើ ឬសៀវភៅណាមួយ។
+- The menu → ម៉ឺនុយ
+- Everything else lives here: the Library, Prayer, Leave, the Calendar and GP Tasks, and more. → អ្វីៗផ្សេងទៀតនៅទីនេះ៖ បណ្ណាល័យ ការអធិស្ឋាន ការឈប់សម្រាក ប្រតិទិន និងកិច្ចការ GP និងច្រើនទៀត។
+- Try it: tap My Ministry → សាកល្បង៖ ចុច ការបម្រើរបស់ខ្ញុំ
+- Your ministry’s page. Tap it to open it. → ទំព័រក្រុមបម្រើរបស់អ្នក។ ចុចវាដើម្បីបើក។
+- Your ministry → ក្រុមបម្រើរបស់អ្នក
+- Tap its name to see who leads it. Switch ▾ opens another of your ministries. → ចុចឈ្មោះវា ដើម្បីមើលថាអ្នកណាដឹកនាំ។ ប្ដូរ ▾ បើកក្រុមបម្រើផ្សេងទៀតរបស់អ្នក។
+- Its tabs → ផ្ទាំងរបស់វា
+- Today is for each day’s numbers — tap a tile to count one. Our tools has what your ministry uses, and the Scorecard shows how the week is going. → ថ្ងៃនេះ សម្រាប់លេខប្រចាំថ្ងៃ — ចុចប្រអប់មួយដើម្បីរាប់មួយ។ ឧបករណ៍របស់យើង មានអ្វីដែលក្រុមបម្រើរបស់អ្នកប្រើ ហើយតារាងពិន្ទុបង្ហាញថាសប្ដាហ៍នេះទៅយ៉ាងណា។
+- Next: tap Team → បន្ទាប់៖ ចុច ក្រុម
+- Everyone on your campus. → មនុស្សគ្រប់គ្នានៅសាខារបស់អ្នក។
+- Your team → ក្រុមរបស់អ្នក
+- The Directory lists everyone — tap someone to see their page. Structure shows who leads what, and This week has the week’s points. → បញ្ជីឈ្មោះ បង្ហាញមនុស្សគ្រប់គ្នា — ចុចលើនរណាម្នាក់ ដើម្បីមើលទំព័ររបស់ពួកគេ។ រចនាសម្ព័ន្ធ បង្ហាញថាអ្នកណាដឹកនាំអ្វី ហើយ សប្ដាហ៍នេះ មានពិន្ទុប្រចាំសប្ដាហ៍។
+- Next: tap Health → បន្ទាប់៖ ចុច សុខភាព
+- Your weekly check-in. → ការពិនិត្យប្រចាំសប្ដាហ៍របស់អ្នក។
+- Your weekly check-in → ការពិនិត្យប្រចាំសប្ដាហ៍របស់អ្នក
+- Eleven short questions once a week — at Tuesday’s staff meeting. Your answers are private: only your mentor sees them with your name, and everyone else only the base’s average. → សំណួរខ្លីៗដប់មួយ ម្ដងក្នុងមួយសប្ដាហ៍ — នៅក្នុងការប្រជុំបុគ្គលិកថ្ងៃអង្គារ។ ចម្លើយរបស់អ្នកជាឯកជន៖ មានតែអ្នកណែនាំរបស់អ្នកទេដែលឃើញវាជាមួយឈ្មោះរបស់អ្នក ហើយអ្នកផ្សេងទៀតឃើញតែមធ្យមភាគរបស់មូលដ្ឋានប៉ុណ្ណោះ។
+- Last one: tap Profile → ចុងក្រោយ៖ ចុច ប្រវត្តិរូប
+- Your photo, your papers and your settings. → រូបថត ឯកសារ និងការកំណត់របស់អ្នក។
+- Your contract and the papers every staff member signs. → កិច្ចសន្យារបស់អ្នក និងឯកសារដែលបុគ្គលិកគ្រប់រូបចុះហត្ថលេខា។
+- That’s the tour! → នោះហើយជាការណែនាំ!
+- You can take it again from here any time. Welcome to YWAM GP! → អ្នកអាចចូលរួមម្ដងទៀតពីទីនេះនៅពេលណាក៏បាន។ សូមស្វាគមន៍មកកាន់ YWAM GP!
+- Tap it → ចុចវា
+- A quick hands-on tour of the app → ការណែនាំខ្លីៗ ដោយដៃផ្ទាល់ អំពីកម្មវិធី
+
+Admin → Add people's card for the access code:
+
+- Off → បិទ
+- Change it → ប្ដូរវា
+- Access code for new sign-ups → លេខកូដចូលសម្រាប់អ្នកចុះឈ្មោះថ្មី
+- Someone who signs up themselves waits for an admin’s yes — or types this code and is in at once. Give it only to people you would say yes to. It is kept hidden: type a new one to change it. → អ្នកដែលចុះឈ្មោះដោយខ្លួនឯង រង់ចាំការយល់ព្រមពីអ្នកគ្រប់គ្រង — ឬវាយលេខកូដនេះ ហើយចូលបានភ្លាម។ ឲ្យវាតែដល់អ្នកដែលអ្នកនឹងយល់ព្រមប៉ុណ្ណោះ។ វាត្រូវបានលាក់ទុក៖ វាយលេខកូដថ្មី ដើម្បីប្ដូរវា។
+- Set by {name} · used {n} times → កំណត់ដោយ {name} · ប្រើ {n} ដង
+- A new code → លេខកូដថ្មី
+- Choose a code → ជ្រើសរើសលេខកូដ
+- Turn it on → បើកវា
+- Turn the code off → បិទលេខកូដ
+- A code is 4 to 40 letters or numbers. → លេខកូដមាន ៤ ដល់ ៤០ អក្សរ ឬលេខ។
+- Saved — new sign-ups can use it now. → បានរក្សាទុក — អ្នកចុះឈ្មោះថ្មីអាចប្រើវាបានឥឡូវនេះ។
+- Turn the access code off? New sign-ups will wait for an admin again. → បិទលេខកូដចូលមែនទេ? អ្នកចុះឈ្មោះថ្មីនឹងរង់ចាំអ្នកគ្រប់គ្រងម្ដងទៀត។
+- The access code is off. → លេខកូដចូលត្រូវបានបិទហើយ។

@@ -2329,7 +2329,34 @@ function adminAddHtml_(){
     h+='<button class="btn" id="addpGo"'+(A.saving || !n ? ' disabled' : '')+'>'+esc(A.saving ? t('Adding…') : n>1 ? gpT('Add {n} people',{n:n}) : t('Add them'))+'</button>';
   }
   h+='</div><p class="hint" id="addpOr">'+esc(t('Rather they fill it in themselves?'))+' <button class="linkbtn" data-adminsub="groups" style="width:auto;margin:0;padding:0">'+esc(t('Send an invite link instead'))+'</button></p>';
-  return h;
+  return h+joinCodeAdminHtml_();
+}
+/* The access code (Dec 2026, Andrew: "either wait until approved by admin, or enter a code to get access"): someone who signs
+   up and types it is let in at once, as an admin's yes would. Kept only as a hash on the server; this card never shows it back. */
+function joinCodeAdminHtml_(){
+  var J=S.joinCodeAdm;
+  if(!J){ return '<div class="card" id="jcCard"><p class="sub" style="margin:0">'+esc(t('Loading…'))+'</p></div>'; }
+  var c=J.code||{};
+  return '<div class="card" id="jcCard"><h3 style="margin:0 0 4px">🔑 '+esc(t('Access code for new sign-ups'))+'</h3>'+
+    '<p class="sub" style="margin:0 0 10px">'+esc(t('Someone who signs up themselves waits for an admin’s yes — or types this code and is in at once. Give it only to people you would say yes to. It is kept hidden: type a new one to change it.'))+'</p>'+
+    '<div class="row" id="jcState"><span>'+(c.on ? '🟢 '+esc(t('On')) : '⚪ '+esc(t('Off')))+'</span>'+
+      (c.on ? '<span class="sub" style="margin:0">'+esc(gpT('Set by {name} · used {n} times',{name:c.byName||'—', n:c.uses||0}))+'</span>' : '')+'</div>'+
+    '<div class="awaitCodeRow" style="margin-top:8px"><input type="text" id="jcIn" autocomplete="off" autocapitalize="none" spellcheck="false" placeholder="'+esc(c.on ? t('A new code') : t('Choose a code'))+'">'+
+    '<button class="btn" id="jcSave"'+(J.busy?' disabled':'')+'>'+esc(c.on ? t('Change it') : t('Turn it on'))+'</button></div>'+
+    (c.on ? '<button class="linkbtn" id="jcOff">'+esc(t('Turn the code off'))+'</button>' : '')+'</div>';
+}
+function bindJoinCodeAdmin_(){
+  if(!document.getElementById('jcCard')) return;
+  var J=S.joinCodeAdm;
+  if(!J){ S.joinCodeAdm={ loading:true }; run('adminJoinCode',[S.auth.user, S.auth.pin, {}], function(r){ S.joinCodeAdm={ code:(r && r.code) || {} }; render(); }, function(){ S.joinCodeAdm={ code:{} }; render(); }); return; }
+  if(J.loading) return;
+  var send=function(x, msg){ J.busy=true; render();
+    run('adminJoinCode',[S.auth.user, S.auth.pin, x], function(r){ J.busy=false;
+      if(r && r.ok){ J.code=r.code; showMsg(msg); } else showMsg(r && r.err==='bad_code' ? t('A code is 4 to 40 letters or numbers.') : t('Could not save — try again.'));
+      render(); }, function(){ J.busy=false; showMsg(t('No connection — try again when you are online.')); render(); }); };
+  var sv=document.getElementById('jcSave'); if(sv) sv.onclick=function(){ gpTap(); var v=String((document.getElementById('jcIn')||{}).value||'').trim();
+    if(v.length<4){ showMsg(t('A code is 4 to 40 letters or numbers.')); return; } send({ code:v }, t('Saved — new sign-ups can use it now.')); };
+  var of=document.getElementById('jcOff'); if(of) of.onclick=function(){ gpTap(); if(!gpAsk_(t('Turn the access code off? New sign-ups will wait for an admin again.'))) return; send({ off:true }, t('The access code is off.')); };
 }
 function adminAddResultHtml_(A){
   var R=A.result, h='<div class="card" id="addpDone">';
@@ -2355,6 +2382,7 @@ function adminAddResultHtml_(A){
   return h+'<button class="linkbtn" id="addpDoneClose" style="width:auto;margin:6px 0 0;padding:0">'+esc(t('Done'))+'</button></div>';
 }
 function bindAdminAdd_(){
+  bindJoinCodeAdmin_();
   if(!document.getElementById('addpForm')) return;
   var A=addpState_(), on=function(id, fn){ var el=document.getElementById(id); if(el) el.onclick=fn; };
   var keep=function(){ document.querySelectorAll('[data-addpname]').forEach(function(i){ var r=A.rows[+i.getAttribute('data-addpname')]; if(r) r.name=i.value; });

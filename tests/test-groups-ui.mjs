@@ -153,7 +153,7 @@ let link = '';
   const dana = mem.staff.find(x => x.username === 'dana');
   ok('signing up with it: in at once — active, no waiting — in that ministry, its setup still to do', dana && dana.active === true && !dana.awaiting && dana.campus === 'siemreap' && dana.dept === 'Leadership Development' && dana.ministry === 'GPDTS' && dana.setupTodo === true && dana.invitedBy && dana.invitedBy.adminId === 'ad', JSON.stringify(dana && { a: dana.active, w: dana.awaiting, c: dana.campus }));
   ok('… the invite is used up', mem.invites[0].used.length === 1 && mem.invites[0].used[0].name === 'Dana New');
-  await page.click('#suNext'); await page.waitForTimeout(200);
+  await page.evaluate(() => { S.setup.step = 'campus'; render(); }); await page.waitForTimeout(200);
   ok('… and the setup steps start from the link’s place', await page.$eval('[data-sucampus="siemreap"]', e => e.classList.contains('on')).catch(() => false));
   await ctx.close();
 }
