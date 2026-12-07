@@ -5431,3 +5431,24 @@ html.iosApp header { background:linear-gradient(var(--chromeBand), var(--chromeB
 .tWeeksTbl th, .tWeeksTbl td { padding:4px 8px; border-bottom:1px solid var(--line); text-align:left; white-space:nowrap; }
 .teamGuide { overflow-x:auto; }
 .tWeeksStaff .tableWrap { overflow-x:auto; }
+
+/* ---------- the outreach week, like Google Calendar (36-outreach.js) ---------- */
+.orLook { margin:10px 0 6px; max-width:260px; }
+.orWeekNav { display:flex; align-items:center; gap:8px; margin:6px 0; }
+.orWeekNav .calTitle { flex:1; text-align:center; }
+.orWeek { border:1px solid var(--line); border-radius:12px; overflow:hidden; background:var(--surface); }
+.orWkHead { display:grid; grid-template-columns:40px repeat(7, minmax(0,1fr)); border-bottom:1px solid var(--line); font-size:11px; color:var(--muted); text-align:center; }
+.orWkHead span { padding:4px 0; }
+.orWkHead b { display:block; font-size:15px; color:var(--ink); }
+.orWkHead .out b { color:var(--faint); }
+.orWkHead .today b { color:var(--accent); }
+.orWkBody { display:grid; grid-template-columns:40px repeat(7, minmax(0,1fr)); }
+.orWkHours span { display:block; font-size:10px; color:var(--muted); text-align:right; padding-right:4px; box-sizing:border-box; border-top:1px solid var(--line); }
+.orWkCol { position:relative; border-left:1px solid var(--line); background-image:repeating-linear-gradient(to bottom, var(--line) 0, var(--line) 1px, transparent 1px, transparent 48px); cursor:pointer; }
+.orWkCol.out { background-color:var(--bg); cursor:default; opacity:.6; }
+.orWkCol.today { background-color:var(--accentSoft); }
+.orBlock { position:absolute; box-sizing:border-box; border:0; border-left:3px solid var(--accent); border-radius:6px; background:var(--accentSoft); color:var(--ink); text-align:left; padding:2px 4px; font:inherit; font-size:11px; line-height:1.2; overflow:hidden; cursor:pointer; touch-action:pan-y; z-index:1; }
+.orBlock b { display:block; font-size:11px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+.orBlock span { display:block; color:var(--muted); font-size:10px; }
+.orBlock.rep { border-left-style:dashed; }
+.orBlock.dragging { z-index:5; box-shadow:0 6px 18px rgba(0,0,0,.25); opacity:.92; }

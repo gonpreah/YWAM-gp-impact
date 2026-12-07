@@ -118,7 +118,10 @@ ok('the schedules list the team, “Schedule not made yet”', await page.$eval(
 ok('… and say how many still need one', /1 teams coming have no schedule yet|1 team/.test(await txt(page, '#orNeed')));
 await page.click('[data-ortrip="ta_cand_1"]');
 await page.waitForSelector('#orTeam');
-ok('a team opens on its days, one under another', (await page.$$('#orAgenda .orDay')).length === 11, (await page.$$('#orAgenda .orDay')).length);
+ok('a team opens on the week, like Google Calendar: seven days across, the hours down the side', !!(await page.$('#orWeek')) && (await page.$$('#orWeek .orWkCol')).length === 7 && (await page.$$('#orWeek .orWkHours span')).length >= 14);
+ok('… the team’s days can be tapped, the days outside its stay are greyed', (await page.$$('#orWeek [data-orcolcan]')).length >= 1 && (await page.$$('#orWeek .orWkCol.out')).length + (await page.$$('#orWeek [data-orcolcan]')).length === 7);
+await page.click('[data-orlook="list"]'); await page.waitForSelector('#orAgenda');
+ok('… and List shows its days, one under another', (await page.$$('#orAgenda .orDay')).length === 11, (await page.$$('#orAgenda .orDay')).length);
 
 console.log('\n=== a visit: which ministries are free ===');
 await page.click('[data-oradd="' + TUE + '"]');
@@ -310,10 +313,43 @@ const hc = await txt(page, '[data-hospreq="ta_cand_1"]');
 ok('the team’s bed request: 12 people, leaders included, the leader and a co-leader named', /12 people, leaders included/.test(hc) && /The leader and a co-leader/.test(hc), hc);
 await ctx.close();
 
+console.log('\n=== the week: tap an empty time, drag a visit ===');
+({ ctx, page } = await open('sok'));
+await page.evaluate((d) => { S.view = 'ministry'; S.mmBrowseDept = 'Community Service'; S.mmBrowseMinistry = 'Outreach Teams'; S.mmTab = 'orsched'; S.or = { trip: 'ta_cand_1', wk: d }; render(); }, (() => { const x = new Date(TUE + 'T00:00:00Z'); x.setUTCDate(x.getUTCDate() - ((x.getUTCDay() + 6) % 7)); return x.toISOString().slice(0, 10); })());
+await page.waitForSelector('#orWeek', { timeout: 8000 });
+ok('the week shows the visits as blocks at their times', (await page.$$('#orWeek .orBlock')).length >= 1);
+await page.$eval('#orWeek', e => e.scrollIntoView({ block: 'start' })); await page.waitForTimeout(200);
+const colTue = await page.$('[data-orcol="' + TUE + '"]');
+const cb = await colTue.boundingBox();
+const h0w = Number(await page.$eval('#orWeek', e => e.getAttribute('data-orh0')));
+const yAt = (hhmm) => cb.y + ((Number(hhmm.slice(0, 2)) * 60 + Number(hhmm.slice(3))) - h0w) / 60 * 48 + 4;
+const freeY = await page.evaluate((x) => { const c = document.querySelector('[data-orcol="' + x.d + '"]'), r = c.getBoundingClientRect(); for (let y = r.top + 5; y < r.bottom - 5; y += 24) { const el = document.elementFromPoint(r.left + r.width / 2, y); if (el === c) return y; } return null; }, { d: TUE });
+await page.mouse.click(cb.x + cb.width / 2, freeY); await page.waitForSelector('#orForm', { timeout: 5000 });
+ok('tapping an empty time opens a new visit that day, at that time', (await page.$eval('#orfDate', e => e.value)) === TUE && /^\d\d:(00|30)$/.test(await page.$eval('#orfFrom', e => e.value)));
+await page.click('[data-orfmin]:not([disabled])'); await page.waitForTimeout(150);
+await page.click('#orfSave'); await page.waitForFunction(() => !document.getElementById('orForm'), null, { timeout: 8000 }); await page.waitForTimeout(400);
+await page.$eval('#orWeek', e => e.scrollIntoView({ block: 'start' })); await page.waitForTimeout(200);
+ok('… saved, it is a block in that day', !!(await page.$('[data-orcol="' + TUE + '"] [data-ordrag]')));
+const one = await page.$('[data-orcol="' + TUE + '"] [data-ordrag]');
+if (one) {
+  const id = await one.getAttribute('data-ordrag');
+  const before = await page.evaluate((i) => JSON.stringify(((S.or.data.scheds || {})['ta_cand_1'].items || []).filter(x => x.id === i)[0]), id);
+  const bb = await one.boundingBox(), cols = await page.$$('[data-orcolcan]');
+  const target = cols[cols.length - 1], tb = await target.boundingBox();
+  await page.mouse.move(bb.x + bb.width / 2, bb.y + 6); await page.mouse.down(); await page.waitForTimeout(250);
+  await page.mouse.move(tb.x + tb.width / 2, bb.y + 6 + 96, { steps: 8 }); await page.mouse.up(); await page.waitForTimeout(1200);
+  const after = await page.evaluate((i) => JSON.stringify(((S.or.data.scheds || {})['ta_cand_1'].items || []).filter(x => x.id === i)[0]), id);
+  const A = JSON.parse(after), B = JSON.parse(before);
+  ok('holding a visit and dragging it moves it to that day, two hours later', A.date === await target.getAttribute('data-orcol') && (Number(A.from.slice(0, 2)) - Number(B.from.slice(0, 2))) === 2, before + ' → ' + after);
+} else ok('a one-off visit to drag', false);
+await ctx.close();
+
 console.log('\n=== Khmer, and a 320px phone ===');
 ({ ctx, page } = await open('sok', { small: true, km: true }));
 await page.evaluate(() => { S.view = 'ministry'; S.mmBrowseDept = 'Community Service'; S.mmBrowseMinistry = 'Outreach Teams'; S.mmTab = 'orsched'; S.or = { trip: 'ta_cand_1' }; render(); });
-await page.waitForSelector('#orAgenda', { timeout: 8000 });
+await page.waitForSelector('#orWeek', { timeout: 8000 });
+ok('the week fits a 320px phone', await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth + 1));
+await page.click('[data-orlook="list"]'); await page.waitForSelector('#orAgenda', { timeout: 8000 });
 await page.click('[data-oradd="' + TUE + '"]'); await page.waitForSelector('#orForm');
 ok('nothing wider than the phone (the agenda and the form)', await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth + 1), await page.evaluate(() => document.documentElement.scrollWidth));
 await page.evaluate(() => { S.mmTab = 'ordir'; S.or.form = null; render(); });

@@ -1086,6 +1086,14 @@ schedules move into the app (nothing is written to Google).
   open (no regular times set — allowed), nottime (offers its own times, `[data-orfslot]`), full, closed, notday — the last three
   disabled, as SR Hospitality's bed picker greys full rooms. Booked = every team's visits overlapping, drafts included
   (`orBooked_`). **Publish** (`#orPublish` / "Publish the changes" / `#orUnpublish`) → the team's portal.
+- **The week, like Google Calendar** (Dec 2026, Andrew: "make making the schedule like google calendar"): a team opens on
+  **📅 Week | ☰ List** (`[data-orlook]`, `S.or.look`, Week first). Week (`orWeekHtml_` / `orBindWeek_`, `#orWeek`): Monday to
+  Sunday (‹ › `#orWkPrev` / `#orWkNext`, `S.or.wk`, kept to the team's stay), the hours down the side (7:00–21:00, wider when a
+  visit is earlier or later, `OR_HOUR_PX` 48), the days outside the stay greyed (`.orWkCol.out`), each visit a block at its time
+  (`.orBlock`, side by side when two meet; a repeating one dashed, 🔁). A tap on an empty time (`[data-orcolcan]`) opens a new
+  visit that day at that half hour; a tap on a block opens its form (`[data-orvisit]`, as the list); holding a visit that doesn't
+  repeat (`[data-ordrag]`: 120 ms with a mouse, 380 ms by touch, then the page can't scroll under it) and dragging it moves it
+  to that day and time in 15-minute steps, saved at once. The List is the agenda as before (`#orAgenda`).
 - **The directory**: each ministry (not Campus Leadership's rows, not Outreach Teams) by department — leaders (`ministryLeaders_`),
   📍 place, 📞 contacts (tel: links), 🕒 when it can host teams (weekly slots: days, from, to, cap — 0 = no limit), closed days, a note,
   and what it does (jobfocus.js). Search (`#orDirFind`, no redraw). Edit (`[data-ordiredit]` → `#orDirForm`).

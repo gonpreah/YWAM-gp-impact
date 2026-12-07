@@ -153,7 +153,11 @@ function orTeamHtml_(tr){
     if(S.or.form) h+=orFormHtml_(tr);
     else h+='<button class="btn" id="orAdd" style="margin-top:0">＋ '+esc(t('Add a visit'))+'</button>';
   }
-  if(tr.from && tr.to) h+=orAgendaHtml_(tr, items, can);
+  if(tr.from && tr.to){
+    var look=S.or.look||'week';
+    h+='<div class="campusSeg orLook" id="orLook"><button class="campusBtn'+(look==='week'?' on':'')+'" data-orlook="week">📅 '+esc(t('Week'))+'</button><button class="campusBtn'+(look==='list'?' on':'')+'" data-orlook="list">☰ '+esc(t('List'))+'</button></div>';
+    h+= look==='list' ? orAgendaHtml_(tr, items, can) : orWeekHtml_(tr, items, can);
+  }
   h+='<label class="f" for="orNote">'+esc(t('A note for the team (on their schedule)'))+'</label><textarea id="orNote" rows="2" maxlength="600"'+(can?'':' disabled')+'>'+esc(sc.note||'')+'</textarea>';
   return h+'</div>';
 }
@@ -180,6 +184,107 @@ function orAgendaHtml_(tr, items, can){
   if(out.length) h+='<div class="orDay" id="orOutside"><div class="orDayHead"><b>'+esc(t('Outside the team’s dates'))+'</b></div>'+out.map(function(it){
     return '<button type="button" class="orVisit" data-orvisit="'+esc(it.id)+'|'+it.date+'"'+(can?'':' disabled')+'><span class="orVisitTime">'+esc(orDay_(it.date))+'</span><span class="orVisitBody"><b>'+esc(orMinName_(it.min))+'</b></span></button>'; }).join('')+'</div>';
   return h+'</div>';
+}
+/* ---- the week, like Google Calendar (Dec 2026, Andrew: "make making the schedule like google calendar") ----
+   The team's days as columns (Monday to Sunday, ‹ › a week), the hours down the side, each visit a block at its time —
+   side by side when two meet. Tap an empty place: a new visit that day at that time. Tap a block: its form. Hold a block
+   (a visit that doesn't repeat) and drag it to another day or time: it moves there, in 15-minute steps. */
+var OR_HOUR_PX=48;
+function orMin_(hm){ var p=String(hm||'0:0').split(':'); return Number(p[0])*60+Number(p[1]||0); }
+function orHm_(m){ m=Math.max(0, Math.min(24*60-15, Math.round(m/15)*15)); return ('0'+Math.floor(m/60)).slice(-2)+':'+('0'+(m%60)).slice(-2); }
+function orMonday_(iso){ var w=orWd_(iso); return orAddDays_(iso, -((w+6)%7)); }
+function orWeekStart_(tr){
+  var today=todayStr(), base=today<tr.from ? tr.from : today>tr.to ? tr.from : today;
+  var w=S.or.wk || orMonday_(base);
+  if(w<orMonday_(tr.from)) w=orMonday_(tr.from);
+  if(w>orMonday_(tr.to)) w=orMonday_(tr.to);
+  return w;
+}
+function orWeekHtml_(tr, items, can){
+  var w0=orWeekStart_(tr), days=[0,1,2,3,4,5,6].map(function(i){ return orAddDays_(w0, i); }), today=todayStr();
+  var occ={}, h0=7*60, h1=21*60;
+  days.forEach(function(d){
+    occ[d]=items.filter(function(it){ return d>=tr.from && d<=tr.to && orOccur_(it, d, d).length; }).sort(function(a,b){ return a.from<b.from?-1:1; });
+    occ[d].forEach(function(it){ h0=Math.min(h0, Math.floor(orMin_(it.from)/60)*60); h1=Math.max(h1, Math.ceil(orMin_(it.to)/60)*60); });
+  });
+  var hours=[]; for(var m=h0; m<h1; m+=60) hours.push(m);
+  var H=hours.length*OR_HOUR_PX;
+  var h='<div class="orWeekNav"><button class="weekArrow" id="orWkPrev" aria-label="'+esc(t('Previous week'))+'"'+(w0<=orMonday_(tr.from)?' disabled':'')+'>‹</button>'+
+    '<div class="calTitle" id="orWkTitle">'+esc(orDay_(days[0])+' – '+orDay_(days[6]))+'</div>'+
+    '<button class="weekArrow" id="orWkNext" aria-label="'+esc(t('Next week'))+'"'+(w0>=orMonday_(tr.to)?' disabled':'')+'>›</button></div>';
+  if(can) h+='<p class="hint" id="orWkHint">'+esc(t('Tap an empty time to add a visit. Hold a visit and drag it to move it.'))+'</p>';
+  h+='<div class="orWeek" id="orWeek" data-orh0="'+h0+'"><div class="orWkHead"><span></span>'+days.map(function(d){
+    var inS=d>=tr.from && d<=tr.to;
+    return '<span class="'+(inS?'':'out ')+(d===today?'today':'')+'">'+esc(t(OR_DOW[orWd_(d)]))+'<b>'+Number(d.slice(8))+'</b></span>'; }).join('')+'</div>';
+  h+='<div class="orWkBody"><div class="orWkHours">'+hours.map(function(m){ return '<span style="height:'+OR_HOUR_PX+'px">'+esc(orTime_(orHm_(m)))+'</span>'; }).join('')+'</div>';
+  days.forEach(function(d){
+    var inS=d>=tr.from && d<=tr.to, list=occ[d], lanes=[], at=[];
+    list.forEach(function(it){   // side by side where two meet
+      var a=orMin_(it.from), b=orMin_(it.to), L=0;
+      while(lanes[L]!=null && lanes[L]>a) L++;
+      lanes[L]=b; at.push(L);
+    });
+    var nL=Math.max(1, lanes.length);
+    h+='<div class="orWkCol'+(inS?'':' out')+(d===today?' today':'')+'" data-orcol="'+d+'"'+(inS && can?' data-orcolcan="1"':'')+' style="height:'+H+'px">';
+    list.forEach(function(it, i){
+      var top=(orMin_(it.from)-h0)/60*OR_HOUR_PX, ht=Math.max(22, (orMin_(it.to)-orMin_(it.from))/60*OR_HOUR_PX-2);
+      var p=String(it.min).split('|');
+      h+='<button type="button" class="orBlock'+(it.freq!=='none'?' rep':'')+'" data-orvisit="'+esc(it.id)+'|'+d+'"'+(can && it.freq==='none' ? ' data-ordrag="'+esc(it.id)+'"' : '')+(can?'':' disabled')+
+        ' style="top:'+top+'px;height:'+ht+'px;left:calc('+(at[i]*100/nL)+'% + 1px);width:calc('+(100/nL)+'% - 2px)">'+
+        '<b>'+esc((MIN_EMOJI[p[1]] ? MIN_EMOJI[p[1]]+' ' : '')+t(p[1]||''))+'</b><span>'+esc(orTime_(it.from))+(it.freq!=='none'?' 🔁':'')+'</span></button>';
+    });
+    h+='</div>';
+  });
+  return h+'</div></div>';
+}
+function orBindWeek_(tr){
+  var wk=document.getElementById('orWeek'); if(!wk) return;
+  var can=S.or.data.canEdit, h0=Number(wk.getAttribute('data-orh0'))||420;
+  var pv=document.getElementById('orWkPrev'), nx=document.getElementById('orWkNext');
+  if(pv) pv.onclick=function(){ gpTap(); S.or.wk=orAddDays_(orWeekStart_(tr), -7); render(); };
+  if(nx) nx.onclick=function(){ gpTap(); S.or.wk=orAddDays_(orWeekStart_(tr), 7); render(); };
+  if(!can) return;
+  /* an empty place: a new visit there */
+  wk.querySelectorAll('[data-orcolcan]').forEach(function(col){ col.onclick=function(e){
+    if(e.target.closest('.orBlock') || Date.now()-(S.or.dragEnd||0)<400) return;
+    var r=col.getBoundingClientRect(), m=h0+Math.floor((e.clientY-r.top)/OR_HOUR_PX*2)*30;
+    gpTap(); var f=orFormNew_(tr, col.getAttribute('data-orcol')); f.from=orHm_(m); f.to=orHm_(m+60); S.or.form=f; render(); orToForm_(); }; });
+  /* hold and drag a visit that doesn't repeat */
+  wk.querySelectorAll('[data-ordrag]').forEach(function(bl){
+    var st=null;
+    var cols=function(){ return Array.prototype.slice.call(wk.querySelectorAll('[data-orcolcan]')); };
+    var end=function(save){
+      if(!st) return; clearTimeout(st.timer);
+      var was=st; st=null; bl.classList.remove('dragging'); bl.style.transform='';
+      if(!was.on) return;
+      S.or.dragEnd=Date.now();
+      if(!save) return;
+      var it=((orSched_(tr.id)||{}).items||[]).filter(function(x){ return x.id===bl.getAttribute('data-ordrag'); })[0]; if(!it) return;
+      var col=cols().filter(function(c){ var r=c.getBoundingClientRect(); return was.x>=r.left && was.x<r.right; })[0];
+      if(!col){ showMsg(t('Drop it on one of the team’s days.')); render(); return; }
+      var r=col.getBoundingClientRect(), dur=orMin_(it.to)-orMin_(it.from);
+      var top=was.top0+(was.y-was.y0)-r.top, nm=h0+Math.round(top/OR_HOUR_PX*4)*15;
+      var y=JSON.parse(JSON.stringify(it)); y.date=col.getAttribute('data-orcol'); y.from=orHm_(nm); y.to=orHm_(nm+dur);
+      if(y.date===it.date && y.from===it.from){ render(); return; }
+      var items=orItemsWithout_(it.id); items.push(y);
+      orSave_(items, 'save', null, function(){ showMsg(gpT('Moved to {day}, {time}',{day:orDay_(y.date), time:orTime_(y.from)})); });
+    };
+    bl.addEventListener('pointerdown', function(e){
+      if(e.button && e.button!==0) return;
+      st={ id:e.pointerId, x0:e.clientX, y0:e.clientY, x:e.clientX, y:e.clientY, top0:bl.getBoundingClientRect().top, on:false };
+      var me=st;
+      st.timer=setTimeout(function(){ if(st!==me) return; me.on=true; bl.classList.add('dragging'); gpTap(); try { bl.setPointerCapture(me.id); } catch(x){} }, e.pointerType==='mouse' ? 120 : 380);
+    });
+    bl.addEventListener('pointermove', function(e){
+      if(!st) return; st.x=e.clientX; st.y=e.clientY;
+      if(!st.on){ if(Math.abs(e.clientX-st.x0)+Math.abs(e.clientY-st.y0)>8){ clearTimeout(st.timer); st=null; } return; }
+      bl.style.transform='translate('+(st.x-st.x0)+'px,'+(st.y-st.y0)+'px)';
+    });
+    bl.addEventListener('pointerup', function(){ end(true); });
+    bl.addEventListener('pointercancel', function(){ end(false); });
+    bl.addEventListener('touchmove', function(e){ if(st && st.on) e.preventDefault(); }, { passive:false });
+    bl.addEventListener('click', function(e){ if(Date.now()-(S.or.dragEnd||0)<400){ e.stopImmediatePropagation(); e.preventDefault(); } }, true);
+  });
 }
 /* ---- the visit form: when, how it repeats, and which ministry (free ones first) ---- */
 function orFormNew_(tr, date){ return { id:'', min:'', date:date||tr.from, from:'09:00', to:'11:00', freq:'none', days:[orWd_(date||tr.from)], until:tr.to, skip:[], people:'', note:'', occ:'', q:'' }; }
@@ -273,6 +378,8 @@ function bindOutreach_(){
   bindOrDir_();
   var tr=S.or && S.or.trip && orHave_() && orTrip_(S.or.trip); if(!tr) return;
   var add=document.getElementById('orAdd'); if(add) add.onclick=function(){ gpTap(); S.or.form=orFormNew_(tr); render(); orToForm_(); };
+  document.querySelectorAll('[data-orlook]').forEach(function(b){ b.onclick=function(){ gpTap(); S.or.look=b.getAttribute('data-orlook'); render(); }; });
+  orBindWeek_(tr);
   document.querySelectorAll('[data-oradd]').forEach(function(b){ b.onclick=function(){ gpTap(); S.or.form=orFormNew_(tr, b.getAttribute('data-oradd')); render(); orToForm_(); }; });
   document.querySelectorAll('[data-orvisit]').forEach(function(b){ b.onclick=function(){
     var p=b.getAttribute('data-orvisit').split('|'), it=((orSched_(tr.id)||{}).items||[]).filter(function(x){ return x.id===p[0]; })[0]; if(!it) return; gpTap();

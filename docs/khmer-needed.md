@@ -8838,3 +8838,11 @@ An admin sees the app as each kind of person would, on the made-up preview campu
 - Lee Leader → លី អ្នកដឹកនាំ
 - Kim Member → គីម សមាជិក
 - Old Base → មូលដ្ឋានចាស់
+
+## 196. The outreach week, like Google Calendar (36-outreach.js, Dec 2026)
+
+Outreach Teams' schedule for a team, drawn as a week with the hours down the side.
+
+- Tap an empty time to add a visit. Hold a visit and drag it to move it. → ចុចលើពេលទំនេរ ដើម្បីបន្ថែមការទៅលេង។ ចុចសង្កត់ការទៅលេងមួយ ហើយអូសវា ដើម្បីផ្លាស់ទី។
+- Drop it on one of the team’s days. → ដាក់វានៅលើថ្ងៃណាមួយរបស់ក្រុម។
+- Moved to {day}, {time} → បានផ្លាស់ទៅ {day} ម៉ោង {time}
