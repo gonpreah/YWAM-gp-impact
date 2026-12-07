@@ -5407,3 +5407,27 @@ html.iosApp header { background:linear-gradient(var(--chromeBand), var(--chromeB
 .tourBtns { display:flex; align-items:center; gap:8px; }
 .tourBtns .btn { width:auto; margin:0; }
 .tourTapHint { font-weight:700; color:var(--accent); }
+
+/* ---------- a short-term team's own view (43-teamapp.js) ---------- */
+.teamHero .teamHeroName { font-size:15px; font-weight:700; opacity:.9; }
+.teamHero .teamHeroDates, .teamHero .teamHeroHere { font-size:13px; margin-top:4px; }
+.teamGo { display:block; width:100%; text-align:left; font:inherit; color:var(--ink); cursor:pointer; }
+.teamGo b { display:block; margin-bottom:2px; }
+.teamGo span { display:block; font-size:13px; color:var(--muted); }
+.tnHead { display:flex; flex-wrap:wrap; align-items:baseline; gap:6px; width:100%; background:none; border:0; padding:0; font:inherit; color:var(--ink); text-align:left; cursor:pointer; }
+.tnHead:disabled { cursor:default; opacity:.7; }
+.tnSt { margin-left:auto; font-size:13px; color:var(--muted); }
+.tnWeek.in .tnSt { color:var(--goodInk); }
+.toVisit { display:flex; gap:12px; padding:8px 0; border-top:1px solid var(--line); }
+.toVisit:first-of-type { border-top:0; }
+.toTime { flex:0 0 92px; font-size:13px; color:var(--muted); }
+.toDay.past { opacity:.6; }
+.toDay.today { border-color:var(--accent); }
+.tAppLink { margin-top:8px; }
+.tAppUrl { width:100%; font-size:13px; margin:4px 0 6px; }
+.tWeeksStaff { margin-top:8px; }
+.tWeeksStaff summary { cursor:pointer; font-size:14px; }
+.tWeeksTbl { border-collapse:collapse; font-size:13px; }
+.tWeeksTbl th, .tWeeksTbl td { padding:4px 8px; border-bottom:1px solid var(--line); text-align:left; white-space:nowrap; }
+.teamGuide { overflow-x:auto; }
+.tWeeksStaff .tableWrap { overflow-x:auto; }

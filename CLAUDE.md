@@ -1014,6 +1014,37 @@ topics."
   in; when that person is named, making them Evangelism's leader is enough.
 - tests/test-rota.mjs (server and page). Khmer: docs/khmer-needed.md §181. sw.js SHELL v47.
 
+## A short-term team in the GP app (teams/43-teamapp.js, Dec 2026, Andrew)
+"Move the teams into the impact app … the outreach leader … share that same account in a link … team members click their name
+and sign in using google … a limited view customized for teams only … they will not see our base things … only the metrics
+that they input … the weekly morning chores and kitchen schedule … their outreach schedule … also the resources … the outreach
+teams staff team are also able to see the metrics each team inputs." The portal stays the team's application, and SR
+Hospitality's booking follows it as before.
+- **The link** (`teamAppLink(user, pin, candId, make)`, `teams.html?team=<48 hex>`): made by the team's leader on their portal
+  dashboard (`teamAppCardHtml_`, `#tappCard`, candId ''), by portal / HR staff on the team's record (People tab), by Outreach
+  Teams' people on the Teams Database card (`teamAppLinkHtml_`, `[data-tappopen]` / `[data-tappmake]`, `.tAppUrl`) and admins
+  (`teamAppGate_`: `hrCandOk_`, or `canLogFor_` Outreach Teams on the team's campus). Only its hash is kept
+  (`cand.portal.appLink`); a new one turns the old off. Without `make` it answers who has joined.
+- **Joining** (`teamJoinTake_` takes the token out of the address before boot, kept in sessionStorage `gp-team-join`;
+  `teamJoinHtml_`, `#teamJoin`, `[data-tjkey]`, `#tjGoogle` → `gglGo_('team')`): `teamAppInfo(token)` (public — the team's name
+  and its people's names, `teamPhotoPeople_`, what its signing link already shows) and `teamAppJoin(token, key, googleToken)`. A
+  new person is an applicant account with `teamMember {candId, key}` (`cand.portal.appJoined[key]`, one person a name — `taken`);
+  a staff Google account is refused (`staff`), the team's own leader comes in as themself, another applicant or another team's
+  member gets `other_account` / `other_team`.
+- **The wall**: `candidateFor_` gives a `teamMember` account no application, so none of the portal's handlers open the team's
+  record, passports or documents; `portalBoot` answers `team_app` and the portal sends them to `teams.html?teamapp=1` (saving
+  `gp-team`); `staffLoginGoogle` answers `{err:'team', user, token}`, which the sign-in screen takes into the team view.
+- **The team view** (`S.teamApp`, `teamAppRender_` before every staff branch of `render()`, an early return in `bind()` so no
+  staff loader runs): one door, `teamCall(user, pin, fn, args)` with `TEAM_APP_FNS` (getMyBoot, getDuty, teamSaveWeek), mirrored
+  by `TEAM_FNS_C` in `run()` — anything else is answered "no" on the page. Tabs **Our team · Numbers · Outreach · Chores &
+  meals · Resources** (`week` `#teamHero` / `tnums` / `tout` / `sched` — the staff app's own schedules page, read only, while
+  `applicantSchedules_` says they are here / `tres` — the portal's resources list, the Outreach Leader's Guide loaded on demand).
+  Numbers are the portal's weeks (`tripWeeksOf_`, `saveTeamWeek_` with the member as `by`, `byName` for "Last saved by"), once
+  staff have ticked Arrived and the week has started. Log out (`#teamOut`) drops `gp-team`.
+- **Outreach Teams' people see each team's numbers**: the Teams Database card shows them week by week (`teamWeeksStaffHtml_`,
+  `details.tWeeksStaff`).
+- tests/test-team-app.mjs (server and pages). Khmer §193. sw.js SHELL v50.
+
 ## Outreach Teams: schedules for the teams, and the ministries directory (teams/36-outreach.js, Dec 2026, Andrew)
 "For the teams … a tools/resources tab … ministries with contacts and ministry leaders with location and a description … we create
 outreach schedules for teams on google calendar … it will also show which ministries are available for the teams, kinda like our

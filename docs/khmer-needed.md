@@ -8741,3 +8741,59 @@ Admin → Add people's card for the access code:
 - Saved — new sign-ups can use it now. → បានរក្សាទុក — អ្នកចុះឈ្មោះថ្មីអាចប្រើវាបានឥឡូវនេះ។
 - Turn the access code off? New sign-ups will wait for an admin again. → បិទលេខកូដចូលមែនទេ? អ្នកចុះឈ្មោះថ្មីនឹងរង់ចាំអ្នកគ្រប់គ្រងម្ដងទៀត។
 - The access code is off. → លេខកូដចូលត្រូវបានបិទហើយ។
+
+## 193. A short-term team in the GP app (43-teamapp.js, portal.html, Dec 2026)
+
+What a visiting team's members see: the page their team leader's link opens, the team's own five tabs and the Teams Database / portal card that makes the link. Most of the people reading these are visitors from abroad — clear, simple Khmer matters most for the Khmer-speaking teams.
+
+- This link doesn’t work → តំណនេះមិនដំណើរការទេ
+- Go to the sign-in page → ទៅទំព័រចូល
+- Join {team} in the YWAM GP app → ចូលរួមជាមួយ {team} នៅក្នុងកម្មវិធី YWAM GP
+- Your team’s numbers, your outreach schedule, the chores and meals while you are here, and everything you need to know — on your phone. → លេខរបស់ក្រុមអ្នក កាលវិភាគផ្សព្វផ្សាយ ការងារផ្ទះ និងអាហារពេលអ្នកនៅទីនេះ និងអ្វីៗដែលអ្នកត្រូវដឹង — នៅលើទូរស័ព្ទរបស់អ្នក។
+- Already joined → បានចូលរួមរួចហើយ
+- Not on the list? Ask your team leader to add you to the team in the portal. → មិនមាននៅក្នុងបញ្ជីទេ? សូមសុំអ្នកដឹកនាំក្រុមរបស់អ្នកឲ្យបន្ថែមអ្នកទៅក្រុមនៅក្នុងវិបផតថល។
+- Signing in with Google isn’t set up on this site yet — ask the team at the base. → ការចូលដោយ Google មិនទាន់បានរៀបចំនៅលើគេហទំព័រនេះនៅឡើយទេ — សូមសួរក្រុមនៅមូលដ្ឋាន។
+- Signing you in… → កំពុងចូល…
+- This team’s application is closed. → ពាក្យសុំរបស់ក្រុមនេះត្រូវបានបិទហើយ។
+- Log out of the team app on this phone? → ចាកចេញពីកម្មវិធីក្រុមនៅលើទូរស័ព្ទនេះមែនទេ?
+- Day {n} of {m} → ថ្ងៃទី {n} ក្នុងចំណោម {m}
+- Your outreach schedule will be here once it’s made. → កាលវិភាគផ្សព្វផ្សាយរបស់អ្នកនឹងមាននៅទីនេះ នៅពេលវាត្រូវបានធ្វើរួច។
+- Our numbers → លេខរបស់យើង
+- They open once your team has arrived. → វាបើក នៅពេលក្រុមរបស់អ្នកមកដល់។
+- {n} weeks to fill in → មាន {n} សប្ដាហ៍ត្រូវបំពេញ
+- All in — thank you! → បញ្ចូលរួចទាំងអស់ — សូមអរគុណ!
+- Your first week opens the day you arrive. → សប្ដាហ៍ទីមួយរបស់អ្នកបើកនៅថ្ងៃដែលអ្នកមកដល់។
+- Chores & meals → ការងារផ្ទះ និងអាហារ
+- This week’s cooking and morning chores show here while you are with us. → ការចម្អិនអាហារ និងការងារពេលព្រឹកសប្ដាហ៍នេះ បង្ហាញនៅទីនេះ ពេលអ្នកនៅជាមួយយើង។
+- This week’s cooking and morning chores — your names are marked. → ការចម្អិនអាហារ និងការងារពេលព្រឹកសប្ដាហ៍នេះ — ឈ្មោះរបស់អ្នកត្រូវបានគូសចំណាំ។
+- Getting around, emergency numbers, the apps to download and the Outreach Leader’s Guide. → ការធ្វើដំណើរ លេខទូរស័ព្ទបន្ទាន់ កម្មវិធីដែលត្រូវទាញយក និងសៀវភៅណែនាំសម្រាប់អ្នកដឹកនាំក្រុមផ្សព្វផ្សាយ។
+- The cooking schedule and the morning chores show here from the week you arrive. → កាលវិភាគចម្អិនអាហារ និងការងារពេលព្រឹក បង្ហាញនៅទីនេះ ចាប់ពីសប្ដាហ៍ដែលអ្នកមកដល់។
+- What God did through your team this week — the Outreach Teams staff see it too. Fill in each week once it is over. → អ្វីដែលព្រះបានធ្វើតាមរយៈក្រុមរបស់អ្នកសប្ដាហ៍នេះ — បុគ្គលិកក្រុមផ្សព្វផ្សាយក៏ឃើញវាដែរ។ សូមបំពេញសប្ដាហ៍នីមួយៗ នៅពេលវាចប់។
+- Your numbers open once the base has marked your team as arrived. → លេខរបស់អ្នកបើក នៅពេលមូលដ្ឋានបានកត់ថាក្រុមរបស់អ្នកមកដល់ហើយ។
+- Your dates aren’t set yet. → កាលបរិច្ឆេទរបស់អ្នកមិនទាន់បានកំណត់នៅឡើយទេ។
+- Last saved by {name} → រក្សាទុកចុងក្រោយដោយ {name}
+- Your outreach schedule isn’t ready yet. The Outreach Teams staff make it with you — it shows here as soon as it’s published. → កាលវិភាគផ្សព្វផ្សាយរបស់អ្នកមិនទាន់រួចរាល់ទេ។ បុគ្គលិកក្រុមផ្សព្វផ្សាយធ្វើវាជាមួយអ្នក — វាបង្ហាញនៅទីនេះភ្លាមៗ នៅពេលវាត្រូវបានផ្សព្វផ្សាយ។
+- Team app link → តំណកម្មវិធីក្រុម
+- Everyone on the team opens it, taps their name and signs in with Google — then they have the team’s view of the app. → មនុស្សគ្រប់គ្នាក្នុងក្រុមបើកវា ចុចឈ្មោះរបស់ខ្លួន ហើយចូលដោយ Google — បន្ទាប់មកពួកគេមានទិដ្ឋភាពក្រុមនៃកម្មវិធី។
+- Make a new link (the old one stops working) → បង្កើតតំណថ្មី (តំណចាស់ឈប់ដំណើរការ)
+- Make a new link — the one already sent stops working → បង្កើតតំណថ្មី — តំណដែលបានផ្ញើរួចឈប់ដំណើរការ
+- Make the link → បង្កើតតំណ
+- {n} of {m} have joined → {n} ក្នុងចំណោម {m} នាក់បានចូលរួម
+- Make a new link? The one already sent stops working. → បង្កើតតំណថ្មីមែនទេ? តំណដែលបានផ្ញើរួចនឹងឈប់ដំណើរការ។
+- Our team in the YWAM GP app → ក្រុមរបស់យើងនៅក្នុងកម្មវិធី YWAM GP
+- Open this, tap your name and sign in with Google: → បើកតំណនេះ ចុចឈ្មោះរបស់អ្នក ហើយចូលដោយ Google៖
+- Their numbers, week by week ({n}) → លេខរបស់ពួកគេ មួយសប្ដាហ៍ម្ដងៗ ({n})
+- The team in the YWAM GP app → ក្រុមនៅក្នុងកម្មវិធី YWAM GP
+- Your team in the YWAM GP app → ក្រុមរបស់អ្នកនៅក្នុងកម្មវិធី YWAM GP
+- One link for everyone on the team: each person opens it, taps their name and signs in with Google. Then they have the team’s numbers, the outreach schedule, the chores and meals while you are here, and the resources — on their phone. → តំណតែមួយសម្រាប់មនុស្សគ្រប់គ្នាក្នុងក្រុម៖ ម្នាក់ៗបើកវា ចុចឈ្មោះរបស់ខ្លួន ហើយចូលដោយ Google។ បន្ទាប់មកពួកគេមានលេខរបស់ក្រុម កាលវិភាគផ្សព្វផ្សាយ ការងារផ្ទះ និងអាហារពេលអ្នកនៅទីនេះ និងធនធាន — នៅលើទូរស័ព្ទរបស់ពួកគេ។
+- Show the link → បង្ហាញតំណ
+- Open the team app myself → បើកកម្មវិធីក្រុមដោយខ្លួនឯង
+- This application is closed. → ពាក្យសុំនេះត្រូវបានបិទហើយ។
+- Team member → សមាជិកក្រុម
+- Member → សមាជិក
+- This link has been replaced or doesn’t work any more — ask your team leader for the new one. → តំណនេះត្រូវបានជំនួស ឬលែងដំណើរការហើយ — សូមសុំតំណថ្មីពីអ្នកដឹកនាំក្រុមរបស់អ្នក។
+- That Google account belongs to someone on staff — open the YWAM GP app and sign in as staff instead. → គណនី Google នោះជារបស់បុគ្គលិកម្នាក់ — សូមបើកកម្មវិធី YWAM GP ហើយចូលជាបុគ្គលិកវិញ។
+- Someone already joined with that name. If it’s you, use the same Google account as before — or ask your team leader. → មាននរណាម្នាក់បានចូលរួមដោយប្រើឈ្មោះនោះរួចហើយ។ បើជាអ្នក សូមប្រើគណនី Google ដដែលដូចពីមុន — ឬសួរអ្នកដឹកនាំក្រុមរបស់អ្នក។
+- That Google account already has a portal account of its own — choose another Google account. → គណនី Google នោះមានគណនីវិបផតថលផ្ទាល់ខ្លួនរួចហើយ — សូមជ្រើសរើសគណនី Google ផ្សេង។
+- That Google account is already on another team — choose another Google account. → គណនី Google នោះស្ថិតនៅក្នុងក្រុមមួយផ្សេងរួចហើយ — សូមជ្រើសរើសគណនី Google ផ្សេង។
+- Pick your name first. → សូមជ្រើសរើសឈ្មោះរបស់អ្នកជាមុនសិន។

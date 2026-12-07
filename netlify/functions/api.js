@@ -1427,7 +1427,12 @@ async function staffLoginGoogle(token) {
   if (!rec) {
     const bd = await boardGoogleLogin_(gg);   // not staff: perhaps a board member with their own sign-in
     if (bd) return bd;
-    const app = rows.find(function (r) { return r && isPortalApplicant_(r) && (r.email === gg.email || r.username === gg.email); });
+    const app = rows.find(function (r) { return r && isPortalApplicant_(r) && ((r.google && r.google.sub === gg.sub) || r.email === gg.email || r.username === gg.email); });
+    if (app && app.teamMember && app.active !== false) {   // someone on a team (teamAppJoin): into the team view
+      let tk = '';
+      await mutateStaff_(function (all) { const r = all.find(function (x) { return x.id === app.id; }); if (!r) return { abort: true }; tk = addDeviceToken_(r); r.google = { sub: gg.sub, lastAt: new Date().toISOString() }; return { ok: true }; });
+      return tk ? { ok: false, err: 'team', user: app.username, token: tk, name: app.name || '' } : { ok: false, err: 'google' };
+    }
     return app ? { ok: false, err: 'applicant' } : { ok: false, err: 'new', email: gg.email, name: gg.name };
   }
   if (rec.archived) return { ok: false, err: 'auth' };
@@ -13736,6 +13741,7 @@ function portalCandOut_(c, byId) {
   });
 }
 async function candidateFor_(rows, s) {
+  if (s && s.teamMember) return null;   // a team member's own sign-in (teamAppJoin): the team app only, never the application, its passports or documents
   const cid = s.applicant && s.applicant.candidateId;
   /* the record the account points at first: a GPDTS graduate keeps their DTS record (with the same
      staffId) after their login moves on to the staff application (dtsToStaff) */
@@ -14196,6 +14202,167 @@ async function createApplicant_(payload, by) {
   } else fresh.push(cand);
   await writeJSON('candidates', fresh);
   return { ok: true, rec: rec, cand: cand, token: token };
+}
+/* ==================== Teams in the GP app (Dec 2026, Andrew) ====================
+   "Move the teams into the impact app … the outreach leader … share that same account in a link … team members click their
+   name and sign in using google … a limited view customized for teams only … they will not see our base things … only the
+   metrics that they input … the weekly morning chores and kitchen schedule … their outreach schedule … the resources. The
+   outreach leader and/or our teams staff can create a link … those in the outreach teams staff team are also able to see the
+   metrics each team inputs." The portal stays the team's application (and SR Hospitality's booking follows it).
+   - The link: teamAppLink makes teams.html?team=<48 hex> for a team application — its leader (from their portal sign-in), the
+     portal / HR staff who work it, Outreach Teams' people on its campus, or an admin. Only its hash is kept
+     (cand.portal.appLink); a new one turns the old off.
+   - Joining: teamAppInfo (public: the team's name and its people's names — what its signing link already shows) and
+     teamAppJoin(token, key, googleToken): the person picks their name and signs in with Google. A new sign-in is an applicant
+     account with teamMember {candId, key} — candidateFor_ gives it no application, so none of the portal's handlers open the
+     team's record, passports or documents; portalBoot sends it here. A staff member's Google account is refused (staff use the
+     app as staff); the team's leader is let in as themself. One person a name (cand.portal.appJoined).
+   - The view: teamCall, which knows only TEAM_APP_FNS, like the student app's door. The team's dates and people, its weekly
+     numbers (saveTeamWeek_, the portal's own path: once staff have ticked Arrived, a week that has started), its published
+     outreach schedule, the weekly cooking and chores while they are here, and the portal's resources. Nothing of the base. */
+const TEAM_APP_FNS = { getMyBoot: 1, getDuty: 1, teamSaveWeek: 1 };
+function teamName_(c) { return str_(teamAnswers_(c).teamName, 120) || str_(c.name, 120) || ''; }
+async function teamAppGate_(username, pin, candidateId) {
+  if (!candidateId) {   // the team's own leader, from the portal
+    const a = await applicantCand_(username, pin, true); if (a.out) return a;
+    if (a.cand.type !== 'team') return { out: { ok: false, err: 'not_team' } };
+    return a;
+  }
+  const s = await verifyStaff_(username, pin);
+  if (!s) return { out: { ok: false } };
+  const rows = await getCandidates_(), cand = rows.find(function (r) { return r && r.id === str_(candidateId, 60); });
+  if (!cand || cand.type !== 'team') return { out: { ok: false, err: 'not_found' } };
+  if (!(s.isAdmin || hrCandOk_(s, cand) || canLogFor_(s, cand.campus || PORTAL_DEFAULT_CAMPUS, TEAM_DEPT, TEAM_MIN))) return { out: { ok: false, err: 'not_authorized' } };
+  return { s: s, rows: rows, cand: cand };
+}
+function teamAppJoined_(c) {
+  const j = (c.portal && c.portal.appJoined) || {};
+  return teamPhotoPeople_(c).map(function (p) { return { key: p.key, name: p.name, role: p.role, joined: !!j[p.key] }; });
+}
+async function teamAppLink(username, pin, candidateId, make) {
+  const a = await teamAppGate_(username, pin, candidateId); if (a.out) return a.out;
+  const c = a.cand;
+  if (!make) return { ok: true, has: !!(c.portal && c.portal.appLink), at: (c.portal && c.portal.appLink && c.portal.appLink.at) || '', people: teamAppJoined_(c) };
+  if (c.archived && !c.archived.left) return { ok: false, err: 'closed' };
+  const token = newDeviceToken_();
+  c.portal = c.portal || {};
+  c.portal.appLink = { hash: signHash_('team:' + token), at: new Date().toISOString(), by: a.s.id };
+  c.updated = c.portal.appLink.at;
+  await writeJSON('candidates', a.rows);
+  return { ok: true, token: token, has: true, at: c.portal.appLink.at, people: teamAppJoined_(c) };
+}
+async function findTeamApp_(token) {
+  token = String(token || '');
+  if (!/^[a-f0-9]{48}$/.test(token)) return null;
+  const h = signHash_('team:' + token), rows = await getCandidates_();
+  const c = rows.find(function (x) { return x && x.type === 'team' && x.portal && x.portal.appLink && x.portal.appLink.hash === h; });
+  return c ? { rows: rows, cand: c } : null;
+}
+async function teamAppInfo(token) {
+  const f = await findTeamApp_(token);
+  if (!f) return { ok: false, err: 'gone' };
+  if (f.cand.archived && !f.cand.archived.left) return { ok: false, err: 'closed' };
+  return { ok: true, team: teamName_(f.cand), campus: f.cand.campus || PORTAL_DEFAULT_CAMPUS, people: teamAppJoined_(f.cand), googleId: googleClientId_() };
+}
+async function teamAppJoin(token, key, googleToken) {
+  const f = await findTeamApp_(token);
+  if (!f) return { ok: false, err: 'gone' };
+  const c = f.cand;
+  if (c.archived && !c.archived.left) return { ok: false, err: 'closed' };
+  const person = teamPhotoPeople_(c).find(function (p) { return p.key === String(key || ''); });
+  if (!person) return { ok: false, err: 'bad_person' };
+  const gg = await verifyGoogleToken_(googleToken);
+  if (!gg) return { ok: false, err: 'google' };
+  const rows = await getStaff_();
+  if (rows.some(function (r) { return r && !isPortalApplicant_(r) && ((r.google && r.google.sub === gg.sub)); }) || staffByEmail_(rows, gg.email)) return { ok: false, err: 'staff' };
+  const mine = rows.find(function (r) { return r && isPortalApplicant_(r) && ((r.google && r.google.sub === gg.sub) || r.email === gg.email || r.username === gg.email); });
+  const joined = (c.portal && c.portal.appJoined) || {};
+  if (mine && !mine.teamMember) {   // the team's leader (or another applicant): only the leader of THIS team
+    const lc = await candidateFor_(f.rows, mine);
+    if (!lc || lc.id !== c.id) return { ok: false, err: 'other_account' };
+  }
+  if (mine && mine.teamMember && mine.teamMember.candId !== c.id) return { ok: false, err: 'other_team' };
+  if (joined[person.key] && (!mine || joined[person.key].id !== mine.id)) return { ok: false, err: 'taken' };
+  let user = '', tok = '', id = mine ? mine.id : '';
+  const now = new Date().toISOString();
+  const res = await mutateStaff_(function (all) {
+    let r = mine ? all.find(function (x) { return x.id === mine.id; }) : null;
+    if (!r) {
+      const board = [], taken = function (x) { return !!findStaff_(all, x); };
+      const salt = pinSalt_();
+      r = { id: 'tm' + Date.now().toString(36) + crypto.randomBytes(3).toString('hex'), username: usernameFromEmail_(gg.email, taken), name: person.name,
+        email: gg.email, kind: 'applicant', teamMember: { candId: c.id, key: person.key }, campus: c.campus || PORTAL_DEFAULT_CAMPUS,
+        active: true, created: now, updated: now, pinHash: hashPin_(newDeviceToken_(), salt), pinSalt: salt };
+      all.push(r);
+    } else if (r.teamMember) r.teamMember = { candId: c.id, key: person.key };
+    r.google = { sub: gg.sub, lastAt: now };
+    tok = addDeviceToken_(r); user = r.username; id = r.id;
+    return { ok: true };
+  });
+  if (!res || !res.ok) return res || { ok: false };
+  const cands = await getCandidates_(), cc = cands.find(function (x) { return x && x.id === c.id; });
+  if (cc) {
+    cc.portal = cc.portal || {};
+    const j = cc.portal.appJoined = cc.portal.appJoined || {};
+    Object.keys(j).forEach(function (k) { if (j[k] && j[k].id === id && k !== person.key) delete j[k]; });
+    j[person.key] = { id: id, name: person.name, at: now };
+    await writeJSON('candidates', cands);
+  }
+  return { ok: true, user: user, token: tok, name: person.name };
+}
+async function teamAuth_(username, pin) {
+  const s = await verifyStaff_(username, pin, true);
+  if (!s || !isPortalApplicant_(s)) return { out: { ok: false, err: 'auth' } };
+  const rows = await getCandidates_();
+  let cand = null, key = 'leader';
+  if (s.teamMember) { cand = rows.find(function (r) { return r && r.id === s.teamMember.candId; }) || null; key = s.teamMember.key; }
+  else { cand = await candidateFor_(rows, s); if (cand && cand.type !== 'team') cand = null; }
+  if (!cand) return { out: { ok: false, err: 'not_team' } };
+  if (cand.archived && !cand.archived.left) return { out: { ok: false, err: 'closed' } };
+  return { s: s, rows: rows, cand: cand, key: key };
+}
+async function teamBootOut_(a) {
+  const c = a.cand, campus = c.campus || PORTAL_DEFAULT_CAMPUS;
+  const trip = (await linkedTrip_(c)) || (!c.archived ? await syncTeamTrip_(c, a.s.id) : null);
+  const people = teamPhotoPeople_(c), me = people.find(function (p) { return p.key === a.key; }) || {};
+  const sch = await applicantSchedules_(c, trip);
+  const today = baseToday_();
+  const ids = {};
+  Object.keys((trip && trip.weeks) || {}).forEach(function (k) { const b = trip.weeks[k] && trip.weeks[k].by; if (b) ids[b] = 1; });
+  const byName = {};
+  (await getStaff_()).forEach(function (r) { if (r && ids[r.id]) byName[r.id] = String(r.name || '').split(' ')[0]; });
+  return { ok: true, teamApp: true,
+    staff: { id: a.s.id, name: a.s.name || me.name || '', campus: campus, dept: '', ministry: '', role: a.key === 'leader' ? 'Team leader' : 'Team member', photo: '', team: true, isAdmin: false },
+    profile: { email: a.s.email || '' },
+    team: { id: c.id, name: teamName_(c), campus: campus, arrived: c.stage === 'arrived', from: (trip && trip.from) || '', to: (trip && trip.to) || '',
+      leader: a.key === 'leader', me: a.key, people: people.map(function (p) { return { key: p.key, name: p.name, role: p.role }; }) },
+    trip: teamTripOut_(trip), byName: byName,
+    weeks: trip ? tripWeeksOf_(trip.from, trip.to).map(function (w) { return Object.assign({}, w, { open: w.from <= today }); }) : [],
+    metricOverrides: (await getMetricOverrides_()).filter(function (o) { return o.dept === TEAM_DEPT && o.ministry === TEAM_MIN && o.campus === campus; }),
+    outreach: (c.portal && c.portal.outreach) || null,
+    schedules: sch.here ? await stuSchedules_(campus) : { ok: true, here: false },
+    resources: (await getResources_()).items };
+}
+async function teamCall(username, pin, fn, args) {
+  if (!Object.prototype.hasOwnProperty.call(TEAM_APP_FNS, fn)) return { ok: false, err: 'team' };
+  const a = await teamAuth_(username, pin); if (a.out) return a.out;
+  args = Array.isArray(args) ? args : [];
+  if (fn === 'getMyBoot') return teamBootOut_(a);
+  if (fn === 'getDuty') {   // a published week, to read, while the team is here
+    const trip = await linkedTrip_(a.cand);
+    if (!(await applicantSchedules_(a.cand, trip)).here) return { ok: true, kind: args[0], week: args[1], canEdit: false, sched: null };
+    const kind = args[0], week = args[1], campus = a.cand.campus || PORTAL_DEFAULT_CAMPUS;
+    if (!Object.prototype.hasOwnProperty.call(DUTY_KINDS, kind) || !isSunday_(week)) return { ok: false, err: 'bad_week' };
+    const rec = (await getDutyDoc_(campus))[kind].weeks[week] || null;
+    return { ok: true, kind: kind, week: week, canEdit: false, sched: rec && rec.published ? dutyOut_(rec, week, kind) : null };
+  }
+  if (fn === 'teamSaveWeek') {
+    if (a.cand.stage !== 'arrived') return { ok: false, err: 'not_arrived' };
+    const res = await saveTeamWeek_(a.cand, args[0], args[1], args[2], a.s.id, true);
+    if (res.err) return { ok: false, err: res.err };
+    return teamBootOut_(a);
+  }
+  return { ok: false, err: 'team' };
 }
 /* ==================== Students in the GP app (Oct 2026, Uriah) ====================
    A student signs in to the portal (their application) and has a "Go to GP app"
@@ -14668,6 +14835,7 @@ async function portalBoot(username, pin) {
   const cands = await getCandidates_();
   if (sweepLeftTeams_(cands)) await writeJSON('candidates', cands);
   if (isApplicant_(s)) {
+    if (s.teamMember) return { ok: false, err: 'team_app', name: s.name || '' };   // a team member: the GP app's team view, not the portal
     const cand = await candidateFor_(cands, s);
     if (!cand) return { ok: false, err: 'no_application' };
     const out = { ok: true, role: 'applicant', me: portalMeOut_(s), application: portalAppOut_(cand), form: (await getForms_())[formKeyOf_(cand)] };
@@ -21107,6 +21275,10 @@ const HANDLERS = {
   portalReferenceForm: function (a) { return portalReferenceForm(a[0]); },
   portalReferenceSubmit: function (a) { return portalReferenceSubmit(a[0], a[1]); },
   portalSignLink: function (a) { return portalSignLink(a[0], a[1], a[2]); },
+  teamAppLink: function (a) { return teamAppLink(a[0], a[1], a[2], a[3]); },
+  teamAppInfo: function (a) { return teamAppInfo(a[0]); },
+  teamAppJoin: function (a) { return teamAppJoin(a[0], a[1], a[2]); },
+  teamCall: function (a) { return teamCall(a[0], a[1], a[2], a[3]); },
   portalSignStatus: function (a) { return portalSignStatus(a[0], a[1], a[2]); },
   portalSignOpen: function (a) { return portalSignOpen(a[0]); },
   portalSignSubmit: function (a) { return portalSignSubmit(a[0], a[1], a[2], a[3]); },
