@@ -870,6 +870,7 @@ function profileHtml(){
   h+='<button class="card profMyc" id="profMyContract"><span class="profMycIc">📄</span><span class="profMycTxt"><b>'+esc(t('My contract'))+'</b>'+
     '<span class="pmeta">'+esc(t('Your contract, when you started, and the papers every staff member signs'))+'</span></span><span class="profMycGo">›</span></button>';
   h+=gpInstallCardHtml_();   // until the app is installed
+  h+=tourAgainHtml_();   // the hands-on tour, again (42-tour.js)
   h+='<div class="card"><div class="pcard">'+avatarHtml(S.me,'lg')+
      '<div><button class="btn ghost" id="photoBtn" style="width:auto;margin:0;padding:9px 14px">'+esc(S.me.photo?t('Change photo'):t('Add photo'))+'</button>'+
      '<input type="file" accept="image/*" id="photoInput" style="display:none"></div></div>'+

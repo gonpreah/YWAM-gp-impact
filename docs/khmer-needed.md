@@ -8625,3 +8625,224 @@ Under the verse in its pop-up: today's passages of each reading plan, each with 
 |---|---|---|
 | Today’s reading | ការអានថ្ងៃនេះ | heading over the boxes |
 | Start reading the Bible in a year | ចាប់ផ្តើមអានព្រះគម្ពីរក្នុងមួយឆ្នាំ | button, when on no plan |
+
+## 191. Admin → Add people (05-admin-hr.js, Dec 2026)
+
+An admin types new people's names and Gmails; the numbered lines are the message sent to the new person (they keep “Continue with Google” in English because that is what the button says).
+
+- Hi {name}! You’re now in the YWAM GP app. → សួស្ដី {name}! ឥឡូវនេះ អ្នកមាននៅក្នុងកម្មវិធី YWAM GP ហើយ។
+- 1. Open {link} on your phone. → ១. បើក {link} នៅលើទូរស័ព្ទរបស់អ្នក។
+- 2. Tap “Continue with Google” and choose {email}. → ២. ចុច «Continue with Google» ហើយជ្រើសរើស {email}។
+- 3. Answer a few short questions — and add it to your Home Screen. → ៣. ឆ្លើយសំណួរខ្លីៗមួយចំនួន — ហើយបន្ថែមវាទៅអេក្រង់ដើមរបស់អ្នក។
+- Open this link on your phone to sign in (it works once, for 3 days): {link} → បើកតំណនេះនៅលើទូរស័ព្ទរបស់អ្នក ដើម្បីចូល (ប្រើបានតែម្ដង ក្នុងរយៈពេល ៣ ថ្ងៃ)៖ {link}
+- Type each person’s name and the Gmail they will sign in with. They are in straight away — no approval, no PIN. Then send them the message that comes up: they open the app and tap Continue with Google. → វាយឈ្មោះរបស់មនុស្សម្នាក់ៗ និង Gmail ដែលពួកគេនឹងប្រើដើម្បីចូល។ ពួកគេចូលបានភ្លាមៗ — គ្មានការអនុម័ត គ្មាន PIN។ បន្ទាប់មក ផ្ញើសារដែលបង្ហាញឡើងទៅពួកគេ៖ ពួកគេបើកកម្មវិធី ហើយចុច Continue with Google។
+- The campus, department and ministry are for everyone you add here now. → សាខា ផ្នែក និងក្រុមបម្រើ គឺសម្រាប់មនុស្សទាំងអស់ដែលអ្នកបន្ថែមនៅទីនេះលើកនេះ។
+- One person a line — their name, then their Gmail → មនុស្សម្នាក់មួយបន្ទាត់ — ឈ្មោះ បន្ទាប់មក Gmail របស់ពួកគេ
+- Put them in the list → ដាក់ពួកគេក្នុងបញ្ជី
+- their Gmail → Gmail របស់ពួកគេ
+- Another person → មនុស្សម្នាក់ទៀត
+- Adding… → កំពុងបន្ថែម…
+- Add {n} people → បន្ថែមមនុស្ស {n} នាក់
+- Rather they fill it in themselves? → ចង់ឲ្យពួកគេបំពេញដោយខ្លួនឯងវិញឬ?
+- Send an invite link instead → ផ្ញើតំណអញ្ជើញជំនួសវិញ
+- Added — now send them this → បានបន្ថែមហើយ — ឥឡូវផ្ញើសារនេះទៅពួកគេ
+- {n} added — now send each one this → បានបន្ថែម {n} នាក់ — ឥឡូវផ្ញើសារនេះទៅម្នាក់ៗ
+- Copy the message → ចម្លងសារ
+- No Gmail? Make a sign-in link instead → គ្មាន Gmail? បង្កើតតំណចូលជំនួសវិញ
+- Copy all the messages → ចម្លងសារទាំងអស់
+- Not added → មិនបានបន្ថែម
+- {email} is already on {who}’s profile → {email} មាននៅលើប្រវត្តិរូបរបស់ {who} រួចហើយ
+- “{email}” is not an email → «{email}» មិនមែនជាអ៊ីមែលទេ
+- No name → គ្មានឈ្មោះ
+- The same email twice → អ៊ីមែលដដែលពីរដង
+- Nothing to add — one person a line, a name then a Gmail. → គ្មានអ្វីត្រូវបន្ថែមទេ — មនុស្សម្នាក់មួយបន្ទាត់ ឈ្មោះ បន្ទាប់មក Gmail។
+- {n} people in the list — check them, then Add → មានមនុស្ស {n} នាក់ក្នុងបញ្ជី — ពិនិត្យមើល បន្ទាប់មកចុចបន្ថែម
+- Could not add them → មិនអាចបន្ថែមពួកគេបានទេ
+- Type their name and Gmail — they’re in → វាយឈ្មោះ និង Gmail — ពួកគេចូលបានហើយ
+
+## 192. The sign-up's four parts, the access code, Getting set up and the tour (22-setup.js, 42-tour.js, Dec 2026)
+
+A new person's first minutes in the app: one question a screen in four parts, the waiting page's access code, the “Getting set up” page, then a tour that lights up one thing at a time with a bubble (short — about two lines on a phone). The names in the tour (My Ministry, Team, Health, Profile, Today, Our tools, Scorecard) are the bottom bar's and the tabs' own words.
+
+- Where you serve → កន្លែងដែលអ្នកបម្រើ
+- Question {n} of {total} → សំណួរទី {n} ក្នុងចំណោម {total}
+- What’s your full name? → តើអ្នកឈ្មោះពេញអ្វី?
+- As the team will see it — first name and last name. → ដូចដែលក្រុមនឹងឃើញ — នាមខ្លួន និងនាមត្រកូល។
+- When is your birthday? → តើថ្ងៃកំណើតរបស់អ្នកនៅពេលណា?
+- So the team can celebrate you. Only you and the admins see it. → ដើម្បីឲ្យក្រុមអាចអបអរអ្នក។ មានតែអ្នក និងអ្នកគ្រប់គ្រងទេដែលឃើញវា។
+- You can leave it empty and add it later. → អ្នកអាចទុកវាទទេ ហើយបន្ថែមនៅពេលក្រោយ។
+- Type your name → វាយឈ្មោះរបស់អ្នក
+- Birthday → ថ្ងៃកំណើត
+- Have an access code? → មានលេខកូដចូលទេ?
+- If someone on staff gave you the code, type it here and the app opens now. If not, there’s nothing to do — an admin will say yes soon. → ប្រសិនបើបុគ្គលិកម្នាក់បានឲ្យលេខកូដដល់អ្នក សូមវាយវានៅទីនេះ ហើយកម្មវិធីនឹងបើកភ្លាម។ បើមិនមានទេ មិនចាំបាច់ធ្វើអ្វីទេ — អ្នកគ្រប់គ្រងនឹងយល់ព្រមឆាប់ៗ។
+- Access code → លេខកូដចូល
+- Type the code first → សូមវាយលេខកូដជាមុនសិន
+- You’re in! Welcome to the YWAM GP app. → អ្នកចូលបានហើយ! សូមស្វាគមន៍មកកាន់កម្មវិធី YWAM GP។
+- Access codes are switched off right now — wait for an admin. → លេខកូដចូលត្រូវបានបិទឥឡូវនេះ — សូមរង់ចាំអ្នកគ្រប់គ្រង។
+- That code isn’t right. Check it with whoever gave it to you. → លេខកូដនោះមិនត្រឹមត្រូវទេ។ សូមពិនិត្យជាមួយអ្នកដែលបានឲ្យវាដល់អ្នក។
+- You’re in, {name}! → អ្នកចូលបានហើយ {name}!
+- Welcome to the YWAM GP app. A few things to get you started: → សូមស្វាគមន៍មកកាន់កម្មវិធី YWAM GP។ រឿងមួយចំនួនដើម្បីចាប់ផ្ដើម៖
+- Done — the team can see your face. → រួចរាល់ — ក្រុមអាចឃើញមុខអ្នកហើយ។
+- Sign your papers → ចុះហត្ថលេខាលើឯកសាររបស់អ្នក
+- {n} of {m} signed — the Child Protection Agreement and the rest → បានចុះហត្ថលេខា {n} ក្នុងចំណោម {m} — កិច្ចព្រមព្រៀងការពារកុមារ និងឯកសារផ្សេងទៀត
+- Signed with HR. → បានចុះហត្ថលេខាជាមួយផ្នែកធនធានមនុស្សហើយ។
+- HR fills it out with you, in person — tell them you’re new. → ផ្នែកធនធានមនុស្សបំពេញវាជាមួយអ្នកដោយផ្ទាល់ — សូមប្រាប់ពួកគេថាអ្នកជាមនុស្សថ្មី។
+- Take the tour → ចូលរួមការណែនាំ
+- Two minutes. Tap along — it shows you where everything is and how it works. → ពីរនាទី។ ចុចតាម — វាបង្ហាញអ្នកថាអ្វីៗនៅទីណា និងដំណើរការយ៉ាងដូចម្ដេច។
+- Show me around → បង្ហាញខ្ញុំជុំវិញ
+- Skip the tour → រំលងការណែនាំ
+- You can take the tour any time — Profile & settings → Show me around. → អ្នកអាចចូលរួមការណែនាំនៅពេលណាក៏បាន — ប្រវត្តិរូប និងការកំណត់ → បង្ហាញខ្ញុំជុំវិញ។
+- Welcome to My Home → សូមស្វាគមន៍មកកាន់ទំព័រដើមរបស់ខ្ញុំ
+- This is your home page. Here is a quick look around — tap Next, or Skip the tour any time. → នេះជាទំព័រដើមរបស់អ្នក។ នេះជាការមើលជុំវិញយ៉ាងខ្លី — ចុច បន្ទាប់ ឬរំលងការណែនាំនៅពេលណាក៏បាន។
+- Your week at a glance → សប្ដាហ៍របស់អ្នកក្នុងមួយភ្លែត
+- Your goals, habits, health check-in and tasks, all on this card. Hold anything on it to move things around. → គោលដៅ ទម្លាប់ ការពិនិត្យសុខភាព និងកិច្ចការរបស់អ្នក ទាំងអស់នៅលើកាតនេះ។ ចុចសង្កត់អ្វីមួយនៅលើវា ដើម្បីរៀបចំទីតាំងឡើងវិញ។
+- Your tools, one tap away. The ✎ in the corner adds more from the menu. → ឧបករណ៍របស់អ្នក ចុចតែម្ដងគឺដល់។ ✎ នៅជ្រុងបន្ថែមឧបករណ៍ទៀតពីម៉ឺនុយ។
+- Three goals a week → គោលដៅបីក្នុងមួយសប្ដាហ៍
+- Write up to three goals for your week, and slide each one along as you go. → សរសេរគោលដៅរហូតដល់បីសម្រាប់សប្ដាហ៍របស់អ្នក ហើយរំកិលនីមួយៗទៅមុខ ពេលអ្នកធ្វើបាន។
+- The bell → កណ្ដឹង
+- Anything waiting for you — a 1-on-1, numbers due, a request — shows up here. → អ្វីដែលកំពុងរង់ចាំអ្នក — ការជួបមួយទល់មួយ លេខដែលត្រូវបញ្ចូល សំណើ — បង្ហាញនៅទីនេះ។
+- Find any page, person, ministry or book. → ស្វែងរកទំព័រ មនុស្ស ក្រុមបម្រើ ឬសៀវភៅណាមួយ។
+- The menu → ម៉ឺនុយ
+- Everything else lives here: the Library, Prayer, Leave, the Calendar and GP Tasks, and more. → អ្វីៗផ្សេងទៀតនៅទីនេះ៖ បណ្ណាល័យ ការអធិស្ឋាន ការឈប់សម្រាក ប្រតិទិន និងកិច្ចការ GP និងច្រើនទៀត។
+- Try it: tap My Ministry → សាកល្បង៖ ចុច ការបម្រើរបស់ខ្ញុំ
+- Your ministry’s page. Tap it to open it. → ទំព័រក្រុមបម្រើរបស់អ្នក។ ចុចវាដើម្បីបើក។
+- Your ministry → ក្រុមបម្រើរបស់អ្នក
+- Tap its name to see who leads it. Switch ▾ opens another of your ministries. → ចុចឈ្មោះវា ដើម្បីមើលថាអ្នកណាដឹកនាំ។ ប្ដូរ ▾ បើកក្រុមបម្រើផ្សេងទៀតរបស់អ្នក។
+- Its tabs → ផ្ទាំងរបស់វា
+- Today is for each day’s numbers — tap a tile to count one. Our tools has what your ministry uses, and the Scorecard shows how the week is going. → ថ្ងៃនេះ សម្រាប់លេខប្រចាំថ្ងៃ — ចុចប្រអប់មួយដើម្បីរាប់មួយ។ ឧបករណ៍របស់យើង មានអ្វីដែលក្រុមបម្រើរបស់អ្នកប្រើ ហើយតារាងពិន្ទុបង្ហាញថាសប្ដាហ៍នេះទៅយ៉ាងណា។
+- Next: tap Team → បន្ទាប់៖ ចុច ក្រុម
+- Everyone on your campus. → មនុស្សគ្រប់គ្នានៅសាខារបស់អ្នក។
+- Your team → ក្រុមរបស់អ្នក
+- The Directory lists everyone — tap someone to see their page. Structure shows who leads what, and This week has the week’s points. → បញ្ជីឈ្មោះ បង្ហាញមនុស្សគ្រប់គ្នា — ចុចលើនរណាម្នាក់ ដើម្បីមើលទំព័ររបស់ពួកគេ។ រចនាសម្ព័ន្ធ បង្ហាញថាអ្នកណាដឹកនាំអ្វី ហើយ សប្ដាហ៍នេះ មានពិន្ទុប្រចាំសប្ដាហ៍។
+- Next: tap Health → បន្ទាប់៖ ចុច សុខភាព
+- Your weekly check-in. → ការពិនិត្យប្រចាំសប្ដាហ៍របស់អ្នក។
+- Your weekly check-in → ការពិនិត្យប្រចាំសប្ដាហ៍របស់អ្នក
+- Eleven short questions once a week — at Tuesday’s staff meeting. Your answers are private: only your mentor sees them with your name, and everyone else only the base’s average. → សំណួរខ្លីៗដប់មួយ ម្ដងក្នុងមួយសប្ដាហ៍ — នៅក្នុងការប្រជុំបុគ្គលិកថ្ងៃអង្គារ។ ចម្លើយរបស់អ្នកជាឯកជន៖ មានតែអ្នកណែនាំរបស់អ្នកទេដែលឃើញវាជាមួយឈ្មោះរបស់អ្នក ហើយអ្នកផ្សេងទៀតឃើញតែមធ្យមភាគរបស់មូលដ្ឋានប៉ុណ្ណោះ។
+- Last one: tap Profile → ចុងក្រោយ៖ ចុច ប្រវត្តិរូប
+- Your photo, your papers and your settings. → រូបថត ឯកសារ និងការកំណត់របស់អ្នក។
+- Your contract and the papers every staff member signs. → កិច្ចសន្យារបស់អ្នក និងឯកសារដែលបុគ្គលិកគ្រប់រូបចុះហត្ថលេខា។
+- That’s the tour! → នោះហើយជាការណែនាំ!
+- You can take it again from here any time. Welcome to YWAM GP! → អ្នកអាចចូលរួមម្ដងទៀតពីទីនេះនៅពេលណាក៏បាន។ សូមស្វាគមន៍មកកាន់ YWAM GP!
+- Tap it → ចុចវា
+- A quick hands-on tour of the app → ការណែនាំខ្លីៗ ដោយដៃផ្ទាល់ អំពីកម្មវិធី
+
+Admin → Add people's card for the access code:
+
+- Off → បិទ
+- Change it → ប្ដូរវា
+- Access code for new sign-ups → លេខកូដចូលសម្រាប់អ្នកចុះឈ្មោះថ្មី
+- Someone who signs up themselves waits for an admin’s yes — or types this code and is in at once. Give it only to people you would say yes to. It is kept hidden: type a new one to change it. → អ្នកដែលចុះឈ្មោះដោយខ្លួនឯង រង់ចាំការយល់ព្រមពីអ្នកគ្រប់គ្រង — ឬវាយលេខកូដនេះ ហើយចូលបានភ្លាម។ ឲ្យវាតែដល់អ្នកដែលអ្នកនឹងយល់ព្រមប៉ុណ្ណោះ។ វាត្រូវបានលាក់ទុក៖ វាយលេខកូដថ្មី ដើម្បីប្ដូរវា។
+- Set by {name} · used {n} times → កំណត់ដោយ {name} · ប្រើ {n} ដង
+- A new code → លេខកូដថ្មី
+- Choose a code → ជ្រើសរើសលេខកូដ
+- Turn it on → បើកវា
+- Turn the code off → បិទលេខកូដ
+- A code is 4 to 40 letters or numbers. → លេខកូដមាន ៤ ដល់ ៤០ អក្សរ ឬលេខ។
+- Saved — new sign-ups can use it now. → បានរក្សាទុក — អ្នកចុះឈ្មោះថ្មីអាចប្រើវាបានឥឡូវនេះ។
+- Turn the access code off? New sign-ups will wait for an admin again. → បិទលេខកូដចូលមែនទេ? អ្នកចុះឈ្មោះថ្មីនឹងរង់ចាំអ្នកគ្រប់គ្រងម្ដងទៀត។
+- The access code is off. → លេខកូដចូលត្រូវបានបិទហើយ។
+
+## 193. A short-term team in the GP app (43-teamapp.js, portal.html, Dec 2026)
+
+What a visiting team's members see: the page their team leader's link opens, the team's own five tabs and the Teams Database / portal card that makes the link. Most of the people reading these are visitors from abroad — clear, simple Khmer matters most for the Khmer-speaking teams.
+
+- This link doesn’t work → តំណនេះមិនដំណើរការទេ
+- Go to the sign-in page → ទៅទំព័រចូល
+- Join {team} in the YWAM GP app → ចូលរួមជាមួយ {team} នៅក្នុងកម្មវិធី YWAM GP
+- Your team’s numbers, your outreach schedule, the chores and meals while you are here, and everything you need to know — on your phone. → លេខរបស់ក្រុមអ្នក កាលវិភាគផ្សព្វផ្សាយ ការងារផ្ទះ និងអាហារពេលអ្នកនៅទីនេះ និងអ្វីៗដែលអ្នកត្រូវដឹង — នៅលើទូរស័ព្ទរបស់អ្នក។
+- Already joined → បានចូលរួមរួចហើយ
+- Not on the list? Ask your team leader to add you to the team in the portal. → មិនមាននៅក្នុងបញ្ជីទេ? សូមសុំអ្នកដឹកនាំក្រុមរបស់អ្នកឲ្យបន្ថែមអ្នកទៅក្រុមនៅក្នុងវិបផតថល។
+- Signing in with Google isn’t set up on this site yet — ask the team at the base. → ការចូលដោយ Google មិនទាន់បានរៀបចំនៅលើគេហទំព័រនេះនៅឡើយទេ — សូមសួរក្រុមនៅមូលដ្ឋាន។
+- Signing you in… → កំពុងចូល…
+- This team’s application is closed. → ពាក្យសុំរបស់ក្រុមនេះត្រូវបានបិទហើយ។
+- Log out of the team app on this phone? → ចាកចេញពីកម្មវិធីក្រុមនៅលើទូរស័ព្ទនេះមែនទេ?
+- Day {n} of {m} → ថ្ងៃទី {n} ក្នុងចំណោម {m}
+- Your outreach schedule will be here once it’s made. → កាលវិភាគផ្សព្វផ្សាយរបស់អ្នកនឹងមាននៅទីនេះ នៅពេលវាត្រូវបានធ្វើរួច។
+- Our numbers → លេខរបស់យើង
+- They open once your team has arrived. → វាបើក នៅពេលក្រុមរបស់អ្នកមកដល់។
+- {n} weeks to fill in → មាន {n} សប្ដាហ៍ត្រូវបំពេញ
+- All in — thank you! → បញ្ចូលរួចទាំងអស់ — សូមអរគុណ!
+- Your first week opens the day you arrive. → សប្ដាហ៍ទីមួយរបស់អ្នកបើកនៅថ្ងៃដែលអ្នកមកដល់។
+- Chores & meals → ការងារផ្ទះ និងអាហារ
+- This week’s cooking and morning chores show here while you are with us. → ការចម្អិនអាហារ និងការងារពេលព្រឹកសប្ដាហ៍នេះ បង្ហាញនៅទីនេះ ពេលអ្នកនៅជាមួយយើង។
+- This week’s cooking and morning chores — your names are marked. → ការចម្អិនអាហារ និងការងារពេលព្រឹកសប្ដាហ៍នេះ — ឈ្មោះរបស់អ្នកត្រូវបានគូសចំណាំ។
+- Getting around, emergency numbers, the apps to download and the Outreach Leader’s Guide. → ការធ្វើដំណើរ លេខទូរស័ព្ទបន្ទាន់ កម្មវិធីដែលត្រូវទាញយក និងសៀវភៅណែនាំសម្រាប់អ្នកដឹកនាំក្រុមផ្សព្វផ្សាយ។
+- The cooking schedule and the morning chores show here from the week you arrive. → កាលវិភាគចម្អិនអាហារ និងការងារពេលព្រឹក បង្ហាញនៅទីនេះ ចាប់ពីសប្ដាហ៍ដែលអ្នកមកដល់។
+- What God did through your team this week — the Outreach Teams staff see it too. Fill in each week once it is over. → អ្វីដែលព្រះបានធ្វើតាមរយៈក្រុមរបស់អ្នកសប្ដាហ៍នេះ — បុគ្គលិកក្រុមផ្សព្វផ្សាយក៏ឃើញវាដែរ។ សូមបំពេញសប្ដាហ៍នីមួយៗ នៅពេលវាចប់។
+- Your numbers open once the base has marked your team as arrived. → លេខរបស់អ្នកបើក នៅពេលមូលដ្ឋានបានកត់ថាក្រុមរបស់អ្នកមកដល់ហើយ។
+- Your dates aren’t set yet. → កាលបរិច្ឆេទរបស់អ្នកមិនទាន់បានកំណត់នៅឡើយទេ។
+- Last saved by {name} → រក្សាទុកចុងក្រោយដោយ {name}
+- Your outreach schedule isn’t ready yet. The Outreach Teams staff make it with you — it shows here as soon as it’s published. → កាលវិភាគផ្សព្វផ្សាយរបស់អ្នកមិនទាន់រួចរាល់ទេ។ បុគ្គលិកក្រុមផ្សព្វផ្សាយធ្វើវាជាមួយអ្នក — វាបង្ហាញនៅទីនេះភ្លាមៗ នៅពេលវាត្រូវបានផ្សព្វផ្សាយ។
+- Team app link → តំណកម្មវិធីក្រុម
+- Everyone on the team opens it, taps their name and signs in with Google — then they have the team’s view of the app. → មនុស្សគ្រប់គ្នាក្នុងក្រុមបើកវា ចុចឈ្មោះរបស់ខ្លួន ហើយចូលដោយ Google — បន្ទាប់មកពួកគេមានទិដ្ឋភាពក្រុមនៃកម្មវិធី។
+- Make a new link (the old one stops working) → បង្កើតតំណថ្មី (តំណចាស់ឈប់ដំណើរការ)
+- Make a new link — the one already sent stops working → បង្កើតតំណថ្មី — តំណដែលបានផ្ញើរួចឈប់ដំណើរការ
+- Make the link → បង្កើតតំណ
+- {n} of {m} have joined → {n} ក្នុងចំណោម {m} នាក់បានចូលរួម
+- Make a new link? The one already sent stops working. → បង្កើតតំណថ្មីមែនទេ? តំណដែលបានផ្ញើរួចនឹងឈប់ដំណើរការ។
+- Our team in the YWAM GP app → ក្រុមរបស់យើងនៅក្នុងកម្មវិធី YWAM GP
+- Open this, tap your name and sign in with Google: → បើកតំណនេះ ចុចឈ្មោះរបស់អ្នក ហើយចូលដោយ Google៖
+- Their numbers, week by week ({n}) → លេខរបស់ពួកគេ មួយសប្ដាហ៍ម្ដងៗ ({n})
+- The team in the YWAM GP app → ក្រុមនៅក្នុងកម្មវិធី YWAM GP
+- Your team in the YWAM GP app → ក្រុមរបស់អ្នកនៅក្នុងកម្មវិធី YWAM GP
+- One link for everyone on the team: each person opens it, taps their name and signs in with Google. Then they have the team’s numbers, the outreach schedule, the chores and meals while you are here, and the resources — on their phone. → តំណតែមួយសម្រាប់មនុស្សគ្រប់គ្នាក្នុងក្រុម៖ ម្នាក់ៗបើកវា ចុចឈ្មោះរបស់ខ្លួន ហើយចូលដោយ Google។ បន្ទាប់មកពួកគេមានលេខរបស់ក្រុម កាលវិភាគផ្សព្វផ្សាយ ការងារផ្ទះ និងអាហារពេលអ្នកនៅទីនេះ និងធនធាន — នៅលើទូរស័ព្ទរបស់ពួកគេ។
+- Show the link → បង្ហាញតំណ
+- Open the team app myself → បើកកម្មវិធីក្រុមដោយខ្លួនឯង
+- This application is closed. → ពាក្យសុំនេះត្រូវបានបិទហើយ។
+- Team member → សមាជិកក្រុម
+- Member → សមាជិក
+- This link has been replaced or doesn’t work any more — ask your team leader for the new one. → តំណនេះត្រូវបានជំនួស ឬលែងដំណើរការហើយ — សូមសុំតំណថ្មីពីអ្នកដឹកនាំក្រុមរបស់អ្នក។
+- That Google account belongs to someone on staff — open the YWAM GP app and sign in as staff instead. → គណនី Google នោះជារបស់បុគ្គលិកម្នាក់ — សូមបើកកម្មវិធី YWAM GP ហើយចូលជាបុគ្គលិកវិញ។
+- Someone already joined with that name. If it’s you, use the same Google account as before — or ask your team leader. → មាននរណាម្នាក់បានចូលរួមដោយប្រើឈ្មោះនោះរួចហើយ។ បើជាអ្នក សូមប្រើគណនី Google ដដែលដូចពីមុន — ឬសួរអ្នកដឹកនាំក្រុមរបស់អ្នក។
+- That Google account already has a portal account of its own — choose another Google account. → គណនី Google នោះមានគណនីវិបផតថលផ្ទាល់ខ្លួនរួចហើយ — សូមជ្រើសរើសគណនី Google ផ្សេង។
+- That Google account is already on another team — choose another Google account. → គណនី Google នោះស្ថិតនៅក្នុងក្រុមមួយផ្សេងរួចហើយ — សូមជ្រើសរើសគណនី Google ផ្សេង។
+- Pick your name first. → សូមជ្រើសរើសឈ្មោះរបស់អ្នកជាមុនសិន។
+
+## 194. A school as a group, with one link into the app (portal.html, 43-teamapp.js, Dec 2026)
+
+On the portal's school tabs (DTS, DBS, BCS, SMS) for staff, and the page a school's link opens for its students.
+
+- Your weekly goals and habits, your mentor, the weekly cooking and chores, and the Library — on your phone. → គោលដៅ និងទម្លាប់ប្រចាំសប្ដាហ៍ អ្នកណែនាំរបស់អ្នក ការចម្អិនអាហារ និងការងារផ្ទះប្រចាំសប្ដាហ៍ និងបណ្ណាល័យ — នៅលើទូរស័ព្ទរបស់អ្នក។
+- Not on the list? The app opens once you are accepted — ask the school’s staff. → មិនមាននៅក្នុងបញ្ជីទេ? កម្មវិធីបើក នៅពេលអ្នកត្រូវបានទទួលយក — សូមសួរបុគ្គលិករបស់សាលា។
+- Schools as groups → សាលាជាក្រុម
+- Each school with its current applicants, and one link into the YWAM GP app: accepted students open it, tap their name and sign in with Google. → សាលានីមួយៗជាមួយអ្នកដាក់ពាក្យបច្ចុប្បន្ន និងតំណមួយចូលកម្មវិធី YWAM GP៖ សិស្សដែលត្រូវបានទទួលយកបើកវា ចុចឈ្មោះរបស់ខ្លួន ហើយចូលដោយ Google។
+- Show the groups → បង្ហាញក្រុម
+- No DTS schools yet — add one in GPDTS → Database on My Ministry. → មិនទាន់មានសាលា DTS នៅឡើយទេ — សូមបន្ថែមមួយនៅក្នុង GPDTS → មូលដ្ឋានទិន្នន័យ នៅលើទំព័រការបម្រើរបស់ខ្ញុំ។
+- No current applicants yet. → មិនទាន់មានអ្នកដាក់ពាក្យនៅឡើយទេ។
+- {n} applicants · {a} accepted · {j} in the app → អ្នកដាក់ពាក្យ {n} នាក់ · ទទួលយក {a} នាក់ · {j} នាក់នៅក្នុងកម្មវិធី
+- In the app → នៅក្នុងកម្មវិធី
+- Make the school’s app link → បង្កើតតំណកម្មវិធីរបស់សាលា
+- Our school in the YWAM GP app → សាលារបស់យើងនៅក្នុងកម្មវិធី YWAM GP
+- That isn’t the Google account on your application — choose the one you applied with. → នោះមិនមែនជាគណនី Google នៅលើពាក្យសុំរបស់អ្នកទេ — សូមជ្រើសរើសគណនីដែលអ្នកបានប្រើដាក់ពាក្យ។
+- The app opens once you are accepted. → កម្មវិធីបើក នៅពេលអ្នកត្រូវបានទទួលយក។
+
+## 195. Admin → User view (43-teamapp.js, Dec 2026)
+
+An admin sees the app as each kind of person would, on the made-up preview campus. The names are made up.
+
+- User view → មើលជាអ្នកប្រើ
+- See the app as a student, a team, a guest, staff or a leader → មើលកម្មវិធីដូចជាសិស្ស ក្រុម ភ្ញៀវ បុគ្គលិក ឬអ្នកដឹកនាំ
+- See the app as each kind of person sees it. It opens on a made-up campus — made-up people and numbers — so nobody’s private things are opened, and nothing you change is kept. → មើលកម្មវិធីដូចដែលមនុស្សប្រភេទនីមួយៗមើលឃើញ។ វាបើកនៅលើសាខាសម្មតិ — មនុស្ស និងលេខសម្មតិ — ដូច្នេះគ្មានរឿងឯកជនរបស់អ្នកណាត្រូវបានបើកទេ ហើយអ្វីដែលអ្នកផ្លាស់ប្ដូរមិនត្រូវបានរក្សាទុកទេ។
+- You’re seeing the app as {who} — made-up people and numbers. Nothing you change is kept. → អ្នកកំពុងមើលកម្មវិធីជា {who} — មនុស្ស និងលេខសម្មតិ។ អ្វីដែលអ្នកផ្លាស់ប្ដូរមិនត្រូវបានរក្សាទុកទេ។
+- Someone looking around before they have a profile → អ្នកដែលមើលជុំវិញ មុនពេលមានប្រវត្តិរូប
+- Dara — on staff at the Cafe → ដារ៉ា — បុគ្គលិកនៅហាងកាហ្វេ
+- Ministry leader → អ្នកដឹកនាំក្រុមបម្រើ
+- Sophea — leads the Cafe → សុភា — ដឹកនាំហាងកាហ្វេ
+- Campus leadership → ថ្នាក់ដឹកនាំសាខា
+- Vuthy — National Campus Director → វុទ្ធី — នាយកសាខាថ្នាក់ជាតិ
+- A DTS student, once accepted → សិស្ស DTS ម្នាក់ នៅពេលត្រូវបានទទួលយក
+- Someone on a short-term outreach team → អ្នកនៅក្នុងក្រុមផ្សព្វផ្សាយរយៈពេលខ្លី
+- This is your own view → នេះជាទិដ្ឋភាពផ្ទាល់ខ្លួនរបស់អ្នក
+- Sam Sample → សំ គំរូ
+- Sample Church Team → ក្រុមព្រះវិហារគំរូ
+- Lee Leader → លី អ្នកដឹកនាំ
+- Kim Member → គីម សមាជិក
+- Old Base → មូលដ្ឋានចាស់
+
+## 196. The outreach week, like Google Calendar (36-outreach.js, Dec 2026)
+
+Outreach Teams' schedule for a team, drawn as a week with the hours down the side.
+
+- Tap an empty time to add a visit. Hold a visit and drag it to move it. → ចុចលើពេលទំនេរ ដើម្បីបន្ថែមការទៅលេង។ ចុចសង្កត់ការទៅលេងមួយ ហើយអូសវា ដើម្បីផ្លាស់ទី។
+- Drop it on one of the team’s days. → ដាក់វានៅលើថ្ងៃណាមួយរបស់ក្រុម។
+- Moved to {day}, {time} → បានផ្លាស់ទៅ {day} ម៉ោង {time}

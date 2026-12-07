@@ -1014,6 +1014,56 @@ topics."
   in; when that person is named, making them Evangelism's leader is enough.
 - tests/test-rota.mjs (server and page). Khmer: docs/khmer-needed.md §181. sw.js SHELL v47.
 
+## A short-term team in the GP app (teams/43-teamapp.js, Dec 2026, Andrew)
+"Move the teams into the impact app … the outreach leader … share that same account in a link … team members click their name
+and sign in using google … a limited view customized for teams only … they will not see our base things … only the metrics
+that they input … the weekly morning chores and kitchen schedule … their outreach schedule … also the resources … the outreach
+teams staff team are also able to see the metrics each team inputs." The portal stays the team's application, and SR
+Hospitality's booking follows it as before.
+- **The link** (`teamAppLink(user, pin, candId, make)`, `teams.html?team=<48 hex>`): made by the team's leader on their portal
+  dashboard (`teamAppCardHtml_`, `#tappCard`, candId ''), by portal / HR staff on the team's record (People tab), by Outreach
+  Teams' people on the Teams Database card (`teamAppLinkHtml_`, `[data-tappopen]` / `[data-tappmake]`, `.tAppUrl`) and admins
+  (`teamAppGate_`: `hrCandOk_`, or `canLogFor_` Outreach Teams on the team's campus). Only its hash is kept
+  (`cand.portal.appLink`); a new one turns the old off. Without `make` it answers who has joined.
+- **Joining** (`teamJoinTake_` takes the token out of the address before boot, kept in sessionStorage `gp-team-join`;
+  `teamJoinHtml_`, `#teamJoin`, `[data-tjkey]`, `#tjGoogle` → `gglGo_('team')`): `teamAppInfo(token)` (public — the team's name
+  and its people's names, `teamPhotoPeople_`, what its signing link already shows) and `teamAppJoin(token, key, googleToken)`. A
+  new person is an applicant account with `teamMember {candId, key}` (`cand.portal.appJoined[key]`, one person a name — `taken`);
+  a staff Google account is refused (`staff`), the team's own leader comes in as themself, another applicant or another team's
+  member gets `other_account` / `other_team`.
+- **The wall**: `candidateFor_` gives a `teamMember` account no application, so none of the portal's handlers open the team's
+  record, passports or documents; `portalBoot` answers `team_app` and the portal sends them to `teams.html?teamapp=1` (saving
+  `gp-team`); `staffLoginGoogle` answers `{err:'team', user, token}`, which the sign-in screen takes into the team view.
+- **The team view** (`S.teamApp`, `teamAppRender_` before every staff branch of `render()`, an early return in `bind()` so no
+  staff loader runs): one door, `teamCall(user, pin, fn, args)` with `TEAM_APP_FNS` (getMyBoot, getDuty, teamSaveWeek), mirrored
+  by `TEAM_FNS_C` in `run()` — anything else is answered "no" on the page. Tabs **Our team · Numbers · Outreach · Chores &
+  meals · Resources** (`week` `#teamHero` / `tnums` / `tout` / `sched` — the staff app's own schedules page, read only, while
+  `applicantSchedules_` says they are here / `tres` — the portal's resources list, the Outreach Leader's Guide loaded on demand).
+  Numbers are the portal's weeks (`tripWeeksOf_`, `saveTeamWeek_` with the member as `by`, `byName` for "Last saved by"), once
+  staff have ticked Arrived and the week has started. Log out (`#teamOut`) drops `gp-team`.
+- **Outreach Teams' people see each team's numbers**: the Teams Database card shows them week by week (`teamWeeksStaffHtml_`,
+  `details.tWeeksStaff`).
+- tests/test-team-app.mjs (server and pages). Khmer §193. sw.js SHELL v50.
+
+## A school as a group, with one link into the app (Dec 2026, Andrew)
+"What we do for teams portal and the impact app, I want to do the same for the DTS and other training schools … for each school
+like DTS 2027 … make it easy to make link for app for the individuals of students … view the current applicants for the DTS Jan
+2027, like put them in one 'team' so that you can make links for the school."
+- **The groups** (`appGroups_(campus)`, `schoolGroups(user, pin, campus)`): each DTS school of the campus (GPDTS → Database's
+  schools; a student is in the one `dtsSchoolOf_` says, key `dts:<schoolId>`, label "DTS · Jan 2027"), and DBS, BCS, SMS as one
+  group each (`SCHOOL_LINK_KINDS`). Members: the current applicants — applied or further (or sent in), not closed, not graduated —
+  each with their stage, `ok` (accepted or further) and `joined` (has an account). Each caller sees only who `hrCandOk_` lets them.
+- **The portal** (a school's tab: `schoolGroupsHtml_` / `bindSchoolGroups_`, `#sgCard`, `#sgLoad`, `[data-sgopen]`,
+  `[data-sgmake]`, `.sgUrl`): "🎓 Schools as groups" — each group's counts ("n applicants · a accepted · j in the app"), its names
+  and **Make the school's app link** (`schoolAppLink(user, pin, campus, key, make)`, `teams.html?school=<48 hex>`; blob
+  `schoolLinks` {'campus|key': {hash, at, by}}, only the hash; a new one turns the old off).
+- **Joining** (the team link's page, `S.tjoin.kind 'school'`; `schoolAppInfo` / `schoolAppJoin(token, candId, googleToken)`): the
+  link lists only the ACCEPTED students (the student app opens once accepted — `studentAuth_`; `not_yet` otherwise); a student
+  taps their name and signs in with Google. One with a portal account must use its Google / email (`not_you`); one with none gets
+  an applicant account joined to the application (as `portalJoin` does); a staff Google account is refused. Then `gp-student` and
+  the student app (`gpStudentBoot_`).
+- tests/test-team-app.mjs §4b and its pages. Khmer §194.
+
 ## Outreach Teams: schedules for the teams, and the ministries directory (teams/36-outreach.js, Dec 2026, Andrew)
 "For the teams … a tools/resources tab … ministries with contacts and ministry leaders with location and a description … we create
 outreach schedules for teams on google calendar … it will also show which ministries are available for the teams, kinda like our
@@ -1036,6 +1086,14 @@ schedules move into the app (nothing is written to Google).
   open (no regular times set — allowed), nottime (offers its own times, `[data-orfslot]`), full, closed, notday — the last three
   disabled, as SR Hospitality's bed picker greys full rooms. Booked = every team's visits overlapping, drafts included
   (`orBooked_`). **Publish** (`#orPublish` / "Publish the changes" / `#orUnpublish`) → the team's portal.
+- **The week, like Google Calendar** (Dec 2026, Andrew: "make making the schedule like google calendar"): a team opens on
+  **📅 Week | ☰ List** (`[data-orlook]`, `S.or.look`, Week first). Week (`orWeekHtml_` / `orBindWeek_`, `#orWeek`): Monday to
+  Sunday (‹ › `#orWkPrev` / `#orWkNext`, `S.or.wk`, kept to the team's stay), the hours down the side (7:00–21:00, wider when a
+  visit is earlier or later, `OR_HOUR_PX` 48), the days outside the stay greyed (`.orWkCol.out`), each visit a block at its time
+  (`.orBlock`, side by side when two meet; a repeating one dashed, 🔁). A tap on an empty time (`[data-orcolcan]`) opens a new
+  visit that day at that half hour; a tap on a block opens its form (`[data-orvisit]`, as the list); holding a visit that doesn't
+  repeat (`[data-ordrag]`: 120 ms with a mouse, 380 ms by touch, then the page can't scroll under it) and dragging it moves it
+  to that day and time in 15-minute steps, saved at once. The List is the agenda as before (`#orAgenda`).
 - **The directory**: each ministry (not Campus Leadership's rows, not Outreach Teams) by department — leaders (`ministryLeaders_`),
   📍 place, 📞 contacts (tel: links), 🕒 when it can host teams (weekly slots: days, from, to, cap — 0 = no limit), closed days, a note,
   and what it does (jobfocus.js). Search (`#orDirFind`, no redraw). Edit (`[data-ordiredit]` → `#orDirForm`).
@@ -1598,6 +1656,30 @@ then Numbers · Tasks · OKRs. One `getIntercession` load per open (`S.icp`).
     `updateProfile` with `setupDone` (which deletes `setupTodo`); while waiting, the waiting page; else "You're all set!" with Add a photo / Sign my
     papers / Go to My Home (`[data-sudone]` → `afterLogin()`, a fresh boot on their campus). The tasks app says to
     finish in the main app (`setupTaHtml_`). tests/test-signup-setup-ui.mjs. Khmer: docs/khmer-needed.md §123.
+- **The sign-up in four parts, the access code, Getting set up and the tour** (Dec 2026, Andrew: "more interactive like
+  filling out a jotform form … next button and at the end, either wait until approved by admin, or enter a code … then … signing
+  staff contract, and other legal docs, and give a small tutorial … skip tutorial … interactive"):
+  - **The steps** (22-setup.js): `SU_STEPS` hello · name · birthday · country · campus · ministry · kind · mentor · papers, in
+    `SU_PARTS` About you · Where you serve · Your mentor · Papers (`#suParts`, `[data-supart]` on / done, "Question n of 8"); each
+    screen slides in (`#suCard.suIn` / `.suBackIn`), Enter is Next on a typed answer; the birthday can be skipped. Finish sends
+    `name` and `birthday` with the rest. `birthday` (YYYY-MM-DD, `cleanBirthday_`) is on the person's own card and the admin's
+    only, never the roster.
+  - **The access code**: set in the app by an admin — Admin → Add people → "Access code for new sign-ups" (`#jcCard`,
+    `adminJoinCode(user, pin, {} | {code} | {off:true})`) — never in the repository. Blob `joinCode` = {on, hash, salt, at, by,
+    byName, uses}: only a salted hash, any case and outer spaces ignored (`joinNorm_`). While it is on, the waiting boot carries
+    `joinCode: true` and the waiting page has "Have an access code?" (`#awaitCode`, `#awaitCodeIn`, `#awaitCodeGo`) →
+    `staffJoinCode(user, pin, code)`: a waiting account (`verifyAwaiting_`) with the right code is let in as an admin's yes would
+    (`joinedBy {code}`); wrong guesses count on the caller's own counter (`codeOk_`).
+  - **Getting set up** (42-tour.js, `onboardWanted_` / `onboardHtml_`, `#onboard`): every new account has `onboardTodo` (staffRegister,
+    adminAddStaff) until `onboardDone`; once set up and let in, the app opens here — a photo, the papers to sign (`S.required`), the
+    staff contract with HR, then **Show me around** (`#obTour`) or **Skip the tour** (`#obSkip`). A row opens its page for the visit
+    (`S.obAway`); the page comes back on the next open until the tour is taken or skipped.
+  - **The tour** (`tourSteps_(page)`, `tourAfterRender_` after every render): a spotlight (`#tourRoot`, four `.tourCover`s round the
+    lit thing, `.tourRing`) and a bubble (`#tourBubble`: n of m, Back, Next, **Skip the tour** `#tourSkip`, Esc). A "tap it" step
+    (`#tourTapHint`) leaves only the lit thing tappable and it really opens the page, whose own tour picks up: My Home → My
+    Ministry → Team → Health → Profile. On this phone: `gp-tour-on`, `gp-tour-seen`; steps whose thing isn't on the page are left
+    out. Profile & settings → **Show me around** (`#tourAgain`) starts it again. It never starts on its own for anyone else.
+  - tests/test-signup-setup-ui.mjs, test-admin-add-ui.mjs. Khmer §192.
 - **Every new account waits for an admin** (Andrew: "admin will receive an approval whether they accept
   them or deny them"): `staffRegister` makes every sign-up pending (it used to be Campus Leadership only),
   pushes each admin at once (`pushNow_` 'signup' → `teams.html?view=approvals`), and Admin → Approvals has
@@ -4261,6 +4343,34 @@ beside Today, never on Our tools — `kfTab`, `top==='kfin'`).
   Nothing of it reaches the roster, the boot, getData or the Scorecard.
 - tests/test-kitchen-fin.mjs (server), tests/test-kitchen-fin-ui.mjs (the page, real api.js; `KF_SHOTS=<folder>` saves a
   picture). Khmer: docs/khmer-needed.md §161. sw.js SHELL v38.
+
+## Admin → ➕ Add people: a name and a Gmail, and they're in (Dec 2026, Andrew: "make it easier for admin to add new people")
+- **Admin → People → ➕ Add people** (`add`, second in `ADMIN_SUBS` — Accounts stays first, it is the person page's fallback;
+  `adminAddHtml_` / `bindAdminAdd_` at the end of 05-admin-hr.js, state `S.addp`): the campus, and if wanted the department and
+  ministry, for the whole group (`#addpCampus`, `#addpDept`, `#addpMin`); a row each — name and Gmail (`[data-addpname]`,
+  `[data-addpemail]`, Enter moves on, ＋ Another person `#addpMore`, ✕ `[data-addprm]`) — or **📋 Paste a list** (`#addpPaste`,
+  one person a line, the name and the Gmail split by a comma, a tab or spaces; `addpParse_`); **Add n people** (`#addpGo`).
+- **Server** `adminAddStaff(user, pin, {campus, dept, ministry, people: [{name, email}]})` (admins only, `ADD_MAX` 50, one
+  `mutateStaff_` write): each becomes an **active** account at once — no `awaiting`, `setupTodo` (the setup steps still ask the
+  rest), `addedBy` {adminId, name, at}, a username from the Gmail (`usernameFromEmail_`, never clashing with staff or the board),
+  and a random secret as its PIN (nobody can sign in with one). Skipped and said why: `no_name`, `bad_email`, `email_taken`
+  (on any profile, however the Gmail is written — `emailKey_`; with `who`), `twice` (the same Gmail twice in one go).
+- **Getting in**: their first **Continue with Google** with that Gmail finds the profile by its email (`staffLoginGoogle` →
+  `staffByEmail_`) and links the Google account. After Add, `#addpDone` has a card per person with the message to send
+  (`addpMsg_`: open the app's address, Continue with Google with that Gmail, answer a few questions) — Copy / Share / Telegram,
+  Copy all — and **No Gmail? Make a sign-in link instead** (`[data-addplink]` → `adminSignInLink`; the message then carries the
+  one-time `?signin=` link). What wasn't added stays in the boxes to fix (`#addpSkip` says why). "Send an invite link instead"
+  (`#addpOr`) opens ✉️ Invite staff.
+- tests/test-admin-add.mjs (server, the first Google sign-in included), tests/test-admin-add-ui.mjs. Khmer §191.
+
+## Admin → 👁 User view (Dec 2026, Andrew: "in admin … a 'user view' … student, team, guest, staff, ministry leader, campus leadership, admin")
+The app as each kind of person sees it — always on Look around's made-up campus, never as a real person, so nobody's private
+check-ins, notes or numbers are opened (`uviewHtml_`, `#uvList`, `[data-uv]`, `UV_ROLES`, in 43-teamapp.js). Staff, Ministry
+leader and Campus leadership sign in there as its made-up Dara (Cafe), Sophea (leads the Cafe) and Vuthy (Campus Director) —
+`DEMO_AS` in api.js lets the preview sign in as those three; Guest is Look around itself; Student the made-up student
+(`stuPreviewEnter_(true)`); Team a made-up team in the team's own view (`teamAppPreview_`, `S.tappPreview`: `run()` sends nothing).
+The admin's own sign-in stays on the phone (`S.uview` keeps `gp-app-guest` unset), the bar says whose view it is (`#demoBar`,
+`#uvBack`), and Back to Admin reloads onto this page (`gp-uv-back`, `gpResumeView_`). tests/test-admin-add-ui.mjs. Khmer §195.
 
 ## Admin → Invite staff: links that let new staff straight in (Nov 2026, Andrew)
 "If I want to invite someone in the admin section … the invite link will be already pre-approved by the admin."

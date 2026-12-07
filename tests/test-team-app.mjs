@@ -1,0 +1,267 @@
+/* A short-term team in the GP app (Dec 2026, Andrew: "move the teams into the impact app … the outreach leader … share that
+   same account in a link … team members click their name and sign in using google … a limited view customized for teams
+   only … they will not see our base things … only the metrics that they input … the weekly morning chores and kitchen
+   schedule … their outreach schedule … the resources … the outreach teams staff team are also able to see the metrics each
+   team inputs"). The real api.js with Google's tokeninfo stood in: who may make the link, joining by name, the wall between
+   a team member and the application, the team's own door (teamCall); then the page — joining, the five tabs, a week's
+   numbers, logging out — the portal's card for the leader, and a team member sent from the portal to the app. */
+import { REPO, PUBLIC, tmpDir, CHROMIUM } from './env.mjs';
+import { chromium } from 'playwright';
+import http from 'node:http';
+import fs from 'node:fs';
+import path from 'node:path';
+import crypto from 'node:crypto';
+
+const TMP = tmpDir('team-app');
+fs.mkdirSync(TMP + '/node_modules/@netlify/blobs', { recursive: true });
+fs.writeFileSync(TMP + '/node_modules/@netlify/blobs/index.js', `
+const mem={};
+export function getStore(){ return {
+  get: async (k)=> (k in mem)?JSON.parse(JSON.stringify(mem[k])):null,
+  setJSON: async (k,v)=>{ mem[k]=JSON.parse(JSON.stringify(v)); },
+};}
+export const __mem=mem;`);
+fs.writeFileSync(TMP + '/node_modules/@netlify/blobs/package.json', JSON.stringify({ name: '@netlify/blobs', version: '0.0.0', type: 'module', main: 'index.js' }));
+fs.writeFileSync(TMP + '/package.json', JSON.stringify({ type: 'module' }));
+for (const f of fs.readdirSync(REPO + '/netlify/functions')) if (f.endsWith('.js')) fs.copyFileSync(REPO + '/netlify/functions/' + f, TMP + '/' + f);
+process.env.GP_GOOGLE_CLIENT_ID = 'cid.apps.googleusercontent.com';
+delete process.env.GP_GOOGLE_REDIRECT;
+const blobs = await import(TMP + '/node_modules/@netlify/blobs/index.js');
+const api = await import(TMP + '/api.js');
+const mem = blobs.__mem;
+const H = (p, s) => crypto.createHash('sha256').update(s + ':' + String(p), 'utf8').digest('hex');
+const mk = o => Object.assign({ active: true, campus: 'siemreap', dept: 'Community Service', ministry: 'Cafe', role: 'Staff', staffType: 'campus', country: 'Cambodia', surveyToken: 'tok_' + o.id }, o, { pinSalt: o.id, pinHash: H('1234', o.id) });
+const day = (n) => new Date(Date.now() + 7 * 3600e3 + n * 864e5).toISOString().slice(0, 10);
+const TODAY = day(0);
+mem.staff = [
+  mk({ id: 'ad', name: 'Uriah Admin', username: 'uriah', email: 'u@e.com', dept: 'Campus Leadership', ministry: 'Campus Director', isAdmin: true }),
+  mk({ id: 'ot', name: 'Ola Outreach', username: 'ola', email: 'ola@e.com', ministry: 'Outreach Teams', google: { sub: 'g-ola' } }),
+  mk({ id: 'cf', name: 'Cora Cafe', username: 'cora', email: 'cora@e.com' }),
+  mk({ id: 'app_leader', name: 'Leader Lee', username: 'leader@e.com', email: 'leader@e.com', kind: 'applicant', applicant: { type: 'team', candidateId: 'c_team' } }),
+];
+mem.candidates = [{ id: 'c_team', type: 'team', campus: 'siemreap', stage: 'arrived', name: 'Leader Lee', staffId: 'app_leader', email: 'leader@e.com',
+  portal: { submittedAt: day(-20), form: { answers: { teamName: 'Grace Church', leaderName: 'Leader Lee', coLeaders: [{ name: 'Co Cora' }], itinerary: [{ base: true, place: 'Siem Reap', from: day(-8), to: day(10) }] } },
+    members: [{ id: 'm1', name: 'Mia Member', sex: 'f' }, { id: 'm2', name: 'Max Member', sex: 'm' }],
+    outreach: { at: day(-2), note: '', visits: [{ date: TODAY, from: '09:00', to: '11:00', dept: 'Youth Education', ministry: 'Worship', location: 'Old Base', note: 'Bring guitars' }] },
+    docs: [{ id: 'd1', kind: 'passport', name: 'secret-passport.jpg' }] } }];
+const ACCOUNTS = { 'tok-mia': { email: 'mia@gmail.com', sub: 'g-mia' }, 'tok-max': { email: 'max@gmail.com', sub: 'g-max' }, 'tok-mo': { email: 'cora@e.com', sub: 'g-cora' },
+  'tok-lead': { email: 'leader@e.com', sub: 'g-lead' }, 'tok-mia2': { email: 'mia2@gmail.com', sub: 'g-mia2' } };
+globalThis.fetch = async (url, opts) => {
+  const u = String(url), auth = (opts && opts.headers && opts.headers.Authorization) || '';
+  const tok = auth ? auth.replace(/^Bearer /, '') : decodeURIComponent((u.split('access_token=')[1] || '').split('&')[0]);
+  const a = ACCOUNTS[tok];
+  if (u.indexOf('tokeninfo') > -1) return a ? { ok: true, json: async () => ({ aud: 'cid.apps.googleusercontent.com', email: a.email, email_verified: 'true', expires_in: '3500', sub: a.sub }) } : { ok: false, json: async () => ({}) };
+  if (u.indexOf('userinfo') > -1) return { ok: true, json: async () => ({ name: 'Someone' }) };
+  return { ok: false, json: async () => ({}) };
+};
+let pass = 0, fail = 0;
+function ok(name, cond, extra) {
+  if (cond) { pass++; console.log('ok   ' + name + (extra !== undefined ? '  → ' + extra : '')); }
+  else { fail++; console.log('FAIL ' + name + (extra !== undefined ? '  → ' + extra : '')); }
+}
+const call = async (fn, args) => (await api.default({ method: 'POST', json: async () => ({ fn, args }), headers: new Map() }, {})).json();
+
+/* ---------- 1. who may make the link ---------- */
+ok('someone at the Cafe may not make a team’s link', !(await call('teamAppLink', ['cora', '1234', 'c_team', true])).ok);
+ok('… nor a wrong PIN', !(await call('teamAppLink', ['ola', '9999', 'c_team', true])).ok);
+let r = await call('teamAppLink', ['ola', '1234', 'c_team', true]);
+ok('Outreach Teams’ people may', r.ok && /^[a-f0-9]{48}$/.test(r.token) && r.people.length === 4, JSON.stringify(r).slice(0, 200));
+const old = r.token;
+r = await call('teamAppLink', ['leader@e.com', '1234', '', true]);
+ok('… and the team’s own leader, from the portal', r.ok && /^[a-f0-9]{48}$/.test(r.token));
+const TOKEN = r.token;
+ok('only a hash of the link is kept', !JSON.stringify(mem.candidates).includes(TOKEN));
+ok('a new link turns the old one off', (await call('teamAppInfo', [old])).err === 'gone');
+const info = await call('teamAppInfo', [TOKEN]);
+ok('the link says the team’s name and its people’s names — nothing else', info.ok && info.team === 'Grace Church' && info.people.map(p => p.name).join() === 'Leader Lee,Co Cora,Mia Member,Max Member' && !/passport|leader@e\.com|Bring guitars/.test(JSON.stringify(info)));
+
+/* ---------- 2. joining ---------- */
+ok('a staff member’s Google account is turned away (staff use the app as staff)', (await call('teamAppJoin', [TOKEN, 'm1', 'tok-mo'])).err === 'staff');
+ok('a name that isn’t on the team is refused', (await call('teamAppJoin', [TOKEN, 'nobody', 'tok-mia'])).err === 'bad_person');
+r = await call('teamAppJoin', [TOKEN, 'm1', 'tok-mia']);
+const mia = () => mem.staff.find(x => x.email === 'mia@gmail.com');
+ok('Mia picks her name and signs in with Google: in', r.ok && r.user && r.token && mia() && mia().kind === 'applicant' && mia().teamMember.candId === 'c_team' && mia().teamMember.key === 'm1' && mia().name === 'Mia Member');
+const MIA = { user: r.user, pin: r.token };
+ok('… the team’s record says she joined', mem.candidates[0].portal.appJoined.m1.id === mia().id);
+ok('someone else can’t take her name', (await call('teamAppJoin', [TOKEN, 'm1', 'tok-mia2'])).err === 'taken');
+r = await call('teamAppJoin', [TOKEN, 'm1', 'tok-mia']);
+ok('… but Mia can sign in again with the same Google account', r.ok && r.user === MIA.user);
+r = await call('teamAppJoin', [TOKEN, 'leader', 'tok-lead']);
+ok('the leader joins as themself — the same account as the portal', r.ok && r.user === 'leader@e.com' && mem.staff.filter(x => x.email === 'leader@e.com').length === 1);
+
+/* ---------- 3. the wall: a team member never reaches the application ---------- */
+r = await call('portalBoot', [MIA.user, MIA.pin]);
+ok('Mia in the portal: sent to the team app, never shown the application', !r.ok && r.err === 'team_app' && !JSON.stringify(r).includes('passport'));
+ok('… no portal write takes her', !(await call('portalSaveDraft', [MIA.user, MIA.pin, { teamName: 'X' }])).ok && !(await call('portalGetDoc', [MIA.user, MIA.pin, 'd1'])).ok);
+ok('… and no staff handler', !(await call('getMyBoot', [MIA.user, MIA.pin])).ok && !(await call('getData', [''])).roster?.some?.(p => p.name === 'Mia Member'));
+r = await call('staffLoginGoogle', ['tok-mia']);
+ok('Continue with Google on the app’s sign-in finds her team', r.err === 'team' && r.user === MIA.user && /^[a-f0-9]{48}$/.test(r.token));
+
+/* ---------- 4. the team's own door ---------- */
+const boot = await call('teamCall', [MIA.user, MIA.pin, 'getMyBoot', []]);
+ok('her view: the team, its dates, its people', boot.ok && boot.teamApp && boot.team.name === 'Grace Church' && boot.team.me === 'm1' && boot.team.people.length === 4 && boot.team.from === day(-8));
+ok('… its published outreach, the resources', boot.outreach.visits[0].ministry === 'Worship' && boot.resources.some(x => x.value === '117'));
+ok('… its weeks, the first two already open', boot.weeks.length === 3 && boot.weeks[0].open && boot.weeks[1].open && !boot.weeks[2].open);
+ok('… nothing of the base or the application', !boot.roster?.length && !/passport|leader@e\.com|Cora Cafe|Uriah/.test(JSON.stringify(boot)));
+ok('anything outside the door is refused', (await call('teamCall', [MIA.user, MIA.pin, 'getData', []])).err === 'team' && (await call('teamCall', [MIA.user, MIA.pin, 'saveGoals', [1, []]])).err === 'team');
+r = await call('teamCall', [MIA.user, MIA.pin, 'teamSaveWeek', [1, { 'People Served': 40, 'Salvations': 2 }, { male: 10, female: 12 }]]);
+const trip = () => mem.teamTrips.find(x => x.candidateId === 'c_team');
+ok('she saves week 1’s numbers: in the Teams Database, by her', r.ok && trip().weeks['1'].metrics['People Served'] === 40 && trip().weeks['1'].by === mia().id && r.byName[mia().id] === 'Mia');
+ok('a week still to come is refused', (await call('teamCall', [MIA.user, MIA.pin, 'teamSaveWeek', [3, { 'People Served': 1 }, {}]])).err === 'not_yet');
+const tt = await call('getTeamTrips', ['ola', '1234', 'siemreap']);
+ok('Outreach Teams’ people see each team’s weeks', tt.ok && (tt.trips || tt.teams || []).some(x => x.candidateId === 'c_team' && x.weeks && x.weeks['1']), JSON.stringify(Object.keys(tt)));
+mem.candidates[0].stage = 'docs';
+ok('before the team has arrived, no numbers', (await call('teamCall', [MIA.user, MIA.pin, 'teamSaveWeek', [1, { 'People Served': 1 }, {}]])).err === 'not_arrived');
+mem.candidates[0].stage = 'arrived';
+const ml = await call('teamCall', [MIA.user, MIA.pin, 'getDuty', ['kitchen', 'nope']]);
+ok('schedules: only a real week', ml.err === 'bad_week');
+
+/* ---------- 4b. a school as a group (Dec 2026, Andrew: "the same for the DTS and other training schools") ---------- */
+mem['dtsDb:siemreap'] = { schools: [{ id: 'sc27', year: 2027, name: 'Jan', from: '2027-01-11', to: '2027-06-18' }] };
+const stu = (o) => Object.assign({ type: 'student', school: 'dts', campus: 'siemreap', portal: { submittedAt: day(-30) }, log: [] }, o);
+mem.candidates.push(
+  stu({ id: 's_new', name: 'Ana Accepted', stage: 'accepted' }),
+  stu({ id: 's_app', name: 'Ben Applied', stage: 'applied' }),
+  stu({ id: 's_acct', name: 'Cat Account', stage: 'accepted', staffId: 'app_cat' }),
+  stu({ id: 's_gone', name: 'Dan Closed', stage: 'accepted', archived: { at: day(-1) } }),
+  stu({ id: 's_dbs', name: 'Eve DBS', school: 'dbs', stage: 'interview' }),
+  stu({ id: 's_po', name: 'Pat Poipet', campus: 'poipet', stage: 'accepted' }));
+mem.staff.push(mk({ id: 'app_cat', name: 'Cat Account', username: 'cat@gmail.com', email: 'cat@gmail.com', kind: 'applicant', applicant: { type: 'student', school: 'dts', candidateId: 's_acct' } }));
+Object.assign(ACCOUNTS, { 'tok-ana': { email: 'ana@gmail.com', sub: 'g-ana' }, 'tok-cat': { email: 'cat@gmail.com', sub: 'g-cat' }, 'tok-other': { email: 'other@gmail.com', sub: 'g-other' } });
+ok('someone at the Cafe can’t make a school’s link', !(await call('schoolAppLink', ['cora', '1234', 'siemreap', 'dts:sc27', true])).ok);
+let sg = await call('schoolGroups', ['uriah', '1234', 'siemreap']);
+const dtsG = sg.groups && sg.groups.find(g => g.key === 'dts:sc27');
+ok('the DTS Jan 2027 group: its current applicants — not the closed one, not the other campus', dtsG && dtsG.label === 'DTS · Jan 2027' && dtsG.members.map(m => m.name).join() === 'Ana Accepted,Ben Applied,Cat Account', JSON.stringify(dtsG && dtsG.members.map(m => m.name)));
+ok('… and DBS as a group of its own', sg.groups.some(g => g.key === 'dbs' && g.members.length === 1));
+r = await call('schoolAppLink', ['uriah', '1234', 'siemreap', 'dts:sc27', true]);
+ok('one link for the school, kept only as a hash', r.ok && /^[a-f0-9]{48}$/.test(r.token) && !JSON.stringify(mem.schoolLinks).includes(r.token));
+const SCH = r.token;
+const si = await call('schoolAppInfo', [SCH]);
+ok('the link lists only the accepted students', si.ok && si.school === 'DTS · Jan 2027' && si.people.map(p => p.name).join() === 'Ana Accepted,Cat Account');
+ok('someone still applying can’t join yet', (await call('schoolAppJoin', [SCH, 's_app', 'tok-ana'])).err === 'not_yet');
+ok('a staff member’s Google is turned away', (await call('schoolAppJoin', [SCH, 's_new', 'tok-mo'])).err === 'staff');
+ok('Cat, who applied with a portal account, must use that account’s Google', (await call('schoolAppJoin', [SCH, 's_acct', 'tok-other'])).err === 'not_you');
+r = await call('schoolAppJoin', [SCH, 's_acct', 'tok-cat']);
+ok('… with it, she is in', r.ok && r.user === 'cat@gmail.com');
+
+/* ---------- 5. the page ---------- */
+const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.png': 'image/png', '.woff2': 'font/woff2', '.jpg': 'image/jpeg' };
+const srv = http.createServer(async (req, res) => {
+  if (req.url.indexOf('/.netlify/functions/api') === 0) {
+    let b = ''; for await (const c of req) b += c;
+    const rr = await api.default({ method: 'POST', json: async () => JSON.parse(b || '{}'), headers: new Map() }, {});
+    const t = await rr.text(); res.writeHead(rr.status || 200, { 'Content-Type': 'application/json' }); res.end(t); return;
+  }
+  let u = req.url.split('?')[0]; if (u === '/') u = '/index.html';
+  const f = path.join(PUBLIC, u);
+  if (!fs.existsSync(f) || fs.statSync(f).isDirectory()) { res.writeHead(404); res.end(); return; }
+  res.writeHead(200, { 'Content-Type': TYPES[path.extname(f)] || 'text/plain' }); res.end(fs.readFileSync(f));
+});
+await new Promise(rs => srv.listen(0, rs));
+const BASE = 'http://127.0.0.1:' + srv.address().port;
+const FAKE_GSI = `window.google={accounts:{oauth2:{initTokenClient:function(o){return{requestAccessToken:function(){
+  setTimeout(function(){ o.callback({access_token:window.__gtok||'tok-max'}); },30); }};}}}};`;
+const browser = await chromium.launch({ executablePath: CHROMIUM });
+const errors = [];
+const open = async () => {
+  const ctx = await browser.newContext({ viewport: { width: 390, height: 820 } });
+  const page = await ctx.newPage();
+  page.on('pageerror', e => errors.push('PAGEERROR ' + e.message));
+  await page.route('https://accounts.google.com/gsi/client', rr => rr.fulfill({ status: 200, contentType: 'text/javascript', body: FAKE_GSI }));
+  await page.route('**fonts.g**', rr => rr.abort());
+  return { ctx, page };
+};
+const txt = async (page, sel) => ((await page.innerText(sel).catch(() => '')) || '').replace(/\s+/g, ' ').trim();
+let { ctx, page } = await open();
+await page.goto(BASE + '/teams.html?team=' + TOKEN, { waitUntil: 'load' });
+await page.waitForSelector('#teamJoin [data-tjkey]', { timeout: 15000 });
+ok('the link opens “Join Grace Church”, with the team’s names', /Join Grace Church/.test(await txt(page, '#teamJoin')) && (await page.$$('[data-tjkey]')).length === 4);
+ok('… Mia is marked as joined already', /Already joined/.test(await txt(page, '[data-tjkey="m1"]')));
+ok('… and the link is taken out of the address', !/team=/.test(page.url()));
+await page.click('[data-tjkey="m2"]'); await page.waitForSelector('#tjGoogle');
+await page.click('#tjGoogle');
+await page.waitForSelector('#teamHero', { timeout: 15000 }); await page.waitForTimeout(400);
+ok('Max picks his name, Continue with Google — the team’s own view opens', /Hi Max!/.test(await txt(page, '#teamHero')) && /Grace Church/.test(await txt(page, '#teamHero')));
+ok('… its own five tabs, and no menu, bell or search', (await page.$$eval('#bottomNav [data-tab]', bs => bs.map(b => b.getAttribute('data-tab')).join())) === 'week,tnums,tout,sched,tres' && !(await page.$('#menuBtn')) && !(await page.$('#bellBtn')) && !(await page.$('#findBtn')));
+ok('… the team listed, him marked', /Max Member \(you\)/.test(await txt(page, '#teamPeople')));
+await page.click('#bottomNav [data-tab="tout"]'); await page.waitForTimeout(300);
+ok('Outreach: today’s visit (Worship shows as GP Music), the place and the note', /GP Music/.test(await txt(page, '#main')) && /Old Base/.test(await txt(page, '#main')) && /Bring guitars/.test(await txt(page, '#main')));
+await page.click('#bottomNav [data-tab="tnums"]'); await page.waitForTimeout(300);
+ok('Numbers: the weeks, week 1 in, week 3 not open yet', /✓ In/.test(await txt(page, '[data-tnweek="1"]')) && /Opens/.test(await txt(page, '[data-tnweek="3"]')));
+await page.waitForSelector('[data-tmsave="2"]', { timeout: 5000 });
+await page.fill('[data-tmv="2|People Served"]', '25'); await page.fill('[data-tmr="2|female"]', '7');
+await page.click('[data-tmsave="2"]'); await page.waitForTimeout(800);
+ok('… he saves week 2: it’s in', trip().weeks['2'] && trip().weeks['2'].metrics['People Served'] === 25 && trip().weeks['2'].reached.female === 7 && /✓ In/.test(await txt(page, '[data-tnweek="2"]')));
+await page.click('#bottomNav [data-tab="tres"]'); await page.waitForTimeout(300);
+ok('Resources: the emergency numbers to call, the apps', /117/.test(await txt(page, '#tRes')) && /Grab/.test(await txt(page, '#tRes')) && !!(await page.$('#tRes a[href="tel:117"]')));
+await page.click('#bottomNav [data-tab="sched"]'); await page.waitForTimeout(900);
+ok('Chores & meals: this week’s, read only', /isn’t out yet|Weekly schedules/.test(await txt(page, '#main')) && !(await page.$('#schedEdit')));
+await page.reload({ waitUntil: 'load' }); await page.waitForSelector('#teamHero', { timeout: 15000 });
+ok('opened again: straight back to the team view', /Hi Max!/.test(await txt(page, '#teamHero')));
+ok('nothing scrolls sideways', await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1));
+await page.evaluate(() => localStorage.setItem('gp-ask-test', '1'));
+await page.click('#teamOut'); await page.waitForSelector('#askYes'); await page.click('#askYes'); await page.waitForTimeout(500);
+ok('Log out: back to the sign-in, the team’s sign-in gone from the phone', !(await page.$('#teamHero')) && await page.evaluate(() => localStorage.getItem('gp-team') === null));
+await ctx.close();
+
+/* the Teams Database card, for Outreach Teams' people: the link, and each team's weeks */
+({ ctx, page } = await open());
+await page.addInitScript(() => { localStorage.setItem('gp-staff', JSON.stringify({ user: 'ola', pin: '1234' })); });
+await page.goto(BASE + '/teams.html', { waitUntil: 'load' }); await page.waitForSelector('nav.bottom button', { timeout: 15000 });
+const card = await page.evaluate((tr) => teamCardHtml_(tr, true, 'siemreap'), trip());
+ok('the Teams Database card has the team app link and their numbers week by week', /data-tappopen="c_team"/.test(card) && /Their numbers, week by week \(2\)/.test(card) && /People Served/.test(card));
+await page.evaluate(() => { S.view = 'teamsdb'; render(); });
+await page.waitForSelector('[data-tappopen="c_team"]', { timeout: 15000 });
+await page.click('[data-tappopen="c_team"]'); await page.waitForSelector('[data-tappmake]', { timeout: 8000 });
+ok('… on the Teams Database, opening it shows who has joined', /3 of 4 have joined/.test(await txt(page, '.tAppLink')), await txt(page, '.tAppLink'));
+await page.evaluate(() => localStorage.setItem('gp-ask-test', '1'));
+await page.click('[data-tappmake]'); await page.waitForSelector('#askYes'); await page.click('#askYes'); await page.waitForSelector('.tAppUrl', { timeout: 8000 });
+ok('… and makes a new link to copy or share', /teams\.html\?team=[a-f0-9]{48}$/.test(await page.$eval('.tAppUrl', e => e.value)));
+await ctx.close();
+
+/* the portal: the leader's card, and a team member sent to the app */
+({ ctx, page } = await open());
+await page.addInitScript(() => { localStorage.setItem('gp-portal', JSON.stringify({ user: 'leader@e.com', pin: '1234' })); });
+await page.goto(BASE + '/portal.html', { waitUntil: 'load' }); await page.waitForSelector('#tappCard', { timeout: 15000 });
+ok('the leader’s portal has “Your team in the YWAM GP app”', /Your team in the YWAM GP app/i.test(await txt(page, '#tappCard')));
+await page.click('#tappLoad'); await page.waitForSelector('#tappMake', { timeout: 8000 });
+page.once('dialog', d => d.accept());
+await page.click('#tappMake'); await page.waitForSelector('#tappUrl', { timeout: 8000 });
+ok('… Make the link: a teams.html?team= link to copy, and who has joined', /teams\.html\?team=[a-f0-9]{48}$/.test(await page.$eval('#tappUrl', e => e.value)) && /have joined/.test(await txt(page, '#tappJoined')));
+await ctx.close();
+({ ctx, page } = await open());
+await page.addInitScript((m) => { localStorage.setItem('gp-portal', JSON.stringify(m)); }, MIA);
+await page.goto(BASE + '/portal.html', { waitUntil: 'load' });
+await page.waitForURL(/teams\.html\?teamapp=1/, { timeout: 15000 }); await page.waitForSelector('#teamHero', { timeout: 15000 });
+ok('Mia opening the portal lands in the team’s view of the app', /Hi Mia!/.test(await txt(page, '#teamHero')));
+await ctx.close();
+
+/* the portal: a school's tab shows its groups and makes the link */
+({ ctx, page } = await open());
+await page.addInitScript(() => { localStorage.setItem('gp-portal', JSON.stringify({ user: 'uriah', pin: '1234' })); });
+await page.goto(BASE + '/portal.html?what=dts', { waitUntil: 'load' }); await page.waitForSelector('#sgCard', { timeout: 15000 });
+await page.click('#sgLoad'); await page.waitForSelector('[data-sgopen="dts:sc27"]', { timeout: 8000 });
+ok('on the portal’s DTS tab: “DTS · Jan 2027” with its applicants and who is in the app', /DTS · Jan 2027/.test(await txt(page, '#sgCard')) && /3 applicants · 2 accepted · 1 in the app/.test(await txt(page, '#sgCard')), await txt(page, '#sgCard'));
+await page.click('[data-sgopen="dts:sc27"]'); await page.waitForSelector('[data-sgmake="dts:sc27"]');
+ok('… opened, the names', /Ben Applied/.test(await txt(page, '[data-sggroup="dts:sc27"]')));
+page.once('dialog', d => d.accept());
+await page.click('[data-sgmake="dts:sc27"]'); await page.waitForSelector('.sgUrl', { timeout: 8000 });
+const SURL = await page.$eval('.sgUrl', e => e.value);
+ok('… and makes the school’s link', /teams\.html\?school=[a-f0-9]{48}$/.test(SURL));
+await ctx.close();
+/* a student opens the school's link */
+({ ctx, page } = await open());
+await page.addInitScript(() => { window.__gtok = 'tok-ana'; });
+await page.goto(SURL.replace(/^https?:\/\/[^/]+/, BASE), { waitUntil: 'load' });
+await page.waitForSelector('#teamJoin [data-tjkey]', { timeout: 15000 });
+ok('the school’s link: “Join DTS · Jan 2027”, the accepted students', /Join DTS · Jan 2027/.test(await txt(page, '#teamJoin')) && (await page.$$('[data-tjkey]')).length === 2);
+await page.click('[data-tjkey="s_new"]'); await page.waitForSelector('#tjGoogle'); await page.click('#tjGoogle');
+await page.waitForFunction(() => window.S && S.student && S.me && S.me.student, null, { timeout: 15000 });
+const ana = mem.staff.find(x => x.email === 'ana@gmail.com');
+ok('… Ana (no portal account yet) picks her name, Continue with Google: an account joined to her application, and the student app', !!ana && ana.applicant.candidateId === 's_new' && mem.candidates.find(c => c.id === 's_new').staffId === ana.id && await page.evaluate(() => S.student === true && localStorage.getItem('gp-student') !== null));
+await ctx.close();
+
+ok('no page errors', errors.length === 0, errors.slice(0, 3).join(' | '));
+await browser.close(); srv.close();
+console.log('\n' + pass + ' passed, ' + fail + ' failed');
+process.exit(fail ? 1 : 0);

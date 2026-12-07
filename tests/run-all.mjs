@@ -16,6 +16,7 @@ import { fileURLToPath } from 'node:url';
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 
 const SERVER = [
+  'test-admin-add.mjs',
   'test-mbook.mjs',
   'test-support-share.mjs',  // support raising: one tracker for a husband and wife — nothing shared until the other says yes, both change one list, each keeps a copy on stopping
   'test-socials.mjs',        // GP Media's socials: followers from Facebook, Instagram and YouTube, a stand-in for Meta and Google; tokens never sent
@@ -113,6 +114,8 @@ const SERVER = [
 ];
 
 const BROWSER = [
+  'test-team-app.mjs',
+  'test-admin-add-ui.mjs',
   'test-light-mode-ui.mjs',
   'test-mbook-ui.mjs',
   'test-srq-ui.mjs',  // SR Ministries on My Ministry: three tabs, schools and age groups, a quarter entered, the dashboard, read-only for leadership, Khmer, 320px
