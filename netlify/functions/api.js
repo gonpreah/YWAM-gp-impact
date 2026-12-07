@@ -15548,6 +15548,16 @@ async function makeSignLink_(a, by) {
   await writeJSON('candidates', a.rows);
   return Object.assign({ ok: true, token: token }, await signStatus_(c));
 }
+/* the team's leader, from their own dashboard (Dec 2026, Andrew: "make those easy to find"): the same one link staff make,
+   once the application is sent in; a new one turns the old one off. Only a team's own leader — a team member's account has
+   no application (candidateFor_), so it is refused like every other applicant door. */
+async function portalMySignLink(username, pin, make) {
+  const a = await applicantCand_(username, pin); if (a.out) return a.out;
+  if (a.cand.type !== 'team') return { ok: false, err: 'not_team' };
+  if (!(a.cand.portal && a.cand.portal.submittedAt)) return { ok: false, err: 'not_submitted' };
+  if (!make) return Object.assign({ ok: true }, await signStatus_(a.cand));
+  return makeSignLink_(a, a.s.id);
+}
 async function portalSignStatus(username, pin, candidateId) {
   const a = await portalStaffCand_(username, pin, candidateId); if (a.out) return a.out;
   return Object.assign({ ok: true }, await signStatus_(a.cand));
@@ -21413,6 +21423,7 @@ const HANDLERS = {
   schoolAppInfo: function (a) { return schoolAppInfo(a[0]); },
   schoolAppJoin: function (a) { return schoolAppJoin(a[0], a[1], a[2]); },
   portalSignStatus: function (a) { return portalSignStatus(a[0], a[1], a[2]); },
+  portalMySignLink: function (a) { return portalMySignLink(a[0], a[1], a[2]); },
   portalSignOpen: function (a) { return portalSignOpen(a[0]); },
   portalSignSubmit: function (a) { return portalSignSubmit(a[0], a[1], a[2], a[3]); },
   portalSignedPdf: function (a) { return portalSignedPdf(a[0], a[1], a[2], a[3], a[4]); },

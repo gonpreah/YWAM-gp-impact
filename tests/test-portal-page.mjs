@@ -188,6 +188,7 @@ async function open(viewport, query, seed) {
       else if (u === 'anna@example.org' && pin === 'secret123') out = { ok: true, role: 'applicant', me: { ...ME_APP, username: 'anna@example.org', authKind: 'password' }, application: ANNA, form: FORM };
       else if (u === 'srey.k' && pin === '2468') out = { ok: true, role: 'applicant', me: { ...ME_APP, name: 'Srey Khmer', username: 'srey.k', country: 'Cambodia' }, application: { ...ANNA, name: 'Srey Khmer', stage: 'accepted', status: 'accepted', audience: 'khmer', needsVisa: false, refNeeded: false, steps: STEPS('practical').map(s => s.id === 'docs' ? { ...s, items: [{ id: 'documents', done: true }] } : s), submittedAt: '2026-09-01T00:00:00Z' }, form: FORM };
       else if (u === 'team.au' && pin === '2468') { TEAM_APP = TEAM_APP || { ...ANNA, type: 'team', school: '', stage: 'docs', status: 'docs', refNeeded: false, formKey: 'team', steps: TEAM_STEPS('invitation'), trip: { id: 'ta_cd_team', from: '2026-09-01', to: '2026-09-20', metrics: { 'People Served': 30 }, reached: { male: 5, female: null } }, submittedAt: '2026-09-01T00:00:00Z', visa: { flightsConfirmed: true, invitationSent: false }, docKinds: TEAM_DOCS, docs: [] }; out = { ok: true, role: 'applicant', me: { ...ME_APP, name: 'Grace Team', username: 'team.au', country: 'Australia', type: 'team', school: '' }, application: TEAM_APP, form: TEAM_FORM, metricOverrides: [], schedules: TEAM_APP.stage === 'arrived' ? TEAM_SCHED : { here: false } }; }
+      else if (u === 'vol.au' && pin === '2468') out = { ok: true, role: 'applicant', me: { ...ME_APP, name: 'Val Volunteer', username: 'vol.au', country: 'Australia', type: 'volunteer', school: '' }, application: { ...ANNA, name: 'Val Volunteer', type: 'volunteer', school: '', stage: 'docs', status: 'docs', refNeeded: false, formKey: 'volunteer', submittedAt: '2026-09-01T00:00:00Z' }, form: FORM, metricOverrides: [], schedules: { here: false } };
       else if (u === 'team.visa' && pin === '2468') out = { ok: true, role: 'applicant', me: { ...ME_APP, name: 'Visa Team', username: 'team.visa', country: 'Australia', type: 'team', school: '' }, application: { ...ANNA, type: 'team', school: '', stage: 'docs', status: 'docs', refNeeded: false, formKey: 'team', steps: TEAM_STEPS('evisa').map(st => st.id === 'rooms' ? { ...st, done: true, state: 'done' } : st), rooms: { beds: 12, from: '2027-01-10', to: '2027-01-20' }, submittedAt: '2026-09-01T00:00:00Z', visa: {}, visaOpen: true, members: [{ id: 'm1', name: 'Mia Member', sex: 'f' }], docKinds: TEAM_DOCS, docs: [{ id: 'pd_p', kind: 'passports', name: 'passports.pdf', mime: 'application/pdf' }, { id: 'pd_f', kind: 'flights', name: 'flights.pdf', mime: 'application/pdf' }, { id: 'pd_inv', kind: 'invitation', name: 'Letter of invitation.pdf', mime: 'application/pdf' }] }, form: TEAM_FORM, metricOverrides: [], schedules: { here: false } };
       else if (u === 'team.visax' && pin === '2468') out = { ok: true, role: 'applicant', me: { ...ME_APP, name: 'Visa Team', username: 'team.visax', country: 'Australia', type: 'team', school: '' }, application: { ...ANNA, type: 'team', school: '', stage: 'docs', status: 'docs', refNeeded: false, formKey: 'team', steps: TEAM_STEPS('evisa').map(st => st.id === 'rooms' ? { ...st, done: true, state: 'done' } : st), rooms: { beds: 12, from: '2027-01-10', to: '2027-01-20' }, submittedAt: '2026-09-01T00:00:00Z', visa: { extraDocs: true, extraNote: 'A bank statement for each person' }, visaOpen: true, members: [{ id: 'm1', name: 'Mia Member', sex: 'f' }], docKinds: TEAM_DOCS.concat([{ id: 'visaextra', required: false, visa: true }]), docs: [{ id: 'pd_p', kind: 'passports', name: 'passports.pdf', mime: 'application/pdf' }, { id: 'pd_f', kind: 'flights', name: 'flights.pdf', mime: 'application/pdf' }, { id: 'pd_inv', kind: 'invitation', name: 'Letter of invitation.pdf', mime: 'application/pdf' }, { id: 'pd_x', kind: 'visaextra', name: 'Bank statement.pdf', mime: 'application/pdf' }] }, form: TEAM_FORM, metricOverrides: [], schedules: { here: false } };
       else if (u === 'team.new' && pin === '2468') { NEW_TEAM_APP = NEW_TEAM_APP || { ...ANNA, type: 'team', school: '', stage: 'new', status: 'draft', submittedAt: null, refNeeded: false, formKey: 'team', answers: {}, docKinds: TEAM_DOCS, docs: [] }; out = { ok: true, role: 'applicant', me: { ...ME_APP, name: 'New Team', username: 'team.new', country: 'Australia', type: 'team', school: '' }, application: NEW_TEAM_APP, form: TEAM_FORM }; }
@@ -661,31 +662,9 @@ async function open(viewport, query, seed) {
   ok('before they have arrived, the team sees no numbers card', !(await page.$('#teamNumbers')));
   TEAM_APP.stage = 'arrived';
   await page.reload(); await page.waitForSelector('#statusPill');
-  ok('the numbers live on their own Metrics tab now, not on the Application tab', !(await page.$('#teamNumbers')));
-  await page.click('[data-aview="metrics"]'); await page.waitForSelector('#teamNumbers');
-  /* week by week on the team's own dates (Dec 2026): 1–20 Sept is three weeks, all over, the last one open */
-  ok('once arrived, the team’s numbers card shows its weeks, and the visit so far', /Your team’s numbers/.test(await page.$eval('#teamNumbers', e => e.textContent)) && (await page.$$('#twWeeks_t .twWeek')).length === 3 &&
-    /People Served\s*30/.test(await page.$eval('#twTotals_t', e => e.textContent)) && !(await page.$('[data-tnum="Teams Hosted"]')));
-  ok('… the last week is open to fill in', await page.$eval('.twWeek.open', w => w.getAttribute('data-twweek')) === '3');
-  await page.fill('.twWeek.open [data-tnum="Salvations"]', '3');
-  await page.fill('.twWeek.open [data-treach="female"]', '7');
-  await page.click('[data-twsave="t|3"]');
-  await page.waitForTimeout(400);
-  const tn = sent.filter(b => b.fn === 'portalSaveTeamWeek').pop();
-  await page.click('[data-aview="status"]'); await page.waitForSelector('#statusPill');
-  ok('saving sends that week’s numbers into the Teams Database', tn && tn.args[2] === 3 && tn.args[3]['Salvations'] === 3 && tn.args[4].female === 7, JSON.stringify(tn && tn.args.slice(2)));
-  await page.click('[data-aview="schedule"]'); await page.waitForSelector('#pSchedule');
-  ok('once arrived, the 📅 Schedule tab has this week’s cooking schedule, their own names picked out, and the chores marked not out yet', /Weekly schedule/.test(await page.$eval('#main h2', e => e.textContent)) && /Member One/.test(await page.$eval('#pSchedule [data-duty="grid"]', e => e.textContent)) && (await page.$$eval('#pSchedule .dutyName.me', ns => ns.map(n => n.textContent))).includes('Member One') && /not out yet/.test(await page.$eval('[data-pschedshow="chores"]', b => b.textContent)) && !!(await page.$('#pschedShare')));
-  ok('on a phone the schedule scrolls inside its card, not the page', await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth + 1));
-  await page.click('[data-pschedshow="chores"]'); await page.waitForTimeout(200);
-  ok('the morning chores for this week are not out yet — it says so', /aren’t out yet/.test(await page.$eval('#pSchedule', e => e.textContent)));
-  await page.click('[data-pschedweek="next"]'); await page.waitForTimeout(200);
-  ok('next week, once it is out: the morning chores, with their name picked out', /Rooftop/.test(await page.$eval('#pSchedule', e => e.textContent)) && (await page.$$eval('#pSchedule .dutyName.me', ns => ns.map(n => n.textContent))).join() === 'Member One');
+  ok('once arrived, “Enter your team’s numbers” goes to the team’s GP app — no numbers, schedule or outreach in the portal', !!(await page.$('[data-todo="numbers"] [data-goteamapp]')) && !(await page.$('#teamNumbers')) && !(await page.$('#applicantNav')) && !(await page.$('#outreachCard')));
   TEAM_APP.stage = 'docs';
-  await page.reload(); await page.waitForSelector('#applicantNav');
-  await page.click('[data-aview="schedule"]'); await page.waitForTimeout(200);
-  ok('before they are here, the tab says the schedules show while they are at the base', !!(await page.$('#schedNotYet')) && !(await page.$('#pSchedule')));
-  await page.click('[data-aview="status"]'); await page.waitForSelector('#statusPill');
+  await page.reload(); await page.waitForSelector('#statusPill');
   ok('no schedules card on the Application tab any more', !(await page.$('#teamSchedules')));
   ok('the team is asked to list its members', /Add your team members/.test(await page.$eval('#editMembers', e => e.textContent)));
   await page.click('#editMembers'); await page.waitForTimeout(150);
@@ -1128,21 +1107,30 @@ async function open(viewport, query, seed) {
   await ctx.close();
 }
 
-/* ---------- the portal as a tool: four tabs for an applicant ---------- */
+/* ---------- a team's portal: its application and the way into its GP app (Dec 2026, Andrew) ---------- */
 {
   const { ctx, page } = await open({ width: 390, height: 844 }, '', () => localStorage.setItem('gp-portal', JSON.stringify({ user: 'team.au', pin: '2468' })));
+  await page.waitForSelector('#statusPill');
+  ok('a team has no tabs on top — its application, then its GP app', !(await page.$('#applicantNav')) && !!(await page.$('#goTeamApp')) && /Open our team’s GP app/.test(await page.$eval('#goTeamApp', e => e.textContent)));
+  ok('… and the two links to send the team, above “Where you are”', await page.evaluate(() => { const l = document.getElementById('teamLinks'), tl = document.getElementById('timeline'); return !!l && !!l.querySelector('#tappCard') && !!l.querySelector('#signLinkCard') && (l.compareDocumentPosition(tl) & Node.DOCUMENT_POSITION_FOLLOWING) > 0; }));
+  await page.click('#navMenu'); await page.waitForSelector('#staffMenu');
+  const tmenu = await page.evaluate(() => ({ items: document.querySelectorAll('#staffMenu [data-amenu]').length, last: [...document.querySelectorAll('#staffMenu .menuItem')].pop().id }));
+  ok('… its ☰ is just Sign out', tmenu.items === 0 && tmenu.last === 'outBtn', JSON.stringify(tmenu));
+  await page.click('#menuClose'); await page.waitForTimeout(200);
+  await ctx.close();
+}
+/* ---------- the portal as a tool: tabs for a volunteer or staff applicant ---------- */
+{
+  const { ctx, page } = await open({ width: 390, height: 844 }, '', () => localStorage.setItem('gp-portal', JSON.stringify({ user: 'vol.au', pin: '2468' })));
   await page.waitForSelector('#applicantNav');
   const tabs = await page.$$eval('#applicantNav [data-aview]', bs => bs.map(b => b.getAttribute('data-aview') + (b.classList.contains('on') ? '*' : '')));
-  ok('a team has six tabs on top: Application (open), Our team, Strengths, Metrics, Schedule, Resources — icons over short labels, none squashed', tabs.join() === 'status*,team,strengths,metrics,schedule,resources' && await page.$$eval('#applicantNav .aLabel', ls => ls.every(l => l.scrollWidth <= l.clientWidth + 1)), tabs.join());
-  ok('… on a phone, an even three by two — no tab left alone on a row (Resources used to drop to a row of its own)', await page.$$eval('#applicantNav [data-aview]', bs => { const rows = {}; bs.forEach(b => { const t = Math.round(b.getBoundingClientRect().top); rows[t] = (rows[t] || 0) + 1; }); return Object.values(rows).join() === '3,3'; }));
+  ok('a volunteer has five tabs on top: Application (open), Our team, Strengths, Schedule, Resources — icons over short labels, none squashed', tabs.join() === 'status*,team,strengths,schedule,resources' && await page.$$eval('#applicantNav .aLabel', ls => ls.every(l => l.scrollWidth <= l.clientWidth + 1)), tabs.join());
   await page.click('#navMenu'); await page.waitForSelector('#staffMenu');
-  const amenu = await page.evaluate(() => ({ items: [...document.querySelectorAll('#staffMenu [data-amenu]')].map(b => b.getAttribute('data-amenu')), last: [...document.querySelectorAll('#staffMenu .menuItem')].pop().id, staff: !!document.querySelector('#staffMenu #navCrm') }));
-  ok('a team’s ☰ (top right) has the same six pages and Sign out, nothing of the staff side', amenu.items.join() === 'status,team,strengths,metrics,schedule,resources' && amenu.last === 'outBtn' && !amenu.staff, JSON.stringify(amenu));
+  const amenu = await page.evaluate(() => ({ items: [...document.querySelectorAll('#staffMenu [data-amenu]')].map(b => b.getAttribute('data-amenu')), last: [...document.querySelectorAll('#staffMenu .menuItem')].pop().id, staff: !!document.querySelector('#staffMenu #toForms') }));
+  ok('their ☰ (top right) has the same pages and Sign out, nothing of the staff side', amenu.items.join() === 'status,team,strengths,schedule,resources' && amenu.last === 'outBtn' && !amenu.staff, JSON.stringify(amenu));
   await page.click('#staffMenu [data-amenu="resources"]'); await page.waitForTimeout(400);
   ok('… a page in it opens and the menu closes', !(await page.$('#staffMenu')) && await page.$eval('#applicantNav [data-aview="resources"]', b => b.classList.contains('on')));
   await page.click('#applicantNav [data-aview="status"]'); await page.waitForTimeout(300);
-  await page.click('[data-aview="metrics"]'); await page.waitForTimeout(200);
-  ok('Team metrics has its own tab; before arrival it says the numbers open on arrival', /Team metrics/.test(await page.$eval('#main h2', e => e.textContent)) && /open on arrival/.test(await page.$eval('#main', e => e.textContent)) && !(await page.$('#teamNumbers')));
   /* 👥 */
   await page.click('[data-aview="team"]'); await page.waitForSelector('.meetGrid', { timeout: 5000 });
   ok('Meet our team: "YWAM Siem Reap Campus Staff" (YWAM once), one list, each with name and role', /^YWAM Siem Reap Campus Staff$/.test((await page.$eval('#main h2', e => e.textContent)).trim()) && (await page.$$eval('.meetCard .meetName', ns => ns.map(n => n.textContent))).join() === 'Dara Pen,Yan Yap' && /Host · Hospitality/.test(await page.$eval('.meetCard', e => e.textContent)));
@@ -1150,7 +1138,7 @@ async function open(viewport, query, seed) {
   ok('… the photos arrive one by one from the GP app; someone without one shows their initials', !!(await page.$('.meetCard img')) && /YY/.test(await page.$eval('.meetCard:nth-child(2) .meetPhoto', e => e.textContent)));
   /* 🧭 */
   await page.click('[data-aview="strengths"]'); await page.waitForSelector('[data-ptake]', { timeout: 5000 });
-  ok('Team strengths lists the team the leader added — leader and members — each with Take the test or I know my type', (await page.$$('[data-ptake]')).length === 3 && (await page.$$('[data-ppickfor]')).length === 3 && /Team strengths/.test(await page.$eval('#main h2', e => e.textContent)) && !(await page.$('#strengthsAddTeam')));
+  ok('Strengths lists the people on the application with Take the test or I know my type', (await page.$$('[data-ptake]')).length === 3 && (await page.$$('[data-ppickfor]')).length === 3 && /Your strengths/.test(await page.$eval('#main h2', e => e.textContent)) && !(await page.$('#strengthsAddTeam')));
   await page.click('[data-ptake="leader"]'); await page.waitForSelector('[data-pans]');
   ok('the questionnaire opens for that person: forty statements, eight a page, a seven-dot scale, Next off until the page is answered', /Lee Leader — the questionnaire/.test(await page.$eval('#main', e => e.textContent)) && (await page.$$('.pStmt')).length === 8 && (await page.$$('.pStmt:first-child .pDot')).length === 7 && await page.$eval('#pNext', b => b.disabled));
   for (let pg = 0; pg < 5; pg++) {
@@ -1166,7 +1154,7 @@ async function open(viewport, query, seed) {
   await page.click('[data-ppickfor="' + (await page.$eval('[data-ppickfor]', b => b.getAttribute('data-ppickfor'))) + '"]'); await page.waitForTimeout(100);
   ok('I know my type offers the sixteen', (await page.$$('[data-ppick]')).length === 16);
   await page.click('[data-ppick="ISTJ"]'); await page.waitForTimeout(400);
-  ok('picking one saves it as "picked" and the team view appears: the four groups and the balance', sent.filter(b => b.fn === 'portalSaveStrength').pop().args[3].source === 'picked' && /How your team is put together \(2 of 3\)/.test(await page.$eval('#main', e => e.textContent)) && (await page.$$('.pGroup')).length === 4 && /The balance/i.test(await page.$eval('#main', e => e.textContent)) && /Still to take it:/.test(await page.$eval('#main', e => e.textContent)));
+  ok('picking one saves it as "picked"', sent.filter(b => b.fn === 'portalSaveStrength').pop().args[3].source === 'picked');
   /* 📚 */
   await page.click('[data-aview="resources"]'); await page.waitForSelector('.resRow', { timeout: 5000 });
   const res = await page.$eval('#main', e => e.textContent);
@@ -1816,18 +1804,7 @@ async function open(viewport, query, seed) {
   await page.click('[data-pvkey="team"]');
   await page.waitForTimeout(300);
   ok('Team hides the Khmer / International switch and shows the team dashboard', !(await page.$('[data-pvaud]')) && /Sample Team/.test(await page.$eval('#pvFrame', e => e.textContent)) && /team photo/i.test(await page.$eval('#pvFrame', e => e.textContent)));
-  /* their tabs, outside the read-only frame, so every tab can be checked without a team account */
-  ok('the applicant’s tabs sit above the frame — six for a team, Application open — and work from the staff side', (await page.$$eval('#applicantNav [data-pvaview]', bs => bs.map(b => b.getAttribute('data-pvaview') + (b.classList.contains('on') ? '*' : '')).join())) === 'status*,team,strengths,metrics,schedule,resources' && !(await page.$('#pvFrame #applicantNav')));
-  await page.click('[data-pvaview="team"]'); await page.waitForSelector('#pvFrame .meetGrid', { timeout: 5000 });
-  ok('Our team shows the campus staff cards in the frame', /YWAM Siem Reap Campus Staff/.test(await page.$eval('#pvFrame h2', e => e.textContent)) && /Dara Pen/.test(await page.$eval('#pvFrame .meetGrid', e => e.textContent)));
-  await page.click('[data-pvaview="strengths"]'); await page.waitForTimeout(200);
-  ok('Strengths shows the sample team’s people, none taken yet', /Team strengths/.test(await page.$eval('#pvFrame h2', e => e.textContent)) && (await page.$$('#pvFrame [data-ptake]')).length === 3 && /Sam Sample/.test(await page.$eval('#pvFrame', e => e.textContent)));
-  await page.click('[data-pvaview="metrics"]'); await page.waitForTimeout(200);
-  ok('Metrics shows what a team at this stage sees', /Team metrics/.test(await page.$eval('#pvFrame h2', e => e.textContent)));
-  await page.click('[data-pvaview="resources"]'); await page.waitForSelector('#pvFrame .resRow', { timeout: 5000 });
-  ok('Resources shows the list applicants get', /Outreach Leader’s Guide/.test(await page.$eval('#pvFrame', e => e.textContent)));
-  await page.click('[data-pvaview="status"]'); await page.waitForTimeout(200);
-  ok('… and back to their application', /Sample Team/.test(await page.$eval('#pvFrame', e => e.textContent)) && !!(await page.$('#pvFrame #timeline')));
+  ok('a team’s portal has no tabs above the frame — its application, and the way into its GP app', !(await page.$('#applicantNav')) && !!(await page.$('#pvFrame #goTeamApp, #pvFrame #gpAppLater')));
   /* the frame is inert, so what a tap would open is drawn open: a team past its 2nd call has the
      e-visa how-to, and staff read it here (Andrew, Oct 2026: "I still can't click on the instructions") */
   await page.evaluate(() => { window.__fold0 = P.fold; });
@@ -1857,6 +1834,9 @@ async function open(viewport, query, seed) {
   const rec = sent.filter(b => b.fn === 'portalViewAs').pop();
   ok('picking one asks for that record and shows their dashboard', rec.args[2].candidateId === 'cd_tom' && /Tom Volunteer/.test(await page.$eval('#pvFrame', e => e.textContent)) && /Seeing what Tom Volunteer sees/.test(await page.$eval('.pvBar', e => e.textContent)));
   ok('a volunteer has five tabs — no Metrics', (await page.$$eval('#applicantNav [data-pvaview]', bs => bs.map(b => b.getAttribute('data-pvaview')).join())) === 'status,team,strengths,schedule,resources');
+  await page.click('[data-pvaview="resources"]'); await page.waitForSelector('#pvFrame .resRow', { timeout: 5000 });
+  ok('… their Resources tab shows the list applicants get, in the frame', /Outreach Leader’s Guide/.test(await page.$eval('#pvFrame', e => e.textContent)));
+  await page.click('[data-pvaview="status"]'); await page.waitForTimeout(200);
   await page.click('#toCrm');
   await page.waitForSelector('.trow');
   await page.click('[data-open="cd_anna"]');
@@ -1990,7 +1970,7 @@ ok('no console/page errors', errors.length === 0, errors.slice(0, 3).join(' | ')
 }
 {
   const { ctx, page } = await open({ width: 320, height: 700 }, '', () => localStorage.setItem('gp-portal', JSON.stringify({ user: 'team.au', pin: '2468' })));
-  await page.waitForSelector('#applicantNav');
+  await page.waitForSelector('#statusPill');
   ok('an applicant at 320px: the title wraps beside the buttons, nothing slides sideways', await page.evaluate(() => { const t = document.querySelector('.brandTitle').getBoundingClientRect(), b = document.querySelector('.hbtns').getBoundingClientRect(); return t.right <= b.left && document.documentElement.scrollWidth <= innerWidth + 1; }));
   await ctx.close();
 }

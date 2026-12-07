@@ -58,7 +58,7 @@ const APPLICANT_OK = new Set([
   'portalMeetTeam', 'portalStaffPhoto', 'portalResources', 'portalStrengths', 'portalSaveStrength', 'portalDeleteStrength',
   'portalReferenceLink', 'portalUploadDoc', 'portalGetDoc', 'portalDeleteDoc', 'portalSaveTeamMembers', 'portalTeamPhotos',
   'portalSaveTeamPhoto', 'portalDeleteTeamPhoto', 'portalSaveTeamNumbers', 'portalTeamQuick', 'portalSaveTeamWeek', 'portalVisaDocGet', 'portalVisaInfo',
-  'portalSignOpen', 'portalSignSubmit', 'portalSignStatus', 'portalSignedPdf', 'portalMySchedules',
+  'portalSignOpen', 'portalSignSubmit', 'portalSignStatus', 'portalSignedPdf', 'portalMySchedules', 'portalMySignLink',
   // a student's own GP app, through its one door
   'studentCall',
   // public: no sign-in is read

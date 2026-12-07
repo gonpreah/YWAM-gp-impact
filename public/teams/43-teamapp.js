@@ -128,6 +128,9 @@ function bindTeamApp_(){
   var o=document.getElementById('teamOut'); if(o) o.onclick=function(){ gpTap(); if(S.tappPreview){ uviewBack_(); return; } if(!gpAsk_(t('Log out of the team app on this phone?'))) return; teamAppLeave_(); };
   document.querySelectorAll('[data-tgo]').forEach(function(b){ b.onclick=function(){ gpTap(); S.view=b.getAttribute('data-tgo'); render(); window.scrollTo(0,0); }; });
   bindTeamNums_(); bindTeamRes_();
+  var ic=document.getElementById('toIcs'); if(ic) ic.onclick=function(){ gpTap();
+    var blob=new Blob([teamIcs_()], { type:'text/calendar' }), url=URL.createObjectURL(blob), a=document.createElement('a');
+    a.href=url; a.download='ywam-gp-outreach.ics'; document.body.appendChild(a); a.click(); a.remove(); setTimeout(function(){ URL.revokeObjectURL(url); }, 4000); };
 }
 function teamDays_(from, to){ if(!from || !to) return 0; return Math.round((new Date(to+'T00:00:00')-new Date(from+'T00:00:00'))/864e5)+1; }
 function teamHomeHtml_(){
@@ -209,7 +212,20 @@ function teamOutHtml_(){
       return '<div class="toVisit"><div class="toTime">'+esc(v.from||'')+(v.to?' – '+esc(v.to):'')+'</div><div><b>'+esc(t(v.ministry||''))+'</b>'+
         (v.location?'<div class="sub" style="margin:0">📍 '+esc(v.location)+'</div>':'')+(v.note?'<div class="sub" style="margin:0">'+esc(v.note)+'</div>':'')+'</div></div>'; }).join('')+'</div>';
   }).join('');
-  return h;
+  return h+'<button class="btn ghost small" id="toIcs" style="margin-top:4px">📲 '+esc(t('Add to my calendar'))+'</button>';
+}
+/* every visit as a calendar file (moved here from the portal, Dec 2026): Cambodia's clock */
+function teamIcs_(){
+  var e2=function(x){ return String(x||'').replace(/[\\;,]/g, function(c){ return '\\'+c; }).replace(/\n/g,'\\n'); };
+  var stamp=new Date().toISOString().replace(/[-:]/g,'').slice(0,15)+'Z', L=['BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//YWAM GP//Outreach schedule//EN','CALSCALE:GREGORIAN'];
+  teamVisits_().forEach(function(v, i){
+    if(!v.date || !v.from || !v.to) return;
+    var d=v.date.replace(/-/g,'');
+    L.push('BEGIN:VEVENT','UID:'+e2(v.date+'-'+i)+'@ywamgp','DTSTAMP:'+stamp,'DTSTART;TZID=Asia/Phnom_Penh:'+d+'T'+v.from.replace(':','')+'00','DTEND;TZID=Asia/Phnom_Penh:'+d+'T'+v.to.replace(':','')+'00',
+      'SUMMARY:'+e2(t(v.ministry||'')+' — YWAM GP'), v.location ? 'LOCATION:'+e2(v.location) : '', v.note ? 'DESCRIPTION:'+e2(v.note) : '', 'END:VEVENT');
+  });
+  L.push('END:VCALENDAR');
+  return L.filter(Boolean).join('\r\n');
 }
 /* ---------- resources (the portal's list, kept by a portal admin) ---------- */
 function teamResHtml_(){
