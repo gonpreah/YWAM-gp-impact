@@ -1287,7 +1287,7 @@ quietest bucket named), Requests, Calendar, Bookings, Rooms.
   (`hospAway_`: approved or noted leave of the campus's active staff, today to `HOSP_AWAY_DAYS` 60 ahead — staffId, name, from, to,
   type; never the reason or the cover). The Overview ends with **🧳 Staff away** (`hospAwayHtml_`, `#hospAway`, `[data-hospaway]`): off
   base now with the day they are back, then coming up, each with the bed they hold if any (`hospBedOf_`, a booking with their
-  `staffId`) — beds that may be free.
+  `staffId`) — beds that may be free. Khmer §201.
 - **A school is a group, like a team** (Nov 2026, Andrew: "treating the schools as a team … the hospitality team also knows …
   there is a DTS group that they need to book"): `schoolGroups_(campus)` — each DTS school with dates (`dtsDb`) and its
   students accepted or here (m / f from the application, each with the day they arrive — `dts.arrive`, set on the student's
