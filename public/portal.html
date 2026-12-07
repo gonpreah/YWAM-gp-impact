@@ -177,6 +177,10 @@ textarea { min-height:80px; resize:vertical; }
 .pDot.ag { border-color:#4ADE80; } .pDot.dis { border-color:#60A5FA; } .pDot.on.ag { background:#4ADE80; } .pDot.on.dis { background:#60A5FA; } .pDot.on.mid { background:var(--muted); }
 .resRow { display:flex; align-items:center; gap:12px; padding:11px 0; border-bottom:1px solid var(--border); color:var(--ink); text-decoration:none; }
 .resRow:last-child { border-bottom:0; } .resRow.dim { opacity:.6; }
+.resSocGrid { display:grid; grid-template-columns:repeat(auto-fill, minmax(140px, 1fr)); gap:12px; }
+.resSoc { display:flex; flex-direction:column; gap:4px; color:var(--ink); text-decoration:none; min-width:0; }
+.resSoc b { font-size:14px; overflow-wrap:anywhere; } .resSocQr { display:block; background:#fff; border-radius:10px; aspect-ratio:1; }
+.resSocQr svg { display:block; width:100%; height:auto; border-radius:10px; }
 .resIcon { font-size:22px; flex:0 0 auto; } .resBody { flex:1; min-width:0; display:flex; flex-direction:column; gap:2px; font-size:14.5px; } .resBody .hint { margin:0; }
 .resPhone { font-weight:700; font-size:18px; letter-spacing:1px; } .resGo { color:var(--muted); } .resNote { font-size:13.5px; white-space:pre-line; }
 .resLogo { width:40px; height:40px; border-radius:10px; background:#fff; border:1px solid var(--border); display:flex; align-items:center; justify-content:center; overflow:hidden; font-size:20px; }
@@ -570,6 +574,7 @@ body.guideOn { overflow:hidden; }
 <script src="legal-km.js"></script>
 <script src="taxonomy.js"></script>
 <script src="duty.js"></script>
+<script src="socials.js" data-optional></script>
 <script src="outreach-guide.js"></script>
 <script src="personality.js"></script>
 <script>
@@ -1091,7 +1096,7 @@ function signUrl_(token){ return location.origin + location.pathname + '?sign=' 
 function panelLegalHtml_(c){
   var st=P.signStat && P.signStat.id===c.id ? P.signStat : null;
   var h='<h3 style="margin-top:0">✍️ '+esc(t('Legal documents'))+'</h3>';
-  if(!st) return h+'<p class="sub" id="legalLoading">'+esc(t('Loading…'))+'</p>';
+  if(!st || st.busy) return h+'<p class="sub" id="legalLoading">'+esc(t('Loading…'))+'</p>';
   if(!st.ok) return h+'<p class="sub">'+esc(t('Could not load'))+'</p>';
   h+='<p class="sub" style="margin:0 0 8px">'+esc(c.type==='team' ? t('Send the team one link. Each person picks their name, reads and signs every document on their phone — no account needed.') : t('They sign these from their own dashboard once they are getting ready to come — or send them this link.'))+'</p>';
   if(P.signToken && P.signTokenFor===c.id){
@@ -1437,6 +1442,11 @@ function joinWithGoogle_(tok){
 }
 /* a student's portal has a way into the GP app — the real app, in its student mode */
 function gpAppBtnHtml_(app){
+  if(app && app.type==='team' && app.status!=='closed'){
+    if(!app.submittedAt) return '<p class="hint" id="gpAppLater" style="margin:12px 0 0">📱 '+esc(t('Once you send in your application, your team’s GP app opens here: your numbers, the outreach schedule, chores and meals, Learn Khmer and the resources.'))+'</p>';
+    return '<button type="button" class="btn gpAppBtn" id="goTeamApp" style="margin:12px 0 0">📱 '+esc(t('Open our team’s GP app'))+'</button>'+
+      '<p class="hint" style="margin:6px 0 0">'+esc(t('Your numbers, the outreach schedule, chores and meals, Learn Khmer and the resources. Send your team the link below so each of them has it too.'))+'</p>';
+  }
   if(!app || app.type!=='student' || app.status==='closed') return '';
   /* the GP app opens once they are accepted (studentAuth_, Nov 2026) */
   if(['accepted','practical','arrived'].indexOf(app.status)===-1) return '<p class="hint" id="gpAppLater" style="margin:12px 0 0">📱 '+esc(t('Once you are accepted, the GP app opens for you here: your weekly schedules, goals, habits, mentorship and the Library.'))+'</p>';
@@ -1537,7 +1547,7 @@ function teamTodoHtml_(app){
       var tp=P.tphotos; if(tp && (tp.people||[]).length){ var have=tp.people.filter(function(p){ return (tp.photos||{})[p.key]; }).length; extra=gpT('{have} of {n} have a photo',{have:have, n:tp.people.length}); } }
     else if(id==='evisa') btn='<button class="btn small" id="visaHowGo">🛂 '+esc(t('How to apply for your e-visa online'))+' →</button>';
     else if(id==='practical') btn='<button class="btn small" data-teamgo="legal">'+esc(t('Read and sign'))+' →</button> <button class="btn ghost small" data-teamgo="guide">'+esc(t('Open the guide'))+'</button>';
-    else if(id==='numbers') btn='<button class="btn small" data-aview="metrics">'+esc(t('Enter our numbers'))+' →</button>';
+    else if(id==='numbers') btn='<button class="btn small" data-goteamapp="1">📱 '+esc(t('Enter them in the GP app'))+' →</button>';
     return '<li class="todoRow" data-todo="'+id+'"><span class="todoDot" aria-hidden="true"></span><div><b>'+esc(t(tx[0]))+'</b><div class="sub">'+esc(t(tx[1]))+'</div>'+
       (extra ? '<div class="hint todoExtra">'+esc(extra)+'</div>' : '')+'<div class="todoBtns">'+btn+'</div></div></li>';
   };
@@ -1558,7 +1568,11 @@ function teamTodoHtml_(app){
 var AVIEWS=[['status','📋','Application'],['team','👥','Our team'],['strengths','🧭','Strengths'],['metrics','📊','Metrics'],['schedule','📅','Schedule'],['resources','📚','Resources']];
 /* A student's portal is just where their application stands and the way into the GP app — no
    tabs (Uriah, Oct 2026): their team, strengths, schedules and resources are in the GP app. */
-function studentPortal_(){ var app=P.boot && P.boot.application; return !!(app && app.type==='student'); }
+function studentPortal_(){ var app=P.boot && P.boot.application; return !!(app && (app.type==='student' || app.type==='team')); }
+/* A team's too (Dec 2026, Andrew: "since we're moving it all to the impact app view, take it out of the portal view of the teams
+   … it will only show application, and then GP app"): their numbers, outreach schedule, chores and meals, resources and Learn
+   Khmer are the team's view of the GP app (teams/43-teamapp.js); the portal keeps the application. */
+function teamPortal_(){ var app=P.boot && P.boot.application; return !!(app && app.type==='team'); }
 function applicantNavHtml_(attr){
   if(studentPortal_()) return '';
   attr=attr||'data-aview';
@@ -1753,7 +1767,7 @@ function pTestHtml_(){
   return h;
 }
 /* ---- 📚 Resources ---- */
-var RES_KIND_ICON={ guide:'📘', link:'🔗', phone:'📞', note:'📝', app:'📱' };
+var RES_KIND_ICON={ guide:'📘', link:'🔗', phone:'📞', note:'📝', app:'📱', social:'📲' };
 /* an app's logo: the favicon of the site it is got from, with 📱 if that never arrives */
 function appLogoHtml_(url){
   var host=''; try { host=new URL(url).hostname; } catch(e){}
@@ -1763,7 +1777,7 @@ function resourcesHtml_(){
   var d=P.resources;
   var h='<div class="wide"><div class="gateTitle"><h2>'+esc(t('Resources'))+'</h2><p class="sub">'+esc(t('What to read before you come, who to call, and where to go.'))+'</p></div>';
   if(!d) return h+'<div class="card"><p class="sub" style="margin:0">'+esc(t('Loading…'))+'</p></div></div>';
-  var items=d.items||[], guides=items.filter(function(r){ return r.kind==='guide'; }), phones=items.filter(function(r){ return r.kind==='phone'; }), links=items.filter(function(r){ return r.kind==='link'; }), notes=items.filter(function(r){ return r.kind==='note'; }), apps=items.filter(function(r){ return r.kind==='app'; });
+  var items=d.items||[], guides=items.filter(function(r){ return r.kind==='guide'; }), phones=items.filter(function(r){ return r.kind==='phone'; }), links=items.filter(function(r){ return r.kind==='link'; }), notes=items.filter(function(r){ return r.kind==='note'; }), apps=items.filter(function(r){ return r.kind==='app'; }), socs=items.filter(function(r){ return r.kind==='social' && /^https:\/\//.test(r.value||''); });
   var row=function(r){
     if(r.kind==='guide') return '<div class="resRow"><span class="resIcon">📘</span><div class="resBody"><b>'+esc(r.title)+'</b>'+(r.note?'<span class="hint">'+esc(r.note)+'</span>':'')+'</div>'+(typeof outreachGuideHtml==='function' ? '<button class="btn small" id="openGuide">'+esc(t('Open'))+'</button>' : '')+'</div>';
     if(r.kind==='phone') return '<a class="resRow" href="tel:'+esc(r.value.replace(/\s+/g,''))+'"><span class="resIcon">📞</span><div class="resBody"><b>'+esc(r.title)+'</b>'+(r.note?'<span class="hint">'+esc(r.note)+'</span>':'')+'</div><span class="resPhone">'+esc(r.value)+'</span></a>';
@@ -1773,6 +1787,14 @@ function resourcesHtml_(){
       : '<div class="resRow dim"><span class="resIcon">🔗</span><div class="resBody"><b>'+esc(r.title)+'</b><span class="hint">'+esc(r.note||'')+(r.note?' · ':'')+esc(t('Coming soon'))+'</span></div></div>';
     return '<div class="resRow"><span class="resIcon">📝</span><div class="resBody"><b>'+esc(r.title)+'</b>'+(r.note?'<span class="hint">'+esc(r.note)+'</span>':'')+(r.value?'<span class="resNote">'+esc(r.value)+'</span>':'')+'</div></div>';
   };
+  if(socs.length){
+    var qrOk=typeof gpQrReady==='function' && gpQrReady();
+    if(!qrOk && typeof gpQrLoad==='function') gpQrLoad(function(){ if(P.aview==='resources' || P.view==='resources' || P.view==='preview') render(); });
+    h+='<div class="card" id="resSoc"><h3 style="margin-top:0">📲 '+esc(t('Stay connected'))+'</h3><p class="hint" style="margin:0 0 8px">'+esc(t('Follow us — scan a code with your phone’s camera, or tap to open.'))+'</p><div class="resSocGrid">'+socs.map(function(r){
+      var k=typeof gpSocKind==='function' ? gpSocKind(r.value) : { icon:'🌐', id:'web' };
+      return '<a class="resSoc" data-ressoc="'+esc(k.id)+'" href="'+esc(r.value)+'" target="_blank" rel="noopener"><span class="resSocQr">'+(qrOk ? gpQrSvg(r.value, r.title) : '')+'</span><b>'+k.icon+' '+esc(r.title)+'</b>'+(r.note?'<span class="hint">'+esc(r.note)+'</span>':'')+'</a>';
+    }).join('')+'</div></div>';
+  }
   if(guides.length) h+='<div class="card"><h3 style="margin-top:0">'+esc(t('Guides'))+'</h3>'+guides.map(row).join('')+'</div>';
   if(phones.length) h+='<div class="card"><h3 style="margin-top:0">🚨 '+esc(t('Emergency numbers in Cambodia'))+'</h3><p class="hint" style="margin:0 0 6px">'+esc(t('Tap to call. Tell them where you are first.'))+'</p>'+phones.map(row).join('')+'</div>';
   if(apps.length) h+='<div class="card"><h3 style="margin-top:0">📱 '+esc(t('Apps to get before you come'))+'</h3><p class="hint" style="margin:0 0 6px">'+esc(t('Download them at home — the tuk-tuk apps are how everyone gets around.'))+'</p>'+apps.map(row).join('')+'</div>';
@@ -1872,9 +1894,9 @@ function resourcesAdminHtml_(){
   if(!d) return h+'<div class="card"><p class="sub" style="margin:0">'+esc(t('Loading…'))+'</p></div></div>';
   var items=P.resDraft||d.items;
   h+='<div class="card">'+items.map(function(r, i){
-    return '<div class="resEdit" data-resrow="'+i+'"><div class="teamGrid2"><div><label class="f" style="margin-top:0">'+esc(t('Kind'))+'</label><select data-resf="'+i+'|kind">'+['guide','link','phone','note','app'].map(function(k){ return '<option value="'+k+'"'+(r.kind===k?' selected':'')+'>'+RES_KIND_ICON[k]+' '+esc(t({guide:'Guide (in the portal)', link:'Link', phone:'Phone number', note:'Note', app:'App to download'}[k]))+'</option>'; }).join('')+'</select></div>'+
+    return '<div class="resEdit" data-resrow="'+i+'"><div class="teamGrid2"><div><label class="f" style="margin-top:0">'+esc(t('Kind'))+'</label><select data-resf="'+i+'|kind">'+['guide','link','phone','note','app','social'].map(function(k){ return '<option value="'+k+'"'+(r.kind===k?' selected':'')+'>'+RES_KIND_ICON[k]+' '+esc(t({guide:'Guide (in the portal)', link:'Link', phone:'Phone number', note:'Note', app:'App to download', social:'Social media or Telegram (with a QR code)'}[k]))+'</option>'; }).join('')+'</select></div>'+
       '<div><label class="f" style="margin-top:0">'+esc(t('Title'))+'</label><input type="text" data-resf="'+i+'|title" value="'+esc(r.title)+'" maxlength="120"></div></div>'+
-      '<label class="f">'+esc(r.kind==='phone' ? t('Number') : r.kind==='link' ? t('Web address') : r.kind==='app' ? t('Where to get it (the app’s page)') : r.kind==='guide' ? t('Which guide') : t('Text'))+'</label><input type="text" data-resf="'+i+'|value" value="'+esc(r.value||'')+'" maxlength="500" placeholder="'+esc(r.kind==='link' || r.kind==='app' ? 'https://…' : r.kind==='phone' ? '117' : '')+'">'+
+      '<label class="f">'+esc(r.kind==='phone' ? t('Number') : r.kind==='link' ? t('Web address') : r.kind==='app' ? t('Where to get it (the app’s page)') : r.kind==='social' ? t('The page’s address (Facebook, Instagram, YouTube, TikTok, Telegram…) — hidden until it is filled in') : r.kind==='guide' ? t('Which guide') : t('Text'))+'</label><input type="text" data-resf="'+i+'|value" value="'+esc(r.value||'')+'" maxlength="500" placeholder="'+esc(r.kind==='link' || r.kind==='app' || r.kind==='social' ? 'https://…' : r.kind==='phone' ? '117' : '')+'">'+
       '<label class="f">'+esc(t('Short note'))+'</label><input type="text" data-resf="'+i+'|note" value="'+esc(r.note||'')+'" maxlength="300">'+
       '<div class="schedRowBtns"><button class="linkbtn inline" data-resup="'+i+'">↑</button><button class="linkbtn inline" data-resdown="'+i+'">↓</button><button class="linkbtn inline danger" data-resdel="'+i+'">'+esc(t('Remove'))+'</button></div></div>';
   }).join('')+'<button class="btn ghost small" id="resAdd">＋ '+esc(t('Add one'))+'</button></div>';
@@ -1985,6 +2007,7 @@ function meHtml_(){
     '<p class="sub" style="margin:12px 0 0">'+esc(gpT(statusNote_(app), {app:appName, campus:campusName_(app.campus||DEFAULT_CAMPUS)}))+'</p>'+(teamTodo_(app) ? teamTodoHtml_(app) : visaGoHtml_(app))+gpAppBtnHtml_(app)+
     (!app.submittedAt && app.status!=='closed' ? '<div class="banner" id="applyNext" style="margin:12px 0 0"><b>'+esc(t('Next: send in your application'))+'</b><br>'+esc(t('Your account is made, but we only see your application once you submit it.'))+
       '<button class="btn small" id="openFormTop" style="margin-top:8px">'+esc(t('Fill out my application'))+'</button></div>' : '')+'</div>';
+  if(app.type==='team' && app.submittedAt && app.status!=='closed') h+=teamLinksHtml_('', app);   // the two links to send the team (Dec 2026)
   h+='<div class="card"><h3 style="margin-top:0">'+esc(t('Where you are'))+'</h3><ol class="timeline" id="timeline">'+app.steps.map(function(st, i){ return stepLiHtml_(app, st, i); }).join('')+'</ol></div>';
   h+='</div><div>';
   var guideH=guideCardHtml_(app), formH='', restH='';
@@ -1999,10 +2022,9 @@ function meHtml_(){
         '<button class="btn small" id="openForm">'+esc(done ? t('Continue my application') : t('Fill out my application'))+'</button>')+'</div>';
   if(app.refNeeded) restH+='<div class="card" id="refCard"><h3 style="margin-top:0">🙏 '+esc(t('Leader reference'))+'</h3>'+refCardHtml_(app)+'</div>';
   if(app.type===TEAM_TYPE && app.status!=='closed') restH+=teamQuickHtml_(app.answers||{}, app.quick, 'me', app.campus, false);   // dates and team size, changed in one place (Dec 2026)
-  restH+=outreachCardHtml_(app);   // the outreach schedule, once Outreach Teams publish it (Dec 2026)
+  if(app.type!=='team') restH+=outreachCardHtml_(app);   // a team's outreach schedule is in its GP app now (Dec 2026)
   restH+=legalCardHtml_(app);
   restH+=membersCardHtml_(app);
-  if(app.type==='team') restH+=teamAppCardHtml_('');   // the team in the GP app: one link for everyone on it
   restH+=visaCardHtml_(app);
   /* A team's letter of invitation and e-visa uploads are listed once its passports, photos and flights are in — or as soon as
      the e-visa steps are open (the letter uploaded, or staff opened them early): a team waiting on one photo must still find
@@ -2420,10 +2442,11 @@ function panelHtml_(c, byId){
   if(c.needsVisa && c.portal && c.portal.visa && c.portal.visa.extraDocs) ov+=uofnNoteHtml_(c, 'uofnNote');
   ov+=panelTeamFlowHtml_(c);
   var docsN=((c.portal && c.portal.docs)||[]).length, ppl=(c.portal && c.portal.members)||[];
+  if(c.type==='team' && !c.archived) ov=teamLinksHtml_(c.id, c)+ov;   // the two links to send the team, first thing (Dec 2026)
   var tabs=[
     ['overview','📋',t('Overview'), ov, ''],
     ['trip','✈️',t('Trip'), panelTripHtml_(c), ''],
-    ['people','👥',t('People'), panelMembersHtml_(c)+(c.type==='team' ? teamAppCardHtml_(c.id) : ''), c.type==='team' ? String(ppl.length) : ''],
+    ['people','👥',t('People'), panelMembersHtml_(c), c.type==='team' ? String(ppl.length) : ''],
     ['docs','📎',t('Documents'), panelVisaHtml_(c)+panelDocsHtml_(c)+panelReferenceHtml_(c), docsN ? String(docsN) : ''],
     ['numbers','📊',t('Numbers'), panelTeamNumbersHtml_(c), ''],
     ['legal','✍️',t('Legal'), panelLegalHtml_(c), legalBadge_(c)],
@@ -3385,6 +3408,59 @@ function bindTeamWeeks_(pre0, onSave){
   document.querySelectorAll('[data-twopen^="'+pre0+'|"]').forEach(function(b){ b.onclick=function(){ var p=b.getAttribute('data-twopen').split('|'); P.twOpen=P.twOpen||{}; P.twOpen[p[0]] = P.twOpen[p[0]]===Number(p[1]) ? -1 : Number(p[1]); render(); }; });
   document.querySelectorAll('[data-twsave^="'+pre0+'|"]').forEach(function(b){ b.onclick=function(){ var p=b.getAttribute('data-twsave').split('|'); if(P.busy) return; var n=readTeamNumbers_(p[0]); onSave(p[0], Number(p[1]), n); }; });
 }
+/* ---- 🔗 Links to send your team (Dec 2026, Andrew: "make those easy to find. Same with the link for signing legal docs") ----
+   One card, first on a team's record (Overview) and right under the hero on the leader's dashboard: the team's link into the
+   YWAM GP app (teamAppCardHtml_, as it was) and the link for signing the legal documents (staff: portalSignLink; the leader:
+   portalMySignLink). candId '' is the leader's own. */
+function teamLinksHtml_(candId, c){
+  return '<div class="teamLinks" id="teamLinks"><div class="eyebrow">🔗 '+esc(candId ? t('Links to send the team') : t('Links to send your team'))+'</div>'+
+    '<p class="hint" style="margin:0 0 8px">'+esc(t('Two links for the team’s group chat: one into the YWAM GP app, one to sign the legal documents. Everyone opens them on their own phone.'))+'</p>'+
+    teamAppCardHtml_(candId)+signLinkCardHtml_(candId)+'</div>';
+}
+function signLinkKey_(candId){ return candId || 'me'; }
+function signLinkCardHtml_(candId){
+  var key=signLinkKey_(candId), st=P.signStat && P.signStat.id===key ? P.signStat : null, mine=P.signToken && P.signTokenFor===key;
+  var h='<div class="card" id="signLinkCard"><h3 style="margin:0 0 4px">✍️ '+esc(t('Link to sign the legal documents'))+'</h3>'+
+    '<p class="sub" style="margin:0 0 8px">'+esc(t('Each person opens it, picks their name and reads and signs every form on their phone — no account needed.'))+'</p>';
+  if(!st) return h+'<button class="btn ghost small" id="slShow">'+esc(t('Show the link'))+'</button></div>';
+  if(st.busy) return h+'<p class="sub">'+esc(t('Loading…'))+'</p></div>';
+  if(st.ok===false) return h+'<p class="sub">'+esc(t('Could not load'))+'</p></div>';
+  if(mine){
+    var url=signUrl_(P.signToken);
+    h+='<input type="text" readonly id="slUrl" value="'+esc(url)+'" style="width:100%;font-size:13px" onclick="this.select()"><div class="row" style="gap:6px;justify-content:flex-start;margin:6px 0">'+
+      '<button class="btn small" id="slCopy">'+esc(t('Copy'))+'</button>'+(navigator.share ? '<button class="btn small ghost" id="slShare">'+esc(t('Share'))+'</button>' : '')+
+      '<a class="btn small ghost" id="slTg" href="https://t.me/share/url?url='+encodeURIComponent(url)+'" target="_blank" rel="noopener">✈️ Telegram</a></div>'+
+      '<p class="hint">'+esc(t('Send it to the team’s group chat. Making a new link turns this one off.'))+'</p>';
+  } else {
+    if(st.link) h+='<p class="hint" style="margin:0 0 6px">'+esc(gpT('A link was made on {date}. For security only a new link can be shown — making one turns the old one off.',{date:fmtDate_(st.link.createdAt)}))+'</p>';
+    h+='<button class="'+(st.link?'linkbtn':'btn small')+'" id="slMake"'+(P.busy?' disabled':'')+'>🔗 '+esc(st.link ? t('Make a new signing link') : t('Make the signing link'))+'</button>';
+  }
+  if(st.docs && st.docs.length && st.people){
+    var all=st.people.filter(function(p){ return st.docs.every(function(d){ return p.signed[d.id]; }); }).length;
+    h+='<p class="hint" id="slTally">'+esc(gpT('{n} of {total} have signed everything',{n:all, total:st.people.length}))+'</p>';
+  }
+  return h+'</div>';
+}
+function bindSignLinkCard_(){
+  if(!document.getElementById('signLinkCard')) return;
+  var candId=P.view==='me' ? '' : (P.sel || ''), key=signLinkKey_(candId);
+  var go=function(make){
+    if(!make) P.signStat={ id:key, busy:true }; else P.busy=true;
+    render();
+    var done=function(d){ P.busy=false;
+      if(d && d.ok){ P.signStat=Object.assign({ id:key }, d); if(d.token){ P.signToken=d.token; P.signTokenFor=key; } }
+      else if(make) showMsg(d && d.err==='closed' ? t('This application is closed.') : t('Could not make the link'));
+      else P.signStat={ id:key, ok:false };
+      render(); };
+    var fail=function(){ P.busy=false; if(!make) P.signStat=null; showMsg(t('Connection problem — try again.')); render(); };
+    if(candId) run(make ? 'portalSignLink' : 'portalSignStatus', [P.auth.user, P.auth.pin, candId], done, fail);
+    else run('portalMySignLink', [P.auth.user, P.auth.pin, !!make], done, fail);
+  };
+  on_('slShow', function(){ go(false); });
+  on_('slMake', function(){ var st=P.signStat; if(st && st.link && !confirm(t('Make a new link? The old one stops working.'))) return; go(true); });
+  on_('slCopy', function(){ copyText_(signUrl_(P.signToken)); });
+  on_('slShare', function(){ try { navigator.share({ title:t('Legal documents'), text:t('Please each sign the YWAM Siem Reap documents here — pick your name and sign on your phone.'), url:signUrl_(P.signToken) }); } catch(e){} });
+}
 /* Staff see the team's own list of who is coming. */
 /* A team in the GP app (Dec 2026, Andrew): one link for the whole team — each person taps their name and signs in with
    Google, and has the team's own view of the app (their numbers, outreach schedule, chores and meals, resources). The team's
@@ -3393,14 +3469,13 @@ function teamAppCardHtml_(candId){
   var L=(P.tapp && P.tapp.for===candId) ? P.tapp : null;
   var h='<div class="card" id="tappCard"><h3 style="margin:0 0 4px">📲 '+esc(candId ? t('The team in the YWAM GP app') : t('Your team in the YWAM GP app'))+'</h3>'+
     '<p class="sub" style="margin:0 0 8px">'+esc(t('One link for everyone on the team: each person opens it, taps their name and signs in with Google. Then they have the team’s numbers, the outreach schedule, the chores and meals while you are here, and the resources — on their phone.'))+'</p>';
-  if(!L) return h+'<button class="btn ghost small" id="tappLoad">'+esc(t('Show the link'))+'</button>'+(candId ? '' : ' <button class="linkbtn" id="tappMine">'+esc(t('Open the team app myself'))+'</button>')+'</div>';
+  if(!L) return h+'<button class="btn ghost small" id="tappLoad">'+esc(t('Show the link'))+'</button></div>';
   if(L.busy) return h+'<p class="sub">'+esc(t('Loading…'))+'</p></div>';
   if(L.url) h+='<input type="text" readonly id="tappUrl" value="'+esc(L.url)+'" style="width:100%;font-size:13px"><div class="row" style="gap:6px;justify-content:flex-start;margin:6px 0"><button class="btn small" id="tappCopy">'+esc(t('Copy'))+'</button>'+
     (navigator.share ? '<button class="btn small ghost" id="tappShare">'+esc(t('Share'))+'</button>' : '')+'</div>';
   h+='<button class="'+(L.has?'linkbtn':'btn small')+'" id="tappMake">'+esc(L.has ? t('Make a new link — the one already sent stops working') : t('Make the link'))+'</button>';
   var ppl=L.people||[], j=ppl.filter(function(p){ return p.joined; });
   if(ppl.length) h+='<p class="hint" id="tappJoined">'+esc(gpT('{n} of {m} have joined',{n:j.length, m:ppl.length}))+(j.length ? ': '+esc(j.map(function(p){ return p.name; }).join(', ')) : '')+'</p>';
-  if(!candId) h+='<button class="linkbtn" id="tappMine">'+esc(t('Open the team app myself'))+'</button>';
   return h+'</div>';
 }
 function bindTeamAppCard_(){
@@ -4456,6 +4531,7 @@ function bindPanelExtras_(){
 function on_(id, fn){ var el=document.getElementById(id); if(el) el.onclick=fn; }
 function bind_(){
   try { bindTeamAppCard_(); } catch(e){}   // the team in the GP app: its link
+  try { bindSignLinkCard_(); } catch(e){}   // the link to sign the legal documents, beside it
   try { bindSchoolGroups_(); } catch(e){}   // a school as a group, with its app link
   bindCountrySearch_();
   on_('openGuide', function(){ P.guideOpen=true; render(); var o=document.getElementById('guideOverlay'); if(o) o.scrollTop=0; });
@@ -4486,6 +4562,9 @@ function bind_(){
   var lem=document.getElementById('l_email'); if(lem) lem.oninput=function(){ P.reg.email=lem.value; };
   on_('googleBtn', googleGo_);
   on_('goGpApp', function(){ if(P.view==='preview') return; lsSet('gp-student', JSON.stringify(P.auth)); location.href='teams.html?student=1'; });
+  var goTeam=function(){ if(P.view==='preview') return; lsSet('gp-team', JSON.stringify(P.auth)); location.href='teams.html?teamapp=1'; };
+  on_('goTeamApp', goTeam);
+  document.querySelectorAll('[data-goteamapp]').forEach(function(b){ b.onclick=goTeam; });
   on_('installBtn', function(){ var ev=P.installEvt; if(!ev) return; P.installEvt=null; try { ev.prompt(); } catch(e){} render(); });
   on_('installLater', function(){ lsSet('gp-portal-a2hs','1'); P.a2hsOff=true; render(); });
   on_('changePw', function(){ P.changePw=true; render(); });

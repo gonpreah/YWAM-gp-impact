@@ -5452,3 +5452,19 @@ html.iosApp header { background:linear-gradient(var(--chromeBand), var(--chromeB
 .orBlock span { display:block; color:var(--muted); font-size:10px; }
 .orBlock.rep { border-left-style:dashed; }
 .orBlock.dragging { z-index:5; box-shadow:0 6px 18px rgba(0,0,0,.25); opacity:.92; }
+/* a team's view: our socials with a QR code each, and one made big to hold up (43-teamapp.js, socials.js) */
+.tSocGrid { display:grid; grid-template-columns:repeat(2, minmax(0,1fr)); gap:10px; margin-bottom:12px; }
+.tSoc { display:flex; flex-direction:column; gap:4px; margin:0; min-width:0; }
+.tSoc b { font-size:14px; overflow-wrap:anywhere; }
+.tSocQr { display:block; width:100%; aspect-ratio:1; padding:0; border:0; background:white; border-radius:10px; cursor:pointer; }
+.tSocQr .hint { display:block; padding-top:40%; }
+.gpQr { display:block; width:100%; height:auto; border-radius:8px; }
+.tSocBtns { display:flex; gap:6px; flex-wrap:wrap; margin-top:4px; }
+.tSocBtns .btn { flex:1 1 auto; text-align:center; }
+.tQrScrim { position:fixed; inset:0; background:rgba(0,0,0,.55); z-index:900; }
+.tQrSheet { position:fixed; left:50%; top:50%; transform:translate(-50%,-50%); width:min(92vw, 420px); max-height:92vh; overflow:auto; z-index:901;
+  background:var(--surface); color:var(--ink); border-radius:18px; padding:18px; text-align:center; box-shadow:0 12px 40px rgba(0,0,0,.3); }
+.tQrTitle { display:block; font-size:17px; margin-bottom:10px; }
+.tQrBig { background:white; border-radius:12px; padding:6px; max-width:340px; margin:0 auto; }
+.tQrUrl { font-size:13px; color:var(--muted); overflow-wrap:anywhere; margin:4px 0 12px; }
+.tQrSheet .btn { width:100%; }

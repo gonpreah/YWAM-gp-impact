@@ -1043,7 +1043,31 @@ Hospitality's booking follows it as before.
   staff have ticked Arrived and the week has started. Log out (`#teamOut`) drops `gp-team`.
 - **Outreach Teams' people see each team's numbers**: the Teams Database card shows them week by week (`teamWeeksStaffHtml_`,
   `details.tWeeksStaff`).
-- tests/test-team-app.mjs (server and pages). Khmer §193. sw.js SHELL v50.
+- **Learn Khmer and our socials** (Dec 2026, Uriah: "adding in the learning Khmer language, resources and QR codes to our socials,
+  telegram"): Our team and Resources have **🇰🇭 Learn Khmer** (`[data-tkhmer]` → `khOpen_()`, `S.view='khmer'` in `TEAM_VIEWS`,
+  Resources marked; ← Back returns where it came from, `S.khFrom`) — progress on the phone, the level test kept there too
+  (`S.teamApp` in 15-khmer.js: never `saveLangLevel`, no "shared with leadership" line). Resources leads with **📲 Stay
+  connected** (`teamSocHtml_`, `#tSoc`, `[data-tsoc]`): each `social` resource with a QR code, Open and Copy; a tap on a code
+  makes it big to hold up (`teamQrSheetHtml_`, `#tQrSheet`, `#tQrClose`). Our team has a card to it (`#teamSocGo`) once any is set.
+- **`social` resources** (api.js `RESOURCE_KINDS`): a portal admin pastes the page's address in Portal ☰ → Resources (kind "Social
+  media or Telegram"); `cleanResources_` keeps only a real https address (http becomes https, anything else empties it).
+  Shipped empty — `r_facebook`, `r_instagram`, `r_youtube`, `r_tiktok`, `r_telegram` — and hidden everywhere until filled. The
+  portal's own Resources shows them too (`#resSoc`, `.resSoc[data-ressoc]`). **`public/socials.js`** (both pages): `gpSocKind(url)`
+  (the platform from the address), `gpQrLoad(cb)` / `gpQrSvg(text, label)` — **`public/vendor/qrcode.js`** (qrcode-generator
+  1.4.4, MIT, loaded the first time a code is wanted; drawn on the phone, nothing sent anywhere).
+- **A team's portal is its application and the way into its GP app** (Dec 2026, Andrew: "take it out of the portal view of the
+  teams. I think it will only show application, and then GP app … clean these up and make it easy to use"): no tabs and nothing
+  in ☰ but Sign out (`studentPortal_()` is true for a team too; `teamPortal_()`); the hero has **📱 Open our team's GP app**
+  (`#goTeamApp` → `gp-team`, `teams.html?teamapp=1`; before the application is sent, `#gpAppLater`), and "Enter your team's numbers"
+  goes there (`[data-goteamapp]`). Their numbers, outreach schedule (with **Add to my calendar**, `#toIcs` / `teamIcs_` in the
+  team's Outreach tab), chores and meals, resources and Learn Khmer are the app's; the portal no longer draws its Metrics,
+  Schedule, Our team, Strengths or Resources tabs or the outreach card for a team. Volunteers and staff applicants keep their tabs.
+- **🔗 Links to send your team** (`teamLinksHtml_`, `#teamLinks`): one card with the team's **app link** (`#tappCard`) and the
+  **legal-documents link** (`#signLinkCard`, `#slShow` / `#slMake` / `#slUrl` / `#slCopy` / `#slShare` / `#slTg`, `#slTally` "n of m
+  have signed everything") — right under the hero on the leader's dashboard (once sent in), first thing on the Overview of the
+  team's record for staff (it left the People tab). The leader makes the signing link themself now: `portalMySignLink(user, pin,
+  make)` (the team's own account, once submitted; `not_team`, `not_submitted`; a team member's account has no application).
+- tests/test-team-app.mjs (server and pages), test-portal-page.mjs, test-outreach-ui.mjs. Khmer §193, §197, §198. sw.js SHELL v51.
 
 ## A school as a group, with one link into the app (Dec 2026, Andrew)
 "What we do for teams portal and the impact app, I want to do the same for the DTS and other training schools … for each school

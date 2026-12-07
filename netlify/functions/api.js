@@ -14029,7 +14029,7 @@ async function portalDeleteStrength(username, pin, key, candidateId) {
 /* Resources: what a team or applicant may need in Cambodia — guides,
    emergency numbers, places. A list a portal admin edits (blob
    'portalResources'); these are the defaults until someone does. */
-const RESOURCE_KINDS = ['guide', 'link', 'phone', 'note', 'app'];
+const RESOURCE_KINDS = ['guide', 'link', 'phone', 'note', 'app', 'social'];
 const RESOURCES_MAX = 60;
 const PORTAL_RESOURCES_DEFAULT = [
   { id: 'r_leaders', kind: 'guide', title: 'Outreach Leader’s Guide', note: 'Getting here, border crossings, arrival, what things cost, and tips — for teams.', value: 'outreach' },
@@ -14041,7 +14041,13 @@ const PORTAL_RESOURCES_DEFAULT = [
   { id: 'r_maps', kind: 'link', title: 'Our favourite places in Siem Reap', note: 'Cafes, shops and restaurants we like — a Google Maps list.', value: 'https://www.google.com/maps/@13.3667762,103.8419852,14z/data=!4m2!11m1!2sV30E-H3vTvO8Wrt-cPzXUg?entry=ttu' },
   { id: 'r_grab', kind: 'app', title: 'Grab', note: 'Essential: tuk-tuks and rides anywhere in the city — like Uber, but way cheaper. Works with your own number, no Cambodian SIM needed.', value: 'https://www.grab.com/kh/download/' },
   { id: 'r_passapp', kind: 'app', title: 'PassApp', note: 'The other tuk-tuk app, essential too — like Uber, but way cheaper. Needs a Cambodian phone number to sign up.', value: 'https://www.passapp.com.kh/' },
-  { id: 'r_foodpanda', kind: 'app', title: 'foodpanda', note: 'Food delivered to the base — most restaurants in town are on it.', value: 'https://www.foodpanda.com.kh/' }
+  { id: 'r_foodpanda', kind: 'app', title: 'foodpanda', note: 'Food delivered to the base — most restaurants in town are on it.', value: 'https://www.foodpanda.com.kh/' },
+  /* our socials (Dec 2026): shown with a QR code once a portal admin pastes the address; hidden while empty */
+  { id: 'r_facebook', kind: 'social', title: 'YWAM GP on Facebook', note: '', value: '' },
+  { id: 'r_instagram', kind: 'social', title: 'YWAM GP on Instagram', note: '', value: '' },
+  { id: 'r_youtube', kind: 'social', title: 'YWAM GP on YouTube', note: '', value: '' },
+  { id: 'r_tiktok', kind: 'social', title: 'YWAM GP on TikTok', note: '', value: '' },
+  { id: 'r_telegram', kind: 'social', title: 'YWAM GP on Telegram', note: '', value: '' }
 ];
 /* The list a portal admin saved, plus anything shipped since: a shipped item
    they never saw is added at the end, one they removed stays removed
@@ -14063,7 +14069,8 @@ function cleanResources_(list) {
     const kind = RESOURCE_KINDS.indexOf(r.kind) > -1 ? r.kind : 'link';
     const title = str_(r.title, 120); if (!title) return;
     let value = str_(r.value, 500) || '';
-    if ((kind === 'link' || kind === 'app') && value && !/^https?:\/\//i.test(value)) value = 'https://' + value;
+    if ((kind === 'link' || kind === 'app' || kind === 'social') && value && !/^https?:\/\//i.test(value)) value = 'https://' + value;
+    if (kind === 'social' && value) { value = value.replace(/^http:\/\//i, 'https://'); let u = null; try { u = new URL(value); } catch (e) {} if (!u || u.protocol !== 'https:' || !/^[a-z0-9.-]+\.[a-z]{2,}$/i.test(u.hostname) || /[\s<>"']/.test(value)) value = ''; }
     if (kind === 'phone') value = value.replace(/[^\d+ ]/g, '').trim();
     let id = typeof r.id === 'string' && /^r_[a-z0-9]{1,30}$/.test(r.id) && !seen[r.id] ? r.id : ('r_' + Math.random().toString(36).slice(2, 10));
     seen[id] = 1;
@@ -15540,6 +15547,16 @@ async function makeSignLink_(a, by) {
   c.updated = new Date().toISOString(); c.updatedBy = by;
   await writeJSON('candidates', a.rows);
   return Object.assign({ ok: true, token: token }, await signStatus_(c));
+}
+/* the team's leader, from their own dashboard (Dec 2026, Andrew: "make those easy to find"): the same one link staff make,
+   once the application is sent in; a new one turns the old one off. Only a team's own leader — a team member's account has
+   no application (candidateFor_), so it is refused like every other applicant door. */
+async function portalMySignLink(username, pin, make) {
+  const a = await applicantCand_(username, pin); if (a.out) return a.out;
+  if (a.cand.type !== 'team') return { ok: false, err: 'not_team' };
+  if (!(a.cand.portal && a.cand.portal.submittedAt)) return { ok: false, err: 'not_submitted' };
+  if (!make) return Object.assign({ ok: true }, await signStatus_(a.cand));
+  return makeSignLink_(a, a.s.id);
 }
 async function portalSignStatus(username, pin, candidateId) {
   const a = await portalStaffCand_(username, pin, candidateId); if (a.out) return a.out;
@@ -21406,6 +21423,7 @@ const HANDLERS = {
   schoolAppInfo: function (a) { return schoolAppInfo(a[0]); },
   schoolAppJoin: function (a) { return schoolAppJoin(a[0], a[1], a[2]); },
   portalSignStatus: function (a) { return portalSignStatus(a[0], a[1], a[2]); },
+  portalMySignLink: function (a) { return portalMySignLink(a[0], a[1], a[2]); },
   portalSignOpen: function (a) { return portalSignOpen(a[0]); },
   portalSignSubmit: function (a) { return portalSignSubmit(a[0], a[1], a[2], a[3]); },
   portalSignedPdf: function (a) { return portalSignedPdf(a[0], a[1], a[2], a[3], a[4]); },

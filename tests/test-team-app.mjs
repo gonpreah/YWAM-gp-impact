@@ -97,10 +97,28 @@ ok('… and no staff handler', !(await call('getMyBoot', [MIA.user, MIA.pin])).o
 r = await call('staffLoginGoogle', ['tok-mia']);
 ok('Continue with Google on the app’s sign-in finds her team', r.err === 'team' && r.user === MIA.user && /^[a-f0-9]{48}$/.test(r.token));
 
+/* our socials (Dec 2026): a portal admin pastes the addresses; each is a 'social' resource, https only */
+mem.portalResources = { items: [
+  { id: 'r_facebook', kind: 'social', title: 'YWAM GP on Facebook', value: 'facebook.com/ywamgp-test' },
+  { id: 'r_telegram', kind: 'social', title: 'YWAM GP on Telegram', value: 'http://t.me/ywamgp_test' },
+  { id: 'r_bad', kind: 'social', title: 'Not a page', value: 'javascript:alert(1)' },
+  { id: 'r_police', kind: 'phone', title: 'Police', note: 'Emergency — Cambodia', value: '117' }
+], dropped: [] };
+
+/* the link to sign the legal documents: the team's leader makes it too now (Dec 2026); a team member never */
+r = await call('portalMySignLink', ['leader@e.com', '1234', true]);
+ok('the leader makes the legal-documents link from their dashboard', r.ok && /^[a-f0-9]{24,128}$/.test(r.token) && Array.isArray(r.people));
+const SIGNTOK = r.token;
+ok('… only its hash is kept, and it opens the team’s signing page', !JSON.stringify(mem.candidates).includes(SIGNTOK) && (await call('portalSignOpen', [SIGNTOK])).ok !== false);
+ok('… without make it only says where things stand (no link handed out)', !(r = await call('portalMySignLink', ['leader@e.com', '1234', false])).token && r.ok && !!r.link);
+ok('… a team member can’t make one', !(await call('portalMySignLink', [MIA.user, MIA.pin, true])).ok);
+
 /* ---------- 4. the team's own door ---------- */
 const boot = await call('teamCall', [MIA.user, MIA.pin, 'getMyBoot', []]);
 ok('her view: the team, its dates, its people', boot.ok && boot.teamApp && boot.team.name === 'Grace Church' && boot.team.me === 'm1' && boot.team.people.length === 4 && boot.team.from === day(-8));
 ok('… its published outreach, the resources', boot.outreach.visits[0].ministry === 'Worship' && boot.resources.some(x => x.value === '117'));
+const socs = boot.resources.filter(x => x.kind === 'social');
+ok('… our socials: an address becomes https, anything else is dropped, empty ones shipped for the admin to fill', socs.find(x => x.id === 'r_facebook').value === 'https://facebook.com/ywamgp-test' && socs.find(x => x.id === 'r_telegram').value === 'https://t.me/ywamgp_test' && socs.find(x => x.id === 'r_bad').value === '' && socs.find(x => x.id === 'r_youtube') && socs.find(x => x.id === 'r_youtube').value === '');
 ok('… its weeks, the first two already open', boot.weeks.length === 3 && boot.weeks[0].open && boot.weeks[1].open && !boot.weeks[2].open);
 ok('… nothing of the base or the application', !boot.roster?.length && !/passport|leader@e\.com|Cora Cafe|Uriah/.test(JSON.stringify(boot)));
 ok('anything outside the door is refused', (await call('teamCall', [MIA.user, MIA.pin, 'getData', []])).err === 'team' && (await call('teamCall', [MIA.user, MIA.pin, 'saveGoals', [1, []]])).err === 'team');
@@ -194,6 +212,26 @@ await page.click('[data-tmsave="2"]'); await page.waitForTimeout(800);
 ok('… he saves week 2: it’s in', trip().weeks['2'] && trip().weeks['2'].metrics['People Served'] === 25 && trip().weeks['2'].reached.female === 7 && /✓ In/.test(await txt(page, '[data-tnweek="2"]')));
 await page.click('#bottomNav [data-tab="tres"]'); await page.waitForTimeout(300);
 ok('Resources: the emergency numbers to call, the apps', /117/.test(await txt(page, '#tRes')) && /Grab/.test(await txt(page, '#tRes')) && !!(await page.$('#tRes a[href="tel:117"]')));
+await page.waitForSelector('#tSoc svg.gpQr', { timeout: 8000 });
+ok('… Stay connected: Facebook and Telegram, each with a QR code — never an empty or a refused one', (await page.$$('#tSoc [data-tsoc]')).length === 2 && (await page.$$('#tSoc svg.gpQr')).length === 2 && await page.$eval('[data-tsoc="r_telegram"]', e => e.getAttribute('data-tsockind')) === 'telegram' && !!(await page.$('[data-tsoc="r_facebook"] a[href="https://facebook.com/ywamgp-test"]')));
+const qrDecodes = await page.evaluate(() => { const q = qrcode(0, 'M'); q.addData('https://t.me/ywamgp_test'); q.make(); const d = document.querySelector('[data-tsoc="r_telegram"] svg path').getAttribute('d'); let n = 0; for (let r = 0; r < q.getModuleCount(); r++) for (let c = 0; c < q.getModuleCount(); c++) if (q.isDark(r, c)) n++; return (d.match(/M/g) || []).length === n; });
+ok('… the code drawn is the address itself', qrDecodes);
+await page.click('[data-tqr="r_telegram"]'); await page.waitForSelector('#tQrSheet svg.gpQr');
+ok('… a tap makes the code big, to hold up to someone', /YWAM GP on Telegram/.test(await txt(page, '#tQrSheet')) && /t\.me\/ywamgp_test/.test(await txt(page, '#tQrSheet')) && (await page.$eval('#tQrSheet svg', e => e.getBoundingClientRect().width)) > 250);
+await page.click('#tQrClose'); await page.waitForTimeout(200);
+ok('… and Done puts it away', !(await page.$('#tQrSheet')));
+await page.click('#tResKhmer'); await page.waitForSelector('#khBack', { timeout: 8000 }); await page.waitForTimeout(600);
+ok('Learn Khmer opens inside the team view, Resources still marked', await page.evaluate(() => S.view === 'khmer') && !!(await page.$('#bottomNav [data-tab="tres"].on')) && !(await page.$('#menuBtn')));
+await page.waitForSelector('[data-khlevel]', { timeout: 8000 }).catch(() => {});
+ok('… with its lists to learn', (await page.$$('[data-khlevel]')).length >= 3);
+ok('… and nothing of the base was asked for', !errors.some(e => /team/.test(e)));
+await page.click('#khBack'); await page.waitForTimeout(300);
+ok('… Back returns to Resources', await page.evaluate(() => S.view === 'tres'));
+await page.click('#bottomNav [data-tab="week"]'); await page.waitForTimeout(300);
+ok('Our team has Learn Khmer and Stay connected on it', !!(await page.$('#teamKhmerGo')) && !!(await page.$('#teamSocGo')));
+await page.evaluate(() => { S.kh.area = 'test'; S.view = 'khmer'; render(); });
+ok('… the level test says nothing about sending it to staff', !(await page.$('.khTestShare')) && await page.evaluate(() => !khCanSeeLevels_()));
+await page.evaluate(() => { S.kh.area = 'vocab'; S.view = 'tres'; render(); });
 await page.click('#bottomNav [data-tab="sched"]'); await page.waitForTimeout(900);
 ok('Chores & meals: this week’s, read only', /isn’t out yet|Weekly schedules/.test(await txt(page, '#main')) && !(await page.$('#schedEdit')));
 await page.reload({ waitUntil: 'load' }); await page.waitForSelector('#teamHero', { timeout: 15000 });
@@ -228,6 +266,20 @@ await page.click('#tappLoad'); await page.waitForSelector('#tappMake', { timeout
 page.once('dialog', d => d.accept());
 await page.click('#tappMake'); await page.waitForSelector('#tappUrl', { timeout: 8000 });
 ok('… Make the link: a teams.html?team= link to copy, and who has joined', /teams\.html\?team=[a-f0-9]{48}$/.test(await page.$eval('#tappUrl', e => e.value)) && /have joined/.test(await txt(page, '#tappJoined')));
+ok('both links sit together under “Links to send your team”, above “Where you are”', await page.evaluate(() => { const l = document.getElementById('teamLinks'), tl = document.getElementById('timeline'); return !!l && !!l.querySelector('#tappCard') && !!l.querySelector('#signLinkCard') && !!tl && (l.compareDocumentPosition(tl) & Node.DOCUMENT_POSITION_FOLLOWING) > 0; }));
+await page.click('#slShow'); await page.waitForSelector('#slMake', { timeout: 8000 });
+page.once('dialog', d => d.accept());
+await page.click('#slMake'); await page.waitForSelector('#slUrl', { timeout: 8000 });
+ok('… the legal-documents link: made, to copy, share or send by Telegram, with who has signed', /portal\.html\?sign=[a-f0-9]+$/.test(await page.$eval('#slUrl', e => e.value)) && !!(await page.$('#slTg[href^="https://t.me/share/url"]')) && /have signed everything/.test(await txt(page, '#slTally')));
+await ctx.close();
+/* staff: the same card first on the team's record */
+({ ctx, page } = await open());
+await page.addInitScript(() => { localStorage.setItem('gp-portal', JSON.stringify({ user: 'uriah', pin: '1234' })); });
+await page.goto(BASE + '/portal.html?open=c_team', { waitUntil: 'load' });
+await page.waitForSelector('#teamLinks', { timeout: 15000 });
+ok('staff: the team’s record opens with “Links to send the team” — the app link and the signing link', /Links to send the team/i.test(await txt(page, '#teamLinks')) && !!(await page.$('#teamLinks #tappCard')) && !!(await page.$('#teamLinks #signLinkCard')));
+await page.click('#slShow'); await page.waitForSelector('#slMake, #slTally', { timeout: 8000 });
+ok('… and shows where the signing stands', /have signed everything/.test(await txt(page, '#signLinkCard')) && /A link was made/.test(await txt(page, '#signLinkCard')));
 await ctx.close();
 ({ ctx, page } = await open());
 await page.addInitScript((m) => { localStorage.setItem('gp-portal', JSON.stringify(m)); }, MIA);

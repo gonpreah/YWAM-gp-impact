@@ -8846,3 +8846,32 @@ Outreach Teams' schedule for a team, drawn as a week with the hours down the sid
 - Tap an empty time to add a visit. Hold a visit and drag it to move it. → ចុចលើពេលទំនេរ ដើម្បីបន្ថែមការទៅលេង។ ចុចសង្កត់ការទៅលេងមួយ ហើយអូសវា ដើម្បីផ្លាស់ទី។
 - Drop it on one of the team’s days. → ដាក់វានៅលើថ្ងៃណាមួយរបស់ក្រុម។
 - Moved to {day}, {time} → បានផ្លាស់ទៅ {day} ម៉ោង {time}
+
+## 197. Our socials with QR codes, and Learn Khmer in a team's view (socials.js, 43-teamapp.js, portal.html, Dec 2026)
+
+A team's Resources and the portal's Resources show our socials and Telegram, each with a QR code; Learn Khmer opens inside a team's view.
+
+- Flashcards, quick games and how a sentence works — a few words a day goes a long way with the people you meet. → ប័ណ្ណពាក្យ ល្បែងខ្លីៗ និងរបៀបដែលប្រយោគដំណើរការ — ពាក្យពីរបីម៉ាត់ក្នុងមួយថ្ងៃ ជួយបានច្រើនជាមួយមនុស្សដែលអ្នកជួប។
+- Stay connected → រក្សាទំនាក់ទំនង
+- Our socials and Telegram, each with a QR code to show the people you meet. → បណ្ដាញសង្គម និង Telegram របស់យើង ដែលនីមួយៗមាន QR កូដ សម្រាប់បង្ហាញមនុស្សដែលអ្នកជួប។
+- Show a QR code to the people you meet — they point their phone’s camera at it and it opens. Tap a code to make it big. → បង្ហាញ QR កូដទៅមនុស្សដែលអ្នកជួប — គេបែរកាមេរ៉ាទូរសព្ទទៅវា ហើយវាបើកឡើង។ ចុចលើកូដ ដើម្បីពង្រីកវា។
+- Point your phone’s camera at the code. → បែរកាមេរ៉ាទូរសព្ទរបស់អ្នកទៅកូដនេះ។
+- Show the QR code for {name} → បង្ហាញ QR កូដសម្រាប់ {name}
+- Follow us — scan a code with your phone’s camera, or tap to open. → តាមដានយើង — ស្កេនកូដដោយកាមេរ៉ាទូរសព្ទរបស់អ្នក ឬចុចដើម្បីបើក។
+- Social media or Telegram (with a QR code) → បណ្ដាញសង្គម ឬ Telegram (មាន QR កូដ)
+- The page’s address (Facebook, Instagram, YouTube, TikTok, Telegram…) — hidden until it is filled in → អាសយដ្ឋានទំព័រ (Facebook, Instagram, YouTube, TikTok, Telegram…) — លាក់ទុករហូតដល់បំពេញ
+
+## 198. A team's portal: its application, its links and the way into its GP app (portal.html, Dec 2026)
+
+A team's portal has no tabs now; the two links to send the team sit together under the hero.
+
+- Links to send the team → តំណសម្រាប់ផ្ញើទៅក្រុម
+- Links to send your team → តំណសម្រាប់ផ្ញើទៅក្រុមរបស់អ្នក
+- Two links for the team’s group chat: one into the YWAM GP app, one to sign the legal documents. Everyone opens them on their own phone. → តំណពីរសម្រាប់ក្រុមជជែករបស់ក្រុម៖ មួយចូលកម្មវិធី YWAM GP មួយទៀតសម្រាប់ចុះហត្ថលេខាលើឯកសារច្បាប់។ ម្នាក់ៗបើកវានៅលើទូរសព្ទផ្ទាល់ខ្លួន។
+- Link to sign the legal documents → តំណសម្រាប់ចុះហត្ថលេខាលើឯកសារច្បាប់
+- Each person opens it, picks their name and reads and signs every form on their phone — no account needed. → ម្នាក់ៗបើកវា ជ្រើសរើសឈ្មោះខ្លួន ហើយអាន និងចុះហត្ថលេខាលើទម្រង់នីមួយៗនៅលើទូរសព្ទ — មិនចាំបាច់មានគណនីទេ។
+- Please each sign the YWAM Siem Reap documents here — pick your name and sign on your phone. → សូមម្នាក់ៗចុះហត្ថលេខាលើឯកសាររបស់ YWAM សៀមរាបនៅទីនេះ — ជ្រើសរើសឈ្មោះរបស់អ្នក ហើយចុះហត្ថលេខានៅលើទូរសព្ទ។
+- Once you send in your application, your team’s GP app opens here: your numbers, the outreach schedule, chores and meals, Learn Khmer and the resources. → នៅពេលអ្នកផ្ញើពាក្យសុំរបស់អ្នក កម្មវិធី GP របស់ក្រុមអ្នកបើកនៅទីនេះ៖ លេខរបស់អ្នក កាលវិភាគផ្សព្វផ្សាយ ការងារផ្ទះ និងអាហារ រៀនភាសាខ្មែរ និងធនធាន។
+- Open our team’s GP app → បើកកម្មវិធី GP របស់ក្រុមយើង
+- Your numbers, the outreach schedule, chores and meals, Learn Khmer and the resources. Send your team the link below so each of them has it too. → លេខរបស់អ្នក កាលវិភាគផ្សព្វផ្សាយ ការងារផ្ទះ និងអាហារ រៀនភាសាខ្មែរ និងធនធាន។ ផ្ញើតំណខាងក្រោមទៅក្រុមរបស់អ្នក ដើម្បីឲ្យម្នាក់ៗមានវាផងដែរ។
+- Enter them in the GP app → បញ្ចូលវានៅក្នុងកម្មវិធី GP
