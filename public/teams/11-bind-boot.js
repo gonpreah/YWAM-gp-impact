@@ -568,6 +568,7 @@ function bindAway(){
   var pmc=document.getElementById('profMyContract'); if(pmc) pmc.onclick=function(){ gpTap(); openMyContract_(); };
   bindInstallCard_();
   if(S.view==='admin' && (S.adminSub==='groups' || S.adminSub==='leaving')) bindAdminGroups_();
+  if(S.view==='admin' && S.adminSub==='add') bindAdminAdd_();   // ➕ Add people (05-admin-hr.js)
   if(S.view==='admin' && S.adminSub==='board') bindAdminBoard_();
   if(S.view==='admin' && S.adminSub==='reminders') bindAdminReminders_();
   if(S.view==='profile') bindReminders_();

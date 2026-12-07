@@ -8625,3 +8625,37 @@ Under the verse in its pop-up: today's passages of each reading plan, each with 
 |---|---|---|
 | Today’s reading | ការអានថ្ងៃនេះ | heading over the boxes |
 | Start reading the Bible in a year | ចាប់ផ្តើមអានព្រះគម្ពីរក្នុងមួយឆ្នាំ | button, when on no plan |
+
+## 191. Admin → Add people (05-admin-hr.js, Dec 2026)
+
+An admin types new people's names and Gmails; the numbered lines are the message sent to the new person (they keep “Continue with Google” in English because that is what the button says).
+
+- Hi {name}! You’re now in the YWAM GP app. → សួស្ដី {name}! ឥឡូវនេះ អ្នកមាននៅក្នុងកម្មវិធី YWAM GP ហើយ។
+- 1. Open {link} on your phone. → ១. បើក {link} នៅលើទូរស័ព្ទរបស់អ្នក។
+- 2. Tap “Continue with Google” and choose {email}. → ២. ចុច «Continue with Google» ហើយជ្រើសរើស {email}។
+- 3. Answer a few short questions — and add it to your Home Screen. → ៣. ឆ្លើយសំណួរខ្លីៗមួយចំនួន — ហើយបន្ថែមវាទៅអេក្រង់ដើមរបស់អ្នក។
+- Open this link on your phone to sign in (it works once, for 3 days): {link} → បើកតំណនេះនៅលើទូរស័ព្ទរបស់អ្នក ដើម្បីចូល (ប្រើបានតែម្ដង ក្នុងរយៈពេល ៣ ថ្ងៃ)៖ {link}
+- Type each person’s name and the Gmail they will sign in with. They are in straight away — no approval, no PIN. Then send them the message that comes up: they open the app and tap Continue with Google. → វាយឈ្មោះរបស់មនុស្សម្នាក់ៗ និង Gmail ដែលពួកគេនឹងប្រើដើម្បីចូល។ ពួកគេចូលបានភ្លាមៗ — គ្មានការអនុម័ត គ្មាន PIN។ បន្ទាប់មក ផ្ញើសារដែលបង្ហាញឡើងទៅពួកគេ៖ ពួកគេបើកកម្មវិធី ហើយចុច Continue with Google។
+- The campus, department and ministry are for everyone you add here now. → សាខា ផ្នែក និងក្រុមបម្រើ គឺសម្រាប់មនុស្សទាំងអស់ដែលអ្នកបន្ថែមនៅទីនេះលើកនេះ។
+- One person a line — their name, then their Gmail → មនុស្សម្នាក់មួយបន្ទាត់ — ឈ្មោះ បន្ទាប់មក Gmail របស់ពួកគេ
+- Put them in the list → ដាក់ពួកគេក្នុងបញ្ជី
+- their Gmail → Gmail របស់ពួកគេ
+- Another person → មនុស្សម្នាក់ទៀត
+- Adding… → កំពុងបន្ថែម…
+- Add {n} people → បន្ថែមមនុស្ស {n} នាក់
+- Rather they fill it in themselves? → ចង់ឲ្យពួកគេបំពេញដោយខ្លួនឯងវិញឬ?
+- Send an invite link instead → ផ្ញើតំណអញ្ជើញជំនួសវិញ
+- Added — now send them this → បានបន្ថែមហើយ — ឥឡូវផ្ញើសារនេះទៅពួកគេ
+- {n} added — now send each one this → បានបន្ថែម {n} នាក់ — ឥឡូវផ្ញើសារនេះទៅម្នាក់ៗ
+- Copy the message → ចម្លងសារ
+- No Gmail? Make a sign-in link instead → គ្មាន Gmail? បង្កើតតំណចូលជំនួសវិញ
+- Copy all the messages → ចម្លងសារទាំងអស់
+- Not added → មិនបានបន្ថែម
+- {email} is already on {who}’s profile → {email} មាននៅលើប្រវត្តិរូបរបស់ {who} រួចហើយ
+- “{email}” is not an email → «{email}» មិនមែនជាអ៊ីមែលទេ
+- No name → គ្មានឈ្មោះ
+- The same email twice → អ៊ីមែលដដែលពីរដង
+- Nothing to add — one person a line, a name then a Gmail. → គ្មានអ្វីត្រូវបន្ថែមទេ — មនុស្សម្នាក់មួយបន្ទាត់ ឈ្មោះ បន្ទាប់មក Gmail។
+- {n} people in the list — check them, then Add → មានមនុស្ស {n} នាក់ក្នុងបញ្ជី — ពិនិត្យមើល បន្ទាប់មកចុចបន្ថែម
+- Could not add them → មិនអាចបន្ថែមពួកគេបានទេ
+- Type their name and Gmail — they’re in → វាយឈ្មោះ និង Gmail — ពួកគេចូលបានហើយ

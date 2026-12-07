@@ -38,6 +38,7 @@ var ADMIN_SECS = [
 ];
 var ADMIN_SUBS = [
   { id:'accounts', sec:'people', label:'Accounts', emoji:'👤', blurb:'Find anyone — profile, PIN, mentor, leader' },
+  { id:'add', sec:'people', label:'Add people', emoji:'➕', blurb:'Type their name and Gmail — they’re in' },
   { id:'approvals', sec:'people', label:'Approvals', emoji:'✅', blurb:'New sign-ups waiting for a yes' },
   { id:'groups', sec:'people', label:'Invite staff', emoji:'✉️', blurb:'A link that lets new staff straight in' },
   { id:'mentors', sec:'people', label:'Mentors', emoji:'🤝', blurb:'Who walks with whom, and who has nobody' },
@@ -104,6 +105,7 @@ function adminHtml(){
   if(sub==='merge') return h+adminMergeHtml_();
   if(sub==='loose') return h+adminLooseHtml_();
   if(sub==='use') return h+adminUseHtml_();
+  if(sub==='add') return h+adminAddHtml_();
   if(sub==='groups') return h+adminGroupsHtml_('link');
   if(sub==='leaving') return h+adminGroupsHtml_('leave');
   if(sub==='board') return h+adminBoardHtml_();
@@ -2262,4 +2264,141 @@ function bindStudentsAdmin_(){
   var asp=document.getElementById('adminStuPreview');
   if(asp) asp.onclick=function(){ gpTap(); stuPreviewEnter_(); };
 
+}
+/* ==================== Admin → Add people (Dec 2026, Andrew: "make it easier for admin to add new people") ====================
+   Type each person's name and the Gmail they'll sign in with — one at a time (＋ Another person) or a list pasted from a
+   sheet (📋 Paste a list: one person a line, the name then the Gmail, split by a comma or a tab) — with the campus and, if
+   wanted, the department and ministry for the whole group. Add → adminAddStaff: each is in at once, no approval, no PIN.
+   Then a card per person with the message to send them (Copy / Share / Telegram): open the app, Continue with Google with
+   that Gmail. "No Gmail?" makes an admin's one-time sign-in link for that person instead (adminSignInLink).
+   State: S.addp = { campus, dept, ministry, rows: [{name, email}], paste, pasteText, saving, result }. */
+function addpState_(){
+  var A=S.addp=S.addp||{ campus:'', dept:'', ministry:'', rows:[{ name:'', email:'' }], paste:false, pasteText:'', saving:false, result:null, links:{} };
+  if(!A.campus) A.campus=S.me.campus;
+  return A;
+}
+function addpAppUrl_(){ return location.origin+location.pathname.replace(/[^\/]*$/, '')+'teams.html'; }
+function addpMsg_(x){
+  var first=String(x.name||'').split(' ')[0]||x.name;
+  return gpT('Hi {name}! You’re now in the YWAM GP app.',{name:first})+'\n'+
+    gpT('1. Open {link} on your phone.',{link:addpAppUrl_()})+'\n'+
+    gpT('2. Tap “Continue with Google” and choose {email}.',{email:x.email})+'\n'+
+    t('3. Answer a few short questions — and add it to your Home Screen.');
+}
+function addpLinkMsg_(x, link){
+  var first=String(x.name||'').split(' ')[0]||x.name;
+  return gpT('Hi {name}! You’re now in the YWAM GP app.',{name:first})+'\n'+
+    gpT('Open this link on your phone to sign in (it works once, for 3 days): {link}',{link:link});
+}
+/* one person a line: a name and an email, split by a tab, a comma, a semicolon or just spaces before the email */
+function addpParse_(text){
+  var out=[];
+  String(text||'').split(/\r?\n/).forEach(function(line){
+    line=line.trim(); if(!line) return;
+    var m=line.match(/[^\s,;<>"']+@[^\s,;<>"']+\.[^\s,;<>"']+/);
+    var email=m ? m[0] : '';
+    var name=(m ? line.replace(m[0], ' ') : line).replace(/[\t,;<>"']+/g, ' ').replace(/\s+/g, ' ').trim();
+    out.push({ name:name, email:email });
+  });
+  return out;
+}
+function adminAddHtml_(){
+  var A=addpState_();
+  var depts=deptsFor(A.campus); if(A.dept && depts.indexOf(A.dept)===-1) A.dept='';
+  var mins=A.dept ? ministriesFor(A.campus, A.dept) : []; if(A.ministry && mins.indexOf(A.ministry)===-1) A.ministry='';
+  var h='';
+  if(A.result) h+=adminAddResultHtml_(A);
+  h+='<div class="card" id="addpForm"><div class="goalCardTitle">➕ '+esc(t('Add people'))+'</div>'+
+    '<p class="looseWhy">'+esc(t('Type each person’s name and the Gmail they will sign in with. They are in straight away — no approval, no PIN. Then send them the message that comes up: they open the app and tap Continue with Google.'))+'</p>'+
+    '<label class="f" for="addpCampus">'+esc(t('Campus'))+'</label><select id="addpCampus">'+CAMPUSES.map(function(c){ return '<option value="'+c.id+'"'+(c.id===A.campus?' selected':'')+'>'+esc(c.name)+'</option>'; }).join('')+'</select>'+
+    '<label class="f" for="addpDept">'+esc(t('Department'))+'</label><select id="addpDept"><option value="">'+esc(t('— they choose —'))+'</option>'+depts.map(function(d){ return '<option value="'+esc(d)+'"'+(d===A.dept?' selected':'')+'>'+esc(t(d))+'</option>'; }).join('')+'</select>'+
+    (A.dept ? '<label class="f" for="addpMin">'+esc(t('Ministry'))+'</label><select id="addpMin"><option value="">'+esc(t('— they choose —'))+'</option>'+mins.map(function(m){ return '<option value="'+esc(m)+'"'+(m===A.ministry?' selected':'')+'>'+esc(t(m))+'</option>'; }).join('')+'</select>' : '')+
+    '<p class="hint">'+esc(t('The campus, department and ministry are for everyone you add here now.'))+'</p>';
+  if(A.paste){
+    h+='<label class="f" for="addpPaste">'+esc(t('Paste a list'))+'</label>'+
+      '<textarea id="addpPaste" rows="6" placeholder="'+esc(t('One person a line — their name, then their Gmail'))+'\nSokha Chan, sokha.chan@gmail.com\nDara Lim	dara@gmail.com">'+esc(A.pasteText||'')+'</textarea>'+
+      '<div class="btnRow" style="margin-top:8px"><button class="btn" id="addpPasteUse">'+esc(t('Put them in the list'))+'</button><button class="btn ghost" id="addpPasteCancel">'+esc(t('Cancel'))+'</button></div>';
+  } else {
+    h+='<div class="addpRows" id="addpRows">'+A.rows.map(function(r, i){
+      return '<div class="addpRow" data-addprow="'+i+'"><input type="text" data-addpname="'+i+'" value="'+esc(r.name)+'" placeholder="'+esc(t('Full name'))+'" aria-label="'+esc(t('Full name'))+'" maxlength="80" autocomplete="off">'+
+        '<input type="email" data-addpemail="'+i+'" value="'+esc(r.email)+'" placeholder="'+esc(t('their Gmail'))+'" aria-label="'+esc(t('their Gmail'))+'" maxlength="120" autocomplete="off" autocapitalize="off" spellcheck="false">'+
+        (A.rows.length>1 ? '<button class="iconbtn" data-addprm="'+i+'" aria-label="'+esc(t('Take off'))+'">✕</button>' : '')+'</div>';
+    }).join('')+'</div>'+
+    '<div class="btnRow" style="margin-top:6px"><button class="btn ghost" id="addpMore">＋ '+esc(t('Another person'))+'</button><button class="btn ghost" id="addpPasteOpen">📋 '+esc(t('Paste a list'))+'</button></div>';
+    var n=A.rows.filter(function(r){ return r.name.trim() || r.email.trim(); }).length;
+    h+='<button class="btn" id="addpGo"'+(A.saving || !n ? ' disabled' : '')+'>'+esc(A.saving ? t('Adding…') : n>1 ? gpT('Add {n} people',{n:n}) : t('Add them'))+'</button>';
+  }
+  h+='</div><p class="hint" id="addpOr">'+esc(t('Rather they fill it in themselves?'))+' <button class="linkbtn" data-adminsub="groups" style="width:auto;margin:0;padding:0">'+esc(t('Send an invite link instead'))+'</button></p>';
+  return h;
+}
+function adminAddResultHtml_(A){
+  var R=A.result, h='<div class="card" id="addpDone">';
+  if(R.added.length){
+    h+='<div class="goalCardTitle">✅ '+esc(R.added.length===1 ? t('Added — now send them this') : gpT('{n} added — now send each one this',{n:R.added.length}))+'</div>';
+    h+=R.added.map(function(x){
+      var link=A.links[x.id], msg=link ? addpLinkMsg_(x, link) : addpMsg_(x);
+      return '<div class="addpDoneRow" data-addpdone="'+esc(x.id)+'"><b>'+esc(x.name)+'</b> <span class="rowSub">'+esc(x.email)+'</span>'+
+        '<textarea readonly rows="4" data-addpmsg="'+esc(x.id)+'">'+esc(msg)+'</textarea>'+
+        '<div class="btnRow"><button class="btn" data-addpcopy="'+esc(x.id)+'">'+esc(t('Copy the message'))+'</button>'+
+        (navigator.share ? '<button class="btn ghost" data-addpshare="'+esc(x.id)+'">'+esc(t('Share'))+'</button>' : '')+
+        '<a class="btn ghost" data-addptg="'+esc(x.id)+'" href="https://t.me/share/url?url='+encodeURIComponent(link || addpAppUrl_())+'&text='+encodeURIComponent(msg)+'" target="_blank" rel="noopener">Telegram</a></div>'+
+        (link ? '' : '<button class="linkbtn" data-addplink="'+esc(x.id)+'" style="width:auto;margin:4px 0 0;padding:0">'+esc(t('No Gmail? Make a sign-in link instead'))+'</button>')+'</div>';
+    }).join('');
+    if(R.added.length>1) h+='<button class="btn ghost" id="addpCopyAll">'+esc(t('Copy all the messages'))+'</button>';
+  }
+  if(R.skipped.length){
+    h+='<div class="goalCardTitle" style="margin-top:10px">⚠️ '+esc(t('Not added'))+'</div><ul class="addpSkip" id="addpSkip">'+R.skipped.map(function(x){
+      var why = x.err==='email_taken' ? gpT('{email} is already on {who}’s profile',{email:x.email, who:x.who||t('someone')}) :
+        x.err==='bad_email' ? gpT('“{email}” is not an email',{email:x.email||'—'}) : x.err==='no_name' ? t('No name') : t('The same email twice');
+      return '<li><b>'+esc(x.name||'—')+'</b> — '+esc(why)+'</li>'; }).join('')+'</ul>';
+  }
+  return h+'<button class="linkbtn" id="addpDoneClose" style="width:auto;margin:6px 0 0;padding:0">'+esc(t('Done'))+'</button></div>';
+}
+function bindAdminAdd_(){
+  if(!document.getElementById('addpForm')) return;
+  var A=addpState_(), on=function(id, fn){ var el=document.getElementById(id); if(el) el.onclick=fn; };
+  var keep=function(){ document.querySelectorAll('[data-addpname]').forEach(function(i){ var r=A.rows[+i.getAttribute('data-addpname')]; if(r) r.name=i.value; });
+    document.querySelectorAll('[data-addpemail]').forEach(function(i){ var r=A.rows[+i.getAttribute('data-addpemail')]; if(r) r.email=i.value.trim(); }); };
+  var sel=function(id, k){ var el=document.getElementById(id); if(el) el.onchange=function(){ keep(); A[k]=el.value; if(k==='campus'){ A.dept=''; A.ministry=''; } if(k==='dept') A.ministry=''; render(); }; };
+  sel('addpCampus','campus'); sel('addpDept','dept'); sel('addpMin','ministry');
+  var paint=function(){ var b=document.getElementById('addpGo'); if(!b) return; var n=A.rows.filter(function(r){ return r.name.trim() || r.email.trim(); }).length;
+    b.disabled=A.saving || !n; b.textContent=A.saving ? t('Adding…') : n>1 ? gpT('Add {n} people',{n:n}) : t('Add them'); };
+  document.querySelectorAll('[data-addpname],[data-addpemail]').forEach(function(i){ i.oninput=function(){ keep(); paint(); };
+    i.onkeydown=function(e){ if(e.key==='Enter'){ e.preventDefault(); var last=+(i.getAttribute('data-addpname')||i.getAttribute('data-addpemail'));
+      if(i.hasAttribute('data-addpemail') && last===A.rows.length-1 && A.rows[last].name.trim()){ A.rows.push({ name:'', email:'' }); render(); var n=document.querySelector('[data-addpname="'+(last+1)+'"]'); if(n) n.focus(); }
+      else { var nx=i.hasAttribute('data-addpname') ? document.querySelector('[data-addpemail="'+last+'"]') : document.querySelector('[data-addpname="'+(last+1)+'"]'); if(nx) nx.focus(); } } }; });
+  document.querySelectorAll('[data-addprm]').forEach(function(b){ b.onclick=function(){ keep(); A.rows.splice(+b.getAttribute('data-addprm'),1); if(!A.rows.length) A.rows=[{ name:'', email:'' }]; render(); }; });
+  on('addpMore', function(){ keep(); A.rows.push({ name:'', email:'' }); render(); var n=document.querySelector('[data-addpname="'+(A.rows.length-1)+'"]'); if(n) n.focus(); });
+  on('addpPasteOpen', function(){ keep(); A.paste=true; render(); var p=document.getElementById('addpPaste'); if(p) p.focus(); });
+  on('addpPasteCancel', function(){ A.paste=false; render(); });
+  var pt=document.getElementById('addpPaste'); if(pt) pt.oninput=function(){ A.pasteText=pt.value; };
+  on('addpPasteUse', function(){ var got=addpParse_(A.pasteText); if(!got.length){ showMsg(t('Nothing to add — one person a line, a name then a Gmail.')); return; }
+    A.rows=A.rows.filter(function(r){ return r.name.trim() || r.email.trim(); }).concat(got); A.paste=false; A.pasteText=''; render(); showMsg(gpT('{n} people in the list — check them, then Add',{n:got.length})); });
+  on('addpGo', function(){
+    keep(); if(A.saving) return;
+    var people=A.rows.filter(function(r){ return r.name.trim() || r.email.trim(); });
+    if(!people.length) return;
+    A.saving=true; paint();
+    run('adminAddStaff',[S.auth.user,S.auth.pin,{ campus:A.campus, dept:A.dept, ministry:A.ministry, people:people }],function(d){
+      A.saving=false;
+      if(!d || !d.ok){ showMsg(t('Could not add them')); render(); return; }
+      A.result={ added:d.added||[], skipped:d.skipped||[] }; A.links={};
+      var bad={}; (d.skipped||[]).forEach(function(x){ bad[(x.email||'').toLowerCase()+'|'+x.name]=1; });
+      A.rows=people.filter(function(r){ return bad[r.email.trim().toLowerCase()+'|'+r.name.replace(/\s+/g,' ').trim()]; });   // what wasn't added stays, to fix
+      if(!A.rows.length) A.rows=[{ name:'', email:'' }];
+      S.adminStaff=null;   // Accounts loads them fresh
+      render(); window.scrollTo(0,0);
+      if(A.result.added.length && typeof gpConfetti==='function') gpConfetti();
+    }, function(){ A.saving=false; showMsg(t('Could not add them')); render(); });
+  });
+  var byId=function(id){ return ((A.result && A.result.added)||[]).filter(function(x){ return x.id===id; })[0]; };
+  var msgOf=function(id){ var x=byId(id); return x ? (A.links[id] ? addpLinkMsg_(x, A.links[id]) : addpMsg_(x)) : ''; };
+  document.querySelectorAll('[data-addpcopy]').forEach(function(b){ b.onclick=function(){ gpCopyText_(msgOf(b.getAttribute('data-addpcopy'))); }; });
+  document.querySelectorAll('[data-addpshare]').forEach(function(b){ b.onclick=function(){ try { navigator.share({ text:msgOf(b.getAttribute('data-addpshare')) }); } catch(e){} }; });
+  on('addpCopyAll', function(){ gpCopyText_(A.result.added.map(function(x){ return msgOf(x.id); }).join('\n\n— — —\n\n')); });
+  document.querySelectorAll('[data-addplink]').forEach(function(b){ b.onclick=function(){ var id=b.getAttribute('data-addplink');
+    b.disabled=true;
+    run('adminSignInLink',[S.auth.user,S.auth.pin,id],function(d){ b.disabled=false; if(d && d.ok && d.token){ A.links[id]=addpAppUrl_()+'?signin='+d.token; render(); } else showMsg(t('Could not make the link')); },
+      function(){ b.disabled=false; showMsg(t('Could not make the link')); }); }; });
+  on('addpDoneClose', function(){ A.result=null; A.links={}; render(); });
 }

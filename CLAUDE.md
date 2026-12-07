@@ -4262,6 +4262,25 @@ beside Today, never on Our tools — `kfTab`, `top==='kfin'`).
 - tests/test-kitchen-fin.mjs (server), tests/test-kitchen-fin-ui.mjs (the page, real api.js; `KF_SHOTS=<folder>` saves a
   picture). Khmer: docs/khmer-needed.md §161. sw.js SHELL v38.
 
+## Admin → ➕ Add people: a name and a Gmail, and they're in (Dec 2026, Andrew: "make it easier for admin to add new people")
+- **Admin → People → ➕ Add people** (`add`, second in `ADMIN_SUBS` — Accounts stays first, it is the person page's fallback;
+  `adminAddHtml_` / `bindAdminAdd_` at the end of 05-admin-hr.js, state `S.addp`): the campus, and if wanted the department and
+  ministry, for the whole group (`#addpCampus`, `#addpDept`, `#addpMin`); a row each — name and Gmail (`[data-addpname]`,
+  `[data-addpemail]`, Enter moves on, ＋ Another person `#addpMore`, ✕ `[data-addprm]`) — or **📋 Paste a list** (`#addpPaste`,
+  one person a line, the name and the Gmail split by a comma, a tab or spaces; `addpParse_`); **Add n people** (`#addpGo`).
+- **Server** `adminAddStaff(user, pin, {campus, dept, ministry, people: [{name, email}]})` (admins only, `ADD_MAX` 50, one
+  `mutateStaff_` write): each becomes an **active** account at once — no `awaiting`, `setupTodo` (the setup steps still ask the
+  rest), `addedBy` {adminId, name, at}, a username from the Gmail (`usernameFromEmail_`, never clashing with staff or the board),
+  and a random secret as its PIN (nobody can sign in with one). Skipped and said why: `no_name`, `bad_email`, `email_taken`
+  (on any profile, however the Gmail is written — `emailKey_`; with `who`), `twice` (the same Gmail twice in one go).
+- **Getting in**: their first **Continue with Google** with that Gmail finds the profile by its email (`staffLoginGoogle` →
+  `staffByEmail_`) and links the Google account. After Add, `#addpDone` has a card per person with the message to send
+  (`addpMsg_`: open the app's address, Continue with Google with that Gmail, answer a few questions) — Copy / Share / Telegram,
+  Copy all — and **No Gmail? Make a sign-in link instead** (`[data-addplink]` → `adminSignInLink`; the message then carries the
+  one-time `?signin=` link). What wasn't added stays in the boxes to fix (`#addpSkip` says why). "Send an invite link instead"
+  (`#addpOr`) opens ✉️ Invite staff.
+- tests/test-admin-add.mjs (server, the first Google sign-in included), tests/test-admin-add-ui.mjs. Khmer §191.
+
 ## Admin → Invite staff: links that let new staff straight in (Nov 2026, Andrew)
 "If I want to invite someone in the admin section … the invite link will be already pre-approved by the admin."
 Admin → ✉️ Invite staff (`groups`, `adminInviteHtml_`): campus, and if wanted department and ministry; who it's for

@@ -1192,6 +1192,65 @@ async function adminMakeInvite(username, pin, p) {
   await writeJSON('invites', rows.slice(0, 200));
   return { ok: true, token: token, invite: inviteOut_(rec) };
 }
+/* ==================== Admin → Add people (Dec 2026, Andrew: "make it easier for admin to add new people into the impact app") ====================
+   An admin types each person's name and the Gmail they will sign in with (one at a time, or a list pasted from a sheet),
+   with the campus — and if wanted the department and ministry — for the whole group. Each becomes an active account at
+   once: no approval, no PIN. Their first "Continue with Google" with that Gmail finds the profile by its email
+   (staffLoginGoogle → staffByEmail_) and links the Google account; then the setup steps ask the rest (setupTodo). The page
+   hands the admin a message to send each one. A random secret stands in for a PIN, so nobody can sign in with one; an
+   admin's sign-in link (adminSignInLink) is the way in for someone without Gmail.
+   adminAddStaff(user, pin, {campus, dept, ministry, people: [{name, email}]}) → {added: [{id, name, email, username}],
+   skipped: [{name, email, err: no_name | bad_email | email_taken | twice, who}]}. Admins only; ADD_MAX at once; one write. */
+const ADD_MAX = 50;
+function usernameFromEmail_(email, taken) {
+  const base = (String(email || '').split('@')[0] || 'staff').toLowerCase().replace(/[^a-z0-9._-]/g, '').slice(0, 16) || 'staff';
+  let cand = base.length >= 2 ? base : base + '00', n = 1;
+  while (taken(cand) && n < 999) { n++; cand = base.slice(0, 16) + n; }
+  return cand;
+}
+async function adminAddStaff(username, pin, p) {
+  const admin = await adminGate_(username, pin);
+  if (!admin) return { ok: false };
+  p = p && typeof p === 'object' ? p : {};
+  const campus = CAMPUS_IDS_.includes(p.campus) ? p.campus : '';
+  if (!campus) return { ok: false, err: 'campus' };
+  const dept = p.dept ? normDept_(str_(p.dept, 80), str_(p.ministry, 80) || '') : '';
+  const ministry = dept && p.ministry ? normMinistry_(dept, str_(p.ministry, 80)) : '';
+  const list = (Array.isArray(p.people) ? p.people : []).slice(0, ADD_MAX);
+  if (!list.length) return { ok: false, err: 'none' };
+  const board = await getBoard_();
+  const added = [], skipped = [];
+  const res = await mutateStaff_(function (rows) {
+    added.length = 0; skipped.length = 0;
+    const seen = {}, now = new Date().toISOString();
+    const taken = function (x) { return !!findStaff_(rows, x) || board.some(function (b) { return b.username === x; }); };
+    list.forEach(function (x) {
+      x = x && typeof x === 'object' ? x : {};
+      const name = String(str_(x.name, 80) || '').replace(/\s+/g, ' ').trim();
+      const email = cleanEmail_(x.email);
+      if (!name) { skipped.push({ name: '', email: String(str_(x.email, 120) || ''), err: 'no_name' }); return; }
+      if (!email) { skipped.push({ name: name, email: String(str_(x.email, 120) || ''), err: 'bad_email' }); return; }
+      const key = emailKey_(email);
+      if (seen[key]) { skipped.push({ name: name, email: email, err: 'twice' }); return; }
+      const who = rows.find(function (r) { return r && r.email && (r.email === email || emailKey_(r.email) === key); });
+      if (who) { skipped.push({ name: name, email: email, err: 'email_taken', who: who.name || '' }); return; }
+      seen[key] = 1;
+      const u = usernameFromEmail_(email, taken), salt = pinSalt_();
+      const rec = {
+        id: 's' + Date.now().toString(36) + crypto.randomBytes(3).toString('hex'), username: u, name: name, email: email,
+        campus: campus, dept: dept, ministry: ministry, role: '', photo: '', staffType: '', country: '',
+        mentorId: '', mentorStatus: '', phone: '', joined: '', debt: false, active: true, isAdmin: false,
+        created: now, updated: now, setupTodo: true, addedBy: { adminId: admin.id, name: admin.name || '', at: now },
+        pinHash: hashPin_(crypto.randomBytes(24).toString('hex'), salt), pinSalt: salt   // no PIN anyone knows: Google, or an admin's sign-in link
+      };
+      rows.push(rec);
+      added.push({ id: rec.id, name: rec.name, email: rec.email, username: u });
+    });
+    return added.length ? { ok: true } : { abort: true, ok: true };
+  });
+  if (!res || !res.ok) return res || { ok: false };
+  return { ok: true, added: added.slice(), skipped: skipped.slice(), campus: campus, dept: dept, ministry: ministry };
+}
 async function adminListInvites(username, pin) {
   const admin = await adminGate_(username, pin);
   if (!admin) return { ok: false };
@@ -20680,6 +20739,7 @@ const HANDLERS = {
   fin2Save: function (a) { return fin2Save(a[0], a[1], a[2], a[3], a[4]); },
   demoCall: function (a) { return demoCall(a[0], a[1]); },
   adminMakeInvite: function (a) { return adminMakeInvite(a[0], a[1], a[2]); },
+  adminAddStaff: function (a) { return adminAddStaff(a[0], a[1], a[2]); },
   adminListInvites: function (a) { return adminListInvites(a[0], a[1]); },
   adminInviteOff: function (a) { return adminInviteOff(a[0], a[1], a[2]); },
   inviteInfo: function (a) { return inviteInfo(a[0]); },   // the preview (Look around): one of these handlers, on a made-up campus
