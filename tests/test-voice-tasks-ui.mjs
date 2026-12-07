@@ -44,6 +44,7 @@ const srv = http.createServer(async (req, res) => {
     let b = ''; for await (const c of req) b += c;
     res.writeHead(202); res.end(); globalThis.__jobs++;
     const j = JSON.parse(b || '{}');
+    if (j.kind === 'hear') { globalThis.__hears = (globalThis.__hears || 0) + 1; setTimeout(() => api.runVoiceHear(j.user, j.pin, j.id, j.spoke), 0); return; }
     setTimeout(() => api.runVoiceJob(j.user, j.pin, j.id, j.text, j.opts), globalThis.__voiceSlow || 0);
     return;
   }
@@ -82,7 +83,18 @@ async function open(user, opts) {
       window.SpeechRecognition = function () { var me = this; window.__rec = me; me.start = function () { me.started = true; }; me.abort = function () { me.started = false; }; me.stop = function () { me.started = false; if (me.onend) me.onend(); }; };
       window.__say = function (finals, live) { var res = finals.map(function (s) { var r = [{ transcript: s }]; r.isFinal = true; return r; }); if (live) { var r = [{ transcript: live }]; r.isFinal = false; res.push(r); } window.__rec.onresult({ results: res }); };
     } else { delete window.SpeechRecognition; delete window.webkitSpeechRecognition; }
-  }, { u: user, km: !!opts.km, rec: opts.rec !== false, gvlang: opts.gvlang || '', standalone: !!opts.standalone });
+    if (a.mr) {   // a phone that can record: a stand-in MediaRecorder and microphone
+      window.__tracks = 0;
+      navigator.mediaDevices.getUserMedia = function () {
+        if (window.__micBlocked) { var e = new Error('no'); e.name = 'NotAllowedError'; return Promise.reject(e); }
+        window.__tracks++; return Promise.resolve({ getTracks: function () { return [{ stop: function () { window.__tracks--; } }]; } });
+      };
+      window.MediaRecorder = function (stream, o) { var me = this; window.__mr = me; me.mimeType = 'audio/mp4'; me.opts = o;
+        me.start = function () { me.state = 'recording'; };
+        me.stop = function () { me.state = 'inactive'; if (me.ondataavailable) me.ondataavailable({ data: new Blob([new Uint8Array(3000).fill(9)], { type: 'audio/mp4' }) }); setTimeout(function () { if (me.onstop) me.onstop(); }, 10); }; };
+      window.MediaRecorder.isTypeSupported = function (t) { return t === 'audio/mp4'; };
+    } else { delete window.MediaRecorder; }
+  }, { u: user, km: !!opts.km, rec: opts.rec !== false, gvlang: opts.gvlang || '', standalone: !!opts.standalone, mr: !!opts.mr });
   await page.goto(BASE + (opts.path || '/teams.html?view=tasks'), { waitUntil: 'load' });
   await page.waitForSelector('nav.bottom button', { timeout: 15000 });
   await page.waitForSelector('#gtAdd', { timeout: 6000 })
@@ -275,6 +287,47 @@ process.env.ANTHROPIC_API_KEY = 'test-key-not-real';
   await page.click('#gvOpen'); await page.waitForSelector('#gvSheet');
   ok('an iPhone Home Screen app gets the keyboard microphone, not the in-app one that hangs there', !(await page.$('#gvMic')) && !!(await page.$('#gvKeyHint')));
   await ctx.close();
+}
+
+/* ---------- Wispr-Flow style: recorded, written down and tidied by Gemini (a stand-in), into the box ---------- */
+{
+  const G = { calls: [], text: 'ស្អែក ទូរស័ព្ទទៅជាងទឹក ម៉ោង 3:00, then buy flowers.' };
+  const gsrv = http.createServer((req, res) => { let b = ''; req.on('data', c => b += c); req.on('end', () => {
+    G.calls.push(JSON.parse(b || '{}')); res.writeHead(200, { 'content-type': 'application/json' });
+    res.end(JSON.stringify({ candidates: [{ content: { parts: [{ text: G.text }] } }] })); }); });
+  await new Promise(r => gsrv.listen(0, r));
+  process.env.GP_GEMINI_URL = 'http://127.0.0.1:' + gsrv.address().port + '/v1beta';
+  process.env.GP_GEMINI_KEY = 'gemini-test-key';
+  Object.keys(mem).filter(k => /^voiceJob:/.test(k)).forEach(k => delete mem[k]);   // jobs given up on earlier
+  const { ctx, page } = await open('cora', { standalone: true, rec: false, mr: true, gvlang: 'km' });
+  await page.click('#gvOpen'); await page.waitForSelector('#gvSheet');
+  ok('with the Gemini key, even an iPhone Home Screen app has Tap to talk (it records)', /Tap to talk/.test(await txt(page, '#gvMic')) && !(await page.$('#gvKeyHint')));
+  ok('it says ums and corrections are cleaned up, and that the recording goes to Google', !!(await page.$('#gvHearHint')) && /Google \(Gemini\)/.test(await txt(page, '#gvHearFine')));
+  await page.fill('#gvText', 'Already typed.');
+  await page.click('#gvMic'); await page.waitForTimeout(150);
+  ok('tapping records, with a clock, and Make my tasks waits', /Recording/.test(await txt(page, '#gvMic')) && !!(await page.$('#gvRecTime')) && await page.$eval('#gvGo', b => b.disabled) && await page.evaluate(() => window.__mr.state === 'recording'));
+  await page.waitForTimeout(800);
+  await page.click('#gvMic');
+  await page.waitForFunction(() => /Already typed/.test((document.getElementById('gvText') || {}).value || '') && /ស្អែក/.test(document.getElementById('gvText').value), null, { timeout: 8000 });
+  const box = await page.$eval('#gvText', e => e.value);
+  ok('the tidied words land in the box, after what was typed', box === 'Already typed.\n\n' + G.text, JSON.stringify(box));
+  const gc = G.calls[0];
+  ok('Gemini got the recording once, as mp4, with "mostly Khmer"', G.calls.length === 1 && globalThis.__hears === 1 && gc.contents[0].parts[1].inline_data.mime_type === 'audio/mp4' && /mostly talking in Khmer/.test(gc.contents[0].parts[0].text));
+  const trk = await page.evaluate(() => window.__tracks); ok('the microphone was let go, and nothing is left on the server', trk === 0 && !Object.keys(mem).some(k => /^voice(Audio|Job):/.test(k)), trk + ' ' + Object.keys(mem).filter(k => /^voice/.test(k)));
+  ok('Claude has not been asked yet — the words are there to read first', /Tap to talk/.test(await txt(page, '#gvMic')) && !(await page.$eval('#gvGo', b => b.disabled)));
+  C.calls.length = 0; C.reply = { tasks: [{ title: 'ទូរស័ព្ទទៅជាងទឹក', notes: '', due: day(1), time: '15:00', list: '', people: [], steps: [] }], note: '' };
+  await page.click('#gvGo'); await page.waitForSelector('#gvItems', { timeout: 8000 });
+  ok('then Make my tasks sends the tidied words to Claude', C.calls.length === 1 && /ស្អែក ទូរស័ព្ទទៅជាងទឹក/.test(C.calls[0].messages[0].content));
+  await page.click('#gvBack'); await page.waitForTimeout(150);
+  await page.evaluate(() => { window.__micBlocked = true; });
+  await page.click('#gvMic'); await page.waitForTimeout(200);
+  ok('a blocked microphone says so', /blocked/.test(await txt(page, '#gvErr')) && /Tap to talk/.test(await txt(page, '#gvMic')));
+  await page.evaluate(() => { window.__micBlocked = false; });
+  await page.click('#gvMic'); await page.waitForTimeout(150);
+  await page.click('#gvClose'); await page.waitForTimeout(150);
+  ok('Cancel while recording stops it and lets the microphone go', !(await page.$('#gvSheet')) && await page.evaluate(() => window.__tracks === 0));
+  await ctx.close();
+  delete process.env.GP_GEMINI_KEY; gsrv.close();
 }
 
 ok('no page errors', errors.length === 0, errors.slice(0, 3).join(' | '));

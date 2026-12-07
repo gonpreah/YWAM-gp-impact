@@ -214,7 +214,7 @@ function gpEnterDemo_(view){
   run('getMyBoot',['demo','0000'],function(d){
     S.demoLoading=false;
     if(!(d && d.ok)){ gpDemoFallback_(); return; }
-    S.me=d.staff; S.profile=d.profile; applyBoot(d); S.voiceOn=false;
+    S.me=d.staff; S.profile=d.profile; applyBoot(d); S.voiceOn=false; S.voiceHear=false;
     render(); window.scrollTo(0,0);
   }, function(){ S.demoLoading=false; gpDemoFallback_(); });
 }
