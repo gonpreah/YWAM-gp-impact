@@ -8846,3 +8846,17 @@ Outreach Teams' schedule for a team, drawn as a week with the hours down the sid
 - Tap an empty time to add a visit. Hold a visit and drag it to move it. → ចុចលើពេលទំនេរ ដើម្បីបន្ថែមការទៅលេង។ ចុចសង្កត់ការទៅលេងមួយ ហើយអូសវា ដើម្បីផ្លាស់ទី។
 - Drop it on one of the team’s days. → ដាក់វានៅលើថ្ងៃណាមួយរបស់ក្រុម។
 - Moved to {day}, {time} → បានផ្លាស់ទៅ {day} ម៉ោង {time}
+
+## 197. Our socials with QR codes, and Learn Khmer in a team's view (socials.js, 43-teamapp.js, portal.html, Dec 2026)
+
+A team's Resources and the portal's Resources show our socials and Telegram, each with a QR code; Learn Khmer opens inside a team's view.
+
+- Flashcards, quick games and how a sentence works — a few words a day goes a long way with the people you meet. → ប័ណ្ណពាក្យ ល្បែងខ្លីៗ និងរបៀបដែលប្រយោគដំណើរការ — ពាក្យពីរបីម៉ាត់ក្នុងមួយថ្ងៃ ជួយបានច្រើនជាមួយមនុស្សដែលអ្នកជួប។
+- Stay connected → រក្សាទំនាក់ទំនង
+- Our socials and Telegram, each with a QR code to show the people you meet. → បណ្ដាញសង្គម និង Telegram របស់យើង ដែលនីមួយៗមាន QR កូដ សម្រាប់បង្ហាញមនុស្សដែលអ្នកជួប។
+- Show a QR code to the people you meet — they point their phone’s camera at it and it opens. Tap a code to make it big. → បង្ហាញ QR កូដទៅមនុស្សដែលអ្នកជួប — គេបែរកាមេរ៉ាទូរសព្ទទៅវា ហើយវាបើកឡើង។ ចុចលើកូដ ដើម្បីពង្រីកវា។
+- Point your phone’s camera at the code. → បែរកាមេរ៉ាទូរសព្ទរបស់អ្នកទៅកូដនេះ។
+- Show the QR code for {name} → បង្ហាញ QR កូដសម្រាប់ {name}
+- Follow us — scan a code with your phone’s camera, or tap to open. → តាមដានយើង — ស្កេនកូដដោយកាមេរ៉ាទូរសព្ទរបស់អ្នក ឬចុចដើម្បីបើក។
+- Social media or Telegram (with a QR code) → បណ្ដាញសង្គម ឬ Telegram (មាន QR កូដ)
+- The page’s address (Facebook, Instagram, YouTube, TikTok, Telegram…) — hidden until it is filled in → អាសយដ្ឋានទំព័រ (Facebook, Instagram, YouTube, TikTok, Telegram…) — លាក់ទុករហូតដល់បំពេញ

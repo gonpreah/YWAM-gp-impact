@@ -177,6 +177,10 @@ textarea { min-height:80px; resize:vertical; }
 .pDot.ag { border-color:#4ADE80; } .pDot.dis { border-color:#60A5FA; } .pDot.on.ag { background:#4ADE80; } .pDot.on.dis { background:#60A5FA; } .pDot.on.mid { background:var(--muted); }
 .resRow { display:flex; align-items:center; gap:12px; padding:11px 0; border-bottom:1px solid var(--border); color:var(--ink); text-decoration:none; }
 .resRow:last-child { border-bottom:0; } .resRow.dim { opacity:.6; }
+.resSocGrid { display:grid; grid-template-columns:repeat(auto-fill, minmax(140px, 1fr)); gap:12px; }
+.resSoc { display:flex; flex-direction:column; gap:4px; color:var(--ink); text-decoration:none; min-width:0; }
+.resSoc b { font-size:14px; overflow-wrap:anywhere; } .resSocQr { display:block; background:#fff; border-radius:10px; aspect-ratio:1; }
+.resSocQr svg { display:block; width:100%; height:auto; border-radius:10px; }
 .resIcon { font-size:22px; flex:0 0 auto; } .resBody { flex:1; min-width:0; display:flex; flex-direction:column; gap:2px; font-size:14.5px; } .resBody .hint { margin:0; }
 .resPhone { font-weight:700; font-size:18px; letter-spacing:1px; } .resGo { color:var(--muted); } .resNote { font-size:13.5px; white-space:pre-line; }
 .resLogo { width:40px; height:40px; border-radius:10px; background:#fff; border:1px solid var(--border); display:flex; align-items:center; justify-content:center; overflow:hidden; font-size:20px; }
@@ -570,6 +574,7 @@ body.guideOn { overflow:hidden; }
 <script src="legal-km.js"></script>
 <script src="taxonomy.js"></script>
 <script src="duty.js"></script>
+<script src="socials.js" data-optional></script>
 <script src="outreach-guide.js"></script>
 <script src="personality.js"></script>
 <script>
@@ -1753,7 +1758,7 @@ function pTestHtml_(){
   return h;
 }
 /* ---- 📚 Resources ---- */
-var RES_KIND_ICON={ guide:'📘', link:'🔗', phone:'📞', note:'📝', app:'📱' };
+var RES_KIND_ICON={ guide:'📘', link:'🔗', phone:'📞', note:'📝', app:'📱', social:'📲' };
 /* an app's logo: the favicon of the site it is got from, with 📱 if that never arrives */
 function appLogoHtml_(url){
   var host=''; try { host=new URL(url).hostname; } catch(e){}
@@ -1763,7 +1768,7 @@ function resourcesHtml_(){
   var d=P.resources;
   var h='<div class="wide"><div class="gateTitle"><h2>'+esc(t('Resources'))+'</h2><p class="sub">'+esc(t('What to read before you come, who to call, and where to go.'))+'</p></div>';
   if(!d) return h+'<div class="card"><p class="sub" style="margin:0">'+esc(t('Loading…'))+'</p></div></div>';
-  var items=d.items||[], guides=items.filter(function(r){ return r.kind==='guide'; }), phones=items.filter(function(r){ return r.kind==='phone'; }), links=items.filter(function(r){ return r.kind==='link'; }), notes=items.filter(function(r){ return r.kind==='note'; }), apps=items.filter(function(r){ return r.kind==='app'; });
+  var items=d.items||[], guides=items.filter(function(r){ return r.kind==='guide'; }), phones=items.filter(function(r){ return r.kind==='phone'; }), links=items.filter(function(r){ return r.kind==='link'; }), notes=items.filter(function(r){ return r.kind==='note'; }), apps=items.filter(function(r){ return r.kind==='app'; }), socs=items.filter(function(r){ return r.kind==='social' && /^https:\/\//.test(r.value||''); });
   var row=function(r){
     if(r.kind==='guide') return '<div class="resRow"><span class="resIcon">📘</span><div class="resBody"><b>'+esc(r.title)+'</b>'+(r.note?'<span class="hint">'+esc(r.note)+'</span>':'')+'</div>'+(typeof outreachGuideHtml==='function' ? '<button class="btn small" id="openGuide">'+esc(t('Open'))+'</button>' : '')+'</div>';
     if(r.kind==='phone') return '<a class="resRow" href="tel:'+esc(r.value.replace(/\s+/g,''))+'"><span class="resIcon">📞</span><div class="resBody"><b>'+esc(r.title)+'</b>'+(r.note?'<span class="hint">'+esc(r.note)+'</span>':'')+'</div><span class="resPhone">'+esc(r.value)+'</span></a>';
@@ -1773,6 +1778,14 @@ function resourcesHtml_(){
       : '<div class="resRow dim"><span class="resIcon">🔗</span><div class="resBody"><b>'+esc(r.title)+'</b><span class="hint">'+esc(r.note||'')+(r.note?' · ':'')+esc(t('Coming soon'))+'</span></div></div>';
     return '<div class="resRow"><span class="resIcon">📝</span><div class="resBody"><b>'+esc(r.title)+'</b>'+(r.note?'<span class="hint">'+esc(r.note)+'</span>':'')+(r.value?'<span class="resNote">'+esc(r.value)+'</span>':'')+'</div></div>';
   };
+  if(socs.length){
+    var qrOk=typeof gpQrReady==='function' && gpQrReady();
+    if(!qrOk && typeof gpQrLoad==='function') gpQrLoad(function(){ if(P.aview==='resources' || P.view==='resources' || P.view==='preview') render(); });
+    h+='<div class="card" id="resSoc"><h3 style="margin-top:0">📲 '+esc(t('Stay connected'))+'</h3><p class="hint" style="margin:0 0 8px">'+esc(t('Follow us — scan a code with your phone’s camera, or tap to open.'))+'</p><div class="resSocGrid">'+socs.map(function(r){
+      var k=typeof gpSocKind==='function' ? gpSocKind(r.value) : { icon:'🌐', id:'web' };
+      return '<a class="resSoc" data-ressoc="'+esc(k.id)+'" href="'+esc(r.value)+'" target="_blank" rel="noopener"><span class="resSocQr">'+(qrOk ? gpQrSvg(r.value, r.title) : '')+'</span><b>'+k.icon+' '+esc(r.title)+'</b>'+(r.note?'<span class="hint">'+esc(r.note)+'</span>':'')+'</a>';
+    }).join('')+'</div></div>';
+  }
   if(guides.length) h+='<div class="card"><h3 style="margin-top:0">'+esc(t('Guides'))+'</h3>'+guides.map(row).join('')+'</div>';
   if(phones.length) h+='<div class="card"><h3 style="margin-top:0">🚨 '+esc(t('Emergency numbers in Cambodia'))+'</h3><p class="hint" style="margin:0 0 6px">'+esc(t('Tap to call. Tell them where you are first.'))+'</p>'+phones.map(row).join('')+'</div>';
   if(apps.length) h+='<div class="card"><h3 style="margin-top:0">📱 '+esc(t('Apps to get before you come'))+'</h3><p class="hint" style="margin:0 0 6px">'+esc(t('Download them at home — the tuk-tuk apps are how everyone gets around.'))+'</p>'+apps.map(row).join('')+'</div>';
@@ -1872,9 +1885,9 @@ function resourcesAdminHtml_(){
   if(!d) return h+'<div class="card"><p class="sub" style="margin:0">'+esc(t('Loading…'))+'</p></div></div>';
   var items=P.resDraft||d.items;
   h+='<div class="card">'+items.map(function(r, i){
-    return '<div class="resEdit" data-resrow="'+i+'"><div class="teamGrid2"><div><label class="f" style="margin-top:0">'+esc(t('Kind'))+'</label><select data-resf="'+i+'|kind">'+['guide','link','phone','note','app'].map(function(k){ return '<option value="'+k+'"'+(r.kind===k?' selected':'')+'>'+RES_KIND_ICON[k]+' '+esc(t({guide:'Guide (in the portal)', link:'Link', phone:'Phone number', note:'Note', app:'App to download'}[k]))+'</option>'; }).join('')+'</select></div>'+
+    return '<div class="resEdit" data-resrow="'+i+'"><div class="teamGrid2"><div><label class="f" style="margin-top:0">'+esc(t('Kind'))+'</label><select data-resf="'+i+'|kind">'+['guide','link','phone','note','app','social'].map(function(k){ return '<option value="'+k+'"'+(r.kind===k?' selected':'')+'>'+RES_KIND_ICON[k]+' '+esc(t({guide:'Guide (in the portal)', link:'Link', phone:'Phone number', note:'Note', app:'App to download', social:'Social media or Telegram (with a QR code)'}[k]))+'</option>'; }).join('')+'</select></div>'+
       '<div><label class="f" style="margin-top:0">'+esc(t('Title'))+'</label><input type="text" data-resf="'+i+'|title" value="'+esc(r.title)+'" maxlength="120"></div></div>'+
-      '<label class="f">'+esc(r.kind==='phone' ? t('Number') : r.kind==='link' ? t('Web address') : r.kind==='app' ? t('Where to get it (the app’s page)') : r.kind==='guide' ? t('Which guide') : t('Text'))+'</label><input type="text" data-resf="'+i+'|value" value="'+esc(r.value||'')+'" maxlength="500" placeholder="'+esc(r.kind==='link' || r.kind==='app' ? 'https://…' : r.kind==='phone' ? '117' : '')+'">'+
+      '<label class="f">'+esc(r.kind==='phone' ? t('Number') : r.kind==='link' ? t('Web address') : r.kind==='app' ? t('Where to get it (the app’s page)') : r.kind==='social' ? t('The page’s address (Facebook, Instagram, YouTube, TikTok, Telegram…) — hidden until it is filled in') : r.kind==='guide' ? t('Which guide') : t('Text'))+'</label><input type="text" data-resf="'+i+'|value" value="'+esc(r.value||'')+'" maxlength="500" placeholder="'+esc(r.kind==='link' || r.kind==='app' || r.kind==='social' ? 'https://…' : r.kind==='phone' ? '117' : '')+'">'+
       '<label class="f">'+esc(t('Short note'))+'</label><input type="text" data-resf="'+i+'|note" value="'+esc(r.note||'')+'" maxlength="300">'+
       '<div class="schedRowBtns"><button class="linkbtn inline" data-resup="'+i+'">↑</button><button class="linkbtn inline" data-resdown="'+i+'">↓</button><button class="linkbtn inline danger" data-resdel="'+i+'">'+esc(t('Remove'))+'</button></div></div>';
   }).join('')+'<button class="btn ghost small" id="resAdd">＋ '+esc(t('Add one'))+'</button></div>';

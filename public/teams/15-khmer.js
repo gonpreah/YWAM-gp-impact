@@ -170,7 +170,8 @@ function khHomeTopHtml_(){
   return h+khAreaHtml_();
 }
 function khmerHtml_(){
-  var gr=khGrammar_(), tst=S.kh.area==='test', back = tst ? (S.kh.lt || S.kh.team ? khTitle_() : t('My Home')) : gr ? (S.kh.gb ? t('Back') : S.kh.gl ? khTitle_() : t('My Home')) : S.kh.mode ? t('Back') : S.kh.cat ? t('Lists') : S.kh.level!=null ? khTitle_() : t('My Home');
+  var home=S.teamApp ? t('Back') : t('My Home');
+  var gr=khGrammar_(), tst=S.kh.area==='test', back = tst ? (S.kh.lt || S.kh.team ? khTitle_() : home) : gr ? (S.kh.gb ? t('Back') : S.kh.gl ? khTitle_() : home) : S.kh.mode ? t('Back') : S.kh.cat ? t('Lists') : S.kh.level!=null ? khTitle_() : home;
   var h='<button class="linkbtn" id="khBack" style="text-align:left;text-decoration:none;padding-left:0">← '+esc(back)+'</button>';
   if(typeof GP_KHMER_VOCAB==='undefined'){ if(!S.khLoading && !S.khError) setTimeout(khLoad_, 0); return h+'<h2>'+esc(khTitle_())+'</h2><div class="card"><p class="sub" style="margin:0">'+esc(S.khError ? t('The words could not load. Check your connection and try again.') : t('Loading…'))+'</p></div>'; }
   if(gr){
@@ -301,7 +302,7 @@ function khFinish_(){
 function bindKhmer_(){
   if(S.view!=='khmer') return;
   var K=S.kh, on=function(id, fn){ var el=document.getElementById(id); if(el) el.onclick=fn; return el; };
-  on('khBack', function(){ gpTap(); if(K.area==='test' && (K.lt || K.team)){ K.lt=null; K.team=null; } else if(khGrammar_() && K.gb){ K.gb=null; } else if(khGrammar_() && K.gl){ K.gl=null; } else if(K.mode){ K.mode=null; } else if(K.cat){ K.cat=null; } else if(K.level!=null){ K.level=null; } else { S.view='week'; } render(); window.scrollTo(0,0); });
+  on('khBack', function(){ gpTap(); if(K.area==='test' && (K.lt || K.team)){ K.lt=null; K.team=null; } else if(khGrammar_() && K.gb){ K.gb=null; } else if(khGrammar_() && K.gl){ K.gl=null; } else if(K.mode){ K.mode=null; } else if(K.cat){ K.cat=null; } else if(K.level!=null){ K.level=null; } else { S.view = S.teamApp ? (S.khFrom==='tres' ? 'tres' : 'week') : 'week'; } render(); window.scrollTo(0,0); });
   bindKhGrammar_(); bindKhTest_();
   document.querySelectorAll('[data-khlearn]').forEach(function(b){ b.onclick=function(){ gpTap(); K.front = b.getAttribute('data-khlearn')==='en' ? 'km' : 'en'; lsSet('gp-kh-front', K.front); K.lt=null; render(); }; });
   document.querySelectorAll('[data-khsay]').forEach(function(b){ b.onclick=function(e){ e.stopPropagation(); gpTap(); var v=b.getAttribute('data-khsay'); khSpeak_(v.slice(3), v.slice(0,2)==='km'); }; });
@@ -528,7 +529,7 @@ function khScriptWord_(lang, lv){ var w=(lang==='en' ? KH_SCRIPT_LV_EN : KH_SCRI
 function khTestLang_(){ return khLearningEn_() ? 'en' : 'km'; }
 function khLevelMeta_(id){ return KH_LEVELS.filter(function(x){ return x[0]===id; })[0] || KH_LEVELS[0]; }
 function khLangMine_(){ if(S.me && S.me.langLevel) S.khLang=S.me.langLevel; return S.khLang || { latest:{}, history:{ km:[], en:[] } }; }
-function khCanSeeLevels_(){ var m=S.me; return !!(m && !S.guest && !S.student && (m.seeLangLevels || m.isAdmin || m.hr || m.dept===BL_DEPT)); }
+function khCanSeeLevels_(){ var m=S.me; return !!(m && !S.guest && !S.student && !S.teamApp && (m.seeLangLevels || m.isAdmin || m.hr || m.dept===BL_DEPT)); }
 function khFirstAlt_(s){ return String(s||'').split(' / ')[0].replace(/\s*\(.*\)$/, '').trim(); }
 /* a Khmer answer as the page shows it: its reading on top, the script under */
 function khAnsHtml_(km, tl){ return (tl && !S.kh.noTl ? '<span class="khTl khTlTop">'+esc(tl)+'</span>' : '')+'<span class="khKm">'+esc(km)+'</span>'; }
@@ -629,7 +630,7 @@ function khTestNext_(T){
 function khTestFinish_(){
   var T=S.kh.lt; T.step='done'; T.result=khTestScore_(T); T.next=khTestNext_(T);
   khAddXp_(20, null); khSound_('win'); khShower_(3);
-  if(S.guest || S.student || !S.auth || !S.auth.user){ T.saved='local'; render(); window.scrollTo(0,0); return; }
+  if(S.guest || S.student || S.teamApp || !S.auth || !S.auth.user){ T.saved='local'; render(); window.scrollTo(0,0); return; }
   T.saved='saving'; render(); window.scrollTo(0,0);
   run('saveLangLevel',[S.auth.user,S.auth.pin,T.lang,T.result],function(d){
     if(S.kh.lt!==T) return;
@@ -658,7 +659,7 @@ function khTestHomeHtml_(){
   h+='<div class="card"><b>'+esc(gpT('The {lang} level test',{lang:name}))+'</b><ul class="khTestList">'+
     '<li>🗣️ '+esc(t('What you can say'))+'</li><li>📚 '+esc(t('Words — 15, from easy to harder'))+'</li><li>🧱 '+esc(t('Sentences — 8'))+'</li><li>🔤 '+esc(lang==='km' ? t('Reading the script — optional, at the end') : t('Reading English letters and words — optional, at the end'))+'</li></ul>'+
     '<p class="hint" style="margin:0 0 10px">'+esc(t('About 10 minutes. If you don\'t know, tap "I don\'t know yet" rather than guess, so the level is true.'))+'</p>'+
-    (S.guest || S.student ? '' : '<p class="hint khTestShare">🔒 '+esc(t('Your level is shared with your campus leadership, HR and admins, so they can plan language help. Nobody else sees it.'))+'</p>')+
+    (S.guest || S.student || S.teamApp ? '' : '<p class="hint khTestShare">🔒 '+esc(t('Your level is shared with your campus leadership, HR and admins, so they can plan language help. Nobody else sees it.'))+'</p>')+
     '<button class="btn" id="khTestGo">'+esc(last ? t('Take the test again') : t('Start the test'))+'</button></div>';
   if(hist.length>1) h+='<div class="card"><b>'+esc(t('Over time'))+'</b>'+hist.slice().reverse().map(function(x){ var m=khLevelMeta_(x.level); return '<div class="khTestHist"><span>'+esc(khDate_(x.at))+'</span><span>'+m[1]+' '+esc(t(m[2]))+'</span></div>'; }).join('')+'</div>';
   if(khCanSeeLevels_()) h+='<button class="btn ghost" id="khTestTeam">👥 '+esc(t('See everyone\'s levels'))+'</button>';

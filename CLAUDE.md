@@ -1043,7 +1043,19 @@ Hospitality's booking follows it as before.
   staff have ticked Arrived and the week has started. Log out (`#teamOut`) drops `gp-team`.
 - **Outreach Teams' people see each team's numbers**: the Teams Database card shows them week by week (`teamWeeksStaffHtml_`,
   `details.tWeeksStaff`).
-- tests/test-team-app.mjs (server and pages). Khmer §193. sw.js SHELL v50.
+- **Learn Khmer and our socials** (Dec 2026, Uriah: "adding in the learning Khmer language, resources and QR codes to our socials,
+  telegram"): Our team and Resources have **🇰🇭 Learn Khmer** (`[data-tkhmer]` → `khOpen_()`, `S.view='khmer'` in `TEAM_VIEWS`,
+  Resources marked; ← Back returns where it came from, `S.khFrom`) — progress on the phone, the level test kept there too
+  (`S.teamApp` in 15-khmer.js: never `saveLangLevel`, no "shared with leadership" line). Resources leads with **📲 Stay
+  connected** (`teamSocHtml_`, `#tSoc`, `[data-tsoc]`): each `social` resource with a QR code, Open and Copy; a tap on a code
+  makes it big to hold up (`teamQrSheetHtml_`, `#tQrSheet`, `#tQrClose`). Our team has a card to it (`#teamSocGo`) once any is set.
+- **`social` resources** (api.js `RESOURCE_KINDS`): a portal admin pastes the page's address in Portal ☰ → Resources (kind "Social
+  media or Telegram"); `cleanResources_` keeps only a real https address (http becomes https, anything else empties it).
+  Shipped empty — `r_facebook`, `r_instagram`, `r_youtube`, `r_tiktok`, `r_telegram` — and hidden everywhere until filled. The
+  portal's own Resources shows them too (`#resSoc`, `.resSoc[data-ressoc]`). **`public/socials.js`** (both pages): `gpSocKind(url)`
+  (the platform from the address), `gpQrLoad(cb)` / `gpQrSvg(text, label)` — **`public/vendor/qrcode.js`** (qrcode-generator
+  1.4.4, MIT, loaded the first time a code is wanted; drawn on the phone, nothing sent anywhere).
+- tests/test-team-app.mjs (server and pages), test-portal-page.mjs. Khmer §193, §197. sw.js SHELL v51.
 
 ## A school as a group, with one link into the app (Dec 2026, Andrew)
 "What we do for teams portal and the impact app, I want to do the same for the DTS and other training schools … for each school
