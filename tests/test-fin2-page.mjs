@@ -134,6 +134,23 @@ ok('a negative allocation saves', await page.evaluate(() => !S.inAlErr && ALLOC[
 await page.click('#pubDay'); if (await page.$('#pubDay.warn')) await page.click('#pubDay');
 await page.evaluate(() => { S.tab = 'dash'; S.dashMode = 'approved'; render(); });
 ok('the approved report warns how much is over budget', /\$250\.00 over budget/.test(await page.$eval('#alOver', e => e.innerText).catch(() => '')));
+/* the bulk import: changing one line's category changes only that line, then asks (7 Dec 2026) */
+const bkSetup = () => page.evaluate(() => { const t = EXP_TYPES[0], f0 = fundList_()[0].k;
+  S.tab = 'input'; S.bulk = { file: 'x.csv', rows: [0, 1, 2, 3].map(i => ({ date: '2026-12-0' + (i + 1), amt: 10 + i, desc: 'Line ' + i, kind: 'exp', type: t, fund: f0, cls: i < 3 ? 'Office' : 'Kitchen', bank: 'acct|aba', ok: true })) };
+  S.bulkEdit = 0; S.bulkEditKey = bulkGroupKey_(S.bulk.rows[0]); S.bulkSame = null; (S.foldOpen = S.foldOpen || {}).bulk = true; render();
+  return fundList_().map(f => f.k).filter(k => k !== f0)[0]; });
+const bkFunds = () => page.evaluate(() => S.bulk.rows.map(r => r.fund));
+let bkTo = await bkSetup(); await page.selectOption('[data-bulkf="0|fund"]', bkTo);
+let bf = await bkFunds(); ok('a new category moves only that line', bf[0] === bkTo && bf.slice(1).every(f => f !== bkTo), JSON.stringify(bf));
+await page.click('[data-bulkdone="0"]');
+ok('Done asks: the group, the class, pick some, or just this one', !!(await page.$('#bulkSameAll')) && !!(await page.$('#bulkSameCls')) && !!(await page.$('#bulkSamePickOn')) && !!(await page.$('#bulkSameNo')));
+await page.click('#bulkSameNo'); bf = await bkFunds(); ok('Just this one leaves the others', bf.slice(1).every(f => f !== bkTo));
+bkTo = await bkSetup(); await page.selectOption('[data-bulkf="0|fund"]', bkTo); await page.click('[data-bulkdone="0"]');
+await page.click('#bulkSamePickOn'); await page.check('[data-bulksamepick="2"]'); await page.click('#bulkSamePicked');
+bf = await bkFunds(); ok('Pick which ones changes only the ticked', bf[2] === bkTo && bf[1] !== bkTo && bf[3] !== bkTo, JSON.stringify(bf));
+bkTo = await bkSetup(); await page.selectOption('[data-bulkf="0|fund"]', bkTo); await page.click('[data-bulkdone="0"]'); await page.click('#bulkSameCls');
+bf = await bkFunds(); ok('the class button changes that class only', bf[1] === bkTo && bf[2] === bkTo && bf[3] !== bkTo, JSON.stringify(bf));
+await page.evaluate(() => { S.bulk = null; S.bulkEdit = null; S.bulkSame = null; render(); });
 await ctx.close();
 
 /* 5. leadership: read-only */

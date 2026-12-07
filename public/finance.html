@@ -508,6 +508,11 @@ button.tick.done{ background:var(--good); }
 .bulkPreSeg{ margin:4px 0 0; background:var(--surface); border:1px solid var(--line); }
 .bulkPreSeg button.on{ background:var(--accent); color:var(--accentInk); }
 .bulkSame{ margin:10px 0 0; padding:10px 12px; border-radius:10px; background:var(--accentSoft); color:var(--ink); font-size:14px; }
+.bulkSameBtns{ display:flex; flex-direction:column; gap:6px; margin-top:8px; }
+.bulkSamePick{ margin-top:8px; }
+.bulkSamePick ul{ list-style:none; margin:4px 0 8px; padding:0; max-height:260px; overflow:auto; }
+.bulkSamePick li label{ display:flex; gap:8px; align-items:flex-start; padding:6px 0; border-top:1px solid var(--line); font-size:13px; }
+.bulkSamePick input{ margin-top:2px; flex:none; }
 .bulkShow{ margin:6px 0 2px; display:flex; flex-wrap:wrap; }
 .bulkShow button{ flex:1 1 auto; font-size:12.5px; }
 .bulkMix{ margin:6px 0 2px; display:flex; flex-wrap:wrap; gap:6px; align-items:center; }
@@ -2260,11 +2265,29 @@ var BULK_SAME_F={ kind:'what it is', type:'the kind', fund:'the category', bank:
 var BULK_SAME_ORDER=['kind','type','fund','adir','bank','from','to'];
 /* the other lines still in the group this one was in, that some change would change */
 function bulkSameOthers_(B){ var me=S.bulk.rows[B.i]; return S.bulk.rows.filter(function(o, oi){ return oi!==B.i && bulkGroupKey_(o)===B.k && Object.keys(B.ch).some(function(f){ return o[f]!==B.ch[f]; }); }); }
+/* lines from QuickBooks with the same class as this one that could take the category picked for it */
+function bulkClsKey_(r){ return String((r&&r.cls)||'').toLowerCase().trim(); }
+function bulkFundAble_(o){ return o.kind==='exp' || o.kind==='admin' || (o.kind==='inc' && (o.journal || (o.type && !(INC_RULES[o.type]||[]).length))); }
+function bulkSameClass_(B){ var me=S.bulk.rows[B.i], ck=bulkClsKey_(me); if(!B.ch.fund || !ck) return [];
+  return S.bulk.rows.filter(function(o, oi){ return oi!==B.i && bulkClsKey_(o)===ck && bulkFundAble_(o) && o.fund!==B.ch.fund; }); }
+/* everything the question could reach: the rest of the group, and the rest of the class */
+function bulkSamePool_(B){ var g=bulkSameOthers_(B), c=bulkSameClass_(B); return S.bulk.rows.filter(function(o){ return g.indexOf(o)>=0 || c.indexOf(o)>=0; }); }
+function bulkSameApply_(B, list, fundOnly){ list.forEach(function(o){ BULK_SAME_ORDER.forEach(function(f){ if(fundOnly && f!=='fund') return; if(B.ch[f] && o[f]!==B.ch[f]) bulkSet_(o, f, B.ch[f]); }); }); }
 function bulkSameShown_(f, v){ if(f==='adir') return v==='add'?'adds to it':'takes from it'; return f==='fund'||f==='from'||f==='to' ? (isAcct_(v)?ACCT_KEYS[v]:isTool_(v)?TOOL_LABEL[v]:fundNm_(v)) : f==='bank' ? bankLabel_(v) : f==='kind' ? BULK_KIND[v] : v; }
-function bulkSameHtml_(i){ var B=S.bulkSame; if(!B || B.i!==i || !B.ask) return ''; var n=bulkSameOthers_(B).length;
+function bulkSameHtml_(i){ var B=S.bulkSame; if(!B || B.i!==i || !B.ask) return ''; var g=bulkSameOthers_(B), c=bulkSameClass_(B), pool=bulkSamePool_(B), me=S.bulk.rows[i];
   var what=BULK_SAME_ORDER.filter(function(f){ return B.ch[f]; }).map(function(f){ return esc(BULK_SAME_F[f])+': <b>'+esc(bulkSameShown_(f, B.ch[f]))+'</b>'; }).join(' · ');
-  return '<div class="bulkSame" id="bulkSame">Do the same for the other <b>'+n+'</b> line'+(n>1?'s':'')+' in “'+esc(bulkGroupName_(B.k))+'”? — '+what+
-    '<div class="inBtns" style="margin-top:6px"><button class="btn" id="bulkSameAll">Yes — all '+n+'</button><button class="linkAdd" id="bulkSameNo">Just this one</button></div></div>'; }
+  var sameSet=c.length===g.length && c.every(function(o){ return g.indexOf(o)>=0; });
+  var h='<div class="bulkSame" id="bulkSame">Change other lines too? — '+what+'<div class="dsub">Only this line has changed so far.</div>'+
+    '<div class="bulkSameBtns">'+
+    (g.length ? '<button class="btn" id="bulkSameAll">All '+g.length+' other'+(g.length>1?'s':'')+' in “'+esc(bulkGroupName_(B.k))+'”</button>' : '')+
+    (c.length && !sameSet ? '<button class="btn ghost" id="bulkSameCls">All '+c.length+' other'+(c.length>1?'s':'')+' with the class “'+esc(me.cls)+'”</button>' : '')+
+    (pool.length>1 ? '<button class="btn ghost" id="bulkSamePickOn" aria-expanded="'+!!B.pick+'">Pick which ones…</button>' : '')+
+    '<button class="btn ghost" id="bulkSameNo">Just this one</button></div>';
+  if(B.pick){ var nPick=pool.filter(function(o){ return B.pick[S.bulk.rows.indexOf(o)]; }).length;
+    h+='<div class="bulkSamePick" id="bulkSamePick"><div class="dsub">Tick the lines to change the same way:</div><ul>'+pool.map(function(o){ var oi=S.bulk.rows.indexOf(o);
+      return '<li><label><input type="checkbox" data-bulksamepick="'+oi+'"'+(B.pick[oi]?' checked':'')+'><span>'+date(o.date)+' · <b>'+money(o.amt,true)+'</b> · '+esc(o.desc||'—')+(o.cls?' <span class="dsub" style="display:inline">· '+esc(o.cls)+'</span>':'')+'</span></label></li>'; }).join('')+'</ul>'+
+      '<button class="btn" id="bulkSamePicked"'+(nPick?'':' disabled')+'>Change the '+nPick+' ticked</button></div>'; }
+  return h+'</div>'; }
 /* close the line: it moves to its group now */
 function bulkClose_(){ var dr=S.bulk && S.bulk.rows[S.bulkEdit]; S.bulkEdit=null; S.bulkEditKey=null; S.bulkSame=null; if(dr && !bulkNeeds_(dr).length) dr.ok=true; }
 function bulkSummary_(r){
@@ -3410,12 +3433,11 @@ document.addEventListener('change', function(e){
   if(e.target.id==='bulkPreOn'){ (S.bulkPre=S.bulkPre||{ day:reportDays_()[0], liq:'no', alloc:'leave', fix:'fix', gapTo:'' }).on=e.target.checked; render(); return; }
   if(e.target.id==='bulkGapTo' && S.bulkPre){ S.bulkPre.gapTo=e.target.value; render(); return; }
   if(e.target.id==='bulkPreDay'){ S.bulkPre.day=e.target.value; render(); return; }
+  if(e.target.dataset && e.target.dataset.bulksamepick!=null && S.bulkSame && S.bulkSame.pick){ S.bulkSame.pick[+e.target.dataset.bulksamepick]=e.target.checked; render(); return; }
   if(e.target.dataset && e.target.dataset.bulkok!=null){ S.bulk.rows[+e.target.dataset.bulkok].ok=e.target.checked; render(); return; }
   if(e.target.dataset && e.target.dataset.bulkf){ var bf=e.target.dataset.bulkf.split('|'), br=S.bulk.rows[+bf[0]], v=e.target.value, gk0=bulkGroupKey_(br);
     bulkSet_(br, bf[1], v);
-    if(bf[1]==='fund' && v && br.cls){ var ck=br.cls.toLowerCase().trim(); EXP_MAP['class:'+ck]={ f:v }; var nn=0;   /* remembered for next time, and the rest of this class follows */
-      S.bulk.rows.forEach(function(o){ if(o!==br && o.cls && o.cls.toLowerCase().trim()===ck && (o.kind==='exp' || (o.kind==='inc' && o.type && !(INC_RULES[o.type]||[]).length)) && (!o.fund || o.hint)){ o.fund=v; o.hint='same class as a line you set'; o.ok=false; nn++; } });
-      if(nn) toast(nn+' more line'+(nn>1?'s':'')+' of the class “'+br.cls+'” now '+(nn>1?'go':'goes')+' to '+fundNm_(v)); }
+    /* 7 Dec 2026: changing one line's category no longer moves every line of its class — Done asks: all, the class, some, or just this one */
     /* the same change for the rest of the group the line was in (26 Nov 2026: "change one and be given an option to do it for all") */
     if(BULK_SAME_F[bf[1]]){ var SBm=S.bulkSame && S.bulkSame.i===+bf[0] ? S.bulkSame : (S.bulkSame={ i:+bf[0], k:S.bulkEditKey||gk0, ch:{}, ask:false });
       if(bf[1]==='kind') SBm.ch={}; if(bf[1]==='type' && br.kind==='inc') delete SBm.ch.fund;
@@ -3539,8 +3561,14 @@ document.addEventListener('click', function(e){
   if(e.target.id==='bulkAskNo'){ S.bulk=null; S.bulkEdit=null; S.bulkEditKey=null; S.bulkSame=null; S.bulkJOut=null; render(); toast('Import stopped — nothing was added'); return; }
   if(e.target.id==='bulkCancel'){ S.bulk=null; S.bulkEdit=null; S.bulkEditKey=null; S.bulkSame=null; S.bulkJOut=null; render(); return; }
   if(e.target.id==='bulkSameAll' && S.bulkSame && S.bulk){ var SB=S.bulkSame, list2=bulkSameOthers_(SB);
-    list2.forEach(function(o){ BULK_SAME_ORDER.forEach(function(f){ if(SB.ch[f] && o[f]!==SB.ch[f]) bulkSet_(o, f, SB.ch[f]); }); });
+    bulkSameApply_(SB, list2);
     bulkClose_(); render(); toast(list2.length+' more line'+(list2.length>1?'s':'')+' changed'); return; }
+  if(e.target.id==='bulkSameCls' && S.bulkSame && S.bulk){ var SBc=S.bulkSame, mc=S.bulk.rows[SBc.i], lc=bulkSameClass_(SBc);
+    bulkSameApply_(SBc, lc, true); if(mc && bulkClsKey_(mc)) EXP_MAP['class:'+bulkClsKey_(mc)]={ f:SBc.ch.fund };   /* the whole class: remembered for next time */
+    bulkClose_(); render(); toast(lc.length+' more line'+(lc.length>1?'s':'')+' with the class “'+(mc&&mc.cls)+'” now '+(lc.length>1?'go':'goes')+' to '+fundNm_(SBc.ch.fund)); return; }
+  if(e.target.id==='bulkSamePickOn' && S.bulkSame){ S.bulkSame.pick = S.bulkSame.pick ? null : {}; render(); return; }
+  if(e.target.id==='bulkSamePicked' && S.bulkSame && S.bulkSame.pick && S.bulk){ var SBp=S.bulkSame, lp=bulkSamePool_(SBp).filter(function(o){ return SBp.pick[S.bulk.rows.indexOf(o)]; });
+    bulkSameApply_(SBp, lp); bulkClose_(); render(); toast(lp.length+' more line'+(lp.length>1?'s':'')+' changed'); return; }
   if(e.target.id==='bulkSameNo'){ bulkClose_(); render(); return; }
   var bmx=e.target.closest && e.target.closest('[data-bulkmix]'); if(bmx && S.bulk){ var mp=bmx.dataset.bulkmix.split('|'), mr=S.bulk.rows[+mp[0]]; if(mr){ bulkPutFund_(mr, mp.slice(1).join('|'), 'picked from the mix'); mr.ok=false; if(!bulkNeeds_(mr).length) mr.ok=true; } render(); return; }
   var bgp=e.target.closest && e.target.closest('[data-bulkgrppl]'); if(bgp && S.bulk){ var gk2=bgp.dataset.bulkgrppl, ab2=S.bulk.rows.filter(function(o){ return bulkGroupKey_(o)===gk2 && bulkPlAble_(o); }), on2=!ab2.every(function(o){ return o.pl; });
@@ -3557,7 +3585,7 @@ document.addEventListener('click', function(e){
   if(e.target.id==='bulkJBack' && S.bulk){ S.bulk.rows=S.bulk.rows.concat(S.bulkJOut||[]); S.bulkJOut=null; S.bulkEdit=null; render(); return; }
   var be=e.target.closest && e.target.closest('[data-bulkedit]'); if(be){ S.bulkEdit=+be.dataset.bulkedit; S.bulkEditKey=bulkGroupKey_(S.bulk.rows[S.bulkEdit]); S.bulkSame=null; render(); return; }
   var bd=e.target.closest && e.target.closest('[data-bulkdone]'); if(bd){ var SBd=S.bulkSame;
-    if(SBd && SBd.i===+bd.dataset.bulkdone && !SBd.ask && Object.keys(SBd.ch).length && bulkSameOthers_(SBd).length){ SBd.ask=true; render(); return; }
+    if(SBd && SBd.i===+bd.dataset.bulkdone && !SBd.ask && Object.keys(SBd.ch).length && bulkSamePool_(SBd).length){ SBd.ask=true; render(); return; }
     bulkClose_(); render(); return; }
   var bx=e.target.closest && e.target.closest('[data-bulkdrop]'); if(bx){ S.bulk.rows.splice(+bx.dataset.bulkdrop,1); S.bulkEdit=null; S.bulkEditKey=null; S.bulkSame=null; if(!S.bulk.rows.length) S.bulk=null; render(); return; }
   var dt=e.target.closest && e.target.closest('[data-daytick]'); if(dt){ e.preventDefault(); e.stopPropagation(); var dday=reportDay_(), part=dt.dataset.daytick;

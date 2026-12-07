@@ -633,3 +633,12 @@ A negative allocation means a ministry has spent more than was set aside for it.
 `#alOver` (`alOverHtml_` / `alOverList_`): "⚠️ $X over budget — n allocations are below zero in this approved report.
 Money needs moving to them from another allocation", with each one listed. $X is the sum of every sub-allocation below
 zero. Those rows and group amounts are in the amber colour; a negative group has no width in the bar.
+
+## Bulk import: one line's category changes only that line (7 Dec 2026)
+Picking a category for one line no longer moves every other line with the same QuickBooks class (it used to, silently,
+and remembered it). Only that line changes; on **Done** the question (`bulkSameHtml_`, `#bulkSame`) offers:
+**All n others in “group”** (`#bulkSameAll` — the same kind, every change made to the line), **All m others with the class
+“X”** (`#bulkSameCls` — the category only, and only then is the class remembered for next time in `EXP_MAP['class:x']`),
+**Pick which ones…** (`#bulkSamePickOn` → a ticked list of those lines, `[data-bulksamepick]`, `#bulkSamePicked`) and
+**Just this one** (`#bulkSameNo`). `bulkSamePool_` = the group's other lines ∪ the class's (`bulkSameClass_`). Writing
+"class X is Y" in the description box still sets a whole class, as asked there.
