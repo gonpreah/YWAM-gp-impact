@@ -5523,3 +5523,7 @@ html.iosApp header { background:linear-gradient(var(--chromeBand), var(--chromeB
 .tQrBig { background:white; border-radius:12px; padding:6px; max-width:340px; margin:0 auto; }
 .tQrUrl { font-size:13px; color:var(--muted); overflow-wrap:anywhere; margin:4px 0 12px; }
 .tQrSheet .btn { width:100%; }
+/* who is off base: Admin → Leave and SR Hospitality's Overview (Dec 2026) */
+.leaveBack { margin:2px 12px 8px; }
+.hospAwayRow { padding:5px 0; border-top:1px solid var(--line); }
+.hospAwayRow:first-of-type { border-top:0; }

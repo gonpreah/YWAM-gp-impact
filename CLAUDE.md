@@ -1271,6 +1271,11 @@ quietest bucket named), Requests, Calendar, Bookings, Rooms.
   says which beds came free. The same moment `staffLeftCleanup_` clears their mentees' mentor and takes them off open GP
   Tasks and shared lists.
 - tests/test-hospitality.mjs (server), tests/test-hospitality-page.mjs. Khmer: docs/khmer-needed.md §129.
+- **Staff away** (Dec 2026, Andrew: "showing that for the hospitality team and the upcoming ones"): `getHospitality` carries `away`
+  (`hospAway_`: approved or noted leave of the campus's active staff, today to `HOSP_AWAY_DAYS` 60 ahead — staffId, name, from, to,
+  type; never the reason or the cover). The Overview ends with **🧳 Staff away** (`hospAwayHtml_`, `#hospAway`, `[data-hospaway]`): off
+  base now with the day they are back, then coming up, each with the bed they hold if any (`hospBedOf_`, a booking with their
+  `staffId`) — beds that may be free.
 - **A school is a group, like a team** (Nov 2026, Andrew: "treating the schools as a team … the hospitality team also knows …
   there is a DTS group that they need to book"): `schoolGroups_(campus)` — each DTS school with dates (`dtsDb`) and its
   students accepted or here (m / f from the application, each with the day they arrive — `dts.arrive`, set on the student's
@@ -2849,7 +2854,7 @@ Decline via `adminDecideTrip` (admins may decide pending or `noted` requests, ne
 already decided), away or coming up, days used per person against `PTO_ANNUAL_CAP`, the
 national holidays (dated ones edited and saved with `adminSaveHolidays`), earlier
 requests folded), `kpis`, `broadcast`, `merge`, and
-`person` (`S.adminPersonId`). Every page has one back link, `#adminBack[data-adminback]`
+`person` (`S.adminPersonId`). **Leave shows who is off base** (Dec 2026, Andrew: "show who is currently not on base on leave … and the upcoming ones"): after Waiting for a yes, **🧳 Off base now** (`#adminLeaveAway`: approved or noted leave covering today, whatever year it began, soonest back first, each with "Back on base {date}") and **📅 Coming up** (`#adminLeaveSoon`, "In n days") — noted leave (no mentor) counts, since they go. Every page has one back link, `#adminBack[data-adminback]`
 — `week` (My Home), `home`, or — on a person page — the Admin page they opened it from (`S.adminPersonFrom`: App use, Mentors, Loose ends…, else Accounts). **Accounts** is a campus chip row (opens on the
 admin's own campus), the search (`#adminSearch`, kept in `S.adminSearch` so it survives a
 rebuild, filter re-applied in `bind()`), and a list of tappable rows

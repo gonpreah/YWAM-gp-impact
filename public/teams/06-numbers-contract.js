@@ -1865,7 +1865,25 @@ function hospAttnHtml_(H){
       (come.length ? '<div class="hospWeekPart">'+esc(t('Arriving'))+'</div>'+come.map(function(k){ return line(k, k.from, '🛬'); }).join('') : '')+
       (go.length ? '<div class="hospWeekPart">'+esc(t('Leaving'))+'</div>'+go.map(function(k){ return line(k, k.to, '🛫'); }).join('') : '')+'</div>';
   }
-  return h;
+  return h+hospAwayHtml_(H);
+}
+/* staff off base now and in the next 60 days (getHospitality's `away`: names, dates, the kind — never the reason), each with
+   the bed they hold, if any: beds that may be free, and who comes back when */
+function hospBedOf_(H, staffId){
+  var k=(H.bookings||[]).filter(function(b){ return b.staffId===staffId && (b.bedIds||[]).length; })[0]; if(!k) return '';
+  var out=''; (H.rooms||[]).forEach(function(r){ (r.beds||[]).forEach(function(b){ if(!out && b.id===k.bedIds[0]) out=r.name+(b.label ? ' · '+b.label : ''); }); });
+  return out;
+}
+function hospAwayHtml_(H){
+  var A=H.away||[], today=todayStr();
+  if(!A.length) return '<div class="card slim hospAway" id="hospAway"><b>🧳 '+esc(t('Staff away'))+'</b><p class="sub" style="margin:4px 0 0">'+esc(t('No staff are away in the next two months.'))+'</p></div>';
+  var now=A.filter(function(a){ return a.from<=today; }), soon=A.filter(function(a){ return a.from>today; });
+  var line=function(a){ var bed=hospBedOf_(H, a.staffId), d=new Date(a.to+'T00:00:00Z'); d.setUTCDate(d.getUTCDate()+1);
+    return '<div class="hospAwayRow" data-hospaway="'+esc(a.staffId)+'"><b>'+esc(a.name)+'</b> <span class="rowSub">· '+esc(whosAwayLabel_(a))+'</span>'+
+      '<div class="rowSub">'+esc(a.from<=today ? gpT('Back {date}',{date:hospDate_(d.toISOString().slice(0,10))}) : hospDate_(a.from)+' → '+hospDate_(a.to))+(bed ? ' · 🛏 '+esc(bed) : '')+'</div></div>'; };
+  return '<div class="card slim hospAway" id="hospAway"><b>🧳 '+esc(t('Staff away'))+'</b>'+
+    '<div class="hospWeekPart">'+esc(t('Off base now'))+' · '+now.length+'</div>'+(now.length ? now.map(line).join('') : '<p class="sub" style="margin:2px 0">'+esc(t('Everyone is on base.'))+'</p>')+
+    (soon.length ? '<div class="hospWeekPart">'+esc(t('Coming up'))+' · '+soon.length+'</div>'+soon.map(line).join('') : '')+'</div>';
 }
 /* a change SR Hospitality is told of (api.js hospNote_): a team's new dates, someone who left */
 function hospRangeOf_(r){ return r ? hospDate_(r.from)+' → '+hospDate_(r.to) : ''; }
