@@ -9072,7 +9072,7 @@ Shown in an empty field with ▾, where a person is picked (who owns a card, who
 
 - Choose someone → ជ្រើសរើសនរណាម្នាក់
 
-## 212. Local outreach: the campus's outreach calendar (teams/44-localout.js, Dec 2026)
+## 213. Local outreach: the campus's outreach calendar (teams/44-localout.js, Dec 2026)
 Evangelism plans outreaches into the city (parks, schools, English corners, game nights, churches); staff sign up, and a visiting team or a school is put on a day.
 
 | English | Draft Khmer | Note |
@@ -9120,7 +9120,7 @@ Evangelism plans outreaches into the city (parks, schools, English corners, game
 | Home visits | ការសួរសុខទុក្ខតាមផ្ទះ | |
 | Parks, schools, English corners, game nights: who is going | សួនច្បារ សាលារៀន ជ្រុងភាសាអង់គ្លេស យប់លេងល្បែង៖ នរណានឹងទៅ | |
 
-## 213. Local outreach: the numbers every ministry shares (teams/44-localout.js, Dec 2026)
+## 214. Local outreach: the numbers every ministry shares (teams/44-localout.js, Dec 2026)
 After an outreach, its six numbers (people reached, heard the gospel, salvations, prayed for, invited to Community Night, to follow up); a ministry logs an outreach of its own; the Numbers tab adds them up.
 
 | English | Draft Khmer | Note |
@@ -9150,7 +9150,7 @@ After an outreach, its six numbers (people reached, heard the gospel, salvations
 | Invited to Community Night | បានអញ្ជើញមកយប់សហគមន៍ | |
 | To follow up | ត្រូវតាមដាន | |
 
-## 210. Connect Claude (teams/08-team-profile.js, Dec 2026)
+## 211. Connect Claude (teams/08-team-profile.js, Dec 2026)
 Profile & settings: a personal key that lets Claude work in the app for the person, with their rights.
 
 | English | Draft Khmer | Note |
@@ -9166,7 +9166,7 @@ Profile & settings: a personal key that lets Claude work in the app for the pers
 | Make a new key? The old one stops working. | បង្កើតកូនសោថ្មី? កូនសោចាស់នឹងឈប់ដំណើរការ។ | |
 | Turn off Connect Claude? Claude stops being able to work in the app for you straight away. | បិទការភ្ជាប់ Claude? Claude នឹងឈប់អាចធ្វើការក្នុងកម្មវិធីជំនួសអ្នកភ្លាមៗ។ | |
 
-## 211. The coach on Jobs & your plan (teams/45-coach.js, Dec 2026)
+## 212. The coach on Jobs & your plan (teams/45-coach.js, Dec 2026)
 A chat with a coach (Claude, on the base's key) about the year ahead; it puts a plan together for the person to check and hand in.
 
 | English | Draft Khmer | Note |
@@ -9194,7 +9194,7 @@ A chat with a coach (Claude, on the base's key) about the year ahead; it puts a 
 | Something went wrong — try again. | មានបញ្ហាអ្វីមួយ — សូមព្យាយាមម្តងទៀត។ | |
 | Type a message first. | សូមវាយសារជាមុនសិន។ | |
 
-## 214. Community Night invites (teams/46-cninvite.js, Dec 2026)
+## 215. Community Night invites (teams/46-cninvite.js, Dec 2026)
 Staff say who they invited to which Community Night and whether they came; the door team ticks them off and counts new guests.
 
 | English | Draft Khmer | Note |
@@ -9241,3 +9241,20 @@ Staff say who they invited to which Community Night and whether they came; the d
 | Thank you for inviting them! | អរគុណដែលបានអញ្ជើញពួកគេ! | |
 | Delete this invite? | លុបការអញ្ជើញនេះ? | |
 | Who invited whom, and who came — at the door | នរណាអញ្ជើញនរណា ហើយនរណាបានមក — នៅមាត់ទ្វារ | |
+
+## 210. The portal: team accounts, and everyone onto Google (portal.html, Dec 2026)
+
+Portal ☰ → Accounts (portal admins): finding a team's people and setting a password for someone who can't use Google. Then the step every applicant signed in with a password or PIN sees first: connect a Google account. "Continue with Google" is the button's own words — keep them the same as the button.
+
+- Search name, team, username, email, phone → ស្វែងរកឈ្មោះ ក្រុម ឈ្មោះអ្នកប្រើ អ៊ីមែល ទូរស័ព្ទ
+- {role} of {team} → {role} នៃ {team}
+- Open their team’s application → បើកពាក្យស្នើសុំរបស់ក្រុមពួកគេ
+- Set a password (leave empty to keep signing in with Google only) → កំណត់ពាក្យសម្ងាត់ (ទុកទទេ ដើម្បីបន្តចូលដោយ Google តែប៉ុណ្ណោះ)
+- For someone who can’t get into their Google account: with a password they sign in with this email and the password instead. Give it to them yourself. → សម្រាប់អ្នកដែលមិនអាចចូលគណនី Google របស់ខ្លួនបាន៖ ពេលមានពាក្យសម្ងាត់ ពួកគេចូលដោយអ៊ីមែលនេះ និងពាក្យសម្ងាត់ជំនួសវិញ។ សូមប្រគល់វាឲ្យពួកគេដោយផ្ទាល់។
+- Hi {name}! We’re moving everyone to Google sign-in: one tap, nothing to remember, and no one else can get into your account. Connect the Google account you use, and from then on tap Continue with Google. → សួស្តី {name}! យើងកំពុងប្តូរអ្នកទាំងអស់គ្នាឲ្យចូលដោយ Google៖ ចុចតែម្តង មិនចាំបាច់ចាំអ្វីទេ ហើយគ្មាននរណាម្នាក់ផ្សេងអាចចូលគណនីរបស់អ្នកបានទេ។ សូមភ្ជាប់គណនី Google ដែលអ្នកប្រើ ហើយចាប់ពីពេលនោះ សូមចុច បន្តជាមួយ Google។
+- Google didn’t open or didn’t work. Allow pop-ups for this site and try again, or open the portal in Safari or Chrome. You can also carry on with your password for today. → Google មិនបានបើក ឬមិនដំណើរការ។ សូមអនុញ្ញាតផ្ទាំងលោតឡើង (pop-up) សម្រាប់គេហទំព័រនេះ ហើយសាកម្តងទៀត ឬបើកវិបផតថលក្នុង Safari ឬ Chrome។ អ្នកក៏អាចបន្តប្រើពាក្យសម្ងាត់របស់អ្នកសម្រាប់ថ្ងៃនេះដែរ។
+- Continue for now → បន្តសិន
+- Your password still works as well, until you no longer need it. → ពាក្យសម្ងាត់របស់អ្នកនៅតែប្រើបានដែរ រហូតដល់អ្នកលែងត្រូវការវា។
+- Done — from now on tap Continue with Google to sign in. → រួចរាល់ — ចាប់ពីពេលនេះ សូមចុច បន្តជាមួយ Google ដើម្បីចូល។
+- That Google account belongs to another account here — choose the Google account that is yours. → គណនី Google នោះជារបស់គណនីមួយផ្សេងទៀតនៅទីនេះ — សូមជ្រើសរើសគណនី Google ដែលជារបស់អ្នក។
+

@@ -14510,7 +14510,7 @@ async function portalLoginGoogle(idToken) {
   if (!g) return { ok: false, err: 'google' };
   const rows = await getStaff_();
   // a staff member's Google account (linked in the GP app, else their email), then an applicant's
-  const rec = rows.find(function (r) { return r && !isApplicant_(r) && r.google && r.google.sub && r.google.sub === g.sub; }) ||
+  const rec = rows.find(function (r) { return r && r.google && r.google.sub && r.google.sub === g.sub; }) ||
     rows.find(function (r) { return r.email === g.email || r.username === g.email; });
   if (!rec) return { ok: false, err: 'new', email: g.email, name: g.name };
   /* staff with the portal sign in with Google here too (Nov 2026, Andrew: "for those accessing the portal,
@@ -15588,19 +15588,31 @@ async function portalRegister(payload) {
    not in Admin → Accounts (they are not staff), so this is their one place.
    Editing keeps the candidate record in step (name, contact); a new PIN is
    set here when someone is locked out; delete is portalDeleteApplicant. */
-function portalAccountOut_(s, cand) {
+/* team: a team's leader, or someone who joined from the team's app link (teamMember) — their team's name, so portal admins can
+   find and help them (Dec 2026, Andrew: "I can't access the teams in the accounts … reset password etc for them"). A member has
+   no application of their own: teamCandId opens the team's, and candidateId stays empty so Delete can never take the team's. */
+/* how an applicant signs in, as the portal's Accounts says it: someone who joined from a team's app link signs in with Google —
+   their PIN is a random one nobody knows, made only so the record has one */
+function portalAuthKind_(s) { return s.secretHash ? 'password' : (s.teamMember && s.google && s.google.sub ? 'google' : authKindOf_(s)); }
+function portalAccountOut_(s, cand, team) {
   return { id: s.id, username: s.username, name: s.name, email: s.email || '', phone: s.phone || '', messenger: s.messenger || '', country: s.country || '',
-    campus: s.campus || '', type: s.applicant ? s.applicant.type : '', school: s.applicant ? s.applicant.school : '',
-    candidateId: (s.applicant && s.applicant.candidateId) || (cand && cand.id) || '', stage: cand ? cand.stage : '', status: cand ? portalStatus_(cand) : 'none',
-    authKind: authKindOf_(s), created: s.created || '', updated: s.updated || '' };
+    campus: s.campus || (team && team.campus) || '', type: s.applicant ? s.applicant.type : (team ? 'team' : ''), school: s.applicant ? s.applicant.school : '',
+    candidateId: (s.applicant && s.applicant.candidateId) || (cand && cand.id) || '', stage: cand ? cand.stage : (team ? team.stage : ''), status: cand ? portalStatus_(cand) : 'none',
+    team: team ? { name: team.name, role: team.role, candId: team.candId } : null,
+    authKind: portalAuthKind_(s), created: s.created || '', updated: s.updated || '' };
+}
+function portalAccountTeam_(s, cand, byId) {
+  if (s.teamMember && s.teamMember.candId) { const c = byId[s.teamMember.candId]; return c ? { name: teamName_(c), role: s.teamMember.key === 'leader' ? 'leader' : 'member', candId: c.id, campus: c.campus || '', stage: c.stage || '' } : null; }
+  if (cand && cand.type === 'team') return { name: teamName_(cand), role: 'leader', candId: cand.id, campus: cand.campus || '', stage: cand.stage || '' };
+  return null;
 }
 async function portalListAccounts(username, pin) {
   const me = await verifyStaff_(username, pin);
   if (!me) return { ok: false };
   if (!isPortalAdmin_(me)) return { ok: false, err: 'not_authorized' };
   const rows = await getStaff_(), cands = await getCandidates_();
-  const byStaff = {}; cands.forEach(function (c) { if (c && c.staffId) byStaff[c.staffId] = c; });
-  return { ok: true, accounts: rows.filter(isApplicant_).map(function (s) { return portalAccountOut_(s, byStaff[s.id] || null); }) };
+  const byStaff = {}, byId = {}; cands.forEach(function (c) { if (c && c.staffId) byStaff[c.staffId] = c; if (c && c.id) byId[c.id] = c; });
+  return { ok: true, accounts: rows.filter(isApplicant_).map(function (s) { const c = byStaff[s.id] || null; return portalAccountOut_(s, c, portalAccountTeam_(s, c, byId)); }) };
 }
 async function portalCreateApplicant(username, pin, payload) {
   const me = await verifyStaff_(username, pin);
@@ -15622,7 +15634,7 @@ async function portalUpdateAccount(username, pin, staffId, payload) {
     const rec = rows[idx];
     if (!isApplicant_(rec)) return { abort: true, ok: false, err: 'not_applicant' };
     if (payload.name !== undefined) { const nm = str_(payload.name, 120); if (!nm) return { abort: true, ok: false, err: 'name_required' }; rec.name = nm; }
-    if (payload.username !== undefined && authKindOf_(rec) !== 'pin') return { abort: true, ok: false, err: 'username_is_email' };
+    if (payload.username !== undefined && portalAuthKind_(rec) !== 'pin') return { abort: true, ok: false, err: 'username_is_email' };
     if (payload.username !== undefined) {
       const u = normUser_(payload.username);
       if (!/^[a-z0-9._-]{2,20}$/.test(u)) return { abort: true, ok: false, err: 'bad_username' };
@@ -15635,7 +15647,7 @@ async function portalUpdateAccount(username, pin, staffId, payload) {
       if (rows.some(function (r) { return r.id !== rec.id && r.email && r.email === email; })) return { abort: true, ok: false, err: 'email_taken' };
       if (rows.some(function (r) { return r.id !== rec.id && r.username === email; })) return { abort: true, ok: false, err: 'email_taken' };
       rec.email = email;
-      if (authKindOf_(rec) !== 'pin') rec.username = email;   // their username IS their email
+      if (portalAuthKind_(rec) !== 'pin') rec.username = email;   // their username IS their email
     }
     if (payload.newPassword !== undefined && payload.newPassword !== '') {
       const pw = String(payload.newPassword);
@@ -15643,12 +15655,17 @@ async function portalUpdateAccount(username, pin, staffId, payload) {
       rec.secretSalt = pinSalt_() + pinSalt_(); rec.secretHash = hashSecret_(pw, rec.secretSalt);
       delete rec.pinHash; delete rec.pinSalt;
       rec.tokens = [];   // a new password signs every phone out (access audit, Nov 2026)
+      /* they sign in with their email and the password, so the email is the username (an account made from a team's link
+         had one of its own, like "mia") — unless another account already has it */
+      if (rec.email && rec.username !== rec.email && !rows.some(function (r) { return r.id !== rec.id && r.username === rec.email; })) rec.username = rec.email;
     }
-    if (payload.phone !== undefined) { const ph = cleanPhone_(payload.phone); if (!ph) return { abort: true, ok: false, err: 'phone_required' }; rec.phone = ph; }
-    if (payload.messenger !== undefined) { if (PORTAL_MESSENGERS.indexOf(payload.messenger) === -1) return { abort: true, ok: false, err: 'messenger_required' }; rec.messenger = payload.messenger; }
-    if (payload.country !== undefined) { const co = cleanCountry_(payload.country); if (!co) return { abort: true, ok: false, err: 'country_required' }; rec.country = co; }
+    /* an empty box keeps what is there — a team member who joined with Google never gave a phone, a messenger or a country,
+       and every save, a new password included, used to be refused for it (Dec 2026) */
+    if (payload.phone !== undefined && String(payload.phone).trim() !== '') { const ph = cleanPhone_(payload.phone); if (!ph) return { abort: true, ok: false, err: 'phone_required' }; rec.phone = ph; }
+    if (payload.messenger !== undefined && payload.messenger) { if (PORTAL_MESSENGERS.indexOf(payload.messenger) === -1) return { abort: true, ok: false, err: 'messenger_required' }; rec.messenger = payload.messenger; }
+    if (payload.country !== undefined && String(payload.country).trim() !== '') { const co = cleanCountry_(payload.country); if (!co) return { abort: true, ok: false, err: 'country_required' }; rec.country = co; }
     if (payload.newPin !== undefined && payload.newPin !== '') {
-      if (authKindOf_(rec) !== 'pin') return { abort: true, ok: false, err: 'no_pin_account' };
+      if (portalAuthKind_(rec) !== 'pin') return { abort: true, ok: false, err: 'no_pin_account' };
       if (!/^\d{4}$/.test(String(payload.newPin))) return { abort: true, ok: false, err: 'bad_pin' };
       rec.pinSalt = pinSalt_(); rec.pinHash = hashPin_(payload.newPin, rec.pinSalt);
       rec.tokens = [];   // a new PIN signs every phone out (access audit, Nov 2026)
@@ -15667,11 +15684,37 @@ async function portalUpdateAccount(username, pin, staffId, payload) {
     await writeJSON('candidates', cands);
   }
   await clearLoginThrottle_(changed.username);
-  return { ok: true, account: portalAccountOut_(changed, cand) };
+  const byId = {}; cands.forEach(function (c) { if (c && c.id) byId[c.id] = c; });
+  return { ok: true, account: portalAccountOut_(changed, cand && !changed.teamMember ? cand : null, portalAccountTeam_(changed, cand && !changed.teamMember ? cand : null, byId)) };
 }
 function portalMeOut_(s) {
   return { id: s.id, name: s.name, username: s.username, email: s.email || '', phone: s.phone || '', messenger: s.messenger || '', country: s.country || '',
-    campus: s.campus || '', type: s.applicant ? s.applicant.type : '', school: s.applicant ? s.applicant.school : '', authKind: authKindOf_(s) };
+    campus: s.campus || '', type: s.applicant ? s.applicant.type : '', school: s.applicant ? s.applicant.school : '', authKind: authKindOf_(s),
+    google: !!(s.google && s.google.sub) };
+}
+/* Everyone onto Google (Dec 2026, Andrew: "for all of the people that made accounts, can we push them to sign in using Google?").
+   Signed in with their password or PIN, an applicant connects a Google account to THIS account: from then on Continue with Google
+   finds it by that Google account (portalLoginGoogle looks the Google id up first), whatever its Gmail. One Google account, one
+   account: refused when it is another account's, or a staff member's, or another account's email. The password stays — proved
+   by signing in with it, and an admin may have set it for someone who can't get into Google. */
+async function portalLinkGoogle(username, pin, token) {
+  const s = await verifyStaff_(username, pin, true);
+  if (!s) return { ok: false, err: 'auth' };
+  if (!isApplicant_(s)) return { ok: false, err: 'not_applicant' };
+  const gg = await verifyGoogleToken_(token);
+  if (!gg) return { ok: false, err: 'google' };
+  const out = await mutateStaff_(function (all) {
+    if (all.some(function (r) { return r.id !== s.id && r.google && r.google.sub === gg.sub; })) return { abort: true, ok: false, err: 'google_taken' };
+    if (all.some(function (r) { return r.id !== s.id && (r.email === gg.email || r.username === gg.email); })) return { abort: true, ok: false, err: 'google_taken' };
+    const r = all.find(function (x) { return x.id === s.id; });
+    if (!r) return { abort: true, ok: false };
+    if (!r.email) r.email = gg.email;
+    r.google = { sub: gg.sub, lastAt: new Date().toISOString() };
+    r.updated = new Date().toISOString();
+    return { ok: true };
+  });
+  if (!out || !out.ok) return out || { ok: false };
+  return { ok: true, email: gg.email };
 }
 /* One call per page open, same as getMyBoot: who you are, and either your own
    application or — for portal staff — everyone's. A bad PIN is 'auth' so the
@@ -22392,6 +22435,7 @@ const HANDLERS = {
   portalGpAdd: function (a) { return portalGpAdd(a[0], a[1], a[2], a[3]); },
   staffLoginGoogle: function (a) { return staffLoginGoogle(a[0]); },
   staffLinkGoogle: function (a) { return staffLinkGoogle(a[0], a[1], a[2]); },
+  portalLinkGoogle: function (a) { return portalLinkGoogle(a[0], a[1], a[2]); },
   dtsDeleteLecture: function (a) { return dtsDeleteLecture(a[0], a[1], a[2]); },
   getMyBroadcasts: function (a) { return getMyBroadcasts(a[0], a[1]); },
   sendBroadcast: function (a) { return sendBroadcast(a[0], a[1], a[2]); },

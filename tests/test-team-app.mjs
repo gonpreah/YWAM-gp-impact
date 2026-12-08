@@ -97,6 +97,37 @@ ok('… and no staff handler', !(await call('getMyBoot', [MIA.user, MIA.pin])).o
 r = await call('staffLoginGoogle', ['tok-mia']);
 ok('Continue with Google on the app’s sign-in finds her team', r.err === 'team' && r.user === MIA.user && /^[a-f0-9]{48}$/.test(r.token));
 
+/* the portal's Accounts (Dec 2026, Andrew: "I can't access the teams in the accounts … reset password etc for them") */
+let accs = (await call('portalListAccounts', ['uriah', '1234'])).accounts;
+const accMia = accs.find(x => x.id === mia().id), accLead = accs.find(x => x.username === 'leader@e.com');
+ok('a portal admin’s Accounts says who is on which team: Mia, a member of Grace Church', accMia && accMia.team && accMia.team.name === 'Grace Church' && accMia.team.role === 'member' && accMia.type === 'team' && accMia.team.candId === 'c_team');
+ok('… with no application of her own, so Delete can never take the team’s', accMia.candidateId === '');
+ok('… and the leader marked as the leader', accLead && accLead.team && accLead.team.role === 'leader' && accLead.candidateId === 'c_team');
+r = await call('portalUpdateAccount', ['uriah', '1234', mia().id, { name: 'Mia Member', email: 'mia@gmail.com', phone: '', messenger: '', country: '', newPassword: 'grace-team-2027' }]);
+ok('a password for Mia saves, though she never gave a phone, a messenger or a country', r.ok && r.account.authKind === 'password' && r.account.team && r.account.team.name === 'Grace Church', JSON.stringify(r).slice(0, 160));
+ok('… she signs in with her email and that password: the portal sends her to the team’s app', (await call('portalBoot', ['mia@gmail.com', 'grace-team-2027'])).err === 'team_app' && (await call('teamCall', ['mia@gmail.com', 'grace-team-2027', 'getMyBoot', []])).ok);
+ok('… her Google sign-in still finds her', (await call('staffLoginGoogle', ['tok-mia'])).err === 'team');
+ok('… a phone typed wrong is still refused', (await call('portalUpdateAccount', ['uriah', '1234', mia().id, { phone: '12' }])).err === 'phone_required');
+ok('… and only a portal admin can do it', (await call('portalUpdateAccount', ['ola', '1234', mia().id, { newPassword: 'x-x-x-x-x-x' }])).ok === false);
+r = await call('teamAppJoin', [TOKEN, 'm1', 'tok-mia']);
+MIA.user = r.user; MIA.pin = r.token;   // a new password signed her phones out: back in with Google for the rest
+
+/* everyone onto Google (Dec 2026, Andrew: "for all of the people that made accounts, can we push them to sign in using Google?") */
+mem.staff.push(mk({ id: 'app_pat', name: 'Pat Pin', username: 'pat', email: 'pat@e.com', kind: 'applicant', applicant: { type: 'volunteer', candidateId: 'c_pat' } }),
+  mk({ id: 'app_pia', name: 'Pia Pin', username: 'pia', email: 'pia@e.com', kind: 'applicant', applicant: { type: 'volunteer', candidateId: 'c_pia' } }));
+mem.candidates.push({ id: 'c_pat', type: 'volunteer', campus: 'siemreap', stage: 'applied', name: 'Pat Pin', staffId: 'app_pat', email: 'pat@e.com', portal: { submittedAt: day(-3) } },
+  { id: 'c_pia', type: 'volunteer', campus: 'siemreap', stage: 'applied', name: 'Pia Pin', staffId: 'app_pia', email: 'pia@e.com', portal: { submittedAt: day(-3) } });
+Object.assign(ACCOUNTS, { 'tok-pat': { email: 'patg@gmail.com', sub: 'g-pat' }, 'tok-pia': { email: 'pia.g@gmail.com', sub: 'g-pia' } });
+r = await call('portalBoot', ['pat', '1234']);
+ok('an applicant who signs in with a PIN: the portal knows no Google account is connected', r.ok && r.me.google === false && r.me.authKind === 'pin');
+ok('connecting a Google account that is someone else’s is refused (Mia’s, a staff member’s email)', (await call('portalLinkGoogle', ['pat', '1234', 'tok-mia'])).err === 'google_taken' && (await call('portalLinkGoogle', ['pat', '1234', 'tok-mo'])).err === 'google_taken');
+ok('… a wrong PIN, a staff member, or a bad token connects nothing', (await call('portalLinkGoogle', ['pat', '9999', 'tok-pat'])).ok === false && (await call('portalLinkGoogle', ['cora', '1234', 'tok-pat'])).err === 'not_applicant' && (await call('portalLinkGoogle', ['pat', '1234', 'nope'])).err === 'google');
+r = await call('portalLinkGoogle', ['pat', '1234', 'tok-pat']);
+ok('Pat connects his own Google account (another Gmail than his portal email)', r.ok && mem.staff.find(x => x.id === 'app_pat').google.sub === 'g-pat' && mem.staff.find(x => x.id === 'app_pat').email === 'pat@e.com');
+r = await call('portalLoginGoogle', ['tok-pat']);
+ok('… from then on Continue with Google finds him by that Google account', r.ok && r.user === 'pat' && r.me.id === 'app_pat' && r.me.google === true);
+ok('… and his PIN still works', (await call('portalBoot', ['pat', '1234'])).ok);
+
 /* our socials (Dec 2026): a portal admin pastes the addresses; each is a 'social' resource, https only */
 mem.portalResources = { items: [
   { id: 'r_facebook', kind: 'social', title: 'YWAM GP on Facebook', value: 'facebook.com/ywamgp-test' },
@@ -368,6 +399,29 @@ await page.click('[data-tjkey="s_new"]'); await page.waitForSelector('#tjGoogle'
 await page.waitForFunction(() => window.S && S.student && S.me && S.me.student, null, { timeout: 15000 });
 const ana = mem.staff.find(x => x.email === 'ana@gmail.com');
 ok('… Ana (no portal account yet) picks her name, Continue with Google: an account joined to her application, and the student app', !!ana && ana.applicant.candidateId === 's_new' && mem.candidates.find(c => c.id === 's_new').staffId === ana.id && await page.evaluate(() => S.student === true && localStorage.getItem('gp-student') !== null));
+await ctx.close();
+
+/* the portal asks Pia (PIN, no Google) to connect Google before anything else */
+({ ctx, page } = await open());
+await page.addInitScript(() => { try { localStorage.setItem('gp-portal', JSON.stringify({ user: 'pia', pin: '1234' })); } catch (e) {} window.__gtok = window.__gtok || 'tok-mia'; });
+await page.goto(BASE + '/portal.html', { waitUntil: 'load' });
+await page.waitForSelector('#pgStep', { timeout: 15000 });
+ok('signed in with a PIN, the portal opens on “Sign in with Google from now on”, nothing else', /Sign in with Google from now on/.test(await txt(page, '#pgStep')) && !(await page.$('#applicantNav')) && !(await page.$('#pgSkip')));
+await page.click('#pgConnect');
+await page.waitForSelector('#pgSkip', { timeout: 10000 });
+ok('… a Google account that is someone else’s: refused, and only now “Continue for now”', /another account/.test(await txt(page, '#msg')) && !mem.staff.find(x => x.id === 'app_pia').google);
+await page.evaluate(() => { window.__gtok = 'tok-pia'; });
+await page.click('#pgConnect');
+await page.waitForSelector('#applicantNav', { timeout: 10000 });
+ok('… her own: connected, and her application opens', mem.staff.find(x => x.id === 'app_pia').google.sub === 'g-pia' && !(await page.$('#pgStep')));
+await page.reload({ waitUntil: 'load' }); await page.waitForSelector('#applicantNav', { timeout: 15000 }); await page.waitForTimeout(600);
+ok('… and it doesn’t ask again', !(await page.$('#pgStep')));
+await ctx.close();
+({ ctx, page } = await open());
+await page.addInitScript(() => { try { localStorage.setItem('gp-portal', JSON.stringify({ user: 'pat', pin: '1234' })); localStorage.setItem('gp-portal-ggl-skip', 'x'); } catch (e) {} });
+await page.goto(BASE + '/portal.html', { waitUntil: 'load' });
+await page.waitForSelector('#applicantNav', { timeout: 15000 }); await page.waitForTimeout(600);
+ok('Pat, who already connected Google, isn’t asked', !(await page.$('#pgStep')));
 await ctx.close();
 
 ok('no page errors', errors.length === 0, errors.slice(0, 3).join(' | '));

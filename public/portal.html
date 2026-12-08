@@ -735,7 +735,7 @@ var P = { aview:'status', meet:null, teamEdit:null, menuOpen:false, access:null,
 })();
 /* Is Google sign-in on? (GP_GOOGLE_CLIENT_ID on the server.) Asked once; the
    sign-in redraws when the answer lands. */
-run('portalAuthConfig', [], function(d){ if(d && d.ok){ P.authCfg=d; if(d.google) gsiLoad_(); if(!P.auth && P.view!=='booting' && P.view!=='ref' && P.view!=='sign' && P.view!=='stay') render(); } }, function(){});
+run('portalAuthConfig', [], function(d){ if(d && d.ok){ P.authCfg=d; if(d.google) gsiLoad_(); if((!P.auth && P.view!=='booting' && P.view!=='ref' && P.view!=='sign' && P.view!=='stay') || pgStepWanted_()) render(); } }, function(){});
 /* The portal installs like the staff app: same service worker (network first,
    the last copy when offline), its own manifest. */
 (function(){
@@ -804,10 +804,11 @@ function render(){
      and logo on top and one card underneath; signed in, the bar goes slim. */
   document.body.classList.toggle('gate', v!=='me' && v!=='crm' && v!=='form' && v!=='forms' && v!=='accounts' && v!=='preview' && v!=='resources' && v!=='team' && v!=='access' && v!=='legal' && v!=='visa' && v!=='import');
   var staffView = P.auth && P.boot && P.boot.role!=='applicant' && (v==='crm'||v==='forms'||v==='accounts'||v==='preview'||v==='resources'||v==='team'||v==='access'||v==='legal'||v==='visa'||v==='import');
-  var applicantTabs = P.auth && P.boot && P.boot.role==='applicant' && v==='me';
+  var gstep = v==='me' && pgStepWanted_();
+  var applicantTabs = P.auth && P.boot && P.boot.role==='applicant' && v==='me' && !gstep;
   document.body.classList.toggle('wideStaff', !!(staffView && v==='crm'));   // the list and a record side by side want the room
   try { m.innerHTML = (staffView ? staffNavHtml_(v) : applicantTabs ? applicantNavHtml_() : '') + (v==='booting' ? '<p class="sub" style="text-align:center;padding:40px 0">'+esc(t('Loading…'))+'</p>'
-    : v==='register' ? registerHtml_() : v==='choose' ? chooseHtml_() : v==='me' ? meTabHtml_() : v==='crm' ? crmHtml_() : v==='form' ? formHtml_() : v==='forms' ? formsHtml_() : v==='resources' ? resourcesAdminHtml_() : v==='team' ? teamAdminHtml_() : v==='access' ? accessHtml_() : v==='accounts' ? accountsHtml_() : v==='import' ? importHtml_() : v==='preview' ? previewHtml_()
+    : v==='register' ? registerHtml_() : v==='choose' ? chooseHtml_() : gstep ? pgStepHtml_() : v==='me' ? meTabHtml_() : v==='crm' ? crmHtml_() : v==='form' ? formHtml_() : v==='forms' ? formsHtml_() : v==='resources' ? resourcesAdminHtml_() : v==='team' ? teamAdminHtml_() : v==='access' ? accessHtml_() : v==='accounts' ? accountsHtml_() : v==='import' ? importHtml_() : v==='preview' ? previewHtml_()
     : v==='noaccess' ? noAccessHtml_() : v==='ref' ? refHtml_() : v==='stay' ? stayHtml_() : v==='join' ? joinHtml_() : v==='sign' ? signHtml_() : v==='legal' ? legalAdminHtml_() : v==='visa' ? visaAdminHtml_() : loginHtml_())
     + (P.menuOpen && P.auth && P.boot ? menuDrawerHtml_(v) : '')
     + (P.guideOpen && P.boot && typeof outreachGuideHtml==='function' ? guideOverlayHtml_() : '')
@@ -1387,7 +1388,7 @@ function gsiLoad_(after){
   sc.onload=function(){
     try {
       _gsi.client=google.accounts.oauth2.initTokenClient({ client_id:P.authCfg.google, scope:'openid email profile', callback:onGoogleCred_,
-        error_callback:function(){ P.gBusy=false; render(); } });
+        error_callback:function(){ P.gBusy=false; if(P.gLinking){ P.gLinking=false; P.gLinkFailed=true; } render(); } });
       _gsi.ready=true; _gsi.loading=false;
       if(_gsi.after){ var f=_gsi.after; _gsi.after=null; f(); }
     } catch(e){ _gsi.loading=false; gsiFail_(); }
@@ -1395,7 +1396,7 @@ function gsiLoad_(after){
   sc.onerror=function(){ _gsi.loading=false; gsiFail_(); };
   document.head.appendChild(sc);
 }
-function gsiFail_(){ P.gBusy=false; render(); showMsg(t('Google sign-in could not load — use your email, or try again later.')); }
+function gsiFail_(){ P.gBusy=false; if(P.gLinking){ P.gLinking=false; P.gLinkFailed=true; } render(); showMsg(t('Google sign-in could not load — use your email, or try again later.')); }
 function gsiRender_(){}
 function googleGo_(){
   if(P.gBusy) return;
@@ -1408,6 +1409,7 @@ function onGoogleCred_(resp){
   var tok=resp && (resp.access_token || resp.credential); P.gBusy=false; if(!tok){ render(); return; }
   P.busy=true; render();
   if(P.view==='join'){ joinWithGoogle_(tok); return; }
+  if(P.gLinking){ pgLink_(tok); return; }
   run('portalLoginGoogle', [tok], function(d){
     P.busy=false;
     if(d && d.ok){ P.auth={ user:d.user, pin:d.token }; lsSet('gp-portal', JSON.stringify(P.auth)); P.boot=d; P.answers=(d.application && d.application.answers)||{}; P.gtoken=''; P.view = d.role==='applicant' ? 'me' : 'crm'; if(d.role!=='applicant') openFromLink_(d); render(); return; }
@@ -1436,6 +1438,44 @@ function joinHtml_(){
     '<p class="sub">'+esc(gpT('{campus} made you a profile as a student staying with us. Sign in with Google to see your application and open the GP app — your weekly schedules, goals, habits, mentorship, strengths and the Library.',{campus:campusName_(I.campus)}))+'</p>';
   h+=(P.authCfg && P.authCfg.google) ? googleBtnHtml_() : '<p class="hint">'+esc(t('Loading…'))+'</p>';
   return h+'</div></div>';
+}
+/* ---- everyone onto Google (Dec 2026, Andrew: "for all of the people that made accounts, can we push them to sign in using
+   Google?") ----
+   Signed in with a password or a PIN and no Google account connected, the portal opens on this step before anything else, as the
+   GP app does for staff. Only once Google has failed on this phone does "Continue for now" show (kept for today), so nobody whose
+   phone won't open Google is locked out. */
+function accRole_(a){ return a.team && a.team.role==='leader' ? t('Team leader') : t('Team member'); }
+function pgStepWanted_(){
+  if(!(P.authCfg && P.authCfg.google) || !P.auth || !P.boot || P.boot.role!=='applicant' || !P.boot.me) return false;
+  var me=P.boot.me; if(me.google || (me.authKind!=='password' && me.authKind!=='pin')) return false;
+  return lsGet('gp-portal-ggl-skip')!==new Date().toISOString().slice(0,10);
+}
+function pgStepHtml_(){
+  var me=P.boot.me||{};
+  var h='<div class="center" id="pgStep"><div class="gateTitle"><h2>🔐 '+esc(t('Sign in with Google from now on'))+'</h2></div><div class="card">'+
+    '<p class="sub">'+esc(gpT('Hi {name}! We’re moving everyone to Google sign-in: one tap, nothing to remember, and no one else can get into your account. Connect the Google account you use, and from then on tap Continue with Google.',{name:String(me.name||'').split(' ')[0]}))+'</p>'+
+    googleBtnHtml_().replace('id="googleBtn"','id="pgConnect"').replace(esc(t('Continue with Google')), esc(t('Connect my Google account')));
+  if(P.gLinkFailed) h+='<p class="hint" id="pgHelp" style="margin:12px 0 0">'+esc(t('Google didn’t open or didn’t work. Allow pop-ups for this site and try again, or open the portal in Safari or Chrome. You can also carry on with your password for today.'))+'</p>'+
+    '<button type="button" class="linkbtn inline" id="pgSkip" style="margin-top:8px">'+esc(t('Continue for now'))+' →</button>';
+  h+='<p class="hint" style="margin:14px 0 0">'+esc(t('Your password still works as well, until you no longer need it.'))+'</p>'+
+    '<button type="button" class="linkbtn inline" id="pgOut" style="margin-top:6px">'+esc(t('Sign out'))+'</button>';
+  return h+'</div></div>';
+}
+function bindPgStep_(){
+  on_('pgConnect', function(){ P.gLinking=true; googleGo_();
+    /* nothing came back from Google: say so and offer the way round */
+    setTimeout(function(){ if(P.gLinking && !P.busy){ P.gLinking=false; P.gLinkFailed=true; P.gBusy=false; render(); } }, 20000); });
+  on_('pgSkip', function(){ lsSet('gp-portal-ggl-skip', new Date().toISOString().slice(0,10)); render(); });
+  on_('pgOut', signOut_);
+}
+function pgLink_(tok){
+  run('portalLinkGoogle', [P.auth.user, P.auth.pin, tok], function(d){
+    P.busy=false; P.gLinking=false;
+    if(d && d.ok){ if(P.boot && P.boot.me) P.boot.me.google=true; showMsg(t('Done — from now on tap Continue with Google to sign in.')); render(); return; }
+    P.gLinkFailed=true;
+    showMsg(d && d.err==='google_taken' ? t('That Google account belongs to another account here — choose the Google account that is yours.') : t('Google sign-in didn’t work — try again.'));
+    render();
+  }, function(){ P.busy=false; P.gLinking=false; P.gLinkFailed=true; render(); });
 }
 function joinWithGoogle_(tok){
   run('portalJoin', [P.join.token, tok], function(d){
@@ -2787,13 +2827,16 @@ function accountsHtml_(){
     '<div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn ghost small" id="toCrm">← '+esc(t('Applications'))+'</button><button class="btn small" id="accAdd">+ '+esc(t('Add account'))+'</button></div></div>';
   if(P.accounts===null){ return h+'<p class="sub" style="padding:30px 0;text-align:center">'+esc(t('Loading…'))+'</p>'; }
   var q=String(P.accQ||'').toLowerCase();
-  var list=P.accounts.filter(function(a){ return !q || [a.name,a.username,a.email,a.phone,a.country].join(' ').toLowerCase().indexOf(q)>-1; });
+  var kind=P.accKind||'', kinds=[['',t('Everyone')],['team',t('Teams')],['student',t('Students')],['staff',t('Staff')],['volunteer',t('Volunteers')]];
+  var list=P.accounts.filter(function(a){ return (!kind || a.type===kind) && (!q || [a.name,a.username,a.email,a.phone,a.country,a.team ? a.team.name : ''].join(' ').toLowerCase().indexOf(q)>-1); });
+  if(kind==='team') list=list.slice().sort(function(x,y){ var a=(x.team&&x.team.name)||'', b=(y.team&&y.team.name)||''; return a.localeCompare(b) || ((x.team&&x.team.role==='leader')?-1:0)-((y.team&&y.team.role==='leader')?-1:0) || String(x.name).localeCompare(String(y.name)); });
   h+='<div class="crm"><div>';
-  h+='<input type="search" id="accQ" placeholder="'+esc(t('Search name, username, email, phone'))+'" value="'+esc(P.accQ||'')+'" style="margin-bottom:10px">';
+  h+='<div class="chips" id="accKinds" style="margin-bottom:8px">'+kinds.map(function(k){ return '<button class="chip'+(kind===k[0]?' on':'')+'" data-acckind="'+k[0]+'">'+esc(k[1])+'</button>'; }).join('')+'</div>';
+  h+='<input type="search" id="accQ" placeholder="'+esc(t('Search name, team, username, email, phone'))+'" value="'+esc(P.accQ||'')+'" style="margin-bottom:10px">';
   h+='<p class="hint" style="margin:0 0 8px">'+esc(gpT('{n} accounts',{n:list.length}))+'</p>';
   h+='<div class="tbl">'+(list.length ? list.map(function(a){
     return '<div class="trow arow'+(P.accSel===a.id?' on':'')+'" data-acc="'+esc(a.id)+'"><div class="who">'+esc(a.name)+'</div>'+
-      '<div class="meta">@'+esc(a.username)+' · '+esc(applyLabel_(a.type, a.school))+' · '+esc(campusName_(a.campus))+(a.country?' · '+esc(a.country):'')+'<br>'+esc(a.email)+(a.phone?' · '+esc(a.phone):'')+'</div>'+
+      '<div class="meta">'+(a.team ? '🧭 <b>'+esc(a.team.name)+'</b> · '+esc(accRole_(a))+'<br>' : '')+'@'+esc(a.username)+' · '+esc(applyLabel_(a.type, a.school))+' · '+esc(campusName_(a.campus))+(a.country?' · '+esc(a.country):'')+'<br>'+esc(a.email)+(a.phone?' · '+esc(a.phone):'')+'</div>'+
       '<span class="stage"><span class="pill '+esc(a.status)+'">'+esc(a.stage ? t(STAGE_LABEL[a.stage]||a.stage) : t('no application'))+'</span></span></div>';
   }).join('') : '<p class="sub" style="padding:18px">'+esc(t('No accounts match.'))+'</p>')+'</div></div><div>';
   if(P.accNew) h+=accountFormHtml_(null);
@@ -2810,7 +2853,9 @@ function accountFormHtml_(a){
       '<label class="f">'+esc(t('Applying for'))+'</label><div class="chips" style="margin-bottom:0">'+APPLY.filter(function(x){ return offeredAt_(x, here); }).map(function(x){ return '<button class="chip'+(pick&&pick.key===x.key?' on':'')+'" data-accpick="'+x.key+'">'+esc(x.label)+'</button>'; }).join('')+'</div>';
   } else {
     h+='<p class="sub" style="margin:2px 0 10px">'+esc(applyLabel_(a.type, a.school))+' · '+esc(campusName_(a.campus))+(a.created?' · '+esc(gpT('since {when}',{when:fmtDate_(a.created)})):'')+'</p>'+
-      (a.candidateId ? '<button class="linkbtn inline" id="accOpenApp">'+esc(t('Open the application'))+' →</button>' : '<p class="hint">'+esc(t('This account has no application record.'))+'</p>');
+      (a.team ? '<p class="hint" id="accTeamLine">🧭 '+esc(gpT('{role} of {team}',{role:accRole_(a), team:a.team.name}))+'</p>' : '')+
+      (a.candidateId ? '<button class="linkbtn inline" id="accOpenApp">'+esc(t('Open the application'))+' →</button>'
+        : a.team ? '<button class="linkbtn inline" id="accOpenTeam">'+esc(t('Open their team’s application'))+' →</button>' : '<p class="hint">'+esc(t('This account has no application record.'))+'</p>');
   }
   var pinAcc = isNew || !a.authKind || a.authKind==='pin';
   h+='<label class="f">'+esc(t('Full name'))+'</label><input type="text" id="acc_name" value="'+esc(f.name||'')+'">'+
@@ -2821,7 +2866,9 @@ function accountFormHtml_(a){
     '<label class="f">'+esc(t('Where can we message you?'))+'</label><div class="seg"><button data-accmsgr="whatsapp" class="'+(f.messenger==='whatsapp'?'on':'')+'">WhatsApp</button><button data-accmsgr="telegram" class="'+(f.messenger==='telegram'?'on':'')+'">Telegram</button></div>'+
     '<label class="f">'+esc(t('Country'))+'</label>'+countryFieldHtml_('acc_country', f.country||'')+
     (pinAcc ? '<label class="f">'+esc(isNew ? t('4-digit PIN') : t('New PIN (leave empty to keep the current one)'))+'</label><input type="text" id="acc_pin" inputmode="numeric" maxlength="4" autocomplete="off" value="'+esc(f.pin||'')+'">'
-      : a.authKind==='google' ? '' : '<label class="f">'+esc(t('New password (leave empty to keep the current one)'))+'</label><input type="text" id="acc_pw" autocomplete="off" value="'+esc(f.pw||'')+'">');
+      : a.authKind==='google' ? '<label class="f">'+esc(t('Set a password (leave empty to keep signing in with Google only)'))+'</label><input type="text" id="acc_pw" autocomplete="off" value="'+esc(f.pw||'')+'">'+
+          '<p class="hint" id="accPwHint">'+esc(t('For someone who can’t get into their Google account: with a password they sign in with this email and the password instead. Give it to them yourself.'))+'</p>'
+      : '<label class="f">'+esc(t('New password (leave empty to keep the current one)'))+'</label><input type="text" id="acc_pw" autocomplete="off" value="'+esc(f.pw||'')+'">');
   h+='<div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:16px;align-items:center"><button class="btn small" id="accSave"'+(P.busy?' disabled':'')+'>'+esc(P.busy ? t('Saving…') : (isNew ? t('Create the account') : t('Save')))+'</button>'+
     (!isNew && a.candidateId ? '<button class="linkbtn inline danger" id="accDelete">'+esc(t('Delete this account'))+'</button>' : '')+'</div></div>';
   return h;
@@ -2852,6 +2899,8 @@ function bindAccounts_(){
   document.querySelectorAll('[data-acccampus]').forEach(function(b){ b.onclick=function(){ readAccForm_(); P.accForm.campus=b.getAttribute('data-acccampus'); var a=applyByKey_(P.accForm.apply); if(a && !offeredAt_(a, P.accForm.campus)) P.accForm.apply=null; render(); }; });
   document.querySelectorAll('[data-accpick]').forEach(function(b){ b.onclick=function(){ readAccForm_(); P.accForm.apply=b.getAttribute('data-accpick'); render(); }; });
   document.querySelectorAll('[data-accmsgr]').forEach(function(b){ b.onclick=function(){ readAccForm_(); P.accForm.messenger=b.getAttribute('data-accmsgr'); render(); }; });
+  document.querySelectorAll('[data-acckind]').forEach(function(b){ b.onclick=function(){ P.accKind=b.getAttribute('data-acckind'); P.accSel=null; P.accNew=false; render(); }; });
+  on_('accOpenTeam', function(){ var a=P.accounts.filter(function(x){ return x.id===P.accSel; })[0]; if(!a || !a.team) return; P.view='crm'; P.sel=a.team.candId; P.what=''; P.campusFilter=''; P.audFilter=''; P.filter=''; render(); });
   on_('accOpenApp', function(){ var a=P.accounts.filter(function(x){ return x.id===P.accSel; })[0]; if(!a) return; P.view='crm'; P.sel=a.candidateId; P.what=''; P.campusFilter=''; P.audFilter=''; P.filter=''; render(); });
   on_('accSave', function(){
     readAccForm_(); var f=P.accForm;
@@ -4611,6 +4660,7 @@ function bindPanelExtras_(){
 /* ---- bindings ---- */
 function on_(id, fn){ var el=document.getElementById(id); if(el) el.onclick=fn; }
 function bind_(){
+  if(document.getElementById('pgStep')){ bindPgStep_(); }
   try { bindTeamAppCard_(); } catch(e){}   // the team in the GP app: its link
   try { bindSignLinkCard_(); } catch(e){}   // the link to sign the legal documents, beside it
   try { bindSchoolGroups_(); } catch(e){}   // a school as a group, with its app link
