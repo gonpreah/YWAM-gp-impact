@@ -557,6 +557,13 @@ body.guideOn { overflow:hidden; }
 .sgGroup { border-top:1px solid var(--border); padding:8px 0; }
 .sgHead { display:flex; flex-direction:column; align-items:flex-start; gap:2px; width:100%; background:none; border:0; padding:0; color:inherit; font:inherit; text-align:left; cursor:pointer; }
 .sgRow { font-size:14px; }
+.dtsPickList{ display:grid; gap:8px; }
+.dtsPickBtn{ display:flex; flex-direction:column; align-items:flex-start; gap:2px; text-align:left; padding:12px 14px; border-radius:12px; border:1.5px solid var(--border2); background:var(--surface2); color:var(--ink); font:inherit; cursor:pointer; }
+.dtsPickBtn span{ font-size:13px; color:var(--muted); }
+.dtsPickBtn.on{ border-color:var(--ink); background:var(--ink); color:var(--bg); }
+.dtsPickBtn.on span{ color:inherit; opacity:.8; }
+.dtsYears{ margin-top:-4px; }
+.dtsPickCard.missing{ border-color:var(--warn); box-shadow:inset 3px 0 0 var(--warn); }
 </style>
 </head>
 <body class="gate">
@@ -2002,7 +2009,7 @@ function meHtml_(){
   if(P.refNext && refOpen) h+='<div class="banner" id="refNext"><b>✅ '+esc(t('Your application is in.'))+'</b><br>'+esc(t('Next: send the reference link to your pastor or leader — it is ready below.'))+
     '<div style="margin-top:8px"><button class="btn small" id="refGo">'+esc(t('Send the link to my leader'))+'</button></div></div>';
   h+='<div class="card hero"><div class="eyebrow">'+esc(t('Your application'))+'</div>'+
-    '<h1 style="font-size:26px">'+esc(me.name)+'</h1><p class="sub" style="margin:2px 0 12px">'+esc(t('Applying for'))+': <b style="color:var(--ink)">'+esc(applyLabel_(app.type, app.school))+'</b>'+(app.campus?' · '+esc(campusName_(app.campus)):'')+'</p>'+
+    '<h1 style="font-size:26px">'+esc(me.name)+'</h1><p class="sub" style="margin:2px 0 12px">'+esc(t('Applying for'))+': <b style="color:var(--ink)">'+esc(applyLabel_(app.type, app.school))+'</b>'+(app.campus?' · '+esc(campusName_(app.campus)):'')+'</p>'+dtsMineHtml_(app)+
     '<span class="pill big '+esc(app.status)+'" id="statusPill">'+esc(t(STATUS_LABEL[app.status]||app.status))+'</span>'+
     '<p class="sub" style="margin:12px 0 0">'+esc(gpT(statusNote_(app), {app:appName, campus:campusName_(app.campus||DEFAULT_CAMPUS)}))+'</p>'+(teamTodo_(app) ? teamTodoHtml_(app) : visaGoHtml_(app))+gpAppBtnHtml_(app)+
     (!app.submittedAt && app.status!=='closed' ? '<div class="banner" id="applyNext" style="margin:12px 0 0"><b>'+esc(t('Next: send in your application'))+'</b><br>'+esc(t('Your account is made, but we only see your application once you submit it.'))+
@@ -2278,6 +2285,8 @@ function crmHtml_(){
   if(P.what===null || (P.what && whatKeys.indexOf(P.what)===-1)) P.what = (scope && whatKeys.length===1) ? whatKeys[0] : '';
   var whatOf=function(c){ return c.type==='student' ? (c.school||'') : c.type; };
   var list=all.filter(function(c){ return (!P.campusFilter || c.campus===P.campusFilter) && (!P.what || whatOf(c)===P.what) && (!P.audFilter || c.audience===P.audFilter); });
+  var dtsTabs=P.what==='dts' ? dtsTabs_(list) : null;
+  if(dtsTabs && P.dtsSch) list=list.filter(function(c){ return P.dtsSch==='_none' ? !c.dtsSchool : c.dtsSchool===P.dtsSch; });
   var live=list.filter(function(c){ return !c.archived; });
   var counts={}; live.forEach(function(c){ counts[c.stage]=(counts[c.stage]||0)+1; });
   var h='<div class="panelHead"><div><h1 style="font-size:28px">'+esc(t('Applications'))+'</h1><p class="sub">'+esc(gpT('{n} open · signed in as {name} ({role})',{n:live.length, name:d.me.name, role:(d.role==='portal-admin' ? t('portal admin') : t('portal staff'))}))+(scope ? ' · '+esc(t('You see'))+': '+esc(seesText_(scope)) : '')+'</p></div>'+
@@ -2293,6 +2302,7 @@ function crmHtml_(){
       return '<button class="whatTab'+(P.what===k?' on':'')+'" data-whatfilter="'+k+'" role="tab">'+esc(k==='team' ? t('Teams') : a.label)+' <span class="n">'+n+'</span></button>'; }).join('')+'</div>';
   h+='<div class="chips" style="margin:-6px 0 12px">'+[['',t('Khmer and international')],['khmer',t('Khmer')],['international',t('International')]].map(function(x){
     return '<button class="chip'+(P.audFilter===x[0]?' on':'')+'" data-audfilter="'+x[0]+'">'+esc(x[1])+'</button>'; }).join('')+'</div>';
+  if(dtsTabs) h+=dtsTabs.html;
   var tileStages = P.what==='team' ? stagesOf_('team').filter(function(s){ return s!=='arrived'; }) : ['new','applied','contacted','interview','accepted','practical'];
   h+='<div class="tiles">'+tileStages.map(function(s){ return [s, t(STAGE_LABEL[s]||s)]; }).map(function(x){
     return '<div class="tile"><div class="tileNum">'+(counts[x[0]]||0)+'</div><div class="tileLbl">'+esc(x[1])+'</div></div>'; }).join('')+'</div>';
@@ -2532,6 +2542,29 @@ function portalConfetti_(){
     setTimeout(function(){ if(wrap.parentNode) wrap.parentNode.removeChild(wrap); }, 3000);
   } catch(e){}
 }
+/* ==================== Which DTS (Dec 2026, Andrew) ====================
+   "Whatever they click, whatever they select, they will be put into that 2027 January DTS group." The schools are the ones
+   GPDTS has set up in its Database that haven't started yet (the server's dtsOpenSchools_ — so the 2028 school appears once
+   it is added). The pick is answers.dtsSchool; one school on offer is picked for them, and they can still see it. */
+function dtsPickList_(){ return (P.boot && Array.isArray(P.boot.dtsSchools)) ? P.boot.dtsSchools : []; }
+function dtsSchoolName_(sc){ var l=String((sc && sc.label)||''); return /dts/i.test(l) ? l : 'DTS · '+l; }
+function dtsDates_(sc){ return sc.from ? fmtDate_(sc.from)+(sc.to ? ' – '+fmtDate_(sc.to) : '') : ''; }
+function dtsPickMissing_(){ var L=dtsPickList_(); return L.length && !L.some(function(x){ return x.id===P.answers.dtsSchool; }) ? ['dtsSchool'] : []; }
+function dtsPickHtml_(){
+  var L=dtsPickList_(); if(!L.length) return '';
+  if(L.length===1 && !P.answers.dtsSchool) P.answers.dtsSchool=L[0].id;
+  var miss=P.formMissing && P.formMissing.indexOf('dtsSchool')>-1;
+  return '<div class="card dtsPickCard'+(miss?' missing':'')+'" id="dtsPick"><h2>🎓 '+esc(t('Which DTS are you applying for?'))+' <span class="req">*</span></h2>'+
+    '<p class="sub">'+esc(t('Pick the school you want to join — this puts you with its students.'))+'</p><div class="dtsPickList">'+
+    L.map(function(sc){ var on=P.answers.dtsSchool===sc.id;
+      return '<button type="button" class="dtsPickBtn'+(on?' on':'')+'" data-dtspick="'+esc(sc.id)+'" aria-pressed="'+(on?'true':'false')+'"><b>'+(on?'✓ ':'')+esc(dtsSchoolName_(sc))+'</b><span>'+esc(dtsDates_(sc))+'</span></button>'; }).join('')+'</div></div>';
+}
+function dtsMineHtml_(app){
+  var L=dtsPickList_(); if(!L.length || app.status==='closed') return '';
+  var pick=(app.answers||{}).dtsSchool, sc=L.filter(function(x){ return x.id===pick; })[0];
+  if(sc) return '<p class="sub" id="dtsMine" style="margin:-6px 0 12px">🎓 <b style="color:var(--ink)">'+esc(dtsSchoolName_(sc))+'</b>'+(sc.from ? ' · '+esc(dtsDates_(sc)) : '')+'</p>';
+  return app.submittedAt ? '<div class="banner" id="dtsChooseBox" style="margin:0 0 12px"><b>🎓 '+esc(t('Which DTS are you applying for?'))+'</b><br><button class="btn small" id="dtsChoose" style="margin-top:8px">'+esc(t('Choose my school'))+'</button></div>' : '';
+}
 function formHtml_(){
   var d=P.boot, app=d.application, form=d.form;
   if(!form){ return '<div class="center"><div class="card"><p class="sub">'+esc(t('Loading…'))+'</p><button class="linkbtn" id="formClose2">'+esc(t('Back to my application'))+'</button></div></div>'; }
@@ -2542,6 +2575,7 @@ function formHtml_(){
   var h='<div class="wide"><div class="gateTitle"><div class="eyebrow">'+esc(lt_(form.title))+'</div>'+
     '<div class="formProgress"><span>'+esc(gpT('Section {i} of {n}',{i:P.formSec+1, n:secs.length}))+'</span><div class="bar"><div style="width:'+Math.round((P.formSec+1)/secs.length*100)+'%"></div></div></div></div>';
   var icon=SECTION_ICON[sec.id]||'';
+  if(P.formSec===0) h+=dtsPickHtml_();
   h+='<div class="card">'+(icon?'<div class="secIcon">'+icon+'</div>':'')+'<h2>'+esc(lt_(sec.title))+'</h2>'+(lt_(sec.help)?'<p class="sub">'+esc(lt_(sec.help))+'</p>':'')+
     qs.map(function(q){ return questionHtml_(q, P.answers[q.id], 'a_', P.formMissing && P.formMissing.indexOf(q.id)>-1); }).join('')+'</div>';
   /* Two modes: filling in (draft autosave, Submit on the last section) and,
@@ -2582,16 +2616,21 @@ function bindForm_(){
   document.querySelectorAll('[data-ans]').forEach(function(el){ el.oninput=el.onchange=function(){ readAnswers_(); P.formMissing=null; saveDraft_(false); if(el.hasAttribute('data-attachq')){ var y=window.scrollY; render(); window.scrollTo(0, y); } }; });
   var close=function(){ readAnswers_(); saveDraft_(true); if(app.submittedAt){ P.answers=JSON.parse(JSON.stringify(app.answers||{})); P.editMine=false; } P.view='me'; render(); };
   on_('formClose', close); on_('formClose2', close);
+  document.querySelectorAll('[data-dtspick]').forEach(function(b){ b.onclick=function(){
+    readAnswers_(); P.answers.dtsSchool=b.getAttribute('data-dtspick');
+    if(P.formMissing) P.formMissing=P.formMissing.filter(function(x){ return x!=='dtsSchool'; });
+    saveDraft_(true); var y=window.scrollY; render(); window.scrollTo(0, y);
+  }; });
   on_('formBack', function(){ readAnswers_(); saveDraft_(true); P.formSec--; P.formMissing=null; render(); window.scrollTo(0,0); });
   on_('formNext', function(){
     readAnswers_();
-    var miss=sectionMissing_(secs[P.formSec], app.audience);
-    if(miss.length){ P.formMissing=miss; render(); showMsg(t('Please answer the questions marked *')); var first=document.querySelector('.qBlock.missing'); if(first) first.scrollIntoView({ behavior:'smooth', block:'center' }); return; }
+    var miss=(P.formSec===0 ? dtsPickMissing_() : []).concat(sectionMissing_(secs[P.formSec], app.audience));
+    if(miss.length){ P.formMissing=miss; render(); showMsg(t('Please answer the questions marked *')); var first=document.querySelector('.dtsPickCard.missing, .qBlock.missing'); if(first) first.scrollIntoView({ behavior:'smooth', block:'center' }); return; }
     saveDraft_(true); P.formSec++; if(secs[P.formSec]) showMsg((SECTION_ICON[secs[P.formSec].id]||'👉')+' '+gpT('Nice — next: {step}',{step:lt_(secs[P.formSec].title)})); P.formMissing=null; render(); window.scrollTo(0,0);
   });
   on_('formSubmit', function(){
     readAnswers_();
-    var miss=sectionMissing_(secs[P.formSec], app.audience);
+    var miss=(P.formSec===0 ? dtsPickMissing_() : []).concat(sectionMissing_(secs[P.formSec], app.audience));
     if(miss.length){ P.formMissing=miss; render(); showMsg(t('Please answer the questions marked *')); return; }
     clearTimeout(draftTimer_); P.busy=true; render();
     var updating=!!app.submittedAt;
@@ -2607,7 +2646,8 @@ function bindForm_(){
         render(); return; }
       if(d && d.err==='missing' && d.missing){
         P.formMissing=d.missing;
-        for(var i=0;i<secs.length;i++){ if(askedIn_(secs[i], app.audience).some(function(q){ return d.missing.indexOf(q.id)>-1; })){ P.formSec=i; break; } }
+        if(d.missing.indexOf('dtsSchool')>-1) P.formSec=0;
+        else for(var i=0;i<secs.length;i++){ if(askedIn_(secs[i], app.audience).some(function(q){ return d.missing.indexOf(q.id)>-1; })){ P.formSec=i; break; } }
         showMsg(t('A few required answers are still missing.')); render(); return;
       }
       showMsg(d && d.err==='submitted' ? t('This application was already submitted.') : t('Could not send — try again.')); render();
@@ -3500,15 +3540,56 @@ function bindTeamAppCard_(){
    them in one 'team' so that you can make links for the school"): on a school's tab, each of its groups — every DTS school
    (DTS · Jan 2027…), DBS, BCS, SMS — with its current applicants, where each stands, who has joined the app, and one link
    (schoolGroups / schoolAppLink). Accepted students open it, tap their name and sign in with Google: the student app. */
+/* The DTS tab by school (Dec 2026, Andrew: "tabs of 2026, 2027 … so that we know we have a January date … they'll be all
+   categorized into that school"): a year, then that year's schools, each with how many applications; the list below is
+   that school's. Each application's school is the server's dtsSchoolOf_ (GPDTS's placement, else what they picked, else
+   the first school after the day they applied). Opens on the school still to finish; All and "No school yet" too. */
+function dtsTodayC_(){ return new Date(Date.now()+7*3600e3).toISOString().slice(0,10); }
+function dtsYearOf_(sc){ return String(sc.year || String(sc.from||'').slice(0,4) || '—'); }
+function dtsTabs_(pool){
+  var m=(P.boot && P.boot.dtsSchools)||{}, L=[], cps=[];
+  Object.keys(m).forEach(function(cp){ if(P.campusFilter && cp!==P.campusFilter) return; if((m[cp]||[]).length) cps.push(cp); (m[cp]||[]).forEach(function(sc){ L.push(Object.assign({ campus:cp }, sc)); }); });
+  if(!L.length) return null;
+  L.sort(function(a,b){ return String(a.from||a.year)<String(b.from||b.year) ? -1 : 1; });
+  var today=dtsTodayC_(), open=pool.filter(function(c){ return !c.archived; });
+  var n=function(id){ return open.filter(function(c){ return id==='_none' ? !c.dtsSchool : c.dtsSchool===id; }).length; };
+  var known=function(id){ return id==='' || id==='_none' || L.some(function(sc){ return sc.id===id; }); };
+  if(P.dtsSch===undefined || !known(P.dtsSch)){ var cur=L.filter(function(sc){ return String(sc.to||sc.from||'')>=today; })[0] || L[L.length-1]; P.dtsSch=cur.id; }
+  var sel=L.filter(function(sc){ return sc.id===P.dtsSch; })[0], selYr=sel ? dtsYearOf_(sel) : '';
+  var years=[]; L.forEach(function(sc){ var y=dtsYearOf_(sc); if(years.indexOf(y)===-1) years.push(y); }); years.reverse();
+  var name=function(sc){ return dtsSchoolName_(sc)+(cps.length>1 ? ' · '+campusShort_(sc.campus) : ''); };
+  var none=n('_none');
+  var h='<div class="dtsTabs" id="dtsTabs"><div class="whatTabs dtsYears" role="tablist">'+
+    '<button class="whatTab'+(P.dtsSch===''?' on':'')+'" data-dtssch="" role="tab">'+esc(t('All'))+' <span class="n">'+open.length+'</span></button>'+
+    years.map(function(y){ var ids=L.filter(function(sc){ return dtsYearOf_(sc)===y; }); var k=ids.reduce(function(a,sc){ return a+n(sc.id); }, 0);
+      return '<button class="whatTab'+(selYr===y?' on':'')+'" data-dtsyr="'+esc(y)+'" role="tab">'+esc(y)+' <span class="n">'+k+'</span></button>'; }).join('')+
+    (none ? '<button class="whatTab'+(P.dtsSch==='_none'?' on':'')+'" data-dtssch="_none" role="tab">'+esc(t('No school yet'))+' <span class="n">'+none+'</span></button>' : '')+'</div>';
+  if(sel) h+='<div class="chips dtsSchools" style="margin:-6px 0 12px">'+L.filter(function(sc){ return dtsYearOf_(sc)===selYr; }).map(function(sc){
+      return '<button class="chip'+(sc.id===P.dtsSch?' on':'')+'" data-dtssch="'+esc(sc.id)+'">🎓 '+esc(name(sc))+' · '+n(sc.id)+'</button>'; }).join('')+'</div>'+
+    '<p class="sub" id="dtsSchoolNow" style="margin:-4px 0 12px">'+esc(dtsDates_(sel))+'</p>';
+  return { html:h+'</div>', schools:L };
+}
+function bindDtsTabs_(){
+  document.querySelectorAll('[data-dtssch]').forEach(function(b){ b.onclick=function(){ P.dtsSch=b.getAttribute('data-dtssch'); P.sel=null; render(); }; });
+  document.querySelectorAll('[data-dtsyr]').forEach(function(b){ b.onclick=function(){
+    var y=b.getAttribute('data-dtsyr'), m=(P.boot && P.boot.dtsSchools)||{}, L=[], today=dtsTodayC_();
+    Object.keys(m).forEach(function(cp){ if(P.campusFilter && cp!==P.campusFilter) return; (m[cp]||[]).forEach(function(sc){ if(dtsYearOf_(sc)===y) L.push(sc); }); });
+    L.sort(function(a,b){ return String(a.from)<String(b.from) ? -1 : 1; });
+    var pick=L.filter(function(sc){ return String(sc.to||sc.from||'')>=today; })[0] || L[0];
+    if(pick){ P.dtsSch=pick.id; P.sel=null; render(); }
+  }; });
+}
 function schoolGroupsHtml_(){
   var k=String(P.what||''); if(['dts','dbs','bcs','sms'].indexOf(k)===-1) return '';
+  var one = k==='dts' && P.dtsSch && P.dtsSch!=='_none' ? 'dts:'+P.dtsSch : '';   // the DTS tab on one school: just its group
   var campus=P.campusFilter || (P.boot && P.boot.me && P.boot.me.campus) || 'siemreap';
   var G=P.sgroups && P.sgroups.campus===campus ? P.sgroups : null;
-  var h='<div class="card" id="sgCard"><h3 style="margin:0 0 4px">🎓 '+esc(t('Schools as groups'))+'</h3>'+
-    '<p class="sub" style="margin:0 0 8px">'+esc(t('Each school with its current applicants, and one link into the YWAM GP app: accepted students open it, tap their name and sign in with Google.'))+'</p>';
-  if(!G) return h+'<button class="btn ghost small" id="sgLoad">'+esc(t('Show the groups'))+'</button></div>';
+  var h='<div class="card" id="sgCard"><h3 style="margin:0 0 4px">'+(one ? '📱 '+esc(t('This school in the YWAM GP app')) : '🎓 '+esc(t('Schools as groups')))+'</h3>'+
+    '<p class="sub" style="margin:0 0 8px">'+esc(one ? t('One link for its students: accepted students open it, tap their name and sign in with Google.') : t('Each school with its current applicants, and one link into the YWAM GP app: accepted students open it, tap their name and sign in with Google.'))+'</p>';
+  if(!G) return h+'<button class="btn ghost small" id="sgLoad">'+esc(one ? t('Show its app link') : t('Show the groups'))+'</button></div>';
   if(G.busy) return h+'<p class="sub">'+esc(t('Loading…'))+'</p></div>';
-  var gs=(G.groups||[]).filter(function(g){ return g.school===k; });
+  var gs=(G.groups||[]).filter(function(g){ return g.school===k && (!one || g.key===one); });
+  if(one && gs.length===1) P.sgOpen=one;
   if(!gs.length) return h+'<p class="sub" style="margin:0" id="sgNone">'+esc(k==='dts' ? t('No DTS schools yet — add one in GPDTS → Database on My Ministry.') : t('No current applicants yet.'))+'</p></div>';
   h+=gs.map(function(g){
     var open=P.sgOpen===g.key, acc=g.members.filter(function(m){ return m.ok; }), joined=g.members.filter(function(m){ return m.joined; });
@@ -4550,6 +4631,7 @@ function bind_(){
   document.querySelectorAll('[data-campus]').forEach(function(b){ b.onclick=function(){ keepReg_(); P.campus=b.getAttribute('data-campus'); var a=applyByKey_(P.apply); if(a && !offeredAt_(a, P.campus)) P.apply=null; render(); }; });
   document.querySelectorAll('[data-campusfilter]').forEach(function(b){ b.onclick=function(){ P.campusFilter=b.getAttribute('data-campusfilter'); P.sel=null; render(); }; });
   document.querySelectorAll('[data-whatfilter]').forEach(function(b){ b.onclick=function(){ P.what=b.getAttribute('data-whatfilter'); P.sel=null; render(); }; });
+  bindDtsTabs_();
   document.querySelectorAll('[data-audfilter]').forEach(function(b){ b.onclick=function(){ P.audFilter=b.getAttribute('data-audfilter'); P.sel=null; render(); }; });
   document.querySelectorAll('[data-pick]').forEach(function(b){ b.onclick=function(){ keepReg_(); P.apply=b.getAttribute('data-pick'); render(); }; });
   document.querySelectorAll('[data-msgr]').forEach(function(b){ b.onclick=function(){ keepReg_(); P.reg.messenger=b.getAttribute('data-msgr'); render(); }; });
@@ -4631,6 +4713,7 @@ function bind_(){
   on_('refGo', goRef);
   document.querySelectorAll('[data-refgo]').forEach(function(b){ b.onclick=goRef; });
   on_('refCopy', function(){ copyText_(P.refLink); });
+  on_('dtsChoose', function(){ P.answers=JSON.parse(JSON.stringify((P.boot.application && P.boot.application.answers)||{})); P.editMine=true; P.view='form'; P.formSec=0; P.formMissing=['dtsSchool']; render(); window.scrollTo(0,0); });
   on_('editAnswersMine', function(){ P.answers=JSON.parse(JSON.stringify((P.boot.application && P.boot.application.answers)||{})); P.editMine=true; P.view='form'; P.formSec=0; P.formMissing=null; render(); window.scrollTo(0,0); });
   on_('navMenu', function(){ P.menuOpen=!P.menuOpen; render(); if(P.menuOpen){ var f=document.querySelector('#staffMenu .menuItem'); if(f) f.focus(); } });
   on_('menuClose', function(){ P.menuOpen=false; render(); var b=document.getElementById('navMenu'); if(b) b.focus(); });
