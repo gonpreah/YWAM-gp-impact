@@ -8752,7 +8752,7 @@ async function localOutSign(username, pin, campus, evId, date, who, on) {
    - an outreach a ministry did on its own: `logs` [{id, date, min 'Dept|Ministry', title, kind, place, people, nums, note, by,
      at}] — by anyone who logs for that ministry (canLogFor_) or runs the calendar (localOutLog).
    An event says which ministry runs it (`min`, Evangelism when not said), so its day counts for that ministry. Nothing is
-   written into `entries`: the numbers are the outreach's own, added up on the page (Local outreach → Numbers). */
+   written into `entries`: the numbers are the outreach's own, added up on the page (Local outreach → Results). */
 const LO_NUMS = ['reached', 'gospel', 'salv', 'pray', 'invited', 'follow'];
 function loNums_(x) {
   const o = {}; x = x && typeof x === 'object' ? x : {};

@@ -1049,7 +1049,7 @@ schools and colleges … English corners … game nights … use our base as a m
   every one for those who run the calendar — `#lolTitle`, `[data-lolkind]`, `#lolDate`, `#lolPeople`, `#lolPlace`, `[data-lolnum]`,
   `#lolNote`; `localOutLog(…, id, rec | null)`: `canLogFor_` that ministry or the calendar's people; at least one number, a day
   that has come; changed or deleted by whoever logged it; `logs` ≤ 1500). An outreach names the ministry that runs it (`min`,
-  `#loMin`; none = Evangelism, `evMin`). **The Numbers tab** (`[data-lotab="nums"]`, `loNumsHtml_`): Month · Quarter · Year
+  `#loMin`; none = Evangelism, `evMin`). **The Results tab** (`[data-lotab="nums"]`, `loNumsHtml_`): Month · Quarter · Year
   (`[data-loper]`, ‹ › `#loPrev` / `#loNext`, calendar months and quarters), the totals (`#loTotals`, `[data-lotot]`), by ministry
   (`#loByMin`) and by kind (`#loByKind`), and every outreach (`#loNumList`, ✏️ on a log I may change). Read by everyone on the
   campus; nothing is written into `entries`, so it never counts twice with a Scorecard.

@@ -51,7 +51,7 @@ function loHtml_(embed){
   if(!d){ if(!S.lo.err) loLoad_();
     return h+'<div class="card"><p class="sub" style="margin:0">'+esc(S.lo.err||t('Loading…'))+'</p>'+(S.lo.err ? '<button class="btn ghost" id="loRetry">'+esc(t('Try again'))+'</button>' : '')+'</div></div>'; }
   h+='<p class="sub">'+esc(t('Where we are going out into the city: parks, schools and colleges, English corners, game nights and local churches. Pick one and go!'))+'</p>';
-  h+='<div class="campusSeg" id="loTabs" style="max-width:none">'+[['cal','📅 '+t('Calendar')],['nums','📊 '+t('Numbers')]].map(function(x){ return '<button class="campusBtn'+(S.lo.tab===x[0]?' on':'')+'" data-lotab="'+x[0]+'">'+esc(x[1])+'</button>'; }).join('')+'</div>';
+  h+='<div class="campusSeg" id="loTabs" style="max-width:none">'+[['cal','📅 '+t('Calendar')],['nums','📊 '+t('Results')]].map(function(x){ return '<button class="campusBtn'+(S.lo.tab===x[0]?' on':'')+'" data-lotab="'+x[0]+'">'+esc(x[1])+'</button>'; }).join('')+'</div>';
   if(S.lo.logForm) return h+loLogFormHtml_(d)+'</div>';
   if(S.lo.tab==='nums') return h+loNumsHtml_(d)+'</div>';
   if(d.canEdit){
