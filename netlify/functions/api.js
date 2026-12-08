@@ -1024,9 +1024,24 @@ function photoOf_(s) { return (s && (s.photoThumb || s.photo)) || ''; }
 function selfStaff_(s, extra) {
   /* setupTodo: a new account still to go through "Set up my profile" (Nov 2026) — their own card only */
   /* onboardTodo: set up, let in, not yet through "Getting set up" and the tour (Dec 2026); birthday: their own card only */
-  return Object.assign(staffCard_(s), { photo: s.photo || '', hasThumb: !!s.photoThumb }, s.setupTodo ? { setupTodo: true } : {},
-    s.onboardTodo ? { onboardTodo: true } : {}, s.birthday ? { birthday: s.birthday } : {}, extra || {});
+  /* fromApp: added to the GP app from their portal application (portalGpAdd) — the steps say what came from it */
+  return Object.assign(staffCard_(s), { photo: s.photo || '', hasThumb: !!s.photoThumb }, setupDue_(s) ? { setupTodo: true } : {},
+    onboardDue_(s) ? { onboardTodo: true } : {}, s.birthday ? { birthday: s.birthday } : {}, s.fromCand ? { fromApp: true } : {}, extra || {});
 }
+/* Someone added to the GP app from their application goes through the steps after sign-up too (Dec 2026, Andrew: "when she
+   logs in, will you then ask her the login questions … or are you drawing already information from the application?"):
+   portalGpAdd now sets setupTodo and onboardTodo, with what the application already says (country, phone, birthday) filled
+   in. People added before that (from GP_ADD_SETUP_FROM) get the same once, worked out here, until they finish
+   (setupDone / onboardDone stamps). */
+const GP_ADD_SETUP_FROM = '2026-12-01';
+function gpAddFresh_(s) {
+  if (!s || !s.fromCand) return false;
+  const h = Array.isArray(s.applicantHistory) ? s.applicantHistory : [];
+  const at = String((h[h.length - 1] && h[h.length - 1].at) || '');
+  return at >= GP_ADD_SETUP_FROM;
+}
+function setupDue_(s) { return !!(s && (s.setupTodo || (gpAddFresh_(s) && !s.setupDone))); }
+function onboardDue_(s) { return !!(s && (s.onboardTodo || (gpAddFresh_(s) && !s.onboardDone))); }
 /* What anyone on the internet gets (teamRoster with no sign-in, getData): no username and no mentor pairing — a public
    username was half of a PIN guess (access audit, Nov 2026). Signed in, staffCard_ puts them back (rosterStaff_,
    selfStaff_, a mentee's card). */
@@ -2039,7 +2054,7 @@ async function updateProfile_(s, payload) {
        leadership team sets quarterly"): campus, department, ministry, title and other ministries are set by an admin
        (adminUpdateStaff) or by the quarter's structure (applyStructure). The person picks them once, as a first guess,
        in the steps after sign-up (setupTodo) or while their account waits for an admin (awaiting). */
-    if (!(rec.setupTodo || rec.awaiting)) { payload = Object.assign({}, payload); delete payload.campus; delete payload.dept; delete payload.ministry; delete payload.cdKind; delete payload.ministries; }
+    if (!(setupDue_(rec) || rec.awaiting)) { payload = Object.assign({}, payload); delete payload.campus; delete payload.dept; delete payload.ministry; delete payload.cdKind; delete payload.ministries; }
     if (payload.name !== undefined) { const nm = String(payload.name || '').replace(/\s+/g, ' ').trim().slice(0, 80); if (nm) rec.name = nm; }
     if (payload.campus !== undefined && CAMPUS_IDS_.indexOf(payload.campus) > -1) rec.campus = payload.campus;   // a real campus or nothing
     /* Moving yourself INTO Campus Leadership waits for an admin (Oct 2026, Uriah) — the
@@ -2064,7 +2079,7 @@ async function updateProfile_(s, payload) {
       if (payload.cdKind !== undefined) rec.cdKind = CD_KINDS.indexOf(payload.cdKind) > -1 ? payload.cdKind : '';
     }
     if (payload.cancelCltRequest) delete rec.cltRequest;
-    if (payload.setupDone) delete rec.setupTodo;   // the steps after sign-up are done (22-setup.js)
+    if (payload.setupDone && setupDue_(rec)) { delete rec.setupTodo; rec.setupDone = new Date().toISOString(); }   // the steps after sign-up are done (22-setup.js)
     if (payload.birthday !== undefined) rec.birthday = cleanBirthday_(payload.birthday);
     if (payload.role !== undefined) rec.role = payload.role;
     if (payload.staffType !== undefined) rec.staffType = cleanStaffType_(payload.staffType);
@@ -8264,11 +8279,11 @@ async function staffJoinCode(username, pin, code) {
 async function onboardDone(username, pin) {
   const s = await verifyStaff_(username, pin);
   if (!s) return { ok: false };
-  if (!s.onboardTodo) return { ok: true };
+  if (!onboardDue_(s)) return { ok: true };
   return mutateStaff_(function (rows) {
     const r = rows.find(function (x) { return x.id === s.id; });
     if (!r) return { abort: true, ok: false };
-    delete r.onboardTodo; r.updated = new Date().toISOString();
+    delete r.onboardTodo; r.onboardDone = r.updated = new Date().toISOString();
     return { ok: true };
   });
 }
@@ -13071,6 +13086,8 @@ function dtsSortSchools_(list) { return list.sort(function (a, b) { const x = dt
 function dtsSchoolOf_(c, schools) {
   const m = dtsMarks_(c);
   if (m.schoolId && schools.some(function (s) { return s.id === m.schoolId; })) return m.schoolId;
+  const pick = dtsPicked_(c);   // the school they chose on their application (Dec 2026)
+  if (pick && schools.some(function (s) { return s.id === pick; })) return pick;
   const day = dtsApplied_(c) || pnpDay_(c.created);
   if (!day) return '';
   const hit = schools.filter(function (s) { return dtsSchoolStart_(s) >= day; })[0];
@@ -13082,6 +13099,30 @@ function dtsSchoolOf_(c, schools) {
    school has set it, and m / f from their application), plus how many are still applying. SR Hospitality lists
    it as a request (hospRequests_), the weekly schedules offer its students in the weeks they are here
    (dutyPeople_). Graduated or closed students are not counted. */
+/* Which DTS an applicant is applying for (Dec 2026, Andrew: "whatever they click, whatever they select, they will be put into
+   that 2027 January DTS group"): answers.dtsSchool on their form, picked from the schools set up in GPDTS → Database that
+   haven't started yet (dtsOpenSchools_ — so in 2026 only January 2027 is offered, and the 2028 school once it is added).
+   GPDTS can still move them (dts.schoolId wins, dtsSchoolOf_). */
+const DTS_PICK_MAX = 4;
+function dtsPicked_(c) {
+  const p = c && c.portal, a = (p && ((p.form && p.form.answers) || p.draft)) || {};
+  return typeof a.dtsSchool === 'string' ? a.dtsSchool : '';
+}
+async function dtsSchoolsAt_(campus) { return dtsSortSchools_(dtsDbOut_(await readJSON('dtsDb:' + campus, DTS_DB_FALLBACK)).schools.slice()); }
+function dtsSchoolOut_(sc) { return { id: sc.id, label: dtsSchoolLabel_(sc), from: sc.from || '', to: sc.to || '', year: String(sc.year || String(sc.from || '').slice(0, 4) || '') }; }
+function dtsOpenSchools_(schools, keep) {
+  const today = pnpToday_();
+  return schools.filter(function (sc) { return sc && sc.id && (sc.id === keep || dtsSchoolStart_(sc) > today); }).slice(0, DTS_PICK_MAX).map(dtsSchoolOut_);
+}
+/* keep their pick on a cleaned answer set: one of the open schools (or the one they already had); with schools open and none
+   picked, submitting asks for it ('dtsSchool' among the missing) */
+async function dtsKeepPick_(cand, raw, out, need) {
+  if (!isDtsCand_(cand)) return [];
+  const open = dtsOpenSchools_(await dtsSchoolsAt_(cand.campus), dtsPicked_(cand));
+  const v = raw && typeof raw === 'object' ? str_(raw.dtsSchool, 60) : '';
+  if (v && open.some(function (x) { return x.id === v; })) out.dtsSchool = v;
+  return need && open.length && !out.dtsSchool ? ['dtsSchool'] : [];
+}
 function dtsSex_(v) { v = String(v || '').toLowerCase(); return /^m|ប្រុស|male/.test(v) && !/female/.test(v) ? 'm' : /^f|ស្រី|female/.test(v) ? 'f' : ''; }
 function dtsSchoolLabel_(sc) { const n = String(sc.name || '').trim(); return /\b(19|20)\d\d\b/.test(n) ? n : (n + ' ' + (sc.year || '')).trim(); }
 async function schoolGroups_(campus, cands) {
@@ -13609,6 +13650,11 @@ async function portalGpAdd(username, pin, candId, opts) {
     if (STAFF_TYPE_IDS.indexOf(opts.staffType) > -1) r.staffType = opts.staffType;
     if (!r.country && c.country) r.country = cleanCountry_(c.country);
     if (!r.phone && c.phone) r.phone = c.phone;
+    // what the application already says (Dec 2026): their birthday and sex; the setup steps ask the rest
+    const ans = (c.portal && ((c.portal.form && c.portal.form.answers) || c.portal.draft)) || {};
+    if (!r.birthday) { const b = cleanBirthday_(ans.dob); if (b) r.birthday = b; }
+    if (!r.sex) { const sx = dtsSex_(ans.gender); if (sx) r.sex = sx === 'm' ? 'male' : 'female'; }
+    r.setupTodo = true; r.onboardTodo = true; delete r.setupDone; delete r.onboardDone;
     r.active = true; r.isAdmin = false; r.fromCand = c.id; r.updated = now;
     kind = authKindOf_(r);
     return { ok: true };
@@ -15137,6 +15183,7 @@ async function portalBoot(username, pin) {
       out.metricOverrides = (await getMetricOverrides_()).filter(function (o) { return o.dept === TEAM_DEPT && o.ministry === TEAM_MIN; });
       out.schedules = await applicantSchedules_(cand, trip);
     } else out.schedules = await applicantSchedules_(cand, null);
+    if (isDtsCand_(cand)) out.dtsSchools = dtsOpenSchools_(await dtsSchoolsAt_(cand.campus), dtsPicked_(cand));
     return out;
   }
   // added to the GP app from their application: the same sign-in opens the GP app now
@@ -15145,13 +15192,22 @@ async function portalBoot(username, pin) {
   const byId = {}; rows.forEach(function (r) { byId[r.id] = r; });
   const tripOf = {};
   (await getTeamTripsRaw_()).forEach(function (t) { if (t && t.candidateId && !t.deleted) tripOf[t.candidateId] = t; });
+  const seen = cands.filter(function (c) { return portalMaySee_(s, c); });
+  /* each DTS application's school, and every campus's DTS schools, for the DTS tab's year and school tabs (Dec 2026) */
+  const dtsSchools = {};
+  for (const cp of Object.keys(PORTAL_CAMPUSES)) {
+    if (!seen.some(function (c) { return isDtsCand_(c, cp); })) continue;
+    dtsSchools[cp] = await dtsSchoolsAt_(cp);
+  }
   return {
     ok: true, role: portalRole_(s), me: portalStaffOut_(s),
-    applicants: cands.filter(function (c) { return portalMaySee_(s, c); }).map(function (c) {
+    applicants: seen.map(function (c) {
       const o = portalCandOut_(c, byId);
       if (c.type === 'team') o.teamTrip = teamTripOut_(tripOf[c.id]);
+      if (isDtsCand_(c) && dtsSchools[c.campus]) o.dtsSchool = dtsSchoolOf_(c, dtsSchools[c.campus]) || '';
       return o;
     }),
+    dtsSchools: Object.keys(dtsSchools).reduce(function (o, cp) { o[cp] = dtsSchools[cp].map(dtsSchoolOut_); return o; }, {}),
     metricOverrides: (await getMetricOverrides_()).filter(function (o) { return o.dept === TEAM_DEPT && o.ministry === TEAM_MIN; }),
     scope: portalTypes_(s),
     gpdts: !!dtsMin_(s.campus) && (dtsTeam_(s) || canLogFor_(s, s.campus, DTS_DEPT, dtsMin_(s.campus))),   // "GPDTS on My Ministry" button
@@ -15349,6 +15405,7 @@ async function portalSaveDraft(username, pin, answers) {
   if (cand.portal.submittedAt) return { ok: false, err: 'submitted' };
   const form = (await getForms_())[formKeyOf_(cand)];
   cand.portal.draft = cleanAnswers_(answers, form, audienceOf_(cand));
+  await dtsKeepPick_(cand, answers, cand.portal.draft, false);
   cand.portal.draftAt = new Date().toISOString();
   await writeJSON('candidates', a.rows);
   if (cand.type === 'team') await syncTeamTrip_(cand, a.s.id);
@@ -15360,8 +15417,9 @@ async function portalSubmit(username, pin, answers) {
   cand.portal = cand.portal || {};
   if (cand.portal.submittedAt) return { ok: false, err: 'submitted' };
   const form = (await getForms_())[formKeyOf_(cand)], audience = audienceOf_(cand);
-  const merged = cleanAnswers_(answers !== undefined && answers !== null ? answers : (cand.portal.draft || {}), form, audience);
-  const missing = missingRequired_(merged, form, audience);
+  const raw = answers !== undefined && answers !== null ? answers : (cand.portal.draft || {});
+  const merged = cleanAnswers_(raw, form, audience);
+  const missing = (await dtsKeepPick_(cand, raw, merged, true)).concat(missingRequired_(merged, form, audience));
   if (missing.length) return { ok: false, err: 'missing', missing: missing };
   const now = new Date().toISOString();
   cand.portal.form = { answers: merged, submittedAt: now, audience: audience, formKey: formKeyOf_(cand) };
@@ -15388,10 +15446,12 @@ async function portalUpdateAnswers(username, pin, answers) {
   if (cand.archived) return { ok: false, err: 'closed' };
   const form = (await getForms_())[formKeyOf_(cand)], audience = audienceOf_(cand);
   const merged = cleanAnswers_(answers && typeof answers === 'object' ? answers : {}, form, audience);
-  const missing = missingRequired_(merged, form, audience);
+  const missing = (await dtsKeepPick_(cand, answers, merged, true)).concat(missingRequired_(merged, form, audience));
   if (missing.length) return { ok: false, err: 'missing', missing: missing };
   const now = new Date().toISOString();
+  const was = dtsPicked_(cand);
   cand.portal.form.answers = merged; cand.portal.form.updatedAt = now;
+  if (merged.dtsSchool && merged.dtsSchool !== was) cand.log = (Array.isArray(cand.log) ? cand.log : []).concat([{ at: now, by: a.s.id, kind: 'note', text: 'Chose another DTS school' }]).slice(-CAND_LOG_MAX);
   cand.log = (Array.isArray(cand.log) ? cand.log : []).concat([{ at: now, by: a.s.id, kind: 'note', text: 'Updated their application answers' }]).slice(-CAND_LOG_MAX);
   cand.updated = now; cand.updatedBy = a.s.id;
   await writeJSON('candidates', a.rows);
@@ -15523,6 +15583,7 @@ async function portalViewAs(username, pin, opts) {
     /* exactly what the team's own portalBoot sends (Dec 2026: "looking at the YWAM Worcester team applicant view and I don't see"
        the weekly schedules — the record's preview sent no schedules, trip or metric list, so it never showed them) */
     const out = { ok: true, preview: 'record', role: 'applicant', me: me, application: portalAppOut_(cand), form: forms[formKeyOf_(cand)], strengths: strengthsOut_(cand, await getStrengths_(cand)) };
+    if (isDtsCand_(cand)) out.dtsSchools = dtsOpenSchools_(await dtsSchoolsAt_(cand.campus), dtsPicked_(cand));
     if (cand.type === 'team') {
       const trip = await linkedTrip_(cand);
       out.application.trip = teamTripOut_(trip);
@@ -15552,7 +15613,8 @@ async function portalViewAs(username, pin, opts) {
   const me = { id: 'preview', name: cand.name, username: 'sample', email: cand.email, phone: cand.phone, messenger: 'whatsapp', country: cand.country, campus: campus, type: type, school: school };
   /* View as applicant shows this week's real schedules, as someone here would see them */
   const schedules = await applicantSchedules_(Object.assign({}, cand, { stage: 'arrived' }), null);
-  return { ok: true, preview: 'sample', role: 'applicant', me: me, application: portalAppOut_(cand), form: forms[formKeyOf_(cand)], strengths: strengthsOut_(cand, { people: {} }), schedules: schedules };
+  return { ok: true, preview: 'sample', role: 'applicant', me: me, application: portalAppOut_(cand), form: forms[formKeyOf_(cand)], strengths: strengthsOut_(cand, { people: {} }), schedules: schedules,
+    dtsSchools: isDtsCand_(cand) ? dtsOpenSchools_(await dtsSchoolsAt_(cand.campus), '') : undefined };
 }
 /* ==================== the leader reference ====================
    International applicants (and every staff / volunteer applicant) send one
@@ -16295,6 +16357,7 @@ async function portalStaffSaveAnswers(username, pin, candidateId, answers) {
   cand.portal = cand.portal || {};
   const form = (await getForms_())[formKeyOf_(cand)];
   const clean = cleanAnswers_(answers, form, audienceOf_(cand));
+  if (dtsPicked_(cand)) clean.dtsSchool = dtsPicked_(cand);   // the school they chose stays theirs (GPDTS moves a student on its Database)
   const now = new Date().toISOString();
   if (cand.portal.submittedAt) { cand.portal.form = Object.assign({}, cand.portal.form || {}, { answers: clean, editedAt: now, editedBy: a.s.id }); }
   else { cand.portal.draft = clean; cand.portal.draftAt = now; }

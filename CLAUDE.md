@@ -1191,7 +1191,7 @@ schedules move into the app (nothing is written to Google).
   (`[data-orfmin]` + `[data-orfsub]`), free or not by that school's own times and places (`orAvail_(…, sub)`, `orBooked_(…, sub)`);
   a visit keeps `sub`, and reads "LTN · LTN School 1" at the school's place (`orExpand_`, `orItemName_`). On the planner a
   school's own times count and two teams at two schools at once don't clash (`orCellIssues_`).
-- tests/test-outreach.mjs (server), tests/test-outreach-ui.mjs (`OR_SHOTS=<folder>` saves pictures). Khmer §175, §199, §200, §202. sw.js SHELL v42.
+- tests/test-outreach.mjs (server), tests/test-outreach-ui.mjs (`OR_SHOTS=<folder>` saves pictures). Khmer §175, §199, §200, §203. sw.js SHELL v42.
 
 ## SR Hospitality — rooms, beds and bookings
 The Hospitality team's booking book (`S.view='hosp'`, `hospHtml` / `bindHosp` in
@@ -1455,6 +1455,33 @@ school's home.
   `portalLoginGoogle` for someone with `fromCand` and no portal access) with **Open the GP app**, which
   carries the same sign-in over (`gp-staff`). The portal's staff header has **🔥 GPDTS on My Ministry**
   (`#toGpdts` → `teams.html?view=gpdts`, shown when `portalBoot.gpdts`).
+- **Added to the GP app → the setup steps, filled in from the application** (Dec 2026, Andrew: "when she logs in, will you then
+  ask her the login questions … or are you drawing already information from the application?"): `portalGpAdd` also sets
+  `setupTodo` and `onboardTodo`, and takes the application's birthday (`dob`) and sex (`gender`) besides its country and phone.
+  So their first sign-in is "Set up my profile" (22-setup.js) with those answers in place — `fromApp` on their own boot card
+  makes its first screen say so (`#suHelloNote`) — then Getting set up and the tour. They pick their ministry there if the
+  inviter didn't (after the steps it is the admin's or the structure's, as for everyone). Someone added from
+  `GP_ADD_SETUP_FROM` (1 Dec 2026) without those flags gets the same once (`gpAddFresh_`: `fromCand`, their last
+  `applicantHistory` on or after it): `setupDue_` / `onboardDue_` stand in for the two flags in `selfStaff_`, `updateProfile_`
+  and `onboardDone`, until `setupDone` / `onboardDone` are stamped. DTS students are not asked: the student app reads their
+  application. tests/test-portal-school.mjs.
+- **Which DTS** (Dec 2026, Andrew: "tabs of 2026, 2027 … so that we know we have a January date … whatever they select, they
+  will be put into that 2027 January DTS group"):
+  - **The applicant picks the school**: the DTS form opens with "Which DTS are you applying for?" (`dtsPickHtml_`, `#dtsPick`,
+    `[data-dtspick]`, portal.html) — the campus's schools from GPDTS → Database that haven't started (`dtsOpenSchools_`, up to
+    `DTS_PICK_MAX` 4, soonest first, plus the one they already have; `portalBoot.dtsSchools`, also in View as applicant). So in
+    2026 only the January 2027 school is offered, and 2028's once GPDTS adds it. One school on offer is picked for them. Kept
+    as `answers.dtsSchool` (not a form question: `dtsKeepPick_` keeps it beside `cleanAnswers_` on draft, submit and update,
+    `portalStaffSaveAnswers` keeps it); with schools open, sending in without one answers `missing` ['dtsSchool']. The dashboard
+    names it (`#dtsMine`); someone who applied before has **Choose my school** (`#dtsChoose`).
+  - **Where a student is** (`dtsSchoolOf_`): GPDTS's placement (`dts.schoolId`), else their pick (`dtsPicked_`), else the
+    first school starting after the day they applied.
+  - **The portal's DTS tab, by year then school** (`dtsTabs_` / `bindDtsTabs_`, `#dtsTabs`): All · a tab a year, newest first
+    (`[data-dtsyr]`) · No school yet (`[data-dtssch="_none"]`), then that year's schools as chips (`[data-dtssch]`, with counts)
+    and the school's dates (`#dtsSchoolNow`); it opens on the school still to finish (`P.dtsSch`). The list, the tiles and the
+    stage chips are that school's. The staff boot carries `dtsSchools` {campus: [{id, label, from, to, year}]} and each DTS
+    application's `dtsSchool`. With a school open, the schools-as-groups card is just its app link ("This school in the YWAM GP
+    app"). tests/test-portal-school.mjs. Khmer §202.
 - **Lecture fees** (Nov 2026, Andrew: "for our finance team and the DTS team to get more clarity and
   collaboration … the lecture phase is a fixed price, different by country A, B and C"): GPDTS → Database →
   💰 Lecture fees (`dtsFeesHtml_`, `[data-dtssec="fees"]`) — the school's total from its students accepted
