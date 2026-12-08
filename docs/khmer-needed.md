@@ -9367,15 +9367,8 @@ A short-term team's page of the four tests (personality, strengths, the fivefold
 - {n} of {total} on the team have shared a result → {n} ក្នុងចំណោម {total} នាក់ក្នុងក្រុម បានចែករំលែកលទ្ធផល
 - Nobody on this team has shared a test result yet. → មិនទាន់មាននរណាម្នាក់ក្នុងក្រុមនេះចែករំលែកលទ្ធផលតេស្តនៅឡើយទេ។
 
-## 213. The team app, tidied (43-teamapp.js, Dec 2026)
-
-On the team's Home, when one week's numbers are still to enter ("{n} weeks to fill in" for more).
-
-- 1 week to fill in → សល់ ១ សប្តាហ៍ត្រូវបំពេញ
-
 ## 218. The team app, tidied (43-teamapp.js, Dec 2026)
 
 On the team's Home, when one week's numbers are still to enter ("{n} weeks to fill in" for more).
 
 - 1 week to fill in → សល់ ១ សប្តាហ៍ត្រូវបំពេញ
-
