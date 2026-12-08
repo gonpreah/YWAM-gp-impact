@@ -9033,3 +9033,29 @@ GP Tasks' microphone records what is said; Gemini writes it down and tidies it (
 | That’s enough recordings for today — type the rest, or use the microphone on your keyboard. | ការថតសម្រាប់ថ្ងៃនេះគ្រប់គ្រាន់ហើយ — សូមវាយផ្នែកដែលនៅសល់ ឬប្រើមីក្រូហ្វូននៅលើក្តារចុចរបស់អ្នក។ | error |
 | The key for writing down your words isn’t working — tell an admin. | កូនសោសម្រាប់សរសេរពាក្យរបស់អ្នកមិនដំណើរការទេ — សូមប្រាប់អ្នកគ្រប់គ្រង។ | error |
 | It’s busy right now — try again in a moment. | ឥឡូវនេះរវល់ — សូមព្យាយាមម្តងទៀតបន្តិចទៀត។ | error |
+
+## 207. A short-term team's GP app: Home like My Home (teams/43-teamapp.js, Dec 2026)
+
+Short labels under the card's widgets and quick apps — about 10 characters of room.
+
+- Our stay → ការស្នាក់នៅរបស់យើង
+- Days to go → ថ្ងៃដែលនៅសល់
+- Socials → បណ្តាញសង្គម
+- Add the outreach to my calendar → បន្ថែមកាលវិភាគផ្សព្វផ្សាយទៅប្រតិទិនរបស់ខ្ញុំ
+- See the whole schedule → មើលកាលវិភាគទាំងមូល
+- Tap to enter your team’s numbers. → ចុចដើម្បីបញ្ចូលលេខរបស់ក្រុមអ្នក។
+
+## 208. Admin → User view → What they can see (teams/43-teamapp.js, Dec 2026)
+
+An admin ticks which parts of the short-term team app and the student app are open. The items are short labels beside a tick box.
+
+- What they can see → អ្វីដែលពួកគេអាចមើលឃើញ
+- Tick what short-term teams and students can open in their app. It changes for everyone of that kind at once. Staff see what their ministry and role allow. → គូសធីកអ្វីដែលក្រុមរយៈពេលខ្លី និងសិស្ស អាចបើកក្នុងកម្មវិធីរបស់ពួកគេ។ វាផ្លាស់ប្តូរសម្រាប់មនុស្សគ្រប់គ្នាប្រភេទនោះក្នុងពេលតែមួយ។ បុគ្គលិកឃើញអ្វីដែលកិច្ចការបម្រើ និងតួនាទីរបស់ពួកគេអនុញ្ញាត។
+- Short-term teams → ក្រុមរយៈពេលខ្លី
+- Outreach schedule → កាលវិភាគផ្សព្វផ្សាយ
+- Stay connected (our socials) → រក្សាទំនាក់ទំនង (បណ្តាញសង្គមរបស់យើង)
+- Bible — the verse of the day and reading plans → ព្រះគម្ពីរ — ខគម្ពីរប្រចាំថ្ងៃ និងផែនការអាន
+- Schedules → កាលវិភាគ
+- Their mentor → អ្នកណែនាំរបស់ពួកគេ
+- About me (personality and strengths) → អំពីខ្ញុំ (បុគ្គលិកលក្ខណៈ និងចំណុចខ្លាំង)
+
