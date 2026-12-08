@@ -341,6 +341,32 @@ target where it was set; the app is not guessing which of the two numbers is wro
   worship" service, the "Worship leader" role, a "worship team") keeps its word. Renaming the key itself would mean moving
   it in every store — don't, unless that is really wanted (see MINISTRY_MOVES for how the layer would do it).
 
+## Siem Reap's outreach push: Community Night and Evangelism in Community Service (Dec 2026, Uriah)
+"We're growing beyond 30 … 47 right now … a new push for starting ministries … move community night and evangelism outside of
+leadership development and into community service … mobilize our outreach teams to be doing and carrying a lot of the evangelism
+and local outreach … the DTS … and all the schools helping … use our base as a ministry hub." **Siem Reap only** (Poipet keeps them
+in Leadership Development).
+- **taxonomy.js**: for siemreap, Evangelism and Community Night sit in Community Service right after Outreach Teams;
+  `MINISTRY_MOVED_AT` / `deptOfMinistry(campus, ministry, dflt)` say where they live; `CORE_METRICS` has both keys.
+- **api.js, a move for one campus** (`MINISTRY_MOVES_AT`): `normDept_(dept, ministry, campus)` / `normKey_(key, parts, campus)` /
+  `normKeyAt_` apply it wherever the campus is known — every row that carries one (`normRow_` reads `r.campus`: entries, kpiDaily,
+  okrs, metricOverrides, staff `dept`/`leads`/`ministries`/`adminSet`/`gpWas`), numbersPeople keys, rocks (`rocksFix_`), GP Tasks
+  lists (`gptListsMoved_`), structure plans (`planMoved_`: place, leads, also), the outreach directory, list and visits
+  (`orDoc_(d, campus)`), quarterly-report stories, the year's plan picks (`jpRowsMoved_`), and wins (`movedKeysAt_` reads the old
+  key too). Nothing in the store is rewritten. **A call site that names a dept + ministry must pass the campus** or the old Siem
+  Reap name passes through unmoved. The Community Night rota's rights (`rotaCanEdit_`) follow the department on that campus.
+- So in Siem Reap the **Community Service director** oversees them (`canLogFor_`'s overseer), gets the Community Night **Rota** tab
+  (`deptOfMinistry` in the leadership tabs), and the Leadership Development director no longer does.
+- **Job descriptions** (public/jobs.js): `GP_JOBS_AT.siemreap` lays Siem Reap's own purpose / oversees / responsibilities / measures
+  over the shared ones (`gpJob(key, campus)`, campus from `S.me` when not given; `GP_JOB_MOVED` finds Evangelism and Community
+  Night under Community Service): the Community Service director mobilises outreach teams for local evangelism and leads
+  Evangelism and Community Night; the Leadership Development director sends the schools into it. **The Youth Education director
+  (both campuses)** now brings YDC, GP Media, Sports, GP Music and Intercession together with the outreach teams and Community
+  Service, with a yearly plan to catalyse a youth movement. Evangelism and Community Night leaders gained a line each. The Drive
+  document "GonPreah Org Structure, Job Descriptions and EOS System" says the same.
+- jobfocus.js's `jobFocus(dept, ministry)` accepts a moved ministry under its new department.
+- tests/test-numbers-people.mjs §6 (Siem Reap moved, Poipet not; the old rows, leads and numbers-person keys follow).
+
 ## The leadership department's name
 The department is **Campus Leadership** (it was 'Base Director', then 'Base Leadership'),
 and its own ministry row — the campus director's figures — is **Campus Director** (it was

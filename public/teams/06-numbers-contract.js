@@ -858,7 +858,7 @@ function mmTabsFor_(sel, mine, schedH){
     out=schTabs_(sel);   // the school tool (YDC; a community school keeps the shared Today and its Scorecard round it): roll, students, tests, payments — every number counts itself (teams/24-school.js)
   } else out=[['mmtoday',t('Today')]].concat(isKitchenMin_(sel.dept, sel.min) ? [['kfin',t('Kitchen Finance')]] : [], isMbookMin_(sel) ? [['mbook',t('By month')]] : [], [['numbers',t('Scorecard')]]);   // By month: Train's numbers a month at a time (teams/41-mbook.js)   // Culinary: Kitchen Finance, a tab of its own beside Today (teams/32-kitchen.js)   // Today first (teams/31-today.js), then the ministry's weekly numbers page (key still 'numbers')
   if(schedH && !isTeamsMinistry_(sel.dept, sel.min)) out.push(['sched',t('Schedule')]);
-  if(sel.dept==='Leadership Development' && (sel.min==='Community Night' || sel.min==='Evangelism')) out.push(['cnrota',t('Community Night rota')]);   // who does each job at Community Night (teams/40-rota.js)
+  if((sel.dept==='Leadership Development' || sel.dept==='Community Service') && (sel.min==='Community Night' || sel.min==='Evangelism')) out.push(['cnrota',t('Community Night rota')]);   // who does each job at Community Night (teams/40-rota.js)
   if(isSocMinistry_(sel.dept, sel.min)) out.push(['socials',t('Our socials')]);   // Facebook, Instagram and YouTube followers count themselves (31-today.js)
   if(sel.dept==='Skills Training' && sel.min==='Hospitality' && canHospClient_()) out.push(['goHosp',t('SR Hospitality'),'id']);   // a way in, not a tab (#goHosp opens it)
   /* Rocks and Tasks are for those who lead (Nov 2026, Uriah: "Remove all rocks from ministry pages and tasks … Leave them for
@@ -985,7 +985,7 @@ function myMinistryHtml(){
       var role=view ? view.role : lwRole_(), R=LW_ROLES[role];
       var tabList=view ? R.tabs.filter(function(k){ return k!=='week'; }) : R.tabs;   // someone else's week is theirs
       /* Dec 2026 (Uriah): the Leadership Development director plans Community Night; the Campus Directors the Friday staff development (teams/40-rota.js) */
-      if(role==='dept' && (view ? view.key : S.me.ministry)==='Leadership Development' && tabList.indexOf('cnrota')<0) tabList=tabList.slice(0,2).concat(['cnrota'], tabList.slice(2));
+      if(role==='dept' && (view ? view.key : S.me.ministry)===deptOfMinistry(S.me.campus, 'Community Night', 'Leadership Development') && tabList.indexOf('cnrota')<0) tabList=tabList.slice(0,2).concat(['cnrota'], tabList.slice(2));
 
       var lwt=tabList.indexOf(S.lwTab)>-1 ? S.lwTab : tabList[0];
       if(view){

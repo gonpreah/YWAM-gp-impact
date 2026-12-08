@@ -147,7 +147,7 @@ async function pickQ(page, a, b, gwc) {
   ok('… and needs it said', !!(await page.$('#jpQ3')));
   await page.fill('#jpNote', 'A coffee cart at the university');
   await page.click('#jpNext'); await page.waitForSelector('#jpQ4', { timeout: 8000 });
-  await pickQ(page, 'Leadership Development|Evangelism', 'x:elsewhere', { get: 'yes', want: 'yes', cap: 'yes' });
+  await pickQ(page, 'Community Service|Evangelism', 'x:elsewhere', { get: 'yes', want: 'yes', cap: 'yes' });
   await page.fill('#jpNote', 'Maybe YWAM Battambang');
   await page.click('#jpNext'); await page.waitForSelector('#jpCommit', { timeout: 8000 });
   const sum = await page.$eval('#jpSum', e => e.innerText);

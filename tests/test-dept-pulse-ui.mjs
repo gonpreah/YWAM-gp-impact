@@ -33,7 +33,7 @@ const blobs = await import(TMP + '/node_modules/@netlify/blobs/index.js');
 const api = await import(TMP + '/api.js');
 const mem = blobs.__mem;
 const H = (p, s) => crypto.createHash('sha256').update(s + ':' + String(p), 'utf8').digest('hex');
-const mk = o => Object.assign({ active: true, campus: 'siemreap', dept: 'Leadership Development', ministry: 'Evangelism',
+const mk = o => Object.assign({ active: true, campus: 'poipet', dept: 'Leadership Development', ministry: 'Evangelism',
   role: 'Staff', staffType: 'campus', country: 'Cambodia', surveyToken: 'tok_' + o.id }, o, { pinSalt: o.id, pinHash: H('1234', o.id) });
 mem.staff = [
   mk({ id: 'st1', name: 'Sreilea Chan', username: 'sreilea', email: 's@e.com' }),
@@ -91,14 +91,14 @@ const NOW = new Date(Date.now() + 7 * 3600 * 1000).toISOString().slice(0, 10), Y
 const isoWeek = ds => { const d = new Date(ds + 'T00:00:00'), y = d.getFullYear(), j = new Date(y, 0, 1),
   m = new Date(y, 0, 1 - ((j.getDay() + 6) % 7)); return Math.max(1, Math.min(52, Math.floor((d - m) / (7 * 86400000)) + 1)); };
 const WK = isoWeek(NOW);
-const row = (id, o) => Object.assign({ campus: 'siemreap', week: WK, year: YR, device: 'tok_' + id, lonely: 2, clarity: 8, porn: 0, oneOnOne: 1,
+const row = (id, o) => Object.assign({ campus: 'poipet', week: WK, year: YR, device: 'tok_' + id, lonely: 2, clarity: 8, porn: 0, oneOnOne: 1,
   exercise: 1, quietTime: 1, debt: 0 }, o || {});
 mem.survey = [row('st1'), row('st2'), row('st3', { clarity: 6 })];
 /* Evangelism's numbers in this week (Leadership Development since Dec 2026: Community Service's last weekly ministries, the SR Ministries, have their own quarter page and owe no weekly numbers) */
-mem.entries = [{ campus: 'siemreap', dept: 'Leadership Development', ministry: 'Evangelism', metric: 'Salvations', week: WK, year: YR, value: 9, updated: '' }];
+mem.entries = [{ campus: 'poipet', dept: 'Leadership Development', ministry: 'Evangelism', metric: 'Salvations', week: WK, year: YR, value: 9, updated: '' }];
 const mon = new Date(NOW + 'T00:00:00Z'); mon.setUTCDate(mon.getUTCDate() - ((mon.getUTCDay() + 6) % 7));
 const dd = n => { const x = new Date(mon); x.setUTCDate(x.getUTCDate() + n); return x.toISOString().slice(0, 10); };
-mem.trips = [{ id: 't1', staffId: 'st1', campus: 'siemreap', from: dd(1), to: dd(2), status: 'approved', reason: 'family' }];
+mem.trips = [{ id: 't1', staffId: 'st1', campus: 'poipet', from: dd(1), to: dd(2), status: 'approved', reason: 'family' }];
 const toMinistry = async page => { await page.click('nav.bottom [data-tab="ministry"]'); await page.waitForTimeout(1200); };
 const tiles = page => page.$$eval('.pulseCard .pulseTile', ts => ts.map(t => t.innerText.replace(/\s+/g, ' ').trim()));
 
@@ -108,7 +108,7 @@ const tiles = page => page.$$eval('.pulseCard .pulseTile', ts => ts.map(t => t.i
   await toMinistry(page);
   const t = await tiles(page);
   ok('a department leader\'s page leads with the department, six figures, nothing to type', t.length === 6 && !(await page.$('.pulseCard input')), JSON.stringify(t));
-  ok('numbers in on time', /Numbers in 1 \/ 7/.test(t[0]), t[0]);
+  ok('numbers in on time', /Numbers in 1 \/ 8/.test(t[0]), t[0]);
   ok('staff, and who is away', /Staff 3 1 away this week/.test(t[1]) && /Away: Sreilea/.test(await page.$eval('.pulseCard', e => e.innerText)), t[1]);
   ok('the department\'s health score, from three check-ins', /Health \d\.\d 3 of 3 answered/.test(t[2]), t[2]);
   ok('staff debt not entered yet', /Staff debt — not entered yet/.test(t[5]), t[5]);

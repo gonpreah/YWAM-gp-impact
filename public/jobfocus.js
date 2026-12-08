@@ -86,6 +86,6 @@ var JOB_FOCUS_ALIAS = { 'GP Music': 'Worship' };   // a ministry's new name, rea
 function jobFocus(dept, ministry){
   var e = JOB_FOCUS[ministry] || JOB_FOCUS[JOB_FOCUS_ALIAS[ministry]];
   if(!e) return null;
-  if(dept && e.dept !== dept) return null;
+  if(dept && e.dept !== dept && !(typeof MINISTRY_MOVED_AT !== 'undefined' && Object.keys(MINISTRY_MOVED_AT).some(function(c){ return MINISTRY_MOVED_AT[c][ministry] === dept; }))) return null;
   return e.focus;
 }

@@ -125,6 +125,13 @@ var CORE_METRICS = {
   'Skills Training|Culinary': ['People Cooked For', 'Trainees in Track', 'Training Hours Delivered'],
   'Leadership Development|Community Night': ['Community Nights Held', 'People Attended', 'Salvations']
 };
+/* Siem Reap's outreach push (Dec 2026, Uriah): Community Night and Evangelism are in Community Service there, Leadership
+   Development in Poipet. MINISTRY_MOVES_AT in api.js reads their old Siem Reap rows under the new department. */
+var MINISTRY_MOVED_AT = { siemreap: { 'Community Night': 'Community Service', 'Evangelism': 'Community Service' } };
+CORE_METRICS['Community Service|Evangelism'] = CORE_METRICS['Leadership Development|Evangelism'];
+CORE_METRICS['Community Service|Community Night'] = CORE_METRICS['Leadership Development|Community Night'];
+/* the department a ministry is in on a campus — for the few places that name Community Night or Evangelism */
+function deptOfMinistry(campusId, ministry, dflt){ var at = MINISTRY_MOVED_AT[campusId]; return (at && at[ministry]) || dflt; }
 /* A ministry's name as people read it, where it differs from the name the data is kept under (Nov 2026, Andrew: "change
    Worship to GP Music"). The key stays 'Worship' — its numbers, people, rota, rocks and tasks are all kept under it —
    and t() shows the new name everywhere a ministry is named. */
@@ -224,6 +231,12 @@ function getBaselineDepartments(campusId){
   LD['Church Partnerships'] = ['Partner Churches Supported','Churches Being Led',
     'Combined Congregation Attendance','Salvations','Baptisms','New Churches Planted'];
   LD['Community Night'] = ["Community Nights Held","People Attended","First-Time Guests","Salvations"];   // Nov 2026, Andrew
+  if (campusId === 'siemreap') {   // Siem Reap: into Community Service, right after Outreach Teams (MINISTRY_MOVED_AT)
+    var CS = d['Community Service'], CS2 = {};
+    Object.keys(CS).forEach(function(m){ CS2[m] = CS[m]; if (m === 'Outreach Teams') { CS2['Evangelism'] = LD['Evangelism']; CS2['Community Night'] = LD['Community Night']; } });
+    delete LD['Evangelism']; delete LD['Community Night'];
+    d['Community Service'] = CS2;
+  }
   /* The community schools differ by campus: Poipet runs GP Education; Siem
      Reap runs Ponlork, LTN and Sry Noi (no GP Education there — Oct 2026). */
   if (campusId === 'siemreap') {

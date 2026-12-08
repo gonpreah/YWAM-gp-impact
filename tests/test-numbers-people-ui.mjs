@@ -33,7 +33,7 @@ const blobs = await import(TMP + '/node_modules/@netlify/blobs/index.js');
 const api = await import(TMP + '/api.js');
 const mem = blobs.__mem;
 const H = (p, s) => crypto.createHash('sha256').update(s + ':' + String(p), 'utf8').digest('hex');
-const mk = o => Object.assign({ active: true, campus: 'siemreap', dept: 'Leadership Development', ministry: 'Evangelism',
+const mk = o => Object.assign({ active: true, campus: 'poipet', dept: 'Leadership Development', ministry: 'Evangelism',
   role: 'Staff', staffType: 'campus', country: 'Cambodia', surveyToken: 'tok_' + o.id }, o, { pinSalt: o.id, pinHash: H('1234', o.id) });
 mem.staff = [
   mk({ id: 'st1', name: 'Sreilea Chan', username: 'sreilea', email: 's@e.com' }),                                  // on the Evangelism
@@ -42,8 +42,8 @@ mem.staff = [
   mk({ id: 'st4', name: 'Vuthy Lim', username: 'vuthy', email: 'v@e.com', ministry: 'Church Partnerships' })
 ];
 mem.numbersPeople = {
-  'siemreap|Leadership Development|Evangelism': { main: 'st1', backup: 'st4' },
-  'siemreap|Leadership Development|Church Partnerships': { main: 'st4', backup: '' }
+  'poipet|Leadership Development|Evangelism': { main: 'st1', backup: 'st4' },
+  'poipet|Leadership Development|Church Partnerships': { main: 'st4', backup: '' }
 };
 const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.png': 'image/png' };
 const srv = http.createServer(async (req, res) => {
@@ -98,7 +98,7 @@ const dayOf = n => { const d = new Date(mon); d.setUTCDate(d.getUTCDate() + n); 
 const AT = n => new Date(dayOf(n) + 'T10:00:00+07:00');
 const TUE = AT(1), FRI = AT(4), SAT = AT(5);
 /* last week: the Evangelism's numbers are in, Church Partnerships's are not */
-if (WK > 1) mem.entries = [{ campus: 'siemreap', dept: 'Leadership Development', ministry: 'Evangelism', metric: 'Salvations', week: WK - 1, year: Y, value: 10, updated: '' }];
+if (WK > 1) mem.entries = [{ campus: 'poipet', dept: 'Leadership Development', ministry: 'Evangelism', metric: 'Salvations', week: WK - 1, year: Y, value: 10, updated: '' }];
 const bellText = async page => {
   await page.click('#bellBtn'); await page.waitForTimeout(250);
   const t = await page.$eval('#notifRoot', e => e.innerText);
@@ -163,13 +163,13 @@ const toMinistry = async page => { await page.click('nav.bottom [data-tab="minis
   await page.selectOption('#numMain', 'st4');
   await page.selectOption('#numBackup', 'st1');
   await page.click('[data-numsave]'); await page.waitForTimeout(900);
-  const rec = mem.numbersPeople['siemreap|Leadership Development|Evangelism'];
+  const rec = mem.numbersPeople['poipet|Leadership Development|Evangelism'];
   ok('the leader can change the numbers people', rec.main === 'st4' && rec.backup === 'st1', JSON.stringify(rec));
   ok('and the card follows', /Numbers: Vuthy Lim · Backup: Sreilea Chan/.test(await page.$eval('.numHead', e => e.innerText.replace(/\s+/g, ' '))));
   await page.click('[data-numedit]'); await page.waitForTimeout(250);
   await page.selectOption('#numMain', 'st1'); await page.selectOption('#numBackup', 'st1');
   await page.click('[data-numsave]'); await page.waitForTimeout(400);
-  ok('the same person twice is refused before saving', mem.numbersPeople['siemreap|Leadership Development|Evangelism'].main === 'st4');
+  ok('the same person twice is refused before saving', mem.numbersPeople['poipet|Leadership Development|Evangelism'].main === 'st4');
   await page.click('[data-numcancel]'); await page.waitForTimeout(200);
   await ctx.close();
 }
@@ -178,7 +178,7 @@ const toMinistry = async page => { await page.click('nav.bottom [data-tab="minis
 {
   const { ctx, page } = await open('dara', { at: SAT });
   const bell = await bellText(page);
-  ok('the department leader is told how many are in', new RegExp('Leadership Development week ' + WK + ': 1 of 7 ministries have their numbers in').test(bell), bell.slice(0, 300));
+  ok('the department leader is told how many are in', new RegExp('Leadership Development week ' + WK + ': 1 of 8 ministries have their numbers in').test(bell), bell.slice(0, 300));
   ok('and which are not, with whose they are', /Not yet: .*Church Partnerships \(Vuthy Lim\)/.test(bell) && !/Not yet:[^\n]*Evangelism/.test(bell), bell.slice(0, 400));
   await page.click('#bellBtn'); await page.waitForTimeout(250);
   await page.click('#notifRoot [data-gonumdept="Leadership Development"]'); await page.waitForTimeout(700);
