@@ -1382,6 +1382,29 @@ schedules move into the app (nothing is written to Google).
   (`[data-orfmin]` + `[data-orfsub]`), free or not by that school's own times and places (`orAvail_(…, sub)`, `orBooked_(…, sub)`);
   a visit keeps `sub`, and reads "LTN · LTN School 1" at the school's place (`orExpand_`, `orItemName_`). On the planner a
   school's own times count and two teams at two schools at once don't clash (`orCellIssues_`).
+- **Remade for easy use** (Dec 2026, Andrew: "I don't know what I'm clicking on … just remake and fix it to work and function
+  well"; "like Google Calendar … an overview of all the teams … check box them"). This replaces the notes above where they differ.
+  - **Four views** (`OR_VIEWS`, `orView_`, `[data-orview]`): 🗓️ **Calendar** (`cal`, the default) · 👥 Teams (`teams`, the list,
+    with Every week at the base) · 🏛 Each ministry (`plan`, the planner) · 📣 Tell ministries (`tell`). A team's ← says which.
+  - **The calendar** (`orCalHtml_` / `bindOrCal_`, `#orCal`): the teams here or coming with dates (`orCalTrips_`; a team that has
+    left drops off) each with a tick (`[data-orcaltick]`, hidden ones in `gp-or-hide` on the phone; `#orCalAll`), its status
+    (`orStatusShort_`) and its name opening its schedule; a month (`S.or.cmon`, ‹ › `#orCalPrev` / `#orCalNext`, `#orCalToday`)
+    with each shown team's stay as a line in its colour (`orCalLanes_`, four lanes, then "+n") and how many visits a day; a tap
+    on a day (`[data-orcalday]`, `S.or.cday`) lists the visits (`#orCalSel`, drafts marked, `[data-orcalgo]` opens it in the
+    team's schedule), who arrives / leaves, and each team to plan. Nothing stored.
+  - **A team's page switches team** (`orTeamNavHtml_`, `#orTeamPrev` / `#orTeamPick` / `#orTeamNext`). A tap on a visit anywhere
+    opens the form through `orFormFrom_`.
+  - **The directory** has Base · Outside, said in words wherever a ministry is picked; **Work duties** (`cat:'work'` on a list
+    entry: Media, Cafe, Hospitality, Kitchen by default) are a group of their own under Base, named "Work duties · Kitchen".
+  - **All day and several days** (`allDay`, `end` on a visit, freq none, ≤62 days; `orOccur_` both sides): the form's All day
+    switch (`#orfAllDay`) and Ends (`#orfEnd`); the week's All day row (`#orWkAll`); the portal and the .ics follow.
+  - **Saturdays are the Sabbath**: `OR_RHYTHM_SABBATH` (all day) is first in Every week at the base; a week saved before gets it
+    once (`sabbathSeen`), and booking a Saturday says so.
+  - **Tell ministries** (`orTellHtml_`, `#orTell`, `[data-ortell]`): each ministry with teams booked in the next eight weeks,
+    drafts too, its leaders, each day and team, and a message asking whether the days work — Copy, Telegram, Share. A ministry's
+    own page shows the published ones coming in four weeks (`orComingHtml_`, `#orComing`, through `mmTop`).
+  - **Readable in light and dark**: green text on pale green uses `--good` (never `--goodInk`, which is white), greyed choices
+    are dashed instead of faded; test-outreach-ui audits every outreach screen's contrast in both themes. Khmer §222.
 - tests/test-outreach.mjs (server), tests/test-outreach-ui.mjs (`OR_SHOTS=<folder>` saves pictures). Khmer §175, §199, §200, §203. sw.js SHELL v42.
 
 ## SR Hospitality — rooms, beds and bookings

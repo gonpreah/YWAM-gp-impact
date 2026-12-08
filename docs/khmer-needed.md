@@ -9372,3 +9372,73 @@ A short-term team's page of the four tests (personality, strengths, the fivefold
 On the team's Home, when one week's numbers are still to enter ("{n} weeks to fill in" for more).
 
 - 1 week to fill in → សល់ ១ សប្តាហ៍ត្រូវបំពេញ
+
+## 222. Outreach Teams: the calendar of every team, Work duties, all day and several days, the Sabbath, telling the ministries (36-outreach.js, Dec 2026)
+
+Outreach schedules opens on a calendar of every team with a tick each; the ministries directory groups Media, Cafe, Hospitality and Kitchen under Work duties; a visit can be all day or several days; Saturdays are the Sabbath; Tell ministries sends each ministry its days. "Work duties" are the base jobs teams help with (ការងារបម្រើ). A visit is ការទៅលេង here. Short tab labels: Calendar, Teams, Each ministry, Tell ministries.
+
+| English | Khmer (draft) |
+|---|---|
+| Work duties | ការងារបម្រើ |
+| Outside ministry | កិច្ចការបម្រើខាងក្រៅ |
+| Base ministry | កិច្ចការបម្រើក្នុងមូលដ្ឋាន |
+| All the teams at once, like a calendar: tick the ones to show, tap a day to see what they’re doing. | ក្រុមទាំងអស់ក្នុងពេលតែមួយ ដូចប្រតិទិន៖ ធីកក្រុមដែលចង់បង្ហាញ ហើយចុចលើថ្ងៃមួយដើម្បីមើលអ្វីដែលពួកគេធ្វើ។ |
+| 1 team coming has no schedule yet | ក្រុម ១ ដែលនឹងមក មិនទាន់មានកាលវិភាគនៅឡើយ |
+| Chosen: | បានជ្រើស៖ |
+| Tap one to choose it. | ចុចលើមួយដើម្បីជ្រើសវា។ |
+| Chosen | បានជ្រើស |
+| Nothing on this list yet — add them in Ministries & contacts. | មិនទាន់មានអ្វីក្នុងបញ្ជីនេះទេ — បន្ថែមវានៅក្នុង កិច្ចការបម្រើ និងទំនាក់ទំនង។ |
+| New on the schedule | ថ្មីនៅលើកាលវិភាគ |
+| Change this | ផ្លាស់ប្តូរនេះ |
+| What is it called? | តើវាឈ្មោះអ្វី? |
+| Which outside ministry? | កិច្ចការបម្រើខាងក្រៅមួយណា? |
+| Which base ministry? | កិច្ចការបម្រើក្នុងមូលដ្ឋានមួយណា? |
+| Icon | រូបតំណាង |
+| What, e.g. Lunch | អ្វី ឧ. អាហារថ្ងៃត្រង់ |
+| The ministries teams serve with: who leads each one, where it is, who to call and when it can host a team. For staff only — teams never see the contacts. | កិច្ចការបម្រើដែលក្រុមនានាបម្រើជាមួយ៖ អ្នកណាដឹកនាំនីមួយៗ វានៅឯណា ត្រូវទាក់ទងអ្នកណា និងពេលណាវាអាចទទួលក្រុមបាន។ សម្រាប់បុគ្គលិកតែប៉ុណ្ណោះ — ក្រុមមិនដែលឃើញទំនាក់ទំនងទេ។ |
+| Add an outside ministry… | បន្ថែមកិច្ចការបម្រើខាងក្រៅ… |
+| Add a base ministry… | បន្ថែមកិច្ចការបម្រើក្នុងមូលដ្ឋាន… |
+| The work of the base teams help with — each duty on its own. | ការងាររបស់មូលដ្ឋានដែលក្រុមជួយ — ការងារនីមួយៗដាច់ដោយឡែក។ |
+| Add a work duty… | បន្ថែមការងារបម្រើ… |
+| No set times — any time can be booked | គ្មានម៉ោងកំណត់ — អាចកក់បានគ្រប់ពេល |
+| Changing its details | កំពុងផ្លាស់ប្តូរព័ត៌មានលម្អិតរបស់វា |
+| Which list is it on? | តើវានៅក្នុងបញ្ជីមួយណា? |
+| One of the Work duties | ការងារបម្រើមួយក្នុងចំណោមការងារទាំងនោះ |
+| Role or Telegram (optional) | តួនាទី ឬ Telegram (មិនចាំបាច់) |
+| No contacts yet. | មិនទាន់មានទំនាក់ទំនងទេ។ |
+| No times set: a team can be booked any time. | មិនទាន់កំណត់ម៉ោង៖ អាចកក់ក្រុមបានគ្រប់ពេល។ |
+| How many people at once (empty: no limit) | ចំនួនមនុស្សក្នុងពេលតែមួយ (ទទេ៖ គ្មានកំណត់) |
+| Days it runs | ថ្ងៃដែលវាដំណើរការ |
+| No schedule yet | មិនទាន់មានកាលវិភាគ |
+| Changes to publish | មានការផ្លាស់ប្តូរដែលត្រូវផ្សាយ |
+| Teams here or coming | ក្រុមដែលនៅទីនេះ ឬនឹងមក |
+| {n} of {m} shown | បង្ហាញ {n} ក្នុងចំណោម {m} |
+| Hide all | លាក់ទាំងអស់ |
+| Show {team} on the calendar | បង្ហាញ {team} នៅលើប្រតិទិន |
+| {n} more without dates yet — they are on Teams. | {n} ទៀតមិនទាន់មានកាលបរិច្ឆេទ — ពួកគេនៅក្នុង ក្រុម។ |
+| Tick a team to show it on the calendar; tap its name to plan its days. A team leaves this list once its stay is over. | ធីកក្រុមមួយដើម្បីបង្ហាញវានៅលើប្រតិទិន ចុចលើឈ្មោះរបស់វាដើម្បីរៀបចំថ្ងៃរបស់វា។ ក្រុមមួយចេញពីបញ្ជីនេះនៅពេលការស្នាក់នៅរបស់វាចប់។ |
+| No teams | គ្មានក្រុម |
+| {n} visits | ការទៅលេង {n} |
+| None of the teams you’re showing are here this day. | គ្មានក្រុមណាដែលអ្នកកំពុងបង្ហាញនៅទីនេះនៅថ្ងៃនេះទេ។ |
+| Tick a team above to see its days here. | ធីកក្រុមមួយខាងលើដើម្បីមើលថ្ងៃរបស់វានៅទីនេះ។ |
+| Nothing planned yet for the teams here. | មិនទាន់មានអ្វីរៀបចំសម្រាប់ក្រុមដែលនៅទីនេះទេ។ |
+| Plan a team’s days: | រៀបចំថ្ងៃរបស់ក្រុម៖ |
+| The team before | ក្រុមមុន |
+| Switch team | ប្តូរក្រុម |
+| The next team | ក្រុមបន្ទាប់ |
+| Hi {ministry} team! 🙌 | សួស្តីក្រុម {ministry}! 🙌 |
+| Outreach teams are planned to serve with {ministry} on these days: | ក្រុមបេសកកម្មត្រូវបានរៀបចំឲ្យបម្រើជាមួយ {ministry} នៅថ្ងៃទាំងនេះ៖ |
+| Do these days and times work for you? Let us know if anything needs to change. | តើថ្ងៃ និងម៉ោងទាំងនេះសមស្របសម្រាប់អ្នកទេ? សូមប្រាប់យើង ប្រសិនបើមានអ្វីត្រូវផ្លាស់ប្តូរ។ |
+| The ministries teams are booked with in the next eight weeks — drafts too, so you can ask before you publish. Send each one its days and ask if they work. | កិច្ចការបម្រើដែលក្រុមត្រូវបានកក់ជាមួយក្នុងរយៈពេលប្រាំបីសប្តាហ៍ខាងមុខ — រួមទាំងសេចក្តីព្រាង ដូច្នេះអ្នកអាចសួរមុនពេលផ្សាយ។ ផ្ញើថ្ងៃរបស់វាទៅនីមួយៗ ហើយសួរថាតើវាសមស្របឬទេ។ |
+| No teams are booked with a ministry in the next eight weeks. | គ្មានក្រុមណាត្រូវបានកក់ជាមួយកិច្ចការបម្រើណាមួយក្នុងរយៈពេលប្រាំបីសប្តាហ៍ខាងមុខទេ។ |
+| {n} not published yet — ask them before you publish. | {n} មិនទាន់ផ្សាយ — សួរពួកគេមុនពេលអ្នកផ្សាយ។ |
+| Copied — paste it to them | បានចម្លង — បិទភ្ជាប់វាផ្ញើទៅពួកគេ |
+| Teams coming to help | ក្រុមដែលនឹងមកជួយ |
+| the next four weeks | បួនសប្តាហ៍ខាងមុខ |
+| {n} more on the Calendar | {n} ទៀតនៅលើប្រតិទិន |
+| Planned by Outreach Teams. Something doesn’t work? Talk to them. | រៀបចំដោយក្រុមបេសកកម្ម។ មានអ្វីមិនសមស្រប? សូមនិយាយជាមួយពួកគេ។ |
+| Each ministry | កិច្ចការបម្រើនីមួយៗ |
+| Tell ministries | ប្រាប់កិច្ចការបម្រើ |
+| Sabbath | ថ្ងៃសប្ប័ទ |
+| Arriving: {names} | មកដល់៖ {names} |
+| Leaving: {names} | ចាកចេញ៖ {names} |

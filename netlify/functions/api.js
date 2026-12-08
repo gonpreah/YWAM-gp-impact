@@ -9971,25 +9971,38 @@ const OR_GROUPS = ['base', 'outside'];
 const OR_LIST_DEFAULT = [
   { key: 'Leadership Development|Evangelism', name: 'Evangelism', group: 'base' },
   { key: 'Youth Education|Sports', name: 'Sports', group: 'base' },
-  { key: 'Youth Education|GP Media', name: 'Media', group: 'base' },
+  { key: 'Youth Education|GP Media', name: 'Media', group: 'base', cat: 'work' },
   { key: 'Youth Education|YDC', name: 'YDC', group: 'base' },
-  { key: 'Community Service|Cafe', name: 'Cafe', group: 'base' },
-  { key: 'Skills Training|Hospitality', name: 'Hospitality', group: 'base' },
-  { key: 'Skills Training|Culinary', name: 'Kitchen', group: 'base' },
+  { key: 'Community Service|Cafe', name: 'Cafe', group: 'base', cat: 'work' },
+  { key: 'Skills Training|Hospitality', name: 'Hospitality', group: 'base', cat: 'work' },
+  { key: 'Skills Training|Culinary', name: 'Kitchen', group: 'base', cat: 'work' },
   { key: 'Community Service|LTN', name: 'LTN', group: 'outside', campus: 'siemreap' },
   { key: 'Community Service|Ponlork School', name: 'Ponlork Hope School', group: 'outside', campus: 'siemreap' },
   { key: 'Community Service|Sry Noi', name: 'Sry Noi', group: 'outside', campus: 'siemreap' }
 ];
 function orListDefault_(campus) {
-  return OR_LIST_DEFAULT.filter(function (x) { return !x.campus || x.campus === campus; }).map(function (x) { return { key: normKeyAt_(x.key, campus), name: x.name, group: x.group, off: false }; });
+  return OR_LIST_DEFAULT.filter(function (x) { return !x.campus || x.campus === campus; }).map(function (x) { return { key: normKeyAt_(x.key, campus), name: x.name, group: x.group, off: false, cat: x.cat || '' }; });
 }
-function orList_(doc, campus) { return Array.isArray(doc.list) ? doc.list : orListDefault_(campus); }
+/* Work duties (Dec 2026, Andrew: "for base ministries, can we bunch media, cafe, hospitality, kitchen into work duties and have each of
+   these as subcategories"): a base ministry may be one of the base's work duties, `cat: 'work'`. A list saved before had no `cat`: those
+   four are work duties there too, until the list is saved again with its own choice. */
+const OR_CATS = ['work'];
+function orListFix_(list, campus) {
+  const work = OR_LIST_DEFAULT.filter(function (x) { return x.cat === 'work'; }).map(function (x) { return normKeyAt_(x.key, campus); });
+  return list.map(function (x) {
+    if (!x || typeof x !== 'object' || x.cat !== undefined) return x;
+    return Object.assign({}, x, { cat: x.group !== 'outside' && work.indexOf(x.key) > -1 ? 'work' : '' });
+  });
+}
+function orList_(doc, campus) { return Array.isArray(doc.list) ? orListFix_(doc.list, campus) : orListDefault_(campus); }
 /* The week at the base every team lives by (Dec 2026, Andrew: "there are things that are never changing … when you make the
    schedule, just have these already input"): meals, morning chores, base worship, intercession, Community Night — on every
    team's schedule for each day of its stay, and on its portal and GP app once published. Not the staff meeting (Tuesday),
    and nothing on Thursday and Friday mornings. `rhythm` on outreach:<campus> = [{id, name, icon, days:[0-6], from, to}];
    until first saved, OR_RHYTHM_DEFAULT (Siem Reap's; Poipet starts empty). Outreach Teams and admins change it. */
+const OR_RHYTHM_SABBATH = { id: 'rb_sabbath', name: 'Sabbath', icon: '🕊️', days: [6], from: '00:00', to: '23:59', allDay: true };   // Saturdays are Sabbath (Dec 2026, Andrew)
 const OR_RHYTHM_DEFAULT = [
+  OR_RHYTHM_SABBATH,
   { id: 'rb_break', name: 'Breakfast', icon: '🍳', days: [1, 2, 3, 4, 5], from: '07:30', to: '08:00' },
   { id: 'rb_chores', name: 'Morning chores', icon: '🧹', days: [1, 2, 3, 4, 5], from: '08:00', to: '08:30' },
   { id: 'rb_worship', name: 'Base worship', icon: '🎵', days: [1], from: '08:30', to: '09:30' },
@@ -10001,16 +10014,21 @@ const OR_RHYTHM_DEFAULT = [
   { id: 'rb_mnw', name: 'Monday night worship', icon: '🎵', days: [1], from: '19:30', to: '20:30' }
 ];
 const OR_RHYTHM_MAX = 30;
-function orRhythm_(doc, campus) { return Array.isArray(doc.rhythm) ? doc.rhythm : (campus === 'siemreap' ? OR_RHYTHM_DEFAULT.map(function (x) { return Object.assign({}, x, { days: x.days.slice() }); }) : []); }
+function orRhythm_(doc, campus) {
+  if (!Array.isArray(doc.rhythm)) return campus === 'siemreap' ? OR_RHYTHM_DEFAULT.map(function (x) { return Object.assign({}, x, { days: x.days.slice() }); }) : [];
+  /* a week saved before the Sabbath was part of it gets it, until the week is saved again (then it is that save's choice) */
+  if (campus === 'siemreap' && !doc.sabbathSeen && !doc.rhythm.some(function (r) { return r && r.allDay && (r.days || []).indexOf(6) > -1; })) return [Object.assign({}, OR_RHYTHM_SABBATH, { days: [6] })].concat(doc.rhythm);
+  return doc.rhythm;
+}
 function cleanOrRhythm_(arr) {
   const out = [], ids = {};
   (Array.isArray(arr) ? arr : []).forEach(function (x) {
     x = x && typeof x === 'object' ? x : {};
-    const name = orTxt_(x.name, 60), days = orDays_(x.days), from = orTime_(x.from), to = orTime_(x.to);
+    const allDay = !!x.allDay, name = orTxt_(x.name, 60), days = orDays_(x.days), from = allDay ? '00:00' : orTime_(x.from), to = allDay ? '23:59' : orTime_(x.to);
     if (!name || !days.length || !from || !to || to <= from) return;
     let id = /^[a-z0-9_]{2,30}$/i.test(String(x.id || '')) ? String(x.id) : orId_('rb');
     if (ids[id]) id = orId_('rb'); ids[id] = 1;
-    out.push({ id: id, name: name, icon: orTxt_(x.icon, 8) || '📌', days: days, from: from, to: to });
+    out.push(Object.assign({ id: id, name: name, icon: orTxt_(x.icon, 8) || '📌', days: days, from: from, to: to }, allDay ? { allDay: true } : {}));
   });
   return out.slice(0, OR_RHYTHM_MAX);
 }
@@ -10023,13 +10041,13 @@ function orRhythmDays_(rhythm, from, to) {
     const wd = orWeekday_(d);
     (rhythm || []).forEach(function (r) {
       if (r.days.indexOf(wd) < 0) return;
-      out.push({ id: r.id, key: '', base: true, date: d, from: r.from, to: r.to, dept: '', ministry: r.name, icon: r.icon || '', location: '', note: '', people: 0, repeats: true });
+      out.push({ id: r.id, key: '', base: true, date: d, from: r.from, to: r.to, dept: '', ministry: r.name, icon: r.icon || '', location: '', note: '', people: 0, repeats: true, allDay: !!r.allDay });
     });
     d = addDays_(d, 1);
   }
   return out;
 }
-function orNames_(list) { const n = {}; (list || []).forEach(function (x) { n[x.key] = x.name; }); return n; }
+function orNames_(list) { const n = {}; (list || []).forEach(function (x) { n[x.key] = (x.cat === 'work' ? 'Work duties · ' : '') + x.name; }); return n; }
 /* the list as sent: names, groups, order; a new one (no key) gets 'c|om…'; anything the old list had that the new one
    leaves out is kept, switched off — a name a booked visit still needs is never lost */
 function cleanOrList_(arr, old) {
@@ -10040,9 +10058,10 @@ function cleanOrList_(arr, old) {
     let key = x.key ? orMinKey_(x.key) : 'c|' + orId_('om');
     if (!key || seen[key]) return;
     seen[key] = 1;
-    out.push({ key: key, name: name, group: OR_GROUPS.indexOf(x.group) > -1 ? x.group : 'base', off: !!x.off });
+    const group = OR_GROUPS.indexOf(x.group) > -1 ? x.group : 'base';
+    out.push({ key: key, name: name, group: group, off: !!x.off, cat: group === 'base' && OR_CATS.indexOf(x.cat) > -1 ? x.cat : '' });
   });
-  (old || []).forEach(function (x) { if (x && x.key && !seen[x.key]) { seen[x.key] = 1; out.push({ key: x.key, name: x.name, group: x.group, off: true }); } });
+  (old || []).forEach(function (x) { if (x && x.key && !seen[x.key]) { seen[x.key] = 1; out.push({ key: x.key, name: x.name, group: x.group, off: true, cat: x.cat || '' }); } });
   return out.slice(0, OR_MAX.mins);
 }
 const OR_FREQS = ['none', 'daily', 'weekly'];
@@ -10057,7 +10076,7 @@ function orDoc_(d, campus) {
   }
   return { mins: d.mins && typeof d.mins === 'object' && !Array.isArray(d.mins) ? d.mins : {},
     scheds: d.scheds && typeof d.scheds === 'object' && !Array.isArray(d.scheds) ? d.scheds : {},
-    list: Array.isArray(d.list) ? d.list : null, rhythm: Array.isArray(d.rhythm) ? d.rhythm : null };
+    list: Array.isArray(d.list) ? d.list : null, rhythm: Array.isArray(d.rhythm) ? d.rhythm : null, sabbathSeen: !!d.sabbathSeen };
 }
 function orTime_(v) { const m = /^(\d{2}):(\d{2})$/.exec(String(v || '')); return m && Number(m[1]) < 24 && Number(m[2]) < 60 ? m[0] : ''; }
 function orMinKey_(k) {
@@ -10113,7 +10132,11 @@ function cleanOrMin_(r) {
 function cleanOrItem_(x, trip) {
   x = x && typeof x === 'object' ? x : {};
   const own = !x.min, min = own ? '' : orMinKey_(x.min), title = own ? orTxt_(x.title, 80) : '';
-  const date = isDate_(x.date) ? x.date : '', from = orTime_(x.from), to = orTime_(x.to);
+  /* all day, and several days in a row (Dec 2026, Andrew: "across multiple days, like christmas holiday is a week … like google calendar
+     like a start date and or end date … if its all day or by the time"): `allDay` keeps 00:00–23:59; `end` is the last day of a visit
+     that doesn't repeat (up to two months on) — each day from `date` to `end` is one of its days */
+  const allDay = !!x.allDay;
+  const date = isDate_(x.date) ? x.date : '', from = allDay ? '00:00' : orTime_(x.from), to = allDay ? '23:59' : orTime_(x.to);
   if ((!min && !title) || !date || !from || !to || to <= from) return null;
   const freq = OR_FREQS.indexOf(x.freq) > -1 ? x.freq : 'none';
   let days = freq === 'weekly' ? orDays_(x.days) : [];
@@ -10129,13 +10152,20 @@ function cleanOrItem_(x, trip) {
     freq: freq, days: days, until: until, skip: skip, people: people > 0 ? Math.min(people, 999) : 0, note: orTxt_(x.note, own ? 600 : 300) };
   if (own) { out.title = title; out.place = orTxt_(x.place, 120); }
   else if (/^[a-z0-9_]{2,30}$/i.test(String(x.sub || ''))) out.sub = String(x.sub);   // one of the ministry's schools or places
+  if (allDay) out.allDay = true;
+  if (freq === 'none' && isDate_(x.end) && x.end > date) { const cap = addDays_(date, 62); out.end = x.end > cap ? cap : x.end; }
   return out;
 }
 /* the days a visit happens on, between from and to (inclusive) — one rule, mirrored by orOccur_ on the page (test-checked) */
 function orOccur_(it, from, to) {
   const out = [];
   if (!it || !it.date) return out;
-  if (it.freq !== 'daily' && it.freq !== 'weekly') { if (it.date >= from && it.date <= to) out.push(it.date); return out; }
+  if (it.freq !== 'daily' && it.freq !== 'weekly') {   // one day, or each day to its `end`
+    const last = it.end && it.end > it.date ? it.end : it.date;
+    let d = it.date, n = 0;
+    while (d <= last && n++ < 100) { if (d >= from && d <= to) out.push(d); d = addDays_(d, 1); }
+    return out;
+  }
   const end = it.until && it.until < to ? it.until : to, skip = it.skip || [];
   let d = it.date, n = 0;
   while (d <= end && n++ < 400) {
@@ -10151,7 +10181,7 @@ function orExpand_(items, mins, from, to, names) {
     if (!it.min) {   // something of our own: its title, place and description
       orOccur_(it, from || '0000-00-00', to || '9999-12-31').forEach(function (d) {
         out.push({ id: it.id, key: '', date: d, from: it.from, to: it.to, dept: '', ministry: it.title || '', location: it.place || '', note: it.note || '',
-          people: it.people || 0, repeats: it.freq !== 'none', custom: true });
+          people: it.people || 0, repeats: it.freq !== 'none', custom: true, allDay: !!it.allDay });
       });
       return;
     }
@@ -10159,7 +10189,7 @@ function orExpand_(items, mins, from, to, names) {
     const sb = it.sub ? (m.subs || []).filter(function (x) { return x.id === it.sub; })[0] : null;
     orOccur_(it, from || '0000-00-00', to || '9999-12-31').forEach(function (d) {
       out.push({ id: it.id, key: it.min, date: d, from: it.from, to: it.to, dept: own ? '' : p[0], ministry: ((names && names[it.min]) || (own ? '' : p[1])) + (sb ? ' · ' + sb.name : ''),
-        location: (sb && sb.location) || m.location || '', note: it.note || '', people: it.people || 0, repeats: it.freq !== 'none' });
+        location: (sb && sb.location) || m.location || '', note: it.note || '', people: it.people || 0, repeats: it.freq !== 'none', allDay: !!it.allDay });
     });
   });
   return out.sort(function (a, b) { return a.date < b.date ? -1 : a.date > b.date ? 1 : a.from < b.from ? -1 : a.from > b.from ? 1 : 0; });
@@ -10241,7 +10271,7 @@ async function outreachSaveRhythm(username, pin, campus, rhythm) {
   const clean = cleanOrRhythm_(rhythm);
   const res = await mutateKey_(orKey_(a.campus), {}, function (d) {
     const doc = orDoc_(d, a.campus); d.mins = doc.mins; d.scheds = doc.scheds; if (doc.list) d.list = doc.list;
-    d.rhythm = clean; d.rhythmAt = new Date().toISOString(); d.rhythmBy = a.s.id;
+    d.rhythm = clean; d.rhythmAt = new Date().toISOString(); d.rhythmBy = a.s.id; d.sabbathSeen = true;
     return { ok: true };
   });
   if (!res || !res.ok) return res || { ok: false };
