@@ -1761,7 +1761,7 @@ function whosHereHtml_(){
     h+='<div class="card whoTeam"><div class="rowName"><b>'+esc(g.name)+'</b> <span class="pmeta">· '+esc(gpT('{n} people',{n:g.count}))+(whosDates_(g)?' · '+esc(whosDates_(g)):'')+'</span></div>'+
       '<div class="whoGrid small">'+g.people.map(function(p){
         return '<div class="whoTile">'+avatarHtml({ name:p.name, photo: ph[p.key] ? 'data:image/jpeg;base64,'+ph[p.key] : '' },'md')+'<div class="whoName">'+esc(p.name)+'</div>'+
-          (p.role==='leader' ? '<div class="whoMeta">'+esc(t('Leader'))+'</div>' : p.role==='co' ? '<div class="whoMeta">'+esc(t('Co-leader'))+'</div>' : '')+'</div>';
+          (p.role==='leader' || p.role==='co' ? '<div class="whoMeta">'+esc(t('Leader'))+'</div>' : '')+'</div>';
       }).join('')+(g.people.length<g.count ? '<div class="whoTile more"><div class="avatar md ph">+'+(g.count-g.people.length)+'</div><div class="whoName">'+esc(t('not named yet'))+'</div></div>' : '')+'</div></div>';
   });
   /* students, volunteers, guests, speakers */

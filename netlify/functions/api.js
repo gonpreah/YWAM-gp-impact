@@ -1720,7 +1720,27 @@ async function adminListStaff(username, pin) {
   // each person's Advisory Board seat, when it is linked to them, so one screen shows every position
   const seats = {};
   (await getBoard_()).forEach(function (b) { if (b.staffId && b.active !== false) seats[b.staffId] = { id: b.id, role: b.role || 'Advisor' }; });
-  return { ok: true, staff: rows.filter(function (r) { return !isPortalApplicant_(r); }).map(function (r) { return Object.assign(adminStaffOut_(r), { board: seats[r.id] || null }); }) };
+  const looks = await teamLookAlikes_(rows);
+  return { ok: true, staff: rows.filter(function (r) { return !isPortalApplicant_(r); }).map(function (r) { return Object.assign(adminStaffOut_(r), { board: seats[r.id] || null }, looks[r.id] ? { teamLike: looks[r.id] } : {}); }) };
+}
+/* A staff sign-up waiting for an admin that looks like someone on a short-term team (Dec 2026, Andrew: "a student from an outreach
+   team request app access for our impact app … the link … should only be for their team app"): the same name, or the same email,
+   as a person on an open team application. Shown on Approvals so the admin declines and sends the team's link instead. Names only
+   the team — nothing else of the application. */
+function teamNameKey_(n) { return String(n || '').toLowerCase().normalize('NFKD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9\u1780-\u17ff]+/g, ' ').trim(); }
+async function teamLookAlikes_(rows) {
+  const waiting = rows.filter(function (r) { return r && r.awaiting && r.active === false && !r.archived && !isPortalApplicant_(r); });
+  if (!waiting.length) return {};
+  const byName = {}, byEmail = {};
+  (await getCandidates_()).forEach(function (c) {
+    if (!c || c.type !== 'team' || (c.archived && !c.archived.left)) return;
+    const team = teamName_(c), a = teamAnswers_(c);
+    teamPhotoPeople_(c).forEach(function (p) { const k = teamNameKey_(p.name); if (k && k.indexOf(' ') > 0) byName[k] = byName[k] || { team: team, name: p.name }; });
+    [c.email].concat((Array.isArray(a.coLeaders) ? a.coLeaders : []).map(function (p) { return p && p.email; })).forEach(function (e) { const k = emailKey_(e || ''); if (k && k.indexOf('@') > 0) byEmail[k] = byEmail[k] || { team: team, name: '' }; });
+  });
+  const out = {};
+  waiting.forEach(function (r) { const m = byEmail[emailKey_(r.email || '')] || byName[teamNameKey_(r.name)]; if (m) out[r.id] = m; });
+  return out;
 }
 
 /* A staff member's request to move into Campus Leadership (updateProfile), and an
@@ -14982,9 +15002,12 @@ async function teamAppGate_(username, pin, candidateId) {
   if (!(s.isAdmin || hrCandOk_(s, cand) || canLogFor_(s, cand.campus || PORTAL_DEFAULT_CAMPUS, TEAM_DEPT, TEAM_MIN))) return { out: { ok: false, err: 'not_authorized' } };
   return { s: s, rows: rows, cand: cand };
 }
+/* Who has joined (Dec 2026, Andrew: "the leaders already made the account … but it says 0/15"): someone who tapped their name on the
+   link, and the team's own leader, whose account is the one that sent the application (c.staffId) — they open the team's app from
+   the portal and never tap their name on the link. */
 function teamAppJoined_(c) {
   const j = (c.portal && c.portal.appJoined) || {};
-  return teamPhotoPeople_(c).map(function (p) { return { key: p.key, name: p.name, role: p.role, joined: !!j[p.key] }; });
+  return teamPhotoPeople_(c).map(function (p) { return { key: p.key, name: p.name, role: p.role, joined: !!j[p.key] || (p.key === 'leader' && !!c.staffId) }; });
 }
 async function teamAppLink(username, pin, candidateId, make) {
   const a = await teamAppGate_(username, pin, candidateId); if (a.out) return a.out;
@@ -15024,9 +15047,16 @@ async function teamAppJoin(token, key, googleToken) {
   if (rows.some(function (r) { return r && !isPortalApplicant_(r) && ((r.google && r.google.sub === gg.sub)); }) || staffByEmail_(rows, gg.email)) return { ok: false, err: 'staff' };
   const mine = rows.find(function (r) { return r && isPortalApplicant_(r) && ((r.google && r.google.sub === gg.sub) || r.email === gg.email || r.username === gg.email); });
   const joined = (c.portal && c.portal.appJoined) || {};
-  if (mine && !mine.teamMember) {   // the team's leader (or another applicant): only the leader of THIS team
+  let draftOf = null;   // a portal account of their own with nothing sent in: they join the team with it (below)
+  if (mine && !mine.teamMember) {   // the team's leader (or another applicant): the leader of THIS team, or someone with no application sent
     const lc = await candidateFor_(f.rows, mine);
-    if (!lc || lc.id !== c.id) return { ok: false, err: 'other_account' };
+    if (lc && lc.id !== c.id) {
+      /* a co-leader or member who made a portal account of their own first (Dec 2026, the Montana team) and sent nothing: that account
+         becomes this team's member. Their unsent draft is left as it was. Someone with an application sent in stays apart. */
+      if ((lc.portal && lc.portal.submittedAt) || lc.archived) return { ok: false, err: 'other_account' };
+      draftOf = lc.id;
+    } else if (!lc) draftOf = 'none';
+    if (draftOf && person.key === 'leader') return { ok: false, err: 'other_account' };
   }
   if (mine && mine.teamMember && mine.teamMember.candId !== c.id) return { ok: false, err: 'other_team' };
   if (joined[person.key] && (!mine || joined[person.key].id !== mine.id)) return { ok: false, err: 'taken' };
@@ -15041,7 +15071,8 @@ async function teamAppJoin(token, key, googleToken) {
         email: gg.email, kind: 'applicant', teamMember: { candId: c.id, key: person.key }, campus: c.campus || PORTAL_DEFAULT_CAMPUS,
         active: true, created: now, updated: now, pinHash: hashPin_(newDeviceToken_(), salt), pinSalt: salt };
       all.push(r);
-    } else if (r.teamMember) r.teamMember = { candId: c.id, key: person.key };
+    } else if (r.teamMember || draftOf) r.teamMember = { candId: c.id, key: person.key };
+    if (draftOf && r.applicant) r.applicantBefore = Object.assign({}, r.applicant, { until: now });   // the draft they made first, kept on record
     r.google = { sub: gg.sub, lastAt: now };
     tok = addDeviceToken_(r); user = r.username; id = r.id;
     return { ok: true };
@@ -15142,6 +15173,9 @@ async function teamTestsFor(username, pin, candidateId) {
   const a = await teamAppGate_(username, pin, candidateId); if (a.out) return a.out;
   return Object.assign(await teamTestsOut_({ s: { id: '' }, cand: a.cand }), { teamName: teamName_(a.cand) });
 }
+/* the team's leader and each co-leader lead it (Dec 2026, Andrew: "make Lexus Jones also the team leader" — two leaders sharing the
+   application's account, the other signing in to the team's app with her own, as a co-leader) */
+function teamLeads_(key) { return key === 'leader' || /^co\|/.test(String(key || '')); }
 async function teamBootOut_(a) {
   const c = a.cand, campus = c.campus || PORTAL_DEFAULT_CAMPUS;
   const acc = await viewAccess_(), bibleDoc = await readJSON('bibleRead', { people: {} });
@@ -15154,10 +15188,10 @@ async function teamBootOut_(a) {
   const byName = {};
   (await getStaff_()).forEach(function (r) { if (r && ids[r.id]) byName[r.id] = String(r.name || '').split(' ')[0]; });
   return { ok: true, teamApp: true,
-    staff: { id: a.s.id, name: a.s.name || me.name || '', campus: campus, dept: '', ministry: '', role: a.key === 'leader' ? 'Team leader' : 'Team member', photo: '', team: true, isAdmin: false },
+    staff: { id: a.s.id, name: a.s.name || me.name || '', campus: campus, dept: '', ministry: '', role: teamLeads_(a.key) ? 'Team leader' : 'Team member', photo: '', team: true, isAdmin: false },
     profile: Object.assign({ email: a.s.email || '' }, viewOn_(acc, 'team', 'tests') ? teamTestsMine_(((await readJSON('tests:' + c.id, { people: {} })).people || {})[String(a.s.id)]) : {}),
     team: { id: c.id, name: teamName_(c), campus: campus, arrived: c.stage === 'arrived', from: (trip && trip.from) || '', to: (trip && trip.to) || '',
-      leader: a.key === 'leader', me: a.key, people: people.map(function (p) { return { key: p.key, name: p.name, role: p.role }; }) },
+      leader: teamLeads_(a.key), me: a.key, people: people.map(function (p) { return { key: p.key, name: p.name, role: p.role }; }) },
     trip: teamTripOut_(trip), byName: byName,
     weeks: trip ? tripWeeksOf_(trip.from, trip.to).map(function (w) { return Object.assign({}, w, { open: w.from <= today }); }) : [],
     metricOverrides: (await getMetricOverrides_()).filter(function (o) { return o.dept === TEAM_DEPT && o.ministry === TEAM_MIN && o.campus === campus; }),
