@@ -6,10 +6,16 @@
    Tasks with a day then show on the Calendar like any other.
    Speech becomes words on the phone (the browser's SpeechRecognition, where it has one); everywhere else the
    keyboard's own microphone does the same job in the box. Shown only when the site has its key (boot `voice`). */
-S.voiceOn=false; S.gv=null;
+S.voiceOn=false; S.voiceHear=false; S.gv=null;
 function gvOn_(){ return !!S.voiceOn && !S.guest && !S.student && !S.stuPreview; }
 /* The browser's own listening. Not offered in an iPhone / iPad Home Screen app, where it starts and then hangs
    without a word or an end (what "it just freezes" was): the keyboard's microphone works there instead. */
+/* Wispr-Flow-style (Dec 2026, Uriah): where the site has its Gemini key (boot `voiceHear`), the microphone RECORDS instead, the
+   recording is written down and tidied on the server (fillers, false starts and repeats out; Khmer stays Khmer) and the
+   clean words land in the box to read before Claude makes the tasks. MediaRecorder works in an iPhone Home Screen app too. */
+function gvHearOk_(){
+  return !!S.voiceHear && !S.demo && typeof window.MediaRecorder==='function' && !!(navigator.mediaDevices && navigator.mediaDevices.getUserMedia);
+}
 function gvRec_(){
   var R=window.SpeechRecognition || window.webkitSpeechRecognition || null;
   if(R && gpIos_() && gpStandalone_()) return null;
@@ -57,13 +63,14 @@ function gvHtml_(){
     '<p class="hint">'+esc(t('Say everything on your mind — how your week is going, what needs doing, by when, and who should do it. I’ll turn it into tasks, pick your focus for today and lay out your day for you to check.'))+'</p>'+
     gvLangHtml_()+
     '<textarea id="gvText" rows="6" maxlength="6000" placeholder="'+esc(t('“This week has been heavy. Today I have staff meeting at nine, then I need to finish the budget. Tomorrow call the plumber, and Friday at two we meet about the outreach — ask Sokha to book the room…”'))+'">'+esc(V.text||'')+'</textarea>'+
-    (gvRec_() ? '<button class="gvMic'+(V.listening?' on':'')+'" id="gvMic">'+GV_MIC+'<span id="gvMicText">'+esc(V.listening ? t('Listening… tap to stop') : t('Tap to talk'))+'</span></button>'
+    (gvHearOk_() ? gvRecBtnHtml_() : gvRec_() ? '<button class="gvMic'+(V.listening?' on':'')+'" id="gvMic">'+GV_MIC+'<span id="gvMicText">'+esc(V.listening ? t('Listening… tap to stop') : t('Tap to talk'))+'</span></button>'
               : '<p class="hint" id="gvKeyHint">🎙 '+esc(t('Tap the box, then the microphone on your keyboard, and talk.'))+'</p>')+
     gvKmHintHtml_()+
     (V.err ? '<p class="hint gvErr" id="gvErr">'+esc(V.err)+'</p>' : '')+
+    (gvHearOk_() ? '<p class="hint gvFine" id="gvHearFine">'+esc(t('Your recording is sent to Google (Gemini) to be written down and tidied up, then deleted.'))+'</p>' : '')+
     '<p class="hint gvFine">'+esc(t('Your words are sent to Claude (Anthropic) to be turned into tasks, with the names of your lists, your open tasks and your campus’s staff.'))+'</p>'+
     '<div class="gtTools"><button class="gtTool" id="gvClose">'+esc(t('Cancel'))+'</button><span style="flex:1"></span>'+
-      '<button class="btn" id="gvGo"'+(V.busy?' disabled':'')+'>'+esc(V.busy ? t('Working it out…') : t('Make my tasks'))+'</button></div>';
+      '<button class="btn" id="gvGo"'+((V.busy || V.mr || V.hearing)?' disabled':'')+'>'+esc(V.busy ? t('Working it out…') : t('Make my tasks'))+'</button></div>';
   return h+'</div>';
 }
 /* today's focus and the day's plan, as Claude laid them out — a star on a new task above, the open tasks it picked here */
@@ -85,15 +92,110 @@ function gvLangHtml_(){
 }
 /* Khmer on an iPhone: Apple's dictation has no Khmer, so the way to talk Khmer into the box is Gboard's microphone. */
 function gvKmHintHtml_(){
+  if(gvHearOk_()) return '<p class="hint gvKmHint" id="gvHearHint">✨ '+esc(t('Talk freely, in Khmer, English or both — the ums, repeats and corrections are cleaned up for you.'))+'</p>';
   if(gvLang_()!=='km') return '';
   if(gpIos_()) return '<p class="hint gvKmHint" id="gvKmHint">🇰🇭 '+esc(t('iPhone dictation has no Khmer. Install the Gboard keyboard, add Khmer to it, then tap the box and Gboard’s microphone, and talk.'))+'</p>';
   return '<p class="hint gvKmHint" id="gvKmHint">'+esc(t('Mixing Khmer and English is fine. Say names and times the way you normally would.'))+'</p>';
 }
 function gvStop_(){ var V=S.gv; if(V) clearTimeout(V.watch); if(V && V.rec){ try{ V.rec.onend=null; V.rec.stop(); }catch(e){} V.rec=null; } if(V) V.listening=false; }
-function gvClose_(){ gvStop_(); if(S.gv){ clearTimeout(S.gv.askTimer); clearTimeout(S.gv.poll); } S.gv=null; render(); }
+function gvClose_(){ gvStop_(); if(S.gv){ gvRecDrop_(S.gv); clearTimeout(S.gv.askTimer); clearTimeout(S.gv.poll); clearTimeout(S.gv.hearTimer); clearTimeout(S.gv.hearPoll); } S.gv=null; render(); }
+/* ---- recording, and the words written down and tidied (gvHearOk_) ---- */
+var GV_REC_MAX=180000;   // three minutes at most, then it stops by itself and is written down
+var GV_HEAR_ERR={ hear_error:'I couldn’t write that down — try again, or type it.', bad_audio:'I couldn’t write that down — try again, or type it.',
+  too_long:'That recording is too long — say it in two parts.', day_limit:'That’s enough recordings for today — type the rest, or use the microphone on your keyboard.',
+  bad_key:'The key for writing down your words isn’t working — tell an admin.', busy:'It’s busy right now — try again in a moment.' };
+function gvRecBtnHtml_(){
+  var V=S.gv;
+  if(V.hearing) return '<button class="gvMic" id="gvMic" disabled>✨ <span id="gvMicText">'+esc(t('Cleaning up your words…'))+'</span></button>';
+  if(V.mr) return '<button class="gvMic on" id="gvMic">'+GV_MIC+'<span id="gvMicText">'+esc(t('Recording — tap to stop'))+' <b id="gvRecTime">'+gvRecClock_()+'</b></span></button>';
+  return '<button class="gvMic" id="gvMic">'+GV_MIC+'<span id="gvMicText">'+esc(t('Tap to talk'))+'</span></button>';
+}
+function gvRecClock_(){ var V=S.gv, n=V && V.mr ? Math.max(0, Math.floor((Date.now()-V.recAt)/1000)) : 0; return Math.floor(n/60)+':'+('0'+(n%60)).slice(-2); }
+function gvRecMime_(){
+  var c=['audio/webm;codecs=opus','audio/mp4','audio/ogg;codecs=opus','audio/webm','audio/aac'];
+  for(var i=0;i<c.length;i++){ try{ if(MediaRecorder.isTypeSupported && MediaRecorder.isTypeSupported(c[i])) return c[i]; }catch(e){} }
+  return '';
+}
+function gvRecDrop_(V){
+  if(!V) return; clearInterval(V.recTick); clearTimeout(V.recMax);
+  var mr=V.mr; V.mr=null;
+  if(mr){ try{ mr.ondataavailable=null; mr.onstop=null; mr.stop(); }catch(e){} }
+  if(V.stream){ try{ V.stream.getTracks().forEach(function(k){ k.stop(); }); }catch(e){} V.stream=null; }
+}
+function gvRecord_(){
+  var V=S.gv; if(!V || V.hearing) return;
+  if(V.mr){ try{ V.mr.stop(); }catch(e){ gvRecDrop_(V); render(); } return; }
+  V.err=''; gvStop_();
+  navigator.mediaDevices.getUserMedia({ audio:true }).then(function(stream){
+    if(S.gv!==V || V.mr){ stream.getTracks().forEach(function(k){ k.stop(); }); return; }
+    var mime=gvRecMime_(), mr;
+    try{ mr=new MediaRecorder(stream, mime ? { mimeType:mime, audioBitsPerSecond:32000 } : { audioBitsPerSecond:32000 }); }
+    catch(e){ try{ mr=new MediaRecorder(stream); }catch(e2){ stream.getTracks().forEach(function(k){ k.stop(); }); V.err=t('This phone can’t record here. Tap the box, then the microphone on your keyboard, and talk.'); render(); return; } }
+    var chunks=[];
+    mr.ondataavailable=function(e){ if(e.data && e.data.size) chunks.push(e.data); };
+    mr.onstop=function(){
+      try{ stream.getTracks().forEach(function(k){ k.stop(); }); }catch(e){}
+      if(S.gv!==V || V.mr!==mr) return;
+      clearInterval(V.recTick); clearTimeout(V.recMax); V.mr=null; V.stream=null;
+      var type=mr.mimeType || mime || 'audio/webm', blob=new Blob(chunks, { type:type });
+      if(!blob.size || Date.now()-V.recAt<600){ V.err=t('I couldn’t hear anything. Tap to talk again, or use the microphone on your keyboard.'); render(); return; }
+      gvHearSend_(blob, type);
+    };
+    V.mr=mr; V.stream=stream; V.recAt=Date.now();
+    try{ mr.start(1000); }catch(e){ gvRecDrop_(V); V.err=t('This phone can’t record here. Tap the box, then the microphone on your keyboard, and talk.'); render(); return; }
+    V.recTick=setInterval(function(){ var el=document.getElementById('gvRecTime'); if(el && S.gv===V) el.textContent=gvRecClock_(); }, 500);
+    V.recMax=setTimeout(function(){ if(V.mr===mr){ try{ mr.stop(); }catch(e){} } }, S.gvRecMax || GV_REC_MAX);
+    render();
+  }, function(e){
+    if(S.gv!==V) return;
+    V.err=e && (e.name==='NotAllowedError' || e.name==='SecurityError') ? t('The microphone is blocked for this app. Allow it in your browser’s settings, or use the microphone on your keyboard.')
+      : t('This phone can’t record here. Tap the box, then the microphone on your keyboard, and talk.');
+    render();
+  });
+}
+/* the recording → voiceAudio (kept for this person alone) → the background function writes it down → voiceResult */
+function gvHearSend_(blob, type){
+  var V=S.gv; if(!V) return;
+  V.hearing=true; V.err=''; render();
+  var n=V.hearN=(V.hearN||0)+1, id=gvJobId_();
+  function live(){ return S.gv===V && V.hearN===n && V.hearing; }
+  function fail(msg){ if(!live()) return; clearTimeout(V.hearTimer); clearTimeout(V.hearPoll); V.hearing=false; V.err=msg; render(); }
+  function errOf(d){ var e=d && d.err; return t(GV_HEAR_ERR[e] || GV_ERR[e] || GV_HEAR_ERR.hear_error); }
+  var offline=function(){ fail(t('No connection — try again when you are online.')); };
+  V.hearTimer=setTimeout(function(){ if(live()){ fail(t(GV_ERR.slow)); V.hearN++; } }, S.gvHearWait || GV_JOB_WAIT);
+  function poll(){
+    if(!live()) return;
+    run('voiceResult',[S.auth.user,S.auth.pin,id], function(d){
+      if(!live()) return;
+      if(d && d.ok && d.pending){ V.hearPoll=setTimeout(poll, S.gvPollMs || GV_POLL_MS); return; }
+      if(!(d && d.ok)){ fail(errOf(d)); return; }
+      clearTimeout(V.hearTimer); V.hearing=false;
+      var w=String(d.text||'').trim();
+      if(!w) V.err=t('I couldn’t hear anything. Tap to talk again, or use the microphone on your keyboard.');
+      else { var el=document.getElementById('gvText'), cur=String(el ? el.value : (V.text||'')).trim(); V.text=((cur ? cur+'\n\n' : '')+w).slice(0, 6000); }
+      render();
+      var tx=document.getElementById('gvText'); if(tx) tx.scrollTop=tx.scrollHeight;
+    }, function(){ if(live()) V.hearPoll=setTimeout(poll, (S.gvPollMs || GV_POLL_MS)*2); });
+  }
+  var fr=new FileReader();
+  fr.onerror=function(){ fail(t(GV_HEAR_ERR.hear_error)); };
+  fr.onload=function(){
+    if(!live()) return;
+    var b64=String(fr.result||'').split(',')[1] || '';
+    run('voiceAudio',[S.auth.user,S.auth.pin,id,b64,type], function(d){
+      if(!live()) return;
+      if(!(d && d.ok)){ fail(errOf(d)); return; }
+      fetch('/.netlify/functions/voice-background', { method:'POST', headers:{ 'Content-Type':'application/json' },
+        body:JSON.stringify({ kind:'hear', user:S.auth.user, pin:S.auth.pin, id:id, spoke:gvLang_() }) })
+        .then(function(r){ if(!live()) return; if(r.status===202 || r.ok) V.hearPoll=setTimeout(poll, S.gvPollMs || GV_POLL_MS); else fail(t(GV_HEAR_ERR.hear_error)); }, offline);
+    }, offline);
+  };
+  fr.readAsDataURL(blob);
+}
 function gvListen_(){
   var V=S.gv, R=gvRec_(); if(!V || !R) return;
   if(V.listening){ gvStop_(); render(); return; }
+  if(V.mr || V.hearing) return;
   var rec; try{ rec=new R(); }catch(e){ V.err=t('This phone can’t listen here. Tap the box, then the microphone on your keyboard, and talk.'); render(); return; }
   rec.lang=gvLang_()==='km' ? 'km-KH' : 'en-US'; rec.continuous=true; rec.interimResults=true;
   var base=(V.text||'').trim(), heard=false;
@@ -213,13 +315,13 @@ function gvAdd_(){
 }
 function bindVoice_(){
   var on=function(id, fn){ var el=document.getElementById(id); if(el) el.onclick=fn; };
-  var openIt=function(){ gpTap(); S.gv={ text:'', listening:false, busy:false, items:null, err:'', note:'' }; render(); if(!gvRec_()){ var el=document.getElementById('gvText'); if(el) el.focus(); } };
+  var openIt=function(){ gpTap(); S.gv={ text:'', listening:false, busy:false, items:null, err:'', note:'' }; render(); if(!gvRec_() && !gvHearOk_()){ var el=document.getElementById('gvText'); if(el) el.focus(); } };
   on('gvOpen', openIt);
   bindGvToday_();
   var V=S.gv; if(!V) return;
   on('gvScrim', function(){ if(!V.saving) gvClose_(); });
   on('gvClose', gvClose_);
-  on('gvMic', function(){ gpTap(); gvListen_(); });
+  on('gvMic', function(){ gpTap(); if(gvHearOk_()) gvRecord_(); else gvListen_(); });
   document.querySelectorAll('[data-gvlang]').forEach(function(b){ b.onclick=function(){
     var l=b.getAttribute('data-gvlang'); if(l===gvLang_()) return;
     lsSet('gp-gv-lang', l); var was=V.listening; gvStop_(); render(); if(was) gvListen_();
