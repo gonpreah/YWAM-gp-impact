@@ -9584,3 +9584,42 @@ Portal staff open a real team’s GP app read only (“See their team app”), w
 | Not in the app yet | មិនទាន់ចូលកម្មវិធីនៅឡើយ |
 | See their team app | មើលកម្មវិធីក្រុមរបស់ពួកគេ |
 | Show the link and who has joined | បង្ហាញតំណ និងអ្នកដែលបានចូលរួម |
+
+## 227. Outreach schedules: a school’s days with one time, a team in groups, base ministries can take more, the calendar’s week (36-outreach.js, Dec 2026)
+
+Drafts by Claude, not yet reviewed. "Group" here is a smaller part of a visiting team, not a small group or a ministry.
+
+| English | Khmer (draft) |
+|---|---|
+| {n} already booked — that’s fine on the base | បានកក់រួចហើយ {n} នាក់ — មិនអីទេនៅលើមូលដ្ឋាន |
+| Use its time: {times} | ប្រើម៉ោងរបស់វា៖ {times} |
+| It runs {when}. Pick the days your team goes below — nothing is added for you. | វាដំណើរការ {when}។ ជ្រើសរើសថ្ងៃដែលក្រុមរបស់អ្នកទៅ នៅខាងក្រោម — គ្មានអ្វីត្រូវបានបន្ថែមឲ្យអ្នកដោយស្វ័យប្រវត្តិទេ។ |
+| Who goes? | នរណាទៅ? |
+| Whole team | ក្រុមទាំងមូល |
+| Group {n} | ក្រុមទី {n} |
+| Split the team into groups | បែងចែកក្រុមជាក្រុមតូចៗ |
+| How many groups? The team is shared out evenly — change any name or size. | ប៉ុន្មានក្រុម? ក្រុមត្រូវបានចែកស្មើៗគ្នា — អ្នកអាចប្តូរឈ្មោះ ឬចំនួនណាមួយបាន។ |
+| {n} groups | {n} ក្រុម |
+| Group name | ឈ្មោះក្រុម |
+| How many in it | ចំនួនមនុស្សក្នុងក្រុម |
+| Another group | ក្រុមមួយទៀត |
+| The groups add up to {n} of {size} people | ក្រុមទាំងអស់មានសរុប {n} ក្នុងចំណោម {size} នាក់ |
+| The groups add up to {n} people | ក្រុមទាំងអស់មានសរុប {n} នាក់ |
+| Save the groups | រក្សាទុកក្រុម |
+| Back to one team (no groups) | ត្រឡប់ទៅជាក្រុមតែមួយវិញ (គ្មានក្រុមតូចៗ) |
+| One team · {n} people | ក្រុមតែមួយ · {n} នាក់ |
+| One team | ក្រុមតែមួយ |
+| Split into groups | បែងចែកជាក្រុមតូចៗ |
+| Change the groups | ប្តូរក្រុម |
+| Back to one team? Visits planned for a group become the whole team’s. | ត្រឡប់ទៅជាក្រុមតែមួយវិញ? ការទៅលេងដែលបានគ្រោងសម្រាប់ក្រុមតូចមួយ នឹងក្លាយជារបស់ក្រុមទាំងមូល។ |
+| Only one group — save it anyway? | មានតែក្រុមមួយ — រក្សាទុកដដែលឬ? |
+| Groups saved — pick a group when you add a visit | បានរក្សាទុកក្រុម — ជ្រើសរើសក្រុមមួយ ពេលអ្នកបន្ថែមការទៅលេង |
+| Other days, at another time | ថ្ងៃផ្សេងទៀត នៅម៉ោងផ្សេង |
+| Tick every day it runs | គូសធីកគ្រប់ថ្ងៃដែលវាដំណើរការ |
+| One time for all of them — the same every week. | ម៉ោងតែមួយសម្រាប់ថ្ងៃទាំងអស់ — ដូចគ្នារៀងរាល់សប្តាហ៍។ |
+| Some days at a different time | ថ្ងៃខ្លះនៅម៉ោងផ្សេង |
+| Like LTN’s schools: each with where it is, the days it runs and its time. When you plan a team, you’ll see them — you still pick the team’s own days. | ដូចជាសាលារបស់ LTN៖ នីមួយៗមានទីតាំង ថ្ងៃដែលវាដំណើរការ និងម៉ោងរបស់វា។ ពេលអ្នករៀបចំផែនការក្រុម អ្នកនឹងឃើញវា — អ្នកនៅតែជ្រើសរើសថ្ងៃរបស់ក្រុមខ្លួនឯង។ |
+| When it can host a team | ពេលដែលវាអាចទទួលក្រុមបាន |
+| A school or place | សាលា ឬទីកន្លែងមួយ |
+| {where}: the time needs an end after its start. | {where}៖ ម៉ោងបញ្ចប់ត្រូវតែក្រោយម៉ោងចាប់ផ្តើម។ |
+| Each team in its own colour. Tap a visit to open it. On a phone, slide the week sideways. | ក្រុមនីមួយៗមានពណ៌ផ្ទាល់ខ្លួន។ ចុចលើការទៅលេងដើម្បីបើកវា។ នៅលើទូរស័ព្ទ រុញសប្តាហ៍ទៅឆ្វេងស្តាំ។ |
