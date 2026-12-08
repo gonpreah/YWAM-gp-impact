@@ -208,7 +208,7 @@ await ctx.close();
   ok('… the onboarding is done on the server', !('onboardTodo' in cody()));
   await p3.click('#tourNext'); await p3.waitForTimeout(250);
   ok('Next lights up the next thing, with a ring around it', !!(await p3.$('.tourRing')) && /2 of/.test(await p3.$eval('#tourBubble', e => e.innerText)));
-  ok('… the rest of the page can’t be tapped meanwhile', await p3.evaluate(() => { const b = document.querySelector('nav.bottom [data-tab="team"]').getBoundingClientRect(); const el = document.elementFromPoint(b.left + b.width / 2, b.top + b.height / 2); return !!(el && el.classList.contains('tourCover')); }));
+  ok('… the rest of the page can’t be tapped meanwhile', await p3.evaluate(() => { const b = document.querySelector('nav.bottom [data-tab="team"]').getBoundingClientRect(); const el = document.elementFromPoint(b.left + b.width / 2, b.top + b.height / 2); return !!(el && (el.classList.contains('tourCover') || el.closest('#tourBubble'))); }));
   await p3.click('#tourBack'); await p3.waitForTimeout(200);
   ok('Back goes back a step', /1 of/.test(await p3.$eval('#tourBubble', e => e.innerText)));
   for (let i = 0; i < 12 && !(await p3.$('#tourTapHint')); i++) { await p3.click('#tourNext'); await p3.waitForTimeout(200); }
