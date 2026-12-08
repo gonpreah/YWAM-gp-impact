@@ -5558,6 +5558,29 @@ html.iosApp header { background:linear-gradient(var(--chromeBand), var(--chromeB
 .uvAcc { display:flex; align-items:center; gap:10px; padding:9px 0; border-top:1px solid var(--line); font-size:14.5px; cursor:pointer; }
 .uvAcc input { width:20px; height:20px; flex:0 0 auto; margin:0; accent-color:var(--accent); }
 
+/* the people picker as a drop-down (Dec 2026, Andrew) — a field with who is chosen and ▾; the list opens under it */
+.ppickDrop { position:relative; gap:6px; }
+.ppickField { display:flex; align-items:center; gap:8px; min-height:44px; padding:0 10px; border:1px solid var(--line); border-radius:12px; background:var(--surface); cursor:pointer; }
+.ppickField > svg { width:18px; height:18px; flex:0 0 auto; color:var(--muted); }
+.ppickDrop.open .ppickField { border-color:var(--accent); box-shadow:0 0 0 3px color-mix(in srgb, var(--accent) 18%, transparent); }
+.ppickFace { flex:1; min-width:0; border:0 !important; background:transparent !important; padding:10px 0 !important; margin:0 !important; font:inherit; font-size:15px; color:var(--ink); outline:none; box-shadow:none !important; -webkit-appearance:none; appearance:none; }
+.ppickFace::-webkit-search-cancel-button { display:none; }
+.ppickDrop.has .ppickFace::placeholder { color:var(--ink); opacity:1; font-weight:600; }
+.ppickDrop.open.has .ppickFace::placeholder { color:var(--faint); font-weight:400; }
+.ppickCaret { flex:0 0 auto; color:var(--muted); font-size:13px; padding:8px 2px 8px 6px; transition:transform .15s ease; }
+.ppickDrop.open .ppickCaret { transform:rotate(180deg); }
+.ppickClear { flex:0 0 auto; }
+.ppickDrop .ppickList { display:none; }
+.ppickDrop.open .ppickList { display:block; max-height:240px; overflow-y:auto; overscroll-behavior:contain; border:1px solid var(--line); border-radius:12px; background:var(--surface); box-shadow:0 8px 24px rgba(0,0,0,.12); padding:4px; }
+@media (prefers-reduced-motion:reduce){ .ppickCaret { transition:none; } }
+.ppickField .ppickFace:focus, .ppickField .ppickFace:focus-visible { outline:none; }
+.leadTaskMeta .ppickDrop .ppickFace { padding:8px 0 !important; font-size:14px; }
+/* a picker never shares a narrow column on a phone: names were cut off ("Dee Directo") */
+@media (max-width:560px){
+  .teamGrid2:has(.ppickDrop) { grid-template-columns:1fr; }
+  .leadTaskMeta:has(.ppickDrop) { flex-wrap:wrap; }
+  .leadTaskMeta:has(.ppickDrop) > .ppickDrop { flex:1 1 100%; }
+}
 /* outreach: something of our own on a team's schedule (Dec 2026) */
 .orKind{ margin:10px 0 4px; }
 .orOwn{ margin-top:6px; }

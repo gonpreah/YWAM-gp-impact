@@ -9059,7 +9059,13 @@ An admin ticks which parts of the short-term team app and the student app are op
 - Their mentor → អ្នកណែនាំរបស់ពួកគេ
 - About me (personality and strengths) → អំពីខ្ញុំ (បុគ្គលិកលក្ខណៈ និងចំណុចខ្លាំង)
 
-## 209. The invite QR (teams/44-invite.js, public/go.html, Dec 2026)
+## 209. The people picker as a drop-down (teams/12-tasks.js, Dec 2026)
+
+Shown in an empty field with ▾, where a person is picked (who owns a card, who leads, a teacher…). One short line.
+
+- Choose someone → ជ្រើសរើសនរណាម្នាក់
+
+## 210. The invite QR (teams/44-invite.js, public/go.html, Dec 2026)
 
 Each staff member's and each team's own QR code, shown to people met while sharing the gospel; the page it opens (Community Night, the map, the JESUS film in Khmer, our socials) and its editor in Admin / Evangelism's tools. "QR អញ្ជើញ" is the short name in ☰ and on My Home's quick apps — keep it short.
 

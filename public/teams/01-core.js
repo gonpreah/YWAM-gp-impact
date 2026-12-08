@@ -1096,7 +1096,20 @@ function celebrateStreak(){
 }
 
 var lastRenderedView=null;
+/* A redraw keeps where every sheet and panel was scrolled to (Dec 2026, Andrew: "when I click on the person or the date it
+   jumps up to the top of the card"): a sheet (the Kanban card, a task, a booking…) scrolls inside itself, and rebuilding it
+   put it back at its top. Anything with an id that was scrolled is put back after the redraw, on the same screen only. */
+function gpScrollKeep_(){
+  var out={ view:S.view, at:{} }, m=document.getElementById('main'); if(!m) return out;
+  var els=m.querySelectorAll('[id]'); for(var i=0;i<els.length;i++){ var e=els[i]; if(e.scrollTop>0 || e.scrollLeft>0) out.at[e.id]=[e.scrollTop, e.scrollLeft]; }
+  return out;
+}
+function gpScrollPut_(k){
+  if(!k || k.view!==S.view) return;
+  Object.keys(k.at).forEach(function(id){ var e=document.getElementById(id); if(e){ e.scrollTop=k.at[id][0]; e.scrollLeft=k.at[id][1]; } });
+}
 function render(){
+  var _gpKeep=gpScrollKeep_();
   if(window.gpDead) return;   // an error message is on screen; leave it there
   /* Whatever this render decides to show — the profile, the login form, an empty
      week — it is a real screen, so the splash has done its job. Lifting it here
@@ -1243,6 +1256,7 @@ function render(){
   m.classList.toggle('wide', S.view==='hosp' || (S.view==='ministry' && S.mmTab!=='okr' && !!S.leadShown) || S.view==='bdover' || S.view==='bdcamp' || S.view==='bdroom');
   if(S.view!==lastRenderedView){ window.scrollTo(0,0); lastRenderedView=S.view; }
   bind();
+  gpScrollPut_(_gpKeep);
   gpEaseResume_();
 }
 
