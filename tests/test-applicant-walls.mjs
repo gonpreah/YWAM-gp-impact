@@ -64,6 +64,7 @@ const APPLICANT_OK = new Set([
   // public: no sign-in is read
   'getData', 'teamRoster', 'portalAuthConfig', 'portalRegister', 'portalLoginGoogle', 'portalReferenceForm', 'portalReferenceSubmit',
   'portalJoinInfo', 'portalJoin', 'stayRequest', 'libAudioIndex', 'contractLinkOpen', 'contractLinkSign', 'boardLogin', 'staffInviteInfo',
+  'evOpen',   // the invite QR's public page: what anyone who scans a code sees
 ]);
 const src = fs.readFileSync(REPO + '/netlify/functions/api.js', 'utf8');
 const hb = src.slice(src.indexOf('const HANDLERS = {'));
