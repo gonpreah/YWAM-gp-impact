@@ -9065,3 +9065,19 @@ Shown in an empty field with ▾, where a person is picked (who owns a card, who
 
 - Choose someone → ជ្រើសរើសនរណាម្នាក់
 
+## 210. The portal: team accounts, and everyone onto Google (portal.html, Dec 2026)
+
+Portal ☰ → Accounts (portal admins): finding a team's people and setting a password for someone who can't use Google. Then the step every applicant signed in with a password or PIN sees first: connect a Google account. "Continue with Google" is the button's own words — keep them the same as the button.
+
+- Search name, team, username, email, phone → ស្វែងរកឈ្មោះ ក្រុម ឈ្មោះអ្នកប្រើ អ៊ីមែល ទូរស័ព្ទ
+- {role} of {team} → {role} នៃ {team}
+- Open their team’s application → បើកពាក្យស្នើសុំរបស់ក្រុមពួកគេ
+- Set a password (leave empty to keep signing in with Google only) → កំណត់ពាក្យសម្ងាត់ (ទុកទទេ ដើម្បីបន្តចូលដោយ Google តែប៉ុណ្ណោះ)
+- For someone who can’t get into their Google account: with a password they sign in with this email and the password instead. Give it to them yourself. → សម្រាប់អ្នកដែលមិនអាចចូលគណនី Google របស់ខ្លួនបាន៖ ពេលមានពាក្យសម្ងាត់ ពួកគេចូលដោយអ៊ីមែលនេះ និងពាក្យសម្ងាត់ជំនួសវិញ។ សូមប្រគល់វាឲ្យពួកគេដោយផ្ទាល់។
+- Hi {name}! We’re moving everyone to Google sign-in: one tap, nothing to remember, and no one else can get into your account. Connect the Google account you use, and from then on tap Continue with Google. → សួស្តី {name}! យើងកំពុងប្តូរអ្នកទាំងអស់គ្នាឲ្យចូលដោយ Google៖ ចុចតែម្តង មិនចាំបាច់ចាំអ្វីទេ ហើយគ្មាននរណាម្នាក់ផ្សេងអាចចូលគណនីរបស់អ្នកបានទេ។ សូមភ្ជាប់គណនី Google ដែលអ្នកប្រើ ហើយចាប់ពីពេលនោះ សូមចុច បន្តជាមួយ Google។
+- Google didn’t open or didn’t work. Allow pop-ups for this site and try again, or open the portal in Safari or Chrome. You can also carry on with your password for today. → Google មិនបានបើក ឬមិនដំណើរការ។ សូមអនុញ្ញាតផ្ទាំងលោតឡើង (pop-up) សម្រាប់គេហទំព័រនេះ ហើយសាកម្តងទៀត ឬបើកវិបផតថលក្នុង Safari ឬ Chrome។ អ្នកក៏អាចបន្តប្រើពាក្យសម្ងាត់របស់អ្នកសម្រាប់ថ្ងៃនេះដែរ។
+- Continue for now → បន្តសិន
+- Your password still works as well, until you no longer need it. → ពាក្យសម្ងាត់របស់អ្នកនៅតែប្រើបានដែរ រហូតដល់អ្នកលែងត្រូវការវា។
+- Done — from now on tap Continue with Google to sign in. → រួចរាល់ — ចាប់ពីពេលនេះ សូមចុច បន្តជាមួយ Google ដើម្បីចូល។
+- That Google account belongs to another account here — choose the Google account that is yours. → គណនី Google នោះជារបស់គណនីមួយផ្សេងទៀតនៅទីនេះ — សូមជ្រើសរើសគណនី Google ដែលជារបស់អ្នក។
+

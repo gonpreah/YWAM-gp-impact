@@ -2870,6 +2870,29 @@ Cambodia time (`impTime_`). Name = first + last, else the Latin-letters name.
 - **The sheet never goes in the repo** — it holds people's phones, guardians and health. Tests use made-up rows.
   tests/test-portal-import.mjs (server), tests/test-portal-import-ui.mjs. Khmer: docs/khmer-needed.md §93.
 
+## The portal's Accounts: teams' people, and everyone onto Google (Dec 2026, Andrew)
+"I can't access the teams in the accounts. Can you help me to reset password etc for them?" — then "For all of the people that
+made accounts, can we push them to sign in using Google?"
+- **Accounts shows who is on which team** (`portalAccountTeam_` → `team {name, role leader|member, candId}` on each account): a team's
+  leader, and everyone who joined from its app link (`teamMember`). Chips Everyone · Teams · Students · Staff · Volunteers
+  (`[data-acckind]`, `P.accKind`; Teams sorted by team, leader first); the search takes the team's name; a row says "🧭 Grace
+  Church · Team member"; the form has `#accTeamLine` and **Open their team's application** (`#accOpenTeam`). A member has no
+  application of their own, so `candidateId` stays '' and Delete can never take the team's.
+- **A password for someone who can't get into Google** (`#acc_pw` on a Google account, `#accPwHint`): `portalUpdateAccount`'s
+  `newPassword`; their username becomes their email (unless another account has it), so they sign in with the email and the
+  password — the portal sends a team member on to the team's app. `portalAuthKind_` says how an account signs in: a team member who
+  joined with Google is 'google' (their PIN is a random one nobody knows). An empty phone, messenger or country box keeps what is
+  there (team members never gave them, and every save used to be refused for it).
+- **Everyone onto Google** (`pgStepWanted_` / `pgStepHtml_` / `bindPgStep_` / `pgLink_`, portal.html): an applicant signed in with a
+  password or PIN and no Google account connected (`me.google`, from `portalMeOut_`) opens on **Sign in with Google from now on**
+  (`#pgStep`, `#pgConnect`) before anything else — only when the site has Google on. `portalLinkGoogle(user, pin, token)` (applicants
+  only, `not_applicant`) ties that Google account to the account by its id: refused (`google_taken`) when it is another account's, or
+  another account's email, a staff member's included. **Continue with Google then finds the account by its Google id first**
+  (`portalLoginGoogle`, applicants too), whatever its Gmail. The password stays. Only after Google failed on that phone does
+  **Continue for now** show (`#pgSkip`, `gp-portal-ggl-skip` = today), so nobody whose phone won't open Google is locked out. Staff are
+  already moved over by the GP app's own step; team members and students join with Google from their links.
+- tests/test-team-app.mjs. Khmer §210.
+
 ## Opening a file in the portal: a sheet, not a new tab (Nov 2026)
 A team couldn't open its letter of invitation. `openDataUrl_` (portal.html) used to open the file in a new tab once
 `portalGetDoc` had answered — no longer the tap that asked, so iPhone Safari, a Home Screen app and Messenger's browser
