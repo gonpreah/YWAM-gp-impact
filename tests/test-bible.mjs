@@ -27,7 +27,9 @@ year.read.forEach((day) => day.forEach((p) => { const m = parse(p); if (!m || !C
   for (let c = +m[2]; c <= +(m[3] || m[2]); c++) { const k = m[1] + ' ' + c; seen[k] = (seen[k] || 0) + 1; } }));
 ok('the year plan: 365 days, every chapter exactly once', year.read.length === 365 && year.days === 365 && Object.keys(seen).length === 1189 && Object.values(seen).every((n) => n === 1) && !bad.length, bad.join());
 ok('… about three chapters a day, never more than six parts', year.read.every((d) => d.length >= 1 && d.length <= 6));
-ok('… in the order things happened: Job comes before Genesis 12, Acts 15 after Galatians', (() => { const flat = year.read.flat(); const i = (s) => flat.findIndex((p) => p.startsWith(s)); return i('JOB 1') < i('GEN 12') && i('GAL') < i('ACT 15'); })());
+ok('… in the order things happened: Job comes before Genesis 12, James and Galatians inside Acts', (() => { const flat = year.read.flat(); const i = (s) => flat.findIndex((p) => p.startsWith(s)); return i('JOB 1') < i('GEN 12') && i('ACT 13') < i('JAS') && i('JAS') < i('ACT 15') && i('GAL') < i('ACT 17'); })());
+ok('… it is The Bible Recap’s day-by-day order (the days our staff read on)', year.read[0].join() === 'GEN 1-3' && year.read[3].join() === 'JOB 1-5' && year.read[59].join() === 'NUM 14-15,PSA 90' && year.read[104].join() === 'PSA 7,PSA 27,PSA 31,PSA 34,PSA 52' &&
+  year.read[149].join() === 'PSA 119' && year.read[273].join() === 'LUK 1,JHN 1' && year.read[341].join() === 'ROM 4-7' && year.read[364].join() === 'REV 19-22');
 const themes = B.plans.filter((p) => p.kind === 'theme');
 ok('the five themed plans Andrew asked for', themes.map((p) => p.id).join() === 'prayer,unity,humility,gratitude,identity');
 ok('… each day a real passage, a thought, and Khmer for the name, the about and each thought', themes.every((p) => p.read.length === p.days && p.notes.length === p.days &&

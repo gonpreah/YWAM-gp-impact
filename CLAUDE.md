@@ -4768,6 +4768,40 @@ beside Today, never on Our tools — `kfTab`, `top==='kfin'`).
 - tests/test-kitchen-fin.mjs (server), tests/test-kitchen-fin-ui.mjs (the page, real api.js; `KF_SHOTS=<folder>` saves a
   picture). Khmer: docs/khmer-needed.md §161. sw.js SHELL v38.
 
+## Call the coach: a voice call in the app (teams/48-call.js; api.js "Call the coach", Dec 2026, Uriah)
+"Remove the copy to my AI thing for the 2027 plan … a literal conversation, voice and microphone, with its Claude agent … jump on a
+call … what I need to do during the week … in Khmer or in English. Click a button, talk to you. But within the app."
+- **"Copy for my AI" is gone** from Jobs & your plan (the card, its three chatbot links). `jpAiPrompt_` stays: it is what the coach
+  is told (`coachContext_`).
+- **The call** (`callOpen_(mode)`, drawn into `#callRoot` outside `#main` with no `render()`, `S.call`; dark in both themes):
+  a ready screen (what it is, ខ្មែរ / English `[data-calllang]` — the same `gp-gv-lang` as Talk it through — `#callStart`, where
+  the words go), then the live call: the circle (`#callOrb`, green listening, grey thinking, blue speaking — a tap cuts the coach
+  short), the status (`#callState`), the last lines (`#callLog`), **Mute** (`#callMute`), **Hang up** (`#callEnd`), **I'm done
+  talking** (`#callDone`, sends now), the clock. The microphone stays open (`getUserMedia` → a ScriptProcessor): `callFeed_` hears
+  talking as loudness over the room's own noise (`CALL_VAD`), and about a second of quiet sends it (`callUtter_`: a 16 kHz WAV,
+  `callWavB64_`). Each thing said goes `callHear` → `callHeard_` → `callTurn` → `callSpeak_` (`callSay`, played through the one
+  `<audio>` the Start tap unlocked; the phone's own voice if ours fails) → listening again. A turn that fails says so and keeps
+  listening; three in a row, or a goodbye (`end`), end the call.
+- **Two calls**: `week` (☰ → **📞 Call the coach** `coachcall`, and "Call the coach instead" on Talk it through's sheet `#gvCall`) —
+  hanging up offers **Make my tasks from this call** (`#callTasks` → `callToTasks_`: the transcript goes through Talk it through's
+  own `voiceTasks` and review, so tasks are checked before they are added); `plan` (Jobs & your plan's coach card
+  `[data-callgo="plan"]` with "Type instead", and "Talk out loud instead" on the coach's page) — the SAME conversation as the
+  typed coach (`S.coach.msgs`, its plan and "Use this plan"; `#callToCoach`).
+- **Server**: `callHear(user, pin, wavB64, lang)` — Azure Speech's short-audio door (km-KH / en-US; a minute at most; no words
+  is `{ok, text:''}`); `callTurn(user, pin, {mode, lang, messages, context, year, greet})` — Claude on `ANTHROPIC_API_KEY`,
+  `CALL_MODEL` (claude-sonnet-5-5 for speed; `GP_CALL_MODEL` changes it), told it is a live call (`CALL_SPOKEN`: one to three
+  spoken sentences, no lists or emoji), JSON `{reply, end}` (+ `plan` in plan mode); the week's context is today's date and the
+  person's open tasks, built on the server; the context is a cached system block; `callSay(user, pin, text, lang)` — Azure's
+  Sreymom (Khmer) or Ava (English), MP3. `callTurn` answers in 17 s or says `slow`; the page then uses the background door for
+  the rest of the call (`voice-background.js` kind `call` → `runCallJob`, read with `voiceResult`; `gp-call-bg` on the phone).
+  Staff only (`gptAuth_`); `CALL_MAX.day` turns a person a day; nothing kept. The boot's `call` (`callOn_`: both keys set) →
+  `S.callOn`; `callOk_()` also needs a microphone, and is false for guests, students, teams, the board and the preview.
+- **Keys**: `ANTHROPIC_API_KEY` and `AZURE_SPEECH_KEY` / `AZURE_SPEECH_REGION` in Netlify (all set). `GP_SPEECH_STT_URL` /
+  `GP_SPEECH_TTS_URL` are only for the tests' stand-in. What leaves the site: the recording and the coach's words (Microsoft),
+  the conversation and its context (Anthropic) — the ready screen says so.
+- tests/test-coach-call.mjs (server; the page with Chromium's made-up microphone; `CALL_SHOTS=<folder>` saves pictures).
+  Khmer §224 (the spoken greetings in `callGreeting_` want a native speaker first). sw.js SHELL v56.
+
 ## Admin → ➕ Add people: a name and a Gmail, and they're in (Dec 2026, Andrew: "make it easier for admin to add new people")
 - **Admin → People → ➕ Add people** (`add`, second in `ADMIN_SUBS` — Accounts stays first, it is the person page's fallback;
   `adminAddHtml_` / `bindAdminAdd_` at the end of 05-admin-hr.js, state `S.addp`): the campus, and if wanted the department and
@@ -5739,7 +5773,17 @@ themed plans: prayer and fasting, unity, humility, gratitude, identity." Step 3 
   own pace (`[data-bibbook]` → chapter buttons `[data-bibch]` that tick as you go) · the reader (`#bibReader`, `#bibMark`,
   `#bibNextPart`). **Reading anything today ticks the Bible reading habit** when it is one of theirs (`bibHabit_`). The `bible`
   widget shows the streak and opens the page; the verse pop-up has "Reading plans" (`#votdPlans`); search finds it.
-- tests/test-bible.mjs (server), tests/test-bible-ui.mjs. Khmer §185. sw.js SHELL v44.
+- **The year plan is The Bible Recap's order** (Dec 2026, Uriah, who sent their 365-day sheet: "add the schedule automatically"):
+  `scripts/bible/year.txt`, one line a day ("Num 14-15; Ps 90"), read by build-bible-plans.py, which fails unless every chapter of
+  the Bible is there exactly once and no day has more than six parts. It replaces the even split described above; Day 1 is
+  1 January, as their podcast runs. Only the references — none of their own text.
+- **Khmer readers** ("if they click it in Khmer, show the verse in Khmer also"): in Khmer the verse's reference is written in
+  Khmer (`votdRef_`, the book names of bible-plans.js) and the buttons open the Bible app on the **Khmer Standard Version**
+  (bible.com's 85, `bibKmLink_` / `bibLink_`: **Read it in Khmer** `#votdOpenKm`, the chapter link, the reader's Open in the Bible
+  app). **The Khmer words themselves are not in the app**: both Khmer translations (1954 and 2005) are the Bible Society in
+  Cambodia's copyright and no free Khmer Bible exists (checked eBible and Door43, Dec 2026). With their written leave, the 281
+  verses of `VOTD_LIST` could be kept beside `VOTD_BSB` and shown.
+- tests/test-bible.mjs (server), tests/test-bible-ui.mjs. Khmer §185, §225. sw.js SHELL v44.
 
 ## Support raising (☰ → Support raising, or a quick app; Oct 2026 — a My Home tile until Nov 2026)
 - **A partner's status is four explained choices** (Dec 2026, Andrew: "not quite sure which one … if they're already supporting

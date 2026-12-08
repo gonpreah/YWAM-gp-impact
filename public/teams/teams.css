@@ -5674,6 +5674,52 @@ html.iosApp header { background:linear-gradient(var(--chromeBand), var(--chromeB
 #cniPage .loTable th:first-child, #cniPage .loTable td:first-child { text-align: left; }
 #cniPage .loH { margin: 18px 0 6px; font-size: 16px; }
 
+/* ---------- Call the coach (teams/48-call.js): a full-screen call, dark in both themes like a phone's own ---------- */
+body.callOn { overflow: hidden; }
+#callRoot:empty { display: none; }
+.callScreen { position: fixed; inset: 0; z-index: 9000; background: var(--headerBg); color: var(--onDark); display: flex; flex-direction: column; align-items: center;
+  padding: calc(18px + env(safe-area-inset-top)) 20px calc(20px + env(safe-area-inset-bottom)); overflow-y: auto; -webkit-overflow-scrolling: touch; }
+.callTop { width: 100%; max-width: 520px; display: flex; justify-content: space-between; align-items: baseline; gap: 12px; font-size: 16px; }
+.callClock { font-variant-numeric: tabular-nums; color: var(--onDarkFaint); }
+.callMid { flex: 1 1 auto; width: 100%; max-width: 520px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 12px; text-align: center; min-height: 0; padding: 12px 0; }
+.callOrb { position: relative; width: 148px; height: 148px; border-radius: 50%; border: 0; background: var(--accent); color: var(--accentInk); font-size: 54px; display: flex; align-items: center; justify-content: center; flex-shrink: 0; cursor: default; }
+.callOrb.idle { background: var(--onDarkBorder); }
+.callOrb.listening { background: var(--good); }
+.callOrb.listening.talking { background: var(--good); filter: brightness(1.18); }
+.callOrb.thinking { background: var(--onDarkBorder); }
+.callOrb.speaking { background: var(--accent); cursor: pointer; }
+.callRing { position: absolute; inset: -10px; border-radius: 50%; border: 3px solid rgba(250,246,240,.35); transition: transform .08s linear; pointer-events: none; }
+.callOrb.speaking .callRing { animation: callPulse 1.2s ease-in-out infinite; }
+.callOrb.thinking .callRing { animation: callPulse 2s ease-in-out infinite; opacity: .5; }
+@keyframes callPulse { 0%,100% { transform: scale(1); } 50% { transform: scale(1.14); } }
+@media (prefers-reduced-motion: reduce) { .callOrb .callRing { animation: none !important; transition: none; } }
+.callFace { position: relative; }
+.callStateText { font-size: 19px; font-weight: 700; margin: 6px 0 0; min-height: 1.4em; }
+.callLead { font-size: 18px; line-height: 1.45; margin: 4px 0; max-width: 420px; }
+.callSmall { font-size: 15px; color: var(--onDarkFaint); margin: 4px 0 0; }
+.callErr { background: rgba(255,179,35,.16); color: var(--amber); border-radius: 10px; padding: 8px 12px; font-size: 15px; margin: 4px 0; max-width: 420px; }
+.callLog { width: 100%; max-height: 34vh; overflow-y: auto; text-align: left; display: flex; flex-direction: column; gap: 8px; margin-top: 6px; }
+.callLine { margin: 0; font-size: 16px; line-height: 1.45; padding: 8px 12px; border-radius: 12px; background: rgba(250,246,240,.08); overflow-wrap: anywhere; }
+.callLine.me { background: rgba(31,68,255,.28); align-self: flex-end; max-width: 92%; }
+.callLine.ai { align-self: flex-start; max-width: 92%; }
+.callLine b { display: block; font-size: 12px; text-transform: uppercase; letter-spacing: .05em; color: var(--onDarkFaint); margin-bottom: 2px; }
+.callBtns { width: 100%; max-width: 420px; display: flex; flex-direction: column; gap: 10px; flex-shrink: 0; }
+.callBtns.row { flex-direction: row; justify-content: space-around; align-items: flex-start; max-width: 380px; }
+.callBtn { border: 0; border-radius: 999px; padding: 15px 18px; font: inherit; font-size: 18px; font-weight: 700; cursor: pointer; min-height: 52px; }
+.callBtn.go { background: var(--good); color: var(--goodInk); }
+.callBtn.plain { background: rgba(250,246,240,.12); color: var(--onDark); }
+.callRound { background: none; border: 0; color: var(--onDark); font: inherit; display: flex; flex-direction: column; align-items: center; gap: 6px; cursor: pointer; width: 96px; padding: 0; }
+.callRound span { width: 64px; height: 64px; border-radius: 50%; background: rgba(250,246,240,.14); display: flex; align-items: center; justify-content: center; font-size: 26px; }
+.callRound.on span { background: var(--onDark); }
+.callRound.end span { background: var(--bad); transform: rotate(135deg); }
+.callRound small { font-size: 13px; line-height: 1.25; text-align: center; }
+.callRound:disabled { opacity: .4; cursor: default; }
+.callLang { display: flex; gap: 8px; justify-content: center; margin-top: 10px; flex-shrink: 0; }
+.callLangBtn { border: 1.5px solid rgba(250,246,240,.35); background: none; color: var(--onDark); border-radius: 999px; padding: 8px 18px; font: inherit; font-size: 16px; cursor: pointer; min-height: 40px; }
+.callLangBtn.on { background: var(--onDark); color: var(--headerBg); border-color: var(--onDark); font-weight: 700; }
+.callFine { font-size: 12.5px; color: var(--onDarkFaint); text-align: center; max-width: 420px; margin: 12px 0 0; flex-shrink: 0; }
+.btn.callGo { background: var(--good); color: var(--goodInk); }
+.gvCall { margin: 0 0 12px; padding-bottom: 12px; border-bottom: 1px solid var(--line); }
 /* The team app's Resources list (43-teamapp.js teamResHtml_, Dec 2026, Andrew: "the buttons and the text … overlaps"): the portal's
    row layout — icon, the title with its note under it, the button on the right — which teams.css never had */
 #tRes .resRow { display:flex; align-items:center; gap:12px; padding:12px 0; border-bottom:1px solid var(--border); }
@@ -5686,6 +5732,7 @@ html.iosApp header { background:linear-gradient(var(--chromeBand), var(--chromeB
 @media (max-width:360px) { #tRes .resRow { flex-wrap:wrap; } #tRes .resRow .btn { margin-left:40px; } }
 /* the team's Home: a widget's name wraps onto a second line on a small phone rather than being cut off */
 @media (max-width:380px) { body.teamAppMode #teamWidgets .heroWLabel { white-space:normal; overflow:visible; text-overflow:clip; line-height:1.15; font-size:10.5px; } }
+.votdBtn.votdKm { background:var(--vW); color:var(--vInk); border-color:var(--vW); }
 /* the team app link on the Teams Database card: who has joined, by name */
 .tAppWho { display:flex; flex-wrap:wrap; gap:6px; margin:6px 0 2px; }
 .tAppP { font-size:12.5px; padding:3px 9px; border-radius:999px; border:1px solid var(--border); color:var(--muted); }

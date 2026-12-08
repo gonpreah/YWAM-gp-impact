@@ -16,11 +16,22 @@
    Server: getVerseOfDay / votdComment / votdReact / votdDelete (api.js "The verse of the day"); the boot's `votd`. */
 var VOTD_POLL_MS=15000;
 function votdOn_(){ return !!(S.votd && S.me && S.auth && S.auth.user && !S.guest && !S.student && !S.board && !S.stuPreview && (!S.teamApp || tOn_('bible'))); }
+/* Khmer readers (Dec 2026, Uriah: "if they click it in Khmer, show the verse in Khmer also"): the reference is written in Khmer
+   and the Bible app opens on the Khmer Standard Version (bible.com's 85, គខប) at the same verse. The Khmer words themselves are
+   not shown in the app: both Khmer translations are the Bible Society in Cambodia's copyright, and we have not been given leave. */
+function bibKmLink_(link){ return String(link||'').replace('/bible/59/','/bible/85/').replace(/\.ESV$/,'.KHSV'); }
+function bibLink_(link){ return LANG==='km' ? bibKmLink_(link) : link; }
+function votdRef_(ref, link){
+  if(LANG!=='km') return ref;
+  if(typeof GP_BIBLE==='undefined'){ if(typeof bibLoad_==='function' && bibOn_()) bibLoad_(); return ref; }
+  var m=/\/bible\/\d+\/([0-9A-Z]{3})\.(\d+)(?:\.([\d-]+))?/.exec(String(link||'')); if(!m) return ref;
+  var b=bibBook_(m[1]); return b[2]+' '+(b[3]===1 && m[3] ? m[3] : m[2]+(m[3] ? ':'+m[3] : '')).replace('-','–');
+}
 function votdStripHtml_(){
   if(!votdOn_()) return '';
   var V=S.votd, words=V.text ? V.text : t('Tap to read today’s verse');
   return '<button class="votdStrip" id="votdStrip" data-votd="1"><span class="votdSpark" aria-hidden="true">✦</span>'+
-    '<span class="votdStripTxt"><small>'+esc(t('Verse of the day'))+' · '+esc(V.ref)+(V.n ? ' · 💬 '+V.n : '')+'</small><span>'+esc(words)+'</span></span></button>';
+    '<span class="votdStripTxt"><small>'+esc(t('Verse of the day'))+' · '+esc(votdRef_(V.ref, V.link))+(V.n ? ' · 💬 '+V.n : '')+'</small><span>'+esc(words)+'</span></span></button>';
 }
 /* a different glow each day, from the year story's colours */
 var VOTD_GLOWS=[
@@ -46,17 +57,19 @@ function votdReactsHtml_(rx, id, all){
 function votdHtml_(){
   var P=S.votdPop||{}, D=P.d, V=S.votd||{};
   var date=(D && D.date)||V.date, ref=(D && D.ref)||V.ref||'', text=(D ? D.text : V.text)||'', link=(D && D.link)||V.link||'', tr=(D ? D.tr : V.tr)||'';
+  var km=LANG==='km', refShow=votdRef_(ref, link);
   var h='<div class="votdPop" role="dialog" aria-modal="true" aria-label="'+esc(t('Verse of the day'))+'">'+votdGlowHtml_(date)+
     '<button class="votdX" id="votdClose" aria-label="'+esc(t('Close'))+'">✕</button>'+
     '<div class="votdScroll" id="votdScroll"><div class="votdVerse">'+
       '<div class="votdKicker">✦ '+esc(t('Verse of the day'))+'</div>'+
-      (text ? '<blockquote class="votdText" id="votdText">'+esc(text)+'</blockquote>' : '<div class="votdText none" id="votdText">'+esc(ref)+'</div>')+
-      '<div class="votdRef">'+esc(ref)+(text && tr ? ' <span>'+esc(tr)+'</span>' : '')+'</div>'+
+      (text ? '<blockquote class="votdText" id="votdText">'+esc(text)+'</blockquote>' : '<div class="votdText none" id="votdText">'+esc(refShow)+'</div>')+
+      '<div class="votdRef" id="votdRef">'+esc(refShow)+(text && tr ? ' <span>'+esc(tr)+'</span>' : '')+'</div>'+
       (D && !D.noWall ? votdReactsHtml_({ counts:D.react && D.react.counts, mine:D.react && D.react.mine }, '', D.reacts) : '')+
       votdReadHtml_()+
       '<div class="votdLinks">'+
-        (link ? '<a class="votdBtn" id="votdOpenApp" href="'+esc(link)+'" target="_blank" rel="noopener">📖 '+esc(text ? t('Read it in the Bible app') : t('Read it in the Bible app (ESV)'))+'</a>' : '')+
-        (D && D.chapter ? '<a class="votdBtn" id="votdChapter" href="'+esc(D.chapter)+'" target="_blank" rel="noopener">'+esc(gpT('Read {chapter}',{chapter:D.chapterRef}))+'</a>' : '')+
+        (link && km ? '<a class="votdBtn votdKm" id="votdOpenKm" href="'+esc(bibKmLink_(link))+'" target="_blank" rel="noopener">📖 '+esc(t('Read it in Khmer'))+'</a>' : '')+
+        (link && !km ? '<a class="votdBtn" id="votdOpenApp" href="'+esc(link)+'" target="_blank" rel="noopener">📖 '+esc(text ? t('Read it in the Bible app') : t('Read it in the Bible app (ESV)'))+'</a>' : '')+
+        (D && D.chapter ? '<a class="votdBtn" id="votdChapter" href="'+esc(bibLink_(D.chapter))+'" target="_blank" rel="noopener">'+esc(gpT('Read {chapter}',{chapter:km ? votdRef_(D.chapterRef, D.chapter) : D.chapterRef}))+'</a>' : '')+
         (text ? '<button class="votdBtn" id="votdCopy">'+esc(t('Copy'))+'</button>' : '')+
         (bibOn_() && S.view!=='bible' ? '<button class="votdBtn" id="votdPlans">📖 '+esc(t('Reading plans'))+'</button>' : '')+
       '</div>'+
@@ -211,7 +224,8 @@ function bibLoad_(){
   if(typeof GP_BIBLE!=='undefined' || S.bibLoading) return;
   S.bibLoading=true; S.bibError=false;
   var sc=document.createElement('script'); sc.src='bible-plans.js'; sc.setAttribute('data-optional','');
-  sc.onload=function(){ S.bibLoading=false; if(S.view==='bible') render(); if(S.votdPop) votdDraw_(); };
+  sc.onload=function(){ S.bibLoading=false; if(S.view==='bible') render(); if(S.votdPop) votdDraw_();
+    if(LANG==='km'){ var st=document.getElementById('votdStrip'); if(st){ var w=document.createElement('div'); w.innerHTML=votdStripHtml_(); if(w.firstChild){ st.parentNode.replaceChild(w.firstChild, st); bindVotd_(); } } } };   // the strip's reference, now in Khmer
   sc.onerror=function(){ S.bibLoading=false; S.bibError=true; sc.remove(); if(S.view==='bible') render(); if(S.votdPop) votdDraw_(); };
   document.head.appendChild(sc);
 }
@@ -364,7 +378,7 @@ function bibReaderHtml_(){
   if(!T){ bibTextLoad_(ref); h+='<p class="hint">'+esc(t('Loading…'))+'</p>'; }
   else if(T.text) h+='<div class="bibText" id="bibText" lang="en">'+bibTextHtml_(T.text)+'</div>';
   else h+='<div class="card bibNoText" id="bibNoText"><p class="sub" style="margin:0 0 10px">'+esc(t('Read it in the Bible app, then come back and tick it.'))+'</p></div>';
-  h+='<div class="bibReadBtns">'+(T && T.link ? '<a class="btn ghost" id="bibOpenApp" href="'+esc(T.link)+'" target="_blank" rel="noopener">📖 '+esc(t('Open in the Bible app'))+'</a>' : '')+
+  h+='<div class="bibReadBtns">'+(T && T.link ? '<a class="btn ghost" id="bibOpenApp" href="'+esc(bibLink_(T.link))+'" target="_blank" rel="noopener">📖 '+esc(t('Open in the Bible app'))+'</a>' : '')+
     '<button class="btn'+(read?' ghost':'')+'" id="bibMark" aria-pressed="'+read+'">'+(read ? '✓ '+esc(t('Read')) : esc(t('Mark as read')))+'</button>'+
     (bibNextOf_(R) ? '<button class="btn ghost" id="bibNextPart">'+esc(t('Next'))+' ›</button>' : '')+'</div>';
   if(T && T.text && T.copyright) h+='<p class="hint bibFine">'+esc(T.copyright)+'</p>';

@@ -2,7 +2,7 @@
    "Boom, talk to the coach, and the coach would be like, 'Hey, what are you doing in 2027? You know, like let's talk through your
    year coming up, and hey, I see your strength finders are these … what about these jobs? … I'll put together a plan and send it
    to the leadership for you.'" A chat on Jobs & your plan (💬 Talk to the coach), on the base's own Claude key — nobody signs in
-   to Claude. The coach is sent the person's own results and every job (what "Copy for my AI" copies, jpAiPrompt_), the picks the
+   to Claude. The coach is sent the person's own results and every job (jpAiPrompt_), the picks the
    app knows and their plan so far. Once they agree a plan for the four quarters it shows it, and **Use this plan** puts it into
    their plan as a draft (jobPlanSave, never handed in): they check it and hand it in to leadership themselves, as ever.
    Server: coachTurn (api.js "The coach"), run in the background (voice-background.js, kind 'coach') and read with voiceResult.
@@ -26,7 +26,8 @@ function coachBtnHtml_(where){
   if(!coachOn_()) return '';
   return '<div class="card coachGo" id="coachGo_'+where+'"><h3 style="margin-top:0">💬 '+esc(t('Talk to the coach'))+'</h3>'+
     '<p class="sub" style="margin:0 0 8px">'+esc(gpT('Talk through your {year} with a coach who knows your test results and every job here. When you’re ready, it puts your plan together for you to check and hand in.',{ year:jpYearC_() }))+'</p>'+
-    '<button class="btn" data-coachgo="'+where+'">💬 '+esc(t('Start talking'))+'</button></div>';
+    (typeof callBtnHtml_==='function' && callOk_() ? callBtnHtml_('plan')+'<button class="linkbtn" data-coachgo="'+where+'" style="display:block;margin-top:8px;padding-left:0">💬 '+esc(t('Type instead'))+'</button>'
+      : '<button class="btn" data-coachgo="'+where+'">💬 '+esc(t('Start talking'))+'</button>')+'</div>';
 }
 /* what the coach is told: the person's results and every job, the picks it may suggest (their keys), and the plan so far */
 function coachContext_(){
@@ -47,6 +48,7 @@ function coachHtml_(){
   var C=coachState_(), name=String((S.me && S.me.name)||'').split(' ')[0];
   var h='<button class="linkbtn" id="coachBack" style="text-align:left;text-decoration:none;padding-left:0">← '+esc(t('Jobs & your plan'))+'</button>'+
     '<h2>💬 '+esc(t('Your coach'))+'</h2><p class="pmeta" style="margin:0 0 10px">'+esc(t('Your results and this conversation go to Claude, on the base’s account, to answer you. Nothing is kept once it has answered. The coach is a guide — leadership decides placements.'))+'</p>';
+  if(typeof callBtnHtml_==='function') h+=callBtnHtml_('plan', t('Talk out loud instead'));
   h+='<div id="coachChat" class="coChat"><div class="coMsg ai">'+esc(gpT('Hi {name}! Let’s talk about {year}. What’s on your heart for the year ahead — and what do you love doing most right now?',{ name:name, year:jpYearC_() }))+'</div>';
   C.msgs.forEach(function(m){ h+='<div class="coMsg '+(m.role==='user'?'me':'ai')+'">'+esc(m.content).replace(/\n/g,'<br>')+'</div>'; });
   if(C.busy) h+='<div class="coMsg ai coWait" id="coachWait">…</div>';

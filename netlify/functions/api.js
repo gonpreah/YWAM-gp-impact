@@ -26,7 +26,7 @@ import TEAM_SEED from './team-seed.js';
 import PORTAL_FORMS_DEFAULT from './portal-forms-default.js';
 import LEGAL_DOCS_DEFAULT, { STAFF_CONTRACT } from './legal-docs-default.js';
 import { buildSignedPdf, isJpeg as isJpeg_ } from './legal-pdf.js';
-import { audioStore, readIndex, publicIndex } from './library-audio-lib.js';
+import { audioStore, readIndex, publicIndex, audioConfigured } from './library-audio-lib.js';
 
 const SENSITIVE = ['Base Finances ($)', 'Base Cash Reserve ($)'];
 /* Never in the public getData either (access audit, Nov 2026): each department's staff-debt total answered anyone on the
@@ -8217,7 +8217,7 @@ export { runReminders, pushEncrypt_, vapidJwt_ };
 export { runDtsSync };
 export { runSocialsSync };
 export { runGameBank };
-export { voiceClean_, voiceSystem_, runVoiceJob, runVoiceHear, runCoachJob, runBdayJob, bdayMatch_, bdayMd_ };
+export { voiceClean_, voiceSystem_, runVoiceJob, runVoiceHear, runCoachJob, runCallJob, runBdayJob, bdayMatch_, bdayMd_ };
 export { qboCallback, runQboSync, qboPlFromReport_, qboDebtFromReport_, qboTable_, qboPeriod_ };
 
 /* ---------- Khmer review (Oct 2026) ----------
@@ -8310,7 +8310,7 @@ async function getTasksBoot(username, pin, calFrom) {
   ]);
   return {
     ok: true, app: 'tasks',
-    googleId: googleClientId_(), googleRedirect: googleRedirect_(), voice: voiceOn_(), voiceHear: voiceOn_() && voiceHearOn_(),
+    googleId: googleClientId_(), googleRedirect: googleRedirect_(), voice: voiceOn_(), voiceHear: voiceOn_() && voiceHearOn_(), call: callOn_(),
     staff: bootStaffCard_(s),
     profile: { email: s.email || '', sex: cleanSex_(s.sex) },
     roster: (staffRows || []).filter(function (r) { return r.active && !isApplicant_(r); }).map(rosterStaff_),
@@ -8451,7 +8451,7 @@ async function getMyBoot(username, pin) {
 
   return {
     ok: true,
-    googleId: googleClientId_(), googleRedirect: googleRedirect_(), voice: voiceOn_(), voiceHear: voiceOn_() && voiceHearOn_(),   // Continue with Google / the move off PINs (07-health-leave.js)
+    googleId: googleClientId_(), googleRedirect: googleRedirect_(), voice: voiceOn_(), voiceHear: voiceOn_() && voiceHearOn_(), call: callOn_(),   // Continue with Google / the move off PINs (07-health-leave.js)
     staff: bootStaffCard_(s),
     whubImported: whubImported && whubImported.at ? { at: whubImported.at, byName: whubImported.byName || '' } : null,
     profile: {
@@ -20982,14 +20982,15 @@ function coachSystem_(lang, year, name) {
     'When the plan is ready, tell them to tap "Use this plan" to put it into their plan, check it, and hand it in to leadership themselves. ' +
     (lang === 'km' ? 'Reply in Khmer (Khmer script), simply and naturally; keep a job\'s name as it is written in <context>.' : 'Reply in English, simply — many staff speak English as a second language.');
 }
-async function coachAsk_(system, messages, waitMs) {
+async function coachAsk_(system, messages, waitMs, o) {
+  o = o || {};
   const { default: Anthropic } = await import('@anthropic-ai/sdk');
-  const client = new Anthropic({ timeout: waitMs || 60000, maxRetries: 1 });   // reads ANTHROPIC_API_KEY
+  const client = new Anthropic({ timeout: waitMs || 60000, maxRetries: o.retries == null ? 1 : o.retries });   // reads ANTHROPIC_API_KEY
   try {
     const res = await client.beta.messages.create({
-      model: COACH_MODEL, max_tokens: 3000,
+      model: o.model || COACH_MODEL, max_tokens: o.maxTokens || 3000,
       betas: ['server-side-fallback-2026-07-01'], fallbacks: 'default',
-      output_config: { effort: 'low', format: { type: 'json_schema', schema: COACH_SCHEMA } },
+      output_config: { effort: 'low', format: { type: 'json_schema', schema: o.schema || COACH_SCHEMA } },
       system: system, messages: messages
     });
     if (res.stop_reason === 'refusal') return { err: 'refused' };
@@ -21067,6 +21068,161 @@ async function runCoachJob_(username, pin, id, payload) {
   if (out && !out.ok && out.err) console.error('coach job', out.err);
   await writeJSON(key, { staffId: s.id, at: new Date().toISOString(), result: out || { ok: false } });
   return { ok: true };
+}
+
+/* ==================== Call the coach: a real voice call, in the app (Dec 2026, Uriah) ====================
+   "Jump on a call … not even record a voice message … a phone call of what I need to do during the week with a Claude agent
+   coach built into the thing, in Khmer or in English. Click a button, talk to you." The page (teams/48-call.js) keeps the
+   microphone open and hears when the person stops talking; each thing they say goes round three short steps:
+     callHear  — the recording (16 kHz WAV, a minute at most) → words, by Azure Speech (the key the Library's and Learn Khmer's
+                 voices use: AZURE_SPEECH_KEY / AZURE_SPEECH_REGION), in the language of the call (km-KH or en-US);
+     callTurn  — the conversation → the coach's next words, by Claude on the base's key (ANTHROPIC_API_KEY), told its words
+                 are spoken aloud: one to three short sentences, one question at a time. mode 'plan' is the year's plan (the
+                 coach above: same context, same plan, "Use this plan"); mode 'week' is the week ahead — it is told today's
+                 date and the person's open tasks, and the page turns the call into tasks afterwards with voiceTasks;
+     callSay   — the coach's words → speech (MP3), Azure's Khmer (Sreymom) or English (Ava) voice.
+   Nothing is kept: the recording is passed on and dropped, the conversation lives on the phone for the visit. callTurn can
+   also run in the background function (voice-background.js, kind 'call') and be read with voiceResult, for a slow answer.
+   Staff only (gptAuth_); CALL_MAX.day turns a person a day. What leaves the site: the recording and the coach's words (to
+   Microsoft), the conversation and its context (to Anthropic). */
+const CALL_MODEL = String(process.env.GP_CALL_MODEL || 'claude-sonnet-5-5').replace(/[^A-Za-z0-9._-]/g, '') || 'claude-sonnet-5-5';
+const CALL_MAX = { day: 500, wavB64: 2700000, say: 1200, turnMs: 17000, hearMs: 15000, sayMs: 12000 };
+const CALL_VOICE = { km: 'km-KH-SreymomNeural', en: 'en-US-AvaMultilingualNeural' };
+function callOn_() { return voiceOn_() && audioConfigured(); }
+function callSchema_(mode) {
+  const p = { reply: { type: 'string' }, end: { type: 'boolean' } };
+  if (mode === 'plan') p.plan = COACH_SCHEMA.properties.plan;
+  return { type: 'object', additionalProperties: false, required: Object.keys(p), properties: p };
+}
+const CALL_SPOKEN = ' THIS IS A LIVE VOICE CALL: what you write is read aloud by a voice, and what they say reaches you written down by a machine, so it may have small mistakes — work out what they meant, and ask again only if you really cannot tell. ' +
+  'Speak like a person on the phone: one to three short sentences, then at most one question. No lists, no headings, no emoji, no symbols, nothing that only makes sense when read. Write numbers and times the way they are said. ' +
+  'Set "end" to true only when they say goodbye or that they are finished; then your reply is a short, warm goodbye.';
+function callWeekSystem_(lang, name, today, weekday) {
+  return 'You are the YWAM GP coach inside the YWAM GP staff app, for YWAM GonPreah (Poipet and Siem Reap, Cambodia), on a call with ' + name + ', a staff member, about their week. ' +
+    'Today is ' + weekday + ', ' + today + ' (Cambodia). Be warm, practical and honest, like a wise mentor who loves Jesus. ' +
+    'Help them get clear on what they need to do this week: what matters most, what is already on their list (<open>), what has a day or a time, who they need to ask, and what can wait. ' +
+    'Ask about one thing at a time; when something is vague, help them make it a clear next step with a day. Notice when the week is too full and say so kindly. ' +
+    'Near the end, say back the plan for the week in a few spoken sentences and ask if it is right. Tell them that when they hang up, the app will turn this call into tasks for them to check. ' +
+    'Never invent facts about them or about YWAM GP. Never quote the Bible beyond a short reference.' + CALL_SPOKEN +
+    (lang === 'km' ? ' Speak Khmer (Khmer script), simply and naturally, the way Cambodians talk to a respected friend.' : ' Speak English, simply — many staff speak English as a second language.');
+}
+/* the recording → words. Azure's short-audio door takes WAV (PCM) of up to a minute. */
+async function callHear(username, pin, b64, lang) {
+  const s = await gptAuth_(username, pin); if (!s) return { ok: false };
+  if (!callOn_()) return { ok: false, err: 'not_set_up' };
+  const data = String(b64 || '');
+  if (data.length < 400 || data.length > CALL_MAX.wavB64 || !/^[A-Za-z0-9+/]+=*$/.test(data)) return { ok: false, err: data.length > CALL_MAX.wavB64 ? 'too_long' : 'bad_audio' };
+  const buf = Buffer.from(data, 'base64');
+  if (buf.length < 44 || buf.toString('latin1', 0, 4) !== 'RIFF' || buf.toString('latin1', 8, 12) !== 'WAVE') return { ok: false, err: 'bad_audio' };
+  const over = await callCount_(s.id, 0); if (over) return { ok: false, err: 'day_limit' };
+  const base = String(process.env.GP_SPEECH_STT_URL || 'https://' + process.env.AZURE_SPEECH_REGION + '.stt.speech.microsoft.com').replace(/\/+$/, '');
+  const ctl = new AbortController(); const tm = setTimeout(function () { ctl.abort(); }, CALL_MAX.hearMs);
+  let r;
+  try {
+    r = await fetch(base + '/speech/recognition/conversation/cognitiveservices/v1?language=' + (lang === 'km' ? 'km-KH' : 'en-US') + '&format=simple&profanity=raw', { method: 'POST', signal: ctl.signal,
+      headers: { 'Ocp-Apim-Subscription-Key': process.env.AZURE_SPEECH_KEY, 'Content-Type': 'audio/wav; codecs=audio/pcm; samplerate=16000', Accept: 'application/json' }, body: buf });
+  } catch (e) { clearTimeout(tm); return { ok: false, err: e && e.name === 'AbortError' ? 'slow' : 'hear_error' }; }
+  clearTimeout(tm);
+  if (r.status === 401 || r.status === 403) return { ok: false, err: 'bad_key' };
+  if (r.status === 429 || r.status >= 500) return { ok: false, err: 'busy' };
+  if (!r.ok) { console.error('call hear', r.status); return { ok: false, err: 'hear_error' }; }
+  let j = null; try { j = await r.json(); } catch (e) { /* answered below */ }
+  const st = j && j.RecognitionStatus;
+  if (st !== 'Success') return { ok: true, text: '' };   // silence, or nothing it could make out: the page keeps listening
+  return { ok: true, text: String(j.DisplayText || '').replace(/\s+/g, ' ').trim().slice(0, COACH_MAX.msg) };
+}
+/* a person's turns for the day (one count for hearing and answering together) */
+async function callCount_(staffId, add) {
+  const today = baseToday_();
+  const use = await mutateKey_('voiceUse', {}, function (u) {
+    if (u.date !== today) { Object.keys(u).forEach(function (k) { delete u[k]; }); u.date = today; u.n = {}; }
+    u.call = u.call && typeof u.call === 'object' ? u.call : {};
+    if ((u.call[staffId] || 0) >= CALL_MAX.day) return { abort: true, over: true };
+    if (!add) return { abort: true, over: false };
+    u.call[staffId] = (u.call[staffId] || 0) + add; return { over: false };
+  });
+  return !!(use && use.over);
+}
+async function callTurn(username, pin, payload, waitMs) {
+  const s = await gptAuth_(username, pin); if (!s) return { ok: false };
+  if (!callOn_()) return { ok: false, err: 'not_set_up' };
+  payload = payload && typeof payload === 'object' ? payload : {};
+  const mode = payload.mode === 'plan' ? 'plan' : 'week', lang = payload.lang === 'km' ? 'km' : 'en';
+  const msgs = coachMsgs_(payload.messages);
+  if (!msgs.length || msgs[msgs.length - 1].role !== 'user') return { ok: false, err: 'empty' };
+  if (await callCount_(s.id, 1)) return { ok: false, err: 'day_limit' };
+  const today = baseToday_(), name = String(s.name || '').split(' ')[0] || 'friend';
+  let sys, ctx;
+  if (mode === 'plan') {
+    const year = Math.round(Number(payload.year)) || Number(today.slice(0, 4)) + 1;
+    sys = coachSystem_(lang, year, name) + CALL_SPOKEN;
+    ctx = String(payload.context == null ? '' : payload.context).slice(0, COACH_MAX.context);
+  } else {
+    /* (the week) */
+    const weekday = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'][new Date(today + 'T00:00:00Z').getUTCDay()];
+    sys = callWeekSystem_(lang, name, today, weekday);
+    let open = [];
+    try {
+      const g = await getGpTasks(username, pin);
+      if (g && g.ok) {
+        const main = g.lists.filter(function (L) { return L.scope === 'personal' && L.ownerId === s.id; }).sort(function (a, b) { return (a.order || 0) - (b.order || 0); })[0] || null;
+        open = g.tasks.filter(function (t) { return !t.done && t.status !== 'declined' && (t.assignees.indexOf(s.id) > -1 || (main && t.listId === main.id) || (!t.assignees.length && t.by === s.id)); })
+          .sort(function (a, b) { return String(a.due || '9999').localeCompare(String(b.due || '9999')); }).slice(0, 40);
+      }
+    } catch (e) { /* the call goes on without their list */ }
+    ctx = 'They serve in: ' + ([s.dept, s.ministry].filter(Boolean).join(' › ') || 'YWAM GP') + '\n<open>\n' +
+      (open.length ? open.map(function (t) { return '- ' + String(t.title).slice(0, 120) + (t.due ? ' (due ' + t.due + (t.time ? ' ' + t.time : '') + ')' : ''); }).join('\n') : '(nothing on their list yet)') + '\n</open>';
+  }
+  const greet = String(payload.greet == null ? '' : payload.greet).replace(/\s+/g, ' ').trim().slice(0, 300);
+  if (greet) sys += ' You opened the call by saying: "' + greet.replace(/"/g, '') + '"';
+  const system = [{ type: 'text', text: sys }, { type: 'text', text: '<context>\n' + ctx + '\n</context>', cache_control: { type: 'ephemeral' } }];
+  const a = await coachAsk_(system, msgs, waitMs || CALL_MAX.turnMs, { model: CALL_MODEL, maxTokens: mode === 'plan' ? 1500 : 600, schema: callSchema_(mode), retries: 0 });
+  if (a.err) return { ok: false, err: a.err };
+  const out = { ok: true, reply: callSpoken_(a.out && a.out.reply), end: !!(a.out && a.out.end) };
+  if (mode === 'plan') out.plan = coachPlan_(a.out && a.out.plan);
+  return out;
+}
+/* what the voice is given: no markup or emoji it would read out or trip on */
+function callSpoken_(t) {
+  return String(t == null ? '' : t).replace(/[*_#`>|~]+/g, ' ').replace(/[\u{1F000}-\u{1FAFF}\u{2600}-\u{27BF}\u{FE0F}\u{200D}]/gu, '').replace(/\s+/g, ' ').trim().slice(0, CALL_MAX.say);
+}
+async function callSay(username, pin, text, lang) {
+  const s = await gptAuth_(username, pin); if (!s) return { ok: false };
+  if (!callOn_()) return { ok: false, err: 'not_set_up' };
+  const say = callSpoken_(text); if (!say) return { ok: false, err: 'empty' };
+  if (await callCount_(s.id, 0)) return { ok: false, err: 'day_limit' };
+  const l = lang === 'km' ? 'km' : 'en', voice = CALL_VOICE[l];
+  const base = String(process.env.GP_SPEECH_TTS_URL || 'https://' + process.env.AZURE_SPEECH_REGION + '.tts.speech.microsoft.com').replace(/\/+$/, '');
+  const x = function (v) { return String(v).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&apos;'); };
+  const ctl = new AbortController(); const tm = setTimeout(function () { ctl.abort(); }, CALL_MAX.sayMs);
+  let r;
+  try {
+    r = await fetch(base + '/cognitiveservices/v1', { method: 'POST', signal: ctl.signal,
+      headers: { 'Ocp-Apim-Subscription-Key': process.env.AZURE_SPEECH_KEY, 'Content-Type': 'application/ssml+xml', 'X-Microsoft-OutputFormat': 'audio-24khz-48kbitrate-mono-mp3', 'User-Agent': 'ywam-gp-coach' },
+      body: '<speak version="1.0" xmlns="http://www.w3.org/2001/10/synthesis" xml:lang="' + (l === 'km' ? 'km-KH' : 'en-US') + '"><voice name="' + voice + '">' + x(say) + '</voice></speak>' });
+  } catch (e) { clearTimeout(tm); return { ok: false, err: e && e.name === 'AbortError' ? 'slow' : 'say_error' }; }
+  clearTimeout(tm);
+  if (r.status === 401 || r.status === 403) return { ok: false, err: 'bad_key' };
+  if (r.status === 429 || r.status >= 500) return { ok: false, err: 'busy' };
+  if (!r.ok) { console.error('call say', r.status); return { ok: false, err: 'say_error' }; }
+  const buf = Buffer.from(await r.arrayBuffer());
+  if (buf.length < 200 || buf.length > 3000000) return { ok: false, err: 'say_error' };
+  return { ok: true, mime: 'audio/mpeg', audio: buf.toString('base64') };
+}
+function runCallJob(username, pin, id, payload) {
+  return requestScope.run(new Map([['__fn', 'callTurn']]), async function () {
+    if (!VOICE_JOB_RE.test(String(id || ''))) return { ok: false, err: 'bad_id' };
+    const s = await gptAuth_(username, pin); if (!s) return { ok: false };
+    const key = 'voiceJob:' + id;
+    const was = await readJSON(key, {});
+    if (was && was.staffId && was.staffId !== s.id) return { ok: false };
+    await writeJSON(key, { staffId: s.id, at: new Date().toISOString(), pending: true });
+    let out;
+    try { out = await callTurn(username, pin, payload, 60000); }
+    catch (e) { console.error('call job failed', e && e.message); out = { ok: false, err: 'ai_error' }; }
+    await writeJSON(key, { staffId: s.id, at: new Date().toISOString(), result: out || { ok: false } });
+    return { ok: true };
+  });
 }
 
 /* ===== Talk it through: the words written down and cleaned up, like a dictation app (Dec 2026, Uriah: "I want that mic
@@ -22908,6 +23064,9 @@ const HANDLERS = {
   saveGpTask: function (a) { return saveGpTask(a[0], a[1], a[2]); },
   voiceTasks: function (a) { return voiceTasks(a[0], a[1], a[2], a[3]); },
   coachTurn: function (a) { return coachTurn(a[0], a[1], a[2]); },
+  callHear: function (a) { return callHear(a[0], a[1], a[2], a[3]); },
+  callTurn: function (a) { return callTurn(a[0], a[1], a[2]); },
+  callSay: function (a) { return callSay(a[0], a[1], a[2], a[3]); },
   voiceResult: function (a) { return voiceResult(a[0], a[1], a[2]); },
   voiceAudio: function (a) { return voiceAudio(a[0], a[1], a[2], a[3], a[4]); },
   saveDayPlan: function (a) { return saveDayPlan(a[0], a[1], a[2]); },
