@@ -333,7 +333,7 @@ function run(fn, args, onOk, onErr){
      today's data, not the copy, and a read answers with what is true now. They
      go out in order the moment it lands (gpBootFresh_), or, if it fails, fall
      to the offline handling they already have. */
-  if(S.bootStale && fn!=='getMyBoot' && fn!=='getTasksBoot' && fn!=='voiceTasks' && fn!=='voiceResult' && fn!=='voiceAudio'){ _gpHeld.push([fn, args, onOk, onErr]); return; }
+  if(S.bootStale && fn!=='getMyBoot' && fn!=='getTasksBoot' && fn!=='voiceTasks' && fn!=='voiceResult' && fn!=='voiceAudio' && fn!=='callHear' && fn!=='callTurn' && fn!=='callSay'){ _gpHeld.push([fn, args, onOk, onErr]); return; }
   /* the Advisory Board's own room (teams/30-boardroom.js): the leadership team's tools sent through boardRoom, which
      runs them on the board's own data. An answer that lands after the room was left (or entered) is let go, so the
      board's Kanban and a campus's never end up in each other's place. */
@@ -929,7 +929,7 @@ function applyBoot(d, fromCache){
     render(); return;
   }   // the quick apps' catalogue follows the menu, which can change with a fresh boot
   if(d) S.whubImported=d.whubImported||null;   // Worship Hub's one-time song import, used up (35-worshiphub.js)
-  if(d && d.voice!==undefined){ S.voiceOn=!!d.voice; S.voiceHear=!!d.voiceHear; }   // talk it through → tasks (21-voice.js)
+  if(d && d.voice!==undefined){ S.voiceOn=!!d.voice; S.voiceHear=!!d.voiceHear; S.callOn=!!d.call; }   // talk it through → tasks (21-voice.js)
   if(d && d.googleId!==undefined){ _ggl.cfg={ google:d.googleId||'', redirect:!!d.googleRedirect }; _ggl.asked=true; }   // the site's Google client, for Continue with Google
   if(!fromCache){ S.offlineSince = null; if(!S.student && !S.demo) gpBootCacheSave_(d); gpMarkSeen_(); setTimeout(function(){ if(typeof gpThumbBackfill_==='function') gpThumbBackfill_(); }, 1500); }
   S.roster = d.roster || [];
@@ -1469,11 +1469,39 @@ function renderNotifPanel(){
 /* ☰ → Prayer is OFF (Dec 2026, Uriah: "get rid of the prayer thingy … don't even know how we would use it"): no menu item, so no
    search entry or quick app either. The page and its requests are kept (S.view='prayer' still draws it); set this to true to bring it back. */
 var PRAYER_ON=false;
+/* Local outreach is off the ☰ menu for now (Dec 2026, Andrew: "get rid of it for now. just have it in the evangelism and outreach team my ministry page"):
+   it stays a tool on Evangelism's and Outreach Teams' My Ministry; a bell item or the Calendar still opens it. true brings the menu item back. */
+var LO_IN_MENU=false;
+/* A shorter ☰ for everyone (Dec 2026, Andrew: "trying to clean up the hamburger menu more. theres too much … for admin and
+   leadership views that okay, but for everyone view its a lot"). A quiet item is still in the menu's markup, hidden — so 🔍 search
+   and the quick apps' ＋ (both read the menu) still offer it, and nothing anyone may open is lost — but the drawer doesn't show it:
+   - what is already a button on everyone's My Home (the locked quick apps, QA_DEFAULT): My finances, Invite QR, GP Calendar/Tasks,
+     Library, Learn Khmer, Leave;
+   - About me (Tests & strengths has the same tests) and Ask Technical (GP Tasks → Ask another ministry does the same);
+   - for those who don't use them: 360 reviews (unless one is going or someone asked you), Jobs & your plan (outside October–February),
+     the Community Night rota and invites (unless you're in Community Night or Evangelism).
+   Admins and Campus Leadership see those last ones always. Not for students, guests, the board or a team (their menus are their own). */
+var MENU_TUCK={ aboutme:1, asktech:1 };
+function menuQuiet_(id){
+  if(MENU_TUCK[id] || (typeof QA_DEFAULT!=='undefined' && QA_DEFAULT.indexOf(id)>-1)) return true;
+  var lead=!!(S.me && (S.me.isAdmin || S.me.dept==='Campus Leadership'));
+  if(id==='p360'){ var g=S.p3Glance||{}; return !(lead || g.asked || g.reviewDue || g.open || g.has); }
+  if(id==='jobs'){ var m=new Date().getMonth(); return !(lead || (typeof jpLeadsC_==='function' && jpLeadsC_()) || m>=9 || m<=1); }
+  if(id==='cninv' || id==='cnrota'){
+    var cn=['Leadership Development','Community Service'].some(function(d){ return ['Community Night','Evangelism'].some(function(m){ return canLogForClient_(d, m); }); });
+    return !(lead || cn);
+  }
+  return false;
+}
+function menuQuietMark_(sections){
+  if(!S.me || S.student || S.board || S.guest || S.stuPreview || S.teamApp) return;
+  sections.forEach(function(sec){ sec.items.forEach(function(x){ if(menuQuiet_(x.id)) x.quiet=true; }); });
+}
 var MENU_WHO = {
   base:'Everyone', caltasks:'Everyone', ywamgp:'Everyone', bdhub:'The Advisory Board and admins', gpover:'YWAM GP’s own team',
   qreport:'Campus Leadership, ministry leaders and admins', bible:'Every staff member', prayer:'Everyone', fast:'Everyone, while a fast runs', p360:'Everyone',
   tests:'Everyone', jobs:'Every staff member', leave:'Everyone', library:'Everyone, students and guests too', finance:'Every staff member', evqr:'Every staff member',
-  goals:'Every staff member', mentor:'Every staff member', aboutme:'Every staff member',
+  goals:'Every staff member', mentor:'Every staff member', aboutme:'Every staff member', coachcall:'Every staff member (a voice call with the coach about your week)',
   sched:'Everyone', worship:'Everyone', asktech:'Every staff member', localout:'Every staff member (Evangelism, Outreach Teams and admins plan it)', cninv:'Every staff member (the Community Night team sees the names at the door)', cnrota:'Every staff member (Community Night, Evangelism and their department’s director fill it in)', hosp:'Hospitality and admins',
   portal:'Portal staff, school staff and admins', portalapp:'Portal staff, school staff and admins',
   hr:'HR, Campus Leadership and admins', admin:'Admins only', kmreview:'Khmer reviewers and admins', khmer:'Everyone'
@@ -1519,6 +1547,7 @@ function renderMenu(){
   IC.fast=IC.prayer;
   IC.cnrota=IC.sched;
   IC.localout=IC.ywamgp||IC.base;   // local outreach (44-localout.js)   // the Community Night rota (40-rota.js): a calendar grid, like the weekly schedules
+  IC.coachcall='<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 16.9v3a2 2 0 0 1-2.2 2 19.8 19.8 0 0 1-8.6-3.1 19.5 19.5 0 0 1-6-6A19.8 19.8 0 0 1 2.1 4.2 2 2 0 0 1 4.1 2h3a2 2 0 0 1 2 1.7c.1 1 .4 1.9.7 2.8a2 2 0 0 1-.5 2.1L8.1 9.9a16 16 0 0 0 6 6l1.3-1.3a2 2 0 0 1 2.1-.4c.9.3 1.8.6 2.8.7a2 2 0 0 1 1.7 2z"/></svg>';   // call the coach (48-call.js)
   IC.cninv=IC.p360||IC.ywamgp;   // Community Night invites (46-cninvite.js)   // the Community Night rota (40-rota.js): a calendar grid, like the weekly schedules
   IC.bible='<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 6.5C10.3 5 7.8 4.5 4 4.5v13c3.8 0 6.3.5 8 2 1.7-1.5 4.2-2 8-2v-13c-3.8 0-6.3.5-8 2z"/><path d="M12 6.5v13"/></svg>';   // an open book: the Bible's reading plans (37-bible.js)
   IC.qreport=IC.mycontract;
@@ -1539,20 +1568,21 @@ function renderMenu(){
   ] : S.guest ? [
     { title:'', items:[it('library', t('Library')), it('guestreg', t('Create my profile')), it('guestlogin', t('Log in'))] }
   ] : [
-    { title:'', items:[it('base', t('Base')), it('caltasks', t('GP Calendar/Tasks')), it('ywamgp', t('YWAM GP'))].concat(bdRoomCan_() ? [it('bdhub', '🛡️ '+t('Advisory Board'))] : gpOverCan_() ? [it('gpover', '🌏 '+t('YWAM GP oversight'))] : [], qrMenu_() ? [it('qreport', t('Quarterly report'))] : [], [it('bible', t('Bible'))].concat(PRAYER_ON ? [it('prayer', t('Prayer'))] : []), S.fast ? [it('fast', S.fast.title)] : [], [ it('p360', t('360 reviews')), it('tests', t('Tests')), it('leave', t('Leave Request')), it('library', t('Library'))], S.student ? [] : [it('evqr', t('Invite QR')), it('jobs', t('Jobs & your plan')), it('finance', t('My finances')), it('goals', t('Goals & Tasks')), it('mentor', t('Mentorship')), it('aboutme', t('About me'))]) },   // the last three left My Home (Dec 2026, Andrew: "keep the my home short")
-    { title:t('Operations'), items:[].concat(typeof dutyHtml==='function' ? [it('sched', t('Weekly schedules'))] : [], [], S.student ? [] : [it('localout', '📍 '+t('Local outreach')), it('cninv', '🙋 '+t('Community Night invites')), it('cnrota', '🌙 '+t('Community Night rota')), it('asktech', t('Ask Technical'))], canHospClient_() ? [it('hosp', t('SR Hospitality'))] : []) },   // Students are in HR now (Nov 2026)
+    { title:'', items:[it('base', t('Base')), it('caltasks', t('GP Calendar/Tasks')), it('ywamgp', t('YWAM GP'))].concat(typeof callOk_==='function' && callOk_() ? [it('coachcall', '📞 '+t('Call the coach'))] : [], bdRoomCan_() ? [it('bdhub', '🛡️ '+t('Advisory Board'))] : gpOverCan_() ? [it('gpover', '🌏 '+t('YWAM GP oversight'))] : [], qrMenu_() ? [it('qreport', t('Quarterly report'))] : [], [it('bible', t('Bible'))].concat(PRAYER_ON ? [it('prayer', t('Prayer'))] : []), S.fast ? [it('fast', S.fast.title)] : [], [ it('p360', t('360 reviews')), it('tests', t('Tests & strengths')), it('leave', t('Leave Request')), it('library', t('Library'))], S.student ? [] : [it('evqr', t('Invite QR')), it('jobs', t('Jobs & your plan')), it('finance', t('My finances')), it('goals', t('Goals & Tasks')), it('mentor', t('Mentorship')), it('aboutme', t('About me'))]) },   // the last three left My Home (Dec 2026, Andrew: "keep the my home short")
+    { title:t('Operations'), items:[].concat(typeof dutyHtml==='function' ? [it('sched', t('Weekly schedules'))] : [], [], S.student ? [] : [].concat(LO_IN_MENU ? [it('localout', '📍 '+t('Local outreach'))] : [], [it('cninv', '🙋 '+t('Community Night invites')), it('cnrota', '🌙 '+t('Community Night rota')), it('asktech', t('Ask Technical'))]), canHospClient_() ? [it('hosp', t('SR Hospitality'))] : []) },   // Students are in HR now (Nov 2026)
     { title:t('Applications'), items:(S.me.isAdmin || S.me.portalStaff || S.me.portalAdmin || S.me.portal) ? [it('portal', t('YWAM GP Portal')), it('portalapp', t('The Portal on your phone'))] : [] },
     { title:t('Admin'), items:[].concat((S.me.isAdmin || S.me.hr) ? [it('hr', t('HR')+(hrN ? ' · '+hrN : ''))] : [], S.me.isAdmin ? [it('admin', t('Admin'))] : [], kmrCan_() ? [it('kmreview', t('Khmer review'))] : []) },
     { title:t('Language'), items:[it('khmer', t('Learn Khmer / English'))] }
   ];
+  menuQuietMark_(sections);
   root.innerHTML = '<div class="scrim" id="menuScrim"></div>'+
     '<div class="drawer">'+
       '<div class="drawerHead"><span class="drawerTitle">✦ '+esc(t('Menu'))+'</span>'+
         '<button class="hbtn icon" id="menuCloseBtn" style="border-color:var(--border2);color:var(--ink)" aria-label="'+esc(t('Dismiss'))+'">'+DRAWER_CLOSE_SVG+'</button></div>'+
       sections.filter(function(sec){ return sec.items.length; }).map(function(sec){
-        return (sec.title ? '<div class="drawerSection">'+esc(sec.title)+'</div>' : '')+sec.items.map(function(x){
+        return (sec.title && sec.items.some(function(x){ return !x.quiet; }) ? '<div class="drawerSection">'+esc(sec.title)+'</div>' : '')+sec.items.map(function(x){
           var who=menuWho_(x.id);
-          return '<button class="drawerItem" data-menu-item="'+x.id+'"'+(x.domId ? ' id="'+x.domId+'"' : '')+'><span class="drawerIcon">'+x.icon+'</span>'+
+          return '<button class="drawerItem'+(x.quiet ? ' drawerQuiet' : '')+'"'+(x.quiet ? ' hidden' : '')+' data-menu-item="'+x.id+'"'+(x.domId ? ' id="'+x.domId+'"' : '')+'><span class="drawerIcon">'+x.icon+'</span>'+
             '<span class="drawerLabel">'+esc(x.label)+(who ? '<small class="drawerWho" data-menuwho="'+x.id+'">'+esc(who)+'</small>' : '')+'</span></button>';
         }).join('');
       }).join('')+
@@ -1583,6 +1613,7 @@ function renderMenu(){
       else if(id==='bible'){ bibOpen_(); }
       else if(id==='prayer'){ S.view='prayer'; S.pr=null; render(); window.scrollTo(0,0); }
       else if(id==='fast'){ icpOpen_('fast'); }
+      else if(id==='coachcall'){ renderMenu(); callOpen_('week'); }   // a voice call with the coach about the week (48-call.js)
       else if(id==='asktech'){ renderMenu(); tdAskTechOpen_(); }   // a work request for Technical: a GP Task asked of it (31-today.js)
       else if(id==='khmer'){ khOpen_(); }
       else if(id==='p360'){ S.view='p360'; S.p3Sub='home'; S.p3=null; render(); window.scrollTo(0,0); }
@@ -1758,7 +1789,7 @@ function whosHereHtml_(){
     h+='<div class="card whoTeam"><div class="rowName"><b>'+esc(g.name)+'</b> <span class="pmeta">· '+esc(gpT('{n} people',{n:g.count}))+(whosDates_(g)?' · '+esc(whosDates_(g)):'')+'</span></div>'+
       '<div class="whoGrid small">'+g.people.map(function(p){
         return '<div class="whoTile">'+avatarHtml({ name:p.name, photo: ph[p.key] ? 'data:image/jpeg;base64,'+ph[p.key] : '' },'md')+'<div class="whoName">'+esc(p.name)+'</div>'+
-          (p.role==='leader' ? '<div class="whoMeta">'+esc(t('Leader'))+'</div>' : p.role==='co' ? '<div class="whoMeta">'+esc(t('Co-leader'))+'</div>' : '')+'</div>';
+          (p.role==='leader' || p.role==='co' ? '<div class="whoMeta">'+esc(t('Leader'))+'</div>' : '')+'</div>';
       }).join('')+(g.people.length<g.count ? '<div class="whoTile more"><div class="avatar md ph">+'+(g.count-g.people.length)+'</div><div class="whoName">'+esc(t('not named yet'))+'</div></div>' : '')+'</div></div>';
   });
   /* students, volunteers, guests, speakers */

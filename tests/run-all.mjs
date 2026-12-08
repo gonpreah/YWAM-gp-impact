@@ -219,6 +219,7 @@ const BROWSER = [
   'test-bible-ui.mjs',  // the Bible page: a plan started, today's reading ticked and read, the habit ticked, catching up, own pace, a themed plan, Khmer, 320px
   'test-votd-ui.mjs',  // the verse of the day: My Home's strip, the pop-up, writing and reacting, live on another phone, the Bible widget, Khmer, 320px
   'test-coach.mjs',  // the coach on Jobs & your plan: a chat with Claude in the background, the plan used as a draft only
+  'test-coach-call.mjs',  // call the coach: a voice call in the app — heard (Azure), answered (Claude), spoken (Azure); the week → tasks, the year → the coach's plan; Chromium's made-up microphone
   'test-voice-tasks-ui.mjs',  // Talk it through → tasks: the microphone, the words sent once, the tasks to check, Add, a phone that can't listen, Khmer
   'test-students.mjs',  // students: profiles from SR Hospitality, invite + Google join, the student door (own data only), LD-only mentors
   'test-student-app-ui.mjs',  // the student GP app: staff Students page + invite, portal Go to GP app, student mode tabs/home/menu, mentor accept

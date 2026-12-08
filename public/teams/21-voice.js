@@ -61,6 +61,7 @@ function gvHtml_(){
   }
   h+='<div class="gtSheetHead"><b>🎙 '+esc(t('Talk it through'))+'</b></div>'+
     '<p class="hint">'+esc(t('Say everything on your mind — how your week is going, what needs doing, by when, and who should do it. I’ll turn it into tasks, pick your focus for today and lay out your day for you to check.'))+'</p>'+
+    (typeof callBtnHtml_==='function' && callOk_() && !V.fromCall ? '<div class="gvCall" id="gvCall">'+callBtnHtml_('week', t('Call the coach instead'))+'<p class="hint" style="margin:4px 0 0">'+esc(t('A real conversation, out loud — the coach asks, you answer, and the call becomes your tasks.'))+'</p></div>' : '')+
     gvLangHtml_()+
     '<textarea id="gvText" rows="6" maxlength="6000" placeholder="'+esc(t('“This week has been heavy. Today I have staff meeting at nine, then I need to finish the budget. Tomorrow call the plumber, and Friday at two we meet about the outreach — ask Sokha to book the room…”'))+'">'+esc(V.text||'')+'</textarea>'+
     (gvHearOk_() ? gvRecBtnHtml_() : gvRec_() ? '<button class="gvMic'+(V.listening?' on':'')+'" id="gvMic">'+GV_MIC+'<span id="gvMicText">'+esc(V.listening ? t('Listening… tap to stop') : t('Tap to talk'))+'</span></button>'

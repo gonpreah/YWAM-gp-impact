@@ -1011,6 +1011,11 @@ show up here too), men/women reached, notes.
   team's …" and keeps `portal.quick` {at, by, byName, side, was, now} (sent as `application.quick`); then `syncTeamTrip_` moves the
   Teams Database and SR Hospitality's booking. **The other end**: `saveTeamTrip` on a linked team writes its new dates and counts back
   into the application (`teamTripBack_`), so a later change by the team can't put the old dates back.
+- **The portal counts the leaders too** (Dec 2026, Andrew: "doesn't include the team leaders into the total people"): `teamHeadcount_`
+  (portal.html; the server's `teamPeople_` rule — the leader, each co-leader, each member listed, once each by name) and `teamSaid_` (the
+  application's own total, else its men + women). The staff record's People tab heads "Everyone on the team · 14 people, leaders included ·
+  9 listed by name so far" (`#panelHeadcount`, the tab's count the same), the team's own Your team members card says the same, its editor
+  says "You and your co-leaders are counted already" (`#membersLeadNote`), and the note for hospitality ends "People, leaders included: n".
 - tests/test-team-count.mjs, test-outreach-ui.mjs. Khmer §176.
 - **The team's numbers, week by week** (Dec 2026, Andrew: "have them input it weekly … synced and aligned to the dates they will be in
   Siem Reap"): the weeks are the team's own — week 1 is the day they arrive and the six after it, the last ends the day they leave
@@ -1046,7 +1051,8 @@ under Community Service for Siem Reap — `MINISTRY_MOVES_AT`; the EV leader's j
   `TEAM_APP_FNS`, `TEAM_FN_FEATURE.evMyRef='invite'`) and answers `{ref, scans, teamScans, page}`.
 - **The page people open** (`go.html?r=<ref>`, public, Khmer first with English under it): the campus's title and intro, **Community
   Night** (`#goCn`: its next date and time from the Community Night rota — `evNextCn_`, a date marked off is skipped — and where),
-  then the links (`#goLinks .lk`: map, the JESUS film, Facebook, Instagram, the website, Telegram, anything added), and "Shared by
+  then the links (`#goLinks .lk`: map, the JESUS film, Facebook, Instagram, the website, Telegram, anything added — Facebook, Instagram and
+  Telegram with their own logos, drawn in the page, `LOGO` in go.html), and "Shared by
   {first name / team}" (`#from`). `evOpen(ref, scan, campus)` (public) answers the page and counts the scan **once per address, code and
   day** (`evScans` = {refs: {ref: {n, last, days}}, seen: {date, keys}} — the address only as part of a hash, kept for the day;
   `EV_MAX.daysKept` 120 days of daily counts); the page also keeps `gp-ev-seen-<ref>-<date>`, so a reload counts nothing. `&look=1`
@@ -1066,7 +1072,9 @@ under Community Service for Siem Reap — `MINISTRY_MOVES_AT`; the EV leader's j
 ## Local outreach: the campus's outreach calendar, run by Evangelism (teams/44-localout.js; api.js "Local outreach", Dec 2026, Uriah)
 "Mobilize our outreach teams to be doing and carrying a lot of the evangelism and local outreach … parks … local churches … high
 schools and colleges … English corners … game nights … use our base as a ministry hub."
-- **Where**: ☰ → Operations → **📍 Local outreach** (`localout`, everyone; `S.view='localout'`, `?view=localout`), and a tool on
+- **Off the ☰ menu for now** (Dec 2026, Andrew: "get rid of it for now. just have it in the evangelism and outreach team my ministry
+  page"; `LO_IN_MENU=false` in 01-core.js brings it back — the bell and the Calendar still open it).
+- **Where**: ☰ → Operations → **📍 Local outreach** (`localout`, everyone; `S.view='localout'`, `?view=localout`) while it is on, and a tool on
   Evangelism's and Outreach Teams' My Ministry (`localout` in `mmTabsFor_`, `MM_SHELL_KEYS`, `MM_TOOL_INFO`). One page,
   `loHtml_(embed)` / `bindLocalOut_`, `#loPage`: the next four weeks (or three months, `#loLater`) day by day (`.loDay`), each
   outreach a card (`[data-loocc="evId|date"]`): kind and title, time, 📍 place, 👑 who leads, "n of m going" / "k more needed",
@@ -1114,8 +1122,10 @@ topics."
 - **🌙 Community Night rota** (`cn`): a tool on Leadership Development › Community Night and › Evangelism (`cnrota` in `mmTabsFor_`,
   `MM_SHELL_KEYS`, `MM_TOOL_INFO`), a **Rota** tab (Community Night) on the Leadership Development director's leadership row (added to the
   `dept` role's tabs for that department only), and ☰ → Operations → **Community Night rota** for everyone to read (`MENU_WHO.cnrota`).
-  Jobs by default: Kids ministry, Welcome team, Worship team, MC, Speaker; Fridays 18:30 — the day, time and jobs can be changed
-  (`#rotaSet`, ≤10 jobs). The page shows the next eight nights; each date: who does each job (people from the campus, or a typed
+  Jobs by default: Kids ministry, Welcome team, Worship team, MC, Speaker; **Thursdays 18:15–19:30** (Dec 2026, Andrew: "community night
+  is every thursday from 6:15-7:30pm"; it was Fridays 18:30) — the day, start, end (`end`, `#rotaSetEnd`) and jobs can be changed
+  (`#rotaSet`, ≤10 jobs). A rota still on exactly the old default that nobody chose in its settings (`chosen`, set by rotaSaveSettings)
+  reads the new one (`rotaOf_`). The invite QR's page, the invites and the rota show "18:15–19:30" (`rotaHours_`). The page shows the next eight nights; each date: who does each job (people from the campus, or a typed
   name), a theme, a note, or "No Community Night this week".
 - **📚 Friday staff development** (`sd`): a **Fridays** tab (`sdev`; seven tabs lay out two rows of four, `.lwSeg4`) on the International and National Campus Directors'
   rows (`LW_ROLES.icd/ncd.tabs`): Q-this and Q-next chips, the quarter's theme and plan (`#rotaQuarter`), and each Friday of the
@@ -1181,6 +1191,14 @@ Hospitality's booking follows it as before.
   staff have ticked Arrived and the week has started. Log out (`#teamOut`) drops `gp-team`.
 - **Outreach Teams' people see each team's numbers**: the Teams Database card shows them week by week (`teamWeeksStaffHtml_`,
   `details.tWeeksStaff`).
+- **A team never reaches the staff sign-up by mistake** (Dec 2026, Andrew: a student from a team asked for staff access — "the link …
+  should only be for their team app"). The way it happened: a team link that was replaced said "Go to the sign-in page", the STAFF one,
+  where Continue with Google offered "I'm new". Now the dead-link page has **Already joined? Sign in to my team's app** (`#tjSignIn` →
+  `gglGo_('teamlogin')` → `teamLoginGoogle_`: staffLoginGoogle's 'team' → the team view, staff as usual, anyone else `#tjNotFound` "ask your
+  team leader for your team's link") and only a small `#tjLeave` "I'm on the YWAM GP staff — staff sign-in". The staff sign-up says it is for
+  staff (`teamNotStaffHtml_`: `#gglTeamNote` under "I'm new on staff", `#regTeamNote` on Create my profile; ⚠️ on a phone that opened a team
+  or school link in the last 90 days, `gp-team-was`). Admin → Approvals flags a waiting sign-up whose name or email matches someone on an
+  open team application (`adminListStaff` → `teamLike {team}`, `teamLookAlikes_`; `[data-teamlike]`): decline, send the team's link. Khmer §219.
 - **Learn Khmer and our socials** (Dec 2026, Uriah: "adding in the learning Khmer language, resources and QR codes to our socials,
   telegram"): Our team and Resources have **🇰🇭 Learn Khmer** (`[data-tkhmer]` → `khOpen_()`, `S.view='khmer'` in `TEAM_VIEWS`,
   Resources marked; ← Back returns where it came from, `S.khFrom`) — progress on the phone, the level test kept there too
@@ -1222,6 +1240,13 @@ Hospitality's booking follows it as before.
   request can be one), so their plans are kept by their own account id and the staff handlers still refuse them. The boot
   carries `votd` and `bible`. No Bible reading habit there (`bibHabit_` stands down).
 - tests/test-team-app.mjs (server and pages), test-portal-page.mjs, test-outreach-ui.mjs. Khmer §193, §197, §198, §207. sw.js SHELL v51.
+- **Who has joined** (Dec 2026, Andrew: "the leaders already made the account … but it says 0/15"): the team's own leader counts as
+  joined from the start (`teamAppJoined_`: their account, `c.staffId`, is the one that applied — they open the app from the portal and
+  never tap their name on the link), and the Teams Database card lists everyone by name, ✓ those in (`[data-tappwho]`). **Co-leaders
+  lead too** (`teamLeads_`: 'leader' or a `co|n` key — "Team leader" in the app). Two leaders may share the application's account;
+  the other joins the team's app from the link as a co-leader, with her own Google. **A portal account of their own with nothing sent
+  in** (someone who signed up in the portal first) joins the team with it — `teamMember` set, `applicantBefore` kept, the draft left as
+  it was; an account with an application sent in is still refused (`other_account`).
 - **Our strengths** (Dec 2026, Andrew: "for the team app view, can you add in the strengths tests"; end of 43-teamapp.js): ☰ →
   Our strengths (`ttests`) and the Strengths quick app on Home (`#teamTestsGo`) open `S.view='tests'` (`teamTestsHtml_`): the staff
   app's own four tests — Personality, Strengths (GP Strengths), the fivefold gifts, Energy at work (`#teamMyTests`, the same tile
@@ -1382,6 +1407,29 @@ schedules move into the app (nothing is written to Google).
   (`[data-orfmin]` + `[data-orfsub]`), free or not by that school's own times and places (`orAvail_(…, sub)`, `orBooked_(…, sub)`);
   a visit keeps `sub`, and reads "LTN · LTN School 1" at the school's place (`orExpand_`, `orItemName_`). On the planner a
   school's own times count and two teams at two schools at once don't clash (`orCellIssues_`).
+- **Remade for easy use** (Dec 2026, Andrew: "I don't know what I'm clicking on … just remake and fix it to work and function
+  well"; "like Google Calendar … an overview of all the teams … check box them"). This replaces the notes above where they differ.
+  - **Four views** (`OR_VIEWS`, `orView_`, `[data-orview]`): 🗓️ **Calendar** (`cal`, the default) · 👥 Teams (`teams`, the list,
+    with Every week at the base) · 🏛 Each ministry (`plan`, the planner) · 📣 Tell ministries (`tell`). A team's ← says which.
+  - **The calendar** (`orCalHtml_` / `bindOrCal_`, `#orCal`): the teams here or coming with dates (`orCalTrips_`; a team that has
+    left drops off) each with a tick (`[data-orcaltick]`, hidden ones in `gp-or-hide` on the phone; `#orCalAll`), its status
+    (`orStatusShort_`) and its name opening its schedule; a month (`S.or.cmon`, ‹ › `#orCalPrev` / `#orCalNext`, `#orCalToday`)
+    with each shown team's stay as a line in its colour (`orCalLanes_`, four lanes, then "+n") and how many visits a day; a tap
+    on a day (`[data-orcalday]`, `S.or.cday`) lists the visits (`#orCalSel`, drafts marked, `[data-orcalgo]` opens it in the
+    team's schedule), who arrives / leaves, and each team to plan. Nothing stored.
+  - **A team's page switches team** (`orTeamNavHtml_`, `#orTeamPrev` / `#orTeamPick` / `#orTeamNext`). A tap on a visit anywhere
+    opens the form through `orFormFrom_`.
+  - **The directory** has Base · Outside, said in words wherever a ministry is picked; **Work duties** (`cat:'work'` on a list
+    entry: Media, Cafe, Hospitality, Kitchen by default) are a group of their own under Base, named "Work duties · Kitchen".
+  - **All day and several days** (`allDay`, `end` on a visit, freq none, ≤62 days; `orOccur_` both sides): the form's All day
+    switch (`#orfAllDay`) and Ends (`#orfEnd`); the week's All day row (`#orWkAll`); the portal and the .ics follow.
+  - **Saturdays are the Sabbath**: `OR_RHYTHM_SABBATH` (all day) is first in Every week at the base; a week saved before gets it
+    once (`sabbathSeen`), and booking a Saturday says so.
+  - **Tell ministries** (`orTellHtml_`, `#orTell`, `[data-ortell]`): each ministry with teams booked in the next eight weeks,
+    drafts too, its leaders, each day and team, and a message asking whether the days work — Copy, Telegram, Share. A ministry's
+    own page shows the published ones coming in four weeks (`orComingHtml_`, `#orComing`, through `mmTop`).
+  - **Readable in light and dark**: green text on pale green uses `--good` (never `--goodInk`, which is white), greyed choices
+    are dashed instead of faded; test-outreach-ui audits every outreach screen's contrast in both themes. Khmer §222.
 - tests/test-outreach.mjs (server), tests/test-outreach-ui.mjs (`OR_SHOTS=<folder>` saves pictures). Khmer §175, §199, §200, §203. sw.js SHELL v42.
 
 ## SR Hospitality — rooms, beds and bookings
@@ -1515,6 +1563,15 @@ quietest bucket named), Requests, Calendar, Bookings, Rooms.
   typed before (`#schedExtrasBtn`). tests/test-duty.mjs, test-duty-page.mjs.
 
 ## The hamburger menu, by role
+**Shorter for everyone (Dec 2026, Andrew: "trying to clean up the hamburger menu more. theres too much … for admin and leadership views
+that okay, but for everyone view its a lot")** — `menuQuiet_` / `menuQuietMark_` in 01-core.js. A quiet item stays in the menu's markup
+(`hidden`, `.drawerItem[hidden]`), so 🔍 search and the quick apps' ＋ (both read the menu, `gpFindPages_`) still offer it; the drawer just
+doesn't show it: the locked quick apps (`QA_DEFAULT`: My finances, Invite QR, GP Calendar/Tasks, Library, Learn Khmer, Leave — already
+buttons on everyone's My Home), About me (Tests is **Tests & strengths** now) and Ask Technical (GP Tasks → Ask another ministry); and,
+except for admins and Campus Leadership, 360 reviews (unless one is going or someone asked you, `S.p3Glance`), Jobs & your plan (outside
+October–February, unless `jpLeadsC_()`), the Community Night rota and invites (unless in Community Night or Evangelism). A section whose
+items are all quiet loses its heading. Not for students, guests, the board or a team. A test clicking a quiet item does it through the
+DOM (`$eval(sel, b => b.click())`); test-menu lists the visible drawer and checks the quiet ones are still there.
 `renderMenu` draws sections, and leaves out a section with nothing in it:
 - everyone: **Base** (first — it left the bottom bar, Oct 2026), YWAM GP, Prayer, 360 reviews,
   **Leave Request**, **Library** (moved here from the bottom bar, Oct 2026; Profile & settings —
@@ -4688,6 +4745,40 @@ beside Today, never on Our tools — `kfTab`, `top==='kfin'`).
 - tests/test-kitchen-fin.mjs (server), tests/test-kitchen-fin-ui.mjs (the page, real api.js; `KF_SHOTS=<folder>` saves a
   picture). Khmer: docs/khmer-needed.md §161. sw.js SHELL v38.
 
+## Call the coach: a voice call in the app (teams/48-call.js; api.js "Call the coach", Dec 2026, Uriah)
+"Remove the copy to my AI thing for the 2027 plan … a literal conversation, voice and microphone, with its Claude agent … jump on a
+call … what I need to do during the week … in Khmer or in English. Click a button, talk to you. But within the app."
+- **"Copy for my AI" is gone** from Jobs & your plan (the card, its three chatbot links). `jpAiPrompt_` stays: it is what the coach
+  is told (`coachContext_`).
+- **The call** (`callOpen_(mode)`, drawn into `#callRoot` outside `#main` with no `render()`, `S.call`; dark in both themes):
+  a ready screen (what it is, ខ្មែរ / English `[data-calllang]` — the same `gp-gv-lang` as Talk it through — `#callStart`, where
+  the words go), then the live call: the circle (`#callOrb`, green listening, grey thinking, blue speaking — a tap cuts the coach
+  short), the status (`#callState`), the last lines (`#callLog`), **Mute** (`#callMute`), **Hang up** (`#callEnd`), **I'm done
+  talking** (`#callDone`, sends now), the clock. The microphone stays open (`getUserMedia` → a ScriptProcessor): `callFeed_` hears
+  talking as loudness over the room's own noise (`CALL_VAD`), and about a second of quiet sends it (`callUtter_`: a 16 kHz WAV,
+  `callWavB64_`). Each thing said goes `callHear` → `callHeard_` → `callTurn` → `callSpeak_` (`callSay`, played through the one
+  `<audio>` the Start tap unlocked; the phone's own voice if ours fails) → listening again. A turn that fails says so and keeps
+  listening; three in a row, or a goodbye (`end`), end the call.
+- **Two calls**: `week` (☰ → **📞 Call the coach** `coachcall`, and "Call the coach instead" on Talk it through's sheet `#gvCall`) —
+  hanging up offers **Make my tasks from this call** (`#callTasks` → `callToTasks_`: the transcript goes through Talk it through's
+  own `voiceTasks` and review, so tasks are checked before they are added); `plan` (Jobs & your plan's coach card
+  `[data-callgo="plan"]` with "Type instead", and "Talk out loud instead" on the coach's page) — the SAME conversation as the
+  typed coach (`S.coach.msgs`, its plan and "Use this plan"; `#callToCoach`).
+- **Server**: `callHear(user, pin, wavB64, lang)` — Azure Speech's short-audio door (km-KH / en-US; a minute at most; no words
+  is `{ok, text:''}`); `callTurn(user, pin, {mode, lang, messages, context, year, greet})` — Claude on `ANTHROPIC_API_KEY`,
+  `CALL_MODEL` (claude-sonnet-5-5 for speed; `GP_CALL_MODEL` changes it), told it is a live call (`CALL_SPOKEN`: one to three
+  spoken sentences, no lists or emoji), JSON `{reply, end}` (+ `plan` in plan mode); the week's context is today's date and the
+  person's open tasks, built on the server; the context is a cached system block; `callSay(user, pin, text, lang)` — Azure's
+  Sreymom (Khmer) or Ava (English), MP3. `callTurn` answers in 17 s or says `slow`; the page then uses the background door for
+  the rest of the call (`voice-background.js` kind `call` → `runCallJob`, read with `voiceResult`; `gp-call-bg` on the phone).
+  Staff only (`gptAuth_`); `CALL_MAX.day` turns a person a day; nothing kept. The boot's `call` (`callOn_`: both keys set) →
+  `S.callOn`; `callOk_()` also needs a microphone, and is false for guests, students, teams, the board and the preview.
+- **Keys**: `ANTHROPIC_API_KEY` and `AZURE_SPEECH_KEY` / `AZURE_SPEECH_REGION` in Netlify (all set). `GP_SPEECH_STT_URL` /
+  `GP_SPEECH_TTS_URL` are only for the tests' stand-in. What leaves the site: the recording and the coach's words (Microsoft),
+  the conversation and its context (Anthropic) — the ready screen says so.
+- tests/test-coach-call.mjs (server; the page with Chromium's made-up microphone; `CALL_SHOTS=<folder>` saves pictures).
+  Khmer §223 (the spoken greetings in `callGreeting_` want a native speaker first). sw.js SHELL v56.
+
 ## Admin → ➕ Add people: a name and a Gmail, and they're in (Dec 2026, Andrew: "make it easier for admin to add new people")
 - **Admin → People → ➕ Add people** (`add`, second in `ADMIN_SUBS` — Accounts stays first, it is the person page's fallback;
   `adminAddHtml_` / `bindAdminAdd_` at the end of 05-admin-hr.js, state `S.addp`): the campus, and if wanted the department and
@@ -5669,7 +5760,7 @@ themed plans: prayer and fasting, unity, humility, gratitude, identity." Step 3 
   app). **The Khmer words themselves are not in the app**: both Khmer translations (1954 and 2005) are the Bible Society in
   Cambodia's copyright and no free Khmer Bible exists (checked eBible and Door43, Dec 2026). With their written leave, the 281
   verses of `VOTD_LIST` could be kept beside `VOTD_BSB` and shown.
-- tests/test-bible.mjs (server), tests/test-bible-ui.mjs. Khmer §185, §218. sw.js SHELL v44.
+- tests/test-bible.mjs (server), tests/test-bible-ui.mjs. Khmer §185, §224. sw.js SHELL v44.
 
 ## Support raising (☰ → Support raising, or a quick app; Oct 2026 — a My Home tile until Nov 2026)
 - **A partner's status is four explained choices** (Dec 2026, Andrew: "not quite sure which one … if they're already supporting

@@ -81,7 +81,7 @@ await p.goto('http://localhost:4414/teams.html'); await p.waitForSelector('nav.b
 for(const [tab,label] of [['week','My Home'],['ministry','My Ministry'],['team','Team'],['health','Health'],['profile','Profile']]){
   await visit(p,'tab: '+label,async p=>{await p.click(`nav.bottom [data-tab="${tab}"]`);await p.waitForTimeout(900);});
 }
-await visit(p,'Library (from the menu)',async p=>{await p.click('#menuBtn');await p.waitForTimeout(250);await p.click('[data-menu-item="library"]');await p.waitForTimeout(900);});
+await visit(p,'Library (from the menu)',async p=>{await p.click('#menuBtn');await p.waitForTimeout(250);await p.$eval('[data-menu-item="library"]', (b) => b.click());await p.waitForTimeout(900);});
 await visit(p,'Base (from the menu)',async p=>{await p.click('#menuBtn');await p.waitForTimeout(250);await p.click('[data-menu-item="base"]');await p.waitForTimeout(900);});
 await visit(p,'Base: dept explorer',async p=>{await p.click('#menuBtn'); await p.waitForTimeout(250); await p.click('[data-menu-item="base"]'); await p.waitForTimeout(700);   // Base is in the menu now
   await p.click('[data-acc="explorer"]');await p.waitForTimeout(500); // the accordion row starts closed

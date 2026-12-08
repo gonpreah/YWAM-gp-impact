@@ -42,23 +42,29 @@ const call = async (fn, args) => { const r = await api.default({ method: 'POST',
 const today = new Date(Date.now() + 7 * 3600000).toISOString().slice(0, 10);
 const addD = (iso, n) => { const d = new Date(iso + 'T12:00:00Z'); d.setUTCDate(d.getUTCDate() + n); return d.toISOString().slice(0, 10); };
 let fri = today; while (new Date(fri + 'T12:00:00Z').getUTCDay() !== 5) fri = addD(fri, 1);
+let thu = today; while (new Date(thu + 'T12:00:00Z').getUTCDay() !== 4) thu = addD(thu, 1);   // Community Night is Thursday (Dec 2026)
 
 console.log('=== the Community Night rota ===');
 let r = await call('getRota', ['sopheap', '1234', 'cn']);
-ok('anyone on staff reads it: Fridays at 18:30, five jobs, and they cannot change it', r.ok && r.day === 5 && r.time === '18:30' && r.roles.map((x) => x.name).join('|') === 'Kids ministry|Welcome team|Worship team|MC|Speaker' && r.canEdit === false);
-ok('… they cannot fill it in', (await call('rotaSaveDate', ['sopheap', '1234', 'cn', 'siemreap', fri, { who: { mc: [{ id: 'st1' }] } }])).err === 'not_authorized');
+ok('anyone on staff reads it: Thursdays 18:15–19:30, five jobs, and they cannot change it', r.ok && r.day === 4 && r.time === '18:15' && r.end === '19:30' && r.roles.map((x) => x.name).join('|') === 'Kids ministry|Welcome team|Worship team|MC|Speaker' && r.canEdit === false);
+ok('… they cannot fill it in', (await call('rotaSaveDate', ['sopheap', '1234', 'cn', 'siemreap', thu, { who: { mc: [{ id: 'st1' }] } }])).err === 'not_authorized');
 ok('an applicant gets nothing', (await call('getRota', ['appl', '1234', 'cn'])).ok === false);
-r = await call('rotaSaveDate', ['nita', '1234', 'cn', 'siemreap', fri, { who: { mc: [{ id: 'st1' }], speaker: [{ name: 'Pastor Dara' }], kids: [{ id: 'pp1' }, { id: 'nobody' }], worship: [{ id: 'ev1' }, { id: 'ev1' }] }, topic: 'Hope' }]);
+r = await call('rotaSaveDate', ['nita', '1234', 'cn', 'siemreap', thu, { who: { mc: [{ id: 'st1' }], speaker: [{ name: 'Pastor Dara' }], kids: [{ id: 'pp1' }, { id: 'nobody' }], worship: [{ id: 'ev1' }, { id: 'ev1' }] }, topic: 'Hope' }]);
 ok('Community Night fills it in: a person from the campus, a typed name; someone on another campus, an unknown id and a repeat are dropped',
-  r.ok && JSON.stringify(r.dates[fri].who) === JSON.stringify({ worship: [{ id: 'ev1' }], mc: [{ id: 'st1' }], speaker: [{ name: 'Pastor Dara' }] }) && r.dates[fri].topic === 'Hope', JSON.stringify(r.dates && r.dates[fri]));
-ok('Evangelism can fill it in too', (await call('rotaSaveDate', ['evan', '1234', 'cn', 'siemreap', addD(fri, 7), { who: { welcome: [{ id: 'cn1' }] } }])).ok === true);
-ok('… and the Community Service director (Siem Reap: Community Night is in Community Service)', (await call('rotaSaveDate', ['lida', '1234', 'cn', 'siemreap', addD(fri, 14), { off: true }])).dates[addD(fri, 14)].off === true);
+  r.ok && JSON.stringify(r.dates[thu].who) === JSON.stringify({ worship: [{ id: 'ev1' }], mc: [{ id: 'st1' }], speaker: [{ name: 'Pastor Dara' }] }) && r.dates[thu].topic === 'Hope', JSON.stringify(r.dates && r.dates[thu]));
+ok('Evangelism can fill it in too', (await call('rotaSaveDate', ['evan', '1234', 'cn', 'siemreap', addD(thu, 7), { who: { welcome: [{ id: 'cn1' }] } }])).ok === true);
+ok('… and the Community Service director (Siem Reap: Community Night is in Community Service)', (await call('rotaSaveDate', ['lida', '1234', 'cn', 'siemreap', addD(thu, 14), { off: true }])).dates[addD(thu, 14)].off === true);
 ok('a day far in the future is refused', (await call('rotaSaveDate', ['nita', '1234', 'cn', 'siemreap', '2099-01-01', { off: true }])).err === 'bad_date');
 r = await call('rotaSaveSettings', ['nita', '1234', 'cn', 'siemreap', { day: 4, time: '19:00', roles: [{ id: 'kids', name: 'Kids ministry' }, { name: 'Ushers' }, { name: '' }] }]);
 ok('the day, time and jobs can be changed (a new job gets an id; an empty one is dropped)', r.ok && r.day === 4 && r.time === '19:00' && r.roles.length === 2 && r.roles[1].name === 'Ushers' && r.roles[1].id);
 ok('… but not down to no jobs', (await call('rotaSaveSettings', ['nita', '1234', 'cn', 'siemreap', { roles: [] }])).err === 'no_roles');
-await call('rotaSaveSettings', ['nita', '1234', 'cn', 'siemreap', { day: 5, time: '18:30', roles: [{ id: 'kids', name: 'Kids ministry' }, { id: 'welcome', name: 'Welcome team' }, { id: 'worship', name: 'Worship team' }, { id: 'mc', name: 'MC' }, { id: 'speaker', name: 'Speaker' }] }]);
+await call('rotaSaveSettings', ['nita', '1234', 'cn', 'siemreap', { day: 4, time: '18:15', end: '19:30', roles: [{ id: 'kids', name: 'Kids ministry' }, { id: 'welcome', name: 'Welcome team' }, { id: 'worship', name: 'Worship team' }, { id: 'mc', name: 'MC' }, { id: 'speaker', name: 'Speaker' }] }]);
 
+{ const keep = JSON.stringify(mem['rota:siemreap']);
+  mem['rota:siemreap'].cn.day = 5; mem['rota:siemreap'].cn.time = '18:30'; delete mem['rota:siemreap'].cn.chosen; delete mem['rota:siemreap'].cn.end;
+  const o = await call('getRota', ['sopheap', '1234', 'cn']);
+  ok('a rota still on the old default (Friday 18:30, never chosen) reads Thursday 18:15–19:30', o.day === 4 && o.time === '18:15' && o.end === '19:30');
+  mem['rota:siemreap'] = JSON.parse(keep); }
 console.log('=== Friday staff development ===');
 ok('Community Night cannot plan it', (await call('rotaSaveDate', ['nita', '1234', 'sd', 'siemreap', fri, { who: { lead: [{ id: 'icd' }] } }])).err === 'not_authorized');
 r = await call('rotaSaveDate', ['ian', '1234', 'sd', 'siemreap', fri, { who: { lead: [{ id: 'ncd' }] }, topic: 'Leading from rest' }]);
@@ -71,7 +77,7 @@ ok('Poipet has its own', !Object.keys((await call('getRota', ['pich', '1234', 's
 
 console.log('=== the bell: who is on ===');
 let b = await call('getMyBoot', ['sopheap', '1234']);
-ok('the boot says Sopheap is MC on Community Night this Friday', (b.rota || []).some((x) => x.kind === 'cn' && x.date === fri && x.roles.join() === 'MC'), JSON.stringify(b.rota));
+ok('the boot says Sopheap is MC on Community Night this Thursday', (b.rota || []).some((x) => x.kind === 'cn' && x.date === thu && x.roles.join() === 'MC'), JSON.stringify(b.rota));
 b = await call('getMyBoot', ['nara', '1234']);
 ok('… and Nara leads staff development', (b.rota || []).some((x) => x.kind === 'sd' && x.date === fri && x.roles.join() === 'Leads' && x.topic === 'Leading from rest'));
 ok('nobody else\'s boot carries anyone\'s rota', !(await call('getMyBoot', ['pich', '1234'])).rota.length);
@@ -112,14 +118,14 @@ const main = (page) => page.$eval('#main', (e) => e.innerText);
     mmTabsFor_({ dept: 'Community Service', min: 'Evangelism' }).some((x) => x[0] === 'cnrota') && !mmTabsFor_({ dept: 'Community Service', min: 'Cafe' }).some((x) => x[0] === 'cnrota')));
   await page.evaluate(() => rotaOpenPage_('cn')); await page.waitForSelector('#rotaPage [data-rotadate]', { timeout: 8000 });
   let txt = await main(page);
-  ok('the page: eight Fridays, the first filled — MC Sopheap, Speaker Pastor Dara, kids and welcome still needed', (await page.$$('[data-rotadate]')).length >= 8 && /Sopheap Staff/.test(txt) && /Pastor Dara/.test(txt) && /Needed/.test(txt));
+  ok('the page: eight Thursdays, the first filled — MC Sopheap, Speaker Pastor Dara, kids and welcome still needed', (await page.$$('[data-rotadate]')).length >= 8 && /Sopheap Staff/.test(txt) && /Pastor Dara/.test(txt) && /Needed/.test(txt));
   const next = await page.$eval('[data-rotadate]:nth-of-type(1)', (e) => e.getAttribute('data-rotadate')).catch(() => '');
-  await page.click('[data-rotaopen="' + fri + '"]'); await page.waitForTimeout(300);
+  await page.click('[data-rotaopen="' + thu + '"]'); await page.waitForTimeout(300);
   await page.selectOption('[data-rotasel="kids"]', 'cn1'); await page.waitForTimeout(200);
   await page.fill('[data-rotaname="welcome"]', 'Visiting team'); await page.click('#rotaSave'); await page.waitForTimeout(800);
-  const rec = mem['rota:siemreap'].cn.dates[fri];
+  const rec = mem['rota:siemreap'].cn.dates[thu];
   ok('… a job is filled from the campus, another with a typed name (typed but not added still counts), and saved', rec.who.kids[0].id === 'cn1' && rec.who.welcome[0].name === 'Visiting team', JSON.stringify(rec.who));
-  ok('… the date says how many are still to fill', /still to fill|All filled/.test(await page.$eval('[data-rotadate="' + fri + '"]', (e) => e.innerText)));
+  ok('… the date says how many are still to fill', /still to fill|All filled/.test(await page.$eval('[data-rotadate="' + thu + '"]', (e) => e.innerText)));
   await ctx.close();
 }
 {
@@ -159,7 +165,7 @@ const main = (page) => page.$eval('#main', (e) => e.innerText);
 {
   const { ctx, page } = await open('nita', { small: true });
   await page.evaluate(() => rotaOpenPage_('cn')); await page.waitForSelector('#rotaPage [data-rotadate]', { timeout: 8000 });
-  await page.click('[data-rotaopen="' + fri + '"]'); await page.waitForTimeout(300);
+  await page.click('[data-rotaopen="' + thu + '"]'); await page.waitForTimeout(300);
   ok('the rota and its form fit a 320px phone', await page.evaluate(() => document.documentElement.scrollWidth <= 321));
   await ctx.close();
 }

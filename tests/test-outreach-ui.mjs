@@ -101,7 +101,7 @@ async function toTeams(page) {
   await page.waitForTimeout(900);
 }
 const txt = async (page, sel) => ((await page.innerText(sel)) || '').replace(/\s+/g, ' ').trim();
-const rowState = (page, key) => page.$eval('[data-orfmin="' + key + '"]', b => b.closest('.orPickRow').className.replace('orPickRow', '').trim().split(' ')[0]);
+const rowState = (page, key) => page.$eval('[data-orfmin="' + key + '"]', b => b.className.replace('orTile', '').trim().split(' ')[0]);
 
 console.log('=== Outreach Teams: Today and Our tools ===');
 let { ctx, page } = await open('sok');
@@ -112,6 +112,9 @@ await page.click('.mmTabs [data-mmtab="mmtools"]'); await page.waitForSelector('
 const tools = await page.$$eval('#mmTools .mmTool', b => b.map(x => x.getAttribute('data-mmtab')));
 ok('Our tools has the schedules and the ministries directory', tools.indexOf('orsched') > -1 && tools.indexOf('ordir') > -1, tools.join(','));
 await mmGo(page, 'orsched');
+await page.waitForSelector('#orCal', { timeout: 8000 });
+ok('Outreach schedules opens on the calendar, the team listed with its tick and “No schedule yet”', !!(await page.$('[data-orcalteam="ta_cand_1"] [data-orcaltick][aria-checked="true"]')) && await page.$eval('[data-orcalteam="ta_cand_1"] .orSt', e => e.getAttribute('data-orst')) === 'none');
+await page.click('[data-orview="teams"]');
 await page.waitForSelector('#orSched .orTrip');
 if (process.env.OR_SHOTS) await page.screenshot({ path: process.env.OR_SHOTS + '/list.png', fullPage: true });
 ok('the schedules list the team, “Schedule not made yet”', await page.$eval('[data-ortrip="ta_cand_1"] .orSt', e => e.getAttribute('data-orst')) === 'none');
@@ -133,7 +136,8 @@ await page.waitForTimeout(200);
 ok('at 9–10 on a Tuesday YDC is free', await rowState(page, 'Youth Education|YDC') === 'free');
 ok('… Sports only hosts teams 3–5, and offers its time', await rowState(page, 'Youth Education|Sports') === 'nottime' && !!(await page.$('[data-orfslot="Youth Education|Sports|15:00|17:00"]')));
 ok('… a ministry with no times set can still be picked', await rowState(page, 'Community Service|Cafe') === 'open' && !(await page.$eval('[data-orfmin="Community Service|Cafe"]', b => b.disabled)));
-ok('… free ones are listed first', await page.$eval('#orPick .orPickRow', r => r.classList.contains('free')));
+ok('… each tile says where it stands: YDC “Free”, Sports “Not at that time”', /Free/.test(await txt(page, '[data-orfmin="Youth Education|YDC"]')) && /Not at that time/.test(await txt(page, '[data-orfmin="Youth Education|Sports"]')));
+ok('… and the form asks first what it is: base ministry chosen, filled with ✓', await page.$eval('[data-orfkind="base"]', b => b.classList.contains('on') && /✓/.test(b.textContent)) && !(await page.$eval('[data-orfkind="outside"]', b => b.classList.contains('on'))));
 await page.click('[data-orfslot="Youth Education|Sports|15:00|17:00"]');
 await page.waitForTimeout(200);
 ok('tapping Sports’ time picks Sports at 3–5', await page.inputValue('#orfFrom') === '15:00' && await page.inputValue('#orfTo') === '17:00' && await rowState(page, 'Youth Education|Sports') === 'free' &&
@@ -162,7 +166,7 @@ await page.fill('#orfTo', '17:00'); await page.dispatchEvent('#orfTo', 'change')
 await page.waitForTimeout(200);
 ok('a second group of 8 at Sports that Thursday: full (8 of 10 already booked), and not tappable', await rowState(page, 'Youth Education|Sports') === 'full' && await page.$eval('[data-orfmin="Youth Education|Sports"]', b => b.disabled));
 await page.fill('#orfPeople', '2'); await page.dispatchEvent('#orfPeople', 'input'); await page.fill('#orfFind', 'spo'); await page.waitForTimeout(200);
-ok('the search narrows the list', (await page.$$('#orPick .orPickRow')).length === 1);
+ok('the search narrows the list', (await page.$$('#orPick .orTile')).length === 1);
 await page.click('#orfCancel'); await page.waitForTimeout(300);
 /* take one day out of the series */
 await page.click('[data-orvisit$="|' + THU + '"]'); await page.waitForSelector('#orfDelDay');
@@ -362,10 +366,11 @@ await page.fill('#orfFrom', '12:00'); await page.dispatchEvent('#orfFrom', 'chan
 ok('a visit over lunch says so', /Lunch/.test(await txt(page, '#orRhyWarn')));
 await page.fill('#orfFrom', '14:00'); await page.dispatchEvent('#orfFrom', 'change'); await page.fill('#orfTo', '15:00'); await page.dispatchEvent('#orfTo', 'change'); await page.waitForTimeout(200);
 ok('… and one in the afternoon doesn’t', (await txt(page, '#orRhyWarn').catch(() => '')) === '');
-await page.click('#orfCancel'); await page.click('#orBack'); await page.waitForSelector('#orRhythm');
+await page.click('#orfCancel'); await page.click('#orBack'); await page.click('[data-orview="teams"]'); await page.waitForSelector('#orRhythm');
 await page.click('#orRhythm summary');
 ok('the list of teams has the week at the base, in one place', /Breakfast/.test(await txt(page, '#orRhythm')) && /Community Night/.test(await txt(page, '#orRhythm')) && /Mon–Fri/.test(await txt(page, '#orRhythm')));
 await page.click('#orRhyEdit'); await page.waitForSelector('#orRhyForm');
+if (process.env.OR_SHOTS) await page.$eval('#orRhyForm', e => e.scrollIntoView({ block: 'start' })).then(() => page.screenshot({ path: process.env.OR_SHOTS + '/rhythm-form.png' }));
 const iLunch = await page.$$eval('[data-orrhyf$="|name"]', ins => ins.findIndex(x => x.value === 'Lunch'));
 await page.fill('[data-orrhyf="' + iLunch + '|from"]', '12:00'); await page.dispatchEvent('[data-orrhyf="' + iLunch + '|from"]', 'change');
 await page.fill('[data-orrhyf="' + iLunch + '|to"]', '13:00'); await page.dispatchEvent('[data-orrhyf="' + iLunch + '|to"]', 'change');
@@ -378,9 +383,14 @@ console.log('\n=== the list of ministries: base, outside, our own (Dec 2026) ===
 ({ ctx, page } = await open('sok'));
 await page.evaluate(() => { S.view = 'ministry'; S.mmBrowseDept = 'Community Service'; S.mmBrowseMinistry = 'Outreach Teams'; S.mmTab = 'ordir'; S.or = {}; render(); });
 await page.waitForSelector('#orDir .orDirCard', { timeout: 8000 });
-const groupsOf = () => page.$$eval('#orDir .orDirDept', ss => ss.map(x => x.getAttribute('data-ordirdept') + ':' + [...x.querySelectorAll('.orDirCard .orDirTop b')].map(b => b.textContent.replace(/^\S+\s/, '')).join('/')));
+const groupsOf = () => page.$$eval('#orDir .orDirDept', ss => ss.map(x => x.getAttribute('data-ordirdept') + ':' + [...x.querySelectorAll('.orDirCard .orDirName b')].map(b => b.textContent).join('/')));
 let G = await groupsOf();
-ok('the directory is the ministries teams go to — Base, then Outside — not the whole base', G[0] === 'base:Evangelism/Sports/Media/YDC/Cafe/Hospitality/Kitchen' && G[1] === 'outside:LTN/Ponlork Hope School/Sry Noi', G.join(' | '));
+ok('the directory is the ministries teams go to — Base (its own, then Work duties), then Outside — not the whole base', G[0] === 'base:Evangelism/Sports/YDC/Media/Cafe/Hospitality/Kitchen' && G[1] === 'outside:LTN/Ponlork Hope School/Sry Noi', G.join(' | '));
+ok('… Media, Cafe, Hospitality and Kitchen are under Work duties', (await page.$$eval('#orDirWork .orDirName b', bs => bs.map(b => b.textContent).join('/'))) === 'Media/Cafe/Hospitality/Kitchen');
+ok('… two tabs, Base open (filled, ✓) and Outside hidden until tapped', await page.$eval('[data-ordirg="base"]', b => b.classList.contains('on') && /✓/.test(b.textContent)) && await page.$eval('[data-ordirdept="outside"]', s => s.hidden));
+await page.click('[data-ordirg="outside"]'); await page.waitForTimeout(150);
+ok('… a tap on Outside shows it, marked', await page.$eval('[data-ordirg="outside"]', b => b.classList.contains('on')) && !(await page.$eval('[data-ordirdept="outside"]', s => s.hidden)) && await page.$eval('[data-ordirdept="base"]', s => s.hidden));
+if (process.env.OR_SHOTS) await page.screenshot({ path: process.env.OR_SHOTS + '/dir2.png', fullPage: true });
 ok('… no Worship, no Finances, no schools of the base', !/Worship|Finances|GPDTS/.test(await txt(page, '#orDir')));
 await page.fill('#orAddName_outside', 'Angkor Kids Home'); await page.dispatchEvent('#orAddName_outside', 'input');
 await page.click('[data-oraddmin="outside"]');
@@ -392,7 +402,11 @@ await page.fill('#ordName', 'Angkor Kids'); await page.fill('#ordLoc', 'Road 6')
 await page.click('#ordSave'); await page.waitForFunction(() => !document.getElementById('orDirForm'), null, { timeout: 8000 });
 await page.waitForTimeout(300);
 ok('… renamed with its place, in the same card', /Angkor Kids/.test(await txt(page, '[data-ordir="' + ownKey + '"]')) && /Road 6/.test(await txt(page, '[data-ordir="' + ownKey + '"]')) && !/Angkor Kids Home/.test(await txt(page, '#orDir')));
+await page.click('[data-ordirg="base"]'); await page.waitForTimeout(150);
+if (process.env.OR_SHOTS) await page.screenshot({ path: process.env.OR_SHOTS + '/dir3.png', fullPage: true });
 await page.click('[data-ordiredit="Skills Training|Hospitality"]'); await page.waitForSelector('#ordOff');
+ok('Hospitality’s form says it is a base ministry and one of the Work duties', await page.$eval('[data-ordgroup="base"]', b => b.classList.contains('on')) && await page.$eval('#ordWork', b => b.classList.contains('on')));
+if (process.env.OR_SHOTS) await page.$eval('#orDirForm', e => e.scrollIntoView({ block: 'start' })).then(() => page.screenshot({ path: process.env.OR_SHOTS + '/dir-form.png' }));
 await page.click('#ordOff');
 await page.waitForFunction(() => !document.querySelector('[data-ordir="Skills Training|Hospitality"]'), null, { timeout: 8000 });
 ok('taking one off the list moves it to “Taken off the list”, with Put it back', !!(await page.$('#orDirOff [data-oron="Skills Training|Hospitality"]')));
@@ -402,7 +416,13 @@ ok('… and it comes back', !(await page.$('#orDirOff')));
 await page.evaluate(() => { S.mmTab = 'orsched'; S.or.trip = 'ta_cand_1'; S.or.look = 'list'; render(); });
 await page.waitForSelector('#orAgenda', { timeout: 8000 });
 await page.click('[data-oradd="' + TUE + '"]'); await page.waitForSelector('#orPick');
-ok('the visit picker offers the list, our own included', !!(await page.$('[data-orfmin="' + ownKey + '"]')) && !(await page.$('[data-orfmin="Youth Education|Worship"]')) && /Outside ministries/.test(await txt(page, '[data-orfmin="' + ownKey + '"]')));
+ok('the visit picker offers the base list, not our own outside one until Outside is chosen', !(await page.$('[data-orfmin="' + ownKey + '"]')) && !(await page.$('[data-orfmin="Youth Education|Worship"]')) && /work duties/i.test(await txt(page, '#orPickWork')));
+await page.click('[data-orfkind="outside"]'); await page.waitForSelector('[data-orfmin="' + ownKey + '"]');
+ok('… Outside chosen: our own is there, and the choice shows filled with ✓', /Angkor Kids/.test(await txt(page, '[data-orfmin="' + ownKey + '"]')) && await page.$eval('[data-orfkind="outside"]', b => b.classList.contains('on') && /✓/.test(b.textContent)));
+await page.click('[data-orfmin="' + ownKey + '"]'); await page.waitForTimeout(150);
+ok('… a tap on a tile: it fills with ✓ Chosen, and the line above says what is chosen', /Chosen/.test(await txt(page, '[data-orfmin="' + ownKey + '"]')) && /Chosen:.*Angkor Kids/.test(await txt(page, '#orSel')));
+await page.click('[data-orfkind="base"]'); await page.waitForTimeout(150);
+ok('… back to Base: the outside choice is let go', !/Angkor Kids/.test(await txt(page, '#orSel')));
 await ctx.close();
 
 console.log('\n=== 🗓️ Plan all teams: overlaps, overbooking, who is free ===');
@@ -414,9 +434,37 @@ sch.ta_b = { items: [{ id: 'ov_b1', min: 'Youth Education|Sports', date: TUE, fr
   { id: 'ov_b2', min: 'Youth Education|YDC', date: WED, from: '09:00', to: '11:00', freq: 'none', days: [], until: '', skip: [], people: 0, note: '' }], note: '', pub: null, changed: false };
 sch.ta_c = { items: [{ id: 'ov_c1', min: 'Youth Education|YDC', date: WED, from: '10:00', to: '12:00', freq: 'none', days: [], until: '', skip: [], people: 0, note: '' }], note: '', pub: null, changed: false };
 ({ ctx, page } = await open('sok'));
-await page.evaluate(() => { S.view = 'ministry'; S.mmBrowseDept = 'Community Service'; S.mmBrowseMinistry = 'Outreach Teams'; S.mmTab = 'orsched'; S.or = {}; render(); });
+await page.evaluate(() => { S.view = 'ministry'; S.mmBrowseDept = 'Community Service'; S.mmBrowseMinistry = 'Outreach Teams'; S.mmTab = 'orsched'; S.or = { view: 'teams' }; render(); });
 await page.waitForSelector('#orSched .orTrip', { timeout: 8000 });
 ok('a team whose days clash shows a warning in the list', !!(await page.$('[data-ortrip="ta_b"] .orWarn')) && !!(await page.$('[data-ortrip="ta_c"] .orWarn')));
+/* 🗓️ the calendar: every team at once, each with a tick (Dec 2026, Andrew: "like Google Calendar … check box them") */
+await page.evaluate(() => { try { localStorage.removeItem('gp-or-hide'); } catch (e) {} });
+await page.click('[data-orview="cal"]'); await page.waitForSelector('#orCal');
+ok('the calendar lists the three teams coming, each with a tick', (await page.$$('#orCalTeams [data-orcaltick]')).length === 3 && /3 of 3 shown/.test(await txt(page, '#orCalCount')));
+await page.evaluate(w => { S.or.cmon = w.slice(0, 7); S.or.cday = w; render(); }, WED); await page.waitForSelector('#orCalSel[data-orcalsel="' + WED + '"]');
+ok('a day shows each team here as a line in its colour', (await page.$$('[data-orcalday="' + WED + '"] .orCalLanes i:not(.no)')).length === 3);
+ok('… and the day picked lists both visits at YDC, the drafts marked', (await page.$$('#orCalSel .orCalItem')).length === 2 && /Nelson DTS/.test(await txt(page, '#orCalSel')) && /Dalat Team/.test(await txt(page, '#orCalSel')) && (await page.$$('#orCalSel .orDraftTag')).length === 2);
+if (process.env.OR_SHOTS) await page.screenshot({ path: process.env.OR_SHOTS + '/calendar.png', fullPage: true });
+await page.click('[data-orcaltick="ta_c"]'); await page.waitForTimeout(200);
+ok('untick a team: off the calendar, still in the list, and kept on this phone', (await page.$$('#orCalSel .orCalItem')).length === 1 && !!(await page.$('[data-orcalteam="ta_c"].off')) && /ta_c/.test(await page.evaluate(() => localStorage.getItem('gp-or-hide'))));
+await page.click('#orCalAll'); await page.waitForTimeout(200);
+ok('Show all brings it back', (await page.$$('#orCalSel .orCalItem')).length === 2);
+await page.click('#orCalSel [data-orcalgo^="ta_c|"]'); await page.waitForSelector('#orForm', { timeout: 8000 });
+ok('a tap on a visit opens it in that team’s schedule', await page.evaluate(() => S.or.trip) === 'ta_c' && /YDC/.test(await txt(page, '#orForm [aria-pressed="true"]')));
+ok('… the way back says Calendar, and the team can be switched without going back', /Calendar/.test(await txt(page, '#orBack')) && !!(await page.$('#orTeamPick')));
+await page.click('#orfCancel'); await page.waitForTimeout(150);
+const nextTeam = await page.$eval('#orTeamPrev', b => b.getAttribute('data-orteamto'));
+await page.click('#orTeamPrev'); await page.waitForTimeout(200);
+ok('‹ goes to the team before', !!nextTeam && await page.evaluate(() => S.or.trip) === nextTeam);
+await page.selectOption('#orTeamPick', 'ta_b'); await page.waitForTimeout(200);
+ok('… and the picker to any team', await page.evaluate(() => S.or.trip) === 'ta_b' && /Nelson DTS/.test(await txt(page, '#orTeam .orHead')));
+await page.click('#orBack'); await page.waitForSelector('#orCal');
+/* 📣 Tell the ministries: each ministry its days, a message ready to send */
+await page.click('[data-orview="tell"]'); await page.waitForSelector('#orTell');
+ok('Tell ministries: YDC gets its days with both teams, drafts marked, and the message asks if they work', /Nelson DTS/.test(await txt(page, '[data-ortell="Youth Education|YDC"]')) && /Dalat Team/.test(await txt(page, '[data-ortell="Youth Education|YDC"]')) && /Draft/.test(await txt(page, '[data-ortell="Youth Education|YDC"]')) &&
+  /Do these days and times work for you\?/.test(await page.$eval('[data-ortell="Youth Education|YDC"] .orTellText', e => e.value)));
+ok('… Sports too, with Telegram ready', !!(await page.$('[data-ortell="Youth Education|Sports"] [data-orteltg]')));
+await page.click('[data-orview="cal"]'); await page.waitForSelector('#orCal');
 await page.evaluate((w) => { S.or.pwk = w; }, FROM);
 await page.click('[data-orview="plan"]'); await page.waitForSelector('#orBoard');
 if (process.env.OR_SHOTS) await page.screenshot({ path: process.env.OR_SHOTS + '/plan.png', fullPage: true });
@@ -433,7 +481,7 @@ ok('“Book a team here” opens that team’s new visit at that ministry, day a
   await page.$eval('[data-orfmin="Youth Education|Sports"]', b => b.getAttribute('aria-pressed')) === 'true');
 ok('… and the picker says who else is there', /Also there:.*(Harbour Church|Nelson DTS)/.test(await txt(page, '[data-oralso="Youth Education|Sports"]')));
 await page.click('#orfCancel'); await page.waitForTimeout(200);
-ok('the way back says where it goes', /Plan all teams/.test(await txt(page, '#orBack')));
+ok('the way back says where it goes', /Each ministry/.test(await txt(page, '#orBack')));
 await page.click('#orBack'); await page.waitForSelector('#orBoard');
 await page.click('[data-orfrday="' + TUE + '"]'); await page.waitForSelector('#orFrList');
 await page.fill('#orFrFrom', '15:00'); await page.dispatchEvent('#orFrFrom', 'change'); await page.fill('#orFrTo', '17:00'); await page.dispatchEvent('#orFrTo', 'change'); await page.waitForTimeout(200);
@@ -452,7 +500,7 @@ console.log('\n=== something of our own, and LTN’s schools (Dec 2026) ===');
 await page.evaluate(() => { S.view = 'ministry'; S.mmBrowseDept = 'Community Service'; S.mmBrowseMinistry = 'Outreach Teams'; S.mmTab = 'orsched'; S.or = { trip: 'ta_cand_1', look: 'list' }; render(); });
 await page.waitForSelector('#orAgenda', { timeout: 8000 });
 await page.click('[data-oradd="' + TUE + '"]'); await page.waitForSelector('#orForm');
-ok('a new visit asks first: a ministry, or something else', !!(await page.$('[data-orfkind="min"]')) && !!(await page.$('[data-orfkind="own"]')));
+ok('a new visit asks first: a base ministry, an outside one, or something else', !!(await page.$('[data-orfkind="base"]')) && !!(await page.$('[data-orfkind="outside"]')) && !!(await page.$('[data-orfkind="own"]')));
 await page.click('[data-orfkind="own"]'); await page.waitForSelector('#orOwn');
 const presets = await page.$$eval('[data-orpreset]', es => es.map(e => e.textContent));
 ok('something else offers ready-made ones (orientation, a base tour, hospitality & kitchen, mission & vision, pay housing)', ['Orientation', 'Base tour', 'Hospitality & kitchen orientation', 'Mission & vision', 'Pay housing'].every(x => presets.includes(x)), presets.join(' | '));
@@ -467,9 +515,28 @@ ok('it is saved as ours, with the words typed', own1.length === 1 && own1[0].tit
 ok('… and shows on the team’s day with ✨ and its place', /✨ Base tour & welcome/.test(await txt(page, '[data-orday="' + TUE + '"]')) && /Front gate/.test(await txt(page, '[data-orday="' + TUE + '"]')));
 await page.click('[data-oradd="' + TUE + '"]'); await page.waitForSelector('#orForm'); await page.click('[data-orfkind="own"]'); await page.waitForSelector('#orOwn');
 ok('a title used before is offered next time', (await page.$$eval('[data-orpreset^="u|"]', es => es.map(e => e.textContent))).includes('Base tour & welcome'));
-await page.click('#orfCancel');
+/* all day, several days in a row (Dec 2026, Andrew: "like christmas holiday is a week … a start date and or end date … all day or by the time") */
+await page.fill('#orfTitle', 'Christmas holiday'); await page.dispatchEvent('#orfTitle', 'input');
+await page.click('#orfAllDay'); await page.waitForTimeout(150);
+ok('All day: the times go, Starts and Ends stay', !(await page.$('#orfFrom')) && !!(await page.$('#orfEnd')) && await page.$eval('#orfAllDay', b => b.getAttribute('aria-checked') === 'true'));
+const END3 = await page.evaluate(t => orAddDays_(t, 2), TUE);
+await page.fill('#orfEnd', END3); await page.dispatchEvent('#orfEnd', 'change'); await page.waitForTimeout(150);
+ok('… three days: the line says so, and Repeat steps aside', /3 days/.test(await txt(page, '#orWhenLine')) && /All day/.test(await txt(page, '#orWhenLine')) && !(await page.$('[data-orfreq]')));
+if (process.env.OR_SHOTS) await page.$eval('#orForm', e => e.scrollIntoView({ block: 'start' })).then(() => page.screenshot({ path: process.env.OR_SHOTS + '/allday-form.png' }));
+await page.click('#orfSave'); await page.waitForFunction(() => !document.getElementById('orForm'), null, { timeout: 8000 }); await page.waitForTimeout(300);
+const hol = await page.evaluate(() => ((S.or.data.scheds || {})['ta_cand_1'].items || []).find(x => x.title === 'Christmas holiday'));
+ok('saved all day, from the first day to the last', !!hol && hol.allDay === true && hol.date === TUE && hol.end === END3, JSON.stringify(hol));
+ok('… each of its days says “All day” in the list', (await page.$$eval('[data-orvisit^="' + hol.id + '|"]', es => es.map(e => e.textContent))).filter(x => /All day/.test(x)).length === 3);
+await page.click('[data-orlook="week"]'); await page.waitForSelector('#orWeek');
+await page.evaluate(t => { S.or.wk = orMonday_(t); render(); }, TUE); await page.waitForSelector('#orWkAll');
+ok('… and the week shows it in the All day row, not in the hours', (await page.$$('#orWkAll [data-orvisit^="' + hol.id + '|"]')).length >= 1 && !(await page.$('.orWkCol [data-orvisit^="' + hol.id + '|"]')));
+if (process.env.OR_SHOTS) await page.$eval('#orWeek', e => e.scrollIntoView({ block: 'start' })).then(() => page.screenshot({ path: process.env.OR_SHOTS + '/allday-week.png' }));
+await page.click('#orWkAll [data-orvisit^="' + hol.id + '|"]'); await page.waitForSelector('#orForm');
+ok('… a tap opens it as it was: Something else, all day, its last day', await page.$eval('[data-orfkind="own"]', b => b.classList.contains('on')) && await page.$eval('#orfAllDay', b => b.classList.contains('on')) && (await page.inputValue('#orfEnd')) === END3);
+await page.click('#orfDel'); await page.waitForFunction(() => !document.getElementById('orForm'), null, { timeout: 8000 }); await page.waitForTimeout(300);
+await page.click('[data-orlook="list"]'); await page.waitForSelector('#orAgenda');
 /* LTN's schools in the directory */
-await page.evaluate(() => { S.mmTab = 'ordir'; S.or.form = null; render(); });
+await page.evaluate(() => { S.mmTab = 'ordir'; S.or.form = null; S.or.dirG = 'outside'; render(); });
 await page.waitForSelector('[data-ordiredit="Community Service|LTN"]', { timeout: 8000 });
 await page.click('[data-ordiredit="Community Service|LTN"]'); await page.waitForSelector('#ordAddSub');
 await page.click('#ordAddSub'); await page.waitForSelector('[data-ordsb="0|name"]');
@@ -488,6 +555,7 @@ ok('LTN gets its schools, each with its place and the days and times it runs', /
 await page.evaluate(() => { S.mmTab = 'orsched'; S.or.trip = 'ta_cand_1'; S.or.look = 'list'; render(); });
 await page.waitForSelector('#orAgenda', { timeout: 8000 });
 await page.click('[data-oradd="' + TUE + '"]'); await page.waitForSelector('#orForm');
+await page.click('[data-orfkind="outside"]'); await page.waitForSelector('[data-orfmin="Community Service|LTN"]');
 await page.fill('#orfFrom', '08:30'); await page.dispatchEvent('#orfFrom', 'change'); await page.fill('#orfTo', '10:30'); await page.dispatchEvent('#orfTo', 'change'); await page.waitForTimeout(150);
 const ltnRows = await page.$$eval('[data-orfmin="Community Service|LTN"]', es => es.map(e => e.getAttribute('data-orfsub') + ':' + e.textContent));
 ok('the visit picker has a row a school, each free or not at its own times', ltnRows.length === 2 && /LTN School 1/.test(ltnRows[0]) && /LTN School 2/.test(ltnRows[1]), ltnRows.join(' | '));
@@ -510,6 +578,48 @@ await page.evaluate(() => { S.mmTab = 'ordir'; S.or.form = null; render(); });
 await page.waitForSelector('#orDir');
 ok('… nor the directory', await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth + 1));
 await ctx.close();
+
+console.log('\n=== light and dark: every outreach screen readable (Dec 2026, Andrew: "white text and a white background") ===');
+const AUDIT = `(function(root){
+  function parse(c){ var m=/^rgba?\\(([^)]+)\\)$/.exec(c||''); if(!m) return null; var p=m[1].split(',').map(parseFloat); return { r:p[0], g:p[1], b:p[2], a:p.length>3?p[3]:1 }; }
+  function lum(c){ var v=[c.r,c.g,c.b].map(function(x){ x/=255; return x<=0.03928?x/12.92:Math.pow((x+0.055)/1.055,2.4); }); return 0.2126*v[0]+0.7152*v[1]+0.0722*v[2]; }
+  function over(fg,bg){ if(fg.a>=1) return fg; return { r:fg.r*fg.a+bg.r*(1-fg.a), g:fg.g*fg.a+bg.g*(1-fg.a), b:fg.b*fg.a+bg.b*(1-fg.a), a:1 }; }
+  function bgOf(el){ var n=el; while(n && n!==document.documentElement){ var c=parse(getComputedStyle(n).backgroundColor); if(c && c.a>0.999) return c; n=n.parentElement; } var r=parse(getComputedStyle(document.documentElement).backgroundColor); return (r && r.a>0.999) ? r : { r:255,g:255,b:255,a:1 }; }
+  var out=[];
+  (root ? root.querySelectorAll('*') : []).forEach(function(el){
+    var own=''; for(var i=0;i<el.childNodes.length;i++) if(el.childNodes[i].nodeType===3) own+=el.childNodes[i].textContent;
+    own=own.replace(/\\s+/g,' ').trim(); if(!own) return;
+    var cs=getComputedStyle(el); if(cs.visibility==='hidden'||cs.display==='none'||parseFloat(cs.opacity)===0) return;
+    var r=el.getBoundingClientRect(); if(r.width<1||r.height<1) return;
+    var fg=parse(cs.color); if(!fg) return; var bg=bgOf(el), eo=1, n=el;
+    while(n && n!==document.documentElement){ eo*=parseFloat(getComputedStyle(n).opacity)||1; n=n.parentElement; }
+    var eff=over({ r:fg.r, g:fg.g, b:fg.b, a:fg.a*eo }, bg), l1=lum(eff), l2=lum(bg), got=(Math.max(l1,l2)+0.05)/(Math.min(l1,l2)+0.05);
+    var size=parseFloat(cs.fontSize), weight=parseInt(cs.fontWeight,10)||400, need=(size>=24||(size>=18.66&&weight>=700))?3:4.5;
+    if(got<need-0.05) out.push((el.className||el.tagName)+' “'+own.slice(0,30)+'” '+Math.round(got*100)/100);
+  });
+  return out;
+})(document.querySelector('#main'))`;
+for (const scheme of ['light', 'dark']) {
+  const c2 = await browser.newContext({ ...devices['iPhone 13'], timezoneId: 'Asia/Phnom_Penh', colorScheme: scheme });
+  const p2 = await c2.newPage();
+  await p2.route('**fonts.g**', r => r.abort());
+  await p2.addInitScript(() => { localStorage.setItem('gp-staff', JSON.stringify({ user: 'sok', pin: '1234' })); localStorage.removeItem('gp-or-hide'); });
+  await p2.goto(BASE + '/teams.html', { waitUntil: 'load' }); await p2.waitForSelector('nav.bottom button', { timeout: 15000 }); await p2.waitForTimeout(400);
+  const bad = [];
+  const look = async (name, setup, sel) => { await p2.evaluate(setup); await p2.waitForSelector(sel, { timeout: 8000 }); await p2.waitForTimeout(250); (await p2.evaluate(AUDIT)).forEach(x => bad.push(name + ': ' + x)); };
+  const base = "S.view='ministry'; S.mmBrowseDept='Community Service'; S.mmBrowseMinistry='Outreach Teams'; S.mmTab='orsched';";
+  await look('calendar', new Function(base + "S.or={ cmon:'" + WED.slice(0, 7) + "', cday:'" + WED + "' }; render();"), '#orCalSel');
+  await look('teams', new Function(base + "S.or.view='teams'; render();"), '#orSched .orTrip');
+  await look('by ministry', new Function(base + "S.or.view='plan'; S.or.pwk='" + FROM + "'; render();"), '#orBoard');
+  await look('tell', new Function(base + "S.or.view='tell'; render();"), '#orTell');
+  await look('a team’s week', new Function(base + "S.or.view='cal'; S.or.trip='ta_b'; S.or.look='week'; S.or.wk='" + FROM + "'; render();"), '#orWeek');
+  await look('a team’s list', new Function("S.or.look='list'; render();"), '#orAgenda');
+  await p2.click('[data-oradd="' + WED + '"]'); await p2.waitForSelector('#orForm');
+  await look('the visit form', new Function(''), '#orForm');
+  await look('the directory', new Function("S.mmTab='ordir'; S.or.trip=''; S.or.form=null; render();"), '#orDir');
+  ok(scheme + ': no text on the outreach screens below the contrast it needs', bad.length === 0, [...new Set(bad.map(x => x.replace(/ [0-9.]+$/, '')))].join(' | '));
+  await c2.close();
+}
 
 ok('no script errors', errors.length === 0, errors.join(' | '));
 await browser.close(); srv.close();

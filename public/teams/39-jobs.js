@@ -264,7 +264,7 @@ function jpIntroHtml_(){
     best.forEach(function(x, i){ h+='<button class="row jpBestRow" data-jpjob="'+esc(x.key)+'"><span class="rowName"><strong>'+esc(jpLabel_(x.key))+'</strong><div class="pmeta">'+esc(jpFitWhy_(x.f))+'</div></span>'+jpFitTag_(x.f, i<3)+'</button>'; });
     if(jpTests_(me)<4) h+='<p class="pmeta">'+esc(t('Take all four tests for a clearer picture.'))+' <button class="linkbtn" id="jpTests" style="width:auto;display:inline;padding:0">'+esc(t('Tests'))+' ›</button></p>';
   }
-  h+='</div>'+(typeof coachBtnHtml_==='function' ? coachBtnHtml_('plan') : '')+jpAiCardHtml_('plan')+'<button class="btn" id="jpStart">'+esc(S.jp.plan ? t('Carry on with my plan') : t('Start my plan'))+' →</button>';
+  h+='</div>'+(typeof coachBtnHtml_==='function' ? coachBtnHtml_('plan') : '')+'<button class="btn" id="jpStart">'+esc(S.jp.plan ? t('Carry on with my plan') : t('Start my plan'))+' →</button>';
   return h;
 }
 function jpOptionsHtml_(sel, other, me){
@@ -380,7 +380,7 @@ function jpJobsHtml_(){
   order.sort(function(a, b){ return (a===BL_DEPT?-1:0)-(b===BL_DEPT?-1:0); });
   var me=jpPersonOf_(S.me), bestK=jpBestKeys_(me, S.me.campus);
   var h='<p class="sub" style="margin:0 0 8px">'+esc(t('Every job on our campus, from the leadership’s job descriptions. Tap one to read it.'))+'</p>';
-  h+=(typeof coachBtnHtml_==='function' ? coachBtnHtml_('jobs') : '')+jpAiCardHtml_('jobs');
+  h+=(typeof coachBtnHtml_==='function' ? coachBtnHtml_('jobs') : '');
   order.forEach(function(d){
     h+='<h3 class="jpDept">'+esc(t(d))+'</h3>';
     byDept[d].forEach(function(x){
@@ -571,7 +571,6 @@ function bindJobs_(){
   page.querySelectorAll('[data-jpallq]').forEach(function(b){ b.onclick=function(){ J.allQ=b.getAttribute('data-jpallq'); render(); }; });
   page.querySelectorAll('[data-jpfitmode]').forEach(function(b){ b.onclick=function(){ J.fitMode=b.getAttribute('data-jpfitmode'); render(); }; });
   var csv=$('jpCsv'); if(csv) csv.onclick=jpCsv_;
-  page.querySelectorAll('[data-jpai]').forEach(function(b){ b.onclick=jpAiCopy_; });
   page.querySelectorAll('[data-jpseenset]').forEach(function(b){ b.onclick=function(){
     var v=b.getAttribute('data-jpseenset').split('|'), sel=$('jpSeenSel_'+v[0]);
     if(!sel || !sel.value){ showMsg(t('Choose a role first.')); return; }
@@ -581,12 +580,11 @@ function bindJobs_(){
   if(typeof gpSelSearch_==='function') gpSelSearch_(page);
 }
 
-/* ---------- Copy for my AI (Dec 2026, Uriah: "copy all of their test results and all of the job descriptions to an AI
-   chatbot … Gemini or Claude or ChatGPT … what job would they be best for … why … how they could grow") ----------
+/* ---------- What the coach is told (Dec 2026, Uriah) ----------
    One text, made on the phone, of the person's OWN results (never a teammate's, never the season they said they are in)
-   and every job on their campus, with instructions for the chat. Nothing is sent anywhere: the person copies it and pastes
-   it where they choose. In English (the job descriptions are English first); in Khmer the AI is asked to answer in Khmer. */
-var JP_AI_SITES = [['ChatGPT','https://chatgpt.com/'], ['Claude','https://claude.ai/new'], ['Gemini','https://gemini.google.com/app']];
+   and every job on their campus. It was first a "Copy for my AI" card to paste into ChatGPT, Claude or Gemini; that card is
+   gone ("remove the copy to my AI thing … a literal conversation … with its Claude agent"): the coach in the app — typed
+   (45-coach.js) or on a call (48-call.js) — is sent this text instead (coachContext_). */
 function jpAiPrompt_(){
   var me=S.me||{}, L=[], en=function(o){ return o ? (o.en||'') : ''; };
   var pt=typeof myPType==='function' ? myPType() : null, gs=typeof myGS==='function' ? myGS() : null,
@@ -665,12 +663,3 @@ function jpAiPrompt_(){
   L.push('If no job here fits, a staff member can pioneer something new, or talk with leadership about serving at another YWAM base.');
   return L.join('\n');
 }
-function jpAiCardHtml_(where){
-  return '<div class="card jpAi" id="jpAi_'+where+'"><h3 style="margin-top:0">🤖 '+esc(t('Talk it through with AI'))+'</h3>'+
-    '<p class="sub" style="margin:0 0 8px">'+esc(t('Copy your test results and every job description, then paste them into ChatGPT, Claude or Gemini to talk through which jobs fit you best, why, and how you could grow.'))+'</p>'+
-    '<button class="btn" data-jpai="'+where+'">📋 '+esc(t('Copy for my AI'))+'</button>'+
-    '<div class="jpAiSites" style="display:flex;flex-wrap:wrap;gap:6px;margin-top:8px">'+JP_AI_SITES.map(function(s){
-      return '<a class="chip" target="_blank" rel="noopener" href="'+s[1]+'" data-jpaisite="'+esc(s[0])+'">'+esc(gpT('Open {name}',{name:s[0]}))+' ↗</a>'; }).join('')+'</div>'+
-    '<p class="pmeta" style="margin:8px 0 0">'+esc(t('This copies only your own results — paste it only where you are comfortable. The AI is a guide for your thinking; leadership decides placements.'))+'</p></div>';
-}
-function jpAiCopy_(){ gpCopyText_(jpAiPrompt_()); }
