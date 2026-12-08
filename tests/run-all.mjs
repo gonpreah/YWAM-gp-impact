@@ -190,6 +190,7 @@ const BROWSER = [
   'test-prayer-ui.mjs',   // prayer requests: campus / all of YWAM GP / only my mentor, seen by exactly those; I prayed is a count; answered by the asker
   'test-support-ui.mjs',  // support raising: your partners and goal, private; the mentor sees totals only and only when shared
   'test-my-finance.mjs',  // My finances: the Home quick app, who gave each month, a budget, what is owed to the base (from the A/R report, only your own), Pay the base, I've paid → the office
+  'test-localout.mjs',  // local outreach: Evangelism's calendar of outreaches into the city; sign-ups, a team or school on a day (and on the team's schedule), the bell, the Calendar
   'test-rota.mjs',  // the Community Night rota (Community Night, Evangelism, the LD director) and the Campus Directors' Friday staff development plan; the bell for who is on
   'test-first30-ui.mjs',  // My Home's first 30 days: ticked by itself from what the app knows, rows go where it's done, gone after 45 days or hidden
   'test-reminders.mjs',   // reminders: an admin's keys, only real push services, encrypted to the phone (RFC 8291) and signed (VAPID), the hourly run sends only what applies

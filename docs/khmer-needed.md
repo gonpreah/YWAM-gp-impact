@@ -9033,3 +9033,51 @@ GP Tasks' microphone records what is said; Gemini writes it down and tidies it (
 | That’s enough recordings for today — type the rest, or use the microphone on your keyboard. | ការថតសម្រាប់ថ្ងៃនេះគ្រប់គ្រាន់ហើយ — សូមវាយផ្នែកដែលនៅសល់ ឬប្រើមីក្រូហ្វូននៅលើក្តារចុចរបស់អ្នក។ | error |
 | The key for writing down your words isn’t working — tell an admin. | កូនសោសម្រាប់សរសេរពាក្យរបស់អ្នកមិនដំណើរការទេ — សូមប្រាប់អ្នកគ្រប់គ្រង។ | error |
 | It’s busy right now — try again in a moment. | ឥឡូវនេះរវល់ — សូមព្យាយាមម្តងទៀតបន្តិចទៀត។ | error |
+
+## 207. Local outreach: the campus's outreach calendar (teams/44-localout.js, Dec 2026)
+Evangelism plans outreaches into the city (parks, schools, English corners, game nights, churches); staff sign up, and a visiting team or a school is put on a day.
+
+| English | Draft Khmer | Note |
+|---|---|---|
+| Local outreach | ការចេញផ្សព្វផ្សាយក្នុងតំបន់ | |
+| A team | ក្រុមមួយ | |
+| Where we are going out into the city: parks, schools and colleges, English corners, game nights and local churches. Pick one and go! | កន្លែងដែលយើងចេញទៅក្នុងទីក្រុង៖ សួនច្បារ សាលារៀន និងមហាវិទ្យាល័យ ជ្រុងភាសាអង់គ្លេស យប់លេងល្បែង និងក្រុមជំនុំមូលដ្ឋាន។ ជ្រើសរើសមួយ ហើយចេញទៅ! | |
+| New outreach | ការចេញផ្សព្វផ្សាយថ្មី | |
+| Nothing planned yet — add the first outreach. | មិនទាន់មានអ្វីគ្រោងទុកនៅឡើយទេ — បន្ថែមការចេញផ្សព្វផ្សាយដំបូង។ | |
+| Nothing planned yet. Evangelism will put the outreaches here. | មិនទាន់មានអ្វីគ្រោងទុកនៅឡើយទេ។ ក្រុមប្រកាសដំណឹងល្អនឹងដាក់ការចេញផ្សព្វផ្សាយនៅទីនេះ។ | |
+| Show the next four weeks | បង្ហាញបួនសប្តាហ៍ខាងមុខ | |
+| Show the next three months | បង្ហាញបីខែខាងមុខ | |
+| {n} of {need} going | {n} ក្នុងចំណោម {need} នាក់នឹងទៅ | |
+| {n} going | {n} នាក់នឹងទៅ | |
+| {n} more needed | ត្រូវការ {n} នាក់ទៀត | |
+| I’m going ✓ · tap to cancel | ខ្ញុំនឹងទៅ ✓ · ចុចដើម្បីបោះបង់ | |
+| I’ll go | ខ្ញុំនឹងទៅ | |
+| Add a team, a school or someone | បន្ថែមក្រុម សាលា ឬនរណាម្នាក់ | |
+| Add a team, a school or someone… | បន្ថែមក្រុម សាលា ឬនរណាម្នាក់… | |
+| Teams here that day | ក្រុមដែលនៅទីនេះនៅថ្ងៃនោះ | |
+| Not this day | មិនមែនថ្ងៃនេះទេ | |
+| Change this outreach | កែប្រែការចេញផ្សព្វផ្សាយនេះ | |
+| What is it? | តើវាជាអ្វី? | |
+| e.g. English corner at the night market | ឧ. ជ្រុងភាសាអង់គ្លេសនៅផ្សាររាត្រី | |
+| Where? | នៅឯណា? | |
+| Just once | តែម្តងប៉ុណ្ណោះ | |
+| Who leads it? | តើនរណាដឹកនាំ? | |
+| How many people do you need? (optional) | តើអ្នកត្រូវការមនុស្សប៉ុន្មាននាក់? (ស្រេចចិត្ត) | |
+| Delete this outreach | លុបការចេញផ្សព្វផ្សាយនេះ | |
+| You lead {what} on {date} at {time} | អ្នកដឹកនាំ {what} នៅថ្ងៃ {date} ម៉ោង {time} | |
+| You’re going to {what} on {date} at {time} | អ្នកនឹងទៅ {what} នៅថ្ងៃ {date} ម៉ោង {time} | |
+| That team isn’t here that day. | ក្រុមនោះមិននៅទីនេះនៅថ្ងៃនោះទេ។ | |
+| That day is full. | ថ្ងៃនោះពេញហើយ។ | |
+| Say what it is. | សូមប្រាប់ថាវាជាអ្វី។ | |
+| Pick the day and a time that ends after it starts. | សូមជ្រើសរើសថ្ងៃ និងម៉ោងដែលបញ្ចប់ក្រោយពេលចាប់ផ្តើម។ | |
+| Only Evangelism and Outreach Teams can change this. | មានតែក្រុមប្រកាសដំណឹងល្អ និងក្រុមចេញផ្សព្វផ្សាយទេដែលអាចកែប្រែនេះបាន។ | |
+| That’s plenty of outreaches — delete an old one first. | ការចេញផ្សព្វផ្សាយច្រើនគ្រប់គ្រាន់ហើយ — សូមលុបមួយចាស់ជាមុនសិន។ | |
+| See you there! | ជួបគ្នានៅទីនោះ! | |
+| Take {what} off {date}? Anyone going that day comes off too. | ដក {what} ចេញពីថ្ងៃ {date}? អ្នកដែលនឹងទៅនៅថ្ងៃនោះក៏ត្រូវដកចេញដែរ។ | |
+| Delete this outreach? Everyone signed up comes off too. | លុបការចេញផ្សព្វផ្សាយនេះ? អ្នកដែលបានចុះឈ្មោះទាំងអស់ក៏ត្រូវដកចេញដែរ។ | |
+| Park | សួនច្បារ | |
+| High school or college | វិទ្យាល័យ ឬមហាវិទ្យាល័យ | |
+| English corner | ជ្រុងភាសាអង់គ្លេស | |
+| Local church | ក្រុមជំនុំមូលដ្ឋាន | |
+| Home visits | ការសួរសុខទុក្ខតាមផ្ទះ | |
+| Parks, schools, English corners, game nights: who is going | សួនច្បារ សាលារៀន ជ្រុងភាសាអង់គ្លេស យប់លេងល្បែង៖ នរណានឹងទៅ | |

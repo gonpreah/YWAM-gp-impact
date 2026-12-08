@@ -7820,6 +7820,7 @@ const PUSH_TEXT = {
   mentorAsk: { en: '{name} asked you to be their mentor.', km: '{name} បានសុំឲ្យអ្នកធ្វើជាគ្រូណែនាំរបស់គាត់។' },
   supShare: { en: '{name} would like to keep one support raising tracker with you.', km: '{name} ចង់រក្សាតារាងតាមដានការរៃអង្គាសការគាំទ្រមួយជាមួយអ្នក។' },
   supShareYes: { en: '{name} said yes — your support raising tracker is shared now.', km: '{name} បានយល់ព្រម — តារាងតាមដានការរៃអង្គាសការគាំទ្ររបស់អ្នកឥឡូវនេះបានចែករំលែកហើយ។' },
+  loLead: { en: 'You are leading {what} on {date}.', km: 'អ្នកដឹកនាំ {what} នៅថ្ងៃ {date}។' },
   rotaOn: { en: 'You are on the {what} rota on {date}: {role}.', km: 'អ្នកមានក្នុងកាលវិភាគ {what} នៅថ្ងៃ {date}៖ {role}។' },
   basePaid: { en: '{name} says they paid the base {amount}. Record it when it shows in the bank.', km: '{name} និយាយថាបានបង់ប្រាក់ទៅមូលដ្ឋាន {amount}។ សូមកត់ត្រានៅពេលវាបង្ហាញក្នុងធនាគារ។' },
   leaveAsk: { en: '{name} asked for leave: {range}.', km: '{name} បានស្នើសុំច្បាប់៖ {range}។' },
@@ -8238,7 +8239,7 @@ async function getTasksBoot(username, pin, calFrom) {
   };
 }
 
-const BOOT_KEYS = ['rota:poipet', 'rota:siemreap', 'libClub', 'entries', 'survey', 'okrs', 'dailyLogs', 'goals', 'holidays', 'smartGoals', 'broadcasts',
+const BOOT_KEYS = ['rota:poipet', 'rota:siemreap', 'localOut:poipet', 'localOut:siemreap', 'libClub', 'entries', 'survey', 'okrs', 'dailyLogs', 'goals', 'holidays', 'smartGoals', 'broadcasts',
   'personalKpi', 'trips', 'kpiDaily', 'oneOnOnes', 'numbersPeople', 'metricOverrides', 'teamTrips', 'tasks', 'reqDocs', 'board', 'kmReview', 'pushKeys', 'lastSeen', 'gpTasks', 'holidayCatch', 'gameWeeks', 'libHl', 'worshipWeeks:poipet', 'worshipWeeks:siemreap', 'structurePlans', 'rocks', 'leadMeet:poipet', 'leadMeet:siemreap', 'qreport:poipet', 'qreport:siemreap', 'mwins:poipet', 'mwins:siemreap', 'pips', 'outreach:poipet', 'outreach:siemreap', 'votdText', 'votdWall', 'bibleRead', 'jobPlans'];
 /* ==================== The access code, and "Getting set up" (Dec 2026, Andrew) ====================
    "At the end, either wait until approved by admin, or enter a code to get access … after setting up the account and either
@@ -8423,7 +8424,8 @@ async function getMyBoot(username, pin) {
     worship: await part(async function () { return { mine: await worshipMine_(s), canEdit: canWorship_(s) }; }),   // the Worship rota: the services I'm on in the next eight days (teams/26-worship.js)   // SR Hospitality: a team's new dates, someone who left
     qstory: await part(function () { return qrGlance_(s); }),   // the quarterly report: ministries I lead with no story written yet (teams/29-report.js)
     socialAuto: await part(function () { return socAutoAll_(); }),   // GP Media: the followers its socials brought in (this file, "our socials count themselves")
-    rota: await part(function () { return rotaMine_(s); }),   // the Community Night / Friday staff development dates I'm on in the next eight days (teams/40-rota.js)
+    rota: await part(function () { return rotaMine_(s); }),
+    localOut: await part(function () { return loGlance_(s); }),   // local outreach: the next 45 days, and the days I'm going (teams/44-localout.js)   // the Community Night / Friday staff development dates I'm on in the next eight days (teams/40-rota.js)
     votd: await part(function () { return votdGlance_(s); }),
     bible: await part(function () { return bibleGlance_(s); }),   // their own reading plans and ticks (teams/37-bible.js)   // the verse of the day: its reference, its words once kept, how many wrote today (teams/37-bible.js)
     fast: await part(function () { return fastGlance_(s); }),   // the campus's fast, running or coming (Intercession): the bell and ☰   // SR Hospitality: a team's new dates, someone who left
@@ -8585,6 +8587,189 @@ async function rotaMine_(s) {
     });
   });
   return out;
+}
+
+/* ==================== Local outreach: the campus's outreach calendar, run by Evangelism (Dec 2026, Uriah) ====================
+   "mobilize our outreach teams to be doing and carrying a lot of the evangelism and local outreach … parks … local churches …
+   high schools and colleges … English corners … game nights … use our base as a ministry hub." One calendar a campus of the
+   outreaches going out into the city, and who is going to each: staff sign themselves up, and those who run it put a visiting
+   team or a school on a day — which then shows on that team's schedule (its portal and its GP app, through orSyncAll_).
+   `localOut:<campus>` = { events: [ev], sign: {'evId|YYYY-MM-DD': [{id} | {trip} | {school}]} }. An event repeats like a team's
+   visit (date, freq none | daily | weekly, days, until, skip — orOccur_ lays it on its days).
+   - Who runs it (loCanEdit_): Evangelism (its people, its leader, its department's director — Community Service in Siem Reap
+     since Q1 2027, Leadership Development in Poipet), Outreach Teams' people, and admins.
+   - Anyone on the campus's staff reads it and signs themselves up; applicants never.
+   The boot's `localOut` (loGlance_): the occurrences of the next 45 days (counts, no names) and the ones I'm going to. */
+const LO_KINDS = ['park', 'school', 'english', 'games', 'sport', 'church', 'visit', 'other'];
+const LO_SCHOOLS = ['dts', 'dbs', 'bcs', 'sms'];
+const LO_MAX = { events: 120, per: 60, skip: 40, signDays: 400 };
+function loKey_(campus) { return 'localOut:' + campus; }
+function loDoc_(d) {
+  d = d && typeof d === 'object' ? d : {};
+  return { events: Array.isArray(d.events) ? d.events : [], sign: d.sign && typeof d.sign === 'object' && !Array.isArray(d.sign) ? d.sign : {} };
+}
+/* inside mutateKey_: the same object, shaped (mutateKey_ writes the object it handed over) */
+function loFix_(d) {
+  if (!Array.isArray(d.events)) d.events = [];
+  if (!d.sign || typeof d.sign !== 'object' || Array.isArray(d.sign)) d.sign = {};
+  return d;
+}
+function loCanEdit_(s, campus) {
+  if (!s || isApplicant_(s) || s.active === false) return false;
+  if (s.isAdmin) return true;
+  if (s.campus !== campus) return false;
+  return canLogFor_(s, campus, normDept_('Leadership Development', 'Evangelism', campus), 'Evangelism') || canLogFor_(s, campus, TEAM_DEPT, TEAM_MIN);
+}
+async function loAuth_(username, pin, campus) {
+  const s = await verifyStaff_(username, pin);
+  if (!s) return { out: { ok: false } };
+  const c = (s.isAdmin && CAMPUS_IDS_.indexOf(campus) > -1) ? campus : s.campus;
+  if (CAMPUS_IDS_.indexOf(c) < 0) return { out: { ok: false, err: 'no_campus' } };
+  return { s: s, campus: c, can: loCanEdit_(s, c) };
+}
+function cleanLoEvent_(x, old, ids) {
+  x = x && typeof x === 'object' ? x : {};
+  const title = orTxt_(x.title, 80), date = isDate_(x.date) ? x.date : '', from = orTime_(x.from), to = orTime_(x.to);
+  if (!title) return { err: 'no_title' };
+  if (!date || !from || !to || to <= from) return { err: 'bad_time' };
+  const freq = OR_FREQS.indexOf(x.freq) > -1 ? x.freq : 'none';
+  let days = freq === 'weekly' ? orDays_(x.days) : [];
+  if (freq === 'weekly' && !days.length) days = [orWeekday_(date)];
+  let until = '';
+  if (freq !== 'none') {
+    until = isDate_(x.until) && x.until >= date ? x.until : addDays_(date, 90);
+    const cap = addDays_(date, 366); if (until > cap) until = cap;
+  }
+  const skip = freq === 'none' ? [] : (Array.isArray(x.skip) ? x.skip : []).filter(function (d, i, a) { return isDate_(d) && d >= date && d <= until && a.indexOf(d) === i; }).sort().slice(0, LO_MAX.skip);
+  const lead = ids[String(x.lead || '')] ? String(x.lead) : '';
+  const need = Math.round(Number(x.need) || 0);
+  const now = new Date().toISOString();
+  return { ev: { id: old ? old.id : orId_('lo'), title: title, kind: LO_KINDS.indexOf(x.kind) > -1 ? x.kind : 'other', place: orTxt_(x.place, 120),
+    date: date, from: from, to: to, freq: freq, days: days, until: until, skip: skip, lead: lead, need: need > 0 ? Math.min(need, 99) : 0,
+    note: orTxt_(x.note, 400), by: old ? old.by : '', at: old ? old.at : now, updated: now } };
+}
+function loCampusIds_(staff, campus) {
+  const ids = {};
+  staff.forEach(function (p) { if (p && p.campus === campus && p.active !== false && !isApplicant_(p) && !(p.archived && p.archived.at)) ids[p.id] = p; });
+  return ids;
+}
+/* a day of an event, signed: staff ids, team ids, school keys */
+function loSignOf_(doc, ev, day) { return Array.isArray(doc.sign[ev + '|' + day]) ? doc.sign[ev + '|' + day] : []; }
+async function loTrips_(campus) {
+  const pend = await pendingTeamIds_(), today = baseToday_();
+  return (await getTeamTrips_()).filter(function (t) { return t && t.campus === campus && !t.deleted && t.status !== 'cancelled' && t.from && t.to && t.to >= addDays_(today, -7); })
+    .map(function (t) { return { id: t.id, name: t.name || '', from: t.from, to: t.to, size: Number(t.size) || 0, pending: !!(t.candidateId && pend[t.candidateId]) }; });
+}
+async function loOut_(a, doc) {
+  doc = loDoc_(doc);
+  const today = baseToday_(), sign = {};
+  Object.keys(doc.sign).forEach(function (k) { if (k.slice(-10) >= addDays_(today, -30)) sign[k] = doc.sign[k]; });
+  return { ok: true, campus: a.campus, canEdit: a.can, today: today, events: doc.events, sign: sign, trips: await loTrips_(a.campus), schools: LO_SCHOOLS };
+}
+async function localOutBoard(username, pin, campus) {
+  const a = await loAuth_(username, pin, campus); if (a.out) return a.out;
+  return loOut_(a, await readJSON(loKey_(a.campus), {}));
+}
+/* make, change (with id) or delete (rec null) an event; a day left out of a repeat drops its sign-ups */
+async function localOutSave(username, pin, campus, id, rec) {
+  const a = await loAuth_(username, pin, campus); if (a.out) return a.out;
+  if (!a.can) return { ok: false, err: 'not_authorized' };
+  const ids = loCampusIds_(await getStaff_(), a.campus);
+  let leadNew = null, ev = null;
+  const res = await mutateKey_(loKey_(a.campus), {}, function (d) {
+    d = loFix_(d);
+    const i = id ? d.events.findIndex(function (e) { return e && e.id === id; }) : -1;
+    if (id && i < 0) return { abort: true, ok: false, err: 'not_found' };
+    if (!rec) {
+      d.events.splice(i, 1);
+      Object.keys(d.sign).forEach(function (k) { if (k.indexOf(id + '|') === 0) delete d.sign[k]; });
+      return { ok: true, doc: d };
+    }
+    if (i < 0 && d.events.length >= LO_MAX.events) return { abort: true, ok: false, err: 'too_many' };
+    const old = i > -1 ? d.events[i] : null, c = cleanLoEvent_(rec, old, ids);
+    if (c.err) return { abort: true, ok: false, err: c.err };
+    if (!old) c.ev.by = a.s.id;
+    if (c.ev.lead && c.ev.lead !== a.s.id && (!old || old.lead !== c.ev.lead)) leadNew = c.ev.lead;
+    if (old) d.events[i] = c.ev; else d.events.push(c.ev);
+    ev = c.ev;
+    const keep = {}; orOccur_(c.ev, c.ev.date, c.ev.until || c.ev.date).forEach(function (x) { keep[x] = 1; });
+    Object.keys(d.sign).forEach(function (k) { if (k.indexOf(c.ev.id + '|') === 0 && !keep[k.slice(-10)]) delete d.sign[k]; });
+    d.events.sort(function (x, y) { return x.date < y.date ? -1 : x.date > y.date ? 1 : x.from < y.from ? -1 : 1; });
+    return { ok: true, doc: d };
+  });
+  if (!res || res.ok === false) return res || { ok: false, err: 'busy' };
+  if (leadNew && ev) await pushNow_(leadNew, 'loLead', { what: ev.title, date: ev.date }, 'teams.html?view=localout');
+  try { await orSyncAll_(a.campus); } catch (e) { console.error('local outreach: sync', e); }
+  return loOut_(a, res.doc);
+}
+/* who is going on a day: { me: true } signs the caller (any staff on the campus); { trip } / { school } / { id } are for
+   those who run it (a team whose stay takes in the day, a school, someone else on the campus); on false takes it off */
+async function localOutSign(username, pin, campus, evId, date, who, on) {
+  const a = await loAuth_(username, pin, campus); if (a.out) return a.out;
+  who = who && typeof who === 'object' ? who : {};
+  const day = isDate_(date) ? date : '';
+  if (!day) return { ok: false, err: 'bad_date' };
+  const today = baseToday_();
+  if (day < addDays_(today, -30)) return { ok: false, err: 'past' };
+  let entry = null, trip = null;
+  if (who.me) { if (a.s.campus !== a.campus) return { ok: false, err: 'not_authorized' }; entry = { id: a.s.id }; }
+  else {
+    if (!a.can) return { ok: false, err: 'not_authorized' };
+    if (who.school) { if (LO_SCHOOLS.indexOf(who.school) < 0) return { ok: false, err: 'bad_school' }; entry = { school: who.school }; }
+    else if (who.trip) {
+      trip = (await getTeamTrips_()).find(function (t) { return t && t.id === String(who.trip) && t.campus === a.campus && !t.deleted && t.status !== 'cancelled'; });
+      if (!trip) return { ok: false, err: 'bad_team' };
+      if (on && !(trip.from && trip.to && trip.from <= day && trip.to >= day)) return { ok: false, err: 'not_here' };
+      entry = { trip: trip.id };
+    } else if (who.id) { if (!loCampusIds_(await getStaff_(), a.campus)[String(who.id)]) return { ok: false, err: 'bad_person' }; entry = { id: String(who.id) }; }
+    else return { ok: false, err: 'bad_who' };
+  }
+  const same = function (x) { return (entry.id && x.id === entry.id) || (entry.trip && x.trip === entry.trip) || (entry.school && x.school === entry.school); };
+  const res = await mutateKey_(loKey_(a.campus), {}, function (d) {
+    d = loFix_(d);
+    const ev = d.events.find(function (e) { return e && e.id === evId; });
+    if (!ev) return { abort: true, ok: false, err: 'not_found' };
+    if (orOccur_(ev, day, day).indexOf(day) < 0) return { abort: true, ok: false, err: 'not_that_day' };
+    const k = ev.id + '|' + day, list = loSignOf_(d, ev.id, day).filter(function (x) { return !same(x); });
+    if (on) { if (list.length >= LO_MAX.per) return { abort: true, ok: false, err: 'full' }; list.push(entry); }
+    if (list.length) d.sign[k] = list; else delete d.sign[k];
+    const keys = Object.keys(d.sign).sort(function (x, y) { return x.slice(-10) < y.slice(-10) ? -1 : 1; });
+    while (keys.length > LO_MAX.signDays) delete d.sign[keys.shift()];
+    return { ok: true, doc: d };
+  });
+  if (!res || res.ok === false) return res || { ok: false, err: 'busy' };
+  if (entry.trip) try { await orSyncAll_(a.campus); } catch (e) { console.error('local outreach: sync', e); }
+  return loOut_(a, res.doc);
+}
+/* a team's local outreach days, as visits on its schedule (orSyncAll_) */
+function loTripVisits_(doc, tripId) {
+  doc = loDoc_(doc);
+  const out = [];
+  Object.keys(doc.sign).forEach(function (k) {
+    if (!doc.sign[k].some(function (x) { return x && x.trip === tripId; })) return;
+    const evId = k.slice(0, -11), day = k.slice(-10), ev = doc.events.find(function (e) { return e && e.id === evId; });
+    if (!ev || orOccur_(ev, day, day).indexOf(day) < 0) return;
+    out.push({ id: ev.id, key: '', local: true, date: day, from: ev.from, to: ev.to, dept: '', ministry: ev.title, icon: '📍', location: ev.place || '', note: ev.note || '', people: 0, repeats: ev.freq !== 'none' });
+  });
+  return out;
+}
+/* the boot: the next 45 days of local outreach (counts only) and the days I'm going */
+async function loGlance_(s) {
+  if (!s || CAMPUS_IDS_.indexOf(s.campus) < 0) return null;
+  const doc = loDoc_(await readJSON(loKey_(s.campus), {}));
+  if (!doc.events.length) return { can: loCanEdit_(s, s.campus), soon: [], mine: [] };
+  const today = baseToday_(), end = addDays_(today, 45), soon = [], mine = [];
+  doc.events.forEach(function (ev) {
+    orOccur_(ev, today, end).forEach(function (day) {
+      const list = loSignOf_(doc, ev.id, day);
+      const row = { id: ev.id, date: day, from: ev.from, to: ev.to, title: ev.title, kind: ev.kind, place: ev.place || '', need: ev.need || 0,
+        n: list.filter(function (x) { return x.id; }).length, teams: list.filter(function (x) { return x.trip; }).length, schools: list.filter(function (x) { return x.school; }).length };
+      soon.push(row);
+      if (list.some(function (x) { return x.id === s.id; }) || ev.lead === s.id) mine.push(Object.assign({ lead: ev.lead === s.id }, row));
+    });
+  });
+  const byDay = function (x, y) { return x.date < y.date ? -1 : x.date > y.date ? 1 : x.from < y.from ? -1 : 1; };
+  return { can: loCanEdit_(s, s.campus), soon: soon.sort(byDay).slice(0, 200), mine: mine.sort(byDay).slice(0, 40) };
 }
 
 /* ==================== org structure snapshots ====================
@@ -9830,6 +10015,7 @@ async function outreachSaveSched(username, pin, campus, tripId, data, action) {
 /* the team's portal: each team application with a published schedule carries it (cand.portal.outreach), else null */
 async function orSyncAll_(campus) {
   const d = orDoc_(await readJSON(orKey_(campus), {}), campus), names = orNames_(orList_(d, campus)), rhythm = orRhythm_(d, campus);
+  const lo = await readJSON(loKey_(campus), {});
   const trips = (await getTeamTrips_()).filter(function (t) { return t && t.campus === campus && t.candidateId; });
   if (!trips.length) return;
   const rows = await getCandidates_();
@@ -9838,7 +10024,8 @@ async function orSyncAll_(campus) {
     const c = rows.find(function (r) { return r && r.id === t.candidateId; });
     if (!c) return;
     const sc = d.scheds[t.id], pub = sc && sc.pub;
-    const want = pub ? { at: pub.at, note: pub.note || '', visits: orExpand_(pub.items, d.mins, '', '', names).concat(orRhythmDays_(rhythm, t.from, t.to))
+    const local = loTripVisits_(lo, t.id);   // the local outreach days it was put on (Evangelism's calendar)
+    const want = (pub || local.length) ? { at: pub ? pub.at : '', note: pub ? (pub.note || '') : '', visits: (pub ? orExpand_(pub.items, d.mins, '', '', names).concat(orRhythmDays_(rhythm, t.from, t.to)) : []).concat(local)
       .sort(function (x, y) { return x.date < y.date ? -1 : x.date > y.date ? 1 : x.from < y.from ? -1 : x.from > y.from ? 1 : 0; }) } : null;
     const have = (c.portal && c.portal.outreach) || null;
     if (JSON.stringify(want) === JSON.stringify(have)) return;
@@ -21541,6 +21728,9 @@ const HANDLERS = {
   rotaSaveDate: function (a) { return rotaSaveDate(a[0], a[1], a[2], a[3], a[4], a[5]); },
   rotaSaveSettings: function (a) { return rotaSaveSettings(a[0], a[1], a[2], a[3], a[4]); },
   rotaSaveQuarter: function (a) { return rotaSaveQuarter(a[0], a[1], a[2], a[3], a[4], a[5]); },
+  localOutBoard: function (a) { return localOutBoard(a[0], a[1], a[2]); },
+  localOutSave: function (a) { return localOutSave(a[0], a[1], a[2], a[3], a[4]); },
+  localOutSign: function (a) { return localOutSign(a[0], a[1], a[2], a[3], a[4], a[5], a[6]); },
   getMyFinance: function (a) { return getMyFinance(a[0], a[1]); },
   basePaySave: function (a) { return basePaySave(a[0], a[1], a[2]); },
   basePayReport: function (a) { return basePayReport(a[0], a[1], a[2]); },

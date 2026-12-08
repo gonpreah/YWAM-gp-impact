@@ -1012,6 +1012,36 @@ show up here too), men/women reached, notes.
   `portalBoot` does — it sent none, so staff never saw the schedules there. A team sees the schedules while its dates take in this
   week or next (or once Arrived), and only weeks that were published. Khmer §177.
 
+## Local outreach: the campus's outreach calendar, run by Evangelism (teams/44-localout.js; api.js "Local outreach", Dec 2026, Uriah)
+"Mobilize our outreach teams to be doing and carrying a lot of the evangelism and local outreach … parks … local churches … high
+schools and colleges … English corners … game nights … use our base as a ministry hub."
+- **Where**: ☰ → Operations → **📍 Local outreach** (`localout`, everyone; `S.view='localout'`, `?view=localout`), and a tool on
+  Evangelism's and Outreach Teams' My Ministry (`localout` in `mmTabsFor_`, `MM_SHELL_KEYS`, `MM_TOOL_INFO`). One page,
+  `loHtml_(embed)` / `bindLocalOut_`, `#loPage`: the next four weeks (or three months, `#loLater`) day by day (`.loDay`), each
+  outreach a card (`[data-loocc="evId|date"]`): kind and title, time, 📍 place, 👑 who leads, "n of m going" / "k more needed",
+  who is going (staff, 🌏 teams, 🎓 schools), **I'll go** (`[data-lome]`, again to cancel). Those who run it also get New outreach
+  (`#loNew` → `#loForm`: `#loTitle`, `[data-lokind]`, `#loPlace`, `#loDate`, `#loFrom`, `#loTo`, `#loFreq` once / every week with
+  `[data-lowd]` and `#loUntil`, `#loLead`, `#loNeed`, `#loNote`, `#loSave`, `#loDel` through gpAsk_), Edit (`[data-loedit]`), "Not
+  this day" on a repeating one (`[data-loskip]`, a `skip` date), a picker to put on a day a team here that day, a school or someone
+  on the campus (`[data-logroup]`), and × on anyone (`[data-lorm]`).
+- **Server**: `localOut:<campus>` = {events: [{id, title, kind (`LO_KINDS`: park, school, english, games, sport, church, visit,
+  other), place, date, from, to, freq none | daily | weekly, days, until (≤ a year; default 90 days), skip, lead, need, note, by, at,
+  updated}], sign: {'evId|YYYY-MM-DD': [{id} | {trip} | {school}]}}, `mutateKey_` (shaped in place by `loFix_`). An event repeats
+  like a team's visit (`orOccur_`). `localOutBoard(user, pin, campus)` (any staff of the campus; admins any campus),
+  `localOutSave(…, id, rec | null)` (a day a change leaves out drops its sign-ups; a new leader is pushed `loLead`),
+  `localOutSign(…, evId, date, who, on)` — `{me:true}` any staff of the campus for themselves; `{trip}` (a team whose stay takes
+  in the day, else `not_here`), `{school}` (`LO_SCHOOLS` dts, dbs, bcs, sms), `{id}` (someone on the campus) only those who run
+  it. **Who runs it** (`loCanEdit_`): `canLogFor_` Evangelism on the campus (its department by `normDept_` — Community Service in
+  Siem Reap, Leadership Development in Poipet — so its people, leader and that department's director), Outreach Teams' people,
+  admins. Applicants never.
+- **A team put on a day is on its schedule**: `orSyncAll_` adds `loTripVisits_` (`local: true`, icon 📍, the outreach's title,
+  place and time) to the team's `cand.portal.outreach`, even with no published schedule — so its portal and its GP app show it.
+- **The boot's `localOut`** (`loGlance_`; `localOut:poipet` / `localOut:siemreap` in BOOT_KEYS): `soon` — every occurrence of the
+  next 45 days with counts only (going, needed, teams, schools; no names) — and `mine` (the ones I'm going to or lead). The page
+  works it out again after each answer (`loTake_`). The bell (`loNotifItems_`, `[data-golo]`) from two days before; the Calendar
+  (`loCalEvents_`, "Local outreach", mint) shows every one.
+- tests/test-localout.mjs (server and page). Khmer §207. sw.js SHELL v52.
+
 ## Rotas: Community Night, and Friday staff development (teams/40-rota.js; api.js "Rotas", Dec 2026, Uriah)
 "Their rota needs to be community night schedule … kids ministry, welcome team, worship team, MC, speaker … community night under
 leadership development because it's an evangelistic ministry … and then the Friday morning staff development … the international

@@ -5549,3 +5549,18 @@ html.iosApp header { background:linear-gradient(var(--chromeBand), var(--chromeB
 .orSubEd > input{ width:100%; margin:6px 0; }
 .orPickRow.sub .orPickBtn b{ font-weight:600; }
 .orDirSub{ padding-left:6px; }
+
+/* ---------- Local outreach (teams/44-localout.js) ---------- */
+.loDay { font-weight: 700; margin: 18px 2px 6px; color: var(--muted, var(--faint)); font-size: 14px; text-transform: uppercase; letter-spacing: .04em; }
+.loCard { padding: 14px 16px; }
+.loHead { display: flex; gap: 12px; align-items: flex-start; }
+.loIcon { font-size: 26px; line-height: 1; flex-shrink: 0; }
+.loWhat { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.loWhat small { color: var(--faint); overflow-wrap: anywhere; }
+.loLine { margin-top: 6px; font-size: 14px; }
+.loChips { margin-top: 8px; }
+.rotaChip.loGroup { background: var(--accentSoft, rgba(31,68,255,.1)); }
+.loBtns { margin-top: 10px; }
+.loEdit { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-top: 10px; padding-top: 10px; border-top: 1px solid var(--line); }
+.loEdit select { flex: 1 1 200px; min-width: 0; }
+.loEditBtns { display: flex; gap: 12px; }
