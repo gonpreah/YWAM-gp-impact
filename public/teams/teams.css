@@ -5591,3 +5591,58 @@ html.iosApp header { background:linear-gradient(var(--chromeBand), var(--chromeB
 .orSubEd > input{ width:100%; margin:6px 0; }
 .orPickRow.sub .orPickBtn b{ font-weight:600; }
 .orDirSub{ padding-left:6px; }
+
+/* ---------- Local outreach (teams/44-localout.js) ---------- */
+.loDay { font-weight: 700; margin: 18px 2px 6px; color: var(--muted, var(--faint)); font-size: 14px; text-transform: uppercase; letter-spacing: .04em; }
+.loCard { padding: 14px 16px; }
+.loHead { display: flex; gap: 12px; align-items: flex-start; }
+.loIcon { font-size: 26px; line-height: 1; flex-shrink: 0; }
+.loWhat { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.loWhat small { color: var(--faint); overflow-wrap: anywhere; }
+.loLine { margin-top: 6px; font-size: 14px; }
+.loChips { margin-top: 8px; }
+.rotaChip.loGroup { background: var(--accentSoft, rgba(31,68,255,.1)); }
+.loBtns { margin-top: 10px; }
+.loEdit { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-top: 10px; padding-top: 10px; border-top: 1px solid var(--line); }
+.loEdit select { flex: 1 1 200px; min-width: 0; }
+.loEditBtns { display: flex; gap: 12px; }
+.loRes { margin-top: 6px; font-size: 14px; }
+.loResForm { margin-top: 10px; padding-top: 10px; border-top: 1px solid var(--line); }
+.loNumGrid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin: 8px 0; }
+.loNumBox { display: flex; flex-direction: column; gap: 4px; font-size: 13px; min-width: 0; }
+.loNumBox input { min-width: 0; }
+.loPast > summary { cursor: pointer; }
+.loPerNav { display: flex; align-items: center; justify-content: center; gap: 16px; margin: 10px 0; }
+.loTiles { display: grid; grid-template-columns: repeat(auto-fill, minmax(96px, 1fr)); gap: 8px; margin: 12px 0; }
+.loTile { background: var(--surface); border-radius: 12px; padding: 10px; display: flex; flex-direction: column; gap: 2px; }
+.loTile b { font-size: 22px; }
+.loTile small { color: var(--faint); font-size: 12px; }
+.loTable { width: 100%; border-collapse: collapse; font-size: 14px; }
+.loTable th, .loTable td { padding: 6px 4px; text-align: right; border-bottom: 1px solid var(--line); }
+.loTable th:first-child, .loTable td:first-child { text-align: left; overflow-wrap: anywhere; }
+.loH { margin: 18px 0 6px; font-size: 16px; }
+/* ---------- the coach (teams/45-coach.js) ---------- */
+.coChat { display: flex; flex-direction: column; gap: 8px; margin: 8px 0 12px; }
+.coMsg { max-width: 86%; padding: 10px 14px; border-radius: 16px; line-height: 1.45; overflow-wrap: anywhere; }
+.coMsg.ai { align-self: flex-start; background: var(--surface); border: 1px solid var(--line); border-bottom-left-radius: 4px; }
+.coMsg.me { align-self: flex-end; background: var(--accent); color: var(--accentInk); border-bottom-right-radius: 4px; }
+.coWait { color: var(--faint); letter-spacing: 3px; }
+.coInput { display: flex; gap: 8px; align-items: flex-end; }
+.coInput textarea { flex: 1; min-width: 0; }
+.coInput .btn { width: auto; margin: 0; }
+.coPlan .coQ { padding: 8px 0; border-bottom: 1px solid var(--line); }
+/* ---------- Community Night invites (teams/46-cninvite.js) ---------- */
+.cniStep { display: flex; align-items: center; gap: 16px; }
+.cniStep .btn { width: 48px; margin: 0; }
+.cniStep b { font-size: 24px; min-width: 32px; text-align: center; }
+.cniRow { display: flex; justify-content: space-between; gap: 10px; flex-wrap: wrap; }
+.cniRow span { color: var(--faint); }
+.cniCame { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 6px; }
+#cniPage .loTiles { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin: 12px 0; }
+#cniPage .loTile { background: var(--surface); border-radius: 12px; padding: 10px; display: flex; flex-direction: column; gap: 2px; }
+#cniPage .loTile b { font-size: 22px; }
+#cniPage .loTile small { color: var(--faint); font-size: 12px; }
+#cniPage .loTable { width: 100%; border-collapse: collapse; font-size: 14px; }
+#cniPage .loTable th, #cniPage .loTable td { padding: 6px 4px; text-align: right; border-bottom: 1px solid var(--line); }
+#cniPage .loTable th:first-child, #cniPage .loTable td:first-child { text-align: left; }
+#cniPage .loH { margin: 18px 0 6px; font-size: 16px; }
