@@ -8217,7 +8217,7 @@ export { runReminders, pushEncrypt_, vapidJwt_ };
 export { runDtsSync };
 export { runSocialsSync };
 export { runGameBank };
-export { voiceClean_, voiceSystem_, runVoiceJob, runVoiceHear, runCoachJob, runCallJob };
+export { voiceClean_, voiceSystem_, runVoiceJob, runVoiceHear, runCoachJob, runCallJob, runBdayJob, bdayMatch_, bdayMd_ };
 export { qboCallback, runQboSync, qboPlFromReport_, qboDebtFromReport_, qboTable_, qboPeriod_ };
 
 /* ---------- Khmer review (Oct 2026) ----------
@@ -10243,7 +10243,12 @@ async function orTrips_(campus) {
 async function orBoardOut_(a) {
   const d = orDoc_(await readJSON(orKey_(a.campus), {}), a.campus), sc = {};
   Object.keys(d.scheds).forEach(function (k) { sc[k] = orSchedOut_(d.scheds[k]); });
-  return { ok: true, campus: a.campus, canEdit: a.canEdit, list: orList_(d, a.campus), rhythm: orRhythm_(d, a.campus), mins: d.mins, scheds: sc, trips: await orTrips_(a.campus) };
+  const trips = await orTrips_(a.campus);
+  if (a.canEdit) {   // birthdays during each stay (day and month, from the passports), for those who plan
+    const byCand = {}; (await getCandidates_()).forEach(function (c) { if (c && c.id) byCand[c.id] = c; });
+    trips.forEach(function (t) { const c = t.candidateId && byCand[t.candidateId]; if (c) t.bdays = bdaysInStay_(c, t.from, t.to).map(function (b) { return { date: b.date, name: b.name }; }); });
+  }
+  return { ok: true, campus: a.campus, canEdit: a.canEdit, list: orList_(d, a.campus), rhythm: orRhythm_(d, a.campus), mins: d.mins, scheds: sc, trips: trips };
 }
 async function outreachBoard(username, pin, campus) {
   const a = await orAuth_(username, pin, campus);
@@ -10940,7 +10945,7 @@ async function getHospitality(username, pin) {
   const d = await getHosp_(campus);
   try { await syncTeamRooms_(campus, d.bookings); } catch (e) { console.error('rooms sync', e); }   // catches up teams booked before the step existed; writes only on a change
   return { ok: true, campus: campus, buildings: d.buildings, rooms: d.rooms, bookings: d.bookings, requests: await hospRequests_(campus, d.bookings), changes: hospChangesOut_(d),
-    away: await hospAway_(campus) };
+    away: await hospAway_(campus), bdays: await hospBdays_(campus) };
 }
 /* One save for all three kinds — a building, a room (with its beds), a
    booking — so the page has one call to make and one answer to read. */
@@ -14482,6 +14487,7 @@ function portalAppOut_(c) {
     docKinds: docKindsFor_(c), docs: docsOf_(c).map(docMeta_),
     members: c.type === 'team' ? ((c.portal && c.portal.members) || []) : undefined,
     photos: c.type === 'team' ? ((c.portal && c.portal.photos) || null) : undefined,
+    birthdays: c.type === 'team' ? bdayOut_(c) : undefined,   // the team's people's birthdays (day and month), from the passports
     reference: (function (r) { delete r.answers; delete r.leaderEmail; return r; })(refState_(c)), // the applicant never reads the reference
     hired: c.hired ? { at: c.hired.at } : null,
     steps: portalSteps_(c)
@@ -14500,6 +14506,7 @@ function portalCandOut_(c, byId) {
     reference: refState_(c),
     docKinds: docKindsFor_(c),
     steps: portalSteps_(c),
+    birthdays: c.type === 'team' ? bdayOut_(c) : undefined,
     hasAccount: !!acct
   });
 }
@@ -16263,6 +16270,7 @@ async function portalUploadDoc(username, pin, kind, name, mime, base64, candidat
   cand.updated = meta.added; cand.updatedBy = a.s.id;
   teamAutoStage_(cand, a.s.id);   // the last document in moves a team on to its 2nd call
   await writeJSON('candidates', a.rows);
+  if (kind === 'passports' && cand.type === 'team') { try { await bdayQueue_(cand.id, false); } catch (e) { console.error('bday queue', e && e.message); } }   // birthdays from the passports
   return { ok: true, doc: docMeta_(meta), docs: cand.portal.docs.map(docMeta_), application: portalAppOut_(cand) };
 }
 async function findDoc_(username, pin, docId) {
@@ -16297,6 +16305,210 @@ async function portalDeleteDoc(username, pin, docId) {
   try { await store().delete('pdoc:' + f.docId); } catch (e) { /* the record is already clean */ }
   return { ok: true, docs: f.cand.portal.docs.map(docMeta_), application: portalAppOut_(f.cand) };
 }
+
+/* ==================== Birthdays from the passports (Dec 2026, Andrew: "look at everybody's passports with their names …
+   find the birthdays … if they have their birthdays during the time that they're serving with us, so that we can honor them
+   … a little birthday cake … for the hospitality team") ====================
+   When a team's passport copy comes in (portalUploadDoc, kind passports), the server queues a reading in the background
+   (voice-background.js, kind 'bday', a one-use job id — no sign-in travels): each passport goes to Claude on the base's own
+   key (ANTHROPIC_API_KEY), which reads the holder's name and date of birth; the name is matched to the team's people
+   (teamPhotoPeople_: the leader, the co-leaders, the members listed). ONLY THE DAY AND MONTH ARE KEPT — never the year
+   or anything else from the passport: `portal.bdays` = {personKey: {md:'MM-DD', src:'passport'|'typed', at, by}} and
+   `portal.bdayRead` = {at, docs:[ids read], found, unmatched:[{name, md}], err}. A date someone typed is never
+   overwritten by a reading; a name the reading couldn't match waits for staff or the leader to say who it is.
+   Hospitality (canHosp_) sees each team's birthdays that fall during its stay in Siem Reap (getHospitality `bdays`);
+   Outreach Teams too, on its calendar (orTripOut_ `bdays`). Without the key nothing is read; birthdays can still be
+   typed. What leaves the site: the passport image or PDF and the team's names, to Anthropic's API. */
+const BDAY_MD_RE = /^(0[1-9]|1[0-2])-(0[1-9]|[12]\d|3[01])$/;
+const BDAY_READ_MAX = 40;   // passports read in one job
+const BDAY_DAYS_AHEAD = 150; // hospitality sees teams arriving within this
+function bdayMd_(v) {
+  const s = String(v || '').trim();
+  let m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(s);
+  const md = m ? m[2] + '-' + m[3] : s;
+  if (!BDAY_MD_RE.test(md)) return '';
+  const d = new Date('2024-' + md + 'T00:00:00Z');   // a leap year, so 29 Feb is a real day
+  return d.toISOString().slice(5, 10) === md ? md : '';
+}
+function bdayNameKey_(s) {
+  return String(s || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().replace(/[^a-z\s'-]/g, ' ')
+    .split(/[\s'-]+/).filter(function (w) { return w.length > 1; });
+}
+/* which of the team's people a passport's name is: every word of their listed name in the passport's name (a passport
+   carries middle names), else their first and last word; one person only, or none */
+function bdayMatch_(people, name) {
+  const pw = bdayNameKey_(name); if (!pw.length) return null;
+  const score = function (p) {
+    const w = bdayNameKey_(p.name); if (!w.length) return 0;
+    if (w.every(function (x) { return pw.indexOf(x) > -1; })) return 2;
+    if (w.length > 1 && pw.indexOf(w[0]) > -1 && pw.indexOf(w[w.length - 1]) > -1) return 1;
+    return 0;
+  };
+  const best = people.map(function (p) { return { p: p, s: score(p) }; }).filter(function (x) { return x.s > 0; }).sort(function (a, b) { return b.s - a.s; });
+  if (!best.length || (best[1] && best[1].s === best[0].s)) return null;
+  return best[0].p;
+}
+function bdayOut_(c) {
+  const b = (c && c.portal && c.portal.bdays) || {}, r = (c && c.portal && c.portal.bdayRead) || null, out = {};
+  teamPhotoPeople_(c).forEach(function (p) { const x = b[p.key]; if (x && x.md) out[p.key] = { md: x.md, src: x.src || 'typed' }; });
+  const read = {}; docsOf_(c).forEach(function (d) { if (d && d.kind === 'passports') read[d.id] = 1; });
+  const unread = docsOf_(c).filter(function (d) { return d && d.kind === 'passports' && !(r && (r.docs || []).indexOf(d.id) > -1); }).length;
+  return { bdays: out, bdayRead: r ? { at: r.at, found: r.found || 0, unmatched: r.unmatched || [], err: r.err || '' } : null, bdayUnread: unread, bdayOn: voiceOn_() };
+}
+/* the birthdays of a team that fall during its stay (from … to, inclusive), each with its date */
+function bdaysInStay_(c, from, to) {
+  if (!c || !from || !to) return [];
+  const b = (c.portal && c.portal.bdays) || {}, out = [];
+  teamPhotoPeople_(c).forEach(function (p) {
+    const x = b[p.key]; if (!x || !x.md) return;
+    for (let y = Number(from.slice(0, 4)); y <= Number(to.slice(0, 4)); y++) {
+      const d = y + '-' + x.md;
+      if (d >= from && d <= to && new Date(d + 'T00:00:00Z').toISOString().slice(0, 10) === d) out.push({ date: d, name: p.name, role: p.role, key: p.key });
+    }
+  });
+  return out.sort(function (a, b2) { return a.date < b2.date ? -1 : a.date > b2.date ? 1 : 0; });
+}
+/* the leader, or staff on the record: say someone's birthday, or say who a name the reading couldn't match is */
+async function teamBdaySet(username, pin, candidateId, key, md) {
+  const a = await docCand_(username, pin, candidateId); if (a.out) return a.out;
+  const c = a.cand; if (c.type !== 'team') return { ok: false, err: 'not_team' };
+  const person = teamPhotoPeople_(c).filter(function (p) { return p.key === String(key || ''); })[0];
+  if (!person) return { ok: false, err: 'no_person' };
+  const v = String(md || '') === '' ? '' : bdayMd_(md);
+  if (md && !v) return { ok: false, err: 'bad_date' };
+  c.portal = c.portal || {}; c.portal.bdays = Object.assign({}, c.portal.bdays || {});
+  c.portal.bdays[person.key] = { md: v, src: 'typed', at: new Date().toISOString(), by: a.s.id };   // '' = cleared, so a reading won't fill it again
+  if (v && c.portal.bdayRead && Array.isArray(c.portal.bdayRead.unmatched)) {
+    c.portal.bdayRead = Object.assign({}, c.portal.bdayRead, { unmatched: c.portal.bdayRead.unmatched.filter(function (u) { return u.md !== v; }) });
+  }
+  c.updated = new Date().toISOString(); c.updatedBy = a.s.id;
+  await writeJSON('candidates', a.rows);
+  return Object.assign({ ok: true, application: portalAppOut_(c) }, bdayOut_(c));
+}
+/* ---- reading the passports ---- */
+const BDAY_SCHEMA = { type: 'object', additionalProperties: false, required: ['people'], properties: { people: { type: 'array', items: {
+  type: 'object', additionalProperties: false, required: ['name', 'dob'], properties: { name: { type: 'string' }, dob: { type: 'string' } } } } } };
+async function bdayAsk_(doc, names) {
+  const { default: Anthropic } = await import('@anthropic-ai/sdk');
+  const client = new Anthropic({ timeout: 90000, maxRetries: 1 });   // reads ANTHROPIC_API_KEY
+  const media = doc.mime === 'application/pdf'
+    ? { type: 'document', source: { type: 'base64', media_type: 'application/pdf', data: doc.data } }
+    : { type: 'image', source: { type: 'base64', media_type: doc.mime, data: doc.data } };
+  try {
+    const res = await client.beta.messages.create({
+      model: COACH_MODEL, max_tokens: 1500,
+      betas: ['server-side-fallback-2026-07-01'], fallbacks: 'default',
+      output_config: { effort: 'low', format: { type: 'json_schema', schema: BDAY_SCHEMA } },
+      system: 'You read passport copies for a mission base that wants to celebrate team members\' birthdays. For each passport data page in the file, give the holder\'s full name (given names then surname, as printed) and date of birth as YYYY-MM-DD. Read the date from the printed field or the machine-readable lines. Leave out a page that is not a passport data page, and give an empty dob when you cannot read it with confidence. Nothing else.',
+      messages: [{ role: 'user', content: [media, { type: 'text', text: 'The team members are: ' + names.join('; ') + '. Read the passport(s) in this file.' }] }]
+    });
+    if (res.stop_reason === 'refusal') return { err: 'refused' };
+    const text = (res.content || []).filter(function (b) { return b.type === 'text'; }).map(function (b) { return b.text; }).join('');
+    try { const o = JSON.parse(text); return { people: Array.isArray(o.people) ? o.people : [] }; } catch (e) { return { err: 'ai_error' }; }
+  } catch (e) {
+    if (e instanceof Anthropic.AuthenticationError || e instanceof Anthropic.PermissionDeniedError) return { err: 'bad_key' };
+    if (e instanceof Anthropic.RateLimitError) return { err: 'busy' };
+    return { err: 'ai_error' };
+  }
+}
+/* read a team's passports not read yet (all of them with `again`), and keep what was found */
+async function bdayReadTeam_(candId, again) {
+  if (!voiceOn_()) return { ok: false, err: 'not_set_up' };
+  const c0 = (await getCandidates_()).find(function (c) { return c && c.id === candId; });
+  if (!c0 || c0.type !== 'team') return { ok: false, err: 'not_found' };
+  const done = again ? [] : (((c0.portal || {}).bdayRead || {}).docs || []);
+  const docs = docsOf_(c0).filter(function (d) { return d && d.kind === 'passports' && done.indexOf(d.id) < 0; }).slice(0, BDAY_READ_MAX);
+  if (!docs.length) return { ok: true, read: 0 };
+  const people = teamPhotoPeople_(c0), names = people.map(function (p) { return p.name; });
+  const found = [], readIds = []; let err = '';
+  let i = 0;
+  const worker = async function () {
+    while (i < docs.length) {
+      const d = docs[i++];
+      const blob = await readJSON('pdoc:' + d.id, null);
+      if (!blob || !blob.data || HR_FILE_MIME.indexOf(blob.mime) < 0) { readIds.push(d.id); continue; }
+      const r = await bdayAsk_(blob, names);
+      if (r.err) { err = r.err; continue; }   // not marked read: the next run tries it again
+      readIds.push(d.id);
+      r.people.forEach(function (p) { const md = bdayMd_(p && p.dob), nm = String((p && p.name) || '').trim().slice(0, 120); if (md && nm) found.push({ name: nm, md: md }); });
+    }
+  };
+  await Promise.all([worker(), worker(), worker()]);
+  let matched = 0;
+  const res = await mutateKey_('candidates', [], function (rows) {
+    const c = rows.find(function (x) { return x && x.id === candId; }); if (!c) return { abort: true, ok: false };
+    c.portal = c.portal || {};
+    const b = Object.assign({}, c.portal.bdays || {}), ppl = teamPhotoPeople_(c), now = new Date().toISOString();
+    const was = c.portal.bdayRead || {}, unmatched = (again ? [] : (was.unmatched || [])).slice();
+    matched = 0;
+    found.forEach(function (f) {
+      const p = bdayMatch_(ppl, f.name);
+      if (!p) { if (!unmatched.some(function (u) { return u.name === f.name && u.md === f.md; })) unmatched.push(f); return; }
+      if (b[p.key] && b[p.key].src === 'typed') return;   // what someone said stands
+      b[p.key] = { md: f.md, src: 'passport', at: now }; matched++;
+    });
+    c.portal.bdays = b;
+    c.portal.bdayRead = { at: now, docs: (again ? [] : (was.docs || [])).concat(readIds).filter(function (x, k, a) { return a.indexOf(x) === k; }),
+      found: (again ? 0 : (was.found || 0)) + matched, unmatched: unmatched.slice(-40), err: err };
+    return { ok: true };
+  });
+  return Object.assign({ read: readIds.length, matched: matched, err: err }, res || { ok: true });
+}
+/* queue a reading: a one-use job id, then the background function is called with it (Netlify's own URL) */
+async function bdayQueue_(candId, again) {
+  if (!voiceOn_() || !candId) return false;
+  const base = String(process.env.URL || process.env.DEPLOY_URL || '').replace(/\/$/, '');
+  if (!/^https?:\/\//.test(base)) return false;
+  const id = 'bd' + crypto.randomBytes(12).toString('hex');
+  await writeJSON('bdayJob:' + id, { candId: candId, again: !!again, at: new Date().toISOString() });
+  try {
+    const ctl = new AbortController(), tm = setTimeout(function () { ctl.abort(); }, 2500);
+    await globalThis.fetch(base + '/.netlify/functions/voice-background', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ kind: 'bday', id: id }), signal: ctl.signal });
+    clearTimeout(tm);
+  } catch (e) { /* the background function took it, or will be asked again from the button */ }
+  return true;
+}
+async function runBdayJob(id) {
+  if (!/^bd[0-9a-f]{24}$/.test(String(id || ''))) return { ok: false };
+  const job = await readJSON('bdayJob:' + id, null); if (!job || !job.candId) return { ok: false };
+  try { await store().delete('bdayJob:' + id); } catch (e) { /* used once either way */ }
+  try { const r = await bdayReadTeam_(job.candId, job.again); if (r.err) console.error('bday read', r.err); return r; }
+  catch (e) { console.error('bday read failed', e && e.message); return { ok: false }; }
+}
+/* staff on a team's record, or the leader: read the passports (again) */
+async function teamBdayRead(username, pin, candidateId, again) {
+  const a = await docCand_(username, pin, candidateId); if (a.out) return a.out;
+  if (a.cand.type !== 'team') return { ok: false, err: 'not_team' };
+  if (!voiceOn_()) return { ok: false, err: 'not_set_up' };
+  if (!docsOf_(a.cand).some(function (d) { return d && d.kind === 'passports'; })) return { ok: false, err: 'no_passports' };
+  return { ok: true, queued: await bdayQueue_(a.cand.id, !!again) };
+}
+/* hospitality (or Outreach Teams): read the passports of every team coming that has some not read yet */
+async function hospBdayReadAll(username, pin) {
+  const s = await verifyStaff_(username, pin); if (!s) return { ok: false };
+  if (!(canHosp_(s) || canLogFor_(s, s.campus, TEAM_DEPT, TEAM_MIN) || s.isAdmin)) return { ok: false, err: 'not_authorized' };
+  if (!voiceOn_()) return { ok: false, err: 'not_set_up' };
+  const today = baseToday_(), byCand = {};
+  (await getCandidates_()).forEach(function (c) { if (c && c.id) byCand[c.id] = c; });
+  const teams = (await getTeamTrips_()).filter(function (t) { return t.campus === s.campus && t.status !== 'cancelled' && t.candidateId && byCand[t.candidateId] && (!t.to || t.to >= today); });
+  let n = 0;
+  for (const t of teams) { if (bdayOut_(byCand[t.candidateId]).bdayUnread > 0 && n < 30) { if (await bdayQueue_(t.candidateId, false)) n++; } }
+  return { ok: true, queued: n };
+}
+/* what hospitality sees: each team coming's birthdays during its stay, and how many teams still have passports to read */
+async function hospBdays_(campus) {
+  const today = baseToday_(), until = addDays_(today, BDAY_DAYS_AHEAD), byCand = {};
+  (await getCandidates_()).forEach(function (c) { if (c && c.id) byCand[c.id] = c; });
+  const out = [], unread = [];
+  (await getTeamTrips_()).forEach(function (t) {
+    if (t.campus !== campus || t.status === 'cancelled' || !t.candidateId || !byCand[t.candidateId] || !t.from || !t.to || t.to < today || t.from > until) return;
+    const c = byCand[t.candidateId];
+    bdaysInStay_(c, t.from, t.to).forEach(function (b) { if (b.date >= today) out.push({ date: b.date, name: b.name, role: b.role, team: t.name || '', tripId: t.id }); });
+    if (bdayOut_(c).bdayUnread > 0) unread.push(t.name || '');
+  });
+  return { list: out.sort(function (a, b) { return a.date < b.date ? -1 : a.date > b.date ? 1 : 0; }), unread: unread, on: voiceOn_() };
+}
+
 /* ==================== view as applicant (staff side) ====================
    What a given applicant sees — their dashboard and form, built by the very
    same functions their own portalBoot uses — so staff can check what an edit
@@ -22946,6 +23158,9 @@ const HANDLERS = {
   portalVisaDocDelete: function (a) { return portalVisaDocDelete(a[0], a[1], a[2], a[3]); },
   portalGetDoc: function (a) { return portalGetDoc(a[0], a[1], a[2]); },
   portalDeleteDoc: function (a) { return portalDeleteDoc(a[0], a[1], a[2]); },
+  teamBdaySet: function (a) { return teamBdaySet(a[0], a[1], a[2], a[3], a[4]); },
+  teamBdayRead: function (a) { return teamBdayRead(a[0], a[1], a[2], a[3]); },
+  hospBdayReadAll: function (a) { return hospBdayReadAll(a[0], a[1]); },
   portalReferenceForm: function (a) { return portalReferenceForm(a[0]); },
   portalReferenceSubmit: function (a) { return portalReferenceSubmit(a[0], a[1]); },
   portalSignLink: function (a) { return portalSignLink(a[0], a[1], a[2]); },

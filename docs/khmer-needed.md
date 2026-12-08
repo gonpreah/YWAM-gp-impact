@@ -9354,7 +9354,7 @@ Each staff member's and each team's own QR code, shown to people met while shari
 - 🌐 Website → 🌐 គេហទំព័រ
 - 🔗 Other → 🔗 ផ្សេងៗ
 
-## 223. Call the coach: a voice call in the app (teams/48-call.js, Dec 2026)
+## 224. Call the coach: a voice call in the app (teams/48-call.js, Dec 2026)
 A full-screen call with the coach, in Khmer or English: the buttons are small (Mute, Hang up, I’m done talking), the status lines sit under the circle. The coach’s own spoken greeting (in 48-call.js, callGreeting_) is Khmer too and wants a native speaker’s ear first — it is said out loud.
 
 | English | Draft Khmer | Note |
@@ -9425,7 +9425,7 @@ On the team's Home, when one week's numbers are still to enter ("{n} weeks to fi
 
 - 1 week to fill in → សល់ ១ សប្តាហ៍ត្រូវបំពេញ
 
-## 224. The verse of the day for Khmer readers (teams/37-bible.js, Dec 2026)
+## 225. The verse of the day for Khmer readers (teams/37-bible.js, Dec 2026)
 A button under the verse that opens the Bible app on the Khmer Standard Version at the same verse. The year plan’s description (scripts/build-bible-plans.py, aboutKm) changed too: it now says it follows The Bible Recap’s order and Day 1 is 1 January.
 
 | English | Draft Khmer | Note |
@@ -9533,3 +9533,39 @@ Outreach schedules opens on a calendar of every team with a tick each; the minis
 | Sabbath | ថ្ងៃសប្ប័ទ |
 | Arriving: {names} | មកដល់៖ {names} |
 | Leaving: {names} | ចាកចេញ៖ {names} |
+
+## 223. Birthdays from a team's passports (api.js, portal.html, 06-numbers-contract.js, 36-outreach.js, Dec 2026)
+
+SR Hospitality sees the birthdays that fall while each team is here, read from the passports (only the day and month), so the base can celebrate. The team or staff can add or fix one on the portal's people list. "Passport" is លិខិតឆ្លងដែន.
+
+| English | Khmer (draft) |
+|---|---|
+| Birthdays while they’re here | ថ្ងៃកំណើតពេលពួកគេនៅទីនេះ |
+| No birthdays found during the teams’ stays yet. | មិនទាន់រកឃើញថ្ងៃកំណើតក្នុងអំឡុងពេលក្រុមស្នាក់នៅទេ។ |
+| Today! | ថ្ងៃនេះ! |
+| {team} has passports not read yet. | {team} មានលិខិតឆ្លងដែនមិនទាន់អាន។ |
+| {n} teams have passports not read yet. | ក្រុម {n} មានលិខិតឆ្លងដែនមិនទាន់អាន។ |
+| Find birthdays in the passports | រកថ្ងៃកំណើតក្នុងលិខិតឆ្លងដែន |
+| Read from each team’s passports when they upload them — only the day and month are kept. The team can add or fix one on the portal. | អានពីលិខិតឆ្លងដែនរបស់ក្រុមនីមួយៗ នៅពេលពួកគេផ្ទុកឡើង — រក្សាទុកតែថ្ងៃ និងខែប៉ុណ្ណោះ។ ក្រុមអាចបន្ថែម ឬកែវានៅលើ Portal។ |
+| Each team can add birthdays on the portal, on its list of people. | ក្រុមនីមួយៗអាចបន្ថែមថ្ងៃកំណើតនៅលើ Portal ក្នុងបញ្ជីឈ្មោះរបស់ខ្លួន។ |
+| Reading the passports — open this again in a minute or two. | កំពុងអានលិខិតឆ្លងដែន — បើកនេះម្តងទៀតក្នុងមួយ ឬពីរនាទី។ |
+| Nothing new to read. | គ្មានអ្វីថ្មីត្រូវអានទេ។ |
+| Could not start — try again. | មិនអាចចាប់ផ្តើមបានទេ — សូមព្យាយាមម្តងទៀត។ |
+| {name}’s birthday ({team}) | ថ្ងៃកំណើតរបស់ {name} ({team}) |
+| {name}’s birthday | ថ្ងៃកំណើតរបស់ {name} |
+| From their passport — tap to change | ពីលិខិតឆ្លងដែនរបស់ពួកគេ — ចុចដើម្បីផ្លាស់ប្តូរ |
+| Tap to change | ចុចដើម្បីផ្លាស់ប្តូរ |
+| Add {name}’s birthday | បន្ថែមថ្ងៃកំណើតរបស់ {name} |
+| Found in a passport — who is this? | រកឃើញក្នុងលិខិតឆ្លងដែន — តើនេះជាអ្នកណា? |
+| Who is it? | តើជាអ្នកណា? |
+| {n} of {m} birthdays known | ដឹងថ្ងៃកំណើត {n} ក្នុងចំណោម {m} |
+| We read them from the passports (only the day and month are kept) so the base can celebrate a birthday while you are here. | យើងអានវាពីលិខិតឆ្លងដែន (រក្សាទុកតែថ្ងៃ និងខែ) ដើម្បីឲ្យមូលដ្ឋានអាចអបអរថ្ងៃកំណើត ពេលអ្នកនៅទីនេះ។ |
+| Add each person’s birthday so the base can celebrate it while you are here. | បន្ថែមថ្ងៃកំណើតរបស់ម្នាក់ៗ ដើម្បីឲ្យមូលដ្ឋានអាចអបអរវា ពេលអ្នកនៅទីនេះ។ |
+| 1 passport still to read — the birthdays show here in a minute or two. | នៅសល់លិខិតឆ្លងដែន ១ ត្រូវអាន — ថ្ងៃកំណើតនឹងបង្ហាញនៅទីនេះក្នុងមួយ ឬពីរនាទី។ |
+| {n} passports still to read — the birthdays show here in a minute or two. | នៅសល់លិខិតឆ្លងដែន {n} ត្រូវអាន — ថ្ងៃកំណើតនឹងបង្ហាញនៅទីនេះក្នុងមួយ ឬពីរនាទី។ |
+| Read the passports again | អានលិខិតឆ្លងដែនម្តងទៀត |
+| Birthday saved | បានរក្សាទុកថ្ងៃកំណើត |
+| Birthday cleared | បានលុបថ្ងៃកំណើត |
+| That date isn’t right. | កាលបរិច្ឆេទនោះមិនត្រឹមត្រូវទេ។ |
+| Reading the passports — the birthdays show here in a minute or two. | កំពុងអានលិខិតឆ្លងដែន — ថ្ងៃកំណើតនឹងបង្ហាញនៅទីនេះក្នុងមួយ ឬពីរនាទី។ |
+| No passports uploaded yet. | មិនទាន់មានលិខិតឆ្លងដែនផ្ទុកឡើងទេ។ |

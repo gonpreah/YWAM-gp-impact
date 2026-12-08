@@ -1432,6 +1432,29 @@ schedules move into the app (nothing is written to Google).
     are dashed instead of faded; test-outreach-ui audits every outreach screen's contrast in both themes. Khmer §222.
 - tests/test-outreach.mjs (server), tests/test-outreach-ui.mjs (`OR_SHOTS=<folder>` saves pictures). Khmer §175, §199, §200, §203. sw.js SHELL v42.
 
+## Birthdays from a team's passports (api.js "Birthdays from the passports", Dec 2026, Andrew)
+"Look at everybody's passports with their names … find the birthdays … if they have their birthdays during the time that they're
+serving with us, so that we can honor them … a little birthday cake … for the hospitality team."
+- **Reading**: a team's passport upload (`portalUploadDoc`, kind `passports`) queues a reading (`bdayQueue_`: a one-use job id in
+  `bdayJob:<id>`, then a POST to Netlify's own URL `/.netlify/functions/voice-background` with `{kind:'bday', id}` — no sign-in
+  travels; nothing without `process.env.URL` or the key). `runBdayJob` → `bdayReadTeam_`: each passport not read yet goes to Claude
+  (`bdayAsk_`, `COACH_MODEL`, image or PDF + the team's names, JSON `{people:[{name, dob}]}`), three at a time; the name is matched
+  to the team's people (`teamPhotoPeople_`, `bdayMatch_`: every word of the listed name in the passport's, else first + last; one
+  person or none). **Only the day and month are kept** (`bdayMd_`): `portal.bdays` = {personKey: {md:'MM-DD', src, at, by}},
+  `portal.bdayRead` = {at, docs, found, unmatched:[{name, md}], err}. A typed date (`src:'typed'`, '' = cleared) is never
+  overwritten. Key: `ANTHROPIC_API_KEY`; without it birthdays can still be typed.
+- **Saying or fixing one**: `teamBdaySet(user, pin, candId | '', personKey, 'MM-DD' | '')` (the team, or portal / HR staff on the
+  record — `docCand_`); `teamBdayRead(user, pin, candId, again)` reads (again). The portal's people list (`rosterHtml_`) shows
+  🎂 on each person (`bdayCellHtml_`, `[data-tbday]`, `[data-tbdayin]`), the passports not matched with a picker
+  (`#bdayUn`, `[data-tbdayas]`) and how many are known (`#bdayFoot`); staff have ↻ Read the passports again (`#bdayReadAgain`).
+  `portalAppOut_` / `portalCandOut_` carry `birthdays` (`bdayOut_`).
+- **Who sees them**: SR Hospitality's Overview, **🎂 Birthdays while they're here** (`hospBdayHtml_`, `#hospBdays`, from
+  getHospitality's `bdays` = `hospBdays_`: each team arriving within 150 days, the birthdays within its stay from today, and the
+  teams with passports not read yet → **Find birthdays in the passports**, `hospBdayReadAll`, hospitality / Outreach Teams /
+  admins); Outreach Teams' calendar (`outreachBoard` trips' `bdays` for `canEdit` only → 🎂 on the day, `orCalBdays_`). Nobody else.
+- What leaves the site: the passport image or PDF and the team's names, to Anthropic's API. tests/test-team-birthdays.mjs (a
+  stand-in for Claude). Khmer §223.
+
 ## SR Hospitality — rooms, beds and bookings
 The Hospitality team's booking book (`S.view='hosp'`, `hospHtml` / `bindHosp` in
 teams.html), reached from the menu (`canHospClient_()`) and from a button on My Ministry
@@ -4777,7 +4800,7 @@ call … what I need to do during the week … in Khmer or in English. Click a b
   `GP_SPEECH_TTS_URL` are only for the tests' stand-in. What leaves the site: the recording and the coach's words (Microsoft),
   the conversation and its context (Anthropic) — the ready screen says so.
 - tests/test-coach-call.mjs (server; the page with Chromium's made-up microphone; `CALL_SHOTS=<folder>` saves pictures).
-  Khmer §223 (the spoken greetings in `callGreeting_` want a native speaker first). sw.js SHELL v56.
+  Khmer §224 (the spoken greetings in `callGreeting_` want a native speaker first). sw.js SHELL v56.
 
 ## Admin → ➕ Add people: a name and a Gmail, and they're in (Dec 2026, Andrew: "make it easier for admin to add new people")
 - **Admin → People → ➕ Add people** (`add`, second in `ADMIN_SUBS` — Accounts stays first, it is the person page's fallback;
@@ -5760,7 +5783,7 @@ themed plans: prayer and fasting, unity, humility, gratitude, identity." Step 3 
   app). **The Khmer words themselves are not in the app**: both Khmer translations (1954 and 2005) are the Bible Society in
   Cambodia's copyright and no free Khmer Bible exists (checked eBible and Door43, Dec 2026). With their written leave, the 281
   verses of `VOTD_LIST` could be kept beside `VOTD_BSB` and shown.
-- tests/test-bible.mjs (server), tests/test-bible-ui.mjs. Khmer §185, §224. sw.js SHELL v44.
+- tests/test-bible.mjs (server), tests/test-bible-ui.mjs. Khmer §185, §225. sw.js SHELL v44.
 
 ## Support raising (☰ → Support raising, or a quick app; Oct 2026 — a My Home tile until Nov 2026)
 - **A partner's status is four explained choices** (Dec 2026, Andrew: "not quite sure which one … if they're already supporting

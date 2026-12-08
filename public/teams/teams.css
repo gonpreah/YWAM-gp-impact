@@ -5889,3 +5889,7 @@ body.callOn { overflow: hidden; }
 .orPage .weekArrow:disabled { visibility:hidden; }
 
 .orDirWork .hint { color:var(--muted); }
+
+.hospBdayRow.now { background:var(--amberSoft, var(--surface2)); border-radius:var(--rSm); padding-left:6px; }
+.orCalCake { font-size:11px; line-height:13px; }
+.orCalBday { font-weight:600; }
