@@ -9018,7 +9018,23 @@ Buttons above each quarter's choices, and the first group in the lists.
 - Away this quarter? Tap one — or pick a job below. → មិននៅមូលដ្ឋានក្នុងត្រីមាសនេះមែនទេ? ចុចមួយ — ឬជ្រើសការងារខាងក្រោម។
 - Nearer the time, ask for the days off with a Leave Request. → នៅពេលជិតដល់ សូមស្នើសុំថ្ងៃឈប់ ដោយប្រើសំណើសុំច្បាប់។
 
-## 206. A short-term team's GP app: Home like My Home (teams/43-teamapp.js, Dec 2026)
+## 206. Talk it through, written down by AI (teams/21-voice.js, Dec 2026)
+GP Tasks' microphone records what is said; Gemini writes it down and tidies it (ums, repeats and corrections out) before Claude makes the tasks.
+
+| English | Draft Khmer | Note |
+|---|---|---|
+| Recording — tap to stop | កំពុងថត — ចុចដើម្បីបញ្ឈប់ | the microphone button while recording, a clock beside it |
+| Cleaning up your words… | កំពុងរៀបចំពាក្យរបស់អ្នក… | while the recording is written down |
+| Your recording is sent to Google (Gemini) to be written down and tidied up, then deleted. | សំឡេងដែលអ្នកថតត្រូវបានផ្ញើទៅ Google (Gemini) ដើម្បីសរសេរចុះ និងរៀបចំឱ្យស្អាត បន្ទាប់មកត្រូវបានលុបចោល។ | privacy line — check first |
+| Talk freely, in Khmer, English or both — the ums, repeats and corrections are cleaned up for you. | និយាយដោយសេរី ជាភាសាខ្មែរ អង់គ្លេស ឬទាំងពីរ — ពាក្យ «អឺ» ពាក្យនិយាយដដែលៗ និងការកែប្រែ នឹងត្រូវបានសម្អាតឱ្យអ្នក។ | hint under the box |
+| This phone can’t record here. Tap the box, then the microphone on your keyboard, and talk. | ទូរស័ព្ទនេះមិនអាចថតសំឡេងនៅទីនេះបានទេ។ ចុចលើប្រអប់ បន្ទាប់មកចុចមីក្រូហ្វូននៅលើក្តារចុចរបស់អ្នក ហើយនិយាយ។ | error |
+| I couldn’t write that down — try again, or type it. | ខ្ញុំមិនអាចសរសេរវាចុះបានទេ — សូមព្យាយាមម្តងទៀត ឬវាយវា។ | error |
+| That recording is too long — say it in two parts. | ការថតនេះវែងពេក — សូមនិយាយវាជាពីរផ្នែក។ | error |
+| That’s enough recordings for today — type the rest, or use the microphone on your keyboard. | ការថតសម្រាប់ថ្ងៃនេះគ្រប់គ្រាន់ហើយ — សូមវាយផ្នែកដែលនៅសល់ ឬប្រើមីក្រូហ្វូននៅលើក្តារចុចរបស់អ្នក។ | error |
+| The key for writing down your words isn’t working — tell an admin. | កូនសោសម្រាប់សរសេរពាក្យរបស់អ្នកមិនដំណើរការទេ — សូមប្រាប់អ្នកគ្រប់គ្រង។ | error |
+| It’s busy right now — try again in a moment. | ឥឡូវនេះរវល់ — សូមព្យាយាមម្តងទៀតបន្តិចទៀត។ | error |
+
+## 207. A short-term team's GP app: Home like My Home (teams/43-teamapp.js, Dec 2026)
 
 Short labels under the card's widgets and quick apps — about 10 characters of room.
 
@@ -9029,7 +9045,7 @@ Short labels under the card's widgets and quick apps — about 10 characters of 
 - See the whole schedule → មើលកាលវិភាគទាំងមូល
 - Tap to enter your team’s numbers. → ចុចដើម្បីបញ្ចូលលេខរបស់ក្រុមអ្នក។
 
-## 207. Admin → User view → What they can see (teams/43-teamapp.js, Dec 2026)
+## 208. Admin → User view → What they can see (teams/43-teamapp.js, Dec 2026)
 
 An admin ticks which parts of the short-term team app and the student app are open. The items are short labels beside a tick box.
 

@@ -1083,7 +1083,7 @@ Hospitality's booking follows it as before.
   `TEAM_FNS_C`; teamCall hands the Bible handlers the member it signed in through `BIBLE_VOUCHED` (a WeakSet: nothing from a
   request can be one), so their plans are kept by their own account id and the staff handlers still refuse them. The boot
   carries `votd` and `bible`. No Bible reading habit there (`bibHabit_` stands down).
-- tests/test-team-app.mjs (server and pages), test-portal-page.mjs, test-outreach-ui.mjs. Khmer §193, §197, §198, §206. sw.js SHELL v51.
+- tests/test-team-app.mjs (server and pages), test-portal-page.mjs, test-outreach-ui.mjs. Khmer §193, §197, §198, §207. sw.js SHELL v51.
 
 ## Admin → User view → What they can see (Dec 2026, Andrew)
 "In the admin setting under view, can manually check off what they are able to view and access so that we can just do it
@@ -1101,7 +1101,7 @@ ourselves instead of asking you every time."
   (`sOn_(f)`: the Schedules and Library tabs, ☰'s Library, My Home's goals, habits, mentor and About me). The team preview
   (`teamAppPreview_`) follows the ticks.
 - tests/test-team-app.mjs (the door, the ticks on the admin page, a team view with parts off), test-students.mjs,
-  test-student-app-ui.mjs. Khmer §207.
+  test-student-app-ui.mjs. Khmer §208.
 
 ## A school as a group, with one link into the app (Dec 2026, Andrew)
 "What we do for teams portal and the impact app, I want to do the same for the DTS and other training schools … for each school
@@ -5954,6 +5954,18 @@ Claude build out tasks and calendar dates in line with our verbal processing."
   result}), and polls `voiceResult(user, pin, id)` every 2 s (`GV_POLL_MS`, up to `GV_JOB_WAIT` 95 s); only the person who
   asked can read it, and reading it deletes it. Where the background door answers anything but 2xx the page asks
   `voiceTasks` directly as before. A failure is logged (`voice job <err>`) in the function's log.
+- **Written down by AI, Wispr Flow style** (Dec 2026, Uriah: "use AI to filter the language like Wispr Flow … in Khmer and in
+  English"; the open-source Wispr Flow clones are desktop apps, so the same idea is built in): with `GP_GEMINI_KEY` in Netlify
+  (boot `voiceHear`, on only with the Anthropic key too; `GP_GEMINI_MODEL`, default gemini-2.5-flash; `GP_GEMINI_URL` only for
+  tests) the microphone **records** (MediaRecorder, `gvRecord_` — so an iPhone Home Screen app has an in-app mic too), three
+  minutes at most (`GV_REC_MAX`), "Recording — tap to stop" with a clock (`#gvRecTime`); the recording goes to `voiceAudio(user,
+  pin, id, b64, mime)` (audio types only, ≤4 MB base64, 60 a person a day in `voiceUse.hear`, kept as `voiceAudio:<id>` for
+  that person) and then to the background function with `{kind:'hear', id, spoke}` → `runVoiceHear` → `voiceHear_`: one Gemini
+  call (key in the `x-goog-api-key` header) to write it down and tidy it — fillers (um, អឺ…), false starts and repeats out, a
+  self-correction kept as the correction, punctuation, digits, each part in the language spoken (Khmer in Khmer script, mixed
+  stays mixed, never translated); the recording is deleted once read, and the words come back through `voiceResult` into
+  `#gvText` (after anything typed) to read and change — Claude is asked only on Make my tasks. Without the key the browser's
+  listening and the keyboard's microphone work as before. `#gvHearHint`, `#gvHearFine` (the recording goes to Google). Khmer §206.
 - tests/test-voice-tasks.mjs (server), tests/test-voice-tasks-ui.mjs; both use tests/voice-fixtures.mjs, a stand-in
   for the SDK written into the test's own node_modules — no test calls Anthropic. Khmer: docs/khmer-needed.md §113.
   sw.js SHELL v26.
