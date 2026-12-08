@@ -1450,7 +1450,7 @@ var MENU_WHO = {
   qreport:'Campus Leadership, ministry leaders and admins', bible:'Every staff member', prayer:'Everyone', fast:'Everyone, while a fast runs', p360:'Everyone',
   tests:'Everyone', jobs:'Every staff member', leave:'Everyone', library:'Everyone, students and guests too', finance:'Every staff member',
   goals:'Every staff member', mentor:'Every staff member', aboutme:'Every staff member',
-  sched:'Everyone', worship:'Everyone', asktech:'Every staff member', cnrota:'Every staff member (Community Night, Evangelism and the Leadership Development director fill it in)', hosp:'Hospitality and admins',
+  sched:'Everyone', worship:'Everyone', asktech:'Every staff member', cnrota:'Every staff member (Community Night, Evangelism and their department’s director fill it in)', hosp:'Hospitality and admins',
   portal:'Portal staff, school staff and admins', portalapp:'Portal staff, school staff and admins',
   hr:'HR, Campus Leadership and admins', admin:'Admins only', kmreview:'Khmer reviewers and admins', khmer:'Everyone'
 };

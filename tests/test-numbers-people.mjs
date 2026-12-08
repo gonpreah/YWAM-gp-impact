@@ -33,14 +33,14 @@ const api = await import(TMP + '/api.js');
 const mem = blobs.__mem;
 
 const H = (p, s) => crypto.createHash('sha256').update(s + ':' + String(p), 'utf8').digest('hex');
-const mk = o => Object.assign({ active: true, campus: 'siemreap', dept: 'Leadership Development', ministry: 'Evangelism',
+const mk = o => Object.assign({ active: true, campus: 'poipet', dept: 'Leadership Development', ministry: 'Evangelism',
   role: 'Staff', surveyToken: 'tok_' + o.id }, o, { pinSalt: o.id, pinHash: H('1234', o.id) });
 mem.staff = [
   mk({ id: 'st1', name: 'Sreilea Chan', username: 'sreilea', email: 's@e.com' }),                       // on the Evangelism
   mk({ id: 'st2', name: 'Mealea Sok', username: 'mealea', email: 'm@e.com', leads: ['Leadership Development|Evangelism'] }),   // leads the Evangelism
   mk({ id: 'st3', name: 'Dara Pen', username: 'dara', email: 'd@e.com', dept: 'Campus Leadership', ministry: 'Leadership Development' }), // overseer
   mk({ id: 'st4', name: 'Vuthy Lim', username: 'vuthy', email: 'v@e.com', ministry: 'Church Partnerships' }),
-  mk({ id: 'st5', name: 'Bopha Keo', username: 'bopha', email: 'b@e.com', campus: 'poipet' }),
+  mk({ id: 'st5', name: 'Bopha Keo', username: 'bopha', email: 'b@e.com', campus: 'siemreap' }),
   mk({ id: 'st6', name: 'Admin One', username: 'admin', email: 'a@e.com', ministry: 'GP Education', isAdmin: true })
 ];
 async function call(fn, args) {
@@ -84,8 +84,8 @@ const set = (u, dept, min, p) => call('setNumbersPeople', [u, '1234', dept, min,
   ok('Outreach Teams has none — left as it is', r.ok === false);
   r = await set('admin', 'Campus Leadership', 'Leadership Development', { main: 'st3' });
   ok('nor do Campus Leadership\'s own rows (no weekly numbers)', r.ok === false);
-  ok('nothing refused was stored', mem.numbersPeople['siemreap|Leadership Development|Evangelism'].main === 'st1' &&
-    !mem.numbersPeople['siemreap|Community Service|Outreach Teams']);
+  ok('nothing refused was stored', mem.numbersPeople['poipet|Leadership Development|Evangelism'].main === 'st1' &&
+    !mem.numbersPeople['poipet|Community Service|Outreach Teams']);
 }
 
 /* ---------- 3. what My Ministry sees ---------- */
@@ -144,8 +144,8 @@ const set = (u, dept, min, p) => call('setNumbersPeople', [u, '1234', dept, min,
 {
   // rows written under the old department read as the new one — nothing in the store is rewritten
   mem.staff.push(mk({ id: 'st7', name: 'Legacy Pray', username: 'legacy', email: 'l@e.com', dept: 'Community Service', ministry: 'Intercession' }));   // dept: Community Service, as stored
-  mem.numbersPeople['siemreap|Community Service|Intercession'] = { main: 'st7', backup: '' };
-  mem.entries.push({ campus: 'siemreap', dept: 'Community Service', ministry: 'Intercession', metric: 'Prayer Hours Covered', week: WK, year: weekYearOf(new Date()), value: 7, updated: '' });
+  mem.numbersPeople['poipet|Community Service|Intercession'] = { main: 'st7', backup: '' };
+  mem.entries.push({ campus: 'poipet', dept: 'Community Service', ministry: 'Intercession', metric: 'Prayer Hours Covered', week: WK, year: weekYearOf(new Date()), value: 7, updated: '' });
   const b = await call('getMyBoot', ['legacy', '1234']);
   ok('a staff row stored under Community Service / Intercession reads as Youth Education', b.ok && b.staff.dept === 'Youth Education' && b.staff.ministry === 'Intercession', b.staff && b.staff.dept);
   const d = b.numbers.duty.find(x => x.ministry === 'Intercession');
@@ -153,6 +153,25 @@ const set = (u, dept, min, p) => call('setNumbersPeople', [u, '1234', dept, min,
   const m = await call('getMinistryFor', ['legacy', '1234', 'Youth Education', 'Intercession']);
   ok('and the numbers logged under the old department are theirs under the new one', m.ok && JSON.stringify(m.entries || m).includes('"Prayer Hours Covered"'), JSON.stringify(m).slice(0, 200));
   ok('the old department no longer answers for it', (await call('getMinistryFor', ['legacy', '1234', 'Community Service', 'Intercession'])).ok === false);
+}
+
+/* ---------- 6. Siem Reap's outreach push: Community Night and Evangelism moved to Community Service there only (Dec 2026) ---------- */
+{
+  mem.staff.push(mk({ id: 'st8', name: 'Sok Reach', username: 'reach', email: 'r@e.com', campus: 'siemreap', dept: 'Leadership Development', ministry: 'Evangelism', leads: ['Leadership Development|Community Night'] }));
+  mem.staff.push(mk({ id: 'st9', name: 'Chan Serve', username: 'csdir', email: 'c@e.com', campus: 'siemreap', dept: 'Campus Leadership', ministry: 'Community Service' }));
+  mem.staff.push(mk({ id: 'st10', name: 'Leng Dev', username: 'lddir', email: 'ld@e.com', campus: 'siemreap', dept: 'Campus Leadership', ministry: 'Leadership Development' }));
+  mem.numbersPeople['siemreap|Leadership Development|Evangelism'] = { main: 'st8', backup: '' };
+  mem.entries.push({ campus: 'siemreap', dept: 'Leadership Development', ministry: 'Evangelism', metric: 'Salvations', week: WK, year: weekYearOf(new Date()), value: 3, updated: '' });
+  const b = await call('getMyBoot', ['reach', '1234']);
+  ok('Siem Reap: a profile stored under Leadership Development / Evangelism reads as Community Service', b.ok && b.staff.dept === 'Community Service' && b.staff.ministry === 'Evangelism', b.staff && b.staff.dept);
+  ok('… and what they lead moved with it', (b.staff.leads || []).indexOf('Community Service|Community Night') > -1, JSON.stringify(b.staff.leads));
+  const d = b.numbers.duty.find(x => x.ministry === 'Evangelism');
+  ok('… their numbers-person key too', d && d.dept === 'Community Service', JSON.stringify(b.numbers.duty));
+  const m = await call('getMinistryFor', ['csdir', '1234', 'Community Service', 'Evangelism']);
+  ok('the Community Service director now opens Evangelism, with its old numbers', m.ok && JSON.stringify(m.entries || m).includes('"Salvations"'), JSON.stringify(m).slice(0, 160));
+  ok('… and the Leadership Development director no longer does', (await call('getMinistryFor', ['lddir', '1234', 'Community Service', 'Evangelism'])).ok === false);
+  const p = await call('getMyBoot', ['sreilea', '1234']);
+  ok('Poipet is unchanged: Evangelism stays in Leadership Development', p.ok && p.staff.dept === 'Leadership Development' && p.staff.ministry === 'Evangelism');
 }
 
 console.log('\n' + pass + ' passed, ' + fail + ' failed');
