@@ -12,8 +12,11 @@
      answered "no" right here, as the student app's door does.
    - Making the link: the team's leader (in the portal), the portal and HR staff who work the team, Outreach Teams' people
      (the Teams Database card here, teamAppLinkHtml_) and admins — teamAppLink. */
-var TEAM_FNS_C={ getMyBoot:1, getDuty:1, teamSaveWeek:1 };
-var TEAM_VIEWS=['week','tnums','tout','sched','tres','khmer'];
+var TEAM_FNS_C={ getMyBoot:1, getDuty:1, teamSaveWeek:1, getVerseOfDay:1, getBible:1, bibleSave:1, bibleText:1 };
+var TEAM_VIEWS=['week','tnums','tout','sched','tres','khmer','bible'];
+/* what an admin has switched off for teams (Admin → User view → What they can see; the server's viewAccess) */
+function tOn_(f){ return !f || ((S.tappOff||[]).indexOf(f)===-1); }
+var TEAM_VIEW_FEATURE={ tout:'outreach', tnums:'numbers', sched:'sched', tres:'resources', khmer:'khmer', bible:'bible' };
 var TEAM_KEY='gp-team';
 /* drawn like the staff app's bar (Dec 2026, Andrew: "make the outreach team app view more like our impact app view"):
    the same line icons, not emoji */
@@ -25,6 +28,7 @@ var TEAM_SVG={
   tres:'<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="7" width="18" height="13" rx="2"/><path d="M9 7V5a2 2 0 0 1 2-2h2a2 2 0 0 1 2 2v2"/><path d="M3 13h18"/></svg>',
   khmer:'<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 5h16v11H9l-5 4z"/><path d="M8 9h8M8 12.5h5"/></svg>',
   soc:'<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="7" y="2" width="10" height="20" rx="2"/><path d="M10 18h4"/></svg>',
+  bible:'<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 6.5C10.3 5 7.8 4.5 4 4.5v13c3.8 0 6.3.5 8 2 1.7-1.5 4.2-2 8-2v-13c-3.8 0-6.3.5-8 2z"/><path d="M12 6.5v13"/></svg>',
   cal:'<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4.5" width="18" height="16.5" rx="2.5"/><path d="M3 9.5h18M8 2.5v4M16 2.5v4"/><path d="M12 12.5v5M9.5 15h5"/></svg>'
 };
 var TEAM_ICONS={}; ['week','tnums','tout','sched','tres'].forEach(function(k){ TEAM_ICONS[k]='<span class="ic">'+TEAM_SVG[k]+'</span>'; });
@@ -112,6 +116,7 @@ function teamAppBoot_(cred){
 }
 function teamAppApply_(d){
   S.me=d.staff; S.profile=d.profile||{}; S.tapp=d;
+  S.tappOff=(d.access && d.access.off)||[]; S.votd=d.votd||null; S.bible=d.bible||null;
   S.base={ metricOverrides:d.metricOverrides||[] };
   S.sched=d.schedules||null;
   S.roster=[];
@@ -122,28 +127,30 @@ function teamAppLeave_(){
   render();
 }
 function teamAppRender_(hb, nav){
-  if(TEAM_VIEWS.indexOf(S.view)===-1) S.view='week';
+  if(TEAM_VIEWS.indexOf(S.view)===-1 || !tOn_(TEAM_VIEW_FEATURE[S.view])) S.view='week';
   /* the staff app's header: the language and ☰ (Learn Khmer, Stay connected, Resources, Log out are in it) */
   hb.innerHTML='<button class="hbtn" id="langBtn">'+(LANG==='km'?'EN':'ខ្មែរ')+'</button><button class="hbtn icon" id="menuBtn" aria-label="'+esc(t('Menu'))+'">'+HAMBURGER_SVG+'</button>';
-  var tabs=[['week','Home'],['tout','Outreach'],['tnums','Numbers'],['sched','Chores & meals'],['tres','Resources']];
+  var tabs=[['week','Home'],['tout','Outreach'],['tnums','Numbers'],['sched','Chores & meals'],['tres','Resources']].filter(function(x){ return tOn_(TEAM_VIEW_FEATURE[x[0]]); });
   nav.classList.remove('hidden');
   nav.innerHTML=tabs.map(function(tab){
     return '<button class="'+(S.view===tab[0] || (S.view==='khmer' && tab[0]==='tres')?'on':'')+'" data-tab="'+tab[0]+'">'+(TEAM_ICONS[tab[0]] || '')+navLabel_(tab[1])+'</button>'; }).join('');
   var m=document.getElementById('main');
   m.innerHTML = !S.tapp ? '<div class="card"><p class="sub" style="margin:0">'+esc(t('Loading…'))+'</p></div>' :
     S.view==='tnums' ? teamNumsHtml_() : S.view==='tout' ? teamOutHtml_() : S.view==='sched' ? (S.sched && S.sched.here===false ? teamNotHereHtml_() : schedHtml()) :
-    S.view==='tres' ? teamResHtml_() : S.view==='khmer' ? khmerHtml_() : teamHomeHtml_();
+    S.view==='tres' ? teamResHtml_() : S.view==='khmer' ? khmerHtml_() : S.view==='bible' ? bibleHtml_() : teamHomeHtml_();
   m.insertAdjacentHTML('beforeend', teamQrSheetHtml_());
   bind();
 }
 /* the team's ☰ (renderMenu, 01-core.js): a few things, then Log out */
 function teamMenuSections_(){
   var it=function(id, icon, label, domId){ return { id:id, icon:icon, label:label, domId:domId }; };
-  return [{ title:'', items:[it('tkhmer', TEAM_SVG.khmer, t('Learn Khmer'))].concat(teamSocials_().length ? [it('tsoc', TEAM_SVG.soc, t('Stay connected'))] : [],
-      [it('tres', TEAM_SVG.tres, t('Resources'))], teamVisits_().length ? [it('tcal', TEAM_SVG.cal, t('Add the outreach to my calendar'))] : []) },
+  return [{ title:'', items:[].concat(tOn_('bible') ? [it('tbible', TEAM_SVG.bible, t('Bible'))] : [], tOn_('khmer') ? [it('tkhmer', TEAM_SVG.khmer, t('Learn Khmer'))] : [],
+      tOn_('socials') && tOn_('resources') && teamSocials_().length ? [it('tsoc', TEAM_SVG.soc, t('Stay connected'))] : [],
+      tOn_('resources') ? [it('tres', TEAM_SVG.tres, t('Resources'))] : [], tOn_('outreach') && teamVisits_().length ? [it('tcal', TEAM_SVG.cal, t('Add the outreach to my calendar'))] : []) },
     { title:'', items:[it('teamout', TEAM_SVG.week, S.tappPreview ? t('Back to Admin') : t('Log out'), 'teamOut')] }];
 }
 function teamMenuGo_(id){
+  if(id==='tbible'){ S.view='bible'; S.bib={ tab:'today' }; render(); window.scrollTo(0,0); return; }
   if(id==='tkhmer'){ S.khFrom=S.view; khOpen_(); return; }
   if(id==='tsoc' || id==='tres'){ S.view='tres'; render(); window.scrollTo(0,0); return; }
   if(id==='tcal'){ teamIcsSave_(); render(); return; }
@@ -159,6 +166,7 @@ function bindTeamApp_(){
   document.querySelectorAll('[data-tgo]').forEach(function(b){ b.onclick=function(){ gpTap(); S.view=b.getAttribute('data-tgo'); render(); window.scrollTo(0,0); }; });
   bindTeamNums_(); bindTeamRes_();
   var ig=document.getElementById('teamIcsGo'); if(ig) ig.onclick=function(){ gpTap(); teamIcsSave_(); };
+  document.querySelectorAll('[data-tbible]').forEach(function(b){ b.onclick=function(){ gpTap(); teamMenuGo_('tbible'); }; });
   var ic=document.getElementById('toIcs'); if(ic) ic.onclick=function(){ gpTap(); teamIcsSave_(); };
 }
 function teamDays_(from, to){ if(!from || !to) return 0; return Math.round((new Date(to+'T00:00:00')-new Date(from+'T00:00:00'))/864e5)+1; }
@@ -175,29 +183,31 @@ function teamHomeHtml_(){
   var w=function(attrs, inner, label, id){ return '<div class="dashItem"><button class="heroW" '+attrs+(id?' id="'+id+'"':'')+' aria-label="'+esc(label)+'">'+inner+'<span class="heroWLabel">'+esc(label)+'</span></button></div>'; };
   var stay = here ? ring(teamDays_(T.from, today)/Math.max(1,total)*100, teamDays_(T.from, today)+'/'+total, t('Our stay'))
     : before ? ring(0, String(teamDays_(today, T.from)-1), t('Days to go')) : after ? ring(100, '✓', t('Our stay')) : ring(0, '—', t('Our stay'));
-  var h='<div class="hero myHero teamHero" id="teamHero"><div class="heroLabel">'+esc(t(T.leader ? 'Team leader' : 'Team member'))+' · '+esc(T.name||'')+'</div>'+
+  var h=tOn_('bible') && typeof votdStripHtml_==='function' ? votdStripHtml_() : '';
+  h+='<div class="hero myHero teamHero" id="teamHero"><div class="heroLabel">'+esc(t(T.leader ? 'Team leader' : 'Team member'))+' · '+esc(T.name||'')+'</div>'+
     '<h2 class="teamHi">'+esc(gpT('Hi {name}!',{name:first}))+'</h2>'+
     (T.from && T.to ? '<div class="teamHeroDates">📅 '+esc(fmtDateNice_(T.from))+' → '+esc(fmtDateNice_(T.to))+' · '+esc(gpT('{n} days',{n:total}))+'</div>' : '<div class="teamHeroDates">'+esc(t('Dates not set yet'))+'</div>')+
     (here ? '<div class="teamHeroHere">'+esc(gpT('Day {n} of {m}',{n:teamDays_(T.from, today), m:total}))+'</div>' : '')+
-    '<div class="heroWidgets" id="teamWidgets">'+
-      w('data-tgo="tout"', stay, before ? t('Days to go') : t('Our stay'), 'teamWStay')+
-      w('data-tgo="tout"', icon(TEAM_SVG.tout, todayN || ''), t('Outreach'), 'teamWOut')+
-      w('data-tgo="tnums"', T.arrived && open.length ? ring(inN/open.length*100, inN+'/'+open.length, t('Numbers')) : icon(TEAM_SVG.tnums, ''), t('Numbers'), 'teamWNums')+
-      w('data-tgo="sched"', icon(TEAM_SVG.sched, ''), t('Chores'), 'teamWSched')+'</div>'+
+    '<div class="heroWidgets" id="teamWidgets" style="grid-template-columns:repeat('+(1+(tOn_('outreach')?1:0)+(tOn_('numbers')?1:0)+(tOn_('sched')?1:0)+(tOn_('bible')?1:0))+',minmax(0,1fr))">'+
+      w(tOn_('outreach') ? 'data-tgo="tout"' : 'disabled', stay, before ? t('Days to go') : t('Our stay'), 'teamWStay')+
+      (tOn_('outreach') ? w('data-tgo="tout"', icon(TEAM_SVG.tout, todayN || ''), t('Outreach'), 'teamWOut') : '')+
+      (tOn_('numbers') ? w('data-tgo="tnums"', T.arrived && open.length ? ring(inN/open.length*100, inN+'/'+open.length, t('Numbers')) : icon(TEAM_SVG.tnums, ''), t('Numbers'), 'teamWNums') : '')+
+      (tOn_('sched') ? w('data-tgo="sched"', icon(TEAM_SVG.sched, ''), t('Chores'), 'teamWSched') : '')+
+      (tOn_('bible') ? w('id="teamBibleW" data-tbible="1"', icon(TEAM_SVG.bible, ''), t('Bible')) : '')+'</div>'+
     '<div class="heroDivider"></div><div class="qaBar teamQa" role="toolbar" aria-label="'+esc(t('Quick apps'))+'">'+
-      '<div class="qaItem"><button class="qaBtn" data-tkhmer="1" id="teamKhmerGo" aria-label="'+esc(t('Learn Khmer'))+'"><span class="qaIc">🇰🇭</span><span class="qaLabel">'+esc(t('Khmer'))+'</span></button></div>'+
-      (teamSocials_().length ? '<div class="qaItem"><button class="qaBtn" data-tgo="tres" id="teamSocGo" aria-label="'+esc(t('Stay connected'))+'"><span class="qaIc">'+TEAM_SVG.soc+'</span><span class="qaLabel">'+esc(t('Socials'))+'</span></button></div>' : '')+
-      '<div class="qaItem"><button class="qaBtn" data-tgo="tres" aria-label="'+esc(t('Resources'))+'"><span class="qaIc">'+TEAM_SVG.tres+'</span><span class="qaLabel">'+esc(t('Resources'))+'</span></button></div>'+
-      (vs.length ? '<div class="qaItem"><button class="qaBtn" id="teamIcsGo" aria-label="'+esc(t('Add the outreach to my calendar'))+'"><span class="qaIc">'+TEAM_SVG.cal+'</span><span class="qaLabel">'+esc(t('Calendar'))+'</span></button></div>' : '')+
+      (tOn_('khmer') ? '<div class="qaItem"><button class="qaBtn" data-tkhmer="1" id="teamKhmerGo" aria-label="'+esc(t('Learn Khmer'))+'"><span class="qaIc">🇰🇭</span><span class="qaLabel">'+esc(t('Khmer'))+'</span></button></div>' : '')+
+      (tOn_('socials') && tOn_('resources') && teamSocials_().length ? '<div class="qaItem"><button class="qaBtn" data-tgo="tres" id="teamSocGo" aria-label="'+esc(t('Stay connected'))+'"><span class="qaIc">'+TEAM_SVG.soc+'</span><span class="qaLabel">'+esc(t('Socials'))+'</span></button></div>' : '')+
+      (tOn_('resources') ? '<div class="qaItem"><button class="qaBtn" data-tgo="tres" aria-label="'+esc(t('Resources'))+'"><span class="qaIc">'+TEAM_SVG.tres+'</span><span class="qaLabel">'+esc(t('Resources'))+'</span></button></div>' : '')+
+      (tOn_('outreach') && vs.length ? '<div class="qaItem"><button class="qaBtn" id="teamIcsGo" aria-label="'+esc(t('Add the outreach to my calendar'))+'"><span class="qaIc">'+TEAM_SVG.cal+'</span><span class="qaLabel">'+esc(t('Calendar'))+'</span></button></div>' : '')+
     '</div></div>';
   /* coming up: the next things on the schedule, from today */
   var next=vs.filter(function(v){ return v.date>today || (v.date===today && (v.to||'99')>nowHm_()); }).slice(0, 5);
-  h+='<h3 id="teamNextHead">'+gptIc_('calendar')+' '+esc(t('Coming up'))+'</h3><div class="card calHome" id="teamNext">'+(next.length ? next.map(function(v){
+  if(tOn_('outreach')) h+='<h3 id="teamNextHead">'+gptIc_('calendar')+' '+esc(t('Coming up'))+'</h3><div class="card calHome" id="teamNext">'+(next.length ? next.map(function(v){
     return '<div class="teamNextRow'+(v.base?' base':'')+'"><span class="teamNextWhen">'+esc(v.date===today ? t('Today') : fmtDateNice_(v.date))+'<br><b>'+esc(v.from||'')+'</b></span>'+
       '<span><b>'+esc((v.base && v.icon ? v.icon+' ' : '')+t(v.ministry||''))+'</b>'+(v.location ? '<span class="sub teamNextWhere">📍 '+esc(v.location)+'</span>' : '')+'</span></div>'; }).join('')
     : '<p class="sub" style="margin:0">'+esc(t('Your outreach schedule will be here once it’s made.'))+'</p>')+
     (vs.length ? '<button class="btn ghost" data-tgo="tout" style="margin:8px 0 0">'+esc(t('See the whole schedule'))+' ›</button>' : '')+'</div>';
-  if(T.arrived && open.length>inN) h+='<button class="card teamGo" data-tgo="tnums" id="teamNumsDue"><b>📊 '+esc(gpT('{n} weeks to fill in',{n:open.length-inN}))+'</b><span>'+esc(t('Tap to enter your team’s numbers.'))+'</span></button>';
+  if(tOn_('numbers') && T.arrived && open.length>inN) h+='<button class="card teamGo" data-tgo="tnums" id="teamNumsDue"><b>📊 '+esc(gpT('{n} weeks to fill in',{n:open.length-inN}))+'</b><span>'+esc(t('Tap to enter your team’s numbers.'))+'</span></button>';
   h+='<h3>'+esc(t('Our team'))+' <small>· '+(T.people||[]).length+'</small></h3><div class="card" id="teamPeople">'+(T.people||[]).map(function(p){
     var ini=String(p.name||'?').trim().split(/\s+/).map(function(x){ return x[0]; }).slice(0,2).join('').toUpperCase();
     return '<div class="row teamPerson"><span class="teamAv" aria-hidden="true">'+esc(ini)+'</span><span class="teamPName">'+(p.role==='leader'?'👑 ':'')+esc(p.name)+(p.key===T.me?' <small>('+esc(t('you'))+')</small>':'')+'</span><span class="sub" style="margin:0">'+esc(p.role==='leader' ? t('Leader') : p.role==='co' ? t('Co-leader') : t('Member'))+'</span></div>'; }).join('')+'</div>';
@@ -398,7 +408,28 @@ var UV_ROLES=[
 function uviewHtml_(){
   return '<h2>👁 '+esc(t('User view'))+'</h2><p class="sub">'+esc(t('See the app as each kind of person sees it. It opens on a made-up campus — made-up people and numbers — so nobody’s private things are opened, and nothing you change is kept.'))+'</p>'+
     '<div class="suChoices" id="uvList">'+UV_ROLES.map(function(r){
-      return '<button class="suChoice" data-uv="'+r.id+'"'+(r.id==='admin'?' disabled':'')+'><b>'+r.icon+' '+esc(t(r.label))+'</b><span>'+esc(t(r.sub))+'</span></button>'; }).join('')+'</div>';
+      return '<button class="suChoice" data-uv="'+r.id+'"'+(r.id==='admin'?' disabled':'')+'><b>'+r.icon+' '+esc(t(r.label))+'</b><span>'+esc(t(r.sub))+'</span></button>'; }).join('')+'</div>'+
+    uvAccessHtml_();
+}
+/* What they can see (Dec 2026, Andrew: "in the admin setting under view, can manually check off what they are able to view and
+   access so that we can just do it ourselves"): each part of the team app and of the student app, on or off for everyone of
+   that kind. Saved at once (adminViewAccess); the server refuses what is off. */
+var UV_ACCESS=[
+  { kind:'team', icon:'🧭', title:'Short-term teams', items:[['outreach','Outreach schedule'],['numbers','Our numbers'],['sched','Chores & meals'],['resources','Resources'],['socials','Stay connected (our socials)'],['khmer','Learn Khmer'],['bible','Bible — the verse of the day and reading plans']] },
+  { kind:'student', icon:'🎓', title:'Students', items:[['sched','Schedules'],['library','Library'],['goals','Weekly goals'],['habits','Habits'],['mentor','Their mentor'],['aboutme','About me (personality and strengths)']] }];
+function uvAccessHtml_(){
+  var A=S.uvAcc;
+  var h='<h3 style="margin-top:22px">✅ '+esc(t('What they can see'))+'</h3><p class="sub">'+esc(t('Tick what short-term teams and students can open in their app. It changes for everyone of that kind at once. Staff see what their ministry and role allow.'))+'</p>';
+  if(!A) return h+'<div class="card" id="uvAccess"><p class="sub" style="margin:0">'+esc(S.uvAccErr ? t('Could not load') : t('Loading…'))+'</p></div>';
+  return h+'<div id="uvAccess">'+UV_ACCESS.map(function(g){ var off=(A.access[g.kind]||{}).off||[];
+    return '<div class="card uvAccCard" data-uvacckind="'+g.kind+'"><b>'+g.icon+' '+esc(t(g.title))+'</b>'+g.items.map(function(x){
+      return '<label class="uvAcc"><input type="checkbox" data-uvacc="'+g.kind+'|'+x[0]+'"'+(off.indexOf(x[0])===-1?' checked':'')+'> <span>'+esc(t(x[1]))+'</span></label>'; }).join('')+'</div>'; }).join('')+'</div>';
+}
+function uvAccessLoad_(){
+  if(S.uvAcc || S.uvAccBusy || !S.auth || !S.auth.user) return;
+  S.uvAccBusy=true;
+  run('adminViewAccess',[S.auth.user,S.auth.pin],function(d){ S.uvAccBusy=false; if(d && d.ok){ S.uvAcc=d; S.uvAccErr=false; } else S.uvAccErr=true; render(); },
+    function(){ S.uvAccBusy=false; S.uvAccErr=true; render(); });
 }
 function uviewGo_(id){
   var r=UV_ROLES.filter(function(x){ return x.id===id; })[0]; if(!r || id==='admin') return;
@@ -411,6 +442,13 @@ function uviewGo_(id){
 function uviewBack_(){ try { sessionStorage.setItem('gp-uv-back', '1'); } catch(e){} location.reload(); }
 function bindUview_(){
   document.querySelectorAll('[data-uv]').forEach(function(b){ b.onclick=function(){ gpTap(); uviewGo_(b.getAttribute('data-uv')); }; });
+  if(document.getElementById('uvList')) uvAccessLoad_();
+  document.querySelectorAll('[data-uvacc]').forEach(function(cb){ cb.onchange=function(){
+    var kind=cb.getAttribute('data-uvacc').split('|')[0], off=[];
+    document.querySelectorAll('[data-uvacc^="'+kind+'|"]').forEach(function(x){ if(!x.checked) off.push(x.getAttribute('data-uvacc').split('|')[1]); });
+    run('adminViewAccess',[S.auth.user,S.auth.pin,kind,off],function(d){ if(d && d.ok){ S.uvAcc=d; showMsg(t('Saved')); } else { showMsg(t('Could not save')); render(); } },
+      function(){ showMsg(t('Could not save')); render(); });
+  }; });
 }
 /* a made-up team, in the team's own view, read only */
 function teamAppPreview_(){
@@ -425,6 +463,7 @@ function teamAppPreview_(){
     trip:{ id:'preview', from:from, to:to, metrics:{ 'People Served':40 }, reached:{}, weeks:{ '1':{ metrics:{ 'People Served':40 }, reached:{ male:12, female:15 } } } }, byName:{},
     weeks:wk, metricOverrides:(S.base && S.base.metricOverrides)||[],
     outreach:{ visits:[{ date:d(0), from:'09:00', to:'11:00', ministry:'YDC', location:t('Old Base'), note:'' }, { date:d(1), from:'14:00', to:'16:00', ministry:'Ponlork School', location:'', note:'' }] },
-    schedules:{ ok:true, here:false }, resources:[{ id:'r_police', kind:'phone', title:'Police', note:'Emergency — Cambodia', value:'117' }, { id:'r_grab', kind:'app', title:'Grab', note:'', value:'https://www.grab.com/kh/download/' }] });
+    schedules:{ ok:true, here:false }, resources:[{ id:'r_police', kind:'phone', title:'Police', note:'Emergency — Cambodia', value:'117' }, { id:'r_grab', kind:'app', title:'Grab', note:'', value:'https://www.grab.com/kh/download/' }],
+    access:{ off:(S.uvAcc && S.uvAcc.access && S.uvAcc.access.team && S.uvAcc.access.team.off)||[] } });
   S.view='week'; render(); window.scrollTo(0,0);
 }

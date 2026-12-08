@@ -34,7 +34,7 @@ const mk = o => Object.assign({ active: true, campus: 'siemreap', dept: 'Communi
 const day = (n) => new Date(Date.now() + 7 * 3600e3 + n * 864e5).toISOString().slice(0, 10);
 const TODAY = day(0);
 mem.staff = [
-  mk({ id: 'ad', name: 'Uriah Admin', username: 'uriah', email: 'u@e.com', dept: 'Campus Leadership', ministry: 'Campus Director', isAdmin: true }),
+  mk({ id: 'ad', name: 'Uriah Admin', username: 'uriah', email: 'u@e.com', dept: 'Campus Leadership', ministry: 'Campus Director', isAdmin: true, google: { sub: 'g-ad' } }),
   mk({ id: 'ot', name: 'Ola Outreach', username: 'ola', email: 'ola@e.com', ministry: 'Outreach Teams', google: { sub: 'g-ola' } }),
   mk({ id: 'cf', name: 'Cora Cafe', username: 'cora', email: 'cora@e.com' }),
   mk({ id: 'app_leader', name: 'Leader Lee', username: 'leader@e.com', email: 'leader@e.com', kind: 'applicant', applicant: { type: 'team', candidateId: 'c_team' } }),
@@ -134,6 +134,27 @@ mem.candidates[0].stage = 'arrived';
 const ml = await call('teamCall', [MIA.user, MIA.pin, 'getDuty', ['kitchen', 'nope']]);
 ok('schedules: only a real week', ml.err === 'bad_week');
 
+/* ---------- 4a. the Bible, and what an admin switches off (Dec 2026, Andrew) ---------- */
+let vt = await call('teamCall', [MIA.user, MIA.pin, 'getVerseOfDay', []]);
+ok('the verse of the day in the team’s app — the words, and no staff wall', vt.ok && vt.ref && vt.text && vt.noWall && vt.comments.length === 0 && vt.reacts.length === 0);
+ok('… the boot carries it too', boot.votd && boot.votd.ref === vt.ref && Array.isArray(boot.access.off) && boot.access.off.length === 0);
+r = await call('teamCall', [MIA.user, MIA.pin, 'bibleSave', ['start', { plan: 'prayer', start: TODAY }]]);
+ok('she starts a reading plan, kept by her own account', r.ok && r.me.plans.prayer && mem.bibleRead.people[mia().id].plans.prayer.start === TODAY);
+ok('… getBible reads it back', (await call('teamCall', [MIA.user, MIA.pin, 'getBible', []])).me.plans.prayer.start === TODAY);
+ok('… a made-up object as the username is no way in (only the door vouches)', (await call('getBible', [{ s: { id: 'ad' } }, ''])).ok === false);
+ok('the staff door still refuses her Bible', (await call('getBible', [MIA.user, MIA.pin])).ok === false);
+ok('only an admin sets what teams and students see', (await call('adminViewAccess', ['ola', '1234', 'team', ['bible']])).ok === false && (await call('adminViewAccess', [MIA.user, MIA.pin, 'team', ['bible']])).ok === false);
+r = await call('adminViewAccess', ['uriah', '1234']);
+ok('an admin reads it: everything on to start, and each kind’s list of parts', r.ok && r.access.team.off.length === 0 && r.access.student.off.length === 0 && r.features.team.includes('bible') && r.features.student.includes('habits'));
+r = await call('adminViewAccess', ['uriah', '1234', 'team', ['bible', 'numbers', 'numbers', 'nonsense']]);
+ok('turning off Bible and Numbers for teams — unknown parts dropped, no repeats', r.ok && r.access.team.off.join() === 'bible,numbers' && mem.viewAccess.team.byName === 'Uriah Admin');
+ok('… a kind that isn’t one is refused', (await call('adminViewAccess', ['uriah', '1234', 'staff', []])).err === 'bad_kind');
+const boot2 = await call('teamCall', [MIA.user, MIA.pin, 'getMyBoot', []]);
+ok('her boot says what is off, and carries no verse', boot2.ok && boot2.access.off.join() === 'bible,numbers' && !boot2.votd && !boot2.bible);
+ok('… the server refuses what is off (Bible, numbers), the rest still works', (await call('teamCall', [MIA.user, MIA.pin, 'getVerseOfDay', []])).err === 'off' && (await call('teamCall', [MIA.user, MIA.pin, 'bibleSave', ['stop', { plan: 'prayer' }]])).err === 'off' && (await call('teamCall', [MIA.user, MIA.pin, 'teamSaveWeek', [1, { 'People Served': 41 }, {}]])).err === 'off' && (await call('teamCall', [MIA.user, MIA.pin, 'getDuty', ['kitchen', 'nope']])).err === 'bad_week');
+await call('adminViewAccess', ['uriah', '1234', 'team', []]);
+ok('back on: her Bible is as she left it', (await call('teamCall', [MIA.user, MIA.pin, 'getBible', []])).me.plans.prayer.start === TODAY);
+
 /* ---------- 4b. a school as a group (Dec 2026, Andrew: "the same for the DTS and other training schools") ---------- */
 mem['dtsDb:siemreap'] = { schools: [{ id: 'sc27', year: 2027, name: 'Jan', from: '2027-01-11', to: '2027-06-18' }] };
 const stu = (o) => Object.assign({ type: 'student', school: 'dts', campus: 'siemreap', portal: { submittedAt: day(-30) }, log: [] }, o);
@@ -201,12 +222,17 @@ await page.click('#tjGoogle');
 await page.waitForSelector('#teamHero', { timeout: 15000 }); await page.waitForTimeout(400); if (process.env.TA_SHOTS) await page.screenshot({ path: process.env.TA_SHOTS + '/home.png', fullPage: true });
 ok('Max picks his name, Continue with Google — the team’s own view opens', /Hi Max!/.test(await txt(page, '#teamHero')) && /Grace Church/.test(await txt(page, '#teamHero')));
 ok('… its own five tabs, drawn like the staff app’s (line icons), its own ☰, and no bell or search', (await page.$$eval('#bottomNav [data-tab]', bs => bs.map(b => b.getAttribute('data-tab')).join())) === 'week,tout,tnums,sched,tres' && (await page.$$('#bottomNav [data-tab] svg')).length === 5 && !!(await page.$('#menuBtn')) && !(await page.$('#bellBtn')) && !(await page.$('#findBtn')));
-ok('Home is My Home’s dark card: the widgets (the stay, outreach, numbers, chores) and quick apps', (await page.$$('#teamHero #teamWidgets .heroW')).length === 4 && !!(await page.$('#teamHero .qaBar #teamKhmerGo')) && await page.$eval('#teamHero', e => e.classList.contains('myHero')));
+ok('Home is My Home’s dark card: the widgets (the stay, outreach, numbers, chores, Bible) and quick apps', (await page.$$('#teamHero #teamWidgets .heroW')).length === 5 && !!(await page.$('#teamHero .qaBar #teamKhmerGo')) && await page.$eval('#teamHero', e => e.classList.contains('myHero')));
 ok('… then what’s coming up, and the team with their initials', !!(await page.$('#teamNext')) && (await page.$$('#teamPeople .teamAv')).length === 4);
 await page.click('#menuBtn'); await page.waitForSelector('.drawer');
-ok('☰ has Learn Khmer, Stay connected, Resources and Log out — nothing of the base', (await page.$$eval('.drawer [data-menu-item]', bs => bs.map(b => b.getAttribute('data-menu-item')).join())).replace(',tcal', '') === 'tkhmer,tsoc,tres,teamout', await page.$$eval('.drawer [data-menu-item]', bs => bs.map(b => b.getAttribute('data-menu-item')).join()));
+ok('☰ has the Bible, Learn Khmer, Stay connected, Resources and Log out — nothing of the base', (await page.$$eval('.drawer [data-menu-item]', bs => bs.map(b => b.getAttribute('data-menu-item')).join())).replace(',tcal', '') === 'tbible,tkhmer,tsoc,tres,teamout', await page.$$eval('.drawer [data-menu-item]', bs => bs.map(b => b.getAttribute('data-menu-item')).join()));
 await page.click('#menuCloseBtn'); await page.waitForTimeout(200);
 ok('… the team listed, him marked', /Max Member \(you\)/.test(await txt(page, '#teamPeople')));
+ok('the verse of the day sits on top of Home', !!(await page.$('#votdStrip')));
+await page.click('#teamBibleW'); await page.waitForSelector('#bibBack', { timeout: 8000 }); await page.waitForTimeout(400);
+ok('the Bible widget opens the Bible — reading plans, inside the team view', await page.evaluate(() => S.view === 'bible') && /Bible/.test(await txt(page, '#main')) && !errors.some(e => /team|bible/i.test(e)), errors.join(' | '));
+await page.click('#bibBack'); await page.waitForTimeout(300);
+ok('… ← Home brings him back', await page.evaluate(() => S.view === 'week') && !!(await page.$('#teamHero')));
 await page.click('#bottomNav [data-tab="tout"]'); await page.waitForTimeout(300);
 ok('Outreach: today’s visit (Worship shows as GP Music), the place and the note', /GP Music/.test(await txt(page, '#main')) && /Old Base/.test(await txt(page, '#main')) && /Bring guitars/.test(await txt(page, '#main')));
 await page.click('#bottomNav [data-tab="tnums"]'); await page.waitForTimeout(300);
@@ -241,6 +267,16 @@ await page.click('#bottomNav [data-tab="sched"]'); await page.waitForTimeout(900
 ok('Chores & meals: this week’s, read only', /isn’t out yet|Weekly schedules/.test(await txt(page, '#main')) && !(await page.$('#schedEdit')));
 await page.reload({ waitUntil: 'load' }); await page.waitForSelector('#teamHero', { timeout: 15000 });
 ok('opened again: straight back to the team view', /Hi Max!/.test(await txt(page, '#teamHero')));
+mem.viewAccess = { team: { off: ['bible', 'numbers'] } };
+await page.reload({ waitUntil: 'load' }); await page.waitForSelector('#teamHero', { timeout: 15000 });
+ok('an admin switched off Bible and Numbers: no verse, no Bible or Numbers widget, no Numbers tab', !(await page.$('#votdStrip')) && !(await page.$('#teamBibleW')) && !(await page.$('#teamWNums')) && (await page.$$eval('#bottomNav [data-tab]', bs => bs.map(b => b.getAttribute('data-tab')).join())) === 'week,tout,sched,tres');
+await page.evaluate(() => { S.view = 'bible'; render(); });
+ok('… and the Bible can’t be opened by hand', await page.evaluate(() => S.view === 'week'));
+await page.click('#menuBtn'); await page.waitForSelector('.drawer');
+ok('… nor is it in ☰', !(await page.$('.drawer [data-menu-item="tbible"]')));
+await page.click('#menuCloseBtn'); await page.waitForTimeout(200);
+delete mem.viewAccess;
+await page.reload({ waitUntil: 'load' }); await page.waitForSelector('#teamHero', { timeout: 15000 });
 ok('nothing scrolls sideways', await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1));
 await page.evaluate(() => localStorage.setItem('gp-ask-test', '1'));
 await page.click('#menuBtn'); await page.click('#teamOut'); await page.waitForSelector('#askYes'); await page.click('#askYes'); await page.waitForTimeout(500);
@@ -260,6 +296,22 @@ ok('… on the Teams Database, opening it shows who has joined', /3 of 4 have jo
 await page.evaluate(() => localStorage.setItem('gp-ask-test', '1'));
 await page.click('[data-tappmake]'); await page.waitForSelector('#askYes'); await page.click('#askYes'); await page.waitForSelector('.tAppUrl', { timeout: 8000 });
 ok('… and makes a new link to copy or share', /teams\.html\?team=[a-f0-9]{48}$/.test(await page.$eval('.tAppUrl', e => e.value)));
+await ctx.close();
+
+/* Admin → User view → What they can see: the ticks, saved at once */
+({ ctx, page } = await open());
+await page.addInitScript(() => { localStorage.setItem('gp-staff', JSON.stringify({ user: 'uriah', pin: '1234' })); });
+await page.goto(BASE + '/teams.html', { waitUntil: 'load' }); await page.waitForSelector('nav.bottom button', { timeout: 15000 });
+await page.evaluate(() => { S.view = 'admin'; S.adminSub = 'uview'; render(); });
+await page.waitForSelector('[data-uvacc="team|bible"]', { timeout: 10000 });
+ok('Admin → User view lists what teams and students can see, everything ticked', (await page.$$('[data-uvacc^="team|"]')).length === 7 && (await page.$$('[data-uvacc^="student|"]')).length === 6 && (await page.$$eval('[data-uvacc]', bs => bs.every(b => b.checked))));
+await page.click('[data-uvacc="team|bible"]'); await page.waitForTimeout(700);
+ok('… untick the Bible for teams: saved at once, by the admin', mem.viewAccess && mem.viewAccess.team.off.join() === 'bible' && mem.viewAccess.team.byName === 'Uriah Admin');
+await page.click('[data-uvacc="student|habits"]'); await page.waitForTimeout(700);
+ok('… and Habits for students', mem.viewAccess.student.off.join() === 'habits' && mem.viewAccess.team.off.join() === 'bible');
+await page.click('[data-uvacc="team|bible"]'); await page.click('[data-uvacc="student|habits"]'); await page.waitForTimeout(900);
+ok('… ticked again: on again', mem.viewAccess.team.off.length === 0 && mem.viewAccess.student.off.length === 0);
+ok('… fits a phone', await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1));
 await ctx.close();
 
 /* the portal: the leader's card, and a team member sent to the app */

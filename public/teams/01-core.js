@@ -1033,11 +1033,13 @@ function stuStayingHtml_(L, withOthers){
   if(withOthers && L.others.length) h+='<h3>'+esc(t('Other student profiles'))+' <small>· '+L.others.length+'</small></h3><div class="card">'+L.others.map(function(p){ return row(p.name, p, (p.school||'').toUpperCase()); }).join('')+'</div>';
   return h;
 }
+/* what an admin has switched off for students (Admin → User view → What they can see) */
+function sOn_(f){ return !S.student || ((S.stuOff||[]).indexOf(f)===-1); }
 function gpStudentBoot_(stu){
   S.student=true; S.auth=stu; S.view='week';
   try { document.body.classList.add('studentMode'); } catch(e){}
   run('getMyBoot', [stu.user, stu.pin], function(d){
-    if(d && d.ok && d.student){ S.me=d.staff; S.profile=d.profile||{}; applyBoot(d); return; }
+    if(d && d.ok && d.student){ S.me=d.staff; S.profile=d.profile||{}; S.stuOff=(d.access && d.access.off)||[]; applyBoot(d); return; }
     if(d && (d.err==='auth' || d.err==='not_student' || d.err==='not_yet')){ lsDel('gp-student'); location.href='portal.html'; return; }   // not_yet: not accepted yet — the portal says so
     showMsg(t('Couldn’t load your page — pull down to try again.')); render();
   }, function(){ showMsg(t('No connection — your page will load once you’re back online.')); render(); });
@@ -1125,7 +1127,7 @@ function render(){
   if(gpTasksApp_()){ gpTaRender_(hb, nav); return; }
   if(S.teamApp){ teamAppRender_(hb, nav); return; }   // a short-term team's own view (43-teamapp.js)
   var notifN = (S.guest || S.student) ? 0 : visibleNotifItems_().length;
-  if(S.student && STUDENT_VIEWS.indexOf(S.view)===-1) S.view='week';
+  if(S.student && (STUDENT_VIEWS.indexOf(S.view)===-1 || (S.view==='sched' && !sOn_('sched')) || (S.view==='library' && !sOn_('library')))) S.view='week';
   if(S.board){ if(BOARD_VIEWS.indexOf(S.view)===-1) S.view='bdover'; }
   else if(S.guest && GUEST_VIEWS.indexOf(S.view)===-1) S.view='week';
   hb.innerHTML = ((S.guest || S.student || S.board || S.stuPreview) ? '' : gpFindBtnHtml_())+'<button class="hbtn" id="langBtn">'+(LANG==='km'?'EN':'ខ្មែរ')+'</button>'+ ((S.guest || S.student) ? '' :
@@ -1163,7 +1165,7 @@ function render(){
      takes the Library's place in the bar, and the Library moves to the ☰ menu. */
   var tabs=[['week','My Home'],['ministry','My Ministry'],['team','Team'+(reqN?' ('+reqN+')':'')],['health','Health'],['profile','Profile']];
   if(S.board) tabs=[['bdover','Overview'],['bdcamp','Campuses'],['bdfin','Finances'],['bdroom','Board room'],['report','Report']];   // YWAM GP and the Library are in ☰
-  else if(S.student) tabs=[['week','My Home'],['sched','Schedules'],['library','Library']];
+  else if(S.student) tabs=[['week','My Home']].concat(sOn_('sched') ? [['sched','Schedules']] : [], sOn_('library') ? [['library','Library']] : []);
   else if(S.guest) tabs=[['week','Look around'],['base','Base'],['team','Team'],['health','Health'],['library','Library']];
   nav.classList.remove('hidden');
   nav.innerHTML = tabs.map(function(tab){
@@ -1504,9 +1506,9 @@ function renderMenu(){
     { title:'', items:[it('tasks', t('Tasks')), it('calendar', t('Calendar'))] },
     { title:t('YWAM GP'), items:[it('openapp', t('Open the YWAM GP app')), it('applogout', t('Log out'))] }
   ] : S.stuPreview ? [
-    { title:'', items:[it('library', t('Library')), it('stuexit', t('Back to HR'))] }
+    { title:'', items:(sOn_('library') ? [it('library', t('Library'))] : []).concat([it('stuexit', t('Back to HR'))]) }
   ] : S.student ? [
-    { title:'', items:[it('library', t('Library')), it('stuportal', t('My application (portal)')), it('boardlogout', t('Log out'))] }
+    { title:'', items:(sOn_('library') ? [it('library', t('Library'))] : []).concat([it('stuportal', t('My application (portal)')), it('boardlogout', t('Log out'))]) }
   ] : S.board ? [
     { title:'', items:[it('bdhub', t('Overview')), it('ywamgp', t('YWAM GP')), it('base', t('Base')), it('qreport', t('Quarterly report')), it('p360', t('360 reviews')), it('library', t('Library')), it('boardlogout', t('Log out'))] }
   ] : S.guest ? [

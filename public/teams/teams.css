@@ -5553,3 +5553,7 @@ html.iosApp header { background:linear-gradient(var(--chromeBand), var(--chromeB
 .teamPerson { justify-content:flex-start; }
 .teamPerson .teamPName { flex:1 1 auto; min-width:0; }
 .teamAv { flex:0 0 auto; width:34px; height:34px; border-radius:50%; background:var(--accentSoft, var(--surface2)); color:var(--accent); display:flex; align-items:center; justify-content:center; font-size:13px; font-weight:800; }
+/* Admin → User view → What they can see (Dec 2026) */
+.uvAccCard > b { display:block; margin:0 0 6px; }
+.uvAcc { display:flex; align-items:center; gap:10px; padding:9px 0; border-top:1px solid var(--line); font-size:14.5px; cursor:pointer; }
+.uvAcc input { width:20px; height:20px; flex:0 0 auto; margin:0; accent-color:var(--accent); }

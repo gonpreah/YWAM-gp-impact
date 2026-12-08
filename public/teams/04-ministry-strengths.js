@@ -1255,11 +1255,12 @@ function studentHomeHtml_(){
   var h='<div class="hero stuHero" id="stuHero"><div class="heroLabel">'+esc(t('STUDENT'))+(S.me && S.me.school ? ' · '+esc(String(S.me.school).toUpperCase()) : '')+' · '+esc(t('WEEK'))+' '+thisWeek()+'</div>'+
     '<div class="stuHello">'+esc(gpT('Hi {name}!',{name:first}))+'</div>'+
     '<p class="sub" style="margin:4px 0 0">'+esc(t('Your week at YWAM GP: your chores, goals and habits, your mentor, and more.'))+'</p>'+
-    (typeof dutyHtml==='function' ? schedHomeHtml_() : '')+'</div>';
-  h+=goalsCardHtml(goalsViewWeek());
-  h+=habitsCardHtml();
-  h+=studentMentorCardHtml_();
-  h+=aboutMeHtml_();
+    (typeof dutyHtml==='function' && sOn_('sched') ? schedHomeHtml_() : '')+'</div>';
+  /* each part only while an admin hasn't switched it off (Admin → User view → What they can see) */
+  if(sOn_('goals')) h+=goalsCardHtml(goalsViewWeek());
+  if(sOn_('habits')) h+=habitsCardHtml();
+  if(sOn_('mentor')) h+=studentMentorCardHtml_();
+  if(sOn_('aboutme')) h+=aboutMeHtml_();
   return h;
 }
 /* A student's mentor: chosen from Leadership Development (the only staff a

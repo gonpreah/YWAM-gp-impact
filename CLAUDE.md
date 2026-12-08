@@ -1076,7 +1076,32 @@ Hospitality's booking follows it as before.
   Khmer `#teamKhmerGo`, Socials `#teamSocGo`, Resources, Calendar `#teamIcsGo`); then **Coming up** (`#teamNext`: the next five
   things on their schedule, the week at the base included), a card when weeks of numbers wait (`#teamNumsDue`), and the team
   with their initials (`#teamPeople`, `.teamAv`). Nothing new is fetched.
+- **The Bible in the team's app** (Dec 2026, Andrew: "would be good to add in the bible feature in the team view"): Home opens
+  with the verse of the day (`votdStripHtml_`; its pop-up has no reactions or wall — `votdTeamOut_` sends `noWall`, the
+  encouragements are staff's), a Bible widget (`#teamBibleW`) and ☰ → Bible (`tbible`) open the reading plans
+  (`S.view='bible'`, in `TEAM_VIEWS`; ← Home). `getVerseOfDay`, `getBible`, `bibleSave`, `bibleText` are in `TEAM_APP_FNS` /
+  `TEAM_FNS_C`; teamCall hands the Bible handlers the member it signed in through `BIBLE_VOUCHED` (a WeakSet: nothing from a
+  request can be one), so their plans are kept by their own account id and the staff handlers still refuse them. The boot
+  carries `votd` and `bible`. No Bible reading habit there (`bibHabit_` stands down).
 - tests/test-team-app.mjs (server and pages), test-portal-page.mjs, test-outreach-ui.mjs. Khmer §193, §197, §198, §202. sw.js SHELL v51.
+
+## Admin → User view → What they can see (Dec 2026, Andrew)
+"In the admin setting under view, can manually check off what they are able to view and access so that we can just do it
+ourselves instead of asking you every time."
+- Under the User view list (`uviewHtml_` → `uvAccessHtml_`, `#uvAccess`, `UV_ACCESS` in 43-teamapp.js): two cards of ticks
+  (`[data-uvacc="kind|feature"]`), **Short-term teams** — Outreach schedule, Our numbers, Chores & meals, Resources, Stay
+  connected, Learn Khmer, Bible — and **Students** — Schedules, Library, Weekly goals, Habits, Their mentor, About me. Each tick
+  saves at once for everyone of that kind (`adminViewAccess(user, pin, kind, off)`, admins only; with no kind it only reads).
+  Staff aren't here: what staff see follows their ministry, role and each part's own rules.
+- **Kept as what is OFF** (blob `viewAccess` = {team: {off, at, by, byName}, student: {…}}, `VIEW_FEATURES` in api.js), so a
+  part added later starts on; unknown names are dropped (`bad_kind` for a kind that isn't one).
+- **The server refuses what is off**: `teamCall` (`TEAM_FN_FEATURE`: getDuty → sched, teamSaveWeek → numbers, the four Bible
+  calls → bible) and `studentCall` (`STU_FN_FEATURE`) answer `{ok:false, err:'off'}`. Both boots carry `access: {off}` — the
+  team's as `S.tappOff` (`tOn_(f)`: tabs, widgets, quick apps, ☰, the view guard, the verse), the student's as `S.stuOff`
+  (`sOn_(f)`: the Schedules and Library tabs, ☰'s Library, My Home's goals, habits, mentor and About me). The team preview
+  (`teamAppPreview_`) follows the ticks.
+- tests/test-team-app.mjs (the door, the ticks on the admin page, a team view with parts off), test-students.mjs,
+  test-student-app-ui.mjs. Khmer §203.
 
 ## A school as a group, with one link into the app (Dec 2026, Andrew)
 "What we do for teams portal and the impact app, I want to do the same for the DTS and other training schools … for each school
