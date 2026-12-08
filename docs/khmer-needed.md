@@ -9065,7 +9065,23 @@ Shown in an empty field with ▾, where a person is picked (who owns a card, who
 
 - Choose someone → ជ្រើសរើសនរណាម្នាក់
 
-## 210. The invite QR (teams/44-invite.js, public/go.html, Dec 2026)
+## 210. The portal: team accounts, and everyone onto Google (portal.html, Dec 2026)
+
+Portal ☰ → Accounts (portal admins): finding a team's people and setting a password for someone who can't use Google. Then the step every applicant signed in with a password or PIN sees first: connect a Google account. "Continue with Google" is the button's own words — keep them the same as the button.
+
+- Search name, team, username, email, phone → ស្វែងរកឈ្មោះ ក្រុម ឈ្មោះអ្នកប្រើ អ៊ីមែល ទូរស័ព្ទ
+- {role} of {team} → {role} នៃ {team}
+- Open their team’s application → បើកពាក្យស្នើសុំរបស់ក្រុមពួកគេ
+- Set a password (leave empty to keep signing in with Google only) → កំណត់ពាក្យសម្ងាត់ (ទុកទទេ ដើម្បីបន្តចូលដោយ Google តែប៉ុណ្ណោះ)
+- For someone who can’t get into their Google account: with a password they sign in with this email and the password instead. Give it to them yourself. → សម្រាប់អ្នកដែលមិនអាចចូលគណនី Google របស់ខ្លួនបាន៖ ពេលមានពាក្យសម្ងាត់ ពួកគេចូលដោយអ៊ីមែលនេះ និងពាក្យសម្ងាត់ជំនួសវិញ។ សូមប្រគល់វាឲ្យពួកគេដោយផ្ទាល់។
+- Hi {name}! We’re moving everyone to Google sign-in: one tap, nothing to remember, and no one else can get into your account. Connect the Google account you use, and from then on tap Continue with Google. → សួស្តី {name}! យើងកំពុងប្តូរអ្នកទាំងអស់គ្នាឲ្យចូលដោយ Google៖ ចុចតែម្តង មិនចាំបាច់ចាំអ្វីទេ ហើយគ្មាននរណាម្នាក់ផ្សេងអាចចូលគណនីរបស់អ្នកបានទេ។ សូមភ្ជាប់គណនី Google ដែលអ្នកប្រើ ហើយចាប់ពីពេលនោះ សូមចុច បន្តជាមួយ Google។
+- Google didn’t open or didn’t work. Allow pop-ups for this site and try again, or open the portal in Safari or Chrome. You can also carry on with your password for today. → Google មិនបានបើក ឬមិនដំណើរការ។ សូមអនុញ្ញាតផ្ទាំងលោតឡើង (pop-up) សម្រាប់គេហទំព័រនេះ ហើយសាកម្តងទៀត ឬបើកវិបផតថលក្នុង Safari ឬ Chrome។ អ្នកក៏អាចបន្តប្រើពាក្យសម្ងាត់របស់អ្នកសម្រាប់ថ្ងៃនេះដែរ។
+- Continue for now → បន្តសិន
+- Your password still works as well, until you no longer need it. → ពាក្យសម្ងាត់របស់អ្នកនៅតែប្រើបានដែរ រហូតដល់អ្នកលែងត្រូវការវា។
+- Done — from now on tap Continue with Google to sign in. → រួចរាល់ — ចាប់ពីពេលនេះ សូមចុច បន្តជាមួយ Google ដើម្បីចូល។
+- That Google account belongs to another account here — choose the Google account that is yours. → គណនី Google នោះជារបស់គណនីមួយផ្សេងទៀតនៅទីនេះ — សូមជ្រើសរើសគណនី Google ដែលជារបស់អ្នក។
+
+## 211. The invite QR (teams/44-invite.js, public/go.html, Dec 2026)
 
 Each staff member's and each team's own QR code, shown to people met while sharing the gospel; the page it opens (Community Night, the map, the JESUS film in Khmer, our socials) and its editor in Admin / Evangelism's tools. "QR អញ្ជើញ" is the short name in ☰ and on My Home's quick apps — keep it short.
 
@@ -9113,6 +9129,21 @@ Each staff member's and each team's own QR code, shown to people met while shari
 - 🔗 Other → 🔗 ផ្សេងៗ
 
 ## 211. Our strengths in the team app (teams/43-teamapp.js, Dec 2026)
+
+A short-term team's page of the four tests (personality, strengths, the fivefold gifts, energy at work) and the team's results together. "Our strengths" is also the ☰ item.
+
+- Our strengths → ចំណុចខ្លាំងរបស់យើង
+- Four short tests, each of you on your own phone — then see how God made your team, and how to work well together. → តេស្តខ្លីៗបួន ម្នាក់ៗធ្វើលើទូរស័ព្ទរបស់ខ្លួន — បន្ទាប់មកមើលថាព្រះបានបង្កើតក្រុមរបស់អ្នកយ៉ាងដូចម្តេច និងរបៀបធ្វើការជាមួយគ្នាឲ្យបានល្អ។
+- Nobody on your team has taken a test yet — be the first! → មិនទាន់មាននរណាម្នាក់ក្នុងក្រុមរបស់អ្នកធ្វើតេស្តនៅឡើយទេ — សូមធ្វើជាអ្នកទីមួយ!
+- {n} of {total} on your team have shared a result → {n} ក្នុងចំណោម {total} នាក់ក្នុងក្រុមរបស់អ្នក បានចែករំលែកលទ្ធផល
+- Together → រួមគ្នា
+- These tests are YWAM GP’s own. They are not the official MBTI®, APEST or Working Genius® assessments. → តេស្តទាំងនេះជារបស់ YWAM GP ផ្ទាល់។ ពួកវាមិនមែនជាការវាយតម្លៃផ្លូវការរបស់ MBTI®, APEST ឬ Working Genius® ទេ។
+- Our strengths — the personality, strengths, gifts and energy tests → ចំណុចខ្លាំងរបស់យើង — តេស្តបុគ្គលិកលក្ខណៈ ចំណុចខ្លាំង អំណោយទាន និងថាមពល
+- Their strengths → ចំណុចខ្លាំងរបស់ពួកគេ
+- {n} of {total} on the team have shared a result → {n} ក្នុងចំណោម {total} នាក់ក្នុងក្រុម បានចែករំលែកលទ្ធផល
+- Nobody on this team has shared a test result yet. → មិនទាន់មាននរណាម្នាក់ក្នុងក្រុមនេះចែករំលែកលទ្ធផលតេស្តនៅឡើយទេ។
+
+## 212. Our strengths in the team app (teams/43-teamapp.js, Dec 2026)
 
 A short-term team's page of the four tests (personality, strengths, the fivefold gifts, energy at work) and the team's results together. "Our strengths" is also the ☰ item.
 
