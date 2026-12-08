@@ -155,7 +155,7 @@ mem.goals.push({ staffId: 'me', week: WK - 1, year: YR, items: [{ text: 'Visit t
   ok('… Goals & Tasks opens the page, and ← My Home comes back', await page.evaluate(() => S.view === 'goals') && !!(await page.$('[data-smartcat]')) && !!(await page.$('#goalsBack')));
   await page.click('#goalsBack'); await page.waitForTimeout(300);
   await page.click('#menuBtn'); await page.waitForTimeout(300);
-  await page.click('[data-menu-item="aboutme"]'); await page.waitForTimeout(300);
+  await page.$eval('[data-menu-item="aboutme"]', (b) => b.click()); await page.waitForTimeout(300);
   ok('… About me opens a page with personality and strengths side by side', await page.evaluate(() => S.view === 'aboutme') && !!(await page.$('.homeTiles #pSeeMine')) && !!(await page.$('.homeTiles #gsStart')));
   await page.click('#aboutBack'); await page.waitForTimeout(300);
   ok('… and ← My Home comes back', await page.evaluate(() => S.view === 'week'));
@@ -172,13 +172,13 @@ mem.goals.push({ staffId: 'me', week: WK - 1, year: YR, items: [{ text: 'Visit t
   ok('the bottom bar: My Home, My Ministry, Team, Health, Profile — the Library is in the menu now', (await page.$$eval('nav.bottom [data-tab]', bs => bs.map(b => b.dataset.tab).join())) === 'week,ministry,team,health,profile');
   await page.click('#menuBtn'); await page.waitForTimeout(300);
   ok('the menu has Leave Request and the Library — Profile and My contract are not in it', !!(await page.$('[data-menu-item="leave"]')) && !!(await page.$('[data-menu-item="library"]')) && !(await page.$('[data-menu-item="profile"]')) && !(await page.$('[data-menu-item="mycontract"]')));
-  await page.click('[data-menu-item="library"]'); await page.waitForTimeout(500);
+  await page.$eval('[data-menu-item="library"]', (b) => b.click()); await page.waitForTimeout(500);
   ok('Library in the menu opens the Library', await page.evaluate(() => S.view === 'library' && !S.menuOpen));
   await page.click('nav.bottom [data-tab="profile"]'); await page.waitForTimeout(400);
   ok('Profile in the bottom bar opens Profile & settings, with My contract in it', await page.evaluate(() => S.view === 'profile') && /Profile & settings/.test(await page.$eval('#main h2', e => e.textContent)) && !!(await page.$('#profMyContract')));
   await page.click('nav.bottom button[data-tab="week"]'); await page.waitForTimeout(300);
   await page.click('#menuBtn'); await page.waitForTimeout(300);
-  await page.click('[data-menu-item="leave"]'); await page.waitForTimeout(400);
+  await page.$eval('[data-menu-item="leave"]', (b) => b.click()); await page.waitForTimeout(400);
   ok('Leave Request in the menu opens the leave page', await page.evaluate(() => S.view === 'leave' && !S.menuOpen));
   await page.click('nav.bottom button[data-tab="week"]'); await page.waitForTimeout(300);
   await page.click('nav.bottom [data-tab="ministry"]'); await page.waitForTimeout(400);

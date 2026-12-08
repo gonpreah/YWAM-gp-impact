@@ -1011,6 +1011,11 @@ show up here too), men/women reached, notes.
   team's …" and keeps `portal.quick` {at, by, byName, side, was, now} (sent as `application.quick`); then `syncTeamTrip_` moves the
   Teams Database and SR Hospitality's booking. **The other end**: `saveTeamTrip` on a linked team writes its new dates and counts back
   into the application (`teamTripBack_`), so a later change by the team can't put the old dates back.
+- **The portal counts the leaders too** (Dec 2026, Andrew: "doesn't include the team leaders into the total people"): `teamHeadcount_`
+  (portal.html; the server's `teamPeople_` rule — the leader, each co-leader, each member listed, once each by name) and `teamSaid_` (the
+  application's own total, else its men + women). The staff record's People tab heads "Everyone on the team · 14 people, leaders included ·
+  9 listed by name so far" (`#panelHeadcount`, the tab's count the same), the team's own Your team members card says the same, its editor
+  says "You and your co-leaders are counted already" (`#membersLeadNote`), and the note for hospitality ends "People, leaders included: n".
 - tests/test-team-count.mjs, test-outreach-ui.mjs. Khmer §176.
 - **The team's numbers, week by week** (Dec 2026, Andrew: "have them input it weekly … synced and aligned to the dates they will be in
   Siem Reap"): the weeks are the team's own — week 1 is the day they arrive and the six after it, the last ends the day they leave
@@ -1517,6 +1522,15 @@ quietest bucket named), Requests, Calendar, Bookings, Rooms.
   typed before (`#schedExtrasBtn`). tests/test-duty.mjs, test-duty-page.mjs.
 
 ## The hamburger menu, by role
+**Shorter for everyone (Dec 2026, Andrew: "trying to clean up the hamburger menu more. theres too much … for admin and leadership views
+that okay, but for everyone view its a lot")** — `menuQuiet_` / `menuQuietMark_` in 01-core.js. A quiet item stays in the menu's markup
+(`hidden`, `.drawerItem[hidden]`), so 🔍 search and the quick apps' ＋ (both read the menu, `gpFindPages_`) still offer it; the drawer just
+doesn't show it: the locked quick apps (`QA_DEFAULT`: My finances, Invite QR, GP Calendar/Tasks, Library, Learn Khmer, Leave — already
+buttons on everyone's My Home), About me (Tests is **Tests & strengths** now) and Ask Technical (GP Tasks → Ask another ministry); and,
+except for admins and Campus Leadership, 360 reviews (unless one is going or someone asked you, `S.p3Glance`), Jobs & your plan (outside
+October–February, unless `jpLeadsC_()`), the Community Night rota and invites (unless in Community Night or Evangelism). A section whose
+items are all quiet loses its heading. Not for students, guests, the board or a team. A test clicking a quiet item does it through the
+DOM (`$eval(sel, b => b.click())`); test-menu lists the visible drawer and checks the quiet ones are still there.
 `renderMenu` draws sections, and leaves out a section with nothing in it:
 - everyone: **Base** (first — it left the bottom bar, Oct 2026), YWAM GP, Prayer, 360 reviews,
   **Leave Request**, **Library** (moved here from the bottom bar, Oct 2026; Profile & settings —

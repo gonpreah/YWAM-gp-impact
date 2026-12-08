@@ -160,7 +160,7 @@ await pg.goto(BASE + '/teams.html', { waitUntil: 'load' }); await pg.waitForSele
 ok('My Home’s dock has Invite for everyone', !!(await pg.$('.qaItem [data-qa="evqr"], [data-qago="evqr"], [data-qa="evqr"]')), await pg.$$eval('[data-qa],[data-qago]', b => b.map(x => x.getAttribute('data-qa') || x.getAttribute('data-qago')).join()));
 await pg.click('#menuBtn'); await pg.waitForSelector('.drawer');
 ok('… and ☰ has Invite QR', !!(await pg.$('.drawer [data-menu-item="evqr"]')));
-await pg.click('.drawer [data-menu-item="evqr"]'); await pg.waitForSelector('#evSheet svg.gpQr', { timeout: 10000 });
+await pg.$eval('.drawer [data-menu-item="evqr"]', (b) => b.click()); await pg.waitForSelector('#evSheet svg.gpQr', { timeout: 10000 });
 if (process.env.EV_SHOTS) await pg.screenshot({ path: process.env.EV_SHOTS + '/sheet.png' });
 ok('tapping it: her QR code, how many scans, share and copy, and “See what they see”', /scan of your code/.test(await txt(pg, '#evStats')) && !!(await pg.$('#evShare')) && !!(await pg.$('#evCopy')) && /look=1/.test(await pg.$eval('#evLook', a => a.href)) && (await pg.$eval('#evUrl', e => e.textContent)).indexOf('go.html?r=' + CORA) > -1);
 await pg.click('#evClose'); await pg.waitForTimeout(150);

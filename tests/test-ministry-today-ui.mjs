@@ -337,9 +337,9 @@ console.log('=== Ask Technical: a work request is a GP Task asked of Technical =
 {
   const { ctx, page } = await open('dara');
   await page.click('#menuBtn').catch(async () => { await page.evaluate(() => { S.menuOpen = true; renderMenu(); }); });
-  await page.waitForSelector('#menuRoot [data-menu-item="asktech"]');
+  await page.waitForSelector('#menuRoot [data-menu-item="asktech"]', { state: 'attached' });
   ok('☰ → Operations has Ask Technical, for any staff member', /Ask Technical/.test(await txt(page, '#menuRoot [data-menu-item="asktech"]')));
-  await page.click('#menuRoot [data-menu-item="asktech"]');
+  await page.$eval('#menuRoot [data-menu-item="asktech"]', (b) => b.click());
   await page.waitForSelector('#atSheet #atWhat');
   await page.click('#atSend'); await page.waitForTimeout(150);
   ok('nothing is sent without saying what', !calls.includes('saveGpTask') && !!(await page.$('#atWhat')));

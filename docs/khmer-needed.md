@@ -9372,3 +9372,21 @@ A short-term team's page of the four tests (personality, strengths, the fivefold
 On the team's Home, when one week's numbers are still to enter ("{n} weeks to fill in" for more).
 
 - 1 week to fill in → សល់ ១ សប្តាហ៍ត្រូវបំពេញ
+
+## 220. A shorter ☰ menu (01-core.js, Dec 2026)
+
+Tests and About me are one item in the menu now.
+
+| English | Draft Khmer |
+|---|---|
+| Tests & strengths | តេស្ត និងចំណុចខ្លាំង |
+
+## 221. A team's head count, leaders included, in the portal (portal.html, Dec 2026)
+
+| English | Draft Khmer |
+|---|---|
+| Everyone on the team | មនុស្សទាំងអស់ក្នុងក្រុម |
+| {l} leading, {m} members | អ្នកដឹកនាំ {l} នាក់ សមាជិក {m} នាក់ |
+| members listed: {m} men, {w} women | សមាជិកដែលបានចុះឈ្មោះ៖ ប្រុស {m} នាក់ ស្រី {w} នាក់ |
+| You and your co-leaders are counted already — list everyone else here. | អ្នក និងអ្នកដឹកនាំរួមរបស់អ្នក ត្រូវបានរាប់រួចហើយ — សូមចុះឈ្មោះអ្នកផ្សេងទៀតទាំងអស់នៅទីនេះ។ || {k} listed by name so far | បានចុះឈ្មោះ {k} នាក់ហើយ |
+

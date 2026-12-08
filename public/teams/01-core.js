@@ -1472,6 +1472,31 @@ var PRAYER_ON=false;
 /* Local outreach is off the ☰ menu for now (Dec 2026, Andrew: "get rid of it for now. just have it in the evangelism and outreach team my ministry page"):
    it stays a tool on Evangelism's and Outreach Teams' My Ministry; a bell item or the Calendar still opens it. true brings the menu item back. */
 var LO_IN_MENU=false;
+/* A shorter ☰ for everyone (Dec 2026, Andrew: "trying to clean up the hamburger menu more. theres too much … for admin and
+   leadership views that okay, but for everyone view its a lot"). A quiet item is still in the menu's markup, hidden — so 🔍 search
+   and the quick apps' ＋ (both read the menu) still offer it, and nothing anyone may open is lost — but the drawer doesn't show it:
+   - what is already a button on everyone's My Home (the locked quick apps, QA_DEFAULT): My finances, Invite QR, GP Calendar/Tasks,
+     Library, Learn Khmer, Leave;
+   - About me (Tests & strengths has the same tests) and Ask Technical (GP Tasks → Ask another ministry does the same);
+   - for those who don't use them: 360 reviews (unless one is going or someone asked you), Jobs & your plan (outside October–February),
+     the Community Night rota and invites (unless you're in Community Night or Evangelism).
+   Admins and Campus Leadership see those last ones always. Not for students, guests, the board or a team (their menus are their own). */
+var MENU_TUCK={ aboutme:1, asktech:1 };
+function menuQuiet_(id){
+  if(MENU_TUCK[id] || (typeof QA_DEFAULT!=='undefined' && QA_DEFAULT.indexOf(id)>-1)) return true;
+  var lead=!!(S.me && (S.me.isAdmin || S.me.dept==='Campus Leadership'));
+  if(id==='p360'){ var g=S.p3Glance||{}; return !(lead || g.asked || g.reviewDue || g.open || g.has); }
+  if(id==='jobs'){ var m=new Date().getMonth(); return !(lead || (typeof jpLeadsC_==='function' && jpLeadsC_()) || m>=9 || m<=1); }
+  if(id==='cninv' || id==='cnrota'){
+    var cn=['Leadership Development','Community Service'].some(function(d){ return ['Community Night','Evangelism'].some(function(m){ return canLogForClient_(d, m); }); });
+    return !(lead || cn);
+  }
+  return false;
+}
+function menuQuietMark_(sections){
+  if(!S.me || S.student || S.board || S.guest || S.stuPreview || S.teamApp) return;
+  sections.forEach(function(sec){ sec.items.forEach(function(x){ if(menuQuiet_(x.id)) x.quiet=true; }); });
+}
 var MENU_WHO = {
   base:'Everyone', caltasks:'Everyone', ywamgp:'Everyone', bdhub:'The Advisory Board and admins', gpover:'YWAM GP’s own team',
   qreport:'Campus Leadership, ministry leaders and admins', bible:'Every staff member', prayer:'Everyone', fast:'Everyone, while a fast runs', p360:'Everyone',
@@ -1542,20 +1567,21 @@ function renderMenu(){
   ] : S.guest ? [
     { title:'', items:[it('library', t('Library')), it('guestreg', t('Create my profile')), it('guestlogin', t('Log in'))] }
   ] : [
-    { title:'', items:[it('base', t('Base')), it('caltasks', t('GP Calendar/Tasks')), it('ywamgp', t('YWAM GP'))].concat(bdRoomCan_() ? [it('bdhub', '🛡️ '+t('Advisory Board'))] : gpOverCan_() ? [it('gpover', '🌏 '+t('YWAM GP oversight'))] : [], qrMenu_() ? [it('qreport', t('Quarterly report'))] : [], [it('bible', t('Bible'))].concat(PRAYER_ON ? [it('prayer', t('Prayer'))] : []), S.fast ? [it('fast', S.fast.title)] : [], [ it('p360', t('360 reviews')), it('tests', t('Tests')), it('leave', t('Leave Request')), it('library', t('Library'))], S.student ? [] : [it('evqr', t('Invite QR')), it('jobs', t('Jobs & your plan')), it('finance', t('My finances')), it('goals', t('Goals & Tasks')), it('mentor', t('Mentorship')), it('aboutme', t('About me'))]) },   // the last three left My Home (Dec 2026, Andrew: "keep the my home short")
+    { title:'', items:[it('base', t('Base')), it('caltasks', t('GP Calendar/Tasks')), it('ywamgp', t('YWAM GP'))].concat(bdRoomCan_() ? [it('bdhub', '🛡️ '+t('Advisory Board'))] : gpOverCan_() ? [it('gpover', '🌏 '+t('YWAM GP oversight'))] : [], qrMenu_() ? [it('qreport', t('Quarterly report'))] : [], [it('bible', t('Bible'))].concat(PRAYER_ON ? [it('prayer', t('Prayer'))] : []), S.fast ? [it('fast', S.fast.title)] : [], [ it('p360', t('360 reviews')), it('tests', t('Tests & strengths')), it('leave', t('Leave Request')), it('library', t('Library'))], S.student ? [] : [it('evqr', t('Invite QR')), it('jobs', t('Jobs & your plan')), it('finance', t('My finances')), it('goals', t('Goals & Tasks')), it('mentor', t('Mentorship')), it('aboutme', t('About me'))]) },   // the last three left My Home (Dec 2026, Andrew: "keep the my home short")
     { title:t('Operations'), items:[].concat(typeof dutyHtml==='function' ? [it('sched', t('Weekly schedules'))] : [], [], S.student ? [] : [].concat(LO_IN_MENU ? [it('localout', '📍 '+t('Local outreach'))] : [], [it('cninv', '🙋 '+t('Community Night invites')), it('cnrota', '🌙 '+t('Community Night rota')), it('asktech', t('Ask Technical'))]), canHospClient_() ? [it('hosp', t('SR Hospitality'))] : []) },   // Students are in HR now (Nov 2026)
     { title:t('Applications'), items:(S.me.isAdmin || S.me.portalStaff || S.me.portalAdmin || S.me.portal) ? [it('portal', t('YWAM GP Portal')), it('portalapp', t('The Portal on your phone'))] : [] },
     { title:t('Admin'), items:[].concat((S.me.isAdmin || S.me.hr) ? [it('hr', t('HR')+(hrN ? ' · '+hrN : ''))] : [], S.me.isAdmin ? [it('admin', t('Admin'))] : [], kmrCan_() ? [it('kmreview', t('Khmer review'))] : []) },
     { title:t('Language'), items:[it('khmer', t('Learn Khmer / English'))] }
   ];
+  menuQuietMark_(sections);
   root.innerHTML = '<div class="scrim" id="menuScrim"></div>'+
     '<div class="drawer">'+
       '<div class="drawerHead"><span class="drawerTitle">✦ '+esc(t('Menu'))+'</span>'+
         '<button class="hbtn icon" id="menuCloseBtn" style="border-color:var(--border2);color:var(--ink)" aria-label="'+esc(t('Dismiss'))+'">'+DRAWER_CLOSE_SVG+'</button></div>'+
       sections.filter(function(sec){ return sec.items.length; }).map(function(sec){
-        return (sec.title ? '<div class="drawerSection">'+esc(sec.title)+'</div>' : '')+sec.items.map(function(x){
+        return (sec.title && sec.items.some(function(x){ return !x.quiet; }) ? '<div class="drawerSection">'+esc(sec.title)+'</div>' : '')+sec.items.map(function(x){
           var who=menuWho_(x.id);
-          return '<button class="drawerItem" data-menu-item="'+x.id+'"'+(x.domId ? ' id="'+x.domId+'"' : '')+'><span class="drawerIcon">'+x.icon+'</span>'+
+          return '<button class="drawerItem'+(x.quiet ? ' drawerQuiet' : '')+'"'+(x.quiet ? ' hidden' : '')+' data-menu-item="'+x.id+'"'+(x.domId ? ' id="'+x.domId+'"' : '')+'><span class="drawerIcon">'+x.icon+'</span>'+
             '<span class="drawerLabel">'+esc(x.label)+(who ? '<small class="drawerWho" data-menuwho="'+x.id+'">'+esc(who)+'</small>' : '')+'</span></button>';
         }).join('');
       }).join('')+

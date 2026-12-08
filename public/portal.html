@@ -2499,7 +2499,7 @@ function panelHtml_(c, byId){
   var tabs=[
     ['overview','📋',t('Overview'), ov, ''],
     ['trip','✈️',t('Trip'), panelTripHtml_(c), ''],
-    ['people','👥',t('People'), panelMembersHtml_(c), c.type==='team' ? String(ppl.length) : ''],
+    ['people','👥',t('People'), panelMembersHtml_(c), c.type==='team' ? (function(){ var a0=(c.portal && ((c.portal.form && c.portal.form.answers) || c.portal.draft)) || {}; return String(Math.max(teamHeadcount_(a0, ppl, c.name).total, teamSaid_(a0))); })() : ''],   // leaders included
     ['docs','📎',t('Documents'), panelVisaHtml_(c)+panelDocsHtml_(c)+panelReferenceHtml_(c), docsN ? String(docsN) : ''],
     ['numbers','📊',t('Numbers'), panelTeamNumbersHtml_(c), ''],
     ['legal','✍️',t('Legal'), panelLegalHtml_(c), legalBadge_(c)],
@@ -3373,9 +3373,11 @@ function membersCardHtml_(app){
   if(app.type!=='team' || !app.submittedAt) return '';
   var list=P.members || app.members || [];
   var intro='<p class="sub" style="margin:0 0 8px">'+esc(t('Everyone coming, each with a photo. The names go on the cooking and morning chores schedules while you are here, and the photos are your team photo. Keep it up to date as your team changes.'))+'</p>';
+  intro+='<p class="hint" id="membersLeadNote" style="margin:-4px 0 8px">'+esc(t('You and your co-leaders are counted already — list everyone else here.'))+'</p>';
   if(!P.members){
     var tp=P.tphotos, ppl=tp ? (tp.people||[]) : list, have=tp ? ppl.filter(function(p){ return (tp.photos||{})[p.key]; }).length : 0;
-    var sum=ppl.length ? (ppl.length===1 ? t('1 person') : gpT('{n} people',{n:ppl.length}))+(tp ? ' · '+(have>=ppl.length ? '✓ '+t('all with a photo') : gpT('{have} of {n} have a photo',{have:have, n:ppl.length})) : '') : t('No one listed yet.');
+    var hc=teamHeadcount_(app.answers, list, (P.boot.me && P.boot.me.name) || '');   // the leaders included, whether or not the photos have loaded
+    var sum=hc.total ? teamHeadLine_(hc, teamSaid_(app.answers))+(tp ? ' · '+(have>=ppl.length ? '✓ '+t('all with a photo') : gpT('{have} of {n} have a photo',{have:have, n:ppl.length})) : '') : t('No one listed yet.');
     return foldCardHtml_('teamMembers', '👥 '+t('Your team members'), sum, !list.length,
       intro+rosterHtml_(P.tphotos, true, '')+'<button class="btn small" id="editMembers" style="margin-top:8px">'+esc(list.length?t('Edit the list'):t('Add your team members'))+'</button>');
   }
@@ -3678,12 +3680,32 @@ function bindSchoolGroups_(){
   document.querySelectorAll('[data-sgcopy]').forEach(function(b){ b.onclick=function(){ var L=(P.sglinks||{})[b.getAttribute('data-sgcopy')]; if(L && L.url) copyText_(L.url); }; });
   document.querySelectorAll('[data-sgshare]').forEach(function(b){ b.onclick=function(){ var L=(P.sglinks||{})[b.getAttribute('data-sgshare')]; if(L && L.url) try { navigator.share({ title:t('Our school in the YWAM GP app'), text:t('Open this, tap your name and sign in with Google:'), url:L.url }); } catch(e){} }; });
 }
+/* Everyone on a team, the leaders included (Dec 2026, Andrew: "how many people in teams in the portal … doesn't include the team
+   leaders into the total"): the leader, each co-leader, then each member listed, once each by name — as the server counts them
+   (api.js teamPeople_), so the Teams Database, SR Hospitality and the portal agree. */
+function teamHeadcount_(answers, members, fallback){
+  var a=answers||{}, seen={}, out={ total:0, leaders:0, members:0, men:0, women:0 };
+  var add=function(n, kind, sex){ n=String(n||'').trim(); if(!n || seen[n.toLowerCase()]) return; seen[n.toLowerCase()]=1; out.total++; out[kind]++; if(sex==='m') out.men++; if(sex==='f') out.women++; };
+  add(a.leaderName || fallback, 'leaders');
+  (Array.isArray(a.coLeaders) ? a.coLeaders : []).forEach(function(p){ add(p && p.name, 'leaders', p && p.sex); });
+  (members||[]).forEach(function(m){ add(m && m.name, 'members', m && m.sex); });
+  return out;
+}
+/* the application's own total: "how many people in total, leaders included", else its men + women */
+function teamSaid_(a){ a=a||{}; var n=function(v){ return Number(v)||0; }; return n(a.size) || (n(a.males)+n(a.females)); }
+function teamHeadLine_(hc, said){
+  var n=Math.max(hc.total, said||0);
+  var line=n===1 ? t('1 person') : gpT('{n} people, leaders included',{n:n});
+  if(said && said>hc.total) return line+' · '+gpT('{k} listed by name so far',{k:hc.total});
+  return line+(hc.leaders && hc.members ? ' · '+gpT('{l} leading, {m} members',{l:hc.leaders, m:hc.members}) : '');
+}
 function panelMembersHtml_(c){
   if(c.type!=='team') return '';
   var l=(c.portal && c.portal.members) || [];
+  var ans0=(c.portal && ((c.portal.form && c.portal.form.answers) || c.portal.draft)) || {}, hc=teamHeadcount_(ans0, l, c.name);
   var men=l.filter(function(m){ return m.sex==='m'; }).length, women=l.filter(function(m){ return m.sex==='f'; }).length;
   var tp = P.tphotosFor===c.id ? P.tphotosStaff : null;
-  var h='<h3>👥 '+esc(t('Team members'))+' <small>· '+l.length+(men||women ? ' · '+esc(gpT('{m} men, {w} women',{m:men,w:women})) : '')+'</small></h3>';
+  var h='<h3>👥 '+esc(t('Everyone on the team'))+' <small id="panelHeadcount">· '+esc(teamHeadLine_(hc, teamSaid_(ans0)))+(men||women ? ' · '+esc(gpT('members listed: {m} men, {w} women',{m:men,w:women})) : '')+'</small></h3>';
   if(!l.length) h+='<p class="sub" style="margin:0 0 8px" id="panelMembersNote">'+esc(t('The team hasn’t listed its members yet.'))+'</p>';
   h+='<div id="panelMembers">'+rosterHtml_(tp, true, c.id)+(tp ? uploadsForRosterHtml_(c, tp) : '')+'</div>';
   if(tp && (tp.people||[]).length) h+='<button class="btn ghost small" id="teamSheetBtn" style="margin-top:8px">🖼 '+esc(t('Team photo sheet'))+'</button><p class="hint">'+esc(t('One picture with every face and name — for the staff group chat.'))+'</p>';
@@ -4505,7 +4527,8 @@ function hospitalityText_(c, ans, trip){
     campusShort_(c.campus||DEFAULT_CAMPUS)+': '+(n ? rangeLabel_(sr.from, sr.to, true)+' ('+daysLabel_(n)+', '+nightsLabel_(n-1)+')' : t('no dates yet')),
     t('Males')+': '+(ans.males||'—'),
     t('Females')+': '+(ans.females||'—'),
-    t('Couples / families')+': '+(ans.couples||'—')
+    t('Couples / families')+': '+(ans.couples||'—'),
+    t('People, leaders included')+': '+(Math.max(teamSaid_(ans), teamHeadcount_(ans, (c.portal && c.portal.members)||[], c.name).total)||'—')
   ].join('\n');
 }
 function hospitalityHtml_(c, ans, trip){
