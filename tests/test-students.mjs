@@ -96,6 +96,12 @@ r = await call('studentCall', [...U, 'saveMyPersonality', [{ type: 'INFP', sourc
 ok('a personality saves to their own blob', r.ok && r.personality.type === 'INFP' && !mem.staff.some(s => s.personality));
 r = await call('studentCall', [...U, 'libSaveReads', [{ 'atomic-habits': '2026-10-01' }]]);
 ok('a book read saves to their own blob', r.ok && r.libRead['atomic-habits'] && !mem.staff.some(s => s.libRead));
+mem.viewAccess = { student: { off: ['habits', 'library'] } };   // an admin switched these off (Admin → User view → What they can see)
+r = await call('studentCall', [...U, 'getMyBoot', []]);
+ok('what an admin switched off rides on the boot', r.ok && r.access.off.join() === 'habits,library');
+ok('… and the door refuses it: a habit tick, a book read', (await call('studentCall', [...U, 'saveDaily', [day(0), { habits: { bible: true } }]])).err === 'off' && (await call('studentCall', [...U, 'libSaveReads', [{ 'atomic-habits': '2026-10-02' }]])).err === 'off');
+ok('… the rest still works', (await call('studentCall', [...U, 'saveGoals', [WK, [{ text: 'Memorise Psalm 23', pct: 30 }]]])).ok);
+delete mem.viewAccess;
 
 console.log('=== mentorship: Leadership Development only ===');
 r = await call('studentCall', [...U, 'studentSetMentor', ['plain']]);

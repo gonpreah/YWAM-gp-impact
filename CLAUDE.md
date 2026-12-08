@@ -1040,7 +1040,7 @@ schools and colleges … English corners … game nights … use our base as a m
   next 45 days with counts only (going, needed, teams, schools; no names) — and `mine` (the ones I'm going to or lead). The page
   works it out again after each answer (`loTake_`). The bell (`loNotifItems_`, `[data-golo]`) from two days before; the Calendar
   (`loCalEvents_`, "Local outreach", mint) shows every one.
-- tests/test-localout.mjs (server and page). Khmer §207. sw.js SHELL v52.
+- tests/test-localout.mjs (server and page). Khmer §212. sw.js SHELL v52.
 
 ## Rotas: Community Night, and Friday staff development (teams/40-rota.js; api.js "Rotas", Dec 2026, Uriah)
 "Their rota needs to be community night schedule … kids ministry, welcome team, worship team, MC, speaker … community night under
@@ -1123,7 +1123,41 @@ Hospitality's booking follows it as before.
   have signed everything") — right under the hero on the leader's dashboard (once sent in), first thing on the Overview of the
   team's record for staff (it left the People tab). The leader makes the signing link themself now: `portalMySignLink(user, pin,
   make)` (the team's own account, once submitted; `not_team`, `not_submitted`; a team member's account has no application).
-- tests/test-team-app.mjs (server and pages), test-portal-page.mjs, test-outreach-ui.mjs. Khmer §193, §197, §198. sw.js SHELL v51.
+- **Home like My Home** (Dec 2026, Andrew: "make the outreach team app view more like our impact app view"): the tabs are
+  Home · Outreach · Numbers · Chores & meals · Resources with the staff app's line icons (`TEAM_SVG`), and the header is the
+  language and ☰ (`#menuBtn`; `renderMenu` draws `teamMenuSections_()` — Learn Khmer, Stay connected, Resources, Add the
+  outreach to my calendar, then Log out `#teamOut` — and `teamMenuGo_` acts on them). Home (`teamHomeHtml_`) is My Home's
+  card (`.hero.myHero#teamHero`): who and which team, the dates and "Day n of m", four widgets (`#teamWidgets`: our stay as a
+  ring — or days to go —, outreach with today's count, the numbers' weeks in, chores & meals) and quick apps (`.qaBar.teamQa`:
+  Khmer `#teamKhmerGo`, Socials `#teamSocGo`, Resources, Calendar `#teamIcsGo`); then **Coming up** (`#teamNext`: the next five
+  things on their schedule, the week at the base included), a card when weeks of numbers wait (`#teamNumsDue`), and the team
+  with their initials (`#teamPeople`, `.teamAv`). Nothing new is fetched.
+- **The Bible in the team's app** (Dec 2026, Andrew: "would be good to add in the bible feature in the team view"): Home opens
+  with the verse of the day (`votdStripHtml_`; its pop-up has no reactions or wall — `votdTeamOut_` sends `noWall`, the
+  encouragements are staff's), a Bible widget (`#teamBibleW`) and ☰ → Bible (`tbible`) open the reading plans
+  (`S.view='bible'`, in `TEAM_VIEWS`; ← Home). `getVerseOfDay`, `getBible`, `bibleSave`, `bibleText` are in `TEAM_APP_FNS` /
+  `TEAM_FNS_C`; teamCall hands the Bible handlers the member it signed in through `BIBLE_VOUCHED` (a WeakSet: nothing from a
+  request can be one), so their plans are kept by their own account id and the staff handlers still refuse them. The boot
+  carries `votd` and `bible`. No Bible reading habit there (`bibHabit_` stands down).
+- tests/test-team-app.mjs (server and pages), test-portal-page.mjs, test-outreach-ui.mjs. Khmer §193, §197, §198, §207. sw.js SHELL v51.
+
+## Admin → User view → What they can see (Dec 2026, Andrew)
+"In the admin setting under view, can manually check off what they are able to view and access so that we can just do it
+ourselves instead of asking you every time."
+- Under the User view list (`uviewHtml_` → `uvAccessHtml_`, `#uvAccess`, `UV_ACCESS` in 43-teamapp.js): two cards of ticks
+  (`[data-uvacc="kind|feature"]`), **Short-term teams** — Outreach schedule, Our numbers, Chores & meals, Resources, Stay
+  connected, Learn Khmer, Bible — and **Students** — Schedules, Library, Weekly goals, Habits, Their mentor, About me. Each tick
+  saves at once for everyone of that kind (`adminViewAccess(user, pin, kind, off)`, admins only; with no kind it only reads).
+  Staff aren't here: what staff see follows their ministry, role and each part's own rules.
+- **Kept as what is OFF** (blob `viewAccess` = {team: {off, at, by, byName}, student: {…}}, `VIEW_FEATURES` in api.js), so a
+  part added later starts on; unknown names are dropped (`bad_kind` for a kind that isn't one).
+- **The server refuses what is off**: `teamCall` (`TEAM_FN_FEATURE`: getDuty → sched, teamSaveWeek → numbers, the four Bible
+  calls → bible) and `studentCall` (`STU_FN_FEATURE`) answer `{ok:false, err:'off'}`. Both boots carry `access: {off}` — the
+  team's as `S.tappOff` (`tOn_(f)`: tabs, widgets, quick apps, ☰, the view guard, the verse), the student's as `S.stuOff`
+  (`sOn_(f)`: the Schedules and Library tabs, ☰'s Library, My Home's goals, habits, mentor and About me). The team preview
+  (`teamAppPreview_`) follows the ticks.
+- tests/test-team-app.mjs (the door, the ticks on the admin page, a team view with parts off), test-students.mjs,
+  test-student-app-ui.mjs. Khmer §208.
 
 ## A school as a group, with one link into the app (Dec 2026, Andrew)
 "What we do for teams portal and the impact app, I want to do the same for the DTS and other training schools … for each school
@@ -3962,6 +3996,24 @@ the phone, and English left in Khmer. What it found, and the rules that came out
   the reviewed dictionary (caught before it merged; REVIEWED_KM must stay exactly what a native speaker has read).
 - **Every test file must be in run-all.mjs's SERVER or BROWSER list.** Eight were in neither, so CI never ran them; the
   runner's pre-flight now fails when a `tests/test-*.mjs` is in neither list.
+
+## Picking a person is a drop-down; a redraw keeps every sheet where it was (Dec 2026, Andrew)
+"On the leadership kanban board, when you assign people a task, it's a bit messy because it just opens and shows. Just have
+like a drop down and then click on the person. And when I click on the person or the date it jumps up to the top of the card …
+look through the app and look for those things."
+- **The people picker** (`ppickHtml_`, 12-tasks.js) is a field like a drop-down (`.ppickDrop`, `.ppickField`, the input
+  `.ppickFace[data-ppickq]` with ▾ `.ppickCaret`): it shows who is chosen (the name as the field's text, `.has`, × to clear) or
+  "Choose someone" / "Add someone…"; a tap or focus opens the list under it (`ppickOpen_(key, on)`, `S.ppick[key].open`, no
+  redraw); typing narrows it, Enter picks the first, Esc closes; a tap on a name picks and closes; leaving the field closes it.
+  A tap in the list keeps the field's focus (mousedown prevented). **Always open** (as before) where the picker is itself the
+  "find someone to add" box: GP Tasks' new task (`new`), sharing a list (`share`), the structure's Add people (`sb`,
+  `sbalso`), the improvement plan's start (`pip`), Who leads what (`ml*`), the worship rota's slots (`ws.*`) — `PPICK_KEEP`,
+  or `inline:true` from a caller. A test that clicks a name without typing first clicks `[data-ppickq]` to open it.
+- **A redraw keeps scroll** (`gpScrollKeep_` / `gpScrollPut_` in `render()`, 01-core.js): every element with an id under
+  `#main` that was scrolled (a sheet — the Kanban card, a task, a booking, a form — a row of tabs, a board) is put back after
+  the redraw, on the same screen only (switching screens still opens at the top). Picking a person or a date redraws, and the
+  sheet used to go back to its top. tests/test-lead-board-page.mjs (fails 194 → 0 without it).
+- Khmer §209.
 
 ## The bell: Clear all, and news that is over (Dec 2026, Andrew: "If you clear all, it will stop sending you notifications … when you get a leave request accepted … once it passes, some people continue to get that")
 - **Clear all remembers the items it cleared, not a moment** (`visibleNotifItems_` / `clearNotifications`, 02-goals-okrs.js):

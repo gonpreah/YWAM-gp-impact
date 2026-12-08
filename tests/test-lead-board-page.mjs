@@ -138,7 +138,7 @@ ok('ticking a task saves just that task', tsv && tsv.args[2] === 'c1' && tsv.arg
 await page.fill('[data-ltnew="c1"]', 'Send the budget to the board'); await page.press('[data-ltnew="c1"]', 'Enter'); await page.waitForTimeout(300);
 tsv = sent.filter(b => b.fn === 'saveLeadTask').pop();
 ok('a task can be added (Enter)', tsv.args[2] === 'c1' && tsv.args[3].text === 'Send the budget to the board' && !tsv.args[3].id && (await page.$$('#leadFormTasks .leadTask')).length === 3);
-await page.fill('[data-ppickq="lt:c1:t1"]', 'o'); await page.waitForTimeout(200); await page.click('[data-ppickit="lt:c1:t1|st_o"]'); await page.waitForTimeout(300);
+await page.click('[data-ppickq="lt:c1:t1"]'); await page.fill('[data-ppickq="lt:c1:t1"]', 'o'); await page.waitForTimeout(200); await page.click('[data-ppickit="lt:c1:t1|st_o"]'); await page.waitForTimeout(300);
 tsv = sent.filter(b => b.fn === 'saveLeadTask').pop();
 ok('giving a task an owner saves it at once', tsv.args[3].id === 't1' && tsv.args[3].owner === 'st_o');
 await page.click('[data-ltdel="c1|t1"]'); await page.waitForTimeout(300);
@@ -154,7 +154,22 @@ await page.fill('[data-ltnew=""]', 'Get two quotes'); await page.click('[data-lt
 await page.fill('[data-ltnew=""]', 'Check the permit'); await page.press('[data-ltnew=""]', 'Enter'); await page.waitForTimeout(150);
 ok('a new card can be given tasks before it is added', (await page.$$('#leadFormTasks .leadTask')).length === 2 && sent.filter(b => b.fn === 'saveLeadTask').length === 3);
 await page.fill('[data-lf="title"]', 'Roof quote');
+/* Dec 2026 (Andrew): who owns it is a drop-down, and picking someone or a date doesn't send the card back to its top */
+ok('who owns it is a closed drop-down: “Choose someone ▾”, no list showing', await page.$eval('[data-ppickbox="lead"]', e => e.classList.contains('ppickDrop') && !e.classList.contains('open')) && !(await page.isVisible('[data-ppicklist="lead"]')) && /Choose someone/.test(await page.$eval('[data-ppickq="lead"]', e => e.placeholder)));
+await page.$eval('#leadForm', e => { e.style.maxHeight = '320px'; e.scrollTop = 0; });
+await page.$eval('[data-ppickq="lead"]', e => e.scrollIntoView({ block: 'center' }));
+const sheetTop = await page.$eval('#leadForm', e => e.scrollTop);
+await page.click('[data-ppickq="lead"]'); await page.waitForTimeout(150);
+if (process.env.LB_SHOTS) await page.screenshot({ path: process.env.LB_SHOTS + '/open.png' });
+ok('… a tap opens the list under it, without a redraw', await page.isVisible('[data-ppicklist="lead"] [data-ppickit="lead|st_d"]') && await page.$eval('[data-ppickbox="lead"]', e => e.classList.contains('open')) && await page.$eval('[data-lf="title"]', e => e.value) === 'Roof quote');
 await page.fill('[data-ppickq="lead"]', 'd'); await page.waitForTimeout(200); await page.click('[data-ppickit="lead|st_d"]'); await page.waitForTimeout(300);
+ok('… a tap on a name picks them and closes it: the field shows the name', await page.$eval('[data-ppickbox="lead"]', e => e.classList.contains('has') && !e.classList.contains('open')) && /\S/.test(await page.$eval('[data-ppickq="lead"]', e => e.placeholder)) && !!(await page.$('[data-ppickrm="lead|st_d"]')));
+if (process.env.LB_SHOTS) await page.screenshot({ path: process.env.LB_SHOTS + '/picked.png' });
+const afterPick = await page.$eval('#leadForm', e => e.scrollTop);
+ok('… and the card stays where it was — it doesn’t jump to its top', sheetTop > 40 && Math.abs(afterPick - sheetTop) < 8, sheetTop + ' → ' + afterPick);
+await page.fill('[data-lf="due"]', '2026-12-24'); await page.dispatchEvent('[data-lf="due"]', 'change'); await page.waitForTimeout(300);
+ok('… nor when a date is picked', Math.abs((await page.$eval('#leadForm', e => e.scrollTop)) - sheetTop) < 8);
+await page.$eval('#leadForm', e => { e.style.maxHeight = ''; });
 ok('the card form no longer asks which OKR it moves forward', !(await page.$('[data-lf="okrId"]')));
 /* Dec 2026: a project belongs to a rock */
 const cardsBefore = sent.filter(b => b.fn === 'saveLeadCard').length;

@@ -799,12 +799,35 @@ function gptNotifItems_(){
    key for the next render (PPICK); bindPeoplePick_() wires every picker on the page. */
 S.ppick={};
 var PPICK={};
+/* Like a drop-down (Dec 2026, Andrew: "when you assign people a task, it's a bit messy because it just opens and shows. Just
+   have a drop down and then click on the person"): a field showing who is chosen (or "Choose someone"), with ▾. A tap opens a
+   short list under it — type to narrow it — and a tap on a name picks them and closes it. The list opens and closes without a
+   redraw. o.inline keeps the list always open, for the places that are themselves a "find someone" box (adding people). */
+var PPICK_KEEP={ 'new':1, share:1, sb:1, sbalso:1, pip:1 };
 function ppickHtml_(o){
   PPICK[o.key]=o; var st=S.ppick[o.key]||(S.ppick[o.key]={ q:'' }), chosen=o.chosen||[];
-  var chips=chosen.map(function(id){ var p=gptPerson_(id); return '<span class="gtChip who">'+GPT_SVG.person+esc(p.name)+(o.onRemove ? ' <button class="gptX" data-ppickrm="'+esc(o.key)+'|'+esc(id)+'" aria-label="'+esc(t('Remove'))+'">×</button>' : '')+'</span>'; }).join('');
-  var searching = o.multi || !chosen.length;
-  return '<div class="ppick" data-ppickbox="'+esc(o.key)+'">'+(chips ? '<div class="gtPeople">'+chips+'</div>' : '')+
-    (searching ? '<label class="gtFind">'+gptIc_('search')+'<input type="search" data-ppickq="'+esc(o.key)+'" value="'+esc(st.q)+'" placeholder="'+esc(o.placeholder||t('Type a name…'))+'" autocomplete="off"></label>'+ppickListHtml_(o, st.q) : '')+'</div>';
+  var inline=o.inline || PPICK_KEEP[o.key] || String(o.key).indexOf('ml')===0 || String(o.key).indexOf('ws.')===0;
+  if(inline){
+    var chips=chosen.map(function(id){ var p=gptPerson_(id); return '<span class="gtChip who">'+GPT_SVG.person+esc(p.name)+(o.onRemove ? ' <button class="gptX" data-ppickrm="'+esc(o.key)+'|'+esc(id)+'" aria-label="'+esc(t('Remove'))+'">×</button>' : '')+'</span>'; }).join('');
+    var searching = o.multi || !chosen.length;
+    return '<div class="ppick" data-ppickbox="'+esc(o.key)+'">'+(chips ? '<div class="gtPeople">'+chips+'</div>' : '')+
+      (searching ? '<label class="gtFind">'+gptIc_('search')+'<input type="search" data-ppickq="'+esc(o.key)+'" value="'+esc(st.q)+'" placeholder="'+esc(o.placeholder||t('Type a name…'))+'" autocomplete="off"></label>'+ppickListHtml_(o, st.q) : '')+'</div>';
+  }
+  var multi=!!o.multi, one=!multi && chosen.length ? gptPerson_(chosen[0]) : null;
+  var chips2=multi ? chosen.map(function(id){ var p=gptPerson_(id); return '<span class="gtChip who">'+GPT_SVG.person+esc(p.name)+(o.onRemove ? ' <button class="gptX" data-ppickrm="'+esc(o.key)+'|'+esc(id)+'" aria-label="'+esc(t('Remove'))+'">×</button>' : '')+'</span>'; }).join('') : '';
+  var face = one ? one.name : multi && chosen.length ? t('Add someone…') : t('Choose someone');
+  return '<div class="ppick ppickDrop'+(st.open?' open':'')+(one?' has':'')+'" data-ppickbox="'+esc(o.key)+'">'+(chips2 ? '<div class="gtPeople">'+chips2+'</div>' : '')+
+    '<div class="ppickField">'+GPT_SVG.person+'<input type="search" class="ppickFace" data-ppickq="'+esc(o.key)+'" value="'+esc(st.q)+'" placeholder="'+esc(face)+'" autocomplete="off" role="combobox" aria-expanded="'+(st.open?'true':'false')+'" aria-label="'+esc(o.placeholder||t('Choose someone'))+'">'+
+      (one && o.onRemove ? '<button class="gptX ppickClear" data-ppickrm="'+esc(o.key)+'|'+esc(one.id)+'" aria-label="'+esc(t('Remove'))+'">×</button>' : '')+
+      '<span class="ppickCaret" aria-hidden="true">▾</span></div>'+ppickListHtml_(o, st.q)+'</div>';
+}
+/* open / close a drop-down picker in place: no redraw, so nothing around it moves */
+function ppickOpen_(key, on){
+  var box=document.querySelector('[data-ppickbox="'+key+'"].ppickDrop'); if(!box) return;
+  var st=S.ppick[key]||(S.ppick[key]={ q:'' }); st.open=!!on; box.classList.toggle('open', !!on);
+  var inp=box.querySelector('[data-ppickq]'); if(inp) inp.setAttribute('aria-expanded', on ? 'true' : 'false');
+  if(on){ var l=box.querySelector('.ppickList'); if(l){ var r=l.getBoundingClientRect(), vh=window.innerHeight||0; if(r.bottom>vh-8 && l.scrollIntoView) try { l.scrollIntoView({ block:'nearest' }); } catch(e){} } }
+  else if(inp && !st.q) inp.value='';
 }
 function ppickListHtml_(o, q){
   q=String(q||'').trim().toLowerCase(); var chosen=o.chosen||[];
@@ -827,14 +850,27 @@ function ppickPeopleFor_(L, everyone){
 }
 function ppickSplit_(v){ var i=v.indexOf('|'); return [v.slice(0,i), v.slice(i+1)]; }
 function bindPeoplePick_(){
+  document.querySelectorAll('.ppickDrop [data-ppickq]').forEach(function(inp){
+    var k=inp.getAttribute('data-ppickq');
+    inp.onfocus=function(){ ppickOpen_(k, true); };
+    inp.onclick=function(){ ppickOpen_(k, true); };
+    inp.onkeydown=function(e){ if(e.key==='Escape'){ ppickOpen_(k, false); inp.blur(); }
+      else if(e.key==='Enter'){ var first=document.querySelector('[data-ppicklist="'+k+'"] [data-ppickit]'); if(first){ e.preventDefault(); first.click(); } } };
+    inp.onblur=function(){ setTimeout(function(){ var b=document.querySelector('[data-ppickbox="'+k+'"].ppickDrop'); if(b && !b.contains(document.activeElement)){ if(S.ppick[k]) S.ppick[k].q=''; ppickOpen_(k, false); } }, 180); };
+    var box=inp.closest('.ppickDrop'), list=box && box.querySelector('.ppickList');
+    if(list) list.onmousedown=function(e){ e.preventDefault(); };   // a tap on a name doesn't take the focus away first
+    var caret=box && box.querySelector('.ppickCaret'); if(caret) caret.onclick=function(){ var open=!(S.ppick[k] && S.ppick[k].open); ppickOpen_(k, open); if(open) inp.focus(); };
+  });
   document.querySelectorAll('[data-ppickq]').forEach(function(inp){ inp.oninput=function(){
     var k=inp.getAttribute('data-ppickq'), o=PPICK[k]; if(!o) return; (S.ppick[k]||(S.ppick[k]={})).q=inp.value;
     var box=document.querySelector('[data-ppicklist="'+k+'"]'); if(box){ var tmp=document.createElement('div'); tmp.innerHTML=ppickListHtml_(o, inp.value); box.innerHTML=tmp.firstChild.innerHTML; bindPpickItems_(); }
+    if(inp.classList.contains('ppickFace')) ppickOpen_(k, true);
   }; });
   bindPpickItems_();
   document.querySelectorAll('[data-ppickrm]').forEach(function(b){ b.onclick=function(){ var p=ppickSplit_(b.getAttribute('data-ppickrm')), o=PPICK[p[0]]; if(o && o.onRemove){ gpTap(); o.onRemove(p[1]); } }; });
 }
-function bindPpickItems_(){ document.querySelectorAll('[data-ppickit]').forEach(function(b){ b.onclick=function(){ var p=ppickSplit_(b.getAttribute('data-ppickit')), o=PPICK[p[0]]; if(!o) return; gpTap(); if(S.ppick[p[0]]) S.ppick[p[0]].q=''; o.onPick(p[1]); }; }); }
+function bindPpickItems_(){ document.querySelectorAll('[data-ppickit]').forEach(function(b){ b.onclick=function(){ var p=ppickSplit_(b.getAttribute('data-ppickit')), o=PPICK[p[0]]; if(!o) return; gpTap();
+  if(S.ppick[p[0]]){ S.ppick[p[0]].q=''; S.ppick[p[0]].open=false; } var f=document.activeElement; if(f && f.getAttribute && f.getAttribute('data-ppickq')===p[0]) f.blur(); o.onPick(p[1]); }; }); }
 
 /* ---- GP Tasks on the Home Screen, as an app of its own (tasks.html, Nov 2026, Andrew) ----
    In the tasks app opened in a browser, a card at the top says how to put it on the Home Screen (the

@@ -1189,6 +1189,7 @@ function bind(){
     document.querySelectorAll('#bottomNav [data-tab]').forEach(function(b){ b.onclick=function(){ gpTap(); S.view=b.getAttribute('data-tab'); S.tGuide=false; render(); window.scrollTo(0,0); }; });
     if(S.teamApp && S.view==='sched' && typeof dutyHtml==='function') bindSched_();
     if(S.teamApp && S.view==='khmer') bindKhmer_();   // Learn Khmer (15-khmer.js), progress on the phone
+    if(S.teamApp){ bindVotd_(); if(S.view==='bible') bindBible_(); }   // the verse of the day and the reading plans (37-bible.js)
     return;
   }
   bindUx_();

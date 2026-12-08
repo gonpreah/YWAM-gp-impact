@@ -139,7 +139,7 @@ ok('as campus leadership: the made-up Campus Director', await page.evaluate(() =
 await page.click('#uvBack'); await page.waitForSelector('#uvList', { timeout: 15000 });
 await page.click('[data-uv="team"]'); await page.waitForSelector('#teamHero', { timeout: 8000 });
 ok('as a team: a made-up team in the team’s own view', /Sample Church Team/.test(await txt(page, '#teamHero')) && (await page.$$('#bottomNav [data-tab]')).length === 5);
-await page.click('#teamOut'); await page.waitForSelector('#uvList', { timeout: 15000 });
+await page.click('#menuBtn'); await page.click('#teamOut'); await page.waitForSelector('#uvList', { timeout: 15000 });
 ok('… and back', await page.evaluate(() => !S.teamApp));
 await page.click('[data-uv="student"]'); await page.waitForTimeout(600);
 ok('as a student: the made-up student’s app', await page.evaluate(() => S.student === true && !!S.stuPreview));

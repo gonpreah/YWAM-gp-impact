@@ -6413,6 +6413,9 @@ function votdCan_(s) { return !!(s && s.active !== false && !isApplicant_(s) && 
 /* what the boot carries: the reference, the words if they are already kept, how many have written today */
 async function votdGlance_(s) {
   if (!votdCan_(s)) return null;
+  return votdGlanceFor_();
+}
+async function votdGlanceFor_() {
   const v = votdFor_(), cache = await readJSON('votdText', {}), wall = await readJSON('votdWall', { days: {} });
   const hit = cache[v.date], day = (wall.days || {})[v.date] || {};
   const esv = !!votdEsvKey_(), kept = hit && hit.code === v.code ? hit.text : '';
@@ -6427,6 +6430,12 @@ async function getVerseOfDay(username, pin) {
   const text = esvText || VOTD_BSB[v.code] || '';
   return Object.assign({ ok: true, date: v.date, ref: v.ref, link: v.link, chapter: v.chapter, chapterRef: v.chapterRef, text: text,
     tr: esvText ? 'ESV' : text ? 'BSB' : '', esv: !!votdEsvKey_(), copyright: esvText ? VOTD_COPYRIGHT : text ? VOTD_BSB_NOTE : '', reacts: VOTD_REACTS }, votdWallOut_((wall.days || {})[v.date], s, staff));
+}
+/* the verse alone, with no wall — a short-term team's own app (Dec 2026): the encouragements are staff's */
+async function votdTeamOut_() {
+  const v = votdFor_(), esvText = await votdText_(v), text = esvText || VOTD_BSB[v.code] || '';
+  return { ok: true, date: v.date, ref: v.ref, link: v.link, chapter: v.chapter, chapterRef: v.chapterRef, text: text, tr: esvText ? 'ESV' : text ? 'BSB' : '',
+    esv: !!votdEsvKey_(), copyright: esvText ? VOTD_COPYRIGHT : text ? VOTD_BSB_NOTE : '', reacts: [], comments: [], noWall: true };
 }
 function votdKeep_(w) { const from = baseDayOffset_(-VOTD_KEEP_DAYS); w.days = w.days || {}; Object.keys(w.days).forEach(function (k) { if (k < from) delete w.days[k]; }); }
 async function votdComment(username, pin, text) {
@@ -6522,7 +6531,11 @@ async function bibleGlance_(s) {
   const r = bibleMine_(await readJSON('bibleRead', { people: {} }), s);
   return Object.keys(r.plans).length || Object.keys(r.own).length || Object.keys(r.log).length ? r : null;
 }
+/* teamCall hands the Bible handlers a team member it has signed in already: an object only this file can make (a WeakSet,
+   so nothing from a request — JSON — can ever be one) */
+const BIBLE_VOUCHED = new WeakSet();
 async function bibleAuth_(username, pin) {
+  if (username && typeof username === 'object' && BIBLE_VOUCHED.has(username)) return { s: username.s };
   const s = await verifyStaff_(username, pin);
   if (!s) return { out: { ok: false } };
   if (!votdCan_(s)) return { out: { ok: false, err: 'not_authorized' } };
@@ -14663,7 +14676,38 @@ async function createApplicant_(payload, by) {
    - The view: teamCall, which knows only TEAM_APP_FNS, like the student app's door. The team's dates and people, its weekly
      numbers (saveTeamWeek_, the portal's own path: once staff have ticked Arrived, a week that has started), its published
      outreach schedule, the weekly cooking and chores while they are here, and the portal's resources. Nothing of the base. */
-const TEAM_APP_FNS = { getMyBoot: 1, getDuty: 1, teamSaveWeek: 1 };
+const TEAM_APP_FNS = { getMyBoot: 1, getDuty: 1, teamSaveWeek: 1, getVerseOfDay: 1, getBible: 1, bibleSave: 1, bibleText: 1 };
+const TEAM_FN_FEATURE = { getDuty: 'sched', teamSaveWeek: 'numbers', getVerseOfDay: 'bible', getBible: 'bible', bibleSave: 'bible', bibleText: 'bible' };
+/* ==================== What the team app and the student app show (Dec 2026, Andrew) ====================
+   "In the admin setting under view, can manually check off what they are able to view and access so that we can just do it
+   ourselves." Admin → User view → What they can see: each feature of the short-term team's app and of the student app, ticked
+   on or off, for everyone of that kind. Kept as what is OFF (blob viewAccess = {team: {off}, student: {off}}), so a feature
+   added later starts on. The pages hide what is off; the server refuses its calls (TEAM_FN_FEATURE, STU_FN_FEATURE). The
+   staff roles aren't here: what staff see follows their ministry, their role and the rules of each part. */
+const VIEW_FEATURES = {
+  team: ['outreach', 'numbers', 'sched', 'resources', 'khmer', 'socials', 'bible'],
+  student: ['sched', 'library', 'goals', 'habits', 'mentor', 'aboutme']
+};
+async function viewAccess_() {
+  const d = await readJSON('viewAccess', {}), out = {};
+  Object.keys(VIEW_FEATURES).forEach(function (k) {
+    const off = Array.isArray(d && d[k] && d[k].off) ? d[k].off.filter(function (f) { return VIEW_FEATURES[k].indexOf(f) > -1; }) : [];
+    out[k] = { off: off, at: (d && d[k] && d[k].at) || '', byName: (d && d[k] && d[k].byName) || '' };
+  });
+  return out;
+}
+function viewOn_(acc, kind, f) { return !f || acc[kind].off.indexOf(f) === -1; }
+async function adminViewAccess(username, pin, kind, off) {
+  const admin = await adminGate_(username, pin);
+  if (!admin) return { ok: false };
+  if (kind !== undefined && kind !== null && kind !== '') {
+    if (!Object.prototype.hasOwnProperty.call(VIEW_FEATURES, kind)) return { ok: false, err: 'bad_kind' };
+    const clean = (Array.isArray(off) ? off : []).filter(function (f, i, a) { return VIEW_FEATURES[kind].indexOf(f) > -1 && a.indexOf(f) === i; });
+    const now = new Date().toISOString();
+    await mutateKey_('viewAccess', {}, function (d) { d[kind] = { off: clean, at: now, by: admin.id, byName: admin.name || '' }; return { ok: true }; });
+  }
+  return { ok: true, access: await viewAccess_(), features: VIEW_FEATURES };
+}
 function teamName_(c) { return str_(teamAnswers_(c).teamName, 120) || str_(c.name, 120) || ''; }
 async function teamAppGate_(username, pin, candidateId) {
   if (!candidateId) {   // the team's own leader, from the portal
@@ -14766,6 +14810,7 @@ async function teamAuth_(username, pin) {
 }
 async function teamBootOut_(a) {
   const c = a.cand, campus = c.campus || PORTAL_DEFAULT_CAMPUS;
+  const acc = await viewAccess_(), bibleDoc = await readJSON('bibleRead', { people: {} });
   const trip = (await linkedTrip_(c)) || (!c.archived ? await syncTeamTrip_(c, a.s.id) : null);
   const people = teamPhotoPeople_(c), me = people.find(function (p) { return p.key === a.key; }) || {};
   const sch = await applicantSchedules_(c, trip);
@@ -14784,13 +14829,22 @@ async function teamBootOut_(a) {
     metricOverrides: (await getMetricOverrides_()).filter(function (o) { return o.dept === TEAM_DEPT && o.ministry === TEAM_MIN && o.campus === campus; }),
     outreach: (c.portal && c.portal.outreach) || null,
     schedules: sch.here ? await stuSchedules_(campus) : { ok: true, here: false },
-    resources: (await getResources_()).items };
+    resources: (await getResources_()).items,
+    access: { off: acc.team.off },
+    votd: viewOn_(acc, 'team', 'bible') ? await votdGlanceFor_() : null,
+    bible: viewOn_(acc, 'team', 'bible') ? (function (r) { return Object.keys(r.plans).length || Object.keys(r.own).length || Object.keys(r.log).length ? r : null; })(bibleMine_(bibleDoc, a.s)) : null };
 }
 async function teamCall(username, pin, fn, args) {
   if (!Object.prototype.hasOwnProperty.call(TEAM_APP_FNS, fn)) return { ok: false, err: 'team' };
   const a = await teamAuth_(username, pin); if (a.out) return a.out;
   args = Array.isArray(args) ? args : [];
+  if (!viewOn_(await viewAccess_(), 'team', TEAM_FN_FEATURE[fn])) return { ok: false, err: 'off' };
   if (fn === 'getMyBoot') return teamBootOut_(a);
+  if (fn === 'getVerseOfDay') return votdTeamOut_();
+  if (fn === 'getBible' || fn === 'bibleSave' || fn === 'bibleText') {   // their own reading plans, kept by their own id
+    const me = { s: a.s }; BIBLE_VOUCHED.add(me);
+    return fn === 'getBible' ? getBible(me, null) : fn === 'bibleSave' ? bibleSave(me, null, args[0], args[1]) : bibleText(me, null, args[0]);
+  }
   if (fn === 'getDuty') {   // a published week, to read, while the team is here
     const trip = await linkedTrip_(a.cand);
     if (!(await applicantSchedules_(a.cand, trip)).here) return { ok: true, kind: args[0], week: args[1], canEdit: false, sched: null };
@@ -14978,17 +15032,21 @@ async function stuIndexSet_(studentId, entry) {
 }
 /* what a student's app opens with — also what an admin's "see their app" shows */
 function stuRec_(d) { return { habits: d.habits, bibleDay: d.bibleDay, personality: d.personality, gstrengths: d.gstrengths, sex: d.sex, libRead: d.libRead }; }
+const STU_FN_FEATURE = { saveGoals: 'goals', saveDaily: 'habits', saveMyHabits: 'habits', saveMyPersonality: 'aboutme', saveMyGStrengths: 'aboutme',
+  libSaveReads: 'library', getMySchedules: 'sched', getDuty: 'sched', studentSetMentor: 'mentor' };
 async function stuBootOut_(s, cand, d) {
   const mentors = await stuMentors_(), me = stuMe_(s, cand, d);
   return { ok: true, student: true, staff: me,
     profile: { email: s.email || '', mentorStatus: d.mentorStatus || '', sex: cleanSex_(d.sex), personality: ownPersonality_(stuRec_(d)), gstrengths: ownGStrengths_(stuRec_(d)) },
     roster: mentors, logs: logsFor_(d.logs || [], s.id), habits: habitsOf_(stuRec_(d)), bibleDay: d.bibleDay || 0,
     goals: goalsFor_(d.goals || [], s.id), checkins: [], mentees: [], mentorRequests: [], smartGoals: [], tasks: [], oneOnOnes: [], broadcasts: [],
-    libRead: cleanLibRead_(d.libRead), schedules: await stuSchedules_(cand.campus || s.campus), reqDocs: [], required: null };
+    libRead: cleanLibRead_(d.libRead), schedules: await stuSchedules_(cand.campus || s.campus), reqDocs: [], required: null,
+    access: { off: (await viewAccess_()).student.off } };
 }
 async function studentCall(username, pin, fn, args) {
   if (!Object.prototype.hasOwnProperty.call(STUDENT_FNS, fn)) return { ok: false, err: 'student' };
   const a = await studentAuth_(username, pin); if (a.out) return a.out;
+  if (!viewOn_(await viewAccess_(), 'student', STU_FN_FEATURE[fn])) return { ok: false, err: 'off' };
   const s = a.s, cand = a.cand, campus = cand.campus || s.campus;
   args = Array.isArray(args) ? args : [];
   const d = await getStu_(s.id);
@@ -21706,6 +21764,7 @@ const HANDLERS = {
   staffRegister: function (a) { return staffRegister(a[0]); },
   staffJoinCode: function (a) { return staffJoinCode(a[0], a[1], a[2]); },
   adminJoinCode: function (a) { return adminJoinCode(a[0], a[1], a[2]); },
+  adminViewAccess: function (a) { return adminViewAccess(a[0], a[1], a[2], a[3]); },
   onboardDone: function (a) { return onboardDone(a[0], a[1]); },
   staffLogin: function (a) { return staffLogin(a[0], a[1]); },
   grantAdmin: function (a) { return grantAdmin(a[0], a[1], a[2]); },

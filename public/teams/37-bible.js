@@ -15,7 +15,7 @@
    - A Bible widget for the dashboard card (19-ux.js `bible`, added with ＋) opens the same pop-up.
    Server: getVerseOfDay / votdComment / votdReact / votdDelete (api.js "The verse of the day"); the boot's `votd`. */
 var VOTD_POLL_MS=15000;
-function votdOn_(){ return !!(S.votd && S.me && S.auth && S.auth.user && !S.guest && !S.student && !S.board && !S.stuPreview); }
+function votdOn_(){ return !!(S.votd && S.me && S.auth && S.auth.user && !S.guest && !S.student && !S.board && !S.stuPreview && (!S.teamApp || tOn_('bible'))); }
 function votdStripHtml_(){
   if(!votdOn_()) return '';
   var V=S.votd, words=V.text ? V.text : t('Tap to read today’s verse');
@@ -52,7 +52,7 @@ function votdHtml_(){
       '<div class="votdKicker">✦ '+esc(t('Verse of the day'))+'</div>'+
       (text ? '<blockquote class="votdText" id="votdText">'+esc(text)+'</blockquote>' : '<div class="votdText none" id="votdText">'+esc(ref)+'</div>')+
       '<div class="votdRef">'+esc(ref)+(text && tr ? ' <span>'+esc(tr)+'</span>' : '')+'</div>'+
-      (D ? votdReactsHtml_({ counts:D.react && D.react.counts, mine:D.react && D.react.mine }, '', D.reacts) : '')+
+      (D && !D.noWall ? votdReactsHtml_({ counts:D.react && D.react.counts, mine:D.react && D.react.mine }, '', D.reacts) : '')+
       votdReadHtml_()+
       '<div class="votdLinks">'+
         (link ? '<a class="votdBtn" id="votdOpenApp" href="'+esc(link)+'" target="_blank" rel="noopener">📖 '+esc(text ? t('Read it in the Bible app') : t('Read it in the Bible app (ESV)'))+'</a>' : '')+
@@ -62,6 +62,7 @@ function votdHtml_(){
       '</div>'+
       (D && D.copyright ? '<p class="votdFine">'+esc(D.copyright)+'</p>' : '')+
     '</div>';
+  if(S.teamApp) return h+'</div></div>';   // a team's app: the verse alone — the encouragements are staff's
   h+='<div class="votdWall" id="votdWall"><div class="votdWallHead"><b>'+esc(t('Encouragements'))+'</b>'+
     '<span class="hint">'+esc(t('For everyone at YWAM GP to see'))+'</span></div>';
   h+='<div class="votdWrite"><textarea id="votdIn" rows="2" maxlength="280" placeholder="'+esc(t('Write something that encourages everyone…'))+'">'+esc(P.draft||'')+'</textarea>'+
@@ -114,7 +115,7 @@ function votdOpen_(){
   var keep=S.votdKeep && S.votdKeep.date===S.votd.date ? S.votdKeep : null;
   S.votdPop={ draft:(keep && keep.draft)||'', d:keep ? keep.d : null };
   votdDraw_(); votdLoad_();
-  clearInterval(S.votdTimer);
+  clearInterval(S.votdTimer); if(S.teamApp) return;   // no wall to keep fresh
   S.votdTimer=setInterval(function(){ if(!S.votdPop){ clearInterval(S.votdTimer); return; } if(!document.hidden && !S.votdPop.sending) votdLoad_(true); }, S.votdPollMs || VOTD_POLL_MS);
 }
 function votdClose_(){
@@ -128,7 +129,7 @@ function votdClose_(){
 function votdTake_(d){
   if(!d || !d.ok || !S.votdPop) return;
   S.votdPop.d=d; S.votdPop.err='';
-  S.votd=Object.assign({}, S.votd||{}, { date:d.date, ref:d.ref, link:d.link, text:d.text||(S.votd && S.votd.text)||'', n:d.comments.length });
+  S.votd=Object.assign({}, S.votd||{}, { date:d.date, ref:d.ref, link:d.link, text:d.text||(S.votd && S.votd.text)||'', n:(d.comments||[]).length });
   votdDraw_();
 }
 function votdLoad_(quiet){
@@ -205,7 +206,7 @@ function bindVotd_(){
      ✓ Mark as read, then the next part. Anything read today also ticks the Bible reading habit, when it is one of yours.
    The plans are public/bible-plans.js (loaded the first time the page opens); each person's own ticks are the boot's
    `bible` → S.bible, saved with bibleSave (api.js "The Bible: reading plans"). Nobody else sees them. */
-function bibOn_(){ return !!(S.me && S.auth && S.auth.user && !S.guest && !S.student && !S.board && !S.stuPreview && !S.demo && !gpTasksApp_()); }
+function bibOn_(){ return !!(S.me && S.auth && S.auth.user && !S.guest && !S.student && !S.board && !S.stuPreview && !S.demo && !gpTasksApp_() && (!S.teamApp || tOn_('bible'))); }
 function bibLoad_(){
   if(typeof GP_BIBLE!=='undefined' || S.bibLoading) return;
   S.bibLoading=true; S.bibError=false;
@@ -249,7 +250,7 @@ function bibOpen_(tab){ if(!bibOn_()) return; S.view='bible'; S.bib={ tab:tab||'
 function bibGrain_(cols){ cols=cols||['#2B1FA8','#1F44FF','#2EE6D6'];
   return 'background:radial-gradient(120% 140% at 0% 0%,'+cols[2]+' 0%,transparent 55%),radial-gradient(100% 140% at 100% 100%,'+cols[0]+' 0%,transparent 60%),linear-gradient(120deg,'+cols[0]+','+cols[1]+')'; }
 function bibleHtml_(){
-  var h='<button class="linkbtn" id="bibBack" style="text-align:left;text-decoration:none;padding-left:0">← '+esc(S.bib && (S.bib.read || S.bib.plan || S.bib.own) ? t('Bible') : t('My Home'))+'</button>';
+  var h='<button class="linkbtn" id="bibBack" style="text-align:left;text-decoration:none;padding-left:0">← '+esc(S.bib && (S.bib.read || S.bib.plan || S.bib.own) ? t('Bible') : S.teamApp ? t('Home') : t('My Home'))+'</button>';
   bibLoad_();
   if(typeof GP_BIBLE==='undefined') return h+'<h2>📖 '+esc(t('Bible'))+'</h2><div class="card"><p class="sub" style="margin:0">'+esc(S.bibError ? t('Could not load') : t('Loading…'))+'</p>'+(S.bibError ? '<button class="btn ghost" id="bibRetry">'+esc(t('Try again'))+'</button>' : '')+'</div>';
   S.bib=S.bib||{ tab:'today' };
@@ -394,6 +395,7 @@ function bibSave_(op, x, then){
 }
 /* reading anything today ticks the Bible reading habit, when it is one of yours and not ticked yet */
 function bibHabit_(){
+  if(S.teamApp) return;   // a team's app has no habits
   try {
     if(typeof myHabits!=='function' || !myHabits().some(function(hb){ return hb.id==='bible'; })) return;
     if(!todayHabitMap().bible) toggleHabit('bible');
