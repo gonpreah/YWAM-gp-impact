@@ -5538,3 +5538,14 @@ html.iosApp header { background:linear-gradient(var(--chromeBand), var(--chromeB
 .leaveBack { margin:2px 12px 8px; }
 .hospAwayRow { padding:5px 0; border-top:1px solid var(--line); }
 .hospAwayRow:first-of-type { border-top:0; }
+
+/* outreach: something of our own on a team's schedule (Dec 2026) */
+.orKind{ margin:10px 0 4px; }
+.orOwn{ margin-top:6px; }
+.orPresets{ margin:0 0 4px; }
+.orVisit.own .orVisitBody b, .orBlock.own b{ font-style:normal; }
+.orBlock.own{ border-style:dashed; }
+.orSubEd{ border:1px solid var(--line); border-radius:12px; padding:8px 10px; margin:6px 0; }
+.orSubEd > input{ width:100%; margin:6px 0; }
+.orPickRow.sub .orPickBtn b{ font-weight:600; }
+.orDirSub{ padding-left:6px; }
