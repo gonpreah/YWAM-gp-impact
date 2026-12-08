@@ -1500,7 +1500,7 @@ function renderMenu(){
   IC.mentor='<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="8" r="3.2"/><path d="M3 20c.6-3.4 3-5.5 6-5.5s5.4 2.1 6 5.5"/><circle cx="17.5" cy="9.5" r="2.4"/><path d="M16 14.6c2.6.3 4.4 2.2 5 5"/></svg>';
   IC.aboutme='<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M15.5 8.5l-2 5-5 2 2-5z"/></svg>';
   IC.finance=IC.support='<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 21s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 11c0 5.6-7 10-7 10z"/><path d="M12 8.5v6M9.5 11.5h5"/></svg>';
-  var sections= gpTasksApp_() ? [
+  var sections= S.teamApp && typeof teamMenuSections_==='function' ? teamMenuSections_() : gpTasksApp_() ? [
     { title:'', items:[it('tasks', t('Tasks')), it('calendar', t('Calendar'))] },
     { title:t('YWAM GP'), items:[it('openapp', t('Open the YWAM GP app')), it('applogout', t('Log out'))] }
   ] : S.stuPreview ? [
@@ -1525,7 +1525,7 @@ function renderMenu(){
       sections.filter(function(sec){ return sec.items.length; }).map(function(sec){
         return (sec.title ? '<div class="drawerSection">'+esc(sec.title)+'</div>' : '')+sec.items.map(function(x){
           var who=menuWho_(x.id);
-          return '<button class="drawerItem" data-menu-item="'+x.id+'"><span class="drawerIcon">'+x.icon+'</span>'+
+          return '<button class="drawerItem" data-menu-item="'+x.id+'"'+(x.domId ? ' id="'+x.domId+'"' : '')+'><span class="drawerIcon">'+x.icon+'</span>'+
             '<span class="drawerLabel">'+esc(x.label)+(who ? '<small class="drawerWho" data-menuwho="'+x.id+'">'+esc(who)+'</small>' : '')+'</span></button>';
         }).join('');
       }).join('')+
@@ -1537,6 +1537,7 @@ function renderMenu(){
     btn.onclick=function(){
       var id=btn.getAttribute('data-menu-item');
       S.menuOpen=false;
+      if(S.teamApp){ renderMenu(); teamMenuGo_(id); return; }
       if(id==='ministry'){ S.view='ministry'; render(); }
       else if(id==='base'){ S.view='base'; render(); window.scrollTo(0,0); }
       else if(id==='leave'){ S.view='leave'; render(); }

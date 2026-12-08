@@ -198,9 +198,14 @@ ok('… Mia is marked as joined already', /Already joined/.test(await txt(page, 
 ok('… and the link is taken out of the address', !/team=/.test(page.url()));
 await page.click('[data-tjkey="m2"]'); await page.waitForSelector('#tjGoogle');
 await page.click('#tjGoogle');
-await page.waitForSelector('#teamHero', { timeout: 15000 }); await page.waitForTimeout(400);
+await page.waitForSelector('#teamHero', { timeout: 15000 }); await page.waitForTimeout(400); if (process.env.TA_SHOTS) await page.screenshot({ path: process.env.TA_SHOTS + '/home.png', fullPage: true });
 ok('Max picks his name, Continue with Google — the team’s own view opens', /Hi Max!/.test(await txt(page, '#teamHero')) && /Grace Church/.test(await txt(page, '#teamHero')));
-ok('… its own five tabs, and no menu, bell or search', (await page.$$eval('#bottomNav [data-tab]', bs => bs.map(b => b.getAttribute('data-tab')).join())) === 'week,tnums,tout,sched,tres' && !(await page.$('#menuBtn')) && !(await page.$('#bellBtn')) && !(await page.$('#findBtn')));
+ok('… its own five tabs, drawn like the staff app’s (line icons), its own ☰, and no bell or search', (await page.$$eval('#bottomNav [data-tab]', bs => bs.map(b => b.getAttribute('data-tab')).join())) === 'week,tout,tnums,sched,tres' && (await page.$$('#bottomNav [data-tab] svg')).length === 5 && !!(await page.$('#menuBtn')) && !(await page.$('#bellBtn')) && !(await page.$('#findBtn')));
+ok('Home is My Home’s dark card: the widgets (the stay, outreach, numbers, chores) and quick apps', (await page.$$('#teamHero #teamWidgets .heroW')).length === 4 && !!(await page.$('#teamHero .qaBar #teamKhmerGo')) && await page.$eval('#teamHero', e => e.classList.contains('myHero')));
+ok('… then what’s coming up, and the team with their initials', !!(await page.$('#teamNext')) && (await page.$$('#teamPeople .teamAv')).length === 4);
+await page.click('#menuBtn'); await page.waitForSelector('.drawer');
+ok('☰ has Learn Khmer, Stay connected, Resources and Log out — nothing of the base', (await page.$$eval('.drawer [data-menu-item]', bs => bs.map(b => b.getAttribute('data-menu-item')).join())).replace(',tcal', '') === 'tkhmer,tsoc,tres,teamout', await page.$$eval('.drawer [data-menu-item]', bs => bs.map(b => b.getAttribute('data-menu-item')).join()));
+await page.click('#menuCloseBtn'); await page.waitForTimeout(200);
 ok('… the team listed, him marked', /Max Member \(you\)/.test(await txt(page, '#teamPeople')));
 await page.click('#bottomNav [data-tab="tout"]'); await page.waitForTimeout(300);
 ok('Outreach: today’s visit (Worship shows as GP Music), the place and the note', /GP Music/.test(await txt(page, '#main')) && /Old Base/.test(await txt(page, '#main')) && /Bring guitars/.test(await txt(page, '#main')));
@@ -221,7 +226,7 @@ ok('… a tap makes the code big, to hold up to someone', /YWAM GP on Telegram/.
 await page.click('#tQrClose'); await page.waitForTimeout(200);
 ok('… and Done puts it away', !(await page.$('#tQrSheet')));
 await page.click('#tResKhmer'); await page.waitForSelector('#khBack', { timeout: 8000 }); await page.waitForTimeout(600);
-ok('Learn Khmer opens inside the team view, Resources still marked', await page.evaluate(() => S.view === 'khmer') && !!(await page.$('#bottomNav [data-tab="tres"].on')) && !(await page.$('#menuBtn')));
+ok('Learn Khmer opens inside the team view, Resources still marked', await page.evaluate(() => S.view === 'khmer') && !!(await page.$('#bottomNav [data-tab="tres"].on')));
 await page.waitForSelector('[data-khlevel]', { timeout: 8000 }).catch(() => {});
 ok('… with its lists to learn', (await page.$$('[data-khlevel]')).length >= 3);
 ok('… and nothing of the base was asked for', !errors.some(e => /team/.test(e)));
@@ -238,7 +243,7 @@ await page.reload({ waitUntil: 'load' }); await page.waitForSelector('#teamHero'
 ok('opened again: straight back to the team view', /Hi Max!/.test(await txt(page, '#teamHero')));
 ok('nothing scrolls sideways', await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1));
 await page.evaluate(() => localStorage.setItem('gp-ask-test', '1'));
-await page.click('#teamOut'); await page.waitForSelector('#askYes'); await page.click('#askYes'); await page.waitForTimeout(500);
+await page.click('#menuBtn'); await page.click('#teamOut'); await page.waitForSelector('#askYes'); await page.click('#askYes'); await page.waitForTimeout(500);
 ok('Log out: back to the sign-in, the team’s sign-in gone from the phone', !(await page.$('#teamHero')) && await page.evaluate(() => localStorage.getItem('gp-team') === null));
 await ctx.close();
 

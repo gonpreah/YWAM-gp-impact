@@ -15,7 +15,19 @@
 var TEAM_FNS_C={ getMyBoot:1, getDuty:1, teamSaveWeek:1 };
 var TEAM_VIEWS=['week','tnums','tout','sched','tres','khmer'];
 var TEAM_KEY='gp-team';
-var TEAM_ICONS={ week:'<span class="ic">🏠</span>', tnums:'<span class="ic">📊</span>', tout:'<span class="ic">📅</span>', sched:'<span class="ic">🍽️</span>', tres:'<span class="ic">🧰</span>' };
+/* drawn like the staff app's bar (Dec 2026, Andrew: "make the outreach team app view more like our impact app view"):
+   the same line icons, not emoji */
+var TEAM_SVG={
+  week:'<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 10.5 12 3l9 7.5"/><path d="M5 9.5V21h14V9.5"/></svg>',
+  tout:'<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4.5" width="18" height="16.5" rx="2.5"/><path d="M3 9.5h18M8 2.5v4M16 2.5v4"/><path d="M7.5 13.5h2M11 13.5h2M14.5 13.5h2M7.5 17h2M11 17h2"/></svg>',
+  tnums:'<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20V10"/><path d="M10 20V4"/><path d="M16 20v-7"/><path d="M21 20H3"/></svg>',
+  sched:'<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 3v8a2 2 0 0 0 2 2h0a2 2 0 0 0 2-2V3"/><path d="M9 13v8"/><path d="M17 3c-1.7 0-3 2-3 5s1.3 4 3 4v9"/></svg>',
+  tres:'<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="7" width="18" height="13" rx="2"/><path d="M9 7V5a2 2 0 0 1 2-2h2a2 2 0 0 1 2 2v2"/><path d="M3 13h18"/></svg>',
+  khmer:'<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 5h16v11H9l-5 4z"/><path d="M8 9h8M8 12.5h5"/></svg>',
+  soc:'<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="7" y="2" width="10" height="20" rx="2"/><path d="M10 18h4"/></svg>',
+  cal:'<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4.5" width="18" height="16.5" rx="2.5"/><path d="M3 9.5h18M8 2.5v4M16 2.5v4"/><path d="M12 12.5v5M9.5 15h5"/></svg>'
+};
+var TEAM_ICONS={}; ['week','tnums','tout','sched','tres'].forEach(function(k){ TEAM_ICONS[k]='<span class="ic">'+TEAM_SVG[k]+'</span>'; });
 
 /* ---------- the link: taken out of the address before boot ---------- */
 /* a school's link (teams.html?school=…, Dec 2026) joins the same way, into the student app (S.tjoin.kind 'school') */
@@ -111,8 +123,9 @@ function teamAppLeave_(){
 }
 function teamAppRender_(hb, nav){
   if(TEAM_VIEWS.indexOf(S.view)===-1) S.view='week';
-  hb.innerHTML='<button class="hbtn" id="langBtn">'+(LANG==='km'?'EN':'ខ្មែរ')+'</button><button class="hbtn" id="teamOut">'+esc(S.tappPreview ? t('Back to Admin') : t('Log out'))+'</button>';
-  var tabs=[['week','Our team'],['tnums','Numbers'],['tout','Outreach'],['sched','Chores & meals'],['tres','Resources']];
+  /* the staff app's header: the language and ☰ (Learn Khmer, Stay connected, Resources, Log out are in it) */
+  hb.innerHTML='<button class="hbtn" id="langBtn">'+(LANG==='km'?'EN':'ខ្មែរ')+'</button><button class="hbtn icon" id="menuBtn" aria-label="'+esc(t('Menu'))+'">'+HAMBURGER_SVG+'</button>';
+  var tabs=[['week','Home'],['tout','Outreach'],['tnums','Numbers'],['sched','Chores & meals'],['tres','Resources']];
   nav.classList.remove('hidden');
   nav.innerHTML=tabs.map(function(tab){
     return '<button class="'+(S.view===tab[0] || (S.view==='khmer' && tab[0]==='tres')?'on':'')+'" data-tab="'+tab[0]+'">'+(TEAM_ICONS[tab[0]] || '')+navLabel_(tab[1])+'</button>'; }).join('');
@@ -123,36 +136,74 @@ function teamAppRender_(hb, nav){
   m.insertAdjacentHTML('beforeend', teamQrSheetHtml_());
   bind();
 }
+/* the team's ☰ (renderMenu, 01-core.js): a few things, then Log out */
+function teamMenuSections_(){
+  var it=function(id, icon, label, domId){ return { id:id, icon:icon, label:label, domId:domId }; };
+  return [{ title:'', items:[it('tkhmer', TEAM_SVG.khmer, t('Learn Khmer'))].concat(teamSocials_().length ? [it('tsoc', TEAM_SVG.soc, t('Stay connected'))] : [],
+      [it('tres', TEAM_SVG.tres, t('Resources'))], teamVisits_().length ? [it('tcal', TEAM_SVG.cal, t('Add the outreach to my calendar'))] : []) },
+    { title:'', items:[it('teamout', TEAM_SVG.week, S.tappPreview ? t('Back to Admin') : t('Log out'), 'teamOut')] }];
+}
+function teamMenuGo_(id){
+  if(id==='tkhmer'){ S.khFrom=S.view; khOpen_(); return; }
+  if(id==='tsoc' || id==='tres'){ S.view='tres'; render(); window.scrollTo(0,0); return; }
+  if(id==='tcal'){ teamIcsSave_(); render(); return; }
+  if(id==='teamout'){ if(S.tappPreview){ uviewBack_(); return; } if(!gpAsk_(t('Log out of the team app on this phone?'))){ S.menuOpen=true; renderMenu(); return; } teamAppLeave_(); }
+}
+function teamIcsSave_(){
+  var blob=new Blob([teamIcs_()], { type:'text/calendar' }), url=URL.createObjectURL(blob), a=document.createElement('a');
+  a.href=url; a.download='ywam-gp-outreach.ics'; document.body.appendChild(a); a.click(); a.remove(); setTimeout(function(){ URL.revokeObjectURL(url); }, 4000);
+}
 function bindTeamApp_(){
   if(!S.teamApp) return;
-  var o=document.getElementById('teamOut'); if(o) o.onclick=function(){ gpTap(); if(S.tappPreview){ uviewBack_(); return; } if(!gpAsk_(t('Log out of the team app on this phone?'))) return; teamAppLeave_(); };
+  var mb=document.getElementById('menuBtn'); if(mb) mb.onclick=function(){ gpTap(); S.menuOpen=true; renderMenu(); };
   document.querySelectorAll('[data-tgo]').forEach(function(b){ b.onclick=function(){ gpTap(); S.view=b.getAttribute('data-tgo'); render(); window.scrollTo(0,0); }; });
   bindTeamNums_(); bindTeamRes_();
-  var ic=document.getElementById('toIcs'); if(ic) ic.onclick=function(){ gpTap();
-    var blob=new Blob([teamIcs_()], { type:'text/calendar' }), url=URL.createObjectURL(blob), a=document.createElement('a');
-    a.href=url; a.download='ywam-gp-outreach.ics'; document.body.appendChild(a); a.click(); a.remove(); setTimeout(function(){ URL.revokeObjectURL(url); }, 4000); };
+  var ig=document.getElementById('teamIcsGo'); if(ig) ig.onclick=function(){ gpTap(); teamIcsSave_(); };
+  var ic=document.getElementById('toIcs'); if(ic) ic.onclick=function(){ gpTap(); teamIcsSave_(); };
 }
 function teamDays_(from, to){ if(!from || !to) return 0; return Math.round((new Date(to+'T00:00:00')-new Date(from+'T00:00:00'))/864e5)+1; }
+/* Home, like the staff app's My Home (Dec 2026, Andrew): the dark card — who and where they are, four widgets (the stay, the
+   outreach today, the numbers, chores & meals) and the quick apps — then what's coming up, then the team. */
 function teamHomeHtml_(){
   var A=S.tapp, T=A.team||{}, first=String((S.me && S.me.name)||'').split(' ')[0], today=todayStr();
-  var h='<div class="hero teamHero" id="teamHero"><div class="heroLabel">'+esc(t(T.leader ? 'Team leader' : 'Team member'))+'</div>'+
-    '<h2 style="margin:4px 0 2px">'+esc(gpT('Hi {name}!',{name:first}))+'</h2><div class="teamHeroName">'+esc(T.name)+'</div>'+
-    (T.from && T.to ? '<div class="teamHeroDates">📅 '+esc(fmtDateNice_(T.from))+' → '+esc(fmtDateNice_(T.to))+' · '+esc(gpT('{n} days',{n:teamDays_(T.from, T.to)}))+'</div>' : '<div class="teamHeroDates">'+esc(t('Dates not set yet'))+'</div>')+
-    (T.from && T.from<=today && T.to>=today ? '<div class="teamHeroHere">'+esc(gpT('Day {n} of {m}',{n:teamDays_(T.from, today), m:teamDays_(T.from, T.to)}))+'</div>' : '')+'</div>';
-  /* what's next: today's and the coming outreach */
-  var vs=teamVisits_().filter(function(v){ return v.date>=today; }).slice(0,3);
-  h+='<button class="card teamGo" data-tgo="tout"><b>📅 '+esc(t('Outreach'))+'</b><span>'+(vs.length ? vs.map(function(v){ return esc(fmtDateNice_(v.date))+' · '+esc(t(v.ministry||''))+(v.from?' · '+esc(v.from):''); }).join('<br>') : esc(t('Your outreach schedule will be here once it’s made.')))+'</span></button>';
+  var total=teamDays_(T.from, T.to), here=T.from && T.from<=today && T.to>=today, before=T.from && today<T.from, after=T.to && today>T.to;
+  var vs=teamVisits_(), todayN=vs.filter(function(v){ return v.date===today && !v.base; }).length;
   var open=(A.weeks||[]).filter(function(w){ return w.open; }), wk=A.trip && A.trip.weeks || {};
-  var missing=open.filter(function(w){ return !wk[String(w.n)]; }).length;
-  h+='<button class="card teamGo" data-tgo="tnums"><b>📊 '+esc(t('Our numbers'))+'</b><span>'+esc(!T.arrived ? t('They open once your team has arrived.') : missing ? gpT('{n} weeks to fill in',{n:missing}) : open.length ? t('All in — thank you!') : t('Your first week opens the day you arrive.'))+'</span></button>';
-  h+='<button class="card teamGo" data-tgo="sched"><b>🍽️ '+esc(t('Chores & meals'))+'</b><span>'+esc(S.sched && S.sched.here===false ? t('This week’s cooking and morning chores show here while you are with us.') : t('This week’s cooking and morning chores — your names are marked.'))+'</span></button>';
-  h+='<button class="card teamGo" data-tkhmer="1" id="teamKhmerGo"><b>🇰🇭 '+esc(t('Learn Khmer'))+'</b><span>'+esc(t('Flashcards, quick games and how a sentence works — a few words a day goes a long way with the people you meet.'))+'</span></button>';
-  if(teamSocials_().length) h+='<button class="card teamGo" data-tgo="tres" id="teamSocGo"><b>📲 '+esc(t('Stay connected'))+'</b><span>'+esc(t('Our socials and Telegram, each with a QR code to show the people you meet.'))+'</span></button>';
-  h+='<button class="card teamGo" data-tgo="tres"><b>🧰 '+esc(t('Resources'))+'</b><span>'+esc(t('Getting around, emergency numbers, the apps to download and the Outreach Leader’s Guide.'))+'</span></button>';
+  var inN=open.filter(function(w){ return wk[String(w.n)]; }).length;
+  var ring=function(p, fig, label){ return '<span class="gRing heroWRing" style="'+gpRingVars(Math.max(0, Math.min(100, Math.round(p))))+'" role="img" aria-label="'+esc(label)+'"><span>'+esc(fig)+'</span></span>'; };
+  var icon=function(svg, badge){ return '<span class="heroWRing heroWIcon">'+svg+(badge ? '<span class="gtBadge heroWBadge">'+badge+'</span>' : '')+'</span>'; };
+  var w=function(attrs, inner, label, id){ return '<div class="dashItem"><button class="heroW" '+attrs+(id?' id="'+id+'"':'')+' aria-label="'+esc(label)+'">'+inner+'<span class="heroWLabel">'+esc(label)+'</span></button></div>'; };
+  var stay = here ? ring(teamDays_(T.from, today)/Math.max(1,total)*100, teamDays_(T.from, today)+'/'+total, t('Our stay'))
+    : before ? ring(0, String(teamDays_(today, T.from)-1), t('Days to go')) : after ? ring(100, '✓', t('Our stay')) : ring(0, '—', t('Our stay'));
+  var h='<div class="hero myHero teamHero" id="teamHero"><div class="heroLabel">'+esc(t(T.leader ? 'Team leader' : 'Team member'))+' · '+esc(T.name||'')+'</div>'+
+    '<h2 class="teamHi">'+esc(gpT('Hi {name}!',{name:first}))+'</h2>'+
+    (T.from && T.to ? '<div class="teamHeroDates">📅 '+esc(fmtDateNice_(T.from))+' → '+esc(fmtDateNice_(T.to))+' · '+esc(gpT('{n} days',{n:total}))+'</div>' : '<div class="teamHeroDates">'+esc(t('Dates not set yet'))+'</div>')+
+    (here ? '<div class="teamHeroHere">'+esc(gpT('Day {n} of {m}',{n:teamDays_(T.from, today), m:total}))+'</div>' : '')+
+    '<div class="heroWidgets" id="teamWidgets">'+
+      w('data-tgo="tout"', stay, before ? t('Days to go') : t('Our stay'), 'teamWStay')+
+      w('data-tgo="tout"', icon(TEAM_SVG.tout, todayN || ''), t('Outreach'), 'teamWOut')+
+      w('data-tgo="tnums"', T.arrived && open.length ? ring(inN/open.length*100, inN+'/'+open.length, t('Numbers')) : icon(TEAM_SVG.tnums, ''), t('Numbers'), 'teamWNums')+
+      w('data-tgo="sched"', icon(TEAM_SVG.sched, ''), t('Chores'), 'teamWSched')+'</div>'+
+    '<div class="heroDivider"></div><div class="qaBar teamQa" role="toolbar" aria-label="'+esc(t('Quick apps'))+'">'+
+      '<div class="qaItem"><button class="qaBtn" data-tkhmer="1" id="teamKhmerGo" aria-label="'+esc(t('Learn Khmer'))+'"><span class="qaIc">🇰🇭</span><span class="qaLabel">'+esc(t('Khmer'))+'</span></button></div>'+
+      (teamSocials_().length ? '<div class="qaItem"><button class="qaBtn" data-tgo="tres" id="teamSocGo" aria-label="'+esc(t('Stay connected'))+'"><span class="qaIc">'+TEAM_SVG.soc+'</span><span class="qaLabel">'+esc(t('Socials'))+'</span></button></div>' : '')+
+      '<div class="qaItem"><button class="qaBtn" data-tgo="tres" aria-label="'+esc(t('Resources'))+'"><span class="qaIc">'+TEAM_SVG.tres+'</span><span class="qaLabel">'+esc(t('Resources'))+'</span></button></div>'+
+      (vs.length ? '<div class="qaItem"><button class="qaBtn" id="teamIcsGo" aria-label="'+esc(t('Add the outreach to my calendar'))+'"><span class="qaIc">'+TEAM_SVG.cal+'</span><span class="qaLabel">'+esc(t('Calendar'))+'</span></button></div>' : '')+
+    '</div></div>';
+  /* coming up: the next things on the schedule, from today */
+  var next=vs.filter(function(v){ return v.date>today || (v.date===today && (v.to||'99')>nowHm_()); }).slice(0, 5);
+  h+='<h3 id="teamNextHead">'+gptIc_('calendar')+' '+esc(t('Coming up'))+'</h3><div class="card calHome" id="teamNext">'+(next.length ? next.map(function(v){
+    return '<div class="teamNextRow'+(v.base?' base':'')+'"><span class="teamNextWhen">'+esc(v.date===today ? t('Today') : fmtDateNice_(v.date))+'<br><b>'+esc(v.from||'')+'</b></span>'+
+      '<span><b>'+esc((v.base && v.icon ? v.icon+' ' : '')+t(v.ministry||''))+'</b>'+(v.location ? '<span class="sub teamNextWhere">📍 '+esc(v.location)+'</span>' : '')+'</span></div>'; }).join('')
+    : '<p class="sub" style="margin:0">'+esc(t('Your outreach schedule will be here once it’s made.'))+'</p>')+
+    (vs.length ? '<button class="btn ghost" data-tgo="tout" style="margin:8px 0 0">'+esc(t('See the whole schedule'))+' ›</button>' : '')+'</div>';
+  if(T.arrived && open.length>inN) h+='<button class="card teamGo" data-tgo="tnums" id="teamNumsDue"><b>📊 '+esc(gpT('{n} weeks to fill in',{n:open.length-inN}))+'</b><span>'+esc(t('Tap to enter your team’s numbers.'))+'</span></button>';
   h+='<h3>'+esc(t('Our team'))+' <small>· '+(T.people||[]).length+'</small></h3><div class="card" id="teamPeople">'+(T.people||[]).map(function(p){
-    return '<div class="row"><span>'+(p.role==='leader'?'👑 ':'')+esc(p.name)+(p.key===T.me?' <small>('+esc(t('you'))+')</small>':'')+'</span><span class="sub" style="margin:0">'+esc(p.role==='leader' ? t('Leader') : p.role==='co' ? t('Co-leader') : t('Member'))+'</span></div>'; }).join('')+'</div>';
+    var ini=String(p.name||'?').trim().split(/\s+/).map(function(x){ return x[0]; }).slice(0,2).join('').toUpperCase();
+    return '<div class="row teamPerson"><span class="teamAv" aria-hidden="true">'+esc(ini)+'</span><span class="teamPName">'+(p.role==='leader'?'👑 ':'')+esc(p.name)+(p.key===T.me?' <small>('+esc(t('you'))+')</small>':'')+'</span><span class="sub" style="margin:0">'+esc(p.role==='leader' ? t('Leader') : p.role==='co' ? t('Co-leader') : t('Member'))+'</span></div>'; }).join('')+'</div>';
   return h;
 }
+function nowHm_(){ var d=new Date(Date.now()+7*3600e3); return d.toISOString().slice(11,16); }
 function teamNotHereHtml_(){
   return '<h2>🍽️ '+esc(t('Chores & meals'))+'</h2><div class="card" id="teamSchedLater"><p class="sub" style="margin:0">'+esc(t('The cooking schedule and the morning chores show here from the week you arrive.'))+'</p></div>';
 }

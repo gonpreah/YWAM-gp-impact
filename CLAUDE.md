@@ -1067,7 +1067,16 @@ Hospitality's booking follows it as before.
   have signed everything") — right under the hero on the leader's dashboard (once sent in), first thing on the Overview of the
   team's record for staff (it left the People tab). The leader makes the signing link themself now: `portalMySignLink(user, pin,
   make)` (the team's own account, once submitted; `not_team`, `not_submitted`; a team member's account has no application).
-- tests/test-team-app.mjs (server and pages), test-portal-page.mjs, test-outreach-ui.mjs. Khmer §193, §197, §198. sw.js SHELL v51.
+- **Home like My Home** (Dec 2026, Andrew: "make the outreach team app view more like our impact app view"): the tabs are
+  Home · Outreach · Numbers · Chores & meals · Resources with the staff app's line icons (`TEAM_SVG`), and the header is the
+  language and ☰ (`#menuBtn`; `renderMenu` draws `teamMenuSections_()` — Learn Khmer, Stay connected, Resources, Add the
+  outreach to my calendar, then Log out `#teamOut` — and `teamMenuGo_` acts on them). Home (`teamHomeHtml_`) is My Home's
+  card (`.hero.myHero#teamHero`): who and which team, the dates and "Day n of m", four widgets (`#teamWidgets`: our stay as a
+  ring — or days to go —, outreach with today's count, the numbers' weeks in, chores & meals) and quick apps (`.qaBar.teamQa`:
+  Khmer `#teamKhmerGo`, Socials `#teamSocGo`, Resources, Calendar `#teamIcsGo`); then **Coming up** (`#teamNext`: the next five
+  things on their schedule, the week at the base included), a card when weeks of numbers wait (`#teamNumsDue`), and the team
+  with their initials (`#teamPeople`, `.teamAv`). Nothing new is fetched.
+- tests/test-team-app.mjs (server and pages), test-portal-page.mjs, test-outreach-ui.mjs. Khmer §193, §197, §198, §202. sw.js SHELL v51.
 
 ## A school as a group, with one link into the app (Dec 2026, Andrew)
 "What we do for teams portal and the impact app, I want to do the same for the DTS and other training schools … for each school

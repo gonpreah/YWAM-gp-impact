@@ -8959,3 +8959,14 @@ Short headings and lines; the Hospitality team sees names, dates and the kind of
 - Staff away → បុគ្គលិកដែលមិននៅ
 - No staff are away in the next two months. → គ្មានបុគ្គលិកណាចាកចេញក្នុងរយៈពេលពីរខែខាងមុខទេ។
 - Back {date} → ត្រឡប់មកវិញ {date}
+
+## 202. A short-term team's GP app: Home like My Home (teams/43-teamapp.js, Dec 2026)
+
+Short labels under the card's widgets and quick apps — about 10 characters of room.
+
+- Our stay → ការស្នាក់នៅរបស់យើង
+- Days to go → ថ្ងៃដែលនៅសល់
+- Socials → បណ្តាញសង្គម
+- Add the outreach to my calendar → បន្ថែមកាលវិភាគផ្សព្វផ្សាយទៅប្រតិទិនរបស់ខ្ញុំ
+- See the whole schedule → មើលកាលវិភាគទាំងមូល
+- Tap to enter your team’s numbers. → ចុចដើម្បីបញ្ចូលលេខរបស់ក្រុមអ្នក។
