@@ -71,8 +71,8 @@ function teamJoinHtml_(){
   h+='<h2>'+esc(gpT('Join {team} in the YWAM GP app',{team:school ? I.school : I.team}))+'</h2>'+
     '<p class="sub">'+esc(school ? t('Your weekly goals and habits, your mentor, the weekly cooking and chores, and the Library — on your phone.') : t('Your team’s numbers, your outreach schedule, the chores and meals while you are here, and everything you need to know — on your phone.'))+'</p>'+
     '<h3 style="margin:14px 0 6px">'+esc(t('Who are you?'))+'</h3><div class="suChoices" id="tjPeople">'+(I.people||[]).map(function(p){
-      return '<button class="suChoice'+(J.key===p.key?' on':'')+'" data-tjkey="'+esc(p.key)+'"><b>'+(p.role==='leader'?'👑 ':'')+esc(p.name)+'</b>'+
-        (p.joined ? '<span>✓ '+esc(t('Already joined'))+'</span>' : p.role==='leader' ? '<span>'+esc(t('Team leader'))+'</span>' : '')+'</button>'; }).join('')+'</div>'+
+      return '<button class="suChoice'+(J.key===p.key?' on':'')+'" data-tjkey="'+esc(p.key)+'"><b>'+(p.role==='leader'||p.role==='co'?'👑 ':'')+esc(p.name)+'</b>'+
+        (p.joined ? '<span>✓ '+esc(t('Already joined'))+'</span>' : p.role==='leader'||p.role==='co' ? '<span>'+esc(t('Team leader'))+'</span>' : '')+'</button>'; }).join('')+'</div>'+
     '<p class="hint">'+esc(school ? t('Not on the list? The app opens once you are accepted — ask the school’s staff.') : t('Not on the list? Ask your team leader to add you to the team in the portal.'))+'</p>'+
     (J.err ? '<div class="banner" id="tjErr">⚠️ '+esc(t(TJ_ERR[J.err]||TJ_ERR.google))+'</div>' : '')+
     (J.key ? (gglOn_() ? gglBtnHtml_('tjGoogle', t('Continue with Google')) : '<p class="sub" id="tjNoGoogle">'+esc(t('Signing in with Google isn’t set up on this site yet — ask the team at the base.'))+'</p>') : '')+
@@ -220,7 +220,7 @@ function teamHomeHtml_(){
   if(tOn_('numbers') && T.arrived && open.length>inN) h+='<button class="card teamGo" data-tgo="tnums" id="teamNumsDue"><b>📊 '+esc(open.length-inN===1 ? t('1 week to fill in') : gpT('{n} weeks to fill in',{n:open.length-inN}))+'</b><span>'+esc(t('Tap to enter your team’s numbers.'))+'</span></button>';
   h+='<h3>'+esc(t('Our team'))+' <small>· '+(T.people||[]).length+'</small></h3><div class="card" id="teamPeople">'+(T.people||[]).map(function(p){
     var ini=String(p.name||'?').trim().split(/\s+/).map(function(x){ return x[0]; }).slice(0,2).join('').toUpperCase();
-    return '<div class="row teamPerson"><span class="teamAv" aria-hidden="true">'+esc(ini)+'</span><span class="teamPName">'+(p.role==='leader'?'👑 ':'')+esc(p.name)+(p.key===T.me?' <small>('+esc(t('you'))+')</small>':'')+'</span><span class="sub" style="margin:0">'+esc(p.role==='leader' ? t('Leader') : p.role==='co' ? t('Co-leader') : t('Member'))+'</span></div>'; }).join('')+'</div>';
+    return '<div class="row teamPerson"><span class="teamAv" aria-hidden="true">'+esc(ini)+'</span><span class="teamPName">'+(p.role==='leader'||p.role==='co'?'👑 ':'')+esc(p.name)+(p.key===T.me?' <small>('+esc(t('you'))+')</small>':'')+'</span><span class="sub" style="margin:0">'+esc(p.role==='leader'||p.role==='co' ? t('Leader') : t('Member'))+'</span></div>'; }).join('')+'</div>';
   return h;
 }
 function nowHm_(){ var d=new Date(Date.now()+7*3600e3); return d.toISOString().slice(11,16); }
@@ -370,7 +370,7 @@ function teamAppLinkHtml_(tr){
   h+='<p class="hint">'+esc(gpT('{n} of {m} have joined',{n:joined, m:(L.people||[]).length}))+'</p>'+
     /* who, by name: those in first, then who still has to open the link (Dec 2026, Andrew: "it says 0/15") */
     '<div class="tAppWho" data-tappwho="'+esc(tr.candidateId)+'">'+(L.people||[]).slice().sort(function(x,y){ return (y.joined?1:0)-(x.joined?1:0); }).map(function(p){
-      return '<span class="tAppP'+(p.joined?' in':'')+'">'+(p.joined?'✓ ':'')+esc(p.name)+(p.role==='leader' ? ' · '+esc(t('Leader')) : p.role==='co' || p.role==='coleader' ? ' · '+esc(t('Co-leader')) : '')+'</span>'; }).join('')+'</div></div>';
+      return '<span class="tAppP'+(p.joined?' in':'')+'">'+(p.joined?'✓ ':'')+esc(p.name)+(p.role==='leader' || p.role==='co' ? ' · '+esc(t('Leader')) : '')+'</span>'; }).join('')+'</div></div>';
   return h;
 }
 function bindTeamAppLink_(){
