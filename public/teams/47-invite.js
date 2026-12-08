@@ -35,7 +35,7 @@ function evSheetDraw_(){
       '<p class="evHow">'+esc(t('Show this to someone you meet. When they scan it, they see when Community Night is, how to find us, the JESUS film in Khmer and our socials.'))+'</p>'+
       '<div class="evStats" id="evStats"><span><b>'+M.scans+'</b> '+esc(M.scans===1 ? t('scan of your code') : t('scans of your code'))+'</span>'+
         (M.teamScans!=null ? '<span><b>'+M.teamScans+'</b> '+esc(t('for your whole team'))+'</span>' : '')+'</div>'+
-      (M.page && M.page.cn && M.page.cn.date ? '<p class="hint evNext" id="evNext">🌙 '+esc(gpT('Next Community Night: {date}',{date:fmtDateNice_(M.page.cn.date)+(M.page.cn.time ? ' · '+M.page.cn.time : '')}))+'</p>' : '')+
+      (M.page && M.page.cn && M.page.cn.date ? '<p class="hint evNext" id="evNext">🌙 '+esc(gpT('Next Community Night: {date}',{date:fmtDateNice_(M.page.cn.date)+(M.page.cn.time ? ' · '+M.page.cn.time+(M.page.cn.end ? '–'+M.page.cn.end : '') : '')}))+'</p>' : '')+
       '<div class="evUrl" id="evUrl">'+esc(url.replace(/^https?:\/\//, ''))+'</div>'+
       '<div class="gtGetBtns"><button class="btn" id="evShare">'+esc(t('Share the link'))+'</button><button class="btn ghost" id="evCopy">'+esc(t('Copy the link'))+'</button></div>'+
       '<a class="linkbtn" id="evLook" href="'+esc(evPageUrl_(M.ref, '&look=1'))+'" target="_blank" rel="noopener">👀 '+esc(t('See what they see'))+'</a>';
@@ -72,7 +72,7 @@ function evAdminHtml_(embed){
   if(edit){
     h+='<div class="card">'+evTxtHtml_('title', 'Title', P.title)+evTxtHtml_('intro', 'Welcome line', P.intro)+'</div>';
     h+='<div class="card"><label class="evOn"><input type="checkbox" id="evCnOn"'+(P.cn.on?' checked':'')+'> <b>🌙 '+esc(t('Show Community Night'))+'</b></label>'+
-      '<p class="hint" id="evCnFrom">'+esc(cn && cn.date ? gpT('Its day and time come from the Community Night rota — next: {date}, {time}.',{date:fmtDateNice_(cn.date), time:cn.time}) : t('Its day and time come from the Community Night rota.'))+'</p>'+
+      '<p class="hint" id="evCnFrom">'+esc(cn && cn.date ? gpT('Its day and time come from the Community Night rota — next: {date}, {time}.',{date:fmtDateNice_(cn.date), time:cn.time+(cn.end ? '–'+cn.end : '')}) : t('Its day and time come from the Community Night rota.'))+'</p>'+
       evTxtHtml_('cn.place', 'Where', P.cn.place, t('e.g. YWAM Siem Reap, the big hall'))+evTxtHtml_('cn.note', 'A line about it', P.cn.note)+'</div>';
     h+='<h3>'+esc(t('Links'))+'</h3><p class="hint" style="margin-top:-6px">'+esc(t('A link with no address doesn’t show on the page.'))+'</p><div id="evLinks">'+P.links.map(function(l, i){
       return '<div class="card evLink" data-evlink="'+i+'"><div class="evLinkTop"><select data-evl="'+i+'|kind">'+Object.keys(EV_KIND_NAMES).map(function(k){ return '<option value="'+k+'"'+(l.kind===k?' selected':'')+'>'+esc(t(EV_KIND_NAMES[k]))+'</option>'; }).join('')+'</select>'+
@@ -107,7 +107,7 @@ function evPreviewSend_(){
   var A=evA_(), f=document.getElementById('evPrev'); if(!f || !A.d || !A.draft) return;
   var P=A.draft, cn=A.d.live && A.d.live.cn;
   var page={ title:P.title, intro:P.intro, links:P.links, from:{ kind:'staff', name:String(S.me.name||'').split(' ')[0] },
-    cn: P.cn.on ? Object.assign({ place:P.cn.place, note:P.cn.note }, cn ? { date:cn.date, time:cn.time, day:cn.day, topic:cn.topic } : { date:'', time:'', day:4, topic:'' }) : null };
+    cn: P.cn.on ? Object.assign({ place:P.cn.place, note:P.cn.note }, cn ? { date:cn.date, time:cn.time, end:cn.end||'', day:cn.day, topic:cn.topic } : { date:'', time:'', end:'', day:4, topic:'' }) : null };
   try { f.contentWindow.postMessage({ gpEv:'preview', page:page }, '*'); } catch(e){}
 }
 function evSet_(path, v){

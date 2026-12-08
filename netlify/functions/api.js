@@ -8530,19 +8530,23 @@ async function getMyBoot(username, pin) {
    Anyone on the campus's staff reads both. A person put on a date hears of it on their phone (rotaOn), and the boot's `rota`
    lists the dates in the next eight days someone is on (the bell). */
 const ROTA_KINDS = {
-  cn: { day: 5, time: '18:30', roles: [['kids', 'Kids ministry'], ['welcome', 'Welcome team'], ['worship', 'Worship team'], ['mc', 'MC'], ['speaker', 'Speaker']] },
-  sd: { day: 5, time: '08:00', roles: [['lead', 'Leads'], ['translate', 'Translator']] }
+  cn: { day: 4, time: '18:15', end: '19:30', roles: [['kids', 'Kids ministry'], ['welcome', 'Welcome team'], ['worship', 'Worship team'], ['mc', 'MC'], ['speaker', 'Speaker']] },
+  sd: { day: 5, time: '08:00', end: '', roles: [['lead', 'Leads'], ['translate', 'Translator']] }
 };
 const ROTA_MAX = { roles: 10, per: 10, dates: 200 };
 function rotaDefault_(kind) {
   const K = ROTA_KINDS[kind];
-  return { day: K.day, time: K.time, roles: K.roles.map(function (r) { return { id: r[0], name: r[1] }; }), dates: {}, quarters: {} };
+  return { day: K.day, time: K.time, end: K.end, roles: K.roles.map(function (r) { return { id: r[0], name: r[1] }; }), dates: {}, quarters: {} };
 }
 function rotaOf_(doc, kind) {
   const r = doc && doc[kind] && typeof doc[kind] === 'object' ? doc[kind] : null;
   const d = rotaDefault_(kind);
   if (!r) return d;
-  return { day: Number.isInteger(r.day) && r.day >= 0 && r.day <= 6 ? r.day : d.day, time: /^\d{2}:\d{2}$/.test(r.time || '') ? r.time : d.time,
+  /* Community Night is Thursday 6:15–7:30pm (Dec 2026, Andrew). It used to default to Friday 18:30, and any write to the rota stored
+     that default with it: a Community Night rota still on exactly that, never chosen in its settings (`chosen`), takes the new one. */
+  const old = kind === 'cn' && !r.chosen && r.day === 5 && r.time === '18:30';
+  return { day: old ? d.day : Number.isInteger(r.day) && r.day >= 0 && r.day <= 6 ? r.day : d.day, time: old ? d.time : /^\d{2}:\d{2}$/.test(r.time || '') ? r.time : d.time,
+    end: old ? d.end : r.end === '' || /^\d{2}:\d{2}$/.test(r.end || '') ? (r.end === undefined ? d.end : r.end) : d.end, chosen: !!r.chosen,
     roles: Array.isArray(r.roles) && r.roles.length ? r.roles : d.roles, dates: r.dates && typeof r.dates === 'object' ? r.dates : {},
     quarters: r.quarters && typeof r.quarters === 'object' ? r.quarters : {} };
 }
@@ -8564,7 +8568,7 @@ async function rotaAuth_(username, pin, kind, campus) {
 }
 function rotaOut_(a, kind, doc) {
   const r = rotaOf_(doc, kind);
-  return { ok: true, kind: kind, campus: a.campus, canEdit: a.can, today: baseToday_(), day: r.day, time: r.time, roles: r.roles, dates: r.dates, quarters: r.quarters };
+  return { ok: true, kind: kind, campus: a.campus, canEdit: a.can, today: baseToday_(), day: r.day, time: r.time, end: r.end || '', roles: r.roles, dates: r.dates, quarters: r.quarters };
 }
 async function getRota(username, pin, kind, campus) {
   const a = await rotaAuth_(username, pin, kind, campus); if (a.out) return a.out;
@@ -8623,6 +8627,8 @@ async function rotaSaveSettings(username, pin, kind, campus, p) {
     const r = rotaOf_(d, kind);
     if (Number.isInteger(Number(p.day)) && Number(p.day) >= 0 && Number(p.day) <= 6 && p.day !== '' && p.day != null) r.day = Number(p.day);
     if (/^\d{2}:\d{2}$/.test(p.time || '')) r.time = p.time;
+    if (p.end === '' || /^\d{2}:\d{2}$/.test(p.end || '')) r.end = p.end;
+    r.chosen = true;   // set in the settings: kept as it is
     if (Array.isArray(p.roles)) {
       const seen = {}, roles = [];
       p.roles.slice(0, ROTA_MAX.roles).forEach(function (x) {
@@ -8971,7 +8977,7 @@ function cnNights_(rotaDoc) {
   let d = addDays_(today, -CNI_MAX.back);
   while (orWeekday_(d) !== r.day) d = addDays_(d, 1);
   for (; d <= addDays_(today, CNI_MAX.ahead); d = addDays_(d, 7)) { const rec = r.dates[d]; if (!(rec && rec.off)) out.push(d); }
-  return { day: r.day, time: r.time, nights: out };
+  return { day: r.day, time: r.time, end: r.end || '', nights: out };
 }
 function cnInvOut_(a, d, rotaDoc) {
   d = cnInvFix_(d && typeof d === 'object' ? d : {});
@@ -8984,7 +8990,7 @@ function cnInvOut_(a, d, rotaDoc) {
   });
   const door = {}; Object.keys(d.door).forEach(function (k) { if (k >= from) door[k] = { guests: d.door[k].guests || 0, note: a.door ? (d.door[k].note || '') : '' }; });
   const n = cnNights_(rotaDoc);
-  return { ok: true, campus: a.campus, door: a.door, me: a.s.id, today: today, day: n.day, time: n.time, nights: n.nights, inv: inv, doorLog: door };
+  return { ok: true, campus: a.campus, door: a.door, me: a.s.id, today: today, day: n.day, time: n.time, end: n.end, nights: n.nights, inv: inv, doorLog: door };
 }
 async function cnInvBoard(username, pin, campus) {
   const a = await cnInvAuth_(username, pin, campus); if (a.out) return a.out;
@@ -22317,9 +22323,9 @@ function evNextCn_(rotaDoc) {
     if (wd !== r.day) continue;
     const rec = r.dates[d];
     if (rec && rec.off) continue;
-    return { date: d, time: r.time, day: r.day, topic: rec && rec.topic ? str_(rec.topic, 120) : '' };
+    return { date: d, time: r.time, end: r.end || '', day: r.day, topic: rec && rec.topic ? str_(rec.topic, 120) : '' };
   }
-  return { date: '', time: r.time, day: r.day, topic: '' };
+  return { date: '', time: r.time, end: r.end || '', day: r.day, topic: '' };
 }
 async function evOut_(campus) {
   const page = await evPage_(campus);

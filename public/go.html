@@ -44,6 +44,7 @@ main { max-width:480px; margin:-44px auto 0; padding:0 16px; position:relative; 
 .lk b { font-size:16.5px; font-weight:600; display:block; }
 .lk .go { margin-left:auto; color:var(--muted); font-size:20px; }
 .lk.none { opacity:.5; }
+.lk .ic .logo { width:30px; height:30px; display:block; }   /* the Facebook and Instagram marks */
 .foot { text-align:center; color:var(--muted); font-size:12.5px; margin:22px 0 0; }
 .empty { text-align:center; color:var(--muted); padding:24px 0; }
 .load { text-align:center; padding:40px 0; color:var(--muted); }
@@ -61,8 +62,17 @@ main { max-width:480px; margin:-44px auto 0; padding:0 16px; position:relative; 
   var DAYS = [['អាទិត្យ', 'Sunday'], ['ច័ន្ទ', 'Monday'], ['អង្គារ', 'Tuesday'], ['ពុធ', 'Wednesday'], ['ព្រហស្បតិ៍', 'Thursday'], ['សុក្រ', 'Friday'], ['សៅរ៍', 'Saturday']];
   var MON = [['មករា', 'January'], ['កុម្ភៈ', 'February'], ['មីនា', 'March'], ['មេសា', 'April'], ['ឧសភា', 'May'], ['មិថុនា', 'June'], ['កក្កដា', 'July'], ['សីហា', 'August'], ['កញ្ញា', 'September'], ['តុលា', 'October'], ['វិច្ឆិកា', 'November'], ['ធ្នូ', 'December']];
   var ICON = { map: '📍', video: '🎬', facebook: '📘', instagram: '📸', youtube: '▶️', tiktok: '🎵', telegram: '✈️', website: '🌐', other: '🔗' };
+  /* the Facebook, Instagram and Telegram marks (Dec 2026, Andrew: "add in the facebook and instagram logo"): drawn here, so the page loads nothing else */
+  var LOGO = {
+    facebook: '<svg class="logo" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="12" fill="#1877F2"/><path fill="#fff" d="M15.2 8.4h-1.7c-.7 0-.9.4-.9 1v1.5h2.5l-.4 2.6h-2.1V20H9.9v-6.5H7.8v-2.6h2.1V9.1c0-2.2 1.3-3.4 3.3-3.4.9 0 1.9.2 2 .2z"/></svg>',
+    instagram: '<svg class="logo" viewBox="0 0 24 24" aria-hidden="true"><defs><linearGradient id="igG" x1="0" y1="1" x2="1" y2="0"><stop offset="0" stop-color="#FEDA75"/><stop offset=".3" stop-color="#FA7E1E"/><stop offset=".6" stop-color="#D62976"/><stop offset=".85" stop-color="#962FBF"/><stop offset="1" stop-color="#4F5BD5"/></linearGradient></defs><rect width="24" height="24" rx="6.5" fill="url(#igG)"/><rect x="5.2" y="5.2" width="13.6" height="13.6" rx="4.2" fill="none" stroke="#fff" stroke-width="1.9"/><circle cx="12" cy="12" r="3.3" fill="none" stroke="#fff" stroke-width="1.9"/><circle cx="16.4" cy="7.6" r="1.1" fill="#fff"/></svg>',
+    telegram: '<svg class="logo" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="12" fill="#26A5E4"/><path fill="#fff" d="M5.4 11.7l11.7-4.5c.6-.2 1.1.1.9.9l-2 9.4c-.1.7-.5.8-1.1.5l-3-2.2-1.5 1.4c-.2.2-.3.3-.6.3l.2-3.1 5.6-5.1c.2-.2 0-.3-.4-.1l-6.9 4.4-3-.9c-.6-.2-.7-.6.1-1z"/></svg>'
+  };
+  function iconOf(kind) { return LOGO[kind] || ICON[kind] || '🔗'; }
   function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
   function two(t) { t = t || {}; var km = t.km || '', en = t.en || ''; if (!km) return esc(en); return esc(km) + (en && en !== km ? '<span class="en">' + esc(en) + '</span>' : ''); }
+  /* "ម៉ោង ៦:១៥ ល្ងាច – ៧:៣០ យប់" / "6:15 pm – 7:30 pm": the start, and the end when the rota has one */
+  function hoursOf(c) { var a = timeOf(c.time), b = timeOf(c.end); return b[0] ? [a[0] + ' – ' + b[0].replace(/^ម៉ោង /, ''), a[1] + ' – ' + b[1]] : a; }
   function timeOf(hm) {
     var m = /^(\d{2}):(\d{2})$/.exec(hm || ''); if (!m) return ['', ''];
     var h = +m[1], mi = m[2], h12 = (h % 12) || 12, part = h < 12 ? 'ព្រឹក' : h < 13 ? 'ថ្ងៃត្រង់' : h < 17 ? 'រសៀល' : h < 19 ? 'ល្ងាច' : 'យប់';
@@ -77,10 +87,10 @@ main { max-width:480px; margin:-44px auto 0; padding:0 16px; position:relative; 
     if (d.cn) {
       var c = d.cn, w = '';
       if (c.date) {
-        var dt = new Date(c.date + 'T00:00:00Z'), wd = dt.getUTCDay(), dd = dt.getUTCDate(), mo = dt.getUTCMonth(), tm = timeOf(c.time);
+        var dt = new Date(c.date + 'T00:00:00Z'), wd = dt.getUTCDay(), dd = dt.getUTCDate(), mo = dt.getUTCMonth(), tm = hoursOf(c);
         w = '<div class="when">' + esc('ថ្ងៃ' + DAYS[wd][0] + ' ទី' + kmNum(dd) + ' ខែ' + MON[mo][0] + (tm[0] ? ' · ' + tm[0] : '')) +
           '<span class="en">' + esc(DAYS[wd][1] + ' ' + dd + ' ' + MON[mo][1] + (tm[1] ? ' · ' + tm[1] : '')) + '</span></div>';
-      } else if (c.time) { var tt = timeOf(c.time); w = '<div class="when">' + esc('រៀងរាល់ថ្ងៃ' + DAYS[c.day][0] + ' · ' + tt[0]) + '<span class="en">Every ' + DAYS[c.day][1] + ' · ' + esc(tt[1]) + '</span></div>'; }
+      } else if (c.time) { var tt = hoursOf(c); w = '<div class="when">' + esc('រៀងរាល់ថ្ងៃ' + DAYS[c.day][0] + ' · ' + tt[0]) + '<span class="en">Every ' + DAYS[c.day][1] + ' · ' + esc(tt[1]) + '</span></div>'; }
       h += '<div class="card cn" id="goCn"><div class="cnHead"><span class="ic">🌙</span><div><b>យប់សហគមន៍</b><span class="en">Join our Community Night</span></div></div>' + w +
         (c.place && (c.place.km || c.place.en) ? '<div>📍 ' + two(c.place) + '</div>' : '') +
         (c.topic ? '<div class="cnNote">✨ ' + esc(c.topic) + '</div>' : '') +
@@ -88,8 +98,8 @@ main { max-width:480px; margin:-44px auto 0; padding:0 16px; position:relative; 
     }
     var links = (d.links || []).filter(function (l) { return l.url || preview; });
     h += '<div class="links" id="goLinks">' + (links.length ? links.map(function (l) {
-      return l.url ? '<a class="lk k-' + esc(l.kind) + '" data-golink="' + esc(l.id) + '" href="' + esc(l.url) + '" target="_blank" rel="noopener"><span class="ic">' + (ICON[l.kind] || '🔗') + '</span><span>' + '<b>' + two({ km: l.km, en: l.en }) + '</b></span><span class="go">›</span></a>'
-        : '<div class="lk none k-' + esc(l.kind) + '" data-golink="' + esc(l.id) + '"><span class="ic">' + (ICON[l.kind] || '🔗') + '</span><span><b>' + two({ km: l.km, en: l.en }) + '</b><span class="en">(no address yet — it won’t show)</span></span></div>';
+      return l.url ? '<a class="lk k-' + esc(l.kind) + '" data-golink="' + esc(l.id) + '" href="' + esc(l.url) + '" target="_blank" rel="noopener"><span class="ic">' + iconOf(l.kind) + '</span><span>' + '<b>' + two({ km: l.km, en: l.en }) + '</b></span><span class="go">›</span></a>'
+        : '<div class="lk none k-' + esc(l.kind) + '" data-golink="' + esc(l.id) + '"><span class="ic">' + iconOf(l.kind) + '</span><span><b>' + two({ km: l.km, en: l.en }) + '</b><span class="en">(no address yet — it won’t show)</span></span></div>';
     }).join('') : '<div class="empty">✦</div>') + '</div>';
     h += '<div class="foot">YWAM · ' + esc('សូមស្វាគមន៍ — Everyone is welcome') + '</div>';
     document.getElementById('main').innerHTML = h;
