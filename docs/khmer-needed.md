@@ -9388,6 +9388,23 @@ A student on a team reached the staff sign-up from a dead team link. These say w
 | a team | ក្រុមមួយ |
 | No connection — try again when you are online. | គ្មានការតភ្ជាប់ — សូមព្យាយាមម្តងទៀតនៅពេលអ្នកមានអ៊ីនធឺណិត។ |
 
+## 220. A shorter ☰ menu (01-core.js, Dec 2026)
+
+Tests and About me are one item in the menu now.
+
+| English | Draft Khmer |
+|---|---|
+| Tests & strengths | តេស្ត និងចំណុចខ្លាំង |
+
+## 221. A team's head count, leaders included, in the portal (portal.html, Dec 2026)
+
+| English | Draft Khmer |
+|---|---|
+| Everyone on the team | មនុស្សទាំងអស់ក្នុងក្រុម |
+| {l} leading, {m} members | អ្នកដឹកនាំ {l} នាក់ សមាជិក {m} នាក់ |
+| members listed: {m} men, {w} women | សមាជិកដែលបានចុះឈ្មោះ៖ ប្រុស {m} នាក់ ស្រី {w} នាក់ |
+| You and your co-leaders are counted already — list everyone else here. | អ្នក និងអ្នកដឹកនាំរួមរបស់អ្នក ត្រូវបានរាប់រួចហើយ — សូមចុះឈ្មោះអ្នកផ្សេងទៀតទាំងអស់នៅទីនេះ។ || {k} listed by name so far | បានចុះឈ្មោះ {k} នាក់ហើយ |
+
 ## 222. Outreach Teams: the calendar of every team, Work duties, all day and several days, the Sabbath, telling the ministries (36-outreach.js, Dec 2026)
 
 Outreach schedules opens on a calendar of every team with a tick each; the ministries directory groups Media, Cafe, Hospitality and Kitchen under Work duties; a visit can be all day or several days; Saturdays are the Sabbath; Tell ministries sends each ministry its days. "Work duties" are the base jobs teams help with (ការងារបម្រើ). A visit is ការទៅលេង here. Short tab labels: Calendar, Teams, Each ministry, Tell ministries.

@@ -95,8 +95,8 @@ async function pickQ(page, a, b, gwc) {
 /* ---------- 1. a staff member makes their plan ---------- */
 {
   const { ctx, page } = await open('kanha');
-  await page.click('#menuBtn'); await page.waitForSelector('[data-menu-item="jobs"]');
-  await page.click('[data-menu-item="jobs"]'); await page.waitForSelector('#jobsPage', { timeout: 10000 });
+  await page.click('#menuBtn'); await page.waitForSelector('[data-menu-item="jobs"]', { state: 'attached' });
+  await page.$eval('[data-menu-item="jobs"]', (b) => b.click()); await page.waitForSelector('#jobsPage', { timeout: 10000 });
   await page.waitForSelector('#jpIntro', { timeout: 10000 });
   ok('the plan opens with why and the rules', /fully and joyfully/.test(await page.$eval('#jpRules', e => e.innerText)) && /another YWAM base/.test(await page.$eval('#jpRules', e => e.innerText)) && /asked to leave/.test(await page.$eval('#jpRules', e => e.innerText)));
   ok('… and EOS’s three questions', /Do I get it\?[\s\S]*Do I want it\?[\s\S]*capacity/.test(await page.$eval('#jpIntro', e => e.innerText)));

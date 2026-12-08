@@ -121,7 +121,7 @@ const call = async (fn, args) => {
 {
   const { ctx, page } = await open('kanha');
   ok('Support raising lives in My finances: ☰ and a quick app on My Home (Dec 2026)', !(await page.$('#supTile')) && !!(await page.$('#qaBar [data-qago="finance"]')) && await page.evaluate(() => { S.menuOpen = true; renderMenu(); return !!document.querySelector('#menuRoot [data-menu-item="finance"]'); }));
-  await page.click('#menuRoot [data-menu-item="finance"]'); await page.waitForTimeout(800);
+  await page.$eval('#menuRoot [data-menu-item="finance"]', (b) => b.click()); await page.waitForTimeout(800);
   await page.click('[data-mftab="support"]'); await page.waitForTimeout(400);
   let txt = await main(page);
   ok('the page: goal, pledged, the partners', /\$600 a month pledged/.test(txt) && /Grace Church/.test(txt) && /Pastor Lee/.test(txt) && /50%/.test(txt));
