@@ -21085,7 +21085,7 @@ async function whubDel(username, pin, path) {
    submitted:{at, name}|null, at, updated}. A pick is a 'Dept|Ministry' key as taxonomy.js names it (a Campus Director seat
    adds '#international' / '#national'), or one of JP_SPECIAL. The server has no copy of the taxonomy, so it checks only the
    shape. Who sees a plan: its owner; Campus Leadership of that campus, HR and admins (jpLeads_). */
-const JP_SPECIAL = ['x:pioneer', 'x:student', 'x:home', 'x:elsewhere'];
+const JP_SPECIAL = ['x:pioneer', 'x:student', 'x:home', 'x:elsewhere', 'x:timeoff'];
 const JP_GWC = ['yes', 'unsure', 'no'];
 const JP_QS = ['1', '2', '3', '4'];
 /* The year being planned: from October, next year; before then, this one. */

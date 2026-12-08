@@ -8969,3 +8969,14 @@ A card on My plan and on Job descriptions. The text copied for the AI is English
 - Copy for my AI → ចម្លងសម្រាប់ AI របស់ខ្ញុំ
 - Open {name} → បើក {name}
 - This copies only your own results — paste it only where you are comfortable. The AI is a guide for your thinking; leadership decides placements. → វាចម្លងតែលទ្ធផលរបស់អ្នកផ្ទាល់ប៉ុណ្ណោះ — បិទភ្ជាប់វាតែនៅកន្លែងដែលអ្នកស្រួលចិត្ត។ AI គ្រាន់តែជួយណែនាំការគិតរបស់អ្នក ក្រុមដឹកនាំជាអ្នកសម្រេចការចាត់តាំង។
+
+## 203. The year's plan: time off, a school or away from the base, any quarter (teams/39-jobs.js, Dec 2026)
+
+Buttons above each quarter's choices, and the first group in the lists.
+
+- Personal time off → ពេលឈប់សម្រាកផ្ទាល់ខ្លួន
+- Away from the base (home assignment, outreach, travel) → នៅក្រៅមូលដ្ឋាន (ត្រឡប់ទៅស្រុកកំណើត ការផ្សព្វផ្សាយ ការធ្វើដំណើរ)
+- Time off, a school or away from the base → ឈប់សម្រាក សាលា ឬនៅក្រៅមូលដ្ឋាន
+- Where, when, and for how long? → នៅឯណា ពេលណា និងរយៈពេលប៉ុន្មាន?
+- Away this quarter? Tap one — or pick a job below. → មិននៅមូលដ្ឋានក្នុងត្រីមាសនេះមែនទេ? ចុចមួយ — ឬជ្រើសការងារខាងក្រោម។
+- Nearer the time, ask for the days off with a Leave Request. → នៅពេលជិតដល់ សូមស្នើសុំថ្ងៃឈប់ ដោយប្រើសំណើសុំច្បាប់។

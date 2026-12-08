@@ -4810,6 +4810,11 @@ Myers-Briggs, Strengths and APEST tell us what staff are suited for which roles.
   campus; `people` = the campus's active, unarchived staff). The boot's `jobPlan` {year, started, submitted, leads}; the
   bell (`jpNotifItems_`, `[data-gojobs]`, `bellOnly`: never the slide-down — fewer pop-ups) asks November to February until
   it is in. Staff only (not students: ☰ shows it to staff). Nothing on the roster or a profile.
+- **Time off, a school or away, any quarter** (Dec 2026, Uriah: "any quarter where we want to take personal time off, or do a school,
+  or be outside the base, or go serve at another base"): `JP_SPECIAL_C` adds `x:timeoff` (🌴 Personal time off; `x:home` now reads
+  "Away from the base (home assignment, outreach, travel)"); the four away choices (`JP_AWAY_C`) are buttons above each quarter's
+  lists (`#jpAway`, `[data-jpaway]`, a tap again clears) and the first group in both lists; Pioneer stays under "Something else".
+  Time off says to ask with a Leave Request nearer the time (`#jpAwayLeave`). The server's `JP_SPECIAL` has `x:timeoff`. Khmer §203.
 - **🤖 Copy for my AI** (Dec 2026, Uriah: "copy all of their test results and all of the job descriptions to an AI chatbot … Gemini or
   Claude or ChatGPT … what job would they be best for … how they could grow"): a card on My plan and on Job descriptions
   (`jpAiCardHtml_`, `#jpAi_plan` / `#jpAi_jobs`, `[data-jpai]`, links `[data-jpaisite]`). `jpAiPrompt_()` makes one English text on

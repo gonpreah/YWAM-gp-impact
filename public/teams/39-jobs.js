@@ -15,8 +15,12 @@
 S.jp = { tab:'plan', plan:null, draft:null, step:0, loading:false, err:'', busy:false, edit:false, commit:{ yes:false, name:'' },
   all:{}, allErr:'', allLoading:false, campus:'', allQ:'1', job:null, fitMode:'person' };
 
-var JP_SPECIAL_C = [['x:pioneer','🌱','Pioneer something new'], ['x:student','🎓','Do a school as a student'],
-  ['x:home','✈️','Home assignment or time away (agreed with leadership)'], ['x:elsewhere','🧭','Serve at another YWAM base']];
+var JP_SPECIAL_C = [['x:timeoff','🌴','Personal time off'], ['x:student','🎓','Do a school as a student'],
+  ['x:home','✈️','Away from the base (home assignment, outreach, travel)'], ['x:elsewhere','🧭','Serve at another YWAM base'],
+  ['x:pioneer','🌱','Pioneer something new']];
+/* the four that mean "not in a job here this quarter" (Dec 2026, Uriah: "any quarter where we want to take personal time off,
+   or do a school, or be outside the base, or go serve at another base") — offered as buttons above the lists, and first in them */
+var JP_AWAY_C = ['x:timeoff', 'x:student', 'x:home', 'x:elsewhere'];
 var JP_QMONTHS = ['January – March', 'April – June', 'July – September', 'October – December'];
 var JP_GWC_C = [['get','Do I get it?','I understand this role and what it really takes.'],
   ['want','Do I want it?','I truly want to do this — not just fill a gap.'],
@@ -267,22 +271,28 @@ function jpOptionsHtml_(sel, other, me){
   var seats=jpSeats_(S.me.campus), groups={}, order=[], bestK=jpBestKeys_(me, S.me.campus);
   seats.forEach(function(x){ if(!groups[x.dept]){ groups[x.dept]=[]; order.push(x.dept); } groups[x.dept].push(x); });
   var h='<option value="">'+esc(t('Choose…'))+'</option>';
+  var spOpt=function(x){ return '<option value="'+x[0]+'"'+(sel===x[0]?' selected':'')+(other===x[0]?' disabled':'')+'>'+esc(x[1]+' '+t(x[2]))+'</option>'; };
+  h+='<optgroup label="'+esc(t('Time off, a school or away from the base'))+'">'+JP_SPECIAL_C.filter(function(x){ return JP_AWAY_C.indexOf(x[0])>-1; }).map(spOpt).join('')+'</optgroup>';
   order.forEach(function(d){
     h+='<optgroup label="'+esc(t(d))+'">'+groups[d].map(function(x){
       var f=jpFit_(me, x.key);
       return '<option value="'+esc(x.key)+'"'+(sel===x.key?' selected':'')+(other===x.key?' disabled':'')+'>'+esc(jpLabel_(x.key, true))+(bestK[x.key]?' ⭐':'')+'</option>'; }).join('')+'</optgroup>';
   });
-  h+='<optgroup label="'+esc(t('Something else'))+'">'+JP_SPECIAL_C.map(function(x){ return '<option value="'+x[0]+'"'+(sel===x[0]?' selected':'')+(other===x[0]?' disabled':'')+'>'+esc(x[1]+' '+t(x[2]))+'</option>'; }).join('')+'</optgroup>';
+  h+='<optgroup label="'+esc(t('Something else'))+'">'+JP_SPECIAL_C.filter(function(x){ return JP_AWAY_C.indexOf(x[0])===-1; }).map(spOpt).join('')+'</optgroup>';
   return h;
 }
 function jpNoteLabel_(v){
   return v==='x:pioneer' ? t('What would you pioneer, and why?') : v==='x:elsewhere' ? t('Which base, or what are you thinking?') :
-    v==='x:student' ? t('Which school?') : v==='x:home' ? t('When, and for how long?') : t('Anything to add?');
+    v==='x:student' ? t('Which school?') : v==='x:home' ? t('Where, when, and for how long?') :
+    v==='x:timeoff' ? t('When, and for how long?') : t('Anything to add?');
 }
 function jpQuarterHtml_(q){
   var x=S.jp.draft.q[q], me=jpPersonOf_(S.me), fa=x.a&&x.a.indexOf('x:')!==0 ? jpFit_(me, x.a) : null;
   var h='<div class="card jpQ" id="jpQ'+q+'"><h3 style="margin-top:0">'+esc(jpQLabel_(q))+'</h3>';
   if(q!=='1') h+='<button class="linkbtn" id="jpSame" style="width:auto;padding:0;margin:0 0 8px">↺ '+esc(t('Same as the quarter before'))+'</button>';
+  h+='<div class="jpAway" id="jpAway"><div class="pmeta" style="margin:0 0 6px">'+esc(t('Away this quarter? Tap one — or pick a job below.'))+'</div><div class="jpAwayRow" style="display:flex;flex-wrap:wrap;gap:6px">'+
+    JP_AWAY_C.map(function(v){ var sp=jpSpecial_(v); return '<button class="chip'+(x.a===v?' on':'')+'" data-jpaway="'+v+'" aria-pressed="'+(x.a===v)+'">'+esc(sp[1]+' '+t(sp[2]))+'</button>'; }).join('')+'</div>'+
+    (x.a==='x:timeoff' ? '<div class="pmeta" id="jpAwayLeave" style="margin-top:6px">'+esc(t('Nearer the time, ask for the days off with a Leave Request.'))+'</div>' : '')+'</div>';
   h+='<label class="f" for="jpA">'+esc(t('My first choice'))+'</label><select id="jpA" class="jpSel">'+jpOptionsHtml_(x.a, x.b, me)+'</select>';
   if(fa) h+='<div class="jpFitLine" id="jpFitA">'+jpFitTag_(fa)+' <span class="pmeta">'+esc(jpFitWhy_(fa))+'</span></div>';
   h+='<label class="f" for="jpB">'+esc(t('My second choice'))+'</label><select id="jpB" class="jpSel">'+jpOptionsHtml_(x.b, x.a, me)+'</select>';
@@ -537,6 +547,8 @@ function bindJobs_(){
   var ed=$('jpEdit'); if(ed) ed.onclick=function(){ J.edit=true; J.step=1; render(); window.scrollTo(0,0); };
   var q=String(J.step), x=J.draft && J.draft.q[q];
   var a=$('jpA'); if(a && x) a.onchange=function(){ x.a=a.value; if(x.b===x.a) x.b=''; if(!(x.a.indexOf('x:')===0 || (x.b&&x.b.indexOf('x:')===0))) x.note=''; render(); };
+  page.querySelectorAll('[data-jpaway]').forEach(function(btn){ btn.onclick=function(){ if(!x) return; var v=btn.getAttribute('data-jpaway');
+    if(x.a===v){ x.a=''; x.note=''; } else { x.a=v; if(x.b===v) x.b=''; } gpTap(); render(); }; });
   var b2=$('jpB'); if(b2 && x) b2.onchange=function(){ x.b=b2.value; render(); };
   var nt=$('jpNote'); if(nt && x) nt.oninput=function(){ x.note=nt.value; };
   page.querySelectorAll('[data-jpgwc]').forEach(function(b){ b.onclick=function(){ var p=b.getAttribute('data-jpgwc').split('|'); x.gwc[p[0]]=p[1]; gpTap(); render(); }; });
