@@ -115,6 +115,7 @@ const SERVER = [
 
 const BROWSER = [
   'test-team-app.mjs',
+  'test-invite.mjs',
   'test-admin-add-ui.mjs',
   'test-light-mode-ui.mjs',
   'test-mbook-ui.mjs',

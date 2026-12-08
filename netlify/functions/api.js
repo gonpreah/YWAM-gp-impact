@@ -14934,8 +14934,8 @@ async function createApplicant_(payload, by) {
    - The view: teamCall, which knows only TEAM_APP_FNS, like the student app's door. The team's dates and people, its weekly
      numbers (saveTeamWeek_, the portal's own path: once staff have ticked Arrived, a week that has started), its published
      outreach schedule, the weekly cooking and chores while they are here, and the portal's resources. Nothing of the base. */
-const TEAM_APP_FNS = { getMyBoot: 1, getDuty: 1, teamSaveWeek: 1, getVerseOfDay: 1, getBible: 1, bibleSave: 1, bibleText: 1 };
-const TEAM_FN_FEATURE = { getDuty: 'sched', teamSaveWeek: 'numbers', getVerseOfDay: 'bible', getBible: 'bible', bibleSave: 'bible', bibleText: 'bible' };
+const TEAM_APP_FNS = { getMyBoot: 1, getDuty: 1, teamSaveWeek: 1, getVerseOfDay: 1, getBible: 1, bibleSave: 1, bibleText: 1, evMyRef: 1 };
+const TEAM_FN_FEATURE = { getDuty: 'sched', teamSaveWeek: 'numbers', getVerseOfDay: 'bible', getBible: 'bible', bibleSave: 'bible', bibleText: 'bible', evMyRef: 'invite' };
 /* ==================== What the team app and the student app show (Dec 2026, Andrew) ====================
    "In the admin setting under view, can manually check off what they are able to view and access so that we can just do it
    ourselves." Admin → User view → What they can see: each feature of the short-term team's app and of the student app, ticked
@@ -14943,7 +14943,7 @@ const TEAM_FN_FEATURE = { getDuty: 'sched', teamSaveWeek: 'numbers', getVerseOfD
    added later starts on. The pages hide what is off; the server refuses its calls (TEAM_FN_FEATURE, STU_FN_FEATURE). The
    staff roles aren't here: what staff see follows their ministry, their role and the rules of each part. */
 const VIEW_FEATURES = {
-  team: ['outreach', 'numbers', 'sched', 'resources', 'khmer', 'socials', 'bible'],
+  team: ['outreach', 'numbers', 'sched', 'resources', 'khmer', 'socials', 'bible', 'invite'],
   student: ['sched', 'library', 'goals', 'habits', 'mentor', 'aboutme']
 };
 async function viewAccess_() {
@@ -15099,6 +15099,7 @@ async function teamCall(username, pin, fn, args) {
   if (!viewOn_(await viewAccess_(), 'team', TEAM_FN_FEATURE[fn])) return { ok: false, err: 'off' };
   if (fn === 'getMyBoot') return teamBootOut_(a);
   if (fn === 'getVerseOfDay') return votdTeamOut_();
+  if (fn === 'evMyRef') return evMyOut_(a.s, { id: a.cand.id, campus: a.cand.campus || PORTAL_DEFAULT_CAMPUS });   // their invite code, counted for the team too
   if (fn === 'getBible' || fn === 'bibleSave' || fn === 'bibleText') {   // their own reading plans, kept by their own id
     const me = { s: a.s }; BIBLE_VOUCHED.add(me);
     return fn === 'getBible' ? getBible(me, null) : fn === 'bibleSave' ? bibleSave(me, null, args[0], args[1]) : bibleText(me, null, args[0]);
@@ -22133,6 +22134,176 @@ async function jobSeenSave(username, pin, staffId, key, v) {
   return { ok: true, staffId: staffId, seen: out };
 }
 
+
+/* ==================== The invite page: a QR code for evangelism (Dec 2026, Andrew) ====================
+   "When teams go out to evangelize … a QR code that they can show to people … a website, like a link tree: join our community
+   night, what time it starts, our Google Maps location, the Jesus film in Khmer, our socials … a tracker of how many scans are
+   linked to that person or that team … roll this out for everybody on our base … the admin page, so that we can see what it
+   looks like, and edit, add whatever you want."
+   - The page: public/go.html?r=<ref> — no sign-in. evOpen(ref, scan) answers with the campus's page (evPage_): a title and a
+     welcome line (English and Khmer), Community Night's next date and time (from the Community Night rota's day and time, a date
+     marked "no Community Night" skipped; the place and a note from the page), and the links — each a kind (EV_KINDS), a label
+     in English and Khmer and an https address. A link with no address is not shown, so nothing invented ever goes out.
+   - Each person has their own code (evRefs: staff, or a team member's account — with their team), made the first time it is
+     asked for (evMyRef, and teamCall's evMyRef). A scan counts once per phone a day: the page asks only the first time that day
+     (`scan`), and the server keeps one count per caller's address and code a day (evScans.seen, today only).
+   - Who edits the page: admins, and the Evangelism ministry (canLogFor_ Community Service › Evangelism — the EV leader). Who
+     sees the scans: they, and Outreach Teams (evScansOut_: by team, then by person — counts only).
+   Blobs: evPage = {campus: page}, evRefs = {by: {ownerId: ref}, refs: {ref: {kind, id, campus, team}}},
+   evScans = {refs: {ref: {n, last, days: {date: n}}}, seen: {date, keys: {hash: 1}}}. */
+const EV_KINDS = ['map', 'video', 'facebook', 'instagram', 'youtube', 'tiktok', 'telegram', 'website', 'other'];
+const EV_MAX = { links: 16, label: 80, note: 240, title: 80, intro: 300, daysKept: 120, seenPerDay: 5000 };
+function evPageDefault_(campus) {
+  const town = campus === 'poipet' ? 'Poipet' : 'Siem Reap';
+  const L = function (id, kind, en, km) { return { id: id, kind: kind, en: en, km: km, url: '' }; };
+  return {
+    title: { en: 'YWAM ' + town, km: 'YWAM ' + (campus === 'poipet' ? 'ប៉ោយប៉ែត' : 'សៀមរាប') },
+    intro: { en: 'We are glad we met you! Come and visit us.', km: 'យើងរីករាយដែលបានជួបអ្នក! សូមអញ្ជើញមកលេងយើង។' },
+    cn: { on: true, place: { en: '', km: '' }, note: { en: 'Food, music, games and friends. Everyone is welcome!', km: 'មានអាហារ តន្ត្រី ល្បែងកំសាន្ត និងមិត្តភក្តិ។ សូមស្វាគមន៍គ្រប់គ្នា!' } },
+    links: [
+      L('l_cntg', 'telegram', 'Community Night on Telegram', 'យប់សហគមន៍ លើ Telegram'),
+      L('l_map', 'map', 'Find us on Google Maps', 'រកយើងនៅលើ Google Maps'),
+      L('l_jesus', 'video', 'Watch the JESUS film in Khmer', 'មើលខ្សែភាពយន្ត ព្រះយេស៊ូវ ជាភាសាខ្មែរ'),
+      L('l_fb', 'facebook', 'Facebook', 'Facebook'),
+      L('l_ig', 'instagram', 'Instagram', 'Instagram'),
+      L('l_web', 'website', 'Our website', 'គេហទំព័ររបស់យើង')
+    ]
+  };
+}
+function evText_(v, max) {
+  const o = v && typeof v === 'object' ? v : {};
+  return { en: str_(String(o.en || '').replace(/[\u0000-\u001f]/g, ' '), max) || '', km: str_(String(o.km || '').replace(/[\u0000-\u001f]/g, ' '), max) || '' };
+}
+function evUrl_(v) {
+  let u = String(v || '').trim(); if (!u) return '';
+  if (!/^https?:\/\//i.test(u)) u = 'https://' + u;
+  u = u.replace(/^http:\/\//i, 'https://');
+  let p = null; try { p = new URL(u); } catch (e) {}
+  return p && p.protocol === 'https:' && /^[a-z0-9.-]+\.[a-z]{2,}$/i.test(p.hostname) && !/[\s<>"']/.test(u) && u.length <= 500 ? u : '';
+}
+function cleanEvPage_(x, campus) {
+  const d = evPageDefault_(campus); x = x && typeof x === 'object' ? x : {};
+  const cn = x.cn && typeof x.cn === 'object' ? x.cn : d.cn, seen = {};
+  const links = (Array.isArray(x.links) ? x.links : d.links).filter(function (l) { return l && typeof l === 'object'; }).slice(0, EV_MAX.links).map(function (l, i) {
+    let id = String(l.id || '').replace(/[^a-z0-9_]/gi, '').slice(0, 24) || ('l_' + i + Math.random().toString(36).slice(2, 6));
+    while (seen[id]) id += 'x'; seen[id] = 1;
+    const t = evText_(l, EV_MAX.label);
+    return { id: id, kind: EV_KINDS.indexOf(l.kind) > -1 ? l.kind : 'other', en: t.en, km: t.km, url: evUrl_(l.url) };
+  });
+  return { title: evText_(x.title || d.title, EV_MAX.title), intro: evText_(x.intro || d.intro, EV_MAX.intro),
+    cn: { on: cn.on !== false, place: evText_(cn.place, EV_MAX.label), note: evText_(cn.note, EV_MAX.note) }, links: links };
+}
+async function evPage_(campus) {
+  const all = await readJSON('evPage', {}), saved = all && all[campus];
+  return saved ? cleanEvPage_(saved, campus) : evPageDefault_(campus);
+}
+/* the next Community Night from today, by the rota's weekday and time — a date marked "no Community Night" skipped */
+function evNextCn_(rotaDoc) {
+  const r = rotaOf_(rotaDoc, 'cn'), today = baseToday_();
+  for (let i = 0; i < 28; i++) {
+    const d = addDays_(today, i), wd = new Date(d + 'T00:00:00Z').getUTCDay();
+    if (wd !== r.day) continue;
+    const rec = r.dates[d];
+    if (rec && rec.off) continue;
+    return { date: d, time: r.time, day: r.day, topic: rec && rec.topic ? str_(rec.topic, 120) : '' };
+  }
+  return { date: '', time: r.time, day: r.day, topic: '' };
+}
+async function evOut_(campus) {
+  const page = await evPage_(campus);
+  return { title: page.title, intro: page.intro, links: page.links.filter(function (l) { return l.url; }),
+    cn: page.cn.on ? Object.assign({ place: page.cn.place, note: page.cn.note }, evNextCn_(await readJSON('rota:' + campus, {}))) : null };
+}
+function evNewRef_() { return crypto.randomBytes(6).toString('base64').replace(/[^a-zA-Z0-9]/g, '').slice(0, 7) || ('r' + Date.now().toString(36)); }
+/* one code a person (staff, or a team member's account), kept forever */
+async function evRefFor_(s, team) {
+  const owner = String(s.id);
+  const res = await mutateKey_('evRefs', { by: {}, refs: {} }, function (d) {
+    d.by = d.by && typeof d.by === 'object' ? d.by : {}; d.refs = d.refs && typeof d.refs === 'object' ? d.refs : {};
+    let ref = d.by[owner];
+    if (ref && d.refs[ref]) {
+      if (team && d.refs[ref].team !== team.id) { d.refs[ref].team = team.id; return { ok: true, ref: ref }; }
+      return { ok: true, ref: ref, abort: true };
+    }
+    do { ref = evNewRef_(); } while (d.refs[ref]);
+    d.by[owner] = ref;
+    d.refs[ref] = { kind: team ? 'team' : 'staff', id: owner, campus: (team && team.campus) || s.campus || 'siemreap', team: team ? team.id : '', at: new Date().toISOString() };
+    return { ok: true, ref: ref };
+  });
+  return res.ref;
+}
+async function evMyOut_(s, team) {
+  const ref = await evRefFor_(s, team), sc = await readJSON('evScans', { refs: {} }), r = (sc.refs || {})[ref] || {};
+  let teamN = 0;
+  if (team) { const refs = await readJSON('evRefs', { refs: {} }); Object.keys(refs.refs || {}).forEach(function (k) { if (refs.refs[k].team === team.id) teamN += ((sc.refs || {})[k] || {}).n || 0; }); }
+  return { ok: true, ref: ref, scans: r.n || 0, teamScans: team ? teamN : null, page: await evOut_((team && team.campus) || s.campus || 'siemreap') };
+}
+async function evMyRef(username, pin) {
+  const s = await verifyStaff_(username, pin);
+  if (!s) return { ok: false };
+  return evMyOut_(s, null);
+}
+/* public: the page for a code; `scan` counts it (once a day per phone and address) */
+async function evOpen(ref, scan, campus) {
+  ref = String(ref || '').replace(/[^a-zA-Z0-9]/g, '').slice(0, 12);
+  const refs = await readJSON('evRefs', { refs: {} }), rec = ref ? (refs.refs || {})[ref] : null;
+  const c = rec ? rec.campus : (CAMPUS_IDS_.indexOf(campus) > -1 ? campus : 'siemreap');
+  let from = null;
+  if (rec) {
+    if (rec.kind === 'team' && rec.team) { const cand = (await getCandidates_()).filter(function (x) { return x.id === rec.team; })[0]; if (cand) from = { kind: 'team', name: teamName_(cand) }; }
+    else { const st = (await getStaff_()).filter(function (x) { return String(x.id) === rec.id; })[0]; if (st && st.active !== false) from = { kind: 'staff', name: String(st.name || '').split(' ')[0] }; }
+  }
+  if (rec && scan) {
+    const today = baseToday_(), key = crypto.createHash('sha256').update(clientIp_() + '|' + ref + '|' + today).digest('hex').slice(0, 20);
+    await mutateKey_('evScans', { refs: {} }, function (d) {
+      d.refs = d.refs && typeof d.refs === 'object' ? d.refs : {};
+      if (!d.seen || d.seen.date !== today) d.seen = { date: today, keys: {} };
+      if (d.seen.keys[key] || Object.keys(d.seen.keys).length >= EV_MAX.seenPerDay) return { ok: true, abort: true };
+      d.seen.keys[key] = 1;
+      const r = d.refs[ref] = d.refs[ref] || { n: 0, days: {} };
+      r.n = (r.n || 0) + 1; r.last = new Date().toISOString(); r.days = r.days || {}; r.days[today] = (r.days[today] || 0) + 1;
+      const cut = addDays_(today, -EV_MAX.daysKept); Object.keys(r.days).forEach(function (k) { if (k < cut) delete r.days[k]; });
+      return { ok: true };
+    });
+  }
+  return Object.assign({ ok: true, campus: c, from: from }, await evOut_(c));
+}
+function evCanEdit_(s, campus) { return !!s && !isApplicant_(s) && s.active !== false && (!!s.isAdmin || (s.campus === campus && canLogFor_(s, campus, normDept_('Leadership Development', 'Evangelism', campus), 'Evangelism'))); }
+function evCanSee_(s, campus) { return evCanEdit_(s, campus) || (!!s && !isApplicant_(s) && s.campus === campus && canLogFor_(s, campus, 'Community Service', 'Outreach Teams')); }
+async function evScansOut_(campus) {
+  const refs = (await readJSON('evRefs', { refs: {} })).refs || {}, sc = (await readJSON('evScans', { refs: {} })).refs || {};
+  const staff = await getStaff_(), cands = await getCandidates_(), today = baseToday_(), wk = addDays_(today, -6);
+  const people = [], teams = {};
+  Object.keys(refs).forEach(function (ref) {
+    const r = refs[ref]; if (r.campus !== campus) return;
+    const c = sc[ref] || {}, n = c.n || 0, week = Object.keys(c.days || {}).reduce(function (t, k) { return t + (k >= wk ? c.days[k] : 0); }, 0);
+    const st = staff.filter(function (x) { return String(x.id) === r.id; })[0];
+    const row = { name: st ? st.name : '—', scans: n, week: week, last: c.last || '' };
+    if (r.kind === 'team' && r.team) {
+      const T = teams[r.team] = teams[r.team] || { id: r.team, name: (function () { const cd = cands.filter(function (x) { return x.id === r.team; })[0]; return cd ? teamName_(cd) : '—'; })(), scans: 0, week: 0, people: [] };
+      T.scans += n; T.week += week; T.people.push(row);
+    } else people.push(row);
+  });
+  const byN = function (a, b) { return b.scans - a.scans || String(a.name).localeCompare(String(b.name)); };
+  const tl = Object.keys(teams).map(function (k) { teams[k].people.sort(byN); return teams[k]; }).sort(byN);
+  people.sort(byN);
+  return { teams: tl, people: people, total: tl.reduce(function (t, x) { return t + x.scans; }, 0) + people.reduce(function (t, x) { return t + x.scans; }, 0) };
+}
+async function evAdmin(username, pin, campus, page) {
+  const s = await verifyStaff_(username, pin);
+  if (!s) return { ok: false };
+  const c = (s.isAdmin && CAMPUS_IDS_.indexOf(campus) > -1) ? campus : s.campus;
+  if (!evCanSee_(s, c)) return { ok: false, err: 'not_authorized' };
+  if (page !== undefined && page !== null) {
+    if (!evCanEdit_(s, c)) return { ok: false, err: 'not_authorized' };
+    const clean = cleanEvPage_(page, c);
+    await mutateKey_('evPage', {}, function (d) { d[c] = Object.assign(clean, { at: new Date().toISOString(), by: s.id, byName: s.name || '' }); return { ok: true }; });
+  }
+  const all = await readJSON('evPage', {});
+  return { ok: true, campus: c, canEdit: evCanEdit_(s, c), kinds: EV_KINDS, page: await evPage_(c), saved: all && all[c] ? { at: all[c].at || '', byName: all[c].byName || '' } : null,
+    live: await evOut_(c), scans: await evScansOut_(c) };
+}
+
 const HANDLERS = {
   getVerseOfDay: function (a) { return getVerseOfDay(a[0], a[1]); },
   votdComment: function (a) { return votdComment(a[0], a[1], a[2]); },
@@ -22190,6 +22361,9 @@ const HANDLERS = {
   staffJoinCode: function (a) { return staffJoinCode(a[0], a[1], a[2]); },
   adminJoinCode: function (a) { return adminJoinCode(a[0], a[1], a[2]); },
   adminViewAccess: function (a) { return adminViewAccess(a[0], a[1], a[2], a[3]); },
+  evMyRef: function (a) { return evMyRef(a[0], a[1]); },
+  evOpen: function (a) { return evOpen(a[0], a[1], a[2]); },
+  evAdmin: function (a) { return evAdmin(a[0], a[1], a[2], a[3]); },
   onboardDone: function (a) { return onboardDone(a[0], a[1]); },
   staffLogin: function (a) { return staffLogin(a[0], a[1]); },
   grantAdmin: function (a) { return grantAdmin(a[0], a[1], a[2]); },

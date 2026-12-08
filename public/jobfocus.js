@@ -51,7 +51,7 @@ var JOB_FOCUS = {
   "SOMD": { dept: "Leadership Development",
     focus: "You disciple students with a focus on language and cross-cultural readiness — tracking English and Khmer growth alongside spiritual formation." },
   "Evangelism": { dept: "Leadership Development",
-    focus: "You lead the front line of sharing the gospel — events, conversations, and people reached — and connect them onward to a church." },
+    focus: "You lead the base's evangelism — sharing the gospel is at the heart of what we do, above all when teams come. You coordinate our base ministries and the local ministries outside the base with the teams coordinator, build each team's outreach schedule once they arrive, and connect the people you meet to Community Night and a local church." },
   "Church Partnerships": { dept: "Leadership Development",
     focus: "You strengthen and plant churches — support partner churches, lead congregations, and start new ones." },
   "Finances": { dept: "Skills Training",

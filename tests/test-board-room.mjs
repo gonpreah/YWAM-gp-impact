@@ -273,7 +273,7 @@ const names = [...hb.slice(0, hb.indexOf('\n};')).matchAll(/^\s+([A-Za-z0-9_]+):
 /* may answer ok to a board sign-in: the board's reads, its room, the 360 a member is asked to answer, and the public ones */
 const BOARD_OK = new Set(['getBoardOverview', 'getBoardLeadership', 'fin2Get', 'getQuarterReport', 'getYwamGp', 'boardRoom', 'boardLogin',
   'p360Mine', 'p360Get', 'p360Answer', 'p360Decline',
-  'getData', 'teamRoster', 'portalAuthConfig', 'libAudioIndex', 'demoCall', 'boardInviteInfo', 'inviteInfo', 'portalJoinInfo', 'portalReferenceForm']);
+  'getData', 'teamRoster', 'portalAuthConfig', 'libAudioIndex', 'demoCall', 'boardInviteInfo', 'inviteInfo', 'portalJoinInfo', 'portalReferenceForm', 'evOpen']);
 /* may write for a board sign-in: only the room */
 const BOARD_WRITES = new Set(['boardRoom']);
 const ROOM_KEYS = ['leadBoard:board', 'leadMeet:board', 'rocks:board'];

@@ -9258,3 +9258,97 @@ Portal ☰ → Accounts (portal admins): finding a team's people and setting a p
 - Done — from now on tap Continue with Google to sign in. → រួចរាល់ — ចាប់ពីពេលនេះ សូមចុច បន្តជាមួយ Google ដើម្បីចូល។
 - That Google account belongs to another account here — choose the Google account that is yours. → គណនី Google នោះជារបស់គណនីមួយផ្សេងទៀតនៅទីនេះ — សូមជ្រើសរើសគណនី Google ដែលជារបស់អ្នក។
 
+## 211. The invite QR (teams/44-invite.js, public/go.html, Dec 2026)
+
+Each staff member's and each team's own QR code, shown to people met while sharing the gospel; the page it opens (Community Night, the map, the JESUS film in Khmer, our socials) and its editor in Admin / Evangelism's tools. "QR អញ្ជើញ" is the short name in ☰ and on My Home's quick apps — keep it short.
+
+- Invite QR → QR អញ្ជើញ
+- Our invite QR → QR អញ្ជើញរបស់យើង
+- My invite QR → QR អញ្ជើញរបស់ខ្ញុំ
+- Could not load. Try again in a moment. → មិនអាចផ្ទុកបានទេ។ សូមសាកម្តងទៀតបន្តិចទៀត។
+- Show this to someone you meet. When they scan it, they see when Community Night is, how to find us, the JESUS film in Khmer and our socials. → បង្ហាញវាដល់អ្នកដែលអ្នកជួប។ ពេលពួកគេស្កេនវា ពួកគេនឹងឃើញថា យប់សហគមន៍ធ្វើនៅពេលណា របៀបរកយើង ខ្សែភាពយន្តព្រះយេស៊ូជាភាសាខ្មែរ និងបណ្តាញសង្គមរបស់យើង។
+- scan of your code → ការស្កេនកូដរបស់អ្នក
+- scans of your code → ការស្កេនកូដរបស់អ្នក
+- for your whole team → សម្រាប់ក្រុមរបស់អ្នកទាំងមូល
+- Next Community Night: {date} → យប់សហគមន៍បន្ទាប់៖ {date}
+- Share the link → ចែករំលែកតំណ
+- See what they see → មើលអ្វីដែលពួកគេឃើញ
+- Come and visit us → សូមអញ្ជើញមកលេងយើង
+- In Khmer → ជាភាសាខ្មែរ
+- In English → ជាភាសាអង់គ្លេស
+- Invite QR page → ទំព័រ QR អញ្ជើញ
+- What people see when they scan someone’s invite QR. Everyone on the base and every team has their own code; each scan is counted for them. → អ្វីដែលមនុស្សឃើញ ពេលពួកគេស្កេន QR អញ្ជើញរបស់នរណាម្នាក់។ មនុស្សគ្រប់គ្នានៅមូលដ្ឋាន និងក្រុមនីមួយៗ មានកូដផ្ទាល់ខ្លួន ហើយការស្កេននីមួយៗត្រូវបានរាប់ឲ្យពួកគេ។
+- Show Community Night → បង្ហាញយប់សហគមន៍
+- Its day and time come from the Community Night rota — next: {date}, {time}. → ថ្ងៃ និងម៉ោងរបស់វា យកពីតារាងវេនយប់សហគមន៍ — លើកក្រោយ៖ {date}, {time}។
+- Its day and time come from the Community Night rota. → ថ្ងៃ និងម៉ោងរបស់វា យកពីតារាងវេនយប់សហគមន៍។
+- e.g. YWAM Siem Reap, the big hall → ឧ. YWAM សៀមរាប សាលធំ
+- Links → តំណ
+- A link with no address doesn’t show on the page. → តំណដែលគ្មានអាសយដ្ឋាន មិនបង្ហាញលើទំព័រទេ។
+- Label in Khmer → ស្លាកជាភាសាខ្មែរ
+- Label in English → ស្លាកជាភាសាអង់គ្លេស
+- Add a link → បន្ថែមតំណ
+- Save the page → រក្សាទុកទំព័រ
+- Last saved by {name}, {date} → រក្សាទុកចុងក្រោយដោយ {name}, {date}
+- Not saved yet — this is the page as it starts. → មិនទាន់រក្សាទុកទេ — នេះជាទំព័រដូចពេលចាប់ផ្តើម។
+- The Evangelism ministry and admins change this page. You can see it and its scans. → កិច្ចការបម្រើផ្សាយដំណឹងល្អ និងអ្នកគ្រប់គ្រង ជាអ្នកកែទំព័រនេះ។ អ្នកអាចមើលវា និងការស្កេនរបស់វាបាន។
+- Scan this with your phone to open the page as it is now (saved). It counts no scans. → ស្កេនវាដោយទូរស័ព្ទរបស់អ្នក ដើម្បីបើកទំព័រដូចពេលនេះ (ដែលបានរក្សាទុក)។ វាមិនរាប់ការស្កេនទេ។
+- Scans · {n} in all → ការស្កេន · សរុប {n}
+- No team has shown their code yet. → មិនទាន់មានក្រុមណាបង្ហាញកូដរបស់ខ្លួននៅឡើយទេ។
+- Nobody on staff has shown their code yet. → មិនទាន់មានបុគ្គលិកណាបង្ហាញកូដរបស់ខ្លួននៅឡើយទេ។
+- What people see when they scan someone’s invite QR, and the scans → អ្វីដែលមនុស្សឃើញ ពេលស្កេន QR អញ្ជើញរបស់នរណាម្នាក់ និងការស្កេន
+- Invite → អញ្ជើញ
+- Invite QR, for sharing the gospel → QR អញ្ជើញ សម្រាប់ចែកចាយដំណឹងល្អ
+- What people see when they scan an invite QR, and every team’s scans → អ្វីដែលមនុស្សឃើញ ពេលស្កេន QR អញ្ជើញ និងការស្កេនរបស់ក្រុមនីមួយៗ
+- Invite page → ទំព័រអញ្ជើញ
+- 📍 Map → 📍 ផែនទី
+- 🎬 Video → 🎬 វីដេអូ
+- 🌐 Website → 🌐 គេហទំព័រ
+- 🔗 Other → 🔗 ផ្សេងៗ
+
+## 216. The invite QR (teams/44-invite.js, public/go.html, Dec 2026)
+
+Each staff member's and each team's own QR code, shown to people met while sharing the gospel; the page it opens (Community Night, the map, the JESUS film in Khmer, our socials) and its editor in Admin / Evangelism's tools. "QR អញ្ជើញ" is the short name in ☰ and on My Home's quick apps — keep it short.
+
+- Invite QR → QR អញ្ជើញ
+- Our invite QR → QR អញ្ជើញរបស់យើង
+- My invite QR → QR អញ្ជើញរបស់ខ្ញុំ
+- Could not load. Try again in a moment. → មិនអាចផ្ទុកបានទេ។ សូមសាកម្តងទៀតបន្តិចទៀត។
+- Show this to someone you meet. When they scan it, they see when Community Night is, how to find us, the JESUS film in Khmer and our socials. → បង្ហាញវាដល់អ្នកដែលអ្នកជួប។ ពេលពួកគេស្កេនវា ពួកគេនឹងឃើញថា យប់សហគមន៍ធ្វើនៅពេលណា របៀបរកយើង ខ្សែភាពយន្តព្រះយេស៊ូជាភាសាខ្មែរ និងបណ្តាញសង្គមរបស់យើង។
+- scan of your code → ការស្កេនកូដរបស់អ្នក
+- scans of your code → ការស្កេនកូដរបស់អ្នក
+- for your whole team → សម្រាប់ក្រុមរបស់អ្នកទាំងមូល
+- Next Community Night: {date} → យប់សហគមន៍បន្ទាប់៖ {date}
+- Share the link → ចែករំលែកតំណ
+- See what they see → មើលអ្វីដែលពួកគេឃើញ
+- Come and visit us → សូមអញ្ជើញមកលេងយើង
+- In Khmer → ជាភាសាខ្មែរ
+- In English → ជាភាសាអង់គ្លេស
+- Invite QR page → ទំព័រ QR អញ្ជើញ
+- What people see when they scan someone’s invite QR. Everyone on the base and every team has their own code; each scan is counted for them. → អ្វីដែលមនុស្សឃើញ ពេលពួកគេស្កេន QR អញ្ជើញរបស់នរណាម្នាក់។ មនុស្សគ្រប់គ្នានៅមូលដ្ឋាន និងក្រុមនីមួយៗ មានកូដផ្ទាល់ខ្លួន ហើយការស្កេននីមួយៗត្រូវបានរាប់ឲ្យពួកគេ។
+- Show Community Night → បង្ហាញយប់សហគមន៍
+- Its day and time come from the Community Night rota — next: {date}, {time}. → ថ្ងៃ និងម៉ោងរបស់វា យកពីតារាងវេនយប់សហគមន៍ — លើកក្រោយ៖ {date}, {time}។
+- Its day and time come from the Community Night rota. → ថ្ងៃ និងម៉ោងរបស់វា យកពីតារាងវេនយប់សហគមន៍។
+- e.g. YWAM Siem Reap, the big hall → ឧ. YWAM សៀមរាប សាលធំ
+- Links → តំណ
+- A link with no address doesn’t show on the page. → តំណដែលគ្មានអាសយដ្ឋាន មិនបង្ហាញលើទំព័រទេ។
+- Label in Khmer → ស្លាកជាភាសាខ្មែរ
+- Label in English → ស្លាកជាភាសាអង់គ្លេស
+- Add a link → បន្ថែមតំណ
+- Save the page → រក្សាទុកទំព័រ
+- Last saved by {name}, {date} → រក្សាទុកចុងក្រោយដោយ {name}, {date}
+- Not saved yet — this is the page as it starts. → មិនទាន់រក្សាទុកទេ — នេះជាទំព័រដូចពេលចាប់ផ្តើម។
+- The Evangelism ministry and admins change this page. You can see it and its scans. → កិច្ចការបម្រើផ្សាយដំណឹងល្អ និងអ្នកគ្រប់គ្រង ជាអ្នកកែទំព័រនេះ។ អ្នកអាចមើលវា និងការស្កេនរបស់វាបាន។
+- Scan this with your phone to open the page as it is now (saved). It counts no scans. → ស្កេនវាដោយទូរស័ព្ទរបស់អ្នក ដើម្បីបើកទំព័រដូចពេលនេះ (ដែលបានរក្សាទុក)។ វាមិនរាប់ការស្កេនទេ។
+- Scans · {n} in all → ការស្កេន · សរុប {n}
+- No team has shown their code yet. → មិនទាន់មានក្រុមណាបង្ហាញកូដរបស់ខ្លួននៅឡើយទេ។
+- Nobody on staff has shown their code yet. → មិនទាន់មានបុគ្គលិកណាបង្ហាញកូដរបស់ខ្លួននៅឡើយទេ។
+- What people see when they scan someone’s invite QR, and the scans → អ្វីដែលមនុស្សឃើញ ពេលស្កេន QR អញ្ជើញរបស់នរណាម្នាក់ និងការស្កេន
+- Invite → អញ្ជើញ
+- Invite QR, for sharing the gospel → QR អញ្ជើញ សម្រាប់ចែកចាយដំណឹងល្អ
+- What people see when they scan an invite QR, and every team’s scans → អ្វីដែលមនុស្សឃើញ ពេលស្កេន QR អញ្ជើញ និងការស្កេនរបស់ក្រុមនីមួយៗ
+- Invite page → ទំព័រអញ្ជើញ
+- 📍 Map → 📍 ផែនទី
+- 🎬 Video → 🎬 វីដេអូ
+- 🌐 Website → 🌐 គេហទំព័រ
+- 🔗 Other → 🔗 ផ្សេងៗ
+

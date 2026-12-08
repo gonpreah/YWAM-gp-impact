@@ -112,7 +112,7 @@ const drag = async (page, fromSel, toSel) => {
 // ---- Di: the default card ----
 {
   const { ctx, page } = await open('di');
-  ok('the default quick apps: Finance (Dec 2026, Uriah), Calendar, Library, Language, Leave (Nov 2026, Andrew)', JSON.stringify(await ids(page)) === '["finance","caltasks","library","khmer","leave"]', JSON.stringify(await ids(page)));
+  ok('the default quick apps: Finance (Dec 2026, Uriah), Calendar, Library, Language, Leave (Nov 2026, Andrew)', JSON.stringify(await ids(page)) === '["finance","evqr","caltasks","library","khmer","leave"]', JSON.stringify(await ids(page)));
   ok('… then the four widgets and the rows', JSON.stringify(await wids(page)) === '["goals","habits","health","tasks"]' || JSON.stringify(await wids(page)) === '["goals","habits","health"]', JSON.stringify(await wids(page)));
   ok('… the base at a glance — and no reading row (Nov 2026: the books come as notes)', !(await rowIds(page)).includes('reading') && (await rowIds(page)).includes('base'), JSON.stringify(await rowIds(page)));
   ok('… the blocks in their first order: apps, widgets, then the rows', JSON.stringify((await blocks(page)).slice(0, 2)) === '["apps","widgets"]', JSON.stringify(await blocks(page)));
