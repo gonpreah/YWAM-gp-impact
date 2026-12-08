@@ -1875,7 +1875,7 @@ function hospAttnHtml_(H){
       (come.length ? '<div class="hospWeekPart">'+esc(t('Arriving'))+'</div>'+come.map(function(k){ return line(k, k.from, '🛬'); }).join('') : '')+
       (go.length ? '<div class="hospWeekPart">'+esc(t('Leaving'))+'</div>'+go.map(function(k){ return line(k, k.to, '🛫'); }).join('') : '')+'</div>';
   }
-  return h+hospAwayHtml_(H);
+  return h+hospBdayHtml_(H)+hospAwayHtml_(H);
 }
 /* staff off base now and in the next 60 days (getHospitality's `away`: names, dates, the kind — never the reason), each with
    the bed they hold, if any: beds that may be free, and who comes back when */
@@ -1883,6 +1883,25 @@ function hospBedOf_(H, staffId){
   var k=(H.bookings||[]).filter(function(b){ return b.staffId===staffId && (b.bedIds||[]).length; })[0]; if(!k) return '';
   var out=''; (H.rooms||[]).forEach(function(r){ (r.beds||[]).forEach(function(b){ if(!out && b.id===k.bedIds[0]) out=r.name+(b.label ? ' · '+b.label : ''); }); });
   return out;
+}
+/* 🎂 the teams' birthdays that fall while they're here (api.js hospBdays_: day and month read from their passports, or typed on the
+   portal), so the base can celebrate — a cake, a song (Dec 2026, Andrew) */
+function hospBdayHtml_(H){
+  var B=H.bdays||{ list:[], unread:[] }, L=B.list||[], today=todayStr(), un=B.unread||[];
+  var h='<div class="card slim hospBdays" id="hospBdays"><b>🎂 '+esc(t('Birthdays while they’re here'))+'</b>';
+  if(!L.length) h+='<p class="sub" style="margin:4px 0 0">'+esc(t('No birthdays found during the teams’ stays yet.'))+'</p>';
+  h+=L.map(function(b){ var n=Math.round((new Date(b.date+'T00:00:00Z')-new Date(today+'T00:00:00Z'))/864e5);
+    return '<div class="hospAwayRow hospBdayRow'+(n===0?' now':'')+'" data-hospbday="'+esc(b.tripId+'|'+b.date)+'"><b>'+esc(b.name)+'</b> <span class="rowSub">· '+esc(b.team)+'</span>'+
+      '<div class="rowSub">'+(n===0 ? '🎉 <b>'+esc(t('Today!'))+'</b>' : esc(hospDate_(b.date))+' · '+esc(n===1 ? t('tomorrow') : gpT('in {n} days',{n:n})))+'</div></div>'; }).join('');
+  if(B.on && un.length) h+='<p class="hint" style="margin:8px 0 4px" id="hospBdayUnread">'+esc(un.length===1 ? gpT('{team} has passports not read yet.',{team:un[0]}) : gpT('{n} teams have passports not read yet.',{n:un.length}))+'</p>'+
+    '<button type="button" class="btn small ghost" id="hospBdayFind">🔎 '+esc(t('Find birthdays in the passports'))+'</button>';
+  h+='<p class="hint" style="margin:6px 0 0">'+esc(B.on ? t('Read from each team’s passports when they upload them — only the day and month are kept. The team can add or fix one on the portal.') : t('Each team can add birthdays on the portal, on its list of people.'))+'</p>';
+  return h+'</div>';
+}
+function bindHospBdays_(){
+  var b=document.getElementById('hospBdayFind'); if(!b) return;
+  b.onclick=function(){ gpTap(); b.disabled=true; run('hospBdayReadAll', [S.auth.user, S.auth.pin], function(d){
+    showMsg(d && d.ok ? (d.queued ? t('Reading the passports — open this again in a minute or two.') : t('Nothing new to read.')) : t('Could not start — try again.')); b.disabled=false; }, function(){ b.disabled=false; showMsg(t('Connection problem — try again.')); }); };
 }
 function hospAwayHtml_(H){
   var A=H.away||[], today=todayStr();
@@ -2748,6 +2767,7 @@ function hospErr_(d){
   return t('Could not save');
 }
 function bindHosp(){
+  bindHospBdays_();
   var pg=document.getElementById('hospPage');
   var bk=document.getElementById('hospBack');
   if(bk) bk.onclick=function(){ S.view='ministry'; S.hospForm=null; S.hospRoom=null; S.hospBld=null; render(); };
