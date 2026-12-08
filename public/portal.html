@@ -1444,9 +1444,10 @@ function joinHtml_(){
    Signed in with a password or a PIN and no Google account connected, the portal opens on this step before anything else, as the
    GP app does for staff. Only once Google has failed on this phone does "Continue for now" show (kept for today), so nobody whose
    phone won't open Google is locked out. */
+function accRole_(a){ return a.team && a.team.role==='leader' ? t('Team leader') : t('Team member'); }
 function pgStepWanted_(){
   if(!(P.authCfg && P.authCfg.google) || !P.auth || !P.boot || P.boot.role!=='applicant' || !P.boot.me) return false;
-  var me=P.boot.me; if(me.google || me.authKind==='google') return false;
+  var me=P.boot.me; if(me.google || (me.authKind!=='password' && me.authKind!=='pin')) return false;
   return lsGet('gp-portal-ggl-skip')!==new Date().toISOString().slice(0,10);
 }
 function pgStepHtml_(){
@@ -2835,7 +2836,7 @@ function accountsHtml_(){
   h+='<p class="hint" style="margin:0 0 8px">'+esc(gpT('{n} accounts',{n:list.length}))+'</p>';
   h+='<div class="tbl">'+(list.length ? list.map(function(a){
     return '<div class="trow arow'+(P.accSel===a.id?' on':'')+'" data-acc="'+esc(a.id)+'"><div class="who">'+esc(a.name)+'</div>'+
-      '<div class="meta">'+(a.team ? '🧭 <b>'+esc(a.team.name)+'</b> · '+esc(a.team.role==='leader' ? t('Team leader') : t('Team member'))+'<br>' : '')+'@'+esc(a.username)+' · '+esc(applyLabel_(a.type, a.school))+' · '+esc(campusName_(a.campus))+(a.country?' · '+esc(a.country):'')+'<br>'+esc(a.email)+(a.phone?' · '+esc(a.phone):'')+'</div>'+
+      '<div class="meta">'+(a.team ? '🧭 <b>'+esc(a.team.name)+'</b> · '+esc(accRole_(a))+'<br>' : '')+'@'+esc(a.username)+' · '+esc(applyLabel_(a.type, a.school))+' · '+esc(campusName_(a.campus))+(a.country?' · '+esc(a.country):'')+'<br>'+esc(a.email)+(a.phone?' · '+esc(a.phone):'')+'</div>'+
       '<span class="stage"><span class="pill '+esc(a.status)+'">'+esc(a.stage ? t(STAGE_LABEL[a.stage]||a.stage) : t('no application'))+'</span></span></div>';
   }).join('') : '<p class="sub" style="padding:18px">'+esc(t('No accounts match.'))+'</p>')+'</div></div><div>';
   if(P.accNew) h+=accountFormHtml_(null);
@@ -2852,7 +2853,7 @@ function accountFormHtml_(a){
       '<label class="f">'+esc(t('Applying for'))+'</label><div class="chips" style="margin-bottom:0">'+APPLY.filter(function(x){ return offeredAt_(x, here); }).map(function(x){ return '<button class="chip'+(pick&&pick.key===x.key?' on':'')+'" data-accpick="'+x.key+'">'+esc(x.label)+'</button>'; }).join('')+'</div>';
   } else {
     h+='<p class="sub" style="margin:2px 0 10px">'+esc(applyLabel_(a.type, a.school))+' · '+esc(campusName_(a.campus))+(a.created?' · '+esc(gpT('since {when}',{when:fmtDate_(a.created)})):'')+'</p>'+
-      (a.team ? '<p class="hint" id="accTeamLine">🧭 '+esc(gpT('{role} of {team}',{role:a.team.role==='leader' ? t('Team leader') : t('Team member'), team:a.team.name}))+'</p>' : '')+
+      (a.team ? '<p class="hint" id="accTeamLine">🧭 '+esc(gpT('{role} of {team}',{role:accRole_(a), team:a.team.name}))+'</p>' : '')+
       (a.candidateId ? '<button class="linkbtn inline" id="accOpenApp">'+esc(t('Open the application'))+' →</button>'
         : a.team ? '<button class="linkbtn inline" id="accOpenTeam">'+esc(t('Open their team’s application'))+' →</button>' : '<p class="hint">'+esc(t('This account has no application record.'))+'</p>');
   }
