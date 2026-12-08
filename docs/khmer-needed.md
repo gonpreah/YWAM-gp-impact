@@ -9081,3 +9081,33 @@ Evangelism plans outreaches into the city (parks, schools, English corners, game
 | Local church | ក្រុមជំនុំមូលដ្ឋាន | |
 | Home visits | ការសួរសុខទុក្ខតាមផ្ទះ | |
 | Parks, schools, English corners, game nights: who is going | សួនច្បារ សាលារៀន ជ្រុងភាសាអង់គ្លេស យប់លេងល្បែង៖ នរណានឹងទៅ | |
+
+## 208. Local outreach: the numbers every ministry shares (teams/44-localout.js, Dec 2026)
+After an outreach, its six numbers (people reached, heard the gospel, salvations, prayed for, invited to Community Night, to follow up); a ministry logs an outreach of its own; the Numbers tab adds them up.
+
+| English | Draft Khmer | Note |
+|---|---|---|
+| How did it go? {n} to fill in | តើវាដំណើរការយ៉ាងដូចម្តេច? មាន {n} ដែលត្រូវបំពេញ | |
+| Change the numbers | កែប្រែចំនួន | |
+| How did it go? | តើវាដំណើរការយ៉ាងដូចម្តេច? | |
+| Which ministry runs it? | តើកិច្ចការបម្រើមួយណាដឹកនាំវា? | |
+| Put in at least one number. | សូមបញ្ចូលយ៉ាងហោចណាស់ចំនួនមួយ។ | |
+| Pick the ministry. | សូមជ្រើសរើសកិច្ចការបម្រើ។ | |
+| Pick a day that has come. | សូមជ្រើសរើសថ្ងៃដែលបានមកដល់ហើយ។ | |
+| A story or note (optional) | រឿងរ៉ាវ ឬកំណត់ចំណាំ (ស្រេចចិត្ត) | |
+| Log an outreach | កត់ត្រាការចេញផ្សព្វផ្សាយ | |
+| An outreach your ministry did that wasn’t on the calendar: its numbers count with everyone’s. | ការចេញផ្សព្វផ្សាយដែលកិច្ចការបម្រើរបស់អ្នកបានធ្វើ ប៉ុន្តែមិនមាននៅក្នុងប្រតិទិន៖ ចំនួនរបស់វារាប់បញ្ចូលជាមួយអ្នកទាំងអស់គ្នា។ | |
+| Which ministry? | កិច្ចការបម្រើមួយណា? | |
+| What was it? | តើវាជាអ្វី? | |
+| e.g. Football with the high school | ឧ. លេងបាល់ទាត់ជាមួយវិទ្យាល័យ | |
+| How many of us went? | តើពួកយើងទៅប៉ុន្មាននាក់? | |
+| Outreaches | ការចេញផ្សព្វផ្សាយ | |
+| No outreach numbers for this time yet. | មិនទាន់មានចំនួននៃការចេញផ្សព្វផ្សាយសម្រាប់ពេលនេះនៅឡើយទេ។ | |
+| By kind of outreach | តាមប្រភេទនៃការចេញផ្សព្វផ្សាយ | |
+| Every outreach | ការចេញផ្សព្វផ្សាយទាំងអស់ | |
+| Saved — thank you! | បានរក្សាទុក — អរគុណ! | |
+| Delete this outreach? | លុបការចេញផ្សព្វផ្សាយនេះ? | |
+| People reached | មនុស្សដែលបានជួប | |
+| Prayed for | បានអធិស្ឋានឲ្យ | |
+| Invited to Community Night | បានអញ្ជើញមកយប់សហគមន៍ | |
+| To follow up | ត្រូវតាមដាន | |

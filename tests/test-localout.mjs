@@ -111,6 +111,29 @@ const ev2 = r.events.find((e) => e.title === EV.title);
 await call('localOutSign', ['evan', '1234', 'siemreap', ev2.id, sat, { trip: 'tr1' }, true]);
 await call('localOutSign', ['sopheap', '1234', 'siemreap', ev2.id, sat, { me: true }, true]);
 
+console.log('=== the numbers every ministry shares ===');
+const yday = addD(today, -1);
+r = await call('localOutSave', ['evan', '1234', 'siemreap', '', { title: 'Park evangelism', kind: 'park', place: 'Riverside', date: yday, from: '16:00', to: '18:00', min: 'Community Service|Evangelism' }]);
+const evP = r.events.find((e) => e.title === 'Park evangelism');
+ok('an outreach says which ministry runs it', evP && evP.min === 'Community Service|Evangelism');
+await call('localOutSign', ['evan', '1234', 'siemreap', evP.id, yday, { id: 'st1' }, true]);
+r = await call('localOutResult', ['nita', '1234', 'siemreap', evP.id, yday, { reached: 40 }]);
+ok('someone who didn’t go, lead it or run the calendar can’t say how it went', r.err === 'not_authorized');
+r = await call('localOutResult', ['sopheap', '1234', 'siemreap', evP.id, yday, { reached: 40, gospel: 25, salv: 3, pray: 12, invited: 15, follow: 6, junk: 9, note: 'Great afternoon' }]);
+ok('someone who went says how it went: the six numbers and a note (nothing else kept)', r.ok && JSON.stringify(r.res[evP.id + '|' + yday]).indexOf('junk') < 0 && r.res[evP.id + '|' + yday].salv === 3 && r.res[evP.id + '|' + yday].note === 'Great afternoon', JSON.stringify(r.res));
+ok('a day still to come is refused', (await call('localOutResult', ['evan', '1234', 'siemreap', ev2.id, sat, { reached: 5 }])).err === 'not_yet');
+r = await call('localOutLog', ['nita', '1234', 'siemreap', '', { min: 'Community Service|Community Night', title: 'Flyers at the market', kind: 'other', date: today, people: 4, nums: { reached: 60, invited: 30 } }]);
+const lg = r.ok && r.logs.find((x) => x.title === 'Flyers at the market');
+ok('Community Night logs an outreach of its own', !!lg && lg.nums.invited === 30 && lg.people === 4 && lg.by === 'cn1');
+ok('… but not for a ministry it isn’t in', (await call('localOutLog', ['nita', '1234', 'siemreap', '', { min: 'Youth Education|Sports', title: 'Football', date: today, nums: { reached: 9 } }])).err === 'not_authorized');
+ok('… with no numbers, or a day to come, it is refused', (await call('localOutLog', ['nita', '1234', 'siemreap', '', { min: 'Community Service|Community Night', title: 'x', date: today, nums: {} }])).err === 'no_numbers' &&
+  (await call('localOutLog', ['nita', '1234', 'siemreap', '', { min: 'Community Service|Community Night', title: 'x', date: addD(today, 2), nums: { reached: 1 } }])).err === 'bad_date');
+ok('Evangelism (runs the calendar) logs for any ministry', (await call('localOutLog', ['evan', '1234', 'siemreap', '', { min: 'Youth Education|Sports', title: 'Football with the high school', kind: 'sport', date: yday, nums: { reached: 22, gospel: 22 } }])).ok === true);
+ok('someone else can’t change Nita’s log', (await call('localOutLog', ['sopheap', '1234', 'siemreap', lg.id, { min: 'Community Service|Community Night', title: 'Mine now', date: today, nums: { reached: 1 } }])).err === 'not_authorized');
+r = await call('localOutBoard', ['sopheap', '1234', 'siemreap']);
+ok('everyone on the campus reads the numbers', r.ok && Object.keys(r.res).length === 1 && r.logs.length === 2);
+ok('Poipet sees none of them', !(await call('localOutBoard', ['pich', '1234', 'poipet'])).logs.length);
+
 /* ---------- the page ---------- */
 const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.png': 'image/png', '.woff2': 'font/woff2' };
 const srv = http.createServer(async (req, res) => {
@@ -190,6 +213,40 @@ const K = ev2.id + '|' + sat;
   await page.evaluate(() => loOpen_()); await page.waitForSelector('#loPage [data-loocc]', { timeout: 8000 });
   const txt = await main(page);
   ok('in Khmer the page is Khmer', !/going|Led by|I’ll go|Pick one and go|English corner\b(?! at)/.test(txt.replace('English corner at the night market', '')), txt.slice(0, 200).replace(/\n/g, ' | '));
+  await ctx.close();
+}
+{
+  const { ctx, page } = await open('sopheap');
+  await page.evaluate(() => loOpen_()); await page.waitForSelector('#loPage', { timeout: 8000 });
+  await page.waitForTimeout(300);
+  ok('the Numbers tab adds them up: outreaches, people reached, salvations, invited', await page.evaluate(() => { S.lo.tab = 'nums'; S.lo.per = 'year'; render(); return true; }) &&
+    /People reached/.test(await main(page)) && (await page.$eval('[data-lotot="reached"]', (e) => e.innerText)).indexOf('122') > -1 && (await page.$eval('[data-lotot="invited"]', (e) => e.innerText)).indexOf('45') > -1,
+    await page.$eval('#loTotals', (e) => e.innerText).catch(() => ''));
+  ok('… by ministry: Evangelism, Community Night and Sports', /Evangelism/.test(await page.$eval('#loByMin', (e) => e.innerText)) && /Sports/.test(await page.$eval('#loByMin', (e) => e.innerText)) && /Community Night/.test(await page.$eval('#loByMin', (e) => e.innerText)));
+  await ctx.close();
+}
+{
+  const { ctx, page } = await open('nita');
+  await page.evaluate(() => { loOpen_(); }); await page.waitForSelector('#loTabs', { timeout: 8000 });
+  await page.click('[data-lotab="nums"]'); await page.waitForSelector('#loLogNew');
+  await page.click('#loLogNew'); await page.waitForSelector('#loLogForm');
+  await page.fill('#lolTitle', 'Prayer walk'); await page.fill('[data-lolnum="pray"]', '14'); await page.fill('[data-lolnum="reached"]', '20');
+  await page.click('#lolSave'); await page.waitForTimeout(900);
+  const l2 = (mem['localOut:siemreap'].logs || []).find((x) => x.title === 'Prayer walk');
+  ok('Nita logs an outreach of her ministry from the page', l2 && l2.nums.pray === 14 && l2.min === 'Community Service|Community Night', JSON.stringify(l2));
+  await ctx.close();
+}
+await call('localOutSave', ['evan', '1234', 'siemreap', '', { title: 'Market prayer', kind: 'other', date: addD(today, -2), from: '09:00', to: '10:00' }]);
+{
+  const { ctx, page } = await open('evan');
+  await page.evaluate(() => loOpen_()); await page.waitForSelector('#loPast', { timeout: 8000 });
+  await page.evaluate(() => { document.getElementById('loPast').open = true; });
+  const kp = await page.$eval('#loPast [data-lores]', (e) => e.getAttribute('data-lores'));
+  await page.click('#loPast [data-lores]'); await page.waitForSelector('#loResForm');
+  await page.fill('[data-lorf="reached"]', '18'); await page.fill('[data-lorf="salv"]', '1'); await page.click('#loResSave'); await page.waitForTimeout(900);
+  const rp = mem['localOut:siemreap'].res[kp];
+  ok('a past day with no numbers yet asks “How did it go?”, and they are saved from the page', rp && rp.reached === 18 && rp.salv === 1, JSON.stringify(rp));
+  ok('… and the event with no ministry named counts for Evangelism', mem['localOut:siemreap'].events.find((e) => kp.indexOf(e.id) === 0).min === '');
   await ctx.close();
 }
 ok('no page errors', errors.length === 0, errors.slice(0, 3).join(' | '));

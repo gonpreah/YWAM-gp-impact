@@ -5564,3 +5564,18 @@ html.iosApp header { background:linear-gradient(var(--chromeBand), var(--chromeB
 .loEdit { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-top: 10px; padding-top: 10px; border-top: 1px solid var(--line); }
 .loEdit select { flex: 1 1 200px; min-width: 0; }
 .loEditBtns { display: flex; gap: 12px; }
+.loRes { margin-top: 6px; font-size: 14px; }
+.loResForm { margin-top: 10px; padding-top: 10px; border-top: 1px solid var(--line); }
+.loNumGrid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin: 8px 0; }
+.loNumBox { display: flex; flex-direction: column; gap: 4px; font-size: 13px; min-width: 0; }
+.loNumBox input { min-width: 0; }
+.loPast > summary { cursor: pointer; }
+.loPerNav { display: flex; align-items: center; justify-content: center; gap: 16px; margin: 10px 0; }
+.loTiles { display: grid; grid-template-columns: repeat(auto-fill, minmax(96px, 1fr)); gap: 8px; margin: 12px 0; }
+.loTile { background: var(--surface); border-radius: 12px; padding: 10px; display: flex; flex-direction: column; gap: 2px; }
+.loTile b { font-size: 22px; }
+.loTile small { color: var(--faint); font-size: 12px; }
+.loTable { width: 100%; border-collapse: collapse; font-size: 14px; }
+.loTable th, .loTable td { padding: 6px 4px; text-align: right; border-bottom: 1px solid var(--line); }
+.loTable th:first-child, .loTable td:first-child { text-align: left; overflow-wrap: anywhere; }
+.loH { margin: 18px 0 6px; font-size: 16px; }

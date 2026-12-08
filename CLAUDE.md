@@ -1040,7 +1040,20 @@ schools and colleges … English corners … game nights … use our base as a m
   next 45 days with counts only (going, needed, teams, schools; no names) — and `mine` (the ones I'm going to or lead). The page
   works it out again after each answer (`loTake_`). The bell (`loNotifItems_`, `[data-golo]`) from two days before; the Calendar
   (`loCalEvents_`, "Local outreach", mint) shows every one.
-- tests/test-localout.mjs (server and page). Khmer §207. sw.js SHELL v52.
+- **The numbers every ministry shares** (Dec 2026, Uriah: "shared outreach numbers"): the same six for every outreach (`LO_NUMS`
+  on both sides): people reached, heard the gospel, salvations, prayed for, invited to Community Night, to follow up. Two ways in:
+  a calendar day once it has come — **How did it go?** (`[data-lores]` → `#loResForm`, `[data-lorf]`, `#loResNote`, `#loResSave`;
+  `localOutResult(user, pin, campus, evId, date, rec | null)`, by its leader, anyone who went, or whoever runs the calendar; kept as
+  `res['evId|date']` = {nums…, note, by, at}; the calendar tab leads with "How did it go? n to fill in", `#loPast`, the last three
+  weeks) — and **＋ Log an outreach** a ministry did on its own (`#loLogNew` → `#loLogForm`: `#lolMin` — the ministries I log for,
+  every one for those who run the calendar — `#lolTitle`, `[data-lolkind]`, `#lolDate`, `#lolPeople`, `#lolPlace`, `[data-lolnum]`,
+  `#lolNote`; `localOutLog(…, id, rec | null)`: `canLogFor_` that ministry or the calendar's people; at least one number, a day
+  that has come; changed or deleted by whoever logged it; `logs` ≤ 1500). An outreach names the ministry that runs it (`min`,
+  `#loMin`; none = Evangelism, `evMin`). **The Numbers tab** (`[data-lotab="nums"]`, `loNumsHtml_`): Month · Quarter · Year
+  (`[data-loper]`, ‹ › `#loPrev` / `#loNext`, calendar months and quarters), the totals (`#loTotals`, `[data-lotot]`), by ministry
+  (`#loByMin`) and by kind (`#loByKind`), and every outreach (`#loNumList`, ✏️ on a log I may change). Read by everyone on the
+  campus; nothing is written into `entries`, so it never counts twice with a Scorecard.
+- tests/test-localout.mjs (server and page). Khmer §207, §208. sw.js SHELL v52.
 
 ## Rotas: Community Night, and Friday staff development (teams/40-rota.js; api.js "Rotas", Dec 2026, Uriah)
 "Their rota needs to be community night schedule … kids ministry, welcome team, worship team, MC, speaker … community night under

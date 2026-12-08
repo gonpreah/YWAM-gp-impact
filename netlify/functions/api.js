@@ -8606,7 +8606,8 @@ const LO_MAX = { events: 120, per: 60, skip: 40, signDays: 400 };
 function loKey_(campus) { return 'localOut:' + campus; }
 function loDoc_(d) {
   d = d && typeof d === 'object' ? d : {};
-  return { events: Array.isArray(d.events) ? d.events : [], sign: d.sign && typeof d.sign === 'object' && !Array.isArray(d.sign) ? d.sign : {} };
+  return { events: Array.isArray(d.events) ? d.events : [], sign: d.sign && typeof d.sign === 'object' && !Array.isArray(d.sign) ? d.sign : {},
+    res: d.res && typeof d.res === 'object' && !Array.isArray(d.res) ? d.res : {}, logs: Array.isArray(d.logs) ? d.logs : [] };
 }
 /* inside mutateKey_: the same object, shaped (mutateKey_ writes the object it handed over) */
 function loFix_(d) {
@@ -8627,7 +8628,7 @@ async function loAuth_(username, pin, campus) {
   if (CAMPUS_IDS_.indexOf(c) < 0) return { out: { ok: false, err: 'no_campus' } };
   return { s: s, campus: c, can: loCanEdit_(s, c) };
 }
-function cleanLoEvent_(x, old, ids) {
+function cleanLoEvent_(x, old, ids, campus) {
   x = x && typeof x === 'object' ? x : {};
   const title = orTxt_(x.title, 80), date = isDate_(x.date) ? x.date : '', from = orTime_(x.from), to = orTime_(x.to);
   if (!title) return { err: 'no_title' };
@@ -8646,7 +8647,7 @@ function cleanLoEvent_(x, old, ids) {
   const now = new Date().toISOString();
   return { ev: { id: old ? old.id : orId_('lo'), title: title, kind: LO_KINDS.indexOf(x.kind) > -1 ? x.kind : 'other', place: orTxt_(x.place, 120),
     date: date, from: from, to: to, freq: freq, days: days, until: until, skip: skip, lead: lead, need: need > 0 ? Math.min(need, 99) : 0,
-    note: orTxt_(x.note, 400), by: old ? old.by : '', at: old ? old.at : now, updated: now } };
+    note: orTxt_(x.note, 400), min: loMinOk_(x.min, campus) || (old && old.min) || '', by: old ? old.by : '', at: old ? old.at : now, updated: now } };
 }
 function loCampusIds_(staff, campus) {
   const ids = {};
@@ -8664,7 +8665,8 @@ async function loOut_(a, doc) {
   doc = loDoc_(doc);
   const today = baseToday_(), sign = {};
   Object.keys(doc.sign).forEach(function (k) { if (k.slice(-10) >= addDays_(today, -30)) sign[k] = doc.sign[k]; });
-  return { ok: true, campus: a.campus, canEdit: a.can, today: today, events: doc.events, sign: sign, trips: await loTrips_(a.campus), schools: LO_SCHOOLS };
+  return { ok: true, campus: a.campus, canEdit: a.can, today: today, me: a.s.id, events: doc.events, sign: sign, trips: await loTrips_(a.campus), schools: LO_SCHOOLS,
+    res: doc.res, logs: doc.logs, evMin: loEvMin_(null, a.campus) };
 }
 async function localOutBoard(username, pin, campus) {
   const a = await loAuth_(username, pin, campus); if (a.out) return a.out;
@@ -8683,10 +8685,11 @@ async function localOutSave(username, pin, campus, id, rec) {
     if (!rec) {
       d.events.splice(i, 1);
       Object.keys(d.sign).forEach(function (k) { if (k.indexOf(id + '|') === 0) delete d.sign[k]; });
+      if (d.res) Object.keys(d.res).forEach(function (k) { if (k.indexOf(id + '|') === 0) delete d.res[k]; });
       return { ok: true, doc: d };
     }
     if (i < 0 && d.events.length >= LO_MAX.events) return { abort: true, ok: false, err: 'too_many' };
-    const old = i > -1 ? d.events[i] : null, c = cleanLoEvent_(rec, old, ids);
+    const old = i > -1 ? d.events[i] : null, c = cleanLoEvent_(rec, old, ids, a.campus);
     if (c.err) return { abort: true, ok: false, err: c.err };
     if (!old) c.ev.by = a.s.id;
     if (c.ev.lead && c.ev.lead !== a.s.id && (!old || old.lead !== c.ev.lead)) leadNew = c.ev.lead;
@@ -8739,6 +8742,83 @@ async function localOutSign(username, pin, campus, evId, date, who, on) {
   });
   if (!res || res.ok === false) return res || { ok: false, err: 'busy' };
   if (entry.trip) try { await orSyncAll_(a.campus); } catch (e) { console.error('local outreach: sync', e); }
+  return loOut_(a, res.doc);
+}
+/* ---------- Local outreach: the numbers every ministry shares (Dec 2026, Uriah: "shared outreach numbers") ----------
+   The same six numbers for every outreach, wherever it comes from (`LO_NUMS`): people reached, heard the gospel, salvations,
+   prayed for, invited to Community Night, to follow up. Two ways in:
+   - a day on the calendar, once it has come: "How did it go?" — `res['evId|date']`, by its leader, anyone who went, or whoever
+     runs the calendar (localOutResult);
+   - an outreach a ministry did on its own: `logs` [{id, date, min 'Dept|Ministry', title, kind, place, people, nums, note, by,
+     at}] — by anyone who logs for that ministry (canLogFor_) or runs the calendar (localOutLog).
+   An event says which ministry runs it (`min`, Evangelism when not said), so its day counts for that ministry. Nothing is
+   written into `entries`: the numbers are the outreach's own, added up on the page (Local outreach → Numbers). */
+const LO_NUMS = ['reached', 'gospel', 'salv', 'pray', 'invited', 'follow'];
+function loNums_(x) {
+  const o = {}; x = x && typeof x === 'object' ? x : {};
+  LO_NUMS.forEach(function (k) { const n = Math.round(Number(x[k]) || 0); if (n > 0) o[k] = Math.min(n, 5000); });
+  return o;
+}
+function loMinOk_(key, campus) {
+  const k = orMinKey_(key); if (!k || k.indexOf('c|') === 0) return '';
+  return normKeyAt_(k, campus);
+}
+function loEvMin_(ev, campus) { return (ev && ev.min) || (normDept_('Leadership Development', 'Evangelism', campus) + '|Evangelism'); }
+async function localOutResult(username, pin, campus, evId, date, rec) {
+  const a = await loAuth_(username, pin, campus); if (a.out) return a.out;
+  const day = isDate_(date) ? date : '';
+  if (!day || day > baseToday_()) return { ok: false, err: 'not_yet' };
+  if (day < addDays_(baseToday_(), -400)) return { ok: false, err: 'bad_date' };
+  const res = await mutateKey_(loKey_(a.campus), {}, function (d) {
+    d = loFix_(d); if (!d.res || typeof d.res !== 'object' || Array.isArray(d.res)) d.res = {};
+    const ev = d.events.find(function (e) { return e && e.id === evId; });
+    if (!ev || orOccur_(ev, day, day).indexOf(day) < 0) return { abort: true, ok: false, err: 'not_found' };
+    const went = loSignOf_(d, ev.id, day).some(function (x) { return x.id === a.s.id; });
+    if (!a.can && ev.lead !== a.s.id && !went) return { abort: true, ok: false, err: 'not_authorized' };
+    const k = ev.id + '|' + day;
+    if (!rec) delete d.res[k];
+    else {
+      const nums = loNums_(rec), note = orTxt_(rec.note, 400);
+      if (!Object.keys(nums).length && !note) delete d.res[k];
+      else d.res[k] = Object.assign(nums, { note: note, by: a.s.id, at: new Date().toISOString() });
+    }
+    return { ok: true, doc: d };
+  });
+  if (!res || res.ok === false) return res || { ok: false, err: 'busy' };
+  return loOut_(a, res.doc);
+}
+async function localOutLog(username, pin, campus, id, rec) {
+  const a = await loAuth_(username, pin, campus); if (a.out) return a.out;
+  let clean = null;
+  if (rec) {
+    rec = typeof rec === 'object' ? rec : {};
+    const day = isDate_(rec.date) ? rec.date : '';
+    if (!day || day > baseToday_() || day < addDays_(baseToday_(), -730)) return { ok: false, err: 'bad_date' };
+    const min = loMinOk_(rec.min, a.campus);
+    if (!min) return { ok: false, err: 'bad_ministry' };
+    const p = min.split('|');
+    if (!a.can && !canLogFor_(a.s, a.campus, p[0], p[1])) return { ok: false, err: 'not_authorized' };
+    const title = orTxt_(rec.title, 80);
+    if (!title) return { ok: false, err: 'no_title' };
+    const nums = loNums_(rec.nums || rec);
+    if (!Object.keys(nums).length) return { ok: false, err: 'no_numbers' };
+    const people = Math.round(Number(rec.people) || 0);
+    clean = { date: day, min: min, title: title, kind: LO_KINDS.indexOf(rec.kind) > -1 ? rec.kind : 'other', place: orTxt_(rec.place, 120),
+      people: people > 0 ? Math.min(people, 500) : 0, nums: nums, note: orTxt_(rec.note, 400) };
+  }
+  const res = await mutateKey_(loKey_(a.campus), {}, function (d) {
+    d = loFix_(d); if (!Array.isArray(d.logs)) d.logs = [];
+    const i = id ? d.logs.findIndex(function (x) { return x && x.id === id; }) : -1;
+    if (id && i < 0) return { abort: true, ok: false, err: 'not_found' };
+    if (i > -1 && !a.can && d.logs[i].by !== a.s.id) return { abort: true, ok: false, err: 'not_authorized' };
+    if (!clean) { d.logs.splice(i, 1); return { ok: true, doc: d }; }
+    if (i < 0 && d.logs.length >= 1500) d.logs.sort(function (x, y) { return x.date < y.date ? -1 : 1; }).shift();
+    const now = new Date().toISOString();
+    if (i > -1) d.logs[i] = Object.assign({ id: d.logs[i].id, by: d.logs[i].by, at: d.logs[i].at, updated: now }, clean);
+    else d.logs.push(Object.assign({ id: orId_('ol'), by: a.s.id, at: now }, clean));
+    return { ok: true, doc: d };
+  });
+  if (!res || res.ok === false) return res || { ok: false, err: 'busy' };
   return loOut_(a, res.doc);
 }
 /* a team's local outreach days, as visits on its schedule (orSyncAll_) */
@@ -21730,6 +21810,8 @@ const HANDLERS = {
   rotaSaveQuarter: function (a) { return rotaSaveQuarter(a[0], a[1], a[2], a[3], a[4], a[5]); },
   localOutBoard: function (a) { return localOutBoard(a[0], a[1], a[2]); },
   localOutSave: function (a) { return localOutSave(a[0], a[1], a[2], a[3], a[4]); },
+  localOutResult: function (a) { return localOutResult(a[0], a[1], a[2], a[3], a[4], a[5]); },
+  localOutLog: function (a) { return localOutLog(a[0], a[1], a[2], a[3], a[4]); },
   localOutSign: function (a) { return localOutSign(a[0], a[1], a[2], a[3], a[4], a[5], a[6]); },
   getMyFinance: function (a) { return getMyFinance(a[0], a[1]); },
   basePaySave: function (a) { return basePaySave(a[0], a[1], a[2]); },
