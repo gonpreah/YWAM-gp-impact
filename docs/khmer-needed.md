@@ -9352,3 +9352,52 @@ Each staff member's and each team's own QR code, shown to people met while shari
 - 🌐 Website → 🌐 គេហទំព័រ
 - 🔗 Other → 🔗 ផ្សេងៗ
 
+## 217. Call the coach: a voice call in the app (teams/48-call.js, Dec 2026)
+A full-screen call with the coach, in Khmer or English: the buttons are small (Mute, Hang up, I’m done talking), the status lines sit under the circle. The coach’s own spoken greeting (in 48-call.js, callGreeting_) is Khmer too and wants a native speaker’s ear first — it is said out loud.
+
+| English | Draft Khmer | Note |
+|---|---|---|
+| Connecting… | កំពុងភ្ជាប់… | |
+| Muted | បានបិទសំឡេង | |
+| I’m listening… | ខ្ញុំកំពុងស្ដាប់… | |
+| Your turn — just talk | ដល់វេនអ្នកហើយ — និយាយមកចុះ | |
+| Thinking… | កំពុងគិត… | |
+| Coach is talking — tap to cut in | គ្រូបង្វឹកកំពុងនិយាយ — ចុចដើម្បីនិយាយកាត់ | |
+| Language of the call | ភាសានៃការហៅ | |
+| Your {year} with the coach | ឆ្នាំ {year} របស់អ្នក ជាមួយគ្រូបង្វឹក | |
+| Your week with the coach | សប្ដាហ៍របស់អ្នក ជាមួយគ្រូបង្វឹក | |
+| Call the coach | ហៅទៅគ្រូបង្វឹក | |
+| Talk your year through, out loud. The coach knows your test results and every job here. | និយាយអំពីឆ្នាំរបស់អ្នកដោយសំឡេង។ គ្រូបង្វឹកស្គាល់លទ្ធផលតេស្តរបស់អ្នក និងគ្រប់តួនាទីនៅទីនេះ។ | |
+| Talk through what you need to do this week, out loud. When you hang up, the call becomes tasks for you to check. | និយាយដោយសំឡេងអំពីអ្វីដែលអ្នកត្រូវធ្វើសប្ដាហ៍នេះ។ ពេលអ្នកបិទការហៅ វានឹងក្លាយជាកិច្ចការឲ្យអ្នកពិនិត្យ។ | |
+| Which language will you talk in? | តើអ្នកនឹងនិយាយភាសាអ្វី? | |
+| Start the call | ចាប់ផ្ដើមហៅ | |
+| What you say goes to Microsoft to be written down and spoken, and to Claude (on the base’s account) to answer you. Nothing is kept once it has answered. | អ្វីដែលអ្នកនិយាយ ត្រូវបានបញ្ជូនទៅ Microsoft ដើម្បីសរសេរចុះ និងបញ្ចេញជាសំឡេង ហើយទៅ Claude (តាមគណនីរបស់មូលដ្ឋាន) ដើម្បីឆ្លើយអ្នក។ គ្មានអ្វីត្រូវបានរក្សាទុកទេ ក្រោយពេលវាឆ្លើយរួច។ | |
+| Call ended · {time} | ការហៅបានបញ្ចប់ · {time} | |
+| Next: turn what you said into tasks, and check them before they are added. | បន្ទាប់៖ បំប្លែងអ្វីដែលអ្នកបាននិយាយទៅជាកិច្ចការ ហើយពិនិត្យវាមុននឹងបញ្ចូល។ | |
+| Your plan is ready to look at. | ផែនការរបស់អ្នករួចរាល់សម្រាប់មើលហើយ។ | |
+| Make my tasks from this call | បង្កើតកិច្ចការរបស់ខ្ញុំពីការហៅនេះ | |
+| See my plan | មើលផែនការរបស់ខ្ញុំ | |
+| Read the conversation | អានការសន្ទនា | |
+| Call again | ហៅម្ដងទៀត | |
+| Cut in | និយាយកាត់ | |
+| The coach | គ្រូបង្វឹក | |
+| Coach | គ្រូបង្វឹក | |
+| Unmute | បើកសំឡេង | |
+| Mute | បិទសំឡេង | |
+| Hang up | បិទការហៅ | |
+| I’m done talking | ខ្ញុំនិយាយចប់ហើយ | |
+| This phone can’t open the microphone here. Try in Chrome or Safari. | ទូរស័ព្ទនេះមិនអាចបើកមីក្រូហ្វូននៅទីនេះបានទេ។ សូមសាកក្នុង Chrome ឬ Safari។ | |
+| The app needs your microphone for a call. Allow it in your browser’s settings, then try again. | កម្មវិធីត្រូវការមីក្រូហ្វូនរបស់អ្នកសម្រាប់ការហៅ។ សូមអនុញ្ញាតក្នុងការកំណត់កម្មវិធីរុករក រួចសាកម្ដងទៀត។ | |
+| I can’t hear you — check your microphone, or move somewhere quieter. | ខ្ញុំមិនឮអ្នកទេ — សូមពិនិត្យមីក្រូហ្វូន ឬទៅកន្លែងស្ងាត់ជាងនេះ។ | |
+| No connection — say that again when you are online. | គ្មានការតភ្ជាប់ — សូមនិយាយម្ដងទៀតពេលមានអ៊ីនធឺណិត។ | |
+| Type instead | វាយអក្សរជំនួសវិញ | |
+| Talk out loud instead | និយាយដោយសំឡេងជំនួសវិញ | |
+| Call the coach instead | ហៅទៅគ្រូបង្វឹកជំនួសវិញ | |
+| A real conversation, out loud — the coach asks, you answer, and the call becomes your tasks. | ការសន្ទនាពិតៗដោយសំឡេង — គ្រូបង្វឹកសួរ អ្នកឆ្លើយ ហើយការហៅក្លាយជាកិច្ចការរបស់អ្នក។ | |
+| Calls aren’t switched on for this app yet. | ការហៅមិនទាន់បានបើកសម្រាប់កម្មវិធីនេះនៅឡើយទេ។ | |
+| The coach is busy right now — say that again in a moment. | គ្រូបង្វឹកកំពុងជាប់រវល់ — សូមនិយាយម្ដងទៀតបន្តិចទៀត។ | |
+| That took too long — say it again. | ចំណាយពេលយូរពេក — សូមនិយាយម្ដងទៀត។ | |
+| That was a lot at once — say it in shorter parts. | ច្រើនពេកក្នុងពេលតែមួយ — សូមនិយាយជាផ្នែកខ្លីៗ។ | |
+| Something went wrong — say that again. | មានបញ្ហាអ្វីមួយ — សូមនិយាយម្ដងទៀត។ | |
+| I couldn’t hear that — say it again. | ខ្ញុំស្ដាប់មិនបាន — សូមនិយាយម្ដងទៀត។ | |
+| Every staff member (a voice call with the coach about your week) | បុគ្គលិកគ្រប់រូប (ការហៅជាសំឡេងជាមួយគ្រូបង្វឹកអំពីសប្ដាហ៍របស់អ្នក) | |
