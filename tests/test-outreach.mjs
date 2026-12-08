@@ -157,7 +157,7 @@ b = await call('getMyBoot', ['vanna', '1234']);
 ok('Sports’ leader sees only the visits booked with Sports', b.outreach && b.outreach.visits.length === pageOccur(wk, FROM, TO).length && b.outreach.visits.every(v => v.ministry === 'Sports' && v.team === 'Endeavour DTS'));
 ok('… and no contacts', !JSON.stringify(b.outreach).includes('012 345 678'));
 b = await call('getMyBoot', ['dara', '1234']);
-ok('the Cafe sees its own two evenings', b.outreach && b.outreach.visits.length === 2 && b.outreach.visits.every(v => v.ministry === 'Cafe'));
+ok('the Cafe sees its own two evenings (the Cafe is one of the Work duties, and says so)', b.outreach && b.outreach.visits.length === 2 && b.outreach.visits.every(v => v.ministry === 'Work duties · Cafe'));
 b = await call('getMyBoot', ['bopha', '1234']);
 ok('Poipet sees none of Siem Reap’s', b.outreach && b.outreach.visits.length === 0);
 
@@ -195,7 +195,7 @@ ok('a ministry added by hand has a directory card like any other', r.ok && r.min
 r = await call('outreachSaveSched', ['sok', '1234', 'siemreap', trip.id, { items: [{ min: own.key, date: FROM, from: '09:00', to: '11:00' }, { min: 'Youth Education|GP Media', date: FROM, from: '13:00', to: '14:00' }], note: '' }, 'publish']);
 const pv = mem.candidates[0].portal.outreach;
 ok('the team’s schedule names it as written, with no department', r.ok && pv.visits.some(v => v.ministry === 'Angkor Kids Home' && v.dept === '' && v.location === 'Road 6'), JSON.stringify(pv && pv.visits));
-ok('… and a renamed base ministry by its new name', pv.visits.some(v => v.ministry === 'GP Media & Socials'));
+ok('… and a renamed base ministry by its new name', pv.visits.some(v => /GP Media & Socials$/.test(v.ministry)));
 b = await call('getMyBoot', ['sok', '1234']);
 ok('Outreach Teams’ Calendar has both', b.outreach.visits.length === 2 && b.outreach.visits.some(v => v.ministry === 'Angkor Kids Home'));
 b = await call('getMyBoot', ['vanna', '1234']);
@@ -268,6 +268,44 @@ po2 = mem.candidates[0].portal.outreach.visits.filter(v => !v.base);
 ok('a visit booked at one of them names the school and is at its place', r.ok && po2.length === 1 && po2[0].ministry === 'LTN · LTN School 1' && po2[0].location === 'Village A', JSON.stringify(po2));
 r = await call('outreachSaveMin', ['sok', '1234', 'siemreap', 'Youth Education|Sports', { ...SPORTS_REC }]);
 ok('a ministry saved without schools has none', r.ok && Array.isArray(r.mins['Youth Education|Sports'].subs) && r.mins['Youth Education|Sports'].subs.length === 0);
+
+
+console.log('\n=== Work duties; all day; several days in a row (Dec 2026, Andrew) ===');
+r = await call('outreachBoard', ['sok', '1234', 'siemreap']);
+ok('Media, Cafe, Hospitality and Kitchen are Work duties on a list saved before there was such a thing', ['Youth Education|GP Media', 'Community Service|Cafe', 'Skills Training|Culinary'].every(k => (r.list.find(x => x.key === k) || {}).cat === 'work') && (r.list.find(x => x.key === 'Youth Education|Sports') || {}).cat === '');
+{ const L2 = r.list.map(x => ({ ...x })); L2.find(x => x.key === 'Youth Education|Sports').cat = 'work'; L2.find(x => x.key === 'Community Service|Cafe').cat = ''; L2.find(x => x.key === 'Community Service|LTN').cat = 'work';
+  r = await call('outreachSaveList', ['sok', '1234', 'siemreap', L2]);
+  ok('the list keeps each one’s choice — never on an outside ministry', r.ok && r.list.find(x => x.key === 'Youth Education|Sports').cat === 'work' && r.list.find(x => x.key === 'Community Service|Cafe').cat === '' && r.list.find(x => x.key === 'Community Service|LTN').cat === ''); }
+const fr = (n) => new Date(Date.parse(FROM + 'T00:00:00Z') + n * 864e5).toISOString().slice(0, 10);
+const xmas = [{ title: 'Christmas holiday', date: FROM, end: fr(6), allDay: true, from: '07:00', to: '06:00', freq: 'none', note: 'Rest' },
+  { min: 'Youth Education|Sports', date: fr(2), end: fr(4), from: '15:00', to: '17:00', freq: 'none' },
+  { title: 'Too long', date: FROM, end: fr(200), allDay: true, freq: 'none' },
+  { title: 'Ends before it starts', date: fr(5), end: fr(1), allDay: true, freq: 'none' }];
+r = await call('outreachSaveSched', ['sok', '1234', 'siemreap', trip.id, { items: xmas, note: '' }, 'publish']);
+const xi = r.ok ? r.scheds[trip.id].items : [];
+ok('an all-day visit is kept all day (00:00–23:59, whatever times were sent), across its days', xi[0] && xi[0].allDay === true && xi[0].from === '00:00' && xi[0].to === '23:59' && xi[0].end === fr(6), JSON.stringify(xi[0]));
+ok('… a timed one over three days keeps its times', xi[1] && !xi[1].allDay && xi[1].end === fr(4) && xi[1].from === '15:00');
+ok('… no more than two months, and an end before the start is no end', xi[2] && xi[2].end === fr(62) && xi[3] && !xi[3].end);
+ok('the page lays several days out as the server does', JSON.stringify(pageOccur(xi[0], FROM, TO)) === JSON.stringify([0, 1, 2, 3, 4, 5, 6].map((n) => fr(n))) && JSON.stringify(pageOccur(xi[1], fr(3), TO)) === JSON.stringify([fr(3), fr(4)]));
+po2 = mem.candidates[0].portal.outreach.visits.filter(v => !v.base && v.ministry === 'Christmas holiday');
+ok('the team sees each day of it, marked all day', po2.length === 7 && po2.every(v => v.allDay === true));
+r = await call('outreachSaveSched', ['sok', '1234', 'siemreap', trip.id, { items: [], note: '' }, 'unpublish']);
+
+console.log('\n=== Saturdays are Sabbath (Dec 2026, Andrew) ===');
+{ const saved = mem['outreach:siemreap'];
+  const keep = { rhythm: saved.rhythm, sabbathSeen: saved.sabbathSeen };
+  saved.rhythm = (saved.rhythm || []).filter(x => !x.allDay); delete saved.sabbathSeen;   // a week saved before the Sabbath was in it
+  r = await call('outreachBoard', ['sok', '1234', 'siemreap']);
+  const sab = (r.rhythm || []).find(x => x.allDay);
+  ok('a week saved before gets the Sabbath: Saturday, all day', !!sab && sab.name === 'Sabbath' && JSON.stringify(sab.days) === '[6]' && sab.from === '00:00' && sab.to === '23:59');
+  r = await call('outreachSaveRhythm', ['sok', '1234', 'siemreap', r.rhythm.filter(x => !x.allDay)]);
+  ok('… taken out and saved, it stays out (that save’s choice)', r.ok && !r.rhythm.some(x => x.allDay));
+  r = await call('outreachSaveRhythm', ['sok', '1234', 'siemreap', r.rhythm.concat([{ name: 'Sabbath', icon: '🕊️', days: [6], allDay: true, from: '10:00', to: '09:00' }])]);
+  ok('… put back all day: kept as 00:00–23:59, whatever times came with it', r.ok && r.rhythm.some(x => x.allDay && x.from === '00:00' && x.to === '23:59'));
+  r = await call('outreachSaveSched', ['sok', '1234', 'siemreap', trip.id, { items: [{ min: 'Youth Education|YDC', date: FROM, from: '09:00', to: '10:00' }], note: '' }, 'publish']);
+  const sats = mem.candidates[0].portal.outreach.visits.filter(v => v.base && v.ministry === 'Sabbath');
+  ok('the team’s schedule has each Saturday of its stay as Sabbath, all day', sats.length >= 1 && sats.every(v => v.allDay === true && wd(v.date) === 6));
+  r = await call('outreachSaveSched', ['sok', '1234', 'siemreap', trip.id, { items: [], note: '' }, 'unpublish']); }
 
 console.log('\n' + pass + ' passed, ' + fail + ' failed');
 process.exit(fail ? 1 : 0);

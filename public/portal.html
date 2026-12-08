@@ -3796,7 +3796,7 @@ function outreachCardHtml_(app){
   if(!days.length) h+='<p class="sub">'+esc(t('Nothing planned yet.'))+'</p>';
   days.forEach(function(d){
     h+='<div class="orPDay" data-orpday="'+esc(d)+'"><div class="eyebrow">'+esc(fmtDay_(d, true))+'</div>'+by[d].map(function(v){
-      return '<div class="orPVisit"><span class="orPTime">'+esc(orTimeTxt_(v.from))+'–'+esc(orTimeTxt_(v.to))+'</span><span><b>'+esc(orMinTxt_(v.ministry))+'</b>'+
+      return '<div class="orPVisit"><span class="orPTime">'+(v.allDay ? esc(t('All day')) : esc(orTimeTxt_(v.from))+'–'+esc(orTimeTxt_(v.to)))+'</span><span><b>'+esc(orMinTxt_(v.ministry))+'</b>'+
         (v.location ? '<span class="hint" style="display:block">📍 '+esc(v.location)+'</span>' : '')+(v.note ? '<span class="hint" style="display:block">'+esc(v.note)+'</span>' : '')+'</span></div>'; }).join('')+'</div>';
   });
   if(days.length) h+='<button class="btn ghost small" id="orIcs" style="margin-top:10px">📲 '+esc(t('Add to my calendar'))+'</button>';
@@ -3807,7 +3807,8 @@ function orIcs_(app){
   var stamp=new Date().toISOString().replace(/[-:]/g,'').slice(0,15)+'Z', L=['BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//YWAM GP//Outreach schedule//EN','CALSCALE:GREGORIAN'];
   (O.visits||[]).forEach(function(v, i){
     var d=v.date.replace(/-/g,''), a=v.from.replace(':','')+'00', b=v.to.replace(':','')+'00';
-    L.push('BEGIN:VEVENT','UID:'+esc2(v.id+'-'+v.date+'-'+i)+'@ywamgp','DTSTAMP:'+stamp,'DTSTART;TZID=Asia/Phnom_Penh:'+d+'T'+a,'DTEND;TZID=Asia/Phnom_Penh:'+d+'T'+b,
+    var nx=new Date(v.date+'T00:00:00Z'); nx.setUTCDate(nx.getUTCDate()+1); nx=nx.toISOString().slice(0,10).replace(/-/g,'');   // an all-day visit: a whole day in the calendar
+    L.push('BEGIN:VEVENT','UID:'+esc2(v.id+'-'+v.date+'-'+i)+'@ywamgp','DTSTAMP:'+stamp, v.allDay ? 'DTSTART;VALUE=DATE:'+d : 'DTSTART;TZID=Asia/Phnom_Penh:'+d+'T'+a, v.allDay ? 'DTEND;VALUE=DATE:'+nx : 'DTEND;TZID=Asia/Phnom_Penh:'+d+'T'+b,
       'SUMMARY:'+esc2(t(v.ministry)+' — YWAM GP'), v.location ? 'LOCATION:'+esc2(v.location) : '', v.note ? 'DESCRIPTION:'+esc2(v.note) : '', 'END:VEVENT');
   });
   L.push('END:VCALENDAR');

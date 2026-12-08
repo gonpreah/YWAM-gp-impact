@@ -288,7 +288,7 @@ function teamOutHtml_(){
   var days={}; vs.forEach(function(v){ (days[v.date]=days[v.date]||[]).push(v); });
   h+=Object.keys(days).sort().map(function(d){
     return '<div class="card toDay'+(d<today?' past':'')+(d===today?' today':'')+'" data-today="'+esc(d)+'"><b>'+esc(fmtDateNice_(d))+(d===today?' · '+esc(t('Today')):'')+'</b>'+days[d].map(function(v){
-      return '<div class="toVisit'+(v.base?' base':'')+'"><div class="toTime">'+esc(v.from||'')+(v.to?' – '+esc(v.to):'')+'</div><div><b>'+esc((v.base && v.icon ? v.icon+' ' : '')+t(v.ministry||''))+'</b>'+
+      return '<div class="toVisit'+(v.base?' base':'')+'"><div class="toTime">'+(v.allDay ? esc(t('All day')) : esc(v.from||'')+(v.to?' – '+esc(v.to):''))+'</div><div><b>'+esc((v.base && v.icon ? v.icon+' ' : '')+t(v.ministry||''))+'</b>'+
         (v.location?'<div class="sub" style="margin:0">📍 '+esc(v.location)+'</div>':'')+(v.note?'<div class="sub" style="margin:0">'+esc(v.note)+'</div>':'')+'</div></div>'; }).join('')+'</div>';
   }).join('');
   return h+'<button class="btn ghost small" id="toIcs" style="margin-top:4px">📲 '+esc(t('Add to my calendar'))+'</button>';
@@ -299,8 +299,8 @@ function teamIcs_(){
   var stamp=new Date().toISOString().replace(/[-:]/g,'').slice(0,15)+'Z', L=['BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//YWAM GP//Outreach schedule//EN','CALSCALE:GREGORIAN'];
   teamVisits_().forEach(function(v, i){
     if(!v.date || !v.from || !v.to) return;
-    var d=v.date.replace(/-/g,'');
-    L.push('BEGIN:VEVENT','UID:'+e2(v.date+'-'+i)+'@ywamgp','DTSTAMP:'+stamp,'DTSTART;TZID=Asia/Phnom_Penh:'+d+'T'+v.from.replace(':','')+'00','DTEND;TZID=Asia/Phnom_Penh:'+d+'T'+v.to.replace(':','')+'00',
+    var d=v.date.replace(/-/g,''), nx=new Date(v.date+'T00:00:00Z'); nx.setUTCDate(nx.getUTCDate()+1); nx=nx.toISOString().slice(0,10).replace(/-/g,'');
+    L.push('BEGIN:VEVENT','UID:'+e2(v.date+'-'+i)+'@ywamgp','DTSTAMP:'+stamp, v.allDay ? 'DTSTART;VALUE=DATE:'+d : 'DTSTART;TZID=Asia/Phnom_Penh:'+d+'T'+v.from.replace(':','')+'00', v.allDay ? 'DTEND;VALUE=DATE:'+nx : 'DTEND;TZID=Asia/Phnom_Penh:'+d+'T'+v.to.replace(':','')+'00',
       'SUMMARY:'+e2(t(v.ministry||'')+' — YWAM GP'), v.location ? 'LOCATION:'+e2(v.location) : '', v.note ? 'DESCRIPTION:'+e2(v.note) : '', 'END:VEVENT');
   });
   L.push('END:VCALENDAR');

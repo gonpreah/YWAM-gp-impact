@@ -36,7 +36,7 @@ function orRhythmDays_(r){ var d=r.days.slice().sort(function(a,b){ return ((a+6
 function orRhythmHits_(dates, from, to){
   var hit=[], seen={};
   if(!from || !to) return hit;
-  dates.forEach(function(d){ orRhythmOn_(d).forEach(function(r){ if(r.from<to && from<r.to && !seen[r.id]){ seen[r.id]=1; hit.push(r); } }); });
+  dates.forEach(function(d){ orRhythmOn_(d).forEach(function(r){ if((r.allDay || (r.from<to && from<r.to)) && !seen[r.id]){ seen[r.id]=1; hit.push(r); } }); });
   return hit;
 }
 function orGroupName_(g){ return g==='outside' ? t('Outside ministries') : t('Base ministries'); }
@@ -63,7 +63,11 @@ function orTimes_(a, b){ return orTime_(a)+'–'+orTime_(b); }
 function orOccur_(it, from, to){
   var out=[];
   if(!it || !it.date) return out;
-  if(it.freq!=='daily' && it.freq!=='weekly'){ if(it.date>=from && it.date<=to) out.push(it.date); return out; }
+  if(it.freq!=='daily' && it.freq!=='weekly'){   // one day, or each day to its `end` (several days in a row)
+    var last=it.end && it.end>it.date ? it.end : it.date, dd=it.date, k=0;
+    while(dd<=last && k++<100){ if(dd>=from && dd<=to) out.push(dd); dd=orAddDays_(dd,1); }
+    return out;
+  }
   var end=it.until && it.until<to ? it.until : to, skip=it.skip||[], d=it.date, n=0;
   while(d<=end && n++<400){
     if(d>=from && skip.indexOf(d)<0 && (it.freq==='daily' || (it.days||[]).indexOf(orWd_(d))>-1)) out.push(d);
@@ -76,7 +80,8 @@ function orOccur_(it, from, to){
 function orMinList_(all){
   return ((S.or.data && S.or.data.list)||[]).filter(function(x){ return all || !x.off; }).map(function(x){
     var p=String(x.key).split('|'), own=p[0]==='c';
-    return { key:x.key, name:x.name, group:x.group==='outside' ? 'outside' : 'base', off:!!x.off, own:own, dept:own ? '' : p[0], min:own ? '' : p[1] };
+    var group=x.group==='outside' ? 'outside' : 'base';
+    return { key:x.key, name:x.name, group:group, cat:group==='base' && x.cat==='work' ? 'work' : '', off:!!x.off, own:own, dept:own ? '' : p[0], min:own ? '' : p[1] };
   });
 }
 function orEntry_(key){ return ((S.or.data && S.or.data.list)||[]).filter(function(x){ return x.key===key; })[0] || null; }
@@ -84,7 +89,13 @@ function orMinIcon_(key){ var p=String(key).split('|'); return p[0]==='c' ? '�
 function orMinLabel_(key){ var e=orEntry_(key), p=String(key).split('|'); return e ? t(e.name) : (p[0]==='c' ? t('A ministry') : t(p[1]||key)); }
 function orMinName_(key){ return orMinIcon_(key)+' '+orMinLabel_(key); }
 /* a visit's name: its ministry's, or the title of something of our own (✨) */
-function orItemName_(it){ if(!(it && it.min)) return '✨ '+String((it && it.title)||t('Something else')); var sb=orSubOf_(it.min, it.sub); return orMinName_(it.min)+(sb ? ' · '+sb.name : ''); }
+function orItemName_(it){ if(!(it && it.min)) return '✨ '+String((it && it.title)||t('Something else')); var sb=orSubOf_(it.min, it.sub), e=orEntry_(it.min);
+  return orMinIcon_(it.min)+' '+(e && e.cat==='work' ? t('Work duties')+' · ' : '')+orMinLabel_(it.min)+(sb ? ' · '+sb.name : ''); }
+/* when a visit is: "All day", or its times; and its days when it runs several in a row */
+function orWhen_(it){ return it && it.allDay ? t('All day') : orTimes_(it.from, it.to); }
+function orDaysOf_(it){ return it && it.freq==='none' && it.end && it.end>it.date ? orRange_(it.date, it.end) : ''; }
+/* the kind of a ministry on the list, said in words: "Base ministry · Work duties" */
+function orKindWords_(x){ return x.group==='outside' ? t('Outside ministry') : x.cat==='work' ? t('Base ministry')+' · '+t('Work duties') : t('Base ministry'); }
 /* a ministry's schools or places (LTN's three schools…), each with its own weekly times */
 function orSubs_(key){ var m=(S.or.data && S.or.data.mins||{})[key]; return (m && m.subs)||[]; }
 function orSubOf_(key, sub){ return sub ? orSubs_(key).filter(function(x){ return x.id===sub; })[0] || null : null; }
@@ -156,6 +167,8 @@ function orStatusChip_(id){
 }
 
 /* ---------- 📅 Outreach schedules ---------- */
+var OR_VIEWS=[['cal','🗓️','Calendar'],['teams','👥','Teams'],['plan','🏛','Each ministry'],['tell','📣','Tell ministries']];
+function orView_(){ var v=S.or && S.or.view; return OR_VIEWS.some(function(x){ return x[0]===v; }) ? v : 'cal'; }
 function orSchedHtml_(){
   orErrInit_();
   if(!orHave_()){
@@ -166,13 +179,15 @@ function orSchedHtml_(){
   var today=todayStr(), trips=(S.or.data.trips||[]).filter(function(x){ return x.status!=='cancelled'; });
   var coming=trips.filter(function(x){ return !x.to || x.to>=today; }).sort(function(a,b){ if(!a.from) return 1; if(!b.from) return -1; return a.from<b.from?-1:1; });
   var past=trips.filter(function(x){ return x.to && x.to<today; }).sort(function(a,b){ return a.to<b.to?1:-1; }).slice(0,20);
-  var none=coming.filter(function(x){ return orStatusOf_(x.id)==='none'; }).length, view=S.or.view==='plan' ? 'plan' : 'teams';
-  var h='<div class="orPage" id="orSched"><div class="campusSeg orViewSeg" id="orViewSeg"><button class="campusBtn'+(view==='teams'?' on':'')+'" data-orview="teams">👥 '+esc(t('Each team'))+'</button>'+
-    '<button class="campusBtn'+(view==='plan'?' on':'')+'" data-orview="plan">🗓️ '+esc(t('Plan all teams'))+'</button></div>';
+  var none=coming.filter(function(x){ return orStatusOf_(x.id)==='none'; }).length, view=orView_();
+  var h='<div class="orPage" id="orSched"><div class="campusSeg orViewSeg" id="orViewSeg" role="tablist">'+OR_VIEWS.map(function(v){
+    return '<button class="campusBtn'+(view===v[0]?' on':'')+'" data-orview="'+v[0]+'" role="tab" aria-selected="'+(view===v[0])+'">'+v[1]+' '+esc(t(v[2]))+'</button>'; }).join('')+'</div>';
+  if(view==='cal') return h+'<p class="sub" style="margin:0 0 10px">'+esc(t('All the teams at once, like a calendar: tick the ones to show, tap a day to see what they’re doing.'))+'</p>'+orCalHtml_()+'</div>';
+  if(view==='tell') return h+orTellHtml_()+'</div>';
   if(view==='plan') return h+'<p class="sub" style="margin:0 0 10px">'+esc(t('Every team’s visits in one week, ministry by ministry: who is where, what clashes or is over its places, and who is free.'))+'</p>'+orPlanHtml_()+'</div>';
   h+='<p class="sub" style="margin:0 0 10px">'+esc(t('Every team from the Teams Database and the portal. Plan each team’s days with the ministries — the team sees it on their portal once it is published.'))+'</p>';
   h+=orRhythmCardHtml_();
-  if(none) h+='<p class="orNeed" id="orNeed">📅 '+esc(gpT('{n} teams coming have no schedule yet',{n:none}))+'</p>';
+  if(none) h+='<p class="orNeed" id="orNeed">📅 '+esc(none===1 ? t('1 team coming has no schedule yet') : gpT('{n} teams coming have no schedule yet',{n:none}))+'</p>';
   h+='<h3>'+esc(t('Here now or coming'))+' <small>· '+coming.length+'</small></h3>';
   if(!coming.length) h+='<p class="sub">'+esc(t('No teams coming yet.'))+'</p>';
   h+='<div class="orList">'+coming.map(orTripRowHtml_).join('')+'</div>';
@@ -188,7 +203,7 @@ function orTripRowHtml_(x){
 }
 function orTeamHtml_(tr){
   var sc=orSched_(tr.id) || { items:[], note:'' }, can=S.or.data.canEdit, items=sc.items||[];
-  var h='<div class="orPage" id="orTeam" data-ortripid="'+esc(tr.id)+'"><button class="linkbtn orBackBtn" id="orBack">← '+esc(S.or.view==='plan' ? t('Plan all teams') : t('All teams'))+'</button>';
+  var h='<div class="orPage" id="orTeam" data-ortripid="'+esc(tr.id)+'"><button class="linkbtn orBackBtn" id="orBack">← '+esc(t((OR_VIEWS.filter(function(v){ return v[0]===orView_(); })[0]||OR_VIEWS[0])[2]))+'</button>'+orTeamNavHtml_(tr);
   h+='<div class="orHead"><h3 style="margin:4px 0 2px">'+esc(tr.name||t('Team'))+'</h3><div class="rowSub">'+esc([tr.org, tr.country].filter(Boolean).join(' · '))+'</div>'+
     '<div class="rowSub">📅 '+esc(orRange_(tr.from, tr.to))+(tr.size ? ' · 👥 '+esc(gpT('{n} people',{n:tr.size})) : '')+(tr.pending ? ' · ⏳ '+esc(t('Pending')) : '')+'</div></div>';
   /* where it stands, and the one button that moves it on */
@@ -226,12 +241,12 @@ function orAgendaHtml_(tr, items, can){
     var rh=orRhythmOn_(d);
     h+='<div class="orDay'+(vis.length?'':' free')+'" data-orday="'+d+'"><div class="orDayHead"><b>'+esc(orDay_(d, true))+'</b>'+
       (can ? '<button type="button" class="orDayAdd" data-oradd="'+d+'" aria-label="'+esc(gpT('Add a visit on {day}',{day:orDay_(d)}))+'">＋</button>' : '')+'</div>';
-    if(rh.length) h+='<div class="orRhyLine" data-orrhyday="'+d+'">'+rh.map(function(r){ return '<span>'+esc((r.icon||'')+' '+orTime_(r.from)+' '+t(r.name))+'</span>'; }).join('')+'</div>';
+    if(rh.length) h+='<div class="orRhyLine" data-orrhyday="'+d+'">'+rh.map(function(r){ return '<span'+(r.allDay ? ' class="orRhyAll"' : '')+'>'+esc((r.icon||'')+' '+(r.allDay ? t(r.name)+' · '+t('All day') : orTime_(r.from)+' '+t(r.name)))+'</span>'; }).join('')+'</div>';
     if(!vis.length) h+='<div class="orFree">'+esc(t('Nothing planned'))+'</div>';
     vis.forEach(function(it){ var sb=orSubOf_(it.min, it.sub), m=it.min ? (sb && sb.location ? { location:sb.location } : (S.or.data.mins||{})[it.min]||{}) : { location:it.place||'' };
-      h+='<button type="button" class="orVisit'+(it.min?'':' own')+'" data-orvisit="'+esc(it.id)+'|'+d+'"'+(can?'':' disabled')+'><span class="orVisitTime">'+esc(orTimes_(it.from, it.to))+'</span>'+
+      h+='<button type="button" class="orVisit'+(it.min?'':' own')+'" data-orvisit="'+esc(it.id)+'|'+d+'"'+(can?'':' disabled')+'><span class="orVisitTime">'+esc(orWhen_(it))+'</span>'+
         '<span class="orVisitBody"><b>'+esc(orItemName_(it))+'</b>'+(it.freq!=='none' ? ' <span class="orRep" title="'+esc(t('Repeats'))+'">🔁</span>' : '')+
-        '<span class="rowSub">'+[m.location ? '📍 '+esc(m.location) : '', it.people ? '👥 '+esc(gpT('{n} people',{n:it.people})) : '', it.note ? esc(it.note) : ''].filter(Boolean).join(' · ')+'</span></span></button>';
+        '<span class="rowSub">'+[orDaysOf_(it) ? '📆 '+esc(orDaysOf_(it)) : '', m.location ? '📍 '+esc(m.location) : '', it.people ? '👥 '+esc(gpT('{n} people',{n:it.people})) : '', it.note ? esc(it.note) : ''].filter(Boolean).join(' · ')+'</span></span></button>';
     });
     h+='</div>';
     d=orAddDays_(d,1);
@@ -260,8 +275,8 @@ function orWeekHtml_(tr, items, can){
   var w0=orWeekStart_(tr), days=[0,1,2,3,4,5,6].map(function(i){ return orAddDays_(w0, i); }), today=todayStr();
   var occ={}, h0=7*60, h1=21*60;
   days.forEach(function(d){
-    occ[d]=items.filter(function(it){ return d>=tr.from && d<=tr.to && orOccur_(it, d, d).length; }).sort(function(a,b){ return a.from<b.from?-1:1; });
-    occ[d].concat(d>=tr.from && d<=tr.to ? orRhythmOn_(d) : []).forEach(function(it){ h0=Math.min(h0, Math.floor(orMin_(it.from)/60)*60); h1=Math.max(h1, Math.ceil(orMin_(it.to)/60)*60); });
+    occ[d]=items.filter(function(it){ return !it.allDay && d>=tr.from && d<=tr.to && orOccur_(it, d, d).length; }).sort(function(a,b){ return a.from<b.from?-1:1; });
+    occ[d].concat(d>=tr.from && d<=tr.to ? orRhythmOn_(d).filter(function(r){ return !r.allDay; }) : []).forEach(function(it){ h0=Math.min(h0, Math.floor(orMin_(it.from)/60)*60); h1=Math.max(h1, Math.ceil(orMin_(it.to)/60)*60); });
   });
   var hours=[]; for(var m=h0; m<h1; m+=60) hours.push(m);
   var H=hours.length*OR_HOUR_PX;
@@ -272,6 +287,11 @@ function orWeekHtml_(tr, items, can){
   h+='<div class="orWeek" id="orWeek" data-orh0="'+h0+'"><div class="orWkHead"><span></span>'+days.map(function(d){
     var inS=d>=tr.from && d<=tr.to;
     return '<span class="'+(inS?'':'out ')+(d===today?'today':'')+'">'+esc(t(OR_DOW[orWd_(d)]))+'<b>'+Number(d.slice(8))+'</b></span>'; }).join('')+'</div>';
+  /* all-day things (a holiday, Christmas week) sit in a row of their own over the hours, as in Google Calendar */
+  var allD=days.map(function(d){ return items.filter(function(it){ return it.allDay && d>=tr.from && d<=tr.to && orOccur_(it, d, d).length; }); });
+  var allR=days.map(function(d){ return d>=tr.from && d<=tr.to ? orRhythmOn_(d).filter(function(r){ return r.allDay; }) : []; });   // the base's all-day ones: the Sabbath
+  if(allD.concat(allR).some(function(x){ return x.length; })) h+='<div class="orWkAll" id="orWkAll"><span class="orWkAllLbl">'+esc(t('All day'))+'</span>'+days.map(function(d, i){
+    return '<div class="orWkAllCell">'+allR[i].map(function(r){ return '<span class="orAllChip base" data-orbase="'+esc(r.id)+'">'+esc((r.icon||'')+' '+t(r.name))+'</span>'; }).join('')+allD[i].map(function(it){ return '<button type="button" class="orAllChip'+(it.min?'':' own')+'" data-orvisit="'+esc(it.id)+'|'+d+'"'+(can?'':' disabled')+'>'+esc(orItemName_(it))+'</button>'; }).join('')+'</div>'; }).join('')+'</div>';
   h+='<div class="orWkBody"><div class="orWkHours">'+hours.map(function(m){ return '<span style="height:'+OR_HOUR_PX+'px">'+esc(orTime_(orHm_(m)))+'</span>'; }).join('')+'</div>';
   days.forEach(function(d){
     var inS=d>=tr.from && d<=tr.to, list=occ[d], lanes=[], at=[];
@@ -282,13 +302,13 @@ function orWeekHtml_(tr, items, can){
     });
     var nL=Math.max(1, lanes.length);
     h+='<div class="orWkCol'+(inS?'':' out')+(d===today?' today':'')+'" data-orcol="'+d+'"'+(inS && can?' data-orcolcan="1"':'')+' style="height:'+H+'px">';
-    if(inS) orRhythmOn_(d).forEach(function(r){
+    if(inS) orRhythmOn_(d).filter(function(r){ return !r.allDay; }).forEach(function(r){
       var top=(orMin_(r.from)-h0)/60*OR_HOUR_PX, ht=Math.max(14, (orMin_(r.to)-orMin_(r.from))/60*OR_HOUR_PX-1);
       h+='<div class="orBase" data-orbase="'+esc(r.id)+'" style="top:'+top+'px;height:'+ht+'px" title="'+esc(t(r.name)+' '+orTimes_(r.from, r.to))+'"><span>'+esc((r.icon||'')+' '+t(r.name))+'</span></div>';
     });
     list.forEach(function(it, i){
       var top=(orMin_(it.from)-h0)/60*OR_HOUR_PX, ht=Math.max(22, (orMin_(it.to)-orMin_(it.from))/60*OR_HOUR_PX-2);
-      h+='<button type="button" class="orBlock'+(it.freq!=='none'?' rep':'')+(it.min?'':' own')+'" data-orvisit="'+esc(it.id)+'|'+d+'"'+(can && it.freq==='none' ? ' data-ordrag="'+esc(it.id)+'"' : '')+(can?'':' disabled')+
+      h+='<button type="button" class="orBlock'+(it.freq!=='none'?' rep':'')+(it.min?'':' own')+'" data-orvisit="'+esc(it.id)+'|'+d+'"'+(can && it.freq==='none' && !(it.end>it.date) ? ' data-ordrag="'+esc(it.id)+'"' : '')+(can?'':' disabled')+
         ' style="top:'+top+'px;height:'+ht+'px;left:calc('+(at[i]*100/nL)+'% + 1px);width:calc('+(100/nL)+'% - 2px)">'+
         '<b>'+esc(orItemName_(it))+'</b><span>'+esc(orTime_(it.from))+(it.freq!=='none'?' 🔁':'')+'</span></button>';
     });
@@ -346,11 +366,16 @@ function orBindWeek_(tr){
   });
 }
 /* ---- the visit form: when, how it repeats, and which ministry (free ones first) ---- */
-function orFormNew_(tr, date){ return { id:'', kind:'min', min:'', sub:'', title:'', place:'', date:date||tr.from, from:'09:00', to:'11:00', freq:'none', days:[orWd_(date||tr.from)], until:tr.to, skip:[], people:'', note:'', occ:'', q:'' }; }
-/* the visit form's first choice: a ministry, or something of our own */
+function orFormNew_(tr, date){ var d=date||tr.from; return { id:'', kind:'base', min:'', sub:'', title:'', place:'', date:d, end:d, allDay:false, from:'09:00', to:'11:00', freq:'none', days:[orWd_(d)], until:tr.to, skip:[], people:'', note:'', occ:'', q:'' }; }
+/* The visit form, step by step (Dec 2026, Andrew: "when click on base ministry or outside ministry show what you're selecting … its just
+   confusing"): 1 · what is it — a base ministry, an outside ministry or something of our own, three big buttons, the chosen one filled
+   with ✓; 2 · which one — that group's ministries as tiles (base: Work duties apart), the chosen tile filled, and one line saying what
+   is chosen; 3 · when — the first day and the last (several days in a row: Christmas week), all day or from–to, and repeat. */
+var OR_KINDS=[['base','🏛','Base ministry','On our base'],['outside','🤝','Outside ministry','A ministry we partner with'],['own','✨','Something else','Orientation, a holiday, a base tour…']];
+function orKindOf_(it){ if(!(it && it.min)) return 'own'; var e=orEntry_(it.min); return e && e.group==='outside' ? 'outside' : 'base'; }
 function orKindHtml_(f){
-  return '<div class="seg orKind" id="orKind" role="group"><button type="button" data-orfkind="min" class="'+(f.kind==='own'?'':'on')+'">🏛 '+esc(t('A ministry'))+'</button>'+
-    '<button type="button" data-orfkind="own" class="'+(f.kind==='own'?'on':'')+'">✨ '+esc(t('Something else'))+'</button></div>';
+  return '<div class="orStep"><span class="orStepN">1</span>'+esc(t('What is it?'))+'</div><div class="orChoice orKind" id="orKind" role="radiogroup">'+OR_KINDS.map(function(k){ var on=f.kind===k[0];
+    return '<button type="button" role="radio" aria-checked="'+on+'" data-orfkind="'+k[0]+'" class="orChoiceBtn'+(on?' on':'')+'"><span class="orChoiceIc">'+k[1]+'</span><b>'+esc(t(k[2]))+'</b><small>'+esc(t(k[3]))+'</small>'+(on ? '<span class="orChoiceTick" aria-hidden="true">✓</span>' : '')+'</button>'; }).join('')+'</div>';
 }
 function orOwnHtml_(f){
   var used=orPresetsUsed_(), chip=function(p, i, k){ var on=String(f.title||'').toLowerCase()===p.title.toLowerCase();
@@ -361,69 +386,88 @@ function orOwnHtml_(f){
     '<label class="f" for="orfPlace">'+esc(t('Where (optional)'))+'</label><input type="text" id="orfPlace" maxlength="120" value="'+esc(f.place||'')+'" placeholder="'+esc(t('e.g. The meeting room'))+'"></div>';
 }
 function orNeed_(f, tr){ return Number(f.people) || Number(tr.size) || 1; }
+function orAvailFor_(f, key, need, sub){ return f.allDay ? { state:'open', note:t('All day') } : orAvail_(key, f.date, f.from, f.to, need, f.id, sub); }
+var OR_ST_WORD={ free:'Free', open:'No set times', nottime:'Not at that time', full:'Full', notday:'Not that day', closed:'Closed' };
 function orPickHtml_(f, tr){
-  var need=orNeed_(f, tr), q=String(f.q||'').trim().toLowerCase();
-  var rows=[]; orMinList_().forEach(function(x){ var subs=orSubs_(x.key);
-    if(!subs.length){ rows.push({ x:x, sub:'', a:orAvail_(x.key, f.date, f.from, f.to, need, f.id) }); return; }
-    subs.forEach(function(sb){ rows.push({ x:x, sub:sb.id, sbName:sb.name, a:orAvail_(x.key, f.date, f.from, f.to, need, f.id, sb.id) }); }); });
-  rows=rows.filter(function(r){ return !q || (orMinName_(r.x.key)+' '+r.x.name+' '+(r.sbName||'')+' '+orGroupName_(r.x.group)).toLowerCase().indexOf(q)>-1 || r.x.key===f.min; })
-    .sort(function(a,b){ return (OR_ST_ORDER[a.a.state]-OR_ST_ORDER[b.a.state]) || 0; });
-  if(f.min && !rows.some(function(r){ return r.x.key===f.min; }) && orEntry_(f.min)) rows.unshift({ x:{ key:f.min, name:orEntry_(f.min).name, group:orEntry_(f.min).group }, sub:f.sub||'', a:orAvail_(f.min, f.date, f.from, f.to, need, f.id, f.sub||undefined) });
-  var free=rows.filter(function(r){ return r.a.state==='free'; }).length;
-  var h='<div class="orPick" id="orPick"><div class="orPickHead">'+esc(gpT('Free at that time: {n}',{n:free}))+'</div>';
-  rows.forEach(function(r){
-    var on=r.x.key===f.min && (r.sub||'')===(f.sub||''), off=r.a.state==='full' || r.a.state==='closed' || r.a.state==='notday';
-    var also=f.from && f.to ? orOthers_(r.x.key, f.date, f.from, f.to, S.or.trip) : [];
-    h+='<div class="orPickRow '+r.a.state+(on?' on':'')+(r.sub?' sub':'')+'"><button type="button" class="orPickBtn" data-orfmin="'+esc(r.x.key)+'" data-orfsub="'+esc(r.sub||'')+'"'+(off && !on ? ' disabled' : '')+' aria-pressed="'+on+'">'+
-      '<span class="orPickIc" aria-hidden="true">'+(on ? '✓' : OR_ST_ICON[r.a.state])+'</span><span><b>'+esc(orMinName_(r.x.key))+(r.sbName ? ' · 🏫 '+esc(r.sbName) : '')+'</b><span class="rowSub">'+esc(orGroupName_(r.x.group))+' · '+esc(r.a.note||'')+'</span>'+
-      (also.length ? '<span class="rowSub orAlso" data-oralso="'+esc(r.x.key)+'">👥 '+esc(t('Also there:'))+' '+esc(also.map(function(o){ return o.name+' '+orTimes_(o.from, o.to); }).join(' · '))+'</span>' : '')+'</span></button>'+
-      (r.a.state==='nottime' ? '<span class="orSlotChips">'+(r.a.slots||[]).map(function(sl){ return '<button type="button" class="chip orSlotChip" data-orfslot="'+esc(r.x.key+'|'+sl.from+'|'+sl.to+(r.sub?'|'+r.sub:''))+'">'+esc(orTimes_(sl.from, sl.to))+'</button>'; }).join('')+'</span>' : '')+'</div>';
-  });
-  if(!rows.length) h+='<p class="sub">'+esc(t('No ministry by that name.'))+'</p>';
+  var need=orNeed_(f, tr), q=String(f.q||'').trim().toLowerCase(), g=f.kind==='outside' ? 'outside' : 'base';
+  var rows=[]; orMinList_().filter(function(x){ return x.group===g || x.key===f.min; }).forEach(function(x){ var subs=orSubs_(x.key);
+    if(!subs.length){ rows.push({ x:x, sub:'', a:orAvailFor_(f, x.key, need) }); return; }
+    subs.forEach(function(sb){ rows.push({ x:x, sub:sb.id, sbName:sb.name, a:orAvailFor_(f, x.key, need, sb.id) }); }); });
+  var all=rows.length;
+  rows=rows.filter(function(r){ return !q || (orMinName_(r.x.key)+' '+r.x.name+' '+(r.sbName||'')+' '+(r.x.cat==='work' ? t('Work duties') : '')).toLowerCase().indexOf(q)>-1 || (r.x.key===f.min && (r.sub||'')===(f.sub||'')); });
+  var sel=rows.filter(function(r){ return r.x.key===f.min && (r.sub||'')===(f.sub||''); })[0];
+  var h='<div id="orPick" class="orPickWrap">';
+  h+='<div class="orSel'+(sel ? ' on' : '')+'" id="orSel" aria-live="polite">'+(sel ? '✓ '+esc(t('Chosen:'))+' <b>'+esc(orMinName_(sel.x.key)+(sel.sbName ? ' · '+sel.sbName : ''))+'</b> <span class="orSelSt" data-orst="'+sel.a.state+'">'+esc(t(OR_ST_WORD[sel.a.state]||''))+(sel.a.note && sel.a.state!=='open' ? ' · '+esc(sel.a.note) : '')+'</span>'
+    : esc(t('Tap one to choose it.')))+'</div>';
+  var tile=function(r){
+    var on=sel===r, off=!on && (r.a.state==='full' || r.a.state==='closed' || r.a.state==='notday');
+    var also=f.from && f.to && !f.allDay ? orOthers_(r.x.key, f.date, f.from, f.to, S.or.trip) : [];
+    return '<button type="button" class="orTile '+r.a.state+(on?' on':'')+'" data-orfmin="'+esc(r.x.key)+'" data-orfsub="'+esc(r.sub||'')+'"'+(off ? ' disabled' : '')+' aria-pressed="'+on+'">'+
+      '<span class="orTileIc">'+esc(orMinIcon_(r.x.key))+'</span><b>'+esc(orMinLabel_(r.x.key))+(r.sbName ? '<small> · '+esc(r.sbName)+'</small>' : '')+'</b>'+
+      '<span class="orTileSt">'+(on ? '✓ '+esc(t('Chosen')) : esc((r.a.state==='open' ? '' : OR_ST_ICON[r.a.state]+' ')+t(OR_ST_WORD[r.a.state]||'')))+'</span>'+
+      (r.a.note && r.a.state!=='open' && r.a.state!=='nottime' ? '<span class="orTileNote">'+esc(r.a.note)+'</span>' : '')+
+      (also.length ? '<span class="orTileAlso" data-oralso="'+esc(r.x.key)+'">👥 '+esc(t('Also there:'))+' '+esc(also.map(function(o){ return o.name; }).join(', '))+'</span>' : '')+'</button>'+
+      (r.a.state==='nottime' && !f.allDay ? '<span class="orSlotChips">'+(r.a.slots||[]).map(function(sl){ return '<button type="button" class="chip orSlotChip" data-orfslot="'+esc(r.x.key+'|'+sl.from+'|'+sl.to+(r.sub?'|'+r.sub:''))+'">'+esc(orMinLabel_(r.x.key)+' '+orTimes_(sl.from, sl.to))+'</button>'; }).join('')+'</span>' : '');
+  };
+  var plain=rows.filter(function(r){ return r.x.cat!=='work'; }), work=rows.filter(function(r){ return r.x.cat==='work'; });
+  h+='<div class="orTiles">'+plain.map(tile).join('')+'</div>';
+  if(work.length) h+='<div class="orTilesHead" id="orPickWork">🧹 '+esc(t('Work duties'))+'</div><div class="orTiles">'+work.map(tile).join('')+'</div>';
+  if(!rows.length) h+='<p class="sub">'+esc(all ? t('No ministry by that name.') : t('Nothing on this list yet — add them in Ministries & contacts.'))+'</p>';
   return h+'</div>';
 }
 /* a repeating visit: the days it lands on that are full or closed, with one tap to leave them out */
 function orConflictsHtml_(f, tr){
-  if(!f.min || f.freq==='none') return '<div id="orConf"></div>';
-  var it={ date:f.date, freq:f.freq, days:f.days, until:f.until||tr.to, skip:[] }, need=orNeed_(f, tr), bad=[], days=orOccur_(it, tr.from, tr.to);
+  if(!f.min || (f.freq==='none' && !(f.end>f.date)) || f.allDay) return '<div id="orConf"></div>';
+  var it={ date:f.date, end:f.freq==='none' ? f.end : '', freq:f.freq, days:f.days, until:f.until||tr.to, skip:[] }, need=orNeed_(f, tr), bad=[], days=orOccur_(it, tr.from, tr.to);
   days.forEach(function(d){ if(f.skip.indexOf(d)>-1) return; var a=orAvail_(f.min, d, f.from, f.to, need, f.id, f.sub||undefined); if(a.state==='full' || a.state==='closed' || a.state==='notday' || a.state==='nottime') bad.push({ d:d, a:a }); });
-  var h='<div id="orConf" class="orConf"><div class="hint">🔁 '+esc(gpT('{n} days',{n:days.filter(function(d){ return f.skip.indexOf(d)<0; }).length}))+': '+
+  var h='<div id="orConf" class="orConf"><div class="hint">'+(f.freq==='none' ? '📆 ' : '🔁 ')+''+esc(gpT('{n} days',{n:days.filter(function(d){ return f.skip.indexOf(d)<0; }).length}))+': '+
     esc(days.filter(function(d){ return f.skip.indexOf(d)<0; }).map(function(d){ return orDay_(d); }).join(', '))+'</div>';
-  if(bad.length) h+='<div class="orBad">⚠️ '+bad.map(function(b){ return esc(orDay_(b.d)+' — '+(b.a.state==='full' ? t('full') : b.a.state==='closed' ? t('closed') : b.a.state==='notday' ? t('not that day') : t('not at that time'))); }).join(' · ')+
+  if(bad.length && f.freq==='none') h+='<div class="orBad">⚠️ '+bad.map(function(b){ return esc(orDay_(b.d)+' — '+(b.a.state==='full' ? t('full') : b.a.state==='closed' ? t('closed') : b.a.state==='notday' ? t('not that day') : t('not at that time'))); }).join(' · ')+'</div>';
+  else if(bad.length) h+='<div class="orBad">⚠️ '+bad.map(function(b){ return esc(orDay_(b.d)+' — '+(b.a.state==='full' ? t('full') : b.a.state==='closed' ? t('closed') : b.a.state==='notday' ? t('not that day') : t('not at that time'))); }).join(' · ')+
     ' <button type="button" class="linkbtn" id="orSkipBad">'+esc(t('Leave these days out'))+'</button></div>';
   if(f.skip.length) h+='<div class="hint orSkipped">'+esc(t('Left out:'))+' '+f.skip.map(function(d){ return '<button type="button" class="chip" data-orunskip="'+d+'">'+esc(orDay_(d))+' ↩</button>'; }).join(' ')+'</div>';
   return h+'</div>';
 }
 function orFormHtml_(tr){
-  var f=S.or.form, isNew=!f.id;
-  var h='<div class="card orForm" id="orForm"><h4 style="margin:0 0 8px">'+esc(isNew ? t('New visit') : t('Change this visit'))+'</h4>'+
-    '<label class="f">'+esc(t('Day'))+'<input type="date" id="orfDate" value="'+esc(f.date)+'" min="'+esc(tr.from)+'" max="'+esc(tr.to)+'"></label>'+
-    '<div class="orTwo"><label class="f">'+esc(t('From'))+'<input type="time" id="orfFrom" value="'+esc(f.from)+'"></label><label class="f">'+esc(t('To'))+'<input type="time" id="orfTo" value="'+esc(f.to)+'"></label></div>'+
-    '<label class="f">'+esc(t('Repeat'))+'</label><div class="chips orFreq">'+[['none',t('Does not repeat')],['daily',t('Every day')],['weekly',t('Every week on…')]].map(function(x){
-      return '<button type="button" class="chip'+(f.freq===x[0]?' on':'')+'" data-orfreq="'+x[0]+'">'+esc(x[1])+'</button>'; }).join('')+'</div>';
-  if(f.freq==='weekly') h+='<div class="chips orDays">'+[1,2,3,4,5,6,0].map(function(d){ return '<button type="button" class="chip'+(f.days.indexOf(d)>-1?' on':'')+'" data-orfday="'+d+'">'+esc(t(OR_DOW[d]))+'</button>'; }).join('')+'</div>';
-  if(f.freq!=='none') h+='<label class="f">'+esc(t('Until'))+'<input type="date" id="orfUntil" value="'+esc(f.until||tr.to)+'" min="'+esc(f.date)+'" max="'+esc(tr.to)+'"></label>';
-  h+=orRhyWarnHtml_(f, tr);
-  var own=f.kind==='own';
+  var f=S.or.form, isNew=!f.id, own=f.kind==='own', multi=f.freq==='none' && f.end>f.date;
+  var h='<div class="card orForm" id="orForm"><h4 style="margin:0 0 8px">'+esc(isNew ? t('New on the schedule') : t('Change this'))+'</h4>';
   h+=orKindHtml_(f);
+  h+='<div class="orStep"><span class="orStepN">2</span>'+esc(own ? t('What is it called?') : f.kind==='outside' ? t('Which outside ministry?') : t('Which base ministry?'))+'</div>';
   if(own) h+=orOwnHtml_(f);
-  else h+='<label class="f" for="orfFind">'+esc(t('Which ministry'))+'</label><input type="search" id="orfFind" placeholder="'+esc(t('Search a ministry'))+'" value="'+esc(f.q||'')+'" autocomplete="off">'+orPickHtml_(f, tr)+orConflictsHtml_(f, tr);
+  else h+=((orMinList_().filter(function(x){ return x.group===(f.kind==='outside' ? 'outside' : 'base'); }).length>6) ? '<input type="search" id="orfFind" placeholder="'+esc(t('Search a ministry'))+'" value="'+esc(f.q||'')+'" autocomplete="off">' : '')+orPickHtml_(f, tr);
+  h+='<div class="orStep"><span class="orStepN">3</span>'+esc(t('When?'))+'</div>'+
+    '<button type="button" class="orSwitch'+(f.allDay?' on':'')+'" id="orfAllDay" role="switch" aria-checked="'+!!f.allDay+'"><span class="orSwitchKnob" aria-hidden="true"></span>'+esc(t('All day'))+'</button>'+
+    '<div class="orTwo"><label class="f">'+esc(t('Starts'))+'<input type="date" id="orfDate" value="'+esc(f.date)+'" min="'+esc(tr.from)+'" max="'+esc(tr.to)+'"></label>'+
+      (f.freq==='none' ? '<label class="f">'+esc(t('Ends'))+'<input type="date" id="orfEnd" value="'+esc(f.end>f.date ? f.end : f.date)+'" min="'+esc(f.date)+'" max="'+esc(tr.to)+'"></label>' : '')+'</div>';
+  if(!f.allDay) h+='<div class="orTwo"><label class="f">'+esc(t('From'))+'<input type="time" id="orfFrom" value="'+esc(f.from)+'"></label><label class="f">'+esc(t('To'))+'<input type="time" id="orfTo" value="'+esc(f.to)+'"></label></div>';
+  h+='<p class="hint orWhenLine" id="orWhenLine">'+esc(orWhenText_(f))+'</p>';
+  if(!multi){
+    h+='<label class="f">'+esc(t('Repeat'))+'</label><div class="chips orFreq">'+[['none',t('Does not repeat')],['daily',t('Every day')],['weekly',t('Every week on…')]].map(function(x){
+      return '<button type="button" class="chip'+(f.freq===x[0]?' on':'')+'" data-orfreq="'+x[0]+'" aria-pressed="'+(f.freq===x[0])+'">'+(f.freq===x[0] ? '✓ ' : '')+esc(x[1])+'</button>'; }).join('')+'</div>';
+    if(f.freq==='weekly') h+='<div class="chips orDays">'+[1,2,3,4,5,6,0].map(function(d){ return '<button type="button" class="chip'+(f.days.indexOf(d)>-1?' on':'')+'" data-orfday="'+d+'">'+esc(t(OR_DOW[d]))+'</button>'; }).join('')+'</div>';
+    if(f.freq!=='none') h+='<label class="f">'+esc(t('Until'))+'<input type="date" id="orfUntil" value="'+esc(f.until||tr.to)+'" min="'+esc(f.date)+'" max="'+esc(tr.to)+'"></label>';
+  }
+  h+=orRhyWarnHtml_(f, tr);
+  if(!own) h+=orConflictsHtml_(f, tr);
   h+='<div class="orTwo"><label class="f">'+esc(t('How many going'))+'<input type="number" inputmode="numeric" min="1" id="orfPeople" value="'+esc(String(f.people||''))+'" placeholder="'+esc(String(tr.size||''))+'"></label></div>'+
     '<label class="f" for="orfNote">'+esc(own ? t('Description') : t('Note'))+'</label><textarea id="orfNote" rows="'+(own?3:2)+'" maxlength="'+(own?600:300)+'" placeholder="'+esc(own ? t('What it is, and anything to bring') : t('What to bring, who meets them…'))+'">'+esc(f.note||'')+'</textarea>';
-  if(!isNew && f.freq!=='none') h+='<p class="hint">'+esc(t('Changes apply to every day of this visit. To change one day, leave it out and add it on its own.'))+'</p>';
+  if(!isNew && (f.freq!=='none' || multi)) h+='<p class="hint">'+esc(t('Changes apply to every day of this visit. To change one day, leave it out and add it on its own.'))+'</p>';
   h+='<div class="orBtns"><button class="btn" id="orfSave">'+esc(isNew ? (own ? t('Add it') : t('Add this visit')) : t('Save'))+'</button><button class="btn ghost" id="orfCancel">'+esc(t('Cancel'))+'</button></div>';
   if(!isNew) h+='<div class="orBtns">'+(f.freq!=='none' && f.occ ? '<button class="linkbtn" id="orfDelDay">'+esc(gpT('Take out {day} only',{day:orDay_(f.occ)}))+'</button>' : '')+
-    '<button class="linkbtn teamDelete" id="orfDel">'+esc(f.freq!=='none' ? t('Remove every day of this visit') : t('Remove this visit'))+'</button></div>';
+    '<button class="linkbtn teamDelete" id="orfDel">'+esc(f.freq!=='none' || multi ? t('Remove every day of this visit') : t('Remove this visit'))+'</button></div>';
   return h+'</div>';
 }
 function orRhyWarnHtml_(f, tr){
-  var dates=f.freq==='none' ? [f.date] : orOccur_({ date:f.date, freq:f.freq, days:f.days, until:f.until||tr.to, skip:f.skip }, tr.from, tr.to);
+  if(f.allDay) return '<div id="orRhyWarn"></div>';   // all day: of course it meets the week at the base
+  var dates=orOccur_({ date:f.date, end:f.freq==='none' ? f.end : '', freq:f.freq, days:f.days, until:f.until||tr.to, skip:f.skip }, tr.from, tr.to);
   var hit=orRhythmHits_(dates, f.from, f.to);
   if(!hit.length) return '<div id="orRhyWarn"></div>';
-  return '<div id="orRhyWarn" class="orBad clash">🔁 '+esc(t('That runs into the week at the base:'))+' '+esc(hit.map(function(r){ return t(r.name)+' '+orTimes_(r.from, r.to); }).join(' · '))+'</div>';
+  return '<div id="orRhyWarn" class="orBad clash">🔁 '+esc(t('That runs into the week at the base:'))+' '+esc(hit.map(function(r){ return t(r.name)+' '+(r.allDay ? t('All day') : orTimes_(r.from, r.to)); }).join(' · '))+'</div>';
 }
+function orWhenText_(f){ return (f.end>f.date ? orRange_(f.date, f.end)+' · '+gpT('{n} days',{n:orOccur_({ date:f.date, end:f.end, freq:'none' }, f.date, f.end).length}) : orDay_(f.date, true))+' · '+(f.allDay ? t('All day') : orTimes_(f.from, f.to)); }
 function orPickRefresh_(){
   var tr=orTrip_(S.or.trip), f=S.or.form; if(!tr || !f) return;
+  var wl=document.getElementById('orWhenLine'); if(wl) wl.textContent=orWhenText_(f);
   var p=document.getElementById('orPick'), c=document.getElementById('orConf'), rw=document.getElementById('orRhyWarn');
   if(rw) rw.outerHTML=orRhyWarnHtml_(f, tr);
   if(p) p.outerHTML=orPickHtml_(f, tr); if(c) c.outerHTML=orConflictsHtml_(f, tr);
@@ -461,10 +505,11 @@ function bindOutreach_(){
   if(!orHave_() && !(S.or && S.or.err)) orLoad_();
   var rt=document.getElementById('orRetry'); if(rt) rt.onclick=function(){ S.or.err=''; S.or.data=null; orLoad_(); render(); };
   document.querySelectorAll('[data-ortrip]').forEach(function(b){ b.onclick=function(){ gpTap(); S.or.trip=b.getAttribute('data-ortrip'); S.or.form=null;
+    S.or.wk=b.hasAttribute('data-oradday') ? orMonday_(b.getAttribute('data-oradday')) : '';
     if(b.hasAttribute('data-orgo')){ S.mmTab='orsched'; } render(); window.scrollTo(0,0); }; });
   var bk=document.getElementById('orBack'); if(bk) bk.onclick=function(){ S.or.trip=''; S.or.form=null; render(); };
   document.querySelectorAll('[data-orview]').forEach(function(b){ b.onclick=function(){ gpTap(); S.or.view=b.getAttribute('data-orview'); S.or.cell=''; render(); }; });
-  bindOrDir_(); bindOrPlan_(); bindOrRhythm_();
+  bindOrDir_(); bindOrPlan_(); bindOrRhythm_(); bindOrTell_(); bindOrCal_(); bindOrTeamNav_();
   var tr=S.or && S.or.trip && orHave_() && orTrip_(S.or.trip); if(!tr) return;
   var add=document.getElementById('orAdd'); if(add) add.onclick=function(){ gpTap(); S.or.form=orFormNew_(tr); render(); orToForm_(); };
   document.querySelectorAll('[data-orlook]').forEach(function(b){ b.onclick=function(){ gpTap(); S.or.look=b.getAttribute('data-orlook'); render(); }; });
@@ -472,7 +517,7 @@ function bindOutreach_(){
   document.querySelectorAll('[data-oradd]').forEach(function(b){ b.onclick=function(){ gpTap(); S.or.form=orFormNew_(tr, b.getAttribute('data-oradd')); render(); orToForm_(); }; });
   document.querySelectorAll('[data-orvisit]').forEach(function(b){ b.onclick=function(){
     var p=b.getAttribute('data-orvisit').split('|'), it=((orSched_(tr.id)||{}).items||[]).filter(function(x){ return x.id===p[0]; })[0]; if(!it) return; gpTap();
-    S.or.form=Object.assign({ q:'', occ:p[1], kind:it.min ? 'min' : 'own', title:'', place:'', sub:'' }, JSON.parse(JSON.stringify(it))); if(!S.or.form.people) S.or.form.people=''; if(!S.or.form.days.length) S.or.form.days=[orWd_(it.date)]; if(!S.or.form.until) S.or.form.until=tr.to;
+    S.or.form=orFormFrom_(it, tr, p[1]);
     render(); orToForm_(); }; });
   var note=document.getElementById('orNote');
   if(note && !note.disabled) note.onchange=function(){ var sc=orSched_(tr.id)||{ items:[] }; orSave_(sc.items||[], 'save', note.value, function(){ showMsg(t('Saved')); }); };
@@ -484,15 +529,22 @@ function bindOutreach_(){
     orSave_(sc.items, 'unpublish', null, function(){ showMsg(t('Taken off the portal')); }); };
   var f=S.or.form; if(!f) return;
   var val=function(id){ var el=document.getElementById(id); return el ? el.value : ''; };
-  var dt=document.getElementById('orfDate'); if(dt) dt.onchange=function(){ if(!dt.value) return; f.date=dt.value; if(f.freq==='weekly' && f.days.length<=1) f.days=[orWd_(f.date)]; if(f.until && f.until<f.date) f.until=f.date; render(); };
-  ['orfFrom','orfTo'].forEach(function(id){ var el=document.getElementById(id); if(el) el.onchange=function(){ f[id==='orfFrom'?'from':'to']=el.value; orPickRefresh_(); }; });
+  var keepTyped=function(){ ['orfTitle','orfPlace','orfNote','orfPeople'].forEach(function(id){ var el=document.getElementById(id); if(el) f[{ orfTitle:'title', orfPlace:'place', orfNote:'note', orfPeople:'people' }[id]]=el.value; }); };
+  var dt=document.getElementById('orfDate'); if(dt) dt.onchange=function(){ if(!dt.value) return; keepTyped();
+    var span=f.end>f.date ? Math.round((new Date(f.end)-new Date(f.date))/864e5) : 0;   // the first day moved: the last day keeps its distance
+    f.date=dt.value; f.end=span ? orAddDays_(f.date, span) : f.date; if(f.end>tr.to) f.end=tr.to;
+    if(f.freq==='weekly' && f.days.length<=1) f.days=[orWd_(f.date)]; if(f.until && f.until<f.date) f.until=f.date; render(); };
+  var de=document.getElementById('orfEnd'); if(de) de.onchange=function(){ keepTyped(); f.end=de.value && de.value>f.date ? de.value : f.date; render(); };
+  var ad=document.getElementById('orfAllDay'); if(ad) ad.onclick=function(){ gpTap(); keepTyped(); f.allDay=!f.allDay; render(); };
+  ['orfFrom','orfTo'].forEach(function(id){ var el=document.getElementById(id); if(el) el.onchange=function(){ f[id==='orfFrom'?'from':'to']=el.value;
+    var rw=document.getElementById('orRhyWarn'); if(rw) rw.outerHTML=orRhyWarnHtml_(f, tr); orPickRefresh_(); }; });
   var un=document.getElementById('orfUntil'); if(un) un.onchange=function(){ f.until=un.value; orPickRefresh_(); };
-  document.querySelectorAll('[data-orfreq]').forEach(function(b){ b.onclick=function(){ gpTap(); f.freq=b.getAttribute('data-orfreq'); if(f.freq==='weekly' && !f.days.length) f.days=[orWd_(f.date)]; render(); }; });
+  document.querySelectorAll('[data-orfreq]').forEach(function(b){ b.onclick=function(){ gpTap(); keepTyped(); f.freq=b.getAttribute('data-orfreq'); if(f.freq!=='none') f.end=f.date; if(f.freq==='weekly' && !f.days.length) f.days=[orWd_(f.date)]; render(); }; });
   document.querySelectorAll('[data-orfday]').forEach(function(b){ b.onclick=function(){ var d=Number(b.getAttribute('data-orfday')), i=f.days.indexOf(d); if(i>-1){ if(f.days.length>1) f.days.splice(i,1); } else f.days.push(d); render(); }; });
   var fd=document.getElementById('orfFind'); if(fd) fd.oninput=function(){ f.q=fd.value; var p=document.getElementById('orPick'); if(p){ p.outerHTML=orPickHtml_(f, tr); orBindPick_(); } };
   var pp=document.getElementById('orfPeople'); if(pp) pp.oninput=function(){ f.people=pp.value; };
-  var keepTyped=function(){ ['orfTitle','orfPlace','orfNote','orfPeople'].forEach(function(id){ var el=document.getElementById(id); if(el) f[{ orfTitle:'title', orfPlace:'place', orfNote:'note', orfPeople:'people' }[id]]=el.value; }); };
-  document.querySelectorAll('[data-orfkind]').forEach(function(b){ b.onclick=function(){ gpTap(); keepTyped(); f.kind=b.getAttribute('data-orfkind'); if(f.kind==='own'){ f.min=''; f.sub=''; } render(); }; });
+  document.querySelectorAll('[data-orfkind]').forEach(function(b){ b.onclick=function(){ gpTap(); keepTyped(); f.kind=b.getAttribute('data-orfkind'); f.q='';
+    if(f.kind==='own' || (f.min && orKindOf_({ min:f.min })!==f.kind)){ f.min=''; f.sub=''; } render(); }; });
   document.querySelectorAll('[data-orpreset]').forEach(function(b){ b.onclick=function(){ gpTap(); keepTyped();
     var p=b.getAttribute('data-orpreset').split('|'), x=(p[0]==='b' ? OR_PRESETS : orPresetsUsed_())[Number(p[1])]; if(!x) return;
     f.title=x.title; if(!f.note || OR_PRESETS.concat(orPresetsUsed_()).some(function(y){ return y.note===f.note; })) f.note=x.note||''; if(x.place && !f.place) f.place=x.place; render(); }; });
@@ -507,8 +559,8 @@ function bindOutreach_(){
     var own=f.kind==='own'; if(own){ f.title=String(val('orfTitle')).trim(); f.place=String(val('orfPlace')).trim(); f.min=''; }
     if(own && !f.title){ showMsg(t('Give it a title.')); return; }
     if(!own && !f.min){ showMsg(t('Pick a ministry.')); return; }
-    if(!(f.from && f.to && f.to>f.from)){ showMsg(t('The end time must be after the start.')); return; }
-    var it={ id:f.id||'', min:f.min, date:f.date, from:f.from, to:f.to, freq:f.freq, days:f.freq==='weekly' ? f.days.slice() : [], until:f.freq==='none' ? '' : (f.until||tr.to),
+    if(!f.allDay && !(f.from && f.to && f.to>f.from)){ showMsg(t('The end time must be after the start.')); return; }
+    var it={ id:f.id||'', min:f.min, date:f.date, from:f.allDay ? '00:00' : f.from, to:f.allDay ? '23:59' : f.to, allDay:!!f.allDay, end:f.freq==='none' && f.end>f.date ? f.end : '', freq:f.freq, days:f.freq==='weekly' ? f.days.slice() : [], until:f.freq==='none' ? '' : (f.until||tr.to),
       skip:f.freq==='none' ? [] : f.skip.slice(), people:Number(f.people)||0, note:f.note };
     if(own){ it.title=f.title; it.place=f.place; } else if(f.sub && orSubOf_(f.min, f.sub)) it.sub=f.sub;
     var items=orItemsWithout_(f.id); items.push(it);
@@ -532,20 +584,23 @@ function orRhythmCardHtml_(){
     '<p class="hint" style="margin:6px 0">'+esc(t('Meals, chores, base worship and the rest — already on each team’s days, greyed, and on their portal and GP app once their schedule is published.'))+'</p>';
   if(!R0.length) h+='<p class="sub">'+esc(t('Nothing set yet.'))+'</p>';
   h+=R0.slice().sort(function(a,b){ return a.from<b.from?-1:1; }).map(function(r){
-    return '<div class="orRhyRow" data-orrhy="'+esc(r.id)+'"><span class="orRhyT">'+esc(orTimes_(r.from, r.to))+'</span><span><b>'+esc((r.icon||'')+' '+t(r.name))+'</b> <span class="hint">'+esc(orRhythmDays_(r))+'</span></span></div>'; }).join('');
+    return '<div class="orRhyRow" data-orrhy="'+esc(r.id)+'"><span class="orRhyT">'+esc(r.allDay ? t('All day') : orTimes_(r.from, r.to))+'</span><span><b>'+esc((r.icon||'')+' '+t(r.name))+'</b> <span class="hint">'+esc(orRhythmDays_(r))+'</span></span></div>'; }).join('');
   if(can) h+='<button type="button" class="btn ghost small" id="orRhyEdit" style="margin-top:8px">'+esc(t('Change these'))+'</button>';
   return h+'</details>';
 }
 function orRhythmFormHtml_(){
   var E=S.or.rhy;
   var h='<div class="card orRhy orForm" id="orRhyForm"><h4 style="margin:0 0 6px">🔁 '+esc(t('Every week at the base'))+'</h4><p class="hint" style="margin:0 0 8px">'+esc(t('Changes show on every team’s schedule, and on the portal of teams whose schedule is published.'))+'</p>';
+  /* each time its own small card: what it is, from–to, the days (Dec 2026: the one-line editor was cramped on a phone) */
   E.forEach(function(r, i){
-    h+='<div class="orRhyEd" data-orrhyrow="'+i+'"><div class="orRow"><input data-orrhyf="'+i+'|name" maxlength="60" value="'+esc(r.name||'')+'" placeholder="'+esc(t('What'))+'">'+
-      '<input type="time" data-orrhyf="'+i+'|from" value="'+esc(r.from||'')+'"><input type="time" data-orrhyf="'+i+'|to" value="'+esc(r.to||'')+'">'+
-      '<button type="button" class="linkbtn" data-orrhyx="'+i+'" aria-label="'+esc(t('Remove'))+'">✕</button></div>'+
-      '<div class="chips">'+[1,2,3,4,5,6,0].map(function(d){ return '<button type="button" class="chip'+(r.days.indexOf(d)>-1?' on':'')+'" data-orrhyd="'+i+'|'+d+'">'+esc(t(OR_DOW[d]))+'</button>'; }).join('')+'</div></div>';
+    h+='<div class="orRhyEd orEdCard" data-orrhyrow="'+i+'"><div class="orEdHead"><input class="orIconIn" data-orrhyf="'+i+'|icon" maxlength="4" value="'+esc(r.icon||'📌')+'" aria-label="'+esc(t('Icon'))+'">'+
+      '<input data-orrhyf="'+i+'|name" maxlength="60" value="'+esc(r.name||'')+'" placeholder="'+esc(t('What, e.g. Lunch'))+'" aria-label="'+esc(t('What'))+'">'+
+      '<button type="button" class="orEdX" data-orrhyx="'+i+'" aria-label="'+esc(t('Remove'))+'">✕</button></div>'+
+      '<button type="button" class="orSwitch'+(r.allDay?' on':'')+'" data-orrhyall="'+i+'" role="switch" aria-checked="'+!!r.allDay+'"><span class="orSwitchKnob" aria-hidden="true"></span>'+esc(t('All day'))+'</button>'+
+      (r.allDay ? '' : '<div class="orTwo"><label class="f">'+esc(t('From'))+'<input type="time" data-orrhyf="'+i+'|from" value="'+esc(r.from||'')+'"></label><label class="f">'+esc(t('To'))+'<input type="time" data-orrhyf="'+i+'|to" value="'+esc(r.to||'')+'"></label></div>')+
+      '<div class="chips orDayChips">'+[1,2,3,4,5,6,0].map(function(d){ var on=r.days.indexOf(d)>-1; return '<button type="button" class="chip'+(on?' on':'')+'" data-orrhyd="'+i+'|'+d+'" aria-pressed="'+on+'">'+esc(t(OR_DOW[d]))+'</button>'; }).join('')+'</div></div>';
   });
-  h+='<button type="button" class="linkbtn" id="orRhyAdd">＋ '+esc(t('Add a time'))+'</button>';
+  h+='<button type="button" class="btn ghost small" id="orRhyAdd">＋ '+esc(t('Add a time'))+'</button>';
   return h+'<div class="orBtns"><button class="btn" id="orRhySave">'+esc(t('Save'))+'</button><button class="btn ghost" id="orRhyCancel">'+esc(t('Cancel'))+'</button></div></div>';
 }
 function bindOrRhythm_(){
@@ -554,9 +609,11 @@ function bindOrRhythm_(){
   if(!document.getElementById('orRhyForm')) return;
   var E=S.or.rhy;
   document.querySelectorAll('[data-orrhyf]').forEach(function(inp){ inp.oninput=inp.onchange=function(){ var p=inp.getAttribute('data-orrhyf').split('|'); E[+p[0]][p[1]]=inp.value; }; });
-  document.querySelectorAll('[data-orrhyd]').forEach(function(b){ b.onclick=function(){ var p=b.getAttribute('data-orrhyd').split('|'), r=E[+p[0]], d=+p[1], i=r.days.indexOf(d); if(i>-1) r.days.splice(i,1); else r.days.push(d); b.classList.toggle('on', i<0); }; });
+  document.querySelectorAll('[data-orrhyd]').forEach(function(b){ b.onclick=function(){ var p=b.getAttribute('data-orrhyd').split('|'), r=E[+p[0]], d=+p[1], i=r.days.indexOf(d); if(i>-1) r.days.splice(i,1); else r.days.push(d); b.classList.toggle('on', i<0); b.setAttribute('aria-pressed', String(i<0)); }; });
   document.querySelectorAll('[data-orrhyx]').forEach(function(b){ b.onclick=function(){ E.splice(+b.getAttribute('data-orrhyx'),1); render(); }; });
-  var ad=document.getElementById('orRhyAdd'); if(ad) ad.onclick=function(){ E.push({ id:'', name:'', icon:'📌', days:[1,2,3,4,5], from:'09:00', to:'10:00' }); render(); };
+  document.querySelectorAll('[data-orrhyall]').forEach(function(b){ b.onclick=function(){ gpTap(); var r=E[+b.getAttribute('data-orrhyall')]; r.allDay=!r.allDay; if(r.allDay){ r.from='00:00'; r.to='23:59'; } else if(r.from==='00:00'){ r.from='09:00'; r.to='10:00'; } render(); }; });
+  var ad=document.getElementById('orRhyAdd'); if(ad) ad.onclick=function(){ E.push({ id:'', name:'', icon:'📌', days:[1,2,3,4,5], from:'09:00', to:'10:00' }); render();
+    setTimeout(function(){ var el=document.querySelector('[data-orrhyf="'+(E.length-1)+'|name"]'); if(el){ el.focus(); if(el.scrollIntoView) el.scrollIntoView({ block:'center' }); } }, 30); };
   var cn=document.getElementById('orRhyCancel'); if(cn) cn.onclick=function(){ S.or.rhy=null; render(); };
   var sv=document.getElementById('orRhySave');
   if(sv) sv.onclick=function(){
@@ -733,13 +790,13 @@ function orFreeListHtml_(){
 function orPlGo_(tid, itemId, date){
   var tr=orTrip_(tid), it=((orSched_(tid)||{}).items||[]).filter(function(x){ return x.id===itemId; })[0]; if(!tr) return;
   S.or.trip=tid; S.or.wk=orMonday_(date); S.or.form=null;
-  if(it){ S.or.form=Object.assign({ q:'', occ:date }, JSON.parse(JSON.stringify(it))); if(!S.or.form.people) S.or.form.people=''; if(!S.or.form.days.length) S.or.form.days=[orWd_(it.date)]; if(!S.or.form.until) S.or.form.until=tr.to; }
+  if(it) S.or.form=orFormFrom_(it, tr, date);
   render(); if(it) orToForm_(); else window.scrollTo(0,0);
 }
 function orPlBook_(tid, key, date){
   var tr=orTrip_(tid); if(!tr) return;
   var m=(S.or.data.mins||{})[key]||{}, sl=(m.slots||[]).filter(function(s){ return s.days.indexOf(orWd_(date))>-1; })[0];
-  var f=orFormNew_(tr, date); f.min=key; if(sl){ f.from=sl.from; f.to=sl.to; }
+  var f=orFormNew_(tr, date); f.min=key; f.kind=orKindOf_({ min:key }); if(sl){ f.from=sl.from; f.to=sl.to; }
   S.or.trip=tid; S.or.wk=orMonday_(date); S.or.form=f; render(); orToForm_();
 }
 function bindOrPlan_(){
@@ -771,89 +828,117 @@ function orTodayHtml_(){
 }
 
 /* ---------- 📇 Ministries & contacts ---------- */
+/* Ministries & contacts, remade (Dec 2026, Andrew: "i dont like how it looks and things dont really work … when click on base ministry or
+   outside ministry show what you're selecting … for base ministries, can we bunch media, cafe, hospitality, kitchen into work duties and
+   have each of these as subcategories"): two big tabs (Base · Outside, the open one filled with ✓), the base's own ministries, then its
+   Work duties as one group with each duty under it; each ministry a card with a clear head (icon, name, what kind, Edit) and its facts
+   in rows. A search looks through both tabs. */
+function orDirTab_(){ return S.or.dirG==='outside' ? 'outside' : 'base'; }
 function orDirHtml_(){
   orErrInit_();
   if(!orHave_()){
     if(S.or && S.or.err) return '<div class="card"><p class="sub" style="margin:0 0 8px">⚠️ '+esc(OR_ERR[S.or.err] || t('Couldn’t load the ministries.'))+'</p><button class="btn ghost" id="orRetry">'+esc(t('Try again'))+'</button></div>';
     return '<div class="card" id="orLoading"><p class="sub" style="margin:0">'+esc(t('Loading…'))+'</p></div>';
   }
-  var can=S.or.data.canEdit, off=orMinList_(true).filter(function(x){ return x.off; });
-  var h='<div class="orPage" id="orDir"><p class="sub" style="margin:0 0 8px">'+esc(t('The ministries teams serve with: on our base and outside it. Who leads each one, where it is, who to call and when it can host a team. For staff only — teams never see the contacts.'))+'</p>'+
-    '<input type="search" id="orDirFind" placeholder="'+esc(t('Search a ministry, a person or a place'))+'" value="'+esc(S.or.dirQ||'')+'" autocomplete="off">';
+  var can=S.or.data.canEdit, off=orMinList_(true).filter(function(x){ return x.off; }), G=orDirTab_(), q=String(S.or.dirQ||'').trim();
+  var h='<div class="orPage" id="orDir"><p class="sub" style="margin:0 0 10px">'+esc(t('The ministries teams serve with: who leads each one, where it is, who to call and when it can host a team. For staff only — teams never see the contacts.'))+'</p>';
+  h+='<div class="orChoice two orDirTabs" id="orDirTabs" role="tablist">'+OR_GROUPS.map(function(g){ var on=g===G, n=orMinList_().filter(function(x){ return x.group===g; }).length;
+    return '<button type="button" role="tab" aria-selected="'+on+'" class="orChoiceBtn'+(on?' on':'')+'" data-ordirg="'+g+'"><span class="orChoiceIc">'+(g==='outside' ? '🤝' : '🏛')+'</span><b>'+esc(orGroupName_(g))+' · '+n+'</b><small>'+esc(orGroupHint_(g))+'</small>'+(on ? '<span class="orChoiceTick" aria-hidden="true">✓</span>' : '')+'</button>'; }).join('')+'</div>';
+  h+='<input type="search" id="orDirFind" placeholder="'+esc(t('Search a ministry, a person or a place'))+'" value="'+esc(S.or.dirQ||'')+'" autocomplete="off">';
   OR_GROUPS.forEach(function(g){
-    var list=orMinList_().filter(function(x){ return x.group===g; });
-    h+='<section class="orDirDept" data-ordirdept="'+g+'"><h3>'+esc(orGroupName_(g))+' <small>· '+list.length+'</small></h3><p class="hint" style="margin:-4px 0 8px">'+esc(orGroupHint_(g))+'</p>';
-    list.forEach(function(x){ h+=(S.or.dirEdit && S.or.dirEdit.key===x.key) ? orDirFormHtml_(x) : orDirCardHtml_(x, can); });
-    if(!list.length) h+='<p class="sub orDirEmpty">'+esc(t('None yet.'))+'</p>';
-    if(can) h+='<div class="orAddMin" data-oraddgroup="'+g+'"><input id="orAddName_'+g+'" maxlength="60" placeholder="'+esc(g==='outside' ? t('Another outside ministry…') : t('Another base ministry…'))+'" value="'+esc((S.or.addName||{})[g]||'')+'"><button type="button" class="btn small" data-oraddmin="'+g+'">＋ '+esc(t('Add'))+'</button></div>';
+    var list=orMinList_().filter(function(x){ return x.group===g; }), plain=list.filter(function(x){ return x.cat!=='work'; }), work=list.filter(function(x){ return x.cat==='work'; });
+    var card=function(x){ return (S.or.dirEdit && S.or.dirEdit.key===x.key) ? orDirFormHtml_(x) : orDirCardHtml_(x, can); };
+    h+='<section class="orDirDept" data-ordirdept="'+g+'"'+(g!==G && !q ? ' hidden' : '')+'><h3 class="orDirH">'+esc(orGroupName_(g))+'</h3>';
+    h+=plain.map(card).join('');
+    if(!plain.length && !work.length) h+='<p class="sub orDirEmpty">'+esc(t('None yet.'))+'</p>';
+    if(can) h+='<div class="orAddMin" data-oraddgroup="'+g+'"><input id="orAddName_'+g+'" maxlength="60" placeholder="'+esc(g==='outside' ? t('Add an outside ministry…') : t('Add a base ministry…'))+'" value="'+esc((S.or.addName||{})[g]||'')+'"><button type="button" class="btn small" data-oraddmin="'+g+'">＋ '+esc(t('Add'))+'</button></div>';
+    if(g==='base'){
+      h+='<div class="orDirWork" id="orDirWork" data-ordirwork="1"><h3 class="orDirH">🧹 '+esc(t('Work duties'))+' <small>· '+work.length+'</small></h3><p class="hint" style="margin:-2px 0 8px">'+esc(t('The work of the base teams help with — each duty on its own.'))+'</p>'+
+        work.map(card).join('')+(work.length ? '' : '<p class="sub orDirEmpty">'+esc(t('None yet.'))+'</p>');
+      if(can) h+='<div class="orAddMin" data-oraddgroup="work"><input id="orAddName_work" maxlength="60" placeholder="'+esc(t('Add a work duty…'))+'" value="'+esc((S.or.addName||{}).work||'')+'"><button type="button" class="btn small" data-oraddmin="work">＋ '+esc(t('Add'))+'</button></div>';
+      h+='</div>';
+    }
     h+='</section>';
   });
   if(can && off.length) h+='<details class="orPast" id="orDirOff"><summary>'+esc(t('Taken off the list'))+' · '+off.length+'</summary>'+off.map(function(x){
-    return '<div class="orOffRow"><span>'+esc(orMinName_(x.key))+' <span class="hint">· '+esc(orGroupName_(x.group))+'</span></span><button type="button" class="linkbtn" data-oron="'+esc(x.key)+'">'+esc(t('Put it back'))+'</button></div>'; }).join('')+'</details>';
+    return '<div class="orOffRow"><span>'+esc(orMinName_(x.key))+' <span class="hint">· '+esc(orKindWords_(x))+'</span></span><button type="button" class="linkbtn" data-oron="'+esc(x.key)+'">'+esc(t('Put it back'))+'</button></div>'; }).join('')+'</details>';
   return h+'<p class="sub" id="orDirNone" hidden>'+esc(t('No ministry by that name.'))+'</p></div>';
 }
 function orDirCardHtml_(x, can){
   var m=(S.or.data.mins||{})[x.key]||{}, leaders=x.own ? [] : ministryLeaders_(orCampus_(), x.dept, x.min), focus=!x.own && typeof jobFocus==='function' ? jobFocus(x.dept, x.min) : '';
   var today=todayStr(), closed=(m.closed||[]).filter(function(c){ return c.to>=today; });
-  var text=[orMinName_(x.key), x.name, x.min, orGroupName_(x.group), m.location||'', (m.subs||[]).map(function(sb){ return sb.name+' '+(sb.location||''); }).join(' '), (m.contacts||[]).map(function(c){ return c.name+' '+c.phone; }).join(' '), leaders.map(function(p){ return p.name; }).join(' ')].join(' ').toLowerCase();
-  var h='<article class="orDirCard" data-ordir="'+esc(x.key)+'" data-ordirtext="'+esc(text)+'"><div class="orDirTop"><b>'+esc(orMinName_(x.key))+'</b>'+
-    (can ? '<button type="button" class="linkbtn" data-ordiredit="'+esc(x.key)+'">'+esc(t('Edit'))+'</button>' : '')+'</div>';
-  if(!x.own) h+='<div class="orDirLine">👑 '+(leaders.length ? leaders.map(function(p){ return esc(p.name); }).join(', ') : '<span class="hint">'+esc(t('No leader set'))+'</span>')+'</div>';
-  h+='<div class="orDirLine">📍 '+(m.location ? esc(m.location) : '<span class="hint">'+esc(t('Location not set'))+'</span>')+'</div>';
+  var text=[orMinName_(x.key), x.name, x.min, orKindWords_(x), m.location||'', (m.subs||[]).map(function(sb){ return sb.name+' '+(sb.location||''); }).join(' '), (m.contacts||[]).map(function(c){ return c.name+' '+c.phone; }).join(' '), leaders.map(function(p){ return p.name; }).join(' ')].join(' ').toLowerCase();
+  var row=function(ic, html, cls){ return '<div class="orDirLine'+(cls?' '+cls:'')+'"><span class="orDirK" aria-hidden="true">'+ic+'</span><span class="orDirV">'+html+'</span></div>'; };
+  var h='<article class="orDirCard" data-ordir="'+esc(x.key)+'" data-ordirtext="'+esc(text)+'"><div class="orDirTop"><span class="orDirIc" aria-hidden="true">'+esc(orMinIcon_(x.key))+'</span>'+
+    '<span class="orDirName"><b>'+esc(orMinLabel_(x.key))+'</b><small>'+esc(orKindWords_(x))+'</small></span>'+
+    (can ? '<button type="button" class="btn ghost small orDirEdit" data-ordiredit="'+esc(x.key)+'">✏️ '+esc(t('Edit'))+'</button>' : '')+'</div>';
+  if(!x.own) h+=row('👑', leaders.length ? leaders.map(function(p){ return esc(p.name); }).join(', ') : '<span class="hint">'+esc(t('No leader set'))+'</span>');
+  h+=row('📍', m.location ? esc(m.location) : '<span class="hint">'+esc(t('Location not set'))+'</span>');
   (m.contacts||[]).forEach(function(c){ var tel=String(c.phone||'').replace(/[^\d+]/g,'');
-    h+='<div class="orDirLine">📞 '+esc(c.name||'')+(c.phone ? ' · '+(tel ? '<a href="tel:'+esc(tel)+'">'+esc(c.phone)+'</a>' : esc(c.phone)) : '')+(c.note ? ' <span class="hint">· '+esc(c.note)+'</span>' : '')+'</div>'; });
-  if((m.slots||[]).length) h+='<div class="orDirLine">🕒 '+esc(t('Can host teams:'))+' '+m.slots.map(function(sl){ return esc(orSlotTxt_(sl)); }).join(' · ')+'</div>';
-  (m.subs||[]).forEach(function(sb){ h+='<div class="orDirLine orDirSub" data-ordirsub="'+esc(sb.id)+'">🏫 <b>'+esc(sb.name)+'</b>'+(sb.location ? ' · 📍 '+esc(sb.location) : '')+
-    ((sb.slots||[]).length ? ' · 🕒 '+sb.slots.map(function(sl){ return esc(orSlotTxt_(sl)); }).join(' · ') : ' · <span class="hint">'+esc(t('No times set'))+'</span>')+'</div>'; });
-  if(closed.length) h+='<div class="orDirLine">🚫 '+esc(t('Closed:'))+' '+closed.map(function(c){ return esc(orRange_(c.from, c.to)+(c.note ? ' ('+c.note+')' : '')); }).join(' · ')+'</div>';
+    h+=row('📞', esc(c.name||'')+(c.phone ? ' · '+(tel ? '<a href="tel:'+esc(tel)+'">'+esc(c.phone)+'</a>' : esc(c.phone)) : '')+(c.note ? ' <span class="hint">· '+esc(c.note)+'</span>' : '')); });
+  h+=row('🕒', (m.slots||[]).length ? esc(t('Can host teams:'))+' '+m.slots.map(function(sl){ return esc(orSlotTxt_(sl)); }).join(' · ') : '<span class="hint">'+esc(t('No set times — any time can be booked'))+'</span>');
+  (m.subs||[]).forEach(function(sb){ h+='<div class="orDirLine orDirSub" data-ordirsub="'+esc(sb.id)+'"><span class="orDirK" aria-hidden="true">🏫</span><span class="orDirV"><b>'+esc(sb.name)+'</b>'+(sb.location ? ' · 📍 '+esc(sb.location) : '')+
+    ((sb.slots||[]).length ? ' · 🕒 '+sb.slots.map(function(sl){ return esc(orSlotTxt_(sl)); }).join(' · ') : ' · <span class="hint">'+esc(t('No times set'))+'</span>')+'</span></div>'; });
+  if(closed.length) h+=row('🚫', esc(t('Closed:'))+' '+closed.map(function(c){ return esc(orRange_(c.from, c.to)+(c.note ? ' ('+c.note+')' : '')); }).join(' · '));
   if(m.about) h+='<p class="orDirAbout">'+esc(m.about)+'</p>';
   if(focus) h+='<details class="orDirFocus"><summary>'+esc(t('What this ministry does'))+'</summary><p>'+esc(t(focus))+'</p></details>';
   return h+'</article>';
 }
+/* The ministry's form (Dec 2026, remade): each box under its own label, full width; each contact, time, school and closed day a small
+   card with ✕ in its corner; the add buttons plain buttons under their part. */
+function orDayChipsHtml_(days, attr){ return '<div class="chips orDayChips">'+[1,2,3,4,5,6,0].map(function(d){ var on=days.indexOf(d)>-1; return '<button type="button" class="chip'+(on?' on':'')+'" '+attr+'|'+d+'" aria-pressed="'+on+'">'+esc(t(OR_DOW[d]))+'</button>'; }).join('')+'</div>'; }
+function orFld_(label, input){ return '<div class="orFld"><span class="orFldL">'+esc(label)+'</span>'+input+'</div>'; }
 function orDirFormHtml_(x){
-  var f=S.or.dirEdit.rec;
-  var h='<article class="orDirCard orDirForm" id="orDirForm" data-ordir="'+esc(x.key)+'"><b>'+esc(orMinName_(x.key))+'</b>'+
-    '<label class="f">'+esc(t('Name'))+'<input id="ordName" maxlength="60" value="'+esc(f.name||'')+'"></label>'+
-    '<div class="chips orGroupPick">'+OR_GROUPS.map(function(g){ return '<button type="button" class="chip'+(f.group===g?' on':'')+'" data-ordgroup="'+g+'">'+esc(orGroupName_(g))+'</button>'; }).join('')+'</div>'+
-    '<label class="f">'+esc(t('Where it is'))+'<input id="ordLoc" maxlength="120" value="'+esc(f.location||'')+'" placeholder="'+esc(t('A place, a village, a building…'))+'"></label>'+
-    '<label class="f">'+esc(t('A note for staff'))+'<textarea id="ordAbout" rows="2" maxlength="600">'+esc(f.about||'')+'</textarea></label>'+
-    '<label class="f">'+esc(t('Contacts'))+'</label>';
-  f.contacts.forEach(function(c, i){ h+='<div class="orRow"><input data-ordc="'+i+'|name" maxlength="60" value="'+esc(c.name||'')+'" placeholder="'+esc(t('Name'))+'"><input data-ordc="'+i+'|phone" maxlength="40" inputmode="tel" value="'+esc(c.phone||'')+'" placeholder="'+esc(t('Phone'))+'">'+
-    '<input data-ordc="'+i+'|note" maxlength="80" value="'+esc(c.note||'')+'" placeholder="'+esc(t('Role, Telegram…'))+'"><button type="button" class="linkbtn" data-ordcx="'+i+'" aria-label="'+esc(t('Remove'))+'">✕</button></div>'; });
-  if(f.contacts.length<8) h+='<button type="button" class="linkbtn" id="ordAddC">＋ '+esc(t('Add a contact'))+'</button>';
-  h+='<label class="f">'+esc(t('When it can host a team (every week)'))+'</label>';
+  var f=S.or.dirEdit.rec, X=function(attr){ return '<button type="button" class="orEdX" '+attr+' aria-label="'+esc(t('Remove'))+'">✕</button>'; };
+  var h='<article class="orDirCard orDirForm" id="orDirForm" data-ordir="'+esc(x.key)+'"><div class="orDirTop"><span class="orDirIc" aria-hidden="true">'+esc(orMinIcon_(x.key))+'</span><span class="orDirName"><b>'+esc(orMinLabel_(x.key))+'</b><small>'+esc(t('Changing its details'))+'</small></span></div>'+
+    orFld_(t('Name'), '<input id="ordName" maxlength="60" value="'+esc(f.name||'')+'">')+
+    '<div class="orFld"><span class="orFldL">'+esc(t('Which list is it on?'))+'</span><div class="orChoice two orGroupPick" role="radiogroup">'+OR_GROUPS.map(function(g){ var on=f.group===g;
+      return '<button type="button" role="radio" aria-checked="'+on+'" class="orChoiceBtn'+(on?' on':'')+'" data-ordgroup="'+g+'"><span class="orChoiceIc">'+(g==='outside' ? '🤝' : '🏛')+'</span><b>'+esc(orGroupName_(g))+'</b>'+(on ? '<span class="orChoiceTick" aria-hidden="true">✓</span>' : '')+'</button>'; }).join('')+'</div></div>'+
+    (f.group==='base' ? '<button type="button" class="orSwitch'+(f.cat==='work'?' on':'')+'" id="ordWork" role="switch" aria-checked="'+(f.cat==='work')+'"><span class="orSwitchKnob" aria-hidden="true"></span>🧹 '+esc(t('One of the Work duties'))+'</button>' : '')+
+    orFld_(t('Where it is'), '<input id="ordLoc" maxlength="120" value="'+esc(f.location||'')+'" placeholder="'+esc(t('A place, a village, a building…'))+'">')+
+    orFld_(t('A note for staff'), '<textarea id="ordAbout" rows="2" maxlength="600">'+esc(f.about||'')+'</textarea>')+
+    '<h5 class="orFormH">📞 '+esc(t('Contacts'))+'</h5>';
+  f.contacts.forEach(function(c, i){ h+='<div class="orEdCard orEdRel">'+X('data-ordcx="'+i+'"')+
+    '<div class="orTwo">'+orFld_(t('Name'), '<input data-ordc="'+i+'|name" maxlength="60" value="'+esc(c.name||'')+'">')+orFld_(t('Phone'), '<input data-ordc="'+i+'|phone" maxlength="40" inputmode="tel" value="'+esc(c.phone||'')+'">')+'</div>'+
+    orFld_(t('Role or Telegram (optional)'), '<input data-ordc="'+i+'|note" maxlength="80" value="'+esc(c.note||'')+'">')+'</div>'; });
+  if(!f.contacts.length) h+='<p class="hint orNone">'+esc(t('No contacts yet.'))+'</p>';
+  if(f.contacts.length<8) h+='<button type="button" class="btn ghost small orAddBtn" id="ordAddC">＋ '+esc(t('Add a contact'))+'</button>';
+  h+='<h5 class="orFormH">🕒 '+esc(t('When it can host a team (every week)'))+'</h5><p class="hint" style="margin-top:0">'+esc(t('No times set: a team can be booked any time.'))+'</p>';
   f.slots.forEach(function(sl, i){
-    h+='<div class="orSlotEd"><div class="chips">'+[1,2,3,4,5,6,0].map(function(d){ return '<button type="button" class="chip'+(sl.days.indexOf(d)>-1?' on':'')+'" data-ords="'+i+'|'+d+'">'+esc(t(OR_DOW[d]))+'</button>'; }).join('')+'</div>'+
-      '<div class="orRow"><input type="time" data-ordst="'+i+'|from" value="'+esc(sl.from||'')+'"><input type="time" data-ordst="'+i+'|to" value="'+esc(sl.to||'')+'">'+
-      '<input type="number" inputmode="numeric" min="0" data-ordcap="'+i+'" value="'+esc(sl.cap ? String(sl.cap) : '')+'" placeholder="'+esc(t('How many'))+'"><button type="button" class="linkbtn" data-ordsx="'+i+'" aria-label="'+esc(t('Remove'))+'">✕</button></div></div>';
+    h+='<div class="orEdCard orEdRel orSlotEd">'+X('data-ordsx="'+i+'"')+'<span class="orFldL">'+esc(t('Days'))+'</span>'+orDayChipsHtml_(sl.days, 'data-ords="'+i)+
+      '<div class="orTwo">'+orFld_(t('From'), '<input type="time" data-ordst="'+i+'|from" value="'+esc(sl.from||'')+'">')+orFld_(t('To'), '<input type="time" data-ordst="'+i+'|to" value="'+esc(sl.to||'')+'">')+'</div>'+
+      orFld_(t('How many people at once (empty: no limit)'), '<input type="number" inputmode="numeric" min="0" data-ordcap="'+i+'" value="'+esc(sl.cap ? String(sl.cap) : '')+'">')+'</div>';
   });
-  h+='<button type="button" class="linkbtn" id="ordAddS">＋ '+esc(t('Add a time'))+'</button><p class="hint">'+esc(t('How many: the most people it can take at once. Leave it empty for no limit.'))+'</p>';
-  h+='<label class="f">'+esc(t('Its schools or places'))+'</label><p class="hint" style="margin-top:0">'+esc(t('Like LTN’s schools: each with where it is and the days and times it runs. A visit can then be booked at one of them.'))+'</p>';
+  h+='<button type="button" class="btn ghost small orAddBtn" id="ordAddS">＋ '+esc(t('Add a time'))+'</button>';
+  h+='<h5 class="orFormH">🏫 '+esc(t('Its schools or places'))+'</h5><p class="hint" style="margin-top:0">'+esc(t('Like LTN’s schools: each with where it is and the days and times it runs. A visit can then be booked at one of them.'))+'</p>';
   (f.subs||[]).forEach(function(sb, j){
-    h+='<div class="orSubEd" data-ordsub="'+j+'"><div class="orRow"><input data-ordsb="'+j+'|name" maxlength="60" value="'+esc(sb.name||'')+'" placeholder="'+esc(t('Name, e.g. LTN School 1'))+'">'+
-      '<button type="button" class="linkbtn" data-ordsbx="'+j+'" aria-label="'+esc(t('Remove'))+'">✕</button></div>'+
-      '<input data-ordsb="'+j+'|location" maxlength="120" value="'+esc(sb.location||'')+'" placeholder="'+esc(t('Where it is'))+'">';
+    h+='<div class="orEdCard orEdRel orSubEd" data-ordsub="'+j+'">'+X('data-ordsbx="'+j+'"')+
+      orFld_(t('Name'), '<input data-ordsb="'+j+'|name" maxlength="60" value="'+esc(sb.name||'')+'" placeholder="'+esc(t('Name, e.g. LTN School 1'))+'">')+
+      orFld_(t('Where it is'), '<input data-ordsb="'+j+'|location" maxlength="120" value="'+esc(sb.location||'')+'">');
     (sb.slots||[]).forEach(function(sl, i){
-      h+='<div class="orSlotEd"><div class="chips">'+[1,2,3,4,5,6,0].map(function(d){ return '<button type="button" class="chip'+(sl.days.indexOf(d)>-1?' on':'')+'" data-ordsbd="'+j+'|'+i+'|'+d+'">'+esc(t(OR_DOW[d]))+'</button>'; }).join('')+'</div>'+
-        '<div class="orRow"><input type="time" data-ordsbt="'+j+'|'+i+'|from" value="'+esc(sl.from||'')+'"><input type="time" data-ordsbt="'+j+'|'+i+'|to" value="'+esc(sl.to||'')+'">'+
-        '<input type="number" inputmode="numeric" min="0" data-ordsbc="'+j+'|'+i+'" value="'+esc(sl.cap ? String(sl.cap) : '')+'" placeholder="'+esc(t('How many'))+'"><button type="button" class="linkbtn" data-ordsbtx="'+j+'|'+i+'" aria-label="'+esc(t('Remove'))+'">✕</button></div></div>';
+      h+='<div class="orSlotEd orEdRel">'+X('data-ordsbtx="'+j+'|'+i+'"')+'<span class="orFldL">'+esc(t('Days it runs'))+'</span>'+orDayChipsHtml_(sl.days, 'data-ordsbd="'+j+'|'+i)+
+        '<div class="orTwo">'+orFld_(t('From'), '<input type="time" data-ordsbt="'+j+'|'+i+'|from" value="'+esc(sl.from||'')+'">')+orFld_(t('To'), '<input type="time" data-ordsbt="'+j+'|'+i+'|to" value="'+esc(sl.to||'')+'">')+'</div>'+
+        orFld_(t('How many people at once (empty: no limit)'), '<input type="number" inputmode="numeric" min="0" data-ordsbc="'+j+'|'+i+'" value="'+esc(sl.cap ? String(sl.cap) : '')+'">')+'</div>';
     });
-    h+='<button type="button" class="linkbtn" data-ordsbadd="'+j+'">＋ '+esc(t('Add a day and time it runs'))+'</button></div>';
+    h+='<button type="button" class="btn ghost small orAddBtn" data-ordsbadd="'+j+'">＋ '+esc(t('Add a day and time it runs'))+'</button></div>';
   });
-  if((f.subs||[]).length<10) h+='<button type="button" class="linkbtn" id="ordAddSub">＋ '+esc(t('Add a school or place'))+'</button>';
-  h+='<label class="f">'+esc(t('Days it is closed'))+'</label>';
-  f.closed.forEach(function(c, i){ h+='<div class="orRow"><input type="date" data-ordx="'+i+'|from" value="'+esc(c.from||'')+'"><input type="date" data-ordx="'+i+'|to" value="'+esc(c.to||'')+'">'+
-    '<input data-ordx="'+i+'|note" maxlength="80" value="'+esc(c.note||'')+'" placeholder="'+esc(t('Why'))+'"><button type="button" class="linkbtn" data-ordxx="'+i+'" aria-label="'+esc(t('Remove'))+'">✕</button></div>'; });
-  h+='<button type="button" class="linkbtn" id="ordAddX">＋ '+esc(t('Add days it is closed'))+'</button>';
-  return h+'<div class="orBtns"><button class="btn" id="ordSave">'+esc(t('Save'))+'</button><button class="btn ghost" id="ordCancel">'+esc(t('Cancel'))+'</button></div>'+
+  if((f.subs||[]).length<10) h+='<button type="button" class="btn ghost small orAddBtn" id="ordAddSub">＋ '+esc(t('Add a school or place'))+'</button>';
+  h+='<h5 class="orFormH">🚫 '+esc(t('Days it is closed'))+'</h5>';
+  f.closed.forEach(function(c, i){ h+='<div class="orEdCard orEdRel">'+X('data-ordxx="'+i+'"')+
+    '<div class="orTwo">'+orFld_(t('From'), '<input type="date" data-ordx="'+i+'|from" value="'+esc(c.from||'')+'">')+orFld_(t('To'), '<input type="date" data-ordx="'+i+'|to" value="'+esc(c.to||'')+'">')+'</div>'+
+    orFld_(t('Why (optional)'), '<input data-ordx="'+i+'|note" maxlength="80" value="'+esc(c.note||'')+'">')+'</div>'; });
+  h+='<button type="button" class="btn ghost small orAddBtn" id="ordAddX">＋ '+esc(t('Add days it is closed'))+'</button>';
+  return h+'<div class="orBtns orSaveRow"><button class="btn" id="ordSave">'+esc(t('Save'))+'</button><button class="btn ghost" id="ordCancel">'+esc(t('Cancel'))+'</button></div>'+
     '<div class="orBtns"><button type="button" class="linkbtn teamDelete" id="ordOff">'+esc(t('Take it off the list'))+'</button></div></article>';
 }
 function orDirFilter_(){
-  var q=String(S.or.dirQ||'').trim().toLowerCase(), any=false;
+  var q=String(S.or.dirQ||'').trim().toLowerCase(), any=false, G=orDirTab_();
   document.querySelectorAll('#orDir .orDirDept').forEach(function(sec){
-    var shown=0;
-    sec.querySelectorAll('.orDirCard').forEach(function(c){ var hit=!q || c.id==='orDirForm' || String(c.getAttribute('data-ordirtext')||'').indexOf(q)>-1 || t(String(sec.getAttribute('data-ordirdept')||'')+'').toLowerCase().indexOf(q)>-1; c.hidden=!hit; if(hit) shown++; });
-    sec.hidden=!shown; if(shown) any=true;
+    var shown=0, g=sec.getAttribute('data-ordirdept');
+    sec.querySelectorAll('.orDirCard').forEach(function(c){ var hit=!q || c.id==='orDirForm' || String(c.getAttribute('data-ordirtext')||'').indexOf(q)>-1; c.hidden=!hit; if(hit) shown++; });
+    var wk=sec.querySelector('.orDirWork'); if(wk) wk.hidden=!!q && !wk.querySelector('.orDirCard:not([hidden])');
+    sec.querySelectorAll('.orAddMin, .orDirEmpty').forEach(function(el){ el.hidden=!!q; });
+    sec.hidden=q ? !shown : g!==G; if(!sec.hidden && (shown || !q)) any=true;
   });
   var no=document.getElementById('orDirNone'); if(no) no.hidden=any;
 }
@@ -864,30 +949,32 @@ function orListSave_(list, done){
     if(d && d.ok){ S.or.data=d; if(done) done(d); render(); } else showMsg(OR_ERR[d && d.err] || t('Could not save — try again.')); },
     function(){ S.busy=false; showMsg(t('Could not save — try again.')); });
 }
-function orListCopy_(){ return ((S.or.data && S.or.data.list)||[]).map(function(x){ return { key:x.key, name:x.name, group:x.group, off:!!x.off }; }); }
+function orListCopy_(){ return ((S.or.data && S.or.data.list)||[]).map(function(x){ return { key:x.key, name:x.name, group:x.group, off:!!x.off, cat:x.cat||'' }; }); }
 function bindOrDir_(){
   if(!document.getElementById('orDir')) return;
   var fd=document.getElementById('orDirFind'); if(fd){ fd.oninput=function(){ S.or.dirQ=fd.value; orDirFilter_(); }; }
   orDirFilter_();
-  OR_GROUPS.forEach(function(g){ var inp=document.getElementById('orAddName_'+g); if(!inp) return;
+  document.querySelectorAll('[data-ordirg]').forEach(function(b){ b.onclick=function(){ gpTap(); S.or.dirG=b.getAttribute('data-ordirg'); S.or.dirQ=''; render(); }; });
+  OR_GROUPS.concat(['work']).forEach(function(g){ var inp=document.getElementById('orAddName_'+g); if(!inp) return;
     inp.oninput=function(){ (S.or.addName=S.or.addName||{})[g]=inp.value; };
     inp.onkeydown=function(e){ if(e.key==='Enter'){ e.preventDefault(); var b=document.querySelector('[data-oraddmin="'+g+'"]'); if(b) b.click(); } }; });
   document.querySelectorAll('[data-oraddmin]').forEach(function(b){ b.onclick=function(){
-    var g=b.getAttribute('data-oraddmin'), inp=document.getElementById('orAddName_'+g), name=String(inp && inp.value || '').trim();
+    var g=b.getAttribute('data-oraddmin'), inp=document.getElementById('orAddName_'+g), name=String(inp && inp.value || '').trim(), cat=g==='work' ? 'work' : '', grp=g==='work' ? 'base' : g;
     if(!name){ showMsg(t('Type the ministry’s name first.')); if(inp) inp.focus(); return; }
     var same=orMinList_(true).filter(function(x){ return String(x.name).toLowerCase()===name.toLowerCase(); })[0];
     var list=orListCopy_();
-    if(same){ if(!same.off){ showMsg(t('That ministry is already on the list.')); return; } list.forEach(function(x){ if(x.key===same.key){ x.off=false; x.group=g; } }); }
-    else list.push({ key:'', name:name, group:g, off:false });
+    if(same){ if(!same.off){ showMsg(t('That ministry is already on the list.')); return; } list.forEach(function(x){ if(x.key===same.key){ x.off=false; x.group=grp; x.cat=cat; } }); }
+    else list.push({ key:'', name:name, group:grp, off:false, cat:cat });
     gpTap(); orListSave_(list, function(){ (S.or.addName=S.or.addName||{})[g]=''; showMsg(gpT('{name} is on the list',{name:name})); }); }; });
   document.querySelectorAll('[data-oron]').forEach(function(b){ b.onclick=function(){ var k=b.getAttribute('data-oron'), list=orListCopy_();
     list.forEach(function(x){ if(x.key===k) x.off=false; }); gpTap(); orListSave_(list, function(){ showMsg(t('Back on the list')); }); }; });
   document.querySelectorAll('[data-ordiredit]').forEach(function(b){ b.onclick=function(){ gpTap(); var key=b.getAttribute('data-ordiredit'), m=(S.or.data.mins||{})[key]||{}, e=orEntry_(key)||{};
-    S.or.dirEdit={ key:key, rec:{ name:e.name||'', group:e.group==='outside' ? 'outside' : 'base', location:m.location||'', about:m.about||'', contacts:JSON.parse(JSON.stringify(m.contacts||[])), slots:JSON.parse(JSON.stringify(m.slots||[])), closed:JSON.parse(JSON.stringify(m.closed||[])), subs:JSON.parse(JSON.stringify(m.subs||[])) } };
+    S.or.dirEdit={ key:key, rec:{ name:e.name||'', group:e.group==='outside' ? 'outside' : 'base', cat:e.group!=='outside' && e.cat==='work' ? 'work' : '', location:m.location||'', about:m.about||'', contacts:JSON.parse(JSON.stringify(m.contacts||[])), slots:JSON.parse(JSON.stringify(m.slots||[])), closed:JSON.parse(JSON.stringify(m.closed||[])), subs:JSON.parse(JSON.stringify(m.subs||[])) } };
     render(); setTimeout(function(){ var el=document.getElementById('orDirForm'); if(el && el.scrollIntoView) el.scrollIntoView({ block:'start' }); }, 30); }; });
   var E=S.or.dirEdit; if(!E || !document.getElementById('orDirForm')) return;
   var f=E.rec, keep=function(){ var l=document.getElementById('ordLoc'), a=document.getElementById('ordAbout'), n=document.getElementById('ordName'); if(l) f.location=l.value; if(a) f.about=a.value; if(n) f.name=n.value; };
-  document.querySelectorAll('[data-ordgroup]').forEach(function(b){ b.onclick=function(){ keep(); f.group=b.getAttribute('data-ordgroup'); render(); }; });
+  document.querySelectorAll('[data-ordgroup]').forEach(function(b){ b.onclick=function(){ keep(); f.group=b.getAttribute('data-ordgroup'); if(f.group==='outside') f.cat=''; render(); }; });
+  var wk=document.getElementById('ordWork'); if(wk) wk.onclick=function(){ gpTap(); keep(); f.cat=f.cat==='work' ? '' : 'work'; render(); };
   var of=document.getElementById('ordOff');
   if(of) of.onclick=function(){ if(!gpAsk_(gpT('Take {name} off the list? Visits already booked with it stay, and you can put it back.',{name:orMinLabel_(E.key)}))) return;
     var list=orListCopy_(); list.forEach(function(x){ if(x.key===E.key) x.off=true; }); orListSave_(list, function(){ S.or.dirEdit=null; showMsg(t('Taken off the list')); }); };
@@ -926,8 +1013,8 @@ function bindOrDir_(){
     run('outreachSaveMin',[S.auth.user,S.auth.pin,orCampus_(),E.key,f],function(d){ S.busy=false;
       if(!(d && d.ok)){ showMsg(OR_ERR[d && d.err] || t('Could not save — try again.')); return; }
       S.or.data=d;
-      if(nm===e.name && f.group===(e.group==='outside' ? 'outside' : 'base')){ S.or.dirEdit=null; showMsg(t('Saved')); render(); return; }
-      var list=orListCopy_(); list.forEach(function(x){ if(x.key===E.key){ x.name=nm; x.group=f.group; } });
+      if(nm===e.name && f.group===(e.group==='outside' ? 'outside' : 'base') && (f.cat||'')===(e.cat||'')){ S.or.dirEdit=null; showMsg(t('Saved')); render(); return; }
+      var list=orListCopy_(); list.forEach(function(x){ if(x.key===E.key){ x.name=nm; x.group=f.group; x.cat=f.group==='base' ? (f.cat||'') : ''; } });
       orListSave_(list, function(){ S.or.dirEdit=null; showMsg(t('Saved')); }); },
       function(){ S.busy=false; showMsg(t('Could not save — try again.')); });
   };
@@ -938,7 +1025,7 @@ function orCalEvents_(from, to){
   var O=S.outreach; if(!O || !O.visits || S.student) return [];
   return O.visits.filter(function(v){ return v.date>=from && v.date<=to; }).map(function(v){
     return { cal:'outreach', calName:t('Team visits'), color:'lavender', title:v.team+' · '+t(v.ministry), where:v.location||'', notes:v.note||'',
-      date:v.date, time:v.from, endTime:v.to, allDay:false, endDate:'' };
+      date:v.date, time:v.allDay ? '' : v.from, endTime:v.allDay ? '' : v.to, allDay:!!v.allDay, endDate:'' };
   });
 }
 /* a team's card in the Teams Database: where its outreach schedule stands, and a way to it */
@@ -953,4 +1040,184 @@ function bindOrTeamCards_(){
   document.querySelectorAll('[data-orschedgo]').forEach(function(b){ b.onclick=function(e){ e.stopPropagation(); gpTap();
     S.or=S.or||{}; S.or.trip=b.getAttribute('data-orschedgo'); S.or.form=null;
     S.view='ministry'; S.mmBrowseDept=TEAM_DEPT; S.mmBrowseMinistry=TEAM_MIN; S.mmTab='orsched'; render(); window.scrollTo(0,0); }; });
+}
+
+/* ---------- 🗓️ Calendar: every team at once (Dec 2026, Andrew: "like Google Calendar … an overview of all the teams that I'm
+   making schedules of … check box them … once they have finished their thing, it will go away") ----------
+   The teams here now or coming (with dates), each with a tick that shows or hides it — kept on this phone (`gp-or-hide`); a team
+   that has left drops off by itself. A month at a time: each team's stay as a coloured line across its days, how many visits a
+   day; a tap on a day lists them, each opening its visit in that team's schedule. Drafts too, marked. Nothing new is stored. */
+function orHideGet_(){ try { var v=JSON.parse(lsGet('gp-or-hide')||'[]'); return Array.isArray(v) ? v : []; } catch(e){ return []; } }
+function orHideSet_(a){ lsSet('gp-or-hide', JSON.stringify(a.slice(-200))); }
+function orCalTrips_(){ var today=todayStr(); return ((S.or.data && S.or.data.trips)||[]).filter(function(x){ return x.status!=='cancelled' && x.from && x.to && x.to>=today; }).sort(function(a,b){ return a.from<b.from?-1:a.from>b.from?1:0; }); }
+function orCalShown_(){ var hide=orHideGet_(); return orCalTrips_().filter(function(x){ return hide.indexOf(x.id)<0; }); }
+function orCalMonth_(){ return S.or.cmon || todayStr().slice(0,7); }
+function orMonthName_(ym){ return new Date(ym+'-01T00:00:00').toLocaleDateString(CAL_LOC(), { month:'long', year:'numeric' }); }
+function orMonthAdd_(ym, n){ var y=Number(ym.slice(0,4)), m=Number(ym.slice(5,7))-1+n; y+=Math.floor(m/12); m=((m%12)+12)%12; return y+'-'+('0'+(m+1)).slice(-2); }
+/* the shown teams' visits on a day, by time — ministry visits and our own (✨) both; drafts marked */
+function orCalDayItems_(d, shown){
+  var out=[];
+  shown.forEach(function(tr){ if(d<tr.from || d>tr.to) return; var sc=orSched_(tr.id); if(!sc) return;
+    (sc.items||[]).forEach(function(it){ if(orOccur_(it, d, d).length) out.push({ tr:tr, it:it, draft:!sc.pub }); }); });
+  return out.sort(function(a,b){ var A=a.it.allDay?'':a.it.from, B=b.it.allDay?'':b.it.from; return A<B?-1:A>B?1:0; });
+}
+/* each team a lane, like a calendar's bars: a team takes the first lane free by its first day */
+var OR_CAL_LANES=4;
+function orCalLanes_(shown){
+  var ends=[], lane={};
+  shown.forEach(function(x){ for(var i=0;i<OR_CAL_LANES;i++){ if(!ends[i] || ends[i]<x.from){ ends[i]=x.to; lane[x.id]=i; return; } } });
+  return lane;
+}
+function orStatusShort_(id){
+  var st=orStatusOf_(id), txt=st==='none' ? '📅 '+t('No schedule yet') : st==='draft' ? '✏️ '+t('Draft') : st==='changed' ? '✓ '+t('Changes to publish') : '✓ '+t('Published');
+  return '<span class="orSt '+st+'" data-orst="'+st+'">'+esc(txt)+'</span>';
+}
+function orCalHtml_(){
+  var trips=orCalTrips_(), hide=orHideGet_(), shown=trips.filter(function(x){ return hide.indexOf(x.id)<0; }), today=todayStr();
+  var noDates=((S.or.data.trips)||[]).filter(function(x){ return x.status!=='cancelled' && (!x.from || !x.to); }).length;
+  var h='<div id="orCal">';
+  /* the teams, each with its tick */
+  h+='<section class="orCalTeams" id="orCalTeams" aria-label="'+esc(t('Teams'))+'"><div class="orCalTeamsHead"><b>'+esc(t('Teams here or coming'))+'</b>'+
+    (trips.length ? '<span class="hint" id="orCalCount">'+esc(gpT('{n} of {m} shown',{n:shown.length, m:trips.length}))+'</span><button type="button" class="linkbtn" id="orCalAll">'+esc(shown.length===trips.length ? t('Hide all') : t('Show all'))+'</button>' : '')+'</div>';
+  if(!trips.length) h+='<p class="sub" style="margin:4px 0 0">'+esc(t('No teams coming yet.'))+'</p>';
+  trips.forEach(function(x){ var off=hide.indexOf(x.id)>-1, here=x.from<=today;
+    h+='<div class="orCalTeam cal-'+orTeamColor_(x.id)+(off?' off':'')+'" data-orcalteam="'+esc(x.id)+'">'+
+      '<button type="button" class="orCalTick" role="checkbox" aria-checked="'+!off+'" data-orcaltick="'+esc(x.id)+'" aria-label="'+esc(gpT('Show {team} on the calendar',{team:x.name||t('Team')}))+'"><span class="orCalBox" aria-hidden="true">'+(off?'':'✓')+'</span></button>'+
+      '<button type="button" class="orCalTeamName" data-ortrip="'+esc(x.id)+'"><b>'+esc(x.name||t('Team'))+'</b><small>'+esc(orRange_(x.from, x.to))+(x.size ? ' · '+esc(gpT('{n} people',{n:x.size})) : '')+(here ? ' · '+esc(t('Here now')) : '')+'</small></button>'+
+      orStatusShort_(x.id)+'<span class="orCalGo" aria-hidden="true">›</span></div>'; });
+  if(noDates) h+='<p class="hint" style="margin:6px 0 0" id="orCalNoDates">'+esc(gpT('{n} more without dates yet — they are on Teams.',{n:noDates}))+'</p>';
+  h+='<p class="hint" style="margin:6px 0 0">'+esc(t('Tick a team to show it on the calendar; tap its name to plan its days. A team leaves this list once its stay is over.'))+'</p></section>';
+  /* the month */
+  var ym=orCalMonth_(), first=ym+'-01', start=orMonday_(first), lane=orCalLanes_(shown);
+  var sel=S.or.cday && S.or.cday.slice(0,7)===ym ? S.or.cday : (today.slice(0,7)===ym ? today : ((shown.filter(function(x){ return x.to>=first && x.from.slice(0,7)<=ym; })[0]||{}).from||first));
+  if(sel.slice(0,7)!==ym) sel=first;
+  h+='<div class="orWeekNav orCalNav"><button class="weekArrow" id="orCalPrev" aria-label="'+esc(t('Previous month'))+'">‹</button>'+
+    '<div class="calTitle" id="orCalTitle">'+esc(orMonthName_(ym))+'</div><button class="weekArrow" id="orCalNext" aria-label="'+esc(t('Next month'))+'">›</button></div>'+
+    (ym!==today.slice(0,7) ? '<div style="text-align:center;margin:-4px 0 8px"><button class="linkbtn" id="orCalToday">'+esc(t('Today'))+'</button></div>' : '');
+  h+='<div class="orCalGrid" id="orCalGrid"><div class="orCalDow">'+[1,2,3,4,5,6,0].map(function(w){ return '<span>'+esc(t(OR_DOW[w]))+'</span>'; }).join('')+'</div>';
+  for(var w=0; w<6; w++){
+    var wk0=orAddDays_(start, w*7); if(w>3 && wk0.slice(0,7)!==ym) break;
+    h+='<div class="orCalWk">';
+    for(var i=0;i<7;i++){
+      var d=orAddDays_(wk0,i), here=shown.filter(function(x){ return x.from<=d && x.to>=d; }), n=orCalDayItems_(d, shown).length, more=here.filter(function(x){ return !(x.id in lane); }).length;
+      var bars=[]; for(var k=0;k<OR_CAL_LANES;k++) bars.push('<i class="no"></i>');
+      here.forEach(function(x){ if(x.id in lane) bars[lane[x.id]]='<i class="cal-'+orTeamColor_(x.id)+(x.from===d?' s':'')+(x.to===d?' e':'')+'"></i>'; });
+      h+='<button type="button" class="orCalDay'+(d.slice(0,7)!==ym?' out':'')+(d===today?' today':'')+(d===sel?' on':'')+'" data-orcalday="'+d+'" aria-pressed="'+(d===sel)+'" aria-label="'+esc(orDay_(d, true)+': '+(here.length ? here.map(function(x){ return x.name||t('Team'); }).join(', ') : t('No teams'))+(n ? ' · '+gpT('{n} visits',{n:n}) : ''))+'">'+
+        '<span class="orCalNum">'+Number(d.slice(8))+'</span><span class="orCalLanes" aria-hidden="true">'+bars.join('')+'</span>'+
+        '<span class="orCalFoot" aria-hidden="true">'+(n ? '<small class="orCalN">'+n+'</small>' : '')+(more ? '<small class="orCalMore">+'+more+'</small>' : '')+'</span></button>';
+    }
+    h+='</div>';
+  }
+  h+='</div>';
+  return h+orCalDayHtml_(sel, shown)+'</div>';
+}
+function orCalDayHtml_(d, shown){
+  var items=orCalDayItems_(d, shown), here=shown.filter(function(x){ return x.from<=d && x.to>=d; });
+  var come=here.filter(function(x){ return x.from===d; }), go=here.filter(function(x){ return x.to===d; });
+  var h='<section class="orCalSel" id="orCalSel" data-orcalsel="'+d+'"><h4>'+esc(orDay_(d, true))+'</h4>';
+  if(come.length) h+='<p class="orCalCome">🛬 '+esc(gpT('Arriving: {names}',{names:come.map(function(x){ return x.name; }).join(', ')}))+'</p>';
+  if(go.length) h+='<p class="orCalCome">🛫 '+esc(gpT('Leaving: {names}',{names:go.map(function(x){ return x.name; }).join(', ')}))+'</p>';
+  if(!here.length) return h+'<p class="sub" style="margin:4px 0 0">'+esc(shown.length ? t('None of the teams you’re showing are here this day.') : t('Tick a team above to see its days here.'))+'</p></section>';
+  if(!items.length) h+='<p class="sub" style="margin:4px 0 8px">'+esc(t('Nothing planned yet for the teams here.'))+'</p>';
+  h+=items.map(function(r){ var it=r.it;
+    return '<button type="button" class="orCalItem cal-'+orTeamColor_(r.tr.id)+'" data-orcalgo="'+esc(r.tr.id+'|'+it.id+'|'+d)+'"><span class="orCalT">'+esc(orWhen_(it))+'</span>'+
+      '<span class="orCalWhat"><b>'+esc(orItemName_(it))+'</b><small>'+esc((r.tr.name||t('Team'))+(it.people ? ' · '+gpT('{n} people',{n:it.people}) : ''))+'</small></span>'+
+      (r.draft ? '<span class="orDraftTag">'+esc(t('Draft'))+'</span>' : '')+'</button>'; }).join('');
+  h+='<div class="orCalHere"><span class="hint">'+esc(t('Plan a team’s days:'))+'</span>'+here.map(function(x){ return '<button type="button" class="orCalHereBtn cal-'+orTeamColor_(x.id)+'" data-ortrip="'+esc(x.id)+'" data-oradday="'+d+'">'+esc(x.name||t('Team'))+' ›</button>'; }).join('')+'</div>';
+  return h+'</section>';
+}
+function bindOrCal_(){
+  if(!document.getElementById('orCal')) return;
+  var ym=orCalMonth_(), set=function(m){ gpTap(); S.or.cmon=m; S.or.cday=''; render(); };
+  var pv=document.getElementById('orCalPrev'), nx=document.getElementById('orCalNext'), td=document.getElementById('orCalToday');
+  if(pv) pv.onclick=function(){ set(orMonthAdd_(ym, -1)); };
+  if(nx) nx.onclick=function(){ set(orMonthAdd_(ym, 1)); };
+  if(td) td.onclick=function(){ set(''); };
+  document.querySelectorAll('[data-orcaltick]').forEach(function(b){ b.onclick=function(){ gpTap(); var id=b.getAttribute('data-orcaltick'), h=orHideGet_(), i=h.indexOf(id);
+    if(i>-1) h.splice(i,1); else h.push(id); orHideSet_(h); render(); }; });
+  var all=document.getElementById('orCalAll'); if(all) all.onclick=function(){ gpTap(); var trips=orCalTrips_(), h=orHideGet_(), anyOff=trips.some(function(x){ return h.indexOf(x.id)>-1; });
+    var ids=trips.map(function(x){ return x.id; }); orHideSet_(anyOff ? h.filter(function(id){ return ids.indexOf(id)<0; }) : h.concat(ids)); render(); };
+  document.querySelectorAll('[data-orcalday]').forEach(function(b){ b.onclick=function(){ gpTap(); S.or.cday=b.getAttribute('data-orcalday'); render();
+    setTimeout(function(){ var el=document.getElementById('orCalSel'); if(el && el.scrollIntoView) el.scrollIntoView({ block:'nearest', behavior:'smooth' }); }, 30); }; });
+  document.querySelectorAll('[data-orcalgo]').forEach(function(b){ b.onclick=function(){ gpTap(); var p=b.getAttribute('data-orcalgo').split('|'); orPlGo_(p[0], p[1], p[2]); }; });
+}
+/* the team page: step to the team before or after, or pick one, without going back to the list */
+function orTeamNavHtml_(tr){
+  var trips=orCalTrips_(); if(trips.every(function(x){ return x.id!==tr.id; })) trips=trips.concat([tr]).sort(function(a,b){ return (a.from||'9')<(b.from||'9')?-1:1; });
+  if(trips.length<2) return '';
+  var i=trips.map(function(x){ return x.id; }).indexOf(tr.id), prev=trips[i-1], next=trips[i+1];
+  return '<div class="orTeamNav" id="orTeamNav"><button type="button" class="weekArrow" id="orTeamPrev"'+(prev ? ' data-orteamto="'+esc(prev.id)+'"' : ' disabled')+' aria-label="'+esc(t('The team before'))+'">‹</button>'+
+    '<select id="orTeamPick" aria-label="'+esc(t('Switch team'))+'">'+trips.map(function(x){ return '<option value="'+esc(x.id)+'"'+(x.id===tr.id?' selected':'')+'>'+esc((x.name||t('Team'))+' · '+orRange_(x.from, x.to))+'</option>'; }).join('')+'</select>'+
+    '<button type="button" class="weekArrow" id="orTeamNext"'+(next ? ' data-orteamto="'+esc(next.id)+'"' : ' disabled')+' aria-label="'+esc(t('The next team'))+'">›</button></div>';
+}
+function bindOrTeamNav_(){
+  var go=function(id){ if(!id || !orTrip_(id)) return; gpTap(); S.or.trip=id; S.or.form=null; S.or.wk=''; render(); window.scrollTo(0,0); };
+  document.querySelectorAll('[data-orteamto]').forEach(function(b){ b.onclick=function(){ go(b.getAttribute('data-orteamto')); }; });
+  var pk=document.getElementById('orTeamPick'); if(pk) pk.onchange=function(){ go(pk.value); };
+}
+/* a visit as the form holds it — one place, for a tap on it anywhere */
+function orFormFrom_(it, tr, occ){
+  var f=Object.assign({ q:'', occ:occ||it.date, kind:orKindOf_(it), title:'', place:'', sub:'', allDay:false }, JSON.parse(JSON.stringify(it)));
+  if(!f.people) f.people=''; if(!f.days || !f.days.length) f.days=[orWd_(it.date)]; if(!f.until) f.until=tr.to; if(!f.skip) f.skip=[];
+  if(!f.end || f.end<f.date) f.end=f.date;
+  if(f.allDay){ f.from='09:00'; f.to='11:00'; }
+  return f;
+}
+
+/* ---------- 📣 Tell the ministries (Dec 2026, Andrew: "notifying … the base ministries … that teams are assigned to work duties … the
+   kitchen, hospitality, media … these are the dates … can these dates work for you … make that more clear, easy to communicate") ----------
+   Each ministry with teams booked in the next eight weeks (drafts too — the point is to ask before publishing): its leaders, each day
+   and time with the team and how many, and a message ready to send — Copy, Share, Telegram — that asks whether the days work. Most of it
+   is a conversation in person; this makes the dates easy to hand over. The ministry's own page shows the published ones (orComingHtml_). */
+var OR_TELL_DAYS=56;
+function orTellModel_(){
+  var today=todayStr(), by={};
+  for(var i=0;i<OR_TELL_DAYS;i++){
+    var d=orAddDays_(today, i), occ=orDayOcc_(d);
+    Object.keys(occ).forEach(function(k){ if(!k || String(k).split('|')[0]==='c' && !orEntry_(k)) return;
+      occ[k].forEach(function(o){ (by[k]=by[k]||[]).push({ date:d, from:o.from, to:o.to, allDay:!!o.it.allDay, team:o.name, people:o.people, pub:!!((orSched_(o.tid)||{}).pub), sub:o.it.sub||'' }); }); });
+  }
+  return orMinList_(true).filter(function(x){ return by[x.key]; }).map(function(x){ return { x:x, rows:by[x.key] }; });
+}
+function orTellText_(m){
+  var name=(m.x.cat==='work' ? t('Work duties')+' · ' : '')+orMinLabel_(m.x.key);
+  var lines=m.rows.map(function(r){ var sb=orSubOf_(m.x.key, r.sub); return '• '+orDay_(r.date)+', '+(r.allDay ? t('All day') : orTimes_(r.from, r.to))+' — '+r.team+(sb ? ' ('+sb.name+')' : '')+' · '+gpT('{n} people',{n:r.people}); });
+  return gpT('Hi {ministry} team! 🙌',{ministry:name})+'\n'+gpT('Outreach teams are planned to serve with {ministry} on these days:',{ministry:name})+'\n'+lines.join('\n')+'\n\n'+
+    t('Do these days and times work for you? Let us know if anything needs to change.')+'\n— '+t('Outreach Teams');
+}
+function orTellHtml_(){
+  var M=orTellModel_();
+  var h='<p class="sub" style="margin:0 0 10px" id="orTellIntro">'+esc(t('The ministries teams are booked with in the next eight weeks — drafts too, so you can ask before you publish. Send each one its days and ask if they work.'))+'</p>';
+  if(!M.length) return h+'<div class="card"><p class="sub" style="margin:0">'+esc(t('No teams are booked with a ministry in the next eight weeks.'))+'</p></div>';
+  return h+'<div id="orTell">'+M.map(function(m){
+    var x=m.x, leaders=x.own ? [] : ministryLeaders_(orCampus_(), x.dept, x.min), txt=orTellText_(m), drafts=m.rows.filter(function(r){ return !r.pub; }).length;
+    return '<article class="orDirCard orTellCard" data-ortell="'+esc(x.key)+'"><div class="orDirTop"><span class="orDirIc" aria-hidden="true">'+esc(orMinIcon_(x.key))+'</span>'+
+      '<span class="orDirName"><b>'+esc(orMinLabel_(x.key))+'</b><small>'+esc(orKindWords_(x))+(leaders.length ? ' · 👑 '+leaders.map(function(p){ return p.name; }).join(', ') : '')+'</small></span></div>'+
+      '<div class="orTellRows">'+m.rows.map(function(r){ var sb=orSubOf_(x.key, r.sub);
+        return '<div class="orTellRow"><b>'+esc(orDay_(r.date))+'</b><span>'+esc(r.allDay ? t('All day') : orTimes_(r.from, r.to))+'</span><span>'+esc(r.team+(sb ? ' · '+sb.name : ''))+' · '+esc(gpT('{n} people',{n:r.people}))+(r.pub ? '' : ' <span class="orDraftTag">'+esc(t('Draft'))+'</span>')+'</span></div>'; }).join('')+'</div>'+
+      (drafts ? '<p class="hint" style="margin:6px 0 0">'+esc(gpT('{n} not published yet — ask them before you publish.',{n:drafts}))+'</p>' : '')+
+      '<details class="orTellMsg"><summary>✉️ '+esc(t('The message'))+'</summary><textarea class="orTellText" readonly rows="6">'+esc(txt)+'</textarea></details>'+
+      '<div class="orBtns"><button type="button" class="btn small" data-ortellcopy="'+esc(x.key)+'">📋 '+esc(t('Copy the message'))+'</button>'+
+      '<a class="btn ghost small" data-orteltg="'+esc(x.key)+'" href="https://t.me/share/url?url=&text='+encodeURIComponent(txt)+'" target="_blank" rel="noopener">✈️ Telegram</a>'+
+      (navigator.share ? '<button type="button" class="btn ghost small" data-ortellshare="'+esc(x.key)+'">📤 '+esc(t('Share'))+'</button>' : '')+'</div></article>';
+  }).join('')+'</div>';
+}
+function bindOrTell_(){
+  if(!document.getElementById('orTell')) return;
+  var M={}; orTellModel_().forEach(function(m){ M[m.x.key]=m; });
+  document.querySelectorAll('[data-ortellcopy]').forEach(function(b){ b.onclick=function(){ var m=M[b.getAttribute('data-ortellcopy')]; if(!m) return; gpTap(); gpCopyText_(orTellText_(m)); showMsg(t('Copied — paste it to them')); }; });
+  document.querySelectorAll('[data-ortellshare]').forEach(function(b){ b.onclick=function(){ var m=M[b.getAttribute('data-ortellshare')]; if(!m) return; try { navigator.share({ text:orTellText_(m) }).catch(function(){}); } catch(e){} }; });
+}
+/* A ministry's own page: the teams coming to help in the next four weeks — published visits only (the boot's `outreach`, orGlance_:
+   what is booked with the ministries this person is in, leads or directs). Shown on top of every ministry's page but Outreach Teams. */
+function orComingHtml_(sel){
+  var O=S.outreach; if(!O || !O.visits || !sel || sel.min==='Outreach Teams') return '';
+  var key=sel.dept+'|'+sel.min, today=todayStr(), end=orAddDays_(today, 28);
+  var rows=O.visits.filter(function(v){ return v.key===key && !v.base && v.date>=today && v.date<=end; }).sort(function(a,b){ return a.date<b.date?-1:a.date>b.date?1:a.from<b.from?-1:1; });
+  if(!rows.length) return '';
+  var show=rows.slice(0,6);
+  return '<div class="card orComing" id="orComing"><b>🙌 '+esc(t('Teams coming to help'))+'</b><span class="hint"> · '+esc(t('the next four weeks'))+'</span>'+
+    show.map(function(v){ return '<div class="orTellRow"><b>'+esc(orDay_(v.date))+'</b><span>'+esc(v.allDay ? t('All day') : orTimes_(v.from, v.to))+'</span><span>'+esc(v.team||'')+(v.size ? ' · '+esc(gpT('{n} people',{n:v.people||v.size})) : '')+'</span></div>'; }).join('')+
+    (rows.length>show.length ? '<p class="hint" style="margin:6px 0 0">'+esc(gpT('{n} more on the Calendar',{n:rows.length-show.length}))+'</p>' : '')+
+    '<p class="hint" style="margin:6px 0 0">'+esc(t('Planned by Outreach Teams. Something doesn’t work? Talk to them.'))+'</p></div>';
 }
