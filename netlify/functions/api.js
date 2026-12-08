@@ -15219,10 +15219,10 @@ async function teamTestsFor(username, pin, candidateId) {
 /* the team's leader and each co-leader lead it (Dec 2026, Andrew: "make Lexus Jones also the team leader" — two leaders sharing the
    application's account, the other signing in to the team's app with her own, as a co-leader) */
 function teamLeads_(key) { return key === 'leader' || /^co\|/.test(String(key || '')); }
-async function teamBootOut_(a) {
+async function teamBootOut_(a, view) {
   const c = a.cand, campus = c.campus || PORTAL_DEFAULT_CAMPUS;
-  const acc = await viewAccess_(), bibleDoc = await readJSON('bibleRead', { people: {} });
-  const trip = (await linkedTrip_(c)) || (!c.archived ? await syncTeamTrip_(c, a.s.id) : null);
+  const acc = await viewAccess_(), bibleDoc = view ? { people: {} } : await readJSON('bibleRead', { people: {} });
+  const trip = (await linkedTrip_(c)) || (!c.archived && !view ? await syncTeamTrip_(c, a.s.id) : null);   // staff looking writes nothing
   const people = teamPhotoPeople_(c), me = people.find(function (p) { return p.key === a.key; }) || {};
   const sch = await applicantSchedules_(c, trip);
   const today = baseToday_();
@@ -15232,7 +15232,7 @@ async function teamBootOut_(a) {
   (await getStaff_()).forEach(function (r) { if (r && ids[r.id]) byName[r.id] = String(r.name || '').split(' ')[0]; });
   return { ok: true, teamApp: true,
     staff: { id: a.s.id, name: a.s.name || me.name || '', campus: campus, dept: '', ministry: '', role: teamLeads_(a.key) ? 'Team leader' : 'Team member', photo: '', team: true, isAdmin: false },
-    profile: Object.assign({ email: a.s.email || '' }, viewOn_(acc, 'team', 'tests') ? teamTestsMine_(((await readJSON('tests:' + c.id, { people: {} })).people || {})[String(a.s.id)]) : {}),
+    profile: view ? {} : Object.assign({ email: a.s.email || '' }, viewOn_(acc, 'team', 'tests') ? teamTestsMine_(((await readJSON('tests:' + c.id, { people: {} })).people || {})[String(a.s.id)]) : {}),
     team: { id: c.id, name: teamName_(c), campus: campus, arrived: c.stage === 'arrived', from: (trip && trip.from) || '', to: (trip && trip.to) || '',
       leader: teamLeads_(a.key), me: a.key, people: people.map(function (p) { return { key: p.key, name: p.name, role: p.role }; }) },
     trip: teamTripOut_(trip), byName: byName,
@@ -15243,7 +15243,19 @@ async function teamBootOut_(a) {
     resources: (await getResources_()).items,
     access: { off: acc.team.off },
     votd: viewOn_(acc, 'team', 'bible') ? await votdGlanceFor_() : null,
-    bible: viewOn_(acc, 'team', 'bible') ? (function (r) { return Object.keys(r.plans).length || Object.keys(r.own).length || Object.keys(r.log).length ? r : null; })(bibleMine_(bibleDoc, a.s)) : null };
+    view: view ? { joined: teamAppJoined_(c) } : undefined,
+    bible: !view && viewOn_(acc, 'team', 'bible') ? (function (r) { return Object.keys(r.plans).length || Object.keys(r.own).length || Object.keys(r.log).length ? r : null; })(bibleMine_(bibleDoc, a.s)) : null };
+}
+/* A team's own GP app, as the team sees it, with its real data (Dec 2026, Andrew: "on the portal for admins … see the view of each of
+   the teams, with their real data, as well as who's on it and who's not on it yet"): for whoever may make the team's app link
+   (teamAppGate_ — the portal / HR staff who work the team, Outreach Teams' people on its campus, admins). What the team's leader
+   opens with — the team's dates, people, numbers, outreach schedule, chores and meals, resources — never anyone's own tests,
+   Bible reading or email, and nothing is written. view.joined says who has joined the app and who hasn't yet. */
+async function teamAppView(username, pin, candidateId) {
+  if (!candidateId) return { ok: false, err: 'not_found' };
+  const a = await teamAppGate_(username, pin, candidateId); if (a.out) return a.out;
+  const lead = teamPhotoPeople_(a.cand).find(function (p) { return p.key === 'leader'; }) || {};
+  return teamBootOut_({ cand: a.cand, key: 'leader', s: { id: 'view', name: lead.name || teamName_(a.cand), email: '' } }, true);
 }
 async function teamCall(username, pin, fn, args) {
   if (!Object.prototype.hasOwnProperty.call(TEAM_APP_FNS, fn)) return { ok: false, err: 'team' };
@@ -23165,6 +23177,7 @@ const HANDLERS = {
   portalReferenceSubmit: function (a) { return portalReferenceSubmit(a[0], a[1]); },
   portalSignLink: function (a) { return portalSignLink(a[0], a[1], a[2]); },
   teamAppLink: function (a) { return teamAppLink(a[0], a[1], a[2], a[3]); },
+  teamAppView: function (a) { return teamAppView(a[0], a[1], a[2]); },
   teamAppInfo: function (a) { return teamAppInfo(a[0]); },
   teamAppJoin: function (a) { return teamAppJoin(a[0], a[1], a[2]); },
   teamCall: function (a) { return teamCall(a[0], a[1], a[2], a[3]); },

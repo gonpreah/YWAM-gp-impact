@@ -9569,3 +9569,17 @@ SR Hospitality sees the birthdays that fall while each team is here, read from t
 | That date isn’t right. | កាលបរិច្ឆេទនោះមិនត្រឹមត្រូវទេ។ |
 | Reading the passports — the birthdays show here in a minute or two. | កំពុងអានលិខិតឆ្លងដែន — ថ្ងៃកំណើតនឹងបង្ហាញនៅទីនេះក្នុងមួយ ឬពីរនាទី។ |
 | No passports uploaded yet. | មិនទាន់មានលិខិតឆ្លងដែនផ្ទុកឡើងទេ។ |
+
+## 226. A team’s own app, seen by staff from the portal (43-teamapp.js, portal.html, Dec 2026)
+
+Portal staff open a real team’s GP app read only (“See their team app”), with everyone on the team marked as in the app or not yet. “App” here is the YWAM GP app on the phone.
+
+| English | Khmer (draft) |
+|---|---|
+| You don’t work with this team’s application, so you can’t open its app. | អ្នកមិនបានធ្វើការជាមួយពាក្យសុំរបស់ក្រុមនេះទេ ដូច្នេះអ្នកមិនអាចបើកកម្មវិធីរបស់វាបានទេ។ |
+| Could not open the team’s app — try again. | មិនអាចបើកកម្មវិធីរបស់ក្រុមបានទេ — សូមព្យាយាមម្តងទៀត។ |
+| You’re seeing {team}’s app as they see it — their real dates, numbers and schedule. Nothing you change here is kept. | អ្នកកំពុងមើលកម្មវិធីរបស់ {team} ដូចដែលពួកគេមើលឃើញ — កាលបរិច្ឆេទ លេខ និងកាលវិភាគពិតរបស់ពួកគេ។ អ្វីដែលអ្នកផ្លាស់ប្តូរនៅទីនេះ មិនត្រូវបានរក្សាទុកទេ។ |
+| {n} of {m} have joined the app | {n} ក្នុងចំណោម {m} បានចូលកម្មវិធីហើយ |
+| Not in the app yet | មិនទាន់ចូលកម្មវិធីនៅឡើយ |
+| See their team app | មើលកម្មវិធីក្រុមរបស់ពួកគេ |
+| Show the link and who has joined | បង្ហាញតំណ និងអ្នកដែលបានចូលរួម |

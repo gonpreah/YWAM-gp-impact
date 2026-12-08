@@ -5893,3 +5893,12 @@ body.callOn { overflow: hidden; }
 .hospBdayRow.now { background:var(--amberSoft, var(--surface2)); border-radius:var(--rSm); padding-left:6px; }
 .orCalCake { font-size:11px; line-height:13px; }
 .orCalBday { font-weight:600; }
+/* a real team's app seen from the portal (43-teamapp.js teamViewBarHtml_) */
+.tvBar { margin-bottom:10px; }
+.tvWho { padding:10px 14px; margin-bottom:12px; }
+.tvWhoHead { all:unset; display:flex; justify-content:space-between; align-items:center; width:100%; cursor:pointer; gap:8px; }
+.tvWhoHead:focus-visible { outline:2px solid var(--accent); outline-offset:3px; border-radius:6px; }
+.tvWhoRow { display:grid; grid-template-columns:18px minmax(0,1fr) auto; gap:2px 8px; align-items:baseline; padding:6px 0; border-top:1px solid var(--line); }
+.tvWhoRow > .hint { grid-column:2; margin:0; }
+.tvWhoRow .tvWhoSt { grid-column:3; grid-row:1; font-size:12px; color:var(--muted); }
+.tvWhoRow.in > span:first-child, .tvWhoRow.in .tvWhoSt { color:var(--good); font-weight:600; }
