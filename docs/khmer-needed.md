@@ -8960,7 +8960,20 @@ Short headings and lines; the Hospitality team sees names, dates and the kind of
 - No staff are away in the next two months. → គ្មានបុគ្គលិកណាចាកចេញក្នុងរយៈពេលពីរខែខាងមុខទេ។
 - Back {date} → ត្រឡប់មកវិញ {date}
 
-## 204. Talk it through, written down by AI (teams/21-voice.js, Dec 2026)
+## 202. Which DTS: the applicant's pick, the portal's school tabs, and setup for someone added from their application (Dec 2026)
+
+The picker heads the DTS application form; "No school yet" is a short tab; the long line welcomes someone whose application made them staff.
+
+- Which DTS are you applying for? → តើអ្នកដាក់ពាក្យសម្រាប់ DTS មួយណា?
+- Pick the school you want to join — this puts you with its students. → ជ្រើសរើសសាលាដែលអ្នកចង់ចូលរួម — វានឹងដាក់អ្នកជាមួយសិស្សរបស់សាលានោះ។
+- Choose my school → ជ្រើសរើសសាលារបស់ខ្ញុំ
+- No school yet → មិនទាន់មានសាលានៅឡើយ
+- This school in the YWAM GP app → សាលានេះនៅក្នុងកម្មវិធី YWAM GP
+- One link for its students: accepted students open it, tap their name and sign in with Google. → តំណមួយសម្រាប់សិស្សរបស់សាលា៖ សិស្សដែលបានទទួលយកបើកវា ចុចលើឈ្មោះរបស់ពួកគេ ហើយចូលដោយប្រើ Google។
+- Show its app link → បង្ហាញតំណកម្មវិធីរបស់វា
+- Your application is done and you’re on staff! We’ve filled in what your application already told us — check each answer, change anything, and add the rest. About a minute. → ពាក្យសុំរបស់អ្នកបានបញ្ចប់ ហើយអ្នកជាបុគ្គលិកហើយ! យើងបានបំពេញអ្វីដែលពាក្យសុំរបស់អ្នកបានប្រាប់រួចហើយ — សូមពិនិត្យចម្លើយនីមួយៗ កែប្រែអ្វីក៏បាន ហើយបន្ថែមអ្វីដែលនៅសល់។ ប្រហែលមួយនាទី។
+
+## 205. Talk it through, written down by AI (teams/21-voice.js, Dec 2026)
 GP Tasks' microphone records what is said; Gemini writes it down and tidies it (ums, repeats and corrections out) before Claude makes the tasks.
 
 | English | Draft Khmer | Note |

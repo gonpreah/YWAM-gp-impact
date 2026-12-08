@@ -174,6 +174,7 @@ const BROWSER = [
   'test-health-export.mjs',  // Base health → Export as slides: the deck, its figures against the page, PNG, close
   'test-health-quarters.mjs', // Base health → Quarter by quarter: columns per quarter with ▲/▼, per-question minis, Siem Reap parity, the deck's By-quarter slides
   'test-portal-page.mjs',   // portal.html: front door + deep link, sign-up, the dashboard timeline, language toggle, desktop layout, the staff view and its gate
+  'test-portal-school.mjs',   // which DTS: the applicant's pick, the DTS tab by year and school; added to the GP app → the setup steps from the application
   'test-portal-import-ui.mjs', // portal ☰ → Import applications: a Google Form CSV matched to the DTS form, bilingual answers to options, phones' lost 0, preview, import, the record's notes
   'test-admin-portal-access.mjs', // Admin → Portal access: the card, campus chips, the two ticks call adminUpdateStaff
   'test-ministry-load-error.mjs', // My Ministry / Teams Database when the on-demand load crashes: the error card with the server's words and Try again, one request not a storm
