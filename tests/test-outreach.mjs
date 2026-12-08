@@ -234,5 +234,40 @@ ok('Outreach Teams changes it (a time moved, one taken off, one added; nameless,
 vs = mem.candidates[0].portal.outreach.visits;
 ok('… and every published schedule follows at once', vs.some(v => v.base && v.ministry === 'Lunch' && v.from === '12:00') && !vs.some(v => v.ministry === 'Monday night worship'));
 
+console.log('\n=== something of our own: orientation, a base tour… (Dec 2026) ===');
+r = await call('outreachSaveSched', ['sok', '1234', 'siemreap', trip.id, { items: [
+  { min: '', title: '  Orientation  ', note: 'Welcome, the base rules and staying safe.', place: 'Meeting room', date: FROM, from: '09:00', to: '10:00' },
+  { min: '', title: 'Base tour', date: FROM, from: '10:00', to: '11:00', freq: 'daily', until: day(11) },
+  { min: '', title: '', date: FROM, from: '13:00', to: '14:00' },                            // no title — dropped
+  { min: 'Not a key', title: 'Sneaky', date: FROM, from: '13:00', to: '14:00' },              // a bad ministry is never taken as our own
+  { min: 'Youth Education|Sports', date: FROM, from: '15:00', to: '17:00' }
+], note: '' }, 'publish']);
+const ownItems = r.ok ? r.scheds[trip.id] : null;
+const kept = (r.ok && (await call('outreachBoard', ['sok', '1234', 'siemreap'])).scheds[trip.id].items) || [];
+ok('Outreach Teams adds things of its own: a title (trimmed), a place, a description — no title, or a bad ministry, is dropped', kept.length === 3 && kept[0].min === '' && kept[0].title === 'Orientation' && kept[0].place === 'Meeting room' && kept[0].note === 'Welcome, the base rules and staying safe.', JSON.stringify(kept).slice(0, 300));
+let po2 = mem.candidates[0].portal.outreach.visits.filter(v => !v.base);
+ok('the team’s schedule shows them by their title, place and description', po2.some(v => v.ministry === 'Orientation' && v.location === 'Meeting room' && v.note === 'Welcome, the base rules and staying safe.' && v.custom && v.dept === '' && v.key === ''));
+ok('… a repeating one on each of its days', po2.filter(v => v.ministry === 'Base tour').length === 2);
+b = await call('getMyBoot', ['vanna', '1234']);
+ok('… and nobody’s Calendar but Outreach Teams’ has them', !b.outreach.visits.some(v => v.custom) && b.outreach.visits.some(v => v.ministry === 'Sports'));
+b = await call('getMyBoot', ['sok', '1234']);
+ok('… Outreach Teams’ Calendar does', b.outreach.visits.some(v => v.ministry === 'Orientation'));
+
+console.log('\n=== a ministry’s schools: LTN’s three (Dec 2026) ===');
+const ltn = L0.find(x => x.name === 'LTN').key;
+r = await call('outreachSaveMin', ['sok', '1234', 'siemreap', ltn, { location: 'Siem Reap', subs: [
+  { name: 'LTN School 1', location: 'Village A', slots: [{ days: [1, 3], from: '08:00', to: '11:00', cap: 10 }] },
+  { name: 'LTN School 2', location: 'Village B', slots: [{ days: [2, 4], from: '14:00', to: '16:00' }, { days: [5], from: '16:00', to: '15:00' }] },
+  { name: '  ', slots: [] }
+] }]);
+const subs = r.ok ? r.mins[ltn].subs : [];
+ok('LTN keeps its schools, each with its place and times (a nameless one, and a backwards time, dropped)', subs.length === 2 && subs[0].name === 'LTN School 1' && subs[0].location === 'Village A' && subs[0].slots[0].cap === 10 && subs[1].slots.length === 1 && subs.every(x => /^ob/.test(x.id)), JSON.stringify(subs));
+const mon = (() => { let d = FROM; while (wd(d) !== 1) d = new Date(Date.parse(d + 'T00:00:00Z') + 864e5).toISOString().slice(0, 10); return d; })();
+r = await call('outreachSaveSched', ['sok', '1234', 'siemreap', trip.id, { items: [{ min: ltn, sub: subs[0].id, date: mon, from: '08:30', to: '10:30' }], note: '' }, 'publish']);
+po2 = mem.candidates[0].portal.outreach.visits.filter(v => !v.base);
+ok('a visit booked at one of them names the school and is at its place', r.ok && po2.length === 1 && po2[0].ministry === 'LTN · LTN School 1' && po2[0].location === 'Village A', JSON.stringify(po2));
+r = await call('outreachSaveMin', ['sok', '1234', 'siemreap', 'Youth Education|Sports', { ...SPORTS_REC }]);
+ok('a ministry saved without schools has none', r.ok && Array.isArray(r.mins['Youth Education|Sports'].subs) && r.mins['Youth Education|Sports'].subs.length === 0);
+
 console.log('\n' + pass + ' passed, ' + fail + ' failed');
 process.exit(fail ? 1 : 0);
