@@ -8973,7 +8973,31 @@ The picker heads the DTS application form; "No school yet" is a short tab; the l
 - Show its app link → បង្ហាញតំណកម្មវិធីរបស់វា
 - Your application is done and you’re on staff! We’ve filled in what your application already told us — check each answer, change anything, and add the rest. About a minute. → ពាក្យសុំរបស់អ្នកបានបញ្ចប់ ហើយអ្នកជាបុគ្គលិកហើយ! យើងបានបំពេញអ្វីដែលពាក្យសុំរបស់អ្នកបានប្រាប់រួចហើយ — សូមពិនិត្យចម្លើយនីមួយៗ កែប្រែអ្វីក៏បាន ហើយបន្ថែមអ្វីដែលនៅសល់។ ប្រហែលមួយនាទី។
 
-## 203. Jobs & your plan: Copy for my AI (teams/39-jobs.js, Dec 2026)
+## 203. Outreach: something of our own on a team's schedule, and a ministry's schools (teams/36-outreach.js, Dec 2026)
+
+The five ready-made titles are saved in English for the teams; the Khmer is only what staff read on the chip.
+
+- Start from one, then change the words as you like: → ចាប់ផ្តើមពីមួយ រួចកែពាក្យតាមចិត្ត៖
+- e.g. Orientation → ឧ. ការណែនាំ
+- Where (optional) → នៅឯណា (មិនចាំបាច់)
+- e.g. The meeting room → ឧ. បន្ទប់ប្រជុំ
+- Description → ការពិពណ៌នា
+- What it is, and anything to bring → វាជាអ្វី និងអ្វីដែលត្រូវយកមក
+- Give it a title. → សូមដាក់ចំណងជើង។
+- Orientation → ការណែនាំ
+- Base tour → ដើរមើលមូលដ្ឋាន
+- Hospitality & kitchen orientation → ការណែនាំអំពីការស្នាក់នៅ និងផ្ទះបាយ
+- Mission & vision → បេសកកម្ម និងចក្ខុវិស័យ
+- Pay housing → បង់ថ្លៃស្នាក់នៅ
+- Its schools or places → សាលា ឬទីកន្លែងរបស់វា
+- Like LTN’s schools: each with where it is and the days and times it runs. A visit can then be booked at one of them. → ដូចជាសាលារបស់ LTN៖ នីមួយៗមានទីតាំង និងថ្ងៃ ម៉ោងដែលវាដំណើរការ។ បន្ទាប់មកអាចកក់ការទៅលេងនៅកន្លែងមួយក្នុងចំណោមនោះ។
+- Name, e.g. LTN School 1 → ឈ្មោះ ឧ. សាលា LTN ទី១
+- Add a day and time it runs → បន្ថែមថ្ងៃ និងម៉ោងដែលវាដំណើរការ
+- Add a school or place → បន្ថែមសាលា ឬទីកន្លែង
+- Each school or place needs a name. → សាលា ឬទីកន្លែងនីមួយៗត្រូវការឈ្មោះ។
+- No times set → មិនទាន់កំណត់ម៉ោង
+
+## 204. Jobs & your plan: Copy for my AI (teams/39-jobs.js, Dec 2026)
 
 A card on My plan and on Job descriptions. The text copied for the AI is English (it asks the AI to answer in Khmer when the app is in Khmer). The last line is a privacy promise — worth checking first.
 
@@ -8983,7 +9007,7 @@ A card on My plan and on Job descriptions. The text copied for the AI is English
 - Open {name} → បើក {name}
 - This copies only your own results — paste it only where you are comfortable. The AI is a guide for your thinking; leadership decides placements. → វាចម្លងតែលទ្ធផលរបស់អ្នកផ្ទាល់ប៉ុណ្ណោះ — បិទភ្ជាប់វាតែនៅកន្លែងដែលអ្នកស្រួលចិត្ត។ AI គ្រាន់តែជួយណែនាំការគិតរបស់អ្នក ក្រុមដឹកនាំជាអ្នកសម្រេចការចាត់តាំង។
 
-## 204. The year's plan: time off, a school or away from the base, any quarter (teams/39-jobs.js, Dec 2026)
+## 205. The year's plan: time off, a school or away from the base, any quarter (teams/39-jobs.js, Dec 2026)
 
 Buttons above each quarter's choices, and the first group in the lists.
 

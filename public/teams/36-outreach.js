@@ -83,17 +83,38 @@ function orEntry_(key){ return ((S.or.data && S.or.data.list)||[]).filter(functi
 function orMinIcon_(key){ var p=String(key).split('|'); return p[0]==='c' ? '🤝' : (MIN_EMOJI[p[1]] || '🤝'); }
 function orMinLabel_(key){ var e=orEntry_(key), p=String(key).split('|'); return e ? t(e.name) : (p[0]==='c' ? t('A ministry') : t(p[1]||key)); }
 function orMinName_(key){ return orMinIcon_(key)+' '+orMinLabel_(key); }
+/* a visit's name: its ministry's, or the title of something of our own (✨) */
+function orItemName_(it){ if(!(it && it.min)) return '✨ '+String((it && it.title)||t('Something else')); var sb=orSubOf_(it.min, it.sub); return orMinName_(it.min)+(sb ? ' · '+sb.name : ''); }
+/* a ministry's schools or places (LTN's three schools…), each with its own weekly times */
+function orSubs_(key){ var m=(S.or.data && S.or.data.mins||{})[key]; return (m && m.subs)||[]; }
+function orSubOf_(key, sub){ return sub ? orSubs_(key).filter(function(x){ return x.id===sub; })[0] || null : null; }
+/* Something of our own (Dec 2026, Andrew): ready-made ones to start from — saved in English (teams read it), changed as wanted —
+   then the titles used before on this campus's schedules */
+var OR_PRESETS=[
+  { title:'Orientation', note:'Welcome to the base: how the week works, the base rules and staying safe.' },
+  { title:'Base tour', note:'A walk round the base: where to eat, sleep, pray and find help.' },
+  { title:'Hospitality & kitchen orientation', note:'How rooms, meals, morning chores and the kitchen work, and where things are.' },
+  { title:'Mission & vision', note:'Who YWAM GP is, what we do and why.' },
+  { title:'Pay housing', note:'Pay for housing and food at the office.' }];
+function orPresetsUsed_(){
+  var seen={}, out=[]; OR_PRESETS.forEach(function(p){ seen[p.title.toLowerCase()]=1; });
+  var sc=(S.or.data && S.or.data.scheds)||{};
+  Object.keys(sc).forEach(function(k){ (sc[k].items||[]).forEach(function(it){ var ti=String(it.title||'').trim(), lk=ti.toLowerCase();
+    if(it.min || !ti || seen[lk]) return; seen[lk]=1; out.push({ title:ti, note:it.note||'', place:it.place||'' }); }); });
+  return out.slice(0, 8);
+}
 function orTrip_(id){ return ((S.or.data && S.or.data.trips)||[]).filter(function(x){ return x.id===id; })[0] || null; }
 function orSched_(id){ return (S.or.data.scheds||{})[id] || null; }
 function orSlotDays_(sl){ return sl.days.map(function(d){ return t(OR_DOW[d]); }).join(', '); }
 function orSlotTxt_(sl){ return orSlotDays_(sl)+' · '+orTimes_(sl.from, sl.to)+(sl.cap ? ' · '+gpT('up to {n}',{n:sl.cap}) : ''); }
 /* how many people other visits have booked with a ministry on a day, at a time (drafts count too — a draft holds the time) */
-function orBooked_(key, date, from, to, skipId){
+function orBooked_(key, date, from, to, skipId, sub){
   var n=0, S2=S.or.data.scheds||{};
   Object.keys(S2).forEach(function(tid){
     var tr=orTrip_(tid); if(tr && tr.status==='cancelled') return;
     (S2[tid].items||[]).forEach(function(it){
       if(it.min!==key || it.id===skipId || !(it.from<to && from<it.to)) return;
+      if(sub!==undefined && (it.sub||'')!==(sub||'')) return;   // a school's places are its own
       if(orOccur_(it, date, date).length) n+=Number(it.people) || (tr && Number(tr.size)) || 1;
     });
   });
@@ -101,8 +122,9 @@ function orBooked_(key, date, from, to, skipId){
 }
 /* Is a ministry free on a day, at a time, for `need` people? state: free | open (no regular times set — any time) | full |
    closed | notday | nottime, with what to say */
-function orAvail_(key, date, from, to, need, skipId){
-  var m=(S.or.data.mins||{})[key];
+function orAvail_(key, date, from, to, need, skipId, sub){
+  var m=(S.or.data.mins||{})[key], sb=orSubOf_(key, sub);
+  if(sb) m=Object.assign({}, m, { slots:sb.slots||[] });
   if(!m || !(m.slots||[]).length){
     var shut0=m && (m.closed||[]).filter(function(c){ return date>=c.from && date<=c.to; })[0];
     return shut0 ? { state:'closed', note:shut0.note||t('Closed that day') } : { state:'open', note:t('No regular times set') };
@@ -116,7 +138,7 @@ function orAvail_(key, date, from, to, need, skipId){
   if(!fit.length) return { state:'nottime', slots:day, note:gpT('Hosts teams {times}',{times:day.map(function(sl){ return orTimes_(sl.from, sl.to); }).join(', ')}) };
   var sl=fit[0];
   if(!sl.cap) return { state:'free', note:orTimes_(sl.from, sl.to) };
-  var left=sl.cap-orBooked_(key, date, from, to, skipId);
+  var left=sl.cap-orBooked_(key, date, from, to, skipId, sb ? sub : undefined);
   if(left<need) return { state:'full', note:left>0 ? gpT('Only {n} places left',{n:left}) : t('Full') };
   return { state:'free', note:gpT('{n} of {cap} places left',{n:left, cap:sl.cap}) };
 }
@@ -206,9 +228,9 @@ function orAgendaHtml_(tr, items, can){
       (can ? '<button type="button" class="orDayAdd" data-oradd="'+d+'" aria-label="'+esc(gpT('Add a visit on {day}',{day:orDay_(d)}))+'">＋</button>' : '')+'</div>';
     if(rh.length) h+='<div class="orRhyLine" data-orrhyday="'+d+'">'+rh.map(function(r){ return '<span>'+esc((r.icon||'')+' '+orTime_(r.from)+' '+t(r.name))+'</span>'; }).join('')+'</div>';
     if(!vis.length) h+='<div class="orFree">'+esc(t('Nothing planned'))+'</div>';
-    vis.forEach(function(it){ var m=(S.or.data.mins||{})[it.min]||{};
-      h+='<button type="button" class="orVisit" data-orvisit="'+esc(it.id)+'|'+d+'"'+(can?'':' disabled')+'><span class="orVisitTime">'+esc(orTimes_(it.from, it.to))+'</span>'+
-        '<span class="orVisitBody"><b>'+esc(orMinName_(it.min))+'</b>'+(it.freq!=='none' ? ' <span class="orRep" title="'+esc(t('Repeats'))+'">🔁</span>' : '')+
+    vis.forEach(function(it){ var sb=orSubOf_(it.min, it.sub), m=it.min ? (sb && sb.location ? { location:sb.location } : (S.or.data.mins||{})[it.min]||{}) : { location:it.place||'' };
+      h+='<button type="button" class="orVisit'+(it.min?'':' own')+'" data-orvisit="'+esc(it.id)+'|'+d+'"'+(can?'':' disabled')+'><span class="orVisitTime">'+esc(orTimes_(it.from, it.to))+'</span>'+
+        '<span class="orVisitBody"><b>'+esc(orItemName_(it))+'</b>'+(it.freq!=='none' ? ' <span class="orRep" title="'+esc(t('Repeats'))+'">🔁</span>' : '')+
         '<span class="rowSub">'+[m.location ? '📍 '+esc(m.location) : '', it.people ? '👥 '+esc(gpT('{n} people',{n:it.people})) : '', it.note ? esc(it.note) : ''].filter(Boolean).join(' · ')+'</span></span></button>';
     });
     h+='</div>';
@@ -216,7 +238,7 @@ function orAgendaHtml_(tr, items, can){
   }
   var out=items.filter(function(it){ return !inStay[it.id]; });
   if(out.length) h+='<div class="orDay" id="orOutside"><div class="orDayHead"><b>'+esc(t('Outside the team’s dates'))+'</b></div>'+out.map(function(it){
-    return '<button type="button" class="orVisit" data-orvisit="'+esc(it.id)+'|'+it.date+'"'+(can?'':' disabled')+'><span class="orVisitTime">'+esc(orDay_(it.date))+'</span><span class="orVisitBody"><b>'+esc(orMinName_(it.min))+'</b></span></button>'; }).join('')+'</div>';
+    return '<button type="button" class="orVisit" data-orvisit="'+esc(it.id)+'|'+it.date+'"'+(can?'':' disabled')+'><span class="orVisitTime">'+esc(orDay_(it.date))+'</span><span class="orVisitBody"><b>'+esc(orItemName_(it))+'</b></span></button>'; }).join('')+'</div>';
   return h+'</div>';
 }
 /* ---- the week, like Google Calendar (Dec 2026, Andrew: "make making the schedule like google calendar") ----
@@ -266,9 +288,9 @@ function orWeekHtml_(tr, items, can){
     });
     list.forEach(function(it, i){
       var top=(orMin_(it.from)-h0)/60*OR_HOUR_PX, ht=Math.max(22, (orMin_(it.to)-orMin_(it.from))/60*OR_HOUR_PX-2);
-      h+='<button type="button" class="orBlock'+(it.freq!=='none'?' rep':'')+'" data-orvisit="'+esc(it.id)+'|'+d+'"'+(can && it.freq==='none' ? ' data-ordrag="'+esc(it.id)+'"' : '')+(can?'':' disabled')+
+      h+='<button type="button" class="orBlock'+(it.freq!=='none'?' rep':'')+(it.min?'':' own')+'" data-orvisit="'+esc(it.id)+'|'+d+'"'+(can && it.freq==='none' ? ' data-ordrag="'+esc(it.id)+'"' : '')+(can?'':' disabled')+
         ' style="top:'+top+'px;height:'+ht+'px;left:calc('+(at[i]*100/nL)+'% + 1px);width:calc('+(100/nL)+'% - 2px)">'+
-        '<b>'+esc(orMinName_(it.min))+'</b><span>'+esc(orTime_(it.from))+(it.freq!=='none'?' 🔁':'')+'</span></button>';
+        '<b>'+esc(orItemName_(it))+'</b><span>'+esc(orTime_(it.from))+(it.freq!=='none'?' 🔁':'')+'</span></button>';
     });
     h+='</div>';
   });
@@ -324,23 +346,38 @@ function orBindWeek_(tr){
   });
 }
 /* ---- the visit form: when, how it repeats, and which ministry (free ones first) ---- */
-function orFormNew_(tr, date){ return { id:'', min:'', date:date||tr.from, from:'09:00', to:'11:00', freq:'none', days:[orWd_(date||tr.from)], until:tr.to, skip:[], people:'', note:'', occ:'', q:'' }; }
+function orFormNew_(tr, date){ return { id:'', kind:'min', min:'', sub:'', title:'', place:'', date:date||tr.from, from:'09:00', to:'11:00', freq:'none', days:[orWd_(date||tr.from)], until:tr.to, skip:[], people:'', note:'', occ:'', q:'' }; }
+/* the visit form's first choice: a ministry, or something of our own */
+function orKindHtml_(f){
+  return '<div class="seg orKind" id="orKind" role="group"><button type="button" data-orfkind="min" class="'+(f.kind==='own'?'':'on')+'">🏛 '+esc(t('A ministry'))+'</button>'+
+    '<button type="button" data-orfkind="own" class="'+(f.kind==='own'?'on':'')+'">✨ '+esc(t('Something else'))+'</button></div>';
+}
+function orOwnHtml_(f){
+  var used=orPresetsUsed_(), chip=function(p, i, k){ var on=String(f.title||'').toLowerCase()===p.title.toLowerCase();
+    return '<button type="button" class="chip'+(on?' on':'')+'" data-orpreset="'+k+'|'+i+'">'+esc(k==='b' ? t(p.title) : p.title)+'</button>'; };
+  return '<div class="orOwn" id="orOwn"><div class="hint" style="margin:0 0 6px">'+esc(t('Start from one, then change the words as you like:'))+'</div>'+
+    '<div class="chips orPresets">'+OR_PRESETS.map(function(p, i){ return chip(p, i, 'b'); }).join('')+used.map(function(p, i){ return chip(p, i, 'u'); }).join('')+'</div>'+
+    '<label class="f" for="orfTitle">'+esc(t('Title'))+'</label><input type="text" id="orfTitle" maxlength="80" value="'+esc(f.title||'')+'" placeholder="'+esc(t('e.g. Orientation'))+'">'+
+    '<label class="f" for="orfPlace">'+esc(t('Where (optional)'))+'</label><input type="text" id="orfPlace" maxlength="120" value="'+esc(f.place||'')+'" placeholder="'+esc(t('e.g. The meeting room'))+'"></div>';
+}
 function orNeed_(f, tr){ return Number(f.people) || Number(tr.size) || 1; }
 function orPickHtml_(f, tr){
   var need=orNeed_(f, tr), q=String(f.q||'').trim().toLowerCase();
-  var rows=orMinList_().map(function(x){ var a=orAvail_(x.key, f.date, f.from, f.to, need, f.id); return { x:x, a:a }; })
-    .filter(function(r){ return !q || (orMinName_(r.x.key)+' '+r.x.name+' '+orGroupName_(r.x.group)).toLowerCase().indexOf(q)>-1 || r.x.key===f.min; })
+  var rows=[]; orMinList_().forEach(function(x){ var subs=orSubs_(x.key);
+    if(!subs.length){ rows.push({ x:x, sub:'', a:orAvail_(x.key, f.date, f.from, f.to, need, f.id) }); return; }
+    subs.forEach(function(sb){ rows.push({ x:x, sub:sb.id, sbName:sb.name, a:orAvail_(x.key, f.date, f.from, f.to, need, f.id, sb.id) }); }); });
+  rows=rows.filter(function(r){ return !q || (orMinName_(r.x.key)+' '+r.x.name+' '+(r.sbName||'')+' '+orGroupName_(r.x.group)).toLowerCase().indexOf(q)>-1 || r.x.key===f.min; })
     .sort(function(a,b){ return (OR_ST_ORDER[a.a.state]-OR_ST_ORDER[b.a.state]) || 0; });
-  if(f.min && !rows.some(function(r){ return r.x.key===f.min; }) && orEntry_(f.min)) rows.unshift({ x:{ key:f.min, name:orEntry_(f.min).name, group:orEntry_(f.min).group }, a:orAvail_(f.min, f.date, f.from, f.to, need, f.id) });
+  if(f.min && !rows.some(function(r){ return r.x.key===f.min; }) && orEntry_(f.min)) rows.unshift({ x:{ key:f.min, name:orEntry_(f.min).name, group:orEntry_(f.min).group }, sub:f.sub||'', a:orAvail_(f.min, f.date, f.from, f.to, need, f.id, f.sub||undefined) });
   var free=rows.filter(function(r){ return r.a.state==='free'; }).length;
   var h='<div class="orPick" id="orPick"><div class="orPickHead">'+esc(gpT('Free at that time: {n}',{n:free}))+'</div>';
   rows.forEach(function(r){
-    var on=r.x.key===f.min, off=r.a.state==='full' || r.a.state==='closed' || r.a.state==='notday';
+    var on=r.x.key===f.min && (r.sub||'')===(f.sub||''), off=r.a.state==='full' || r.a.state==='closed' || r.a.state==='notday';
     var also=f.from && f.to ? orOthers_(r.x.key, f.date, f.from, f.to, S.or.trip) : [];
-    h+='<div class="orPickRow '+r.a.state+(on?' on':'')+'"><button type="button" class="orPickBtn" data-orfmin="'+esc(r.x.key)+'"'+(off && !on ? ' disabled' : '')+' aria-pressed="'+on+'">'+
-      '<span class="orPickIc" aria-hidden="true">'+(on ? '✓' : OR_ST_ICON[r.a.state])+'</span><span><b>'+esc(orMinName_(r.x.key))+'</b><span class="rowSub">'+esc(orGroupName_(r.x.group))+' · '+esc(r.a.note||'')+'</span>'+
+    h+='<div class="orPickRow '+r.a.state+(on?' on':'')+(r.sub?' sub':'')+'"><button type="button" class="orPickBtn" data-orfmin="'+esc(r.x.key)+'" data-orfsub="'+esc(r.sub||'')+'"'+(off && !on ? ' disabled' : '')+' aria-pressed="'+on+'">'+
+      '<span class="orPickIc" aria-hidden="true">'+(on ? '✓' : OR_ST_ICON[r.a.state])+'</span><span><b>'+esc(orMinName_(r.x.key))+(r.sbName ? ' · 🏫 '+esc(r.sbName) : '')+'</b><span class="rowSub">'+esc(orGroupName_(r.x.group))+' · '+esc(r.a.note||'')+'</span>'+
       (also.length ? '<span class="rowSub orAlso" data-oralso="'+esc(r.x.key)+'">👥 '+esc(t('Also there:'))+' '+esc(also.map(function(o){ return o.name+' '+orTimes_(o.from, o.to); }).join(' · '))+'</span>' : '')+'</span></button>'+
-      (r.a.state==='nottime' ? '<span class="orSlotChips">'+(r.a.slots||[]).map(function(sl){ return '<button type="button" class="chip orSlotChip" data-orfslot="'+esc(r.x.key+'|'+sl.from+'|'+sl.to)+'">'+esc(orTimes_(sl.from, sl.to))+'</button>'; }).join('')+'</span>' : '')+'</div>';
+      (r.a.state==='nottime' ? '<span class="orSlotChips">'+(r.a.slots||[]).map(function(sl){ return '<button type="button" class="chip orSlotChip" data-orfslot="'+esc(r.x.key+'|'+sl.from+'|'+sl.to+(r.sub?'|'+r.sub:''))+'">'+esc(orTimes_(sl.from, sl.to))+'</button>'; }).join('')+'</span>' : '')+'</div>';
   });
   if(!rows.length) h+='<p class="sub">'+esc(t('No ministry by that name.'))+'</p>';
   return h+'</div>';
@@ -349,7 +386,7 @@ function orPickHtml_(f, tr){
 function orConflictsHtml_(f, tr){
   if(!f.min || f.freq==='none') return '<div id="orConf"></div>';
   var it={ date:f.date, freq:f.freq, days:f.days, until:f.until||tr.to, skip:[] }, need=orNeed_(f, tr), bad=[], days=orOccur_(it, tr.from, tr.to);
-  days.forEach(function(d){ if(f.skip.indexOf(d)>-1) return; var a=orAvail_(f.min, d, f.from, f.to, need, f.id); if(a.state==='full' || a.state==='closed' || a.state==='notday' || a.state==='nottime') bad.push({ d:d, a:a }); });
+  days.forEach(function(d){ if(f.skip.indexOf(d)>-1) return; var a=orAvail_(f.min, d, f.from, f.to, need, f.id, f.sub||undefined); if(a.state==='full' || a.state==='closed' || a.state==='notday' || a.state==='nottime') bad.push({ d:d, a:a }); });
   var h='<div id="orConf" class="orConf"><div class="hint">🔁 '+esc(gpT('{n} days',{n:days.filter(function(d){ return f.skip.indexOf(d)<0; }).length}))+': '+
     esc(days.filter(function(d){ return f.skip.indexOf(d)<0; }).map(function(d){ return orDay_(d); }).join(', '))+'</div>';
   if(bad.length) h+='<div class="orBad">⚠️ '+bad.map(function(b){ return esc(orDay_(b.d)+' — '+(b.a.state==='full' ? t('full') : b.a.state==='closed' ? t('closed') : b.a.state==='notday' ? t('not that day') : t('not at that time'))); }).join(' · ')+
@@ -367,11 +404,14 @@ function orFormHtml_(tr){
   if(f.freq==='weekly') h+='<div class="chips orDays">'+[1,2,3,4,5,6,0].map(function(d){ return '<button type="button" class="chip'+(f.days.indexOf(d)>-1?' on':'')+'" data-orfday="'+d+'">'+esc(t(OR_DOW[d]))+'</button>'; }).join('')+'</div>';
   if(f.freq!=='none') h+='<label class="f">'+esc(t('Until'))+'<input type="date" id="orfUntil" value="'+esc(f.until||tr.to)+'" min="'+esc(f.date)+'" max="'+esc(tr.to)+'"></label>';
   h+=orRhyWarnHtml_(f, tr);
-  h+='<label class="f" for="orfFind">'+esc(t('Which ministry'))+'</label><input type="search" id="orfFind" placeholder="'+esc(t('Search a ministry'))+'" value="'+esc(f.q||'')+'" autocomplete="off">'+orPickHtml_(f, tr)+orConflictsHtml_(f, tr);
+  var own=f.kind==='own';
+  h+=orKindHtml_(f);
+  if(own) h+=orOwnHtml_(f);
+  else h+='<label class="f" for="orfFind">'+esc(t('Which ministry'))+'</label><input type="search" id="orfFind" placeholder="'+esc(t('Search a ministry'))+'" value="'+esc(f.q||'')+'" autocomplete="off">'+orPickHtml_(f, tr)+orConflictsHtml_(f, tr);
   h+='<div class="orTwo"><label class="f">'+esc(t('How many going'))+'<input type="number" inputmode="numeric" min="1" id="orfPeople" value="'+esc(String(f.people||''))+'" placeholder="'+esc(String(tr.size||''))+'"></label></div>'+
-    '<label class="f" for="orfNote">'+esc(t('Note'))+'</label><textarea id="orfNote" rows="2" maxlength="300" placeholder="'+esc(t('What to bring, who meets them…'))+'">'+esc(f.note||'')+'</textarea>';
+    '<label class="f" for="orfNote">'+esc(own ? t('Description') : t('Note'))+'</label><textarea id="orfNote" rows="'+(own?3:2)+'" maxlength="'+(own?600:300)+'" placeholder="'+esc(own ? t('What it is, and anything to bring') : t('What to bring, who meets them…'))+'">'+esc(f.note||'')+'</textarea>';
   if(!isNew && f.freq!=='none') h+='<p class="hint">'+esc(t('Changes apply to every day of this visit. To change one day, leave it out and add it on its own.'))+'</p>';
-  h+='<div class="orBtns"><button class="btn" id="orfSave">'+esc(isNew ? t('Add this visit') : t('Save'))+'</button><button class="btn ghost" id="orfCancel">'+esc(t('Cancel'))+'</button></div>';
+  h+='<div class="orBtns"><button class="btn" id="orfSave">'+esc(isNew ? (own ? t('Add it') : t('Add this visit')) : t('Save'))+'</button><button class="btn ghost" id="orfCancel">'+esc(t('Cancel'))+'</button></div>';
   if(!isNew) h+='<div class="orBtns">'+(f.freq!=='none' && f.occ ? '<button class="linkbtn" id="orfDelDay">'+esc(gpT('Take out {day} only',{day:orDay_(f.occ)}))+'</button>' : '')+
     '<button class="linkbtn teamDelete" id="orfDel">'+esc(f.freq!=='none' ? t('Remove every day of this visit') : t('Remove this visit'))+'</button></div>';
   return h+'</div>';
@@ -406,12 +446,12 @@ function orFollowTeamsDb_(d){
 function orItemsWithout_(id){ var sc=orSched_(S.or.trip); return ((sc && sc.items)||[]).filter(function(x){ return x.id!==id; }); }
 function orBindPick_(){
   var f=S.or.form; if(!f) return;
-  document.querySelectorAll('[data-orfmin]').forEach(function(b){ b.onclick=function(){ gpTap(); f.min=b.getAttribute('data-orfmin'); orPickRefresh_(); }; });
-  document.querySelectorAll('[data-orfslot]').forEach(function(b){ b.onclick=function(){ gpTap(); var p=b.getAttribute('data-orfslot').split('|'); f.min=p[0]+'|'+p[1]; f.from=p[2]; f.to=p[3];
+  document.querySelectorAll('[data-orfmin]').forEach(function(b){ b.onclick=function(){ gpTap(); f.min=b.getAttribute('data-orfmin'); f.sub=b.getAttribute('data-orfsub')||''; orPickRefresh_(); }; });
+  document.querySelectorAll('[data-orfslot]').forEach(function(b){ b.onclick=function(){ gpTap(); var p=b.getAttribute('data-orfslot').split('|'); f.min=p[0]+'|'+p[1]; f.from=p[2]; f.to=p[3]; f.sub=p[4]||'';
     var a=document.getElementById('orfFrom'), z=document.getElementById('orfTo'); if(a) a.value=f.from; if(z) z.value=f.to; orPickRefresh_(); }; });
   var sk=document.getElementById('orSkipBad');
   if(sk) sk.onclick=function(){ var tr=orTrip_(S.or.trip), need=orNeed_(f, tr);
-    orOccur_({ date:f.date, freq:f.freq, days:f.days, until:f.until||tr.to, skip:[] }, tr.from, tr.to).forEach(function(d){ var a=orAvail_(f.min, d, f.from, f.to, need, f.id); if(a.state!=='free' && a.state!=='open' && f.skip.indexOf(d)<0) f.skip.push(d); });
+    orOccur_({ date:f.date, freq:f.freq, days:f.days, until:f.until||tr.to, skip:[] }, tr.from, tr.to).forEach(function(d){ var a=orAvail_(f.min, d, f.from, f.to, need, f.id, f.sub||undefined); if(a.state!=='free' && a.state!=='open' && f.skip.indexOf(d)<0) f.skip.push(d); });
     f.skip.sort(); orPickRefresh_(); };
   document.querySelectorAll('[data-orunskip]').forEach(function(b){ b.onclick=function(){ var d=b.getAttribute('data-orunskip'); f.skip=f.skip.filter(function(x){ return x!==d; }); orPickRefresh_(); }; });
 }
@@ -432,7 +472,7 @@ function bindOutreach_(){
   document.querySelectorAll('[data-oradd]').forEach(function(b){ b.onclick=function(){ gpTap(); S.or.form=orFormNew_(tr, b.getAttribute('data-oradd')); render(); orToForm_(); }; });
   document.querySelectorAll('[data-orvisit]').forEach(function(b){ b.onclick=function(){
     var p=b.getAttribute('data-orvisit').split('|'), it=((orSched_(tr.id)||{}).items||[]).filter(function(x){ return x.id===p[0]; })[0]; if(!it) return; gpTap();
-    S.or.form=Object.assign({ q:'', occ:p[1] }, JSON.parse(JSON.stringify(it))); if(!S.or.form.people) S.or.form.people=''; if(!S.or.form.days.length) S.or.form.days=[orWd_(it.date)]; if(!S.or.form.until) S.or.form.until=tr.to;
+    S.or.form=Object.assign({ q:'', occ:p[1], kind:it.min ? 'min' : 'own', title:'', place:'', sub:'' }, JSON.parse(JSON.stringify(it))); if(!S.or.form.people) S.or.form.people=''; if(!S.or.form.days.length) S.or.form.days=[orWd_(it.date)]; if(!S.or.form.until) S.or.form.until=tr.to;
     render(); orToForm_(); }; });
   var note=document.getElementById('orNote');
   if(note && !note.disabled) note.onchange=function(){ var sc=orSched_(tr.id)||{ items:[] }; orSave_(sc.items||[], 'save', note.value, function(){ showMsg(t('Saved')); }); };
@@ -451,18 +491,28 @@ function bindOutreach_(){
   document.querySelectorAll('[data-orfday]').forEach(function(b){ b.onclick=function(){ var d=Number(b.getAttribute('data-orfday')), i=f.days.indexOf(d); if(i>-1){ if(f.days.length>1) f.days.splice(i,1); } else f.days.push(d); render(); }; });
   var fd=document.getElementById('orfFind'); if(fd) fd.oninput=function(){ f.q=fd.value; var p=document.getElementById('orPick'); if(p){ p.outerHTML=orPickHtml_(f, tr); orBindPick_(); } };
   var pp=document.getElementById('orfPeople'); if(pp) pp.oninput=function(){ f.people=pp.value; };
+  var keepTyped=function(){ ['orfTitle','orfPlace','orfNote','orfPeople'].forEach(function(id){ var el=document.getElementById(id); if(el) f[{ orfTitle:'title', orfPlace:'place', orfNote:'note', orfPeople:'people' }[id]]=el.value; }); };
+  document.querySelectorAll('[data-orfkind]').forEach(function(b){ b.onclick=function(){ gpTap(); keepTyped(); f.kind=b.getAttribute('data-orfkind'); if(f.kind==='own'){ f.min=''; f.sub=''; } render(); }; });
+  document.querySelectorAll('[data-orpreset]').forEach(function(b){ b.onclick=function(){ gpTap(); keepTyped();
+    var p=b.getAttribute('data-orpreset').split('|'), x=(p[0]==='b' ? OR_PRESETS : orPresetsUsed_())[Number(p[1])]; if(!x) return;
+    f.title=x.title; if(!f.note || OR_PRESETS.concat(orPresetsUsed_()).some(function(y){ return y.note===f.note; })) f.note=x.note||''; if(x.place && !f.place) f.place=x.place; render(); }; });
+  var ti=document.getElementById('orfTitle'); if(ti) ti.oninput=function(){ f.title=ti.value; };
+  var pl=document.getElementById('orfPlace'); if(pl) pl.oninput=function(){ f.place=pl.value; };
   var nt=document.getElementById('orfNote'); if(nt) nt.oninput=function(){ f.note=nt.value; };
   orBindPick_();
   var cn=document.getElementById('orfCancel'); if(cn) cn.onclick=function(){ S.or.form=null; render(); };
   var sv=document.getElementById('orfSave');
   if(sv) sv.onclick=function(){
     f.from=val('orfFrom')||f.from; f.to=val('orfTo')||f.to; f.note=val('orfNote'); f.people=val('orfPeople');
-    if(!f.min){ showMsg(t('Pick a ministry.')); return; }
+    var own=f.kind==='own'; if(own){ f.title=String(val('orfTitle')).trim(); f.place=String(val('orfPlace')).trim(); f.min=''; }
+    if(own && !f.title){ showMsg(t('Give it a title.')); return; }
+    if(!own && !f.min){ showMsg(t('Pick a ministry.')); return; }
     if(!(f.from && f.to && f.to>f.from)){ showMsg(t('The end time must be after the start.')); return; }
     var it={ id:f.id||'', min:f.min, date:f.date, from:f.from, to:f.to, freq:f.freq, days:f.freq==='weekly' ? f.days.slice() : [], until:f.freq==='none' ? '' : (f.until||tr.to),
       skip:f.freq==='none' ? [] : f.skip.slice(), people:Number(f.people)||0, note:f.note };
+    if(own){ it.title=f.title; it.place=f.place; } else if(f.sub && orSubOf_(f.min, f.sub)) it.sub=f.sub;
     var items=orItemsWithout_(f.id); items.push(it);
-    orSave_(items, 'save', null, function(){ S.or.form=null; showMsg(t('Visit saved')); });
+    orSave_(items, 'save', null, function(){ S.or.form=null; showMsg(own ? t('Saved') : t('Visit saved')); });
   };
   var del=document.getElementById('orfDel');
   if(del) del.onclick=function(){ if(!gpAsk_(f.freq!=='none' ? t('Remove every day of this visit?') : t('Remove this visit?'))) return;
@@ -533,7 +583,7 @@ function orDayOcc_(date){
   var D=S.or.data, c=D._occ||(D._occ={}); if(c[date]) return c[date];
   var out={}, sc=D.scheds||{};
   Object.keys(sc).forEach(function(tid){ var tr=orTrip_(tid); if(!tr || tr.status==='cancelled') return;
-    (sc[tid].items||[]).forEach(function(it){ if(!orOccur_(it, date, date).length) return;
+    (sc[tid].items||[]).forEach(function(it){ if(!it.min || !orOccur_(it, date, date).length) return;
       (out[it.min]=out[it.min]||[]).push({ tid:tid, name:tr.name||t('Team'), it:it, from:it.from, to:it.to, people:Number(it.people)||Number(tr.size)||1 }); }); });
   Object.keys(out).forEach(function(k){ out[k].sort(function(a,b){ return a.from<b.from?-1:a.from>b.from?1:0; }); });
   return (c[date]=out);
@@ -548,9 +598,10 @@ function orCellIssues_(key, date){
   var m=(S.or.data.mins||{})[key]||{}, wd=orWd_(date), shut=(m.closed||[]).filter(function(c){ return date>=c.from && date<=c.to; })[0];
   var slots=(m.slots||[]).filter(function(sl){ return sl.days.indexOf(wd)>-1; });
   list.forEach(function(o){
-    var meet=list.filter(function(p){ return p!==o && p.from<o.to && o.from<p.to; });
+    var sb=orSubOf_(key, o.it.sub), all=sb ? (sb.slots||[]) : (m.slots||[]), slots=all.filter(function(sl){ return sl.days.indexOf(wd)>-1; });
+    var meet=list.filter(function(p){ return p!==o && p.from<o.to && o.from<p.to && (p.it.sub||'')===(o.it.sub||''); });
     if(meet.some(function(p){ return p.tid!==o.tid; })) out.clash.push(o);
-    if(shut || ((m.slots||[]).length && !slots.some(function(sl){ return sl.from<=o.from && o.to<=sl.to; }))) out.bad.push(o);
+    if(shut || (all.length && !slots.some(function(sl){ return sl.from<=o.from && o.to<=sl.to; }))) out.bad.push(o);
     var sl=slots.filter(function(sl){ return sl.cap && sl.from<=o.from && o.to<=sl.to; })[0];
     if(sl && meet.reduce(function(n, p){ return n+p.people; }, o.people)>sl.cap) out.over.push(o);
   });
@@ -744,7 +795,7 @@ function orDirHtml_(){
 function orDirCardHtml_(x, can){
   var m=(S.or.data.mins||{})[x.key]||{}, leaders=x.own ? [] : ministryLeaders_(orCampus_(), x.dept, x.min), focus=!x.own && typeof jobFocus==='function' ? jobFocus(x.dept, x.min) : '';
   var today=todayStr(), closed=(m.closed||[]).filter(function(c){ return c.to>=today; });
-  var text=[orMinName_(x.key), x.name, x.min, orGroupName_(x.group), m.location||'', (m.contacts||[]).map(function(c){ return c.name+' '+c.phone; }).join(' '), leaders.map(function(p){ return p.name; }).join(' ')].join(' ').toLowerCase();
+  var text=[orMinName_(x.key), x.name, x.min, orGroupName_(x.group), m.location||'', (m.subs||[]).map(function(sb){ return sb.name+' '+(sb.location||''); }).join(' '), (m.contacts||[]).map(function(c){ return c.name+' '+c.phone; }).join(' '), leaders.map(function(p){ return p.name; }).join(' ')].join(' ').toLowerCase();
   var h='<article class="orDirCard" data-ordir="'+esc(x.key)+'" data-ordirtext="'+esc(text)+'"><div class="orDirTop"><b>'+esc(orMinName_(x.key))+'</b>'+
     (can ? '<button type="button" class="linkbtn" data-ordiredit="'+esc(x.key)+'">'+esc(t('Edit'))+'</button>' : '')+'</div>';
   if(!x.own) h+='<div class="orDirLine">👑 '+(leaders.length ? leaders.map(function(p){ return esc(p.name); }).join(', ') : '<span class="hint">'+esc(t('No leader set'))+'</span>')+'</div>';
@@ -752,6 +803,8 @@ function orDirCardHtml_(x, can){
   (m.contacts||[]).forEach(function(c){ var tel=String(c.phone||'').replace(/[^\d+]/g,'');
     h+='<div class="orDirLine">📞 '+esc(c.name||'')+(c.phone ? ' · '+(tel ? '<a href="tel:'+esc(tel)+'">'+esc(c.phone)+'</a>' : esc(c.phone)) : '')+(c.note ? ' <span class="hint">· '+esc(c.note)+'</span>' : '')+'</div>'; });
   if((m.slots||[]).length) h+='<div class="orDirLine">🕒 '+esc(t('Can host teams:'))+' '+m.slots.map(function(sl){ return esc(orSlotTxt_(sl)); }).join(' · ')+'</div>';
+  (m.subs||[]).forEach(function(sb){ h+='<div class="orDirLine orDirSub" data-ordirsub="'+esc(sb.id)+'">🏫 <b>'+esc(sb.name)+'</b>'+(sb.location ? ' · 📍 '+esc(sb.location) : '')+
+    ((sb.slots||[]).length ? ' · 🕒 '+sb.slots.map(function(sl){ return esc(orSlotTxt_(sl)); }).join(' · ') : ' · <span class="hint">'+esc(t('No times set'))+'</span>')+'</div>'; });
   if(closed.length) h+='<div class="orDirLine">🚫 '+esc(t('Closed:'))+' '+closed.map(function(c){ return esc(orRange_(c.from, c.to)+(c.note ? ' ('+c.note+')' : '')); }).join(' · ')+'</div>';
   if(m.about) h+='<p class="orDirAbout">'+esc(m.about)+'</p>';
   if(focus) h+='<details class="orDirFocus"><summary>'+esc(t('What this ministry does'))+'</summary><p>'+esc(t(focus))+'</p></details>';
@@ -775,6 +828,19 @@ function orDirFormHtml_(x){
       '<input type="number" inputmode="numeric" min="0" data-ordcap="'+i+'" value="'+esc(sl.cap ? String(sl.cap) : '')+'" placeholder="'+esc(t('How many'))+'"><button type="button" class="linkbtn" data-ordsx="'+i+'" aria-label="'+esc(t('Remove'))+'">✕</button></div></div>';
   });
   h+='<button type="button" class="linkbtn" id="ordAddS">＋ '+esc(t('Add a time'))+'</button><p class="hint">'+esc(t('How many: the most people it can take at once. Leave it empty for no limit.'))+'</p>';
+  h+='<label class="f">'+esc(t('Its schools or places'))+'</label><p class="hint" style="margin-top:0">'+esc(t('Like LTN’s schools: each with where it is and the days and times it runs. A visit can then be booked at one of them.'))+'</p>';
+  (f.subs||[]).forEach(function(sb, j){
+    h+='<div class="orSubEd" data-ordsub="'+j+'"><div class="orRow"><input data-ordsb="'+j+'|name" maxlength="60" value="'+esc(sb.name||'')+'" placeholder="'+esc(t('Name, e.g. LTN School 1'))+'">'+
+      '<button type="button" class="linkbtn" data-ordsbx="'+j+'" aria-label="'+esc(t('Remove'))+'">✕</button></div>'+
+      '<input data-ordsb="'+j+'|location" maxlength="120" value="'+esc(sb.location||'')+'" placeholder="'+esc(t('Where it is'))+'">';
+    (sb.slots||[]).forEach(function(sl, i){
+      h+='<div class="orSlotEd"><div class="chips">'+[1,2,3,4,5,6,0].map(function(d){ return '<button type="button" class="chip'+(sl.days.indexOf(d)>-1?' on':'')+'" data-ordsbd="'+j+'|'+i+'|'+d+'">'+esc(t(OR_DOW[d]))+'</button>'; }).join('')+'</div>'+
+        '<div class="orRow"><input type="time" data-ordsbt="'+j+'|'+i+'|from" value="'+esc(sl.from||'')+'"><input type="time" data-ordsbt="'+j+'|'+i+'|to" value="'+esc(sl.to||'')+'">'+
+        '<input type="number" inputmode="numeric" min="0" data-ordsbc="'+j+'|'+i+'" value="'+esc(sl.cap ? String(sl.cap) : '')+'" placeholder="'+esc(t('How many'))+'"><button type="button" class="linkbtn" data-ordsbtx="'+j+'|'+i+'" aria-label="'+esc(t('Remove'))+'">✕</button></div></div>';
+    });
+    h+='<button type="button" class="linkbtn" data-ordsbadd="'+j+'">＋ '+esc(t('Add a day and time it runs'))+'</button></div>';
+  });
+  if((f.subs||[]).length<10) h+='<button type="button" class="linkbtn" id="ordAddSub">＋ '+esc(t('Add a school or place'))+'</button>';
   h+='<label class="f">'+esc(t('Days it is closed'))+'</label>';
   f.closed.forEach(function(c, i){ h+='<div class="orRow"><input type="date" data-ordx="'+i+'|from" value="'+esc(c.from||'')+'"><input type="date" data-ordx="'+i+'|to" value="'+esc(c.to||'')+'">'+
     '<input data-ordx="'+i+'|note" maxlength="80" value="'+esc(c.note||'')+'" placeholder="'+esc(t('Why'))+'"><button type="button" class="linkbtn" data-ordxx="'+i+'" aria-label="'+esc(t('Remove'))+'">✕</button></div>'; });
@@ -817,7 +883,7 @@ function bindOrDir_(){
   document.querySelectorAll('[data-oron]').forEach(function(b){ b.onclick=function(){ var k=b.getAttribute('data-oron'), list=orListCopy_();
     list.forEach(function(x){ if(x.key===k) x.off=false; }); gpTap(); orListSave_(list, function(){ showMsg(t('Back on the list')); }); }; });
   document.querySelectorAll('[data-ordiredit]').forEach(function(b){ b.onclick=function(){ gpTap(); var key=b.getAttribute('data-ordiredit'), m=(S.or.data.mins||{})[key]||{}, e=orEntry_(key)||{};
-    S.or.dirEdit={ key:key, rec:{ name:e.name||'', group:e.group==='outside' ? 'outside' : 'base', location:m.location||'', about:m.about||'', contacts:JSON.parse(JSON.stringify(m.contacts||[])), slots:JSON.parse(JSON.stringify(m.slots||[])), closed:JSON.parse(JSON.stringify(m.closed||[])) } };
+    S.or.dirEdit={ key:key, rec:{ name:e.name||'', group:e.group==='outside' ? 'outside' : 'base', location:m.location||'', about:m.about||'', contacts:JSON.parse(JSON.stringify(m.contacts||[])), slots:JSON.parse(JSON.stringify(m.slots||[])), closed:JSON.parse(JSON.stringify(m.closed||[])), subs:JSON.parse(JSON.stringify(m.subs||[])) } };
     render(); setTimeout(function(){ var el=document.getElementById('orDirForm'); if(el && el.scrollIntoView) el.scrollIntoView({ block:'start' }); }, 30); }; });
   var E=S.or.dirEdit; if(!E || !document.getElementById('orDirForm')) return;
   var f=E.rec, keep=function(){ var l=document.getElementById('ordLoc'), a=document.getElementById('ordAbout'), n=document.getElementById('ordName'); if(l) f.location=l.value; if(a) f.about=a.value; if(n) f.name=n.value; };
@@ -836,11 +902,24 @@ function bindOrDir_(){
   document.querySelectorAll('[data-ordx]').forEach(function(inp){ inp.onchange=inp.oninput=function(){ var p=inp.getAttribute('data-ordx').split('|'); f.closed[+p[0]][p[1]]=inp.value; }; });
   document.querySelectorAll('[data-ordxx]').forEach(function(b){ b.onclick=function(){ keep(); f.closed.splice(+b.getAttribute('data-ordxx'),1); render(); }; });
   var ax=document.getElementById('ordAddX'); if(ax) ax.onclick=function(){ keep(); var d=todayStr(); f.closed.push({ from:d, to:d, note:'' }); render(); };
+  f.subs=f.subs||[];
+  var sub=function(attr){ return attr.split('|').map(Number); };
+  var asb=document.getElementById('ordAddSub'); if(asb) asb.onclick=function(){ keep(); f.subs.push({ name:'', location:'', slots:[{ days:[], from:'08:00', to:'11:00', cap:0 }] }); render();
+    setTimeout(function(){ var el=document.querySelector('[data-ordsb="'+(f.subs.length-1)+'|name"]'); if(el) el.focus(); }, 30); };
+  document.querySelectorAll('[data-ordsb]').forEach(function(inp){ inp.oninput=function(){ var p=inp.getAttribute('data-ordsb').split('|'); f.subs[+p[0]][p[1]]=inp.value; }; });
+  document.querySelectorAll('[data-ordsbx]').forEach(function(b){ b.onclick=function(){ keep(); f.subs.splice(+b.getAttribute('data-ordsbx'),1); render(); }; });
+  document.querySelectorAll('[data-ordsbadd]').forEach(function(b){ b.onclick=function(){ keep(); f.subs[+b.getAttribute('data-ordsbadd')].slots.push({ days:[], from:'08:00', to:'11:00', cap:0 }); render(); }; });
+  document.querySelectorAll('[data-ordsbd]').forEach(function(b){ b.onclick=function(){ keep(); var p=sub(b.getAttribute('data-ordsbd')), sl=f.subs[p[0]].slots[p[1]], i=sl.days.indexOf(p[2]); if(i>-1) sl.days.splice(i,1); else sl.days.push(p[2]); render(); }; });
+  document.querySelectorAll('[data-ordsbt]').forEach(function(inp){ inp.onchange=function(){ var p=inp.getAttribute('data-ordsbt').split('|'); f.subs[+p[0]].slots[+p[1]][p[2]]=inp.value; }; });
+  document.querySelectorAll('[data-ordsbc]').forEach(function(inp){ inp.oninput=function(){ var p=sub(inp.getAttribute('data-ordsbc')); f.subs[p[0]].slots[p[1]].cap=Number(inp.value)||0; }; });
+  document.querySelectorAll('[data-ordsbtx]').forEach(function(b){ b.onclick=function(){ keep(); var p=sub(b.getAttribute('data-ordsbtx')); f.subs[p[0]].slots.splice(p[1],1); render(); }; });
   var cn=document.getElementById('ordCancel'); if(cn) cn.onclick=function(){ S.or.dirEdit=null; render(); };
   var sv=document.getElementById('ordSave');
   if(sv) sv.onclick=function(){ keep();
     var bad=f.slots.filter(function(sl){ return !sl.days.length || !sl.from || !sl.to || sl.to<=sl.from; });
+    (f.subs||[]).forEach(function(sb){ (sb.slots||[]).forEach(function(sl){ if(!sl.days.length || !sl.from || !sl.to || sl.to<=sl.from) bad.push(sl); }); });
     if(bad.length){ showMsg(t('Each time needs a day, and an end after its start.')); return; }
+    if((f.subs||[]).some(function(sb){ return !String(sb.name||'').trim(); })){ showMsg(t('Each school or place needs a name.')); return; }
     var nm=String(f.name||'').trim(), e=orEntry_(E.key)||{};
     if(!nm){ showMsg(t('Type the ministry’s name first.')); return; }
     if(S.busy) return; S.busy=true;

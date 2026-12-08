@@ -9478,7 +9478,7 @@ async function deleteTeamTrip(username, pin, id) {
    group:'base'|'outside', off}] — until it is first saved, OR_LIST_DEFAULT. A base ministry keeps its taxonomy key (so its
    leaders see the visits on their Calendar and its directory card stays where it was); one added by hand is 'c|om…'.
    Taking one off the list only hides it (off) — its name stays for the visits already booked with it. */
-const OR_MAX = { mins: 120, contacts: 8, slots: 14, closed: 30, items: 150, skip: 60, scheds: 600 };
+const OR_MAX = { mins: 120, contacts: 8, slots: 14, closed: 30, items: 150, skip: 60, scheds: 600, subs: 10 };
 const OR_GROUPS = ['base', 'outside'];
 const OR_LIST_DEFAULT = [
   { key: 'Leadership Development|Evangelism', name: 'Evangelism', group: 'base' },
@@ -9585,25 +9585,42 @@ function cleanOrMin_(r) {
     return { name: orTxt_(c.name, 60), phone: orTxt_(c.phone, 40), note: orTxt_(c.note, 80) };
   }).filter(function (c) { return c.name || c.phone; }).slice(0, OR_MAX.contacts);
   const ids = {};
-  const slots = (Array.isArray(r.slots) ? r.slots : []).map(function (x) {
+  const cleanSlots = function (arr) {
+    return (Array.isArray(arr) ? arr : []).map(function (x) {
+      x = x && typeof x === 'object' ? x : {};
+      let id = /^[a-z0-9_]{2,30}$/i.test(String(x.id || '')) ? String(x.id) : orId_('os');
+      if (ids[id]) id = orId_('os'); ids[id] = 1;
+      const cap = Math.round(Number(x.cap) || 0);
+      return { id: id, days: orDays_(x.days), from: orTime_(x.from), to: orTime_(x.to), cap: cap > 0 ? Math.min(cap, 500) : 0 };
+    }).filter(function (x) { return x.days.length && x.from && x.to && x.to > x.from; }).slice(0, OR_MAX.slots);
+  };
+  const slots = cleanSlots(r.slots);
+  /* its schools or places (Dec 2026, Andrew: "for LTN, they have 3 schools … add the schools and what days and time they run"):
+     each with a name, where it is and its own weekly times; a visit can name one (sub) */
+  const sids = {};
+  const subs = (Array.isArray(r.subs) ? r.subs : []).map(function (x) {
     x = x && typeof x === 'object' ? x : {};
-    let id = /^[a-z0-9_]{2,30}$/i.test(String(x.id || '')) ? String(x.id) : orId_('os');
-    if (ids[id]) id = orId_('os'); ids[id] = 1;
-    const cap = Math.round(Number(x.cap) || 0);
-    return { id: id, days: orDays_(x.days), from: orTime_(x.from), to: orTime_(x.to), cap: cap > 0 ? Math.min(cap, 500) : 0 };
-  }).filter(function (x) { return x.days.length && x.from && x.to && x.to > x.from; }).slice(0, OR_MAX.slots);
+    let id = /^[a-z0-9_]{2,30}$/i.test(String(x.id || '')) ? String(x.id) : orId_('ob');
+    if (sids[id]) id = orId_('ob'); sids[id] = 1;
+    return { id: id, name: orTxt_(x.name, 60), location: orTxt_(x.location, 120), slots: cleanSlots(x.slots) };
+  }).filter(function (x) { return x.name; }).slice(0, OR_MAX.subs);
   const closed = (Array.isArray(r.closed) ? r.closed : []).map(function (x) {
     x = x && typeof x === 'object' ? x : {};
     const from = isDate_(x.from) ? x.from : '', to = isDate_(x.to) ? x.to : from;
     return { from: from, to: to, note: orTxt_(x.note, 80) };
   }).filter(function (x) { return x.from && x.to >= x.from; }).slice(0, OR_MAX.closed);
-  return { location: orTxt_(r.location, 120), about: orTxt_(r.about, 600), contacts: contacts, slots: slots, closed: closed };
+  return { location: orTxt_(r.location, 120), about: orTxt_(r.about, 600), contacts: contacts, slots: slots, closed: closed, subs: subs };
 }
 /* a visit, held to its shape; `trip` gives the default end of a repeat (the day the team leaves) */
+/* A visit is a ministry's (min), or something of our own with a title and a description (Dec 2026, Andrew: "be able to custom
+   the title and description like we also do like orientation, like base tour, hospitality and kitchen orientation, mission
+   and vision, pay housing"): min '' with title (≤80), place (≤120) and the note as its description (≤600). It isn't a
+   ministry's, so no availability, no planner board, no leaders told, and only Outreach Teams' own Calendar. */
 function cleanOrItem_(x, trip) {
   x = x && typeof x === 'object' ? x : {};
-  const min = orMinKey_(x.min), date = isDate_(x.date) ? x.date : '', from = orTime_(x.from), to = orTime_(x.to);
-  if (!min || !date || !from || !to || to <= from) return null;
+  const own = !x.min, min = own ? '' : orMinKey_(x.min), title = own ? orTxt_(x.title, 80) : '';
+  const date = isDate_(x.date) ? x.date : '', from = orTime_(x.from), to = orTime_(x.to);
+  if ((!min && !title) || !date || !from || !to || to <= from) return null;
   const freq = OR_FREQS.indexOf(x.freq) > -1 ? x.freq : 'none';
   let days = freq === 'weekly' ? orDays_(x.days) : [];
   if (freq === 'weekly' && !days.length) days = [orWeekday_(date)];
@@ -9614,8 +9631,11 @@ function cleanOrItem_(x, trip) {
   }
   const skip = freq === 'none' ? [] : (Array.isArray(x.skip) ? x.skip : []).filter(function (d, i, a) { return isDate_(d) && d >= date && d <= until && a.indexOf(d) === i; }).sort().slice(0, OR_MAX.skip);
   const people = Math.round(Number(x.people) || 0);
-  return { id: /^[a-z0-9_]{2,30}$/i.test(String(x.id || '')) ? String(x.id) : orId_('ov'), min: min, date: date, from: from, to: to,
-    freq: freq, days: days, until: until, skip: skip, people: people > 0 ? Math.min(people, 999) : 0, note: orTxt_(x.note, 300) };
+  const out = { id: /^[a-z0-9_]{2,30}$/i.test(String(x.id || '')) ? String(x.id) : orId_('ov'), min: min, date: date, from: from, to: to,
+    freq: freq, days: days, until: until, skip: skip, people: people > 0 ? Math.min(people, 999) : 0, note: orTxt_(x.note, own ? 600 : 300) };
+  if (own) { out.title = title; out.place = orTxt_(x.place, 120); }
+  else if (/^[a-z0-9_]{2,30}$/i.test(String(x.sub || ''))) out.sub = String(x.sub);   // one of the ministry's schools or places
+  return out;
 }
 /* the days a visit happens on, between from and to (inclusive) — one rule, mirrored by orOccur_ on the page (test-checked) */
 function orOccur_(it, from, to) {
@@ -9634,10 +9654,18 @@ function orOccur_(it, from, to) {
 function orExpand_(items, mins, from, to, names) {
   const out = [];
   (items || []).forEach(function (it) {
+    if (!it.min) {   // something of our own: its title, place and description
+      orOccur_(it, from || '0000-00-00', to || '9999-12-31').forEach(function (d) {
+        out.push({ id: it.id, key: '', date: d, from: it.from, to: it.to, dept: '', ministry: it.title || '', location: it.place || '', note: it.note || '',
+          people: it.people || 0, repeats: it.freq !== 'none', custom: true });
+      });
+      return;
+    }
     const p = it.min.split('|'), m = mins[it.min] || {}, own = p[0] === 'c';
+    const sb = it.sub ? (m.subs || []).filter(function (x) { return x.id === it.sub; })[0] : null;
     orOccur_(it, from || '0000-00-00', to || '9999-12-31').forEach(function (d) {
-      out.push({ id: it.id, key: it.min, date: d, from: it.from, to: it.to, dept: own ? '' : p[0], ministry: (names && names[it.min]) || (own ? '' : p[1]),
-        location: m.location || '', note: it.note || '', people: it.people || 0, repeats: it.freq !== 'none' });
+      out.push({ id: it.id, key: it.min, date: d, from: it.from, to: it.to, dept: own ? '' : p[0], ministry: ((names && names[it.min]) || (own ? '' : p[1])) + (sb ? ' · ' + sb.name : ''),
+        location: (sb && sb.location) || m.location || '', note: it.note || '', people: it.people || 0, repeats: it.freq !== 'none' });
     });
   });
   return out.sort(function (a, b) { return a.date < b.date ? -1 : a.date > b.date ? 1 : a.from < b.from ? -1 : a.from > b.from ? 1 : 0; });
@@ -9782,7 +9810,7 @@ async function orSyncAll_(campus) {
 }
 /* the leaders of each ministry a team will visit hear of it once, on publishing */
 async function orTellLeaders_(campus, trip, items, by) {
-  const keys = []; items.forEach(function (x) { if (keys.indexOf(x.min) < 0) keys.push(x.min); });
+  const keys = []; items.forEach(function (x) { if (x.min && keys.indexOf(x.min) < 0) keys.push(x.min); });
   const staff = (await getStaff_()).filter(function (r) { return r && r.active && !isApplicant_(r) && r.campus === campus && r.id !== by; });
   for (const k of keys) {
     if (k.indexOf('c|') === 0) continue;   // a ministry added by hand has no leaders in the app
@@ -9804,7 +9832,7 @@ async function orGlance_(s) {
     const t = trips[k]; if (!t || t.deleted || t.status === 'cancelled') return;
     orExpand_(d.scheds[k].pub.items, d.mins, from, to, names).forEach(function (v) {
       const kp = String(v.key).split('|');
-      if (!canEdit && (kp[0] === 'c' || !(memberOf_(s, kp[0], kp[1]) || isLeaderOf_(s, kp[0], kp[1]) || (s.dept === LEADERSHIP_DEPT && s.ministry === kp[0])))) return;
+      if (!canEdit && (!v.key || kp[0] === 'c' || !(memberOf_(s, kp[0], kp[1]) || isLeaderOf_(s, kp[0], kp[1]) || (s.dept === LEADERSHIP_DEPT && s.ministry === kp[0])))) return;
       out.push(Object.assign(v, { tripId: k, team: t.name || '', size: Number(t.size) || 0 }));
     });
   });

@@ -1173,7 +1173,25 @@ schedules move into the app (nothing is written to Google).
   copy carries each day of its stay's rhythm beside its visits (`orRhythmDays_` in `orSyncAll_`, `base: true`, `icon`; the team app
   greys them, `.toVisit.base`; Add to my calendar includes them). Never on anyone's Calendar (`orGlance_` doesn't add them). A
   change follows onto every published schedule; `outreachBoard` (for an editor) syncs too, so a schedule published before this gets it.
-- tests/test-outreach.mjs (server), tests/test-outreach-ui.mjs (`OR_SHOTS=<folder>` saves pictures). Khmer §175, §199, §200. sw.js SHELL v42.
+- **Something of our own on a team's schedule** (Dec 2026, Andrew: "be able to custom the title and description like we also do
+  like orientation, like base tour, hospitality and kitchen orientation, mission and vision, pay housing"): the visit form asks
+  first 🏛 A ministry | ✨ Something else (`orKindHtml_`, `[data-orfkind="min|own"]`, `f.kind`). Something else (`orOwnHtml_`,
+  `#orOwn`): ready-made ones to start from (`OR_PRESETS`: Orientation, Base tour, Hospitality & kitchen orientation, Mission &
+  vision, Pay housing — saved in English, the teams read it), then titles used before on the campus's schedules
+  (`orPresetsUsed_`, `[data-orpreset="b|i"]` / `"u|i"`), a title (`#orfTitle`), where (`#orfPlace`), and the note box is its
+  description (≤600). A visit is then `min: ''` with `title` (≤80) and `place` (≤120) (`cleanOrItem_`; a bad ministry key is never
+  taken as one of these). `orExpand_` gives it `key: ''`, `ministry` = its title, `location` = its place, `custom: true`; it is
+  drawn with ✨ (`orItemName_`), dashed in the week (`.orBlock.own`), is not on the planner's board, tells no leaders, and is on
+  only Outreach Teams' own Calendar (`orGlance_`). The team's portal and GP app show it like a visit.
+- **A ministry's schools or places** (Dec 2026, Andrew: "for LTN, they have 3 schools, be able to add like a sub category and add
+  the schools and what days and time they run"): a directory card's Edit has "Its schools or places" (`#ordAddSub`, `[data-ordsb=
+  "j|name|location"]`, each with its own days and times — `[data-ordsbd]` / `[data-ordsbt]` / `[data-ordsbc]` / `[data-ordsbadd]` /
+  `[data-ordsbtx]`, ✕ `[data-ordsbx]`); kept as `subs: [{id 'ob…', name, location, slots}]` on the ministry's directory record
+  (`cleanOrMin_`, ≤ `OR_MAX.subs` 10). The card lists each (`.orDirSub[data-ordirsub]`). The visit picker has a row a school
+  (`[data-orfmin]` + `[data-orfsub]`), free or not by that school's own times and places (`orAvail_(…, sub)`, `orBooked_(…, sub)`);
+  a visit keeps `sub`, and reads "LTN · LTN School 1" at the school's place (`orExpand_`, `orItemName_`). On the planner a
+  school's own times count and two teams at two schools at once don't clash (`orCellIssues_`).
+- tests/test-outreach.mjs (server), tests/test-outreach-ui.mjs (`OR_SHOTS=<folder>` saves pictures). Khmer §175, §199, §200, §203. sw.js SHELL v42.
 
 ## SR Hospitality — rooms, beds and bookings
 The Hospitality team's booking book (`S.view='hosp'`, `hospHtml` / `bindHosp` in
@@ -4841,7 +4859,7 @@ Myers-Briggs, Strengths and APEST tell us what staff are suited for which roles.
   or be outside the base, or go serve at another base"): `JP_SPECIAL_C` adds `x:timeoff` (🌴 Personal time off; `x:home` now reads
   "Away from the base (home assignment, outreach, travel)"); the four away choices (`JP_AWAY_C`) are buttons above each quarter's
   lists (`#jpAway`, `[data-jpaway]`, a tap again clears) and the first group in both lists; Pioneer stays under "Something else".
-  Time off says to ask with a Leave Request nearer the time (`#jpAwayLeave`). The server's `JP_SPECIAL` has `x:timeoff`. Khmer §204.
+  Time off says to ask with a Leave Request nearer the time (`#jpAwayLeave`). The server's `JP_SPECIAL` has `x:timeoff`. Khmer §205.
 - **🤖 Copy for my AI** (Dec 2026, Uriah: "copy all of their test results and all of the job descriptions to an AI chatbot … Gemini or
   Claude or ChatGPT … what job would they be best for … how they could grow"): a card on My plan and on Job descriptions
   (`jpAiCardHtml_`, `#jpAi_plan` / `#jpAi_jobs`, `[data-jpai]`, links `[data-jpaisite]`). `jpAiPrompt_()` makes one English text on
@@ -4849,7 +4867,7 @@ Myers-Briggs, Strengths and APEST tell us what staff are suited for which roles.
   the three EOS questions, leadership decides), the person's own type with its bars, GP Strengths top 10, all five gifts, Energy
   at work, the tests not taken, the app's own best five, then every job on their campus (shared duties, purpose, responsibilities,
   measures, ideal fit) and the other options; in Khmer it asks the AI to answer in Khmer. Only their own results — never the season,
-  never a teammate's; nothing is sent anywhere (copied with `gpCopyText_`). Khmer §203.
+  never a teammate's; nothing is sent anywhere (copied with `gpCopyText_`). Khmer §204.
 - tests/test-job-plan.mjs (server), tests/test-job-plan-ui.mjs. Khmer §188. sw.js SHELL v47.
 
 ## Energy at work, and a fairer job fit (Dec 2026, Uriah)
