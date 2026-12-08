@@ -167,7 +167,7 @@ const main = (page) => page.$eval('#main', (e) => e.innerText);
 const K = ev2.id + '|' + sat;
 {
   const { ctx, page } = await open('nita');
-  ok('☰ → Operations has Local outreach for everyone', await page.evaluate(() => { S.menuOpen = true; renderMenu(); return !!document.querySelector('#menuRoot [data-menu-item="localout"]'); }));
+  ok('☰ has no Local outreach for now (it is on Evangelism’s and Outreach Teams’ My Ministry)', await page.evaluate(() => { S.menuOpen = true; renderMenu(); return !document.querySelector('#menuRoot [data-menu-item="localout"]'); }));
   await page.evaluate(() => { S.menuOpen = false; renderMenu(); loOpen_(); }); await page.waitForSelector('#loPage [data-loocc]', { timeout: 8000 });
   let txt = await main(page);
   ok('the page: the outreach by day — what, place, who leads, 1 of 6 going, the team', /English corner at the night market/.test(txt) && /Night market/.test(txt) && /Led by Sopheap Staff/.test(txt) && /1 of 6 going/.test(txt) && /Kona DTS/.test(txt), txt.slice(0, 300).replace(/\n/g, ' | '));

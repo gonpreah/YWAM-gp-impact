@@ -1066,7 +1066,9 @@ under Community Service for Siem Reap — `MINISTRY_MOVES_AT`; the EV leader's j
 ## Local outreach: the campus's outreach calendar, run by Evangelism (teams/44-localout.js; api.js "Local outreach", Dec 2026, Uriah)
 "Mobilize our outreach teams to be doing and carrying a lot of the evangelism and local outreach … parks … local churches … high
 schools and colleges … English corners … game nights … use our base as a ministry hub."
-- **Where**: ☰ → Operations → **📍 Local outreach** (`localout`, everyone; `S.view='localout'`, `?view=localout`), and a tool on
+- **Off the ☰ menu for now** (Dec 2026, Andrew: "get rid of it for now. just have it in the evangelism and outreach team my ministry
+  page"; `LO_IN_MENU=false` in 01-core.js brings it back — the bell and the Calendar still open it).
+- **Where**: ☰ → Operations → **📍 Local outreach** (`localout`, everyone; `S.view='localout'`, `?view=localout`) while it is on, and a tool on
   Evangelism's and Outreach Teams' My Ministry (`localout` in `mmTabsFor_`, `MM_SHELL_KEYS`, `MM_TOOL_INFO`). One page,
   `loHtml_(embed)` / `bindLocalOut_`, `#loPage`: the next four weeks (or three months, `#loLater`) day by day (`.loDay`), each
   outreach a card (`[data-loocc="evId|date"]`): kind and title, time, 📍 place, 👑 who leads, "n of m going" / "k more needed",
