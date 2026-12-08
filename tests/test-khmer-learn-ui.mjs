@@ -83,7 +83,7 @@ console.log('=== the page ===');
   const { ctx, page } = await open();
   await page.click('#menuBtn'); await page.waitForTimeout(250);
   ok('☰ has Learn Khmer under Language', !!(await page.$('[data-menu-item="khmer"]')));
-  await page.click('[data-menu-item="khmer"]'); await page.waitForTimeout(1200);
+  await page.$eval('[data-menu-item="khmer"]', (b) => b.click()); await page.waitForTimeout(1200);
   const home = await main(page);
   ok('it opens: the book named, 0% known, a daily mix that fills itself, the script and three levels with their lists counted', /KBC vocabulary book/.test(home) && /0 of \d+ words known/.test(home) && /Daily mix/.test(home) && (await page.$$eval('[data-khlevel]', b => b.length)) === 4 && /The script/.test(home) && /Level 1 · Essentials/.test(home) && /Level 3 · Deeper talk/.test(home), home.slice(0, 300));
   ok('… and "I\'m learning Khmer / English", Khmer on', !!(await page.$('[data-khlearn="km"].on')));

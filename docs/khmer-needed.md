@@ -9387,3 +9387,21 @@ A student on a team reached the staff sign-up from a dead team link. These say w
 | Looks like someone on {team}’s team application — a team uses its team’s link, not a staff profile. Decline, and send them the team’s app link. | មើលទៅដូចជាមនុស្សម្នាក់នៅក្នុងពាក្យស្នើសុំរបស់ក្រុម {team} — ក្រុមប្រើតំណរបស់ក្រុម មិនមែនប្រវត្តិរូបបុគ្គលិកទេ។ សូមបដិសេធ ហើយផ្ញើតំណកម្មវិធីរបស់ក្រុមទៅពួកគេ។ |
 | a team | ក្រុមមួយ |
 | No connection — try again when you are online. | គ្មានការតភ្ជាប់ — សូមព្យាយាមម្តងទៀតនៅពេលអ្នកមានអ៊ីនធឺណិត។ |
+
+## 220. A shorter ☰ menu (01-core.js, Dec 2026)
+
+Tests and About me are one item in the menu now.
+
+| English | Draft Khmer |
+|---|---|
+| Tests & strengths | តេស្ត និងចំណុចខ្លាំង |
+
+## 221. A team's head count, leaders included, in the portal (portal.html, Dec 2026)
+
+| English | Draft Khmer |
+|---|---|
+| Everyone on the team | មនុស្សទាំងអស់ក្នុងក្រុម |
+| {l} leading, {m} members | អ្នកដឹកនាំ {l} នាក់ សមាជិក {m} នាក់ |
+| members listed: {m} men, {w} women | សមាជិកដែលបានចុះឈ្មោះ៖ ប្រុស {m} នាក់ ស្រី {w} នាក់ |
+| You and your co-leaders are counted already — list everyone else here. | អ្នក និងអ្នកដឹកនាំរួមរបស់អ្នក ត្រូវបានរាប់រួចហើយ — សូមចុះឈ្មោះអ្នកផ្សេងទៀតទាំងអស់នៅទីនេះ។ || {k} listed by name so far | បានចុះឈ្មោះ {k} នាក់ហើយ |
+

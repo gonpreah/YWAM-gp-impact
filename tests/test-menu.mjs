@@ -58,27 +58,33 @@ async function menuOf(who) {
   await page.waitForSelector('.hero', { timeout: 15000 });
   await page.waitForTimeout(300);
   await page.click('#menuBtn'); await page.waitForTimeout(200);
-  const out = await page.evaluate(() => [].map.call(document.querySelectorAll('.drawer .drawerSection, .drawer [data-menu-item]'), el => el.classList.contains('drawerSection') ? '# ' + el.textContent : el.getAttribute('data-menu-item')).join(' '));
-  const whoLines = await page.evaluate(() => [].map.call(document.querySelectorAll('.drawer [data-menuwho]'), el => el.getAttribute('data-menuwho') + '=' + el.textContent));
+  const out = await page.evaluate(() => [].map.call(document.querySelectorAll('.drawer .drawerSection, .drawer [data-menu-item]:not([hidden])'), el => el.classList.contains('drawerSection') ? '# ' + el.textContent : el.getAttribute('data-menu-item')).join(' '));
+  const whoLines = await page.evaluate(() => [].map.call(document.querySelectorAll('.drawer [data-menu-item]:not([hidden]) [data-menuwho]'), el => el.getAttribute('data-menuwho') + '=' + el.textContent));
+  const quiet = await page.evaluate(() => [].map.call(document.querySelectorAll('.drawer [data-menu-item][hidden]'), el => el.getAttribute('data-menu-item')).join(' '));
   await ctx.close();
-  return { out, errors, who: whoLines };
+  return { out, errors, who: whoLines, quiet };
 }
 /* Language is Learn Khmer / English for everyone (Oct 2026); Khmer review sits under Admin for its reviewers.
    Quarterly report (qreport, Nov 2026): Campus Leadership, admins and anyone who leads a ministry */
+/* A shorter ☰ for everyone (Dec 2026, Andrew): what is already a button on My Home, About me and Ask Technical are quiet (in the markup
+   for search and the quick apps, not in the drawer); 360 reviews and the Community Night rota and invites show for admins and Campus
+   Leadership (and those who use them); Jobs & your plan shows October to February. */
+const J = [9, 10, 11, 0, 1].includes(new Date().getMonth()) ? ' jobs' : '';
 const EXPECT = {
-  staff: 'base caltasks ywamgp bible p360 tests leave library evqr jobs finance goals mentor aboutme # Operations sched cninv cnrota asktech # Language khmer',
-  hosp: 'base caltasks ywamgp bible p360 tests leave library evqr jobs finance goals mentor aboutme # Operations sched cninv cnrota asktech hosp # Language khmer',
-  hospLeader: 'base caltasks ywamgp qreport bible p360 tests leave library evqr jobs finance goals mentor aboutme # Operations sched cninv cnrota asktech hosp # Language khmer',
-  teamsLeader: 'base caltasks ywamgp qreport bible p360 tests leave library evqr jobs finance goals mentor aboutme # Operations sched cninv cnrota asktech # Applications portal portalapp # Language khmer',
-  cafeLeader: 'base caltasks ywamgp qreport bible p360 tests leave library evqr jobs finance goals mentor aboutme # Operations sched cninv cnrota asktech # Language khmer',
-  hr: 'base caltasks ywamgp bible p360 tests leave library evqr jobs finance goals mentor aboutme # Operations sched cninv cnrota asktech # Admin hr # Language khmer',
-  lead: 'base caltasks ywamgp qreport bible p360 tests leave library evqr jobs finance goals mentor aboutme # Operations sched cninv cnrota asktech # Admin hr # Language khmer',   // Campus Leadership: HR (Nov 2026)
-  admin: 'base caltasks ywamgp bdhub qreport bible p360 tests leave library evqr jobs finance goals mentor aboutme # Operations sched cninv cnrota asktech hosp # Applications portal portalapp # Admin hr admin kmreview # Language khmer',   // bdhub: 🛡️ Advisory Board — an admin (and a staff member on the board) opens the board's Overview and room (Nov 2026)
+  staff: 'base ywamgp bible tests' + J + ' goals mentor # Operations sched',
+  hosp: 'base ywamgp bible tests' + J + ' goals mentor # Operations sched hosp',
+  hospLeader: 'base ywamgp qreport bible tests' + J + ' goals mentor # Operations sched hosp',
+  teamsLeader: 'base ywamgp qreport bible tests' + J + ' goals mentor # Operations sched # Applications portal portalapp',
+  cafeLeader: 'base ywamgp qreport bible tests' + J + ' goals mentor # Operations sched',
+  hr: 'base ywamgp bible tests' + J + ' goals mentor # Operations sched # Admin hr',
+  lead: 'base ywamgp qreport bible p360 tests jobs goals mentor # Operations sched cninv cnrota # Admin hr',   // Campus Leadership: HR (Nov 2026)
+  admin: 'base ywamgp bdhub qreport bible p360 tests jobs goals mentor # Operations sched cninv cnrota hosp # Applications portal portalapp # Admin hr admin kmreview',   // bdhub: 🛡️ Advisory Board
 };
 const WHOS = {};
 for (const k of Object.keys(EXPECT)) {
-  const { out, errors, who } = await menuOf(WHO[k]);
+  const { out, errors, who, quiet } = await menuOf(WHO[k]);
   WHOS[k] = who;
+  if (k === 'staff') ok('… what left the drawer is still in the menu’s markup, so search and the quick apps still offer it', ['caltasks', 'library', 'leave', 'finance', 'evqr', 'khmer', 'aboutme', 'asktech', 'p360', 'cninv', 'cnrota'].every(id => quiet.split(' ').includes(id)), quiet);
   ok(k + ': ' + EXPECT[k], out === EXPECT[k] && errors.length === 0, out + (errors.length ? ' | ' + errors.join(' | ') : ''));
 }
 /* Nov 2026, Andrew: an admin sees under each item who else can see it; nobody else does */
