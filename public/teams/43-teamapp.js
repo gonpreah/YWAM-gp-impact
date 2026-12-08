@@ -12,11 +12,12 @@
      answered "no" right here, as the student app's door does.
    - Making the link: the team's leader (in the portal), the portal and HR staff who work the team, Outreach Teams' people
      (the Teams Database card here, teamAppLinkHtml_) and admins — teamAppLink. */
-var TEAM_FNS_C={ getMyBoot:1, getDuty:1, teamSaveWeek:1, getVerseOfDay:1, getBible:1, bibleSave:1, bibleText:1, evMyRef:1 };
-var TEAM_VIEWS=['week','tnums','tout','sched','tres','khmer','bible'];
+var TEAM_FNS_C={ getMyBoot:1, getDuty:1, teamSaveWeek:1, getVerseOfDay:1, getBible:1, bibleSave:1, bibleText:1, evMyRef:1,
+  saveMyPersonality:1, saveMyGStrengths:1, saveMyApest:1, saveMyWEnergy:1, teamTests:1 };
+var TEAM_VIEWS=['week','tnums','tout','sched','tres','khmer','bible','tests','ptest','ptype','gtest','gstr'];
 /* what an admin has switched off for teams (Admin → User view → What they can see; the server's viewAccess) */
 function tOn_(f){ return !f || ((S.tappOff||[]).indexOf(f)===-1); }
-var TEAM_VIEW_FEATURE={ tout:'outreach', tnums:'numbers', sched:'sched', tres:'resources', khmer:'khmer', bible:'bible' };
+var TEAM_VIEW_FEATURE={ tout:'outreach', tnums:'numbers', sched:'sched', tres:'resources', khmer:'khmer', bible:'bible', tests:'tests', ptest:'tests', ptype:'tests', gtest:'tests', gstr:'tests' };
 var TEAM_KEY='gp-team';
 /* drawn like the staff app's bar (Dec 2026, Andrew: "make the outreach team app view more like our impact app view"):
    the same line icons, not emoji */
@@ -26,6 +27,7 @@ var TEAM_SVG={
   tout:'<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4.5" width="18" height="16.5" rx="2.5"/><path d="M3 9.5h18M8 2.5v4M16 2.5v4"/><path d="M7.5 13.5h2M11 13.5h2M14.5 13.5h2M7.5 17h2M11 17h2"/></svg>',
   tnums:'<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20V10"/><path d="M10 20V4"/><path d="M16 20v-7"/><path d="M21 20H3"/></svg>',
   sched:'<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 3v8a2 2 0 0 0 2 2h0a2 2 0 0 0 2-2V3"/><path d="M9 13v8"/><path d="M17 3c-1.7 0-3 2-3 5s1.3 4 3 4v9"/></svg>',
+  tests:'<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="m15.5 8.5-2 5-5 2 2-5z"/></svg>',
   tres:'<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="7" width="18" height="13" rx="2"/><path d="M9 7V5a2 2 0 0 1 2-2h2a2 2 0 0 1 2 2v2"/><path d="M3 13h18"/></svg>',
   khmer:'<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 5h16v11H9l-5 4z"/><path d="M8 9h8M8 12.5h5"/></svg>',
   soc:'<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="7" y="2" width="10" height="20" rx="2"/><path d="M10 18h4"/></svg>',
@@ -138,20 +140,22 @@ function teamAppRender_(hb, nav){
   var m=document.getElementById('main');
   m.innerHTML = !S.tapp ? '<div class="card"><p class="sub" style="margin:0">'+esc(t('Loading…'))+'</p></div>' :
     S.view==='tnums' ? teamNumsHtml_() : S.view==='tout' ? teamOutHtml_() : S.view==='sched' ? (S.sched && S.sched.here===false ? teamNotHereHtml_() : schedHtml()) :
-    S.view==='tres' ? teamResHtml_() : S.view==='khmer' ? khmerHtml_() : S.view==='bible' ? bibleHtml_() : teamHomeHtml_();
+    S.view==='tres' ? teamResHtml_() : S.view==='khmer' ? khmerHtml_() : S.view==='bible' ? bibleHtml_() :
+    S.view==='tests' ? teamTestsHtml_() : S.view==='ptest' ? ptestHtml() : S.view==='ptype' ? ptypeHtml() : S.view==='gtest' ? gtestHtml() : S.view==='gstr' ? gstrHtml() : teamHomeHtml_();
   m.insertAdjacentHTML('beforeend', teamQrSheetHtml_());
   bind();
 }
 /* the team's ☰ (renderMenu, 01-core.js): a few things, then Log out */
 function teamMenuSections_(){
   var it=function(id, icon, label, domId){ return { id:id, icon:icon, label:label, domId:domId }; };
-  return [{ title:'', items:[].concat(tOn_('invite') ? [it('tinvite', TEAM_SVG.invite, t('Our invite QR'))] : [], tOn_('bible') ? [it('tbible', TEAM_SVG.bible, t('Bible'))] : [], tOn_('khmer') ? [it('tkhmer', TEAM_SVG.khmer, t('Learn Khmer'))] : [],
+  return [{ title:'', items:[].concat(tOn_('invite') ? [it('tinvite', TEAM_SVG.invite, t('Our invite QR'))] : [], tOn_('tests') ? [it('ttests', TEAM_SVG.tests, t('Our strengths'))] : [], tOn_('bible') ? [it('tbible', TEAM_SVG.bible, t('Bible'))] : [], tOn_('khmer') ? [it('tkhmer', TEAM_SVG.khmer, t('Learn Khmer'))] : [],
       tOn_('socials') && tOn_('resources') && teamSocials_().length ? [it('tsoc', TEAM_SVG.soc, t('Stay connected'))] : [],
       tOn_('resources') ? [it('tres', TEAM_SVG.tres, t('Resources'))] : [], tOn_('outreach') && teamVisits_().length ? [it('tcal', TEAM_SVG.cal, t('Add the outreach to my calendar'))] : []) },
     { title:'', items:[it('teamout', TEAM_SVG.week, S.tappPreview ? t('Back to Admin') : t('Log out'), 'teamOut')] }];
 }
 function teamMenuGo_(id){
   if(id==='tinvite'){ evOpenMine_(); return; }   // their invite QR (44-invite.js)
+  if(id==='ttests'){ teamTestsOpen_(); return; }
   if(id==='tbible'){ S.view='bible'; S.bib={ tab:'today' }; render(); window.scrollTo(0,0); return; }
   if(id==='tkhmer'){ S.khFrom=S.view; khOpen_(); return; }
   if(id==='tsoc' || id==='tres'){ S.view='tres'; render(); window.scrollTo(0,0); return; }
@@ -170,6 +174,7 @@ function bindTeamApp_(){
   var ig=document.getElementById('teamIcsGo'); if(ig) ig.onclick=function(){ gpTap(); teamIcsSave_(); };
   document.querySelectorAll('[data-tbible]').forEach(function(b){ b.onclick=function(){ gpTap(); teamMenuGo_('tbible'); }; });
   document.querySelectorAll('[data-tinvite]').forEach(function(b){ b.onclick=function(){ gpTap(); evOpenMine_(); }; });
+  document.querySelectorAll('[data-ttests]').forEach(function(b){ b.onclick=function(){ gpTap(); teamTestsOpen_(); }; });
   var ic=document.getElementById('toIcs'); if(ic) ic.onclick=function(){ gpTap(); teamIcsSave_(); };
 }
 function teamDays_(from, to){ if(!from || !to) return 0; return Math.round((new Date(to+'T00:00:00')-new Date(from+'T00:00:00'))/864e5)+1; }
@@ -199,6 +204,7 @@ function teamHomeHtml_(){
       (tOn_('bible') ? w('id="teamBibleW" data-tbible="1"', icon(TEAM_SVG.bible, ''), t('Bible')) : '')+'</div>'+
     '<div class="heroDivider"></div><div class="qaBar teamQa" role="toolbar" aria-label="'+esc(t('Quick apps'))+'">'+
       (tOn_('invite') ? '<div class="qaItem"><button class="qaBtn" data-tinvite="1" id="teamInviteGo" aria-label="'+esc(t('Our invite QR'))+'"><span class="qaIc">'+TEAM_SVG.invite+'</span><span class="qaLabel">'+esc(t('Invite'))+'</span></button></div>' : '')+
+      (tOn_('tests') ? '<div class="qaItem"><button class="qaBtn" data-ttests="1" id="teamTestsGo" aria-label="'+esc(t('Our strengths'))+'"><span class="qaIc">'+TEAM_SVG.tests+'</span><span class="qaLabel">'+esc(t('Strengths'))+'</span></button></div>' : '')+
       (tOn_('khmer') ? '<div class="qaItem"><button class="qaBtn" data-tkhmer="1" id="teamKhmerGo" aria-label="'+esc(t('Learn Khmer'))+'"><span class="qaIc">🇰🇭</span><span class="qaLabel">'+esc(t('Khmer'))+'</span></button></div>' : '')+
       (tOn_('socials') && tOn_('resources') && teamSocials_().length ? '<div class="qaItem"><button class="qaBtn" data-tgo="tres" id="teamSocGo" aria-label="'+esc(t('Stay connected'))+'"><span class="qaIc">'+TEAM_SVG.soc+'</span><span class="qaLabel">'+esc(t('Socials'))+'</span></button></div>' : '')+
       (tOn_('resources') ? '<div class="qaItem"><button class="qaBtn" data-tgo="tres" aria-label="'+esc(t('Resources'))+'"><span class="qaIc">'+TEAM_SVG.tres+'</span><span class="qaLabel">'+esc(t('Resources'))+'</span></button></div>' : '')+
@@ -419,7 +425,7 @@ function uviewHtml_(){
    access so that we can just do it ourselves"): each part of the team app and of the student app, on or off for everyone of
    that kind. Saved at once (adminViewAccess); the server refuses what is off. */
 var UV_ACCESS=[
-  { kind:'team', icon:'🧭', title:'Short-term teams', items:[['outreach','Outreach schedule'],['numbers','Our numbers'],['sched','Chores & meals'],['resources','Resources'],['socials','Stay connected (our socials)'],['khmer','Learn Khmer'],['bible','Bible — the verse of the day and reading plans'],['invite','Invite QR, for sharing the gospel']] },
+  { kind:'team', icon:'🧭', title:'Short-term teams', items:[['outreach','Outreach schedule'],['numbers','Our numbers'],['sched','Chores & meals'],['resources','Resources'],['socials','Stay connected (our socials)'],['khmer','Learn Khmer'],['bible','Bible — the verse of the day and reading plans'],['invite','Invite QR, for sharing the gospel'],['tests','Our strengths — the personality, strengths, gifts and energy tests']] },
   { kind:'student', icon:'🎓', title:'Students', items:[['sched','Schedules'],['library','Library'],['goals','Weekly goals'],['habits','Habits'],['mentor','Their mentor'],['aboutme','About me (personality and strengths)']] }];
 function uvAccessHtml_(){
   var A=S.uvAcc;
@@ -471,3 +477,69 @@ function teamAppPreview_(){
     access:{ off:(S.uvAcc && S.uvAcc.access && S.uvAcc.access.team && S.uvAcc.access.team.off)||[] } });
   S.view='week'; render(); window.scrollTo(0,0);
 }
+
+/* ---------- Our strengths (Dec 2026, Andrew: "for the team app view, can you add in the strengths tests") ----------
+   The staff app's own four tests — Personality, Strengths, the fivefold gifts, Energy at work — each person on the team on their
+   own phone (the same screens: ptestHtml, gtestHtml, 17-tests.js's fivefold and energy pages; saved through teamCall), then the
+   team together: what each person chose to show (teamTests). */
+function teamTestsOpen_(){ S.view='tests'; if(S.tests) S.tests.sub='home'; S.tteam=null; render(); window.scrollTo(0,0); }
+function teamTestsLoad_(){
+  if(S.tteam || S.tteamBusy) return;
+  S.tteamBusy=true;
+  run('teamTests',[S.auth.user,S.auth.pin],function(d){ S.tteamBusy=false; S.tteam=(d && d.ok) ? d : { people:[], team:0, err:true }; if(S.view==='tests') render(); },
+    function(){ S.tteamBusy=false; S.tteam={ people:[], team:0, err:true }; if(S.view==='tests') render(); });
+}
+function teamTestsHtml_(){
+  var T=S.tests||{};
+  if(['apest','apestres','we','weres'].indexOf(T.sub)>-1) return testsHtml_();   // the fivefold gifts and Energy at work, as staff have them
+  teamTestsLoad_();
+  var h='<button class="linkbtn" style="text-align:left;text-decoration:none;padding-left:0" id="testsBack">← '+esc(t('Home'))+'</button>'+
+    '<h2 style="margin:6px 0 2px">🧭 '+esc(t('Our strengths'))+'</h2>'+
+    '<p class="sub" style="margin:0 0 12px">'+esc(t('Four short tests, each of you on your own phone — then see how God made your team, and how to work well together.'))+'</p>';
+  var tile=function(id, icon, title, sub, done){ return '<button class="card testRow" id="'+id+'"><span class="testIcon">'+icon+'</span>'+
+    '<span style="flex:1;min-width:0"><span class="testTitle">'+esc(title)+'</span><span class="testSub">'+sub+'</span></span>'+
+    (done ? '<span class="testDone">✓</span>' : '')+PCHEV+'</button>'; };
+  h+='<h3>'+esc(t('About you'))+'</h3><div id="teamMyTests">';
+  if(pOK()){ var p=myPType(); h+=tile(p?'pSeeMine':'pStart', '🧭', t('Personality'), esc(p ? p.type+' · '+pTheName(p.type) : t('40 quick statements · about 5 minutes')), !!p); }
+  if(gsOK()){ var g=myGS(); h+=tile(g?'gsSeeMine':'gsStart', '💪', t('Strengths'), g ? '<span class="sChips homeTileChips">'+g.top.map(function(id,i){ return gsChipHtml(id,i+1); }).join('')+'</span>' : esc(t('Find your top 5 strengths')), !!g); }
+  var ap=myApest_();
+  h+=tile('testApest', '🔥', t('Fivefold gifts (APEST)'), esc(ap ? ap.top.slice(0,2).map(apestName_).join(' · ') : t('30 statements · about 5 minutes')), !!ap);
+  var we=myWE_();
+  h+=tile('testWE', '⚡', t('Energy at work'), esc(we ? t('Energy from')+': '+we.top.slice(0,2).map(weName_).join(' · ') : t('Which kinds of work give you energy · about 5 minutes')), !!we);
+  h+='</div>';
+  /* the team together */
+  var D=S.tteam;
+  h+='<h3>'+esc(t('Your team'))+'</h3><div id="teamTestsTeam">';
+  if(!D) h+='<div class="card sub">'+esc(t('Loading…'))+'</div>';
+  else if(D.err) h+='<div class="card"><p class="sub" style="margin:0">'+esc(t('Could not load. Try again in a moment.'))+'</p></div>';
+  else if(!D.people.length) h+='<div class="card"><p class="sub" style="margin:0">'+esc(t('Nobody on your team has taken a test yet — be the first!'))+'</p></div>';
+  else {
+    h+='<p class="pmeta" style="margin:0 0 8px" id="teamTestsCount">'+esc(gpT('{n} of {total} on your team have shared a result',{n:D.people.length, total:Math.max(D.team, D.people.length)}))+'</p>';
+    /* how the team leans: the personality groups and everyone's first gift */
+    var grp={}, gift={};
+    D.people.forEach(function(r){
+      if(r.type && typeof gpPGroupOf==='function'){ var gg=gpPGroupOf(r.type); if(gg) grp[gg.id]=(grp[gg.id]||{ g:gg, n:0 }), grp[gg.id].n++; }
+      if(r.gifts && r.gifts[0]) gift[r.gifts[0]]=(gift[r.gifts[0]]||0)+1;
+    });
+    var gk=Object.keys(grp), fk=Object.keys(gift);
+    if(gk.length || fk.length){
+      h+='<div class="card" id="teamTestsMix"><b>'+esc(t('Together'))+'</b>';
+      if(gk.length) h+='<div class="pmeta" style="margin-top:4px">🧭 '+gk.sort(function(a,b){ return grp[b].n-grp[a].n; }).map(function(k){ return '<span style="color:'+grp[k].g.ink+';font-weight:700">'+esc(t(grp[k].g.name))+'</span> '+grp[k].n; }).join(' · ')+'</div>';
+      if(fk.length) h+='<div class="pmeta" style="margin-top:4px">🔥 '+fk.sort(function(a,b){ return gift[b]-gift[a]; }).map(function(k){ return esc(apestName_(k))+' '+gift[k]; }).join(' · ')+'</div>';
+      h+='</div>';
+    }
+    D.people.forEach(function(r){
+      h+='<div class="card teamTestRow" data-ttperson="'+esc(r.name)+'">'+
+        '<div style="display:flex;gap:10px;align-items:center">'+(r.type && pOK() ? gpPAvatar(r.type, r.sex||'female', 44) : '')+
+        '<div style="flex:1;min-width:0"><b>'+esc(r.name)+(r.me ? ' · '+esc(t('You')) : '')+'</b>'+
+        (r.type ? '<div class="pmeta">'+esc(r.type+(pOK() ? ' · '+pTheName(r.type) : ''))+'</div>' : '')+'</div></div>'+
+        (r.top && gsOK() ? '<div class="sChips homeTileChips" style="margin-top:6px">'+r.top.map(function(id,i){ return gsChipHtml(id,i+1); }).join('')+'</div>' : '')+
+        (r.gifts ? '<div class="pmeta" style="margin-top:6px">🔥 '+esc(r.gifts.map(apestName_).join(' · '))+'</div>' : '')+
+        (r.energy ? '<div class="pmeta" style="margin-top:4px">⚡ '+esc(t('Energy from')+': '+r.energy.top.map(weName_).join(' · '))+'</div>' : '')+
+        '</div>';
+    });
+  }
+  h+='</div><p class="pmeta" style="margin-top:16px">'+esc(t('These tests are YWAM GP’s own. They are not the official MBTI®, APEST or Working Genius® assessments.'))+'</p>';
+  return '<div id="testsPage">'+h+'</div>';
+}
+

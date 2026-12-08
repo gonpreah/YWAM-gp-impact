@@ -9112,3 +9112,15 @@ Each staff member's and each team's own QR code, shown to people met while shari
 - 🌐 Website → 🌐 គេហទំព័រ
 - 🔗 Other → 🔗 ផ្សេងៗ
 
+## 211. Our strengths in the team app (teams/43-teamapp.js, Dec 2026)
+
+A short-term team's page of the four tests (personality, strengths, the fivefold gifts, energy at work) and the team's results together. "Our strengths" is also the ☰ item.
+
+- Our strengths → ចំណុចខ្លាំងរបស់យើង
+- Four short tests, each of you on your own phone — then see how God made your team, and how to work well together. → តេស្តខ្លីៗបួន ម្នាក់ៗធ្វើលើទូរស័ព្ទរបស់ខ្លួន — បន្ទាប់មកមើលថាព្រះបានបង្កើតក្រុមរបស់អ្នកយ៉ាងដូចម្តេច និងរបៀបធ្វើការជាមួយគ្នាឲ្យបានល្អ។
+- Nobody on your team has taken a test yet — be the first! → មិនទាន់មាននរណាម្នាក់ក្នុងក្រុមរបស់អ្នកធ្វើតេស្តនៅឡើយទេ — សូមធ្វើជាអ្នកទីមួយ!
+- {n} of {total} on your team have shared a result → {n} ក្នុងចំណោម {total} នាក់ក្នុងក្រុមរបស់អ្នក បានចែករំលែកលទ្ធផល
+- Together → រួមគ្នា
+- These tests are YWAM GP’s own. They are not the official MBTI®, APEST or Working Genius® assessments. → តេស្តទាំងនេះជារបស់ YWAM GP ផ្ទាល់។ ពួកវាមិនមែនជាការវាយតម្លៃផ្លូវការរបស់ MBTI®, APEST ឬ Working Genius® ទេ។
+- Our strengths — the personality, strengths, gifts and energy tests → ចំណុចខ្លាំងរបស់យើង — តេស្តបុគ្គលិកលក្ខណៈ ចំណុចខ្លាំង អំណោយទាន និងថាមពល
+

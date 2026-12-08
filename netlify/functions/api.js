@@ -14489,8 +14489,10 @@ async function createApplicant_(payload, by) {
    - The view: teamCall, which knows only TEAM_APP_FNS, like the student app's door. The team's dates and people, its weekly
      numbers (saveTeamWeek_, the portal's own path: once staff have ticked Arrived, a week that has started), its published
      outreach schedule, the weekly cooking and chores while they are here, and the portal's resources. Nothing of the base. */
-const TEAM_APP_FNS = { getMyBoot: 1, getDuty: 1, teamSaveWeek: 1, getVerseOfDay: 1, getBible: 1, bibleSave: 1, bibleText: 1, evMyRef: 1 };
-const TEAM_FN_FEATURE = { getDuty: 'sched', teamSaveWeek: 'numbers', getVerseOfDay: 'bible', getBible: 'bible', bibleSave: 'bible', bibleText: 'bible', evMyRef: 'invite' };
+const TEAM_APP_FNS = { getMyBoot: 1, getDuty: 1, teamSaveWeek: 1, getVerseOfDay: 1, getBible: 1, bibleSave: 1, bibleText: 1, evMyRef: 1,
+  saveMyPersonality: 1, saveMyGStrengths: 1, saveMyApest: 1, saveMyWEnergy: 1, teamTests: 1 };
+const TEAM_FN_FEATURE = { getDuty: 'sched', teamSaveWeek: 'numbers', getVerseOfDay: 'bible', getBible: 'bible', bibleSave: 'bible', bibleText: 'bible', evMyRef: 'invite',
+  saveMyPersonality: 'tests', saveMyGStrengths: 'tests', saveMyApest: 'tests', saveMyWEnergy: 'tests', teamTests: 'tests' };
 /* ==================== What the team app and the student app show (Dec 2026, Andrew) ====================
    "In the admin setting under view, can manually check off what they are able to view and access so that we can just do it
    ourselves." Admin → User view → What they can see: each feature of the short-term team's app and of the student app, ticked
@@ -14498,7 +14500,7 @@ const TEAM_FN_FEATURE = { getDuty: 'sched', teamSaveWeek: 'numbers', getVerseOfD
    added later starts on. The pages hide what is off; the server refuses its calls (TEAM_FN_FEATURE, STU_FN_FEATURE). The
    staff roles aren't here: what staff see follows their ministry, their role and the rules of each part. */
 const VIEW_FEATURES = {
-  team: ['outreach', 'numbers', 'sched', 'resources', 'khmer', 'socials', 'bible', 'invite'],
+  team: ['outreach', 'numbers', 'sched', 'resources', 'khmer', 'socials', 'bible', 'invite', 'tests'],
   student: ['sched', 'library', 'goals', 'habits', 'mentor', 'aboutme']
 };
 async function viewAccess_() {
@@ -14621,6 +14623,72 @@ async function teamAuth_(username, pin) {
   if (cand.archived && !cand.archived.left) return { out: { ok: false, err: 'closed' } };
   return { s: s, rows: rows, cand: cand, key: key };
 }
+/* ==================== A team's strengths tests (Dec 2026, Andrew: "for the team app view, can you add in the strengths tests") ====================
+   The staff app's own four — Personality, Strengths (GP Strengths), the fivefold gifts, Energy at work — taken by each person on
+   the team on their own phone, scored by the same code as staff (cleanPScores_, gpStrengthsScore_, apestScore_, weScore_). Kept
+   apart from staff, one blob a team: tests:<candidateId> = {people: {accountId: {name, sex, personality, gstrengths, apest,
+   wenergy}}}. teamTests gives the team what each person chose to show (the same shares as staff: the type, the Top 5, the first two
+   gifts, the two kinds of work that give energy and the two that drain) — never answers or scores, never a season. */
+const TEAM_TEST_FNS = { saveMyPersonality: 'personality', saveMyGStrengths: 'gstrengths', saveMyApest: 'apest', saveMyWEnergy: 'wenergy' };
+function teamTestsMine_(e) {
+  e = e || {};
+  return { sex: cleanSex_(e.sex), personality: ownPersonality_(e), gstrengths: ownGStrengths_(e), apest: ownApest_(e), wenergy: ownWEnergy_(e) };
+}
+async function teamTestSave_(a, fn, p) {
+  p = p && typeof p === 'object' ? p : {};
+  const field = TEAM_TEST_FNS[fn];
+  let result = null, scores = null;
+  if (fn === 'saveMyPersonality') {
+    if (p.type !== undefined && PTYPE_CODES.indexOf(p.type) === -1) return { ok: false, err: 'bad_type' };
+    if (p.season !== undefined && PSEASON_IDS.indexOf(p.season) === -1) return { ok: false, err: 'bad_season' };
+    if (p.type !== undefined && p.source !== 'self') { scores = cleanPScores_(p.scores, p.type); if (!scores) return { ok: false, err: 'bad_scores' }; }
+  } else if (p.answers !== undefined) {
+    result = fn === 'saveMyGStrengths' ? gpStrengthsScore_(p.answers) : fn === 'saveMyApest' ? apestScore_(p.answers) : weScore_(p.answers);
+    if (!result) return { ok: false, err: 'incomplete' };
+  }
+  const id = String(a.s.id), name = a.s.name || '';
+  const out = await mutateKey_('tests:' + a.cand.id, { people: {} }, function (d) {
+    d.people = d.people && typeof d.people === 'object' ? d.people : {};
+    const e = d.people[id] = Object.assign({}, d.people[id] || {}, { name: name });
+    if (fn === 'saveMyPersonality') {
+      if (p.sex !== undefined) e.sex = cleanSex_(p.sex);
+      if (p.clear) delete e.personality;
+      else {
+        const cur = Object.assign({}, e.personality || {});
+        if (p.type !== undefined) { cur.type = p.type; cur.scores = scores; cur.source = p.source === 'self' ? 'self' : 'test'; cur.takenAt = new Date().toISOString(); }
+        if (p.share !== undefined) cur.share = !!p.share;
+        if (p.season !== undefined) cur.season = p.season;
+        if (cur.type) e.personality = cur;
+      }
+    } else if (p.clear) delete e[field];
+    else {
+      if (!result && !e[field]) return { abort: true, ok: false, err: 'no_result' };
+      const cur = Object.assign({}, e[field] || {});
+      if (result) { cur.answers = result.answers; cur.scores = result.scores; cur.top = result.top; cur.takenAt = new Date().toISOString(); }
+      if (p.share !== undefined) cur.share = !!p.share;
+      e[field] = cur;
+    }
+    e.at = new Date().toISOString();
+    return { ok: true, mine: teamTestsMine_(e) };
+  });
+  if (!out || !out.ok) return out || { ok: false };
+  const m = out.mine, res = { ok: true, staff: { id: id }, sex: m.sex };
+  res[field] = m[field];
+  return res;
+}
+async function teamTestsOut_(a) {
+  const d = await readJSON('tests:' + a.cand.id, { people: {} }), ppl = d.people || {};
+  const out = Object.keys(ppl).map(function (id) {
+    const e = ppl[id] || {}, row = { name: String(e.name || ''), me: id === String(a.s.id), sex: cleanSex_(e.sex) };
+    if (e.personality && e.personality.type && e.personality.share !== false) row.type = e.personality.type;
+    const g = sharedGStrengths_(e); if (g) row.top = g;
+    const ap = sharedApest_(e); if (ap) row.gifts = ap;
+    const we = sharedWEnergy_(e); if (we) row.energy = we;
+    return row;
+  }).filter(function (r) { return r.type || r.top || r.gifts || r.energy; });
+  out.sort(function (x, y) { return (y.me ? 1 : 0) - (x.me ? 1 : 0) || x.name.localeCompare(y.name); });
+  return { ok: true, people: out, team: teamPhotoPeople_(a.cand).length };
+}
 async function teamBootOut_(a) {
   const c = a.cand, campus = c.campus || PORTAL_DEFAULT_CAMPUS;
   const acc = await viewAccess_(), bibleDoc = await readJSON('bibleRead', { people: {} });
@@ -14634,7 +14702,7 @@ async function teamBootOut_(a) {
   (await getStaff_()).forEach(function (r) { if (r && ids[r.id]) byName[r.id] = String(r.name || '').split(' ')[0]; });
   return { ok: true, teamApp: true,
     staff: { id: a.s.id, name: a.s.name || me.name || '', campus: campus, dept: '', ministry: '', role: a.key === 'leader' ? 'Team leader' : 'Team member', photo: '', team: true, isAdmin: false },
-    profile: { email: a.s.email || '' },
+    profile: Object.assign({ email: a.s.email || '' }, viewOn_(acc, 'team', 'tests') ? teamTestsMine_(((await readJSON('tests:' + c.id, { people: {} })).people || {})[String(a.s.id)]) : {}),
     team: { id: c.id, name: teamName_(c), campus: campus, arrived: c.stage === 'arrived', from: (trip && trip.from) || '', to: (trip && trip.to) || '',
       leader: a.key === 'leader', me: a.key, people: people.map(function (p) { return { key: p.key, name: p.name, role: p.role }; }) },
     trip: teamTripOut_(trip), byName: byName,
@@ -14655,6 +14723,8 @@ async function teamCall(username, pin, fn, args) {
   if (fn === 'getMyBoot') return teamBootOut_(a);
   if (fn === 'getVerseOfDay') return votdTeamOut_();
   if (fn === 'evMyRef') return evMyOut_(a.s, { id: a.cand.id, campus: a.cand.campus || PORTAL_DEFAULT_CAMPUS });   // their invite code, counted for the team too
+  if (TEAM_TEST_FNS[fn]) return teamTestSave_(a, fn, args[0]);   // their own tests, kept with their team's (tests:<candId>)
+  if (fn === 'teamTests') return teamTestsOut_(a);
   if (fn === 'getBible' || fn === 'bibleSave' || fn === 'bibleText') {   // their own reading plans, kept by their own id
     const me = { s: a.s }; BIBLE_VOUCHED.add(me);
     return fn === 'getBible' ? getBible(me, null) : fn === 'bibleSave' ? bibleSave(me, null, args[0], args[1]) : bibleText(me, null, args[0]);
