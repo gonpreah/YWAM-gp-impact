@@ -4810,6 +4810,14 @@ Myers-Briggs, Strengths and APEST tell us what staff are suited for which roles.
   campus; `people` = the campus's active, unarchived staff). The boot's `jobPlan` {year, started, submitted, leads}; the
   bell (`jpNotifItems_`, `[data-gojobs]`, `bellOnly`: never the slide-down — fewer pop-ups) asks November to February until
   it is in. Staff only (not students: ☰ shows it to staff). Nothing on the roster or a profile.
+- **🤖 Copy for my AI** (Dec 2026, Uriah: "copy all of their test results and all of the job descriptions to an AI chatbot … Gemini or
+  Claude or ChatGPT … what job would they be best for … how they could grow"): a card on My plan and on Job descriptions
+  (`jpAiCardHtml_`, `#jpAi_plan` / `#jpAi_jobs`, `[data-jpai]`, links `[data-jpaisite]`). `jpAiPrompt_()` makes one English text on
+  the phone: instructions for a career and calling coach (best fits and why, other roles good or hard, ask questions, how to grow,
+  the three EOS questions, leadership decides), the person's own type with its bars, GP Strengths top 10, all five gifts, Energy
+  at work, the tests not taken, the app's own best five, then every job on their campus (shared duties, purpose, responsibilities,
+  measures, ideal fit) and the other options; in Khmer it asks the AI to answer in Khmer. Only their own results — never the season,
+  never a teammate's; nothing is sent anywhere (copied with `gpCopyText_`). Khmer §202.
 - tests/test-job-plan.mjs (server), tests/test-job-plan-ui.mjs. Khmer §188. sw.js SHELL v47.
 
 ## Energy at work, and a fairer job fit (Dec 2026, Uriah)

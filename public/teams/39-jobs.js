@@ -260,7 +260,7 @@ function jpIntroHtml_(){
     best.forEach(function(x, i){ h+='<button class="row jpBestRow" data-jpjob="'+esc(x.key)+'"><span class="rowName"><strong>'+esc(jpLabel_(x.key))+'</strong><div class="pmeta">'+esc(jpFitWhy_(x.f))+'</div></span>'+jpFitTag_(x.f, i<3)+'</button>'; });
     if(jpTests_(me)<4) h+='<p class="pmeta">'+esc(t('Take all four tests for a clearer picture.'))+' <button class="linkbtn" id="jpTests" style="width:auto;display:inline;padding:0">'+esc(t('Tests'))+' ›</button></p>';
   }
-  h+='</div><button class="btn" id="jpStart">'+esc(S.jp.plan ? t('Carry on with my plan') : t('Start my plan'))+' →</button>';
+  h+='</div>'+jpAiCardHtml_('plan')+'<button class="btn" id="jpStart">'+esc(S.jp.plan ? t('Carry on with my plan') : t('Start my plan'))+' →</button>';
   return h;
 }
 function jpOptionsHtml_(sel, other, me){
@@ -370,6 +370,7 @@ function jpJobsHtml_(){
   order.sort(function(a, b){ return (a===BL_DEPT?-1:0)-(b===BL_DEPT?-1:0); });
   var me=jpPersonOf_(S.me), bestK=jpBestKeys_(me, S.me.campus);
   var h='<p class="sub" style="margin:0 0 8px">'+esc(t('Every job on our campus, from the leadership’s job descriptions. Tap one to read it.'))+'</p>';
+  h+=jpAiCardHtml_('jobs');
   order.forEach(function(d){
     h+='<h3 class="jpDept">'+esc(t(d))+'</h3>';
     byDept[d].forEach(function(x){
@@ -558,6 +559,7 @@ function bindJobs_(){
   page.querySelectorAll('[data-jpallq]').forEach(function(b){ b.onclick=function(){ J.allQ=b.getAttribute('data-jpallq'); render(); }; });
   page.querySelectorAll('[data-jpfitmode]').forEach(function(b){ b.onclick=function(){ J.fitMode=b.getAttribute('data-jpfitmode'); render(); }; });
   var csv=$('jpCsv'); if(csv) csv.onclick=jpCsv_;
+  page.querySelectorAll('[data-jpai]').forEach(function(b){ b.onclick=jpAiCopy_; });
   page.querySelectorAll('[data-jpseenset]').forEach(function(b){ b.onclick=function(){
     var v=b.getAttribute('data-jpseenset').split('|'), sel=$('jpSeenSel_'+v[0]);
     if(!sel || !sel.value){ showMsg(t('Choose a role first.')); return; }
@@ -566,3 +568,97 @@ function bindJobs_(){
   page.querySelectorAll('[data-jpseendel]').forEach(function(b){ b.onclick=function(e){ e.preventDefault(); var v=b.getAttribute('data-jpseendel'), i=v.indexOf('|'); jpSeenSave_(v.slice(0,i), v.slice(i+1), ''); }; });
   if(typeof gpSelSearch_==='function') gpSelSearch_(page);
 }
+
+/* ---------- Copy for my AI (Dec 2026, Uriah: "copy all of their test results and all of the job descriptions to an AI
+   chatbot … Gemini or Claude or ChatGPT … what job would they be best for … why … how they could grow") ----------
+   One text, made on the phone, of the person's OWN results (never a teammate's, never the season they said they are in)
+   and every job on their campus, with instructions for the chat. Nothing is sent anywhere: the person copies it and pastes
+   it where they choose. In English (the job descriptions are English first); in Khmer the AI is asked to answer in Khmer. */
+var JP_AI_SITES = [['ChatGPT','https://chatgpt.com/'], ['Claude','https://claude.ai/new'], ['Gemini','https://gemini.google.com/app']];
+function jpAiPrompt_(){
+  var me=S.me||{}, L=[], en=function(o){ return o ? (o.en||'') : ''; };
+  var pt=typeof myPType==='function' ? myPType() : null, gs=typeof myGS==='function' ? myGS() : null,
+    ap=typeof myApest_==='function' ? myApest_() : null, we=typeof myWE_==='function' ? myWE_() : null;
+  var first=String(me.name||'').split(' ')[0], campus=me.campus==='poipet' ? 'Poipet' : me.campus==='siemreap' ? 'Siem Reap' : (me.campus||'');
+  L.push('You are a wise, kind career and calling coach talking with '+(first||'a staff member')+', a staff member of YWAM GP (YWAM GonPreah, Youth With A Mission in Cambodia), at the YWAM '+campus+' campus.');
+  L.push('');
+  L.push('Every year each staff member picks a first and second choice of job for each quarter of the coming year, and leadership then puts the year together. Help me think it through. Please:');
+  L.push('1. From my test results below, tell me which 3–5 roles look like the best fit for me and why, pointing to the specific results.');
+  L.push('2. Talk about some other roles too — which could be good for me and which could be hard, and why.');
+  L.push('3. Ask me questions to understand me better (what I enjoy, what I have done before, my season of life, what God has been saying) before you settle on anything.');
+  L.push('4. For my top roles, suggest practical ways I could grow to be better at them.');
+  L.push('5. For any role I am thinking about, help me answer honestly: Do I get it? Do I want it? Do I have the capacity for it?');
+  L.push('Keep it a conversation: one or two questions at a time. These tests are a guide, not the answer — leadership decides placements, and whatever I am placed in, I want to do it fully and joyfully, as worship to the Lord (Colossians 3:23).');
+  if(LANG==='km') L.push('Please answer me in Khmer.');
+  L.push('');
+  L.push('=== ABOUT ME ===');
+  var dept=me.dept||'', min=me.ministry||'';
+  if(dept||min) L.push('Where I serve now: '+[min, dept].filter(Boolean).join(', '));
+  L.push('');
+  L.push('=== MY TEST RESULTS ===');
+  var missing=[];
+  if(pt && pt.type && typeof GP_PTYPES!=='undefined' && GP_PTYPES[pt.type]){
+    var ty=GP_PTYPES[pt.type];
+    L.push('Personality type (working style): '+pt.type+' — "The '+ty.name+'": '+ty.tagline);
+    if(pt.scores && typeof GP_PAXES!=='undefined') GP_PAXES.forEach(function(ax){
+      var v=Number(pt.scores[ax.id]); if(isNaN(v)) return;
+      L.push('  - '+ax.label+': '+v+'% '+ax.aName+' / '+(100-v)+'% '+ax.bName);
+    });
+  } else missing.push('Personality type');
+  var order=jpGSOrder_(gs);
+  if(order.length && typeof gpGSById==='function'){
+    L.push('GP Strengths (YWAM GP\'s own strengths test), my top '+order.length+', strongest first:');
+    order.forEach(function(id, i){ var s=gpGSById(id); if(s) L.push('  '+(i+1)+'. '+s.name+' ('+s.group+') — '+s.tagline); });
+  } else missing.push('GP Strengths');
+  if(ap && ap.top && ap.top.length && typeof APEST_GIFTS!=='undefined'){
+    L.push('Fivefold gifts (Ephesians 4:11), strongest first:');
+    ap.top.forEach(function(g, i){ var x=APEST_GIFTS[g]; if(x) L.push('  '+(i+1)+'. '+en(x.name)+' ('+en(x.short)+')'+(ap.scores && ap.scores[g]!=null ? ' — '+ap.scores[g]+'/100' : '')); });
+  } else missing.push('Fivefold gifts');
+  if(we && we.top && we.top.length && typeof WE_KINDS!=='undefined'){
+    L.push('Energy at work (which kinds of work give me energy), most energising first — the first two give energy, the last two drain:');
+    we.top.forEach(function(k, i){ var x=WE_KINDS[k]; if(x) L.push('  '+(i+1)+'. '+en(x.name)+' — '+en(x.short)); });
+  } else missing.push('Energy at work');
+  if(missing.length) L.push('Not taken yet: '+missing.join(', ')+'. (Remind me that taking them would give a clearer picture.)');
+  var p=jpPersonOf_(me), best=jpBestFor_(p, me.campus, 5);
+  if(best.length){
+    L.push('');
+    L.push('The app\'s own quick guess at my best-fit roles (a simple score, not the answer): '+best.map(function(x){ return jpLabelEn_(x.key)+' ('+Math.round(x.f.score*100)+'%)'; }).join('; '));
+  }
+  L.push('');
+  L.push('=== THE JOBS ON OUR CAMPUS ===');
+  var shared=typeof GP_JOB_SHARED!=='undefined' ? GP_JOB_SHARED : {};
+  var sharedName={ campus:'Shared by both campus directors', director:'Expected of every department director', leader:'Expected of every ministry leader' };
+  Object.keys(sharedName).forEach(function(k){ if(shared[k]){ L.push(sharedName[k]+':'); shared[k].forEach(function(r){ L.push('  - '+en(r)); }); } });
+  jpSeats_(me.campus).forEach(function(x){
+    var j=jpJob_(x.key);
+    L.push('');
+    L.push('## '+jpLabelEn_(x.key)+(j&&j.draft ? ' (draft description)' : ''));
+    if(!j){ var foc=typeof jobFocus==='function' ? jobFocus(x.dept, x.ministry) : ''; if(foc) L.push(foc); return; }
+    if(j.purpose) L.push('Purpose: '+en(j.purpose));
+    if(j.oversees) L.push('Ministries overseen: '+en(j.oversees));
+    if(j.resp && j.resp.length){ L.push('Key responsibilities:'); j.resp.forEach(function(r){ L.push('  - '+en(r)); }); }
+    if(j.measures) L.push('Measures of success: '+en(j.measures));
+    if(j.fit){
+      var f=j.fit, bits=[];
+      if(f.gifts && f.gifts.length && typeof APEST_GIFTS!=='undefined') bits.push('gift '+f.gifts.map(function(g){ return APEST_GIFTS[g] ? en(APEST_GIFTS[g].name) : g; }).join('/'));
+      if(f.mbti) bits.push('style '+f.mbti+(f.style ? ' ('+en(f.style)+')' : ''));
+      if(f.strengths && f.strengths.length && typeof gpGSById==='function') bits.push('strengths '+f.strengths.map(function(id){ var s=gpGSById(id); return s ? s.name : id; }).join(', '));
+      if(f.work && f.work.length && typeof WE_KINDS!=='undefined') bits.push('energy from '+f.work.map(function(k){ return WE_KINDS[k] ? en(WE_KINDS[k].name) : k; }).join(', '));
+      if(bits.length) L.push('Ideal fit: '+bits.join('; '));
+    }
+  });
+  L.push('');
+  L.push('=== OTHER OPTIONS ===');
+  JP_SPECIAL_C.forEach(function(sp){ L.push('  - '+sp[2]); });
+  L.push('If no job here fits, a staff member can pioneer something new, or talk with leadership about serving at another YWAM base.');
+  return L.join('\n');
+}
+function jpAiCardHtml_(where){
+  return '<div class="card jpAi" id="jpAi_'+where+'"><h3 style="margin-top:0">🤖 '+esc(t('Talk it through with AI'))+'</h3>'+
+    '<p class="sub" style="margin:0 0 8px">'+esc(t('Copy your test results and every job description, then paste them into ChatGPT, Claude or Gemini to talk through which jobs fit you best, why, and how you could grow.'))+'</p>'+
+    '<button class="btn" data-jpai="'+where+'">📋 '+esc(t('Copy for my AI'))+'</button>'+
+    '<div class="jpAiSites" style="display:flex;flex-wrap:wrap;gap:6px;margin-top:8px">'+JP_AI_SITES.map(function(s){
+      return '<a class="chip" target="_blank" rel="noopener" href="'+s[1]+'" data-jpaisite="'+esc(s[0])+'">'+esc(gpT('Open {name}',{name:s[0]}))+' ↗</a>'; }).join('')+'</div>'+
+    '<p class="pmeta" style="margin:8px 0 0">'+esc(t('This copies only your own results — paste it only where you are comfortable. The AI is a guide for your thinking; leadership decides placements.'))+'</p></div>';
+}
+function jpAiCopy_(){ gpCopyText_(jpAiPrompt_()); }

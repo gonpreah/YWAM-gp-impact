@@ -8959,3 +8959,13 @@ Short headings and lines; the Hospitality team sees names, dates and the kind of
 - Staff away → បុគ្គលិកដែលមិននៅ
 - No staff are away in the next two months. → គ្មានបុគ្គលិកណាចាកចេញក្នុងរយៈពេលពីរខែខាងមុខទេ។
 - Back {date} → ត្រឡប់មកវិញ {date}
+
+## 202. Jobs & your plan: Copy for my AI (teams/39-jobs.js, Dec 2026)
+
+A card on My plan and on Job descriptions. The text copied for the AI is English (it asks the AI to answer in Khmer when the app is in Khmer). The last line is a privacy promise — worth checking first.
+
+- Talk it through with AI → ពិភាក្សាជាមួយ AI
+- Copy your test results and every job description, then paste them into ChatGPT, Claude or Gemini to talk through which jobs fit you best, why, and how you could grow. → ចម្លងលទ្ធផលតេស្តរបស់អ្នក និងការពិពណ៌នាការងារទាំងអស់ រួចបិទភ្ជាប់ទៅក្នុង ChatGPT, Claude ឬ Gemini ដើម្បីពិភាក្សាថា ការងារណាសមនឹងអ្នកជាងគេ ហេតុអ្វី និងរបៀបដែលអ្នកអាចរីកចម្រើន។
+- Copy for my AI → ចម្លងសម្រាប់ AI របស់ខ្ញុំ
+- Open {name} → បើក {name}
+- This copies only your own results — paste it only where you are comfortable. The AI is a guide for your thinking; leadership decides placements. → វាចម្លងតែលទ្ធផលរបស់អ្នកផ្ទាល់ប៉ុណ្ណោះ — បិទភ្ជាប់វាតែនៅកន្លែងដែលអ្នកស្រួលចិត្ត។ AI គ្រាន់តែជួយណែនាំការគិតរបស់អ្នក ក្រុមដឹកនាំជាអ្នកសម្រេចការចាត់តាំង។
