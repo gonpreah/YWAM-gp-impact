@@ -9034,7 +9034,38 @@ GP Tasks' microphone records what is said; Gemini writes it down and tidies it (
 | The key for writing down your words isn’t working — tell an admin. | កូនសោសម្រាប់សរសេរពាក្យរបស់អ្នកមិនដំណើរការទេ — សូមប្រាប់អ្នកគ្រប់គ្រង។ | error |
 | It’s busy right now — try again in a moment. | ឥឡូវនេះរវល់ — សូមព្យាយាមម្តងទៀតបន្តិចទៀត។ | error |
 
-## 207. Local outreach: the campus's outreach calendar (teams/44-localout.js, Dec 2026)
+## 207. A short-term team's GP app: Home like My Home (teams/43-teamapp.js, Dec 2026)
+
+Short labels under the card's widgets and quick apps — about 10 characters of room.
+
+- Our stay → ការស្នាក់នៅរបស់យើង
+- Days to go → ថ្ងៃដែលនៅសល់
+- Socials → បណ្តាញសង្គម
+- Add the outreach to my calendar → បន្ថែមកាលវិភាគផ្សព្វផ្សាយទៅប្រតិទិនរបស់ខ្ញុំ
+- See the whole schedule → មើលកាលវិភាគទាំងមូល
+- Tap to enter your team’s numbers. → ចុចដើម្បីបញ្ចូលលេខរបស់ក្រុមអ្នក។
+
+## 208. Admin → User view → What they can see (teams/43-teamapp.js, Dec 2026)
+
+An admin ticks which parts of the short-term team app and the student app are open. The items are short labels beside a tick box.
+
+- What they can see → អ្វីដែលពួកគេអាចមើលឃើញ
+- Tick what short-term teams and students can open in their app. It changes for everyone of that kind at once. Staff see what their ministry and role allow. → គូសធីកអ្វីដែលក្រុមរយៈពេលខ្លី និងសិស្ស អាចបើកក្នុងកម្មវិធីរបស់ពួកគេ។ វាផ្លាស់ប្តូរសម្រាប់មនុស្សគ្រប់គ្នាប្រភេទនោះក្នុងពេលតែមួយ។ បុគ្គលិកឃើញអ្វីដែលកិច្ចការបម្រើ និងតួនាទីរបស់ពួកគេអនុញ្ញាត។
+- Short-term teams → ក្រុមរយៈពេលខ្លី
+- Outreach schedule → កាលវិភាគផ្សព្វផ្សាយ
+- Stay connected (our socials) → រក្សាទំនាក់ទំនង (បណ្តាញសង្គមរបស់យើង)
+- Bible — the verse of the day and reading plans → ព្រះគម្ពីរ — ខគម្ពីរប្រចាំថ្ងៃ និងផែនការអាន
+- Schedules → កាលវិភាគ
+- Their mentor → អ្នកណែនាំរបស់ពួកគេ
+- About me (personality and strengths) → អំពីខ្ញុំ (បុគ្គលិកលក្ខណៈ និងចំណុចខ្លាំង)
+
+## 209. The people picker as a drop-down (teams/12-tasks.js, Dec 2026)
+
+Shown in an empty field with ▾, where a person is picked (who owns a card, who leads, a teacher…). One short line.
+
+- Choose someone → ជ្រើសរើសនរណាម្នាក់
+
+## 212. Local outreach: the campus's outreach calendar (teams/44-localout.js, Dec 2026)
 Evangelism plans outreaches into the city (parks, schools, English corners, game nights, churches); staff sign up, and a visiting team or a school is put on a day.
 
 | English | Draft Khmer | Note |
@@ -9082,7 +9113,7 @@ Evangelism plans outreaches into the city (parks, schools, English corners, game
 | Home visits | ការសួរសុខទុក្ខតាមផ្ទះ | |
 | Parks, schools, English corners, game nights: who is going | សួនច្បារ សាលារៀន ជ្រុងភាសាអង់គ្លេស យប់លេងល្បែង៖ នរណានឹងទៅ | |
 
-## 208. Local outreach: the numbers every ministry shares (teams/44-localout.js, Dec 2026)
+## 213. Local outreach: the numbers every ministry shares (teams/44-localout.js, Dec 2026)
 After an outreach, its six numbers (people reached, heard the gospel, salvations, prayed for, invited to Community Night, to follow up); a ministry logs an outreach of its own; the Numbers tab adds them up.
 
 | English | Draft Khmer | Note |
