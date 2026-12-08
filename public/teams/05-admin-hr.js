@@ -109,7 +109,7 @@ function adminHtml(){
   if(sub==='use') return h+adminUseHtml_();
   if(sub==='add') return h+adminAddHtml_();
   if(sub==='uview') return h+uviewHtml_();
-  if(sub==='evpage') return h+evAdminHtml_(false);   // the invite QR's page and scans (44-invite.js)   // see the app as someone else would (43-teamapp.js)
+  if(sub==='evpage') return h+evAdminHtml_(false);   // the invite QR's page and scans (47-invite.js)   // see the app as someone else would (43-teamapp.js)
   if(sub==='groups') return h+adminGroupsHtml_('link');
   if(sub==='leaving') return h+adminGroupsHtml_('leave');
   if(sub==='board') return h+adminBoardHtml_();

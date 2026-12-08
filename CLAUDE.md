@@ -874,6 +874,23 @@ it won't affect the structure."
   `adminSet`.
 - tests/test-access-fixes.mjs (server), test-ministry-browse.mjs, test-ywam-gp-ui.mjs, test-structure.mjs. Khmer §157.
 
+## Connect Claude: a personal key so Claude works in the app as you (Dec 2026, Uriah)
+"I want to do most things on the app through using this type of an interface … I want you to be in our meetings and on the app."
+- **Profile & settings → 🤖 Connect Claude** (`claudeCardHtml_` / `bindClaudeCard_`, 08-team-profile.js, `#claudeCard`): **Make my key**
+  (`#claudeMake` → `claudeKeyMake(user, pin)`) shows `gpc_` + 48 hex once (`#claudeKeyOut`, `#claudeCopy`, `#claudeDone`, `S.claudeNewKey`),
+  with the line to paste it into Claude's own secure form, never a chat; then "Connected since …" (`#claudeOn`) with **Turn it off**
+  (`#claudeOff` → `claudeKeyOff`) and Make a new key (the old one stops). Staff only (not students, guests, the board, the preview or
+  the tasks app). The boot's own card carries `claude: {on, at}`; the roster nothing.
+- **Server**: `staff.claudeKey = {hash, salt, at}` (a salted hash only). A call with `Authorization: Bearer gpc_…` is signed in as the
+  key's owner — the entry point puts their username and the key in the call's first two places (whatever the call named), and
+  `credOk_` takes the key (`claudeKeyOk_`) — so every handler's own rights checks apply, exactly as if they had tapped it. **Never
+  through the key** (`CLAUDE_KEY_NEVER`, both in the header path, answered `not_through_claude`, and in `credOk_` by the request's
+  `__fn`): making or turning off the key, the PIN, password and Google sign-in, sign-in links, granting admin and the admin's account
+  tools. A wrong key answers `auth`; a key is never a guessable sign-in (`loginGuessable_`), so it writes no login counter.
+- **How Claude uses it**: the person makes a key and gives it to Claude through Claude's secure credential form for the site's host
+  (header `Authorization`, Bearer); Claude then posts `{fn, args}` to `/.netlify/functions/api` with empty first two args.
+- tests/test-claude-key.mjs (server and the card). Khmer §211.
+
 ## The access audit (Nov 2026, Andrew: "look for loopholes regarding the access and who has access to what")
 Four read-throughs of api.js (sign-in and public doors; private data; ministry / leadership / admin rights; portal,
 students, board, files), each finding proved against the real handlers. Fixed:
@@ -1012,7 +1029,7 @@ show up here too), men/women reached, notes.
   `portalBoot` does — it sent none, so staff never saw the schedules there. A team sees the schedules while its dates take in this
   week or next (or once Arrived), and only weeks that were published. Khmer §177.
 
-## The invite QR — a link page for sharing the gospel (teams/44-invite.js, public/go.html, Dec 2026, Andrew)
+## The invite QR — a link page for sharing the gospel (teams/47-invite.js, public/go.html, Dec 2026, Andrew)
 "A QR code that they can show to people … a link tree … join our community night, what time it starts … our Google Maps location
 … the Jesus film in Khmer … our socials … a tracker … how many scans linked to that person or that team … for everybody on our base
 … in the admin page, see what it looks like … edit, add whatever you want." (Evangelism and Community Night had already moved
@@ -1045,7 +1062,49 @@ under Community Service for Siem Reap — `MINISTRY_MOVES_AT`; the EV leader's j
   `{gpEv:'preview', page}`, `evPreviewSend_`), a QR of the base's own page (`#evBaseQr`), and **Scans** by team (`#evTeams`) and by person
   (`#evPeople`). `evAdmin(user, pin, campus, page)`: writing — admins, and `canLogFor_` Evangelism (wherever it sits on that campus,
   `normDept_`) — `evCanEdit_`; reading — those and Outreach Teams (`evCanSee_`).
-- tests/test-invite.mjs (server and pages), test-team-app.mjs. Khmer §211. sw.js SHELL v52.
+- tests/test-invite.mjs (server and pages), test-team-app.mjs. Khmer §216. sw.js SHELL v55.
+## Local outreach: the campus's outreach calendar, run by Evangelism (teams/44-localout.js; api.js "Local outreach", Dec 2026, Uriah)
+"Mobilize our outreach teams to be doing and carrying a lot of the evangelism and local outreach … parks … local churches … high
+schools and colleges … English corners … game nights … use our base as a ministry hub."
+- **Where**: ☰ → Operations → **📍 Local outreach** (`localout`, everyone; `S.view='localout'`, `?view=localout`), and a tool on
+  Evangelism's and Outreach Teams' My Ministry (`localout` in `mmTabsFor_`, `MM_SHELL_KEYS`, `MM_TOOL_INFO`). One page,
+  `loHtml_(embed)` / `bindLocalOut_`, `#loPage`: the next four weeks (or three months, `#loLater`) day by day (`.loDay`), each
+  outreach a card (`[data-loocc="evId|date"]`): kind and title, time, 📍 place, 👑 who leads, "n of m going" / "k more needed",
+  who is going (staff, 🌏 teams, 🎓 schools), **I'll go** (`[data-lome]`, again to cancel). Those who run it also get New outreach
+  (`#loNew` → `#loForm`: `#loTitle`, `[data-lokind]`, `#loPlace`, `#loDate`, `#loFrom`, `#loTo`, `#loFreq` once / every week with
+  `[data-lowd]` and `#loUntil`, `#loLead`, `#loNeed`, `#loNote`, `#loSave`, `#loDel` through gpAsk_), Edit (`[data-loedit]`), "Not
+  this day" on a repeating one (`[data-loskip]`, a `skip` date), a picker to put on a day a team here that day, a school or someone
+  on the campus (`[data-logroup]`), and × on anyone (`[data-lorm]`).
+- **Server**: `localOut:<campus>` = {events: [{id, title, kind (`LO_KINDS`: park, school, english, games, sport, church, visit,
+  other), place, date, from, to, freq none | daily | weekly, days, until (≤ a year; default 90 days), skip, lead, need, note, by, at,
+  updated}], sign: {'evId|YYYY-MM-DD': [{id} | {trip} | {school}]}}, `mutateKey_` (shaped in place by `loFix_`). An event repeats
+  like a team's visit (`orOccur_`). `localOutBoard(user, pin, campus)` (any staff of the campus; admins any campus),
+  `localOutSave(…, id, rec | null)` (a day a change leaves out drops its sign-ups; a new leader is pushed `loLead`),
+  `localOutSign(…, evId, date, who, on)` — `{me:true}` any staff of the campus for themselves; `{trip}` (a team whose stay takes
+  in the day, else `not_here`), `{school}` (`LO_SCHOOLS` dts, dbs, bcs, sms), `{id}` (someone on the campus) only those who run
+  it. **Who runs it** (`loCanEdit_`): `canLogFor_` Evangelism on the campus (its department by `normDept_` — Community Service in
+  Siem Reap, Leadership Development in Poipet — so its people, leader and that department's director), Outreach Teams' people,
+  admins. Applicants never.
+- **A team put on a day is on its schedule**: `orSyncAll_` adds `loTripVisits_` (`local: true`, icon 📍, the outreach's title,
+  place and time) to the team's `cand.portal.outreach`, even with no published schedule — so its portal and its GP app show it.
+- **The boot's `localOut`** (`loGlance_`; `localOut:poipet` / `localOut:siemreap` in BOOT_KEYS): `soon` — every occurrence of the
+  next 45 days with counts only (going, needed, teams, schools; no names) — and `mine` (the ones I'm going to or lead). The page
+  works it out again after each answer (`loTake_`). The bell (`loNotifItems_`, `[data-golo]`) from two days before; the Calendar
+  (`loCalEvents_`, "Local outreach", mint) shows every one.
+- **The numbers every ministry shares** (Dec 2026, Uriah: "shared outreach numbers"): the same six for every outreach (`LO_NUMS`
+  on both sides): people reached, heard the gospel, salvations, prayed for, invited to Community Night, to follow up. Two ways in:
+  a calendar day once it has come — **How did it go?** (`[data-lores]` → `#loResForm`, `[data-lorf]`, `#loResNote`, `#loResSave`;
+  `localOutResult(user, pin, campus, evId, date, rec | null)`, by its leader, anyone who went, or whoever runs the calendar; kept as
+  `res['evId|date']` = {nums…, note, by, at}; the calendar tab leads with "How did it go? n to fill in", `#loPast`, the last three
+  weeks) — and **＋ Log an outreach** a ministry did on its own (`#loLogNew` → `#loLogForm`: `#lolMin` — the ministries I log for,
+  every one for those who run the calendar — `#lolTitle`, `[data-lolkind]`, `#lolDate`, `#lolPeople`, `#lolPlace`, `[data-lolnum]`,
+  `#lolNote`; `localOutLog(…, id, rec | null)`: `canLogFor_` that ministry or the calendar's people; at least one number, a day
+  that has come; changed or deleted by whoever logged it; `logs` ≤ 1500). An outreach names the ministry that runs it (`min`,
+  `#loMin`; none = Evangelism, `evMin`). **The Results tab** (`[data-lotab="nums"]`, `loNumsHtml_`): Month · Quarter · Year
+  (`[data-loper]`, ‹ › `#loPrev` / `#loNext`, calendar months and quarters), the totals (`#loTotals`, `[data-lotot]`), by ministry
+  (`#loByMin`) and by kind (`#loByKind`), and every outreach (`#loNumList`, ✏️ on a log I may change). Read by everyone on the
+  campus; nothing is written into `entries`, so it never counts twice with a Scorecard.
+- tests/test-localout.mjs (server and page). Khmer §213, §214. sw.js SHELL v52.
 
 ## Rotas: Community Night, and Friday staff development (teams/40-rota.js; api.js "Rotas", Dec 2026, Uriah)
 "Their rota needs to be community night schedule … kids ministry, welcome team, worship team, MC, speaker … community night under
@@ -1074,6 +1133,24 @@ topics."
 - **Later** (Uriah): an evangelism leader who carries Community Night and community outreach — today the rota already lets Evangelism
   in; when that person is named, making them Evangelism's leader is enough.
 - tests/test-rota.mjs (server and page). Khmer: docs/khmer-needed.md §181. sw.js SHELL v47.
+
+## Community Night invites (teams/46-cninvite.js; api.js "Community Night invites", Dec 2026, Uriah)
+"Mobilize … winning people to Jesus, bringing people to Community Night." Who invited whom to which night, and who came.
+- **Where**: ☰ → Operations → **🙋 Community Night invites** (`cninv`, `S.view='cninv'`, `?view=cninv`, everyone on staff) and a
+  tool **Invites** on Community Night's My Ministry (`cninv` in `MM_SHELL_KEYS`, `MM_TOOL_INFO`). Tabs (`[data-cnitab]`): **Mine**
+  (＋ `#cniNew` → `#cniForm`: the night `#cniNight` — the rota's nights, `[data-cnistep]` how many, names `#cniNames`, the ministry
+  it's from `#cniMin`, a note; once the night has passed, "Did they come?" `[data-cnicame="id|n"]`, −1 = some → a number) ·
+  **At the door** (the door team: each invite of the night to tick, and new guests with no invite `#cniGuestN` / `#cniGuestSave`) ·
+  **Results** (`#cniTotals`, `#cniNights`, `#cniByMin`: invited, came, new guests, by night and by ministry, this quarter).
+- **Server**: blob `cnInv:<campus>` = {inv: [{id, by, min, date, count, names, note, came, cameBy, at}], door: {date: {guests,
+  note, by, at}}} (`mutateKey_`, `cnInvFix_`, ≤ `CNI_MAX.inv`). `cnInvBoard`, `cnInvite` (your own only; the night must be one of the
+  rota's weekday, not marked off, from 14 days back to 70 ahead; 1–30 people), `cnInvCame` (the inviter or the door team; not before
+  the night; never more than invited), `cnDoor` (the door team: `cnDoorCan_` = `canLogFor_` Community Night — in Siem Reap under
+  Community Service, via `normDept_` — and admins). **Names go only to the one who invited them and the door team**
+  (`cnInvOut_`); everyone else gets counts. The nights come from `rota:<campus>.cn` (`cnNights_`).
+- **The bell**: the boot's `cnInv` (`cnInvGlance_`; `cnInv:poipet` / `cnInv:siemreap` in BOOT_KEYS) → `S.cnInvMine` →
+  `cniNotifItems_` ("Did the people you invited come?" the day after, `[data-gocni]`).
+- tests/test-cninvite.mjs (server and page). Khmer §215. sw.js SHELL v54.
 
 ## A short-term team in the GP app (teams/43-teamapp.js, Dec 2026, Andrew)
 "Move the teams into the impact app … the outreach leader … share that same account in a link … team members click their name
@@ -1158,7 +1235,7 @@ Hospitality's booking follows it as before.
   for a team. **It stays with the team**: only its own people (`teamTests`) and the staff who work with it — `teamTestsFor(user, pin,
   candId)`, the team app link's gate (`teamAppGate_`: Outreach Teams' people on its campus, the portal / HR staff who work the team,
   admins) — on the Teams Database card, **🧭 Their strengths** (`teamTestsStaffHtml_`, `[data-ttstaffopen]`, `[data-ttstaff]`), the same
-  rows the team sees (`teamTestsRowsHtml_`). Khmer §212.
+  rows the team sees (`teamTestsRowsHtml_`). Khmer §217.
 - **Tidied for a phone** (Dec 2026, Andrew: "in the resources … the buttons and the text … overlaps"): the Resources list has its
   own row layout in teams.css (`#tRes .resRow`: icon, title with its note under it, the button on the right — it had none, so
   everything piled up), link buttons aren't underlined, a widget's name on Home wraps under 380px, Chores & meals has no "← My Home"
@@ -5024,6 +5101,31 @@ Myers-Briggs, Strengths and APEST tell us what staff are suited for which roles.
   measures, ideal fit) and the other options; in Khmer it asks the AI to answer in Khmer. Only their own results — never the season,
   never a teammate's; nothing is sent anywhere (copied with `gpCopyText_`). Khmer §204.
 - tests/test-job-plan.mjs (server), tests/test-job-plan-ui.mjs. Khmer §188. sw.js SHELL v47.
+
+## The coach on Jobs & your plan (teams/45-coach.js; api.js "The coach", Dec 2026, Uriah)
+"Boom, talk to the coach, and the coach would be like, 'Hey, what are you doing in 2027? … I see your strength finders are these …
+what about these jobs? … I'll put together a plan and send it to the leadership for you.'" — "I don't want to have them log into some
+Claude … use this API for the app anytime we build interfaces with APIs or like having a Claude coach."
+- **The base's own key**: `ANTHROPIC_API_KEY` in Netlify (the team account's key — set there, never in the repo or a chat); the same
+  key GP Tasks' talk uses. Nobody signs in to Claude. Off (and no button) when it isn't set (`S.voiceOn`, the boot's `voice`).
+- **The page** (`S.view='coach'`, `?view=coach`, `coachHtml_` / `bindCoach_`): **💬 Talk to the coach** on Jobs & your plan's intro
+  and the job list (`coachBtnHtml_`, `#coachGo_plan` / `#coachGo_jobs`, `[data-coachgo]`). A chat (`#coachChat`, `.coMsg.ai` /
+  `.coMsg.me`), the box (`#coachIn`, Enter sends, `#coachSend`), a line on privacy; the conversation lives on the phone for the visit
+  (sessionStorage `gp-coach:<id>`); **Start again** (`#coachReset`). Once the coach and the person agree a plan for all four quarters it
+  shows it (`#coachPlan`) with **Use this plan** (`#coachUse` → `coachUse_`: only picks the app knows, into the person's own draft
+  through `jobPlanSave` with submit false, then their plan's last step) — **handing it in to leadership stays the person's own tap**,
+  with the commitment, as ever.
+- **What the coach is told** (`coachContext_`): the text "Copy for my AI" copies (`jpAiPrompt_`: their own results and every job), the
+  picks it may suggest as `<picks>` (every seat's key and `JP_SPECIAL_C`), and their plan so far. Their first name and the year are in the
+  system prompt (`coachSystem_`: warm, short, one question at a time, the three questions, the tests are a guide, Colossians 3:23,
+  reply in Khmer when the app is in Khmer).
+- **Server**: `coachTurn(user, pin, {messages, context, year, lang})` (staff only, `gptAuth_`): the conversation tidied (`coachMsgs_`: ≤40
+  turns, ≤4000 each, starts with the person, two of theirs in a row joined), `COACH_MAX.day` (80) a person a day (`voiceUse.c`), one
+  Claude call (`coachAsk_`: `claude-opus-5-5`, effort low, JSON schema `COACH_SCHEMA` {reply, plan {ready, why, quarters}}, the refusal
+  fallback) → `{reply, plan}` (`coachPlan_`: ready only with all four quarters). Run in the background (voice-background.js, kind
+  `coach` → `runCoachJob`, the answer in `voiceJob:<id>`), read with `voiceResult` every two seconds (`COACH_POLL_MS`); where the
+  background door answers anything but 2xx the page asks `coachTurn` directly. Nothing of the conversation is kept once read.
+- tests/test-coach.mjs (server and page, a stand-in for Claude). Khmer §212. sw.js SHELL v53.
 
 ## Energy at work, and a fairer job fit (Dec 2026, Uriah)
 "According to my personality profiles, I'm not a great fit for any of the jobs" → "Do them but create a free Working Genius

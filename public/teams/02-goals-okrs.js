@@ -1137,6 +1137,8 @@ function notifItems_(){
   if(typeof jpNotifItems_==='function') jpNotifItems_().forEach(function(it){ items.push(it); });   // hand in the year's plan (39-jobs.js)
   if(S.me && !S.student && typeof pipNotifItems_==='function') pipNotifItems_().forEach(function(it){ items.push(it); });   // my improvement plan: read it, rate myself (33-pip.js)
   if(S.me && !S.student && typeof fastNotifItems_==='function') fastNotifItems_().forEach(function(it){ items.push(it); });
+  if(S.me && !S.student && typeof loNotifItems_==='function') loNotifItems_().forEach(function(it){ items.push(it); });   // a local outreach I'm going to (44-localout.js)
+  if(S.me && !S.student && typeof cniNotifItems_==='function') cniNotifItems_().forEach(function(it){ items.push(it); });   // did the people I invited come? (46-cninvite.js)
   if(S.me && !S.student && typeof rotaNotifItems_==='function') rotaNotifItems_().forEach(function(it){ items.push(it); });   // a rota date I'm on (40-rota.js)
   if(S.me && !S.student && typeof sbNotifItems_==='function') sbNotifItems_().forEach(function(it){ items.push(it); });
   if(S.me && !S.student && typeof qrNotifItems_==='function') qrNotifItems_().forEach(function(it){ items.push(it); });   // write the quarter's story (29-report.js)

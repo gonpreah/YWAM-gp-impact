@@ -154,7 +154,7 @@ function teamMenuSections_(){
     { title:'', items:[it('teamout', TEAM_SVG.week, S.tappPreview ? t('Back to Admin') : t('Log out'), 'teamOut')] }];
 }
 function teamMenuGo_(id){
-  if(id==='tinvite'){ evOpenMine_(); return; }   // their invite QR (44-invite.js)
+  if(id==='tinvite'){ evOpenMine_(); return; }   // their invite QR (47-invite.js)
   if(id==='ttests'){ teamTestsOpen_(); return; }
   if(id==='tbible'){ S.view='bible'; S.bib={ tab:'today' }; render(); window.scrollTo(0,0); return; }
   if(id==='tkhmer'){ S.khFrom=S.view; khOpen_(); return; }

@@ -567,6 +567,7 @@ function bindAway(){
   ['libHomeTile','personBooks','profBooks'].forEach(function(id){ var b=document.getElementById(id); if(b) b.onclick=function(){ gpTap(); libOpen_(); }; });
   var pmc=document.getElementById('profMyContract'); if(pmc) pmc.onclick=function(){ gpTap(); openMyContract_(); };
   bindInstallCard_();
+  if(typeof bindClaudeCard_==='function') bindClaudeCard_();   // Connect Claude (08-team-profile.js)
   if(S.view==='admin' && (S.adminSub==='groups' || S.adminSub==='leaving')) bindAdminGroups_();
   if(S.view==='admin' && S.adminSub==='add') bindAdminAdd_();   // ➕ Add people (05-admin-hr.js)
   if(S.view==='admin' && S.adminSub==='board') bindAdminBoard_();
@@ -587,12 +588,15 @@ function bindAway(){
   bindF30_();
   bindSupport_();
   bindMyFinance_();
+  if(typeof bindLocalOut_==='function') bindLocalOut_();   // local outreach (44-localout.js)
+  if(typeof bindCnInvite_==='function') bindCnInvite_();   // Community Night invites (46-cninvite.js)
   bindRota_();   // Community Night and Friday staff development (40-rota.js)   // My finances (34-myfinance.js)
   bindPrayer_();
   bindBible_(); document.querySelectorAll('[data-gobible]').forEach(function(b){ b.onclick=function(){ bibOpen_(); }; });   // reading plans (37-bible.js)
   bindVotd_();   // the verse of the day: My Home's strip and the Bible widget (37-bible.js)
   bindP360_();
   bindPip_();
+  if(typeof bindCoach_==='function') bindCoach_();   // the coach (45-coach.js)
   bindJobs_();   // jobs and the year's plan (39-jobs.js)   // performance improvement plans: Mentorship's cards and a plan's page (33-pip.js)
   bindTests_();
   bindLibPlus_();
@@ -1198,7 +1202,7 @@ function bind(){
   bindAwaiting_();
   bindTeamAppLink_();   // a team's app link on the Teams Database card (43-teamapp.js)
   bindUview_();   // Admin → User view
-  bindEv_();   // the invite QR page's editor (44-invite.js)
+  bindEv_();   // the invite QR page's editor (47-invite.js)
   bindDemo_();
   bindGame_();
   /* Who's here: Base's "On campus now" loads the count; the page loads team photos */
@@ -2024,7 +2028,7 @@ function refreshAll(){
    ?fresh). If the page itself came from the offline copy (the worker leaves a
    note in the gp-meta cache), the first pull that reaches the server reloads. */
 /* the page and its code (teams/*) — a change to any of them is a new version */
-var GP_VER_FILES=['teams.html','teams/teams.css','teams/01-core.js','teams/02-goals-okrs.js','teams/03-library-org.js','teams/04-ministry-strengths.js','teams/05-admin-hr.js','teams/06-numbers-contract.js','teams/07-health-leave.js','teams/08-team-profile.js','teams/09-finance.js','teams/10-review360.js','teams/16-dts.js','teams/17-tests.js','teams/18-library-plus.js','teams/19-ux.js','teams/20-game.js','teams/21-voice.js','teams/22-setup.js','teams/23-structure.js','teams/24-school.js','teams/25-intercession.js','teams/26-worship.js','teams/27-meeting.js','teams/28-rocks.js','teams/24-school.js','teams/11-bind-boot.js','finance.js','km.js','library.js', 'teams/29-report.js', 'teams/30-boardroom.js','teams/31-today.js','teams/32-kitchen.js','teams/33-pip.js','teams/34-myfinance.js','teams/35-worshiphub.js','teams/36-outreach.js','teams/37-bible.js','bible-plans.js','teams/38-srmin.js','teams/39-jobs.js','teams/40-rota.js','teams/41-mbook.js','teams/42-tour.js','teams/43-teamapp.js','teams/44-invite.js','socials.js'];
+var GP_VER_FILES=['teams.html','teams/teams.css','teams/01-core.js','teams/02-goals-okrs.js','teams/03-library-org.js','teams/04-ministry-strengths.js','teams/05-admin-hr.js','teams/06-numbers-contract.js','teams/07-health-leave.js','teams/08-team-profile.js','teams/09-finance.js','teams/10-review360.js','teams/16-dts.js','teams/17-tests.js','teams/18-library-plus.js','teams/19-ux.js','teams/20-game.js','teams/21-voice.js','teams/22-setup.js','teams/23-structure.js','teams/24-school.js','teams/25-intercession.js','teams/26-worship.js','teams/27-meeting.js','teams/28-rocks.js','teams/24-school.js','teams/11-bind-boot.js','finance.js','km.js','library.js', 'teams/29-report.js', 'teams/30-boardroom.js','teams/31-today.js','teams/32-kitchen.js','teams/33-pip.js','teams/34-myfinance.js','teams/35-worshiphub.js','teams/36-outreach.js','teams/37-bible.js','bible-plans.js','teams/38-srmin.js','teams/39-jobs.js','teams/40-rota.js','teams/41-mbook.js','teams/42-tour.js','teams/43-teamapp.js','teams/46-cninvite.js','teams/47-invite.js','teams/45-coach.js','teams/44-localout.js','socials.js'];
 if(gpTasksApp_()) GP_VER_FILES=['tasks.html'].concat(GP_VER_FILES.slice(1), ['teams/12-tasks.js','teams/13-calendar.js']);   // the tasks app's page is tasks.html
 var gpVerBase=null, gpVerStale=false;
 function gpVerSig_(){
