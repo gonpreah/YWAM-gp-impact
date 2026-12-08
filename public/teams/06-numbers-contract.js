@@ -543,7 +543,7 @@ function teamCardHtml_(tr, canEdit, campus){
     var any=Object.keys(tr.metrics||{}).some(function(m){ return tr.metrics[m]!=null; });
     h+='<div class="rowSub" style="margin-top:4px">'+(any ? '📊 '+esc(t('Numbers entered')) : '⚠️ '+esc(t('No numbers entered for this team yet')))+'</div>';
   }
-  h+=teamWeeksStaffHtml_(tr)+(canEdit ? teamAppLinkHtml_(tr) : '');   // their numbers week by week; the link into the team's view of the app (43-teamapp.js)
+  h+=teamWeeksStaffHtml_(tr)+(canEdit ? teamTestsStaffHtml_(tr)+teamAppLinkHtml_(tr) : '');   // and the team's strengths, to read   // their numbers week by week; the link into the team's view of the app (43-teamapp.js)
   if(tr.candidateId && canPortalClient_()){
     h+='<a class="btn ghost small teamOpenApp" data-openapp="'+esc(tr.candidateId)+'" href="portal.html?open='+encodeURIComponent(tr.candidateId)+'" target="_blank" rel="noopener">🛂 '+esc(t('Open application'))+'</a>';
   }

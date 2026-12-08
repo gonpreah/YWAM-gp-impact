@@ -9352,7 +9352,7 @@ Each staff member's and each team's own QR code, shown to people met while shari
 - 🌐 Website → 🌐 គេហទំព័រ
 - 🔗 Other → 🔗 ផ្សេងៗ
 
-## 217. Call the coach: a voice call in the app (teams/48-call.js, Dec 2026)
+## 219. Call the coach: a voice call in the app (teams/48-call.js, Dec 2026)
 A full-screen call with the coach, in Khmer or English: the buttons are small (Mute, Hang up, I’m done talking), the status lines sit under the circle. The coach’s own spoken greeting (in 48-call.js, callGreeting_) is Khmer too and wants a native speaker’s ear first — it is said out loud.
 
 | English | Draft Khmer | Note |
@@ -9401,3 +9401,24 @@ A full-screen call with the coach, in Khmer or English: the buttons are small (M
 | Something went wrong — say that again. | មានបញ្ហាអ្វីមួយ — សូមនិយាយម្ដងទៀត។ | |
 | I couldn’t hear that — say it again. | ខ្ញុំស្ដាប់មិនបាន — សូមនិយាយម្ដងទៀត។ | |
 | Every staff member (a voice call with the coach about your week) | បុគ្គលិកគ្រប់រូប (ការហៅជាសំឡេងជាមួយគ្រូបង្វឹកអំពីសប្ដាហ៍របស់អ្នក) | |
+
+## 217. Our strengths in the team app (teams/43-teamapp.js, Dec 2026)
+
+A short-term team's page of the four tests (personality, strengths, the fivefold gifts, energy at work) and the team's results together. "Our strengths" is also the ☰ item.
+
+- Our strengths → ចំណុចខ្លាំងរបស់យើង
+- Four short tests, each of you on your own phone — then see how God made your team, and how to work well together. → តេស្តខ្លីៗបួន ម្នាក់ៗធ្វើលើទូរស័ព្ទរបស់ខ្លួន — បន្ទាប់មកមើលថាព្រះបានបង្កើតក្រុមរបស់អ្នកយ៉ាងដូចម្តេច និងរបៀបធ្វើការជាមួយគ្នាឲ្យបានល្អ។
+- Nobody on your team has taken a test yet — be the first! → មិនទាន់មាននរណាម្នាក់ក្នុងក្រុមរបស់អ្នកធ្វើតេស្តនៅឡើយទេ — សូមធ្វើជាអ្នកទីមួយ!
+- {n} of {total} on your team have shared a result → {n} ក្នុងចំណោម {total} នាក់ក្នុងក្រុមរបស់អ្នក បានចែករំលែកលទ្ធផល
+- Together → រួមគ្នា
+- These tests are YWAM GP’s own. They are not the official MBTI®, APEST or Working Genius® assessments. → តេស្តទាំងនេះជារបស់ YWAM GP ផ្ទាល់។ ពួកវាមិនមែនជាការវាយតម្លៃផ្លូវការរបស់ MBTI®, APEST ឬ Working Genius® ទេ។
+- Our strengths — the personality, strengths, gifts and energy tests → ចំណុចខ្លាំងរបស់យើង — តេស្តបុគ្គលិកលក្ខណៈ ចំណុចខ្លាំង អំណោយទាន និងថាមពល
+- Their strengths → ចំណុចខ្លាំងរបស់ពួកគេ
+- {n} of {total} on the team have shared a result → {n} ក្នុងចំណោម {total} នាក់ក្នុងក្រុម បានចែករំលែកលទ្ធផល
+- Nobody on this team has shared a test result yet. → មិនទាន់មាននរណាម្នាក់ក្នុងក្រុមនេះចែករំលែកលទ្ធផលតេស្តនៅឡើយទេ។
+
+## 218. The team app, tidied (43-teamapp.js, Dec 2026)
+
+On the team's Home, when one week's numbers are still to enter ("{n} weeks to fill in" for more).
+
+- 1 week to fill in → សល់ ១ សប្តាហ៍ត្រូវបំពេញ

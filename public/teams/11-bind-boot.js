@@ -1194,6 +1194,7 @@ function bind(){
     if(S.teamApp && S.view==='sched' && typeof dutyHtml==='function') bindSched_();
     if(S.teamApp && S.view==='khmer') bindKhmer_();   // Learn Khmer (15-khmer.js), progress on the phone
     if(S.teamApp){ bindVotd_(); if(S.view==='bible') bindBible_(); }   // the verse of the day and the reading plans (37-bible.js)
+    if(S.teamApp && ['tests','ptest','ptype','gtest','gstr'].indexOf(S.view)>-1){ bindPersonality(); bindGStrengths(); bindTests_(); }   // Our strengths (43-teamapp.js)
     return;
   }
   bindUx_();

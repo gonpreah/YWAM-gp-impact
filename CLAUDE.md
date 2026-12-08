@@ -1222,6 +1222,25 @@ Hospitality's booking follows it as before.
   request can be one), so their plans are kept by their own account id and the staff handlers still refuse them. The boot
   carries `votd` and `bible`. No Bible reading habit there (`bibHabit_` stands down).
 - tests/test-team-app.mjs (server and pages), test-portal-page.mjs, test-outreach-ui.mjs. Khmer §193, §197, §198, §207. sw.js SHELL v51.
+- **Our strengths** (Dec 2026, Andrew: "for the team app view, can you add in the strengths tests"; end of 43-teamapp.js): ☰ →
+  Our strengths (`ttests`) and the Strengths quick app on Home (`#teamTestsGo`) open `S.view='tests'` (`teamTestsHtml_`): the staff
+  app's own four tests — Personality, Strengths (GP Strengths), the fivefold gifts, Energy at work (`#teamMyTests`, the same tile
+  ids, so `bindPersonality` / `bindGStrengths` / `bindTests_` drive them; `ptest` / `ptype` / `gtest` / `gstr` are team views, and
+  back goes to Our strengths, `pgBack_`) — then **Your team** (`#teamTestsTeam`, `.teamTestRow`): what each person chose to show
+  (type, Top 5, first two gifts, energy), and **Together** (`#teamTestsMix`: personality groups, first gifts). Server: the four
+  saves through `teamCall` (`TEAM_TEST_FNS` → `teamTestSave_`, the staff scoring — `cleanPScores_`, `gpStrengthsScore_`,
+  `apestScore_`, `weScore_`) into the team's own blob `tests:<candId>` = {people: {accountId: {name, sex, personality, gstrengths,
+  apest, wenergy}}}, never a staff record; the boot's `profile` carries their own; `teamTests` sends the shared parts only (the staff
+  `shared*_` helpers — no answers, scores or season). Feature `tests` (Admin → User view). No ministry or season on the type page
+  for a team. **It stays with the team**: only its own people (`teamTests`) and the staff who work with it — `teamTestsFor(user, pin,
+  candId)`, the team app link's gate (`teamAppGate_`: Outreach Teams' people on its campus, the portal / HR staff who work the team,
+  admins) — on the Teams Database card, **🧭 Their strengths** (`teamTestsStaffHtml_`, `[data-ttstaffopen]`, `[data-ttstaff]`), the same
+  rows the team sees (`teamTestsRowsHtml_`). Khmer §217.
+- **Tidied for a phone** (Dec 2026, Andrew: "in the resources … the buttons and the text … overlaps"): the Resources list has its
+  own row layout in teams.css (`#tRes .resRow`: icon, title with its note under it, the button on the right — it had none, so
+  everything piled up), link buttons aren't underlined, a widget's name on Home wraps under 380px, Chores & meals has no "← My Home"
+  in a team's view, and "1 week to fill in". The portal's View as applicant switch is two halves that wrap (`.whatTabs.pvMode`) —
+  it sat in the four-a-row grid on a phone and was cut off.
 
 ## Admin → User view → What they can see (Dec 2026, Andrew)
 "In the admin setting under view, can manually check off what they are able to view and access so that we can just do it
@@ -4701,7 +4720,7 @@ call … what I need to do during the week … in Khmer or in English. Click a b
   `GP_SPEECH_TTS_URL` are only for the tests' stand-in. What leaves the site: the recording and the coach's words (Microsoft),
   the conversation and its context (Anthropic) — the ready screen says so.
 - tests/test-coach-call.mjs (server; the page with Chromium's made-up microphone; `CALL_SHOTS=<folder>` saves pictures).
-  Khmer §217 (the spoken greetings in `callGreeting_` want a native speaker first). sw.js SHELL v56.
+  Khmer §219 (the spoken greetings in `callGreeting_` want a native speaker first). sw.js SHELL v56.
 
 ## Admin → ➕ Add people: a name and a Gmail, and they're in (Dec 2026, Andrew: "make it easier for admin to add new people")
 - **Admin → People → ➕ Add people** (`add`, second in `ADMIN_SUBS` — Accounts stays first, it is the person page's fallback;

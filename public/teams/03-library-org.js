@@ -81,8 +81,8 @@ function aboutMeHtml_(){
 }
 /* ☰ → About me (Dec 2026, Andrew: it left My Home): Personality and Strengths, and 360 reviews while something waits */
 /* opened from About me, the personality and strengths screens go back there; from My Home or Tests, to My Home */
-function pgBack_(){ return S.aboutCame ? 'aboutme' : 'week'; }
-function pgBackLabel_(){ return S.aboutCame ? t('About me') : t('My Home'); }
+function pgBack_(){ return S.teamApp ? 'tests' : S.aboutCame ? 'aboutme' : 'week'; }
+function pgBackLabel_(){ return S.teamApp ? t('Our strengths') : S.aboutCame ? t('About me') : t('My Home'); }
 function aboutPageHtml_(){
   return '<button class="linkbtn" id="aboutBack" data-tab="week" style="text-align:left;text-decoration:none;padding-left:0">← '+esc(t('My Home'))+'</button>'+
     '<h2>🧭 '+esc(t('About me'))+'</h2>'+aboutMeHtml_().replace(/^<h3[^>]*>.*?<\/h3>/, '');
@@ -237,7 +237,7 @@ function ptypeHtml(){
     '</ul></div>';
 
   /* yours only: the same type, in the ministry you are in and the season you are in */
-  if(mine){
+  if(mine && !S.teamApp){   // a team has no ministry or season here
     var job=gpPJobOf(S.me.dept, S.me.ministry);
     var season=P.season||'ordinary';
     var tips=gpPTipsFor(P.type, job, season);
