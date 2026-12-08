@@ -72,6 +72,11 @@ ok('… and the team’s own leader, from the portal', r.ok && /^[a-f0-9]{48}$/.
 const TOKEN = r.token;
 ok('only a hash of the link is kept', !JSON.stringify(mem.candidates).includes(TOKEN));
 ok('a new link turns the old one off', (await call('teamAppInfo', [old])).err === 'gone');
+/* A staff sign-up that looks like someone on a team (Dec 2026: a student from a team reached the staff sign-up from a dead link) */
+await call('staffRegister', [{ name: 'Max  Member', username: 'maxstaff', email: 'maxm@example.org', pin: '2468' }]);
+{ const L = await call('adminListStaff', ['uriah', '1234']); const mx = L.staff && L.staff.find(x => x.username === 'maxstaff');
+  ok('Approvals: a sign-up named like someone on a team’s application is flagged with the team', !!(mx && mx.teamLike && mx.teamLike.team === 'Grace Church'));
+  ok('… and no one else is', !L.staff.some(x => x.username !== 'maxstaff' && x.teamLike)); }
 const info = await call('teamAppInfo', [TOKEN]);
 ok('the link says the team’s name and its people’s names — nothing else', info.ok && info.team === 'Grace Church' && info.people.map(p => p.name).join() === 'Leader Lee,Co Cora,Mia Member,Max Member' && !/passport|leader@e\.com|Bring guitars/.test(JSON.stringify(info)));
 
@@ -270,10 +275,23 @@ const open = async () => {
 };
 const txt = async (page, sel) => ((await page.innerText(sel).catch(() => '')) || '').replace(/\s+/g, ' ').trim();
 let { ctx, page } = await open();
+/* a link that doesn't work any more never leads to the staff sign-up by itself */
+await page.goto(BASE + '/teams.html?team=' + old, { waitUntil: 'load' });
+await page.waitForSelector('#tjErr', { timeout: 15000 });
+await page.waitForSelector('#tjSignIn', { timeout: 8000 }).catch(() => {});
+ok('a dead link: “Already joined? Sign in to my team’s app”, and staff sign-in only as a small second button', !!(await page.$('#tjSignIn')) && /staff sign-in/i.test(await txt(page, '#tjLeave')) && !/Go to the sign-in page/.test(await txt(page, '#teamJoin')));
+await page.click('#tjLeave'); await page.waitForTimeout(400);
+await page.evaluate(() => { S.gglNew = { email: 'x@example.org', name: 'X' }; render(); }); await page.waitForTimeout(300);
+ok('… the staff screen’s “I’m new” says it is for staff, and warns a phone that came from a team link', /new on staff/.test(await txt(page, '#gglImNew')) && /⚠️/.test(await txt(page, '#gglTeamNote')) && /team leader sent you/.test(await txt(page, '#gglTeamNote')));
+await page.evaluate(() => { S.gglNew = null; S.regMode = true; render(); }); await page.waitForTimeout(300);
+ok('… and so does Create my profile', /team leader sent you/.test(await txt(page, '#regTeamNote')));
+await ctx.close();
+({ ctx, page } = await open());
 await page.goto(BASE + '/teams.html?team=' + TOKEN, { waitUntil: 'load' });
 await page.waitForSelector('#teamJoin [data-tjkey]', { timeout: 15000 });
 ok('the link opens “Join Grace Church”, with the team’s names', /Join Grace Church/.test(await txt(page, '#teamJoin')) && (await page.$$('[data-tjkey]')).length === 4);
 ok('… Mia is marked as joined already', /Already joined/.test(await txt(page, '[data-tjkey="m1"]')));
+ok('… the co-leader is marked as a team leader too, with the crown', /👑 Co Cora/.test(await txt(page, '[data-tjkey="co|0"]')) && /Team leader/.test(await txt(page, '[data-tjkey="co|0"]')));
 ok('… and the link is taken out of the address', !/team=/.test(page.url()));
 await page.click('[data-tjkey="m2"]'); await page.waitForSelector('#tjGoogle');
 await page.click('#tjGoogle');
@@ -351,6 +369,8 @@ await page.evaluate(() => { S.view = 'teamsdb'; render(); });
 await page.waitForSelector('[data-tappopen="c_team"]', { timeout: 15000 });
 await page.click('[data-tappopen="c_team"]'); await page.waitForSelector('[data-tappmake]', { timeout: 8000 });
 ok('… on the Teams Database, opening it shows who has joined', /3 of 4 have joined/.test(await txt(page, '.tAppLink')), await txt(page, '.tAppLink'));
+ok('… and who, by name: those in ticked, the leader among them', /✓ Leader Lee/.test(await txt(page, '[data-tappwho="c_team"]')) && /Co Cora/.test(await txt(page, '[data-tappwho="c_team"]')) && !/✓ Co Cora/.test(await txt(page, '[data-tappwho="c_team"]')));
+ok('… a co-leader reads as a leader there', /Co Cora · Leader/.test(await txt(page, '[data-tappwho="c_team"]')));
 await page.evaluate(() => localStorage.setItem('gp-ask-test', '1'));
 await page.click('[data-tappmake]'); await page.waitForSelector('#askYes'); await page.click('#askYes'); await page.waitForSelector('.tAppUrl', { timeout: 8000 });
 ok('… and makes a new link to copy or share', /teams\.html\?team=[a-f0-9]{48}$/.test(await page.$eval('.tAppUrl', e => e.value)));
@@ -470,6 +490,23 @@ await page.goto(BASE + '/portal.html', { waitUntil: 'load' });
 await page.waitForSelector('#applicantNav', { timeout: 15000 }); await page.waitForTimeout(600);
 ok('Pat, who already connected Google, isn’t asked', !(await page.$('#pgStep')));
 await ctx.close();
+
+/* who has joined (Dec 2026, Andrew: "the leaders already made the account … but it says 0/15") */
+const NOJOIN = { id: 'c_fresh', type: 'team', campus: 'siemreap', stage: 'applied', name: 'Fresh Leader', staffId: 'app_fresh', portal: { submittedAt: day(-2), appJoined: {}, form: { answers: { teamName: 'Fresh Team', leaderName: 'Fresh Leader', coLeaders: [{ name: 'Lexus Co' }] } } } };
+mem.candidates.push(NOJOIN);
+ok('the team’s own leader counts as joined before anyone opens the link — their account is the one that applied', (await call('teamAppLink', ['ola', '1234', 'c_fresh'])).people.filter(p => p.joined).map(p => p.key).join() === 'leader');
+/* someone who made a portal account of their own first, and sent nothing, joins the team with it */
+Object.assign(ACCOUNTS, { 'tok-dana': { email: 'dana@gmail.com', sub: 'g-dana' }, 'tok-sent': { email: 'sent@gmail.com', sub: 'g-sent' } });
+mem.staff.push(mk({ id: 'app_dana', name: 'Dana Draft', username: 'dana@gmail.com', email: 'dana@gmail.com', kind: 'applicant', applicant: { type: 'team', candidateId: 'c_dana' } }),
+  mk({ id: 'app_sent', name: 'Sam Sent', username: 'sent@gmail.com', email: 'sent@gmail.com', kind: 'applicant', applicant: { type: 'volunteer', candidateId: 'c_sent' } }));
+mem.candidates.push({ id: 'c_dana', type: 'team', campus: 'siemreap', stage: 'new', name: 'Dana Draft', staffId: 'app_dana', portal: {} },
+  { id: 'c_sent', type: 'volunteer', campus: 'siemreap', stage: 'applied', name: 'Sam Sent', staffId: 'app_sent', portal: { submittedAt: day(-3) } });
+const FTOK = (await call('teamAppLink', ['ola', '1234', 'c_fresh', true])).token;
+ok('someone with an application of their own already sent in still can’t join another team with that account', (await call('teamAppJoin', [FTOK, 'co|0', 'tok-sent'])).err === 'other_account');
+r = await call('teamAppJoin', [FTOK, 'co|0', 'tok-dana']);
+ok('… but someone whose own portal account sent nothing joins the team with it: in the team app, their draft left as it was', r.ok && mem.staff.find(x => x.id === 'app_dana').teamMember.candId === 'c_fresh' && !!mem.candidates.find(c => c.id === 'c_dana') && (await call('teamCall', [r.user, r.token, 'getMyBoot', []])).team.name === 'Fresh Team');
+ok('a co-leader is a team leader in the app too', (await call('teamCall', [r.user, r.token, 'getMyBoot', []])).team.leader === true && (await call('teamCall', [r.user, r.token, 'getMyBoot', []])).staff.role === 'Team leader');
+ok('… and they count as joined', (await call('teamAppLink', ['ola', '1234', 'c_fresh'])).people.filter(p => p.joined).map(p => p.key).sort().join() === 'co|0,leader');
 
 ok('no page errors', errors.length === 0, errors.slice(0, 3).join(' | '));
 await browser.close(); srv.close();

@@ -93,7 +93,7 @@ const kInboxId = (mem) => ((mem.gpTasks.lists || []).find(l => l.scope === 'pers
   ok('My Home\'s card has a GP Tasks row — and Weekly Goals no button of its own any more', !!(await page.$('#goGpTasks')) && !(await page.$('#goGpTasksGoals')));
   await page.click('#menuBtn'); await page.waitForTimeout(250);
   ok('… and ☰ has GP Calendar/Tasks near the top', (await page.$$eval('[data-menu-item]', b => b.map(x => x.dataset.menuItem))).indexOf('caltasks') === 1);
-  await page.click('[data-menu-item="caltasks"]'); await page.waitForTimeout(800);
+  await page.$eval('[data-menu-item="caltasks"]', (b) => b.click()); await page.waitForTimeout(800);
   await page.click('[data-cttab="tasks"]'); await page.waitForTimeout(800);
   ok('it opens GP Tasks like Google Tasks: the Inbox open, + New list, ⋮, and the round ＋ — no For me', await page.evaluate(() => S.view === 'tasks') && /Inbox/.test(await page.$eval('.gtTab.on', e => e.innerText)) && !(await page.$('[data-gptlist="mine"]')) && !!(await page.$('#gptNewListBtn')) && !!(await page.$('#gtMenuBtn')) && !!(await page.$('.gtFab')));
   const myList = (mem.gpTasks.lists || []).find(l => l.scope === 'personal' && l.ownerId === 'c1');
@@ -300,7 +300,7 @@ const kInboxId = (mem) => ((mem.gpTasks.lists || []).find(l => l.scope === 'pers
   ok('… and This week shows it, with where it is from', /Order milk/.test(await page.$eval('.gtList', e => e.innerText)) && /Cafe jobs/.test(await page.$eval('.gtList', e => e.innerText)));
   /* the Calendar: a task with a day is on it, without any Google Calendar */
   await page.click('#menuBtn'); await page.waitForTimeout(250);
-  await page.click('[data-menu-item="caltasks"]'); await page.waitForTimeout(900);
+  await page.$eval('[data-menu-item="caltasks"]', (b) => b.click()); await page.waitForTimeout(900);
   const cal = await main(page);
   ok('the Calendar is a month like Google Calendar\'s, with the task on it as a bar in its list\'s colour', !!(await page.$('.gcGrid')) && !!(await page.$('.gcCell.today')) && /Order milk/.test(cal) && /No calendar is connected yet/.test(cal) && !!(await page.$('.gcBar.cal-pink[title="Order milk"]')) && !!(await page.$('.gcLayer.on[data-callayer="task"]')), cal.slice(0, 300));
   await page.click('.gcLayer[data-callayer="task"]'); await page.waitForTimeout(300);

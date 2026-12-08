@@ -1081,6 +1081,7 @@ function gglCred_(resp){
   if(!tok){ render(); return; }
   S.gglHelp=null;
   if(_ggl.mode==='board'){ bdInviteGoogle_(tok); return; }
+  if(_ggl.mode==='teamlogin'){ teamLoginGoogle_(tok); return; }   // from a team link that doesn't work any more (43-teamapp.js)
   if(_ggl.mode==='team'){ teamJoinGoogle_(tok); return; }   // joining a team from its link (43-teamapp.js)   // signing up from an Advisory Board invite (teams/30-boardroom.js)
   if(_ggl.mode==='link'){
     run('staffLinkGoogle',[S.auth.user,S.auth.pin,tok],function(d){
@@ -1112,7 +1113,7 @@ function gglNewHtml_(){
     '<p class="sub" style="margin:0 0 12px">'+esc(t('Do you already have a profile in the app?'))+'</p>'+
     '<button class="btn" id="gglHaveProfile">'+esc(t('Yes — connect this Google account to my profile'))+'</button>'+
     '<button class="btn ghost" id="gglOtherAccount">'+esc(t('Use a different Google account'))+'</button>'+
-    '<button class="btn ghost" id="gglImNew">'+esc(t('I’m new — create my profile'))+'</button>'+
+    '<button class="btn ghost" id="gglImNew">'+esc(t('I’m new on staff — create my profile'))+'</button>'+(typeof teamNotStaffHtml_==='function' ? teamNotStaffHtml_('gglTeamNote') : '')+
     '<p class="hint" style="margin:10px 0 0">'+esc(gpT('Forgot your username or PIN? Ask an admin to reset your PIN — or to put {email} on your profile, and Continue with Google works straight away.',{email:g.email||t('that Google account')}))+'</p></div>';
 }
 /* Moving everyone to Google (Nov 2026, Andrew: "have everyone sign in with their username and PIN and
@@ -1225,7 +1226,7 @@ function registerHtml(){
   else if(ri && ri.info) invBanner='<div class="banner" id="inviteOk">✉️ '+esc(gpT('{name} invited you to join {where}. Sign up and you’re in — no waiting for approval.',{name:ri.info.byName || t('An admin'), where:[ri.info.ministry?t(ri.info.ministry):'', ri.info.dept?t(ri.info.dept):'', campusName(ri.info.campus)].filter(Boolean).join(' · ')}))+'</div>';
   else if(ri && ri.err) invBanner='<div class="banner" id="inviteGone">⚠️ '+esc(ri.err==='used' ? t('This invite link has already been used.') : ri.err==='expired' ? t('This invite link has run out.') : ri.err==='off' ? t('This invite link was turned off.') : t('This invite link doesn’t work.'))+' '+esc(t('You can still sign up — an admin will then approve you.'))+'</div>';
   else invBanner = inv ? '<div class="banner" id="inviteBanner">👋 '+esc(gpT('You’re joining {where}.',{where:[inv.ministry?t(inv.ministry):'', inv.dept?t(inv.dept):'', campusName(inv.campus)].filter(Boolean).join(' · ')}))+'</div>' : '';
-  var h='<h2>'+esc(t('Create my profile'))+'</h2><p class="sub" id="regSub">'+esc(t('Just your Google account and your name — then a few short questions in the app.'))+'</p>'+invBanner+'<div class="card">';
+  var h='<h2>'+esc(t('Create my profile'))+'</h2><p class="sub" id="regSub">'+esc(t('Just your Google account and your name — then a few short questions in the app.'))+'</p>'+invBanner+(!ri && typeof teamNotStaffHtml_==='function' ? teamNotStaffHtml_('regTeamNote') : '')+'<div class="card">';
   if(gg){
     h+='<div class="banner" id="regGoogle">✅ '+esc(gpT('Signing up with Google as {email}.',{email:gg.email}))+'</div>'+
       '<label class="f">'+esc(t('Your name'))+'</label><input type="text" id="r_name" autocomplete="name" placeholder="'+esc(t('First and last name'))+'" value="'+esc(gg.name||'')+'">'+

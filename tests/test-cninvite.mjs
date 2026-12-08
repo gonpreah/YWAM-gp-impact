@@ -41,7 +41,7 @@ function ok(name, cond, extra) { if (cond) { pass++; console.log('ok   ' + name 
 const call = async (fn, args) => { const r = await api.default({ method: 'POST', json: async () => ({ fn, args }), headers: new Map() }, {}); return (await r.json().catch(() => null)) || {}; };
 const today = new Date(Date.now() + 7 * 3600000).toISOString().slice(0, 10);
 const addD = (iso, n) => { const d = new Date(iso + 'T12:00:00Z'); d.setUTCDate(d.getUTCDate() + n); return d.toISOString().slice(0, 10); };
-let fri = today; while (new Date(fri + 'T12:00:00Z').getUTCDay() !== 5) fri = addD(fri, 1);
+let fri = today; while (new Date(fri + 'T12:00:00Z').getUTCDay() !== 4) fri = addD(fri, 1);
 
 let lastFri = addD(fri, -7); if (fri === today) { lastFri = today; }
 const past = fri === today ? today : lastFri;
@@ -49,11 +49,11 @@ const fut = fri === today ? addD(fri, 7) : fri;   // a night still to come, even
 
 console.log('=== inviting ===');
 let r = await call('cnInvBoard', ['sopheap', '1234', 'siemreap']);
-ok('anyone on staff opens it: the nights are Fridays, and she isn’t the door team', r.ok && r.nights.indexOf(fut) > -1 && r.door === false && r.time === '18:30');
+ok('anyone on staff opens it: the nights are Thursdays, and she isn’t the door team', r.ok && r.nights.indexOf(fut) > -1 && r.door === false && r.time === '18:15' && r.end === '19:30');
 ok('an applicant gets nothing', (await call('cnInvBoard', ['appl', '1234', 'siemreap'])).ok === false);
 r = await call('cnInvite', ['sopheap', '1234', 'siemreap', '', { date: fut, count: 2, names: 'Dara and Srey', min: 'Community Service|Cafe', note: 'From the cafe' }]);
 const inv1 = r.ok && r.inv.find((x) => x.mine);
-ok('Sopheap invites two people to Friday, through the Cafe', !!inv1 && inv1.count === 2 && inv1.names === 'Dara and Srey' && inv1.min === 'Community Service|Cafe' && inv1.came === null);
+ok('Sopheap invites two people to Thursday, through the Cafe', !!inv1 && inv1.count === 2 && inv1.names === 'Dara and Srey' && inv1.min === 'Community Service|Cafe' && inv1.came === null);
 ok('a day that isn’t a Community Night is refused', (await call('cnInvite', ['sopheap', '1234', 'siemreap', '', { date: addD(fri, 1), count: 1 }])).err === 'bad_night');
 ok('… and so is no one, or too many', (await call('cnInvite', ['sopheap', '1234', 'siemreap', '', { date: fri, count: 0 }])).err === 'bad_count' &&
   (await call('cnInvite', ['sopheap', '1234', 'siemreap', '', { date: fri, count: 99 }])).err === 'bad_count');
