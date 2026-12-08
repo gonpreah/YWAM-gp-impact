@@ -4812,6 +4812,14 @@ call … what I need to do during the week … in Khmer or in English. Click a b
   the conversation and its context (Anthropic) — the ready screen says so.
 - tests/test-coach-call.mjs (server; the page with Chromium's made-up microphone; `CALL_SHOTS=<folder>` saves pictures).
   Khmer §224 (the spoken greetings in `callGreeting_` want a native speaker first). sw.js SHELL v56.
+- **Hearing and the voice are Google's Gemini** (Dec 2026, Uriah: "We don't have Azure set up"): with `GP_GEMINI_KEY` set (it is, in Netlify),
+  `callHear` → `callHearGem_` (asked for JSON `{speech, text}` — asked for plain words it invented some for silence; Khmer's spaces between
+  words taken out) and `callSay` → `callSayGem_` (a WAV back; raw PCM gets a header, `pcmWav_`); Azure only without that key. `geminiGen_`
+  tries each model in turn when one is gone (404), busy or over its limit: hearing `GEM_HEAR_MODELS` (gemini-3.5-flash-lite first;
+  `GP_GEMINI_MODEL` goes in front), the voice `GEM_SAY_MODELS` (gemini-3.8-flash-lite-tts; `GP_GEMINI_TTS_MODEL`, voice `GP_GEMINI_VOICE`,
+  Kore). Tasks' voice notes (`voiceHear_`) use the same door — its old default, gemini-2.5-flash, is closed to new keys. `callOn_` = the
+  Anthropic key and either speech key. A refused speech key answers `bad_speech_key` ("The key for hearing and speaking isn't working"),
+  never the coach's-key message. The ready screen names who hears (`{who}`: Google or Microsoft, from `S.voiceHear`).
 
 ## Admin → ➕ Add people: a name and a Gmail, and they're in (Dec 2026, Andrew: "make it easier for admin to add new people")
 - **Admin → People → ➕ Add people** (`add`, second in `ADMIN_SUBS` — Accounts stays first, it is the person page's fallback;

@@ -21096,11 +21096,76 @@ async function runCoachJob_(username, pin, id, payload) {
    Nothing is kept: the recording is passed on and dropped, the conversation lives on the phone for the visit. callTurn can
    also run in the background function (voice-background.js, kind 'call') and be read with voiceResult, for a slow answer.
    Staff only (gptAuth_); CALL_MAX.day turns a person a day. What leaves the site: the recording and the coach's words (to
-   Microsoft), the conversation and its context (to Anthropic). */
+   Google when GP_GEMINI_KEY is set, else Microsoft), the conversation and its context (to Anthropic). */
 const CALL_MODEL = String(process.env.GP_CALL_MODEL || 'claude-sonnet-5-5').replace(/[^A-Za-z0-9._-]/g, '') || 'claude-sonnet-5-5';
 const CALL_MAX = { day: 500, wavB64: 2700000, say: 1200, turnMs: 17000, hearMs: 15000, sayMs: 12000 };
 const CALL_VOICE = { km: 'km-KH-SreymomNeural', en: 'en-US-AvaMultilingualNeural' };
-function callOn_() { return voiceOn_() && audioConfigured(); }
+function callOn_() { return voiceOn_() && (voiceHearOn_() || audioConfigured()); }
+/* Hearing and the voice through Google's Gemini (Dec 2026, Uriah: "We don't have Azure set up") — used whenever GP_GEMINI_KEY is
+   set; Azure only without it. geminiGen_ tries each model in turn (one that is gone, busy or over its limit → the next) inside
+   one time limit, the key in a header, never in the address. The voice comes back as WAV (raw PCM is given a WAV header). */
+const GEM_HEAR_MODELS = ['gemini-3.5-flash-lite', 'gemini-flash-lite-latest', 'gemini-flash-latest'];
+const GEM_SAY_MODELS = ['gemini-3.8-flash-lite-tts', 'gemini-3.8-flash-tts'];
+function gemModels_(envName, list) {
+  const own = String(process.env[envName] || '').replace(/[^A-Za-z0-9._-]/g, '');
+  return own ? [own].concat(list.filter(function (m) { return m !== own; })) : list.slice();
+}
+async function geminiGen_(models, body, waitMs, tag) {
+  const base = String(process.env.GP_GEMINI_URL || 'https://generativelanguage.googleapis.com/v1beta').replace(/\/+$/, '');
+  const end = Date.now() + waitMs; let last = 'busy';
+  for (let i = 0; i < models.length; i++) {
+    const left = end - Date.now(); if (left < 1500) return { ok: false, err: 'slow' };
+    const ctl = new AbortController(); const tm = setTimeout(function () { ctl.abort(); }, left);
+    let r;
+    try {
+      r = await fetch(base + '/models/' + models[i] + ':generateContent', { method: 'POST', signal: ctl.signal,
+        headers: { 'content-type': 'application/json', 'x-goog-api-key': process.env.GP_GEMINI_KEY }, body: JSON.stringify(body) });
+    } catch (e) { clearTimeout(tm); if (e && e.name === 'AbortError') return { ok: false, err: 'slow' }; last = 'error'; continue; }
+    let j = null; try { j = await r.json(); } catch (e) { /* answered below */ }
+    clearTimeout(tm);
+    if (r.status === 401 || r.status === 403) return { ok: false, err: 'bad_key' };
+    if (r.status === 404 || r.status === 429 || r.status >= 500) { last = 'busy'; continue; }
+    if (!r.ok) {
+      console.error(tag, r.status, j && j.error && String(j.error.message || '').replace(/key=[^&\s]+/g, 'key=…').slice(0, 200));
+      return { ok: false, err: r.status === 400 && /api key/i.test(JSON.stringify(j || '')) ? 'bad_key' : 'error' };
+    }
+    const c = j && Array.isArray(j.candidates) ? j.candidates[0] : null;
+    return { ok: true, parts: c && c.content && Array.isArray(c.content.parts) ? c.content.parts : [] };
+  }
+  return { ok: false, err: last };
+}
+async function callHearGem_(b64, lang) {
+  /* asked for {speech, text}: asked for plain words it made some up for silence; asked whether anyone spoke, it says no */
+  const g = await geminiGen_(gemModels_('GP_GEMINI_MODEL', GEM_HEAR_MODELS), { contents: [{ role: 'user', parts: [
+    { text: 'This is one turn of a phone call, recorded on a phone. The caller speaks ' + (lang === 'km' ? 'Khmer, sometimes with English words' : 'English, sometimes with Khmer words') +
+      '. Set "speech" to true only if a person can clearly be heard saying words; silence, noise, breathing or music is false. Set "text" to exactly the words they say, each in the language and script spoken, without filler sounds; empty when speech is false. Never answer them, never guess.' },
+    { inline_data: { mime_type: 'audio/wav', data: b64 } }] }],
+    generationConfig: { temperature: 0, maxOutputTokens: 1024, responseMimeType: 'application/json',
+      responseSchema: { type: 'OBJECT', properties: { speech: { type: 'BOOLEAN' }, text: { type: 'STRING' } }, required: ['speech', 'text'] } } }, CALL_MAX.hearMs, 'call hear');
+  if (!g.ok) return { ok: false, err: g.err === 'error' ? 'hear_error' : g.err === 'bad_key' ? 'bad_speech_key' : g.err };
+  const raw = g.parts.map(function (p) { return p && typeof p.text === 'string' && !p.thought ? p.text : ''; }).join('').trim();
+  let j = null; try { j = JSON.parse(raw); } catch (e) { /* not JSON: nothing heard */ }
+  if (!j || j.speech !== true || typeof j.text !== 'string') return { ok: true, text: '' };
+  return { ok: true, text: j.text.replace(/\s+/g, ' ').replace(/([\u1780-\u17FF])\s+(?=[\u1780-\u17FF?!។])/g, '$1').trim().slice(0, COACH_MAX.msg) };
+}
+function pcmWav_(pcm, rate) {
+  const h = Buffer.alloc(44);
+  h.write('RIFF', 0, 'latin1'); h.writeUInt32LE(36 + pcm.length, 4); h.write('WAVE', 8, 'latin1'); h.write('fmt ', 12, 'latin1'); h.writeUInt32LE(16, 16); h.writeUInt16LE(1, 20); h.writeUInt16LE(1, 22);
+  h.writeUInt32LE(rate, 24); h.writeUInt32LE(rate * 2, 28); h.writeUInt16LE(2, 32); h.writeUInt16LE(16, 34); h.write('data', 36, 'latin1'); h.writeUInt32LE(pcm.length, 40);
+  return Buffer.concat([h, pcm]);
+}
+async function callSayGem_(say, lang) {
+  const g = await geminiGen_(gemModels_('GP_GEMINI_TTS_MODEL', GEM_SAY_MODELS), { contents: [{ parts: [{ text: say }] }],
+    generationConfig: { responseModalities: ['AUDIO'], speechConfig: { voiceConfig: { prebuiltVoiceConfig: { voiceName: String(process.env.GP_GEMINI_VOICE || 'Kore').replace(/[^A-Za-z]/g, '') || 'Kore' } } } } }, CALL_MAX.sayMs, 'call say');
+  if (!g.ok) return { ok: false, err: g.err === 'error' ? 'say_error' : g.err === 'bad_key' ? 'bad_speech_key' : g.err };
+  let d = null; g.parts.forEach(function (p) { const x = p && (p.inlineData || p.inline_data); if (!d && x && x.data) d = x; });
+  if (!d) return { ok: false, err: 'say_error' };
+  let buf = Buffer.from(String(d.data), 'base64');
+  if (buf.length < 200) return { ok: false, err: 'say_error' };
+  if (buf.toString('latin1', 0, 4) !== 'RIFF') { const m = /rate=(\d{4,6})/.exec(String(d.mimeType || d.mime_type || '')); buf = pcmWav_(buf, m ? Number(m[1]) : 24000); }
+  if (buf.length > 4200000) return { ok: false, err: 'say_error' };   // too long to send back in one answer: the phone's own voice reads it
+  return { ok: true, mime: 'audio/wav', audio: buf.toString('base64') };
+}
 function callSchema_(mode) {
   const p = { reply: { type: 'string' }, end: { type: 'boolean' } };
   if (mode === 'plan') p.plan = COACH_SCHEMA.properties.plan;
@@ -21127,6 +21192,7 @@ async function callHear(username, pin, b64, lang) {
   const buf = Buffer.from(data, 'base64');
   if (buf.length < 44 || buf.toString('latin1', 0, 4) !== 'RIFF' || buf.toString('latin1', 8, 12) !== 'WAVE') return { ok: false, err: 'bad_audio' };
   const over = await callCount_(s.id, 0); if (over) return { ok: false, err: 'day_limit' };
+  if (voiceHearOn_()) return callHearGem_(data, lang);
   const base = String(process.env.GP_SPEECH_STT_URL || 'https://' + process.env.AZURE_SPEECH_REGION + '.stt.speech.microsoft.com').replace(/\/+$/, '');
   const ctl = new AbortController(); const tm = setTimeout(function () { ctl.abort(); }, CALL_MAX.hearMs);
   let r;
@@ -21135,7 +21201,7 @@ async function callHear(username, pin, b64, lang) {
       headers: { 'Ocp-Apim-Subscription-Key': process.env.AZURE_SPEECH_KEY, 'Content-Type': 'audio/wav; codecs=audio/pcm; samplerate=16000', Accept: 'application/json' }, body: buf });
   } catch (e) { clearTimeout(tm); return { ok: false, err: e && e.name === 'AbortError' ? 'slow' : 'hear_error' }; }
   clearTimeout(tm);
-  if (r.status === 401 || r.status === 403) return { ok: false, err: 'bad_key' };
+  if (r.status === 401 || r.status === 403) return { ok: false, err: 'bad_speech_key' };
   if (r.status === 429 || r.status >= 500) return { ok: false, err: 'busy' };
   if (!r.ok) { console.error('call hear', r.status); return { ok: false, err: 'hear_error' }; }
   let j = null; try { j = await r.json(); } catch (e) { /* answered below */ }
@@ -21203,6 +21269,7 @@ async function callSay(username, pin, text, lang) {
   if (!callOn_()) return { ok: false, err: 'not_set_up' };
   const say = callSpoken_(text); if (!say) return { ok: false, err: 'empty' };
   if (await callCount_(s.id, 0)) return { ok: false, err: 'day_limit' };
+  if (voiceHearOn_()) return callSayGem_(say, lang);
   const l = lang === 'km' ? 'km' : 'en', voice = CALL_VOICE[l];
   const base = String(process.env.GP_SPEECH_TTS_URL || 'https://' + process.env.AZURE_SPEECH_REGION + '.tts.speech.microsoft.com').replace(/\/+$/, '');
   const x = function (v) { return String(v).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&apos;'); };
@@ -21214,7 +21281,7 @@ async function callSay(username, pin, text, lang) {
       body: '<speak version="1.0" xmlns="http://www.w3.org/2001/10/synthesis" xml:lang="' + (l === 'km' ? 'km-KH' : 'en-US') + '"><voice name="' + voice + '">' + x(say) + '</voice></speak>' });
   } catch (e) { clearTimeout(tm); return { ok: false, err: e && e.name === 'AbortError' ? 'slow' : 'say_error' }; }
   clearTimeout(tm);
-  if (r.status === 401 || r.status === 403) return { ok: false, err: 'bad_key' };
+  if (r.status === 401 || r.status === 403) return { ok: false, err: 'bad_speech_key' };
   if (r.status === 429 || r.status >= 500) return { ok: false, err: 'busy' };
   if (!r.ok) { console.error('call say', r.status); return { ok: false, err: 'say_error' }; }
   const buf = Buffer.from(await r.arrayBuffer());
@@ -21287,25 +21354,11 @@ const HEAR_PROMPT = [
   'Answer with the cleaned-up words only — no heading, no quotes, no comment. If nothing is said, answer with nothing.'
 ].join('\n');
 async function voiceHear_(b64, mime, spoke) {
-  const base = String(process.env.GP_GEMINI_URL || 'https://generativelanguage.googleapis.com/v1beta').replace(/\/+$/, '');
-  const model = String(process.env.GP_GEMINI_MODEL || 'gemini-2.5-flash').replace(/[^A-Za-z0-9._-]/g, '');
   const hint = spoke === 'km' ? 'They said they are mostly talking in Khmer (they may mix in English words).' : 'They said they are mostly talking in English (they may mix in Khmer words).';
-  const ctl = new AbortController(); const tm = setTimeout(function () { ctl.abort(); }, HEAR_WAIT_MS);
-  let r;
-  try {
-    r = await fetch(base + '/models/' + model + ':generateContent', { method: 'POST', signal: ctl.signal,
-      headers: { 'content-type': 'application/json', 'x-goog-api-key': process.env.GP_GEMINI_KEY },
-      body: JSON.stringify({ contents: [{ role: 'user', parts: [{ text: HEAR_PROMPT + '\n' + hint }, { inline_data: { mime_type: mime, data: b64 } }] }],
-        generationConfig: { temperature: 0.2, maxOutputTokens: 8192 } }) });
-  } catch (e) { clearTimeout(tm); return { ok: false, err: e && e.name === 'AbortError' ? 'slow' : 'hear_error' }; }
-  clearTimeout(tm);
-  if (r.status === 401 || r.status === 403) return { ok: false, err: 'bad_key' };
-  if (r.status === 429 || r.status >= 500) return { ok: false, err: 'busy' };
-  let j = null; try { j = await r.json(); } catch (e) { /* answered below */ }
-  if (!r.ok) { console.error('voice hear', r.status, j && j.error && String(j.error.message || '').replace(/key=[^&\s]+/g, 'key=…').slice(0, 200)); return { ok: false, err: r.status === 400 && /api key/i.test(JSON.stringify(j || '')) ? 'bad_key' : 'hear_error' }; }
-  const c = j && Array.isArray(j.candidates) ? j.candidates[0] : null;
-  const parts = c && c.content && Array.isArray(c.content.parts) ? c.content.parts : [];
-  const text = parts.map(function (p) { return p && typeof p.text === 'string' && !p.thought ? p.text : ''; }).join('')
+  const g = await geminiGen_(gemModels_('GP_GEMINI_MODEL', GEM_HEAR_MODELS), { contents: [{ role: 'user', parts: [{ text: HEAR_PROMPT + '\n' + hint }, { inline_data: { mime_type: mime, data: b64 } }] }],
+    generationConfig: { temperature: 0.2, maxOutputTokens: 8192 } }, HEAR_WAIT_MS, 'voice hear');
+  if (!g.ok) return { ok: false, err: g.err === 'error' ? 'hear_error' : g.err };
+  const text = g.parts.map(function (p) { return p && typeof p.text === 'string' && !p.thought ? p.text : ''; }).join('')
     .replace(/\r/g, '').replace(/[ \t]+/g, ' ').replace(/\n{3,}/g, '\n\n').trim().slice(0, VOICE_MAX.text);
   return { ok: true, text: text };
 }

@@ -8,9 +8,9 @@
    own review, 21-voice.js) and 'plan' (the year's plan — the same conversation as the typed coach, 45-coach.js, S.coach, so
    its plan and "Use this plan" are the coach's own). The screen is drawn into #callRoot outside #main, without render(), so
    a redraw of the app never touches the call. Nothing is kept on the server; the boot's `call` says whether the site has
-   both keys (Claude and Azure Speech). */
+   both keys (Claude, and one for hearing and speaking: Google's Gemini, else Azure Speech). */
 S.callOn=false; S.call=null;
-var CALL_ERR={ not_set_up:'Calls aren’t switched on for this app yet.', day_limit:'That’s plenty for today — carry on tomorrow.', bad_key:'The coach’s key isn’t working — tell an admin.',
+var CALL_ERR={ not_set_up:'Calls aren’t switched on for this app yet.', day_limit:'That’s plenty for today — carry on tomorrow.', bad_key:'The coach’s key isn’t working — tell an admin.', bad_speech_key:'The key for hearing and speaking isn’t working — tell an admin.',
   busy:'The coach is busy right now — say that again in a moment.', slow:'That took too long — say it again.', refused:'The coach can’t help with that one.',
   too_long:'That was a lot at once — say it in shorter parts.', ai_error:'Something went wrong — say that again.', hear_error:'I couldn’t hear that — say it again.',
   bad_audio:'I couldn’t hear that — say it again.', say_error:'', empty:'' };
@@ -62,6 +62,7 @@ function callDraw_(){
   if(!K){ r.innerHTML=''; document.body.classList.remove('callOn'); return; }
   document.body.classList.add('callOn');
   var yr=''; if(typeof jpYearC_==='function') yr=jpYearC_();
+  var callBy=S.voiceHear ? 'Google' : 'Microsoft';   // who hears and speaks: Gemini when its key is set, else Azure
   var title=K.mode==='plan' ? gpT('Your {year} with the coach',{ year:yr }) : t('Your week with the coach');
   var h='<div class="callScreen" id="callScreen" data-callstate="'+K.state+'" data-callmode="'+K.mode+'" role="dialog" aria-modal="true" aria-label="'+esc(t('Call the coach'))+'">'+
     '<div class="callTop"><b id="callTitle">'+esc(title)+'</b>'+(K.t0 ? '<span class="callClock" id="callClock">'+callClock_(K)+'</span>' : '')+'</div>';
@@ -72,7 +73,7 @@ function callDraw_(){
       (K.err ? '<p class="callErr" id="callErr">'+esc(K.err)+'</p>' : '')+'</div>'+
       '<div class="callBtns"><button class="callBtn go" id="callStart">📞 '+esc(t('Start the call'))+'</button>'+
       '<button class="callBtn plain" id="callClose">'+esc(t('Not now'))+'</button></div>'+
-      '<p class="callFine">'+esc(t('What you say goes to Microsoft to be written down and spoken, and to Claude (on the base’s account) to answer you. Nothing is kept once it has answered.'))+'</p>';
+      '<p class="callFine">'+esc(gpT('What you say goes to {who} to be written down and spoken, and to Claude (on the base’s account) to answer you. Nothing is kept once it has answered.', {who:callBy}))+'</p>';
   } else if(K.state==='ended'){
     var C=K.mode==='plan' ? S.coach : null, said=K.log.filter(function(x){ return x.who==='me'; }).length;
     h+='<div class="callMid"><div class="callOrb idle" aria-hidden="true">✓</div>'+
@@ -214,7 +215,7 @@ function callUtter_(){
 function callTrouble_(K, err){
   K.fails++;
   K.err=err==='offline' ? t('No connection — say that again when you are online.') : t(CALL_ERR[err] || CALL_ERR.ai_error);
-  if(err==='not_set_up' || err==='day_limit' || err==='bad_key' || K.fails>=3){ callHangup_(); return; }
+  if(err==='not_set_up' || err==='day_limit' || err==='bad_key' || err==='bad_speech_key' || K.fails>=3){ callHangup_(); return; }
   callListen_(K);
 }
 /* the words they said (from callHear, or a test): into the conversation, then ask the coach */
