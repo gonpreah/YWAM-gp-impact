@@ -1012,6 +1012,41 @@ show up here too), men/women reached, notes.
   `portalBoot` does — it sent none, so staff never saw the schedules there. A team sees the schedules while its dates take in this
   week or next (or once Arrived), and only weeks that were published. Khmer §177.
 
+## The invite QR — a link page for sharing the gospel (teams/44-invite.js, public/go.html, Dec 2026, Andrew)
+"A QR code that they can show to people … a link tree … join our community night, what time it starts … our Google Maps location
+… the Jesus film in Khmer … our socials … a tracker … how many scans linked to that person or that team … for everybody on our base
+… in the admin page, see what it looks like … edit, add whatever you want." (Evangelism and Community Night had already moved
+under Community Service for Siem Reap — `MINISTRY_MOVES_AT`; the EV leader's job is `Leadership Development|Evangelism` in jobs.js,
+"EV Leader (Evangelism)", which `GP_JOB_MOVED` reaches from Community Service.)
+- **Everyone has their own code**: ☰ → **Invite QR** (`evqr`, `MENU_WHO`) and the locked quick app on My Home (`QA_DEFAULT`, short
+  name "Invite") open a sheet (`evOpenMine_`, `#evRoot` / `#evSheet`): the QR (`#evQr`, socials.js's `gpQrSvg`), the scans of my code
+  (and, on a team, the whole team's — `#evStats`), the next Community Night, the link (`#evUrl`), Share / Copy (`#evShare`, `#evCopy`),
+  **See what they see** (`#evLook`). A team has the same in its GP app: the menu's `tinvite` and a quick app on Home
+  (`#teamInviteGo`); it is one of the things an admin can switch off for teams (`invite`, Admin → User view).
+- **The code** is a short random ref (`evNewRef_`) — never a name or an id; each person has one, a team member's marked with their team
+  (so a team's scans add up across its people): blob `evRefs` = {by: {accountId: ref}, refs: {ref: {kind staff | team, id, campus,
+  team, at}}}. `evMyRef(user, pin)` makes it on first use (staff; a team member through `teamCall`,
+  `TEAM_APP_FNS`, `TEAM_FN_FEATURE.evMyRef='invite'`) and answers `{ref, scans, teamScans, page}`.
+- **The page people open** (`go.html?r=<ref>`, public, Khmer first with English under it): the campus's title and intro, **Community
+  Night** (`#goCn`: its next date and time from the Community Night rota — `evNextCn_`, a date marked off is skipped — and where),
+  then the links (`#goLinks .lk`: map, the JESUS film, Facebook, Instagram, the website, Telegram, anything added), and "Shared by
+  {first name / team}" (`#from`). `evOpen(ref, scan, campus)` (public) answers the page and counts the scan **once per address, code and
+  day** (`evScans` = {refs: {ref: {n, last, days}}, seen: {date, keys}} — the address only as part of a hash, kept for the day;
+  `EV_MAX.daysKept` 120 days of daily counts); the page also keeps `gp-ev-seen-<ref>-<date>`, so a reload counts nothing. `&look=1`
+  (See what they see, the admin's preview) counts nothing.
+- **The page's content** (`evPage` = {campus: page}, `cleanEvPage_`): title and intro in Khmer and English, Community Night on/off with a
+  place and a note, up to `EV_MAX` links {kind (`EV_KINDS` map · video · facebook · instagram · youtube · tiktok · telegram · website ·
+  other), km, en, url — https only, `evUrl_`}. Until saved, `evPageDefault_` — the links' addresses **ship empty** (the repo is public:
+  no real address is invented); a link with no address isn't shown.
+- **Editing it** (`evAdminHtml_`, `#evAdmin`): Admin → Messages & settings → **Invite QR page** (`evpage`), and Evangelism's (either
+  department) and Outreach Teams' My Ministry → Our tools (`evToolFor_`). Campus chips for admins, the texts (`[data-evf]`),
+  Community Night (`#evCnOn`), each link (`[data-evl]`, ▲▼ `[data-evmove]`, ✕ `[data-evdel]`, `#evAddLink`), **Save the page**
+  (`#evSave`); beside it the page as people see it, live as you type (`#evPrev`, an iframe of `go.html?preview=1` fed by postMessage
+  `{gpEv:'preview', page}`, `evPreviewSend_`), a QR of the base's own page (`#evBaseQr`), and **Scans** by team (`#evTeams`) and by person
+  (`#evPeople`). `evAdmin(user, pin, campus, page)`: writing — admins, and `canLogFor_` Evangelism (wherever it sits on that campus,
+  `normDept_`) — `evCanEdit_`; reading — those and Outreach Teams (`evCanSee_`).
+- tests/test-invite.mjs (server and pages), test-team-app.mjs. Khmer §209. sw.js SHELL v52.
+
 ## Rotas: Community Night, and Friday staff development (teams/40-rota.js; api.js "Rotas", Dec 2026, Uriah)
 "Their rota needs to be community night schedule … kids ministry, welcome team, worship team, MC, speaker … community night under
 leadership development because it's an evangelistic ministry … and then the Friday morning staff development … the international

@@ -225,7 +225,7 @@ ok('… its own five tabs, drawn like the staff app’s (line icons), its own �
 ok('Home is My Home’s dark card: the widgets (the stay, outreach, numbers, chores, Bible) and quick apps', (await page.$$('#teamHero #teamWidgets .heroW')).length === 5 && !!(await page.$('#teamHero .qaBar #teamKhmerGo')) && await page.$eval('#teamHero', e => e.classList.contains('myHero')));
 ok('… then what’s coming up, and the team with their initials', !!(await page.$('#teamNext')) && (await page.$$('#teamPeople .teamAv')).length === 4);
 await page.click('#menuBtn'); await page.waitForSelector('.drawer');
-ok('☰ has the Bible, Learn Khmer, Stay connected, Resources and Log out — nothing of the base', (await page.$$eval('.drawer [data-menu-item]', bs => bs.map(b => b.getAttribute('data-menu-item')).join())).replace(',tcal', '') === 'tbible,tkhmer,tsoc,tres,teamout', await page.$$eval('.drawer [data-menu-item]', bs => bs.map(b => b.getAttribute('data-menu-item')).join()));
+ok('☰ has their invite QR, the Bible, Learn Khmer, Stay connected, Resources and Log out — nothing of the base', (await page.$$eval('.drawer [data-menu-item]', bs => bs.map(b => b.getAttribute('data-menu-item')).join())).replace(',tcal', '') === 'tinvite,tbible,tkhmer,tsoc,tres,teamout', await page.$$eval('.drawer [data-menu-item]', bs => bs.map(b => b.getAttribute('data-menu-item')).join()));
 await page.click('#menuCloseBtn'); await page.waitForTimeout(200);
 ok('… the team listed, him marked', /Max Member \(you\)/.test(await txt(page, '#teamPeople')));
 ok('the verse of the day sits on top of Home', !!(await page.$('#votdStrip')));
@@ -304,7 +304,7 @@ await page.addInitScript(() => { localStorage.setItem('gp-staff', JSON.stringify
 await page.goto(BASE + '/teams.html', { waitUntil: 'load' }); await page.waitForSelector('nav.bottom button', { timeout: 15000 });
 await page.evaluate(() => { S.view = 'admin'; S.adminSub = 'uview'; render(); });
 await page.waitForSelector('[data-uvacc="team|bible"]', { timeout: 10000 });
-ok('Admin → User view lists what teams and students can see, everything ticked', (await page.$$('[data-uvacc^="team|"]')).length === 7 && (await page.$$('[data-uvacc^="student|"]')).length === 6 && (await page.$$eval('[data-uvacc]', bs => bs.every(b => b.checked))));
+ok('Admin → User view lists what teams and students can see, everything ticked', (await page.$$('[data-uvacc^="team|"]')).length === 8 && (await page.$$('[data-uvacc^="student|"]')).length === 6 && (await page.$$eval('[data-uvacc]', bs => bs.every(b => b.checked))));
 await page.click('[data-uvacc="team|bible"]'); await page.waitForTimeout(700);
 ok('… untick the Bible for teams: saved at once, by the admin', mem.viewAccess && mem.viewAccess.team.off.join() === 'bible' && mem.viewAccess.team.byName === 'Uriah Admin');
 await page.click('[data-uvacc="student|habits"]'); await page.waitForTimeout(700);

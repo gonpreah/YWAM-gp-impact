@@ -215,14 +215,17 @@ var GP_JOBS = {
       { en: 'Track graduates and invite them into staff and leadership.', km: 'តាមដានអ្នកបញ្ចប់ការសិក្សា ហើយអញ្ជើញពួកគេឲ្យមកធ្វើជាបុគ្គលិក និងអ្នកដឹកនាំ។' }
     ],
     fit: { work: ['plan', 'finish'], gifts: ['t', 'a'], mbti: 'J', style: { en: 'Organised, structured', km: 'មានសណ្តាប់ធ្នាប់ មានរបៀបរបប' }, strengths: ['orderly', 'goalsetter', 'mentor'] } },
+  /* the EV leader (Dec 2026, Andrew): evangelism first — "a big part of what we do here at the base … especially when teams come" —
+     and the go-between of our ministries, the local ones outside, and the teams coordinator, building each team's outreach schedule */
   'Leadership Development|Evangelism': { kind: 'leader',
-    title: { en: 'Evangelism Leader', km: 'អ្នកដឹកនាំការប្រកាសដំណឹងល្អ' },
+    title: { en: 'EV Leader (Evangelism)', km: 'អ្នកដឹកនាំ EV (ការប្រកាសដំណឹងល្អ)' },
     resp: [
-      { en: 'Plan and lead regular evangelism on and off campus.', km: 'រៀបផែនការ និងដឹកនាំការប្រកាសដំណឹងល្អជាប្រចាំ ទាំងក្នុង និងក្រៅមូលដ្ឋាន។' },
-      { en: 'Train staff and students in sharing the gospel in Khmer cultural context.', km: 'បង្ហាត់បុគ្គលិក និងសិស្សឲ្យចេះចែកចាយដំណឹងល្អឲ្យស្របនឹងបរិបទវប្បធម៌ខ្មែរ។' },
-      { en: 'Coordinate school outreach phases with church partners.', km: 'សម្របសម្រួលវគ្គចេញបេសកកម្មរបស់សាលាជាមួយក្រុមជំនុំដែលជាដៃគូ។' },
-      { en: 'Make sure new believers are connected to a local church for follow-up.', km: 'ធ្វើឲ្យប្រាកដថា អ្នកជឿថ្មីត្រូវបានភ្ជាប់ទៅក្រុមជំនុំមូលដ្ឋាន ដើម្បីមានអ្នកមើលថែបន្ត។' },
-      { en: 'Mobilise the outreach teams, the schools and every ministry for local outreach: parks, high schools and colleges, English corners and local churches.', km: 'កៀរគរក្រុមចេញផ្សព្វផ្សាយ សាលានានា និងកិច្ចការបម្រើទាំងអស់ សម្រាប់ការចេញផ្សព្វផ្សាយក្នុងតំបន់៖ សួនច្បារ វិទ្យាល័យ និងមហាវិទ្យាល័យ ក្រុមនិយាយភាសាអង់គ្លេស និងក្រុមជំនុំក្នុងតំបន់។' }
+      { en: 'Put evangelism first: plan and lead sharing the gospel on and off the base, week by week — above all when teams are here.', km: 'ដាក់ការប្រកាសដំណឹងល្អជាអាទិភាព៖ រៀបផែនការ និងដឹកនាំការចែកចាយដំណឹងល្អ ទាំងក្នុង និងក្រៅមូលដ្ឋាន ជារៀងរាល់សប្តាហ៍ — ជាពិសេសនៅពេលក្រុមមកដល់។' },
+      { en: 'Coordinate our base ministries and the local ministries outside the base, so teams and staff know where they can serve and share the gospel.', km: 'សម្របសម្រួលកិច្ចការបម្រើរបស់មូលដ្ឋាន និងកិច្ចការបម្រើក្នុងតំបន់នៅក្រៅមូលដ្ឋាន ដើម្បីឲ្យក្រុម និងបុគ្គលិកដឹងថា ពួកគេអាចបម្រើ និងចែកចាយដំណឹងល្អនៅកន្លែងណា។' },
+      { en: 'Work with the teams coordinator to build each team’s outreach schedule once they arrive, and keep it up to date.', km: 'ធ្វើការជាមួយអ្នកសម្របសម្រួលក្រុម ដើម្បីរៀបចំកាលវិភាគផ្សព្វផ្សាយរបស់ក្រុមនីមួយៗ នៅពេលពួកគេមកដល់ ហើយធ្វើបច្ចុប្បន្នភាពជានិច្ច។' },
+      { en: 'Mobilise the outreach teams, the schools and every ministry for local outreach: parks, high schools and colleges, English corners and local churches.', km: 'កៀរគរក្រុមចេញផ្សព្វផ្សាយ សាលានានា និងកិច្ចការបម្រើទាំងអស់ សម្រាប់ការចេញផ្សព្វផ្សាយក្នុងតំបន់៖ សួនច្បារ វិទ្យាល័យ និងមហាវិទ្យាល័យ ក្រុមនិយាយភាសាអង់គ្លេស និងក្រុមជំនុំក្នុងតំបន់។' },
+      { en: 'Train staff, students and teams to share the gospel well in the Khmer context.', km: 'បង្ហាត់បុគ្គលិក សិស្ស និងក្រុម ឲ្យចេះចែកចាយដំណឹងល្អបានល្អ ក្នុងបរិបទខ្មែរ។' },
+      { en: 'Make sure the people we meet are followed up: invited to Community Night and connected to a local church.', km: 'ធ្វើឲ្យប្រាកដថា មនុស្សដែលយើងជួបមានអ្នកតាមដានបន្ត៖ អញ្ជើញពួកគេមកយប់សហគមន៍ និងភ្ជាប់ពួកគេទៅក្រុមជំនុំមូលដ្ឋាន។' }
     ],
     fit: { work: ['rally', 'dream'], gifts: ['e'], mbti: 'E', style: { en: 'Outgoing', km: 'រួសរាយ' }, strengths: ['confident', 'voice', 'starter'] } },
   'Leadership Development|Church Partnerships': { kind: 'leader',

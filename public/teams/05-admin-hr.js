@@ -53,7 +53,8 @@ var ADMIN_SUBS = [
   { id:'broadcast', sec:'settings', label:'Announcements', emoji:'📣', blurb:'A message to everyone’s bell' },
   { id:'reminders', sec:'settings', label:'Reminders', emoji:'🔔', blurb:'Phone reminders for the app' },
   { id:'gcal', sec:'settings', label:'Google Calendar', emoji:'📅', blurb:'The campus calendar in the app' },
-  { id:'board', sec:'settings', label:'Advisory Board', emoji:'🛡️', blurb:'Members, roles and their sign-in' }
+  { id:'board', sec:'settings', label:'Advisory Board', emoji:'🛡️', blurb:'Members, roles and their sign-in' },
+  { id:'evpage', sec:'settings', label:'Invite QR page', emoji:'📲', blurb:'What people see when they scan someone’s invite QR, and the scans' }
 ];
 function adminBackHtml_(to, label){
   return '<button class="linkbtn" id="adminBack" data-adminback="'+to+'" style="text-align:left;text-decoration:none;padding-left:0">← '+esc(label)+'</button>';
@@ -107,7 +108,8 @@ function adminHtml(){
   if(sub==='loose') return h+adminLooseHtml_();
   if(sub==='use') return h+adminUseHtml_();
   if(sub==='add') return h+adminAddHtml_();
-  if(sub==='uview') return h+uviewHtml_();   // see the app as someone else would (43-teamapp.js)
+  if(sub==='uview') return h+uviewHtml_();
+  if(sub==='evpage') return h+evAdminHtml_(false);   // the invite QR's page and scans (44-invite.js)   // see the app as someone else would (43-teamapp.js)
   if(sub==='groups') return h+adminGroupsHtml_('link');
   if(sub==='leaving') return h+adminGroupsHtml_('leave');
   if(sub==='board') return h+adminBoardHtml_();

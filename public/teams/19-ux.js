@@ -293,7 +293,8 @@ function gpBannerOpen_(){
    - Saved with `saveDashLayout` (`{apps, widgets, rows}`, on the staff record; the apps also as `quickApps`) a moment
      after each change (`dashSoon_`), and at once on Done. */
 // Dec 2026: 💰 Finance (My finances, 34-myfinance.js) came with the card, first.
-var QA_DEFAULT=['finance','caltasks','library','khmer','leave'], QA_MAX=10, QA_HOLD_MS=450, DASH_HOLD_MS=450;
+var QA_DEFAULT=['finance','evqr','caltasks','library','khmer','leave'],   /* evqr: everyone's invite QR (Dec 2026, Andrew: "roll this out for everybody on our base") */
+    QA_MAX=10, QA_HOLD_MS=450, DASH_HOLD_MS=450;
 var QA_SKIP={ applogout:1, boardlogout:1, stuexit:1, openapp:1, stuportal:1, guestreg:1, guestlogin:1 };
 var DASH_LOCKED_APPS=QA_DEFAULT;
 var DASH_W_LOCKED=['goals','habits','health','tasks'];
@@ -302,7 +303,7 @@ var DASH_ROWS=['habits','sched','base'];   // the rows that come with the card (
 var DASH_ROW_EXTRA=['reading'];          // a row someone can add (Nov 2026: the book suggestions became notes; the reading row is off unless added)
 var DASH_W_MAX=8;
 /* the bar's own short names, so a name fits under its icon (the menu's full name is the button's label for a screen reader) */
-var QA_SHORT={ finance:'Finance', caltasks:'Calendar', khmer:'Language', leave:'Leave', mycontract:'My contract', whoshere:'Who’s here', goals:'Goals', mentor:'Mentor', p360:'360 reviews', aboutme:'About me' };
+var QA_SHORT={ finance:'Finance', evqr:'Invite', caltasks:'Calendar', khmer:'Language', leave:'Leave', mycontract:'My contract', whoshere:'Who’s here', goals:'Goals', mentor:'Mentor', p360:'360 reviews', aboutme:'About me' };
 function qaName_(p){ return QA_SHORT[p.id] ? t(QA_SHORT[p.id]) : p.label; }
 function qaOn_(){ return !!(S.me && S.auth && S.auth.user && !S.guest && !S.student && !S.board && !S.stuPreview); }
 function qaCatalog_(){
