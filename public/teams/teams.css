@@ -1294,6 +1294,7 @@ body.libReading nav.bottom { display:none; } body.libReading { overflow:hidden; 
 .reading { font-family:'Koulen',sans-serif; font-size:21px; letter-spacing:.5px; color:var(--ink);
   background:var(--banner); border:1px solid var(--bannerBorder); border-radius:10px; padding:11px 13px; margin:2px 0 10px; }
 .banner.big { font-size:14px; padding:13px 15px; }
+.banner.soft { background:var(--surface2,transparent); border-color:var(--border); color:var(--muted); }   /* the staff sign-up's note to teams (43-teamapp.js) */
 .trend { display:inline-block; font-size:12px; font-weight:700; padding:1px 6px; border-radius:6px; margin-left:4px; }
 .trend.up { color:var(--good); background:var(--goodSoft); }
 .trend.down { color:var(--bad); background:var(--badSoft); }

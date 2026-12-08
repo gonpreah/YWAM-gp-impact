@@ -1181,6 +1181,14 @@ Hospitality's booking follows it as before.
   staff have ticked Arrived and the week has started. Log out (`#teamOut`) drops `gp-team`.
 - **Outreach Teams' people see each team's numbers**: the Teams Database card shows them week by week (`teamWeeksStaffHtml_`,
   `details.tWeeksStaff`).
+- **A team never reaches the staff sign-up by mistake** (Dec 2026, Andrew: a student from a team asked for staff access — "the link …
+  should only be for their team app"). The way it happened: a team link that was replaced said "Go to the sign-in page", the STAFF one,
+  where Continue with Google offered "I'm new". Now the dead-link page has **Already joined? Sign in to my team's app** (`#tjSignIn` →
+  `gglGo_('teamlogin')` → `teamLoginGoogle_`: staffLoginGoogle's 'team' → the team view, staff as usual, anyone else `#tjNotFound` "ask your
+  team leader for your team's link") and only a small `#tjLeave` "I'm on the YWAM GP staff — staff sign-in". The staff sign-up says it is for
+  staff (`teamNotStaffHtml_`: `#gglTeamNote` under "I'm new on staff", `#regTeamNote` on Create my profile; ⚠️ on a phone that opened a team
+  or school link in the last 90 days, `gp-team-was`). Admin → Approvals flags a waiting sign-up whose name or email matches someone on an
+  open team application (`adminListStaff` → `teamLike {team}`, `teamLookAlikes_`; `[data-teamlike]`): decline, send the team's link. Khmer §219.
 - **Learn Khmer and our socials** (Dec 2026, Uriah: "adding in the learning Khmer language, resources and QR codes to our socials,
   telegram"): Our team and Resources have **🇰🇭 Learn Khmer** (`[data-tkhmer]` → `khOpen_()`, `S.view='khmer'` in `TEAM_VIEWS`,
   Resources marked; ← Back returns where it came from, `S.khFrom`) — progress on the phone, the level test kept there too

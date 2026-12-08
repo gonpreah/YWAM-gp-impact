@@ -9372,3 +9372,18 @@ A short-term team's page of the four tests (personality, strengths, the fivefold
 On the team's Home, when one week's numbers are still to enter ("{n} weeks to fill in" for more).
 
 - 1 week to fill in → សល់ ១ សប្តាហ៍ត្រូវបំពេញ
+
+## 219. A team link that doesn't work any more; the staff sign-up says it is for staff (43-teamapp.js, Dec 2026)
+
+A student on a team reached the staff sign-up from a dead team link. These say where a team member goes instead.
+
+| English | Draft Khmer |
+|---|---|
+| We didn’t find that Google account on a team. Ask your team leader for your team’s link, then tap your name on it. | យើងរកមិនឃើញគណនី Google នោះនៅក្នុងក្រុមណាមួយទេ។ សូមសុំតំណរបស់ក្រុមពីអ្នកដឹកនាំក្រុមរបស់អ្នក រួចចុចលើឈ្មោះរបស់អ្នក។ |
+| Already joined? Sign in to my team’s app | បានចូលរួមហើយ? ចូលកម្មវិធីរបស់ក្រុមខ្ញុំ |
+| I’m on the YWAM GP staff — staff sign-in | ខ្ញុំជាបុគ្គលិក YWAM GP — ចូលសម្រាប់បុគ្គលិក |
+| This is for YWAM GP staff. On a short-term team, or a student? You don’t need a staff profile — open the link your team leader sent you and tap your name. | នេះសម្រាប់បុគ្គលិក YWAM GP។ ជាសមាជិកក្រុមរយៈពេលខ្លី ឬជាសិស្ស? អ្នកមិនត្រូវការប្រវត្តិរូបបុគ្គលិកទេ — សូមបើកតំណដែលអ្នកដឹកនាំក្រុមរបស់អ្នកបានផ្ញើមក ហើយចុចលើឈ្មោះរបស់អ្នក។ |
+| I’m new on staff — create my profile | ខ្ញុំជាបុគ្គលិកថ្មី — បង្កើតប្រវត្តិរូបរបស់ខ្ញុំ |
+| Looks like someone on {team}’s team application — a team uses its team’s link, not a staff profile. Decline, and send them the team’s app link. | មើលទៅដូចជាមនុស្សម្នាក់នៅក្នុងពាក្យស្នើសុំរបស់ក្រុម {team} — ក្រុមប្រើតំណរបស់ក្រុម មិនមែនប្រវត្តិរូបបុគ្គលិកទេ។ សូមបដិសេធ ហើយផ្ញើតំណកម្មវិធីរបស់ក្រុមទៅពួកគេ។ |
+| a team | ក្រុមមួយ |
+| No connection — try again when you are online. | គ្មានការតភ្ជាប់ — សូមព្យាយាមម្តងទៀតនៅពេលអ្នកមានអ៊ីនធឺណិត។ |

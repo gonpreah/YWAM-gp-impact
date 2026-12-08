@@ -72,6 +72,11 @@ ok('… and the team’s own leader, from the portal', r.ok && /^[a-f0-9]{48}$/.
 const TOKEN = r.token;
 ok('only a hash of the link is kept', !JSON.stringify(mem.candidates).includes(TOKEN));
 ok('a new link turns the old one off', (await call('teamAppInfo', [old])).err === 'gone');
+/* A staff sign-up that looks like someone on a team (Dec 2026: a student from a team reached the staff sign-up from a dead link) */
+await call('staffRegister', [{ name: 'Max  Member', username: 'maxstaff', email: 'maxm@example.org', pin: '2468' }]);
+{ const L = await call('adminListStaff', ['uriah', '1234']); const mx = L.staff && L.staff.find(x => x.username === 'maxstaff');
+  ok('Approvals: a sign-up named like someone on a team’s application is flagged with the team', !!(mx && mx.teamLike && mx.teamLike.team === 'Grace Church'));
+  ok('… and no one else is', !L.staff.some(x => x.username !== 'maxstaff' && x.teamLike)); }
 const info = await call('teamAppInfo', [TOKEN]);
 ok('the link says the team’s name and its people’s names — nothing else', info.ok && info.team === 'Grace Church' && info.people.map(p => p.name).join() === 'Leader Lee,Co Cora,Mia Member,Max Member' && !/passport|leader@e\.com|Bring guitars/.test(JSON.stringify(info)));
 
@@ -270,6 +275,18 @@ const open = async () => {
 };
 const txt = async (page, sel) => ((await page.innerText(sel).catch(() => '')) || '').replace(/\s+/g, ' ').trim();
 let { ctx, page } = await open();
+/* a link that doesn't work any more never leads to the staff sign-up by itself */
+await page.goto(BASE + '/teams.html?team=' + old, { waitUntil: 'load' });
+await page.waitForSelector('#tjErr', { timeout: 15000 });
+await page.waitForSelector('#tjSignIn', { timeout: 8000 }).catch(() => {});
+ok('a dead link: “Already joined? Sign in to my team’s app”, and staff sign-in only as a small second button', !!(await page.$('#tjSignIn')) && /staff sign-in/i.test(await txt(page, '#tjLeave')) && !/Go to the sign-in page/.test(await txt(page, '#teamJoin')));
+await page.click('#tjLeave'); await page.waitForTimeout(400);
+await page.evaluate(() => { S.gglNew = { email: 'x@example.org', name: 'X' }; render(); }); await page.waitForTimeout(300);
+ok('… the staff screen’s “I’m new” says it is for staff, and warns a phone that came from a team link', /new on staff/.test(await txt(page, '#gglImNew')) && /⚠️/.test(await txt(page, '#gglTeamNote')) && /team leader sent you/.test(await txt(page, '#gglTeamNote')));
+await page.evaluate(() => { S.gglNew = null; S.regMode = true; render(); }); await page.waitForTimeout(300);
+ok('… and so does Create my profile', /team leader sent you/.test(await txt(page, '#regTeamNote')));
+await ctx.close();
+({ ctx, page } = await open());
 await page.goto(BASE + '/teams.html?team=' + TOKEN, { waitUntil: 'load' });
 await page.waitForSelector('#teamJoin [data-tjkey]', { timeout: 15000 });
 ok('the link opens “Join Grace Church”, with the team’s names', /Join Grace Church/.test(await txt(page, '#teamJoin')) && (await page.$$('[data-tjkey]')).length === 4);

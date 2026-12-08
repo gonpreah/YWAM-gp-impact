@@ -1720,7 +1720,27 @@ async function adminListStaff(username, pin) {
   // each person's Advisory Board seat, when it is linked to them, so one screen shows every position
   const seats = {};
   (await getBoard_()).forEach(function (b) { if (b.staffId && b.active !== false) seats[b.staffId] = { id: b.id, role: b.role || 'Advisor' }; });
-  return { ok: true, staff: rows.filter(function (r) { return !isPortalApplicant_(r); }).map(function (r) { return Object.assign(adminStaffOut_(r), { board: seats[r.id] || null }); }) };
+  const looks = await teamLookAlikes_(rows);
+  return { ok: true, staff: rows.filter(function (r) { return !isPortalApplicant_(r); }).map(function (r) { return Object.assign(adminStaffOut_(r), { board: seats[r.id] || null }, looks[r.id] ? { teamLike: looks[r.id] } : {}); }) };
+}
+/* A staff sign-up waiting for an admin that looks like someone on a short-term team (Dec 2026, Andrew: "a student from an outreach
+   team request app access for our impact app … the link … should only be for their team app"): the same name, or the same email,
+   as a person on an open team application. Shown on Approvals so the admin declines and sends the team's link instead. Names only
+   the team — nothing else of the application. */
+function teamNameKey_(n) { return String(n || '').toLowerCase().normalize('NFKD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9\u1780-\u17ff]+/g, ' ').trim(); }
+async function teamLookAlikes_(rows) {
+  const waiting = rows.filter(function (r) { return r && r.awaiting && r.active === false && !r.archived && !isPortalApplicant_(r); });
+  if (!waiting.length) return {};
+  const byName = {}, byEmail = {};
+  (await getCandidates_()).forEach(function (c) {
+    if (!c || c.type !== 'team' || (c.archived && !c.archived.left)) return;
+    const team = teamName_(c), a = teamAnswers_(c);
+    teamPhotoPeople_(c).forEach(function (p) { const k = teamNameKey_(p.name); if (k && k.indexOf(' ') > 0) byName[k] = byName[k] || { team: team, name: p.name }; });
+    [c.email].concat((Array.isArray(a.coLeaders) ? a.coLeaders : []).map(function (p) { return p && p.email; })).forEach(function (e) { const k = emailKey_(e || ''); if (k && k.indexOf('@') > 0) byEmail[k] = byEmail[k] || { team: team, name: '' }; });
+  });
+  const out = {};
+  waiting.forEach(function (r) { const m = byEmail[emailKey_(r.email || '')] || byName[teamNameKey_(r.name)]; if (m) out[r.id] = m; });
+  return out;
 }
 
 /* A staff member's request to move into Campus Leadership (updateProfile), and an
