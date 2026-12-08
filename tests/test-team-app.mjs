@@ -204,6 +204,17 @@ await call('adminViewAccess', ['uriah', '1234', 'team', []]);
 r = await call('teamTestsFor', ['ola', '1234', 'c_team']);
 ok('staff who work with the team (Outreach Teams) see the same: what each person shared, no more', r.ok && r.people.some(x => x.name === 'Mia Member' && x.type === 'ENFP') && !r.people.some(x => x.me) && !JSON.stringify(r).includes('"answers"') && !JSON.stringify(r).includes('season'));
 ok('… someone at the Cafe doesn’t, and nor does a team member through the staff door', (await call('teamTestsFor', ['cora', '1234', 'c_team'])).err === 'not_authorized' && !(await call('teamTestsFor', [MIA.user, MIA.pin, 'c_team'])).ok);
+/* staff see a real team's app, read only (Dec 2026, Andrew: "see the view of each of the teams, with their real data, as well as who's
+   on it and who's not on it yet") */
+{
+  const before = JSON.stringify(mem);
+  const v = await call('teamAppView', ['ola', '1234', 'c_team']);
+  ok('staff who work with the team open its app as its leader opens it: its name, dates, people, outreach', v.ok && v.teamApp && v.team.name === 'Grace Church' && v.team.leader === true && v.team.people.length === 4 && v.outreach && v.outreach.visits.length === 1 && v.team.from === day(-8));
+  ok('… with everyone on the team, in the app or not yet', v.view && v.view.joined.length === 4 && v.view.joined.find(p => p.key === 'm1').joined === true && v.view.joined.find(p => p.key === 'leader').joined === true && v.view.joined.find(p => p.key === 'm2').joined === false);
+  ok('… never anyone’s own tests, Bible reading or email', JSON.stringify(v.profile) === '{}' && v.bible === null && !JSON.stringify(v).includes('mia@gmail.com') && !JSON.stringify(v).includes('ENFP'));
+  ok('… and nothing is written', JSON.stringify(mem) === before);
+  ok('someone at the Cafe can’t, nor a team member, nor a wrong PIN, nor with no team named', (await call('teamAppView', ['cora', '1234', 'c_team'])).err === 'not_authorized' && !(await call('teamAppView', [MIA.user, MIA.pin, 'c_team'])).ok && !(await call('teamAppView', ['ola', '9999', 'c_team'])).ok && (await call('teamAppView', ['ola', '1234', ''])).err === 'not_found');
+}
 ok('… a made-up object as the username is no way in (only the door vouches)', (await call('getBible', [{ s: { id: 'ad' } }, ''])).ok === false);
 ok('the staff door still refuses her Bible', (await call('getBible', [MIA.user, MIA.pin])).ok === false);
 ok('only an admin sets what teams and students see', (await call('adminViewAccess', ['ola', '1234', 'team', ['bible']])).ok === false && (await call('adminViewAccess', [MIA.user, MIA.pin, 'team', ['bible']])).ok === false);
@@ -417,6 +428,20 @@ await page.waitForSelector('#teamLinks', { timeout: 15000 });
 ok('staff: the team’s record opens with “Links to send the team” — the app link and the signing link', /Links to send the team/i.test(await txt(page, '#teamLinks')) && !!(await page.$('#teamLinks #tappCard')) && !!(await page.$('#teamLinks #signLinkCard')));
 await page.click('#slShow'); await page.waitForSelector('#slMake, #slTally', { timeout: 8000 });
 ok('… and shows where the signing stands', /have signed everything/.test(await txt(page, '#signLinkCard')) && /A link was made/.test(await txt(page, '#signLinkCard')));
+await page.click('#tappLoad'); await page.waitForSelector('#tappWho', { timeout: 8000 });
+ok('… the app card lists everyone on the team, those not in the app yet first', (await page.$$('#tappWho [data-tappwho]')).length === 4 && /Not yet/.test(await txt(page, '#tappWho [data-tappwho]:first-child')) && /In the app/.test(await txt(page, '#tappWho [data-tappwho="m1"]')));
+await page.click('#tappSee');
+await page.waitForURL(/teams\.html\?teamview=1/, { timeout: 15000 }); await page.waitForSelector('#teamHero', { timeout: 15000 }); await page.waitForTimeout(300);
+if (process.env.TA_SHOTS) await page.screenshot({ path: process.env.TA_SHOTS + '/teamview.png', fullPage: true });
+ok('👁 See their team app: the team’s own Home with its real data, under a bar saying whose it is', /Grace Church/.test(await txt(page, '#teamHero')) && /Grace Church’s app as they see it/.test(await txt(page, '#tvBar')) && (await page.$$eval('#bottomNav [data-tab]', bs => bs.length)) === 5);
+ok('… with how many of the team are in the app', /3 of 4 have joined the app/.test(await txt(page, '#tvWho')));
+await page.click('#tvWhoBtn'); await page.waitForTimeout(200);
+ok('… a tap lists who is in and who isn’t yet', /Not in the app yet · 1/.test(await txt(page, '#tvWho')) && /Co Cora/.test(await txt(page, '[data-tvwho="co|0"]')) && !(await page.$('[data-tvwho="co|0"].in')) && !!(await page.$('[data-tvwho="m2"].in')) && !!(await page.$('[data-tvwho="m1"].in')));
+await page.click('[data-tab="tout"]'); await page.waitForTimeout(300);
+ok('… its outreach schedule is the real one', /Bring guitars|Old Base/.test(await txt(page, '#main')));
+await page.click('#tvBack');
+await page.waitForURL(/portal\.html/, { timeout: 15000 }); await page.waitForSelector('#teamLinks', { timeout: 15000 });
+ok('… and Back to the portal returns to the team’s record', !!(await page.$('#tappCard')));
 await ctx.close();
 ({ ctx, page } = await open());
 await page.addInitScript((m) => { localStorage.setItem('gp-portal', JSON.stringify(m)); }, MIA);

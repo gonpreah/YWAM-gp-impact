@@ -316,14 +316,15 @@ function run(fn, args, onOk, onErr){
     return;
   }
   /* a short-term team's view (43-teamapp.js): one door, teamCall, as the student app has */
-  if(S.tappPreview){   // Admin → User view's made-up team: nothing goes out
+  if(S.tappPreview && fn!=='teamAppView'){   // Admin → User view's made-up team, or a real team's app seen from the portal: nothing goes out
     var tp={ ok:false, err:'preview' };
-    if(fn==='getDuty') tp={ ok:true, kind:args[2], week:args[3], canEdit:false, sched:null };
-    else showMsg(t('Just a preview — nothing is saved.'));
+    if(fn==='getDuty'){ var tsc=S.sched, twk=args[3], tside=tsc && tsc.ok && tsc.here!==false ? (twk===tsc.week ? tsc.now : twk===tsc.nextWeek ? tsc.next : null) : null;
+      tp={ ok:true, kind:args[2], week:twk, canEdit:false, sched:(tside && tside[args[2]]) || null }; }
+    else if(/save/i.test(fn)) showMsg(t('Just a preview — nothing is saved.'));
     if(onOk) setTimeout(function(){ onOk(tp); }, 0);
     return;
   }
-  if(S.teamApp && fn!=='teamCall'){
+  if(S.teamApp && fn!=='teamCall' && fn!=='teamAppView'){
     if(TEAM_FNS_C[fn]) return run('teamCall', gpStudentArgs_(fn, args), onOk, onErr);
     if(onOk) setTimeout(function(){ onOk({ ok:false, err:'team' }); }, 0);
     return;
@@ -809,6 +810,7 @@ function boot(){
   S.regPrefill = gpInviteFromUrl_();
   gpInviteTake_();   // an admin's invite link (?invite=…): pre-approved
   var bdInv = !gpTasksApp_() && bdInviteTake_();   // an invite to the Advisory Board (?board=…, teams/30-boardroom.js)
+  if(!gpTasksApp_() && teamViewTake_()) return;   // staff looking at a real team's app from the portal (?teamview=1, 43-teamapp.js)
   var tjoin = !gpTasksApp_() && teamJoinTake_();   // a team's link (?team=…, 43-teamapp.js)
   var saved = null;
   try { saved = JSON.parse(lsGet('gp-staff')||'null'); } catch(e){}

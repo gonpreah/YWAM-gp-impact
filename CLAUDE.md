@@ -1247,6 +1247,17 @@ Hospitality's booking follows it as before.
   the other joins the team's app from the link as a co-leader, with her own Google. **A portal account of their own with nothing sent
   in** (someone who signed up in the portal first) joins the team with it — `teamMember` set, `applicantBefore` kept, the draft left as
   it was; an account with an application sent in is still refused (`other_account`).
+- **Staff see a real team's app, and who is in it** (Dec 2026, Andrew: "on the portal for admins … see the view of each of the teams?
+  With their real data? As well as who's on it and who's not on it yet"): the team's record → Links to send your team → the app card
+  has **👁 See their team app** (`#tappSee`; it keeps the staff sign-in and the way back in sessionStorage `gp-teamview` and opens
+  `teams.html?teamview=1`), and "Show the link and who has joined" lists everyone, not yet first (`#tappWho`, `[data-tappwho]`).
+  `teamAppView(user, pin, candId)` (`teamAppGate_`: the portal / HR staff who work the team, Outreach Teams' people on its campus,
+  admins) answers `teamBootOut_(…, view)` as the team's leader — the team's dates, people, numbers, outreach, chores and meals,
+  resources; never anyone's tests, Bible or email, and **nothing written** (no trip made) — plus `view.joined` (`teamAppJoined_`).
+  The page (`teamViewTake_`, before every other branch of boot) draws the team's view read only (`S.tappPreview` — `run()` lets only
+  `teamAppView` out, getDuty answers from the boot's weeks) under `#tvBar` (whose app, ← Back to the portal `#tvBack` → the record
+  again, `?open=`) and `#tvWho` ("n of m have joined the app", a tap lists who is in and who isn't yet, `[data-tvwho]`). ☰'s last
+  item is Back to the portal. tests/test-team-app.mjs. Khmer §226.
 - **Our strengths** (Dec 2026, Andrew: "for the team app view, can you add in the strengths tests"; end of 43-teamapp.js): ☰ →
   Our strengths (`ttests`) and the Strengths quick app on Home (`#teamTestsGo`) open `S.view='tests'` (`teamTestsHtml_`): the staff
   app's own four tests — Personality, Strengths (GP Strengths), the fivefold gifts, Energy at work (`#teamMyTests`, the same tile
