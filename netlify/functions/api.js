@@ -8111,7 +8111,7 @@ export { runReminders, pushEncrypt_, vapidJwt_ };
 export { runDtsSync };
 export { runSocialsSync };
 export { runGameBank };
-export { voiceClean_, voiceSystem_, runVoiceJob };
+export { voiceClean_, voiceSystem_, runVoiceJob, runVoiceHear };
 export { qboCallback, runQboSync, qboPlFromReport_, qboDebtFromReport_, qboTable_, qboPeriod_ };
 
 /* ---------- Khmer review (Oct 2026) ----------
@@ -8204,7 +8204,7 @@ async function getTasksBoot(username, pin, calFrom) {
   ]);
   return {
     ok: true, app: 'tasks',
-    googleId: googleClientId_(), googleRedirect: googleRedirect_(), voice: voiceOn_(),
+    googleId: googleClientId_(), googleRedirect: googleRedirect_(), voice: voiceOn_(), voiceHear: voiceOn_() && voiceHearOn_(),
     staff: bootStaffCard_(s),
     profile: { email: s.email || '', sex: cleanSex_(s.sex) },
     roster: (staffRows || []).filter(function (r) { return r.active && !isApplicant_(r); }).map(rosterStaff_),
@@ -8345,7 +8345,7 @@ async function getMyBoot(username, pin) {
 
   return {
     ok: true,
-    googleId: googleClientId_(), googleRedirect: googleRedirect_(), voice: voiceOn_(),   // Continue with Google / the move off PINs (07-health-leave.js)
+    googleId: googleClientId_(), googleRedirect: googleRedirect_(), voice: voiceOn_(), voiceHear: voiceOn_() && voiceHearOn_(),   // Continue with Google / the move off PINs (07-health-leave.js)
     staff: bootStaffCard_(s),
     whubImported: whubImported && whubImported.at ? { at: whubImported.at, byName: whubImported.byName || '' } : null,
     profile: {
@@ -19999,6 +19999,99 @@ async function voiceResult(username, pin, id) {
   return j.result;
 }
 
+/* ===== Talk it through: the words written down and cleaned up, like a dictation app (Dec 2026, Uriah: "I want that mic
+   to use AI to filter the language like Wispr Flow style … in Khmer and in English") =====
+   The page records what they say (MediaRecorder — it works in an iPhone Home Screen app too, where the browser's own
+   listening doesn't) and sends the recording here (`voiceAudio`, kept as `voiceAudio:<id>` for that person alone); the
+   background function then asks Google's Gemini to write it down and tidy it the way Wispr Flow does — fillers,
+   false starts and repeats out, a self-correction kept as the correction, punctuation in, each part in the language
+   it was spoken (Khmer in Khmer script). The tidied words come back through voiceResult into the box, to read and
+   change, and only then go to Claude as before. The recording is deleted as soon as it has been read.
+   SECRET. The key is GP_GEMINI_KEY in Netlify's environment (GP_GEMINI_MODEL picks the model; GP_GEMINI_URL is only
+   for tests' stand-in) — never in the repo, the chat or a commit. Unset → the page keeps the browser's listening and
+   the keyboard's microphone, as before. What leaves the site: the recording and which language they said they talk in. */
+const HEAR_MAX_B64 = 4000000;   // ~3 MB of audio: three minutes at the page's 32 kbit/s is under a tenth of it
+const HEAR_MIMES = ['audio/webm', 'audio/mp4', 'audio/ogg', 'audio/mpeg', 'audio/wav', 'audio/aac', 'audio/x-m4a'];
+const HEAR_DAY = 60;            // recordings a person a day
+const HEAR_WAIT_MS = 70000;
+function voiceHearOn_() { return !!process.env.GP_GEMINI_KEY; }
+function hearMime_(m) { const b = String(m || '').split(';')[0].trim().toLowerCase(); return HEAR_MIMES.indexOf(b) > -1 ? b : ''; }
+async function voiceAudio(username, pin, id, b64, mime) {
+  if (!VOICE_JOB_RE.test(String(id || ''))) return { ok: false, err: 'bad_id' };
+  const s = await gptAuth_(username, pin); if (!s) return { ok: false };
+  if (!voiceHearOn_()) return { ok: false, err: 'not_set_up' };
+  const m = hearMime_(mime); if (!m) return { ok: false, err: 'bad_audio' };
+  const data = String(b64 || '');
+  if (data.length < 100 || data.length > HEAR_MAX_B64 || !/^[A-Za-z0-9+/]+=*$/.test(data)) return { ok: false, err: data.length > HEAR_MAX_B64 ? 'too_long' : 'bad_audio' };
+  const today = baseToday_();
+  const use = await mutateKey_('voiceUse', {}, function (u) {
+    if (u.date !== today) { Object.keys(u).forEach(function (k) { delete u[k]; }); u.date = today; u.n = {}; }
+    u.hear = u.hear && typeof u.hear === 'object' ? u.hear : {};
+    if ((u.hear[s.id] || 0) >= HEAR_DAY) return { abort: true, over: true };
+    u.hear[s.id] = (u.hear[s.id] || 0) + 1; return { over: false };
+  });
+  if (use && use.over) return { ok: false, err: 'day_limit' };
+  const key = 'voiceAudio:' + id;
+  const was = await readJSON(key, {});
+  if (was && was.staffId && was.staffId !== s.id) return { ok: false };
+  await writeJSON(key, { staffId: s.id, at: new Date().toISOString(), mime: m, data: data });
+  return { ok: true };
+}
+const HEAR_PROMPT = [
+  'You are a dictation app. Write down what is said in this voice note, then clean it up the way a good dictation app does:',
+  '- leave out filler sounds and words (um, uh, er, like, you know, អឺ, អ៊ឹម, អា, ចឹង used as a filler), false starts, stutters and words said twice;',
+  '- when the speaker corrects themselves ("at two… no, three"), keep only the correction;',
+  '- add punctuation, and start a new paragraph when they move to a new subject;',
+  '- write times, dates and numbers as digits (9:00, 14 March, 3 people);',
+  '- keep each part in the language it was spoken: Khmer in Khmer script, English in English; a sentence that mixes the two stays mixed. Never translate;',
+  '- keep their own words and meaning. Do not add anything, summarise, answer, or turn it into a list of tasks;',
+  '- write names as you hear them.',
+  'Answer with the cleaned-up words only — no heading, no quotes, no comment. If nothing is said, answer with nothing.'
+].join('\n');
+async function voiceHear_(b64, mime, spoke) {
+  const base = String(process.env.GP_GEMINI_URL || 'https://generativelanguage.googleapis.com/v1beta').replace(/\/+$/, '');
+  const model = String(process.env.GP_GEMINI_MODEL || 'gemini-2.5-flash').replace(/[^A-Za-z0-9._-]/g, '');
+  const hint = spoke === 'km' ? 'They said they are mostly talking in Khmer (they may mix in English words).' : 'They said they are mostly talking in English (they may mix in Khmer words).';
+  const ctl = new AbortController(); const tm = setTimeout(function () { ctl.abort(); }, HEAR_WAIT_MS);
+  let r;
+  try {
+    r = await fetch(base + '/models/' + model + ':generateContent', { method: 'POST', signal: ctl.signal,
+      headers: { 'content-type': 'application/json', 'x-goog-api-key': process.env.GP_GEMINI_KEY },
+      body: JSON.stringify({ contents: [{ role: 'user', parts: [{ text: HEAR_PROMPT + '\n' + hint }, { inline_data: { mime_type: mime, data: b64 } }] }],
+        generationConfig: { temperature: 0.2, maxOutputTokens: 8192 } }) });
+  } catch (e) { clearTimeout(tm); return { ok: false, err: e && e.name === 'AbortError' ? 'slow' : 'hear_error' }; }
+  clearTimeout(tm);
+  if (r.status === 401 || r.status === 403) return { ok: false, err: 'bad_key' };
+  if (r.status === 429 || r.status >= 500) return { ok: false, err: 'busy' };
+  let j = null; try { j = await r.json(); } catch (e) { /* answered below */ }
+  if (!r.ok) { console.error('voice hear', r.status, j && j.error && String(j.error.message || '').replace(/key=[^&\s]+/g, 'key=…').slice(0, 200)); return { ok: false, err: r.status === 400 && /api key/i.test(JSON.stringify(j || '')) ? 'bad_key' : 'hear_error' }; }
+  const c = j && Array.isArray(j.candidates) ? j.candidates[0] : null;
+  const parts = c && c.content && Array.isArray(c.content.parts) ? c.content.parts : [];
+  const text = parts.map(function (p) { return p && typeof p.text === 'string' && !p.thought ? p.text : ''; }).join('')
+    .replace(/\r/g, '').replace(/[ \t]+/g, ' ').replace(/\n{3,}/g, '\n\n').trim().slice(0, VOICE_MAX.text);
+  return { ok: true, text: text };
+}
+function runVoiceHear(username, pin, id, spoke) {
+  return requestScope.run(new Map([['__fn', 'voiceHear']]), function () { return runVoiceHear_(username, pin, id, spoke); });
+}
+async function runVoiceHear_(username, pin, id, spoke) {
+  if (!VOICE_JOB_RE.test(String(id || ''))) return { ok: false, err: 'bad_id' };
+  const s = await gptAuth_(username, pin); if (!s) return { ok: false };
+  const akey = 'voiceAudio:' + id, key = 'voiceJob:' + id;
+  const a = await readJSON(akey, {});
+  if (!a || a.staffId !== s.id || !a.data) return { ok: false };
+  const was = await readJSON(key, {});
+  if (was && was.staffId && was.staffId !== s.id) return { ok: false };
+  await writeJSON(key, { staffId: s.id, at: new Date().toISOString(), pending: true });
+  let out;
+  try { out = voiceHearOn_() ? await voiceHear_(a.data, a.mime, spoke === 'km' ? 'km' : 'en') : { ok: false, err: 'not_set_up' }; }
+  catch (e) { console.error('voice hear failed', e && e.message); out = { ok: false, err: 'hear_error' }; }
+  try { await store().delete(akey); } catch (e) { /* the next recording under this id replaces it */ }
+  if (out && !out.ok) console.error('voice hear', out.err);
+  await writeJSON(key, { staffId: s.id, at: new Date().toISOString(), result: out || { ok: false } });
+  return { ok: true };
+}
+
 /* ==================== the preview: the app on a made-up campus ====================
    Nov 2026, Andrew: "when somebody goes into the app … there's a little area that says view it as a guest … it shows a
    view of the app, but none of the real data is on there. It's just a mock-up so that people can get an idea of what
@@ -21554,6 +21647,7 @@ const HANDLERS = {
   saveGpTask: function (a) { return saveGpTask(a[0], a[1], a[2]); },
   voiceTasks: function (a) { return voiceTasks(a[0], a[1], a[2], a[3]); },
   voiceResult: function (a) { return voiceResult(a[0], a[1], a[2]); },
+  voiceAudio: function (a) { return voiceAudio(a[0], a[1], a[2], a[3], a[4]); },
   saveDayPlan: function (a) { return saveDayPlan(a[0], a[1], a[2]); },
   respondGpTask: function (a) { return respondGpTask(a[0], a[1], a[2], a[3]); },
   deleteGpTask: function (a) { return deleteGpTask(a[0], a[1], a[2]); },
