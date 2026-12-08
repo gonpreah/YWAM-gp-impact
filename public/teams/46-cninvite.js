@@ -31,7 +31,7 @@ function cniHtml_(embed){
     return h+'<div class="card"><p class="sub" style="margin:0">'+esc(S.cni.err||t('Loading…'))+'</p>'+(S.cni.err ? '<button class="btn ghost" id="cniRetry">'+esc(t('Try again'))+'</button>' : '')+'</div></div>'; }
   var next=cniNext_(d);
   h+='<div class="card cniNext" id="cniNext"><p class="sub" style="margin:0 0 6px">'+esc(t('Who will you bring to Community Night?'))+'</p>'+
-    (next ? '<b>'+esc(gpT('Next Community Night: {date} at {time}',{ date:rotaDayName_(next), time:d.time }))+'</b>' : '')+
+    (next ? '<b>'+esc(gpT('Next Community Night: {date} at {time}',{ date:rotaDayName_(next), time:(d.time||'')+(d.end ? '–'+d.end : '') }))+'</b>' : '')+
     (S.cni.form ? cniFormHtml_(d) : '<button class="btn" id="cniNew" style="margin-top:10px">＋ '+esc(t('I invited someone'))+'</button>')+'</div>';
   var tabs=[['mine','🙋 '+t('My invites')]].concat(d.door ? [['door','🚪 '+t('At the door')]] : [], [['res','📊 '+t('Results')]]);
   h+='<div class="campusSeg" id="cniTabs" style="max-width:none">'+tabs.map(function(x){ return '<button class="campusBtn'+(S.cni.tab===x[0]?' on':'')+'" data-cnitab="'+x[0]+'">'+esc(x[1])+'</button>'; }).join('')+'</div>';

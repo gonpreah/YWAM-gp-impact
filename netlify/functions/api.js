@@ -1720,7 +1720,27 @@ async function adminListStaff(username, pin) {
   // each person's Advisory Board seat, when it is linked to them, so one screen shows every position
   const seats = {};
   (await getBoard_()).forEach(function (b) { if (b.staffId && b.active !== false) seats[b.staffId] = { id: b.id, role: b.role || 'Advisor' }; });
-  return { ok: true, staff: rows.filter(function (r) { return !isPortalApplicant_(r); }).map(function (r) { return Object.assign(adminStaffOut_(r), { board: seats[r.id] || null }); }) };
+  const looks = await teamLookAlikes_(rows);
+  return { ok: true, staff: rows.filter(function (r) { return !isPortalApplicant_(r); }).map(function (r) { return Object.assign(adminStaffOut_(r), { board: seats[r.id] || null }, looks[r.id] ? { teamLike: looks[r.id] } : {}); }) };
+}
+/* A staff sign-up waiting for an admin that looks like someone on a short-term team (Dec 2026, Andrew: "a student from an outreach
+   team request app access for our impact app … the link … should only be for their team app"): the same name, or the same email,
+   as a person on an open team application. Shown on Approvals so the admin declines and sends the team's link instead. Names only
+   the team — nothing else of the application. */
+function teamNameKey_(n) { return String(n || '').toLowerCase().normalize('NFKD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9\u1780-\u17ff]+/g, ' ').trim(); }
+async function teamLookAlikes_(rows) {
+  const waiting = rows.filter(function (r) { return r && r.awaiting && r.active === false && !r.archived && !isPortalApplicant_(r); });
+  if (!waiting.length) return {};
+  const byName = {}, byEmail = {};
+  (await getCandidates_()).forEach(function (c) {
+    if (!c || c.type !== 'team' || (c.archived && !c.archived.left)) return;
+    const team = teamName_(c), a = teamAnswers_(c);
+    teamPhotoPeople_(c).forEach(function (p) { const k = teamNameKey_(p.name); if (k && k.indexOf(' ') > 0) byName[k] = byName[k] || { team: team, name: p.name }; });
+    [c.email].concat((Array.isArray(a.coLeaders) ? a.coLeaders : []).map(function (p) { return p && p.email; })).forEach(function (e) { const k = emailKey_(e || ''); if (k && k.indexOf('@') > 0) byEmail[k] = byEmail[k] || { team: team, name: '' }; });
+  });
+  const out = {};
+  waiting.forEach(function (r) { const m = byEmail[emailKey_(r.email || '')] || byName[teamNameKey_(r.name)]; if (m) out[r.id] = m; });
+  return out;
 }
 
 /* A staff member's request to move into Campus Leadership (updateProfile), and an
@@ -8510,19 +8530,23 @@ async function getMyBoot(username, pin) {
    Anyone on the campus's staff reads both. A person put on a date hears of it on their phone (rotaOn), and the boot's `rota`
    lists the dates in the next eight days someone is on (the bell). */
 const ROTA_KINDS = {
-  cn: { day: 5, time: '18:30', roles: [['kids', 'Kids ministry'], ['welcome', 'Welcome team'], ['worship', 'Worship team'], ['mc', 'MC'], ['speaker', 'Speaker']] },
-  sd: { day: 5, time: '08:00', roles: [['lead', 'Leads'], ['translate', 'Translator']] }
+  cn: { day: 4, time: '18:15', end: '19:30', roles: [['kids', 'Kids ministry'], ['welcome', 'Welcome team'], ['worship', 'Worship team'], ['mc', 'MC'], ['speaker', 'Speaker']] },
+  sd: { day: 5, time: '08:00', end: '', roles: [['lead', 'Leads'], ['translate', 'Translator']] }
 };
 const ROTA_MAX = { roles: 10, per: 10, dates: 200 };
 function rotaDefault_(kind) {
   const K = ROTA_KINDS[kind];
-  return { day: K.day, time: K.time, roles: K.roles.map(function (r) { return { id: r[0], name: r[1] }; }), dates: {}, quarters: {} };
+  return { day: K.day, time: K.time, end: K.end, roles: K.roles.map(function (r) { return { id: r[0], name: r[1] }; }), dates: {}, quarters: {} };
 }
 function rotaOf_(doc, kind) {
   const r = doc && doc[kind] && typeof doc[kind] === 'object' ? doc[kind] : null;
   const d = rotaDefault_(kind);
   if (!r) return d;
-  return { day: Number.isInteger(r.day) && r.day >= 0 && r.day <= 6 ? r.day : d.day, time: /^\d{2}:\d{2}$/.test(r.time || '') ? r.time : d.time,
+  /* Community Night is Thursday 6:15–7:30pm (Dec 2026, Andrew). It used to default to Friday 18:30, and any write to the rota stored
+     that default with it: a Community Night rota still on exactly that, never chosen in its settings (`chosen`), takes the new one. */
+  const old = kind === 'cn' && !r.chosen && r.day === 5 && r.time === '18:30';
+  return { day: old ? d.day : Number.isInteger(r.day) && r.day >= 0 && r.day <= 6 ? r.day : d.day, time: old ? d.time : /^\d{2}:\d{2}$/.test(r.time || '') ? r.time : d.time,
+    end: old ? d.end : r.end === '' || /^\d{2}:\d{2}$/.test(r.end || '') ? (r.end === undefined ? d.end : r.end) : d.end, chosen: !!r.chosen,
     roles: Array.isArray(r.roles) && r.roles.length ? r.roles : d.roles, dates: r.dates && typeof r.dates === 'object' ? r.dates : {},
     quarters: r.quarters && typeof r.quarters === 'object' ? r.quarters : {} };
 }
@@ -8544,7 +8568,7 @@ async function rotaAuth_(username, pin, kind, campus) {
 }
 function rotaOut_(a, kind, doc) {
   const r = rotaOf_(doc, kind);
-  return { ok: true, kind: kind, campus: a.campus, canEdit: a.can, today: baseToday_(), day: r.day, time: r.time, roles: r.roles, dates: r.dates, quarters: r.quarters };
+  return { ok: true, kind: kind, campus: a.campus, canEdit: a.can, today: baseToday_(), day: r.day, time: r.time, end: r.end || '', roles: r.roles, dates: r.dates, quarters: r.quarters };
 }
 async function getRota(username, pin, kind, campus) {
   const a = await rotaAuth_(username, pin, kind, campus); if (a.out) return a.out;
@@ -8603,6 +8627,8 @@ async function rotaSaveSettings(username, pin, kind, campus, p) {
     const r = rotaOf_(d, kind);
     if (Number.isInteger(Number(p.day)) && Number(p.day) >= 0 && Number(p.day) <= 6 && p.day !== '' && p.day != null) r.day = Number(p.day);
     if (/^\d{2}:\d{2}$/.test(p.time || '')) r.time = p.time;
+    if (p.end === '' || /^\d{2}:\d{2}$/.test(p.end || '')) r.end = p.end;
+    r.chosen = true;   // set in the settings: kept as it is
     if (Array.isArray(p.roles)) {
       const seen = {}, roles = [];
       p.roles.slice(0, ROTA_MAX.roles).forEach(function (x) {
@@ -8951,7 +8977,7 @@ function cnNights_(rotaDoc) {
   let d = addDays_(today, -CNI_MAX.back);
   while (orWeekday_(d) !== r.day) d = addDays_(d, 1);
   for (; d <= addDays_(today, CNI_MAX.ahead); d = addDays_(d, 7)) { const rec = r.dates[d]; if (!(rec && rec.off)) out.push(d); }
-  return { day: r.day, time: r.time, nights: out };
+  return { day: r.day, time: r.time, end: r.end || '', nights: out };
 }
 function cnInvOut_(a, d, rotaDoc) {
   d = cnInvFix_(d && typeof d === 'object' ? d : {});
@@ -8964,7 +8990,7 @@ function cnInvOut_(a, d, rotaDoc) {
   });
   const door = {}; Object.keys(d.door).forEach(function (k) { if (k >= from) door[k] = { guests: d.door[k].guests || 0, note: a.door ? (d.door[k].note || '') : '' }; });
   const n = cnNights_(rotaDoc);
-  return { ok: true, campus: a.campus, door: a.door, me: a.s.id, today: today, day: n.day, time: n.time, nights: n.nights, inv: inv, doorLog: door };
+  return { ok: true, campus: a.campus, door: a.door, me: a.s.id, today: today, day: n.day, time: n.time, end: n.end, nights: n.nights, inv: inv, doorLog: door };
 }
 async function cnInvBoard(username, pin, campus) {
   const a = await cnInvAuth_(username, pin, campus); if (a.out) return a.out;
@@ -14982,9 +15008,12 @@ async function teamAppGate_(username, pin, candidateId) {
   if (!(s.isAdmin || hrCandOk_(s, cand) || canLogFor_(s, cand.campus || PORTAL_DEFAULT_CAMPUS, TEAM_DEPT, TEAM_MIN))) return { out: { ok: false, err: 'not_authorized' } };
   return { s: s, rows: rows, cand: cand };
 }
+/* Who has joined (Dec 2026, Andrew: "the leaders already made the account … but it says 0/15"): someone who tapped their name on the
+   link, and the team's own leader, whose account is the one that sent the application (c.staffId) — they open the team's app from
+   the portal and never tap their name on the link. */
 function teamAppJoined_(c) {
   const j = (c.portal && c.portal.appJoined) || {};
-  return teamPhotoPeople_(c).map(function (p) { return { key: p.key, name: p.name, role: p.role, joined: !!j[p.key] }; });
+  return teamPhotoPeople_(c).map(function (p) { return { key: p.key, name: p.name, role: p.role, joined: !!j[p.key] || (p.key === 'leader' && !!c.staffId) }; });
 }
 async function teamAppLink(username, pin, candidateId, make) {
   const a = await teamAppGate_(username, pin, candidateId); if (a.out) return a.out;
@@ -15024,9 +15053,16 @@ async function teamAppJoin(token, key, googleToken) {
   if (rows.some(function (r) { return r && !isPortalApplicant_(r) && ((r.google && r.google.sub === gg.sub)); }) || staffByEmail_(rows, gg.email)) return { ok: false, err: 'staff' };
   const mine = rows.find(function (r) { return r && isPortalApplicant_(r) && ((r.google && r.google.sub === gg.sub) || r.email === gg.email || r.username === gg.email); });
   const joined = (c.portal && c.portal.appJoined) || {};
-  if (mine && !mine.teamMember) {   // the team's leader (or another applicant): only the leader of THIS team
+  let draftOf = null;   // a portal account of their own with nothing sent in: they join the team with it (below)
+  if (mine && !mine.teamMember) {   // the team's leader (or another applicant): the leader of THIS team, or someone with no application sent
     const lc = await candidateFor_(f.rows, mine);
-    if (!lc || lc.id !== c.id) return { ok: false, err: 'other_account' };
+    if (lc && lc.id !== c.id) {
+      /* a co-leader or member who made a portal account of their own first (Dec 2026, the Montana team) and sent nothing: that account
+         becomes this team's member. Their unsent draft is left as it was. Someone with an application sent in stays apart. */
+      if ((lc.portal && lc.portal.submittedAt) || lc.archived) return { ok: false, err: 'other_account' };
+      draftOf = lc.id;
+    } else if (!lc) draftOf = 'none';
+    if (draftOf && person.key === 'leader') return { ok: false, err: 'other_account' };
   }
   if (mine && mine.teamMember && mine.teamMember.candId !== c.id) return { ok: false, err: 'other_team' };
   if (joined[person.key] && (!mine || joined[person.key].id !== mine.id)) return { ok: false, err: 'taken' };
@@ -15041,7 +15077,8 @@ async function teamAppJoin(token, key, googleToken) {
         email: gg.email, kind: 'applicant', teamMember: { candId: c.id, key: person.key }, campus: c.campus || PORTAL_DEFAULT_CAMPUS,
         active: true, created: now, updated: now, pinHash: hashPin_(newDeviceToken_(), salt), pinSalt: salt };
       all.push(r);
-    } else if (r.teamMember) r.teamMember = { candId: c.id, key: person.key };
+    } else if (r.teamMember || draftOf) r.teamMember = { candId: c.id, key: person.key };
+    if (draftOf && r.applicant) r.applicantBefore = Object.assign({}, r.applicant, { until: now });   // the draft they made first, kept on record
     r.google = { sub: gg.sub, lastAt: now };
     tok = addDeviceToken_(r); user = r.username; id = r.id;
     return { ok: true };
@@ -15142,6 +15179,9 @@ async function teamTestsFor(username, pin, candidateId) {
   const a = await teamAppGate_(username, pin, candidateId); if (a.out) return a.out;
   return Object.assign(await teamTestsOut_({ s: { id: '' }, cand: a.cand }), { teamName: teamName_(a.cand) });
 }
+/* the team's leader and each co-leader lead it (Dec 2026, Andrew: "make Lexus Jones also the team leader" — two leaders sharing the
+   application's account, the other signing in to the team's app with her own, as a co-leader) */
+function teamLeads_(key) { return key === 'leader' || /^co\|/.test(String(key || '')); }
 async function teamBootOut_(a) {
   const c = a.cand, campus = c.campus || PORTAL_DEFAULT_CAMPUS;
   const acc = await viewAccess_(), bibleDoc = await readJSON('bibleRead', { people: {} });
@@ -15154,10 +15194,10 @@ async function teamBootOut_(a) {
   const byName = {};
   (await getStaff_()).forEach(function (r) { if (r && ids[r.id]) byName[r.id] = String(r.name || '').split(' ')[0]; });
   return { ok: true, teamApp: true,
-    staff: { id: a.s.id, name: a.s.name || me.name || '', campus: campus, dept: '', ministry: '', role: a.key === 'leader' ? 'Team leader' : 'Team member', photo: '', team: true, isAdmin: false },
+    staff: { id: a.s.id, name: a.s.name || me.name || '', campus: campus, dept: '', ministry: '', role: teamLeads_(a.key) ? 'Team leader' : 'Team member', photo: '', team: true, isAdmin: false },
     profile: Object.assign({ email: a.s.email || '' }, viewOn_(acc, 'team', 'tests') ? teamTestsMine_(((await readJSON('tests:' + c.id, { people: {} })).people || {})[String(a.s.id)]) : {}),
     team: { id: c.id, name: teamName_(c), campus: campus, arrived: c.stage === 'arrived', from: (trip && trip.from) || '', to: (trip && trip.to) || '',
-      leader: a.key === 'leader', me: a.key, people: people.map(function (p) { return { key: p.key, name: p.name, role: p.role }; }) },
+      leader: teamLeads_(a.key), me: a.key, people: people.map(function (p) { return { key: p.key, name: p.name, role: p.role }; }) },
     trip: teamTripOut_(trip), byName: byName,
     weeks: trip ? tripWeeksOf_(trip.from, trip.to).map(function (w) { return Object.assign({}, w, { open: w.from <= today }); }) : [],
     metricOverrides: (await getMetricOverrides_()).filter(function (o) { return o.dept === TEAM_DEPT && o.ministry === TEAM_MIN && o.campus === campus; }),
@@ -22283,9 +22323,9 @@ function evNextCn_(rotaDoc) {
     if (wd !== r.day) continue;
     const rec = r.dates[d];
     if (rec && rec.off) continue;
-    return { date: d, time: r.time, day: r.day, topic: rec && rec.topic ? str_(rec.topic, 120) : '' };
+    return { date: d, time: r.time, end: r.end || '', day: r.day, topic: rec && rec.topic ? str_(rec.topic, 120) : '' };
   }
-  return { date: '', time: r.time, day: r.day, topic: '' };
+  return { date: '', time: r.time, end: r.end || '', day: r.day, topic: '' };
 }
 async function evOut_(campus) {
   const page = await evPage_(campus);
