@@ -1145,6 +1145,17 @@ Hospitality's booking follows it as before.
   request can be one), so their plans are kept by their own account id and the staff handlers still refuse them. The boot
   carries `votd` and `bible`. No Bible reading habit there (`bibHabit_` stands down).
 - tests/test-team-app.mjs (server and pages), test-portal-page.mjs, test-outreach-ui.mjs. Khmer §193, §197, §198, §207. sw.js SHELL v51.
+- **Our strengths** (Dec 2026, Andrew: "for the team app view, can you add in the strengths tests"; end of 43-teamapp.js): ☰ →
+  Our strengths (`ttests`) and the Strengths quick app on Home (`#teamTestsGo`) open `S.view='tests'` (`teamTestsHtml_`): the staff
+  app's own four tests — Personality, Strengths (GP Strengths), the fivefold gifts, Energy at work (`#teamMyTests`, the same tile
+  ids, so `bindPersonality` / `bindGStrengths` / `bindTests_` drive them; `ptest` / `ptype` / `gtest` / `gstr` are team views, and
+  back goes to Our strengths, `pgBack_`) — then **Your team** (`#teamTestsTeam`, `.teamTestRow`): what each person chose to show
+  (type, Top 5, first two gifts, energy), and **Together** (`#teamTestsMix`: personality groups, first gifts). Server: the four
+  saves through `teamCall` (`TEAM_TEST_FNS` → `teamTestSave_`, the staff scoring — `cleanPScores_`, `gpStrengthsScore_`,
+  `apestScore_`, `weScore_`) into the team's own blob `tests:<candId>` = {people: {accountId: {name, sex, personality, gstrengths,
+  apest, wenergy}}}, never a staff record; the boot's `profile` carries their own; `teamTests` sends the shared parts only (the staff
+  `shared*_` helpers — no answers, scores or season). Feature `tests` (Admin → User view). No ministry or season on the type page
+  for a team. Khmer §211.
 
 ## Admin → User view → What they can see (Dec 2026, Andrew)
 "In the admin setting under view, can manually check off what they are able to view and access so that we can just do it
