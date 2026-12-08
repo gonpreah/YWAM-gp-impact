@@ -9373,7 +9373,7 @@ A full-screen call with the coach, in Khmer or English: the buttons are small (M
 | Talk through what you need to do this week, out loud. When you hang up, the call becomes tasks for you to check. | និយាយដោយសំឡេងអំពីអ្វីដែលអ្នកត្រូវធ្វើសប្ដាហ៍នេះ។ ពេលអ្នកបិទការហៅ វានឹងក្លាយជាកិច្ចការឲ្យអ្នកពិនិត្យ។ | |
 | Which language will you talk in? | តើអ្នកនឹងនិយាយភាសាអ្វី? | |
 | Start the call | ចាប់ផ្ដើមហៅ | |
-| What you say goes to Microsoft to be written down and spoken, and to Claude (on the base’s account) to answer you. Nothing is kept once it has answered. | អ្វីដែលអ្នកនិយាយ ត្រូវបានបញ្ជូនទៅ Microsoft ដើម្បីសរសេរចុះ និងបញ្ចេញជាសំឡេង ហើយទៅ Claude (តាមគណនីរបស់មូលដ្ឋាន) ដើម្បីឆ្លើយអ្នក។ គ្មានអ្វីត្រូវបានរក្សាទុកទេ ក្រោយពេលវាឆ្លើយរួច។ | |
+| What you say goes to {who} to be written down and spoken, and to Claude (on the base’s account) to answer you. Nothing is kept once it has answered. | អ្វីដែលអ្នកនិយាយ ត្រូវបានបញ្ជូនទៅ Microsoft ដើម្បីសរសេរចុះ និងបញ្ចេញជាសំឡេង ហើយទៅ Claude (តាមគណនីរបស់មូលដ្ឋាន) ដើម្បីឆ្លើយអ្នក។ គ្មានអ្វីត្រូវបានរក្សាទុកទេ ក្រោយពេលវាឆ្លើយរួច។ | |
 | Call ended · {time} | ការហៅបានបញ្ចប់ · {time} | |
 | Next: turn what you said into tasks, and check them before they are added. | បន្ទាប់៖ បំប្លែងអ្វីដែលអ្នកបាននិយាយទៅជាកិច្ចការ ហើយពិនិត្យវាមុននឹងបញ្ចូល។ | |
 | Your plan is ready to look at. | ផែនការរបស់អ្នករួចរាល់សម្រាប់មើលហើយ។ | |
@@ -9403,6 +9403,7 @@ A full-screen call with the coach, in Khmer or English: the buttons are small (M
 | Something went wrong — say that again. | មានបញ្ហាអ្វីមួយ — សូមនិយាយម្ដងទៀត។ | |
 | I couldn’t hear that — say it again. | ខ្ញុំស្ដាប់មិនបាន — សូមនិយាយម្ដងទៀត។ | |
 | Every staff member (a voice call with the coach about your week) | បុគ្គលិកគ្រប់រូប (ការហៅជាសំឡេងជាមួយគ្រូបង្វឹកអំពីសប្ដាហ៍របស់អ្នក) | |
+| The key for hearing and speaking isn’t working — tell an admin. | កូនសោសម្រាប់ស្តាប់ និងនិយាយមិនដំណើរការទេ — សូមប្រាប់អ្នកគ្រប់គ្រង។ | the call ends: the speech key, not the coach’s |
 
 ## 217. Our strengths in the team app (teams/43-teamapp.js, Dec 2026)
 

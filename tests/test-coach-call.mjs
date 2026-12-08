@@ -38,8 +38,17 @@ const speech = http.createServer(async (req, res) => {
     SP.say.push({ key: req.headers['ocp-apim-subscription-key'], type: req.headers['content-type'], fmt: req.headers['x-microsoft-outputformat'], ssml: body.toString('utf8') });
     res.writeHead(SP.code, { 'Content-Type': 'audio/mpeg' }); res.end(Buffer.concat([Buffer.from('ID3'), Buffer.alloc(400, 7)])); return;
   }
+  if (/^\/v1beta\/models\/[^/]+:generateContent$/.test(req.url)) {   // Google's Gemini, stood in: hearing ({speech, text} as JSON) and the voice (raw PCM back)
+    const j = JSON.parse(body.toString('utf8')), model = req.url.split('/')[3].split(':')[0], tts = !!(j.generationConfig && j.generationConfig.responseModalities);
+    GM.calls.push({ model, key: req.headers['x-goog-api-key'], url: req.url, tts, body: j });
+    if (GM.gone.indexOf(model) > -1) { res.writeHead(404, { 'Content-Type': 'application/json' }); res.end('{"error":{"message":"gone"}}'); return; }
+    if (GM.code !== 200) { res.writeHead(GM.code, { 'Content-Type': 'application/json' }); res.end('{"error":{"message":"no"}}'); return; }
+    res.writeHead(200, { 'Content-Type': 'application/json' });
+    res.end(JSON.stringify({ candidates: [{ content: { parts: [tts ? { inlineData: { mimeType: 'audio/L16;codec=pcm;rate=24000', data: Buffer.alloc(4800, 3).toString('base64') } } : { text: JSON.stringify(GM.heard) }] } }] })); return;
+  }
   res.writeHead(404); res.end();
 });
+const GM = { calls: [], gone: [], code: 200, heard: { speech: true, text: 'I need to call Sokha' } };
 await new Promise((r0) => speech.listen(0, r0));
 process.env.AZURE_SPEECH_KEY = 'azure-test-key'; process.env.AZURE_SPEECH_REGION = 'southeastasia';
 process.env.GP_SPEECH_STT_URL = process.env.GP_SPEECH_TTS_URL = 'http://127.0.0.1:' + speech.address().port;
@@ -104,8 +113,32 @@ ok('an applicant, or a wrong PIN, gets nothing from any of the three', (await ca
   (await call('callSay', ['appl', '1234', 'hi', 'en'])).ok === false && (await call('callTurn', ['cora', '0000', { messages: [{ role: 'user', content: 'x' }] }])).ok === false);
 ok('the preview never reaches them', (await call('demoCall', ['callTurn', ['demo', '0000', { messages: [{ role: 'user', content: 'x' }] }]])).ok === false && (await call('demoCall', ['callSay', ['demo', '0000', 'hi', 'en']])).ok === false);
 SP.code = 401;
-ok('a speech key that doesn’t work says so', (await call('callSay', ['cora', '1234', 'hi', 'en'])).err === 'bad_key' && (await call('callHear', ['cora', '1234', wav(8000), 'en'])).err === 'bad_key');
+ok('a speech key that doesn’t work says so', (await call('callSay', ['cora', '1234', 'hi', 'en'])).err === 'bad_speech_key' && (await call('callHear', ['cora', '1234', wav(8000), 'en'])).err === 'bad_speech_key');
 SP.code = 200;
+/* with Google's key set, hearing and the voice go to Gemini and Azure is left alone */
+process.env.GP_GEMINI_URL = 'http://127.0.0.1:' + speech.address().port + '/v1beta'; process.env.GP_GEMINI_KEY = 'gemini-test-key';
+{ const h0 = SP.hear.length, s0 = SP.say.length;
+  let g = await call('callHear', ['cora', '1234', wav(16000), 'km']); const hc = GM.calls[GM.calls.length - 1];
+  ok('Gemini: what is said comes back as words, the key in a header and the WAV inline', g.ok && g.text === 'I need to call Sokha' && hc.key === 'gemini-test-key' && hc.url.indexOf('key=') < 0 && hc.model === 'gemini-3.5-flash-lite' &&
+    hc.body.contents[0].parts[1].inline_data.mime_type === 'audio/wav' && /Khmer/.test(hc.body.contents[0].parts[0].text) && hc.body.generationConfig.responseMimeType === 'application/json', JSON.stringify(g));
+  GM.heard = { speech: false, text: 'made up words' };
+  ok('Gemini: silence or noise is nothing heard, never made-up words', (g = await call('callHear', ['cora', '1234', wav(16000), 'en'])).ok && g.text === '');
+  GM.heard = { speech: true, text: 'សួស្តី តើ សប្តាហ៍ នេះ ?' };
+  ok('Gemini: Khmer comes back without spaces between its words', (await call('callHear', ['cora', '1234', wav(16000), 'km'])).text === 'សួស្តីតើសប្តាហ៍នេះ?');
+  g = await call('callSay', ['cora', '1234', 'Good. What matters most?', 'en']); const sc = GM.calls[GM.calls.length - 1], wv = Buffer.from(g.audio || '', 'base64');
+  ok('Gemini: the coach’s words come back as a WAV the phone can play', g.ok && g.mime === 'audio/wav' && wv.toString('latin1', 0, 4) === 'RIFF' && wv.readUInt32LE(24) === 24000 && wv.length === 4844 &&
+    sc.tts && sc.model === 'gemini-3.8-flash-lite-tts' && sc.body.contents[0].parts[0].text === 'Good. What matters most?', JSON.stringify({ ok: g.ok, err: g.err, n: wv.length }));
+  ok('Gemini: Azure was not asked', SP.hear.length === h0 && SP.say.length === s0);
+  GM.gone = ['gemini-3.5-flash-lite', 'gemini-3.8-flash-lite-tts']; GM.heard = { speech: true, text: 'still here' };
+  ok('Gemini: a model that is gone → the next one', (await call('callHear', ['cora', '1234', wav(16000), 'en'])).text === 'still here' && GM.calls[GM.calls.length - 1].model === 'gemini-flash-lite-latest' &&
+    (await call('callSay', ['cora', '1234', 'hi', 'en'])).ok && GM.calls[GM.calls.length - 1].model === 'gemini-3.8-flash-tts');
+  GM.gone = []; GM.code = 403;
+  ok('Gemini: a key that doesn’t work says it is the speech key', (await call('callHear', ['cora', '1234', wav(16000), 'en'])).err === 'bad_speech_key' && (await call('callSay', ['cora', '1234', 'hi', 'en'])).err === 'bad_speech_key');
+  GM.code = 503;
+  ok('Gemini: busy on every model says busy', (await call('callHear', ['cora', '1234', wav(16000), 'en'])).err === 'busy');
+  GM.code = 200; delete process.env.AZURE_SPEECH_KEY;
+  ok('the call is on with Google’s key alone', (await call('getMyBoot', ['cora', '1234'])).call === true);
+  process.env.AZURE_SPEECH_KEY = 'azure-test-key'; delete process.env.GP_GEMINI_KEY; }
 C.reply = 'timeout';
 ok('a coach that is too slow says so (the page then uses the background door)', (await call('callTurn', ['cora', '1234', { mode: 'week', messages: [{ role: 'user', content: 'x' }] }])).err === 'slow');
 const id = 'cd'.repeat(16);
