@@ -5008,6 +5008,31 @@ Myers-Briggs, Strengths and APEST tell us what staff are suited for which roles.
   never a teammate's; nothing is sent anywhere (copied with `gpCopyText_`). Khmer §204.
 - tests/test-job-plan.mjs (server), tests/test-job-plan-ui.mjs. Khmer §188. sw.js SHELL v47.
 
+## The coach on Jobs & your plan (teams/45-coach.js; api.js "The coach", Dec 2026, Uriah)
+"Boom, talk to the coach, and the coach would be like, 'Hey, what are you doing in 2027? … I see your strength finders are these …
+what about these jobs? … I'll put together a plan and send it to the leadership for you.'" — "I don't want to have them log into some
+Claude … use this API for the app anytime we build interfaces with APIs or like having a Claude coach."
+- **The base's own key**: `ANTHROPIC_API_KEY` in Netlify (the team account's key — set there, never in the repo or a chat); the same
+  key GP Tasks' talk uses. Nobody signs in to Claude. Off (and no button) when it isn't set (`S.voiceOn`, the boot's `voice`).
+- **The page** (`S.view='coach'`, `?view=coach`, `coachHtml_` / `bindCoach_`): **💬 Talk to the coach** on Jobs & your plan's intro
+  and the job list (`coachBtnHtml_`, `#coachGo_plan` / `#coachGo_jobs`, `[data-coachgo]`). A chat (`#coachChat`, `.coMsg.ai` /
+  `.coMsg.me`), the box (`#coachIn`, Enter sends, `#coachSend`), a line on privacy; the conversation lives on the phone for the visit
+  (sessionStorage `gp-coach:<id>`); **Start again** (`#coachReset`). Once the coach and the person agree a plan for all four quarters it
+  shows it (`#coachPlan`) with **Use this plan** (`#coachUse` → `coachUse_`: only picks the app knows, into the person's own draft
+  through `jobPlanSave` with submit false, then their plan's last step) — **handing it in to leadership stays the person's own tap**,
+  with the commitment, as ever.
+- **What the coach is told** (`coachContext_`): the text "Copy for my AI" copies (`jpAiPrompt_`: their own results and every job), the
+  picks it may suggest as `<picks>` (every seat's key and `JP_SPECIAL_C`), and their plan so far. Their first name and the year are in the
+  system prompt (`coachSystem_`: warm, short, one question at a time, the three questions, the tests are a guide, Colossians 3:23,
+  reply in Khmer when the app is in Khmer).
+- **Server**: `coachTurn(user, pin, {messages, context, year, lang})` (staff only, `gptAuth_`): the conversation tidied (`coachMsgs_`: ≤40
+  turns, ≤4000 each, starts with the person, two of theirs in a row joined), `COACH_MAX.day` (80) a person a day (`voiceUse.c`), one
+  Claude call (`coachAsk_`: `claude-opus-5-5`, effort low, JSON schema `COACH_SCHEMA` {reply, plan {ready, why, quarters}}, the refusal
+  fallback) → `{reply, plan}` (`coachPlan_`: ready only with all four quarters). Run in the background (voice-background.js, kind
+  `coach` → `runCoachJob`, the answer in `voiceJob:<id>`), read with `voiceResult` every two seconds (`COACH_POLL_MS`); where the
+  background door answers anything but 2xx the page asks `coachTurn` directly. Nothing of the conversation is kept once read.
+- tests/test-coach.mjs (server and page, a stand-in for Claude). Khmer §211. sw.js SHELL v53.
+
 ## Energy at work, and a fairer job fit (Dec 2026, Uriah)
 "According to my personality profiles, I'm not a great fit for any of the jobs" → "Do them but create a free Working Genius
 equivalent." (Changes "Jobs and the year's plan" above where they differ.)

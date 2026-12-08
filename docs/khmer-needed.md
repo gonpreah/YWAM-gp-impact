@@ -5665,6 +5665,7 @@ In the holiday season Santa (សាន់តាក្លូស) and his reindeer
 | How to earn points | របៀបទទួលបានពិន្ទុ |
 | Don’t show this when I open the app | កុំបង្ហាញនេះពេលខ្ញុំបើកកម្មវិធី |
 | You can still see how points work on Team → This week. | អ្នកនៅតែអាចមើលរបៀបដែលពិន្ទុដំណើរការ នៅលើ ក្រុម → សប្ដាហ៍នេះ។ |
+
 ## 115. GP Tasks: light or dark, the Inbox's This week; the Portal as an app
 
 "Appearance: {mode}" is said when the 🌗 button on GP Tasks is tapped ({mode} is Light, Dark or Auto). "This week" is the Inbox's second switch: every list's tasks for the week, day by day. "Same time as another" is a small tag on a task. The Portal lines are a sheet in the YWAM GP app (☰ → Applications) and a card on the portal's staff side.
@@ -6594,6 +6595,7 @@ check whether the school says វគ្គ or ត្រីមាស instead. Fee
 | Take this photo off? | ដករូបថតនេះចេញ? |
 | {n} scores are more than the test is out of. | ពិន្ទុ {n} លើសពិន្ទុពេញនៃការប្រឡង។ |
 | Delete this for good? | លុបនេះជាអចិន្ត្រៃយ៍? |
+
 ## 138. Intercession: Wednesdays, prayer needs and the fast (Nov 2026)
 Youth Education › Intercession on My Ministry (Wednesdays · 21-day fast · Requests · Dashboard), the page for everyone ("Wednesday intercession", from ☰ → Prayer and search), the fast in ☰ and the bell. Check first the privacy promise about who fasts ("Only you see that you joined…") and the health note. "Wednesdays", "21-day fast" and "Dashboard" are tab labels (very little room). Fasting is ការតមអាហារ; intercession ការអធិស្ឋានអង្វរ. The 21 themes of the fast template are in public/teams/25-intercession.js (ICP_FAST_TPL), English and Khmer side by side — please read those too.
 
@@ -6713,6 +6715,7 @@ Youth Education › Intercession on My Ministry (Wednesdays · 21-day fast · Re
 | Partial fast (Daniel fast) | តមអាហារដោយផ្នែក (តមបែបដានីយ៉ែល) |
 | One meal a day | ញ៉ាំអាហារមួយពេលក្នុងមួយថ្ងៃ |
 | Media and social media | ប្រព័ន្ធផ្សព្វផ្សាយ និងបណ្តាញសង្គម |
+
 ## 137. The structure whiteboard: View / Edit, and the schools running each quarter (My Ministry → Structure)
 
 The View / Edit switch above the board, the line under it, and the row of schools to tick while editing. "View" and "Edit" reuse existing words.
@@ -7091,6 +7094,7 @@ A printed document for three readers — our own ministries, donors, and the gov
 | Healings on outreach | ការប្រោសឲ្យជាពេលចេញផ្សព្វផ្សាយ |
 | Heard the gospel on outreach | បានឮដំណឹងល្អពេលចេញផ្សព្វផ្សាយ |
 | Customers served | អតិថិជនដែលបានបម្រើ |
+
 ## 144. Rocks and the Scorecard — in place of OKRs and “Numbers” (My Ministry, Team, Admin, the quarter report, Nov 2026)
 Across the whole app the quarter's priorities are **Rocks** (ថ្មធំ — the word the leadership meeting already used) and a ministry's weekly numbers page is its **Scorecard** (តារាងពិន្ទុ; the meeting's “Scorecard” was តារាងពិន្ទុ and now uses the same new word). “Scorecard”, “Rocks” and “Q{q} Rocks” are tab and tile labels with very little room. A rock is “on track” (ដើរតាមផែនការ), “off track” or “done” — the three words are buttons side by side on a phone. “On target / Off target” is a number against its weekly goal, which is a different thing from a rock being on track; please check the two read differently. “Earlier objectives” (គោលបំណងពីមុន) is the folded list of what was there before rocks.
 
@@ -7159,6 +7163,7 @@ Across the whole app the quarter's priorities are **Rocks** (ថ្មធំ —
 | No scorecard numbers are set for {ministry} yet. | មិនទាន់មានលេខតារាងពិន្ទុសម្រាប់ {ministry} នៅឡើយទេ។ |
 | Set your ministry on the Profile tab and your team’s Scorecard will show up here, ready to fill in. | កំណត់កិច្ចការបម្រើរបស់អ្នកនៅផ្ទាំងប្រវត្តិរូប នោះតារាងពិន្ទុរបស់ក្រុមអ្នកនឹងបង្ហាញនៅទីនេះ រួចរាល់សម្រាប់បំពេញ។ |
 | Scorecard (now reads as Scorecard) | តារាងពិន្ទុ |
+
 ## 146. The structure board: main job and second job; a mentee's own 1-on-1s (My Ministry → Structure, Mentorship, Nov 2026)
 On the structure whiteboard a face dropped on a ministry asks, in a small box right there, "Main job here" (moves the person) or "Second job here" (they keep their main ministry and also serve here — the dashed face). "job" here is the ministry someone serves in, not paid work; if កិច្ចការបម្រើ reads better than ការងារ, use it everywhere in this section. "admin" is a tiny tag under a face (about 40px wide) — it must stay very short. "Let go" = lift your finger / release the mouse. The toasts are on screen for a few seconds. On Mentorship, one quiet line under a person I mentor says how many 1-on-1s THEY have held this month with the people they mentor; the long sentence is a privacy promise (only the count is shown, never what was said) — check that one first.
 
@@ -7189,6 +7194,7 @@ On the structure whiteboard a face dropped on a ministry asks, in a small box ri
 | The people {name} mentors, and the 1-on-1s {name} has held with each this month. Only the count — what they talked about stays between the two of them. | មនុស្សដែល {name} ណែនាំ និងចំនួនការជួបមួយទល់មួយដែល {name} បានជួបជាមួយម្នាក់ៗក្នុងខែនេះ។ មានតែចំនួនប៉ុណ្ណោះ — អ្វីដែលពួកគេបាននិយាយគ្នា នៅរវាងពួកគេទាំងពីរ។ |
 | {n} of {target} ✓ | {n} ក្នុងចំណោម {target} ✓ |
 | {n} of {target} | {n} ក្នុងចំណោម {target} |
+
 ## 143. The structure whiteboard: changes wait for Apply again, and the SR Ministries group (My Ministry → Structure)
 
 The line above the board once a quarter is live, the question before Apply again, and the heading the board puts over Sry Noi, LTN and Ponlork Hope.
@@ -7261,6 +7267,7 @@ Short labels on My Ministry’s Today screen and the one-row strip on tool minis
 | Today’s roll is taken ✓ | បានស្រង់វត្តមានថ្ងៃនេះហើយ ✓ |
 | Take today’s roll | ស្រង់វត្តមានថ្ងៃនេះ |
 | {n} students | សិស្ស {n} នាក់ |
+
 ## 152. The Running on EOS shelf (☰ → Library, Nov 2026)
 
 A new Library shelf of seven EOS books for YWAM GP's leadership, a reading plan, the tag and the trademark line on each EOS book's page. The seven summaries' Khmer (library-km.js) is Claude's translation, not yet reviewed; terms follow the app's own: Rocks ថ្មធំ, Scorecard តារាងពិន្ទុ, Issues បញ្ហា, To-dos កិច្ចការត្រូវធ្វើ, Visionary អ្នកមានចក្ខុវិស័យ, Integrator អ្នកសម្របសម្រួលអនុវត្ត.
@@ -9142,6 +9149,7 @@ After an outreach, its six numbers (people reached, heard the gospel, salvations
 | Prayed for | បានអធិស្ឋានឲ្យ | |
 | Invited to Community Night | បានអញ្ជើញមកយប់សហគមន៍ | |
 | To follow up | ត្រូវតាមដាន | |
+
 ## 210. Connect Claude (teams/08-team-profile.js, Dec 2026)
 Profile & settings: a personal key that lets Claude work in the app for the person, with their rights.
 
@@ -9157,3 +9165,31 @@ Profile & settings: a personal key that lets Claude work in the app for the pers
 | Make my key | បង្កើតកូនសោរបស់ខ្ញុំ | |
 | Make a new key? The old one stops working. | បង្កើតកូនសោថ្មី? កូនសោចាស់នឹងឈប់ដំណើរការ។ | |
 | Turn off Connect Claude? Claude stops being able to work in the app for you straight away. | បិទការភ្ជាប់ Claude? Claude នឹងឈប់អាចធ្វើការក្នុងកម្មវិធីជំនួសអ្នកភ្លាមៗ។ | |
+
+## 211. The coach on Jobs & your plan (teams/45-coach.js, Dec 2026)
+A chat with a coach (Claude, on the base's key) about the year ahead; it puts a plan together for the person to check and hand in.
+
+| English | Draft Khmer | Note |
+|---|---|---|
+| Talk to the coach | និយាយជាមួយគ្រូបង្វឹក | |
+| Talk through your {year} with a coach who knows your test results and every job here. When you’re ready, it puts your plan together for you to check and hand in. | ពិភាក្សាអំពីឆ្នាំ {year} របស់អ្នកជាមួយគ្រូបង្វឹកដែលស្គាល់លទ្ធផលតេស្តរបស់អ្នក និងការងារទាំងអស់នៅទីនេះ។ ពេលអ្នករួចរាល់ វានឹងរៀបចំផែនការរបស់អ្នក ដើម្បីឲ្យអ្នកពិនិត្យ ហើយប្រគល់ជូន។ | |
+| Start talking | ចាប់ផ្តើមនិយាយ | |
+| Your coach | គ្រូបង្វឹករបស់អ្នក | |
+| Your results and this conversation go to Claude, on the base’s account, to answer you. Nothing is kept once it has answered. The coach is a guide — leadership decides placements. | លទ្ធផលរបស់អ្នក និងការសន្ទនានេះ ត្រូវបានផ្ញើទៅ Claude តាមគណនីរបស់មូលដ្ឋាន ដើម្បីឆ្លើយតបអ្នក។ គ្មានអ្វីត្រូវបានរក្សាទុកទេ ក្រោយពេលវាឆ្លើយរួច។ គ្រូបង្វឹកគ្រាន់តែជាអ្នកណែនាំ — ថ្នាក់ដឹកនាំជាអ្នកសម្រេចការចាត់តាំង។ | |
+| Hi {name}! Let’s talk about {year}. What’s on your heart for the year ahead — and what do you love doing most right now? | សួស្តី {name}! តោះនិយាយអំពីឆ្នាំ {year}។ តើមានអ្វីនៅក្នុងចិត្តរបស់អ្នកសម្រាប់ឆ្នាំខាងមុខ — ហើយតើឥឡូវនេះអ្នកចូលចិត្តធ្វើអ្វីជាងគេ? | |
+| Use this plan | ប្រើផែនការនេះ | |
+| It goes into your plan as a draft. You check it and hand it in to leadership yourself. | វានឹងចូលទៅក្នុងផែនការរបស់អ្នកជាសេចក្តីព្រាង។ អ្នកពិនិត្យវា ហើយប្រគល់ជូនថ្នាក់ដឹកនាំដោយខ្លួនឯង។ | |
+| Type your answer… | វាយចម្លើយរបស់អ្នក… | |
+| Tip: tap the box, then the microphone on your keyboard, to talk instead of typing. | គន្លឹះ៖ ចុចប្រអប់ រួចចុចមីក្រូហ្វូននៅលើក្តារចុចរបស់អ្នក ដើម្បីនិយាយជំនួសការវាយ។ | |
+| Start again | ចាប់ផ្តើមម្តងទៀត | |
+| It’s in your plan — check it, then hand it in. | វាមាននៅក្នុងផែនការរបស់អ្នកហើយ — ពិនិត្យវា រួចប្រគល់ជូន។ | |
+| Start the conversation again? | ចាប់ផ្តើមការសន្ទនាម្តងទៀត? | |
+| The coach isn’t switched on for this app yet. | គ្រូបង្វឹកមិនទាន់បើកសម្រាប់កម្មវិធីនេះនៅឡើយទេ។ | |
+| That’s plenty for today — carry on tomorrow. | គ្រប់គ្រាន់សម្រាប់ថ្ងៃនេះហើយ — បន្តនៅថ្ងៃស្អែក។ | |
+| The coach’s key isn’t working — tell an admin. | កូនសោរបស់គ្រូបង្វឹកមិនដំណើរការទេ — សូមប្រាប់អ្នកគ្រប់គ្រង។ | |
+| The coach is busy right now — try again in a moment. | គ្រូបង្វឹករវល់ឥឡូវនេះ — សូមព្យាយាមម្តងទៀតបន្តិចទៀត។ | |
+| That took too long — try again. | វាចំណាយពេលយូរពេក — សូមព្យាយាមម្តងទៀត។ | |
+| The coach can’t help with that one. | គ្រូបង្វឹកមិនអាចជួយរឿងនោះបានទេ។ | |
+| That was too long — try a shorter message. | វាវែងពេក — សូមសាកល្បងសារខ្លីជាងនេះ។ | |
+| Something went wrong — try again. | មានបញ្ហាអ្វីមួយ — សូមព្យាយាមម្តងទៀត។ | |
+| Type a message first. | សូមវាយសារជាមុនសិន។ | |
