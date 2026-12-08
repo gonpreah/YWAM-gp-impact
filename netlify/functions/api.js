@@ -8147,7 +8147,7 @@ export { runReminders, pushEncrypt_, vapidJwt_ };
 export { runDtsSync };
 export { runSocialsSync };
 export { runGameBank };
-export { voiceClean_, voiceSystem_, runVoiceJob, runVoiceHear };
+export { voiceClean_, voiceSystem_, runVoiceJob, runVoiceHear, runCoachJob };
 export { qboCallback, runQboSync, qboPlFromReport_, qboDebtFromReport_, qboTable_, qboPeriod_ };
 
 /* ---------- Khmer review (Oct 2026) ----------
@@ -20096,6 +20096,130 @@ async function voiceResult(username, pin, id) {
   return j.result;
 }
 
+/* ==================== The coach: talk your year through with Claude (Dec 2026, Uriah) ====================
+   "Boom, talk to the coach, and the coach would be like, 'Hey, what are you doing in 2027? … I see your strength finders are
+   these … what about these jobs? … I'll put together a plan and send it to the leadership for you.'" A chat on Jobs & your
+   plan, on the base's own Claude key (ANTHROPIC_API_KEY — the same one GP Tasks' talk uses; nobody signs in to Claude).
+   The page sends the conversation and its context — the person's own results and every job, the text "Copy for my AI" makes
+   (jpAiPrompt_), and the picks the app knows (keys) — and one turn comes back: the coach's reply and, once the person and the
+   coach have settled on it, a plan for the year's four quarters. The page shows the plan and saves it as the person's DRAFT
+   only when they tap "Use this plan"; handing it in to leadership stays the person's own tap, with the commitment, as ever.
+   Runs in the background function (voice-background.js, kind 'coach'), answered through voiceResult like the talk feature.
+   Nothing of the conversation is kept on the server once it has been read. COACH_DAY asks a person a day. */
+const COACH_MODEL = 'claude-opus-5-5';
+const COACH_MAX = { context: 40000, msgs: 40, msg: 4000, day: 80 };
+const COACH_SCHEMA = {
+  type: 'object', additionalProperties: false, required: ['reply', 'plan'],
+  properties: {
+    reply: { type: 'string' },
+    plan: { type: 'object', additionalProperties: false, required: ['ready', 'why', 'quarters'],
+      properties: {
+        ready: { type: 'boolean' },
+        why: { type: 'string' },
+        quarters: { type: 'array', items: { type: 'object', additionalProperties: false, required: ['q', 'first', 'second', 'note'],
+          properties: { q: { type: 'integer' }, first: { type: 'string' }, second: { type: 'string' }, note: { type: 'string' } } } }
+      } }
+  }
+};
+function coachSystem_(lang, year, name) {
+  return 'You are the YWAM GP coach inside the YWAM GP staff app, for YWAM GonPreah (Poipet and Siem Reap, Cambodia). You are talking with ' + name +
+    ', a staff member, about what they will do in ' + year + '. Every staff member picks a first and second choice for each quarter of the year; leadership then puts the year together. ' +
+    'Be warm, encouraging and honest, like a wise mentor who loves Jesus. Keep each reply short — two to five sentences, then one question. Ask one thing at a time. ' +
+    'Use their test results and the job descriptions in <context>: point out roles that fit how God made them and why, but remember the tests are a guide, not the answer, and leadership decides placements. ' +
+    'Help them answer honestly, for any role they lean towards: Do I get it? Do I want it? Do I have the capacity? Whatever they are placed in, they should do it fully and joyfully, as worship to the Lord (Colossians 3:23). ' +
+    'A quarter can also be personal time off, a school, time away from the base, serving at another base, or pioneering something new. ' +
+    'Never invent facts about them or about YWAM GP. Never quote the Bible beyond a short reference. ' +
+    'In "plan": set ready to true only once you and they have agreed a first and second choice for every quarter; then fill quarters 1 to 4 with the exact keys from <picks> (first, second — second may be ""), a note when the pick is time off, away, another base or pioneering (what, where, when), and in "why" one or two sentences in their own words of why. Until then ready is false, quarters is [] and why is "". ' +
+    'When the plan is ready, tell them to tap "Use this plan" to put it into their plan, check it, and hand it in to leadership themselves. ' +
+    (lang === 'km' ? 'Reply in Khmer (Khmer script), simply and naturally; keep a job\'s name as it is written in <context>.' : 'Reply in English, simply — many staff speak English as a second language.');
+}
+async function coachAsk_(system, messages, waitMs) {
+  const { default: Anthropic } = await import('@anthropic-ai/sdk');
+  const client = new Anthropic({ timeout: waitMs || 60000, maxRetries: 1 });   // reads ANTHROPIC_API_KEY
+  try {
+    const res = await client.beta.messages.create({
+      model: COACH_MODEL, max_tokens: 3000,
+      betas: ['server-side-fallback-2026-07-01'], fallbacks: 'default',
+      output_config: { effort: 'low', format: { type: 'json_schema', schema: COACH_SCHEMA } },
+      system: system, messages: messages
+    });
+    if (res.stop_reason === 'refusal') return { err: 'refused' };
+    if (res.stop_reason === 'max_tokens') return { err: 'too_long' };
+    const text = (res.content || []).filter(function (b) { return b.type === 'text'; }).map(function (b) { return b.text; }).join('');
+    try { return { out: JSON.parse(text) }; } catch (e) { return { err: 'ai_error' }; }
+  } catch (e) {
+    if (e instanceof Anthropic.AuthenticationError || e instanceof Anthropic.PermissionDeniedError) return { err: 'bad_key' };
+    if (e instanceof Anthropic.RateLimitError) return { err: 'busy' };
+    if (e instanceof Anthropic.APIConnectionError) return { err: 'slow' };
+    if (e instanceof Anthropic.APIError) return { err: e.status >= 500 ? 'busy' : 'ai_error' };
+    throw e;
+  }
+}
+/* the conversation as sent: user / assistant turns, the last the person's, each cut to size */
+function coachMsgs_(arr) {
+  const out = [];
+  (Array.isArray(arr) ? arr : []).slice(-COACH_MAX.msgs).forEach(function (m) {
+    if (!m || typeof m !== 'object') return;
+    const role = m.role === 'assistant' ? 'assistant' : m.role === 'user' ? 'user' : '';
+    const text = String(m.content == null ? '' : m.content).replace(/\r/g, '').trim().slice(0, COACH_MAX.msg);
+    if (!role || !text) return;
+    if (out.length && out[out.length - 1].role === role) out[out.length - 1].content += '\n\n' + text;
+    else out.push({ role: role, content: text });
+  });
+  while (out.length && out[0].role !== 'user') out.shift();
+  return out;
+}
+function coachPlan_(p) {
+  p = p && typeof p === 'object' ? p : {};
+  const qs = [];
+  (Array.isArray(p.quarters) ? p.quarters : []).forEach(function (x) {
+    const q = Math.round(Number(x && x.q));
+    if (q < 1 || q > 4 || qs.some(function (y) { return y.q === q; })) return;
+    qs.push({ q: q, first: String(x.first || '').slice(0, 120), second: String(x.second || '').slice(0, 120), note: String(x.note || '').slice(0, 300) });
+  });
+  return { ready: !!p.ready && qs.length === 4, why: String(p.why || '').slice(0, 600), quarters: qs.sort(function (a, b) { return a.q - b.q; }) };
+}
+async function coachTurn(username, pin, payload, waitMs) {
+  const s = await gptAuth_(username, pin); if (!s) return { ok: false };
+  if (!voiceOn_()) return { ok: false, err: 'not_set_up' };
+  payload = payload && typeof payload === 'object' ? payload : {};
+  const msgs = coachMsgs_(payload.messages);
+  if (!msgs.length || msgs[msgs.length - 1].role !== 'user') return { ok: false, err: 'empty' };
+  const ctx = String(payload.context == null ? '' : payload.context).slice(0, COACH_MAX.context);
+  const today = baseToday_();
+  const use = await mutateKey_('voiceUse', {}, function (u) {
+    if (u.date !== today) { Object.keys(u).forEach(function (k) { delete u[k]; }); u.date = today; u.n = {}; }
+    u.c = u.c && typeof u.c === 'object' ? u.c : {};
+    if ((u.c[s.id] || 0) >= COACH_MAX.day) return { abort: true, over: true };
+    u.c[s.id] = (u.c[s.id] || 0) + 1; return { over: false };
+  });
+  if (use && use.over) return { ok: false, err: 'day_limit' };
+  const year = Math.round(Number(payload.year)) || Number(today.slice(0, 4)) + 1;
+  const first = Object.assign([], msgs);
+  first[0] = { role: 'user', content: '<context>\n' + ctx + '\n</context>\n\n' + first[0].content };
+  const a = await coachAsk_(coachSystem_(payload.lang === 'km' ? 'km' : 'en', year, String(s.name || '').split(' ')[0] || 'friend'), first, waitMs);
+  if (a.err) return { ok: false, err: a.err };
+  return { ok: true, reply: String((a.out && a.out.reply) || '').slice(0, 6000), plan: coachPlan_(a.out && a.out.plan) };
+}
+const COACH_JOB_WAIT_MS = 75000;
+function runCoachJob(username, pin, id, payload) {
+  return requestScope.run(new Map([['__fn', 'coachTurn']]), function () { return runCoachJob_(username, pin, id, payload); });
+}
+async function runCoachJob_(username, pin, id, payload) {
+  if (!VOICE_JOB_RE.test(String(id || ''))) return { ok: false, err: 'bad_id' };
+  const s = await gptAuth_(username, pin); if (!s) return { ok: false };
+  const key = 'voiceJob:' + id;
+  const was = await readJSON(key, {});
+  if (was && was.staffId && was.staffId !== s.id) return { ok: false };
+  await writeJSON(key, { staffId: s.id, at: new Date().toISOString(), pending: true });
+  let out;
+  try { out = await coachTurn(username, pin, payload, COACH_JOB_WAIT_MS); }
+  catch (e) { console.error('coach job failed', e && e.message); out = { ok: false, err: 'ai_error' }; }
+  if (out && !out.ok && out.err) console.error('coach job', out.err);
+  await writeJSON(key, { staffId: s.id, at: new Date().toISOString(), result: out || { ok: false } });
+  return { ok: true };
+}
+
 /* ===== Talk it through: the words written down and cleaned up, like a dictation app (Dec 2026, Uriah: "I want that mic
    to use AI to filter the language like Wispr Flow style … in Khmer and in English") =====
    The page records what they say (MediaRecorder — it works in an iPhone Home Screen app too, where the browser's own
@@ -21750,6 +21874,7 @@ const HANDLERS = {
   saveGpTaskList: function (a) { return saveGpTaskList(a[0], a[1], a[2]); },
   saveGpTask: function (a) { return saveGpTask(a[0], a[1], a[2]); },
   voiceTasks: function (a) { return voiceTasks(a[0], a[1], a[2], a[3]); },
+  coachTurn: function (a) { return coachTurn(a[0], a[1], a[2]); },
   voiceResult: function (a) { return voiceResult(a[0], a[1], a[2]); },
   voiceAudio: function (a) { return voiceAudio(a[0], a[1], a[2], a[3], a[4]); },
   saveDayPlan: function (a) { return saveDayPlan(a[0], a[1], a[2]); },

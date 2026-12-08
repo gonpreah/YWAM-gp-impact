@@ -5591,3 +5591,14 @@ html.iosApp header { background:linear-gradient(var(--chromeBand), var(--chromeB
 .orSubEd > input{ width:100%; margin:6px 0; }
 .orPickRow.sub .orPickBtn b{ font-weight:600; }
 .orDirSub{ padding-left:6px; }
+
+/* ---------- the coach (teams/45-coach.js) ---------- */
+.coChat { display: flex; flex-direction: column; gap: 8px; margin: 8px 0 12px; }
+.coMsg { max-width: 86%; padding: 10px 14px; border-radius: 16px; line-height: 1.45; overflow-wrap: anywhere; }
+.coMsg.ai { align-self: flex-start; background: var(--surface); border: 1px solid var(--line); border-bottom-left-radius: 4px; }
+.coMsg.me { align-self: flex-end; background: var(--accent); color: var(--accentInk); border-bottom-right-radius: 4px; }
+.coWait { color: var(--faint); letter-spacing: 3px; }
+.coInput { display: flex; gap: 8px; align-items: flex-end; }
+.coInput textarea { flex: 1; min-width: 0; }
+.coInput .btn { width: auto; margin: 0; }
+.coPlan .coQ { padding: 8px 0; border-bottom: 1px solid var(--line); }

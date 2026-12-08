@@ -9065,3 +9065,30 @@ Shown in an empty field with ▾, where a person is picked (who owns a card, who
 
 - Choose someone → ជ្រើសរើសនរណាម្នាក់
 
+## 211. The coach on Jobs & your plan (teams/45-coach.js, Dec 2026)
+A chat with a coach (Claude, on the base's key) about the year ahead; it puts a plan together for the person to check and hand in.
+
+| English | Draft Khmer | Note |
+|---|---|---|
+| Talk to the coach | និយាយជាមួយគ្រូបង្វឹក | |
+| Talk through your {year} with a coach who knows your test results and every job here. When you’re ready, it puts your plan together for you to check and hand in. | ពិភាក្សាអំពីឆ្នាំ {year} របស់អ្នកជាមួយគ្រូបង្វឹកដែលស្គាល់លទ្ធផលតេស្តរបស់អ្នក និងការងារទាំងអស់នៅទីនេះ។ ពេលអ្នករួចរាល់ វានឹងរៀបចំផែនការរបស់អ្នក ដើម្បីឲ្យអ្នកពិនិត្យ ហើយប្រគល់ជូន។ | |
+| Start talking | ចាប់ផ្តើមនិយាយ | |
+| Your coach | គ្រូបង្វឹករបស់អ្នក | |
+| Your results and this conversation go to Claude, on the base’s account, to answer you. Nothing is kept once it has answered. The coach is a guide — leadership decides placements. | លទ្ធផលរបស់អ្នក និងការសន្ទនានេះ ត្រូវបានផ្ញើទៅ Claude តាមគណនីរបស់មូលដ្ឋាន ដើម្បីឆ្លើយតបអ្នក។ គ្មានអ្វីត្រូវបានរក្សាទុកទេ ក្រោយពេលវាឆ្លើយរួច។ គ្រូបង្វឹកគ្រាន់តែជាអ្នកណែនាំ — ថ្នាក់ដឹកនាំជាអ្នកសម្រេចការចាត់តាំង។ | |
+| Hi {name}! Let’s talk about {year}. What’s on your heart for the year ahead — and what do you love doing most right now? | សួស្តី {name}! តោះនិយាយអំពីឆ្នាំ {year}។ តើមានអ្វីនៅក្នុងចិត្តរបស់អ្នកសម្រាប់ឆ្នាំខាងមុខ — ហើយតើឥឡូវនេះអ្នកចូលចិត្តធ្វើអ្វីជាងគេ? | |
+| Use this plan | ប្រើផែនការនេះ | |
+| It goes into your plan as a draft. You check it and hand it in to leadership yourself. | វានឹងចូលទៅក្នុងផែនការរបស់អ្នកជាសេចក្តីព្រាង។ អ្នកពិនិត្យវា ហើយប្រគល់ជូនថ្នាក់ដឹកនាំដោយខ្លួនឯង។ | |
+| Type your answer… | វាយចម្លើយរបស់អ្នក… | |
+| Tip: tap the box, then the microphone on your keyboard, to talk instead of typing. | គន្លឹះ៖ ចុចប្រអប់ រួចចុចមីក្រូហ្វូននៅលើក្តារចុចរបស់អ្នក ដើម្បីនិយាយជំនួសការវាយ។ | |
+| Start again | ចាប់ផ្តើមម្តងទៀត | |
+| It’s in your plan — check it, then hand it in. | វាមាននៅក្នុងផែនការរបស់អ្នកហើយ — ពិនិត្យវា រួចប្រគល់ជូន។ | |
+| Start the conversation again? | ចាប់ផ្តើមការសន្ទនាម្តងទៀត? | |
+| The coach isn’t switched on for this app yet. | គ្រូបង្វឹកមិនទាន់បើកសម្រាប់កម្មវិធីនេះនៅឡើយទេ។ | |
+| That’s plenty for today — carry on tomorrow. | គ្រប់គ្រាន់សម្រាប់ថ្ងៃនេះហើយ — បន្តនៅថ្ងៃស្អែក។ | |
+| The coach’s key isn’t working — tell an admin. | កូនសោរបស់គ្រូបង្វឹកមិនដំណើរការទេ — សូមប្រាប់អ្នកគ្រប់គ្រង។ | |
+| The coach is busy right now — try again in a moment. | គ្រូបង្វឹករវល់ឥឡូវនេះ — សូមព្យាយាមម្តងទៀតបន្តិចទៀត។ | |
+| That took too long — try again. | វាចំណាយពេលយូរពេក — សូមព្យាយាមម្តងទៀត។ | |
+| The coach can’t help with that one. | គ្រូបង្វឹកមិនអាចជួយរឿងនោះបានទេ។ | |
+| That was too long — try a shorter message. | វាវែងពេក — សូមសាកល្បងសារខ្លីជាងនេះ។ | |
+| Something went wrong — try again. | មានបញ្ហាអ្វីមួយ — សូមព្យាយាមម្តងទៀត។ | |
+| Type a message first. | សូមវាយសារជាមុនសិន។ | |
