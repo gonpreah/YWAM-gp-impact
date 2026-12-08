@@ -14689,6 +14689,14 @@ async function teamTestsOut_(a) {
   out.sort(function (x, y) { return (y.me ? 1 : 0) - (x.me ? 1 : 0) || x.name.localeCompare(y.name); });
   return { ok: true, people: out, team: teamPhotoPeople_(a.cand).length };
 }
+/* Staff who work with a team see its strengths too (Dec 2026, Andrew: "only sync with the team. Also for our staff with teams to see
+   it"): the same gate as the team's app link (teamAppGate_ — Outreach Teams' people on its campus, the portal and HR staff who work the
+   team, admins), and exactly what the team itself sees: what each person chose to show, nothing more. */
+async function teamTestsFor(username, pin, candidateId) {
+  if (!candidateId) return { ok: false, err: 'not_found' };
+  const a = await teamAppGate_(username, pin, candidateId); if (a.out) return a.out;
+  return Object.assign(await teamTestsOut_({ s: { id: '' }, cand: a.cand }), { teamName: teamName_(a.cand) });
+}
 async function teamBootOut_(a) {
   const c = a.cand, campus = c.campus || PORTAL_DEFAULT_CAMPUS;
   const acc = await viewAccess_(), bibleDoc = await readJSON('bibleRead', { people: {} });
@@ -22055,6 +22063,7 @@ const HANDLERS = {
   portalGpAdd: function (a) { return portalGpAdd(a[0], a[1], a[2], a[3]); },
   staffLoginGoogle: function (a) { return staffLoginGoogle(a[0]); },
   staffLinkGoogle: function (a) { return staffLinkGoogle(a[0], a[1], a[2]); },
+  teamTestsFor: function (a) { return teamTestsFor(a[0], a[1], a[2]); },
   dtsDeleteLecture: function (a) { return dtsDeleteLecture(a[0], a[1], a[2]); },
   getMyBroadcasts: function (a) { return getMyBroadcasts(a[0], a[1]); },
   sendBroadcast: function (a) { return sendBroadcast(a[0], a[1], a[2]); },

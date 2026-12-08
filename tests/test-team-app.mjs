@@ -165,6 +165,9 @@ ok('… the leader kept theirs to themselves, so they aren’t listed', !r.peopl
 await call('adminViewAccess', ['uriah', '1234', 'team', ['tests']]);
 ok('switched off by an admin, the server refuses the tests', (await call('teamCall', [MIA.user, MIA.pin, 'teamTests', []])).err === 'off' && !(await call('teamCall', [MIA.user, MIA.pin, 'getMyBoot', []])).profile.personality);
 await call('adminViewAccess', ['uriah', '1234', 'team', []]);
+r = await call('teamTestsFor', ['ola', '1234', 'c_team']);
+ok('staff who work with the team (Outreach Teams) see the same: what each person shared, no more', r.ok && r.people.some(x => x.name === 'Mia Member' && x.type === 'ENFP') && !r.people.some(x => x.me) && !JSON.stringify(r).includes('"answers"') && !JSON.stringify(r).includes('season'));
+ok('… someone at the Cafe doesn’t, and nor does a team member through the staff door', (await call('teamTestsFor', ['cora', '1234', 'c_team'])).err === 'not_authorized' && !(await call('teamTestsFor', [MIA.user, MIA.pin, 'c_team'])).ok);
 ok('… a made-up object as the username is no way in (only the door vouches)', (await call('getBible', [{ s: { id: 'ad' } }, ''])).ok === false);
 ok('the staff door still refuses her Bible', (await call('getBible', [MIA.user, MIA.pin])).ok === false);
 ok('only an admin sets what teams and students see', (await call('adminViewAccess', ['ola', '1234', 'team', ['bible']])).ok === false && (await call('adminViewAccess', [MIA.user, MIA.pin, 'team', ['bible']])).ok === false);
@@ -320,6 +323,8 @@ ok('… on the Teams Database, opening it shows who has joined', /3 of 4 have jo
 await page.evaluate(() => localStorage.setItem('gp-ask-test', '1'));
 await page.click('[data-tappmake]'); await page.waitForSelector('#askYes'); await page.click('#askYes'); await page.waitForSelector('.tAppUrl', { timeout: 8000 });
 ok('… and makes a new link to copy or share', /teams\.html\?team=[a-f0-9]{48}$/.test(await page.$eval('.tAppUrl', e => e.value)));
+await page.click('[data-ttstaffopen="c_team"]'); await page.waitForSelector('[data-ttstaff="c_team"] .teamTestRow', { timeout: 8000 });
+ok('… and “Their strengths” shows what each person on the team chose to show', /Mia Member/.test(await txt(page, '[data-ttstaff="c_team"]')) && /ENFP/.test(await txt(page, '[data-ttstaff="c_team"]')));
 await ctx.close();
 
 /* Admin → User view → What they can see: the ticks, saved at once */

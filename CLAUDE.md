@@ -1155,7 +1155,10 @@ Hospitality's booking follows it as before.
   `apestScore_`, `weScore_`) into the team's own blob `tests:<candId>` = {people: {accountId: {name, sex, personality, gstrengths,
   apest, wenergy}}}, never a staff record; the boot's `profile` carries their own; `teamTests` sends the shared parts only (the staff
   `shared*_` helpers — no answers, scores or season). Feature `tests` (Admin → User view). No ministry or season on the type page
-  for a team. Khmer §211.
+  for a team. **It stays with the team**: only its own people (`teamTests`) and the staff who work with it — `teamTestsFor(user, pin,
+  candId)`, the team app link's gate (`teamAppGate_`: Outreach Teams' people on its campus, the portal / HR staff who work the team,
+  admins) — on the Teams Database card, **🧭 Their strengths** (`teamTestsStaffHtml_`, `[data-ttstaffopen]`, `[data-ttstaff]`), the same
+  rows the team sees (`teamTestsRowsHtml_`). Khmer §211.
 
 ## Admin → User view → What they can see (Dec 2026, Andrew)
 "In the admin setting under view, can manually check off what they are able to view and access so that we can just do it

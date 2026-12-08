@@ -371,6 +371,7 @@ function teamAppLinkHtml_(tr){
   return h;
 }
 function bindTeamAppLink_(){
+  bindTeamTestsStaff_();
   var map=S.tAppLink=S.tAppLink||{};
   var load=function(id, make){
     var L=map[id]=Object.assign(map[id]||{}, { open:true, busy:!map[id] || make });
@@ -528,18 +529,43 @@ function teamTestsHtml_(){
       if(fk.length) h+='<div class="pmeta" style="margin-top:4px">🔥 '+fk.sort(function(a,b){ return gift[b]-gift[a]; }).map(function(k){ return esc(apestName_(k))+' '+gift[k]; }).join(' · ')+'</div>';
       h+='</div>';
     }
-    D.people.forEach(function(r){
-      h+='<div class="card teamTestRow" data-ttperson="'+esc(r.name)+'">'+
-        '<div style="display:flex;gap:10px;align-items:center">'+(r.type && pOK() ? gpPAvatar(r.type, r.sex||'female', 44) : '')+
-        '<div style="flex:1;min-width:0"><b>'+esc(r.name)+(r.me ? ' · '+esc(t('You')) : '')+'</b>'+
-        (r.type ? '<div class="pmeta">'+esc(r.type+(pOK() ? ' · '+pTheName(r.type) : ''))+'</div>' : '')+'</div></div>'+
-        (r.top && gsOK() ? '<div class="sChips homeTileChips" style="margin-top:6px">'+r.top.map(function(id,i){ return gsChipHtml(id,i+1); }).join('')+'</div>' : '')+
-        (r.gifts ? '<div class="pmeta" style="margin-top:6px">🔥 '+esc(r.gifts.map(apestName_).join(' · '))+'</div>' : '')+
-        (r.energy ? '<div class="pmeta" style="margin-top:4px">⚡ '+esc(t('Energy from')+': '+r.energy.top.map(weName_).join(' · '))+'</div>' : '')+
-        '</div>';
-    });
+    h+=teamTestsRowsHtml_(D.people);
   }
   h+='</div><p class="pmeta" style="margin-top:16px">'+esc(t('These tests are YWAM GP’s own. They are not the official MBTI®, APEST or Working Genius® assessments.'))+'</p>';
   return '<div id="testsPage">'+h+'</div>';
+}
+
+/* each person's row: what they chose to show — for the team (Our strengths) and for staff who work with it (the Teams Database card) */
+function teamTestsRowsHtml_(people){
+  return (people||[]).map(function(r){
+    return '<div class="card teamTestRow" data-ttperson="'+esc(r.name)+'">'+
+      '<div style="display:flex;gap:10px;align-items:center">'+(r.type && pOK() ? gpPAvatar(r.type, r.sex||'female', 44) : '')+
+      '<div style="flex:1;min-width:0"><b>'+esc(r.name)+(r.me ? ' · '+esc(t('You')) : '')+'</b>'+
+      (r.type ? '<div class="pmeta">'+esc(r.type+(pOK() ? ' · '+pTheName(r.type) : ''))+'</div>' : '')+'</div></div>'+
+      (r.top && gsOK() ? '<div class="sChips homeTileChips" style="margin-top:6px">'+r.top.map(function(id,i){ return gsChipHtml(id,i+1); }).join('')+'</div>' : '')+
+      (r.gifts ? '<div class="pmeta" style="margin-top:6px">🔥 '+esc(r.gifts.map(apestName_).join(' · '))+'</div>' : '')+
+      (r.energy ? '<div class="pmeta" style="margin-top:4px">⚡ '+esc(t('Energy from')+': '+r.energy.top.map(weName_).join(' · '))+'</div>' : '')+
+      '</div>';
+  }).join('');
+}
+/* the Teams Database card: the team's strengths, to read (teamTestsFor) */
+function teamTestsStaffHtml_(tr){
+  if(!tr.candidateId) return '';
+  var L=(S.tTestsFor||{})[tr.candidateId];
+  var h='<div class="tTestsStaff" data-ttstaff="'+esc(tr.candidateId)+'">';
+  if(!L || !L.open) return h+'<button class="btn ghost small" data-ttstaffopen="'+esc(tr.candidateId)+'">🧭 '+esc(t('Their strengths'))+'</button></div>';
+  if(L.busy) return h+'<p class="sub">'+esc(t('Loading…'))+'</p></div>';
+  if(L.err) return h+'<p class="sub">'+esc(t('Could not load. Try again in a moment.'))+'</p></div>';
+  var D=L.d||{ people:[] };
+  h+='<p class="pmeta" style="margin:6px 0">🧭 '+esc(D.people.length ? gpT('{n} of {total} on the team have shared a result',{n:D.people.length, total:Math.max(D.team||0, D.people.length)}) : t('Nobody on this team has shared a test result yet.'))+'</p>';
+  return h+teamTestsRowsHtml_(D.people)+'</div>';
+}
+function bindTeamTestsStaff_(){
+  var map=S.tTestsFor=S.tTestsFor||{};
+  document.querySelectorAll('[data-ttstaffopen]').forEach(function(b){ b.onclick=function(){
+    gpTap(); var id=b.getAttribute('data-ttstaffopen'), L=map[id]={ open:true, busy:true }; render();
+    run('teamTestsFor',[S.auth.user, S.auth.pin, id], function(d){ L.busy=false; if(d && d.ok) L.d=d; else L.err=true; render(); },
+      function(){ L.busy=false; L.err=true; render(); });
+  }; });
 }
 
