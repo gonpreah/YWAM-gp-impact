@@ -5665,6 +5665,7 @@ In the holiday season Santa (សាន់តាក្លូស) and his reindeer
 | How to earn points | របៀបទទួលបានពិន្ទុ |
 | Don’t show this when I open the app | កុំបង្ហាញនេះពេលខ្ញុំបើកកម្មវិធី |
 | You can still see how points work on Team → This week. | អ្នកនៅតែអាចមើលរបៀបដែលពិន្ទុដំណើរការ នៅលើ ក្រុម → សប្ដាហ៍នេះ។ |
+
 ## 115. GP Tasks: light or dark, the Inbox's This week; the Portal as an app
 
 "Appearance: {mode}" is said when the 🌗 button on GP Tasks is tapped ({mode} is Light, Dark or Auto). "This week" is the Inbox's second switch: every list's tasks for the week, day by day. "Same time as another" is a small tag on a task. The Portal lines are a sheet in the YWAM GP app (☰ → Applications) and a card on the portal's staff side.
@@ -6594,6 +6595,7 @@ check whether the school says វគ្គ or ត្រីមាស instead. Fee
 | Take this photo off? | ដករូបថតនេះចេញ? |
 | {n} scores are more than the test is out of. | ពិន្ទុ {n} លើសពិន្ទុពេញនៃការប្រឡង។ |
 | Delete this for good? | លុបនេះជាអចិន្ត្រៃយ៍? |
+
 ## 138. Intercession: Wednesdays, prayer needs and the fast (Nov 2026)
 Youth Education › Intercession on My Ministry (Wednesdays · 21-day fast · Requests · Dashboard), the page for everyone ("Wednesday intercession", from ☰ → Prayer and search), the fast in ☰ and the bell. Check first the privacy promise about who fasts ("Only you see that you joined…") and the health note. "Wednesdays", "21-day fast" and "Dashboard" are tab labels (very little room). Fasting is ការតមអាហារ; intercession ការអធិស្ឋានអង្វរ. The 21 themes of the fast template are in public/teams/25-intercession.js (ICP_FAST_TPL), English and Khmer side by side — please read those too.
 
@@ -6713,6 +6715,7 @@ Youth Education › Intercession on My Ministry (Wednesdays · 21-day fast · Re
 | Partial fast (Daniel fast) | តមអាហារដោយផ្នែក (តមបែបដានីយ៉ែល) |
 | One meal a day | ញ៉ាំអាហារមួយពេលក្នុងមួយថ្ងៃ |
 | Media and social media | ប្រព័ន្ធផ្សព្វផ្សាយ និងបណ្តាញសង្គម |
+
 ## 137. The structure whiteboard: View / Edit, and the schools running each quarter (My Ministry → Structure)
 
 The View / Edit switch above the board, the line under it, and the row of schools to tick while editing. "View" and "Edit" reuse existing words.
@@ -7091,6 +7094,7 @@ A printed document for three readers — our own ministries, donors, and the gov
 | Healings on outreach | ការប្រោសឲ្យជាពេលចេញផ្សព្វផ្សាយ |
 | Heard the gospel on outreach | បានឮដំណឹងល្អពេលចេញផ្សព្វផ្សាយ |
 | Customers served | អតិថិជនដែលបានបម្រើ |
+
 ## 144. Rocks and the Scorecard — in place of OKRs and “Numbers” (My Ministry, Team, Admin, the quarter report, Nov 2026)
 Across the whole app the quarter's priorities are **Rocks** (ថ្មធំ — the word the leadership meeting already used) and a ministry's weekly numbers page is its **Scorecard** (តារាងពិន្ទុ; the meeting's “Scorecard” was តារាងពិន្ទុ and now uses the same new word). “Scorecard”, “Rocks” and “Q{q} Rocks” are tab and tile labels with very little room. A rock is “on track” (ដើរតាមផែនការ), “off track” or “done” — the three words are buttons side by side on a phone. “On target / Off target” is a number against its weekly goal, which is a different thing from a rock being on track; please check the two read differently. “Earlier objectives” (គោលបំណងពីមុន) is the folded list of what was there before rocks.
 
@@ -7159,6 +7163,7 @@ Across the whole app the quarter's priorities are **Rocks** (ថ្មធំ —
 | No scorecard numbers are set for {ministry} yet. | មិនទាន់មានលេខតារាងពិន្ទុសម្រាប់ {ministry} នៅឡើយទេ។ |
 | Set your ministry on the Profile tab and your team’s Scorecard will show up here, ready to fill in. | កំណត់កិច្ចការបម្រើរបស់អ្នកនៅផ្ទាំងប្រវត្តិរូប នោះតារាងពិន្ទុរបស់ក្រុមអ្នកនឹងបង្ហាញនៅទីនេះ រួចរាល់សម្រាប់បំពេញ។ |
 | Scorecard (now reads as Scorecard) | តារាងពិន្ទុ |
+
 ## 146. The structure board: main job and second job; a mentee's own 1-on-1s (My Ministry → Structure, Mentorship, Nov 2026)
 On the structure whiteboard a face dropped on a ministry asks, in a small box right there, "Main job here" (moves the person) or "Second job here" (they keep their main ministry and also serve here — the dashed face). "job" here is the ministry someone serves in, not paid work; if កិច្ចការបម្រើ reads better than ការងារ, use it everywhere in this section. "admin" is a tiny tag under a face (about 40px wide) — it must stay very short. "Let go" = lift your finger / release the mouse. The toasts are on screen for a few seconds. On Mentorship, one quiet line under a person I mentor says how many 1-on-1s THEY have held this month with the people they mentor; the long sentence is a privacy promise (only the count is shown, never what was said) — check that one first.
 
@@ -7189,6 +7194,7 @@ On the structure whiteboard a face dropped on a ministry asks, in a small box ri
 | The people {name} mentors, and the 1-on-1s {name} has held with each this month. Only the count — what they talked about stays between the two of them. | មនុស្សដែល {name} ណែនាំ និងចំនួនការជួបមួយទល់មួយដែល {name} បានជួបជាមួយម្នាក់ៗក្នុងខែនេះ។ មានតែចំនួនប៉ុណ្ណោះ — អ្វីដែលពួកគេបាននិយាយគ្នា នៅរវាងពួកគេទាំងពីរ។ |
 | {n} of {target} ✓ | {n} ក្នុងចំណោម {target} ✓ |
 | {n} of {target} | {n} ក្នុងចំណោម {target} |
+
 ## 143. The structure whiteboard: changes wait for Apply again, and the SR Ministries group (My Ministry → Structure)
 
 The line above the board once a quarter is live, the question before Apply again, and the heading the board puts over Sry Noi, LTN and Ponlork Hope.
@@ -7261,6 +7267,7 @@ Short labels on My Ministry’s Today screen and the one-row strip on tool minis
 | Today’s roll is taken ✓ | បានស្រង់វត្តមានថ្ងៃនេះហើយ ✓ |
 | Take today’s roll | ស្រង់វត្តមានថ្ងៃនេះ |
 | {n} students | សិស្ស {n} នាក់ |
+
 ## 152. The Running on EOS shelf (☰ → Library, Nov 2026)
 
 A new Library shelf of seven EOS books for YWAM GP's leadership, a reading plan, the tag and the trademark line on each EOS book's page. The seven summaries' Khmer (library-km.js) is Claude's translation, not yet reviewed; terms follow the app's own: Rocks ថ្មធំ, Scorecard តារាងពិន្ទុ, Issues បញ្ហា, To-dos កិច្ចការត្រូវធ្វើ, Visionary អ្នកមានចក្ខុវិស័យ, Integrator អ្នកសម្របសម្រួលអនុវត្ត.
@@ -9065,6 +9072,176 @@ Shown in an empty field with ▾, where a person is picked (who owns a card, who
 
 - Choose someone → ជ្រើសរើសនរណាម្នាក់
 
+## 213. Local outreach: the campus's outreach calendar (teams/44-localout.js, Dec 2026)
+Evangelism plans outreaches into the city (parks, schools, English corners, game nights, churches); staff sign up, and a visiting team or a school is put on a day.
+
+| English | Draft Khmer | Note |
+|---|---|---|
+| Local outreach | ការចេញផ្សព្វផ្សាយក្នុងតំបន់ | |
+| A team | ក្រុមមួយ | |
+| Where we are going out into the city: parks, schools and colleges, English corners, game nights and local churches. Pick one and go! | កន្លែងដែលយើងចេញទៅក្នុងទីក្រុង៖ សួនច្បារ សាលារៀន និងមហាវិទ្យាល័យ ជ្រុងភាសាអង់គ្លេស យប់លេងល្បែង និងក្រុមជំនុំមូលដ្ឋាន។ ជ្រើសរើសមួយ ហើយចេញទៅ! | |
+| New outreach | ការចេញផ្សព្វផ្សាយថ្មី | |
+| Nothing planned yet — add the first outreach. | មិនទាន់មានអ្វីគ្រោងទុកនៅឡើយទេ — បន្ថែមការចេញផ្សព្វផ្សាយដំបូង។ | |
+| Nothing planned yet. Evangelism will put the outreaches here. | មិនទាន់មានអ្វីគ្រោងទុកនៅឡើយទេ។ ក្រុមប្រកាសដំណឹងល្អនឹងដាក់ការចេញផ្សព្វផ្សាយនៅទីនេះ។ | |
+| Show the next four weeks | បង្ហាញបួនសប្តាហ៍ខាងមុខ | |
+| Show the next three months | បង្ហាញបីខែខាងមុខ | |
+| {n} of {need} going | {n} ក្នុងចំណោម {need} នាក់នឹងទៅ | |
+| {n} going | {n} នាក់នឹងទៅ | |
+| {n} more needed | ត្រូវការ {n} នាក់ទៀត | |
+| I’m going ✓ · tap to cancel | ខ្ញុំនឹងទៅ ✓ · ចុចដើម្បីបោះបង់ | |
+| I’ll go | ខ្ញុំនឹងទៅ | |
+| Add a team, a school or someone | បន្ថែមក្រុម សាលា ឬនរណាម្នាក់ | |
+| Add a team, a school or someone… | បន្ថែមក្រុម សាលា ឬនរណាម្នាក់… | |
+| Teams here that day | ក្រុមដែលនៅទីនេះនៅថ្ងៃនោះ | |
+| Not this day | មិនមែនថ្ងៃនេះទេ | |
+| Change this outreach | កែប្រែការចេញផ្សព្វផ្សាយនេះ | |
+| What is it? | តើវាជាអ្វី? | |
+| e.g. English corner at the night market | ឧ. ជ្រុងភាសាអង់គ្លេសនៅផ្សាររាត្រី | |
+| Where? | នៅឯណា? | |
+| Just once | តែម្តងប៉ុណ្ណោះ | |
+| Who leads it? | តើនរណាដឹកនាំ? | |
+| How many people do you need? (optional) | តើអ្នកត្រូវការមនុស្សប៉ុន្មាននាក់? (ស្រេចចិត្ត) | |
+| Delete this outreach | លុបការចេញផ្សព្វផ្សាយនេះ | |
+| You lead {what} on {date} at {time} | អ្នកដឹកនាំ {what} នៅថ្ងៃ {date} ម៉ោង {time} | |
+| You’re going to {what} on {date} at {time} | អ្នកនឹងទៅ {what} នៅថ្ងៃ {date} ម៉ោង {time} | |
+| That team isn’t here that day. | ក្រុមនោះមិននៅទីនេះនៅថ្ងៃនោះទេ។ | |
+| That day is full. | ថ្ងៃនោះពេញហើយ។ | |
+| Say what it is. | សូមប្រាប់ថាវាជាអ្វី។ | |
+| Pick the day and a time that ends after it starts. | សូមជ្រើសរើសថ្ងៃ និងម៉ោងដែលបញ្ចប់ក្រោយពេលចាប់ផ្តើម។ | |
+| Only Evangelism and Outreach Teams can change this. | មានតែក្រុមប្រកាសដំណឹងល្អ និងក្រុមចេញផ្សព្វផ្សាយទេដែលអាចកែប្រែនេះបាន។ | |
+| That’s plenty of outreaches — delete an old one first. | ការចេញផ្សព្វផ្សាយច្រើនគ្រប់គ្រាន់ហើយ — សូមលុបមួយចាស់ជាមុនសិន។ | |
+| See you there! | ជួបគ្នានៅទីនោះ! | |
+| Take {what} off {date}? Anyone going that day comes off too. | ដក {what} ចេញពីថ្ងៃ {date}? អ្នកដែលនឹងទៅនៅថ្ងៃនោះក៏ត្រូវដកចេញដែរ។ | |
+| Delete this outreach? Everyone signed up comes off too. | លុបការចេញផ្សព្វផ្សាយនេះ? អ្នកដែលបានចុះឈ្មោះទាំងអស់ក៏ត្រូវដកចេញដែរ។ | |
+| Park | សួនច្បារ | |
+| High school or college | វិទ្យាល័យ ឬមហាវិទ្យាល័យ | |
+| English corner | ជ្រុងភាសាអង់គ្លេស | |
+| Local church | ក្រុមជំនុំមូលដ្ឋាន | |
+| Home visits | ការសួរសុខទុក្ខតាមផ្ទះ | |
+| Parks, schools, English corners, game nights: who is going | សួនច្បារ សាលារៀន ជ្រុងភាសាអង់គ្លេស យប់លេងល្បែង៖ នរណានឹងទៅ | |
+
+## 214. Local outreach: the numbers every ministry shares (teams/44-localout.js, Dec 2026)
+After an outreach, its six numbers (people reached, heard the gospel, salvations, prayed for, invited to Community Night, to follow up); a ministry logs an outreach of its own; the Numbers tab adds them up.
+
+| English | Draft Khmer | Note |
+|---|---|---|
+| How did it go? {n} to fill in | តើវាដំណើរការយ៉ាងដូចម្តេច? មាន {n} ដែលត្រូវបំពេញ | |
+| Change the numbers | កែប្រែចំនួន | |
+| How did it go? | តើវាដំណើរការយ៉ាងដូចម្តេច? | |
+| Which ministry runs it? | តើកិច្ចការបម្រើមួយណាដឹកនាំវា? | |
+| Put in at least one number. | សូមបញ្ចូលយ៉ាងហោចណាស់ចំនួនមួយ។ | |
+| Pick the ministry. | សូមជ្រើសរើសកិច្ចការបម្រើ។ | |
+| Pick a day that has come. | សូមជ្រើសរើសថ្ងៃដែលបានមកដល់ហើយ។ | |
+| A story or note (optional) | រឿងរ៉ាវ ឬកំណត់ចំណាំ (ស្រេចចិត្ត) | |
+| Log an outreach | កត់ត្រាការចេញផ្សព្វផ្សាយ | |
+| An outreach your ministry did that wasn’t on the calendar: its numbers count with everyone’s. | ការចេញផ្សព្វផ្សាយដែលកិច្ចការបម្រើរបស់អ្នកបានធ្វើ ប៉ុន្តែមិនមាននៅក្នុងប្រតិទិន៖ ចំនួនរបស់វារាប់បញ្ចូលជាមួយអ្នកទាំងអស់គ្នា។ | |
+| Which ministry? | កិច្ចការបម្រើមួយណា? | |
+| What was it? | តើវាជាអ្វី? | |
+| e.g. Football with the high school | ឧ. លេងបាល់ទាត់ជាមួយវិទ្យាល័យ | |
+| How many of us went? | តើពួកយើងទៅប៉ុន្មាននាក់? | |
+| Outreaches | ការចេញផ្សព្វផ្សាយ | |
+| No outreach numbers for this time yet. | មិនទាន់មានចំនួននៃការចេញផ្សព្វផ្សាយសម្រាប់ពេលនេះនៅឡើយទេ។ | |
+| By kind of outreach | តាមប្រភេទនៃការចេញផ្សព្វផ្សាយ | |
+| Every outreach | ការចេញផ្សព្វផ្សាយទាំងអស់ | |
+| Saved — thank you! | បានរក្សាទុក — អរគុណ! | |
+| Delete this outreach? | លុបការចេញផ្សព្វផ្សាយនេះ? | |
+| People reached | មនុស្សដែលបានជួប | |
+| Prayed for | បានអធិស្ឋានឲ្យ | |
+| Invited to Community Night | បានអញ្ជើញមកយប់សហគមន៍ | |
+| To follow up | ត្រូវតាមដាន | |
+
+## 211. Connect Claude (teams/08-team-profile.js, Dec 2026)
+Profile & settings: a personal key that lets Claude work in the app for the person, with their rights.
+
+| English | Draft Khmer | Note |
+|---|---|---|
+| Connect Claude | ភ្ជាប់ Claude | |
+| Let Claude work in the app for you: add tasks and rocks, check the meeting agenda, share your plans — by talking or typing to Claude. It can do only what you can do, and it can’t change your sign-in. | ឲ្យ Claude ធ្វើការក្នុងកម្មវិធីជំនួសអ្នក៖ បន្ថែមកិច្ចការ និងថ្មធំ ពិនិត្យរបៀបវារៈប្រជុំ ចែករំលែកផែនការរបស់អ្នក — ដោយនិយាយ ឬវាយអក្សរទៅ Claude។ វាអាចធ្វើបានតែអ្វីដែលអ្នកអាចធ្វើ ហើយវាមិនអាចផ្លាស់ប្តូរការចូលគណនីរបស់អ្នកបានទេ។ | |
+| Your key — copy it now, it won’t be shown again: | កូនសោរបស់អ្នក — ចម្លងវាឥឡូវនេះ វានឹងមិនបង្ហាញម្តងទៀតទេ៖ | |
+| In your Claude chat, ask Claude to connect to the YWAM GP app. Claude shows a secure form: paste the key there, never into the chat itself. | នៅក្នុងការជជែករបស់អ្នកជាមួយ Claude សូមស្នើឲ្យ Claude ភ្ជាប់ទៅកម្មវិធី YWAM GP។ Claude នឹងបង្ហាញទម្រង់សុវត្ថិភាព៖ បិទភ្ជាប់កូនសោនៅទីនោះ កុំបិទភ្ជាប់ក្នុងការជជែកផ្ទាល់។ | |
+| Connected since {date} | បានភ្ជាប់តាំងពី {date} | |
+| Turn it off | បិទវា | |
+| Make a new key | បង្កើតកូនសោថ្មី | |
+| Make my key | បង្កើតកូនសោរបស់ខ្ញុំ | |
+| Make a new key? The old one stops working. | បង្កើតកូនសោថ្មី? កូនសោចាស់នឹងឈប់ដំណើរការ។ | |
+| Turn off Connect Claude? Claude stops being able to work in the app for you straight away. | បិទការភ្ជាប់ Claude? Claude នឹងឈប់អាចធ្វើការក្នុងកម្មវិធីជំនួសអ្នកភ្លាមៗ។ | |
+
+## 212. The coach on Jobs & your plan (teams/45-coach.js, Dec 2026)
+A chat with a coach (Claude, on the base's key) about the year ahead; it puts a plan together for the person to check and hand in.
+
+| English | Draft Khmer | Note |
+|---|---|---|
+| Talk to the coach | និយាយជាមួយគ្រូបង្វឹក | |
+| Talk through your {year} with a coach who knows your test results and every job here. When you’re ready, it puts your plan together for you to check and hand in. | ពិភាក្សាអំពីឆ្នាំ {year} របស់អ្នកជាមួយគ្រូបង្វឹកដែលស្គាល់លទ្ធផលតេស្តរបស់អ្នក និងការងារទាំងអស់នៅទីនេះ។ ពេលអ្នករួចរាល់ វានឹងរៀបចំផែនការរបស់អ្នក ដើម្បីឲ្យអ្នកពិនិត្យ ហើយប្រគល់ជូន។ | |
+| Start talking | ចាប់ផ្តើមនិយាយ | |
+| Your coach | គ្រូបង្វឹករបស់អ្នក | |
+| Your results and this conversation go to Claude, on the base’s account, to answer you. Nothing is kept once it has answered. The coach is a guide — leadership decides placements. | លទ្ធផលរបស់អ្នក និងការសន្ទនានេះ ត្រូវបានផ្ញើទៅ Claude តាមគណនីរបស់មូលដ្ឋាន ដើម្បីឆ្លើយតបអ្នក។ គ្មានអ្វីត្រូវបានរក្សាទុកទេ ក្រោយពេលវាឆ្លើយរួច។ គ្រូបង្វឹកគ្រាន់តែជាអ្នកណែនាំ — ថ្នាក់ដឹកនាំជាអ្នកសម្រេចការចាត់តាំង។ | |
+| Hi {name}! Let’s talk about {year}. What’s on your heart for the year ahead — and what do you love doing most right now? | សួស្តី {name}! តោះនិយាយអំពីឆ្នាំ {year}។ តើមានអ្វីនៅក្នុងចិត្តរបស់អ្នកសម្រាប់ឆ្នាំខាងមុខ — ហើយតើឥឡូវនេះអ្នកចូលចិត្តធ្វើអ្វីជាងគេ? | |
+| Use this plan | ប្រើផែនការនេះ | |
+| It goes into your plan as a draft. You check it and hand it in to leadership yourself. | វានឹងចូលទៅក្នុងផែនការរបស់អ្នកជាសេចក្តីព្រាង។ អ្នកពិនិត្យវា ហើយប្រគល់ជូនថ្នាក់ដឹកនាំដោយខ្លួនឯង។ | |
+| Type your answer… | វាយចម្លើយរបស់អ្នក… | |
+| Tip: tap the box, then the microphone on your keyboard, to talk instead of typing. | គន្លឹះ៖ ចុចប្រអប់ រួចចុចមីក្រូហ្វូននៅលើក្តារចុចរបស់អ្នក ដើម្បីនិយាយជំនួសការវាយ។ | |
+| Start again | ចាប់ផ្តើមម្តងទៀត | |
+| It’s in your plan — check it, then hand it in. | វាមាននៅក្នុងផែនការរបស់អ្នកហើយ — ពិនិត្យវា រួចប្រគល់ជូន។ | |
+| Start the conversation again? | ចាប់ផ្តើមការសន្ទនាម្តងទៀត? | |
+| The coach isn’t switched on for this app yet. | គ្រូបង្វឹកមិនទាន់បើកសម្រាប់កម្មវិធីនេះនៅឡើយទេ។ | |
+| That’s plenty for today — carry on tomorrow. | គ្រប់គ្រាន់សម្រាប់ថ្ងៃនេះហើយ — បន្តនៅថ្ងៃស្អែក។ | |
+| The coach’s key isn’t working — tell an admin. | កូនសោរបស់គ្រូបង្វឹកមិនដំណើរការទេ — សូមប្រាប់អ្នកគ្រប់គ្រង។ | |
+| The coach is busy right now — try again in a moment. | គ្រូបង្វឹករវល់ឥឡូវនេះ — សូមព្យាយាមម្តងទៀតបន្តិចទៀត។ | |
+| That took too long — try again. | វាចំណាយពេលយូរពេក — សូមព្យាយាមម្តងទៀត។ | |
+| The coach can’t help with that one. | គ្រូបង្វឹកមិនអាចជួយរឿងនោះបានទេ។ | |
+| That was too long — try a shorter message. | វាវែងពេក — សូមសាកល្បងសារខ្លីជាងនេះ។ | |
+| Something went wrong — try again. | មានបញ្ហាអ្វីមួយ — សូមព្យាយាមម្តងទៀត។ | |
+| Type a message first. | សូមវាយសារជាមុនសិន។ | |
+
+## 215. Community Night invites (teams/46-cninvite.js, Dec 2026)
+Staff say who they invited to which Community Night and whether they came; the door team ticks them off and counts new guests.
+
+| English | Draft Khmer | Note |
+|---|---|---|
+| Community Night invites | ការអញ្ជើញមកយប់សហគមន៍ | |
+| Invites | ការអញ្ជើញ | |
+| Who will you bring to Community Night? | តើអ្នកនឹងនាំនរណាមកយប់សហគមន៍? | |
+| Next Community Night: {date} at {time} | យប់សហគមន៍បន្ទាប់៖ {date} ម៉ោង {time} | |
+| I invited someone | ខ្ញុំបានអញ្ជើញនរណាម្នាក់ | |
+| My invites | ការអញ្ជើញរបស់ខ្ញុំ | |
+| At the door | នៅមាត់ទ្វារ | |
+| Which Community Night? | យប់សហគមន៍មួយណា? | |
+| How many people? | តើមានមនុស្សប៉ុន្មាននាក់? | |
+| One fewer | តិចមួយ | |
+| Their names (optional) | ឈ្មោះរបស់ពួកគេ (ស្រេចចិត្ត) | |
+| e.g. Dara and his sister | ឧ. តារា និងប្អូនស្រីរបស់គាត់ | |
+| Through which ministry? | តាមរយៈកិច្ចការបម្រើមួយណា? | |
+| Delete this invite | លុបការអញ្ជើញនេះ | |
+| All came | មកទាំងអស់ | |
+| Some came | មកខ្លះ | |
+| Didn’t come | មិនបានមក | |
+| You haven’t invited anyone yet. Who could you bring? | អ្នកមិនទាន់បានអញ្ជើញនរណាម្នាក់នៅឡើយទេ។ តើអ្នកអាចនាំនរណាមកបាន? | |
+| Did they come? | តើពួកគេបានមកទេ? | |
+| {n} of {m} came | {n} ក្នុងចំណោម {m} នាក់បានមក | |
+| Which night? | យប់មួយណា? | |
+| {n} people invited · {m} came | បានអញ្ជើញ {n} នាក់ · បានមក {m} នាក់ | |
+| Nobody has said they invited anyone to this night yet. | មិនទាន់មាននរណាម្នាក់ប្រាប់ថាបានអញ្ជើញនរណាមកយប់នេះនៅឡើយទេ។ | |
+| invited by {name} | អញ្ជើញដោយ {name} | |
+| New guests who came with no invite | ភ្ញៀវថ្មីដែលមកដោយគ្មានការអញ្ជើញ | |
+| Invited | បានអញ្ជើញ | |
+| Came | បានមក | |
+| New guests | ភ្ញៀវថ្មី | |
+| This quarter ({q}) | ត្រីមាសនេះ ({q}) | |
+| Night by night | យប់នីមួយៗ | |
+| By ministry this quarter | តាមកិច្ចការបម្រើក្នុងត្រីមាសនេះ | |
+| Did {who} come to Community Night on {date}? | តើ {who} បានមកយប់សហគមន៍នៅថ្ងៃ {date} ទេ? | |
+| Say who came | ប្រាប់ថានរណាបានមក | |
+| Pick a Community Night. | សូមជ្រើសរើសយប់សហគមន៍។ | |
+| Say how many people. | សូមប្រាប់ចំនួនមនុស្ស។ | |
+| That night hasn’t come yet. | យប់នោះមិនទាន់មកដល់នៅឡើយទេ។ | |
+| Only the Community Night team can change that. | មានតែក្រុមយប់សហគមន៍ទេដែលអាចកែប្រែនោះបាន។ | |
+| How many of the {m} came? | តើក្នុងចំណោម {m} នាក់ មានប៉ុន្មាននាក់បានមក? | |
+| Saved — thank you! | បានរក្សាទុក — អរគុណ! | |
+| Thank you for inviting them! | អរគុណដែលបានអញ្ជើញពួកគេ! | |
+| Delete this invite? | លុបការអញ្ជើញនេះ? | |
+| Who invited whom, and who came — at the door | នរណាអញ្ជើញនរណា ហើយនរណាបានមក — នៅមាត់ទ្វារ | |
+
 ## 210. The portal: team accounts, and everyone onto Google (portal.html, Dec 2026)
 
 Portal ☰ → Accounts (portal admins): finding a team's people and setting a password for someone who can't use Google. Then the step every applicant signed in with a password or PIN sees first: connect a Google account. "Continue with Google" is the button's own words — keep them the same as the button.
@@ -9128,22 +9305,54 @@ Each staff member's and each team's own QR code, shown to people met while shari
 - 🌐 Website → 🌐 គេហទំព័រ
 - 🔗 Other → 🔗 ផ្សេងៗ
 
-## 211. Our strengths in the team app (teams/43-teamapp.js, Dec 2026)
+## 216. The invite QR (teams/44-invite.js, public/go.html, Dec 2026)
 
-A short-term team's page of the four tests (personality, strengths, the fivefold gifts, energy at work) and the team's results together. "Our strengths" is also the ☰ item.
+Each staff member's and each team's own QR code, shown to people met while sharing the gospel; the page it opens (Community Night, the map, the JESUS film in Khmer, our socials) and its editor in Admin / Evangelism's tools. "QR អញ្ជើញ" is the short name in ☰ and on My Home's quick apps — keep it short.
 
-- Our strengths → ចំណុចខ្លាំងរបស់យើង
-- Four short tests, each of you on your own phone — then see how God made your team, and how to work well together. → តេស្តខ្លីៗបួន ម្នាក់ៗធ្វើលើទូរស័ព្ទរបស់ខ្លួន — បន្ទាប់មកមើលថាព្រះបានបង្កើតក្រុមរបស់អ្នកយ៉ាងដូចម្តេច និងរបៀបធ្វើការជាមួយគ្នាឲ្យបានល្អ។
-- Nobody on your team has taken a test yet — be the first! → មិនទាន់មាននរណាម្នាក់ក្នុងក្រុមរបស់អ្នកធ្វើតេស្តនៅឡើយទេ — សូមធ្វើជាអ្នកទីមួយ!
-- {n} of {total} on your team have shared a result → {n} ក្នុងចំណោម {total} នាក់ក្នុងក្រុមរបស់អ្នក បានចែករំលែកលទ្ធផល
-- Together → រួមគ្នា
-- These tests are YWAM GP’s own. They are not the official MBTI®, APEST or Working Genius® assessments. → តេស្តទាំងនេះជារបស់ YWAM GP ផ្ទាល់។ ពួកវាមិនមែនជាការវាយតម្លៃផ្លូវការរបស់ MBTI®, APEST ឬ Working Genius® ទេ។
-- Our strengths — the personality, strengths, gifts and energy tests → ចំណុចខ្លាំងរបស់យើង — តេស្តបុគ្គលិកលក្ខណៈ ចំណុចខ្លាំង អំណោយទាន និងថាមពល
-- Their strengths → ចំណុចខ្លាំងរបស់ពួកគេ
-- {n} of {total} on the team have shared a result → {n} ក្នុងចំណោម {total} នាក់ក្នុងក្រុម បានចែករំលែកលទ្ធផល
-- Nobody on this team has shared a test result yet. → មិនទាន់មាននរណាម្នាក់ក្នុងក្រុមនេះចែករំលែកលទ្ធផលតេស្តនៅឡើយទេ។
+- Invite QR → QR អញ្ជើញ
+- Our invite QR → QR អញ្ជើញរបស់យើង
+- My invite QR → QR អញ្ជើញរបស់ខ្ញុំ
+- Could not load. Try again in a moment. → មិនអាចផ្ទុកបានទេ។ សូមសាកម្តងទៀតបន្តិចទៀត។
+- Show this to someone you meet. When they scan it, they see when Community Night is, how to find us, the JESUS film in Khmer and our socials. → បង្ហាញវាដល់អ្នកដែលអ្នកជួប។ ពេលពួកគេស្កេនវា ពួកគេនឹងឃើញថា យប់សហគមន៍ធ្វើនៅពេលណា របៀបរកយើង ខ្សែភាពយន្តព្រះយេស៊ូជាភាសាខ្មែរ និងបណ្តាញសង្គមរបស់យើង។
+- scan of your code → ការស្កេនកូដរបស់អ្នក
+- scans of your code → ការស្កេនកូដរបស់អ្នក
+- for your whole team → សម្រាប់ក្រុមរបស់អ្នកទាំងមូល
+- Next Community Night: {date} → យប់សហគមន៍បន្ទាប់៖ {date}
+- Share the link → ចែករំលែកតំណ
+- See what they see → មើលអ្វីដែលពួកគេឃើញ
+- Come and visit us → សូមអញ្ជើញមកលេងយើង
+- In Khmer → ជាភាសាខ្មែរ
+- In English → ជាភាសាអង់គ្លេស
+- Invite QR page → ទំព័រ QR អញ្ជើញ
+- What people see when they scan someone’s invite QR. Everyone on the base and every team has their own code; each scan is counted for them. → អ្វីដែលមនុស្សឃើញ ពេលពួកគេស្កេន QR អញ្ជើញរបស់នរណាម្នាក់។ មនុស្សគ្រប់គ្នានៅមូលដ្ឋាន និងក្រុមនីមួយៗ មានកូដផ្ទាល់ខ្លួន ហើយការស្កេននីមួយៗត្រូវបានរាប់ឲ្យពួកគេ។
+- Show Community Night → បង្ហាញយប់សហគមន៍
+- Its day and time come from the Community Night rota — next: {date}, {time}. → ថ្ងៃ និងម៉ោងរបស់វា យកពីតារាងវេនយប់សហគមន៍ — លើកក្រោយ៖ {date}, {time}។
+- Its day and time come from the Community Night rota. → ថ្ងៃ និងម៉ោងរបស់វា យកពីតារាងវេនយប់សហគមន៍។
+- e.g. YWAM Siem Reap, the big hall → ឧ. YWAM សៀមរាប សាលធំ
+- Links → តំណ
+- A link with no address doesn’t show on the page. → តំណដែលគ្មានអាសយដ្ឋាន មិនបង្ហាញលើទំព័រទេ។
+- Label in Khmer → ស្លាកជាភាសាខ្មែរ
+- Label in English → ស្លាកជាភាសាអង់គ្លេស
+- Add a link → បន្ថែមតំណ
+- Save the page → រក្សាទុកទំព័រ
+- Last saved by {name}, {date} → រក្សាទុកចុងក្រោយដោយ {name}, {date}
+- Not saved yet — this is the page as it starts. → មិនទាន់រក្សាទុកទេ — នេះជាទំព័រដូចពេលចាប់ផ្តើម។
+- The Evangelism ministry and admins change this page. You can see it and its scans. → កិច្ចការបម្រើផ្សាយដំណឹងល្អ និងអ្នកគ្រប់គ្រង ជាអ្នកកែទំព័រនេះ។ អ្នកអាចមើលវា និងការស្កេនរបស់វាបាន។
+- Scan this with your phone to open the page as it is now (saved). It counts no scans. → ស្កេនវាដោយទូរស័ព្ទរបស់អ្នក ដើម្បីបើកទំព័រដូចពេលនេះ (ដែលបានរក្សាទុក)។ វាមិនរាប់ការស្កេនទេ។
+- Scans · {n} in all → ការស្កេន · សរុប {n}
+- No team has shown their code yet. → មិនទាន់មានក្រុមណាបង្ហាញកូដរបស់ខ្លួននៅឡើយទេ។
+- Nobody on staff has shown their code yet. → មិនទាន់មានបុគ្គលិកណាបង្ហាញកូដរបស់ខ្លួននៅឡើយទេ។
+- What people see when they scan someone’s invite QR, and the scans → អ្វីដែលមនុស្សឃើញ ពេលស្កេន QR អញ្ជើញរបស់នរណាម្នាក់ និងការស្កេន
+- Invite → អញ្ជើញ
+- Invite QR, for sharing the gospel → QR អញ្ជើញ សម្រាប់ចែកចាយដំណឹងល្អ
+- What people see when they scan an invite QR, and every team’s scans → អ្វីដែលមនុស្សឃើញ ពេលស្កេន QR អញ្ជើញ និងការស្កេនរបស់ក្រុមនីមួយៗ
+- Invite page → ទំព័រអញ្ជើញ
+- 📍 Map → 📍 ផែនទី
+- 🎬 Video → 🎬 វីដេអូ
+- 🌐 Website → 🌐 គេហទំព័រ
+- 🔗 Other → 🔗 ផ្សេងៗ
 
-## 212. Our strengths in the team app (teams/43-teamapp.js, Dec 2026)
+## 217. Our strengths in the team app (teams/43-teamapp.js, Dec 2026)
 
 A short-term team's page of the four tests (personality, strengths, the fivefold gifts, energy at work) and the team's results together. "Our strengths" is also the ☰ item.
 
