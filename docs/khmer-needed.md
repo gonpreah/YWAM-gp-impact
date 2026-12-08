@@ -8959,3 +8959,27 @@ Short headings and lines; the Hospitality team sees names, dates and the kind of
 - Staff away → បុគ្គលិកដែលមិននៅ
 - No staff are away in the next two months. → គ្មានបុគ្គលិកណាចាកចេញក្នុងរយៈពេលពីរខែខាងមុខទេ។
 - Back {date} → ត្រឡប់មកវិញ {date}
+
+## 202. Outreach: something of our own on a team's schedule, and a ministry's schools (teams/36-outreach.js, Dec 2026)
+
+The five ready-made titles are saved in English for the teams; the Khmer is only what staff read on the chip.
+
+- Start from one, then change the words as you like: → ចាប់ផ្តើមពីមួយ រួចកែពាក្យតាមចិត្ត៖
+- e.g. Orientation → ឧ. ការណែនាំ
+- Where (optional) → នៅឯណា (មិនចាំបាច់)
+- e.g. The meeting room → ឧ. បន្ទប់ប្រជុំ
+- Description → ការពិពណ៌នា
+- What it is, and anything to bring → វាជាអ្វី និងអ្វីដែលត្រូវយកមក
+- Give it a title. → សូមដាក់ចំណងជើង។
+- Orientation → ការណែនាំ
+- Base tour → ដើរមើលមូលដ្ឋាន
+- Hospitality & kitchen orientation → ការណែនាំអំពីការស្នាក់នៅ និងផ្ទះបាយ
+- Mission & vision → បេសកកម្ម និងចក្ខុវិស័យ
+- Pay housing → បង់ថ្លៃស្នាក់នៅ
+- Its schools or places → សាលា ឬទីកន្លែងរបស់វា
+- Like LTN’s schools: each with where it is and the days and times it runs. A visit can then be booked at one of them. → ដូចជាសាលារបស់ LTN៖ នីមួយៗមានទីតាំង និងថ្ងៃ ម៉ោងដែលវាដំណើរការ។ បន្ទាប់មកអាចកក់ការទៅលេងនៅកន្លែងមួយក្នុងចំណោមនោះ។
+- Name, e.g. LTN School 1 → ឈ្មោះ ឧ. សាលា LTN ទី១
+- Add a day and time it runs → បន្ថែមថ្ងៃ និងម៉ោងដែលវាដំណើរការ
+- Add a school or place → បន្ថែមសាលា ឬទីកន្លែង
+- Each school or place needs a name. → សាលា ឬទីកន្លែងនីមួយៗត្រូវការឈ្មោះ។
+- No times set → មិនទាន់កំណត់ម៉ោង

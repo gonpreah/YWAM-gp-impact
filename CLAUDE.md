@@ -1173,7 +1173,25 @@ schedules move into the app (nothing is written to Google).
   copy carries each day of its stay's rhythm beside its visits (`orRhythmDays_` in `orSyncAll_`, `base: true`, `icon`; the team app
   greys them, `.toVisit.base`; Add to my calendar includes them). Never on anyone's Calendar (`orGlance_` doesn't add them). A
   change follows onto every published schedule; `outreachBoard` (for an editor) syncs too, so a schedule published before this gets it.
-- tests/test-outreach.mjs (server), tests/test-outreach-ui.mjs (`OR_SHOTS=<folder>` saves pictures). Khmer §175, §199, §200. sw.js SHELL v42.
+- **Something of our own on a team's schedule** (Dec 2026, Andrew: "be able to custom the title and description like we also do
+  like orientation, like base tour, hospitality and kitchen orientation, mission and vision, pay housing"): the visit form asks
+  first 🏛 A ministry | ✨ Something else (`orKindHtml_`, `[data-orfkind="min|own"]`, `f.kind`). Something else (`orOwnHtml_`,
+  `#orOwn`): ready-made ones to start from (`OR_PRESETS`: Orientation, Base tour, Hospitality & kitchen orientation, Mission &
+  vision, Pay housing — saved in English, the teams read it), then titles used before on the campus's schedules
+  (`orPresetsUsed_`, `[data-orpreset="b|i"]` / `"u|i"`), a title (`#orfTitle`), where (`#orfPlace`), and the note box is its
+  description (≤600). A visit is then `min: ''` with `title` (≤80) and `place` (≤120) (`cleanOrItem_`; a bad ministry key is never
+  taken as one of these). `orExpand_` gives it `key: ''`, `ministry` = its title, `location` = its place, `custom: true`; it is
+  drawn with ✨ (`orItemName_`), dashed in the week (`.orBlock.own`), is not on the planner's board, tells no leaders, and is on
+  only Outreach Teams' own Calendar (`orGlance_`). The team's portal and GP app show it like a visit.
+- **A ministry's schools or places** (Dec 2026, Andrew: "for LTN, they have 3 schools, be able to add like a sub category and add
+  the schools and what days and time they run"): a directory card's Edit has "Its schools or places" (`#ordAddSub`, `[data-ordsb=
+  "j|name|location"]`, each with its own days and times — `[data-ordsbd]` / `[data-ordsbt]` / `[data-ordsbc]` / `[data-ordsbadd]` /
+  `[data-ordsbtx]`, ✕ `[data-ordsbx]`); kept as `subs: [{id 'ob…', name, location, slots}]` on the ministry's directory record
+  (`cleanOrMin_`, ≤ `OR_MAX.subs` 10). The card lists each (`.orDirSub[data-ordirsub]`). The visit picker has a row a school
+  (`[data-orfmin]` + `[data-orfsub]`), free or not by that school's own times and places (`orAvail_(…, sub)`, `orBooked_(…, sub)`);
+  a visit keeps `sub`, and reads "LTN · LTN School 1" at the school's place (`orExpand_`, `orItemName_`). On the planner a
+  school's own times count and two teams at two schools at once don't clash (`orCellIssues_`).
+- tests/test-outreach.mjs (server), tests/test-outreach-ui.mjs (`OR_SHOTS=<folder>` saves pictures). Khmer §175, §199, §200, §202. sw.js SHELL v42.
 
 ## SR Hospitality — rooms, beds and bookings
 The Hospitality team's booking book (`S.view='hosp'`, `hospHtml` / `bindHosp` in
