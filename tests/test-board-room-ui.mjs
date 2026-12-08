@@ -287,7 +287,7 @@ await hub(page); await page.click('[data-lmsec="rocks"]'); await wait(page); awa
 await page.fill('[data-lmrf="title"]', 'A reserves policy the board has signed');
 const pick = await page.$$eval('#lmRockForm [data-ppickit]', b => b.map(x => x.textContent.trim()));
 ok('the people to pick from are the board’s members', pick.some(x => /Bea Board/.test(x)) && pick.some(x => /Sam Seated/.test(x)) && pick.some(x => /Tess Treasurer/.test(x)) && !pick.some(x => /Ned|Oli|Ada/.test(x)), pick.join(' | '));
-await page.click('#lmRockForm [data-ppickit$="|bd_bea"]'); await wait(page, 200);
+await page.click('#lmRockForm [data-ppickq]'); await page.click('#lmRockForm [data-ppickit$="|bd_bea"]'); await wait(page, 200);
 await page.click('#lmRockSave'); await wait(page, 800);
 ok('a rock for the board, with its owner — kept apart from every campus rock', mem['rocks:board'].rocks.length === 1 && mem['rocks:board'].rocks[0].owner === 'bd_bea' && mem.rocks.rocks.length === 3 && /A reserves policy the board has signed/.test(await txt(page, '#lmRocks')) && /Bea Board/.test(await txt(page, '#lmRocks')));
 await hub(page); await page.click('[data-lmsec="score"]'); await wait(page); await page.click('#lmScoreAdd'); await page.waitForSelector('#lmScoreForm');

@@ -8972,3 +8972,10 @@ The picker heads the DTS application form; "No school yet" is a short tab; the l
 - One link for its students: accepted students open it, tap their name and sign in with Google. → តំណមួយសម្រាប់សិស្សរបស់សាលា៖ សិស្សដែលបានទទួលយកបើកវា ចុចលើឈ្មោះរបស់ពួកគេ ហើយចូលដោយប្រើ Google។
 - Show its app link → បង្ហាញតំណកម្មវិធីរបស់វា
 - Your application is done and you’re on staff! We’ve filled in what your application already told us — check each answer, change anything, and add the rest. About a minute. → ពាក្យសុំរបស់អ្នកបានបញ្ចប់ ហើយអ្នកជាបុគ្គលិកហើយ! យើងបានបំពេញអ្វីដែលពាក្យសុំរបស់អ្នកបានប្រាប់រួចហើយ — សូមពិនិត្យចម្លើយនីមួយៗ កែប្រែអ្វីក៏បាន ហើយបន្ថែមអ្វីដែលនៅសល់។ ប្រហែលមួយនាទី។
+
+## 203. The people picker as a drop-down (teams/12-tasks.js, Dec 2026)
+
+Shown in an empty field with ▾, where a person is picked (who owns a card, who leads, a teacher…). One short line.
+
+- Choose someone → ជ្រើសរើសនរណាម្នាក់
+

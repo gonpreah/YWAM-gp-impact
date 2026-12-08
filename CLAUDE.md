@@ -3889,6 +3889,24 @@ the phone, and English left in Khmer. What it found, and the rules that came out
 - **Every test file must be in run-all.mjs's SERVER or BROWSER list.** Eight were in neither, so CI never ran them; the
   runner's pre-flight now fails when a `tests/test-*.mjs` is in neither list.
 
+## Picking a person is a drop-down; a redraw keeps every sheet where it was (Dec 2026, Andrew)
+"On the leadership kanban board, when you assign people a task, it's a bit messy because it just opens and shows. Just have
+like a drop down and then click on the person. And when I click on the person or the date it jumps up to the top of the card …
+look through the app and look for those things."
+- **The people picker** (`ppickHtml_`, 12-tasks.js) is a field like a drop-down (`.ppickDrop`, `.ppickField`, the input
+  `.ppickFace[data-ppickq]` with ▾ `.ppickCaret`): it shows who is chosen (the name as the field's text, `.has`, × to clear) or
+  "Choose someone" / "Add someone…"; a tap or focus opens the list under it (`ppickOpen_(key, on)`, `S.ppick[key].open`, no
+  redraw); typing narrows it, Enter picks the first, Esc closes; a tap on a name picks and closes; leaving the field closes it.
+  A tap in the list keeps the field's focus (mousedown prevented). **Always open** (as before) where the picker is itself the
+  "find someone to add" box: GP Tasks' new task (`new`), sharing a list (`share`), the structure's Add people (`sb`,
+  `sbalso`), the improvement plan's start (`pip`), Who leads what (`ml*`), the worship rota's slots (`ws.*`) — `PPICK_KEEP`,
+  or `inline:true` from a caller. A test that clicks a name without typing first clicks `[data-ppickq]` to open it.
+- **A redraw keeps scroll** (`gpScrollKeep_` / `gpScrollPut_` in `render()`, 01-core.js): every element with an id under
+  `#main` that was scrolled (a sheet — the Kanban card, a task, a booking, a form — a row of tabs, a board) is put back after
+  the redraw, on the same screen only (switching screens still opens at the top). Picking a person or a date redraws, and the
+  sheet used to go back to its top. tests/test-lead-board-page.mjs (fails 194 → 0 without it).
+- Khmer §203.
+
 ## The bell: Clear all, and news that is over (Dec 2026, Andrew: "If you clear all, it will stop sending you notifications … when you get a leave request accepted … once it passes, some people continue to get that")
 - **Clear all remembers the items it cleared, not a moment** (`visibleNotifItems_` / `clearNotifications`, 02-goals-okrs.js):
   each item has a key — its date and its English words (`notifKeyed_` works them out in English, so switching to Khmer
