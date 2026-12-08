@@ -52,7 +52,7 @@ function setupHtml_(){
   var h='<div class="suWrap" id="setup" data-sustep="'+esc(step)+'">'+suHead_(step)+'<div class="suCard '+(su.dir<0?'suBackIn':'suIn')+'" id="suCard">';
   if(step==='hello'){
     h+='<div class="suHello">👋</div><h2>'+esc(gpT('Welcome to YWAM GP, {name}!',{name:first}))+'</h2>'+
-      '<p class="sub">'+esc(S.awaiting ? t('A few short questions so the app fits you — about a minute. Then an admin says yes, and the whole app opens up.') : t('An admin has said yes to your profile. A few short questions so the app fits you — about a minute.'))+'</p>'+
+      '<p class="sub" id="suHelloNote">'+esc(S.awaiting ? t('A few short questions so the app fits you — about a minute. Then an admin says yes, and the whole app opens up.') : S.me && S.me.fromApp ? t('Your application is done and you’re on staff! We’ve filled in what your application already told us — check each answer, change anything, and add the rest. About a minute.') : t('An admin has said yes to your profile. A few short questions so the app fits you — about a minute.'))+'</p>'+
       '<div class="suPlan">'+SU_PARTS.map(function(pt){ return '<div>'+pt.icon+' '+esc(t(pt.label))+'</div>'; }).join('')+'</div>'+
       '<button class="btn" id="suNext">'+esc(t('Let’s start'))+'</button>';
   } else if(step==='name'){

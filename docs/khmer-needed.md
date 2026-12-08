@@ -8960,7 +8960,20 @@ Short headings and lines; the Hospitality team sees names, dates and the kind of
 - No staff are away in the next two months. → គ្មានបុគ្គលិកណាចាកចេញក្នុងរយៈពេលពីរខែខាងមុខទេ។
 - Back {date} → ត្រឡប់មកវិញ {date}
 
-## 202. Jobs & your plan: Copy for my AI (teams/39-jobs.js, Dec 2026)
+## 202. Which DTS: the applicant's pick, the portal's school tabs, and setup for someone added from their application (Dec 2026)
+
+The picker heads the DTS application form; "No school yet" is a short tab; the long line welcomes someone whose application made them staff.
+
+- Which DTS are you applying for? → តើអ្នកដាក់ពាក្យសម្រាប់ DTS មួយណា?
+- Pick the school you want to join — this puts you with its students. → ជ្រើសរើសសាលាដែលអ្នកចង់ចូលរួម — វានឹងដាក់អ្នកជាមួយសិស្សរបស់សាលានោះ។
+- Choose my school → ជ្រើសរើសសាលារបស់ខ្ញុំ
+- No school yet → មិនទាន់មានសាលានៅឡើយ
+- This school in the YWAM GP app → សាលានេះនៅក្នុងកម្មវិធី YWAM GP
+- One link for its students: accepted students open it, tap their name and sign in with Google. → តំណមួយសម្រាប់សិស្សរបស់សាលា៖ សិស្សដែលបានទទួលយកបើកវា ចុចលើឈ្មោះរបស់ពួកគេ ហើយចូលដោយប្រើ Google។
+- Show its app link → បង្ហាញតំណកម្មវិធីរបស់វា
+- Your application is done and you’re on staff! We’ve filled in what your application already told us — check each answer, change anything, and add the rest. About a minute. → ពាក្យសុំរបស់អ្នកបានបញ្ចប់ ហើយអ្នកជាបុគ្គលិកហើយ! យើងបានបំពេញអ្វីដែលពាក្យសុំរបស់អ្នកបានប្រាប់រួចហើយ — សូមពិនិត្យចម្លើយនីមួយៗ កែប្រែអ្វីក៏បាន ហើយបន្ថែមអ្វីដែលនៅសល់។ ប្រហែលមួយនាទី។
+
+## 203. Jobs & your plan: Copy for my AI (teams/39-jobs.js, Dec 2026)
 
 A card on My plan and on Job descriptions. The text copied for the AI is English (it asks the AI to answer in Khmer when the app is in Khmer). The last line is a privacy promise — worth checking first.
 
@@ -8970,7 +8983,7 @@ A card on My plan and on Job descriptions. The text copied for the AI is English
 - Open {name} → បើក {name}
 - This copies only your own results — paste it only where you are comfortable. The AI is a guide for your thinking; leadership decides placements. → វាចម្លងតែលទ្ធផលរបស់អ្នកផ្ទាល់ប៉ុណ្ណោះ — បិទភ្ជាប់វាតែនៅកន្លែងដែលអ្នកស្រួលចិត្ត។ AI គ្រាន់តែជួយណែនាំការគិតរបស់អ្នក ក្រុមដឹកនាំជាអ្នកសម្រេចការចាត់តាំង។
 
-## 203. The year's plan: time off, a school or away from the base, any quarter (teams/39-jobs.js, Dec 2026)
+## 204. The year's plan: time off, a school or away from the base, any quarter (teams/39-jobs.js, Dec 2026)
 
 Buttons above each quarter's choices, and the first group in the lists.
 

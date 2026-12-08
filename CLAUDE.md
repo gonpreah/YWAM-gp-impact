@@ -1437,6 +1437,33 @@ school's home.
   `portalLoginGoogle` for someone with `fromCand` and no portal access) with **Open the GP app**, which
   carries the same sign-in over (`gp-staff`). The portal's staff header has **🔥 GPDTS on My Ministry**
   (`#toGpdts` → `teams.html?view=gpdts`, shown when `portalBoot.gpdts`).
+- **Added to the GP app → the setup steps, filled in from the application** (Dec 2026, Andrew: "when she logs in, will you then
+  ask her the login questions … or are you drawing already information from the application?"): `portalGpAdd` also sets
+  `setupTodo` and `onboardTodo`, and takes the application's birthday (`dob`) and sex (`gender`) besides its country and phone.
+  So their first sign-in is "Set up my profile" (22-setup.js) with those answers in place — `fromApp` on their own boot card
+  makes its first screen say so (`#suHelloNote`) — then Getting set up and the tour. They pick their ministry there if the
+  inviter didn't (after the steps it is the admin's or the structure's, as for everyone). Someone added from
+  `GP_ADD_SETUP_FROM` (1 Dec 2026) without those flags gets the same once (`gpAddFresh_`: `fromCand`, their last
+  `applicantHistory` on or after it): `setupDue_` / `onboardDue_` stand in for the two flags in `selfStaff_`, `updateProfile_`
+  and `onboardDone`, until `setupDone` / `onboardDone` are stamped. DTS students are not asked: the student app reads their
+  application. tests/test-portal-school.mjs.
+- **Which DTS** (Dec 2026, Andrew: "tabs of 2026, 2027 … so that we know we have a January date … whatever they select, they
+  will be put into that 2027 January DTS group"):
+  - **The applicant picks the school**: the DTS form opens with "Which DTS are you applying for?" (`dtsPickHtml_`, `#dtsPick`,
+    `[data-dtspick]`, portal.html) — the campus's schools from GPDTS → Database that haven't started (`dtsOpenSchools_`, up to
+    `DTS_PICK_MAX` 4, soonest first, plus the one they already have; `portalBoot.dtsSchools`, also in View as applicant). So in
+    2026 only the January 2027 school is offered, and 2028's once GPDTS adds it. One school on offer is picked for them. Kept
+    as `answers.dtsSchool` (not a form question: `dtsKeepPick_` keeps it beside `cleanAnswers_` on draft, submit and update,
+    `portalStaffSaveAnswers` keeps it); with schools open, sending in without one answers `missing` ['dtsSchool']. The dashboard
+    names it (`#dtsMine`); someone who applied before has **Choose my school** (`#dtsChoose`).
+  - **Where a student is** (`dtsSchoolOf_`): GPDTS's placement (`dts.schoolId`), else their pick (`dtsPicked_`), else the
+    first school starting after the day they applied.
+  - **The portal's DTS tab, by year then school** (`dtsTabs_` / `bindDtsTabs_`, `#dtsTabs`): All · a tab a year, newest first
+    (`[data-dtsyr]`) · No school yet (`[data-dtssch="_none"]`), then that year's schools as chips (`[data-dtssch]`, with counts)
+    and the school's dates (`#dtsSchoolNow`); it opens on the school still to finish (`P.dtsSch`). The list, the tiles and the
+    stage chips are that school's. The staff boot carries `dtsSchools` {campus: [{id, label, from, to, year}]} and each DTS
+    application's `dtsSchool`. With a school open, the schools-as-groups card is just its app link ("This school in the YWAM GP
+    app"). tests/test-portal-school.mjs. Khmer §202.
 - **Lecture fees** (Nov 2026, Andrew: "for our finance team and the DTS team to get more clarity and
   collaboration … the lecture phase is a fixed price, different by country A, B and C"): GPDTS → Database →
   💰 Lecture fees (`dtsFeesHtml_`, `[data-dtssec="fees"]`) — the school's total from its students accepted
@@ -4814,7 +4841,7 @@ Myers-Briggs, Strengths and APEST tell us what staff are suited for which roles.
   or be outside the base, or go serve at another base"): `JP_SPECIAL_C` adds `x:timeoff` (🌴 Personal time off; `x:home` now reads
   "Away from the base (home assignment, outreach, travel)"); the four away choices (`JP_AWAY_C`) are buttons above each quarter's
   lists (`#jpAway`, `[data-jpaway]`, a tap again clears) and the first group in both lists; Pioneer stays under "Something else".
-  Time off says to ask with a Leave Request nearer the time (`#jpAwayLeave`). The server's `JP_SPECIAL` has `x:timeoff`. Khmer §203.
+  Time off says to ask with a Leave Request nearer the time (`#jpAwayLeave`). The server's `JP_SPECIAL` has `x:timeoff`. Khmer §204.
 - **🤖 Copy for my AI** (Dec 2026, Uriah: "copy all of their test results and all of the job descriptions to an AI chatbot … Gemini or
   Claude or ChatGPT … what job would they be best for … how they could grow"): a card on My plan and on Job descriptions
   (`jpAiCardHtml_`, `#jpAi_plan` / `#jpAi_jobs`, `[data-jpai]`, links `[data-jpaisite]`). `jpAiPrompt_()` makes one English text on
@@ -4822,7 +4849,7 @@ Myers-Briggs, Strengths and APEST tell us what staff are suited for which roles.
   the three EOS questions, leadership decides), the person's own type with its bars, GP Strengths top 10, all five gifts, Energy
   at work, the tests not taken, the app's own best five, then every job on their campus (shared duties, purpose, responsibilities,
   measures, ideal fit) and the other options; in Khmer it asks the AI to answer in Khmer. Only their own results — never the season,
-  never a teammate's; nothing is sent anywhere (copied with `gpCopyText_`). Khmer §202.
+  never a teammate's; nothing is sent anywhere (copied with `gpCopyText_`). Khmer §203.
 - tests/test-job-plan.mjs (server), tests/test-job-plan-ui.mjs. Khmer §188. sw.js SHELL v47.
 
 ## Energy at work, and a fairer job fit (Dec 2026, Uriah)
