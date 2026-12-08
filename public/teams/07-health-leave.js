@@ -134,7 +134,7 @@ function schedWeekNoteHtml_(d, s){
 }
 function schedHtml(){
   var kind=schedKind_(S.schedKind)[0], week=S.schedWeek || dutyWeekOf(), edit=!!S.schedEdit;
-  var h='<button class="linkbtn" id="schedBack" style="text-align:left;text-decoration:none;padding-left:0">← '+esc(S.schedFrom==='ministry' ? t('My Ministry') : t('My Home'))+'</button>';
+  var h=S.teamApp ? '' : '<button class="linkbtn" id="schedBack" style="text-align:left;text-decoration:none;padding-left:0">← '+esc(S.schedFrom==='ministry' ? t('My Ministry') : t('My Home'))+'</button>';   // a team has its own tab for it
   h+='<h2>📋 '+esc(t('Weekly schedules'))+'</h2>';
   h+='<div class="campusSeg" style="max-width:none">'+SCHED_KINDS.map(function(k){
     return '<button class="campusBtn'+(kind===k[0]?' on':'')+'" data-schedkind="'+k[0]+'">'+k[1]+' '+esc(t(k[2]))+'</button>'; }).join('')+'</div>';

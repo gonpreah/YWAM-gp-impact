@@ -172,6 +172,33 @@ ok('… the boot carries it too', boot.votd && boot.votd.ref === vt.ref && Array
 r = await call('teamCall', [MIA.user, MIA.pin, 'bibleSave', ['start', { plan: 'prayer', start: TODAY }]]);
 ok('she starts a reading plan, kept by her own account', r.ok && r.me.plans.prayer && mem.bibleRead.people[mia().id].plans.prayer.start === TODAY);
 ok('… getBible reads it back', (await call('teamCall', [MIA.user, MIA.pin, 'getBible', []])).me.plans.prayer.start === TODAY);
+
+/* Our strengths (Dec 2026, Andrew: "for the team app view, can you add in the strengths tests") */
+const AP = {}; for (let i = 0; i < 30; i++) AP['q' + i] = (i % 5 === 2) ? 5 : 2;   // the evangelist's statements high
+r = await call('teamCall', [MIA.user, MIA.pin, 'saveMyPersonality', [{ type: 'ENFP', scores: { E: 70, S: 30, T: 25, J: 35 }, sex: 'female' }]]);
+ok('a team member takes the personality test: scored and kept as the staff app does', r.ok && r.personality.type === 'ENFP' && r.personality.scores.E === 70 && r.sex === 'female');
+ok('… bars that disagree with the type are refused, as for staff', (await call('teamCall', [MIA.user, MIA.pin, 'saveMyPersonality', [{ type: 'INTJ', scores: { E: 70, S: 30, T: 25, J: 35 } }]])).err === 'bad_scores');
+r = await call('teamCall', [MIA.user, MIA.pin, 'saveMyApest', [{ answers: AP }]]);
+ok('… the fivefold gifts: the server scores them', r.ok && r.apest.top[0] === 'e');
+ok('… half an answer sheet is refused', (await call('teamCall', [MIA.user, MIA.pin, 'saveMyApest', [{ answers: { q0: 3 } }]])).err === 'incomplete');
+r = await call('teamCall', [MIA.user, MIA.pin, 'saveMyWEnergy', [{ answers: AP }]]);
+ok('… Energy at work too', r.ok && r.wenergy.top.length === 6);
+ok('… kept with her team, not on any staff record', !!mem['tests:c_team'].people[mem.staff.find(x => x.username === MIA.user).id].personality && !mem.staff.find(x => x.username === MIA.user).personality);
+ok('… and her boot carries her own results', (await call('teamCall', [MIA.user, MIA.pin, 'getMyBoot', []])).profile.apest.top[0] === 'e');
+const LEAD = await call('teamAppJoin', [TOKEN, 'leader', 'tok-lead']);
+await call('teamCall', [LEAD.user, LEAD.token, 'saveMyPersonality', [{ type: 'ISTJ', source: 'self', share: false }]]);
+await call('teamCall', [LEAD.user, LEAD.token, 'saveMyApest', [{ answers: AP, share: false }]]);
+r = await call('teamCall', [LEAD.user, LEAD.token, 'teamTests', []]);
+const miaRow = r.people && r.people.find(x => x.name === 'Mia Member');
+ok('the team sees what each person shows: Mia’s type, first two gifts and energy', r.ok && miaRow && miaRow.type === 'ENFP' && miaRow.gifts.length === 2 && miaRow.energy.top.length === 2 && miaRow.energy.low.length === 2);
+ok('… never answers, scores or a season', !JSON.stringify(r).includes('"answers"') && !JSON.stringify(r).includes('"scores"') && !JSON.stringify(r).includes('season'));
+ok('… the leader kept theirs to themselves, so they aren’t listed', !r.people.some(x => x.me));
+await call('adminViewAccess', ['uriah', '1234', 'team', ['tests']]);
+ok('switched off by an admin, the server refuses the tests', (await call('teamCall', [MIA.user, MIA.pin, 'teamTests', []])).err === 'off' && !(await call('teamCall', [MIA.user, MIA.pin, 'getMyBoot', []])).profile.personality);
+await call('adminViewAccess', ['uriah', '1234', 'team', []]);
+r = await call('teamTestsFor', ['ola', '1234', 'c_team']);
+ok('staff who work with the team (Outreach Teams) see the same: what each person shared, no more', r.ok && r.people.some(x => x.name === 'Mia Member' && x.type === 'ENFP') && !r.people.some(x => x.me) && !JSON.stringify(r).includes('"answers"') && !JSON.stringify(r).includes('season'));
+ok('… someone at the Cafe doesn’t, and nor does a team member through the staff door', (await call('teamTestsFor', ['cora', '1234', 'c_team'])).err === 'not_authorized' && !(await call('teamTestsFor', [MIA.user, MIA.pin, 'c_team'])).ok);
 ok('… a made-up object as the username is no way in (only the door vouches)', (await call('getBible', [{ s: { id: 'ad' } }, ''])).ok === false);
 ok('the staff door still refuses her Bible', (await call('getBible', [MIA.user, MIA.pin])).ok === false);
 ok('only an admin sets what teams and students see', (await call('adminViewAccess', ['ola', '1234', 'team', ['bible']])).ok === false && (await call('adminViewAccess', [MIA.user, MIA.pin, 'team', ['bible']])).ok === false);
@@ -256,7 +283,7 @@ ok('… its own five tabs, drawn like the staff app’s (line icons), its own �
 ok('Home is My Home’s dark card: the widgets (the stay, outreach, numbers, chores, Bible) and quick apps', (await page.$$('#teamHero #teamWidgets .heroW')).length === 5 && !!(await page.$('#teamHero .qaBar #teamKhmerGo')) && await page.$eval('#teamHero', e => e.classList.contains('myHero')));
 ok('… then what’s coming up, and the team with their initials', !!(await page.$('#teamNext')) && (await page.$$('#teamPeople .teamAv')).length === 4);
 await page.click('#menuBtn'); await page.waitForSelector('.drawer');
-ok('☰ has their invite QR, the Bible, Learn Khmer, Stay connected, Resources and Log out — nothing of the base', (await page.$$eval('.drawer [data-menu-item]', bs => bs.map(b => b.getAttribute('data-menu-item')).join())).replace(',tcal', '') === 'tinvite,tbible,tkhmer,tsoc,tres,teamout', await page.$$eval('.drawer [data-menu-item]', bs => bs.map(b => b.getAttribute('data-menu-item')).join()));
+ok('☰ has their invite QR, the Bible, Learn Khmer, Stay connected, Resources and Log out — nothing of the base', (await page.$$eval('.drawer [data-menu-item]', bs => bs.map(b => b.getAttribute('data-menu-item')).join())).replace(',tcal', '') === 'tinvite,ttests,tbible,tkhmer,tsoc,tres,teamout', await page.$$eval('.drawer [data-menu-item]', bs => bs.map(b => b.getAttribute('data-menu-item')).join()));
 await page.click('#menuCloseBtn'); await page.waitForTimeout(200);
 ok('… the team listed, him marked', /Max Member \(you\)/.test(await txt(page, '#teamPeople')));
 ok('the verse of the day sits on top of Home', !!(await page.$('#votdStrip')));
@@ -327,6 +354,8 @@ ok('… on the Teams Database, opening it shows who has joined', /3 of 4 have jo
 await page.evaluate(() => localStorage.setItem('gp-ask-test', '1'));
 await page.click('[data-tappmake]'); await page.waitForSelector('#askYes'); await page.click('#askYes'); await page.waitForSelector('.tAppUrl', { timeout: 8000 });
 ok('… and makes a new link to copy or share', /teams\.html\?team=[a-f0-9]{48}$/.test(await page.$eval('.tAppUrl', e => e.value)));
+await page.click('[data-ttstaffopen="c_team"]'); await page.waitForSelector('[data-ttstaff="c_team"] .teamTestRow', { timeout: 8000 });
+ok('… and “Their strengths” shows what each person on the team chose to show', /Mia Member/.test(await txt(page, '[data-ttstaff="c_team"]')) && /ENFP/.test(await txt(page, '[data-ttstaff="c_team"]')));
 await ctx.close();
 
 /* Admin → User view → What they can see: the ticks, saved at once */
@@ -335,7 +364,7 @@ await page.addInitScript(() => { localStorage.setItem('gp-staff', JSON.stringify
 await page.goto(BASE + '/teams.html', { waitUntil: 'load' }); await page.waitForSelector('nav.bottom button', { timeout: 15000 });
 await page.evaluate(() => { S.view = 'admin'; S.adminSub = 'uview'; render(); });
 await page.waitForSelector('[data-uvacc="team|bible"]', { timeout: 10000 });
-ok('Admin → User view lists what teams and students can see, everything ticked', (await page.$$('[data-uvacc^="team|"]')).length === 8 && (await page.$$('[data-uvacc^="student|"]')).length === 6 && (await page.$$eval('[data-uvacc]', bs => bs.every(b => b.checked))));
+ok('Admin → User view lists what teams and students can see, everything ticked', (await page.$$('[data-uvacc^="team|"]')).length === 9 && (await page.$$('[data-uvacc^="student|"]')).length === 6 && (await page.$$eval('[data-uvacc]', bs => bs.every(b => b.checked))));
 await page.click('[data-uvacc="team|bible"]'); await page.waitForTimeout(700);
 ok('… untick the Bible for teams: saved at once, by the admin', mem.viewAccess && mem.viewAccess.team.off.join() === 'bible' && mem.viewAccess.team.byName === 'Uriah Admin');
 await page.click('[data-uvacc="student|habits"]'); await page.waitForTimeout(700);
@@ -401,6 +430,24 @@ const ana = mem.staff.find(x => x.email === 'ana@gmail.com');
 ok('… Ana (no portal account yet) picks her name, Continue with Google: an account joined to her application, and the student app', !!ana && ana.applicant.candidateId === 's_new' && mem.candidates.find(c => c.id === 's_new').staffId === ana.id && await page.evaluate(() => S.student === true && localStorage.getItem('gp-student') !== null));
 await ctx.close();
 
+/* Our strengths, on Mia's phone */
+({ ctx, page } = await open());
+await page.addInitScript(([u, p]) => { try { localStorage.setItem('gp-team', JSON.stringify({ user: u, pin: p })); } catch (e) {} }, [MIA.user, MIA.pin]);
+await page.goto(BASE + '/teams.html?teamapp=1', { waitUntil: 'load' });
+await page.waitForSelector('#teamTestsGo', { timeout: 15000 });
+await page.click('#teamTestsGo');
+await page.waitForSelector('#teamTestsTeam .teamTestRow', { timeout: 10000 });
+ok('Home’s Strengths quick app opens Our strengths: her four tests, and the team', (await page.$$('#teamMyTests .testRow')).length === 4 && /ENFP/.test(await txt(page, '#teamMyTests')) && /Mia Member/.test(await txt(page, '#teamTestsTeam')));
+await page.click('#pSeeMine'); await page.waitForTimeout(300);
+ok('… her type opens on the staff app’s own page, with no ministry or season', /ENFP/.test(await txt(page, '#main')) && !(await page.$('[data-pseason]')));
+await page.click('#ptypeBack'); await page.waitForSelector('#teamMyTests', { timeout: 5000 });
+await page.click('#gsStart'); await page.waitForTimeout(300);
+ok('… the strengths test starts as staff have it', !!(await page.$('#gsBegin')));
+await page.click('#gsBack'); await page.waitForSelector('#teamMyTests', { timeout: 5000 });
+await page.click('#testApest'); await page.waitForTimeout(300);
+ok('… the fivefold gifts show her result, back to Our strengths', /Evangelist/i.test(await txt(page, '#main')) && !!(await page.$('#testsHome')));
+await page.click('#testsHome'); await page.waitForSelector('#teamMyTests', { timeout: 5000 });
+await ctx.close();
 /* the portal asks Pia (PIN, no Google) to connect Google before anything else */
 ({ ctx, page } = await open());
 await page.addInitScript(() => { try { localStorage.setItem('gp-portal', JSON.stringify({ user: 'pia', pin: '1234' })); } catch (e) {} window.__gtok = window.__gtok || 'tok-mia'; });
