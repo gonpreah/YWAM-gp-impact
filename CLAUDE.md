@@ -5659,7 +5659,17 @@ themed plans: prayer and fasting, unity, humility, gratitude, identity." Step 3 
   own pace (`[data-bibbook]` → chapter buttons `[data-bibch]` that tick as you go) · the reader (`#bibReader`, `#bibMark`,
   `#bibNextPart`). **Reading anything today ticks the Bible reading habit** when it is one of theirs (`bibHabit_`). The `bible`
   widget shows the streak and opens the page; the verse pop-up has "Reading plans" (`#votdPlans`); search finds it.
-- tests/test-bible.mjs (server), tests/test-bible-ui.mjs. Khmer §185. sw.js SHELL v44.
+- **The year plan is The Bible Recap's order** (Dec 2026, Uriah, who sent their 365-day sheet: "add the schedule automatically"):
+  `scripts/bible/year.txt`, one line a day ("Num 14-15; Ps 90"), read by build-bible-plans.py, which fails unless every chapter of
+  the Bible is there exactly once and no day has more than six parts. It replaces the even split described above; Day 1 is
+  1 January, as their podcast runs. Only the references — none of their own text.
+- **Khmer readers** ("if they click it in Khmer, show the verse in Khmer also"): in Khmer the verse's reference is written in
+  Khmer (`votdRef_`, the book names of bible-plans.js) and the buttons open the Bible app on the **Khmer Standard Version**
+  (bible.com's 85, `bibKmLink_` / `bibLink_`: **Read it in Khmer** `#votdOpenKm`, the chapter link, the reader's Open in the Bible
+  app). **The Khmer words themselves are not in the app**: both Khmer translations (1954 and 2005) are the Bible Society in
+  Cambodia's copyright and no free Khmer Bible exists (checked eBible and Door43, Dec 2026). With their written leave, the 281
+  verses of `VOTD_LIST` could be kept beside `VOTD_BSB` and shown.
+- tests/test-bible.mjs (server), tests/test-bible-ui.mjs. Khmer §185, §218. sw.js SHELL v44.
 
 ## Support raising (☰ → Support raising, or a quick app; Oct 2026 — a My Home tile until Nov 2026)
 - **A partner's status is four explained choices** (Dec 2026, Andrew: "not quite sure which one … if they're already supporting

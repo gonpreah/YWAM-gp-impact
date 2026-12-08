@@ -9372,3 +9372,10 @@ A short-term team's page of the four tests (personality, strengths, the fivefold
 On the team's Home, when one week's numbers are still to enter ("{n} weeks to fill in" for more).
 
 - 1 week to fill in → សល់ ១ សប្តាហ៍ត្រូវបំពេញ
+
+## 218. The verse of the day for Khmer readers (teams/37-bible.js, Dec 2026)
+A button under the verse that opens the Bible app on the Khmer Standard Version at the same verse. The year plan’s description (scripts/build-bible-plans.py, aboutKm) changed too: it now says it follows The Bible Recap’s order and Day 1 is 1 January.
+
+| English | Draft Khmer | Note |
+|---|---|---|
+| Read it in Khmer | អានជាភាសាខ្មែរ | a button |
