@@ -367,7 +367,10 @@ function teamAppLinkHtml_(tr){
   if(L.url) h+='<input type="text" readonly class="tAppUrl" value="'+esc(L.url)+'"><div class="row" style="gap:6px;justify-content:flex-start"><button class="btn small" data-tappcopy="'+esc(tr.candidateId)+'">'+esc(t('Copy'))+'</button>'+
     (navigator.share ? '<button class="btn small ghost" data-tappshare="'+esc(tr.candidateId)+'">'+esc(t('Share'))+'</button>' : '')+'</div>';
   h+='<button class="linkbtn" data-tappmake="'+esc(tr.candidateId)+'">'+esc(L.has ? (L.url ? t('Make a new link (the old one stops working)') : t('Make a new link — the one already sent stops working')) : t('Make the link'))+'</button>';
-  h+='<p class="hint">'+esc(gpT('{n} of {m} have joined',{n:joined, m:(L.people||[]).length}))+'</p></div>';
+  h+='<p class="hint">'+esc(gpT('{n} of {m} have joined',{n:joined, m:(L.people||[]).length}))+'</p>'+
+    /* who, by name: those in first, then who still has to open the link (Dec 2026, Andrew: "it says 0/15") */
+    '<div class="tAppWho" data-tappwho="'+esc(tr.candidateId)+'">'+(L.people||[]).slice().sort(function(x,y){ return (y.joined?1:0)-(x.joined?1:0); }).map(function(p){
+      return '<span class="tAppP'+(p.joined?' in':'')+'">'+(p.joined?'✓ ':'')+esc(p.name)+(p.role==='leader' ? ' · '+esc(t('Leader')) : p.role==='co' || p.role==='coleader' ? ' · '+esc(t('Co-leader')) : '')+'</span>'; }).join('')+'</div></div>';
   return h;
 }
 function bindTeamAppLink_(){

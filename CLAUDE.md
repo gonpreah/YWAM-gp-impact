@@ -1222,6 +1222,13 @@ Hospitality's booking follows it as before.
   request can be one), so their plans are kept by their own account id and the staff handlers still refuse them. The boot
   carries `votd` and `bible`. No Bible reading habit there (`bibHabit_` stands down).
 - tests/test-team-app.mjs (server and pages), test-portal-page.mjs, test-outreach-ui.mjs. Khmer §193, §197, §198, §207. sw.js SHELL v51.
+- **Who has joined** (Dec 2026, Andrew: "the leaders already made the account … but it says 0/15"): the team's own leader counts as
+  joined from the start (`teamAppJoined_`: their account, `c.staffId`, is the one that applied — they open the app from the portal and
+  never tap their name on the link), and the Teams Database card lists everyone by name, ✓ those in (`[data-tappwho]`). **Co-leaders
+  lead too** (`teamLeads_`: 'leader' or a `co|n` key — "Team leader" in the app). Two leaders may share the application's account;
+  the other joins the team's app from the link as a co-leader, with her own Google. **A portal account of their own with nothing sent
+  in** (someone who signed up in the portal first) joins the team with it — `teamMember` set, `applicantBefore` kept, the draft left as
+  it was; an account with an application sent in is still refused (`other_account`).
 - **Our strengths** (Dec 2026, Andrew: "for the team app view, can you add in the strengths tests"; end of 43-teamapp.js): ☰ →
   Our strengths (`ttests`) and the Strengths quick app on Home (`#teamTestsGo`) open `S.view='tests'` (`teamTestsHtml_`): the staff
   app's own four tests — Personality, Strengths (GP Strengths), the fivefold gifts, Energy at work (`#teamMyTests`, the same tile

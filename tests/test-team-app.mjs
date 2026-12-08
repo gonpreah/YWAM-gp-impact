@@ -351,6 +351,7 @@ await page.evaluate(() => { S.view = 'teamsdb'; render(); });
 await page.waitForSelector('[data-tappopen="c_team"]', { timeout: 15000 });
 await page.click('[data-tappopen="c_team"]'); await page.waitForSelector('[data-tappmake]', { timeout: 8000 });
 ok('… on the Teams Database, opening it shows who has joined', /3 of 4 have joined/.test(await txt(page, '.tAppLink')), await txt(page, '.tAppLink'));
+ok('… and who, by name: those in ticked, the leader among them', /✓ Leader Lee/.test(await txt(page, '[data-tappwho="c_team"]')) && /Co Cora/.test(await txt(page, '[data-tappwho="c_team"]')) && !/✓ Co Cora/.test(await txt(page, '[data-tappwho="c_team"]')));
 await page.evaluate(() => localStorage.setItem('gp-ask-test', '1'));
 await page.click('[data-tappmake]'); await page.waitForSelector('#askYes'); await page.click('#askYes'); await page.waitForSelector('.tAppUrl', { timeout: 8000 });
 ok('… and makes a new link to copy or share', /teams\.html\?team=[a-f0-9]{48}$/.test(await page.$eval('.tAppUrl', e => e.value)));
@@ -470,6 +471,23 @@ await page.goto(BASE + '/portal.html', { waitUntil: 'load' });
 await page.waitForSelector('#applicantNav', { timeout: 15000 }); await page.waitForTimeout(600);
 ok('Pat, who already connected Google, isn’t asked', !(await page.$('#pgStep')));
 await ctx.close();
+
+/* who has joined (Dec 2026, Andrew: "the leaders already made the account … but it says 0/15") */
+const NOJOIN = { id: 'c_fresh', type: 'team', campus: 'siemreap', stage: 'applied', name: 'Fresh Leader', staffId: 'app_fresh', portal: { submittedAt: day(-2), appJoined: {}, form: { answers: { teamName: 'Fresh Team', leaderName: 'Fresh Leader', coLeaders: [{ name: 'Lexus Co' }] } } } };
+mem.candidates.push(NOJOIN);
+ok('the team’s own leader counts as joined before anyone opens the link — their account is the one that applied', (await call('teamAppLink', ['ola', '1234', 'c_fresh'])).people.filter(p => p.joined).map(p => p.key).join() === 'leader');
+/* someone who made a portal account of their own first, and sent nothing, joins the team with it */
+Object.assign(ACCOUNTS, { 'tok-dana': { email: 'dana@gmail.com', sub: 'g-dana' }, 'tok-sent': { email: 'sent@gmail.com', sub: 'g-sent' } });
+mem.staff.push(mk({ id: 'app_dana', name: 'Dana Draft', username: 'dana@gmail.com', email: 'dana@gmail.com', kind: 'applicant', applicant: { type: 'team', candidateId: 'c_dana' } }),
+  mk({ id: 'app_sent', name: 'Sam Sent', username: 'sent@gmail.com', email: 'sent@gmail.com', kind: 'applicant', applicant: { type: 'volunteer', candidateId: 'c_sent' } }));
+mem.candidates.push({ id: 'c_dana', type: 'team', campus: 'siemreap', stage: 'new', name: 'Dana Draft', staffId: 'app_dana', portal: {} },
+  { id: 'c_sent', type: 'volunteer', campus: 'siemreap', stage: 'applied', name: 'Sam Sent', staffId: 'app_sent', portal: { submittedAt: day(-3) } });
+const FTOK = (await call('teamAppLink', ['ola', '1234', 'c_fresh', true])).token;
+ok('someone with an application of their own already sent in still can’t join another team with that account', (await call('teamAppJoin', [FTOK, 'co|0', 'tok-sent'])).err === 'other_account');
+r = await call('teamAppJoin', [FTOK, 'co|0', 'tok-dana']);
+ok('… but someone whose own portal account sent nothing joins the team with it: in the team app, their draft left as it was', r.ok && mem.staff.find(x => x.id === 'app_dana').teamMember.candId === 'c_fresh' && !!mem.candidates.find(c => c.id === 'c_dana') && (await call('teamCall', [r.user, r.token, 'getMyBoot', []])).team.name === 'Fresh Team');
+ok('a co-leader is a team leader in the app too', (await call('teamCall', [r.user, r.token, 'getMyBoot', []])).team.leader === true && (await call('teamCall', [r.user, r.token, 'getMyBoot', []])).staff.role === 'Team leader');
+ok('… and they count as joined', (await call('teamAppLink', ['ola', '1234', 'c_fresh'])).people.filter(p => p.joined).map(p => p.key).sort().join() === 'co|0,leader');
 
 ok('no page errors', errors.length === 0, errors.slice(0, 3).join(' | '));
 await browser.close(); srv.close();
