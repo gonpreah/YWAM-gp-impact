@@ -27,9 +27,9 @@ const mem = blobs.__mem;
 const H = (p, s) => crypto.createHash('sha256').update(s + ':' + String(p), 'utf8').digest('hex');
 const mk = (o) => Object.assign({ active: true, campus: 'siemreap', dept: 'Community Service', ministry: 'Cafe', role: 'Staff', staffType: 'campus', country: 'Cambodia', surveyToken: 'tok_' + o.id }, o, { pinSalt: o.id, pinHash: H('1234', o.id) });
 mem.staff = [
-  mk({ id: 'cn1', name: 'Nita Night', username: 'nita', dept: 'Leadership Development', ministry: 'Community Night' }),
-  mk({ id: 'ev1', name: 'Evan Gelist', username: 'evan', dept: 'Leadership Development', ministry: 'Evangelism' }),
-  mk({ id: 'ld1', name: 'Lida Director', username: 'lida', dept: 'Campus Leadership', ministry: 'Leadership Development' }),
+  mk({ id: 'cn1', name: 'Nita Night', username: 'nita', dept: 'Community Service', ministry: 'Community Night' }),
+  mk({ id: 'ev1', name: 'Evan Gelist', username: 'evan', dept: 'Community Service', ministry: 'Evangelism' }),
+  mk({ id: 'ld1', name: 'Lida Director', username: 'lida', dept: 'Campus Leadership', ministry: 'Community Service' }),
   mk({ id: 'icd', name: 'Ian Intl', username: 'ian', dept: 'Campus Leadership', ministry: 'Campus Director', cdKind: 'international' }),
   mk({ id: 'ncd', name: 'Nara National', username: 'nara', dept: 'Campus Leadership', ministry: 'Campus Director', cdKind: 'national' }),
   mk({ id: 'st1', name: 'Sopheap Staff', username: 'sopheap' }),
@@ -52,7 +52,7 @@ r = await call('rotaSaveDate', ['nita', '1234', 'cn', 'siemreap', fri, { who: { 
 ok('Community Night fills it in: a person from the campus, a typed name; someone on another campus, an unknown id and a repeat are dropped',
   r.ok && JSON.stringify(r.dates[fri].who) === JSON.stringify({ worship: [{ id: 'ev1' }], mc: [{ id: 'st1' }], speaker: [{ name: 'Pastor Dara' }] }) && r.dates[fri].topic === 'Hope', JSON.stringify(r.dates && r.dates[fri]));
 ok('Evangelism can fill it in too', (await call('rotaSaveDate', ['evan', '1234', 'cn', 'siemreap', addD(fri, 7), { who: { welcome: [{ id: 'cn1' }] } }])).ok === true);
-ok('… and the Leadership Development director', (await call('rotaSaveDate', ['lida', '1234', 'cn', 'siemreap', addD(fri, 14), { off: true }])).dates[addD(fri, 14)].off === true);
+ok('… and the Community Service director (Siem Reap: Community Night is in Community Service)', (await call('rotaSaveDate', ['lida', '1234', 'cn', 'siemreap', addD(fri, 14), { off: true }])).dates[addD(fri, 14)].off === true);
 ok('a day far in the future is refused', (await call('rotaSaveDate', ['nita', '1234', 'cn', 'siemreap', '2099-01-01', { off: true }])).err === 'bad_date');
 r = await call('rotaSaveSettings', ['nita', '1234', 'cn', 'siemreap', { day: 4, time: '19:00', roles: [{ id: 'kids', name: 'Kids ministry' }, { name: 'Ushers' }, { name: '' }] }]);
 ok('the day, time and jobs can be changed (a new job gets an id; an empty one is dropped)', r.ok && r.day === 4 && r.time === '19:00' && r.roles.length === 2 && r.roles[1].name === 'Ushers' && r.roles[1].id);
@@ -108,8 +108,8 @@ async function open(user, opts) {
 const main = (page) => page.$eval('#main', (e) => e.innerText);
 {
   const { ctx, page } = await open('nita');
-  ok('Community Night and Evangelism have the rota among their tools', await page.evaluate(() => mmTabsFor_({ dept: 'Leadership Development', min: 'Community Night' }).some((x) => x[0] === 'cnrota') &&
-    mmTabsFor_({ dept: 'Leadership Development', min: 'Evangelism' }).some((x) => x[0] === 'cnrota') && !mmTabsFor_({ dept: 'Community Service', min: 'Cafe' }).some((x) => x[0] === 'cnrota')));
+  ok('Community Night and Evangelism have the rota among their tools', await page.evaluate(() => mmTabsFor_({ dept: 'Community Service', min: 'Community Night' }).some((x) => x[0] === 'cnrota') &&
+    mmTabsFor_({ dept: 'Community Service', min: 'Evangelism' }).some((x) => x[0] === 'cnrota') && !mmTabsFor_({ dept: 'Community Service', min: 'Cafe' }).some((x) => x[0] === 'cnrota')));
   await page.evaluate(() => rotaOpenPage_('cn')); await page.waitForSelector('#rotaPage [data-rotadate]', { timeout: 8000 });
   let txt = await main(page);
   ok('the page: eight Fridays, the first filled — MC Sopheap, Speaker Pastor Dara, kids and welcome still needed', (await page.$$('[data-rotadate]')).length >= 8 && /Sopheap Staff/.test(txt) && /Pastor Dara/.test(txt) && /Needed/.test(txt));
@@ -144,7 +144,7 @@ const main = (page) => page.$eval('#main', (e) => e.innerText);
 {
   const { ctx, page } = await open('lida');
   await page.evaluate(() => { S.view = 'ministry'; S.mmTab = 'ministry'; render(); }); await page.waitForTimeout(800);
-  ok('the Leadership Development director has a Rota (Community Night) tab, and no Fridays', !!(await page.$('[data-lwtab="cnrota"]')) && !(await page.$('[data-lwtab="sdev"]')));
+  ok('the Community Service director has a Rota (Community Night) tab, and no Fridays', !!(await page.$('[data-lwtab="cnrota"]')) && !(await page.$('[data-lwtab="sdev"]')));
   await ctx.close();
 }
 {

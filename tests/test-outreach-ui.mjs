@@ -437,7 +437,7 @@ ok('the way back says where it goes', /Plan all teams/.test(await txt(page, '#or
 await page.click('#orBack'); await page.waitForSelector('#orBoard');
 await page.click('[data-orfrday="' + TUE + '"]'); await page.waitForSelector('#orFrList');
 await page.fill('#orFrFrom', '15:00'); await page.dispatchEvent('#orFrFrom', 'change'); await page.fill('#orFrTo', '17:00'); await page.dispatchEvent('#orFrTo', 'change'); await page.waitForTimeout(200);
-ok('Who’s free? Tuesday 3–5: Sports is not (full), Evangelism is', !!(await page.$('.orFrNo [data-orfr="Youth Education|Sports"]')) && !(await page.$('.orFrNo [data-orfr="Leadership Development|Evangelism"]')) && !!(await page.$('#orFrList [data-orfr="Leadership Development|Evangelism"]')));
+ok('Who’s free? Tuesday 3–5: Sports is not (full), Evangelism is', !!(await page.$('.orFrNo [data-orfr="Youth Education|Sports"]')) && !(await page.$('.orFrNo [data-orfr="Community Service|Evangelism"]')) && !!(await page.$('#orFrList [data-orfr="Community Service|Evangelism"]')));
 await page.click('#orPlIssues .orIssue.clash'); await page.waitForSelector('#orForm', { timeout: 8000 });
 ok('a thing to look at opens that visit', /YDC/.test(await txt(page, '#orForm [aria-pressed="true"]')));
 await ctx.close();
