@@ -36,6 +36,7 @@ function ok(name, cond, extra) {
 const base = { campus: 'siemreap', photo: '', mentorId: '', isAdmin: false, leads: [] };
 const HANA = { ...base, id: 'st_h', name: 'Hana Example', username: 'hana', dept: 'Skills Training', ministry: 'Hospitality', role: 'Host', hospitality: true };
 const ADMIN = { ...base, id: 'st_a', name: 'Adam Example', username: 'adam', dept: 'Campus Leadership', ministry: 'Campus Director', role: '', isAdmin: true, hospitality: true };
+const hospDay = (n) => new Date(NOW.getTime() + 7 * 3600e3 + n * 864e5).toISOString().slice(0, 10);
 const KIM = { ...base, id: 'st_k', name: 'Kim Example', username: 'kim', dept: 'Community Service', ministry: 'Cafe', role: '', hospitality: false };
 const day = (n) => { const d = new Date(NOW); d.setDate(d.getDate() + n); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); };
 const beds = (p, n, out) => Array.from({ length: n }, (_, i) => ({ id: p + i, label: String.fromCharCode(65 + i), out: out === i }));
@@ -69,7 +70,8 @@ async function open(who, opts) {
     requests: H.trips.map(q => ({ ...q, bookingId: (H.bookings.find(k => k.tripId === q.tripId) || {}).id || '' }))
       .concat((opts.gone || []).filter(q => H.bookings.some(k => k.id === q.bookingId)))
       .concat((opts.stays || []).filter(q => !q.declined).map(q => ({ ...q, bookingId: (H.bookings.find(k => k.stayId === q.stayId) || {}).id || '' }))),
-    changes: (opts.changes || []).filter(c => !c.done) });
+    changes: (opts.changes || []).filter(c => !c.done),
+    away: [{ staffId: 'st_k', name: 'Kim Example', from: hospDay(-2), to: hospDay(3), type: 'personal' }, { staffId: 'st_far', name: 'Sok Away', from: hospDay(12), to: hospDay(16), type: 'outside' }] });
   if (opts.schools) { const base = hospOut; hospOut = () => { const o = base(); o.requests = o.requests.concat(opts.schools.map(q => ({ ...q, bookingId: (H.bookings.find(k => k.schoolId === q.schoolId) || {}).id || '', booked: (H.bookings.find(k => k.schoolId === q.schoolId) || {}).count || 0 }))); return o; }; }
   await ctx.route('**/.netlify/functions/api', r => {
     const b = JSON.parse(r.request().postData() || '{}'); sent.push(b);
@@ -533,6 +535,8 @@ console.log('=== staff beds ===');
   ok('… Open goes to SR Hospitality, where the Overview leads with the same changes', !!(await page.$('#hospPage #hospChanges')) && !!(await page.$('#hospChanges [data-hospedit="k1"]')));
   const attn = await page.$eval('#hospAttn', e => e.textContent);
   ok('the Overview says what needs doing: requests waiting, a booking with beds to pick', /request.*waiting for beds/.test(attn) && /No Bed Guest: 2 beds to pick/.test(attn), attn);
+  { const aw = await page.$eval('#hospAway', e => e.textContent);
+    ok('… and the staff away: off base now (with the day they are back) and coming up', /Off base now · 1/.test(aw) && /Kim Example/.test(aw) && /On break/.test(aw) && /Back /.test(aw) && /Coming up · 1/.test(aw) && /Sok Away/.test(aw) && /Serving off campus/.test(aw), aw); }
   ok('… and who comes and goes in the next 7 days', /The next 7 days/.test(await page.$eval('#hospWeek', e => e.textContent)) && /No Bed Guest/.test(await page.$eval('#hospWeek', e => e.textContent)));
   await page.click('#hospChanges [data-hospnewsok="hc2"]'); await page.waitForTimeout(300);
   ok('Got it takes one off — in SR Hospitality and on My Ministry', sent.some(b => b.fn === 'hospChangeDone' && b.args[2] === 'hc2') && !(await page.$('[data-hospchange="hc2"]')) && (await page.evaluate(() => S.hospNews.length)) === 1);

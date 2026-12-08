@@ -5354,3 +5354,187 @@ html.iosApp header { background:linear-gradient(var(--chromeBand), var(--chromeB
 .mbForm { border:2px solid var(--accent); background:var(--surface); border-radius:14px; padding:12px; margin:0 0 10px; }
 .mbForm h4 { margin:0 0 4px; font-size:16px; }
 .mbHint { margin:4px 0 0; font-size:12.5px; }
+/* ==================== Admin → Add people (05-admin-hr.js, Dec 2026) ==================== */
+.addpRows { display:flex; flex-direction:column; gap:8px; margin:6px 0 2px; }
+.addpRow { display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1.2fr) auto; gap:6px; align-items:center; }
+.addpRow input { margin:0; min-width:0; }
+@media (max-width:420px) { .addpRow { grid-template-columns:minmax(0,1fr) auto; } .addpRow input[type=email] { grid-column:1; } .addpRow .iconbtn { grid-row:1 / span 2; grid-column:2; } }
+.addpDoneRow { border-top:1px solid var(--line); padding:10px 0; }
+.addpDoneRow:first-of-type { border-top:0; }
+.addpDoneRow textarea { width:100%; box-sizing:border-box; margin:6px 0; font-size:14px; }
+.addpSkip { margin:4px 0 0; padding-left:18px; color:var(--muted); font-size:14px; }
+
+/* ---------- The sign-up's four parts, Getting set up, the tour (Dec 2026; 22-setup.js, 42-tour.js) ---------- */
+.suParts { display:flex; gap:6px; flex-wrap:wrap; margin:2px 0 8px; }
+.suPart { font-size:12px; padding:4px 9px; border-radius:999px; background:var(--accentSoft); color:var(--muted); white-space:nowrap; }
+.suPart b { font-weight:600; }
+.suPart.on { background:var(--accent); color:var(--accentInk); }
+.suPart.done { color:var(--goodInk); background:var(--goodSoft); }
+.suCard { animation:suIn .28s ease both; }
+.suCard.suBackIn { animation-name:suBackIn; }
+@keyframes suIn { from { opacity:0; transform:translateX(26px); } to { opacity:1; transform:none; } }
+@keyframes suBackIn { from { opacity:0; transform:translateX(-26px); } to { opacity:1; transform:none; } }
+@media (prefers-reduced-motion: reduce) { .suCard { animation:none; } }
+.suCard input[type=text], .suCard input[type=date] { font-size:18px; padding:13px 14px; }
+.suPlan { display:flex; flex-direction:column; gap:6px; margin:12px 0 16px; padding:12px 14px; border-radius:14px; background:var(--accentSoft); }
+.awaitCode { margin-top:12px; }
+.awaitCodeRow { display:flex; gap:8px; }
+.awaitCodeRow input { flex:1; min-width:0; margin:0; }
+.awaitCodeRow .btn { width:auto; margin:0; flex:0 0 auto; }
+.obList { display:flex; flex-direction:column; gap:8px; margin:12px 0; }
+.obRow { display:flex; align-items:center; gap:12px; width:100%; text-align:left; padding:12px 14px; border-radius:14px; border:1.5px solid var(--line); background:var(--surface); color:var(--ink); font:inherit; cursor:pointer; }
+.obRow.info { cursor:default; }
+.obRow.done { border-color:var(--good); }
+.obIc { font-size:22px; flex:0 0 auto; }
+.obTxt { flex:1; min-width:0; }
+.obTxt b { display:block; }
+.obTxt span { display:block; font-size:13px; color:var(--muted); margin-top:2px; }
+.obGo { color:var(--muted); font-size:20px; }
+.obTourCard { padding:12px 14px; border-radius:14px; background:var(--accentSoft); margin:4px 0 12px; }
+.obTourCard b { display:block; }
+.obTourCard span { display:block; font-size:13px; color:var(--muted); margin-top:2px; }
+#tourRoot { position:fixed; inset:0; z-index:9000; pointer-events:none; }
+.tourCover { position:fixed; background:rgba(0,0,0,.55); pointer-events:auto; }
+.tourCover.clear { background:transparent; }
+.tourRing { position:fixed; border-radius:14px; box-shadow:0 0 0 3px var(--accent); pointer-events:none; transition:all .2s ease; }
+.tourRing.tap { animation:tourPulse 1.3s ease infinite; }
+@keyframes tourPulse { 0%,100% { box-shadow:0 0 0 3px var(--accent); } 50% { box-shadow:0 0 0 8px var(--accent); } }
+@media (prefers-reduced-motion: reduce) { .tourRing, .tourRing.tap { animation:none; transition:none; } }
+.tourBubble { position:fixed; left:12px; right:12px; max-width:420px; margin:0 auto; background:var(--surface); color:var(--ink); border-radius:16px; padding:14px 16px 12px; box-shadow:0 10px 30px rgba(0,0,0,.3); pointer-events:auto; }
+.tourStep { font-size:12px; color:var(--muted); }
+.tourTitle { display:block; font-size:17px; margin:2px 0 4px; }
+.tourBubble p { margin:0 0 10px; font-size:14px; line-height:1.45; }
+.tourBtns { display:flex; align-items:center; gap:8px; }
+.tourBtns .btn { width:auto; margin:0; }
+.tourTapHint { font-weight:700; color:var(--accent); }
+
+/* ---------- a short-term team's own view (43-teamapp.js) ---------- */
+.teamHero .teamHeroName { font-size:15px; font-weight:700; opacity:.9; }
+.teamHero .teamHeroDates, .teamHero .teamHeroHere { font-size:13px; margin-top:4px; }
+.teamGo { display:block; width:100%; text-align:left; font:inherit; color:var(--ink); cursor:pointer; }
+.teamGo b { display:block; margin-bottom:2px; }
+.teamGo span { display:block; font-size:13px; color:var(--muted); }
+.tnHead { display:flex; flex-wrap:wrap; align-items:baseline; gap:6px; width:100%; background:none; border:0; padding:0; font:inherit; color:var(--ink); text-align:left; cursor:pointer; }
+.tnHead:disabled { cursor:default; opacity:.7; }
+.tnSt { margin-left:auto; font-size:13px; color:var(--muted); }
+.tnWeek.in .tnSt { color:var(--goodInk); }
+.toVisit { display:flex; gap:12px; padding:8px 0; border-top:1px solid var(--line); }
+.toVisit:first-of-type { border-top:0; }
+.toTime { flex:0 0 92px; font-size:13px; color:var(--muted); }
+.toDay.past { opacity:.6; }
+.toDay.today { border-color:var(--accent); }
+.tAppLink { margin-top:8px; }
+.tAppUrl { width:100%; font-size:13px; margin:4px 0 6px; }
+.tWeeksStaff { margin-top:8px; }
+.tWeeksStaff summary { cursor:pointer; font-size:14px; }
+.tWeeksTbl { border-collapse:collapse; font-size:13px; }
+.tWeeksTbl th, .tWeeksTbl td { padding:4px 8px; border-bottom:1px solid var(--line); text-align:left; white-space:nowrap; }
+.teamGuide { overflow-x:auto; }
+.tWeeksStaff .tableWrap { overflow-x:auto; }
+
+/* ---------- the outreach week, like Google Calendar (36-outreach.js) ---------- */
+.orLook { margin:10px 0 6px; max-width:260px; }
+.orWeekNav { display:flex; align-items:center; gap:8px; margin:6px 0; }
+.orWeekNav .calTitle { flex:1; text-align:center; }
+.orWeek { border:1px solid var(--line); border-radius:12px; overflow:hidden; background:var(--surface); }
+.orWkHead { display:grid; grid-template-columns:40px repeat(7, minmax(0,1fr)); border-bottom:1px solid var(--line); font-size:11px; color:var(--muted); text-align:center; }
+.orWkHead span { padding:4px 0; }
+.orWkHead b { display:block; font-size:15px; color:var(--ink); }
+.orWkHead .out b { color:var(--faint); }
+.orWkHead .today b { color:var(--accent); }
+.orWkBody { display:grid; grid-template-columns:40px repeat(7, minmax(0,1fr)); }
+.orWkHours span { display:block; font-size:10px; color:var(--muted); text-align:right; padding-right:4px; box-sizing:border-box; border-top:1px solid var(--line); }
+.orWkCol { position:relative; border-left:1px solid var(--line); background-image:repeating-linear-gradient(to bottom, var(--line) 0, var(--line) 1px, transparent 1px, transparent 48px); cursor:pointer; }
+.orWkCol.out { background-color:var(--bg); cursor:default; opacity:.6; }
+.orWkCol.today { background-color:var(--accentSoft); }
+.orBlock { position:absolute; box-sizing:border-box; border:0; border-left:3px solid var(--accent); border-radius:6px; background:var(--accentSoft); color:var(--ink); text-align:left; padding:2px 4px; font:inherit; font-size:11px; line-height:1.2; overflow:hidden; cursor:pointer; touch-action:pan-y; z-index:1; }
+.orBlock b { display:block; font-size:11px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+.orBlock span { display:block; color:var(--muted); font-size:10px; }
+.orBlock.rep { border-left-style:dashed; }
+.orBlock.dragging { z-index:5; box-shadow:0 6px 18px rgba(0,0,0,.25); opacity:.92; }
+/* Outreach: the ministries list (Base / Outside) and 🗓️ Plan all teams (Dec 2026) */
+/* 🔁 the week at the base on every team's schedule (Dec 2026) */
+.orBase { position:absolute; left:0; right:0; box-sizing:border-box; background:var(--surface2); border-top:1px dashed var(--border); color:var(--muted); font-size:10px; line-height:1.2; padding:1px 3px; overflow:hidden; pointer-events:none; z-index:0; }
+.orBase span { display:block; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+.orRhyLine { display:flex; flex-wrap:wrap; gap:4px 10px; font-size:12px; color:var(--muted); margin:2px 0 6px; }
+.orRhy summary { cursor:pointer; }
+.orRhyRow { display:flex; gap:10px; padding:5px 0; border-top:1px solid var(--line); font-size:13px; }
+.orRhyT { flex:none; width:110px; color:var(--muted); }
+.orRhyEd { border-top:1px solid var(--line); padding:6px 0; }
+.orRhyEd .orRow input[data-orrhyf$="|name"] { flex:2; }
+.toVisit.base { opacity:.75; }
+.toVisit.base b { font-weight:600; }
+.orViewSeg { margin:0 0 10px; }
+.orAddMin { display:flex; gap:6px; margin:6px 0 4px; }
+.orAddMin input { flex:1; min-width:0; }
+.orAddMin .btn { margin:0; flex:none; }
+.orOffRow { display:flex; justify-content:space-between; align-items:center; gap:8px; padding:6px 0; border-top:1px solid var(--line); }
+.orGroupPick { margin:4px 0 6px; }
+.orAlso { color:var(--ink); }
+.orWarn { flex:none; font-size:12px; font-weight:700; border-radius:999px; padding:3px 8px; background:var(--amber); color:var(--amberInk); margin-right:4px; }
+.orPlTeams { display:flex; flex-wrap:wrap; gap:6px; margin:0 0 10px; }
+.orTeamChip { display:flex; align-items:center; gap:7px; border:1px solid var(--border); border-left:5px solid var(--calc); border-radius:var(--rSm); background:var(--surface); color:var(--ink); padding:5px 9px; font:inherit; text-align:left; cursor:pointer; min-width:0; max-width:100%; }
+.orTeamChip i { display:none; }
+.orTeamChip b { display:block; font-size:13px; }
+.orTeamChip small { display:block; font-size:11px; color:var(--muted); }
+.orPlIssues { border-radius:var(--rSm); padding:8px 10px; margin:0 0 10px; font-size:13px; }
+.orPlIssues.ok { background:var(--goodSoft); color:var(--goodInk); }
+.orPlIssues.bad { background:var(--surface2); border:1px solid var(--amber); color:var(--ink); }
+.orIssue { display:flex; gap:6px; width:100%; text-align:left; border:0; border-top:1px solid var(--line); background:none; color:var(--ink); font:inherit; font-size:13px; padding:6px 0; cursor:pointer; }
+.orIssue:first-of-type { margin-top:6px; }
+.orBoardWrap { overflow-x:auto; -webkit-overflow-scrolling:touch; border:1px solid var(--border); border-radius:var(--rSm); margin:0 0 6px; touch-action:pan-x pan-y; }
+.orBoard { border-collapse:collapse; width:100%; min-width:640px; font-size:12px; table-layout:fixed; }
+.orBoard th, .orBoard td { border-bottom:1px solid var(--line); border-left:1px solid var(--line); vertical-align:top; padding:0; }
+.orBoard thead th { background:var(--surface2); color:var(--muted); font-weight:600; padding:4px 2px; text-align:center; font-size:11px; }
+.orBoard thead th b { display:block; font-size:14px; color:var(--ink); }
+.orBoard thead th small { display:block; font-size:10px; color:var(--muted); font-weight:400; }
+.orBoard thead th.today b { color:var(--accent); }
+.orBoard .orBoardMin { position:sticky; left:0; z-index:1; background:var(--surface); width:108px; text-align:left; padding:6px; font-size:12px; font-weight:600; color:var(--ink); border-left:0; }
+.orBoard thead .orBoardMin { background:var(--surface2); }
+.orBoardGroup th { position:sticky; left:0; background:var(--surface2); color:var(--muted); text-align:left; padding:5px 6px; font-size:11px; text-transform:uppercase; letter-spacing:.04em; }
+.orCell button { display:flex; flex-direction:column; gap:2px; width:100%; min-height:44px; border:0; background:none; padding:3px; font:inherit; color:var(--ink); cursor:pointer; text-align:left; }
+.orCell.can { background:var(--goodSoft); }
+.orCell.closed, .orCell.notday { background:repeating-linear-gradient(135deg, var(--bg) 0 5px, var(--line) 5px 6px); }
+.orCell.clash { background:var(--surface2); box-shadow:inset 0 0 0 2px var(--amber); }
+.orCell.over, .orCell.bad { background:var(--surface2); box-shadow:inset 0 0 0 2px var(--bad); }
+.orCell.on { outline:2px solid var(--accent); outline-offset:-2px; }
+.orBk { display:block; border-left:3px solid var(--calc); background:var(--surface); border-radius:4px; padding:1px 4px; font-size:11px; line-height:1.25; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+.orBk small { display:block; color:var(--muted); font-size:10px; }
+.orCellMark { font-size:12px; color:var(--muted); }
+.orCellMark.free { color:var(--goodInk); font-weight:700; }
+.orPlKey { margin:0 0 10px; }
+.orPlKey .k { display:inline-block; min-width:12px; height:12px; border-radius:3px; vertical-align:middle; font-size:10px; line-height:12px; text-align:center; }
+.orPlKey .k.can { background:var(--goodSoft); color:var(--goodInk); }
+.orPlKey .k.clash { box-shadow:inset 0 0 0 2px var(--amber); }
+.orPlKey .k.over { box-shadow:inset 0 0 0 2px var(--bad); }
+.orPlKey .k.closed { background:repeating-linear-gradient(135deg, var(--bg) 0 3px, var(--border) 3px 4px); box-shadow:inset 0 0 0 1px var(--line); }
+.orCellSheet { margin:0 0 12px; }
+.orCellTop { display:flex; justify-content:space-between; gap:8px; align-items:center; }
+.orCellBook { margin-top:8px; display:flex; flex-wrap:wrap; gap:6px; align-items:center; }
+.orTeamPick .calDot { background:var(--calc); }
+.orBad.clash { background:var(--surface2); border:1px solid var(--amber); }
+.orFreeBox { border-top:1px solid var(--line); padding-top:8px; margin-top:6px; }
+.orFrDays { margin:0 0 6px; }
+.orFrHead { font-weight:700; font-size:13px; margin:10px 0 4px; }
+.orFrRow { padding:5px 0; border-top:1px solid var(--line); font-size:13px; }
+.orFrNo summary { cursor:pointer; font-weight:700; font-size:13px; margin:10px 0 4px; color:var(--muted); }
+/* a team's view: our socials with a QR code each, and one made big to hold up (43-teamapp.js, socials.js) */
+.tSocGrid { display:grid; grid-template-columns:repeat(2, minmax(0,1fr)); gap:10px; margin-bottom:12px; }
+.tSoc { display:flex; flex-direction:column; gap:4px; margin:0; min-width:0; }
+.tSoc b { font-size:14px; overflow-wrap:anywhere; }
+.tSocQr { display:block; width:100%; aspect-ratio:1; padding:0; border:0; background:white; border-radius:10px; cursor:pointer; }
+.tSocQr .hint { display:block; padding-top:40%; }
+.gpQr { display:block; width:100%; height:auto; border-radius:8px; }
+.tSocBtns { display:flex; gap:6px; flex-wrap:wrap; margin-top:4px; }
+.tSocBtns .btn { flex:1 1 auto; text-align:center; }
+.tQrScrim { position:fixed; inset:0; background:rgba(0,0,0,.55); z-index:900; }
+.tQrSheet { position:fixed; left:50%; top:50%; transform:translate(-50%,-50%); width:min(92vw, 420px); max-height:92vh; overflow:auto; z-index:901;
+  background:var(--surface); color:var(--ink); border-radius:18px; padding:18px; text-align:center; box-shadow:0 12px 40px rgba(0,0,0,.3); }
+.tQrTitle { display:block; font-size:17px; margin-bottom:10px; }
+.tQrBig { background:white; border-radius:12px; padding:6px; max-width:340px; margin:0 auto; }
+.tQrUrl { font-size:13px; color:var(--muted); overflow-wrap:anywhere; margin:4px 0 12px; }
+.tQrSheet .btn { width:100%; }
+/* who is off base: Admin → Leave and SR Hospitality's Overview (Dec 2026) */
+.leaveBack { margin:2px 12px 8px; }
+.hospAwayRow { padding:5px 0; border-top:1px solid var(--line); }
+.hospAwayRow:first-of-type { border-top:0; }

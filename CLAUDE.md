@@ -1014,6 +1014,80 @@ topics."
   in; when that person is named, making them Evangelism's leader is enough.
 - tests/test-rota.mjs (server and page). Khmer: docs/khmer-needed.md §181. sw.js SHELL v47.
 
+## A short-term team in the GP app (teams/43-teamapp.js, Dec 2026, Andrew)
+"Move the teams into the impact app … the outreach leader … share that same account in a link … team members click their name
+and sign in using google … a limited view customized for teams only … they will not see our base things … only the metrics
+that they input … the weekly morning chores and kitchen schedule … their outreach schedule … also the resources … the outreach
+teams staff team are also able to see the metrics each team inputs." The portal stays the team's application, and SR
+Hospitality's booking follows it as before.
+- **The link** (`teamAppLink(user, pin, candId, make)`, `teams.html?team=<48 hex>`): made by the team's leader on their portal
+  dashboard (`teamAppCardHtml_`, `#tappCard`, candId ''), by portal / HR staff on the team's record (People tab), by Outreach
+  Teams' people on the Teams Database card (`teamAppLinkHtml_`, `[data-tappopen]` / `[data-tappmake]`, `.tAppUrl`) and admins
+  (`teamAppGate_`: `hrCandOk_`, or `canLogFor_` Outreach Teams on the team's campus). Only its hash is kept
+  (`cand.portal.appLink`); a new one turns the old off. Without `make` it answers who has joined.
+- **Joining** (`teamJoinTake_` takes the token out of the address before boot, kept in sessionStorage `gp-team-join`;
+  `teamJoinHtml_`, `#teamJoin`, `[data-tjkey]`, `#tjGoogle` → `gglGo_('team')`): `teamAppInfo(token)` (public — the team's name
+  and its people's names, `teamPhotoPeople_`, what its signing link already shows) and `teamAppJoin(token, key, googleToken)`. A
+  new person is an applicant account with `teamMember {candId, key}` (`cand.portal.appJoined[key]`, one person a name — `taken`);
+  a staff Google account is refused (`staff`), the team's own leader comes in as themself, another applicant or another team's
+  member gets `other_account` / `other_team`.
+- **The wall**: `candidateFor_` gives a `teamMember` account no application, so none of the portal's handlers open the team's
+  record, passports or documents; `portalBoot` answers `team_app` and the portal sends them to `teams.html?teamapp=1` (saving
+  `gp-team`); `staffLoginGoogle` answers `{err:'team', user, token}`, which the sign-in screen takes into the team view.
+- **The team view** (`S.teamApp`, `teamAppRender_` before every staff branch of `render()`, an early return in `bind()` so no
+  staff loader runs): one door, `teamCall(user, pin, fn, args)` with `TEAM_APP_FNS` (getMyBoot, getDuty, teamSaveWeek), mirrored
+  by `TEAM_FNS_C` in `run()` — anything else is answered "no" on the page. Tabs **Our team · Numbers · Outreach · Chores &
+  meals · Resources** (`week` `#teamHero` / `tnums` / `tout` / `sched` — the staff app's own schedules page, read only, while
+  `applicantSchedules_` says they are here / `tres` — the portal's resources list, the Outreach Leader's Guide loaded on demand).
+  Numbers are the portal's weeks (`tripWeeksOf_`, `saveTeamWeek_` with the member as `by`, `byName` for "Last saved by"), once
+  staff have ticked Arrived and the week has started. Log out (`#teamOut`) drops `gp-team`.
+- **Outreach Teams' people see each team's numbers**: the Teams Database card shows them week by week (`teamWeeksStaffHtml_`,
+  `details.tWeeksStaff`).
+- **Learn Khmer and our socials** (Dec 2026, Uriah: "adding in the learning Khmer language, resources and QR codes to our socials,
+  telegram"): Our team and Resources have **🇰🇭 Learn Khmer** (`[data-tkhmer]` → `khOpen_()`, `S.view='khmer'` in `TEAM_VIEWS`,
+  Resources marked; ← Back returns where it came from, `S.khFrom`) — progress on the phone, the level test kept there too
+  (`S.teamApp` in 15-khmer.js: never `saveLangLevel`, no "shared with leadership" line). Resources leads with **📲 Stay
+  connected** (`teamSocHtml_`, `#tSoc`, `[data-tsoc]`): each `social` resource with a QR code, Open and Copy; a tap on a code
+  makes it big to hold up (`teamQrSheetHtml_`, `#tQrSheet`, `#tQrClose`). Our team has a card to it (`#teamSocGo`) once any is set.
+- **`social` resources** (api.js `RESOURCE_KINDS`): a portal admin pastes the page's address in Portal ☰ → Resources (kind "Social
+  media or Telegram"); `cleanResources_` keeps only a real https address (http becomes https, anything else empties it).
+  Shipped empty — `r_facebook`, `r_instagram`, `r_youtube`, `r_tiktok`, `r_telegram` — and hidden everywhere until filled. The
+  portal's own Resources shows them too (`#resSoc`, `.resSoc[data-ressoc]`). **`public/socials.js`** (both pages): `gpSocKind(url)`
+  (the platform from the address), `gpQrLoad(cb)` / `gpQrSvg(text, label)` — **`public/vendor/qrcode.js`** (qrcode-generator
+  1.4.4, MIT, loaded the first time a code is wanted; drawn on the phone, nothing sent anywhere).
+- **A team's portal is its application and the way into its GP app** (Dec 2026, Andrew: "take it out of the portal view of the
+  teams. I think it will only show application, and then GP app … clean these up and make it easy to use"): no tabs and nothing
+  in ☰ but Sign out (`studentPortal_()` is true for a team too; `teamPortal_()`); the hero has **📱 Open our team's GP app**
+  (`#goTeamApp` → `gp-team`, `teams.html?teamapp=1`; before the application is sent, `#gpAppLater`), and "Enter your team's numbers"
+  goes there (`[data-goteamapp]`). Their numbers, outreach schedule (with **Add to my calendar**, `#toIcs` / `teamIcs_` in the
+  team's Outreach tab), chores and meals, resources and Learn Khmer are the app's; the portal no longer draws its Metrics,
+  Schedule, Our team, Strengths or Resources tabs or the outreach card for a team. Volunteers and staff applicants keep their tabs.
+- **🔗 Links to send your team** (`teamLinksHtml_`, `#teamLinks`): one card with the team's **app link** (`#tappCard`) and the
+  **legal-documents link** (`#signLinkCard`, `#slShow` / `#slMake` / `#slUrl` / `#slCopy` / `#slShare` / `#slTg`, `#slTally` "n of m
+  have signed everything") — right under the hero on the leader's dashboard (once sent in), first thing on the Overview of the
+  team's record for staff (it left the People tab). The leader makes the signing link themself now: `portalMySignLink(user, pin,
+  make)` (the team's own account, once submitted; `not_team`, `not_submitted`; a team member's account has no application).
+- tests/test-team-app.mjs (server and pages), test-portal-page.mjs, test-outreach-ui.mjs. Khmer §193, §197, §198. sw.js SHELL v51.
+
+## A school as a group, with one link into the app (Dec 2026, Andrew)
+"What we do for teams portal and the impact app, I want to do the same for the DTS and other training schools … for each school
+like DTS 2027 … make it easy to make link for app for the individuals of students … view the current applicants for the DTS Jan
+2027, like put them in one 'team' so that you can make links for the school."
+- **The groups** (`appGroups_(campus)`, `schoolGroups(user, pin, campus)`): each DTS school of the campus (GPDTS → Database's
+  schools; a student is in the one `dtsSchoolOf_` says, key `dts:<schoolId>`, label "DTS · Jan 2027"), and DBS, BCS, SMS as one
+  group each (`SCHOOL_LINK_KINDS`). Members: the current applicants — applied or further (or sent in), not closed, not graduated —
+  each with their stage, `ok` (accepted or further) and `joined` (has an account). Each caller sees only who `hrCandOk_` lets them.
+- **The portal** (a school's tab: `schoolGroupsHtml_` / `bindSchoolGroups_`, `#sgCard`, `#sgLoad`, `[data-sgopen]`,
+  `[data-sgmake]`, `.sgUrl`): "🎓 Schools as groups" — each group's counts ("n applicants · a accepted · j in the app"), its names
+  and **Make the school's app link** (`schoolAppLink(user, pin, campus, key, make)`, `teams.html?school=<48 hex>`; blob
+  `schoolLinks` {'campus|key': {hash, at, by}}, only the hash; a new one turns the old off).
+- **Joining** (the team link's page, `S.tjoin.kind 'school'`; `schoolAppInfo` / `schoolAppJoin(token, candId, googleToken)`): the
+  link lists only the ACCEPTED students (the student app opens once accepted — `studentAuth_`; `not_yet` otherwise); a student
+  taps their name and signs in with Google. One with a portal account must use its Google / email (`not_you`); one with none gets
+  an applicant account joined to the application (as `portalJoin` does); a staff Google account is refused. Then `gp-student` and
+  the student app (`gpStudentBoot_`).
+- tests/test-team-app.mjs §4b and its pages. Khmer §194.
+
 ## Outreach Teams: schedules for the teams, and the ministries directory (teams/36-outreach.js, Dec 2026, Andrew)
 "For the teams … a tools/resources tab … ministries with contacts and ministry leaders with location and a description … we create
 outreach schedules for teams on google calendar … it will also show which ministries are available for the teams, kinda like our
@@ -1036,6 +1110,14 @@ schedules move into the app (nothing is written to Google).
   open (no regular times set — allowed), nottime (offers its own times, `[data-orfslot]`), full, closed, notday — the last three
   disabled, as SR Hospitality's bed picker greys full rooms. Booked = every team's visits overlapping, drafts included
   (`orBooked_`). **Publish** (`#orPublish` / "Publish the changes" / `#orUnpublish`) → the team's portal.
+- **The week, like Google Calendar** (Dec 2026, Andrew: "make making the schedule like google calendar"): a team opens on
+  **📅 Week | ☰ List** (`[data-orlook]`, `S.or.look`, Week first). Week (`orWeekHtml_` / `orBindWeek_`, `#orWeek`): Monday to
+  Sunday (‹ › `#orWkPrev` / `#orWkNext`, `S.or.wk`, kept to the team's stay), the hours down the side (7:00–21:00, wider when a
+  visit is earlier or later, `OR_HOUR_PX` 48), the days outside the stay greyed (`.orWkCol.out`), each visit a block at its time
+  (`.orBlock`, side by side when two meet; a repeating one dashed, 🔁). A tap on an empty time (`[data-orcolcan]`) opens a new
+  visit that day at that half hour; a tap on a block opens its form (`[data-orvisit]`, as the list); holding a visit that doesn't
+  repeat (`[data-ordrag]`: 120 ms with a mouse, 380 ms by touch, then the page can't scroll under it) and dragging it moves it
+  to that day and time in 15-minute steps, saved at once. The List is the agenda as before (`#orAgenda`).
 - **The directory**: each ministry (not Campus Leadership's rows, not Outreach Teams) by department — leaders (`ministryLeaders_`),
   📍 place, 📞 contacts (tel: links), 🕒 when it can host teams (weekly slots: days, from, to, cap — 0 = no limit), closed days, a note,
   and what it does (jobfocus.js). Search (`#orDirFind`, no redraw). Edit (`[data-ordiredit]` → `#orDirForm`).
@@ -1053,7 +1135,45 @@ schedules move into the app (nothing is written to Google).
 - **The Calendar**: the boot's `outreach` (`orGlance_`: published visits, last week to 120 days ahead — Outreach Teams and admins every
   one; anyone else those booked with a ministry they are in, lead or direct) → `S.outreach` → `orCalEvents_` ("Team visits", lavender)
   in `calAllEvents_`. `outreach:poipet` / `outreach:siemreap` are in BOOT_KEYS.
-- tests/test-outreach.mjs (server), tests/test-outreach-ui.mjs (`OR_SHOTS=<folder>` saves pictures). Khmer §175. sw.js SHELL v42.
+- **Its own list of ministries** (Dec 2026, Andrew, after the leadership meeting: "Don't use the ministries from our base … our base
+  ministries will be evangelism, sports, media, YDC, cafe, hospitality, kitchen … the outside ministries like LTN … the Ponlork Hope
+  School … also can add in custom ministries"): `list` on `outreach:<campus>` = [{key, name, group 'base' | 'outside', off}]; until
+  first saved, `OR_LIST_DEFAULT` (Evangelism, Sports, Media, YDC, Cafe, Hospitality, Kitchen; Siem Reap adds LTN, Ponlork Hope School,
+  Sry Noi). A base ministry keeps its taxonomy key (`Youth Education|GP Media` reads "Media", `Skills Training|Culinary` "Kitchen"), so
+  its people still see the visits on their Calendar and its directory card is where it was; one added by hand is `c|om…` (no
+  leaders, no Calendar but Outreach Teams'). `outreachSaveList(user, pin, campus, list)` (`cleanOrList_`: a name each, ≤120; an
+  entry the page leaves out is kept switched off, so a booked visit never loses its name; `empty_list`). `orExpand_` names a visit by
+  the list (`ministry` = the name, `key` = the key, `dept` '' for one of our own) — the team's portal, its GP app and the Calendar
+  read that; a rename follows onto published schedules (`orSyncAll_`). The page: `orMinList_()` reads `S.or.data.list`; the directory
+  (`#orDir`) is Base ministries, then Outside (`[data-ordirdept="base|outside"]`), each with ＋ Add (`#orAddName_<group>`,
+  `[data-oraddmin]`); the card's Edit has the name (`#ordName`), Base / Outside (`[data-ordgroup]`) and **Take it off the list**
+  (`#ordOff`); "Taken off the list" (`#orDirOff`, `[data-oron]` Put it back). Nothing of the taxonomy is offered any more.
+- **🗓️ Plan all teams** (Andrew: "more like Google Calendar … which teams are overlapping with what ministries … if we're overbooking
+  ministries … which ministries we're able to book … more than 2 or 3 teams here at a time"): Outreach schedules has **👥 Each team |
+  🗓️ Plan all teams** (`[data-orview]`, `S.or.view`). The planner (`orPlanHtml_` / `bindOrPlan_`, `#orPlan`): a week (‹ › `#orPlPrev` /
+  `#orPlNext`, `#orPlToday`, `S.or.pwk`), the teams here (`#orPlTeams`, each in its own colour, `orTeamColor_` — a hash of its id over
+  the `cal-*` palette), **things to look at** (`#orPlIssues`, `.orIssue.over|bad|clash` `[data-orplgo="trip|item|date"]` → that visit's
+  form), and the board (`#orBoard`, ministries down by group, days across, scrolling sideways in `.orBoardWrap`): each cell
+  (`[data-orcell="key|date"]`) the teams booked, marked `over` (more people than the slot's places), `bad` (a day or time it doesn't
+  host), `clash` (two teams at once), `can` (hosts that day, nothing booked), `closed` / `notday` (hatched). A tap opens the cell
+  (`#orCellSheet`: who, when it hosts, **Book a team here** `[data-orplbook]` → that team's new visit at that ministry, day and the
+  slot's time). **Who's free?** (`#orFree`, `[data-orfrday]`, `#orFrFrom` / `#orFrTo`, `#orFrList`): free and nobody booked, has room
+  with another team there, not then. All from `orDayOcc_(date)` (every team's visits, drafts included, kept on the board's data) and
+  `orCellIssues_`; a team's row in the list shows ⚠️ n (`.orWarn`, `orTripIssueCount_`), and the visit picker says who else is there
+  (`[data-oralso]`). Nothing new is stored.
+- **🔁 Every week at the base** (Dec 2026, Andrew: "there are things that are never changing … when you make the schedule, just have
+  these already input"): `rhythm` on `outreach:<campus>` = [{id, name, icon, days, from, to}]; until first saved `OR_RHYTHM_DEFAULT`
+  (Siem Reap; Poipet none) — breakfast 7:30–8 and morning chores 8–8:30 Mon–Fri, base worship Mon 8:30–9:30, base intercession Wed
+  8:30–9:30, lunch 12:30–1:30 Mon–Fri, Community Night Thu 6:15–7:30, dinner 6:30–7:30 Sun–Wed and Fri, 7:30–8:30 Thu, Monday night
+  worship 7:30–8:30. Not the staff meeting (Tuesday); Thu and Fri mornings are free. `outreachSaveRhythm(user, pin, campus, list)`
+  (Outreach Teams and admins; `cleanOrRhythm_`, ≤30). On a team's week each is a grey block behind the visits (`.orBase`
+  `[data-orbase]`, no taps), in the List a quiet line a day (`[data-orrhyday]`); the visit form says what a visit runs into
+  (`#orRhyWarn`); the list of teams has the card, folded, with **Change these** (`#orRhythm`, `#orRhyEdit` → `#orRhyForm`,
+  `[data-orrhyf="i|name|from|to"]`, `[data-orrhyd]`, `#orRhyAdd`, `#orRhySave`). Once a team's schedule is published, its portal / GP app
+  copy carries each day of its stay's rhythm beside its visits (`orRhythmDays_` in `orSyncAll_`, `base: true`, `icon`; the team app
+  greys them, `.toVisit.base`; Add to my calendar includes them). Never on anyone's Calendar (`orGlance_` doesn't add them). A
+  change follows onto every published schedule; `outreachBoard` (for an editor) syncs too, so a schedule published before this gets it.
+- tests/test-outreach.mjs (server), tests/test-outreach-ui.mjs (`OR_SHOTS=<folder>` saves pictures). Khmer §175, §199, §200. sw.js SHELL v42.
 
 ## SR Hospitality — rooms, beds and bookings
 The Hospitality team's booking book (`S.view='hosp'`, `hospHtml` / `bindHosp` in
@@ -1163,6 +1283,11 @@ quietest bucket named), Requests, Calendar, Bookings, Rooms.
   says which beds came free. The same moment `staffLeftCleanup_` clears their mentees' mentor and takes them off open GP
   Tasks and shared lists.
 - tests/test-hospitality.mjs (server), tests/test-hospitality-page.mjs. Khmer: docs/khmer-needed.md §129.
+- **Staff away** (Dec 2026, Andrew: "showing that for the hospitality team and the upcoming ones"): `getHospitality` carries `away`
+  (`hospAway_`: approved or noted leave of the campus's active staff, today to `HOSP_AWAY_DAYS` 60 ahead — staffId, name, from, to,
+  type; never the reason or the cover). The Overview ends with **🧳 Staff away** (`hospAwayHtml_`, `#hospAway`, `[data-hospaway]`): off
+  base now with the day they are back, then coming up, each with the bed they hold if any (`hospBedOf_`, a booking with their
+  `staffId`) — beds that may be free. Khmer §201.
 - **A school is a group, like a team** (Nov 2026, Andrew: "treating the schools as a team … the hospitality team also knows …
   there is a DTS group that they need to book"): `schoolGroups_(campus)` — each DTS school with dates (`dtsDb`) and its
   students accepted or here (m / f from the application, each with the day they arrive — `dts.arrive`, set on the student's
@@ -1598,6 +1723,30 @@ then Numbers · Tasks · OKRs. One `getIntercession` load per open (`S.icp`).
     `updateProfile` with `setupDone` (which deletes `setupTodo`); while waiting, the waiting page; else "You're all set!" with Add a photo / Sign my
     papers / Go to My Home (`[data-sudone]` → `afterLogin()`, a fresh boot on their campus). The tasks app says to
     finish in the main app (`setupTaHtml_`). tests/test-signup-setup-ui.mjs. Khmer: docs/khmer-needed.md §123.
+- **The sign-up in four parts, the access code, Getting set up and the tour** (Dec 2026, Andrew: "more interactive like
+  filling out a jotform form … next button and at the end, either wait until approved by admin, or enter a code … then … signing
+  staff contract, and other legal docs, and give a small tutorial … skip tutorial … interactive"):
+  - **The steps** (22-setup.js): `SU_STEPS` hello · name · birthday · country · campus · ministry · kind · mentor · papers, in
+    `SU_PARTS` About you · Where you serve · Your mentor · Papers (`#suParts`, `[data-supart]` on / done, "Question n of 8"); each
+    screen slides in (`#suCard.suIn` / `.suBackIn`), Enter is Next on a typed answer; the birthday can be skipped. Finish sends
+    `name` and `birthday` with the rest. `birthday` (YYYY-MM-DD, `cleanBirthday_`) is on the person's own card and the admin's
+    only, never the roster.
+  - **The access code**: set in the app by an admin — Admin → Add people → "Access code for new sign-ups" (`#jcCard`,
+    `adminJoinCode(user, pin, {} | {code} | {off:true})`) — never in the repository. Blob `joinCode` = {on, hash, salt, at, by,
+    byName, uses}: only a salted hash, any case and outer spaces ignored (`joinNorm_`). While it is on, the waiting boot carries
+    `joinCode: true` and the waiting page has "Have an access code?" (`#awaitCode`, `#awaitCodeIn`, `#awaitCodeGo`) →
+    `staffJoinCode(user, pin, code)`: a waiting account (`verifyAwaiting_`) with the right code is let in as an admin's yes would
+    (`joinedBy {code}`); wrong guesses count on the caller's own counter (`codeOk_`).
+  - **Getting set up** (42-tour.js, `onboardWanted_` / `onboardHtml_`, `#onboard`): every new account has `onboardTodo` (staffRegister,
+    adminAddStaff) until `onboardDone`; once set up and let in, the app opens here — a photo, the papers to sign (`S.required`), the
+    staff contract with HR, then **Show me around** (`#obTour`) or **Skip the tour** (`#obSkip`). A row opens its page for the visit
+    (`S.obAway`); the page comes back on the next open until the tour is taken or skipped.
+  - **The tour** (`tourSteps_(page)`, `tourAfterRender_` after every render): a spotlight (`#tourRoot`, four `.tourCover`s round the
+    lit thing, `.tourRing`) and a bubble (`#tourBubble`: n of m, Back, Next, **Skip the tour** `#tourSkip`, Esc). A "tap it" step
+    (`#tourTapHint`) leaves only the lit thing tappable and it really opens the page, whose own tour picks up: My Home → My
+    Ministry → Team → Health → Profile. On this phone: `gp-tour-on`, `gp-tour-seen`; steps whose thing isn't on the page are left
+    out. Profile & settings → **Show me around** (`#tourAgain`) starts it again. It never starts on its own for anyone else.
+  - tests/test-signup-setup-ui.mjs, test-admin-add-ui.mjs. Khmer §192.
 - **Every new account waits for an admin** (Andrew: "admin will receive an approval whether they accept
   them or deny them"): `staffRegister` makes every sign-up pending (it used to be Campus Leadership only),
   pushes each admin at once (`pushNow_` 'signup' → `teams.html?view=approvals`), and Admin → Approvals has
@@ -2717,7 +2866,7 @@ Decline via `adminDecideTrip` (admins may decide pending or `noted` requests, ne
 already decided), away or coming up, days used per person against `PTO_ANNUAL_CAP`, the
 national holidays (dated ones edited and saved with `adminSaveHolidays`), earlier
 requests folded), `kpis`, `broadcast`, `merge`, and
-`person` (`S.adminPersonId`). Every page has one back link, `#adminBack[data-adminback]`
+`person` (`S.adminPersonId`). **Leave shows who is off base** (Dec 2026, Andrew: "show who is currently not on base on leave … and the upcoming ones"): after Waiting for a yes, **🧳 Off base now** (`#adminLeaveAway`: approved or noted leave covering today, whatever year it began, soonest back first, each with "Back on base {date}") and **📅 Coming up** (`#adminLeaveSoon`, "In n days") — noted leave (no mentor) counts, since they go. Every page has one back link, `#adminBack[data-adminback]`
 — `week` (My Home), `home`, or — on a person page — the Admin page they opened it from (`S.adminPersonFrom`: App use, Mentors, Loose ends…, else Accounts). **Accounts** is a campus chip row (opens on the
 admin's own campus), the search (`#adminSearch`, kept in `S.adminSearch` so it survives a
 rebuild, filter re-applied in `bind()`), and a list of tappable rows
@@ -4262,6 +4411,34 @@ beside Today, never on Our tools — `kfTab`, `top==='kfin'`).
 - tests/test-kitchen-fin.mjs (server), tests/test-kitchen-fin-ui.mjs (the page, real api.js; `KF_SHOTS=<folder>` saves a
   picture). Khmer: docs/khmer-needed.md §161. sw.js SHELL v38.
 
+## Admin → ➕ Add people: a name and a Gmail, and they're in (Dec 2026, Andrew: "make it easier for admin to add new people")
+- **Admin → People → ➕ Add people** (`add`, second in `ADMIN_SUBS` — Accounts stays first, it is the person page's fallback;
+  `adminAddHtml_` / `bindAdminAdd_` at the end of 05-admin-hr.js, state `S.addp`): the campus, and if wanted the department and
+  ministry, for the whole group (`#addpCampus`, `#addpDept`, `#addpMin`); a row each — name and Gmail (`[data-addpname]`,
+  `[data-addpemail]`, Enter moves on, ＋ Another person `#addpMore`, ✕ `[data-addprm]`) — or **📋 Paste a list** (`#addpPaste`,
+  one person a line, the name and the Gmail split by a comma, a tab or spaces; `addpParse_`); **Add n people** (`#addpGo`).
+- **Server** `adminAddStaff(user, pin, {campus, dept, ministry, people: [{name, email}]})` (admins only, `ADD_MAX` 50, one
+  `mutateStaff_` write): each becomes an **active** account at once — no `awaiting`, `setupTodo` (the setup steps still ask the
+  rest), `addedBy` {adminId, name, at}, a username from the Gmail (`usernameFromEmail_`, never clashing with staff or the board),
+  and a random secret as its PIN (nobody can sign in with one). Skipped and said why: `no_name`, `bad_email`, `email_taken`
+  (on any profile, however the Gmail is written — `emailKey_`; with `who`), `twice` (the same Gmail twice in one go).
+- **Getting in**: their first **Continue with Google** with that Gmail finds the profile by its email (`staffLoginGoogle` →
+  `staffByEmail_`) and links the Google account. After Add, `#addpDone` has a card per person with the message to send
+  (`addpMsg_`: open the app's address, Continue with Google with that Gmail, answer a few questions) — Copy / Share / Telegram,
+  Copy all — and **No Gmail? Make a sign-in link instead** (`[data-addplink]` → `adminSignInLink`; the message then carries the
+  one-time `?signin=` link). What wasn't added stays in the boxes to fix (`#addpSkip` says why). "Send an invite link instead"
+  (`#addpOr`) opens ✉️ Invite staff.
+- tests/test-admin-add.mjs (server, the first Google sign-in included), tests/test-admin-add-ui.mjs. Khmer §191.
+
+## Admin → 👁 User view (Dec 2026, Andrew: "in admin … a 'user view' … student, team, guest, staff, ministry leader, campus leadership, admin")
+The app as each kind of person sees it — always on Look around's made-up campus, never as a real person, so nobody's private
+check-ins, notes or numbers are opened (`uviewHtml_`, `#uvList`, `[data-uv]`, `UV_ROLES`, in 43-teamapp.js). Staff, Ministry
+leader and Campus leadership sign in there as its made-up Dara (Cafe), Sophea (leads the Cafe) and Vuthy (Campus Director) —
+`DEMO_AS` in api.js lets the preview sign in as those three; Guest is Look around itself; Student the made-up student
+(`stuPreviewEnter_(true)`); Team a made-up team in the team's own view (`teamAppPreview_`, `S.tappPreview`: `run()` sends nothing).
+The admin's own sign-in stays on the phone (`S.uview` keeps `gp-app-guest` unset), the bar says whose view it is (`#demoBar`,
+`#uvBack`), and Back to Admin reloads onto this page (`gp-uv-back`, `gpResumeView_`). tests/test-admin-add-ui.mjs. Khmer §195.
+
 ## Admin → Invite staff: links that let new staff straight in (Nov 2026, Andrew)
 "If I want to invite someone in the admin section … the invite link will be already pre-approved by the admin."
 Admin → ✉️ Invite staff (`groups`, `adminInviteHtml_`): campus, and if wanted department and ministry; who it's for
@@ -5696,7 +5873,7 @@ Claude build out tasks and calendar dates in line with our verbal processing."
   self-correction kept as the correction, punctuation, digits, each part in the language spoken (Khmer in Khmer script, mixed
   stays mixed, never translated); the recording is deleted once read, and the words come back through `voiceResult` into
   `#gvText` (after anything typed) to read and change — Claude is asked only on Make my tasks. Without the key the browser's
-  listening and the keyboard's microphone work as before. `#gvHearHint`, `#gvHearFine` (the recording goes to Google). Khmer §191.
+  listening and the keyboard's microphone work as before. `#gvHearHint`, `#gvHearFine` (the recording goes to Google). Khmer §204.
 - tests/test-voice-tasks.mjs (server), tests/test-voice-tasks-ui.mjs; both use tests/voice-fixtures.mjs, a stand-in
   for the SDK written into the test's own node_modules — no test calls Anthropic. Khmer: docs/khmer-needed.md §113.
   sw.js SHELL v26.

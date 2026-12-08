@@ -315,6 +315,19 @@ function run(fn, args, onOk, onErr){
     if(onOk) setTimeout(function(){ onOk({ ok:false, err:'student' }); }, 0);
     return;
   }
+  /* a short-term team's view (43-teamapp.js): one door, teamCall, as the student app has */
+  if(S.tappPreview){   // Admin → User view's made-up team: nothing goes out
+    var tp={ ok:false, err:'preview' };
+    if(fn==='getDuty') tp={ ok:true, kind:args[2], week:args[3], canEdit:false, sched:null };
+    else showMsg(t('Just a preview — nothing is saved.'));
+    if(onOk) setTimeout(function(){ onOk(tp); }, 0);
+    return;
+  }
+  if(S.teamApp && fn!=='teamCall'){
+    if(TEAM_FNS_C[fn]) return run('teamCall', gpStudentArgs_(fn, args), onOk, onErr);
+    if(onOk) setTimeout(function(){ onOk({ ok:false, err:'team' }); }, 0);
+    return;
+  }
   /* While the page shows the copy kept from last time (S.bootStale), every call
      but the boot itself waits for the fresh boot: a save is then made against
      today's data, not the copy, and a read answers with what is true now. They
@@ -780,6 +793,7 @@ function gpViewFromUrl_(){
 }
 function gpResumeView_(){
   /* back from looking at a student's app (Admin → Students): their profile again */
+  try { if(sessionStorage.getItem('gp-uv-back')){ sessionStorage.removeItem('gp-uv-back'); sessionStorage.removeItem('gp-stu-back'); S.view='admin'; S.adminSub='uview'; return; } } catch(e){}   // back from Admin → User view
   try { var sb=sessionStorage.getItem('gp-stu-back');
     if(sb){ sessionStorage.removeItem('gp-stu-back'); S.view='hr'; S.hrTab='stu'; S.hrSub='home'; S.hrStuOne = sb!=='sample'; S.adminStuId=sb==='sample' ? null : sb; S.adminStuView=null; S.adminStu=null; return; } } catch(e){}   // HR → Students (Nov 2026)
   try { var rv=sessionStorage.getItem('gp-resume');
@@ -792,6 +806,7 @@ function boot(){
   S.regPrefill = gpInviteFromUrl_();
   gpInviteTake_();   // an admin's invite link (?invite=…): pre-approved
   var bdInv = !gpTasksApp_() && bdInviteTake_();   // an invite to the Advisory Board (?board=…, teams/30-boardroom.js)
+  var tjoin = !gpTasksApp_() && teamJoinTake_();   // a team's link (?team=…, 43-teamapp.js)
   var saved = null;
   try { saved = JSON.parse(lsGet('gp-staff')||'null'); } catch(e){}
   var wantGuest = false, wantDash = false;
@@ -804,6 +819,10 @@ function boot(){
   try { stu = JSON.parse(lsGet('gp-student')||'null'); } catch(e){}
   if(gpTasksApp_()){ wantStudent=false; stu=null; wantGuest=false; wantDash=false; }   // the tasks app is for staff: a student, a guest or a board member signs in to the main app
   if(stu && stu.user && stu.pin && (wantStudent || !(saved && saved.user && saved.pin))){ gpStudentBoot_(stu); return; }
+  if(tjoin){ render(); return; }   // a team's link: who are you?
+  var tm=null, wantTeam=false;   // a team member's own sign-in (43-teamapp.js): gp-team, apart from a staff one
+  try { tm=JSON.parse(lsGet(TEAM_KEY)||'null'); wantTeam=new URLSearchParams(location.search||'').get('teamapp')==='1'; } catch(e){}
+  if(!gpTasksApp_() && tm && tm.user && tm.pin && (wantTeam || !(saved && saved.user && saved.pin))){ teamAppBoot_(tm); return; }
   if(wantStudent){ location.href='portal.html'; return; }
   if(bdInv && !(saved && saved.user && saved.pin)){ render(); return; }   // not signed in as staff: the invite's own page, whatever else this phone remembers
   if(!(saved && saved.user && saved.pin) && !gpTasksApp_() && lsGet(BOARD_KEY) && boardResume_()) return;
@@ -891,6 +910,7 @@ function applyBoot(d, fromCache){
   S.qaCat=null;
   /* a new account waiting for an admin: the setup questions, then the waiting page — nothing else (22-setup.js) */
   S.awaiting=!!(d && d.awaiting);
+  S.joinCodeOn=!!(d && d.joinCode);   // an admin has set an access code: the waiting page offers it
   /* a Worship-only account (Nov 2026): Worship Hub, full screen, and nothing else of the app (teams/35-worshiphub.js) */
   S.worshipOnly=!!(d && (d.worshipOnly || (d.staff && d.staff.worshipOnly)));
   if(S.worshipOnly){
@@ -1097,12 +1117,13 @@ function render(){
     hb.innerHTML = '<button class="hbtn" id="langBtn">'+(LANG==='km'?'EN':'ខ្មែរ')+'</button>';   // (the old dashboard's button is gone: Look around shows Base)
     nav.classList.add('hidden');
     document.getElementById('main').innerHTML = S.demoLoading ? '<div class="loadingBox"><div class="loadCoin">'+(typeof GP_LOGO==='string' ? '<img class="loadLogo" src="'+GP_LOGO+'" alt="">' : '')+'</div><div class="loadText">'+esc(t('Opening the preview'))+'<span class="ldots"></span></div></div>'
-      : S.bdInv ? bdInviteHtml_() : S.regMode ? registerHtml() : loginHtml();
+      : S.tjoin ? teamJoinHtml_() : S.bdInv ? bdInviteHtml_() : S.regMode ? registerHtml() : loginHtml();
     bind();
     return;
   }
   brSync_();   // in or out of the Advisory Board's room: its meeting and Kanban swap places with the campus's (teams/30-boardroom.js)
   if(gpTasksApp_()){ gpTaRender_(hb, nav); return; }
+  if(S.teamApp){ teamAppRender_(hb, nav); return; }   // a short-term team's own view (43-teamapp.js)
   var notifN = (S.guest || S.student) ? 0 : visibleNotifItems_().length;
   if(S.student && STUDENT_VIEWS.indexOf(S.view)===-1) S.view='week';
   if(S.board){ if(BOARD_VIEWS.indexOf(S.view)===-1) S.view='bdover'; }
@@ -1156,7 +1177,7 @@ function render(){
   if(gglStepWanted_()) m.innerHTML=gglStepHtml_();   // moving everyone to Google: once, after a PIN sign-in (07-health-leave.js)
   else if(S.worshipOnly){ m.innerHTML=wsOnlyHtml_(); nav.classList.add('hidden'); nav.innerHTML='';   // Worship-only: the hub, the language and Log out
     hb.innerHTML='<button class="hbtn" id="langBtn">'+(LANG==='km'?'EN':'ខ្មែរ')+'</button><button class="hbtn" id="wsOnlyOut">'+esc(t('Log out'))+'</button>'; }
-  else if(setupWanted_() || S.awaiting){ m.innerHTML=setupWanted_() ? setupHtml_() : awaitingHtml_(); nav.classList.add('hidden'); nav.innerHTML=''; hb.innerHTML='<button class="hbtn" id="langBtn">'+(LANG==='km'?'EN':'ខ្មែរ')+'</button>'; }   // a new account's first steps (22-setup.js): nothing else to tap but the language
+  else if(setupWanted_() || S.awaiting || onboardWanted_()){ m.innerHTML=setupWanted_() ? setupHtml_() : S.awaiting ? awaitingHtml_() : onboardHtml_(); nav.classList.add('hidden'); nav.innerHTML=''; hb.innerHTML='<button class="hbtn" id="langBtn">'+(LANG==='km'?'EN':'ខ្មែរ')+'</button>'; }   // a new account's first steps (22-setup.js): nothing else to tap but the language
   else if(S.guest && S.view==='week') m.innerHTML=gpGuestHomeHtml_();
   else if(S.guest && (S.view==='team' || S.view==='health')) m.innerHTML=gpGuestLockHtml_(S.view);
   else if(S.view==='base') m.innerHTML=(S.guest ? gpGuestCampusHtml_() : '')+(S.board ? orgCampusProfileHtml_(S.me.campus) : '')+baseHtml();

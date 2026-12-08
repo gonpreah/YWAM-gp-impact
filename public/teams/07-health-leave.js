@@ -1080,7 +1080,8 @@ function gglCred_(resp){
   var tok=resp && (resp.access_token || resp.credential); _ggl.busy=false; _ggl.started=0;
   if(!tok){ render(); return; }
   S.gglHelp=null;
-  if(_ggl.mode==='board'){ bdInviteGoogle_(tok); return; }   // signing up from an Advisory Board invite (teams/30-boardroom.js)
+  if(_ggl.mode==='board'){ bdInviteGoogle_(tok); return; }
+  if(_ggl.mode==='team'){ teamJoinGoogle_(tok); return; }   // joining a team from its link (43-teamapp.js)   // signing up from an Advisory Board invite (teams/30-boardroom.js)
   if(_ggl.mode==='link'){
     run('staffLinkGoogle',[S.auth.user,S.auth.pin,tok],function(d){
       if(d && d.ok){ S.auth.pin=d.token; lsSet('gp-staff', JSON.stringify(S.auth)); if(S.profile && !S.profile.email) S.profile.email=d.email; if(S.me){ S.me.google=true; S.me.signIn='google'; } showMsg(t('Done — sign in with Google from now on.')); }
@@ -1096,6 +1097,7 @@ function gglCred_(resp){
        profile — so ask before making a new profile (that made duplicate sign-ups waiting on an admin) */
     if(d && d.err==='new' && _ggl.mode==='signup'){ S.regMode=true; S.regGoogle={ token:tok, email:d.email||'', name:d.name||'' }; S.gglNew=null; render(); return; }   // they came to make a profile: just their name now
     if(d && d.err==='new'){ S.gglNew={ token:tok, email:d.email||'', name:d.name||'' }; S.pinLogin=false; render(); return; }
+    if(d && d.err==='team' && d.token && !gpTasksApp_()){ lsSet(TEAM_KEY, JSON.stringify({ user:d.user, pin:d.token })); S.regMode=false; teamAppBoot_({ user:d.user, pin:d.token }); return; }   // on a short-term team: its own view
     if(d && d.err==='applicant'){ showMsg(t('That is a portal account — opening the YWAM GP Portal.')); setTimeout(function(){ location.href='portal.html'; }, 900); return; }
     showMsg(gglErrWord_(d && d.err));
     render();
