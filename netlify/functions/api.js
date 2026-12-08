@@ -8251,7 +8251,7 @@ async function getTasksBoot(username, pin, calFrom) {
   };
 }
 
-const BOOT_KEYS = ['rota:poipet', 'rota:siemreap', 'libClub', 'entries', 'survey', 'okrs', 'dailyLogs', 'goals', 'holidays', 'smartGoals', 'broadcasts',
+const BOOT_KEYS = ['rota:poipet', 'rota:siemreap', 'cnInv:poipet', 'cnInv:siemreap', 'libClub', 'entries', 'survey', 'okrs', 'dailyLogs', 'goals', 'holidays', 'smartGoals', 'broadcasts',
   'personalKpi', 'trips', 'kpiDaily', 'oneOnOnes', 'numbersPeople', 'metricOverrides', 'teamTrips', 'tasks', 'reqDocs', 'board', 'kmReview', 'pushKeys', 'lastSeen', 'gpTasks', 'holidayCatch', 'gameWeeks', 'libHl', 'worshipWeeks:poipet', 'worshipWeeks:siemreap', 'structurePlans', 'rocks', 'leadMeet:poipet', 'leadMeet:siemreap', 'qreport:poipet', 'qreport:siemreap', 'mwins:poipet', 'mwins:siemreap', 'pips', 'outreach:poipet', 'outreach:siemreap', 'votdText', 'votdWall', 'bibleRead', 'jobPlans'];
 /* ==================== The access code, and "Getting set up" (Dec 2026, Andrew) ====================
    "At the end, either wait until approved by admin, or enter a code to get access … after setting up the account and either
@@ -8436,7 +8436,8 @@ async function getMyBoot(username, pin) {
     worship: await part(async function () { return { mine: await worshipMine_(s), canEdit: canWorship_(s) }; }),   // the Worship rota: the services I'm on in the next eight days (teams/26-worship.js)   // SR Hospitality: a team's new dates, someone who left
     qstory: await part(function () { return qrGlance_(s); }),   // the quarterly report: ministries I lead with no story written yet (teams/29-report.js)
     socialAuto: await part(function () { return socAutoAll_(); }),   // GP Media: the followers its socials brought in (this file, "our socials count themselves")
-    rota: await part(function () { return rotaMine_(s); }),   // the Community Night / Friday staff development dates I'm on in the next eight days (teams/40-rota.js)
+    rota: await part(function () { return rotaMine_(s); }),
+    cnInv: await part(function () { return cnInvGlance_(s); }),   // my Community Night invites of the last week and the weeks ahead (teams/46-cninvite.js)   // the Community Night / Friday staff development dates I'm on in the next eight days (teams/40-rota.js)
     votd: await part(function () { return votdGlance_(s); }),
     bible: await part(function () { return bibleGlance_(s); }),   // their own reading plans and ticks (teams/37-bible.js)   // the verse of the day: its reference, its words once kept, how many wrote today (teams/37-bible.js)
     fast: await part(function () { return fastGlance_(s); }),   // the campus's fast, running or coming (Intercession): the bell and ☰   // SR Hospitality: a team's new dates, someone who left
@@ -8598,6 +8599,134 @@ async function rotaMine_(s) {
     });
   });
   return out;
+}
+
+/* ==================== Community Night invites (Dec 2026, Uriah) ====================
+   "Mobilize … winning people to Jesus, bringing people to Community Night." Who invited whom to which Community Night, and who
+   came. One blob a campus, `cnInv:<campus>` = { inv: [{id, by, min 'Dept|Ministry', date (the night), count, names, note, came
+   (null until said, then 0…count), cameBy, at}], door: {'YYYY-MM-DD': {guests, note, by, at}} }.
+   - Anyone on the campus's staff adds their own invites (cnInvite) and says how many came (cnInvCame).
+   - The Community Night team at the door (cnDoorCan_: canLogFor_ Community Night — its people, leader, department director —
+     and admins) ticks who came for any invite and keeps the night's new guests who came with no invite (cnDoor).
+   - Names: only the person who invited them and the door team see them (cnInvOut_); everyone else gets counts.
+   The nights are the Community Night rota's weekday and time (rota:<campus>.cn). The boot's `cnInv` (cnInvGlance_): my invites of
+   the last week and the weeks ahead — the bell asks "did they come?" the day after. */
+const CNI_MAX = { inv: 3000, count: 30, ahead: 70, back: 120 };
+function cnMinKey_(k, campus) { const m = orMinKey_(k); return m && m.indexOf('c|') !== 0 ? normKeyAt_(m, campus) : ''; }
+function cnInvKey_(campus) { return 'cnInv:' + campus; }
+function cnInvFix_(d) {
+  if (!Array.isArray(d.inv)) d.inv = [];
+  if (!d.door || typeof d.door !== 'object' || Array.isArray(d.door)) d.door = {};
+  return d;
+}
+function cnDoorCan_(s, campus) {
+  if (!s || isApplicant_(s) || s.active === false) return false;
+  if (s.isAdmin) return true;
+  return s.campus === campus && canLogFor_(s, campus, normDept_('Leadership Development', 'Community Night', campus), 'Community Night');
+}
+async function cnInvAuth_(username, pin, campus) {
+  const s = await verifyStaff_(username, pin);
+  if (!s) return { out: { ok: false } };
+  const c = (s.isAdmin && CAMPUS_IDS_.indexOf(campus) > -1) ? campus : s.campus;
+  if (CAMPUS_IDS_.indexOf(c) < 0) return { out: { ok: false, err: 'no_campus' } };
+  return { s: s, campus: c, door: cnDoorCan_(s, c) };
+}
+/* the Community Night dates from a week back to ten weeks ahead, on the rota's weekday (nights marked off left out) */
+function cnNights_(rotaDoc) {
+  const r = rotaOf_(rotaDoc, 'cn'), today = baseToday_(), out = [];
+  let d = addDays_(today, -CNI_MAX.back);
+  while (orWeekday_(d) !== r.day) d = addDays_(d, 1);
+  for (; d <= addDays_(today, CNI_MAX.ahead); d = addDays_(d, 7)) { const rec = r.dates[d]; if (!(rec && rec.off)) out.push(d); }
+  return { day: r.day, time: r.time, nights: out };
+}
+function cnInvOut_(a, d, rotaDoc) {
+  d = cnInvFix_(d && typeof d === 'object' ? d : {});
+  const today = baseToday_(), from = addDays_(today, -CNI_MAX.back);
+  const inv = d.inv.filter(function (x) { return x && x.date >= from; }).map(function (x) {
+    const mine = x.by === a.s.id;
+    const o = { id: x.id, by: x.by, min: x.min, date: x.date, count: x.count, came: x.came == null ? null : x.came, mine: mine };
+    if (mine || a.door) { o.names = x.names || ''; o.note = x.note || ''; }
+    return o;
+  });
+  const door = {}; Object.keys(d.door).forEach(function (k) { if (k >= from) door[k] = { guests: d.door[k].guests || 0, note: a.door ? (d.door[k].note || '') : '' }; });
+  const n = cnNights_(rotaDoc);
+  return { ok: true, campus: a.campus, door: a.door, me: a.s.id, today: today, day: n.day, time: n.time, nights: n.nights, inv: inv, doorLog: door };
+}
+async function cnInvBoard(username, pin, campus) {
+  const a = await cnInvAuth_(username, pin, campus); if (a.out) return a.out;
+  return cnInvOut_(a, await readJSON(cnInvKey_(a.campus), {}), await readJSON('rota:' + a.campus, {}));
+}
+/* my own invite: make (id ''), change or take away (rec null) */
+async function cnInvite(username, pin, campus, id, rec) {
+  const a = await cnInvAuth_(username, pin, campus); if (a.out) return a.out;
+  if (a.s.campus !== a.campus && !a.s.isAdmin) return { ok: false, err: 'not_authorized' };
+  const rota = await readJSON('rota:' + a.campus, {});
+  let clean = null;
+  if (rec) {
+    rec = typeof rec === 'object' ? rec : {};
+    const date = isDate_(rec.date) ? rec.date : '';
+    if (cnNights_(rota).nights.indexOf(date) < 0 || date < addDays_(baseToday_(), -14)) return { ok: false, err: 'bad_night' };
+    const count = Math.round(Number(rec.count) || 0);
+    if (count < 1 || count > CNI_MAX.count) return { ok: false, err: 'bad_count' };
+    const min = rec.min ? cnMinKey_(rec.min, a.campus) : '';
+    clean = { date: date, count: count, names: orTxt_(rec.names, 200), note: orTxt_(rec.note, 300), min: min };
+  }
+  const res = await mutateKey_(cnInvKey_(a.campus), {}, function (d) {
+    d = cnInvFix_(d);
+    const i = id ? d.inv.findIndex(function (x) { return x && x.id === id; }) : -1;
+    if (id && i < 0) return { abort: true, ok: false, err: 'not_found' };
+    if (i > -1 && d.inv[i].by !== a.s.id) return { abort: true, ok: false, err: 'not_authorized' };
+    if (!clean) { d.inv.splice(i, 1); return { ok: true, doc: d }; }
+    if (i > -1) { const old = d.inv[i]; d.inv[i] = Object.assign({}, old, clean, { came: old.came == null ? null : Math.min(old.came, clean.count), updated: new Date().toISOString() }); }
+    else {
+      if (d.inv.length >= CNI_MAX.inv) d.inv.sort(function (x, y) { return x.date < y.date ? -1 : 1; }).shift();
+      d.inv.push(Object.assign({ id: orId_('ci'), by: a.s.id, came: null, at: new Date().toISOString() }, clean));
+    }
+    return { ok: true, doc: d };
+  });
+  if (!res || res.ok === false) return res || { ok: false, err: 'busy' };
+  return cnInvOut_(a, res.doc, rota);
+}
+/* how many of an invite came: the one who invited them, or the door team; once the night has come */
+async function cnInvCame(username, pin, campus, id, n) {
+  const a = await cnInvAuth_(username, pin, campus); if (a.out) return a.out;
+  const res = await mutateKey_(cnInvKey_(a.campus), {}, function (d) {
+    d = cnInvFix_(d);
+    const x = d.inv.find(function (v) { return v && v.id === id; });
+    if (!x) return { abort: true, ok: false, err: 'not_found' };
+    if (x.by !== a.s.id && !a.door) return { abort: true, ok: false, err: 'not_authorized' };
+    if (x.date > baseToday_()) return { abort: true, ok: false, err: 'not_yet' };
+    if (n === null) x.came = null;
+    else { const k = Math.round(Number(n)); if (!(k >= 0)) return { abort: true, ok: false, err: 'bad_count' }; x.came = Math.min(k, x.count); }
+    x.cameBy = a.s.id;
+    return { ok: true, doc: d };
+  });
+  if (!res || res.ok === false) return res || { ok: false, err: 'busy' };
+  return cnInvOut_(a, res.doc, await readJSON('rota:' + a.campus, {}));
+}
+/* the night's new guests with no invite, at the door */
+async function cnDoor(username, pin, campus, date, rec) {
+  const a = await cnInvAuth_(username, pin, campus); if (a.out) return a.out;
+  if (!a.door) return { ok: false, err: 'not_authorized' };
+  const day = isDate_(date) ? date : '';
+  if (!day || day > baseToday_() || day < addDays_(baseToday_(), -CNI_MAX.back)) return { ok: false, err: 'bad_night' };
+  rec = rec && typeof rec === 'object' ? rec : {};
+  const guests = Math.max(0, Math.min(1000, Math.round(Number(rec.guests) || 0))), note = orTxt_(rec.note, 400);
+  const res = await mutateKey_(cnInvKey_(a.campus), {}, function (d) {
+    d = cnInvFix_(d);
+    if (!guests && !note) delete d.door[day];
+    else d.door[day] = { guests: guests, note: note, by: a.s.id, at: new Date().toISOString() };
+    return { ok: true, doc: d };
+  });
+  if (!res || res.ok === false) return res || { ok: false, err: 'busy' };
+  return cnInvOut_(a, res.doc, await readJSON('rota:' + a.campus, {}));
+}
+/* the boot: my invites from a week back on (the bell: did they come?) */
+async function cnInvGlance_(s) {
+  if (!s || CAMPUS_IDS_.indexOf(s.campus) < 0) return null;
+  const d = cnInvFix_(await readJSON(cnInvKey_(s.campus), {})), from = addDays_(baseToday_(), -7);
+  return d.inv.filter(function (x) { return x && x.by === s.id && x.date >= from; })
+    .map(function (x) { return { id: x.id, date: x.date, count: x.count, names: x.names || '', came: x.came == null ? null : x.came }; }).slice(0, 40);
 }
 
 /* ==================== org structure snapshots ====================
@@ -21596,6 +21725,10 @@ const HANDLERS = {
   getKmReview: function (a) { return getKmReview(a[0], a[1]); },
   savePushSub: function (a) { return savePushSub(a[0], a[1], a[2], a[3]); },
   getMySupport: function (a) { return getMySupport(a[0], a[1]); },
+  cnInvBoard: function (a) { return cnInvBoard(a[0], a[1], a[2]); },
+  cnInvite: function (a) { return cnInvite(a[0], a[1], a[2], a[3], a[4]); },
+  cnInvCame: function (a) { return cnInvCame(a[0], a[1], a[2], a[3], a[4]); },
+  cnDoor: function (a) { return cnDoor(a[0], a[1], a[2], a[3], a[4]); },
   getRota: function (a) { return getRota(a[0], a[1], a[2], a[3]); },
   rotaSaveDate: function (a) { return rotaSaveDate(a[0], a[1], a[2], a[3], a[4], a[5]); },
   rotaSaveSettings: function (a) { return rotaSaveSettings(a[0], a[1], a[2], a[3], a[4]); },

@@ -66,14 +66,14 @@ async function menuOf(who) {
 /* Language is Learn Khmer / English for everyone (Oct 2026); Khmer review sits under Admin for its reviewers.
    Quarterly report (qreport, Nov 2026): Campus Leadership, admins and anyone who leads a ministry */
 const EXPECT = {
-  staff: 'base caltasks ywamgp bible p360 tests leave library jobs finance goals mentor aboutme # Operations sched cnrota asktech # Language khmer',
-  hosp: 'base caltasks ywamgp bible p360 tests leave library jobs finance goals mentor aboutme # Operations sched cnrota asktech hosp # Language khmer',
-  hospLeader: 'base caltasks ywamgp qreport bible p360 tests leave library jobs finance goals mentor aboutme # Operations sched cnrota asktech hosp # Language khmer',
-  teamsLeader: 'base caltasks ywamgp qreport bible p360 tests leave library jobs finance goals mentor aboutme # Operations sched cnrota asktech # Applications portal portalapp # Language khmer',
-  cafeLeader: 'base caltasks ywamgp qreport bible p360 tests leave library jobs finance goals mentor aboutme # Operations sched cnrota asktech # Language khmer',
-  hr: 'base caltasks ywamgp bible p360 tests leave library jobs finance goals mentor aboutme # Operations sched cnrota asktech # Admin hr # Language khmer',
-  lead: 'base caltasks ywamgp qreport bible p360 tests leave library jobs finance goals mentor aboutme # Operations sched cnrota asktech # Admin hr # Language khmer',   // Campus Leadership: HR (Nov 2026)
-  admin: 'base caltasks ywamgp bdhub qreport bible p360 tests leave library jobs finance goals mentor aboutme # Operations sched cnrota asktech hosp # Applications portal portalapp # Admin hr admin kmreview # Language khmer',   // bdhub: 🛡️ Advisory Board — an admin (and a staff member on the board) opens the board's Overview and room (Nov 2026)
+  staff: 'base caltasks ywamgp bible p360 tests leave library jobs finance goals mentor aboutme # Operations sched cninv cnrota asktech # Language khmer',
+  hosp: 'base caltasks ywamgp bible p360 tests leave library jobs finance goals mentor aboutme # Operations sched cninv cnrota asktech hosp # Language khmer',
+  hospLeader: 'base caltasks ywamgp qreport bible p360 tests leave library jobs finance goals mentor aboutme # Operations sched cninv cnrota asktech hosp # Language khmer',
+  teamsLeader: 'base caltasks ywamgp qreport bible p360 tests leave library jobs finance goals mentor aboutme # Operations sched cninv cnrota asktech # Applications portal portalapp # Language khmer',
+  cafeLeader: 'base caltasks ywamgp qreport bible p360 tests leave library jobs finance goals mentor aboutme # Operations sched cninv cnrota asktech # Language khmer',
+  hr: 'base caltasks ywamgp bible p360 tests leave library jobs finance goals mentor aboutme # Operations sched cninv cnrota asktech # Admin hr # Language khmer',
+  lead: 'base caltasks ywamgp qreport bible p360 tests leave library jobs finance goals mentor aboutme # Operations sched cninv cnrota asktech # Admin hr # Language khmer',   // Campus Leadership: HR (Nov 2026)
+  admin: 'base caltasks ywamgp bdhub qreport bible p360 tests leave library jobs finance goals mentor aboutme # Operations sched cninv cnrota asktech hosp # Applications portal portalapp # Admin hr admin kmreview # Language khmer',   // bdhub: 🛡️ Advisory Board — an admin (and a staff member on the board) opens the board's Overview and room (Nov 2026)
 };
 const WHOS = {};
 for (const k of Object.keys(EXPECT)) {
