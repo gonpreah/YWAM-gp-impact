@@ -217,7 +217,7 @@ function teamHomeHtml_(){
       '<span><b>'+esc((v.base && v.icon ? v.icon+' ' : '')+t(v.ministry||''))+'</b>'+(v.location ? '<span class="sub teamNextWhere">📍 '+esc(v.location)+'</span>' : '')+'</span></div>'; }).join('')
     : '<p class="sub" style="margin:0">'+esc(t('Your outreach schedule will be here once it’s made.'))+'</p>')+
     (vs.length ? '<button class="btn ghost" data-tgo="tout" style="margin:8px 0 0">'+esc(t('See the whole schedule'))+' ›</button>' : '')+'</div>';
-  if(tOn_('numbers') && T.arrived && open.length>inN) h+='<button class="card teamGo" data-tgo="tnums" id="teamNumsDue"><b>📊 '+esc(gpT('{n} weeks to fill in',{n:open.length-inN}))+'</b><span>'+esc(t('Tap to enter your team’s numbers.'))+'</span></button>';
+  if(tOn_('numbers') && T.arrived && open.length>inN) h+='<button class="card teamGo" data-tgo="tnums" id="teamNumsDue"><b>📊 '+esc(open.length-inN===1 ? t('1 week to fill in') : gpT('{n} weeks to fill in',{n:open.length-inN}))+'</b><span>'+esc(t('Tap to enter your team’s numbers.'))+'</span></button>';
   h+='<h3>'+esc(t('Our team'))+' <small>· '+(T.people||[]).length+'</small></h3><div class="card" id="teamPeople">'+(T.people||[]).map(function(p){
     var ini=String(p.name||'?').trim().split(/\s+/).map(function(x){ return x[0]; }).slice(0,2).join('').toUpperCase();
     return '<div class="row teamPerson"><span class="teamAv" aria-hidden="true">'+esc(ini)+'</span><span class="teamPName">'+(p.role==='leader'?'👑 ':'')+esc(p.name)+(p.key===T.me?' <small>('+esc(t('you'))+')</small>':'')+'</span><span class="sub" style="margin:0">'+esc(p.role==='leader' ? t('Leader') : p.role==='co' ? t('Co-leader') : t('Member'))+'</span></div>'; }).join('')+'</div>';

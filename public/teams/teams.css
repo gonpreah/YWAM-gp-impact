@@ -5617,3 +5617,17 @@ html.iosApp header { background:linear-gradient(var(--chromeBand), var(--chromeB
 .evRow summary::-webkit-details-marker { display:none; }
 .evSub { display:flex; justify-content:space-between; align-items:center; padding:7px 0 7px 10px; border-top:1px solid var(--line); font-size:14px; }
 .evN { text-align:right; } .evN small { display:block; color:var(--muted); font-size:11.5px; }
+
+/* The team app's Resources list (43-teamapp.js teamResHtml_, Dec 2026, Andrew: "the buttons and the text … overlaps"): the portal's
+   row layout — icon, the title with its note under it, the button on the right — which teams.css never had */
+#tRes .resRow { display:flex; align-items:center; gap:12px; padding:12px 0; border-bottom:1px solid var(--border); }
+#tRes .resRow:last-child { border-bottom:0; }
+#tRes .resIcon { font-size:22px; flex:0 0 28px; text-align:center; }
+#tRes .resBody { flex:1; min-width:0; display:flex; flex-direction:column; gap:2px; font-size:14.5px; line-height:1.35; overflow-wrap:anywhere; }
+#tRes .resBody .hint { margin:0; font-size:13px; }
+#tRes .resRow .btn, #tSoc a.btn { text-decoration:none; }
+#tRes .resRow .btn { flex:0 0 auto; width:auto; margin:0; padding:8px 14px; font-size:14px; letter-spacing:0; white-space:nowrap; font-family:'Kantumruy Pro',sans-serif; }
+@media (max-width:360px) { #tRes .resRow { flex-wrap:wrap; } #tRes .resRow .btn { margin-left:40px; } }
+/* the team's Home: a widget's name wraps onto a second line on a small phone rather than being cut off */
+@media (max-width:380px) { body.teamAppMode #teamWidgets .heroWLabel { white-space:normal; overflow:visible; text-overflow:clip; line-height:1.15; font-size:10.5px; } }
+

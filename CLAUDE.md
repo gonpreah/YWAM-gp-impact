@@ -1159,6 +1159,11 @@ Hospitality's booking follows it as before.
   candId)`, the team app link's gate (`teamAppGate_`: Outreach Teams' people on its campus, the portal / HR staff who work the team,
   admins) — on the Teams Database card, **🧭 Their strengths** (`teamTestsStaffHtml_`, `[data-ttstaffopen]`, `[data-ttstaff]`), the same
   rows the team sees (`teamTestsRowsHtml_`). Khmer §212.
+- **Tidied for a phone** (Dec 2026, Andrew: "in the resources … the buttons and the text … overlaps"): the Resources list has its
+  own row layout in teams.css (`#tRes .resRow`: icon, title with its note under it, the button on the right — it had none, so
+  everything piled up), link buttons aren't underlined, a widget's name on Home wraps under 380px, Chores & meals has no "← My Home"
+  in a team's view, and "1 week to fill in". The portal's View as applicant switch is two halves that wrap (`.whatTabs.pvMode`) —
+  it sat in the four-a-row grid on a phone and was cut off.
 
 ## Admin → User view → What they can see (Dec 2026, Andrew)
 "In the admin setting under view, can manually check off what they are able to view and access so that we can just do it
