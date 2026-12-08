@@ -9193,3 +9193,51 @@ A chat with a coach (Claude, on the base's key) about the year ahead; it puts a 
 | That was too long — try a shorter message. | វាវែងពេក — សូមសាកល្បងសារខ្លីជាងនេះ។ | |
 | Something went wrong — try again. | មានបញ្ហាអ្វីមួយ — សូមព្យាយាមម្តងទៀត។ | |
 | Type a message first. | សូមវាយសារជាមុនសិន។ | |
+
+## 214. Community Night invites (teams/46-cninvite.js, Dec 2026)
+Staff say who they invited to which Community Night and whether they came; the door team ticks them off and counts new guests.
+
+| English | Draft Khmer | Note |
+|---|---|---|
+| Community Night invites | ការអញ្ជើញមកយប់សហគមន៍ | |
+| Invites | ការអញ្ជើញ | |
+| Who will you bring to Community Night? | តើអ្នកនឹងនាំនរណាមកយប់សហគមន៍? | |
+| Next Community Night: {date} at {time} | យប់សហគមន៍បន្ទាប់៖ {date} ម៉ោង {time} | |
+| I invited someone | ខ្ញុំបានអញ្ជើញនរណាម្នាក់ | |
+| My invites | ការអញ្ជើញរបស់ខ្ញុំ | |
+| At the door | នៅមាត់ទ្វារ | |
+| Which Community Night? | យប់សហគមន៍មួយណា? | |
+| How many people? | តើមានមនុស្សប៉ុន្មាននាក់? | |
+| One fewer | តិចមួយ | |
+| Their names (optional) | ឈ្មោះរបស់ពួកគេ (ស្រេចចិត្ត) | |
+| e.g. Dara and his sister | ឧ. តារា និងប្អូនស្រីរបស់គាត់ | |
+| Through which ministry? | តាមរយៈកិច្ចការបម្រើមួយណា? | |
+| Delete this invite | លុបការអញ្ជើញនេះ | |
+| All came | មកទាំងអស់ | |
+| Some came | មកខ្លះ | |
+| Didn’t come | មិនបានមក | |
+| You haven’t invited anyone yet. Who could you bring? | អ្នកមិនទាន់បានអញ្ជើញនរណាម្នាក់នៅឡើយទេ។ តើអ្នកអាចនាំនរណាមកបាន? | |
+| Did they come? | តើពួកគេបានមកទេ? | |
+| {n} of {m} came | {n} ក្នុងចំណោម {m} នាក់បានមក | |
+| Which night? | យប់មួយណា? | |
+| {n} people invited · {m} came | បានអញ្ជើញ {n} នាក់ · បានមក {m} នាក់ | |
+| Nobody has said they invited anyone to this night yet. | មិនទាន់មាននរណាម្នាក់ប្រាប់ថាបានអញ្ជើញនរណាមកយប់នេះនៅឡើយទេ។ | |
+| invited by {name} | អញ្ជើញដោយ {name} | |
+| New guests who came with no invite | ភ្ញៀវថ្មីដែលមកដោយគ្មានការអញ្ជើញ | |
+| Invited | បានអញ្ជើញ | |
+| Came | បានមក | |
+| New guests | ភ្ញៀវថ្មី | |
+| This quarter ({q}) | ត្រីមាសនេះ ({q}) | |
+| Night by night | យប់នីមួយៗ | |
+| By ministry this quarter | តាមកិច្ចការបម្រើក្នុងត្រីមាសនេះ | |
+| Did {who} come to Community Night on {date}? | តើ {who} បានមកយប់សហគមន៍នៅថ្ងៃ {date} ទេ? | |
+| Say who came | ប្រាប់ថានរណាបានមក | |
+| Pick a Community Night. | សូមជ្រើសរើសយប់សហគមន៍។ | |
+| Say how many people. | សូមប្រាប់ចំនួនមនុស្ស។ | |
+| That night hasn’t come yet. | យប់នោះមិនទាន់មកដល់នៅឡើយទេ។ | |
+| Only the Community Night team can change that. | មានតែក្រុមយប់សហគមន៍ទេដែលអាចកែប្រែនោះបាន។ | |
+| How many of the {m} came? | តើក្នុងចំណោម {m} នាក់ មានប៉ុន្មាននាក់បានមក? | |
+| Saved — thank you! | បានរក្សាទុក — អរគុណ! | |
+| Thank you for inviting them! | អរគុណដែលបានអញ្ជើញពួកគេ! | |
+| Delete this invite? | លុបការអញ្ជើញនេះ? | |
+| Who invited whom, and who came — at the door | នរណាអញ្ជើញនរណា ហើយនរណាបានមក — នៅមាត់ទ្វារ | |

@@ -832,7 +832,7 @@ function mmTabsHtml_(tabs, cur, extraClass){
   return '<div class="gtBar mmTabsBar"><div class="gtTabs mmTabs'+(extraClass?' '+extraClass:'')+'" role="tablist">'+tabs.map(function(x){
     return '<button class="gtTab'+(cur===x[0]?' on':'')+'" '+(x[2]||'data-mmtab')+'="'+esc(x[0])+'" role="tab">'+esc(x[1])+'</button>'; }).join('')+'</div></div>';
 }
-var MM_SHELL_KEYS=['localout','cnrota','orsched','ordir','socials','mmtools','mmplan','mmtoday','kfin','numbers','sched','tasks','okr','teams','dtsdash','dtsdb','dtsfin','sctoday','scstu','sctest','scpay','scdash','icwed','icfast','icreq','icdash','wsweek','wsrota','wsteam','wssongs','wsdash'];
+var MM_SHELL_KEYS=['localout','cninv','cnrota','orsched','ordir','socials','mmtools','mmplan','mmtoday','kfin','numbers','sched','tasks','okr','teams','dtsdash','dtsdb','dtsfin','sctoday','scstu','sctest','scpay','scdash','icwed','icfast','icreq','icdash','wsweek','wsrota','wsteam','wssongs','wsdash'];
 MM_SHELL_KEYS.push('whplans','whsongs','whreview','whsignup');
 MM_SHELL_KEYS.push('srqdash','srqin','srqset','mbook');   // SR Ministries' quarter book (teams/38-srmin.js)   // Worship Hub's pages as My Ministry's tabs (teams/35-worshiphub.js)
 function mmTabsFor_(sel, mine, schedH){
@@ -860,6 +860,7 @@ function mmTabsFor_(sel, mine, schedH){
   if(schedH && !isTeamsMinistry_(sel.dept, sel.min)) out.push(['sched',t('Schedule')]);
   if((sel.dept==='Leadership Development' || sel.dept==='Community Service') && sel.min==='Evangelism') out.push(['localout',t('Local outreach')]);   // the campus's outreach calendar, run by Evangelism (teams/44-localout.js)
   if((sel.dept==='Leadership Development' || sel.dept==='Community Service') && (sel.min==='Community Night' || sel.min==='Evangelism')) out.push(['cnrota',t('Community Night rota')]);   // who does each job at Community Night (teams/40-rota.js)
+  if((sel.dept==='Leadership Development' || sel.dept==='Community Service') && sel.min==='Community Night') out.push(['cninv',t('Invites')]);   // who invited whom, and who came (teams/46-cninvite.js)   // who does each job at Community Night (teams/40-rota.js)
   if(isSocMinistry_(sel.dept, sel.min)) out.push(['socials',t('Our socials')]);   // Facebook, Instagram and YouTube followers count themselves (31-today.js)
   if(sel.dept==='Skills Training' && sel.min==='Hospitality' && canHospClient_()) out.push(['goHosp',t('SR Hospitality'),'id']);   // a way in, not a tab (#goHosp opens it)
   /* Rocks and Tasks are for those who lead (Nov 2026, Uriah: "Remove all rocks from ministry pages and tasks … Leave them for
@@ -888,6 +889,7 @@ var MM_TOOL_INFO={
   icfast:['🕊️','Plan the fast and its gatherings'], icreq:['🙏','Prayer needs sent to the team'], icdash:['📊','Wednesdays, hours and testimonies'],
   wsrota:['🗓️','Who plays and sings each service'], wsteam:['🎸','The musicians and what they play'], wssongs:['🎵','Our song list'], wsdash:['📊','Services, practice and training'],
   localout:['📍','Parks, schools, English corners, game nights: who is going'],
+  cninv:['🙋','Who invited whom, and who came — at the door'],
   cnrota:['🌙','Kids ministry, welcome team, worship team, MC and speaker'],
   orsched:['📅','Plan each team’s days with the ministries'], ordir:['📇','The ministries teams go to: who to call, where, when'],
   socials:['📲','Followers come in by themselves'], sched:['📅','This week’s schedule'], goHosp:['🛏️','Rooms, beds and bookings']
@@ -1044,6 +1046,7 @@ function myMinistryHtml(){
   else if(cur==='kfin') pane=kfPaneHtml_();
   else if(cur==='cnrota') pane=rotaHtml_('cn', true);   // Community Night rota (teams/40-rota.js)
   else if(cur==='localout') pane=loHtml_(true);   // local outreach (teams/44-localout.js)
+  else if(cur==='cninv') pane=cniHtml_(true);   // Community Night invites (teams/46-cninvite.js)
   else if(cur==='mbook') pane=mbHtml_(sel);   // Train's and the Cafe's numbers month by month (teams/41-mbook.js)
   else if(cur==='orsched') pane=orSchedHtml_();   // Outreach Teams: the teams' schedules (teams/36-outreach.js)
   else if(cur==='ordir') pane=orDirHtml_();   // … and every ministry's leaders, place and contacts   // Culinary's Kitchen Finance (teams/32-kitchen.js)

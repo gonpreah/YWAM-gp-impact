@@ -5631,3 +5631,18 @@ html.iosApp header { background:linear-gradient(var(--chromeBand), var(--chromeB
 .coInput textarea { flex: 1; min-width: 0; }
 .coInput .btn { width: auto; margin: 0; }
 .coPlan .coQ { padding: 8px 0; border-bottom: 1px solid var(--line); }
+/* ---------- Community Night invites (teams/46-cninvite.js) ---------- */
+.cniStep { display: flex; align-items: center; gap: 16px; }
+.cniStep .btn { width: 48px; margin: 0; }
+.cniStep b { font-size: 24px; min-width: 32px; text-align: center; }
+.cniRow { display: flex; justify-content: space-between; gap: 10px; flex-wrap: wrap; }
+.cniRow span { color: var(--faint); }
+.cniCame { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 6px; }
+#cniPage .loTiles { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin: 12px 0; }
+#cniPage .loTile { background: var(--surface); border-radius: 12px; padding: 10px; display: flex; flex-direction: column; gap: 2px; }
+#cniPage .loTile b { font-size: 22px; }
+#cniPage .loTile small { color: var(--faint); font-size: 12px; }
+#cniPage .loTable { width: 100%; border-collapse: collapse; font-size: 14px; }
+#cniPage .loTable th, #cniPage .loTable td { padding: 6px 4px; text-align: right; border-bottom: 1px solid var(--line); }
+#cniPage .loTable th:first-child, #cniPage .loTable td:first-child { text-align: left; }
+#cniPage .loH { margin: 18px 0 6px; font-size: 16px; }

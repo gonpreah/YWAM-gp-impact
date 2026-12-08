@@ -1100,6 +1100,24 @@ topics."
   in; when that person is named, making them Evangelism's leader is enough.
 - tests/test-rota.mjs (server and page). Khmer: docs/khmer-needed.md §181. sw.js SHELL v47.
 
+## Community Night invites (teams/46-cninvite.js; api.js "Community Night invites", Dec 2026, Uriah)
+"Mobilize … winning people to Jesus, bringing people to Community Night." Who invited whom to which night, and who came.
+- **Where**: ☰ → Operations → **🙋 Community Night invites** (`cninv`, `S.view='cninv'`, `?view=cninv`, everyone on staff) and a
+  tool **Invites** on Community Night's My Ministry (`cninv` in `MM_SHELL_KEYS`, `MM_TOOL_INFO`). Tabs (`[data-cnitab]`): **Mine**
+  (＋ `#cniNew` → `#cniForm`: the night `#cniNight` — the rota's nights, `[data-cnistep]` how many, names `#cniNames`, the ministry
+  it's from `#cniMin`, a note; once the night has passed, "Did they come?" `[data-cnicame="id|n"]`, −1 = some → a number) ·
+  **At the door** (the door team: each invite of the night to tick, and new guests with no invite `#cniGuestN` / `#cniGuestSave`) ·
+  **Results** (`#cniTotals`, `#cniNights`, `#cniByMin`: invited, came, new guests, by night and by ministry, this quarter).
+- **Server**: blob `cnInv:<campus>` = {inv: [{id, by, min, date, count, names, note, came, cameBy, at}], door: {date: {guests,
+  note, by, at}}} (`mutateKey_`, `cnInvFix_`, ≤ `CNI_MAX.inv`). `cnInvBoard`, `cnInvite` (your own only; the night must be one of the
+  rota's weekday, not marked off, from 14 days back to 70 ahead; 1–30 people), `cnInvCame` (the inviter or the door team; not before
+  the night; never more than invited), `cnDoor` (the door team: `cnDoorCan_` = `canLogFor_` Community Night — in Siem Reap under
+  Community Service, via `normDept_` — and admins). **Names go only to the one who invited them and the door team**
+  (`cnInvOut_`); everyone else gets counts. The nights come from `rota:<campus>.cn` (`cnNights_`).
+- **The bell**: the boot's `cnInv` (`cnInvGlance_`; `cnInv:poipet` / `cnInv:siemreap` in BOOT_KEYS) → `S.cnInvMine` →
+  `cniNotifItems_` ("Did the people you invited come?" the day after, `[data-gocni]`).
+- tests/test-cninvite.mjs (server and page). Khmer §214. sw.js SHELL v54.
+
 ## A short-term team in the GP app (teams/43-teamapp.js, Dec 2026, Andrew)
 "Move the teams into the impact app … the outreach leader … share that same account in a link … team members click their name
 and sign in using google … a limited view customized for teams only … they will not see our base things … only the metrics

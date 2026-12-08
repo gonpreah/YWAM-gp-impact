@@ -192,6 +192,7 @@ const BROWSER = [
   'test-my-finance.mjs',  // My finances: the Home quick app, who gave each month, a budget, what is owed to the base (from the A/R report, only your own), Pay the base, I've paid → the office
   'test-localout.mjs',  // local outreach: Evangelism's calendar of outreaches into the city; sign-ups, a team or school on a day (and on the team's schedule), the bell, the Calendar
   'test-claude-key.mjs',  // Connect Claude: a personal key signs Claude in as its owner, never into its own settings; the card
+  'test-cninvite.mjs',  // Community Night invites: who invited whom, who came, the door team, names kept to the inviter and the door, the bell
   'test-rota.mjs',  // the Community Night rota (Community Night, Evangelism, the LD director) and the Campus Directors' Friday staff development plan; the bell for who is on
   'test-first30-ui.mjs',  // My Home's first 30 days: ticked by itself from what the app knows, rows go where it's done, gone after 45 days or hidden
   'test-reminders.mjs',   // reminders: an admin's keys, only real push services, encrypted to the phone (RFC 8291) and signed (VAPID), the hourly run sends only what applies
