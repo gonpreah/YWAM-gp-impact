@@ -195,7 +195,16 @@ textarea { min-height:80px; resize:vertical; }
 .rosterRow:last-child { border-bottom:0; }
 .rosterRow.busy { opacity:.5; }
 .rosterName { flex:1; min-width:0; display:flex; flex-direction:column; gap:1px; font-size:14px; }
-.rosterName b { font-weight:600; overflow-wrap:anywhere; }   /* a full name wraps, never cut off */
+.rosterName b { font-weight:600; overflow-wrap:anywhere; }
+.rosterBday { align-self:flex-start; margin-top:2px; font:inherit; font-size:12.5px; color:var(--ink); background:transparent; border:1px solid var(--border); border-radius:999px; padding:1px 8px; cursor:pointer; }
+.rosterBday.none { color:var(--muted); border-style:dashed; }
+span.rosterBday { cursor:default; }
+.rosterBday.edit { display:flex; flex-wrap:wrap; align-items:center; gap:6px; border:0; padding:0; }
+.rosterBday.edit input { max-width:170px; }
+.bdayFoot { margin-top:6px; }
+.bdayUn { border:1px dashed var(--border); border-radius:10px; padding:8px 10px; margin:8px 0 4px; }
+.bdayUnRow { display:flex; flex-wrap:wrap; align-items:center; gap:8px; margin-top:6px; font-size:13.5px; }
+.bdayUnRow select { max-width:100%; }   /* a full name wraps, never cut off */
 .rosterTally { font-size:12.5px; color:var(--muted); margin:0 0 4px; }
 .avatar { width:44px; height:44px; border-radius:50%; object-fit:cover; flex:0 0 44px; background:var(--surface2); }
 .avatar.ph { display:inline-flex; align-items:center; justify-content:center; color:var(--muted); font-weight:700; font-size:14px; border:1px dashed var(--border2); }
@@ -3277,25 +3286,74 @@ function shrinkPhoto_(file, size){
     img.src=url;
   });
 }
+/* 🎂 Birthdays (Dec 2026, Andrew): read from the passports on the server (api.js "Birthdays from the passports") — only the day
+   and month — and shown on the people list, where the team or staff can say or fix one, and say who a name the reading
+   couldn't match is. SR Hospitality sees the ones that fall while the team is here. */
+function bdayData_(candId){
+  if(candId){ var c=((P.boot && P.boot.applicants)||[]).filter(function(x){ return x.id===candId; })[0]; return (c && c.birthdays) || null; }
+  return (P.boot && P.boot.application && P.boot.application.birthdays) || null;
+}
+function bdayFmt_(md){ var d=new Date('2024-'+md+'T00:00:00'); return isNaN(d) ? md : d.toLocaleDateString(LANG==='km'?'km-KH':'en-GB', { day:'numeric', month:'short' }); }
+function bdayCellHtml_(p, bd, canEdit){
+  var x=bd && bd.bdays && bd.bdays[p.key];
+  if(P.bdayEdit===p.key) return '<span class="rosterBday edit"><input type="date" data-tbdayin="'+esc(p.key)+'" value="'+(x ? '2000-'+esc(x.md) : '')+'" aria-label="'+esc(gpT('{name}’s birthday',{name:p.name}))+'">'+
+    (x ? '<button type="button" class="linkbtn inline danger" data-tbdayclear="'+esc(p.key)+'">'+esc(t('Clear'))+'</button>' : '')+'<button type="button" class="linkbtn inline" data-tbdaycancel="1">'+esc(t('Cancel'))+'</button></span>';
+  if(x) return canEdit ? '<button type="button" class="rosterBday" data-tbday="'+esc(p.key)+'" title="'+esc(x.src==='passport' ? t('From their passport — tap to change') : t('Tap to change'))+'">🎂 '+esc(bdayFmt_(x.md))+'</button>' : '<span class="rosterBday">🎂 '+esc(bdayFmt_(x.md))+'</span>';
+  return canEdit ? '<button type="button" class="rosterBday none" data-tbday="'+esc(p.key)+'" aria-label="'+esc(gpT('Add {name}’s birthday',{name:p.name}))+'">🎂 ＋</button>' : '';
+}
+function bdayFootHtml_(bd, ppl, canEdit, candId){
+  if(!bd) return '';
+  var h='<div class="bdayFoot" id="bdayFoot">', un=(bd.bdayRead && bd.bdayRead.unmatched) || [], have=ppl.filter(function(p){ return bd.bdays && bd.bdays[p.key]; }).length;
+  if(canEdit && un.length) h+='<div class="bdayUn" id="bdayUn"><b>'+esc(t('Found in a passport — who is this?'))+'</b>'+un.map(function(u, i){
+    return '<div class="bdayUnRow" data-bdayun="'+i+'"><span>'+esc(u.name)+' · 🎂 '+esc(bdayFmt_(u.md))+'</span><select data-tbdayas="'+esc(u.md)+'" aria-label="'+esc(t('Who is it?'))+'"><option value="">'+esc(t('Who is it?'))+'</option>'+
+      ppl.map(function(p){ return '<option value="'+esc(p.key)+'">'+esc(p.name)+'</option>'; }).join('')+'</select></div>'; }).join('')+'</div>';
+  h+='<p class="hint" style="margin:6px 0 0">🎂 '+esc(ppl.length ? gpT('{n} of {m} birthdays known',{n:have, m:ppl.length})+' · ' : '')+
+    esc(bd.bdayOn ? t('We read them from the passports (only the day and month are kept) so the base can celebrate a birthday while you are here.') : t('Add each person’s birthday so the base can celebrate it while you are here.'))+'</p>';
+  if(bd.bdayOn && bd.bdayUnread) h+='<p class="hint" style="margin:2px 0 0" id="bdayReading">⏳ '+esc(bd.bdayUnread===1 ? t('1 passport still to read — the birthdays show here in a minute or two.') : gpT('{n} passports still to read — the birthdays show here in a minute or two.',{n:bd.bdayUnread}))+'</p>';
+  if(candId && bd.bdayOn) h+='<button type="button" class="linkbtn inline" id="bdayReadAgain">↻ '+esc(t('Read the passports again'))+'</button>';
+  return h+'</div>';
+}
+function bindBday_(){
+  var save=function(key, md, el){
+    var w=document.querySelector('[data-bdaycand]'), cand=w ? w.getAttribute('data-bdaycand') : '';
+    run('teamBdaySet', [P.auth.user, P.auth.pin, cand||'', key, md], function(d){
+      if(d && d.ok){ P.bdayEdit=''; var bd={ bdays:d.bdays, bdayRead:d.bdayRead, bdayUnread:d.bdayUnread, bdayOn:d.bdayOn };
+        if(cand){ var c=(P.boot.applicants||[]).filter(function(x){ return x.id===cand; })[0]; if(c) c.birthdays=bd; } else if(d.application) P.boot.application=d.application;
+        showMsg(md ? t('Birthday saved') : t('Birthday cleared')); }
+      else showMsg(d && d.err==='bad_date' ? t('That date isn’t right.') : t('Could not save — try again.'));
+      render();
+    }, function(){ showMsg(t('Connection problem — try again.')); });
+  };
+  document.querySelectorAll('[data-tbday]').forEach(function(b){ b.onclick=function(){ P.bdayEdit=b.getAttribute('data-tbday'); render(); var i=document.querySelector('[data-tbdayin]'); if(i) i.focus(); }; });
+  document.querySelectorAll('[data-tbdaycancel]').forEach(function(b){ b.onclick=function(){ P.bdayEdit=''; render(); }; });
+  document.querySelectorAll('[data-tbdayclear]').forEach(function(b){ b.onclick=function(){ save(b.getAttribute('data-tbdayclear'), ''); }; });
+  document.querySelectorAll('[data-tbdayin]').forEach(function(i){ i.onchange=function(){ if(/^\d{4}-\d{2}-\d{2}$/.test(i.value)) save(i.getAttribute('data-tbdayin'), i.value.slice(5)); }; });
+  document.querySelectorAll('[data-tbdayas]').forEach(function(s){ s.onchange=function(){ if(s.value) save(s.value, s.getAttribute('data-tbdayas')); }; });
+  var ag=document.getElementById('bdayReadAgain');
+  if(ag) ag.onclick=function(){ var cand=ag.closest('[data-bdaycand]') ? ag.closest('[data-bdaycand]').getAttribute('data-bdaycand') : '';
+    run('teamBdayRead', [P.auth.user, P.auth.pin, cand, true], function(d){ showMsg(d && d.ok ? t('Reading the passports — the birthdays show here in a minute or two.') : d && d.err==='no_passports' ? t('No passports uploaded yet.') : t('Could not start — try again.')); }); };
+}
 function roleLabel_(p){ return p.role==='leader' ? t('Team leader') : p.role==='co' ? t('Co-leader') : (p.sex==='m' ? t('Man') : p.sex==='f' ? t('Woman') : ''); }
 /* The roster: everyone, their photo or a camera to take one. canEdit — the
    team itself, or staff on the record (candId set). */
 function rosterHtml_(tp, canEdit, candId){
   if(!tp) return '<p class="sub" style="margin:0 0 8px">'+esc(t('Loading…'))+'</p>';
-  var ppl=tp.people||[], photos=tp.photos||{}, have=ppl.filter(function(p){ return photos[p.key]; }).length;
+  var ppl=tp.people||[], photos=tp.photos||{}, have=ppl.filter(function(p){ return photos[p.key]; }).length, bd=bdayData_(candId);
   var h='<div class="rosterTally">'+(ppl.length ? (have>=ppl.length ? '✅ '+esc(t('Everyone has a photo.')) : esc(gpT('{have} of {n} have a photo',{have:have, n:ppl.length}))) : esc(t('No one listed yet.')))+'</div>';
   h+='<div class="roster">'+ppl.map(function(p){
     var ph=photos[p.key];
     return '<div class="rosterRow" data-rosterkey="'+esc(p.key)+'">'+avatarHtml_(p.name, ph)+
-      '<div class="rosterName"><b>'+esc(p.name)+'</b>'+(roleLabel_(p)?'<span class="hint">'+esc(roleLabel_(p))+'</span>':'')+'</div>'+
+      '<div class="rosterName"><b>'+esc(p.name)+'</b>'+(roleLabel_(p)?'<span class="hint">'+esc(roleLabel_(p))+'</span>':'')+bdayCellHtml_(p, bd, canEdit)+'</div>'+
       (canEdit ? '<button type="button" class="camBtn" data-tphoto="'+esc(p.key)+'"'+(candId?' data-tphotocand="'+esc(candId)+'"':'')+' aria-label="'+esc(ph ? t('Retake the photo') : t('Take a photo'))+'">📷 '+esc(ph ? t('Retake') : t('Photo'))+'</button>'+
         (ph ? '<button type="button" class="linkbtn inline danger" data-tphotodel="'+esc(p.key)+'" aria-label="'+esc(t('Remove the photo'))+'">✕</button>' : '') : '')+
       '</div>';
   }).join('')+'</div>';
+  h+='<div data-bdaycand="'+esc(candId||'')+'">'+bdayFootHtml_(bd, ppl, canEdit, candId)+'</div>';
   if(canEdit) h+='<input type="file" accept="image/*" capture="user" id="tphotoInput" hidden>';
   return h;
 }
 function bindRoster_(onDone){
+  bindBday_();
   var inp=document.getElementById('tphotoInput'); if(!inp) return;
   document.querySelectorAll('[data-tphoto]').forEach(function(b){ b.onclick=function(){ P.tphotoKey=b.getAttribute('data-tphoto'); P.tphotoCand=b.getAttribute('data-tphotocand')||''; inp.click(); }; });
   inp.onchange=function(){

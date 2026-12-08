@@ -1104,18 +1104,21 @@ function orCalHtml_(){
       here.forEach(function(x){ if(x.id in lane) bars[lane[x.id]]='<i class="cal-'+orTeamColor_(x.id)+(x.from===d?' s':'')+(x.to===d?' e':'')+'"></i>'; });
       h+='<button type="button" class="orCalDay'+(d.slice(0,7)!==ym?' out':'')+(d===today?' today':'')+(d===sel?' on':'')+'" data-orcalday="'+d+'" aria-pressed="'+(d===sel)+'" aria-label="'+esc(orDay_(d, true)+': '+(here.length ? here.map(function(x){ return x.name||t('Team'); }).join(', ') : t('No teams'))+(n ? ' · '+gpT('{n} visits',{n:n}) : ''))+'">'+
         '<span class="orCalNum">'+Number(d.slice(8))+'</span><span class="orCalLanes" aria-hidden="true">'+bars.join('')+'</span>'+
-        '<span class="orCalFoot" aria-hidden="true">'+(n ? '<small class="orCalN">'+n+'</small>' : '')+(more ? '<small class="orCalMore">+'+more+'</small>' : '')+'</span></button>';
+        '<span class="orCalFoot" aria-hidden="true">'+(orCalBdays_(d, shown).length ? '<small class="orCalCake">🎂</small>' : '')+(n ? '<small class="orCalN">'+n+'</small>' : '')+(more ? '<small class="orCalMore">+'+more+'</small>' : '')+'</span></button>';
     }
     h+='</div>';
   }
   h+='</div>';
   return h+orCalDayHtml_(sel, shown)+'</div>';
 }
+/* the birthdays of the shown teams' people on a day (the board sends them to those who plan, read from the passports) */
+function orCalBdays_(d, shown){ var out=[]; shown.forEach(function(x){ (x.bdays||[]).forEach(function(b){ if(b.date===d) out.push({ name:b.name, team:x.name||t('Team') }); }); }); return out; }
 function orCalDayHtml_(d, shown){
   var items=orCalDayItems_(d, shown), here=shown.filter(function(x){ return x.from<=d && x.to>=d; });
   var come=here.filter(function(x){ return x.from===d; }), go=here.filter(function(x){ return x.to===d; });
   var h='<section class="orCalSel" id="orCalSel" data-orcalsel="'+d+'"><h4>'+esc(orDay_(d, true))+'</h4>';
   if(come.length) h+='<p class="orCalCome">🛬 '+esc(gpT('Arriving: {names}',{names:come.map(function(x){ return x.name; }).join(', ')}))+'</p>';
+  orCalBdays_(d, shown).forEach(function(b){ h+='<p class="orCalCome orCalBday" data-orcalbday="1">🎂 '+esc(gpT('{name}’s birthday ({team})',{name:b.name, team:b.team}))+'</p>'; });
   if(go.length) h+='<p class="orCalCome">🛫 '+esc(gpT('Leaving: {names}',{names:go.map(function(x){ return x.name; }).join(', ')}))+'</p>';
   if(!here.length) return h+'<p class="sub" style="margin:4px 0 0">'+esc(shown.length ? t('None of the teams you’re showing are here this day.') : t('Tick a team above to see its days here.'))+'</p></section>';
   if(!items.length) h+='<p class="sub" style="margin:4px 0 8px">'+esc(t('Nothing planned yet for the teams here.'))+'</p>';

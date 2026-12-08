@@ -1432,6 +1432,29 @@ schedules move into the app (nothing is written to Google).
     are dashed instead of faded; test-outreach-ui audits every outreach screen's contrast in both themes. Khmer §222.
 - tests/test-outreach.mjs (server), tests/test-outreach-ui.mjs (`OR_SHOTS=<folder>` saves pictures). Khmer §175, §199, §200, §203. sw.js SHELL v42.
 
+## Birthdays from a team's passports (api.js "Birthdays from the passports", Dec 2026, Andrew)
+"Look at everybody's passports with their names … find the birthdays … if they have their birthdays during the time that they're
+serving with us, so that we can honor them … a little birthday cake … for the hospitality team."
+- **Reading**: a team's passport upload (`portalUploadDoc`, kind `passports`) queues a reading (`bdayQueue_`: a one-use job id in
+  `bdayJob:<id>`, then a POST to Netlify's own URL `/.netlify/functions/voice-background` with `{kind:'bday', id}` — no sign-in
+  travels; nothing without `process.env.URL` or the key). `runBdayJob` → `bdayReadTeam_`: each passport not read yet goes to Claude
+  (`bdayAsk_`, `COACH_MODEL`, image or PDF + the team's names, JSON `{people:[{name, dob}]}`), three at a time; the name is matched
+  to the team's people (`teamPhotoPeople_`, `bdayMatch_`: every word of the listed name in the passport's, else first + last; one
+  person or none). **Only the day and month are kept** (`bdayMd_`): `portal.bdays` = {personKey: {md:'MM-DD', src, at, by}},
+  `portal.bdayRead` = {at, docs, found, unmatched:[{name, md}], err}. A typed date (`src:'typed'`, '' = cleared) is never
+  overwritten. Key: `ANTHROPIC_API_KEY`; without it birthdays can still be typed.
+- **Saying or fixing one**: `teamBdaySet(user, pin, candId | '', personKey, 'MM-DD' | '')` (the team, or portal / HR staff on the
+  record — `docCand_`); `teamBdayRead(user, pin, candId, again)` reads (again). The portal's people list (`rosterHtml_`) shows
+  🎂 on each person (`bdayCellHtml_`, `[data-tbday]`, `[data-tbdayin]`), the passports not matched with a picker
+  (`#bdayUn`, `[data-tbdayas]`) and how many are known (`#bdayFoot`); staff have ↻ Read the passports again (`#bdayReadAgain`).
+  `portalAppOut_` / `portalCandOut_` carry `birthdays` (`bdayOut_`).
+- **Who sees them**: SR Hospitality's Overview, **🎂 Birthdays while they're here** (`hospBdayHtml_`, `#hospBdays`, from
+  getHospitality's `bdays` = `hospBdays_`: each team arriving within 150 days, the birthdays within its stay from today, and the
+  teams with passports not read yet → **Find birthdays in the passports**, `hospBdayReadAll`, hospitality / Outreach Teams /
+  admins); Outreach Teams' calendar (`outreachBoard` trips' `bdays` for `canEdit` only → 🎂 on the day, `orCalBdays_`). Nobody else.
+- What leaves the site: the passport image or PDF and the team's names, to Anthropic's API. tests/test-team-birthdays.mjs (a
+  stand-in for Claude). Khmer §223.
+
 ## SR Hospitality — rooms, beds and bookings
 The Hospitality team's booking book (`S.view='hosp'`, `hospHtml` / `bindHosp` in
 teams.html), reached from the menu (`canHospClient_()`) and from a button on My Ministry
