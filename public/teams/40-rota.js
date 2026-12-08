@@ -15,6 +15,8 @@ var ROTA_INFO={
   cn:{ icon:'🌙', title:'Community Night rota', sub:'Who does each job at Community Night: kids ministry, welcome team, worship team, MC and the speaker.', off:'No Community Night this week' },
   sd:{ icon:'📚', title:'Friday staff development', sub:'The Friday morning staff development for the quarter: who leads, and the topic each week.', off:'No staff development this week' }
 };
+/* "18:15–19:30", or just "18:15" with no end time */
+function rotaHours_(R){ return R ? (R.time||'')+(R.end ? '–'+R.end : '') : ''; }
 var ROTA_DAYS=['Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday'];
 function rotaLoad_(kind){
   if(S.rota['_l'+kind]) return; S.rota['_l'+kind]=true; S.rotaErr[kind]='';
@@ -50,7 +52,7 @@ function rotaHtml_(kind, embed){
   h+='<div id="rotaPage" data-rotakind="'+kind+'">';
   if(!R){ if(!S.rotaErr[kind]) rotaLoad_(kind);
     return h+'<div class="card"><p class="sub" style="margin:0">'+esc(S.rotaErr[kind]||t('Loading…'))+'</p>'+(S.rotaErr[kind] ? '<button class="btn ghost" data-rotaretry="'+kind+'">'+esc(t('Try again'))+'</button>' : '')+'</div></div>'; }
-  h+='<p class="sub">'+esc(t(I.sub))+' '+esc(gpT('Every {day} at {time}.',{day:t(ROTA_DAYS[R.day]), time:R.time}))+'</p>';
+  h+='<p class="sub">'+esc(t(I.sub))+' '+esc(gpT('Every {day} at {time}.',{day:t(ROTA_DAYS[R.day]), time:rotaHours_(R)}))+'</p>';
   if(kind==='sd'){
     var q=S.rotaQ || rotaQOf_(R.today), qNow=rotaQOf_(R.today);
     h+='<div class="campusSeg" style="max-width:none">'+[qNow, rotaQNext_(qNow)].map(function(x){ return '<button class="campusBtn'+(q===x?' on':'')+'" data-rotaq="'+x+'">'+esc(rotaQName_(x))+'</button>'; }).join('')+'</div>';
@@ -103,7 +105,8 @@ function rotaSetHtml_(kind, R){
   if(!S.rotaSet || S.rotaSet.kind!==kind) return '<button class="linkbtn" data-rotasetopen="'+kind+'" style="text-align:left;padding-left:0">⚙️ '+esc(t('Change the day, time or jobs'))+'</button>';
   var D=S.rotaSet;
   return '<div class="card" id="rotaSet"><label class="f" for="rotaSetDay">'+esc(t('Day'))+'</label><select id="rotaSetDay">'+ROTA_DAYS.map(function(n, i){ return '<option value="'+i+'"'+(D.day===i?' selected':'')+'>'+esc(t(n))+'</option>'; }).join('')+'</select>'+
-    '<label class="f" for="rotaSetTime">'+esc(t('Time'))+'</label><input type="time" id="rotaSetTime" value="'+esc(D.time)+'">'+
+    '<label class="f" for="rotaSetTime">'+esc(t('Starts'))+'</label><input type="time" id="rotaSetTime" value="'+esc(D.time)+'">'+
+    '<label class="f" for="rotaSetEnd">'+esc(t('Ends'))+'</label><input type="time" id="rotaSetEnd" value="'+esc(D.end||'')+'">'+
     '<label class="f">'+esc(t('The jobs'))+'</label>'+D.roles.map(function(x, i){ return '<div class="ltLine"><input type="text" maxlength="40" data-rotajob="'+i+'" value="'+esc(x.name)+'"><button class="lwDel" data-rotajobdel="'+i+'" aria-label="'+esc(t('Remove'))+'">×</button></div>'; }).join('')+
     '<button class="linkbtn inline" id="rotaJobAdd">＋ '+esc(t('Add a job'))+'</button>'+
     '<div class="btnRow"><button class="btn" id="rotaSetSave">'+esc(t('Save'))+'</button><button class="btn ghost" id="rotaSetCancel">'+esc(t('Cancel'))+'</button></div></div>';
@@ -152,14 +155,14 @@ function bindRota_(){
       S.busy=true; var date=D.date;
       run('rotaSaveDate',[S.auth.user,S.auth.pin,kind,S.me.campus,date,{ who:D.who, topic:D.topic, note:D.note, off:D.off }], function(d){ if(d && d.ok){ S.rotaOpen=null; S.rotaDraft=null; } done(t('Saved'))(d); }, fail); });
   }
-  document.querySelectorAll('[data-rotasetopen]').forEach(function(b){ b.onclick=function(){ S.rotaSet={ kind:kind, day:R.day, time:R.time, roles:R.roles.map(function(x){ return { id:x.id, name:x.name }; }) }; render(); }; });
+  document.querySelectorAll('[data-rotasetopen]').forEach(function(b){ b.onclick=function(){ S.rotaSet={ kind:kind, day:R.day, time:R.time, end:R.end||'', roles:R.roles.map(function(x){ return { id:x.id, name:x.name }; }) }; render(); }; });
   var St=S.rotaSet;
   if(St && St.kind===kind){
-    var keepSet=function(){ St.day=Number(val('rotaSetDay')); St.time=val('rotaSetTime')||St.time; document.querySelectorAll('[data-rotajob]').forEach(function(inp){ St.roles[Number(inp.getAttribute('data-rotajob'))].name=inp.value; }); };
+    var keepSet=function(){ St.day=Number(val('rotaSetDay')); St.time=val('rotaSetTime')||St.time; St.end=val('rotaSetEnd'); document.querySelectorAll('[data-rotajob]').forEach(function(inp){ St.roles[Number(inp.getAttribute('data-rotajob'))].name=inp.value; }); };
     document.querySelectorAll('[data-rotajobdel]').forEach(function(b){ b.onclick=function(){ keepSet(); St.roles.splice(Number(b.getAttribute('data-rotajobdel')),1); render(); }; });
     on('rotaJobAdd', function(){ keepSet(); if(St.roles.length>=10) return; St.roles.push({ id:'', name:'' }); render(); var all=document.querySelectorAll('[data-rotajob]'); if(all.length) all[all.length-1].focus(); });
     on('rotaSetCancel', function(){ S.rotaSet=null; render(); });
     on('rotaSetSave', function(){ if(S.busy) return; keepSet(); S.busy=true;
-      run('rotaSaveSettings',[S.auth.user,S.auth.pin,kind,S.me.campus,{ day:St.day, time:St.time, roles:St.roles.filter(function(x){ return String(x.name).trim(); }) }], function(d){ if(d && d.ok) S.rotaSet=null; done(t('Saved'))(d); }, fail); });
+      run('rotaSaveSettings',[S.auth.user,S.auth.pin,kind,S.me.campus,{ day:St.day, time:St.time, end:St.end||'', roles:St.roles.filter(function(x){ return String(x.name).trim(); }) }], function(d){ if(d && d.ok) S.rotaSet=null; done(t('Saved'))(d); }, fail); });
   }
 }

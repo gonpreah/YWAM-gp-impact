@@ -44,6 +44,7 @@ function teamJoinTake_(){
     if(tok){ q.delete('team'); q.delete('school'); var qs=q.toString(); history.replaceState(null, '', location.pathname+(qs?'?'+qs:'')+location.hash); } } catch(e){}
   try { if(tok) sessionStorage.setItem('gp-team-join', kind+':'+tok); else { var kept=sessionStorage.getItem('gp-team-join')||''; kind=kept.split(':')[0]==='school' ? 'school' : 'team'; tok=kept.split(':').pop(); } } catch(e){}
   if(!/^[a-f0-9]{48}$/.test(tok)) return false;
+  lsSet('gp-team-was', String(Date.now()));   // this phone came from a team's (or school's) link: the staff sign-up says so (07-health-leave.js)
   S.tjoin={ token:tok, kind:kind, info:null, err:'', key:'', busy:false };
   run(kind==='school' ? 'schoolAppInfo' : 'teamAppInfo',[tok],function(d){
     if(!S.tjoin) return;
@@ -64,15 +65,21 @@ var TJ_ERR={ gone:'This link has been replaced or doesn’t work any more — as
   not_yet:'The app opens once you are accepted.' };
 function teamJoinHtml_(){
   var J=S.tjoin, h='<div class="suWrap" id="teamJoin"><div class="suHello">👋</div>';
+  /* A link that's gone (Dec 2026: a student from a team reached the STAFF sign-up from here — this page's one button was "Go to the
+     sign-in page", and Continue with Google there offered "I'm new"): someone already in their team's app signs in to it with Google
+     (mode 'teamlogin' — never a staff sign-up); staff have a small way to their own sign-in. */
+  if(J.err && !J.info && typeof gglCfg_==='function') gglCfg_();   // is Google on? (the link's own answer, which says so, never came)
   if(J.err && !J.info) return h+'<h2>'+esc(t('This link doesn’t work'))+'</h2><p class="sub" id="tjErr">'+esc(t(TJ_ERR[J.err]||TJ_ERR.gone))+'</p>'+
-    '<button class="btn ghost" id="tjLeave">'+esc(t('Go to the sign-in page'))+'</button></div>';
+    (J.notFound ? '<div class="banner" id="tjNotFound">⚠️ '+esc(t('We didn’t find that Google account on a team. Ask your team leader for your team’s link, then tap your name on it.'))+'</div>' : '')+
+    (gglOn_() ? gglBtnHtml_('tjSignIn', t('Already joined? Sign in to my team’s app')) : '')+
+    '<button class="btn ghost" id="tjLeave" style="margin-top:14px">'+esc(t('I’m on the YWAM GP staff — staff sign-in'))+'</button></div>';
   if(!J.info) return h+'<p class="sub">'+esc(t('Loading…'))+'</p></div>';
   var I=J.info, school=J.kind==='school';
   h+='<h2>'+esc(gpT('Join {team} in the YWAM GP app',{team:school ? I.school : I.team}))+'</h2>'+
     '<p class="sub">'+esc(school ? t('Your weekly goals and habits, your mentor, the weekly cooking and chores, and the Library — on your phone.') : t('Your team’s numbers, your outreach schedule, the chores and meals while you are here, and everything you need to know — on your phone.'))+'</p>'+
     '<h3 style="margin:14px 0 6px">'+esc(t('Who are you?'))+'</h3><div class="suChoices" id="tjPeople">'+(I.people||[]).map(function(p){
-      return '<button class="suChoice'+(J.key===p.key?' on':'')+'" data-tjkey="'+esc(p.key)+'"><b>'+(p.role==='leader'?'👑 ':'')+esc(p.name)+'</b>'+
-        (p.joined ? '<span>✓ '+esc(t('Already joined'))+'</span>' : p.role==='leader' ? '<span>'+esc(t('Team leader'))+'</span>' : '')+'</button>'; }).join('')+'</div>'+
+      return '<button class="suChoice'+(J.key===p.key?' on':'')+'" data-tjkey="'+esc(p.key)+'"><b>'+(p.role==='leader'||p.role==='co'?'👑 ':'')+esc(p.name)+'</b>'+
+        (p.joined ? '<span>✓ '+esc(t('Already joined'))+'</span>' : p.role==='leader'||p.role==='co' ? '<span>'+esc(t('Team leader'))+'</span>' : '')+'</button>'; }).join('')+'</div>'+
     '<p class="hint">'+esc(school ? t('Not on the list? The app opens once you are accepted — ask the school’s staff.') : t('Not on the list? Ask your team leader to add you to the team in the portal.'))+'</p>'+
     (J.err ? '<div class="banner" id="tjErr">⚠️ '+esc(t(TJ_ERR[J.err]||TJ_ERR.google))+'</div>' : '')+
     (J.key ? (gglOn_() ? gglBtnHtml_('tjGoogle', t('Continue with Google')) : '<p class="sub" id="tjNoGoogle">'+esc(t('Signing in with Google isn’t set up on this site yet — ask the team at the base.'))+'</p>') : '')+
@@ -83,6 +90,7 @@ function bindTeamJoin_(){
   var root=document.getElementById('teamJoin'); if(!root) return;
   root.querySelectorAll('[data-tjkey]').forEach(function(b){ b.onclick=function(){ gpTap(); S.tjoin.key=b.getAttribute('data-tjkey'); S.tjoin.err=''; render(); }; });
   var g=document.getElementById('tjGoogle'); if(g) g.onclick=function(){ gpTap(); gglGo_('team'); };
+  var si=document.getElementById('tjSignIn'); if(si) si.onclick=function(){ gpTap(); gglGo_('teamlogin'); };
   var l=document.getElementById('tjLeave'); if(l) l.onclick=function(){ S.tjoin=null; try { sessionStorage.removeItem('gp-team-join'); } catch(e){} render(); };
 }
 /* Google answered: join with the name picked */
@@ -220,7 +228,7 @@ function teamHomeHtml_(){
   if(tOn_('numbers') && T.arrived && open.length>inN) h+='<button class="card teamGo" data-tgo="tnums" id="teamNumsDue"><b>📊 '+esc(open.length-inN===1 ? t('1 week to fill in') : gpT('{n} weeks to fill in',{n:open.length-inN}))+'</b><span>'+esc(t('Tap to enter your team’s numbers.'))+'</span></button>';
   h+='<h3>'+esc(t('Our team'))+' <small>· '+(T.people||[]).length+'</small></h3><div class="card" id="teamPeople">'+(T.people||[]).map(function(p){
     var ini=String(p.name||'?').trim().split(/\s+/).map(function(x){ return x[0]; }).slice(0,2).join('').toUpperCase();
-    return '<div class="row teamPerson"><span class="teamAv" aria-hidden="true">'+esc(ini)+'</span><span class="teamPName">'+(p.role==='leader'?'👑 ':'')+esc(p.name)+(p.key===T.me?' <small>('+esc(t('you'))+')</small>':'')+'</span><span class="sub" style="margin:0">'+esc(p.role==='leader' ? t('Leader') : p.role==='co' ? t('Co-leader') : t('Member'))+'</span></div>'; }).join('')+'</div>';
+    return '<div class="row teamPerson"><span class="teamAv" aria-hidden="true">'+esc(ini)+'</span><span class="teamPName">'+(p.role==='leader'||p.role==='co'?'👑 ':'')+esc(p.name)+(p.key===T.me?' <small>('+esc(t('you'))+')</small>':'')+'</span><span class="sub" style="margin:0">'+esc(p.role==='leader'||p.role==='co' ? t('Leader') : t('Member'))+'</span></div>'; }).join('')+'</div>';
   return h;
 }
 function nowHm_(){ var d=new Date(Date.now()+7*3600e3); return d.toISOString().slice(11,16); }
@@ -367,7 +375,10 @@ function teamAppLinkHtml_(tr){
   if(L.url) h+='<input type="text" readonly class="tAppUrl" value="'+esc(L.url)+'"><div class="row" style="gap:6px;justify-content:flex-start"><button class="btn small" data-tappcopy="'+esc(tr.candidateId)+'">'+esc(t('Copy'))+'</button>'+
     (navigator.share ? '<button class="btn small ghost" data-tappshare="'+esc(tr.candidateId)+'">'+esc(t('Share'))+'</button>' : '')+'</div>';
   h+='<button class="linkbtn" data-tappmake="'+esc(tr.candidateId)+'">'+esc(L.has ? (L.url ? t('Make a new link (the old one stops working)') : t('Make a new link — the one already sent stops working')) : t('Make the link'))+'</button>';
-  h+='<p class="hint">'+esc(gpT('{n} of {m} have joined',{n:joined, m:(L.people||[]).length}))+'</p></div>';
+  h+='<p class="hint">'+esc(gpT('{n} of {m} have joined',{n:joined, m:(L.people||[]).length}))+'</p>'+
+    /* who, by name: those in first, then who still has to open the link (Dec 2026, Andrew: "it says 0/15") */
+    '<div class="tAppWho" data-tappwho="'+esc(tr.candidateId)+'">'+(L.people||[]).slice().sort(function(x,y){ return (y.joined?1:0)-(x.joined?1:0); }).map(function(p){
+      return '<span class="tAppP'+(p.joined?' in':'')+'">'+(p.joined?'✓ ':'')+esc(p.name)+(p.role==='leader' || p.role==='co' ? ' · '+esc(t('Leader')) : '')+'</span>'; }).join('')+'</div></div>';
   return h;
 }
 function bindTeamAppLink_(){
@@ -567,5 +578,25 @@ function bindTeamTestsStaff_(){
     run('teamTestsFor',[S.auth.user, S.auth.pin, id], function(d){ L.busy=false; if(d && d.ok) L.d=d; else L.err=true; render(); },
       function(){ L.busy=false; L.err=true; render(); });
   }; });
+}
+
+/* Already joined, from a link that doesn't work any more: staffLoginGoogle answers 'team' for someone who joined a team, so they go
+   to their team's view; a staff member signs in as usual; anyone else is told to ask their team leader — never sent to the staff
+   sign-up from here. */
+function teamLoginGoogle_(tok){
+  run('staffLoginGoogle',[tok],function(d){
+    if(d && d.err==='team' && d.token){ try { sessionStorage.removeItem('gp-team-join'); } catch(e){} S.tjoin=null; lsSet(TEAM_KEY, JSON.stringify({ user:d.user, pin:d.token })); teamAppBoot_({ user:d.user, pin:d.token }); return; }
+    if(d && d.ok){ try { sessionStorage.removeItem('gp-team-join'); } catch(e){} S.tjoin=null; S.auth={ user:d.user, pin:d.token }; S.me=d.staff; S.profile=d.profile; S.regMode=false; afterLogin(); return; }
+    if(d && d.err==='applicant'){ showMsg(t('That is a portal account — opening the YWAM GP Portal.')); setTimeout(function(){ location.href='portal.html'; }, 900); return; }
+    if(!S.tjoin) S.tjoin={ token:'', kind:'team', info:null, err:'gone', key:'', busy:false };
+    S.tjoin.notFound = !d || d.err==='new' || d.err==='board';
+    if(!S.tjoin.notFound) showMsg(gglErrWord_(d && d.err));
+    render();
+  }, function(){ showMsg(t('No connection — try again when you are online.')); render(); });
+}
+/* the staff sign-up says it is for staff — a phone that came from a team's link most of all */
+function teamWasHere_(){ var w=Number(lsGet('gp-team-was')||0); return !!w && Date.now()-w < 90*86400000; }
+function teamNotStaffHtml_(id){
+  return '<div class="banner'+(teamWasHere_() ? '' : ' soft')+'" id="'+id+'">'+(teamWasHere_() ? '⚠️ ' : '')+esc(t('This is for YWAM GP staff. On a short-term team, or a student? You don’t need a staff profile — open the link your team leader sent you and tap your name.'))+'</div>';
 }
 
