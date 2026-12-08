@@ -567,6 +567,7 @@ function bindAway(){
   ['libHomeTile','personBooks','profBooks'].forEach(function(id){ var b=document.getElementById(id); if(b) b.onclick=function(){ gpTap(); libOpen_(); }; });
   var pmc=document.getElementById('profMyContract'); if(pmc) pmc.onclick=function(){ gpTap(); openMyContract_(); };
   bindInstallCard_();
+  if(typeof bindClaudeCard_==='function') bindClaudeCard_();   // Connect Claude (08-team-profile.js)
   if(S.view==='admin' && (S.adminSub==='groups' || S.adminSub==='leaving')) bindAdminGroups_();
   if(S.view==='admin' && S.adminSub==='add') bindAdminAdd_();   // ➕ Add people (05-admin-hr.js)
   if(S.view==='admin' && S.adminSub==='board') bindAdminBoard_();

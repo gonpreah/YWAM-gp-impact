@@ -9142,3 +9142,18 @@ After an outreach, its six numbers (people reached, heard the gospel, salvations
 | Prayed for | បានអធិស្ឋានឲ្យ | |
 | Invited to Community Night | បានអញ្ជើញមកយប់សហគមន៍ | |
 | To follow up | ត្រូវតាមដាន | |
+## 210. Connect Claude (teams/08-team-profile.js, Dec 2026)
+Profile & settings: a personal key that lets Claude work in the app for the person, with their rights.
+
+| English | Draft Khmer | Note |
+|---|---|---|
+| Connect Claude | ភ្ជាប់ Claude | |
+| Let Claude work in the app for you: add tasks and rocks, check the meeting agenda, share your plans — by talking or typing to Claude. It can do only what you can do, and it can’t change your sign-in. | ឲ្យ Claude ធ្វើការក្នុងកម្មវិធីជំនួសអ្នក៖ បន្ថែមកិច្ចការ និងថ្មធំ ពិនិត្យរបៀបវារៈប្រជុំ ចែករំលែកផែនការរបស់អ្នក — ដោយនិយាយ ឬវាយអក្សរទៅ Claude។ វាអាចធ្វើបានតែអ្វីដែលអ្នកអាចធ្វើ ហើយវាមិនអាចផ្លាស់ប្តូរការចូលគណនីរបស់អ្នកបានទេ។ | |
+| Your key — copy it now, it won’t be shown again: | កូនសោរបស់អ្នក — ចម្លងវាឥឡូវនេះ វានឹងមិនបង្ហាញម្តងទៀតទេ៖ | |
+| In your Claude chat, ask Claude to connect to the YWAM GP app. Claude shows a secure form: paste the key there, never into the chat itself. | នៅក្នុងការជជែករបស់អ្នកជាមួយ Claude សូមស្នើឲ្យ Claude ភ្ជាប់ទៅកម្មវិធី YWAM GP។ Claude នឹងបង្ហាញទម្រង់សុវត្ថិភាព៖ បិទភ្ជាប់កូនសោនៅទីនោះ កុំបិទភ្ជាប់ក្នុងការជជែកផ្ទាល់។ | |
+| Connected since {date} | បានភ្ជាប់តាំងពី {date} | |
+| Turn it off | បិទវា | |
+| Make a new key | បង្កើតកូនសោថ្មី | |
+| Make my key | បង្កើតកូនសោរបស់ខ្ញុំ | |
+| Make a new key? The old one stops working. | បង្កើតកូនសោថ្មី? កូនសោចាស់នឹងឈប់ដំណើរការ។ | |
+| Turn off Connect Claude? Claude stops being able to work in the app for you straight away. | បិទការភ្ជាប់ Claude? Claude នឹងឈប់អាចធ្វើការក្នុងកម្មវិធីជំនួសអ្នកភ្លាមៗ។ | |

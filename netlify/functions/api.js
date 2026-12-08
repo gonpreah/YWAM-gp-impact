@@ -312,11 +312,59 @@ function credOk_(s, pin) {
   if (s.secretHash) {
     if (safeEq_(hashSecret_(pin, s.secretSalt), s.secretHash)) return true;
   } else if (s.pinHash && safeEq_(hashPin_(pin, s.pinSalt), s.pinHash)) return true;
+  if (CLAUDE_KEY_RE.test(String(pin || ''))) return claudeKeyOk_(s, pin);   // Connect Claude: this person's own key, never a way into its own settings
   // a device token (Google sign-in): long and random, so a plain salted hash is enough
   if (Array.isArray(s.tokens) && /^[a-f0-9]{40,}$/.test(String(pin || ''))) {
     return s.tokens.some(function (t) { return t && safeEq_(hashPin_(pin, t.salt), t.hash); });
   }
   return false;
+}
+/* ---------- Connect Claude (Dec 2026, Uriah: "I want to do most things on the app through … this type of an interface") ----------
+   A staff member makes a personal key in Profile & settings (claudeKeyMake): 'gpc_' + 48 hex, shown once, kept only as a salted
+   hash (staff.claudeKey = {hash, salt, at}). Claude (an assistant the person uses) sends it as `Authorization: Bearer gpc_…`; the
+   API puts the person's username and the key in the call's first two places, and credOk_ takes the key — so every handler runs
+   through its own rights checks exactly as if the person had tapped the button. Never through it: making or turning off the
+   key, the PIN, password and Google sign-in, sign-in links and the admin's account tools (CLAUDE_KEY_NEVER). Turning it off
+   (claudeKeyOff) ends it at once. */
+const CLAUDE_KEY_RE = /^gpc_[a-f0-9]{48}$/;
+const CLAUDE_KEY_NEVER = /^(claudeKey|changePin|staffLinkGoogle|staffUseSignInLink|grantAdmin|adminResetPin|adminSignInLink|adminJoinCode|adminDeleteStaff|adminSetActive|adminUpdateStaff|adminAddStaff|adminMakeInvite|adminMakeBoardInvite|portalSetPassword|portalUpdateAccount|hrArchive)/;
+function claudeKeyOk_(s, key) {
+  const k = s && s.claudeKey;
+  if (!k || !k.hash || !CLAUDE_KEY_RE.test(String(key || ''))) return false;
+  const scope = requestScope.getStore(), fn = scope ? String(scope.get('__fn') || '') : '';
+  if (!fn || CLAUDE_KEY_NEVER.test(fn)) return false;
+  return safeEq_(hashPin_(key, k.salt), k.hash);
+}
+async function claudeKeyMake(username, pin) {
+  const s = await verifyStaff_(username, pin);
+  if (!s) return { ok: false };
+  const key = 'gpc_' + crypto.randomBytes(24).toString('hex'), salt = pinSalt_(), at = new Date().toISOString();
+  const res = await mutateStaff_(function (list) {
+    const r = list.find(function (x) { return x && x.id === s.id; });
+    if (!r) return { abort: true, ok: false };
+    r.claudeKey = { hash: hashPin_(key, salt), salt: salt, at: at };
+    return { ok: true };
+  });
+  if (!res || res.ok === false) return res || { ok: false, err: 'busy' };
+  return { ok: true, key: key, claude: { on: true, at: at } };
+}
+async function claudeKeyOff(username, pin) {
+  const s = await verifyStaff_(username, pin);
+  if (!s) return { ok: false };
+  const res = await mutateStaff_(function (list) {
+    const r = list.find(function (x) { return x && x.id === s.id; });
+    if (!r) return { abort: true, ok: false };
+    delete r.claudeKey;
+    return { ok: true };
+  });
+  if (!res || res.ok === false) return res || { ok: false, err: 'busy' };
+  return { ok: true, claude: { on: false } };
+}
+/* the key in a header: whose it is (a staff member with that key), or null */
+async function claudeKeyOwner_(key) {
+  if (!CLAUDE_KEY_RE.test(String(key || ''))) return null;
+  const list = await getStaff_();
+  return list.find(function (r) { return r && r.claudeKey && r.claudeKey.hash && safeEq_(hashPin_(key, r.claudeKey.salt), r.claudeKey.hash); }) || null;
 }
 function newDeviceToken_() { return crypto.randomBytes(24).toString('hex'); }
 function addDeviceToken_(rec) {
@@ -351,7 +399,7 @@ async function isLoginLocked_(username) {
    never 'auth', so the page doesn't sign the person out (loginLockedNow_). */
 const LOGIN_GATE_MAX = 20, LOGIN_PENDING_MS = 30 * 1000;   // tries in flight at once (a page's own parallel calls stay well under it)
 const clientScope = new AsyncLocalStorage();   // what this request learnt about its caller: { locked }
-function loginGuessable_(pin) { return !/^[0-9a-f]{48}$/.test(String(pin == null ? '' : pin)); }
+function loginGuessable_(pin) { const p = String(pin == null ? '' : pin); return !/^[0-9a-f]{48}$/.test(p) && !/^gpc_[a-f0-9]{48}$/.test(p); }   // a device token or a Claude key is never held up
 function loginLockedNow_() { const c = clientScope.getStore(); return !!(c && c.locked); }
 function loginMarkLocked_() { const c = clientScope.getStore(); if (c) c.locked = true; }
 function loginTryKey_(username) { return 'loginTry:' + encodeURIComponent(normUser_(username)).slice(0, 80); }
@@ -1047,7 +1095,8 @@ function selfStaff_(s, extra) {
   /* onboardTodo: set up, let in, not yet through "Getting set up" and the tour (Dec 2026); birthday: their own card only */
   /* fromApp: added to the GP app from their portal application (portalGpAdd) — the steps say what came from it */
   return Object.assign(staffCard_(s), { photo: s.photo || '', hasThumb: !!s.photoThumb }, setupDue_(s) ? { setupTodo: true } : {},
-    onboardDue_(s) ? { onboardTodo: true } : {}, s.birthday ? { birthday: s.birthday } : {}, s.fromCand ? { fromApp: true } : {}, extra || {});
+    onboardDue_(s) ? { onboardTodo: true } : {}, s.birthday ? { birthday: s.birthday } : {}, s.fromCand ? { fromApp: true } : {},
+    { claude: s.claudeKey && s.claudeKey.hash ? { on: true, at: s.claudeKey.at || '' } : { on: false } }, extra || {});
 }
 /* Someone added to the GP app from their application goes through the steps after sign-up too (Dec 2026, Andrew: "when she
    logs in, will you then ask her the login questions … or are you drawing already information from the application?"):
@@ -21863,6 +21912,8 @@ const HANDLERS = {
   getKmReview: function (a) { return getKmReview(a[0], a[1]); },
   savePushSub: function (a) { return savePushSub(a[0], a[1], a[2], a[3]); },
   getMySupport: function (a) { return getMySupport(a[0], a[1]); },
+  claudeKeyMake: function (a) { return claudeKeyMake(a[0], a[1]); },
+  claudeKeyOff: function (a) { return claudeKeyOff(a[0], a[1]); },
   getRota: function (a) { return getRota(a[0], a[1], a[2], a[3]); },
   rotaSaveDate: function (a) { return rotaSaveDate(a[0], a[1], a[2], a[3], a[4], a[5]); },
   rotaSaveSettings: function (a) { return rotaSaveSettings(a[0], a[1], a[2], a[3], a[4]); },
@@ -22290,8 +22341,19 @@ export default async (req) => {
     /* One scope per request, so this request's writes are visible to this
        request's reads and to nobody else's. See readJSON. */
     const ip = (req.headers && typeof req.headers.get === 'function' && (req.headers.get('x-nf-client-connection-ip') || String(req.headers.get('x-forwarded-for') || '').split(',')[0].trim())) || '';
+    let args = Array.isArray(body.args) ? body.args : [];
+    /* Connect Claude: a personal key in the Authorization header signs the call in as its owner (their username and the key
+       take the call's first two places); anything CLAUDE_KEY_NEVER names is refused before it runs */
+    const authz = (req.headers && typeof req.headers.get === 'function' && String(req.headers.get('authorization') || '')) || '';
+    const bearer = /^Bearer\s+(gpc_[a-f0-9]{48})$/.exec(authz.trim());
+    if (bearer) {
+      if (CLAUDE_KEY_NEVER.test(String(body.fn))) return new Response(JSON.stringify({ ok: false, err: 'not_through_claude' }), { status: 200, headers: { 'Content-Type': 'application/json' } });
+      const owner = await requestScope.run(new Map(), function () { return claudeKeyOwner_(bearer[1]); });
+      if (!owner) return new Response(JSON.stringify({ ok: false, err: 'auth' }), { status: 200, headers: { 'Content-Type': 'application/json' } });
+      args = [owner.username, bearer[1]].concat(args.slice(2));
+    }
     const result = await clientScope.run({ ip: ip }, function () { return requestScope.run(new Map([['__fn', String(body.fn)]]), function () {
-      return fn(Array.isArray(body.args) ? body.args : []);
+      return fn(args);
     }); });
     return new Response(JSON.stringify(result), { status: 200, headers: { 'Content-Type': 'application/json' } });
   } catch (err) {

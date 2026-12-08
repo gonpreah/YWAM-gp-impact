@@ -874,6 +874,23 @@ it won't affect the structure."
   `adminSet`.
 - tests/test-access-fixes.mjs (server), test-ministry-browse.mjs, test-ywam-gp-ui.mjs, test-structure.mjs. Khmer §157.
 
+## Connect Claude: a personal key so Claude works in the app as you (Dec 2026, Uriah)
+"I want to do most things on the app through using this type of an interface … I want you to be in our meetings and on the app."
+- **Profile & settings → 🤖 Connect Claude** (`claudeCardHtml_` / `bindClaudeCard_`, 08-team-profile.js, `#claudeCard`): **Make my key**
+  (`#claudeMake` → `claudeKeyMake(user, pin)`) shows `gpc_` + 48 hex once (`#claudeKeyOut`, `#claudeCopy`, `#claudeDone`, `S.claudeNewKey`),
+  with the line to paste it into Claude's own secure form, never a chat; then "Connected since …" (`#claudeOn`) with **Turn it off**
+  (`#claudeOff` → `claudeKeyOff`) and Make a new key (the old one stops). Staff only (not students, guests, the board, the preview or
+  the tasks app). The boot's own card carries `claude: {on, at}`; the roster nothing.
+- **Server**: `staff.claudeKey = {hash, salt, at}` (a salted hash only). A call with `Authorization: Bearer gpc_…` is signed in as the
+  key's owner — the entry point puts their username and the key in the call's first two places (whatever the call named), and
+  `credOk_` takes the key (`claudeKeyOk_`) — so every handler's own rights checks apply, exactly as if they had tapped it. **Never
+  through the key** (`CLAUDE_KEY_NEVER`, both in the header path, answered `not_through_claude`, and in `credOk_` by the request's
+  `__fn`): making or turning off the key, the PIN, password and Google sign-in, sign-in links, granting admin and the admin's account
+  tools. A wrong key answers `auth`; a key is never a guessable sign-in (`loginGuessable_`), so it writes no login counter.
+- **How Claude uses it**: the person makes a key and gives it to Claude through Claude's secure credential form for the site's host
+  (header `Authorization`, Bearer); Claude then posts `{fn, args}` to `/.netlify/functions/api` with empty first two args.
+- tests/test-claude-key.mjs (server and the card). Khmer §210.
+
 ## The access audit (Nov 2026, Andrew: "look for loopholes regarding the access and who has access to what")
 Four read-throughs of api.js (sign-in and public doors; private data; ministry / leadership / admin rights; portal,
 students, board, files), each finding proved against the real handlers. Fixed:
