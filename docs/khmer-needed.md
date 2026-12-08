@@ -8972,3 +8972,64 @@ The picker heads the DTS application form; "No school yet" is a short tab; the l
 - One link for its students: accepted students open it, tap their name and sign in with Google. → តំណមួយសម្រាប់សិស្សរបស់សាលា៖ សិស្សដែលបានទទួលយកបើកវា ចុចលើឈ្មោះរបស់ពួកគេ ហើយចូលដោយប្រើ Google។
 - Show its app link → បង្ហាញតំណកម្មវិធីរបស់វា
 - Your application is done and you’re on staff! We’ve filled in what your application already told us — check each answer, change anything, and add the rest. About a minute. → ពាក្យសុំរបស់អ្នកបានបញ្ចប់ ហើយអ្នកជាបុគ្គលិកហើយ! យើងបានបំពេញអ្វីដែលពាក្យសុំរបស់អ្នកបានប្រាប់រួចហើយ — សូមពិនិត្យចម្លើយនីមួយៗ កែប្រែអ្វីក៏បាន ហើយបន្ថែមអ្វីដែលនៅសល់។ ប្រហែលមួយនាទី។
+
+## 203. Outreach: something of our own on a team's schedule, and a ministry's schools (teams/36-outreach.js, Dec 2026)
+
+The five ready-made titles are saved in English for the teams; the Khmer is only what staff read on the chip.
+
+- Start from one, then change the words as you like: → ចាប់ផ្តើមពីមួយ រួចកែពាក្យតាមចិត្ត៖
+- e.g. Orientation → ឧ. ការណែនាំ
+- Where (optional) → នៅឯណា (មិនចាំបាច់)
+- e.g. The meeting room → ឧ. បន្ទប់ប្រជុំ
+- Description → ការពិពណ៌នា
+- What it is, and anything to bring → វាជាអ្វី និងអ្វីដែលត្រូវយកមក
+- Give it a title. → សូមដាក់ចំណងជើង។
+- Orientation → ការណែនាំ
+- Base tour → ដើរមើលមូលដ្ឋាន
+- Hospitality & kitchen orientation → ការណែនាំអំពីការស្នាក់នៅ និងផ្ទះបាយ
+- Mission & vision → បេសកកម្ម និងចក្ខុវិស័យ
+- Pay housing → បង់ថ្លៃស្នាក់នៅ
+- Its schools or places → សាលា ឬទីកន្លែងរបស់វា
+- Like LTN’s schools: each with where it is and the days and times it runs. A visit can then be booked at one of them. → ដូចជាសាលារបស់ LTN៖ នីមួយៗមានទីតាំង និងថ្ងៃ ម៉ោងដែលវាដំណើរការ។ បន្ទាប់មកអាចកក់ការទៅលេងនៅកន្លែងមួយក្នុងចំណោមនោះ។
+- Name, e.g. LTN School 1 → ឈ្មោះ ឧ. សាលា LTN ទី១
+- Add a day and time it runs → បន្ថែមថ្ងៃ និងម៉ោងដែលវាដំណើរការ
+- Add a school or place → បន្ថែមសាលា ឬទីកន្លែង
+- Each school or place needs a name. → សាលា ឬទីកន្លែងនីមួយៗត្រូវការឈ្មោះ។
+- No times set → មិនទាន់កំណត់ម៉ោង
+
+## 204. Jobs & your plan: Copy for my AI (teams/39-jobs.js, Dec 2026)
+
+A card on My plan and on Job descriptions. The text copied for the AI is English (it asks the AI to answer in Khmer when the app is in Khmer). The last line is a privacy promise — worth checking first.
+
+- Talk it through with AI → ពិភាក្សាជាមួយ AI
+- Copy your test results and every job description, then paste them into ChatGPT, Claude or Gemini to talk through which jobs fit you best, why, and how you could grow. → ចម្លងលទ្ធផលតេស្តរបស់អ្នក និងការពិពណ៌នាការងារទាំងអស់ រួចបិទភ្ជាប់ទៅក្នុង ChatGPT, Claude ឬ Gemini ដើម្បីពិភាក្សាថា ការងារណាសមនឹងអ្នកជាងគេ ហេតុអ្វី និងរបៀបដែលអ្នកអាចរីកចម្រើន។
+- Copy for my AI → ចម្លងសម្រាប់ AI របស់ខ្ញុំ
+- Open {name} → បើក {name}
+- This copies only your own results — paste it only where you are comfortable. The AI is a guide for your thinking; leadership decides placements. → វាចម្លងតែលទ្ធផលរបស់អ្នកផ្ទាល់ប៉ុណ្ណោះ — បិទភ្ជាប់វាតែនៅកន្លែងដែលអ្នកស្រួលចិត្ត។ AI គ្រាន់តែជួយណែនាំការគិតរបស់អ្នក ក្រុមដឹកនាំជាអ្នកសម្រេចការចាត់តាំង។
+
+## 205. The year's plan: time off, a school or away from the base, any quarter (teams/39-jobs.js, Dec 2026)
+
+Buttons above each quarter's choices, and the first group in the lists.
+
+- Personal time off → ពេលឈប់សម្រាកផ្ទាល់ខ្លួន
+- Away from the base (home assignment, outreach, travel) → នៅក្រៅមូលដ្ឋាន (ត្រឡប់ទៅស្រុកកំណើត ការផ្សព្វផ្សាយ ការធ្វើដំណើរ)
+- Time off, a school or away from the base → ឈប់សម្រាក សាលា ឬនៅក្រៅមូលដ្ឋាន
+- Where, when, and for how long? → នៅឯណា ពេលណា និងរយៈពេលប៉ុន្មាន?
+- Away this quarter? Tap one — or pick a job below. → មិននៅមូលដ្ឋានក្នុងត្រីមាសនេះមែនទេ? ចុចមួយ — ឬជ្រើសការងារខាងក្រោម។
+- Nearer the time, ask for the days off with a Leave Request. → នៅពេលជិតដល់ សូមស្នើសុំថ្ងៃឈប់ ដោយប្រើសំណើសុំច្បាប់។
+
+## 206. Talk it through, written down by AI (teams/21-voice.js, Dec 2026)
+GP Tasks' microphone records what is said; Gemini writes it down and tidies it (ums, repeats and corrections out) before Claude makes the tasks.
+
+| English | Draft Khmer | Note |
+|---|---|---|
+| Recording — tap to stop | កំពុងថត — ចុចដើម្បីបញ្ឈប់ | the microphone button while recording, a clock beside it |
+| Cleaning up your words… | កំពុងរៀបចំពាក្យរបស់អ្នក… | while the recording is written down |
+| Your recording is sent to Google (Gemini) to be written down and tidied up, then deleted. | សំឡេងដែលអ្នកថតត្រូវបានផ្ញើទៅ Google (Gemini) ដើម្បីសរសេរចុះ និងរៀបចំឱ្យស្អាត បន្ទាប់មកត្រូវបានលុបចោល។ | privacy line — check first |
+| Talk freely, in Khmer, English or both — the ums, repeats and corrections are cleaned up for you. | និយាយដោយសេរី ជាភាសាខ្មែរ អង់គ្លេស ឬទាំងពីរ — ពាក្យ «អឺ» ពាក្យនិយាយដដែលៗ និងការកែប្រែ នឹងត្រូវបានសម្អាតឱ្យអ្នក។ | hint under the box |
+| This phone can’t record here. Tap the box, then the microphone on your keyboard, and talk. | ទូរស័ព្ទនេះមិនអាចថតសំឡេងនៅទីនេះបានទេ។ ចុចលើប្រអប់ បន្ទាប់មកចុចមីក្រូហ្វូននៅលើក្តារចុចរបស់អ្នក ហើយនិយាយ។ | error |
+| I couldn’t write that down — try again, or type it. | ខ្ញុំមិនអាចសរសេរវាចុះបានទេ — សូមព្យាយាមម្តងទៀត ឬវាយវា។ | error |
+| That recording is too long — say it in two parts. | ការថតនេះវែងពេក — សូមនិយាយវាជាពីរផ្នែក។ | error |
+| That’s enough recordings for today — type the rest, or use the microphone on your keyboard. | ការថតសម្រាប់ថ្ងៃនេះគ្រប់គ្រាន់ហើយ — សូមវាយផ្នែកដែលនៅសល់ ឬប្រើមីក្រូហ្វូននៅលើក្តារចុចរបស់អ្នក។ | error |
+| The key for writing down your words isn’t working — tell an admin. | កូនសោសម្រាប់សរសេរពាក្យរបស់អ្នកមិនដំណើរការទេ — សូមប្រាប់អ្នកគ្រប់គ្រង។ | error |
+| It’s busy right now — try again in a moment. | ឥឡូវនេះរវល់ — សូមព្យាយាមម្តងទៀតបន្តិចទៀត។ | error |

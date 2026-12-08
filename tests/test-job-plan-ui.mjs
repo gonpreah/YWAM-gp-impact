@@ -103,6 +103,17 @@ async function pickQ(page, a, b, gwc) {
   const best = await page.$eval('#jpBest', e => e.innerText);
   ok('their own top three are marked best for them', (await page.$$('#jpBest .jpBestTag')).length === 3);
   ok('roles that fit them, from their tests — hospitality and the cafe in the top five for a welcomer and evangelist', /Cafe · Community Service/.test(best) && /Hospitality · Skills Training/.test(best) && /Strong fit/.test(best), best.slice(0, 200));
+  /* Copy for my AI: their own results and every job, as one text to paste into a chatbot */
+  ok('Copy for my AI sits on My plan with ChatGPT, Claude and Gemini', !!(await page.$('#jpAi_plan [data-jpai]')) && (await page.$$('#jpAi_plan [data-jpaisite]')).length === 3);
+  const aiText = await page.evaluate(() => jpAiPrompt_());
+  ok('the AI text has instructions, their results and the jobs', /career and calling coach/.test(aiText) && /ways I could grow/.test(aiText)
+    && /Personality type \(working style\): ESFJ/.test(aiText) && /GP Strengths[\s\S]*Welcomer/.test(aiText) && /Fivefold gifts[\s\S]*1\. Evangelist/.test(aiText)
+    && /\n## /.test(aiText) && /Key responsibilities:/.test(aiText) && /Ideal fit:/.test(aiText) && /Pioneer something new/.test(aiText), aiText.slice(0, 300));
+  ok('… says which test isn’t taken yet', /Not taken yet: Energy at work/.test(aiText));
+  ok('… and never a teammate’s results', !/Vanna|ISTJ/.test(aiText));
+  await page.evaluate(() => { window.__copied = ''; navigator.clipboard.writeText = (v) => { window.__copied = v; return Promise.resolve(); }; });
+  await page.click('#jpAi_plan [data-jpai]'); await page.waitForTimeout(200);
+  ok('the button copies it', (await page.evaluate(() => window.__copied)).length > 2000);
   ok('no leaders’ tabs for a staff member', !(await page.$('[data-jptab="all"]')) && !(await page.$('[data-jptab="fit"]')));
   await page.click('#jpStart'); await page.waitForSelector('#jpQ1');
   await page.click('#jpNext'); await page.waitForTimeout(200);
@@ -120,6 +131,15 @@ async function pickQ(page, a, b, gwc) {
   ok('Q1 saved as a draft', row('st2') && row('st2').q['1'].a === 'Community Service|Cafe' && row('st2').q['1'].gwc.cap === 'unsure' && !row('st2').submitted);
   await page.click('#jpSame'); await page.waitForTimeout(150);
   ok('“Same as the quarter before” copies Q1', await page.$eval('#jpA', e => e.value) === 'Community Service|Cafe');
+  ok('time off, a school, away and another base are buttons on every quarter', (await page.$$('#jpAway [data-jpaway]')).length === 4
+    && /Personal time off/.test(await page.$eval('#jpAway', e => e.innerText)) && /Serve at another YWAM base/.test(await page.$eval('#jpAway', e => e.innerText)));
+  ok('… and the first group in the list', await page.$eval('#jpA optgroup', g => g.label) === 'Time off, a school or away from the base');
+  await page.click('[data-jpaway="x:timeoff"]'); await page.waitForTimeout(150);
+  ok('tapping Personal time off makes it the first choice — no three questions, a note on a Leave Request', await page.$eval('#jpA', e => e.value) === 'x:timeoff'
+    && !(await page.$('#jpGwc')) && !!(await page.$('#jpAwayLeave')) && /how long/i.test(await page.$eval('label[for="jpNote"]', e => e.innerText)));
+  await page.click('[data-jpaway="x:timeoff"]'); await page.waitForTimeout(150);
+  ok('… and tapping it again takes it off', await page.$eval('#jpA', e => e.value) === '');
+  await page.click('#jpSame'); await page.waitForTimeout(150);
   await page.click('#jpNext'); await page.waitForSelector('#jpQ3', { timeout: 8000 });
   await pickQ(page, 'x:pioneer', 'Community Service|Cafe');
   ok('pioneering asks what', !!(await page.$('#jpNote')) && !(await page.$('#jpGwc')));

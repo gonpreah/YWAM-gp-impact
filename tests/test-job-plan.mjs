@@ -103,6 +103,9 @@ ok('a pick that is no job is dropped', r.plan.q['2'].b === '');
 ok('only the three answers are kept', JSON.stringify(Object.keys(r.plan.q['1'].gwc)) === '["get","want","cap"]');
 ok('a Campus Director seat and the specials are kept', r.plan.q['4'].a === 'Campus Leadership|Campus Director#national' && r.plan.q['4'].b === 'x:elsewhere');
 ok('one row in the store, with the campus', rows().length === 1 && rows()[0].campus === 'siemreap' && rows()[0].year === Y);
+{ const pl = full(); pl.q['2'] = { a: 'x:timeoff', b: '', note: 'Two weeks in March to see my family' };
+  const rt = await call('jobPlanSave', ['dan', '1234', Y, pl, false]);
+  ok('personal time off is a choice for a quarter, with its note, and needs no three answers', rt.ok && rt.plan.q['2'].a === 'x:timeoff' && /family/.test(rt.plan.q['2'].note)); }
 r = await call('jobPlanSave', ['dan', '1234', Y, full(), true, { yes: true, name: 'Dan Fixit' }]);
 ok('handing in again replaces it — still one row', r.ok && rows().length === 1 && r.plan.q['1'].b === 'Skills Training|Culinary');
 r = await call('jobPlanGet', ['dan', '1234', Y]);

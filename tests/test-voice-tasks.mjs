@@ -206,5 +206,65 @@ await api.runVoiceJob('kanha', '1234', jid, 'x y z', {});
 r = await api.runVoiceJob('cora', '1234', jid, 'call the plumber', {});
 ok('another person can\'t take over a job id in use', r.ok === false && mem['voiceJob:' + jid].staffId === 'c2');
 
+
+/* ---------- written down and tidied, Wispr-Flow style (Gemini, a stand-in on a local port) ---------- */
+const http = await import('node:http');
+const G = { calls: [], status: 200, text: 'Call the plumber tomorrow at 3:00.' };
+const gsrv = http.createServer((req, res) => { let b = ''; req.on('data', c => b += c); req.on('end', () => {
+  G.calls.push({ url: req.url, key: req.headers['x-goog-api-key'], body: JSON.parse(b || '{}') });
+  res.writeHead(G.status, { 'content-type': 'application/json' });
+  res.end(JSON.stringify(G.status === 200 ? { candidates: [{ content: { parts: [{ text: '  ' + G.text + '  ' }] } }] } : { error: { message: 'nope' } }));
+}); });
+await new Promise(r => gsrv.listen(0, r));
+process.env.GP_GEMINI_URL = 'http://127.0.0.1:' + gsrv.address().port + '/v1beta';
+delete process.env.GP_GEMINI_KEY;
+const audio = Buffer.alloc(2000, 7).toString('base64');
+const hid = 'cd'.repeat(16);
+r = await call('getMyBoot', as('cora'));
+ok('without the Gemini key the boot says voiceHear is off', r.voiceHear === false);
+r = await call('voiceAudio', [...as('cora'), hid, audio, 'audio/webm']);
+ok('and a recording is refused, nothing kept', r.err === 'not_set_up' && !mem['voiceAudio:' + hid]);
+process.env.GP_GEMINI_KEY = 'gemini-test-key';
+r = await call('getMyBoot', as('cora'));
+ok('with it, voiceHear is on, and the key is not in the boot', r.voiceHear === true && JSON.stringify(r).indexOf('gemini-test-key') < 0);
+r = await call('voiceAudio', ['cora', '0000', hid, audio, 'audio/webm']);
+ok('a wrong PIN keeps nothing', r.ok === false && !mem['voiceAudio:' + hid]);
+r = await call('voiceAudio', [...as('anna'), hid, audio, 'audio/webm']);
+ok('nor does an applicant', r.ok === false && !mem['voiceAudio:' + hid]);
+r = await call('voiceAudio', [...as('cora'), hid, audio, 'text/html']);
+ok('only audio is taken', r.err === 'bad_audio');
+r = await call('voiceAudio', [...as('cora'), hid, '<script>' + audio, 'audio/webm']);
+ok('and only base64', r.err === 'bad_audio');
+r = await call('voiceAudio', [...as('cora'), hid, 'A'.repeat(4000004), 'audio/webm']);
+ok('not more than ~3 MB', r.err === 'too_long');
+r = await call('voiceAudio', [...as('cora'), hid, audio, 'audio/webm;codecs=opus']);
+ok('a recording is kept for her alone', r.ok && mem['voiceAudio:' + hid].staffId === 'c1' && mem['voiceAudio:' + hid].mime === 'audio/webm');
+r = await api.runVoiceHear('kanha', '1234', hid, 'km');
+ok('someone else can\'t have it written down', r.ok === false && G.calls.length === 0 && !mem['voiceJob:' + hid]);
+r = await api.runVoiceHear('cora', '1234', hid, 'km');
+const gc = G.calls[0];
+ok('Gemini is asked once, with the key in a header (not the address), the recording and the Khmer hint',
+  r.ok && G.calls.length === 1 && gc.key === 'gemini-test-key' && gc.url.indexOf('key=') < 0 && /:generateContent$/.test(gc.url) &&
+  gc.body.contents[0].parts[1].inline_data.data === audio && /mostly talking in Khmer/.test(gc.body.contents[0].parts[0].text) && /Never translate/.test(gc.body.contents[0].parts[0].text));
+ok('the recording is deleted once read', !mem['voiceAudio:' + hid]);
+r = await call('voiceResult', [...as('kanha'), hid]);
+ok('only she can read the words', r.ok === false && !r.text);
+r = await call('voiceResult', [...as('cora'), hid]);
+ok('she gets the tidied words, trimmed, and they are then gone', r.ok && r.text === 'Call the plumber tomorrow at 3:00.' && !mem['voiceJob:' + hid]);
+G.status = 403;
+await call('voiceAudio', [...as('cora'), hid, audio, 'audio/mp4']);
+await api.runVoiceHear('cora', '1234', hid, 'en');
+r = await call('voiceResult', [...as('cora'), hid]);
+ok('a refused key says so (and the key is never in the answer)', r.ok === false && r.err === 'bad_key' && JSON.stringify(r).indexOf('gemini') < 0);
+G.status = 503;
+await call('voiceAudio', [...as('cora'), hid, audio, 'audio/mp4']);
+await api.runVoiceHear('cora', '1234', hid, 'en');
+r = await call('voiceResult', [...as('cora'), hid]);
+ok('a busy Gemini says busy', r.err === 'busy' && /mostly talking in English/.test(G.calls[G.calls.length - 1].body.contents[0].parts[0].text));
+mem.voiceUse.hear.c1 = 60;
+r = await call('voiceAudio', [...as('cora'), hid, audio, 'audio/webm']);
+ok('sixty recordings a day at most', r.err === 'day_limit');
+gsrv.close();
+
 console.log('\n' + pass + ' passed, ' + fail + ' failed');
 process.exit(fail ? 1 : 0);
