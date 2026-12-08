@@ -191,7 +191,7 @@ function teamHomeHtml_(){
     '<div class="heroWidgets" id="teamWidgets" style="grid-template-columns:repeat('+(1+(tOn_('outreach')?1:0)+(tOn_('numbers')?1:0)+(tOn_('sched')?1:0)+(tOn_('bible')?1:0))+',minmax(0,1fr))">'+
       w(tOn_('outreach') ? 'data-tgo="tout"' : 'disabled', stay, before ? t('Days to go') : t('Our stay'), 'teamWStay')+
       (tOn_('outreach') ? w('data-tgo="tout"', icon(TEAM_SVG.tout, todayN || ''), t('Outreach'), 'teamWOut') : '')+
-      (tOn_('numbers') ? w('data-tgo="tnums"', T.arrived && open.length ? ring(inN/open.length*100, inN+'/'+open.length, t('Numbers')) : icon(TEAM_SVG.tnums, ''), t('Numbers'), 'teamWNums') : '')+
+      (tOn_('numbers') ? w('data-tgo="tnums"', T.arrived && open.length ? ring(inN/open.length*100, inN+'/'+open.length, t('Our numbers')) : icon(TEAM_SVG.tnums, ''), t('Our numbers'), 'teamWNums') : '')+
       (tOn_('sched') ? w('data-tgo="sched"', icon(TEAM_SVG.sched, ''), t('Chores'), 'teamWSched') : '')+
       (tOn_('bible') ? w('id="teamBibleW" data-tbible="1"', icon(TEAM_SVG.bible, ''), t('Bible')) : '')+'</div>'+
     '<div class="heroDivider"></div><div class="qaBar teamQa" role="toolbar" aria-label="'+esc(t('Quick apps'))+'">'+
