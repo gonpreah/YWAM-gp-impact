@@ -312,11 +312,59 @@ function credOk_(s, pin) {
   if (s.secretHash) {
     if (safeEq_(hashSecret_(pin, s.secretSalt), s.secretHash)) return true;
   } else if (s.pinHash && safeEq_(hashPin_(pin, s.pinSalt), s.pinHash)) return true;
+  if (CLAUDE_KEY_RE.test(String(pin || ''))) return claudeKeyOk_(s, pin);   // Connect Claude: this person's own key, never a way into its own settings
   // a device token (Google sign-in): long and random, so a plain salted hash is enough
   if (Array.isArray(s.tokens) && /^[a-f0-9]{40,}$/.test(String(pin || ''))) {
     return s.tokens.some(function (t) { return t && safeEq_(hashPin_(pin, t.salt), t.hash); });
   }
   return false;
+}
+/* ---------- Connect Claude (Dec 2026, Uriah: "I want to do most things on the app through … this type of an interface") ----------
+   A staff member makes a personal key in Profile & settings (claudeKeyMake): 'gpc_' + 48 hex, shown once, kept only as a salted
+   hash (staff.claudeKey = {hash, salt, at}). Claude (an assistant the person uses) sends it as `Authorization: Bearer gpc_…`; the
+   API puts the person's username and the key in the call's first two places, and credOk_ takes the key — so every handler runs
+   through its own rights checks exactly as if the person had tapped the button. Never through it: making or turning off the
+   key, the PIN, password and Google sign-in, sign-in links and the admin's account tools (CLAUDE_KEY_NEVER). Turning it off
+   (claudeKeyOff) ends it at once. */
+const CLAUDE_KEY_RE = /^gpc_[a-f0-9]{48}$/;
+const CLAUDE_KEY_NEVER = /^(claudeKey|changePin|staffLinkGoogle|staffUseSignInLink|grantAdmin|adminResetPin|adminSignInLink|adminJoinCode|adminDeleteStaff|adminSetActive|adminUpdateStaff|adminAddStaff|adminMakeInvite|adminMakeBoardInvite|portalSetPassword|portalUpdateAccount|hrArchive)/;
+function claudeKeyOk_(s, key) {
+  const k = s && s.claudeKey;
+  if (!k || !k.hash || !CLAUDE_KEY_RE.test(String(key || ''))) return false;
+  const scope = requestScope.getStore(), fn = scope ? String(scope.get('__fn') || '') : '';
+  if (!fn || CLAUDE_KEY_NEVER.test(fn)) return false;
+  return safeEq_(hashPin_(key, k.salt), k.hash);
+}
+async function claudeKeyMake(username, pin) {
+  const s = await verifyStaff_(username, pin);
+  if (!s) return { ok: false };
+  const key = 'gpc_' + crypto.randomBytes(24).toString('hex'), salt = pinSalt_(), at = new Date().toISOString();
+  const res = await mutateStaff_(function (list) {
+    const r = list.find(function (x) { return x && x.id === s.id; });
+    if (!r) return { abort: true, ok: false };
+    r.claudeKey = { hash: hashPin_(key, salt), salt: salt, at: at };
+    return { ok: true };
+  });
+  if (!res || res.ok === false) return res || { ok: false, err: 'busy' };
+  return { ok: true, key: key, claude: { on: true, at: at } };
+}
+async function claudeKeyOff(username, pin) {
+  const s = await verifyStaff_(username, pin);
+  if (!s) return { ok: false };
+  const res = await mutateStaff_(function (list) {
+    const r = list.find(function (x) { return x && x.id === s.id; });
+    if (!r) return { abort: true, ok: false };
+    delete r.claudeKey;
+    return { ok: true };
+  });
+  if (!res || res.ok === false) return res || { ok: false, err: 'busy' };
+  return { ok: true, claude: { on: false } };
+}
+/* the key in a header: whose it is (a staff member with that key), or null */
+async function claudeKeyOwner_(key) {
+  if (!CLAUDE_KEY_RE.test(String(key || ''))) return null;
+  const list = await getStaff_();
+  return list.find(function (r) { return r && r.claudeKey && r.claudeKey.hash && safeEq_(hashPin_(key, r.claudeKey.salt), r.claudeKey.hash); }) || null;
 }
 function newDeviceToken_() { return crypto.randomBytes(24).toString('hex'); }
 function addDeviceToken_(rec) {
@@ -351,7 +399,7 @@ async function isLoginLocked_(username) {
    never 'auth', so the page doesn't sign the person out (loginLockedNow_). */
 const LOGIN_GATE_MAX = 20, LOGIN_PENDING_MS = 30 * 1000;   // tries in flight at once (a page's own parallel calls stay well under it)
 const clientScope = new AsyncLocalStorage();   // what this request learnt about its caller: { locked }
-function loginGuessable_(pin) { return !/^[0-9a-f]{48}$/.test(String(pin == null ? '' : pin)); }
+function loginGuessable_(pin) { const p = String(pin == null ? '' : pin); return !/^[0-9a-f]{48}$/.test(p) && !/^gpc_[a-f0-9]{48}$/.test(p); }   // a device token or a Claude key is never held up
 function loginLockedNow_() { const c = clientScope.getStore(); return !!(c && c.locked); }
 function loginMarkLocked_() { const c = clientScope.getStore(); if (c) c.locked = true; }
 function loginTryKey_(username) { return 'loginTry:' + encodeURIComponent(normUser_(username)).slice(0, 80); }
@@ -1047,7 +1095,8 @@ function selfStaff_(s, extra) {
   /* onboardTodo: set up, let in, not yet through "Getting set up" and the tour (Dec 2026); birthday: their own card only */
   /* fromApp: added to the GP app from their portal application (portalGpAdd) — the steps say what came from it */
   return Object.assign(staffCard_(s), { photo: s.photo || '', hasThumb: !!s.photoThumb }, setupDue_(s) ? { setupTodo: true } : {},
-    onboardDue_(s) ? { onboardTodo: true } : {}, s.birthday ? { birthday: s.birthday } : {}, s.fromCand ? { fromApp: true } : {}, extra || {});
+    onboardDue_(s) ? { onboardTodo: true } : {}, s.birthday ? { birthday: s.birthday } : {}, s.fromCand ? { fromApp: true } : {},
+    { claude: s.claudeKey && s.claudeKey.hash ? { on: true, at: s.claudeKey.at || '' } : { on: false } }, extra || {});
 }
 /* Someone added to the GP app from their application goes through the steps after sign-up too (Dec 2026, Andrew: "when she
    logs in, will you then ask her the login questions … or are you drawing already information from the application?"):
@@ -7833,6 +7882,7 @@ const PUSH_TEXT = {
   mentorAsk: { en: '{name} asked you to be their mentor.', km: '{name} បានសុំឲ្យអ្នកធ្វើជាគ្រូណែនាំរបស់គាត់។' },
   supShare: { en: '{name} would like to keep one support raising tracker with you.', km: '{name} ចង់រក្សាតារាងតាមដានការរៃអង្គាសការគាំទ្រមួយជាមួយអ្នក។' },
   supShareYes: { en: '{name} said yes — your support raising tracker is shared now.', km: '{name} បានយល់ព្រម — តារាងតាមដានការរៃអង្គាសការគាំទ្ររបស់អ្នកឥឡូវនេះបានចែករំលែកហើយ។' },
+  loLead: { en: 'You are leading {what} on {date}.', km: 'អ្នកដឹកនាំ {what} នៅថ្ងៃ {date}។' },
   rotaOn: { en: 'You are on the {what} rota on {date}: {role}.', km: 'អ្នកមានក្នុងកាលវិភាគ {what} នៅថ្ងៃ {date}៖ {role}។' },
   basePaid: { en: '{name} says they paid the base {amount}. Record it when it shows in the bank.', km: '{name} និយាយថាបានបង់ប្រាក់ទៅមូលដ្ឋាន {amount}។ សូមកត់ត្រានៅពេលវាបង្ហាញក្នុងធនាគារ។' },
   leaveAsk: { en: '{name} asked for leave: {range}.', km: '{name} បានស្នើសុំច្បាប់៖ {range}។' },
@@ -8147,7 +8197,7 @@ export { runReminders, pushEncrypt_, vapidJwt_ };
 export { runDtsSync };
 export { runSocialsSync };
 export { runGameBank };
-export { voiceClean_, voiceSystem_, runVoiceJob, runVoiceHear };
+export { voiceClean_, voiceSystem_, runVoiceJob, runVoiceHear, runCoachJob };
 export { qboCallback, runQboSync, qboPlFromReport_, qboDebtFromReport_, qboTable_, qboPeriod_ };
 
 /* ---------- Khmer review (Oct 2026) ----------
@@ -8251,7 +8301,7 @@ async function getTasksBoot(username, pin, calFrom) {
   };
 }
 
-const BOOT_KEYS = ['rota:poipet', 'rota:siemreap', 'libClub', 'entries', 'survey', 'okrs', 'dailyLogs', 'goals', 'holidays', 'smartGoals', 'broadcasts',
+const BOOT_KEYS = ['rota:poipet', 'rota:siemreap', 'localOut:poipet', 'localOut:siemreap', 'cnInv:poipet', 'cnInv:siemreap', 'libClub', 'entries', 'survey', 'okrs', 'dailyLogs', 'goals', 'holidays', 'smartGoals', 'broadcasts',
   'personalKpi', 'trips', 'kpiDaily', 'oneOnOnes', 'numbersPeople', 'metricOverrides', 'teamTrips', 'tasks', 'reqDocs', 'board', 'kmReview', 'pushKeys', 'lastSeen', 'gpTasks', 'holidayCatch', 'gameWeeks', 'libHl', 'worshipWeeks:poipet', 'worshipWeeks:siemreap', 'structurePlans', 'rocks', 'leadMeet:poipet', 'leadMeet:siemreap', 'qreport:poipet', 'qreport:siemreap', 'mwins:poipet', 'mwins:siemreap', 'pips', 'outreach:poipet', 'outreach:siemreap', 'votdText', 'votdWall', 'bibleRead', 'jobPlans'];
 /* ==================== The access code, and "Getting set up" (Dec 2026, Andrew) ====================
    "At the end, either wait until approved by admin, or enter a code to get access … after setting up the account and either
@@ -8436,7 +8486,9 @@ async function getMyBoot(username, pin) {
     worship: await part(async function () { return { mine: await worshipMine_(s), canEdit: canWorship_(s) }; }),   // the Worship rota: the services I'm on in the next eight days (teams/26-worship.js)   // SR Hospitality: a team's new dates, someone who left
     qstory: await part(function () { return qrGlance_(s); }),   // the quarterly report: ministries I lead with no story written yet (teams/29-report.js)
     socialAuto: await part(function () { return socAutoAll_(); }),   // GP Media: the followers its socials brought in (this file, "our socials count themselves")
-    rota: await part(function () { return rotaMine_(s); }),   // the Community Night / Friday staff development dates I'm on in the next eight days (teams/40-rota.js)
+    rota: await part(function () { return rotaMine_(s); }),
+    localOut: await part(function () { return loGlance_(s); }),   // local outreach: the next 45 days, and the days I'm going (teams/44-localout.js)   // the Community Night / Friday staff development dates I'm on in the next eight days (teams/40-rota.js)
+    cnInv: await part(function () { return cnInvGlance_(s); }),   // my Community Night invites of the last week and the weeks ahead (teams/46-cninvite.js)   // the Community Night / Friday staff development dates I'm on in the next eight days (teams/40-rota.js)
     votd: await part(function () { return votdGlance_(s); }),
     bible: await part(function () { return bibleGlance_(s); }),   // their own reading plans and ticks (teams/37-bible.js)   // the verse of the day: its reference, its words once kept, how many wrote today (teams/37-bible.js)
     fast: await part(function () { return fastGlance_(s); }),   // the campus's fast, running or coming (Intercession): the bell and ☰   // SR Hospitality: a team's new dates, someone who left
@@ -8598,6 +8650,397 @@ async function rotaMine_(s) {
     });
   });
   return out;
+}
+
+/* ==================== Local outreach: the campus's outreach calendar, run by Evangelism (Dec 2026, Uriah) ====================
+   "mobilize our outreach teams to be doing and carrying a lot of the evangelism and local outreach … parks … local churches …
+   high schools and colleges … English corners … game nights … use our base as a ministry hub." One calendar a campus of the
+   outreaches going out into the city, and who is going to each: staff sign themselves up, and those who run it put a visiting
+   team or a school on a day — which then shows on that team's schedule (its portal and its GP app, through orSyncAll_).
+   `localOut:<campus>` = { events: [ev], sign: {'evId|YYYY-MM-DD': [{id} | {trip} | {school}]} }. An event repeats like a team's
+   visit (date, freq none | daily | weekly, days, until, skip — orOccur_ lays it on its days).
+   - Who runs it (loCanEdit_): Evangelism (its people, its leader, its department's director — Community Service in Siem Reap
+     since Q1 2027, Leadership Development in Poipet), Outreach Teams' people, and admins.
+   - Anyone on the campus's staff reads it and signs themselves up; applicants never.
+   The boot's `localOut` (loGlance_): the occurrences of the next 45 days (counts, no names) and the ones I'm going to. */
+const LO_KINDS = ['park', 'school', 'english', 'games', 'sport', 'church', 'visit', 'other'];
+const LO_SCHOOLS = ['dts', 'dbs', 'bcs', 'sms'];
+const LO_MAX = { events: 120, per: 60, skip: 40, signDays: 400 };
+function loKey_(campus) { return 'localOut:' + campus; }
+function loDoc_(d) {
+  d = d && typeof d === 'object' ? d : {};
+  return { events: Array.isArray(d.events) ? d.events : [], sign: d.sign && typeof d.sign === 'object' && !Array.isArray(d.sign) ? d.sign : {},
+    res: d.res && typeof d.res === 'object' && !Array.isArray(d.res) ? d.res : {}, logs: Array.isArray(d.logs) ? d.logs : [] };
+}
+/* inside mutateKey_: the same object, shaped (mutateKey_ writes the object it handed over) */
+function loFix_(d) {
+  if (!Array.isArray(d.events)) d.events = [];
+  if (!d.sign || typeof d.sign !== 'object' || Array.isArray(d.sign)) d.sign = {};
+  return d;
+}
+function loCanEdit_(s, campus) {
+  if (!s || isApplicant_(s) || s.active === false) return false;
+  if (s.isAdmin) return true;
+  if (s.campus !== campus) return false;
+  return canLogFor_(s, campus, normDept_('Leadership Development', 'Evangelism', campus), 'Evangelism') || canLogFor_(s, campus, TEAM_DEPT, TEAM_MIN);
+}
+async function loAuth_(username, pin, campus) {
+  const s = await verifyStaff_(username, pin);
+  if (!s) return { out: { ok: false } };
+  const c = (s.isAdmin && CAMPUS_IDS_.indexOf(campus) > -1) ? campus : s.campus;
+  if (CAMPUS_IDS_.indexOf(c) < 0) return { out: { ok: false, err: 'no_campus' } };
+  return { s: s, campus: c, can: loCanEdit_(s, c) };
+}
+function cleanLoEvent_(x, old, ids, campus) {
+  x = x && typeof x === 'object' ? x : {};
+  const title = orTxt_(x.title, 80), date = isDate_(x.date) ? x.date : '', from = orTime_(x.from), to = orTime_(x.to);
+  if (!title) return { err: 'no_title' };
+  if (!date || !from || !to || to <= from) return { err: 'bad_time' };
+  const freq = OR_FREQS.indexOf(x.freq) > -1 ? x.freq : 'none';
+  let days = freq === 'weekly' ? orDays_(x.days) : [];
+  if (freq === 'weekly' && !days.length) days = [orWeekday_(date)];
+  let until = '';
+  if (freq !== 'none') {
+    until = isDate_(x.until) && x.until >= date ? x.until : addDays_(date, 90);
+    const cap = addDays_(date, 366); if (until > cap) until = cap;
+  }
+  const skip = freq === 'none' ? [] : (Array.isArray(x.skip) ? x.skip : []).filter(function (d, i, a) { return isDate_(d) && d >= date && d <= until && a.indexOf(d) === i; }).sort().slice(0, LO_MAX.skip);
+  const lead = ids[String(x.lead || '')] ? String(x.lead) : '';
+  const need = Math.round(Number(x.need) || 0);
+  const now = new Date().toISOString();
+  return { ev: { id: old ? old.id : orId_('lo'), title: title, kind: LO_KINDS.indexOf(x.kind) > -1 ? x.kind : 'other', place: orTxt_(x.place, 120),
+    date: date, from: from, to: to, freq: freq, days: days, until: until, skip: skip, lead: lead, need: need > 0 ? Math.min(need, 99) : 0,
+    note: orTxt_(x.note, 400), min: loMinOk_(x.min, campus) || (old && old.min) || '', by: old ? old.by : '', at: old ? old.at : now, updated: now } };
+}
+function loCampusIds_(staff, campus) {
+  const ids = {};
+  staff.forEach(function (p) { if (p && p.campus === campus && p.active !== false && !isApplicant_(p) && !(p.archived && p.archived.at)) ids[p.id] = p; });
+  return ids;
+}
+/* a day of an event, signed: staff ids, team ids, school keys */
+function loSignOf_(doc, ev, day) { return Array.isArray(doc.sign[ev + '|' + day]) ? doc.sign[ev + '|' + day] : []; }
+async function loTrips_(campus) {
+  const pend = await pendingTeamIds_(), today = baseToday_();
+  return (await getTeamTrips_()).filter(function (t) { return t && t.campus === campus && !t.deleted && t.status !== 'cancelled' && t.from && t.to && t.to >= addDays_(today, -7); })
+    .map(function (t) { return { id: t.id, name: t.name || '', from: t.from, to: t.to, size: Number(t.size) || 0, pending: !!(t.candidateId && pend[t.candidateId]) }; });
+}
+async function loOut_(a, doc) {
+  doc = loDoc_(doc);
+  const today = baseToday_(), sign = {};
+  Object.keys(doc.sign).forEach(function (k) { if (k.slice(-10) >= addDays_(today, -30)) sign[k] = doc.sign[k]; });
+  return { ok: true, campus: a.campus, canEdit: a.can, today: today, me: a.s.id, events: doc.events, sign: sign, trips: await loTrips_(a.campus), schools: LO_SCHOOLS,
+    res: doc.res, logs: doc.logs, evMin: loEvMin_(null, a.campus) };
+}
+async function localOutBoard(username, pin, campus) {
+  const a = await loAuth_(username, pin, campus); if (a.out) return a.out;
+  return loOut_(a, await readJSON(loKey_(a.campus), {}));
+}
+/* make, change (with id) or delete (rec null) an event; a day left out of a repeat drops its sign-ups */
+async function localOutSave(username, pin, campus, id, rec) {
+  const a = await loAuth_(username, pin, campus); if (a.out) return a.out;
+  if (!a.can) return { ok: false, err: 'not_authorized' };
+  const ids = loCampusIds_(await getStaff_(), a.campus);
+  let leadNew = null, ev = null;
+  const res = await mutateKey_(loKey_(a.campus), {}, function (d) {
+    d = loFix_(d);
+    const i = id ? d.events.findIndex(function (e) { return e && e.id === id; }) : -1;
+    if (id && i < 0) return { abort: true, ok: false, err: 'not_found' };
+    if (!rec) {
+      d.events.splice(i, 1);
+      Object.keys(d.sign).forEach(function (k) { if (k.indexOf(id + '|') === 0) delete d.sign[k]; });
+      if (d.res) Object.keys(d.res).forEach(function (k) { if (k.indexOf(id + '|') === 0) delete d.res[k]; });
+      return { ok: true, doc: d };
+    }
+    if (i < 0 && d.events.length >= LO_MAX.events) return { abort: true, ok: false, err: 'too_many' };
+    const old = i > -1 ? d.events[i] : null, c = cleanLoEvent_(rec, old, ids, a.campus);
+    if (c.err) return { abort: true, ok: false, err: c.err };
+    if (!old) c.ev.by = a.s.id;
+    if (c.ev.lead && c.ev.lead !== a.s.id && (!old || old.lead !== c.ev.lead)) leadNew = c.ev.lead;
+    if (old) d.events[i] = c.ev; else d.events.push(c.ev);
+    ev = c.ev;
+    const keep = {}; orOccur_(c.ev, c.ev.date, c.ev.until || c.ev.date).forEach(function (x) { keep[x] = 1; });
+    Object.keys(d.sign).forEach(function (k) { if (k.indexOf(c.ev.id + '|') === 0 && !keep[k.slice(-10)]) delete d.sign[k]; });
+    d.events.sort(function (x, y) { return x.date < y.date ? -1 : x.date > y.date ? 1 : x.from < y.from ? -1 : 1; });
+    return { ok: true, doc: d };
+  });
+  if (!res || res.ok === false) return res || { ok: false, err: 'busy' };
+  if (leadNew && ev) await pushNow_(leadNew, 'loLead', { what: ev.title, date: ev.date }, 'teams.html?view=localout');
+  try { await orSyncAll_(a.campus); } catch (e) { console.error('local outreach: sync', e); }
+  return loOut_(a, res.doc);
+}
+/* who is going on a day: { me: true } signs the caller (any staff on the campus); { trip } / { school } / { id } are for
+   those who run it (a team whose stay takes in the day, a school, someone else on the campus); on false takes it off */
+async function localOutSign(username, pin, campus, evId, date, who, on) {
+  const a = await loAuth_(username, pin, campus); if (a.out) return a.out;
+  who = who && typeof who === 'object' ? who : {};
+  const day = isDate_(date) ? date : '';
+  if (!day) return { ok: false, err: 'bad_date' };
+  const today = baseToday_();
+  if (day < addDays_(today, -30)) return { ok: false, err: 'past' };
+  let entry = null, trip = null;
+  if (who.me) { if (a.s.campus !== a.campus) return { ok: false, err: 'not_authorized' }; entry = { id: a.s.id }; }
+  else {
+    if (!a.can) return { ok: false, err: 'not_authorized' };
+    if (who.school) { if (LO_SCHOOLS.indexOf(who.school) < 0) return { ok: false, err: 'bad_school' }; entry = { school: who.school }; }
+    else if (who.trip) {
+      trip = (await getTeamTrips_()).find(function (t) { return t && t.id === String(who.trip) && t.campus === a.campus && !t.deleted && t.status !== 'cancelled'; });
+      if (!trip) return { ok: false, err: 'bad_team' };
+      if (on && !(trip.from && trip.to && trip.from <= day && trip.to >= day)) return { ok: false, err: 'not_here' };
+      entry = { trip: trip.id };
+    } else if (who.id) { if (!loCampusIds_(await getStaff_(), a.campus)[String(who.id)]) return { ok: false, err: 'bad_person' }; entry = { id: String(who.id) }; }
+    else return { ok: false, err: 'bad_who' };
+  }
+  const same = function (x) { return (entry.id && x.id === entry.id) || (entry.trip && x.trip === entry.trip) || (entry.school && x.school === entry.school); };
+  const res = await mutateKey_(loKey_(a.campus), {}, function (d) {
+    d = loFix_(d);
+    const ev = d.events.find(function (e) { return e && e.id === evId; });
+    if (!ev) return { abort: true, ok: false, err: 'not_found' };
+    if (orOccur_(ev, day, day).indexOf(day) < 0) return { abort: true, ok: false, err: 'not_that_day' };
+    const k = ev.id + '|' + day, list = loSignOf_(d, ev.id, day).filter(function (x) { return !same(x); });
+    if (on) { if (list.length >= LO_MAX.per) return { abort: true, ok: false, err: 'full' }; list.push(entry); }
+    if (list.length) d.sign[k] = list; else delete d.sign[k];
+    const keys = Object.keys(d.sign).sort(function (x, y) { return x.slice(-10) < y.slice(-10) ? -1 : 1; });
+    while (keys.length > LO_MAX.signDays) delete d.sign[keys.shift()];
+    return { ok: true, doc: d };
+  });
+  if (!res || res.ok === false) return res || { ok: false, err: 'busy' };
+  if (entry.trip) try { await orSyncAll_(a.campus); } catch (e) { console.error('local outreach: sync', e); }
+  return loOut_(a, res.doc);
+}
+/* ---------- Local outreach: the numbers every ministry shares (Dec 2026, Uriah: "shared outreach numbers") ----------
+   The same six numbers for every outreach, wherever it comes from (`LO_NUMS`): people reached, heard the gospel, salvations,
+   prayed for, invited to Community Night, to follow up. Two ways in:
+   - a day on the calendar, once it has come: "How did it go?" — `res['evId|date']`, by its leader, anyone who went, or whoever
+     runs the calendar (localOutResult);
+   - an outreach a ministry did on its own: `logs` [{id, date, min 'Dept|Ministry', title, kind, place, people, nums, note, by,
+     at}] — by anyone who logs for that ministry (canLogFor_) or runs the calendar (localOutLog).
+   An event says which ministry runs it (`min`, Evangelism when not said), so its day counts for that ministry. Nothing is
+   written into `entries`: the numbers are the outreach's own, added up on the page (Local outreach → Results). */
+const LO_NUMS = ['reached', 'gospel', 'salv', 'pray', 'invited', 'follow'];
+function loNums_(x) {
+  const o = {}; x = x && typeof x === 'object' ? x : {};
+  LO_NUMS.forEach(function (k) { const n = Math.round(Number(x[k]) || 0); if (n > 0) o[k] = Math.min(n, 5000); });
+  return o;
+}
+function loMinOk_(key, campus) {
+  const k = orMinKey_(key); if (!k || k.indexOf('c|') === 0) return '';
+  return normKeyAt_(k, campus);
+}
+function loEvMin_(ev, campus) { return (ev && ev.min) || (normDept_('Leadership Development', 'Evangelism', campus) + '|Evangelism'); }
+async function localOutResult(username, pin, campus, evId, date, rec) {
+  const a = await loAuth_(username, pin, campus); if (a.out) return a.out;
+  const day = isDate_(date) ? date : '';
+  if (!day || day > baseToday_()) return { ok: false, err: 'not_yet' };
+  if (day < addDays_(baseToday_(), -400)) return { ok: false, err: 'bad_date' };
+  const res = await mutateKey_(loKey_(a.campus), {}, function (d) {
+    d = loFix_(d); if (!d.res || typeof d.res !== 'object' || Array.isArray(d.res)) d.res = {};
+    const ev = d.events.find(function (e) { return e && e.id === evId; });
+    if (!ev || orOccur_(ev, day, day).indexOf(day) < 0) return { abort: true, ok: false, err: 'not_found' };
+    const went = loSignOf_(d, ev.id, day).some(function (x) { return x.id === a.s.id; });
+    if (!a.can && ev.lead !== a.s.id && !went) return { abort: true, ok: false, err: 'not_authorized' };
+    const k = ev.id + '|' + day;
+    if (!rec) delete d.res[k];
+    else {
+      const nums = loNums_(rec), note = orTxt_(rec.note, 400);
+      if (!Object.keys(nums).length && !note) delete d.res[k];
+      else d.res[k] = Object.assign(nums, { note: note, by: a.s.id, at: new Date().toISOString() });
+    }
+    return { ok: true, doc: d };
+  });
+  if (!res || res.ok === false) return res || { ok: false, err: 'busy' };
+  return loOut_(a, res.doc);
+}
+async function localOutLog(username, pin, campus, id, rec) {
+  const a = await loAuth_(username, pin, campus); if (a.out) return a.out;
+  let clean = null;
+  if (rec) {
+    rec = typeof rec === 'object' ? rec : {};
+    const day = isDate_(rec.date) ? rec.date : '';
+    if (!day || day > baseToday_() || day < addDays_(baseToday_(), -730)) return { ok: false, err: 'bad_date' };
+    const min = loMinOk_(rec.min, a.campus);
+    if (!min) return { ok: false, err: 'bad_ministry' };
+    const p = min.split('|');
+    if (!a.can && !canLogFor_(a.s, a.campus, p[0], p[1])) return { ok: false, err: 'not_authorized' };
+    const title = orTxt_(rec.title, 80);
+    if (!title) return { ok: false, err: 'no_title' };
+    const nums = loNums_(rec.nums || rec);
+    if (!Object.keys(nums).length) return { ok: false, err: 'no_numbers' };
+    const people = Math.round(Number(rec.people) || 0);
+    clean = { date: day, min: min, title: title, kind: LO_KINDS.indexOf(rec.kind) > -1 ? rec.kind : 'other', place: orTxt_(rec.place, 120),
+      people: people > 0 ? Math.min(people, 500) : 0, nums: nums, note: orTxt_(rec.note, 400) };
+  }
+  const res = await mutateKey_(loKey_(a.campus), {}, function (d) {
+    d = loFix_(d); if (!Array.isArray(d.logs)) d.logs = [];
+    const i = id ? d.logs.findIndex(function (x) { return x && x.id === id; }) : -1;
+    if (id && i < 0) return { abort: true, ok: false, err: 'not_found' };
+    if (i > -1 && !a.can && d.logs[i].by !== a.s.id) return { abort: true, ok: false, err: 'not_authorized' };
+    if (!clean) { d.logs.splice(i, 1); return { ok: true, doc: d }; }
+    if (i < 0 && d.logs.length >= 1500) d.logs.sort(function (x, y) { return x.date < y.date ? -1 : 1; }).shift();
+    const now = new Date().toISOString();
+    if (i > -1) d.logs[i] = Object.assign({ id: d.logs[i].id, by: d.logs[i].by, at: d.logs[i].at, updated: now }, clean);
+    else d.logs.push(Object.assign({ id: orId_('ol'), by: a.s.id, at: now }, clean));
+    return { ok: true, doc: d };
+  });
+  if (!res || res.ok === false) return res || { ok: false, err: 'busy' };
+  return loOut_(a, res.doc);
+}
+/* a team's local outreach days, as visits on its schedule (orSyncAll_) */
+function loTripVisits_(doc, tripId) {
+  doc = loDoc_(doc);
+  const out = [];
+  Object.keys(doc.sign).forEach(function (k) {
+    if (!doc.sign[k].some(function (x) { return x && x.trip === tripId; })) return;
+    const evId = k.slice(0, -11), day = k.slice(-10), ev = doc.events.find(function (e) { return e && e.id === evId; });
+    if (!ev || orOccur_(ev, day, day).indexOf(day) < 0) return;
+    out.push({ id: ev.id, key: '', local: true, date: day, from: ev.from, to: ev.to, dept: '', ministry: ev.title, icon: '📍', location: ev.place || '', note: ev.note || '', people: 0, repeats: ev.freq !== 'none' });
+  });
+  return out;
+}
+/* the boot: the next 45 days of local outreach (counts only) and the days I'm going */
+async function loGlance_(s) {
+  if (!s || CAMPUS_IDS_.indexOf(s.campus) < 0) return null;
+  const doc = loDoc_(await readJSON(loKey_(s.campus), {}));
+  if (!doc.events.length) return { can: loCanEdit_(s, s.campus), soon: [], mine: [] };
+  const today = baseToday_(), end = addDays_(today, 45), soon = [], mine = [];
+  doc.events.forEach(function (ev) {
+    orOccur_(ev, today, end).forEach(function (day) {
+      const list = loSignOf_(doc, ev.id, day);
+      const row = { id: ev.id, date: day, from: ev.from, to: ev.to, title: ev.title, kind: ev.kind, place: ev.place || '', need: ev.need || 0,
+        n: list.filter(function (x) { return x.id; }).length, teams: list.filter(function (x) { return x.trip; }).length, schools: list.filter(function (x) { return x.school; }).length };
+      soon.push(row);
+      if (list.some(function (x) { return x.id === s.id; }) || ev.lead === s.id) mine.push(Object.assign({ lead: ev.lead === s.id }, row));
+    });
+  });
+  const byDay = function (x, y) { return x.date < y.date ? -1 : x.date > y.date ? 1 : x.from < y.from ? -1 : 1; };
+  return { can: loCanEdit_(s, s.campus), soon: soon.sort(byDay).slice(0, 200), mine: mine.sort(byDay).slice(0, 40) };
+}
+
+/* ==================== Community Night invites (Dec 2026, Uriah) ====================
+   "Mobilize … winning people to Jesus, bringing people to Community Night." Who invited whom to which Community Night, and who
+   came. One blob a campus, `cnInv:<campus>` = { inv: [{id, by, min 'Dept|Ministry', date (the night), count, names, note, came
+   (null until said, then 0…count), cameBy, at}], door: {'YYYY-MM-DD': {guests, note, by, at}} }.
+   - Anyone on the campus's staff adds their own invites (cnInvite) and says how many came (cnInvCame).
+   - The Community Night team at the door (cnDoorCan_: canLogFor_ Community Night — its people, leader, department director —
+     and admins) ticks who came for any invite and keeps the night's new guests who came with no invite (cnDoor).
+   - Names: only the person who invited them and the door team see them (cnInvOut_); everyone else gets counts.
+   The nights are the Community Night rota's weekday and time (rota:<campus>.cn). The boot's `cnInv` (cnInvGlance_): my invites of
+   the last week and the weeks ahead — the bell asks "did they come?" the day after. */
+const CNI_MAX = { inv: 3000, count: 30, ahead: 70, back: 120 };
+function cnMinKey_(k, campus) { const m = orMinKey_(k); return m && m.indexOf('c|') !== 0 ? normKeyAt_(m, campus) : ''; }
+function cnInvKey_(campus) { return 'cnInv:' + campus; }
+function cnInvFix_(d) {
+  if (!Array.isArray(d.inv)) d.inv = [];
+  if (!d.door || typeof d.door !== 'object' || Array.isArray(d.door)) d.door = {};
+  return d;
+}
+function cnDoorCan_(s, campus) {
+  if (!s || isApplicant_(s) || s.active === false) return false;
+  if (s.isAdmin) return true;
+  return s.campus === campus && canLogFor_(s, campus, normDept_('Leadership Development', 'Community Night', campus), 'Community Night');
+}
+async function cnInvAuth_(username, pin, campus) {
+  const s = await verifyStaff_(username, pin);
+  if (!s) return { out: { ok: false } };
+  const c = (s.isAdmin && CAMPUS_IDS_.indexOf(campus) > -1) ? campus : s.campus;
+  if (CAMPUS_IDS_.indexOf(c) < 0) return { out: { ok: false, err: 'no_campus' } };
+  return { s: s, campus: c, door: cnDoorCan_(s, c) };
+}
+/* the Community Night dates from a week back to ten weeks ahead, on the rota's weekday (nights marked off left out) */
+function cnNights_(rotaDoc) {
+  const r = rotaOf_(rotaDoc, 'cn'), today = baseToday_(), out = [];
+  let d = addDays_(today, -CNI_MAX.back);
+  while (orWeekday_(d) !== r.day) d = addDays_(d, 1);
+  for (; d <= addDays_(today, CNI_MAX.ahead); d = addDays_(d, 7)) { const rec = r.dates[d]; if (!(rec && rec.off)) out.push(d); }
+  return { day: r.day, time: r.time, nights: out };
+}
+function cnInvOut_(a, d, rotaDoc) {
+  d = cnInvFix_(d && typeof d === 'object' ? d : {});
+  const today = baseToday_(), from = addDays_(today, -CNI_MAX.back);
+  const inv = d.inv.filter(function (x) { return x && x.date >= from; }).map(function (x) {
+    const mine = x.by === a.s.id;
+    const o = { id: x.id, by: x.by, min: x.min, date: x.date, count: x.count, came: x.came == null ? null : x.came, mine: mine };
+    if (mine || a.door) { o.names = x.names || ''; o.note = x.note || ''; }
+    return o;
+  });
+  const door = {}; Object.keys(d.door).forEach(function (k) { if (k >= from) door[k] = { guests: d.door[k].guests || 0, note: a.door ? (d.door[k].note || '') : '' }; });
+  const n = cnNights_(rotaDoc);
+  return { ok: true, campus: a.campus, door: a.door, me: a.s.id, today: today, day: n.day, time: n.time, nights: n.nights, inv: inv, doorLog: door };
+}
+async function cnInvBoard(username, pin, campus) {
+  const a = await cnInvAuth_(username, pin, campus); if (a.out) return a.out;
+  return cnInvOut_(a, await readJSON(cnInvKey_(a.campus), {}), await readJSON('rota:' + a.campus, {}));
+}
+/* my own invite: make (id ''), change or take away (rec null) */
+async function cnInvite(username, pin, campus, id, rec) {
+  const a = await cnInvAuth_(username, pin, campus); if (a.out) return a.out;
+  if (a.s.campus !== a.campus && !a.s.isAdmin) return { ok: false, err: 'not_authorized' };
+  const rota = await readJSON('rota:' + a.campus, {});
+  let clean = null;
+  if (rec) {
+    rec = typeof rec === 'object' ? rec : {};
+    const date = isDate_(rec.date) ? rec.date : '';
+    if (cnNights_(rota).nights.indexOf(date) < 0 || date < addDays_(baseToday_(), -14)) return { ok: false, err: 'bad_night' };
+    const count = Math.round(Number(rec.count) || 0);
+    if (count < 1 || count > CNI_MAX.count) return { ok: false, err: 'bad_count' };
+    const min = rec.min ? cnMinKey_(rec.min, a.campus) : '';
+    clean = { date: date, count: count, names: orTxt_(rec.names, 200), note: orTxt_(rec.note, 300), min: min };
+  }
+  const res = await mutateKey_(cnInvKey_(a.campus), {}, function (d) {
+    d = cnInvFix_(d);
+    const i = id ? d.inv.findIndex(function (x) { return x && x.id === id; }) : -1;
+    if (id && i < 0) return { abort: true, ok: false, err: 'not_found' };
+    if (i > -1 && d.inv[i].by !== a.s.id) return { abort: true, ok: false, err: 'not_authorized' };
+    if (!clean) { d.inv.splice(i, 1); return { ok: true, doc: d }; }
+    if (i > -1) { const old = d.inv[i]; d.inv[i] = Object.assign({}, old, clean, { came: old.came == null ? null : Math.min(old.came, clean.count), updated: new Date().toISOString() }); }
+    else {
+      if (d.inv.length >= CNI_MAX.inv) d.inv.sort(function (x, y) { return x.date < y.date ? -1 : 1; }).shift();
+      d.inv.push(Object.assign({ id: orId_('ci'), by: a.s.id, came: null, at: new Date().toISOString() }, clean));
+    }
+    return { ok: true, doc: d };
+  });
+  if (!res || res.ok === false) return res || { ok: false, err: 'busy' };
+  return cnInvOut_(a, res.doc, rota);
+}
+/* how many of an invite came: the one who invited them, or the door team; once the night has come */
+async function cnInvCame(username, pin, campus, id, n) {
+  const a = await cnInvAuth_(username, pin, campus); if (a.out) return a.out;
+  const res = await mutateKey_(cnInvKey_(a.campus), {}, function (d) {
+    d = cnInvFix_(d);
+    const x = d.inv.find(function (v) { return v && v.id === id; });
+    if (!x) return { abort: true, ok: false, err: 'not_found' };
+    if (x.by !== a.s.id && !a.door) return { abort: true, ok: false, err: 'not_authorized' };
+    if (x.date > baseToday_()) return { abort: true, ok: false, err: 'not_yet' };
+    if (n === null) x.came = null;
+    else { const k = Math.round(Number(n)); if (!(k >= 0)) return { abort: true, ok: false, err: 'bad_count' }; x.came = Math.min(k, x.count); }
+    x.cameBy = a.s.id;
+    return { ok: true, doc: d };
+  });
+  if (!res || res.ok === false) return res || { ok: false, err: 'busy' };
+  return cnInvOut_(a, res.doc, await readJSON('rota:' + a.campus, {}));
+}
+/* the night's new guests with no invite, at the door */
+async function cnDoor(username, pin, campus, date, rec) {
+  const a = await cnInvAuth_(username, pin, campus); if (a.out) return a.out;
+  if (!a.door) return { ok: false, err: 'not_authorized' };
+  const day = isDate_(date) ? date : '';
+  if (!day || day > baseToday_() || day < addDays_(baseToday_(), -CNI_MAX.back)) return { ok: false, err: 'bad_night' };
+  rec = rec && typeof rec === 'object' ? rec : {};
+  const guests = Math.max(0, Math.min(1000, Math.round(Number(rec.guests) || 0))), note = orTxt_(rec.note, 400);
+  const res = await mutateKey_(cnInvKey_(a.campus), {}, function (d) {
+    d = cnInvFix_(d);
+    if (!guests && !note) delete d.door[day];
+    else d.door[day] = { guests: guests, note: note, by: a.s.id, at: new Date().toISOString() };
+    return { ok: true, doc: d };
+  });
+  if (!res || res.ok === false) return res || { ok: false, err: 'busy' };
+  return cnInvOut_(a, res.doc, await readJSON('rota:' + a.campus, {}));
+}
+/* the boot: my invites from a week back on (the bell: did they come?) */
+async function cnInvGlance_(s) {
+  if (!s || CAMPUS_IDS_.indexOf(s.campus) < 0) return null;
+  const d = cnInvFix_(await readJSON(cnInvKey_(s.campus), {})), from = addDays_(baseToday_(), -7);
+  return d.inv.filter(function (x) { return x && x.by === s.id && x.date >= from; })
+    .map(function (x) { return { id: x.id, date: x.date, count: x.count, names: x.names || '', came: x.came == null ? null : x.came }; }).slice(0, 40);
 }
 
 /* ==================== org structure snapshots ====================
@@ -9843,6 +10286,7 @@ async function outreachSaveSched(username, pin, campus, tripId, data, action) {
 /* the team's portal: each team application with a published schedule carries it (cand.portal.outreach), else null */
 async function orSyncAll_(campus) {
   const d = orDoc_(await readJSON(orKey_(campus), {}), campus), names = orNames_(orList_(d, campus)), rhythm = orRhythm_(d, campus);
+  const lo = await readJSON(loKey_(campus), {});
   const trips = (await getTeamTrips_()).filter(function (t) { return t && t.campus === campus && t.candidateId; });
   if (!trips.length) return;
   const rows = await getCandidates_();
@@ -9851,7 +10295,8 @@ async function orSyncAll_(campus) {
     const c = rows.find(function (r) { return r && r.id === t.candidateId; });
     if (!c) return;
     const sc = d.scheds[t.id], pub = sc && sc.pub;
-    const want = pub ? { at: pub.at, note: pub.note || '', visits: orExpand_(pub.items, d.mins, '', '', names).concat(orRhythmDays_(rhythm, t.from, t.to))
+    const local = loTripVisits_(lo, t.id);   // the local outreach days it was put on (Evangelism's calendar)
+    const want = (pub || local.length) ? { at: pub ? pub.at : '', note: pub ? (pub.note || '') : '', visits: (pub ? orExpand_(pub.items, d.mins, '', '', names).concat(orRhythmDays_(rhythm, t.from, t.to)) : []).concat(local)
       .sort(function (x, y) { return x.date < y.date ? -1 : x.date > y.date ? 1 : x.from < y.from ? -1 : x.from > y.from ? 1 : 0; }) } : null;
     const have = (c.portal && c.portal.outreach) || null;
     if (JSON.stringify(want) === JSON.stringify(have)) return;
@@ -20140,6 +20585,130 @@ async function voiceResult(username, pin, id) {
   return j.result;
 }
 
+/* ==================== The coach: talk your year through with Claude (Dec 2026, Uriah) ====================
+   "Boom, talk to the coach, and the coach would be like, 'Hey, what are you doing in 2027? … I see your strength finders are
+   these … what about these jobs? … I'll put together a plan and send it to the leadership for you.'" A chat on Jobs & your
+   plan, on the base's own Claude key (ANTHROPIC_API_KEY — the same one GP Tasks' talk uses; nobody signs in to Claude).
+   The page sends the conversation and its context — the person's own results and every job, the text "Copy for my AI" makes
+   (jpAiPrompt_), and the picks the app knows (keys) — and one turn comes back: the coach's reply and, once the person and the
+   coach have settled on it, a plan for the year's four quarters. The page shows the plan and saves it as the person's DRAFT
+   only when they tap "Use this plan"; handing it in to leadership stays the person's own tap, with the commitment, as ever.
+   Runs in the background function (voice-background.js, kind 'coach'), answered through voiceResult like the talk feature.
+   Nothing of the conversation is kept on the server once it has been read. COACH_DAY asks a person a day. */
+const COACH_MODEL = 'claude-opus-5-5';
+const COACH_MAX = { context: 40000, msgs: 40, msg: 4000, day: 80 };
+const COACH_SCHEMA = {
+  type: 'object', additionalProperties: false, required: ['reply', 'plan'],
+  properties: {
+    reply: { type: 'string' },
+    plan: { type: 'object', additionalProperties: false, required: ['ready', 'why', 'quarters'],
+      properties: {
+        ready: { type: 'boolean' },
+        why: { type: 'string' },
+        quarters: { type: 'array', items: { type: 'object', additionalProperties: false, required: ['q', 'first', 'second', 'note'],
+          properties: { q: { type: 'integer' }, first: { type: 'string' }, second: { type: 'string' }, note: { type: 'string' } } } }
+      } }
+  }
+};
+function coachSystem_(lang, year, name) {
+  return 'You are the YWAM GP coach inside the YWAM GP staff app, for YWAM GonPreah (Poipet and Siem Reap, Cambodia). You are talking with ' + name +
+    ', a staff member, about what they will do in ' + year + '. Every staff member picks a first and second choice for each quarter of the year; leadership then puts the year together. ' +
+    'Be warm, encouraging and honest, like a wise mentor who loves Jesus. Keep each reply short — two to five sentences, then one question. Ask one thing at a time. ' +
+    'Use their test results and the job descriptions in <context>: point out roles that fit how God made them and why, but remember the tests are a guide, not the answer, and leadership decides placements. ' +
+    'Help them answer honestly, for any role they lean towards: Do I get it? Do I want it? Do I have the capacity? Whatever they are placed in, they should do it fully and joyfully, as worship to the Lord (Colossians 3:23). ' +
+    'A quarter can also be personal time off, a school, time away from the base, serving at another base, or pioneering something new. ' +
+    'Never invent facts about them or about YWAM GP. Never quote the Bible beyond a short reference. ' +
+    'In "plan": set ready to true only once you and they have agreed a first and second choice for every quarter; then fill quarters 1 to 4 with the exact keys from <picks> (first, second — second may be ""), a note when the pick is time off, away, another base or pioneering (what, where, when), and in "why" one or two sentences in their own words of why. Until then ready is false, quarters is [] and why is "". ' +
+    'When the plan is ready, tell them to tap "Use this plan" to put it into their plan, check it, and hand it in to leadership themselves. ' +
+    (lang === 'km' ? 'Reply in Khmer (Khmer script), simply and naturally; keep a job\'s name as it is written in <context>.' : 'Reply in English, simply — many staff speak English as a second language.');
+}
+async function coachAsk_(system, messages, waitMs) {
+  const { default: Anthropic } = await import('@anthropic-ai/sdk');
+  const client = new Anthropic({ timeout: waitMs || 60000, maxRetries: 1 });   // reads ANTHROPIC_API_KEY
+  try {
+    const res = await client.beta.messages.create({
+      model: COACH_MODEL, max_tokens: 3000,
+      betas: ['server-side-fallback-2026-07-01'], fallbacks: 'default',
+      output_config: { effort: 'low', format: { type: 'json_schema', schema: COACH_SCHEMA } },
+      system: system, messages: messages
+    });
+    if (res.stop_reason === 'refusal') return { err: 'refused' };
+    if (res.stop_reason === 'max_tokens') return { err: 'too_long' };
+    const text = (res.content || []).filter(function (b) { return b.type === 'text'; }).map(function (b) { return b.text; }).join('');
+    try { return { out: JSON.parse(text) }; } catch (e) { return { err: 'ai_error' }; }
+  } catch (e) {
+    if (e instanceof Anthropic.AuthenticationError || e instanceof Anthropic.PermissionDeniedError) return { err: 'bad_key' };
+    if (e instanceof Anthropic.RateLimitError) return { err: 'busy' };
+    if (e instanceof Anthropic.APIConnectionError) return { err: 'slow' };
+    if (e instanceof Anthropic.APIError) return { err: e.status >= 500 ? 'busy' : 'ai_error' };
+    throw e;
+  }
+}
+/* the conversation as sent: user / assistant turns, the last the person's, each cut to size */
+function coachMsgs_(arr) {
+  const out = [];
+  (Array.isArray(arr) ? arr : []).slice(-COACH_MAX.msgs).forEach(function (m) {
+    if (!m || typeof m !== 'object') return;
+    const role = m.role === 'assistant' ? 'assistant' : m.role === 'user' ? 'user' : '';
+    const text = String(m.content == null ? '' : m.content).replace(/\r/g, '').trim().slice(0, COACH_MAX.msg);
+    if (!role || !text) return;
+    if (out.length && out[out.length - 1].role === role) out[out.length - 1].content += '\n\n' + text;
+    else out.push({ role: role, content: text });
+  });
+  while (out.length && out[0].role !== 'user') out.shift();
+  return out;
+}
+function coachPlan_(p) {
+  p = p && typeof p === 'object' ? p : {};
+  const qs = [];
+  (Array.isArray(p.quarters) ? p.quarters : []).forEach(function (x) {
+    const q = Math.round(Number(x && x.q));
+    if (q < 1 || q > 4 || qs.some(function (y) { return y.q === q; })) return;
+    qs.push({ q: q, first: String(x.first || '').slice(0, 120), second: String(x.second || '').slice(0, 120), note: String(x.note || '').slice(0, 300) });
+  });
+  return { ready: !!p.ready && qs.length === 4, why: String(p.why || '').slice(0, 600), quarters: qs.sort(function (a, b) { return a.q - b.q; }) };
+}
+async function coachTurn(username, pin, payload, waitMs) {
+  const s = await gptAuth_(username, pin); if (!s) return { ok: false };
+  if (!voiceOn_()) return { ok: false, err: 'not_set_up' };
+  payload = payload && typeof payload === 'object' ? payload : {};
+  const msgs = coachMsgs_(payload.messages);
+  if (!msgs.length || msgs[msgs.length - 1].role !== 'user') return { ok: false, err: 'empty' };
+  const ctx = String(payload.context == null ? '' : payload.context).slice(0, COACH_MAX.context);
+  const today = baseToday_();
+  const use = await mutateKey_('voiceUse', {}, function (u) {
+    if (u.date !== today) { Object.keys(u).forEach(function (k) { delete u[k]; }); u.date = today; u.n = {}; }
+    u.c = u.c && typeof u.c === 'object' ? u.c : {};
+    if ((u.c[s.id] || 0) >= COACH_MAX.day) return { abort: true, over: true };
+    u.c[s.id] = (u.c[s.id] || 0) + 1; return { over: false };
+  });
+  if (use && use.over) return { ok: false, err: 'day_limit' };
+  const year = Math.round(Number(payload.year)) || Number(today.slice(0, 4)) + 1;
+  const first = Object.assign([], msgs);
+  first[0] = { role: 'user', content: '<context>\n' + ctx + '\n</context>\n\n' + first[0].content };
+  const a = await coachAsk_(coachSystem_(payload.lang === 'km' ? 'km' : 'en', year, String(s.name || '').split(' ')[0] || 'friend'), first, waitMs);
+  if (a.err) return { ok: false, err: a.err };
+  return { ok: true, reply: String((a.out && a.out.reply) || '').slice(0, 6000), plan: coachPlan_(a.out && a.out.plan) };
+}
+const COACH_JOB_WAIT_MS = 75000;
+function runCoachJob(username, pin, id, payload) {
+  return requestScope.run(new Map([['__fn', 'coachTurn']]), function () { return runCoachJob_(username, pin, id, payload); });
+}
+async function runCoachJob_(username, pin, id, payload) {
+  if (!VOICE_JOB_RE.test(String(id || ''))) return { ok: false, err: 'bad_id' };
+  const s = await gptAuth_(username, pin); if (!s) return { ok: false };
+  const key = 'voiceJob:' + id;
+  const was = await readJSON(key, {});
+  if (was && was.staffId && was.staffId !== s.id) return { ok: false };
+  await writeJSON(key, { staffId: s.id, at: new Date().toISOString(), pending: true });
+  let out;
+  try { out = await coachTurn(username, pin, payload, COACH_JOB_WAIT_MS); }
+  catch (e) { console.error('coach job failed', e && e.message); out = { ok: false, err: 'ai_error' }; }
+  if (out && !out.ok && out.err) console.error('coach job', out.err);
+  await writeJSON(key, { staffId: s.id, at: new Date().toISOString(), result: out || { ok: false } });
+  return { ok: true };
+}
+
 /* ===== Talk it through: the words written down and cleaned up, like a dictation app (Dec 2026, Uriah: "I want that mic
    to use AI to filter the language like Wispr Flow style … in Khmer and in English") =====
    The page records what they say (MediaRecorder — it works in an iPhone Home Screen app too, where the browser's own
@@ -21813,10 +22382,21 @@ const HANDLERS = {
   getKmReview: function (a) { return getKmReview(a[0], a[1]); },
   savePushSub: function (a) { return savePushSub(a[0], a[1], a[2], a[3]); },
   getMySupport: function (a) { return getMySupport(a[0], a[1]); },
+  claudeKeyMake: function (a) { return claudeKeyMake(a[0], a[1]); },
+  claudeKeyOff: function (a) { return claudeKeyOff(a[0], a[1]); },
+  cnInvBoard: function (a) { return cnInvBoard(a[0], a[1], a[2]); },
+  cnInvite: function (a) { return cnInvite(a[0], a[1], a[2], a[3], a[4]); },
+  cnInvCame: function (a) { return cnInvCame(a[0], a[1], a[2], a[3], a[4]); },
+  cnDoor: function (a) { return cnDoor(a[0], a[1], a[2], a[3], a[4]); },
   getRota: function (a) { return getRota(a[0], a[1], a[2], a[3]); },
   rotaSaveDate: function (a) { return rotaSaveDate(a[0], a[1], a[2], a[3], a[4], a[5]); },
   rotaSaveSettings: function (a) { return rotaSaveSettings(a[0], a[1], a[2], a[3], a[4]); },
   rotaSaveQuarter: function (a) { return rotaSaveQuarter(a[0], a[1], a[2], a[3], a[4], a[5]); },
+  localOutBoard: function (a) { return localOutBoard(a[0], a[1], a[2]); },
+  localOutSave: function (a) { return localOutSave(a[0], a[1], a[2], a[3], a[4]); },
+  localOutResult: function (a) { return localOutResult(a[0], a[1], a[2], a[3], a[4], a[5]); },
+  localOutLog: function (a) { return localOutLog(a[0], a[1], a[2], a[3], a[4]); },
+  localOutSign: function (a) { return localOutSign(a[0], a[1], a[2], a[3], a[4], a[5], a[6]); },
   getMyFinance: function (a) { return getMyFinance(a[0], a[1]); },
   basePaySave: function (a) { return basePaySave(a[0], a[1], a[2]); },
   basePayReport: function (a) { return basePayReport(a[0], a[1], a[2]); },
@@ -21967,6 +22547,7 @@ const HANDLERS = {
   saveGpTaskList: function (a) { return saveGpTaskList(a[0], a[1], a[2]); },
   saveGpTask: function (a) { return saveGpTask(a[0], a[1], a[2]); },
   voiceTasks: function (a) { return voiceTasks(a[0], a[1], a[2], a[3]); },
+  coachTurn: function (a) { return coachTurn(a[0], a[1], a[2]); },
   voiceResult: function (a) { return voiceResult(a[0], a[1], a[2]); },
   voiceAudio: function (a) { return voiceAudio(a[0], a[1], a[2], a[3], a[4]); },
   saveDayPlan: function (a) { return saveDayPlan(a[0], a[1], a[2]); },
@@ -22236,8 +22817,19 @@ export default async (req) => {
     /* One scope per request, so this request's writes are visible to this
        request's reads and to nobody else's. See readJSON. */
     const ip = (req.headers && typeof req.headers.get === 'function' && (req.headers.get('x-nf-client-connection-ip') || String(req.headers.get('x-forwarded-for') || '').split(',')[0].trim())) || '';
+    let args = Array.isArray(body.args) ? body.args : [];
+    /* Connect Claude: a personal key in the Authorization header signs the call in as its owner (their username and the key
+       take the call's first two places); anything CLAUDE_KEY_NEVER names is refused before it runs */
+    const authz = (req.headers && typeof req.headers.get === 'function' && String(req.headers.get('authorization') || '')) || '';
+    const bearer = /^Bearer\s+(gpc_[a-f0-9]{48})$/.exec(authz.trim());
+    if (bearer) {
+      if (CLAUDE_KEY_NEVER.test(String(body.fn))) return new Response(JSON.stringify({ ok: false, err: 'not_through_claude' }), { status: 200, headers: { 'Content-Type': 'application/json' } });
+      const owner = await requestScope.run(new Map(), function () { return claudeKeyOwner_(bearer[1]); });
+      if (!owner) return new Response(JSON.stringify({ ok: false, err: 'auth' }), { status: 200, headers: { 'Content-Type': 'application/json' } });
+      args = [owner.username, bearer[1]].concat(args.slice(2));
+    }
     const result = await clientScope.run({ ip: ip }, function () { return requestScope.run(new Map([['__fn', String(body.fn)]]), function () {
-      return fn(Array.isArray(body.args) ? body.args : []);
+      return fn(args);
     }); });
     return new Response(JSON.stringify(result), { status: 200, headers: { 'Content-Type': 'application/json' } });
   } catch (err) {

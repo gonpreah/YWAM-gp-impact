@@ -845,6 +845,36 @@ function gpInstallCardHtml_(){
   }
   return h;
 }
+/* ---------- Connect Claude (Dec 2026, Uriah) ----------
+   A personal key (api.js claudeKeyMake) that lets Claude work in the app as you, with your rights and nothing more: shown once,
+   copied into Claude's own secure form, never into a chat. Turn it off any time (claudeKeyOff). The key can't change its own
+   settings, your PIN, password or Google sign-in, or anyone's account. */
+function claudeCardHtml_(){
+  if(!S.me || S.student || S.guest || S.board || S.demo || (typeof gpTasksApp_==='function' && gpTasksApp_())) return '';
+  var C=S.me.claude||{ on:false }, h='<div class="card" id="claudeCard"><h3 style="margin-top:0">🤖 '+esc(t('Connect Claude'))+'</h3>';
+  h+='<p class="sub" style="margin:0 0 8px">'+esc(t('Let Claude work in the app for you: add tasks and rocks, check the meeting agenda, share your plans — by talking or typing to Claude. It can do only what you can do, and it can’t change your sign-in.'))+'</p>';
+  if(S.claudeNewKey){
+    h+='<p><b>'+esc(t('Your key — copy it now, it won’t be shown again:'))+'</b></p><input type="text" id="claudeKeyOut" readonly value="'+esc(S.claudeNewKey)+'" style="font-family:monospace">'+
+      '<div class="btnRow"><button class="btn" id="claudeCopy">'+esc(t('Copy'))+'</button><button class="btn ghost" id="claudeDone">'+esc(t('Done'))+'</button></div>'+
+      '<p class="hint">'+esc(t('In your Claude chat, ask Claude to connect to the YWAM GP app. Claude shows a secure form: paste the key there, never into the chat itself.'))+'</p>';
+  } else if(C.on){
+    h+='<p id="claudeOn">✅ '+esc(gpT('Connected since {date}',{ date:String(C.at||'').slice(0,10) }))+'</p>'+
+      '<div class="btnRow"><button class="btn ghost" id="claudeOff">'+esc(t('Turn it off'))+'</button><button class="btn ghost" id="claudeMake">'+esc(t('Make a new key'))+'</button></div>';
+  } else h+='<button class="btn" id="claudeMake">'+esc(t('Make my key'))+'</button>';
+  return h+'</div>';
+}
+function bindClaudeCard_(){
+  var on=function(id, fn){ var el=document.getElementById(id); if(el) el.onclick=fn; };
+  on('claudeMake', function(){ if(S.busy) return;
+    if(S.me.claude && S.me.claude.on && !gpAsk_(t('Make a new key? The old one stops working.'))) return;
+    S.busy=true; run('claudeKeyMake',[S.auth.user,S.auth.pin], function(r){ S.busy=false; if(r && r.ok){ S.claudeNewKey=r.key; S.me.claude=r.claude; } else showMsg(t('Could not save')); render(); },
+      function(){ S.busy=false; showMsg(t('No connection — try again when you are online.')); }); });
+  on('claudeCopy', function(){ gpCopyText_(S.claudeNewKey||''); showMsg(t('Copied')); });
+  on('claudeDone', function(){ S.claudeNewKey=null; render(); });
+  on('claudeOff', function(){ if(S.busy) return; if(!gpAsk_(t('Turn off Connect Claude? Claude stops being able to work in the app for you straight away.'))) return;
+    S.busy=true; run('claudeKeyOff',[S.auth.user,S.auth.pin], function(r){ S.busy=false; if(r && r.ok){ S.me.claude=r.claude; showMsg(t('Turned off')); } else showMsg(t('Could not save')); render(); },
+      function(){ S.busy=false; showMsg(t('No connection — try again when you are online.')); }); });
+}
 function bindInstallCard_(){
   var b=document.getElementById('profInstall'); if(!b) return;
   b.onclick=function(){
@@ -871,6 +901,7 @@ function profileHtml(){
     '<span class="pmeta">'+esc(t('Your contract, when you started, and the papers every staff member signs'))+'</span></span><span class="profMycGo">›</span></button>';
   h+=gpInstallCardHtml_();   // until the app is installed
   h+=tourAgainHtml_();   // the hands-on tour, again (42-tour.js)
+  h+=claudeCardHtml_();   // Connect Claude: a personal key so Claude can work in the app as you
   h+='<div class="card"><div class="pcard">'+avatarHtml(S.me,'lg')+
      '<div><button class="btn ghost" id="photoBtn" style="width:auto;margin:0;padding:9px 14px">'+esc(S.me.photo?t('Change photo'):t('Add photo'))+'</button>'+
      '<input type="file" accept="image/*" id="photoInput" style="display:none"></div></div>'+

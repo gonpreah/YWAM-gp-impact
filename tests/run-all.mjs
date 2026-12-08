@@ -191,6 +191,9 @@ const BROWSER = [
   'test-prayer-ui.mjs',   // prayer requests: campus / all of YWAM GP / only my mentor, seen by exactly those; I prayed is a count; answered by the asker
   'test-support-ui.mjs',  // support raising: your partners and goal, private; the mentor sees totals only and only when shared
   'test-my-finance.mjs',  // My finances: the Home quick app, who gave each month, a budget, what is owed to the base (from the A/R report, only your own), Pay the base, I've paid → the office
+  'test-localout.mjs',  // local outreach: Evangelism's calendar of outreaches into the city; sign-ups, a team or school on a day (and on the team's schedule), the bell, the Calendar
+  'test-claude-key.mjs',  // Connect Claude: a personal key signs Claude in as its owner, never into its own settings; the card
+  'test-cninvite.mjs',  // Community Night invites: who invited whom, who came, the door team, names kept to the inviter and the door, the bell
   'test-rota.mjs',  // the Community Night rota (Community Night, Evangelism, the LD director) and the Campus Directors' Friday staff development plan; the bell for who is on
   'test-first30-ui.mjs',  // My Home's first 30 days: ticked by itself from what the app knows, rows go where it's done, gone after 45 days or hidden
   'test-reminders.mjs',   // reminders: an admin's keys, only real push services, encrypted to the phone (RFC 8291) and signed (VAPID), the hourly run sends only what applies
@@ -215,6 +218,7 @@ const BROWSER = [
   'test-gp-tasks-week-ui.mjs',  // GP Tasks: light / dark, the Inbox's This week across every list; the Portal as an app with its own icon
   'test-bible-ui.mjs',  // the Bible page: a plan started, today's reading ticked and read, the habit ticked, catching up, own pace, a themed plan, Khmer, 320px
   'test-votd-ui.mjs',  // the verse of the day: My Home's strip, the pop-up, writing and reacting, live on another phone, the Bible widget, Khmer, 320px
+  'test-coach.mjs',  // the coach on Jobs & your plan: a chat with Claude in the background, the plan used as a draft only
   'test-voice-tasks-ui.mjs',  // Talk it through → tasks: the microphone, the words sent once, the tasks to check, Add, a phone that can't listen, Khmer
   'test-students.mjs',  // students: profiles from SR Hospitality, invite + Google join, the student door (own data only), LD-only mentors
   'test-student-app-ui.mjs',  // the student GP app: staff Students page + invite, portal Go to GP app, student mode tabs/home/menu, mentor accept

@@ -264,7 +264,7 @@ function jpIntroHtml_(){
     best.forEach(function(x, i){ h+='<button class="row jpBestRow" data-jpjob="'+esc(x.key)+'"><span class="rowName"><strong>'+esc(jpLabel_(x.key))+'</strong><div class="pmeta">'+esc(jpFitWhy_(x.f))+'</div></span>'+jpFitTag_(x.f, i<3)+'</button>'; });
     if(jpTests_(me)<4) h+='<p class="pmeta">'+esc(t('Take all four tests for a clearer picture.'))+' <button class="linkbtn" id="jpTests" style="width:auto;display:inline;padding:0">'+esc(t('Tests'))+' ›</button></p>';
   }
-  h+='</div>'+jpAiCardHtml_('plan')+'<button class="btn" id="jpStart">'+esc(S.jp.plan ? t('Carry on with my plan') : t('Start my plan'))+' →</button>';
+  h+='</div>'+(typeof coachBtnHtml_==='function' ? coachBtnHtml_('plan') : '')+jpAiCardHtml_('plan')+'<button class="btn" id="jpStart">'+esc(S.jp.plan ? t('Carry on with my plan') : t('Start my plan'))+' →</button>';
   return h;
 }
 function jpOptionsHtml_(sel, other, me){
@@ -380,7 +380,7 @@ function jpJobsHtml_(){
   order.sort(function(a, b){ return (a===BL_DEPT?-1:0)-(b===BL_DEPT?-1:0); });
   var me=jpPersonOf_(S.me), bestK=jpBestKeys_(me, S.me.campus);
   var h='<p class="sub" style="margin:0 0 8px">'+esc(t('Every job on our campus, from the leadership’s job descriptions. Tap one to read it.'))+'</p>';
-  h+=jpAiCardHtml_('jobs');
+  h+=(typeof coachBtnHtml_==='function' ? coachBtnHtml_('jobs') : '')+jpAiCardHtml_('jobs');
   order.forEach(function(d){
     h+='<h3 class="jpDept">'+esc(t(d))+'</h3>';
     byDept[d].forEach(function(x){
