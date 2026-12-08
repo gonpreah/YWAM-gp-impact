@@ -89,16 +89,18 @@ var GP_JOBS = {
     fit: { work: ['plan', 'rally'], gifts: ['e', 'a'], mbti: 'EJ', style: { en: 'Outgoing, organised', km: 'រួសរាយ មានសណ្តាប់ធ្នាប់' }, strengths: ['coordinator', 'friendmaker', 'comforter'] } },
   'Campus Leadership|Youth Education': { kind: 'director',
     title: { en: 'Director of Youth Education', km: 'នាយកការអប់រំយុវជន' },
-    purpose: { en: 'Invest in Cambodian young people through education, media and sport, helping them grow in skill, character and faith.', km: 'វិនិយោគលើយុវជនកម្ពុជាតាមរយៈការអប់រំ មេឌៀ និងកីឡា ដោយជួយពួកគេឲ្យរីកចម្រើនខាងជំនាញ ចរិតលក្ខណៈ និងជំនឿ។' },
+    purpose: { en: 'Invest in Cambodian young people through education, media and sport, and lead those ministries together — with the outreach teams and Community Service — into a youth movement for Jesus in our city.', km: 'វិនិយោគលើយុវជនកម្ពុជាតាមរយៈការអប់រំ មេឌៀ និងកីឡា ហើយដឹកនាំកិច្ចការបម្រើទាំងនោះឲ្យធ្វើការរួមគ្នា — ជាមួយក្រុមចេញផ្សព្វផ្សាយ និងផ្នែកសេវាកម្មសហគមន៍ — ឆ្ពោះទៅរកចលនាយុវជនសម្រាប់ព្រះយេស៊ូវនៅក្នុងទីក្រុងរបស់យើង។' },
     oversees: { en: 'YDC (Youth Development Center), GP Media, Sports, Worship and Intercession.', km: 'YDC (មជ្ឈមណ្ឌលអភិវឌ្ឍយុវជន) GP Media កីឡា ការថ្វាយបង្គំ និងការអធិស្ឋានអង្វរករ។' },
     resp: [
       { en: 'Lead YDC programmes, including after-school English, with clear curriculum, enrolment and quality standards.', km: 'ដឹកនាំកម្មវិធីរបស់ YDC រួមទាំងថ្នាក់ភាសាអង់គ្លេសក្រោយម៉ោងសាលា ដោយមានកម្មវិធីសិក្សា ការចុះឈ្មោះ និងស្តង់ដារគុណភាពច្បាស់លាស់។' },
       { en: 'Oversee the media team so it tells the YWAM GP story well and serves every department.', km: 'មើលការខុសត្រូវលើក្រុមមេឌៀ ដើម្បីឲ្យក្រុមនេះនិទានរឿងរបស់ YWAM GP បានល្អ និងបម្រើគ្រប់នាយកដ្ឋាន។' },
       { en: 'Run sports ministry as a bridge to young people, with regular programmes and events.', km: 'ដំណើរការកិច្ចការបម្រើផ្នែកកីឡា ជាស្ពានទៅរកយុវជន ដោយមានកម្មវិធី និងព្រឹត្តិការណ៍ជាប្រចាំ។' },
       { en: 'Recruit, train and support teachers, coaches and media staff.', km: 'ជ្រើសរើស បណ្តុះបណ្តាល និងគាំទ្រគ្រូ គ្រូបង្វឹក និងបុគ្គលិកមេឌៀ។' },
-      { en: 'Track student progress and involve families.', km: 'តាមដានការរីកចម្រើនរបស់សិស្ស ហើយឲ្យគ្រួសារចូលរួមផង។' }
+      { en: 'Track student progress and involve families.', km: 'តាមដានការរីកចម្រើនរបស់សិស្ស ហើយឲ្យគ្រួសារចូលរួមផង។' },
+      { en: 'Bring YDC, GP Media, Sports, GP Music and Intercession together, alongside the outreach teams and Community Service, so no ministry works on its own.', km: 'នាំ YDC, GP Media, កីឡា, តន្ត្រី GP និងការអធិស្ឋានអង្វរ ឲ្យធ្វើការរួមគ្នា ជាមួយក្រុមចេញផ្សព្វផ្សាយ និងផ្នែកសេវាកម្មសហគមន៍ ដើម្បីកុំឲ្យកិច្ចការបម្រើណាមួយធ្វើការតែឯង។' },
+      { en: 'With the Community Service director, set a plan and strategies each year that catalyse a youth movement: English corners, game nights, sports, worship and media that bring young people to Community Night and into discipleship.', km: 'រួមជាមួយនាយកផ្នែកសេវាកម្មសហគមន៍ រៀបផែនការ និងយុទ្ធសាស្ត្ររៀងរាល់ឆ្នាំ ដែលជំរុញឲ្យមានចលនាយុវជន៖ ក្រុមនិយាយភាសាអង់គ្លេស យប់លេងល្បែង កីឡា ការថ្វាយបង្គំ និងមេឌៀ ដែលនាំយុវជនមកកាន់យប់សហគមន៍ និងចូលក្នុងការបង្ហាត់ជាសិស្ស។' }
     ],
-    measures: { en: 'Growing, well-run YDC programmes; consistent, quality media output; active sports programmes; young people moving into discipleship and leadership.', km: 'កម្មវិធី YDC រីកចម្រើន និងដំណើរការបានល្អ; ស្នាដៃមេឌៀចេញទៀងទាត់ និងមានគុណភាព; កម្មវិធីកីឡាសកម្ម; យុវជនបោះជំហានចូលក្នុងការបង្ហាត់បង្រៀនជាសិស្ស និងភាពជាអ្នកដឹកនាំ។' },
+    measures: { en: 'Growing, well-run YDC programmes; consistent, quality media output; active sports programmes; the ministries planning and reaching out together; young people coming to Community Night and moving into discipleship and leadership.', km: 'កម្មវិធី YDC រីកចម្រើន និងដំណើរការបានល្អ; មេឌៀមានគុណភាព និងទៀងទាត់; កម្មវិធីកីឡាសកម្ម; កិច្ចការបម្រើទាំងឡាយរៀបផែនការ និងចេញផ្សព្វផ្សាយរួមគ្នា; យុវជនមកកាន់យប់សហគមន៍ ហើយចូលក្នុងការបង្ហាត់ជាសិស្ស និងការដឹកនាំ។' },
     fit: { work: ['rally', 'help'], gifts: ['t', 'a'], mbti: 'FJ', style: { en: 'Organised, people-focused', km: 'មានសណ្តាប់ធ្នាប់ យកចិត្តទុកដាក់លើមនុស្ស' }, strengths: ['mentor', 'goalsetter', 'voice'] } },
   'Campus Leadership|Leadership Development': { kind: 'director',
     title: { en: 'Director of Leadership Development', km: 'នាយកការអភិវឌ្ឍថ្នាក់ដឹកនាំ' },
@@ -219,7 +221,8 @@ var GP_JOBS = {
       { en: 'Plan and lead regular evangelism on and off campus.', km: 'រៀបផែនការ និងដឹកនាំការប្រកាសដំណឹងល្អជាប្រចាំ ទាំងក្នុង និងក្រៅមូលដ្ឋាន។' },
       { en: 'Train staff and students in sharing the gospel in Khmer cultural context.', km: 'បង្ហាត់បុគ្គលិក និងសិស្សឲ្យចេះចែកចាយដំណឹងល្អឲ្យស្របនឹងបរិបទវប្បធម៌ខ្មែរ។' },
       { en: 'Coordinate school outreach phases with church partners.', km: 'សម្របសម្រួលវគ្គចេញបេសកកម្មរបស់សាលាជាមួយក្រុមជំនុំដែលជាដៃគូ។' },
-      { en: 'Make sure new believers are connected to a local church for follow-up.', km: 'ធ្វើឲ្យប្រាកដថា អ្នកជឿថ្មីត្រូវបានភ្ជាប់ទៅក្រុមជំនុំមូលដ្ឋាន ដើម្បីមានអ្នកមើលថែបន្ត។' }
+      { en: 'Make sure new believers are connected to a local church for follow-up.', km: 'ធ្វើឲ្យប្រាកដថា អ្នកជឿថ្មីត្រូវបានភ្ជាប់ទៅក្រុមជំនុំមូលដ្ឋាន ដើម្បីមានអ្នកមើលថែបន្ត។' },
+      { en: 'Mobilise the outreach teams, the schools and every ministry for local outreach: parks, high schools and colleges, English corners and local churches.', km: 'កៀរគរក្រុមចេញផ្សព្វផ្សាយ សាលានានា និងកិច្ចការបម្រើទាំងអស់ សម្រាប់ការចេញផ្សព្វផ្សាយក្នុងតំបន់៖ សួនច្បារ វិទ្យាល័យ និងមហាវិទ្យាល័យ ក្រុមនិយាយភាសាអង់គ្លេស និងក្រុមជំនុំក្នុងតំបន់។' }
     ],
     fit: { work: ['rally', 'dream'], gifts: ['e'], mbti: 'E', style: { en: 'Outgoing', km: 'រួសរាយ' }, strengths: ['confident', 'voice', 'starter'] } },
   'Leadership Development|Church Partnerships': { kind: 'leader',
@@ -237,7 +240,8 @@ var GP_JOBS = {
       { en: 'Plan each Community Night: worship, the speaker, the MC and the food.', km: 'រៀបចំយប់សហគមន៍នីមួយៗ៖ ការថ្វាយបង្គំ អ្នកអធិប្បាយ ពិធីករ និងអាហារ។' },
       { en: 'Keep the rota so everyone knows their part ahead of time.', km: 'រៀបតារាងវេន ដើម្បីឲ្យគ្រប់គ្នាដឹងពីភារកិច្ចរបស់ខ្លួនជាមុន។' },
       { en: 'Welcome guests and help newcomers connect with people and a church.', km: 'ទទួលស្វាគមន៍ភ្ញៀវ ហើយជួយអ្នកមកថ្មីឲ្យស្គាល់គ្នា និងភ្ជាប់ទៅក្រុមជំនុំ។' },
-      { en: 'Gather the night’s stories and numbers for the base.', km: 'ប្រមូលរឿងរ៉ាវ និងតួលេខនៃយប់នោះជូនមូលដ្ឋាន។' }
+      { en: 'Gather the night’s stories and numbers for the base.', km: 'ប្រមូលរឿងរ៉ាវ និងតួលេខនៃយប់នោះជូនមូលដ្ឋាន។' },
+      { en: 'Help every ministry, school and outreach team invite people, and see who each one brought.', km: 'ជួយកិច្ចការបម្រើ សាលា និងក្រុមចេញផ្សព្វផ្សាយនីមួយៗ ឲ្យអញ្ជើញមនុស្ស ហើយមើលថា ពួកគេម្នាក់ៗបាននាំអ្នកណាមក។' }
     ],
     fit: { work: ['plan', 'rally'], gifts: ['e', 's'], mbti: 'EF', style: { en: 'Outgoing, people-focused', km: 'រួសរាយ យកចិត្តទុកដាក់លើមនុស្ស' }, strengths: ['welcomer', 'coordinator', 'optimist'] } },
 
@@ -319,4 +323,33 @@ var GP_JOBS = {
 })();
 
 /* The job for a 'Dept|Ministry' key (or a Campus Director seat), or null. */
-function gpJob(key) { return GP_JOBS[key] || null; }
+/* Siem Reap's outreach push (Dec 2026, Uriah): Community Night and Evangelism are in Community Service there, and the
+   Community Service director leads the outreach teams in local evangelism. Laid over the shared descriptions for that campus. */
+var GP_JOBS_AT = { siemreap: {
+  'Campus Leadership|Community Service': {
+    purpose: { en: 'Lead the campus’s outreach into the local community — mobilising the outreach teams, the schools and every ministry to win people to Jesus, so the base is a ministry hub for the city.', km: 'ដឹកនាំការចេញផ្សព្វផ្សាយរបស់មូលដ្ឋានទៅក្នុងសហគមន៍ — កៀរគរក្រុមចេញផ្សព្វផ្សាយ សាលានានា និងកិច្ចការបម្រើទាំងអស់ ឲ្យនាំមនុស្សមករកព្រះយេស៊ូវ ដើម្បីឲ្យមូលដ្ឋានក្លាយជាមជ្ឈមណ្ឌលកិច្ចការបម្រើសម្រាប់ទីក្រុង។' },
+    oversees: { en: 'Outreach Teams, Evangelism, Community Night, the Cafe and the community schools.', km: 'ក្រុមចេញផ្សព្វផ្សាយ ការប្រកាសដំណឹងល្អ យប់សហគមន៍ ហាងកាហ្វេ និងសាលាសហគមន៍។' },
+    respFirst: [
+      { en: 'Mobilise every visiting outreach team to carry local evangelism with us — parks, high schools and colleges, English corners, game nights and local churches — not only to serve other ministries.', km: 'កៀរគរក្រុមចេញផ្សព្វផ្សាយដែលមកលេងទាំងអស់ ឲ្យរួមគ្នាជាមួយយើងក្នុងការប្រកាសដំណឹងល្អក្នុងតំបន់ — សួនច្បារ វិទ្យាល័យ និងមហាវិទ្យាល័យ ក្រុមនិយាយភាសាអង់គ្លេស យប់លេងល្បែង និងក្រុមជំនុំក្នុងតំបន់ — មិនមែនត្រឹមតែជួយកិច្ចការបម្រើផ្សេងទៀតប៉ុណ្ណោះទេ។' },
+      { en: 'Lead Evangelism and Community Night as the base’s outreach engine, with the DTS, DBS, BCS and SMS joining in.', km: 'ដឹកនាំការប្រកាសដំណឹងល្អ និងយប់សហគមន៍ ជាម៉ាស៊ីននៃការចេញផ្សព្វផ្សាយរបស់មូលដ្ឋាន ដោយមាន DTS, DBS, BCS និង SMS ចូលរួមផង។' },
+      { en: 'Make one outreach plan for the year with the Youth Education director, so every ministry reaches out together.', km: 'រៀបផែនការចេញផ្សព្វផ្សាយមួយសម្រាប់ឆ្នាំ ជាមួយនាយកការអប់រំយុវជន ដើម្បីឲ្យកិច្ចការបម្រើទាំងអស់ចេញផ្សព្វផ្សាយរួមគ្នា។' }
+    ],
+    measures: { en: 'People reached and brought to Community Night every week; outreach teams leading local evangelism and wanting to return; the cafe financially healthy; steady, safe outreach with growing community relationships; trained Cambodian leaders running each ministry.', km: 'មនុស្សត្រូវបានទាក់ទង ហើយនាំមកកាន់យប់សហគមន៍រៀងរាល់សប្តាហ៍; ក្រុមចេញផ្សព្វផ្សាយដឹកនាំការប្រកាសដំណឹងល្អក្នុងតំបន់ ហើយចង់ត្រឡប់មកវិញ; ហាងកាហ្វេមានហិរញ្ញវត្ថុល្អ; ការចេញផ្សព្វផ្សាយទៀងទាត់ និងមានសុវត្ថិភាព ជាមួយទំនាក់ទំនងសហគមន៍ដែលរីកចម្រើន; អ្នកដឹកនាំកម្ពុជាដែលបានបណ្តុះបណ្តាល ដឹកនាំកិច្ចការបម្រើនីមួយៗ។' } },
+  'Campus Leadership|Leadership Development': {
+    oversees: { en: 'All YWAM training schools (DTS and second-level schools) and Church Partnerships.', km: 'សាលាបណ្តុះបណ្តាលទាំងអស់របស់ YWAM (DTS និងសាលាកម្រិតទីពីរ) និងភាពជាដៃគូជាមួយក្រុមជំនុំ។' },
+    respSwap: [2, { en: 'Send each school into the base’s local outreach with Community Service, as well as its own outreach phases.', km: 'បញ្ជូនសាលានីមួយៗឲ្យចូលរួមការចេញផ្សព្វផ្សាយក្នុងតំបន់របស់មូលដ្ឋាន ជាមួយផ្នែកសេវាកម្មសហគមន៍ ក៏ដូចជាវគ្គចេញបេសកកម្មរបស់សាលាផ្ទាល់។' }] }
+} };
+var GP_JOB_MOVED = { 'Community Service|Evangelism': 'Leadership Development|Evangelism', 'Community Service|Community Night': 'Leadership Development|Community Night' };
+function gpJob(key, campus) {
+  var j = GP_JOBS[key] || GP_JOBS[GP_JOB_MOVED[key]] || null;
+  if (!campus && typeof S !== 'undefined' && S && S.me) campus = S.me.campus;
+  var o = j && campus && GP_JOBS_AT[campus] && GP_JOBS_AT[campus][key];
+  if (!o) return j;
+  var out = {}; Object.keys(j).forEach(function (k) { out[k] = j[k]; });
+  ['purpose', 'oversees', 'measures'].forEach(function (k) { if (o[k]) out[k] = o[k]; });
+  var resp = (j.resp || []).slice();
+  if (o.respSwap) resp[o.respSwap[0]] = o.respSwap[1];
+  if (o.respFirst) resp = o.respFirst.concat(resp);
+  out.resp = resp;
+  return out;
+}

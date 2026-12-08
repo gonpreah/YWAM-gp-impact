@@ -341,6 +341,32 @@ target where it was set; the app is not guessing which of the two numbers is wro
   worship" service, the "Worship leader" role, a "worship team") keeps its word. Renaming the key itself would mean moving
   it in every store — don't, unless that is really wanted (see MINISTRY_MOVES for how the layer would do it).
 
+## Siem Reap's outreach push: Community Night and Evangelism in Community Service (Dec 2026, Uriah)
+"We're growing beyond 30 … 47 right now … a new push for starting ministries … move community night and evangelism outside of
+leadership development and into community service … mobilize our outreach teams to be doing and carrying a lot of the evangelism
+and local outreach … the DTS … and all the schools helping … use our base as a ministry hub." **Siem Reap only** (Poipet keeps them
+in Leadership Development).
+- **taxonomy.js**: for siemreap, Evangelism and Community Night sit in Community Service right after Outreach Teams;
+  `MINISTRY_MOVED_AT` / `deptOfMinistry(campus, ministry, dflt)` say where they live; `CORE_METRICS` has both keys.
+- **api.js, a move for one campus** (`MINISTRY_MOVES_AT`): `normDept_(dept, ministry, campus)` / `normKey_(key, parts, campus)` /
+  `normKeyAt_` apply it wherever the campus is known — every row that carries one (`normRow_` reads `r.campus`: entries, kpiDaily,
+  okrs, metricOverrides, staff `dept`/`leads`/`ministries`/`adminSet`/`gpWas`), numbersPeople keys, rocks (`rocksFix_`), GP Tasks
+  lists (`gptListsMoved_`), structure plans (`planMoved_`: place, leads, also), the outreach directory, list and visits
+  (`orDoc_(d, campus)`), quarterly-report stories, the year's plan picks (`jpRowsMoved_`), and wins (`movedKeysAt_` reads the old
+  key too). Nothing in the store is rewritten. **A call site that names a dept + ministry must pass the campus** or the old Siem
+  Reap name passes through unmoved. The Community Night rota's rights (`rotaCanEdit_`) follow the department on that campus.
+- So in Siem Reap the **Community Service director** oversees them (`canLogFor_`'s overseer), gets the Community Night **Rota** tab
+  (`deptOfMinistry` in the leadership tabs), and the Leadership Development director no longer does.
+- **Job descriptions** (public/jobs.js): `GP_JOBS_AT.siemreap` lays Siem Reap's own purpose / oversees / responsibilities / measures
+  over the shared ones (`gpJob(key, campus)`, campus from `S.me` when not given; `GP_JOB_MOVED` finds Evangelism and Community
+  Night under Community Service): the Community Service director mobilises outreach teams for local evangelism and leads
+  Evangelism and Community Night; the Leadership Development director sends the schools into it. **The Youth Education director
+  (both campuses)** now brings YDC, GP Media, Sports, GP Music and Intercession together with the outreach teams and Community
+  Service, with a yearly plan to catalyse a youth movement. Evangelism and Community Night leaders gained a line each. The Drive
+  document "GonPreah Org Structure, Job Descriptions and EOS System" says the same.
+- jobfocus.js's `jobFocus(dept, ministry)` accepts a moved ministry under its new department.
+- tests/test-numbers-people.mjs §6 (Siem Reap moved, Poipet not; the old rows, leads and numbers-person keys follow).
+
 ## The leadership department's name
 The department is **Campus Leadership** (it was 'Base Director', then 'Base Leadership'),
 and its own ministry row — the campus director's figures — is **Campus Director** (it was
@@ -1067,7 +1093,41 @@ Hospitality's booking follows it as before.
   have signed everything") — right under the hero on the leader's dashboard (once sent in), first thing on the Overview of the
   team's record for staff (it left the People tab). The leader makes the signing link themself now: `portalMySignLink(user, pin,
   make)` (the team's own account, once submitted; `not_team`, `not_submitted`; a team member's account has no application).
-- tests/test-team-app.mjs (server and pages), test-portal-page.mjs, test-outreach-ui.mjs. Khmer §193, §197, §198. sw.js SHELL v51.
+- **Home like My Home** (Dec 2026, Andrew: "make the outreach team app view more like our impact app view"): the tabs are
+  Home · Outreach · Numbers · Chores & meals · Resources with the staff app's line icons (`TEAM_SVG`), and the header is the
+  language and ☰ (`#menuBtn`; `renderMenu` draws `teamMenuSections_()` — Learn Khmer, Stay connected, Resources, Add the
+  outreach to my calendar, then Log out `#teamOut` — and `teamMenuGo_` acts on them). Home (`teamHomeHtml_`) is My Home's
+  card (`.hero.myHero#teamHero`): who and which team, the dates and "Day n of m", four widgets (`#teamWidgets`: our stay as a
+  ring — or days to go —, outreach with today's count, the numbers' weeks in, chores & meals) and quick apps (`.qaBar.teamQa`:
+  Khmer `#teamKhmerGo`, Socials `#teamSocGo`, Resources, Calendar `#teamIcsGo`); then **Coming up** (`#teamNext`: the next five
+  things on their schedule, the week at the base included), a card when weeks of numbers wait (`#teamNumsDue`), and the team
+  with their initials (`#teamPeople`, `.teamAv`). Nothing new is fetched.
+- **The Bible in the team's app** (Dec 2026, Andrew: "would be good to add in the bible feature in the team view"): Home opens
+  with the verse of the day (`votdStripHtml_`; its pop-up has no reactions or wall — `votdTeamOut_` sends `noWall`, the
+  encouragements are staff's), a Bible widget (`#teamBibleW`) and ☰ → Bible (`tbible`) open the reading plans
+  (`S.view='bible'`, in `TEAM_VIEWS`; ← Home). `getVerseOfDay`, `getBible`, `bibleSave`, `bibleText` are in `TEAM_APP_FNS` /
+  `TEAM_FNS_C`; teamCall hands the Bible handlers the member it signed in through `BIBLE_VOUCHED` (a WeakSet: nothing from a
+  request can be one), so their plans are kept by their own account id and the staff handlers still refuse them. The boot
+  carries `votd` and `bible`. No Bible reading habit there (`bibHabit_` stands down).
+- tests/test-team-app.mjs (server and pages), test-portal-page.mjs, test-outreach-ui.mjs. Khmer §193, §197, §198, §207. sw.js SHELL v51.
+
+## Admin → User view → What they can see (Dec 2026, Andrew)
+"In the admin setting under view, can manually check off what they are able to view and access so that we can just do it
+ourselves instead of asking you every time."
+- Under the User view list (`uviewHtml_` → `uvAccessHtml_`, `#uvAccess`, `UV_ACCESS` in 43-teamapp.js): two cards of ticks
+  (`[data-uvacc="kind|feature"]`), **Short-term teams** — Outreach schedule, Our numbers, Chores & meals, Resources, Stay
+  connected, Learn Khmer, Bible — and **Students** — Schedules, Library, Weekly goals, Habits, Their mentor, About me. Each tick
+  saves at once for everyone of that kind (`adminViewAccess(user, pin, kind, off)`, admins only; with no kind it only reads).
+  Staff aren't here: what staff see follows their ministry, role and each part's own rules.
+- **Kept as what is OFF** (blob `viewAccess` = {team: {off, at, by, byName}, student: {…}}, `VIEW_FEATURES` in api.js), so a
+  part added later starts on; unknown names are dropped (`bad_kind` for a kind that isn't one).
+- **The server refuses what is off**: `teamCall` (`TEAM_FN_FEATURE`: getDuty → sched, teamSaveWeek → numbers, the four Bible
+  calls → bible) and `studentCall` (`STU_FN_FEATURE`) answer `{ok:false, err:'off'}`. Both boots carry `access: {off}` — the
+  team's as `S.tappOff` (`tOn_(f)`: tabs, widgets, quick apps, ☰, the view guard, the verse), the student's as `S.stuOff`
+  (`sOn_(f)`: the Schedules and Library tabs, ☰'s Library, My Home's goals, habits, mentor and About me). The team preview
+  (`teamAppPreview_`) follows the ticks.
+- tests/test-team-app.mjs (the door, the ticks on the admin page, a team view with parts off), test-students.mjs,
+  test-student-app-ui.mjs. Khmer §208.
 
 ## A school as a group, with one link into the app (Dec 2026, Andrew)
 "What we do for teams portal and the impact app, I want to do the same for the DTS and other training schools … for each school
@@ -3923,7 +3983,7 @@ look through the app and look for those things."
   `#main` that was scrolled (a sheet — the Kanban card, a task, a booking, a form — a row of tabs, a board) is put back after
   the redraw, on the same screen only (switching screens still opens at the top). Picking a person or a date redraws, and the
   sheet used to go back to its top. tests/test-lead-board-page.mjs (fails 194 → 0 without it).
-- Khmer §207.
+- Khmer §209.
 
 ## The bell: Clear all, and news that is over (Dec 2026, Andrew: "If you clear all, it will stop sending you notifications … when you get a leave request accepted … once it passes, some people continue to get that")
 - **Clear all remembers the items it cleared, not a moment** (`visibleNotifItems_` / `clearNotifications`, 02-goals-okrs.js):

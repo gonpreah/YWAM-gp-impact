@@ -147,6 +147,18 @@ const STU = { user: joined.user, pin: joined.token };
   ok('a student\'s My Home fits a 320px phone', await page.evaluate(() => document.documentElement.scrollWidth <= 321));
   await ctx.close();
 }
+{ /* Admin → User view → What they can see: Library, Habits and Weekly goals switched off for students */
+  mem.viewAccess = { student: { off: ['library', 'habits', 'goals'] } };
+  const { ctx, page } = await open('/teams.html?student=1', { fn: a => localStorage.setItem('gp-student', JSON.stringify(a)), arg: STU });
+  await page.waitForTimeout(600);
+  ok('switched off for students: no Library tab, no habits or weekly goals on My Home', (await page.$$eval('nav.bottom [data-tab]', b => b.map(x => x.dataset.tab).join())) === 'week,sched' && !(await page.$('#sec-habits')) && !(await page.$('#sec-goals')) && !!(await page.$('#stuMentorCard')));
+  await page.click('#menuBtn'); await page.waitForTimeout(250);
+  ok('… nor Library in ☰', (await page.$$eval('[data-menu-item]', b => b.map(x => x.dataset.menuItem).join())) === 'stuportal,boardlogout');
+  await page.evaluate(() => { S.menuOpen = false; renderMenu(); S.view = 'library'; render(); });
+  ok('… and it can’t be opened by hand', await page.evaluate(() => S.view === 'week'));
+  await ctx.close();
+  delete mem.viewAccess;
+}
 
 /* ---------- Lina, in Leadership Development, sees and accepts ---------- */
 {

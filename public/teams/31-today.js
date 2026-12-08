@@ -59,6 +59,7 @@ var TD_MIN={
     icons:{ 'Gospel Conversations Initiated':'💬', 'People Reached with Gospel':'👂', 'Evangelistic Events Held':'📣', 'People Connected to Local Church':'⛪' } },
   'Leadership Development|Church Partnerships': { prompt:function(){ return t('After each church visit, share a win. The churches’ numbers go in Friday’s wrap.'); }, lead:[], icons:{ 'New Churches Planted':'🌱' } }
 };
+TD_MIN['Community Service|Evangelism'] = TD_MIN['Leadership Development|Evangelism'];   // Siem Reap's Evangelism (taxonomy.js MINISTRY_MOVED_AT)
 function tdCfg_(sel){ var k=sel.dept+'|'+sel.min; return Object.prototype.hasOwnProperty.call(TD_MIN, k) ? TD_MIN[k] : null; }
 function tdIcon_(sel, m){ var c=tdCfg_(sel), i=c && c.icons && c.icons[m]; return i ? '<span class="tdIc" aria-hidden="true">'+i+'</span> ' : ''; }
 function tdHasExtra_(sel, x){ var c=tdCfg_(sel); return !!(c && c.extra && c.extra.indexOf(x)>-1); }

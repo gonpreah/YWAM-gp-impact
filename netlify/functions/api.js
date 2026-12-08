@@ -417,27 +417,48 @@ async function clearLoginThrottle_(username, mapOnly) {
 const LEADERSHIP_DEPT = 'Campus Leadership';
 const OLD_LEADERSHIP_DEPTS = ['Base Director', 'Base Leadership'];
 const MINISTRY_MOVES = { 'Community Service|Intercession': 'Youth Education' };
-function normDept_(d, ministry) {
+/* A move on one campus only (Dec 2026, Uriah: Siem Reap's outreach push — Community Night and Evangelism leave Leadership
+   Development for Community Service, so the outreach teams carry the local evangelism). Applied wherever the campus is known:
+   every row that carries one, a staff record's own keys, and the keyed stores read through normKeyAt_ / movedKeysAt_. */
+const MINISTRY_MOVES_AT = { siemreap: { 'Leadership Development|Community Night': 'Community Service', 'Leadership Development|Evangelism': 'Community Service' } };
+function normDept_(d, ministry, campus) {
   const dept = OLD_LEADERSHIP_DEPTS.indexOf(d) > -1 ? LEADERSHIP_DEPT : d;
-  if (ministry !== undefined && ministry !== null) { const to = MINISTRY_MOVES[dept + '|' + ministry]; if (to) return to; }
+  if (ministry !== undefined && ministry !== null) {
+    const to = MINISTRY_MOVES[dept + '|' + ministry]; if (to) return to;
+    const at = campus && MINISTRY_MOVES_AT[campus], to2 = at && at[dept + '|' + ministry]; if (to2) return to2;
+  }
   return dept;
 }
+/* the old 'Dept|Ministry' keys a ministry on this campus was stored under before it moved (to read a keyed store under both) */
+function movedKeysAt_(campus, dept, ministry) {
+  const out = [], at = MINISTRY_MOVES_AT[campus] || {};
+  Object.keys(at).forEach(function (k) { const p = k.split('|'); if (at[k] === dept && p[1] === ministry) out.push(k); });
+  return out;
+}
+function normKeyAt_(key, campus) { return normKey_(key, 2, campus); }
 function normMinistry_(dept, m) {
   return (normDept_(dept) === LEADERSHIP_DEPT && m === 'Campus Leadership') ? 'Campus Director' : m;
 }
-function normKey_(key, parts) {
+function normKey_(key, parts, campus) {
   const p = String(key || '').split('|');
   if (p.length !== parts) return key;
-  p[1] = normMinistry_(p[0], p[1]); p[0] = normDept_(p[0], p[1]);
+  p[1] = normMinistry_(p[0], p[1]); p[0] = normDept_(p[0], p[1], campus);
   return p.join('|');
 }
 function normRow_(r) {
   if (!r || typeof r !== 'object') return r;
-  if (r.dept !== undefined) { r.ministry = normMinistry_(r.dept, r.ministry); r.dept = normDept_(r.dept, r.ministry); }
+  const c = typeof r.campus === 'string' ? r.campus : '';
+  if (r.dept !== undefined) { r.ministry = normMinistry_(r.dept, r.ministry); r.dept = normDept_(r.dept, r.ministry, c); }
   // an OKR row is one key result: its metricKey is dept|ministry|metric
-  if (typeof r.metricKey === 'string' && r.metricKey) r.metricKey = normKey_(r.metricKey, 3);
-  if (Array.isArray(r.leads)) r.leads = r.leads.map(function (k) { return normKey_(k, 2); });
-  if (Array.isArray(r.ministries)) r.ministries = r.ministries.map(function (k) { return normKey_(k, 2); });
+  if (typeof r.metricKey === 'string' && r.metricKey) r.metricKey = normKey_(r.metricKey, 3, c);
+  if (Array.isArray(r.leads)) r.leads = r.leads.map(function (k) { return normKey_(k, 2, c); });
+  if (Array.isArray(r.ministries)) r.ministries = r.ministries.map(function (k) { return normKey_(k, 2, c); });
+  if (c && r.adminSet && typeof r.adminSet === 'object') {   // an admin's placements on a staff record (keys of their campus)
+    if (Array.isArray(r.adminSet.also)) r.adminSet.also = r.adminSet.also.map(function (k) { return normKey_(k, 2, c); });
+    if (Array.isArray(r.adminSet.leads)) r.adminSet.leads = r.adminSet.leads.map(function (k) { return normKey_(k, 2, c); });
+    if (r.adminSet.main && r.adminSet.main.dept) r.adminSet.main.dept = normDept_(r.adminSet.main.dept, r.adminSet.main.ministry, c);
+  }
+  if (c && r.gpWas && typeof r.gpWas === 'object' && r.gpWas.dept) r.gpWas.dept = normDept_(r.gpWas.dept, r.gpWas.ministry, c);
   return r;
 }
 function normRows_(rows) { return Array.isArray(rows) ? rows.map(normRow_) : rows; }
@@ -1196,7 +1217,7 @@ async function adminMakeInvite(username, pin, p) {
   p = p && typeof p === 'object' ? p : {};
   const campus = CAMPUS_IDS_.includes(p.campus) ? p.campus : '';
   if (!campus) return { ok: false, err: 'campus' };
-  const dept = p.dept ? normDept_(str_(p.dept, 80), str_(p.ministry, 80) || '') : '';
+  const dept = p.dept ? normDept_(str_(p.dept, 80), str_(p.ministry, 80) || '', str_(p.campus, 40) || '') : '';
   const ministry = dept && p.ministry ? normMinistry_(dept, str_(p.ministry, 80)) : '';
   const uses = Math.max(1, Math.min(INVITE_MAX_USES, Math.round(Number(p.uses) || 1)));
   const days = Math.max(1, Math.min(INVITE_MAX_DAYS, Math.round(Number(p.days) || 7)));
@@ -1231,7 +1252,7 @@ async function adminAddStaff(username, pin, p) {
   p = p && typeof p === 'object' ? p : {};
   const campus = CAMPUS_IDS_.includes(p.campus) ? p.campus : '';
   if (!campus) return { ok: false, err: 'campus' };
-  const dept = p.dept ? normDept_(str_(p.dept, 80), str_(p.ministry, 80) || '') : '';
+  const dept = p.dept ? normDept_(str_(p.dept, 80), str_(p.ministry, 80) || '', str_(p.campus, 40) || '') : '';
   const ministry = dept && p.ministry ? normMinistry_(dept, str_(p.ministry, 80)) : '';
   const list = (Array.isArray(p.people) ? p.people : []).slice(0, ADD_MAX);
   if (!list.length) return { ok: false, err: 'none' };
@@ -1333,7 +1354,7 @@ async function staffRegister(payload) {
   const pending = !invite;   // an admin's invite link is the admin's yes
   const rec = {
     id: id, username: u, name: payload.name || u, email: email,
-    campus: payload.campus || '', dept: normDept_(payload.dept || '', payload.ministry || ''), ministry: normMinistry_(payload.dept || '', payload.ministry || ''),
+    campus: payload.campus || '', dept: normDept_(payload.dept || '', payload.ministry || '', payload.campus || ''), ministry: normMinistry_(payload.dept || '', payload.ministry || ''),
     role: payload.role || '', photo: '',
     // Asked for at sign-up, changed from Profile & settings later.
     staffType: cleanStaffType_(payload.staffType), country: cleanCountry_(payload.country),
@@ -1828,7 +1849,7 @@ async function adminUpdateStaff(username, pin, staffId, payload) {
       const mPick = payload.ministry !== undefined ? String(payload.ministry == null ? '' : payload.ministry).split('#') : null;
       if (mPick && mPick.length === 2 && CD_KINDS.indexOf(mPick[1]) > -1) { payload = Object.assign({}, payload, { ministry: mPick[0] }); if (!payload.cdKind) payload.cdKind = mPick[1]; }
       if (payload.ministry !== undefined) rec.ministry = normMinistry_(rec.dept, payload.ministry);
-      rec.dept = normDept_(rec.dept, rec.ministry);   // a ministry that moved department goes where it is now
+      rec.dept = normDept_(rec.dept, rec.ministry, rec.campus);   // a ministry that moved department goes where it is now
     }
     if (payload.role !== undefined) rec.role = payload.role;
     if (payload.staffType !== undefined) rec.staffType = cleanStaffType_(payload.staffType);
@@ -2066,7 +2087,7 @@ async function updateProfile_(s, payload) {
     /* someone whose job is YWAM GP (gpHome_) has no campus job to pick: only an admin moves them back (adminUpdateStaff) */
     if (gpHome_(rec)) { payload = Object.assign({}, payload); delete payload.dept; delete payload.ministry; delete payload.cdKind; delete payload.ministries; delete payload.cancelCltRequest; }
     const wasLeadership = deptOf_(rec) === LEADERSHIP_DEPT;
-    const wantDept = payload.dept !== undefined ? normDept_(payload.dept, payload.ministry) : rec.dept;
+    const wantDept = payload.dept !== undefined ? normDept_(payload.dept, payload.ministry, payload.campus || rec.campus) : rec.dept;
     if (!wasLeadership && wantDept === LEADERSHIP_DEPT) {
       rec.cltRequest = { ministry: normMinistry_(LEADERSHIP_DEPT, str_(payload.ministry, 80) || ''),
         cdKind: CD_KINDS.indexOf(payload.cdKind) > -1 ? payload.cdKind : '', at: new Date().toISOString() };
@@ -2074,7 +2095,7 @@ async function updateProfile_(s, payload) {
     } else {
       if (payload.dept !== undefined) rec.dept = normDept_(payload.dept);
       if (payload.ministry !== undefined) rec.ministry = normMinistry_(rec.dept, payload.ministry);
-      rec.dept = normDept_(rec.dept, rec.ministry);   // a ministry that moved department goes where it is now
+      rec.dept = normDept_(rec.dept, rec.ministry, rec.campus);   // a ministry that moved department goes where it is now
       // Campus Leadership picks its own title (Oct 2026): International or National Campus Director
       if (payload.cdKind !== undefined) rec.cdKind = CD_KINDS.indexOf(payload.cdKind) > -1 ? payload.cdKind : '';
     }
@@ -2681,7 +2702,7 @@ async function saveEntries(campus, updates, code, username, pin) {
     if (!leader && SENSITIVE.indexOf(metric) > -1) return;
     /* a staff member writes only the ministries they may enter (canLogFor_) — this old door took any ministry of their
        campus, Campus Leadership's rows included (access audit, Nov 2026); nothing in the app calls it any more */
-    if (writer && !canLogFor_(writer, campus, normDept_(dept, ministry), normMinistry_(normDept_(dept, ministry), ministry))) return;
+    if (writer && !canLogFor_(writer, campus, normDept_(dept, ministry, campus), normMinistry_(normDept_(dept, ministry, campus), ministry))) return;
     const idx = rows.findIndex(function (r) {
       return r.campus === campus && r.dept === dept && r.ministry === ministry &&
         r.metric === metric && String(r.week) === String(week) && yearOf_(r) === yr;
@@ -2844,7 +2865,7 @@ function modeOf_(metric) {
   if (last === 'Pages' || last === 'Followers') return 'latest';
   return 'sum';
 }
-function rocksFix_(d) { if (!Array.isArray(d.rocks)) d.rocks = []; return d; }
+function rocksFix_(d) { if (!Array.isArray(d.rocks)) d.rocks = []; d.rocks.forEach(function (r) { if (r && r.campus && r.dept && MINISTRY_MOVES_AT[r.campus]) r.dept = normDept_(r.dept, r.ministry || null, r.campus); }); return d; }
 function rockNext_(n) { return n.q === 4 ? { year: n.year + 1, q: 1 } : { year: n.year, q: n.q + 1 }; }
 function isLeadRock_(r, campus) { return r.campus === campus && r.dept === LEADERSHIP_DEPT && !r.ministry; }
 /* the objectives as getData gives them, one per id, with when they were last edited */
@@ -2880,7 +2901,7 @@ function rocksSeed_(d, ctx) {
   const idx = {};
   (ctx.entries || []).forEach(function (r) {
     const v = Number(r.value); if (!r.campus || isNaN(v) || SENSITIVE.indexOf(r.metric) > -1) return;
-    const k = r.campus + '|' + normDept_(r.dept, r.ministry) + '|' + r.ministry + '|' + r.metric + '|' + yearOf_(r);
+    const k = r.campus + '|' + normDept_(r.dept, r.ministry, r.campus) + '|' + r.ministry + '|' + r.metric + '|' + yearOf_(r);
     (idx[k] = idx[k] || {})[String(r.week)] = v;
   });
   okrObjects_(ctx.okrs).forEach(function (o) {
@@ -2964,7 +2985,7 @@ async function rockSave_(s, x, only) {
     if (prev) { campus = prev.campus; dept = prev.dept; ministry = prev.ministry || ''; }
     else {
       campus = str_(x.campus, 40) || s.campus; ministry = str_(x.ministry, 80) || '';
-      dept = x.dept ? normDept_(str_(x.dept, 80), ministry) : deptOf_(s);
+      dept = x.dept ? normDept_(str_(x.dept, 80), ministry, str_(x.campus, 40) || s.campus) : deptOf_(s);
       if (!inRoom && !x.campus && !x.dept && gpHome_(s)) { campus = GP_CAMPUS; dept = GP_DEPT; }   // no place named, and their job is YWAM GP: YWAM GP's own
       if (dept === LEADERSHIP_DEPT || campus === GP_CAMPUS) ministry = '';
     }
@@ -3312,7 +3333,7 @@ async function getNumbersPeople_() {
   const out = {};
   Object.keys(v).forEach(function (k) {
     const p = k.split('|');
-    const nk = p.length === 3 ? p[0] + '|' + normKey_(p[1] + '|' + p[2], 2) : k;
+    const nk = p.length === 3 ? p[0] + '|' + normKey_(p[1] + '|' + p[2], 2, p[0]) : k;
     if (!out[nk]) out[nk] = v[k];
   });
   return out;
@@ -3339,7 +3360,7 @@ function baseToday_() { return new Date(Date.now() + 7 * 3600 * 1000).toISOStrin
 async function setNumbersPeople(username, pin, dept, ministry, payload) {
   const s = await verifyStaff_(username, pin);
   if (!s) return { ok: false };
-  dept = str_(dept, 80); ministry = str_(ministry, 80);
+  ministry = str_(ministry, 80); dept = normDept_(str_(dept, 80), ministry, s.campus);
   if (!dept || !ministry) return { ok: false, err: 'bad_ministry' };
   if (!canSetNumbers_(s, dept, ministry)) return { ok: false, err: 'not_authorized' };
   const p = payload || {};
@@ -4624,7 +4645,9 @@ function winsKey_(campus) { return 'mwins:' + campus; }
 function winText_(v) { return (typeof v === 'string' ? v : '').replace(/[\u0000-\u001f\u007f]+/g, ' ').replace(/\s+/g, ' ').trim().slice(0, WIN_MAX).trim(); }
 function winsOut_(doc, dept, ministry, s) {
   const cut = addDays_(baseToday_(), -WIN_KEEP_DAYS);
-  const rows = (doc && typeof doc === 'object' && Array.isArray(doc[dept + '|' + ministry])) ? doc[dept + '|' + ministry] : [];
+  const ok = function (k) { return (doc && typeof doc === 'object' && Array.isArray(doc[k])) ? doc[k] : []; };
+  let rows = ok(dept + '|' + ministry);
+  if (s && s.campus) movedKeysAt_(s.campus, dept, ministry).forEach(function (k) { rows = rows.concat(ok(k)); });
   return rows.filter(function (r) { return r && r.date >= cut; })
     .sort(function (a, b) { return (a.at || '') < (b.at || '') ? 1 : -1; })
     .map(function (r) { return { id: r.id, text: r.text, name: r.name || '', date: r.date, at: r.at, mine: r.by === s.id }; });
@@ -4856,7 +4879,7 @@ const QGOAL_YEAR_FROM = 2024;
 async function saveMetricGoals(username, pin, campus, dept, ministry, goals, qgoals, year) {
   const s = await verifyStaff_(username, pin);
   if (!s) return { ok: false };
-  campus = str_(campus, 40); ministry = str_(ministry, 80); dept = normDept_(str_(dept, 80), ministry);
+  campus = str_(campus, 40); ministry = str_(ministry, 80); dept = normDept_(str_(dept, 80), ministry, campus);
   if (!campus || !dept || !ministry) return { ok: false, err: 'bad_target' };
   if (!canEditMetrics_(s, campus, dept, ministry)) return { ok: false, err: 'not_authorized' };
   const clean = {}, rejected = [];
@@ -6390,6 +6413,9 @@ function votdCan_(s) { return !!(s && s.active !== false && !isApplicant_(s) && 
 /* what the boot carries: the reference, the words if they are already kept, how many have written today */
 async function votdGlance_(s) {
   if (!votdCan_(s)) return null;
+  return votdGlanceFor_();
+}
+async function votdGlanceFor_() {
   const v = votdFor_(), cache = await readJSON('votdText', {}), wall = await readJSON('votdWall', { days: {} });
   const hit = cache[v.date], day = (wall.days || {})[v.date] || {};
   const esv = !!votdEsvKey_(), kept = hit && hit.code === v.code ? hit.text : '';
@@ -6404,6 +6430,12 @@ async function getVerseOfDay(username, pin) {
   const text = esvText || VOTD_BSB[v.code] || '';
   return Object.assign({ ok: true, date: v.date, ref: v.ref, link: v.link, chapter: v.chapter, chapterRef: v.chapterRef, text: text,
     tr: esvText ? 'ESV' : text ? 'BSB' : '', esv: !!votdEsvKey_(), copyright: esvText ? VOTD_COPYRIGHT : text ? VOTD_BSB_NOTE : '', reacts: VOTD_REACTS }, votdWallOut_((wall.days || {})[v.date], s, staff));
+}
+/* the verse alone, with no wall — a short-term team's own app (Dec 2026): the encouragements are staff's */
+async function votdTeamOut_() {
+  const v = votdFor_(), esvText = await votdText_(v), text = esvText || VOTD_BSB[v.code] || '';
+  return { ok: true, date: v.date, ref: v.ref, link: v.link, chapter: v.chapter, chapterRef: v.chapterRef, text: text, tr: esvText ? 'ESV' : text ? 'BSB' : '',
+    esv: !!votdEsvKey_(), copyright: esvText ? VOTD_COPYRIGHT : text ? VOTD_BSB_NOTE : '', reacts: [], comments: [], noWall: true };
 }
 function votdKeep_(w) { const from = baseDayOffset_(-VOTD_KEEP_DAYS); w.days = w.days || {}; Object.keys(w.days).forEach(function (k) { if (k < from) delete w.days[k]; }); }
 async function votdComment(username, pin, text) {
@@ -6499,7 +6531,11 @@ async function bibleGlance_(s) {
   const r = bibleMine_(await readJSON('bibleRead', { people: {} }), s);
   return Object.keys(r.plans).length || Object.keys(r.own).length || Object.keys(r.log).length ? r : null;
 }
+/* teamCall hands the Bible handlers a team member it has signed in already: an object only this file can make (a WeakSet,
+   so nothing from a request — JSON — can ever be one) */
+const BIBLE_VOUCHED = new WeakSet();
 async function bibleAuth_(username, pin) {
+  if (username && typeof username === 'object' && BIBLE_VOUCHED.has(username)) return { s: username.s };
   const s = await verifyStaff_(username, pin);
   if (!s) return { out: { ok: false } };
   if (!votdCan_(s)) return { out: { ok: false, err: 'not_authorized' } };
@@ -8442,7 +8478,8 @@ function rotaCanEdit_(s, kind, campus) {
   if (!s || isApplicant_(s) || s.active === false) return false;
   if (s.isAdmin) return true;
   if (s.campus !== campus) return false;
-  if (kind === 'cn') return canLogFor_(s, campus, 'Leadership Development', 'Community Night') || canLogFor_(s, campus, 'Leadership Development', 'Evangelism');
+  if (kind === 'cn') { const cd = normDept_('Leadership Development', 'Community Night', campus), ed = normDept_('Leadership Development', 'Evangelism', campus);
+    return canLogFor_(s, campus, cd, 'Community Night') || canLogFor_(s, campus, ed, 'Evangelism'); }
   return deptOf_(s) === LEADERSHIP_DEPT;
 }
 async function rotaAuth_(username, pin, kind, campus) {
@@ -8590,7 +8627,15 @@ function structFind_(rows, campus, year, quarter) {
    quarter only. The chart moves them out of their ministry into a Students
    box, and a saved snapshot carries it. */
 const STRUCT_SCHOOLS = ['dts', 'dbs', 'bcs', 'sms'];
-async function getPlans_() { return readJSON('structurePlans', []); }
+function planMoved_(p) {
+  if (!p || !p.campus || !MINISTRY_MOVES_AT[p.campus]) return p;
+  const c = p.campus;
+  if (p.place && typeof p.place === 'object') Object.keys(p.place).forEach(function (id) { const v = p.place[id]; if (v && v.dept) v.dept = normDept_(v.dept, v.ministry || null, c); });
+  if (p.leads && typeof p.leads === 'object') { const nl = {}; Object.keys(p.leads).forEach(function (k) { const nk = normKeyAt_(k, c); nl[nk] = (nl[nk] || []).concat(p.leads[k] || []); }); p.leads = nl; }
+  if (p.also && typeof p.also === 'object') Object.keys(p.also).forEach(function (id) { if (Array.isArray(p.also[id])) p.also[id] = p.also[id].map(function (k) { return normKeyAt_(k, c); }); });
+  return p;
+}
+async function getPlans_() { const rows = await readJSON('structurePlans', []); return Array.isArray(rows) ? rows.map(planMoved_) : rows; }
 /* A plan also holds the quarter's arrangement: where each person sits on the
    chart (`place: {staffId: {dept, ministry}}`), separate from their profile —
    the chart is the base's structure, the profile is what the person says.
@@ -9414,7 +9459,7 @@ async function getTeamTrips(username, pin, campus) {
     .map(function (t) { return t.candidateId && pend[t.candidateId] ? Object.assign({}, t, { pending: true, portalStage: pend[t.candidateId] }) : t; })
     .sort(function (a, b) { return a.from < b.from ? 1 : a.from > b.from ? -1 : 0; });
   /* each team's outreach schedule: how many visits, published or not (the card says "Schedule not made yet") — 36-outreach.js */
-  const od = orDoc_(await readJSON(orKey_(campus), {})), outreach = {};
+  const od = orDoc_(await readJSON(orKey_(campus), {}), campus), outreach = {};
   Object.keys(od.scheds).forEach(function (k) { const sc = od.scheds[k]; outreach[k] = { n: (sc.items || []).length, pub: !!sc.pub, changed: !!sc.changed }; });
   return { ok: true, campus: campus, trips: trips, canEdit: canLogFor_(s, campus, TEAM_DEPT, TEAM_MIN), outreach: outreach };
 }
@@ -9493,7 +9538,7 @@ const OR_LIST_DEFAULT = [
   { key: 'Community Service|Sry Noi', name: 'Sry Noi', group: 'outside', campus: 'siemreap' }
 ];
 function orListDefault_(campus) {
-  return OR_LIST_DEFAULT.filter(function (x) { return !x.campus || x.campus === campus; }).map(function (x) { return { key: x.key, name: x.name, group: x.group, off: false }; });
+  return OR_LIST_DEFAULT.filter(function (x) { return !x.campus || x.campus === campus; }).map(function (x) { return { key: normKeyAt_(x.key, campus), name: x.name, group: x.group, off: false }; });
 }
 function orList_(doc, campus) { return Array.isArray(doc.list) ? doc.list : orListDefault_(campus); }
 /* The week at the base every team lives by (Dec 2026, Andrew: "there are things that are never changing … when you make the
@@ -9559,8 +9604,14 @@ function cleanOrList_(arr, old) {
 }
 const OR_FREQS = ['none', 'daily', 'weekly'];
 function orKey_(campus) { return 'outreach:' + campus; }
-function orDoc_(d) {
+function orDoc_(d, campus) {
   d = d && typeof d === 'object' ? d : {};
+  if (campus && MINISTRY_MOVES_AT[campus]) {   // a ministry that moved on this campus: its directory card, list entry and visits follow
+    if (d.mins && typeof d.mins === 'object') Object.keys(d.mins).forEach(function (k) { const nk = normKeyAt_(k, campus); if (nk !== k) { if (!d.mins[nk]) d.mins[nk] = d.mins[k]; delete d.mins[k]; } });
+    if (Array.isArray(d.list)) d.list.forEach(function (x) { if (x && x.key) x.key = normKeyAt_(x.key, campus); });
+    if (d.scheds && typeof d.scheds === 'object') Object.keys(d.scheds).forEach(function (t) { const sc = d.scheds[t];
+      [sc && sc.items, sc && sc.pub && sc.pub.items].forEach(function (items) { (Array.isArray(items) ? items : []).forEach(function (it) { if (it && it.min) it.min = normKeyAt_(it.min, campus); }); }); });
+  }
   return { mins: d.mins && typeof d.mins === 'object' && !Array.isArray(d.mins) ? d.mins : {},
     scheds: d.scheds && typeof d.scheds === 'object' && !Array.isArray(d.scheds) ? d.scheds : {},
     list: Array.isArray(d.list) ? d.list : null, rhythm: Array.isArray(d.rhythm) ? d.rhythm : null };
@@ -9691,7 +9742,7 @@ async function orTrips_(campus) {
     .map(function (t) { return orTripOut_(t.candidateId && pend[t.candidateId] ? Object.assign({}, t, { pending: true }) : t); });
 }
 async function orBoardOut_(a) {
-  const d = orDoc_(await readJSON(orKey_(a.campus), {})), sc = {};
+  const d = orDoc_(await readJSON(orKey_(a.campus), {}), a.campus), sc = {};
   Object.keys(d.scheds).forEach(function (k) { sc[k] = orSchedOut_(d.scheds[k]); });
   return { ok: true, campus: a.campus, canEdit: a.canEdit, list: orList_(d, a.campus), rhythm: orRhythm_(d, a.campus), mins: d.mins, scheds: sc, trips: await orTrips_(a.campus) };
 }
@@ -9710,7 +9761,7 @@ async function outreachSaveMin(username, pin, campus, key, rec) {
   if (!key) return { ok: false, err: 'bad_ministry' };
   const clean = rec ? Object.assign(cleanOrMin_(rec), { at: new Date().toISOString(), by: a.s.id }) : null;
   const res = await mutateKey_(orKey_(a.campus), {}, function (d) {
-    const doc = orDoc_(d); d.mins = doc.mins; d.scheds = doc.scheds;
+    const doc = orDoc_(d, a.campus); d.mins = doc.mins; d.scheds = doc.scheds; if (doc.list) d.list = doc.list;
     if (clean) {
       if (!d.mins[key] && Object.keys(d.mins).length >= OR_MAX.mins) return { abort: true, ok: false, err: 'too_many' };
       d.mins[key] = clean;
@@ -9728,7 +9779,7 @@ async function outreachSaveList(username, pin, campus, list) {
   if (a.err || !a.canEdit) return { ok: false, err: 'not_authorized' };
   if (!Array.isArray(list)) return { ok: false, err: 'bad_list' };
   const res = await mutateKey_(orKey_(a.campus), {}, function (d) {
-    const doc = orDoc_(d); d.mins = doc.mins; d.scheds = doc.scheds;
+    const doc = orDoc_(d, a.campus); d.mins = doc.mins; d.scheds = doc.scheds; if (doc.list) d.list = doc.list;
     const next = cleanOrList_(list, orList_(doc, a.campus));
     if (!next.filter(function (x) { return !x.off; }).length) return { abort: true, ok: false, err: 'empty_list' };
     d.list = next; d.listAt = new Date().toISOString(); d.listBy = a.s.id;
@@ -9746,7 +9797,7 @@ async function outreachSaveRhythm(username, pin, campus, rhythm) {
   if (!Array.isArray(rhythm)) return { ok: false, err: 'bad_list' };
   const clean = cleanOrRhythm_(rhythm);
   const res = await mutateKey_(orKey_(a.campus), {}, function (d) {
-    const doc = orDoc_(d); d.mins = doc.mins; d.scheds = doc.scheds;
+    const doc = orDoc_(d, a.campus); d.mins = doc.mins; d.scheds = doc.scheds; if (doc.list) d.list = doc.list;
     d.rhythm = clean; d.rhythmAt = new Date().toISOString(); d.rhythmBy = a.s.id;
     return { ok: true };
   });
@@ -9769,7 +9820,7 @@ async function outreachSaveSched(username, pin, campus, tripId, data, action) {
   const seen = {}; items.forEach(function (x) { if (seen[x.id]) x.id = orId_('ov'); seen[x.id] = 1; });
   const now = new Date().toISOString();
   const res = await mutateKey_(orKey_(a.campus), {}, function (d) {
-    const doc = orDoc_(d); d.mins = doc.mins; d.scheds = doc.scheds;
+    const doc = orDoc_(d, a.campus); d.mins = doc.mins; d.scheds = doc.scheds; if (doc.list) d.list = doc.list;
     const cur = d.scheds[tripId] || null;
     if (!cur && Object.keys(d.scheds).length >= OR_MAX.scheds) return { abort: true, ok: false, err: 'too_many' };
     const sc = { items: items, note: orTxt_(data.note, 600), pub: cur && cur.pub ? cur.pub : null, at: now, by: a.s.id, byName: a.s.name || '' };
@@ -9791,7 +9842,7 @@ async function outreachSaveSched(username, pin, campus, tripId, data, action) {
 }
 /* the team's portal: each team application with a published schedule carries it (cand.portal.outreach), else null */
 async function orSyncAll_(campus) {
-  const d = orDoc_(await readJSON(orKey_(campus), {})), names = orNames_(orList_(d, campus)), rhythm = orRhythm_(d, campus);
+  const d = orDoc_(await readJSON(orKey_(campus), {}), campus), names = orNames_(orList_(d, campus)), rhythm = orRhythm_(d, campus);
   const trips = (await getTeamTrips_()).filter(function (t) { return t && t.campus === campus && t.candidateId; });
   if (!trips.length) return;
   const rows = await getCandidates_();
@@ -9822,7 +9873,7 @@ async function orTellLeaders_(campus, trip, items, by) {
    Outreach Teams and admins every one on the campus; anyone else the ones booked with a ministry they are in, lead or direct */
 async function orGlance_(s) {
   if (!s || !s.campus) return null;
-  const d = orDoc_(await readJSON(orKey_(s.campus), {}));
+  const d = orDoc_(await readJSON(orKey_(s.campus), {}), s.campus);
   const keys = Object.keys(d.scheds).filter(function (k) { return d.scheds[k] && d.scheds[k].pub; });
   const canEdit = !!s.isAdmin || canLogFor_(s, s.campus, TEAM_DEPT, TEAM_MIN);
   if (!keys.length) return { canEdit: canEdit, visits: [] };
@@ -11483,7 +11534,7 @@ async function meetOut_(campus, d, extra) {
     (await withTeamRows_(await getEntries_())).forEach(function (r) {
       if ((anyCampus ? CAMPUS_IDS_.indexOf(r.campus) === -1 : r.campus !== campus) || SENSITIVE.indexOf(r.metric) > -1) return;
       const v = Number(r.value); if (isNaN(v)) return;
-      const k = (anyCampus ? r.campus + '|' : '') + normDept_(r.dept, r.ministry) + '|' + r.ministry + '|' + r.metric + '|' + yearOf_(r) + '-' + Number(r.week);
+      const k = (anyCampus ? r.campus + '|' : '') + normDept_(r.dept, r.ministry, r.campus) + '|' + r.ministry + '|' + r.metric + '|' + yearOf_(r) + '-' + Number(r.week);
       idx[k] = (idx[k] || 0) + v;
     });
   }
@@ -14438,7 +14489,38 @@ async function createApplicant_(payload, by) {
    - The view: teamCall, which knows only TEAM_APP_FNS, like the student app's door. The team's dates and people, its weekly
      numbers (saveTeamWeek_, the portal's own path: once staff have ticked Arrived, a week that has started), its published
      outreach schedule, the weekly cooking and chores while they are here, and the portal's resources. Nothing of the base. */
-const TEAM_APP_FNS = { getMyBoot: 1, getDuty: 1, teamSaveWeek: 1 };
+const TEAM_APP_FNS = { getMyBoot: 1, getDuty: 1, teamSaveWeek: 1, getVerseOfDay: 1, getBible: 1, bibleSave: 1, bibleText: 1 };
+const TEAM_FN_FEATURE = { getDuty: 'sched', teamSaveWeek: 'numbers', getVerseOfDay: 'bible', getBible: 'bible', bibleSave: 'bible', bibleText: 'bible' };
+/* ==================== What the team app and the student app show (Dec 2026, Andrew) ====================
+   "In the admin setting under view, can manually check off what they are able to view and access so that we can just do it
+   ourselves." Admin → User view → What they can see: each feature of the short-term team's app and of the student app, ticked
+   on or off, for everyone of that kind. Kept as what is OFF (blob viewAccess = {team: {off}, student: {off}}), so a feature
+   added later starts on. The pages hide what is off; the server refuses its calls (TEAM_FN_FEATURE, STU_FN_FEATURE). The
+   staff roles aren't here: what staff see follows their ministry, their role and the rules of each part. */
+const VIEW_FEATURES = {
+  team: ['outreach', 'numbers', 'sched', 'resources', 'khmer', 'socials', 'bible'],
+  student: ['sched', 'library', 'goals', 'habits', 'mentor', 'aboutme']
+};
+async function viewAccess_() {
+  const d = await readJSON('viewAccess', {}), out = {};
+  Object.keys(VIEW_FEATURES).forEach(function (k) {
+    const off = Array.isArray(d && d[k] && d[k].off) ? d[k].off.filter(function (f) { return VIEW_FEATURES[k].indexOf(f) > -1; }) : [];
+    out[k] = { off: off, at: (d && d[k] && d[k].at) || '', byName: (d && d[k] && d[k].byName) || '' };
+  });
+  return out;
+}
+function viewOn_(acc, kind, f) { return !f || acc[kind].off.indexOf(f) === -1; }
+async function adminViewAccess(username, pin, kind, off) {
+  const admin = await adminGate_(username, pin);
+  if (!admin) return { ok: false };
+  if (kind !== undefined && kind !== null && kind !== '') {
+    if (!Object.prototype.hasOwnProperty.call(VIEW_FEATURES, kind)) return { ok: false, err: 'bad_kind' };
+    const clean = (Array.isArray(off) ? off : []).filter(function (f, i, a) { return VIEW_FEATURES[kind].indexOf(f) > -1 && a.indexOf(f) === i; });
+    const now = new Date().toISOString();
+    await mutateKey_('viewAccess', {}, function (d) { d[kind] = { off: clean, at: now, by: admin.id, byName: admin.name || '' }; return { ok: true }; });
+  }
+  return { ok: true, access: await viewAccess_(), features: VIEW_FEATURES };
+}
 function teamName_(c) { return str_(teamAnswers_(c).teamName, 120) || str_(c.name, 120) || ''; }
 async function teamAppGate_(username, pin, candidateId) {
   if (!candidateId) {   // the team's own leader, from the portal
@@ -14541,6 +14623,7 @@ async function teamAuth_(username, pin) {
 }
 async function teamBootOut_(a) {
   const c = a.cand, campus = c.campus || PORTAL_DEFAULT_CAMPUS;
+  const acc = await viewAccess_(), bibleDoc = await readJSON('bibleRead', { people: {} });
   const trip = (await linkedTrip_(c)) || (!c.archived ? await syncTeamTrip_(c, a.s.id) : null);
   const people = teamPhotoPeople_(c), me = people.find(function (p) { return p.key === a.key; }) || {};
   const sch = await applicantSchedules_(c, trip);
@@ -14559,13 +14642,22 @@ async function teamBootOut_(a) {
     metricOverrides: (await getMetricOverrides_()).filter(function (o) { return o.dept === TEAM_DEPT && o.ministry === TEAM_MIN && o.campus === campus; }),
     outreach: (c.portal && c.portal.outreach) || null,
     schedules: sch.here ? await stuSchedules_(campus) : { ok: true, here: false },
-    resources: (await getResources_()).items };
+    resources: (await getResources_()).items,
+    access: { off: acc.team.off },
+    votd: viewOn_(acc, 'team', 'bible') ? await votdGlanceFor_() : null,
+    bible: viewOn_(acc, 'team', 'bible') ? (function (r) { return Object.keys(r.plans).length || Object.keys(r.own).length || Object.keys(r.log).length ? r : null; })(bibleMine_(bibleDoc, a.s)) : null };
 }
 async function teamCall(username, pin, fn, args) {
   if (!Object.prototype.hasOwnProperty.call(TEAM_APP_FNS, fn)) return { ok: false, err: 'team' };
   const a = await teamAuth_(username, pin); if (a.out) return a.out;
   args = Array.isArray(args) ? args : [];
+  if (!viewOn_(await viewAccess_(), 'team', TEAM_FN_FEATURE[fn])) return { ok: false, err: 'off' };
   if (fn === 'getMyBoot') return teamBootOut_(a);
+  if (fn === 'getVerseOfDay') return votdTeamOut_();
+  if (fn === 'getBible' || fn === 'bibleSave' || fn === 'bibleText') {   // their own reading plans, kept by their own id
+    const me = { s: a.s }; BIBLE_VOUCHED.add(me);
+    return fn === 'getBible' ? getBible(me, null) : fn === 'bibleSave' ? bibleSave(me, null, args[0], args[1]) : bibleText(me, null, args[0]);
+  }
   if (fn === 'getDuty') {   // a published week, to read, while the team is here
     const trip = await linkedTrip_(a.cand);
     if (!(await applicantSchedules_(a.cand, trip)).here) return { ok: true, kind: args[0], week: args[1], canEdit: false, sched: null };
@@ -14753,17 +14845,21 @@ async function stuIndexSet_(studentId, entry) {
 }
 /* what a student's app opens with — also what an admin's "see their app" shows */
 function stuRec_(d) { return { habits: d.habits, bibleDay: d.bibleDay, personality: d.personality, gstrengths: d.gstrengths, sex: d.sex, libRead: d.libRead }; }
+const STU_FN_FEATURE = { saveGoals: 'goals', saveDaily: 'habits', saveMyHabits: 'habits', saveMyPersonality: 'aboutme', saveMyGStrengths: 'aboutme',
+  libSaveReads: 'library', getMySchedules: 'sched', getDuty: 'sched', studentSetMentor: 'mentor' };
 async function stuBootOut_(s, cand, d) {
   const mentors = await stuMentors_(), me = stuMe_(s, cand, d);
   return { ok: true, student: true, staff: me,
     profile: { email: s.email || '', mentorStatus: d.mentorStatus || '', sex: cleanSex_(d.sex), personality: ownPersonality_(stuRec_(d)), gstrengths: ownGStrengths_(stuRec_(d)) },
     roster: mentors, logs: logsFor_(d.logs || [], s.id), habits: habitsOf_(stuRec_(d)), bibleDay: d.bibleDay || 0,
     goals: goalsFor_(d.goals || [], s.id), checkins: [], mentees: [], mentorRequests: [], smartGoals: [], tasks: [], oneOnOnes: [], broadcasts: [],
-    libRead: cleanLibRead_(d.libRead), schedules: await stuSchedules_(cand.campus || s.campus), reqDocs: [], required: null };
+    libRead: cleanLibRead_(d.libRead), schedules: await stuSchedules_(cand.campus || s.campus), reqDocs: [], required: null,
+    access: { off: (await viewAccess_()).student.off } };
 }
 async function studentCall(username, pin, fn, args) {
   if (!Object.prototype.hasOwnProperty.call(STUDENT_FNS, fn)) return { ok: false, err: 'student' };
   const a = await studentAuth_(username, pin); if (a.out) return a.out;
+  if (!viewOn_(await viewAccess_(), 'student', STU_FN_FEATURE[fn])) return { ok: false, err: 'off' };
   const s = a.s, cand = a.cand, campus = cand.campus || s.campus;
   args = Array.isArray(args) ? args : [];
   const d = await getStu_(s.id);
@@ -18633,7 +18729,8 @@ function gptSubs_(v, prev) {
   });
   return out;
 }
-async function getGpt_() { const d = await readJSON('gpTasks', null); return { lists: (d && Array.isArray(d.lists)) ? d.lists : [], tasks: (d && Array.isArray(d.tasks)) ? d.tasks : [], leadSynced: (d && d.leadSynced && typeof d.leadSynced === 'object') ? d.leadSynced : {} }; }
+function gptListsMoved_(lists) { (lists || []).forEach(function (l) { if (l && l.campus && l.dept && MINISTRY_MOVES_AT[l.campus]) l.dept = normDept_(l.dept, l.ministry || null, l.campus); }); return lists; }
+async function getGpt_() { const d = await readJSON('gpTasks', null); return { lists: (d && Array.isArray(d.lists)) ? gptListsMoved_(d.lists) : [], tasks: (d && Array.isArray(d.tasks)) ? d.tasks : [], leadSynced: (d && d.leadSynced && typeof d.leadSynced === 'object') ? d.leadSynced : {} }; }
 function gptId_(p) { return p + Date.now().toString(36) + Math.random().toString(36).slice(2, 6); }
 function gptAll_(s) { return canLead_(s); }   // Campus Leadership and admins see every list on the campus
 function gptMember_(s, L) { return !!L && L.scope === 'personal' && (L.ownerId === s.id || (Array.isArray(L.members) && L.members.indexOf(s.id) > -1)); }   // the owner, or someone the list is shared with (Oct 2026)
@@ -19728,7 +19825,7 @@ async function getBoardOverview(username, pin) {
     const debt = {};
     entries.forEach(function (r) {
       if (!r || r.campus !== c) return;
-      if (yearOf_(r) === yr && logged[Number(r.week)] && !/^tool:/.test(String(r.by || ''))) logged[Number(r.week)][normDept_(r.dept, r.ministry) + '|' + r.ministry] = 1;
+      if (yearOf_(r) === yr && logged[Number(r.week)] && !/^tool:/.test(String(r.by || ''))) logged[Number(r.week)][normDept_(r.dept, r.ministry, r.campus) + '|' + r.ministry] = 1;
     });
     PULSE_DEPTS.forEach(function (d) { const x = staffDebtFor_(entries, staffAll, c, d); if (x) debt[d] = { value: x.value, at: x.at }; });
     const lg = {}; weeks.forEach(function (w) { lg[w] = Object.keys(logged[w]); });
@@ -20417,7 +20514,7 @@ async function getQuarterReport(username, pin, campus, year, q) {
   const entries = {}, prev = {};
   rows.forEach(function (r) {
     if (r.campus !== campus || QR_NEVER.indexOf(r.metric) > -1) return;
-    const dept = normDept_(r.dept, r.ministry), val = Number(r.value), y = yearOf_(r);
+    const dept = normDept_(r.dept, r.ministry, r.campus), val = Number(r.value), y = yearOf_(r);
     if (isNaN(val) || !want(dept + '|' + r.ministry)) return;
     const into = y === Q.year ? entries : (Q.q === 1 && y === Q.year - 1 ? prev : null); if (!into) return;
     const key = dept + '|' + r.ministry + '|' + r.metric;
@@ -20449,7 +20546,7 @@ async function getQuarterReport(username, pin, campus, year, q) {
   out.tools = await qrTools_(campus, R, want, today);
   const saved = doc[Q.id] && typeof doc[Q.id] === 'object' ? doc[Q.id] : {}, sm = saved.ministries && typeof saved.ministries === 'object' ? saved.ministries : {};
   out.stories = {};
-  Object.keys(sm).forEach(function (k) { if (want(k) && qrHasStory_(sm[k])) out.stories[k] = qrStoryOut_(sm[k]); });
+  Object.keys(sm).forEach(function (k0) { const k = normKeyAt_(k0, campus); if (want(k) && qrHasStory_(sm[k0]) && !out.stories[k]) out.stories[k] = qrStoryOut_(sm[k0]); });
   out.letter = V.full && saved.letter && saved.letter.text ? { text: saved.letter.text, byName: saved.letter.byName || '', at: saved.letter.at || '' } : null;
   out.can = { letter: !!(V.s && (V.s.isAdmin || (canLead_(V.s) && V.s.campus === campus))),
     write: V.board ? [] : (V.s.isAdmin || (canLead_(V.s) && V.s.campus === campus)) ? 'all' : V.keys.filter(function (k) { return qrMayWrite_(V, campus, k); }) };
@@ -21304,6 +21401,11 @@ function jpMissing_(plan) {
   return '';
 }
 function jpLeads_(s) { return !!(s && (canLead_(s) || hrTeam_(s))); }
+function jpRowsMoved_(rows) {   // a pick of a ministry that moved on that campus reads under its new department
+  (Array.isArray(rows) ? rows : []).forEach(function (r) { if (!r || !r.q || !MINISTRY_MOVES_AT[r.campus]) return;
+    Object.keys(r.q).forEach(function (k) { const x = r.q[k]; if (!x) return; ['a', 'b'].forEach(function (f) { if (x[f] && x[f].indexOf('x:') !== 0 && x[f].indexOf('#') < 0) x[f] = normKeyAt_(x[f], r.campus); }); }); });
+  return rows;
+}
 function jpOut_(r) {
   if (!r) return null;
   return { year: r.year, q: copy_(r.q || {}), why: r.why || '', submitted: r.submitted ? copy_(r.submitted) : null, at: r.at || '', updated: r.updated || '' };
@@ -21317,7 +21419,7 @@ function jpGlanceOf_(s, rows) {
 async function jobPlanGet(username, pin, year) {
   const s = await verifyStaff_(username, pin); if (!s) return { ok: false };
   const y = jpYearOk_(year) || jpYear_();
-  const rows = await readJSON('jobPlans', []);
+  const rows = jpRowsMoved_(await readJSON('jobPlans', []));
   const r = rows.find(function (x) { return x.staffId === s.id && x.year === y; });
   return { ok: true, year: y, planYear: jpYear_(), plan: jpOut_(r), leads: jpLeads_(s) };
 }
@@ -21339,6 +21441,7 @@ async function jobPlanSave(username, pin, year, plan, submit, commit) {
   const now = new Date().toISOString();
   let saved = null;
   const res = await mutateKey_('jobPlans', [], function (rows) {
+    jpRowsMoved_(rows);
     let r = rows.find(function (x) { return x.staffId === s.id && x.year === y; });
     if (!r) { r = { staffId: s.id, campus: s.campus || '', year: y, at: now }; rows.push(r); }
     r.q = clean.q; r.why = clean.why; r.campus = s.campus || r.campus || '';
@@ -21361,7 +21464,7 @@ async function jobPlansAll(username, pin, campus, year) {
   const people = staff.filter(function (x) { return x.campus === c && x.active !== false && !x.archived && !isApplicant_(x); })
     .map(function (x) { return x.id; });
   const here = {}; people.forEach(function (id) { here[id] = true; });
-  const rows = (await readJSON('jobPlans', [])).filter(function (r) { return r.year === y && here[r.staffId]; })
+  const rows = jpRowsMoved_(await readJSON('jobPlans', [])).filter(function (r) { return r.year === y && here[r.staffId]; })
     .map(function (r) { return Object.assign({ staffId: r.staffId }, jpOut_(r)); });
   const seenAll = await readJSON('jobSeen', {}), seen = {}, fit = {};
   staff.forEach(function (x) {
@@ -21474,6 +21577,7 @@ const HANDLERS = {
   staffRegister: function (a) { return staffRegister(a[0]); },
   staffJoinCode: function (a) { return staffJoinCode(a[0], a[1], a[2]); },
   adminJoinCode: function (a) { return adminJoinCode(a[0], a[1], a[2]); },
+  adminViewAccess: function (a) { return adminViewAccess(a[0], a[1], a[2], a[3]); },
   onboardDone: function (a) { return onboardDone(a[0], a[1]); },
   staffLogin: function (a) { return staffLogin(a[0], a[1]); },
   grantAdmin: function (a) { return grantAdmin(a[0], a[1], a[2]); },
