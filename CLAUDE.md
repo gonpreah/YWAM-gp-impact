@@ -1046,7 +1046,8 @@ under Community Service for Siem Reap — `MINISTRY_MOVES_AT`; the EV leader's j
   `TEAM_APP_FNS`, `TEAM_FN_FEATURE.evMyRef='invite'`) and answers `{ref, scans, teamScans, page}`.
 - **The page people open** (`go.html?r=<ref>`, public, Khmer first with English under it): the campus's title and intro, **Community
   Night** (`#goCn`: its next date and time from the Community Night rota — `evNextCn_`, a date marked off is skipped — and where),
-  then the links (`#goLinks .lk`: map, the JESUS film, Facebook, Instagram, the website, Telegram, anything added), and "Shared by
+  then the links (`#goLinks .lk`: map, the JESUS film, Facebook, Instagram, the website, Telegram, anything added — Facebook, Instagram and
+  Telegram with their own logos, drawn in the page, `LOGO` in go.html), and "Shared by
   {first name / team}" (`#from`). `evOpen(ref, scan, campus)` (public) answers the page and counts the scan **once per address, code and
   day** (`evScans` = {refs: {ref: {n, last, days}}, seen: {date, keys}} — the address only as part of a hash, kept for the day;
   `EV_MAX.daysKept` 120 days of daily counts); the page also keeps `gp-ev-seen-<ref>-<date>`, so a reload counts nothing. `&look=1`
@@ -1114,8 +1115,10 @@ topics."
 - **🌙 Community Night rota** (`cn`): a tool on Leadership Development › Community Night and › Evangelism (`cnrota` in `mmTabsFor_`,
   `MM_SHELL_KEYS`, `MM_TOOL_INFO`), a **Rota** tab (Community Night) on the Leadership Development director's leadership row (added to the
   `dept` role's tabs for that department only), and ☰ → Operations → **Community Night rota** for everyone to read (`MENU_WHO.cnrota`).
-  Jobs by default: Kids ministry, Welcome team, Worship team, MC, Speaker; Fridays 18:30 — the day, time and jobs can be changed
-  (`#rotaSet`, ≤10 jobs). The page shows the next eight nights; each date: who does each job (people from the campus, or a typed
+  Jobs by default: Kids ministry, Welcome team, Worship team, MC, Speaker; **Thursdays 18:15–19:30** (Dec 2026, Andrew: "community night
+  is every thursday from 6:15-7:30pm"; it was Fridays 18:30) — the day, start, end (`end`, `#rotaSetEnd`) and jobs can be changed
+  (`#rotaSet`, ≤10 jobs). A rota still on exactly the old default that nobody chose in its settings (`chosen`, set by rotaSaveSettings)
+  reads the new one (`rotaOf_`). The invite QR's page, the invites and the rota show "18:15–19:30" (`rotaHours_`). The page shows the next eight nights; each date: who does each job (people from the campus, or a typed
   name), a theme, a note, or "No Community Night this week".
 - **📚 Friday staff development** (`sd`): a **Fridays** tab (`sdev`; seven tabs lay out two rows of four, `.lwSeg4`) on the International and National Campus Directors'
   rows (`LW_ROLES.icd/ncd.tabs`): Q-this and Q-next chips, the quarter's theme and plan (`#rotaQuarter`), and each Friday of the
