@@ -576,6 +576,9 @@ body.guideOn { overflow:hidden; }
 .dtsPickBtn.on span{ color:inherit; opacity:.8; }
 .dtsYears{ margin-top:-4px; }
 .dtsPickCard.missing{ border-color:var(--warn); box-shadow:inset 3px 0 0 var(--warn); }
+.tappWho { margin:6px 0 0; }
+.tappWhoRow { display:grid; grid-template-columns:16px minmax(0,1fr) auto; gap:8px; align-items:baseline; padding:5px 0; border-top:1px solid var(--border); font-size:14px; }
+.tappWhoRow.in > span:first-child, .tappWhoRow.in .hint { color:var(--good); font-weight:600; }
 </style>
 </head>
 <body class="gate">
@@ -3621,13 +3624,17 @@ function teamAppCardHtml_(candId){
   var L=(P.tapp && P.tapp.for===candId) ? P.tapp : null;
   var h='<div class="card" id="tappCard"><h3 style="margin:0 0 4px">📲 '+esc(candId ? t('The team in the YWAM GP app') : t('Your team in the YWAM GP app'))+'</h3>'+
     '<p class="sub" style="margin:0 0 8px">'+esc(t('One link for everyone on the team: each person opens it, taps their name and signs in with Google. Then they have the team’s numbers, the outreach schedule, the chores and meals while you are here, and the resources — on their phone.'))+'</p>';
-  if(!L) return h+'<button class="btn ghost small" id="tappLoad">'+esc(t('Show the link'))+'</button></div>';
+  /* staff: the team's own app with its real data, read only, and who is in it (teams.html?teamview=1, 43-teamapp.js) */
+  if(candId) h+='<button class="btn small" id="tappSee" style="margin:0 0 8px">👁 '+esc(t('See their team app'))+'</button>';
+  if(!L) return h+'<button class="btn ghost small" id="tappLoad">'+esc(candId ? t('Show the link and who has joined') : t('Show the link'))+'</button></div>';
   if(L.busy) return h+'<p class="sub">'+esc(t('Loading…'))+'</p></div>';
   if(L.url) h+='<input type="text" readonly id="tappUrl" value="'+esc(L.url)+'" style="width:100%;font-size:13px"><div class="row" style="gap:6px;justify-content:flex-start;margin:6px 0"><button class="btn small" id="tappCopy">'+esc(t('Copy'))+'</button>'+
     (navigator.share ? '<button class="btn small ghost" id="tappShare">'+esc(t('Share'))+'</button>' : '')+'</div>';
   h+='<button class="'+(L.has?'linkbtn':'btn small')+'" id="tappMake">'+esc(L.has ? t('Make a new link — the one already sent stops working') : t('Make the link'))+'</button>';
   var ppl=L.people||[], j=ppl.filter(function(p){ return p.joined; });
-  if(ppl.length) h+='<p class="hint" id="tappJoined">'+esc(gpT('{n} of {m} have joined',{n:j.length, m:ppl.length}))+(j.length ? ': '+esc(j.map(function(p){ return p.name; }).join(', ')) : '')+'</p>';
+  if(ppl.length) h+='<p class="hint" id="tappJoined">'+esc(gpT('{n} of {m} have joined',{n:j.length, m:ppl.length}))+'</p>'+
+    '<div class="tappWho" id="tappWho">'+ppl.slice().sort(function(a, b){ return (a.joined?1:0)-(b.joined?1:0); }).map(function(p){
+      return '<div class="tappWhoRow'+(p.joined?' in':'')+'" data-tappwho="'+esc(p.key)+'"><span aria-hidden="true">'+(p.joined?'✓':'○')+'</span><span>'+esc(p.name)+'</span><span class="hint">'+esc(p.joined ? t('In the app') : t('Not yet'))+'</span></div>'; }).join('')+'</div>';
   return h+'</div>';
 }
 function bindTeamAppCard_(){
@@ -3646,6 +3653,10 @@ function bindTeamAppCard_(){
   on_('tappMake', function(){ if(P.tapp && P.tapp.has && !confirm(t('Make a new link? The one already sent stops working.'))) return; load(true); });
   on_('tappCopy', function(){ if(P.tapp && P.tapp.url) copyText_(P.tapp.url); });
   on_('tappShare', function(){ if(P.tapp && P.tapp.url) try { navigator.share({ title:t('Our team in the YWAM GP app'), text:t('Open this, tap your name and sign in with Google:'), url:P.tapp.url }); } catch(e){} });
+  on_('tappSee', function(){
+    try { sessionStorage.setItem('gp-teamview', JSON.stringify({ user:P.auth.user, pin:P.auth.pin, cand:candId, back:location.pathname+'?open='+encodeURIComponent(candId) })); } catch(e){}
+    location.href='teams.html?teamview=1';
+  });
   on_('tappMine', function(){ lsSet('gp-team', JSON.stringify(P.auth)); location.href='teams.html?teamapp=1'; });
 }
 /* A school as a group (Dec 2026, Andrew: "in the dts staff portal view the current applicants for the DTS Jan 2027, like put

@@ -150,6 +150,7 @@ function teamAppRender_(hb, nav){
     S.view==='tnums' ? teamNumsHtml_() : S.view==='tout' ? teamOutHtml_() : S.view==='sched' ? (S.sched && S.sched.here===false ? teamNotHereHtml_() : schedHtml()) :
     S.view==='tres' ? teamResHtml_() : S.view==='khmer' ? khmerHtml_() : S.view==='bible' ? bibleHtml_() :
     S.view==='tests' ? teamTestsHtml_() : S.view==='ptest' ? ptestHtml() : S.view==='ptype' ? ptypeHtml() : S.view==='gtest' ? gtestHtml() : S.view==='gstr' ? gstrHtml() : teamHomeHtml_();
+  if(S.tappView && S.tapp) m.insertAdjacentHTML('afterbegin', teamViewBarHtml_());
   m.insertAdjacentHTML('beforeend', teamQrSheetHtml_());
   bind();
 }
@@ -159,7 +160,7 @@ function teamMenuSections_(){
   return [{ title:'', items:[].concat(tOn_('invite') ? [it('tinvite', TEAM_SVG.invite, t('Our invite QR'))] : [], tOn_('tests') ? [it('ttests', TEAM_SVG.tests, t('Our strengths'))] : [], tOn_('bible') ? [it('tbible', TEAM_SVG.bible, t('Bible'))] : [], tOn_('khmer') ? [it('tkhmer', TEAM_SVG.khmer, t('Learn Khmer'))] : [],
       tOn_('socials') && tOn_('resources') && teamSocials_().length ? [it('tsoc', TEAM_SVG.soc, t('Stay connected'))] : [],
       tOn_('resources') ? [it('tres', TEAM_SVG.tres, t('Resources'))] : [], tOn_('outreach') && teamVisits_().length ? [it('tcal', TEAM_SVG.cal, t('Add the outreach to my calendar'))] : []) },
-    { title:'', items:[it('teamout', TEAM_SVG.week, S.tappPreview ? t('Back to Admin') : t('Log out'), 'teamOut')] }];
+    { title:'', items:[it('teamout', TEAM_SVG.week, S.tappView ? t('Back to the portal') : S.tappPreview ? t('Back to Admin') : t('Log out'), 'teamOut')] }];
 }
 function teamMenuGo_(id){
   if(id==='tinvite'){ evOpenMine_(); return; }   // their invite QR (47-invite.js)
@@ -168,7 +169,7 @@ function teamMenuGo_(id){
   if(id==='tkhmer'){ S.khFrom=S.view; khOpen_(); return; }
   if(id==='tsoc' || id==='tres'){ S.view='tres'; render(); window.scrollTo(0,0); return; }
   if(id==='tcal'){ teamIcsSave_(); render(); return; }
-  if(id==='teamout'){ if(S.tappPreview){ uviewBack_(); return; } if(!gpAsk_(t('Log out of the team app on this phone?'))){ S.menuOpen=true; renderMenu(); return; } teamAppLeave_(); }
+  if(id==='teamout'){ if(S.tappView){ teamViewBack_(); return; } if(S.tappPreview){ uviewBack_(); return; } if(!gpAsk_(t('Log out of the team app on this phone?'))){ S.menuOpen=true; renderMenu(); return; } teamAppLeave_(); }
 }
 function teamIcsSave_(){
   var blob=new Blob([teamIcs_()], { type:'text/calendar' }), url=URL.createObjectURL(blob), a=document.createElement('a');
@@ -184,6 +185,47 @@ function bindTeamApp_(){
   document.querySelectorAll('[data-tinvite]').forEach(function(b){ b.onclick=function(){ gpTap(); evOpenMine_(); }; });
   document.querySelectorAll('[data-ttests]').forEach(function(b){ b.onclick=function(){ gpTap(); teamTestsOpen_(); }; });
   var ic=document.getElementById('toIcs'); if(ic) ic.onclick=function(){ gpTap(); teamIcsSave_(); };
+  var tb=document.getElementById('tvBack'); if(tb) tb.onclick=function(){ gpTap(); teamViewBack_(); };
+  var tw=document.getElementById('tvWhoBtn'); if(tw) tw.onclick=function(){ gpTap(); S.tappView.open=!S.tappView.open; render(); };
+}
+/* ---------- A real team's app, seen by staff from the portal (Dec 2026, Andrew: "see the view of each of the teams, with their real
+   data, as well as who's on it and who's not on it yet") ----------
+   The portal's team record → "👁 See their team app" keeps who is looking and where to go back to (sessionStorage gp-teamview) and
+   opens teams.html?teamview=1. teamAppView (api.js) answers with what the team's leader opens with; the page draws it as the team
+   sees it, read only (S.tappPreview: run() sends nothing — the week's chores and meals come from the boot), under a bar saying
+   whose app it is, with everyone on the team ✓ in the app or not yet. Nothing of the staff member's own sign-in changes. */
+function teamViewTake_(){
+  var on=false, v=null;
+  try { on=new URLSearchParams(location.search||'').get('teamview')==='1'; } catch(e){}
+  if(!on) return false;
+  try { v=JSON.parse(sessionStorage.getItem('gp-teamview')||'null'); } catch(e){}
+  if(!v || !v.user || !v.pin || !v.cand){ location.replace('portal.html'); return true; }
+  S.teamApp=true; S.tappPreview=true; S.tappView={ back:v.back||'portal.html', open:false }; S.auth={ user:'', pin:'' }; S.view='week';
+  try { document.body.classList.add('teamAppMode'); } catch(e){}
+  render();
+  var fail=function(msg){ var m=document.getElementById('main'); if(m) m.innerHTML='<div class="card" id="tvErr"><p style="margin:0 0 10px">'+esc(msg)+'</p><button class="btn" id="tvBack">← '+esc(t('Back to the portal'))+'</button></div>';
+    var b=document.getElementById('tvBack'); if(b) b.onclick=teamViewBack_; try { gpSplashDone(); } catch(e){} };
+  run('teamAppView', [v.user, v.pin, v.cand], function(d){   // the one call that goes out (run() lets it past the preview)
+    if(!(d && d.ok)){ fail(d && d.err==='not_authorized' ? t('You don’t work with this team’s application, so you can’t open its app.') : t('Could not open the team’s app — try again.')); return; }
+    teamAppApply_(d); S.tappView.joined=(d.view && d.view.joined)||[]; S.tappView.team=(d.team && d.team.name)||''; render(); window.scrollTo(0,0);
+  }, function(){ fail(t('No connection — try again when you are online.')); });
+  return true;
+}
+function teamViewBack_(){ var b=(S.tappView && S.tappView.back) || 'portal.html'; try { sessionStorage.removeItem('gp-teamview'); } catch(e){} location.href=b; }
+function teamViewBarHtml_(){
+  var V=S.tappView, J=V.joined||[], inN=J.filter(function(p){ return p.joined; }).length;
+  var h='<div class="banner demoBar tvBar" id="tvBar"><span>👁 '+esc(gpT('You’re seeing {team}’s app as they see it — their real dates, numbers and schedule. Nothing you change here is kept.',{team:V.team||t('the team')}))+'</span>'+
+    '<span class="demoBarBtns"><button class="btn small" id="tvBack">'+esc(t('Back to the portal'))+'</button></span></div>';
+  if(!J.length) return h;
+  h+='<div class="card tvWho" id="tvWho"><button type="button" class="tvWhoHead" id="tvWhoBtn" aria-expanded="'+(V.open?'true':'false')+'"><b>📲 '+esc(gpT('{n} of {m} have joined the app',{n:inN, m:J.length}))+'</b><span aria-hidden="true">'+(V.open?'▴':'▾')+'</span></button>';
+  if(V.open){
+    var row=function(p){ return '<div class="tvWhoRow'+(p.joined?' in':'')+'" data-tvwho="'+esc(p.key)+'"><span>'+(p.joined?'✓':'○')+'</span><b>'+esc(p.name)+'</b>'+
+      '<span class="hint">'+esc(p.role==='leader' ? t('Team leader') : /^co\|/.test(p.key) ? t('Co-leader') : t('Team member'))+'</span><span class="tvWhoSt">'+esc(p.joined ? t('In the app') : t('Not yet'))+'</span></div>'; };
+    var yes=J.filter(function(p){ return p.joined; }), no=J.filter(function(p){ return !p.joined; });
+    h+=(no.length ? '<p class="hint" style="margin:8px 0 2px">'+esc(t('Not in the app yet'))+' · '+no.length+'</p>'+no.map(row).join('') : '')+
+      (yes.length ? '<p class="hint" style="margin:8px 0 2px">'+esc(t('In the app'))+' · '+yes.length+'</p>'+yes.map(row).join('') : '');
+  }
+  return h+'</div>';
 }
 function teamDays_(from, to){ if(!from || !to) return 0; return Math.round((new Date(to+'T00:00:00')-new Date(from+'T00:00:00'))/864e5)+1; }
 /* Home, like the staff app's My Home (Dec 2026, Andrew): the dark card — who and where they are, four widgets (the stay, the
