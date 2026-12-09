@@ -1553,7 +1553,7 @@ function hbHtml_(){
   if(!D.teams.length) h+='<div class="card"><p class="sub" style="margin:0">'+esc(t('No teams here or coming yet.'))+'</p></div>';
   h+='<div id="hbTeams">'+D.teams.map(function(tm){ var n=Object.keys(tm.done||{}).length, open=S.hb.open===tm.id, pct=N ? Math.round(n/N*100) : 0;
     var r='<div class="card hbTeam'+(open?' open':'')+'" data-hbteam="'+esc(tm.id)+'"><button type="button" class="hbTeamHead" data-hbopen="'+esc(tm.id)+'" aria-expanded="'+open+'">'+
-      '<span><b>'+esc(tm.name||t('Team'))+'</b><small>'+esc(orRange_(tm.from, tm.to))+'</small></span><span class="hbBar"><i style="width:'+pct+'%"></i></span><span class="hbN">'+(n===N && N ? '🏆 ' : '')+n+'/'+N+'</span></button>';
+      '<span><b>'+esc(tm.name||t('Team'))+'</b><small>'+esc(orRange_(tm.from, tm.to))+'</small>'+hbGameLine_(tm.game)+'</span><span class="hbBar"><i style="width:'+pct+'%"></i></span><span class="hbN">'+(n===N && N ? '🏆 ' : '')+n+'/'+N+'</span></button>';
     if(open) r+='<div class="hbItems">'+D.list.map(function(x){ var d=(tm.done||{})[x.id];
       return '<div class="hbItem'+(d?' done':'')+'" data-hbitem="'+esc(x.id)+'"><span class="hbMark" aria-hidden="true">'+(d?'✓':'○')+'</span><span class="hbName">'+esc(x.en)+(d ? '<small>'+esc(gpT('Found by {name}',{name:d.byName||'?'}))+(d.at ? ' · '+esc(orDay_(String(d.at).slice(0,10))) : '')+'</small>' : '')+'</span>'+
         (d && d.photo ? '<button type="button" class="huntThumb" data-hbphoto="'+esc(tm.id+'|'+x.id)+'" aria-label="'+esc(t('See the photo'))+'">🖼️</button>' : '')+'</div>'; }).join('')+'</div>';
@@ -1565,6 +1565,14 @@ function hbHtml_(){
     (S.hb.view.data ? '<img src="data:image/jpeg;base64,'+S.hb.view.data+'" alt="">' : '<p class="sub">'+esc(S.hb.view.err ? t('Could not load') : t('Loading…'))+'</p>')+
     '<div class="huntShowBar"><b>'+esc(S.hb.view.name||'')+'</b><button type="button" class="btn small" id="hbShowX">'+esc(t('Close'))+'</button></div></div>';
   return h+'</div>';
+}
+/* a team's race (the groups' leaderboard), when its leader has run one */
+function hbGameLine_(g){
+  if(!g || !g.groups || !g.groups.length) return '';
+  var top=g.groups[0], win=g.winner ? g.groups.filter(function(x){ return x.id===g.winner; })[0] : null;
+  var txt=g.status==='live' ? '🏁 '+t('Race on')+' · '+gpT('{name} leads with {n}',{name:top.emoji+' '+t(top.name), n:top.pts})
+    : g.status==='done' ? (win ? '🏆 '+gpT('{name} won',{name:win.emoji+' '+t(win.name)}) : '🏁 '+t('Race over')) : '🏁 '+gpT('{n} groups ready',{n:g.groups.length});
+  return '<small class="hbGame" data-hbgame="'+esc(g.status)+'">'+esc(txt)+'</small>';
 }
 function hbEditHtml_(){
   var E=S.hb.edit;

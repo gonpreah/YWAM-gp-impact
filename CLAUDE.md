@@ -1299,7 +1299,25 @@ Hospitality's booking follows it as before.
   and 🖼️ photos `[data-hbphoto]` → `huntPhotoFor`), then the list with **Change the list** (`#hbEdit` → `#hbEditForm`: a row each,
   `[data-hbf="i|en|km|tip"]`, place / Khmer `[data-hbkind]`, ✕, ＋ Add one `#hbAdd`, `#hbSave`, `#hbReset` back to the sheet).
   `huntBoard` / `huntSaveList` / `huntPhotoFor` go through `orAuth_`: the campus's staff read, Outreach Teams and admins write.
-- tests/test-team-hunt.mjs. Khmer §232.
+- **A race between small groups** (Dec 2026, Andrew: "teams of 4 to 5 … the team leaders … generate team … making sure there's a guy in
+  it … start scavenger hunt … a timer … take selfies … see each other's teams doing it … a leaderboard … a point base … the first to finish
+  is the winner … a 2-hour limit … live views of people sending photos"). On the hunt page, the card `hgHtml_` (`#hgCard[data-hgstate=none |
+  setup | live | done]`, end of 43-teamapp.js, `S.hg`): the team's leader or a co-leader (`teamLeads_`) taps **Make the groups** (`#hgMake`
+  → `huntMakeGroups_`: round(n/4.5) groups, the men then the women spread round first so each group has a guy where there are enough;
+  names `HUNT_GROUP_NAMES` Lotus, Mango…), moves someone by tapping them then a group (`[data-hgperson]`, `[data-hgmoveto]`), picks the time
+  (`[data-hgmins]`, 30 min – 3 h, 2 h by default) and **Start the race** (`#hgStart`). Live: a countdown (`#hgTimer`), "Your group"
+  (`#hgMine`), the leaderboard (`#hgBoard`, `[data-hgrow]`: points, found, 🏁), the live feed of selfies (`#hgFeed`, `[data-hgshot]`, small
+  copies loaded six at a time) and finds (`#hgNews`); the list below ticks for the person's own group (`[data-hgtick]` / `[data-hgcam]` /
+  `[data-hgview]`), never the team-wide list. Points (`HUNT_GAME`): 10 a find, +5 with a photo, +25 for finding everything — **the first
+  group to find everything wins**; at the end time it reads as over, and with no finisher the most points wins. The leader can end it
+  (`#hgStop`), **Race again** with the same groups (`#hgAgain`) or make new ones. The page asks `teamHuntGame` when the hunt opens and every
+  `HG_POLL_MS` (15 s) while a race is on and the page is in front — about 480 calls a phone over two hours.
+  Server (teamCall, feature `hunt`): `teamHuntGame`, `teamHuntGroups(make | move key groupId | again)`, `teamHuntStart(mins)`,
+  `teamHuntStop` (leaders), `teamHuntGameTick(itemId, on)`, `teamHuntGamePhoto(itemId, jpeg | null, small)`,
+  `teamHuntGamePhotoGet(groupId, itemId, 'thumb'?)` → `teamHuntGame_`; blob `huntGame:<candId>` = {groups, status, mins, start, end, done:
+  {groupId: {itemId: {by, byName, at, photo}}}, finished, winner}, photos `huntGp:<cand>:<group>:<item>` and small copies `huntGt:…`; no ids
+  go out. Outreach Teams' tool shows each team's race on its card (`huntBoardOut_` → `game`, `huntGameSummary_`; `hbGameLine_`).
+- tests/test-team-hunt.mjs. Khmer §232, §235.
 
 ## Admin → User view → What they can see (Dec 2026, Andrew)
 "In the admin setting under view, can manually check off what they are able to view and access so that we can just do it

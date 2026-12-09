@@ -39,7 +39,9 @@ mem.staff = [
 ];
 mem.candidates = [{ id: 'c_team', type: 'team', campus: 'siemreap', stage: 'arrived', name: 'Leader Lee', staffId: 'app_leader', email: 'leader@e.com',
   portal: { submittedAt: day(-20), form: { answers: { teamName: 'Grace Church', leaderName: 'Leader Lee', itinerary: [{ base: true, place: 'Siem Reap', from: day(-8), to: day(10) }] } },
-    members: [{ id: 'm1', name: 'Mia Member', sex: 'f' }] } }];
+    members: [{ id: 'm1', name: 'Mia Member', sex: 'f' }, { id: 'm2', name: 'Max Member', sex: 'm' }, { id: 'm3', name: 'Mo Member', sex: 'm' },
+      { id: 'm4', name: 'Fay Member', sex: 'f' }, { id: 'm5', name: 'Gus Member', sex: 'm' }, { id: 'm6', name: 'Hana Member', sex: 'f' },
+      { id: 'm7', name: 'Ian Member', sex: 'f' }, { id: 'm8', name: 'Jo Member', sex: 'f' }, { id: 'm9', name: 'Kim Member', sex: 'f' }] } }];
 const ACCOUNTS = { 'tok-mia': { email: 'mia@gmail.com', sub: 'g-mia' } };
 globalThis.fetch = async (url, opts) => {
   const u = String(url), auth = (opts && opts.headers && opts.headers.Authorization) || '';
@@ -90,6 +92,63 @@ ok('staff handlers still refuse a team member', !(await call('huntBoard', [MIA.u
 await call('adminViewAccess', ['uriah', '1234', 'team', ['hunt']]);
 ok('switched off: the boot has no hunt and the door is shut', (await call('teamCall', [MIA.user, MIA.pin, 'getMyBoot', []])).hunt === null && (await call('teamCall', [MIA.user, MIA.pin, 'teamHuntTick', ['h_atm', true]])).err === 'off');
 await call('adminViewAccess', ['uriah', '1234', 'team', []]);
+
+/* ---------- 1b. the race between small groups (Dec 2026, Andrew) ---------- */
+{
+  const tc = (who, fn, args) => call('teamCall', [who.user, who.pin, fn, args || []]);
+  const LEAD = { user: 'leader@e.com', pin: '1234' };
+  let r = await tc(MIA, 'teamHuntGame');
+  ok('race: nothing yet, and Mia is not a leader', r.ok && r.game.status === 'none' && r.game.leader === false);
+  ok('… Mia can’t make the groups or start it', (await tc(MIA, 'teamHuntGroups', ['make'])).err === 'not_leader' && (await tc(MIA, 'teamHuntStart', [120])).err === 'not_leader');
+  ok('… the leader can’t start before there are groups', (await tc(LEAD, 'teamHuntStart', [120])).err === 'no_groups');
+  r = await tc(LEAD, 'teamHuntGroups', ['make']);
+  const G = r.game, sexOf = {}; G.people.forEach(p => { sexOf[p.key] = p.sex; });
+  ok('the leader makes the groups: ten people → two groups of five', r.ok && G.status === 'setup' && G.groups.length === 2 && G.groups.every(g => g.members.length === 5), JSON.stringify(G.groups.map(g => g.members.length)));
+  ok('… everyone placed once', G.groups.reduce((n, g) => n + g.members.length, 0) === 10 && new Set([].concat(...G.groups.map(g => g.members.map(m => m.key)))).size === 10);
+  ok('… a guy in every group', G.groups.every(g => g.members.some(m => sexOf[m.key] === 'm')));
+  ok('… each with a name and an emoji', G.groups.every(g => g.name && g.emoji));
+  const miaG = G.groups.find(g => g.members.some(m => m.key === 'm1')), other = G.groups.find(g => g !== miaG);
+  r = await tc(LEAD, 'teamHuntGroups', ['move', 'm2', miaG.id]);
+  ok('the leader moves Max into Mia’s group', r.ok && r.game.groups.find(g => g.id === miaG.id).members.some(m => m.key === 'm2') && !r.game.groups.find(g => g.id === other.id).members.some(m => m.key === 'm2'));
+  r = await tc(LEAD, 'teamHuntGroups', ['move', 'm2', other.id]);
+  r = await tc(LEAD, 'teamHuntStart', [120]);
+  ok('Start: the race is on for two hours', r.ok && r.game.status === 'live' && r.game.end - r.game.start === 120 * 60000);
+  ok('… the leader can’t reshuffle mid-race', (await tc(LEAD, 'teamHuntGroups', ['make'])).err === 'live');
+  r = await tc(MIA, 'teamHuntGame');
+  ok('Mia sees her group and the timer', r.game.mine === miaG.id && r.game.end > Date.now());
+  r = await tc(MIA, 'teamHuntGameTick', ['h_pub', true]);
+  ok('Mia’s find counts for her group: 10 points', r.ok && r.game.groups.find(g => g.id === miaG.id).pts === 10 && r.game.done[miaG.id].h_pub.byName === 'Mia');
+  ok('… the team-wide list isn’t touched by the race', !(mem['hunt:c_team'].done.h_atm && mem['hunt:c_team'].done.h_atm.by === 'race'));
+  const SMALL = Buffer.from('t'.repeat(300)).toString('base64');
+  r = await tc(MIA, 'teamHuntGamePhoto', ['h_palace', PHOTO, SMALL]);
+  ok('a selfie at the Royal Palace: a find with a photo, 15 points', r.ok && r.game.groups.find(g => g.id === miaG.id).pts === 25 && r.game.done[miaG.id].h_palace.photo === true);
+  ok('… the live feed has it, newest first', r.game.feed[0].item === 'h_palace' && r.game.feed[0].photo === true && r.game.feed[0].group === miaG.id);
+  r = await tc(LEAD, 'teamHuntGamePhotoGet', [miaG.id, 'h_palace', 'thumb']);
+  ok('… everyone on the team can see its small copy, and the photo', r.data === SMALL && (await tc(LEAD, 'teamHuntGamePhotoGet', [miaG.id, 'h_palace'])).data === PHOTO);
+  ok('… and no staff id goes out', !JSON.stringify(r).includes('app_') && !JSON.stringify((await tc(MIA, 'teamHuntGame')).game).includes('"by"'));
+  r = await tc(LEAD, 'teamHuntGameTick', ['h_atm', true]);
+  const leadG = r.game.mine;
+  ok('the leader plays for their own group', r.ok && r.game.groups.find(g => g.id === leadG).found >= 1);
+  const list = (await call('teamCall', [MIA.user, MIA.pin, 'getMyBoot', []])).hunt.list;
+  for (const x of list) await tc(MIA, 'teamHuntGameTick', [x.id, true]);
+  r = await tc(MIA, 'teamHuntGame');
+  const mg = r.game.groups.find(g => g.id === miaG.id);
+  ok('Mia’s group finds everything first: the winner, with the finishing bonus', r.game.winner === miaG.id && mg.finishedAt > 0 && mg.pts === list.length * 10 + 5 + 25 && r.game.rank[0] === miaG.id, mg.pts);
+  ok('… still on for the others', r.game.status === 'live');
+  r = await call('huntBoard', ['ola', '1234', 'siemreap']);
+  ok('Outreach Teams sees the race on the team’s card', r.teams[0].game && r.teams[0].game.status === 'live' && r.teams[0].game.winner === miaG.id && r.teams[0].game.groups.length === 2);
+  ok('Mia can’t end it', (await tc(MIA, 'teamHuntStop')).err === 'not_leader');
+  r = await tc(LEAD, 'teamHuntStop');
+  ok('the leader ends it: done, and no more finds', r.ok && r.game.status === 'done' && (await tc(MIA, 'teamHuntGameTick', ['h_atm', false])).err === 'not_live');
+  r = await tc(LEAD, 'teamHuntGroups', ['again']);
+  ok('Race again: the same groups, points back to zero', r.ok && r.game.status === 'setup' && r.game.groups.length === 2 && r.game.groups.every(g => g.pts === 0) && r.game.groups.find(g => g.id === miaG.id).members.some(m => m.key === 'm1'));
+  r = await tc(LEAD, 'teamHuntStart', [30]);
+  mem['huntGame:c_team'].end = Date.now() - 1000;
+  r = await tc(MIA, 'teamHuntGame');
+  ok('when the time is up it reads as over, and a find is refused', r.game.status === 'done' && (await tc(MIA, 'teamHuntGameTick', ['h_pub', true])).err === 'not_live');
+  await tc(LEAD, 'teamHuntGroups', ['again']);
+}
+
 
 /* ---------- 2. Outreach Teams' tool ---------- */
 r = await call('huntBoard', ['ola', '1234', 'siemreap']);
@@ -179,6 +238,40 @@ ok('… a new one saves, in the Khmer part', mem['huntList:siemreap'].list.lengt
 await page.click('#hbEdit'); await page.waitForSelector('#hbReset'); await page.click('#hbReset'); await page.waitForSelector('#askYes'); await page.click('#askYes');
 await page.waitForFunction(() => !document.getElementById('hbEditForm'), null, { timeout: 8000 });
 ok('… and back to the base’s sheet', !mem['huntList:siemreap'] || !mem['huntList:siemreap'].list || mem['huntList:siemreap'].list.length === 19);
+await ctx.close();
+
+
+/* the race on the page: the leader starts it, Mia plays */
+({ ctx, page } = await open());
+await page.addInitScript(() => { try { localStorage.setItem('gp-team', JSON.stringify({ user: 'leader@e.com', pin: '1234' })); localStorage.setItem('gp-ask-test', '1'); } catch (e) {} });
+await page.goto(BASE + '/teams.html?teamapp=1', { waitUntil: 'load' });
+await page.waitForSelector('#teamHuntGo', { timeout: 15000 });
+await page.click('#teamHuntGo'); await page.waitForSelector('#hgCard', { timeout: 10000 });
+ok('the leader sees the groups ready (set up earlier) with Start the race', !!(await page.$('#hgStart')) && (await page.$$('[data-hggroup]')).length === 2);
+await page.click('[data-hgperson="m1"]'); await page.waitForSelector('[data-hgmoveto]');
+const otherG = await page.$$eval('[data-hggroup]', (els) => els.find(e => !e.querySelector('[data-hgperson="m1"]')).getAttribute('data-hggroup'));
+await page.click('[data-hgmoveto="' + otherG + '"] .hgPerson');
+await page.waitForFunction((g) => !!document.querySelector('[data-hggroup="' + g + '"] [data-hgperson="m1"]'), otherG, { timeout: 8000 });
+ok('… tapping Mia, then a group, moves her', true);
+await page.click('[data-hgmins="60"]');
+await page.click('#hgStart'); await page.waitForSelector('#askYes'); await page.click('#askYes');
+await page.waitForSelector('#hgTimer', { timeout: 8000 });
+const t1 = await txt(page, '#hgTimer'); await page.waitForTimeout(1300); const t2 = await txt(page, '#hgTimer');
+ok('Start: a timer counting down from an hour', /^(59:|1:00:00)/.test(t1) && t1 !== t2, t1 + ' → ' + t2);
+ok('… with the leaderboard and an End button', (await page.$$('[data-hgrow]')).length === 2 && !!(await page.$('#hgStop')));
+await ctx.close();
+({ ctx, page } = await open());
+await page.addInitScript(([u, p]) => { try { localStorage.setItem('gp-team', JSON.stringify({ user: u, pin: p })); } catch (e) {} }, [MIA.user, MIA.pin]);
+await page.goto(BASE + '/teams.html?teamapp=1', { waitUntil: 'load' });
+await page.waitForSelector('#teamHuntGo', { timeout: 15000 });
+await page.click('#teamHuntGo'); await page.waitForSelector('#hgTimer', { timeout: 10000 });
+ok('Mia sees the race: her group and the timer', /Your group/.test(await txt(page, '#hgMine')) && !(await page.$('#hgStop')) && !(await page.$('#hgStart')));
+ok('… her list ticks for her group now', !!(await page.$('[data-hgtick="h_zando"]')) && !(await page.$('[data-hunttick]')));
+await page.click('[data-hgtick="h_zando"]');
+await page.waitForFunction(() => /10/.test((document.querySelector('.hgRowG.me .hgPts b') || {}).textContent || ''), null, { timeout: 8000 });
+ok('… a find: 10 points on the leaderboard, her row marked', /Zando/.test(await txt(page, '#hgNews')) && /1 of 19 found/.test(await txt(page, '#hgMine')));
+if (process.env.HUNT_SHOTS) { await page.$eval('#hgCard', e => e.scrollIntoView({ block: 'start' })); await page.screenshot({ path: process.env.HUNT_SHOTS + '/race.png', fullPage: false }); }
+ok('nothing wider than the phone in the race', await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth + 1));
 await ctx.close();
 
 ok('no page errors', errors.length === 0, errors.slice(0, 3).join(' | '));
