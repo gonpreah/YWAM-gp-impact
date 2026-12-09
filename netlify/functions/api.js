@@ -17854,8 +17854,11 @@ function ssOpen_(campus, today) {
   const md = String(today || baseToday_()).slice(5, 10);
   return SECRET_SANTA.campuses.indexOf(campus) >= 0 && md >= SECRET_SANTA.from && md <= SECRET_SANTA.to;
 }
+/* only campus staff and YAP (Dec 2026, Andrew: "keep it for campus and yap staff … for those who are not those, it won't show up in the
+   app"): ministry staff, and anyone whose kind of staff isn't set, have no button and can't draw. Draws made before stay as they were. */
+const SS_TYPES = ['campus', 'yap'];
 function ssPool_(staff, campus) {
-  return (staff || []).filter(function (r) { return r && r.id && r.active && !r.archived && !r.awaiting && !isApplicant_(r) && r.campus === campus; });
+  return (staff || []).filter(function (r) { return r && r.id && r.active && !r.archived && !r.awaiting && !isApplicant_(r) && r.campus === campus && SS_TYPES.indexOf(r.staffType) > -1; });
 }
 function ssPicks_(doc, year, campus) {
   const y = doc && doc[year], c = y && typeof y === 'object' ? y[campus] : null;

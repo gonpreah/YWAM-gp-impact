@@ -9669,7 +9669,16 @@ Drafts by Claude, not yet reviewed. "Visit" is a team going to a ministry.
 | {team}’s schedule | កាលវិភាគរបស់ {team} |
 | For which team? | សម្រាប់ក្រុមណា? |
 
-## 230. GPDTS → Finances: how the money came in (Dec 2026)
+## 230. Outreach: swiping between teams, the week in its own scrolling box, the team app’s calendar (36-outreach.js, 43-teamapp.js, Dec 2026)
+
+Drafts by Claude, not yet reviewed.
+
+| English | Khmer (draft) |
+|---|---|
+| Swipe left or right to go to the next team | អូសទៅឆ្វេង ឬស្តាំ ដើម្បីទៅក្រុមបន្ទាប់ |
+| Tap something on the week to see it here. | ចុចលើអ្វីមួយក្នុងសប្តាហ៍ ដើម្បីមើលវានៅទីនេះ។ |
+
+## 231. GPDTS → Finances: how the money came in (Dec 2026)
 
 The four choices for where a payment came in. ABA and Subsplash are names and stay as they are. The school keeps its own ABA account and cash box for fees and later hands them to the base in one go; "Base ABA/Cash" is money already given to the base.
 

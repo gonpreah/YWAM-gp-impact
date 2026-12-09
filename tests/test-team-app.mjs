@@ -322,6 +322,20 @@ await page.click('#bibBack'); await page.waitForTimeout(300);
 ok('… ← Home brings him back', await page.evaluate(() => S.view === 'week') && !!(await page.$('#teamHero')));
 await page.click('#bottomNav [data-tab="tout"]'); await page.waitForTimeout(300);
 ok('Outreach: today’s visit (Worship shows as GP Music), the place and the note', /GP Music/.test(await txt(page, '#main')) && /Old Base/.test(await txt(page, '#main')) && /Bring guitars/.test(await txt(page, '#main')));
+/* List | Week | Month (Dec 2026, Andrew: "a calendar view with the month and week view") */
+ok('… with List, Week and Month', (await page.$$('#toLook [data-tolook]')).length === 3 && !!(await page.$('[data-tolook="list"].on')));
+await page.click('[data-tolook="week"]'); await page.waitForSelector('#toWeek', { timeout: 5000 });
+ok('Week: the team’s week, each thing a block at its time, in a box that scrolls both ways', (await page.$$('#toWeek .toBlock')).length >= 1 && /GP Music/.test(await txt(page, '#toWeek')) && await page.$eval('#toWkBox', b => getComputedStyle(b).overflowY) === 'auto');
+if (process.env.OR_SHOTS) { await page.$eval('#toLook', e => e.scrollIntoView({ block: 'start' })); await page.screenshot({ path: process.env.OR_SHOTS + '/teamweek.png' }); }
+await page.click('#toWeek .toBlock:not(.toBase)'); await page.waitForSelector('#toSel', { timeout: 5000 });
+ok('… a tap on one shows it underneath: the place and the note', /Old Base/.test(await txt(page, '#toSel')) && /Bring guitars/.test(await txt(page, '#toSel')));
+await page.click('[data-tolook="month"]'); await page.waitForSelector('#toMonth', { timeout: 5000 });
+ok('Month: the days of the stay marked, with how many things a day', (await page.$$('#toMonth .toMDay.stay')).length >= 1 && (await page.$$('#toMonth .orCalN')).length >= 1);
+if (process.env.OR_SHOTS) { await page.$eval('#toLook', e => e.scrollIntoView({ block: 'start' })); await page.screenshot({ path: process.env.OR_SHOTS + '/teammonth.png' }); }
+{ const d = await page.$eval('#toMonth .orCalN', e => e.closest('[data-tomday]').getAttribute('data-tomday'));
+  await page.click('[data-tomday="' + d + '"]'); await page.waitForTimeout(200);
+  ok('… a tap on a day lists it underneath', (await page.$eval('#toSelDay', e => e.getAttribute('data-today'))) === d && (await page.$$('#toSelDay .toVisit')).length >= 1); }
+await page.click('[data-tolook="list"]'); await page.waitForTimeout(200);
 await page.click('#bottomNav [data-tab="tnums"]'); await page.waitForTimeout(300);
 ok('Numbers: the weeks, week 1 in, week 3 not open yet', /✓ In/.test(await txt(page, '[data-tnweek="1"]')) && /Opens/.test(await txt(page, '[data-tnweek="3"]')));
 await page.waitForSelector('[data-tmsave="2"]', { timeout: 5000 });

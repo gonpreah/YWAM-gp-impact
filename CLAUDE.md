@@ -1489,6 +1489,22 @@ schedules move into the app (nothing is written to Google).
   - **A team's page**: every team as a coloured tab in one sliding row (`#orTeamBar`, `.orTeamTab[data-orteamchip]`) between ‹ and ›; switching
     keeps the same week (`S.or.wk`), so two teams' days can be compared. The old select is gone.
   - Khmer §229.
+- **Sliding between teams, a week you can move around in, the team app's calendar** (Dec 2026, Andrew: "slide side ways to see the other
+  teams schedules … with the calendar it's hard to move around and see the rest of schedule … for the team app view … a calendar view
+  with the month and week view"):
+  - **Swipe** (`orSwipe_(root, onDir)`, touch only): on a team's page a sideways swipe goes to the team before / after (`orTeamStep_`,
+    `orTeamOrder_`, the page slides in, `#orTeam.orSlideL/R`; `#orSwipeHint` on touch screens); on the calendar's week it goes a week back /
+    on. Inside a week's box the box scrolls first — only a swipe past its edge goes on; never from a form, a field, a chip row or the planner.
+  - **Each week is a box** (`.orWkBox`, `#orWkBox` on a team's page, `#orCwScroll` on the calendar, `#toWkBox` in the team app) that scrolls
+    both ways inside the page (`max-height: max(360px, 100dvh − 200px)`), the day row sticky on top and the hours sticky down the side; a wide
+    day's name stays in sight (`.orCwDay`, sticky). It opens on the first visit's hour and today's day, once per week (`orWkBoxInit_`,
+    `S.or.wkSeen`; the team app's `S.tapp.toSeen`), then stays where it was left.
+  - **The team app's Outreach tab: List | Week | Month** (`#toLook`, `[data-tolook]`, `toLook_()`, kept on the phone as `gp-to-look`; List
+    first): Week (`toWeekHtml_`, `#toWeek`, ‹ › within the stay, `S.tapp.toWk`) — each thing a block at its time, the base's own week grey
+    (`.toBase`), a tap shows it underneath (`#toSel`, `[data-tovisit]`); Month (`toMonthHtml_`, `#toMonth`, `S.tapp.toMon`) — the stay's days
+    marked, how many things a day, a tap lists that day (`#toSelDay`, `[data-tomday]`). Same visits as the List (`teamVisits_`), nothing
+    fetched. `bindTeamOut_` (from `bindTeamApp_`).
+  - Khmer §230.
 - tests/test-outreach.mjs (server), tests/test-outreach-ui.mjs (`OR_SHOTS=<folder>` saves pictures). Khmer §175, §199, §200, §203. sw.js SHELL v42.
 
 ## Birthdays from a team's passports (api.js "Birthdays from the passports", Dec 2026, Andrew)
@@ -4484,7 +4500,9 @@ in … under $5 … everyone in YWAM Siem Reap … by Friday staff development �
   drawn"; Campus Leadership and admins also get who hasn't yet (`#ssNotYet`).
 - **Server**: `SECRET_SANTA` = {campuses: ['siemreap'], max: 5, by: '2026-12-11', from: '12-01', to: '12-25'} — change the day and the
   campuses there each year. Blob `secretSanta` (in BOOT_KEYS) = {'YYYY': {campus: {picks: {giverId: {to, at, extra?}}}}}, `mutateKey_`.
-  The pool (`ssPool_`) is the campus's active, unarchived staff (no applicants, nobody still waiting for an admin). `secretSantaDraw(user,
+  The pool (`ssPool_`) is the campus's active, unarchived **campus staff and YAP** (`SS_TYPES`; Dec 2026, Andrew: "keep it for campus and yap
+  staff") — ministry staff and anyone whose kind of staff isn't set get no button (no `secretSanta` on their boot) and can't draw
+  (`not_here`); no applicants, nobody still waiting for an admin. Draws made before stay as they were. `secretSantaDraw(user,
   pin)`: a random person not me and not yet taken; **when two are left to draw and the other is still free, I take them** (or they would
   be left with themselves); drawing again answers the same person (`again`). If the roster changed mid-draw and nobody is free, someone
   gets a second gift (`extra`). **Who drew whom goes to the giver alone** (`ssGlance_` on their own boot): never an admin, the roster or

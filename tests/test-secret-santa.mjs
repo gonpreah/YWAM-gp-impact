@@ -41,10 +41,13 @@ mem.staff = [
   mk({ id: 'st5', name: 'Sophea Chan', username: 'sophea', email: 's@e.com' }),
   mk({ id: 'st6', name: 'Vuthy Keo', username: 'vuthy', email: 'v@e.com' }),
   mk({ id: 'st7', name: 'Bopha Meas', username: 'bopha', email: 'b@e.com' }),
+  mk({ id: 'st9', name: 'Mina Ministry', username: 'mina', email: 'm@e.com', staffType: 'ministry' }),
+  mk({ id: 'st10', name: 'Yara Yap', username: 'yara', email: 'y@e.com', staffType: 'yap' }),
+  mk({ id: 'st11', name: 'Nora Notsaid', username: 'nora', email: 'n@e.com', staffType: '' }),
   mk({ id: 'st8', name: 'Gone Away', username: 'gone', email: 'g@e.com', active: false }),
   mk({ id: 'ap1', name: 'Anna Applicant', username: 'anna', email: 'a@e.com', kind: 'applicant', applicant: { type: 'staff' } })
 ];
-const SR = ['uriah', 'kanha', 'dara', 'sophea', 'vuthy', 'bopha'], ID = { uriah: 'st1', kanha: 'st2', dara: 'st3', sophea: 'st5', vuthy: 'st6', bopha: 'st7' };
+const SR = ['uriah', 'kanha', 'dara', 'sophea', 'vuthy', 'bopha', 'yara'], ID = { uriah: 'st1', kanha: 'st2', dara: 'st3', sophea: 'st5', vuthy: 'st6', bopha: 'st7', yara: 'st10' };
 const call = async (fn, ...args) => {
   const r = await api.default({ method: 'POST', json: async () => ({ fn, args }), headers: new Map() }, {});
   return JSON.parse(await r.text());
@@ -59,7 +62,12 @@ function ok(name, cond, extra) {
 {
   const b = await call('getMyBoot', 'kanha', '1234');
   ok('Siem Reap staff: the boot says Secret Santa is on, nobody drawn', b.secretSanta && b.secretSanta.on && b.secretSanta.mine === null && b.secretSanta.drawn === 0);
-  ok('… the pool is the active staff on the campus (no applicant, nobody switched off, nobody from Poipet)', b.secretSanta.total === 6, String(b.secretSanta.total));
+  ok('… the pool is the campus staff and YAP on the campus (no applicant, nobody switched off, nobody from Poipet)', b.secretSanta.total === 7, String(b.secretSanta.total));
+  /* only campus staff and YAP (Dec 2026, Andrew) */
+  ok('ministry staff: no Secret Santa in the boot', !(await call('getMyBoot', 'mina', '1234')).secretSanta);
+  ok('… and a draw is refused', (await call('secretSantaDraw', 'mina', '1234')).err === 'not_here');
+  ok('someone whose kind of staff isn’t set: none either', !(await call('getMyBoot', 'nora', '1234')).secretSanta && (await call('secretSantaDraw', 'nora', '1234')).err === 'not_here');
+  ok('YAP: on', !!((await call('getMyBoot', 'yara', '1234')).secretSanta || {}).on);
   ok('… $5 at most, draw by Friday 11 December', b.secretSanta.max === 5 && b.secretSanta.by === '2026-12-11');
   ok('… someone not in leadership isn’t told who hasn’t drawn', !('notYet' in b.secretSanta));
   const p = await call('getMyBoot', 'pich', '1234');
@@ -75,7 +83,7 @@ function ok(name, cond, extra) {
     const order = SR.slice().sort(() => Math.random() - 0.5), got = {};
     for (const u of order) { const r = await call('secretSantaDraw', u, '1234'); if (!r.ok || !r.to) { bad++; continue; } got[u] = r.to.id; if (r.to.id === ID[u]) selfs++; }
     const tos = Object.values(got);
-    if (tos.length !== 6 || new Set(tos).size !== 6 || tos.some((x) => Object.values(ID).indexOf(x) < 0)) bad++;
+    if (tos.length !== SR.length || new Set(tos).size !== SR.length || tos.some((x) => Object.values(ID).indexOf(x) < 0)) bad++;
   }
   ok('40 rounds in any order: everyone gets one person, nobody themselves', selfs === 0, 'selfs ' + selfs);
   ok('… and everyone is drawn exactly once (nobody twice, nobody left out)', bad === 0, 'bad ' + bad);
@@ -83,12 +91,12 @@ function ok(name, cond, extra) {
   delete mem.secretSanta;
   const all = await Promise.all(SR.map((u) => call('secretSantaDraw', u, '1234')));
   const tos = all.map((r) => r.to && r.to.id);
-  ok('all six at the same moment: still one each', all.every((r) => r.ok) && new Set(tos).size === 6 && tos.every((x, i) => x !== ID[SR[i]]));
+  ok('all seven at the same moment: still one each', all.every((r) => r.ok) && new Set(tos).size === 7 && tos.every((x, i) => x !== ID[SR[i]]));
   const again = await call('secretSantaDraw', 'kanha', '1234');
   ok('drawing again gives the same person — locked in', again.ok && again.again === true && again.to.id === tos[1]);
   const kb = await call('getMyBoot', 'kanha', '1234'), db = await call('getMyBoot', 'dara', '1234'), ub = await call('getMyBoot', 'uriah', '1234');
   ok('my boot carries my own person', kb.secretSanta.mine.id === tos[1] && !!kb.secretSanta.mine.name);
-  ok('… and "6 of 6 have drawn"', kb.secretSanta.drawn === 6 && kb.secretSanta.total === 6);
+  ok('… and "7 of 7 have drawn"', kb.secretSanta.drawn === 7 && kb.secretSanta.total === 7);
   ok('nobody’s boot carries the list of who drew whom', [kb, db, ub].every((x) => JSON.stringify(x).indexOf('"picks"') < 0));
   ok('an admin is told who hasn’t drawn (nobody now), never who has whom', Array.isArray(ub.secretSanta.notYet) && ub.secretSanta.notYet.length === 0 && ub.secretSanta.mine.id === tos[0]);
   ok('the public roster and the public data say nothing of it', JSON.stringify(await call('teamRoster')).indexOf('secretSanta') < 0 && JSON.stringify(await call('getData', '')).indexOf('secretSanta') < 0);
@@ -143,7 +151,7 @@ const A = await open('kanha');
   ok('… above the dashboard card', top < card);
   await shot(page, 'home');
   await page.click('#ssHome', { force: true }); await page.waitForSelector('#ssSpin');
-  ok('the sheet: the rules and how many have drawn', /\$5 at most/.test(await txt(page, '.ssRules')) && /Friday.*11 December/.test(await txt(page, '.ssRules')) && /1 of 6 have drawn/.test(await txt(page, '#ssTally')));
+  ok('the sheet: the rules and how many have drawn', /\$5 at most/.test(await txt(page, '.ssRules')) && /Friday.*11 December/.test(await txt(page, '.ssRules')) && /1 of 7 have drawn/.test(await txt(page, '#ssTally')));
   ok('… no list of who hasn’t drawn for someone not in leadership', !(await page.$('#ssNotYet')));
   await shot(page, 'sheet');
   await page.evaluate(() => { S.ssSpinMs = 500; });
@@ -187,7 +195,7 @@ const U = await open('uriah');
 {
   const page = U.page;
   await page.click('#ssHome', { force: true }); await page.waitForSelector('#ssSpin');
-  ok('an admin sees who hasn’t drawn yet', /Not drawn yet \(4\)/.test(await txt(page, '#ssNotYet')));
+  ok('an admin sees who hasn’t drawn yet', /Not drawn yet \(5\)/.test(await txt(page, '#ssNotYet')));
 }
 await U.ctx.close();
 const P = await open('pich');
