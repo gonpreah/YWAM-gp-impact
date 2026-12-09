@@ -324,8 +324,14 @@ await page.click('#bottomNav [data-tab="tout"]'); await page.waitForTimeout(300)
 ok('Outreach: today’s visit (Worship shows as GP Music), the place and the note', /GP Music/.test(await txt(page, '#main')) && /Old Base/.test(await txt(page, '#main')) && /Bring guitars/.test(await txt(page, '#main')));
 /* List | Week | Month (Dec 2026, Andrew: "a calendar view with the month and week view") */
 ok('… with List, Week and Month', (await page.$$('#toLook [data-tolook]')).length === 3 && !!(await page.$('[data-tolook="list"].on')));
+/* 12-hour times, and where the day is now (Dec 2026, Andrew: "can you not do military time … a line showing where they're at in the time of the day") */
+ok('times are 12-hour, not military', /9:00\s?AM\s?–\s?11:00\s?AM/.test(await txt(page, '.toDay.today .toTime')) && !/09:00/.test(await txt(page, '#main')), await txt(page, '.toDay.today .toTime'));
+ok('… today’s list has a “Now” line in its place', !!(await page.$('.toDay.today #toNowRow')) && /Now ·/.test(await txt(page, '#toNowRow')));
 await page.click('[data-tolook="week"]'); await page.waitForSelector('#toWeek', { timeout: 5000 });
 ok('Week: the team’s week, each thing a block at its time, in a box that scrolls both ways', (await page.$$('#toWeek .toBlock')).length >= 1 && /GP Music/.test(await txt(page, '#toWeek')) && await page.$eval('#toWkBox', b => getComputedStyle(b).overflowY) === 'auto');
+{ const nm = Number(new Date(Date.now() + 7 * 3600e3).toISOString().slice(11, 13));
+  ok('… and a line across today at the time it is now (when it is within the day’s hours)', nm >= 7 && nm < 21 ? !!(await page.$('#toWeek .orWkCol.today #toNowLine')) : true, String(nm)); }
+ok('… the week’s hours are 12-hour too', /AM|PM/.test(await txt(page, '#toWeek .orWkHours')));
 if (process.env.OR_SHOTS) { await page.$eval('#toLook', e => e.scrollIntoView({ block: 'start' })); await page.screenshot({ path: process.env.OR_SHOTS + '/teamweek.png' }); }
 await page.click('#toWeek .toBlock:not(.toBase)'); await page.waitForSelector('#toSel', { timeout: 5000 });
 ok('… a tap on one shows it underneath: the place and the note', /Old Base/.test(await txt(page, '#toSel')) && /Bring guitars/.test(await txt(page, '#toSel')));

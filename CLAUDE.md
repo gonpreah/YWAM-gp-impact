@@ -1565,6 +1565,12 @@ schedules move into the app (nothing is written to Google).
   (`#orfPeopleBox`) steps aside; Save makes one visit a duty, same day, time and repeat, each with its own `people` (and the same to
   any teams in "Also add the same to" — `orCopyTo_` takes a list). A tap on any other ministry lets the duties go; an existing visit
   stays one duty. Nothing new on the server. Khmer §237.
+- **12-hour times and where the day is now, in the team's app** (Dec 2026, Andrew: "for the teams app view, can you not do military time.
+  Also like a line showing where they're at in the time of the day in the outreach schedule view"): every time a team reads is `orTime_` (the
+  calendar's `calTime_`: 9:00 AM) — the List and the visit under the week (`toTimeTxt_`), Coming up on Home, the scavenger hunt's times
+  (`toClock_`). The week has a red line across today at Cambodia's time now (`#toNowLine`, `nowHm_`, within the week's hours), and today's
+  list a "Now · 2:15 PM" line between what has happened and what is next (`#toNowRow`; things already over are greyed, `.toVisit.past`);
+  both move once a minute without a redraw (`toNowTick_`). Khmer §239.
 - tests/test-outreach.mjs (server), tests/test-outreach-ui.mjs (`OR_SHOTS=<folder>` saves pictures). Khmer §175, §199, §200, §203. sw.js SHELL v42.
 
 ## Birthdays from a team's passports (api.js "Birthdays from the passports", Dec 2026, Andrew)

@@ -270,7 +270,7 @@ function teamHomeHtml_(){
   /* coming up: the next things on the schedule, from today */
   var next=vs.filter(function(v){ return v.date>today || (v.date===today && (v.to||'99')>nowHm_()); }).slice(0, 5);
   if(tOn_('outreach')) h+='<h3 id="teamNextHead">'+gptIc_('calendar')+' '+esc(t('Coming up'))+'</h3><div class="card calHome" id="teamNext">'+(next.length ? next.map(function(v){
-    return '<div class="teamNextRow'+(v.base?' base':'')+'"><span class="teamNextWhen">'+esc(v.date===today ? t('Today') : fmtDateNice_(v.date))+'<br><b>'+esc(v.from||'')+'</b></span>'+
+    return '<div class="teamNextRow'+(v.base?' base':'')+'"><span class="teamNextWhen">'+esc(v.date===today ? t('Today') : fmtDateNice_(v.date))+'<br><b>'+esc(v.allDay ? t('All day') : orTime_(v.from||''))+'</b></span>'+
       '<span><b>'+esc((v.base && v.icon ? v.icon+' ' : '')+t(v.ministry||''))+'</b>'+(v.group ? ' <span class="toGroup">· 👥 '+esc(v.group)+'</span>' : '')+(v.location ? '<span class="sub teamNextWhere">📍 '+esc(v.location)+'</span>' : '')+'</span></div>'; }).join('')
     : '<p class="sub" style="margin:0">'+esc(t('Your outreach schedule will be here once it’s made.'))+'</p>')+
     (vs.length ? '<button class="btn ghost" data-tgo="tout" style="margin:8px 0 0">'+esc(t('See the whole schedule'))+' ›</button>' : '')+'</div>';
@@ -340,11 +340,14 @@ function teamOutHtml_(){
     return '<button class="campusBtn'+(on?' on':'')+'" data-tolook="'+v[0]+'" role="tab" aria-selected="'+on+'">'+v[1]+' '+esc(t(v[2]))+'</button>'; }).join('')+'</div>';
   if(look==='week') return h+toWeekHtml_(vs)+toIcsBtn_();
   if(look==='month') return h+toMonthHtml_(vs)+toIcsBtn_();
-  var days={}; vs.forEach(function(v){ (days[v.date]=days[v.date]||[]).push(v); });
+  var days={}, nowDone=false; vs.forEach(function(v){ (days[v.date]=days[v.date]||[]).push(v); });
   h+=Object.keys(days).sort().map(function(d){
     return '<div class="card toDay'+(d<today?' past':'')+(d===today?' today':'')+'" data-today="'+esc(d)+'"><b>'+esc(fmtDateNice_(d))+(d===today?' · '+esc(t('Today')):'')+'</b>'+days[d].map(function(v){
-      return '<div class="toVisit'+(v.base?' base':'')+'"><div class="toTime">'+(v.allDay ? esc(t('All day')) : esc(v.from||'')+(v.to?' – '+esc(v.to):''))+'</div><div><b>'+esc((v.base && v.icon ? v.icon+' ' : '')+t(v.ministry||''))+'</b>'+(v.group ? ' <span class="toGroup">· 👥 '+esc(v.group)+'</span>' : '')+
-        (v.location?'<div class="sub" style="margin:0">📍 '+esc(v.location)+'</div>':'')+(v.note?'<div class="sub" style="margin:0">'+esc(v.note)+'</div>':'')+'</div></div>'; }).join('')+'</div>';
+      var past=d===today && !v.allDay && (v.to||'') && v.to<=nowHm_(), nowRow='';
+      if(d===today && !v.allDay && !nowDone && v.from && v.from>nowHm_()){ nowDone=true; nowRow=toNowRowHtml_(); }
+      return nowRow+'<div class="toVisit'+(v.base?' base':'')+(past?' past':'')+'"><div class="toTime">'+(v.allDay ? esc(t('All day')) : esc(toTimeTxt_(v)))+'</div><div><b>'+esc((v.base && v.icon ? v.icon+' ' : '')+t(v.ministry||''))+'</b>'+(v.group ? ' <span class="toGroup">· 👥 '+esc(v.group)+'</span>' : '')+
+        (v.location?'<div class="sub" style="margin:0">📍 '+esc(v.location)+'</div>':'')+(v.note?'<div class="sub" style="margin:0">'+esc(v.note)+'</div>':'')+'</div></div>'; }).join('')+
+      (d===today && !nowDone ? (nowDone=true, toNowRowHtml_()) : '')+'</div>';
   }).join('');
   return h+toIcsBtn_();
 }
@@ -352,7 +355,7 @@ function toIcsBtn_(){ return '<button class="btn ghost small" id="toIcs" style="
 function toLook_(){ var v=S.tapp.toLook; if(!v){ try { v=localStorage.getItem('gp-to-look')||''; } catch(e){} } return v==='week' || v==='month' ? v : 'list'; }
 /* one visit's lines, as the list shows them — the week and the month show it under them when it is tapped */
 function toVisitHtml_(v){
-  return '<div class="toVisit'+(v.base?' base':'')+'"><div class="toTime">'+(v.allDay ? esc(t('All day')) : esc(v.from||'')+(v.to?' – '+esc(v.to):''))+'</div><div><b>'+esc((v.base && v.icon ? v.icon+' ' : '')+t(v.ministry||''))+'</b>'+(v.group ? ' <span class="toGroup">· 👥 '+esc(v.group)+'</span>' : '')+
+  return '<div class="toVisit'+(v.base?' base':'')+'"><div class="toTime">'+(v.allDay ? esc(t('All day')) : esc(toTimeTxt_(v)))+'</div><div><b>'+esc((v.base && v.icon ? v.icon+' ' : '')+t(v.ministry||''))+'</b>'+(v.group ? ' <span class="toGroup">· 👥 '+esc(v.group)+'</span>' : '')+
     (v.location?'<div class="sub" style="margin:0">📍 '+esc(v.location)+'</div>':'')+(v.note?'<div class="sub" style="margin:0">'+esc(v.note)+'</div>':'')+'</div></div>';
 }
 function toStay_(vs){ var tr=(S.tapp.trip)||{}, a=tr.from || (vs[0]||{}).date || todayStr(), b=tr.to || (vs[vs.length-1]||{}).date || a; return { from:a, to:b }; }
@@ -382,6 +385,7 @@ function toWeekHtml_(vs){
     list.forEach(function(v){ var a=orMin_(v.from), b=orMin_(v.to), L=0; while(lanes[L]!=null && lanes[L]>a) L++; lanes[L]=b; at.push(L); });
     var nL=Math.max(1, lanes.length);
     h+='<div class="orWkCol'+(inS?'':' out')+(d===today?' today':'')+'" style="height:'+H+'px;cursor:default">';
+    if(d===today){ var nm=orMin_(nowHm_()); if(nm>=h0 && nm<=h1) h+='<div class="toNowLine" id="toNowLine" data-toh0="'+h0+'" style="top:'+((nm-h0)/60*OR_HOUR_PX)+'px" aria-label="'+esc(gpT('Now · {time}',{time:orTime_(nowHm_())}))+'"><span>'+esc(orTime_(nowHm_()))+'</span></div>'; }
     list.forEach(function(v, i){ var k=v.date+'|'+vs.indexOf(v), top=(orMin_(v.from)-h0)/60*OR_HOUR_PX, ht=Math.max(26, (orMin_(v.to)-orMin_(v.from))/60*OR_HOUR_PX-2);
       h+='<button type="button" class="orBlock toBlock'+(v.base?' toBase':'')+(k===sel?' on':'')+'" data-tovisit="'+esc(k)+'" style="top:'+top+'px;height:'+ht+'px;left:calc('+(at[i]*100/nL)+'% + 1px);width:calc('+(100/nL)+'% - 2px)">'+
         '<b>'+esc((v.icon ? v.icon+' ' : '')+t(v.ministry||''))+'</b><span>'+esc(orTime_(v.from))+(v.group ? ' · '+esc(v.group) : '')+'</span></button>';
@@ -428,7 +432,19 @@ function bindTeamOut_(){
       box.scrollTop=Math.max(0, (tops.length ? Math.min.apply(null, tops) : 0)-8); var td=box.querySelector('.orWkHead .today'); if(td && td.offsetLeft+td.offsetWidth>box.clientWidth) box.scrollLeft=Math.max(0, td.offsetLeft-50); }
     if(typeof orSwipe_==='function') orSwipe_(document.getElementById('main'), function(dir){ var nb=document.getElementById(dir>0 ? 'toWkNext' : 'toWkPrev'); if(nb && !nb.disabled) nb.click(); });
   }
+  toNowTick_();
   void vs;
+}
+/* the line follows the clock, once a minute, without a redraw; past things on today's list fade as they end */
+var _toNowT=null;
+function toNowTick_(){
+  if(_toNowT) return;
+  _toNowT=setInterval(function(){
+    var L=document.getElementById('toNowLine'), hm=nowHm_();
+    if(L){ var h0=Number(L.getAttribute('data-toh0'))||0; L.style.top=((orMin_(hm)-h0)/60*OR_HOUR_PX)+'px'; var sp=L.querySelector('span'); if(sp) sp.textContent=orTime_(hm); }
+    var R=document.getElementById('toNowRow'); if(R){ var sp2=R.querySelector('b'); if(sp2) sp2.textContent=gpT('Now · {time}',{time:orTime_(hm)}); }
+    if(!document.getElementById('toNowLine') && !document.getElementById('toNowRow')){ clearInterval(_toNowT); _toNowT=null; }
+  }, 60000);
 }
 /* every visit as a calendar file (moved here from the portal, Dec 2026): Cambodia's clock */
 function teamIcs_(){
@@ -750,7 +766,7 @@ function huntItemHtml_(x, D, ro, p){
     '<button type="button" class="huntTick" data-'+p+'tick="'+esc(x.id)+'" role="checkbox" aria-checked="'+!!d+'" aria-label="'+esc(name)+'"'+(ro?' disabled':'')+'><span aria-hidden="true">'+(d?'✓':'')+'</span></button>'+
     '<div class="huntBody"><b>'+esc(name)+'</b>'+(km ? '<small class="huntKm">'+esc(km)+'</small>' : '')+
       (x.tip ? '<small class="huntTip">💬 '+esc(x.tip)+'</small>' : '')+
-      (d ? '<small class="huntBy">✓ '+esc(d.byName ? gpT('Found by {name}',{name:d.byName}) : t('Found'))+(d.at ? ' · '+esc(p==='hg' ? String(new Date(d.at).toTimeString()).slice(0,5) : fmtDateNice_(String(d.at).slice(0,10))) : '')+'</small>' : '')+'</div>'+
+      (d ? '<small class="huntBy">✓ '+esc(d.byName ? gpT('Found by {name}',{name:d.byName}) : t('Found'))+(d.at ? ' · '+esc(p==='hg' ? toClock_(d.at) : fmtDateNice_(String(d.at).slice(0,10))) : '')+'</small>' : '')+'</div>'+
     '<div class="huntPh">'+(d && d.photo ? '<button type="button" class="huntThumb" data-'+p+'view="'+esc(x.id)+'" aria-label="'+esc(t('See the photo'))+'">🖼️</button>' : '')+
       (ro ? '' : '<label class="huntCam" aria-label="'+esc(d && d.photo ? t('Change the photo') : t('Add a photo'))+'">📷<input type="file" accept="image/*" capture="environment" data-'+p+'cam="'+esc(x.id)+'" hidden></label>')+'</div></div>';
 }
@@ -891,7 +907,7 @@ function hgHtml_(){
       return '<button type="button" class="hgShot" data-hgshot="'+esc(k)+'" aria-label="'+esc((g.name||'')+' · '+f.itemName)+'">'+(th && th.length>20 ? '<img src="data:image/jpeg;base64,'+th+'" alt="">' : '<span class="hgShotWait">📷</span>')+
         '<span class="hgShotCap">'+esc((g.emoji||'')+' '+f.itemName)+'</span></button>'; }).join('')+'</div>';
     h+='<div class="hgNews" id="hgNews">'+news.map(function(f){ var g=hgGroup_(f.group)||{};
-      return '<div class="hgNew">'+esc((g.emoji||'')+' '+t(g.name||''))+' · <b>'+esc(f.itemName)+'</b>'+(f.photo?' 📸':'')+' <small>'+esc(f.byName)+' · '+esc(String(new Date(f.at).toTimeString()).slice(0,5))+'</small></div>'; }).join('')+'</div>';
+      return '<div class="hgNew">'+esc((g.emoji||'')+' '+t(g.name||''))+' · <b>'+esc(f.itemName)+'</b>'+(f.photo?' 📸':'')+' <small>'+esc(f.byName)+' · '+esc(toClock_(f.at))+'</small></div>'; }).join('')+'</div>';
   }
   if(lead) h+=live ? '<div class="hgRow"><button type="button" class="linkbtn teamDelete" id="hgStop">⏹ '+esc(t('End the race now'))+'</button></div>'
     : '<div class="hgRow"><button type="button" class="btn small" id="hgAgain">🔁 '+esc(t('Race again'))+'</button><button type="button" class="btn ghost small" id="hgMake">🔀 '+esc(t('New groups'))+'</button></div>';
@@ -974,3 +990,8 @@ function bindHgList_(){
     run('teamHuntGamePhotoGet',[S.auth.user, S.auth.pin, G.mine, id], function(d){ if(!S.huntView || S.huntView.id!==id) return; if(d && d.ok && d.data) S.huntView.data=d.data; else S.huntView.err=true; render(); },
       function(){ if(S.huntView){ S.huntView.err=true; render(); } }); }; });
 }
+/* 12-hour times in the team's app (Dec 2026, Andrew: "for the teams app view, can you not do military time") — orTime_ is the calendar's
+   own (calTime_: 2:30 PM, or Khmer's own way in Khmer) */
+function toTimeTxt_(v){ return orTime_(v.from||'')+(v.to ? ' – '+orTime_(v.to) : ''); }
+function toClock_(iso){ var d=new Date(iso); if(isNaN(d)) return ''; return orTime_(('0'+d.getHours()).slice(-2)+':'+('0'+d.getMinutes()).slice(-2)); }
+function toNowRowHtml_(){ return '<div class="toNowRow" id="toNowRow"><b>'+esc(gpT('Now · {time}',{time:orTime_(nowHm_())}))+'</b></div>'; }

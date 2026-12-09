@@ -9883,3 +9883,11 @@ Unreviewed draft. Sry Noi, LTN and Ponlork School's quarterly book. The spreadsh
 | Could not download | មិនអាចទាញយកបានទេ |
 | This replaces what was entered for {list}. Bring it in? | នេះនឹងជំនួសអ្វីដែលបានបញ្ចូលសម្រាប់ {list}។ នាំចូលឬ? |
 | {n} quarters brought in | បាននាំចូល {n} ត្រីមាស |
+
+## 239. A team's outreach: 12-hour times and where the day is now (43-teamapp.js, Dec 2026)
+
+Unreviewed draft. The label on the line across today in the team's week, and in today's list.
+
+| English | Draft Khmer |
+|---|---|
+| Now · {time} | ឥឡូវ · {time} |
