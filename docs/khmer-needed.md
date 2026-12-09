@@ -9842,3 +9842,11 @@ A new visit on a team's outreach schedule can take more than one of the Work dut
 | People on {duty} | មនុស្សនៅ {duty} |
 | Saved as {n} visits at the same time — each can be changed later on its own. | រក្សាទុកជា {n} ដំណើរ នៅពេលតែមួយ — អាចកែនីមួយៗដោយឡែកបាននៅពេលក្រោយ។ |
 | {n} work duties added | បានបន្ថែមការងារ {n} |
+
+## 239. A team's outreach: 12-hour times and where the day is now (43-teamapp.js, Dec 2026)
+
+Unreviewed draft. The label on the line across today in the team's week, and in today's list.
+
+| English | Draft Khmer |
+|---|---|
+| Now · {time} | ឥឡូវ · {time} |

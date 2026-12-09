@@ -6201,3 +6201,11 @@ button.hgPerson { cursor:pointer; }
 .orDutyRow:first-of-type { border-top:0; }
 .orDutyName { flex:1; min-width:0; font-weight:600; }
 .orDutyRow input { width:90px; flex:0 0 auto; }
+/* the team's outreach: where the day is now */
+.toNowLine { position:absolute; left:0; right:0; height:0; border-top:2px solid var(--bad); z-index:3; pointer-events:none; }
+.toNowLine::before { content:''; position:absolute; left:-5px; top:-6px; width:10px; height:10px; border-radius:50%; background:var(--bad); }
+.toNowLine span { position:absolute; right:2px; top:-18px; font-size:10px; font-weight:700; color:var(--bad); background:var(--surface); padding:0 3px; border-radius:4px; }
+.toNowRow { display:flex; align-items:center; gap:8px; margin:6px 0; color:var(--bad); font-size:12px; }
+.toNowRow::before, .toNowRow::after { content:''; flex:1; border-top:2px solid var(--bad); }
+.toNowRow b { white-space:nowrap; }
+.toVisit.past, .toVisit.past b { color:var(--muted); }
