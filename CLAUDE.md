@@ -1559,6 +1559,12 @@ schedules move into the app (nothing is written to Google).
   slides, `position:sticky`), the Sabbath in the all-day row (`.orBaseAll`), and the hours stretch to take them in; the month's day list says
   them (`[data-orcalrhy]`). **🔁 Every week at the base** in the week's bar (`#orCwRhy`) hides or shows them, kept on the phone
   (`gp-or-cwrhy`). Khmer §236.
+- **Several work duties at once** (Dec 2026, Andrew: "under work duties, be able to select multiple and assign numbers to each thing"):
+  on a NEW visit a tap on a Work duties tile (`data-orfwork`) adds it to or takes it out of `f.duties` = [{key, n}] (`orDutyToggle_`,
+  `orDutiesOn_`, `orDutyIdx_`); with two or more, `#orDuties` asks how many on each (`[data-ordutyn]`) and the single "How many going"
+  (`#orfPeopleBox`) steps aside; Save makes one visit a duty, same day, time and repeat, each with its own `people` (and the same to
+  any teams in "Also add the same to" — `orCopyTo_` takes a list). A tap on any other ministry lets the duties go; an existing visit
+  stays one duty. Nothing new on the server. Khmer §237.
 - tests/test-outreach.mjs (server), tests/test-outreach-ui.mjs (`OR_SHOTS=<folder>` saves pictures). Khmer §175, §199, §200, §203. sw.js SHELL v42.
 
 ## Birthdays from a team's passports (api.js "Birthdays from the passports", Dec 2026, Andrew)

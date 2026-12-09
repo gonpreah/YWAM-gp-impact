@@ -433,6 +433,33 @@ await page.click('[data-orfmin="' + ownKey + '"]'); await page.waitForTimeout(15
 ok('… a tap on a tile: it fills with ✓ Chosen, and the line above says what is chosen', /Chosen/.test(await txt(page, '[data-orfmin="' + ownKey + '"]')) && /Chosen:.*Angkor Kids/.test(await txt(page, '#orSel')));
 await page.click('[data-orfkind="base"]'); await page.waitForTimeout(150);
 ok('… back to Base: the outside choice is let go', !/Angkor Kids/.test(await txt(page, '#orSel')));
+/* Work duties, several at once, each with its own number (Dec 2026, Andrew) */
+const KIT = 'Skills Training|Culinary', CAFE = 'Skills Training|Hospitality', MEDIA = 'Youth Education|GP Media';
+ok('a new visit says several work duties can be picked at once', /more than one/i.test(await txt(page, '#orDutyHint')));
+await page.click('[data-orfmin="' + KIT + '"]'); await page.waitForTimeout(120);
+ok('… one duty: chosen as before, no per-duty numbers, “How many going” still there', !(await page.$('#orDuties')) && !(await page.$eval('#orfPeopleBox', e => e.hidden)) && await page.$eval('[data-orfmin="' + KIT + '"]', b => b.getAttribute('aria-pressed')) === 'true');
+await page.click('[data-orfmin="' + CAFE + '"]'); await page.waitForTimeout(120);
+ok('… a second duty: both stay chosen, a number box for each, and the single “How many going” steps aside',
+  (await page.$$('[data-ordutyn]')).length === 2 && await page.$eval('[data-orfmin="' + KIT + '"]', b => b.getAttribute('aria-pressed')) === 'true' && await page.$eval('[data-orfmin="' + CAFE + '"]', b => b.getAttribute('aria-pressed')) === 'true' && await page.$eval('#orfPeopleBox', e => e.hidden) && /Kitchen.*Hospitality|Hospitality.*Kitchen/.test(await txt(page, '#orSel')), await txt(page, '#orSel'));
+await page.click('[data-orfmin="Youth Education|Sports"]'); await page.waitForTimeout(120);
+ok('… picking a ministry that is not a duty lets the duties go', !(await page.$('#orDuties')) && /Sports/.test(await txt(page, '#orSel')));
+await page.click('[data-orfmin="' + KIT + '"]'); await page.waitForTimeout(80);
+await page.click('[data-orfmin="' + CAFE + '"]'); await page.waitForTimeout(80);
+await page.click('[data-orfmin="' + MEDIA + '"]'); await page.waitForTimeout(80);
+const nDuties = (await page.$$('[data-ordutyn]')).length;
+await page.click('[data-orfmin="' + MEDIA + '"]'); await page.waitForTimeout(120);
+ok('… three duties, then a tap again takes one back out', nDuties === 3 && (await page.$$('[data-ordutyn]')).length === 2, String(nDuties));
+await page.fill('[data-ordutyn="' + KIT + '"]', '4'); await page.fill('[data-ordutyn="' + CAFE + '"]', '2');
+const before = (mem['outreach:siemreap'].scheds.ta_cand_1.items || []).length;
+await page.click('#orfSave');
+await page.waitForFunction(() => !document.getElementById('orForm'), null, { timeout: 8000 });
+const dIt = mem['outreach:siemreap'].scheds.ta_cand_1.items || [];
+const kIt = dIt.find(x => x.min === KIT && x.date === TUE), cIt = dIt.find(x => x.min === CAFE && x.date === TUE);
+ok('Save adds one visit a duty, at the same day and time, each with its own number', dIt.length === before + 2 && kIt && cIt && kIt.people === 4 && cIt.people === 2 && kIt.from === cIt.from && kIt.to === cIt.to && kIt.id !== cIt.id, JSON.stringify(dIt.slice(-2)));
+await page.click('[data-orvisit^="' + kIt.id + '"]'); await page.waitForSelector('#orForm');
+await page.click('[data-orfmin="' + CAFE + '"]'); await page.waitForTimeout(120);
+ok('… opened again, a duty visit is one visit: a tap swaps the duty, no multi-pick', !(await page.$('#orDuties')) && !(await page.$('#orDutyHint')) && /Hospitality/.test(await txt(page, '#orSel')) && !/Kitchen/.test(await txt(page, '#orSel')));
+await page.click('#orfCancel');
 await ctx.close();
 
 console.log('\n=== 🗓️ Plan all teams: overlaps, overbooking, who is free ===');

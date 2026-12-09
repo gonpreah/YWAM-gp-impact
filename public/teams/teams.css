@@ -6207,3 +6207,11 @@ button.hgPerson { cursor:pointer; }
 .srqImpRep { font-size:12px; color:var(--amberDeep); font-weight:600; }
 .srqImpBad summary { cursor:pointer; }
 .srqImpBad div { font-size:13px; color:var(--muted); padding:2px 0; }
+/* Work duties, several at once: a number for each */
+.orDutyHint { margin:0 0 6px; }
+.orDuties { margin:10px 0 4px; padding:10px; border:1px solid var(--line); border-radius:12px; background:var(--surface); }
+.orDuties .orTilesHead { margin-top:0; }
+.orDutyRow { display:flex; align-items:center; gap:10px; padding:6px 0; border-top:1px solid var(--line); }
+.orDutyRow:first-of-type { border-top:0; }
+.orDutyName { flex:1; min-width:0; font-weight:600; }
+.orDutyRow input { width:90px; flex:0 0 auto; }
