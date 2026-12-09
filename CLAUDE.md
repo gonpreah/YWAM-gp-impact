@@ -1464,6 +1464,31 @@ schedules move into the app (nothing is written to Google).
   - **Nothing cut off on a phone**: both week grids sit in `.orWkScroll` (sideways scroll, `min-width:740px` under 640px, the hours column
     sticky); a block's name wraps (three lines) instead of "…", as do the planner's chips and the all-day chips.
   - Khmer §227.
+- **Several teams at once, from the calendar** (Dec 2026, Andrew: "easy to navigate through multiple teams schedules … some things that they
+  share … the check boxes smaller and like a sliding bar … in the week view the texts are squished … hover … press and hold … don't make it
+  take the whole screen … when I save or cancel, it takes me back to that calendar view … edit and add and change multiple team schedules at
+  once in one place"):
+  - **A visit opened from the calendar is a sheet over it** (`orSheetGo_` / `orSheetNew_` / `orSheetHtml_` / `bindOrSheet_`, `#orSheet`,
+    `#orSheetScrim`, `#orSheetX`; `S.or.sheet` with `S.or.trip` and `S.or.form`; `orSchedHtml_` draws the calendar under it, not the team
+    page): a bottom sheet on a phone, a centred box from 760px. Save, Cancel, Remove, ✕, the dimmed calendar and Esc all close it back onto
+    the calendar as it was (`orFormClose_` — every close of the visit form goes through it). Month's day list and the week's blocks open it
+    (`[data-orcalgo]`); **＋ Add a visit this day** (`[data-orcaladd]`) and a tap on an empty time in the week open a new one, asking **For
+    which team?** among the teams here that day (`[data-orfteam]`). Someone who can't edit still gets the team page (`orPlGo_`).
+  - **The same visit for several teams** (the form's "Also add the same to" / "Also add a copy to", `#orfAlso`, `[data-orfalso]`, `f.also`):
+    the teams here that day; on save each gets its own copy, saved one after another (`orCopyTo_` → `orSaveTo_(tid, …)`; `orSave_` is
+    `orSaveTo_(S.or.trip, …)`), its group left off, its last day kept within that team's stay.
+  - **Each team its own colour** (`orTeamColor_`): the teams in date order take `OR_TEAM_COLORS` in turn (kept on `S.or.data._col`), so two
+    teams never share one; a team not on the list falls back to its id's hash.
+  - **The calendar's teams**: one row of small chips that slides (`.orCalTeams.slim`, `#orCalTeamBar`, its scroll kept in `S.or.calBarX`), each
+    with its tick, name, dates and a one-sign status (`orStatusIcon_`, still `.orSt[data-orst]`).
+  - **The calendar's week**: a day is as wide as the visits side by side in it need (`OR_CW_LANE` 130px a visit, `OR_CW_MIN`), the same tracks
+    for the head, all-day row and hours inside a box that wide (`min-width`, so they line up and still fill a wide screen); each block names
+    its team on top (`.orCwTeam`); the day's head has a dot per team there. **Details on hover or a long press** (`orBindTips_`, `#orTip`,
+    `data-ortip` from `orTipTxt_`: what, which team and group, people, when, where, note, draft): a mouse shows it while over the block, a
+    finger held 450ms shows it for a moment and that touch doesn't also open the visit.
+  - **A team's page**: every team as a coloured tab in one sliding row (`#orTeamBar`, `.orTeamTab[data-orteamchip]`) between ‹ and ›; switching
+    keeps the same week (`S.or.wk`), so two teams' days can be compared. The old select is gone.
+  - Khmer §228.
 - tests/test-outreach.mjs (server), tests/test-outreach-ui.mjs (`OR_SHOTS=<folder>` saves pictures). Khmer §175, §199, §200, §203. sw.js SHELL v42.
 
 ## Birthdays from a team's passports (api.js "Birthdays from the passports", Dec 2026, Andrew)

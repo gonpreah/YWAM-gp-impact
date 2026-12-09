@@ -9623,3 +9623,21 @@ Drafts by Claude, not yet reviewed. "Group" here is a smaller part of a visiting
 | A school or place | សាលា ឬទីកន្លែងមួយ |
 | {where}: the time needs an end after its start. | {where}៖ ម៉ោងបញ្ចប់ត្រូវតែក្រោយម៉ោងចាប់ផ្តើម។ |
 | Each team in its own colour. Tap a visit to open it. On a phone, slide the week sideways. | ក្រុមនីមួយៗមានពណ៌ផ្ទាល់ខ្លួន។ ចុចលើការទៅលេងដើម្បីបើកវា។ នៅលើទូរស័ព្ទ រុញសប្តាហ៍ទៅឆ្វេងស្តាំ។ |
+
+## 228. Outreach schedules: several teams at once from the calendar, the sliding team bar, details on hover or a long press (36-outreach.js, Dec 2026)
+
+Drafts by Claude, not yet reviewed. "Visit" is a team going to a ministry.
+
+| English | Khmer (draft) |
+|---|---|
+| Also add the same to | បន្ថែមដូចគ្នានេះទៅ |
+| Also add a copy to | បន្ថែមច្បាប់ចម្លងទៅ |
+| For things the teams share — each team gets its own copy, to change later on its own. | សម្រាប់អ្វីដែលក្រុមនានាធ្វើរួមគ្នា — ក្រុមនីមួយៗទទួលបានច្បាប់ចម្លងផ្ទាល់ខ្លួន ដែលអាចកែប្រែពេលក្រោយដោយឡែក។ |
+| Saved for {n} teams | បានរក្សាទុកសម្រាប់ {n} ក្រុម |
+| Tick to show a team; tap its name to open its schedule. Slide for more. | គូសធីកដើម្បីបង្ហាញក្រុម។ ចុចលើឈ្មោះដើម្បីបើកកាលវិភាគរបស់វា។ រុញដើម្បីមើលបន្ថែម។ |
+| Add a visit this day | បន្ថែមការទៅលេងនៅថ្ងៃនេះ |
+| Open a team’s schedule: | បើកកាលវិភាគរបស់ក្រុម៖ |
+| Draft — not published yet | សេចក្តីព្រាង — មិនទាន់បានផ្សព្វផ្សាយនៅឡើយ |
+| Each team in its own colour. Tap a visit to change it; tap an empty time to add one. Hover, or press and hold, to see its details. | ក្រុមនីមួយៗមានពណ៌ផ្ទាល់ខ្លួន។ ចុចលើការទៅលេងដើម្បីកែប្រែ ចុចលើម៉ោងទំនេរដើម្បីបន្ថែម។ ដាក់កណ្តុរលើ ឬចុចសង្កត់ ដើម្បីមើលព័ត៌មានលម្អិត។ |
+| {team}’s schedule | កាលវិភាគរបស់ {team} |
+| For which team? | សម្រាប់ក្រុមណា? |
