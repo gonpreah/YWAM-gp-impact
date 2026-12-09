@@ -81,7 +81,7 @@ function calTaskEvents_(from, to){
 }
 function calSortEv_(a, b){ return a.date<b.date ? -1 : a.date>b.date ? 1 : (a.allDay!==b.allDay ? (a.allDay ? -1 : 1) : (a.time<b.time ? -1 : a.time>b.time ? 1 : 0)); }
 function calAllEvents_(C, from, to){
-  var ev=((C && C.ok && C.connected) ? C.events : []).concat(calTaskEvents_(from, to)).sort(calSortEv_);
+  var ev=((C && C.ok && C.connected) ? C.events : []).concat(calTaskEvents_(from, to), typeof orCalEvents_==='function' ? orCalEvents_(from, to) : [], typeof loCalEvents_==='function' ? loCalEvents_(from, to) : []).sort(calSortEv_);   // + the team visits (36-outreach.js)
   ev.forEach(function(e, i){ e.key=e.cal+'|'+e.date+'|'+(e.task ? e.task.id : i); });   // one key for the bar and the row
   return ev;
 }

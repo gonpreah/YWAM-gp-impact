@@ -26,9 +26,13 @@ import TEAM_SEED from './team-seed.js';
 import PORTAL_FORMS_DEFAULT from './portal-forms-default.js';
 import LEGAL_DOCS_DEFAULT, { STAFF_CONTRACT } from './legal-docs-default.js';
 import { buildSignedPdf, isJpeg as isJpeg_ } from './legal-pdf.js';
-import { audioStore, readIndex, publicIndex } from './library-audio-lib.js';
+import { audioStore, readIndex, publicIndex, audioConfigured } from './library-audio-lib.js';
 
 const SENSITIVE = ['Base Finances ($)', 'Base Cash Reserve ($)'];
+/* Never in the public getData either (access audit, Nov 2026): each department's staff-debt total answered anyone on the
+   internet, and in a small department it points at people. Unlike SENSITIVE it is still written and read everywhere
+   else (the finance tool, the department pulse, Campus Leadership's own page, the board's totals). */
+const PUBLIC_HIDE = ['Staff Debt ($)'];
 
 /* ---- lightweight input validation (reject junk, not a full taxonomy check —
    the campus/dept/ministry/metric option lists live in the frontend and
@@ -131,7 +135,7 @@ function yearForWeek_(week) {
 
 function legacyYear_() {
   const n = finiteNum_(process.env.GP_LEGACY_YEAR, YEAR_MIN, YEAR_MAX);
-  return n == null ? currentYear_() : n;
+  return n == null ? thisWeekYear_() : n;   // the week year, as reads default to: on 28–31 Dec it is next year (Dec 2026)
 }
 
 /* The year a request is asking about. Absent or junk means "this year" — the week
@@ -250,8 +254,38 @@ async function writeJSON(key, value) {
 function isLeader_(code) {
   const real = process.env.GP_LEADER_CODE;
   if (!real) return false;
-  return String(code || '') === real;
+  return safeEq_(String(code || ''), real);
 }
+/* The leadership and admin codes have a limit on wrong guesses, like PINs (access audit, Nov 2026): a code given is a try,
+   reserved before it is checked on its caller's own counter (codeTry:<their address>), so one person guessing can't lock
+   anyone else out; CODE_MAX tries failed or in flight within the window → refused unchecked. No code given is no try. */
+const CODE_MAX = 10, CODE_WINDOW_MS = 15 * 60 * 1000, CODE_PENDING_MS = 30 * 1000;
+function clientIp_() { const c = clientScope.getStore(); return (c && c.ip) || 'unknown'; }
+async function codeOk_(code, test) {
+  const c = String(code == null ? '' : code);
+  if (!c) return false;
+  const cs = clientScope.getStore(), memo = cs ? (cs.codes = cs.codes || {}) : {};   // one try per code per request
+  const mk = (test === isAdminCode_ ? 'a:' : 'l:') + c;
+  if (Object.prototype.hasOwnProperty.call(memo, mk)) return memo[mk];
+  const key = 'codeTry:' + encodeURIComponent(clientIp_()).slice(0, 80), id = Date.now().toString(36) + crypto.randomBytes(5).toString('hex');
+  const r = await mutateKey_(key, {}, function (rec) {
+    const now = Date.now();
+    const tries = (Array.isArray(rec.tries) ? rec.tries : []).filter(function (x) { return x && (x.fail ? now - x.at < CODE_WINDOW_MS : now - x.at < CODE_PENDING_MS); });
+    if (tries.filter(function (x) { return x.fail; }).length >= CODE_MAX || tries.length >= CODE_MAX * 2) return { abort: true, locked: true };
+    tries.push({ id: id, at: now }); rec.tries = tries;
+    return { ok: true };
+  });
+  if (r && r.locked) { memo[mk] = false; return false; }
+  const good = test(c);
+  await mutateKey_(key, {}, function (rec) {
+    if (!Array.isArray(rec.tries)) return { abort: true };
+    rec.tries = good ? rec.tries.filter(function (x) { return x && x.id !== id; }) : rec.tries.map(function (x) { return x && x.id === id ? Object.assign({}, x, { fail: true }) : x; });
+    return { ok: true };
+  });
+  memo[mk] = good;
+  return good;
+}
+async function leaderCode_(code) { return codeOk_(code, isLeader_); }
 
 /* ---- password hashing (Node crypto instead of Utilities.computeDigest) ---- */
 function hashPin_(pin, salt) {
@@ -278,11 +312,59 @@ function credOk_(s, pin) {
   if (s.secretHash) {
     if (safeEq_(hashSecret_(pin, s.secretSalt), s.secretHash)) return true;
   } else if (s.pinHash && safeEq_(hashPin_(pin, s.pinSalt), s.pinHash)) return true;
+  if (CLAUDE_KEY_RE.test(String(pin || ''))) return claudeKeyOk_(s, pin);   // Connect Claude: this person's own key, never a way into its own settings
   // a device token (Google sign-in): long and random, so a plain salted hash is enough
   if (Array.isArray(s.tokens) && /^[a-f0-9]{40,}$/.test(String(pin || ''))) {
     return s.tokens.some(function (t) { return t && safeEq_(hashPin_(pin, t.salt), t.hash); });
   }
   return false;
+}
+/* ---------- Connect Claude (Dec 2026, Uriah: "I want to do most things on the app through … this type of an interface") ----------
+   A staff member makes a personal key in Profile & settings (claudeKeyMake): 'gpc_' + 48 hex, shown once, kept only as a salted
+   hash (staff.claudeKey = {hash, salt, at}). Claude (an assistant the person uses) sends it as `Authorization: Bearer gpc_…`; the
+   API puts the person's username and the key in the call's first two places, and credOk_ takes the key — so every handler runs
+   through its own rights checks exactly as if the person had tapped the button. Never through it: making or turning off the
+   key, the PIN, password and Google sign-in, sign-in links and the admin's account tools (CLAUDE_KEY_NEVER). Turning it off
+   (claudeKeyOff) ends it at once. */
+const CLAUDE_KEY_RE = /^gpc_[a-f0-9]{48}$/;
+const CLAUDE_KEY_NEVER = /^(claudeKey|changePin|staffLinkGoogle|staffUseSignInLink|grantAdmin|adminResetPin|adminSignInLink|adminJoinCode|adminDeleteStaff|adminSetActive|adminUpdateStaff|adminAddStaff|adminMakeInvite|adminMakeBoardInvite|portalSetPassword|portalUpdateAccount|hrArchive)/;
+function claudeKeyOk_(s, key) {
+  const k = s && s.claudeKey;
+  if (!k || !k.hash || !CLAUDE_KEY_RE.test(String(key || ''))) return false;
+  const scope = requestScope.getStore(), fn = scope ? String(scope.get('__fn') || '') : '';
+  if (!fn || CLAUDE_KEY_NEVER.test(fn)) return false;
+  return safeEq_(hashPin_(key, k.salt), k.hash);
+}
+async function claudeKeyMake(username, pin) {
+  const s = await verifyStaff_(username, pin);
+  if (!s) return { ok: false };
+  const key = 'gpc_' + crypto.randomBytes(24).toString('hex'), salt = pinSalt_(), at = new Date().toISOString();
+  const res = await mutateStaff_(function (list) {
+    const r = list.find(function (x) { return x && x.id === s.id; });
+    if (!r) return { abort: true, ok: false };
+    r.claudeKey = { hash: hashPin_(key, salt), salt: salt, at: at };
+    return { ok: true };
+  });
+  if (!res || res.ok === false) return res || { ok: false, err: 'busy' };
+  return { ok: true, key: key, claude: { on: true, at: at } };
+}
+async function claudeKeyOff(username, pin) {
+  const s = await verifyStaff_(username, pin);
+  if (!s) return { ok: false };
+  const res = await mutateStaff_(function (list) {
+    const r = list.find(function (x) { return x && x.id === s.id; });
+    if (!r) return { abort: true, ok: false };
+    delete r.claudeKey;
+    return { ok: true };
+  });
+  if (!res || res.ok === false) return res || { ok: false, err: 'busy' };
+  return { ok: true, claude: { on: false } };
+}
+/* the key in a header: whose it is (a staff member with that key), or null */
+async function claudeKeyOwner_(key) {
+  if (!CLAUDE_KEY_RE.test(String(key || ''))) return null;
+  const list = await getStaff_();
+  return list.find(function (r) { return r && r.claudeKey && r.claudeKey.hash && safeEq_(hashPin_(key, r.claudeKey.salt), r.claudeKey.hash); }) || null;
 }
 function newDeviceToken_() { return crypto.randomBytes(24).toString('hex'); }
 function addDeviceToken_(rec) {
@@ -306,18 +388,53 @@ async function isLoginLocked_(username) {
   const rec = throttle[normUser_(username)];
   return !!(rec && rec.lockedUntil && Date.now() < rec.lockedUntil);
 }
-async function recordFailedLogin_(username) {
-  const key = normUser_(username);
-  const throttle = await readJSON('loginThrottle', {});
-  let rec = throttle[key] || { attempts: 0, firstAt: Date.now() };
-  if (Date.now() - (rec.firstAt || 0) > LOGIN_ATTEMPT_WINDOW_MS) rec = { attempts: 0, firstAt: Date.now() };
-  rec.attempts = (rec.attempts || 0) + 1;
-  if (rec.attempts >= LOGIN_MAX_ATTEMPTS) rec.lockedUntil = Date.now() + LOGIN_LOCK_MS;
-  throttle[key] = rec;
-  await writeJSON('loginThrottle', throttle);
+/* A guessable credential (a PIN or a password, never a 48-hex device token) reserves a try BEFORE it is checked (access
+   audit, Nov 2026: the old read-then-record let a burst of parallel guesses all pass an unlocked read). Each real
+   account has its own counter blob, loginTry:<username>, written with mutateKey_ and a fresh id per try, so two tries
+   never look alike and nobody else's sign-in contends with it. More than LOGIN_GATE_MAX tries in flight or failed within
+   the window → refused unchecked; LOGIN_MAX_ATTEMPTS failures → locked for LOGIN_LOCK_MS. A right answer clears it.
+   Made-up usernames write nothing (there is nothing to guess). If the counter can't be written (busy), the check goes
+   ahead the old way rather than refuse a real person. A device token is never held up: it can't be guessed, and
+   locking it let anyone sign a Google user out with five bad PINs on their public username. A lock answers 'locked',
+   never 'auth', so the page doesn't sign the person out (loginLockedNow_). */
+const LOGIN_GATE_MAX = 20, LOGIN_PENDING_MS = 30 * 1000;   // tries in flight at once (a page's own parallel calls stay well under it)
+const clientScope = new AsyncLocalStorage();   // what this request learnt about its caller: { locked }
+function loginGuessable_(pin) { const p = String(pin == null ? '' : pin); return !/^[0-9a-f]{48}$/.test(p) && !/^gpc_[a-f0-9]{48}$/.test(p); }   // a device token or a Claude key is never held up
+function loginLockedNow_() { const c = clientScope.getStore(); return !!(c && c.locked); }
+function loginMarkLocked_() { const c = clientScope.getStore(); if (c) c.locked = true; }
+function loginTryKey_(username) { return 'loginTry:' + encodeURIComponent(normUser_(username)).slice(0, 80); }
+async function loginReserve_(username, pin) {
+  if (!loginGuessable_(pin)) return { ok: true };
+  const id = Date.now().toString(36) + crypto.randomBytes(5).toString('hex');
+  const r = await mutateKey_(loginTryKey_(username), {}, function (rec) {
+    const now = Date.now();
+    if (rec.lockedUntil && now < rec.lockedUntil) return { abort: true, locked: true };
+    const tries = (Array.isArray(rec.tries) ? rec.tries : []).filter(function (x) { return x && (x.fail ? now - x.at < LOGIN_ATTEMPT_WINDOW_MS : now - x.at < LOGIN_PENDING_MS); });
+    if (tries.length >= LOGIN_GATE_MAX) return { abort: true, locked: true };
+    tries.push({ id: id, at: now });
+    delete rec.lockedUntil; rec.tries = tries;
+    return { ok: true, id: id };
+  });
+  if (r && r.locked) { loginMarkLocked_(); return { ok: false, locked: true }; }
+  return r && r.ok ? r : { ok: true };   // busy: go ahead unreserved rather than refuse a real person
 }
-async function clearLoginThrottle_(username) {
+async function loginSettle_(username, res, good) {
+  if (!res || !res.id) return;
+  await mutateKey_(loginTryKey_(username), {}, function (rec) {
+    if (!Array.isArray(rec.tries) && !rec.lockedUntil) return { abort: true };
+    if (good) { rec.tries = []; delete rec.lockedUntil; return { ok: true }; }
+    const now = Date.now();
+    rec.tries = (rec.tries || []).map(function (x) { return x && x.id === res.id ? Object.assign({}, x, { fail: true }) : x; });
+    if (rec.tries.filter(function (x) { return x && x.fail && now - x.at < LOGIN_ATTEMPT_WINDOW_MS; }).length >= LOGIN_MAX_ATTEMPTS) { rec.lockedUntil = now + LOGIN_LOCK_MS; rec.tries = []; }
+    return { ok: true };
+  });
+}
+async function clearLoginThrottle_(username, mapOnly) {
   const key = normUser_(username);
+  /* the account's own counter too (loginReserve_) — a PIN reset or a sign-in link lifts that lock as well
+     (an ordinary sign-in has just settled its own try: mapOnly, no extra read) */
+  const own = mapOnly ? null : await readJSON(loginTryKey_(username), {});
+  if (own && (own.lockedUntil || (Array.isArray(own.tries) && own.tries.some(function (x) { return x && x.fail; })))) await writeJSON(loginTryKey_(username), {});
   const throttle = await readJSON('loginThrottle', {});
   // Nothing to clear is the normal case, and a no-op write is not free: every
   // authenticated call used to read AND write this blob, so a page open wrote it
@@ -348,27 +465,48 @@ async function clearLoginThrottle_(username) {
 const LEADERSHIP_DEPT = 'Campus Leadership';
 const OLD_LEADERSHIP_DEPTS = ['Base Director', 'Base Leadership'];
 const MINISTRY_MOVES = { 'Community Service|Intercession': 'Youth Education' };
-function normDept_(d, ministry) {
+/* A move on one campus only (Dec 2026, Uriah: Siem Reap's outreach push — Community Night and Evangelism leave Leadership
+   Development for Community Service, so the outreach teams carry the local evangelism). Applied wherever the campus is known:
+   every row that carries one, a staff record's own keys, and the keyed stores read through normKeyAt_ / movedKeysAt_. */
+const MINISTRY_MOVES_AT = { siemreap: { 'Leadership Development|Community Night': 'Community Service', 'Leadership Development|Evangelism': 'Community Service' } };
+function normDept_(d, ministry, campus) {
   const dept = OLD_LEADERSHIP_DEPTS.indexOf(d) > -1 ? LEADERSHIP_DEPT : d;
-  if (ministry !== undefined && ministry !== null) { const to = MINISTRY_MOVES[dept + '|' + ministry]; if (to) return to; }
+  if (ministry !== undefined && ministry !== null) {
+    const to = MINISTRY_MOVES[dept + '|' + ministry]; if (to) return to;
+    const at = campus && MINISTRY_MOVES_AT[campus], to2 = at && at[dept + '|' + ministry]; if (to2) return to2;
+  }
   return dept;
 }
+/* the old 'Dept|Ministry' keys a ministry on this campus was stored under before it moved (to read a keyed store under both) */
+function movedKeysAt_(campus, dept, ministry) {
+  const out = [], at = MINISTRY_MOVES_AT[campus] || {};
+  Object.keys(at).forEach(function (k) { const p = k.split('|'); if (at[k] === dept && p[1] === ministry) out.push(k); });
+  return out;
+}
+function normKeyAt_(key, campus) { return normKey_(key, 2, campus); }
 function normMinistry_(dept, m) {
   return (normDept_(dept) === LEADERSHIP_DEPT && m === 'Campus Leadership') ? 'Campus Director' : m;
 }
-function normKey_(key, parts) {
+function normKey_(key, parts, campus) {
   const p = String(key || '').split('|');
   if (p.length !== parts) return key;
-  p[1] = normMinistry_(p[0], p[1]); p[0] = normDept_(p[0], p[1]);
+  p[1] = normMinistry_(p[0], p[1]); p[0] = normDept_(p[0], p[1], campus);
   return p.join('|');
 }
 function normRow_(r) {
   if (!r || typeof r !== 'object') return r;
-  if (r.dept !== undefined) { r.ministry = normMinistry_(r.dept, r.ministry); r.dept = normDept_(r.dept, r.ministry); }
+  const c = typeof r.campus === 'string' ? r.campus : '';
+  if (r.dept !== undefined) { r.ministry = normMinistry_(r.dept, r.ministry); r.dept = normDept_(r.dept, r.ministry, c); }
   // an OKR row is one key result: its metricKey is dept|ministry|metric
-  if (typeof r.metricKey === 'string' && r.metricKey) r.metricKey = normKey_(r.metricKey, 3);
-  if (Array.isArray(r.leads)) r.leads = r.leads.map(function (k) { return normKey_(k, 2); });
-  if (Array.isArray(r.ministries)) r.ministries = r.ministries.map(function (k) { return normKey_(k, 2); });
+  if (typeof r.metricKey === 'string' && r.metricKey) r.metricKey = normKey_(r.metricKey, 3, c);
+  if (Array.isArray(r.leads)) r.leads = r.leads.map(function (k) { return normKey_(k, 2, c); });
+  if (Array.isArray(r.ministries)) r.ministries = r.ministries.map(function (k) { return normKey_(k, 2, c); });
+  if (c && r.adminSet && typeof r.adminSet === 'object') {   // an admin's placements on a staff record (keys of their campus)
+    if (Array.isArray(r.adminSet.also)) r.adminSet.also = r.adminSet.also.map(function (k) { return normKey_(k, 2, c); });
+    if (Array.isArray(r.adminSet.leads)) r.adminSet.leads = r.adminSet.leads.map(function (k) { return normKey_(k, 2, c); });
+    if (r.adminSet.main && r.adminSet.main.dept) r.adminSet.main.dept = normDept_(r.adminSet.main.dept, r.adminSet.main.ministry, c);
+  }
+  if (c && r.gpWas && typeof r.gpWas === 'object' && r.gpWas.dept) r.gpWas.dept = normDept_(r.gpWas.dept, r.gpWas.ministry, c);
   return r;
 }
 function normRows_(rows) { return Array.isArray(rows) ? rows.map(normRow_) : rows; }
@@ -410,15 +548,21 @@ function findStaff_(rows, username) {
   return rows.find(function (s) { return s.username === u; }) || null;
 }
 
+const WORSHIP_ONLY_FNS = new Set(['staffLogin', 'getMyBoot', 'markSeen', 'changePin', 'staffLinkGoogle', 'whubLoad', 'whubSet', 'whubDel']);
 async function verifyStaff_(username, pin, allowApplicant) {
-  if (await isLoginLocked_(username)) return null;
+  const guess = loginGuessable_(pin);
+  if (guess && await isLoginLocked_(username)) { loginMarkLocked_(); return null; }   // the older, shared lock
   const rows = await getStaff_();
   const s = findStaff_(rows, username);
-  if (!s || !credOk_(s, pin)) {
-    await recordFailedLogin_(username);
+  if (!s) return null;   // no such account: nothing to guess, nothing written
+  const res = await loginReserve_(s.username, pin);
+  if (!res.ok) return null;
+  if (!credOk_(s, pin)) {
+    if (res.id) await loginSettle_(s.username, res, false); else if (guess) await recordFailedLogin_(username);
     return null;
   }
-  await clearLoginThrottle_(username);
+  if (res.id) await loginSettle_(s.username, res, true);
+  await clearLoginThrottle_(username, true);
   // `active` used to only hide someone from the roster — nothing actually
   // stopped an inactive account from authenticating, so "deactivating"
   // somebody was cosmetic. Gating the one shared verify function closes that
@@ -427,6 +571,9 @@ async function verifyStaff_(username, pin, allowApplicant) {
   // has no session until an admin flips it, the same switch as deactivating
   // someone later.
   if (s.active === false) return null;
+  /* A Worship-only account (Nov 2026): Worship Hub and signing in, nothing else — every other handler is closed to
+     them here, at once, whatever it asks for (WORSHIP_ONLY_FNS; the dispatcher keeps which handler this is). */
+  if (s.worshipOnly) { const sc = requestScope.getStore(); return sc && WORSHIP_ONLY_FNS.has(sc.get('__fn')) ? s : null; }
   // An applicant (the portal) holds a real PIN but is not staff: every staff
   // handler is closed to them unless it asks for them by name — see the
   // YWAM GP Portal block. Failing here closes them all at once.
@@ -441,7 +588,7 @@ async function verifyStaff_(username, pin, allowApplicant) {
    answers with the waiting page's few things), updateProfile (the setup questions) and getTasksBoot. Never a failed-login
    count: verifyStaff_ has just checked the same credentials. */
 async function verifyAwaiting_(username, pin) {
-  if (await isLoginLocked_(username)) return null;
+  if (loginGuessable_(pin) && await isLoginLocked_(username)) return null;
   const s = findStaff_(await getStaff_(), username);
   if (!s || !credOk_(s, pin)) return null;
   if (s.active !== false || !s.awaiting || s.archived || isApplicant_(s)) return null;
@@ -718,6 +865,69 @@ async function saveMyApest(username, pin, payload) {
   });
 }
 
+/* ---------------- Tests: Energy at work — YWAM GP's own (Dec 2026, Uriah) ----------------
+   "Create a free Working Genius equivalent." Six kinds of work every ministry needs — dream, plan, weigh, rally,
+   help, finish — and which give a person energy and which drain them. The statements, names and descriptions are
+   YWAM GP's own (public/teams/17-tests.js, WE_QS); nothing of the Working Genius® assessment is copied. WE_ITEMS
+   is each statement's kind, in the page's order — the test checks the two agree. Scored here, like the gifts:
+   top = all six, most energy first; the first two give energy, the last two drain. */
+const WE_IDS = ['dream', 'plan', 'weigh', 'rally', 'help', 'finish'];
+const WE_ITEMS = ['dream', 'plan', 'weigh', 'rally', 'help', 'finish', 'rally', 'finish', 'dream', 'help', 'plan', 'weigh',
+  'help', 'weigh', 'finish', 'plan', 'rally', 'dream', 'plan', 'dream', 'rally', 'finish', 'weigh', 'help',
+  'weigh', 'help', 'plan', 'dream', 'finish', 'rally'];
+function weScore_(answers) {
+  if (!answers || typeof answers !== 'object') return null;
+  const clean = {}, sum = {}, per = {};
+  WE_IDS.forEach(function (k) { sum[k] = 0; per[k] = 0; });
+  for (let i = 0; i < WE_ITEMS.length; i++) {
+    const v = Number(answers['q' + i]);
+    if (!(v >= 1 && v <= 5) || Math.round(v) !== v) return null;
+    clean['q' + i] = v; sum[WE_ITEMS[i]] += v; per[WE_ITEMS[i]]++;
+  }
+  const scores = {};
+  WE_IDS.forEach(function (k) { scores[k] = Math.round((sum[k] - per[k]) / (per[k] * 4) * 100); });
+  const top = WE_IDS.slice().sort(function (x, y) { return (scores[y] - scores[x]) || (WE_IDS.indexOf(x) - WE_IDS.indexOf(y)); });
+  return { answers: clean, scores: scores, top: top };
+}
+/* A teammate sees what gives energy and what drains, while it is shared; never the answers or scores. */
+function sharedWEnergy_(s) {
+  const g = s && s.wenergy;
+  if (!g || !Array.isArray(g.top) || g.top.length !== WE_IDS.length || g.share === false) return null;
+  return { top: g.top.slice(0, 2), low: g.top.slice(4) };
+}
+function ownWEnergy_(s) {
+  const g = s && s.wenergy;
+  if (!g || !Array.isArray(g.top) || !g.top.length) return null;
+  return { top: g.top.slice(), scores: Object.assign({}, g.scores || {}), answers: Object.assign({}, g.answers || {}),
+    takenAt: g.takenAt || '', share: g.share !== false };
+}
+async function saveMyWEnergy(username, pin, payload) {
+  const s = await verifyStaff_(username, pin);
+  if (!s) return { ok: false };
+  const p = payload || {};
+  let result = null;
+  if (p.answers !== undefined) {
+    result = weScore_(p.answers);
+    if (!result) return { ok: false, err: 'incomplete' };
+  }
+  return mutateStaff_(function (rows) {
+    const idx = rows.findIndex(function (r) { return r.id === s.id; });
+    if (idx === -1) return { abort: true, ok: false, err: 'not_found' };
+    const rec = rows[idx];
+    if (p.clear) delete rec.wenergy;
+    else {
+      if (!result && !rec.wenergy) return { abort: true, ok: false, err: 'no_result' };
+      const cur = Object.assign({}, rec.wenergy || {});
+      if (result) { cur.answers = result.answers; cur.scores = result.scores; cur.top = result.top; cur.takenAt = new Date().toISOString(); }
+      if (p.share !== undefined) cur.share = !!p.share;
+      rec.wenergy = cur;
+    }
+    rec.updated = new Date().toISOString();
+    rows[idx] = rec;
+    return { ok: true, staff: rosterStaff_(rec), wenergy: ownWEnergy_(rec) };
+  });
+}
+
 /* ---------------- Tests: the couple check-up — YWAM GP's own (Nov 2026, Uriah) ----------------
    For pre-marriage counselling and married couples. PREPARE/ENRICH is a licensed assessment taken
    through a certified facilitator, so this is our own: MC_N statements (public/teams/17-tests.js,
@@ -809,11 +1019,19 @@ async function mcSetCounselor(username, pin, id, counselorId) {
     const r = rows.find(function (x) { return x.id === id; });
     if (!r || !(r.a === c.me || r.b === c.me)) return { abort: true, ok: false, err: 'not_found' };
     if (cid && (cid === r.a || cid === r.b || !c.people[cid] || !c.people[cid].active)) return { abort: true, ok: false, err: 'bad_counselor' };
-    r.counselor = cid;
+    /* once either partner has answered, a NEW counsellor (who would see both partners' answers) needs both of them: the
+       first one's choice waits as counselorAsk until the other picks the same person (access audit, Nov 2026). Taking the
+       counsellor off needs only one of them. */
+    if (cid && cid !== r.counselor && r.answers && Object.keys(r.answers).length) {
+      if (r.counselorAsk && r.counselorAsk.id === cid && r.counselorAsk.by !== c.me) { r.counselor = cid; delete r.counselorAsk; return { ok: true }; }
+      r.counselorAsk = { id: cid, by: c.me, at: new Date().toISOString() };
+      return { ok: true, asked: true };
+    }
+    r.counselor = cid; delete r.counselorAsk;
     return { ok: true };
   });
   if (!res.ok) return res;
-  return mcList(username, pin);
+  return Object.assign(await mcList(username, pin), res.asked ? { asked: true } : {});
 }
 async function mcDelete(username, pin, id) {
   const c = await mcCtx_(username, pin); if (!c) return { ok: false };
@@ -835,7 +1053,7 @@ function sharedAvatar_(s) {
 }
 /* publicStaff_ plus the shared avatar — for signed-in readers only. */
 function rosterStaff_(s) {
-  const out = publicStaff_(s);
+  const out = staffCard_(s);
   const av = sharedAvatar_(s);
   if (av) out.avatar = av;
   /* the directory and the team map only need the Top 5 ids, in order */
@@ -843,6 +1061,8 @@ function rosterStaff_(s) {
   if (gs) out.gstrengths = gs;
   const ap = sharedApest_(s);
   if (ap) out.apest = ap;
+  const we = sharedWEnergy_(s);
+  if (we) out.wenergy = we;
   return out;
 }
 /* The owner's own copy: everything, including season. */
@@ -872,15 +1092,46 @@ function photoOf_(s) { return (s && (s.photoThumb || s.photo)) || ''; }
 /* The owner's own record: the full photo, and whether a small copy exists yet. */
 function selfStaff_(s, extra) {
   /* setupTodo: a new account still to go through "Set up my profile" (Nov 2026) — their own card only */
-  return Object.assign(publicStaff_(s), { photo: s.photo || '', hasThumb: !!s.photoThumb }, s.setupTodo ? { setupTodo: true } : {}, extra || {});
+  /* onboardTodo: set up, let in, not yet through "Getting set up" and the tour (Dec 2026); birthday: their own card only */
+  /* fromApp: added to the GP app from their portal application (portalGpAdd) — the steps say what came from it */
+  return Object.assign(staffCard_(s), { photo: s.photo || '', hasThumb: !!s.photoThumb }, setupDue_(s) ? { setupTodo: true } : {},
+    onboardDue_(s) ? { onboardTodo: true } : {}, s.birthday ? { birthday: s.birthday } : {}, s.fromCand ? { fromApp: true } : {},
+    { claude: s.claudeKey && s.claudeKey.hash ? { on: true, at: s.claudeKey.at || '' } : { on: false } }, extra || {});
 }
+/* Someone added to the GP app from their application goes through the steps after sign-up too (Dec 2026, Andrew: "when she
+   logs in, will you then ask her the login questions … or are you drawing already information from the application?"):
+   portalGpAdd now sets setupTodo and onboardTodo, with what the application already says (country, phone, birthday) filled
+   in. People added before that (from GP_ADD_SETUP_FROM) get the same once, worked out here, until they finish
+   (setupDone / onboardDone stamps). */
+const GP_ADD_SETUP_FROM = '2026-12-01';
+function gpAddFresh_(s) {
+  if (!s || !s.fromCand) return false;
+  const h = Array.isArray(s.applicantHistory) ? s.applicantHistory : [];
+  const at = String((h[h.length - 1] && h[h.length - 1].at) || '');
+  return at >= GP_ADD_SETUP_FROM;
+}
+function setupDue_(s) { return !!(s && (s.setupTodo || (gpAddFresh_(s) && !s.setupDone))); }
+function onboardDue_(s) { return !!(s && (s.onboardTodo || (gpAddFresh_(s) && !s.onboardDone))); }
+/* What anyone on the internet gets (teamRoster with no sign-in, getData): no username and no mentor pairing — a public
+   username was half of a PIN guess (access audit, Nov 2026). Signed in, staffCard_ puts them back (rosterStaff_,
+   selfStaff_, a mentee's card). */
 function publicStaff_(s) {
-  return {
+  const out = staffCard_(s);
+  delete out.username; delete out.mentorId;
+  return out;
+}
+function staffCard_(s) {
+  const out = {
     id: s.id, name: s.name, username: s.username, campus: s.campus, dept: s.dept,
     ministry: s.ministry || '', role: s.role, photo: photoOf_(s), mentorId: s.mentorId || '',
     staffType: cleanStaffType_(s.staffType), country: s.country || '',
     leads: leadsOf_(s), ministries: ministriesOf_(s)
   };
+  if (s.gpHome) out.gpHome = true;   // their job is YWAM GP: a directory fact like a department (only ever present when true)
+  const ov = adminSetOf_(s);   // an admin's additions: the structure board starts from the rest (adminSetOf_)
+  if (ov.also.length) out.adminAlso = ov.also.slice();
+  if (ov.leads.length) out.adminLeads = ov.leads.slice();
+  return out;
 }
 
 /* ==================== ministry leaders ====================
@@ -892,8 +1143,43 @@ function publicStaff_(s) {
    staff record as "Dept|Ministry" keys, so one person can lead more than
    one ministry — a real situation on a staff this size. */
 function leadsOf_(s) { return Array.isArray(s && s.leads) ? s.leads : []; }
+/* An admin's own placements, kept apart from the quarter's structure (Nov 2026, Andrew: "as admin, you can override to
+   custom add people in ministries and it won't affect the structure"). On the staff record as adminSet = {main?, also,
+   leads}: `also` / `leads` are the entries of `ministries` / `leads` an admin added — applyStructure always keeps them,
+   and the structure board never counts them as the profile's; `main` = {dept, ministry, cdKind, y, q} is a main
+   ministry an admin set in quarter y-q — a quarter made live for that quarter leaves it alone, a later one replaces it.
+   `ministries` / `leads` stay the lists every gate reads (canLogFor_, memberOf_, isLeaderOf_). */
+function adminSetOf_(s) {
+  const a = s && s.adminSet && typeof s.adminSet === 'object' ? s.adminSet : {};
+  return { main: a.main && typeof a.main === 'object' ? a.main : null, also: Array.isArray(a.also) ? a.also : [], leads: Array.isArray(a.leads) ? a.leads : [] };
+}
+function adminSetPut_(rec, a) {
+  const out = {};
+  if (a.main) out.main = a.main;
+  if (a.also.length) out.also = a.also;
+  if (a.leads.length) out.leads = a.leads;
+  if (Object.keys(out).length) rec.adminSet = out; else delete rec.adminSet;
+}
+/* what the structure takes as the profile's own (the board's starting point): everything but an admin's additions */
+function structOwnMins_(s) { const a = adminSetOf_(s).also; return ministriesOf_(s).filter(function (k) { return a.indexOf(k) === -1; }); }
+function structOwnLeads_(s) { const a = adminSetOf_(s).leads; return leadsOf_(s).filter(function (k) { return a.indexOf(k) === -1; }); }
 function isLeaderOf_(s, dept, ministry) { return leadsOf_(s).indexOf(dept + '|' + ministry) > -1; }
 function isLeadership_(s) { return deptOf_(s) === 'Campus Leadership'; }
+/* The Finances ministry's leader opens every ministry on their campus — never Campus Leadership's rows, and no admin
+   rights (Nov 2026, Andrew: Ben, setting up each ministry's finances — "just as ministry leader of finances they have
+   access to the ministries … Not access to the leadership section, or admin access"). Read by canLogFor_; the boot's
+   own card carries it as allMins, which the page's picker and canLogForClient_ follow. */
+function allMins_(s) { return isLeaderOf_(s, 'Skills Training', 'Finances'); }
+/* Leading these ministries carries access beyond the ministry — every ministry (Finances, allMins_), the portal's team
+   applications (Outreach Teams, leadsTeams_), a school's applicants (Leadership Development schools, schoolScope_), SR
+   Hospitality (canHosp_). So only an admin makes or unmakes their leaders (access audit, Nov 2026): Campus Leadership's
+   "Who leads what" refuses them (setMinistryLeader → 'admin_only'), and a quarter's structure made live by someone who is
+   not an admin leaves them as they are (structApplyRows_). Everything else about who leads what is unchanged. */
+function rightsLeadKey_(k) {
+  const p = String(k || '').split('|');
+  return k === 'Skills Training|Finances' || k === 'Community Service|Outreach Teams' || k === 'Skills Training|Hospitality' ||
+    (p[0] === 'Leadership Development' && ['GPDTS', 'DTS', 'DBS', 'BCS', 'SMS'].indexOf(p[1]) > -1);
+}
 const MAX_LEADS = 20;
 function cleanLeads_(list) {
   const out = [];
@@ -955,6 +1241,8 @@ function needsApproval_(dept) { return normDept_(String(dept || '')) === LEADERS
    exp, off, by, byName, at }]. A link is a key: say so to whoever shares it, keep groups' links short. */
 const INVITE_MAX_USES = 50, INVITE_MAX_DAYS = 30;
 async function getInvites_() { return readJSON('invites', []); }
+/* a use given back (the account couldn't be made): its slot is free again for the next person */
+async function inviteSlotFree_(key) { if (!key) return; try { const b = store(); if (typeof b.delete === 'function') await b.delete(key); } catch (e) {} }
 function inviteFind_(rows, token) {
   token = String(token || '');
   if (!/^[a-f0-9]{48}$/.test(token)) return null;
@@ -968,7 +1256,7 @@ function inviteState_(r) {
   return 'ok';
 }
 function inviteOut_(r) {
-  return { id: r.id, campus: r.campus, dept: r.dept || '', ministry: r.ministry || '', note: r.note || '', uses: r.uses || 1,
+  return { id: r.id, campus: r.campus, dept: r.dept || '', ministry: r.ministry || '', note: r.note || '', uses: r.uses || 1, worshipOnly: !!r.worshipOnly,
     used: (r.used || []).map(function (u) { return { staffId: u.staffId, name: u.name, at: u.at }; }), exp: r.exp, off: !!r.off,
     byName: r.byName || '', at: r.at, state: inviteState_(r) };
 }
@@ -978,7 +1266,7 @@ async function adminMakeInvite(username, pin, p) {
   p = p && typeof p === 'object' ? p : {};
   const campus = CAMPUS_IDS_.includes(p.campus) ? p.campus : '';
   if (!campus) return { ok: false, err: 'campus' };
-  const dept = p.dept ? normDept_(str_(p.dept, 80), str_(p.ministry, 80) || '') : '';
+  const dept = p.dept ? normDept_(str_(p.dept, 80), str_(p.ministry, 80) || '', str_(p.campus, 40) || '') : '';
   const ministry = dept && p.ministry ? normMinistry_(dept, str_(p.ministry, 80)) : '';
   const uses = Math.max(1, Math.min(INVITE_MAX_USES, Math.round(Number(p.uses) || 1)));
   const days = Math.max(1, Math.min(INVITE_MAX_DAYS, Math.round(Number(p.days) || 7)));
@@ -990,6 +1278,65 @@ async function adminMakeInvite(username, pin, p) {
   rows.unshift(rec);
   await writeJSON('invites', rows.slice(0, 200));
   return { ok: true, token: token, invite: inviteOut_(rec) };
+}
+/* ==================== Admin → Add people (Dec 2026, Andrew: "make it easier for admin to add new people into the impact app") ====================
+   An admin types each person's name and the Gmail they will sign in with (one at a time, or a list pasted from a sheet),
+   with the campus — and if wanted the department and ministry — for the whole group. Each becomes an active account at
+   once: no approval, no PIN. Their first "Continue with Google" with that Gmail finds the profile by its email
+   (staffLoginGoogle → staffByEmail_) and links the Google account; then the setup steps ask the rest (setupTodo). The page
+   hands the admin a message to send each one. A random secret stands in for a PIN, so nobody can sign in with one; an
+   admin's sign-in link (adminSignInLink) is the way in for someone without Gmail.
+   adminAddStaff(user, pin, {campus, dept, ministry, people: [{name, email}]}) → {added: [{id, name, email, username}],
+   skipped: [{name, email, err: no_name | bad_email | email_taken | twice, who}]}. Admins only; ADD_MAX at once; one write. */
+const ADD_MAX = 50;
+function usernameFromEmail_(email, taken) {
+  const base = (String(email || '').split('@')[0] || 'staff').toLowerCase().replace(/[^a-z0-9._-]/g, '').slice(0, 16) || 'staff';
+  let cand = base.length >= 2 ? base : base + '00', n = 1;
+  while (taken(cand) && n < 999) { n++; cand = base.slice(0, 16) + n; }
+  return cand;
+}
+async function adminAddStaff(username, pin, p) {
+  const admin = await adminGate_(username, pin);
+  if (!admin) return { ok: false };
+  p = p && typeof p === 'object' ? p : {};
+  const campus = CAMPUS_IDS_.includes(p.campus) ? p.campus : '';
+  if (!campus) return { ok: false, err: 'campus' };
+  const dept = p.dept ? normDept_(str_(p.dept, 80), str_(p.ministry, 80) || '', str_(p.campus, 40) || '') : '';
+  const ministry = dept && p.ministry ? normMinistry_(dept, str_(p.ministry, 80)) : '';
+  const list = (Array.isArray(p.people) ? p.people : []).slice(0, ADD_MAX);
+  if (!list.length) return { ok: false, err: 'none' };
+  const board = await getBoard_();
+  const added = [], skipped = [];
+  const res = await mutateStaff_(function (rows) {
+    added.length = 0; skipped.length = 0;
+    const seen = {}, now = new Date().toISOString();
+    const taken = function (x) { return !!findStaff_(rows, x) || board.some(function (b) { return b.username === x; }); };
+    list.forEach(function (x) {
+      x = x && typeof x === 'object' ? x : {};
+      const name = String(str_(x.name, 80) || '').replace(/\s+/g, ' ').trim();
+      const email = cleanEmail_(x.email);
+      if (!name) { skipped.push({ name: '', email: String(str_(x.email, 120) || ''), err: 'no_name' }); return; }
+      if (!email) { skipped.push({ name: name, email: String(str_(x.email, 120) || ''), err: 'bad_email' }); return; }
+      const key = emailKey_(email);
+      if (seen[key]) { skipped.push({ name: name, email: email, err: 'twice' }); return; }
+      const who = rows.find(function (r) { return r && r.email && (r.email === email || emailKey_(r.email) === key); });
+      if (who) { skipped.push({ name: name, email: email, err: 'email_taken', who: who.name || '' }); return; }
+      seen[key] = 1;
+      const u = usernameFromEmail_(email, taken), salt = pinSalt_();
+      const rec = {
+        id: 's' + Date.now().toString(36) + crypto.randomBytes(3).toString('hex'), username: u, name: name, email: email,
+        campus: campus, dept: dept, ministry: ministry, role: '', photo: '', staffType: '', country: '',
+        mentorId: '', mentorStatus: '', phone: '', joined: '', debt: false, active: true, isAdmin: false,
+        created: now, updated: now, setupTodo: true, onboardTodo: true, addedBy: { adminId: admin.id, name: admin.name || '', at: now },
+        pinHash: hashPin_(crypto.randomBytes(24).toString('hex'), salt), pinSalt: salt   // no PIN anyone knows: Google, or an admin's sign-in link
+      };
+      rows.push(rec);
+      added.push({ id: rec.id, name: rec.name, email: rec.email, username: u });
+    });
+    return added.length ? { ok: true } : { abort: true, ok: true };
+  });
+  if (!res || !res.ok) return res || { ok: false };
+  return { ok: true, added: added.slice(), skipped: skipped.slice(), campus: campus, dept: dept, ministry: ministry };
 }
 async function adminListInvites(username, pin) {
   const admin = await adminGate_(username, pin);
@@ -1009,7 +1356,7 @@ async function adminInviteOff(username, pin, id) {
 async function inviteInfo(token) {
   const r = inviteFind_(await getInvites_(), token), st = inviteState_(r);
   if (st !== 'ok') return { ok: false, err: st };
-  return { ok: true, campus: r.campus, dept: r.dept || '', ministry: r.ministry || '', byName: r.byName || '' };
+  return { ok: true, campus: r.campus, dept: r.dept || '', ministry: r.ministry || '', byName: r.byName || '', worshipOnly: !!r.worshipOnly };
 }
 
 async function staffRegister(payload) {
@@ -1056,7 +1403,7 @@ async function staffRegister(payload) {
   const pending = !invite;   // an admin's invite link is the admin's yes
   const rec = {
     id: id, username: u, name: payload.name || u, email: email,
-    campus: payload.campus || '', dept: normDept_(payload.dept || '', payload.ministry || ''), ministry: normMinistry_(payload.dept || '', payload.ministry || ''),
+    campus: payload.campus || '', dept: normDept_(payload.dept || '', payload.ministry || '', payload.campus || ''), ministry: normMinistry_(payload.dept || '', payload.ministry || ''),
     role: payload.role || '', photo: '',
     // Asked for at sign-up, changed from Profile & settings later.
     staffType: cleanStaffType_(payload.staffType), country: cleanCountry_(payload.country),
@@ -1067,15 +1414,42 @@ async function staffRegister(payload) {
        easy … not overwhelming with a bunch of questions"); once an admin says yes, the first sign-in walks them
        through the rest — campus, ministry, kind of staff, country, mentor, papers — and updateProfile's setupDone
        clears this. An invite link's campus / department / ministry are still kept and start the steps off. */
-    setupTodo: true, awaiting: !invite
+    setupTodo: true, onboardTodo: true, awaiting: !invite
   };
   if (invite) rec.invitedBy = { inviteId: invite.id, adminId: invite.by, at: now };
+  /* a Worship team invite: Worship Hub only — none of the staff setup steps */
+  if (invite && invite.worshipOnly) { rec.worshipOnly = true; rec.dept = WS_DEPT; rec.ministry = WS_MIN; rec.staffType = ''; delete rec.setupTodo; }
   if (!rec.awaiting) delete rec.awaiting;
   if (!CAMPUS_IDS_.includes(rec.campus)) rec.campus = '';
   if (CD_KINDS.indexOf(payload.cdKind) > -1 && rec.dept === LEADERSHIP_DEPT && rec.ministry === 'Campus Director') rec.cdKind = payload.cdKind;
   let gtok = '';
   if (gg) { gtok = addDeviceToken_(rec); rec.google = { sub: gg.sub, lastAt: now }; }
   else { rec.pinHash = hashPin_(payload.pin, salt); rec.pinSalt = salt; }
+  /* the invite's use is claimed BEFORE the account is made — two people opening a one-person link at the same moment can't
+     both get in (access audit, Nov 2026); if the account then can't be made, the use is given back.
+     mutateKey_ alone can't promise that: it reads, writes and reads back, and two writes a few milliseconds apart can each
+     read back their own copy before the other lands, so both "win". So each use is first taken as a slot of its own —
+     inviteUse:<inviteId>:<n>, written only if it doesn't exist yet (onlyIfNew, a conditional write the blob store does
+     atomically) — and only the one who got a slot goes on to the list below. A store without conditional writes (the test
+     fakes, the preview's store) answers nothing and the list's check stands alone, as before. */
+  let inviteSlot = '';
+  if (invite) {
+    const blobs = store(), uses = Math.max(1, Math.min(INVITE_MAX_USES, Math.round(Number(invite.uses)) || 1));
+    let got = false;
+    for (let i = 0; i < uses && !got; i++) {
+      const key = 'inviteUse:' + invite.id + ':' + i;
+      const w = await blobs.setJSON(key, { staffId: rec.id, at: now }, { onlyIfNew: true });
+      if (!w || w.modified !== false) { got = true; inviteSlot = w ? key : ''; }
+    }
+    if (!got) return { ok: false, err: 'invite_used' };
+    const claim = await mutateKey_('invites', [], function (rows) {
+      const r = rows.find(function (x) { return x && x.id === invite.id; }), st = inviteState_(r);
+      if (st !== 'ok') return { abort: true, ok: false, err: 'invite_' + st };
+      r.used = (r.used || []).concat([{ staffId: rec.id, name: rec.name, at: now }]);
+      return { ok: true };
+    });
+    if (!claim || !claim.ok) { await inviteSlotFree_(inviteSlot); return claim || { ok: false, err: 'invite_bad' }; }
+  }
   // checked and added in one write, so two sign-ups at once can't both take a username or an email
   const added = await mutateStaff_(function (rows) {
     if (findStaff_(rows, u)) return { abort: true, ok: false, err: 'taken' };
@@ -1083,10 +1457,10 @@ async function staffRegister(payload) {
     rows.push(rec);
     return { ok: true };
   });
-  if (!added.ok) return added;
-  if (invite) {   // the invite is used once more (or, if it ran out a moment ago, the account still stands: it was checked above)
-    const rows = await getInvites_(), r = rows.find(function (x) { return x && x.id === invite.id; });
-    if (r) { r.used = (r.used || []).concat([{ staffId: rec.id, name: rec.name, at: now }]); await writeJSON('invites', rows); }
+  if (!added.ok) {
+    if (invite) await mutateKey_('invites', [], function (rows) { const r = rows.find(function (x) { return x && x.id === invite.id; }); if (!r) return { abort: true }; r.used = (r.used || []).filter(function (x) { return x && x.staffId !== rec.id; }); return { ok: true }; });
+    await inviteSlotFree_(inviteSlot);
+    return added;
   }
   // No staff/profile in a pending response: this account has no session yet,
   // and returning one would let the client log it straight in anyway.
@@ -1108,7 +1482,7 @@ async function staffRegister(payload) {
    unchanged, and credOk_ checks the token. An email with no profile gets 'new' (sign up with Google). */
 function staffLoginOut_(s, extra) {
   return Object.assign({
-    ok: true, user: s.username, staff: selfStaff_(s, { isAdmin: !!s.isAdmin }),
+    ok: true, user: s.username, staff: selfStaff_(s, Object.assign({ isAdmin: !!s.isAdmin }, s.worshipOnly ? { worshipOnly: true } : {})),
     profile: { phone: s.phone, joined: s.joined, debt: s.debt, mentorStatus: s.mentorStatus || '', dashboardColor: s.dashboardColor || '', dashboardBg: s.dashboardBg || '', email: s.email || '' }
   }, extra || {});
 }
@@ -1126,19 +1500,24 @@ function staffByEmail_(rows, email) {
   const key = emailKey_(email);
   if (!key || key.indexOf('@') < 1) return null;
   const exact = String(email || '').trim().toLowerCase();
-  return rows.find(function (r) { return r && !isApplicant_(r) && String(r.email || '').trim().toLowerCase() === exact; }) ||
-    rows.find(function (r) { return r && !isApplicant_(r) && r.email && emailKey_(r.email) === key; }) || null;
+  return rows.find(function (r) { return r && !isPortalApplicant_(r) && String(r.email || '').trim().toLowerCase() === exact; }) ||
+    rows.find(function (r) { return r && !isPortalApplicant_(r) && r.email && emailKey_(r.email) === key; }) || null;
 }
 async function staffLoginGoogle(token) {
   const gg = await verifyGoogleToken_(token);
   if (!gg) return { ok: false, err: 'google' };
   const rows = await getStaff_();
   // the Google account linked to a profile first (staffLinkGoogle, made while signed in with the PIN), then the email
-  const rec = rows.find(function (r) { return r && !isApplicant_(r) && r.google && r.google.sub && r.google.sub === gg.sub; }) || staffByEmail_(rows, gg.email);
+  const rec = rows.find(function (r) { return r && !isPortalApplicant_(r) && r.google && r.google.sub && r.google.sub === gg.sub; }) || staffByEmail_(rows, gg.email);
   if (!rec) {
     const bd = await boardGoogleLogin_(gg);   // not staff: perhaps a board member with their own sign-in
     if (bd) return bd;
-    const app = rows.find(function (r) { return r && isApplicant_(r) && (r.email === gg.email || r.username === gg.email); });
+    const app = rows.find(function (r) { return r && isPortalApplicant_(r) && ((r.google && r.google.sub === gg.sub) || r.email === gg.email || r.username === gg.email); });
+    if (app && app.teamMember && app.active !== false) {   // someone on a team (teamAppJoin): into the team view
+      let tk = '';
+      await mutateStaff_(function (all) { const r = all.find(function (x) { return x.id === app.id; }); if (!r) return { abort: true }; tk = addDeviceToken_(r); r.google = { sub: gg.sub, lastAt: new Date().toISOString() }; return { ok: true }; });
+      return tk ? { ok: false, err: 'team', user: app.username, token: tk, name: app.name || '' } : { ok: false, err: 'google' };
+    }
     return app ? { ok: false, err: 'applicant' } : { ok: false, err: 'new', email: gg.email, name: gg.name };
   }
   if (rec.archived) return { ok: false, err: 'auth' };
@@ -1184,7 +1563,7 @@ async function staffLogin(username, pin) {
   const s = await verifyStaff_(username, pin);
   if (s) {
     return {
-      ok: true, user: s.username, staff: selfStaff_(s, { isAdmin: !!s.isAdmin }),
+      ok: true, user: s.username, staff: selfStaff_(s, Object.assign({ isAdmin: !!s.isAdmin }, s.worshipOnly ? { worshipOnly: true } : {})),
       profile: {
         phone: s.phone, joined: s.joined, debt: s.debt, mentorStatus: s.mentorStatus || '',
         dashboardColor: s.dashboardColor || '', dashboardBg: s.dashboardBg || '', email: s.email || ''
@@ -1204,7 +1583,7 @@ async function staffLogin(username, pin) {
       return { ok: false, err: 'pending' };
     }
     // A portal applicant signing in on the staff app: right PIN, wrong door.
-    if (raw && isApplicant_(raw) && credOk_(raw, pin)) {
+    if (raw && isPortalApplicant_(raw) && credOk_(raw, pin)) {
       return { ok: false, err: 'applicant' };
     }
   }
@@ -1225,17 +1604,18 @@ async function staffLogin(username, pin) {
 function isAdminCode_(code) {
   const real = process.env.GP_ADMIN_CODE;
   if (!real) return false;
-  return String(code || '') === real;
+  return safeEq_(String(code || ''), real);
 }
 
 function adminStaffOut_(s) {
   return {
     id: s.id, name: s.name, username: s.username, campus: s.campus, dept: s.dept,
-    ministry: s.ministry || '', role: s.role, active: s.active !== false, isAdmin: !!s.isAdmin, hr: !!s.hr, kmReviewer: !!s.kmReviewer,
+    ministry: s.ministry || '', role: s.role, active: s.active !== false, isAdmin: !!s.isAdmin, hr: !!s.hr, kmReviewer: !!s.kmReviewer, adminSet: adminSetOf_(s), worshipOnly: !!s.worshipOnly,
     kind: s.kind || 'staff', portalStaff: !!s.portalStaff, portalAdmin: !!s.portalAdmin,
     portalScope: portalSetScope_(s), portal: !isApplicant_(s) && canPortal_(s), portalSees: canPortal_(s) ? portalTypes_(s) : [],
     staffType: s.staffType || '', country: s.country || '', email: s.email || '',
     cdKind: s.cdKind || '', gpRole: gpRolesOf_(s)[0] || '', gpRoles: gpRolesOf_(s), cltRequest: cltRequestOut_(s),
+    gpHome: gpHome_(s), gpWas: gpHome_(s) && s.gpWas ? { dept: s.gpWas.dept || '', ministry: s.gpWas.ministry || '' } : null,
     mentorId: s.mentorId || '', mentorStatus: s.mentorStatus || '',
     leads: leadsOf_(s), ministries: ministriesOf_(s),
     archived: archivedOf_(s),
@@ -1320,7 +1700,7 @@ async function mutateStaff_(mutate) {
 }
 
 async function grantAdmin(adminCode, targetUsername, makeAdmin) {
-  if (!isAdminCode_(adminCode)) return { ok: false, err: 'bad_code' };
+  if (!(await codeOk_(adminCode, isAdminCode_))) return { ok: false, err: 'bad_code' };
   return mutateStaff_(function (rows) {
     const idx = rows.findIndex(function (r) { return r.username === normUser_(targetUsername); });
     if (idx === -1) return { abort: true, ok: false, err: 'not_found' };
@@ -1340,7 +1720,27 @@ async function adminListStaff(username, pin) {
   // each person's Advisory Board seat, when it is linked to them, so one screen shows every position
   const seats = {};
   (await getBoard_()).forEach(function (b) { if (b.staffId && b.active !== false) seats[b.staffId] = { id: b.id, role: b.role || 'Advisor' }; });
-  return { ok: true, staff: rows.filter(function (r) { return !isApplicant_(r); }).map(function (r) { return Object.assign(adminStaffOut_(r), { board: seats[r.id] || null }); }) };
+  const looks = await teamLookAlikes_(rows);
+  return { ok: true, staff: rows.filter(function (r) { return !isPortalApplicant_(r); }).map(function (r) { return Object.assign(adminStaffOut_(r), { board: seats[r.id] || null }, looks[r.id] ? { teamLike: looks[r.id] } : {}); }) };
+}
+/* A staff sign-up waiting for an admin that looks like someone on a short-term team (Dec 2026, Andrew: "a student from an outreach
+   team request app access for our impact app … the link … should only be for their team app"): the same name, or the same email,
+   as a person on an open team application. Shown on Approvals so the admin declines and sends the team's link instead. Names only
+   the team — nothing else of the application. */
+function teamNameKey_(n) { return String(n || '').toLowerCase().normalize('NFKD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9\u1780-\u17ff]+/g, ' ').trim(); }
+async function teamLookAlikes_(rows) {
+  const waiting = rows.filter(function (r) { return r && r.awaiting && r.active === false && !r.archived && !isPortalApplicant_(r); });
+  if (!waiting.length) return {};
+  const byName = {}, byEmail = {};
+  (await getCandidates_()).forEach(function (c) {
+    if (!c || c.type !== 'team' || (c.archived && !c.archived.left)) return;
+    const team = teamName_(c), a = teamAnswers_(c);
+    teamPhotoPeople_(c).forEach(function (p) { const k = teamNameKey_(p.name); if (k && k.indexOf(' ') > 0) byName[k] = byName[k] || { team: team, name: p.name }; });
+    [c.email].concat((Array.isArray(a.coLeaders) ? a.coLeaders : []).map(function (p) { return p && p.email; })).forEach(function (e) { const k = emailKey_(e || ''); if (k && k.indexOf('@') > 0) byEmail[k] = byEmail[k] || { team: team, name: '' }; });
+  });
+  const out = {};
+  waiting.forEach(function (r) { const m = byEmail[emailKey_(r.email || '')] || byName[teamNameKey_(r.name)]; if (m) out[r.id] = m; });
+  return out;
 }
 
 /* A staff member's request to move into Campus Leadership (updateProfile), and an
@@ -1375,6 +1775,7 @@ async function adminDecideCltRequest(username, pin, staffId, approve) {
 async function adminSetActive(username, pin, staffId, active) {
   const admin = await adminGate_(username, pin);
   if (!admin) return { ok: false };
+  if (!active && staffId === admin.id) return { ok: false, err: 'self_off' };   // nobody locks themselves out by accident (access audit, Nov 2026)
   const out = await mutateStaff_(function (rows) {
     const idx = rows.findIndex(function (r) { return r.id === staffId; });
     if (idx === -1) return { abort: true, ok: false, err: 'not_found' };
@@ -1425,6 +1826,7 @@ async function adminResetPin(username, pin, staffId, newPin) {
     /* a password account (made from the portal) checks only its password, so a new PIN would never
        work while one is there: the admin is replacing how they sign in, so the forgotten password goes */
     delete rows[idx].secretHash; delete rows[idx].secretSalt;
+    rows[idx].tokens = [];   // every phone signed in is signed out: a reset is what follows a lost phone (access audit, Nov 2026)
     rows[idx].updated = new Date().toISOString();
     resetUsername = rows[idx].username;
     return { ok: true };
@@ -1467,7 +1869,7 @@ async function staffUseSignInLink(token) {
     const r = rows.find(function (x) { return x && x.signInLink && x.signInLink.hash && safeEq_(hashPin_(token, x.signInLink.salt), x.signInLink.hash); });
     if (!r) return { abort: true, ok: false, err: 'link' };
     if (!(Date.parse(r.signInLink.exp) > Date.now())) { delete r.signInLink; return { ok: false, err: 'expired' }; }
-    if (r.archived || isApplicant_(r)) return { abort: true, ok: false, err: 'link' };
+    if (r.archived || isPortalApplicant_(r)) return { abort: true, ok: false, err: 'link' };
     if (r.active === false) return { abort: true, ok: false, err: 'pending' };
     delete r.signInLink;
     dev = addDeviceToken_(r);
@@ -1491,24 +1893,52 @@ async function adminUpdateStaff(username, pin, staffId, payload) {
   if (payload && payload.username !== undefined && (await getBoard_()).some(function (b) { return b.username === normUser_(payload.username); })) {
     return { ok: false, err: 'username_taken' };
   }
+  payload = payload && typeof payload === 'object' ? payload : {};
+  const gpCustom = await getGpRolesCustom_();
   const r = await mutateStaff_(function (rows) {
     const idx = rows.findIndex(function (r) { return r.id === staffId; });
     if (idx === -1) return { abort: true, ok: false, err: 'not_found' };
     const rec = rows[idx];
+    const ovWas = { main: (rec.dept || '') + '|' + (rec.ministry || '') + '|' + (rec.cdKind || ''), mins: ministriesOf_(rec).slice(), leads: leadsOf_(rec).slice() };
+    /* "Works for YWAM GP (not in a campus ministry)" — gpHome_. Ticking it clears their campus job (kept in gpWas);
+       unticking gives it back, unless this same save names another. While it is on, no campus job can be set. */
+    const wasHome = gpHome_(rec), home = payload.gpHome !== undefined ? !!payload.gpHome : wasHome;
+    if (home && isApplicant_(rec)) return { abort: true, ok: false, err: 'is_applicant' };
+    if (wasHome && !home) {
+      const w = rec.gpWas && typeof rec.gpWas === 'object' ? rec.gpWas : {};
+      rec.dept = w.dept || ''; rec.ministry = w.ministry || ''; rec.cdKind = w.cdKind || '';
+      rec.ministries = Array.isArray(w.ministries) ? w.ministries : []; rec.leads = Array.isArray(w.leads) ? w.leads : [];
+      delete rec.gpHome; delete rec.gpWas;
+    }
     if (payload.name !== undefined) rec.name = payload.name;
     if (payload.campus !== undefined && CAMPUS_IDS_.indexOf(payload.campus) > -1) rec.campus = payload.campus;   // a real campus or nothing
-    if (payload.dept !== undefined) rec.dept = normDept_(payload.dept);
-    if (payload.ministry !== undefined) rec.ministry = normMinistry_(rec.dept, payload.ministry);
-    rec.dept = normDept_(rec.dept, rec.ministry);   // a ministry that moved department goes where it is now
+    if (!home) {
+      if (payload.dept !== undefined) rec.dept = normDept_(payload.dept);
+      /* the page's pick for a Campus Director is "Campus Director#national": the ministry, and which one */
+      const mPick = payload.ministry !== undefined ? String(payload.ministry == null ? '' : payload.ministry).split('#') : null;
+      if (mPick && mPick.length === 2 && CD_KINDS.indexOf(mPick[1]) > -1) { payload = Object.assign({}, payload, { ministry: mPick[0] }); if (!payload.cdKind) payload.cdKind = mPick[1]; }
+      if (payload.ministry !== undefined) rec.ministry = normMinistry_(rec.dept, payload.ministry);
+      rec.dept = normDept_(rec.dept, rec.ministry, rec.campus);   // a ministry that moved department goes where it is now
+    }
     if (payload.role !== undefined) rec.role = payload.role;
     if (payload.staffType !== undefined) rec.staffType = cleanStaffType_(payload.staffType);
     if (payload.country !== undefined) rec.country = cleanCountry_(payload.country);
     // YWAM GP: which Campus Director (international / national), and an organisation-wide role
-    if (payload.cdKind !== undefined) rec.cdKind = CD_KINDS.indexOf(payload.cdKind) > -1 ? payload.cdKind : '';
+    if (!home && payload.cdKind !== undefined) rec.cdKind = CD_KINDS.indexOf(payload.cdKind) > -1 ? payload.cdKind : '';
     // several YWAM GP places may be one person's (gpRoles); a single gpRole still works
     if (payload.gpRoles !== undefined || payload.gpRole !== undefined) {
-      rec.gpRoles = cleanGpRoles_(payload.gpRoles !== undefined ? payload.gpRoles : [payload.gpRole]);
+      rec.gpRoles = cleanGpRoles_(payload.gpRoles !== undefined ? payload.gpRoles : [payload.gpRole], gpCustom);
       rec.gpRole = rec.gpRoles[0] || '';
+    }
+    if (home) {
+      if (!gpRolesOf_(rec).length) return { abort: true, ok: false, err: 'gp_role_needed' };   // a job in YWAM GP is a YWAM GP role
+      if (!wasHome) {
+        rec.gpWas = { dept: rec.dept || '', ministry: rec.ministry || '', cdKind: rec.cdKind || '', ministries: ministriesOf_(rec).slice(), leads: leadsOf_(rec).slice(), at: new Date().toISOString(), by: admin.id };
+        rec.gpHome = true;
+      }
+      rec.dept = ''; rec.ministry = ''; rec.cdKind = ''; rec.ministries = []; rec.leads = [];
+      delete rec.cltRequest;
+      payload = Object.assign({}, payload); delete payload.ministries; delete payload.leads;
     }
     if (payload.username !== undefined) {
       // Same shape sign-up already enforces (staffRegister above) — a username
@@ -1534,10 +1964,29 @@ async function adminUpdateStaff(username, pin, staffId, payload) {
     else if (rec.ministries) rec.ministries = cleanMinistries_(rec.ministries, rec);
     // Which ministries this person leads — admin-assigned only; see leadsOf_.
     if (payload.leads !== undefined) rec.leads = cleanLeads_(payload.leads);
+    /* an admin's edits are overrides the quarter's structure keeps (adminSetOf_): what this save added to the other
+       ministries or the leading is the admin's; what it took away is gone from both; a new main ministry is held until a
+       later quarter's structure goes live. adminMain:false hands the main ministry back to the structure. */
+    if (!home) {
+      const ov = adminSetOf_(rec), nowMins = ministriesOf_(rec), nowLeads = leadsOf_(rec);
+      ov.also = ov.also.filter(function (k) { return nowMins.indexOf(k) > -1; }).concat(nowMins.filter(function (k) { return ovWas.mins.indexOf(k) === -1 && ov.also.indexOf(k) === -1; }));
+      ov.leads = ov.leads.filter(function (k) { return nowLeads.indexOf(k) > -1; }).concat(nowLeads.filter(function (k) { return ovWas.leads.indexOf(k) === -1 && ov.leads.indexOf(k) === -1; }));
+      if ((rec.dept || '') + '|' + (rec.ministry || '') + '|' + (rec.cdKind || '') !== ovWas.main && rec.dept && !isApplicant_(rec)) {
+        ov.main = { dept: rec.dept, ministry: rec.ministry || '', cdKind: rec.cdKind || '', y: currentYear_(), q: currentQuarter_(), by: admin.id, at: new Date().toISOString() };
+      }
+      if (payload.adminMain === false) ov.main = null;
+      adminSetPut_(rec, ov);
+    }
     // HR access — the Human Resources page (staff contracts, archiving). Admin-assigned.
     if (payload.hr !== undefined) rec.hr = !!payload.hr;
     // Khmer reviewer — checks the draft Khmer from Khmer review (kmReview_ below). Admin-assigned.
     if (payload.kmReviewer !== undefined) rec.kmReviewer = !!payload.kmReviewer;
+    /* Worship team only (Nov 2026): on, they see Worship Hub alone and stay out of every staff list; off, a full staff
+       account again — nothing of their Worship Hub history is lost either way */
+    if (payload.worshipOnly !== undefined) {
+      if (payload.worshipOnly) { if (rec.isAdmin) return { abort: true, ok: false, err: 'admin' }; rec.worshipOnly = true; rec.dept = WS_DEPT; rec.ministry = WS_MIN; delete rec.setupTodo; }
+      else if (rec.worshipOnly) { delete rec.worshipOnly; rec.setupTodo = true; }   // a staff member now: the setup steps (kind of staff, mentor, papers) on their next sign-in
+    }
     // Portal access — who works applications. Admin-assigned; never to an applicant account.
     if (payload.portalStaff !== undefined || payload.portalAdmin !== undefined) {
       if (isApplicant_(rec)) return { abort: true, ok: false, err: 'is_applicant' };
@@ -1690,7 +2139,13 @@ async function updateProfile_(s, payload) {
     const idx = rows.findIndex(function (r) { return r.id === s.id; });
     if (idx === -1) return { abort: true, ok: false };
     const rec = rows[idx];
-    if (payload.name !== undefined) rec.name = payload.name;
+    /* Where someone serves is not theirs to change (Nov 2026, Andrew: "instead of edit profile details of the individual,
+       have that in the admin section … the ministry will change based on where they are according to the structure that
+       leadership team sets quarterly"): campus, department, ministry, title and other ministries are set by an admin
+       (adminUpdateStaff) or by the quarter's structure (applyStructure). The person picks them once, as a first guess,
+       in the steps after sign-up (setupTodo) or while their account waits for an admin (awaiting). */
+    if (!(setupDue_(rec) || rec.awaiting)) { payload = Object.assign({}, payload); delete payload.campus; delete payload.dept; delete payload.ministry; delete payload.cdKind; delete payload.ministries; }
+    if (payload.name !== undefined) { const nm = String(payload.name || '').replace(/\s+/g, ' ').trim().slice(0, 80); if (nm) rec.name = nm; }
     if (payload.campus !== undefined && CAMPUS_IDS_.indexOf(payload.campus) > -1) rec.campus = payload.campus;   // a real campus or nothing
     /* Moving yourself INTO Campus Leadership waits for an admin (Oct 2026, Uriah) — the
        same rule as a Campus Leadership sign-up, since the department carries the
@@ -1698,8 +2153,10 @@ async function updateProfile_(s, payload) {
        rest of the profile saves; the move is kept as a request (cltRequest) that an
        admin approves or declines in Admin → Approvals. Already in it, you move freely. */
     let cltPending = false;
+    /* someone whose job is YWAM GP (gpHome_) has no campus job to pick: only an admin moves them back (adminUpdateStaff) */
+    if (gpHome_(rec)) { payload = Object.assign({}, payload); delete payload.dept; delete payload.ministry; delete payload.cdKind; delete payload.ministries; delete payload.cancelCltRequest; }
     const wasLeadership = deptOf_(rec) === LEADERSHIP_DEPT;
-    const wantDept = payload.dept !== undefined ? normDept_(payload.dept, payload.ministry) : rec.dept;
+    const wantDept = payload.dept !== undefined ? normDept_(payload.dept, payload.ministry, payload.campus || rec.campus) : rec.dept;
     if (!wasLeadership && wantDept === LEADERSHIP_DEPT) {
       rec.cltRequest = { ministry: normMinistry_(LEADERSHIP_DEPT, str_(payload.ministry, 80) || ''),
         cdKind: CD_KINDS.indexOf(payload.cdKind) > -1 ? payload.cdKind : '', at: new Date().toISOString() };
@@ -1707,12 +2164,13 @@ async function updateProfile_(s, payload) {
     } else {
       if (payload.dept !== undefined) rec.dept = normDept_(payload.dept);
       if (payload.ministry !== undefined) rec.ministry = normMinistry_(rec.dept, payload.ministry);
-      rec.dept = normDept_(rec.dept, rec.ministry);   // a ministry that moved department goes where it is now
+      rec.dept = normDept_(rec.dept, rec.ministry, rec.campus);   // a ministry that moved department goes where it is now
       // Campus Leadership picks its own title (Oct 2026): International or National Campus Director
       if (payload.cdKind !== undefined) rec.cdKind = CD_KINDS.indexOf(payload.cdKind) > -1 ? payload.cdKind : '';
     }
     if (payload.cancelCltRequest) delete rec.cltRequest;
-    if (payload.setupDone) delete rec.setupTodo;   // the steps after sign-up are done (22-setup.js)
+    if (payload.setupDone && setupDue_(rec)) { delete rec.setupTodo; rec.setupDone = new Date().toISOString(); }   // the steps after sign-up are done (22-setup.js)
+    if (payload.birthday !== undefined) rec.birthday = cleanBirthday_(payload.birthday);
     if (payload.role !== undefined) rec.role = payload.role;
     if (payload.staffType !== undefined) rec.staffType = cleanStaffType_(payload.staffType);
     if (payload.country !== undefined) rec.country = cleanCountry_(payload.country);
@@ -1751,7 +2209,7 @@ async function updateProfile_(s, payload) {
         phone: rec.phone, joined: rec.joined, debt: rec.debt, mentorStatus: rec.mentorStatus || '',
         dashboardColor: rec.dashboardColor || '', dashboardBg: rec.dashboardBg || '', email: rec.email || '',
         sex: cleanSex_(rec.sex), personality: ownPersonality_(rec),
-        gstrengths: ownGStrengths_(rec), apest: ownApest_(rec), cltRequest: cltRequestOut_(rec)
+        gstrengths: ownGStrengths_(rec), apest: ownApest_(rec), wenergy: ownWEnergy_(rec), cltRequest: cltRequestOut_(rec)
       }
     };
   });
@@ -2037,9 +2495,13 @@ async function saveDaily(username, pin, dateStr, payload) {
 
       The authoritative state is already in hand, so there is nothing to go and
       ask for. Two blob reads and a second PIN check saved as well. */
+  /* an earlier day marked (the habit card's "Mark an earlier day"): the week's board answers too, so the day streak it
+     carries on shows at once — not for today's taps, which are many and change no streak (opening the app counts today) */
+  let game;
+  if (dateStr < baseToday_()) { try { game = await gameBoard_(s, await getStaff_(), s.campus); } catch (e) { game = undefined; } }
   return {
     ok: true, logs: logsFor_(rows, s.id), profile: { debt: s.debt },
-    habits: habitsOf_(s), bibleDay: s.bibleDay || 0, week: null
+    habits: habitsOf_(s), bibleDay: s.bibleDay || 0, week: null, game: game || undefined
   };
 }
 
@@ -2102,7 +2564,7 @@ async function getMyMentees(username, pin) {
   const s = await verifyStaff_(username, pin);
   if (!s) return { ok: false };
   const rows = await getStaff_();
-  const mine = rows.filter(function (x) { return x.active && x.mentorId === s.id && x.mentorStatus === 'approved'; }).map(publicStaff_);
+  const mine = rows.filter(function (x) { return x.active && x.mentorId === s.id && x.mentorStatus === 'approved'; }).map(staffCard_);
   /* How my mentees are doing with THEIR 1-on-1s (Nov 2026, Uriah: "looking at the people I'm mentoring, how they're doing
      with their one-on-ones — how many have they done and logged this month?"). For a mentee who mentors other people:
      each of those people's first name and how many 1-on-1s the mentee has held with them this month (Cambodia's
@@ -2165,14 +2627,14 @@ async function getMenteeLogs(username, pin, menteeId) {
   const menteeSmart = (await getSmartGoals_()).filter(function (r) { return r.staffId === m.id; });
   const menteeTasks = (await getTasks_()).filter(function (r) { return r.staffId === m.id; });
   return {
-    ok: true, mentee: publicStaff_(m),
+    ok: true, mentee: staffCard_(m),
     logs: logsFor_(dailyRows, m.id),
     habits: cfg,
     goals: goalsFor_(await getGoals_(), m.id),
     checkins: checkins,
     profile: { debt: m.debt },
-    support: (m.support && m.support.mentorVisible) ? supportSummary_(m.support) : null,   // totals only, and only when shared
-    library: { read: cleanLibRead_(m.libRead), plans: libMine_(m).plans, goal: libMine_(m).goal },   // what they've read and their reading plans — never their notes
+    support: await (async function () { const rec = supRecOf_(await getStaff_(), m); return (rec.support && rec.support.mentorVisible) ? supportSummary_(rec.support) : null; })(),   // totals only, and only when shared (a couple's shared list: its totals)
+    library: { read: cleanLibRead_(m.libRead), plans: libMine_(m).plans, goal: libMine_(m).goal, quiz: libMine_(m).quiz },   // what they've read and their reading plans — never their notes
     ministry: await ministryDataFor_(m),
     trips: { trips: menteeTrips.map(tripOut_), totals: awayTotals_(menteeTrips), ptoCap: PTO_ANNUAL_CAP, holidays: holidayList_() },
     smartGoals: smartGoalsOut_(menteeSmart, menteeTasks)
@@ -2182,7 +2644,7 @@ async function getMyMentorRequests(username, pin) {
   const s = await verifyStaff_(username, pin);
   if (!s) return { ok: false };
   const rows = await getStaff_();
-  const pending = rows.filter(function (x) { return x.active && x.mentorId === s.id && x.mentorStatus === 'pending'; }).map(publicStaff_);
+  const pending = rows.filter(function (x) { return x.active && x.mentorId === s.id && x.mentorStatus === 'pending'; }).map(staffCard_);
   return { ok: true, requests: pending };
 }
 async function respondToMentorRequest(username, pin, menteeId, approve) {
@@ -2205,14 +2667,23 @@ async function getOkrs_() { return normRows_(await readJSON('okrs', [])); }
 async function getSurvey_() { return readJSON('survey', []); }
 async function getMetricOverrides_() { return normRows_(await readJSON('metricOverrides', [])); }
 
+/* A check-in row's tag in the public getData: one person's rows still share it within a quarter (the base's "people who
+   answered"), but it changes every quarter and can't be worked back to the survey token (a hash of the token and the
+   quarter) — so someone who once matched a row to a person (a former mentor) can't follow their answers for good
+   (access audit, Nov 2026). The token itself never leaves the server; its owner's own rows are found server-side. */
+function surveyTag_(token, year, week) {
+  if (!token) return '';
+  const q = Math.min(4, Math.max(1, Math.ceil((Number(week) || 1) / 13)));
+  return 't' + crypto.createHash('sha256').update(String(token) + '|' + year + '|q' + q).digest('hex').slice(0, 16);
+}
 async function getData(code, year) {
-  const leader = isLeader_(code);
+  const leader = await leaderCode_(code);
   const yr = askedYear_(year);
   const entryRows = (await withTeamRows_(await getEntries_())).filter(inYear_(yr));
   const entries = {};
   entryRows.forEach(function (r) {
     const dept = normDept_(r.dept); // rows are normalised on read; belt and braces
-    if (!leader && SENSITIVE.indexOf(r.metric) > -1) return;
+    if (!leader && (SENSITIVE.indexOf(r.metric) > -1 || PUBLIC_HIDE.indexOf(r.metric) > -1)) return;
     const val = Number(r.value);
     if (!r.campus || isNaN(val)) return;
     const key = dept + '|' + r.ministry + '|' + r.metric;
@@ -2237,7 +2708,7 @@ async function getData(code, year) {
   const surveyRows = (await getSurvey_()).filter(inYear_(yr));
   const survey = surveyRows.map(function (s) {
     return {
-      campus: s.campus, week: Number(s.week), device: s.device,
+      campus: s.campus, week: Number(s.week), device: surveyTag_(s.device, yr, s.week),
       lonely: Number(s.lonely), clarity: Number(s.clarity), porn: Number(s.porn), oneOnOne: Number(s.oneOnOne),
       exercise: Number(s.exercise), quietTime: Number(s.quietTime), debt: Number(s.debt),
       langHours: Number(s.langHours) || 0, minHours: Number(s.minHours) || 0,
@@ -2277,7 +2748,7 @@ async function getData(code, year) {
    has required an account to reach this form since the front door was added.
    A staff member with no campus on their record is refused rather than guessed at. */
 async function saveEntries(campus, updates, code, username, pin) {
-  const leader = isLeader_(code);
+  const leader = await leaderCode_(code);
   let writer = null;
   if (!leader) {
     writer = await verifyStaff_(username, pin);
@@ -2298,6 +2769,9 @@ async function saveEntries(campus, updates, code, username, pin) {
     // Reads are already filtered by leader status in getData(); mirror that
     // here so a non-leader can't blindly overwrite a value they can't see.
     if (!leader && SENSITIVE.indexOf(metric) > -1) return;
+    /* a staff member writes only the ministries they may enter (canLogFor_) — this old door took any ministry of their
+       campus, Campus Leadership's rows included (access audit, Nov 2026); nothing in the app calls it any more */
+    if (writer && !canLogFor_(writer, campus, normDept_(dept, ministry, campus), normMinistry_(normDept_(dept, ministry, campus), ministry))) return;
     const idx = rows.findIndex(function (r) {
       return r.campus === campus && r.dept === dept && r.ministry === ministry &&
         r.metric === metric && String(r.week) === String(week) && yearOf_(r) === yr;
@@ -2341,7 +2815,7 @@ function deptOf_(s) { return normDept_(s.dept); }
 /* An app admin (isAdmin) writes every campus's and department's objectives,
    the same reach as the leader code; everyone else stays pinned to their own. */
 async function okrWriter_(code, username, pin) {
-  if (isLeader_(code)) return { leader: true };
+  if (await leaderCode_(code)) return { leader: true };
   const s = await verifyStaff_(username, pin);
   if (!s) return null;
   if (s.isAdmin && s.active !== false) return { leader: true, admin: true };
@@ -2440,6 +2914,7 @@ async function deleteObjective(id, code, username, pin) {
 const ROCKS_START = { year: 2026, q: 4, from: '2026-09-28' };   // the quarter the app moved to rocks in; its first Monday
 const ROCK_STATUS = ['on', 'off', 'done'];
 const ROCK_MAX = { title: 120, note: 1200, each: 10, total: 8000 };
+const ROCK_DEPT_MAX = 4;   // a department's own rocks a quarter
 /* How a metric adds up over weeks — public/taxonomy.js's modeOf() and its LATEST_SET, mirrored
    (tests/test-rocks.mjs fails if they drift). Only used to read an objective's progress once. */
 const LATEST_SET_ = ['Total Staff', 'Staff Debt ($)', 'Base Finances ($)', 'Total in Bank Account ($)',
@@ -2459,7 +2934,7 @@ function modeOf_(metric) {
   if (last === 'Pages' || last === 'Followers') return 'latest';
   return 'sum';
 }
-function rocksFix_(d) { if (!Array.isArray(d.rocks)) d.rocks = []; return d; }
+function rocksFix_(d) { if (!Array.isArray(d.rocks)) d.rocks = []; d.rocks.forEach(function (r) { if (r && r.campus && r.dept && MINISTRY_MOVES_AT[r.campus]) r.dept = normDept_(r.dept, r.ministry || null, r.campus); }); return d; }
 function rockNext_(n) { return n.q === 4 ? { year: n.year + 1, q: 1 } : { year: n.year, q: n.q + 1 }; }
 function isLeadRock_(r, campus) { return r.campus === campus && r.dept === LEADERSHIP_DEPT && !r.ministry; }
 /* the objectives as getData gives them, one per id, with when they were last edited */
@@ -2495,7 +2970,7 @@ function rocksSeed_(d, ctx) {
   const idx = {};
   (ctx.entries || []).forEach(function (r) {
     const v = Number(r.value); if (!r.campus || isNaN(v) || SENSITIVE.indexOf(r.metric) > -1) return;
-    const k = r.campus + '|' + normDept_(r.dept, r.ministry) + '|' + r.ministry + '|' + r.metric + '|' + yearOf_(r);
+    const k = r.campus + '|' + normDept_(r.dept, r.ministry, r.campus) + '|' + r.ministry + '|' + r.metric + '|' + yearOf_(r);
     (idx[k] = idx[k] || {})[String(r.week)] = v;
   });
   okrObjects_(ctx.okrs).forEach(function (o) {
@@ -2514,7 +2989,7 @@ function rocksSeed_(d, ctx) {
     const only = Object.keys(mins);
     const dept = normDept_(o.dept);
     d.rocks.push({ id: id, campus: o.campus, dept: dept, ministry: (dept !== LEADERSHIP_DEPT && linked && only.length === 1 && only[0] !== '?') ? only[0] : '', owner: '',
-      year: year, q: q, title: full.slice(0, ROCK_MAX.title), status: pct >= 100 ? 'done' : 'on', note: lines.join('\n').slice(0, ROCK_MAX.note),
+      year: year, q: q, title: full.slice(0, ROCK_MAX.title), status: pct >= 100 ? 'done' : 'on', pct: Math.max(0, Math.min(100, Math.round(pct / 5) * 5)), note: lines.join('\n').slice(0, ROCK_MAX.note),
       by: '', at: o.updated || '', updated: o.updated || '', fromOkr: o.id });
     have[id] = 1;
   });
@@ -2555,9 +3030,11 @@ async function rocksMutate_(fn) {
 function canWriteRock_(s, campus, dept, ministry) {
   if (boardScope.getStore()) return !!(s && s.boardRoom && campus === BOARD_ROOM && dept === LEADERSHIP_DEPT && !ministry);   // in the board room: the board's rocks, by its members
   if (!s || isApplicant_(s) || s.active === false || !campus || !dept) return false;
+  if (campus === GP_CAMPUS) return dept === GP_DEPT && !ministry && !!(s.isAdmin || gpHome_(s));   // YWAM GP's own rocks: the people whose job it is, and admins
   if (s.isAdmin) return true;
   if (campus !== s.campus) return false;
   if (dept === LEADERSHIP_DEPT) return deptOf_(s) === LEADERSHIP_DEPT;
+  if (deptOf_(s) === LEADERSHIP_DEPT && !ministry) return true;   // the leadership team sets each department's rocks with its directors (Dec 2026)
   if (deptOf_(s) === dept) return true;                                     // your own department's, as its objectives were
   if (deptOf_(s) === LEADERSHIP_DEPT && s.ministry === dept) return true;   // its director
   return !!ministry && canLogFor_(s, campus, dept, ministry);              // a ministry you are in (main or other) or lead
@@ -2577,10 +3054,12 @@ async function rockSave_(s, x, only) {
     if (prev) { campus = prev.campus; dept = prev.dept; ministry = prev.ministry || ''; }
     else {
       campus = str_(x.campus, 40) || s.campus; ministry = str_(x.ministry, 80) || '';
-      dept = x.dept ? normDept_(str_(x.dept, 80), ministry) : deptOf_(s);
-      if (dept === LEADERSHIP_DEPT) ministry = '';
+      dept = x.dept ? normDept_(str_(x.dept, 80), ministry, str_(x.campus, 40) || s.campus) : deptOf_(s);
+      if (!inRoom && !x.campus && !x.dept && gpHome_(s)) { campus = GP_CAMPUS; dept = GP_DEPT; }   // no place named, and their job is YWAM GP: YWAM GP's own
+      if (dept === LEADERSHIP_DEPT || campus === GP_CAMPUS) ministry = '';
     }
-    if ((inRoom ? campus !== BOARD_ROOM : CAMPUS_IDS_.indexOf(campus) === -1) || !dept) return { abort: true, ok: false, err: 'bad_target' };
+    const gpRock = !inRoom && campus === GP_CAMPUS && dept === GP_DEPT;
+    if ((inRoom ? campus !== BOARD_ROOM : (CAMPUS_IDS_.indexOf(campus) === -1 && !gpRock)) || !dept) return { abort: true, ok: false, err: 'bad_target' };
     if (only && !only({ campus: campus, dept: dept, ministry: ministry })) return { abort: true, ok: false, err: 'not_found' };
     if (!canWriteRock_(s, campus, dept, ministry)) return { abort: true, ok: false, err: 'not_authorized' };
     let year = Number(x.year), q = Number(x.q);
@@ -2588,20 +3067,37 @@ async function rockSave_(s, x, only) {
       if (!((prev.year === n.year && prev.q === n.q) || (prev.year === next.year && prev.q === next.q))) return { abort: true, ok: false, err: 'past' };   // an earlier quarter is history
       if (!((year === n.year && q === n.q) || (year === next.year && q === next.q))) { year = prev.year; q = prev.q; }
     } else if (!(year === next.year && q === next.q)) { year = n.year; q = n.q; }
-    const who = typeof x.owner === 'string' && (inRoom ? inRoom[x.owner] != null : staff.some(function (p) { return p.id === x.owner && p.campus === campus && p.active !== false && !p.archived && !isApplicant_(p); }));
+    const who = typeof x.owner === 'string' && (inRoom ? inRoom[x.owner] != null : staff.some(function (p) { return p.id === x.owner && (gpRock ? (gpHome_(p) || gpRolesOf_(p).length > 0) : p.campus === campus) && p.active !== false && !p.archived && !isApplicant_(p); }));
     const owner = who ? x.owner : (prev && x.owner === prev.owner ? prev.owner || '' : '');   // someone who has since left keeps their rock until it is given to another
     const same = function (r) { return r !== prev && r.campus === campus && r.dept === dept && (r.ministry || '') === ministry && (r.owner || '') === owner && r.year === year && r.q === q; };
     if ((!prev || (prev.owner || '') !== owner || prev.year !== year || prev.q !== q) && d.rocks.filter(same).length >= ROCK_MAX.each) return { abort: true, ok: false, err: 'too_many' };
     if (!prev && d.rocks.length >= ROCK_MAX.total) return { abort: true, ok: false, err: 'too_many' };
+    /* 3–4 a department a quarter (Dec 2026, Andrew: "rocks — 3-4 quarterly goals per department (not ministry level yet)"):
+       a department's own rocks (no ministry) on a campus, a fifth refused until one is finished or dropped */
+    const deptRock = !ministry && !inRoom && !gpRock && dept !== LEADERSHIP_DEPT;   // leadership's own are by person, as the meeting lays them out
+    const sameDept = function (r) { return r !== prev && r.campus === campus && r.dept === dept && !(r.ministry || '') && r.year === year && r.q === q; };
+    if (deptRock && (!prev || prev.year !== year || prev.q !== q) && d.rocks.filter(sameDept).length >= ROCK_DEPT_MAX) return { abort: true, ok: false, err: 'dept_full', max: ROCK_DEPT_MAX };
     const now = new Date().toISOString();
     const rec = Object.assign({}, prev || {}, { id: prev ? prev.id : meetId_('rk_'), campus: campus, dept: dept, ministry: ministry, owner: owner, year: year, q: q, title: title,
       status: ROCK_STATUS.indexOf(x.status) > -1 ? x.status : (prev ? prev.status : 'on'), note: String(x.note == null ? (prev ? prev.note || '' : '') : x.note).trim().slice(0, ROCK_MAX.note),
       updated: now, updatedBy: s.id });
+    rec.pct = rockPct_(x.pct, prev, rec.status);
     if (x.okrId !== undefined) rec.okrId = dutyText_(x.okrId, 60);   // an old link is kept; nothing shows it
+    if (x.scoreId !== undefined) rec.scoreId = dutyText_(x.scoreId, 60);   // the scorecard number this rock moves (the meeting's, Dec 2026)
     if (!prev) { rec.at = now; rec.by = s.id; }
     if (i > -1) d.rocks[i] = rec; else d.rocks.push(rec);
     return { ok: true, saved: rec.id, rocks: d.rocks };
   });
+}
+/* How far along a rock is, 0–100 in steps of 5 (Nov 2026, Andrew: "easier to input and with slider bars like we have for
+   the health check in"). Sent with a save, else kept; a rock marked done with no figure sent is 100; an old rock without
+   one reads as 100 when done, else 0 (rockPctOf_ on the page). */
+function rockPct_(v, prev, status) {
+  const n = finiteNum_(v, 0, 100);
+  if (n != null) return Math.round(n / 5) * 5;
+  if (status === 'done' && (!prev || prev.status !== 'done')) return 100;
+  const was = prev ? finiteNum_(prev.pct, 0, 100) : null;
+  return was != null ? Math.round(was) : (status === 'done' ? 100 : 0);
 }
 async function rockDelete_(s, id, only) {
   const n = meetNow_(), next = rockNext_(n);
@@ -2898,7 +3394,7 @@ function numbersKey_(campus, dept, ministry) { return campus + '|' + dept + '|' 
 function isTeamsMinistry_(dept, ministry) { return dept === TEAM_DEPT && ministry === TEAM_MIN; }
 /* Outreach Teams (the Teams Database) and Campus Leadership's own rows (OKRs and
    the Monday board, no weekly numbers) have no numbers people. */
-function numbersExempt_(dept, ministry) { return isTeamsMinistry_(dept, ministry) || dept === 'Campus Leadership' || (dept === 'Leadership Development' && ministry === 'GPDTS') || isSchoolMinistry_(dept, ministry); }   // GPDTS and the school tool (YDC) count themselves
+function numbersExempt_(dept, ministry) { return isSrqMin_(dept, ministry) || isTeamsMinistry_(dept, ministry) || dept === 'Campus Leadership' || (dept === 'Leadership Development' && ministry === 'GPDTS') || (isSchoolMinistry_(dept, ministry) && !schoolConf_(dept, ministry).optIn) || (dept === CAFE_DEPT && ministry === CAFE_MIN); }   // … and the Cafe, whose tool fills its numbers (Dec 2026)   // GPDTS and the school tool (YDC) count themselves
 async function getNumbersPeople_() {
   const v = await readJSON('numbersPeople', {});
   if (!(v && typeof v === 'object' && !Array.isArray(v))) return {};
@@ -2906,7 +3402,7 @@ async function getNumbersPeople_() {
   const out = {};
   Object.keys(v).forEach(function (k) {
     const p = k.split('|');
-    const nk = p.length === 3 ? p[0] + '|' + normKey_(p[1] + '|' + p[2], 2) : k;
+    const nk = p.length === 3 ? p[0] + '|' + normKey_(p[1] + '|' + p[2], 2, p[0]) : k;
     if (!out[nk]) out[nk] = v[k];
   });
   return out;
@@ -2933,7 +3429,7 @@ function baseToday_() { return new Date(Date.now() + 7 * 3600 * 1000).toISOStrin
 async function setNumbersPeople(username, pin, dept, ministry, payload) {
   const s = await verifyStaff_(username, pin);
   if (!s) return { ok: false };
-  dept = str_(dept, 80); ministry = str_(ministry, 80);
+  ministry = str_(ministry, 80); dept = normDept_(str_(dept, 80), ministry, s.campus);
   if (!dept || !ministry) return { ok: false, err: 'bad_ministry' };
   if (!canSetNumbers_(s, dept, ministry)) return { ok: false, err: 'not_authorized' };
   const p = payload || {};
@@ -3379,7 +3875,7 @@ async function fin2DeptDebt_(c, st, by) {
 async function fin2Get(username, pin, campus) {
   const v = await boardViewer_(username, pin);   // staff, or a board member's own sign-in
   if (!v) return { ok: false };
-  const s = v.kind === 'staff' ? v.who : null, seat = boardSees_(v);
+  const s = v.kind === 'staff' ? v.who : null, seat = boardSees_(v) || gpTeamSees_(s);   // the board, and YWAM GP's own team: to read
   /* the Advisory Board reads either campus's finances (what its Campus Leadership reads) and can never save:
      fin2Out_ with nobody gives canEdit false and no staff list. A board member who is also staff keeps their
      own campus's page as it was; the other campus opens for them the board's way. */
@@ -4163,7 +4659,7 @@ async function ministryDataFor_(s) {
 async function getMyMinistry(username, pin) {
   const s = await verifyStaff_(username, pin);
   if (!s) return { ok: false };
-  return withNumbers_(await ministryDataFor_(s), s);
+  return withToday_(await withNumbers_(await ministryDataFor_(s), s), s);
 }
 
 /* Who sees and enters a ministry's numbers on My Ministry: the people IN it.
@@ -4177,6 +4673,7 @@ async function getMyMinistry(username, pin) {
 function canLogFor_(s, campus, dept, ministry) {
   if (campus !== s.campus) return false;
   if (s.isAdmin) return true;
+  if (allMins_(s) && dept !== LEADERSHIP_DEPT) return true;
   if (memberOf_(s, dept, ministry)) return true;
   if (isLeaderOf_(s, dept, ministry)) return true;
   return s.dept === 'Campus Leadership' && s.ministry === dept;
@@ -4186,7 +4683,91 @@ async function getMinistryFor(username, pin, dept, ministry) {
   const s = await verifyStaff_(username, pin);
   if (!s) return { ok: false };
   if (!canLogFor_(s, s.campus, dept, ministry)) return { ok: false, err: 'not_authorized' };
-  return withNumbers_(await ministryDataFor2_(s.campus, dept, ministry), s);
+  return withToday_(await withNumbers_(await ministryDataFor2_(s.campus, dept, ministry), s), s);
+}
+
+/* ==================== My Ministry → Today (public/teams/31-today.js) ====================
+   The Today screen is drawn from what a ministry's payload already carries (entries, daily) plus two things added
+   here, for the people who can open that ministry (its own payload — getMyMinistry, getMinistryFor — and nobody else):
+     active — the days (Cambodia), in the last TODAY_ACTIVE_DAYS, on which a weekly row of this ministry was written:
+              each row's `days` (saveMinistryInternal_, so a tool's daily use counts) and the day of its `updated`.
+              The daily counts carry their own dates in `daily`. Dates only — never who or what.
+     wins   — "win of the day": one line a day or so of something good that happened, the last WIN_KEEP_DAYS.
+   mwins:<campus> = { 'Dept|Ministry': [{ id, text, by, name (first name), date, at }] }, written with mutateKey_ by
+   anyone who can log for that ministry (canLogFor_). The page reminds people: no child's full name. */
+const TODAY_ACTIVE_DAYS = 100, WIN_MAX = 200, WIN_KEEP_DAYS = 200, WIN_DAY_CAP = 10, WIN_ROWS_MAX = 400;   // 200 days: this quarter and the one before, for the quarter's story
+function rowDays_(days, day) {
+  const d = (Array.isArray(days) ? days : []).filter(function (x) { return typeof x === 'string' && x !== day; });
+  d.push(day);
+  return d.slice(-7);
+}
+function baseDayOf_(iso) { const t = Date.parse(iso || ''); return isNaN(t) ? '' : new Date(t + 7 * 3600 * 1000).toISOString().slice(0, 10); }
+async function todayActive_(campus, dept, ministry) {
+  const cut = addDays_(baseToday_(), -TODAY_ACTIVE_DAYS), set = {};
+  (await getEntries_()).forEach(function (r) {
+    if (r.campus !== campus || r.dept !== dept || r.ministry !== ministry) return;
+    (Array.isArray(r.days) ? r.days : []).concat([baseDayOf_(r.updated)]).forEach(function (d) { if (d && d >= cut) set[d] = 1; });
+  });
+  return Object.keys(set).sort();
+}
+function winsKey_(campus) { return 'mwins:' + campus; }
+function winText_(v) { return (typeof v === 'string' ? v : '').replace(/[\u0000-\u001f\u007f]+/g, ' ').replace(/\s+/g, ' ').trim().slice(0, WIN_MAX).trim(); }
+function winsOut_(doc, dept, ministry, s) {
+  const cut = addDays_(baseToday_(), -WIN_KEEP_DAYS);
+  const ok = function (k) { return (doc && typeof doc === 'object' && Array.isArray(doc[k])) ? doc[k] : []; };
+  let rows = ok(dept + '|' + ministry);
+  if (s && s.campus) movedKeysAt_(s.campus, dept, ministry).forEach(function (k) { rows = rows.concat(ok(k)); });
+  return rows.filter(function (r) { return r && r.date >= cut; })
+    .sort(function (a, b) { return (a.at || '') < (b.at || '') ? 1 : -1; })
+    .map(function (r) { return { id: r.id, text: r.text, name: r.name || '', date: r.date, at: r.at, mine: r.by === s.id }; });
+}
+async function withToday_(d, s) {
+  if (!d || !d.ok || !d.ministry) return d;
+  try {
+    d.active = await todayActive_(d.campus, d.dept, d.ministry);
+    d.wins = winsOut_(await readJSON(winsKey_(d.campus), {}), d.dept, d.ministry, s);
+  } catch (e) { d.active = d.active || []; d.wins = d.wins || []; }
+  return d;
+}
+async function saveMinistryWin(username, pin, dept, ministry, text) {
+  const s = await verifyStaff_(username, pin);
+  if (!s) return { ok: false };
+  dept = str_(dept, 80); ministry = str_(ministry, 80);
+  if (!dept || !ministry || !canLogFor_(s, s.campus, dept, ministry)) return { ok: false, err: 'not_authorized' };
+  const clean = winText_(text);
+  if (!clean) return { ok: false, err: 'empty' };
+  const today = baseToday_(), cut = addDays_(today, -WIN_KEEP_DAYS), key = dept + '|' + ministry;
+  const res = await mutateKey_(winsKey_(s.campus), {}, function (doc) {
+    Object.keys(doc).forEach(function (k) {   // the keep (WIN_KEEP_DAYS), for every ministry on the campus
+      doc[k] = (Array.isArray(doc[k]) ? doc[k] : []).filter(function (r) { return r && r.date >= cut; });
+      if (!doc[k].length && k !== key) delete doc[k];
+    });
+    const rows = doc[key] || (doc[key] = []);
+    if (rows.filter(function (r) { return r.by === s.id && r.date === today; }).length >= WIN_DAY_CAP) return { abort: true, ok: false, err: 'too_many' };
+    rows.push({ id: 'w' + Date.now().toString(36) + crypto.randomBytes(3).toString('hex'), text: clean, by: s.id,
+      name: String(s.name || '').trim().split(/\s+/)[0] || '', date: today, at: new Date().toISOString() });
+    if (rows.length > WIN_ROWS_MAX) rows.splice(0, rows.length - WIN_ROWS_MAX);
+    return { ok: true };
+  });
+  if (!res.ok) return res;
+  return { ok: true, wins: winsOut_(await readJSON(winsKey_(s.campus), {}), dept, ministry, s) };
+}
+/* Take one back: whoever wrote it, the ministry's leader, or an admin. */
+async function deleteMinistryWin(username, pin, dept, ministry, id) {
+  const s = await verifyStaff_(username, pin);
+  if (!s) return { ok: false };
+  dept = str_(dept, 80); ministry = str_(ministry, 80);
+  if (!dept || !ministry || !canLogFor_(s, s.campus, dept, ministry)) return { ok: false, err: 'not_authorized' };
+  const res = await mutateKey_(winsKey_(s.campus), {}, function (doc) {
+    const rows = Array.isArray(doc[dept + '|' + ministry]) ? doc[dept + '|' + ministry] : [];
+    const i = rows.findIndex(function (r) { return r && r.id === String(id); });
+    if (i < 0) return { abort: true, ok: false, err: 'not_found' };
+    if (!(rows[i].by === s.id || s.isAdmin || isLeaderOf_(s, dept, ministry))) return { abort: true, ok: false, err: 'not_authorized' };
+    rows.splice(i, 1);
+    return { ok: true };
+  });
+  if (!res.ok) return res;
+  return { ok: true, wins: winsOut_(await readJSON(winsKey_(s.campus), {}), dept, ministry, s) };
 }
 
 /* A score is 1–10 and a percentage 0–100; anything else would be a typo that
@@ -4212,7 +4793,7 @@ async function saveMinistryInternal_(campus, dept, ministry, week, updates, by, 
   const rows = await getEntries_();
   const now = new Date().toISOString();
   const yr = finiteNum_(year, YEAR_MIN, YEAR_MAX) || yearForWeek_(wk);
-  const rejected = [];
+  const rejected = [], touchedOn = baseToday_();
   (Array.isArray(updates) ? updates : []).forEach(function (u) {
     const metric = str_(u && u.metric, 80);
     if (!metric || SENSITIVE.indexOf(metric) > -1) return;
@@ -4227,9 +4808,10 @@ async function saveMinistryInternal_(campus, dept, ministry, week, updates, by, 
     const value = finiteNum_(u.value, -1e9, 1e9);
     if (value == null) return;
     if (kpiOutOfRange_(ministry, metric, value)) { rejected.push(metric); return; }
-    /* who typed it, for "last entered by" on My Ministry */
-    if (idx > -1) { rows[idx].value = value; rows[idx].updated = now; if (by) rows[idx].by = by; }
-    else rows.push(Object.assign({ campus: campus, dept: dept, ministry: ministry, metric: metric, week: wk, year: yr, value: value, updated: now }, by ? { by: by } : {}));
+    /* who typed it, for "last entered by" on My Ministry; `days` = the last days this row was written on (a tool
+       writes its week's row every day it is used), which is what the Today screen's team streak reads (todayActive_) */
+    if (idx > -1) { rows[idx].value = value; rows[idx].updated = now; if (by) rows[idx].by = by; rows[idx].days = rowDays_(rows[idx].days, touchedOn); }
+    else rows.push(Object.assign({ campus: campus, dept: dept, ministry: ministry, metric: metric, week: wk, year: yr, value: value, updated: now, days: [touchedOn] }, by ? { by: by } : {}));
   });
   await writeJSON('entries', rows);
   return { ok: true, rejected: rejected };
@@ -4327,6 +4909,8 @@ async function saveMetricOverrides(username, pin, campus, dept, ministry, hidden
 
   const rec = { campus: campus, dept: dept, ministry: ministry, hidden: cleanHidden, custom: cleanCustom, cadence: cleanCadence, updated: new Date().toISOString() };
   if (existing && existing.goals && typeof existing.goals === 'object') rec.goals = existing.goals;   // the Scorecard's weekly goals (saveMetricGoals) ride on the same row
+  if (existing && existing.qgoals && typeof existing.qgoals === 'object') rec.qgoals = existing.qgoals;   // and the quarter's (Dec 2026)
+  if (existing && existing.qgoalsYr && typeof existing.qgoalsYr === 'object') rec.qgoalsYr = existing.qgoalsYr;   // a year's own (Dec 2026)
   if (idx > -1) rows[idx] = rec; else rows.push(rec);
   await writeJSON('metricOverrides', rows);
   return { ok: true, metricOverrides: rows };
@@ -4341,10 +4925,30 @@ async function saveMetricOverrides(username, pin, campus, dept, ministry, hidden
    A goal outside a score's or a percentage's edges (kpiRange_) is refused and named in `rejected`,
    the good ones beside it kept — as a typed number is. */
 const MAX_METRIC_GOALS = 60;
-async function saveMetricGoals(username, pin, campus, dept, ministry, goals) {
+/* Quarterly goals (Dec 2026, Andrew: "scorecard goals for the cafe quarterly — how many cups of coffee sold, how many
+   gospel shared, how many salvations, and how many events hosted"): `qgoals` {metric: n} on the same row — a total for
+   the quarter (the app's 13-week quarters), only for numbers that add up week by week (modeOf_ 'sum'). The page shows
+   the quarter so far against it and whether it is on pace. Left out of the call (undefined), the row keeps its own. */
+function cleanQGoals_(q, rejected) {
+  const out = {};
+  Object.keys(q && typeof q === 'object' && !Array.isArray(q) ? q : {}).forEach(function (m) {
+    const name = str_(m, 80), raw = q[m];
+    if (!name || SENSITIVE.indexOf(name) > -1 || raw === '' || raw == null) return;
+    const v = finiteNum_(raw, 1, 1e9);
+    if (v == null || modeOf_(name) !== 'sum' || Object.keys(out).length >= MAX_METRIC_GOALS) { rejected.push(name); return; }
+    out[name] = Math.round(v * 100) / 100;
+  });
+  return out;
+}
+/* A year's own quarter goals (Dec 2026, Andrew: "add separate goals for 2027"): `qgoalsYr` {'2027': {metric: n}} beside
+   `qgoals`. A year without its own uses the latest earlier year that has some, else `qgoals` (the page's qgoalsFor_).
+   Sent with a year (from 2024 to next year), the goals are that year's; an empty set takes the year's own away. A save for
+   this week year also writes `qgoals`, so whatever reads the quarter now (the league table) has this year's. */
+const QGOAL_YEAR_FROM = 2024;
+async function saveMetricGoals(username, pin, campus, dept, ministry, goals, qgoals, year) {
   const s = await verifyStaff_(username, pin);
   if (!s) return { ok: false };
-  campus = str_(campus, 40); ministry = str_(ministry, 80); dept = normDept_(str_(dept, 80), ministry);
+  campus = str_(campus, 40); ministry = str_(ministry, 80); dept = normDept_(str_(dept, 80), ministry, campus);
   if (!campus || !dept || !ministry) return { ok: false, err: 'bad_target' };
   if (!canEditMetrics_(s, campus, dept, ministry)) return { ok: false, err: 'not_authorized' };
   const clean = {}, rejected = [];
@@ -4360,6 +4964,16 @@ async function saveMetricGoals(username, pin, campus, dept, ministry, goals) {
   const idx = rows.findIndex(function (r) { return r.campus === campus && r.dept === dept && r.ministry === ministry; });
   const rec = idx > -1 ? rows[idx] : { campus: campus, dept: dept, ministry: ministry, hidden: [], custom: [], cadence: {} };
   rec.goals = clean; rec.goalsBy = s.id; rec.updated = new Date().toISOString();
+  if (qgoals !== undefined) {
+    const qg = cleanQGoals_(qgoals, rejected), y0 = thisWeekYear_();
+    if (year != null && year !== '') {
+      const y = Number(year);
+      if (!Number.isInteger(y) || y < QGOAL_YEAR_FROM || y > y0 + 1) return { ok: false, err: 'bad_year' };
+      rec.qgoalsYr = rec.qgoalsYr && typeof rec.qgoalsYr === 'object' ? rec.qgoalsYr : {};
+      if (Object.keys(qg).length) rec.qgoalsYr[String(y)] = qg; else delete rec.qgoalsYr[String(y)];
+      if (y === y0) rec.qgoals = qg;
+    } else rec.qgoals = qg;
+  }
   if (idx === -1) rows.push(rec);
   await writeJSON('metricOverrides', rows);
   return { ok: true, metricOverrides: rows, rejected: rejected };
@@ -4391,6 +5005,9 @@ async function renameCustomMetric(username, pin, campus, dept, ministry, oldName
   rec.custom = rec.custom.map(function (m) { return m === oldName ? newName : m; });
   if (rec.cadence && rec.cadence[oldName]) { rec.cadence[newName] = rec.cadence[oldName]; delete rec.cadence[oldName]; }
   if (rec.goals && rec.goals[oldName]) { rec.goals[newName] = rec.goals[oldName]; delete rec.goals[oldName]; }
+  if (rec.qgoals && rec.qgoals[oldName] != null) { rec.qgoals[newName] = rec.qgoals[oldName]; delete rec.qgoals[oldName]; }
+  Object.keys(rec.qgoalsYr && typeof rec.qgoalsYr === 'object' ? rec.qgoalsYr : {}).forEach(function (y) {
+    const g = rec.qgoalsYr[y]; if (g && g[oldName] != null) { g[newName] = g[oldName]; delete g[oldName]; } });
   rec.updated = now;
   await writeJSON('metricOverrides', rows);
 
@@ -4762,7 +5379,10 @@ async function getTripRequests(username, pin) {
   if (!s) return { ok: false };
   const staff = await getStaff_();
   const trips = await getTrips_();
-  const pending = trips.filter(function (r) { return r.mentorId === s.id && r.status === 'pending'; })
+  /* the person's mentor NOW (approved) sees and decides their waiting requests — not whoever was their mentor when they
+     asked: after a change of mentor the old one kept the reasons (access audit, Nov 2026) */
+  const mentorNow = function (staffId) { const p = staff.find(function (x) { return x.id === staffId; }); return !!(p && p.mentorId === s.id && p.mentorStatus === 'approved'); };
+  const pending = trips.filter(function (r) { return r.status === 'pending' && mentorNow(r.staffId); })
     .sort(function (a, b) { return a.from < b.from ? -1 : 1; })
     .map(function (r) {
       const who = staff.find(function (x) { return x.id === r.staffId; });
@@ -4774,9 +5394,14 @@ async function getTripRequests(username, pin) {
 async function respondToTrip(username, pin, tripId, approve) {
   const s = await verifyStaff_(username, pin);
   if (!s) return { ok: false };
-  const rows = await getTrips_();
-  const idx = rows.findIndex(function (r) { return r.id === tripId && r.mentorId === s.id; });
+  const rows = await getTrips_(), staff = await getStaff_();
+  const idx = rows.findIndex(function (r) {
+    if (r.id !== tripId) return false;
+    const p = staff.find(function (x) { return x.id === r.staffId; });
+    return !!(p && p.mentorId === s.id && p.mentorStatus === 'approved');   // their mentor now (see getTripRequests)
+  });
   if (idx === -1) return { ok: false, err: 'not_found' };
+  rows[idx].mentorId = s.id;
   rows[idx].status = approve ? 'approved' : 'declined';
   rows[idx].decidedBy = s.id;
   rows[idx].decidedAt = new Date().toISOString();
@@ -5350,6 +5975,7 @@ async function staffProfile(username, pin, staffId) {
       source: p.personality.source || 'test' } : null,
     gstrengths: sharedGStrengths_(p),
     apest: sharedApest_(p),
+    wenergy: sharedWEnergy_(p),
     goals: goals,
     activity: {
       weeksTracked: Object.keys(weeks).length,
@@ -5360,7 +5986,7 @@ async function staffProfile(username, pin, staffId) {
     // how many Library books they have read — the count only, never the list
     booksRead: Object.keys(cleanLibRead_(p.libRead)).length,
     // what their profile still needs — for them, and for admins / HR only
-    required: (p.id === me.id || canHR_(me)) ? requiredFor_(p, await getReqDocs_()) : null,
+    required: (p.id === me.id || (canHR_(me) && hrSees_(me, p))) ? requiredFor_(p, await getReqDocs_()) : null,
     isMe: p.id === me.id
   };
 }
@@ -5395,9 +6021,12 @@ function prCanSee_(r, s, staff) {
   if (r.staffId === s.id) return true;
   if (r.scope === 'all') return true;
   if (r.scope === 'campus') return r.campus === s.campus;
-  if (r.scope === 'mentor') { const a = staff.find(function (x) { return x.id === r.staffId; }); return !!(a && a.mentorId === s.id && a.mentorStatus === 'approved'); }
+  if (r.scope === 'mentor') { const a = staff.find(function (x) { return x.id === r.staffId; }); return !!(a && a.mentorId === s.id && a.mentorStatus === 'approved') && mentorForOk_(r, s); }
   return false;
 }
+/* Something shared with "my mentor" stays with the mentor it was written for (`mentorFor`, set when it is written): a
+   later mentor doesn't inherit it (access audit, Nov 2026). Rows from before carry none and follow the current mentor. */
+function mentorForOk_(r, s) { return !r.mentorFor || r.mentorFor === s.id; }
 function prOut_(r, s, staff) {
   const a = staff.find(function (x) { return x.id === r.staffId; });
   return { id: r.id, mine: r.staffId === s.id, name: a ? a.name : '—', photo: photoOf_(a), campus: r.campus, scope: r.scope,
@@ -5424,7 +6053,7 @@ async function savePrayer(username, pin, req) {
   const rows = (await getPrayers_()).filter(function (r) { return prDays_(r.created) <= PR_KEEP_DAYS; });
   if (rows.filter(function (r) { return r.staffId === s.id && prDays_(r.created) < 1; }).length >= PR_PER_DAY) return { ok: false, err: 'too_many' };
   rows.push({ id: 'pr' + crypto.randomBytes(6).toString('hex'), staffId: s.id, campus: s.campus, scope: scope, text: text,
-    created: new Date().toISOString(), prayed: [], answered: '', answerNote: '' });
+    created: new Date().toISOString(), prayed: [], answered: '', answerNote: '', mentorFor: scope === 'mentor' ? s.mentorId : '' });
   await writeJSON('prayers', rows);
   return getPrayers(username, pin);
 }
@@ -5462,6 +6091,618 @@ async function deletePrayer(username, pin, id) {
   return getPrayers(username, pin);
 }
 
+/* ==================== The verse of the day (Dec 2026, Andrew) ====================
+   "A small verse of the day … when you click on it, it'll pop up and show the verse with nice imagery … the same for
+   everyone each day … everyone can comment in it if they wanted to write something or an encouragement for everyone to
+   see live, and people can like it and react to it." Step 1 of the Bible section (plans and reading groups follow).
+   - The verse: one list (VOTD_LIST, references only), the same for everyone, by the day of the year on Cambodia's clock.
+   - Its words are the ESV, from Crossway's ESV API (api.esv.org; free for non-commercial use, with a key in Netlify's
+     environment as GP_ESV_KEY — never in the repo). Today's text is kept in 'votdText' (a week, so the API is asked once
+     a day). With no key, or when the ESV can't be reached, the words are the Berean Standard Bible's (VOTD_BSB, public
+     domain, in this file), so the verse always has its words; `tr` says which.
+   - The wall: 'votdWall' = { days: { date: { react: { emoji: [staffIds] }, comments: [{ id, staffId, campus, text, at,
+     react }] } } }, ten days kept, written with mutateKey_. Active staff of both campuses read and write (never
+     applicants, students, the board or guests); a person's own comment (or an admin) can be taken down. Reactions are
+     counts to everyone else, never who. */
+const VOTD_BOOKS = { GEN: 'Genesis', EXO: 'Exodus', LEV: 'Leviticus', NUM: 'Numbers', DEU: 'Deuteronomy', JOS: 'Joshua', JDG: 'Judges', RUT: 'Ruth',
+  '1SA': '1 Samuel', '2SA': '2 Samuel', '1KI': '1 Kings', '2KI': '2 Kings', '1CH': '1 Chronicles', '2CH': '2 Chronicles', EZR: 'Ezra', NEH: 'Nehemiah',
+  EST: 'Esther', JOB: 'Job', PSA: 'Psalm', PRO: 'Proverbs', ECC: 'Ecclesiastes', SNG: 'Song of Solomon', ISA: 'Isaiah', JER: 'Jeremiah',
+  LAM: 'Lamentations', EZK: 'Ezekiel', DAN: 'Daniel', HOS: 'Hosea', JOL: 'Joel', AMO: 'Amos', OBA: 'Obadiah', JON: 'Jonah', MIC: 'Micah',
+  NAM: 'Nahum', HAB: 'Habakkuk', ZEP: 'Zephaniah', HAG: 'Haggai', ZEC: 'Zechariah', MAL: 'Malachi', MAT: 'Matthew', MRK: 'Mark', LUK: 'Luke',
+  JHN: 'John', ACT: 'Acts', ROM: 'Romans', '1CO': '1 Corinthians', '2CO': '2 Corinthians', GAL: 'Galatians', EPH: 'Ephesians', PHP: 'Philippians',
+  COL: 'Colossians', '1TH': '1 Thessalonians', '2TH': '2 Thessalonians', '1TI': '1 Timothy', '2TI': '2 Timothy', TIT: 'Titus', PHM: 'Philemon',
+  HEB: 'Hebrews', JAS: 'James', '1PE': '1 Peter', '2PE': '2 Peter', '1JN': '1 John', '2JN': '2 John', '3JN': '3 John', JUD: 'Jude', REV: 'Revelation' };
+const VOTD_LIST = ('GEN 1:27|GEN 28:15|GEN 50:20|EXO 14:14|EXO 15:2|EXO 33:14|NUM 6:24-26|DEU 6:5|DEU 31:6|DEU 31:8|JOS 1:9|RUT 1:16|1SA 16:7|' +
+  '2SA 22:31|1CH 16:11|1CH 16:34|2CH 7:14|NEH 8:10|EST 4:14|JOB 19:25|PSA 1:2-3|PSA 4:8|PSA 16:11|PSA 18:2|PSA 19:14|PSA 23:1|PSA 23:4|' +
+  'PSA 25:4-5|PSA 27:1|PSA 27:14|PSA 28:7|PSA 30:5|PSA 32:8|PSA 34:8|PSA 34:18|PSA 37:4|PSA 37:5|PSA 40:1|PSA 42:11|PSA 46:1|PSA 46:10|' +
+  'PSA 51:10|PSA 55:22|PSA 56:3|PSA 62:1-2|PSA 63:1|PSA 73:26|PSA 84:11|PSA 90:12|PSA 91:1-2|PSA 94:19|PSA 95:1|PSA 96:3|PSA 100:4-5|' +
+  'PSA 103:2-3|PSA 103:12|PSA 107:1|PSA 118:24|PSA 119:11|PSA 119:105|PSA 121:1-2|PSA 133:1|PSA 136:1|PSA 139:14|PSA 139:23-24|PSA 143:8|' +
+  'PSA 145:18|PSA 147:3|PSA 150:6|PRO 3:5-6|PRO 4:23|PRO 11:2|PRO 16:3|PRO 16:9|PRO 17:17|PRO 18:10|PRO 27:17|PRO 31:25|ECC 3:1|ECC 4:12|' +
+  'ISA 6:8|ISA 9:6|ISA 26:3|ISA 40:8|ISA 40:29|ISA 40:31|ISA 41:10|ISA 43:1|ISA 43:2|ISA 43:19|ISA 49:16|ISA 52:7|ISA 53:5|ISA 54:10|' +
+  'ISA 55:8-9|ISA 58:11|ISA 61:1|JER 17:7-8|JER 29:11|JER 29:13|JER 31:3|JER 32:17|JER 33:3|LAM 3:22-23|EZK 36:26|DAN 3:17-18|HOS 6:3|' +
+  'JOL 2:28|AMO 5:24|MIC 6:8|MIC 7:18|NAM 1:7|HAB 3:17-18|HAB 3:19|ZEP 3:17|ZEC 4:6|MAL 3:10|MAT 4:4|MAT 4:19|MAT 5:14|MAT 5:16|MAT 5:44|' +
+  'MAT 6:6|MAT 6:16-18|MAT 6:33|MAT 6:34|MAT 7:7|MAT 9:37-38|MAT 11:28-29|MAT 16:24|MAT 18:20|MAT 22:37-39|MAT 28:19-20|MRK 1:35|' +
+  'MRK 10:27|MRK 10:45|MRK 11:24|MRK 16:15|LUK 1:37|LUK 6:31|LUK 6:38|LUK 9:23|LUK 10:2|LUK 15:7|LUK 18:1|LUK 19:10|JHN 1:5|JHN 1:12|' +
+  'JHN 1:14|JHN 3:16|JHN 3:30|JHN 6:35|JHN 8:12|JHN 8:32|JHN 8:36|JHN 10:10|JHN 10:11|JHN 11:25|JHN 13:34-35|JHN 14:1|JHN 14:6|JHN 14:27|' +
+  'JHN 15:5|JHN 15:12|JHN 15:13|JHN 16:33|JHN 17:21|JHN 20:21|ACT 1:8|ACT 2:42|ACT 4:12|ACT 4:32|ACT 13:2-3|ACT 20:24|ROM 1:16|ROM 3:23-24|' +
+  'ROM 5:1|ROM 5:5|ROM 5:8|ROM 6:23|ROM 8:1|ROM 8:18|ROM 8:28|ROM 8:31|ROM 8:38-39|ROM 10:9|ROM 12:1|ROM 12:2|ROM 12:10|ROM 12:12|' +
+  'ROM 12:16|ROM 15:5-6|ROM 15:13|1CO 1:10|1CO 10:13|1CO 12:12|1CO 13:4-5|1CO 13:13|1CO 15:58|1CO 16:14|2CO 4:16|2CO 4:18|2CO 5:7|' +
+  '2CO 5:17|2CO 9:7|2CO 12:9|GAL 2:20|GAL 5:1|GAL 5:13|GAL 5:22-23|GAL 6:2|GAL 6:9|EPH 1:7|EPH 2:8-9|EPH 2:10|EPH 3:20|EPH 4:2-3|' +
+  'EPH 4:29|EPH 4:32|EPH 5:20|EPH 6:10|PHP 1:6|PHP 2:3-4|PHP 2:5|PHP 3:13-14|PHP 4:4|PHP 4:6-7|PHP 4:8|PHP 4:13|PHP 4:19|COL 2:6-7|' +
+  'COL 3:2|COL 3:12|COL 3:14|COL 3:15|COL 3:17|COL 3:23|COL 4:2|1TH 5:11|1TH 5:16-18|2TH 3:3|1TI 4:12|2TI 1:7|2TI 3:16-17|TIT 3:5|' +
+  'HEB 4:12|HEB 4:16|HEB 10:23|HEB 10:24-25|HEB 11:1|HEB 11:6|HEB 12:1-2|HEB 13:5|HEB 13:8|JAS 1:2-3|JAS 1:5|JAS 1:17|JAS 1:22|JAS 4:6|' +
+  'JAS 4:8|JAS 4:10|JAS 5:16|1PE 2:9|1PE 3:15|1PE 4:8|1PE 4:10|1PE 5:6-7|2PE 1:3|2PE 3:9|1JN 1:9|1JN 3:1|1JN 3:18|1JN 4:7|1JN 4:18|' +
+  '1JN 4:19|1JN 5:14|3JN 1:4|JUD 1:24-25|REV 3:20|REV 21:4|REV 21:5').split('|');
+/* each verse's words in the Berean Standard Bible (BSB), which its translators gave to the public domain (bereanbible.com):
+   the words shown when the site has no ESV key, or the ESV can't be reached — so the verse is always there */
+const VOTD_BSB = {
+  "GEN 1:27": "So God created man in His own image; in the image of God He created him; male and female He created them.",
+  "GEN 28:15": "Look, I am with you, and I will watch over you wherever you go, and I will bring you back to this land. For I will not leave you until I have done what I have promised you.”",
+  "GEN 50:20": "As for you, what you intended against me for evil, God intended for good, in order to accomplish a day like this—to preserve the lives of many people.",
+  "EXO 14:14": "The LORD will fight for you; you need only to be still.”",
+  "EXO 15:2": "The LORD is my strength and my song, and He has become my salvation. He is my God, and I will praise Him, my father’s God, and I will exalt Him.",
+  "EXO 33:14": "And the LORD answered, “My Presence will go with you, and I will give you rest.”",
+  "NUM 6:24-26": "‘May the LORD bless you and keep you; may the LORD cause His face to shine upon you and be gracious to you; may the LORD lift up His countenance toward you and give you peace.’",
+  "DEU 6:5": "And you shall love the LORD your God with all your heart and with all your soul and with all your strength.",
+  "DEU 31:6": "Be strong and courageous; do not be afraid or terrified of them, for it is the LORD your God who goes with you; He will never leave you nor forsake you.”",
+  "DEU 31:8": "The LORD Himself goes before you; He will be with you. He will never leave you nor forsake you. Do not be afraid or discouraged.”",
+  "JOS 1:9": "Have I not commanded you to be strong and courageous? Do not be afraid; do not be discouraged, for the LORD your God is with you wherever you go.”",
+  "RUT 1:16": "But Ruth replied: “Do not urge me to leave you or to turn from following you. For wherever you go, I will go, and wherever you live, I will live; your people will be my people, and your God will be my God.",
+  "1SA 16:7": "But the LORD said to Samuel, “Do not consider his appearance or height, for I have rejected him; the LORD does not see as man does. For man sees the outward appearance, but the LORD sees the heart.”",
+  "2SA 22:31": "As for God, His way is perfect; the word of the LORD is flawless. He is a shield to all who take refuge in Him.",
+  "1CH 16:11": "Seek out the LORD and His strength; seek His face always.",
+  "1CH 16:34": "Give thanks to the LORD, for He is good; His loving devotion endures forever.",
+  "2CH 7:14": "and if My people who are called by My name humble themselves and pray and seek My face and turn from their wicked ways, then I will hear from heaven, forgive their sin, and heal their land.",
+  "NEH 8:10": "Then Nehemiah told them, “Go and eat what is rich, drink what is sweet, and send out portions to those who have nothing prepared, since today is holy to our Lord. Do not grieve, for the joy of the LORD is your strength.”",
+  "EST 4:14": "For if you remain silent at this time, relief and deliverance for the Jews will arise from another place, but you and your father’s house will perish. And who knows if perhaps you have come to the kingdom for such a time as this?”",
+  "JOB 19:25": "But I know that my Redeemer lives, and in the end He will stand upon the earth.",
+  "PSA 1:2-3": "But his delight is in the Law of the LORD, and on His law he meditates day and night. He is like a tree planted by streams of water, yielding its fruit in season, whose leaf does not wither, and who prospers in all he does.",
+  "PSA 4:8": "I will lie down and sleep in peace, for You alone, O LORD, make me dwell in safety.",
+  "PSA 16:11": "You have made known to me the path of life; You will fill me with joy in Your presence, with eternal pleasures at Your right hand.",
+  "PSA 18:2": "The LORD is my rock, my fortress, and my deliverer. My God is my rock, in whom I take refuge, my shield, and the horn of my salvation, my stronghold.",
+  "PSA 19:14": "May the words of my mouth and the meditation of my heart be pleasing in Your sight, O LORD, my Rock and my Redeemer.",
+  "PSA 23:1": "The LORD is my shepherd; I shall not want.",
+  "PSA 23:4": "Even though I walk through the valley of the shadow of death, I will fear no evil, for You are with me; Your rod and Your staff, they comfort me.",
+  "PSA 25:4-5": "Show me Your ways, O LORD; teach me Your paths. Guide me in Your truth and teach me, for You are the God of my salvation; all day long I wait for You.",
+  "PSA 27:1": "The LORD is my light and my salvation—whom shall I fear? The LORD is the stronghold of my life—whom shall I dread?",
+  "PSA 27:14": "Wait patiently for the LORD; be strong and courageous. Wait patiently for the LORD!",
+  "PSA 28:7": "The LORD is my strength and my shield; my heart trusts in Him, and I am helped. Therefore my heart rejoices, and I give thanks to Him with my song.",
+  "PSA 30:5": "For His anger is fleeting, but His favor lasts a lifetime. Weeping may stay the night, but joy comes in the morning.",
+  "PSA 32:8": "I will instruct you and teach you the way you should go; I will give you counsel and watch over you.",
+  "PSA 34:8": "Taste and see that the LORD is good; blessed is the man who takes refuge in Him!",
+  "PSA 34:18": "The LORD is near to the brokenhearted; He saves the contrite in spirit.",
+  "PSA 37:4": "Delight yourself in the LORD, and He will give you the desires of your heart.",
+  "PSA 37:5": "Commit your way to the LORD; trust in Him, and He will do it.",
+  "PSA 40:1": "I waited patiently for the LORD; He inclined to me and heard my cry.",
+  "PSA 42:11": "Why are you downcast, O my soul? Why the unease within me? Put your hope in God, for I will yet praise Him, my Savior and my God.",
+  "PSA 46:1": "God is our refuge and strength, an ever-present help in times of trouble.",
+  "PSA 46:10": "“Be still and know that I am God; I will be exalted among the nations, I will be exalted over the earth.”",
+  "PSA 51:10": "Create in me a clean heart, O God, and renew a right spirit within me.",
+  "PSA 55:22": "Cast your burden upon the LORD and He will sustain you; He will never let the righteous be shaken.",
+  "PSA 56:3": "When I am afraid, I put my trust in You.",
+  "PSA 62:1-2": "In God alone my soul finds rest; my salvation comes from Him. He alone is my rock and my salvation. He is my fortress; I will never be shaken.",
+  "PSA 63:1": "O God, You are my God. Earnestly I seek You; my soul thirsts for You. My body yearns for You in a dry and weary land without water.",
+  "PSA 73:26": "My flesh and my heart may fail, but God is the strength of my heart and my portion forever.",
+  "PSA 84:11": "For the LORD God is a sun and a shield; the LORD gives grace and glory; He withholds no good thing from those who walk with integrity.",
+  "PSA 90:12": "So teach us to number our days, that we may present a heart of wisdom.",
+  "PSA 91:1-2": "He who dwells in the shelter of the Most High will abide in the shadow of the Almighty. I will say to the LORD, “You are my refuge and my fortress, my God, in whom I trust.”",
+  "PSA 94:19": "When anxiety overwhelms me, Your consolation delights my soul.",
+  "PSA 95:1": "Come, let us sing for joy to the LORD; let us shout to the Rock of our salvation!",
+  "PSA 96:3": "Declare His glory among the nations, His wonders among all peoples.",
+  "PSA 100:4-5": "Enter His gates with thanksgiving and His courts with praise; give thanks to Him and bless His name. For the LORD is good, and His loving devotion endures forever; His faithfulness continues to all generations.",
+  "PSA 103:2-3": "Bless the LORD, O my soul, and do not forget all His kind deeds— He who forgives all your iniquities and heals all your diseases,",
+  "PSA 103:12": "As far as the east is from the west, so far has He removed our transgressions from us.",
+  "PSA 107:1": "Give thanks to the LORD, for He is good; His loving devotion endures forever.",
+  "PSA 118:24": "This is the day that the LORD has made; we will rejoice and be glad in it.",
+  "PSA 119:11": "I have hidden Your word in my heart that I might not sin against You.",
+  "PSA 119:105": "Your word is a lamp to my feet and a light to my path.",
+  "PSA 121:1-2": "I lift up my eyes to the hills. From where does my help come? My help comes from the LORD, the Maker of heaven and earth.",
+  "PSA 133:1": "Behold, how good and pleasant it is when brothers live together in harmony!",
+  "PSA 136:1": "Give thanks to the LORD, for He is good. His loving devotion endures forever.",
+  "PSA 139:14": "I praise You, for I am fearfully and wonderfully made. Marvelous are Your works, and I know this very well.",
+  "PSA 139:23-24": "Search me, O God, and know my heart; test me and know my concerns. See if there is any offensive way in me; lead me in the way everlasting.",
+  "PSA 143:8": "Let me hear Your loving devotion in the morning, for I have put my trust in You. Teach me the way I should walk, for to You I lift up my soul.",
+  "PSA 145:18": "The LORD is near to all who call on Him, to all who call out to Him in truth.",
+  "PSA 147:3": "He heals the brokenhearted and binds up their wounds.",
+  "PSA 150:6": "Let everything that has breath praise the LORD! Hallelujah!",
+  "PRO 3:5-6": "Trust in the LORD with all your heart, and lean not on your own understanding; in all your ways acknowledge Him, and He will make your paths straight.",
+  "PRO 4:23": "Guard your heart with all diligence, for from it flow springs of life.",
+  "PRO 11:2": "When pride comes, disgrace follows, but with humility comes wisdom.",
+  "PRO 16:3": "Commit your works to the LORD and your plans will be achieved.",
+  "PRO 16:9": "A man’s heart plans his course, but the LORD determines his steps.",
+  "PRO 17:17": "A friend loves at all times, and a brother is born for adversity.",
+  "PRO 18:10": "The name of the LORD is a strong tower; the righteous run to it and are safe.",
+  "PRO 27:17": "As iron sharpens iron, so one man sharpens another.",
+  "PRO 31:25": "Strength and honor are her clothing, and she can laugh at the days to come.",
+  "ECC 3:1": "To everything there is a season, and a time for every purpose under heaven:",
+  "ECC 4:12": "And though one may be overpowered, two can resist. Moreover, a cord of three strands is not quickly broken.",
+  "ISA 6:8": "Then I heard the voice of the Lord saying: “Whom shall I send? Who will go for Us?” And I said: “Here am I. Send me!”",
+  "ISA 9:6": "For unto us a child is born, unto us a son is given, and the government will be upon His shoulders. And He will be called Wonderful Counselor, Mighty God, Everlasting Father, Prince of Peace.",
+  "ISA 26:3": "You will keep in perfect peace the steadfast of mind, because he trusts in You.",
+  "ISA 40:8": "The grass withers and the flowers fall, but the word of our God stands forever.”",
+  "ISA 40:29": "He gives power to the faint and increases the strength of the weak.",
+  "ISA 40:31": "But those who wait upon the LORD will renew their strength; they will mount up with wings like eagles; they will run and not grow weary, they will walk and not faint.",
+  "ISA 41:10": "Do not fear, for I am with you; do not be afraid, for I am your God. I will strengthen you; I will surely help you; I will uphold you with My righteous right hand.",
+  "ISA 43:1": "But now, this is what the LORD says—He who created you, O Jacob, and He who formed you, O Israel: “Do not fear, for I have redeemed you; I have called you by your name; you are Mine!",
+  "ISA 43:2": "When you pass through the waters, I will be with you; and when you go through the rivers, they will not overwhelm you. When you walk through the fire, you will not be scorched; the flames will not set you ablaze.",
+  "ISA 43:19": "Behold, I am about to do something new; even now it is coming. Do you not see it? Indeed, I will make a way in the wilderness and streams in the desert.",
+  "ISA 49:16": "Behold, I have inscribed you on the palms of My hands; your walls are ever before Me.",
+  "ISA 52:7": "How beautiful on the mountains are the feet of those who bring good news, who proclaim peace, who bring good tidings, who proclaim salvation, who say to Zion, “Your God reigns!”",
+  "ISA 53:5": "But He was pierced for our transgressions, He was crushed for our iniquities; the punishment that brought us peace was upon Him, and by His stripes we are healed.",
+  "ISA 54:10": "Though the mountains may be removed and the hills may be shaken, My loving devotion will not depart from you, and My covenant of peace will not be broken,” says the LORD, who has compassion on you.",
+  "ISA 55:8-9": "“For My thoughts are not your thoughts, neither are your ways My ways,” declares the LORD. “For as the heavens are higher than the earth, so My ways are higher than your ways and My thoughts than your thoughts.",
+  "ISA 58:11": "The LORD will always guide you; He will satisfy you in a sun-scorched land and strengthen your frame. You will be like a well-watered garden, like a spring whose waters never fail.",
+  "ISA 61:1": "The Spirit of the Lord GOD is on Me, because the LORD has anointed Me to preach good news to the poor. He has sent Me to bind up the brokenhearted, to proclaim liberty to the captives and freedom to the prisoners,",
+  "JER 17:7-8": "But blessed is the man who trusts in the LORD, whose confidence is in Him. He is like a tree planted by the waters that sends out its roots toward the stream. It does not fear when the heat comes, and its leaves are always green. It does not worry in a year of drought, nor does it cease to produce fruit.",
+  "JER 29:11": "For I know the plans I have for you, declares the LORD, plans to prosper you and not to harm you, to give you a future and a hope.",
+  "JER 29:13": "You will seek Me and find Me when you search for Me with all your heart.",
+  "JER 31:3": "The LORD appeared to us in the past, saying: “I have loved you with an everlasting love; therefore I have drawn you with loving devotion.",
+  "JER 32:17": "“Oh, Lord GOD! You have made the heavens and the earth by Your great power and outstretched arm. Nothing is too difficult for You!",
+  "JER 33:3": "Call to Me, and I will answer and show you great and unsearchable things you do not know.",
+  "LAM 3:22-23": "Because of the loving devotion of the LORD we are not consumed, for His mercies never fail. They are new every morning; great is Your faithfulness!",
+  "EZK 36:26": "I will give you a new heart and put a new spirit within you; I will remove your heart of stone and give you a heart of flesh.",
+  "DAN 3:17-18": "If the God whom we serve exists, then He is able to deliver us from the blazing fiery furnace and from your hand, O king. But even if He does not, let it be known to you, O king, that we will not serve your gods or worship the golden statue you have set up.”",
+  "HOS 6:3": "So let us know—let us press on to know the LORD. As surely as the sun rises, He will appear; He will come to us like the rain, like the spring showers that water the earth.",
+  "JOL 2:28": "And afterward, I will pour out My Spirit on all people. Your sons and daughters will prophesy, your old men will dream dreams, your young men will see visions.",
+  "AMO 5:24": "But let justice roll on like a river, and righteousness like an ever-flowing stream.",
+  "MIC 6:8": "He has shown you, O man, what is good. And what does the LORD require of you but to act justly, to love mercy, and to walk humbly with your God?",
+  "MIC 7:18": "Who is a God like You, who pardons iniquity and passes over the transgression of the remnant of His inheritance—who does not retain His anger forever, because He delights in loving devotion?",
+  "NAM 1:7": "The LORD is good, a stronghold in the day of distress; He cares for those who trust in Him.",
+  "HAB 3:17-18": "Though the fig tree does not bud and no fruit is on the vines, though the olive crop fails and the fields produce no food, though the sheep are cut off from the fold and no cattle are in the stalls, yet I will exult in the LORD; I will rejoice in the God of my salvation!",
+  "HAB 3:19": "GOD the Lord is my strength; He makes my feet like those of a deer; He makes me walk upon the heights! For the choirmaster. With stringed instruments.",
+  "ZEP 3:17": "The LORD your God is among you; He is mighty to save. He will rejoice over you with gladness; He will quiet you with His love; He will rejoice over you with singing.”",
+  "ZEC 4:6": "So he said to me, “This is the word of the LORD to Zerubbabel: Not by might nor by power, but by My Spirit, says the LORD of Hosts.",
+  "MAL 3:10": "Bring the full tithe into the storehouse, so that there may be food in My house. Test Me in this,” says the LORD of Hosts. “See if I will not open the windows of heaven and pour out for you blessing without measure.",
+  "MAT 4:4": "But Jesus answered, “It is written: ‘Man shall not live on bread alone, but on every word that comes from the mouth of God.’”",
+  "MAT 4:19": "“Come, follow Me,” Jesus said, “and I will make you fishers of men.”",
+  "MAT 5:14": "You are the light of the world. A city on a hill cannot be hidden.",
+  "MAT 5:16": "In the same way, let your light shine before men, that they may see your good deeds and glorify your Father in heaven.",
+  "MAT 5:44": "But I tell you, love your enemies and pray for those who persecute you,",
+  "MAT 6:6": "But when you pray, go into your inner room, shut your door, and pray to your Father, who is unseen. And your Father, who sees what is done in secret, will reward you.",
+  "MAT 6:16-18": "When you fast, do not be somber like the hypocrites, for they disfigure their faces to show men they are fasting. Truly I tell you, they already have their full reward. But when you fast, anoint your head and wash your face, so that your fasting will not be obvious to men, but only to your Father, who is unseen. And your Father, who sees what is done in secret, will reward you.",
+  "MAT 6:33": "But seek first the kingdom of God and His righteousness, and all these things will be added unto you.",
+  "MAT 6:34": "Therefore do not worry about tomorrow, for tomorrow will worry about itself. Today has enough trouble of its own.",
+  "MAT 7:7": "Ask, and it will be given to you; seek, and you will find; knock, and the door will be opened to you.",
+  "MAT 9:37-38": "Then He said to His disciples, “The harvest is plentiful, but the workers are few. Ask the Lord of the harvest, therefore, to send out workers into His harvest.”",
+  "MAT 11:28-29": "Come to Me, all you who are weary and burdened, and I will give you rest. Take My yoke upon you and learn from Me, for I am gentle and humble in heart, and you will find rest for your souls.",
+  "MAT 16:24": "Then Jesus told His disciples, “If anyone wants to come after Me, he must deny himself and take up his cross and follow Me.",
+  "MAT 18:20": "For where two or three gather together in My name, there am I with them.”",
+  "MAT 22:37-39": "Jesus declared, “‘Love the Lord your God with all your heart and with all your soul and with all your mind.’ This is the first and greatest commandment. And the second is like it: ‘Love your neighbor as yourself.’",
+  "MAT 28:19-20": "Therefore go and make disciples of all nations, baptizing them in the name of the Father and of the Son and of the Holy Spirit, and teaching them to obey all that I have commanded you. And surely I am with you always, even to the end of the age.”",
+  "MRK 1:35": "Early in the morning, while it was still dark, Jesus got up and went out to a solitary place to pray.",
+  "MRK 10:27": "Jesus looked at them and said, “With man this is impossible, but not with God. For all things are possible with God.”",
+  "MRK 10:45": "For even the Son of Man did not come to be served, but to serve, and to give His life as a ransom for many.”",
+  "MRK 11:24": "Therefore I tell you, whatever you ask for in prayer, believe that you have received it, and it will be yours.",
+  "MRK 16:15": "And He said to them, “Go into all the world and preach the gospel to every creature.",
+  "LUK 1:37": "For no word from God will ever fail.”",
+  "LUK 6:31": "Do to others as you would have them do to you.",
+  "LUK 6:38": "Give, and it will be given to you. A good measure, pressed down, shaken together, and running over will be poured into your lap. For with the measure you use, it will be measured back to you.”",
+  "LUK 9:23": "Then Jesus said to all of them, “If anyone wants to come after Me, he must deny himself and take up his cross daily and follow Me.",
+  "LUK 10:2": "And He told them, “The harvest is plentiful, but the workers are few. Ask the Lord of the harvest, therefore, to send out workers into His harvest.",
+  "LUK 15:7": "I tell you that in the same way there will be more joy in heaven over one sinner who repents than over ninety-nine righteous ones who do not need to repent.",
+  "LUK 18:1": "Then Jesus told them a parable about their need to pray at all times and not lose heart:",
+  "LUK 19:10": "For the Son of Man came to seek and to save the lost.”",
+  "JHN 1:5": "The Light shines in the darkness, and the darkness has not overcome it.",
+  "JHN 1:12": "But to all who did receive Him, to those who believed in His name, He gave the right to become children of God—",
+  "JHN 1:14": "The Word became flesh and made His dwelling among us. We have seen His glory, the glory of the one and only Son from the Father, full of grace and truth.",
+  "JHN 3:16": "For God so loved the world that He gave His one and only Son, that everyone who believes in Him shall not perish but have eternal life.",
+  "JHN 3:30": "He must increase; I must decrease.",
+  "JHN 6:35": "Jesus answered, “I am the bread of life. Whoever comes to Me will never hunger, and whoever believes in Me will never thirst.",
+  "JHN 8:12": "Once again, Jesus spoke to the people and said, “I am the light of the world. Whoever follows Me will never walk in the darkness, but will have the light of life.”",
+  "JHN 8:32": "Then you will know the truth, and the truth will set you free.”",
+  "JHN 8:36": "So if the Son sets you free, you will be free indeed.",
+  "JHN 10:10": "The thief comes only to steal and kill and destroy. I have come that they may have life, and have it in all its fullness.",
+  "JHN 10:11": "I am the good shepherd. The good shepherd lays down His life for the sheep.",
+  "JHN 11:25": "Jesus said to her, “I am the resurrection and the life. Whoever believes in Me will live, even though he dies.",
+  "JHN 13:34-35": "A new commandment I give you: Love one another. As I have loved you, so you also must love one another. By this everyone will know that you are My disciples, if you love one another.”",
+  "JHN 14:1": "“Do not let your hearts be troubled. You believe in God; believe in Me as well.",
+  "JHN 14:6": "Jesus answered, “I am the way and the truth and the life. No one comes to the Father except through Me.",
+  "JHN 14:27": "Peace I leave with you; My peace I give to you. I do not give to you as the world gives. Do not let your hearts be troubled; do not be afraid.",
+  "JHN 15:5": "I am the vine and you are the branches. The one who remains in Me, and I in him, will bear much fruit. For apart from Me you can do nothing.",
+  "JHN 15:12": "This is My commandment, that you love one another as I have loved you.",
+  "JHN 15:13": "Greater love has no one than this, that he lay down his life for his friends.",
+  "JHN 16:33": "I have told you these things so that in Me you may have peace. In the world you will have tribulation. But take courage; I have overcome the world!”",
+  "JHN 17:21": "that all of them may be one, as You, Father, are in Me, and I am in You. May they also be in Us, so that the world may believe that You sent Me.",
+  "JHN 20:21": "Again Jesus said to them, “Peace be with you. As the Father has sent Me, so also I am sending you.”",
+  "ACT 1:8": "But you will receive power when the Holy Spirit comes upon you, and you will be My witnesses in Jerusalem, and in all Judea and Samaria, and to the ends of the earth.”",
+  "ACT 2:42": "They devoted themselves to the apostles’ teaching and to the fellowship, to the breaking of bread and to prayer.",
+  "ACT 4:12": "Salvation exists in no one else, for there is no other name under heaven given to men by which we must be saved.”",
+  "ACT 4:32": "The multitude of believers was one in heart and soul. No one claimed that any of his possessions was his own, but they shared everything they owned.",
+  "ACT 13:2-3": "While they were worshiping the Lord and fasting, the Holy Spirit said, “Set apart for Me Barnabas and Saul for the work to which I have called them.” And after they had fasted and prayed, they laid their hands on them and sent them off.",
+  "ACT 20:24": "But I consider my life of no value to me, if only I may finish my course and complete the ministry I have received from the Lord Jesus—the ministry of testifying to the good news of God’s grace.",
+  "ROM 1:16": "I am not ashamed of the gospel, because it is the power of God for salvation to everyone who believes, first to the Jew, then to the Greek.",
+  "ROM 3:23-24": "for all have sinned and fall short of the glory of God, and are justified freely by His grace through the redemption that is in Christ Jesus.",
+  "ROM 5:1": "Therefore, since we have been justified through faith, we have peace with God through our Lord Jesus Christ,",
+  "ROM 5:5": "And hope does not disappoint us, because God has poured out His love into our hearts through the Holy Spirit, whom He has given us.",
+  "ROM 5:8": "But God proves His love for us in this: While we were still sinners, Christ died for us.",
+  "ROM 6:23": "For the wages of sin is death, but the gift of God is eternal life in Christ Jesus our Lord.",
+  "ROM 8:1": "Therefore, there is now no condemnation for those who are in Christ Jesus.",
+  "ROM 8:18": "I consider that our present sufferings are not comparable to the glory that will be revealed in us.",
+  "ROM 8:28": "And we know that God works all things together for the good of those who love Him, who are called according to His purpose.",
+  "ROM 8:31": "What then shall we say in response to these things? If God is for us, who can be against us?",
+  "ROM 8:38-39": "For I am convinced that neither death nor life, neither angels nor principalities, neither the present nor the future, nor any powers, neither height nor depth, nor anything else in all creation, will be able to separate us from the love of God that is in Christ Jesus our Lord.",
+  "ROM 10:9": "that if you confess with your mouth, “Jesus is Lord,” and believe in your heart that God raised Him from the dead, you will be saved.",
+  "ROM 12:1": "Therefore I urge you, brothers, on account of God’s mercy, to offer your bodies as living sacrifices, holy and pleasing to God, which is your spiritual service of worship.",
+  "ROM 12:2": "Do not be conformed to this world, but be transformed by the renewing of your mind. Then you will be able to test and approve what is the good, pleasing, and perfect will of God.",
+  "ROM 12:10": "Be devoted to one another in brotherly love. Outdo yourselves in honoring one another.",
+  "ROM 12:12": "Be joyful in hope, patient in affliction, persistent in prayer.",
+  "ROM 12:16": "Live in harmony with one another. Do not be proud, but associate with the lowly. Do not be conceited.",
+  "ROM 15:5-6": "Now may the God who gives endurance and encouragement grant you harmony with one another in Christ Jesus, so that with one mind and one voice you may glorify the God and Father of our Lord Jesus Christ.",
+  "ROM 15:13": "Now may the God of hope fill you with all joy and peace as you believe in Him, so that you may overflow with hope by the power of the Holy Spirit.",
+  "1CO 1:10": "I appeal to you, brothers, in the name of our Lord Jesus Christ, that all of you agree together, so that there may be no divisions among you and that you may be united in mind and conviction.",
+  "1CO 10:13": "No temptation has seized you except what is common to man. And God is faithful; He will not let you be tempted beyond what you can bear. But when you are tempted, He will also provide an escape, so that you can stand up under it.",
+  "1CO 12:12": "The body is a unit, though it is composed of many parts. And although its parts are many, they all form one body. So it is with Christ.",
+  "1CO 13:4-5": "Love is patient, love is kind. It does not envy, it does not boast, it is not proud. It is not rude, it is not self-seeking, it is not easily angered, it keeps no account of wrongs.",
+  "1CO 13:13": "And now these three remain: faith, hope, and love; but the greatest of these is love.",
+  "1CO 15:58": "Therefore, my beloved brothers, be steadfast and immovable. Always excel in the work of the Lord, because you know that your labor in the Lord is not in vain.",
+  "1CO 16:14": "Do everything in love.",
+  "2CO 4:16": "Therefore we do not lose heart. Though our outer self is wasting away, yet our inner self is being renewed day by day.",
+  "2CO 4:18": "So we fix our eyes not on what is seen, but on what is unseen. For what is seen is temporary, but what is unseen is eternal.",
+  "2CO 5:7": "For we walk by faith, not by sight.",
+  "2CO 5:17": "Therefore if anyone is in Christ, he is a new creation. The old has passed away. Behold, the new has come!",
+  "2CO 9:7": "Each one should give what he has decided in his heart to give, not out of regret or compulsion. For God loves a cheerful giver.",
+  "2CO 12:9": "But He said to me, “My grace is sufficient for you, for My power is perfected in weakness.” Therefore I will boast all the more gladly in my weaknesses, so that the power of Christ may rest on me.",
+  "GAL 2:20": "I have been crucified with Christ, and I no longer live, but Christ lives in me. The life I live in the body, I live by faith in the Son of God, who loved me and gave Himself up for me.",
+  "GAL 5:1": "It is for freedom that Christ has set us free. Stand firm, then, and do not be encumbered once more by a yoke of slavery.",
+  "GAL 5:13": "For you, brothers, were called to freedom; but do not use your freedom as an opportunity for the flesh. Rather, serve one another in love.",
+  "GAL 5:22-23": "But the fruit of the Spirit is love, joy, peace, patience, kindness, goodness, faithfulness, gentleness, and self-control. Against such things there is no law.",
+  "GAL 6:2": "Carry one another’s burdens, and in this way you will fulfill the law of Christ.",
+  "GAL 6:9": "Let us not grow weary in well-doing, for in due time we will reap a harvest if we do not give up.",
+  "EPH 1:7": "In Him we have redemption through His blood, the forgiveness of our trespasses, according to the riches of His grace",
+  "EPH 2:8-9": "For it is by grace you have been saved through faith, and this not from yourselves; it is the gift of God, not by works, so that no one can boast.",
+  "EPH 2:10": "For we are God’s workmanship, created in Christ Jesus to do good works, which God prepared in advance as our way of life.",
+  "EPH 3:20": "Now to Him who is able to do immeasurably more than all we ask or imagine, according to His power that is at work within us,",
+  "EPH 4:2-3": "with all humility and gentleness, with patience, bearing with one another in love, and with diligence to preserve the unity of the Spirit through the bond of peace.",
+  "EPH 4:29": "Let no unwholesome talk come out of your mouths, but only what is helpful for building up the one in need and bringing grace to those who listen.",
+  "EPH 4:32": "Be kind and tenderhearted to one another, forgiving each other just as in Christ God forgave you.",
+  "EPH 5:20": "always giving thanks to God the Father for everything in the name of our Lord Jesus Christ.",
+  "EPH 6:10": "Finally, be strong in the Lord and in His mighty power.",
+  "PHP 1:6": "being confident of this, that He who began a good work in you will carry it on to completion until the day of Christ Jesus.",
+  "PHP 2:3-4": "Do nothing out of selfish ambition or empty pride, but in humility consider others more important than yourselves. Each of you should look not only to your own interests, but also to the interests of others.",
+  "PHP 2:5": "Let this mind be in you which was also in Christ Jesus:",
+  "PHP 3:13-14": "Brothers, I do not consider myself yet to have taken hold of it. But one thing I do: Forgetting what is behind and straining toward what is ahead, I press on toward the goal to win the prize of God’s heavenly calling in Christ Jesus.",
+  "PHP 4:4": "Rejoice in the Lord always. I will say it again: Rejoice!",
+  "PHP 4:6-7": "Be anxious for nothing, but in everything, by prayer and petition, with thanksgiving, present your requests to God. And the peace of God, which surpasses all understanding, will guard your hearts and your minds in Christ Jesus.",
+  "PHP 4:8": "Finally, brothers, whatever is true, whatever is honorable, whatever is right, whatever is pure, whatever is lovely, whatever is admirable—if anything is excellent or praiseworthy—think on these things.",
+  "PHP 4:13": "I can do all things through Christ who gives me strength.",
+  "PHP 4:19": "And my God will supply all your needs according to His glorious riches in Christ Jesus.",
+  "COL 2:6-7": "Therefore, just as you have received Christ Jesus as Lord, continue to walk in Him, rooted and built up in Him, established in the faith as you were taught, and overflowing with thankfulness.",
+  "COL 3:2": "Set your minds on things above, not on earthly things.",
+  "COL 3:12": "Therefore, as the elect of God, holy and beloved, clothe yourselves with hearts of compassion, kindness, humility, gentleness, and patience.",
+  "COL 3:14": "And over all these virtues put on love, which is the bond of perfect unity.",
+  "COL 3:15": "Let the peace of Christ rule in your hearts, for to this you were called as members of one body. And be thankful.",
+  "COL 3:17": "And whatever you do, in word or deed, do it all in the name of the Lord Jesus, giving thanks to God the Father through Him.",
+  "COL 3:23": "Whatever you do, work at it with your whole being, as for the Lord and not for men,",
+  "COL 4:2": "Devote yourselves to prayer, being watchful and thankful,",
+  "1TH 5:11": "Therefore encourage and build one another up, just as you are already doing.",
+  "1TH 5:16-18": "Rejoice at all times. Pray without ceasing. Give thanks in every circumstance, for this is God’s will for you in Christ Jesus.",
+  "2TH 3:3": "But the Lord is faithful, and He will strengthen you and guard you from the evil one.",
+  "1TI 4:12": "Let no one despise your youth, but set an example for the believers in speech, in conduct, in love, in faith, in purity.",
+  "2TI 1:7": "For God has not given us a spirit of fear, but of power, love, and self-control.",
+  "2TI 3:16-17": "All Scripture is God-breathed and is useful for instruction, for conviction, for correction, and for training in righteousness, so that the man of God may be complete, fully equipped for every good work.",
+  "TIT 3:5": "He saved us, not by the righteous deeds we had done, but according to His mercy, through the washing of new birth and renewal by the Holy Spirit.",
+  "HEB 4:12": "For the word of God is living and active. Sharper than any double-edged sword, it pierces even to dividing soul and spirit, joints and marrow. It judges the thoughts and intentions of the heart.",
+  "HEB 4:16": "Let us then approach the throne of grace with confidence, so that we may receive mercy and find grace to help us in our time of need.",
+  "HEB 10:23": "Let us hold resolutely to the hope we profess, for He who promised is faithful.",
+  "HEB 10:24-25": "And let us consider how to spur one another on to love and good deeds. Let us not neglect meeting together, as some have made a habit, but let us encourage one another, and all the more as you see the Day approaching.",
+  "HEB 11:1": "Now faith is the assurance of what we hope for and the certainty of what we do not see.",
+  "HEB 11:6": "And without faith it is impossible to please God. For anyone who approaches Him must believe that He exists and that He rewards those who earnestly seek Him.",
+  "HEB 12:1-2": "Therefore, since we are surrounded by such a great cloud of witnesses, let us throw off every encumbrance and the sin that so easily entangles, and let us run with endurance the race set out for us. Let us fix our eyes on Jesus, the author and perfecter of our faith, who for the joy set before Him endured the cross, scorning its shame, and sat down at the right hand of the throne of God.",
+  "HEB 13:5": "Keep your lives free from the love of money and be content with what you have, for God has said: “Never will I leave you, never will I forsake you.”",
+  "HEB 13:8": "Jesus Christ is the same yesterday and today and forever.",
+  "JAS 1:2-3": "Consider it pure joy, my brothers, when you encounter trials of many kinds, because you know that the testing of your faith develops perseverance.",
+  "JAS 1:5": "Now if any of you lacks wisdom, he should ask God, who gives generously to all without finding fault, and it will be given to him.",
+  "JAS 1:17": "Every good and perfect gift is from above, coming down from the Father of the heavenly lights, with whom there is no change or shifting shadow.",
+  "JAS 1:22": "Be doers of the word, and not hearers only. Otherwise, you are deceiving yourselves.",
+  "JAS 4:6": "But He gives us more grace. This is why it says: “God opposes the proud, but gives grace to the humble.”",
+  "JAS 4:8": "Draw near to God, and He will draw near to you. Cleanse your hands, you sinners, and purify your hearts, you double-minded.",
+  "JAS 4:10": "Humble yourselves before the Lord, and He will exalt you.",
+  "JAS 5:16": "Therefore confess your sins to each other and pray for each other so that you may be healed. The prayer of a righteous man has great power to prevail.",
+  "1PE 2:9": "But you are a chosen people, a royal priesthood, a holy nation, a people for God’s own possession, to proclaim the virtues of Him who called you out of darkness into His marvelous light.",
+  "1PE 3:15": "But in your hearts sanctify Christ as Lord. Always be prepared to give a defense to everyone who asks you the reason for the hope that is in you. But respond with gentleness and respect,",
+  "1PE 4:8": "Above all, love one another deeply, because love covers over a multitude of sins.",
+  "1PE 4:10": "As good stewards of the manifold grace of God, each of you should use whatever gift he has received to serve one another.",
+  "1PE 5:6-7": "Humble yourselves, therefore, under God’s mighty hand, so that in due time He may exalt you. Cast all your anxiety on Him, because He cares for you.",
+  "2PE 1:3": "His divine power has given us everything we need for life and godliness through the knowledge of Him who called us by His own glory and excellence.",
+  "2PE 3:9": "The Lord is not slow in keeping His promise as some understand slowness, but is patient with you, not wanting anyone to perish but everyone to come to repentance.",
+  "1JN 1:9": "If we confess our sins, He is faithful and just to forgive us our sins and to cleanse us from all unrighteousness.",
+  "1JN 3:1": "Behold what manner of love the Father has given to us, that we should be called children of God. And that is what we are! The reason the world does not know us is that it did not know Him.",
+  "1JN 3:18": "Little children, let us love not in word and speech, but in action and truth.",
+  "1JN 4:7": "Beloved, let us love one another, because love comes from God. Everyone who loves has been born of God and knows God.",
+  "1JN 4:18": "There is no fear in love, but perfect love drives out fear, because fear involves punishment. The one who fears has not been perfected in love.",
+  "1JN 4:19": "We love because He first loved us.",
+  "1JN 5:14": "And this is the confidence that we have before Him: If we ask anything according to His will, He hears us.",
+  "3JN 1:4": "I have no greater joy than to hear that my children are walking in the truth.",
+  "JUD 1:24-25": "Now to Him who is able to keep you from stumbling and to present you unblemished in His glorious presence, with great joy— to the only God our Savior be glory, majesty, dominion, and authority through Jesus Christ our Lord before all time, and now, and for all eternity. Amen.",
+  "REV 3:20": "Behold, I stand at the door and knock. If anyone hears My voice and opens the door, I will come in and dine with him, and he with Me.",
+  "REV 21:4": "‘He will wipe away every tear from their eyes,’ and there will be no more death or mourning or crying or pain, for the former things have passed away.”",
+  "REV 21:5": "And the One seated on the throne said, “Behold, I make all things new.” Then He said, “Write this down, for these words are faithful and true.”"
+};
+const VOTD_BSB_NOTE = 'Berean Standard Bible (BSB), public domain.';
+const VOTD_REACTS = ['❤️', '🙏', '🙌', '🔥'];
+const VOTD_TEXT_MAX = 280, VOTD_PER_DAY = 5, VOTD_DAY_MAX = 300, VOTD_KEEP_DAYS = 10;
+const VOTD_COPYRIGHT = 'Scripture quotations are from the ESV® Bible (The Holy Bible, English Standard Version®), © 2001 by Crossway, a publishing ministry of Good News Publishers. Used by permission. All rights reserved.';
+function votdEsvKey_() { return process.env.GP_ESV_KEY || ''; }
+function votdEsvUrl_() { return (process.env.GP_ESV_URL || 'https://api.esv.org').replace(/\/+$/, ''); }
+/* the day's verse: the day of the year on Cambodia's clock, through the list (a leap year's last day wraps round) */
+function votdFor_(date) {
+  const d = date || baseToday_(), y = Number(d.slice(0, 4));
+  const doy = Math.round((Date.UTC(y, Number(d.slice(5, 7)) - 1, Number(d.slice(8, 10))) - Date.UTC(y, 0, 1)) / 86400000);
+  const code = VOTD_LIST[(doy + (y % 7) * 37) % VOTD_LIST.length];
+  const m = /^(\S+) (\d+):([\d-]+)$/.exec(code), book = VOTD_BOOKS[m[1]];
+  const single = { OBA: 1, PHM: 1, '2JN': 1, '3JN': 1, JUD: 1 }[m[1]];
+  return { date: d, code: code, ref: single ? book + ' ' + m[3] : book + ' ' + m[2] + ':' + m[3],
+    esvQ: book + ' ' + m[2] + ':' + m[3], link: 'https://www.bible.com/bible/59/' + m[1] + '.' + m[2] + '.' + m[3] + '.ESV',
+    chapter: 'https://www.bible.com/bible/59/' + m[1] + '.' + m[2] + '.ESV', chapterRef: book + ' ' + m[2] };
+}
+/* the ESV's words for a reference, or '' — never throws, never waits more than eight seconds */
+async function votdEsvText_(q) {
+  const key = votdEsvKey_(); if (!key) return '';
+  try {
+    const qs = 'q=' + encodeURIComponent(q) + '&include-passage-references=false&include-verse-numbers=false&include-first-verse-numbers=false' +
+      '&include-footnotes=false&include-footnote-body=false&include-headings=false&include-short-copyright=false&include-copyright=false' +
+      '&include-passage-horizontal-lines=false&include-heading-horizontal-lines=false&indent-paragraphs=0&indent-poetry=false&indent-declares=0&indent-psalm-doxology=0';
+    const r = await fetch(votdEsvUrl_() + '/v3/passage/text/?' + qs, { headers: { Authorization: 'Token ' + key }, signal: AbortSignal.timeout ? AbortSignal.timeout(8000) : undefined });
+    if (!r.ok) return '';
+    const j = await r.json();
+    const t = Array.isArray(j && j.passages) ? j.passages.join(' ') : '';
+    return t.replace(/\s+/g, ' ').trim().slice(0, 1200);
+  } catch (e) { return ''; }
+}
+/* today's text, from the week's cache or asked for once (and kept) */
+async function votdText_(v) {
+  const cache = await readJSON('votdText', {});
+  const hit = cache[v.date];
+  if (hit && hit.code === v.code && hit.text) return hit.text;
+  if (demoScope.getStore()) return '';
+  const text = await votdEsvText_(v.esvQ);
+  if (!text) return '';
+  await mutateKey_('votdText', {}, function (c) {
+    c[v.date] = { code: v.code, text: text };
+    Object.keys(c).forEach(function (k) { if (k < baseDayOffset_(-7)) delete c[k]; });
+    return { ok: true };
+  });
+  return text;
+}
+function baseDayOffset_(n) { return new Date(Date.now() + 7 * 3600 * 1000 + n * 86400000).toISOString().slice(0, 10); }
+function votdReactOut_(rx, s) {
+  const out = {}, mine = [];
+  VOTD_REACTS.forEach(function (e) { const l = (rx && rx[e]) || []; if (l.length) out[e] = l.length; if (l.indexOf(s.id) > -1) mine.push(e); });
+  return { counts: out, mine: mine };
+}
+function votdWallOut_(day, s, staff) {
+  const by = {}; (staff || []).forEach(function (x) { if (x && x.id) by[x.id] = x; });
+  const d = day || {};
+  return { react: votdReactOut_(d.react, s), comments: (d.comments || []).slice().sort(function (a, b) { return a.at < b.at ? 1 : -1; }).map(function (c) {
+    const w = by[c.staffId];
+    return { id: c.id, name: w ? w.name : '—', photo: photoOf_(w), campus: c.campus || '', text: c.text, at: c.at, mine: c.staffId === s.id, react: votdReactOut_(c.react, s) };
+  }) };
+}
+function votdCan_(s) { return !!(s && s.active !== false && !isApplicant_(s) && !s.archived); }
+/* what the boot carries: the reference, the words if they are already kept, how many have written today */
+async function votdGlance_(s) {
+  if (!votdCan_(s)) return null;
+  return votdGlanceFor_();
+}
+async function votdGlanceFor_() {
+  const v = votdFor_(), cache = await readJSON('votdText', {}), wall = await readJSON('votdWall', { days: {} });
+  const hit = cache[v.date], day = (wall.days || {})[v.date] || {};
+  const esv = !!votdEsvKey_(), kept = hit && hit.code === v.code ? hit.text : '';
+  const text = kept || (esv ? '' : VOTD_BSB[v.code] || '');
+  return { date: v.date, ref: v.ref, link: v.link, text: text, tr: kept ? 'ESV' : text ? 'BSB' : '', esv: esv, n: (day.comments || []).length };
+}
+async function getVerseOfDay(username, pin) {
+  const s = await verifyStaff_(username, pin);
+  if (!votdCan_(s)) return { ok: false };
+  const v = votdFor_();
+  const [esvText, wall, staff] = await Promise.all([votdText_(v), readJSON('votdWall', { days: {} }), getStaff_()]);
+  const text = esvText || VOTD_BSB[v.code] || '';
+  return Object.assign({ ok: true, date: v.date, ref: v.ref, link: v.link, chapter: v.chapter, chapterRef: v.chapterRef, text: text,
+    tr: esvText ? 'ESV' : text ? 'BSB' : '', esv: !!votdEsvKey_(), copyright: esvText ? VOTD_COPYRIGHT : text ? VOTD_BSB_NOTE : '', reacts: VOTD_REACTS }, votdWallOut_((wall.days || {})[v.date], s, staff));
+}
+/* the verse alone, with no wall — a short-term team's own app (Dec 2026): the encouragements are staff's */
+async function votdTeamOut_() {
+  const v = votdFor_(), esvText = await votdText_(v), text = esvText || VOTD_BSB[v.code] || '';
+  return { ok: true, date: v.date, ref: v.ref, link: v.link, chapter: v.chapter, chapterRef: v.chapterRef, text: text, tr: esvText ? 'ESV' : text ? 'BSB' : '',
+    esv: !!votdEsvKey_(), copyright: esvText ? VOTD_COPYRIGHT : text ? VOTD_BSB_NOTE : '', reacts: [], comments: [], noWall: true };
+}
+function votdKeep_(w) { const from = baseDayOffset_(-VOTD_KEEP_DAYS); w.days = w.days || {}; Object.keys(w.days).forEach(function (k) { if (k < from) delete w.days[k]; }); }
+async function votdComment(username, pin, text) {
+  const s = await verifyStaff_(username, pin);
+  if (!votdCan_(s)) return { ok: false };
+  const t = String(text == null ? '' : text).replace(/[\u0000-\u0008\u000b-\u001f\u007f]/g, ' ').replace(/\n{3,}/g, '\n\n').trim().slice(0, VOTD_TEXT_MAX);
+  if (!t) return { ok: false, err: 'empty' };
+  const date = baseToday_();
+  const res = await mutateKey_('votdWall', { days: {} }, function (w) {
+    votdKeep_(w);
+    const d = w.days[date] = w.days[date] || { react: {}, comments: [] };
+    d.comments = d.comments || [];
+    if (d.comments.length >= VOTD_DAY_MAX) return { abort: true, ok: false, err: 'full' };
+    if (d.comments.filter(function (c) { return c.staffId === s.id; }).length >= VOTD_PER_DAY) return { abort: true, ok: false, err: 'too_many' };
+    d.comments.push({ id: 'vc' + crypto.randomBytes(6).toString('hex'), staffId: s.id, campus: s.campus || '', text: t, at: new Date().toISOString(), react: {} });
+    return { ok: true };
+  });
+  if (!res || !res.ok) return res || { ok: false };
+  return getVerseOfDay(username, pin);
+}
+/* a reaction on the verse itself (id '') or on a comment: on and off, one of each kind per person */
+async function votdReact(username, pin, id, emoji) {
+  const s = await verifyStaff_(username, pin);
+  if (!votdCan_(s)) return { ok: false };
+  if (VOTD_REACTS.indexOf(emoji) < 0) return { ok: false, err: 'bad_react' };
+  const date = baseToday_(), cid = String(id || '');
+  const res = await mutateKey_('votdWall', { days: {} }, function (w) {
+    votdKeep_(w);
+    const d = w.days[date] = w.days[date] || { react: {}, comments: [] };
+    let target = d;
+    if (cid) { target = (d.comments || []).find(function (c) { return c.id === cid; }); if (!target) return { abort: true, ok: false, err: 'not_found' }; }
+    target.react = target.react || {};
+    const l = (target.react[emoji] || []).filter(function (x) { return x !== s.id; });
+    if (l.length === (target.react[emoji] || []).length) l.push(s.id);
+    if (l.length) target.react[emoji] = l; else delete target.react[emoji];
+    return { ok: true };
+  });
+  if (!res || !res.ok) return res || { ok: false };
+  return getVerseOfDay(username, pin);
+}
+async function votdDelete(username, pin, id) {
+  const s = await verifyStaff_(username, pin);
+  if (!votdCan_(s)) return { ok: false };
+  const cid = String(id || '');
+  const res = await mutateKey_('votdWall', { days: {} }, function (w) {
+    let found = false;
+    Object.keys(w.days || {}).forEach(function (k) {
+      const d = w.days[k]; const c = (d.comments || []).find(function (x) { return x.id === cid; });
+      if (c && (c.staffId === s.id || s.isAdmin)) { d.comments = d.comments.filter(function (x) { return x.id !== cid; }); found = true; }
+    });
+    return found ? { ok: true } : { abort: true, ok: false, err: 'not_found' };
+  });
+  if (!res || !res.ok) return res || { ok: false };
+  return getVerseOfDay(username, pin);
+}
+
+/* ==================== The Bible: reading plans (Dec 2026, Andrew — step 2 of the Bible section) ====================
+   "Read it chronologically, or if you choose to do it manually and custom, you can just check off as you go … ESV if
+   possible … themed plans: prayer and fasting, unity, humility, gratitude, identity." The plans themselves are
+   public/bible-plans.js (built by scripts/build-bible-plans.py); the server knows only each plan's id and length
+   (BIBLE_PLANS — tests/test-bible.mjs checks the two agree) and the chapters in each book (BIBLE_CH).
+   - Each person's reading: 'bibleRead' = { people: { staffId: { plans: { id: { start: 'YYYY-MM-DD', done: { day: 1 |
+     [part indexes] }, at } }, own: { BOOK: [chapters] }, log: { date: ticks } } } }, written with mutateKey_. Their own
+     only: nobody else is sent it (reading groups, step 3, will send ticks and streaks, never more).
+   - The words: bibleText(part) asks the ESV (the same key as the verse of the day) and keeps a few passages in
+     'bibleText' — never more than BIBLE_CACHE_VERSES verses in all, as Crossway's terms ask; without a key the page
+     shows the passage's link to the Bible app. */
+const BIBLE_CH = (function () {
+  const o = {}; 'GEN 50 EXO 40 LEV 27 NUM 36 DEU 34 JOS 24 JDG 21 RUT 4 1SA 31 2SA 24 1KI 22 2KI 25 1CH 29 2CH 36 EZR 10 NEH 13 EST 10 JOB 42 PSA 150 PRO 31 ECC 12 SNG 8 ISA 66 JER 52 LAM 5 EZK 48 DAN 12 HOS 14 JOL 3 AMO 9 OBA 1 JON 4 MIC 7 NAM 3 HAB 3 ZEP 3 HAG 2 ZEC 14 MAL 4 MAT 28 MRK 16 LUK 24 JHN 21 ACT 28 ROM 16 1CO 16 2CO 13 GAL 6 EPH 6 PHP 4 COL 4 1TH 5 2TH 3 1TI 6 2TI 4 TIT 3 PHM 1 HEB 13 JAS 5 1PE 5 2PE 3 1JN 5 2JN 1 3JN 1 JUD 1 REV 22'
+    .split(' ').forEach(function (w, i, a) { if (i % 2 === 0) o[w] = Number(a[i + 1]); }); return o;
+})();
+const BIBLE_PLANS = { chron: 365, prayer: 7, unity: 7, humility: 5, gratitude: 7, identity: 7 };
+const BIBLE_PARTS_MAX = 6, BIBLE_LOG_DAYS = 400, BIBLE_CACHE_VERSES = 450, BIBLE_ESV_DAY = 400;
+/* a part: "BOOK c", "BOOK c-c2" or "BOOK c:v-v2" (v2 may be left out) — null when it isn't one */
+function bibleRef_(p) {
+  const m = /^([1-3A-Z]{3}) (\d{1,3})(?:-(\d{1,3})|:(\d{1,3})(?:-(\d{1,3}))?)?$/.exec(String(p || ''));
+  if (!m || !BIBLE_CH[m[1]] || !VOTD_BOOKS[m[1]]) return null;
+  const b = m[1], c = Number(m[2]), c2 = m[3] ? Number(m[3]) : c, v = m[4] ? Number(m[4]) : 0, v2 = m[5] ? Number(m[5]) : v;
+  if (c < 1 || c2 < c || c2 > BIBLE_CH[b] || (v && (v < 1 || v2 < v || v2 > 200))) return null;
+  const name = VOTD_BOOKS[b], one = BIBLE_CH[b] === 1;
+  const span = v ? c + ':' + v + (v2 !== v ? '-' + v2 : '') : (c2 !== c ? c + '-' + c2 : String(c));
+  return { part: p, book: b, c: c, c2: c2, v: v, v2: v2, q: name + ' ' + span, ref: one && !v ? name : name + ' ' + span,
+    link: 'https://www.bible.com/bible/59/' + b + '.' + c + (v ? '.' + v + (v2 !== v ? '-' + v2 : '') : '') + '.ESV' };
+}
+function bibleRec_(r) {
+  r = r && typeof r === 'object' ? r : {};
+  return { plans: r.plans && typeof r.plans === 'object' ? r.plans : {}, own: r.own && typeof r.own === 'object' ? r.own : {}, log: r.log && typeof r.log === 'object' ? r.log : {} };
+}
+function bibleMine_(doc, s) { return bibleRec_(((doc && doc.people) || {})[s.id]); }
+/* what the boot carries: the person's own reading, or null when they have none */
+async function bibleGlance_(s) {
+  if (!votdCan_(s)) return null;
+  const r = bibleMine_(await readJSON('bibleRead', { people: {} }), s);
+  return Object.keys(r.plans).length || Object.keys(r.own).length || Object.keys(r.log).length ? r : null;
+}
+/* teamCall hands the Bible handlers a team member it has signed in already: an object only this file can make (a WeakSet,
+   so nothing from a request — JSON — can ever be one) */
+const BIBLE_VOUCHED = new WeakSet();
+async function bibleAuth_(username, pin) {
+  if (username && typeof username === 'object' && BIBLE_VOUCHED.has(username)) return { s: username.s };
+  const s = await verifyStaff_(username, pin);
+  if (!s) return { out: { ok: false } };
+  if (!votdCan_(s)) return { out: { ok: false, err: 'not_authorized' } };
+  return { s: s };
+}
+async function getBible(username, pin) {
+  const a = await bibleAuth_(username, pin); if (a.out) return a.out;
+  return { ok: true, today: baseToday_(), esv: !!votdEsvKey_(), me: bibleMine_(await readJSON('bibleRead', { people: {} }), a.s) };
+}
+/* op: 'start' {plan, start}, 'stop' {plan}, 'tick' {plan, day, part (-1 = the whole day), parts (how many the day has), on},
+   'own' {book, ch, on}. Every answer is the person's whole reading again. */
+async function bibleSave(username, pin, op, x) {
+  const a = await bibleAuth_(username, pin); if (a.out) return a.out;
+  x = x && typeof x === 'object' ? x : {};
+  const today = baseToday_(), id = a.s.id;
+  const plan = String(x.plan || ''), len = BIBLE_PLANS[plan];
+  if ((op === 'start' || op === 'stop' || op === 'tick') && !len) return { ok: false, err: 'bad_plan' };
+  if (op === 'start') { const st = String(x.start || ''); if (!/^\d{4}-\d\d-\d\d$/.test(st) || dayNo_(st) == null || st < addDays_(today, -400) || st > addDays_(today, 60)) return { ok: false, err: 'bad_date' }; }
+  if (op === 'tick') {
+    const d = Number(x.day), n = Number(x.parts), p = Number(x.part);
+    if (!(d >= 1 && d <= len && Math.round(d) === d)) return { ok: false, err: 'bad_day' };
+    if (!(n >= 1 && n <= BIBLE_PARTS_MAX && Math.round(n) === n) || !(p === -1 || (p >= 0 && p < n && Math.round(p) === p))) return { ok: false, err: 'bad_part' };
+  }
+  if (op === 'own') { const c = Number(x.ch); if (!BIBLE_CH[x.book] || !(c >= 1 && c <= BIBLE_CH[x.book] && Math.round(c) === c)) return { ok: false, err: 'bad_chapter' }; }
+  if (['start', 'stop', 'tick', 'own'].indexOf(op) === -1) return { ok: false, err: 'bad_op' };
+  const res = await mutateKey_('bibleRead', { people: {} }, function (doc) {
+    if (!doc.people || typeof doc.people !== 'object') doc.people = {};
+    const r = doc.people[id] = bibleRec_(doc.people[id]);
+    const logIt = function () {
+      r.log[today] = Math.min(999, (Number(r.log[today]) || 0) + 1);
+      const keep = addDays_(today, -BIBLE_LOG_DAYS); Object.keys(r.log).forEach(function (k) { if (k < keep) delete r.log[k]; });
+    };
+    if (op === 'start') { r.plans[plan] = { start: String(x.start), done: (r.plans[plan] && r.plans[plan].done) || {}, at: new Date().toISOString() }; return { ok: true }; }
+    if (op === 'stop') { if (!r.plans[plan]) return { abort: true, ok: false, err: 'not_found' }; delete r.plans[plan]; return { ok: true }; }
+    if (op === 'tick') {
+      const P = r.plans[plan]; if (!P) return { abort: true, ok: false, err: 'not_started' };
+      if (!P.done || typeof P.done !== 'object') P.done = {};
+      const d = String(Number(x.day)), n = Number(x.parts), p = Number(x.part), on = x.on !== false;
+      let cur = P.done[d] === 1 ? Array.from({ length: n }, function (_, i) { return i; }) : (Array.isArray(P.done[d]) ? P.done[d].filter(function (i) { return i >= 0 && i < n; }) : []);
+      if (p === -1) cur = on ? Array.from({ length: n }, function (_, i) { return i; }) : [];
+      else if (on && cur.indexOf(p) === -1) cur.push(p);
+      else if (!on) cur = cur.filter(function (i) { return i !== p; });
+      if (cur.length >= n) P.done[d] = 1; else if (cur.length) P.done[d] = cur.sort(); else delete P.done[d];
+      if (on) logIt();
+      return { ok: true };
+    }
+    const b = String(x.book), c = Number(x.ch), on = x.on !== false;
+    const l = Array.isArray(r.own[b]) ? r.own[b].filter(function (n) { return n >= 1 && n <= BIBLE_CH[b]; }) : [];
+    if (on && l.indexOf(c) === -1) l.push(c);
+    const next = on ? l : l.filter(function (n) { return n !== c; });
+    if (next.length) r.own[b] = next.sort(function (p, q) { return p - q; }); else delete r.own[b];
+    if (on) logIt();
+    return { ok: true };
+  });
+  if (!res || !res.ok) return res || { ok: false };
+  return getBible(username, pin);
+}
+/* the ESV's words for one part of a reading, kept for others reading the same day (never more than
+   BIBLE_CACHE_VERSES verses kept in all); without a key, or when it fails, only the reference and the link */
+async function bibleText(username, pin, part) {
+  const a = await bibleAuth_(username, pin); if (a.out) return a.out;
+  const R = bibleRef_(part); if (!R) return { ok: false, err: 'bad_part' };
+  const out = { ok: true, part: R.part, ref: R.ref, link: R.link, text: '', esv: !!votdEsvKey_() };
+  if (!out.esv || demoScope.getStore()) return out;
+  const cache = await readJSON('bibleText', { items: [], used: {} });
+  const hit = (cache.items || []).find(function (it) { return it.part === R.part; });
+  if (hit && hit.text) return Object.assign(out, { text: hit.text, copyright: VOTD_COPYRIGHT });
+  if (((cache.used || {})[baseToday_()] || 0) >= BIBLE_ESV_DAY) return Object.assign(out, { err: 'busy' });
+  const text = await bibleEsvPassage_(R.q);
+  if (!text) return out;
+  const verses = (text.match(/\[\d+\]/g) || []).length || 1;
+  if (verses <= BIBLE_CACHE_VERSES) {
+    await mutateKey_('bibleText', { items: [], used: {} }, function (c) {
+      if (!Array.isArray(c.items)) c.items = [];
+      if (!c.used || typeof c.used !== 'object') c.used = {};
+      const day = baseToday_(); c.used = { [day]: (Number(c.used[day]) || 0) + 1 };
+      c.items = c.items.filter(function (it) { return it.part !== R.part; });
+      c.items.unshift({ part: R.part, text: text, verses: verses });
+      let total = 0; c.items = c.items.filter(function (it) { total += it.verses || 1; return total <= BIBLE_CACHE_VERSES; });
+    });
+  }
+  return Object.assign(out, { text: text, copyright: VOTD_COPYRIGHT });
+}
+/* a passage with its verse numbers ("[12]") and its paragraphs (blank lines), poetry lines kept */
+async function bibleEsvPassage_(q) {
+  const key = votdEsvKey_(); if (!key) return '';
+  try {
+    const qs = 'q=' + encodeURIComponent(q) + '&include-passage-references=false&include-verse-numbers=true&include-first-verse-numbers=true' +
+      '&include-footnotes=false&include-footnote-body=false&include-headings=false&include-short-copyright=false&include-copyright=false' +
+      '&include-passage-horizontal-lines=false&include-heading-horizontal-lines=false&indent-paragraphs=0&indent-poetry=false&indent-declares=0&indent-psalm-doxology=0';
+    const r = await fetch(votdEsvUrl_() + '/v3/passage/text/?' + qs, { headers: { Authorization: 'Token ' + key }, signal: AbortSignal.timeout ? AbortSignal.timeout(9000) : undefined });
+    if (!r.ok) return '';
+    const j = await r.json();
+    const t = Array.isArray(j && j.passages) ? j.passages.join('\n\n') : '';
+    return t.replace(/\r/g, '').replace(/[ \t]+\n/g, '\n').replace(/\n{3,}/g, '\n\n').replace(/[ \t]{2,}/g, ' ').trim().slice(0, 60000);
+  } catch (e) { return ''; }
+}
+
 /* ==================== The Library: highlights, notes and talking about them (Nov 2026, Andrew) ====================
    "Like the Bible app … highlight things you like in the reading … write a note on it … private, or public for everyone
    in our base … people can comment on it, like it … even ask for prayer from it — private, public, or just to your mentor."
@@ -5480,7 +6721,7 @@ function lnCanSee_(r, s, staff) {
   if (r.staffId === s.id) return true;
   if (isApplicant_(s)) return false;
   if (r.vis === 'campus') return r.campus === s.campus;
-  if (r.vis === 'mentor') { const a = (staff || []).find(function (x) { return x.id === r.staffId; }); return !!(a && a.mentorId === s.id && a.mentorStatus === 'approved'); }
+  if (r.vis === 'mentor') { const a = (staff || []).find(function (x) { return x.id === r.staffId; }); return !!(a && a.mentorId === s.id && a.mentorStatus === 'approved') && mentorForOk_(r, s); }
   return false;
 }
 function lnOut_(r, s, staff, prayers) {
@@ -5551,7 +6792,7 @@ async function libNoteSave(username, pin, rec) {
     if (i === -1) {
       if (lnMineCount_(s, rows) >= LN_PER_PERSON) return { abort: true, ok: false, err: 'too_many' };
       const row = { id: 'ln_' + crypto.randomBytes(6).toString('hex'), staffId: s.id, campus: s.campus, bookId: bookId, title: title, lang: lang, step: step, p: pIdx,
-        quote: quote, color: color, note: note, vis: vis, prayerId: '', likes: [], comments: [], at: now, edited: '' };
+        quote: quote, color: color, note: note, vis: vis, prayerId: '', likes: [], comments: [], at: now, edited: '', mentorFor: vis === 'mentor' ? s.mentorId : '' };
       if (sIdx >= 0) { row.s = sIdx; row.e = eIdx; }
       rows.push(row);
       i = rows.length - 1;
@@ -5559,6 +6800,7 @@ async function libNoteSave(username, pin, rec) {
       const r = rows[i]; wasMentor = r.vis === 'mentor';
       if (r.note !== note) r.edited = now;
       r.color = color; r.note = note; r.vis = vis; r.campus = s.campus; if (title) r.title = title; if (quote) r.quote = quote;
+      r.mentorFor = vis === 'mentor' ? s.mentorId : '';   // shared with the mentor they have now
       if (vis === 'private') { r.likes = []; r.comments = []; }   // a row taken back to private keeps no conversation
     }
     oldPrayer = rows[i].prayerId || '';
@@ -5572,7 +6814,7 @@ async function libNoteSave(username, pin, rec) {
     await mutateKey_('prayers', [], function (rows) {
       let r = rows.find(function (x) { return x.id === prId; });
       if (!r) { r = { id: prId, staffId: s.id, campus: s.campus, created: now, prayed: [], answered: '', answerNote: '' }; rows.push(r); }
-      r.scope = vis === 'mentor' ? 'mentor' : 'campus'; r.text = note.slice(0, PR_MAX_TEXT); r.lib = { bookId: bookId, title: saved.title || '', noteId: saved.id };
+      r.scope = vis === 'mentor' ? 'mentor' : 'campus'; r.mentorFor = vis === 'mentor' ? s.mentorId : ''; r.text = note.slice(0, PR_MAX_TEXT); r.lib = { bookId: bookId, title: saved.title || '', noteId: saved.id };
       return { ok: true };
     });
     if (!oldPrayer) await mutateKey_('libHl', [], function (rows) { const r = rows.find(function (x) { return x.id === saved.id; }); if (r) r.prayerId = prId; return { ok: true }; });
@@ -5720,7 +6962,51 @@ function cleanSupport_(v) {
     return { id: supId_(g.id, gseen, 'g'), name: name, amount: supAmt_(g.amount), freq: SUP_FREQS.indexOf(g.freq) > -1 ? g.freq : 'month',
       channel: String(str_(g.channel, 40) || '').trim(), location: String(str_(g.location, 40) || '').trim(), note: String(str_(g.note, 300) || '') };
   }).filter(Boolean);
-  return { goal: goal == null ? 0 : Math.round(goal), partners: partners, giving: giving, mentorVisible: !!o.mentorVisible };
+  const pids = {}; partners.forEach(function (p) { pids[p.id] = 1; });
+  return { goal: goal == null ? 0 : Math.round(goal), partners: partners, giving: giving, mentorVisible: !!o.mentorVisible,
+    received: mfMonthMap_(o.received, pids), budget: mfBudget_(o.budget), updates: mfUpdates_(o.updates) };
+}
+/* ---------- My finances (Dec 2026, Uriah: "make … a finance tab … the support tracker … who gave them support each month …
+   a personal budget … money they owe to the base, and then easy click here to pay the base") ----------
+   Two more parts of the support record (so a husband and wife who share it share these too, and they are just as private):
+   received = {'YYYY-MM': {partnerId: amount}} — what each partner gave that month; budget = {lines: [{id, kind 'in'|'out',
+   name, amount (planned a month)}], actual: {'YYYY-MM': {lineId: amount}}}. 36 months of each are kept. */
+const MF_MONTHS = 36, MF_LINES = 40;
+function mfMonthOk_(k) { return /^\d{4}-(0[1-9]|1[0-2])$/.test(String(k)); }
+function mfMonthMap_(m, ids) {
+  const out = {};
+  if (!m || typeof m !== 'object' || Array.isArray(m)) return out;
+  Object.keys(m).filter(mfMonthOk_).sort().slice(-MF_MONTHS).forEach(function (k) {
+    const row = m[k]; if (!row || typeof row !== 'object' || Array.isArray(row)) return;
+    const r = {};
+    Object.keys(row).slice(0, 400).forEach(function (id) {
+      if (ids && !ids[id]) return;
+      const a = finiteNum_(row[id], 0, 1000000);
+      if (a != null && a > 0) r[id] = Math.round(a * 100) / 100;
+    });
+    if (Object.keys(r).length) out[k] = r;
+  });
+  return out;
+}
+/* the updates written for supporters (My finances → Updates): the last 24, each {id, month, text, at} */
+function mfUpdates_(u) {
+  const seen = {};
+  return (Array.isArray(u) ? u : []).slice(-24).map(function (x) {
+    const text = String(x && x.text == null ? '' : x.text).replace(/\r/g, '').slice(0, 4000).trim();
+    if (!text) return null;
+    return { id: supId_(x.id, seen, 'u'), month: mfMonthOk_(x.month) ? x.month : '', text: text, at: isNaN(Date.parse(x.at)) ? new Date().toISOString() : new Date(x.at).toISOString() };
+  }).filter(Boolean);
+}
+function mfBudget_(b) {
+  b = b && typeof b === 'object' && !Array.isArray(b) ? b : {};
+  const seen = {}, ids = {};
+  const lines = (Array.isArray(b.lines) ? b.lines : []).slice(0, MF_LINES).map(function (l) {
+    const name = String(str_(l && l.name, 60) || '').trim();
+    if (!name) return null;
+    const id = supId_(l.id, seen, 'b'); ids[id] = 1;
+    return { id: id, kind: l.kind === 'in' ? 'in' : 'out', name: name, amount: supAmt_(l.amount) };
+  }).filter(Boolean);
+  return { lines: lines, actual: mfMonthMap_(b.actual, ids) };
 }
 /* What the person gives out a month — their own page only. */
 function supGivenMonthly_(s) {
@@ -5742,22 +7028,262 @@ function supportSummary_(v) {
 async function getMySupport(username, pin) {
   const s = await verifyStaff_(username, pin);
   if (!s) return { ok: false };
-  const sup = cleanSupport_(s.support);
-  return { ok: true, support: sup, summary: supportSummary_(sup), givenMonthly: supGivenMonthly_(sup), followDays: SUP_FOLLOW_DAYS };
+  return supAnswer_(s);   // their own lists, or the couple's (below)
 }
 async function saveMySupport(username, pin, support) {
   const s = await verifyStaff_(username, pin);
   if (!s) return { ok: false };
   const clean = cleanSupport_(support);
   const r = await mutateStaff_(function (rows) {
-    const i = rows.findIndex(function (x) { return x.id === s.id; });
-    if (i === -1) return { abort: true, ok: false };
-    rows[i].support = clean;
+    const me = rows.find(function (x) { return x.id === s.id; });
+    if (!me) return { abort: true, ok: false };
+    supRecOf_(rows, me).support = clean;   // shared with a husband or wife: the one list they both keep
     return { ok: true };
   });
   if (!r.ok) return r;
-  return { ok: true, support: clean, summary: supportSummary_(clean), givenMonthly: supGivenMonthly_(clean), followDays: SUP_FOLLOW_DAYS };
+  return supAnswer_(s);
 }
+/* ---------- One support tracker for a husband and wife (Nov 2026, Uriah: "for the husband and wives, for them to have a
+   shared support finance tracker, for it automatically to link across their profiles") ----------
+   One of them asks (supportShareAsk), the other says yes (supportShareAnswer). Both records then carry
+   supportLink = {with, state:'on', holder, at}: the lists live on the holder's record (the one who asked, their two lists
+   merged when the other said yes), and getMySupport / saveMySupport / the boot's totals / a mentor's totals read and write
+   that one for either of them. While asking: {with, state:'asked'} on the asker, {with, state:'invited'} on the other.
+   supportShareStop ends it — each keeps a copy of the shared lists — or takes back an ask / says no. Nothing is shared
+   until the other says yes, and nobody else sees either list. */
+function supLinkOf_(rows, s) {
+  const L = s && s.supportLink;
+  if (!L || !L.with) return null;
+  const o = rows.find(function (x) { return x.id === L.with; });
+  if (!o || o.active === false || isApplicant_(o)) return null;
+  const B = o.supportLink;
+  if (!B || B.with !== s.id) return null;
+  return { L: L, other: o, on: L.state === 'on' && B.state === 'on' };
+}
+/* the support record that is theirs to read and change: their own, or the couple's */
+function supRecOf_(rows, s) {
+  const k = supLinkOf_(rows, s);
+  if (k && k.on) { const h = rows.find(function (x) { return x.id === k.L.holder; }); if (h) return h; }
+  return s;
+}
+function supShareOut_(rows, s) {
+  const k = supLinkOf_(rows, s);
+  if (!k) return { state: 'none' };
+  return { state: k.on ? 'on' : k.L.state === 'asked' ? 'asked' : 'invited', with: { id: k.other.id, name: k.other.name || '' } };
+}
+function supMerge_(a, b) {
+  const A = cleanSupport_(a), Bs = cleanSupport_(b);
+  const key = function (x) { return String(x.name || '').toLowerCase().trim() + '|' + String(x.channel || '').toLowerCase().trim(); };
+  const add = function (list, more) { const seen = {}; list.forEach(function (x) { seen[key(x)] = 1; });
+    return list.concat(more.filter(function (x) { if (seen[key(x)]) return false; seen[key(x)] = 1; return true; })); };
+  const rcv = JSON.parse(JSON.stringify(A.received || {}));   // the two months' gifts side by side (each partner keeps their own id)
+  Object.keys(Bs.received || {}).forEach(function (k) { rcv[k] = Object.assign({}, Bs.received[k], rcv[k] || {}); });
+  return cleanSupport_({ goal: (A.goal || 0) + (Bs.goal || 0), partners: add(A.partners, Bs.partners), giving: add(A.giving, Bs.giving),
+    mentorVisible: A.mentorVisible || Bs.mentorVisible, received: rcv, budget: (A.budget && A.budget.lines.length) ? A.budget : Bs.budget,
+    updates: (A.updates || []).concat(Bs.updates || []).sort(function (x, y) { return x.at < y.at ? -1 : 1; }) });
+}
+async function supAnswer_(s) {
+  const rows = await getStaff_(), me = rows.find(function (x) { return x.id === s.id; }) || s;
+  const sup = cleanSupport_(supRecOf_(rows, me).support);
+  return { ok: true, support: sup, summary: supportSummary_(sup), givenMonthly: supGivenMonthly_(sup), followDays: SUP_FOLLOW_DAYS, share: supShareOut_(rows, me) };
+}
+async function supportShareAsk(username, pin, otherId) {
+  const s = await verifyStaff_(username, pin);
+  if (!s) return { ok: false };
+  let name = '';
+  const r = await mutateStaff_(function (rows) {
+    const me = rows.find(function (x) { return x.id === s.id; });
+    const o = rows.find(function (x) { return x.id === otherId; });
+    if (!me) return { abort: true, ok: false };
+    if (!o || o.id === me.id || o.active === false || isApplicant_(o) || (o.archived && o.archived.at)) return { abort: true, ok: false, err: 'no_person' };
+    const mine = supLinkOf_(rows, me);
+    if (mine && mine.on) return { abort: true, ok: false, err: 'already_shared' };
+    const theirs = o.supportLink && o.supportLink.with && o.supportLink.with !== me.id ? supLinkOf_(rows, o) : null;
+    if (theirs) return { abort: true, ok: false, err: 'they_share' };
+    if (mine && mine.other.id !== o.id) delete mine.other.supportLink;   // an earlier ask to someone else is taken back
+    const at = new Date().toISOString();
+    me.supportLink = { with: o.id, state: 'asked', at: at };
+    o.supportLink = { with: me.id, state: 'invited', at: at };
+    name = me.name || '';
+    return { ok: true };
+  });
+  if (!r.ok) return r;
+  await pushNow_(otherId, 'supShare', { name: name }, 'teams.html?view=support');
+  return supAnswer_(s);
+}
+async function supportShareAnswer(username, pin, yes) {
+  const s = await verifyStaff_(username, pin);
+  if (!s) return { ok: false };
+  let askerId = '', name = '';
+  const r = await mutateStaff_(function (rows) {
+    const me = rows.find(function (x) { return x.id === s.id; });
+    const k = me && supLinkOf_(rows, me);
+    if (!k || k.on || k.L.state !== 'invited') return { abort: true, ok: false, err: 'no_invite' };
+    const o = k.other;
+    askerId = o.id; name = me.name || '';
+    if (!yes) { delete me.supportLink; delete o.supportLink; return { ok: true }; }
+    const at = new Date().toISOString();
+    o.support = supMerge_(o.support, me.support);   // their two lists become one, on the asker's record
+    o.supportLink = { with: me.id, state: 'on', holder: o.id, at: at };
+    me.supportLink = { with: o.id, state: 'on', holder: o.id, at: at };
+    return { ok: true };
+  });
+  if (!r.ok) return r;
+  if (yes) await pushNow_(askerId, 'supShareYes', { name: name }, 'teams.html?view=support');
+  return supAnswer_(s);
+}
+async function supportShareStop(username, pin) {
+  const s = await verifyStaff_(username, pin);
+  if (!s) return { ok: false };
+  const r = await mutateStaff_(function (rows) {
+    const me = rows.find(function (x) { return x.id === s.id; });
+    if (!me) return { abort: true, ok: false };
+    const k = supLinkOf_(rows, me);
+    if (k && k.on) {
+      const shared = cleanSupport_(supRecOf_(rows, me).support);
+      me.support = JSON.parse(JSON.stringify(shared)); k.other.support = JSON.parse(JSON.stringify(shared));   // each keeps a copy
+    }
+    if (k) delete k.other.supportLink;
+    delete me.supportLink;
+    return { ok: true };
+  });
+  if (!r.ok) return r;
+  return supAnswer_(s);
+}
+
+/* ---------- What I owe the base, and paying it (Dec 2026, Uriah) ----------
+   The balance is the finance office's own: the A/R Ageing report in the finance tool (fin2:<campus>.state.debt), each name
+   linked there to a staff member (staffId). getMyFinance reads only the rows linked to this person — and to a husband or wife
+   who shares the support tracker with them — never anyone else's. How to pay is the office's: `basePay:<campus>` =
+   {settings: {name, acct, link, qr, note, by, at}, reports: [...]} — the base's ABA account, the payment link ABA gives
+   (opened in ABA Mobile), a KHQR picture and a note. "I've paid" puts a report in for the office to record
+   ({id, staffId, name, amount, date, how, ref, at, done:{at, by, byName}|null}); it moves no money and no balance — the next
+   A/R Ageing report does. The office (finCanEdit_) sets how to pay and sees its campus's reports. */
+const MF_HOW = ['aba', 'cash', 'other'];
+const MF_REPORTS_MAX = 400, MF_OPEN_EACH = 10;
+function mfRound_(n) { return Math.round((Number(n) || 0) * 100) / 100; }
+async function mfOwed_(rows, me) {
+  const ids = [me.id], k = supLinkOf_(rows, me);
+  if (k && k.on) ids.push(k.other.id);
+  const out = { asOf: '', total: 0, people: [], report: false };
+  for (const id of ids) {
+    const who = rows.find(function (x) { return x.id === id; }); if (!who || CAMPUS_IDS_.indexOf(who.campus) < 0) continue;
+    const d = await readJSON(fin2Key_(who.campus), {}), D = d && d.state && d.state.debt;
+    if (!D || !Array.isArray(D.people)) continue;
+    out.report = true; if (id === me.id || !out.asOf) out.asOf = String(str_(D.asOf, 40) || '');
+    D.people.forEach(function (p) {
+      if (!p || typeof p !== 'object' || p.staffId !== id) return;
+      const b = (Array.isArray(p.b) ? p.b : []).slice(0, 5).map(mfRound_); while (b.length < 5) b.push(0);
+      const tot = Array.isArray(p.b) ? mfRound_(b.reduce(function (a, v) { return a + v; }, 0)) : mfRound_(p.tot);
+      out.people.push({ name: String(str_(p.n, 80) || ''), me: id === me.id, b: b, tot: tot });
+    });
+  }
+  out.total = mfRound_(out.people.reduce(function (a, p) { return a + p.tot; }, 0));
+  return out;
+}
+function mfPayOut_(st) {
+  st = st && typeof st === 'object' ? st : null;
+  if (!st || !(st.acct || st.link || st.qr)) return null;
+  return { name: st.name || '', acct: st.acct || '', link: st.link || '', qr: st.qr || '', note: st.note || '', at: st.at || '' };
+}
+function mfReportOut_(r) {
+  return { id: r.id, staffId: r.staffId, name: r.name || '', amount: r.amount, date: r.date, how: r.how, ref: r.ref || '', at: r.at,
+    done: r.done ? { at: r.done.at, byName: r.done.byName || '' } : null };
+}
+async function mfAnswer_(s) {
+  const base = await supAnswer_(s);
+  const rows = await getStaff_(), me = rows.find(function (x) { return x.id === s.id; }) || s;
+  const bp = await readJSON('basePay:' + me.campus, {});
+  const reps = Array.isArray(bp.reports) ? bp.reports : [];
+  const office = finCanEdit_(me) ? {
+    settings: bp.settings && typeof bp.settings === 'object' ? { name: bp.settings.name || '', acct: bp.settings.acct || '', link: bp.settings.link || '',
+      qr: bp.settings.qr || '', note: bp.settings.note || '', at: bp.settings.at || '', byName: bp.settings.byName || '' } : null,
+    reports: reps.filter(function (r) { return !r.done || Date.now() - Date.parse(r.done.at || 0) < 60 * 86400000; }).slice(-120).reverse().map(mfReportOut_),
+    campus: me.campus } : null;
+  return Object.assign(base, {
+    owed: await mfOwed_(rows, me),
+    pay: mfPayOut_(bp.settings),
+    myReports: reps.filter(function (r) { return r.staffId === me.id; }).slice(-20).reverse().map(mfReportOut_),
+    office: office });
+}
+async function getMyFinance(username, pin) {
+  const s = await verifyStaff_(username, pin);
+  if (!s) return { ok: false };
+  return mfAnswer_(s);
+}
+function mfLink_(v) {
+  v = String(v == null ? '' : v).trim().slice(0, 400);
+  if (!v) return '';
+  try { const u = new URL(v); return u.protocol === 'https:' ? u.toString() : null; } catch (e) { return null; }
+}
+async function basePaySave(username, pin, p) {
+  const s = await verifyStaff_(username, pin);
+  if (!s) return { ok: false };
+  if (!finCanEdit_(s)) return { ok: false, err: 'not_authorized' };
+  p = p && typeof p === 'object' ? p : {};
+  const acct = String(str_(p.acct, 40) || '').trim();
+  if (acct && !/^[0-9][0-9 \-]{3,39}$/.test(acct)) return { ok: false, err: 'bad_account' };
+  const link = mfLink_(p.link);
+  if (link === null) return { ok: false, err: 'bad_link' };
+  const qr = String(p.qr == null ? '' : p.qr);
+  if (qr && (!/^data:image\/(png|jpeg|webp);base64,[A-Za-z0-9+/=]+$/.test(qr) || qr.length > 400000)) return { ok: false, err: 'bad_qr' };
+  const settings = { name: String(str_(p.name, 80) || '').trim(), acct: acct, link: link, qr: qr, note: String(str_(p.note, 400) || '').trim(),
+    by: s.id, byName: s.name || '', at: new Date().toISOString() };
+  await mutateKey_('basePay:' + s.campus, {}, function (d) { d.settings = settings; return { ok: true }; });
+  return mfAnswer_(s);
+}
+async function basePayReport(username, pin, p) {
+  const s = await verifyStaff_(username, pin);
+  if (!s) return { ok: false };
+  if (CAMPUS_IDS_.indexOf(s.campus) < 0) return { ok: false, err: 'no_campus' };
+  p = p && typeof p === 'object' ? p : {};
+  const amount = finiteNum_(p.amount, 0, 1000000);
+  if (amount == null || amount <= 0) return { ok: false, err: 'bad_amount' };
+  const today = baseToday_(), date = isDate_(p.date) ? p.date : today;
+  if (date > today || date < addDays_(today, -366)) return { ok: false, err: 'bad_date' };
+  const rec = { id: 'bp' + crypto.randomBytes(5).toString('hex'), staffId: s.id, name: s.name || '', amount: mfRound_(amount), date: date,
+    how: MF_HOW.indexOf(p.how) > -1 ? p.how : 'aba', ref: String(str_(p.ref, 80) || '').trim(), at: new Date().toISOString(), done: null };
+  const r = await mutateKey_('basePay:' + s.campus, {}, function (d) {
+    const reps = Array.isArray(d.reports) ? d.reports : [];
+    if (reps.filter(function (x) { return x.staffId === s.id && !x.done; }).length >= MF_OPEN_EACH) return { abort: true, ok: false, err: 'too_many' };
+    reps.push(rec);
+    while (reps.length > MF_REPORTS_MAX) { const i = reps.findIndex(function (x) { return x.done; }); reps.splice(i > -1 ? i : 0, 1); }
+    d.reports = reps;
+    return { ok: true };
+  });
+  if (!r || r.ok === false) return r || { ok: false, err: 'busy' };
+  const office = (await getStaff_()).filter(function (x) { return x.campus === s.campus && x.active !== false && !x.archived && x.id !== s.id &&
+    !isApplicant_(x) && (memberOf_(x, 'Skills Training', 'Finances') || isLeaderOf_(x, 'Skills Training', 'Finances')); });
+  for (const o of office) await pushNow_(o.id, 'basePaid', { name: s.name || '', amount: '$' + rec.amount }, 'teams.html?view=finance&tab=base');
+  return mfAnswer_(s);
+}
+async function basePayMark(username, pin, id, done) {
+  const s = await verifyStaff_(username, pin);
+  if (!s) return { ok: false };
+  if (!finCanEdit_(s)) return { ok: false, err: 'not_authorized' };
+  const r = await mutateKey_('basePay:' + s.campus, {}, function (d) {
+    const x = (Array.isArray(d.reports) ? d.reports : []).find(function (y) { return y.id === String(id || ''); });
+    if (!x) return { abort: true, ok: false, err: 'not_found' };
+    x.done = done ? { at: new Date().toISOString(), by: s.id, byName: s.name || '' } : null;
+    return { ok: true };
+  });
+  if (!r || r.ok === false) return r || { ok: false, err: 'busy' };
+  return mfAnswer_(s);
+}
+async function basePayDelete(username, pin, id) {
+  const s = await verifyStaff_(username, pin);
+  if (!s) return { ok: false };
+  const r = await mutateKey_('basePay:' + s.campus, {}, function (d) {
+    const reps = Array.isArray(d.reports) ? d.reports : [];
+    const i = reps.findIndex(function (y) { return y.id === String(id || '') && y.staffId === s.id && !y.done; });
+    if (i < 0) return { abort: true, ok: false, err: 'not_found' };
+    reps.splice(i, 1); d.reports = reps;
+    return { ok: true };
+  });
+  if (!r || r.ok === false) return r || { ok: false, err: 'busy' };
+  return mfAnswer_(s);
+}
+
 
 /* ==================== 360 reviews (Oct 2026) ====================
    Uriah: "an anonymous 360 peer review option that we can send to a group of our peers or
@@ -6050,6 +7576,259 @@ async function p360Glance_(s) {
   return { asked: asked, reviewDue: due, open: open, has: mine.length > 0, quarter: q };
 }
 
+/* ==================== Performance improvement plans (Nov 2026, Uriah) ====================
+   "When people we're mentoring are having an issue … we can put them on a PIP where we don't see
+   improvement, and then they can kind of evaluate that improvement, and … understand that if they don't
+   improve, that then they have to go home." teams/33-pip.js is the page.
+   A plan: {id, staffId, campus, by, start, end, every ('week'|'2weeks'), concern, goals:[{id, text, measure,
+   support}], consequence ('' = the standard words, drawn by the page with the end date), status 'draft' |
+   'active' | 'improved' | 'extended' | 'ended', shared, ack {at, note}, self {goalId: {rating, note, at}},
+   checkins:[{id, date, by, ratings, notes, selfSnapshot}], extensions:[{at, by, from, to, note}],
+   outcome {at, by, kind, note}, at, updated}. Store 'pips' (one list, written with mutateKey_).
+   WHO: the person it is about — only once shared, never a draft; its maker; the person's CURRENT approved
+   mentor; Campus Leadership on the person's campus (the Campus Directors and their department's director);
+   anyone with HR and admins. Nobody else: not a teammate, not the roster or a profile, not the board,
+   never an applicant (verifyStaff_ refuses them). A leader starts one only for active staff — a mentor only for
+   their own mentees, Campus Leadership for their campus as above, HR / admins for anyone on staff — and one open plan (draft / active / extended) each. */
+const PIP_OPEN = ['draft', 'active', 'extended'];
+const PIP_RATINGS = ['met', 'progress', 'not'];
+const PIP_EVERY = ['week', '2weeks'];
+const PIP_MAX_GOALS = 6, PIP_MAX_CHECKINS = 60;
+function pipId_(pre) { return pre + Date.now().toString(36) + crypto.randomBytes(4).toString('hex'); }
+function pipIsOpen_(p) { return PIP_OPEN.indexOf(p.status) > -1; }
+function pipLive_(p) { return p.status === 'active' || p.status === 'extended'; }
+function pipStaffOk_(r) { return !!(r && r.active !== false && !r.archived && !isApplicant_(r)); }
+function pipMentorOf_(person, me) { return !!(person && me && person.mentorId === me.id && person.mentorStatus === 'approved'); }
+/* Campus Leadership on the person's own campus (Uriah, Nov 2026): the Campus Directors, and the director of the
+   person's department — not another department's director, not another campus. */
+function pipClOf_(person, me) {
+  if (!person || !me || me.id === person.id || deptOf_(me) !== LEADERSHIP_DEPT || !me.campus || me.campus !== person.campus) return false;
+  return me.ministry === 'Campus Director' || (!!person.dept && me.ministry === person.dept);
+}
+/* May `me` start a plan for `person`? */
+function pipCanStart_(me, person) {
+  if (!me || !pipStaffOk_(person) || person.id === me.id) return false;
+  return hrTeam_(me) || pipMentorOf_(person, me) || pipClOf_(person, me);
+}
+/* Does `me` lead this plan (see it, edit it, check in, close it)? Never the person it is about. */
+function pipLeads_(me, p, staff) {
+  if (!me || !p || p.staffId === me.id) return false;
+  if (hrTeam_(me) || p.by === me.id) return true;
+  const person = staff.find(function (x) { return x.id === p.staffId; });
+  return pipMentorOf_(person, me) || pipClOf_(person, me);
+}
+function pipDays_(every) { return every === '2weeks' ? 14 : 7; }
+function pipAddDays_(iso, n) { const d = new Date(iso + 'T00:00:00Z'); d.setUTCDate(d.getUTCDate() + n); return d.toISOString().slice(0, 10); }
+/* When the next check-in is due: the rhythm after the last one (or after the start). */
+function pipNextCheck_(p) {
+  const last = (p.checkins || []).reduce(function (a, c) { return c.date > a ? c.date : a; }, p.shared || p.start);
+  return pipAddDays_(last, pipDays_(p.every));
+}
+/* The person's own rating is due once a rhythm has passed since they last rated anything. */
+function pipSelfDue_(p) {
+  if (!pipLive_(p)) return false;
+  const last = Object.keys(p.self || {}).reduce(function (a, k) { const at = String(p.self[k].at || '').slice(0, 10); return at > a ? at : a; }, '');
+  return !last || pipAddDays_(last, pipDays_(p.every)) <= baseToday_();
+}
+function pipGoals_(list, prev) {
+  const old = {}; (prev || []).forEach(function (g) { old[g.id] = true; });
+  const out = [];
+  (Array.isArray(list) ? list : []).forEach(function (g) {
+    if (!g || typeof g !== 'object' || out.length >= PIP_MAX_GOALS) return;
+    const text = ooText_(g.text, 300); if (!text) return;
+    const id = (typeof g.id === 'string' && old[g.id] && !out.some(function (x) { return x.id === g.id; })) ? g.id : pipId_('pg');
+    out.push({ id: id, text: text, measure: ooText_(g.measure, 300), support: ooText_(g.support, 300) });
+  });
+  return out;
+}
+function pipOut_(p, me, staff) {
+  const person = staff.find(function (x) { return x.id === p.staffId; }) || {};
+  const maker = staff.find(function (x) { return x.id === p.by; }) || {};
+  const nm = function (id) { const r = staff.find(function (x) { return x.id === id; }); return r ? r.name : ''; };
+  const o = copy_(p);
+  o.person = { id: p.staffId, name: person.name || '', photo: photoOf_(person), campus: person.campus || p.campus, ministry: person.ministry || '', dept: person.dept || '' };
+  o.byName = maker.name || '';
+  o.mine = p.staffId === me.id;
+  o.iLead = pipLeads_(me, p, staff);
+  o.checkins = (p.checkins || []).map(function (c) { return Object.assign({}, c, { byName: nm(c.by) }); });
+  if (o.outcome) o.outcome.byName = nm(o.outcome.by);
+  o.nextCheck = pipLive_(p) ? pipNextCheck_(p) : '';
+  o.selfDue = o.mine && pipSelfDue_(p);
+  return o;
+}
+async function pipListOut_(s) {
+  const staff = await getStaff_();
+  const rows = await readJSON('pips', []);
+  const mine = rows.filter(function (p) { return p.staffId === s.id && p.status !== 'draft'; });
+  const lead = rows.filter(function (p) { return pipLeads_(s, p, staff); });
+  const byNew = function (a, b) { return String(b.at) < String(a.at) ? -1 : 1; };
+  return { ok: true, hr: hrTeam_(s), today: baseToday_(), ratings: PIP_RATINGS,
+    mine: mine.sort(byNew).map(function (p) { return pipOut_(p, s, staff); }),
+    lead: lead.sort(byNew).map(function (p) { return pipOut_(p, s, staff); }),
+    glance: pipGlanceOf_(s, rows, staff) };
+}
+/* For the boot: my own open plan (shared), and how many open plans I lead — no names. */
+function pipGlanceOf_(s, rows, staff) {
+  const open = rows.filter(function (p) { return p.staffId === s.id && pipLive_(p); }).sort(function (a, b) { return String(b.at) < String(a.at) ? -1 : 1; })[0];
+  const led = rows.filter(function (p) { return pipLeads_(s, p, staff); });
+  return {
+    mine: open ? { id: open.id, status: open.status, acked: !!open.ack, end: open.end, nextCheck: pipNextCheck_(open), selfDue: pipSelfDue_(open) } : null,
+    lead: led.filter(pipIsOpen_).length, led: led.length
+  };
+}
+async function pipGlance_(s, staff) { return pipGlanceOf_(s, await readJSON('pips', []), staff || await getStaff_()); }
+async function pipList(username, pin) {
+  const s = await verifyStaff_(username, pin); if (!s) return { ok: false };
+  return pipListOut_(s);
+}
+/* One plan changed under mutateKey_, by a leader or by the person: `fn(p, staff)` returns an error string or
+   nothing; the answer is the whole list again, as pipList. */
+async function pipChange_(s, id, who, fn) {
+  const staff = await getStaff_();
+  let after = null;
+  const res = await mutateKey_('pips', [], function (rows) {
+    const p = rows.find(function (x) { return x.id === id; });
+    if (!p) return { abort: true, ok: false, err: 'not_found' };
+    if (who === 'lead' && !pipLeads_(s, p, staff)) return { abort: true, ok: false, err: 'not_authorized' };
+    if (who === 'person' && (p.staffId !== s.id || p.status === 'draft')) return { abort: true, ok: false, err: 'not_authorized' };
+    const err = fn(p, staff, rows);
+    if (err) return { abort: true, ok: false, err: err };
+    p.updated = new Date().toISOString();
+    after = copy_(p);
+    return { ok: true };
+  });
+  if (!res || !res.ok) return res || { ok: false };
+  return Object.assign(await pipListOut_(s), { id: id, plan: after });
+}
+async function pipSave(username, pin, rec) {
+  const s = await verifyStaff_(username, pin); if (!s) return { ok: false };
+  rec = rec && typeof rec === 'object' ? rec : {};
+  const concern = ooText_(rec.concern, 2000);
+  const every = PIP_EVERY.indexOf(rec.every) > -1 ? rec.every : 'week';
+  const consequence = ooText_(rec.consequence, 600);
+  if (!concern) return { ok: false, err: 'need_concern' };
+  if (rec.id) {
+    return pipChange_(s, String(rec.id), 'lead', function (p) {
+      if (!pipIsOpen_(p)) return 'closed';
+      const goals = pipGoals_(rec.goals, p.goals);
+      if (!goals.length) return 'need_goal';
+      const start = p.status === 'draft' ? (isoDate_(rec.start) || p.start) : p.start;
+      const end = isoDate_(rec.end) || p.end;
+      if (end <= start) return 'bad_date';
+      p.concern = concern; p.goals = goals; p.every = every; p.consequence = consequence; p.start = start; p.end = end;
+      const keep = {}; goals.forEach(function (g) { keep[g.id] = true; });
+      Object.keys(p.self || {}).forEach(function (k) { if (!keep[k]) delete p.self[k]; });
+    });
+  }
+  const staff = await getStaff_();
+  const person = staff.find(function (x) { return x.id === rec.staffId; });
+  if (!pipCanStart_(s, person)) return { ok: false, err: 'not_authorized' };
+  const goals = pipGoals_(rec.goals, []);
+  if (!goals.length) return { ok: false, err: 'need_goal' };
+  const start = isoDate_(rec.start) || baseToday_();
+  const end = isoDate_(rec.end);
+  if (!end || end <= start) return { ok: false, err: 'bad_date' };
+  const now = new Date().toISOString();
+  const p = { id: pipId_('pip'), staffId: person.id, campus: person.campus || '', by: s.id, start: start, end: end, every: every,
+    concern: concern, goals: goals, consequence: consequence, status: 'draft', shared: '', ack: null, self: {}, checkins: [],
+    extensions: [], outcome: null, at: now, updated: now };
+  const res = await mutateKey_('pips', [], function (rows) {
+    if (rows.some(function (x) { return x.staffId === person.id && pipIsOpen_(x); })) return { abort: true, ok: false, err: 'open_exists' };
+    rows.push(p); return { ok: true };
+  });
+  if (!res || !res.ok) return res || { ok: false };
+  return Object.assign(await pipListOut_(s), { id: p.id, plan: p });
+}
+async function pipShare(username, pin, id) {
+  const s = await verifyStaff_(username, pin); if (!s) return { ok: false };
+  const out = await pipChange_(s, String(id || ''), 'lead', function (p) {
+    if (p.status !== 'draft') return 'not_draft';
+    p.status = 'active'; p.shared = baseToday_();
+  });
+  if (out.ok) await pushNow_(out.plan.staffId, 'pipShared', { name: s.name }, 'teams.html?view=pip&pip=' + encodeURIComponent(out.plan.id));
+  return out;
+}
+async function pipAck(username, pin, id, note) {
+  const s = await verifyStaff_(username, pin); if (!s) return { ok: false };
+  return pipChange_(s, String(id || ''), 'person', function (p) {
+    if (!pipLive_(p)) return 'closed';
+    p.ack = { at: new Date().toISOString(), note: ooText_(note, 600) };
+  });
+}
+async function pipSelf(username, pin, id, goalId, x) {
+  const s = await verifyStaff_(username, pin); if (!s) return { ok: false };
+  x = x && typeof x === 'object' ? x : {};
+  if (PIP_RATINGS.indexOf(x.rating) === -1) return { ok: false, err: 'bad_rating' };
+  const out = await pipChange_(s, String(id || ''), 'person', function (p) {
+    if (!pipLive_(p)) return 'closed';
+    if (!p.goals.some(function (g) { return g.id === goalId; })) return 'not_found';
+    p.self = p.self || {};
+    p.self[goalId] = { rating: x.rating, note: ooText_(x.note, 600), at: new Date().toISOString() };
+  });
+  if (out.ok && out.plan.by !== s.id) await pushNow_(out.plan.by, 'pipSelf', { name: s.name }, 'teams.html?view=pip&pip=' + encodeURIComponent(out.plan.id));
+  return out;
+}
+async function pipCheckin(username, pin, id, x) {
+  const s = await verifyStaff_(username, pin); if (!s) return { ok: false };
+  x = x && typeof x === 'object' ? x : {};
+  const date = isoDate_(x.date) || baseToday_();
+  if (date > baseToday_()) return { ok: false, err: 'bad_date' };
+  return pipChange_(s, String(id || ''), 'lead', function (p) {
+    if (!pipLive_(p)) return 'closed';
+    const ratings = {}, r = x.ratings && typeof x.ratings === 'object' ? x.ratings : {};
+    p.goals.forEach(function (g) { if (PIP_RATINGS.indexOf(r[g.id]) > -1) ratings[g.id] = r[g.id]; });
+    const notes = ooText_(x.notes, 2000);
+    if (!Object.keys(ratings).length && !notes) return 'empty';
+    p.checkins = (p.checkins || []).concat([{ id: pipId_('pc'), date: date, by: s.id, ratings: ratings, notes: notes, selfSnapshot: copy_(p.self || {}) }]).slice(-PIP_MAX_CHECKINS);
+  });
+}
+async function pipClose(username, pin, id, x) {
+  const s = await verifyStaff_(username, pin); if (!s) return { ok: false };
+  x = x && typeof x === 'object' ? x : {};
+  const kind = ['improved', 'extended', 'ended'].indexOf(x.kind) > -1 ? x.kind : '';
+  if (!kind) return { ok: false, err: 'bad_kind' };
+  const note = ooText_(x.note, 2000);
+  let newEnd = '';
+  const out = await pipChange_(s, String(id || ''), 'lead', function (p) {
+    if (!pipLive_(p)) return p.status === 'draft' ? 'not_shared' : 'closed';
+    const at = new Date().toISOString();
+    if (kind === 'extended') {
+      newEnd = isoDate_(x.end);
+      if (!newEnd || newEnd <= p.end || newEnd <= baseToday_()) return 'bad_date';
+      p.extensions = (p.extensions || []).concat([{ at: at, by: s.id, from: p.end, to: newEnd, note: note }]);
+      p.end = newEnd; p.status = 'extended';
+      return;
+    }
+    p.status = kind; p.outcome = { at: at, by: s.id, kind: kind, note: note };
+  });
+  if (!out.ok) return out;
+  const url = 'teams.html?view=pip&pip=' + encodeURIComponent(out.plan.id);
+  const person = (await getStaff_()).find(function (r) { return r.id === out.plan.staffId; }) || {};
+  if (kind === 'extended') await pushNow_(out.plan.staffId, 'pipExtended', { date: newEnd }, url);
+  else if (kind === 'improved') await pushNow_(out.plan.staffId, 'pipImproved', {}, url);
+  else {
+    await pushNow_(out.plan.staffId, 'pipClosedEnd', { name: s.name }, url);
+    /* every HR person and admin on that campus, so they can arrange it */
+    const hr = (await getStaff_()).filter(function (r) { return pipStaffOk_(r) && hrTeam_(r) && r.campus === out.plan.campus && r.id !== s.id; });
+    for (const r of hr) await pushNow_(r.id, 'pipEnded', { name: person.name || '' }, url);
+    out.told = hr.length;
+  }
+  return out;
+}
+async function pipDelete(username, pin, id) {
+  const s = await verifyStaff_(username, pin); if (!s) return { ok: false };
+  const staff = await getStaff_();
+  const res = await mutateKey_('pips', [], function (rows) {
+    const i = rows.findIndex(function (x) { return x.id === id; });
+    if (i === -1) return { abort: true, ok: false, err: 'not_found' };
+    if (!pipLeads_(s, rows[i], staff)) return { abort: true, ok: false, err: 'not_authorized' };
+    if (rows[i].status !== 'draft') return { abort: true, ok: false, err: 'not_draft' };
+    rows.splice(i, 1); return { ok: true };
+  });
+  if (!res || !res.ok) return res || { ok: false };
+  return pipListOut_(s);
+}
+
 /* ==================== Reminders: web push (Oct 2026) ====================
    One reminder a day at the hour a person chooses (Phnom Penh time), only when there
    is something to say, all in one notification:
@@ -6098,12 +7877,22 @@ const PUSH_TEXT = {
   signup: { en: '{name} made a GP app account — approve or decline it in Admin.', km: '{name} បានបង្កើតគណនីកម្មវិធី GP — សូមអនុម័ត ឬបដិសេធនៅក្នុងផ្នែកអ្នកគ្រប់គ្រង។' },
   admin: { en: '{n} waiting for your approval in Admin.', km: '{n} កំពុងរង់ចាំការអនុម័តរបស់អ្នក ក្នុងផ្នែកអ្នកគ្រប់គ្រង។' },
   p360ask: { en: 'A 360 review is waiting for your feedback ({n}).', km: 'ការវាយតម្លៃ 360 កំពុងរង់ចាំមតិរបស់អ្នក ({n})។' },
+  pipShared: { en: '{name} shared a performance improvement plan with you. Please read it.', km: '{name} បានចែករំលែកផែនការកែលម្អការងារមួយជាមួយអ្នក។ សូមអានវា។' },
+  pipSelf: { en: '{name} rated their own progress on their improvement plan.', km: '{name} បានវាយតម្លៃវឌ្ឍនភាពផ្ទាល់ខ្លួនលើផែនការកែលម្អរបស់ពួកគេ។' },
+  pipExtended: { en: 'Your improvement plan has been extended to {date}.', km: 'ផែនការកែលម្អរបស់អ្នកត្រូវបានពន្យារដល់ {date}។' },
+  pipImproved: { en: 'Your improvement plan is closed — you improved. Well done!', km: 'ផែនការកែលម្អរបស់អ្នកត្រូវបានបិទ — អ្នកបានកែលម្អ។ ល្អណាស់!' },
+  pipClosedEnd: { en: 'Your improvement plan has ended. {name} will talk with you about what comes next.', km: 'ផែនការកែលម្អរបស់អ្នកបានបញ្ចប់។ {name} នឹងនិយាយជាមួយអ្នកអំពីអ្វីដែលបន្ទាប់។' },
+  pipEnded: { en: '{name}’s improvement plan ended without the change needed — they will go home. Please help arrange it.', km: 'ផែនការកែលម្អរបស់ {name} បានបញ្ចប់ដោយគ្មានការផ្លាស់ប្តូរដែលត្រូវការ — ពួកគេនឹងត្រឡប់ទៅផ្ទះវិញ។ សូមជួយរៀបចំ។' },
   p360plan: { en: 'Your 360 action plan’s {q} review is due.', km: 'ដល់ពេលពិនិត្យផែនការសកម្មភាព 360 របស់អ្នកសម្រាប់ {q} ហើយ។' },
   hr: { en: '{n} contracts end soon.', km: 'កិច្ចសន្យា {n} នឹងផុតកំណត់ឆាប់ៗនេះ។' },
   listShared: { en: '{name} shared a task list with you: {title}', km: '{name} បានចែករំលែកបញ្ជីកិច្ចការជាមួយអ្នក៖ {title}' },
   taskAssigned: { en: '{name} gave you a task: {title}', km: '{name} បានផ្តល់ភារកិច្ចមួយដល់អ្នក៖ {title}' },
   taskRequest: { en: '{name} is asking your ministry for help: {title}', km: '{name} កំពុងសុំជំនួយពីក្រសួងរបស់អ្នក៖ {title}' },
   taskDeclined: { en: '{name} can’t take on: {title}', km: '{name} មិនអាចទទួលយក៖ {title}' },
+  orVisit: { en: 'A team is coming to {ministry}: {team}, from {date} — see your Calendar', km: 'ក្រុមមួយនឹងមក {ministry}៖ {team} ចាប់ពី {date} — មើលប្រតិទិនរបស់អ្នក' },
+  taskAskDone: { en: 'Done — {name} finished what you asked for: {title}', km: 'រួចរាល់ — {name} បានធ្វើអ្វីដែលអ្នកបានស្នើសុំ៖ {title}' },
+  wsWeek: { en: 'Next week on the worship team: {roles}. Open GP Music to see the plan.', km: 'សប្តាហ៍ក្រោយ អ្នកនៅក្នុងក្រុមថ្វាយបង្គំ៖ {roles}។ បើក តន្ត្រី GP ដើម្បីមើលផែនការ។' },
+  wsAsk: { en: '{name} asked you to serve on the worship team. Open Worship to say yes or no.', km: '{name} បានសុំឲ្យអ្នកបម្រើក្នុងក្រុមថ្វាយបង្គំ។ បើកការថ្វាយបង្គំ ដើម្បីឆ្លើយ។' },
   ooAsk: { en: '{name} asked you for a 1-on-1. Open Mentorship to set a time.', km: '{name} បានសុំជួបមួយទល់មួយជាមួយអ្នក។ បើកការណែនាំ ដើម្បីកំណត់ពេល។' },
   contractSigned: { en: '{name} signed their staff contract — open their HR profile to approve it.', km: '{name} បានចុះហត្ថលេខាលើកិច្ចសន្យាបុគ្គលិករបស់ពួកគេ — បើកប្រវត្តិរូប HR របស់ពួកគេដើម្បីអនុម័ត។' },
   ooAskWhen: { en: '{name} asked you for a 1-on-1 on {when}. Open Mentorship to accept it or pick another time.', km: '{name} បានសុំជួបមួយទល់មួយជាមួយអ្នកនៅ {when}។ បើកការណែនាំ ដើម្បីយល់ព្រម ឬជ្រើសរើសពេលផ្សេង។' },
@@ -6111,6 +7900,11 @@ const PUSH_TEXT = {
   ooSet: { en: '{name} set your 1-on-1 for {when}.', km: '{name} បានកំណត់ការជួបមួយទល់មួយរបស់អ្នកនៅ {when}។' },
   ooDeclined: { en: '{name} can’t do the 1-on-1 you asked for.', km: '{name} មិនអាចជួបមួយទល់មួយដែលអ្នកបានសុំបានទេ។' },
   mentorAsk: { en: '{name} asked you to be their mentor.', km: '{name} បានសុំឲ្យអ្នកធ្វើជាគ្រូណែនាំរបស់គាត់។' },
+  supShare: { en: '{name} would like to keep one support raising tracker with you.', km: '{name} ចង់រក្សាតារាងតាមដានការរៃអង្គាសការគាំទ្រមួយជាមួយអ្នក។' },
+  supShareYes: { en: '{name} said yes — your support raising tracker is shared now.', km: '{name} បានយល់ព្រម — តារាងតាមដានការរៃអង្គាសការគាំទ្ររបស់អ្នកឥឡូវនេះបានចែករំលែកហើយ។' },
+  loLead: { en: 'You are leading {what} on {date}.', km: 'អ្នកដឹកនាំ {what} នៅថ្ងៃ {date}។' },
+  rotaOn: { en: 'You are on the {what} rota on {date}: {role}.', km: 'អ្នកមានក្នុងកាលវិភាគ {what} នៅថ្ងៃ {date}៖ {role}។' },
+  basePaid: { en: '{name} says they paid the base {amount}. Record it when it shows in the bank.', km: '{name} និយាយថាបានបង់ប្រាក់ទៅមូលដ្ឋាន {amount}។ សូមកត់ត្រានៅពេលវាបង្ហាញក្នុងធនាគារ។' },
   leaveAsk: { en: '{name} asked for leave: {range}.', km: '{name} បានស្នើសុំច្បាប់៖ {range}។' },
   leaveDone: { en: 'Your leave ({range}) was {how}.', km: 'ការស្នើសុំច្បាប់របស់អ្នក ({range}) ត្រូវបាន{how}។' },
   test: { en: 'Reminders are on. You will hear from the app at the time you chose.', km: 'ការរំលឹកត្រូវបានបើក។ កម្មវិធីនឹងរំលឹកអ្នកនៅម៉ោងដែលអ្នកបានជ្រើសរើស។' }
@@ -6274,7 +8068,7 @@ async function adminSetUpPush(username, pin) {
   const have = await pushKeys_();
   if (have) return { ok: true, ready: true, fromEnv: !!process.env.GP_VAPID_PUBLIC };
   const ecdh = crypto.createECDH('prime256v1'); ecdh.generateKeys();
-  await writeJSON('pushKeys', { pub: b64u_(ecdh.getPublicKey()), priv: b64u_(ecdh.getPrivateKey()),
+  await writeJSON('pushKeys', { pub: b64u_(ecdh.getPublicKey()), priv: b64u_((function (k) { return k.length < 32 ? Buffer.concat([Buffer.alloc(32 - k.length), k]) : k; })(ecdh.getPrivateKey())),   /* always 32 bytes: Node drops leading zero bytes (1 key in 256) */
     subject: admin.email ? 'mailto:' + admin.email : 'mailto:admin@gonpreah.org', at: new Date().toISOString(), by: admin.id });
   return { ok: true, ready: true, fromEnv: false };
 }
@@ -6289,6 +8083,10 @@ async function adminPushStatus(username, pin) {
 /* What a person's reminder says right now, if anything (keys of PUSH_TEXT + params). */
 function reminderItems_(s, ctx) {
   const p = pushPrefsOf_(s), out = [];
+  /* Thursdays: your roles on next week's worship team (Worship Hub) */
+  const wa = ctx.whub && ctx.whub[s.campus], wr = wa ? whubRolesFor_(wa, s) : [];
+  if (p.daily && wr.length) out.push({ key: 'wsWeek', params: { roles: wr.join(', ') } });
+  if (s.worshipOnly) return out;   // a worship-team-only account hears only this
   if (p.daily && !ctx.loggedToday[s.id]) out.push({ key: 'daily' });
   /* the weekly health check-in is done together at Tuesday's staff meeting (Nov 2026, Andrew): from Tuesday
      to the end of the week, while this week's isn't in (the anonymous token only — nobody else learns who) */
@@ -6300,7 +8098,8 @@ function reminderItems_(s, ctx) {
     });
   }
   if (p.admin && s.isAdmin && ctx.waiting) out.push({ key: 'admin', params: { n: ctx.waiting } });
-  if (p.hr && canHR_(s) && ctx.monday && ctx.hrDue) out.push({ key: 'hr', params: { n: ctx.hrDue } });
+  const hrN = hrCampusOnly_(s) && ctx.staff ? hrDueCount_(ctx.staff.filter(function (r) { return hrSees_(s, r); })) : ctx.hrDue;   // Campus Leadership: their campus
+  if (p.hr && canHR_(s) && ctx.monday && hrN) out.push({ key: 'hr', params: { n: hrN } });
   /* 360 reviews, with the daily reminder: one waiting for your feedback; on Mondays, your plan's quarterly review */
   if (p.daily && ctx.p360) {
     const asked = ctx.p360.filter(function (r) { return r.reviewers.indexOf(s.id) > -1 && !p360Closed_(r) && r.done.indexOf(s.id) === -1 && (r.declined || []).indexOf(s.id) === -1; }).length;
@@ -6321,6 +8120,34 @@ function reminderItems_(s, ctx) {
   }
   return out;
 }
+/* Worship Hub, the week ahead (Dec 2026): on Thursdays everyone on the coming week's worship team (the week's team,
+   its worship leader, and any event that week) hears which roles they have. Read from the hub's plan book as stored:
+   a slot counts as theirs by its id, else by their name written in it. */
+function whubWeekAhead_(state, mon) {
+  const st = state && typeof state === 'object' ? state : {}, out = {};
+  const inst = Array.isArray(st.instruments) ? st.instruments : null;
+  const isRole = function (k) { return !inst || inst.indexOf(k) > -1 || inst.indexOf(String(k).replace(/ \d+$/, '')) > -1; };
+  const add = function (key, role) { const a = out[key] = out[key] || []; if (a.indexOf(role) === -1) a.push(role); };
+  const take = function (slots, ids, leader, leaderId) {
+    slots = slots && typeof slots === 'object' ? slots : {}; ids = ids && typeof ids === 'object' ? ids : {};
+    if (leaderId) add('id:' + leaderId, 'Worship leader'); else if (leader && String(leader).trim()) add('nm:' + String(leader).trim().toLowerCase(), 'Worship leader');
+    Object.keys(slots).forEach(function (k) {
+      const v = String(slots[k] || '').trim(); if (!v || !isRole(k)) return;
+      const r = String(k).replace(/ \d+$/, '');
+      if (ids[k]) add('id:' + ids[k], r); else add('nm:' + v.toLowerCase(), r);
+    });
+  };
+  const t = (st.teams || {})[mon] || {};
+  take(t.slots, t.ids, (st.leaders || {})[mon], (st.leaderIds || {})[mon]);
+  const end = addDays_(mon, 6);
+  (Array.isArray(st.events) ? st.events : []).forEach(function (e) { if (e && e.date >= mon && e.date <= end) take(e.slots, e.ids, e.leader, e.leaderId); });
+  return out;
+}
+function whubRolesFor_(ahead, s) {
+  const roles = (ahead['id:' + s.id] || []).slice(), nm = String(s.name || '').trim().toLowerCase();
+  if (nm) Object.keys(ahead).forEach(function (k) { if (k.indexOf('nm:') === 0 && k.slice(3).indexOf(nm) > -1) ahead[k].forEach(function (r) { if (roles.indexOf(r) === -1) roles.push(r); }); });
+  return roles;
+}
 /* netlify/functions/reminders.js, every hour: everyone whose hour it is gets one
    notification with whatever applies to them. `now` is for tests. */
 async function runReminders(now) {
@@ -6334,7 +8161,7 @@ async function runReminders(now) {
     if (!subs.length) return { ok: true, sent: 0, people: 0 };
     const run = await readJSON('pushRun', {});
     if (run.slot === today + 'T' + hour) return { ok: true, sent: 0, skipped: 'already_ran' };
-    const staff = (await getStaff_()).filter(function (r) { return !isApplicant_(r); });
+    const staff = (await getStaff_()).filter(function (r) { return !isApplicant_(r) || r.worshipOnly; });
     const daily = await getDaily_(), loggedToday = {};
     daily.forEach(function (r) { if (r.date === today) loggedToday[r.staffId] = 1; });
     const held = {};
@@ -6355,6 +8182,16 @@ async function runReminders(now) {
     for (const c of staff.map(function (r) { return r.campus; }).filter(function (c, i, a) { return c && a.indexOf(c) === i; })) {
       const f = fastCurrent_((await fastDoc_(c)).fasts, today);
       if (f && fastState_(f, today) === 'running') ctx.fasts[c] = { fast: f, n: fastDayNo_(f, today), joins: (await readJSON('fastJoin:' + c, {}))[f.id] || {} };
+    }
+    /* Thursday: next week's worship team, from each campus's Worship Hub plan book */
+    ctx.whub = {};
+    if (dow === 4) {
+      const nextMon = addDays_(whubMonday_(today), 7);
+      for (const c of staff.map(function (r) { return r.campus; }).filter(function (c, i, a) { return c && a.indexOf(c) === i; })) {
+        const doc = await readJSON('whub:' + c + ':app/state', null);
+        let st = null; try { st = doc && doc.json ? JSON.parse(doc.json) : null; } catch (e) { st = null; }
+        if (st) ctx.whub[c] = whubWeekAhead_(st, nextMon);
+      }
     }
     let sent = 0, people = 0, gone = [];
     for (const s of staff) {
@@ -6378,7 +8215,9 @@ async function runReminders(now) {
 }
 export { runReminders, pushEncrypt_, vapidJwt_ };
 export { runDtsSync };
-export { voiceClean_, voiceSystem_ };
+export { runSocialsSync };
+export { runGameBank };
+export { voiceClean_, voiceSystem_, runVoiceJob, runVoiceHear, runCoachJob, runCallJob, runBdayJob, bdayMatch_, bdayMd_ };
 export { qboCallback, runQboSync, qboPlFromReport_, qboDebtFromReport_, qboTable_, qboPeriod_ };
 
 /* ---------- Khmer review (Oct 2026) ----------
@@ -6448,7 +8287,7 @@ async function saveKmReview(username, pin, key, verdict, km) {
 function bootStaffCard_(s) {
   /* mentorStatus: their own — the page reads S.me.mentorStatus (whether their mentor has said yes); it was only on
      the profile, so every 1-on-1 with one's own mentor also showed in "Asking you" and leave said "Save this request" */
-  return selfStaff_(s, { mentorStatus: s.mentorStatus || '', isAdmin: !!s.isAdmin, hr: !!s.hr, portalStaff: !!s.portalStaff, portalAdmin: !!s.portalAdmin, portal: canPortal_(s), signIn: authKindOf_(s), google: !!s.google, hospitality: canHosp_(s), kmReviewer: isKmReviewer_(s), created: s.created || '', langLevel: langMine_(s), seeLangLevels: canSeeLangLevels_(s), quickApps: Array.isArray(s.quickApps) ? s.quickApps : null, dashLayout: (s.dashLayout && typeof s.dashLayout === 'object') ? s.dashLayout : null });   // created: for My Home's first 30 days; quickApps: My Home's quick-apps bar
+  return selfStaff_(s, { mentorStatus: s.mentorStatus || '', isAdmin: !!s.isAdmin, hr: canHR_(s), hrTeam: hrTeam_(s), portalStaff: !!s.portalStaff, portalAdmin: !!s.portalAdmin, portal: canPortal_(s), signIn: authKindOf_(s), google: !!s.google, hospitality: canHosp_(s), kmReviewer: isKmReviewer_(s), allMins: allMins_(s), created: s.created || '', langLevel: langMine_(s), seeLangLevels: canSeeLangLevels_(s), quickApps: Array.isArray(s.quickApps) ? s.quickApps : null, dashLayout: (s.dashLayout && typeof s.dashLayout === 'object') ? s.dashLayout : null });   // created: for My Home's first 30 days; quickApps: My Home's quick-apps bar
 }
 /* GP Tasks as an app of its own (tasks.html, Nov 2026, Andrew: "a separate app for our tasks and calendar …
    synced and linked to the main app"). It is the same data, so there is nothing to sync: this is the tasks
@@ -6460,7 +8299,7 @@ async function getTasksBoot(username, pin, calFrom) {
   const waiting = await awaitingBoot_(username, pin);
   if (waiting) return waiting;
   const s = await verifyStaff_(username, pin);
-  if (!s) return { ok: false, err: 'auth' };
+  if (!s) return { ok: false, err: loginLockedNow_() ? 'locked' : 'auth' };
   const part = async function (fn) { try { return await fn(); } catch (e) { return null; } };
   const [staffRows, gpTasks, cal, info, kmFixes] = await Promise.all([
     part(function () { return getStaff_(); }),
@@ -6471,7 +8310,7 @@ async function getTasksBoot(username, pin, calFrom) {
   ]);
   return {
     ok: true, app: 'tasks',
-    googleId: googleClientId_(), googleRedirect: googleRedirect_(), voice: voiceOn_(),
+    googleId: googleClientId_(), googleRedirect: googleRedirect_(), voice: voiceOn_(), voiceHear: voiceOn_() && voiceHearOn_(), call: callOn_(),
     staff: bootStaffCard_(s),
     profile: { email: s.email || '', sex: cleanSex_(s.sex) },
     roster: (staffRows || []).filter(function (r) { return r.active && !isApplicant_(r); }).map(rosterStaff_),
@@ -6482,14 +8321,85 @@ async function getTasksBoot(username, pin, calFrom) {
   };
 }
 
-const BOOT_KEYS = ['libClub', 'entries', 'survey', 'okrs', 'dailyLogs', 'goals', 'holidays', 'smartGoals', 'broadcasts',
-  'personalKpi', 'trips', 'kpiDaily', 'oneOnOnes', 'numbersPeople', 'metricOverrides', 'teamTrips', 'tasks', 'reqDocs', 'board', 'kmReview', 'pushKeys', 'lastSeen', 'gpTasks', 'holidayCatch', 'libHl', 'worshipWeeks:poipet', 'worshipWeeks:siemreap', 'structurePlans', 'rocks', 'leadMeet:poipet', 'leadMeet:siemreap', 'qreport:poipet', 'qreport:siemreap'];
+const BOOT_KEYS = ['rota:poipet', 'rota:siemreap', 'localOut:poipet', 'localOut:siemreap', 'cnInv:poipet', 'cnInv:siemreap', 'libClub', 'entries', 'survey', 'okrs', 'dailyLogs', 'goals', 'holidays', 'smartGoals', 'broadcasts',
+  'personalKpi', 'trips', 'kpiDaily', 'oneOnOnes', 'numbersPeople', 'metricOverrides', 'teamTrips', 'tasks', 'reqDocs', 'board', 'kmReview', 'pushKeys', 'lastSeen', 'gpTasks', 'holidayCatch', 'gameWeeks', 'libHl', 'worshipWeeks:poipet', 'worshipWeeks:siemreap', 'structurePlans', 'rocks', 'leadMeet:poipet', 'leadMeet:siemreap', 'qreport:poipet', 'qreport:siemreap', 'mwins:poipet', 'mwins:siemreap', 'pips', 'outreach:poipet', 'outreach:siemreap', 'votdText', 'votdWall', 'bibleRead', 'jobPlans', 'secretSanta'];
+/* ==================== The access code, and "Getting set up" (Dec 2026, Andrew) ====================
+   "At the end, either wait until approved by admin, or enter a code to get access … after setting up the account and either
+   you get accepted by admin or you enter the code, it will show like a setting up like signing staff contract, and other legal
+   docs, and give a small tutorial." The code is set by an admin in the app (Admin → Add people) — never in the code or the
+   repository, which is public. Kept only as a salted hash (blob joinCode = {on, hash, salt, at, by, byName, uses}); typed in
+   any case, spaces at the ends ignored. A wrong code is a try on the caller's own counter (codeOk_: 10 in 15 minutes).
+   staffJoinCode lets a waiting account in, as an admin's yes would; adminJoinCode sets it, turns it off, or says how it stands.
+   onboardTodo: every new account has it until onboardDone (the page's "Getting set up" and its tour). */
+function cleanBirthday_(v) {
+  const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(v || '').trim());
+  if (!m) return '';
+  const y = +m[1], d = new Date(Date.UTC(y, +m[2] - 1, +m[3]));
+  if (d.getUTCMonth() !== +m[2] - 1 || y < 1920 || y > new Date().getUTCFullYear() - 10) return '';
+  return m[0];
+}
+function joinNorm_(c) { return String(c == null ? '' : c).trim().toLowerCase().replace(/\s+/g, ' '); }
+async function getJoinCode_() { const j = await readJSON('joinCode', {}); return j && typeof j === 'object' && !Array.isArray(j) ? j : {}; }
+function joinCodeOut_(j) { return { on: !!j.on, at: j.at || '', byName: j.byName || '', uses: j.uses || 0 }; }
+async function adminJoinCode(username, pin, x) {
+  const admin = await adminGate_(username, pin);
+  if (!admin) return { ok: false };
+  x = x && typeof x === 'object' ? x : {};
+  if (!x.code && !x.off) return { ok: true, code: joinCodeOut_(await getJoinCode_()) };
+  let out = null;
+  if (x.off) {
+    await mutateKey_('joinCode', {}, function (j) { j.on = false; out = joinCodeOut_(j); return { ok: true }; });
+    return { ok: true, code: out };
+  }
+  const c = joinNorm_(x.code);
+  if (c.length < 4 || c.length > 40) return { ok: false, err: 'bad_code' };
+  const salt = pinSalt_(), now = new Date().toISOString();
+  await mutateKey_('joinCode', {}, function (j) {
+    Object.keys(j).forEach(function (k) { delete j[k]; });
+    Object.assign(j, { on: true, hash: hashPin_(c, salt), salt: salt, at: now, by: admin.id, byName: admin.name || '', uses: 0 });
+    out = joinCodeOut_(j); return { ok: true };
+  });
+  return { ok: true, code: out };
+}
+async function staffJoinCode(username, pin, code) {
+  const w = await verifyAwaiting_(username, pin);
+  if (!w) return { ok: false, err: 'auth' };
+  const j = await getJoinCode_();
+  if (!j.on || !j.hash) return { ok: false, err: 'off' };
+  const c = joinNorm_(code);
+  if (!c) return { ok: false, err: 'wrong' };
+  const good = await codeOk_('j:' + c, function () { return safeEq_(hashPin_(c, j.salt), j.hash); });
+  if (!good) return { ok: false, err: 'wrong' };
+  const res = await mutateStaff_(function (rows) {
+    const r = rows.find(function (x) { return x.id === w.id; });
+    if (!r || !r.awaiting) return { abort: true, ok: false, err: 'auth' };
+    r.active = true; delete r.awaiting;
+    r.joinedBy = { code: true, at: new Date().toISOString() };
+    r.onboardTodo = true; r.updated = r.joinedBy.at;
+    return { ok: true };
+  });
+  if (!res || !res.ok) return res || { ok: false };
+  await mutateKey_('joinCode', {}, function (x) { if (x.hash !== j.hash) return { abort: true }; x.uses = (x.uses || 0) + 1; return { ok: true }; });
+  return { ok: true };
+}
+async function onboardDone(username, pin) {
+  const s = await verifyStaff_(username, pin);
+  if (!s) return { ok: false };
+  if (!onboardDue_(s)) return { ok: true };
+  return mutateStaff_(function (rows) {
+    const r = rows.find(function (x) { return x.id === s.id; });
+    if (!r) return { abort: true, ok: false };
+    delete r.onboardTodo; r.onboardDone = r.updated = new Date().toISOString();
+    return { ok: true };
+  });
+}
 async function awaitingBoot_(username, pin) {
   const w = await verifyAwaiting_(username, pin);
   if (!w) return null;
   const rows = await getStaff_();
   return Object.assign(awaitingOut_(w), {
     staff: bootStaffCard_(w), googleId: googleClientId_(), googleRedirect: googleRedirect_(),
+    joinCode: !!(await getJoinCode_()).on,   // an admin has set an access code: the waiting page offers "I have a code"
     // names and departments only, as the public teamRoster already gives — for picking a mentor in the setup steps
     roster: rows.filter(function (r) { return r.active && !isApplicant_(r); }).map(publicStaff_)
   });
@@ -6501,7 +8411,10 @@ async function getMyBoot(username, pin) {
   const s = await verifyStaff_(username, pin);
   // `err:'auth'` on purpose: the page must be able to tell "your PIN is wrong"
   // from "the request failed", because only the first should log somebody out.
-  if (!s) return { ok: false, err: 'auth' };
+  if (!s) return { ok: false, err: loginLockedNow_() ? 'locked' : 'auth' };
+  /* a Worship-only account: their own card — the page opens Worship Hub and nothing else (no roster, no base, nothing of staff) */
+  if (s.worshipOnly) return { ok: true, worshipOnly: true, staff: selfStaff_(s, { worshipOnly: true, signIn: authKindOf_(s), google: !!s.google }),
+    profile: { email: s.email || '' }, roster: [], logs: [], mentees: [], mentorRequests: [], goals: [], checkins: [] };
 
   const part = async function (fn) {
     try { return await fn(); } catch (e) { return null; }
@@ -6532,16 +8445,20 @@ async function getMyBoot(username, pin) {
     ]);
   const reqDocs = await part(getReqDocs_);
   const gpTaskInfo = await part(function () { return gpTaskInfo_(s); });   // GP Tasks: open, due, and what the bell says
+  const outreach = await part(function () { return orGlance_(s); });   // the team visits booked with my ministries, for the Calendar (36-outreach.js)
+  // Worship's leaders: has the one-time import from the old Worship Hub been used (24-worship.js hides the button)
+  const whubImported = (whubLead_(s) && s.campus) ? await part(function () { return readJSON('whubImported:' + s.campus, null); }) : null;
 
   return {
     ok: true,
-    googleId: googleClientId_(), googleRedirect: googleRedirect_(), voice: voiceOn_(),   // Continue with Google / the move off PINs (07-health-leave.js)
+    googleId: googleClientId_(), googleRedirect: googleRedirect_(), voice: voiceOn_(), voiceHear: voiceOn_() && voiceHearOn_(), call: callOn_(),   // Continue with Google / the move off PINs (07-health-leave.js)
     staff: bootStaffCard_(s),
+    whubImported: whubImported && whubImported.at ? { at: whubImported.at, byName: whubImported.byName || '' } : null,
     profile: {
       phone: s.phone, joined: s.joined, debt: s.debt, mentorStatus: s.mentorStatus || '',
       dashboardColor: s.dashboardColor || '', dashboardBg: s.dashboardBg || '', email: s.email || '',
       sex: cleanSex_(s.sex), personality: ownPersonality_(s),
-      gstrengths: ownGStrengths_(s), apest: ownApest_(s), cltRequest: cltRequestOut_(s)
+      gstrengths: ownGStrengths_(s), apest: ownApest_(s), wenergy: ownWEnergy_(s), cltRequest: cltRequestOut_(s)
     },
     roster: (staffRows || []).filter(function (r) { return r.active && !isApplicant_(r); }).map(rosterStaff_),
     logs: (logs && logs.logs) || [],
@@ -6556,23 +8473,27 @@ async function getMyBoot(username, pin) {
     smartGoals: (smart && smart.smartGoals) || [],
     tasks: (tasks && tasks.tasks) || [],
     gpTaskInfo: gpTaskInfo || null,
+    outreach: outreach || null,
     oneOnOnes: (oneOnOnes && oneOnOnes.oneOnOnes) || [],
     broadcasts: (broadcasts && broadcasts.broadcasts) || [],
     personal: personal || null,
     teamTrips: teamTrips || null,
     schedules: schedules && schedules.ok ? schedules : null,
     // for the HR menu item's badge: contracts run out or running out within 90 days
-    hrDue: canHR_(s) ? hrDueCount_(staffRows) : null,
+    hrDue: canHR_(s) ? hrDueCount_(staffRows.filter(function (r) { return hrSees_(s, r); })) : null,
     // whose numbers are due, and (for a department overseer) which ministries are in
     numbers: await part(function () { return numbersStatus_(s, staffRows || []); }),
-    hrFollowUps: canHR_(s) ? candFollowUpsCount_(candRows || []) : null,
+    hrFollowUps: canHR_(s) ? candFollowUpsCount_((candRows || []).filter(function (c) { return hrCandOk_(s, c); })) : null,
     // the books they have marked read in the Library, and the papers every staff member signs
     libRead: cleanLibRead_(s.libRead),
     lib: await part(async function () { return libOut_(s, staffRows || [], await readJSON('libClub', {}), await readJSON('libHl', [])); }),   // the Library together: book of the month, plans, what the campus reads
     stuMentor: deptOf_(s) === STU_LD_DEPT ? await part(function () { return stuMentorFor_(s.id); }) : null,   // students who chose them as mentor
-    supportSummary: s.support ? supportSummary_(s.support) : null,   // support raising: your own totals, for My Home's tile
+    supportSummary: await part(function () { const rec = supRecOf_(staffRows || [], s); return rec.support ? supportSummary_(rec.support) : null; }),   // support raising: your own totals (or the couple's), for My Home's tile
+    secretSanta: await part(async function () { return ssGlance_(s, staffRows || [], await readJSON('secretSanta', {})); }),   // Secret Santa: whether I have drawn, and whom (mine alone)
     game: await part(function () { return gameBoard_(s, staffRows || [], s.campus); }),   // the week's board: points, streaks, who is active
-    p360: await part(function () { return p360Glance_(s); }),   // 360 reviews: waiting for my answer, a plan's quarterly review due
+    p360: await part(function () { return p360Glance_(s); }),
+    pips: await part(function () { return pipGlance_(s, staffRows || null); }),
+    jobPlan: await part(async function () { return jpGlanceOf_(s, await readJSON('jobPlans', [])); }),   // my plan for the year: started, handed in (teams/39-jobs.js)   // a performance improvement plan: my own (shared), and how many open ones I lead — no names (teams/33-pip.js)   // 360 reviews: waiting for my answer, a plan's quarterly review due
     reqDocs: reqDocs ? reqDocsAnswer_(reqDocs) : [],
     required: (reqDocs && !isApplicant_(s)) ? requiredFor_(s, reqDocs) : null,
     // admins only: when the nightly backup last ran (netlify/functions/backup.js)
@@ -6585,10 +8506,568 @@ async function getMyBoot(username, pin) {
     hospNews: canHosp_(s) ? await part(function () { return hospNews_(s.campus); }) : null,
     worship: await part(async function () { return { mine: await worshipMine_(s), canEdit: canWorship_(s) }; }),   // the Worship rota: the services I'm on in the next eight days (teams/26-worship.js)   // SR Hospitality: a team's new dates, someone who left
     qstory: await part(function () { return qrGlance_(s); }),   // the quarterly report: ministries I lead with no story written yet (teams/29-report.js)
+    socialAuto: await part(function () { return socAutoAll_(); }),   // GP Media: the followers its socials brought in (this file, "our socials count themselves")
+    rota: await part(function () { return rotaMine_(s); }),
+    localOut: await part(function () { return loGlance_(s); }),   // local outreach: the next 45 days, and the days I'm going (teams/44-localout.js)   // the Community Night / Friday staff development dates I'm on in the next eight days (teams/40-rota.js)
+    cnInv: await part(function () { return cnInvGlance_(s); }),   // my Community Night invites of the last week and the weeks ahead (teams/46-cninvite.js)   // the Community Night / Friday staff development dates I'm on in the next eight days (teams/40-rota.js)
+    votd: await part(function () { return votdGlance_(s); }),
+    bible: await part(function () { return bibleGlance_(s); }),   // their own reading plans and ticks (teams/37-bible.js)   // the verse of the day: its reference, its words once kept, how many wrote today (teams/37-bible.js)
     fast: await part(function () { return fastGlance_(s); }),   // the campus's fast, running or coming (Intercession): the bell and ☰   // SR Hospitality: a team's new dates, someone who left
     // the roster is already top-level above; no need to ship it twice in one response
     base: base ? Object.assign({}, base, { roster: undefined }) : null
   };
+}
+
+/* ==================== Rotas: Community Night, and Friday staff development (Dec 2026, Uriah) ====================
+   "Their rota needs to be community night schedule … the community night jobs is kids ministry, welcome team, worship team, MC,
+   speaker … and then the Friday morning staff development … the international … and the national campus director's job …
+   pick the Friday morning staff development plan for the quarter … pick the person, pick the topics."
+   One blob a campus, `rota:<campus>` = { cn: rota, sd: rota }, a rota = { day (0 Sunday … 6 Saturday), time, roles: [{id, name}],
+   dates: {'YYYY-MM-DD': {who: {roleId: [{id} | {name}]}, topic, note, off}}, quarters: {'YYYY-Qn': {theme, note}} }.
+   - cn, Community Night: written by the Community Night and Evangelism ministries (canLogFor_ — their people, leaders and the
+     Leadership Development director) and admins.
+   - sd, Friday staff development: written by Campus Leadership of the campus (the International and National Campus Directors
+     plan it) and admins.
+   Anyone on the campus's staff reads both. A person put on a date hears of it on their phone (rotaOn), and the boot's `rota`
+   lists the dates in the next eight days someone is on (the bell). */
+const ROTA_KINDS = {
+  cn: { day: 4, time: '18:15', end: '19:30', roles: [['kids', 'Kids ministry'], ['welcome', 'Welcome team'], ['worship', 'Worship team'], ['mc', 'MC'], ['speaker', 'Speaker']] },
+  sd: { day: 5, time: '08:00', end: '', roles: [['lead', 'Leads'], ['translate', 'Translator']] }
+};
+const ROTA_MAX = { roles: 10, per: 10, dates: 200 };
+function rotaDefault_(kind) {
+  const K = ROTA_KINDS[kind];
+  return { day: K.day, time: K.time, end: K.end, roles: K.roles.map(function (r) { return { id: r[0], name: r[1] }; }), dates: {}, quarters: {} };
+}
+function rotaOf_(doc, kind) {
+  const r = doc && doc[kind] && typeof doc[kind] === 'object' ? doc[kind] : null;
+  const d = rotaDefault_(kind);
+  if (!r) return d;
+  /* Community Night is Thursday 6:15–7:30pm (Dec 2026, Andrew). It used to default to Friday 18:30, and any write to the rota stored
+     that default with it: a Community Night rota still on exactly that, never chosen in its settings (`chosen`), takes the new one. */
+  const old = kind === 'cn' && !r.chosen && r.day === 5 && r.time === '18:30';
+  return { day: old ? d.day : Number.isInteger(r.day) && r.day >= 0 && r.day <= 6 ? r.day : d.day, time: old ? d.time : /^\d{2}:\d{2}$/.test(r.time || '') ? r.time : d.time,
+    end: old ? d.end : r.end === '' || /^\d{2}:\d{2}$/.test(r.end || '') ? (r.end === undefined ? d.end : r.end) : d.end, chosen: !!r.chosen,
+    roles: Array.isArray(r.roles) && r.roles.length ? r.roles : d.roles, dates: r.dates && typeof r.dates === 'object' ? r.dates : {},
+    quarters: r.quarters && typeof r.quarters === 'object' ? r.quarters : {} };
+}
+function rotaCanEdit_(s, kind, campus) {
+  if (!s || isApplicant_(s) || s.active === false) return false;
+  if (s.isAdmin) return true;
+  if (s.campus !== campus) return false;
+  if (kind === 'cn') { const cd = normDept_('Leadership Development', 'Community Night', campus), ed = normDept_('Leadership Development', 'Evangelism', campus);
+    return canLogFor_(s, campus, cd, 'Community Night') || canLogFor_(s, campus, ed, 'Evangelism'); }
+  return deptOf_(s) === LEADERSHIP_DEPT;
+}
+async function rotaAuth_(username, pin, kind, campus) {
+  const s = await verifyStaff_(username, pin);
+  if (!s) return { out: { ok: false } };
+  if (!ROTA_KINDS[kind]) return { out: { ok: false, err: 'bad_kind' } };
+  const c = (s.isAdmin && CAMPUS_IDS_.indexOf(campus) > -1) ? campus : s.campus;
+  if (CAMPUS_IDS_.indexOf(c) < 0) return { out: { ok: false, err: 'no_campus' } };
+  return { s: s, campus: c, can: rotaCanEdit_(s, kind, c) };
+}
+function rotaOut_(a, kind, doc) {
+  const r = rotaOf_(doc, kind);
+  return { ok: true, kind: kind, campus: a.campus, canEdit: a.can, today: baseToday_(), day: r.day, time: r.time, end: r.end || '', roles: r.roles, dates: r.dates, quarters: r.quarters };
+}
+async function getRota(username, pin, kind, campus) {
+  const a = await rotaAuth_(username, pin, kind, campus); if (a.out) return a.out;
+  return rotaOut_(a, kind, await readJSON('rota:' + a.campus, {}));
+}
+function rotaPeople_(v, ids) {
+  const out = [], seen = {};
+  (Array.isArray(v) ? v : []).forEach(function (p) {
+    if (out.length >= ROTA_MAX.per || !p || typeof p !== 'object') return;
+    const id = String(str_(p.id, 60) || '');
+    if (id) { if (ids[id] && !seen[id]) { seen[id] = 1; out.push({ id: id }); } return; }
+    const name = String(str_(p.name, 60) || '').trim();
+    if (name && !seen['n:' + name.toLowerCase()]) { seen['n:' + name.toLowerCase()] = 1; out.push({ name: name }); }
+  });
+  return out;
+}
+async function rotaSaveDate(username, pin, kind, campus, date, rec) {
+  const a = await rotaAuth_(username, pin, kind, campus); if (a.out) return a.out;
+  if (!a.can) return { ok: false, err: 'not_authorized' };
+  const day = isoDate_(date);
+  if (!day) return { ok: false, err: 'bad_date' };
+  const today = baseToday_();
+  if (day < addDays_(today, -180) || day > addDays_(today, 400)) return { ok: false, err: 'bad_date' };
+  const ids = {}; (await getStaff_()).forEach(function (p) { if (p.campus === a.campus && p.active !== false && !isApplicant_(p) && !(p.archived && p.archived.at)) ids[p.id] = p; });
+  let added = [], roleNames = {};
+  const res = await mutateKey_('rota:' + a.campus, {}, function (d) {
+    const r = rotaOf_(d, kind);
+    r.roles.forEach(function (x) { roleNames[x.id] = x.name; });
+    const old = r.dates[day] || null;
+    if (!rec) delete r.dates[day];
+    else {
+      const who = {};
+      r.roles.forEach(function (x) { const ppl = rotaPeople_(rec.who && rec.who[x.id], ids); if (ppl.length) who[x.id] = ppl; });
+      const out = { who: who, topic: String(str_(rec.topic, 160) || '').trim(), note: String(str_(rec.note, 400) || '').trim(), off: !!rec.off,
+        by: a.s.id, at: new Date().toISOString() };
+      if (!Object.keys(who).length && !out.topic && !out.note && !out.off) delete r.dates[day];
+      else r.dates[day] = out;
+      /* who is newly on it, and as what */
+      const was = {}; Object.keys((old && old.who) || {}).forEach(function (k) { (old.who[k] || []).forEach(function (p) { if (p.id) was[p.id + '|' + k] = 1; }); });
+      Object.keys(who).forEach(function (k) { who[k].forEach(function (p) { if (p.id && !was[p.id + '|' + k] && p.id !== a.s.id) added.push({ id: p.id, role: k }); }); });
+    }
+    const keys = Object.keys(r.dates).sort(); while (keys.length > ROTA_MAX.dates) delete r.dates[keys.shift()];
+    d[kind] = r;
+    return { ok: true, doc: d };
+  });
+  if (!res || res.ok === false) return res || { ok: false, err: 'busy' };
+  const label = kind === 'cn' ? 'Community Night' : 'Friday staff development';
+  for (const x of added) await pushNow_(x.id, 'rotaOn', { what: label, role: roleNames[x.role] || x.role, date: day }, 'teams.html?view=rota&kind=' + kind);
+  return rotaOut_(a, kind, res.doc);
+}
+async function rotaSaveSettings(username, pin, kind, campus, p) {
+  const a = await rotaAuth_(username, pin, kind, campus); if (a.out) return a.out;
+  if (!a.can) return { ok: false, err: 'not_authorized' };
+  p = p && typeof p === 'object' ? p : {};
+  const res = await mutateKey_('rota:' + a.campus, {}, function (d) {
+    const r = rotaOf_(d, kind);
+    if (Number.isInteger(Number(p.day)) && Number(p.day) >= 0 && Number(p.day) <= 6 && p.day !== '' && p.day != null) r.day = Number(p.day);
+    if (/^\d{2}:\d{2}$/.test(p.time || '')) r.time = p.time;
+    if (p.end === '' || /^\d{2}:\d{2}$/.test(p.end || '')) r.end = p.end;
+    r.chosen = true;   // set in the settings: kept as it is
+    if (Array.isArray(p.roles)) {
+      const seen = {}, roles = [];
+      p.roles.slice(0, ROTA_MAX.roles).forEach(function (x) {
+        const name = String(str_(x && x.name, 40) || '').trim(); if (!name) return;
+        let id = String(str_(x.id, 24) || '').replace(/[^a-z0-9_]/gi, '');
+        if (!id || seen[id]) id = 'r' + crypto.randomBytes(4).toString('hex');
+        seen[id] = 1; roles.push({ id: id, name: name });
+      });
+      if (!roles.length) return { abort: true, ok: false, err: 'no_roles' };
+      r.roles = roles;
+    }
+    d[kind] = r;
+    return { ok: true, doc: d };
+  });
+  if (!res || res.ok === false) return res || { ok: false, err: 'busy' };
+  return rotaOut_(a, kind, res.doc);
+}
+async function rotaSaveQuarter(username, pin, kind, campus, yq, p) {
+  const a = await rotaAuth_(username, pin, kind, campus); if (a.out) return a.out;
+  if (!a.can) return { ok: false, err: 'not_authorized' };
+  if (!/^\d{4}-Q[1-4]$/.test(String(yq || ''))) return { ok: false, err: 'bad_quarter' };
+  p = p && typeof p === 'object' ? p : {};
+  const res = await mutateKey_('rota:' + a.campus, {}, function (d) {
+    const r = rotaOf_(d, kind);
+    const theme = String(str_(p.theme, 160) || '').trim(), note = String(str_(p.note, 1500) || '').trim();
+    if (!theme && !note) delete r.quarters[yq]; else r.quarters[yq] = { theme: theme, note: note, by: a.s.id, at: new Date().toISOString() };
+    const keys = Object.keys(r.quarters).sort(); while (keys.length > 16) delete r.quarters[keys.shift()];
+    d[kind] = r;
+    return { ok: true, doc: d };
+  });
+  if (!res || res.ok === false) return res || { ok: false, err: 'busy' };
+  return rotaOut_(a, kind, res.doc);
+}
+/* the boot: the dates in the next eight days I'm on, both rotas (the bell) */
+async function rotaMine_(s) {
+  if (!s || CAMPUS_IDS_.indexOf(s.campus) < 0) return [];
+  const doc = await readJSON('rota:' + s.campus, {}), today = baseToday_(), end = addDays_(today, 8), out = [];
+  Object.keys(ROTA_KINDS).forEach(function (kind) {
+    const r = rotaOf_(doc, kind), names = {}; r.roles.forEach(function (x) { names[x.id] = x.name; });
+    Object.keys(r.dates).sort().forEach(function (day) {
+      if (day < today || day > end) return;
+      const rec = r.dates[day]; if (!rec || rec.off) return;
+      const roles = Object.keys(rec.who || {}).filter(function (k) { return (rec.who[k] || []).some(function (p) { return p.id === s.id; }); }).map(function (k) { return names[k] || k; });
+      if (roles.length) out.push({ kind: kind, date: day, time: r.time, roles: roles, topic: rec.topic || '' });
+    });
+  });
+  return out;
+}
+
+/* ==================== Local outreach: the campus's outreach calendar, run by Evangelism (Dec 2026, Uriah) ====================
+   "mobilize our outreach teams to be doing and carrying a lot of the evangelism and local outreach … parks … local churches …
+   high schools and colleges … English corners … game nights … use our base as a ministry hub." One calendar a campus of the
+   outreaches going out into the city, and who is going to each: staff sign themselves up, and those who run it put a visiting
+   team or a school on a day — which then shows on that team's schedule (its portal and its GP app, through orSyncAll_).
+   `localOut:<campus>` = { events: [ev], sign: {'evId|YYYY-MM-DD': [{id} | {trip} | {school}]} }. An event repeats like a team's
+   visit (date, freq none | daily | weekly, days, until, skip — orOccur_ lays it on its days).
+   - Who runs it (loCanEdit_): Evangelism (its people, its leader, its department's director — Community Service in Siem Reap
+     since Q1 2027, Leadership Development in Poipet), Outreach Teams' people, and admins.
+   - Anyone on the campus's staff reads it and signs themselves up; applicants never.
+   The boot's `localOut` (loGlance_): the occurrences of the next 45 days (counts, no names) and the ones I'm going to. */
+const LO_KINDS = ['park', 'school', 'english', 'games', 'sport', 'church', 'visit', 'other'];
+const LO_SCHOOLS = ['dts', 'dbs', 'bcs', 'sms'];
+const LO_MAX = { events: 120, per: 60, skip: 40, signDays: 400 };
+function loKey_(campus) { return 'localOut:' + campus; }
+function loDoc_(d) {
+  d = d && typeof d === 'object' ? d : {};
+  return { events: Array.isArray(d.events) ? d.events : [], sign: d.sign && typeof d.sign === 'object' && !Array.isArray(d.sign) ? d.sign : {},
+    res: d.res && typeof d.res === 'object' && !Array.isArray(d.res) ? d.res : {}, logs: Array.isArray(d.logs) ? d.logs : [] };
+}
+/* inside mutateKey_: the same object, shaped (mutateKey_ writes the object it handed over) */
+function loFix_(d) {
+  if (!Array.isArray(d.events)) d.events = [];
+  if (!d.sign || typeof d.sign !== 'object' || Array.isArray(d.sign)) d.sign = {};
+  return d;
+}
+function loCanEdit_(s, campus) {
+  if (!s || isApplicant_(s) || s.active === false) return false;
+  if (s.isAdmin) return true;
+  if (s.campus !== campus) return false;
+  return canLogFor_(s, campus, normDept_('Leadership Development', 'Evangelism', campus), 'Evangelism') || canLogFor_(s, campus, TEAM_DEPT, TEAM_MIN);
+}
+async function loAuth_(username, pin, campus) {
+  const s = await verifyStaff_(username, pin);
+  if (!s) return { out: { ok: false } };
+  const c = (s.isAdmin && CAMPUS_IDS_.indexOf(campus) > -1) ? campus : s.campus;
+  if (CAMPUS_IDS_.indexOf(c) < 0) return { out: { ok: false, err: 'no_campus' } };
+  return { s: s, campus: c, can: loCanEdit_(s, c) };
+}
+function cleanLoEvent_(x, old, ids, campus) {
+  x = x && typeof x === 'object' ? x : {};
+  const title = orTxt_(x.title, 80), date = isDate_(x.date) ? x.date : '', from = orTime_(x.from), to = orTime_(x.to);
+  if (!title) return { err: 'no_title' };
+  if (!date || !from || !to || to <= from) return { err: 'bad_time' };
+  const freq = OR_FREQS.indexOf(x.freq) > -1 ? x.freq : 'none';
+  let days = freq === 'weekly' ? orDays_(x.days) : [];
+  if (freq === 'weekly' && !days.length) days = [orWeekday_(date)];
+  let until = '';
+  if (freq !== 'none') {
+    until = isDate_(x.until) && x.until >= date ? x.until : addDays_(date, 90);
+    const cap = addDays_(date, 366); if (until > cap) until = cap;
+  }
+  const skip = freq === 'none' ? [] : (Array.isArray(x.skip) ? x.skip : []).filter(function (d, i, a) { return isDate_(d) && d >= date && d <= until && a.indexOf(d) === i; }).sort().slice(0, LO_MAX.skip);
+  const lead = ids[String(x.lead || '')] ? String(x.lead) : '';
+  const need = Math.round(Number(x.need) || 0);
+  const now = new Date().toISOString();
+  return { ev: { id: old ? old.id : orId_('lo'), title: title, kind: LO_KINDS.indexOf(x.kind) > -1 ? x.kind : 'other', place: orTxt_(x.place, 120),
+    date: date, from: from, to: to, freq: freq, days: days, until: until, skip: skip, lead: lead, need: need > 0 ? Math.min(need, 99) : 0,
+    note: orTxt_(x.note, 400), min: loMinOk_(x.min, campus) || (old && old.min) || '', by: old ? old.by : '', at: old ? old.at : now, updated: now } };
+}
+function loCampusIds_(staff, campus) {
+  const ids = {};
+  staff.forEach(function (p) { if (p && p.campus === campus && p.active !== false && !isApplicant_(p) && !(p.archived && p.archived.at)) ids[p.id] = p; });
+  return ids;
+}
+/* a day of an event, signed: staff ids, team ids, school keys */
+function loSignOf_(doc, ev, day) { return Array.isArray(doc.sign[ev + '|' + day]) ? doc.sign[ev + '|' + day] : []; }
+async function loTrips_(campus) {
+  const pend = await pendingTeamIds_(), today = baseToday_();
+  return (await getTeamTrips_()).filter(function (t) { return t && t.campus === campus && !t.deleted && t.status !== 'cancelled' && t.from && t.to && t.to >= addDays_(today, -7); })
+    .map(function (t) { return { id: t.id, name: t.name || '', from: t.from, to: t.to, size: Number(t.size) || 0, pending: !!(t.candidateId && pend[t.candidateId]) }; });
+}
+async function loOut_(a, doc) {
+  doc = loDoc_(doc);
+  const today = baseToday_(), sign = {};
+  Object.keys(doc.sign).forEach(function (k) { if (k.slice(-10) >= addDays_(today, -30)) sign[k] = doc.sign[k]; });
+  return { ok: true, campus: a.campus, canEdit: a.can, today: today, me: a.s.id, events: doc.events, sign: sign, trips: await loTrips_(a.campus), schools: LO_SCHOOLS,
+    res: doc.res, logs: doc.logs, evMin: loEvMin_(null, a.campus) };
+}
+async function localOutBoard(username, pin, campus) {
+  const a = await loAuth_(username, pin, campus); if (a.out) return a.out;
+  return loOut_(a, await readJSON(loKey_(a.campus), {}));
+}
+/* make, change (with id) or delete (rec null) an event; a day left out of a repeat drops its sign-ups */
+async function localOutSave(username, pin, campus, id, rec) {
+  const a = await loAuth_(username, pin, campus); if (a.out) return a.out;
+  if (!a.can) return { ok: false, err: 'not_authorized' };
+  const ids = loCampusIds_(await getStaff_(), a.campus);
+  let leadNew = null, ev = null;
+  const res = await mutateKey_(loKey_(a.campus), {}, function (d) {
+    d = loFix_(d);
+    const i = id ? d.events.findIndex(function (e) { return e && e.id === id; }) : -1;
+    if (id && i < 0) return { abort: true, ok: false, err: 'not_found' };
+    if (!rec) {
+      d.events.splice(i, 1);
+      Object.keys(d.sign).forEach(function (k) { if (k.indexOf(id + '|') === 0) delete d.sign[k]; });
+      if (d.res) Object.keys(d.res).forEach(function (k) { if (k.indexOf(id + '|') === 0) delete d.res[k]; });
+      return { ok: true, doc: d };
+    }
+    if (i < 0 && d.events.length >= LO_MAX.events) return { abort: true, ok: false, err: 'too_many' };
+    const old = i > -1 ? d.events[i] : null, c = cleanLoEvent_(rec, old, ids, a.campus);
+    if (c.err) return { abort: true, ok: false, err: c.err };
+    if (!old) c.ev.by = a.s.id;
+    if (c.ev.lead && c.ev.lead !== a.s.id && (!old || old.lead !== c.ev.lead)) leadNew = c.ev.lead;
+    if (old) d.events[i] = c.ev; else d.events.push(c.ev);
+    ev = c.ev;
+    const keep = {}; orOccur_(c.ev, c.ev.date, c.ev.until || c.ev.date).forEach(function (x) { keep[x] = 1; });
+    Object.keys(d.sign).forEach(function (k) { if (k.indexOf(c.ev.id + '|') === 0 && !keep[k.slice(-10)]) delete d.sign[k]; });
+    d.events.sort(function (x, y) { return x.date < y.date ? -1 : x.date > y.date ? 1 : x.from < y.from ? -1 : 1; });
+    return { ok: true, doc: d };
+  });
+  if (!res || res.ok === false) return res || { ok: false, err: 'busy' };
+  if (leadNew && ev) await pushNow_(leadNew, 'loLead', { what: ev.title, date: ev.date }, 'teams.html?view=localout');
+  try { await orSyncAll_(a.campus); } catch (e) { console.error('local outreach: sync', e); }
+  return loOut_(a, res.doc);
+}
+/* who is going on a day: { me: true } signs the caller (any staff on the campus); { trip } / { school } / { id } are for
+   those who run it (a team whose stay takes in the day, a school, someone else on the campus); on false takes it off */
+async function localOutSign(username, pin, campus, evId, date, who, on) {
+  const a = await loAuth_(username, pin, campus); if (a.out) return a.out;
+  who = who && typeof who === 'object' ? who : {};
+  const day = isDate_(date) ? date : '';
+  if (!day) return { ok: false, err: 'bad_date' };
+  const today = baseToday_();
+  if (day < addDays_(today, -30)) return { ok: false, err: 'past' };
+  let entry = null, trip = null;
+  if (who.me) { if (a.s.campus !== a.campus) return { ok: false, err: 'not_authorized' }; entry = { id: a.s.id }; }
+  else {
+    if (!a.can) return { ok: false, err: 'not_authorized' };
+    if (who.school) { if (LO_SCHOOLS.indexOf(who.school) < 0) return { ok: false, err: 'bad_school' }; entry = { school: who.school }; }
+    else if (who.trip) {
+      trip = (await getTeamTrips_()).find(function (t) { return t && t.id === String(who.trip) && t.campus === a.campus && !t.deleted && t.status !== 'cancelled'; });
+      if (!trip) return { ok: false, err: 'bad_team' };
+      if (on && !(trip.from && trip.to && trip.from <= day && trip.to >= day)) return { ok: false, err: 'not_here' };
+      entry = { trip: trip.id };
+    } else if (who.id) { if (!loCampusIds_(await getStaff_(), a.campus)[String(who.id)]) return { ok: false, err: 'bad_person' }; entry = { id: String(who.id) }; }
+    else return { ok: false, err: 'bad_who' };
+  }
+  const same = function (x) { return (entry.id && x.id === entry.id) || (entry.trip && x.trip === entry.trip) || (entry.school && x.school === entry.school); };
+  const res = await mutateKey_(loKey_(a.campus), {}, function (d) {
+    d = loFix_(d);
+    const ev = d.events.find(function (e) { return e && e.id === evId; });
+    if (!ev) return { abort: true, ok: false, err: 'not_found' };
+    if (orOccur_(ev, day, day).indexOf(day) < 0) return { abort: true, ok: false, err: 'not_that_day' };
+    const k = ev.id + '|' + day, list = loSignOf_(d, ev.id, day).filter(function (x) { return !same(x); });
+    if (on) { if (list.length >= LO_MAX.per) return { abort: true, ok: false, err: 'full' }; list.push(entry); }
+    if (list.length) d.sign[k] = list; else delete d.sign[k];
+    const keys = Object.keys(d.sign).sort(function (x, y) { return x.slice(-10) < y.slice(-10) ? -1 : 1; });
+    while (keys.length > LO_MAX.signDays) delete d.sign[keys.shift()];
+    return { ok: true, doc: d };
+  });
+  if (!res || res.ok === false) return res || { ok: false, err: 'busy' };
+  if (entry.trip) try { await orSyncAll_(a.campus); } catch (e) { console.error('local outreach: sync', e); }
+  return loOut_(a, res.doc);
+}
+/* ---------- Local outreach: the numbers every ministry shares (Dec 2026, Uriah: "shared outreach numbers") ----------
+   The same six numbers for every outreach, wherever it comes from (`LO_NUMS`): people reached, heard the gospel, salvations,
+   prayed for, invited to Community Night, to follow up. Two ways in:
+   - a day on the calendar, once it has come: "How did it go?" — `res['evId|date']`, by its leader, anyone who went, or whoever
+     runs the calendar (localOutResult);
+   - an outreach a ministry did on its own: `logs` [{id, date, min 'Dept|Ministry', title, kind, place, people, nums, note, by,
+     at}] — by anyone who logs for that ministry (canLogFor_) or runs the calendar (localOutLog).
+   An event says which ministry runs it (`min`, Evangelism when not said), so its day counts for that ministry. Nothing is
+   written into `entries`: the numbers are the outreach's own, added up on the page (Local outreach → Results). */
+const LO_NUMS = ['reached', 'gospel', 'salv', 'pray', 'invited', 'follow'];
+function loNums_(x) {
+  const o = {}; x = x && typeof x === 'object' ? x : {};
+  LO_NUMS.forEach(function (k) { const n = Math.round(Number(x[k]) || 0); if (n > 0) o[k] = Math.min(n, 5000); });
+  return o;
+}
+function loMinOk_(key, campus) {
+  const k = orMinKey_(key); if (!k || k.indexOf('c|') === 0) return '';
+  return normKeyAt_(k, campus);
+}
+function loEvMin_(ev, campus) { return (ev && ev.min) || (normDept_('Leadership Development', 'Evangelism', campus) + '|Evangelism'); }
+async function localOutResult(username, pin, campus, evId, date, rec) {
+  const a = await loAuth_(username, pin, campus); if (a.out) return a.out;
+  const day = isDate_(date) ? date : '';
+  if (!day || day > baseToday_()) return { ok: false, err: 'not_yet' };
+  if (day < addDays_(baseToday_(), -400)) return { ok: false, err: 'bad_date' };
+  const res = await mutateKey_(loKey_(a.campus), {}, function (d) {
+    d = loFix_(d); if (!d.res || typeof d.res !== 'object' || Array.isArray(d.res)) d.res = {};
+    const ev = d.events.find(function (e) { return e && e.id === evId; });
+    if (!ev || orOccur_(ev, day, day).indexOf(day) < 0) return { abort: true, ok: false, err: 'not_found' };
+    const went = loSignOf_(d, ev.id, day).some(function (x) { return x.id === a.s.id; });
+    if (!a.can && ev.lead !== a.s.id && !went) return { abort: true, ok: false, err: 'not_authorized' };
+    const k = ev.id + '|' + day;
+    if (!rec) delete d.res[k];
+    else {
+      const nums = loNums_(rec), note = orTxt_(rec.note, 400);
+      if (!Object.keys(nums).length && !note) delete d.res[k];
+      else d.res[k] = Object.assign(nums, { note: note, by: a.s.id, at: new Date().toISOString() });
+    }
+    return { ok: true, doc: d };
+  });
+  if (!res || res.ok === false) return res || { ok: false, err: 'busy' };
+  return loOut_(a, res.doc);
+}
+async function localOutLog(username, pin, campus, id, rec) {
+  const a = await loAuth_(username, pin, campus); if (a.out) return a.out;
+  let clean = null;
+  if (rec) {
+    rec = typeof rec === 'object' ? rec : {};
+    const day = isDate_(rec.date) ? rec.date : '';
+    if (!day || day > baseToday_() || day < addDays_(baseToday_(), -730)) return { ok: false, err: 'bad_date' };
+    const min = loMinOk_(rec.min, a.campus);
+    if (!min) return { ok: false, err: 'bad_ministry' };
+    const p = min.split('|');
+    if (!a.can && !canLogFor_(a.s, a.campus, p[0], p[1])) return { ok: false, err: 'not_authorized' };
+    const title = orTxt_(rec.title, 80);
+    if (!title) return { ok: false, err: 'no_title' };
+    const nums = loNums_(rec.nums || rec);
+    if (!Object.keys(nums).length) return { ok: false, err: 'no_numbers' };
+    const people = Math.round(Number(rec.people) || 0);
+    clean = { date: day, min: min, title: title, kind: LO_KINDS.indexOf(rec.kind) > -1 ? rec.kind : 'other', place: orTxt_(rec.place, 120),
+      people: people > 0 ? Math.min(people, 500) : 0, nums: nums, note: orTxt_(rec.note, 400) };
+  }
+  const res = await mutateKey_(loKey_(a.campus), {}, function (d) {
+    d = loFix_(d); if (!Array.isArray(d.logs)) d.logs = [];
+    const i = id ? d.logs.findIndex(function (x) { return x && x.id === id; }) : -1;
+    if (id && i < 0) return { abort: true, ok: false, err: 'not_found' };
+    if (i > -1 && !a.can && d.logs[i].by !== a.s.id) return { abort: true, ok: false, err: 'not_authorized' };
+    if (!clean) { d.logs.splice(i, 1); return { ok: true, doc: d }; }
+    if (i < 0 && d.logs.length >= 1500) d.logs.sort(function (x, y) { return x.date < y.date ? -1 : 1; }).shift();
+    const now = new Date().toISOString();
+    if (i > -1) d.logs[i] = Object.assign({ id: d.logs[i].id, by: d.logs[i].by, at: d.logs[i].at, updated: now }, clean);
+    else d.logs.push(Object.assign({ id: orId_('ol'), by: a.s.id, at: now }, clean));
+    return { ok: true, doc: d };
+  });
+  if (!res || res.ok === false) return res || { ok: false, err: 'busy' };
+  return loOut_(a, res.doc);
+}
+/* a team's local outreach days, as visits on its schedule (orSyncAll_) */
+function loTripVisits_(doc, tripId) {
+  doc = loDoc_(doc);
+  const out = [];
+  Object.keys(doc.sign).forEach(function (k) {
+    if (!doc.sign[k].some(function (x) { return x && x.trip === tripId; })) return;
+    const evId = k.slice(0, -11), day = k.slice(-10), ev = doc.events.find(function (e) { return e && e.id === evId; });
+    if (!ev || orOccur_(ev, day, day).indexOf(day) < 0) return;
+    out.push({ id: ev.id, key: '', local: true, date: day, from: ev.from, to: ev.to, dept: '', ministry: ev.title, icon: '📍', location: ev.place || '', note: ev.note || '', people: 0, repeats: ev.freq !== 'none' });
+  });
+  return out;
+}
+/* the boot: the next 45 days of local outreach (counts only) and the days I'm going */
+async function loGlance_(s) {
+  if (!s || CAMPUS_IDS_.indexOf(s.campus) < 0) return null;
+  const doc = loDoc_(await readJSON(loKey_(s.campus), {}));
+  if (!doc.events.length) return { can: loCanEdit_(s, s.campus), soon: [], mine: [] };
+  const today = baseToday_(), end = addDays_(today, 45), soon = [], mine = [];
+  doc.events.forEach(function (ev) {
+    orOccur_(ev, today, end).forEach(function (day) {
+      const list = loSignOf_(doc, ev.id, day);
+      const row = { id: ev.id, date: day, from: ev.from, to: ev.to, title: ev.title, kind: ev.kind, place: ev.place || '', need: ev.need || 0,
+        n: list.filter(function (x) { return x.id; }).length, teams: list.filter(function (x) { return x.trip; }).length, schools: list.filter(function (x) { return x.school; }).length };
+      soon.push(row);
+      if (list.some(function (x) { return x.id === s.id; }) || ev.lead === s.id) mine.push(Object.assign({ lead: ev.lead === s.id }, row));
+    });
+  });
+  const byDay = function (x, y) { return x.date < y.date ? -1 : x.date > y.date ? 1 : x.from < y.from ? -1 : 1; };
+  return { can: loCanEdit_(s, s.campus), soon: soon.sort(byDay).slice(0, 200), mine: mine.sort(byDay).slice(0, 40) };
+}
+
+/* ==================== Community Night invites (Dec 2026, Uriah) ====================
+   "Mobilize … winning people to Jesus, bringing people to Community Night." Who invited whom to which Community Night, and who
+   came. One blob a campus, `cnInv:<campus>` = { inv: [{id, by, min 'Dept|Ministry', date (the night), count, names, note, came
+   (null until said, then 0…count), cameBy, at}], door: {'YYYY-MM-DD': {guests, note, by, at}} }.
+   - Anyone on the campus's staff adds their own invites (cnInvite) and says how many came (cnInvCame).
+   - The Community Night team at the door (cnDoorCan_: canLogFor_ Community Night — its people, leader, department director —
+     and admins) ticks who came for any invite and keeps the night's new guests who came with no invite (cnDoor).
+   - Names: only the person who invited them and the door team see them (cnInvOut_); everyone else gets counts.
+   The nights are the Community Night rota's weekday and time (rota:<campus>.cn). The boot's `cnInv` (cnInvGlance_): my invites of
+   the last week and the weeks ahead — the bell asks "did they come?" the day after. */
+const CNI_MAX = { inv: 3000, count: 30, ahead: 70, back: 120 };
+function cnMinKey_(k, campus) { const m = orMinKey_(k); return m && m.indexOf('c|') !== 0 ? normKeyAt_(m, campus) : ''; }
+function cnInvKey_(campus) { return 'cnInv:' + campus; }
+function cnInvFix_(d) {
+  if (!Array.isArray(d.inv)) d.inv = [];
+  if (!d.door || typeof d.door !== 'object' || Array.isArray(d.door)) d.door = {};
+  return d;
+}
+function cnDoorCan_(s, campus) {
+  if (!s || isApplicant_(s) || s.active === false) return false;
+  if (s.isAdmin) return true;
+  return s.campus === campus && canLogFor_(s, campus, normDept_('Leadership Development', 'Community Night', campus), 'Community Night');
+}
+async function cnInvAuth_(username, pin, campus) {
+  const s = await verifyStaff_(username, pin);
+  if (!s) return { out: { ok: false } };
+  const c = (s.isAdmin && CAMPUS_IDS_.indexOf(campus) > -1) ? campus : s.campus;
+  if (CAMPUS_IDS_.indexOf(c) < 0) return { out: { ok: false, err: 'no_campus' } };
+  return { s: s, campus: c, door: cnDoorCan_(s, c) };
+}
+/* the Community Night dates from a week back to ten weeks ahead, on the rota's weekday (nights marked off left out) */
+function cnNights_(rotaDoc) {
+  const r = rotaOf_(rotaDoc, 'cn'), today = baseToday_(), out = [];
+  let d = addDays_(today, -CNI_MAX.back);
+  while (orWeekday_(d) !== r.day) d = addDays_(d, 1);
+  for (; d <= addDays_(today, CNI_MAX.ahead); d = addDays_(d, 7)) { const rec = r.dates[d]; if (!(rec && rec.off)) out.push(d); }
+  return { day: r.day, time: r.time, end: r.end || '', nights: out };
+}
+function cnInvOut_(a, d, rotaDoc) {
+  d = cnInvFix_(d && typeof d === 'object' ? d : {});
+  const today = baseToday_(), from = addDays_(today, -CNI_MAX.back);
+  const inv = d.inv.filter(function (x) { return x && x.date >= from; }).map(function (x) {
+    const mine = x.by === a.s.id;
+    const o = { id: x.id, by: x.by, min: x.min, date: x.date, count: x.count, came: x.came == null ? null : x.came, mine: mine };
+    if (mine || a.door) { o.names = x.names || ''; o.note = x.note || ''; }
+    return o;
+  });
+  const door = {}; Object.keys(d.door).forEach(function (k) { if (k >= from) door[k] = { guests: d.door[k].guests || 0, note: a.door ? (d.door[k].note || '') : '' }; });
+  const n = cnNights_(rotaDoc);
+  return { ok: true, campus: a.campus, door: a.door, me: a.s.id, today: today, day: n.day, time: n.time, end: n.end, nights: n.nights, inv: inv, doorLog: door };
+}
+async function cnInvBoard(username, pin, campus) {
+  const a = await cnInvAuth_(username, pin, campus); if (a.out) return a.out;
+  return cnInvOut_(a, await readJSON(cnInvKey_(a.campus), {}), await readJSON('rota:' + a.campus, {}));
+}
+/* my own invite: make (id ''), change or take away (rec null) */
+async function cnInvite(username, pin, campus, id, rec) {
+  const a = await cnInvAuth_(username, pin, campus); if (a.out) return a.out;
+  if (a.s.campus !== a.campus && !a.s.isAdmin) return { ok: false, err: 'not_authorized' };
+  const rota = await readJSON('rota:' + a.campus, {});
+  let clean = null;
+  if (rec) {
+    rec = typeof rec === 'object' ? rec : {};
+    const date = isDate_(rec.date) ? rec.date : '';
+    if (cnNights_(rota).nights.indexOf(date) < 0 || date < addDays_(baseToday_(), -14)) return { ok: false, err: 'bad_night' };
+    const count = Math.round(Number(rec.count) || 0);
+    if (count < 1 || count > CNI_MAX.count) return { ok: false, err: 'bad_count' };
+    const min = rec.min ? cnMinKey_(rec.min, a.campus) : '';
+    clean = { date: date, count: count, names: orTxt_(rec.names, 200), note: orTxt_(rec.note, 300), min: min };
+  }
+  const res = await mutateKey_(cnInvKey_(a.campus), {}, function (d) {
+    d = cnInvFix_(d);
+    const i = id ? d.inv.findIndex(function (x) { return x && x.id === id; }) : -1;
+    if (id && i < 0) return { abort: true, ok: false, err: 'not_found' };
+    if (i > -1 && d.inv[i].by !== a.s.id) return { abort: true, ok: false, err: 'not_authorized' };
+    if (!clean) { d.inv.splice(i, 1); return { ok: true, doc: d }; }
+    if (i > -1) { const old = d.inv[i]; d.inv[i] = Object.assign({}, old, clean, { came: old.came == null ? null : Math.min(old.came, clean.count), updated: new Date().toISOString() }); }
+    else {
+      if (d.inv.length >= CNI_MAX.inv) d.inv.sort(function (x, y) { return x.date < y.date ? -1 : 1; }).shift();
+      d.inv.push(Object.assign({ id: orId_('ci'), by: a.s.id, came: null, at: new Date().toISOString() }, clean));
+    }
+    return { ok: true, doc: d };
+  });
+  if (!res || res.ok === false) return res || { ok: false, err: 'busy' };
+  return cnInvOut_(a, res.doc, rota);
+}
+/* how many of an invite came: the one who invited them, or the door team; once the night has come */
+async function cnInvCame(username, pin, campus, id, n) {
+  const a = await cnInvAuth_(username, pin, campus); if (a.out) return a.out;
+  const res = await mutateKey_(cnInvKey_(a.campus), {}, function (d) {
+    d = cnInvFix_(d);
+    const x = d.inv.find(function (v) { return v && v.id === id; });
+    if (!x) return { abort: true, ok: false, err: 'not_found' };
+    if (x.by !== a.s.id && !a.door) return { abort: true, ok: false, err: 'not_authorized' };
+    if (x.date > baseToday_()) return { abort: true, ok: false, err: 'not_yet' };
+    if (n === null) x.came = null;
+    else { const k = Math.round(Number(n)); if (!(k >= 0)) return { abort: true, ok: false, err: 'bad_count' }; x.came = Math.min(k, x.count); }
+    x.cameBy = a.s.id;
+    return { ok: true, doc: d };
+  });
+  if (!res || res.ok === false) return res || { ok: false, err: 'busy' };
+  return cnInvOut_(a, res.doc, await readJSON('rota:' + a.campus, {}));
+}
+/* the night's new guests with no invite, at the door */
+async function cnDoor(username, pin, campus, date, rec) {
+  const a = await cnInvAuth_(username, pin, campus); if (a.out) return a.out;
+  if (!a.door) return { ok: false, err: 'not_authorized' };
+  const day = isDate_(date) ? date : '';
+  if (!day || day > baseToday_() || day < addDays_(baseToday_(), -CNI_MAX.back)) return { ok: false, err: 'bad_night' };
+  rec = rec && typeof rec === 'object' ? rec : {};
+  const guests = Math.max(0, Math.min(1000, Math.round(Number(rec.guests) || 0))), note = orTxt_(rec.note, 400);
+  const res = await mutateKey_(cnInvKey_(a.campus), {}, function (d) {
+    d = cnInvFix_(d);
+    if (!guests && !note) delete d.door[day];
+    else d.door[day] = { guests: guests, note: note, by: a.s.id, at: new Date().toISOString() };
+    return { ok: true, doc: d };
+  });
+  if (!res || res.ok === false) return res || { ok: false, err: 'busy' };
+  return cnInvOut_(a, res.doc, await readJSON('rota:' + a.campus, {}));
+}
+/* the boot: my invites from a week back on (the bell: did they come?) */
+async function cnInvGlance_(s) {
+  if (!s || CAMPUS_IDS_.indexOf(s.campus) < 0) return null;
+  const d = cnInvFix_(await readJSON(cnInvKey_(s.campus), {})), from = addDays_(baseToday_(), -7);
+  return d.inv.filter(function (x) { return x && x.by === s.id && x.date >= from; })
+    .map(function (x) { return { id: x.id, date: x.date, count: x.count, names: x.names || '', came: x.came == null ? null : x.came }; }).slice(0, 40);
 }
 
 /* ==================== org structure snapshots ====================
@@ -6618,7 +9097,15 @@ function structFind_(rows, campus, year, quarter) {
    quarter only. The chart moves them out of their ministry into a Students
    box, and a saved snapshot carries it. */
 const STRUCT_SCHOOLS = ['dts', 'dbs', 'bcs', 'sms'];
-async function getPlans_() { return readJSON('structurePlans', []); }
+function planMoved_(p) {
+  if (!p || !p.campus || !MINISTRY_MOVES_AT[p.campus]) return p;
+  const c = p.campus;
+  if (p.place && typeof p.place === 'object') Object.keys(p.place).forEach(function (id) { const v = p.place[id]; if (v && v.dept) v.dept = normDept_(v.dept, v.ministry || null, c); });
+  if (p.leads && typeof p.leads === 'object') { const nl = {}; Object.keys(p.leads).forEach(function (k) { const nk = normKeyAt_(k, c); nl[nk] = (nl[nk] || []).concat(p.leads[k] || []); }); p.leads = nl; }
+  if (p.also && typeof p.also === 'object') Object.keys(p.also).forEach(function (id) { if (Array.isArray(p.also[id])) p.also[id] = p.also[id].map(function (k) { return normKeyAt_(k, c); }); });
+  return p;
+}
+async function getPlans_() { const rows = await readJSON('structurePlans', []); return Array.isArray(rows) ? rows.map(planMoved_) : rows; }
 /* A plan also holds the quarter's arrangement: where each person sits on the
    chart (`place: {staffId: {dept, ministry}}`), separate from their profile —
    the chart is the base's structure, the profile is what the person says.
@@ -6719,7 +9206,7 @@ function structAlsoOf_(plan, r, dept, ministry) {
   if (dept === undefined) { dept = r.dept; ministry = r.ministry || ''; }
   const list = plan && plan.also ? (plan.also[r.id] || [])
     : dept === LEADERSHIP_DEPT ? []
-    : ministriesOf_(r).filter(function (k) { return k.split('|')[0] !== LEADERSHIP_DEPT && k !== r.dept + '|' + (r.ministry || ''); }).slice(0, STRUCT_ALSO_MAX);
+    : structOwnMins_(r).filter(function (k) { return k.split('|')[0] !== LEADERSHIP_DEPT && k !== r.dept + '|' + (r.ministry || ''); }).slice(0, STRUCT_ALSO_MAX);
   return list.filter(function (k) { return !structOversees_(dept, ministry, k); });
 }
 
@@ -6733,17 +9220,23 @@ function structAlsoOf_(plan, r, dept, ministry) {
    else on a profile. A move INTO Campus Leadership by someone who is not an admin is not written: it becomes the
    person's cltRequest, as when they ask themselves (updateProfile), and waits in Admin → Approvals. */
 function structSameSet_(a, b) { return a.length === b.length && a.every(function (k) { return b.indexOf(k) > -1; }); }
-function structApplyRows_(rows, campus, plan, isAdmin, only) {
+function structApplyRows_(rows, campus, plan, isAdmin, only, yq) {
   const place = plan.place || {}, students = plan.students || {}, leads = plan.leads, also = plan.also;
+  yq = yq || (currentYear_() * 10 + currentQuarter_());   // the quarter being made live
   const changes = [], waiting = [], now = new Date().toISOString();
   rows.forEach(function (rec) {
     if (!rec || !rec.active || rec.archived || isApplicant_(rec) || rec.campus !== campus) return;
+    if (gpHome_(rec)) return;   // their job is YWAM GP: on no campus chart, so no quarter ever moves them
     if (only && !only[rec.id]) return;
     if (students[rec.id]) return;
     const pl = place[rec.id];
     if (pl && pl.dept === STRUCT_OFF) return;
     const ch = { id: rec.id, name: rec.name, from: (rec.dept || '') + '|' + (rec.ministry || ''), to: '', waits: '', alsoAdd: [], alsoDrop: [], leadAdd: [], leadDrop: [] };
-    const want = pl && pl.dept && pl.ministry ? { dept: normDept_(pl.dept, pl.ministry), ministry: normMinistry_(pl.dept, pl.ministry) } : null;
+    const ov = adminSetOf_(rec);
+    /* a main ministry an admin set this quarter (or for a quarter not yet reached) holds; a later quarter replaces it */
+    const holdMain = !!(ov.main && Number(ov.main.y) * 10 + Number(ov.main.q) >= yq);
+    if (ov.main && !holdMain && pl && pl.dept && pl.ministry) { ov.main = null; adminSetPut_(rec, ov); ch.unheld = true; }
+    const want = !holdMain && pl && pl.dept && pl.ministry ? { dept: normDept_(pl.dept, pl.ministry), ministry: normMinistry_(pl.dept, pl.ministry) } : null;
     if (want && (want.dept !== rec.dept || want.ministry !== (rec.ministry || ''))) {
       if (want.dept === LEADERSHIP_DEPT && deptOf_(rec) !== LEADERSHIP_DEPT && !isAdmin) {
         const w = { id: rec.id, name: rec.name, waits: LEADERSHIP_DEPT + '|' + want.ministry };
@@ -6769,6 +9262,7 @@ function structApplyRows_(rows, campus, plan, isAdmin, only) {
        those pages, and the chart no longer draws them there — so a quarter made live must not take that access away,
        nor list them as "differs" for ever. */
     else if (also) wantMin = cleanMinistries_(curMin.concat(wantMin), rec);
+    if (also && ov.also.length) wantMin = cleanMinistries_(wantMin.concat(ov.also.filter(function (k) { return curMin.indexOf(k) > -1; })), rec);   // an admin's additions stay
     if (!structSameSet_(curMin, wantMin)) {
       ch.alsoAdd = wantMin.filter(function (k) { return curMin.indexOf(k) === -1; });
       ch.alsoDrop = curMin.filter(function (k) { return wantMin.indexOf(k) === -1 && k !== main; });
@@ -6777,8 +9271,9 @@ function structApplyRows_(rows, campus, plan, isAdmin, only) {
     }
     if (leads) {
       const cur = leadsOf_(rec);
-      const wantL = cur.filter(function (k) { return k.split('|')[0] === LEADERSHIP_DEPT; });
-      Object.keys(leads).forEach(function (k) { if (k.split('|')[0] !== LEADERSHIP_DEPT && leads[k].indexOf(rec.id) > -1 && wantL.indexOf(k) === -1) wantL.push(k); });
+      const wantL = cur.filter(function (k) { return k.split('|')[0] === LEADERSHIP_DEPT || (!isAdmin && rightsLeadKey_(k)); });   // only an admin changes these (rightsLeadKey_)
+      Object.keys(leads).forEach(function (k) { if (k.split('|')[0] !== LEADERSHIP_DEPT && !(!isAdmin && rightsLeadKey_(k)) && leads[k].indexOf(rec.id) > -1 && wantL.indexOf(k) === -1) wantL.push(k); });
+      ov.leads.forEach(function (k) { if (cur.indexOf(k) > -1 && wantL.indexOf(k) === -1) wantL.push(k); });   // an admin's leaders stay
       if (!structSameSet_(cur, wantL)) {
         ch.leadAdd = wantL.filter(function (k) { return cur.indexOf(k) === -1; });
         ch.leadDrop = cur.filter(function (k) { return wantL.indexOf(k) === -1; });
@@ -6786,7 +9281,7 @@ function structApplyRows_(rows, campus, plan, isAdmin, only) {
       }
     }
     if (!(ch.to || ch.min || ch.unasked || ch.leadAdd.length || ch.leadDrop.length)) return;
-    delete ch.min; delete ch.unasked;
+    delete ch.min; delete ch.unasked; delete ch.unheld;
     rec.updated = now;
     ch.now = { dept: rec.dept, ministry: rec.ministry || '', ministries: ministriesOf_(rec).slice(), leads: leadsOf_(rec).slice() };
     changes.push(ch);
@@ -6794,8 +9289,8 @@ function structApplyRows_(rows, campus, plan, isAdmin, only) {
   return { changes: changes, waiting: waiting };
 }
 /* what a look-first says to whoever may edit that campus's quarter (the page's "n profiles would change") */
-function structDiff_(staff, campus, plan, editor) {
-  const r = structApplyRows_(copy_(staff), campus, plan, !!(editor && editor.isAdmin));
+function structDiff_(staff, campus, plan, editor, yq) {
+  const r = structApplyRows_(copy_(staff), campus, plan, !!(editor && editor.isAdmin), null, yq);
   return { changes: r.changes, waiting: r.waiting };
 }
 /* Tell each person whose ministry, other ministries or leading changed — the bell on their phone. Never throws. */
@@ -6811,9 +9306,13 @@ async function structTell_(changes, y, q) {
   }
 }
 /* the quarter's saved snapshot follows the arrangement (this quarter or a later one) */
-async function structSnapFollow_(campus, y, q, rec, staff) {
+async function structSnapFollow_(campus, y, q, rec, staff, by) {
   const rows = await getStructures_();
-  const snap = rows.find(function (r) { return r.campus === campus && Number(r.year) === y && Number(r.quarter) === q; });
+  let snap = rows.find(function (r) { return r.campus === campus && Number(r.year) === y && Number(r.quarter) === q; });
+  /* made live (`by` given, applyStructure): the quarter's snapshot is saved then if it wasn't — so Team → Structure can show
+     that quarter as it was made live once it is over (Nov 2026, Andrew: "when it's live there, it'll be live in the
+     structure in the team section for everybody to see") */
+  if (!snap && by && y * 10 + q >= currentYear_() * 10 + currentQuarter_()) { snap = { campus: campus, year: y, quarter: q, people: [], schools: null, savedAt: new Date().toISOString(), savedBy: by }; rows.push(snap); }
   if (!snap || y * 10 + q < currentYear_() * 10 + currentQuarter_()) return snap || null;
   snap.people = structPeople_(staff, campus, rec);
   snap.schools = rec.schools || null;
@@ -6837,9 +9336,9 @@ async function applyStructure(username, pin, campus, year, quarter, opts) {
   if (y == null || q == null) return { ok: false, err: 'bad_quarter' };
   if (y * 10 + q < currentYear_() * 10 + currentQuarter_()) return { ok: false, err: 'past_quarter' };
   const plan = planFor_(await getPlans_(), campus, y, q);
-  if (opts && opts.dry) return Object.assign({ ok: true, dry: true, live: plan.live || null }, structDiff_(await getStaff_(), campus, plan, ed));
+  if (opts && opts.dry) return Object.assign({ ok: true, dry: true, live: plan.live || null }, structDiff_(await getStaff_(), campus, plan, ed, y * 10 + q));
   const res = await mutateStaff_(function (rows) {
-    const r = structApplyRows_(rows, campus, plan, !!ed.isAdmin);
+    const r = structApplyRows_(rows, campus, plan, !!ed.isAdmin, null, y * 10 + q);
     return r.changes.length ? { ok: true, changes: r.changes, waiting: r.waiting } : { abort: true, ok: true, changes: [], waiting: r.waiting };
   });
   if (!res || !res.ok) return res || { ok: false };
@@ -6850,10 +9349,10 @@ async function applyStructure(username, pin, campus, year, quarter, opts) {
   if (idx > -1) plans[idx] = rec; else plans.push(rec);
   await writeJSON('structurePlans', plans);
   const staff = await getStaff_();
-  const snap = await structSnapFollow_(campus, y, q, rec, staff);
+  const snap = await structSnapFollow_(campus, y, q, rec, staff, ed.id);
   await structTell_(res.changes, y, q);
   return { ok: true, campus: campus, year: y, quarter: q, changes: res.changes, waiting: res.waiting, plan: structPlanOut_(rec),
-    diff: structDiff_(staff, campus, rec, ed), doc: snap ? structPeopleOnly_(snap, staff) : null };
+    diff: structDiff_(staff, campus, rec, ed, y * 10 + q), doc: snap ? structPeopleOnly_(snap, staff) : null };
 }
 /* Campus Leadership's bell (the boot): this quarter has an arrangement of its own that nobody has made live yet. */
 async function structReady_(s) {
@@ -6874,7 +9373,7 @@ async function structEditor_(username, pin, campus) {
    in snapshots saved before that rule. */
 function structPeopleOnly_(doc, rows) {
   if (!doc || !Array.isArray(doc.people)) return doc;
-  const applicants = {}; (rows || []).forEach(function (r) { if (isApplicant_(r)) applicants[r.id] = 1; });
+  const applicants = {}; (rows || []).forEach(function (r) { if (isApplicant_(r)) applicants[r.id] = 1; });   // (a snapshot from when someone was still on the campus chart keeps them: that quarter is history)
   return Object.assign({}, doc, { people: doc.people.filter(function (p) { return p && !applicants[p.id]; }) });
 }
 async function getStructure(username, pin, campus, year, quarter) {
@@ -6887,7 +9386,7 @@ async function getStructure(username, pin, campus, year, quarter) {
   const plan = planFor_(await getPlans_(), campus, y, q), staff = await getStaff_();
   const out = { ok: true, campus: campus, year: y, quarter: q, doc: structPeopleOnly_(found.doc, staff), source: found.source, plan: plan };
   // whoever may arrange this quarter also hears what making it live would change on people's profiles
-  if (canLead_(s) && (s.isAdmin || campus === s.campus) && y * 10 + q >= currentYear_() * 10 + currentQuarter_()) out.diff = structDiff_(staff, campus, plan, s);
+  if (canLead_(s) && (s.isAdmin || campus === s.campus) && y * 10 + q >= currentYear_() * 10 + currentQuarter_()) out.diff = structDiff_(staff, campus, plan, s, y * 10 + q);
   return out;
 }
 async function saveStructurePlan(username, pin, campus, year, quarter, students, place, leads, extra, schools, also) {
@@ -6899,7 +9398,7 @@ async function saveStructurePlan(username, pin, campus, year, quarter, students,
   const y = finiteNum_(year, 2020, 2100), q = finiteNum_(quarter, 1, 4);
   if (y == null || q == null) return { ok: false, err: 'bad_quarter' };
   const staff = await getStaff_();
-  const here = {}; staff.forEach(function (r) { if (r.active && !r.archived && !isApplicant_(r) && r.campus === campus) here[r.id] = 1; });
+  const here = {}; staff.forEach(function (r) { if (r.active && !r.archived && !isApplicant_(r) && !gpHome_(r) && r.campus === campus) here[r.id] = 1; });   // not YWAM GP's own people: they are on no campus chart
   const clean = {};
   Object.keys(students && typeof students === 'object' ? students : {}).forEach(function (id) {
     const school = String(students[id] || '').toLowerCase();
@@ -6947,7 +9446,7 @@ async function saveStructurePlan(username, pin, campus, year, quarter, students,
     await writeJSON('structure', rows);
   }
   const out = { ok: true, campus: campus, year: y, quarter: q, plan: structPlanOut_(rec), doc: snap ? structPeopleOnly_(snap, staffNow) : null, applied: applied };
-  if (y * 10 + q >= currentYear_() * 10 + currentQuarter_()) out.diff = structDiff_(staffNow, campus, rec, admin);
+  if (y * 10 + q >= currentYear_() * 10 + currentQuarter_()) out.diff = structDiff_(staffNow, campus, rec, admin, y * 10 + q);
   return out;
 }
 /* The people of a snapshot: the campus's staff where the quarter's arrangement puts them (else their profile), who leads
@@ -6955,7 +9454,7 @@ async function saveStructurePlan(username, pin, campus, year, quarter, students,
 function structPeople_(staff, campus, plan) {
   const place = plan.place || {}, students = plan.students || {}, leads = plan.leads;
   const leadsFor = function (id, own) { if (!leads) return own; return Object.keys(leads).filter(function (k) { return leads[k].indexOf(id) > -1; }); };
-  const people = staff.filter(function (r) { return r.active && !r.archived && !isApplicant_(r) && r.campus === campus; })
+  const people = staff.filter(function (r) { return r.active && !r.archived && !isApplicant_(r) && !gpHome_(r) && r.campus === campus; })
     .map(function (r) { const pl = place[r.id]; const o = { id: r.id, name: r.name, dept: pl ? pl.dept : r.dept, ministry: pl ? pl.ministry : (r.ministry || ''), role: r.role || '', leads: leadsFor(r.id, leadsOf_(r)), photo: '' };
       const al = structAlsoOf_(plan, r, o.dept, o.ministry).filter(function (k) { return k !== o.dept + '|' + o.ministry; }); if (al.length && o.dept !== STRUCT_OFF && !students[r.id]) o.also = al;
       if (students[r.id]) o.student = students[r.id]; return o; });
@@ -7052,7 +9551,50 @@ function cleanTrip_(t, campus) {
   });
   const r = (t.reached && typeof t.reached === 'object') ? t.reached : {};
   rec.reached = { male: finiteNum_(r.male, 0, 1e9), female: finiteNum_(r.female, 0, 1e9) };
+  /* the team's numbers week by week (Dec 2026): the visit's totals are then their sum */
+  const wk = cleanTripWeeks_(t.weeks);
+  if (wk) { rec.weeks = wk; const sum = tripWeekSums_(wk); rec.metrics = sum.metrics; rec.reached = sum.reached; }
   return rec;
+}
+/* ---- A team's numbers, week by week (Dec 2026, Andrew: "for the metrics that the team leaders will input on the portal, can you
+   have them input it weekly? and the weeks they track will be synced and aligned to the dates they will be in Siem Reap") ----
+   The weeks are the team's own: week 1 is the day they arrive and the six after it, the last one ends the day they leave
+   (tripWeeksOf_, mirrored by twWeeks_ on the portal page). trip.weeks = {'1': {metrics, reached:{male, female}, at, by}, …};
+   '0' holds the totals a team had typed before weekly numbers came in (kept, and counted). The visit's metrics and reached are
+   the sum of the weeks (tripWeekSums_), so everything that reads a team's totals — the Teams Database, the dashboards (still in
+   the week the team leaves), the quarterly report — is unchanged. Weeks are kept by number, so changed dates keep week 1 week 1. */
+const TRIP_WEEKS_MAX = 26;
+function tripWeeksOf_(from, to) {
+  const out = [];
+  if (!isoDate_(from) || !isoDate_(to) || to < from) return out;
+  for (let n = 1, d = from; d <= to && n <= TRIP_WEEKS_MAX; n++, d = addDays_(d, 7)) { const e = addDays_(d, 6); out.push({ n: n, from: d, to: e < to ? e : to }); }
+  return out;
+}
+function cleanTripWeeks_(w) {
+  if (!w || typeof w !== 'object' || Array.isArray(w)) return null;
+  const out = {};
+  Object.keys(w).forEach(function (k) {
+    if (!/^(?:[0-9]|1[0-9]|2[0-6])$/.test(k)) return;
+    const x = w[k] && typeof w[k] === 'object' ? w[k] : {}, m = x.metrics && typeof x.metrics === 'object' ? x.metrics : {}, mm = {};
+    Object.keys(m).forEach(function (key) {
+      if (!str_(key, 80) || key === 'Teams Hosted' || SENSITIVE.indexOf(key) > -1 || m[key] === '' || m[key] == null) return;
+      const n = finiteNum_(m[key], 0, 1e9); if (n != null) mm[key] = n;
+    });
+    const rr = x.reached && typeof x.reached === 'object' ? x.reached : {}, nn = function (v) { return v === '' || v == null ? null : finiteNum_(v, 0, 1e9); };
+    const reached = { male: nn(rr.male), female: nn(rr.female) };
+    if (!Object.keys(mm).length && reached.male == null && reached.female == null) return;
+    out[k] = { metrics: mm, reached: reached, at: str_(x.at, 40) || '', by: str_(x.by, 60) || '' };
+  });
+  return Object.keys(out).length ? out : null;
+}
+function tripWeekSums_(wk) {
+  const metrics = {}, reached = { male: null, female: null };
+  Object.keys(wk).forEach(function (k) {
+    const x = wk[k];
+    Object.keys(x.metrics).forEach(function (m) { metrics[m] = (metrics[m] || 0) + x.metrics[m]; });
+    ['male', 'female'].forEach(function (g) { if (x.reached[g] != null) reached[g] = (reached[g] || 0) + x.reached[g]; });
+  });
+  return { metrics: metrics, reached: reached };
 }
 /* Volunteers Mobilized for a team is the team itself — everyone who came —
    so it is no longer typed in: for a team that leaves on or after
@@ -7095,6 +9637,14 @@ function teamEntryRows_(trips) {
    the team enters on the portal (portalSaveTeamNumbers) and staff can edit
    in the Teams Database as ever. Deleting it there keeps it deleted. */
 function teamAnswers_(c) { return (c && c.portal && ((c.portal.form && c.portal.form.answers) || c.portal.draft)) || {}; }
+function teamCountFloor_(t, c, a) {
+  const ppl = teamPeople_(c), num = function (v) { const n = Number(v); return v === null || v === undefined || v === '' || !isFinite(n) ? null : n; };
+  const m = ppl.filter(function (p) { return p.sex === 'm'; }).length, f = ppl.filter(function (p) { return p.sex === 'f'; }).length;
+  if (num(t.males) !== null || m) t.males = Math.max(num(t.males) || 0, m);
+  if (num(t.females) !== null || f) t.females = Math.max(num(t.females) || 0, f);
+  if (num(a.size) === null && ppl.length < 2 && num(t.males) === null && num(t.females) === null) return;   // nothing said yet: leave "Head count not in yet"
+  t.size = Math.max(num(t.size) || 0, (num(t.males) || 0) + (num(t.females) || 0), ppl.length);
+}
 function tripFromApp_(c, prev) {
   const a = teamAnswers_(c);
   const it = Array.isArray(a.itinerary) ? a.itinerary : [];
@@ -7117,6 +9667,11 @@ function tripFromApp_(c, prev) {
     focus: cut(a.focus, 200) || (prev && prev.focus) || '',
     status: c.archived && !c.archived.left ? 'cancelled' : (prev && prev.status === 'cancelled' && c.archived && c.archived.left ? 'active' : (prev && prev.status) || 'active')
   });
+  /* The head count includes the leaders (Dec 2026, Andrew: "check that the number of people on the team is including team
+     leaders as well … for better clarity when booking beds"): "How many people in total?" was read by some leaders as the members
+     only. So the team's size is never fewer than the men and women it gave, nor than the people it has listed — the leader, each
+     co-leader and every member (teamPeople_) — and the men / women never fewer than those listed as men / women. */
+  teamCountFloor_(merged, c, a);
   const rec = cleanTrip_(merged, c.campus || PORTAL_DEFAULT_CAMPUS);
   if (!rec) return null;
   rec.candidateId = c.id;
@@ -7143,11 +9698,134 @@ async function syncTeamTrip_(c, by, status) {
   try { await hospTripMoved_(rec, prev, by, 'portal'); } catch (e) { console.error('hosp: trip moved', e); }   // its booking follows the new dates
   return rec;
 }
+/* ---- A team's dates and head count, changed in one place (Dec 2026, Andrew: "make it easy to edit and change the application for
+   both ends if dates change or the number of people in the team changes") ----
+   The team (its portal) and staff (the record on the portal, or the Teams Database) each change the same few answers — the days
+   at our base and how many are coming — without going through the whole form. The answers are the truth: the Teams Database,
+   SR Hospitality's booking (hospTripMoved_) and the head count's floor (teamCountFloor_) follow through syncTeamTrip_, and a
+   change in the Teams Database is written back here, so the two ends never disagree. Each change is logged, and the last one is
+   kept as portal.quick = {at, by, byName, side: 'team' | 'staff', was, now} for both ends to see. */
+const TEAM_QUICK_NUMS = ['size', 'males', 'females', 'couples'];
+function teamQuickNow_(a) {
+  const it = Array.isArray(a.itinerary) ? a.itinerary : [], base = it.filter(function (x) { return x && x.base; })[0] || it[0] || {};
+  const o = { from: isoDate_(base.from) || '', to: isoDate_(base.to) || '' };
+  TEAM_QUICK_NUMS.forEach(function (k) { const n = Number(a[k]); o[k] = a[k] === '' || a[k] == null || !isFinite(n) ? null : n; });
+  return o;
+}
+function teamQuickApply_(cand, q, who, side) {
+  if (!cand || cand.type !== 'team') return { ok: false, err: 'not_team' };
+  q = q && typeof q === 'object' ? q : {};
+  cand.portal = cand.portal || {};
+  const sent = !!cand.portal.submittedAt && !!cand.portal.form;
+  const ans = Object.assign({}, sent ? (cand.portal.form.answers || {}) : (cand.portal.draft || {}));
+  const was = teamQuickNow_(ans);
+  let from = q.from === undefined ? was.from : isoDate_(q.from), to = q.to === undefined ? was.to : isoDate_(q.to);
+  if ((q.from !== undefined && q.from && !from) || (q.to !== undefined && q.to && !to)) return { ok: false, err: 'bad_date' };
+  if (from && to && to < from) return { ok: false, err: 'bad_dates' };
+  const it = (Array.isArray(ans.itinerary) ? ans.itinerary : []).map(function (x) { return Object.assign({}, x); });
+  if (!it.length) it.push({ base: true, place: '', from: '', to: '' });
+  const bi = Math.max(0, it.findIndex(function (x) { return x && x.base; }));
+  it[bi].from = from || ''; it[bi].to = to || ''; it[bi].base = true;
+  ans.itinerary = it;
+  for (const k of TEAM_QUICK_NUMS) {
+    if (q[k] === undefined) continue;
+    if (q[k] === '' || q[k] === null) { if (k === 'size') return { ok: false, err: 'bad_number' }; delete ans[k]; continue; }
+    const n = Number(q[k]);
+    if (!isFinite(n) || n < 0 || n > 999 || Math.round(n) !== n || (k === 'size' && n < 1)) return { ok: false, err: 'bad_number' };
+    ans[k] = n;
+  }
+  const now = teamQuickNow_(ans);
+  if (JSON.stringify(now) === JSON.stringify(was)) return { ok: true, same: true };
+  const at = new Date().toISOString();
+  if (sent) cand.portal.form = Object.assign({}, cand.portal.form, { answers: ans, updatedAt: at });
+  else { cand.portal.draft = ans; cand.portal.draftAt = at; }
+  cand.portal.quick = { at: at, by: who.id, byName: who.name || '', side: side, was: was, now: now };
+  const bits = [];
+  if (was.from !== now.from || was.to !== now.to) bits.push('dates ' + (was.from || '?') + ' – ' + (was.to || '?') + ' → ' + (now.from || '?') + ' – ' + (now.to || '?'));
+  TEAM_QUICK_NUMS.forEach(function (k) { if (was[k] !== now[k]) bits.push(k + ' ' + (was[k] == null ? '—' : was[k]) + ' → ' + (now[k] == null ? '—' : now[k])); });
+  cand.log = (Array.isArray(cand.log) ? cand.log : []).concat([{ at: at, by: who.id, kind: 'note', text: (side === 'team' ? 'Changed their ' : 'Changed the team\u2019s ') + bits.join(', ') }]).slice(-CAND_LOG_MAX);
+  cand.updated = at; cand.updatedBy = who.id;
+  return { ok: true };
+}
+/* the team, on its portal: q = {from, to, size, males, females, couples} — any left out stay as they are */
+async function portalTeamQuick(username, pin, q) {
+  const a = await applicantCand_(username, pin); if (a.out) return a.out;
+  const res = teamQuickApply_(a.cand, q, a.s, 'team');
+  if (!res.ok) return res;
+  if (!res.same) { await writeJSON('candidates', a.rows); await syncTeamTrip_(a.cand, a.s.id); }
+  return portalBoot(username, pin);
+}
+/* staff, on the team's record (anyone who may work it — portalStaffCand_) */
+async function portalStaffTeamQuick(username, pin, candidateId, q) {
+  const a = await portalStaffCand_(username, pin, candidateId); if (a.out) return a.out;
+  const res = teamQuickApply_(a.cand, q, a.s, 'staff');
+  if (!res.ok) return res;
+  if (!res.same) { await writeJSON('candidates', a.rows); await syncTeamTrip_(a.cand, a.s.id); }
+  const staffRows = await getStaff_(); const byId = {}; staffRows.forEach(function (r) { byId[r.id] = r; });
+  return { ok: true, candidate: portalCandOut_(a.cand, byId) };
+}
+/* the Teams Database changed a linked team's dates or head count: the application follows (no second sync — the trip is already right) */
+async function teamTripBack_(rec, prev, s) {
+  if (!rec || !rec.candidateId) return;
+  const rows = await getCandidates_(), c = rows.find(function (r) { return r && r.id === rec.candidateId; });
+  if (!c || c.type !== 'team') return;
+  const q = {}, nv = function (v) { return v == null || v === '' ? undefined : v; };
+  if (!prev || prev.from !== rec.from) q.from = rec.from || '';
+  if (!prev || prev.to !== rec.to) q.to = rec.to || '';
+  TEAM_QUICK_NUMS.forEach(function (k) { if ((!prev || prev[k] !== rec[k]) && nv(rec[k]) !== undefined && !(k === 'size' && !rec[k])) q[k] = rec[k]; });
+  if (!Object.keys(q).length) return;
+  const res = teamQuickApply_(c, q, s, 'staff');
+  if (res.ok && !res.same) await writeJSON('candidates', rows);
+}
 async function linkedTrip_(c) {
   if (!c || c.type !== 'team') return null;
   return (await getTeamTripsRaw_()).find(function (r) { return r && r.candidateId === c.id && !r.deleted; }) || null;
 }
-function teamTripOut_(t) { return t ? { id: t.id, from: t.from, to: t.to, metrics: t.metrics || {}, reached: t.reached || {} } : null; }
+function teamTripOut_(t) { return t ? { id: t.id, from: t.from, to: t.to, metrics: t.metrics || {}, reached: t.reached || {}, weeks: t.weeks || null } : null; }
+/* one week of a team's numbers. team: only a week that has started (Cambodia's calendar). An empty week takes it away. The first
+   weekly save keeps a total typed before as week '0'. */
+async function saveTeamWeek_(c, n, metrics, reached, by, team) {
+  let trip = await linkedTrip_(c);
+  if (!trip) trip = await syncTeamTrip_(c, by);
+  if (!trip) return { err: 'no_trip' };
+  n = Math.round(Number(n));
+  const weeks = tripWeeksOf_(trip.from, trip.to), w = weeks.filter(function (x) { return x.n === n; })[0];
+  const have = trip.weeks && typeof trip.weeks === 'object' ? trip.weeks : {};
+  if (!w && !(n === 0 && have['0']) && !(have[String(n)])) return { err: 'bad_week' };
+  if (team && w && w.from > baseToday_()) return { err: 'not_yet' };
+  const wk = JSON.parse(JSON.stringify(have));
+  if (!Object.keys(wk).length) {
+    const old = trip.metrics || {}, oldR = trip.reached || {};
+    if (Object.keys(old).some(function (k) { return Number(old[k]); }) || Number(oldR.male) || Number(oldR.female)) wk['0'] = { metrics: old, reached: { male: oldR.male == null ? null : oldR.male, female: oldR.female == null ? null : oldR.female }, at: trip.updated || '', by: '' };
+  }
+  wk[String(n)] = { metrics: metrics && typeof metrics === 'object' ? metrics : {}, reached: reached && typeof reached === 'object' ? reached : {}, at: new Date().toISOString(), by: by };
+  const rec = cleanTrip_(Object.assign({}, trip, { weeks: wk }), trip.campus);
+  if (!rec) return { err: 'no_trip' };
+  if (!rec.weeks) { rec.metrics = {}; rec.reached = { male: null, female: null }; }
+  rec.candidateId = c.id; rec.updated = new Date().toISOString(); rec.updatedBy = by;
+  const rows = await getTeamTripsRaw_();
+  const idx = rows.findIndex(function (r) { return r && r.id === rec.id; });
+  if (idx > -1) rows[idx] = rec; else rows.push(rec);
+  await writeJSON('teamTrips', rows);
+  return { rec: rec };
+}
+async function portalSaveTeamWeek(username, pin, week, metrics, reached) {
+  const a = await applicantCand_(username, pin, true); if (a.out) return a.out;
+  if (a.cand.type !== 'team') return { ok: false, err: 'not_team' };
+  if (a.cand.stage !== 'arrived') return { ok: false, err: 'not_arrived' };
+  const res = await saveTeamWeek_(a.cand, week, metrics, reached, a.s.id, true);
+  if (res.err) return { ok: false, err: res.err };
+  return portalBoot(username, pin);
+}
+async function portalStaffSaveTeamWeek(username, pin, candidateId, week, metrics, reached) {
+  const a = await portalStaffCand_(username, pin, candidateId); if (a.out) return a.out;
+  if (a.cand.type !== 'team') return { ok: false, err: 'not_team' };
+  const res = await saveTeamWeek_(a.cand, week, metrics, reached, a.s.id, false);
+  if (res.err) return { ok: false, err: res.err };
+  const staffRows = await getStaff_(); const byId = {}; staffRows.forEach(function (r) { byId[r.id] = r; });
+  const out = portalCandOut_(a.cand, byId); out.teamTrip = teamTripOut_(res.rec);
+  return { ok: true, candidate: out };
+}
 /* Writes a team's numbers onto its linked team (made first if it is missing). */
 async function saveTeamNumbers_(c, metrics, reached, by) {
   let trip = await linkedTrip_(c);
@@ -7250,7 +9928,10 @@ async function getTeamTrips(username, pin, campus) {
   const trips = (await getTeamTrips_()).filter(function (t) { return t.campus === campus; })
     .map(function (t) { return t.candidateId && pend[t.candidateId] ? Object.assign({}, t, { pending: true, portalStage: pend[t.candidateId] }) : t; })
     .sort(function (a, b) { return a.from < b.from ? 1 : a.from > b.from ? -1 : 0; });
-  return { ok: true, campus: campus, trips: trips, canEdit: canLogFor_(s, campus, TEAM_DEPT, TEAM_MIN) };
+  /* each team's outreach schedule: how many visits, published or not (the card says "Schedule not made yet") — 36-outreach.js */
+  const od = orDoc_(await readJSON(orKey_(campus), {}), campus), outreach = {};
+  Object.keys(od.scheds).forEach(function (k) { const sc = od.scheds[k]; outreach[k] = { n: (sc.items || []).length, pub: !!sc.pub, changed: !!sc.changed }; });
+  return { ok: true, campus: campus, trips: trips, canEdit: canLogFor_(s, campus, TEAM_DEPT, TEAM_MIN), outreach: outreach };
 }
 async function saveTeamTrip(username, pin, trip) {
   const s = await verifyStaff_(username, pin);
@@ -7268,6 +9949,7 @@ async function saveTeamTrip(username, pin, trip) {
   if (idx > -1) rows[idx] = rec; else rows.push(rec);
   await writeJSON('teamTrips', rows);
   try { await hospTripMoved_(rec, prev, s.id, 'teamsdb'); } catch (e) { console.error('hosp: trip moved', e); }
+  try { await teamTripBack_(rec, prev, s); } catch (e) { console.error('teams db → application', e); }   // the team's application follows (both ends agree)
   return getTeamTrips(username, pin, campus);
 }
 async function deleteTeamTrip(username, pin, id) {
@@ -7284,6 +9966,454 @@ async function deleteTeamTrip(username, pin, id) {
   if (idx > -1) rows[idx] = tomb; else rows.push(tomb);
   await writeJSON('teamTrips', rows);
   return getTeamTrips(username, pin, cur.campus);
+}
+
+/* ==================== Outreach schedules and the ministries directory (public/teams/36-outreach.js, Dec 2026, Andrew) ====================
+   "For the teams … a tools/resources tab … ministries with contacts and ministry leaders with location and a description … we
+   create outreach schedules for teams on google calendar … based on when the teams are coming … it will also show which
+   ministries are available for the teams. kinda like our hospitality system … have the portal teams applications be synced
+   to this … it will show like the teams and says schedule not made yet and once the schedule is made, it will show up in the
+   outreach leaders app view on the portal" — and: "make it like google calendar like there's recurring and repeating things".
+   One blob a campus, outreach:<campus> = {
+     mins:   { 'Dept|Ministry': { location, about, contacts:[{name, phone, note}],
+                                  slots:[{id, days:[0-6], from:'HH:MM', to:'HH:MM', cap}],   // the times it can host a team, every week
+                                  closed:[{from, to, note}], at, by } },                       // days it can't
+     scheds: { <trip id>: { items:[visit], note, pub:{items, at, by, byName}|null, changed, at, by, byName } } }
+   A visit: {id, min:'Dept|Ministry', date, from, to, freq:'none'|'daily'|'weekly', days:[0-6], until, skip:[dates], people, note}
+   — like a Google Calendar event: it can repeat every day or every week on chosen days until a date (by default the day
+   the team leaves), and a single day can be taken out of the series (skip). Schedules are made in the app; nothing is
+   written to Google. The working copy is staff's; the team's portal sees only what was published (pub), copied onto its
+   application as cand.portal.outreach (orSyncCand_), as SR Hospitality's rooms are.
+   Who: reading — staff of the campus (admins any campus); writing — Outreach Teams (canLogFor_) and admins. A ministry's
+   own people see the published visits booked with it on their Calendar (the boot's `outreach`, orGlance_). Contacts and
+   the working schedules never leave staff.
+   The ministries teams go to are Outreach Teams' own list (Dec 2026, Andrew, after the leadership meeting: "Don't use the
+   ministries from our base … our base ministries will be evangelism, sports, media, YDC, cafe, hospitality, kitchen … the
+   outside ministries like LTN … the Ponlork Hope School … also can add in custom ministries"): `list` = [{key, name,
+   group:'base'|'outside', off}] — until it is first saved, OR_LIST_DEFAULT. A base ministry keeps its taxonomy key (so its
+   leaders see the visits on their Calendar and its directory card stays where it was); one added by hand is 'c|om…'.
+   Taking one off the list only hides it (off) — its name stays for the visits already booked with it. */
+const OR_MAX = { mins: 120, contacts: 8, slots: 14, closed: 30, items: 150, skip: 60, scheds: 600, subs: 10, groups: 8 };
+const OR_GROUPS = ['base', 'outside'];
+const OR_LIST_DEFAULT = [
+  { key: 'Leadership Development|Evangelism', name: 'Evangelism', group: 'base' },
+  { key: 'Youth Education|Sports', name: 'Sports', group: 'base' },
+  { key: 'Youth Education|GP Media', name: 'Media', group: 'base', cat: 'work' },
+  { key: 'Youth Education|YDC', name: 'YDC', group: 'base' },
+  { key: 'Community Service|Cafe', name: 'Cafe', group: 'base', cat: 'work' },
+  { key: 'Skills Training|Hospitality', name: 'Hospitality', group: 'base', cat: 'work' },
+  { key: 'Skills Training|Culinary', name: 'Kitchen', group: 'base', cat: 'work' },
+  { key: 'Community Service|LTN', name: 'LTN', group: 'outside', campus: 'siemreap' },
+  { key: 'Community Service|Ponlork School', name: 'Ponlork Hope School', group: 'outside', campus: 'siemreap' },
+  { key: 'Community Service|Sry Noi', name: 'Sry Noi', group: 'outside', campus: 'siemreap' }
+];
+function orListDefault_(campus) {
+  return OR_LIST_DEFAULT.filter(function (x) { return !x.campus || x.campus === campus; }).map(function (x) { return { key: normKeyAt_(x.key, campus), name: x.name, group: x.group, off: false, cat: x.cat || '' }; });
+}
+/* Work duties (Dec 2026, Andrew: "for base ministries, can we bunch media, cafe, hospitality, kitchen into work duties and have each of
+   these as subcategories"): a base ministry may be one of the base's work duties, `cat: 'work'`. A list saved before had no `cat`: those
+   four are work duties there too, until the list is saved again with its own choice. */
+const OR_CATS = ['work'];
+function orListFix_(list, campus) {
+  const work = OR_LIST_DEFAULT.filter(function (x) { return x.cat === 'work'; }).map(function (x) { return normKeyAt_(x.key, campus); });
+  return list.map(function (x) {
+    if (!x || typeof x !== 'object' || x.cat !== undefined) return x;
+    return Object.assign({}, x, { cat: x.group !== 'outside' && work.indexOf(x.key) > -1 ? 'work' : '' });
+  });
+}
+function orList_(doc, campus) { return Array.isArray(doc.list) ? orListFix_(doc.list, campus) : orListDefault_(campus); }
+/* The week at the base every team lives by (Dec 2026, Andrew: "there are things that are never changing … when you make the
+   schedule, just have these already input"): meals, morning chores, base worship, intercession, Community Night — on every
+   team's schedule for each day of its stay, and on its portal and GP app once published. Not the staff meeting (Tuesday),
+   and nothing on Thursday and Friday mornings. `rhythm` on outreach:<campus> = [{id, name, icon, days:[0-6], from, to}];
+   until first saved, OR_RHYTHM_DEFAULT (Siem Reap's; Poipet starts empty). Outreach Teams and admins change it. */
+const OR_RHYTHM_SABBATH = { id: 'rb_sabbath', name: 'Sabbath', icon: '🕊️', days: [6], from: '00:00', to: '23:59', allDay: true };   // Saturdays are Sabbath (Dec 2026, Andrew)
+const OR_RHYTHM_DEFAULT = [
+  OR_RHYTHM_SABBATH,
+  { id: 'rb_break', name: 'Breakfast', icon: '🍳', days: [1, 2, 3, 4, 5], from: '07:30', to: '08:00' },
+  { id: 'rb_chores', name: 'Morning chores', icon: '🧹', days: [1, 2, 3, 4, 5], from: '08:00', to: '08:30' },
+  { id: 'rb_worship', name: 'Base worship', icon: '🎵', days: [1], from: '08:30', to: '09:30' },
+  { id: 'rb_icp', name: 'Base intercession', icon: '🙏', days: [3], from: '08:30', to: '09:30' },
+  { id: 'rb_lunch', name: 'Lunch', icon: '🍽️', days: [1, 2, 3, 4, 5], from: '12:30', to: '13:30' },
+  { id: 'rb_cn', name: 'Community Night', icon: '🌙', days: [4], from: '18:15', to: '19:30' },
+  { id: 'rb_dinner', name: 'Dinner', icon: '🍲', days: [0, 1, 2, 3, 5], from: '18:30', to: '19:30' },
+  { id: 'rb_dinnerthu', name: 'Dinner', icon: '🍲', days: [4], from: '19:30', to: '20:30' },
+  { id: 'rb_mnw', name: 'Monday night worship', icon: '🎵', days: [1], from: '19:30', to: '20:30' }
+];
+const OR_RHYTHM_MAX = 30;
+function orRhythm_(doc, campus) {
+  if (!Array.isArray(doc.rhythm)) return campus === 'siemreap' ? OR_RHYTHM_DEFAULT.map(function (x) { return Object.assign({}, x, { days: x.days.slice() }); }) : [];
+  /* a week saved before the Sabbath was part of it gets it, until the week is saved again (then it is that save's choice) */
+  if (campus === 'siemreap' && !doc.sabbathSeen && !doc.rhythm.some(function (r) { return r && r.allDay && (r.days || []).indexOf(6) > -1; })) return [Object.assign({}, OR_RHYTHM_SABBATH, { days: [6] })].concat(doc.rhythm);
+  return doc.rhythm;
+}
+function cleanOrRhythm_(arr) {
+  const out = [], ids = {};
+  (Array.isArray(arr) ? arr : []).forEach(function (x) {
+    x = x && typeof x === 'object' ? x : {};
+    const allDay = !!x.allDay, name = orTxt_(x.name, 60), days = orDays_(x.days), from = allDay ? '00:00' : orTime_(x.from), to = allDay ? '23:59' : orTime_(x.to);
+    if (!name || !days.length || !from || !to || to <= from) return;
+    let id = /^[a-z0-9_]{2,30}$/i.test(String(x.id || '')) ? String(x.id) : orId_('rb');
+    if (ids[id]) id = orId_('rb'); ids[id] = 1;
+    out.push(Object.assign({ id: id, name: name, icon: orTxt_(x.icon, 8) || '📌', days: days, from: from, to: to }, allDay ? { allDay: true } : {}));
+  });
+  return out.slice(0, OR_RHYTHM_MAX);
+}
+/* each day of the week's rhythm between two dates (a team's stay): what its portal and GP app show beside its visits */
+function orRhythmDays_(rhythm, from, to) {
+  const out = [];
+  if (!from || !to) return out;
+  let d = from, n = 0;
+  while (d <= to && n++ < 200) {
+    const wd = orWeekday_(d);
+    (rhythm || []).forEach(function (r) {
+      if (r.days.indexOf(wd) < 0) return;
+      out.push({ id: r.id, key: '', base: true, date: d, from: r.from, to: r.to, dept: '', ministry: r.name, icon: r.icon || '', location: '', note: '', people: 0, repeats: true, allDay: !!r.allDay });
+    });
+    d = addDays_(d, 1);
+  }
+  return out;
+}
+function orNames_(list) { const n = {}; (list || []).forEach(function (x) { n[x.key] = (x.cat === 'work' ? 'Work duties · ' : '') + x.name; }); return n; }
+/* the list as sent: names, groups, order; a new one (no key) gets 'c|om…'; anything the old list had that the new one
+   leaves out is kept, switched off — a name a booked visit still needs is never lost */
+function cleanOrList_(arr, old) {
+  const out = [], seen = {};
+  (Array.isArray(arr) ? arr : []).forEach(function (x) {
+    x = x && typeof x === 'object' ? x : {};
+    const name = orTxt_(x.name, 60); if (!name) return;
+    let key = x.key ? orMinKey_(x.key) : 'c|' + orId_('om');
+    if (!key || seen[key]) return;
+    seen[key] = 1;
+    const group = OR_GROUPS.indexOf(x.group) > -1 ? x.group : 'base';
+    out.push({ key: key, name: name, group: group, off: !!x.off, cat: group === 'base' && OR_CATS.indexOf(x.cat) > -1 ? x.cat : '' });
+  });
+  (old || []).forEach(function (x) { if (x && x.key && !seen[x.key]) { seen[x.key] = 1; out.push({ key: x.key, name: x.name, group: x.group, off: true, cat: x.cat || '' }); } });
+  return out.slice(0, OR_MAX.mins);
+}
+const OR_FREQS = ['none', 'daily', 'weekly'];
+function orKey_(campus) { return 'outreach:' + campus; }
+function orDoc_(d, campus) {
+  d = d && typeof d === 'object' ? d : {};
+  if (campus && MINISTRY_MOVES_AT[campus]) {   // a ministry that moved on this campus: its directory card, list entry and visits follow
+    if (d.mins && typeof d.mins === 'object') Object.keys(d.mins).forEach(function (k) { const nk = normKeyAt_(k, campus); if (nk !== k) { if (!d.mins[nk]) d.mins[nk] = d.mins[k]; delete d.mins[k]; } });
+    if (Array.isArray(d.list)) d.list.forEach(function (x) { if (x && x.key) x.key = normKeyAt_(x.key, campus); });
+    if (d.scheds && typeof d.scheds === 'object') Object.keys(d.scheds).forEach(function (t) { const sc = d.scheds[t];
+      [sc && sc.items, sc && sc.pub && sc.pub.items].forEach(function (items) { (Array.isArray(items) ? items : []).forEach(function (it) { if (it && it.min) it.min = normKeyAt_(it.min, campus); }); }); });
+  }
+  return { mins: d.mins && typeof d.mins === 'object' && !Array.isArray(d.mins) ? d.mins : {},
+    scheds: d.scheds && typeof d.scheds === 'object' && !Array.isArray(d.scheds) ? d.scheds : {},
+    list: Array.isArray(d.list) ? d.list : null, rhythm: Array.isArray(d.rhythm) ? d.rhythm : null, sabbathSeen: !!d.sabbathSeen };
+}
+function orTime_(v) { const m = /^(\d{2}):(\d{2})$/.exec(String(v || '')); return m && Number(m[1]) < 24 && Number(m[2]) < 60 ? m[0] : ''; }
+function orMinKey_(k) {
+  const p = String(k || '').split('|');
+  return (p.length === 2 && p[0] && p[1] && p[0].length <= 60 && p[1].length <= 60 && p[0] !== LEADERSHIP_DEPT) ? p[0] + '|' + p[1] : '';
+}
+function orDays_(a) {
+  const o = [];
+  (Array.isArray(a) ? a : []).forEach(function (d) { d = Number(d); if (d >= 0 && d <= 6 && Math.round(d) === d && o.indexOf(d) < 0) o.push(d); });
+  return o.sort();
+}
+function orWeekday_(iso) { return new Date(iso + 'T00:00:00Z').getUTCDay(); }
+function orTxt_(v, n) { return String(v == null ? '' : v).replace(/[\u0000-\u001f]+/g, ' ').trim().slice(0, n); }
+function orId_(p) { return p + Date.now().toString(36) + crypto.randomBytes(3).toString('hex'); }
+function cleanOrMin_(r) {
+  r = r && typeof r === 'object' ? r : {};
+  const contacts = (Array.isArray(r.contacts) ? r.contacts : []).map(function (c) {
+    c = c && typeof c === 'object' ? c : {};
+    return { name: orTxt_(c.name, 60), phone: orTxt_(c.phone, 40), note: orTxt_(c.note, 80) };
+  }).filter(function (c) { return c.name || c.phone; }).slice(0, OR_MAX.contacts);
+  const ids = {};
+  const cleanSlots = function (arr) {
+    return (Array.isArray(arr) ? arr : []).map(function (x) {
+      x = x && typeof x === 'object' ? x : {};
+      let id = /^[a-z0-9_]{2,30}$/i.test(String(x.id || '')) ? String(x.id) : orId_('os');
+      if (ids[id]) id = orId_('os'); ids[id] = 1;
+      const cap = Math.round(Number(x.cap) || 0);
+      return { id: id, days: orDays_(x.days), from: orTime_(x.from), to: orTime_(x.to), cap: cap > 0 ? Math.min(cap, 500) : 0 };
+    }).filter(function (x) { return x.days.length && x.from && x.to && x.to > x.from; }).slice(0, OR_MAX.slots);
+  };
+  const slots = cleanSlots(r.slots);
+  /* its schools or places (Dec 2026, Andrew: "for LTN, they have 3 schools … add the schools and what days and time they run"):
+     each with a name, where it is and its own weekly times; a visit can name one (sub) */
+  const sids = {};
+  const subs = (Array.isArray(r.subs) ? r.subs : []).map(function (x) {
+    x = x && typeof x === 'object' ? x : {};
+    let id = /^[a-z0-9_]{2,30}$/i.test(String(x.id || '')) ? String(x.id) : orId_('ob');
+    if (sids[id]) id = orId_('ob'); sids[id] = 1;
+    return { id: id, name: orTxt_(x.name, 60), location: orTxt_(x.location, 120), slots: cleanSlots(x.slots) };
+  }).filter(function (x) { return x.name; }).slice(0, OR_MAX.subs);
+  const closed = (Array.isArray(r.closed) ? r.closed : []).map(function (x) {
+    x = x && typeof x === 'object' ? x : {};
+    const from = isDate_(x.from) ? x.from : '', to = isDate_(x.to) ? x.to : from;
+    return { from: from, to: to, note: orTxt_(x.note, 80) };
+  }).filter(function (x) { return x.from && x.to >= x.from; }).slice(0, OR_MAX.closed);
+  return { location: orTxt_(r.location, 120), about: orTxt_(r.about, 600), contacts: contacts, slots: slots, closed: closed, subs: subs };
+}
+/* a visit, held to its shape; `trip` gives the default end of a repeat (the day the team leaves) */
+/* A visit is a ministry's (min), or something of our own with a title and a description (Dec 2026, Andrew: "be able to custom
+   the title and description like we also do like orientation, like base tour, hospitality and kitchen orientation, mission
+   and vision, pay housing"): min '' with title (≤80), place (≤120) and the note as its description (≤600). It isn't a
+   ministry's, so no availability, no planner board, no leaders told, and only Outreach Teams' own Calendar. */
+function cleanOrItem_(x, trip) {
+  x = x && typeof x === 'object' ? x : {};
+  const own = !x.min, min = own ? '' : orMinKey_(x.min), title = own ? orTxt_(x.title, 80) : '';
+  /* all day, and several days in a row (Dec 2026, Andrew: "across multiple days, like christmas holiday is a week … like google calendar
+     like a start date and or end date … if its all day or by the time"): `allDay` keeps 00:00–23:59; `end` is the last day of a visit
+     that doesn't repeat (up to two months on) — each day from `date` to `end` is one of its days */
+  const allDay = !!x.allDay;
+  const date = isDate_(x.date) ? x.date : '', from = allDay ? '00:00' : orTime_(x.from), to = allDay ? '23:59' : orTime_(x.to);
+  if ((!min && !title) || !date || !from || !to || to <= from) return null;
+  const freq = OR_FREQS.indexOf(x.freq) > -1 ? x.freq : 'none';
+  let days = freq === 'weekly' ? orDays_(x.days) : [];
+  if (freq === 'weekly' && !days.length) days = [orWeekday_(date)];
+  let until = '';
+  if (freq !== 'none') {
+    until = isDate_(x.until) && x.until >= date ? x.until : ((trip && isDate_(trip.to) && trip.to >= date) ? trip.to : date);
+    const cap = addDays_(date, 180); if (until > cap) until = cap;
+  }
+  const skip = freq === 'none' ? [] : (Array.isArray(x.skip) ? x.skip : []).filter(function (d, i, a) { return isDate_(d) && d >= date && d <= until && a.indexOf(d) === i; }).sort().slice(0, OR_MAX.skip);
+  const people = Math.round(Number(x.people) || 0);
+  const out = { id: /^[a-z0-9_]{2,30}$/i.test(String(x.id || '')) ? String(x.id) : orId_('ov'), min: min, date: date, from: from, to: to,
+    freq: freq, days: days, until: until, skip: skip, people: people > 0 ? Math.min(people, 999) : 0, note: orTxt_(x.note, own ? 600 : 300) };
+  if (own) { out.title = title; out.place = orTxt_(x.place, 120); }
+  else if (/^[a-z0-9_]{2,30}$/i.test(String(x.sub || ''))) out.sub = String(x.sub);   // one of the ministry's schools or places
+  if (/^[a-z0-9_]{2,30}$/i.test(String(x.group || ''))) out.group = String(x.group);   // one of the team's groups ('' = the whole team)
+  if (allDay) out.allDay = true;
+  if (freq === 'none' && isDate_(x.end) && x.end > date) { const cap = addDays_(date, 62); out.end = x.end > cap ? cap : x.end; }
+  return out;
+}
+/* A big team in groups (Dec 2026, Andrew: "when we have larger teams we need to break them up into groups"): the schedule's
+   `groups` = [{id, name, n}], up to OR_MAX.groups; a visit may name one (`group`), and its people are that group's size unless
+   it says its own */
+function cleanOrGroups_(arr) {
+  const ids = {};
+  return (Array.isArray(arr) ? arr : []).slice(0, OR_MAX.groups).map(function (g, i) {
+    g = g && typeof g === 'object' ? g : {};
+    let id = /^[a-z0-9_]{2,30}$/i.test(String(g.id || '')) ? String(g.id) : orId_('og');
+    if (ids[id]) id = orId_('og'); ids[id] = 1;
+    const n = Math.round(Number(g.n) || 0);
+    return { id: id, name: orTxt_(g.name, 30) || ('Group ' + (i + 1)), n: n > 0 ? Math.min(n, 999) : 0 };
+  });
+}
+/* the days a visit happens on, between from and to (inclusive) — one rule, mirrored by orOccur_ on the page (test-checked) */
+function orOccur_(it, from, to) {
+  const out = [];
+  if (!it || !it.date) return out;
+  if (it.freq !== 'daily' && it.freq !== 'weekly') {   // one day, or each day to its `end`
+    const last = it.end && it.end > it.date ? it.end : it.date;
+    let d = it.date, n = 0;
+    while (d <= last && n++ < 100) { if (d >= from && d <= to) out.push(d); d = addDays_(d, 1); }
+    return out;
+  }
+  const end = it.until && it.until < to ? it.until : to, skip = it.skip || [];
+  let d = it.date, n = 0;
+  while (d <= end && n++ < 400) {
+    if (d >= from && skip.indexOf(d) < 0 && (it.freq === 'daily' || (it.days || []).indexOf(orWeekday_(d)) > -1)) out.push(d);
+    d = addDays_(d, 1);
+  }
+  return out;
+}
+/* every day of a list of visits, with the ministry's name and place: what the team and the Calendar read */
+function orExpand_(items, mins, from, to, names, groups) {
+  const out = [], gs = {};
+  (groups || []).forEach(function (g) { if (g && g.id) gs[g.id] = g; });
+  (items || []).forEach(function (it) {
+    if (!it.min) {   // something of our own: its title, place and description
+      const g0 = it.group && gs[it.group];
+      orOccur_(it, from || '0000-00-00', to || '9999-12-31').forEach(function (d) {
+        out.push(Object.assign({ id: it.id, key: '', date: d, from: it.from, to: it.to, dept: '', ministry: it.title || '', location: it.place || '', note: it.note || '',
+          people: it.people || (g0 && g0.n) || 0, repeats: it.freq !== 'none', custom: true, allDay: !!it.allDay }, g0 ? { group: g0.name } : {}));
+      });
+      return;
+    }
+    const p = it.min.split('|'), m = mins[it.min] || {}, own = p[0] === 'c';
+    const sb = it.sub ? (m.subs || []).filter(function (x) { return x.id === it.sub; })[0] : null, g = it.group && gs[it.group];
+    orOccur_(it, from || '0000-00-00', to || '9999-12-31').forEach(function (d) {
+      out.push(Object.assign({ id: it.id, key: it.min, date: d, from: it.from, to: it.to, dept: own ? '' : p[0], ministry: ((names && names[it.min]) || (own ? '' : p[1])) + (sb ? ' · ' + sb.name : ''),
+        location: (sb && sb.location) || m.location || '', note: it.note || '', people: it.people || (g && g.n) || 0, repeats: it.freq !== 'none', allDay: !!it.allDay }, g ? { group: g.name } : {}));
+    });
+  });
+  return out.sort(function (a, b) { return a.date < b.date ? -1 : a.date > b.date ? 1 : a.from < b.from ? -1 : a.from > b.from ? 1 : 0; });
+}
+async function orAuth_(username, pin, campus) {
+  const s = await verifyStaff_(username, pin);
+  if (!s) return null;
+  campus = str_(campus, 40) || s.campus;
+  if (campus !== s.campus && !s.isAdmin) return { s: s, campus: campus, err: 'not_authorized' };
+  return { s: s, campus: campus, canEdit: !!s.isAdmin || canLogFor_(s, campus, TEAM_DEPT, TEAM_MIN) };
+}
+function orTripOut_(t) {
+  return { id: t.id, name: t.name || '', org: t.org || '', country: t.country || '', from: t.from || '', to: t.to || '', size: Number(t.size) || 0,
+    status: t.status || '', pending: !!t.pending, candidateId: t.candidateId || '' };
+}
+function orSchedOut_(sc) {
+  return { items: Array.isArray(sc.items) ? sc.items : [], groups: Array.isArray(sc.groups) ? sc.groups : [], note: sc.note || '', changed: !!sc.changed, at: sc.at || '', byName: sc.byName || '',
+    pub: sc.pub ? { at: sc.pub.at || '', byName: sc.pub.byName || '', n: (sc.pub.items || []).length } : null };
+}
+async function orTrips_(campus) {
+  const pend = await pendingTeamIds_();
+  return (await getTeamTrips_()).filter(function (t) { return t.campus === campus; })
+    .map(function (t) { return orTripOut_(t.candidateId && pend[t.candidateId] ? Object.assign({}, t, { pending: true }) : t); });
+}
+async function orBoardOut_(a) {
+  const d = orDoc_(await readJSON(orKey_(a.campus), {}), a.campus), sc = {};
+  Object.keys(d.scheds).forEach(function (k) { sc[k] = orSchedOut_(d.scheds[k]); });
+  const trips = await orTrips_(a.campus);
+  if (a.canEdit) {   // birthdays during each stay (day and month, from the passports), for those who plan
+    const byCand = {}; (await getCandidates_()).forEach(function (c) { if (c && c.id) byCand[c.id] = c; });
+    trips.forEach(function (t) { const c = t.candidateId && byCand[t.candidateId]; if (c) t.bdays = bdaysInStay_(c, t.from, t.to).map(function (b) { return { date: b.date, name: b.name }; }); });
+  }
+  return { ok: true, campus: a.campus, canEdit: a.canEdit, list: orList_(d, a.campus), rhythm: orRhythm_(d, a.campus), mins: d.mins, scheds: sc, trips: trips };
+}
+async function outreachBoard(username, pin, campus) {
+  const a = await orAuth_(username, pin, campus);
+  if (!a) return { ok: false };
+  if (a.err) return { ok: false, err: a.err };
+  if (a.canEdit) try { await orSyncAll_(a.campus); } catch (e) { console.error('outreach: sync', e); }   // a schedule published before the week's rhythm existed gets it (writes only what changed)
+  return orBoardOut_(a);
+}
+async function outreachSaveMin(username, pin, campus, key, rec) {
+  const a = await orAuth_(username, pin, campus);
+  if (!a) return { ok: false };
+  if (a.err || !a.canEdit) return { ok: false, err: 'not_authorized' };
+  key = orMinKey_(key);
+  if (!key) return { ok: false, err: 'bad_ministry' };
+  const clean = rec ? Object.assign(cleanOrMin_(rec), { at: new Date().toISOString(), by: a.s.id }) : null;
+  const res = await mutateKey_(orKey_(a.campus), {}, function (d) {
+    const doc = orDoc_(d, a.campus); d.mins = doc.mins; d.scheds = doc.scheds; if (doc.list) d.list = doc.list;
+    if (clean) {
+      if (!d.mins[key] && Object.keys(d.mins).length >= OR_MAX.mins) return { abort: true, ok: false, err: 'too_many' };
+      d.mins[key] = clean;
+    } else delete d.mins[key];
+    return { ok: true };
+  });
+  if (!res || !res.ok) return res || { ok: false };
+  try { await orSyncAll_(a.campus); } catch (e) { console.error('outreach: sync', e); }   // a new place shows on the teams' published schedules
+  return orBoardOut_(a);
+}
+/* the list of ministries teams go to: names, Base or Outside, the order, off (taken off the list) — Outreach Teams and admins */
+async function outreachSaveList(username, pin, campus, list) {
+  const a = await orAuth_(username, pin, campus);
+  if (!a) return { ok: false };
+  if (a.err || !a.canEdit) return { ok: false, err: 'not_authorized' };
+  if (!Array.isArray(list)) return { ok: false, err: 'bad_list' };
+  const res = await mutateKey_(orKey_(a.campus), {}, function (d) {
+    const doc = orDoc_(d, a.campus); d.mins = doc.mins; d.scheds = doc.scheds; if (doc.list) d.list = doc.list;
+    const next = cleanOrList_(list, orList_(doc, a.campus));
+    if (!next.filter(function (x) { return !x.off; }).length) return { abort: true, ok: false, err: 'empty_list' };
+    d.list = next; d.listAt = new Date().toISOString(); d.listBy = a.s.id;
+    return { ok: true };
+  });
+  if (!res || !res.ok) return res || { ok: false };
+  try { await orSyncAll_(a.campus); } catch (e) { console.error('outreach: sync', e); }   // a new name shows on the teams' schedules
+  return orBoardOut_(a);
+}
+/* the week at the base (meals, chores, worship…) — Outreach Teams and admins; every published schedule follows */
+async function outreachSaveRhythm(username, pin, campus, rhythm) {
+  const a = await orAuth_(username, pin, campus);
+  if (!a) return { ok: false };
+  if (a.err || !a.canEdit) return { ok: false, err: 'not_authorized' };
+  if (!Array.isArray(rhythm)) return { ok: false, err: 'bad_list' };
+  const clean = cleanOrRhythm_(rhythm);
+  const res = await mutateKey_(orKey_(a.campus), {}, function (d) {
+    const doc = orDoc_(d, a.campus); d.mins = doc.mins; d.scheds = doc.scheds; if (doc.list) d.list = doc.list;
+    d.rhythm = clean; d.rhythmAt = new Date().toISOString(); d.rhythmBy = a.s.id; d.sabbathSeen = true;
+    return { ok: true };
+  });
+  if (!res || !res.ok) return res || { ok: false };
+  try { await orSyncAll_(a.campus); } catch (e) { console.error('outreach: sync', e); }
+  return orBoardOut_(a);
+}
+/* action: 'save' (the working copy), 'publish' (the team sees it from now), 'unpublish' (taken off the team's portal) */
+async function outreachSaveSched(username, pin, campus, tripId, data, action) {
+  const a = await orAuth_(username, pin, campus);
+  if (!a) return { ok: false };
+  if (a.err || !a.canEdit) return { ok: false, err: 'not_authorized' };
+  tripId = str_(tripId, 60);
+  const trip = tripId && (await getTeamTrips_()).find(function (t) { return t.id === tripId && t.campus === a.campus; });
+  if (!trip) return { ok: false, err: 'no_team' };
+  action = ['save', 'publish', 'unpublish'].indexOf(action) > -1 ? action : 'save';
+  data = data && typeof data === 'object' ? data : {};
+  const items = (Array.isArray(data.items) ? data.items : []).map(function (x) { return cleanOrItem_(x, trip); }).filter(Boolean);
+  if (items.length > OR_MAX.items) return { ok: false, err: 'too_many' };
+  const seen = {}; items.forEach(function (x) { if (seen[x.id]) x.id = orId_('ov'); seen[x.id] = 1; });
+  const now = new Date().toISOString();
+  const res = await mutateKey_(orKey_(a.campus), {}, function (d) {
+    const doc = orDoc_(d, a.campus); d.mins = doc.mins; d.scheds = doc.scheds; if (doc.list) d.list = doc.list;
+    const cur = d.scheds[tripId] || null;
+    if (!cur && Object.keys(d.scheds).length >= OR_MAX.scheds) return { abort: true, ok: false, err: 'too_many' };
+    const groups = Array.isArray(data.groups) ? cleanOrGroups_(data.groups) : ((cur && Array.isArray(cur.groups)) ? cur.groups : []);   // not sent: kept
+    const gids = {}; groups.forEach(function (g) { gids[g.id] = 1; });
+    items.forEach(function (x) { if (x.group && !gids[x.group]) delete x.group; });   // a group taken away: its visits are the whole team's
+    const sc = { items: items, groups: groups, note: orTxt_(data.note, 600), pub: cur && cur.pub ? cur.pub : null, at: now, by: a.s.id, byName: a.s.name || '' };
+    if (action === 'publish') {
+      if (!items.length) return { abort: true, ok: false, err: 'empty' };
+      sc.pub = { items: items, groups: groups, note: sc.note, at: now, by: a.s.id, byName: a.s.name || '' };
+    }
+    if (action === 'unpublish') sc.pub = null;
+    sc.changed = !!sc.pub && (JSON.stringify(sc.pub.items) !== JSON.stringify(items) || (sc.pub.note || '') !== sc.note || JSON.stringify(sc.pub.groups || []) !== JSON.stringify(groups));
+    if (!items.length && !groups.length && !sc.pub && !sc.note) delete d.scheds[tripId]; else d.scheds[tripId] = sc;
+    return { ok: true };
+  });
+  if (!res || !res.ok) return res || { ok: false };
+  if (action !== 'save') {
+    try { await orSyncAll_(a.campus); } catch (e) { console.error('outreach: sync', e); }
+    if (action === 'publish') try { await orTellLeaders_(a.campus, trip, items, a.s.id); } catch (e) { console.error('outreach: push', e); }
+  }
+  return orBoardOut_(a);
+}
+/* the team's portal: each team application with a published schedule carries it (cand.portal.outreach), else null */
+async function orSyncAll_(campus) {
+  const d = orDoc_(await readJSON(orKey_(campus), {}), campus), names = orNames_(orList_(d, campus)), rhythm = orRhythm_(d, campus);
+  const lo = await readJSON(loKey_(campus), {});
+  const trips = (await getTeamTrips_()).filter(function (t) { return t && t.campus === campus && t.candidateId; });
+  if (!trips.length) return;
+  const rows = await getCandidates_();
+  let changed = false;
+  trips.forEach(function (t) {
+    const c = rows.find(function (r) { return r && r.id === t.candidateId; });
+    if (!c) return;
+    const sc = d.scheds[t.id], pub = sc && sc.pub;
+    const local = loTripVisits_(lo, t.id);   // the local outreach days it was put on (Evangelism's calendar)
+    const want = (pub || local.length) ? { at: pub ? pub.at : '', note: pub ? (pub.note || '') : '', visits: (pub ? orExpand_(pub.items, d.mins, '', '', names, pub.groups).concat(orRhythmDays_(rhythm, t.from, t.to)) : []).concat(local)
+      .sort(function (x, y) { return x.date < y.date ? -1 : x.date > y.date ? 1 : x.from < y.from ? -1 : x.from > y.from ? 1 : 0; }) } : null;
+    const have = (c.portal && c.portal.outreach) || null;
+    if (JSON.stringify(want) === JSON.stringify(have)) return;
+    c.portal = c.portal || {}; c.portal.outreach = want; changed = true;
+  });
+  if (changed) await writeJSON('candidates', rows);
+}
+/* the leaders of each ministry a team will visit hear of it once, on publishing */
+async function orTellLeaders_(campus, trip, items, by) {
+  const keys = []; items.forEach(function (x) { if (x.min && keys.indexOf(x.min) < 0) keys.push(x.min); });
+  const staff = (await getStaff_()).filter(function (r) { return r && r.active && !isApplicant_(r) && r.campus === campus && r.id !== by; });
+  for (const k of keys) {
+    if (k.indexOf('c|') === 0) continue;   // a ministry added by hand has no leaders in the app
+    const p = k.split('|'), first = items.filter(function (x) { return x.min === k; }).map(function (x) { return x.date; }).sort()[0] || '';
+    for (const r of staff) if (isLeaderOf_(r, p[0], p[1])) await pushNow_(r.id, 'orVisit', { team: trip.name || '', ministry: p[1], date: first }, 'teams.html?view=calendar');
+  }
+}
+/* the boot: the published visits of the next 120 days (and last week) for those who should see them on their Calendar —
+   Outreach Teams and admins every one on the campus; anyone else the ones booked with a ministry they are in, lead or direct */
+async function orGlance_(s) {
+  if (!s || !s.campus) return null;
+  const d = orDoc_(await readJSON(orKey_(s.campus), {}), s.campus);
+  const keys = Object.keys(d.scheds).filter(function (k) { return d.scheds[k] && d.scheds[k].pub; });
+  const canEdit = !!s.isAdmin || canLogFor_(s, s.campus, TEAM_DEPT, TEAM_MIN);
+  if (!keys.length) return { canEdit: canEdit, visits: [] };
+  const trips = {}; (await getTeamTrips_()).forEach(function (t) { if (t.campus === s.campus) trips[t.id] = t; });
+  const from = addDays_(baseToday_(), -7), to = addDays_(baseToday_(), 120), out = [], names = orNames_(orList_(d, s.campus));
+  keys.forEach(function (k) {
+    const t = trips[k]; if (!t || t.deleted || t.status === 'cancelled') return;
+    orExpand_(d.scheds[k].pub.items, d.mins, from, to, names, d.scheds[k].pub.groups).forEach(function (v) {
+      const kp = String(v.key).split('|');
+      if (!canEdit && (!v.key || kp[0] === 'c' || !(memberOf_(s, kp[0], kp[1]) || isLeaderOf_(s, kp[0], kp[1]) || (s.dept === LEADERSHIP_DEPT && s.ministry === kp[0])))) return;
+      out.push(Object.assign(v, { tripId: k, team: t.name || '', size: Number(t.size) || 0 }));
+    });
+  });
+  return { canEdit: canEdit, visits: out.slice(0, 600) };
 }
 
 /* ==================== SR Hospitality ====================
@@ -7481,6 +10611,10 @@ async function hospStayStatus(username, pin, id, status) {
    request until a booking points at it. */
 /* Everyone a team's leader has listed on the portal: the leader, co-leaders
    and the members — [{name, sex:'m'|'f'|''}]. */
+function teamLeadersN_(c) {
+  const a = teamAnswers_(c);
+  return 1 + (Array.isArray(a.coLeaders) ? a.coLeaders.filter(function (p) { return p && String(p.name || '').trim(); }).length : 0);
+}
 function teamPeople_(c) {
   if (!c) return [];
   const a = teamAnswers_(c), out = [], seen = {};
@@ -7526,7 +10660,9 @@ async function hospRequests_(campus, bookings) {
       couples: t.couples == null ? null : t.couples,
       pending: !!(t.candidateId && pend[t.candidateId]), portalStage: (t.candidateId && pend[t.candidateId]) || '',
       candidateId: t.candidateId || '', bookingId: booked[t.id] || '',
-      people: teamPeople_(t.candidateId && byCand[t.candidateId])
+      people: teamPeople_(t.candidateId && byCand[t.candidateId]),
+      leaders: t.candidateId && byCand[t.candidateId] ? teamLeadersN_(byCand[t.candidateId]) : 0,   // the leader and co-leaders, counted in the size
+      said: t.candidateId && byCand[t.candidateId] ? (function (v) { const n = Number(v); return v === '' || v == null || !isFinite(n) ? null : n; })(teamAnswers_(byCand[t.candidateId]).size) : null   // what the application said in total
     };
   }).concat(gone, (await schoolGroups_(campus, Object.keys(byCand).map(function (id) { return byCand[id]; }))).filter(function (g) {
     return g.school.to >= today && (g.accepted.length || g.applied || bookedSchool[g.school.id]);
@@ -7732,6 +10868,9 @@ async function hospChangeDone(username, pin, id) {
    Staff come back as ids (the page has their names and photos already); team
    photos are a separate call per team (whosHereTeamPhotos), as they are heavy. */
 const WHOS_KINDS = ['team', 'student', 'volunteer', 'guest', 'speaker'];
+/* Who's on campus leaves out the SR Ministries — Sry Noi, LTN and Ponlork School (Dec 2026, Andrew: "don't count the people in
+   SR ministries"); the structure board draws them as one group (SB_GROUPS in teams/23-structure.js). Their own staff only. */
+const WHOS_SKIP = ['Community Service|Sry Noi', 'Community Service|LTN', 'Community Service|Ponlork School'];
 function whoNames_(k) {
   const names = [];
   (k.people || []).forEach(function (p) { const n = dutyText_(p && p.name, 120); if (n && names.indexOf(n) === -1) names.push(n); });
@@ -7740,7 +10879,7 @@ function whoNames_(k) {
 }
 async function getWhosHere(username, pin, campus) {
   const s = await verifyStaff_(username, pin);
-  if (!s) return { ok: false, err: 'auth' };
+  if (!s) return { ok: false, err: loginLockedNow_() ? 'locked' : 'auth' };
   campus = CAMPUS_IDS_.indexOf(campus) > -1 ? campus : s.campus;
   return whosHere_(campus);
 }
@@ -7750,8 +10889,10 @@ async function whosHere_(campus) {   // also read by the board's Overview (getBo
   (await getTrips_()).forEach(function (t) {
     if (t && (t.status === 'approved' || t.status === 'noted') && t.from <= today && today <= t.to) away[t.staffId] = { type: leaveTypeOf_(t), to: t.to };
   });
-  const staff = (await getStaff_()).filter(function (r) { return r && r.active !== false && !r.archived && !isApplicant_(r) && r.campus === campus; })
-    .map(function (r) { return { id: r.id, away: away[r.id] || null }; });
+  const all = (await getStaff_()).filter(function (r) { return r && r.active !== false && !r.archived && !isApplicant_(r) && r.campus === campus; });
+  const skip = function (r) { return WHOS_SKIP.indexOf(r.dept + '|' + r.ministry) > -1; };
+  const staff = all.filter(function (r) { return !skip(r); }).map(function (r) { return { id: r.id, away: away[r.id] || null }; });
+  const srMin = all.length - staff.length;
   const groups = { team: [], student: [], volunteer: [], guest: [], speaker: [] };
   let beds = null;   // SR Hospitality tonight: { total, filled } — every booking, whoever it is for
   if (campus === 'siemreap' || (await readJSON(hospKey_(campus), null))) {
@@ -7778,14 +10919,22 @@ async function whosHere_(campus) {   // also read by the board's Overview (getBo
   }
   const others = WHOS_KINDS.reduce(function (sum, kind) { return sum + groups[kind].reduce(function (a, g) { return a + g.count; }, 0); }, 0);
   const staffHere = staff.filter(function (x) { return !x.away; }).length;
-  return { ok: true, campus: campus, date: today, staff: staff, groups: groups, count: staffHere + others, staffHere: staffHere, staffAway: staff.length - staffHere,
+  return { ok: true, campus: campus, date: today, staff: staff, groups: groups, count: staffHere + others, staffHere: staffHere, staffAway: staff.length - staffHere, srMin: srMin,
     beds: beds, capacity: beds ? Math.round(beds.filled / beds.total * 100) : null };
 }
 async function whosHereTeamPhotos(username, pin, candidateId) {
   const s = await verifyStaff_(username, pin);
-  if (!s) return { ok: false, err: 'auth' };
+  if (!s) return { ok: false, err: loginLockedNow_() ? 'locked' : 'auth' };
   const cand = (await getCandidates_()).find(function (c) { return c && c.id === str_(candidateId, 60) && c.type === 'team'; });
   if (!cand || (cand.campus && cand.campus !== s.campus && !s.isAdmin)) return { ok: false, err: 'not_found' };
+  /* faces only of a team staying on campus tonight (who's here) — any team, coming or cancelled, was open to every staff
+     member (access audit, Nov 2026); Hospitality and those who work that application see them any time */
+  if (!(s.isAdmin || canHosp_(s) || (canPortal_(s) && portalMaySee_(s, cand)))) {
+    const today = baseToday_(), d = await getHosp_(cand.campus || s.campus), trips = await getTeamTrips_();
+    const mine = {}; trips.forEach(function (t) { if (t && t.candidateId === cand.id) mine[t.id] = 1; });   // the same link getWhosHere follows
+    const here = (d.bookings || []).some(function (k) { return k && k.tripId && mine[k.tripId] && k.from && k.from <= today && (k.permanent || (k.to && k.to > today)); });
+    if (!here) return { ok: false, err: 'not_found' };
+  }
   const store = await getTeamPhotos_(cand), out = {};
   teamPhotoPeople_(cand).forEach(function (p) { const ph = store.photos && store.photos[p.key]; if (ph && ph.data) out[p.key] = ph.data; });
   return { ok: true, photos: out };
@@ -7796,13 +10945,27 @@ async function hospAuth_(username, pin) {
   if (!canHosp_(s)) return { out: { ok: false, err: 'not_authorized' } };
   return { s: s };
 }
+/* Staff away from the base now or in the next 60 days (Dec 2026, Andrew: "show who is currently not on base on leave … for the
+   hospitality team and the upcoming ones"): approved or noted leave of the campus's active staff — names, dates and the kind
+   (on break / serving off campus / away), never the reason or the cover; SR Hospitality plans beds with it. */
+const HOSP_AWAY_DAYS = 60;
+async function hospAway_(campus) {
+  const today = baseToday_(), until = addDays_(today, HOSP_AWAY_DAYS), staff = {};
+  (await getStaff_()).forEach(function (r) { if (r && r.active && !r.archived && !isApplicant_(r) && r.campus === campus) staff[r.id] = r; });
+  return (await getTrips_()).filter(function (t) {
+    return t && staff[t.staffId] && (t.status === 'approved' || t.status === 'noted') && t.to >= today && t.from <= until;
+  }).map(function (t) {
+    return { staffId: t.staffId, name: staff[t.staffId].name || '', from: t.from, to: t.to, type: leaveTypeOf_(t) };
+  }).sort(function (a, b) { return a.from < b.from ? -1 : a.from > b.from ? 1 : 0; });
+}
 async function getHospitality(username, pin) {
   const a = await hospAuth_(username, pin); if (a.out) return a.out;
   const campus = a.s.campus;
   await backfillTeamTrips_();
   const d = await getHosp_(campus);
   try { await syncTeamRooms_(campus, d.bookings); } catch (e) { console.error('rooms sync', e); }   // catches up teams booked before the step existed; writes only on a change
-  return { ok: true, campus: campus, buildings: d.buildings, rooms: d.rooms, bookings: d.bookings, requests: await hospRequests_(campus, d.bookings), changes: hospChangesOut_(d) };
+  return { ok: true, campus: campus, buildings: d.buildings, rooms: d.rooms, bookings: d.bookings, requests: await hospRequests_(campus, d.bookings), changes: hospChangesOut_(d),
+    away: await hospAway_(campus), bdays: await hospBdays_(campus) };
 }
 /* One save for all three kinds — a building, a room (with its beds), a
    booking — so the page has one call to make and one answer to read. */
@@ -8474,6 +11637,7 @@ async function portalSaveTeamMembers(username, pin, members) {
   teamAutoStage_(a.cand, a.s.id);
   a.cand.updated = new Date().toISOString(); a.cand.updatedBy = a.s.id;
   await writeJSON('candidates', a.rows);
+  try { await syncTeamTrip_(a.cand, a.s.id); } catch (e) { console.error('members: trip', e); }   // the head count follows the people listed (teamCountFloor_)
   return portalBoot(username, pin);
 }
 
@@ -8574,6 +11738,10 @@ async function portalDeleteTeamPhoto(username, pin, key, candidateId) {
    Campus Leadership on the campus and admins read and change it; nobody
    else sees it. */
 const LEAD_TYPES = ['agenda', 'project'];
+/* what a topic on the meeting's list is about (Dec 2026, Andrew: "we do discuss issues and problems we have, but we
+   also talk about events, base finances, upcoming schools, staff, base structure, projects") — mirrored as LM_TOPICS
+   in teams/27-meeting.js. '' = not said. */
+const LEAD_TOPICS = ['issue', 'event', 'money', 'school', 'staff', 'structure', 'project', 'other'];
 const LEAD_MAX = { cards: 600, cols: 8, areas: 12, standing: 12, tasks: 40, notes: 260, noteText: 8000 };
 const LEAD_DEFAULT = {
   cols: [{ id: 'agenda', title: 'Agenda', done: false }, { id: 'doing', title: 'In progress', done: false }, { id: 'done', title: 'Done', done: true }],
@@ -8606,9 +11774,24 @@ async function getLeadDoc_(campus) {
     standing: Array.isArray(d.standing) ? d.standing : JSON.parse(JSON.stringify(LEAD_DEFAULT.standing)),
     cards: Array.isArray(d.cards) ? d.cards : [],
     notes: Array.isArray(d.notes) ? d.notes : [],
-    tues: Array.isArray(d.tues) ? d.tues : [],
-    meetDay: meetDay_(d.meetDay)   // the leadership meeting's weekday (0 Sunday … 6 Saturday; Tuesday unless changed)
+    tues: leadTuesMonday_(d),
+    meetDay: meetDay_(d.meetDay)   // the leadership meeting's weekday (0 Sunday … 6 Saturday; Monday unless changed)
   };
+}
+/* The default day moved from Tuesday to Monday (Dec 2026). A board that never chose a day had its rota on Tuesdays: each
+   week still to come moves to that week's Monday (unless the Monday already has one), so who leads stays with its week.
+   Worked out on every read; the next write keeps it. */
+function leadTuesMonday_(d) {
+  const rows = Array.isArray(d.tues) ? d.tues : [];
+  if (d.meetDay != null && d.meetDay !== '') return rows;
+  const today = baseToday_(), have = {};
+  rows.forEach(function (t) { have[t && t.date] = 1; });
+  return rows.map(function (t) {
+    if (!t || !t.date || t.date < today || new Date(t.date + 'T12:00:00Z').getUTCDay() !== 2) return t;
+    const mon = addDays_(t.date, -1);
+    if (have[mon]) return t;
+    have[mon] = 1; return Object.assign({}, t, { date: mon });
+  });
 }
 function leadOut_(campus, d, extra) { return Object.assign({ ok: true, campus: campus, cols: d.cols, areas: d.areas, standing: d.standing, cards: d.cards, notes: d.notes, tues: d.tues || [], meetDay: meetDay_(d.meetDay) }, extra || {}); }
 async function getLeadBoard(username, pin) {
@@ -8636,6 +11819,9 @@ function cleanLeadCard_(c, prev, d) {
     area: areaIds.indexOf(c.area) > -1 ? c.area : '',
     owner: str_(c.owner, 60) || '', due: isoDate_(c.due) || '',
     okrId: str_(c.okrId, 60) || '', meeting: isoDate_(c.meeting) || '',
+    /* a project belongs to a rock (Dec 2026, Andrew: "projects scoped strictly to rocks only to avoid project sprawl") */
+    rockId: c.rockId === undefined ? ((prev && prev.rockId) || '') : (str_(c.rockId, 120) || ''),
+    topic: c.topic === undefined ? ((prev && prev.topic) || '') : (LEAD_TOPICS.indexOf(c.topic) > -1 ? c.topic : ''),
     /* for a ministry (or a whole department, 'Dept|'): the card is also a task in its GP Tasks list */
     taskMin: (c.taskMin && !boardScope.getStore()) ? (function (k) { const p = String(k).split('|'); return p.length === 2 && p[0] ? normKey_((str_(p[0], 80) || '') + '|' + (str_(p[1], 80) || ''), 2) : ''; })(c.taskMin) : '',
     fromNotes: !!(c.fromNotes || (prev && prev.fromNotes))
@@ -8653,6 +11839,8 @@ async function setMinistryLeader(username, pin, dept, ministry, staffId, on) {
   return mutateStaff_(function (rows) {
     const r = rows.find(function (x) { return x.id === id; });
     if (!r || isApplicant_(r) || r.active === false || r.archived || r.campus !== a.campus) return { abort: true, ok: false, err: 'not_found' };
+    if (on && gpHome_(r)) return { abort: true, ok: false, err: 'gp_home' };   // their job is YWAM GP: no seat on the campus chart
+    if (rightsLeadKey_(key) && !a.s.isAdmin) return { abort: true, ok: false, err: 'admin_only' };   // a leader whose role carries more access
     const leads = leadsOf_(r).filter(function (k) { return k !== key; });
     if (on) leads.push(key);
     r.leads = cleanLeads_(leads);
@@ -8665,6 +11853,7 @@ async function saveLeadCard(username, pin, card) {
   const idx = cards.findIndex(function (c) { return c.id === str_(card && card.id, 60); });
   const rec = cleanLeadCard_(card, idx > -1 ? cards[idx] : null, d);
   if (!rec) return { ok: false, err: 'bad_card' };
+  if (rec.type === 'project' && !rec.rockId && !a.board && !card.todoCard && (idx === -1 || cards[idx].type !== 'project')) return { ok: false, err: 'need_rock' };   // a new project names its rock; old ones keep working
   if (idx === -1 && cards.length >= LEAD_MAX.cards) return { ok: false, err: 'too_many' };
   const now = new Date().toISOString();
   const doneCol = function (id) { return d.cols.some(function (x) { return x.id === id && x.done; }); };
@@ -8812,11 +12001,11 @@ async function saveLeadSettings(username, pin, settings) {
    Campus Leadership on the campus and admins (leadAuth_) read and write all of it; nobody else. */
 const MEET_PARTS = ['checkin', 'score', 'rocks', 'headlines', 'todos', 'issues', 'wrap'];
 const MEET_MINUTES = { checkin: 5, score: 5, rocks: 5, headlines: 5, todos: 5, issues: 60, wrap: 5 };
-const MEET_MAX = { score: 15, rocks: 400, rocksEach: 10, headlines: 40, past: 120, messages: 12, solved: 30, present: 40, todos: 40, vals: 80 };
+const MEET_MAX = { score: 15, rocks: 400, rocksEach: 10, headlines: 40, past: 120, messages: 12, agenda: 15, solved: 30, present: 40, todos: 40, vals: 80 };
 const MEET_WEEKS = 13, MEET_ROCK_STATUS = ['on', 'off', 'done'];
 function meetKey_(campus) { return 'leadMeet:' + campus; }
 function meetId_(p) { return p + Date.now().toString(36) + Math.random().toString(36).slice(2, 6); }
-function meetDay_(v) { const n = Number(v); return (v !== '' && v != null && Number.isInteger(n) && n >= 0 && n <= 6) ? n : 2; }
+function meetDay_(v) { const n = Number(v); return (v !== '' && v != null && Number.isInteger(n) && n >= 0 && n <= 6) ? n : 1; }   // Monday unless changed (Dec 2026, Andrew: "our leadership meetings are very monday"; it was Tuesday)
 function meetMinutes_(m) {
   const out = {}; m = m && typeof m === 'object' ? m : {};
   MEET_PARTS.forEach(function (k) { const n = finiteNum_(m[k], 1, 180); out[k] = n == null ? MEET_MINUTES[k] : Math.round(n); });
@@ -8871,7 +12060,7 @@ async function meetOut_(campus, d, extra) {
     (await withTeamRows_(await getEntries_())).forEach(function (r) {
       if ((anyCampus ? CAMPUS_IDS_.indexOf(r.campus) === -1 : r.campus !== campus) || SENSITIVE.indexOf(r.metric) > -1) return;
       const v = Number(r.value); if (isNaN(v)) return;
-      const k = (anyCampus ? r.campus + '|' : '') + normDept_(r.dept, r.ministry) + '|' + r.ministry + '|' + r.metric + '|' + yearOf_(r) + '-' + Number(r.week);
+      const k = (anyCampus ? r.campus + '|' : '') + normDept_(r.dept, r.ministry, r.campus) + '|' + r.ministry + '|' + r.metric + '|' + yearOf_(r) + '-' + Number(r.week);
       idx[k] = (idx[k] || 0) + v;
     });
   }
@@ -9031,6 +12220,16 @@ async function leadMeetStart(username, pin) {
       part: 0, partAt: now, spent: {}, present: [a.s.id], top: [], issue: '', identify: '', solved: [], todos: [], messages: [], ratings: {} };
   });
 }
+/* The Tuesday staff meeting, planned at the end of the leadership meeting (Dec 2026, Andrew): its day and time,
+   who leads, translates and leads worship, the agenda and a note. Plain text — the page builds the message for
+   the leadership group chat from it, with the meeting's "to tell our teams" as the announcements. */
+function cleanStaffPlan_(x) {
+  const date = isDate_(x.date) && !isNaN(Date.parse(x.date + 'T00:00:00Z')) ? String(x.date) : '';
+  return { date: date, time: dutyText_(x.time, 20), lead: dutyText_(x.lead, 60), translate: dutyText_(x.translate, 60),
+    worship: dutyText_(x.worship, 60), place: dutyText_(x.place, 80),
+    agenda: Array.isArray(x.agenda) ? x.agenda.map(function (m) { return dutyText_(m, 200); }).filter(Boolean).slice(0, MEET_MAX.agenda) : [],
+    note: dutyText_(x.note, 400) };
+}
 /* Move it on, and everything the meeting keeps as it goes. Only the keys sent are changed. */
 async function leadMeetUpdate(username, pin, x) {
   const a = await leadAuth_(username, pin); if (a.out) return a.out;
@@ -9053,6 +12252,7 @@ async function leadMeetUpdate(username, pin, x) {
     if (typeof x.identify === 'string') r.identify = dutyText_(x.identify, 300);
     if (Array.isArray(x.carried)) r.carried = x.carried.filter(function (id, i, arr) { return typeof id === 'string' && id && id.length <= 60 && arr.indexOf(id) === i; }).slice(0, MEET_MAX.todos);
     if (Array.isArray(x.messages)) r.messages = x.messages.map(function (m) { return dutyText_(m, 200); }).filter(Boolean).slice(0, MEET_MAX.messages);
+    if (x.staffPlan && typeof x.staffPlan === 'object') r.staffPlan = cleanStaffPlan_(x.staffPlan);
     /* a rating: your own; whoever leads or started the meeting (or an admin) may enter everyone's */
     const all = a.s.isAdmin || r.by === a.s.id || (r.leader && r.leader.id === a.s.id);
     const rate = function (id, v) {
@@ -9077,7 +12277,7 @@ async function leadMeetTodo(username, pin, x) {
   let cardId = has(x.cardId) ? x.cardId : has(meet.todoCard) ? meet.todoCard : '', made = '';
   if (!cardId) {
     const col = lead.cols.filter(function (c, i) { return i > 0 && !c.done; })[0] || lead.cols.filter(function (c, i) { return i > 0; })[0] || lead.cols[0];
-    const c = await saveLeadCard(username, pin, { title: dutyText_(x.cardTitle, 80) || 'Meeting to-dos', type: 'project', col: col.id });
+    const c = await saveLeadCard(username, pin, { title: dutyText_(x.cardTitle, 80) || 'Meeting to-dos', type: 'project', col: col.id, todoCard: true });
     if (!c || !c.ok) return c || { ok: false };
     cardId = made = c.saved.id;
   }
@@ -9136,7 +12336,7 @@ async function leadMeetEnd(username, pin, x) {
       solved: (r.solved || []).map(function (s) { return { title: s.title, decision: s.decision }; }),
       newTodos: (r.todos || []).map(function (id) { const tk = tasks[id]; return tk ? { text: tk.text, owner: names[tk.owner] || '', due: tk.due || '' } : null; }).filter(Boolean),
       headlines: d.headlines.map(function (h) { return { text: h.text, kind: h.kind, by: names[h.by] || '' }; }),
-      messages: (r.messages || []).slice(), ratings: ratings,
+      messages: (r.messages || []).slice(), staffPlan: r.staffPlan || null, ratings: ratings,
       avg: ratings.length ? Math.round(ratings.reduce(function (s, q) { return s + q.n; }, 0) / ratings.length * 10) / 10 : null, by: a.s.id };
     d.past.push(rec); if (d.past.length > MEET_MAX.past) d.past.splice(0, d.past.length - MEET_MAX.past);
     d.headlines = []; d.run = null;
@@ -9169,7 +12369,15 @@ const HR_MAX_CONTRACTS = 30, HR_MAX_FILES = 10;
    ids as CAMPUSES in taxonomy.js. A contract from before this has none,
    which reads as the person's own campus. */
 const HR_CAMPUSES = ['poipet', 'siemreap'];
-function canHR_(s) { return !!(s && (s.isAdmin || s.hr)); }
+/* HR: admins, anyone ticked HR, and Campus Leadership (Nov 2026, Andrew: "people in campus leadership team has access to
+   HR" — full HR, like the HR team) — Campus Leadership for its own campus only (hrCampusOnly_ / hrSees_ / hrCandOk_). */
+function canHR_(s) { return !!(s && (s.isAdmin || s.hr || canLead_(s))); }
+function hrCampusOnly_(s) { return !!(s && !s.isAdmin && !s.hr); }
+/* The HR team itself — admins and anyone ticked HR — for rules that are not HR's pages: the improvement plans keep their own
+   rule for Campus Leadership (pipClOf_: Campus Directors and the person's department director), so they ask this. */
+function hrTeam_(s) { return !!(s && (s.isAdmin || s.hr)); }
+function hrSees_(s, r) { return !hrCampusOnly_(s) || !!(r && r.campus === s.campus); }
+function hrCandOk_(s, c) { return !!(c && ((canHR_(s) && hrSees_(s, { campus: c.campus || s.campus })) || (canPortal_(s) && portalMaySee_(s, c)))); }
 function hrId_(prefix) { return prefix + Date.now().toString(36) + Math.random().toString(36).slice(2, 7); }
 function archivedOf_(s) {
   const a = s && s.archived;
@@ -9261,7 +12469,7 @@ async function hrList(username, pin) {
   if (!s) return { ok: false };
   if (!canHR_(s)) return { ok: false, err: 'not_authorized' };
   const rows = await getStaff_();
-  return { ok: true, staff: rows.filter(function (r) { return !isApplicant_(r); }).map(hrStaffOut_), legalDocs: (await legalDocs_()).map(function (d) { return { id: d.id, title: d.title }; }) };
+  return { ok: true, staff: rows.filter(function (r) { return !isApplicant_(r) && hrSees_(s, r); }).map(hrStaffOut_), legalDocs: (await legalDocs_()).map(function (d) { return { id: d.id, title: d.title }; }) };
 }
 async function hrMutate_(username, pin, staffId, fn) {
   const s = await verifyStaff_(username, pin);
@@ -9270,6 +12478,7 @@ async function hrMutate_(username, pin, staffId, fn) {
   return mutateStaff_(function (rows) {
     const idx = rows.findIndex(function (r) { return r.id === staffId; });
     if (idx === -1) return { abort: true, ok: false, err: 'not_found' };
+    if (!hrSees_(s, rows[idx])) return { abort: true, ok: false, err: 'not_authorized' };   // Campus Leadership: their campus
     const res = fn(rows[idx], s, rows);
     if (res && res.abort) return res;
     rows[idx].updated = new Date().toISOString();
@@ -9376,6 +12585,7 @@ async function hrGetFile(username, pin, fileId) {
   if (!canHR_(s)) return { ok: false, err: 'not_authorized' };
   const f = await readJSON('hrfile:' + str_(fileId, 60), null);
   if (!f || !f.data) return { ok: false, err: 'not_found' };
+  if (hrCampusOnly_(s) && !hrSees_(s, (await getStaff_()).find(function (x) { return x.id === f.staffId; }))) return { ok: false, err: 'not_authorized' };
   return { ok: true, id: f.id, name: f.name, mime: f.mime, dataUrl: 'data:' + f.mime + ';base64,' + f.data };
 }
 async function hrDeleteFile(username, pin, staffId, contractId, fileId) {
@@ -9444,7 +12654,18 @@ function libMine_(s) {
   const plans = {};
   Object.keys(l.plans || {}).slice(0, 20).forEach(function (k) { const x = l.plans[k]; if (/^[a-z0-9-]{1,40}$/.test(k) && x) plans[k] = { at: x.at || '', by: x.by || '' }; });
   const g = Math.round(Number(l.goal));
-  return { share: l.share === true, shareAsked: l.share === true || l.share === false, goal: g >= 1 && g <= 200 ? g : 0, notes: notes, plans: plans };
+  return { share: l.share === true, shareAsked: l.share === true || l.share === false, goal: g >= 1 && g <= 200 ? g : 0, notes: notes, plans: plans, quiz: libQuizClean_(l.quiz) };
+}
+/* A book's little quiz (Nov 2026, Uriah: "a couple of multiple-choice questions to see if they read it, and their
+   score"): only the best score is kept, as counts — { bookId: { best, of, at } }. No answers, no points. */
+const LIB_QUIZ_MAX_Q = 10;
+function libQuizClean_(q) {
+  const out = {};
+  Object.keys(q || {}).slice(0, LIB_MAX).forEach(function (k) {
+    const x = q[k], of = Math.round(Number(x && x.of)), best = Math.round(Number(x && x.best));
+    if (LIB_ID.test(k) && of >= 1 && of <= LIB_QUIZ_MAX_Q && best >= 0 && best <= of) out[k] = { best: best, of: of, at: String((x && x.at) || '').slice(0, 30) };
+  });
+  return out;
 }
 function libOnCampus_(staff, campus) {
   return (staff || []).filter(function (r) { return r && r.campus === campus && r.active !== false && !r.archived && !isApplicant_(r); });
@@ -9509,6 +12730,11 @@ async function libSaveMine(username, pin, p) {
   p = p || {};
   if (p.note && !LIB_ID.test(String(p.note.bookId || ''))) return { ok: false, err: 'bad_book' };
   if (p.plan && !/^[a-z0-9-]{1,40}$/.test(String(p.plan.id || ''))) return { ok: false, err: 'bad_plan' };
+  if (p.quiz) {
+    const of = Math.round(Number(p.quiz.of)), sc = Math.round(Number(p.quiz.score));
+    if (!LIB_ID.test(String(p.quiz.bookId || ''))) return { ok: false, err: 'bad_book' };
+    if (!(of >= 1 && of <= LIB_QUIZ_MAX_Q && sc >= 0 && sc <= of)) return { ok: false, err: 'bad_score' };
+  }
   const res = await mutateStaff_(function (rows) {
     const i = rows.findIndex(function (r) { return r.id === s.id; });
     if (i === -1) return { abort: true, ok: false, err: 'not_found' };
@@ -9519,6 +12745,11 @@ async function libSaveMine(username, pin, p) {
       l.notes = Object.assign({}, l.notes || {});
       const text = String(p.note.text || '').trim().slice(0, LIB_NOTE_MAX);
       if (text) l.notes[p.note.bookId] = { text: text, at: new Date().toISOString() }; else delete l.notes[p.note.bookId];
+    }
+    if (p.quiz) {
+      l.quiz = libQuizClean_(l.quiz);
+      const id = String(p.quiz.bookId), of = Math.round(Number(p.quiz.of)), sc = Math.round(Number(p.quiz.score)), old = l.quiz[id];
+      if (!old || old.of !== of || sc > old.best) l.quiz[id] = { best: sc, of: of, at: new Date().toISOString() };
     }
     if (p.plan) {
       l.plans = Object.assign({}, l.plans || {});
@@ -9752,6 +12983,7 @@ async function reqSignature(username, pin, docId, staffId) {
   if (!s) return { ok: false };
   const who = str_(staffId, 60) || s.id;
   if (who !== s.id && !canHR_(s)) return { ok: false, err: 'not_authorized' };
+  if (who !== s.id && hrCampusOnly_(s) && !hrSees_(s, (await getStaff_()).find(function (x) { return x.id === who; }))) return { ok: false, err: 'not_authorized' };
   const g = await readJSON('reqsig:' + str_(docId, 60) + ':' + who, null);
   if (!g || !g.sig) return { ok: false, err: 'not_found' };
   return { ok: true, name: g.name, at: g.at, v: g.v, title: g.title || '', sig: g.sig };
@@ -9762,7 +12994,7 @@ async function reqStatusAll(username, pin) {
   if (!s) return { ok: false };
   if (!canHR_(s)) return { ok: false, err: 'not_authorized' };
   const docs = await getReqDocs_();
-  const rows = (await getStaff_()).filter(function (r) { return r.active && !r.archived && !isApplicant_(r); });
+  const rows = (await getStaff_()).filter(function (r) { return r.active && !r.archived && !isApplicant_(r) && hrSees_(s, r); });
   return { ok: true, docs: reqDocsAnswer_(docs), people: rows.map(function (r) {
     return { id: r.id, name: r.name, campus: r.campus, dept: r.dept, ministry: r.ministry || '', photo: photoOf_(r), required: requiredFor_(r, docs) };
   }) };
@@ -9772,6 +13004,7 @@ async function hrArchive(username, pin, staffId, info) {
   let by = '';
   const out = await hrMutate_(username, pin, staffId, function (rec, me) {
     if (rec.id === me.id) return { abort: true, ok: false, err: 'self_archive' };
+    if (rec.isAdmin && !me.isAdmin) return { abort: true, ok: false, err: 'admin_only' };   // HR can't archive an admin (access audit, Nov 2026)
     const at = isoDate_(info && info.at) || new Date().toISOString().slice(0, 10);
     rec.archived = { at: at, reason: str_(info && info.reason, 300), by: me.id };
     rec.active = false;
@@ -9801,7 +13034,8 @@ async function hrArchiveMany(username, pin, ids, info) {
     let n = 0;
     const now = new Date().toISOString();
     rows.forEach(function (r) {
-      if (!want.has(r.id) || r.archived) return;
+      if (!want.has(r.id) || r.archived || !hrSees_(s, r)) return;
+      if (r.isAdmin && !s.isAdmin) return;   // HR can't archive an admin (access audit, Nov 2026): left as they were
       r.archived = { at: at, reason: reason, by: s.id };
       r.active = false;
       r.updated = now;
@@ -9901,7 +13135,10 @@ async function hrGate_(username, pin) {
 }
 async function hrCandidates(username, pin) {
   const g = await hrGate_(username, pin); if (g.out) return g.out;
-  return { ok: true, candidates: await getCandidates_() };
+  /* HR and admins every record; portal staff only the kinds they see (portalMaySee_) — this used to send every record to
+     anyone through the gate, a DTS-only school worker included (access audit, Nov 2026) */
+  const all = await getCandidates_();
+  return { ok: true, candidates: all.filter(function (c) { return hrCandOk_(g.s, c); }) };
 }
 async function hrSaveCandidate(username, pin, cand) {
   const g = await hrGate_(username, pin); if (g.out) return g.out;
@@ -9910,10 +13147,10 @@ async function hrSaveCandidate(username, pin, cand) {
   const idx = id ? rows.findIndex(function (r) { return r && r.id === id; }) : -1;
   if (id && idx === -1) return { ok: false, err: 'not_found' };
   const prev = idx > -1 ? rows[idx] : null;
-  if (prev && !canHR_(g.s) && !portalMaySee_(g.s, prev)) return { ok: false, err: 'not_authorized' };
+  if (prev && !hrCandOk_(g.s, prev)) return { ok: false, err: 'not_authorized' };
   const rec = cleanCandidate_(cand, prev, g.s);
   if (!rec) return { ok: false, err: 'bad_candidate' };
-  if (!canHR_(g.s) && !portalMaySee_(g.s, rec)) return { ok: false, err: 'not_authorized' };
+  if (!hrCandOk_(g.s, rec)) return { ok: false, err: 'not_authorized' };
   if (!prev && rows.length >= CAND_MAX) return { ok: false, err: 'too_many' };
   if (prev && prev.stage !== rec.stage) rec.log = rec.log.concat([{ at: rec.updated, by: g.s.id, kind: 'stage', text: rec.stage }]).slice(-CAND_LOG_MAX);
   if (idx > -1) rows[idx] = rec; else rows.push(rec);
@@ -9929,7 +13166,7 @@ async function hrCandidateNote(username, pin, id, text) {
   const rows = await getCandidates_();
   const idx = rows.findIndex(function (r) { return r && r.id === str_(id, 60); });
   if (idx === -1) return { ok: false, err: 'not_found' };
-  if (!canHR_(g.s) && !portalMaySee_(g.s, rows[idx])) return { ok: false, err: 'not_authorized' };
+  if (!hrCandOk_(g.s, rows[idx])) return { ok: false, err: 'not_authorized' };
   const now = new Date().toISOString();
   rows[idx].log = (Array.isArray(rows[idx].log) ? rows[idx].log : []).concat([{ at: now, by: g.s.id, kind: 'note', text: text }]).slice(-CAND_LOG_MAX);
   rows[idx].updated = now; rows[idx].updatedBy = g.s.id;
@@ -9948,7 +13185,7 @@ async function hrCandidateCall(username, pin, id, call) {
   const rows = await getCandidates_();
   const idx = rows.findIndex(function (r) { return r && r.id === str_(id, 60); });
   if (idx === -1) return { ok: false, err: 'not_found' };
-  if (!canHR_(g.s) && !portalMaySee_(g.s, rows[idx])) return { ok: false, err: 'not_authorized' };
+  if (!hrCandOk_(g.s, rows[idx])) return { ok: false, err: 'not_authorized' };
   const c = rows[idx], now = new Date().toISOString();
   const calls = Array.isArray(c.calls) ? c.calls.slice() : [];
   const cid = str_(call.id, 40);
@@ -9988,7 +13225,7 @@ async function hrArchiveCandidate(username, pin, id, info) {
   const rows = await getCandidates_();
   const idx = rows.findIndex(function (r) { return r && r.id === str_(id, 60); });
   if (idx === -1) return { ok: false, err: 'not_found' };
-  if (!canHR_(g.s) && !portalMaySee_(g.s, rows[idx])) return { ok: false, err: 'not_authorized' };
+  if (!hrCandOk_(g.s, rows[idx])) return { ok: false, err: 'not_authorized' };
   const now = new Date().toISOString();
   if (info === null) { if (rows[idx].archived && rows[idx].archived.left) rows[idx].archiveOff = true; rows[idx].archived = null; }
   else {
@@ -10426,6 +13663,8 @@ function dtsSortSchools_(list) { return list.sort(function (a, b) { const x = dt
 function dtsSchoolOf_(c, schools) {
   const m = dtsMarks_(c);
   if (m.schoolId && schools.some(function (s) { return s.id === m.schoolId; })) return m.schoolId;
+  const pick = dtsPicked_(c);   // the school they chose on their application (Dec 2026)
+  if (pick && schools.some(function (s) { return s.id === pick; })) return pick;
   const day = dtsApplied_(c) || pnpDay_(c.created);
   if (!day) return '';
   const hit = schools.filter(function (s) { return dtsSchoolStart_(s) >= day; })[0];
@@ -10437,6 +13676,30 @@ function dtsSchoolOf_(c, schools) {
    school has set it, and m / f from their application), plus how many are still applying. SR Hospitality lists
    it as a request (hospRequests_), the weekly schedules offer its students in the weeks they are here
    (dutyPeople_). Graduated or closed students are not counted. */
+/* Which DTS an applicant is applying for (Dec 2026, Andrew: "whatever they click, whatever they select, they will be put into
+   that 2027 January DTS group"): answers.dtsSchool on their form, picked from the schools set up in GPDTS → Database that
+   haven't started yet (dtsOpenSchools_ — so in 2026 only January 2027 is offered, and the 2028 school once it is added).
+   GPDTS can still move them (dts.schoolId wins, dtsSchoolOf_). */
+const DTS_PICK_MAX = 4;
+function dtsPicked_(c) {
+  const p = c && c.portal, a = (p && ((p.form && p.form.answers) || p.draft)) || {};
+  return typeof a.dtsSchool === 'string' ? a.dtsSchool : '';
+}
+async function dtsSchoolsAt_(campus) { return dtsSortSchools_(dtsDbOut_(await readJSON('dtsDb:' + campus, DTS_DB_FALLBACK)).schools.slice()); }
+function dtsSchoolOut_(sc) { return { id: sc.id, label: dtsSchoolLabel_(sc), from: sc.from || '', to: sc.to || '', year: String(sc.year || String(sc.from || '').slice(0, 4) || '') }; }
+function dtsOpenSchools_(schools, keep) {
+  const today = pnpToday_();
+  return schools.filter(function (sc) { return sc && sc.id && (sc.id === keep || dtsSchoolStart_(sc) > today); }).slice(0, DTS_PICK_MAX).map(dtsSchoolOut_);
+}
+/* keep their pick on a cleaned answer set: one of the open schools (or the one they already had); with schools open and none
+   picked, submitting asks for it ('dtsSchool' among the missing) */
+async function dtsKeepPick_(cand, raw, out, need) {
+  if (!isDtsCand_(cand)) return [];
+  const open = dtsOpenSchools_(await dtsSchoolsAt_(cand.campus), dtsPicked_(cand));
+  const v = raw && typeof raw === 'object' ? str_(raw.dtsSchool, 60) : '';
+  if (v && open.some(function (x) { return x.id === v; })) out.dtsSchool = v;
+  return need && open.length && !out.dtsSchool ? ['dtsSchool'] : [];
+}
 function dtsSex_(v) { v = String(v || '').toLowerCase(); return /^m|ប្រុស|male/.test(v) && !/female/.test(v) ? 'm' : /^f|ស្រី|female/.test(v) ? 'f' : ''; }
 function dtsSchoolLabel_(sc) { const n = String(sc.name || '').trim(); return /\b(19|20)\d\d\b/.test(n) ? n : (n + ' ' + (sc.year || '')).trim(); }
 async function schoolGroups_(campus, cands) {
@@ -10943,7 +14206,7 @@ async function portalGpAdd(username, pin, candId, opts) {
   const rows = await getCandidates_();
   const c = rows.find(function (r) { return r && r.id === str_(candId, 60); });
   if (!c) return { ok: false, err: 'not_found' };
-  if (!canHR_(g.s) && !portalMaySee_(g.s, c)) return { ok: false, err: 'not_authorized' };
+  if (!hrCandOk_(g.s, c)) return { ok: false, err: 'not_authorized' };
   if (c.type !== 'staff' && c.type !== 'volunteer') return { ok: false, err: 'not_staff' };
   if (GP_ADD_STAGES.indexOf(c.stage) === -1) return { ok: false, err: 'not_accepted' };
   if (c.hired) return { ok: false, err: 'hired' };
@@ -10964,6 +14227,11 @@ async function portalGpAdd(username, pin, candId, opts) {
     if (STAFF_TYPE_IDS.indexOf(opts.staffType) > -1) r.staffType = opts.staffType;
     if (!r.country && c.country) r.country = cleanCountry_(c.country);
     if (!r.phone && c.phone) r.phone = c.phone;
+    // what the application already says (Dec 2026): their birthday and sex; the setup steps ask the rest
+    const ans = (c.portal && ((c.portal.form && c.portal.form.answers) || c.portal.draft)) || {};
+    if (!r.birthday) { const b = cleanBirthday_(ans.dob); if (b) r.birthday = b; }
+    if (!r.sex) { const sx = dtsSex_(ans.gender); if (sx) r.sex = sx === 'm' ? 'male' : 'female'; }
+    r.setupTodo = true; r.onboardTodo = true; delete r.setupDone; delete r.onboardDone;
     r.active = true; r.isAdmin = false; r.fromCand = c.id; r.updated = now;
     kind = authKindOf_(r);
     return { ok: true };
@@ -11013,7 +14281,13 @@ const PORTAL_MESSENGERS = ['whatsapp', 'telegram'];
    usually contacted before they apply — on the portal it is the other way
    round, and a stage move by staff can land anywhere on this line). */
 const PORTAL_STAGE_ORDER = ['new', 'applied', 'contacted', 'interview', 'accepted', 'practical', 'arrived'];
-function isApplicant_(s) { return !!(s && s.kind === 'applicant'); }
+/* "Not staff" (98 places keep these out of rosters, headcounts, health, papers, the org chart, Admin's lists…): a portal
+   applicant, and since Nov 2026 a Worship-only account — someone on the worship team who is not YWAM GP staff and sees
+   Worship Hub and nothing else (Uriah: "people … I don't want to have full access to the complete GP app, but will need
+   to have access to the worship app"). Where the question really is "a portal account?" (signing in, the portal), it is
+   isPortalApplicant_. */
+function isApplicant_(s) { return !!(s && (s.kind === 'applicant' || s.worshipOnly)); }
+function isPortalApplicant_(s) { return !!(s && s.kind === 'applicant'); }
 /* The leader of Outreach Teams hosts the short-term teams, so they work team
    applications on the portal without anyone ticking Portal access for them:
    the admin who makes someone that ministry's leader has already said so. */
@@ -11154,6 +14428,7 @@ function teamSteps_(c) {
     intl && { id: 'invitation', done: past || hasDoc_(c, 'invitation') || !!visa.invitationSent || !!f.invitation, byDoc: hasDoc_(c, 'invitation') || !!visa.invitationSent, marked: !!f.invitation, mark: true, who: 'us', auto: true, group: 'visa' },
     intl && { id: 'evisa', done: past || hasDoc_(c, 'evisa') || !!f.evisa, byDoc: hasDoc_(c, 'evisa'), marked: !!f.evisa, mark: true, who: 'you', auto: true, group: 'visa' },
     { id: 'rooms', done: !!(c.portal && c.portal.rooms) || at('arrived'), who: 'us', auto: true, side: true },   // SR Hospitality booked their beds (syncTeamRooms_); any time, so never the current step
+    { id: 'outreach', done: !!(c.portal && c.portal.outreach) || at('arrived'), who: 'us', auto: true, side: true },   // Outreach Teams published their schedule (orSyncAll_); any time, never the current step
     { id: 'call2', done: !!f.call2 || at('practical'), who: 'us', tick: true },
     { id: 'practical', done: at('arrived'), who: 'you' },
     { id: 'arrived', done: at('arrived'), who: 'us', tick: true }
@@ -11223,6 +14498,8 @@ function portalAppOut_(c) {
     visa: (c.portal && c.portal.visa) || {},
     visaOpen: visaOpen_(c),
     rooms: c.type === 'team' ? ((c.portal && c.portal.rooms) || null) : undefined,
+    quick: c.type === 'team' ? ((c.portal && c.portal.quick) || null) : undefined,   // the last change of dates / head count, by which side
+    outreach: c.type === 'team' ? ((c.portal && c.portal.outreach) || null) : undefined,   // the outreach schedule, once published (36-outreach.js)
     photos: c.type === 'team' ? ((c.portal && c.portal.photos) || null) : undefined,
     answers: (c.portal && c.portal.form && c.portal.form.answers) || (c.portal && c.portal.draft) || {},
     draftAt: (c.portal && c.portal.draftAt) || null,
@@ -11230,6 +14507,7 @@ function portalAppOut_(c) {
     docKinds: docKindsFor_(c), docs: docsOf_(c).map(docMeta_),
     members: c.type === 'team' ? ((c.portal && c.portal.members) || []) : undefined,
     photos: c.type === 'team' ? ((c.portal && c.portal.photos) || null) : undefined,
+    birthdays: c.type === 'team' ? bdayOut_(c) : undefined,   // the team's people's birthdays (day and month), from the passports
     reference: (function (r) { delete r.answers; delete r.leaderEmail; return r; })(refState_(c)), // the applicant never reads the reference
     hired: c.hired ? { at: c.hired.at } : null,
     steps: portalSteps_(c)
@@ -11248,10 +14526,12 @@ function portalCandOut_(c, byId) {
     reference: refState_(c),
     docKinds: docKindsFor_(c),
     steps: portalSteps_(c),
+    birthdays: c.type === 'team' ? bdayOut_(c) : undefined,
     hasAccount: !!acct
   });
 }
 async function candidateFor_(rows, s) {
+  if (s && s.teamMember) return null;   // a team member's own sign-in (teamAppJoin): the team app only, never the application, its passports or documents
   const cid = s.applicant && s.applicant.candidateId;
   /* the record the account points at first: a GPDTS graduate keeps their DTS record (with the same
      staffId) after their login moves on to the staff application (dtsToStaff) */
@@ -11313,7 +14593,7 @@ async function portalLoginGoogle(idToken) {
   if (!g) return { ok: false, err: 'google' };
   const rows = await getStaff_();
   // a staff member's Google account (linked in the GP app, else their email), then an applicant's
-  const rec = rows.find(function (r) { return r && !isApplicant_(r) && r.google && r.google.sub && r.google.sub === g.sub; }) ||
+  const rec = rows.find(function (r) { return r && r.google && r.google.sub && r.google.sub === g.sub; }) ||
     rows.find(function (r) { return r.email === g.email || r.username === g.email; });
   if (!rec) return { ok: false, err: 'new', email: g.email, name: g.name };
   /* staff with the portal sign in with Google here too (Nov 2026, Andrew: "for those accessing the portal,
@@ -11324,9 +14604,14 @@ async function portalLoginGoogle(idToken) {
   const out = await mutateStaff_(function (all) {
     const idx = all.findIndex(function (r) { return r.id === rec.id; });
     if (idx === -1) return { abort: true, ok: false };
-    tok = addDeviceToken_(all[idx]);
-    all[idx].google = { sub: g.sub, lastAt: new Date().toISOString() };
-    all[idx].updated = new Date().toISOString();
+    const r = all[idx];
+    /* The first time Google proves an applicant account's email, a password or PIN typed by whoever made the account goes,
+       with every phone signed in by it: someone who signed up first with another person's email must not keep a way in
+       once its owner arrives (access audit, Nov 2026). From then on they sign in with Google. */
+    if (isApplicant_(r) && !(r.google && r.google.sub === g.sub)) { delete r.secretHash; delete r.secretSalt; delete r.pinHash; delete r.pinSalt; r.tokens = []; }
+    tok = addDeviceToken_(r);
+    r.google = { sub: g.sub, lastAt: new Date().toISOString() };
+    r.updated = new Date().toISOString();
     return { ok: true };
   });
   if (!out || !out.ok) return { ok: false };
@@ -11372,7 +14657,7 @@ async function portalSetPassword(username, pin, newPassword) {
    heading is "<campus> Campus Staff" — the campus name already says YWAM. */
 async function portalMeetTeam(username, pin) {
   const s = await verifyStaff_(username, pin, true);
-  if (!s) return { ok: false, err: 'auth' };
+  if (!s) return { ok: false, err: loginLockedNow_() ? 'locked' : 'auth' };
   const campus = s.campus || PORTAL_DEFAULT_CAMPUS, admin = isPortalAdmin_(s);
   const blob = await getTeamBlob_(), cards = blob.cards;
   const list = (await getStaff_()).filter(function (r) {
@@ -11409,7 +14694,7 @@ function meetStaffOk_(r, s) {
 }
 async function portalStaffPhoto(username, pin, staffId) {
   const s = await verifyStaff_(username, pin, true);
-  if (!s) return { ok: false, err: 'auth' };
+  if (!s) return { ok: false, err: loginLockedNow_() ? 'locked' : 'auth' };
   const id = str_(staffId, 60), blob = await getTeamBlob_();
   if (/^pc_/.test(id)) {
     const c = blob.extra.find(function (x) { return x.id === id && x.campus === (s.campus || PORTAL_DEFAULT_CAMPUS); });
@@ -11534,7 +14819,7 @@ async function portalDeleteStrength(username, pin, key, candidateId) {
 /* Resources: what a team or applicant may need in Cambodia — guides,
    emergency numbers, places. A list a portal admin edits (blob
    'portalResources'); these are the defaults until someone does. */
-const RESOURCE_KINDS = ['guide', 'link', 'phone', 'note', 'app'];
+const RESOURCE_KINDS = ['guide', 'link', 'phone', 'note', 'app', 'social'];
 const RESOURCES_MAX = 60;
 const PORTAL_RESOURCES_DEFAULT = [
   { id: 'r_leaders', kind: 'guide', title: 'Outreach Leader’s Guide', note: 'Getting here, border crossings, arrival, what things cost, and tips — for teams.', value: 'outreach' },
@@ -11546,7 +14831,13 @@ const PORTAL_RESOURCES_DEFAULT = [
   { id: 'r_maps', kind: 'link', title: 'Our favourite places in Siem Reap', note: 'Cafes, shops and restaurants we like — a Google Maps list.', value: 'https://www.google.com/maps/@13.3667762,103.8419852,14z/data=!4m2!11m1!2sV30E-H3vTvO8Wrt-cPzXUg?entry=ttu' },
   { id: 'r_grab', kind: 'app', title: 'Grab', note: 'Essential: tuk-tuks and rides anywhere in the city — like Uber, but way cheaper. Works with your own number, no Cambodian SIM needed.', value: 'https://www.grab.com/kh/download/' },
   { id: 'r_passapp', kind: 'app', title: 'PassApp', note: 'The other tuk-tuk app, essential too — like Uber, but way cheaper. Needs a Cambodian phone number to sign up.', value: 'https://www.passapp.com.kh/' },
-  { id: 'r_foodpanda', kind: 'app', title: 'foodpanda', note: 'Food delivered to the base — most restaurants in town are on it.', value: 'https://www.foodpanda.com.kh/' }
+  { id: 'r_foodpanda', kind: 'app', title: 'foodpanda', note: 'Food delivered to the base — most restaurants in town are on it.', value: 'https://www.foodpanda.com.kh/' },
+  /* our socials (Dec 2026): shown with a QR code once a portal admin pastes the address; hidden while empty */
+  { id: 'r_facebook', kind: 'social', title: 'YWAM GP on Facebook', note: '', value: '' },
+  { id: 'r_instagram', kind: 'social', title: 'YWAM GP on Instagram', note: '', value: '' },
+  { id: 'r_youtube', kind: 'social', title: 'YWAM GP on YouTube', note: '', value: '' },
+  { id: 'r_tiktok', kind: 'social', title: 'YWAM GP on TikTok', note: '', value: '' },
+  { id: 'r_telegram', kind: 'social', title: 'YWAM GP on Telegram', note: '', value: '' }
 ];
 /* The list a portal admin saved, plus anything shipped since: a shipped item
    they never saw is added at the end, one they removed stays removed
@@ -11568,7 +14859,8 @@ function cleanResources_(list) {
     const kind = RESOURCE_KINDS.indexOf(r.kind) > -1 ? r.kind : 'link';
     const title = str_(r.title, 120); if (!title) return;
     let value = str_(r.value, 500) || '';
-    if ((kind === 'link' || kind === 'app') && value && !/^https?:\/\//i.test(value)) value = 'https://' + value;
+    if ((kind === 'link' || kind === 'app' || kind === 'social') && value && !/^https?:\/\//i.test(value)) value = 'https://' + value;
+    if (kind === 'social' && value) { value = value.replace(/^http:\/\//i, 'https://'); let u = null; try { u = new URL(value); } catch (e) {} if (!u || u.protocol !== 'https:' || !/^[a-z0-9.-]+\.[a-z]{2,}$/i.test(u.hostname) || /[\s<>"']/.test(value)) value = ''; }
     if (kind === 'phone') value = value.replace(/[^\d+ ]/g, '').trim();
     let id = typeof r.id === 'string' && /^r_[a-z0-9]{1,30}$/.test(r.id) && !seen[r.id] ? r.id : ('r_' + Math.random().toString(36).slice(2, 10));
     seen[id] = 1;
@@ -11582,7 +14874,7 @@ async function getResources_() {
 }
 async function portalResources(username, pin) {
   const s = await verifyStaff_(username, pin, true);
-  if (!s) return { ok: false, err: 'auth' };
+  if (!s) return { ok: false, err: loginLockedNow_() ? 'locked' : 'auth' };
   return Object.assign({ ok: true }, await getResources_());
 }
 async function portalSaveResources(username, pin, items) {
@@ -11648,7 +14940,11 @@ async function createApplicant_(payload, by) {
   /* Someone the team added by hand and has been following up (Nov 2026, Andrew): signing
      up with the same email, for the same kind of application on the same campus, joins
      that record — the contacts logged stay, and nothing is in the list twice. */
+  /* An imported application (its answers — health, guardians — are already on it) is joined only when the email is proved:
+     a Google sign-up, or a portal admin making the account. A typed email proves nothing, and joined, the record's answers
+     were handed to whoever typed it (access audit, Nov 2026). A lead the team added by hand still joins on the email. */
   const lead = cands.find(function (c) {
+    if (c && c.portal && c.portal.imported && !google && !by) return false;
     return c && !c.archived && (!c.portal || c.portal.imported) && !c.staffId && c.email && String(c.email).toLowerCase() === email &&
       c.type === type && c.campus === campus && (type !== 'student' || String(c.school || '').toLowerCase() === school);
   }) || null;
@@ -11704,6 +15000,433 @@ async function createApplicant_(payload, by) {
   await writeJSON('candidates', fresh);
   return { ok: true, rec: rec, cand: cand, token: token };
 }
+/* ==================== Teams in the GP app (Dec 2026, Andrew) ====================
+   "Move the teams into the impact app … the outreach leader … share that same account in a link … team members click their
+   name and sign in using google … a limited view customized for teams only … they will not see our base things … only the
+   metrics that they input … the weekly morning chores and kitchen schedule … their outreach schedule … the resources. The
+   outreach leader and/or our teams staff can create a link … those in the outreach teams staff team are also able to see the
+   metrics each team inputs." The portal stays the team's application (and SR Hospitality's booking follows it).
+   - The link: teamAppLink makes teams.html?team=<48 hex> for a team application — its leader (from their portal sign-in), the
+     portal / HR staff who work it, Outreach Teams' people on its campus, or an admin. Only its hash is kept
+     (cand.portal.appLink); a new one turns the old off.
+   - Joining: teamAppInfo (public: the team's name and its people's names — what its signing link already shows) and
+     teamAppJoin(token, key, googleToken): the person picks their name and signs in with Google. A new sign-in is an applicant
+     account with teamMember {candId, key} — candidateFor_ gives it no application, so none of the portal's handlers open the
+     team's record, passports or documents; portalBoot sends it here. A staff member's Google account is refused (staff use the
+     app as staff); the team's leader is let in as themself. One person a name (cand.portal.appJoined).
+   - The view: teamCall, which knows only TEAM_APP_FNS, like the student app's door. The team's dates and people, its weekly
+     numbers (saveTeamWeek_, the portal's own path: once staff have ticked Arrived, a week that has started), its published
+     outreach schedule, the weekly cooking and chores while they are here, and the portal's resources. Nothing of the base. */
+const TEAM_APP_FNS = { getMyBoot: 1, getDuty: 1, teamSaveWeek: 1, getVerseOfDay: 1, getBible: 1, bibleSave: 1, bibleText: 1, evMyRef: 1,
+  saveMyPersonality: 1, saveMyGStrengths: 1, saveMyApest: 1, saveMyWEnergy: 1, teamTests: 1 };
+const TEAM_FN_FEATURE = { getDuty: 'sched', teamSaveWeek: 'numbers', getVerseOfDay: 'bible', getBible: 'bible', bibleSave: 'bible', bibleText: 'bible', evMyRef: 'invite',
+  saveMyPersonality: 'tests', saveMyGStrengths: 'tests', saveMyApest: 'tests', saveMyWEnergy: 'tests', teamTests: 'tests' };
+/* ==================== What the team app and the student app show (Dec 2026, Andrew) ====================
+   "In the admin setting under view, can manually check off what they are able to view and access so that we can just do it
+   ourselves." Admin → User view → What they can see: each feature of the short-term team's app and of the student app, ticked
+   on or off, for everyone of that kind. Kept as what is OFF (blob viewAccess = {team: {off}, student: {off}}), so a feature
+   added later starts on. The pages hide what is off; the server refuses its calls (TEAM_FN_FEATURE, STU_FN_FEATURE). The
+   staff roles aren't here: what staff see follows their ministry, their role and the rules of each part. */
+const VIEW_FEATURES = {
+  team: ['outreach', 'numbers', 'sched', 'resources', 'khmer', 'socials', 'bible', 'invite', 'tests'],
+  student: ['sched', 'library', 'goals', 'habits', 'mentor', 'aboutme']
+};
+async function viewAccess_() {
+  const d = await readJSON('viewAccess', {}), out = {};
+  Object.keys(VIEW_FEATURES).forEach(function (k) {
+    const off = Array.isArray(d && d[k] && d[k].off) ? d[k].off.filter(function (f) { return VIEW_FEATURES[k].indexOf(f) > -1; }) : [];
+    out[k] = { off: off, at: (d && d[k] && d[k].at) || '', byName: (d && d[k] && d[k].byName) || '' };
+  });
+  return out;
+}
+function viewOn_(acc, kind, f) { return !f || acc[kind].off.indexOf(f) === -1; }
+async function adminViewAccess(username, pin, kind, off) {
+  const admin = await adminGate_(username, pin);
+  if (!admin) return { ok: false };
+  if (kind !== undefined && kind !== null && kind !== '') {
+    if (!Object.prototype.hasOwnProperty.call(VIEW_FEATURES, kind)) return { ok: false, err: 'bad_kind' };
+    const clean = (Array.isArray(off) ? off : []).filter(function (f, i, a) { return VIEW_FEATURES[kind].indexOf(f) > -1 && a.indexOf(f) === i; });
+    const now = new Date().toISOString();
+    await mutateKey_('viewAccess', {}, function (d) { d[kind] = { off: clean, at: now, by: admin.id, byName: admin.name || '' }; return { ok: true }; });
+  }
+  return { ok: true, access: await viewAccess_(), features: VIEW_FEATURES };
+}
+function teamName_(c) { return str_(teamAnswers_(c).teamName, 120) || str_(c.name, 120) || ''; }
+async function teamAppGate_(username, pin, candidateId) {
+  if (!candidateId) {   // the team's own leader, from the portal
+    const a = await applicantCand_(username, pin, true); if (a.out) return a;
+    if (a.cand.type !== 'team') return { out: { ok: false, err: 'not_team' } };
+    return a;
+  }
+  const s = await verifyStaff_(username, pin);
+  if (!s) return { out: { ok: false } };
+  const rows = await getCandidates_(), cand = rows.find(function (r) { return r && r.id === str_(candidateId, 60); });
+  if (!cand || cand.type !== 'team') return { out: { ok: false, err: 'not_found' } };
+  if (!(s.isAdmin || hrCandOk_(s, cand) || canLogFor_(s, cand.campus || PORTAL_DEFAULT_CAMPUS, TEAM_DEPT, TEAM_MIN))) return { out: { ok: false, err: 'not_authorized' } };
+  return { s: s, rows: rows, cand: cand };
+}
+/* Who has joined (Dec 2026, Andrew: "the leaders already made the account … but it says 0/15"): someone who tapped their name on the
+   link, and the team's own leader, whose account is the one that sent the application (c.staffId) — they open the team's app from
+   the portal and never tap their name on the link. */
+function teamAppJoined_(c) {
+  const j = (c.portal && c.portal.appJoined) || {};
+  return teamPhotoPeople_(c).map(function (p) { return { key: p.key, name: p.name, role: p.role, joined: !!j[p.key] || (p.key === 'leader' && !!c.staffId) }; });
+}
+async function teamAppLink(username, pin, candidateId, make) {
+  const a = await teamAppGate_(username, pin, candidateId); if (a.out) return a.out;
+  const c = a.cand;
+  if (!make) return { ok: true, has: !!(c.portal && c.portal.appLink), at: (c.portal && c.portal.appLink && c.portal.appLink.at) || '', people: teamAppJoined_(c) };
+  if (c.archived && !c.archived.left) return { ok: false, err: 'closed' };
+  const token = newDeviceToken_();
+  c.portal = c.portal || {};
+  c.portal.appLink = { hash: signHash_('team:' + token), at: new Date().toISOString(), by: a.s.id };
+  c.updated = c.portal.appLink.at;
+  await writeJSON('candidates', a.rows);
+  return { ok: true, token: token, has: true, at: c.portal.appLink.at, people: teamAppJoined_(c) };
+}
+async function findTeamApp_(token) {
+  token = String(token || '');
+  if (!/^[a-f0-9]{48}$/.test(token)) return null;
+  const h = signHash_('team:' + token), rows = await getCandidates_();
+  const c = rows.find(function (x) { return x && x.type === 'team' && x.portal && x.portal.appLink && x.portal.appLink.hash === h; });
+  return c ? { rows: rows, cand: c } : null;
+}
+async function teamAppInfo(token) {
+  const f = await findTeamApp_(token);
+  if (!f) return { ok: false, err: 'gone' };
+  if (f.cand.archived && !f.cand.archived.left) return { ok: false, err: 'closed' };
+  return { ok: true, team: teamName_(f.cand), campus: f.cand.campus || PORTAL_DEFAULT_CAMPUS, people: teamAppJoined_(f.cand), googleId: googleClientId_() };
+}
+async function teamAppJoin(token, key, googleToken) {
+  const f = await findTeamApp_(token);
+  if (!f) return { ok: false, err: 'gone' };
+  const c = f.cand;
+  if (c.archived && !c.archived.left) return { ok: false, err: 'closed' };
+  const person = teamPhotoPeople_(c).find(function (p) { return p.key === String(key || ''); });
+  if (!person) return { ok: false, err: 'bad_person' };
+  const gg = await verifyGoogleToken_(googleToken);
+  if (!gg) return { ok: false, err: 'google' };
+  const rows = await getStaff_();
+  if (rows.some(function (r) { return r && !isPortalApplicant_(r) && ((r.google && r.google.sub === gg.sub)); }) || staffByEmail_(rows, gg.email)) return { ok: false, err: 'staff' };
+  const mine = rows.find(function (r) { return r && isPortalApplicant_(r) && ((r.google && r.google.sub === gg.sub) || r.email === gg.email || r.username === gg.email); });
+  const joined = (c.portal && c.portal.appJoined) || {};
+  let draftOf = null;   // a portal account of their own with nothing sent in: they join the team with it (below)
+  if (mine && !mine.teamMember) {   // the team's leader (or another applicant): the leader of THIS team, or someone with no application sent
+    const lc = await candidateFor_(f.rows, mine);
+    if (lc && lc.id !== c.id) {
+      /* a co-leader or member who made a portal account of their own first (Dec 2026, the Montana team) and sent nothing: that account
+         becomes this team's member. Their unsent draft is left as it was. Someone with an application sent in stays apart. */
+      if ((lc.portal && lc.portal.submittedAt) || lc.archived) return { ok: false, err: 'other_account' };
+      draftOf = lc.id;
+    } else if (!lc) draftOf = 'none';
+    if (draftOf && person.key === 'leader') return { ok: false, err: 'other_account' };
+  }
+  if (mine && mine.teamMember && mine.teamMember.candId !== c.id) return { ok: false, err: 'other_team' };
+  if (joined[person.key] && (!mine || joined[person.key].id !== mine.id)) return { ok: false, err: 'taken' };
+  let user = '', tok = '', id = mine ? mine.id : '';
+  const now = new Date().toISOString();
+  const res = await mutateStaff_(function (all) {
+    let r = mine ? all.find(function (x) { return x.id === mine.id; }) : null;
+    if (!r) {
+      const board = [], taken = function (x) { return !!findStaff_(all, x); };
+      const salt = pinSalt_();
+      r = { id: 'tm' + Date.now().toString(36) + crypto.randomBytes(3).toString('hex'), username: usernameFromEmail_(gg.email, taken), name: person.name,
+        email: gg.email, kind: 'applicant', teamMember: { candId: c.id, key: person.key }, campus: c.campus || PORTAL_DEFAULT_CAMPUS,
+        active: true, created: now, updated: now, pinHash: hashPin_(newDeviceToken_(), salt), pinSalt: salt };
+      all.push(r);
+    } else if (r.teamMember || draftOf) r.teamMember = { candId: c.id, key: person.key };
+    if (draftOf && r.applicant) r.applicantBefore = Object.assign({}, r.applicant, { until: now });   // the draft they made first, kept on record
+    r.google = { sub: gg.sub, lastAt: now };
+    tok = addDeviceToken_(r); user = r.username; id = r.id;
+    return { ok: true };
+  });
+  if (!res || !res.ok) return res || { ok: false };
+  const cands = await getCandidates_(), cc = cands.find(function (x) { return x && x.id === c.id; });
+  if (cc) {
+    cc.portal = cc.portal || {};
+    const j = cc.portal.appJoined = cc.portal.appJoined || {};
+    Object.keys(j).forEach(function (k) { if (j[k] && j[k].id === id && k !== person.key) delete j[k]; });
+    j[person.key] = { id: id, name: person.name, at: now };
+    await writeJSON('candidates', cands);
+  }
+  return { ok: true, user: user, token: tok, name: person.name };
+}
+async function teamAuth_(username, pin) {
+  const s = await verifyStaff_(username, pin, true);
+  if (!s || !isPortalApplicant_(s)) return { out: { ok: false, err: 'auth' } };
+  const rows = await getCandidates_();
+  let cand = null, key = 'leader';
+  if (s.teamMember) { cand = rows.find(function (r) { return r && r.id === s.teamMember.candId; }) || null; key = s.teamMember.key; }
+  else { cand = await candidateFor_(rows, s); if (cand && cand.type !== 'team') cand = null; }
+  if (!cand) return { out: { ok: false, err: 'not_team' } };
+  if (cand.archived && !cand.archived.left) return { out: { ok: false, err: 'closed' } };
+  return { s: s, rows: rows, cand: cand, key: key };
+}
+/* ==================== A team's strengths tests (Dec 2026, Andrew: "for the team app view, can you add in the strengths tests") ====================
+   The staff app's own four — Personality, Strengths (GP Strengths), the fivefold gifts, Energy at work — taken by each person on
+   the team on their own phone, scored by the same code as staff (cleanPScores_, gpStrengthsScore_, apestScore_, weScore_). Kept
+   apart from staff, one blob a team: tests:<candidateId> = {people: {accountId: {name, sex, personality, gstrengths, apest,
+   wenergy}}}. teamTests gives the team what each person chose to show (the same shares as staff: the type, the Top 5, the first two
+   gifts, the two kinds of work that give energy and the two that drain) — never answers or scores, never a season. */
+const TEAM_TEST_FNS = { saveMyPersonality: 'personality', saveMyGStrengths: 'gstrengths', saveMyApest: 'apest', saveMyWEnergy: 'wenergy' };
+function teamTestsMine_(e) {
+  e = e || {};
+  return { sex: cleanSex_(e.sex), personality: ownPersonality_(e), gstrengths: ownGStrengths_(e), apest: ownApest_(e), wenergy: ownWEnergy_(e) };
+}
+async function teamTestSave_(a, fn, p) {
+  p = p && typeof p === 'object' ? p : {};
+  const field = TEAM_TEST_FNS[fn];
+  let result = null, scores = null;
+  if (fn === 'saveMyPersonality') {
+    if (p.type !== undefined && PTYPE_CODES.indexOf(p.type) === -1) return { ok: false, err: 'bad_type' };
+    if (p.season !== undefined && PSEASON_IDS.indexOf(p.season) === -1) return { ok: false, err: 'bad_season' };
+    if (p.type !== undefined && p.source !== 'self') { scores = cleanPScores_(p.scores, p.type); if (!scores) return { ok: false, err: 'bad_scores' }; }
+  } else if (p.answers !== undefined) {
+    result = fn === 'saveMyGStrengths' ? gpStrengthsScore_(p.answers) : fn === 'saveMyApest' ? apestScore_(p.answers) : weScore_(p.answers);
+    if (!result) return { ok: false, err: 'incomplete' };
+  }
+  const id = String(a.s.id), name = a.s.name || '';
+  const out = await mutateKey_('tests:' + a.cand.id, { people: {} }, function (d) {
+    d.people = d.people && typeof d.people === 'object' ? d.people : {};
+    const e = d.people[id] = Object.assign({}, d.people[id] || {}, { name: name });
+    if (fn === 'saveMyPersonality') {
+      if (p.sex !== undefined) e.sex = cleanSex_(p.sex);
+      if (p.clear) delete e.personality;
+      else {
+        const cur = Object.assign({}, e.personality || {});
+        if (p.type !== undefined) { cur.type = p.type; cur.scores = scores; cur.source = p.source === 'self' ? 'self' : 'test'; cur.takenAt = new Date().toISOString(); }
+        if (p.share !== undefined) cur.share = !!p.share;
+        if (p.season !== undefined) cur.season = p.season;
+        if (cur.type) e.personality = cur;
+      }
+    } else if (p.clear) delete e[field];
+    else {
+      if (!result && !e[field]) return { abort: true, ok: false, err: 'no_result' };
+      const cur = Object.assign({}, e[field] || {});
+      if (result) { cur.answers = result.answers; cur.scores = result.scores; cur.top = result.top; cur.takenAt = new Date().toISOString(); }
+      if (p.share !== undefined) cur.share = !!p.share;
+      e[field] = cur;
+    }
+    e.at = new Date().toISOString();
+    return { ok: true, mine: teamTestsMine_(e) };
+  });
+  if (!out || !out.ok) return out || { ok: false };
+  const m = out.mine, res = { ok: true, staff: { id: id }, sex: m.sex };
+  res[field] = m[field];
+  return res;
+}
+async function teamTestsOut_(a) {
+  const d = await readJSON('tests:' + a.cand.id, { people: {} }), ppl = d.people || {};
+  const out = Object.keys(ppl).map(function (id) {
+    const e = ppl[id] || {}, row = { name: String(e.name || ''), me: id === String(a.s.id), sex: cleanSex_(e.sex) };
+    if (e.personality && e.personality.type && e.personality.share !== false) row.type = e.personality.type;
+    const g = sharedGStrengths_(e); if (g) row.top = g;
+    const ap = sharedApest_(e); if (ap) row.gifts = ap;
+    const we = sharedWEnergy_(e); if (we) row.energy = we;
+    return row;
+  }).filter(function (r) { return r.type || r.top || r.gifts || r.energy; });
+  out.sort(function (x, y) { return (y.me ? 1 : 0) - (x.me ? 1 : 0) || x.name.localeCompare(y.name); });
+  return { ok: true, people: out, team: teamPhotoPeople_(a.cand).length };
+}
+/* Staff who work with a team see its strengths too (Dec 2026, Andrew: "only sync with the team. Also for our staff with teams to see
+   it"): the same gate as the team's app link (teamAppGate_ — Outreach Teams' people on its campus, the portal and HR staff who work the
+   team, admins), and exactly what the team itself sees: what each person chose to show, nothing more. */
+async function teamTestsFor(username, pin, candidateId) {
+  if (!candidateId) return { ok: false, err: 'not_found' };
+  const a = await teamAppGate_(username, pin, candidateId); if (a.out) return a.out;
+  return Object.assign(await teamTestsOut_({ s: { id: '' }, cand: a.cand }), { teamName: teamName_(a.cand) });
+}
+/* the team's leader and each co-leader lead it (Dec 2026, Andrew: "make Lexus Jones also the team leader" — two leaders sharing the
+   application's account, the other signing in to the team's app with her own, as a co-leader) */
+function teamLeads_(key) { return key === 'leader' || /^co\|/.test(String(key || '')); }
+async function teamBootOut_(a, view) {
+  const c = a.cand, campus = c.campus || PORTAL_DEFAULT_CAMPUS;
+  const acc = await viewAccess_(), bibleDoc = view ? { people: {} } : await readJSON('bibleRead', { people: {} });
+  const trip = (await linkedTrip_(c)) || (!c.archived && !view ? await syncTeamTrip_(c, a.s.id) : null);   // staff looking writes nothing
+  const people = teamPhotoPeople_(c), me = people.find(function (p) { return p.key === a.key; }) || {};
+  const sch = await applicantSchedules_(c, trip);
+  const today = baseToday_();
+  const ids = {};
+  Object.keys((trip && trip.weeks) || {}).forEach(function (k) { const b = trip.weeks[k] && trip.weeks[k].by; if (b) ids[b] = 1; });
+  const byName = {};
+  (await getStaff_()).forEach(function (r) { if (r && ids[r.id]) byName[r.id] = String(r.name || '').split(' ')[0]; });
+  return { ok: true, teamApp: true,
+    staff: { id: a.s.id, name: a.s.name || me.name || '', campus: campus, dept: '', ministry: '', role: teamLeads_(a.key) ? 'Team leader' : 'Team member', photo: '', team: true, isAdmin: false },
+    profile: view ? {} : Object.assign({ email: a.s.email || '' }, viewOn_(acc, 'team', 'tests') ? teamTestsMine_(((await readJSON('tests:' + c.id, { people: {} })).people || {})[String(a.s.id)]) : {}),
+    team: { id: c.id, name: teamName_(c), campus: campus, arrived: c.stage === 'arrived', from: (trip && trip.from) || '', to: (trip && trip.to) || '',
+      leader: teamLeads_(a.key), me: a.key, people: people.map(function (p) { return { key: p.key, name: p.name, role: p.role }; }) },
+    trip: teamTripOut_(trip), byName: byName,
+    weeks: trip ? tripWeeksOf_(trip.from, trip.to).map(function (w) { return Object.assign({}, w, { open: w.from <= today }); }) : [],
+    metricOverrides: (await getMetricOverrides_()).filter(function (o) { return o.dept === TEAM_DEPT && o.ministry === TEAM_MIN && o.campus === campus; }),
+    outreach: (c.portal && c.portal.outreach) || null,
+    schedules: sch.here ? await stuSchedules_(campus) : { ok: true, here: false },
+    resources: (await getResources_()).items,
+    access: { off: acc.team.off },
+    votd: viewOn_(acc, 'team', 'bible') ? await votdGlanceFor_() : null,
+    view: view ? { joined: teamAppJoined_(c) } : undefined,
+    bible: !view && viewOn_(acc, 'team', 'bible') ? (function (r) { return Object.keys(r.plans).length || Object.keys(r.own).length || Object.keys(r.log).length ? r : null; })(bibleMine_(bibleDoc, a.s)) : null };
+}
+/* A team's own GP app, as the team sees it, with its real data (Dec 2026, Andrew: "on the portal for admins … see the view of each of
+   the teams, with their real data, as well as who's on it and who's not on it yet"): for whoever may make the team's app link
+   (teamAppGate_ — the portal / HR staff who work the team, Outreach Teams' people on its campus, admins). What the team's leader
+   opens with — the team's dates, people, numbers, outreach schedule, chores and meals, resources — never anyone's own tests,
+   Bible reading or email, and nothing is written. view.joined says who has joined the app and who hasn't yet. */
+async function teamAppView(username, pin, candidateId) {
+  if (!candidateId) return { ok: false, err: 'not_found' };
+  const a = await teamAppGate_(username, pin, candidateId); if (a.out) return a.out;
+  const lead = teamPhotoPeople_(a.cand).find(function (p) { return p.key === 'leader'; }) || {};
+  return teamBootOut_({ cand: a.cand, key: 'leader', s: { id: 'view', name: lead.name || teamName_(a.cand), email: '' } }, true);
+}
+async function teamCall(username, pin, fn, args) {
+  if (!Object.prototype.hasOwnProperty.call(TEAM_APP_FNS, fn)) return { ok: false, err: 'team' };
+  const a = await teamAuth_(username, pin); if (a.out) return a.out;
+  args = Array.isArray(args) ? args : [];
+  if (!viewOn_(await viewAccess_(), 'team', TEAM_FN_FEATURE[fn])) return { ok: false, err: 'off' };
+  if (fn === 'getMyBoot') return teamBootOut_(a);
+  if (fn === 'getVerseOfDay') return votdTeamOut_();
+  if (fn === 'evMyRef') return evMyOut_(a.s, { id: a.cand.id, campus: a.cand.campus || PORTAL_DEFAULT_CAMPUS });   // their invite code, counted for the team too
+  if (TEAM_TEST_FNS[fn]) return teamTestSave_(a, fn, args[0]);   // their own tests, kept with their team's (tests:<candId>)
+  if (fn === 'teamTests') return teamTestsOut_(a);
+  if (fn === 'getBible' || fn === 'bibleSave' || fn === 'bibleText') {   // their own reading plans, kept by their own id
+    const me = { s: a.s }; BIBLE_VOUCHED.add(me);
+    return fn === 'getBible' ? getBible(me, null) : fn === 'bibleSave' ? bibleSave(me, null, args[0], args[1]) : bibleText(me, null, args[0]);
+  }
+  if (fn === 'getDuty') {   // a published week, to read, while the team is here
+    const trip = await linkedTrip_(a.cand);
+    if (!(await applicantSchedules_(a.cand, trip)).here) return { ok: true, kind: args[0], week: args[1], canEdit: false, sched: null };
+    const kind = args[0], week = args[1], campus = a.cand.campus || PORTAL_DEFAULT_CAMPUS;
+    if (!Object.prototype.hasOwnProperty.call(DUTY_KINDS, kind) || !isSunday_(week)) return { ok: false, err: 'bad_week' };
+    const rec = (await getDutyDoc_(campus))[kind].weeks[week] || null;
+    return { ok: true, kind: kind, week: week, canEdit: false, sched: rec && rec.published ? dutyOut_(rec, week, kind) : null };
+  }
+  if (fn === 'teamSaveWeek') {
+    if (a.cand.stage !== 'arrived') return { ok: false, err: 'not_arrived' };
+    const res = await saveTeamWeek_(a.cand, args[0], args[1], args[2], a.s.id, true);
+    if (res.err) return { ok: false, err: res.err };
+    return teamBootOut_(a);
+  }
+  return { ok: false, err: 'team' };
+}
+/* ==================== A school as a group, with one link into the app (Dec 2026, Andrew) ====================
+   "What we do for teams portal and the impact app, I want to do the same for the DTS and other training schools … for each
+   school like DTS 2027 … make it easy to make link for app for the individuals of students … view the current applicants for
+   the DTS Jan 2027, like put them in one 'team' so that you can make links for the school."
+   - The groups (schoolGroups(user, pin, campus)): each DTS school of the campus (the GPDTS Database's schools — a student is in
+     the one dtsSchoolOf_ says), and DBS, BCS and SMS as one group each. Its current applicants (not closed, applied or further,
+     not graduated), each with where they stand and whether they have joined the app. Only who the caller may see (hrCandOk_).
+   - The link (schoolAppLink(user, pin, campus, key, make), teams.html?school=<48 hex>): one per group, kept only as a hash
+     (blob schoolLinks = {'campus|key': {hash, at, by}}); a new one turns the old off.
+   - Joining (schoolAppInfo / schoolAppJoin): the page lists the group's ACCEPTED students only (the student app opens once a
+     student is accepted, studentAuth_), each taps their name and signs in with Google. A student with a portal account must
+     use that account's Google / email (not_you); one with none (an imported or hand-added application) gets one, linked to the
+     application as portalJoin does. Then they are in the student app, as "Go to GP app" from the portal opens it. */
+const SCHOOL_LINK_KINDS = ['dbs', 'bcs', 'sms'];
+async function appGroups_(campus, cands) {
+  cands = cands || await getCandidates_();
+  const db = dtsDbOut_(await readJSON('dtsDb:' + campus, DTS_DB_FALLBACK));
+  const schools = dtsSortSchools_(db.schools.slice());
+  const live = function (c) {   // a current applicant: applied (or further), not closed, not graduated
+    return !!(c && c.type === 'student' && (c.campus || PORTAL_DEFAULT_CAMPUS) === campus && !c.archived && !dtsMarks_(c).graduated &&
+      (CAND_STAGES.indexOf(c.stage) >= CAND_STAGES.indexOf('applied') || (c.portal && c.portal.submittedAt)));
+  };
+  const member = function (c) { return { id: c.id, name: str_(c.name, 120) || '', stage: c.stage || '', ok: CAND_STAGES.indexOf(c.stage) >= CAND_STAGES.indexOf('accepted'), joined: !!c.staffId }; };
+  const out = schools.map(function (sc) {
+    return { key: 'dts:' + sc.id, school: 'dts', label: 'DTS · ' + dtsSchoolLabel_(sc), from: sc.from || '', to: sc.to || '',
+      members: cands.filter(function (c) { return live(c) && isDtsCand_(c, campus) && dtsSchoolOf_(c, schools) === sc.id; }).map(member) };
+  });
+  SCHOOL_LINK_KINDS.forEach(function (k) {
+    const ms = cands.filter(function (c) { return live(c) && String(c.school || '').toLowerCase() === k; }).map(member);
+    if (ms.length) out.push({ key: k, school: k, label: k.toUpperCase(), from: '', to: '', members: ms });
+  });
+  out.forEach(function (g) { g.members.sort(function (a, b) { return a.name.localeCompare(b.name); }); });
+  return out;
+}
+async function schoolLinkGate_(username, pin, campus, key) {
+  const s = await verifyStaff_(username, pin);
+  if (!s) return { out: { ok: false } };
+  if (!Object.prototype.hasOwnProperty.call(PORTAL_CAMPUSES, campus)) return { out: { ok: false, err: 'campus' } };
+  const school = String(key || '').indexOf('dts:') === 0 ? 'dts' : String(key || '');
+  if (key !== undefined && school !== 'dts' && SCHOOL_LINK_KINDS.indexOf(school) === -1) return { out: { ok: false, err: 'bad_group' } };
+  return { s: s, school: school };
+}
+async function schoolGroups(username, pin, campus) {
+  const a = await schoolLinkGate_(username, pin, campus); if (a.out) return a.out;
+  const cands = await getCandidates_(), links = await readJSON('schoolLinks', {});
+  const groups = (await appGroups_(campus, cands)).map(function (g) {
+    const byId = {}; cands.forEach(function (c) { if (c) byId[c.id] = c; });
+    const ms = g.members.filter(function (m) { return a.s.isAdmin || hrCandOk_(a.s, byId[m.id]); });
+    const L = links[campus + '|' + g.key];
+    return ms.length || a.s.isAdmin || hrCandOk_(a.s, { type: 'student', school: g.school, campus: campus }) ? Object.assign({}, g, { members: ms, link: L ? { has: true, at: L.at } : { has: false } }) : null;
+  }).filter(Boolean);
+  return { ok: true, campus: campus, groups: groups };
+}
+async function schoolAppLink(username, pin, campus, key, make) {
+  const a = await schoolLinkGate_(username, pin, campus, key); if (a.out) return a.out;
+  if (!(a.s.isAdmin || hrCandOk_(a.s, { type: 'student', school: a.school, campus: campus }))) return { ok: false, err: 'not_authorized' };
+  const g = (await appGroups_(campus)).find(function (x) { return x.key === key; });
+  if (!g) return { ok: false, err: 'bad_group' };
+  if (!make) { const L = (await readJSON('schoolLinks', {}))[campus + '|' + key]; return { ok: true, has: !!L, at: (L && L.at) || '' }; }
+  const token = newDeviceToken_(), at = new Date().toISOString();
+  await mutateKey_('schoolLinks', {}, function (m) { m[campus + '|' + key] = { hash: signHash_('school:' + token), at: at, by: a.s.id }; return { ok: true }; });
+  return { ok: true, token: token, has: true, at: at };
+}
+async function findSchoolLink_(token) {
+  token = String(token || '');
+  if (!/^[a-f0-9]{48}$/.test(token)) return null;
+  const h = signHash_('school:' + token), links = await readJSON('schoolLinks', {});
+  const k = Object.keys(links).find(function (x) { return links[x] && links[x].hash === h; });
+  if (!k) return null;
+  const campus = k.split('|')[0], key = k.slice(campus.length + 1);
+  const g = (await appGroups_(campus)).find(function (x) { return x.key === key; });
+  return g ? { campus: campus, group: g } : null;
+}
+async function schoolAppInfo(token) {
+  const f = await findSchoolLink_(token);
+  if (!f) return { ok: false, err: 'gone' };
+  return { ok: true, school: f.group.label, campus: f.campus, googleId: googleClientId_(),
+    people: f.group.members.filter(function (m) { return m.ok; }).map(function (m) { return { key: m.id, name: m.name, joined: m.joined }; }) };
+}
+async function schoolAppJoin(token, candId, googleToken) {
+  const f = await findSchoolLink_(token);
+  if (!f) return { ok: false, err: 'gone' };
+  const m = f.group.members.find(function (x) { return x.id === String(candId || ''); });
+  if (!m) return { ok: false, err: 'bad_person' };
+  if (!m.ok) return { ok: false, err: 'not_yet' };
+  const g = await verifyGoogleToken_(googleToken);
+  if (!g) return { ok: false, err: 'google' };
+  const rows = await getStaff_();
+  if (rows.some(function (r) { return r && !isPortalApplicant_(r) && r.google && r.google.sub === g.sub; }) || staffByEmail_(rows, g.email)) return { ok: false, err: 'staff' };
+  const cands = await getCandidates_(), cand = cands.find(function (c) { return c && c.id === m.id; });
+  if (!cand) return { ok: false, err: 'bad_person' };
+  const now = new Date().toISOString();
+  let tok = '', user = '';
+  if (cand.staffId) {
+    const acct = rows.find(function (r) { return r && r.id === cand.staffId; });
+    if (!acct || !isPortalApplicant_(acct) || acct.teamMember) return { ok: false, err: 'not_you' };
+    const same = (acct.google && acct.google.sub === g.sub) || (acct.email && emailKey_(acct.email) === emailKey_(g.email)) || acct.username === g.email;
+    if (!same) return { ok: false, err: 'not_you' };
+    await mutateStaff_(function (all) { const r = all.find(function (x) { return x.id === acct.id; }); if (!r) return { abort: true }; tok = addDeviceToken_(r); r.google = { sub: g.sub, lastAt: now }; user = r.username; return { ok: true }; });
+    return tok ? { ok: true, user: user, token: tok, name: acct.name || cand.name } : { ok: false, err: 'google' };
+  }
+  if (rows.some(function (r) { return r && ((r.email && emailKey_(r.email) === emailKey_(g.email)) || r.username === g.email || (r.google && r.google.sub === g.sub)); })) return { ok: false, err: 'other_account' };
+  const rec = { id: newStaffId_(), username: g.email, name: cand.name || '', email: g.email, kind: 'applicant', campus: f.campus, dept: '', ministry: '', role: '', photo: '',
+    phone: '', messenger: '', country: '', applicant: { type: 'student', school: cand.school || '', candidateId: cand.id }, active: true, isAdmin: false, created: now, updated: now,
+    google: { sub: g.sub, lastAt: now } };
+  tok = addDeviceToken_(rec);
+  const made = await mutateStaff_(function (all) {
+    if (all.some(function (r) { return (r.email && r.email === g.email) || r.username === g.email; })) return { abort: true, ok: false, err: 'other_account' };
+    all.push(rec); return { ok: true };
+  });
+  if (!made || !made.ok) return made || { ok: false };
+  const fresh = await getCandidates_(), c2 = fresh.find(function (c) { return c && c.id === cand.id; });
+  if (c2 && !c2.staffId) {
+    c2.staffId = rec.id; if (!c2.email) c2.email = g.email;
+    c2.log = (c2.log || []).concat([{ at: now, by: rec.id, kind: 'note', text: 'Joined the GP app with Google from the school’s link' }]);
+    c2.updated = now; c2.updatedBy = rec.id;
+    await writeJSON('candidates', fresh);
+  }
+  return { ok: true, user: rec.username, token: tok, name: rec.name };
+}
 /* ==================== Students in the GP app (Oct 2026, Uriah) ====================
    A student signs in to the portal (their application) and has a "Go to GP app"
    button: the real GP app, in a student mode — weekly goals, habits, mentorship,
@@ -11726,6 +15449,10 @@ async function studentAuth_(username, pin) {
   if (!isApplicant_(s)) return { out: { ok: false, err: 'not_student' } };
   const cand = await candidateFor_(await getCandidates_(), s);
   if (!cand || cand.type !== 'student' || cand.archived) return { out: { ok: false, err: 'not_student' } };
+  /* the student app opens once they are accepted (access audit, Nov 2026, Andrew: "they can open it when they're
+     accepted") — before, anyone who signed up as a student had it: this week's schedules with names, Leadership
+     Development's staff. A profile made from SR Hospitality is at arrived. */
+  if (CAND_STAGES.indexOf(cand.stage) < CAND_STAGES.indexOf('accepted')) return { out: { ok: false, err: 'not_yet' } };
   return { s: s, cand: cand };
 }
 function stuKey_(id) { return 'stu:' + id; }
@@ -11751,17 +15478,21 @@ async function stuIndexSet_(studentId, entry) {
 }
 /* what a student's app opens with — also what an admin's "see their app" shows */
 function stuRec_(d) { return { habits: d.habits, bibleDay: d.bibleDay, personality: d.personality, gstrengths: d.gstrengths, sex: d.sex, libRead: d.libRead }; }
+const STU_FN_FEATURE = { saveGoals: 'goals', saveDaily: 'habits', saveMyHabits: 'habits', saveMyPersonality: 'aboutme', saveMyGStrengths: 'aboutme',
+  libSaveReads: 'library', getMySchedules: 'sched', getDuty: 'sched', studentSetMentor: 'mentor' };
 async function stuBootOut_(s, cand, d) {
   const mentors = await stuMentors_(), me = stuMe_(s, cand, d);
   return { ok: true, student: true, staff: me,
     profile: { email: s.email || '', mentorStatus: d.mentorStatus || '', sex: cleanSex_(d.sex), personality: ownPersonality_(stuRec_(d)), gstrengths: ownGStrengths_(stuRec_(d)) },
     roster: mentors, logs: logsFor_(d.logs || [], s.id), habits: habitsOf_(stuRec_(d)), bibleDay: d.bibleDay || 0,
     goals: goalsFor_(d.goals || [], s.id), checkins: [], mentees: [], mentorRequests: [], smartGoals: [], tasks: [], oneOnOnes: [], broadcasts: [],
-    libRead: cleanLibRead_(d.libRead), schedules: await stuSchedules_(cand.campus || s.campus), reqDocs: [], required: null };
+    libRead: cleanLibRead_(d.libRead), schedules: await stuSchedules_(cand.campus || s.campus), reqDocs: [], required: null,
+    access: { off: (await viewAccess_()).student.off } };
 }
 async function studentCall(username, pin, fn, args) {
   if (!Object.prototype.hasOwnProperty.call(STUDENT_FNS, fn)) return { ok: false, err: 'student' };
   const a = await studentAuth_(username, pin); if (a.out) return a.out;
+  if (!viewOn_(await viewAccess_(), 'student', STU_FN_FEATURE[fn])) return { ok: false, err: 'off' };
   const s = a.s, cand = a.cand, campus = cand.campus || s.campus;
   args = Array.isArray(args) ? args : [];
   const d = await getStu_(s.id);
@@ -11899,7 +15630,10 @@ async function studentsList(username, pin) {
   if (!s) return { ok: false };
   if (!canStudents_(s)) return { ok: false, err: 'not_authorized' };
   const campus = s.campus, today = baseToday_();
-  const cands = (await getCandidates_()).filter(function (c) { return c && c.type === 'student' && (c.campus || campus) === campus && !c.archived; });
+  /* admins, HR and Hospitality (who make the profiles) see every student; someone here only through the portal sees the
+     students of the schools they work — the invite link in each row is a key to that profile (access audit, Nov 2026) */
+  const seeAll = !!(s.isAdmin || canHR_(s) || canHosp_(s));
+  const cands = (await getCandidates_()).filter(function (c) { return c && c.type === 'student' && (c.campus || campus) === campus && !c.archived && (seeAll || portalMaySee_(s, c)); });
   const byName = {}; cands.forEach(function (c) { byName[stuNameKey_(c.name)] = c; });
   const staying = [], seen = {};
   (await getHosp_(campus)).bookings.forEach(function (k) {
@@ -11951,9 +15685,9 @@ function stuAdminRow_(c, acct, d, staffById) {
 async function studentsAdmin(username, pin) {
   const s = await verifyStaff_(username, pin);
   if (!s) return { ok: false };
-  if (!s.isAdmin) return { ok: false, err: 'not_authorized' };
+  if (!canHR_(s)) return { ok: false, err: 'not_authorized' };   // HR → Students: HR and admins (Nov 2026; was admins only)
   const staff = await getStaff_(), byId = {}; staff.forEach(function (r) { if (r && r.id) byId[r.id] = r; });
-  const cands = (await getCandidates_()).filter(function (c) { return c && c.type === 'student' && !c.archived; });
+  const cands = (await getCandidates_()).filter(function (c) { return c && c.type === 'student' && !c.archived && hrCandOk_(s, c); });
   const rows = await Promise.all(cands.map(async function (c) {
     const acct = c.staffId ? byId[c.staffId] : null;
     return stuAdminRow_(c, acct, acct ? await getStu_(acct.id) : {}, byId);
@@ -11968,12 +15702,12 @@ async function studentsAdmin(username, pin) {
 async function studentsArchive(username, pin, candIds, reason) {
   const s = await verifyStaff_(username, pin);
   if (!s) return { ok: false };
-  if (!s.isAdmin) return { ok: false, err: 'not_authorized' };
+  if (!canHR_(s)) return { ok: false, err: 'not_authorized' };
   const ids = {}; (Array.isArray(candIds) ? candIds : []).slice(0, 300).forEach(function (id) { if (typeof id === 'string') ids[id] = 1; });
   const rows = await getCandidates_(), at = baseToday_();
   let n = 0;
   rows.forEach(function (c) {
-    if (!c || !ids[c.id] || c.type !== 'student' || c.archived) return;
+    if (!c || !ids[c.id] || c.type !== 'student' || c.archived || !hrCandOk_(s, c)) return;
     c.archived = { at: at, reason: str_(reason, 300) || 'School finished', by: s.id }; c.updated = new Date().toISOString(); c.updatedBy = s.id; n++;
   });
   if (n) await writeJSON('candidates', rows);
@@ -11982,9 +15716,9 @@ async function studentsArchive(username, pin, candIds, reason) {
 async function studentAdminView(username, pin, candId) {
   const s = await verifyStaff_(username, pin);
   if (!s) return { ok: false };
-  if (!s.isAdmin) return { ok: false, err: 'not_authorized' };
+  if (!canHR_(s)) return { ok: false, err: 'not_authorized' };
   const c = (await getCandidates_()).find(function (x) { return x && x.id === candId && x.type === 'student' && !x.archived; });
-  if (!c) return { ok: false, err: 'not_found' };
+  if (!c || !hrCandOk_(s, c)) return { ok: false, err: 'not_found' };
   const staff = await getStaff_(), byId = {}; staff.forEach(function (r) { if (r && r.id) byId[r.id] = r; });
   const acct = c.staffId ? byId[c.staffId] : null, d = acct ? await getStu_(acct.id) : {};
   return { ok: true, student: stuAdminRow_(c, acct, d, byId), boot: acct ? await stuBootOut_(acct, c, d) : null };
@@ -12042,19 +15776,31 @@ async function portalRegister(payload) {
    not in Admin → Accounts (they are not staff), so this is their one place.
    Editing keeps the candidate record in step (name, contact); a new PIN is
    set here when someone is locked out; delete is portalDeleteApplicant. */
-function portalAccountOut_(s, cand) {
+/* team: a team's leader, or someone who joined from the team's app link (teamMember) — their team's name, so portal admins can
+   find and help them (Dec 2026, Andrew: "I can't access the teams in the accounts … reset password etc for them"). A member has
+   no application of their own: teamCandId opens the team's, and candidateId stays empty so Delete can never take the team's. */
+/* how an applicant signs in, as the portal's Accounts says it: someone who joined from a team's app link signs in with Google —
+   their PIN is a random one nobody knows, made only so the record has one */
+function portalAuthKind_(s) { return s.secretHash ? 'password' : (s.teamMember && s.google && s.google.sub ? 'google' : authKindOf_(s)); }
+function portalAccountOut_(s, cand, team) {
   return { id: s.id, username: s.username, name: s.name, email: s.email || '', phone: s.phone || '', messenger: s.messenger || '', country: s.country || '',
-    campus: s.campus || '', type: s.applicant ? s.applicant.type : '', school: s.applicant ? s.applicant.school : '',
-    candidateId: (s.applicant && s.applicant.candidateId) || (cand && cand.id) || '', stage: cand ? cand.stage : '', status: cand ? portalStatus_(cand) : 'none',
-    authKind: authKindOf_(s), created: s.created || '', updated: s.updated || '' };
+    campus: s.campus || (team && team.campus) || '', type: s.applicant ? s.applicant.type : (team ? 'team' : ''), school: s.applicant ? s.applicant.school : '',
+    candidateId: (s.applicant && s.applicant.candidateId) || (cand && cand.id) || '', stage: cand ? cand.stage : (team ? team.stage : ''), status: cand ? portalStatus_(cand) : 'none',
+    team: team ? { name: team.name, role: team.role, candId: team.candId } : null,
+    authKind: portalAuthKind_(s), created: s.created || '', updated: s.updated || '' };
+}
+function portalAccountTeam_(s, cand, byId) {
+  if (s.teamMember && s.teamMember.candId) { const c = byId[s.teamMember.candId]; return c ? { name: teamName_(c), role: s.teamMember.key === 'leader' ? 'leader' : 'member', candId: c.id, campus: c.campus || '', stage: c.stage || '' } : null; }
+  if (cand && cand.type === 'team') return { name: teamName_(cand), role: 'leader', candId: cand.id, campus: cand.campus || '', stage: cand.stage || '' };
+  return null;
 }
 async function portalListAccounts(username, pin) {
   const me = await verifyStaff_(username, pin);
   if (!me) return { ok: false };
   if (!isPortalAdmin_(me)) return { ok: false, err: 'not_authorized' };
   const rows = await getStaff_(), cands = await getCandidates_();
-  const byStaff = {}; cands.forEach(function (c) { if (c && c.staffId) byStaff[c.staffId] = c; });
-  return { ok: true, accounts: rows.filter(isApplicant_).map(function (s) { return portalAccountOut_(s, byStaff[s.id] || null); }) };
+  const byStaff = {}, byId = {}; cands.forEach(function (c) { if (c && c.staffId) byStaff[c.staffId] = c; if (c && c.id) byId[c.id] = c; });
+  return { ok: true, accounts: rows.filter(isApplicant_).map(function (s) { const c = byStaff[s.id] || null; return portalAccountOut_(s, c, portalAccountTeam_(s, c, byId)); }) };
 }
 async function portalCreateApplicant(username, pin, payload) {
   const me = await verifyStaff_(username, pin);
@@ -12076,7 +15822,7 @@ async function portalUpdateAccount(username, pin, staffId, payload) {
     const rec = rows[idx];
     if (!isApplicant_(rec)) return { abort: true, ok: false, err: 'not_applicant' };
     if (payload.name !== undefined) { const nm = str_(payload.name, 120); if (!nm) return { abort: true, ok: false, err: 'name_required' }; rec.name = nm; }
-    if (payload.username !== undefined && authKindOf_(rec) !== 'pin') return { abort: true, ok: false, err: 'username_is_email' };
+    if (payload.username !== undefined && portalAuthKind_(rec) !== 'pin') return { abort: true, ok: false, err: 'username_is_email' };
     if (payload.username !== undefined) {
       const u = normUser_(payload.username);
       if (!/^[a-z0-9._-]{2,20}$/.test(u)) return { abort: true, ok: false, err: 'bad_username' };
@@ -12089,21 +15835,28 @@ async function portalUpdateAccount(username, pin, staffId, payload) {
       if (rows.some(function (r) { return r.id !== rec.id && r.email && r.email === email; })) return { abort: true, ok: false, err: 'email_taken' };
       if (rows.some(function (r) { return r.id !== rec.id && r.username === email; })) return { abort: true, ok: false, err: 'email_taken' };
       rec.email = email;
-      if (authKindOf_(rec) !== 'pin') rec.username = email;   // their username IS their email
+      if (portalAuthKind_(rec) !== 'pin') rec.username = email;   // their username IS their email
     }
     if (payload.newPassword !== undefined && payload.newPassword !== '') {
       const pw = String(payload.newPassword);
       if (pw.length < 8 || pw.length > 200) return { abort: true, ok: false, err: 'bad_password' };
       rec.secretSalt = pinSalt_() + pinSalt_(); rec.secretHash = hashSecret_(pw, rec.secretSalt);
       delete rec.pinHash; delete rec.pinSalt;
+      rec.tokens = [];   // a new password signs every phone out (access audit, Nov 2026)
+      /* they sign in with their email and the password, so the email is the username (an account made from a team's link
+         had one of its own, like "mia") — unless another account already has it */
+      if (rec.email && rec.username !== rec.email && !rows.some(function (r) { return r.id !== rec.id && r.username === rec.email; })) rec.username = rec.email;
     }
-    if (payload.phone !== undefined) { const ph = cleanPhone_(payload.phone); if (!ph) return { abort: true, ok: false, err: 'phone_required' }; rec.phone = ph; }
-    if (payload.messenger !== undefined) { if (PORTAL_MESSENGERS.indexOf(payload.messenger) === -1) return { abort: true, ok: false, err: 'messenger_required' }; rec.messenger = payload.messenger; }
-    if (payload.country !== undefined) { const co = cleanCountry_(payload.country); if (!co) return { abort: true, ok: false, err: 'country_required' }; rec.country = co; }
+    /* an empty box keeps what is there — a team member who joined with Google never gave a phone, a messenger or a country,
+       and every save, a new password included, used to be refused for it (Dec 2026) */
+    if (payload.phone !== undefined && String(payload.phone).trim() !== '') { const ph = cleanPhone_(payload.phone); if (!ph) return { abort: true, ok: false, err: 'phone_required' }; rec.phone = ph; }
+    if (payload.messenger !== undefined && payload.messenger) { if (PORTAL_MESSENGERS.indexOf(payload.messenger) === -1) return { abort: true, ok: false, err: 'messenger_required' }; rec.messenger = payload.messenger; }
+    if (payload.country !== undefined && String(payload.country).trim() !== '') { const co = cleanCountry_(payload.country); if (!co) return { abort: true, ok: false, err: 'country_required' }; rec.country = co; }
     if (payload.newPin !== undefined && payload.newPin !== '') {
-      if (authKindOf_(rec) !== 'pin') return { abort: true, ok: false, err: 'no_pin_account' };
+      if (portalAuthKind_(rec) !== 'pin') return { abort: true, ok: false, err: 'no_pin_account' };
       if (!/^\d{4}$/.test(String(payload.newPin))) return { abort: true, ok: false, err: 'bad_pin' };
       rec.pinSalt = pinSalt_(); rec.pinHash = hashPin_(payload.newPin, rec.pinSalt);
+      rec.tokens = [];   // a new PIN signs every phone out (access audit, Nov 2026)
     }
     rec.updated = new Date().toISOString();
     rows[idx] = rec; changed = rec;
@@ -12119,11 +15872,37 @@ async function portalUpdateAccount(username, pin, staffId, payload) {
     await writeJSON('candidates', cands);
   }
   await clearLoginThrottle_(changed.username);
-  return { ok: true, account: portalAccountOut_(changed, cand) };
+  const byId = {}; cands.forEach(function (c) { if (c && c.id) byId[c.id] = c; });
+  return { ok: true, account: portalAccountOut_(changed, cand && !changed.teamMember ? cand : null, portalAccountTeam_(changed, cand && !changed.teamMember ? cand : null, byId)) };
 }
 function portalMeOut_(s) {
   return { id: s.id, name: s.name, username: s.username, email: s.email || '', phone: s.phone || '', messenger: s.messenger || '', country: s.country || '',
-    campus: s.campus || '', type: s.applicant ? s.applicant.type : '', school: s.applicant ? s.applicant.school : '', authKind: authKindOf_(s) };
+    campus: s.campus || '', type: s.applicant ? s.applicant.type : '', school: s.applicant ? s.applicant.school : '', authKind: authKindOf_(s),
+    google: !!(s.google && s.google.sub) };
+}
+/* Everyone onto Google (Dec 2026, Andrew: "for all of the people that made accounts, can we push them to sign in using Google?").
+   Signed in with their password or PIN, an applicant connects a Google account to THIS account: from then on Continue with Google
+   finds it by that Google account (portalLoginGoogle looks the Google id up first), whatever its Gmail. One Google account, one
+   account: refused when it is another account's, or a staff member's, or another account's email. The password stays — proved
+   by signing in with it, and an admin may have set it for someone who can't get into Google. */
+async function portalLinkGoogle(username, pin, token) {
+  const s = await verifyStaff_(username, pin, true);
+  if (!s) return { ok: false, err: 'auth' };
+  if (!isApplicant_(s)) return { ok: false, err: 'not_applicant' };
+  const gg = await verifyGoogleToken_(token);
+  if (!gg) return { ok: false, err: 'google' };
+  const out = await mutateStaff_(function (all) {
+    if (all.some(function (r) { return r.id !== s.id && r.google && r.google.sub === gg.sub; })) return { abort: true, ok: false, err: 'google_taken' };
+    if (all.some(function (r) { return r.id !== s.id && (r.email === gg.email || r.username === gg.email); })) return { abort: true, ok: false, err: 'google_taken' };
+    const r = all.find(function (x) { return x.id === s.id; });
+    if (!r) return { abort: true, ok: false };
+    if (!r.email) r.email = gg.email;
+    r.google = { sub: gg.sub, lastAt: new Date().toISOString() };
+    r.updated = new Date().toISOString();
+    return { ok: true };
+  });
+  if (!out || !out.ok) return out || { ok: false };
+  return { ok: true, email: gg.email };
 }
 /* One call per page open, same as getMyBoot: who you are, and either your own
    application or — for portal staff — everyone's. A bad PIN is 'auth' so the
@@ -12162,10 +15941,11 @@ function sweepLeftTeams_(rows, today) {
 }
 async function portalBoot(username, pin) {
   const s = await verifyStaff_(username, pin, true);
-  if (!s) return { ok: false, err: 'auth' };
+  if (!s) return { ok: false, err: loginLockedNow_() ? 'locked' : 'auth' };
   const cands = await getCandidates_();
   if (sweepLeftTeams_(cands)) await writeJSON('candidates', cands);
   if (isApplicant_(s)) {
+    if (s.teamMember) return { ok: false, err: 'team_app', name: s.name || '' };   // a team member: the GP app's team view, not the portal
     const cand = await candidateFor_(cands, s);
     if (!cand) return { ok: false, err: 'no_application' };
     const out = { ok: true, role: 'applicant', me: portalMeOut_(s), application: portalAppOut_(cand), form: (await getForms_())[formKeyOf_(cand)] };
@@ -12175,6 +15955,7 @@ async function portalBoot(username, pin) {
       out.metricOverrides = (await getMetricOverrides_()).filter(function (o) { return o.dept === TEAM_DEPT && o.ministry === TEAM_MIN; });
       out.schedules = await applicantSchedules_(cand, trip);
     } else out.schedules = await applicantSchedules_(cand, null);
+    if (isDtsCand_(cand)) out.dtsSchools = dtsOpenSchools_(await dtsSchoolsAt_(cand.campus), dtsPicked_(cand));
     return out;
   }
   // added to the GP app from their application: the same sign-in opens the GP app now
@@ -12183,13 +15964,22 @@ async function portalBoot(username, pin) {
   const byId = {}; rows.forEach(function (r) { byId[r.id] = r; });
   const tripOf = {};
   (await getTeamTripsRaw_()).forEach(function (t) { if (t && t.candidateId && !t.deleted) tripOf[t.candidateId] = t; });
+  const seen = cands.filter(function (c) { return portalMaySee_(s, c); });
+  /* each DTS application's school, and every campus's DTS schools, for the DTS tab's year and school tabs (Dec 2026) */
+  const dtsSchools = {};
+  for (const cp of Object.keys(PORTAL_CAMPUSES)) {
+    if (!seen.some(function (c) { return isDtsCand_(c, cp); })) continue;
+    dtsSchools[cp] = await dtsSchoolsAt_(cp);
+  }
   return {
     ok: true, role: portalRole_(s), me: portalStaffOut_(s),
-    applicants: cands.filter(function (c) { return portalMaySee_(s, c); }).map(function (c) {
+    applicants: seen.map(function (c) {
       const o = portalCandOut_(c, byId);
       if (c.type === 'team') o.teamTrip = teamTripOut_(tripOf[c.id]);
+      if (isDtsCand_(c) && dtsSchools[c.campus]) o.dtsSchool = dtsSchoolOf_(c, dtsSchools[c.campus]) || '';
       return o;
     }),
+    dtsSchools: Object.keys(dtsSchools).reduce(function (o, cp) { o[cp] = dtsSchools[cp].map(dtsSchoolOut_); return o; }, {}),
     metricOverrides: (await getMetricOverrides_()).filter(function (o) { return o.dept === TEAM_DEPT && o.ministry === TEAM_MIN; }),
     scope: portalTypes_(s),
     gpdts: !!dtsMin_(s.campus) && (dtsTeam_(s) || canLogFor_(s, s.campus, DTS_DEPT, dtsMin_(s.campus))),   // "GPDTS on My Ministry" button
@@ -12387,6 +16177,7 @@ async function portalSaveDraft(username, pin, answers) {
   if (cand.portal.submittedAt) return { ok: false, err: 'submitted' };
   const form = (await getForms_())[formKeyOf_(cand)];
   cand.portal.draft = cleanAnswers_(answers, form, audienceOf_(cand));
+  await dtsKeepPick_(cand, answers, cand.portal.draft, false);
   cand.portal.draftAt = new Date().toISOString();
   await writeJSON('candidates', a.rows);
   if (cand.type === 'team') await syncTeamTrip_(cand, a.s.id);
@@ -12398,8 +16189,9 @@ async function portalSubmit(username, pin, answers) {
   cand.portal = cand.portal || {};
   if (cand.portal.submittedAt) return { ok: false, err: 'submitted' };
   const form = (await getForms_())[formKeyOf_(cand)], audience = audienceOf_(cand);
-  const merged = cleanAnswers_(answers !== undefined && answers !== null ? answers : (cand.portal.draft || {}), form, audience);
-  const missing = missingRequired_(merged, form, audience);
+  const raw = answers !== undefined && answers !== null ? answers : (cand.portal.draft || {});
+  const merged = cleanAnswers_(raw, form, audience);
+  const missing = (await dtsKeepPick_(cand, raw, merged, true)).concat(missingRequired_(merged, form, audience));
   if (missing.length) return { ok: false, err: 'missing', missing: missing };
   const now = new Date().toISOString();
   cand.portal.form = { answers: merged, submittedAt: now, audience: audience, formKey: formKeyOf_(cand) };
@@ -12426,10 +16218,12 @@ async function portalUpdateAnswers(username, pin, answers) {
   if (cand.archived) return { ok: false, err: 'closed' };
   const form = (await getForms_())[formKeyOf_(cand)], audience = audienceOf_(cand);
   const merged = cleanAnswers_(answers && typeof answers === 'object' ? answers : {}, form, audience);
-  const missing = missingRequired_(merged, form, audience);
+  const missing = (await dtsKeepPick_(cand, answers, merged, true)).concat(missingRequired_(merged, form, audience));
   if (missing.length) return { ok: false, err: 'missing', missing: missing };
   const now = new Date().toISOString();
+  const was = dtsPicked_(cand);
   cand.portal.form.answers = merged; cand.portal.form.updatedAt = now;
+  if (merged.dtsSchool && merged.dtsSchool !== was) cand.log = (Array.isArray(cand.log) ? cand.log : []).concat([{ at: now, by: a.s.id, kind: 'note', text: 'Chose another DTS school' }]).slice(-CAND_LOG_MAX);
   cand.log = (Array.isArray(cand.log) ? cand.log : []).concat([{ at: now, by: a.s.id, kind: 'note', text: 'Updated their application answers' }]).slice(-CAND_LOG_MAX);
   cand.updated = now; cand.updatedBy = a.s.id;
   await writeJSON('candidates', a.rows);
@@ -12508,6 +16302,7 @@ async function portalUploadDoc(username, pin, kind, name, mime, base64, candidat
   cand.updated = meta.added; cand.updatedBy = a.s.id;
   teamAutoStage_(cand, a.s.id);   // the last document in moves a team on to its 2nd call
   await writeJSON('candidates', a.rows);
+  if (kind === 'passports' && cand.type === 'team') { try { await bdayQueue_(cand.id, false); } catch (e) { console.error('bday queue', e && e.message); } }   // birthdays from the passports
   return { ok: true, doc: docMeta_(meta), docs: cand.portal.docs.map(docMeta_), application: portalAppOut_(cand) };
 }
 async function findDoc_(username, pin, docId) {
@@ -12520,7 +16315,7 @@ async function findDoc_(username, pin, docId) {
   if (isApplicant_(s)) {
     const mine = await candidateFor_(rows, s);
     if (!mine || mine.id !== cand.id) return { out: { ok: false, err: 'not_found' } };
-  } else if (!(canPortal_(s) || canHR_(s)) || (!canHR_(s) && !portalMaySee_(s, cand))) return { out: { ok: false, err: 'not_authorized' } };
+  } else if (!(canPortal_(s) || canHR_(s)) || !hrCandOk_(s, cand)) return { out: { ok: false, err: 'not_authorized' } };
   return { s: s, rows: rows, cand: cand, docId: docId };
 }
 async function portalGetDoc(username, pin, docId) {
@@ -12542,6 +16337,210 @@ async function portalDeleteDoc(username, pin, docId) {
   try { await store().delete('pdoc:' + f.docId); } catch (e) { /* the record is already clean */ }
   return { ok: true, docs: f.cand.portal.docs.map(docMeta_), application: portalAppOut_(f.cand) };
 }
+
+/* ==================== Birthdays from the passports (Dec 2026, Andrew: "look at everybody's passports with their names …
+   find the birthdays … if they have their birthdays during the time that they're serving with us, so that we can honor them
+   … a little birthday cake … for the hospitality team") ====================
+   When a team's passport copy comes in (portalUploadDoc, kind passports), the server queues a reading in the background
+   (voice-background.js, kind 'bday', a one-use job id — no sign-in travels): each passport goes to Claude on the base's own
+   key (ANTHROPIC_API_KEY), which reads the holder's name and date of birth; the name is matched to the team's people
+   (teamPhotoPeople_: the leader, the co-leaders, the members listed). ONLY THE DAY AND MONTH ARE KEPT — never the year
+   or anything else from the passport: `portal.bdays` = {personKey: {md:'MM-DD', src:'passport'|'typed', at, by}} and
+   `portal.bdayRead` = {at, docs:[ids read], found, unmatched:[{name, md}], err}. A date someone typed is never
+   overwritten by a reading; a name the reading couldn't match waits for staff or the leader to say who it is.
+   Hospitality (canHosp_) sees each team's birthdays that fall during its stay in Siem Reap (getHospitality `bdays`);
+   Outreach Teams too, on its calendar (orTripOut_ `bdays`). Without the key nothing is read; birthdays can still be
+   typed. What leaves the site: the passport image or PDF and the team's names, to Anthropic's API. */
+const BDAY_MD_RE = /^(0[1-9]|1[0-2])-(0[1-9]|[12]\d|3[01])$/;
+const BDAY_READ_MAX = 40;   // passports read in one job
+const BDAY_DAYS_AHEAD = 150; // hospitality sees teams arriving within this
+function bdayMd_(v) {
+  const s = String(v || '').trim();
+  let m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(s);
+  const md = m ? m[2] + '-' + m[3] : s;
+  if (!BDAY_MD_RE.test(md)) return '';
+  const d = new Date('2024-' + md + 'T00:00:00Z');   // a leap year, so 29 Feb is a real day
+  return d.toISOString().slice(5, 10) === md ? md : '';
+}
+function bdayNameKey_(s) {
+  return String(s || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().replace(/[^a-z\s'-]/g, ' ')
+    .split(/[\s'-]+/).filter(function (w) { return w.length > 1; });
+}
+/* which of the team's people a passport's name is: every word of their listed name in the passport's name (a passport
+   carries middle names), else their first and last word; one person only, or none */
+function bdayMatch_(people, name) {
+  const pw = bdayNameKey_(name); if (!pw.length) return null;
+  const score = function (p) {
+    const w = bdayNameKey_(p.name); if (!w.length) return 0;
+    if (w.every(function (x) { return pw.indexOf(x) > -1; })) return 2;
+    if (w.length > 1 && pw.indexOf(w[0]) > -1 && pw.indexOf(w[w.length - 1]) > -1) return 1;
+    return 0;
+  };
+  const best = people.map(function (p) { return { p: p, s: score(p) }; }).filter(function (x) { return x.s > 0; }).sort(function (a, b) { return b.s - a.s; });
+  if (!best.length || (best[1] && best[1].s === best[0].s)) return null;
+  return best[0].p;
+}
+function bdayOut_(c) {
+  const b = (c && c.portal && c.portal.bdays) || {}, r = (c && c.portal && c.portal.bdayRead) || null, out = {};
+  teamPhotoPeople_(c).forEach(function (p) { const x = b[p.key]; if (x && x.md) out[p.key] = { md: x.md, src: x.src || 'typed' }; });
+  const read = {}; docsOf_(c).forEach(function (d) { if (d && d.kind === 'passports') read[d.id] = 1; });
+  const unread = docsOf_(c).filter(function (d) { return d && d.kind === 'passports' && !(r && (r.docs || []).indexOf(d.id) > -1); }).length;
+  return { bdays: out, bdayRead: r ? { at: r.at, found: r.found || 0, unmatched: r.unmatched || [], err: r.err || '' } : null, bdayUnread: unread, bdayOn: voiceOn_() };
+}
+/* the birthdays of a team that fall during its stay (from … to, inclusive), each with its date */
+function bdaysInStay_(c, from, to) {
+  if (!c || !from || !to) return [];
+  const b = (c.portal && c.portal.bdays) || {}, out = [];
+  teamPhotoPeople_(c).forEach(function (p) {
+    const x = b[p.key]; if (!x || !x.md) return;
+    for (let y = Number(from.slice(0, 4)); y <= Number(to.slice(0, 4)); y++) {
+      const d = y + '-' + x.md;
+      if (d >= from && d <= to && new Date(d + 'T00:00:00Z').toISOString().slice(0, 10) === d) out.push({ date: d, name: p.name, role: p.role, key: p.key });
+    }
+  });
+  return out.sort(function (a, b2) { return a.date < b2.date ? -1 : a.date > b2.date ? 1 : 0; });
+}
+/* the leader, or staff on the record: say someone's birthday, or say who a name the reading couldn't match is */
+async function teamBdaySet(username, pin, candidateId, key, md) {
+  const a = await docCand_(username, pin, candidateId); if (a.out) return a.out;
+  const c = a.cand; if (c.type !== 'team') return { ok: false, err: 'not_team' };
+  const person = teamPhotoPeople_(c).filter(function (p) { return p.key === String(key || ''); })[0];
+  if (!person) return { ok: false, err: 'no_person' };
+  const v = String(md || '') === '' ? '' : bdayMd_(md);
+  if (md && !v) return { ok: false, err: 'bad_date' };
+  c.portal = c.portal || {}; c.portal.bdays = Object.assign({}, c.portal.bdays || {});
+  c.portal.bdays[person.key] = { md: v, src: 'typed', at: new Date().toISOString(), by: a.s.id };   // '' = cleared, so a reading won't fill it again
+  if (v && c.portal.bdayRead && Array.isArray(c.portal.bdayRead.unmatched)) {
+    c.portal.bdayRead = Object.assign({}, c.portal.bdayRead, { unmatched: c.portal.bdayRead.unmatched.filter(function (u) { return u.md !== v; }) });
+  }
+  c.updated = new Date().toISOString(); c.updatedBy = a.s.id;
+  await writeJSON('candidates', a.rows);
+  return Object.assign({ ok: true, application: portalAppOut_(c) }, bdayOut_(c));
+}
+/* ---- reading the passports ---- */
+const BDAY_SCHEMA = { type: 'object', additionalProperties: false, required: ['people'], properties: { people: { type: 'array', items: {
+  type: 'object', additionalProperties: false, required: ['name', 'dob'], properties: { name: { type: 'string' }, dob: { type: 'string' } } } } } };
+async function bdayAsk_(doc, names) {
+  const { default: Anthropic } = await import('@anthropic-ai/sdk');
+  const client = new Anthropic({ timeout: 90000, maxRetries: 1 });   // reads ANTHROPIC_API_KEY
+  const media = doc.mime === 'application/pdf'
+    ? { type: 'document', source: { type: 'base64', media_type: 'application/pdf', data: doc.data } }
+    : { type: 'image', source: { type: 'base64', media_type: doc.mime, data: doc.data } };
+  try {
+    const res = await client.beta.messages.create({
+      model: COACH_MODEL, max_tokens: 1500,
+      betas: ['server-side-fallback-2026-07-01'], fallbacks: 'default',
+      output_config: { effort: 'low', format: { type: 'json_schema', schema: BDAY_SCHEMA } },
+      system: 'You read passport copies for a mission base that wants to celebrate team members\' birthdays. For each passport data page in the file, give the holder\'s full name (given names then surname, as printed) and date of birth as YYYY-MM-DD. Read the date from the printed field or the machine-readable lines. Leave out a page that is not a passport data page, and give an empty dob when you cannot read it with confidence. Nothing else.',
+      messages: [{ role: 'user', content: [media, { type: 'text', text: 'The team members are: ' + names.join('; ') + '. Read the passport(s) in this file.' }] }]
+    });
+    if (res.stop_reason === 'refusal') return { err: 'refused' };
+    const text = (res.content || []).filter(function (b) { return b.type === 'text'; }).map(function (b) { return b.text; }).join('');
+    try { const o = JSON.parse(text); return { people: Array.isArray(o.people) ? o.people : [] }; } catch (e) { return { err: 'ai_error' }; }
+  } catch (e) {
+    if (e instanceof Anthropic.AuthenticationError || e instanceof Anthropic.PermissionDeniedError) return { err: 'bad_key' };
+    if (e instanceof Anthropic.RateLimitError) return { err: 'busy' };
+    return { err: 'ai_error' };
+  }
+}
+/* read a team's passports not read yet (all of them with `again`), and keep what was found */
+async function bdayReadTeam_(candId, again) {
+  if (!voiceOn_()) return { ok: false, err: 'not_set_up' };
+  const c0 = (await getCandidates_()).find(function (c) { return c && c.id === candId; });
+  if (!c0 || c0.type !== 'team') return { ok: false, err: 'not_found' };
+  const done = again ? [] : (((c0.portal || {}).bdayRead || {}).docs || []);
+  const docs = docsOf_(c0).filter(function (d) { return d && d.kind === 'passports' && done.indexOf(d.id) < 0; }).slice(0, BDAY_READ_MAX);
+  if (!docs.length) return { ok: true, read: 0 };
+  const people = teamPhotoPeople_(c0), names = people.map(function (p) { return p.name; });
+  const found = [], readIds = []; let err = '';
+  let i = 0;
+  const worker = async function () {
+    while (i < docs.length) {
+      const d = docs[i++];
+      const blob = await readJSON('pdoc:' + d.id, null);
+      if (!blob || !blob.data || HR_FILE_MIME.indexOf(blob.mime) < 0) { readIds.push(d.id); continue; }
+      const r = await bdayAsk_(blob, names);
+      if (r.err) { err = r.err; continue; }   // not marked read: the next run tries it again
+      readIds.push(d.id);
+      r.people.forEach(function (p) { const md = bdayMd_(p && p.dob), nm = String((p && p.name) || '').trim().slice(0, 120); if (md && nm) found.push({ name: nm, md: md }); });
+    }
+  };
+  await Promise.all([worker(), worker(), worker()]);
+  let matched = 0;
+  const res = await mutateKey_('candidates', [], function (rows) {
+    const c = rows.find(function (x) { return x && x.id === candId; }); if (!c) return { abort: true, ok: false };
+    c.portal = c.portal || {};
+    const b = Object.assign({}, c.portal.bdays || {}), ppl = teamPhotoPeople_(c), now = new Date().toISOString();
+    const was = c.portal.bdayRead || {}, unmatched = (again ? [] : (was.unmatched || [])).slice();
+    matched = 0;
+    found.forEach(function (f) {
+      const p = bdayMatch_(ppl, f.name);
+      if (!p) { if (!unmatched.some(function (u) { return u.name === f.name && u.md === f.md; })) unmatched.push(f); return; }
+      if (b[p.key] && b[p.key].src === 'typed') return;   // what someone said stands
+      b[p.key] = { md: f.md, src: 'passport', at: now }; matched++;
+    });
+    c.portal.bdays = b;
+    c.portal.bdayRead = { at: now, docs: (again ? [] : (was.docs || [])).concat(readIds).filter(function (x, k, a) { return a.indexOf(x) === k; }),
+      found: (again ? 0 : (was.found || 0)) + matched, unmatched: unmatched.slice(-40), err: err };
+    return { ok: true };
+  });
+  return Object.assign({ read: readIds.length, matched: matched, err: err }, res || { ok: true });
+}
+/* queue a reading: a one-use job id, then the background function is called with it (Netlify's own URL) */
+async function bdayQueue_(candId, again) {
+  if (!voiceOn_() || !candId) return false;
+  const base = String(process.env.URL || process.env.DEPLOY_URL || '').replace(/\/$/, '');
+  if (!/^https?:\/\//.test(base)) return false;
+  const id = 'bd' + crypto.randomBytes(12).toString('hex');
+  await writeJSON('bdayJob:' + id, { candId: candId, again: !!again, at: new Date().toISOString() });
+  try {
+    const ctl = new AbortController(), tm = setTimeout(function () { ctl.abort(); }, 2500);
+    await globalThis.fetch(base + '/.netlify/functions/voice-background', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ kind: 'bday', id: id }), signal: ctl.signal });
+    clearTimeout(tm);
+  } catch (e) { /* the background function took it, or will be asked again from the button */ }
+  return true;
+}
+async function runBdayJob(id) {
+  if (!/^bd[0-9a-f]{24}$/.test(String(id || ''))) return { ok: false };
+  const job = await readJSON('bdayJob:' + id, null); if (!job || !job.candId) return { ok: false };
+  try { await store().delete('bdayJob:' + id); } catch (e) { /* used once either way */ }
+  try { const r = await bdayReadTeam_(job.candId, job.again); if (r.err) console.error('bday read', r.err); return r; }
+  catch (e) { console.error('bday read failed', e && e.message); return { ok: false }; }
+}
+/* staff on a team's record, or the leader: read the passports (again) */
+async function teamBdayRead(username, pin, candidateId, again) {
+  const a = await docCand_(username, pin, candidateId); if (a.out) return a.out;
+  if (a.cand.type !== 'team') return { ok: false, err: 'not_team' };
+  if (!voiceOn_()) return { ok: false, err: 'not_set_up' };
+  if (!docsOf_(a.cand).some(function (d) { return d && d.kind === 'passports'; })) return { ok: false, err: 'no_passports' };
+  return { ok: true, queued: await bdayQueue_(a.cand.id, !!again) };
+}
+/* hospitality (or Outreach Teams): read the passports of every team coming that has some not read yet */
+async function hospBdayReadAll(username, pin) {
+  const s = await verifyStaff_(username, pin); if (!s) return { ok: false };
+  if (!(canHosp_(s) || canLogFor_(s, s.campus, TEAM_DEPT, TEAM_MIN) || s.isAdmin)) return { ok: false, err: 'not_authorized' };
+  if (!voiceOn_()) return { ok: false, err: 'not_set_up' };
+  const today = baseToday_(), byCand = {};
+  (await getCandidates_()).forEach(function (c) { if (c && c.id) byCand[c.id] = c; });
+  const teams = (await getTeamTrips_()).filter(function (t) { return t.campus === s.campus && t.status !== 'cancelled' && t.candidateId && byCand[t.candidateId] && (!t.to || t.to >= today); });
+  let n = 0;
+  for (const t of teams) { if (bdayOut_(byCand[t.candidateId]).bdayUnread > 0 && n < 30) { if (await bdayQueue_(t.candidateId, false)) n++; } }
+  return { ok: true, queued: n };
+}
+/* what hospitality sees: each team coming's birthdays during its stay, and how many teams still have passports to read */
+async function hospBdays_(campus) {
+  const today = baseToday_(), until = addDays_(today, BDAY_DAYS_AHEAD), byCand = {};
+  (await getCandidates_()).forEach(function (c) { if (c && c.id) byCand[c.id] = c; });
+  const out = [], unread = [];
+  (await getTeamTrips_()).forEach(function (t) {
+    if (t.campus !== campus || t.status === 'cancelled' || !t.candidateId || !byCand[t.candidateId] || !t.from || !t.to || t.to < today || t.from > until) return;
+    const c = byCand[t.candidateId];
+    bdaysInStay_(c, t.from, t.to).forEach(function (b) { if (b.date >= today) out.push({ date: b.date, name: b.name, role: b.role, team: t.name || '', tripId: t.id }); });
+    if (bdayOut_(c).bdayUnread > 0) unread.push(t.name || '');
+  });
+  return { list: out.sort(function (a, b) { return a.date < b.date ? -1 : a.date > b.date ? 1 : 0; }), unread: unread, on: voiceOn_() };
+}
+
 /* ==================== view as applicant (staff side) ====================
    What a given applicant sees — their dashboard and form, built by the very
    same functions their own portalBoot uses — so staff can check what an edit
@@ -12558,7 +16557,17 @@ async function portalViewAs(username, pin, opts) {
     const rows = await getStaff_();
     const acct = cand.staffId ? rows.find(function (r) { return r.id === cand.staffId && isApplicant_(r); }) : null;
     const me = acct ? portalMeOut_(acct) : { id: '', name: cand.name, username: '', email: cand.email || '', phone: cand.phone || '', messenger: cand.messenger || '', country: cand.country || '', campus: cand.campus || '', type: cand.type, school: cand.school || '' };
-    return { ok: true, preview: 'record', role: 'applicant', me: me, application: portalAppOut_(cand), form: forms[formKeyOf_(cand)], strengths: strengthsOut_(cand, await getStrengths_(cand)) };
+    /* exactly what the team's own portalBoot sends (Dec 2026: "looking at the YWAM Worcester team applicant view and I don't see"
+       the weekly schedules — the record's preview sent no schedules, trip or metric list, so it never showed them) */
+    const out = { ok: true, preview: 'record', role: 'applicant', me: me, application: portalAppOut_(cand), form: forms[formKeyOf_(cand)], strengths: strengthsOut_(cand, await getStrengths_(cand)) };
+    if (isDtsCand_(cand)) out.dtsSchools = dtsOpenSchools_(await dtsSchoolsAt_(cand.campus), dtsPicked_(cand));
+    if (cand.type === 'team') {
+      const trip = await linkedTrip_(cand);
+      out.application.trip = teamTripOut_(trip);
+      out.metricOverrides = (await getMetricOverrides_()).filter(function (o) { return o.dept === TEAM_DEPT && o.ministry === TEAM_MIN; });
+      out.schedules = await applicantSchedules_(cand, trip);
+    } else out.schedules = await applicantSchedules_(cand, null);
+    return out;
   }
   const g = await hrGate_(username, pin); if (g.out) return g.out;
   const type = PORTAL_TYPES.indexOf(opts.type) > -1 ? opts.type : 'student';
@@ -12581,7 +16590,8 @@ async function portalViewAs(username, pin, opts) {
   const me = { id: 'preview', name: cand.name, username: 'sample', email: cand.email, phone: cand.phone, messenger: 'whatsapp', country: cand.country, campus: campus, type: type, school: school };
   /* View as applicant shows this week's real schedules, as someone here would see them */
   const schedules = await applicantSchedules_(Object.assign({}, cand, { stage: 'arrived' }), null);
-  return { ok: true, preview: 'sample', role: 'applicant', me: me, application: portalAppOut_(cand), form: forms[formKeyOf_(cand)], strengths: strengthsOut_(cand, { people: {} }), schedules: schedules };
+  return { ok: true, preview: 'sample', role: 'applicant', me: me, application: portalAppOut_(cand), form: forms[formKeyOf_(cand)], strengths: strengthsOut_(cand, { people: {} }), schedules: schedules,
+    dtsSchools: isDtsCand_(cand) ? dtsOpenSchools_(await dtsSchoolsAt_(cand.campus), '') : undefined };
 }
 /* ==================== the leader reference ====================
    International applicants (and every staff / volunteer applicant) send one
@@ -12741,6 +16751,16 @@ async function makeSignLink_(a, by) {
   c.updated = new Date().toISOString(); c.updatedBy = by;
   await writeJSON('candidates', a.rows);
   return Object.assign({ ok: true, token: token }, await signStatus_(c));
+}
+/* the team's leader, from their own dashboard (Dec 2026, Andrew: "make those easy to find"): the same one link staff make,
+   once the application is sent in; a new one turns the old one off. Only a team's own leader — a team member's account has
+   no application (candidateFor_), so it is refused like every other applicant door. */
+async function portalMySignLink(username, pin, make) {
+  const a = await applicantCand_(username, pin); if (a.out) return a.out;
+  if (a.cand.type !== 'team') return { ok: false, err: 'not_team' };
+  if (!(a.cand.portal && a.cand.portal.submittedAt)) return { ok: false, err: 'not_submitted' };
+  if (!make) return Object.assign({ ok: true }, await signStatus_(a.cand));
+  return makeSignLink_(a, a.s.id);
 }
 async function portalSignStatus(username, pin, candidateId) {
   const a = await portalStaffCand_(username, pin, candidateId); if (a.out) return a.out;
@@ -12938,6 +16958,7 @@ async function hrContractGate_(username, pin, staffId) {
   if (!canHR_(me)) return { out: { ok: false, err: 'not_authorized' } };
   const r = (await getStaff_()).find(function (x) { return x.id === str_(staffId, 60); });
   if (!r) return { out: { ok: false, err: 'not_found' } };
+  if (!hrSees_(me, r)) return { out: { ok: false, err: 'not_authorized' } };
   return { me: me, r: r, wait: contractsOf_(r).filter(function (c) { return c.digital && (c.digital.status === 'awaiting_staff' || c.digital.status === 'awaiting_leader'); }) };
 }
 /* the signing page, on HR's phone: the person signs, then HR approves — or, for one the person
@@ -13016,7 +17037,7 @@ async function contractLinkSign(token, key, docId, p) {
     return { ok: true };
   });
   if (!out || !out.ok) return out || { ok: false };
-  for (const h of (await getStaff_()).filter(function (x) { return canHR_(x) && x.id !== g.r.id; }).slice(0, 12)) await pushNow_(h.id, 'contractSigned', { name: g.r.name }, 'teams.html?view=hr&hr=' + g.r.id);
+  for (const h of (await getStaff_()).filter(function (x) { return canHR_(x) && hrSees_(x, g.r) && x.id !== g.r.id; }).slice(0, 12)) await pushNow_(h.id, 'contractSigned', { name: g.r.name }, 'teams.html?view=hr&hr=' + g.r.id);
   return { ok: true, done: { [docId]: true } };
 }
 /* My contract (the ☰ menu, every staff member): their profile as HR sees it —
@@ -13037,6 +17058,7 @@ async function staffPdfGate_(username, pin, staffId) {
   if (id !== s.id && !canHR_(s)) return { out: { ok: false, err: 'not_authorized' } };
   const r = (await getStaff_()).find(function (x) { return x.id === id; });
   if (!r) return { out: { ok: false, err: 'not_found' } };
+  if (id !== s.id && !hrSees_(s, r)) return { out: { ok: false, err: 'not_authorized' } };
   return { s: s, r: r };
 }
 function pdfOut_(doc, rec, who) {
@@ -13097,7 +17119,7 @@ async function portalStaffCand_(username, pin, candidateId) {
   const rows = await getCandidates_();
   const idx = rows.findIndex(function (r) { return r && r.id === str_(candidateId, 60); });
   if (idx === -1) return { out: { ok: false, err: 'not_found' } };
-  if (!canHR_(g.s) && !portalMaySee_(g.s, rows[idx])) return { out: { ok: false, err: 'not_authorized' } };
+  if (!hrCandOk_(g.s, rows[idx])) return { out: { ok: false, err: 'not_authorized' } };
   return { s: g.s, rows: rows, cand: rows[idx] };
 }
 /* ==================== e-visa info (per campus) ====================
@@ -13137,7 +17159,7 @@ async function visaReader_(username, pin, campus) {
     if (!cand || !visaOpen_(cand)) return { out: { ok: false, err: 'not_yet' } };
     return { s: s, campus: visaCampus_(cand.campus) };
   }
-  if (!(canPortal_(s) || canHR_(s))) return { out: { ok: false, err: 'not_authorized' } };
+  if (!(canPortal_(s) || hrTeam_(s))) return { out: { ok: false, err: 'not_authorized' } };
   return { s: s, campus: visaCampus_(campus) };
 }
 async function visaAdmin_(username, pin) {
@@ -13312,6 +17334,7 @@ async function portalStaffSaveAnswers(username, pin, candidateId, answers) {
   cand.portal = cand.portal || {};
   const form = (await getForms_())[formKeyOf_(cand)];
   const clean = cleanAnswers_(answers, form, audienceOf_(cand));
+  if (dtsPicked_(cand)) clean.dtsSchool = dtsPicked_(cand);   // the school they chose stays theirs (GPDTS moves a student on its Database)
   const now = new Date().toISOString();
   if (cand.portal.submittedAt) { cand.portal.form = Object.assign({}, cand.portal.form || {}, { answers: clean, editedAt: now, editedBy: a.s.id }); }
   else { cand.portal.draft = clean; cand.portal.draftAt = now; }
@@ -13351,7 +17374,7 @@ async function portalImportApplications(username, pin, opts, rowsIn) {
   const school = PORTAL_SCHOOLS.indexOf(opts.school) > -1 ? opts.school : '';
   if (!school) return { ok: false, err: 'school_required' };
   if (PORTAL_CAMPUSES[campus].indexOf(school) === -1) return { ok: false, err: 'school_not_at_campus' };
-  if (!canHR_(g.s) && !portalMaySee_(g.s, { type: 'student', school: school })) return { ok: false, err: 'not_authorized' };
+  if (!hrCandOk_(g.s, { type: 'student', school: school })) return { ok: false, err: 'not_authorized' };
   if (!Array.isArray(rowsIn) || !rowsIn.length) return { ok: false, err: 'empty' };
   if (rowsIn.length > IMPORT_MAX_ROWS) return { ok: false, err: 'too_many_rows' };
   const country = cleanCountry_(opts.country) || 'Cambodia';
@@ -13581,14 +17604,68 @@ function gameMonday_(today) {
   const dow = new Date(today + 'T00:00:00Z').getUTCDay();   // 0 Sunday
   return icsDay_(today, -((dow + 6) % 7));
 }
-async function gameBoard_(s, staff, campus) {
-  if (!s || isApplicant_(s)) return null;
-  campus = CAMPUS_IDS_.indexOf(campus) > -1 ? campus : s.campus;
-  const [rec, daily, goals, entries, kpiDaily, gpt, oos, hol] = await Promise.all([readJSON('lastSeen', {}), getDaily_(), getGoals_(),
-    readJSON('entries', []), readJSON('kpiDaily', []), readJSON('gpTasks', null), readJSON('oneOnOnes', []), readJSON('holidayCatch', {})]);
-  const today = baseToday_(), from = gameMonday_(today), to = icsDay_(from, 6);
+/* All time (Nov 2026, Andrew: "can you also show an all time board?"). A week's points are worked out from what is
+   saved, and some of that is kept only a while (the days someone opened the app, 90 days; the snowflakes and Santa,
+   60), so a finished week is BANKED: `gameWeeks` = { weeks: { 'Monday YYYY-MM-DD': { staffId: points } } }, written by
+   the hourly job (runGameBank, from reminders.js) — a page open still writes nothing. Until a finished week is banked
+   the board works it out on read. All time = the banked weeks + the weeks worked out + this week, from GAME_FROM (the
+   Monday of the week the board began). Points only, like the week's. */
+const GAME_FROM = '2026-11-16', GAME_READ_WEEKS = 8;
+async function gameSrc_() {
+  const [rec, daily, goals, entries, kpiDaily, gpt, oos, hol, bank] = await Promise.all([readJSON('lastSeen', {}), getDaily_(), getGoals_(),
+    readJSON('entries', []), readJSON('kpiDaily', []), readJSON('gpTasks', null), readJSON('oneOnOnes', []), readJSON('holidayCatch', {}), readJSON('gameWeeks', {})]);
+  return { rec: rec, daily: daily, goals: goals, entries: entries, kpiDaily: kpiDaily, gpt: gpt, oos: oos, hol: hol, bank: bank };
+}
+function gameBankWeeks_(bank) { return (bank && bank.weeks && typeof bank.weeks === 'object' && !Array.isArray(bank.weeks)) ? bank.weeks : {}; }
+/* The finished weeks from GAME_FROM up to (not including) the week starting `thisMonday`. */
+function gameFinishedWeeks_(thisMonday) {
+  const out = []; let m = gameMonday_(GAME_FROM);
+  while (m < thisMonday && out.length < 600) { out.push(m); m = icsDay_(m, 7); }
+  return out;
+}
+/* All time before this week: each finished week from the bank, or — not banked yet — worked out now (the newest
+   GAME_READ_WEEKS of those only, so a stopped job can't make every open slow). */
+function gamePast_(src, people, thisMonday) {
+  const weeks = gameBankWeeks_(src.bank), totals = {};
+  const missing = gameFinishedWeeks_(thisMonday).filter(function (m) { return !weeks[m]; }).slice(-GAME_READ_WEEKS);
+  const worked = {};
+  missing.forEach(function (m) {
+    worked[m] = {};
+    gameScore_(src, people, m, icsDay_(m, 6)).all.forEach(function (p) { if (p.pts > 0) worked[m][p.id] = p.pts; });
+  });
+  gameFinishedWeeks_(thisMonday).forEach(function (m) {
+    const w = weeks[m] || worked[m]; if (!w || typeof w !== 'object') return;
+    Object.keys(w).forEach(function (id) { const n = Math.floor(Number(w[id]) || 0); if (n > 0) totals[id] = (totals[id] || 0) + n; });
+  });
+  return { totals: totals, weeks: gameFinishedWeeks_(thisMonday).length + 1 };
+}
+/* The hourly job: bank every finished week not banked yet, for everyone active on both campuses. */
+async function runGameBank() {
+  const today = baseToday_(), thisMonday = gameMonday_(today);
+  const [src, staff] = await Promise.all([gameSrc_(), getStaff_()]);
+  const banked = gameBankWeeks_(src.bank);
+  const missing = gameFinishedWeeks_(thisMonday).filter(function (m) { return !banked[m]; });
+  if (!missing.length) return { ok: true, banked: [] };
+  const people = (Array.isArray(staff) ? staff : []).filter(function (x) { return x && x.active !== false && !x.archived && !isApplicant_(x); });
+  const add = {};
+  missing.forEach(function (m) {
+    add[m] = {};
+    gameScore_(src, people, m, icsDay_(m, 6)).all.forEach(function (p) { if (p.pts > 0) add[m][p.id] = p.pts; });
+  });
+  const res = await mutateKey_('gameWeeks', {}, function (d) {
+    if (!d.weeks || typeof d.weeks !== 'object' || Array.isArray(d.weeks)) d.weeks = {};
+    const done = [];
+    Object.keys(add).forEach(function (m) { if (!d.weeks[m]) { d.weeks[m] = add[m]; done.push(m); } });
+    if (!done.length) return { abort: true, ok: true, banked: [] };
+    d.from = d.from || GAME_FROM;
+    return { ok: true, banked: done };
+  });
+  return res || { ok: true, banked: [] };
+}
+/* One week's points for these people: Monday `from` up to `today` (this week: today; a finished week: its Sunday). */
+function gameScore_(src, people, from, today) {
+  const rec = src.rec || {}, daily = src.daily, goals = src.goals, entries = src.entries, kpiDaily = src.kpiDaily, gpt = src.gpt, oos = src.oos, hol = src.hol || {};
   const inWeek = function (d) { return isDate_(d) && d >= from && d <= today; };
-  const people = (Array.isArray(staff) ? staff : []).filter(function (x) { return x && x.active !== false && !x.archived && !isApplicant_(x) && x.campus === campus; });
   const ids = {}; people.forEach(function (x) { ids[x.id] = 1; });
   const used = {}, P = {};
   const row = function (id) { return P[id] || (P[id] = { open: {}, habit: {}, goalsSet: 0, goalsPct: 0, task: 0, numbers: {}, book: 0, oneOnOne: 0, holiday: 0, santa: 0 }); };
@@ -13601,10 +17678,13 @@ async function gameBoard_(s, staff, campus) {
   (Array.isArray(daily) ? daily : []).forEach(function (r) {
     if (!r || !ids[r.staffId]) return;
     add(r.staffId, gameDayOf_(r.updated));
-    if (!inWeek(r.date)) return;
     const hb = (r.habits && typeof r.habits === 'object') ? r.habits : {};
     const n = Object.keys(hb).filter(function (k) { return hb[k] === true || hb[k] === 1; }).length;
-    if (n) { row(r.staffId).habit[r.date] = n; add(r.staffId, r.date); }
+    /* a day with habits ticked is a day of the streak, whichever week it is in — so habits marked the next day
+       ("Mark an earlier day") carry the streak on (Nov 2026, Andrew: "continue on the streak you had previously") */
+    if (n) add(r.staffId, r.date);
+    if (!inWeek(r.date)) return;
+    if (n) row(r.staffId).habit[r.date] = n;
   });
   const wk = isoWeek_(today), yr = weekYear_(today);
   (Array.isArray(goals) ? goals : []).forEach(function (r) {
@@ -13672,6 +17752,20 @@ async function gameBoard_(s, staff, campus) {
     for (let i = 0; i < 7; i++) { const d = icsDay_(from, i); week += d > today ? '-' : (u[d] ? '1' : '0'); }
     return { id: x.id, pts: pts, streak: streak, week: week, parts: parts, books: (P[x.id] || {}).book || 0, booksYear: booksYear[x.id] || 0, dept: deptOf_(x) || '', ministry: x.ministry || '' };
   });
+  return { all: all, used: used, catches: catches, santas: santas };
+}
+async function gameBoard_(s, staff, campus) {
+  if (!s || isApplicant_(s)) return null;
+  campus = CAMPUS_IDS_.indexOf(campus) > -1 ? campus : s.campus;
+  const src = await gameSrc_();
+  const today = baseToday_(), from = gameMonday_(today), to = icsDay_(from, 6);
+  const people = (Array.isArray(staff) ? staff : []).filter(function (x) { return x && x.active !== false && !x.archived && !isApplicant_(x) && x.campus === campus; });
+  const sc = gameScore_(src, people, from, today), all = sc.all, used = sc.used, catches = sc.catches, santas = sc.santas;
+  const past = gamePast_(src, people, from);
+  all.forEach(function (p) { p.all = (past.totals[p.id] || 0) + p.pts; });
+  const byAll = all.slice().sort(function (a, b) { return b.all - a.all || b.pts - a.pts || (a.id < b.id ? -1 : 1); });
+  let arank = 0, alast = null;
+  byAll.forEach(function (p, i) { if (alast === null || p.all !== alast) arank = i + 1; alast = p.all; p.allRank = arank; });
   const shown = all.slice().sort(function (a, b) { return b.pts - a.pts || b.streak - a.streak || (a.id < b.id ? -1 : 1); });
   let rank = 0, last = null;
   shown.forEach(function (p, i) { if (last === null || p.pts !== last) rank = i + 1; last = p.pts; p.rank = rank; });
@@ -13686,11 +17780,12 @@ async function gameBoard_(s, staff, campus) {
     .filter(function (m) { return m.n >= 2; }).sort(function (a, b) { return b.avg - a.avg || b.active - a.active; });
   return {
     ok: true, campus: campus, today: today, from: from, to: to, pts: GAME_PTS,
-    people: shown.map(function (p) { return { id: p.id, pts: p.pts, streak: p.streak, week: p.week, rank: p.rank, books: p.books, booksYear: p.booksYear }; }),
+    people: shown.map(function (p) { return { id: p.id, pts: p.pts, streak: p.streak, week: p.week, rank: p.rank, books: p.books, booksYear: p.booksYear, all: p.all, allRank: p.allRank }; }),
+    allTime: { from: GAME_FROM, weeks: past.weeks },
     ministries: ministries,
     of: all.length, active: all.filter(function (p) { return p.week.indexOf('1') > -1; }).length,
     activeToday: all.filter(function (p) { return (used[p.id] || {})[today]; }).length,
-    me: mine ? { pts: mine.pts, streak: mine.streak, week: mine.week, parts: mine.parts, rank: mine.rank } : null,
+    me: mine ? { pts: mine.pts, streak: mine.streak, week: mine.week, parts: mine.parts, rank: mine.rank, all: mine.all, allRank: mine.allRank } : null,
     holiday: holidaySeason_(today) ? { left: Math.max(0, GAME_PTS.holidayDayCap - Math.floor(Number(((catches[s.id] || {})[today])) || 0)) } : null,
     santa: holidaySeason_(today) ? { left: Math.max(0, GAME_PTS.santaDayCap - Math.floor(Number(((santas[s.id] || {})[today])) || 0)) } : null
   };
@@ -13701,7 +17796,7 @@ async function gameBoard_(s, staff, campus) {
    the newest HOLIDAY_KEEP_DAYS. Answers with the board again, so the points show at once. */
 async function catchHoliday(username, pin) {
   const s = await verifyStaff_(username, pin);
-  if (!s) return { ok: false, err: 'auth' };
+  if (!s) return { ok: false, err: loginLockedNow_() ? 'locked' : 'auth' };
   const today = baseToday_();
   if (!holidaySeason_(today)) return { ok: false, err: 'season' };
   const now = Date.now(), from = icsDay_(today, -HOLIDAY_KEEP_DAYS);
@@ -13724,7 +17819,7 @@ async function catchHoliday(username, pin) {
    beside the snowflakes: santa = { staffId: { 'YYYY-MM-DD': n } }, santaLast = { staffId: ms }. */
 async function catchSanta(username, pin) {
   const s = await verifyStaff_(username, pin);
-  if (!s) return { ok: false, err: 'auth' };
+  if (!s) return { ok: false, err: loginLockedNow_() ? 'locked' : 'auth' };
   const today = baseToday_();
   if (!holidaySeason_(today)) return { ok: false, err: 'season' };
   const now = Date.now(), from = icsDay_(today, -HOLIDAY_KEEP_DAYS);
@@ -13746,6 +17841,65 @@ async function getGame(username, pin, campus) {
   const s = await verifyStaff_(username, pin);
   if (!s) return { ok: false };
   return (await gameBoard_(s, await getStaff_(), campus)) || { ok: false };
+}
+/* Secret Santa (Dec 2026, Uriah: "a Secret Santa button … like a slot machine with the names … lock that person in …
+   under $5 … everyone in YWAM Siem Reap … use the staff roster"). Each person on the campus's staff draws ONE person
+   to buy a gift for; nobody draws themselves and nobody is drawn twice. The draw is made here, when the person taps
+   (the page's slot machine only shows it), and is kept for good: secretSanta = { 'YYYY': { campus: { picks:
+   { giverId: { to, at, extra? } } } } }. Who drew whom is sent to the giver alone — never to an admin, a leader, the
+   roster or anyone's boot but their own. Everyone sees how many have drawn; Campus Leadership and admins also who
+   has not yet. */
+const SECRET_SANTA = { campuses: ['siemreap'], max: 5, by: '2026-12-11', from: '12-01', to: '12-25' };
+function ssOpen_(campus, today) {
+  const md = String(today || baseToday_()).slice(5, 10);
+  return SECRET_SANTA.campuses.indexOf(campus) >= 0 && md >= SECRET_SANTA.from && md <= SECRET_SANTA.to;
+}
+function ssPool_(staff, campus) {
+  return (staff || []).filter(function (r) { return r && r.id && r.active && !r.archived && !r.awaiting && !isApplicant_(r) && r.campus === campus; });
+}
+function ssPicks_(doc, year, campus) {
+  const y = doc && doc[year], c = y && typeof y === 'object' ? y[campus] : null;
+  return (c && c.picks && typeof c.picks === 'object' && !Array.isArray(c.picks)) ? c.picks : {};
+}
+function ssGlance_(s, staff, doc) {
+  const today = baseToday_();
+  if (!s || isApplicant_(s) || !ssOpen_(s.campus, today)) return null;
+  const year = today.slice(0, 4), pool = ssPool_(staff, s.campus), picks = ssPicks_(doc, year, s.campus);
+  if (!pool.some(function (r) { return r.id === s.id; })) return null;
+  const mine = picks[s.id], to = mine ? (staff || []).filter(function (r) { return r.id === mine.to; })[0] : null;
+  const out = { on: true, year: Number(year), max: SECRET_SANTA.max, by: SECRET_SANTA.by, total: pool.length,
+    drawn: pool.filter(function (r) { return !!picks[r.id]; }).length,
+    mine: mine ? { id: mine.to, name: to ? String(to.name || '') : '' } : null };
+  if (canLead_(s) || s.isAdmin) out.notYet = pool.filter(function (r) { return !picks[r.id]; }).map(function (r) { return r.id; });
+  return out;
+}
+async function secretSantaDraw(username, pin) {
+  const s = await verifyStaff_(username, pin);
+  if (!s) return { ok: false, err: loginLockedNow_() ? 'locked' : 'auth' };
+  const today = baseToday_(), year = today.slice(0, 4);
+  if (!ssOpen_(s.campus, today)) return { ok: false, err: 'closed' };
+  const staff = await getStaff_(), pool = ssPool_(staff, s.campus);
+  if (!pool.some(function (r) { return r.id === s.id; })) return { ok: false, err: 'not_here' };
+  if (pool.length < 2) return { ok: false, err: 'alone' };
+  const res = await mutateKey_('secretSanta', {}, function (d) {
+    if (!d[year] || typeof d[year] !== 'object' || Array.isArray(d[year])) d[year] = {};
+    const c = (d[year][s.campus] && typeof d[year][s.campus] === 'object') ? d[year][s.campus] : (d[year][s.campus] = {});
+    if (!c.picks || typeof c.picks !== 'object' || Array.isArray(c.picks)) c.picks = {};
+    if (c.picks[s.id]) return { abort: true, ok: true, again: true };
+    const taken = {}; Object.keys(c.picks).forEach(function (g) { if (c.picks[g] && c.picks[g].to) taken[c.picks[g].to] = true; });
+    const free = pool.filter(function (r) { return r.id !== s.id && !taken[r.id]; });
+    const waiting = pool.filter(function (r) { return r.id !== s.id && !c.picks[r.id]; });
+    let to = null, extra = false;
+    /* two of us left to draw: if the other one is still free I take them, or they would be left with themselves */
+    if (waiting.length === 1 && free.some(function (r) { return r.id === waiting[0].id; })) to = waiting[0];
+    else if (free.length) to = free[crypto.randomInt(free.length)];
+    else { const any = pool.filter(function (r) { return r.id !== s.id; }); to = any[crypto.randomInt(any.length)]; extra = true; }   // the roster changed mid-draw: someone gets two gifts
+    c.picks[s.id] = extra ? { to: to.id, at: Date.now(), extra: true } : { to: to.id, at: Date.now() };
+    return { ok: true };
+  });
+  if (!res || !res.ok) return res || { ok: false };
+  const g = ssGlance_(s, staff, await readJSON('secretSanta', {}));
+  return { ok: true, again: !!res.again, to: g && g.mine, secretSanta: g };
 }
 /* Time in the app (Nov 2026, Andrew: "total hours spent on app"): the phone counts the seconds the app is on
    screen and being used (a touch, a key or a scroll in the last two minutes) and sends each recent day's total
@@ -13992,7 +18146,9 @@ async function cafeSettings_(campus) {
   const v = await readJSON('cafe:' + campus, null);
   return v && typeof v === 'object' && !Array.isArray(v) ? Object.assign({}, CAFE_DEFAULT, v) : JSON.parse(JSON.stringify(CAFE_DEFAULT));
 }
-function cafeDayBlank_(date) { return { date: date, opened: null, closed: null, orders: [], gospel: 0, salvations: 0, expenses: [], pos: null }; }
+function cafeDayBlank_(date) { return { date: date, opened: null, closed: null, orders: [], gospel: 0, salvations: 0, expenses: [], pos: null, events: [] }; }
+/* Events the cafe hosts (Dec 2026, Andrew: "how many events hosted (game night, open mic, etc)") — each one logged on its day */
+const CAFE_EVENT_KINDS = ['game', 'music', 'other'];
 async function cafeDay_(campus, date) {
   const v = await readJSON('cafeDay:' + campus + ':' + date, null);
   return v && typeof v === 'object' && !Array.isArray(v) ? Object.assign(cafeDayBlank_(date), v) : cafeDayBlank_(date);
@@ -14002,10 +18158,11 @@ function cafeDayTotals_(d) {
   const takings = d.orders.reduce(function (a, o) { return a + (Number(o.total) || 0); }, 0);
   const spent = d.expenses.reduce(function (a, e) { return a + (Number(e.amount) || 0); }, 0);
   const pos = d.pos || {};   // the day's totals typed from HangPopok, when that is the till
-  const touched = !!(d.opened || d.orders.length || d.gospel || d.salvations || d.expenses.length || d.closed || d.pos);
+  const events = Array.isArray(d.events) ? d.events.length : 0;
+  const touched = !!(d.opened || d.orders.length || d.gospel || d.salvations || d.expenses.length || d.closed || d.pos || events);
   return { open: !!d.opened, cups: cups + (Number(pos.cups) || 0), customers: d.orders.length + (Number(pos.receipts) || 0),
     takings: Math.round((takings + (Number(pos.sales) || 0)) * 100) / 100, spent: Math.round(spent * 100) / 100,
-    gospel: d.gospel || 0, salvations: d.salvations || 0, touched: touched };
+    gospel: d.gospel || 0, salvations: d.salvations || 0, events: events, touched: touched };
 }
 function weekDates_(date) {
   const d = new Date(date + 'T00:00:00Z'), mon = new Date(d.getTime() - ((d.getUTCDay() + 6) % 7) * 86400000), out = [];
@@ -14025,24 +18182,68 @@ async function cafeSync_(campus, date) {
   const yr = weekYear_(date);
   if (yr !== thisWeekYear_()) return;
   const wk = cafeWeekNo_(date), week = await cafeWeek_(campus, date);
-  const used = week.some(function (d) { return d.touched; });
+  /* Cups sold are typed once a week, on Friday (Dec 2026, Andrew: "for cups sold instead of tracking it every day, lets
+     do it weekly on fridays"): once the week's number is in it is the week's Cups Sold, else the days' own count */
+  const W = cafeWeekOf_(await cafeSettings_(campus), weekDates_(date)[0]), typed = W.cups, inc = W.income;
+  const used = typed != null || inc != null || week.some(function (d) { return d.touched; });
+  const income = inc != null ? inc : Math.round(week.reduce(function (a, d) { return a + d.takings; }, 0) * 100) / 100;   // the week's income typed on Friday, else the days' takings
   const sum = function (k) { return week.reduce(function (a, d) { return a + d[k]; }, 0); };
   const r2 = function (n) { return Math.round(n * 100) / 100; };
   await toolSync_(campus, CAFE_DEPT, CAFE_MIN, wk, {
     'Days Open': used ? week.filter(function (d) { return d.open; }).length : null,
-    'Cups Sold': used ? sum('cups') : null,
+    'Cups Sold': used ? (typed != null ? typed : sum('cups')) : null,
+    'Events Hosted': used ? sum('events') : null,
     'Customers Served': used ? sum('customers') : null,
     'Gospel Conversations': used ? sum('gospel') : null,
     'Salvations': used ? sum('salvations') : null,
     'Weekly Expenses ($)': used ? r2(sum('spent')) : null,
-    'Weekly Profit ($)': used ? r2(sum('takings') - sum('spent')) : null
+    'Weekly Income ($)': used ? r2(income) : null,
+    'Weekly Profit ($)': used ? r2(income - sum('spent')) : null
   }, 'tool:cafe', yr);
 }
 function cafeWeekNo_(date) { return isoWeek_(date); }
+function cafeWeekOf_(st, monday) {
+  const w = (st && st.weeks && st.weeks[monday]) || {}, n = function (v) { return v != null && v !== '' && isFinite(Number(v)) ? Number(v) : null; };
+  return { cups: n(w.cups), income: n(w.income) };
+}
 async function cafeAnswer_(s, date) {
-  const settings = await cafeSettings_(s.campus);
+  const settings = await cafeSettings_(s.campus), mon = weekDates_(date)[0];
   return { ok: true, date: date, settings: settings, day: await cafeDay_(s.campus, date), week: await cafeWeek_(s.campus, date),
-    canSetup: canCafeSetup_(s), weekNo: cafeWeekNo_(date) };
+    canSetup: canCafeSetup_(s), weekNo: cafeWeekNo_(date), monday: mon, weekCups: (settings.weeks && settings.weeks[mon]) || null };
+}
+/* The week's cups sold and total income, typed on Friday from the till's own report (HangPopok isn't connected yet).
+   Anyone on the cafe team; `x` = {cups, income} (a bare number is the cups, as at first); each '' or null takes that
+   one away (the days' own count is the week's again); both gone, the week's entry goes. Not a week still to come. */
+async function cafeWeekCups(username, pin, date, x) {
+  const s = await verifyStaff_(username, pin);
+  if (!s) return { ok: false };
+  if (!canCafe_(s)) return { ok: false, err: 'not_authorized' };
+  const d = toolDate_(date); if (!d) return { ok: false, err: 'bad_date' };
+  const mon = weekDates_(d)[0];
+  if (mon > weekDates_(baseToday_())[0]) return { ok: false, err: 'bad_date' };
+  const o = x && typeof x === 'object' ? x : { cups: x };
+  const blank = function (v) { return v === '' || v == null; };
+  const cups = blank(o.cups) ? null : finiteNum_(o.cups, 0, 1e6), income = blank(o.income) ? null : finiteNum_(o.income, 0, 1e7);
+  if ((!blank(o.cups) && cups == null) || (!blank(o.income) && income == null)) return { ok: false, err: 'bad_number' };
+  const st = await cafeSettings_(s.campus);
+  st.weeks = Object.assign({}, st.weeks || {});
+  if (cups == null && income == null) delete st.weeks[mon];
+  else st.weeks[mon] = { cups: cups == null ? null : Math.round(cups), income: income == null ? null : Math.round(income * 100) / 100, at: new Date().toISOString(), by: s.id };
+  Object.keys(st.weeks).sort().slice(0, -30).forEach(function (k) { delete st.weeks[k]; });   // half a year is plenty
+  await writeJSON('cafe:' + s.campus, st);
+  await cafeSync_(s.campus, d);
+  return cafeAnswer_(s, d);
+}
+/* An event the cafe hosted that day: a kind (game night, music / open mic, other) and an optional name; removeId takes one off */
+function cafeEvent(username, pin, date, ev, removeId) {
+  return cafeDayChange_(username, pin, date, function (day, st, s) {
+    day.events = Array.isArray(day.events) ? day.events : [];
+    if (removeId) { const n = day.events.length; day.events = day.events.filter(function (e) { return e.id !== removeId; }); if (day.events.length === n) return { err: 'not_found' }; return; }
+    const x = ev && typeof ev === 'object' ? ev : {};
+    const kind = CAFE_EVENT_KINDS.indexOf(x.kind) > -1 ? x.kind : 'other';
+    if (day.events.length >= 10) return { err: 'too_many' };
+    day.events.push({ id: toolId_('cv'), kind: kind, name: str_(x.name, 80) || '', at: new Date().toISOString(), by: s.id });
+  });
 }
 async function cafeGet(username, pin, date) {
   const s = await verifyStaff_(username, pin);
@@ -14583,9 +18784,20 @@ async function worshipMine_(s) {
    from the roll, enrolled from the students (a level), tests held and the passing rate from the tests,
    parties and competitions from the events, salvations and baptisms by their dates, discipleship and
    local church as levels. A number someone typed is never overwritten. */
+/* The community schools (Nov 2026, step 3): Ponlork School, LTN and Sry Noi in Siem Reap, GP Education in Poipet —
+   `campuses` (a campus only has the schools its taxonomy has) and `optIn`: their numbers have been typed for
+   years, so the tool counts NOTHING for them until the school's leader switches it on (settings.count, the
+   Dashboard's "Count our numbers from the school tool") — until then, and for every week with a typed number
+   after, the Scorecard is exactly as it was. Only four of their metrics have a true match in the tool; Schools,
+   Ministry Staff, Students Supported Financially and Students Given Food & Housing stay typed. They keep their
+   numbers-due reminders (numbersExempt_) and every metric stays on the Scorecard (autoMetricsFor skips optIn). */
 const SCHOOL_TOOL = {
   'Youth Education|YDC': { metrics: { days: 'Days with Classes', enrolled: 'Youth Enrolled', tests: 'Tests Held', pass: 'Passing Rate (%)',
-    parties: 'Parties Thrown', comps: 'Competitions Held', salv: 'Salvations', bapt: 'Baptisms', disc: 'Students in Discipleship', church: 'Students Brought to Local Church' } }
+    parties: 'Parties Thrown', comps: 'Competitions Held', salv: 'Salvations', bapt: 'Baptisms', disc: 'Students in Discipleship', church: 'Students Brought to Local Church' } },
+  'Community Service|Ponlork School': { optIn: true, campuses: ['siemreap'], metrics: { enrolled: 'Students Enrolled', disc: 'Students in Discipleship', salv: 'Salvations', bapt: 'Baptisms' } },
+  'Community Service|LTN': { optIn: true, campuses: ['siemreap'], metrics: { enrolled: 'Students Enrolled', disc: 'Students in Discipleship', salv: 'Salvations', bapt: 'Baptisms' } },
+  'Community Service|Sry Noi': { optIn: true, campuses: ['siemreap'], metrics: { enrolled: 'Students Enrolled', disc: 'Students in Discipleship', salv: 'Salvations', bapt: 'Baptisms' } },
+  'Community Service|GP Education': { optIn: true, campuses: ['poipet'], metrics: { enrolled: 'Students Enrolled', disc: 'Students in Discipleship', salv: 'Salvations', bapt: 'Baptisms' } }
 };
 const SCHOOL_TAG = 'tool:school';
 const SCHOOL_MAX = { locations: 40, classes: 80, students: 800, tests: 1500, payments: 6000, events: 400, terms: 12, papers: 6 };
@@ -14607,6 +18819,8 @@ async function schoolGate_(username, pin, scope) {
   let campus = s.campus;
   const asked = str_(sc.campus, 20);
   if (asked && asked !== s.campus) { if (!s.isAdmin || CAMPUS_IDS_.indexOf(asked) === -1) return { out: { ok: false, err: 'not_authorized' } }; campus = asked; }
+  const onCampus = schoolConf_(dept, ministry).campuses;
+  if (onCampus && onCampus.indexOf(campus) === -1) return { out: { ok: false, err: 'no_school' } };   // a campus only has the schools its taxonomy has
   if (!(s.isAdmin || canLogFor_(s, campus, dept, ministry))) return { out: { ok: false, err: 'not_authorized' } };
   return { s: s, campus: campus, dept: dept, ministry: ministry, key: schoolKey_(campus, dept, ministry), setup: schoolSetupOk_(s, dept, ministry) };
 }
@@ -14624,7 +18838,7 @@ function schSettings_(st) {
   st = st && typeof st === 'object' ? st : {};
   const pm = Math.round(Number(st.passMark));
   const fee = st.fee && typeof st.fee === 'object' ? st.fee : {};
-  return { passMark: pm >= 1 && pm <= 100 ? pm : 50,
+  return { passMark: pm >= 1 && pm <= 100 ? pm : 50, count: st.count === true,   // count: an optIn school's numbers come from the tool (its leader's switch)
     fee: { amount: schMoney_(fee.amount) || 0, per: fee.per === 'term' ? 'term' : 'month' },
     terms: (Array.isArray(st.terms) ? st.terms : []).map(function (x) {
       const from = schDate_(x && x.from), to = schDate_(x && x.to), name = schText_(x && x.name, 40);
@@ -14700,7 +18914,7 @@ async function schoolOut_(g) {
   const ids = {}; doc.students.forEach(function (x) { ids[x.id] = 1; });
   const th = {}; Object.keys(thumbs || {}).forEach(function (k) { if (ids[k] && typeof thumbs[k] === 'string') th[k] = thumbs[k]; });
   return { ok: true, campus: g.campus, dept: g.dept, ministry: g.ministry, canSetup: g.setup, today: baseToday_(), data: doc, rolls: rolls, thumbs: th,
-    metrics: schoolAutoMetrics_(g.dept, g.ministry) };
+    metrics: schoolAutoMetrics_(g.dept, g.ministry), optIn: !!schoolConf_(g.dept, g.ministry).optIn };
 }
 async function schoolBoard(username, pin, scope) {
   const g = await schoolGate_(username, pin, scope); if (g.out) return g.out;
@@ -14829,7 +19043,7 @@ async function schoolSync_(g) {
   const M = conf.metrics, doc = schDoc_(await readJSON('school:' + g.key, {})), settings = schSettings_(doc.settings);
   const rolls = schRollsOut_(await readJSON('schoolRoll:' + g.key, { rolls: {} }));
   const yr = thisWeekYear_(), today = baseToday_(), curWk = isoWeek_(today);
-  const want = {}; Object.keys(M).forEach(function (k) { want[k] = {}; });
+  const want = {}; ['days', 'enrolled', 'tests', 'pass', 'parties', 'comps', 'salv', 'bapt', 'disc', 'church'].forEach(function (k) { want[k] = {}; });   // every output; a school maps the ones it has (M)
   const wkOf = function (day) { return day && day <= today && weekYear_(day) === yr ? isoWeek_(day) : 0; };
   const add = function (k, day, n) { const w = wkOf(day); if (w) want[k][w] = (want[k][w] || 0) + (n === undefined ? 1 : n); };
   const days = {};
@@ -14855,6 +19069,7 @@ async function schoolSync_(g) {
       if (seen) want[k][w] = n;
     }
   });
+  if (conf.optIn && !settings.count) Object.keys(want).forEach(function (k) { want[k] = {}; });   // not switched on: the tool counts nothing (and takes back what it wrote)
   const rows = await getEntries_(), now = new Date().toISOString();
   let changed = false;
   Object.keys(M).forEach(function (k) {
@@ -14869,8 +19084,14 @@ async function schoolSync_(g) {
       if (r && r.by !== SCHOOL_TAG) return;   // a number someone typed stays as it is
       const v = want[k][w], has = v !== undefined && (isLevel || v > 0);
       if (has) {
-        if (!r) { rows.push({ campus: g.campus, dept: g.dept, ministry: g.ministry, metric: metric, week: w, year: yr, value: v, updated: now, by: SCHOOL_TAG }); changed = true; }
-        else if (Number(r.value) !== v) { r.value = v; r.updated = now; changed = true; }
+        /* taking the roll is showing up (My Ministry → Today's team streak): the "days with classes" row carries the
+           days the roll was taken that week, as every other tool's row carries its days (rowDays_, todayActive_) */
+        const rollDays = k === 'days' && days[w] ? Object.keys(days[w]).sort().slice(-7) : null;
+        if (!r) { const nr = { campus: g.campus, dept: g.dept, ministry: g.ministry, metric: metric, week: w, year: yr, value: v, updated: now, by: SCHOOL_TAG }; if (rollDays) nr.days = rollDays; rows.push(nr); changed = true; }
+        else {
+          if (Number(r.value) !== v) { r.value = v; r.updated = now; changed = true; }
+          if (rollDays && JSON.stringify(r.days || []) !== JSON.stringify(rollDays)) { r.days = rollDays; changed = true; }
+        }
       } else if (r) { rows.splice(idx, 1); changed = true; }
     });
   });
@@ -15448,7 +19669,8 @@ function gptSubs_(v, prev) {
   });
   return out;
 }
-async function getGpt_() { const d = await readJSON('gpTasks', null); return { lists: (d && Array.isArray(d.lists)) ? d.lists : [], tasks: (d && Array.isArray(d.tasks)) ? d.tasks : [], leadSynced: (d && d.leadSynced && typeof d.leadSynced === 'object') ? d.leadSynced : {} }; }
+function gptListsMoved_(lists) { (lists || []).forEach(function (l) { if (l && l.campus && l.dept && MINISTRY_MOVES_AT[l.campus]) l.dept = normDept_(l.dept, l.ministry || null, l.campus); }); return lists; }
+async function getGpt_() { const d = await readJSON('gpTasks', null); return { lists: (d && Array.isArray(d.lists)) ? gptListsMoved_(d.lists) : [], tasks: (d && Array.isArray(d.tasks)) ? d.tasks : [], leadSynced: (d && d.leadSynced && typeof d.leadSynced === 'object') ? d.leadSynced : {} }; }
 function gptId_(p) { return p + Date.now().toString(36) + Math.random().toString(36).slice(2, 6); }
 function gptAll_(s) { return canLead_(s); }   // Campus Leadership and admins see every list on the campus
 function gptMember_(s, L) { return !!L && L.scope === 'personal' && (L.ownerId === s.id || (Array.isArray(L.members) && L.members.indexOf(s.id) > -1)); }   // the owner, or someone the list is shared with (Oct 2026)
@@ -15485,7 +19707,7 @@ async function getGpTasks(username, pin) {
   /* a task assigned to you (or one you asked another ministry for) from a list you don't see brings its list's name along */
   tasks.forEach(function (t) { if (!seen[t.listId]) { const L = d.lists.find(function (x) { return x.id === t.listId; }); if (L) { lists.push(Object.assign(gptListOut_(L, s), { onlyAssigned: true })); seen[L.id] = 1; } } });
   return { ok: true, lists: lists.map(function (L) { return L.onlyAssigned ? L : gptListOut_(L, s); }), tasks: tasks.map(gptTaskOut_),
-    canAll: gptAll_(s), filter: gptFilterOf_(s), listOrder: Array.isArray(s.taskListOrder) ? s.taskListOrder.slice(0, GPT_MAX.lists) : [], me: s.id, campus: s.campus };
+    canAll: gptAll_(s), filter: gptFilterOf_(s), listOrder: Array.isArray(s.taskListOrder) ? s.taskListOrder.slice(0, GPT_MAX.lists) : [], me: s.id, campus: s.campus, dayPlan: dayPlanOf_(s) };
 }
 /* what the bell and My Home need, without loading every list */
 async function gpTaskInfo_(s) {
@@ -15703,7 +19925,8 @@ async function saveGpTask(username, pin, task) {
   if (x.subs !== undefined) t.subs = gptSubs_(x.subs, t.subs);
   if (x.due !== undefined) t.due = gptDue_(x.due);
   if (x.time !== undefined) t.time = t.due ? gptTime_(x.time) : '';
-  if (x.done !== undefined && t.status !== 'request') { t.done = !!x.done; t.doneAt = t.done ? now : ''; t.doneBy = t.done ? s.id : ''; if (t.leadId) await gptLeadDone_(L.campus, t.leadId, t.done, s.id); }
+  let askDone = false;   // something asked of another ministry (Ask Technical…) was just finished: its asker hears of it
+  if (x.done !== undefined && t.status !== 'request') { askDone = !!x.done && !t.done && !!t.from && !!t.by && t.by !== s.id; t.done = !!x.done; t.doneAt = t.done ? now : ''; t.doneBy = t.done ? s.id : ''; if (t.leadId) await gptLeadDone_(L.campus, t.leadId, t.done, s.id); }
   if (x.listId && x.listId !== t.listId && edits) { const to = d.lists.find(function (l) { return l.id === x.listId; }); if (to && gptEdits_(s, to)) t.listId = to.id; }
   if (Array.isArray(x.assignees) && (edits || t.by === s.id)) {
     const next = []; x.assignees.forEach(function (id) { if (onCampus[id] && onCampus[id].campus === L.campus && next.indexOf(id) === -1 && next.length < GPT_MAX.assignees) next.push(id); });
@@ -15715,6 +19938,7 @@ async function saveGpTask(username, pin, task) {
   t.updated = now;
   await writeJSON('gpTasks', d);
   for (const id of fresh) await pushNow_(id, 'taskAssigned', { name: s.name, title: t.title }, 'teams.html?view=tasks');
+  if (askDone) { try { await pushNow_(t.by, 'taskAskDone', { name: s.name, title: t.title }, 'teams.html?view=tasks'); } catch (e) { /* a notice must never cost the save */ } }
   if (t.status === 'request' && !x.id) {   // the ministry's people hear of a request
     const to = staff.filter(function (r) { return r.active !== false && !r.archived && r.id !== s.id && gptIn_(r, L); }).slice(0, 20);
     for (const r of to) await pushNow_(r.id, 'taskRequest', { name: s.name, title: t.title }, 'teams.html?view=tasks');
@@ -15992,7 +20216,7 @@ async function saveLeadTuesday(username, pin, m) {
    the latest Base Finances and Cash Reserve, and a month-by-month projection
    of income and spending. Without the code there is nothing here at all. */
 async function finProjGet(code, campus) {
-  if (!isLeader_(code)) return { ok: false, err: 'not_leader' };
+  if (!(await leaderCode_(code))) return { ok: false, err: 'not_leader' };
   const c = HR_CAMPUSES.indexOf(campus) > -1 ? campus : null; if (!c) return { ok: false, err: 'bad_campus' };
   const latest = {};
   (await getEntries_()).forEach(function (r) {
@@ -16006,7 +20230,7 @@ async function finProjGet(code, campus) {
   return { ok: true, campus: c, latest: latest, months: (p && p.months) || {}, updated: (p && p.updated) || '' };
 }
 async function finProjSave(code, campus, months) {
-  if (!isLeader_(code)) return { ok: false, err: 'not_leader' };
+  if (!(await leaderCode_(code))) return { ok: false, err: 'not_leader' };
   const c = HR_CAMPUSES.indexOf(campus) > -1 ? campus : null; if (!c) return { ok: false, err: 'bad_campus' };
   const m = months && typeof months === 'object' ? months : {}, out = {};
   Object.keys(m).slice(0, 36).forEach(function (k) {
@@ -16064,15 +20288,92 @@ async function getBoard_() { return readJSON('board', []); }
 /* The YWAM GP places someone holds — several are allowed (Oct 2026, Uriah: "select multiple
    positions … for me I'm on the board, YWAM GP & Siem Reap Leadership"). Kept as gpRoles;
    gpRole is the first of them, for anything that still reads one. */
-function cleanGpRoles_(list) {
+/* YWAM GP's own job titles (Nov 2026, Uriah: "I can't add those jobs yet in the admin"): beside the six built-in places an
+   admin adds, renames and removes titles of their own — blob `gpRolesCustom` = [{id:'c_<slug>', en, km}], ≤ GP_ROLE_CUSTOM_MAX.
+   A staff record holds ids only. cleanGpRoles_(list, custom): with the custom list (every write) only built-in ids and
+   titles that exist; without it (reads — gpRolesOf_ is called everywhere and cannot wait for a blob) the shape of an id,
+   and getYwamGp, the one place titles are listed for people, drops any id whose title is gone. */
+const GP_ROLE_CUSTOM_MAX = 20;
+const GP_ROLE_CUSTOM_RE = /^c_[a-z0-9_]{1,40}$/;
+async function getGpRolesCustom_() {
+  return (await readJSON('gpRolesCustom', [])).filter(function (r) { return r && GP_ROLE_CUSTOM_RE.test(String(r.id)) && r.en; })
+    .map(function (r) { return { id: r.id, en: String(r.en), km: String(r.km || '') }; });
+}
+function cleanGpRoles_(list, custom) {
   const out = [];
-  (Array.isArray(list) ? list : []).forEach(function (g) { if (GP_ROLE_IDS.indexOf(g) > -1 && out.indexOf(g) === -1) out.push(g); });
-  return out;
+  (Array.isArray(list) ? list : []).forEach(function (g) {
+    const ok = GP_ROLE_IDS.indexOf(g) > -1 || (typeof g === 'string' && GP_ROLE_CUSTOM_RE.test(g) && (!custom || custom.some(function (c) { return c.id === g; })));
+    if (ok && out.indexOf(g) === -1) out.push(g);
+  });
+  return out.slice(0, GP_ROLE_IDS.length + GP_ROLE_CUSTOM_MAX);
 }
 function gpRolesOf_(s) {
   if (!s) return [];
   if (Array.isArray(s.gpRoles)) return cleanGpRoles_(s.gpRoles);
   return GP_ROLE_IDS.indexOf(s.gpRole) > -1 ? [s.gpRole] : [];
+}
+/* Someone whose JOB is YWAM GP itself (`gpHome`, Nov 2026, Uriah: "move some of our guys into YWAM GP and outside of YWAM
+   Siem Reap … still anchored in the Siem Reap staff numbers, because we live there … but not in the direct org chart").
+   Admin-set only (adminUpdateStaff). Their campus stays — every headcount, the roster, who's here and the health pooling
+   count them there as before — and they have no campus department or ministry (what they had is kept in `gpWas`), so they
+   hold no seat on the campus chart and no Campus Leadership rights. They need at least one YWAM GP role. */
+function gpHome_(s) { return !!(s && s.gpHome); }
+/* YWAM GP's team reads what the Advisory Board reads (gpTeamSees_ — a sibling of boardSees_, NOT a seat on the board):
+   people whose job is YWAM GP, and YWAM GP's Director. Both campuses, to read; it gives no write anywhere, and never the
+   Board room. Everything the board is never sent, they are never sent by this either. */
+function gpTeamSees_(s) {
+  return !!(s && !isApplicant_(s) && s.active !== false && !s.archived && (gpHome_(s) || gpRolesOf_(s).indexOf('director') > -1));
+}
+const GP_CAMPUS = 'gp', GP_DEPT = 'YWAM GP';   // where YWAM GP's own rocks live in the `rocks` store
+async function adminSaveGpRole(username, pin, role) {
+  const admin = await adminGate_(username, pin);
+  if (!admin) return { ok: false };
+  role = role && typeof role === 'object' ? role : {};
+  const en = ooText_(role.en, 60), km = ooText_(role.km, 80), id = String(role.id || '');
+  if (!en) return { ok: false, err: 'bad_title' };
+  const out = await mutateKey_('gpRolesCustom', [], function (rows) {
+    const same = function (r) { return r && r.id !== id && String(r.en || '').toLowerCase() === en.toLowerCase(); };
+    if (rows.some(same)) return { abort: true, ok: false, err: 'exists' };
+    if (id) {
+      const r = rows.find(function (x) { return x && x.id === id; });
+      if (!r) return { abort: true, ok: false, err: 'not_found' };
+      r.en = en; r.km = km; r.updated = new Date().toISOString();
+      return { ok: true, id: id };
+    }
+    if (rows.length >= GP_ROLE_CUSTOM_MAX) return { abort: true, ok: false, err: 'too_many' };
+    const slug = en.toLowerCase().replace(/[^a-z0-9]+/g, '_').replace(/^_+|_+$/g, '').slice(0, 30) || 'role';
+    let nid = 'c_' + slug, n = 2;
+    while (rows.some(function (x) { return x && x.id === nid; })) nid = 'c_' + slug + '_' + (n++);
+    rows.push({ id: nid, en: en, km: km, by: admin.id, at: new Date().toISOString() });
+    return { ok: true, id: nid };
+  });
+  if (!out || !out.ok) return out || { ok: false };
+  return { ok: true, id: out.id, gpRolesCustom: await getGpRolesCustom_() };
+}
+/* Removing a title takes it off whoever held it. Refused while it is the ONLY YWAM GP role of someone whose job is
+   YWAM GP (`only_role`, with their names) — they would be left with no job at all; give them another first. */
+async function adminDeleteGpRole(username, pin, id) {
+  const admin = await adminGate_(username, pin);
+  if (!admin) return { ok: false };
+  id = String(id || '');
+  if (!GP_ROLE_CUSTOM_RE.test(id) || !(await getGpRolesCustom_()).some(function (r) { return r.id === id; })) return { ok: false, err: 'not_found' };
+  const off = await mutateStaff_(function (rows) {
+    const stuck = rows.filter(function (r) { return r && gpHome_(r) && !r.archived && gpRolesOf_(r).length === 1 && gpRolesOf_(r)[0] === id; });
+    if (stuck.length) return { abort: true, ok: false, err: 'only_role', names: stuck.map(function (r) { return r.name; }) };
+    let n = 0;
+    rows.forEach(function (r) {
+      if (!r || gpRolesOf_(r).indexOf(id) === -1) return;
+      r.gpRoles = gpRolesOf_(r).filter(function (g) { return g !== id; }); r.gpRole = r.gpRoles[0] || ''; r.updated = new Date().toISOString(); n++;
+    });
+    return n ? { ok: true, n: n } : { abort: true, ok: true, n: 0 };
+  });
+  if (!off || !off.ok) return off || { ok: false };
+  await mutateKey_('gpRolesCustom', [], function (rows) {
+    const i = rows.findIndex(function (r) { return r && r.id === id; });
+    if (i === -1) return { abort: true, ok: true };
+    rows.splice(i, 1); return { ok: true };
+  });
+  return { ok: true, removedFrom: off.n, gpRolesCustom: await getGpRolesCustom_() };
 }
 /* A staff member's seat on the Advisory Board, set from their own account in Admin with
    their other positions: on → their linked board member (made if there isn't one, brought
@@ -16106,11 +20407,16 @@ function boardSort_(a, b) {
 }
 /* A board member with their own login (not a staff member). */
 async function verifyBoard_(username, pin) {
-  if (await isLoginLocked_(username)) return null;
+  const guess = loginGuessable_(pin);
+  if (guess && await isLoginLocked_(username)) { loginMarkLocked_(); return null; }
   const u = normUser_(username);
   const b = (await getBoard_()).find(function (x) { return x.username && x.username === u; });
-  if (!b || b.staffId || b.active === false || !credOk_(b, pin)) { await recordFailedLogin_(username); return null; }
-  await clearLoginThrottle_(username);
+  if (!b || b.staffId || b.active === false) return null;
+  const res = await loginReserve_(u, pin);
+  if (!res.ok) return null;
+  if (!credOk_(b, pin)) { if (res.id) await loginSettle_(u, res, false); else if (guess) await recordFailedLogin_(username); return null; }
+  if (res.id) await loginSettle_(u, res, true);
+  await clearLoginThrottle_(username, true);
   return b;
 }
 /* Staff, or a board member — decided by which list holds the username, so a board
@@ -16142,10 +20448,11 @@ async function getYwamGp(username, pin) {
   if (!v) return { ok: false };
   const staff = (await getStaff_()).filter(function (r) { return r.active && !r.archived && !isApplicant_(r); });
   const person = function (r) { return { id: r.id, name: r.name, photo: photoOf_(r), campus: r.campus }; };
-  const titles = {}, gp = [];
+  const titles = {}, gp = [], custom = await getGpRolesCustom_();
+  const order = GP_ROLE_IDS.concat(custom.map(function (c) { return c.id; }));
   staff.forEach(function (r) {
     const tl = orgTitle_(r); if (tl) titles[r.id] = tl;
-    gpRolesOf_(r).forEach(function (g) { gp.push(Object.assign(person(r), { gpRole: g })); });   // a row for each place they hold
+    cleanGpRoles_(gpRolesOf_(r), custom).forEach(function (g) { gp.push(Object.assign(person(r), { gpRole: g }, gpHome_(r) ? { home: true } : {})); });   // a row for each place they hold
   });
   const campuses = CAMPUS_IDS_.map(function (c) {
     const here = staff.filter(function (r) { return r.campus === c; });
@@ -16160,15 +20467,18 @@ async function getYwamGp(username, pin) {
     here.forEach(function (r) { leadsOf_(r).forEach(function (k) { (leaders[k] = leaders[k] || []).push(r.name); }); });
     const counts = {};
     here.forEach(function (r) { const d = deptOf_(r); if (d && d !== LEADERSHIP_DEPT) counts[d] = (counts[d] || 0) + 1; });
-    return { id: c, staff: here.length, clt: clt, leaders: leaders, deptStaff: counts };
+    /* people living here whose job is YWAM GP: counted in `staff`, on no campus chart */
+    const gpHere = here.filter(gpHome_).map(person).sort(function (a, b) { return String(a.name).localeCompare(String(b.name)); });
+    return { id: c, staff: here.length, clt: clt, leaders: leaders, deptStaff: counts, gpHome: gpHere };
   });
   const board = (await getBoard_()).filter(function (b) { return b.active !== false; })
     .map(function (b) { return boardOut_(b, staff); }).sort(boardSort_);
   /* the board's quarter report lists each campus's rocks: title and status, nothing else (staff have them all from their boot) */
-  const rocks = v.kind === 'board' ? (await getRocks_()).map(function (r) { return { id: r.id, campus: r.campus, dept: r.dept, ministry: r.ministry || '', year: r.year, q: r.q, title: r.title, status: r.status }; }) : undefined;
+  const rocks = v.kind === 'board' ? (await getRocks_()).map(function (r) { return { id: r.id, campus: r.campus, dept: r.dept, ministry: r.ministry || '', year: r.year, q: r.q, title: r.title, status: r.status, pct: r.pct }; }) : undefined;
   return { ok: true, viewer: v.kind, me: v.kind === 'board' ? boardOut_(v.who, staff) : null, rocks: rocks,
-    titles: titles, gpRoles: GP_ROLE_IDS,
-    gp: gp.sort(function (a, b) { return GP_ROLE_IDS.indexOf(a.gpRole) - GP_ROLE_IDS.indexOf(b.gpRole) || String(a.name).localeCompare(String(b.name)); }),
+    titles: titles, gpRoles: order, gpRolesCustom: custom,
+    oversee: v.kind === 'staff' && gpTeamSees_(v.who),
+    gp: gp.sort(function (a, b) { return order.indexOf(a.gpRole) - order.indexOf(b.gpRole) || String(a.name).localeCompare(String(b.name)); }),
     campuses: campuses, board: board, boardRoles: BOARD_ROLES };
 }
 
@@ -16216,6 +20526,7 @@ async function adminSaveBoardMember(username, pin, m) {
       if (!/^\d{4}$/.test(String(m.newPin))) return { ok: false, err: 'bad_pin' };
       if (!rec.username) return { ok: false, err: 'bad_username' };
       rec.pinSalt = pinSalt_(); rec.pinHash = hashPin_(m.newPin, rec.pinSalt);
+      rec.tokens = [];   // a new PIN signs every phone out (access audit, Nov 2026)
     }
   }
   if (idx > -1) rows[idx] = rec; else rows.push(rec);
@@ -16266,7 +20577,7 @@ async function boardRoomIds_() {
 async function overseeAuth_(username, pin, campus) {
   const v = await boardViewer_(username, pin);
   if (!v) return { out: { ok: false } };
-  if (!boardSees_(v) && !(v.kind === 'staff' && v.who.isAdmin)) return { out: { ok: false, err: 'not_authorized' } };
+  if (!boardSees_(v) && !(v.kind === 'staff' && (v.who.isAdmin || gpTeamSees_(v.who)))) return { out: { ok: false, err: 'not_authorized' } };   // YWAM GP's own team reads it too (gpTeamSees_)
   if (campus !== undefined && CAMPUS_IDS_.indexOf(campus) === -1) return { out: { ok: false, err: 'bad_campus' } };
   return { v: v };
 }
@@ -16454,7 +20765,7 @@ async function getBoardOverview(username, pin) {
     const debt = {};
     entries.forEach(function (r) {
       if (!r || r.campus !== c) return;
-      if (yearOf_(r) === yr && logged[Number(r.week)] && !/^tool:/.test(String(r.by || ''))) logged[Number(r.week)][normDept_(r.dept, r.ministry) + '|' + r.ministry] = 1;
+      if (yearOf_(r) === yr && logged[Number(r.week)] && !/^tool:/.test(String(r.by || ''))) logged[Number(r.week)][normDept_(r.dept, r.ministry, r.campus) + '|' + r.ministry] = 1;
     });
     PULSE_DEPTS.forEach(function (d) { const x = staffDebtFor_(entries, staffAll, c, d); if (x) debt[d] = { value: x.value, at: x.at }; });
     const lg = {}; weeks.forEach(function (w) { lg[w] = Object.keys(logged[w]); });
@@ -16506,8 +20817,14 @@ const VOICE_MAX = { text: 6000, tasks: 25, day: 40 };
 const VOICE_WAIT_MS = 17000;   // under the page's 20 s request limit, so a slow answer says "too slow", not "no connection"   // characters heard at once, tasks back, asks a person a day
 function voiceOn_() { return !!process.env.ANTHROPIC_API_KEY; }
 const VOICE_SCHEMA = {
-  type: 'object', additionalProperties: false, required: ['tasks', 'note'],
+  type: 'object', additionalProperties: false, required: ['tasks', 'note', 'focus', 'plan', 'reflect'],
   properties: {
+    reflect: { type: 'string', description: 'If they said how they are doing or how their week is going, one warm, short sentence back to them in the language of their app, naming what they said (not advice, not a sermon). Otherwise empty.' },
+    focus: { type: 'array', items: { type: 'string' }, description: 'Up to 3 codes for what to focus on TODAY, most important first: T1, T2 … for the new tasks in your answer (by their order), O1, O2 … for their open tasks. Pick what they said matters today, what is due today or overdue, or what others are waiting on. Empty when nothing fits today.' },
+    plan: { type: 'array', items: { type: 'object', additionalProperties: false, required: ['time', 'text'], properties: {
+      time: { type: 'string', description: 'HH:MM (24 hour) when they said or clearly implied a time, else empty.' },
+      text: { type: 'string', description: 'What happens then, short, in the speaker\'s language.' } } },
+      description: 'Today in order, only when they talked about their day: their fixed things (meetings, classes, times they gave) and when to do the focus tasks. At most 8 lines. Empty when they did not talk about today.' },
     note: { type: 'string', description: 'One short sentence to the speaker, in their language, only if something they said could not be turned into a task or was unclear. Otherwise empty.' },
     tasks: { type: 'array', items: {
       type: 'object', additionalProperties: false, required: ['title', 'notes', 'due', 'time', 'list', 'people', 'steps'],
@@ -16532,6 +20849,9 @@ function voiceSystem_(today, weekday, lang, spoke) {
     'Several small parts of one piece of work are one task with steps, not several tasks. Put a task in one of their lists only when it clearly belongs there by the list\'s name; otherwise leave the list empty. A task that is part of the same piece of work as one that belongs in a list (booking the room for the outreach meeting) goes in that list too. ' +
     'Give a task to a person only when the speaker said to ("ask Sokha to…", "Dara needs to…") and exactly one name in the list of people fits; a person merely mentioned is not given the task. ' +
     'Something the speaker will do themselves has no people.\n\n' +
+    'This is their morning brain dump: they may also say how they are doing and how their week is going, and what today looks like. ' +
+    'Their open tasks are in <open>: never make a new task for something already there; you may name them in focus. ' +
+    'Choose at most three things for today\'s focus, and only lay out the day\'s plan when they talked about today.\n\n' +
     (spoke === 'km' ? VOICE_KHMER : '') +
     'Write each title and its notes in the language the person used for that thing (they said they were talking in ' + (spoke === 'km' ? 'Khmer' : 'English') +
     ', but follow the words themselves; mixed Khmer and English stays mixed, keeping English words as they said them). ' +
@@ -16553,7 +20873,7 @@ const VOICE_KHMER =
   'Andrew may be អេនឌ្រូ). Words of respect before a name are not part of it: បង, ប្អូន, លោក, អ្នកគ្រូ, លោកគ្រូ, ពូ, មីង, មិត្ត. ' +
   'Asking someone: ប្រាប់ … ឲ្យ (tell … to), សុំ … ជួយ (ask … to help), ឲ្យ … ធ្វើ (have … do).\n\n';
 /* what Claude gave back, held to what a task may be — the same edges saveGpTask keeps */
-function voiceClean_(out, lists, people, today) {
+function voiceClean_(out, lists, people, today, open) {
   const o = out && typeof out === 'object' ? out : {};
   const listOf = {}, personOf = {};
   lists.forEach(function (L, i) { listOf['L' + (i + 1)] = L.id; });
@@ -16571,11 +20891,57 @@ function voiceClean_(out, lists, people, today) {
     const steps = (Array.isArray(x.steps) ? x.steps : []).map(function (v) { return String(v == null ? '' : v).replace(/\s+/g, ' ').trim().slice(0, GPT_MAX.title); }).filter(Boolean).slice(0, GPT_MAX.subs);
     return { title: title, notes: String(x.notes == null ? '' : x.notes).trim().slice(0, GPT_MAX.notes), due: due, time: time, listId: listOf[String(x.list)] || '', assignees: who, steps: steps };
   }).filter(Boolean);
-  return { tasks: tasks, note: String(o.note == null ? '' : o.note).trim().slice(0, 300) };
+  /* today's focus: new tasks by their place in the answer (T1 = the first kept), open ones by code (O1 …) — at most 3 */
+  const keptAt = {}; let k = 0;
+  (Array.isArray(o.tasks) ? o.tasks : []).slice(0, VOICE_MAX.tasks).forEach(function (x, i) {
+    x = x && typeof x === 'object' ? x : {};
+    if (String(x.title == null ? '' : x.title).replace(/\s+/g, ' ').trim()) keptAt['T' + (i + 1)] = k++;
+  });
+  const openOf = {}; (open || []).forEach(function (t, i) { openOf['O' + (i + 1)] = t.id; });
+  const focus = [];
+  (Array.isArray(o.focus) ? o.focus : []).forEach(function (c) {
+    c = String(c); if (focus.length >= DAY_FOCUS_MAX) return;
+    if (Object.prototype.hasOwnProperty.call(keptAt, c)) { const f = { n: keptAt[c] }; if (!focus.some(function (x) { return x.n === f.n; })) focus.push(f); }
+    else if (openOf[c] && !focus.some(function (x) { return x.id === openOf[c]; })) focus.push({ id: openOf[c] });
+  });
+  return { tasks: tasks, note: String(o.note == null ? '' : o.note).trim().slice(0, 300),
+    focus: focus, plan: cleanDayPlanRows_(o.plan), reflect: String(o.reflect == null ? '' : o.reflect).replace(/\s+/g, ' ').trim().slice(0, 300) };
 }
-async function voiceAsk_(system, user) {
+const DAY_FOCUS_MAX = 3, DAY_PLAN_MAX = 8;
+function cleanDayPlanRows_(rows) {
+  return (Array.isArray(rows) ? rows : []).map(function (r) {
+    r = r && typeof r === 'object' ? r : {};
+    const text = String(r.text == null ? '' : r.text).replace(/\s+/g, ' ').trim().slice(0, 140);
+    return text ? { time: /^([01]\d|2[0-3]):[0-5]\d$/.test(String(r.time || '')) ? r.time : '', text: text } : null;
+  }).filter(Boolean).slice(0, DAY_PLAN_MAX);
+}
+/* Today's focus and the day's plan, kept on the person's own record for one day (Dec 2026, Uriah: "brain dump every
+   morning … and it'll automatically assign to-do lists and to focus today … automatically create kind of a day thing").
+   Only their own; only tasks they can see; read back by getGpTasks while it is still that day. */
+async function saveDayPlan(username, pin, plan) {
+  const s = await gptAuth_(username, pin); if (!s) return { ok: false };
+  const today = baseToday_();
+  let clean = null;
+  if (plan && typeof plan === 'object') {
+    const d = await getGpt_();
+    const seen = {}; d.lists.forEach(function (L) { if (gptSees_(s, L)) seen[L.id] = 1; });
+    const mineIds = {}; d.tasks.forEach(function (t) { if (seen[t.listId] || (t.assignees || []).indexOf(s.id) > -1 || t.by === s.id) mineIds[t.id] = 1; });
+    const focus = []; (Array.isArray(plan.focus) ? plan.focus : []).forEach(function (id) { id = String(id); if (mineIds[id] && focus.indexOf(id) < 0 && focus.length < DAY_FOCUS_MAX) focus.push(id); });
+    clean = { date: today, focus: focus, plan: cleanDayPlanRows_(plan.plan), reflect: String(plan.reflect == null ? '' : plan.reflect).replace(/\s+/g, ' ').trim().slice(0, 300), at: new Date().toISOString() };
+    if (!clean.focus.length && !clean.plan.length && !clean.reflect) clean = null;
+  }
+  const r = await mutateStaff_(function (rows) {
+    const rec = rows.find(function (x) { return x.id === s.id; }); if (!rec) return { abort: true, ok: false };
+    if (clean) rec.dayPlan = clean; else delete rec.dayPlan;
+    return { ok: true };
+  });
+  if (!r || !r.ok) return { ok: false };
+  return getGpTasks(username, pin);
+}
+function dayPlanOf_(s) { const p = s && s.dayPlan; return p && typeof p === 'object' && p.date === baseToday_() ? p : null; }
+async function voiceAsk_(system, user, waitMs) {
   const { default: Anthropic } = await import('@anthropic-ai/sdk');
-  const client = new Anthropic({ timeout: VOICE_WAIT_MS, maxRetries: 0 });   // reads ANTHROPIC_API_KEY; one try, answered before the page's own 20 s limit
+  const client = new Anthropic({ timeout: waitMs || VOICE_WAIT_MS, maxRetries: waitMs ? 1 : 0 });   // reads ANTHROPIC_API_KEY; one try, answered before the page's own 20 s limit
   try {
     const res = await client.beta.messages.create({
       model: VOICE_MODEL, max_tokens: 4000,
@@ -16596,7 +20962,7 @@ async function voiceAsk_(system, user) {
     throw e;
   }
 }
-async function voiceTasks(username, pin, text, opts) {
+async function voiceTasks(username, pin, text, opts, waitMs) {
   const s = await gptAuth_(username, pin); if (!s) return { ok: false };
   if (!voiceOn_()) return { ok: false, err: 'not_set_up' };
   const said = String(text == null ? '' : text).replace(/[ \t]+/g, ' ').trim();
@@ -16617,17 +20983,483 @@ async function voiceTasks(username, pin, text, opts) {
   const people = (await getStaff_()).filter(function (r) { return r.active !== false && !r.archived && !isApplicant_(r) && r.campus === s.campus && r.id !== s.id && r.name; })
     .slice(0, 300).map(function (r) { return { id: r.id, name: String(r.name).slice(0, 60) }; });
   const offer = lists.filter(function (L) { return !main || L.id !== main.id; });
+  /* their open tasks — their own and what they were given — so nothing is made twice and today's focus can be one of them */
+  const open = g.tasks.filter(function (t) { return !t.done && t.status !== 'declined' && (t.assignees.indexOf(s.id) > -1 || (main && t.listId === main.id) || (!t.assignees.length && t.by === s.id)); })
+    .sort(function (a, b) { return String(a.due || '9999').localeCompare(String(b.due || '9999')); }).slice(0, 40);
   const lang = opts && opts.lang === 'km' ? 'km' : 'en';
   const spoke = opts && (opts.spoke === 'km' || opts.spoke === 'en') ? opts.spoke : lang;
   const weekday = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'][new Date(today + 'T00:00:00Z').getUTCDay()];
   const user = '<lists>\n' + (offer.length ? offer.map(function (L, i) { return 'L' + (i + 1) + ': ' + L.title + (L.scope === 'personal' ? ' (my own list)' : ' (shared with ' + (L.ministry || L.dept) + ')'); }).join('\n') : '(none besides the Inbox)') + '\n</lists>\n' +
+    '<open>\n' + (open.length ? open.map(function (t, i) { return 'O' + (i + 1) + ': ' + String(t.title).slice(0, 120) + (t.due ? ' (due ' + t.due + (t.time ? ' ' + t.time : '') + ')' : ''); }).join('\n') : '(none)') + '\n</open>\n' +
     '<people>\n' + (people.length ? people.map(function (p, i) { return 'P' + (i + 1) + ': ' + p.name; }).join('\n') : '(nobody)') + '\n</people>\n' +
     '<spoken>\n' + said + '\n</spoken>';
-  const a = await voiceAsk_(voiceSystem_(today, weekday, lang, spoke), user);
+  const a = await voiceAsk_(voiceSystem_(today, weekday, lang, spoke), user, waitMs);
   if (a.err) return { ok: false, err: a.err };
-  const c = voiceClean_(a.out, offer, people, today);
+  const c = voiceClean_(a.out, offer, people, today, open);
   c.tasks.forEach(function (t) { if (!t.listId && main) t.listId = main.id; });
-  return { ok: true, tasks: c.tasks, note: c.note, today: today };
+  return { ok: true, tasks: c.tasks, note: c.note, today: today, focus: c.focus, plan: c.plan, reflect: c.reflect };
+}
+
+/* Dec 2026: "that didn't work at all". A synchronous Netlify function is stopped after about 10 seconds, and Claude's
+   answer — tasks, today's focus, a plan for the day — often takes longer, so the ask died before it answered. The page
+   now sends the words to netlify/functions/voice-background.js (a background function, minutes to run), which calls
+   runVoiceJob; the answer is kept in `voiceJob:<id>` for the person who asked, and the page asks voiceResult for it
+   every two seconds. voiceTasks itself is unchanged (and still answers directly where the background door is missing). */
+const VOICE_JOB_WAIT_MS = 75000;
+const VOICE_JOB_RE = /^[0-9a-f]{24,64}$/;
+function runVoiceJob(username, pin, id, text, opts) {
+  return requestScope.run(new Map([['__fn', 'voiceTasks']]), function () { return runVoiceJob_(username, pin, id, text, opts); });
+}
+async function runVoiceJob_(username, pin, id, text, opts) {
+  if (!VOICE_JOB_RE.test(String(id || ''))) return { ok: false, err: 'bad_id' };
+  const s = await gptAuth_(username, pin); if (!s) return { ok: false };
+  const key = 'voiceJob:' + id;
+  const was = await readJSON(key, {});
+  if (was && was.staffId && was.staffId !== s.id) return { ok: false };
+  await writeJSON(key, { staffId: s.id, at: new Date().toISOString(), pending: true });
+  let out;
+  try { out = await voiceTasks(username, pin, text, opts, VOICE_JOB_WAIT_MS); }
+  catch (e) { console.error('voice job failed', e && e.message); out = { ok: false, err: 'ai_error' }; }
+  if (out && !out.ok && out.err) console.error('voice job', out.err);
+  await writeJSON(key, { staffId: s.id, at: new Date().toISOString(), result: out || { ok: false } });
+  return { ok: true };
+}
+async function voiceResult(username, pin, id) {
+  if (!VOICE_JOB_RE.test(String(id || ''))) return { ok: false, err: 'bad_id' };
+  const s = await gptAuth_(username, pin); if (!s) return { ok: false };
+  const key = 'voiceJob:' + id;
+  const j = await readJSON(key, {});
+  if (!j || !j.staffId) return { ok: true, pending: true, started: false };
+  if (j.staffId !== s.id) return { ok: false };
+  if (!j.result) return { ok: true, pending: true, started: true };
+  try { await store().delete(key); } catch (e) { /* kept: a later read answers the same */ }
+  return j.result;
+}
+
+/* ==================== The coach: talk your year through with Claude (Dec 2026, Uriah) ====================
+   "Boom, talk to the coach, and the coach would be like, 'Hey, what are you doing in 2027? … I see your strength finders are
+   these … what about these jobs? … I'll put together a plan and send it to the leadership for you.'" A chat on Jobs & your
+   plan, on the base's own Claude key (ANTHROPIC_API_KEY — the same one GP Tasks' talk uses; nobody signs in to Claude).
+   The page sends the conversation and its context — the person's own results and every job, the text "Copy for my AI" makes
+   (jpAiPrompt_), and the picks the app knows (keys) — and one turn comes back: the coach's reply and, once the person and the
+   coach have settled on it, a plan for the year's four quarters. The page shows the plan and saves it as the person's DRAFT
+   only when they tap "Use this plan"; handing it in to leadership stays the person's own tap, with the commitment, as ever.
+   Runs in the background function (voice-background.js, kind 'coach'), answered through voiceResult like the talk feature.
+   Nothing of the conversation is kept on the server once it has been read. COACH_DAY asks a person a day. */
+const COACH_MODEL = 'claude-opus-5-5';
+const COACH_MAX = { context: 40000, msgs: 40, msg: 4000, day: 80 };
+const COACH_SCHEMA = {
+  type: 'object', additionalProperties: false, required: ['reply', 'plan'],
+  properties: {
+    reply: { type: 'string' },
+    plan: { type: 'object', additionalProperties: false, required: ['ready', 'why', 'quarters'],
+      properties: {
+        ready: { type: 'boolean' },
+        why: { type: 'string' },
+        quarters: { type: 'array', items: { type: 'object', additionalProperties: false, required: ['q', 'first', 'second', 'note'],
+          properties: { q: { type: 'integer' }, first: { type: 'string' }, second: { type: 'string' }, note: { type: 'string' } } } }
+      } }
+  }
+};
+function coachSystem_(lang, year, name) {
+  return 'You are the YWAM GP coach inside the YWAM GP staff app, for YWAM GonPreah (Poipet and Siem Reap, Cambodia). You are talking with ' + name +
+    ', a staff member, about what they will do in ' + year + '. Every staff member picks a first and second choice for each quarter of the year; leadership then puts the year together. ' +
+    'Be warm, encouraging and honest, like a wise mentor who loves Jesus. Keep each reply short — two to five sentences, then one question. Ask one thing at a time. ' +
+    'Use their test results and the job descriptions in <context>: point out roles that fit how God made them and why, but remember the tests are a guide, not the answer, and leadership decides placements. ' +
+    'Help them answer honestly, for any role they lean towards: Do I get it? Do I want it? Do I have the capacity? Whatever they are placed in, they should do it fully and joyfully, as worship to the Lord (Colossians 3:23). ' +
+    'A quarter can also be personal time off, a school, time away from the base, serving at another base, or pioneering something new. ' +
+    'Never invent facts about them or about YWAM GP. Never quote the Bible beyond a short reference. ' +
+    'In "plan": set ready to true only once you and they have agreed a first and second choice for every quarter; then fill quarters 1 to 4 with the exact keys from <picks> (first, second — second may be ""), a note when the pick is time off, away, another base or pioneering (what, where, when), and in "why" one or two sentences in their own words of why. Until then ready is false, quarters is [] and why is "". ' +
+    'When the plan is ready, tell them to tap "Use this plan" to put it into their plan, check it, and hand it in to leadership themselves. ' +
+    (lang === 'km' ? 'Reply in Khmer (Khmer script), simply and naturally; keep a job\'s name as it is written in <context>.' : 'Reply in English, simply — many staff speak English as a second language.');
+}
+async function coachAsk_(system, messages, waitMs, o) {
+  o = o || {};
+  const { default: Anthropic } = await import('@anthropic-ai/sdk');
+  const client = new Anthropic({ timeout: waitMs || 60000, maxRetries: o.retries == null ? 1 : o.retries });   // reads ANTHROPIC_API_KEY
+  try {
+    const res = await client.beta.messages.create({
+      model: o.model || COACH_MODEL, max_tokens: o.maxTokens || 3000,
+      betas: ['server-side-fallback-2026-07-01'], fallbacks: 'default',
+      output_config: { effort: 'low', format: { type: 'json_schema', schema: o.schema || COACH_SCHEMA } },
+      system: system, messages: messages
+    });
+    if (res.stop_reason === 'refusal') return { err: 'refused' };
+    if (res.stop_reason === 'max_tokens') return { err: 'too_long' };
+    const text = (res.content || []).filter(function (b) { return b.type === 'text'; }).map(function (b) { return b.text; }).join('');
+    try { return { out: JSON.parse(text) }; } catch (e) { return { err: 'ai_error' }; }
+  } catch (e) {
+    if (e instanceof Anthropic.AuthenticationError || e instanceof Anthropic.PermissionDeniedError) return { err: 'bad_key' };
+    if (e instanceof Anthropic.RateLimitError) return { err: 'busy' };
+    if (e instanceof Anthropic.APIConnectionError) return { err: 'slow' };
+    if (e instanceof Anthropic.APIError) return { err: e.status >= 500 ? 'busy' : 'ai_error' };
+    throw e;
+  }
+}
+/* the conversation as sent: user / assistant turns, the last the person's, each cut to size */
+function coachMsgs_(arr) {
+  const out = [];
+  (Array.isArray(arr) ? arr : []).slice(-COACH_MAX.msgs).forEach(function (m) {
+    if (!m || typeof m !== 'object') return;
+    const role = m.role === 'assistant' ? 'assistant' : m.role === 'user' ? 'user' : '';
+    const text = String(m.content == null ? '' : m.content).replace(/\r/g, '').trim().slice(0, COACH_MAX.msg);
+    if (!role || !text) return;
+    if (out.length && out[out.length - 1].role === role) out[out.length - 1].content += '\n\n' + text;
+    else out.push({ role: role, content: text });
+  });
+  while (out.length && out[0].role !== 'user') out.shift();
+  return out;
+}
+function coachPlan_(p) {
+  p = p && typeof p === 'object' ? p : {};
+  const qs = [];
+  (Array.isArray(p.quarters) ? p.quarters : []).forEach(function (x) {
+    const q = Math.round(Number(x && x.q));
+    if (q < 1 || q > 4 || qs.some(function (y) { return y.q === q; })) return;
+    qs.push({ q: q, first: String(x.first || '').slice(0, 120), second: String(x.second || '').slice(0, 120), note: String(x.note || '').slice(0, 300) });
+  });
+  return { ready: !!p.ready && qs.length === 4, why: String(p.why || '').slice(0, 600), quarters: qs.sort(function (a, b) { return a.q - b.q; }) };
+}
+async function coachTurn(username, pin, payload, waitMs) {
+  const s = await gptAuth_(username, pin); if (!s) return { ok: false };
+  if (!voiceOn_()) return { ok: false, err: 'not_set_up' };
+  payload = payload && typeof payload === 'object' ? payload : {};
+  const msgs = coachMsgs_(payload.messages);
+  if (!msgs.length || msgs[msgs.length - 1].role !== 'user') return { ok: false, err: 'empty' };
+  const ctx = String(payload.context == null ? '' : payload.context).slice(0, COACH_MAX.context);
+  const today = baseToday_();
+  const use = await mutateKey_('voiceUse', {}, function (u) {
+    if (u.date !== today) { Object.keys(u).forEach(function (k) { delete u[k]; }); u.date = today; u.n = {}; }
+    u.c = u.c && typeof u.c === 'object' ? u.c : {};
+    if ((u.c[s.id] || 0) >= COACH_MAX.day) return { abort: true, over: true };
+    u.c[s.id] = (u.c[s.id] || 0) + 1; return { over: false };
+  });
+  if (use && use.over) return { ok: false, err: 'day_limit' };
+  const year = Math.round(Number(payload.year)) || Number(today.slice(0, 4)) + 1;
+  const first = Object.assign([], msgs);
+  first[0] = { role: 'user', content: '<context>\n' + ctx + '\n</context>\n\n' + first[0].content };
+  const a = await coachAsk_(coachSystem_(payload.lang === 'km' ? 'km' : 'en', year, String(s.name || '').split(' ')[0] || 'friend'), first, waitMs);
+  if (a.err) return { ok: false, err: a.err };
+  return { ok: true, reply: String((a.out && a.out.reply) || '').slice(0, 6000), plan: coachPlan_(a.out && a.out.plan) };
+}
+const COACH_JOB_WAIT_MS = 75000;
+function runCoachJob(username, pin, id, payload) {
+  return requestScope.run(new Map([['__fn', 'coachTurn']]), function () { return runCoachJob_(username, pin, id, payload); });
+}
+async function runCoachJob_(username, pin, id, payload) {
+  if (!VOICE_JOB_RE.test(String(id || ''))) return { ok: false, err: 'bad_id' };
+  const s = await gptAuth_(username, pin); if (!s) return { ok: false };
+  const key = 'voiceJob:' + id;
+  const was = await readJSON(key, {});
+  if (was && was.staffId && was.staffId !== s.id) return { ok: false };
+  await writeJSON(key, { staffId: s.id, at: new Date().toISOString(), pending: true });
+  let out;
+  try { out = await coachTurn(username, pin, payload, COACH_JOB_WAIT_MS); }
+  catch (e) { console.error('coach job failed', e && e.message); out = { ok: false, err: 'ai_error' }; }
+  if (out && !out.ok && out.err) console.error('coach job', out.err);
+  await writeJSON(key, { staffId: s.id, at: new Date().toISOString(), result: out || { ok: false } });
+  return { ok: true };
+}
+
+/* ==================== Call the coach: a real voice call, in the app (Dec 2026, Uriah) ====================
+   "Jump on a call … not even record a voice message … a phone call of what I need to do during the week with a Claude agent
+   coach built into the thing, in Khmer or in English. Click a button, talk to you." The page (teams/48-call.js) keeps the
+   microphone open and hears when the person stops talking; each thing they say goes round three short steps:
+     callHear  — the recording (16 kHz WAV, a minute at most) → words, by Azure Speech (the key the Library's and Learn Khmer's
+                 voices use: AZURE_SPEECH_KEY / AZURE_SPEECH_REGION), in the language of the call (km-KH or en-US);
+     callTurn  — the conversation → the coach's next words, by Claude on the base's key (ANTHROPIC_API_KEY), told its words
+                 are spoken aloud: one to three short sentences, one question at a time. mode 'plan' is the year's plan (the
+                 coach above: same context, same plan, "Use this plan"); mode 'week' is the week ahead — it is told today's
+                 date and the person's open tasks, and the page turns the call into tasks afterwards with voiceTasks;
+     callSay   — the coach's words → speech (MP3), Azure's Khmer (Sreymom) or English (Ava) voice.
+   Nothing is kept: the recording is passed on and dropped, the conversation lives on the phone for the visit. callTurn can
+   also run in the background function (voice-background.js, kind 'call') and be read with voiceResult, for a slow answer.
+   Staff only (gptAuth_); CALL_MAX.day turns a person a day. What leaves the site: the recording and the coach's words (to
+   Google when GP_GEMINI_KEY is set, else Microsoft), the conversation and its context (to Anthropic). */
+const CALL_MODEL = String(process.env.GP_CALL_MODEL || 'claude-sonnet-5-5').replace(/[^A-Za-z0-9._-]/g, '') || 'claude-sonnet-5-5';
+const CALL_MAX = { day: 500, wavB64: 2700000, say: 1200, turnMs: 17000, hearMs: 15000, sayMs: 12000 };
+const CALL_VOICE = { km: 'km-KH-SreymomNeural', en: 'en-US-AvaMultilingualNeural' };
+function callOn_() { return voiceOn_() && (voiceHearOn_() || audioConfigured()); }
+/* Hearing and the voice through Google's Gemini (Dec 2026, Uriah: "We don't have Azure set up") — used whenever GP_GEMINI_KEY is
+   set; Azure only without it. geminiGen_ tries each model in turn (one that is gone, busy or over its limit → the next) inside
+   one time limit, the key in a header, never in the address. The voice comes back as WAV (raw PCM is given a WAV header). */
+const GEM_HEAR_MODELS = ['gemini-3.5-flash-lite', 'gemini-flash-lite-latest', 'gemini-flash-latest'];
+const GEM_SAY_MODELS = ['gemini-3.8-flash-lite-tts', 'gemini-3.8-flash-tts'];
+function gemModels_(envName, list) {
+  const own = String(process.env[envName] || '').replace(/[^A-Za-z0-9._-]/g, '');
+  return own ? [own].concat(list.filter(function (m) { return m !== own; })) : list.slice();
+}
+async function geminiGen_(models, body, waitMs, tag) {
+  const base = String(process.env.GP_GEMINI_URL || 'https://generativelanguage.googleapis.com/v1beta').replace(/\/+$/, '');
+  const end = Date.now() + waitMs; let last = 'busy';
+  for (let i = 0; i < models.length; i++) {
+    const left = end - Date.now(); if (left < 1500) return { ok: false, err: 'slow' };
+    const ctl = new AbortController(); const tm = setTimeout(function () { ctl.abort(); }, left);
+    let r;
+    try {
+      r = await fetch(base + '/models/' + models[i] + ':generateContent', { method: 'POST', signal: ctl.signal,
+        headers: { 'content-type': 'application/json', 'x-goog-api-key': process.env.GP_GEMINI_KEY }, body: JSON.stringify(body) });
+    } catch (e) { clearTimeout(tm); if (e && e.name === 'AbortError') return { ok: false, err: 'slow' }; last = 'error'; continue; }
+    let j = null; try { j = await r.json(); } catch (e) { /* answered below */ }
+    clearTimeout(tm);
+    if (r.status === 401 || r.status === 403) return { ok: false, err: 'bad_key' };
+    if (r.status === 404 || r.status === 429 || r.status >= 500) { last = 'busy'; continue; }
+    if (!r.ok) {
+      console.error(tag, r.status, j && j.error && String(j.error.message || '').replace(/key=[^&\s]+/g, 'key=…').slice(0, 200));
+      return { ok: false, err: r.status === 400 && /api key/i.test(JSON.stringify(j || '')) ? 'bad_key' : 'error' };
+    }
+    const c = j && Array.isArray(j.candidates) ? j.candidates[0] : null;
+    return { ok: true, parts: c && c.content && Array.isArray(c.content.parts) ? c.content.parts : [] };
+  }
+  return { ok: false, err: last };
+}
+async function callHearGem_(b64, lang) {
+  /* asked for {speech, text}: asked for plain words it made some up for silence; asked whether anyone spoke, it says no */
+  const g = await geminiGen_(gemModels_('GP_GEMINI_MODEL', GEM_HEAR_MODELS), { contents: [{ role: 'user', parts: [
+    { text: 'This is one turn of a phone call, recorded on a phone. The caller speaks ' + (lang === 'km' ? 'Khmer, sometimes with English words' : 'English, sometimes with Khmer words') +
+      '. Set "speech" to true only if a person can clearly be heard saying words; silence, noise, breathing or music is false. Set "text" to exactly the words they say, each in the language and script spoken, without filler sounds; empty when speech is false. Never answer them, never guess.' },
+    { inline_data: { mime_type: 'audio/wav', data: b64 } }] }],
+    generationConfig: { temperature: 0, maxOutputTokens: 1024, responseMimeType: 'application/json',
+      responseSchema: { type: 'OBJECT', properties: { speech: { type: 'BOOLEAN' }, text: { type: 'STRING' } }, required: ['speech', 'text'] } } }, CALL_MAX.hearMs, 'call hear');
+  if (!g.ok) return { ok: false, err: g.err === 'error' ? 'hear_error' : g.err === 'bad_key' ? 'bad_speech_key' : g.err };
+  const raw = g.parts.map(function (p) { return p && typeof p.text === 'string' && !p.thought ? p.text : ''; }).join('').trim();
+  let j = null; try { j = JSON.parse(raw); } catch (e) { /* not JSON: nothing heard */ }
+  if (!j || j.speech !== true || typeof j.text !== 'string') return { ok: true, text: '' };
+  return { ok: true, text: j.text.replace(/\s+/g, ' ').replace(/([\u1780-\u17FF])\s+(?=[\u1780-\u17FF?!។])/g, '$1').trim().slice(0, COACH_MAX.msg) };
+}
+function pcmWav_(pcm, rate) {
+  const h = Buffer.alloc(44);
+  h.write('RIFF', 0, 'latin1'); h.writeUInt32LE(36 + pcm.length, 4); h.write('WAVE', 8, 'latin1'); h.write('fmt ', 12, 'latin1'); h.writeUInt32LE(16, 16); h.writeUInt16LE(1, 20); h.writeUInt16LE(1, 22);
+  h.writeUInt32LE(rate, 24); h.writeUInt32LE(rate * 2, 28); h.writeUInt16LE(2, 32); h.writeUInt16LE(16, 34); h.write('data', 36, 'latin1'); h.writeUInt32LE(pcm.length, 40);
+  return Buffer.concat([h, pcm]);
+}
+async function callSayGem_(say, lang) {
+  const g = await geminiGen_(gemModels_('GP_GEMINI_TTS_MODEL', GEM_SAY_MODELS), { contents: [{ parts: [{ text: say }] }],
+    generationConfig: { responseModalities: ['AUDIO'], speechConfig: { voiceConfig: { prebuiltVoiceConfig: { voiceName: String(process.env.GP_GEMINI_VOICE || 'Kore').replace(/[^A-Za-z]/g, '') || 'Kore' } } } } }, CALL_MAX.sayMs, 'call say');
+  if (!g.ok) return { ok: false, err: g.err === 'error' ? 'say_error' : g.err === 'bad_key' ? 'bad_speech_key' : g.err };
+  let d = null; g.parts.forEach(function (p) { const x = p && (p.inlineData || p.inline_data); if (!d && x && x.data) d = x; });
+  if (!d) return { ok: false, err: 'say_error' };
+  let buf = Buffer.from(String(d.data), 'base64');
+  if (buf.length < 200) return { ok: false, err: 'say_error' };
+  if (buf.toString('latin1', 0, 4) !== 'RIFF') { const m = /rate=(\d{4,6})/.exec(String(d.mimeType || d.mime_type || '')); buf = pcmWav_(buf, m ? Number(m[1]) : 24000); }
+  if (buf.length > 4200000) return { ok: false, err: 'say_error' };   // too long to send back in one answer: the phone's own voice reads it
+  return { ok: true, mime: 'audio/wav', audio: buf.toString('base64') };
+}
+function callSchema_(mode) {
+  const p = { reply: { type: 'string' }, end: { type: 'boolean' } };
+  if (mode === 'plan') p.plan = COACH_SCHEMA.properties.plan;
+  return { type: 'object', additionalProperties: false, required: Object.keys(p), properties: p };
+}
+const CALL_SPOKEN = ' THIS IS A LIVE VOICE CALL: what you write is read aloud by a voice, and what they say reaches you written down by a machine, so it may have small mistakes — work out what they meant, and ask again only if you really cannot tell. ' +
+  'Speak like a person on the phone: one to three short sentences, then at most one question. No lists, no headings, no emoji, no symbols, nothing that only makes sense when read. Write numbers and times the way they are said. ' +
+  'Set "end" to true only when they say goodbye or that they are finished; then your reply is a short, warm goodbye.';
+function callWeekSystem_(lang, name, today, weekday) {
+  return 'You are the YWAM GP coach inside the YWAM GP staff app, for YWAM GonPreah (Poipet and Siem Reap, Cambodia), on a call with ' + name + ', a staff member, about their week. ' +
+    'Today is ' + weekday + ', ' + today + ' (Cambodia). Be warm, practical and honest, like a wise mentor who loves Jesus. ' +
+    'Help them get clear on what they need to do this week: what matters most, what is already on their list (<open>), what has a day or a time, who they need to ask, and what can wait. ' +
+    'Ask about one thing at a time; when something is vague, help them make it a clear next step with a day. Notice when the week is too full and say so kindly. ' +
+    'Near the end, say back the plan for the week in a few spoken sentences and ask if it is right. Tell them that when they hang up, the app will turn this call into tasks for them to check. ' +
+    'Never invent facts about them or about YWAM GP. Never quote the Bible beyond a short reference.' + CALL_SPOKEN +
+    (lang === 'km' ? ' Speak Khmer (Khmer script), simply and naturally, the way Cambodians talk to a respected friend.' : ' Speak English, simply — many staff speak English as a second language.');
+}
+/* the recording → words. Azure's short-audio door takes WAV (PCM) of up to a minute. */
+async function callHear(username, pin, b64, lang) {
+  const s = await gptAuth_(username, pin); if (!s) return { ok: false };
+  if (!callOn_()) return { ok: false, err: 'not_set_up' };
+  const data = String(b64 || '');
+  if (data.length < 400 || data.length > CALL_MAX.wavB64 || !/^[A-Za-z0-9+/]+=*$/.test(data)) return { ok: false, err: data.length > CALL_MAX.wavB64 ? 'too_long' : 'bad_audio' };
+  const buf = Buffer.from(data, 'base64');
+  if (buf.length < 44 || buf.toString('latin1', 0, 4) !== 'RIFF' || buf.toString('latin1', 8, 12) !== 'WAVE') return { ok: false, err: 'bad_audio' };
+  const over = await callCount_(s.id, 0); if (over) return { ok: false, err: 'day_limit' };
+  if (voiceHearOn_()) return callHearGem_(data, lang);
+  const base = String(process.env.GP_SPEECH_STT_URL || 'https://' + process.env.AZURE_SPEECH_REGION + '.stt.speech.microsoft.com').replace(/\/+$/, '');
+  const ctl = new AbortController(); const tm = setTimeout(function () { ctl.abort(); }, CALL_MAX.hearMs);
+  let r;
+  try {
+    r = await fetch(base + '/speech/recognition/conversation/cognitiveservices/v1?language=' + (lang === 'km' ? 'km-KH' : 'en-US') + '&format=simple&profanity=raw', { method: 'POST', signal: ctl.signal,
+      headers: { 'Ocp-Apim-Subscription-Key': process.env.AZURE_SPEECH_KEY, 'Content-Type': 'audio/wav; codecs=audio/pcm; samplerate=16000', Accept: 'application/json' }, body: buf });
+  } catch (e) { clearTimeout(tm); return { ok: false, err: e && e.name === 'AbortError' ? 'slow' : 'hear_error' }; }
+  clearTimeout(tm);
+  if (r.status === 401 || r.status === 403) return { ok: false, err: 'bad_speech_key' };
+  if (r.status === 429 || r.status >= 500) return { ok: false, err: 'busy' };
+  if (!r.ok) { console.error('call hear', r.status); return { ok: false, err: 'hear_error' }; }
+  let j = null; try { j = await r.json(); } catch (e) { /* answered below */ }
+  const st = j && j.RecognitionStatus;
+  if (st !== 'Success') return { ok: true, text: '' };   // silence, or nothing it could make out: the page keeps listening
+  return { ok: true, text: String(j.DisplayText || '').replace(/\s+/g, ' ').trim().slice(0, COACH_MAX.msg) };
+}
+/* a person's turns for the day (one count for hearing and answering together) */
+async function callCount_(staffId, add) {
+  const today = baseToday_();
+  const use = await mutateKey_('voiceUse', {}, function (u) {
+    if (u.date !== today) { Object.keys(u).forEach(function (k) { delete u[k]; }); u.date = today; u.n = {}; }
+    u.call = u.call && typeof u.call === 'object' ? u.call : {};
+    if ((u.call[staffId] || 0) >= CALL_MAX.day) return { abort: true, over: true };
+    if (!add) return { abort: true, over: false };
+    u.call[staffId] = (u.call[staffId] || 0) + add; return { over: false };
+  });
+  return !!(use && use.over);
+}
+async function callTurn(username, pin, payload, waitMs) {
+  const s = await gptAuth_(username, pin); if (!s) return { ok: false };
+  if (!callOn_()) return { ok: false, err: 'not_set_up' };
+  payload = payload && typeof payload === 'object' ? payload : {};
+  const mode = payload.mode === 'plan' ? 'plan' : 'week', lang = payload.lang === 'km' ? 'km' : 'en';
+  const msgs = coachMsgs_(payload.messages);
+  if (!msgs.length || msgs[msgs.length - 1].role !== 'user') return { ok: false, err: 'empty' };
+  if (await callCount_(s.id, 1)) return { ok: false, err: 'day_limit' };
+  const today = baseToday_(), name = String(s.name || '').split(' ')[0] || 'friend';
+  let sys, ctx;
+  if (mode === 'plan') {
+    const year = Math.round(Number(payload.year)) || Number(today.slice(0, 4)) + 1;
+    sys = coachSystem_(lang, year, name) + CALL_SPOKEN;
+    ctx = String(payload.context == null ? '' : payload.context).slice(0, COACH_MAX.context);
+  } else {
+    /* (the week) */
+    const weekday = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'][new Date(today + 'T00:00:00Z').getUTCDay()];
+    sys = callWeekSystem_(lang, name, today, weekday);
+    let open = [];
+    try {
+      const g = await getGpTasks(username, pin);
+      if (g && g.ok) {
+        const main = g.lists.filter(function (L) { return L.scope === 'personal' && L.ownerId === s.id; }).sort(function (a, b) { return (a.order || 0) - (b.order || 0); })[0] || null;
+        open = g.tasks.filter(function (t) { return !t.done && t.status !== 'declined' && (t.assignees.indexOf(s.id) > -1 || (main && t.listId === main.id) || (!t.assignees.length && t.by === s.id)); })
+          .sort(function (a, b) { return String(a.due || '9999').localeCompare(String(b.due || '9999')); }).slice(0, 40);
+      }
+    } catch (e) { /* the call goes on without their list */ }
+    ctx = 'They serve in: ' + ([s.dept, s.ministry].filter(Boolean).join(' › ') || 'YWAM GP') + '\n<open>\n' +
+      (open.length ? open.map(function (t) { return '- ' + String(t.title).slice(0, 120) + (t.due ? ' (due ' + t.due + (t.time ? ' ' + t.time : '') + ')' : ''); }).join('\n') : '(nothing on their list yet)') + '\n</open>';
+  }
+  const greet = String(payload.greet == null ? '' : payload.greet).replace(/\s+/g, ' ').trim().slice(0, 300);
+  if (greet) sys += ' You opened the call by saying: "' + greet.replace(/"/g, '') + '"';
+  const system = [{ type: 'text', text: sys }, { type: 'text', text: '<context>\n' + ctx + '\n</context>', cache_control: { type: 'ephemeral' } }];
+  const a = await coachAsk_(system, msgs, waitMs || CALL_MAX.turnMs, { model: CALL_MODEL, maxTokens: mode === 'plan' ? 1500 : 600, schema: callSchema_(mode), retries: 0 });
+  if (a.err) return { ok: false, err: a.err };
+  const out = { ok: true, reply: callSpoken_(a.out && a.out.reply), end: !!(a.out && a.out.end) };
+  if (mode === 'plan') out.plan = coachPlan_(a.out && a.out.plan);
+  return out;
+}
+/* what the voice is given: no markup or emoji it would read out or trip on */
+function callSpoken_(t) {
+  return String(t == null ? '' : t).replace(/[*_#`>|~]+/g, ' ').replace(/[\u{1F000}-\u{1FAFF}\u{2600}-\u{27BF}\u{FE0F}\u{200D}]/gu, '').replace(/\s+/g, ' ').trim().slice(0, CALL_MAX.say);
+}
+async function callSay(username, pin, text, lang) {
+  const s = await gptAuth_(username, pin); if (!s) return { ok: false };
+  if (!callOn_()) return { ok: false, err: 'not_set_up' };
+  const say = callSpoken_(text); if (!say) return { ok: false, err: 'empty' };
+  if (await callCount_(s.id, 0)) return { ok: false, err: 'day_limit' };
+  if (voiceHearOn_()) return callSayGem_(say, lang);
+  const l = lang === 'km' ? 'km' : 'en', voice = CALL_VOICE[l];
+  const base = String(process.env.GP_SPEECH_TTS_URL || 'https://' + process.env.AZURE_SPEECH_REGION + '.tts.speech.microsoft.com').replace(/\/+$/, '');
+  const x = function (v) { return String(v).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&apos;'); };
+  const ctl = new AbortController(); const tm = setTimeout(function () { ctl.abort(); }, CALL_MAX.sayMs);
+  let r;
+  try {
+    r = await fetch(base + '/cognitiveservices/v1', { method: 'POST', signal: ctl.signal,
+      headers: { 'Ocp-Apim-Subscription-Key': process.env.AZURE_SPEECH_KEY, 'Content-Type': 'application/ssml+xml', 'X-Microsoft-OutputFormat': 'audio-24khz-48kbitrate-mono-mp3', 'User-Agent': 'ywam-gp-coach' },
+      body: '<speak version="1.0" xmlns="http://www.w3.org/2001/10/synthesis" xml:lang="' + (l === 'km' ? 'km-KH' : 'en-US') + '"><voice name="' + voice + '">' + x(say) + '</voice></speak>' });
+  } catch (e) { clearTimeout(tm); return { ok: false, err: e && e.name === 'AbortError' ? 'slow' : 'say_error' }; }
+  clearTimeout(tm);
+  if (r.status === 401 || r.status === 403) return { ok: false, err: 'bad_speech_key' };
+  if (r.status === 429 || r.status >= 500) return { ok: false, err: 'busy' };
+  if (!r.ok) { console.error('call say', r.status); return { ok: false, err: 'say_error' }; }
+  const buf = Buffer.from(await r.arrayBuffer());
+  if (buf.length < 200 || buf.length > 3000000) return { ok: false, err: 'say_error' };
+  return { ok: true, mime: 'audio/mpeg', audio: buf.toString('base64') };
+}
+function runCallJob(username, pin, id, payload) {
+  return requestScope.run(new Map([['__fn', 'callTurn']]), async function () {
+    if (!VOICE_JOB_RE.test(String(id || ''))) return { ok: false, err: 'bad_id' };
+    const s = await gptAuth_(username, pin); if (!s) return { ok: false };
+    const key = 'voiceJob:' + id;
+    const was = await readJSON(key, {});
+    if (was && was.staffId && was.staffId !== s.id) return { ok: false };
+    await writeJSON(key, { staffId: s.id, at: new Date().toISOString(), pending: true });
+    let out;
+    try { out = await callTurn(username, pin, payload, 60000); }
+    catch (e) { console.error('call job failed', e && e.message); out = { ok: false, err: 'ai_error' }; }
+    await writeJSON(key, { staffId: s.id, at: new Date().toISOString(), result: out || { ok: false } });
+    return { ok: true };
+  });
+}
+
+/* ===== Talk it through: the words written down and cleaned up, like a dictation app (Dec 2026, Uriah: "I want that mic
+   to use AI to filter the language like Wispr Flow style … in Khmer and in English") =====
+   The page records what they say (MediaRecorder — it works in an iPhone Home Screen app too, where the browser's own
+   listening doesn't) and sends the recording here (`voiceAudio`, kept as `voiceAudio:<id>` for that person alone); the
+   background function then asks Google's Gemini to write it down and tidy it the way Wispr Flow does — fillers,
+   false starts and repeats out, a self-correction kept as the correction, punctuation in, each part in the language
+   it was spoken (Khmer in Khmer script). The tidied words come back through voiceResult into the box, to read and
+   change, and only then go to Claude as before. The recording is deleted as soon as it has been read.
+   SECRET. The key is GP_GEMINI_KEY in Netlify's environment (GP_GEMINI_MODEL picks the model; GP_GEMINI_URL is only
+   for tests' stand-in) — never in the repo, the chat or a commit. Unset → the page keeps the browser's listening and
+   the keyboard's microphone, as before. What leaves the site: the recording and which language they said they talk in. */
+const HEAR_MAX_B64 = 4000000;   // ~3 MB of audio: three minutes at the page's 32 kbit/s is under a tenth of it
+const HEAR_MIMES = ['audio/webm', 'audio/mp4', 'audio/ogg', 'audio/mpeg', 'audio/wav', 'audio/aac', 'audio/x-m4a'];
+const HEAR_DAY = 60;            // recordings a person a day
+const HEAR_WAIT_MS = 70000;
+function voiceHearOn_() { return !!process.env.GP_GEMINI_KEY; }
+function hearMime_(m) { const b = String(m || '').split(';')[0].trim().toLowerCase(); return HEAR_MIMES.indexOf(b) > -1 ? b : ''; }
+async function voiceAudio(username, pin, id, b64, mime) {
+  if (!VOICE_JOB_RE.test(String(id || ''))) return { ok: false, err: 'bad_id' };
+  const s = await gptAuth_(username, pin); if (!s) return { ok: false };
+  if (!voiceHearOn_()) return { ok: false, err: 'not_set_up' };
+  const m = hearMime_(mime); if (!m) return { ok: false, err: 'bad_audio' };
+  const data = String(b64 || '');
+  if (data.length < 100 || data.length > HEAR_MAX_B64 || !/^[A-Za-z0-9+/]+=*$/.test(data)) return { ok: false, err: data.length > HEAR_MAX_B64 ? 'too_long' : 'bad_audio' };
+  const today = baseToday_();
+  const use = await mutateKey_('voiceUse', {}, function (u) {
+    if (u.date !== today) { Object.keys(u).forEach(function (k) { delete u[k]; }); u.date = today; u.n = {}; }
+    u.hear = u.hear && typeof u.hear === 'object' ? u.hear : {};
+    if ((u.hear[s.id] || 0) >= HEAR_DAY) return { abort: true, over: true };
+    u.hear[s.id] = (u.hear[s.id] || 0) + 1; return { over: false };
+  });
+  if (use && use.over) return { ok: false, err: 'day_limit' };
+  const key = 'voiceAudio:' + id;
+  const was = await readJSON(key, {});
+  if (was && was.staffId && was.staffId !== s.id) return { ok: false };
+  await writeJSON(key, { staffId: s.id, at: new Date().toISOString(), mime: m, data: data });
+  return { ok: true };
+}
+const HEAR_PROMPT = [
+  'You are a dictation app. Write down what is said in this voice note, then clean it up the way a good dictation app does:',
+  '- leave out filler sounds and words (um, uh, er, like, you know, អឺ, អ៊ឹម, អា, ចឹង used as a filler), false starts, stutters and words said twice;',
+  '- when the speaker corrects themselves ("at two… no, three"), keep only the correction;',
+  '- add punctuation, and start a new paragraph when they move to a new subject;',
+  '- write times, dates and numbers as digits (9:00, 14 March, 3 people);',
+  '- keep each part in the language it was spoken: Khmer in Khmer script, English in English; a sentence that mixes the two stays mixed. Never translate;',
+  '- keep their own words and meaning. Do not add anything, summarise, answer, or turn it into a list of tasks;',
+  '- write names as you hear them.',
+  'Answer with the cleaned-up words only — no heading, no quotes, no comment. If nothing is said, answer with nothing.'
+].join('\n');
+async function voiceHear_(b64, mime, spoke) {
+  const hint = spoke === 'km' ? 'They said they are mostly talking in Khmer (they may mix in English words).' : 'They said they are mostly talking in English (they may mix in Khmer words).';
+  const g = await geminiGen_(gemModels_('GP_GEMINI_MODEL', GEM_HEAR_MODELS), { contents: [{ role: 'user', parts: [{ text: HEAR_PROMPT + '\n' + hint }, { inline_data: { mime_type: mime, data: b64 } }] }],
+    generationConfig: { temperature: 0.2, maxOutputTokens: 8192 } }, HEAR_WAIT_MS, 'voice hear');
+  if (!g.ok) return { ok: false, err: g.err === 'error' ? 'hear_error' : g.err };
+  const text = g.parts.map(function (p) { return p && typeof p.text === 'string' && !p.thought ? p.text : ''; }).join('')
+    .replace(/\r/g, '').replace(/[ \t]+/g, ' ').replace(/\n{3,}/g, '\n\n').trim().slice(0, VOICE_MAX.text);
+  return { ok: true, text: text };
+}
+function runVoiceHear(username, pin, id, spoke) {
+  return requestScope.run(new Map([['__fn', 'voiceHear']]), function () { return runVoiceHear_(username, pin, id, spoke); });
+}
+async function runVoiceHear_(username, pin, id, spoke) {
+  if (!VOICE_JOB_RE.test(String(id || ''))) return { ok: false, err: 'bad_id' };
+  const s = await gptAuth_(username, pin); if (!s) return { ok: false };
+  const akey = 'voiceAudio:' + id, key = 'voiceJob:' + id;
+  const a = await readJSON(akey, {});
+  if (!a || a.staffId !== s.id || !a.data) return { ok: false };
+  const was = await readJSON(key, {});
+  if (was && was.staffId && was.staffId !== s.id) return { ok: false };
+  await writeJSON(key, { staffId: s.id, at: new Date().toISOString(), pending: true });
+  let out;
+  try { out = voiceHearOn_() ? await voiceHear_(a.data, a.mime, spoke === 'km' ? 'km' : 'en') : { ok: false, err: 'not_set_up' }; }
+  catch (e) { console.error('voice hear failed', e && e.message); out = { ok: false, err: 'hear_error' }; }
+  try { await store().delete(akey); } catch (e) { /* the next recording under this id replaces it */ }
+  if (out && !out.ok) console.error('voice hear', out.err);
+  await writeJSON(key, { staffId: s.id, at: new Date().toISOString(), result: out || { ok: false } });
+  return { ok: true };
 }
 
 /* ==================== the preview: the app on a made-up campus ====================
@@ -16656,10 +21488,12 @@ function demoStore_(data) {
   };
 }
 const DEMO_USER = 'demo', DEMO_PIN = '0000';
-const DEMO_WRITES = ['saveRock', 'deleteRock', 'saveDaily', 'saveGoals', 'saveMyWeek', 'deleteMyWeek', 'saveMyHabits', 'saveGpTask', 'deleteGpTask', 'respondGpTask',
-  'orderGpTasks', 'fileGpTask', 'saveGpTaskList', 'saveGpListOrder', 'saveGpTaskFilter', 'saveTask', 'deleteTask', 'clearDoneTasks',
-  'saveDashLayout', 'saveQuickApps', 'libSaveReads', 'libSaveMine', 'markSeen', 'catchSanta', 'catchHoliday', 'saveMyKpiDay',
-  'saveMyMinistry', 'staffProfile', 'teamRoster', 'savePrayer', 'prayedFor', 'saveMyPersonality', 'saveMyGStrengths', 'saveMyApest',
+/* Admin → User view (Dec 2026) signs in to the same made-up campus as its ministry leader or its Campus Director */
+const DEMO_AS = [DEMO_USER, 'demo-sophea', 'demo-vuthy'];
+const DEMO_WRITES = ['saveRock', 'jobPlanSave', 'deleteRock', 'saveDaily', 'saveGoals', 'saveMyWeek', 'deleteMyWeek', 'saveMyHabits', 'saveGpTask', 'deleteGpTask', 'respondGpTask',
+  'orderGpTasks', 'fileGpTask', 'saveDayPlan', 'saveGpTaskList', 'saveGpListOrder', 'saveGpTaskFilter', 'saveTask', 'deleteTask', 'clearDoneTasks',
+  'saveDashLayout', 'saveQuickApps', 'libSaveReads', 'libSaveMine', 'markSeen', 'catchSanta', 'catchHoliday', 'saveMyKpiDay', 'saveKpiDayFor', 'saveMinistryWin', 'deleteMinistryWin',
+  'saveMyMinistry', 'staffProfile', 'teamRoster', 'savePrayer', 'prayedFor', 'saveMyPersonality', 'saveMyGStrengths', 'saveMyApest', 'saveMyWEnergy',
   'cafeGet', 'libNotes', 'myContract', 'mcList', 'leadWeek', 'whosHereTeamPhotos', 'requestOneOnOne', 'respondToOneOnOne', 'logOneOnOne',
   'tickOneOnOneFollowUp', 'updateProfile', 'uploadPhoto', 'savePhotoThumb'];
 const DEMO_NEVER = /^(qbo|voice|staffLogin|staffLink|staffRegister|staffUse|portal|admin|hr|grantAdmin|board|student|demoCall|getTasksBoot|libAudio)/i;
@@ -16673,7 +21507,7 @@ function demoData_() {
   const rnd = demoRand_(Number(yr) * 53 + wk), between = function (a, b) { return Math.round(a + rnd() * (b - a)); };
   const secret = crypto.randomBytes(12).toString('hex');
   const P = function (o) {
-    const salt = 'demo-' + o.id, pin = o.username === DEMO_USER ? DEMO_PIN : secret;
+    const salt = 'demo-' + o.id, pin = DEMO_AS.indexOf(o.username) > -1 ? DEMO_PIN : secret;
     return Object.assign({ active: true, email: o.username + '@example.org', photo: '', mentorId: '', mentorStatus: '', role: '', leads: [], ministries: [],
       surveyToken: 'demo-tok-' + o.id, created: '2025-01-15T00:00:00.000Z', updated: now, google: { sub: 'demo-' + o.id } }, o, { pinSalt: salt, pinHash: hashPin_(pin, salt) });
   };
@@ -16703,10 +21537,12 @@ function demoData_() {
     ['poipet', 'Community Service', 'GP Education', 'Students Enrolled', 45, 48], ['poipet', 'Leadership Development', 'DTS', 'Salvations', 0, 2],
     ['poipet', 'Youth Education', 'YDC', 'Youth Enrolled', 25, 30], ['poipet', 'Campus Leadership', 'Campus Director', 'Total Staff', 22, 22]
   ];
-  for (let w = 1; w < wk; w++) plan.forEach(function (p) { entries.push({ campus: p[0], dept: p[1], ministry: p[2], metric: p[3], week: w, year: yr, value: between(p[4], p[5]), updated: now }); });
+  /* up to this week, this week included: in week 1 of a year (28 Dec – 3 Jan) the weeks before would be none at all, and
+     the preview looked empty (Dec 2026) */
+  for (let w = 1; w <= wk; w++) plan.forEach(function (p) { entries.push({ campus: p[0], dept: p[1], ministry: p[2], metric: p[3], week: w, year: yr, value: between(p[4], p[5]), updated: now }); });
   /* the weekly health check-ins: anonymous rows, as always */
   const survey = [];
-  for (let w = 1; w < wk; w++) staff.forEach(function (s, i) {
+  for (let w = 1; w <= wk; w++) staff.forEach(function (s, i) {
     if (rnd() < 0.2 && s.username !== DEMO_USER) return;
     survey.push({ campus: s.campus, week: w, year: yr, device: s.surveyToken, source: 'weekly', days: 7, updated: now,
       lonely: between(2, 5), clarity: between(6, 9), growth: between(6, 9), porn: 0, oneOnOne: rnd() < 0.6 ? 1 : 0, exercise: rnd() < 0.7 ? 1 : 0,
@@ -16815,7 +21651,7 @@ async function qrViewer_(username, pin, campus) {
   const s = v.who;
   if (isApplicant_(s) || s.active === false) return { out: { ok: false } };
   if (s.isAdmin || (canLead_(s) && s.campus === campus)) return { s: s, full: true };
-  if (boardSees_(await boardViewer_(username, pin))) return { s: s, full: true, keys: s.campus === campus ? qrKeysOf_(s) : [], seat: true };   // on the board too: reads it all, writes only what they could before
+  if (gpTeamSees_(s) || boardSees_(await boardViewer_(username, pin))) return { s: s, full: true, keys: s.campus === campus ? qrKeysOf_(s) : [], seat: true };   // on the board too: reads it all, writes only what they could before
   const keys = s.campus === campus ? qrKeysOf_(s) : [];
   if (!keys.length) return { out: { ok: false, err: 'not_authorized' } };
   return { s: s, full: false, keys: keys };
@@ -16951,7 +21787,7 @@ async function getQuarterReport(username, pin, campus, year, q) {
   const entries = {}, prev = {};
   rows.forEach(function (r) {
     if (r.campus !== campus || QR_NEVER.indexOf(r.metric) > -1) return;
-    const dept = normDept_(r.dept, r.ministry), val = Number(r.value), y = yearOf_(r);
+    const dept = normDept_(r.dept, r.ministry, r.campus), val = Number(r.value), y = yearOf_(r);
     if (isNaN(val) || !want(dept + '|' + r.ministry)) return;
     const into = y === Q.year ? entries : (Q.q === 1 && y === Q.year - 1 ? prev : null); if (!into) return;
     const key = dept + '|' + r.ministry + '|' + r.metric;
@@ -16983,7 +21819,7 @@ async function getQuarterReport(username, pin, campus, year, q) {
   out.tools = await qrTools_(campus, R, want, today);
   const saved = doc[Q.id] && typeof doc[Q.id] === 'object' ? doc[Q.id] : {}, sm = saved.ministries && typeof saved.ministries === 'object' ? saved.ministries : {};
   out.stories = {};
-  Object.keys(sm).forEach(function (k) { if (want(k) && qrHasStory_(sm[k])) out.stories[k] = qrStoryOut_(sm[k]); });
+  Object.keys(sm).forEach(function (k0) { const k = normKeyAt_(k0, campus); if (want(k) && qrHasStory_(sm[k0]) && !out.stories[k]) out.stories[k] = qrStoryOut_(sm[k0]); });
   out.letter = V.full && saved.letter && saved.letter.text ? { text: saved.letter.text, byName: saved.letter.byName || '', at: saved.letter.at || '' } : null;
   out.can = { letter: !!(V.s && (V.s.isAdmin || (canLead_(V.s) && V.s.campus === campus))),
     write: V.board ? [] : (V.s.isAdmin || (canLead_(V.s) && V.s.campus === campus)) ? 'all' : V.keys.filter(function (k) { return qrMayWrite_(V, campus, k); }) };
@@ -17039,13 +21875,1119 @@ async function qrGlance_(s) {
   return keys.length ? { year: W.year, q: W.q, since: W.since, keys: keys } : null;
 }
 
+/* ==================== GP Media: our socials count themselves (Nov 2026, Uriah: "can you connect to our socials") ====================
+   GP Media's core numbers are its followers (taxonomy.js CORE_METRICS). Three of the four platforms can be read:
+   - Facebook and Instagram from Meta's Graph API with a PAGE access token, one per campus, kept only in Netlify's
+     environment: GP_META_TOKEN_SIEMREAP / GP_META_TOKEN_POIPET. A page token's /me is the page itself, so nothing else
+     is needed: its followers, and the Instagram business account linked to it (instagram_business_account).
+   - YouTube from the YouTube Data API with one key, GP_YOUTUBE_KEY, and each campus's channel (a link, an @handle or a
+     channel id), which GP Media's leader types in the app. Subscribers are public, so the key needs no sign-in.
+   - TikTok has no API without an app TikTok approves, so its followers stay typed.
+   Each read writes this week's figure as a row by 'tool:socials' (toolSync_) — never over a number someone typed that
+   week — and keeps the last result in `socials:<campus>` = {youtube, last:{counts, names, at, errs}}. It runs when the
+   page asks ("Bring the numbers in now"), when the channel is saved, and every morning (socials-sync.js → runSocialsSync).
+   The tokens and the key never leave the server: the page is told only whether each is set. */
+const SOC_DEPT = 'Youth Education', SOC_MIN = 'GP Media', SOC_TAG = 'tool:socials';
+const SOC_METRIC = { facebook: 'Facebook Followers', instagram: 'Instagram Followers', youtube: 'YouTube Followers' };
+function socMetaToken_(campus) { return process.env['GP_META_TOKEN_' + String(campus || '').toUpperCase()] || ''; }
+function socYtKey_() { return process.env.GP_YOUTUBE_KEY || ''; }
+function socGraph_() { return process.env.GP_SOCIAL_GRAPH_BASE || 'https://graph.facebook.com/v21.0'; }
+function socYt_() { return process.env.GP_SOCIAL_YT_BASE || 'https://www.googleapis.com/youtube/v3'; }
+function socKeys_(campus) { return { meta: !!socMetaToken_(campus), youtube: !!socYtKey_() }; }
+/* a channel as people paste it: a link (…/channel/UC…, …/@name), an @handle, or a channel id */
+function cleanSocChannel_(v) {
+  v = String(v == null ? '' : v).trim().slice(0, 200);
+  if (!v) return '';
+  let m = v.match(/youtube\.com\/channel\/(UC[\w-]{20,40})/i) || v.match(/^(UC[\w-]{20,40})$/);
+  if (m) return m[1];
+  m = v.match(/youtube\.com\/@([\w.\-]{3,40})/i) || v.match(/^@([\w.\-]{3,40})$/) || v.match(/^([\w.\-]{3,40})$/);
+  return m ? '@' + m[1] : null;
+}
+function socErr_(what, e) { return (what + ': ' + String((e && e.message) || e || 'failed')).replace(/access_token=[^&\s]+/g, 'access_token=…').slice(0, 180); }
+async function socFetch_(url) {
+  const r = await fetch(url, { signal: AbortSignal.timeout ? AbortSignal.timeout(10000) : undefined });
+  let j = null; try { j = await r.json(); } catch (e) { j = null; }
+  if (!r.ok || !j || j.error) throw new Error((j && j.error && (j.error.message || j.error.status)) || ('HTTP ' + r.status));
+  return j;
+}
+async function socRead_(campus, cfg) {
+  const counts = {}, names = {}, errs = {};
+  const tok = socMetaToken_(campus);
+  if (tok) {
+    try {
+      const j = await socFetch_(socGraph_() + '/me?fields=name,followers_count,fan_count,instagram_business_account%7Busername,followers_count%7D&access_token=' + encodeURIComponent(tok));
+      const fb = finiteNum_(j.followers_count != null ? j.followers_count : j.fan_count, 0, 1e10);
+      if (fb !== null) { counts[SOC_METRIC.facebook] = Math.round(fb); names.facebook = String(j.name || '').slice(0, 80); }
+      const ig = j.instagram_business_account;
+      if (ig) {
+        const n = finiteNum_(ig.followers_count, 0, 1e10);
+        if (n !== null) { counts[SOC_METRIC.instagram] = Math.round(n); names.instagram = String(ig.username || '').slice(0, 80); }
+      } else errs.instagram = 'No Instagram business account is linked to this Facebook page.';
+    } catch (e) { errs.facebook = socErr_('Facebook', e); }
+  }
+  const key = socYtKey_(), ch = cfg.youtube;
+  if (key && ch) {
+    try {
+      const q = ch.charAt(0) === '@' ? 'forHandle=' + encodeURIComponent(ch) : 'id=' + encodeURIComponent(ch);
+      const j = await socFetch_(socYt_() + '/channels?part=statistics,snippet&' + q + '&key=' + encodeURIComponent(key));
+      const it = (j.items || [])[0];
+      if (!it) errs.youtube = 'YouTube found no channel ' + ch + '.';
+      else if (it.statistics && it.statistics.hiddenSubscriberCount) errs.youtube = 'This channel hides its subscriber count.';
+      else {
+        const n = finiteNum_(it.statistics && it.statistics.subscriberCount, 0, 1e10);
+        if (n !== null) { counts[SOC_METRIC.youtube] = Math.round(n); names.youtube = String((it.snippet && it.snippet.title) || '').slice(0, 80); }
+      }
+    } catch (e) { errs.youtube = socErr_('YouTube', e).replace(/key=[^&\s]+/g, 'key=…'); }
+  }
+  return { counts: counts, names: names, errs: errs };
+}
+async function socSync_(campus) {
+  const cfg = await readJSON('socials:' + campus, {});
+  const got = await socRead_(campus, cfg);
+  const week = isoWeek_(baseToday_()), yr = thisWeekYear_();
+  const rows = await getEntries_();
+  const values = {}, skipped = [];
+  Object.keys(got.counts).forEach(function (m) {
+    const typed = rows.find(function (r) { return r.campus === campus && r.dept === SOC_DEPT && r.ministry === SOC_MIN && r.metric === m &&
+      String(r.week) === String(week) && yearOf_(r) === yr && r.by !== SOC_TAG; });
+    if (typed) skipped.push(m); else values[m] = got.counts[m];
+  });
+  if (Object.keys(values).length) await toolSync_(campus, SOC_DEPT, SOC_MIN, week, values, SOC_TAG, yr);
+  const last = { counts: got.counts, names: got.names, errs: got.errs, skipped: skipped, at: new Date().toISOString() };
+  await mutateKey_('socials:' + campus, {}, function (d) { d.last = last; return { ok: true }; });
+  return last;
+}
+function socOut_(s, campus, cfg) {
+  return { ok: true, campus: campus, youtube: cfg.youtube || '', keys: socKeys_(campus), last: cfg.last || null,
+    canEdit: !!(s.isAdmin || isLeaderOf_(s, SOC_DEPT, SOC_MIN) || (s.dept === 'Campus Leadership' && s.campus === campus)),
+    metrics: SOC_METRIC };
+}
+async function socGate_(username, pin, campus) {
+  const s = await verifyStaff_(username, pin);
+  if (!s) return { err: { ok: false } };
+  const c = (s.isAdmin && CAMPUS_IDS_.indexOf(campus) > -1) ? campus : s.campus;
+  if (!(s.isAdmin && c !== s.campus) && !canLogFor_(s, c, SOC_DEPT, SOC_MIN)) return { err: { ok: false, err: 'not_authorized' } };
+  return { s: s, campus: c };
+}
+async function getSocials(username, pin, campus) {
+  const g = await socGate_(username, pin, campus); if (g.err) return g.err;
+  return socOut_(g.s, g.campus, await readJSON('socials:' + g.campus, {}));
+}
+async function saveSocials(username, pin, campus, p) {
+  const g = await socGate_(username, pin, campus); if (g.err) return g.err;
+  if (!socOut_(g.s, g.campus, {}).canEdit) return { ok: false, err: 'not_authorized' };
+  const ch = cleanSocChannel_(p && p.youtube);
+  if (ch === null) return { ok: false, err: 'bad_channel' };
+  await mutateKey_('socials:' + g.campus, {}, function (d) { d.youtube = ch; d.by = g.s.id; d.byAt = new Date().toISOString(); return { ok: true }; });
+  try { await socSync_(g.campus); } catch (e) { /* the result is in last.errs, or the next morning's run */ }
+  return socOut_(g.s, g.campus, await readJSON('socials:' + g.campus, {}));
+}
+async function socialsSyncNow(username, pin, campus) {
+  const g = await socGate_(username, pin, campus); if (g.err) return g.err;
+  const cfg = await readJSON('socials:' + g.campus, {});
+  const k = socKeys_(g.campus);
+  if (!k.meta && !(k.youtube && cfg.youtube)) return Object.assign(socOut_(g.s, g.campus, cfg), { ok: false, err: 'not_set_up' });
+  await socSync_(g.campus);
+  return socOut_(g.s, g.campus, await readJSON('socials:' + g.campus, {}));
+}
+/* the boot's socialAuto: for each campus, the followers its last read brought in (within 8 days) — the page leaves those
+   boxes out of the Scorecard, as it does every number a tool counts */
+async function socAutoAll_() {
+  const out = {};
+  for (const c of CAMPUS_IDS_) {
+    const d = await readJSON('socials:' + c, {}), l = d.last;
+    out[c] = (l && l.at && Date.now() - Date.parse(l.at) < 8 * 86400000) ? Object.keys(l.counts || {}) : [];
+  }
+  return out;
+}
+async function runSocialsSync() {
+  const done = {};
+  for (const c of CAMPUS_IDS_) {
+    const cfg = await readJSON('socials:' + c, {}), k = socKeys_(c);
+    if (!k.meta && !(k.youtube && cfg.youtube)) { done[c] = 'not set up'; continue; }
+    try { const l = await socSync_(c); done[c] = { counts: l.counts, errs: l.errs }; } catch (e) { done[c] = 'failed: ' + socErr_('', e); }
+  }
+  return done;
+}
+
+/* ==================== SR Ministries: each school, quarter by quarter (public/teams/38-srmin.js, Dec 2026, Andrew) ====================
+   "Simplify the user experience for the ministry leaders … start fresh … how many students are in their schools with
+   breakdowns of age and male or female, how many schools they are running with the name of the school, broken down by
+   quarter and at the end of the year getting an average. How many salvations and healings that quarter … input the
+   metrics from the past year … how many staff and volunteers within their team. Don't do the scorecard or rocks."
+   For Sry Noi, LTN and Ponlork School (SRQ_MINS — the same three as WHOS_SKIP), Siem Reap. Their old weekly numbers
+   stay saved (entries, the school tool) and are no longer asked for or shown on their page.
+   srq:<campus> = { mins: { 'Dept|Ministry': { schools: [{ id, name, place, off }], ages: [{ id, label }],
+     q: { 'YYYY-Qn': { schools: { schoolId: { a: { ageId: [boys, girls] } } }, staff, vols, salv, heal, note, by, byName, at } } } } }
+   Quarters are calendar quarters (Jan–Mar …), from SRQ_FROM to the quarter after this one. Age groups are the
+   ministry's own (SRQ_AGES_DEFAULT to start), added, renamed and taken off by them; one with numbers in it can't be
+   taken off (in_use), nor can a school — it is marked as no longer running instead.
+   Who: anyone who can log for that ministry (canLogFor_ — its people, its leader, the Community Service director,
+   admins, the Finances leader) reads and writes; Campus Leadership of the campus reads (the annual report). */
+const SRQ_MINS = WHOS_SKIP;
+const SRQ_FROM = 2024;
+const SRQ_AGES_DEFAULT = ['Under 6', '6–11', '12–14', '15–18', '19 and over'];
+const SRQ_MAX = { schools: 30, ages: 10, n: 5000, note: 800, name: 60 };
+function isSrqMin_(dept, ministry) { return SRQ_MINS.indexOf(dept + '|' + ministry) > -1; }
+function srqId_(p) { return p + Date.now().toString(36) + crypto.randomBytes(3).toString('hex'); }
+function srqNum_(v) { const n = finiteNum_(v, 0, SRQ_MAX.n); return n == null ? 0 : Math.round(n); }
+function srqNow_() { const d = baseToday_(); return { y: Number(d.slice(0, 4)), q: Math.floor((Number(d.slice(5, 7)) - 1) / 3) + 1 }; }
+function srqQKey_(y, q) { y = Number(y); q = Number(q); return (y >= SRQ_FROM && y <= 2100 && q >= 1 && q <= 4 && Math.round(y) === y && Math.round(q) === q) ? y + '-Q' + q : ''; }
+function srqQOk_(key) { const n = srqNow_(), last = n.q === 4 ? (n.y + 1) + '-Q1' : n.y + '-Q' + (n.q + 1); return !!key && key <= last; }
+function srqBook_(b) {
+  b = b && typeof b === 'object' ? b : {};
+  const ages = Array.isArray(b.ages) && b.ages.length ? b.ages : SRQ_AGES_DEFAULT.map(function (l, i) { return { id: 'a' + (i + 1), label: l }; });
+  return { schools: Array.isArray(b.schools) ? b.schools : [], ages: ages, q: b.q && typeof b.q === 'object' ? b.q : {} };
+}
+async function srqAuth_(username, pin, dept, ministry, write) {
+  const s = await verifyStaff_(username, pin);
+  if (!s) return { out: { ok: false } };
+  if (!isSrqMin_(dept, ministry)) return { out: { ok: false, err: 'bad_ministry' } };
+  const can = canLogFor_(s, s.campus, dept, ministry);
+  if (!can && (write || !canLead_(s))) return { out: { ok: false, err: 'not_authorized' } };
+  return { s: s, campus: s.campus, key: dept + '|' + ministry, can: can };
+}
+function srqOut_(a, book) { return { ok: true, can: { write: !!a.can }, now: srqNow_(), from: SRQ_FROM, book: book }; }
+async function srqGet(username, pin, dept, ministry) {
+  const a = await srqAuth_(username, pin, dept, ministry, false); if (a.out) return a.out;
+  const doc = await readJSON('srq:' + a.campus, { mins: {} });
+  return srqOut_(a, srqBook_(((doc && doc.mins) || {})[a.key]));
+}
+/* a quarter's numbers, cleaned against the ministry's own schools and age groups */
+function srqCleanQ_(rec, book) {
+  rec = rec && typeof rec === 'object' ? rec : {};
+  const out = { schools: {}, staff: srqNum_(rec.staff), vols: srqNum_(rec.vols), salv: srqNum_(rec.salv), heal: srqNum_(rec.heal), note: String(str_(rec.note, SRQ_MAX.note) || '').trim() };
+  const ages = book.ages.map(function (x) { return x.id; });
+  const sch = rec.schools && typeof rec.schools === 'object' ? rec.schools : {};
+  book.schools.forEach(function (S) {
+    const r = sch[S.id]; if (!r || typeof r !== 'object') return;
+    const a = {}; const src = r.a && typeof r.a === 'object' ? r.a : {};
+    ages.forEach(function (id) { const p = Array.isArray(src[id]) ? src[id] : []; const b = srqNum_(p[0]), g = srqNum_(p[1]); if (b || g) a[id] = [b, g]; });
+    out.schools[S.id] = { a: a };
+  });
+  return out;
+}
+/* kind: 'quarter' {y, q, rec | null} · 'school' {id?, name, place, off, remove} · 'ages' {list: [{id?, label}]} */
+async function srqSave(username, pin, dept, ministry, kind, x) {
+  const a = await srqAuth_(username, pin, dept, ministry, true); if (a.out) return a.out;
+  x = x && typeof x === 'object' ? x : {};
+  const s = a.s;
+  if (['quarter', 'school', 'ages'].indexOf(kind) === -1) return { ok: false, err: 'bad_kind' };
+  let qk = '';
+  if (kind === 'quarter') { qk = srqQKey_(x.y, x.q); if (!qk || !srqQOk_(qk)) return { ok: false, err: 'bad_quarter' }; }
+  const res = await mutateKey_('srq:' + a.campus, { mins: {} }, function (doc) {
+    if (!doc.mins || typeof doc.mins !== 'object') doc.mins = {};
+    const book = doc.mins[a.key] = srqBook_(doc.mins[a.key]);
+    const used = function (test) { return Object.keys(book.q).some(function (k) { return test(book.q[k]); }); };
+    if (kind === 'quarter') {
+      if (x.rec === null) { delete book.q[qk]; return { ok: true }; }
+      book.q[qk] = Object.assign(srqCleanQ_(x.rec, book), { by: s.id, byName: s.name || '', at: new Date().toISOString() });
+      return { ok: true };
+    }
+    if (kind === 'school') {
+      const id = String(x.id || '');
+      const cur = id ? book.schools.find(function (r) { return r.id === id; }) : null;
+      if (id && !cur) return { abort: true, ok: false, err: 'not_found' };
+      if (x.remove) {
+        if (used(function (r) { return r.schools && r.schools[id]; })) return { abort: true, ok: false, err: 'in_use' };
+        book.schools = book.schools.filter(function (r) { return r.id !== id; }); return { ok: true };
+      }
+      const name = String(str_(x.name, SRQ_MAX.name) || '').trim(); if (!name) return { abort: true, ok: false, err: 'no_name' };
+      const place = String(str_(x.place, SRQ_MAX.name) || '').trim();
+      if (cur) { cur.name = name; cur.place = place; cur.off = !!x.off; return { ok: true }; }
+      if (book.schools.length >= SRQ_MAX.schools) return { abort: true, ok: false, err: 'too_many' };
+      book.schools.push({ id: srqId_('s'), name: name, place: place, off: false }); return { ok: true };
+    }
+    /* ages: the whole list, in order */
+    const list = Array.isArray(x.list) ? x.list.slice(0, SRQ_MAX.ages) : [];
+    const next = []; const seen = {};
+    list.forEach(function (r) { r = r && typeof r === 'object' ? r : {}; const label = String(str_(r.label, 30) || '').trim(); if (!label) return;
+      let id = String(r.id || ''); if (!book.ages.some(function (g) { return g.id === id; }) || seen[id]) id = srqId_('a'); seen[id] = true; next.push({ id: id, label: label }); });
+    if (!next.length) return { abort: true, ok: false, err: 'no_ages' };
+    const gone = book.ages.filter(function (g) { return !next.some(function (n) { return n.id === g.id; }); });
+    const busy = gone.filter(function (g) { return used(function (r) { return Object.keys(r.schools || {}).some(function (k) { const v = ((r.schools[k] || {}).a || {})[g.id]; return v && (v[0] || v[1]); }); }); });
+    if (busy.length) return { abort: true, ok: false, err: 'in_use', ages: busy.map(function (g) { return g.label; }) };
+    book.ages = next; return { ok: true };
+  });
+  if (!res || !res.ok) return res || { ok: false };
+  return srqGet(username, pin, dept, ministry);
+}
+
+/* ==================== Month by month: Train's numbers and the Cafe's cups (public/teams/41-mbook.js, Dec 2026, Andrew) ====================
+   "For the app recap view: kitchen — how many meals prepared, hospitality — how many beds made, technical — how many repairs and
+   projects made with how many hours it took. These metrics to easily input per month or quarter. For hospitality, using the data
+   from teams with beds but also adding more if we hosted more than just teams" — and the Cafe's cups sold, January to December.
+   Siem Reap only for now (MB_CAMPUSES). A month's numbers are typed once (any month from MB_FROM up to this one); where the app
+   already knows a number it says so beside the box:
+   - Culinary's meals: Kitchen Finance's people at each meal, on the days each meal is cooked (KF_DAYS), week by week → each day's
+     meals counted in its own month. A number typed for the month is the month's (it replaces the estimate).
+   - Hospitality's beds: every booking in SR Hospitality that isn't a lasting stay (team, school, guest, speaker, volunteer), its
+     beds counted in the month of its first night ("beds made"), and its beds × nights in the months they fall ("nights hosted").
+     What is typed is ADDED: the beds made for people who never had a booking.
+   - The Cafe's cups and events: the weekly figures (the Friday cups, the till, events) from entries, each week in the month of its
+     Thursday; a typed month replaces it (the months before the app counted).
+   mbook:<campus> = { mins: { 'Dept|Ministry': { m: { 'YYYY-MM': { v: { key: n }, note, by, byName, at } } } } }, mutateKey_.
+   Who: canLogFor_ the ministry writes and reads; Campus Leadership of the campus reads (the year's story). */
+const MB_FROM = '2025-01';
+const MB_CAMPUSES = ['siemreap'];
+const MB_FIELDS = {
+  'Skills Training|Culinary': [{ k: 'meals', auto: 'kfMeals', add: false }],
+  'Skills Training|Hospitality': [{ k: 'beds', auto: 'hospBeds', add: true }, { k: 'nights', auto: 'hospNights', add: true }],
+  'Skills Training|Technical': [{ k: 'repairs', auto: '', add: false }, { k: 'projects', auto: '', add: false }, { k: 'hours', auto: '', add: false }],
+  'Community Service|Cafe': [{ k: 'cups', auto: 'cafeCups', add: false }, { k: 'events', auto: 'cafeEvents', add: false }]
+};
+const MB_MAX = { n: 1000000, note: 600 };
+function mbMonthOk_(m) {
+  m = String(m || ''); if (!/^\d{4}-(0[1-9]|1[0-2])$/.test(m)) return false;
+  return m >= MB_FROM && m <= baseToday_().slice(0, 7);
+}
+function mbMonths_() { const out = []; let y = Number(MB_FROM.slice(0, 4)), mo = Number(MB_FROM.slice(5, 7)); const last = baseToday_().slice(0, 7);
+  for (let i = 0; i < 240; i++) { const k = y + '-' + String(mo).padStart(2, '0'); if (k > last) break; out.push(k); mo++; if (mo > 12) { mo = 1; y++; } } return out; }
+function mbDay_(no) { return new Date(no * 86400000).toISOString().slice(0, 10); }
+async function mbAuth_(username, pin, dept, ministry, write) {
+  const s = await verifyStaff_(username, pin);
+  if (!s) return { out: { ok: false } };
+  const key = dept + '|' + ministry;
+  if (!MB_FIELDS[key]) return { out: { ok: false, err: 'bad_ministry' } };
+  if (MB_CAMPUSES.indexOf(s.campus) === -1) return { out: { ok: false, err: 'not_here' } };
+  const can = canLogFor_(s, s.campus, dept, ministry);
+  if (!can && (write || !canLead_(s))) return { out: { ok: false, err: 'not_authorized' } };
+  return { s: s, campus: s.campus, key: key, can: can };
+}
+/* what the app already knows, month by month: { 'YYYY-MM': { field: n } } */
+async function mbAuto_(campus, key) {
+  const want = {}; MB_FIELDS[key].forEach(function (f) { if (f.auto) want[f.auto] = f.k; });
+  const out = {}; const add = function (m, k, n) { if (!n || m < MB_FROM) return; out[m] = out[m] || {}; out[m][k] = (out[m][k] || 0) + n; };
+  if (want.kfMeals) {
+    const doc = await readJSON('kitchenFin:' + campus, { weeks: {} });
+    const weeks = (doc && doc.weeks) || {};
+    Object.keys(weeks).forEach(function (mon) {
+      const h = weeks[mon] && weeks[mon].heads; const d0 = dayNo_(mon); if (!h || d0 == null) return;
+      const H = kfHeads_(h);
+      for (let i = 0; i < 7; i++) {
+        let n = 0; ['b', 'l', 'd'].forEach(function (ml) { if (KF_DAYS[ml].indexOf(i) > -1) n += H.byDay ? H.byDay[i][ml] : H[ml]; });
+        add(mbDay_(d0 + i).slice(0, 7), want.kfMeals, n);
+      }
+    });
+  }
+  if (want.hospBeds || want.hospNights) {
+    const H = await getHosp_(campus);
+    H.bookings.forEach(function (b) {
+      if (!b || b.permanent || ['staff'].indexOf(b.category) > -1) return;
+      const from = dayNo_(b.from), to = dayNo_(b.to); if (from == null) return;
+      const n = Math.max(hospCount_(b.count), Array.isArray(b.bedIds) ? b.bedIds.length : 0); if (!n) return;
+      if (want.hospBeds) add(String(b.from).slice(0, 7), want.hospBeds, n);
+      if (want.hospNights && to != null && to > from) for (let d = from; d < Math.min(to, from + 400); d++) add(mbDay_(d).slice(0, 7), want.hospNights, n);
+    });
+  }
+  if (want.cafeCups || want.cafeEvents) {
+    const metric = { 'Cups Sold': want.cafeCups, 'Events Hosted': want.cafeEvents };
+    const [dept, ministry] = key.split('|');
+    (await getEntries_()).forEach(function (r) {
+      if (!r || r.campus !== campus || r.dept !== dept || r.ministry !== ministry || !metric[r.metric]) return;
+      const y = yearOf_(r), w = Number(r.week); if (!y || !(w >= 1 && w <= 52)) return;
+      const thu = mondayOfWeek1No_(y) + (w - 1) * 7 + 3;
+      add(mbDay_(thu).slice(0, 7), metric[r.metric], Math.round(Number(r.value) || 0));
+    });
+  }
+  return out;
+}
+function mbBook_(b) { b = b && typeof b === 'object' ? b : {}; return { m: b.m && typeof b.m === 'object' ? b.m : {} }; }
+async function mbookGet(username, pin, dept, ministry) {
+  const a = await mbAuth_(username, pin, dept, ministry, false); if (a.out) return a.out;
+  const doc = await readJSON('mbook:' + a.campus, { mins: {} });
+  return { ok: true, can: { write: !!a.can }, fields: MB_FIELDS[a.key], months: mbMonths_(), from: MB_FROM,
+    book: mbBook_(((doc && doc.mins) || {})[a.key]), auto: await mbAuto_(a.campus, a.key) };
+}
+/* one month: { v: { field: n | '' }, note } — a field left empty is not entered; null takes the month away */
+async function mbookSave(username, pin, dept, ministry, month, rec) {
+  const a = await mbAuth_(username, pin, dept, ministry, true); if (a.out) return a.out;
+  if (!mbMonthOk_(month)) return { ok: false, err: 'bad_month' };
+  let clean = null;
+  if (rec !== null) {
+    rec = rec && typeof rec === 'object' ? rec : {};
+    const src = rec.v && typeof rec.v === 'object' ? rec.v : {}, v = {};
+    MB_FIELDS[a.key].forEach(function (f) { if (src[f.k] === '' || src[f.k] == null) return; const n = finiteNum_(src[f.k], 0, MB_MAX.n); if (n != null) v[f.k] = Math.round(n * 10) / 10; });
+    const note = String(str_(rec.note, MB_MAX.note) || '').trim();
+    if (Object.keys(v).length || note) clean = { v: v, note: note, by: a.s.id, byName: a.s.name || '', at: new Date().toISOString() };
+  }
+  const res = await mutateKey_('mbook:' + a.campus, { mins: {} }, function (doc) {
+    if (!doc.mins || typeof doc.mins !== 'object') doc.mins = {};
+    const book = doc.mins[a.key] = mbBook_(doc.mins[a.key]);
+    if (clean) book.m[month] = clean; else delete book.m[month];
+    return { ok: true };
+  });
+  if (!res || !res.ok) return res || { ok: false };
+  return mbookGet(username, pin, dept, ministry);
+}
+
+/* ==================== Kitchen Finance (Skills Training › Culinary, public/teams/32-kitchen.js) ====================
+   Nov 2026, the kitchen's weekly money: how many eat at each meal sets the week's budget (KF_RATES a person a meal,
+   on the days each meal is cooked, KF_DAYS), and the spending is typed in against it — the grocery vendor's bill(s),
+   the cash advance (given → the kitchen records what it buys → receipts and the cash left handed in → checked), and
+   other expenses. The cook's pay (KF_COOK a month, spread day by day) and foreigner food Wednesday (new dishes we
+   are trying, listed with who bought it) count only when their "Include in budget" tick is on (settings.inc, one
+   setting for every week, both off to start with). No money comes in here: the kitchen's money comes in through the office.
+   kitchenFin:<campus> = { settings: { inc: { cook, ff } }, weeks: { 'YYYY-MM-DD' (Monday): week } }, written with mutateKey_.
+   Who: the kitchen — anyone who can log for Culinary (canLogFor_: its people, its leader, the Skills Training director,
+   admins, the Finances leader); the office — admins, Campus Leadership of the campus and the Finances office
+   (canEnterStaffDebt_): it gives the advance, checks it, and marks a bill paid. Both read the week. */
+const KF_DEPT = 'Skills Training', KF_MIN = 'Culinary';
+const KF_RATES = { b: 0.5, l: 1, d: 1 };
+const KF_DAYS = { b: [0, 1, 2, 3, 4], l: [0, 1, 2, 3, 4], d: [0, 1, 2, 3, 4, 5] };   // 0 = Monday: no breakfast or lunch at the weekend, dinner Monday–Saturday
+const KF_CATS = ['food', 'water', 'gas', 'supplies', 'transport', 'other'];
+const KF_COOK = 180;   // the cook's pay a month, spread over the month day by day (each day: KF_COOK ÷ the days in its month)
+const KF_MAX = { bills: 10, items: 120, amt: 20000, heads: 2000, weeks: 160, ahead: 7 };
+function kfOffice_(s) { return !!(s && (s.isAdmin || deptOf_(s) === 'Campus Leadership' || canEnterStaffDebt_(s))); }
+function kfKitchen_(s) { return !!(s && canLogFor_(s, s.campus, KF_DEPT, KF_MIN)); }
+async function kfAuth_(username, pin) {
+  const s = await verifyStaff_(username, pin);
+  if (!s) return { out: { ok: false } };
+  const can = { kitchen: kfKitchen_(s), office: kfOffice_(s) };
+  if (!can.kitchen && !can.office) return { out: { ok: false, err: 'not_authorized' } };
+  return { s: s, campus: s.campus, can: can };
+}
+function kfMonday_(v) {
+  const d = String(v || '').slice(0, 10); if (dayNo_(d) == null) return '';
+  const n = new Date(d + 'T00:00:00Z'); n.setUTCDate(n.getUTCDate() - ((n.getUTCDay() + 6) % 7)); return n.toISOString().slice(0, 10);
+}
+function kfThisMonday_() { return kfMonday_(baseToday_()); }
+function kfMoney_(v) { const n = finiteNum_(v, 0, KF_MAX.amt); return n == null || n <= 0 ? null : Math.round(n * 100) / 100; }
+function kfId_() { return 'k' + Date.now().toString(36) + crypto.randomBytes(3).toString('hex'); }
+function kfCount_(v) { const n = finiteNum_(v, 0, KF_MAX.heads); return n == null ? 0 : Math.round(n); }
+function kfHeads_(h) {
+  h = h && typeof h === 'object' ? h : {};
+  const out = { b: kfCount_(h.b), l: kfCount_(h.l), d: kfCount_(h.d), byDay: null };
+  if (Array.isArray(h.byDay) && h.byDay.length === 7) out.byDay = h.byDay.map(function (r) { r = r && typeof r === 'object' ? r : {}; return { b: kfCount_(r.b), l: kfCount_(r.l), d: kfCount_(r.d) }; });
+  return out;
+}
+function kfFresh_() { return { heads: null, bills: [], adv: null, other: [], ff: [], dish: '' }; }
+function kfShape_(w) {
+  w = w && typeof w === 'object' ? w : {};
+  return { heads: w.heads ? kfHeads_(w.heads) : null, bills: Array.isArray(w.bills) ? w.bills : [], adv: w.adv && typeof w.adv === 'object' ? w.adv : null,
+    other: Array.isArray(w.other) ? w.other : [], ff: Array.isArray(w.ff) ? w.ff : [], dish: str_(w.dish, 60) || '' };
+}
+function kfBudget_(heads) {
+  let t = 0; if (!heads) return 0;
+  Object.keys(KF_RATES).forEach(function (m) { KF_DAYS[m].forEach(function (i) { t += (heads.byDay ? heads.byDay[i][m] : heads[m]) * KF_RATES[m]; }); });
+  return Math.round(t * 100) / 100;
+}
+/* the cook's share of a week: each day carries its month's pay ÷ the days in that month, so a week across two months
+   takes a part of each and a month's weeks add up to KF_COOK */
+function kfCook_(monday) {
+  const parts = {};
+  for (let i = 0; i < 7; i++) {
+    const day = addDays_(monday, i), ym = day.slice(0, 7), y = Number(day.slice(0, 4)), m = Number(day.slice(5, 7));
+    const inMonth = new Date(Date.UTC(y, m, 0)).getUTCDate();
+    if (!parts[ym]) parts[ym] = { month: ym, days: 0, inMonth: inMonth, amt: 0 };
+    parts[ym].days++; parts[ym].amt += KF_COOK / inMonth;
+  }
+  const list = Object.keys(parts).sort().map(function (k) { const p = parts[k]; p.amt = Math.round(p.amt * 100) / 100; return p; });
+  return { month: KF_COOK, parts: list, total: Math.round(list.reduce(function (t, p) { return t + p.amt; }, 0) * 100) / 100 };
+}
+function kfInc_(doc) { const i = (doc && doc.settings && doc.settings.inc) || {}; return { cook: i.cook === true, ff: i.ff === true }; }
+function kfOut_(a, weeks, monday, doc) {
+  const w = kfShape_(weeks[monday]);
+  const prev = Object.keys(weeks).filter(function (k) { return k < monday && weeks[k] && weeks[k].heads; }).sort().pop();
+  const heads = w.heads || (prev ? kfHeads_(weeks[prev].heads) : { b: 0, l: 0, d: 0, byDay: null });
+  const sum = function (l) { return Math.round(l.reduce(function (t, x) { return t + (Number(x.amt) || 0); }, 0) * 100) / 100; };
+  const advSpent = w.adv ? sum(w.adv.items || []) : 0;
+  const cook = kfCook_(monday), inc = kfInc_(doc);
+  return { ok: true, week: monday, thisWeek: kfThisMonday_(), can: a.can, rates: KF_RATES, days: KF_DAYS, cats: KF_CATS, cook: cook, inc: inc,
+    rec: Object.assign(w, { heads: heads, headsSaved: !!w.heads }),
+    totals: { budget: kfBudget_(heads), bills: sum(w.bills), cash: advSpent, other: sum(w.other), ff: sum(w.ff), cook: cook.total,
+      spent: Math.round((sum(w.bills) + advSpent + sum(w.other) + (inc.cook ? cook.total : 0) + (inc.ff ? sum(w.ff) : 0)) * 100) / 100 } };
+}
+async function getKitchenFin(username, pin, week) {
+  const a = await kfAuth_(username, pin); if (a.out) return a.out;
+  const monday = kfMonday_(week) || kfThisMonday_();
+  const doc = await readJSON('kitchenFin:' + a.campus, {});
+  return kfOut_(a, (doc && doc.weeks) || {}, monday, doc);
+}
+/* one change to one week; every answer is the whole week again */
+async function kitchenFinSave(username, pin, week, op, x) {
+  const a = await kfAuth_(username, pin); if (a.out) return a.out;
+  const monday = kfMonday_(week);
+  if (!monday || monday > addDays_(kfThisMonday_(), KF_MAX.ahead)) return { ok: false, err: 'bad_week' };
+  x = x && typeof x === 'object' ? x : {};
+  op = String(op || '');
+  const KITCHEN = ['heads', 'bill', 'billDel', 'advItem', 'advItemDel', 'advHand', 'other', 'otherDel', 'ff', 'ffDel', 'dish'];
+  const OFFICE = ['billPaid', 'advGive', 'advClose', 'advReopen'];
+  if (op === 'inc' ? false : KITCHEN.indexOf(op) > -1 ? !a.can.kitchen : OFFICE.indexOf(op) > -1 ? !a.can.office : true) return { ok: false, err: op && (KITCHEN.indexOf(op) > -1 || OFFICE.indexOf(op) > -1 || op === 'inc') ? 'not_authorized' : 'bad_op' };
+  const today = baseToday_(), now = new Date().toISOString(), sunday = addDays_(monday, 6);
+  const day = (today >= monday && today <= sunday) ? today : monday;   // a thing typed for another week is dated its Monday
+  const s = a.s, who = { by: s.id, byName: s.name || '' };
+  const amt = kfMoney_(x.amt), cat = KF_CATS.indexOf(x.cat) > -1 ? x.cat : 'other';
+  const res = await mutateKey_('kitchenFin:' + a.campus, {}, function (d) {
+    if (!d.weeks || typeof d.weeks !== 'object') d.weeks = {};
+    const w = d.weeks[monday] = kfShape_(d.weeks[monday] || kfFresh_());
+    const find = function (l, id) { return l.find(function (r) { return r.id === String(id || ''); }); };
+    const drop = function (k, id) { const n = w[k].length; w[k] = w[k].filter(function (r) { return r.id !== String(id || ''); }); return n !== w[k].length; };
+    const full = function (l) { return l.length >= KF_MAX.items; };
+    switch (op) {
+      case 'inc': {   // "Include in budget" — one setting for every week, both off to start with
+        if (!d.settings || typeof d.settings !== 'object') d.settings = {};
+        const cur = kfInc_(d); if (typeof x.cook === 'boolean') cur.cook = x.cook; if (typeof x.ff === 'boolean') cur.ff = x.ff;
+        d.settings.inc = cur; break; }
+      case 'heads': w.heads = kfHeads_(x); break;
+      case 'bill': {
+        if (amt == null) return { abort: true, ok: false, err: 'bad_amount' };
+        const date = dayNo_(x.date) != null ? String(x.date).slice(0, 10) : day;
+        const old = x.id ? find(w.bills, x.id) : null;
+        if (old) Object.assign(old, { vendor: str_(x.vendor, 60) || 'Grocery vendor', date: date, amt: amt, updated: now });
+        else { if (w.bills.length >= KF_MAX.bills) return { abort: true, ok: false, err: 'too_many' };
+          w.bills.push(Object.assign({ id: kfId_(), vendor: str_(x.vendor, 60) || 'Grocery vendor', date: date, amt: amt, paid: false, at: now }, who)); }
+        break; }
+      case 'billDel': if (!drop('bills', x.id)) return { abort: true, ok: false, err: 'not_found' }; break;
+      case 'billPaid': { const b = find(w.bills, x.id); if (!b) return { abort: true, ok: false, err: 'not_found' }; b.paid = !!x.paid; b.paidBy = s.id; b.paidAt = now; break; }
+      case 'advGive': {
+        if (amt == null) return { abort: true, ok: false, err: 'bad_amount' };
+        if (w.adv && (w.adv.items || []).length) { if (w.adv.status !== 'out') return { abort: true, ok: false, err: 'adv_done' }; w.adv.amt = amt; break; }
+        w.adv = { amt: amt, given: day, givenBy: s.id, givenByName: s.name || '', status: 'out', back: null, items: [], at: now }; break; }
+      case 'advItem': {
+        if (!w.adv) return { abort: true, ok: false, err: 'no_advance' };
+        if (w.adv.status !== 'out') return { abort: true, ok: false, err: 'adv_done' };
+        if (amt == null) return { abort: true, ok: false, err: 'bad_amount' };
+        if (full(w.adv.items)) return { abort: true, ok: false, err: 'too_many' };
+        w.adv.items.push(Object.assign({ id: kfId_(), date: day, cat: cat, amt: amt, memo: str_(x.memo, 80) || '', rec: x.rec !== false, at: now }, who)); break; }
+      case 'advItemDel': {
+        if (!w.adv || w.adv.status !== 'out') return { abort: true, ok: false, err: 'adv_done' };
+        const n = w.adv.items.length; w.adv.items = w.adv.items.filter(function (r) { return r.id !== String(x.id || ''); });
+        if (n === w.adv.items.length) return { abort: true, ok: false, err: 'not_found' }; break; }
+      case 'advHand': {
+        if (!w.adv || w.adv.status !== 'out') return { abort: true, ok: false, err: 'adv_done' };
+        const back = finiteNum_(x.back, 0, KF_MAX.amt); if (back == null) return { abort: true, ok: false, err: 'bad_amount' };
+        Object.assign(w.adv, { status: 'handed', back: Math.round(back * 100) / 100, handedBy: s.id, handedAt: now }); break; }
+      case 'advClose': if (!w.adv || w.adv.status !== 'handed') return { abort: true, ok: false, err: 'not_handed' };
+        Object.assign(w.adv, { status: 'closed', checked: today, checkedBy: s.id, checkedByName: s.name || '' }); break;
+      case 'advReopen': if (!w.adv || w.adv.status !== 'handed') return { abort: true, ok: false, err: 'not_handed' };
+        Object.assign(w.adv, { status: 'out', back: null }); break;
+      case 'other': {
+        if (amt == null) return { abort: true, ok: false, err: 'bad_amount' };
+        if (full(w.other)) return { abort: true, ok: false, err: 'too_many' };
+        w.other.push(Object.assign({ id: kfId_(), date: day, cat: cat, amt: amt, memo: str_(x.memo, 80) || '', where: str_(x.where, 60) || '', rec: x.rec !== false, at: now }, who)); break; }
+      case 'otherDel': if (!drop('other', x.id)) return { abort: true, ok: false, err: 'not_found' }; break;
+      case 'ff': {
+        if (amt == null) return { abort: true, ok: false, err: 'bad_amount' };
+        const buyer = str_(x.who, 40); if (!buyer) return { abort: true, ok: false, err: 'no_who' };
+        if (full(w.ff)) return { abort: true, ok: false, err: 'too_many' };
+        w.ff.push(Object.assign({ id: kfId_(), date: day, who: buyer, amt: amt, memo: str_(x.memo, 80) || '', rec: x.rec !== false, at: now }, who)); break; }
+      case 'ffDel': if (!drop('ff', x.id)) return { abort: true, ok: false, err: 'not_found' }; break;
+      case 'dish': w.dish = str_(x.text, 60) || ''; break;
+    }
+    const keys = Object.keys(d.weeks).sort(); while (keys.length > KF_MAX.weeks) delete d.weeks[keys.shift()];
+    return { ok: true, weeks: d.weeks, doc: d };
+  });
+  if (!res || res.ok === false) return res || { ok: false, err: 'busy' };
+  return kfOut_(a, res.weeks, monday, res.doc);
+}
+
+/* ---------- Worship Hub (Nov 2026) ----------
+   Youth Education › Worship's own app (public/worship.html, built from docs/drafts/worship-hub.html), shown on
+   My Ministry. It was written for claude.ai's document store; public/worship-shim.js hands it this one instead:
+   one document per path — app/state, people/<id>, requests/<id>, responses/<id>, photos/<id>, charts/<id>,
+   filechunks/<id> — kept per campus as `whub:<campus>:<path>`, with an index `whubIdx:<campus>` =
+   { rev, p: { path: { r, del? } } } so a page can ask "anything new since rev n?" in one cheap read.
+   Who: Worship's people (canLogFor_ — its members, leaders, the Youth Education director, admins). The hub's
+   "admin" (plans the team, sees People) is a leader of Worship, the director, or an app admin (`lead`).
+   An `id` in people/requests/responses is the app's staff id — the hub's user id is the person signed in. */
+const WS_DEPT = 'Youth Education', WS_MIN = 'Worship';
+const WHUB_COLLS = ['people', 'requests', 'responses', 'photos', 'charts', 'filechunks'];
+const WHUB_MAX = 4500000;
+function canWhub_(s) { return !!(s && canLogFor_(s, s.campus, WS_DEPT, WS_MIN)); }
+function whubLead_(s) { return !!(s && (s.isAdmin || isLeaderOf_(s, WS_DEPT, WS_MIN) || (s.dept === 'Campus Leadership' && s.ministry === WS_DEPT))); }
+function whubPath_(p) {
+  const v = String(p || '');
+  if (v === 'app/state') return v;
+  const m = v.match(/^([a-z]+)\/([A-Za-z0-9_\-]{1,100})$/);
+  return m && WHUB_COLLS.indexOf(m[1]) > -1 ? v : '';
+}
+/* what a member may write: their own profile (people/<id>) and their own answers (responses/<id>) — the
+   hub saves the plans, songs, charts, files, photos and requests only for its admins, and so does this */
+function whubMayWrite_(s, path) {
+  if (whubLead_(s)) return true;
+  const m = path.split('/');
+  return (m[0] === 'people' || m[0] === 'responses') && m[1] === s.id;
+}
+async function whubGate_(username, pin) {
+  const s = await verifyStaff_(username, pin);
+  if (!s) return { err: { ok: false, err: 'auth' } };
+  if (!canWhub_(s)) return { err: { ok: false, err: 'not_authorized' } };
+  return { s: s };
+}
+/* No sign-up (Nov 2026): every Worship member — main ministry, another of theirs, or leading it — has a hub
+   profile, made from their app profile the first time the hub opens on the campus after they join, so they
+   can be put on a team before they ever open it. A profile someone (or an admin) deleted is not made again. */
+async function whubEnsurePeople_(campus) {
+  const idx = await readJSON('whubIdx:' + campus, { rev: 0, p: {} }), P = idx.p || {};
+  const missing = (await getStaff_()).filter(function (x) {
+    return x.campus === campus && x.active !== false && !x.archived && !isPortalApplicant_(x) &&
+      (memberOf_(x, WS_DEPT, WS_MIN) || isLeaderOf_(x, WS_DEPT, WS_MIN)) && !P['people/' + x.id];
+  });
+  if (!missing.length) return;
+  await Promise.all(missing.map(function (x) {
+    return writeJSON('whub:' + campus + ':people/' + x.id, { name: x.name || '', main: '', tags: [], other: '', notes: '', photo: photoOf_(x), unavail: {}, updated: Date.now(), fromApp: true });
+  }));
+  await mutateKey_('whubIdx:' + campus, { rev: 0, p: {} }, function (ix) {
+    ix.rev = (ix.rev || 0) + 1; if (!ix.p || typeof ix.p !== 'object') ix.p = {};
+    missing.forEach(function (x) { if (!ix.p['people/' + x.id]) ix.p['people/' + x.id] = { r: ix.rev }; });
+    return { ok: true };
+  });
+}
+/* Approved time off (Nov 2026): leave and trips approved — or noted, for someone with no mentor to approve
+   — are days a person is away. The hub shows them as unavailable (worship-shim.js lays them over each
+   profile, marked leave:true, never saved), and nobody can be asked to serve on one (whubSet, below).
+   Only the dates leave the server: never the reason or the kind of leave. */
+async function whubAway_(campus) {
+  const ids = {}; (await getStaff_()).forEach(function (x) { if (x.campus === campus) ids[x.id] = true; });
+  const from = new Date(Date.parse(baseToday_() + 'T00:00:00Z') - 14 * 86400000).toISOString().slice(0, 10);
+  const out = {};
+  (await getTrips_()).forEach(function (t) {
+    if (!t || !ids[t.staffId] || (t.status !== 'approved' && t.status !== 'noted')) return;
+    if (!isoDate_(t.from) || !isoDate_(t.to) || t.to < from) return;
+    (out[t.staffId] = out[t.staffId] || []).push([t.from, t.to]);
+  });
+  return out;
+}
+/* the days a request asks someone to serve: an event's day, or the service days of its week */
+function whubItemDays_(item, services) {
+  if (!item || !isoDate_(item.date)) return [];
+  if (!item.wk) return [item.date];
+  const svc = Array.isArray(services) && services.length ? services : [{ day: 1 }, { day: 3 }, { day: 4 }];   // the hub's own defaults (DEFSVC)
+  const d0 = new Date(item.date + 'T00:00:00Z'), mon = new Date(d0.getTime() - ((d0.getUTCDay() + 6) % 7) * 86400000);
+  return svc.map(function (x) { return new Date(mon.getTime() + (((Number(x.day) || 0) + 6) % 7) * 86400000).toISOString().slice(0, 10); });
+}
+/* Worship's leaders (the hub's admins) invite someone to the worship team only (Nov 2026): a link like Admin's staff invite,
+   for this campus, marked worshipOnly — signing up with it makes a Worship-only account, in at once. */
+async function whubInvite(username, pin, p) {
+  const g = await whubGate_(username, pin); if (g.err) return g.err;
+  const s = g.s; if (!whubLead_(s)) return { ok: false, err: 'not_authorized' };
+  p = p && typeof p === 'object' ? p : {};
+  const uses = Math.max(1, Math.min(INVITE_MAX_USES, Math.round(Number(p.uses) || 10)));
+  const days = Math.max(1, Math.min(INVITE_MAX_DAYS, Math.round(Number(p.days) || 14)));
+  const token = crypto.randomBytes(24).toString('hex'), salt = crypto.randomBytes(8).toString('hex');
+  const rec = { id: 'inv' + crypto.randomBytes(6).toString('hex'), hash: hashPin_(token, salt), salt: salt, campus: s.campus, dept: WS_DEPT, ministry: WS_MIN,
+    worshipOnly: true, note: str_(p.note, 80) || 'Worship team', uses: uses, used: [], exp: new Date(Date.now() + days * 864e5).toISOString(), off: false,
+    by: s.id, byName: s.name || '', at: new Date().toISOString() };
+  const rows = (await getInvites_()).filter(function (r) { return r && (Date.parse(r.exp) > Date.now() - 60 * 864e5); });
+  rows.unshift(rec);
+  await writeJSON('invites', rows.slice(0, 200));
+  return { ok: true, token: token, invite: inviteOut_(rec) };
+}
+async function whubLoad(username, pin, want, since) {
+  const g = await whubGate_(username, pin); if (g.err) return g.err;
+  if (!Number(since)) await whubEnsurePeople_(g.s.campus);
+  const s = g.s, campus = s.campus, idx = await readJSON('whubIdx:' + campus, { rev: 0, p: {} });
+  const P = idx.p && typeof idx.p === 'object' ? idx.p : {};
+  const out = { ok: true, rev: idx.rev || 0, docs: {}, colls: {},
+    me: { id: s.id, name: s.name, photo: photoOf_(s), lead: whubLead_(s), owner: whubLead_(s), campus: campus } };
+  out.away = await whubAway_(campus);
+  const n = Number(since) || 0;
+  if (n && n === out.rev) return out;
+  const w = want && typeof want === 'object' ? want : {};
+  const paths = (Array.isArray(w.docs) ? w.docs : []).slice(0, 60).map(whubPath_).filter(Boolean);
+  const names = (Array.isArray(w.colls) ? w.colls : []).filter(function (c) { return WHUB_COLLS.indexOf(c) > -1 && c !== 'filechunks'; });
+  const fresh = function (p) { return !n || (P[p] && P[p].r > n); };
+  await Promise.all(paths.filter(fresh).map(async function (p) {
+    out.docs[p] = P[p] && !P[p].del ? await readJSON('whub:' + campus + ':' + p, null) : null;
+  }));
+  await Promise.all(names.map(async function (c) {
+    const mine = Object.keys(P).filter(function (p) { return p.indexOf(c + '/') === 0; });
+    if (n && !mine.some(fresh)) return;
+    const live = mine.filter(function (p) { return !P[p].del; });
+    const vals = await Promise.all(live.map(function (p) { return readJSON('whub:' + campus + ':' + p, null); }));
+    out.colls[c] = live.map(function (p, i) { return { id: p.slice(c.length + 1), data: vals[i] }; }).filter(function (x) { return x.data != null; });
+  }));
+  return out;
+}
+async function whubMark_(campus, path, del) {
+  let rev = 0;
+  await mutateKey_('whubIdx:' + campus, { rev: 0, p: {} }, function (idx) {
+    idx.rev = (idx.rev || 0) + 1; if (!idx.p || typeof idx.p !== 'object') idx.p = {};
+    idx.p[path] = del ? { r: idx.rev, del: true } : { r: idx.rev };
+    rev = idx.rev; return { ok: true };
+  });
+  return rev;
+}
+/* A worship leader builds their plan's run sheet (Nov 2026): someone who isn't the hub's admin but is set as the
+   worship leader of a week (state.leaderIds[<that week's Monday>]) or of an event (event.leaderId) may change that
+   plan's run sheet — the items, their order and its songs — and nothing else. Who leads what is read from the plan
+   book as stored, never from what is sent; everything else in what they send is left out. */
+const WHUB_RUNSHEET = ['items', 'order', 'songs'];
+function whubMonday_(d) { const x = new Date(d + 'T00:00:00Z'); x.setUTCDate(x.getUTCDate() - ((x.getUTCDay() + 6) % 7)); return x.toISOString().slice(0, 10); }
+async function whubLeaderSave_(s, data) {
+  let incoming = null; try { incoming = data && data.json ? JSON.parse(data.json) : null; } catch (e) { incoming = null; }
+  if (!incoming || typeof incoming !== 'object') return { ok: false, err: 'bad_data' };
+  const key = 'whub:' + s.campus + ':app/state', st0 = await readJSON(key, null);
+  let state = {}; try { state = st0 && st0.json ? JSON.parse(st0.json) : {}; } catch (e) { state = {}; }
+  const leads = state.leaderIds && typeof state.leaderIds === 'object' ? state.leaderIds : {};
+  let n = 0;
+  const take = function (to, from) {
+    WHUB_RUNSHEET.forEach(function (f) {
+      if (JSON.stringify(to[f]) === JSON.stringify(from[f])) return;
+      if (from[f] === undefined) delete to[f]; else to[f] = JSON.parse(JSON.stringify(from[f]));
+      n++;
+    });
+  };
+  const inPlans = incoming.plans && typeof incoming.plans === 'object' ? incoming.plans : {};
+  Object.keys(inPlans).forEach(function (d) {
+    if (!isoDate_(d) || leads[whubMonday_(d)] !== s.id || !inPlans[d] || typeof inPlans[d] !== 'object') return;
+    state.plans = state.plans && typeof state.plans === 'object' ? state.plans : {};
+    state.plans[d] = state.plans[d] && typeof state.plans[d] === 'object' ? state.plans[d] : { title: '', slots: {} };
+    take(state.plans[d], inPlans[d]);
+  });
+  (Array.isArray(incoming.events) ? incoming.events : []).forEach(function (e) {
+    const mine = e && (Array.isArray(state.events) ? state.events : []).find(function (x) { return x && x.id === e.id && x.leaderId === s.id; });
+    if (mine) take(mine, e);
+  });
+  if (!n) return { ok: false, err: 'not_authorized' };
+  const text = JSON.stringify({ json: JSON.stringify(state) }); if (text.length > WHUB_MAX) return { ok: false, err: 'too_big' };
+  await writeJSON(key, JSON.parse(text));
+  return { ok: true, rev: await whubMark_(s.campus, 'app/state', false), runSheet: n };
+}
+async function whubSet(username, pin, path, data) {
+  const g = await whubGate_(username, pin); if (g.err) return g.err;
+  const s = g.s, p = whubPath_(path);
+  if (!p) return { ok: false, err: 'bad_path' };
+  if (p === 'app/state' && !whubLead_(s)) return whubLeaderSave_(s, data);   // a week's or an event's worship leader: their run sheet only
+  if (!whubMayWrite_(s, p)) return { ok: false, err: 'not_authorized' };
+  if (data == null || typeof data !== 'object' || Array.isArray(data)) return { ok: false, err: 'bad_data' };
+  /* approved time off is shown over a profile, never kept in it */
+  if (p.indexOf('people/') === 0 && data.unavail && typeof data.unavail === 'object') {
+    Object.keys(data.unavail).forEach(function (d) { if (data.unavail[d] && data.unavail[d].leave) delete data.unavail[d]; });
+  }
+  const text = JSON.stringify(data); if (text.length > WHUB_MAX) return { ok: false, err: 'too_big' };
+  const key = 'whub:' + s.campus + ':' + p;
+  const before = p.indexOf('requests/') === 0 ? await readJSON(key, null) : null;
+  /* nobody is asked to serve on a day of approved time off */
+  if (p.indexOf('requests/') === 0) {
+    const had0 = {}; ((before && before.items) || []).forEach(function (x) { if (x && x.id) had0[x.id] = true; });
+    const fresh = (Array.isArray(data.items) ? data.items : []).filter(function (x) { return x && x.id && !had0[x.id]; });
+    if (fresh.length) {
+      const away = ((await whubAway_(s.campus))[p.slice(9)] || []);
+      let svc = null; try { const st = await readJSON('whub:' + s.campus + ':app/state', null); svc = st && st.json ? JSON.parse(st.json).services : null; } catch (e) { svc = null; }
+      const hit = [];
+      fresh.forEach(function (x) { whubItemDays_(x, svc).forEach(function (d) { if (away.some(function (r) { return r[0] <= d && d <= r[1]; }) && hit.indexOf(d) === -1) hit.push(d); }); });
+      if (hit.length) return { ok: false, err: 'on_leave', days: hit.sort() };
+    }
+  }
+  await writeJSON(key, JSON.parse(text));
+  const rev = await whubMark_(s.campus, p, false);
+  /* asked to serve: the person hears of it on their phone */
+  if (p.indexOf('requests/') === 0) {
+    const to = p.slice(9), had = {};
+    ((before && before.items) || []).forEach(function (x) { if (x && x.id) had[x.id] = true; });
+    const added = (Array.isArray(data.items) ? data.items : []).filter(function (x) { return x && x.id && !had[x.id]; });
+    if (added.length && to !== s.id) await pushNow_(to, 'wsAsk', { name: s.name }, 'teams.html?view=worship');
+  }
+  return { ok: true, rev: rev };
+}
+/* Bringing songs in from the old Worship Hub (ywamsiemreapworship.netlify.app), once, by the hub's admins:
+   `pack` = { songs: [ {title, key, artist, notes, youtube, chart, category, langs, cid, …} ], charts: { id: chart } }.
+   A song whose title is already in the songlist is left as it is; a chart is written only where there is none
+   under that id. Nothing else in the hub changes (plans, teams, people). */
+async function whubImport(username, pin, pack) {
+  const g = await whubGate_(username, pin); if (g.err) return g.err;
+  const s = g.s, campus = s.campus;
+  if (!whubLead_(s)) return { ok: false, err: 'not_authorized' };
+  /* once per campus (Dec 2026): the old hub's songs come in one time; after that songs are added in the hub itself */
+  const done0 = await readJSON('whubImported:' + campus, null);
+  if (done0 && done0.at) return { ok: false, err: 'already_imported', imported: done0 };
+  const p = pack && typeof pack === 'object' ? pack : {};
+  const songs = (Array.isArray(p.songs) ? p.songs : []).filter(function (x) { return x && typeof x === 'object' && String(x.title || '').trim(); }).slice(0, 2000);
+  const charts = p.charts && typeof p.charts === 'object' && !Array.isArray(p.charts) ? p.charts : {};
+  const idx = await readJSON('whubIdx:' + campus, { rev: 0, p: {} }), P = idx.p || {};
+  // the songlist lives in app/state (the hub's whole plan book, as JSON text)
+  const st0 = await readJSON('whub:' + campus + ':app/state', null);
+  let state = {}; try { state = st0 && st0.json ? JSON.parse(st0.json) : {}; } catch (e) { state = {}; }
+  if (!Array.isArray(state.songs)) state.songs = [];
+  const have = {}; state.songs.forEach(function (x) { have[String(x.title || '').trim().toLowerCase()] = true; });
+  let added = 0;
+  songs.forEach(function (x) { const k = String(x.title).trim().toLowerCase(); if (have[k]) return; have[k] = true; state.songs.push(JSON.parse(JSON.stringify(x))); added++; });
+  const chartIds = Object.keys(charts).filter(function (id) { return /^[A-Za-z0-9_\-]{1,100}$/.test(id) && charts[id] && typeof charts[id] === 'object' && (!P['charts/' + id] || P['charts/' + id].del); }).slice(0, 2000);
+  const big = chartIds.filter(function (id) { return JSON.stringify(charts[id]).length > WHUB_MAX; });
+  const okIds = chartIds.filter(function (id) { return big.indexOf(id) === -1; });
+  const stateText = JSON.stringify({ json: JSON.stringify(state) });
+  if (stateText.length > WHUB_MAX) return { ok: false, err: 'too_big' };
+  await writeJSON('whub:' + campus + ':app/state', JSON.parse(stateText));
+  for (let i = 0; i < okIds.length; i += 20) await Promise.all(okIds.slice(i, i + 20).map(function (id) { return writeJSON('whub:' + campus + ':charts/' + id, charts[id]); }));
+  await mutateKey_('whubIdx:' + campus, { rev: 0, p: {} }, function (ix) {
+    ix.rev = (ix.rev || 0) + 1; if (!ix.p || typeof ix.p !== 'object') ix.p = {};
+    ix.p['app/state'] = { r: ix.rev }; okIds.forEach(function (id) { ix.p['charts/' + id] = { r: ix.rev }; });
+    return { ok: true };
+  });
+  const imported = (added || okIds.length) ? { at: new Date().toISOString(), by: s.id, byName: s.name || '', songs: added, charts: okIds.length } : null;
+  if (imported) await writeJSON('whubImported:' + campus, imported);   // a file that added nothing doesn't use it up
+  return { ok: true, songs: added, songsSkipped: songs.length - added, charts: okIds.length, chartsSkipped: Object.keys(charts).length - okIds.length, imported: imported };
+}
+async function whubDel(username, pin, path) {
+  const g = await whubGate_(username, pin); if (g.err) return g.err;
+  const s = g.s, p = whubPath_(path);
+  if (!p) return { ok: false, err: 'bad_path' };
+  if (!whubMayWrite_(s, p)) return { ok: false, err: 'not_authorized' };
+  try { await store().delete('whub:' + s.campus + ':' + p); } catch (e) { /* already gone */ }
+  const rev = await whubMark_(s.campus, p, true);
+  return { ok: true, rev: rev };
+}
+
+/* ---------------- The year's plan: every staff member's 1st and 2nd choice for each quarter (Dec 2026, Uriah) ----------------
+   "Every staff to look at all of the jobs available and to pick one for each quarter … their first, their second … whatever
+   they pick, they need to do it joyfully. And if there's nothing for them to do, then they either have to pioneer some ministry
+   … or go find another YWAM base … do it fully unto the Lord as worship." With EOS's three questions for each first choice:
+   do I get it, do I want it, do I have the capacity for it.
+   Store 'jobPlans' (one list, mutateKey_): {staffId, campus, year, q:{'1'..'4': {a, b, note, gwc:{get, want, cap}}}, why,
+   submitted:{at, name}|null, at, updated}. A pick is a 'Dept|Ministry' key as taxonomy.js names it (a Campus Director seat
+   adds '#international' / '#national'), or one of JP_SPECIAL. The server has no copy of the taxonomy, so it checks only the
+   shape. Who sees a plan: its owner; Campus Leadership of that campus, HR and admins (jpLeads_). */
+const JP_SPECIAL = ['x:pioneer', 'x:student', 'x:home', 'x:elsewhere', 'x:timeoff'];
+const JP_GWC = ['yes', 'unsure', 'no'];
+const JP_QS = ['1', '2', '3', '4'];
+/* The year being planned: from October, next year; before then, this one. */
+function jpYear_() { const d = baseToday_(); const y = Number(d.slice(0, 4)); return Number(d.slice(5, 7)) >= 10 ? y + 1 : y; }
+function jpYearOk_(y) { const n = Number(y), c = Number(baseToday_().slice(0, 4)); return (n === c || n === c + 1) ? n : 0; }
+function jpPick_(v) {
+  v = String(v == null ? '' : v).trim();
+  if (JP_SPECIAL.indexOf(v) > -1) return v;
+  return /^[^|#]{1,60}\|[^|#]{1,60}(#(international|national))?$/.test(v) ? v : '';
+}
+function jpClean_(p) {
+  p = p && typeof p === 'object' ? p : {};
+  const q = p.q && typeof p.q === 'object' ? p.q : {};
+  const out = { q: {}, why: ooText_(p.why, 600) };
+  JP_QS.forEach(function (k) {
+    const x = q[k] && typeof q[k] === 'object' ? q[k] : {};
+    const g = x.gwc && typeof x.gwc === 'object' ? x.gwc : {};
+    const a = jpPick_(x.a); let b = jpPick_(x.b); if (b && b === a) b = '';
+    const one = function (v) { return JP_GWC.indexOf(v) > -1 ? v : ''; };
+    out.q[k] = { a: a, b: b, note: ooText_(x.note, 300), gwc: { get: one(g.get), want: one(g.want), cap: one(g.cap) } };
+  });
+  return out;
+}
+/* What a plan still needs before it can be handed in: '' when ready. */
+function jpMissing_(plan) {
+  for (let i = 0; i < JP_QS.length; i++) {
+    const k = JP_QS[i], x = plan.q[k];
+    if (!x.a) return 'need_pick:' + k;
+    if (x.a === 'x:pioneer' && !x.note) return 'need_note:' + k;
+    if (x.a.indexOf('x:') !== 0 && (!x.gwc.get || !x.gwc.want || !x.gwc.cap)) return 'need_gwc:' + k;
+  }
+  return '';
+}
+function jpLeads_(s) { return !!(s && (canLead_(s) || hrTeam_(s))); }
+function jpRowsMoved_(rows) {   // a pick of a ministry that moved on that campus reads under its new department
+  (Array.isArray(rows) ? rows : []).forEach(function (r) { if (!r || !r.q || !MINISTRY_MOVES_AT[r.campus]) return;
+    Object.keys(r.q).forEach(function (k) { const x = r.q[k]; if (!x) return; ['a', 'b'].forEach(function (f) { if (x[f] && x[f].indexOf('x:') !== 0 && x[f].indexOf('#') < 0) x[f] = normKeyAt_(x[f], r.campus); }); }); });
+  return rows;
+}
+function jpOut_(r) {
+  if (!r) return null;
+  return { year: r.year, q: copy_(r.q || {}), why: r.why || '', submitted: r.submitted ? copy_(r.submitted) : null, at: r.at || '', updated: r.updated || '' };
+}
+/* For the boot: whether my plan for the year is started and handed in — the bell nudges until it is. */
+function jpGlanceOf_(s, rows) {
+  const y = jpYear_();
+  const r = (rows || []).find(function (x) { return x.staffId === s.id && x.year === y; });
+  return { year: y, started: !!r, submitted: !!(r && r.submitted), leads: jpLeads_(s) };
+}
+async function jobPlanGet(username, pin, year) {
+  const s = await verifyStaff_(username, pin); if (!s) return { ok: false };
+  const y = jpYearOk_(year) || jpYear_();
+  const rows = jpRowsMoved_(await readJSON('jobPlans', []));
+  const r = rows.find(function (x) { return x.staffId === s.id && x.year === y; });
+  return { ok: true, year: y, planYear: jpYear_(), plan: jpOut_(r), leads: jpLeads_(s) };
+}
+/* Save my plan (a draft any time); with `submit`, hand it in — every quarter picked, the three questions answered for each
+   ministry picked first, and the commitment made with my name. Handing in again later replaces it. */
+async function jobPlanSave(username, pin, year, plan, submit, commit) {
+  const s = await verifyStaff_(username, pin); if (!s) return { ok: false };
+  const y = jpYearOk_(year); if (!y) return { ok: false, err: 'bad_year' };
+  const clean = jpClean_(plan);
+  let submitted = null;
+  if (submit) {
+    const miss = jpMissing_(clean);
+    if (miss) { const [err, q] = miss.split(':'); return { ok: false, err: err, q: q }; }
+    const c = commit && typeof commit === 'object' ? commit : {};
+    const name = ooText_(c.name, 80);
+    if (c.yes !== true || name.length < 2) return { ok: false, err: 'need_commit' };
+    submitted = { at: new Date().toISOString(), name: name };
+  }
+  const now = new Date().toISOString();
+  let saved = null;
+  const res = await mutateKey_('jobPlans', [], function (rows) {
+    jpRowsMoved_(rows);
+    let r = rows.find(function (x) { return x.staffId === s.id && x.year === y; });
+    if (!r) { r = { staffId: s.id, campus: s.campus || '', year: y, at: now }; rows.push(r); }
+    r.q = clean.q; r.why = clean.why; r.campus = s.campus || r.campus || '';
+    if (submit) r.submitted = submitted;
+    r.updated = now;
+    saved = copy_(r);
+    return { ok: true };
+  });
+  if (!res || !res.ok) return res || { ok: false };
+  return { ok: true, year: y, planYear: jpYear_(), plan: jpOut_(saved), leads: jpLeads_(s) };
+}
+/* Everyone's plans on a campus, for its Campus Leadership, HR and admins (an admin may pass either campus; everyone else
+   gets their own). `people` is every active staff member there, so the page can say who hasn't handed one in. */
+async function jobPlansAll(username, pin, campus, year) {
+  const s = await verifyStaff_(username, pin); if (!s) return { ok: false };
+  if (!jpLeads_(s)) return { ok: false, err: 'not_authorized' };
+  const c = (s.isAdmin && typeof campus === 'string' && campus) ? campus : (s.campus || '');
+  const y = jpYearOk_(year) || jpYear_();
+  const staff = await getStaff_();
+  const people = staff.filter(function (x) { return x.campus === c && x.active !== false && !x.archived && !isApplicant_(x); })
+    .map(function (x) { return x.id; });
+  const here = {}; people.forEach(function (id) { here[id] = true; });
+  const rows = jpRowsMoved_(await readJSON('jobPlans', [])).filter(function (r) { return r.year === y && here[r.staffId]; })
+    .map(function (r) { return Object.assign({ staffId: r.staffId }, jpOut_(r)); });
+  const seenAll = await readJSON('jobSeen', {}), seen = {}, fit = {};
+  staff.forEach(function (x) {
+    if (!here[x.id]) return;
+    if (seenAll[x.id] && typeof seenAll[x.id] === 'object') seen[x.id] = jpSeenOut_(seenAll[x.id]);
+    const f = jpFitProfile_(x); if (f) fit[x.id] = f;
+  });
+  return { ok: true, campus: c, year: y, planYear: jpYear_(), people: people, plans: rows, seen: seen, fit: fit };
+}
+/* For leaders working out who fits which role (Dec 2026, Uriah): a little more than a teammate sees, and only of the
+   tests the person shares with the team — the Top 10 strengths (not 5), all five gifts in order (not two), what gives
+   and drains energy. Never answers or scores. */
+function jpFitProfile_(x) {
+  const out = {};
+  const av = sharedAvatar_(x); if (av) out.type = av.type;
+  const g = x.gstrengths;
+  if (g && Array.isArray(g.top) && g.top.length && g.share !== false) {
+    const sc = g.scores || {}, rest = GS_IDS.filter(function (id) { return g.top.indexOf(id) === -1 && typeof sc[id] === 'number'; })
+      .sort(function (a, b) { return (sc[b] - sc[a]) || (GS_IDS.indexOf(a) - GS_IDS.indexOf(b)); });
+    out.gs = g.top.concat(rest).slice(0, 10);
+  }
+  const ap = x.apest;
+  if (ap && Array.isArray(ap.top) && ap.top.length && ap.share !== false) out.ap = ap.top.slice();
+  const we = sharedWEnergy_(x); if (we) out.we = we;
+  return Object.keys(out).length ? out : null;
+}
+/* What leadership has seen someone do in a role — the most accurate part of the fit (Dec 2026, Uriah). Blob 'jobSeen' =
+   {staffId: {roleKey: {v: 'proven'|'growing', by, byName, at}}}. Only Campus Leadership, HR and admins read or write it,
+   for people on their own campus (an admin any); the person is never sent it. */
+const JP_SEEN = ['proven', 'growing'];
+function jpSeenOut_(m) {
+  const out = {};
+  Object.keys(m || {}).forEach(function (k) { const v = m[k]; if (v && JP_SEEN.indexOf(v.v) > -1) out[k] = { v: v.v, byName: v.byName || '', at: v.at || '' }; });
+  return out;
+}
+async function jobSeenSave(username, pin, staffId, key, v) {
+  const s = await verifyStaff_(username, pin); if (!s) return { ok: false };
+  if (!jpLeads_(s)) return { ok: false, err: 'not_authorized' };
+  const k = String(key || '');
+  if (!/^[A-Za-z][^|]{0,60}\|[^|#]{1,60}(#(international|national))?$/.test(k)) return { ok: false, err: 'bad_role' };
+  if (v && JP_SEEN.indexOf(v) === -1) return { ok: false, err: 'bad_value' };
+  const who = (await getStaff_()).filter(function (x) { return x.id === staffId; })[0];
+  if (!who || who.active === false || who.archived || isApplicant_(who)) return { ok: false, err: 'not_found' };
+  if (!s.isAdmin && who.campus !== s.campus) return { ok: false, err: 'not_authorized' };
+  let out = {};
+  await mutateKey_('jobSeen', {}, function (all) {
+    const m = (all[staffId] && typeof all[staffId] === 'object') ? all[staffId] : {};
+    if (v) m[k] = { v: v, by: s.id, byName: s.name || '', at: new Date().toISOString() };
+    else delete m[k];
+    if (Object.keys(m).length) all[staffId] = m; else delete all[staffId];
+    out = jpSeenOut_(m);
+    return all;
+  });
+  return { ok: true, staffId: staffId, seen: out };
+}
+
+
+/* ==================== The invite page: a QR code for evangelism (Dec 2026, Andrew) ====================
+   "When teams go out to evangelize … a QR code that they can show to people … a website, like a link tree: join our community
+   night, what time it starts, our Google Maps location, the Jesus film in Khmer, our socials … a tracker of how many scans are
+   linked to that person or that team … roll this out for everybody on our base … the admin page, so that we can see what it
+   looks like, and edit, add whatever you want."
+   - The page: public/go.html?r=<ref> — no sign-in. evOpen(ref, scan) answers with the campus's page (evPage_): a title and a
+     welcome line (English and Khmer), Community Night's next date and time (from the Community Night rota's day and time, a date
+     marked "no Community Night" skipped; the place and a note from the page), and the links — each a kind (EV_KINDS), a label
+     in English and Khmer and an https address. A link with no address is not shown, so nothing invented ever goes out.
+   - Each person has their own code (evRefs: staff, or a team member's account — with their team), made the first time it is
+     asked for (evMyRef, and teamCall's evMyRef). A scan counts once per phone a day: the page asks only the first time that day
+     (`scan`), and the server keeps one count per caller's address and code a day (evScans.seen, today only).
+   - Who edits the page: admins, and the Evangelism ministry (canLogFor_ Community Service › Evangelism — the EV leader). Who
+     sees the scans: they, and Outreach Teams (evScansOut_: by team, then by person — counts only).
+   Blobs: evPage = {campus: page}, evRefs = {by: {ownerId: ref}, refs: {ref: {kind, id, campus, team}}},
+   evScans = {refs: {ref: {n, last, days: {date: n}}}, seen: {date, keys: {hash: 1}}}. */
+const EV_KINDS = ['map', 'video', 'facebook', 'instagram', 'youtube', 'tiktok', 'telegram', 'website', 'other'];
+const EV_MAX = { links: 16, label: 80, note: 240, title: 80, intro: 300, daysKept: 120, seenPerDay: 5000 };
+function evPageDefault_(campus) {
+  const town = campus === 'poipet' ? 'Poipet' : 'Siem Reap';
+  const L = function (id, kind, en, km) { return { id: id, kind: kind, en: en, km: km, url: '' }; };
+  return {
+    title: { en: 'YWAM ' + town, km: 'YWAM ' + (campus === 'poipet' ? 'ប៉ោយប៉ែត' : 'សៀមរាប') },
+    intro: { en: 'We are glad we met you! Come and visit us.', km: 'យើងរីករាយដែលបានជួបអ្នក! សូមអញ្ជើញមកលេងយើង។' },
+    cn: { on: true, place: { en: '', km: '' }, note: { en: 'Food, music, games and friends. Everyone is welcome!', km: 'មានអាហារ តន្ត្រី ល្បែងកំសាន្ត និងមិត្តភក្តិ។ សូមស្វាគមន៍គ្រប់គ្នា!' } },
+    links: [
+      L('l_cntg', 'telegram', 'Community Night on Telegram', 'យប់សហគមន៍ លើ Telegram'),
+      L('l_map', 'map', 'Find us on Google Maps', 'រកយើងនៅលើ Google Maps'),
+      L('l_jesus', 'video', 'Watch the JESUS film in Khmer', 'មើលខ្សែភាពយន្ត ព្រះយេស៊ូវ ជាភាសាខ្មែរ'),
+      L('l_fb', 'facebook', 'Facebook', 'Facebook'),
+      L('l_ig', 'instagram', 'Instagram', 'Instagram'),
+      L('l_web', 'website', 'Our website', 'គេហទំព័ររបស់យើង')
+    ]
+  };
+}
+function evText_(v, max) {
+  const o = v && typeof v === 'object' ? v : {};
+  return { en: str_(String(o.en || '').replace(/[\u0000-\u001f]/g, ' '), max) || '', km: str_(String(o.km || '').replace(/[\u0000-\u001f]/g, ' '), max) || '' };
+}
+function evUrl_(v) {
+  let u = String(v || '').trim(); if (!u) return '';
+  if (!/^https?:\/\//i.test(u)) u = 'https://' + u;
+  u = u.replace(/^http:\/\//i, 'https://');
+  let p = null; try { p = new URL(u); } catch (e) {}
+  return p && p.protocol === 'https:' && /^[a-z0-9.-]+\.[a-z]{2,}$/i.test(p.hostname) && !/[\s<>"']/.test(u) && u.length <= 500 ? u : '';
+}
+function cleanEvPage_(x, campus) {
+  const d = evPageDefault_(campus); x = x && typeof x === 'object' ? x : {};
+  const cn = x.cn && typeof x.cn === 'object' ? x.cn : d.cn, seen = {};
+  const links = (Array.isArray(x.links) ? x.links : d.links).filter(function (l) { return l && typeof l === 'object'; }).slice(0, EV_MAX.links).map(function (l, i) {
+    let id = String(l.id || '').replace(/[^a-z0-9_]/gi, '').slice(0, 24) || ('l_' + i + Math.random().toString(36).slice(2, 6));
+    while (seen[id]) id += 'x'; seen[id] = 1;
+    const t = evText_(l, EV_MAX.label);
+    return { id: id, kind: EV_KINDS.indexOf(l.kind) > -1 ? l.kind : 'other', en: t.en, km: t.km, url: evUrl_(l.url) };
+  });
+  return { title: evText_(x.title || d.title, EV_MAX.title), intro: evText_(x.intro || d.intro, EV_MAX.intro),
+    cn: { on: cn.on !== false, place: evText_(cn.place, EV_MAX.label), note: evText_(cn.note, EV_MAX.note) }, links: links };
+}
+async function evPage_(campus) {
+  const all = await readJSON('evPage', {}), saved = all && all[campus];
+  return saved ? cleanEvPage_(saved, campus) : evPageDefault_(campus);
+}
+/* the next Community Night from today, by the rota's weekday and time — a date marked "no Community Night" skipped */
+function evNextCn_(rotaDoc) {
+  const r = rotaOf_(rotaDoc, 'cn'), today = baseToday_();
+  for (let i = 0; i < 28; i++) {
+    const d = addDays_(today, i), wd = new Date(d + 'T00:00:00Z').getUTCDay();
+    if (wd !== r.day) continue;
+    const rec = r.dates[d];
+    if (rec && rec.off) continue;
+    return { date: d, time: r.time, end: r.end || '', day: r.day, topic: rec && rec.topic ? str_(rec.topic, 120) : '' };
+  }
+  return { date: '', time: r.time, end: r.end || '', day: r.day, topic: '' };
+}
+async function evOut_(campus) {
+  const page = await evPage_(campus);
+  return { title: page.title, intro: page.intro, links: page.links.filter(function (l) { return l.url; }),
+    cn: page.cn.on ? Object.assign({ place: page.cn.place, note: page.cn.note }, evNextCn_(await readJSON('rota:' + campus, {}))) : null };
+}
+function evNewRef_() { return crypto.randomBytes(6).toString('base64').replace(/[^a-zA-Z0-9]/g, '').slice(0, 7) || ('r' + Date.now().toString(36)); }
+/* one code a person (staff, or a team member's account), kept forever */
+async function evRefFor_(s, team) {
+  const owner = String(s.id);
+  const res = await mutateKey_('evRefs', { by: {}, refs: {} }, function (d) {
+    d.by = d.by && typeof d.by === 'object' ? d.by : {}; d.refs = d.refs && typeof d.refs === 'object' ? d.refs : {};
+    let ref = d.by[owner];
+    if (ref && d.refs[ref]) {
+      if (team && d.refs[ref].team !== team.id) { d.refs[ref].team = team.id; return { ok: true, ref: ref }; }
+      return { ok: true, ref: ref, abort: true };
+    }
+    do { ref = evNewRef_(); } while (d.refs[ref]);
+    d.by[owner] = ref;
+    d.refs[ref] = { kind: team ? 'team' : 'staff', id: owner, campus: (team && team.campus) || s.campus || 'siemreap', team: team ? team.id : '', at: new Date().toISOString() };
+    return { ok: true, ref: ref };
+  });
+  return res.ref;
+}
+async function evMyOut_(s, team) {
+  const ref = await evRefFor_(s, team), sc = await readJSON('evScans', { refs: {} }), r = (sc.refs || {})[ref] || {};
+  let teamN = 0;
+  if (team) { const refs = await readJSON('evRefs', { refs: {} }); Object.keys(refs.refs || {}).forEach(function (k) { if (refs.refs[k].team === team.id) teamN += ((sc.refs || {})[k] || {}).n || 0; }); }
+  return { ok: true, ref: ref, scans: r.n || 0, teamScans: team ? teamN : null, page: await evOut_((team && team.campus) || s.campus || 'siemreap') };
+}
+async function evMyRef(username, pin) {
+  const s = await verifyStaff_(username, pin);
+  if (!s) return { ok: false };
+  return evMyOut_(s, null);
+}
+/* public: the page for a code; `scan` counts it (once a day per phone and address) */
+async function evOpen(ref, scan, campus) {
+  ref = String(ref || '').replace(/[^a-zA-Z0-9]/g, '').slice(0, 12);
+  const refs = await readJSON('evRefs', { refs: {} }), rec = ref ? (refs.refs || {})[ref] : null;
+  const c = rec ? rec.campus : (CAMPUS_IDS_.indexOf(campus) > -1 ? campus : 'siemreap');
+  let from = null;
+  if (rec) {
+    if (rec.kind === 'team' && rec.team) { const cand = (await getCandidates_()).filter(function (x) { return x.id === rec.team; })[0]; if (cand) from = { kind: 'team', name: teamName_(cand) }; }
+    else { const st = (await getStaff_()).filter(function (x) { return String(x.id) === rec.id; })[0]; if (st && st.active !== false) from = { kind: 'staff', name: String(st.name || '').split(' ')[0] }; }
+  }
+  if (rec && scan) {
+    const today = baseToday_(), key = crypto.createHash('sha256').update(clientIp_() + '|' + ref + '|' + today).digest('hex').slice(0, 20);
+    await mutateKey_('evScans', { refs: {} }, function (d) {
+      d.refs = d.refs && typeof d.refs === 'object' ? d.refs : {};
+      if (!d.seen || d.seen.date !== today) d.seen = { date: today, keys: {} };
+      if (d.seen.keys[key] || Object.keys(d.seen.keys).length >= EV_MAX.seenPerDay) return { ok: true, abort: true };
+      d.seen.keys[key] = 1;
+      const r = d.refs[ref] = d.refs[ref] || { n: 0, days: {} };
+      r.n = (r.n || 0) + 1; r.last = new Date().toISOString(); r.days = r.days || {}; r.days[today] = (r.days[today] || 0) + 1;
+      const cut = addDays_(today, -EV_MAX.daysKept); Object.keys(r.days).forEach(function (k) { if (k < cut) delete r.days[k]; });
+      return { ok: true };
+    });
+  }
+  return Object.assign({ ok: true, campus: c, from: from }, await evOut_(c));
+}
+function evCanEdit_(s, campus) { return !!s && !isApplicant_(s) && s.active !== false && (!!s.isAdmin || (s.campus === campus && canLogFor_(s, campus, normDept_('Leadership Development', 'Evangelism', campus), 'Evangelism'))); }
+function evCanSee_(s, campus) { return evCanEdit_(s, campus) || (!!s && !isApplicant_(s) && s.campus === campus && canLogFor_(s, campus, 'Community Service', 'Outreach Teams')); }
+async function evScansOut_(campus) {
+  const refs = (await readJSON('evRefs', { refs: {} })).refs || {}, sc = (await readJSON('evScans', { refs: {} })).refs || {};
+  const staff = await getStaff_(), cands = await getCandidates_(), today = baseToday_(), wk = addDays_(today, -6);
+  const people = [], teams = {};
+  Object.keys(refs).forEach(function (ref) {
+    const r = refs[ref]; if (r.campus !== campus) return;
+    const c = sc[ref] || {}, n = c.n || 0, week = Object.keys(c.days || {}).reduce(function (t, k) { return t + (k >= wk ? c.days[k] : 0); }, 0);
+    const st = staff.filter(function (x) { return String(x.id) === r.id; })[0];
+    const row = { name: st ? st.name : '—', scans: n, week: week, last: c.last || '' };
+    if (r.kind === 'team' && r.team) {
+      const T = teams[r.team] = teams[r.team] || { id: r.team, name: (function () { const cd = cands.filter(function (x) { return x.id === r.team; })[0]; return cd ? teamName_(cd) : '—'; })(), scans: 0, week: 0, people: [] };
+      T.scans += n; T.week += week; T.people.push(row);
+    } else people.push(row);
+  });
+  const byN = function (a, b) { return b.scans - a.scans || String(a.name).localeCompare(String(b.name)); };
+  const tl = Object.keys(teams).map(function (k) { teams[k].people.sort(byN); return teams[k]; }).sort(byN);
+  people.sort(byN);
+  return { teams: tl, people: people, total: tl.reduce(function (t, x) { return t + x.scans; }, 0) + people.reduce(function (t, x) { return t + x.scans; }, 0) };
+}
+async function evAdmin(username, pin, campus, page) {
+  const s = await verifyStaff_(username, pin);
+  if (!s) return { ok: false };
+  const c = (s.isAdmin && CAMPUS_IDS_.indexOf(campus) > -1) ? campus : s.campus;
+  if (!evCanSee_(s, c)) return { ok: false, err: 'not_authorized' };
+  if (page !== undefined && page !== null) {
+    if (!evCanEdit_(s, c)) return { ok: false, err: 'not_authorized' };
+    const clean = cleanEvPage_(page, c);
+    await mutateKey_('evPage', {}, function (d) { d[c] = Object.assign(clean, { at: new Date().toISOString(), by: s.id, byName: s.name || '' }); return { ok: true }; });
+  }
+  const all = await readJSON('evPage', {});
+  return { ok: true, campus: c, canEdit: evCanEdit_(s, c), kinds: EV_KINDS, page: await evPage_(c), saved: all && all[c] ? { at: all[c].at || '', byName: all[c].byName || '' } : null,
+    live: await evOut_(c), scans: await evScansOut_(c) };
+}
+
 const HANDLERS = {
+  getVerseOfDay: function (a) { return getVerseOfDay(a[0], a[1]); },
+  votdComment: function (a) { return votdComment(a[0], a[1], a[2]); },
+  votdReact: function (a) { return votdReact(a[0], a[1], a[2], a[3]); },
+  votdDelete: function (a) { return votdDelete(a[0], a[1], a[2]); },
+  getBible: function (a) { return getBible(a[0], a[1]); },
+  bibleSave: function (a) { return bibleSave(a[0], a[1], a[2], a[3]); },
+  bibleText: function (a) { return bibleText(a[0], a[1], a[2]); },
+  srqGet: function (a) { return srqGet(a[0], a[1], a[2], a[3]); },
+  srqSave: function (a) { return srqSave(a[0], a[1], a[2], a[3], a[4], a[5]); },
+  mbookGet: function (a) { return mbookGet(a[0], a[1], a[2], a[3]); },
+  mbookSave: function (a) { return mbookSave(a[0], a[1], a[2], a[3], a[4], a[5]); },
+  getKitchenFin: function (a) { return getKitchenFin(a[0], a[1], a[2]); },
+  kitchenFinSave: function (a) { return kitchenFinSave(a[0], a[1], a[2], a[3], a[4]); },
+  getSocials: function (a) { return getSocials(a[0], a[1], a[2]); },
+  saveSocials: function (a) { return saveSocials(a[0], a[1], a[2], a[3]); },
+  socialsSyncNow: function (a) { return socialsSyncNow(a[0], a[1], a[2]); },
   getQuarterReport: function (a) { return getQuarterReport(a[0], a[1], a[2], a[3], a[4]); },
   saveQuarterStory: function (a) { return saveQuarterStory(a[0], a[1], a[2], a[3], a[4], a[5], a[6]); },
   fin2Get: function (a) { return fin2Get(a[0], a[1], a[2]); },
   fin2Save: function (a) { return fin2Save(a[0], a[1], a[2], a[3], a[4]); },
   demoCall: function (a) { return demoCall(a[0], a[1]); },
   adminMakeInvite: function (a) { return adminMakeInvite(a[0], a[1], a[2]); },
+  adminAddStaff: function (a) { return adminAddStaff(a[0], a[1], a[2]); },
   adminListInvites: function (a) { return adminListInvites(a[0], a[1]); },
   adminInviteOff: function (a) { return adminInviteOff(a[0], a[1], a[2]); },
   inviteInfo: function (a) { return inviteInfo(a[0]); },   // the preview (Look around): one of these handlers, on a made-up campus
@@ -17053,6 +22995,8 @@ const HANDLERS = {
   getTasksBoot: function (a) { return getTasksBoot(a[0], a[1], a[2]); },
   libAudioIndex: function () { return libAudioIndex(); },
   cafePos: function (a) { return cafePos(a[0], a[1], a[2], a[3]); },
+  cafeWeekCups: function (a) { return cafeWeekCups(a[0], a[1], a[2], a[3]); },
+  cafeEvent: function (a) { return cafeEvent(a[0], a[1], a[2], a[3], a[4]); },
   worshipBoard: function (a) { return worshipBoard(a[0], a[1], a[2]); },
   worshipSaveWeek: function (a) { return worshipSaveWeek(a[0], a[1], a[2], a[3], a[4]); },
   worshipCopyWeek: function (a) { return worshipCopyWeek(a[0], a[1], a[2]); },
@@ -17068,12 +23012,19 @@ const HANDLERS = {
   saveObjective: function (a) { return saveObjective(a[0], a[1], a[2], a[3]); },
   saveRock: function (a) { return saveRock(a[0], a[1], a[2]); },
   deleteRock: function (a) { return deleteRock(a[0], a[1], a[2]); },
-  saveMetricGoals: function (a) { return saveMetricGoals(a[0], a[1], a[2], a[3], a[4], a[5]); },
+  saveMetricGoals: function (a) { return saveMetricGoals(a[0], a[1], a[2], a[3], a[4], a[5], a[6], a[7]); },
   deleteObjective: function (a) { return deleteObjective(a[0], a[1], a[2], a[3]); },
   teamRoster: function (a) { return teamRoster(a[0], a[1]); },
   saveMyPersonality: function (a) { return saveMyPersonality(a[0], a[1], a[2]); },
   saveMyGStrengths: function (a) { return saveMyGStrengths(a[0], a[1], a[2]); },
   staffRegister: function (a) { return staffRegister(a[0]); },
+  staffJoinCode: function (a) { return staffJoinCode(a[0], a[1], a[2]); },
+  adminJoinCode: function (a) { return adminJoinCode(a[0], a[1], a[2]); },
+  adminViewAccess: function (a) { return adminViewAccess(a[0], a[1], a[2], a[3]); },
+  evMyRef: function (a) { return evMyRef(a[0], a[1]); },
+  evOpen: function (a) { return evOpen(a[0], a[1], a[2]); },
+  evAdmin: function (a) { return evAdmin(a[0], a[1], a[2], a[3]); },
+  onboardDone: function (a) { return onboardDone(a[0], a[1]); },
   staffLogin: function (a) { return staffLogin(a[0], a[1]); },
   grantAdmin: function (a) { return grantAdmin(a[0], a[1], a[2]); },
   adminListStaff: function (a) { return adminListStaff(a[0], a[1]); },
@@ -17086,9 +23037,34 @@ const HANDLERS = {
   adminDeleteStaff: function (a) { return adminDeleteStaff(a[0], a[1], a[2]); },
   adminMergeStaff: function (a) { return adminMergeStaff(a[0], a[1], a[2], a[3]); },
   adminUpdateStaff: function (a) { return adminUpdateStaff(a[0], a[1], a[2], a[3]); },
+  adminSaveGpRole: function (a) { return adminSaveGpRole(a[0], a[1], a[2]); },
+  adminDeleteGpRole: function (a) { return adminDeleteGpRole(a[0], a[1], a[2]); },
   getKmReview: function (a) { return getKmReview(a[0], a[1]); },
   savePushSub: function (a) { return savePushSub(a[0], a[1], a[2], a[3]); },
   getMySupport: function (a) { return getMySupport(a[0], a[1]); },
+  claudeKeyMake: function (a) { return claudeKeyMake(a[0], a[1]); },
+  claudeKeyOff: function (a) { return claudeKeyOff(a[0], a[1]); },
+  cnInvBoard: function (a) { return cnInvBoard(a[0], a[1], a[2]); },
+  cnInvite: function (a) { return cnInvite(a[0], a[1], a[2], a[3], a[4]); },
+  cnInvCame: function (a) { return cnInvCame(a[0], a[1], a[2], a[3], a[4]); },
+  cnDoor: function (a) { return cnDoor(a[0], a[1], a[2], a[3], a[4]); },
+  getRota: function (a) { return getRota(a[0], a[1], a[2], a[3]); },
+  rotaSaveDate: function (a) { return rotaSaveDate(a[0], a[1], a[2], a[3], a[4], a[5]); },
+  rotaSaveSettings: function (a) { return rotaSaveSettings(a[0], a[1], a[2], a[3], a[4]); },
+  rotaSaveQuarter: function (a) { return rotaSaveQuarter(a[0], a[1], a[2], a[3], a[4], a[5]); },
+  localOutBoard: function (a) { return localOutBoard(a[0], a[1], a[2]); },
+  localOutSave: function (a) { return localOutSave(a[0], a[1], a[2], a[3], a[4]); },
+  localOutResult: function (a) { return localOutResult(a[0], a[1], a[2], a[3], a[4], a[5]); },
+  localOutLog: function (a) { return localOutLog(a[0], a[1], a[2], a[3], a[4]); },
+  localOutSign: function (a) { return localOutSign(a[0], a[1], a[2], a[3], a[4], a[5], a[6]); },
+  getMyFinance: function (a) { return getMyFinance(a[0], a[1]); },
+  basePaySave: function (a) { return basePaySave(a[0], a[1], a[2]); },
+  basePayReport: function (a) { return basePayReport(a[0], a[1], a[2]); },
+  basePayMark: function (a) { return basePayMark(a[0], a[1], a[2], a[3]); },
+  basePayDelete: function (a) { return basePayDelete(a[0], a[1], a[2]); },
+  supportShareAsk: function (a) { return supportShareAsk(a[0], a[1], a[2]); },
+  supportShareAnswer: function (a) { return supportShareAnswer(a[0], a[1], a[2]); },
+  supportShareStop: function (a) { return supportShareStop(a[0], a[1]); },
   getPrayers: function (a) { return getPrayers(a[0], a[1]); },
   savePrayer: function (a) { return savePrayer(a[0], a[1], a[2]); },
   prayedFor: function (a) { return prayedFor(a[0], a[1], a[2], !!a[3]); },
@@ -17121,6 +23097,18 @@ const HANDLERS = {
   getDeptPulse: function (a) { return getDeptPulse(a[0], a[1], a[2]); },
   getStaffDebt: function (a) { return getStaffDebt(a[0], a[1]); },
   p360List: function (a) { return p360List(a[0], a[1]); },
+  pipList: function (a) { return pipList(a[0], a[1]); },
+  jobPlanGet: function (a) { return jobPlanGet(a[0], a[1], a[2]); },
+  jobPlanSave: function (a) { return jobPlanSave(a[0], a[1], a[2], a[3], a[4], a[5]); },
+  jobPlansAll: function (a) { return jobPlansAll(a[0], a[1], a[2], a[3]); },
+  jobSeenSave: function (a) { return jobSeenSave(a[0], a[1], a[2], a[3], a[4]); },
+  pipSave: function (a) { return pipSave(a[0], a[1], a[2]); },
+  pipShare: function (a) { return pipShare(a[0], a[1], a[2]); },
+  pipAck: function (a) { return pipAck(a[0], a[1], a[2], a[3]); },
+  pipSelf: function (a) { return pipSelf(a[0], a[1], a[2], a[3], a[4]); },
+  pipCheckin: function (a) { return pipCheckin(a[0], a[1], a[2], a[3]); },
+  pipClose: function (a) { return pipClose(a[0], a[1], a[2], a[3]); },
+  pipDelete: function (a) { return pipDelete(a[0], a[1], a[2]); },
   libState: function (a) { return libState(a[0], a[1]); },
   libSetMonth: function (a) { return libSetMonth(a[0], a[1], a[2], a[3], a[4]); },
   libSaveMine: function (a) { return libSaveMine(a[0], a[1], a[2]); },
@@ -17135,6 +23123,7 @@ const HANDLERS = {
   libRecDone: function (a) { return libRecDone(a[0], a[1], a[2]); },
   libGivePlan: function (a) { return libGivePlan(a[0], a[1], a[2], a[3], a[4]); },
   saveMyApest: function (a) { return saveMyApest(a[0], a[1], a[2]); },
+  saveMyWEnergy: function (a) { return saveMyWEnergy(a[0], a[1], a[2]); },
   mcList: function (a) { return mcList(a[0], a[1]); },
   mcStart: function (a) { return mcStart(a[0], a[1], a[2]); },
   mcAnswer: function (a) { return mcAnswer(a[0], a[1], a[2], a[3]); },
@@ -17165,6 +23154,7 @@ const HANDLERS = {
   getGame: function (a) { return getGame(a[0], a[1], a[2]); },
   catchHoliday: function (a) { return catchHoliday(a[0], a[1]); },
   catchSanta: function (a) { return catchSanta(a[0], a[1]); },
+  secretSantaDraw: function (a) { return secretSantaDraw(a[0], a[1]); },
   saveQuickApps: function (a) { return saveQuickApps(a[0], a[1], a[2]); },
   saveDashLayout: function (a) { return saveDashLayout(a[0], a[1], a[2]); },
   markSeen: function (a) { return markSeen(a[0], a[1], a[2]); },
@@ -17173,6 +23163,8 @@ const HANDLERS = {
   getMinistryFor: function (a) { return getMinistryFor(a[0], a[1], a[2], a[3]); },
   saveMinistryFor: function (a) { return saveMinistryFor(a[0], a[1], a[2], a[3], a[4], a[5]); },
   saveKpiDayFor: function (a) { return saveKpiDayFor(a[0], a[1], a[2], a[3], a[4], a[5]); },
+  saveMinistryWin: function (a) { return saveMinistryWin(a[0], a[1], a[2], a[3], a[4]); },
+  deleteMinistryWin: function (a) { return deleteMinistryWin(a[0], a[1], a[2], a[3], a[4]); },
   saveMyKpiPins: function (a) { return saveMyKpiPins(a[0], a[1], a[2]); },
   staffProfile: function (a) { return staffProfile(a[0], a[1], a[2]); },
   getMyTrips: function (a) { return getMyTrips(a[0], a[1]); },
@@ -17216,6 +23208,13 @@ const HANDLERS = {
   saveGpTaskList: function (a) { return saveGpTaskList(a[0], a[1], a[2]); },
   saveGpTask: function (a) { return saveGpTask(a[0], a[1], a[2]); },
   voiceTasks: function (a) { return voiceTasks(a[0], a[1], a[2], a[3]); },
+  coachTurn: function (a) { return coachTurn(a[0], a[1], a[2]); },
+  callHear: function (a) { return callHear(a[0], a[1], a[2], a[3]); },
+  callTurn: function (a) { return callTurn(a[0], a[1], a[2]); },
+  callSay: function (a) { return callSay(a[0], a[1], a[2], a[3]); },
+  voiceResult: function (a) { return voiceResult(a[0], a[1], a[2]); },
+  voiceAudio: function (a) { return voiceAudio(a[0], a[1], a[2], a[3], a[4]); },
+  saveDayPlan: function (a) { return saveDayPlan(a[0], a[1], a[2]); },
   respondGpTask: function (a) { return respondGpTask(a[0], a[1], a[2], a[3]); },
   deleteGpTask: function (a) { return deleteGpTask(a[0], a[1], a[2]); },
   clearDoneGpTasks: function (a) { return clearDoneGpTasks(a[0], a[1], a[2]); },
@@ -17232,6 +23231,15 @@ const HANDLERS = {
   getMyPersonal: function (a) { return getMyPersonal(a[0], a[1]); },
   saveMyPersonalWeek: function (a) { return saveMyPersonalWeek(a[0], a[1], a[2], a[3]); },
   getTeamTrips: function (a) { return getTeamTrips(a[0], a[1], a[2]); },
+  portalSaveTeamWeek: function (a) { return portalSaveTeamWeek(a[0], a[1], a[2], a[3], a[4]); },
+  portalStaffSaveTeamWeek: function (a) { return portalStaffSaveTeamWeek(a[0], a[1], a[2], a[3], a[4], a[5]); },
+  portalTeamQuick: function (a) { return portalTeamQuick(a[0], a[1], a[2]); },
+  portalStaffTeamQuick: function (a) { return portalStaffTeamQuick(a[0], a[1], a[2], a[3]); },
+  outreachBoard: function (a) { return outreachBoard(a[0], a[1], a[2]); },
+  outreachSaveMin: function (a) { return outreachSaveMin(a[0], a[1], a[2], a[3], a[4]); },
+  outreachSaveList: function (a) { return outreachSaveList(a[0], a[1], a[2], a[3]); },
+  outreachSaveRhythm: function (a) { return outreachSaveRhythm(a[0], a[1], a[2], a[3]); },
+  outreachSaveSched: function (a) { return outreachSaveSched(a[0], a[1], a[2], a[3], a[4], a[5]); },
   saveTeamTrip: function (a) { return saveTeamTrip(a[0], a[1], a[2]); },
   deleteTeamTrip: function (a) { return deleteTeamTrip(a[0], a[1], a[2]); },
   hrList: function (a) { return hrList(a[0], a[1]); },
@@ -17265,6 +23273,8 @@ const HANDLERS = {
   portalGpAdd: function (a) { return portalGpAdd(a[0], a[1], a[2], a[3]); },
   staffLoginGoogle: function (a) { return staffLoginGoogle(a[0]); },
   staffLinkGoogle: function (a) { return staffLinkGoogle(a[0], a[1], a[2]); },
+  teamTestsFor: function (a) { return teamTestsFor(a[0], a[1], a[2]); },
+  portalLinkGoogle: function (a) { return portalLinkGoogle(a[0], a[1], a[2]); },
   dtsDeleteLecture: function (a) { return dtsDeleteLecture(a[0], a[1], a[2]); },
   getMyBroadcasts: function (a) { return getMyBroadcasts(a[0], a[1]); },
   sendBroadcast: function (a) { return sendBroadcast(a[0], a[1], a[2]); },
@@ -17293,10 +23303,23 @@ const HANDLERS = {
   portalVisaDocDelete: function (a) { return portalVisaDocDelete(a[0], a[1], a[2], a[3]); },
   portalGetDoc: function (a) { return portalGetDoc(a[0], a[1], a[2]); },
   portalDeleteDoc: function (a) { return portalDeleteDoc(a[0], a[1], a[2]); },
+  teamBdaySet: function (a) { return teamBdaySet(a[0], a[1], a[2], a[3], a[4]); },
+  teamBdayRead: function (a) { return teamBdayRead(a[0], a[1], a[2], a[3]); },
+  hospBdayReadAll: function (a) { return hospBdayReadAll(a[0], a[1]); },
   portalReferenceForm: function (a) { return portalReferenceForm(a[0]); },
   portalReferenceSubmit: function (a) { return portalReferenceSubmit(a[0], a[1]); },
   portalSignLink: function (a) { return portalSignLink(a[0], a[1], a[2]); },
+  teamAppLink: function (a) { return teamAppLink(a[0], a[1], a[2], a[3]); },
+  teamAppView: function (a) { return teamAppView(a[0], a[1], a[2]); },
+  teamAppInfo: function (a) { return teamAppInfo(a[0]); },
+  teamAppJoin: function (a) { return teamAppJoin(a[0], a[1], a[2]); },
+  teamCall: function (a) { return teamCall(a[0], a[1], a[2], a[3]); },
+  schoolGroups: function (a) { return schoolGroups(a[0], a[1], a[2]); },
+  schoolAppLink: function (a) { return schoolAppLink(a[0], a[1], a[2], a[3], a[4]); },
+  schoolAppInfo: function (a) { return schoolAppInfo(a[0]); },
+  schoolAppJoin: function (a) { return schoolAppJoin(a[0], a[1], a[2]); },
   portalSignStatus: function (a) { return portalSignStatus(a[0], a[1], a[2]); },
+  portalMySignLink: function (a) { return portalMySignLink(a[0], a[1], a[2]); },
   portalSignOpen: function (a) { return portalSignOpen(a[0]); },
   portalSignSubmit: function (a) { return portalSignSubmit(a[0], a[1], a[2], a[3]); },
   portalSignedPdf: function (a) { return portalSignedPdf(a[0], a[1], a[2], a[3], a[4]); },
@@ -17400,6 +23423,11 @@ const HANDLERS = {
   leadPartnerSave: function (a) { return leadPartnerSave(a[0], a[1], a[2], a[3]); },
   leadPartnerDelete: function (a) { return leadPartnerDelete(a[0], a[1], a[2], a[3]); },
   basePlantSave: function (a) { return basePlantSave(a[0], a[1], a[2], a[3]); },
+  whubLoad: function (a) { return whubLoad(a[0], a[1], a[2], a[3]); },
+  whubSet: function (a) { return whubSet(a[0], a[1], a[2], a[3]); },
+  whubDel: function (a) { return whubDel(a[0], a[1], a[2]); },
+  whubImport: function (a) { return whubImport(a[0], a[1], a[2]); },
+  whubInvite: function (a) { return whubInvite(a[0], a[1], a[2]); },
   cafeGet: function (a) { return cafeGet(a[0], a[1], a[2]); },
   schoolBoard: function (a) { return schoolBoard(a[0], a[1], a[2]); },
   schoolSave: function (a) { return schoolSave(a[0], a[1], a[2], a[3], a[4]); },
@@ -17457,9 +23485,21 @@ export default async (req) => {
   try {
     /* One scope per request, so this request's writes are visible to this
        request's reads and to nobody else's. See readJSON. */
-    const result = await requestScope.run(new Map(), function () {
-      return fn(Array.isArray(body.args) ? body.args : []);
-    });
+    const ip = (req.headers && typeof req.headers.get === 'function' && (req.headers.get('x-nf-client-connection-ip') || String(req.headers.get('x-forwarded-for') || '').split(',')[0].trim())) || '';
+    let args = Array.isArray(body.args) ? body.args : [];
+    /* Connect Claude: a personal key in the Authorization header signs the call in as its owner (their username and the key
+       take the call's first two places); anything CLAUDE_KEY_NEVER names is refused before it runs */
+    const authz = (req.headers && typeof req.headers.get === 'function' && String(req.headers.get('authorization') || '')) || '';
+    const bearer = /^Bearer\s+(gpc_[a-f0-9]{48})$/.exec(authz.trim());
+    if (bearer) {
+      if (CLAUDE_KEY_NEVER.test(String(body.fn))) return new Response(JSON.stringify({ ok: false, err: 'not_through_claude' }), { status: 200, headers: { 'Content-Type': 'application/json' } });
+      const owner = await requestScope.run(new Map(), function () { return claudeKeyOwner_(bearer[1]); });
+      if (!owner) return new Response(JSON.stringify({ ok: false, err: 'auth' }), { status: 200, headers: { 'Content-Type': 'application/json' } });
+      args = [owner.username, bearer[1]].concat(args.slice(2));
+    }
+    const result = await clientScope.run({ ip: ip }, function () { return requestScope.run(new Map([['__fn', String(body.fn)]]), function () {
+      return fn(args);
+    }); });
     return new Response(JSON.stringify(result), { status: 200, headers: { 'Content-Type': 'application/json' } });
   } catch (err) {
     return new Response(JSON.stringify({ ok: false, error: String((err && err.message) || err) }), { status: 500, headers: { 'Content-Type': 'application/json' } });

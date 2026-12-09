@@ -7,6 +7,8 @@
    a stage move by staff shows up on the applicant's timeline; the CRM's
    own edits keep the portal's fields. All fixtures are fake people. */
 import { REPO, tmpDir } from './env.mjs';
+import { pinNodeClock } from './clock.mjs';
+pinNodeClock('2026-11-20T10:00:00+07:00');   // one fixed scenario: its fixtures assume a day well inside a year (Q4) — not 28 Dec – 3 Jan
 import fs from 'node:fs';
 import crypto from 'node:crypto';
 
@@ -123,6 +125,16 @@ console.log('=== signing in with Google or an email and password (Oct 2026) ==='
   r = await call('portalRegister', [{ googleToken: 'h.p.s', phone: '+1 555 0100', messenger: 'whatsapp', type: 'volunteer', school: '', country: 'United States', campus: 'siemreap' }]);
   ok('sign-up with Google: the email and name are Google’s, there is no password, and a device token comes back', r.body && r.body.ok && r.body.user === 'gus@example.org' && r.body.me.name === 'Gus Google' && r.body.me.authKind === 'google' && /^[a-f0-9]{48}$/.test(r.body.token), JSON.stringify(r.body && { user: r.body.user, token: r.body.token, me: r.body.me }));
   const gusTok1 = r.body.token;
+  /* someone signed up first with Eve's email and a password; Eve arrives with Google (access audit, Nov 2026) */
+  INFO = { aud: 'test-client.apps.googleusercontent.com', iss: 'https://accounts.google.com', email: 'eve@example.org', email_verified: 'true', exp: soon, name: 'Eve', sub: '2002' };
+  r = await call('portalLoginGoogle', ['h.p.s']);
+  const eveTok = r.body && r.body.token;
+  ok('Google proving the email signs its owner in', r.body && r.body.ok && /^[a-f0-9]{48}$/.test(eveTok || ''), JSON.stringify(r.body && r.body.err));
+  r = await call('portalBoot', ['eve@example.org', 'new horse 2026']);
+  ok('… and the password whoever made the account typed no longer works', r.body && r.body.ok === false);
+  r = await call('portalBoot', ['eve@example.org', eveTok]);
+  ok('… while the owner’s Google sign-in does, and says so', r.body && r.body.ok && r.body.me.authKind === 'google');
+  INFO = { aud: 'test-client.apps.googleusercontent.com', iss: 'https://accounts.google.com', email: 'Gus@Example.org', email_verified: 'true', exp: soon, name: 'Gus Google', sub: '1001' };
   const gus = mem.staff.find(x => x.username === 'gus@example.org');
   ok('the account holds the token hashed only, no PIN, no password', gus && gus.tokens.length === 1 && !gus.pinHash && !gus.secretHash && JSON.stringify(gus).indexOf(gusTok1) === -1 && gus.google.sub === '1001');
   r = await call('portalBoot', ['gus@example.org', gusTok1]);
@@ -157,7 +169,7 @@ console.log('=== signing in with Google or an email and password (Oct 2026) ==='
   /* Accounts (portal admin) */
   r = await call('portalListAccounts', ['sina', '1234']);
   const accs = (r.body && r.body.accounts) || [];
-  ok('the accounts list says how each one signs in', accs.find(a => a.username === 'eve@example.org').authKind === 'password' && accs.find(a => a.username === 'gus@example.org').authKind === 'google');
+  ok('the accounts list says how each one signs in', accs.find(a => a.username === 'eve@example.org').authKind === 'google' && accs.find(a => a.username === 'gus@example.org').authKind === 'google');
   r = await call('portalUpdateAccount', ['sina', '1234', eve.id, { newPin: '1234' }]);
   ok('a PIN cannot be set on an email account', r.body && r.body.err === 'no_pin_account');
   r = await call('portalUpdateAccount', ['sina', '1234', eve.id, { username: 'eve.x' }]);
@@ -425,7 +437,7 @@ console.log('=== the portal as a tool: meet our team, team strengths, resources 
 
   r = await call('portalResources', ['solo.app', '2468']);
   ok('Resources: the shipped defaults until an admin edits — the leaders’ guide, the teams booklet, 117 / 118 / 119, the campus and the places list, the three apps',
-    r.body && r.body.ok && r.body.isDefault === true && r.body.items.map(x => x.kind + ':' + x.title).join('|') === 'guide:Outreach Leader’s Guide|link:Guide for Short-Term Teams|phone:Police|phone:Fire|phone:Ambulance|link:Our campus — YWAM Siem Reap|link:Our favourite places in Siem Reap|app:Grab|app:PassApp|app:foodpanda' && r.body.items[2].value === '117' && /maps\.app\.goo\.gl/.test(r.body.items[5].value) && /google\.com\/maps/.test(r.body.items[6].value) && /grab\.com/.test(r.body.items[7].value), JSON.stringify(r.body && r.body.items.map(x => x.title)));
+    r.body && r.body.ok && r.body.isDefault === true && r.body.items.map(x => x.kind + ':' + x.title).join('|') === 'guide:Outreach Leader’s Guide|link:Guide for Short-Term Teams|phone:Police|phone:Fire|phone:Ambulance|link:Our campus — YWAM Siem Reap|link:Our favourite places in Siem Reap|app:Grab|app:PassApp|app:foodpanda|social:YWAM GP on Facebook|social:YWAM GP on Instagram|social:YWAM GP on YouTube|social:YWAM GP on TikTok|social:YWAM GP on Telegram' && r.body.items[2].value === '117' && /maps\.app\.goo\.gl/.test(r.body.items[5].value) && /google\.com\/maps/.test(r.body.items[6].value) && /grab\.com/.test(r.body.items[7].value), JSON.stringify(r.body && r.body.items.map(x => x.title)));
   r = await call('portalSaveResources', ['dara', '1234', [{ kind: 'link', title: 'x', value: 'y' }]]);
   ok('portal staff (not admin) cannot edit them', r.body && r.body.err === 'not_authorized');
   r = await call('portalSaveResources', ['sina', '1234', [
@@ -440,7 +452,7 @@ console.log('=== the portal as a tool: meet our team, team strengths, resources 
   /* a list saved before the apps shipped: they join it on their own, and an empty address takes the shipped one */
   mem.portalResources = { items: [{ id: 'r_maps', kind: 'link', title: 'Our favourite places', note: '', value: '' }, { id: 'r_police', kind: 'phone', title: 'Police', value: '117' }], dropped: ['r_leaders', 'r_teams', 'r_fire', 'r_ambulance', 'r_campus'], updated: '2026-10-01T00:00:00Z' };
   r = await call('portalResources', ['tool.team', '2468']);
-  ok('things shipped after an admin saved are added to their list; what they removed stays removed; an empty address takes the shipped one', r.body && r.body.items.map(x => x.id).join() === 'r_maps,r_police,r_grab,r_passapp,r_foodpanda' && /google\.com\/maps/.test(r.body.items[0].value), JSON.stringify(r.body && r.body.items.map(x => x.id)));
+  ok('things shipped after an admin saved are added to their list; what they removed stays removed; an empty address takes the shipped one', r.body && r.body.items.map(x => x.id).join() === 'r_maps,r_police,r_grab,r_passapp,r_foodpanda,r_facebook,r_instagram,r_youtube,r_tiktok,r_telegram' && /google\.com\/maps/.test(r.body.items[0].value), JSON.stringify(r.body && r.body.items.map(x => x.id)));
   r = await call('portalSaveResources', ['sina', '1234', [{ id: 'r_grab', kind: 'app', title: 'Grab', note: 'Tuk-tuks', value: 'grab.com/kh/download' }]]);
   ok('an app is a kind of its own, its link made https', r.body && r.body.ok && r.body.items[0].kind === 'app' && r.body.items[0].value === 'https://grab.com/kh/download');
 
@@ -641,7 +653,7 @@ r = await call('hrCandidates', ['mealea', '1234']);
 ok('HR keeps its full reach', r.body.ok === true && r.body.candidates.some(c => c.type === 'team') && r.body.candidates.some(c => c.type === 'student'));
 
 console.log('\n=== the Outreach Teams leader gets team applications without a tick ===');
-mem.staff = mem.staff.concat([withPin({ id: 'st_otlead', name: 'Sokun Lead', username: 'sokun', campus: 'siemreap', dept: 'Campus Leadership', ministry: 'Campus Director', active: true, leads: ['Community Service|Outreach Teams'], email: 'sk@x.org' })]);
+mem.staff = mem.staff.concat([withPin({ id: 'st_otlead', name: 'Sokun Lead', username: 'sokun', campus: 'siemreap', dept: 'Community Service', ministry: 'Cafe', active: true, leads: ['Community Service|Outreach Teams'], email: 'sk@x.org' })]);
 r = await call('portalBoot', ['sokun', '1234']);
 ok('leading Outreach Teams opens the portal, no Portal access tick needed', r.body.ok === true && r.body.role === 'portal-staff', JSON.stringify(r.body && [r.body.ok, r.body.err, r.body.role]));
 ok('on team applications only', r.body.ok === true && JSON.stringify(r.body.scope) === '["team"]' && r.body.applicants.length && r.body.applicants.every(a => a.type === 'team'), JSON.stringify([r.body.scope, (r.body.applicants||[]).map(a => a.type)]));
@@ -1048,7 +1060,7 @@ for (const d of mem.candidates.find(c => c.id === teamRec.id).portal.docs.filter
 mem.candidates = mem.candidates.map(c => c.id === teamRec.id ? { ...c, stage: 'applied' } : c);
 r = await call('portalBoot', ['team.au', '2468']);
 const stepIds = (b) => b.application.steps.map(st => st.id).join(',');
-ok('a team from abroad: apply, 1st call, passports, photo, flights, letter of invitation, e-visa, rooms booked, 2nd call, getting ready, arrival', stepIds(r.body) === 'account,form,call1,passports,photo,flights,invitation,evisa,rooms,call2,practical,arrived', stepIds(r.body));
+ok('a team from abroad: apply, 1st call, passports, photo, flights, letter of invitation, e-visa, rooms booked, the outreach schedule, 2nd call, getting ready, arrival', stepIds(r.body) === 'account,form,call1,passports,photo,flights,invitation,evisa,rooms,outreach,call2,practical,arrived', stepIds(r.body));
 ok('no reference, no interview, no generic documents step', !r.body.application.steps.some(st => ['docs', 'reference', 'interview', 'accepted'].includes(st.id)));
 ok('the documents and the visa part are grouped', r.body.application.steps.filter(st => st.group === 'docs').map(st => st.id).join(',') === 'passports,photo,flights' && r.body.application.steps.filter(st => st.group === 'visa').map(st => st.id).join(',') === 'invitation,evisa');
 ok('the 1st call is the step they are on', r.body.application.steps.find(st => st.state === 'current').id === 'call1');
@@ -1113,7 +1125,7 @@ ok('unticking Arrived steps back to Getting ready', r.body.ok === true && r.body
 r = await call('portalBoot', ['sina', '1234']);
 ok('the staff side gets the team stages', JSON.stringify(r.body.teamStages) === '["new","applied","call1","docs","call2","practical","arrived"]');
 r = await call('portalViewAs', ['sina', '1234', { type: 'team', audience: 'khmer', stage: 'docs' }]);
-ok('a team from Cambodia has no letter or e-visa steps', r.body.ok === true && stepIds(r.body) === 'account,form,call1,passports,photo,flights,rooms,call2,practical,arrived', stepIds(r.body));
+ok('a team from Cambodia has no letter or e-visa steps', r.body.ok === true && stepIds(r.body) === 'account,form,call1,passports,photo,flights,rooms,outreach,call2,practical,arrived', stepIds(r.body));
 
 console.log('\n=== a team application is a team in the Teams Database ===');
 const linked = () => (mem.teamTrips || []).filter(t => t.candidateId === teamRec.id);

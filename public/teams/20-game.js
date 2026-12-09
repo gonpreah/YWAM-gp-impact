@@ -4,10 +4,11 @@
    board") and carried on the boot as `game` — nothing extra is asked for on open. Two places:
    - My Home: one line under Today (gameHomeHtml_, #gameHome) — my streak, my points, my place; tap → the board.
    - Team → 🏆 This week (gameTeamHtml_, S.teamMode 'game'): the top three, everyone, the ministries, how points
-     work. Everyone active on the campus is on it.
+     work. Everyone active on the campus is on it. 🏆 All time (S.gameTab 'all', #gameAllTime): every week since the
+     board began added up — the server banks each finished week (api.js "All time").
    Others see points, a streak and which days someone was active — never what they did. */
 
-function gameOn_(){ return !!(S.me && !S.guest && !S.student && !S.board && !S.stuPreview && !S.awaiting && !S.me.setupTodo); }
+function gameOn_(){ return !!(S.me && !S.guest && !S.student && !S.board && !S.stuPreview && !S.awaiting && !S.worshipOnly && !S.me.setupTodo); }
 function gameMine_(){ return (S.game && S.game.ok && S.game.me) || null; }
 function gamePerson_(id){ return (S.roster||[]).filter(function(p){ return p.id===id; })[0] || { id:id, name:'—' }; }
 
@@ -83,7 +84,7 @@ function gameTeamHtml_(){
     gameLoad_(campus);
     return h+'<div class="card"><p class="sub" style="margin:0">'+esc(t('Loading…'))+'</p></div>';
   }
-  var me=(campus===S.me.campus) ? G.me : null, tab=S.gameTab==='min' ? 'min' : S.gameTab==='books' ? 'books' : 'people';
+  var me=(campus===S.me.campus) ? G.me : null, tab=S.gameTab==='min' ? 'min' : S.gameTab==='books' ? 'books' : (S.gameTab==='all' && G.allTime) ? 'all' : 'people';
   /* the campus together, first: this is a team's week before it is a race */
   var pct=G.of ? Math.round(100*G.active/G.of) : 0;
   h+='<div class="card gameCampus" id="gameCampus"><div class="gameCampusTop"><b>'+esc(gpT('{a} of {n} active this week',{a:G.active, n:G.of}))+'</b><span>'+esc(gpT('{n} today',{n:G.activeToday}))+'</span></div>'+
@@ -93,13 +94,29 @@ function gameTeamHtml_(){
       '<div class="gameStat"><b>🔥 '+me.streak+'</b><small>'+esc(me.streak===1 ? t('day in a row') : t('days in a row'))+'</small></div>'+
       '<div class="gameStat"><b>⭐ '+me.pts+'</b><small>'+esc(t('points this week'))+'</small></div>'+
       '<div class="gameStat"><b>'+(me.rank ? '#'+me.rank : '—')+'</b><small>'+esc(gpT('of {n}',{n:G.people.length}))+'</small></div></div>'+
+      (G.allTime && me.all!=null ? '<button class="gameMeAll" id="gameMeAll" data-gametab="all">🏆 <b>'+me.all+'</b> '+esc(t('points all time'))+(me.allRank ? ' · <b>#'+me.allRank+'</b>' : '')+' ›</button>' : '')+
       '<details class="gameHow" id="gameHow"'+(S.gameHowOpen?' open':'')+'><summary>'+esc(t('Where my points came from'))+'</summary>'+gamePartsHtml_(me, G)+
       '<p class="sub" style="margin:8px 0 0">'+esc(t('The weekly health check-in gives no points on purpose: it is anonymous, and points would show who answered.'))+'</p></details></div>';
   }
   h+='<div class="campusSeg gameTabs"><button class="campusBtn'+(tab==='people'?' on':'')+'" data-gametab="people">👤 '+esc(t('People'))+'</button>'+
+    (G.allTime ? '<button class="campusBtn'+(tab==='all'?' on':'')+'" data-gametab="all" id="gameTabAll">🏆 '+esc(t('All time'))+'</button>' : '')+
     '<button class="campusBtn'+(tab==='books'?' on':'')+'" data-gametab="books">📚 '+esc(t('Readers'))+'</button>'+
     '<button class="campusBtn'+(tab==='min'?' on':'')+'" data-gametab="min">🤝 '+esc(t('Ministries'))+'</button></div>';
-  if(tab==='books'){
+  if(tab==='all'){
+    /* All time: every week since the board began, this one included (api.js "All time") */
+    var ap=G.people.filter(function(p){ return p.all>0; }).sort(function(a,b){ return (a.allRank||0)-(b.allRank||0) || b.pts-a.pts; });
+    var arest=G.people.length-ap.length, ashow=S.gameAll ? ap : ap.slice(0, 10);
+    if(me && me.allRank && !ashow.some(function(p){ return p.id===S.me.id; })){ var amine=ap.filter(function(p){ return p.id===S.me.id; })[0]; if(amine) ashow=ashow.concat([amine]); }
+    h+='<div class="card gameList" id="gameAllTime"><p class="sub" style="margin:0 0 6px">'+esc(gpT('Every point since the board began on {d} — {n} weeks, this one included.',{d:fmtDateNice_(G.allTime.from), n:G.allTime.weeks}))+'</p>'+
+      (ap.length ? ashow.map(function(p){
+        var who=gamePerson_(p.id), mine=p.id===S.me.id, r=p.allRank;
+        return '<div class="gameRow'+(mine?' me':'')+(r<=3?' big':'')+'" data-person="'+esc(p.id)+'"><span class="gameRank">'+(r===1?'🥇':r===2?'🥈':r===3?'🥉':r)+'</span>'+avatarHtml(who,'sm')+
+          '<span class="gameWho"><b>'+esc(who.name||'—')+(mine?' <small>· '+esc(t('you'))+'</small>':'')+'</b><small>'+esc(gpT('{n} points this week',{n:p.pts}))+'</small></span>'+
+          '<span class="gamePts">'+p.all+'</span></div>';
+      }).join('') : '<p class="sub" style="margin:0">'+esc(t('Nobody has points yet. Tick a habit and be the first.'))+'</p>')+
+      (ap.length>10 && !S.gameAll ? '<button class="linkbtn" id="gameMore">'+esc(gpT('Show all {n}',{n:ap.length}))+'</button>' : '')+
+      (arest>0 && ap.length ? '<p class="sub" style="margin:8px 0 0">'+esc(gpT('{n} more have no points yet.',{n:arest}))+'</p>' : '')+'</div>';
+  } else if(tab==='books'){
     var rd=G.people.filter(function(p){ return p.booksYear>0; }).sort(function(a,b){ return b.booksYear-a.booksYear || b.books-a.books; });
     h+='<div class="card gameList" id="gameBooks"><p class="sub" style="margin:0 0 6px">'+esc(gpT('Books finished this year. Each one is worth {n} points the week you finish it.',{n:G.pts.book}))+'</p>'+
       (rd.length ? rd.slice(0, S.gameAll ? 999 : 15).map(function(p, i){
@@ -126,11 +143,12 @@ function gameTeamHtml_(){
         (rest>0 ? '<p class="sub" style="margin:8px 0 0">'+esc(gpT('{n} more have no points yet this week.',{n:rest}))+'</p>' : '')+'</div>';
     }
   }
-  h+='<p class="sub gameFoot">'+esc(t('The week runs Monday to Sunday and starts again each Monday.'))+'</p>';
+  h+='<p class="sub gameFoot">'+esc(tab==='all' ? t('All time keeps adding up. Each week still starts again on Monday.') : t('The week runs Monday to Sunday and starts again each Monday.'))+'</p>';
   return h;
 }
 
 function bindGame_(){
+  ssBindHome_();   // Secret Santa's button on My Home
   var root=document.getElementById('main'); if(!root) return;
   Array.prototype.forEach.call(root.querySelectorAll('[data-gogame]'), function(b){
     b.onclick=function(){ gpTap(); S.person=null; S.teamMode='game'; S.gameCampus=null; S.view='team'; render(); window.scrollTo(0,0); };
@@ -139,7 +157,7 @@ function bindGame_(){
     b.onclick=function(){ gpTap(); S.gameCampus=b.getAttribute('data-gamecampus'); S.gameAll=false; S.gameErr=''; render(); };
   });
   Array.prototype.forEach.call(root.querySelectorAll('[data-gametab]'), function(b){
-    b.onclick=function(){ gpTap(); S.gameTab=b.getAttribute('data-gametab'); render(); };
+    b.onclick=function(){ gpTap(); S.gameTab=b.getAttribute('data-gametab'); S.gameAll=false; render(); };
   });
   var more=document.getElementById('gameMore'); if(more) more.onclick=function(){ S.gameAll=true; render(); };
   var how=document.getElementById('gameHow'); if(how) how.addEventListener('toggle', function(){ S.gameHowOpen=how.open; });
@@ -154,6 +172,15 @@ function bindGame_(){
    three a day) and the points show at once. Not for guests, students, the board or a preview; not under a test browser
    unless localStorage 'gp-hol-test' is set (S.holMs sets the wait, for tests). */
 var HOL_FIRST_MS=[90000, 240000], HOL_GAP_MS=[240000, 600000], HOL_FALL_MS=9000;
+/* Calmer since Dec 2026 (Andrew: "Can you stop the notifications. It's becoming too much"): on each phone, Santa flies
+   at most SANTA_DAY_FLIGHTS times a day, SANTA_DAY_GAP_MS apart, and at most HOL_DAY_DROPS snowflakes / candy canes fall
+   a day, HOL_DAY_GAP_MS apart — counted in 'gp-fly-day' {d, santa, santaAt, hol, holAt}. The server's caps on what can be
+   caught are unchanged. Under a test browser the count is skipped unless 'gp-fly-cap-test' is set. */
+var SANTA_DAY_FLIGHTS=2, SANTA_DAY_GAP_MS=3*3600*1000, HOL_DAY_DROPS=3, HOL_DAY_GAP_MS=3600*1000;
+function flyCapOff_(){ return navigator.webdriver && !lsGet('gp-fly-cap-test'); }
+function flyDay_(){ var x={}; try{ x=JSON.parse(lsGet('gp-fly-day')||'{}')||{}; }catch(e){ x={}; } if(x.d!==todayStr()) x={d:todayStr()}; return x; }
+function flyOk_(k, max, gap){ if(flyCapOff_()) return true; var x=flyDay_(); return (x[k]||0)<max && Date.now()-(x[k+'At']||0)>=gap; }
+function flyMark_(k){ if(flyCapOff_()) return; var x=flyDay_(); x[k]=(x[k]||0)+1; x[k+'At']=Date.now(); lsSet('gp-fly-day', JSON.stringify(x)); }
 var _hol={ timer:0, el:null, started:false, busy:false };
 var HOL_CANE='<svg viewBox="0 0 40 64" width="30" height="48" aria-hidden="true"><path d="M13 60V22a9 9 0 0 1 18 0v5" fill="none" stroke="white" stroke-width="8" stroke-linecap="round"/>'+
   '<path d="M13 60V22a9 9 0 0 1 18 0v5" fill="none" stroke="crimson" stroke-width="8" stroke-dasharray="5 6"/></svg>';
@@ -166,7 +193,7 @@ function holOn_(){
   return true;
 }
 function holSchedule_(){
-  if(_hol.timer || _hol.el || !holOn_()) return;
+  if(_hol.timer || _hol.el || !holOn_() || !flyOk_('hol', HOL_DAY_DROPS, HOL_DAY_GAP_MS)) return;
   var r=_hol.started ? HOL_GAP_MS : HOL_FIRST_MS; _hol.started=true;
   var ms=(typeof S.holMs==='number') ? S.holMs : r[0]+Math.random()*(r[1]-r[0]);
   _hol.timer=setTimeout(function(){
@@ -176,7 +203,8 @@ function holSchedule_(){
   }, ms);
 }
 function holDrop_(){
-  if(_hol.el || !holOn_()) return;
+  if(_hol.el || !holOn_() || !flyOk_('hol', HOL_DAY_DROPS, HOL_DAY_GAP_MS)) return;
+  flyMark_('hol');
   var cane=Math.random()<0.4, b=document.createElement('button');
   b.className='holDrop'+(cane?' cane':'');
   b.id='holDrop';
@@ -243,7 +271,7 @@ function santaOn_(){
 }
 /* called on every bind and after each flight: it only sets a timer when none is waiting */
 function santaSchedule_(){
-  if(_santa.timer || _santa.el || !santaOn_()) return;
+  if(_santa.timer || _santa.el || !santaOn_() || !flyOk_('santa', SANTA_DAY_FLIGHTS, SANTA_DAY_GAP_MS)) return;
   var ms;
   if(!_santa.started) ms=typeof S.santaMs==='number' ? S.santaMs : SANTA_FIRST_MS;
   else ms=typeof S.santaGapMs==='number' ? S.santaGapMs : SANTA_GAP_MS[0]+Math.random()*(SANTA_GAP_MS[1]-SANTA_GAP_MS[0]);
@@ -258,7 +286,8 @@ function santaSchedule_(){
   }, ms);
 }
 function santaFly_(){
-  if(_santa.el || !santaOn_()) return;
+  if(_santa.el || !santaOn_() || !flyOk_('santa', SANTA_DAY_FLIGHTS, SANTA_DAY_GAP_MS)) return;
+  flyMark_('santa');
   var b=document.createElement('button');
   b.className='santaFly'+(Math.random()<0.5?' ltr':'');
   b.id='santaFly';
@@ -379,4 +408,144 @@ function gameIntroMaybe_(){
   document.getElementById('gameIntroBoard').onclick=function(){ gpTap(); close(true); };
   document.getElementById('gameIntroScrim').onclick=function(){ close(false); };
   document.getElementById('gameIntroOff').onclick=function(){ gpTap(); close(false, true); showMsg(t('You can still see how points work on Team → This week.')); };
+}
+
+/* ---------- Secret Santa (Dec 2026, Uriah) ----------
+   A big button on My Home (#ssHome, in December until Christmas, for the campuses the server names) with the days till
+   Christmas. A tap opens the sheet (#ssRoot, drawn outside #main with no render): the names spin like a slot machine
+   and land on the person the SERVER drew (secretSantaDraw — nobody themselves, nobody twice), confetti, and that
+   person is locked in. Afterwards the button and the sheet show who it is. S.secretSanta is the boot's glance
+   { on, year, max, by, total, drawn, mine:{id,name}|null, notYet? }. S.ssSpinMs sets the spin's length (tests). Not under a
+   test browser unless 'gp-ss-test' is set. */
+var _ss={ open:false, spinning:false, timer:0, won:false, err:'' };
+function ssOn_(){
+  if(navigator.webdriver && !lsGet('gp-ss-test')) return false;   // like Santa's flights: every other browser test sees My Home as it is the rest of the year
+  return !!(gameOn_() && !S.demo && !S.teamApp && S.secretSanta && S.secretSanta.on);
+}
+function ssXmasDays_(){
+  var d=new Date(Date.now()+7*3600*1000).toISOString().slice(0,10), y=Number(d.slice(0,4));
+  return Math.round((Date.UTC(y,11,25)-Date.UTC(y, Number(d.slice(5,7))-1, Number(d.slice(8,10))))/86400000);
+}
+function ssXmasText_(){
+  var n=ssXmasDays_();
+  return n<=0 ? t('Merry Christmas!') : n===1 ? t('1 day till Christmas') : gpT('{n} days till Christmas',{n:n});
+}
+function ssByText_(){
+  var G=S.secretSanta||{}, d=new Date(String(G.by||'').slice(0,10)+'T00:00:00');
+  return isNaN(d) ? '' : d.toLocaleDateString(LANG==='km'?'km-KH':'en-GB', { weekday:'long', day:'numeric', month:'long' });
+}
+function ssHomeHtml_(){
+  if(!ssOn_()) return '';
+  var G=S.secretSanta;
+  return '<button type="button" class="ssHome'+(G.mine?' drawn':'')+'" id="ssHome">'
+    +'<span class="ssHomeIco" aria-hidden="true">🎅</span>'
+    +'<span class="ssHomeTxt"><b>'+esc(t('Secret Santa'))+'</b>'
+    +'<span>'+esc(G.mine ? t('You’ve drawn your person — tap to see who') : gpT('Tap to draw your person · a gift of ${n} at most',{n:G.max}))+'</span>'
+    +'<span class="ssHomeX">🎄 '+esc(ssXmasText_())+'</span></span>'
+    +'<span class="ssHomeGo" aria-hidden="true">'+(G.mine?'🎁':'🎰')+'</span></button>';
+}
+function ssHomeRefresh_(){
+  var el=document.getElementById('ssHome'); if(!el) return;
+  var w=document.createElement('div'); w.innerHTML=ssHomeHtml_();
+  if(w.firstChild){ el.parentNode.replaceChild(w.firstChild, el); ssBindHome_(); }
+}
+function ssBindHome_(){ var b=document.getElementById('ssHome'); if(b) b.onclick=ssOpen_; }
+function ssPerson_(id, name){
+  var p=(S.roster||[]).filter(function(r){ return r.id===id; })[0];
+  return p || { id:id, name:name||'' };
+}
+function ssNames_(){
+  var me=S.me||{}, list=(S.roster||[]).filter(function(r){ return r && r.id!==me.id && r.campus===me.campus && r.name; }).map(function(r){ return r.name; });
+  for(var i=list.length-1;i>0;i--){ var j=Math.floor(Math.random()*(i+1)), x=list[i]; list[i]=list[j]; list[j]=x; }
+  return list.length ? list : ['🎁','🎄','⭐'];
+}
+function ssHtml_(){
+  var G=S.secretSanta||{}, h='<div class="ssPop" role="dialog" aria-modal="true" aria-label="'+esc(t('Secret Santa'))+'">'
+    +'<button type="button" class="ssX" id="ssClose" aria-label="'+esc(t('Close'))+'">✕</button><div class="ssScroll">'
+    +'<div class="ssSanta'+(_ss.spinning?' spin':'')+'" id="ssSanta" aria-hidden="true">🎅</div>'
+    +'<h2 class="ssTitle">'+esc(t('Secret Santa'))+'</h2>'
+    +'<div class="ssXmas" id="ssXmas">🎄 '+esc(ssXmasText_())+'</div>';
+  if(G.mine){
+    var p=ssPerson_(G.mine.id, G.mine.name);
+    h+='<div class="ssLead">'+esc(t('You are Secret Santa for'))+'</div>'
+      +'<div class="ssWon'+(_ss.won?' pop':'')+'" id="ssWon">'+avatarHtml(p,'ssAv')+'<div class="ssWho" id="ssWho">'+esc(p.name||G.mine.name)+'</div></div>'
+      +'<div class="ssLock" id="ssLock">🔒 '+esc(t('Locked in — this is your person.'))+'</div>'
+      +'<p class="ssLine">'+esc(gpT('Buy them a gift of ${n} at most, and keep it a secret!',{n:G.max}))+'</p>'
+      +'<button type="button" class="ssBtn" id="ssDone">'+esc(t('Done'))+'</button>';
+  } else {
+    h+='<p class="ssLine">'+esc(t('Everyone on our staff team draws one person to buy a small gift for. Spin to find out who you get!'))+'</p>'
+      +'<div class="ssSlot'+(_ss.spinning?' spin':'')+'" id="ssSlot" aria-live="polite"><span class="ssName" id="ssName">🎁 ? 🎁</span></div>'
+      +'<button type="button" class="ssBtn" id="ssSpin"'+(_ss.spinning?' disabled':'')+'>'+(_ss.spinning ? esc(t('Spinning…')) : '🎰 '+esc(t('Spin!')))+'</button>'
+      +(_ss.err ? '<div class="ssErr" id="ssErr" role="alert">'+esc(_ss.err)+'</div>' : '')
+      +'<ul class="ssRules"><li>🎁 '+esc(gpT('A gift of ${n} at most',{n:G.max}))+'</li><li>🤫 '+esc(t('Keep it a secret'))+'</li>'
+      +(ssByText_() ? '<li>📅 '+esc(gpT('Draw by {date}',{date:ssByText_()}))+'</li>' : '')+'</ul>';
+  }
+  h+='<div class="ssTally" id="ssTally">'+esc(gpT('{n} of {m} have drawn',{n:G.drawn||0, m:G.total||0}))+'</div>';
+  if(G.notYet && G.notYet.length){
+    h+='<details class="ssNotYet" id="ssNotYet"><summary>'+esc(gpT('Not drawn yet ({n})',{n:G.notYet.length}))+'</summary><div>'
+      +esc(G.notYet.map(function(id){ return ssPerson_(id).name; }).filter(Boolean).join(', '))+'</div></details>';
+  }
+  return h+'</div></div>';
+}
+function ssDraw_(){
+  if(!_ss.open) return;
+  var root=document.getElementById('ssRoot');
+  if(!root){ root=document.createElement('div'); root.id='ssRoot'; document.body.appendChild(root);
+    root.addEventListener('keydown', function(e){ if(e.key==='Escape') ssClose_(); }); }
+  root.innerHTML=ssHtml_();
+  var on=function(id, fn){ var el=document.getElementById(id); if(el) el.onclick=fn; };
+  on('ssClose', ssClose_); on('ssDone', ssClose_); on('ssSpin', ssSpin_);
+}
+function ssOpen_(){
+  if(!ssOn_()) return;
+  _ss.open=true; _ss.won=false; _ss.err='';
+  ssDraw_();
+  var b=document.getElementById(S.secretSanta.mine ? 'ssDone' : 'ssSpin'); if(b) try { b.focus(); } catch(e){}
+}
+function ssClose_(){
+  if(_ss.spinning) return;   // the draw is on its way: let it land
+  _ss.open=false; _ss.won=false; clearTimeout(_ss.timer);
+  var r=document.getElementById('ssRoot'); if(r) r.remove();
+  ssHomeRefresh_();
+}
+function ssSpin_(){
+  if(_ss.spinning || !S.auth || !S.auth.user) return;
+  var calm=!!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
+  var minMs=typeof S.ssSpinMs==='number' ? S.ssSpinMs : (calm ? 0 : 2600);
+  var names=ssNames_(), i=0, start=Date.now(), got=null, failed='', slow=[110,140,180,230,300,380,480,620];
+  _ss.spinning=true; _ss.err=''; gpTap(); ssDraw_();
+  var show=function(text, last){
+    var el=document.getElementById('ssName'); if(!el) return;
+    el.textContent=text; el.classList.remove('tick'); void el.offsetWidth; el.classList.add(last?'land':'tick');
+  };
+  var land=function(){
+    _ss.spinning=false; _ss.won=true;
+    S.secretSanta=got.secretSanta || S.secretSanta;
+    if(S.secretSanta && !S.secretSanta.mine && got.to) S.secretSanta.mine=got.to;
+    ssDraw_(); gpTap(40);
+    var who=(S.secretSanta.mine||{}).name||'';
+    if(typeof gpConfetti==='function'){
+      ['ssWon','ssSanta','ssLock','ssWon','ssDone'].forEach(function(id, k){ setTimeout(function(){ var el=document.getElementById(id); if(el) try { gpConfetti(el); } catch(e){} }, k*260); });
+    }
+    showMsg(gpT('You got {name}!',{name:who}));
+  };
+  var fail=function(){
+    _ss.spinning=false; _ss.err=failed; ssDraw_();
+  };
+  var step=function(){
+    if(!_ss.open){ _ss.spinning=false; return; }
+    if(failed){ fail(); return; }
+    if(got && Date.now()-start>=minMs){
+      if(calm || minMs===0){ land(); return; }
+      if(slow.length){ show(names[i++ % names.length]); _ss.timer=setTimeout(step, slow.shift()); return; }
+      show((got.to||{}).name||'', true); _ss.timer=setTimeout(land, 700);   // the reel stops on the person
+      return;
+    }
+    show(names[i++ % names.length]); _ss.timer=setTimeout(step, 75);
+  };
+  step();
+  run('secretSantaDraw',[S.auth.user,S.auth.pin],function(d){
+    if(d && d.ok && d.to) got=d;
+    else failed=(d && d.err==='closed') ? t('Secret Santa isn’t open right now.') : t('Could not draw — try again.');
+  },function(){ failed=t('Could not draw — try again.'); });
 }

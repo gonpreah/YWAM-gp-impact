@@ -57,31 +57,21 @@ function orgStructureHtml_(campus){
   var h=orgQuarterBarHtml_(campus);
   h+='<h3 style="margin:8px 0 2px">'+esc(gpT('{campus} · Q{q} {year}',{campus:campusShort(campus), q:q, year:year}))+'</h3>';
   if(structIsLive_()){
-    var isSaved = c && c.doc && c.source==='saved', early = structIsNext_();
-    var savedNote = isSaved ? gpT('Q{q} {year} structure saved on {date}',{q:q, year:year, date:teamDate_((c.doc.savedAt||'').slice(0,10))}) : gpT('Q{q} {year} structure not saved yet',{q:q, year:year});
-    h+='<p class="sub" style="margin:0 0 8px">'+esc(early ? t('Next quarter — it starts from this quarter’s chart. Arrange it, then save it early.') : t('Live from everyone’s profile and this quarter’s arrangement.'))+' '+esc(savedNote)+'.</p>';
-    if(S.me.isAdmin) h+='<button class="btn ghost" id="structSaveBtn" style="margin:0 0 10px;width:auto;padding:9px 14px">💾 '+esc(isSaved ? gpT('Update Q{q} {year} structure',{q:q, year:year}) : early ? gpT('Save Q{q} {year} structure early',{q:q, year:year}) : gpT('Save Q{q} {year} structure',{q:q, year:year}))+'</button>';
-    var stu=(c && c.plan && c.plan.students) || {}, stuN=Object.keys(stu).length;
-    if(S.me.isAdmin){
-      h+='<button class="btn ghost" id="structStudentsBtn" style="margin:0 0 10px 8px;width:auto;padding:9px 14px">🎓 '+esc(gpT('Students in Q{q} {year}',{q:q, year:year}))+(stuN?' · '+stuN:'')+'</button>';
-      if(S.structStudentsEdit===key) h+=structStudentsEditorHtml_(campus, q, year);
-    }
-    var place=(c && c.plan && c.plan.place) || {}, arranging=false;
+    /* Team → Structure only shows, for everyone — admins and Campus Leadership too (Nov 2026, Andrew: "when you go to My Team
+       … you can only just view the structure, even as admin or leadership … then in the leadership section in My Ministry,
+       there with the structure, being able to edit … and when it's live there, it'll be live in the structure in the team
+       section for everybody to see"). So this quarter is what was made live (the plan, once applyStructure marked it
+       live), else everyone's profile; the quarter ahead shows only once it is made live. Drafts stay on the leadership tab. */
+    var early=structIsNext_(), live=c && c.plan && c.plan.live ? c.plan : null;
+    if(!c && S.structError[key]) return h+'<div class="card"><p class="sub" style="margin:0 0 8px">⚠️ '+esc(t('Couldn’t load this quarter.'))+'</p><button class="btn ghost" id="structRetry" style="margin-top:0">'+esc(t('Try again'))+'</button></div>';
+    if(early && !c) return h+'<div class="card"><p class="sub" style="margin:0">'+esc(t('Loading…'))+'</p></div>';
+    if(early && !live) return h+'<div class="card" id="structNotLive"><p class="sub" style="margin:0">🕒 '+esc(gpT('Q{q} {year}’s structure isn’t live yet. It shows here once Campus Leadership makes it live.',{q:q, year:year}))+'</p></div>';
+    h+='<p class="sub" id="structLiveNote" style="margin:0 0 8px">'+esc(live ? gpT('Made live on {date}.',{date:teamDate_(String(live.live.at||'').slice(0,10))}) : t('From everyone’s profile — this quarter’s structure hasn’t been made live yet.'))+'</p>';
     S.structCtx={ campus:campus, year:year, q:q, key:key };
-    /* Nov 2026 (Andrew): the structure is arranged on Campus Leadership's whiteboard (teams/23-structure.js) — here it is
-       shown, as this list or as the same tree */
-    if(S.sbTeam && typeof sbTeamHtml_==='function') return h+sbTeamHtml_(campus, year, q);
-    h+='<div class="sbTeamBtns"><button class="btn ghost" id="sbTeamOpen">🗺️ '+esc(t('See it as a tree'))+'</button>'+
-      (typeof sbCanEdit_==='function' && sbCanEdit_(campus) ? '<button class="btn ghost" id="sbTeamEdit">✏️ '+esc(gpT('Edit Q{q} {year}',{q:q, year:year}))+'</button>' : '')+'</div>';
-    if(c && c.plan && c.plan.inherited && c.plan.from) h+='<p class="hint" style="margin:0 0 8px">'+esc(gpT('Starting from the Q{q} {year} arrangement.',{q:c.plan.from.quarter, year:c.plan.from.year}))+'</p>';
-    if(arranging){
-      h+='<div class="arrangeBar" id="arrangeBar"><div><b>✏️ '+esc(gpT('Arranging Q{q} {year}',{q:q, year:year}))+'</b><p class="hint" style="margin:2px 0 0">'+
-        esc(t('Drag someone onto a ministry, the Campus Director box or a department’s Overseer spot — or tap them to choose. Each move saves for this quarter only; profiles stay as they are.'))+'</p></div>'+
-        '<div class="arrangeBtns">'+(Object.keys(place).length ? '<button class="btn ghost small" id="structArrangeReset">'+esc(t('Back to profiles'))+'</button>' : '')+
-        '<button class="btn small" id="structArrangeDone">'+esc(t('Done'))+'</button></div></div>';
-      if(S.structMove) h+=structMoveHtml_(campus, S.structMove, place, stu);
-    }
-    return h+orgChartHtml_(campus, S.roster, stu, place, arranging, c && c.plan ? c.plan.leads : null, c && c.plan ? c.plan.extra : null, c && c.plan ? c.plan.schools : null, c && c.plan ? c.plan.also : null);
+    if(S.sbTeam && typeof sbTeamHtml_==='function') return h+sbTeamHtml_(campus, year, q, live);
+    h+='<div class="sbTeamBtns"><button class="btn ghost" id="sbTeamOpen">🗺️ '+esc(t('See it as a tree'))+'</button></div>';
+    if(typeof sbCanEdit_==='function' && sbCanEdit_(campus)) h+='<p class="hint" id="structEditWhere" style="margin:0 0 8px">'+esc(t('To change it: My Ministry → Campus Leadership → Structure.'))+'</p>';
+    return h+orgChartHtml_(campus, S.roster, live ? live.students : {}, live ? live.place : null, false, live ? live.leads : null, live ? live.extra : null, live ? live.schools : null, live ? live.also : null);
   }
   if(S.structError[key]) return h+'<div class="card"><p class="sub" style="margin:0 0 8px">⚠️ '+esc(t('Couldn’t load this quarter.'))+'</p><p class="hint" style="margin:0 0 8px;overflow-wrap:anywhere">'+esc(S.structError[key])+'</p><button class="btn ghost" id="structRetry" style="margin-top:0">'+esc(t('Try again'))+'</button></div>';
   if(!c) return h+'<div class="card"><p class="sub" style="margin:0">'+esc(t('Loading…'))+'</p></div>';
@@ -167,7 +157,7 @@ function bindStructArrange_(){
 }
 function structStudentsEditorHtml_(campus, q, year){
   var draft=S.structStudentsDraft||{};
-  var people=S.roster.filter(function(p){ return p.campus===campus && p.kind!=='applicant'; }).slice().sort(function(a,b){ return a.name<b.name?-1:a.name>b.name?1:0; });
+  var people=S.roster.filter(function(p){ return p.campus===campus && p.kind!=='applicant' && !p.gpHome; }).slice().sort(function(a,b){ return a.name<b.name?-1:a.name>b.name?1:0; });
   return '<div class="card" id="structStudentsCard"><h3 style="margin-top:0">🎓 '+esc(gpT('Who is a student in Q{q} {year}?',{q:q, year:year}))+'</h3>'+
     '<p class="sub">'+esc(t('Pick the school for anyone doing one this quarter. It is for this quarter only — their profile stays as it is.'))+'</p>'+
     people.map(function(p){
@@ -182,7 +172,7 @@ function orgChartHtml_(campus, roster, studentsMap, placeMap, arranging, planLea
   /* The chart is the base's structure for the quarter, which can differ from
      what a profile says: placeMap (the quarter's arrangement) wins, and so do the quarter's leaders (planLeads) and the
      names typed in on the whiteboard (extras) — Nov 2026. */
-  var base=(roster||S.roster).filter(function(p){ return p.campus===campus && p.kind!=='applicant'; });
+  var base=(roster||S.roster).filter(function(p){ return p.campus===campus && p.kind!=='applicant' && !p.gpHome; });   // gpHome: their job is YWAM GP — staff of this campus, on none of its chart
   (extras||[]).forEach(function(x){ base=base.concat([{ id:x.id, name:x.name, campus:campus, dept:'_off', ministry:'', extra:true, leads:[] }]); });
   var everyone=base.map(function(p){
     var pl=placeMap && placeMap[p.id], o=pl ? Object.assign({}, p, { dept:pl.dept, ministry:pl.ministry }) : p;
@@ -261,9 +251,18 @@ function orgChartHtml_(campus, roster, studentsMap, placeMap, arranging, planLea
     h+='<div class="orgLevelLabel">'+esc(t('Not placed yet'))+' · '+unplaced.length+'</div>'+
       '<div class="orgBox loose"><p class="hint" style="margin:0 0 6px">'+esc(t('Their profile names a department or ministry that isn’t on this campus’s chart.'))+'</p>'+orgPeople_(unplaced, [])+'</div>';
   }
+  h+=orgGpHereHtml_(campus);
   h+='<p class="hint" style="margin:12px 0 0;text-align:center">'+esc(t('This chart is the base’s structure for the quarter. It can differ from what people have on their profile.'))+'</p>';
   S.orgArranging=false;
   return h+'</div>';
+}
+/* Under a campus's chart: the people who live here and whose job is YWAM GP itself — counted in this campus's staff,
+   on none of its chart. One quiet line, opening the YWAM GP chart. */
+function orgGpHereHtml_(campus){
+  var who=(S.roster||[]).filter(function(p){ return p.campus===campus && p.gpHome && p.kind!=='applicant'; }).sort(function(a,b){ return String(a.name).localeCompare(String(b.name)); });
+  if(!who.length) return '';
+  return '<p class="hint orgGpHere" data-orggphere="'+esc(campus)+'" style="margin:12px 0 0">🌏 '+esc(t('YWAM GP team living here:'))+' '+
+    who.map(function(p){ return '<b>'+esc(p.name)+'</b>'; }).join(', ')+' · <button class="linkbtn inline" data-gogpchart style="width:auto;padding:0">'+esc(t('See the YWAM GP chart'))+' ›</button></p>';
 }
 
 /* ---------- team directory ---------- */
@@ -315,9 +314,20 @@ function teamHtml(){
   if(here.length){
     // group by department, then ministry inside it
     var byDept={};
-    here.forEach(function(p){ (byDept[p.dept||'—']=byDept[p.dept||'—']||[]).push(p); });
+    /* someone whose job is YWAM GP itself is on this campus's staff (they live here) under a heading of their own, last */
+    var GPH='\uffffYWAM GP';
+    here.forEach(function(p){ var k=gpHomeIs_(p) ? GPH : (p.dept||'—'); (byDept[k]=byDept[k]||[]).push(p); });
     Object.keys(byDept).sort().forEach(function(dept){
       var people=byDept[dept];
+      if(dept===GPH){
+        h+='<div class="deptBlock" id="dirGpHome"><div class="deptHead">🌏 '+esc(t('YWAM GP'))+'<span class="deptN">'+people.length+'</span></div>'+
+          '<div class="minLabel">'+esc(t('Their job is YWAM GP itself. They live here, so they count in this campus’s staff.'))+'</div><div class="dir">';
+        people.forEach(function(p){
+          h+='<div class="dircard" data-person="'+esc(p.id)+'">'+avatarHtml(p)+'<div class="pname">'+esc(p.name)+'</div>'+
+            '<div class="pmeta">'+esc(gpRolesOfPerson_(p.id).join(', '))+'</div>'+ptChipHtml(p)+'</div>';
+        });
+        h+='</div></div>'; return;
+      }
       h+='<div class="deptBlock"><div class="deptHead">'+(MIN_EMOJI[dept]||'')+' '+esc(t(dept))+
          '<span class="deptN">'+people.length+'</span></div>';
       var byMin={};
@@ -354,8 +364,8 @@ function personHtml(){
     ((S.org&&S.org.gp)||[]).filter(function(x){ return x.id===p.id; }).map(function(g){ return '<div class="pmeta orgPersonTitle">🌏 '+esc(gpRoleLabel_(g.gpRole))+'</div>'; }).join('')+   // every YWAM GP place they hold
     (function(){ var b=((S.org&&S.org.board)||[]).filter(function(x){ return x.staffId===p.id; })[0]; return b ? '<div class="pmeta orgPersonTitle">🛡️ '+esc(t(b.role))+' · '+esc(t('YWAM GP Advisory Board'))+'</div>' : ''; })()+
     (p.role?'<div class="pmeta">'+esc(t(p.role))+'</div>':'')+
-    '<div class="pmeta">'+esc(t(p.dept))+(p.ministry?' · '+esc(t(p.ministry)):'')+'</div>'+
-    '<div class="pmeta">'+esc(t(campusName(p.campus)))+'</div></div></div>';
+    (gpHomeIs_(p) ? '<div class="pmeta" id="personGpHome">'+esc(gpHomeLine_(p))+'</div>' : '<div class="pmeta">'+esc(t(p.dept))+(p.ministry?' · '+esc(t(p.ministry)):'')+'</div>')+
+    '<div class="pmeta">'+esc(gpHomeIs_(p) ? gpT('lives in {campus}',{campus:t(campusShort(p.campus))}) : t(campusName(p.campus)))+'</div></div></div>';
   var a=d.activity||{};
   if(a.daysLogged){
     h+='<div class="chips" style="margin-top:12px">'+
@@ -369,6 +379,7 @@ function personHtml(){
   h+=personTypeCardHtml(d);
   h+=personGSCardHtml(d);
   if(d && d.apest && d.apest.length && typeof apestName_==='function') h+='<h3>🔥 '+esc(t('Fivefold gifts (APEST)'))+'</h3><div class="card" id="apPerson">'+d.apest.map(apestName_).map(esc).join(' · ')+'</div>';
+  if(d && d.wenergy && d.wenergy.top && typeof weName_==='function') h+='<h3>⚡ '+esc(t('Energy at work'))+'</h3><div class="card" id="wePerson"><div><b>'+esc(t('Energy from'))+':</b> '+esc(d.wenergy.top.map(weName_).join(' · '))+'</div><div class="pmeta">🪫 '+esc(t('Drains'))+': '+esc(d.wenergy.low.map(weName_).join(' · '))+'</div></div>';
 
   var withGoals=(d.goals||[]).filter(function(g){ return g.items.some(function(i){return i.text;}); });
   h+='<h3>🗒️ '+esc(t('Weekly goals'))+'</h3>';
@@ -477,6 +488,7 @@ function mentorHtml(){
     h+=supMentorCardHtml_(S.menteeSupport, m);
     h+=libMenteeHtml_(m);
     h+=ooMenteeSectionHtml_(m);
+    h+=pipMenteeCardHtml_(m);   // a performance improvement plan (33-pip.js)
 
     /* Any week, not just the latest: a picker at the top, and every section
        below — check-in, habits, goals, daily logs — follows it. Opens on the
@@ -661,7 +673,7 @@ function mentorHtml(){
   /* The Mentorship page (Oct 2026, Uriah): everything about mentoring in one
      place — what is waiting on you, the people you mentor (tap one for their
      page and every 1-on-1 you've had), your own mentor, and what's coming up. */
-  var h='<h2>🤝 '+esc(t('Mentorship'))+'</h2><p class="sub" style="margin-bottom:6px">'+esc(t('Who you mentor and who mentors you, each with their next 1-on-1.'))+'</p>'+ooHowHtml_();
+  var h='<h2>🤝 '+esc(t('Mentorship'))+'</h2><p class="sub" style="margin-bottom:6px">'+esc(t('Who you mentor and who mentors you, each with their next 1-on-1.'))+'</p>'+pipMineTopHtml_()+ooHowHtml_();
 
   /* 1-on-1 requests sit with their person below (Oct 2026, Uriah: "I'm mentoring Uriah and he's
      mentoring me — I don't know who asked whom"). Only one that has no place there any more
@@ -733,6 +745,7 @@ function mentorHtml(){
     });
     h+='</div>';
   } else h+='<div class="card"><p class="sub" style="margin:0">'+esc(t('Nobody has chosen you as their mentor yet.'))+'</p></div>';
+  h+=pipLeadListHtml_();   // improvement plans I lead (33-pip.js)
 
   /* your own mentor */
   h+='<h3>🧭 '+esc(t('Your mentor'))+'</h3>';
@@ -765,15 +778,32 @@ function applyTheme(v){
     document.documentElement.removeAttribute('data-theme');
     lsDel('gp-theme');
   }
+  if(typeof gpThemeColor_==='function') gpThemeColor_(v);
 }
 
 /* Every position you hold, together: your campus role, the ministries you lead, your
    YWAM GP places and your seat on the Advisory Board. The campus role is yours to change
    below; the YWAM GP and board places an admin sets, on your account (Admin → Positions). */
+/* Where someone serves is set by an admin or the quarter's structure, not on their own profile (Nov 2026, Andrew) —
+   updateProfile ignores it once the steps after sign-up are done. Shown here to read. */
+function profPlaceLocked_(){ return !(S.me && S.me.setupTodo); }
+function profPlaceHtml_(){
+  var c=(CAMPUSES.filter(function(x){ return x.id===S.me.campus; })[0]||{}).name||S.me.campus||'—';
+  var others=(S.me.ministries||[]).map(function(k){ var p=String(k).split('|'); return t(p[1]||p[0]); });
+  var row=function(label, val, id){ return '<div class="profPlaceRow"'+(id?' id="'+id+'"':'')+'><span class="profPlaceK">'+esc(label)+'</span><b>'+esc(val||'—')+'</b></div>'; };
+  return '<div class="profPlace" id="profPlace">'+cltRequestBannerHtml_()+
+    row(t('Campus'), c, 'profPlaceCampus')+
+    (gpHomeIs_(S.me) ? '<p class="hint" id="profGpHome" style="margin:6px 0 0">🌏 '+esc(gpT('{where}. Your job is YWAM GP itself, so there is no campus ministry to choose. An admin sets this on your account.',{where:gpHomeLine_(S.me)}))+'</p>' :
+      row(t('Main department'), S.me.dept ? t(S.me.dept) : '', 'profPlaceDept')+
+      row(t('Main ministry'), S.me.ministry ? (orgTitleOf_(S.me) && S.me.dept===BL_DEPT ? orgTitleText_(orgTitleOf_(S.me)) : t(S.me.ministry)) : '', 'profPlaceMin')+
+      (others.length ? row(t('Other ministries'), others.join(' · '), 'profPlaceOthers') : ''))+
+    '<p class="hint" id="profPlaceHint" style="margin:6px 0 0">🔒 '+esc(t('Where you serve is set each quarter by your campus leadership’s structure, or by an admin. If it’s wrong, ask an admin.'))+'</p></div>';
+}
 function myPositionsHtml_(){
   var me=S.me, O=S.org||{}, rows=[];
   var title=orgTitleOf_(me);
-  rows.push(['🧭', title ? orgTitleText_(title) : (t(me.ministry||me.dept||'')), t(campusName(me.campus))]);
+  if(gpHomeIs_(me)) rows.push(['🌏', t('YWAM GP'), gpT('Your job is YWAM GP itself. You are on {campus}’s staff, where you live.',{campus:t(campusName(me.campus))}), 'myPosGpHome']);
+  else rows.push(['🧭', title ? orgTitleText_(title) : (t(me.ministry||me.dept||'')), t(campusName(me.campus))]);
   /* in more than one ministry: which is the main one, and the others — said plainly (Nov 2026) */
   var others=(me.ministries||[]).map(function(k){ return String(k).split('|'); }).filter(function(x){ return x.length===2 && x[1] && !(x[0]===me.dept && x[1]===me.ministry); });
   if(others.length) rows.push(['🤝', gpT('Main: {main}',{main:title ? orgTitleText_(title) : t(me.ministry||me.dept||'')}), gpT('Also: {list}',{list:others.map(function(x){ return t(x[1]); }).join(' · ')}), 'myPosMin']);
@@ -815,6 +845,36 @@ function gpInstallCardHtml_(){
   }
   return h;
 }
+/* ---------- Connect Claude (Dec 2026, Uriah) ----------
+   A personal key (api.js claudeKeyMake) that lets Claude work in the app as you, with your rights and nothing more: shown once,
+   copied into Claude's own secure form, never into a chat. Turn it off any time (claudeKeyOff). The key can't change its own
+   settings, your PIN, password or Google sign-in, or anyone's account. */
+function claudeCardHtml_(){
+  if(!S.me || S.student || S.guest || S.board || S.demo || (typeof gpTasksApp_==='function' && gpTasksApp_())) return '';
+  var C=S.me.claude||{ on:false }, h='<div class="card" id="claudeCard"><h3 style="margin-top:0">🤖 '+esc(t('Connect Claude'))+'</h3>';
+  h+='<p class="sub" style="margin:0 0 8px">'+esc(t('Let Claude work in the app for you: add tasks and rocks, check the meeting agenda, share your plans — by talking or typing to Claude. It can do only what you can do, and it can’t change your sign-in.'))+'</p>';
+  if(S.claudeNewKey){
+    h+='<p><b>'+esc(t('Your key — copy it now, it won’t be shown again:'))+'</b></p><input type="text" id="claudeKeyOut" readonly value="'+esc(S.claudeNewKey)+'" style="font-family:monospace">'+
+      '<div class="btnRow"><button class="btn" id="claudeCopy">'+esc(t('Copy'))+'</button><button class="btn ghost" id="claudeDone">'+esc(t('Done'))+'</button></div>'+
+      '<p class="hint">'+esc(t('In your Claude chat, ask Claude to connect to the YWAM GP app. Claude shows a secure form: paste the key there, never into the chat itself.'))+'</p>';
+  } else if(C.on){
+    h+='<p id="claudeOn">✅ '+esc(gpT('Connected since {date}',{ date:String(C.at||'').slice(0,10) }))+'</p>'+
+      '<div class="btnRow"><button class="btn ghost" id="claudeOff">'+esc(t('Turn it off'))+'</button><button class="btn ghost" id="claudeMake">'+esc(t('Make a new key'))+'</button></div>';
+  } else h+='<button class="btn" id="claudeMake">'+esc(t('Make my key'))+'</button>';
+  return h+'</div>';
+}
+function bindClaudeCard_(){
+  var on=function(id, fn){ var el=document.getElementById(id); if(el) el.onclick=fn; };
+  on('claudeMake', function(){ if(S.busy) return;
+    if(S.me.claude && S.me.claude.on && !gpAsk_(t('Make a new key? The old one stops working.'))) return;
+    S.busy=true; run('claudeKeyMake',[S.auth.user,S.auth.pin], function(r){ S.busy=false; if(r && r.ok){ S.claudeNewKey=r.key; S.me.claude=r.claude; } else showMsg(t('Could not save')); render(); },
+      function(){ S.busy=false; showMsg(t('No connection — try again when you are online.')); }); });
+  on('claudeCopy', function(){ gpCopyText_(S.claudeNewKey||''); showMsg(t('Copied')); });
+  on('claudeDone', function(){ S.claudeNewKey=null; render(); });
+  on('claudeOff', function(){ if(S.busy) return; if(!gpAsk_(t('Turn off Connect Claude? Claude stops being able to work in the app for you straight away.'))) return;
+    S.busy=true; run('claudeKeyOff',[S.auth.user,S.auth.pin], function(r){ S.busy=false; if(r && r.ok){ S.me.claude=r.claude; showMsg(t('Turned off')); } else showMsg(t('Could not save')); render(); },
+      function(){ S.busy=false; showMsg(t('No connection — try again when you are online.')); }); });
+}
 function bindInstallCard_(){
   var b=document.getElementById('profInstall'); if(!b) return;
   b.onclick=function(){
@@ -840,6 +900,8 @@ function profileHtml(){
   h+='<button class="card profMyc" id="profMyContract"><span class="profMycIc">📄</span><span class="profMycTxt"><b>'+esc(t('My contract'))+'</b>'+
     '<span class="pmeta">'+esc(t('Your contract, when you started, and the papers every staff member signs'))+'</span></span><span class="profMycGo">›</span></button>';
   h+=gpInstallCardHtml_();   // until the app is installed
+  h+=tourAgainHtml_();   // the hands-on tour, again (42-tour.js)
+  h+=claudeCardHtml_();   // Connect Claude: a personal key so Claude can work in the app as you
   h+='<div class="card"><div class="pcard">'+avatarHtml(S.me,'lg')+
      '<div><button class="btn ghost" id="photoBtn" style="width:auto;margin:0;padding:9px 14px">'+esc(S.me.photo?t('Change photo'):t('Add photo'))+'</button>'+
      '<input type="file" accept="image/*" id="photoInput" style="display:none"></div></div>'+
@@ -850,13 +912,15 @@ function profileHtml(){
     '<label class="f">'+esc(t('Full name'))+'</label><input type="text" id="p_name" value="'+esc(S.me.name)+'">'+
     '<label class="f">'+esc(t('Email'))+'</label><input type="email" id="p_email" value="'+esc(p.email||'')+'" placeholder="you@example.com">'+
     '<div class="hint">'+esc(t('One profile per email — this is what stops a duplicate sign-up.'))+'</div>'+
+    (profPlaceLocked_() ? profPlaceHtml_() : (
     '<label class="f">'+esc(t('Campus'))+'</label><select id="p_campus">'+CAMPUSES.map(function(c){return '<option value="'+c.id+'"'+(S.me.campus===c.id?' selected':'')+'>'+c.name+'</option>';}).join('')+'</select>'+
+    (gpHomeIs_(S.me) ? '<p class="hint" id="profGpHome" style="margin:10px 0 0">🌏 '+esc(gpT('{where}. Your job is YWAM GP itself, so there is no campus ministry to choose. An admin sets this on your account.',{where:gpHomeLine_(S.me)}))+'</p><div hidden>' : '<div>')+
     cltRequestBannerHtml_()+
     '<label class="f">'+esc(t('Main department'))+'</label><select id="p_dept">'+deptsFor(S.me.campus).map(function(d){return '<option value="'+esc(d)+'"'+(S.me.dept===d?' selected':'')+'>'+esc(t(d))+'</option>';}).join('')+'</select>'+
     '<label class="f">'+esc(t('Main ministry'))+'</label><select id="p_ministry"></select><div class="hint">'+esc(t('The one My Ministry opens on.'))+'</div>'+
     '<label class="f">'+esc(t('Other ministries I’m part of'))+'</label>'+
     '<div class="hint" style="margin:0 0 6px">'+esc(t('Tick every other ministry you serve in. You see and enter numbers for your main ministry and these.'))+'</div>'+
-    '<div class="leadsPick" id="p_ministries">'+leadsPickHtml_(S.me.campus, S.me.ministries||[], 'data-pmin', S.me.dept+'|'+(S.me.ministry||''))+'</div>'+
+    '<div class="leadsPick" id="p_ministries">'+leadsPickHtml_(S.me.campus, S.me.ministries||[], 'data-pmin', S.me.dept+'|'+(S.me.ministry||''))+'</div></div>'))+
     '<label class="f">'+esc(t('Role / team'))+'</label><input type="text" id="p_role" value="'+esc(S.me.role)+'">'+
     staffTypeFieldHtml('p_type', S.me.staffType||'')+
     '<label class="f">'+esc(t('Male or female'))+'</label><select id="p_sex">'+

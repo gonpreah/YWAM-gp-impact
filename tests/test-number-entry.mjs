@@ -14,7 +14,7 @@
    than append. A deliberate second tap still edits in place — that is asserted
    here too, because "select everything, always" would make correcting one digit
    of a four-digit bank balance impossible. */
-import { PUBLIC, CHROMIUM } from './env.mjs';
+import { PUBLIC, CHROMIUM, SCORECARD_FIRST, ALL_NUMBERS } from './env.mjs';
 import { chromium, devices } from 'playwright';
 import http from 'node:http';
 import fs from 'node:fs';
@@ -37,7 +37,7 @@ const TODAY = new Date().toLocaleDateString('en-CA');
 const Q = Math.min(4, Math.floor(new Date().getMonth() / 3) + 1);
 
 const ME = { id: 'st1', name: 'Sreilea Chan', username: 'sreilea', campus: 'siemreap',
-  dept: 'Community Service', ministry: 'Cafe', role: 'Cafe manager', photo: '', mentorId: '',
+  dept: 'Skills Training', ministry: 'Admin', role: 'Cafe manager', photo: '', mentorId: '',
   staffType: 'ministry', country: 'Cambodia' };
 /* Deliberately: a saved ZERO (Days Open), a saved figure (Cups Sold), and a
    level whose only figure is last week's — the three shapes a box arrives in. */
@@ -50,7 +50,10 @@ const OKRS = [{ id: 'o1', campus: 'siemreap', quarter: Q, dept: 'Community Servi
   objective: 'The cafe pays for itself',
   krs: [{ text: 'Tracked by hand', metricKey: '', target: 0, manual: 0 }] }];
 const SMART = [{ id: 'sg1', year: YEAR, category: 'Faith', title: 'Read the Bible through', meta: '', pct: 0 }];
-const DASH = { leader: true, entries: { siemreap: {}, poipet: {} }, okrs: OKRS, survey: [], roster: [ME] };
+/* (Dec 2026: the Cafe has no Scorecard any more — its numbers count themselves and are typed on Friday — so a ministry with one
+   carries the Cafe's numbers here: Skills Training › Admin, its own three hidden.) */
+const DASH = { leader: true, entries: { siemreap: {}, poipet: {} }, okrs: OKRS, survey: [], roster: [ME],
+  metricOverrides: [{ campus: 'siemreap', dept: 'Skills Training', ministry: 'Admin', hidden: ['Requests Handled','Documents Processed','Visas Processed'], custom: ['Days Open','Cups Sold','Customers Served','Gospel Conversations','Salvations','Weekly Profit ($)','Weekly Expenses ($)','Total in Bank Account ($)'], cadence: {} }] };
 const BOOT = { ok: true, staff: ME, profile: { phone: '', joined: '', debt: false, mentorStatus: '' },
   roster: [ME], logs: [{ date: TODAY, week: WK, langHours: 0, minHours: 0, workout: false,
     bible: true, quietTime: true, oneOnOne: false, sharedFaith: false, sabbath: false,
@@ -76,8 +79,9 @@ async function open(url) {
     else if (b.fn === 'getMySmartGoals') out = { ok: true, smartGoals: SMART };
     r.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(out) });
   });
+  await page.addInitScript(SCORECARD_FIRST); await page.addInitScript(ALL_NUMBERS);   // this test is about the Scorecard: start the visit on it, not on Today
   await page.addInitScript(() => {
-    localStorage.setItem('gp-cafe-view', 'numbers'); sessionStorage.setItem('gp-lw-tab', 'board');
+    sessionStorage.setItem('gp-lw-tab', 'board');
     localStorage.setItem('gp-staff', JSON.stringify({ user: 'sreilea', pin: '1234' }));
     /* A signed-in session sends index.html straight to teams.html; this is the
        same flag the app itself sets when a leader chooses the dashboard. */
@@ -144,8 +148,8 @@ await page.waitForTimeout(400);
 {
   await page.click('nav.bottom button[data-tab="week"]');
   await page.waitForTimeout(300);
-  const card = await page.$('#goGoalsFromMe');   // Annual Goals open into the Goals & Tasks page from My Home
-  if (card) { await card.click(); await page.waitForTimeout(300); }
+  await page.evaluate(() => { S.view = 'goals'; S.goalsTab = 'goals'; render(); });   // Annual Goals: ☰ → Goals & Tasks
+  await page.waitForTimeout(300);
   const sg = await page.$('[data-smartedit], #smartNewBtn, [data-sgedit]');
   if (sg) { await sg.click(); await page.waitForTimeout(350); }
   const pct = await page.$('#sg_pct');

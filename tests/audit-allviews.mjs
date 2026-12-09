@@ -81,7 +81,7 @@ await p.goto('http://localhost:4414/teams.html'); await p.waitForSelector('nav.b
 for(const [tab,label] of [['week','My Home'],['ministry','My Ministry'],['team','Team'],['health','Health'],['profile','Profile']]){
   await visit(p,'tab: '+label,async p=>{await p.click(`nav.bottom [data-tab="${tab}"]`);await p.waitForTimeout(900);});
 }
-await visit(p,'Library (from the menu)',async p=>{await p.click('#menuBtn');await p.waitForTimeout(250);await p.click('[data-menu-item="library"]');await p.waitForTimeout(900);});
+await visit(p,'Library (from the menu)',async p=>{await p.click('#menuBtn');await p.waitForTimeout(250);await p.$eval('[data-menu-item="library"]', (b) => b.click());await p.waitForTimeout(900);});
 await visit(p,'Base (from the menu)',async p=>{await p.click('#menuBtn');await p.waitForTimeout(250);await p.click('[data-menu-item="base"]');await p.waitForTimeout(900);});
 await visit(p,'Base: dept explorer',async p=>{await p.click('#menuBtn'); await p.waitForTimeout(250); await p.click('[data-menu-item="base"]'); await p.waitForTimeout(700);   // Base is in the menu now
   await p.click('[data-acc="explorer"]');await p.waitForTimeout(500); // the accordion row starts closed
@@ -101,7 +101,7 @@ await visit(p,'My Home: leave request screen',async p=>{await p.click('nav.botto
 await visit(p,'My Home: profile & settings',async p=>{await p.click('nav.bottom [data-tab="week"]');await p.waitForTimeout(800);
   const b2=await p.$('#goProfileFromMe'); if(b2){await b2.click();await p.waitForTimeout(900);}});
 await visit(p,'Health: week switch',async p=>{await p.click('nav.bottom [data-tab="health"]');await p.waitForTimeout(800);
-  await p.click('#healthPrevWeek');await p.waitForTimeout(800);});
+  if(!(await p.$eval('#healthPrevWeek',b=>b.disabled)))await p.click('#healthPrevWeek');await p.waitForTimeout(800);});   // greyed out in week 1 (28 Dec – 3 Jan): weeks don't cross the year
 await visit(p,'Khmer across all tabs',async p=>{await p.click('#langBtn');await p.waitForTimeout(700);
   for(const tb of ['week','ministry','team','health','profile']){await p.click(`nav.bottom [data-tab="${tb}"]`);await p.waitForTimeout(650);}
   await p.click('#menuBtn');await p.waitForTimeout(250);await p.click('[data-menu-item="base"]');await p.waitForTimeout(650);

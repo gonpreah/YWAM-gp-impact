@@ -5,7 +5,7 @@
    queue, show at once, and a second save to the same week merges rather than
    replaces; back online they reach the server and the page boots itself again;
    another person's copy is never shown; logging out deletes it. */
-import { REPO, PUBLIC, tmpDir, CHROMIUM } from './env.mjs';
+import { REPO, PUBLIC, tmpDir, CHROMIUM, mmGo, ALL_NUMBERS } from './env.mjs';
 import { chromium, devices } from 'playwright';
 import http from 'node:http';
 import fs from 'node:fs';
@@ -68,6 +68,7 @@ const ctx = await browser.newContext({ ...devices['iPhone 13'], timezoneId: 'Asi
 const page = await ctx.newPage();
 page.on('pageerror', e => errors.push('PAGEERROR ' + e.message));
 await page.route('**fonts.g**', r => r.abort());
+await page.addInitScript(ALL_NUMBERS);   // the whole list, not only the core numbers
 await page.addInitScript(() => {
   localStorage.setItem('gp-sw-test', '1');   // let the worker register under a test browser
   if (!localStorage.getItem('gp-staff') && !sessionStorage.getItem('loggedOut')) localStorage.setItem('gp-staff', JSON.stringify({ user: 'sreilea', pin: '1234' }));
@@ -101,6 +102,7 @@ ok('a line says it is a copy, from when, and that saves will send later', /No co
 /* ---------- 4. numbers typed offline ---------- */
 await page.click('nav.bottom [data-tab="ministry"]'); await page.waitForTimeout(800);
 ok('the offline line is on My Ministry too', !!(await page.$('#offlineBanner')));
+await mmGo(page, 'numbers'); await page.waitForTimeout(300);   // My Ministry opens on Today (31-today.js); the week's boxes this part is about are on the Scorecard
 await page.screenshot({ path: OUT + '/offline-ministry.png' });
 if (!(await page.$('[data-kpiweek]'))) { await page.click('#kpiInputBtn').catch(() => {}); await page.waitForTimeout(300); }
 const boxes = await page.$$eval('[data-kpiweek]', els => els.map(e => e.getAttribute('data-kpiweek')));
@@ -146,6 +148,7 @@ await page.evaluate(() => {
   localStorage.setItem('gp-boot-cache', JSON.stringify(old));
   sessionStorage.setItem('noRoom', '1');
 });
+await page.addInitScript(ALL_NUMBERS);   // the whole list, not only the core numbers
 await page.addInitScript(() => {
   if (!sessionStorage.getItem('noRoom')) return;
   const set = Storage.prototype.setItem;

@@ -15,6 +15,8 @@
         support partners, an HR file, PIN / token / Google-id material, a child's name, a 360's words, a leave reason.
    Every name is made up. */
 import { REPO, PUBLIC, tmpDir } from './env.mjs';
+import { pinNodeClock } from './clock.mjs';
+pinNodeClock('2026-11-20T10:00:00+07:00');   // one fixed scenario: its fixtures assume a day well inside a year (Q4) — not 28 Dec – 3 Jan
 import fs from 'node:fs';
 import crypto from 'node:crypto';
 
@@ -219,7 +221,7 @@ ok('the room opens empty: its own meeting and Kanban, the board’s focus areas'
 wrote.length = 0;
 const c1 = await R(BEA, 'saveLeadCard', [{ title: 'Board issue one', type: 'agenda', col: 'agenda', owner: 'bd_bea', taskMin: 'Community Service|' }]);
 ok('a card on the board’s Kanban', c1.ok && c1.saved.title === 'Board issue one' && c1.saved.taskMin === '' && c1.campus === 'board');
-ok('… written to the board’s blob and nothing of a campus or GP Tasks', wrote.filter(k => k !== 'loginThrottle').join() === 'leadBoard:board' && mem['leadBoard:siemreap'].cards.length === 1 && !mem.gpTasks);
+ok('… written to the board’s blob and nothing of a campus or GP Tasks', wrote.filter(k => k !== 'loginThrottle' && !k.startsWith('loginTry:')).join() === 'leadBoard:board' && mem['leadBoard:siemreap'].cards.length === 1 && !mem.gpTasks);
 wrote.length = 0;
 const t1 = await R(SAM, 'leadMeetTodo', [{ text: 'Call the auditor', owner: 'bd_bea', cardId: c1.saved.id }]);
 const tk = t1.board.cards[0].tasks[0];
@@ -271,12 +273,12 @@ const names = [...hb.slice(0, hb.indexOf('\n};')).matchAll(/^\s+([A-Za-z0-9_]+):
 /* may answer ok to a board sign-in: the board's reads, its room, the 360 a member is asked to answer, and the public ones */
 const BOARD_OK = new Set(['getBoardOverview', 'getBoardLeadership', 'fin2Get', 'getQuarterReport', 'getYwamGp', 'boardRoom', 'boardLogin',
   'p360Mine', 'p360Get', 'p360Answer', 'p360Decline',
-  'getData', 'teamRoster', 'portalAuthConfig', 'libAudioIndex', 'demoCall', 'boardInviteInfo', 'inviteInfo', 'portalJoinInfo', 'portalReferenceForm']);
+  'getData', 'teamRoster', 'portalAuthConfig', 'libAudioIndex', 'demoCall', 'boardInviteInfo', 'inviteInfo', 'portalJoinInfo', 'portalReferenceForm', 'evOpen']);
 /* may write for a board sign-in: only the room */
 const BOARD_WRITES = new Set(['boardRoom']);
 const ROOM_KEYS = ['leadBoard:board', 'leadMeet:board', 'rocks:board'];
 const tries = [[], ['siemreap'], ['poipet', YEAR, 4], ['st_ned'], [{}], ['st_ned', {}], [{ title: 'x', name: 'x', text: 'x' }], ['siemreap', { bal: [] }, 3], ['Community Service', 'Cafe', 'st_ned', true]];
-const opened = [], wroteBad = [], snap = () => JSON.stringify(Object.keys(mem).filter(k => k !== 'loginThrottle' && ROOM_KEYS.indexOf(k) === -1).sort().map(k => [k, mem[k]]));
+const opened = [], wroteBad = [], snap = () => JSON.stringify(Object.keys(mem).filter(k => k !== 'loginThrottle' && !/^(loginTry|codeTry):/.test(k) && ROOM_KEYS.indexOf(k) === -1).sort().map(k => [k, mem[k]]));
 let base = snap();
 for (const fn of names) {
   for (const extra of tries) {
@@ -314,6 +316,60 @@ ok('… and no PIN, password or token material', cred.length === 0, [...new Set(
 const ovText = JSON.stringify(await asBoard('getBoardOverview', BEA));
 ok('the Overview is counts and names only: no email, phone, photo data of staff, no survey row', !/@example\.org|@gmail\.com/.test(ovText.replace(/"members":\[.*?\]/, '')) && ovText.indexOf('lonely') === -1 && ovText.indexOf('device') === -1);
 ok('staff debt: the board gets what Campus Leadership gets from the finance tool — which names who owes', JSON.stringify(await asBoard('fin2Get', BEA.concat(['siemreap']))).indexOf('Debtor Dan') > -1 && JSON.stringify(await call('fin2Get', ADA.concat(['siemreap']))).indexOf('Debtor Dan') > -1 && ovText.indexOf('Debtor Dan') === -1);
+
+/* ==================== 6. YWAM GP's own team (gpTeamSees_): the same reading, and nothing more ====================
+   Someone whose job is YWAM GP (gpHome) is staff, so much is theirs anyway. What this checks is what the flag ADDS:
+   every handler is called as Gia (gpHome, not an admin) and as Tia, her twin in everything but the flag and the role,
+   each call from the same store. Gia may answer ok where Tia doesn't only on the oversight reads, and may change the
+   store where Tia can't only through YWAM GP's own rocks. */
+mem.staff.push(
+  withPin({ id: 'st_gia', name: 'Gia Gphome', username: 'gia', email: 'gia@example.org', dept: '', ministry: '', gpHome: true, gpRoles: ['campuses'], gpRole: 'campuses', staffType: 'campus', country: 'Cambodia', surveyToken: 'tok-gia' }),
+  withPin({ id: 'st_tia', name: 'Tia Twin', username: 'tia', email: 'tia@example.org', dept: '', ministry: '', staffType: 'campus', country: 'Cambodia', surveyToken: 'tok-tia' }));
+mem.rocks.rocks.push({ id: 'rk_gp', campus: 'gp', dept: 'YWAM GP', ministry: '', owner: 'st_gia', year: YEAR, q: Math.min(4, Math.floor((wk - 1) / 13) + 1), title: 'YWAM GP rock', status: 'on', note: '' });
+const GIA = ['gia', '1234'], TIA = ['tia', '1234'];
+const gov = await call('getBoardOverview', GIA);
+ok('someone whose job is YWAM GP reads the big picture: both campuses', gov.ok && gov.campuses.siemreap && gov.campuses.poipet && gov.me.member === false);
+ok('… and counts in the staff number of the campus they live on', gov.campuses.siemreap.staff === mem.staff.filter(x => x.campus === 'siemreap' && x.active && x.kind !== 'applicant').length && gov.names.st_gia === 'Gia Gphome');
+ok('… each leadership team, the finances and the quarterly report of either campus, to read', (await call('getBoardLeadership', GIA.concat(['poipet']))).ok && (await call('fin2Get', GIA.concat(['poipet']))).canEdit === false && (await call('getQuarterReport', GIA.concat(['poipet', YEAR, 4]))).ok);
+ok('her twin without the flag reads none of it', (await call('getBoardOverview', TIA)).err === 'not_authorized' && (await call('getBoardLeadership', TIA.concat(['poipet']))).ok !== true && (await call('fin2Get', TIA.concat(['poipet']))).ok !== true);
+ok('the Board room is not hers', (await call('boardRoom', GIA.concat(['getLeadBoard', []]))).err === 'not_authorized' && (await call('boardRoom', GIA.concat(['saveLeadRock', [{ title: 'sneak' }]]))).err === 'not_authorized');
+{
+  const frozen = JSON.stringify(mem), put = () => { const o = JSON.parse(frozen); for (const k of Object.keys(mem)) delete mem[k]; Object.assign(mem, o); };
+  const changed = () => { const o = JSON.parse(frozen); return [...new Set(Object.keys(o).concat(Object.keys(mem)))].filter(k => k !== 'loginThrottle' && k !== 'lastSeen' && JSON.stringify(o[k]) !== JSON.stringify(mem[k])).sort(); };
+  const GP_READS = new Set(['getBoardOverview', 'getBoardLeadership', 'fin2Get', 'getQuarterReport']);
+  const GP_WRITES = new Set(['saveRock', 'deleteRock']);
+  const gpTries = tries.concat([['rk_gp'], [{ id: 'rk_gp', title: 'YWAM GP rock', status: 'done' }], [{ campus: 'gp', dept: 'YWAM GP', title: 'x' }], ['siemreap', YEAR, 4], ['poipet']]);
+  const moreOk = [], moreWrites = [], gpSeen = [], campusTouched = [];
+  let rocksWrites = 0;
+  for (const fn of names) {
+    for (const extra of gpTries) {
+      put(); const rg = await call0(fn, GIA.concat(extra)); const cg = changed();
+      put(); const rt = await call0(fn, TIA.concat(extra)); const ct = changed();
+      if (GP_READS.has(fn) || fn === 'getYwamGp') gpSeen.push([fn, JSON.stringify(rg || '')]);
+      if (rg && rg.ok === true && !(rt && rt.ok === true) && !GP_READS.has(fn) && !GP_WRITES.has(fn)) moreOk.push(fn);
+      const extraKeys = cg.filter(k => ct.indexOf(k) === -1);
+      if (extraKeys.length) {
+        if (GP_WRITES.has(fn) && extraKeys.join() === 'rocks') rocksWrites++; else moreWrites.push(fn + '→' + extraKeys.join('+'));
+      }
+      if (GP_WRITES.has(fn) && cg.indexOf('rocks') > -1) {   // whatever she wrote there, no campus's rock moved
+        const b = JSON.parse(frozen).rocks.rocks.filter(x => x.campus !== 'gp'), n = (mem.rocks.rocks || []).filter(x => x.campus !== 'gp');
+        if (JSON.stringify(b) !== JSON.stringify(n)) campusTouched.push(fn);
+      }
+    }
+  }
+  put();
+  ok('every handler was tried as her and as her twin, each from the same store', names.length > 250, names.length + ' × ' + gpTries.length);
+  ok('the flag opens nothing but the oversight reads (and her own YWAM GP rocks)', moreOk.length === 0, [...new Set(moreOk)].join(', '));
+  ok('the flag lets her change nothing her twin couldn’t — but YWAM GP’s own rocks', moreWrites.length === 0, [...new Set(moreWrites)].join(', '));
+  ok('… which she does write', rocksWrites > 0, String(rocksWrites));
+  ok('… and never a campus’s rock by it', campusTouched.length === 0, campusTouched.join(', '));
+  const gleaks = [];
+  gpSeen.forEach(([fn, text]) => { MARK.forEach(m => { if (text.indexOf(m) > -1) gleaks.push(fn + ' [' + m + ']'); }); });
+  ok('what the oversight sends her (' + gpSeen.length + ' answers) holds nothing the board is never sent', gleaks.length === 0 && gpSeen.length > 40, [...new Set(gleaks)].join(', '));
+  const gcred = gpSeen.filter(([fn, text]) => /"pinHash"|"pinSalt"|"secretHash"|"tokens":\[|"surveyToken"|"hash":|tok-gia|tok-tia/.test(text)).map(x => x[0]);
+  ok('… and no PIN, password or token material', gcred.length === 0, [...new Set(gcred)].join(', '));
+}
+ok('she is still signed in, still not an admin, still on Siem Reap’s staff', (await call('getBoardOverview', GIA)).ok === true && !mem.staff.find(x => x.id === 'st_gia').isAdmin && mem.staff.find(x => x.id === 'st_gia').campus === 'siemreap');
 
 console.log(`\n${pass} passed, ${fail} failed`);
 process.exit(fail ? 1 : 0);

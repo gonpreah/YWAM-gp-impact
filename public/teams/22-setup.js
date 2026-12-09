@@ -15,7 +15,15 @@
    updateProfile with setupDone — so leaving half-way just starts the steps again next time. The steps start from
    what the profile already has (an invite link's campus / department / ministry). Moving into Campus Leadership
    still waits for an admin (updateProfile keeps it as a request) and the last screen says so. */
-var SU_STEPS=['hello','campus','ministry','kind','country','mentor','papers'];
+/* Dec 2026 (Andrew: "more interactive like filling out a jotform form … separate things or categorize … next button"):
+   four parts, one question a screen — About you (name, birthday, home country), Where you serve (campus, ministry, kind of
+   staff), Your mentor, Papers — with the parts named on top, a bar, a slide between screens and Enter for Next. */
+var SU_STEPS=['hello','name','birthday','country','campus','ministry','kind','mentor','papers'];
+var SU_PARTS=[{ id:'about', icon:'🙂', label:'About you', steps:['name','birthday','country'] },
+  { id:'serve', icon:'🏠', label:'Where you serve', steps:['campus','ministry','kind'] },
+  { id:'mentor', icon:'🤝', label:'Your mentor', steps:['mentor'] },
+  { id:'papers', icon:'📝', label:'Papers', steps:['papers'] }];
+function suPartOf_(step){ for(var i=0;i<SU_PARTS.length;i++) if(SU_PARTS[i].steps.indexOf(step)>-1) return i; return -1; }
 function setupWanted_(){
   if(!S.me || S.guest || S.board || S.student || S.stuPreview || gpTasksApp_()) return false;
   return !!(S.me.setupTodo || (S.setup && (S.setup.step==='done' || S.setup.editing)));
@@ -23,15 +31,17 @@ function setupWanted_(){
 function setupDraft_(){
   if(S.setup && S.setup.d) return S.setup;
   var m=S.me||{};
-  S.setup={ step:'hello', d:{ campus:m.campus||'', dept:m.dept||'', ministry:m.ministry||'', cdKind:'', role:m.role||'',
+  S.setup={ step:'hello', dir:1, d:{ name:m.name||'', birthday:m.birthday||'', campus:m.campus||'', dept:m.dept||'', ministry:m.ministry||'', cdKind:'', role:m.role||'',
     staffType:m.staffType||'', country:m.country||'', mentorId:m.mentorId||'', contract:'' } };
   return S.setup;
 }
 function suHead_(step){
-  var i=SU_STEPS.indexOf(step), n=SU_STEPS.length-1;
-  var bar=i>0 ? '<div class="suBar" aria-hidden="true"><span style="width:'+Math.round(i/n*100)+'%"></span></div>'+
-    '<div class="suCount">'+esc(gpT('Step {n} of {total}',{n:i, total:n}))+'</div>' : '';
-  return bar;
+  var i=SU_STEPS.indexOf(step), n=SU_STEPS.length-1, part=suPartOf_(step);
+  if(i<=0) return '';
+  return '<div class="suParts" id="suParts">'+SU_PARTS.map(function(pt, k){
+      return '<span class="suPart'+(k<part?' done':'')+(k===part?' on':'')+'" data-supart="'+pt.id+'">'+(k<part?'✓':pt.icon)+' <b>'+esc(t(pt.label))+'</b></span>'; }).join('')+'</div>'+
+    '<div class="suBar" aria-hidden="true"><span style="width:'+Math.round(i/n*100)+'%"></span></div>'+
+    '<div class="suCount">'+esc(gpT('Question {n} of {total}',{n:i, total:n}))+'</div>';
 }
 function suNav_(nextLabel){
   return '<div class="suNav"><button class="btn ghost" id="suBack">← '+esc(t('Back'))+'</button>'+
@@ -39,11 +49,19 @@ function suNav_(nextLabel){
 }
 function setupHtml_(){
   var su=setupDraft_(), d=su.d, step=su.step, first=String((S.me && S.me.name)||'').split(' ')[0];
-  var h='<div class="suWrap" id="setup" data-sustep="'+esc(step)+'">'+suHead_(step);
+  var h='<div class="suWrap" id="setup" data-sustep="'+esc(step)+'">'+suHead_(step)+'<div class="suCard '+(su.dir<0?'suBackIn':'suIn')+'" id="suCard">';
   if(step==='hello'){
     h+='<div class="suHello">👋</div><h2>'+esc(gpT('Welcome to YWAM GP, {name}!',{name:first}))+'</h2>'+
-      '<p class="sub">'+esc(S.awaiting ? t('A few short questions so the app fits you — about a minute. Then an admin says yes, and the whole app opens up.') : t('An admin has said yes to your profile. A few short questions so the app fits you — about a minute.'))+'</p>'+
+      '<p class="sub" id="suHelloNote">'+esc(S.awaiting ? t('A few short questions so the app fits you — about a minute. Then an admin says yes, and the whole app opens up.') : S.me && S.me.fromApp ? t('Your application is done and you’re on staff! We’ve filled in what your application already told us — check each answer, change anything, and add the rest. About a minute.') : t('An admin has said yes to your profile. A few short questions so the app fits you — about a minute.'))+'</p>'+
+      '<div class="suPlan">'+SU_PARTS.map(function(pt){ return '<div>'+pt.icon+' '+esc(t(pt.label))+'</div>'; }).join('')+'</div>'+
       '<button class="btn" id="suNext">'+esc(t('Let’s start'))+'</button>';
+  } else if(step==='name'){
+    h+='<h2>'+esc(t('What’s your full name?'))+'</h2><p class="sub">'+esc(t('As the team will see it — first name and last name.'))+'</p>'+
+      '<input type="text" id="su_name" autocomplete="name" maxlength="80" value="'+esc(d.name)+'">'+suNav_();
+  } else if(step==='birthday'){
+    h+='<h2>'+esc(t('When is your birthday?'))+'</h2><p class="sub">'+esc(t('So the team can celebrate you. Only you and the admins see it.'))+'</p>'+
+      '<input type="date" id="su_bday" value="'+esc(d.birthday)+'" max="'+esc(String(new Date().getFullYear()-10)+'-12-31')+'">'+
+      '<div class="hint">'+esc(t('You can leave it empty and add it later.'))+'</div>'+suNav_(d.birthday ? t('Next') : t('Skip'));
   } else if(step==='campus'){
     h+='<h2>'+esc(t('Which campus are you at?'))+'</h2><div class="suChoices">'+CAMPUSES.map(function(c){
       return '<button class="suChoice'+(d.campus===c.id?' on':'')+'" data-sucampus="'+esc(c.id)+'">🏠 '+esc(c.name)+'</button>'; }).join('')+'</div>'+
@@ -89,17 +107,20 @@ function setupHtml_(){
       '<button class="suChoice" data-sudone="mycontract"><b>📝 '+esc(t('Sign my papers'))+'</b><span>'+esc(t('The Child Protection Agreement and the rest, in My contract.'))+'</span></button>'+
       '<button class="btn" data-sudone="week" id="suHome">'+esc(t('Go to My Home'))+'</button>';
   }
-  return h+'</div>';
+  return h+'</div></div>';
 }
 /* read what is on the screen into the draft (before Back, Next, or a redraw) */
 function suRead_(){
   var su=setupDraft_(), d=su.d, el=function(id){ return document.getElementById(id); };
+  if(su.step==='name' && el('su_name')) d.name=String(el('su_name').value||'').replace(/\s+/g,' ').trim();
+  if(su.step==='birthday' && el('su_bday')) d.birthday=String(el('su_bday').value||'');
   if(su.step==='ministry' && el('su_dept')){ d.dept=el('su_dept').value; var mv=minSelValue_('su_ministry','su_dept'); d.ministry=mv.ministry||''; d.cdKind=mv.cdKind||''; d.role=String(el('su_role').value||'').trim(); }
   if(su.step==='country' && el('su_country')) d.country=countryValue('su_country');
   if(su.step==='mentor' && el('su_mentor')) d.mentorId=el('su_mentor').value;
 }
 function suMissing_(){
   var su=setupDraft_(), d=su.d;
+  if(su.step==='name' && d.name.length<2) return t('Type your name');
   if(su.step==='campus' && !d.campus) return t('Pick your campus');
   if(su.step==='ministry' && !d.dept) return t('Pick your department');
   if(su.step==='kind' && !d.staffType) return t('Pick one');
@@ -114,21 +135,23 @@ function suGo_(dir){
     var miss=suMissing_(); if(miss){ showMsg(miss); return; }
     if(su.step==='papers'){ suSave_(); return; }
   }
-  if(dir<0 && su.editing && su.step==='campus'){ S.setup=null; render(); return; }   // changing the answers: Back from the first goes back to waiting
+  if(dir<0 && su.editing && su.step==='name'){ S.setup=null; render(); return; }   // changing the answers: Back from the first goes back to waiting
+  su.dir=dir;
   su.step=SU_STEPS[Math.max(0, Math.min(SU_STEPS.length-1, i+dir))];
-  render(); window.scrollTo(0,0);
+  render(); window.scrollTo(0,0); suFocus_();
 }
 function suSave_(){
   var su=setupDraft_(), d=su.d;
   if(su.saving) return;
   su.saving=true; render();
-  run('updateProfile',[S.auth.user, S.auth.pin, { campus:d.campus, dept:d.dept, ministry:d.ministry, cdKind:d.cdKind, role:d.role,
+  run('updateProfile',[S.auth.user, S.auth.pin, { name:d.name||undefined, birthday:d.birthday, campus:d.campus, dept:d.dept, ministry:d.ministry, cdKind:d.cdKind, role:d.role,
     staffType:d.staffType, country:d.country, mentorId:d.mentorId, setupDone:true }], function(r){
     su.saving=false;
     if(r && r.ok){
       if(r.staff) S.me=Object.assign({}, S.me, r.staff); if(S.me) delete S.me.setupTodo;
       if(r.profile) S.profile=Object.assign(S.profile||{}, r.profile);
       if(S.awaiting){ S.setup=null; S.awaitThanks=true; S.awaitClt=!!r.cltPending; }   // still waiting for the admin: the waiting page says thank you
+      else if(S.me && S.me.onboardTodo){ S.setup=null; S.obClt=!!r.cltPending; S.view='week'; }   // let in already: Getting set up and the tour (42-tour.js)
       else { su.step='done'; su.clt=!!r.cltPending; }
       render(); window.scrollTo(0,0);
       try { if(typeof gpConfetti==='function') gpConfetti(); } catch(e){}
@@ -139,12 +162,15 @@ function bindSetup_(){
   var root=document.getElementById('setup'); if(!root) return;
   var su=setupDraft_(), d=su.d;
   var nx=document.getElementById('suNext'); if(nx) nx.onclick=function(){ gpTap(); suGo_(1); };
+  /* Enter is Next on a typed answer (not on a select, where Enter opens it) */
+  root.onkeydown=function(e){ var tg=e.target; if(e.key==='Enter' && tg && tg.tagName==='INPUT' && !su.saving){ e.preventDefault(); suGo_(1); } };
+  var bd=document.getElementById('su_bday'); if(bd && nx) bd.oninput=function(){ nx.textContent=bd.value ? t('Next') : t('Skip'); };
   var bk=document.getElementById('suBack'); if(bk) bk.onclick=function(){ gpTap(); suGo_(-1); };
   root.querySelectorAll('[data-sucampus]').forEach(function(b){ b.onclick=function(){
     gpTap(); var c=b.getAttribute('data-sucampus');
     if(c!==d.campus){ d.campus=c; if(deptsFor(c).indexOf(d.dept)===-1){ d.dept=''; d.ministry=''; } }
-    su.step='ministry'; render(); window.scrollTo(0,0); }; });
-  root.querySelectorAll('[data-sukind]').forEach(function(b){ b.onclick=function(){ gpTap(); d.staffType=b.getAttribute('data-sukind'); su.step='country'; render(); window.scrollTo(0,0); }; });
+    su.dir=1; su.step='ministry'; render(); window.scrollTo(0,0); }; });
+  root.querySelectorAll('[data-sukind]').forEach(function(b){ b.onclick=function(){ gpTap(); d.staffType=b.getAttribute('data-sukind'); su.dir=1; su.step='mentor'; render(); window.scrollTo(0,0); }; });
   root.querySelectorAll('[data-sucontract]').forEach(function(b){ b.onclick=function(){ gpTap(); d.contract=b.getAttribute('data-sucontract'); render(); }; });
   if(document.getElementById('su_ministry')){
     fillMinistrySelect('su_ministry','su_campus','su_dept', d.ministry, d.cdKind);
@@ -160,6 +186,10 @@ function bindSetup_(){
     if(v!=='week') S.view=v;
   }; });
 }
+/* the typed answer has the keyboard as a screen opens (not on a phone's first screen, where the keyboard would cover the plan) */
+function suFocus_(){
+  setTimeout(function(){ var i=document.querySelector('#suCard input[type=text]'); if(i && document.activeElement!==i){ try { i.focus(); var v=i.value; i.value=''; i.value=v; } catch(e){} } }, 60);
+}
 /* the tasks app (tasks.html) has no steps of its own: it says where to finish them */
 function setupTaHtml_(){
   return '<div class="card" id="setupTa"><h2 style="margin-top:0">👋 '+esc(t('Finish setting up your profile'))+'</h2><p class="sub">'+esc(t('A few short questions in the YWAM GP app first — then your tasks are here.'))+'</p>'+
@@ -170,7 +200,7 @@ function setupTaHtml_(){
    to look again — the app opens on its own the next time it is opened after the yes. */
 function awaitingHtml_(){
   var m=S.me||{}, first=String(m.name||'').split(' ')[0];
-  var rows=[[t('Campus'), m.campus ? campusName(m.campus) : ''], [t('Ministry'), [m.ministry ? t(m.ministry) : '', m.dept ? t(m.dept) : ''].filter(Boolean).join(' · ')],
+  var rows=[[t('Birthday'), m.birthday ? fmtDateNice_(m.birthday) : ''], [t('Campus'), m.campus ? campusName(m.campus) : ''], [t('Ministry'), [m.ministry ? t(m.ministry) : '', m.dept ? t(m.dept) : ''].filter(Boolean).join(' · ')],
     [t('Kind of staff'), m.staffType ? t(staffTypeLabel(m.staffType)) : ''], [t('Home country'), m.country||'']];
   var mentor=m.mentorId ? (S.roster||[]).filter(function(p){ return p.id===m.mentorId; })[0] : null;
   if(mentor) rows.push([t('Mentor'), mentor.name]);
@@ -181,13 +211,46 @@ function awaitingHtml_(){
     '<div class="card" id="awaitAnswers">'+rows.filter(function(r){ return r[1]; }).map(function(r){
       return '<div class="row"><span class="sub" style="margin:0">'+esc(r[0])+'</span><b>'+esc(r[1])+'</b></div>'; }).join('')+
     '<button class="linkbtn" id="awaitEdit">'+esc(t('Change my answers'))+'</button></div>'+
-    '<button class="btn" id="awaitCheck">'+esc(t('Check again'))+'</button>'+
+    awaitCodeHtml_()+
+    '<button class="btn'+(S.joinCodeOn?' ghost':'')+'" id="awaitCheck">'+esc(t('Check again'))+'</button>'+
     '<button class="linkbtn" id="awaitOut">'+esc(t('Log out'))+'</button></div>';
+}
+/* "Either wait until approved by admin, or enter a code to get access" (Dec 2026, Andrew): only while an admin has set one */
+function awaitCodeHtml_(){
+  if(!S.joinCodeOn) return '';
+  var c=S.joinTry||{};
+  return '<div class="card awaitCode" id="awaitCode"><h3 style="margin:0 0 4px">🔑 '+esc(t('Have an access code?'))+'</h3>'+
+    '<p class="sub" style="margin:0 0 10px">'+esc(t('If someone on staff gave you the code, type it here and the app opens now. If not, there’s nothing to do — an admin will say yes soon.'))+'</p>'+
+    '<div class="awaitCodeRow"><input type="text" id="awaitCodeIn" autocomplete="off" autocapitalize="none" spellcheck="false" placeholder="'+esc(t('Access code'))+'" value="'+esc(c.v||'')+'">'+
+    '<button class="btn" id="awaitCodeGo"'+(c.busy?' disabled':'')+'>'+esc(c.busy ? t('Checking…') : t('Open the app'))+'</button></div>'+
+    (c.err ? '<div class="hint warn" id="awaitCodeErr">'+esc(c.err)+'</div>' : '')+'</div>';
+}
+function awaitCodeTry_(){
+  var inp=document.getElementById('awaitCodeIn'); if(!inp) return;
+  var c=S.joinTry=S.joinTry||{}; c.v=String(inp.value||'').trim();
+  if(!c.v){ c.err=t('Type the code first'); render(); return; }
+  if(c.busy) return;
+  c.busy=true; c.err=''; render();
+  run('staffJoinCode',[S.auth.user, S.auth.pin, c.v], function(r){
+    c.busy=false;
+    if(r && r.ok){
+      S.joinTry=null; S.awaiting=false; S.awaitThanks=false;
+      try { if(typeof gpConfetti==='function') gpConfetti(); } catch(e){}
+      showMsg(t('You’re in! Welcome to the YWAM GP app.'));
+      afterLogin();
+      return;
+    }
+    c.err = r && r.err==='off' ? t('Access codes are switched off right now — wait for an admin.') : t('That code isn’t right. Check it with whoever gave it to you.');
+    if(r && r.err==='off') S.joinCodeOn=false;
+    render();
+  }, function(){ c.busy=false; c.err=t('No connection — try again when you are online.'); render(); });
 }
 function bindAwaiting_(){
   if(!document.getElementById('awaiting')) return;
+  var cg=document.getElementById('awaitCodeGo'); if(cg) cg.onclick=function(){ gpTap(); awaitCodeTry_(); };
+  var ci=document.getElementById('awaitCodeIn'); if(ci) ci.onkeydown=function(e){ if(e.key==='Enter'){ e.preventDefault(); awaitCodeTry_(); } };
   var ck=document.getElementById('awaitCheck'); if(ck) ck.onclick=function(){ gpTap(); S.awaitThanks=false; afterLogin(); };
-  var ed=document.getElementById('awaitEdit'); if(ed) ed.onclick=function(){ gpTap(); S.awaitThanks=false; S.setup=null; setupDraft_().step='campus'; S.setup.editing=true; render(); window.scrollTo(0,0); };
+  var ed=document.getElementById('awaitEdit'); if(ed) ed.onclick=function(){ gpTap(); S.awaitThanks=false; S.setup=null; setupDraft_().step='name'; S.setup.editing=true; render(); window.scrollTo(0,0); };
   var lo=document.getElementById('awaitOut'); if(lo) lo.onclick=function(){ S.awaiting=false; S.awaitThanks=false; S.setup=null; logout(); };
 }
 
@@ -206,15 +269,15 @@ function gpDemoNote_(){
   if(Date.now()-_demoNoteAt<15000) return; _demoNoteAt=Date.now();
   setTimeout(function(){ showMsg(t('This is a preview — what you change here isn’t kept. Make a profile to use it for real.')); }, 350);
 }
-function gpEnterDemo_(view){
-  lsSet(GUEST_KEY, '1');
+function gpEnterDemo_(view, as){
+  if(!S.uview) lsSet(GUEST_KEY, '1');   // Admin → User view keeps the admin's own sign-in on the phone
   S.demo=true; S.guest=false; S.demoLoading=true; S.regMode=false; S.me=null; S.view=view||'week';
-  S.auth={ user:'demo', pin:'0000' };
+  S.auth={ user:as||'demo', pin:'0000' };
   render();
-  run('getMyBoot',['demo','0000'],function(d){
+  run('getMyBoot',[S.auth.user, S.auth.pin],function(d){
     S.demoLoading=false;
     if(!(d && d.ok)){ gpDemoFallback_(); return; }
-    S.me=d.staff; S.profile=d.profile; applyBoot(d); S.voiceOn=false;
+    S.me=d.staff; S.profile=d.profile; applyBoot(d); S.voiceOn=false; S.voiceHear=false;
     render(); window.scrollTo(0,0);
   }, function(){ S.demoLoading=false; gpDemoFallback_(); });
 }
@@ -230,6 +293,8 @@ function gpLeaveDemo_(toRegister){
   S.regMode=!!toRegister; S.view='week'; render(); window.scrollTo(0,0);
 }
 function gpDemoBarHtml_(){
+  if(S.uview) return '<div class="banner demoBar" id="demoBar"><span>👁 '+esc(gpT('You’re seeing the app as {who} — made-up people and numbers. Nothing you change is kept.',{who:t(S.uview)}))+'</span>'+
+    '<span class="demoBarBtns"><button class="btn small" id="uvBack">'+esc(t('Back to Admin'))+'</button></span></div>';
   return '<div class="banner demoBar" id="demoBar"><span>👀 '+esc(t('A preview of the app — the people and numbers are made up. The Library is real.'))+'</span>'+
     '<span class="demoBarBtns"><button class="btn small" id="demoReg">'+esc(t('Create my profile'))+'</button>'+
     '<button class="btn small ghost" id="demoLogin">'+esc(t('Log in'))+'</button></span></div>';
@@ -238,5 +303,6 @@ function bindDemo_(){
   var r=document.getElementById('demoReg'); if(r) r.onclick=function(){ gpTap(); gpLeaveDemo_(true); };
   var l=document.getElementById('demoLogin'); if(l) l.onclick=function(){ gpTap(); gpLeaveDemo_(false); };
   var g=document.getElementById('toGuest'); if(g) g.onclick=function(){ gpTap(); gpEnterDemo_(); };
+  var ub=document.getElementById('uvBack'); if(ub) ub.onclick=function(){ gpTap(); uviewBack_(); };
 }
 

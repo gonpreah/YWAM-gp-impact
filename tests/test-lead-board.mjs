@@ -58,9 +58,10 @@ ok('Campus Leadership opens the board (empty to start)', r.ok && r.cards.length 
 ok('an overseer is Campus Leadership too', (await call('getLeadBoard', ['oli', '1234'])).ok === true);
 ok('an admin may', (await call('getLeadBoard', ['ada', '1234'])).ok === true);
 ok('anyone else may not', (await call('getLeadBoard', ['cam', '1234'])).err === 'not_authorized' && (await call('saveLeadCard', ['cam', '1234', { title: 'x' }])).ok === false);
-r = await call('saveLeadCard', ['dee', '1234', { title: '  Staff retreat plan ', type: 'project', col: 'doing', owner: 'st_o', due: '2026-11-01', okrId: 'o123', notes: 'Venue and dates', meeting: '2026-10-12' }]);
+ok('a new project names the rock it belongs to (Dec 2026)', (await call('saveLeadCard', ['dee', '1234', { title: 'No rock', type: 'project', col: 'doing' }])).err === 'need_rock');
+r = await call('saveLeadCard', ['dee', '1234', { title: '  Staff retreat plan ', type: 'project', col: 'doing', owner: 'st_o', due: '2026-11-01', okrId: 'o123', rockId: 'rk_staff', notes: 'Venue and dates', meeting: '2026-10-12' }]);
 const c1 = r.saved;
-ok('a card is saved with everything it carries', r.ok && c1.title === 'Staff retreat plan' && c1.type === 'project' && c1.col === 'doing' && c1.owner === 'st_o' && c1.due === '2026-11-01' && c1.okrId === 'o123' && c1.meeting === '2026-10-12' && c1.createdBy === 'st_d', JSON.stringify(c1));
+ok('a card is saved with everything it carries', r.ok && c1.title === 'Staff retreat plan' && c1.type === 'project' && c1.col === 'doing' && c1.owner === 'st_o' && c1.due === '2026-11-01' && c1.okrId === 'o123' && c1.rockId === 'rk_staff' && c1.meeting === '2026-10-12' && c1.createdBy === 'st_d', JSON.stringify(c1));
 r = await call('saveLeadCard', ['oli', '1234', { title: 'Budget review', type: 'weird', col: 'nowhere', due: 'soon' }]);
 ok('a card is cleaned: unknown type → agenda item, unknown column → Agenda, a bad date dropped', r.saved.type === 'agenda' && r.saved.col === 'agenda' && r.saved.due === '');
 ok('a card needs a title', (await call('saveLeadCard', ['dee', '1234', { title: '  ' }])).err === 'bad_card');
@@ -81,7 +82,7 @@ r = await call('getLeadBoard', ['dee', '1234']);
 ok('it starts with Agenda / In progress / Done, Done being the finished one', r.cols.map(c => c.title).join() === 'Agenda,In progress,Done' && r.cols[2].done && !r.cols[0].done);
 ok('… the focus areas for this quarter and 2027', r.areas.map(a => a.title).join() === 'Siem Reap finances,Siem Reap ministries,Construction');
 ok('… and what every Monday’s agenda has', r.standing.map(a => a.title).join() === 'Department and ministry updates,Events coming up');
-r = await call('saveLeadCard', ['dee', '1234', { title: 'Roof quote', type: 'project', area: 'construction', col: 'doing' }]);
+r = await call('saveLeadCard', ['dee', '1234', { title: 'Roof quote', type: 'project', rockId: 'rk_build', area: 'construction', col: 'doing' }]);
 const roof = r.saved;
 ok('a project belongs to a focus area', roof.area === 'construction');
 ok('an unknown focus area is left empty', (await call('saveLeadCard', ['dee', '1234', { title: 'X', area: 'nope' }])).saved.area === '');
@@ -100,7 +101,7 @@ ok('a board needs a column', (await call('saveLeadSettings', ['dee', '1234', { c
 ok('only Campus Leadership may change the board', (await call('saveLeadSettings', ['cam', '1234', { cols: [{ title: 'x' }] }])).ok === false);
 
 console.log('=== tasks inside a card ===');
-r = await call('saveLeadCard', ['dee', '1234', { title: 'Finance review', type: 'project', tasks: [{ text: 'Pull the bank statements', owner: 'st_o' }, { text: '' }] }]);
+r = await call('saveLeadCard', ['dee', '1234', { title: 'Finance review', type: 'project', rockId: 'rk_fin', tasks: [{ text: 'Pull the bank statements', owner: 'st_o' }, { text: '' }] }]);
 const fin = r.saved;
 ok('a new card can bring its first tasks (a blank one is dropped)', fin.tasks.length === 1 && fin.tasks[0].text === 'Pull the bank statements' && fin.tasks[0].owner === 'st_o' && !fin.tasks[0].done && fin.tasks[0].id);
 r = await call('saveLeadTask', ['oli', '1234', fin.id, { text: '  Ask the treasurer for Q3 ', due: '2026-10-19', meeting: '2026-10-12' }]);

@@ -16,6 +16,12 @@ import { fileURLToPath } from 'node:url';
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 
 const SERVER = [
+  'test-admin-add.mjs',
+  'test-mbook.mjs',
+  'test-support-share.mjs',  // support raising: one tracker for a husband and wife — nothing shared until the other says yes, both change one list, each keeps a copy on stopping
+  'test-socials.mjs',        // GP Media's socials: followers from Facebook, Instagram and YouTube, a stand-in for Meta and Google; tokens never sent
+  'test-srq.mjs',  // SR Ministries' quarter book (server): schools, their own age groups, a quarter cleaned, who may, what has numbers stays
+  'test-kitchen-fin.mjs',    // Kitchen Finance (Culinary): who opens it, people → the week's budget, the grocery bill, the cash advance given → handed in → checked, cook's pay and foreigner food only when ticked
   'test-worship.mjs',        // the Worship rota: who makes it, drafts hidden until published, cleaned weeks, its numbers as tool:worship rows never over a typed one
   'test-tests.mjs',          // Tests: the fivefold gifts are scored on the server; the couple check-up is only ever sent to the two partners and their counsellor
   'test-library-club.mjs',   // the Library, read together: book of the month, plans, notes, sharing only with a yes, recommendations, who may give a plan
@@ -25,6 +31,8 @@ const SERVER = [
   'test-library.mjs',   // the Library's books: every field, shelves, unique ids, valid ISBNs, no quotations
   'test-required.mjs',  // books read on your account; the papers everyone signs, who sees what, versions, the contract
   'test-ministry-tools.mjs', // Campus Leadership "My week" and the Cafe tool fill their weekly numbers; who may use them; server-side prices
+  'test-pip.mjs',            // performance improvement plans: who may start one, the person sees it only once shared, ack / self-ratings theirs, check-ins and closing the leaders', nothing on the roster or a profile
+  'test-job-plan.mjs',       // the year's plan: a 1st and 2nd choice each quarter, EOS's three questions, the commitment; everyone's plans only for Campus Leadership, HR and admins
   'test-p360.mjs',           // 360 reviews: answers kept with no name, counts not who, results only closed and from 3+, comments shuffled, plan and quarterly reviews the person's own
   'test-fin2.mjs',           // the finance tool's records: only the office saves, leadership reads, a save from an older copy is refused
   'test-finance.mjs',        // the finance tool: only the Finances office saves; leadership sees debt as totals only; shape checks; names matched; dept staff debt follows
@@ -35,10 +43,14 @@ const SERVER = [
   'test-library-audio.mjs', // recording the Library by hand (scripts/record-library-audio.mjs, Azure stood in): each screen's words, only what changed, the key never printed, upload; audio.js / libAudioIndex read-only
   'test-firstrun.mjs',   // empty / junk / ragged store, malformed requests
   'test-boot.mjs',       // getMyBoot: one call per page open
+  'test-access-fixes.mjs',
+  'test-access-fixes-2.mjs',  // the access audit's smaller items (Nov 2026)  // the access audit's fixes and where someone serves (Nov 2026)
+  'test-login-burst.mjs',  // the sign-in limit holds against a burst of guesses (access audit, Nov 2026)
   'test-week-auth.mjs',  // weekly health: anonymity + mentor visibility
   'test-okr-auth.mjs',   // OKR writes stay inside your campus + department
   'test-okr-easy.mjs',   // (was the OKR editor) the OKR pages are gone from the page's code and its words; the stored objectives and their handlers stay
   'test-rocks.mjs',      // Rocks: who writes which (campus and department from the staff record), every staff member reads; objectives and the meeting's rocks move across once; the Scorecard's goals
+  'test-ministry-today.mjs',   // My Ministry → Today on the server: the win of the day (who writes, one line of 200, ten a day, 60 days), the day's own value saved twice is saved once, the days a ministry was active, a page open writes nothing
   'test-year.mjs',       // weeks belong to a year; writing numbers needs a name
   'test-week-year.mjs',  // 28–31 Dec 2026 are week 1 of 2027: both pages and the server agree, and a week 1 saved then lands in 2027
   'test-read-your-writes.mjs', // a save answers with what it saved, not a stale read
@@ -49,6 +61,8 @@ const SERVER = [
   'test-admin-race.mjs', // two admin writes to the same staff record at once don't let one silently undo the other
   'test-ministry-leader.mjs', // ministry leaders (admin-assigned) own the metric list; personal numbers; renaming a custom metric moves its history
   'test-leadership-rename.mjs', // Base Leadership → Campus Leadership (and its director row → Campus Director): old-name rows read back new, old-name accounts keep every right
+  'test-team-count.mjs', // a team's head count includes its leader and co-leaders: the question says so, the Teams Database never counts fewer than the people listed, SR Hospitality's request says where the number comes from
+  'test-outreach.mjs', // Outreach Teams: who reads and writes the ministries directory and the teams' schedules, repeating visits (the page and the server lay them on the same days), publishing onto the team's portal, the Calendar's visits
   'test-team-trips.mjs', // Outreach Teams: one record per team (seeded from the Lovable hub), campus-bound add/edit/delete, teams become weekly rows in the week they leave and replace hand-logged ones
   'test-hospitality.mjs', // SR Hospitality: Hospitality ministry + admins only; buildings, rooms, beds; bookings cleaned, no bed in two bookings a night, maintenance beds out; upcoming Teams Database teams are bed requests until booked; bed board moves / swaps / placing / taking off
   'test-duty.mjs', // weekly schedules: Culinary makes the cooking schedule, Hospitality the morning chores (and admins); new weeks from the template then the week before; drafts hidden until published; names on offer (campus staff, other staff, teams here, guests, typed before); a team sees them in the portal once arrived
@@ -64,6 +78,7 @@ const SERVER = [
   'test-hr-candidates.mjs', // HR → Candidates: the gate, a candidate is a name + type + stage, stage moves are logged, notes append, follow-ups due within a week count on boot, archive/unarchive
   'test-applicant-walls.mjs', // every handler tried with an applicant's sign-in: none of staff's or admin's opens, nothing of anyone else leaks
   'test-intercession.mjs',   // Intercession: who plans and reads, cleaning, prayer needs (private ones), the fast and its joins (counts only, never who), the weekly rows (tagged tool:intercession, never over a typed number)
+  'test-worship-hub.mjs',    // Worship Hub: who opens it, what a member may save, profiles from the app, approved time off, the song import, a week's worship leader building its run sheet
   'test-dts.mjs',            // GPDTS: the board's gate and counts, the pipeline's weekly rows (tagged, never over a typed number), graduated / potential staff, lectures, contacts, a lead joined by sign-up, who sees what on the portal
   'test-dts-budget.mjs',     // GPDTS → Finances → Budget: a school's plan line by line, saved whole and cleaned, expenses on its lines, the plan on the Finances office's card
   'test-dts-fees.mjs',       // GPDTS lecture fees: each student's A/B/C category from their country (any spelling), the school's total from the accepted students, the same on the Finances dashboard for the office and Campus Leadership only, nothing from the application
@@ -93,11 +108,20 @@ const SERVER = [
   'test-gpstrengths.mjs', // the free GP Strengths test: content, fair pairs, server scoring, who sees what
   'test-staff-email.mjs', // one profile per email; adminMergeStaff cleans up a real duplicate
   'test-overscroll-behavior.mjs', // none of the three pages' html/body may go back to overscroll-behavior:none (confirmed live: it disabled scrolling entirely on real desktop Chrome)
+  'test-bible.mjs',  // the Bible's reading plans (server): the plan file whole and agreeing with the server, start / stop / tick / own pace, only your own, the ESV kept under 450 verses
+  'test-votd.mjs',  // the verse of the day (server): the same for everyone, the ESV words only with a key and kept a day, the wall, reactions as counts, who may
   'test-voice-tasks.mjs',  // Talk it through → tasks (server): off without the key, what is sent to Claude, the answer held to real days / lists / people, nothing saved, the day's limit
 ];
 
 const BROWSER = [
-  'test-worship-ui.mjs',     // the Worship rota on My Ministry: tabs, the people picker, songs, publish; My Home's line, the bell, ☰ → Worship rota for anyone
+  'test-team-app.mjs',
+  'test-team-birthdays.mjs',
+  'test-invite.mjs',
+  'test-admin-add-ui.mjs',
+  'test-light-mode-ui.mjs',
+  'test-mbook-ui.mjs',
+  'test-srq-ui.mjs',  // SR Ministries on My Ministry: three tabs, schools and age groups, a quarter entered, the dashboard, read-only for leadership, Khmer, 320px
+  'test-kitchen-fin-ui.mjs', // Kitchen Finance on Culinary's page: the tab between Today and Our tools, the week picker, the budget, every kind of spending, the office's steps, Khmer, 320px
   'test-fin2-frame-ui.mjs',  // the finance tool in My Ministry is one page with the app: the frame as tall as the page, the bar sticks, sheets on screen
   'test-fin2-page.mjs',      // the finance tool in Impact: loads from the server, saves, a clash shows the newer copy, leadership read-only, the demo's entries brought in
   'test-ux-ui.mjs',            // ☀️ Today on My Home, 🔍 search from the header, the app's own Yes / Cancel sheet, Undo on a deleted task
@@ -115,6 +139,8 @@ const BROWSER = [
   'test-guest-ui.mjs',    // Look around without an account: the preview — the app itself on a made-up campus, the real Library, the real store untouched, no credentials ever sent
   'test-required-ui.mjs', // books-read tally, "Finish your profile", read + sign with a drawn signature, admin view, HR → Required
   'test-ministry-tools-ui.mjs', // My week: log, partners, reflection, base plants; Cafe: open, till, counters, expenses, rota, close, set up; Khmer at 320px
+  'test-pip-ui.mjs',         // a performance improvement plan on the page: start from the mentee, goals, share, the person reads and rates, check-in, extend, close; fits 320px
+  'test-job-plan-ui.mjs',    // the year's plan on the page: rules, roles that fit, four quarters with EOS's questions, hand in; job descriptions; leaders' views; 320px and Khmer
   'test-p360-ui.mjs',        // 360 reviews on the page: start with quick picks, answer (a board login too), close, results, plan from a growth area, the quarter's review, share
   'test-lead-roles-ui.mjs',  // each Campus Leadership role its own My Ministry: International, National, a department's Director, untitled; opens on Overview each time
   'test-pull-drill.mjs',    // the pull gesture on both pages, and which figures open
@@ -134,6 +160,7 @@ const BROWSER = [
   'test-offline-queue.mjs', // a bad connection queues Weekly Goals/health check-in saves instead of losing them, and replays them once back online
   'test-ministry-redesign.mjs', // My Ministry: Numbers/OKRs tabs, dashboard tiles, the logged-weeks strip, one button unfolds the form, personal numbers, leader-only editor
   'test-org-chart.mjs', // Team → Structure: the campus as levels — Campus Leadership, a connector, one box per department with its ministries — built from profiles, nothing to edit or fetch
+  'test-outreach-ui.mjs', // Outreach schedules and the directory on the page: free / full / closed ministries in the picker, a weekly visit with a day left out, publishing to the portal (+ .ics), the Teams Database card, the Sports leader's Calendar, Khmer at 320px
   'test-outreach-teams.mjs', // Teams Database: month/quarter/year dashboard over finished teams, one form to add/edit/delete a team; My Ministry picker + banner, period toggle, personal numbers off the page
   'test-hospitality-page.mjs', // SR Hospitality page: menu + My Ministry door for Hospitality and admins only, tonight tiles, week/month/quarter bars, team requests fit / short, Book beds + Pick beds for me, bed clashes, rooms; the 14-day bed calendar; the bed board's tap-to-move, swap and drag; phone and desktop
   'test-duty-page.mjs', // weekly schedules page: My Home card with your duties, the menu, the table (scrolls in its card), Share as image (a PNG), Culinary's draft from last week + name picker + rows + Publish, Hospitality's chores place by place; phone and desktop
@@ -149,6 +176,7 @@ const BROWSER = [
   'test-health-export.mjs',  // Base health → Export as slides: the deck, its figures against the page, PNG, close
   'test-health-quarters.mjs', // Base health → Quarter by quarter: columns per quarter with ▲/▼, per-question minis, Siem Reap parity, the deck's By-quarter slides
   'test-portal-page.mjs',   // portal.html: front door + deep link, sign-up, the dashboard timeline, language toggle, desktop layout, the staff view and its gate
+  'test-portal-school.mjs',   // which DTS: the applicant's pick, the DTS tab by year and school; added to the GP app → the setup steps from the application
   'test-portal-import-ui.mjs', // portal ☰ → Import applications: a Google Form CSV matched to the DTS form, bilingual answers to options, phones' lost 0, preview, import, the record's notes
   'test-admin-portal-access.mjs', // Admin → Portal access: the card, campus chips, the two ticks call adminUpdateStaff
   'test-ministry-load-error.mjs', // My Ministry / Teams Database when the on-demand load crashes: the error card with the server's words and Try again, one request not a storm
@@ -163,6 +191,11 @@ const BROWSER = [
   'test-pull-update-ui.mjs', // pulling down brings in a new version of the app
   'test-prayer-ui.mjs',   // prayer requests: campus / all of YWAM GP / only my mentor, seen by exactly those; I prayed is a count; answered by the asker
   'test-support-ui.mjs',  // support raising: your partners and goal, private; the mentor sees totals only and only when shared
+  'test-my-finance.mjs',  // My finances: the Home quick app, who gave each month, a budget, what is owed to the base (from the A/R report, only your own), Pay the base, I've paid → the office
+  'test-localout.mjs',  // local outreach: Evangelism's calendar of outreaches into the city; sign-ups, a team or school on a day (and on the team's schedule), the bell, the Calendar
+  'test-claude-key.mjs',  // Connect Claude: a personal key signs Claude in as its owner, never into its own settings; the card
+  'test-cninvite.mjs',  // Community Night invites: who invited whom, who came, the door team, names kept to the inviter and the door, the bell
+  'test-rota.mjs',  // the Community Night rota (Community Night, Evangelism, the LD director) and the Campus Directors' Friday staff development plan; the bell for who is on
   'test-first30-ui.mjs',  // My Home's first 30 days: ticked by itself from what the app knows, rows go where it's done, gone after 45 days or hidden
   'test-reminders.mjs',   // reminders: an admin's keys, only real push services, encrypted to the phone (RFC 8291) and signed (VAPID), the hourly run sends only what applies
   'test-reminders-ui.mjs', // Profile & settings → Reminders: on for this phone, the hour and kinds, a test, off; Admin → Reminders
@@ -184,6 +217,11 @@ const BROWSER = [
   'test-gp-tasks.mjs',  // GP Tasks: ministry/department/personal lists, who sees and changes what, requests, Campus Leadership, the filter, board cards
   'test-gp-tasks-ui.mjs',  // GP Tasks in the browser: lists, Enter to add, day/time/person, the bell, asking another ministry, My Ministry's tab, the board card
   'test-gp-tasks-week-ui.mjs',  // GP Tasks: light / dark, the Inbox's This week across every list; the Portal as an app with its own icon
+  'test-bible-ui.mjs',  // the Bible page: a plan started, today's reading ticked and read, the habit ticked, catching up, own pace, a themed plan, Khmer, 320px
+  'test-votd-ui.mjs',  // the verse of the day: My Home's strip, the pop-up, writing and reacting, live on another phone, the Bible widget, Khmer, 320px
+  'test-coach.mjs',  // the coach on Jobs & your plan: a chat with Claude in the background, the plan used as a draft only
+  'test-secret-santa.mjs',  // Secret Santa: the draw (nobody themselves, nobody twice, locked in, secret), the button, the slot machine, the countdown
+  'test-coach-call.mjs',  // call the coach: a voice call in the app — heard (Azure), answered (Claude), spoken (Azure); the week → tasks, the year → the coach's plan; Chromium's made-up microphone
   'test-voice-tasks-ui.mjs',  // Talk it through → tasks: the microphone, the words sent once, the tasks to check, Add, a phone that can't listen, Khmer
   'test-students.mjs',  // students: profiles from SR Hospitality, invite + Google join, the student door (own data only), LD-only mentors
   'test-student-app-ui.mjs',  // the student GP app: staff Students page + invite, portal Go to GP app, student mode tabs/home/menu, mentor accept
@@ -207,7 +245,9 @@ const BROWSER = [
   'test-mentor-health.mjs', // a mentor sees a mentee by name
   'test-mentor-weeks.mjs',  // a mentor can look back at any week: picker, check-in, habits, goals, logs
   'test-rocks-ui.mjs',      // Rocks and the Scorecard on the page: a ministry's Rocks tab (add in a line, on / off / done, a note, next quarter), the Scorecard with goals and ✓ / ✗, Campus Leadership and its meeting, a teammate's page, Khmer, 320px, dark
+  'test-ministry-today-ui.mjs',   // My Ministry opens on Today: tap +1 (three taps, one save), undo, a long press to type, faith numbers plain, the ring, the streak, the win of the day, the Friday wrap, offline then back, read-only, a tool ministry's strip, Khmer, 320px
   'test-notif-bell-actions.mjs', // an action button drawn in the bell drawer actually works, not just the inline card
+  'test-notif-clear-ui.mjs',    // Clear all hides what it cleared, not what comes later; news that is over leaves the bell
   'test-okr-admin-view.mjs', // (was the admin's OKR view) an admin sees every department's rocks on both campuses, folded, and changes or adds any; a non-admin sees none of it
   'test-ministry-browse.mjs', // My Ministry's "jump to any ministry" picker: admin authorization, and Save Week uses the browsed ministry's own dept
   'test-personal-metrics-cadence.mjs', // Campus Leadership personal figures move to the weekly card; Total Staff/Staff Debt get their own Department Headcount section

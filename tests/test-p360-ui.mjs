@@ -96,7 +96,7 @@ const go = async (page) => { await page.evaluate(() => { S.view = 'p360'; S.p3Su
 {
   const { ctx, page } = await open('mark');
   ok('My Home has no 360 tile while nothing waits — it is in ☰', !(await page.$('#p3Tile')));
-  await page.evaluate(() => { S.menuOpen = true; renderMenu(); }); await page.click('#menuRoot [data-menu-item="p360"]'); await page.waitForTimeout(900);
+  await page.evaluate(() => { S.menuOpen = true; renderMenu(); }); await page.$eval('#menuRoot [data-menu-item="p360"]', (b) => b.click()); await page.waitForTimeout(900);
   ok('the page says plainly how it stays anonymous', /How it stays anonymous/i.test(await main(page)) && /never who/.test(await main(page)));
   await page.click('#p3New'); await page.waitForTimeout(400);
   ok('starting one: under three picked, it says how many more', /Pick 3 more/.test(await page.$eval('#p3Send', (e) => e.innerText)) && await page.$eval('#p3Send', (e) => e.disabled));
@@ -141,7 +141,9 @@ a = await answer('', { board: 'mary' }, { faith: 5, vision: 4, care: 4, comms: 3
 ok('a board member answers from their own board login', p3()[0].answers.length === 3 && p3()[0].done.includes('bd1'));
 {
   const { ctx, page } = await open('cy');
-  ok('My Home tells someone asked that one is waiting', /1 waiting for your feedback/.test(await page.$eval('#p3Tile', (e) => e.innerText)));
+  ok('the bell tells someone asked that one is waiting (About me left My Home, Dec 2026)', await page.evaluate(() => visibleNotifItems_().some(i => /1 waiting for your feedback/.test(i.text))));
+  await page.evaluate(() => { S.view = 'aboutme'; render(); });
+  ok('… and About me says so too', /1 waiting for your feedback/.test(await page.$eval('#p3Tile', (e) => e.innerText)));
   await go(page); await page.click('[data-p3decline]'); await page.waitForTimeout(900);
   ok('… and they can say not this time', !(await page.$('[data-p3answer]')) && (p3()[0].declined || []).includes('st4'));
   await ctx.close();

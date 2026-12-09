@@ -7,12 +7,12 @@
 
 /* ---------- 2. Search ---------- */
 /* Other words people type for a page. English; a page's own label (in the app's language) always matches too. */
-var FIND_WORDS={ qreport:'report quarter quarterly donors government ministry story pdf print', worship:'music songs band rota roster worship team', intercession:'prayer need wednesday fast fasting', fast:'fasting prayer 21 days intercession', base:'dashboard figures numbers salvations staff', caltasks:'calendar tasks to-do todo events', ywamgp:'organisation organization board leadership structure',
-  prayer:'pray requests', p360:'feedback review peers', tests:'personality strengths apest gifts couple marriage quiz', leave:'time off holiday vacation pto away',
+var FIND_WORDS={ asktech:'fix broken repair maintenance technical leak light fan aircon plumbing electric request help', qreport:'report quarter quarterly donors government ministry story pdf print', worship:'music songs band rota roster worship team gp music', intercession:'prayer need wednesday fast fasting', fast:'fasting prayer 21 days intercession', base:'dashboard figures numbers salvations staff', caltasks:'calendar tasks to-do todo events', ywamgp:'organisation organization board leadership structure',
+  bible:'scripture reading plan chronological verse esv devotion', prayer:'pray requests', p360:'feedback review peers', tests:'personality strengths apest gifts couple marriage quiz', leave:'time off holiday vacation pto away',
   library:'books read reading summaries', sched:'cooking chores kitchen duty rota', hosp:'rooms beds bookings guests', students:'dts school', portal:'applications applicants teams',
   hr:'contracts candidates human resources', admin:'accounts approvals settings', kmreview:'translation', khmer:'language vocabulary english flashcards',
   'tab:week':'home goals habits', 'tab:ministry':'scorecard rocks numbers kpis okrs metrics priorities goals', 'tab:team':'directory people staff structure', 'tab:health':'check-in checkin weekly', 'tab:profile':'settings photo pin password reminders appearance dark',
-  mycontract:'contract papers sign legal', mentor:'mentorship mentor mentee one-on-one 1-on-1', goals:'annual goals smart tasks', support:'support raising partners donors fundraising', whoshere:'on campus who is here' };
+  mycontract:'contract papers sign legal', mentor:'mentorship mentor mentee one-on-one 1-on-1', goals:'annual goals smart tasks', finance:'money support raising partners donors fundraising budget fees staff fees pay aba base owe debt who gave', whoshere:'on campus who is here' };
 function gpFindPages_(){
   var out=[], seen={};
   var push=function(id, label, icon, go){ if(seen[id]) return; seen[id]=1; out.push({ kind:'page', id:id, label:label, icon:icon||'', words:FIND_WORDS[id]||'', go:go }); };
@@ -24,7 +24,8 @@ function gpFindPages_(){
   var was=S.menuOpen; S.menuOpen=true; renderMenu();
   document.querySelectorAll('#menuRoot [data-menu-item]').forEach(function(b){
     var id=b.getAttribute('data-menu-item'), ic=b.querySelector('.drawerIcon'), lb=b.querySelector('.drawerLabel');
-    push(id, (lb ? lb.textContent : '').replace(/ · \d+$/,''), ic ? ic.innerHTML : '', function(){ S.menuOpen=true; renderMenu(); var x=document.querySelector('#menuRoot [data-menu-item="'+id+'"]'); if(x) x.click(); else { S.menuOpen=false; renderMenu(); } });
+    push(id, (lb ? Array.prototype.map.call(lb.childNodes, function(n){ return n.nodeType===3 ? n.textContent : ''; }).join('') : '').trim().replace(/ · \d+$/,''),   /* the label alone — never an admin's who-can-see line (.drawerWho) */
+      ic ? ic.innerHTML : '', function(){ S.menuOpen=true; renderMenu(); var x=document.querySelector('#menuRoot [data-menu-item="'+id+'"]'); if(x) x.click(); else { S.menuOpen=false; renderMenu(); } });
   });
   S.menuOpen=!!was; renderMenu();
   if(!S.guest && !S.student && !S.board){
@@ -32,7 +33,6 @@ function gpFindPages_(){
     v('mycontract', t('My contract'), '📄', '', function(){ openMyContract_(); });
     v('mentor', t('Mentorship'), '🤝', 'mentor');
     v('goals', t('Goals & Tasks'), '🎯', 'goals');
-    v('support', t('Support raising'), '💰', 'support');
     v('intercession', t('Wednesday intercession'), '🙏', '', function(){ icpOpen_('wed'); });
     v('whoshere', t('Who’s here'), '🏠', '', function(){ S.whosFrom='week'; S.view='whoshere'; render(); window.scrollTo(0,0); whosHereLoad_(true); });
   }
@@ -77,7 +77,7 @@ function gpFindDraw_(first){
   var sec=function(title, rows){ if(rows.length) h+='<div class="findSec">'+esc(title)+'</div>'+rows.join(''); };
   var row=function(icon, main, sub, item){ flat.push(item); return '<button class="findRow" data-find="'+(flat.length-1)+'"><span class="findIc">'+icon+'</span><span class="findTxt"><b>'+esc(main)+'</b>'+(sub ? '<span>'+esc(sub)+'</span>' : '')+'</span><span class="findGo">›</span></button>'; };
   sec(F.q.trim() ? t('Pages') : t('Go to'), R.pages.map(function(p){ return row(p.icon, p.label, '', { go:p.go }); }));
-  sec(t('People'), R.people.map(function(p){ return row(avatarHtml(p,'sm'), p.name, [p.ministry ? t(p.ministry) : '', p.dept ? t(p.dept) : ''].filter(Boolean).join(' · '), { person:p.id }); }));
+  sec(t('People'), R.people.map(function(p){ return row(avatarHtml(p,'sm'), p.name, gpHomeIs_(p) ? gpHomeLine_(p) : [p.ministry ? t(p.ministry) : '', p.dept ? t(p.dept) : ''].filter(Boolean).join(' · '), { person:p.id }); }));
   sec(t('Ministries'), R.mins.map(function(o){ return row('<span class="findEmoji">'+((typeof MIN_EMOJI!=='undefined' && MIN_EMOJI[o.min]) || '📊')+'</span>', t(o.min), t(o.dept), { min:o }); }));
   sec(t('Books'), R.books.map(function(b){ return row('<span class="findEmoji">📚</span>', libTitle_(b), libAuthor_(b), { book:b.id }); }));
   if(!flat.length) h='<p class="findNone">'+esc(gpT('Nothing found for “{q}”.',{q:F.q.trim()}))+'</p>';
@@ -184,27 +184,35 @@ function bindUx_(){ bindFind_(); bindQuickApps_(); if(typeof gameIntroMaybe_==='
    slides down from the top, like on a smartphone … swipe it up and it's just in your notification bell … tap it and you
    can finish that one thing") ----------
    What it shows is the bell's own list (visibleNotifItems_: the check-in on Tuesday, goals not set, numbers due, a 1-on-1
-   asked for…): one at a time, the newest first, each once a day (gp-banner-seen = {key: date}, only today's kept), the
+   asked for…): one at a time, the newest first, each once (gp-banner-seen = {key: date}, 60 days kept), the
    first a few seconds after the app is up, then at most one every GP_BANNER_GAP_MS. It stays GP_BANNER_SHOW_MS and slides
    away by itself; ✕ or a swipe up sends it away now. Nothing is cleared — it is still in the bell. A tap does the thing:
    with one action (Answer it, Enter them, Open) that action, exactly as the bell's button does it; with two (Approve /
    Deny, Accept / Pick another time) or none, the bell opens so the person chooses there. Not for guests, students, the
    board, a preview or the GP Tasks app, and not under a test browser unless localStorage 'gp-banner-test' is set. */
+/* Turned off for everyone (Dec 2026, Andrew: "Can you stop the notifications. It's becoming too much"): nothing slides
+   down; every item is still in the bell. The code is kept — set this to true to bring it back. Tests that set
+   'gp-banner-test' still run it. */
+var GP_BANNER_ON=false;
 var GP_BANNER_FIRST_MS=4000, GP_BANNER_GAP_MS=60000, GP_BANNER_SHOW_MS=9000;
 var _gpBan={ timer:0, hide:0, last:0, cur:null };
 function gpBannerOn_(){
   if(!S.me || S.guest || S.student || S.board || S.stuPreview || !S.auth || !S.auth.user) return false;
   if(S.bootStale || S.offlineSince || S.view==='login') return false;
-  if(S.awaiting || (typeof setupWanted_==='function' && setupWanted_())) return false;   // the setup steps and the waiting page
+  if(S.awaiting || S.worshipOnly || (typeof setupWanted_==='function' && setupWanted_())) return false;   // the setup steps, the waiting page, a Worship-only account
   if(typeof gpTasksApp_==='function' && gpTasksApp_()) return false;
   if(navigator.webdriver && !lsGet('gp-banner-test')) return false;
+  if(!GP_BANNER_ON && !lsGet('gp-banner-test')) return false;
   return true;
 }
-function gpBannerKey_(it){ return String(it.when||'').slice(0,10)+'|'+String(it.text||'').slice(0,120); }
+/* each item slides down ONCE (Dec 2026 — it was once a day, so an old leave approval came down again every day): its
+   key is the bell's own (date + English words), so what is dated today (numbers overdue, HR) still comes again tomorrow */
+function gpBannerKey_(it){ return it.key || (String(it.when||'').slice(0,10)+'|'+String(it.text||'').slice(0,120)); }
 function gpBannerSeen_(){
-  var today=todayStr(), m={};
+  var cut=new Date(Date.now()-60*864e5).toISOString().slice(0,10), m={};
   try { m=JSON.parse(lsGet('gp-banner-seen')||'{}')||{}; } catch(e){ m={}; }
-  Object.keys(m).forEach(function(k){ if(m[k]!==today) delete m[k]; });
+  if(!m || typeof m!=='object' || Array.isArray(m)) m={};
+  Object.keys(m).forEach(function(k){ if(!(String(m[k])>=cut)) delete m[k]; });
   return m;
 }
 function gpBannerMark_(it){ var m=gpBannerSeen_(); m[gpBannerKey_(it)]=todayStr(); lsSet('gp-banner-seen', JSON.stringify(m)); }
@@ -284,16 +292,18 @@ function gpBannerOpen_(){
      (`dashSwallow_`), and the tap that ends a hold never opens what was held.
    - Saved with `saveDashLayout` (`{apps, widgets, rows}`, on the staff record; the apps also as `quickApps`) a moment
      after each change (`dashSoon_`), and at once on Done. */
-var QA_DEFAULT=['caltasks','library','khmer','leave'], QA_MAX=10, QA_HOLD_MS=450, DASH_HOLD_MS=450;
+// Dec 2026: 💰 Finance (My finances, 34-myfinance.js) came with the card, first.
+var QA_DEFAULT=['finance','evqr','caltasks','library','khmer','leave'],   /* evqr: everyone's invite QR (Dec 2026, Andrew: "roll this out for everybody on our base") */
+    QA_MAX=10, QA_HOLD_MS=450, DASH_HOLD_MS=450;
 var QA_SKIP={ applogout:1, boardlogout:1, stuexit:1, openapp:1, stuportal:1, guestreg:1, guestlogin:1 };
 var DASH_LOCKED_APPS=QA_DEFAULT;
 var DASH_W_LOCKED=['goals','habits','health','tasks'];
-var DASH_W_EXTRA=['daysoff','mentor','streak','books','yeargoals'];
-var DASH_ROWS=['sched','base'];          // the rows that come with the card
+var DASH_W_EXTRA=['bible','daysoff','mentor','streak','books','yeargoals'];
+var DASH_ROWS=['habits','sched','base'];   // the rows that come with the card (habits since Dec 2026, Andrew: "easier to track your habits if it's sitting in the dashboard")
 var DASH_ROW_EXTRA=['reading'];          // a row someone can add (Nov 2026: the book suggestions became notes; the reading row is off unless added)
 var DASH_W_MAX=8;
 /* the bar's own short names, so a name fits under its icon (the menu's full name is the button's label for a screen reader) */
-var QA_SHORT={ caltasks:'Calendar', khmer:'Language', leave:'Leave', mycontract:'My contract', whoshere:'Who’s here', goals:'Goals', mentor:'Mentor', p360:'360 reviews' };
+var QA_SHORT={ finance:'Finance', evqr:'Invite', caltasks:'Calendar', khmer:'Language', leave:'Leave', mycontract:'My contract', whoshere:'Who’s here', goals:'Goals', mentor:'Mentor', p360:'360 reviews', aboutme:'About me' };
 function qaName_(p){ return QA_SHORT[p.id] ? t(QA_SHORT[p.id]) : p.label; }
 function qaOn_(){ return !!(S.me && S.auth && S.auth.user && !S.guest && !S.student && !S.board && !S.stuPreview); }
 function qaCatalog_(){
@@ -308,7 +318,8 @@ function dashUniq_(a){ return (a||[]).filter(function(x, i, arr){ return typeof 
 /* the person's order, with everything that came with the card put back if it is missing */
 function dashLayout_(){
   var L=(S.me && S.me.dashLayout) || {};
-  var apps=dashUniq_(Array.isArray(L.apps) ? L.apps : (Array.isArray(S.me.quickApps) ? S.me.quickApps : QA_DEFAULT));
+  var apps=dashUniq_((Array.isArray(L.apps) ? L.apps : (Array.isArray(S.me.quickApps) ? S.me.quickApps : QA_DEFAULT)).map(function(id){ return id==='support' ? 'finance' : id; }));
+  if(apps.indexOf('finance')<0) apps.unshift('finance');   // My finances came with the card in Dec 2026: first, for a layout saved before
   DASH_LOCKED_APPS.forEach(function(id){ if(apps.indexOf(id)<0) apps.push(id); });
   var widgets=dashUniq_(Array.isArray(L.widgets) ? L.widgets : DASH_W_LOCKED).filter(function(id){ return DASH_W_LOCKED.indexOf(id)>-1 || DASH_W_EXTRA.indexOf(id)>-1; });
   DASH_W_LOCKED.forEach(function(id){ if(widgets.indexOf(id)<0) widgets.push(id); });
@@ -319,6 +330,8 @@ function dashLayout_(){
      chores … to the very top … mix and match") */
   var all=['apps','widgets'].concat(rows.map(function(r){ return 'row:'+r; }));
   var order=dashUniq_(Array.isArray(L.order) ? L.order : []).filter(function(b){ return all.indexOf(b)>-1; });
+  /* the habits row came to a card already arranged (Dec 2026): it goes in under the widgets, not at the very bottom */
+  if(order.length && order.indexOf('row:habits')<0){ var wi=order.indexOf('widgets'); order.splice(wi>-1 ? wi+1 : order.length, 0, 'row:habits'); }
   all.forEach(function(b){ if(order.indexOf(b)<0) order.push(b); });
   return { apps:apps.slice(0, QA_MAX), widgets:widgets.slice(0, DASH_W_MAX), rows:rows, order:order, v:2 };
 }
@@ -345,6 +358,11 @@ function dashWidget_(id, c){
     var I=S.gpTaskInfo; if(!I) return null;
     var n=I.inbox || I.open || 0;
     return { label:t('Tasks'), title:t('GP Tasks'), attrs:'id="goGpTasks"', inner:'<span class="heroWRing heroWIcon">'+GPT_SVG.tasks+(n ? '<span class="gtBadge heroWBadge'+(I.inbox?'':' quiet')+'">'+n+'</span>' : '')+'</span>' };
+  }
+  if(id==='bible'){   // the Bible: its reading plans and the day streak (37-bible.js)
+    if(!bibOn_()) return null;
+    var bst=bibStreak_(bibMe_().log);
+    return { label:t('Bible'), title:t('Bible'), attrs:'data-gobible="1"', inner:'<span class="heroWRing heroWIcon" aria-hidden="true">📖'+(bst ? '<span class="gtBadge heroWBadge quiet">🔥'+bst+'</span>' : '')+'</span>' };
   }
   if(id==='daysoff'){
     var yr=String(new Date().getFullYear()), yt=(S.trips && S.trips.totals && S.trips.totals[yr]) || {personal:0}, cap=(S.trips && S.trips.ptoCap) || 30;
@@ -401,10 +419,41 @@ function qaBarHtml_(){
 
 /* ---- the rows ---- */
 function dashRowHtml_(id, edit){
-  var inner = id==='sched' ? (typeof dutyHtml==='function' ? schedHomeHtml_() : '') : id==='reading' ? libHeroRowHtml_() : id==='base' ? homeBaseHtml_() : '';
+  var inner = id==='habits' ? habitsDashRowHtml_() : id==='sched' ? (typeof dutyHtml==='function' ? schedHomeHtml_() : '') : id==='reading' ? libHeroRowHtml_() : id==='base' ? homeBaseHtml_() : '';
   return inner ? '<div class="dashRow" data-dashrow="'+id+'">'+inner+(edit && DASH_ROW_EXTRA.indexOf(id)>-1 ? dashX_('r', id, t(DASH_ROW_NAME[id]||id)) : '')+'</div>' : '';
 }
-var DASH_ROW_NAME={ sched:'Chores and cooking', reading:'Reading', base:'The base at a glance' };
+var DASH_ROW_NAME={ habits:'Habits', sched:'Chores and cooking', reading:'Reading', base:'The base at a glance' };
+/* The habit tracker in the dashboard card (Dec 2026, Andrew): today's habits as small tiles to tap ([data-habit], the same
+   handler as the Habits card), "n of m today", and small ways into the rest — an earlier day, choosing habits, streaks,
+   the ones due on other days — which open the full Habits card under the card (homeHtml) until it is closed. */
+function habitsDashRowHtml_(){
+  var all=myHabits(), now=new Date(), log=logForDate(todayStr());
+  var list=all.filter(function(hb){ return habitDue(hb, now); }), rest=all.length-list.length;
+  var doneN=list.filter(function(hb){ return habitDoneToday(hb, log); }).length;
+  var h='<div class="dashHabits" id="sec-habits"><div class="dhHead"><span class="dhTitle">✅ '+esc(t('Habits'))+'</span>'+
+    '<span class="dhCount">'+esc(!all.length ? '' : list.length ? gpT('{done} of {total} done',{done:doneN,total:list.length}) : t('Nothing due today — enjoy the rest.'))+'</span></div>';
+  if(!all.length) return h+'<button class="dhLink" data-dashhabit="edit">'+esc(t('Choose my habits'))+' ›</button></div>';
+  if(list.length) h+='<div class="dhGrid">'+list.map(function(hb){
+    var meta=habitMeta(hb), on=!!(log && didHabit(log, hb.id)), met=!on && habitWeekMet(hb, now);
+    var ws=hb.perWeek ? habitWeekStreak_(hb).now : 0, run=hb.perWeek ? habitWeekCount(hb, now)+'/'+hb.perWeek+(ws>0 ? ' 🔥 '+ws : '') : (habitStreak(hb)>0 ? '🔥 '+habitStreak(hb) : '');
+    return '<button class="habitBtn dhBtn'+(on?' on':'')+(met?' met':'')+'" data-habit="'+esc(hb.id)+'" aria-pressed="'+(on?'true':'false')+'">'+
+      '<span class="hIcon">'+esc(meta.icon)+'</span><span class="hLabel">'+esc(t(meta.label))+'</span>'+
+      '<span class="hRun">'+(run ? esc(run) : '&nbsp;')+'</span></button>';
+  }).join('')+'</div>';
+  return h+'<div class="dhLinks">'+
+    '<button class="dhLink" data-dashhabit="past">📅 '+esc(t('Forgot one?'))+'</button>'+
+    (rest ? '<button class="dhLink" data-dashhabit="rest">'+esc(rest===1 ? t('1 more on other days') : gpT('{n} more on other days',{n:rest}))+'</button>' : '')+
+    '<button class="dhLink" data-dashhabit="streaks">🔥 '+esc(t('Streaks'))+'</button>'+
+    '<button class="dhLink" data-dashhabit="edit">⚙️ '+esc(t('Choose'))+'</button></div></div>';
+}
+function dashHabitGo_(what){
+  gpTap();
+  if(what==='past'){ var d=new Date(); d.setDate(d.getDate()-1); S.habitPast=fmtD(d); }
+  else if(what==='edit'){ S.habitEdit=true; S.habitNew=null; S.habitSnap=JSON.parse(JSON.stringify(myHabits())); }
+  else if(what==='streaks') S.habitMore=true;
+  else if(what==='rest') S.habitShowRest=true;
+  render();   // the part opens in a pop-up (habitSheetHtml_), so the page stays where it is
+}
 
 /* ---- the card ---- */
 function dashBodyHtml_(c){
@@ -476,10 +525,14 @@ function dashSwallow_(){
   }, true);
 }
 function bindQuickApps_(){
+  Array.prototype.forEach.call(document.querySelectorAll('[data-dashhabit]'), function(b){ b.onclick=function(){ if(!S.qaEdit) dashHabitGo_(b.getAttribute('data-dashhabit')); }; });
   var hero=document.querySelector('.myHero'); if(!hero || !document.getElementById('qaBar') && !document.getElementById('dashWidgets')) return;
   if(!qaOn_()) return;
   dashSwallow_();
   hero.classList.toggle('dashEditing', !!S.qaEdit);
+  /* a touch that turns into a drag keeps the page still: touch events go on to the element the touch began on even once
+     the card is drawn again, so the listener sits on this card, present from the touch's start */
+  if(!hero._dashTouch){ hero._dashTouch=true; hero.addEventListener('touchmove', function(ev){ if(_dashDrag && ev.cancelable) ev.preventDefault(); }, { passive:false }); }
   /* what each thing opens */
   Array.prototype.forEach.call(hero.querySelectorAll('[data-qago]'), function(b){
     b.onclick=function(){ if(S.qaEdit) return; var id=b.getAttribute('data-qago'); var p=qaCatalog_().filter(function(x){ return x.id===id; })[0]; if(!p) return; gpTap(); p.go(); };
@@ -487,13 +540,24 @@ function bindQuickApps_(){
   Array.prototype.forEach.call(hero.querySelectorAll('[data-dashgo]'), function(b){ b.onclick=function(){ if(!S.qaEdit) dashGo_(b.getAttribute('data-dashgo')); }; });
   /* hold anything on the card to arrange it */
   if(!S.qaEdit){
-    var timer=0, x0=0, y0=0;
+    var timer=0, x0=0, y0=0, cx=0, cy=0;
     hero.onpointerdown=function(e){
-      if(!e.target.closest('.qaItem, .dashItem, .dashRow')) return;
-      x0=e.clientX; y0=e.clientY; clearTimeout(timer);
-      timer=setTimeout(function(){ _dash.held=true; _dash.heldAt=Date.now(); dashEnter_(); }, DASH_HOLD_MS);
+      var tgt=e.target.closest('.qaItem, .dashItem, .dashRow'); if(!tgt) return;
+      x0=cx=e.clientX; y0=cy=e.clientY; clearTimeout(timer);
+      /* which thing was held, so the drag can carry on with it once the card is drawn for editing */
+      var key=tgt.matches('.qaItem') ? '#qaBar .qaItem[data-qa="'+tgt.getAttribute('data-qa')+'"]'
+        : tgt.matches('.dashItem') ? '#dashWidgets .dashItem[data-dashw="'+tgt.getAttribute('data-dashw')+'"]'
+        : '#dashBlocks .dashBlock[data-dashblock="row:'+tgt.getAttribute('data-dashrow')+'"]';
+      timer=setTimeout(function(){
+        timer=0; _dash.held=true; _dash.heldAt=Date.now(); dashEnter_();
+        var el=document.querySelector(key), box=el && el.parentNode;
+        if(!el || !box) return;
+        if(box.id==='qaBar') dashDragStart_(box, el, '.qaItem[data-qa]', 'data-qa', function(ids){ var L=dashLayout_(); L.apps=ids; dashSet_(L); }, cx, cy);
+        else if(box.id==='dashWidgets') dashDragStart_(box, el, '.dashItem[data-dashw]', 'data-dashw', function(ids){ var L=dashLayout_(); L.widgets=ids.concat(L.widgets.filter(function(x){ return ids.indexOf(x)<0; })); dashSet_(L); }, cx, cy);
+        else dashDragStart_(box, el, '.dashBlock[data-dashblock]', 'data-dashblock', function(ids){ var L=dashLayout_(); L.order=ids.concat(L.order.filter(function(x){ return ids.indexOf(x)<0; })); dashSet_(L); }, cx, cy);
+      }, DASH_HOLD_MS);
     };
-    hero.onpointermove=function(e){ if(timer && (Math.abs(e.clientX-x0)>8 || Math.abs(e.clientY-y0)>8)){ clearTimeout(timer); timer=0; } };
+    hero.onpointermove=function(e){ cx=e.clientX; cy=e.clientY; if(timer && (Math.abs(e.clientX-x0)>8 || Math.abs(e.clientY-y0)>8)){ clearTimeout(timer); timer=0; } };
     hero.onpointerup=hero.onpointercancel=hero.onpointerleave=function(){ clearTimeout(timer); timer=0; };
     hero.oncontextmenu=function(e){ if(e.target.closest('.qaItem, .dashItem, .dashRow')) e.preventDefault(); };
   } else {
@@ -528,32 +592,90 @@ function qaAddOpen_(){
     if(kind==='r' && L.rows.indexOf(id)<0){ L.rows.push(id); L.order.push('row:'+id); }
     dashSet_(L); shut(); render(); }; });
 }
-/* dragging within one group: the held thing lifts, and the others make room as it passes over them. The window has
-   the pointer while dragging, because moving the node in the page can drop the element's own pointer capture. */
+/* Dragging within one group (smoother, Dec 2026 — Andrew: "a little glitchy using the edit mode"). What made it jumpy:
+   the held thing stayed in its slot until the finger was over another one, then jumped there; things of different
+   sizes (the rows) swapped back and forth under a still finger; and a hold had to be let go and pressed again before
+   anything moved. Now the held thing follows the finger (`translate`, so the wiggle's `transform` still runs on the
+   others), the others slide out of its way (FLIP: they are drawn where they were and eased to where they now are), a
+   thing it has just passed over is left alone until the finger has left it, near the top or bottom of the screen the
+   page scrolls, and on letting go it eases into its place. A hold that opens editing carries straight on into the drag
+   (dashDragStart_ from the hold's timer), and while dragging the page doesn't scroll under the finger. */
+var _dashDrag=null;
 function dashDrag_(box, sel, attr, done, startOk){
   if(!box) return;
   Array.prototype.forEach.call(box.querySelectorAll(sel), function(it){
     it.addEventListener('pointerdown', function(e){
-      if(e.target.closest('.qaX')) return;
+      if(e.button>0 || e.target.closest('.qaX')) return;
       if(startOk && !startOk(e)) return;
-      e.preventDefault();
-      var moved=false, x0=e.clientX, y0=e.clientY;
-      it.classList.add('drag');
-      var move=function(ev){
-        if(Math.abs(ev.clientX-x0)>4 || Math.abs(ev.clientY-y0)>4) moved=true;
-        var sibs=Array.prototype.filter.call(box.children, function(x){ return x!==it && x.matches(sel); }), over=null, best=1e9;
-        sibs.forEach(function(x){ var r=x.getBoundingClientRect(), cx=r.left+r.width/2, cy=r.top+r.height/2, d=Math.hypot(ev.clientX-cx, ev.clientY-cy);
-          var inside=ev.clientX>=r.left && ev.clientX<=r.right && ev.clientY>=r.top && ev.clientY<=r.bottom; if(inside && d<best){ best=d; over=x; } });
-        if(!over) return;
-        var all=Array.prototype.filter.call(box.children, function(x){ return x.matches(sel); });
-        if(all.indexOf(it)<all.indexOf(over)) box.insertBefore(it, over.nextSibling); else box.insertBefore(it, over);
-      };
-      var up=function(){
-        window.removeEventListener('pointermove', move); window.removeEventListener('pointerup', up); window.removeEventListener('pointercancel', up);
-        it.classList.remove('drag');
-        if(moved) done(Array.prototype.filter.call(box.children, function(x){ return x.matches(sel); }).map(function(x){ return x.getAttribute(attr); }));
-      };
-      window.addEventListener('pointermove', move); window.addEventListener('pointerup', up); window.addEventListener('pointercancel', up);
+      e.preventDefault(); e.stopPropagation();
+      dashDragStart_(box, it, sel, attr, done, e.clientX, e.clientY);
     });
   });
+}
+function dashDragStart_(box, it, sel, attr, done, x, y){
+  if(_dashDrag || !box || !it) return;
+  var hero=box.closest('.myHero'); if(hero) hero.classList.add('dashDragging');
+  it.classList.add('drag');
+  var D=_dashDrag={ box:box, it:it, sel:sel, attr:attr, done:done, x0:x+window.scrollX, y0:y+window.scrollY, cx:x, cy:y, sy:y,
+    moved:false, skip:null, skipR:null, raf:0, nat:null, start:null };
+  D.start=D.nat=dashNat_(it);
+  var place=function(){
+    var dx=(D.cx+window.scrollX)-D.x0-(D.nat.left-D.start.left), dy=(D.cy+window.scrollY)-D.y0-(D.nat.top-D.start.top);
+    it.style.translate=dx+'px '+dy+'px';
+  };
+  var others=function(){ return Array.prototype.filter.call(box.children, function(x){ return x!==it && x.matches(sel); }); };
+  var reorder=function(){
+    var px=D.cx, py=D.cy, over=null;
+    if(D.skip){ var k=D.skipR; if(px<k.left-window.scrollX || px>k.right-window.scrollX || py<k.top-window.scrollY || py>k.bottom-window.scrollY){ D.skip=null; D.skipR=null; } }
+    others().some(function(x){
+      if(x===D.skip) return false;
+      var r=x.getBoundingClientRect();
+      if(px>=r.left && px<=r.right && py>=r.top && py<=r.bottom){ over=x; return true; }
+      return false;
+    });
+    if(!over) return;
+    var sibs=others(), first=sibs.map(function(x){ return x.getBoundingClientRect(); });
+    var all=Array.prototype.filter.call(box.children, function(x){ return x.matches(sel); });
+    if(all.indexOf(it)<all.indexOf(over)) box.insertBefore(it, over.nextSibling); else box.insertBefore(it, over);
+    sibs.forEach(function(x, n){   // FLIP: each moved one is drawn where it was, then eased home
+      x.style.transition='none'; x.style.translate='';
+      var r=x.getBoundingClientRect(), dx=first[n].left-r.left, dy=first[n].top-r.top;
+      if(dx || dy){ x.style.translate=dx+'px '+dy+'px'; x.getBoundingClientRect(); x.style.transition='translate .18s ease'; x.style.translate=''; }
+      else x.style.transition='';
+    });
+    D.skip=over; var o=over.getBoundingClientRect(); D.skipR={ left:o.left+window.scrollX, right:o.right+window.scrollX, top:o.top+window.scrollY, bottom:o.bottom+window.scrollY };
+    D.nat=dashNat_(it); place();
+  };
+  var tick=function(){   // near the top or bottom of the screen, the page scrolls
+    D.raf=0; if(_dashDrag!==D) return;
+    /* only toward the edge the finger is heading for: a row held near the bottom and dragged up must not scroll down */
+    var edge=64, v=(D.cy<edge && D.cy<D.sy-8) ? -Math.ceil((edge-D.cy)/6) : (D.cy>window.innerHeight-edge-60 && D.cy>D.sy+8) ? Math.ceil((D.cy-(window.innerHeight-edge-60))/6) : 0;
+    if(v){ window.scrollBy(0, v); place(); reorder(); D.raf=requestAnimationFrame(tick); }
+  };
+  var move=function(ev){
+    if(ev.cancelable) ev.preventDefault();
+    D.cx=ev.clientX; D.cy=ev.clientY;
+    if(Math.abs(D.cx+window.scrollX-D.x0)>4 || Math.abs(D.cy+window.scrollY-D.y0)>4) D.moved=true;
+    place(); reorder();
+    if(!D.raf) D.raf=requestAnimationFrame(tick);
+  };
+  var touch=function(ev){ if(ev.cancelable) ev.preventDefault(); };   // the page stays put under the finger
+  var up=function(){
+    window.removeEventListener('pointermove', move); window.removeEventListener('pointerup', up); window.removeEventListener('pointercancel', up);
+    document.removeEventListener('touchmove', touch, { passive:false });
+    if(D.raf) cancelAnimationFrame(D.raf);
+    _dashDrag=null;
+    it.style.transition='translate .16s ease'; it.style.translate='';   // eases into its place
+    setTimeout(function(){ it.style.transition=''; it.classList.remove('drag'); if(hero) hero.classList.remove('dashDragging'); }, 170);
+    others().forEach(function(x){ setTimeout(function(){ x.style.transition=''; }, 200); });
+    if(D.moved) done(Array.prototype.filter.call(box.children, function(x){ return x.matches(sel); }).map(function(x){ return x.getAttribute(attr); }));
+  };
+  window.addEventListener('pointermove', move, { passive:false }); window.addEventListener('pointerup', up); window.addEventListener('pointercancel', up);
+  document.addEventListener('touchmove', touch, { passive:false });
+}
+/* where a thing sits in the page, without the translate it is drawn with */
+function dashNat_(el){
+  var tr=el.style.translate, tn=el.style.transition; el.style.transition='none'; el.style.translate='';
+  var r=el.getBoundingClientRect(); el.style.translate=tr; el.style.transition=tn;
+  return { left:r.left+window.scrollX, top:r.top+window.scrollY };
 }

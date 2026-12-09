@@ -51,7 +51,7 @@ var JOB_FOCUS = {
   "SOMD": { dept: "Leadership Development",
     focus: "You disciple students with a focus on language and cross-cultural readiness — tracking English and Khmer growth alongside spiritual formation." },
   "Evangelism": { dept: "Leadership Development",
-    focus: "You lead the front line of sharing the gospel — events, conversations, and people reached — and connect them onward to a church." },
+    focus: "You lead the base's evangelism — sharing the gospel is at the heart of what we do, above all when teams come. You coordinate our base ministries and the local ministries outside the base with the teams coordinator, build each team's outreach schedule once they arrive, and connect the people you meet to Community Night and a local church." },
   "Church Partnerships": { dept: "Leadership Development",
     focus: "You strengthen and plant churches — support partner churches, lead congregations, and start new ones." },
   "Finances": { dept: "Skills Training",
@@ -62,6 +62,12 @@ var JOB_FOCUS = {
     focus: "You keep the base running and improving — complete and progress projects, maintain the facility, and train others in the trade." },
   "Culinary": { dept: "Skills Training",
     focus: "You feed the base well and train cooks — serve meals on time and on budget, and keep the food good." },
+  "Community Night": { dept: "Leadership Development",
+    focus: "You gather the community for a night of food, worship and friendship — invite neighbours and friends, welcome first-time guests, and share the gospel with those who come." },
+  "HR": { dept: "Skills Training",
+    focus: "You look after the people side of the base — staff contracts and renewals, following up potential staff and volunteers, interviews, and welcoming new staff well." },
+  "Admin": { dept: "Skills Training",
+    focus: "You keep the base's paperwork and requests moving — letters and documents, visas and permits, and the everyday admin that frees everyone else for their ministry." },
   "Community Service": { dept: "Campus Leadership",
     focus: "You disciple and support the leaders under Community Service — meet them one-on-one, connect partners, teach, and carry responsibility for staff care and funding." },
   "Youth Education": { dept: "Campus Leadership",
@@ -76,9 +82,10 @@ var JOB_FOCUS = {
 
 /* The focus for a ministry, or null when there is nothing written for it.
    `dept` is optional and only used to disambiguate the Campus Leadership rows. */
+var JOB_FOCUS_ALIAS = { 'GP Music': 'Worship' };   // a ministry's new name, read as the key it is kept under (taxonomy.js MIN_DISPLAY)
 function jobFocus(dept, ministry){
-  var e = JOB_FOCUS[ministry];
+  var e = JOB_FOCUS[ministry] || JOB_FOCUS[JOB_FOCUS_ALIAS[ministry]];
   if(!e) return null;
-  if(dept && e.dept !== dept) return null;
+  if(dept && e.dept !== dept && !(typeof MINISTRY_MOVED_AT !== 'undefined' && Object.keys(MINISTRY_MOVED_AT).some(function(c){ return MINISTRY_MOVED_AT[c][ministry] === dept; }))) return null;
   return e.focus;
 }

@@ -9,6 +9,16 @@
     Keyed by metric name, which is the same join key the entries use; a metric
     with no line here simply shows no ⓘ.  */
 var KPI_GLOSS = {
+  "Community Nights Held": "Community nights you held this week.",
+  "People Attended": "People who came to community night this week.",
+  "First-Time Guests": "People who came for the first time this week.",
+  "Contracts Signed": "Staff contracts signed this week, new or renewed.",
+  "Candidates Followed Up": "Potential staff and volunteers you contacted or followed up this week.",
+  "Interviews Held": "Interviews with potential staff or volunteers this week.",
+  "New Staff Welcomed": "New staff who started this week.",
+  "Requests Handled": "Admin requests you completed this week.",
+  "Documents Processed": "Letters, forms and documents you prepared or filed this week.",
+  "Visas Processed": "Visas and permits you helped with this week.",
   "Answered-Prayer Testimonies": "Answered-prayer stories reported this week.",
   "Attendance at Gatherings": "Total people at your worship gatherings.",
   "Avg English Proficiency (1-10)": "Your read of students' average English level, 1–10.",
@@ -39,6 +49,7 @@ var KPI_GLOSS = {
   "Dinners Served": "Dinners served this week.",
   "Director Weekly Score (1-10)": "Your own honest 1–10 sense of how the week went.",
   "Evangelistic Events Held": "Outreach/evangelism events held this week.",
+  "Events Hosted": "Events the café hosted this week — game nights, open mics and the like.",
   "Facebook Comments Replied": "Comments you replied to on Facebook.",
   "Facebook Followers": "Total Facebook followers — latest count.",
   "Facebook Messages Replied": "Messages you replied to on Facebook.",
@@ -145,6 +156,7 @@ var KPI_GLOSS = {
   "Training Hours Delivered": "Hours of training you delivered this week.",
   "Volunteers Mobilized": "How many volunteers you activated for outreach this week.",
   "Weekly Expenses ($)": "Total money spent running the café this week.",
+  "Weekly Income ($)": "All the money the café took in this week — typed on Friday from the till’s report.",
   "Weekly Profit ($)": "Income minus expenses this week, in dollars.",
   "Welcome Gifts Given": "Welcome gifts handed out.",
   "Worship Nights Hosted": "Worship nights you hosted this week.",

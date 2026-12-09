@@ -8,6 +8,8 @@
    by Finance only, stored as it always was and shown with who entered it; and
    the Campus Director's quarterly scores saving to their own row. */
 import { REPO, PUBLIC, tmpDir } from './env.mjs';
+import { pinNodeClock } from './clock.mjs';
+pinNodeClock('2026-11-20T10:00:00+07:00');   // one fixed scenario: its fixtures assume a day well inside a year (Q4) — not 28 Dec – 3 Jan
 import fs from 'node:fs';
 import crypto from 'node:crypto';
 
@@ -110,7 +112,7 @@ const row = (id, o) => Object.assign({ campus: 'siemreap', week: WK, year: YR, d
 
 /* ---------- 4. 1-on-1s and numbers ---------- */
 {
-  const now = new Date().toISOString();
+  const now = TODAY + 'T05:00:00.000Z';   // a moment on Cambodia's today: in the first hours of a month, UTC's date is still last month's
   mem.oneOnOnes = [
     { id: 'o1', fromId: 'st2', toId: 'st1', status: 'accepted', created: now, decidedAt: now },
     { id: 'o2', fromId: 'st2', toId: 'st1', status: 'pending', created: now, decidedAt: '' },

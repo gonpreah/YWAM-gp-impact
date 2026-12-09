@@ -29,29 +29,32 @@
    and data- attribute, so the handlers in bindAdmin() are unchanged. */
 /* Grouped, with one short line each (Nov 2026, Andrew: "there's just a lot going on there … simplify … categorizing them
    into sections … easy to navigate"). `sec` is the heading a tool sits under (ADMIN_SECS, in order). */
+/* Admin looks after the app itself — who is in it, who can do what, its settings — and HR the people on the base (staff,
+   the pipeline, students: ☰ → HR). Nov 2026, Andrew: "admin is for maintaining the app … HR is more so on the people". */
 var ADMIN_SECS = [
-  { id:'people', label:'People' },
-  { id:'school', label:'Students & applications' },
+  { id:'people', label:'People in the app' },
   { id:'numbers', label:'Ministries & numbers' },
   { id:'settings', label:'Messages & settings' }
 ];
 var ADMIN_SUBS = [
   { id:'accounts', sec:'people', label:'Accounts', emoji:'👤', blurb:'Find anyone — profile, PIN, mentor, leader' },
+  { id:'add', sec:'people', label:'Add people', emoji:'➕', blurb:'Type their name and Gmail — they’re in' },
+  { id:'uview', sec:'people', label:'User view', emoji:'👁', blurb:'See the app as a student, a team, a guest, staff or a leader' },
   { id:'approvals', sec:'people', label:'Approvals', emoji:'✅', blurb:'New sign-ups waiting for a yes' },
   { id:'groups', sec:'people', label:'Invite staff', emoji:'✉️', blurb:'A link that lets new staff straight in' },
   { id:'mentors', sec:'people', label:'Mentors', emoji:'🤝', blurb:'Who walks with whom, and who has nobody' },
   { id:'leave', sec:'people', label:'Leave', emoji:'🗓️', blurb:'Requests waiting, and days used' },
   { id:'leaving', sec:'people', label:'Archive several people', emoji:'🚪', blurb:'When a group leaves' },
   { id:'merge', sec:'people', label:'Merge duplicates', emoji:'🔀', blurb:'Two profiles that are one person' },
-  { id:'students', sec:'school', label:'Students', emoji:'🎓', blurb:'Who is staying, each school, their app' },
-  { id:'portal', sec:'school', label:'Portal access', emoji:'🛂', blurb:'Who works in applications' },
+  { id:'portal', sec:'people', label:'Portal access', emoji:'🛂', blurb:'Who works in applications' },
   { id:'kpis', sec:'numbers', label:'Ministry KPIs', emoji:'🗂️', blurb:'What each ministry tracks' },
   { id:'loose', sec:'numbers', label:'Loose ends', emoji:'🧵', blurb:'Gaps that make the totals wrong' },
   { id:'use', sec:'numbers', label:'App use', emoji:'📊', blurb:'Who uses the app, and how often' },
   { id:'broadcast', sec:'settings', label:'Announcements', emoji:'📣', blurb:'A message to everyone’s bell' },
   { id:'reminders', sec:'settings', label:'Reminders', emoji:'🔔', blurb:'Phone reminders for the app' },
   { id:'gcal', sec:'settings', label:'Google Calendar', emoji:'📅', blurb:'The campus calendar in the app' },
-  { id:'board', sec:'settings', label:'Advisory Board', emoji:'🛡️', blurb:'Members, roles and their sign-in' }
+  { id:'board', sec:'settings', label:'Advisory Board', emoji:'🛡️', blurb:'Members, roles and their sign-in' },
+  { id:'evpage', sec:'settings', label:'Invite QR page', emoji:'📲', blurb:'What people see when they scan someone’s invite QR, and the scans' }
 ];
 function adminBackHtml_(to, label){
   return '<button class="linkbtn" id="adminBack" data-adminback="'+to+'" style="text-align:left;text-decoration:none;padding-left:0">← '+esc(label)+'</button>';
@@ -104,6 +107,9 @@ function adminHtml(){
   if(sub==='merge') return h+adminMergeHtml_();
   if(sub==='loose') return h+adminLooseHtml_();
   if(sub==='use') return h+adminUseHtml_();
+  if(sub==='add') return h+adminAddHtml_();
+  if(sub==='uview') return h+uviewHtml_();
+  if(sub==='evpage') return h+evAdminHtml_(false);   // the invite QR's page and scans (47-invite.js)   // see the app as someone else would (43-teamapp.js)
   if(sub==='groups') return h+adminGroupsHtml_('link');
   if(sub==='leaving') return h+adminGroupsHtml_('leave');
   if(sub==='board') return h+adminBoardHtml_();
@@ -123,7 +129,12 @@ function adminStuStatus_(r){
     : r.invite ? t('Invite sent — not joined yet') : t('No account yet');
 }
 function adminStudentsHtml_(){
-  var h='<button type="button" class="btn ghost" id="adminStuSample" style="margin:0 0 6px">👁 '+esc(t('Preview the student app'))+'</button>'+
+  var h='<div class="card" id="stuNewCard"><div class="goalCardTitle">＋ '+esc(t('Add a student'))+'</div>'+
+    '<p class="hint" style="margin:2px 0 6px">'+esc(t('Make their profile, then send the invite: they open it, sign in with Google, and have their own GP app.'))+'</p>'+
+    '<div class="btnRow" style="align-items:center"><input type="text" id="stuNewName" maxlength="120" placeholder="'+esc(t('Their full name'))+'" style="flex:1 1 160px;min-width:0">'+
+    '<select id="stuNewSchool" aria-label="'+esc(t('School'))+'"><option value="dts">DTS</option><option value="dbs">DBS</option><option value="bcs">BCS</option><option value="sms">SMS</option></select>'+
+    '<button type="button" class="btn small" id="stuNewAdd">'+esc(t('Add'))+'</button></div></div>';
+  h+='<button type="button" class="btn ghost" id="adminStuSample" style="margin:0 0 6px">👁 '+esc(t('Preview the student app'))+'</button>'+
     '<p class="hint" style="margin:0 0 10px">'+esc(t('A sample student, read only — what a student sees once they join.'))+'</p>'+
     '<h3 class="adminStuH">🛏️ '+esc(t('Staying with us now'))+'</h3>'+
     '<p class="looseWhy">'+esc(t('From SR Hospitality’s student bookings. Make each a profile, then send the invite — they sign in with Google and have their own GP app.'))+'</p>'+
@@ -144,14 +155,17 @@ function adminStudentsHtml_(){
       var bits=[adminStuStatus_(r)];
       if(r.mentor) bits.push(gpT('Mentor: {name}',{name:r.mentor})+(r.mentorStatus==='pending' ? ' ('+t('asked')+')' : ''));
       if(r.linked) bits.push(gpT('{n} goals this week',{n:r.goalsThisWeek}));
-      return '<button type="button" class="adminStuRow" data-adminstu="'+esc(r.candId)+'">'+avatarHtml({ name:r.name }, 'sm')+
+      /* not joined yet: the invite is right here, as on the list of who is staying (one place for students, Nov 2026) */
+      var inv = !r.linked && r.invite ? '<span class="stuActs stuRowInv"><button class="btn small ghost" data-stucopy="'+esc(r.invite)+'" data-stuname="'+esc(r.name)+'">'+esc(t('Copy invite'))+'</button>'+
+        (navigator.share ? '<button class="btn small" data-stucopy="'+esc(r.invite)+'" data-stuname="'+esc(r.name)+'" data-stushare="1">'+esc(t('Share'))+'</button>' : '')+'</span>' : '';
+      return '<div class="adminStuRowWrap"><button type="button" class="adminStuRow" data-adminstu="'+esc(r.candId)+'">'+avatarHtml({ name:r.name }, 'sm')+
         '<span class="stuRowTxt"><b>'+esc(r.name)+'</b><span class="rowSub">'+esc(bits.join(' · '))+'</span></span>'+
-        '<span class="accChevron" style="transform:rotate(-90deg)">'+ACC_CHEVRON+'</span></button>';
+        '<span class="accChevron" style="transform:rotate(-90deg)">'+ACC_CHEVRON+'</span></button>'+inv+'</div>';
     }).join('')+arch+'</div>';
   }).join('');
 }
 function adminStudentHtml_(){
-  var h=adminBackHtml_('students', t('Students'));
+  var h=S.view==='hr' ? '<button class="linkbtn" id="hrStuBack" style="text-align:left;text-decoration:none;padding-left:0">← '+esc(t('Students'))+'</button>' : adminBackHtml_('students', t('Students'));
   var V=S.adminStuView;
   if(!V || V.id!==S.adminStuId) return h+'<p class="sub">'+esc(t('Loading…'))+'</p>';
   if(!V.ok) return h+'<p class="sub">'+esc(t('Couldn’t load this student.'))+'</p>';
@@ -398,7 +412,7 @@ function adminLooseHtml_(){
   total+=r3.length;
 
   // 4. no department or ministry
-  var r4=staff.filter(function(x){ return !x.dept || !x.ministry; }).map(function(x){ return loosePersonBtn_(x, !x.dept ? t('no department') : t('no ministry')); });
+  var r4=staff.filter(function(x){ return !x.gpHome && (!x.dept || !x.ministry); }).map(function(x){ return loosePersonBtn_(x, !x.dept ? t('no department') : t('no ministry')); });
   out+=looseSection_('🧭', t('No department or ministry'), t('Their numbers and check-ins count for nobody until this is set.'), r4);
   total+=r4.length;
 
@@ -418,9 +432,14 @@ function adminLooseHtml_(){
   // 7. the YWAM GP structure: Campus Directors with no International / National, and empty YWAM GP places
   var r7=staff.filter(function(x){ return x.dept===BL_DEPT && x.ministry==='Campus Director' && !x.cdKind; })
     .map(function(x){ return loosePersonBtn_(x, t('Campus Director — International or National not chosen yet')); });
-  GP_ROLES.forEach(function(r){
+  /* a campus with no International or no National Campus Director (the last one may have moved to YWAM GP) */
+  [['international','International Campus Director'],['national','National Campus Director']].forEach(function(k){
+    var has=staff.some(function(x){ return x.dept===BL_DEPT && x.ministry==='Campus Director' && x.cdKind===k[0]; });
+    if(!has) r7.push('<span data-loosecd="'+k[0]+'">'+esc(t(k[1]))+'</span><div class="rowSub">'+esc(t('nobody yet — on their account, set Department to Campus Leadership, Main ministry to Campus Director, and choose which one'))+'</div>');
+  });
+  gpRolesAll_().forEach(function(r){
     var held=(S.adminStaff||[]).some(function(x){ return x.active && !x.archived && (x.gpRoles||[x.gpRole]).indexOf(r[0])>-1; });
-    if(!held) r7.push(esc(gpRoleLabel_(r[0]))+'<div class="rowSub">'+esc(t('nobody yet — tick it on their account under Positions'))+'</div>');
+    if(!held) r7.push(esc(r[1])+'<div class="rowSub">'+esc(t('nobody yet — tick it on their account under Positions'))+'</div>');
   });
   out+=looseSection_('🌏', t('The YWAM GP structure isn’t filled in'), t('So the charts, the YWAM GP page and the board see the real picture.'), r7);
   total+=r7.length;
@@ -587,6 +606,7 @@ function adminApprovalsHtml_(){
   pending.forEach(function(x){
     h+='<div class="row"><div><div class="rowName">'+esc(x.name)+'</div>'+
       '<div class="rowSub">'+esc(x.email||('@'+x.username))+(x.campus ? ' · '+esc(campusShort(x.campus)) : '')+(x.dept ? ' · '+esc(t(x.dept)) : '')+(x.ministry?' · '+esc(t(x.ministry)):'')+'</div>'+
+      (x.teamLike ? '<div class="rowSub" data-teamlike="'+esc(x.id)+'" style="color:var(--warm)">⚠️ '+esc(gpT('Looks like someone on {team}’s team application — a team uses its team’s link, not a staff profile. Decline, and send them the team’s app link.',{team:x.teamLike.team||t('a team')}))+'</div>' : '')+
       (x.campus && x.dept ? '' : '<div class="rowSub hint">'+esc(t('They choose their campus and ministry once you say yes.'))+'</div>')+'</div>'+
       '<span style="display:flex;gap:6px"><button class="btn" style="width:auto;margin:0;padding:9px 14px" data-adminapprove="'+esc(x.id)+'">'+esc(t('Approve'))+'</button>'+
       '<button class="btn ghost" style="width:auto;margin:0;padding:9px 12px" data-admindecline="'+esc(x.id)+'">'+esc(t('Decline'))+'</button></span></div>';
@@ -627,7 +647,7 @@ function adminPortalHtml_(){
     return '<div class="adminRow portalRow" data-adminrow="'+esc((x.name+' '+x.username).toLowerCase())+'">'+
       '<button class="portalWho" data-adminperson="'+esc(x.id)+'">'+avatarHtml(x,'sm')+
         '<span class="adminRowText"><span class="rowName">'+esc(x.name)+(isAdm?' <span class="hrChip active">'+esc(t('Admin'))+'</span>':'')+'</span>'+
-        '<span class="rowSub">'+esc(t(x.dept))+(x.ministry?' · '+esc(t(x.ministry)):'')+'</span>'+
+        '<span class="rowSub">'+esc(admWhere_(x))+'</span>'+
         (leadsTeams(x) && !x.portalStaff && !x.portalAdmin && !isAdm ? '<span class="rowSub" data-teamsleader>🌍 '+esc(t('Team applications — leads Outreach Teams'))+'</span>' : '')+
         '</span></button>'+portalSeesHtml_(x, hasPortal(x))+
       '<label class="portalTick"><input type="checkbox" data-portalstaff="'+esc(x.id)+'"'+((x.portalStaff||isAdm)?' checked':'')+(isAdm?' disabled':'')+'> '+esc(t('Portal staff'))+'</label>'+
@@ -706,7 +726,7 @@ function adminMentorsHtml_(){
     ].map(function(x){ return '<div class="mmTile'+(x[2]?' hot':'')+'"><div class="mmTileName">'+esc(x[0])+'</div><div class="mmTileNum">'+esc(String(x[1]))+'</div></div>'; }).join('')+'</div>';
   var row=function(x, extra){
     return '<div data-adminrow="'+esc((x.name+' '+x.username).toLowerCase())+'"><button class="adminRow" data-adminperson="'+esc(x.id)+'">'+avatarHtml(x,'sm')+
-      '<span class="adminRowText"><span class="rowName">'+esc(x.name)+'</span><span class="rowSub">'+esc(t(x.dept))+(x.ministry?' · '+esc(t(x.ministry)):'')+'</span></span>'+
+      '<span class="adminRowText"><span class="rowName">'+esc(x.name)+'</span><span class="rowSub">'+esc(admWhere_(x))+'</span></span>'+
       (extra||'')+'<span class="accChevron" style="transform:rotate(-90deg)">'+ACC_CHEVRON+'</span></button></div>';
   };
   if(!mentorIds.length && !none.length) return h+'<div class="card"><p class="sub" style="margin:0">'+esc(t('No accounts yet.'))+'</p></div>';
@@ -731,6 +751,7 @@ function adminMentorsHtml_(){
    with no mentor has nobody else), what is coming up, this year's history,
    and each person's days used against the cap. Read from adminListTrips
    on first open. */
+function leaveAddDay_(iso){ var d=new Date(iso+'T00:00:00Z'); d.setUTCDate(d.getUTCDate()+1); return d.toISOString().slice(0,10); }
 function adminLeaveHtml_(){
   if(S.adminLeaveError) return '<div class="card"><p class="sub" style="margin:0 0 8px">⚠️ '+esc(t('Couldn’t load the leave requests.'))+'</p><p class="hint" style="margin:0 0 8px;overflow-wrap:anywhere">'+esc(S.adminLeaveError)+'</p><button class="btn ghost" id="adminLeaveRetry" style="margin-top:0">'+esc(t('Try again'))+'</button></div>';
   var L=S.adminLeave;
@@ -747,12 +768,16 @@ function adminLeaveHtml_(){
   var mine=L.trips.filter(function(tr){ return tr.campus===activeTab; });
   var inYear=mine.filter(function(tr){ return String(tr.from).slice(0,4)===String(year); });
   var waiting=mine.filter(function(tr){ return (tr.status==='pending'||tr.status==='noted') && tr.active; }).sort(function(a,b){ return a.from<b.from?-1:1; });
-  var upcoming=inYear.filter(function(tr){ return tr.status==='approved' && tr.to>=today; }).sort(function(a,b){ return a.from<b.from?-1:1; });
-  var away=upcoming.filter(function(tr){ return tr.from<=today; });
-  var past=inYear.filter(function(tr){ return !(tr.status==='approved' && tr.to>=today) && !((tr.status==='pending'||tr.status==='noted') && tr.active); }).sort(function(a,b){ return a.from<b.from?1:-1; });
+  /* off base: approved, or noted (no mentor to ask) — whatever year it started in (Dec 2026, Andrew: "show who is currently not on
+     base on leave … and the upcoming ones") */
+  var offOk=function(tr){ return tr.status==='approved' || tr.status==='noted'; };
+  var away=mine.filter(function(tr){ return offOk(tr) && tr.from<=today && tr.to>=today; }).sort(function(a,b){ return a.to<b.to?-1:1; });
+  var soon=mine.filter(function(tr){ return offOk(tr) && tr.from>today; }).sort(function(a,b){ return a.from<b.from?-1:1; });
+  var upcoming=away.concat(soon);
+  var past=inYear.filter(function(tr){ return !(offOk(tr) && tr.to>=today) && !((tr.status==='pending'||tr.status==='noted') && tr.active); }).sort(function(a,b){ return a.from<b.from?1:-1; });
   h+='<div class="mmGrid">'+[
       [t('Waiting for a yes'), waiting.length, waiting.length>0], [t('Away right now'), away.length, false],
-      [t('Coming up'), upcoming.length-away.length, false], [gpT('Requests in {year}',{year:year}), inYear.length, false]
+      [t('Coming up'), soon.length, false], [gpT('Requests in {year}',{year:year}), inYear.length, false]
     ].map(function(x){ return '<div class="mmTile'+(x[2]?' hot':'')+'"><div class="mmTileName">'+esc(x[0])+'</div><div class="mmTileNum">'+esc(String(x[1]))+'</div></div>'; }).join('')+'</div>';
   var statusChip=function(tr){
     var k=tr.status==='approved'?'active':tr.status==='declined'?'expired':(tr.status==='pending'||tr.status==='noted')?'due':'';
@@ -773,9 +798,13 @@ function adminLeaveHtml_(){
   h+='<h3>⏳ '+esc(t('Waiting for a yes'))+' <small>· '+waiting.length+'</small></h3>';
   if(!waiting.length) h+='<div class="card slim"><p class="sub" style="margin:0">'+esc(t('Nothing waiting.'))+'</p></div>';
   waiting.forEach(function(tr){ h+=row(tr, decide(tr)); });
-  h+='<h3>✈️ '+esc(t('Away now or coming up'))+' <small>· '+upcoming.length+'</small></h3>';
-  if(!upcoming.length) h+='<div class="card slim"><p class="sub" style="margin:0">'+esc(t('Nobody is away or booked to be.'))+'</p></div>';
-  upcoming.forEach(function(tr){ h+=row(tr); });
+  var back=function(tr){ return '<div class="hint leaveBack">'+esc(tr.from<=today ? gpT('Back on base {date}',{date:teamDate_(leaveAddDay_(tr.to))}) : gpT('In {n} days',{n:Math.round((Date.parse(tr.from+'T00:00:00Z')-Date.parse(today+'T00:00:00Z'))/864e5)}))+'</div>'; };
+  h+='<h3 id="adminLeaveAway">🧳 '+esc(t('Off base now'))+' <small>· '+away.length+'</small></h3>';
+  if(!away.length) h+='<div class="card slim"><p class="sub" style="margin:0">'+esc(t('Everyone is on base.'))+'</p></div>';
+  away.forEach(function(tr){ h+=row(tr, back(tr)); });
+  h+='<h3 id="adminLeaveSoon">📅 '+esc(t('Coming up'))+' <small>· '+soon.length+'</small></h3>';
+  if(!soon.length) h+='<div class="card slim"><p class="sub" style="margin:0">'+esc(t('Nobody is booked to be away.'))+'</p></div>';
+  soon.forEach(function(tr){ h+=row(tr, back(tr)); });
   // days used this year, per person on this campus
   var people={}; inYear.forEach(function(tr){ if(tr.status!=='declined') people[tr.staffId]=tr.name; });
   var ids=Object.keys(people).sort(function(a,b){ return people[a]<people[b]?-1:1; });
@@ -844,7 +873,7 @@ function adminPersonHtml_(){
     (x.email ? '<div class="pmeta admEmail" id="admEmail"><span class="admEmailText">✉️ '+esc(x.email)+'</span> <button class="linkbtn inline" data-admincopy="'+esc(x.email)+'">'+esc(t('Copy'))+'</button></div>'
       : '<div class="pmeta admEmail" id="admEmail">✉️ '+esc(t('No email on this profile'))+'</div>')+
     '<div class="pmeta" id="admSignIn">'+esc(x.google ? t('Signs in with Google') : x.signIn==='password' ? t('Signs in with an email and password') : t('Signs in with a username and PIN — not on Google yet'))+'</div>'+
-    '<div class="pmeta">'+esc(campusName(x.campus))+' · '+esc(t(x.dept))+(x.ministry?' · '+esc(t(x.ministry)):'')+(x.role?' · '+esc(x.role):'')+'</div>'+
+    '<div class="pmeta">'+esc(campusName(x.campus))+' · '+esc(admWhere_(x))+(x.role?' · '+esc(x.role):'')+'</div>'+
     '</div></div>'+(chips?'<div class="teamStats">'+chips+'</div>':'')+'</div>';
   h+='<div class="card">'+adminRowBodyHtml_(x)+'</div>';
   return h;
@@ -955,7 +984,8 @@ function adminAccountsHtml_(){
     var status = x.archived ? '📦 '+t('Archived') : !x.active ? '⏳ '+t('Pending approval') : (x.isAdmin ? '🛡️ '+t('Admin') : '');
     var leadsN = (x.leads||[]).length;
     if(x.active && !x.archived && !x.google) status = (status?status+' · ':'')+'🔑 '+t('PIN only');
-    var summary = '@'+x.username+' · '+t(x.dept)+(x.ministry?' · '+t(x.ministry):'')+(status?' · '+status:'')+
+    if(x.worshipOnly) status = (status?status+' · ':'')+'🎵 '+t('Worship team only');
+    var summary = '@'+x.username+' · '+admWhere_(x)+(status?' · '+status:'')+
       (leadsN ? ' · 👑 '+x.leads.map(function(k){ return t(k.split('|')[1]||k); }).join(', ') : '');
     var mine = !!x.id && x.id===S.me.id;
     h+='<div data-adminrow="'+esc((x.name+' '+x.username).toLowerCase())+'">'+
@@ -1039,32 +1069,37 @@ function adminRowBodyHtml_(s){
     var d = S.adminEditDraft || {};
     var dCampus = d.campus!==undefined ? d.campus : (s.campus||'');
     var dDept = d.dept!==undefined ? d.dept : (s.dept||'');
+    /* "Works for YWAM GP": no campus job, so the campus-job fields fold away (still in the page, so the form reads as before) */
+    var dHome = d.gpHome!==undefined ? !!d.gpHome : !!s.gpHome, cj='<div class="admCampusJob"'+(dHome?' hidden':'')+'>';
     b+='<label class="f">'+esc(t('Full name'))+'</label><input type="text" id="adm_name" value="'+esc(d.name!==undefined?d.name:(s.name||''))+'">'+
       '<label class="f">'+esc(t('Username'))+'</label><input type="text" id="adm_username" autocapitalize="none" maxlength="20" value="'+esc(d.username!==undefined?d.username:(s.username||''))+'">'+
       '<label class="f">'+esc(t('Email'))+'</label><input type="email" id="adm_email" autocapitalize="none" autocomplete="off" maxlength="200" value="'+esc(d.email!==undefined?d.email:(s.email||''))+'">'+
       '<p class="hint" style="margin:4px 0 0">'+esc(t('Continue with Google finds a profile by this email — put the Gmail they use here.'))+'</p>'+
       '<label class="f">'+esc(t('Campus'))+'</label><select id="adm_campus">'+
       CAMPUSES.map(function(c){return '<option value="'+c.id+'"'+(dCampus===c.id?' selected':'')+'>'+c.name+'</option>';}).join('')+'</select>'+
-      '<label class="f">'+esc(t('Department'))+'</label><select id="adm_dept">'+
+      cj+'<label class="f">'+esc(t('Department'))+'</label><select id="adm_dept">'+
       deptsFor(dCampus).map(function(dp){return '<option value="'+esc(dp)+'"'+(dDept===dp?' selected':'')+'>'+esc(t(dp))+'</option>';}).join('')+'</select>'+
-      '<label class="f">'+esc(t('Main ministry'))+'</label><select id="adm_ministry"></select>'+
+      '<label class="f">'+esc(t('Main ministry'))+'</label><select id="adm_ministry"></select>'+admMainNoteHtml_(s)+
       '<label class="f">'+esc(t('Other ministries'))+'</label>'+
-      '<p class="hint" style="margin:0 0 6px">'+esc(t('The other ministries they serve in. They see and enter numbers for their main ministry and these.'))+'</p>'+
-      '<div class="leadsPick" id="adm_ministries">'+leadsPickHtml_(dCampus, d.ministries!==undefined?d.ministries:(s.ministries||[]), 'data-admmin', (s.dept||'')+'|'+(s.ministry||''))+'</div>'+
+      '<p class="hint" style="margin:0 0 6px">'+esc(t('The other ministries they serve in. They see and enter numbers for their main ministry and these.'))+' '+esc(t('What you add here stays when a quarter’s structure is made live.'))+admOvListHtml_((s.adminSet||{}).also, 'admOvAlso')+'</p>'+
+      '<div class="leadsPick" id="adm_ministries">'+leadsPickHtml_(dCampus, d.ministries!==undefined?d.ministries:(s.ministries||[]), 'data-admmin', (s.dept||'')+'|'+(s.ministry||''))+'</div></div>'+
       '<label class="f">'+esc(t('Role / team'))+'</label><input type="text" id="adm_role" value="'+esc(d.role!==undefined?d.role:(s.role||''))+'">'+
       staffTypeFieldHtml('adm_type', d.staffType!==undefined?d.staffType:(s.staffType||''))+
       (function(){ var ck=d.cdKind!==undefined?d.cdKind:(s.cdKind||'');
-        return '<label class="f">🧭 '+esc(t('If Campus Director: which one'))+'</label><select id="adm_cdkind">'+
-          [['',t('—')],['international',t('International Campus Director')],['national',t('National Campus Director')]].map(function(o){ return '<option value="'+o[0]+'"'+(ck===o[0]?' selected':'')+'>'+esc(o[1])+'</option>'; }).join('')+'</select>'; })()+
+        return cj+'<label class="f">🧭 '+esc(t('If Campus Director: which one'))+'</label><select id="adm_cdkind">'+
+          [['',t('—')],['international',t('International Campus Director')],['national',t('National Campus Director')]].map(function(o){ return '<option value="'+o[0]+'"'+(ck===o[0]?' selected':'')+'>'+esc(o[1])+'</option>'; }).join('')+'</select></div>'; })()+
       admPositionsHtml_(s, d)+
       countryFieldHtml('adm_country', d.country!==undefined?d.country:(s.country||''))+
-      '<label class="f">👑 '+esc(t('Ministry leader of'))+'</label>'+
-      '<p class="hint" style="margin:0 0 6px">'+esc(t('A leader can add, rename, remove and re-time the metrics their ministry tracks. Anyone can still log the numbers.'))+'</p>'+
-      '<div class="leadsPick" id="adm_leads">'+leadsPickHtml_(dCampus, d.leads!==undefined?d.leads:(s.leads||[]))+'</div>'+
+      cj+'<label class="f">👑 '+esc(t('Ministry leader of'))+'</label>'+
+      '<p class="hint" style="margin:0 0 6px">'+esc(t('A leader can add, rename, remove and re-time the metrics their ministry tracks. Anyone can still log the numbers.'))+' '+esc(t('The Finances leader can also open every ministry on their campus (not Campus Leadership).'))+' '+esc(t('What you add here stays when a quarter’s structure is made live.'))+admOvListHtml_((s.adminSet||{}).leads, 'admOvLeads')+'</p>'+
+      '<div class="leadsPick" id="adm_leads">'+leadsPickHtml_(dCampus, d.leads!==undefined?d.leads:(s.leads||[]))+'</div></div>'+
       '<label class="f" style="display:flex;align-items:center;gap:8px;text-transform:none;letter-spacing:0;font-weight:400;font-size:13px;margin-top:12px">'+
         '<input type="checkbox" id="adm_hr"'+((d.hr!==undefined?d.hr:!!s.hr)?' checked':'')+'> 🗂️ '+esc(t('HR access — staff contracts and archiving'))+'</label>'+
       '<label class="f" style="display:flex;align-items:center;gap:8px;text-transform:none;letter-spacing:0;font-weight:400;font-size:13px;margin-top:8px">'+
         '<input type="checkbox" id="adm_kmrev"'+((d.kmReviewer!==undefined?d.kmReviewer:!!s.kmReviewer)?' checked':'')+'> 🇰🇭 '+esc(t('Khmer reviewer — checks the draft Khmer'))+'</label>'+
+
+      '<label class="f" style="display:flex;align-items:center;gap:8px;text-transform:none;letter-spacing:0;font-weight:400;font-size:13px;margin-top:8px">'+
+        '<input type="checkbox" id="adm_wsonly"'+((d.worshipOnly!==undefined?d.worshipOnly:!!s.worshipOnly)?' checked':'')+'> 🎵 '+esc(t('Worship team only — sees Worship Hub and nothing else; not counted as staff'))+'</label>'+
       '<label class="f" style="display:flex;align-items:center;gap:8px;text-transform:none;letter-spacing:0;font-weight:400;font-size:13px;margin-top:8px">'+
         '<input type="checkbox" id="adm_portalstaff"'+((d.portalStaff!==undefined?d.portalStaff:!!s.portalStaff)?' checked':'')+'> 🛂 '+esc(t('Portal staff — sees and works every application'))+'</label>'+
       '<label class="f" style="display:flex;align-items:center;gap:8px;text-transform:none;letter-spacing:0;font-weight:400;font-size:13px;margin-top:8px">'+
@@ -1107,15 +1142,39 @@ function adminRowBodyHtml_(s){
    campus role is the department and ministry above it; here, as many YWAM GP places as
    they hold, and their seat on the Advisory Board (made and linked to them on Save —
    its bio, photo and contact stay in Admin → Advisory Board). */
+/* where someone serves, in a line: their department and ministry — or, for someone whose job is YWAM GP itself, that and their titles */
+function admWhere_(x){
+  if(x && x.gpHome) return t('YWAM GP')+((x.gpRoles||[]).length ? ' · '+x.gpRoles.map(gpRoleLabel_).filter(Boolean).join(', ') : '');
+  return t(x.dept)+(x.ministry ? ' · '+t(x.ministry) : '');
+}
+/* An admin's own placements stand apart from the quarter's structure (Nov 2026, Andrew: "as admin, you can override to
+   custom add people in ministries and it won't affect the structure" — adminSetOf_ in api.js): a main ministry set here
+   holds until a later quarter's structure goes live; what is added to the other ministries or the leading stays. */
+function admMainNoteHtml_(s){
+  var m=s && s.adminSet && s.adminSet.main;
+  if(!m) return '<p class="hint" id="admMainNote" style="margin:4px 0 0">'+esc(t('Usually set by the quarter’s structure. A change here holds until a later quarter’s structure is made live.'))+'</p>';
+  return '<p class="hint" id="admMainNote" data-admmainheld="1" style="margin:4px 0 0">✋ '+esc(gpT('Set by an admin in Q{q} {y} — the structure leaves it until a later quarter is made live.',{q:m.q, y:m.y}))+
+    ' <button type="button" class="linkbtn inline" data-admmainback="'+esc(s.id)+'" style="width:auto;padding:0">'+esc(t('Hand it back to the structure'))+'</button></p>';
+}
+function admOvListHtml_(list, id){
+  list=(list||[]).filter(Boolean); if(!list.length) return '';
+  return '<span class="admOvList" id="'+id+'"><br>✋ '+esc(t('Added by an admin:'))+' '+esc(list.map(function(k){ var p=String(k).split('|'); return t(p[1]||p[0]); }).join(' · '))+'</span>';
+}
 function admPositionsHtml_(s, d){
   var gps = d.gpRoles!==undefined ? d.gpRoles : (s.gpRoles || (s.gpRole ? [s.gpRole] : []));
   var seat = d.board!==undefined ? d.board : (s.board ? { on:true, role:s.board.role } : { on:false, role:'Advisor' });
   var roles=['President','Secretary','Treasurer','Advisor'];
   if(seat.role && roles.indexOf(seat.role)===-1) roles.push(seat.role);
+  var home = d.gpHome!==undefined ? !!d.gpHome : !!s.gpHome;
   return '<div class="admPositions"><div class="admPosHead">🧭 '+esc(t('Positions'))+'</div>'+
     '<p class="hint" style="margin:0 0 6px">'+esc(t('One person can hold several: their campus role (the department and ministry above), YWAM GP places, and a seat on the Advisory Board.'))+'</p>'+
-    '<label class="f">🌏 '+esc(t('YWAM GP leadership team'))+'</label><div class="leadsPick admGpPick">'+GP_ROLES.map(function(r){
-      return '<label class="leadOpt"><input type="checkbox" data-admgp="'+r[0]+'"'+(gps.indexOf(r[0])>-1?' checked':'')+'> '+esc(t(r[1]))+'</label>'; }).join('')+'</div>'+
+    '<label class="f">🌏 '+esc(t('YWAM GP leadership team'))+'</label><div class="leadsPick admGpPick">'+gpRolesAll_().map(function(r){
+      return '<label class="leadOpt"><input type="checkbox" data-admgp="'+esc(r[0])+'"'+(gps.indexOf(r[0])>-1?' checked':'')+'> '+esc(r[1])+'</label>'; }).join('')+'</div>'+
+    '<p class="hint" style="margin:4px 0 0">'+esc(t('A job title missing? Add it on the YWAM GP page (☰ → YWAM GP), under YWAM GP job titles.'))+'</p>'+
+    '<label class="f remBox" style="margin-top:10px"><input type="checkbox" id="adm_gphome"'+(home?' checked':'')+'> 🌏 '+esc(t('Works for YWAM GP (not in a campus ministry)'))+'</label>'+
+    '<p class="hint" id="admGpHomeHint" style="margin:4px 0 0">'+esc(home
+      ? gpT('Their job is YWAM GP itself. They still count in {campus}’s staff number, because they live there — but they are off its org chart and its leadership team, and they read both campuses. Tick at least one YWAM GP role above.',{campus:t(campusName(d.campus!==undefined ? d.campus : (s.campus||'')))})
+      : t('Tick this for someone whose job is YWAM GP itself. They stay in their campus’s staff number (where they live) and leave its org chart, so their campus seat is free for someone else.'))+'</p>'+
     '<label class="f remBox" style="margin-top:10px"><input type="checkbox" id="adm_board"'+(seat.on?' checked':'')+'> 🛡️ '+esc(t('On the YWAM GP Advisory Board'))+'</label>'+
     '<div class="admBoardRole"'+(seat.on?'':' hidden')+'><label class="f" for="adm_boardrole">'+esc(t('Their role on the board'))+'</label><select id="adm_boardrole">'+
       roles.map(function(r){ return '<option value="'+esc(r)+'"'+(seat.role===r?' selected':'')+'>'+esc(t(r))+'</option>'; }).join('')+'</select>'+
@@ -1124,6 +1183,14 @@ function admPositionsHtml_(s, d){
 function bindAdmPositions_(admD){
   var gpBoxes=document.querySelectorAll('[data-admgp]');
   gpBoxes.forEach(function(c){ c.onchange=function(){ admD.gpRoles=[].filter.call(gpBoxes, function(x){ return x.checked; }).map(function(x){ return x.getAttribute('data-admgp'); }); }; });
+  /* Works for YWAM GP: the campus-job fields fold away; unticked, they come back with the job the person had before */
+  var gh=document.getElementById('adm_gphome');
+  if(gh) gh.onchange=function(){
+    admD.gpHome=gh.checked;
+    var s=(S.adminStaff||[]).filter(function(x){ return x.id===S.adminEditId; })[0]||{};
+    if(!gh.checked && s.gpHome){ var w=s.gpWas||{}, cm=admD.campus||s.campus; admD.dept=w.dept || deptsFor(cm)[0] || ''; admD.ministry=w.ministry||''; }
+    render();
+  };
   var bd=document.getElementById('adm_board'), br=document.getElementById('adm_boardrole');
   var keep=function(){ admD.board={ on:!!(bd && bd.checked), role:(br && br.value) || 'Advisor' }; };
   if(bd) bd.onchange=function(){ keep(); var w=document.querySelector('.admBoardRole'); if(w) w.hidden=!bd.checked; };
@@ -1168,6 +1235,7 @@ function hrPut_(d){
 function hrFail_(d){ return d && d.err==='not_authorized' ? t('Only HR or an admin can do that.') : d && d.err==='too_large' ? t('That file is too big — keep it under 4 MB.') : d && d.err==='bad_type' ? t('Only a PDF or a photo can be attached.') : d && d.err==='bad_contract' ? t('Pick the month signed and how many years.') : t('Could not save'); }
 function bindHr(){
   if(S.view!=='hr') return;
+  if(S.hrTab==='stu') bindStudentsAdmin_();
   if(S.hrTab==='docs') bindReqHr_();
   if(!S.hrStaff && !S.hrLoading && !S.hrError){
     S.hrLoading=true;
@@ -1505,37 +1573,7 @@ function bindAdmin(){
   document.querySelectorAll('[data-adminsub]').forEach(function(b){
     b.onclick=function(){ gpTap(); S.adminSub=b.getAttribute('data-adminsub'); if(S.adminSub==='loose') S.adminLoose=null; if(S.adminSub==='use'){ S.adminUse={}; S.adminUseBand=''; } if(S.adminSub==='students'){ S.adminStu=null; S.stuList=null; S.stuArchSchool=null; } render(); };
   });
-  // --- students ---
-  if(S.adminSub==='students' && !S.stuList && !S.stuListLoading){ S.stuListLoading=true; run('studentsList',[S.auth.user,S.auth.pin],function(d){ S.stuListLoading=false; S.stuList=d||{ ok:false }; render(); }); }
-  document.querySelectorAll('[data-stuarch]').forEach(function(b){ b.onclick=function(){ gpTap(); S.stuArchSchool=b.getAttribute('data-stuarch'); render(); }; });
-  var san=document.getElementById('stuArchNo'); if(san) san.onclick=function(){ S.stuArchSchool=null; render(); };
-  document.querySelectorAll('[data-stuarchyes]').forEach(function(b){ b.onclick=function(){
-    var k=b.getAttribute('data-stuarchyes'), ids=((S.adminStu && S.adminStu.schools[k])||[]).map(function(r){ return r.candId; });
-    b.disabled=true;
-    run('studentsArchive',[S.auth.user,S.auth.pin,ids,'School finished'],function(d){
-      S.stuArchSchool=null;
-      if(d && d.ok){ S.adminStu=d; S.stuList=null; showMsg(gpT('{n} archived',{n:d.archived})); } else showMsg(t('Could not save'));
-      render();
-    });
-  }; });
-  if(S.adminSub==='students' && !S.adminStu && !S.adminStuLoading){
-    S.adminStuLoading=true;
-    run('studentsAdmin',[S.auth.user,S.auth.pin],function(d){ S.adminStuLoading=false; S.adminStu=d||{ ok:false }; render(); },
-      function(){ S.adminStuLoading=false; S.adminStu={ ok:false }; render(); });
-  }
-  document.querySelectorAll('[data-adminstu]').forEach(function(b){
-    b.onclick=function(){ gpTap(); S.adminStuId=b.getAttribute('data-adminstu'); S.adminStuView=null; S.adminSub='stuone'; render(); window.scrollTo(0,0); };
-  });
-  if(S.adminSub==='stuone' && S.adminStuId && !(S.adminStuView && S.adminStuView.id===S.adminStuId) && S.adminStuLoading!==S.adminStuId){
-    var sid=S.adminStuId; S.adminStuLoading=sid;
-    run('studentAdminView',[S.auth.user,S.auth.pin,sid],function(d){ S.adminStuLoading=false; S.adminStuView=Object.assign({ id:sid }, d||{ ok:false }); render(); },
-      function(){ S.adminStuLoading=false; S.adminStuView={ id:sid, ok:false }; render(); });
-  }
-  var ass=document.getElementById('adminStuSample');
-  if(ass) ass.onclick=function(){ gpTap(); stuPreviewEnter_(true); };
-  var asp=document.getElementById('adminStuPreview');
-  if(asp) asp.onclick=function(){ gpTap(); stuPreviewEnter_(); };
-
+  bindStudentsAdmin_();
   document.querySelectorAll('[data-admincampustab]').forEach(function(b){
     b.onclick=function(){ gpTap(); S.adminCampusTab=b.getAttribute('data-admincampustab'); render(); };
   });
@@ -1825,7 +1863,7 @@ function bindAdmin(){
       S.adminEditId=id;
       S.adminEditDraft={ name:s.name||'', username:s.username||'', email:s.email||'', campus:s.campus||'', dept:s.dept||'', ministry:s.ministry||'',
         role:s.role||'', staffType:s.staffType||'', country:s.country||'', leads:(s.leads||[]).slice(), ministries:(s.ministries||[]).slice(),
-        gpRoles:(s.gpRoles || (s.gpRole ? [s.gpRole] : [])).slice(), board: s.board ? { on:true, role:s.board.role } : { on:false, role:'Advisor' } };
+        gpRoles:(s.gpRoles || (s.gpRole ? [s.gpRole] : [])).slice(), gpHome:!!s.gpHome, board: s.board ? { on:true, role:s.board.role } : { on:false, role:'Advisor' } };
       render();
     };
   });
@@ -1851,7 +1889,13 @@ function bindAdmin(){
     var admType=document.getElementById('adm_type');
     if(admType) admType.onchange=function(){ admD.staffType=admType.value; };
     var admMin=document.getElementById('adm_ministry');
-    if(admMin) admMin.onchange=function(){ admD.ministry=admMin.value; };
+    /* Campus Leadership's list offers "International / National Campus Director" as one pick ("Campus Director#national"):
+       the ministry is Campus Director, and "which one" below follows it — it used to be saved as written, '#' and all */
+    if(admMin) admMin.onchange=function(){
+      var mv=String(admMin.value||'').split('#'); admD.ministry=admMin.value;
+      var ck=document.getElementById('adm_cdkind'); if(mv[1] && ck){ ck.value=mv[1]; admD.cdKind=mv[1]; }
+    };
+    var admCk=document.getElementById('adm_cdkind'); if(admCk) admCk.onchange=function(){ admD.cdKind=admCk.value; };
     var admCampus=document.getElementById('adm_campus');
     if(admCampus) admCampus.onchange=function(){
       admD.campus=admCampus.value;
@@ -1893,20 +1937,23 @@ function bindAdmin(){
         email:((document.getElementById('adm_email')||{}).value||'').trim(),
         campus:document.getElementById('adm_campus').value,
         dept:document.getElementById('adm_dept').value,
-        ministry:(document.getElementById('adm_ministry')||{}).value||'',
+        ministry:String((document.getElementById('adm_ministry')||{}).value||'').split('#')[0],
         role:document.getElementById('adm_role').value.trim(),
         staffType:document.getElementById('adm_type').value,
         cdKind:(document.getElementById('adm_cdkind')||{}).value||'',
         gpRoles:[].map.call(document.querySelectorAll('[data-admgp]:checked'), function(c){ return c.getAttribute('data-admgp'); }),
+        gpHome:!!(document.getElementById('adm_gphome')||{}).checked,
         board:{ on:!!(document.getElementById('adm_board')||{}).checked, role:(document.getElementById('adm_boardrole')||{}).value||'Advisor' },
         country:countryValue('adm_country'),
         leads:[].map.call(document.querySelectorAll('[data-admlead]:checked'), function(c){ return c.getAttribute('data-admlead'); }),
         ministries:[].map.call(document.querySelectorAll('[data-admmin]:checked'), function(c){ return c.getAttribute('data-admmin'); }),
         hr:!!(document.getElementById('adm_hr')||{}).checked,
         kmReviewer:!!(document.getElementById('adm_kmrev')||{}).checked,
+        worshipOnly:!!(document.getElementById('adm_wsonly')||{}).checked,
         portalStaff:!!(document.getElementById('adm_portalstaff')||{}).checked,
         portalAdmin:!!(document.getElementById('adm_portaladmin')||{}).checked
       };
+      if(payload.gpHome && !payload.gpRoles.length){ showMsg(t('Tick at least one YWAM GP role first — a job in YWAM GP needs one.')); return; }
       b.disabled=true; b.textContent=t('Saving…');
       run('adminUpdateStaff',[S.auth.user,S.auth.pin,id,payload],function(d){
         if(d && d.ok){
@@ -1921,12 +1968,22 @@ function bindAdmin(){
         }
         else {
           b.disabled=false; b.textContent=t('Save');
-          showMsg(d && d.err==='username_taken' ? t('That username is already taken')
+          showMsg(d && d.err==='gp_role_needed' ? t('Tick at least one YWAM GP role first — a job in YWAM GP needs one.')
+            : d && d.err==='username_taken' ? t('That username is already taken')
             : d && d.err==='bad_username' ? t('Usernames are letters, numbers, . _ - (2–20 characters)')
             : d && d.err==='email_taken' ? t('Another profile already has that email')
             : d && d.err==='bad_email' ? t('That email doesn’t look right')
             : t('Could not save'));
         }
+      });
+    };
+  });
+  document.querySelectorAll('[data-admmainback]').forEach(function(b){
+    b.onclick=function(){
+      var id=b.getAttribute('data-admmainback'); b.disabled=true;
+      run('adminUpdateStaff',[S.auth.user,S.auth.pin,id,{adminMain:false}],function(d){
+        if(d && d.ok){ if(S.adminStaff && d.staff) S.adminStaff=S.adminStaff.map(function(x){ return x.id===id ? d.staff : x; }); showMsg(t('Handed back — the next structure made live sets it.')); render(); }
+        else { b.disabled=false; showMsg(t('Could not save')); }
       });
     };
   });
@@ -2143,7 +2200,7 @@ function periodChipsHtml_(attr, cur){
     return '<button class="campusBtn'+(cur===o[0]?' on':'')+'" '+attr+'="'+o[0]+'">'+esc(t(o[1]))+'</button>'; }).join('')+'</div>';
 }
 function ministryDashboardHtml_(campus, dept, ministry, data){
-  var metrics=metricsFor(campus, dept, ministry);
+  var metrics=inputMetricsFor(campus, dept, ministry);   // phase one: the core numbers (01-core.js)
   if(!metrics.length) return '';
   var entries=(data&&data.entries)||{};
   // aggregate() takes rollup.js's 0-based quarter (qOf); people read Q1–Q4.
@@ -2175,3 +2232,215 @@ function ministryDashboardHtml_(campus, dept, ministry, data){
 /* Which week, whether it's been logged, and the one button that unfolds the
    form. The strip is the last eight weeks: filled means something was logged,
    hollow means nothing was — tap one to open it. */
+
+/* HR → Students (Nov 2026, Andrew: students out of ☰ Operations and Admin, into HR) — the same pages Admin had */
+function stuAdminOn_(){ return (S.view==='admin' && S.adminSub==='students') || (S.view==='hr' && S.hrTab==='stu' && !S.hrStuOne); }
+function bindStudentsAdmin_(){
+  var list=stuAdminOn_(), one=(S.view==='admin' && S.adminSub==='stuone') || (S.view==='hr' && S.hrTab==='stu' && !!S.hrStuOne);
+  var hb=document.getElementById('hrStuBack'); if(hb) hb.onclick=function(){ gpTap(); S.hrStuOne=false; render(); };
+  var na=document.getElementById('stuNewAdd');
+  if(na) na.onclick=function(){
+    var nm=((document.getElementById('stuNewName')||{}).value||'').trim(); if(!nm){ var ni=document.getElementById('stuNewName'); if(ni) ni.focus(); return; }
+    na.disabled=true;
+    run('studentMakeProfile',[S.auth.user,S.auth.pin,nm,(document.getElementById('stuNewSchool')||{}).value||'dts'],function(d){
+      if(d && d.ok){ S.stuList=d; S.adminStu=null; showMsg(t('Profile made — send them the invite link')); } else { na.disabled=false; showMsg(d && d.err==='exists' ? t('They have a profile already') : t('Could not save')); }
+      render();
+    }, function(){ na.disabled=false; showMsg(t('Connection problem — try again.')); });
+  };
+  var nn=document.getElementById('stuNewName'); if(nn) nn.onkeydown=function(e){ if(e.key==='Enter'){ e.preventDefault(); var b=document.getElementById('stuNewAdd'); if(b) b.click(); } };
+  if(list && !S.stuList && !S.stuListLoading){ S.stuListLoading=true; run('studentsList',[S.auth.user,S.auth.pin],function(d){ S.stuListLoading=false; S.stuList=d||{ ok:false }; render(); }); }
+  document.querySelectorAll('[data-stuarch]').forEach(function(b){ b.onclick=function(){ gpTap(); S.stuArchSchool=b.getAttribute('data-stuarch'); render(); }; });
+  var san=document.getElementById('stuArchNo'); if(san) san.onclick=function(){ S.stuArchSchool=null; render(); };
+  document.querySelectorAll('[data-stuarchyes]').forEach(function(b){ b.onclick=function(){
+    var k=b.getAttribute('data-stuarchyes'), ids=((S.adminStu && S.adminStu.schools[k])||[]).map(function(r){ return r.candId; });
+    b.disabled=true;
+    run('studentsArchive',[S.auth.user,S.auth.pin,ids,'School finished'],function(d){
+      S.stuArchSchool=null;
+      if(d && d.ok){ S.adminStu=d; S.stuList=null; showMsg(gpT('{n} archived',{n:d.archived})); } else showMsg(t('Could not save'));
+      render();
+    });
+  }; });
+  if(list && !S.adminStu && !S.adminStuLoading){
+    S.adminStuLoading=true;
+    run('studentsAdmin',[S.auth.user,S.auth.pin],function(d){ S.adminStuLoading=false; S.adminStu=d||{ ok:false }; render(); },
+      function(){ S.adminStuLoading=false; S.adminStu={ ok:false }; render(); });
+  }
+  document.querySelectorAll('[data-adminstu]').forEach(function(b){
+    b.onclick=function(){ gpTap(); S.adminStuId=b.getAttribute('data-adminstu'); S.adminStuView=null; if(S.view==='hr') S.hrStuOne=true; else S.adminSub='stuone'; render(); window.scrollTo(0,0); };
+  });
+  if(one && S.adminStuId && !(S.adminStuView && S.adminStuView.id===S.adminStuId) && S.adminStuLoading!==S.adminStuId){
+    var sid=S.adminStuId; S.adminStuLoading=sid;
+    run('studentAdminView',[S.auth.user,S.auth.pin,sid],function(d){ S.adminStuLoading=false; S.adminStuView=Object.assign({ id:sid }, d||{ ok:false }); render(); },
+      function(){ S.adminStuLoading=false; S.adminStuView={ id:sid, ok:false }; render(); });
+  }
+  var ass=document.getElementById('adminStuSample');
+  if(ass) ass.onclick=function(){ gpTap(); stuPreviewEnter_(true); };
+  var asp=document.getElementById('adminStuPreview');
+  if(asp) asp.onclick=function(){ gpTap(); stuPreviewEnter_(); };
+
+}
+/* ==================== Admin → Add people (Dec 2026, Andrew: "make it easier for admin to add new people") ====================
+   Type each person's name and the Gmail they'll sign in with — one at a time (＋ Another person) or a list pasted from a
+   sheet (📋 Paste a list: one person a line, the name then the Gmail, split by a comma or a tab) — with the campus and, if
+   wanted, the department and ministry for the whole group. Add → adminAddStaff: each is in at once, no approval, no PIN.
+   Then a card per person with the message to send them (Copy / Share / Telegram): open the app, Continue with Google with
+   that Gmail. "No Gmail?" makes an admin's one-time sign-in link for that person instead (adminSignInLink).
+   State: S.addp = { campus, dept, ministry, rows: [{name, email}], paste, pasteText, saving, result }. */
+function addpState_(){
+  var A=S.addp=S.addp||{ campus:'', dept:'', ministry:'', rows:[{ name:'', email:'' }], paste:false, pasteText:'', saving:false, result:null, links:{} };
+  if(!A.campus) A.campus=S.me.campus;
+  return A;
+}
+function addpAppUrl_(){ return location.origin+location.pathname.replace(/[^\/]*$/, '')+'teams.html'; }
+function addpMsg_(x){
+  var first=String(x.name||'').split(' ')[0]||x.name;
+  return gpT('Hi {name}! You’re now in the YWAM GP app.',{name:first})+'\n'+
+    gpT('1. Open {link} on your phone.',{link:addpAppUrl_()})+'\n'+
+    gpT('2. Tap “Continue with Google” and choose {email}.',{email:x.email})+'\n'+
+    t('3. Answer a few short questions — and add it to your Home Screen.');
+}
+function addpLinkMsg_(x, link){
+  var first=String(x.name||'').split(' ')[0]||x.name;
+  return gpT('Hi {name}! You’re now in the YWAM GP app.',{name:first})+'\n'+
+    gpT('Open this link on your phone to sign in (it works once, for 3 days): {link}',{link:link});
+}
+/* one person a line: a name and an email, split by a tab, a comma, a semicolon or just spaces before the email */
+function addpParse_(text){
+  var out=[];
+  String(text||'').split(/\r?\n/).forEach(function(line){
+    line=line.trim(); if(!line) return;
+    var m=line.match(/[^\s,;<>"']+@[^\s,;<>"']+\.[^\s,;<>"']+/);
+    var email=m ? m[0] : '';
+    var name=(m ? line.replace(m[0], ' ') : line).replace(/[\t,;<>"']+/g, ' ').replace(/\s+/g, ' ').trim();
+    out.push({ name:name, email:email });
+  });
+  return out;
+}
+function adminAddHtml_(){
+  var A=addpState_();
+  var depts=deptsFor(A.campus); if(A.dept && depts.indexOf(A.dept)===-1) A.dept='';
+  var mins=A.dept ? ministriesFor(A.campus, A.dept) : []; if(A.ministry && mins.indexOf(A.ministry)===-1) A.ministry='';
+  var h='';
+  if(A.result) h+=adminAddResultHtml_(A);
+  h+='<div class="card" id="addpForm"><div class="goalCardTitle">➕ '+esc(t('Add people'))+'</div>'+
+    '<p class="looseWhy">'+esc(t('Type each person’s name and the Gmail they will sign in with. They are in straight away — no approval, no PIN. Then send them the message that comes up: they open the app and tap Continue with Google.'))+'</p>'+
+    '<label class="f" for="addpCampus">'+esc(t('Campus'))+'</label><select id="addpCampus">'+CAMPUSES.map(function(c){ return '<option value="'+c.id+'"'+(c.id===A.campus?' selected':'')+'>'+esc(c.name)+'</option>'; }).join('')+'</select>'+
+    '<label class="f" for="addpDept">'+esc(t('Department'))+'</label><select id="addpDept"><option value="">'+esc(t('— they choose —'))+'</option>'+depts.map(function(d){ return '<option value="'+esc(d)+'"'+(d===A.dept?' selected':'')+'>'+esc(t(d))+'</option>'; }).join('')+'</select>'+
+    (A.dept ? '<label class="f" for="addpMin">'+esc(t('Ministry'))+'</label><select id="addpMin"><option value="">'+esc(t('— they choose —'))+'</option>'+mins.map(function(m){ return '<option value="'+esc(m)+'"'+(m===A.ministry?' selected':'')+'>'+esc(t(m))+'</option>'; }).join('')+'</select>' : '')+
+    '<p class="hint">'+esc(t('The campus, department and ministry are for everyone you add here now.'))+'</p>';
+  if(A.paste){
+    h+='<label class="f" for="addpPaste">'+esc(t('Paste a list'))+'</label>'+
+      '<textarea id="addpPaste" rows="6" placeholder="'+esc(t('One person a line — their name, then their Gmail'))+'\nSokha Chan, sokha.chan@gmail.com\nDara Lim	dara@gmail.com">'+esc(A.pasteText||'')+'</textarea>'+
+      '<div class="btnRow" style="margin-top:8px"><button class="btn" id="addpPasteUse">'+esc(t('Put them in the list'))+'</button><button class="btn ghost" id="addpPasteCancel">'+esc(t('Cancel'))+'</button></div>';
+  } else {
+    h+='<div class="addpRows" id="addpRows">'+A.rows.map(function(r, i){
+      return '<div class="addpRow" data-addprow="'+i+'"><input type="text" data-addpname="'+i+'" value="'+esc(r.name)+'" placeholder="'+esc(t('Full name'))+'" aria-label="'+esc(t('Full name'))+'" maxlength="80" autocomplete="off">'+
+        '<input type="email" data-addpemail="'+i+'" value="'+esc(r.email)+'" placeholder="'+esc(t('their Gmail'))+'" aria-label="'+esc(t('their Gmail'))+'" maxlength="120" autocomplete="off" autocapitalize="off" spellcheck="false">'+
+        (A.rows.length>1 ? '<button class="iconbtn" data-addprm="'+i+'" aria-label="'+esc(t('Take off'))+'">✕</button>' : '')+'</div>';
+    }).join('')+'</div>'+
+    '<div class="btnRow" style="margin-top:6px"><button class="btn ghost" id="addpMore">＋ '+esc(t('Another person'))+'</button><button class="btn ghost" id="addpPasteOpen">📋 '+esc(t('Paste a list'))+'</button></div>';
+    var n=A.rows.filter(function(r){ return r.name.trim() || r.email.trim(); }).length;
+    h+='<button class="btn" id="addpGo"'+(A.saving || !n ? ' disabled' : '')+'>'+esc(A.saving ? t('Adding…') : n>1 ? gpT('Add {n} people',{n:n}) : t('Add them'))+'</button>';
+  }
+  h+='</div><p class="hint" id="addpOr">'+esc(t('Rather they fill it in themselves?'))+' <button class="linkbtn" data-adminsub="groups" style="width:auto;margin:0;padding:0">'+esc(t('Send an invite link instead'))+'</button></p>';
+  return h+joinCodeAdminHtml_();
+}
+/* The access code (Dec 2026, Andrew: "either wait until approved by admin, or enter a code to get access"): someone who signs
+   up and types it is let in at once, as an admin's yes would. Kept only as a hash on the server; this card never shows it back. */
+function joinCodeAdminHtml_(){
+  var J=S.joinCodeAdm;
+  if(!J){ return '<div class="card" id="jcCard"><p class="sub" style="margin:0">'+esc(t('Loading…'))+'</p></div>'; }
+  var c=J.code||{};
+  return '<div class="card" id="jcCard"><h3 style="margin:0 0 4px">🔑 '+esc(t('Access code for new sign-ups'))+'</h3>'+
+    '<p class="sub" style="margin:0 0 10px">'+esc(t('Someone who signs up themselves waits for an admin’s yes — or types this code and is in at once. Give it only to people you would say yes to. It is kept hidden: type a new one to change it.'))+'</p>'+
+    '<div class="row" id="jcState"><span>'+(c.on ? '🟢 '+esc(t('On')) : '⚪ '+esc(t('Off')))+'</span>'+
+      (c.on ? '<span class="sub" style="margin:0">'+esc(gpT('Set by {name} · used {n} times',{name:c.byName||'—', n:c.uses||0}))+'</span>' : '')+'</div>'+
+    '<div class="awaitCodeRow" style="margin-top:8px"><input type="text" id="jcIn" autocomplete="off" autocapitalize="none" spellcheck="false" placeholder="'+esc(c.on ? t('A new code') : t('Choose a code'))+'">'+
+    '<button class="btn" id="jcSave"'+(J.busy?' disabled':'')+'>'+esc(c.on ? t('Change it') : t('Turn it on'))+'</button></div>'+
+    (c.on ? '<button class="linkbtn" id="jcOff">'+esc(t('Turn the code off'))+'</button>' : '')+'</div>';
+}
+function bindJoinCodeAdmin_(){
+  if(!document.getElementById('jcCard')) return;
+  var J=S.joinCodeAdm;
+  if(!J){ S.joinCodeAdm={ loading:true }; run('adminJoinCode',[S.auth.user, S.auth.pin, {}], function(r){ S.joinCodeAdm={ code:(r && r.code) || {} }; render(); }, function(){ S.joinCodeAdm={ code:{} }; render(); }); return; }
+  if(J.loading) return;
+  var send=function(x, msg){ J.busy=true; render();
+    run('adminJoinCode',[S.auth.user, S.auth.pin, x], function(r){ J.busy=false;
+      if(r && r.ok){ J.code=r.code; showMsg(msg); } else showMsg(r && r.err==='bad_code' ? t('A code is 4 to 40 letters or numbers.') : t('Could not save — try again.'));
+      render(); }, function(){ J.busy=false; showMsg(t('No connection — try again when you are online.')); render(); }); };
+  var sv=document.getElementById('jcSave'); if(sv) sv.onclick=function(){ gpTap(); var v=String((document.getElementById('jcIn')||{}).value||'').trim();
+    if(v.length<4){ showMsg(t('A code is 4 to 40 letters or numbers.')); return; } send({ code:v }, t('Saved — new sign-ups can use it now.')); };
+  var of=document.getElementById('jcOff'); if(of) of.onclick=function(){ gpTap(); if(!gpAsk_(t('Turn the access code off? New sign-ups will wait for an admin again.'))) return; send({ off:true }, t('The access code is off.')); };
+}
+function adminAddResultHtml_(A){
+  var R=A.result, h='<div class="card" id="addpDone">';
+  if(R.added.length){
+    h+='<div class="goalCardTitle">✅ '+esc(R.added.length===1 ? t('Added — now send them this') : gpT('{n} added — now send each one this',{n:R.added.length}))+'</div>';
+    h+=R.added.map(function(x){
+      var link=A.links[x.id], msg=link ? addpLinkMsg_(x, link) : addpMsg_(x);
+      return '<div class="addpDoneRow" data-addpdone="'+esc(x.id)+'"><b>'+esc(x.name)+'</b> <span class="rowSub">'+esc(x.email)+'</span>'+
+        '<textarea readonly rows="4" data-addpmsg="'+esc(x.id)+'">'+esc(msg)+'</textarea>'+
+        '<div class="btnRow"><button class="btn" data-addpcopy="'+esc(x.id)+'">'+esc(t('Copy the message'))+'</button>'+
+        (navigator.share ? '<button class="btn ghost" data-addpshare="'+esc(x.id)+'">'+esc(t('Share'))+'</button>' : '')+
+        '<a class="btn ghost" data-addptg="'+esc(x.id)+'" href="https://t.me/share/url?url='+encodeURIComponent(link || addpAppUrl_())+'&text='+encodeURIComponent(msg)+'" target="_blank" rel="noopener">Telegram</a></div>'+
+        (link ? '' : '<button class="linkbtn" data-addplink="'+esc(x.id)+'" style="width:auto;margin:4px 0 0;padding:0">'+esc(t('No Gmail? Make a sign-in link instead'))+'</button>')+'</div>';
+    }).join('');
+    if(R.added.length>1) h+='<button class="btn ghost" id="addpCopyAll">'+esc(t('Copy all the messages'))+'</button>';
+  }
+  if(R.skipped.length){
+    h+='<div class="goalCardTitle" style="margin-top:10px">⚠️ '+esc(t('Not added'))+'</div><ul class="addpSkip" id="addpSkip">'+R.skipped.map(function(x){
+      var why = x.err==='email_taken' ? gpT('{email} is already on {who}’s profile',{email:x.email, who:x.who||t('someone')}) :
+        x.err==='bad_email' ? gpT('“{email}” is not an email',{email:x.email||'—'}) : x.err==='no_name' ? t('No name') : t('The same email twice');
+      return '<li><b>'+esc(x.name||'—')+'</b> — '+esc(why)+'</li>'; }).join('')+'</ul>';
+  }
+  return h+'<button class="linkbtn" id="addpDoneClose" style="width:auto;margin:6px 0 0;padding:0">'+esc(t('Done'))+'</button></div>';
+}
+function bindAdminAdd_(){
+  bindJoinCodeAdmin_();
+  if(!document.getElementById('addpForm')) return;
+  var A=addpState_(), on=function(id, fn){ var el=document.getElementById(id); if(el) el.onclick=fn; };
+  var keep=function(){ document.querySelectorAll('[data-addpname]').forEach(function(i){ var r=A.rows[+i.getAttribute('data-addpname')]; if(r) r.name=i.value; });
+    document.querySelectorAll('[data-addpemail]').forEach(function(i){ var r=A.rows[+i.getAttribute('data-addpemail')]; if(r) r.email=i.value.trim(); }); };
+  var sel=function(id, k){ var el=document.getElementById(id); if(el) el.onchange=function(){ keep(); A[k]=el.value; if(k==='campus'){ A.dept=''; A.ministry=''; } if(k==='dept') A.ministry=''; render(); }; };
+  sel('addpCampus','campus'); sel('addpDept','dept'); sel('addpMin','ministry');
+  var paint=function(){ var b=document.getElementById('addpGo'); if(!b) return; var n=A.rows.filter(function(r){ return r.name.trim() || r.email.trim(); }).length;
+    b.disabled=A.saving || !n; b.textContent=A.saving ? t('Adding…') : n>1 ? gpT('Add {n} people',{n:n}) : t('Add them'); };
+  document.querySelectorAll('[data-addpname],[data-addpemail]').forEach(function(i){ i.oninput=function(){ keep(); paint(); };
+    i.onkeydown=function(e){ if(e.key==='Enter'){ e.preventDefault(); var last=+(i.getAttribute('data-addpname')||i.getAttribute('data-addpemail'));
+      if(i.hasAttribute('data-addpemail') && last===A.rows.length-1 && A.rows[last].name.trim()){ A.rows.push({ name:'', email:'' }); render(); var n=document.querySelector('[data-addpname="'+(last+1)+'"]'); if(n) n.focus(); }
+      else { var nx=i.hasAttribute('data-addpname') ? document.querySelector('[data-addpemail="'+last+'"]') : document.querySelector('[data-addpname="'+(last+1)+'"]'); if(nx) nx.focus(); } } }; });
+  document.querySelectorAll('[data-addprm]').forEach(function(b){ b.onclick=function(){ keep(); A.rows.splice(+b.getAttribute('data-addprm'),1); if(!A.rows.length) A.rows=[{ name:'', email:'' }]; render(); }; });
+  on('addpMore', function(){ keep(); A.rows.push({ name:'', email:'' }); render(); var n=document.querySelector('[data-addpname="'+(A.rows.length-1)+'"]'); if(n) n.focus(); });
+  on('addpPasteOpen', function(){ keep(); A.paste=true; render(); var p=document.getElementById('addpPaste'); if(p) p.focus(); });
+  on('addpPasteCancel', function(){ A.paste=false; render(); });
+  var pt=document.getElementById('addpPaste'); if(pt) pt.oninput=function(){ A.pasteText=pt.value; };
+  on('addpPasteUse', function(){ var got=addpParse_(A.pasteText); if(!got.length){ showMsg(t('Nothing to add — one person a line, a name then a Gmail.')); return; }
+    A.rows=A.rows.filter(function(r){ return r.name.trim() || r.email.trim(); }).concat(got); A.paste=false; A.pasteText=''; render(); showMsg(gpT('{n} people in the list — check them, then Add',{n:got.length})); });
+  on('addpGo', function(){
+    keep(); if(A.saving) return;
+    var people=A.rows.filter(function(r){ return r.name.trim() || r.email.trim(); });
+    if(!people.length) return;
+    A.saving=true; paint();
+    run('adminAddStaff',[S.auth.user,S.auth.pin,{ campus:A.campus, dept:A.dept, ministry:A.ministry, people:people }],function(d){
+      A.saving=false;
+      if(!d || !d.ok){ showMsg(t('Could not add them')); render(); return; }
+      A.result={ added:d.added||[], skipped:d.skipped||[] }; A.links={};
+      var bad={}; (d.skipped||[]).forEach(function(x){ bad[(x.email||'').toLowerCase()+'|'+x.name]=1; });
+      A.rows=people.filter(function(r){ return bad[r.email.trim().toLowerCase()+'|'+r.name.replace(/\s+/g,' ').trim()]; });   // what wasn't added stays, to fix
+      if(!A.rows.length) A.rows=[{ name:'', email:'' }];
+      S.adminStaff=null;   // Accounts loads them fresh
+      render(); window.scrollTo(0,0);
+      if(A.result.added.length && typeof gpConfetti==='function') gpConfetti();
+    }, function(){ A.saving=false; showMsg(t('Could not add them')); render(); });
+  });
+  var byId=function(id){ return ((A.result && A.result.added)||[]).filter(function(x){ return x.id===id; })[0]; };
+  var msgOf=function(id){ var x=byId(id); return x ? (A.links[id] ? addpLinkMsg_(x, A.links[id]) : addpMsg_(x)) : ''; };
+  document.querySelectorAll('[data-addpcopy]').forEach(function(b){ b.onclick=function(){ gpCopyText_(msgOf(b.getAttribute('data-addpcopy'))); }; });
+  document.querySelectorAll('[data-addpshare]').forEach(function(b){ b.onclick=function(){ try { navigator.share({ text:msgOf(b.getAttribute('data-addpshare')) }); } catch(e){} }; });
+  on('addpCopyAll', function(){ gpCopyText_(A.result.added.map(function(x){ return msgOf(x.id); }).join('\n\n— — —\n\n')); });
+  document.querySelectorAll('[data-addplink]').forEach(function(b){ b.onclick=function(){ var id=b.getAttribute('data-addplink');
+    b.disabled=true;
+    run('adminSignInLink',[S.auth.user,S.auth.pin,id],function(d){ b.disabled=false; if(d && d.ok && d.token){ A.links[id]=addpAppUrl_()+'?signin='+d.token; render(); } else showMsg(t('Could not make the link')); },
+      function(){ b.disabled=false; showMsg(t('Could not make the link')); }); }; });
+  on('addpDoneClose', function(){ A.result=null; A.links={}; render(); });
+}

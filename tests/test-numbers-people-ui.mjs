@@ -5,12 +5,14 @@
    the leader choosing the main person and backup; and the department leader's
    done / not done list in the bell and on their page, a tap away from each
    ministry. The clock is fixed to the week's Tuesday, Friday or Saturday. */
-import { REPO, PUBLIC, tmpDir, CHROMIUM } from './env.mjs';
+import { REPO, PUBLIC, tmpDir, CHROMIUM, SCORECARD_FIRST } from './env.mjs';
 import { chromium, devices } from 'playwright';
 import http from 'node:http';
 import fs from 'node:fs';
 import path from 'node:path';
 import crypto from 'node:crypto';
+import { pinAll } from './clock.mjs';
+await pinAll('2026-11-20T10:00:00+07:00');   // one fixed scenario: dates written into its fixtures, and weeks counted its own way
 
 const TMP = tmpDir('numbers-people-ui');
 fs.mkdirSync(TMP + '/node_modules/@netlify/blobs', { recursive: true });
@@ -31,17 +33,17 @@ const blobs = await import(TMP + '/node_modules/@netlify/blobs/index.js');
 const api = await import(TMP + '/api.js');
 const mem = blobs.__mem;
 const H = (p, s) => crypto.createHash('sha256').update(s + ':' + String(p), 'utf8').digest('hex');
-const mk = o => Object.assign({ active: true, campus: 'siemreap', dept: 'Community Service', ministry: 'Cafe',
+const mk = o => Object.assign({ active: true, campus: 'poipet', dept: 'Leadership Development', ministry: 'Evangelism',
   role: 'Staff', staffType: 'campus', country: 'Cambodia', surveyToken: 'tok_' + o.id }, o, { pinSalt: o.id, pinHash: H('1234', o.id) });
 mem.staff = [
-  mk({ id: 'st1', name: 'Sreilea Chan', username: 'sreilea', email: 's@e.com' }),                                  // on the Cafe
-  mk({ id: 'st2', name: 'Mealea Sok', username: 'mealea', email: 'm@e.com', leads: ['Community Service|Cafe'] }),   // leads it
-  mk({ id: 'st3', name: 'Dara Pen', username: 'dara', email: 'd@e.com', dept: 'Campus Leadership', ministry: 'Community Service' }),
-  mk({ id: 'st4', name: 'Vuthy Lim', username: 'vuthy', email: 'v@e.com', ministry: 'Ponlork School' })
+  mk({ id: 'st1', name: 'Sreilea Chan', username: 'sreilea', email: 's@e.com' }),                                  // on the Evangelism
+  mk({ id: 'st2', name: 'Mealea Sok', username: 'mealea', email: 'm@e.com', leads: ['Leadership Development|Evangelism'] }),   // leads it
+  mk({ id: 'st3', name: 'Dara Pen', username: 'dara', email: 'd@e.com', dept: 'Campus Leadership', ministry: 'Leadership Development' }),
+  mk({ id: 'st4', name: 'Vuthy Lim', username: 'vuthy', email: 'v@e.com', ministry: 'Church Partnerships' })
 ];
 mem.numbersPeople = {
-  'siemreap|Community Service|Cafe': { main: 'st1', backup: 'st4' },
-  'siemreap|Community Service|Ponlork School': { main: 'st4', backup: '' }
+  'poipet|Leadership Development|Evangelism': { main: 'st1', backup: 'st4' },
+  'poipet|Leadership Development|Church Partnerships': { main: 'st4', backup: '' }
 };
 const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.png': 'image/png' };
 const srv = http.createServer(async (req, res) => {
@@ -73,8 +75,9 @@ async function open(user, opts) {
   page.on('pageerror', e => errors.push('PAGEERROR ' + e.message));
   page.on('console', m => { if (m.type() === 'error' && !/net::|ERR_/.test(m.text())) errors.push('CONSOLE ' + m.text()); });
   await page.route('**fonts.g**', r => r.abort());
+  await page.addInitScript(SCORECARD_FIRST);   // this test is about the Scorecard: start the visit on it, not on Today
   await page.addInitScript(a => {
-    localStorage.setItem('gp-cafe-view', 'numbers'); sessionStorage.setItem('gp-lw-tab', 'board');
+    sessionStorage.setItem('gp-lw-tab', 'board');
     localStorage.setItem('gp-staff', JSON.stringify({ user: a.u, pin: '1234' }));
     if (a.km) localStorage.setItem('gp-lang', 'km');
   }, { u: user, km: !!opts.km });
@@ -94,8 +97,8 @@ const mon = (() => { const j = new Date(Date.UTC(Y, 0, 1)); return new Date(Date
 const dayOf = n => { const d = new Date(mon); d.setUTCDate(d.getUTCDate() + n); return d.toISOString().slice(0, 10); };
 const AT = n => new Date(dayOf(n) + 'T10:00:00+07:00');
 const TUE = AT(1), FRI = AT(4), SAT = AT(5);
-/* last week: the Cafe's numbers are in, Ponlork School's are not */
-if (WK > 1) mem.entries = [{ campus: 'siemreap', dept: 'Community Service', ministry: 'Cafe', metric: 'Cups Sold', week: WK - 1, year: Y, value: 10, updated: '' }];
+/* last week: the Evangelism's numbers are in, Church Partnerships's are not */
+if (WK > 1) mem.entries = [{ campus: 'poipet', dept: 'Leadership Development', ministry: 'Evangelism', metric: 'Salvations', week: WK - 1, year: Y, value: 10, updated: '' }];
 const bellText = async page => {
   await page.click('#bellBtn'); await page.waitForTimeout(250);
   const t = await page.$eval('#notifRoot', e => e.innerText);
@@ -116,7 +119,7 @@ const toMinistry = async page => { await page.click('nav.bottom [data-tab="minis
   const head = await page.$eval('.numHead', e => e.innerText.replace(/\s+/g, ' '));
   ok('it says whose job they are', /Numbers: Sreilea Chan · Backup: Vuthy Lim/.test(head), head);
   ok('when they are due', /Due Friday/.test(head), head);
-  ok('and how far along the week is', /0 of 8 entered/.test(head), head);
+  ok('and how far along the week is', /0 of 3 entered/.test(head), head);
   ok('a week with nothing in opens its boxes straight away', !!(await page.$('#kpiDayCard')));
   ok('an ordinary member cannot change who is responsible', !(await page.$('[data-numedit]')));
   ok('Tuesday: no reminder yet', !/numbers for week/.test(await bellText(page)));
@@ -127,18 +130,18 @@ const toMinistry = async page => { await page.click('nav.bottom [data-tab="minis
 {
   const { ctx, page } = await open('sreilea', { at: FRI });
   let bell = await bellText(page);
-  ok('Friday: the main person is told the Cafe numbers are due today', new RegExp('Cafe numbers for week ' + WK + ' are due today').test(bell), bell.slice(0, 200));
+  ok('Friday: the main person is told the Evangelism numbers are due today', new RegExp('Evangelism numbers for week ' + WK + ' are due today').test(bell), bell.slice(0, 200));
   const home = await page.$eval('#main', e => e.innerText);
-  ok('My Home itself is quiet — the bell (with its red dot) is where reminders live now', !/Cafe numbers for week \d+ are due today/.test(home) && !(await page.$('#today')) && !!(await page.$('#bellBtn .notifDot')));
+  ok('My Home itself is quiet — the bell (with its red dot) is where reminders live now', !/Evangelism numbers for week \d+ are due today/.test(home) && !(await page.$('#today')) && !!(await page.$('#bellBtn .notifDot')));
   await page.click('#bellBtn'); await page.waitForTimeout(250);
-  await page.click('#notifRoot [data-gonumbers="Community Service|Cafe"]'); await page.waitForTimeout(700);
-  ok('"Enter them" opens the Cafe\'s boxes', !!(await page.$('[data-kpi="Cups Sold"]')));
-  await page.fill('[data-kpi="Cups Sold"]', '40');
+  await page.click('#notifRoot [data-gonumbers="Leadership Development|Evangelism"]'); await page.waitForTimeout(700);
+  ok('"Enter them" opens the Evangelism\'s boxes', !!(await page.$('[data-kpi="Salvations"]')));
+  await page.fill('[data-kpi="Salvations"]', '40');
   await page.click('#saveKpiBtn'); await page.waitForTimeout(700);
   const head = await page.$eval('.numHead', e => e.innerText.replace(/\s+/g, ' '));
   ok('entered: the card says the numbers are in, and who entered them', /Numbers are in/.test(head) && /Last entered by Sreilea Chan/.test(head), head);
   bell = await bellText(page);
-  ok('and the reminder is gone', !/Cafe numbers for week/.test(bell), bell.slice(0, 200));
+  ok('and the reminder is gone', !/Evangelism numbers for week/.test(bell), bell.slice(0, 200));
   await ctx.close();
 }
 
@@ -146,9 +149,9 @@ const toMinistry = async page => { await page.click('nav.bottom [data-tab="minis
 {
   const { ctx, page } = await open('vuthy', { at: SAT });
   const bell = await bellText(page);
-  ok('Saturday: Ponlork School is overdue for its main person', new RegExp('Ponlork School numbers for week ' + WK + ' are overdue').test(bell), bell.slice(0, 300));
-  ok('the Cafe (already in) is not, though he is its backup', !/Cafe numbers for week/.test(bell));
-  if (WK > 1) ok('last week\'s missing numbers keep reminding until they are in', new RegExp('Ponlork School numbers for week ' + (WK - 1) + ' are overdue').test(bell));
+  ok('Saturday: Church Partnerships is overdue for its main person', new RegExp('Church Partnerships numbers for week ' + WK + ' are overdue').test(bell), bell.slice(0, 300));
+  ok('the Evangelism (already in) is not, though he is its backup', !/Evangelism numbers for week/.test(bell));
+  if (WK > 1) ok('last week\'s missing numbers keep reminding until they are in', new RegExp('Church Partnerships numbers for week ' + (WK - 1) + ' are overdue').test(bell));
   await ctx.close();
 }
 
@@ -160,13 +163,13 @@ const toMinistry = async page => { await page.click('nav.bottom [data-tab="minis
   await page.selectOption('#numMain', 'st4');
   await page.selectOption('#numBackup', 'st1');
   await page.click('[data-numsave]'); await page.waitForTimeout(900);
-  const rec = mem.numbersPeople['siemreap|Community Service|Cafe'];
+  const rec = mem.numbersPeople['poipet|Leadership Development|Evangelism'];
   ok('the leader can change the numbers people', rec.main === 'st4' && rec.backup === 'st1', JSON.stringify(rec));
   ok('and the card follows', /Numbers: Vuthy Lim · Backup: Sreilea Chan/.test(await page.$eval('.numHead', e => e.innerText.replace(/\s+/g, ' '))));
   await page.click('[data-numedit]'); await page.waitForTimeout(250);
   await page.selectOption('#numMain', 'st1'); await page.selectOption('#numBackup', 'st1');
   await page.click('[data-numsave]'); await page.waitForTimeout(400);
-  ok('the same person twice is refused before saving', mem.numbersPeople['siemreap|Community Service|Cafe'].main === 'st4');
+  ok('the same person twice is refused before saving', mem.numbersPeople['poipet|Leadership Development|Evangelism'].main === 'st4');
   await page.click('[data-numcancel]'); await page.waitForTimeout(200);
   await ctx.close();
 }
@@ -175,15 +178,15 @@ const toMinistry = async page => { await page.click('nav.bottom [data-tab="minis
 {
   const { ctx, page } = await open('dara', { at: SAT });
   const bell = await bellText(page);
-  ok('the department leader is told how many are in', new RegExp('Community Service week ' + WK + ': 1 of 4 ministries have their numbers in').test(bell), bell.slice(0, 300));
-  ok('and which are not, with whose they are', /Not yet: .*Ponlork School \(Vuthy Lim\)/.test(bell) && !/Not yet:[^\n]*Cafe/.test(bell), bell.slice(0, 400));
+  ok('the department leader is told how many are in', new RegExp('Leadership Development week ' + WK + ': 1 of 8 ministries have their numbers in').test(bell), bell.slice(0, 300));
+  ok('and which are not, with whose they are', /Not yet: .*Church Partnerships \(Vuthy Lim\)/.test(bell) && !/Not yet:[^\n]*Evangelism/.test(bell), bell.slice(0, 400));
   await page.click('#bellBtn'); await page.waitForTimeout(250);
-  await page.click('#notifRoot [data-gonumdept="Community Service"]'); await page.waitForTimeout(700);
+  await page.click('#notifRoot [data-gonumdept="Leadership Development"]'); await page.waitForTimeout(700);
   const card = await page.$eval('.numDeptCard', e => e.innerText);
-  ok('"See them" opens the department\'s done / not done list', /✅ Cafe/.test(card) && /⚠️ Ponlork School/.test(card) && /Vuthy Lim/.test(card), card.slice(0, 300));
-  ok('Outreach Teams is listed with Community Service too — from the Teams Database, not in the weekly count', /Outreach Teams/.test(card) && /from the Teams Database/.test(card) && !/Intercession|GP Education/.test(card), card.slice(0, 400));
-  await page.click('[data-numgo="Community Service|Ponlork School"]'); await page.waitForTimeout(900);
-  ok('tapping a ministry opens it', /Ponlork School/.test(await page.$eval('#mmBanner', e => e.innerText)));
+  ok('"See them" opens the department\'s done / not done list', /✅ Evangelism/.test(card) && /⚠️ Church Partnerships/.test(card) && /Vuthy Lim/.test(card), card.slice(0, 300));
+  /* (Outreach Teams' line in Community Service's list was checked here until Dec 2026: these tests left Community Service when its last weekly ministries — the SR Ministries — got their own quarter page) */
+  await page.click('[data-numgo="Leadership Development|Church Partnerships"]'); await page.waitForTimeout(900);
+  ok('tapping a ministry opens it', /Church Partnerships/.test(await page.$eval('#mmBanner', e => e.innerText)));
   await ctx.close();
 }
 

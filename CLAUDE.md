@@ -55,7 +55,7 @@ Netlify iframe "shell" — that setup is retired; see git history if you need it
   (personality, Library, papers, guest, YWAM GP & the board, report, first 30 days, prayer,
   support raising, reminders, Khmer review) · `04-ministry-strengths.js` · `05-admin-hr.js` ·
   `06-numbers-contract.js` · `07-health-leave.js` · `08-team-profile.js` · `09-finance.js`
-  (the finance tool) · `10-review360.js` (360 reviews) · `11-bind-boot.js` (bind() and starting the app); later ones (12-tasks … 30-boardroom) load before 11. `finance.js` (public/,
+  (the finance tool) · `10-review360.js` (360 reviews) · `11-bind-boot.js` (bind() and starting the app); later ones (12-tasks … 40-rota) load before 11. `finance.js` (public/,
   shared like taxonomy.js) reads the reports; `vendor/pdfjs/` is pdf.js, loaded on demand. **One global scope**, exactly as when it was one inline
   script: any function may call any other, but code that RUNS while a file loads (not
   inside a function) may only use what that file or an earlier one defines. Add new code to
@@ -328,6 +328,45 @@ on My Database, and `gpKrTargetNote()` says the same thing in the OKR editor as 
 target is typed, against what that metric has already logged this quarter. Fix the
 target where it was set; the app is not guessing which of the two numbers is wrong.
 
+## New ministries and a new name (Nov 2026, Andrew: "add in community night in develop leaders department, HR and Admin in Skills Training. And change Worship to GP music")
+- **Community Night** (Leadership Development, both campuses): Community Nights Held, People Attended, First-Time Guests,
+  Salvations (its core numbers: the first two and Salvations). **HR** and **Admin** (Skills Training): Contracts Signed,
+  Candidates Followed Up, Interviews Held, New Staff Welcomed; Requests Handled, Documents Processed, Visas Processed.
+  Each has its focus in jobfocus.js AND help.html (a section and a jump link each), its lines in kpiguide.js AND help.html,
+  an emoji, and Khmer (PENDING_KM, §160). The ministry "Admin" reads អ្នកគ្រប់គ្រង in Khmer, the same word as an app admin.
+- **Worship is shown as GP Music**: the data key stays `Worship` (`Youth Education|Worship` — its numbers, people, leaders,
+  rota, rocks, tasks and every rule that names it, `isWorshipMinistry_`, `WORSHIP_AUTO`), and `MIN_DISPLAY` (taxonomy.js)
+  makes `t('Worship')` read "GP Music" (Khmer តន្ត្រី GP) everywhere a ministry is named; jobfocus.js reads "GP Music" as
+  Worship (`JOB_FOCUS_ALIAS`); help.html says GP Music; ☰ → "GP Music rota". Worship as a thing done (a "Monday night
+  worship" service, the "Worship leader" role, a "worship team") keeps its word. Renaming the key itself would mean moving
+  it in every store — don't, unless that is really wanted (see MINISTRY_MOVES for how the layer would do it).
+
+## Siem Reap's outreach push: Community Night and Evangelism in Community Service (Dec 2026, Uriah)
+"We're growing beyond 30 … 47 right now … a new push for starting ministries … move community night and evangelism outside of
+leadership development and into community service … mobilize our outreach teams to be doing and carrying a lot of the evangelism
+and local outreach … the DTS … and all the schools helping … use our base as a ministry hub." **Siem Reap only** (Poipet keeps them
+in Leadership Development).
+- **taxonomy.js**: for siemreap, Evangelism and Community Night sit in Community Service right after Outreach Teams;
+  `MINISTRY_MOVED_AT` / `deptOfMinistry(campus, ministry, dflt)` say where they live; `CORE_METRICS` has both keys.
+- **api.js, a move for one campus** (`MINISTRY_MOVES_AT`): `normDept_(dept, ministry, campus)` / `normKey_(key, parts, campus)` /
+  `normKeyAt_` apply it wherever the campus is known — every row that carries one (`normRow_` reads `r.campus`: entries, kpiDaily,
+  okrs, metricOverrides, staff `dept`/`leads`/`ministries`/`adminSet`/`gpWas`), numbersPeople keys, rocks (`rocksFix_`), GP Tasks
+  lists (`gptListsMoved_`), structure plans (`planMoved_`: place, leads, also), the outreach directory, list and visits
+  (`orDoc_(d, campus)`), quarterly-report stories, the year's plan picks (`jpRowsMoved_`), and wins (`movedKeysAt_` reads the old
+  key too). Nothing in the store is rewritten. **A call site that names a dept + ministry must pass the campus** or the old Siem
+  Reap name passes through unmoved. The Community Night rota's rights (`rotaCanEdit_`) follow the department on that campus.
+- So in Siem Reap the **Community Service director** oversees them (`canLogFor_`'s overseer), gets the Community Night **Rota** tab
+  (`deptOfMinistry` in the leadership tabs), and the Leadership Development director no longer does.
+- **Job descriptions** (public/jobs.js): `GP_JOBS_AT.siemreap` lays Siem Reap's own purpose / oversees / responsibilities / measures
+  over the shared ones (`gpJob(key, campus)`, campus from `S.me` when not given; `GP_JOB_MOVED` finds Evangelism and Community
+  Night under Community Service): the Community Service director mobilises outreach teams for local evangelism and leads
+  Evangelism and Community Night; the Leadership Development director sends the schools into it. **The Youth Education director
+  (both campuses)** now brings YDC, GP Media, Sports, GP Music and Intercession together with the outreach teams and Community
+  Service, with a yearly plan to catalyse a youth movement. Evangelism and Community Night leaders gained a line each. The Drive
+  document "GonPreah Org Structure, Job Descriptions and EOS System" says the same.
+- jobfocus.js's `jobFocus(dept, ministry)` accepts a moved ministry under its new department.
+- tests/test-numbers-people.mjs §6 (Siem Reap moved, Poipet not; the old rows, leads and numbers-person keys follow).
+
 ## The leadership department's name
 The department is **Campus Leadership** (it was 'Base Director', then 'Base Leadership'),
 and its own ministry row — the campus director's figures — is **Campus Director** (it was
@@ -349,6 +388,55 @@ Education (Oct 2026). Move a ministry in taxonomy.js AND add it to `MINISTRY_MOV
 history is orphaned (`test-numbers-people.mjs` §5 covers the move).
 
 ## My Ministry — the shell (Oct 2026, Uriah: "so cluttered, a lot of boxes")
+- **Three tabs, a one-line header (Nov 2026, Uriah: "how can we simplify them?" — "Do all and keep improving")** — this replaces
+  the header and the row of up to nine tabs described below for every ministry but Campus Leadership's rows and the
+  Finances office (the finance tool) and GPDTS, which are as they were (`mmSimple_`).
+  - **GPDTS is left out** (Nov 2026, Andrew: "Let's not have that apply for the GP DTS"): `mmSimple_` is false for it
+    (`isDtsMinistry_`), so its page keeps its own row of tabs — Dashboard · Database · Finances, then Tasks · Rocks for
+    those who lead it. It has the one-line header like everyone.
+  - **Header** (`mmHeadHtml_`, still `#mmBanner`): one row — `#mmNameBtn` (emoji, name, ⓘ) and Switch ▾ (`#mmSwitch`). A tap on
+    the name opens `#mmAbout` (department · campus · 👑 led by, `.mmBannerNote`, `.qrMmLink` "This quarter's report") — always
+    in the page, `hidden` until opened, flipped without a redraw (`S.mmAboutOpen`). No eyebrow. The pills row (`#mmMine`) stays.
+  - **Today · Our tools · Our plan** (`.mmTabs.mmTop3`). `mmTabsFor_` is still the truth of what a ministry has; the shell
+    groups its keys: the FIRST is Today (it keeps its own key and attribute — `mmtoday`, `data-cafetab="today"`, `dtsdash`,
+    `icwed`, `wsweek`, `sctoday`, `teams` — but reads "Today"); `numbers` / `okr` / `tasks` (`MM_PLAN_KEYS`) are **Our plan**
+    (`mmplan`); every other key is a big button on **Our tools** (`mmtools`; no tools → no tab). So `S.mmTab='okr'`,
+    `S.cafeTab='till'`, the tab kept for the visit, `?view=gpdts`, the bell and every link still land where they did.
+  - **Our tools** (`mmToolsHtml_`, `#mmTools .mmTool`, two a row): emoji, name and one line (`MM_TOOL_INFO`, static text), each
+    button carrying the attribute the old tab had (`data-cafetab`, `data-mmtab`, `id="goHosp"`), so the tools' handlers are
+    unchanged. A tool opens in place under `.mmToolBack` (`#mmToolBack` "← Our tools" + its name), Our tools still marked.
+    Cafe: Till · Rota · Week (· Set up); school: (Roll ·) Students · Tests · Payments · Dashboard;
+    Intercession: 21-day fast · Requests · Dashboard; Worship: Rota · Team · Songs · Dashboard; Culinary / Hospitality:
+    Schedule (+ SR Hospitality). Outreach Teams has none: its Today is the door to the Teams Database.
+  - **Our plan** (`mmPlanHtml_`, `#mmPlan`, `section#mmPlan_<key>.mmPlanSec`, head `[data-mmplan]` with `aria-expanded`, body
+    `#mmPlanBody_<key>` drawn only when open): 📊 Scorecard (the whole old Scorecard tab), 🪨 Rocks ("2 of 3 on track"),
+    ✅ Tasks ("4 open", once GP Tasks is on the phone) — `mmPlanSum_`. Open: the section asked for (`S.mmTab` = its key —
+    scrolled to once, `mmPlanAfter_`), whatever was opened earlier in the visit (`gp-mm-plan` in sessionStorage,
+    `mmPlanSet_`), and, arriving on Our plan itself, the Scorecard. Closing the asked-for one sets `S.mmTab='mmplan'`.
+  - **Phase one: the core numbers** (Nov 2026, Uriah: "phased rollouts of the My Ministry page … simple core metrics that we need
+    to report to government and stuff … as simple as possible, as easy, fun, chill as possible"). `CORE_METRICS` in taxonomy.js
+    (`coreMetricsFor(dept, ministry)`) names the three or four numbers a ministry's page ASKS for — sixteen ministries: the
+    community schools, Sports, GP Media, DTS / DBS / BCS / SOMD / SMS, Evangelism, Church Partnerships, Hospitality, Technical,
+    Culinary. Not the Cafe, Campus Leadership, the Finances office, or the ministries whose numbers count themselves (GPDTS,
+    YDC, Worship, Intercession, Outreach Teams). `inputMetricsFor` (01-core.js) is that list — plus any metric the leader
+    added by hand — and is what Today's tiles, the Scorecard's board, boxes, "n of N entered" and the totals fold read;
+    the editor, the dashboards, the reports and the server still use every metric, and nothing saved is touched. The
+    Scorecard says so (`#mmCoreNote`); a leader has **Show all our numbers (n more)** for the visit (`#mmCoreToggle`,
+    `S.mmAllNums['Dept|Min']`). To end phase one for a ministry, delete its line in `CORE_METRICS`. Tests written round
+    a whole list start with `ALL_NUMBERS` (tests/env.mjs → `gp-core-off` on the phone). Khmer §155.
+    **A ministry with nothing to count day by day** (its core numbers all weekly: the community schools, GP Media, Church
+    Partnerships) has Today's weekly card open every day as **📋 This week's numbers** (`tdWrapHtml_`, same ids as the Friday
+    wrap; `#tdCalm` says enter them any day, in place of the ministry's own tap prompt). Others keep the Friday wrap. Khmer §162.
+  - **Rocks and Tasks are for those who lead** (Nov 2026, Uriah: "Remove all rocks from ministry pages and tasks … Leave them for
+    leaders and departments. Just need to get the ministries using their app for gathering data for now"): `mmTabsFor_` adds
+    `tasks` / `okr` only when `mmLeads_(sel)` — the ministry's leader, Campus Leadership, an admin (`canEditMetricsClient_`).
+    Everyone else has Today · Our tools · **Scorecard**: with only `numbers` left the third tab reads Scorecard and shows it
+    directly (`#mmPlan.mmPlanOne`, `#mmPlan_numbers`, no `[data-mmplan]` heads); a ministry with no Scorecard tab (GPDTS,
+    Outreach Teams) has no third tab; `S.mmTab='okr'` for a member lands on Today. Nothing is deleted — the rocks, the
+    ministry's GP Tasks list and the server's rules are as they were.
+  - Tests: `mmGo(page, key)` / `openPlan` / `openTool` / `mmMap(page)` / `mmAbout(page)` in tests/env.mjs — a test that used to
+    click a tab says `mmGo(page, 'okr')`. `SCORECARD_FIRST` still means "open on the Scorecard" (now inside Our plan).
+    Khmer: docs/khmer-needed.md §154 ('Tab: Our tools' / 'Tab: Our plan' are the short tab labels).
 - **One flat header** (`mmHeadHtml_`, `#mmBanner`, `.mmHead`): eyebrow "My Ministry", the ministry's
   emoji and name, "dept · campus · 👑 Led by …", a one-line note on whose numbers these are
   (`.mmBannerNote`), and **Switch ▾** (`#mmSwitch`, only with 2+ options) opening a sheet
@@ -356,6 +444,7 @@ history is orphaned (`test-numbers-people.mjs` §5 covers the move).
   `#mmPickFind` when there are more than 8, `data-mmpick="dept|min"` rows, the current one `.on`).
   No chips, no Department/Ministry selects any more.
 - *(Nov 2026: the tabs read **Scorecard** for Numbers and **Rocks** for OKRs; the keys `numbers` / `okr` are unchanged.)*
+- *(Nov 2026: most ministries' first tab is **Today** (`mmtoday`), and the tab is no longer remembered on the phone — every open lands on the first tab, a chosen tab stays for the visit (sessionStorage). See "My Ministry opens on Today".)*
 - **One row of tabs per ministry** (`mmTabsHtml_` → `.gtBar.mmTabsBar .gtTabs.mmTabs .gtTab`,
   `mmTabsFor_`): most ministries Numbers · (Schedule) · Tasks · OKRs; the Cafe Today · Till · Rota ·
   Week (· Set up) · Numbers · Tasks · OKRs — its own keys keep `data-cafetab` so `cafeHtml_(true)`
@@ -381,8 +470,8 @@ is never a doubt whose boxes these are:
 
 - **Who can pick what** (`mmOptions_`, mirroring `canLogFor_`): only the ministries you
   are part of. That is your **main ministry** (profile dept + ministry), your **other
-  ministries** (`ministries`: "Dept|Ministry" keys, ticked on your own profile under "Other
-  ministries I’m part of" or by an admin on the person page; `cleanMinistries_` drops
+  ministries** (`ministries`: "Dept|Ministry" keys, set by an admin on the person page or by the quarter's structure —
+  no longer on your own profile, see "Where someone serves"; `cleanMinistries_` drops
   repeats, malformed keys and the main one), any ministry you **lead**, and for a Campus
   Leadership overseer (dept Campus Leadership, ministry = a department name) every ministry
   in that department. **An admin gets every ministry on their campus** (role `admin`, after
@@ -419,6 +508,15 @@ is never a doubt whose boxes these are:
   the campus leadership department, or that ministry's leader. Logging numbers
   (`canLogFor_`): anyone in the ministry (main or other), its leader, its overseer. Not
   an admin as such. The client mirrors it in `canEditMetricsClient_` to draw "Edit what we track".
+- **The Finances leader opens every ministry on their campus** (Nov 2026, Andrew: Ben, setting up each ministry's
+  finances — "just as ministry leader of finances they have access to the ministries … Not access to the leadership
+  section, or admin access"): `allMins_(s)` in api.js = leads `Skills Training|Finances`; `canLogFor_` lets them into any
+  ministry of their own campus except Campus Leadership's rows (so every tool gated by it too — numbers, the Cafe, the
+  school tool, GPDTS, Worship, Intercession, the Teams Database, the quarter's stories). Nothing is ticked: making someone
+  Finances' leader (Admin → Edit profile → "Ministry leader of") is the grant, and taking it off takes it away. Not
+  admin, not Campus Leadership, not "Edit what we track" or Rocks / Tasks elsewhere (`canEditMetrics_` is unchanged). The
+  boot's own card carries `allMins`; `mmOptions_` lists every ministry (role `all`, "As the Finances leader…") and
+  `canLogForClient_` follows it. tests/test-ministry-leader.mjs, test-ministry-browse.mjs. Khmer §156.
 - **Renaming a custom metric moves its numbers** (`renameCustomMetric`): weekly
   `entries`, `kpiDaily` rows and any key result's `metricKey` follow the name, scoped to
   that campus/dept/ministry. Baseline metrics can't be renamed — they are the taxonomy.
@@ -521,6 +619,63 @@ Uriah: YWAM GP is YWAM Poipet, YWAM Siem Reap, **YWAM GP** (the organisation) an
   Continue with Google finds a board member's own sign-in (`staffLoginGoogle` → err `board`).
 - tests/test-ywam-gp.mjs (server, 40), tests/test-ywam-gp-ui.mjs (browser, 47).
 
+## YWAM GP's own job titles, and a job in YWAM GP itself (Nov 2026, Uriah)
+"I want to move some of our guys into YWAM GP and outside of YWAM Siem Reap, but I can't add those jobs yet in the admin. I'd
+like them still anchored in the Siem Reap staff numbers, because we live there … but not in the direct org chart, because I
+want to appoint new international and national campus directors."
+- **Job titles an admin adds** (☰ → YWAM GP → **YWAM GP job titles**, admins only: `gpRolesAdminHtml_` / `bindGpRolesAdmin_`,
+  `#gpRolesAdmin`, `#gprEn` / `#gprKm` / `#gprAdd`, a row `[data-gprrow]` with `[data-gprolename]` → `#gprEditEn` / `#gprEditKm` /
+  `#gprEditSave`, `[data-gproledel]` through gpAsk_; typing kept in `S.gpr`). The six built-in places stay. Blob `gpRolesCustom` =
+  [{id:'c_<slug>', en, km}] (≤ `GP_ROLE_CUSTOM_MAX` 20), `adminSaveGpRole(user, pin, {id?, en, km})` / `adminDeleteGpRole(user, pin,
+  id)` (admins; `exists`, `bad_title`, `too_many`). **Removing one takes it off whoever held it** — refused (`only_role` + names)
+  while it is the only YWAM GP role of someone whose job is YWAM GP. `cleanGpRoles_(list, custom)`: a write takes built-in ids
+  and titles that exist; a read (`gpRolesOf_`, called everywhere, no blob) only the id's shape, and `getYwamGp` drops any id whose
+  title is gone. `getYwamGp` sends `gpRoles` (built in, then custom) and `gpRolesCustom`; the page's `gpRolesAll_()` /
+  `gpRoleLabel_` draw both wherever the six were drawn (Positions' ticks, the YWAM GP page and chart, Team → YWAM GP directory
+  `[data-gprole]`, My positions, Loose ends). **A custom title is shown as typed** — the admin's Khmer when the app is in
+  Khmer, else the English — never through `t()`.
+- **`gpHome`: "Works for YWAM GP (not in a campus ministry)"** (Admin → a person → Positions, `#adm_gphome`; `adminUpdateStaff
+  {gpHome}`, admins only — `updateProfile` ignores it and ignores dept / ministry / cdKind / ministries for such a person;
+  `setMinistryLeader` answers `gp_home`). Needs at least one YWAM GP role (`gp_role_needed`, both sides). Ticked: `campus`
+  stays (where they live), `dept` / `ministry` / `cdKind` / `ministries` / `leads` are cleared and kept in `gpWas`, any
+  `cltRequest` goes; the form folds the campus-job fields (`.admCampusJob`). Unticked: `gpWas` comes back unless the same save
+  names another job (the form shows it again, pre-filled). `publicStaff_` carries `gpHome: true` only when true, so every
+  roster has it; `adminStaffOut_` adds `gpWas`.
+  - **Counted on their campus** exactly as before — the roster, `staffBreakdown`, who's here, the health pooling, the
+    week's board: nothing there reads a department. Team → Directory puts them under a 🌏 YWAM GP heading (`#dirGpHome`).
+  - **On no campus chart**: `structPeople_`, `saveStructurePlan`'s `here`, `structApplyRows_` (so applyStructure, the dry
+    look and `diff`), `orgChartHtml_`, the students editor and `sbModel_` (tree and tray) skip them — never "Not placed
+    yet", never moved by a quarter made live, never drift. Under each campus's chart and board: one line, "YWAM GP team
+    living here: names" (`orgGpHereHtml_`, `[data-orggphere]`, `[data-gogpchart]` → the YWAM GP chart). A snapshot saved
+    while someone was still on the chart keeps them: that quarter is history.
+  - **On YWAM GP's side**: `getYwamGp`'s `gp` rows carry `home`, each campus `gpHome` (who lives there); the page, the chart
+    and the directory say "{title} · lives in {campus}". Their page and Home read "YWAM GP · {titles}" (`gpHomeLine_`,
+    `#personGpHome`); Profile & settings says so (`#profGpHome`, `#myPosGpHome`) and hides the ministry pickers.
+  - **My Ministry is YWAM GP's page** (`gpMinistryHtml_`, `#gpMinistry`, `#gpmRoles`, tabs `[data-gpmtab]` Rocks · Tasks):
+    **YWAM GP's rocks** — the one `rocks` store with campus `'gp'`, dept `'YWAM GP'` (`GP_CAMPUS` / `GP_DEPT`, the page's
+    `GP_ROCK`), written by `gpHome` people and admins (`canWriteRock_` / `rkCanWrite_`; a rock they add with no place named
+    is YWAM GP's), read by all staff — also on the YWAM GP page (`gpRocksHtml_`, `#gpRocks`); Tasks is their own GP Tasks
+    (`gptPageHtml_(null, true)`). An admin among them has "Open a campus ministry's page" (`#gpmCampusMin`, `S.gpmAway`,
+    back by `#gpmBack`). No Scorecard, no meeting room.
+  - **Oversight** (`gpTeamSees_(s)` in api.js — a sibling of `boardSees_`, not a board seat): `gpHome` people and the
+    built-in `director` role read what the Advisory Board reads, both campuses — `overseeAuth_` (`getBoardOverview`,
+    `getBoardLeadership`), `fin2Get`, `qrViewer_`. **It gives no write anywhere and never the Board room** (`boardRoom` still
+    asks `boardSees_` or an admin). Page: `gpOverCan_()`; `bdCan_()` = `bdRoomCan_()` (the board, admins) or them; ☰ →
+    **🌏 YWAM GP oversight** (`gpover`) for those not on the board, `[data-gooversee]` on their pages; the row of tabs has no
+    Board room and `S.view='bdroom'` falls back to the Overview. tests/test-board-room.mjs §6 calls **every handler as such a
+    person and as a twin without the flag, each from the same store**: the flag may open only the four reads and change
+    only YWAM GP's rocks, and what those reads send is scanned for everything the board is never sent.
+  - **What they lose on purpose**: Campus Leadership's rights (`canLead_`, the leadership meeting and rocks, arranging
+    the structure), every ministry's page and numbers, leading a ministry. Loose ends does not list them under "No
+    department or ministry".
+- **New Campus Directors**: the freed seat is filled the usual way (Admin → a person → Department Campus Leadership, Main
+  ministry International / National Campus Director). **That pick's value is `Campus Director#national`** and Admin used to
+  save it as written — the form now splits it and sets "which one" with it, and `adminUpdateStaff` splits it too.
+  Loose ends → "The YWAM GP structure isn't filled in" lists a campus with no International or no National Campus
+  Director (`[data-loosecd]`).
+- tests/test-ywam-gp.mjs, test-ywam-gp-ui.mjs, test-structure.mjs, test-structure-board-ui.mjs, test-board-room.mjs §6,
+  test-stafftype.mjs (the headcount). Khmer: docs/khmer-needed.md §148.
+
 ## Team → Structure (the org chart)
 The Team tab has a Directory / Structure toggle (`S.teamMode`). Structure (`orgChartHtml_`)
 is the campus as **levels**, the way the Canva chart reads: **Campus Leadership** on top
@@ -543,6 +698,29 @@ the base can look back as people move. Snapshots carry names, so they render aft
 someone leaves. An earlier version had hand-editable team boxes; it read as messy and was
 removed — don't bring the editor back. `test-org-chart.mjs` (browser) and
 `test-structure.mjs` (server) cover it.
+
+## The structure: edited on Campus Leadership's tab, as a list or a whiteboard; Team → Structure only shows (Nov 2026, Andrew)
+"I prefer the view of the structure in My Team better than the whiteboard. Let's keep both views and be able to edit on both …
+when you go to My Team … you can only just view the structure, even as admin or leadership … being able to look through the
+quarter and the year. Then in the leadership section in My Ministry … being able to edit … and when it's live there, it'll be
+live in the structure in the team section for everybody to see." (This replaces the notes below where they differ.)
+- **Campus Leadership → Structure** has **📋 List | 🗺️ Whiteboard** (`sbLookHtml_`, `[data-sblook]`, `S.sb.look`, kept on the
+  phone as `gp-sb-look`; the list first). Both read and edit the same quarter through the same model (`sbModel_`). The list
+  (`sbListHtml_` / `sbListBoardHtml_`, `#sbList`, `.sbList`): Team → Structure's look — Campus Directors, each department
+  with its Director spot and its ministries, students, not placed — built from the model, so it can't disagree with the
+  tree. Editing (View / Edit as before): a `.sbListPlus` ＋ on every box (`data-sbbox`, the same sheet), each person a chip
+  (`.sbChip[data-sbp]`, a tap opens the same person sheet; dragging onto a box works with a mouse), every box a drop target
+  (`data-sbdrop`), and the same tray under it (`sbTrayHtml_`). `bindSb_` = `bindSbView_` (the whiteboard's zoom, pan, pinch —
+  only when `#sbView` is there) + `bindSbEdit_` (drag, ＋, the sheets — for either view).
+- **Team → Structure only shows**, for everyone, admins and Campus Leadership included: no Save, Students, Edit or Arrange
+  buttons (`#structEditWhere` points Campus Leadership and admins to the tab). The year picker and Q1–Q4 chips stay. A
+  quarter shows **only once made live**: this quarter is its plan once `plan.live` is set, else everyone's profile
+  (`#structLiveNote`); the quarter ahead says "isn't live yet" (`#structNotLive`) until it is made live; an earlier quarter
+  is its snapshot. "See it as a tree" (`sbTeamHtml_(campus, year, q, live)`) draws the same — never a draft
+  (`sbBoardHtml_`'s `planOver`). **Making a quarter live saves its snapshot** if it had none (`structSnapFollow_(…, by)`), so
+  a quarter that is over still shows as it was made live.
+- tests/test-structure-board-ui.mjs (the list's editing, the switch, Team's view; `teamAsLive`), test-org-chart.mjs.
+  Khmer §158.
 
 ## The structure whiteboard (teams/23-structure.js, Nov 2026, Andrew)
 "Every quarter we restructure everything … a whiteboard view … zoom in and out … a tree graph of the whole structure … a plus
@@ -672,6 +850,112 @@ in the leadership My Ministry, and it shows in Team → Structure … profile fa
 - tests/test-structure.mjs (server), tests/test-structure-board-ui.mjs (mouse and touch; the second ministry, making a
   quarter live, the bell, the pills, SR Ministries, Also serves here). Khmer: docs/khmer-needed.md §135, §137, §141, §143. sw.js SHELL v29.
 
+## Where someone serves: an admin or the quarter's structure, never their own profile (Nov 2026, Andrew)
+"Instead of edit profile details of the individual, have that in the admin section. Like ministry, ministry leaders, admin,
+leadership etc. Once a person makes their profile the ministry will change based on where they are according to the
+structure that leadership team sets quarterly. But also, as admin, you can override to custom add people in ministries and
+it won't affect the structure."
+- **Not on your own profile**: `updateProfile_` ignores campus, dept, ministry, cdKind and ministries unless the account
+  is still in the steps after sign-up (`setupTodo`) or waiting for an admin (`awaiting`) — the one time someone picks, as a
+  first guess. Profile & settings shows them to read (`profPlaceHtml_`, `#profPlace`, `#profPlaceCampus` / `Dept` / `Min` /
+  `Others`, `#profPlaceHint`; the old pickers stay in the page only while `setupTodo`, `profPlaceLocked_`); the save sends
+  none of them. (The audit found ticking yourself into Finances, a school or YDC opened their data, and changing your own
+  campus moved a leader's access across — this is what closes it.)
+- **An admin's placements are overrides** (`adminSet` on the staff record, `adminSetOf_` / `adminSetPut_`): what an
+  admin's save ADDS to `ministries` or `leads` is recorded in `adminSet.also` / `adminSet.leads` (what it takes away goes
+  from both); a changed main ministry is `adminSet.main = {dept, ministry, cdKind, y, q, by, at}`. `ministries` / `leads`
+  stay the lists every gate reads. **`structApplyRows_` (making a quarter live) always keeps `also` / `leads` overrides**,
+  and keeps `main` for the quarter it was set in (or one not yet reached, `yq`); a later quarter's structure replaces it
+  and clears the hold. "Hand it back to the structure" (`[data-admmainback]` → `adminUpdateStaff {adminMain:false}`) clears
+  it at once. The structure never counts an admin's additions as the profile's own: `structOwnMins_` / `structOwnLeads_` on
+  the server, and `publicStaff_` carries `adminAlso` / `adminLeads` so the board's `profAlso` / `profLeads` leave them out —
+  so the overrides never enter a plan, and nobody "differs" because of them. Admin → a person shows `#admMainNote` (held, or
+  "usually set by the structure") and `#admOvAlso` / `#admOvLeads` ("Added by an admin: …"); `adminStaffOut_` carries
+  `adminSet`.
+- tests/test-access-fixes.mjs (server), test-ministry-browse.mjs, test-ywam-gp-ui.mjs, test-structure.mjs. Khmer §157.
+
+## Connect Claude: a personal key so Claude works in the app as you (Dec 2026, Uriah)
+"I want to do most things on the app through using this type of an interface … I want you to be in our meetings and on the app."
+- **Profile & settings → 🤖 Connect Claude** (`claudeCardHtml_` / `bindClaudeCard_`, 08-team-profile.js, `#claudeCard`): **Make my key**
+  (`#claudeMake` → `claudeKeyMake(user, pin)`) shows `gpc_` + 48 hex once (`#claudeKeyOut`, `#claudeCopy`, `#claudeDone`, `S.claudeNewKey`),
+  with the line to paste it into Claude's own secure form, never a chat; then "Connected since …" (`#claudeOn`) with **Turn it off**
+  (`#claudeOff` → `claudeKeyOff`) and Make a new key (the old one stops). Staff only (not students, guests, the board, the preview or
+  the tasks app). The boot's own card carries `claude: {on, at}`; the roster nothing.
+- **Server**: `staff.claudeKey = {hash, salt, at}` (a salted hash only). A call with `Authorization: Bearer gpc_…` is signed in as the
+  key's owner — the entry point puts their username and the key in the call's first two places (whatever the call named), and
+  `credOk_` takes the key (`claudeKeyOk_`) — so every handler's own rights checks apply, exactly as if they had tapped it. **Never
+  through the key** (`CLAUDE_KEY_NEVER`, both in the header path, answered `not_through_claude`, and in `credOk_` by the request's
+  `__fn`): making or turning off the key, the PIN, password and Google sign-in, sign-in links, granting admin and the admin's account
+  tools. A wrong key answers `auth`; a key is never a guessable sign-in (`loginGuessable_`), so it writes no login counter.
+- **How Claude uses it**: the person makes a key and gives it to Claude through Claude's secure credential form for the site's host
+  (header `Authorization`, Bearer); Claude then posts `{fn, args}` to `/.netlify/functions/api` with empty first two args.
+- tests/test-claude-key.mjs (server and the card). Khmer §211.
+
+## The access audit (Nov 2026, Andrew: "look for loopholes regarding the access and who has access to what")
+Four read-throughs of api.js (sign-in and public doors; private data; ministry / leadership / admin rights; portal,
+students, board, files), each finding proved against the real handlers. Fixed:
+- **The sign-in limit holds against a burst**: a PIN or password try is reserved BEFORE it is checked, on the account's own
+  counter `loginTry:<username>` (`loginReserve_` / `loginSettle_`, `mutateKey_` with an id per try): more than
+  `LOGIN_GATE_MAX` (20) in flight or 5 failures in the window → refused unchecked / locked 15 minutes. A 48-hex device token
+  (Google, a sign-in link) is never held up (`loginGuessable_`), so nobody can sign a Google user out with bad PINs; a lock
+  answers `'locked'`, never `'auth'` (`loginLockedNow_` via `clientScope`), so the page doesn't sign anyone out; unknown
+  usernames write nothing; a busy counter lets the check go ahead the old way. `clearLoginThrottle_` (a PIN reset, a sign-in
+  link) lifts the new lock too. **A PIN or password call now writes that counter** (twice: reserve, settle) — the boot
+  test's "a page open writes no blobs" allows `loginTry:` keys; a Google sign-in writes nothing. tests/test-login-burst.mjs
+  (600 parallel guesses with the right PIN among them get nobody in — the old code let it through).
+- **The public roster** (`teamRoster` with no sign-in, `getData`) has no `username` or `mentorId` (`publicStaff_` =
+  `staffCard_` minus those); signed in, `rosterStaff_` / `selfStaff_` / a mentor's lists use `staffCard_`.
+- **HR → Candidates follows the portal's scope** (`hrCandidates`: HR and admins everything, portal staff `portalMaySee_`).
+- **A typed email never takes over an imported application** (`createApplicant_`: only a Google sign-up or a portal admin
+  joins a `portal.imported` record; a hand-added lead still joins on the email), and **the first Google sign-in on an
+  applicant account drops the password / PIN and every device token** made by whoever typed the email
+  (`portalLoginGoogle`).
+- **Staff Debt ($) is not in the public getData** (`PUBLIC_HIDE`; still everywhere else — the finance tool, the pulse,
+  Campus Leadership's page, the board's totals); Base's Campus Leadership row no longer lists it.
+- **Admin-only leaders** (`rightsLeadKey_` / the page's `rightsLeadKeyClient_` — test-checked): Finances (every ministry),
+  Outreach Teams (portal teams), the Leadership Development schools (their applicants), Hospitality (SR Hospitality).
+  Campus Leadership's "Who leads what" shows 🔒 for them and `setMinistryLeader` answers `admin_only`; a structure made
+  live by someone not an admin neither adds nor removes them.
+- **The check-in tag in the public getData changes every quarter** (`surveyTag_`: a hash of the survey token and the
+  quarter — never the token), so a former mentor can't follow someone's answers; the health export counts "people who
+  answered" within each quarter and takes the largest (`hxModel_`).
+- **A new couple-check-up counsellor needs both partners once either has answered** (`mcSetCounselor`: the first choice
+  waits as `counselorAsk`, `{asked:true}`; taking the counsellor off needs one).
+- **HR can't archive an admin** (`hrArchive` → `admin_only`; `hrArchiveMany` leaves them).
+- **A one-person invite link lets one person in, even two at the same moment** (Nov 2026): `staffRegister` first takes a slot
+  of its own for the use — `inviteUse:<inviteId>:<n>`, written with `onlyIfNew` (a conditional write the blob store does in
+  one step) — and only then marks the `invites` list; no slot left → `invite_used`; an account that can't be made frees its
+  slot (`inviteSlotFree_`). `mutateKey_` alone couldn't promise it: its read-back check can pass for two writes a few
+  milliseconds apart. A store without conditional writes (the test fakes, the preview) answers nothing to `onlyIfNew` and
+  the list's check stands alone. tests/test-access-fixes-2.mjs §10 (its fake store models `onlyIfNew`).
+- **The smaller items, fixed too** (Nov 2026; tests/test-access-fixes-2.mjs runs each against the real api.js — the code
+  before fails 13 of its checks):
+  - `saveEntries` (the old dashboard's door, no caller left) writes only ministries the person may enter (`canLogFor_`);
+    the leadership code is as before.
+  - `studentsList`: someone there only through the portal sees the students of the schools they work (`portalMaySee_`) —
+    each row's invite link is a key; admins, HR and Hospitality see all.
+  - An admin's PIN reset (`adminResetPin`), a portal admin's new PIN or password (`portalUpdateAccount`) and a board
+    member's new PIN clear `tokens`: every phone is signed out.
+  - A waiting leave request goes to the person's mentor NOW (approved): `getTripRequests` / `respondToTrip` look the
+    person up; the old mentor no longer sees the reason or decides.
+  - Shared with "my mentor" (prayers, library notes and their prayer): the row keeps `mentorFor` (the mentor when it was
+    written); `prCanSee_` / `lnCanSee_` also need `mentorForOk_`. Rows from before have none and follow the current mentor.
+  - `whosHereTeamPhotos`: a team's faces only while it has a booking tonight (its trip's `candidateId`), else only
+    admins, Hospitality and those who work that application.
+  - The student app opens once the student is accepted (`studentAuth_` → `not_yet` before accepted; Andrew: "they can open
+    it when they're accepted"); the portal shows "Once you are accepted, the GP app opens…" (`#gpAppLater`) instead of the
+    button, and the GP app sends a `not_yet` back to the portal.
+  - `adminSetActive` refuses switching your own account off (`self_off`).
+  - **The leadership and admin codes have a limit on wrong guesses** (`codeOk_` / `leaderCode_`, `safeEq_`): a code given is
+    a try reserved on the caller's own counter `codeTry:<address>` (`clientIp_` from `x-nf-client-connection-ip`, kept in
+    `clientScope`), 10 failures in 15 minutes → refused unchecked from that address; one try per code per request; no code
+    is no try (the public `getData('')` writes nothing).
+  - `staffRegister` claims an invite's use BEFORE making the account, in one checked write, and gives it back if the account
+    can't be made — a one-person link opened twice at once makes one account (`invite_used`).
+- Still not done, on purpose: the department pulse worked out by moving one person (Campus Leadership only, leaves a
+  record); `staffRegister`'s typed email (approval stops it; everyone is moving to Google); deleting a whole GP Tasks list;
+  a team's signing link never expiring; flood limits on public sign-ups; the server's error text.
+
 ## Outreach Teams — one record per team, not a weekly form
 Outreach Teams (Community Service) doesn't log week by week: a team comes for a stretch
 and its numbers are gathered once, when it leaves. So picking it on My Ministry shows a
@@ -708,6 +992,527 @@ show up here too), men/women reached, notes.
 - **Every server test copies `team-seed.js` next to `api.js`** (api.js imports it) — a
   new server test needs that line too.
 - `test-team-trips.mjs` (server) and `test-outreach-teams.mjs` (browser) cover it.
+
+## A team's head count includes its leaders (Dec 2026, Andrew: "check that … the number of people on the team is including team leaders … for better clarity when booking beds")
+- The team form asks "How many people in total, leaders included?" (help: you, your co-leaders and every member), and the men /
+  women "leaders included" (portal-forms-default.js; an admin-edited stored copy keeps its own wording).
+- `teamCountFloor_` (in `tripFromApp_`): the Teams Database's size is never fewer than the men + women given, nor than the people
+  listed (`teamPeople_`: the leader, each co-leader, each member); men / women never fewer than those listed as such. A team that
+  has said nothing is left alone. `portalSaveTeamMembers` now syncs the trip, so listing people moves the count.
+- SR Hospitality's team request carries `said` (the application's own total) and `leaders`; the card (`hospTeamCountHtml_`,
+  `[data-hospcount]`) says "n people, leaders included", "The leader and n co-leaders · m names listed", and when `said` is lower,
+  a ⚠️ line saying which number the beds follow (`[data-hospsaid]`). `hospReqNeed_` counts the names listed for a team.
+- **Dates and team size, changed in one place** ("make it easy to edit and change the application for both ends if dates change or
+  the number of people in the team changes"): one card, `teamQuickHtml_` / `bindTeamQuick_` (portal.html, `#teamQuick[data-tqfor]`,
+  `#tqEdit` → `#tqFrom` / `#tqTo` / `#tqSizeIn` / `#tqMales` / `#tqFemales` / `#tqCouples` / `#tqSave`, `#tqCheck` says when men + women
+  don't make the total, `#tqLast` who changed it last) — on the team's dashboard (`portalTeamQuick(user, pin, q)`) and on the staff
+  record's Trip tab (`portalStaffTeamQuick(user, pin, candId, q)`, `portalStaffCand_`). `teamQuickApply_` changes only what was sent
+  (the base row of `itinerary`, size / males / females / couples), on the form's answers (or the draft), logs "Changed their / the
+  team's …" and keeps `portal.quick` {at, by, byName, side, was, now} (sent as `application.quick`); then `syncTeamTrip_` moves the
+  Teams Database and SR Hospitality's booking. **The other end**: `saveTeamTrip` on a linked team writes its new dates and counts back
+  into the application (`teamTripBack_`), so a later change by the team can't put the old dates back.
+- **The portal counts the leaders too** (Dec 2026, Andrew: "doesn't include the team leaders into the total people"): `teamHeadcount_`
+  (portal.html; the server's `teamPeople_` rule — the leader, each co-leader, each member listed, once each by name) and `teamSaid_` (the
+  application's own total, else its men + women). The staff record's People tab heads "Everyone on the team · 14 people, leaders included ·
+  9 listed by name so far" (`#panelHeadcount`, the tab's count the same), the team's own Your team members card says the same, its editor
+  says "You and your co-leaders are counted already" (`#membersLeadNote`), and the note for hospitality ends "People, leaders included: n".
+- tests/test-team-count.mjs, test-outreach-ui.mjs. Khmer §176.
+- **The team's numbers, week by week** (Dec 2026, Andrew: "have them input it weekly … synced and aligned to the dates they will be in
+  Siem Reap"): the weeks are the team's own — week 1 is the day they arrive and the six after it, the last ends the day they leave
+  (`tripWeeksOf_` in api.js, mirrored by `twWeeks_` in portal.html). `trip.weeks` = {'1': {metrics, reached, at, by}, …}, kept by number
+  (changed dates keep week 1 week 1); `'0'` holds a total typed before weekly numbers began (kept, counted). `cleanTrip_` keeps the
+  weeks and makes the visit's `metrics` / `reached` their sum (`tripWeekSums_`), so the Teams Database, the dashboards (still in the
+  week the team leaves) and the report read totals as before; a total typed in the Teams Database can't disagree (its boxes are read
+  only there while weeks exist, `#teamWeeksNote`). `portalSaveTeamWeek(user, pin, week, metrics, reached)` — the team, once
+  arrived, a week that has started (`not_yet`, `bad_week`); `portalStaffSaveTeamWeek(…, candId, week, …)` — staff, any week; an
+  emptied week goes. The page (`teamWeeksHtml_` / `bindTeamWeeks_(pre, onSave)`, `#twWeeks_t` on the team's Metrics, `#twWeeks_s` on the
+  staff record's Numbers tab): one week open at a time (`[data-twopen]`, last week first while it isn't in), status In / Not in yet /
+  Opens {date}, `[data-twsave]`, and the visit so far (`#twTotals_<pre>`). `portalSaveTeamNumbers` (whole-visit totals) is left for
+  anything old.
+- **"View as applicant" on a real record shows what the team sees** (Dec 2026, the Worcester team): `portalViewAs` with a candidateId
+  now sends the weekly cooking / chores schedules, the trip (dates, weekly numbers) and the metric list, exactly as the team's own
+  `portalBoot` does — it sent none, so staff never saw the schedules there. A team sees the schedules while its dates take in this
+  week or next (or once Arrived), and only weeks that were published. Khmer §177.
+
+## The invite QR — a link page for sharing the gospel (teams/47-invite.js, public/go.html, Dec 2026, Andrew)
+"A QR code that they can show to people … a link tree … join our community night, what time it starts … our Google Maps location
+… the Jesus film in Khmer … our socials … a tracker … how many scans linked to that person or that team … for everybody on our base
+… in the admin page, see what it looks like … edit, add whatever you want." (Evangelism and Community Night had already moved
+under Community Service for Siem Reap — `MINISTRY_MOVES_AT`; the EV leader's job is `Leadership Development|Evangelism` in jobs.js,
+"EV Leader (Evangelism)", which `GP_JOB_MOVED` reaches from Community Service.)
+- **Everyone has their own code**: ☰ → **Invite QR** (`evqr`, `MENU_WHO`) and the locked quick app on My Home (`QA_DEFAULT`, short
+  name "Invite") open a sheet (`evOpenMine_`, `#evRoot` / `#evSheet`): the QR (`#evQr`, socials.js's `gpQrSvg`), the scans of my code
+  (and, on a team, the whole team's — `#evStats`), the next Community Night, the link (`#evUrl`), Share / Copy (`#evShare`, `#evCopy`),
+  **See what they see** (`#evLook`). A team has the same in its GP app: the menu's `tinvite` and a quick app on Home
+  (`#teamInviteGo`); it is one of the things an admin can switch off for teams (`invite`, Admin → User view).
+- **The code** is a short random ref (`evNewRef_`) — never a name or an id; each person has one, a team member's marked with their team
+  (so a team's scans add up across its people): blob `evRefs` = {by: {accountId: ref}, refs: {ref: {kind staff | team, id, campus,
+  team, at}}}. `evMyRef(user, pin)` makes it on first use (staff; a team member through `teamCall`,
+  `TEAM_APP_FNS`, `TEAM_FN_FEATURE.evMyRef='invite'`) and answers `{ref, scans, teamScans, page}`.
+- **The page people open** (`go.html?r=<ref>`, public, Khmer first with English under it): the campus's title and intro, **Community
+  Night** (`#goCn`: its next date and time from the Community Night rota — `evNextCn_`, a date marked off is skipped — and where),
+  then the links (`#goLinks .lk`: map, the JESUS film, Facebook, Instagram, the website, Telegram, anything added — Facebook, Instagram and
+  Telegram with their own logos, drawn in the page, `LOGO` in go.html), and "Shared by
+  {first name / team}" (`#from`). `evOpen(ref, scan, campus)` (public) answers the page and counts the scan **once per address, code and
+  day** (`evScans` = {refs: {ref: {n, last, days}}, seen: {date, keys}} — the address only as part of a hash, kept for the day;
+  `EV_MAX.daysKept` 120 days of daily counts); the page also keeps `gp-ev-seen-<ref>-<date>`, so a reload counts nothing. `&look=1`
+  (See what they see, the admin's preview) counts nothing.
+- **The page's content** (`evPage` = {campus: page}, `cleanEvPage_`): title and intro in Khmer and English, Community Night on/off with a
+  place and a note, up to `EV_MAX` links {kind (`EV_KINDS` map · video · facebook · instagram · youtube · tiktok · telegram · website ·
+  other), km, en, url — https only, `evUrl_`}. Until saved, `evPageDefault_` — the links' addresses **ship empty** (the repo is public:
+  no real address is invented); a link with no address isn't shown.
+- **Editing it** (`evAdminHtml_`, `#evAdmin`): Admin → Messages & settings → **Invite QR page** (`evpage`), and Evangelism's (either
+  department) and Outreach Teams' My Ministry → Our tools (`evToolFor_`). Campus chips for admins, the texts (`[data-evf]`),
+  Community Night (`#evCnOn`), each link (`[data-evl]`, ▲▼ `[data-evmove]`, ✕ `[data-evdel]`, `#evAddLink`), **Save the page**
+  (`#evSave`); beside it the page as people see it, live as you type (`#evPrev`, an iframe of `go.html?preview=1` fed by postMessage
+  `{gpEv:'preview', page}`, `evPreviewSend_`), a QR of the base's own page (`#evBaseQr`), and **Scans** by team (`#evTeams`) and by person
+  (`#evPeople`). `evAdmin(user, pin, campus, page)`: writing — admins, and `canLogFor_` Evangelism (wherever it sits on that campus,
+  `normDept_`) — `evCanEdit_`; reading — those and Outreach Teams (`evCanSee_`).
+- tests/test-invite.mjs (server and pages), test-team-app.mjs. Khmer §216. sw.js SHELL v55.
+## Local outreach: the campus's outreach calendar, run by Evangelism (teams/44-localout.js; api.js "Local outreach", Dec 2026, Uriah)
+"Mobilize our outreach teams to be doing and carrying a lot of the evangelism and local outreach … parks … local churches … high
+schools and colleges … English corners … game nights … use our base as a ministry hub."
+- **Off the ☰ menu for now** (Dec 2026, Andrew: "get rid of it for now. just have it in the evangelism and outreach team my ministry
+  page"; `LO_IN_MENU=false` in 01-core.js brings it back — the bell and the Calendar still open it).
+- **Where**: ☰ → Operations → **📍 Local outreach** (`localout`, everyone; `S.view='localout'`, `?view=localout`) while it is on, and a tool on
+  Evangelism's and Outreach Teams' My Ministry (`localout` in `mmTabsFor_`, `MM_SHELL_KEYS`, `MM_TOOL_INFO`). One page,
+  `loHtml_(embed)` / `bindLocalOut_`, `#loPage`: the next four weeks (or three months, `#loLater`) day by day (`.loDay`), each
+  outreach a card (`[data-loocc="evId|date"]`): kind and title, time, 📍 place, 👑 who leads, "n of m going" / "k more needed",
+  who is going (staff, 🌏 teams, 🎓 schools), **I'll go** (`[data-lome]`, again to cancel). Those who run it also get New outreach
+  (`#loNew` → `#loForm`: `#loTitle`, `[data-lokind]`, `#loPlace`, `#loDate`, `#loFrom`, `#loTo`, `#loFreq` once / every week with
+  `[data-lowd]` and `#loUntil`, `#loLead`, `#loNeed`, `#loNote`, `#loSave`, `#loDel` through gpAsk_), Edit (`[data-loedit]`), "Not
+  this day" on a repeating one (`[data-loskip]`, a `skip` date), a picker to put on a day a team here that day, a school or someone
+  on the campus (`[data-logroup]`), and × on anyone (`[data-lorm]`).
+- **Server**: `localOut:<campus>` = {events: [{id, title, kind (`LO_KINDS`: park, school, english, games, sport, church, visit,
+  other), place, date, from, to, freq none | daily | weekly, days, until (≤ a year; default 90 days), skip, lead, need, note, by, at,
+  updated}], sign: {'evId|YYYY-MM-DD': [{id} | {trip} | {school}]}}, `mutateKey_` (shaped in place by `loFix_`). An event repeats
+  like a team's visit (`orOccur_`). `localOutBoard(user, pin, campus)` (any staff of the campus; admins any campus),
+  `localOutSave(…, id, rec | null)` (a day a change leaves out drops its sign-ups; a new leader is pushed `loLead`),
+  `localOutSign(…, evId, date, who, on)` — `{me:true}` any staff of the campus for themselves; `{trip}` (a team whose stay takes
+  in the day, else `not_here`), `{school}` (`LO_SCHOOLS` dts, dbs, bcs, sms), `{id}` (someone on the campus) only those who run
+  it. **Who runs it** (`loCanEdit_`): `canLogFor_` Evangelism on the campus (its department by `normDept_` — Community Service in
+  Siem Reap, Leadership Development in Poipet — so its people, leader and that department's director), Outreach Teams' people,
+  admins. Applicants never.
+- **A team put on a day is on its schedule**: `orSyncAll_` adds `loTripVisits_` (`local: true`, icon 📍, the outreach's title,
+  place and time) to the team's `cand.portal.outreach`, even with no published schedule — so its portal and its GP app show it.
+- **The boot's `localOut`** (`loGlance_`; `localOut:poipet` / `localOut:siemreap` in BOOT_KEYS): `soon` — every occurrence of the
+  next 45 days with counts only (going, needed, teams, schools; no names) — and `mine` (the ones I'm going to or lead). The page
+  works it out again after each answer (`loTake_`). The bell (`loNotifItems_`, `[data-golo]`) from two days before; the Calendar
+  (`loCalEvents_`, "Local outreach", mint) shows every one.
+- **The numbers every ministry shares** (Dec 2026, Uriah: "shared outreach numbers"): the same six for every outreach (`LO_NUMS`
+  on both sides): people reached, heard the gospel, salvations, prayed for, invited to Community Night, to follow up. Two ways in:
+  a calendar day once it has come — **How did it go?** (`[data-lores]` → `#loResForm`, `[data-lorf]`, `#loResNote`, `#loResSave`;
+  `localOutResult(user, pin, campus, evId, date, rec | null)`, by its leader, anyone who went, or whoever runs the calendar; kept as
+  `res['evId|date']` = {nums…, note, by, at}; the calendar tab leads with "How did it go? n to fill in", `#loPast`, the last three
+  weeks) — and **＋ Log an outreach** a ministry did on its own (`#loLogNew` → `#loLogForm`: `#lolMin` — the ministries I log for,
+  every one for those who run the calendar — `#lolTitle`, `[data-lolkind]`, `#lolDate`, `#lolPeople`, `#lolPlace`, `[data-lolnum]`,
+  `#lolNote`; `localOutLog(…, id, rec | null)`: `canLogFor_` that ministry or the calendar's people; at least one number, a day
+  that has come; changed or deleted by whoever logged it; `logs` ≤ 1500). An outreach names the ministry that runs it (`min`,
+  `#loMin`; none = Evangelism, `evMin`). **The Results tab** (`[data-lotab="nums"]`, `loNumsHtml_`): Month · Quarter · Year
+  (`[data-loper]`, ‹ › `#loPrev` / `#loNext`, calendar months and quarters), the totals (`#loTotals`, `[data-lotot]`), by ministry
+  (`#loByMin`) and by kind (`#loByKind`), and every outreach (`#loNumList`, ✏️ on a log I may change). Read by everyone on the
+  campus; nothing is written into `entries`, so it never counts twice with a Scorecard.
+- tests/test-localout.mjs (server and page). Khmer §213, §214. sw.js SHELL v52.
+
+## Rotas: Community Night, and Friday staff development (teams/40-rota.js; api.js "Rotas", Dec 2026, Uriah)
+"Their rota needs to be community night schedule … kids ministry, welcome team, worship team, MC, speaker … community night under
+leadership development because it's an evangelistic ministry … and then the Friday morning staff development … the international
+and the national campus director's job … pick the Friday morning staff development plan for the quarter … pick the person, pick the
+topics."
+- **🌙 Community Night rota** (`cn`): a tool on Leadership Development › Community Night and › Evangelism (`cnrota` in `mmTabsFor_`,
+  `MM_SHELL_KEYS`, `MM_TOOL_INFO`), a **Rota** tab (Community Night) on the Leadership Development director's leadership row (added to the
+  `dept` role's tabs for that department only), and ☰ → Operations → **Community Night rota** for everyone to read (`MENU_WHO.cnrota`).
+  Jobs by default: Kids ministry, Welcome team, Worship team, MC, Speaker; **Thursdays 18:15–19:30** (Dec 2026, Andrew: "community night
+  is every thursday from 6:15-7:30pm"; it was Fridays 18:30) — the day, start, end (`end`, `#rotaSetEnd`) and jobs can be changed
+  (`#rotaSet`, ≤10 jobs). A rota still on exactly the old default that nobody chose in its settings (`chosen`, set by rotaSaveSettings)
+  reads the new one (`rotaOf_`). The invite QR's page, the invites and the rota show "18:15–19:30" (`rotaHours_`). The page shows the next eight nights; each date: who does each job (people from the campus, or a typed
+  name), a theme, a note, or "No Community Night this week".
+- **📚 Friday staff development** (`sd`): a **Fridays** tab (`sdev`; seven tabs lay out two rows of four, `.lwSeg4`) on the International and National Campus Directors'
+  rows (`LW_ROLES.icd/ncd.tabs`): Q-this and Q-next chips, the quarter's theme and plan (`#rotaQuarter`), and each Friday of the
+  quarter with who leads, a translator and the topic.
+- **One page** (`rotaHtml_(kind, embed)` / `bindRota_`, `#rotaPage[data-rotakind]`, a date `[data-rotadate]` / `[data-rotaopen]`, its
+  form `#rotaForm`: `[data-rotasel]` / `[data-rotaname]` / `[data-rotaadd]` / `[data-rotarm]`, `#rotaTopic`, `#rotaNote`, `#rotaOff`,
+  `#rotaSave`); `S.view='rota'` (`?view=rota&kind=cn|sd`) opens it on its own.
+- **Server**: `rota:<campus>` = {cn, sd}, each {day, time, roles: [{id, name}], dates: {'YYYY-MM-DD': {who: {roleId: [{id} | {name}]},
+  topic, note, off, by, at}}, quarters: {'YYYY-Qn': {theme, note}}} via `mutateKey_`. `getRota` (any staff on the campus; admins any
+  campus), `rotaSaveDate` (only campus staff by id, ≤10 a job; a date from 180 days back to 400 ahead), `rotaSaveSettings`,
+  `rotaSaveQuarter`. **Who writes** (`rotaCanEdit_`): cn — `canLogFor_` Community Night or Evangelism (their people, leaders, the
+  Leadership Development director) and admins; sd — Campus Leadership of the campus and admins. Someone newly put on a date is pushed
+  (`rotaOn`); the boot's `rota` (`rotaMine_`: the dates in the next eight days I'm on; `rota:poipet` / `rota:siemreap` in BOOT_KEYS) →
+  `S.rotaMine` → the bell (`rotaNotifItems_`, `[data-gorota]`).
+- **Later** (Uriah): an evangelism leader who carries Community Night and community outreach — today the rota already lets Evangelism
+  in; when that person is named, making them Evangelism's leader is enough.
+- tests/test-rota.mjs (server and page). Khmer: docs/khmer-needed.md §181. sw.js SHELL v47.
+
+## Community Night invites (teams/46-cninvite.js; api.js "Community Night invites", Dec 2026, Uriah)
+"Mobilize … winning people to Jesus, bringing people to Community Night." Who invited whom to which night, and who came.
+- **Where**: ☰ → Operations → **🙋 Community Night invites** (`cninv`, `S.view='cninv'`, `?view=cninv`, everyone on staff) and a
+  tool **Invites** on Community Night's My Ministry (`cninv` in `MM_SHELL_KEYS`, `MM_TOOL_INFO`). Tabs (`[data-cnitab]`): **Mine**
+  (＋ `#cniNew` → `#cniForm`: the night `#cniNight` — the rota's nights, `[data-cnistep]` how many, names `#cniNames`, the ministry
+  it's from `#cniMin`, a note; once the night has passed, "Did they come?" `[data-cnicame="id|n"]`, −1 = some → a number) ·
+  **At the door** (the door team: each invite of the night to tick, and new guests with no invite `#cniGuestN` / `#cniGuestSave`) ·
+  **Results** (`#cniTotals`, `#cniNights`, `#cniByMin`: invited, came, new guests, by night and by ministry, this quarter).
+- **Server**: blob `cnInv:<campus>` = {inv: [{id, by, min, date, count, names, note, came, cameBy, at}], door: {date: {guests,
+  note, by, at}}} (`mutateKey_`, `cnInvFix_`, ≤ `CNI_MAX.inv`). `cnInvBoard`, `cnInvite` (your own only; the night must be one of the
+  rota's weekday, not marked off, from 14 days back to 70 ahead; 1–30 people), `cnInvCame` (the inviter or the door team; not before
+  the night; never more than invited), `cnDoor` (the door team: `cnDoorCan_` = `canLogFor_` Community Night — in Siem Reap under
+  Community Service, via `normDept_` — and admins). **Names go only to the one who invited them and the door team**
+  (`cnInvOut_`); everyone else gets counts. The nights come from `rota:<campus>.cn` (`cnNights_`).
+- **The bell**: the boot's `cnInv` (`cnInvGlance_`; `cnInv:poipet` / `cnInv:siemreap` in BOOT_KEYS) → `S.cnInvMine` →
+  `cniNotifItems_` ("Did the people you invited come?" the day after, `[data-gocni]`).
+- tests/test-cninvite.mjs (server and page). Khmer §215. sw.js SHELL v54.
+
+## A short-term team in the GP app (teams/43-teamapp.js, Dec 2026, Andrew)
+"Move the teams into the impact app … the outreach leader … share that same account in a link … team members click their name
+and sign in using google … a limited view customized for teams only … they will not see our base things … only the metrics
+that they input … the weekly morning chores and kitchen schedule … their outreach schedule … also the resources … the outreach
+teams staff team are also able to see the metrics each team inputs." The portal stays the team's application, and SR
+Hospitality's booking follows it as before.
+- **The link** (`teamAppLink(user, pin, candId, make)`, `teams.html?team=<48 hex>`): made by the team's leader on their portal
+  dashboard (`teamAppCardHtml_`, `#tappCard`, candId ''), by portal / HR staff on the team's record (People tab), by Outreach
+  Teams' people on the Teams Database card (`teamAppLinkHtml_`, `[data-tappopen]` / `[data-tappmake]`, `.tAppUrl`) and admins
+  (`teamAppGate_`: `hrCandOk_`, or `canLogFor_` Outreach Teams on the team's campus). Only its hash is kept
+  (`cand.portal.appLink`); a new one turns the old off. Without `make` it answers who has joined.
+- **Joining** (`teamJoinTake_` takes the token out of the address before boot, kept in sessionStorage `gp-team-join`;
+  `teamJoinHtml_`, `#teamJoin`, `[data-tjkey]`, `#tjGoogle` → `gglGo_('team')`): `teamAppInfo(token)` (public — the team's name
+  and its people's names, `teamPhotoPeople_`, what its signing link already shows) and `teamAppJoin(token, key, googleToken)`. A
+  new person is an applicant account with `teamMember {candId, key}` (`cand.portal.appJoined[key]`, one person a name — `taken`);
+  a staff Google account is refused (`staff`), the team's own leader comes in as themself, another applicant or another team's
+  member gets `other_account` / `other_team`.
+- **The wall**: `candidateFor_` gives a `teamMember` account no application, so none of the portal's handlers open the team's
+  record, passports or documents; `portalBoot` answers `team_app` and the portal sends them to `teams.html?teamapp=1` (saving
+  `gp-team`); `staffLoginGoogle` answers `{err:'team', user, token}`, which the sign-in screen takes into the team view.
+- **The team view** (`S.teamApp`, `teamAppRender_` before every staff branch of `render()`, an early return in `bind()` so no
+  staff loader runs): one door, `teamCall(user, pin, fn, args)` with `TEAM_APP_FNS` (getMyBoot, getDuty, teamSaveWeek), mirrored
+  by `TEAM_FNS_C` in `run()` — anything else is answered "no" on the page. Tabs **Our team · Numbers · Outreach · Chores &
+  meals · Resources** (`week` `#teamHero` / `tnums` / `tout` / `sched` — the staff app's own schedules page, read only, while
+  `applicantSchedules_` says they are here / `tres` — the portal's resources list, the Outreach Leader's Guide loaded on demand).
+  Numbers are the portal's weeks (`tripWeeksOf_`, `saveTeamWeek_` with the member as `by`, `byName` for "Last saved by"), once
+  staff have ticked Arrived and the week has started. Log out (`#teamOut`) drops `gp-team`.
+- **Outreach Teams' people see each team's numbers**: the Teams Database card shows them week by week (`teamWeeksStaffHtml_`,
+  `details.tWeeksStaff`).
+- **A team never reaches the staff sign-up by mistake** (Dec 2026, Andrew: a student from a team asked for staff access — "the link …
+  should only be for their team app"). The way it happened: a team link that was replaced said "Go to the sign-in page", the STAFF one,
+  where Continue with Google offered "I'm new". Now the dead-link page has **Already joined? Sign in to my team's app** (`#tjSignIn` →
+  `gglGo_('teamlogin')` → `teamLoginGoogle_`: staffLoginGoogle's 'team' → the team view, staff as usual, anyone else `#tjNotFound` "ask your
+  team leader for your team's link") and only a small `#tjLeave` "I'm on the YWAM GP staff — staff sign-in". The staff sign-up says it is for
+  staff (`teamNotStaffHtml_`: `#gglTeamNote` under "I'm new on staff", `#regTeamNote` on Create my profile; ⚠️ on a phone that opened a team
+  or school link in the last 90 days, `gp-team-was`). Admin → Approvals flags a waiting sign-up whose name or email matches someone on an
+  open team application (`adminListStaff` → `teamLike {team}`, `teamLookAlikes_`; `[data-teamlike]`): decline, send the team's link. Khmer §219.
+- **Learn Khmer and our socials** (Dec 2026, Uriah: "adding in the learning Khmer language, resources and QR codes to our socials,
+  telegram"): Our team and Resources have **🇰🇭 Learn Khmer** (`[data-tkhmer]` → `khOpen_()`, `S.view='khmer'` in `TEAM_VIEWS`,
+  Resources marked; ← Back returns where it came from, `S.khFrom`) — progress on the phone, the level test kept there too
+  (`S.teamApp` in 15-khmer.js: never `saveLangLevel`, no "shared with leadership" line). Resources leads with **📲 Stay
+  connected** (`teamSocHtml_`, `#tSoc`, `[data-tsoc]`): each `social` resource with a QR code, Open and Copy; a tap on a code
+  makes it big to hold up (`teamQrSheetHtml_`, `#tQrSheet`, `#tQrClose`). Our team has a card to it (`#teamSocGo`) once any is set.
+- **`social` resources** (api.js `RESOURCE_KINDS`): a portal admin pastes the page's address in Portal ☰ → Resources (kind "Social
+  media or Telegram"); `cleanResources_` keeps only a real https address (http becomes https, anything else empties it).
+  Shipped empty — `r_facebook`, `r_instagram`, `r_youtube`, `r_tiktok`, `r_telegram` — and hidden everywhere until filled. The
+  portal's own Resources shows them too (`#resSoc`, `.resSoc[data-ressoc]`). **`public/socials.js`** (both pages): `gpSocKind(url)`
+  (the platform from the address), `gpQrLoad(cb)` / `gpQrSvg(text, label)` — **`public/vendor/qrcode.js`** (qrcode-generator
+  1.4.4, MIT, loaded the first time a code is wanted; drawn on the phone, nothing sent anywhere).
+- **A team's portal is its application and the way into its GP app** (Dec 2026, Andrew: "take it out of the portal view of the
+  teams. I think it will only show application, and then GP app … clean these up and make it easy to use"): no tabs and nothing
+  in ☰ but Sign out (`studentPortal_()` is true for a team too; `teamPortal_()`); the hero has **📱 Open our team's GP app**
+  (`#goTeamApp` → `gp-team`, `teams.html?teamapp=1`; before the application is sent, `#gpAppLater`), and "Enter your team's numbers"
+  goes there (`[data-goteamapp]`). Their numbers, outreach schedule (with **Add to my calendar**, `#toIcs` / `teamIcs_` in the
+  team's Outreach tab), chores and meals, resources and Learn Khmer are the app's; the portal no longer draws its Metrics,
+  Schedule, Our team, Strengths or Resources tabs or the outreach card for a team. Volunteers and staff applicants keep their tabs.
+- **🔗 Links to send your team** (`teamLinksHtml_`, `#teamLinks`): one card with the team's **app link** (`#tappCard`) and the
+  **legal-documents link** (`#signLinkCard`, `#slShow` / `#slMake` / `#slUrl` / `#slCopy` / `#slShare` / `#slTg`, `#slTally` "n of m
+  have signed everything") — right under the hero on the leader's dashboard (once sent in), first thing on the Overview of the
+  team's record for staff (it left the People tab). The leader makes the signing link themself now: `portalMySignLink(user, pin,
+  make)` (the team's own account, once submitted; `not_team`, `not_submitted`; a team member's account has no application).
+- **Home like My Home** (Dec 2026, Andrew: "make the outreach team app view more like our impact app view"): the tabs are
+  Home · Outreach · Numbers · Chores & meals · Resources with the staff app's line icons (`TEAM_SVG`), and the header is the
+  language and ☰ (`#menuBtn`; `renderMenu` draws `teamMenuSections_()` — Learn Khmer, Stay connected, Resources, Add the
+  outreach to my calendar, then Log out `#teamOut` — and `teamMenuGo_` acts on them). Home (`teamHomeHtml_`) is My Home's
+  card (`.hero.myHero#teamHero`): who and which team, the dates and "Day n of m", four widgets (`#teamWidgets`: our stay as a
+  ring — or days to go —, outreach with today's count, the numbers' weeks in, chores & meals) and quick apps (`.qaBar.teamQa`:
+  Khmer `#teamKhmerGo`, Socials `#teamSocGo`, Resources, Calendar `#teamIcsGo`); then **Coming up** (`#teamNext`: the next five
+  things on their schedule, the week at the base included), a card when weeks of numbers wait (`#teamNumsDue`), and the team
+  with their initials (`#teamPeople`, `.teamAv`). Nothing new is fetched.
+- **The Bible in the team's app** (Dec 2026, Andrew: "would be good to add in the bible feature in the team view"): Home opens
+  with the verse of the day (`votdStripHtml_`; its pop-up has no reactions or wall — `votdTeamOut_` sends `noWall`, the
+  encouragements are staff's), a Bible widget (`#teamBibleW`) and ☰ → Bible (`tbible`) open the reading plans
+  (`S.view='bible'`, in `TEAM_VIEWS`; ← Home). `getVerseOfDay`, `getBible`, `bibleSave`, `bibleText` are in `TEAM_APP_FNS` /
+  `TEAM_FNS_C`; teamCall hands the Bible handlers the member it signed in through `BIBLE_VOUCHED` (a WeakSet: nothing from a
+  request can be one), so their plans are kept by their own account id and the staff handlers still refuse them. The boot
+  carries `votd` and `bible`. No Bible reading habit there (`bibHabit_` stands down).
+- tests/test-team-app.mjs (server and pages), test-portal-page.mjs, test-outreach-ui.mjs. Khmer §193, §197, §198, §207. sw.js SHELL v51.
+- **Who has joined** (Dec 2026, Andrew: "the leaders already made the account … but it says 0/15"): the team's own leader counts as
+  joined from the start (`teamAppJoined_`: their account, `c.staffId`, is the one that applied — they open the app from the portal and
+  never tap their name on the link), and the Teams Database card lists everyone by name, ✓ those in (`[data-tappwho]`). **Co-leaders
+  lead too** (`teamLeads_`: 'leader' or a `co|n` key — "Team leader" in the app). Two leaders may share the application's account;
+  the other joins the team's app from the link as a co-leader, with her own Google. **A portal account of their own with nothing sent
+  in** (someone who signed up in the portal first) joins the team with it — `teamMember` set, `applicantBefore` kept, the draft left as
+  it was; an account with an application sent in is still refused (`other_account`).
+- **Staff see a real team's app, and who is in it** (Dec 2026, Andrew: "on the portal for admins … see the view of each of the teams?
+  With their real data? As well as who's on it and who's not on it yet"): the team's record → Links to send your team → the app card
+  has **👁 See their team app** (`#tappSee`; it keeps the staff sign-in and the way back in sessionStorage `gp-teamview` and opens
+  `teams.html?teamview=1`), and "Show the link and who has joined" lists everyone, not yet first (`#tappWho`, `[data-tappwho]`).
+  `teamAppView(user, pin, candId)` (`teamAppGate_`: the portal / HR staff who work the team, Outreach Teams' people on its campus,
+  admins) answers `teamBootOut_(…, view)` as the team's leader — the team's dates, people, numbers, outreach, chores and meals,
+  resources; never anyone's tests, Bible or email, and **nothing written** (no trip made) — plus `view.joined` (`teamAppJoined_`).
+  The page (`teamViewTake_`, before every other branch of boot) draws the team's view read only (`S.tappPreview` — `run()` lets only
+  `teamAppView` out, getDuty answers from the boot's weeks) under `#tvBar` (whose app, ← Back to the portal `#tvBack` → the record
+  again, `?open=`) and `#tvWho` ("n of m have joined the app", a tap lists who is in and who isn't yet, `[data-tvwho]`). ☰'s last
+  item is Back to the portal. tests/test-team-app.mjs. Khmer §226.
+- **Our strengths** (Dec 2026, Andrew: "for the team app view, can you add in the strengths tests"; end of 43-teamapp.js): ☰ →
+  Our strengths (`ttests`) and the Strengths quick app on Home (`#teamTestsGo`) open `S.view='tests'` (`teamTestsHtml_`): the staff
+  app's own four tests — Personality, Strengths (GP Strengths), the fivefold gifts, Energy at work (`#teamMyTests`, the same tile
+  ids, so `bindPersonality` / `bindGStrengths` / `bindTests_` drive them; `ptest` / `ptype` / `gtest` / `gstr` are team views, and
+  back goes to Our strengths, `pgBack_`) — then **Your team** (`#teamTestsTeam`, `.teamTestRow`): what each person chose to show
+  (type, Top 5, first two gifts, energy), and **Together** (`#teamTestsMix`: personality groups, first gifts). Server: the four
+  saves through `teamCall` (`TEAM_TEST_FNS` → `teamTestSave_`, the staff scoring — `cleanPScores_`, `gpStrengthsScore_`,
+  `apestScore_`, `weScore_`) into the team's own blob `tests:<candId>` = {people: {accountId: {name, sex, personality, gstrengths,
+  apest, wenergy}}}, never a staff record; the boot's `profile` carries their own; `teamTests` sends the shared parts only (the staff
+  `shared*_` helpers — no answers, scores or season). Feature `tests` (Admin → User view). No ministry or season on the type page
+  for a team. **It stays with the team**: only its own people (`teamTests`) and the staff who work with it — `teamTestsFor(user, pin,
+  candId)`, the team app link's gate (`teamAppGate_`: Outreach Teams' people on its campus, the portal / HR staff who work the team,
+  admins) — on the Teams Database card, **🧭 Their strengths** (`teamTestsStaffHtml_`, `[data-ttstaffopen]`, `[data-ttstaff]`), the same
+  rows the team sees (`teamTestsRowsHtml_`). Khmer §217.
+- **Tidied for a phone** (Dec 2026, Andrew: "in the resources … the buttons and the text … overlaps"): the Resources list has its
+  own row layout in teams.css (`#tRes .resRow`: icon, title with its note under it, the button on the right — it had none, so
+  everything piled up), link buttons aren't underlined, a widget's name on Home wraps under 380px, Chores & meals has no "← My Home"
+  in a team's view, and "1 week to fill in". The portal's View as applicant switch is two halves that wrap (`.whatTabs.pvMode`) —
+  it sat in the four-a-row grid on a phone and was cut off.
+
+## Admin → User view → What they can see (Dec 2026, Andrew)
+"In the admin setting under view, can manually check off what they are able to view and access so that we can just do it
+ourselves instead of asking you every time."
+- Under the User view list (`uviewHtml_` → `uvAccessHtml_`, `#uvAccess`, `UV_ACCESS` in 43-teamapp.js): two cards of ticks
+  (`[data-uvacc="kind|feature"]`), **Short-term teams** — Outreach schedule, Our numbers, Chores & meals, Resources, Stay
+  connected, Learn Khmer, Bible — and **Students** — Schedules, Library, Weekly goals, Habits, Their mentor, About me. Each tick
+  saves at once for everyone of that kind (`adminViewAccess(user, pin, kind, off)`, admins only; with no kind it only reads).
+  Staff aren't here: what staff see follows their ministry, role and each part's own rules.
+- **Kept as what is OFF** (blob `viewAccess` = {team: {off, at, by, byName}, student: {…}}, `VIEW_FEATURES` in api.js), so a
+  part added later starts on; unknown names are dropped (`bad_kind` for a kind that isn't one).
+- **The server refuses what is off**: `teamCall` (`TEAM_FN_FEATURE`: getDuty → sched, teamSaveWeek → numbers, the four Bible
+  calls → bible) and `studentCall` (`STU_FN_FEATURE`) answer `{ok:false, err:'off'}`. Both boots carry `access: {off}` — the
+  team's as `S.tappOff` (`tOn_(f)`: tabs, widgets, quick apps, ☰, the view guard, the verse), the student's as `S.stuOff`
+  (`sOn_(f)`: the Schedules and Library tabs, ☰'s Library, My Home's goals, habits, mentor and About me). The team preview
+  (`teamAppPreview_`) follows the ticks.
+- tests/test-team-app.mjs (the door, the ticks on the admin page, a team view with parts off), test-students.mjs,
+  test-student-app-ui.mjs. Khmer §208.
+
+## A school as a group, with one link into the app (Dec 2026, Andrew)
+"What we do for teams portal and the impact app, I want to do the same for the DTS and other training schools … for each school
+like DTS 2027 … make it easy to make link for app for the individuals of students … view the current applicants for the DTS Jan
+2027, like put them in one 'team' so that you can make links for the school."
+- **The groups** (`appGroups_(campus)`, `schoolGroups(user, pin, campus)`): each DTS school of the campus (GPDTS → Database's
+  schools; a student is in the one `dtsSchoolOf_` says, key `dts:<schoolId>`, label "DTS · Jan 2027"), and DBS, BCS, SMS as one
+  group each (`SCHOOL_LINK_KINDS`). Members: the current applicants — applied or further (or sent in), not closed, not graduated —
+  each with their stage, `ok` (accepted or further) and `joined` (has an account). Each caller sees only who `hrCandOk_` lets them.
+- **The portal** (a school's tab: `schoolGroupsHtml_` / `bindSchoolGroups_`, `#sgCard`, `#sgLoad`, `[data-sgopen]`,
+  `[data-sgmake]`, `.sgUrl`): "🎓 Schools as groups" — each group's counts ("n applicants · a accepted · j in the app"), its names
+  and **Make the school's app link** (`schoolAppLink(user, pin, campus, key, make)`, `teams.html?school=<48 hex>`; blob
+  `schoolLinks` {'campus|key': {hash, at, by}}, only the hash; a new one turns the old off).
+- **Joining** (the team link's page, `S.tjoin.kind 'school'`; `schoolAppInfo` / `schoolAppJoin(token, candId, googleToken)`): the
+  link lists only the ACCEPTED students (the student app opens once accepted — `studentAuth_`; `not_yet` otherwise); a student
+  taps their name and signs in with Google. One with a portal account must use its Google / email (`not_you`); one with none gets
+  an applicant account joined to the application (as `portalJoin` does); a staff Google account is refused. Then `gp-student` and
+  the student app (`gpStudentBoot_`).
+- tests/test-team-app.mjs §4b and its pages. Khmer §194.
+
+## Outreach Teams: schedules for the teams, and the ministries directory (teams/36-outreach.js, Dec 2026, Andrew)
+"For the teams … a tools/resources tab … ministries with contacts and ministry leaders with location and a description … we create
+outreach schedules for teams on google calendar … it will also show which ministries are available for the teams, kinda like our
+hospitality system … the portal teams applications synced … says schedule not made yet and once the schedule is made, it will show up
+in the outreach leaders app view on the portal" — and "make it like google calendar like there's recurring and repeating things".
+Andrew's answers: the directory is staff only; availability is each ministry's weekly times; Outreach Teams staff (and admins) edit;
+schedules move into the app (nothing is written to Google).
+- **Where**: Outreach Teams' My Ministry → Our tools: **📅 Outreach schedules** (`orsched`, `orSchedHtml_`) and **📇 Ministries &
+  contacts** (`ordir`, `orDirHtml_`) — `mmTabsFor_`, `MM_SHELL_KEYS`, `MM_TOOL_INFO`. Today (the Teams Database door) adds `#orToday`:
+  the teams coming in 60 days without a published schedule. A Teams Database card says where its schedule stands
+  (`orTeamCardLine_`, `[data-orschedgo]` opens it; `getTeamTrips` carries `outreach` {tripId: {n, pub, changed}}, kept on
+  `S.teamTrips[campus].outreach` and followed after each save, `orFollowTeamsDb_`). One `outreachBoard` per open (`S.or`).
+- **Schedules**: every team from the Teams Database (portal applications included — the same trips), "📅 Schedule not made yet" /
+  "Draft · n visits" / "Published · n visits" (`orStatusOf_`, `.orSt[data-orst]`). A team (`S.or.trip`, `#orTeam`) shows its days one
+  under another (`#orAgenda`, `.orDay[data-orday]`, ＋ `[data-oradd]`, a visit `[data-orvisit="id|date"]`). **A visit** = {id, min
+  'Dept|Ministry', date, from, to, freq none | daily | weekly, days, until (default the day the team leaves), skip [dates], people (0 =
+  the team), note} — like a Google Calendar event: it repeats every day or every week on chosen days, and one day can come out of the
+  series (`#orfDelDay`, or `#orSkipBad` for the days that are full or closed). Edits apply to the whole series. **The picker**
+  (`orPickHtml_`, `[data-orfmin]`): every ministry with its state for that day and time (`orAvail_`): free (places left of its cap),
+  open (no regular times set — allowed), nottime (offers its own times, `[data-orfslot]`), full, closed, notday — the last three
+  disabled, as SR Hospitality's bed picker greys full rooms. Booked = every team's visits overlapping, drafts included
+  (`orBooked_`). **Publish** (`#orPublish` / "Publish the changes" / `#orUnpublish`) → the team's portal.
+- **The week, like Google Calendar** (Dec 2026, Andrew: "make making the schedule like google calendar"): a team opens on
+  **📅 Week | ☰ List** (`[data-orlook]`, `S.or.look`, Week first). Week (`orWeekHtml_` / `orBindWeek_`, `#orWeek`): Monday to
+  Sunday (‹ › `#orWkPrev` / `#orWkNext`, `S.or.wk`, kept to the team's stay), the hours down the side (7:00–21:00, wider when a
+  visit is earlier or later, `OR_HOUR_PX` 48), the days outside the stay greyed (`.orWkCol.out`), each visit a block at its time
+  (`.orBlock`, side by side when two meet; a repeating one dashed, 🔁). A tap on an empty time (`[data-orcolcan]`) opens a new
+  visit that day at that half hour; a tap on a block opens its form (`[data-orvisit]`, as the list); holding a visit that doesn't
+  repeat (`[data-ordrag]`: 120 ms with a mouse, 380 ms by touch, then the page can't scroll under it) and dragging it moves it
+  to that day and time in 15-minute steps, saved at once. The List is the agenda as before (`#orAgenda`).
+- **The directory**: each ministry (not Campus Leadership's rows, not Outreach Teams) by department — leaders (`ministryLeaders_`),
+  📍 place, 📞 contacts (tel: links), 🕒 when it can host teams (weekly slots: days, from, to, cap — 0 = no limit), closed days, a note,
+  and what it does (jobfocus.js). Search (`#orDirFind`, no redraw). Edit (`[data-ordiredit]` → `#orDirForm`).
+- **Server** (api.js "Outreach schedules"): blob `outreach:<campus>` = {mins: {'Dept|Ministry': {location, about, contacts, slots,
+  closed}}, scheds: {tripId: {items, note, pub: {items, note, at, by, byName} | null, changed}}} via `mutateKey_`. `outreachBoard`
+  (staff of the campus read — contacts are for staff; admins any campus), `outreachSaveMin`, `outreachSaveSched(…, tripId, {items,
+  note}, save | publish | unpublish)` — `orAuth_`: writes by `canLogFor_` Outreach Teams or an admin. `cleanOrMin_` / `cleanOrItem_`
+  hold the shapes (≤150 visits, a repeat ≤180 days). `orOccur_` lays a visit on its days — **mirrored on the page** (tests compare
+  them). Publishing (and a directory change) runs `orSyncAll_`: each portal team's application gets `cand.portal.outreach = {at, note,
+  visits: [{date, from, to, dept, ministry, location, note}]}` (or null), the way SR Hospitality's rooms are; leaders of the visited
+  ministries are pushed once (`orVisit`).
+- **The team's portal**: a step "Your outreach schedule" (`teamSteps_` `outreach`, side, ticks itself) and a card (`outreachCardHtml_`,
+  `#outreachCard`): day by day, times, ministry, 📍 place, note — never a contact — and **Add to my calendar** (`#orIcs`, an .ics made on
+  the phone, Asia/Phnom_Penh). `portalAppOut_` carries `outreach`.
+- **The Calendar**: the boot's `outreach` (`orGlance_`: published visits, last week to 120 days ahead — Outreach Teams and admins every
+  one; anyone else those booked with a ministry they are in, lead or direct) → `S.outreach` → `orCalEvents_` ("Team visits", lavender)
+  in `calAllEvents_`. `outreach:poipet` / `outreach:siemreap` are in BOOT_KEYS.
+- **Its own list of ministries** (Dec 2026, Andrew, after the leadership meeting: "Don't use the ministries from our base … our base
+  ministries will be evangelism, sports, media, YDC, cafe, hospitality, kitchen … the outside ministries like LTN … the Ponlork Hope
+  School … also can add in custom ministries"): `list` on `outreach:<campus>` = [{key, name, group 'base' | 'outside', off}]; until
+  first saved, `OR_LIST_DEFAULT` (Evangelism, Sports, Media, YDC, Cafe, Hospitality, Kitchen; Siem Reap adds LTN, Ponlork Hope School,
+  Sry Noi). A base ministry keeps its taxonomy key (`Youth Education|GP Media` reads "Media", `Skills Training|Culinary` "Kitchen"), so
+  its people still see the visits on their Calendar and its directory card is where it was; one added by hand is `c|om…` (no
+  leaders, no Calendar but Outreach Teams'). `outreachSaveList(user, pin, campus, list)` (`cleanOrList_`: a name each, ≤120; an
+  entry the page leaves out is kept switched off, so a booked visit never loses its name; `empty_list`). `orExpand_` names a visit by
+  the list (`ministry` = the name, `key` = the key, `dept` '' for one of our own) — the team's portal, its GP app and the Calendar
+  read that; a rename follows onto published schedules (`orSyncAll_`). The page: `orMinList_()` reads `S.or.data.list`; the directory
+  (`#orDir`) is Base ministries, then Outside (`[data-ordirdept="base|outside"]`), each with ＋ Add (`#orAddName_<group>`,
+  `[data-oraddmin]`); the card's Edit has the name (`#ordName`), Base / Outside (`[data-ordgroup]`) and **Take it off the list**
+  (`#ordOff`); "Taken off the list" (`#orDirOff`, `[data-oron]` Put it back). Nothing of the taxonomy is offered any more.
+- **🗓️ Plan all teams** (Andrew: "more like Google Calendar … which teams are overlapping with what ministries … if we're overbooking
+  ministries … which ministries we're able to book … more than 2 or 3 teams here at a time"): Outreach schedules has **👥 Each team |
+  🗓️ Plan all teams** (`[data-orview]`, `S.or.view`). The planner (`orPlanHtml_` / `bindOrPlan_`, `#orPlan`): a week (‹ › `#orPlPrev` /
+  `#orPlNext`, `#orPlToday`, `S.or.pwk`), the teams here (`#orPlTeams`, each in its own colour, `orTeamColor_` — a hash of its id over
+  the `cal-*` palette), **things to look at** (`#orPlIssues`, `.orIssue.over|bad|clash` `[data-orplgo="trip|item|date"]` → that visit's
+  form), and the board (`#orBoard`, ministries down by group, days across, scrolling sideways in `.orBoardWrap`): each cell
+  (`[data-orcell="key|date"]`) the teams booked, marked `over` (more people than the slot's places), `bad` (a day or time it doesn't
+  host), `clash` (two teams at once), `can` (hosts that day, nothing booked), `closed` / `notday` (hatched). A tap opens the cell
+  (`#orCellSheet`: who, when it hosts, **Book a team here** `[data-orplbook]` → that team's new visit at that ministry, day and the
+  slot's time). **Who's free?** (`#orFree`, `[data-orfrday]`, `#orFrFrom` / `#orFrTo`, `#orFrList`): free and nobody booked, has room
+  with another team there, not then. All from `orDayOcc_(date)` (every team's visits, drafts included, kept on the board's data) and
+  `orCellIssues_`; a team's row in the list shows ⚠️ n (`.orWarn`, `orTripIssueCount_`), and the visit picker says who else is there
+  (`[data-oralso]`). Nothing new is stored.
+- **🔁 Every week at the base** (Dec 2026, Andrew: "there are things that are never changing … when you make the schedule, just have
+  these already input"): `rhythm` on `outreach:<campus>` = [{id, name, icon, days, from, to}]; until first saved `OR_RHYTHM_DEFAULT`
+  (Siem Reap; Poipet none) — breakfast 7:30–8 and morning chores 8–8:30 Mon–Fri, base worship Mon 8:30–9:30, base intercession Wed
+  8:30–9:30, lunch 12:30–1:30 Mon–Fri, Community Night Thu 6:15–7:30, dinner 6:30–7:30 Sun–Wed and Fri, 7:30–8:30 Thu, Monday night
+  worship 7:30–8:30. Not the staff meeting (Tuesday); Thu and Fri mornings are free. `outreachSaveRhythm(user, pin, campus, list)`
+  (Outreach Teams and admins; `cleanOrRhythm_`, ≤30). On a team's week each is a grey block behind the visits (`.orBase`
+  `[data-orbase]`, no taps), in the List a quiet line a day (`[data-orrhyday]`); the visit form says what a visit runs into
+  (`#orRhyWarn`); the list of teams has the card, folded, with **Change these** (`#orRhythm`, `#orRhyEdit` → `#orRhyForm`,
+  `[data-orrhyf="i|name|from|to"]`, `[data-orrhyd]`, `#orRhyAdd`, `#orRhySave`). Once a team's schedule is published, its portal / GP app
+  copy carries each day of its stay's rhythm beside its visits (`orRhythmDays_` in `orSyncAll_`, `base: true`, `icon`; the team app
+  greys them, `.toVisit.base`; Add to my calendar includes them). Never on anyone's Calendar (`orGlance_` doesn't add them). A
+  change follows onto every published schedule; `outreachBoard` (for an editor) syncs too, so a schedule published before this gets it.
+- **Something of our own on a team's schedule** (Dec 2026, Andrew: "be able to custom the title and description like we also do
+  like orientation, like base tour, hospitality and kitchen orientation, mission and vision, pay housing"): the visit form asks
+  first 🏛 A ministry | ✨ Something else (`orKindHtml_`, `[data-orfkind="min|own"]`, `f.kind`). Something else (`orOwnHtml_`,
+  `#orOwn`): ready-made ones to start from (`OR_PRESETS`: Orientation, Base tour, Hospitality & kitchen orientation, Mission &
+  vision, Pay housing — saved in English, the teams read it), then titles used before on the campus's schedules
+  (`orPresetsUsed_`, `[data-orpreset="b|i"]` / `"u|i"`), a title (`#orfTitle`), where (`#orfPlace`), and the note box is its
+  description (≤600). A visit is then `min: ''` with `title` (≤80) and `place` (≤120) (`cleanOrItem_`; a bad ministry key is never
+  taken as one of these). `orExpand_` gives it `key: ''`, `ministry` = its title, `location` = its place, `custom: true`; it is
+  drawn with ✨ (`orItemName_`), dashed in the week (`.orBlock.own`), is not on the planner's board, tells no leaders, and is on
+  only Outreach Teams' own Calendar (`orGlance_`). The team's portal and GP app show it like a visit.
+- **A ministry's schools or places** (Dec 2026, Andrew: "for LTN, they have 3 schools, be able to add like a sub category and add
+  the schools and what days and time they run"): a directory card's Edit has "Its schools or places" (`#ordAddSub`, `[data-ordsb=
+  "j|name|location"]`, each with its own days and times — `[data-ordsbd]` / `[data-ordsbt]` / `[data-ordsbc]` / `[data-ordsbadd]` /
+  `[data-ordsbtx]`, ✕ `[data-ordsbx]`); kept as `subs: [{id 'ob…', name, location, slots}]` on the ministry's directory record
+  (`cleanOrMin_`, ≤ `OR_MAX.subs` 10). The card lists each (`.orDirSub[data-ordirsub]`). The visit picker has a row a school
+  (`[data-orfmin]` + `[data-orfsub]`), free or not by that school's own times and places (`orAvail_(…, sub)`, `orBooked_(…, sub)`);
+  a visit keeps `sub`, and reads "LTN · LTN School 1" at the school's place (`orExpand_`, `orItemName_`). On the planner a
+  school's own times count and two teams at two schools at once don't clash (`orCellIssues_`).
+- **Remade for easy use** (Dec 2026, Andrew: "I don't know what I'm clicking on … just remake and fix it to work and function
+  well"; "like Google Calendar … an overview of all the teams … check box them"). This replaces the notes above where they differ.
+  - **Four views** (`OR_VIEWS`, `orView_`, `[data-orview]`): 🗓️ **Calendar** (`cal`, the default) · 👥 Teams (`teams`, the list,
+    with Every week at the base) · 🏛 Each ministry (`plan`, the planner) · 📣 Tell ministries (`tell`). A team's ← says which.
+  - **The calendar** (`orCalHtml_` / `bindOrCal_`, `#orCal`): the teams here or coming with dates (`orCalTrips_`; a team that has
+    left drops off) each with a tick (`[data-orcaltick]`, hidden ones in `gp-or-hide` on the phone; `#orCalAll`), its status
+    (`orStatusShort_`) and its name opening its schedule; a month (`S.or.cmon`, ‹ › `#orCalPrev` / `#orCalNext`, `#orCalToday`)
+    with each shown team's stay as a line in its colour (`orCalLanes_`, four lanes, then "+n") and how many visits a day; a tap
+    on a day (`[data-orcalday]`, `S.or.cday`) lists the visits (`#orCalSel`, drafts marked, `[data-orcalgo]` opens it in the
+    team's schedule), who arrives / leaves, and each team to plan. Nothing stored.
+  - **A team's page switches team** (`orTeamNavHtml_`, `#orTeamPrev` / `#orTeamPick` / `#orTeamNext`). A tap on a visit anywhere
+    opens the form through `orFormFrom_`.
+  - **The directory** has Base · Outside, said in words wherever a ministry is picked; **Work duties** (`cat:'work'` on a list
+    entry: Media, Cafe, Hospitality, Kitchen by default) are a group of their own under Base, named "Work duties · Kitchen".
+  - **All day and several days** (`allDay`, `end` on a visit, freq none, ≤62 days; `orOccur_` both sides): the form's All day
+    switch (`#orfAllDay`) and Ends (`#orfEnd`); the week's All day row (`#orWkAll`); the portal and the .ics follow.
+  - **Saturdays are the Sabbath**: `OR_RHYTHM_SABBATH` (all day) is first in Every week at the base; a week saved before gets it
+    once (`sabbathSeen`), and booking a Saturday says so.
+  - **Tell ministries** (`orTellHtml_`, `#orTell`, `[data-ortell]`): each ministry with teams booked in the next eight weeks,
+    drafts too, its leaders, each day and team, and a message asking whether the days work — Copy, Telegram, Share. A ministry's
+    own page shows the published ones coming in four weeks (`orComingHtml_`, `#orComing`, through `mmTop`).
+  - **Readable in light and dark**: green text on pale green uses `--good` (never `--goodInk`, which is white), greyed choices
+    are dashed instead of faded; test-outreach-ui audits every outreach screen's contrast in both themes. Khmer §222.
+- **Schools' days, groups, base ministries, the calendar's week** (Dec 2026, Andrew: "can I just mark what days they have school and the
+  time … Don't make it where when I add it, it adds in all of the days … break them up into groups … for base ministries, it's okay if
+  there's overbooking … the month view but also the week view … on the mobile, words get cut off"):
+  - **A school's times**: "Tick every day it runs" with one time for all (`[data-ordsbd]`), "＋ Some days at a different time" for the
+    rest. Saving leaves out a time with no days ticked (it used to refuse: "Each time needs a day…"); only a time whose end isn't after
+    its start is asked about, naming where. The times boxes are read on Save as well as on change.
+  - **When a ministry or school runs is shown, never filled in**: each picker tile has `[data-ortileruns]` ("Tue, Thu · 8:00–11:00",
+    `orRunsTxt_` / `orSlotsOf_`), the chosen line `#orSelRuns`; the "not at that time" chips read "Use its time: …" and set only from–to.
+  - **Only an outside ministry can be overbooked** (`orIsOutside_`): `orAvail_` never answers `full` for a base ministry (it is free, "n
+    already booked — that's fine on the base"), and `orCellIssues_` reports `clash` / `over` only for outside ones (`bad` — a day or time
+    it doesn't host — for both).
+  - **Groups** (`orGroupsHtml_` / `bindOrGroups_`, `#orGroups`): a team's schedule has `groups` [{id, name, n}] (≤ `OR_MAX.groups` 8,
+    `cleanOrGroups_`; not sent → kept; empty → one team). **Split into groups** (`#orGrpSplit`) shares the team's size out evenly into
+    2–6 (`[data-orgrpn]`, `orGrpSplit_`), each name and size changeable (`[data-orgrpf]`), Save (`#orGrpSave`), "Back to one team"
+    (`#orGrpNone`). A visit names one (`group`; the form's "Who goes?" `[data-orfgroup]`), its people are the group's size unless typed
+    (`orItemPeople_`, also in `orBooked_` and the planner's `orDayOcc_`, whose name is "Team · Group"). A visit naming a group that no
+    longer exists becomes the whole team's (server). `orExpand_(…, groups)` gives the team's portal and GP app `group` (the name) and
+    `people`; they show "👥 Blue". Publishing keeps `pub.groups`; a changed group marks the schedule changed.
+  - **The calendar has Month | Week** (`[data-orcview]`, `S.or.cview`, `S.or.cwk`): Week (`orCalWeekHtml_`, `#orCalWeek`) is every
+    ticked team's visits as blocks in the team's colour (`.orCwBlock.cal-*`, drafts dashed), tapping one opens it (`data-orcalgo`).
+  - **Nothing cut off on a phone**: both week grids sit in `.orWkScroll` (sideways scroll, `min-width:740px` under 640px, the hours column
+    sticky); a block's name wraps (three lines) instead of "…", as do the planner's chips and the all-day chips.
+  - Khmer §227.
+- **Several teams at once, from the calendar** (Dec 2026, Andrew: "easy to navigate through multiple teams schedules … some things that they
+  share … the check boxes smaller and like a sliding bar … in the week view the texts are squished … hover … press and hold … don't make it
+  take the whole screen … when I save or cancel, it takes me back to that calendar view … edit and add and change multiple team schedules at
+  once in one place"):
+  - **A visit opened from the calendar is a sheet over it** (`orSheetGo_` / `orSheetNew_` / `orSheetHtml_` / `bindOrSheet_`, `#orSheet`,
+    `#orSheetScrim`, `#orSheetX`; `S.or.sheet` with `S.or.trip` and `S.or.form`; `orSchedHtml_` draws the calendar under it, not the team
+    page): a bottom sheet on a phone, a centred box from 760px. Save, Cancel, Remove, ✕, the dimmed calendar and Esc all close it back onto
+    the calendar as it was (`orFormClose_` — every close of the visit form goes through it). Month's day list and the week's blocks open it
+    (`[data-orcalgo]`); **＋ Add a visit this day** (`[data-orcaladd]`) and a tap on an empty time in the week open a new one, asking **For
+    which team?** among the teams here that day (`[data-orfteam]`). Someone who can't edit still gets the team page (`orPlGo_`).
+  - **The same visit for several teams** (the form's "Also add the same to" / "Also add a copy to", `#orfAlso`, `[data-orfalso]`, `f.also`):
+    the teams here that day; on save each gets its own copy, saved one after another (`orCopyTo_` → `orSaveTo_(tid, …)`; `orSave_` is
+    `orSaveTo_(S.or.trip, …)`), its group left off, its last day kept within that team's stay.
+  - **Each team its own colour** (`orTeamColor_`): the teams in date order take `OR_TEAM_COLORS` in turn (kept on `S.or.data._col`), so two
+    teams never share one; a team not on the list falls back to its id's hash.
+  - **The calendar's teams**: one row of small chips that slides (`.orCalTeams.slim`, `#orCalTeamBar`, its scroll kept in `S.or.calBarX`), each
+    with its tick, name, dates and a one-sign status (`orStatusIcon_`, still `.orSt[data-orst]`).
+  - **The calendar's week**: a day is as wide as the visits side by side in it need (`OR_CW_LANE` 130px a visit, `OR_CW_MIN`), the same tracks
+    for the head, all-day row and hours inside a box that wide (`min-width`, so they line up and still fill a wide screen); each block names
+    its team on top (`.orCwTeam`); the day's head has a dot per team there. **Details on hover or a long press** (`orBindTips_`, `#orTip`,
+    `data-ortip` from `orTipTxt_`: what, which team and group, people, when, where, note, draft): a mouse shows it while over the block, a
+    finger held 450ms shows it for a moment and that touch doesn't also open the visit.
+  - **A team's page**: every team as a coloured tab in one sliding row (`#orTeamBar`, `.orTeamTab[data-orteamchip]`) between ‹ and ›; switching
+    keeps the same week (`S.or.wk`), so two teams' days can be compared. The old select is gone.
+  - Khmer §229.
+- tests/test-outreach.mjs (server), tests/test-outreach-ui.mjs (`OR_SHOTS=<folder>` saves pictures). Khmer §175, §199, §200, §203. sw.js SHELL v42.
+
+## Birthdays from a team's passports (api.js "Birthdays from the passports", Dec 2026, Andrew)
+"Look at everybody's passports with their names … find the birthdays … if they have their birthdays during the time that they're
+serving with us, so that we can honor them … a little birthday cake … for the hospitality team."
+- **Reading**: a team's passport upload (`portalUploadDoc`, kind `passports`) queues a reading (`bdayQueue_`: a one-use job id in
+  `bdayJob:<id>`, then a POST to Netlify's own URL `/.netlify/functions/voice-background` with `{kind:'bday', id}` — no sign-in
+  travels; nothing without `process.env.URL` or the key). `runBdayJob` → `bdayReadTeam_`: each passport not read yet goes to Claude
+  (`bdayAsk_`, `COACH_MODEL`, image or PDF + the team's names, JSON `{people:[{name, dob}]}`), three at a time; the name is matched
+  to the team's people (`teamPhotoPeople_`, `bdayMatch_`: every word of the listed name in the passport's, else first + last; one
+  person or none). **Only the day and month are kept** (`bdayMd_`): `portal.bdays` = {personKey: {md:'MM-DD', src, at, by}},
+  `portal.bdayRead` = {at, docs, found, unmatched:[{name, md}], err}. A typed date (`src:'typed'`, '' = cleared) is never
+  overwritten. Key: `ANTHROPIC_API_KEY`; without it birthdays can still be typed.
+- **Saying or fixing one**: `teamBdaySet(user, pin, candId | '', personKey, 'MM-DD' | '')` (the team, or portal / HR staff on the
+  record — `docCand_`); `teamBdayRead(user, pin, candId, again)` reads (again). The portal's people list (`rosterHtml_`) shows
+  🎂 on each person (`bdayCellHtml_`, `[data-tbday]`, `[data-tbdayin]`), the passports not matched with a picker
+  (`#bdayUn`, `[data-tbdayas]`) and how many are known (`#bdayFoot`); staff have ↻ Read the passports again (`#bdayReadAgain`).
+  `portalAppOut_` / `portalCandOut_` carry `birthdays` (`bdayOut_`).
+- **Who sees them**: SR Hospitality's Overview, **🎂 Birthdays while they're here** (`hospBdayHtml_`, `#hospBdays`, from
+  getHospitality's `bdays` = `hospBdays_`: each team arriving within 150 days, the birthdays within its stay from today, and the
+  teams with passports not read yet → **Find birthdays in the passports**, `hospBdayReadAll`, hospitality / Outreach Teams /
+  admins); Outreach Teams' calendar (`outreachBoard` trips' `bdays` for `canEdit` only → 🎂 on the day, `orCalBdays_`). Nobody else.
+- What leaves the site: the passport image or PDF and the team's names, to Anthropic's API. tests/test-team-birthdays.mjs (a
+  stand-in for Claude). Khmer §223.
 
 ## SR Hospitality — rooms, beds and bookings
 The Hospitality team's booking book (`S.view='hosp'`, `hospHtml` / `bindHosp` in
@@ -817,6 +1622,11 @@ quietest bucket named), Requests, Calendar, Bookings, Rooms.
   says which beds came free. The same moment `staffLeftCleanup_` clears their mentees' mentor and takes them off open GP
   Tasks and shared lists.
 - tests/test-hospitality.mjs (server), tests/test-hospitality-page.mjs. Khmer: docs/khmer-needed.md §129.
+- **Staff away** (Dec 2026, Andrew: "showing that for the hospitality team and the upcoming ones"): `getHospitality` carries `away`
+  (`hospAway_`: approved or noted leave of the campus's active staff, today to `HOSP_AWAY_DAYS` 60 ahead — staffId, name, from, to,
+  type; never the reason or the cover). The Overview ends with **🧳 Staff away** (`hospAwayHtml_`, `#hospAway`, `[data-hospaway]`): off
+  base now with the day they are back, then coming up, each with the bed they hold if any (`hospBedOf_`, a booking with their
+  `staffId`) — beds that may be free. Khmer §201.
 - **A school is a group, like a team** (Nov 2026, Andrew: "treating the schools as a team … the hospitality team also knows …
   there is a DTS group that they need to book"): `schoolGroups_(campus)` — each DTS school with dates (`dtsDb`) and its
   students accepted or here (m / f from the application, each with the day they arrive — `dts.arrive`, set on the student's
@@ -835,6 +1645,15 @@ quietest bucket named), Requests, Calendar, Bookings, Rooms.
   typed before (`#schedExtrasBtn`). tests/test-duty.mjs, test-duty-page.mjs.
 
 ## The hamburger menu, by role
+**Shorter for everyone (Dec 2026, Andrew: "trying to clean up the hamburger menu more. theres too much … for admin and leadership views
+that okay, but for everyone view its a lot")** — `menuQuiet_` / `menuQuietMark_` in 01-core.js. A quiet item stays in the menu's markup
+(`hidden`, `.drawerItem[hidden]`), so 🔍 search and the quick apps' ＋ (both read the menu, `gpFindPages_`) still offer it; the drawer just
+doesn't show it: the locked quick apps (`QA_DEFAULT`: My finances, Invite QR, GP Calendar/Tasks, Library, Learn Khmer, Leave — already
+buttons on everyone's My Home), About me (Tests is **Tests & strengths** now) and Ask Technical (GP Tasks → Ask another ministry); and,
+except for admins and Campus Leadership, 360 reviews (unless one is going or someone asked you, `S.p3Glance`), Jobs & your plan (outside
+October–February, unless `jpLeadsC_()`), the Community Night rota and invites (unless in Community Night or Evangelism). A section whose
+items are all quiet loses its heading. Not for students, guests, the board or a team. A test clicking a quiet item does it through the
+DOM (`$eval(sel, b => b.click())`); test-menu lists the visible drawer and checks the quiet ones are still there.
 `renderMenu` draws sections, and leaves out a section with nothing in it:
 - everyone: **Base** (first — it left the bottom bar, Oct 2026), YWAM GP, Prayer, 360 reviews,
   **Leave Request**, **Library** (moved here from the bottom bar, Oct 2026; Profile & settings —
@@ -844,7 +1663,11 @@ quietest bucket named), Requests, Calendar, Bookings, Rooms.
   ministry — members, leaders, the Skills Training overseer — and admins);
 - **Applications**: YWAM GP Portal (admins, portal staff / portal admins, the Outreach Teams
   leader — `S.me.portal` from the server);
-- **Admin**: HR (admins, or anyone given `hr`), Admin (admins).
+- **Admin**: HR (admins, anyone given `hr`, and Campus Leadership for its campus), Admin (admins).
+**An admin sees who can see each item** (Nov 2026, Andrew): a small line under every item (`MENU_WHO` / `menuWho_` in
+01-core.js, `<small class="drawerWho" data-menuwho="id">`) — "Everyone", "Hospitality and admins", "HR, Campus
+Leadership and admins"… Only admins, never a student, the board, a guest or the tasks app. A new ☰ item needs its
+line in `MENU_WHO` (test-menu counts them). Students left Operations (they are in HR now, below).
 Weekly Check-in is not in the menu (the Health tab is its home) and the GP Dashboard is hidden
 for now. `test-menu.mjs` checks each role.
 
@@ -962,6 +1785,33 @@ school's home.
   `portalLoginGoogle` for someone with `fromCand` and no portal access) with **Open the GP app**, which
   carries the same sign-in over (`gp-staff`). The portal's staff header has **🔥 GPDTS on My Ministry**
   (`#toGpdts` → `teams.html?view=gpdts`, shown when `portalBoot.gpdts`).
+- **Added to the GP app → the setup steps, filled in from the application** (Dec 2026, Andrew: "when she logs in, will you then
+  ask her the login questions … or are you drawing already information from the application?"): `portalGpAdd` also sets
+  `setupTodo` and `onboardTodo`, and takes the application's birthday (`dob`) and sex (`gender`) besides its country and phone.
+  So their first sign-in is "Set up my profile" (22-setup.js) with those answers in place — `fromApp` on their own boot card
+  makes its first screen say so (`#suHelloNote`) — then Getting set up and the tour. They pick their ministry there if the
+  inviter didn't (after the steps it is the admin's or the structure's, as for everyone). Someone added from
+  `GP_ADD_SETUP_FROM` (1 Dec 2026) without those flags gets the same once (`gpAddFresh_`: `fromCand`, their last
+  `applicantHistory` on or after it): `setupDue_` / `onboardDue_` stand in for the two flags in `selfStaff_`, `updateProfile_`
+  and `onboardDone`, until `setupDone` / `onboardDone` are stamped. DTS students are not asked: the student app reads their
+  application. tests/test-portal-school.mjs.
+- **Which DTS** (Dec 2026, Andrew: "tabs of 2026, 2027 … so that we know we have a January date … whatever they select, they
+  will be put into that 2027 January DTS group"):
+  - **The applicant picks the school**: the DTS form opens with "Which DTS are you applying for?" (`dtsPickHtml_`, `#dtsPick`,
+    `[data-dtspick]`, portal.html) — the campus's schools from GPDTS → Database that haven't started (`dtsOpenSchools_`, up to
+    `DTS_PICK_MAX` 4, soonest first, plus the one they already have; `portalBoot.dtsSchools`, also in View as applicant). So in
+    2026 only the January 2027 school is offered, and 2028's once GPDTS adds it. One school on offer is picked for them. Kept
+    as `answers.dtsSchool` (not a form question: `dtsKeepPick_` keeps it beside `cleanAnswers_` on draft, submit and update,
+    `portalStaffSaveAnswers` keeps it); with schools open, sending in without one answers `missing` ['dtsSchool']. The dashboard
+    names it (`#dtsMine`); someone who applied before has **Choose my school** (`#dtsChoose`).
+  - **Where a student is** (`dtsSchoolOf_`): GPDTS's placement (`dts.schoolId`), else their pick (`dtsPicked_`), else the
+    first school starting after the day they applied.
+  - **The portal's DTS tab, by year then school** (`dtsTabs_` / `bindDtsTabs_`, `#dtsTabs`): All · a tab a year, newest first
+    (`[data-dtsyr]`) · No school yet (`[data-dtssch="_none"]`), then that year's schools as chips (`[data-dtssch]`, with counts)
+    and the school's dates (`#dtsSchoolNow`); it opens on the school still to finish (`P.dtsSch`). The list, the tiles and the
+    stage chips are that school's. The staff boot carries `dtsSchools` {campus: [{id, label, from, to, year}]} and each DTS
+    application's `dtsSchool`. With a school open, the schools-as-groups card is just its app link ("This school in the YWAM GP
+    app"). tests/test-portal-school.mjs. Khmer §202.
 - **Lecture fees** (Nov 2026, Andrew: "for our finance team and the DTS team to get more clarity and
   collaboration … the lecture phase is a fixed price, different by country A, B and C"): GPDTS → Database →
   💰 Lecture fees (`dtsFeesHtml_`, `[data-dtssec="fees"]`) — the school's total from its students accepted
@@ -986,7 +1836,11 @@ school's home.
   pool** (''), amount in US$, note. Expense: date, category (honorarium, supplies, coffee, food, transport,
   other), memo (needed), who made it (campus staff), amount, `hasReceipt`, and in the list a second tick
   `toOffice` ("Receipt given to the office") that saves on the spot. The **budget** is the lecture fees of
-  the students accepted; **left** = budget − spent; **in hand** = received − spent. Server: `dtsFinSave` /
+  the students accepted; **left** = budget − spent; **in hand** = received − spent.
+  **Where money is typed stands apart** (Nov 2026, Andrew: "separate the income and expenses a bit since they are the ones
+  where you input the amount"): `#dtsFinSecs` is the pages to read (`.dtsFinLook` chips: Overview · Budget · Students),
+  then "✏️ Enter money" with two buttons (`.dtsFinEnter .dtsFinEnterBtn.in` Income, green; `.out` Expenses, red — outreach
+  has Income only), each with its total so far; the Income and Expenses cards carry the same colour down their edge. Server: `dtsFinSave` /
   `dtsFinDelete` (`dtsGate_`, `cleanDtsFin_`; outreach takes income only for now), blob `dtsFin:<campus>` =
   {entries}, on the board as `fin`; a school with money on it can't be deleted. The **Dashboard** keeps only
   numbers (Nov 2026: "I want the dashboard to only have the metric informations") and ends with a short
@@ -1045,6 +1899,54 @@ school's home.
   `isPortalAdmin_`): the person's name and their applicant account's (never a staff member's), a team's team
   name (its application's answer), logged, the Teams Database following. tests/test-portal-outcome.mjs.
 - Tests: tests/test-dts.mjs (server), tests/test-dts-ui.mjs (GPDTS page, portal, Google, Admin).
+
+## GP Media: our socials count themselves (end of teams/31-today.js; api.js "GP Media: our socials", Nov 2026, Uriah)
+"Can you connect to our socials." GP Media's core numbers are its followers; three of the four platforms are read for it.
+- **Facebook + Instagram**: Meta's Graph API with a **Page access token per campus** in Netlify's environment —
+  `GP_META_TOKEN_SIEMREAP` / `GP_META_TOKEN_POIPET`. A page token's `/me` is the page: its followers and its linked
+  `instagram_business_account` (Instagram must be a business or creator account linked to the page). **YouTube**: one
+  `GP_YOUTUBE_KEY` (YouTube Data API v3) and each campus's channel, typed by GP Media's leader (a link, an @handle or a
+  UC… id, `cleanSocChannel_`). **TikTok** has no API without TikTok's approval: it stays typed.
+- `socSync_` writes this week's followers as `tool:socials` rows through `toolSync_` — **never over a number typed that
+  week** (`skipped`) — and keeps `socials:<campus>` = {youtube, by, last:{counts, names, errs, skipped, at}}. It runs on
+  "Bring the numbers in now" (`socialsSyncNow`, anyone in GP Media), when the channel is saved (`saveSocials`, its
+  leader, Campus Leadership, admins), and every morning at 06:20 Phnom Penh (`netlify/functions/socials-sync.js` →
+  `runSocialsSync`). Nothing is called for a campus with no token or channel (`not_set_up`). **The tokens and the key
+  never leave the server**: `socOut_` says only whether each is set; an error from Meta or Google is passed on with any
+  token or key cut out.
+- The page: GP Media's Our tools → **📲 Our socials** (`socHtml_` / `bindSoc_`, `#socPage`, `[data-socrow]`, `#socYt` /
+  `#socYtSave`, `#socSync`, `#socWhen`, and for an admin the folded setup steps `#socHow`). The boot's `socialAuto`
+  (`socAutoAll_`: per campus, the followers its last read brought in within 8 days) fills `SOCIAL_AUTO` (taxonomy.js), so
+  `autoMetricsFor` leaves those boxes off Today and the Scorecard, which says so (`#socAutoHint`).
+- tests/test-socials.mjs (server, a stand-in Graph and YouTube on a local port), test-ministry-today-ui.mjs. Khmer §163.
+
+## SR Ministries: each school, quarter by quarter (teams/38-srmin.js, Dec 2026, Andrew)
+"Simplify the user experience for the ministry leaders … start fresh … how many students are in their schools with breakdowns
+of age and male or female, how many schools they are running with the name of the school, broken down by quarter and at the
+end of the year getting an average … salvations and healing … the metrics from the past year … staff and volunteers … don't do
+the scorecard or rocks." Age groups: "can edit and add different custom age groups". (This replaces the school tool, the
+shared Today, the Scorecard, Rocks and Tasks on these three ministries' pages — "The school tool" below still holds for YDC and
+GP Education.)
+- **Sry Noi, LTN and Ponlork School** (`isSrqMinistry_` on the page, `SRQ_MINS` = `WHOS_SKIP` in api.js) have three tabs and
+  nothing else (`mmTabsFor_` → `srqTabs_`, not `mmSimple_`): **📊 Dashboard** (`srqdash`: a year at a time `[data-srqdy]`; the
+  year — students on average with boys and girls, schools running, salvations, healings, staff and volunteers on average, over
+  the quarters entered; the four quarters side by side `[data-srqq]`; each school quarter by quarter with its average
+  `[data-srqschool]`; by age group, boys and girls, for the year or a quarter `[data-srqageq]`, `[data-srqage]`) · **✏️ Enter a
+  quarter** (`srqin`: year `[data-srqy]` and quarter `[data-srqqin]` chips; each school ticked when it ran `[data-srqrun]`, a box
+  for boys and girls in each age group `[data-srqn="school|age|0|1"]`, totals painted as you type without a redraw (`srqPaint_`,
+  `#srqTotal`); staff, volunteers, salvations, healings `[data-srqf]`; a note; `#srqSave`, `#srqClear`; **Copy last quarter's
+  students** `#srqCopy`) · **🏫 Schools & ages** (`srqset`: schools with a place, "not running any more"; the age groups —
+  renamed, added, moved, taken off, `#srqAEdit` … `#srqASave`). With no schools yet the first two say "First, your schools".
+- **Calendar quarters** (Jan–Mar …), `SRQ_FROM` 2024 to the quarter after this one; past years can be entered.
+- **Store** `srq:<campus>` = {mins: {'Dept|Ministry': {schools: [{id, name, place, off}], ages: [{id, label}], q: {'YYYY-Qn':
+  {schools: {schoolId: {a: {ageId: [boys, girls]}}}, staff, vols, salv, heal, note, by, byName, at}}}}}, `mutateKey_`.
+  `srqGet(user, pin, dept, ministry)` / `srqSave(…, kind: quarter | school | ages, x)`. The age groups start as
+  `SRQ_AGES_DEFAULT` (Under 6 · 6–11 · 12–14 · 15–18 · 19 and over, shown through `t()` so the defaults read in Khmer); one with
+  numbers in it, or a school with numbers, can't be taken off (`in_use`). Numbers are whole, 0–5000; others are left out.
+- **Who**: writing — `canLogFor_` that ministry (its people, its leader, the Community Service director, admins, the Finances
+  leader); reading — those and Campus Leadership of the campus (for the annual report). They are `numbersExempt_` (no numbers
+  people, no "numbers due"). Their old weekly numbers and school-tool data stay saved and are no longer shown on their page.
+- tests/test-srq.mjs (server), tests/test-srq-ui.mjs. Khmer §186. sw.js SHELL v45.
 
 ## Intercession on My Ministry — Wednesdays and the fast (teams/25-intercession.js, Nov 2026, Uriah)
 "For intercession, we only do it once a week, every Wednesday … but it would be great for them to also plan like a
@@ -1196,6 +2098,30 @@ then Numbers · Tasks · OKRs. One `getIntercession` load per open (`S.icp`).
     `updateProfile` with `setupDone` (which deletes `setupTodo`); while waiting, the waiting page; else "You're all set!" with Add a photo / Sign my
     papers / Go to My Home (`[data-sudone]` → `afterLogin()`, a fresh boot on their campus). The tasks app says to
     finish in the main app (`setupTaHtml_`). tests/test-signup-setup-ui.mjs. Khmer: docs/khmer-needed.md §123.
+- **The sign-up in four parts, the access code, Getting set up and the tour** (Dec 2026, Andrew: "more interactive like
+  filling out a jotform form … next button and at the end, either wait until approved by admin, or enter a code … then … signing
+  staff contract, and other legal docs, and give a small tutorial … skip tutorial … interactive"):
+  - **The steps** (22-setup.js): `SU_STEPS` hello · name · birthday · country · campus · ministry · kind · mentor · papers, in
+    `SU_PARTS` About you · Where you serve · Your mentor · Papers (`#suParts`, `[data-supart]` on / done, "Question n of 8"); each
+    screen slides in (`#suCard.suIn` / `.suBackIn`), Enter is Next on a typed answer; the birthday can be skipped. Finish sends
+    `name` and `birthday` with the rest. `birthday` (YYYY-MM-DD, `cleanBirthday_`) is on the person's own card and the admin's
+    only, never the roster.
+  - **The access code**: set in the app by an admin — Admin → Add people → "Access code for new sign-ups" (`#jcCard`,
+    `adminJoinCode(user, pin, {} | {code} | {off:true})`) — never in the repository. Blob `joinCode` = {on, hash, salt, at, by,
+    byName, uses}: only a salted hash, any case and outer spaces ignored (`joinNorm_`). While it is on, the waiting boot carries
+    `joinCode: true` and the waiting page has "Have an access code?" (`#awaitCode`, `#awaitCodeIn`, `#awaitCodeGo`) →
+    `staffJoinCode(user, pin, code)`: a waiting account (`verifyAwaiting_`) with the right code is let in as an admin's yes would
+    (`joinedBy {code}`); wrong guesses count on the caller's own counter (`codeOk_`).
+  - **Getting set up** (42-tour.js, `onboardWanted_` / `onboardHtml_`, `#onboard`): every new account has `onboardTodo` (staffRegister,
+    adminAddStaff) until `onboardDone`; once set up and let in, the app opens here — a photo, the papers to sign (`S.required`), the
+    staff contract with HR, then **Show me around** (`#obTour`) or **Skip the tour** (`#obSkip`). A row opens its page for the visit
+    (`S.obAway`); the page comes back on the next open until the tour is taken or skipped.
+  - **The tour** (`tourSteps_(page)`, `tourAfterRender_` after every render): a spotlight (`#tourRoot`, four `.tourCover`s round the
+    lit thing, `.tourRing`) and a bubble (`#tourBubble`: n of m, Back, Next, **Skip the tour** `#tourSkip`, Esc). A "tap it" step
+    (`#tourTapHint`) leaves only the lit thing tappable and it really opens the page, whose own tour picks up: My Home → My
+    Ministry → Team → Health → Profile. On this phone: `gp-tour-on`, `gp-tour-seen`; steps whose thing isn't on the page are left
+    out. Profile & settings → **Show me around** (`#tourAgain`) starts it again. It never starts on its own for anyone else.
+  - tests/test-signup-setup-ui.mjs, test-admin-add-ui.mjs. Khmer §192.
 - **Every new account waits for an admin** (Andrew: "admin will receive an approval whether they accept
   them or deny them"): `staffRegister` makes every sign-up pending (it used to be Campus Leadership only),
   pushes each admin at once (`pushNow_` 'signup' → `teams.html?view=approvals`), and Admin → Approvals has
@@ -1462,6 +2388,94 @@ week strip / input: two tabs.
 - **The Overview is the dashboard**: its tiles lead with **🎯 Q OKRs %** (mean `objProgress` of
   leadership's objectives this quarter, with a bar; opens the OKRs tab) and **📋 Board · open cards**
   (opens the Board) — `.lbNav`, `#lbOkrTile`, `#lbBoardTile` — then the role's own tiles.
+## Campus Leadership's page, tidied (Nov 2026, Andrew: "make it easier to navigate and use … too much going on")
+- **Every tab in sight**: the six tabs (`.mmTabs.lwSeg`) are two rows of three on a phone, one row from 700px — the last
+  one used to be cut off.
+- **Overview**: the glance tiles are a 2 × 2 grid (`.lbGlance`); **the next meeting is one card** (`#lbTues`: the day, who
+  facilitates and translates, the topics, ▶ Open the meeting `#lbMeetGo`, Plan who leads `#lbGoTues`) — it was a "Next
+  meeting" line, a card for the day and a tile for it; no role has a "Tuesday" tile now (ncd's fourth is the money
+  ahead, cd's away this week). **Clear leaders is one folded line** with its count (`details#lbLeaders`, open state
+  `S.lbLeadersOpen`; "Who leads what" folds inside it as before).
+- **My week**: one grid — each kind is a button with this week's count on it (`.lwKind .lwTotal`; the totals were a
+  second grid of the same eight); the reflection, partners and base plants fold to a line each (`details.lwFold
+  [data-lwfold]`, `S.lwOpen`, "Not yet / ✓ Saved", "n · d to reach", "n in planning").
+- **Board**: "Next meeting" names the meeting day (`leadDayDate_`), not always Monday; the standing items are "Every
+  meeting"; a new card's meeting date is the next meeting day.
+- **No focus areas** (Nov 2026, Andrew: "get rid of focus area"): the card form has no Focus area and Edit the board no
+  Focus areas list. The board doc still keeps `areas` and a card its `area` (nothing reads them; the server is unchanged),
+  in the campus boards and the Advisory Board's room alike.
+- tests: test-lead-roles-ui, test-lead-meeting-ui, test-ministry-tools-ui, test-lead-board-page. Khmer §150.
+
+## Campus Leadership, restructured: Meeting · Rocks by department · projects under rocks (Dec 2026, Andrew)
+"The current navigation is cluttered and the way we do our meetings … follows the EOS framework and it conflicts our board kanban.
+In board, why is there board in the board tab … our leadership meetings are very monday … rocks — 3-4 quarterly goals per department
+(not ministry level yet). Scoreboard: fixed weekly/daily metrics tracked every quarter … Rocks change quarterly based on which
+scoreboard area needs improvement … 'start meeting' button needed on entry … Kanban boards kept, but projects scoped strictly to
+rocks." (This replaces what the two sections below say where they differ.)
+- **Tabs**: every role has Overview · **Meeting** · Rocks · My week · Structure · Finances (`LW_ROLES`; the key is still `board`,
+  the label `Meeting`). The Overview's board tile is "🧩 Meeting · n open issues" (`#lbBoardTile`).
+- **No tabs inside the tab** (`leadSectionHtml_`): Meeting opens on the meeting — Start, then its parts as rows (`lmHubHtml_`,
+  `#lmHub`, `.lmHubRow`, each saying where it stands): 📊 Scorecard · 🪨 Rocks · 🧩 Issues · 🔨 Projects · ☑️ To-dos · 📣 Headlines ·
+  🎤 Who leads each week · 📝 Notes · 🗂️ Past meetings. A part opens alone under "← Meeting" (`#lmHubBack` in the meeting,
+  `#leadBack` for the board, the rota and the notes). Rows carry the old attributes — `data-lmsec` for the meeting's parts,
+  `data-leadtab="board|tues|notes"` (+ `data-lmfilter="agenda|project"`) for the rest — so `lmT_().sec` (null = the hub) and
+  `S.leadTab` (default `meet`) are still the state. The Advisory Board's room gets the same, without Projects and the rota.
+  **The Kanban mid-meeting** ("maybe putting the kanban board into the meeting when we start it"): the running meeting's Issues
+  part has "See the issues on the board" / "See the projects" (`#lmSeeBoard`, `#lmSeeProjects`); "← Meeting" comes back to the part.
+- **Monday**: `meetDay_` (api.js), `lmDay_` / `leadMeetDay_` default to 1. A board that never chose a day had its rota on
+  Tuesdays: `leadTuesMonday_` moves each one still to come to that week's Monday on read (unless the Monday has one); the next write
+  keeps it. The "Tuesday" labels already followed the day.
+- **The Kanban, split**: **Issues** are the cards that aren't projects and aren't finished (`lmIssues_` — the meeting ranks and
+  solves them; new ones still land in the first column). **Projects** belong to a rock: a card keeps `rockId` (`cleanLeadCard_`),
+  and a NEW project with none is refused (`need_rock`; an old one keeps working; not in the board room; the meeting's own to-do
+  card is exempt — `todoCard: true` from `leadMeetTodo`, and it is never listed as a project). The card form is Issue | Project, a
+  project picks its rock (this quarter's or next, by department, `data-lf="rockId"`); a project card shows its rock (`.leadRock`).
+  The board's filters are Issues · Projects · Mine · All (default Issues); Projects adds department chips (`[data-leaddept]`, by
+  the rock's department).
+- **Rocks by department** (Rocks tab and the meeting's Rocks part, `rkDeptGroupsHtml_`): leadership's own (by person, as before),
+  then each department's — **four at most a quarter** (`ROCK_DEPT_MAX`: `rockSave_` answers `dept_full`, a finished one still
+  counts; not for Campus Leadership's own, ministries' rocks, YWAM GP's or the board room). **The leadership team writes any
+  department's own rocks on its campus** (`canWriteRock_` / `rkCanWrite_`: Campus Leadership + ministry ''). Each department card
+  says "n of 4", and each rock lists its projects (`rkProjectsHtml_`, `[data-rkproj]`) with ＋ Project (`[data-rkprojadd]`), which
+  open the card on the projects board (`rkOpenProject_`; "← Rocks" comes back, `S.leadBack`). The Rocks tab loads the meeting
+  (`lmLoad_`) for its scorecard and board.
+- **Rocks come from the scorecard**: a rock may name the scorecard number it moves (`scoreId`, kept by `rockSave_`; the form's
+  `rkScorePickHtml_`, shown on the rock as 📊). Adding a department's rock offers ideas (`rkSuggest_`, `[data-rksug]`): the
+  scorecard's numbers off track last week, and that department's ministries behind on their goals (from the league table).
+- **The quarter's end**: in a quarter's last three weeks the Rocks tab leads with "Qn ends in n weeks — plan Qn+1's rocks"
+  (`#rkPlanNext`); on Next, each department offers this quarter's unfinished rocks to carry over with a tap (`[data-rkcarry]`, a
+  new rock in the next quarter, its `scoreId` kept).
+- **The league table** (`lmLeagueHtml_`, `#lmLeague`, under the meeting's Scorecard, `lgRows_`): every ministry on the campus with
+  weekly goals (`sbdGoals_`) or quarter goals (`qgoals`) — last week's goals hit and the quarter's goals on pace, ranked, 🥇🥈🥉,
+  "n more ministries have no goals yet". The scorecard's own numbers stay the same quarter to quarter.
+- tests: test-lead-meeting, test-lead-board, test-rocks (server); test-lead-meeting-ui, test-lead-board-page, test-lead-roles-ui,
+  test-rocks-ui, test-board-room-ui (pages). Khmer §173.
+- **Meeting | Board** (Dec 2026, Andrew: "where's the kanban board? … good to look at not only when you start a meeting … in the
+  meeting tab, there will be a tab that says board"): a switch on top of the Meeting tab (`leadSegHtml_`, `#leadSeg`,
+  `[data-leadseg="meet|kanban"]`, a `ctSeg`), shown over the meeting's page but not inside one of its parts. Board is
+  `S.leadTab='kanban'`: the whole Kanban (filter All) with no back row; bindLead_ loads `S.lead` for it as for any board view.
+  In the Advisory Board's room the second half reads "Issues and To-Dos".
+- **Agenda items, not "issues"** (Andrew: "we discuss issues and problems … but also events, base finances, upcoming schools,
+  staff, base structure, projects … we used to call them agenda items … simple and easy … flow together"): every card that isn't
+  a project is an **agenda item**, on screen "Agenda" (the hub row, the board's filter, the card form's type, the meeting's sixth
+  part — `LM_INFO.issues`, key unchanged). A card may say what it is about, `topic` (`LEAD_TOPICS` in api.js = `LM_TOPICS` in
+  27-meeting.js: issue (Problem) · event · money · school · staff · structure · project · other; '' = not said; kept when not
+  sent): small chips on the quick add (`[data-lmkind]`, `T.addKind`) and the card form (`[data-lftopic]`), a tag on the card and
+  in the meeting's list (`lmTopicTag_`, `[data-lmtopictag]`), and chips on the board's Agenda view (`[data-leadtopic]`,
+  `S.leadTopic`). What the scorecard, rocks and to-dos drop in is tagged Problem. In the meeting's Agenda part a project that needs
+  the team comes in with one tap (`#lmBring`, `[data-lmbring]` → an agenda item tagged Project). "Agenda items, projects, to-dos:
+  what goes where?" is one folded card under the hub and the board (`lmWhatHtml_`, `#lmWhat`). Identify / Discuss / Solve now
+  reads "What do we really need to decide?" and "Decided — write it on the card"; the IDS server handlers are unchanged.
+- **Tuesday's staff meeting, planned at the end** (Andrew: "at the end, you will be able to plan the tuesday staff meeting and
+  able to copy and paste to send to our leadership groupchat"): the wrap-up has "📋 Plan Tuesday's staff meeting"
+  (`lmStaffHtml_`, `#lmStaff`, not in the board room): the day (the next Tuesday after the meeting, `lmNextTue_`), time and
+  place (carried over from the last plan), who leads, translates and leads worship, the agenda (`#lmSpAgText` / `#lmSpAgAdd`,
+  `[data-lmspdel]`, ≤15) and a note. Kept as `run.staffPlan` (`leadMeetUpdate({staffPlan})` → `cleanStaffPlan_`) and in the
+  meeting's record (`leadMeetEnd` → `rec.staffPlan`). Typing never redraws: each box saves 700 ms after the last key
+  (`lmSpChanged_` → `lmSpSend_`, `S.meetSpPend` laid back over any answer in `lmApply_`). The message (`lmStaffText_`, `#lmSpText`)
+  is the plan plus the meeting's "what to tell our teams" as the announcements → **Copy for the group chat** (`#lmSpCopy`),
+  Share, Telegram (`#lmSpTg`); Past meetings show it with Copy (`[data-lmspcopy]`). Khmer §178.
+
 ## The leadership meeting (teams/27-meeting.js, Nov 2026, Uriah)
 "We want to move more to an EOS-style leadership meeting, and still use our Kanban board … we need a little more training
 to do the meeting well … who's going to lead the Tuesday morning leadership meeting, topics and all that … where everyone is
@@ -1470,7 +2484,8 @@ Tuesday schedule — nothing of those was replaced.
 - **Where**: Campus Leadership → Board → **Meeting** (`S.leadTab='meet'`, the first of `[data-leadtab]` meet · board · tues ·
   notes; the Board tab still opens on the Kanban — every older test lands there). `leadMeetHtml_` / `bindMeeting_`
   (`#leadMeet`). One `getLeadMeeting` when it opens (→ `S.meet`, and `S.lead` from its `board`, so `bindLead_` asks nothing
-  more); nothing on the boot. The Overview has a way in under its tiles (`#lbMeetGo`, `lmOverviewHtml_`: "Next meeting ·
+  more); nothing on the boot. The Overview has a way in: its one meeting card (`#lbTues`, with `#lbMeetGo` "Open the
+  meeting" — since Nov 2026; before that a separate `lmOverviewHtml_` line: "Next meeting ·
   {day} {date}", who leads; `#lbOkrTile` / `#lbBoardTile` untouched).
 - **The page, no meeting running**: the head (`.lmHead`: next date, "Led by" from the schedule or `#lmPlanWho`, **▶ Start the
   meeting** `#lmStart`, `#lmSetOpen`), the folded guide (`#lmGuide`: the seven parts, "Rules of thumb" `LM_GUIDE`), one line
@@ -1568,7 +2583,15 @@ the source and fails if the old words or the old page code come back.
   (`rkEarlierHtml_`, `#rkEarlier`: the ones no rock came from — title and final %).
 - **Drawn one way** (`rockHtml_(r, {p, edit, meeting, drop, who, where})`): the meeting's look — `.lmRock`, three `.lmSt`
   buttons (✓ On track · ✗ Off track · ★ Done, `data-<p>st="id|on"`), Edit (`data-<p>edit`); read-only it is one badge
-  (`.rkBadge`). `p` is `rock` everywhere and `lmrock` in the meeting. A note of three lines or more folds to its first.
+  (`.rkBadge`).
+- **How far along — a slider** (Nov 2026, Andrew: "easier to input and with slider bars like we have for the health check
+  in"): a rock carries `pct` (0–100, steps of 5; `rockPct_` on the server: sent → kept to the nearest 5, not sent → kept,
+  marked done with none sent → 100; a moved objective starts at its old %). Each rock has the weekly goals' slider
+  (`.gSlide.rkSlide`, `data-<p>pct="id"`, `rkPctHtml_`; read-only a thin bar and the figure, `.rkPctRead`), bound by
+  `rkBindSliders_(p, save)` (bindRocks_ and the meeting's binder) — paints as it moves, one save on release, guarded by
+  `gpSlideGuard`. 100% makes it done; out of done goes to 90 / on track (`rkPctStatus_`). The form has the slider too
+  (`data-rkfpct`); a team's heading says "n of m on track · p% done" (`rkAvgPct_`). Old rocks without `pct` read 100 when
+  done, else 0 (`rockPctOf_`). The board's copy (`getYwamGp` rocks) carries `pct`. Khmer §150. `p` is `rock` everywhere and `lmrock` in the meeting. A note of three lines or more folds to its first.
 - **Where**: My Ministry → **Rocks** (`rocksTabHtml_(sel)`, `#rocksTab`) for every ministry and tool: This quarter / Next
   (`[data-rkq]`), the ministry's rocks (`[data-rkscope="campus|dept|ministry"]`, "n of m on track"), one line to add
   (`[data-rkadd]` + Enter or `[data-rkaddbtn]`; the owner is me), the department's own under it ("A rock for the whole
@@ -1684,6 +2707,140 @@ we can give to ministries and donors, the government Ministry, and to donors." T
 - tests/test-quarter-report.mjs (server, 92), tests/test-quarter-report-ui.mjs (browser, 83; `QR_SHOTS=<folder>` saves
   pictures). Khmer: docs/khmer-needed.md §145. sw.js SHELL v34.
 
+## My Ministry opens on Today (teams/31-today.js, Nov 2026, Uriah)
+*(Also Nov 2026: taking the roll counts toward a school's team streak — `schoolSync_` keeps the roll's days on the "days with
+classes" row's `days`; and whoever asked another ministry for something (Ask Technical…) is told on their phone when it is
+ticked done — `saveGpTask` → `pushNow_` `taskAskDone`, never failing the save.)*
+*(Simpler since the three-tab shell, Nov 2026 — where the list below differs, this is how it is now.)* Top to bottom: the
+ministry's one prompt line (`#tdHow`), its own lines, **the tiles**, the Friday wrap, **ONE slim line** (`tdBarHtml_`, `#tdBar` /
+`#tdBarOpen`: 🔥 streak · ring · 🏅 badges — the same row tool ministries have; a tap opens `#tdStripMore` with the ring, the
+streak and the badges), **Also today ▸** (`details#tdAlso`, the faith numbers still DAILY but folded, with today's count
+`#tdAlsoN` when anything is in; `S.td.alsoOpen`), and **＋ Share a win** (`#tdWinOpen`, the last win as one quiet line
+`#tdWinLast`; either opens the box and the feed, `S.td.winOpen`). **The whole tile is the +1 button** (`.tdTap`, number left,
+name and week right; four tiles ≈ 120px at 390px): no − or ✎ in sight. A hold (`TD_HOLD_MS` 450), a right-click, or the tile's
+"more options" button (`[data-tdopt]`, invisible until it has the keyboard's focus) opens the options in the tile's place
+(`#tdPop`, `S.td.pop`): **− 1** (`[data-tdminus]`), **Type the number** (`[data-tdedit]` → `#tdTypeBox`), Cancel (`#tdPopCancel`).
+"Hold a tile to take one off or type a number." (`#tdHint`) shows until this phone has done it once (`gp-td-held`).
+"My ministry page could have a fun and simple way to use it daily, and gamify the inputting of data as a tool for each
+ministry … a fun game they're doing each day, while also getting all the data needed for our board, donors and the
+government. And when they go to My Ministry they wouldn't be overwhelmed either." Step 1 of that: one shared screen.
+**The rule of the game**: rewards are for showing up and logging honestly — never for the size of a number — and faith
+numbers are counted but never part of it (no tile, no ring, no celebration, no badge). **Game points are unchanged.**
+- **Out of the game: salvations, baptisms, healings** (`TD_FAITH_RE` in 31-today.js — Uriah's three). The quarterly report's
+  wider `GP_FAITH_RE` (taxonomy.js; `QR_FAITH` is the same object) also names churches, worship, prayer, the gospel…; on
+  Today those are ordinary tiles, or Evangelism and Church Partnerships would have nothing to tap.
+- **A new first tab, Today** (`mmtoday`, in `MM_SHELL_KEYS`, `mmTabsFor_`'s default branch → `todayPaneHtml_(sel)`,
+  `#tdToday[data-tdkey]`): every ministry with no daily home of its own — Today · Scorecard · (Schedule) · Tasks · Rocks.
+  **A ministry's page opens on its first tab every time the app is opened**: `mmTabKeep_` / `mmTabKept_` are
+  sessionStorage now (`gp-mm-tab`, per ministry — a tab chosen stays for that visit only, as Campus Leadership's do).
+  **The ministries with their own daily home keep it first** (`tdToolMin_`: the Cafe, Outreach Teams, Intercession,
+  Worship, GPDTS, the school tool) and get **the strip** on top of that first tab (`todayStripHtml_`,
+  `#tdToday[data-tdstrip]`, through `mmTop`): streak, ring, win of the day, badges — no counters (their numbers are their
+  tool's), and only when that ministry's payload is on the phone (`S.ministry`, or `S.oversee[min]` once loaded).
+  Campus Leadership's rows and the Finances office are untouched. The Scorecard, the week card and the entry form are
+  as they were, one tap away.
+- **The screen, top to bottom** (`tdInnerHtml_`; data = `tdData_(sel)`: `S.ministry` for your own, else `S.oversee[min]`):
+  1. **Tap counters** (`#tdTiles`, `tdMetrics_(sel).taps`): a tile (`[data-tdtile]`) per weekly-cadence `sum` metric
+     that no tool fills and that isn't a faith number — the ones with a Scorecard goal first, then taxonomy order,
+     `TD_TILES` (4), "n more…" (`#tdMore`). The tile shows today's count (`.tdNum`) and the week's (`.tdWkN`, with the
+     goal). A tap (`[data-tdtap]`) adds 1, − (`[data-tdminus]`, never below 0) takes one off, ✎ (`[data-tdedit]`) or a
+     long press (`TD_HOLD_MS`) opens a box to type today's number (`#tdTypeBox`, `#tdTypeOk`, `S.td.edit`).
+  2. **The Friday wrap** (`tdWrapHtml_`, `#tdWrap`; Friday to Sunday, for whoever can log, when the ministry has weekly
+     numbers — `latest` / `avg`, `M.levels`): "Wrap up the week" (`#tdWrapOpen`) → the weekly form's own rows
+     (`kpiWeekRowHtml_`, carried-forward values and all, its attribute renamed `data-tdweek` so the Scorecard's handlers
+     stay out) → `#tdWrapSave` → **`gpSaveMinistry_`** with `saveMyMinistry` / `saveMinistryFor` (the same save and the
+     same offline queue — there is no second path) → `#tdWrapDone` "Week n complete" with `gpConfetti` once. No weekly
+     numbers → no card. The week counts as wrapped once any weekly number is in (a box may be left empty).
+  3. **The ring** (`#tdRing`): "d of n goals on target" from the Scorecard's goals and maths (`sbdGoals_`, `sbdOn_`),
+     never counting a goal on a faith number; with no goals, "d of n days logged this week", and for whoever may set
+     them (`canEditMetricsClient_`) "Set this week's goals" (`#tdSetGoals` → the Scorecard with its goals open).
+  4. **The team streak** (`#tdStreak`, `#tdStreakN[data-n]`, seven `.tdDot[data-tddot]` on / off / today / closed /
+     future): days in a row anyone logged anything for the ministry. Sundays and national holidays
+     (`leaveHolidaySet_(S.trips.holidays)`) never break it; today isn't counted against it until it's over.
+     Active days (`tdActive_`): the daily counts' dates, the payload's `active`, the wins' days, and what is waiting on
+     this phone. **A win shared counts as showing up** — otherwise a ministry with only weekly numbers could never
+     have a streak.
+  5. **Also today** (`#tdAlso`, `[data-tdalso]`): the faith daily counts as plain number boxes, saved on change by the
+     same path. Nothing moves, pops or rings for them.
+  6. **Win of the day** (`#tdWin`, `#tdWinText` ≤200, `#tdWinSave`, the feed `#tdWinList` — first name and day, three
+     then "Show all"; ✕ on your own, through gpAsk_), with "No child's full name."
+  7. **Badges** (`#tdBadges`, folded; `tdBadges_`): the MINISTRY's, worked out on the page, nothing stored — first full
+     week, 4 and 13 full weeks in a row (a week is "full" when anything was logged for it, `tdWeekIn_`), a 10- and a
+     30-day streak, goals set, 5 wins shared. A new one pops once per phone (`gp-td-badges`; the first look at a
+     ministry only remembers what it has). Weeks are counted within this week year, streaks within ~110 days.
+- **Saving a count** (`tdSet_` → `tdFlush_`): the tile repaints at once (`tdPaint_` — text only, **never `render()`**;
+  `tdRefresh_` rebuilds only `#tdToday` after a save, and not while someone is typing in it), and `TD_SAVE_MS` (800 ms)
+  after the last tap the DAY's absolute value goes through the existing daily path — `saveMyKpiDay` for your own
+  ministry, `saveKpiDayFor` for another — so three taps are one save and a resend changes nothing. What hasn't reached
+  the server is `gp-td-pending` on the phone (user + dept + ministry + date + metric → value, the last wins): sent one
+  day of one ministry at a time, oldest first, on the timer, on `online`, and when Today is next drawn; meanwhile
+  `#tdNote` says "Saved on this phone". This is NOT the ministry-numbers queue (`gpSaveMinistry_`), which must not carry
+  daily counts.
+  **A week typed as one total is kept**: the server makes a week the sum of its days the moment a day is saved, so when
+  the week's figure is more than its days (someone typed it on the Scorecard), the first tap also puts that difference
+  on the week's Monday (a second pending day, sent first) — on a Monday it folds into today.
+- **Read-only** for anyone who can open a ministry but not log for it (`tdCanLog_` = `canLogForClient_`): the figures
+  and wins, no taps, boxes or wrap (`#tdReadOnly`). (Today every option in the picker is one `canLogFor_` allows, so
+  this is the page's guard; the server refuses regardless.) A ministry with no daily counts gets one calm line
+  (`#tdCalm`), the ring, streak, win and the Friday wrap.
+- **Server** (api.js "My Ministry → Today"): `getMyMinistry` and `getMinistryFor` add, through `withToday_`, **`active`**
+  (the days in the last `TODAY_ACTIVE_DAYS` 100 on which a weekly row of the ministry was written — each row now keeps
+  `days`, the last seven days it was written on, `rowDays_` in `saveMinistryInternal_`, so a tool's daily use counts;
+  rows from before only have their `updated` day; dates only) and **`wins`**. Blob `mwins:<campus>` = {'Dept|Ministry':
+  [{id, text, by, name (first name), date, at}]} (in `BOOT_KEYS`, both campuses; no call of its own on open),
+  `mutateKey_`: `saveMinistryWin(user, pin, dept, ministry, text)` — `canLogFor_`; one line (control characters and
+  line breaks to spaces), cut at `WIN_MAX` 200; `WIN_DAY_CAP` 10 a person a ministry a day (`too_many`); every save
+  drops what is older than `WIN_KEEP_DAYS` 60 for the whole campus; `deleteMinistryWin(…, id)` — the writer, the
+  ministry's leader, an admin. What is sent is `{id, text, name, date, at, mine}` — never the writer's id — and only
+  inside that ministry's payload, so only to people who can open it. Both are in `DEMO_WRITES` with `saveKpiDayFor`.
+- **Step 2 fixes (Nov 2026, Uriah: "Keep improving the My Ministry pages")**: wins are kept `WIN_KEEP_DAYS` **200** days
+  (this quarter and the one before, so the quarter's story finds them; `WIN_ROWS_MAX` 400 a ministry) — Today's feed
+  still shows two months (`TD_FEED_DAYS`). **The strip is ONE row** (`#tdBar`: 🔥 streak `#tdBarStreak` · the ring
+  `#tdBarRing` · 🏅 `#tdBarBadges` · **＋ Win** `#tdBarWin`; ≤72px) — a tap (`#tdBarOpen`, `S.td.stripOpen`) opens the
+  full pieces under it (`#tdStripMore`), ＋ Win opens it on the win box. **`gp-cafe-view` is no longer read**: a test
+  about the Scorecard adds `SCORECARD_FIRST` (tests/env.mjs — the visit's own `gp-mm-tab`, every ministry on `numbers`).
+- **Each ministry's own touches** (`TD_MIN` in 31-today.js, keyed `Dept|Ministry`; a ministry not in it gets the generic
+  screen; nothing stored, no metric invented — a test checks every name against the taxonomy): `prompt` (a function, so
+  it goes through `t()`; shown as `#tdPrompt` in the how-line's place — "Log each game as it ends." for Sports, GP Media,
+  Technical, Culinary, Hospitality, Evangelism, Church Partnerships), `lead` (tile order after the leader's goals),
+  `icons` (an emoji by a tile's name, `tdIcon_`), and `extra`:
+  - `hosp` — Hospitality's **Tonight** line (`#tdTonight`, `tdTonightHtml_`): beds filled / free tonight, arriving and
+    leaving today, from `S.hosp` — `getHospitality`, asked for once when the tab is open (never on app open) — a tap opens
+    SR Hospitality;
+  - `sched:kitchen` / `sched:chores` — Culinary's and Hospitality's "This week's cooking schedule / morning chores:
+    published ✓ / not yet", and next week's (`#tdSched`, from the boot's `S.sched`; a tap opens the schedule, to edit when
+    `canEdit`);
+  - `tech` — Technical's **work requests** (`#tdReq`, under the tiles): GP Tasks in Technical's designated list that were
+    asked from outside (`from`), not done — "n open requests", the oldest three, **✓ Done** (`tdReqDone_`:
+    `respondGpTask` if it still waits, then `saveGpTask {done}`), "Open them in Tasks". No store of its own, and **no
+    number is written** — a request fixed isn't a "Project Completed", so the tile stays theirs to tap.
+  **Ask Technical** (☰ → Operations `asktech`, so search and the quick apps have it; `tdAskTechOpen_`, `#atSheet` in
+  `#atRoot`, drawn without a render): what, where, anything else → `saveGpTask {askMin:'Skills Training|Technical', title,
+  notes:'📍 where…', rid}` — the existing "Ask another ministry" path (text only: GP Tasks holds no photos).
+- **The community schools on the school tool** (step 3; `SCHOOL_TOOL` in taxonomy.js and api.js, `optIn: true`,
+  `campuses`): Ponlork School, LTN, Sry Noi (Siem Reap) and GP Education (Poipet) — `schoolGate_` answers `no_school` on
+  a campus that hasn't the school; each school's store is its own (`school:<campus>:<dept>|<ministry>`). **Only four of
+  their metrics truly match**: enrolled → Students Enrolled, disc → Students in Discipleship, salv → Salvations, bapt →
+  Baptisms; Schools, Ministry Staff, Students Supported Financially and Students Given Food & Housing stay typed.
+  **The tool counts NOTHING for an optIn school until its leader switches it on** — the Dashboard's `#schCount` /
+  `#schCountBtn` (`settings.count`, kept by `schSettings_`; `schoolSync_` empties `want` while off, which also takes back
+  its own rows) — so the typed numbers and the Base dashboard are exactly as they were, and one student typed in can't
+  drop "Students Enrolled" from 120 to 1. On, a typed week still wins. Their page: **Today (the shared one) · Roll ·
+  Students · Tests · Payments · Dashboard · Scorecard** (`schTabs_(sel)`, `schOptIn_`); every metric stays on the
+  Scorecard (`autoMetricsFor` skips optIn — so a Friday wrap can still type over a counted week: accepted), they keep
+  their numbers-due reminders (`numbersExempt_`), and Today carries `#tdSchool` ("Take today's roll" / taken ✓ / "The
+  school tool is ready for you"). YDC is unchanged. tests/test-school.mjs (rights, isolation, the switch), -ui.
+- **The quarter's story** (29-report.js `qrFormHtml_`): above Highlights, "This quarter's wins — tap one to add it"
+  (`tdReportWinsHtml_`, `#tdQrWins`, `[data-qrwin]`, bound in `bindToday_`) — for the writer's own campus and only when
+  that ministry's payload is already on the phone (their own ministry, or one they opened this visit); read-only reuse.
+  **TODO**: wins are kept 60 days, so a quarter's first weeks may be gone by the time its story is written, and a
+  leader whose main ministry is another one sees none until they open that ministry — fix both by keeping wins a
+  quarter and sending them with the report's own data (`qreport`), if the hook proves worth it.
+- **Next steps not built** (Uriah's plan beyond this one): per-ministry games on top of this screen; wins in the
+  campus feed; the previous week's wrap offered on Monday.
+- tests/test-ministry-today.mjs (server), tests/test-ministry-today-ui.mjs (the real api.js; the page's clock pinned to
+  this week's Wednesday and Friday). Khmer: docs/khmer-needed.md §151. sw.js SHELL v37.
+
 ## The Advisory Board: invite link, oversight and its own room (teams/30-boardroom.js, Nov 2026, Uriah)
 "An easy link to send our board people to sign up with their roles and be able to view all of the base app activity,
 finances, and everything — full access, not admin control, but full oversight of the whole base … Even a special My Ministry
@@ -1787,6 +2944,9 @@ teams (people from the portal: `teamPhotoPeople_` — leader, co-leaders, member
 volunteers, guests, speakers (names from `people` / `bedNames`, else the booking's name ×count).
 `count` = staff here + everyone booked. Team photos load per team (`whosHereTeamPhotos`).
 tests/test-whos-here-ui.mjs.
+- **The SR Ministries aren't counted** (Dec 2026, Andrew: "don't count the people in SR ministries"): staff whose main ministry
+  is Sry Noi, LTN or Ponlork School (`WHOS_SKIP` in api.js) are left out of the staff list and every count (Base's On campus, My
+  Home's figure, the board's Overview); `srMin` says how many, shown as one line under the staff (`#whoSrMin`). Khmer §168.
 
 - **Capacity** (`beds`, `capacity` in getWhosHere): SR Hospitality's beds booked tonight (every booking,
   `max(count, bedIds)`) over its beds not marked out — "· 72% full" next to On campus now on Base (not My Home
@@ -1811,11 +2971,34 @@ typing (`body.kbOpen` only hides the phone bar). The same `nav.bottom button[dat
 tests/test-bottom-bar.mjs §3.
 
 ## My Home — the layout (reorganised Oct 2026)
+**Shorter, Dec 2026 (Andrew: "trying to keep the my home short and not too much scrolling")** — this replaces the notes
+below where they differ:
+- My Home is the dark card, Weekly Goals and 📅 Coming up — nothing else (`homeHtml`). The habit row's links open their
+  part in a **pop-up** (Andrew, Dec 2026: "a pop up … to edit and save. And you can exit out of it";
+  `habitSheetHtml_` in 04-ministry-strengths.js, `#habSheet` over `#habSheetScrim`): choosing habits (its own Done saves),
+  an earlier day, streaks, the other days. ✕ (`#habSheetX`), a tap outside or Done (`#habSheetDone`) closes it
+  (`habitSheetClose_`); closing the picker without Done puts the habits back as they were (`S.habitSnap`).
+- **The habit tracker is a row of the card** (`row:habits`, `habitsDashRowHtml_` in 19-ux.js, `.dashHabits#sec-habits`):
+  today's tiles (`.dhBtn[data-habit]`, the same tick handler), "n of N done", and small links
+  `[data-dashhabit="past|rest|streaks|edit"]` (Forgot one? · n more on other days · Streaks · Choose) that open the
+  card's panel (`dashHabitGo_`). It is in `DASH_ROWS` (moved like the others, never taken off); a saved layout without it
+  gets it right after the widgets.
+- **Weekly Goals, condensed**: no "Link to a scorecard number" picker (a goal already linked shows its number as a line)
+  and no Mark Complete — the slider to 100% does it. The bindings for both are left, harmless.
+- **Goals & Tasks, Mentorship and About me are in ☰** (first group, staff only: `goals`, `mentor`, `aboutme`; About me
+  is its own page, `S.view='aboutme'`, `aboutPageHtml_` in 03-library-org.js — `aboutMeHtml_`'s tiles with ← My Home,
+  `#aboutBack`). A student's My Home is unchanged (`studentHomeHtml_`).
+- **Editing the card is smooth** (`dashDragStart_`): the thing dragged follows the finger (CSS `translate`, which
+  composes with the wiggle's `transform`), the others slide out of its way (FLIP) — it changes place when the finger is
+  inside another, and not back until the finger leaves where that one was; the page scrolls near the edge the finger is
+  heading for; and **a hold carries straight on into the drag** (the held thing is picked up on the redrawn card, no
+  second press). tests/test-quick-apps-ui.mjs, test-home-layout-ui.mjs.
+
 **Made simpler, Nov 2026 (Andrew: "I don't want it to be too much to see … like the widgets on an iPhone … if the
 leave form is already in there, why is it on twice?")** — each thing is on My Home once:
 - **The dark card** (arranged by each person since Nov 2026 — see "My Home's dashboard card, arranged like a phone's Home
   Screen") is: the quick apps (the dock), then **four widgets in one row** (`heroWidgetsHtml_`,
-  `.heroWidgets`, `.heroW`): Goals (this week's done/written, `data-jump="sec-goals"`), Habits (today's,
+  `.heroWidgets`, `.heroW`; 16px / 14px gaps, Andrew: "a bit more gaps"): Goals (this week's done/written, `data-jump="sec-goals"`), Habits (today's,
   `data-jump="sec-habits"`), Health (`#goMyHealth`, the weekly check-in score), Tasks (`#goGpTasks`, the Inbox's red
   number, else the open count, quiet) — three when GP Tasks hasn't loaded; then this week's chores / cooking line,
   the 📚 reading row, and the base at a glance with **On campus** as its fourth figure (`#goWhosHereHome` inside
@@ -1964,6 +3147,29 @@ Cambodia time (`impTime_`). Name = first + last, else the Latin-letters name.
 - **The sheet never goes in the repo** — it holds people's phones, guardians and health. Tests use made-up rows.
   tests/test-portal-import.mjs (server), tests/test-portal-import-ui.mjs. Khmer: docs/khmer-needed.md §93.
 
+## The portal's Accounts: teams' people, and everyone onto Google (Dec 2026, Andrew)
+"I can't access the teams in the accounts. Can you help me to reset password etc for them?" — then "For all of the people that
+made accounts, can we push them to sign in using Google?"
+- **Accounts shows who is on which team** (`portalAccountTeam_` → `team {name, role leader|member, candId}` on each account): a team's
+  leader, and everyone who joined from its app link (`teamMember`). Chips Everyone · Teams · Students · Staff · Volunteers
+  (`[data-acckind]`, `P.accKind`; Teams sorted by team, leader first); the search takes the team's name; a row says "🧭 Grace
+  Church · Team member"; the form has `#accTeamLine` and **Open their team's application** (`#accOpenTeam`). A member has no
+  application of their own, so `candidateId` stays '' and Delete can never take the team's.
+- **A password for someone who can't get into Google** (`#acc_pw` on a Google account, `#accPwHint`): `portalUpdateAccount`'s
+  `newPassword`; their username becomes their email (unless another account has it), so they sign in with the email and the
+  password — the portal sends a team member on to the team's app. `portalAuthKind_` says how an account signs in: a team member who
+  joined with Google is 'google' (their PIN is a random one nobody knows). An empty phone, messenger or country box keeps what is
+  there (team members never gave them, and every save used to be refused for it).
+- **Everyone onto Google** (`pgStepWanted_` / `pgStepHtml_` / `bindPgStep_` / `pgLink_`, portal.html): an applicant signed in with a
+  password or PIN and no Google account connected (`me.google`, from `portalMeOut_`) opens on **Sign in with Google from now on**
+  (`#pgStep`, `#pgConnect`) before anything else — only when the site has Google on. `portalLinkGoogle(user, pin, token)` (applicants
+  only, `not_applicant`) ties that Google account to the account by its id: refused (`google_taken`) when it is another account's, or
+  another account's email, a staff member's included. **Continue with Google then finds the account by its Google id first**
+  (`portalLoginGoogle`, applicants too), whatever its Gmail. The password stays. Only after Google failed on that phone does
+  **Continue for now** show (`#pgSkip`, `gp-portal-ggl-skip` = today), so nobody whose phone won't open Google is locked out. Staff are
+  already moved over by the GP app's own step; team members and students join with Google from their links.
+- tests/test-team-app.mjs. Khmer §210.
+
 ## Opening a file in the portal: a sheet, not a new tab (Nov 2026)
 A team couldn't open its letter of invitation. `openDataUrl_` (portal.html) used to open the file in a new tab once
 `portalGetDoc` had answered — no longer the tap that asked, so iPhone Safari, a Home Screen app and Messenger's browser
@@ -2065,7 +3271,7 @@ Decline via `adminDecideTrip` (admins may decide pending or `noted` requests, ne
 already decided), away or coming up, days used per person against `PTO_ANNUAL_CAP`, the
 national holidays (dated ones edited and saved with `adminSaveHolidays`), earlier
 requests folded), `kpis`, `broadcast`, `merge`, and
-`person` (`S.adminPersonId`). Every page has one back link, `#adminBack[data-adminback]`
+`person` (`S.adminPersonId`). **Leave shows who is off base** (Dec 2026, Andrew: "show who is currently not on base on leave … and the upcoming ones"): after Waiting for a yes, **🧳 Off base now** (`#adminLeaveAway`: approved or noted leave covering today, whatever year it began, soonest back first, each with "Back on base {date}") and **📅 Coming up** (`#adminLeaveSoon`, "In n days") — noted leave (no mentor) counts, since they go. Every page has one back link, `#adminBack[data-adminback]`
 — `week` (My Home), `home`, or — on a person page — the Admin page they opened it from (`S.adminPersonFrom`: App use, Mentors, Loose ends…, else Accounts). **Accounts** is a campus chip row (opens on the
 admin's own campus), the search (`#adminSearch`, kept in `S.adminSearch` so it survives a
 rebuild, filter re-applied in `bind()`), and a list of tappable rows
@@ -2089,6 +3295,39 @@ as "Could not save" (the leads / profile save in Admin). Don't drop the option.
 
 `test-admin-select.mjs` drives the home → Accounts → person → back flow;
 `test-admin-edit.mjs` the edit form and campus tabs; `test-admin.mjs` the server side.
+
+## Admin looks after the app; HR the people on the base (Nov 2026, Andrew)
+"Admin is for maintaining the app itself … HR is more so on the people on our base … students, staff, volunteers, teams …
+make it easy, like all in one place." (This replaces what the sections below say where they differ.)
+- **Admin** (admins only) is the app's upkeep, in three sections: "People in the app" (accounts, approvals, invite links,
+  mentors, leave, archiving several, merging, portal access), Ministries & numbers, Messages & settings. No Students card.
+- **HR** (☰ → Admin → HR) is the people: tabs **📄 Staff · 🌱 Pipeline · 🎓 Students · ✍️ Papers** (`hrTabsHtml_`, keys
+  `staff` / `cands` / `stu` / `docs` unchanged), under one line saying what HR holds (`.hrWhat`).
+  - **🎓 Students** (`S.hrTab='stu'`, `hrStudentsPageHtml_`) is the one place for students — what was Admin → Students
+    and ☰ → Operations → Students: **＋ Add a student** by name and school (`#stuNewCard`, `#stuNewName`,
+    `#stuNewSchool`, `#stuNewAdd` → `studentMakeProfile`, for ANY student, staying with us or not), who is staying
+    now (Make profile / Copy invite), every profile by school with **Copy invite** / Share on each not yet joined
+    (`.adminStuRowWrap`, `[data-stucopy]`), one student's page (`S.hrStuOne`, ← `#hrStuBack`), Preview / See their
+    app ("Back to HR" brings you back here, `gp-stu-back`), and archiving a finished school. Bound by
+    `bindStudentsAdmin_()` (05-admin-hr.js) from `bindHr` too; `S.view='students'` (old links) lands here.
+    Server: `studentsAdmin` / `studentAdminView` / `studentsArchive` are `canHR_` (HR and admins; were admins only).
+    `studentsList` / `studentMakeProfile` still answer Hospitality and portal staff (`canStudents_`), but nothing in
+    their menu opens them now.
+- **Campus Leadership has HR, like the HR team — for its own campus** (Andrew, the same day: "people in campus leadership
+  team has access to HR"; a read-only version came first and was replaced). `canHR_(s)` = admin, `hr`, or Campus
+  Leadership (`canLead_`); `hrCampusOnly_(s)` (HR only through Campus Leadership) narrows it with `hrSees_(s, staffRow)` /
+  `hrCandOk_(s, candidate)`: lists (`hrList`, `hrCandidates`, `studentsAdmin`, `reqStatusAll`, the boot's `hrDue` /
+  `hrFollowUps`, the Monday HR reminder) hold their campus, and every write or file on a person (`hrMutate_`,
+  `hrGetFile`, `reqSignature`, `hrArchiveMany`, `hrContractGate_`, `staffPdfGate_`, the candidate handlers,
+  `findDoc_`, `studentsArchive`, `studentAdminView`) refuses one on the other campus. The required-papers list
+  (`reqDocs`) is the base's own, so they edit it like HR. The boot's own card says `hr: canHR_(s)`, so every page check
+  (`S.me.hr`) follows; `hrHtml` shows a 🔒 line to anyone without it.
+  **Not the improvement plans**: they keep Uriah's rule for Campus Leadership (`pipClOf_`: the Campus Directors and the
+  person's department director, their campus), so `pipCanStart_` / `pipLeads_` / the "HR will be told" push ask
+  `hrTeam_(s)` (admins and anyone ticked HR) — the boot's card carries it as `hrTeam`, read by the page's `pipHr_`. The
+  e-visa info reader (`visaReader_`) asks it too.
+- tests: test-menu (the lines, Campus Leadership's HR), test-hr / test-hr-page (Campus Leadership: their campus only), test-students,
+  test-student-app-ui (HR → Students), test-admin-select. Khmer §166.
 
 ## Human Resources (the HR page)
 In the hamburger menu for an admin or anyone an admin has ticked **HR access** (`hr` on the
@@ -2874,6 +4113,13 @@ leading at YWAM GP (culture, teams, hard conversations, vision, systems, executi
   it is debated; the summary says so plainly, keeps discipline general, and points health questions to a doctor). In
   English and Khmer, written by Claude without the books to hand; details it was unsure of were left out, so someone
   who has read them should check. The test expects 44 + the GP guides + 10 classics + 7 here.
+- **Running on EOS** (shelf `eos`, ⚙️, deep teal; shown right after Made at YWAM GP, before Marriage & family —
+  `libShelvesShown_`; Nov 2026, Uriah: "train our guys on EOS"): What the Heck Is EOS?, Traction, Get a Grip, Rocket Fuel,
+  How to Be a Great Boss, Process! (id `process-eos`) and The EOS Life, in English and Khmer, tag `eos`, reading plan
+  "Running on EOS". Shorter than the rest on purpose (8 key ideas, ~1,650 words, `mins` 9; the test's floor for this
+  shelf is 1,500). Each `forUs` ties the book to the app's Rocks, Scorecard and the leadership meeting. Their page carries
+  a trademark line (`libEosFine_`: EOS® etc. are EOS Worldwide's; our summaries, not affiliated). Written by Claude
+  without the books to hand — details it was unsure of were left out. The test expects 44 + GP guides + 10 + 7 + 7.
 - **YWAM classics** (shelf `ywam`, 🌊, cobalt; shown right after Made at YWAM GP; Oct 2026):
   ten foundational YWAM books in the same ten-minute shape, in English and Khmer — Is That
   Really You, God?, Making Jesus Lord, Daring to Live on the Edge (Loren Cunningham),
@@ -2954,6 +4200,15 @@ none of it (`libOn_()`).
   month's book, a recommendation waiting. `teams.html?view=library` opens the Library.
 - **The weekly nudge** (Profile → Reminders: `#remRead`, `#remReadDay`; `push.reading`, `push.readDay`, Saturday by
   default): on that day the daily reminder adds the month's book if unread (`libMonth`), else a ten-minute read (`libRead`).
+- **A quiz after a book** (end of 18-library-plus.js, Nov 2026, Uriah: "a couple of multiple-choice questions to see if
+  they read it, and their score"): a book's `quiz` (library.js: three `{q, a:[4], c}` written from that book's own summary;
+  its Khmer `quiz` in library-km.js, same order, `c` from the English). Offered on the finish card and on a read book's page
+  (`#libQuizGo`, `libQuizBtnHtml_`): one question at a time (`#libQuiz`, `[data-libqa]`, options shuffled each try,
+  `S.libQuiz`), then "2 of 3 right" with each right answer and what was chosen; Try again / Done. Skippable, no points.
+  The best score is kept as `lib.quiz[bookId] = {best, of, at}` (`libSaveMine {quiz}`, `libQuizClean_`); the book page shows
+  "🧠 Quiz 3/3" (`#libQuizBest`), My reading and a mentor's Reading card the totals (`libQuizSumHtml_`; `getMenteeLogs.
+  library.quiz` — counts only). So far on the EOS shelf, Start here, Made at YWAM GP and Lead & grow (28 books); a book
+  without `quiz` simply has no button. tests/test-library.mjs (shape, Khmer), test-library-club(-ui).mjs.
 - New Library sections use `.libHead2` / `.libScroll`, never `.libSecHead` / `.libRow` — test-library-ui counts those as
   shelves. tests/test-library-club.mjs (server), tests/test-library-club-ui.mjs. Khmer: docs/khmer-needed.md §109.
 
@@ -3012,6 +4267,40 @@ the phone, and English left in Khmer. What it found, and the rules that came out
 - **Every test file must be in run-all.mjs's SERVER or BROWSER list.** Eight were in neither, so CI never ran them; the
   runner's pre-flight now fails when a `tests/test-*.mjs` is in neither list.
 
+## Picking a person is a drop-down; a redraw keeps every sheet where it was (Dec 2026, Andrew)
+"On the leadership kanban board, when you assign people a task, it's a bit messy because it just opens and shows. Just have
+like a drop down and then click on the person. And when I click on the person or the date it jumps up to the top of the card …
+look through the app and look for those things."
+- **The people picker** (`ppickHtml_`, 12-tasks.js) is a field like a drop-down (`.ppickDrop`, `.ppickField`, the input
+  `.ppickFace[data-ppickq]` with ▾ `.ppickCaret`): it shows who is chosen (the name as the field's text, `.has`, × to clear) or
+  "Choose someone" / "Add someone…"; a tap or focus opens the list under it (`ppickOpen_(key, on)`, `S.ppick[key].open`, no
+  redraw); typing narrows it, Enter picks the first, Esc closes; a tap on a name picks and closes; leaving the field closes it.
+  A tap in the list keeps the field's focus (mousedown prevented). **Always open** (as before) where the picker is itself the
+  "find someone to add" box: GP Tasks' new task (`new`), sharing a list (`share`), the structure's Add people (`sb`,
+  `sbalso`), the improvement plan's start (`pip`), Who leads what (`ml*`), the worship rota's slots (`ws.*`) — `PPICK_KEEP`,
+  or `inline:true` from a caller. A test that clicks a name without typing first clicks `[data-ppickq]` to open it.
+- **A redraw keeps scroll** (`gpScrollKeep_` / `gpScrollPut_` in `render()`, 01-core.js): every element with an id under
+  `#main` that was scrolled (a sheet — the Kanban card, a task, a booking, a form — a row of tabs, a board) is put back after
+  the redraw, on the same screen only (switching screens still opens at the top). Picking a person or a date redraws, and the
+  sheet used to go back to its top. tests/test-lead-board-page.mjs (fails 194 → 0 without it).
+- Khmer §209.
+
+## The bell: Clear all, and news that is over (Dec 2026, Andrew: "If you clear all, it will stop sending you notifications … when you get a leave request accepted … once it passes, some people continue to get that")
+- **Clear all remembers the items it cleared, not a moment** (`visibleNotifItems_` / `clearNotifications`, 02-goals-okrs.js):
+  each item has a key — its date and its English words (`notifKeyed_` works them out in English, so switching to Khmer
+  brings nothing back) — and Clear all keeps the keys on the phone (`gp-notif-hidden` = {key: day cleared},
+  `NOTIF_KEEP_DAYS` 120). It used to keep ONE time (`gp-notif-cleared`) and hide everything dated before it, so a notice
+  that arrived later but was dated earlier (a decision whose leave began before, a phone clock running ahead) never
+  showed. Items dated today or this week (numbers due, HR, the check-in) still come back the next day / week while the
+  work waits, because their date is in the key. `sticky` items can't be cleared (add your email, `key:'email'`). A phone
+  that cleared the old way has what that time hid turned into cleared keys once, and the time dropped.
+- **News that is over leaves by itself**: a leave decision only while `decidedAt` is within `NOTIF_FRESH_DAYS` (30) and the
+  leave hasn't ended (none without a `decidedAt` — old records sat there for good, dated by the leave's first day); a
+  1-on-1's answer once its day has passed, or a month after an answer with no day (`notifFresh_`).
+- **The slide-down shows an item once**, not once a day (`gp-banner-seen` keeps 60 days, keyed like the bell): an old
+  approval used to come down again every morning. What is dated today still comes again tomorrow.
+- tests/test-notif-clear-ui.mjs.
+
 ## Search, and the app's own "are you sure?" (teams/19-ux.js, Nov 2026, Uriah: "build 1, 2 and 5")
 - **No Today card on My Home** (Nov 2026, Andrew: "let's get rid of that"): the ☀️ Today list that sat above the
   summary card was taken out; the bell and each page's own cards say what is waiting.
@@ -3031,10 +4320,19 @@ the phone, and English left in Khmer. What it found, and the rules that came out
   Outside a tap (a server answer coming back — no `window.event`) the browser's own box is still used; so it is under
   a test browser unless `localStorage['gp-ask-test']` is set, because every older test answers those boxes already.
   Three "copy this link" prompts (the clipboard's fallback) are left as they were. Never write a new `confirm(`.
+- **The slide-down reminder is OFF for everyone** (Dec 2026, Andrew: "Can you stop the notifications. It's becoming too
+  much"): `GP_BANNER_ON=false` at the top of the `gpBanner*` code in 19-ux.js — nothing slides down; every item is still in
+  the bell, and phone pushes are unchanged. The code is kept (set it to true to bring it back); tests that set
+  `gp-banner-test` still run it (test-game-ui checks it stays off). So the Tuesday check-in is asked only in the bell and the
+  daily phone reminder. What follows describes it as it was.
+- **The bell keeps what is waiting, not nudges** (Dec 2026, the same request): `GP_BELL_NUDGES=false` (02-goals-okrs.js) leaves
+  out "Don't forget to set your three goals", this month's book and "Pick up where you left off" (`libNudgeItems_`). A book a
+  teammate recommended stays, as do check-ins, numbers, requests, leave and 1-on-1s. True brings them back
+  (test-library-club-ui, test-game-ui turn it on to test them).
 - **The slide-down reminder** (Nov 2026, Andrew: "a small notification slides down from the top like on a smartphone …
   swipe up and it's just in your notification bell … tap it and you can finish that one thing"; `gpBanner*`, end of
   19-ux.js, `#gpBanner`, `#gpBanMsg`, `#gpBanX`): the bell's own items (`visibleNotifItems_`, not `bellOnly`), one at a
-  time, newest first, each once a day (`gp-banner-seen` = {key: date}, today's only), the first ~4 s after the app is up
+  time, newest first, each once (`gp-banner-seen` = {key: date}, 60 days; see "The bell: Clear all"), the first ~4 s after the app is up
   and then at most one a minute; it stays 9 s, or goes with ✕ or a swipe up — and stays in the bell (nothing is
   cleared). A tap opens the bell and, when the item has exactly one action (Answer it, Enter them, Set them, Open),
   presses that button — so it does just what the bell does; with two (Approve / Deny) or none, the bell stays open on
@@ -3068,7 +4366,8 @@ but you can't delete them."
   widgets from `DASH_W_EXTRA` — Days off (personal days left → Leave), Mentor (1-on-1s held this month of
   `OO_PER_MONTH` → Mentorship), Streak (days in a row → the week's board), Books (books read against their year's goal →
   the Library), Year goals (average % → Goals & Tasks), each opening through `data-dashgo` (`dashGo_`). Up to `QA_MAX` (10)
-  apps and `DASH_W_MAX` (8) widgets; the grid is four across and wraps.
+  apps and `DASH_W_MAX` (8) widgets; the grid is four across and wraps, and the quick apps wrap onto a new row underneath
+  too (`.qaBar` flex-wrap — Nov 2026, Andrew: "not like a side scrolling"; it used to scroll sideways).
 - **Editing**: hold anything on the card (`DASH_HOLD_MS` 450) or tap the small ✎ in its top corner (`#qaEditBtn`,
   `.dashPencil`) → `S.qaEdit`: the card gets `.dashEditing` and everything on it wiggles (`dashWiggle`, rows a gentler
   `dashWiggleRow`, every other one out of step; off under reduced motion); a bar on top has ＋ (`#qaAdd` → `#qaAddSheet`:
@@ -3108,6 +4407,10 @@ no extra call on open. `getGame(user, pin, campus)` reads the other campus on de
   Not under a test browser unless `gp-hol-test` is set (`S.holMs` / `S.holFallMs` set the timing).
   The page can't claim a point. **The weekly health check-in gives none, on purpose** — its rows are anonymous and a
   point would say who answered; the page says so. Don't add it.
+- **Calmer since Dec 2026** (Andrew: "It's becoming too much"): on each phone Santa flies at most `SANTA_DAY_FLIGHTS` (2) a
+  day, `SANTA_DAY_GAP_MS` (3 h) apart, and at most `HOL_DAY_DROPS` (3) snowflakes / candy canes fall a day, an hour apart
+  (`flyOk_` / `flyMark_`, `gp-fly-day`; skipped under a test browser unless `gp-fly-cap-test`). The server's catch caps are
+  unchanged. What follows says "every 3–6 minutes" — that is now only within those limits.
 - **Santa** (Nov 2026, Uriah: "a little Santa Claus that flies around the screen every time you open the app … click on
   him, you get … points"; then "make him fly pretty regularly"; end of 20-game.js, `santa*`): in the holiday season (the
   board's `santa: {left}`) Santa and two reindeer fly across the screen (`#santaFly`, `.santaFly`, either way, `.ltr`)
@@ -3126,8 +4429,22 @@ no extra call on open. `getGame(user, pin, campus)` reads the other campus on de
   **Don't show this when I open the app** (`#gameIntroOff`). The first time it says "Points are here!", after that "Your
   points this week". On the phone as `gp-game-intro-v2` = {n, last, off}. The slide-down reminder and Santa wait while
   it is open. Not under a test browser unless `gp-intro-test` is set. Khmer: docs/khmer-needed.md §118.
-- **Streak**: days in a row with any use (the same evidence as Admin → App use), ending today or yesterday.
-- **What others see**: `people` rows are exactly `{id, pts, streak, week, rank, books, booksYear}` (books finished this
+- **All time** (Nov 2026, Andrew: "can you also show an all time board?"): the fourth tab, 🏆 All time (`S.gameTab='all'`,
+  `#gameTabAll`, `#gameAllTime`), and a line on my card (`#gameMeAll`: "🏆 n points all time · #place", opens the tab) —
+  every point since the board began (`GAME_FROM` = 2026-11-16), this week included. Some evidence is kept only a while
+  (opened days 90, snowflakes and Santa 60), so a finished week is **banked**: `gameWeeks` = {weeks: {'Monday': {staffId:
+  pts}}} (in BOOT_KEYS), written only by `runGameBank` (exported, run by reminders.js every hour, everyone active on both
+  campuses, a week once) — a page open still writes nothing. Until banked, the board works a finished week out on read
+  (`gamePast_`, the newest `GAME_READ_WEEKS` 8). `gameScore_(src, people, from, today)` is one week's points (the board's
+  maths, a finished week to its Sunday); rows carry `all` and `allRank`, `me` too, the board `allTime {from, weeks}`.
+  Points only, like the week's. Khmer §149.
+- **Streak**: days in a row with any use (the same evidence as Admin → App use), ending today or yesterday. **A day with
+  habits ticked counts whichever week it is in** (Nov 2026, Andrew: "when you forgot to click on the habits the day before
+  and you mark them the next day, continue on the streak"): habits marked through "Mark an earlier day" fill the gap, and
+  `saveDaily` for a day before today answers with the board (`game`), which the page takes at once (`flushPastHabits_` →
+  `S.game`), so My Home's 🔥 follows without a reload; today's taps don't carry it (they are many, and opening the app
+  already counts today).
+- **What others see**: `people` rows are exactly `{id, pts, streak, week, rank, books, booksYear, all, allRank}` (books finished this
   week and this year — counts, as every profile already shows; never which book) (`week` = seven characters, 1 / 0 / -
   for a day to come) — never what was done. `me` adds `parts` (where my points came from). **Everyone active on the campus is on the
   board — there is no switch to step off** (Uriah, Nov 2026: "no need to put the option, leave them on"; a first
@@ -3152,6 +4469,27 @@ no extra call on open. `getGame(user, pin, campus)` reads the other campus on de
   top ten with points (my own row always shown; people with none are a count, not a list). Not for guests,
   students, the board or a preview (`gameOn_`).
 - tests/test-game.mjs (server), tests/test-game-ui.mjs (also the holiday catch, Santa, the points sheet and the slide-down reminder). Khmer: docs/khmer-needed.md §112, §113, §118. sw.js SHELL v27 (v28: 22-setup.js).
+
+## Secret Santa and the Christmas countdown (end of teams/20-game.js; api.js "Secret Santa", Dec 2026, Uriah)
+"A Secret Santa button on the main page … like a slot machine with the names … boom, here's your dude … confetti … lock that person
+in … under $5 … everyone in YWAM Siem Reap … by Friday staff development … a little Christmas countdown … use the staff roster."
+- **The button** (`ssHomeHtml_`, `#ssHome`, on My Home right under the verse of the day): 🎅 Secret Santa, "Tap to draw your person · a gift
+  of $5 at most", and "🎄 n days till Christmas" (`ssXmasDays_`, Cambodia's date). Once drawn it says so without the name (someone may be
+  looking over a shoulder). Only while the boot's `secretSanta` is on (`ssOn_`; not the preview, students, guests, teams or the board).
+  Not under a test browser unless `gp-ss-test` is set, so every other test sees My Home as it is the rest of the year.
+- **The sheet** (`ssOpen_` → `#ssRoot`, drawn outside `#main` with no render; Christmas red in both themes): the rules (`.ssRules`: $5 at
+  most, keep it secret, draw by the day), the slot (`#ssSlot` / `#ssName`) and **🎰 Spin!** (`#ssSpin` → `ssSpin_`): the campus's names tick
+  past while `secretSantaDraw` is asked, slow down and land on the person the SERVER drew, then confetti and the card (`#ssWon`, `#ssWho`,
+  `#ssLock` "Locked in", `#ssDone`). `S.ssSpinMs` sets the spin's length (tests); reduced motion skips the spin. `#ssTally` "n of m have
+  drawn"; Campus Leadership and admins also get who hasn't yet (`#ssNotYet`).
+- **Server**: `SECRET_SANTA` = {campuses: ['siemreap'], max: 5, by: '2026-12-11', from: '12-01', to: '12-25'} — change the day and the
+  campuses there each year. Blob `secretSanta` (in BOOT_KEYS) = {'YYYY': {campus: {picks: {giverId: {to, at, extra?}}}}}, `mutateKey_`.
+  The pool (`ssPool_`) is the campus's active, unarchived staff (no applicants, nobody still waiting for an admin). `secretSantaDraw(user,
+  pin)`: a random person not me and not yet taken; **when two are left to draw and the other is still free, I take them** (or they would
+  be left with themselves); drawing again answers the same person (`again`). If the roster changed mid-draw and nobody is free, someone
+  gets a second gift (`extra`). **Who drew whom goes to the giver alone** (`ssGlance_` on their own boot): never an admin, the roster or
+  anyone else's boot. A page open writes nothing.
+- tests/test-secret-santa.mjs (server and page, clock pinned to 9 Dec 2026; `SS_SHOTS=<folder>` saves pictures). Khmer §228.
 
 ## Look around: the preview (Nov 2026, Andrew — replaces the guest tour below)
 "There's like a little area that says view it as a guest … it shows a view of the app, but none of the real data … a
@@ -3267,6 +4605,68 @@ numbers fill themselves in from using it (like Teams and Hospitality). Two so fa
   someone typed by hand is never overwritten by an empty tool week.
 - YDC's school tool is built (see "The school tool" below); the community schools join it with one line in `SCHOOL_TOOL`.
 
+## The Cafe: a Dashboard, Friday's cups and income, events and quarter goals (Dec 2026, Andrew)
+"I like the daily open and close and the till. But for cups sold instead of tracking it every day, lets do it weekly on fridays
+… also every friday will put in the total income … scorecard goals for the cafe quarterly — how many cups of coffee sold, how
+many gospel shared, how many salvations, and how many events hosted (game night, open mic, etc) … get rid of the week 49
+numbers and inputting metrics things … clear tabs of the quarter and year … a cafe dashboard that shows the overview."
+(This replaces what "My Ministry tools" says about the Cafe where they differ.)
+- **Tabs**: **Today · Dashboard · Our tools** (Till · Rota · Set up), and Our plan (Rocks · Tasks) for those who lead. **No
+  Scorecard** — nothing to type week by week; the old Week tool is the Dashboard's Week (`S.cafeTab='week'` lands there). The
+  Dashboard is a top tab of its own like Kitchen Finance (`MM_TOP_X` = kfin, cafedash in 06-numbers-contract.js). The Cafe is
+  `numbersExempt_` (both sides): no numbers people, no "numbers due".
+- **Friday: the week's cups sold and total income** (`cafeCupsCardHtml_`, `#cafeCups`, `#cafeWkCups` / `#cafeWkIncome` /
+  `#cafeWkCupsSave`): on Today from Friday to Sunday ("Due today" on Friday) and always on the Dashboard's Week. Server
+  `cafeWeekCups(user, pin, date, {cups, income})` (the cafe team, `canCafe_`; not a week still to come; '' takes one away) →
+  `cafe:<campus>.weeks[Monday]` = {cups, income, at, by} (30 kept); `cafeAnswer_` carries `monday` and `weekCups`. In
+  `cafeSync_` the typed cups ARE the week's Cups Sold (else the days' own count) and the typed income the week's **Weekly
+  Income ($)** (a new Cafe metric; else the days' takings); Weekly Profit = that income less the till's expenses. The HangPopok
+  day form no longer asks for cups (a day's typed before still count). HangPopok stays unconnected.
+- **Events** (`cafeEventsHtml_`, `#cafeEvents`, `[data-cafeev="game|music|other"]`, `#cafeEvName`, `[data-cafeevdel]`): logged
+  on their day (`cafeEvent(user, pin, date, {kind, name} | null, removeId)`, `day.events`, ≤10 a day) → **Events Hosted** (a new
+  Cafe metric, in kpiguide.js and help.html).
+- **Quarter goals** (`qgoals` on the ministry's metricOverrides row — `saveMetricGoals(…, goals, qgoals)`, `cleanQGoals_`: a
+  number above 0, only for numbers that add up (`modeOf_` 'sum'), the same targets each quarter; left out, the row keeps its
+  own; `saveMetricOverrides` and `renameCustomMetric` carry them). Set by whoever may edit the metrics (`#cafeQgEdit`,
+  `[data-cafeqg]`) for Cups Sold, Gospel Conversations, Salvations, Events Hosted (`CAFE_QG`).
+- **The Dashboard** (`cafeDashHtml_` / `bindCafeDash_`, end of the Cafe section in 04-ministry-strengths.js, `#cafeDash`):
+  **Week · Quarter · Year** (`[data-cafeper]`, `S.cafePer`, Quarter first). Quarter: Q1–Q4 chips (`[data-cafeq]`, those still
+  to come shut), the goals (`#cafeGoals`, `[data-cafegoal]`: so far / goal, a bar, "On pace — about n a week to go" / "Behind
+  by n" / "Goal reached!" — `cafeGoalState_`, pace by the days gone in the quarter), tiles with ▲/▼ on the quarter before
+  (`cafeTilesFor_`, `[data-cafetile]`), and cups week by week (`#cafeQBars`). Year: the year so far and a table of quarters
+  (`#cafeYear`, ✓ where a goal was reached). Week: the Friday card and the week's tiles, cups each day, best sellers. Figures
+  are the base's entries (getData on the boot) by each number's own rule (`aggregate` / `modeOf`), with the tool's own week laid
+  over this week (`cafeLive_`, `cafeBaseFollow_`). Today has one line with the goals (`#cafeGoalsLine` → the Dashboard).
+- tests/test-ministry-tools.mjs (server), test-ministry-tools-ui.mjs. test-ministry-kpis / test-metric-cadence (the Scorecard's
+  page) now use Skills Training › Admin with the Cafe's numbers laid on it, and test-numbers-people(-ui) use LTN. Khmer §172.
+- **A year at a time, and the scoreboard always there** (Dec 2026, Andrew: "show 2027 as well … toggle through the previous
+  years … I'm not sure what setting goals is and what 'our plan' is … what happened to the scoreboard"): Quarter and Year have
+  year chips from `CAFE_YEAR_FROM` (2024) to next year (`[data-cafeyr]`, `S.cafeYr`, `cafeYr_`); a year gone by is fetched once
+  (`ensureBaseYear` → `S.baseByYear`) and opens on Q4, next year shows each quarter's goals (`#cafeYrNext`, "Kick-off soon").
+  Every figure takes the year (`cafeWeeks_` / `cafeSpan_` / `cafeGoalState_` / `scbClock_` / `cafeScbModel_(…, yr)`, "now" from
+  `cafeCur_`); Today's line and the GOAL! pop-up stay on this year. Goals are still one set for every quarter. The goals card
+  is "⚽ Scoreboard · Qn yyyy" with a line saying what goals are (`#cafeGoalsWhat`); with none set it shows an empty board
+  (`#scbEmpty`) and, for whoever may set them, **Set this quarter's goals** (`#cafeQgStart`) — Today has a line to it too
+  (`#cafeGoalsLine.none`). Every ministry's Our plan opens with one line saying what it holds (`#mmPlanWhat`). Khmer §179.
+- **Each year its own goals** (Dec 2026, Andrew: "add separate goals for 2027"): `qgoalsYr` {'2027': {metric: n}} on the same
+  metricOverrides row, beside `qgoals`. `saveMetricGoals(…, goals, qgoals, year)` (8th argument; 2024 to next year, else
+  `bad_year`; an empty set takes the year's own away) stores that year's; a save for this week year also writes `qgoals`.
+  `qgoalsFor_(rec, yr)` (04-ministry-strengths.js) is the one reader: the year's own, else the latest earlier year's own, else
+  `qgoals` — so a new year starts from the year before. The Dashboard's goals card edits the year on show ("Goals for {year}")
+  and says when it borrows (`#cafeGoalsFrom`); the league table (`lgQGoals_`) reads this year's. Khmer §180.
+- **The scoreboard** (Dec 2026, Andrew: "like a soccer scoreboard with home and away — the home is the current and away is the score
+  to reach/beat … make it fun and interactive … when the ministry leader inputs the cups sold and incomes, it will show like a
+  confetti and show how many more to go"): the quarter's goals are drawn as one board (`scbHtml_(model)`, `#cafeScb`, end of the
+  Cafe section in 04-ministry-strengths.js — written for any ministry with quarter goals, the Cafe first): HOME is the score so far,
+  AWAY the goal to beat (`.scbDig.home` / `.away`), a match clock — the quarter's 13 weeks as 90 minutes, "FT" once it is over
+  (`scbClock_`) — "n / m goals beaten", and a row a goal (`[data-scbrow]`, still `[data-cafegoal]`): the score, a ⚽ on its way to 🥅,
+  and "n more to go · about w a week" / "on pace" / "Beat it — n over!" / "Full time — n short" (`scbLine_`). A tap opens a row's
+  details without a redraw (this week, best week, last quarter; `S.scbOpen`, `bindScb_`). **Income** is a quarter goal too
+  (`CAFE_QG` now has `Weekly Income ($)`). Today's goals line is a little scoreboard (`#cafeGoalsLine.scbMini`). **Saving the
+  Friday cups and income** takes the score before (`cafeScbSnap_`) and after, and pops up "⚽ GOAL!" — or "🏆 You beat the goal!"
+  when one is beaten for the first time — with confetti, the home numbers counting up, what the week added and how many more to go
+  (`cafeScbCelebrate_`, `#scbPop`, `#scbPopDone` "Let's go!"); without goals set, confetti on the card. Khmer §174.
+
 ## The school tool — YDC runs its school on My Ministry (teams/24-school.js, Nov 2026, Uriah)
 "A really good software for managing a school … add students, … grades, taking roll, testing the students … use their
 phones to take a photo of the student … they fill out the tests on paper … then have they paid."
@@ -3322,7 +4722,43 @@ phones to take a photo of the student … they fill out the tests on paper … t
   get… handler, so `demoCall` refuses it); applicants are walled out (test-applicant-walls). Tests use made-up names.
 - tests/test-school.mjs (server, 69), tests/test-school-ui.mjs (browser, 39). Khmer: docs/khmer-needed.md §139. sw.js SHELL v30 (v31 with Intercession).
 
+## Worship Hub replaces the rota on My Ministry (teams/35-worshiphub.js, Dec 2026)
+The worship team's own app (Worship Hub, a claude.ai artifact app) is My Ministry → GP Music, in place of the rota tool below
+(its code, server and saved data are left in place, unshown: no ☰ "GP Music rota", no My Home rota line, no rota reminders —
+`S.worship` is set null in applyBoot). **public/worship.html is built, never edited**: `node scripts/build-worship-page.mjs`
+writes it from `docs/drafts/worship-hub.html` (the hub's own source) through string patches (`swap`, which throws when the
+hub's text moves); `public/worship-shim.js` hands it `GP_CLAUDE.use('db'|'user')`, a store kept on our server.
+- **Tabs**: Plans · Songs · Admin (Worship's leaders; the hub's Month review page) · Requests (always; "(n)" while
+  something waits on an answer) — the hub's own pages (`whTabs_`, keys `whplans`/`whsongs`/`whreview`/`whsignup`, not mmSimple_). The hub sits in ONE
+  iframe laid over `#wsHubSlot` and never reloads on a redraw; inside the app (`&apptabs=1`) its own header is hidden.
+  The two talk by postMessage (`'*'`, each side checks `e.source`): the hub says its pages and where it is (`{gpWs:'nav'}`) and
+  its height (`{gpWs:'h'}`); the app says where to go (`{gpWs:'go'}`) and which part of the frame is on screen
+  (`{gpWs:'view', top, h}` → `--vt`/`--vh`, which the hub's sticky and fixed parts use). **One page, one scroll**: the frame is
+  as tall as the hub, so nothing in the hub may size itself in `vh` inside the app (the build's CSS overrides).
+- **Admin tab**: Month review (who is off, times scheduled, nobody scheduled), Import songs from the old Worship Hub (once per
+  campus — `whubImported:<campus>`, the boot's `whubImported`), Invite someone to the worship team only (`whubInvite`).
+- **Server** ("Worship Hub" in api.js): `whub:<campus>:<path>` docs (app/state, people/, requests/, responses/, photos/,
+  charts/, filechunks/) and `whubIdx:<campus>`; `whubLoad` / `whubSet` / `whubDel` / `whubImport` / `whubInvite`. Who:
+  `canWhub_` (Worship's people) to open; `whubLead_` (its leaders, the Youth Education director, admins) to change anything;
+  members write their own people/ and responses/ only; the week's or event's worship leader builds that plan's run sheet
+  (`whubLeaderSave_`); chord charts are the leaders' alone. Approved time off (`whubAway_`) blocks asking someone to serve.
+- **Worship-only accounts** (`worshipOnly` on the staff record, from a worship invite or an admin's tick): `isApplicant_` is
+  true for them (off every staff list), `verifyStaff_` lets them reach only `WORSHIP_ONLY_FNS`; the page is the hub, the
+  language and Log out (`wsOnlyHtml_`), the hub's own links shown.
+- **Thursday reminder for next week** (Dec 2026): on Thursdays `runReminders` reads each campus's plan book and adds, to the
+  daily reminder of everyone on next week's team (the week's team, its worship leader, an event that week — by id, else
+  their name in the slot), "Next week on the worship team: Keys, …" (`whubWeekAhead_` / `whubRolesFor_`, `PUSH_TEXT.wsWeek`).
+  Worship-only accounts can't turn reminders on yet (no Profile page). tests/test-reminders.mjs §4b.
+- **The chord editor's bar never covers the chart** (Dec 2026): inside My Ministry the hub's header is hidden, so the build sets
+  `.edbar` (and the chart / preview bars, the plan's side list) to stick at the top of what is on screen (`--vt`), on a solid
+  background — it used to keep the hidden header's 60px and drop onto the chart.
+- **No Availability on Requests** (Dec 2026): the build drops the hub's Availability fold and its "Get ready" step; approved
+  leave from the app still stops a request.
+- Never commit the team's songs, charts or lyrics (public repo): the preview's copy lives in `previews/` (git-ignored).
+- tests/test-worship-hub.mjs (server). Khmer: docs/khmer-needed.md §169, §170.
+
 ## Worship: the week's rota (teams/26-worship.js, Nov 2026, Uriah)
+**Replaced on My Ministry by Worship Hub (Dec 2026, above); kept for its data.**
 "Every Monday morning they do worship, Monday night they do worship, and usually for Wednesday morning intercession there's
 a worship team, and then Thursday night there's a worship team. So they need to every week have those 4 worship things filled
 out." Youth Education › Worship, both campuses. Uriah will send more about the ministry (someone designed an app for them) —
@@ -3363,6 +4799,131 @@ kept flexible: services and roles are settings, not code.
   `WORSHIP_AUTO_METRICS` (taxonomy.js, `autoMetricsFor` — both campuses; `isDtsMinistry_` now checks GPDTS by name);
   `numbersStatus_` skips `tool:worship` rows like `tool:dts`, so "numbers due" waits on the typed Salvations.
 - tests/test-worship.mjs (server), tests/test-worship-ui.mjs. Khmer: docs/khmer-needed.md §140. sw.js SHELL v32 (with the school tool and Intercession).
+
+## Month by month: Train's numbers and the Cafe's cups (teams/41-mbook.js, Dec 2026, Andrew)
+"For the app recap view: kitchen — how many meals prepared, hospitality — how many beds made, technical — how many repairs and
+projects made with how many hours it took … easily input per month or quarter. For hospitality, using the data from teams with
+beds but also adding more if we hosted more than just teams" — and the Cafe's cups, January to December 2026. Siem Reap only
+for now (`MB_CAMPUSES` / `MB_CAMPUSES_C`).
+- **A top tab, 📅 By month** (`mbook`, in `MM_SHELL_KEYS` and `MM_TOP_X`; `isMbookMin_`): Skills Training › Culinary (after
+  Kitchen Finance), Hospitality, Technical (after Today), and the Cafe (after its Dashboard). Year chips (`[data-mby]`), the
+  year's totals (`#mbYear`, `[data-mbtile]`) and its quarters (`[data-mbq]`), then each month newest first (`[data-mbrow]`,
+  `.in` entered / `.auto` from the app), **Enter / Edit** (`[data-mbedit]`) opening the month's boxes in its place (`#mbForm`,
+  `#mbIn_<field>`, `#mbNoteIn`, `#mbSave`, `#mbClear`).
+- **Fields** (`MB_FIELDS` in api.js; labels `mbLabel_` on the page): Culinary meals · Hospitality beds, nights · Technical
+  repairs, projects, hours · Cafe cups, events. **What the app already knows** is sent as `auto` by month (`mbAuto_`) and said
+  beside the box: Culinary's meals from Kitchen Finance's people at each meal on the days each is cooked (`KF_DAYS`), each day
+  in its month; Hospitality's beds made (each booking that isn't a lasting stay or staff, its beds in the month of its first
+  night) and nights hosted (beds × nights, in the months they fall) from SR Hospitality; the Cafe's weekly `Cups Sold` /
+  `Events Hosted` entries, each week in the month of its Thursday. A typed number **replaces** the app's for meals and the
+  Cafe; for Hospitality it is **added** (`add: true` — the people who never had a booking).
+- **Server**: `mbookGet(user, pin, dept, ministry)` → {fields, months (MB_FROM 2025-01 to this month), book, auto, can};
+  `mbookSave(…, 'YYYY-MM', {v, note} | null)` (`bad_month` past this month or before 2025-01; empty boxes are not entered;
+  null clears). Blob `mbook:<campus>` = {mins: {'Dept|Ministry': {m: {'YYYY-MM': {v, note, by, byName, at}}}}}, `mutateKey_`.
+  Who: `canLogFor_` writes; Campus Leadership of the campus reads; Poipet `not_here`. Nothing is written into `entries`, so a
+  month typed here never counts twice on the dashboards — the year's story reads this book.
+- tests/test-mbook.mjs (server), tests/test-mbook-ui.mjs. Khmer §188. sw.js SHELL v48.
+
+## Kitchen Finance — Culinary's weekly budget and spending (teams/32-kitchen.js, Nov 2026, Uriah)
+Designed with Uriah as a draft first (docs/drafts/kitchen-finance.html, published as an artifact): "not so much reporting … more
+the input and budgeting", weekly. A tab of its own on Skills Training › Culinary's My Ministry, **between Today and Our tools**
+(`kfin`, in `MM_SHELL_KEYS`; `mmTabsFor_` adds it for Culinary only, `isKitchenMin_`; the simple shell draws it as a top tab
+beside Today, never on Our tools — `kfTab`, `top==='kfin'`).
+- **The week** (`#kfWeekSel` + ‹ ›, `#kfThisWeek`): always opens on this week (`S.kf.week` '' → the server's this week); the
+  last 26 weeks and next week. Weeks are Mondays on Cambodia's calendar (`kfMonday_`), not week numbers.
+- **1. People this week → Budget this week** (`#kfBudget`, `#kfPeople`): people at breakfast, lunch and dinner (one number for
+  every day, or `#kfByDay` → a Mon–Sun grid), × `KF_RATES` (breakfast $0.50, lunch and dinner $1) on `KF_DAYS` (breakfast and
+  lunch Monday–Friday, dinner Monday–Saturday) — both from the server, so page and server can't disagree. A new week starts
+  from the last week with people (`headsSaved` false until saved). Typing repaints the budget and the bar without a redraw
+  (`kfHeadsChanged_`) and saves 700 ms later.
+- **2. Spending** (`#kfSpend`), against that budget: **Include in budget** ticks (`#kfInc`, `[data-kfinc]`: the cook's pay and
+  foreigner food; one setting for every week, `settings.inc`, **both off to start with**); the bar and Spent / Left / Budget
+  (`#kfSum`); **👩‍🍳 Cook's pay** — `KF_COOK` ($180) a month spread day by day (each day $180 ÷ the days in its month,
+  `kfCook_`; a week across two months takes a part of each) — one folded line (`#kfCook`, details); **🛒 Grocery payment**
+  (the vendor's weekly bill: vendor, date, total; the office marks it paid, `[data-kfpaid]`); **💵 Cash advance** (the office
+  gives it, ~$100 → the kitchen records each thing bought — type Food / Water / Gas / Supplies / Transport / delivery / Other
+  (`KF_CATS`), amount, what, receipt → **Hand in receipts** with the cash left → the office **✓ Checked** or **Send back**; a
+  difference shows as "$7 short"); **🌍 Foreigner food Wednesday** (the dish, and each expense with who bought it — often
+  not the kitchen, so apart from the advance); **🧾 Other expenses** at the bottom (not from the advance; counts).
+  Everything is US$ (a riel receipt ÷ 4,000, a hint only). No money in: it comes in through the office.
+- **Server** ("Kitchen Finance" in api.js): `kitchenFin:<campus>` = {settings:{inc}, weeks:{Monday: {heads, bills, adv, ff,
+  dish, other}}} via `mutateKey_`. `getKitchenFin(user, pin, week)` / `kitchenFinSave(user, pin, week, op, x)` (ops heads, bill,
+  billDel, advItem, advItemDel, advHand, other, otherDel, ff, ffDel, dish — the kitchen; billPaid, advGive, advClose,
+  advReopen — the office; inc — either), each answering the whole week with `totals`. **The kitchen** = `canLogFor_` Culinary;
+  **the office** = admins, Campus Leadership, the Finances office (`canEnterStaffDebt_`). Up to a week ahead; 160 weeks kept.
+  Nothing of it reaches the roster, the boot, getData or the Scorecard.
+- tests/test-kitchen-fin.mjs (server), tests/test-kitchen-fin-ui.mjs (the page, real api.js; `KF_SHOTS=<folder>` saves a
+  picture). Khmer: docs/khmer-needed.md §161. sw.js SHELL v38.
+
+## Call the coach: a voice call in the app (teams/48-call.js; api.js "Call the coach", Dec 2026, Uriah)
+"Remove the copy to my AI thing for the 2027 plan … a literal conversation, voice and microphone, with its Claude agent … jump on a
+call … what I need to do during the week … in Khmer or in English. Click a button, talk to you. But within the app."
+- **"Copy for my AI" is gone** from Jobs & your plan (the card, its three chatbot links). `jpAiPrompt_` stays: it is what the coach
+  is told (`coachContext_`).
+- **The call** (`callOpen_(mode)`, drawn into `#callRoot` outside `#main` with no `render()`, `S.call`; dark in both themes):
+  a ready screen (what it is, ខ្មែរ / English `[data-calllang]` — the same `gp-gv-lang` as Talk it through — `#callStart`, where
+  the words go), then the live call: the circle (`#callOrb`, green listening, grey thinking, blue speaking — a tap cuts the coach
+  short), the status (`#callState`), the last lines (`#callLog`), **Mute** (`#callMute`), **Hang up** (`#callEnd`), **I'm done
+  talking** (`#callDone`, sends now), the clock. The microphone stays open (`getUserMedia` → a ScriptProcessor): `callFeed_` hears
+  talking as loudness over the room's own noise (`CALL_VAD`), and about a second of quiet sends it (`callUtter_`: a 16 kHz WAV,
+  `callWavB64_`). Each thing said goes `callHear` → `callHeard_` → `callTurn` → `callSpeak_` (`callSay`, played through the one
+  `<audio>` the Start tap unlocked; the phone's own voice if ours fails) → listening again. A turn that fails says so and keeps
+  listening; three in a row, or a goodbye (`end`), end the call.
+- **Two calls**: `week` (☰ → **📞 Call the coach** `coachcall`, and "Call the coach instead" on Talk it through's sheet `#gvCall`) —
+  hanging up offers **Make my tasks from this call** (`#callTasks` → `callToTasks_`: the transcript goes through Talk it through's
+  own `voiceTasks` and review, so tasks are checked before they are added); `plan` (Jobs & your plan's coach card
+  `[data-callgo="plan"]` with "Type instead", and "Talk out loud instead" on the coach's page) — the SAME conversation as the
+  typed coach (`S.coach.msgs`, its plan and "Use this plan"; `#callToCoach`).
+- **Server**: `callHear(user, pin, wavB64, lang)` — Azure Speech's short-audio door (km-KH / en-US; a minute at most; no words
+  is `{ok, text:''}`); `callTurn(user, pin, {mode, lang, messages, context, year, greet})` — Claude on `ANTHROPIC_API_KEY`,
+  `CALL_MODEL` (claude-sonnet-5-5 for speed; `GP_CALL_MODEL` changes it), told it is a live call (`CALL_SPOKEN`: one to three
+  spoken sentences, no lists or emoji), JSON `{reply, end}` (+ `plan` in plan mode); the week's context is today's date and the
+  person's open tasks, built on the server; the context is a cached system block; `callSay(user, pin, text, lang)` — Azure's
+  Sreymom (Khmer) or Ava (English), MP3. `callTurn` answers in 17 s or says `slow`; the page then uses the background door for
+  the rest of the call (`voice-background.js` kind `call` → `runCallJob`, read with `voiceResult`; `gp-call-bg` on the phone).
+  Staff only (`gptAuth_`); `CALL_MAX.day` turns a person a day; nothing kept. The boot's `call` (`callOn_`: both keys set) →
+  `S.callOn`; `callOk_()` also needs a microphone, and is false for guests, students, teams, the board and the preview.
+- **Keys**: `ANTHROPIC_API_KEY` and `AZURE_SPEECH_KEY` / `AZURE_SPEECH_REGION` in Netlify (all set). `GP_SPEECH_STT_URL` /
+  `GP_SPEECH_TTS_URL` are only for the tests' stand-in. What leaves the site: the recording and the coach's words (Microsoft),
+  the conversation and its context (Anthropic) — the ready screen says so.
+- tests/test-coach-call.mjs (server; the page with Chromium's made-up microphone; `CALL_SHOTS=<folder>` saves pictures).
+  Khmer §224 (the spoken greetings in `callGreeting_` want a native speaker first). sw.js SHELL v56.
+- **Hearing and the voice are Google's Gemini** (Dec 2026, Uriah: "We don't have Azure set up"): with `GP_GEMINI_KEY` set (it is, in Netlify),
+  `callHear` → `callHearGem_` (asked for JSON `{speech, text}` — asked for plain words it invented some for silence; Khmer's spaces between
+  words taken out) and `callSay` → `callSayGem_` (a WAV back; raw PCM gets a header, `pcmWav_`); Azure only without that key. `geminiGen_`
+  tries each model in turn when one is gone (404), busy or over its limit: hearing `GEM_HEAR_MODELS` (gemini-3.5-flash-lite first;
+  `GP_GEMINI_MODEL` goes in front), the voice `GEM_SAY_MODELS` (gemini-3.8-flash-lite-tts; `GP_GEMINI_TTS_MODEL`, voice `GP_GEMINI_VOICE`,
+  Kore). Tasks' voice notes (`voiceHear_`) use the same door — its old default, gemini-2.5-flash, is closed to new keys. `callOn_` = the
+  Anthropic key and either speech key. A refused speech key answers `bad_speech_key` ("The key for hearing and speaking isn't working"),
+  never the coach's-key message. The ready screen names who hears (`{who}`: Google or Microsoft, from `S.voiceHear`).
+
+## Admin → ➕ Add people: a name and a Gmail, and they're in (Dec 2026, Andrew: "make it easier for admin to add new people")
+- **Admin → People → ➕ Add people** (`add`, second in `ADMIN_SUBS` — Accounts stays first, it is the person page's fallback;
+  `adminAddHtml_` / `bindAdminAdd_` at the end of 05-admin-hr.js, state `S.addp`): the campus, and if wanted the department and
+  ministry, for the whole group (`#addpCampus`, `#addpDept`, `#addpMin`); a row each — name and Gmail (`[data-addpname]`,
+  `[data-addpemail]`, Enter moves on, ＋ Another person `#addpMore`, ✕ `[data-addprm]`) — or **📋 Paste a list** (`#addpPaste`,
+  one person a line, the name and the Gmail split by a comma, a tab or spaces; `addpParse_`); **Add n people** (`#addpGo`).
+- **Server** `adminAddStaff(user, pin, {campus, dept, ministry, people: [{name, email}]})` (admins only, `ADD_MAX` 50, one
+  `mutateStaff_` write): each becomes an **active** account at once — no `awaiting`, `setupTodo` (the setup steps still ask the
+  rest), `addedBy` {adminId, name, at}, a username from the Gmail (`usernameFromEmail_`, never clashing with staff or the board),
+  and a random secret as its PIN (nobody can sign in with one). Skipped and said why: `no_name`, `bad_email`, `email_taken`
+  (on any profile, however the Gmail is written — `emailKey_`; with `who`), `twice` (the same Gmail twice in one go).
+- **Getting in**: their first **Continue with Google** with that Gmail finds the profile by its email (`staffLoginGoogle` →
+  `staffByEmail_`) and links the Google account. After Add, `#addpDone` has a card per person with the message to send
+  (`addpMsg_`: open the app's address, Continue with Google with that Gmail, answer a few questions) — Copy / Share / Telegram,
+  Copy all — and **No Gmail? Make a sign-in link instead** (`[data-addplink]` → `adminSignInLink`; the message then carries the
+  one-time `?signin=` link). What wasn't added stays in the boxes to fix (`#addpSkip` says why). "Send an invite link instead"
+  (`#addpOr`) opens ✉️ Invite staff.
+- tests/test-admin-add.mjs (server, the first Google sign-in included), tests/test-admin-add-ui.mjs. Khmer §191.
+
+## Admin → 👁 User view (Dec 2026, Andrew: "in admin … a 'user view' … student, team, guest, staff, ministry leader, campus leadership, admin")
+The app as each kind of person sees it — always on Look around's made-up campus, never as a real person, so nobody's private
+check-ins, notes or numbers are opened (`uviewHtml_`, `#uvList`, `[data-uv]`, `UV_ROLES`, in 43-teamapp.js). Staff, Ministry
+leader and Campus leadership sign in there as its made-up Dara (Cafe), Sophea (leads the Cafe) and Vuthy (Campus Director) —
+`DEMO_AS` in api.js lets the preview sign in as those three; Guest is Look around itself; Student the made-up student
+(`stuPreviewEnter_(true)`); Team a made-up team in the team's own view (`teamAppPreview_`, `S.tappPreview`: `run()` sends nothing).
+The admin's own sign-in stays on the phone (`S.uview` keeps `gp-app-guest` unset), the bar says whose view it is (`#demoBar`,
+`#uvBack`), and Back to Admin reloads onto this page (`gp-uv-back`, `gpResumeView_`). tests/test-admin-add-ui.mjs. Khmer §195.
 
 ## Admin → Invite staff: links that let new staff straight in (Nov 2026, Andrew)
 "If I want to invite someone in the admin section … the invite link will be already pre-approved by the admin."
@@ -3423,7 +4984,7 @@ use it while it lasts. tests/test-groups-ui.mjs. Khmer §125.
 
 ## The weekly health check-in is on Tuesdays (Nov 2026, Andrew: "every Tuesday during our staff meeting")
 `CHECKIN_DOW` = 2 (02-goals-okrs.js, and api.js for the phone): on a Tuesday, while this week's check-in isn't in, it
-slides down from the top (the slide-down reminder below — My Home's `#tueCheckin` card went, Andrew: "instead of a box
+slides down from the top (no longer: the slide-down is off since Dec 2026 — it is in the bell) (the slide-down reminder below — My Home's `#tueCheckin` card went, Andrew: "instead of a box
 on My Home"); its "Answer it" (`data-gohealth="open"`) opens this week's form —
 every `[data-gohealth]` handler takes `open`; the bell's nudge starts on Tuesday (it was Friday), worded for the
 staff meeting on the day itself; the Health tab says when it's done (`#checkinTueHint`); the daily phone reminder
@@ -3651,6 +5212,155 @@ with quarterly reviews on progress." teams/10-review360.js; api.js "360 reviews"
 - Store: `p360` (one list), written with `mutateKey_` (mutateStaff_'s write-and-check, for
   any key) so two answers at once can't lose one.
 - Tests: tests/test-p360.mjs (the server, anonymity), test-p360-ui.mjs (the whole journey).
+
+## Performance improvement plans (teams/33-pip.js, Nov 2026, Uriah)
+"When people we're mentoring are having an issue, we can put them on a PIP where we don't see improvement, and then they can
+kind of evaluate that improvement, and … understand that if they don't improve, that then they have to go home."
+- **Where**: Mentorship → a mentee's page has a **📋 Performance improvement plan** card (`pipMenteeCardHtml_`, `#pipMentee`):
+  a kind line and **Start a plan for {name}** (`#pipStartMentee`), or the open plan with Open. The Mentorship page leads with
+  **📋 Your improvement plan** for the person on one (`pipMineTopHtml_`, `#pipMineTop`) and lists **Improvement plans you
+  lead** (`pipLeadListHtml_`, `#pipLead`, closed ones folded); HR, admins and Campus Leadership also get "Start a plan for
+  someone on staff" there (the people picker, key `pip`, `pipStartable_`). A plan is its own page, `S.view='pip'`
+  (`pipPageHtml_`, `?view=pip&pip=<id>`, `[data-gopip]`): the person, status, start → end, days left, the rhythm; what isn't
+  working; each goal with how we'll know, the help we'll give, the leader's last rating and the person's own side by side;
+  the consequence in an amber box (`#pipConseq`: "If these goals are not met by {date}, your time on staff at YWAM GP will
+  end and you will go home…" unless the leader wrote their own); read and understood (`#pipAck`); check-ins newest first.
+  Leaders: Edit (`pipFormHtml_`, typing kept in `S.pipForm`: concern, 1–6 goals, 30 / 60 / 90 days or an end date, every
+  week / two weeks, the consequence), Share, Delete the draft, Add a check-in (`#pipCkForm`: Met / Making progress / Not yet
+  per goal, notes), and Close or extend (`[data-pipclose]`: ✅ improved, ⏳ extend to a later end, 🏠 not improved — they
+  go home, through gpAsk_). The person: **I've read and understand** (`#pipAckBtn`, a comment) and their own rating per goal
+  (`[data-pipself]`, `[data-pipselfsave]`). The bell (`pipNotifItems_`): unread, or a rating of their own due once a rhythm
+  has passed.
+- **Who sees what** (api.js `pipLeads_` / `pipCanStart_`): the person — only once shared, never a draft; its maker; the
+  person's CURRENT approved mentor (a pending one nothing); **Campus Leadership on the person's own campus** — the Campus
+  Directors and the director of the person's department (`pipClOf_`; not another department's director, not another campus;
+  Uriah, Nov 2026); anyone with HR, and admins. Leaders start one only for active staff (never an applicant or someone
+  archived) — a mentor only for their own mentees — and there is one open plan (draft / active / extended) per person.
+  Nothing of it is on the roster, a profile, the board or anyone else's boot.
+- **Store**: `pips` (one list, `mutateKey_`): {id, staffId, campus, by, start, end, every, concern, goals [{id, text, measure,
+  support}], consequence, status draft | active | improved | extended | ended, shared, ack {at, note}, self {goalId: {rating,
+  note, at}}, checkins [{id, date, by, ratings, notes, selfSnapshot}], extensions [{at, by, from, to, note}], outcome, at, updated}.
+- **Handlers**: `pipList`, `pipSave` (create a draft / edit while open), `pipShare` (draft → active, push `pipShared`), `pipAck`
+  and `pipSelf` (the person only, while active / extended; `pipSelf` pushes the maker), `pipCheckin` (leaders; not in the future;
+  keeps the person's ratings as they were), `pipClose` (leaders; extended needs a later end and stays open; ended pushes the
+  person and every HR person and admin on that campus, `pipEnded`), `pipDelete` (a draft only). Every write answers with the
+  whole list. The boot carries a glance only (`pips`: my own open plan {id, status, acked, end, nextCheck, selfDue}, and how
+  many I lead — no names; `pips` is in BOOT_KEYS); the list loads when Mentorship or a plan opens and the glance says there is
+  something (`pipNeedLoad_`), so an ordinary open is still one call.
+- tests/test-pip.mjs (server), tests/test-pip-ui.mjs. Khmer: docs/khmer-needed.md §165. sw.js SHELL v39.
+
+## Jobs and the year's plan (teams/39-jobs.js, public/jobs.js, Dec 2026, Uriah)
+"Every staff to look at all of the jobs available and to pick … their first, their second … for each quarter … whatever
+they pick, they need to do it joyfully … if there's nothing for them to do, they either have to pioneer some ministry …
+or go find another YWAM base … with EOS: do I get it, do I want it, do I have the capacity … and a function where
+Myers-Briggs, Strengths and APEST tell us what staff are suited for which roles."
+- **The job descriptions** are `public/jobs.js` (`GP_JOBS`, `gpJob(key)`), from Uriah's Google Doc "GonPreah Org Structure,
+  Job Descriptions and EOS System" (30 Nov 2026): the two Campus Directors (`Campus Leadership|Campus Director#international`
+  / `#national`), the four department directors (`Campus Leadership|<dept>`) and the ministry leaders, keyed 'Dept|Ministry'
+  as taxonomy.js names them; `GP_JOB_SHARED` (campus / director / leader — what every one of that kind carries) and
+  `GP_JOB_FIT_NOTE`. Each role's `fit` is the doc's "Ideal role profiles" row: `gifts` (APEST a/p/e/s/t), `mbti` letters
+  and three GP Strengths ids (the doc's strength words were placeholders "to be swapped for GP strengths test categories").
+  A ministry the doc doesn't describe (Worship, Intercession, Community Night, HR, Admin, the community schools, DBS / SMS /
+  BCS / SOMD) is `draft: true`, written for the app, and the page says so. The doc's "Local Outreach Leader" has no ministry
+  in the taxonomy and is left out. Every line is {en, km}; the Khmer is a draft (docs/khmer-needed.md §187). Loaded
+  `data-optional`; the page reaches it only through `jpJob_` / `jpFitNote_`.
+- **The page** (`S.view='jobs'`, `jobsHtml_`, ☰ → **Jobs & your plan**, a tile on Tests, `?view=jobs&tab=`): tabs (`S.jp.tab`)
+  plan · jobs, and for `jpLeadsC_()` (the boot's `jobPlan.leads`) all · fit.
+  - **My plan** (`jpPlanHtml_`, steps `S.jp.step` 0–5, `[data-jpstep]`): Start (`#jpIntro`: why, Colossians 3:23, the five
+    rules `#jpRules` — a staff member without a job, or hiding from leadership, is asked to leave; half-hearted work may mean
+    an improvement plan — EOS's three questions, and **Roles that fit how God made you** `#jpBest`); Q1–Q4 (`jpQuarterHtml_`:
+    `#jpA` / `#jpB` from `jpSeats_(campus)` — every taxonomy ministry, the director seats, the two Campus Director seats —
+    plus `JP_SPECIAL_C` pioneer / student / home assignment / another YWAM base with a note `#jpNote`; the three questions
+    `[data-jpgwc="get|want|cap … |yes|unsure|no"]` for a ministry picked first, a No / Not sure → `#jpTalk`; the job
+    description folded; `#jpSame`); Commit (`#jpSum`, `#jpWhy`, `#jpYes`, `#jpName`, `#jpSubmit`). Each Next saves a draft.
+    Handed in: `#jpDone` with Change my plan (`#jpEdit`).
+  - **Job descriptions** (`jpJobsHtml_`, `[data-jpjob]`, `#jpJob`): by department, each with its fit for me; a leader also
+    gets **Who fits this best** (`#jpWhoFits`).
+  - **Everyone's plans** (`jpAllHtml_`, `jobPlansAll`): tiles (handed in of N, started, not started), Not handed in
+    (`#jpNotIn`), a quarter at a time (`[data-jpallq]`): each job's 1st / 2nd picks with names (`[data-jpalljob]`), Nobody's
+    first choice (`#jpUnpicked`), the specials with their notes (`[data-jpspecial]`), **Worth a conversation** (`#jpFlags`:
+    a No / Not sure on a first choice), CSV (`#jpCsv`). Admins pick the campus (`[data-jpcampus]`).
+  - **Who fits where** (`jpFitHtml_`, `[data-jpfitmode]` person | role): each person's top three roles / each role's top
+    four people, and who has shared no tests (`#jpNoTests`).
+- **The fit** (`jpFit_(person, key)`, on the page — nothing stored): GP Strengths 50% (the role's three in their Top 5),
+  fivefold 30% (the role's gift as their first 1, second 0.7, third 0.3), working style 20% (the role's letters in their
+  type); only the tests a person has count, re-weighted. ≥70% Strong, ≥45% Good, else Possible. A person's own results come
+  from their profile; a teammate's only from the roster's shared ones (type, Top 5, top two gifts) — so someone who hides
+  their results isn't scored. Always shown as a guide, never the answer (`GP_JOB_FIT_NOTE`).
+- **Server** (api.js "The year's plan"): blob `jobPlans` (in BOOT_KEYS) = [{staffId, campus, year, q:{'1'..'4': {a, b, note,
+  gwc:{get, want, cap}}}, why, submitted:{at, name}|null, at, updated}]. `jpYear_()` = next year from October. `jobPlanGet`,
+  `jobPlanSave(user, pin, year, plan, submit, commit)` (`jpClean_`: picks only 'Dept|Ministry[#seat]' or JP_SPECIAL, a 2nd
+  equal to the 1st dropped; submit needs every quarter (`need_pick` + q), the three answers for a ministry first (`need_gwc`),
+  what to pioneer (`need_note`), the commitment ticked with a name (`need_commit`); handing in again replaces it),
+  `jobPlansAll(user, pin, campus, year)` (`jpLeads_` = Campus Leadership or HR / admins; only an admin may pass the other
+  campus; `people` = the campus's active, unarchived staff). The boot's `jobPlan` {year, started, submitted, leads}; the
+  bell (`jpNotifItems_`, `[data-gojobs]`, `bellOnly`: never the slide-down — fewer pop-ups) asks November to February until
+  it is in. Staff only (not students: ☰ shows it to staff). Nothing on the roster or a profile.
+- **Time off, a school or away, any quarter** (Dec 2026, Uriah: "any quarter where we want to take personal time off, or do a school,
+  or be outside the base, or go serve at another base"): `JP_SPECIAL_C` adds `x:timeoff` (🌴 Personal time off; `x:home` now reads
+  "Away from the base (home assignment, outreach, travel)"); the four away choices (`JP_AWAY_C`) are buttons above each quarter's
+  lists (`#jpAway`, `[data-jpaway]`, a tap again clears) and the first group in both lists; Pioneer stays under "Something else".
+  Time off says to ask with a Leave Request nearer the time (`#jpAwayLeave`). The server's `JP_SPECIAL` has `x:timeoff`. Khmer §205.
+- **🤖 Copy for my AI** (Dec 2026, Uriah: "copy all of their test results and all of the job descriptions to an AI chatbot … Gemini or
+  Claude or ChatGPT … what job would they be best for … how they could grow"): a card on My plan and on Job descriptions
+  (`jpAiCardHtml_`, `#jpAi_plan` / `#jpAi_jobs`, `[data-jpai]`, links `[data-jpaisite]`). `jpAiPrompt_()` makes one English text on
+  the phone: instructions for a career and calling coach (best fits and why, other roles good or hard, ask questions, how to grow,
+  the three EOS questions, leadership decides), the person's own type with its bars, GP Strengths top 10, all five gifts, Energy
+  at work, the tests not taken, the app's own best five, then every job on their campus (shared duties, purpose, responsibilities,
+  measures, ideal fit) and the other options; in Khmer it asks the AI to answer in Khmer. Only their own results — never the season,
+  never a teammate's; nothing is sent anywhere (copied with `gpCopyText_`). Khmer §204.
+- tests/test-job-plan.mjs (server), tests/test-job-plan-ui.mjs. Khmer §188. sw.js SHELL v47.
+
+## The coach on Jobs & your plan (teams/45-coach.js; api.js "The coach", Dec 2026, Uriah)
+"Boom, talk to the coach, and the coach would be like, 'Hey, what are you doing in 2027? … I see your strength finders are these …
+what about these jobs? … I'll put together a plan and send it to the leadership for you.'" — "I don't want to have them log into some
+Claude … use this API for the app anytime we build interfaces with APIs or like having a Claude coach."
+- **The base's own key**: `ANTHROPIC_API_KEY` in Netlify (the team account's key — set there, never in the repo or a chat); the same
+  key GP Tasks' talk uses. Nobody signs in to Claude. Off (and no button) when it isn't set (`S.voiceOn`, the boot's `voice`).
+- **The page** (`S.view='coach'`, `?view=coach`, `coachHtml_` / `bindCoach_`): **💬 Talk to the coach** on Jobs & your plan's intro
+  and the job list (`coachBtnHtml_`, `#coachGo_plan` / `#coachGo_jobs`, `[data-coachgo]`). A chat (`#coachChat`, `.coMsg.ai` /
+  `.coMsg.me`), the box (`#coachIn`, Enter sends, `#coachSend`), a line on privacy; the conversation lives on the phone for the visit
+  (sessionStorage `gp-coach:<id>`); **Start again** (`#coachReset`). Once the coach and the person agree a plan for all four quarters it
+  shows it (`#coachPlan`) with **Use this plan** (`#coachUse` → `coachUse_`: only picks the app knows, into the person's own draft
+  through `jobPlanSave` with submit false, then their plan's last step) — **handing it in to leadership stays the person's own tap**,
+  with the commitment, as ever.
+- **What the coach is told** (`coachContext_`): the text "Copy for my AI" copies (`jpAiPrompt_`: their own results and every job), the
+  picks it may suggest as `<picks>` (every seat's key and `JP_SPECIAL_C`), and their plan so far. Their first name and the year are in the
+  system prompt (`coachSystem_`: warm, short, one question at a time, the three questions, the tests are a guide, Colossians 3:23,
+  reply in Khmer when the app is in Khmer).
+- **Server**: `coachTurn(user, pin, {messages, context, year, lang})` (staff only, `gptAuth_`): the conversation tidied (`coachMsgs_`: ≤40
+  turns, ≤4000 each, starts with the person, two of theirs in a row joined), `COACH_MAX.day` (80) a person a day (`voiceUse.c`), one
+  Claude call (`coachAsk_`: `claude-opus-5-5`, effort low, JSON schema `COACH_SCHEMA` {reply, plan {ready, why, quarters}}, the refusal
+  fallback) → `{reply, plan}` (`coachPlan_`: ready only with all four quarters). Run in the background (voice-background.js, kind
+  `coach` → `runCoachJob`, the answer in `voiceJob:<id>`), read with `voiceResult` every two seconds (`COACH_POLL_MS`); where the
+  background door answers anything but 2xx the page asks `coachTurn` directly. Nothing of the conversation is kept once read.
+- tests/test-coach.mjs (server and page, a stand-in for Claude). Khmer §212. sw.js SHELL v53.
+
+## Energy at work, and a fairer job fit (Dec 2026, Uriah)
+"According to my personality profiles, I'm not a great fit for any of the jobs" → "Do them but create a free Working Genius
+equivalent." (Changes "Jobs and the year's plan" above where they differ.)
+- **⚡ Energy at work** (Tests, teams/17-tests.js: `WE_KINDS`, `WE_QS`, `weTestHtml_` / `weResHtml_`, `#testWE`, `[data-weq]`,
+  `#weSubmit`, `#weBars`, `#weEnergy` / `#weCan` / `#weDrain`, `#weShare`): six kinds of work — 💡 dream, 🗺️ plan, ⚖️ weigh,
+  📣 rally, 🤝 help, ✅ finish — 30 statements (five each, never two of a kind in a row), 1–5. **YWAM GP's own words**; nothing of
+  the Working Genius® assessment is copied (test-tests checks its six names never appear), and the Tests page's fine print says
+  so. Scored on the server (`saveMyWEnergy`, `weScore_`, `WE_ITEMS` = the page's order, test-checked): `staff.wenergy` {answers,
+  scores, top (all six), takenAt, share}; the first two give energy, the middle two "you can do it", the last two drain. The
+  owner's boot `profile.wenergy`; a teammate (`rosterStaff_`, `staffProfile`) only `{top: 2, low: 2}` while shared; the
+  public roster nothing. A teammate's page shows it (`#wePerson`).
+- **Each role names the two kinds of work it needs** (`fit.work` in public/jobs.js), shown on the job as "Work that gives energy".
+- **The fit** (`jpFit_` in teams/39-jobs.js, weights re-spread over what a person has): what leaders have seen them do in that role
+  0.4 (proven 1, growing 0.6); GP Strengths 0.3 (each of the role's three: Top 5 1, 6–10 0.6, one of the same group in the Top 5
+  0.3); Energy at work 0.25 (gives energy 1, middle 0.5, drains 0 — named as "Drains"); the fivefold 0.2 (by place: 1, .75, .5,
+  .25, 0); working style 0.1. Strong ≥ 70%, Good ≥ 50%. A person's own top three roles are marked ⭐ Best for you
+  (`jpBestKeys_`) on My plan, the job list, a job and the choice drop-downs. The old version asked for three named strengths in a
+  Top 5 of 34 and the top two gifts, so nearly everyone read "Possible fit".
+- **What leaders get** (`jobPlansAll` → `fit` and `seen`): for each person on the campus, from the tests they share, their Top 10
+  strengths (by score), all five gifts in order, energy and type (`jpFitProfile_`) — never answers or scores. **What we've seen
+  them do** (Who fits where → a person, `jpSeenHtml_`, `[data-jpseen]`, `#jpSeenSel_<id>`, `[data-jpseenset="id|proven|growing"]`,
+  `[data-jpseendel]`): `jobSeenSave(user, pin, staffId, roleKey, 'proven'|'growing'|'')` → blob `jobSeen` = {staffId: {roleKey:
+  {v, by, byName, at}}}; Campus Leadership, HR and admins (`jpLeads_`), people on their own campus (an admin any). **The person
+  is never sent it.** Someone with no tests but a mark still gets a fit.
+- tests/test-tests.mjs, test-tests-ui.mjs, test-job-plan.mjs, test-job-plan-ui.mjs. Khmer §189.
 
 ## Conventions / must-preserve
 - **Khmer-first.** Khmer is never smaller/lighter than English. All KPI/ministry/department
@@ -3948,6 +5658,20 @@ inferred from volunteer counts.
   it finds an opaque one. It also caught three contrast failures that predated dark
   mode, so `--faint`, `--amberDeep` and `--warm` are darker than they used to be.
   Run it after any colour change; do not chase contrast by looking at screenshots.
+- **Light mode follows the page (Dec 2026, Andrew: "on the white version it pops too much … have the top white as well, not
+  just that black bar")** — end of teams.css. Tokens `--chrome*` (the header), `--panel*` (the big cards) and `--glow*` (the
+  verse of the day and the Bible's plan tiles) are what they always were in dark mode and paper / white / washed in light
+  (`:root[data-theme="light"]` and `@media (prefers-color-scheme: light)`, both written out). `header` and `.hero:not(.custom)`,
+  `.focusCard`, `.allowCard`, `.gameIntroMe`, `.kfBudget` re-point `--headerBg` / `--onDark*` / `--amber` / `--onTint*` inside
+  themselves, so everything drawn on them follows without each rule knowing; the white logo gets `filter:var(--chromeLogo)`
+  (brightness(0) in light). White tints inside My Home's card are `--onTint` / `--onTint2` / `--onTintLine` / `--onTintDash`,
+  never a raw rgba — a raw white tint vanishes on the light card. A card with the reader's own photo (`.custom`) stays dark.
+  The splash, the loading coin, toasts and the scoreboard stay dark in both (brand moments). `html`'s background is
+  `--chromeBg` (paper over-scroll) but dark while the splash is up (`html:has(#splash:not(.gone))`). **An iPhone Home Screen
+  app always draws its clock in white** (`black-translucent`, and iOS keeps the style it was installed with), so teams.html's
+  head marks it `html.iosApp` (`navigator.standalone`) and the light header keeps a dark band exactly the status bar's height
+  (`--chromeBand`, `env(safe-area-inset-top)`). The `theme-color` metas follow a theme chosen in the app (`gpThemeColor_`, from
+  the head script and `applyTheme`). tests/test-light-mode-ui.mjs.
 - **Pull-to-refresh is `gpPullToRefresh(onRefresh, opts)` in `rollup.js`, once.** Both
   pages had their own copy and the copies drifted twice — first the staff coin had no
   mark in it, then it did not *turn* as you pulled, which is what made the gesture feel
@@ -4077,6 +5801,10 @@ inferred from volunteer counts.
   who speaks Khmer has read them yet. **Khmer review** (below) is how they get read.
 
 ## Prayer requests (☰ → Prayer, Oct 2026)
+- **OFF since Dec 2026** (Uriah: "get rid of the prayer thingy … don't even know how we would use it"): `PRAYER_ON=false` (01-core.js) takes
+  ☰ → Prayer away, so search and the quick apps don't offer it, and Wednesday intercession no longer points to it. The page, the
+  handlers and every request are kept (`S.view='prayer'` still draws it); set the flag to true to bring it back. A Library note's
+  🙏 Ask for prayer is unchanged (its count and "I prayed" live on the note).
 - Share a request with **my campus**, **all of YWAM GP**, or **only my mentor** (an accepted
   one); `prCanSee_` decides, and the server only ever returns what you may see. "I prayed"
   is a count (`prayedN`, `iPrayed`) — who prayed is never sent. The asker marks it answered
@@ -4085,7 +5813,78 @@ inferred from volunteer counts.
   older than a year drop on the next new request. Not in the roster or any report.
 - tests/test-prayer-ui.mjs.
 
+## The verse of the day (teams/37-bible.js, Dec 2026, Andrew — step 1 of the Bible section)
+"The same for everyone each day … everyone can comment in it if they wanted to write something or an encouragement for everyone
+to see live and people can like it and react to it." Steps still to come: reading plans (chronological, own pace, themed —
+Prayer and fasting, Unity, Humility, Gratitude, Identity), then reading groups and the link to the habit tile and check-in.
+- **The verse**: `VOTD_LIST` in api.js (281 references, USFM book codes, `VOTD_BOOKS` names them) — `votdFor_(date)` picks one by
+  the day of the year on Cambodia's calendar, the same for everyone on both campuses. Kept inside api.js on purpose: 59 tests copy
+  api.js's own files one by one, so a new module would need adding to each.
+- **The words are the ESV's**, through Crossway's API (`GP_ESV_KEY` in Netlify's environment — never in the repo; `GP_ESV_URL` is
+  only for tests' stand-in): asked once a day by `votdText_` and kept in `votdText` (7 days), the key in the Authorization header,
+  never sent to a page. Without a key, or when the ESV refuses, the words are the **Berean Standard Bible**'s (public domain;
+  `VOTD_BSB` in api.js, all 281 verses, psalm headings taken off), so the strip always shows the verse — the boot's glance
+  carries them, no call; `tr` says ESV or BSB and the pop-up shows it beside the reference, with "Berean Standard Bible
+  (BSB), public domain." as its fine print. The Bible app link stays (`https://www.bible.com/bible/59/JHN.15.5.ESV`). With words comes `VOTD_COPYRIGHT`, which Crossway asks
+  to be shown. Khmer readers open it in the Bible app for now.
+- **The wall** (blob `votdWall` = {days: {date: {react: {emoji: [ids]}, comments: [{id, staffId, campus, text, at, react}]}}},
+  `mutateKey_`, ten days kept): `votdComment` (≤280, `VOTD_PER_DAY` 5 a person a day, 300 a day), `votdReact(id | '' for the
+  verse, emoji)` (❤️ 🙏 🙌 🔥, a tap again takes it off), `votdDelete` (your own, or an admin). Answers carry names and campus
+  but **never ids**, and reactions only as counts plus whether I reacted. Any active staff on either campus; not applicants,
+  students, guests or the board.
+- **The page**: My Home opens with a slim strip (`votdStripHtml_`, `#votdStrip`, `[data-votd]`) above the dashboard card, and
+  `bible` is an extra widget (`DASH_W_EXTRA`). Either opens the pop-up (`#votdRoot`, drawn without a render): soft glows, the
+  verse, its reactions, Open in the Bible app / Read the chapter / Copy, the copyright line, then the live wall — write
+  (`#votdIn`, `#votdSend`), react, take your own down. While it is open `getVerseOfDay` is asked every `VOTD_POLL_MS` (15 s);
+  a redraw keeps typing, focus and scroll. The boot carries only a glance (`votdGlance_`: reference, link, kept words, count).
+- **The verse on the strip, today's reading in the pop-up** (Dec 2026, Uriah: "put the verse there … when you click on it …
+  the boxes for today's Bible reading … to click off"): the strip shows the verse itself (five lines); when the boot's copy has
+  no words yet (nobody opened it today) and the ESV is on, `votdFill_` asks `getVerseOfDay` once, quietly, and puts them in.
+  Under the verse the pop-up has **📖 Today's reading** (`votdReadHtml_`, `#votdRead`): each plan you are on, its day, each
+  passage a box (`[data-votdtick]`, the Bible page's `bibTick_`) and its name opening the reader (`[data-votdread]`); on no plan,
+  **Start reading the Bible in a year** (`#votdBibStart` → the year plan's page). bible-plans.js loads when it opens. Khmer §190.
+- tests/test-votd.mjs (server, a stand-in ESV), tests/test-votd-ui.mjs. Khmer §184. sw.js SHELL v43.
+
+## The Bible: reading plans (teams/37-bible.js, Dec 2026, Andrew — step 2 of the Bible section)
+"Read it chronologically, or if you choose to do it manually and custom, you can just check off as you go … ESV if possible …
+themed plans: prayer and fasting, unity, humility, gratitude, identity." Step 3 (reading groups, Tuesday's check-in) is next.
+- **The plans are data**: `public/bible-plans.js` (`GP_BIBLE`: `books` [code, English, Khmer, chapters], `plans`), **built, never
+  edited**: `python3 scripts/build-bible-plans.py` from `scripts/bible/themes.json`. The year plan (`chron`, 365 days) is every
+  chapter once in our own arrangement of the order things happened (Job beside Genesis, the psalms beside David's life, the
+  prophets beside the kings, Paul's letters beside Acts), split evenly by chapters; the themed plans (`prayer`, `unity`,
+  `humility`, `gratitude`, `identity`) and their daily thoughts were written for YWAM GP, Khmer drafts beside the English. A part
+  is "BOOK c", "BOOK c-c2" or "BOOK c:v-v2" (USFM codes). Loaded when the page first opens (`bibLoad_`; in sw.js's PRECACHE).
+  tests/test-bible.mjs checks the file is whole, is what the script makes, and agrees with the server's `BIBLE_PLANS` / `BIBLE_CH`.
+- **Each person's own reading**: `bibleRead` = {people: {staffId: {plans: {id: {start, done: {day: 1 | [parts]}}}, own: {BOOK:
+  [chapters]}, log: {date: ticks}}}}, `mutateKey_`. `getBible`, `bibleSave(op: start | stop | tick | own)`; the boot's `bible`
+  (`bibleGlance_`, null until they read anything; `bibleRead` in BOOT_KEYS). Nobody else is sent it. A plan's day is days since
+  its start + 1; the year plan offers "Start on 1 January" in December (else "Read with everyone — Day n") and "Start today".
+- **The words**: `bibleText(part)` — the ESV through the verse of the day's key, verse numbers and paragraphs kept, and at most
+  `BIBLE_CACHE_VERSES` (450) verses kept in `bibleText` for others reading the same day, as Crossway's terms ask; without a key
+  the reader says to read it in the Bible app (a link at the passage) and come back to tick it.
+- **The page** (☰ → 📖 Bible, `S.view='bible'`, `bibleHtml_` / `bindBible_`, `S.bib`): Today (🔥 days in a row and the week's
+  dots, the verse of the day, each plan's day with its parts ticked `[data-bibtick]` and read `[data-bibread]`, the day's thought,
+  "n days behind — catch up from Day d", own-pace progress) · Plans (tiles; a plan's page lists its days, `#bibStart`, Stop) ·
+  own pace (`[data-bibbook]` → chapter buttons `[data-bibch]` that tick as you go) · the reader (`#bibReader`, `#bibMark`,
+  `#bibNextPart`). **Reading anything today ticks the Bible reading habit** when it is one of theirs (`bibHabit_`). The `bible`
+  widget shows the streak and opens the page; the verse pop-up has "Reading plans" (`#votdPlans`); search finds it.
+- **The year plan is The Bible Recap's order** (Dec 2026, Uriah, who sent their 365-day sheet: "add the schedule automatically"):
+  `scripts/bible/year.txt`, one line a day ("Num 14-15; Ps 90"), read by build-bible-plans.py, which fails unless every chapter of
+  the Bible is there exactly once and no day has more than six parts. It replaces the even split described above; Day 1 is
+  1 January, as their podcast runs. Only the references — none of their own text.
+- **Khmer readers** ("if they click it in Khmer, show the verse in Khmer also"): in Khmer the verse's reference is written in
+  Khmer (`votdRef_`, the book names of bible-plans.js) and the buttons open the Bible app on the **Khmer Standard Version**
+  (bible.com's 85, `bibKmLink_` / `bibLink_`: **Read it in Khmer** `#votdOpenKm`, the chapter link, the reader's Open in the Bible
+  app). **The Khmer words themselves are not in the app**: both Khmer translations (1954 and 2005) are the Bible Society in
+  Cambodia's copyright and no free Khmer Bible exists (checked eBible and Door43, Dec 2026). With their written leave, the 281
+  verses of `VOTD_LIST` could be kept beside `VOTD_BSB` and shown.
+- tests/test-bible.mjs (server), tests/test-bible-ui.mjs. Khmer §185, §225. sw.js SHELL v44.
+
 ## Support raising (☰ → Support raising, or a quick app; Oct 2026 — a My Home tile until Nov 2026)
+- **A partner's status is four explained choices** (Dec 2026, Andrew: "not quite sure which one … if they're already supporting
+  you or if they're starting to support you"): "Are they supporting you?" (`supStatusPickHtml_`, `SUP_STATUS_PICK`, `.supOpt`,
+  still `[data-supstatus]` and `#supStatus`) — 💚 Giving "They give now, or have said yes", ⏳ Asked "You asked and are waiting
+  to hear", 📝 To ask "Not asked yet", ⏸ Paused "They gave before but have stopped". Khmer §183.
 - Each staff member's ministry partners and monthly goal (US$), on their own staff record
   (`support`: { goal, partners[{ id, name, amount, freq month|year|once, status
   giving|asked|toask|paused, last, note, channel }], giving[{ id, name, amount, freq,
@@ -4114,9 +5913,64 @@ inferred from volunteer counts.
   (checked); the month-by-month trackers after them are ignored. Previewed, then "Add to
   my lists": same channel + name updates, new ones are added (partners as giving, monthly).
   Never commit anyone's tracker — tests/fin-fixtures.mjs `supportTracker()` is made up.
+- **One tracker for a husband and wife** (Nov 2026, Uriah: "for the husband and wives … a shared support finance tracker …
+  automatically link across their profiles"): a card at the top of the page (`supShareHtml_`, `#supCouple[data-supshare]`,
+  `#supShareOpen` → `#supShareWho` / `#supShareAsk`; `#supShareYes` / `#supShareNo`; `#supShareStop`). One asks
+  (`supportShareAsk(user, pin, staffId)`, pushed `supShare` → `?view=support`), the other says yes or no
+  (`supportShareAnswer(user, pin, yes)`, pushed `supShareYes`); then both carry `supportLink = {with, state:'on', holder}` and
+  their two lists are merged (`supMerge_`: same name + channel once, goals added) onto the asker's record — `supRecOf_` is the
+  one place that picks whose `support` to read and write, for getMySupport, saveMySupport, the boot's `supportSummary` and a
+  mentor's totals (their `mentorVisible` is the shared list's). `supportShareStop` ends it, each keeping a copy, or takes back
+  an ask / says no. While asking: `asked` on the asker, `invited` on the other; nobody can ask someone who shares or has an
+  ask waiting (`they_share`), and one sharing can't ask anyone else (`already_shared`). Nothing reaches anyone else.
+  tests/test-support-share.mjs (server), test-support-ui.mjs. Khmer §164.
 - **Language** needed nothing new: the "Language study" habit tile streaks, the weekly
   check-in has language hours, and the 1-on-1 check-in rates language 1–5.
 - tests/test-support-ui.mjs (and the tracker parser in test-finance-parse.mjs).
+
+## My finances (☰ and the 💰 Finance quick app on My Home; teams/34-myfinance.js, Dec 2026, Uriah)
+"Make one of the main buttons on the home dashboard … a finance one, and put the support tracker in there … a place where they
+can pay the base for their staff fees, and also how much they owe, and they can see who gave them support each month … a
+personal budget … easy click here to pay the base, where it'll go to … ABA."
+- **Where**: `finance` is the first locked quick app (`QA_DEFAULT`; a layout saved before gets it put first, and an old
+  `support` quick app becomes it, `dashLayout_`) and a ☰ item (it replaced "Support raising"; `MENU_WHO.finance`). One page,
+  `S.view='finance'`, tabs `S.mfTab` (`[data-mftab]`): **Overview** (tiles `#mfOwedTile` / `#mfGaveTile` / `#mfBudTile` /
+  `#mfSupTile`, `#mfPayNow`, six months of support `#mfStrip`) · **Support** (the support raising page as it was,
+  `supportHtml_(true)`, every id unchanged) · **Who gave** (`mfGaveHtml_`: a month picker `#mfPrevM` / `#mfNextM` / `#mfThisM`,
+  each giving partner with ✓ their pledge `[data-mfgave]` or a typed amount `[data-mfrcv]`, not-yet first) · **Budget**
+  (`mfBudgetHtml_`: support that came in counts as income, your own lines planned a month and typed per month `[data-mfact]`,
+  "Left", ✨ the usual lines `MF_STARTER`) · **Pay the base** (`mfBaseHtml_`). `?view=support` (the couple's push) opens the
+  Support tab, `?view=finance&tab=base` a tab. One `getMyFinance` call per open.
+- **Who gave and the budget ride on the support record** (`cleanSupport_`: `received` = {'YYYY-MM': {partnerId: amount}},
+  `budget` = {lines: [{id, kind in|out, name, amount}], actual: {'YYYY-MM': {lineId: amount}}}, 36 months, `mfMonthMap_` /
+  `mfBudget_`), saved with `saveMySupport` — so a husband and wife who share the tracker share them (`supMerge_` joins them),
+  and they are as private as the partners: only `getMyFinance` / `getMySupport` for the person send them.
+- **What is owed is the finance office's own**: the A/R Ageing report in the finance tool (`fin2:<campus>.state.debt.people`,
+  each name linked there to a `staffId`). `mfOwed_` reads only the rows linked to this person — and their husband or wife
+  while they share the tracker — with the report's "as of" day and the five age buckets; no report → "hasn't put balances in
+  yet", never $0. Nothing here changes a balance: the next report does.
+- **Pay the base**: the office (`finCanEdit_`) sets the base's ABA account name and number, the payment link ABA gives (https
+  only, opened in ABA Mobile), a KHQR picture (shrunk on the phone, ≤400 KB) and a note — `basePaySave`, blob
+  `basePay:<campus>`.settings. Staff see **Pay with ABA** (`#mfAbaLink`), the account with Copy, the QR with Save, the note.
+  **I've paid — tell the office** (`#mfPaidOpen` → `basePayReport` {amount, date (last year, not ahead), how aba|cash|other,
+  ref}, 10 waiting each) pushes the Finances office (`basePaid`) and lists it as "Waiting for the office"; the person can take
+  a waiting one back (`basePayDelete`); the office sees its campus's reports under **For the finance office** on the same page
+  (`#mfOffice`, `[data-mfmark]` → `basePayMark`) and sets how to pay there (`#mfOfficeOpen`).
+- **📣 Updates** (the sixth tab, `S.mfTab='news'`, `mfNewsHtml_` / `bindMfNews_`; Uriah: "a little scorecard … from their
+  scorecard for their ministries … easily communicate to their supporters … based upon their scorecard"): each ministry the
+  person is in (main, other, leads — `mfMins_` from `mmOptions_`, not Campus Leadership's rows) with every metric that has a
+  figure in the month picked, core numbers first (`mfScore_`: the base's entries from the boot, `baseR` / `baseRFor` +
+  `ensureBaseYear` for another year — nothing new fetched or stored; a week counts in a month when its Monday or Sunday falls
+  in it; the metric's own rule; ▲/▼ on last month), each a tick (`[data-mfpick]`, all on by default). Under it an update
+  (`mfNewsBuild_`): "Hi friends! Here is what God did through {ministry} in {month}: • Metric: n …", the story and prayer typed
+  (`#mfNewsStory`, `#mfNewsPray`), "Thank you …", their first name — English or Khmer at a tap (`[data-mfnewslang]`,
+  `MF_NEWS_TPL`, metric names through BUILTIN_KM), editable (`#mfNewsText`; once edited it stops following, ↺ starts again),
+  Share / Copy / Telegram / Email (`#mfNewsTg`, `#mfNewsMail`, links following the text) and **Keep this update**
+  (`support.updates`, the last 24, `mfUpdates_`; "Updates you kept", open / copy / delete). The Overview has the month's top
+  numbers and a way in (`#mfNewsCard`).
+- **Next** (Uriah: "we'll eventually build it out"): the budget is a first, simple one; one-off income lines, savings goals and
+  bringing the bank's statement in could follow.
+- tests/test-my-finance.mjs (server and page). Khmer: docs/khmer-needed.md §167. sw.js SHELL v40.
 
 ## Your first 30 days (My Home, Oct 2026)
 - For someone whose account is under `F30_DAYS` (45) old (`created`, now in the boot's own
@@ -4167,6 +6021,11 @@ inferred from volunteer counts.
   admin taps "Download the checked phrases" (khmer-review-<date>.json) and a developer runs
   `node scripts/apply-km-review.mjs <file>` — "reads right" moves the draft as it is, a fix
   moves the reviewer's Khmer; both leave PENDING_KM. Commit km.js after.
+- **Gemini, run by hand** (Nov 2026, Uriah: "run all of the Khmer through Gemini"): `scripts/gemini-km.mjs` re-translates
+  PENDING_KM with the person's own `GEMINI_API_KEY` on their own computer (`--list-models`, `--dry-run`, `--limit`, `--model`,
+  `--redo`), REVIEWED_KM sent as the glossary and never touched; answers go to `km-gemini.json` (gitignored, resumable),
+  refused when the {placeholders} differ or there is no Khmer; `--apply` writes them into PENDING_KM in the file's own
+  spacing. Still unreviewed after it — nothing moves into REVIEWED_KM.
 - "Where it is used" comes from `public/km-notes.js`, built from docs/khmer-needed.md's
   headings by `node scripts/build-km-notes.mjs` (a hash of the English → section). Run it
   after adding a section to the doc. Loaded only on this screen.
@@ -4262,6 +6121,15 @@ now)` before the first goto (time is shifted, not frozen). Count quarters the ap
 `testNow()` and is checked at the edges with `GP_TEST_NOW=YYYY-MM-DD node tests/<file>`.
 A fixture that pairs a year with a week takes it from `weekYearOf(now)`, not
 `getFullYear()`: on 30 December 2026 `weekOf` is 1 and the year is 2027.
+**Checked over the year end (Dec 2026)**: the whole suite was run with the clock moved to 27 and 29 December 2026 and
+2 January 2027 (Node and every browser page shifted by a `--require` preload). Two app fixes came of it: a row with no
+`year` and no date now counts in the week year when `GP_LEGACY_YEAR` is unset (`legacyYear_` → `thisWeekYear_()`; it was
+the calendar year, so on 28–31 Dec those rows dropped out of every read), and the preview's made-up numbers and
+check-ins include this week (`demoData_`; in week 1 it had none). Everything else was tests: ones counting weeks or years
+by the calendar now use clock.mjs's `weekOf` / `weekYearOf`; ones that are one fixed scenario (dates written in, Q4 2026,
+"last night") are pinned — `pinNodeClock(iso)` for a server test (before api.js is imported), `await pinAll(iso)` for a
+browser test (the test and every browser page it opens) — to 20 Nov 2026, so they pass on any real date. A test that sets
+the page's clock itself (`page.clock`, e.g. test-backup-ui) must not also use pinAll.
 - **Structure: the next quarter can be saved early** (`nextQuarter_`, `structIsNext_`, `structIsLive_` in teams.html): it shows the live chart like the current quarter, with "Save Q{n} {year} structure early" for admins, so the base can set up a quarter while planning it a couple of weeks ahead. Q4's next is Q1 of next year (the year picker then offers next year). The server already took any quarter from an admin.
 - **Structure: staff who are students for a quarter** (`saveStructurePlan`, blob `structurePlans`, one row per campus / year / quarter: `students: {staffId: 'dts'|'dbs'|'bcs'|'sms'}`): set by an admin from Structure on the current or next quarter ("🎓 Students in Q4 2026"), for that quarter only — profiles are untouched. The chart moves them out of their ministry into a "Students this quarter" box by school; `saveStructure` writes `student` onto each snapshot person, and changing the plan updates a snapshot already saved. `getStructure` answers with `plan`. Portal applicant accounts are never on the chart: `saveStructure` skips them and `structPeopleOnly_` drops them from snapshots saved before that rule.
 - *(Nov 2026: now "Leadership's rocks" — `leadershipRocksHtml_`, `#leadRocks`, `[data-leadrocks="<campus>"]` — and "Every department's rocks" for admins, `rkAdminHtml_`.)*
@@ -4296,6 +6164,7 @@ A fixture that pairs a year with a week takes it from `weekYearOf(now)`, not
 - **Mentors are Leadership Development only** (`STU_LD_DEPT`), names and photos only. A request sits in
   `stuIndex`; the mentor sees it on their Mentorship page (🎓 Students) and accepts or declines
   (`respondStudentMentor`). 1-on-1 forms for students are not built yet.
+- *(Nov 2026: students are in **HR → 🎓 Students** now, for HR and admins — see "Admin looks after the app; HR the people on the base". "Admin → Students" below reads "HR → Students".)*
 - **Admin → 🎓 Students is the one place for students** (admins only): who is staying now with Make
   profile / Copy invite (`stuStayingHtml_`, shared with ☰ → Students for HR/Hospitality), then each school,
   with **School finished? Archive these profiles** (`studentsArchive`: candidates archived, their GP app
@@ -4344,10 +6213,10 @@ A fixture that pairs a year with a week takes it from `weekYearOf(now)`, not
   (`'cand'`). The old selects stay in the DOM hidden (`data-lf="owner"`, `data-ltowner`, `data-cf`) so
   the forms' field readers still work. Rows: `[data-ppickit="key|id"]`, chips `[data-ppickrm="key|id"]`,
   the box `[data-ppickq="key"]`; until you type, only the `first` group shows (or the first few).
-  **A ministry's own tasks page shows everything its people are on** (Andrew, Oct 2026: "it only shows
-  a few"): the list's tasks, plus tasks in other lists given to any of its people (`team` in
-  `gtListHtml_` when `S.gptScope` is set — the department's list where board cards land, another
-  ministry's), each with a chip saying where it is from and no grip (they are ordered in their own list).
+  **A ministry's list shows only its own tasks** (Nov 2026, Andrew: "if I make a task in teams and assign it to someone,
+  it only shows it in the teams task list"; this replaces October's "a ministry's page also shows what its people were
+  given in other lists"): a task given to someone is in its own list and in that person's Inbox — never in the other
+  ministries' lists they belong to.
   **The year shows on a day outside this year** (`gptDateFmt_`): task chips, day dividers, calendar labels.
   **‹ › on the list's head** (`#gtPrevList`/`#gtNextList`, `.gtListNav`, greyed at the ends) step through
   the lists like the swipe (Andrew, Oct 2026: "the slide isn't working the best — small arrows?").
@@ -4520,9 +6389,49 @@ Claude build out tasks and calendar dates in line with our verbal processing."
   in the words they used (mixed stays mixed), the note in the app's language. On an iPhone, Apple's dictation has no
   Khmer, so the sheet points to Gboard's microphone (`gvKmHintHtml_`). Tried on the real model with a made-up mixed
   Khmer ramble: days, 3 pm after "2… no, 3", and both people came out right. Khmer: docs/khmer-needed.md §131.
+- **In the background** (Dec 2026, Uriah: "that didn't work at all"): Netlify stops the API function after about 10 seconds, and
+  Claude's answer (tasks, focus, a plan for the day) often takes longer, so the ask died before it answered. The page now posts
+  the words to `netlify/functions/voice-background.js` (a background function: 202 at once, minutes to run) → `runVoiceJob`
+  (signs the person in, calls `voiceTasks` with a 75 s wait and one retry, keeps the answer as `voiceJob:<id>` = {staffId,
+  result}), and polls `voiceResult(user, pin, id)` every 2 s (`GV_POLL_MS`, up to `GV_JOB_WAIT` 95 s); only the person who
+  asked can read it, and reading it deletes it. Where the background door answers anything but 2xx the page asks
+  `voiceTasks` directly as before. A failure is logged (`voice job <err>`) in the function's log.
+- **Written down by AI, Wispr Flow style** (Dec 2026, Uriah: "use AI to filter the language like Wispr Flow … in Khmer and in
+  English"; the open-source Wispr Flow clones are desktop apps, so the same idea is built in): with `GP_GEMINI_KEY` in Netlify
+  (boot `voiceHear`, on only with the Anthropic key too; `GP_GEMINI_MODEL`, default gemini-2.5-flash; `GP_GEMINI_URL` only for
+  tests) the microphone **records** (MediaRecorder, `gvRecord_` — so an iPhone Home Screen app has an in-app mic too), three
+  minutes at most (`GV_REC_MAX`), "Recording — tap to stop" with a clock (`#gvRecTime`); the recording goes to `voiceAudio(user,
+  pin, id, b64, mime)` (audio types only, ≤4 MB base64, 60 a person a day in `voiceUse.hear`, kept as `voiceAudio:<id>` for
+  that person) and then to the background function with `{kind:'hear', id, spoke}` → `runVoiceHear` → `voiceHear_`: one Gemini
+  call (key in the `x-goog-api-key` header) to write it down and tidy it — fillers (um, អឺ…), false starts and repeats out, a
+  self-correction kept as the correction, punctuation, digits, each part in the language spoken (Khmer in Khmer script, mixed
+  stays mixed, never translated); the recording is deleted once read, and the words come back through `voiceResult` into
+  `#gvText` (after anything typed) to read and change — Claude is asked only on Make my tasks. Without the key the browser's
+  listening and the keyboard's microphone work as before. `#gvHearHint`, `#gvHearFine` (the recording goes to Google). Khmer §206.
 - tests/test-voice-tasks.mjs (server), tests/test-voice-tasks-ui.mjs; both use tests/voice-fixtures.mjs, a stand-in
   for the SDK written into the test's own node_modules — no test calls Anthropic. Khmer: docs/khmer-needed.md §113.
   sw.js SHELL v26.
+
+## The morning brain dump (end of teams/21-voice.js, Dec 2026, Uriah)
+"Brain dump every morning … tell you the things I need to get done … automatically assign to-do lists and to focus today …
+create kind of a day thing" — tried in GP Tasks first, to move to the main page later.
+- **The microphone by the ＋ on every list, the Inbox too** (`#gvOpen`; Dec 2026, Andrew: "get rid of the brain dump thing and
+  just have that mic button by the plus" — the big 🧠 Brain dump button and `gvDumpBtnHtml_` are gone). The sheet, "🎙 Talk
+  it through", asks how the week is going too.
+- **`voiceTasks` sends the person's open tasks** (`<open>`, O1…: their Inbox, what they were given, unassigned ones they
+  made; ≤40, titles and due dates) so nothing is made twice, and asks for three more things (`VOICE_SCHEMA`): `focus` (≤3
+  codes, T = new task by its place, O = open task — `voiceClean_(…, open)` turns them into `{n}` / `{id}`), `plan` (the
+  day in order, `{time, text}`, ≤8, `cleanDayPlanRows_`) and `reflect` (one line back about how they said they are).
+- **The review**: the line back (`#gvReflect`), "☀️ Focus today" (`gvFocusHtml_`, `#gvDay`: ☆ on each new task
+  `[data-gvstar]`, the open ones it picked with ✕ `[data-gvoldrm]`, three at most) and "🗓 Your day" (`#gvPlan`,
+  `[data-gvplanrm]`). Add saves the tasks one by one as before, then `saveDayPlan` with the starred tasks' new ids.
+- **`saveDayPlan(user, pin, {focus, plan, reflect} | null)`**: the person's own record, `dayPlan` = {date (today,
+  Cambodia), focus (task ids they can see, ≤3), plan, reflect, at}; empty or null clears it. `getGpTasks` answers
+  `dayPlan` only on its day (`dayPlanOf_`). In DEMO_WRITES.
+- **The ☀️ Today card** (`gvTodayHtml_`, `#gvToday`, above the Inbox): the focus tasks as rows (tick them there), "n of m
+  done", the plan, the line, **Clear** (`#gvTodayClear`). Tasks with a day and time show on the GP Calendar as always;
+  nothing is written to Google Calendar.
+- tests/test-voice-tasks.mjs, test-voice-tasks-ui.mjs. Khmer §182.
 
 ## GP Tasks — an app of its own (tasks.html, Nov 2026, Andrew)
 "A separate app for our tasks and calendar … like a separate download for it but it's synced and linked to

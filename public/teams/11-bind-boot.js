@@ -271,6 +271,7 @@ function flushPastHabits_(){
       if(hadToday) applyHabitsLocally(todayKeep);
       if(!(date in _habitPast.queue)){ delete _habitPast.local[date]; delete _habitPast.before[date]; }
       habitPastReapply_();
+      if(d.game && d.game.ok && S.me && d.game.campus===S.me.campus) S.game=d.game;   // the day streak it carries on, at once
     } else {
       if(!(date in _habitPast.queue)){ applyHabitsLocally(_habitPast.before[date]||{}, date); delete _habitPast.local[date]; delete _habitPast.before[date]; }
       showMsg(t('Not saved — check your connection and tap again.'));
@@ -306,7 +307,15 @@ function bindAway(){
   if(dth) dth.onclick=function(){ gpTap(); S.view='health'; render(); };
 
   document.querySelectorAll('[data-mmtab]').forEach(function(b){
-    b.onclick=function(){ gpTap(); S.mmTab=b.getAttribute('data-mmtab'); S.mmTabTouched=true; S.schPage=null; S.schForm=null; if(b.closest('.mmTabs') && typeof mmTabKeep_==='function') mmTabKeep_(S.mmTab); render(); };
+    b.onclick=function(){ gpTap(); S.mmTab=b.getAttribute('data-mmtab'); S.mmTabTouched=true; S.schPage=null; S.schForm=null; if(b.closest('.mmTabs,.mmTools,.mmToolBack') && typeof mmTabKeep_==='function') mmTabKeep_(S.mmTab); render(); };
+  });
+  /* Our plan's three sections: a tap opens or folds one, in place */
+  document.querySelectorAll('[data-mmplan]').forEach(function(b){
+    b.onclick=function(){ gpTap(); var k=b.getAttribute('data-mmplan'), open=b.getAttribute('aria-expanded')==='true', y=window.scrollY;
+      mmPlanSet_(k, !open);
+      if(open){ if(S.mmTab===k || S.mmTab==='ministry') S.mmTab='mmplan'; } else S.mmTab=k;
+      S.mmTabTouched=true; mmTabKeep_(S.mmTab); S.mmPlanDone=mmTabKey_()+'|'+(open ? '' : k);
+      render(); window.scrollTo(0, y); };
   });
   /* The metric form is folded away until asked for — the page opens on the
      dashboard and the week's status, and this one button is how you get to
@@ -340,14 +349,14 @@ function bindAway(){
       S.teamLoading[tCampus]=true;
       run('getTeamTrips',[S.auth.user,S.auth.pin,tCampus],function(d){
         S.teamLoading[tCampus]=false;
-        if(d && d.ok) S.teamTrips[tCampus] = { trips:d.trips||[], canEdit:!!d.canEdit };
+        if(d && d.ok) S.teamTrips[tCampus] = { trips:d.trips||[], canEdit:!!d.canEdit, outreach:d.outreach||{} };
         else S.teamError[tCampus] = (d && d.err) || t('The server answered without the teams.');
         render();
       }, function(e){ S.teamLoading[tCampus]=false; S.teamError[tCampus]=(e && e.message) || t('Connection problem — try again.'); render(); });
     }
     var tre=document.getElementById('teamRetry');
     if(tre) tre.onclick=function(){ S.teamError[tCampus]=''; render(); };
-    var putTrips=function(d){ S.teamTrips[d.campus]={ trips:d.trips||[], canEdit:!!d.canEdit }; };
+    var putTrips=function(d){ S.teamTrips[d.campus]={ trips:d.trips||[], canEdit:!!d.canEdit, outreach:d.outreach||{} }; };
     var toForm=function(){ var el=document.getElementById('teamFormCard'); if(el) el.scrollIntoView({behavior:'smooth',block:'start'}); };
     document.querySelectorAll('[data-teamperiod]').forEach(function(b){
       b.onclick=function(){ gpTap(); S.teamPeriod=b.getAttribute('data-teamperiod'); render(); };
@@ -489,7 +498,7 @@ function bindAway(){
     // The picked ministry, if it isn't your own, loads lazily the first time
     // it's picked — cached in S.oversee by ministry name until logout.
     var bDept=S.mmBrowseDept, bMin=S.mmBrowseMinistry;
-    if(bDept && bMin && bDept!==BL_DEPT && !(bDept===S.me.dept && bMin===S.me.ministry) && !isTeamsMinistry_(bDept,bMin) && !isDtsMinistry_(bDept,bMin) && !isSchoolMinistry_(bDept,bMin) &&
+    if(bDept && bMin && bDept!==BL_DEPT && !(bDept===S.me.dept && bMin===S.me.ministry) && !isTeamsMinistry_(bDept,bMin) && !isDtsMinistry_(bDept,bMin) && !(isSchoolMinistry_(bDept,bMin) && !schOptIn_(bDept,bMin)) &&
        !S.oversee[bMin] && !S.ovLoading[bMin] && !S.ovError[bMin]){
       S.ovLoading[bMin]=true; S.ovError[bMin]='';
       run('getMinistryFor',[S.auth.user,S.auth.pin,bDept,bMin],function(d){
@@ -504,6 +513,7 @@ function bindAway(){
     }
     var ovr=document.getElementById('ovRetry');
     if(ovr) ovr.onclick=function(){ var m=ovr.getAttribute('data-ministry'); S.ovError[m]=''; S.ovLoading[m]=false; render(); };
+    var mnb=document.getElementById('mmNameBtn'); if(mnb) mnb.onclick=function(){ gpTap(); S.mmAboutOpen=!S.mmAboutOpen; var ab=document.getElementById('mmAbout'); if(ab) ab.hidden=!S.mmAboutOpen; mnb.setAttribute('aria-expanded', S.mmAboutOpen ? 'true' : 'false'); };
     var msw=document.getElementById('mmSwitch'); if(msw) msw.onclick=function(){ gpTap(); S.mmPickOpen=true; S.mmPickQ=''; render(); var f=document.getElementById('mmPickFind'); if(f) f.focus(); };
     var mps=document.getElementById('mmPickScrim'); if(mps) mps.onclick=function(){ S.mmPickOpen=false; render(); };
     var mpf=document.getElementById('mmPickFind'); if(mpf) mpf.oninput=function(){ S.mmPickQ=mpf.value; var box=document.querySelector('.mmPickList'); if(!box) return;
@@ -549,6 +559,7 @@ function bindAway(){
   if(S.view==='ministry'){ bindLw_(); bindCafe_(); bindLeadTools_(); bindFinance_(); bindDts_(); bindSchool_(); }
   bindIcp_();   // Intercession: its My Ministry tabs, the page for everyone, the fast (25-intercession.js)
   bindWorship_();   // the Worship rota: My Ministry's tabs, ☰ → Worship rota, My Home's line (26-worship.js)
+  bindWorshipHub_();   // places Worship Hub over its slot on My Ministry → GP Music, or hides it elsewhere (teams/35-worshiphub.js)
   if(S.view==='required') bindReqSign_();
   if(S.guest) bindGuest_();
   if(S.view==='mycontract') bindMyContract_();
@@ -556,7 +567,9 @@ function bindAway(){
   ['libHomeTile','personBooks','profBooks'].forEach(function(id){ var b=document.getElementById(id); if(b) b.onclick=function(){ gpTap(); libOpen_(); }; });
   var pmc=document.getElementById('profMyContract'); if(pmc) pmc.onclick=function(){ gpTap(); openMyContract_(); };
   bindInstallCard_();
+  if(typeof bindClaudeCard_==='function') bindClaudeCard_();   // Connect Claude (08-team-profile.js)
   if(S.view==='admin' && (S.adminSub==='groups' || S.adminSub==='leaving')) bindAdminGroups_();
+  if(S.view==='admin' && S.adminSub==='add') bindAdminAdd_();   // ➕ Add people (05-admin-hr.js)
   if(S.view==='admin' && S.adminSub==='board') bindAdminBoard_();
   if(S.view==='admin' && S.adminSub==='reminders') bindAdminReminders_();
   if(S.view==='profile') bindReminders_();
@@ -564,10 +577,28 @@ function bindAway(){
   bindKmReview_();
   bindBoardReport_();
   bindReport_();   // the quarterly report, ministry by ministry (29-report.js)
+  if(typeof bindSoc_==='function') bindSoc_();   // GP Media's Our socials (31-today.js)
+  var mct=document.getElementById('mmCoreToggle'); if(mct) mct.onclick=function(){ var k=mct.getAttribute('data-mmcore'); S.mmAllNums=S.mmAllNums||{}; S.mmAllNums[k]=!S.mmAllNums[k]; S.kpiAutoKey=''; render(); };   // phase one: the core numbers, or all of them for this visit (leaders)
+  if(typeof mmPlanAfter_==='function') mmPlanAfter_();   // Our plan: a section asked for from elsewhere is scrolled to, once
+  bindKf_();   // Culinary's Kitchen Finance (32-kitchen.js)
+  bindSrq_();   // SR Ministries' quarter book (38-srmin.js)
+  bindMbook_();   // Train's and the Cafe's numbers month by month (41-mbook.js)
+  bindOutreach_(); bindOrTeamCards_();   // Outreach Teams' schedules and the ministries directory (36-outreach.js)
+  bindToday_();   // My Ministry → Today: tap counters, streak, win of the day, the Friday wrap (31-today.js)
   bindF30_();
   bindSupport_();
+  bindMyFinance_();
+  if(typeof bindLocalOut_==='function') bindLocalOut_();   // local outreach (44-localout.js)
+  if(typeof bindCnInvite_==='function') bindCnInvite_();   // Community Night invites (46-cninvite.js)
+  bindRota_();   // Community Night and Friday staff development (40-rota.js)   // My finances (34-myfinance.js)
   bindPrayer_();
+  bindBible_(); document.querySelectorAll('[data-gobible]').forEach(function(b){ b.onclick=function(){ bibOpen_(); }; });   // reading plans (37-bible.js)
+  bindVotd_();   // the verse of the day: My Home's strip and the Bible widget (37-bible.js)
   bindP360_();
+  bindPip_();
+  if(typeof bindCall_==='function') bindCall_();   // call the coach (48-call.js)
+  if(typeof bindCoach_==='function') bindCoach_();   // the coach (45-coach.js)
+  bindJobs_();   // jobs and the year's plan (39-jobs.js)   // performance improvement plans: Mentorship's cards and a plan's page (33-pip.js)
   bindTests_();
   bindLibPlus_();
   bindHosp();
@@ -714,6 +745,7 @@ function bindHome(){
   });
   var hpo=document.getElementById('habitPastOpen');
   if(hpo) hpo.onclick=function(){ gpTap(); var d=new Date(); d.setDate(d.getDate()-1); S.habitPast=fmtD(d); render(); };
+  ['habSheetX', 'habSheetScrim', 'habSheetDone'].forEach(function(id){ var el=document.getElementById(id); if(el) el.onclick=function(){ gpTap(); habitSheetClose_(); }; });
   var hpc=document.getElementById('habitPastClose');
   if(hpc) hpc.onclick=function(){ S.habitPast=null; render(); };
   document.querySelectorAll('[data-habitday]').forEach(function(b){
@@ -726,7 +758,7 @@ function bindHome(){
   var hlm=document.getElementById('habitLoadMore');
   if(hlm) hlm.onclick=function(){ S.habitMore=!S.habitMore; render(); };
   var sh=document.getElementById('saveHabits');
-  if(sh) sh.onclick=function(){ S.habitEdit=false; S.habitNew=null; pushHabits(); };
+  if(sh) sh.onclick=function(){ S.habitEdit=false; S.habitNew=null; S.habitSnap=null; pushHabits(); };
   document.querySelectorAll('[data-hpick]').forEach(function(b){
     b.onclick=function(){
       var id=b.getAttribute('data-hpick');
@@ -1154,9 +1186,24 @@ function gpLabelFix_(){
 }
 function bind(){
   try{ gpLabelFix_(); }catch(e){}
+  /* a team's link and a team's own view (43-teamapp.js): their few buttons, and nothing of the staff app's loaders */
+  if(S.teamApp || (S.tjoin && !S.me)){
+    bindTeamJoin_(); bindTeamApp_();
+    var lb0=document.getElementById('langBtn'); if(lb0) lb0.onclick=toggleLang;
+    document.querySelectorAll('#bottomNav [data-tab]').forEach(function(b){ b.onclick=function(){ gpTap(); S.view=b.getAttribute('data-tab'); S.tGuide=false; render(); window.scrollTo(0,0); }; });
+    if(S.teamApp && S.view==='sched' && typeof dutyHtml==='function') bindSched_();
+    if(S.teamApp && S.view==='khmer') bindKhmer_();   // Learn Khmer (15-khmer.js), progress on the phone
+    if(S.teamApp){ bindVotd_(); if(S.view==='bible') bindBible_(); }   // the verse of the day and the reading plans (37-bible.js)
+    if(S.teamApp && ['tests','ptest','ptype','gtest','gstr'].indexOf(S.view)>-1){ bindPersonality(); bindGStrengths(); bindTests_(); }   // Our strengths (43-teamapp.js)
+    return;
+  }
   bindUx_();
   bindSetup_();   // a new account's first steps (22-setup.js)
+  bindOnboard_(); bindTourAgain_(); tourAfterRender_();   // Getting set up and the tour (42-tour.js)
   bindAwaiting_();
+  bindTeamAppLink_();   // a team's app link on the Teams Database card (43-teamapp.js)
+  bindUview_();   // Admin → User view
+  bindEv_();   // the invite QR page's editor (47-invite.js)
   bindDemo_();
   bindGame_();
   /* Who's here: Base's "On campus now" loads the count; the page loads team photos */
@@ -1169,7 +1216,7 @@ function bind(){
     run('respondStudentMentor',[S.auth.user,S.auth.pin,id,acc],function(d){ if(d && d.ok){ S.stuMentor={ requests:d.requests, students:d.students }; showMsg(acc?t('Accepted'):t('Declined')); } else showMsg(t('Could not save')); render(); });
   }; });
   /* 🎓 Students (staff): the students staying with us, their profiles and invite links */
-  if(S.view==='students' || (S.view==='admin' && S.adminSub==='students')){
+  if(S.view==='students' || (S.view==='admin' && S.adminSub==='students') || (S.view==='hr' && S.hrTab==='stu')){
     if(S.view==='students' && !S.stuList && !S.stuListLoading){ S.stuListLoading=true; run('studentsList',[S.auth.user,S.auth.pin],function(d){ S.stuListLoading=false; S.stuList=d||{ ok:false }; render(); }); }
     document.querySelectorAll('[data-stumake]').forEach(function(b){ b.onclick=function(){
       b.disabled=true;
@@ -1882,10 +1929,6 @@ function bind(){
     var payload={
       name:document.getElementById('p_name').value.trim(),
       email:document.getElementById('p_email').value.trim(),
-      campus:document.getElementById('p_campus').value,
-      dept:document.getElementById('p_dept').value,
-      ministry:minSelValue_('p_ministry','p_dept').ministry,
-      ministries:[].map.call(document.querySelectorAll('[data-pmin]:checked'), function(c){ return c.getAttribute('data-pmin'); }),
       role:document.getElementById('p_role').value.trim(),
       staffType:document.getElementById('p_type').value,
       sex:(document.getElementById('p_sex')||{}).value||'',
@@ -1895,7 +1938,12 @@ function bind(){
       joined:document.getElementById('p_joined').value.trim(),
       debt:S.profile&&S.profile.debt?true:false
     };
-    var pk=minSelValue_('p_ministry','p_dept'); if(pk.cdKind!==undefined) payload.cdKind=pk.cdKind;
+    if(document.getElementById('p_dept')){   // only while setting up — afterwards an admin or the structure sets it (profPlaceLocked_)
+      payload.campus=document.getElementById('p_campus').value; payload.dept=document.getElementById('p_dept').value;
+      payload.ministry=minSelValue_('p_ministry','p_dept').ministry;
+      payload.ministries=[].map.call(document.querySelectorAll('[data-pmin]:checked'), function(c){ return c.getAttribute('data-pmin'); });
+      var pk=minSelValue_('p_ministry','p_dept'); if(pk.cdKind!==undefined) payload.cdKind=pk.cdKind;
+    }
     sp.disabled=true; sp.textContent=t('Saving…');
     run('updateProfile',[S.auth.user,S.auth.pin,payload],function(d){
       if(d.ok){
@@ -1949,6 +1997,7 @@ function runP(fn, args){
 
 function refreshAll(){
   if(!S.me) return Promise.resolve();
+  if(S.teamApp) return new Promise(function(res){ run('getMyBoot',[S.auth.user, S.auth.pin], function(d){ if(d && d.ok && d.teamApp) teamAppApply_(d); S.schedData=null; render(); res(); }, function(){ res(); }); });
   if(S.board){ S.orgLoading=false; orgLoad_(); if(S.bd && S.bd.ov) bdLoad_(true); return gpGuestLoadBase_(); }   // pull to refresh: the board's Overview again too
   if(S.guest) return gpGuestLoadBase_();
   var u=S.auth.user, k=S.auth.pin;
@@ -1980,7 +2029,7 @@ function refreshAll(){
    ?fresh). If the page itself came from the offline copy (the worker leaves a
    note in the gp-meta cache), the first pull that reaches the server reloads. */
 /* the page and its code (teams/*) — a change to any of them is a new version */
-var GP_VER_FILES=['teams.html','teams/teams.css','teams/01-core.js','teams/02-goals-okrs.js','teams/03-library-org.js','teams/04-ministry-strengths.js','teams/05-admin-hr.js','teams/06-numbers-contract.js','teams/07-health-leave.js','teams/08-team-profile.js','teams/09-finance.js','teams/10-review360.js','teams/16-dts.js','teams/17-tests.js','teams/18-library-plus.js','teams/19-ux.js','teams/20-game.js','teams/21-voice.js','teams/22-setup.js','teams/23-structure.js','teams/24-school.js','teams/25-intercession.js','teams/26-worship.js','teams/27-meeting.js','teams/28-rocks.js','teams/24-school.js','teams/11-bind-boot.js','finance.js','km.js','library.js', 'teams/29-report.js', 'teams/30-boardroom.js'];
+var GP_VER_FILES=['teams.html','teams/teams.css','teams/01-core.js','teams/02-goals-okrs.js','teams/03-library-org.js','teams/04-ministry-strengths.js','teams/05-admin-hr.js','teams/06-numbers-contract.js','teams/07-health-leave.js','teams/08-team-profile.js','teams/09-finance.js','teams/10-review360.js','teams/16-dts.js','teams/17-tests.js','teams/18-library-plus.js','teams/19-ux.js','teams/20-game.js','teams/21-voice.js','teams/22-setup.js','teams/23-structure.js','teams/24-school.js','teams/25-intercession.js','teams/26-worship.js','teams/27-meeting.js','teams/28-rocks.js','teams/24-school.js','teams/11-bind-boot.js','finance.js','km.js','library.js', 'teams/29-report.js', 'teams/30-boardroom.js','teams/31-today.js','teams/32-kitchen.js','teams/33-pip.js','teams/34-myfinance.js','teams/35-worshiphub.js','teams/36-outreach.js','teams/37-bible.js','bible-plans.js','teams/38-srmin.js','teams/39-jobs.js','teams/40-rota.js','teams/41-mbook.js','teams/42-tour.js','teams/43-teamapp.js','teams/46-cninvite.js','teams/47-invite.js','teams/48-call.js','teams/45-coach.js','teams/44-localout.js','socials.js'];
 if(gpTasksApp_()) GP_VER_FILES=['tasks.html'].concat(GP_VER_FILES.slice(1), ['teams/12-tasks.js','teams/13-calendar.js']);   // the tasks app's page is tasks.html
 var gpVerBase=null, gpVerStale=false;
 function gpVerSig_(){

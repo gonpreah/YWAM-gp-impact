@@ -1,7 +1,7 @@
 /* Ministry tools on the page: Campus Leadership's "My week" and the Cafe's
    Today / Till / Rota / Week / Set up, each filling its numbers by itself. */
 import vm from 'node:vm';
-import { REPO, PUBLIC, tmpDir, CHROMIUM } from './env.mjs';
+import { REPO, PUBLIC, tmpDir, CHROMIUM, mmGo } from './env.mjs';
 import { chromium, devices } from 'playwright';
 import http from 'node:http';
 import fs from 'node:fs';
@@ -93,12 +93,16 @@ const txt = p => p.$eval('#main', e => e.innerText);
   await page.click('[data-lwkind="gospel"]'); await page.waitForTimeout(200);
   await page.fill('#lwQty', '2.5'); await page.click('#lwSave'); await page.waitForTimeout(1200);
   ok('gospel hours count as hours', /2\.5h/.test(await page.$eval('.lwTotals', e => e.innerText)) && ent('Campus Director', 'Hours Sharing the Gospel').value === 2.5);
+  ok('… the rest folded, each with a line saying where it stands', (await page.$$('details.lwFold:not([open])')).length >= 2);
+  await page.click('[data-lwfold="partners"] > summary'); await page.waitForTimeout(150);
   await page.fill('#lwPName', 'Grace Church'); await page.fill('#lwPOrg', 'Siem Reap'); await page.click('#lwPAdd'); await page.waitForTimeout(1200);
   await page.click('[data-lwconnect]'); await page.waitForTimeout(1200);
   ok('a partner, and "Connected" logs a partner connection', /Partner connection · Grace Church/.test(await txt(page)) && ent('Campus Director', 'Partner Connections').value === 1);
+  if (await page.$('[data-lwfold="reflect"]:not([open])')) { await page.click('[data-lwfold="reflect"] > summary'); await page.waitForTimeout(150); }
   await page.click('[data-lwrate="vision|8"]'); await page.click('[data-lwrate="comms|7"]'); await page.click('[data-lwrate="partners|9"]');
   await page.click('#lwRateSave'); await page.waitForTimeout(1200);
   ok('the Director’s reflection fills the three scores', ent('Campus Director', 'Base Vision (1-10)').value === 8 && ent('Campus Director', 'Partner Relationships (1-10)').value === 9);
+  if (await page.$('[data-lwfold="plants"]:not([open])')) { await page.click('[data-lwfold="plants"] > summary'); await page.waitForTimeout(150); }
   await page.fill('#lwBName', 'YWAM Battambang'); await page.fill('#lwBPlace', 'Battambang'); await page.click('#lwBAdd'); await page.waitForTimeout(1200);
   ok('a base plant on the list counts as in planning', /YWAM Battambang/.test(await txt(page)) && ent('Campus Director', 'Base Plants in Planning').value === 1);
   await page.evaluate(() => window.scrollTo(0, 0)); await page.waitForTimeout(200);
@@ -112,8 +116,14 @@ const txt = p => p.$eval('#main', e => e.innerText);
 }
 {
   const { ctx, page } = await open('vanna');
-  ok('the cafe’s My Ministry opens on the cafe tool, Today — one row of tabs: Today · Till · Rota · Week · Scorecard · Tasks · Rocks', !!(await page.$('.mmTabs .gtTab.on[data-cafetab="today"]')) && (await page.$$eval('.mmTabs .gtTab', b => b.map(x => x.textContent))).join() === 'Today,Till,Rota,Week,Scorecard,Tasks,Rocks' && !!(await page.$('#cafeOpenBtn')) && (await page.$$('.cafeTick')).length >= 4);
+  ok('the cafe’s My Ministry opens on Today — Today · Dashboard · By month · Our tools, and no Scorecard to type into (Dec 2026)', !!(await page.$('.mmTabs .gtTab.on[data-cafetab="today"]')) && (await page.$$eval('.mmTabs .gtTab', b => b.map(x => x.textContent))).join() === 'Today,Dashboard,By month,Our tools' && !!(await page.$('#cafeOpenBtn')) && (await page.$$('.cafeTick')).length >= 4);
+  await page.click('.mmTabs [data-mmtab="mmtools"]'); await page.waitForSelector('#mmTools');
+  ok('Our tools is one page of big buttons: Till · Rota, each with a line under it', (await page.$$eval('#mmTools .mmTool', b => b.map(x => x.getAttribute('data-cafetab')).join())) === 'till,rota' && await page.$$eval('#mmTools .mmTool', b => b.every(x => x.querySelector('small') && x.querySelector('small').textContent.length > 5 && x.getBoundingClientRect().height >= 44)));
   ok('… and a barista gets no Set up tab', !(await page.$('[data-cafetab="setup"]')));
+  await page.click('#mmTools [data-cafetab="rota"]'); await page.waitForTimeout(300);
+  ok('a button opens that tool in place, under one “← Our tools” line', !!(await page.$('#mmToolBack')) && !!(await page.$('.mmTabs .gtTab.on[data-mmtab="mmtools"]')) && !(await page.$('#mmTools')));
+  await page.click('#mmToolBack'); await page.waitForSelector('#mmTools');
+  await page.click('.mmTabs [data-cafetab="today"]'); await page.waitForTimeout(300);
   const ticks = await page.$$('[data-cafetick^="open|"]'); await ticks[0].check(); await ticks[1].check();
   await page.screenshot({ path: OUT + '/cafe-open.png' });
   await page.click('#cafeOpenBtn'); await page.waitForTimeout(1200);
@@ -130,10 +140,19 @@ const txt = p => p.$eval('#main', e => e.innerText);
   ok('the conversation and salvation counters fill their numbers', ent('Cafe', 'Gospel Conversations').value === 1 && ent('Cafe', 'Salvations').value === 1);
   await page.fill('#cafeExpAmt', '4'); await page.fill('#cafeExpNote', 'ice'); await page.click('#cafeExpAdd'); await page.waitForTimeout(1200);
   ok('an expense goes into the week’s expenses', ent('Cafe', 'Weekly Expenses ($)').value === 4);
-  await page.click('[data-cafetab="week"]'); await page.waitForTimeout(400);
-  ok('Week shows the numbers the tool fills in', /Cups sold\s*3/i.test(await txt(page)) && (await page.$$('.cafeBar')).length === 7);
+  await page.click('.mmTabs [data-cafetab="today"]'); await page.waitForTimeout(300);
+  await page.fill('#cafeEvName', 'Friday game night'); await page.click('[data-cafeev="game"]'); await page.waitForTimeout(1200);
+  ok('an event hosted today is logged on Today, and counts as Events Hosted', /Friday game night/.test(await page.$eval('#cafeEvents', e => e.innerText)) && ent('Cafe', 'Events Hosted').value === 1);
+  await mmGo(page, 'cafedash'); await page.waitForTimeout(400);
+  ok('the Dashboard: Week · Quarter · Year, opening on the quarter, its tiles from what the tool filled', (await page.$$eval('[data-cafeper]', b => b.map(x => x.getAttribute('data-cafeper')).join())) === 'week,quarter,year' &&
+    !!(await page.$('[data-cafeper="quarter"].on')) && /\b3\b/.test(await page.$eval('[data-cafetile="Cups Sold"]', e => e.innerText)) && /\b1\b/.test(await page.$eval('[data-cafetile="Events Hosted"]', e => e.innerText)) && (await page.$$('#cafeQBars .cafeBar')).length === 13);
+  ok('… with the quarter as Q1–Q4 chips, the ones still to come shut', (await page.$$('[data-cafeq]')).length === 4 && !!(await page.$('[data-cafeq].blue')));
+  ok('… and no goals yet says so — the scoreboard waits for them (a barista can’t set them)', /No goals yet/.test(await page.$eval('#cafeGoals', e => e.innerText)) && !!(await page.$('#scbEmpty')) && !(await page.$('#cafeQgEdit')) && !(await page.$('#cafeQgStart')));
+  ok('… and what goals are, in a line', /what we aim for each quarter/.test(await page.$eval('#cafeGoalsWhat', e => e.textContent)));
+  await page.click('[data-cafeper="week"]'); await page.waitForTimeout(300);
+  ok('Week shows the numbers the tool fills in, and the Friday card for cups and income', /Cups sold\s*3/i.test(await txt(page)) && (await page.$$('.cafeBars:not(.cafeQBars) .cafeBar')).length === 7 && !!(await page.$('#cafeWkCups')) && !!(await page.$('#cafeWkIncome')));
   await page.screenshot({ path: OUT + '/cafe-week.png', fullPage: true });
-  await page.click('[data-cafetab="rota"]'); await page.waitForTimeout(400);
+  await mmGo(page, 'rota'); await page.waitForTimeout(400);
   await page.click('[data-cafecell="0|0"]'); await page.waitForTimeout(300);
   await page.click('[data-cafewho="st3"]'); await page.waitForTimeout(1200);
   ok('the rota: tap a shift, pick who', /Vanna/.test(await page.$eval('[data-cafecell="0|0"]', e => e.innerText)));
@@ -142,47 +161,102 @@ const txt = p => p.$eval('#main', e => e.innerText);
   const ct = await page.$$('[data-cafetick^="close|"]'); await ct[0].check();
   await page.fill('#cafeCash', '25.5'); await page.click('#cafeCloseBtn'); await page.waitForTimeout(1200);
   ok('closing for the day keeps the cash', /Closed at .* cash \$25\.50/.test(await txt(page)));
-  await page.click('.mmTabs [data-mmtab="numbers"]'); await page.waitForTimeout(600);
-  ok('"The numbers" is the usual page, saying the tool fills it', /fill themselves in/.test(await txt(page)));
-  ok('… and the phone remembers that choice for next time', await page.evaluate(() => (JSON.parse(localStorage.getItem('gp-mm-tab') || '{}')['Community Service|Cafe'])) === 'numbers');
+  ok('no Scorecard and no week boxes to type into', !(await page.$('[data-mmtab="mmplan"]')) && !(await page.$('#kpiInputBtn')) && !(await page.$('#scoreBoard')));
+  await mmGo(page, 'cafedash'); await page.waitForTimeout(300);
+  /* Nov 2026 (Uriah): a ministry's page opens on its first tab every time the app is opened; a tab chosen stays for the visit (31-today.js) */
+  ok('… and the tab chosen is kept for this visit (not on the phone: the next open is Today again)', await page.evaluate(() => (JSON.parse(sessionStorage.getItem('gp-mm-tab') || '{}')['Community Service|Cafe']) === 'cafedash' && !localStorage.getItem('gp-mm-tab')));
   ok('nothing scrolls sideways', await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth + 1));
   await ctx.close();
 }
 {
   const { ctx, page } = await open('kanha');
-  await page.click('[data-cafetab="setup"]'); await page.waitForTimeout(300);
+  await mmGo(page, 'setup'); await page.waitForTimeout(300);
   ok('the cafe’s leader has Set up: the menu and checklists', (await page.$$('.cafeMenuRow')).length >= 4 && !!(await page.$('#cafeSetOpen')));
   await page.click('#cafeMenuAdd'); await page.waitForTimeout(200);
   const rows = await page.$$('.cafeMenuRow'); const last = rows[rows.length - 1];
   await (await last.$('[data-cafemenu$="|name"]')).fill('Mango smoothie'); await (await last.$('[data-cafemenu$="|price"]')).fill('2.75');
   await page.click('#cafeSetSave'); await page.waitForTimeout(1200);
-  await page.click('[data-cafetab="till"]'); await page.waitForTimeout(300);
+  await mmGo(page, 'till'); await page.waitForTimeout(300);
   ok('a new menu item is on the till', /Mango smoothie/.test(await txt(page)));
+  /* the quarter's goals: the cafe's leader sets them on the Dashboard */
+  await mmGo(page, 'cafedash'); await page.waitForTimeout(400);
+  await page.click('#cafeQgEdit'); await page.waitForTimeout(200);
+  await page.fill('[data-cafeqg="Cups Sold"]', '2000'); await page.fill('[data-cafeqg="Gospel Conversations"]', '120'); await page.fill('[data-cafeqg="Salvations"]', '12'); await page.fill('[data-cafeqg="Events Hosted"]', '6'); await page.fill('[data-cafeqg="Weekly Income ($)"]', '9000');
+  await page.click('#cafeQgSave'); await page.waitForTimeout(1200);
+  const row = (mem.metricOverrides || []).find(r => r.dept === 'Community Service' && r.ministry === 'Cafe');
+  ok('the leader sets the quarter’s goals — cups, gospel, salvations, events — and they are saved', row && row.qgoals && row.qgoals['Cups Sold'] === 2000 && row.qgoals['Events Hosted'] === 6, JSON.stringify(row && row.qgoals));
+  ok('… income too', row && row.qgoals && row.qgoals['Weekly Income ($)'] === 9000);
+  /* the scoreboard (Dec 2026, Andrew: "like a soccer scoreboard with home and away") */
+  ok('the goals are a scoreboard: home (so far) against away (the goal), a match clock, one row a goal', !!(await page.$('#cafeScb .scbTeams')) && /\d+′|FT/.test(await page.$eval('#cafeScb .scbClock', e => e.textContent)) &&
+    (await page.$$('#cafeGoals [data-cafegoal]')).length === 5 && /2,000/.test(await page.$eval('[data-cafegoal="Cups Sold"] .scbDig.away', e => e.textContent)) && /\$9,000/.test(await page.$eval('[data-cafegoal="Weekly Income ($)"] .scbDig.away', e => e.textContent)));
+  ok('… each row says how many more to go', /more to go|Goal reached|Beat it|short|Kick-off/i.test(await page.$eval('[data-cafegoal="Cups Sold"] .scbLine', e => e.textContent)));
+  await page.click('[data-scbrow="Cups Sold"]'); await page.waitForTimeout(250);
+  ok('… a tap on a row opens its details, without a redraw', await page.$eval('[data-scbrow="Cups Sold"]', e => e.getAttribute('aria-expanded') === 'true' && !e.querySelector('.scbMore').hidden) && /week|quarter|No weeks/i.test(await page.$eval('[data-scbrow="Cups Sold"] .scbMore', e => e.textContent)));
+  await page.screenshot({ path: OUT + '/cafe-dash-quarter.png', fullPage: true });
+  await page.click('[data-cafeper="year"]'); await page.waitForTimeout(300);
+  ok('Year: the year so far and a table of quarters', !!(await page.$('#cafeYear table')) && (await page.$$('#cafeYear thead th')).length === 6);
+  { const y0 = await page.evaluate(() => thisWeekYear()), yrs = await page.$$eval('[data-cafeyr]', b => b.map(x => Number(x.getAttribute('data-cafeyr'))));
+    ok('a year at a time: from 2024 to next year, this year marked', yrs[0] === 2024 && yrs[yrs.length - 1] === y0 + 1 && !!(await page.$(`[data-cafeyr="${y0}"].blue`)), yrs.join());
+    await page.click(`[data-cafeyr="${y0 + 1}"]`); await page.waitForTimeout(250);
+    ok('next year: not started, its quarters show the goals to aim for', !!(await page.$('#cafeYrNext')) && /🎯/.test(await page.$eval('#cafeYear tbody', e => e.textContent)));
+    await page.click('[data-cafeper="quarter"]'); await page.waitForTimeout(250);
+    ok('… and its quarter’s scoreboard waits for kick-off, Q1 to Q4 all open', /Kick-off/i.test(await page.$eval('#cafeGoals', e => e.textContent)) && (await page.$$('[data-cafeq]:not([disabled])')).length === 4);
+    ok('… until it has its own, next year uses this year’s goals, and says so', /2,000/.test(await page.$eval('[data-cafegoal="Cups Sold"] .scbDig.away', e => e.textContent)) && !!(await page.$('#cafeGoalsFrom')));
+    await page.click('#cafeQgEdit'); await page.waitForTimeout(200);
+    ok('… setting them says which year', new RegExp('Goals for ' + (y0 + 1)).test(await page.$eval('#cafeGoals', e => e.textContent)));
+    await page.fill('[data-cafeqg="Cups Sold"]', '3000'); await page.click('#cafeQgSave'); await page.waitForTimeout(1200);
+    { const rw = (mem.metricOverrides || []).find(r => r.dept === 'Community Service' && r.ministry === 'Cafe');
+      ok('next year’s own goals are saved apart; this year’s stay', rw.qgoalsYr && rw.qgoalsYr[String(y0 + 1)]['Cups Sold'] === 3000 && rw.qgoals['Cups Sold'] === 2000, JSON.stringify(rw.qgoalsYr));
+      ok('… and its scoreboard aims for them', /3,000/.test(await page.$eval('[data-cafegoal="Cups Sold"] .scbDig.away', e => e.textContent)) && !(await page.$('#cafeGoalsFrom'))); }
+    await page.click(`[data-cafeyr="${y0}"]`); await page.waitForTimeout(250);
+    ok('… this year’s scoreboard is as it was', /2,000/.test(await page.$eval('[data-cafegoal="Cups Sold"] .scbDig.away', e => e.textContent)));
+    await page.click(`[data-cafeyr="${y0 - 1}"]`); await page.waitForFunction(() => !!document.querySelector('#cafeGoals'), null, { timeout: 8000 }).catch(() => {});
+    ok('last year loads on its own and opens on its Q4, every quarter open', !!(await page.$('#cafeGoals')) && !!(await page.$('[data-cafeq="3"].blue')) && (await page.$$('[data-cafeq]:not([disabled])')).length === 4 && !(await page.$('#cafeYrNext')));
+    await page.click(`[data-cafeyr="${y0}"]`); await page.waitForTimeout(250);
+    await page.click('[data-cafeper="year"]'); await page.waitForTimeout(250); }
+  await page.screenshot({ path: OUT + '/cafe-dash-year.png', fullPage: true });
+  await page.click('.mmTabs [data-cafetab="today"]'); await page.waitForTimeout(300);
+  await page.screenshot({ path: OUT + '/cafe-today.png', fullPage: true });
+  ok('Today has a little scoreboard — the cups against their goal — which opens the Dashboard', !!(await page.$('#cafeGoalsLine.scbMini')) && /2,000/.test(await page.$eval('#cafeGoalsLine', e => e.textContent)));
+  await page.click('#cafeGoalsLine'); await page.waitForTimeout(300);
+  ok('… on its quarter', !!(await page.$('#cafeGoals')) && !!(await page.$('[data-cafeper="quarter"].on')));
   await ctx.close();
 }
 {
   const { ctx, page } = await open('vanna', { small: true, km: true });
   ok('in Khmer at 320px the cafe tool fits', await page.evaluate(() => document.documentElement.scrollWidth <= 321));
-  await page.click('[data-cafetab="till"]'); await page.waitForTimeout(300);
+  await mmGo(page, 'till'); await page.waitForTimeout(300);
   ok('… and so does the till', await page.evaluate(() => document.documentElement.scrollWidth <= 321));
   await ctx.close();
 }
 {
   const { ctx, page } = await open('kanha');
-  await page.click('[data-cafetab="setup"]'); await page.waitForTimeout(300);
+  await mmGo(page, 'setup'); await page.waitForTimeout(300);
   await page.click('[data-cafetill="hangpopok"]'); await page.waitForTimeout(1200);
-  await page.click('[data-cafetab="till"]'); await page.waitForTimeout(300);
-  ok('with HangPopok as the till, the Till tab asks for the day’s totals instead of the menu', !!(await page.$('#cafePosSales')) && !(await page.$('.cafeMenu')));
-  const before = ent('Cafe', 'Cups Sold').value;
-  await page.fill('#cafePosSales', '84.50'); await page.fill('#cafePosReceipts', '31'); await page.fill('#cafePosCups', '40');
+  await mmGo(page, 'till'); await page.waitForTimeout(300);
+  ok('with HangPopok as the till, the Till tab asks for the day’s totals instead of the menu — sales and receipts, the cups are weekly now', !!(await page.$('#cafePosSales')) && !(await page.$('.cafeMenu')) && !(await page.$('#cafePosCups')));
+  const cBefore = ent('Cafe', 'Customers Served').value;
+  await page.fill('#cafePosSales', '84.50'); await page.fill('#cafePosReceipts', '31');
   await page.click('#cafePosSave'); await page.waitForTimeout(1200);
-  ok('… and they fill the week like sales made in the app', ent('Cafe', 'Cups Sold').value === before + 40 && /Saved at/.test(await txt(page)));
+  ok('… and they fill the week like sales made in the app', ent('Cafe', 'Customers Served').value === cBefore + 31 && /Saved at/.test(await txt(page)));
+  /* Friday: the week's cups sold and total income, typed once (Dec 2026, Andrew) */
+  await mmGo(page, 'cafedash'); await page.waitForTimeout(300); await page.click('[data-cafeper="week"]'); await page.waitForTimeout(300);
+  await page.fill('#cafeWkCups', '412'); await page.fill('#cafeWkIncome', '980.5'); await page.click('#cafeWkCupsSave'); await page.waitForTimeout(1200);
+  ok('the week’s cups and income typed on Friday are the week’s Cups Sold and Weekly Income, and Profit follows', ent('Cafe', 'Cups Sold').value === 412 && ent('Cafe', 'Weekly Income ($)').value === 980.5 &&
+    ent('Cafe', 'Weekly Profit ($)').value === Math.round((980.5 - ent('Cafe', 'Weekly Expenses ($)').value) * 100) / 100 && /Saved/.test(await page.$eval('#cafeCups', e => e.innerText)), JSON.stringify([ent('Cafe', 'Cups Sold'), ent('Cafe', 'Weekly Income ($)')]));
+  ok('… and with goals set, GOAL! pops up — the scoreboard counting up, and how many more to go', !!(await page.$('#scbPop')) && /GOAL|beat the goal/i.test(await page.$eval('#scbPop .scbGoalWord', e => e.textContent)) &&
+    /412/.test(await page.$eval('#scbPop [data-scbhome="Cups Sold"]', e => e.textContent)) && /more to go|Beat it|reached/i.test(await page.$eval('#scbPop [data-scbrow="Cups Sold"] .scbLine', e => e.textContent)) && /☕ \+\d+/.test(await page.$eval('#scbPop .scbPopSub', e => e.textContent)));
+  await page.screenshot({ path: OUT + '/cafe-goal.png' });
+  await page.click('#scbPopDone'); await page.waitForTimeout(200);
+  ok('… and Let’s go! closes it', !(await page.$('#scbPop')));
   await page.screenshot({ path: OUT + '/cafe-hangpopok.png', fullPage: true });
   await ctx.close();
 }
 {
   const { ctx, page } = await open('cd', { lw: 'base' });
   ok('a Director’s Overview: the departments’ pulse and who leads what', !!(await page.$('#leadBase')) && (await page.$$('.pulseCard')).length >= 3 && /Clear leaders/.test(await txt(page)));
+  ok('Clear leaders is one folded line, with its count', !(await page.$eval('#lbLeaders', d => d.open)) && /Clear leaders\s*1 \/ \d+/.test(await page.$eval('#lbLeaders > summary', e => e.innerText)));
+  await page.click('#lbLeaders > summary'); await page.waitForTimeout(150);
   ok('… with the ministries that have no leader yet', (await page.$$('.lbDeptLine')).length >= 3 && /\b1 \/ \d+/.test(await page.$eval('.lbBig', e => e.innerText)));
   ok('… and the money ahead, a tile that opens the Finances tab (no leadership code any more)', !!(await page.$('.mmTile[data-lwtab="money"]')) && !(await page.$('#lmUnlock')) && !(await page.$('.lmTable')));
   await page.click('#lbGoTues'); await page.waitForTimeout(800);

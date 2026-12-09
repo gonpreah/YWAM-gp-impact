@@ -84,19 +84,67 @@ var ICP_AUTO_METRICS = ['Prayer Meetings Held','Prayer Hours Covered','Ministrie
    compares the two): change one, change both. */
 var SCHOOL_TOOL = {
   'Youth Education|YDC': { metrics: { days: 'Days with Classes', enrolled: 'Youth Enrolled', tests: 'Tests Held', pass: 'Passing Rate (%)',
-    parties: 'Parties Thrown', comps: 'Competitions Held', salv: 'Salvations', bapt: 'Baptisms', disc: 'Students in Discipleship', church: 'Students Brought to Local Church' } }
+    parties: 'Parties Thrown', comps: 'Competitions Held', salv: 'Salvations', bapt: 'Baptisms', disc: 'Students in Discipleship', church: 'Students Brought to Local Church' } },
+  'Community Service|Ponlork School': { optIn: true, campuses: ['siemreap'], metrics: { enrolled: 'Students Enrolled', disc: 'Students in Discipleship', salv: 'Salvations', bapt: 'Baptisms' } },
+  'Community Service|LTN': { optIn: true, campuses: ['siemreap'], metrics: { enrolled: 'Students Enrolled', disc: 'Students in Discipleship', salv: 'Salvations', bapt: 'Baptisms' } },
+  'Community Service|Sry Noi': { optIn: true, campuses: ['siemreap'], metrics: { enrolled: 'Students Enrolled', disc: 'Students in Discipleship', salv: 'Salvations', bapt: 'Baptisms' } },
+  'Community Service|GP Education': { optIn: true, campuses: ['poipet'], metrics: { enrolled: 'Students Enrolled', disc: 'Students in Discipleship', salv: 'Salvations', bapt: 'Baptisms' } }
 };
+/* The community schools (Nov 2026): optIn — the tool counts nothing until the school's leader switches it on — and only on the campus that has them. */
 function schoolToolFor(dept, ministry) { var k = dept + '|' + ministry; return Object.prototype.hasOwnProperty.call(SCHOOL_TOOL, k) ? SCHOOL_TOOL[k] : null; }
 /* Worship's rota counts these (Nov 2026; "Worship" in api.js, WORSHIP_AUTO — keep the two lists the same):
    services held, attendance, practice hours, musicians in training, and our own songs written, recorded and
    uploaded. Salvations stays typed on the Numbers tab. Both campuses. */
 var WORSHIP_AUTO_METRICS = ['Worship Nights Hosted','Attendance at Gatherings','Musicians in Training','Hours Spent Practicing',
   'Songs Written','Songs Recorded','Songs Uploaded to Social Media'];
+/* Faith numbers — salvations, baptisms, healings, the gospel heard and the rest. ONE list for the whole app: the quarterly
+   report's "leave out faith numbers" tick (29-report.js) and My Ministry's Today screen (31-today.js), where they are
+   counted in a plain row and are never part of the game — no tile, no ring, no celebration, no badge. */
+var GP_FAITH_RE = /salvation|baptis|gospel|healing|discipl|church|prayer|testimon|worship|bible|evangel|congregation/i;
+/* ---------- The core numbers (Nov 2026, Uriah: "phased rollouts of the My Ministry page … simple core metrics that we need
+   to report to government and stuff … as simple as possible, as easy, fun, chill as possible") ----------
+   Phase one: a ministry's page asks for these few and nothing else — who we served, what we ran, who we trained, plus
+   Salvations where the ministry counts them. Every other metric is still in the taxonomy, still saved, still on the
+   dashboards and in "Edit what we track"; it is only not ASKED for until its leader taps "Show all our numbers".
+   Not here on purpose: the Cafe, Campus Leadership, the Finances office (their own tools) and ministries whose numbers
+   count themselves (GPDTS, YDC, Worship, Intercession, Outreach Teams). To end phase one for a ministry, delete its line. */
+var SCHOOL_CORE = ['Students Enrolled', 'Students Graduated', 'Outreach Locations Reached', 'Salvations'];
+var COMMUNITY_SCHOOL_CORE = ['Students Enrolled', 'Students Supported Financially', 'Students Given Food & Housing', 'Salvations'];
+var CORE_METRICS = {
+  'Community Service|GP Education': COMMUNITY_SCHOOL_CORE, 'Community Service|Ponlork School': COMMUNITY_SCHOOL_CORE,
+  'Community Service|LTN': COMMUNITY_SCHOOL_CORE, 'Community Service|Sry Noi': COMMUNITY_SCHOOL_CORE,
+  'Youth Education|Sports': ['Sessions / Leagues Run', 'Youth Participating', 'Current Coaches', 'Salvations'],
+  'Youth Education|GP Media': ['Facebook Followers', 'Instagram Followers', 'TikTok Followers', 'YouTube Followers', 'Salvations'],
+  'Leadership Development|DTS': SCHOOL_CORE, 'Leadership Development|DBS': SCHOOL_CORE,
+  'Leadership Development|BCS': SCHOOL_CORE, 'Leadership Development|SOMD': SCHOOL_CORE,
+  'Leadership Development|SMS': ['Students Enrolled', 'Students Graduated', 'Content Pieces Posted', 'Salvations'],
+  'Leadership Development|Evangelism': ['Evangelistic Events Held', 'People Reached with Gospel', 'Salvations'],
+  'Leadership Development|Church Partnerships': ['Partner Churches Supported', 'Combined Congregation Attendance', 'Salvations'],
+  'Skills Training|Hospitality': ['Guests Welcomed', 'Trainees in Track', 'Training Hours Delivered'],
+  'Skills Training|Technical': ['Projects Completed', 'Trainees in Track', 'Training Hours Delivered'],
+  'Skills Training|Culinary': ['People Cooked For', 'Trainees in Track', 'Training Hours Delivered'],
+  'Leadership Development|Community Night': ['Community Nights Held', 'People Attended', 'Salvations']
+};
+/* Siem Reap's outreach push (Dec 2026, Uriah): Community Night and Evangelism are in Community Service there, Leadership
+   Development in Poipet. MINISTRY_MOVES_AT in api.js reads their old Siem Reap rows under the new department. */
+var MINISTRY_MOVED_AT = { siemreap: { 'Community Night': 'Community Service', 'Evangelism': 'Community Service' } };
+CORE_METRICS['Community Service|Evangelism'] = CORE_METRICS['Leadership Development|Evangelism'];
+CORE_METRICS['Community Service|Community Night'] = CORE_METRICS['Leadership Development|Community Night'];
+/* the department a ministry is in on a campus — for the few places that name Community Night or Evangelism */
+function deptOfMinistry(campusId, ministry, dflt){ var at = MINISTRY_MOVED_AT[campusId]; return (at && at[ministry]) || dflt; }
+/* A ministry's name as people read it, where it differs from the name the data is kept under (Nov 2026, Andrew: "change
+   Worship to GP Music"). The key stays 'Worship' — its numbers, people, rota, rocks and tasks are all kept under it —
+   and t() shows the new name everywhere a ministry is named. */
+var MIN_DISPLAY = { 'Worship': 'GP Music' };
+function coreMetricsFor(dept, ministry) { var l = CORE_METRICS[dept + '|' + ministry]; return l ? l.slice() : null; }
+
+var SOCIAL_AUTO = {};   // campus → GP Media's followers that come in by themselves (the boot's socialAuto)
 function autoMetricsFor(campus, dept, ministry) {
+  if (dept === 'Youth Education' && ministry === 'GP Media') return (SOCIAL_AUTO[campus] || []).slice();   // the followers its socials brought in (set from the boot; teams/31-today.js "Our socials")
   if (dept === 'Youth Education' && ministry === 'Worship') return WORSHIP_AUTO_METRICS.slice();
   if (dept === 'Youth Education' && ministry === 'Intercession') return ICP_AUTO_METRICS.slice();
   var sc = schoolToolFor(dept, ministry);
-  if (sc) return Object.keys(sc.metrics).map(function (k) { return sc.metrics[k]; });
+  if (sc && !sc.optIn) return Object.keys(sc.metrics).map(function (k) { return sc.metrics[k]; });   // a community school (optIn) keeps every metric on its Scorecard: typed until its leader switches the tool's count on
   return campus === 'siemreap' && dept === 'Leadership Development' && ministry === 'GPDTS'
     ? DTS_AUTO_METRICS.slice() : [];
 }
@@ -122,8 +170,8 @@ function getBaselineDepartments(campusId){
       'Outreach Teams': ['Teams Hosted','Gospel Presentations Given','People Heard the Gospel',
         'People Served','Volunteers Mobilized','Community Service Hours','Healings',
         'Kids Classes Run','Total Kids','Salvations','Baptisms','People Connected to Local Church'],
-      'Cafe': ['Days Open','Cups Sold','Customers Served','Gospel Conversations','Salvations',
-        'Weekly Profit ($)','Weekly Expenses ($)','Total in Bank Account ($)'],
+      'Cafe': ['Days Open','Cups Sold','Customers Served','Gospel Conversations','Salvations','Events Hosted',
+        'Weekly Income ($)','Weekly Profit ($)','Weekly Expenses ($)','Total in Bank Account ($)'],
     },
     'Youth Education': {
       'Intercession': ['Prayer Hours Covered','Prayer Meetings Held','Ministries Covered in Prayer',
@@ -147,7 +195,9 @@ function getBaselineDepartments(campusId){
         'Projects in Process','Base Upkeep Score (1-10)'],
       'Culinary': ['Training Hours Delivered','Trainees in Track','People Cooked For',
         'Breakfasts Served','Lunches Served','Dinners Served','New Meals Tried',
-        'Food Taste (1-10)','Food On Time (1-10)','Food On Budget (1-10)']
+        'Food Taste (1-10)','Food On Time (1-10)','Food On Budget (1-10)'],
+      'HR': ["Contracts Signed","Candidates Followed Up","Interviews Held","New Staff Welcomed"],   // Nov 2026, Andrew
+      'Admin': ["Requests Handled","Documents Processed","Visas Processed"]
     },
     'Campus Leadership': {
       'Community Service': BL_COMMON.concat(BL_DEPT_EXTRA),
@@ -180,6 +230,13 @@ function getBaselineDepartments(campusId){
     'People Reached with Gospel','Salvations','Baptisms','People Connected to Local Church'];
   LD['Church Partnerships'] = ['Partner Churches Supported','Churches Being Led',
     'Combined Congregation Attendance','Salvations','Baptisms','New Churches Planted'];
+  LD['Community Night'] = ["Community Nights Held","People Attended","First-Time Guests","Salvations"];   // Nov 2026, Andrew
+  if (campusId === 'siemreap') {   // Siem Reap: into Community Service, right after Outreach Teams (MINISTRY_MOVED_AT)
+    var CS = d['Community Service'], CS2 = {};
+    Object.keys(CS).forEach(function(m){ CS2[m] = CS[m]; if (m === 'Outreach Teams') { CS2['Evangelism'] = LD['Evangelism']; CS2['Community Night'] = LD['Community Night']; } });
+    delete LD['Evangelism']; delete LD['Community Night'];
+    d['Community Service'] = CS2;
+  }
   /* The community schools differ by campus: Poipet runs GP Education; Siem
      Reap runs Ponlork, LTN and Sry Noi (no GP Education there — Oct 2026). */
   if (campusId === 'siemreap') {
@@ -288,6 +345,7 @@ var MIN_EMOJI = {
   'GPDTS':'\ud83d\udd25', 'DTS':'\ud83d\udd25', 'DBS':'\ud83d\udcd6', 'SMS':'\ud83d\udcf1',
   'BCS':'\ud83d\udcac', 'SOMD':'\ud83c\udf93', 'Evangelism':'\ud83d\udce2', 'Church Partnerships':'\u26ea',
   'Finances':'\ud83d\udcb0', 'Hospitality':'\ud83c\udf3a', 'Technical':'\ud83d\udd27', 'Culinary':'\ud83c\udf72',
+  'Community Night':'\ud83c\udf19', 'HR':'\ud83d\uddc2\ufe0f', 'Admin':'\ud83d\udccb',
   'Community Service':'\ud83e\udd1d', 'Youth Education':'\ud83c\udf1f', 'Leadership Development':'\ud83c\udf31',
   'Skills Training':'\ud83d\udee0\ufe0f', 'Campus Leadership':'\u2726', 'Campus Director':'\u2726'
 };

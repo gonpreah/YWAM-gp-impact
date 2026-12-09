@@ -36,6 +36,7 @@ function ok(name, cond, extra) {
 const base = { campus: 'siemreap', photo: '', mentorId: '', isAdmin: false, leads: [] };
 const HANA = { ...base, id: 'st_h', name: 'Hana Example', username: 'hana', dept: 'Skills Training', ministry: 'Hospitality', role: 'Host', hospitality: true };
 const ADMIN = { ...base, id: 'st_a', name: 'Adam Example', username: 'adam', dept: 'Campus Leadership', ministry: 'Campus Director', role: '', isAdmin: true, hospitality: true };
+const hospDay = (n) => new Date(NOW.getTime() + 7 * 3600e3 + n * 864e5).toISOString().slice(0, 10);
 const KIM = { ...base, id: 'st_k', name: 'Kim Example', username: 'kim', dept: 'Community Service', ministry: 'Cafe', role: '', hospitality: false };
 const day = (n) => { const d = new Date(NOW); d.setDate(d.getDate() + n); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); };
 const beds = (p, n, out) => Array.from({ length: n }, (_, i) => ({ id: p + i, label: String.fromCharCode(65 + i), out: out === i }));
@@ -69,7 +70,8 @@ async function open(who, opts) {
     requests: H.trips.map(q => ({ ...q, bookingId: (H.bookings.find(k => k.tripId === q.tripId) || {}).id || '' }))
       .concat((opts.gone || []).filter(q => H.bookings.some(k => k.id === q.bookingId)))
       .concat((opts.stays || []).filter(q => !q.declined).map(q => ({ ...q, bookingId: (H.bookings.find(k => k.stayId === q.stayId) || {}).id || '' }))),
-    changes: (opts.changes || []).filter(c => !c.done) });
+    changes: (opts.changes || []).filter(c => !c.done),
+    away: [{ staffId: 'st_k', name: 'Kim Example', from: hospDay(-2), to: hospDay(3), type: 'personal' }, { staffId: 'st_far', name: 'Sok Away', from: hospDay(12), to: hospDay(16), type: 'outside' }] });
   if (opts.schools) { const base = hospOut; hospOut = () => { const o = base(); o.requests = o.requests.concat(opts.schools.map(q => ({ ...q, bookingId: (H.bookings.find(k => k.schoolId === q.schoolId) || {}).id || '', booked: (H.bookings.find(k => k.schoolId === q.schoolId) || {}).count || 0 }))); return o; }; }
   await ctx.route('**/.netlify/functions/api', r => {
     const b = JSON.parse(r.request().postData() || '{}'); sent.push(b);
@@ -145,7 +147,8 @@ console.log('=== a Hospitality member, on a phone ===');
 const { ctx, page, errors, sent, H } = await open(HANA);
 ok('the menu has SR Hospitality', (await menuItems(page)).includes('hosp'));
 await page.click('nav.bottom [data-tab="ministry"]'); await page.waitForTimeout(400);
-ok('My Ministry has the button', !!(await page.$('#goHosp')));
+await page.click('.mmTabs [data-mmtab="mmtools"]'); await page.waitForSelector('#mmTools');   // three tabs since Nov 2026: SR Hospitality is a button on Our tools
+ok('My Ministry has the button, on Our tools', !!(await page.$('#mmTools #goHosp')));
 await page.click('#goHosp'); await page.waitForTimeout(500);
 ok('it loads the book once', sent.filter(b => b.fn === 'getHospitality').length === 1);
 ok('the overview has a New booking button for quick access', !!(await page.$('[data-hosptab="dash"].on')) && !!(await page.$('#hospNewBtn')));
@@ -407,7 +410,7 @@ console.log('=== a school: its students, in their beds ===');
 {
   const { ctx, page, errors, sent } = await open(HANA);
   await page.click('nav.bottom [data-tab="ministry"]'); await page.waitForTimeout(300);
-  await page.click('#goHosp'); await page.waitForTimeout(500);
+  await page.click('.mmTabs [data-mmtab="mmtools"]'); await page.click('#mmTools #goHosp'); await page.waitForTimeout(500);
   await page.click('[data-hosptab="book"]'); await page.click('#hospNewBtn'); await page.waitForTimeout(200);
   ok('a guest booking has no people list', !(await page.$('#hospPeople')));
   await page.click('[data-hfcat="student"]'); await page.waitForTimeout(150);
@@ -446,7 +449,7 @@ console.log('=== staff beds ===');
 {
   const { ctx, page, errors, sent, H } = await open(HANA, { extra: [{ id: 'kst', category: 'staff', name: 'Kim Example', from: day(-100), to: '', permanent: true, males: 0, females: 0, count: 1, family: false, bedIds: ['m3'], notes: '', tripId: '' }] });
   await page.click('nav.bottom [data-tab="ministry"]'); await page.waitForTimeout(300);
-  await page.click('#goHosp'); await page.waitForTimeout(500);
+  await page.click('.mmTabs [data-mmtab="mmtools"]'); await page.click('#mmTools #goHosp'); await page.waitForTimeout(500);
   await page.click('[data-hosptab="staff"]'); await page.waitForTimeout(300);
   ok('a Staff beds tab: every bed with a name box; staff already living here are filled in', (await page.$$('[data-hstaff]')).length >= 5 && await page.$eval('[data-hstaff="m3"]', i => i.value) === 'Kim Example');
   ok('a bed someone else has shows who, and can’t be typed in', /Pastor Example/.test(await page.$eval('[data-staffheld="m0"]', e => e.textContent)) && !(await page.$('[data-hstaff="m0"]')));
@@ -475,7 +478,7 @@ console.log('=== staff beds ===');
   const kGone = { id: 'kgone', category: 'team', name: 'Closed Team', from: day(4), to: day(9), males: 2, females: 1, count: 3, family: false, bedIds: ['m1', 'm2', 'f0'], notes: '', tripId: 'ta_gone', permanent: false };
   const { ctx, page, errors, sent } = await open(HANA, { extra: [kGone], gone: [{ tripId: 'ta_gone', name: 'Closed Team', country: '', from: day(4), to: day(9), size: null, males: 2, females: 1, couples: null, pending: false, portalStage: '', candidateId: '', bookingId: 'kgone', people: [], cancelled: 'deleted', count: 3 }] });
   await page.click('nav.bottom [data-tab="ministry"]'); await page.waitForTimeout(300);
-  await page.click('#goHosp'); await page.waitForTimeout(500);
+  await page.click('.mmTabs [data-mmtab="mmtools"]'); await page.click('#mmTools #goHosp'); await page.waitForTimeout(500);
   ok('the overview says a cancelled team still holds beds', /1 cancelled — free the beds/.test(await page.$eval('[data-hosptile="requests"]', e => e.textContent)));
   ok('… and the Requests tab counts it', /3/.test(await page.$eval('[data-hosptab="req"]', b => b.textContent)));
   await page.click('[data-hosptab="req"]'); await page.waitForTimeout(200);
@@ -495,7 +498,7 @@ console.log('=== staff beds ===');
     { stayId: 'sr_2', kind: 'stay', category: 'guest', tripId: '', name: 'Quick Visitor', country: '', from: day(8), to: day(9), size: 1, males: 0, females: 1, couples: null, pending: false, portalStage: '', candidateId: '', people: [{ name: 'Quick Visitor', sex: '' }], phone: '', email: 'q@example.org', org: '', notes: '' }];
   const { ctx, page, errors, sent } = await open(HANA, { stays });
   await page.click('nav.bottom [data-tab="ministry"]'); await page.waitForTimeout(300);
-  await page.click('#goHosp'); await page.waitForTimeout(500);
+  await page.click('.mmTabs [data-mmtab="mmtools"]'); await page.click('#mmTools #goHosp'); await page.waitForTimeout(500);
   await page.click('[data-hosptab="req"]'); await page.waitForTimeout(200);
   ok('Requests has the link for guests and speakers, ready to copy', /portal\.html\?stay=siemreap$/.test(await page.$eval('#hospStayUrl', i => i.value)) && !!(await page.$('#hospStayCopy')));
   const card = await page.$eval('[data-hospreq="sr:sr_1"]', e => e.textContent);
@@ -532,6 +535,8 @@ console.log('=== staff beds ===');
   ok('… Open goes to SR Hospitality, where the Overview leads with the same changes', !!(await page.$('#hospPage #hospChanges')) && !!(await page.$('#hospChanges [data-hospedit="k1"]')));
   const attn = await page.$eval('#hospAttn', e => e.textContent);
   ok('the Overview says what needs doing: requests waiting, a booking with beds to pick', /request.*waiting for beds/.test(attn) && /No Bed Guest: 2 beds to pick/.test(attn), attn);
+  { const aw = await page.$eval('#hospAway', e => e.textContent);
+    ok('… and the staff away: off base now (with the day they are back) and coming up', /Off base now · 1/.test(aw) && /Kim Example/.test(aw) && /On break/.test(aw) && /Back /.test(aw) && /Coming up · 1/.test(aw) && /Sok Away/.test(aw) && /Serving off campus/.test(aw), aw); }
   ok('… and who comes and goes in the next 7 days', /The next 7 days/.test(await page.$eval('#hospWeek', e => e.textContent)) && /No Bed Guest/.test(await page.$eval('#hospWeek', e => e.textContent)));
   await page.click('#hospChanges [data-hospnewsok="hc2"]'); await page.waitForTimeout(300);
   ok('Got it takes one off — in SR Hospitality and on My Ministry', sent.some(b => b.fn === 'hospChangeDone' && b.args[2] === 'hc2') && !(await page.$('[data-hospchange="hc2"]')) && (await page.evaluate(() => S.hospNews.length)) === 1);

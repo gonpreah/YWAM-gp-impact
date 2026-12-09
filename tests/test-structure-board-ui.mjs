@@ -72,7 +72,7 @@ async function open(user, vw, touch) {
   page.on('console', m => { if (m.type() === 'error' && !/net::|ERR_|Failed to load/.test(m.text())) errors.push('CONSOLE ' + m.text()); });
   page.on('dialog', d => d.accept());
   await page.route('**fonts.g**', r => r.abort());
-  await page.addInitScript(u => { localStorage.setItem('gp-staff', JSON.stringify({ user: u, pin: '1234' })); localStorage.setItem('gp-game-intro-v2', JSON.stringify({ off: true })); }, user);
+  await page.addInitScript(u => { localStorage.setItem('gp-staff', JSON.stringify({ user: u, pin: '1234' })); localStorage.setItem('gp-game-intro-v2', JSON.stringify({ off: true })); if (!localStorage.getItem('gp-sb-look')) localStorage.setItem('gp-sb-look', 'board'); }, user);
   await page.goto(BASE + '/teams.html', { waitUntil: 'load' });
   await page.waitForSelector('nav.bottom button', { timeout: 15000 });
   await page.waitForTimeout(600);
@@ -95,6 +95,14 @@ async function drag(page, fromSel, toSel) {
 }
 const settle = (page) => page.waitForTimeout(1100);
 
+/* Team → Structure shows a quarter only once it is made live (Nov 2026): for a quarter the test arranged but didn't make
+   live, mark it live in the page as making it live would, then look at the list */
+async function teamAsLive(page, n, reset) {
+  await page.evaluate((a) => { S.view = 'team'; S.teamMode = 'org'; S.teamCampus = 'siemreap'; S.structYear = a.n.year; S.structQ = a.n.q; if (a.reset) S.structCache = {}; S.sbTeam = false; render(); }, { n, reset: !!reset });
+  await page.waitForSelector('#structNotLive, .orgChart', { timeout: 8000 });
+  await page.evaluate((a) => { const k = structKey_('siemreap', a.year, a.q); const c = S.structCache[k]; if (c && c.plan && !c.plan.live) { c.plan.live = { at: new Date().toISOString(), by: 't' }; render(); } }, n);
+  await page.waitForSelector('.orgChart', { timeout: 8000 });
+}
 /* ---------- 1. Campus Leadership opens the whiteboard ---------- */
 {
   const { ctx, page } = await open('mark');
@@ -179,16 +187,19 @@ const settle = (page) => page.waitForTimeout(1100);
 
   /* Team → Structure: the same quarter */
   await page.evaluate((n) => { S.view = 'team'; S.teamMode = 'org'; S.teamCampus = 'siemreap'; S.structYear = n.year; S.structQ = n.q; S.structCache = {}; render(); }, NEXT);
+  await page.waitForSelector('#structNotLive', { timeout: 8000 }); await page.waitForTimeout(200);
+  ok('Team → Structure doesn’t show a quarter that isn’t live yet — the draft stays on the leadership tab (Nov 2026)', !(await page.$('.orgChart')) && !(await page.$('#sbTeamEdit')));
+  await page.evaluate((n) => { const k = structKey_('siemreap', n.year, n.q); S.structCache[k].plan.live = { at: new Date().toISOString(), by: 'st1' }; render(); }, NEXT);   // as if made live
   await page.waitForSelector('.orgChart', { timeout: 8000 }); await page.waitForTimeout(300);
   const list = await page.evaluate(() => ({ hosp: document.querySelector('[data-orgmin="Skills Training|Hospitality"]').innerText.replace(/\s+/g, ' '), cafe: document.querySelector('[data-orgmin="Community Service|Cafe"]').innerText.replace(/\s+/g, ' '), stu: (document.querySelector('[data-orgbox="students"]') || {}).innerText || '' }));
   ok('Team → Structure shows the quarter as arranged: the leader crowned, the typed-in name, the student', /👑 Cy Ros/.test(list.hosp) && /Sophea New/.test(list.hosp) && /Bo Chan/.test(list.hosp) && !/👑/.test(list.cafe) && /Ed Pou/.test(list.stu), JSON.stringify(list));
   ok('a typed-in name is not a link to a profile', await page.$('[data-orgmin="Skills Training|Hospitality"] .orgPerson.extra') !== null && !(await page.$('[data-orgmin="Skills Training|Hospitality"] .orgPerson.extra[data-person]')));
-  ok('the old Arrange button is gone; Campus Leadership has Edit, everyone “See it as a tree”', !(await page.$('#structArrangeBtn')) && await page.$('#sbTeamEdit') !== null && await page.$('#sbTeamOpen') !== null);
+  ok('Team → Structure only shows, for Campus Leadership too: no Arrange, no Edit, “See it as a tree”, and where to change it', !(await page.$('#structArrangeBtn')) && !(await page.$('#sbTeamEdit')) && await page.$('#sbTeamOpen') !== null && await page.$('#structEditWhere') !== null);
   await page.click('#sbTeamOpen'); await page.waitForSelector('#sbWrap');
   ok('“See it as a tree” draws the same tree, read only — no tray, no ＋, faces open profiles', !(await page.$('#sbTray')) && !(await page.$('.sbPlus')) && !(await page.$('[data-sbp]')) && await page.$('#sbTree [data-person="st4"]') !== null);
   await page.click('#sbTeamBack'); await page.waitForTimeout(200);
-  await page.click('#sbTeamEdit'); await page.waitForSelector('#sbWrap'); await page.waitForTimeout(300);
-  ok('Edit goes to Campus Leadership → Structure on that quarter', await page.evaluate(() => S.view === 'ministry') && await page.$('[data-lwtab="struct"].on') !== null && await page.$('#sbTray') !== null);
+  await page.evaluate((n) => sbOpenTab_('siemreap', n.year, n.q, true), NEXT); await page.waitForSelector('#sbWrap'); await page.waitForTimeout(300);
+  ok('editing is on Campus Leadership → Structure, on that quarter', await page.evaluate(() => S.view === 'ministry') && await page.$('[data-lwtab="struct"].on') !== null && await page.$('#sbTray') !== null);
 
   /* start again from profiles */
   await page.evaluate(() => localStorage.removeItem('gp-ask-test'));
@@ -198,10 +209,41 @@ const settle = (page) => page.waitForTimeout(1100);
   await ctx.close();
 }
 
+/* ---------- the list view: the same quarter, edited in place (Nov 2026, Andrew: "keep both views and be able to edit on both") ---------- */
+{
+  const { ctx, page } = await open('mark');
+  await page.evaluate(() => localStorage.removeItem('gp-sb-look'));
+  await page.evaluate(() => { sbState_().look = null; S.view = 'ministry'; S.lwTab = 'struct'; render(); });
+  await page.waitForSelector('#sbList', { timeout: 8000 }); await page.waitForTimeout(300);
+  ok('the leadership tab opens on the list (List | Whiteboard, the list first)', await page.$('[data-sblook="list"].on') !== null && await page.$('[data-sblook="board"]') !== null && !(await page.$('#sbWrap')));
+  ok('… viewing: people open their page, no ＋', !(await page.$('#sbList .sbListPlus')) && await page.$('#sbList [data-person]') !== null);
+  await page.click('#sbModeEdit'); await page.waitForSelector('#sbTray'); await page.waitForTimeout(200);
+  ok('Edit on the list: ＋ on each box and the people as chips to tap', (await page.$$('#sbList .sbListPlus')).length > 5 && await page.$('#sbList [data-sbp]') !== null);
+  await page.click('#sbList [data-sbbox="Skills Training|Hospitality"]'); await page.waitForSelector('#sbSheet');
+  ok('＋ on a ministry opens the same sheet as the whiteboard', /Hospitality/.test(await page.$eval('#sbSheet', e => e.innerText)) && await page.$('#sbSheet [data-ppickq="sb"]') !== null);
+  const before = JSON.stringify((planOf() || {}).leads || null);
+  const leadBtn = await page.$('#sbSheet [data-sblead^="Skills Training|Hospitality|"]');
+  if (leadBtn) { await leadBtn.click(); await settle(page); }
+  ok('… and a change there saves the quarter, as on the whiteboard', !!leadBtn && JSON.stringify((planOf() || {}).leads || null) !== before, before + ' → ' + JSON.stringify((planOf() || {}).leads || null));
+  if (await page.$('#sbSheetClose')) { await page.click('#sbSheetClose'); await page.waitForTimeout(200); }
+  const chip = await page.$('#sbList [data-sbp]');
+  await chip.scrollIntoViewIfNeeded(); await page.waitForTimeout(150);
+  const box = await chip.boundingBox(); await page.mouse.click(box.x + box.width / 2, box.y + box.height / 2); await page.waitForTimeout(400);
+  ok('tapping a person on the list opens their sheet (move, lead, take off)', await page.$('#sbSheet') !== null);
+  if (await page.$('#sbSheetClose')) { await page.click('#sbSheetClose'); await page.waitForTimeout(200); }
+  ok('nothing scrolls sideways on the list', await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1));
+  await page.click('[data-sblook="board"]'); await page.waitForSelector('#sbWrap');
+  ok('Whiteboard switches to the tree, and the phone remembers it', await page.evaluate(() => localStorage.getItem('gp-sb-look')) === 'board');
+  await page.click('[data-sblook="list"]'); await page.waitForSelector('#sbList');
+  ok('… and back to the list', await page.evaluate(() => localStorage.getItem('gp-sb-look')) === 'list');
+  ok('no page errors (the list)', errors.length === 0, errors.slice(-3).join(' | '));
+  await ctx.close();
+}
+
 /* ---------- 2. an ordinary staff member ---------- */
 {
   const { ctx, page } = await open('ed', 320);
-  await page.evaluate((n) => { S.view = 'team'; S.teamMode = 'org'; S.teamCampus = 'siemreap'; S.structYear = n.year; S.structQ = n.q; render(); }, NEXT);
+  await page.evaluate(() => { S.view = 'team'; S.teamMode = 'org'; S.teamCampus = 'siemreap'; S.structYear = null; S.structQ = null; render(); });
   await page.waitForSelector('.orgChart', { timeout: 8000 });
   ok('staff see the structure and the tree, but no Edit', await page.$('#sbTeamOpen') !== null && !(await page.$('#sbTeamEdit')));
   await page.click('#sbTeamOpen'); await page.waitForSelector('#sbWrap');
@@ -293,8 +335,7 @@ const settle = (page) => page.waitForTimeout(1100);
   await page.click('#sbSheetClose'); await page.waitForTimeout(200);
   await page.click('#sbModeView'); await page.waitForTimeout(300);
   ok('back to View: one line says which schools run', /Schools running in Q\d \d{4}: GPDTS$/.test((await page.$eval('#sbRunLine', e => e.textContent)).trim()) && !(await page.$('#sbTray')));
-  await page.evaluate((n) => { S.view = 'team'; S.teamMode = 'org'; S.teamCampus = 'siemreap'; S.structYear = n.year; S.structQ = n.q; S.sbTeam = false; render(); }, NEXT);
-  await page.waitForSelector('.orgChart', { timeout: 8000 });
+  await teamAsLive(page, NEXT);
   ok('Team → Structure’s list follows: GPDTS with its leader, no box for a school not running', await page.$('[data-orgmin="Leadership Development|GPDTS"]') !== null && !(await page.$('[data-orgmin="Leadership Development|DBS"]')) && /Ed Pou/.test(await page.$eval('[data-orgmin="Leadership Development|GPDTS"]', e => e.innerText)) && await page.$('.orgNotRun') !== null);
   const nq = NEXT.q === 4 ? { year: NEXT.year + 1, q: 1 } : { year: NEXT.year, q: NEXT.q + 1 };
   const later = await page.evaluate((n) => new Promise(res => run('getStructure', [S.auth.user, S.auth.pin, 'siemreap', n.year, n.q], res, () => res(null))), nq);
@@ -414,7 +455,8 @@ const personSheet = async (page, id) => { await page.evaluate((id) => { sbState_
   ok('Switch ▾ is still there, and the row fits a 320px phone', await page.$('#mmSwitch') !== null && await page.evaluate(() => document.scrollingElement.scrollWidth <= window.innerWidth + 1));
   await page.click('[data-mmgo="Community Service|Cafe"]'); await page.waitForTimeout(900);
   ok('a tap opens the other ministry — its name, “One of your ministries”, the pill marked', /Cafe/.test(await page.$eval('.mmBannerName', e => e.textContent)) && /One of your ministries/.test(await page.$eval('.mmBannerNote', e => e.textContent)) && await page.$('[data-mmgo="Community Service|Cafe"].on') !== null);
-  ok('… with that ministry’s own tool tabs (the Cafe’s), and the server lets them in', (await page.$$('[data-cafetab]')).length >= 4 && await page.evaluate(() => !!S.cafe && !S.cafeErr), await page.evaluate(() => String(S.cafeErr || '')));
+  await page.click('.mmTabs [data-mmtab="mmtools"]'); await page.waitForSelector('#mmTools'); const cafeTools = (await page.$$('#mmTools [data-cafetab]')).length; await page.click('.mmTabs [data-cafetab="today"]'); await page.waitForTimeout(300);
+  ok('… with that ministry’s own tools (the Cafe’s Today, and Till · Rota on Our tools), and the server lets them in', cafeTools >= 2 && !!(await page.$('.mmTabs [data-cafetab="today"].on')) && await page.evaluate(() => !!S.cafe && !S.cafeErr), await page.evaluate(() => String(S.cafeErr || '')));
   if (process.env.GP_SHOT) await page.screenshot({ path: process.env.GP_SHOT + '/mm-pills.png' });
   await page.click('#mmSwitch'); await page.waitForSelector('[data-mmpick="Skills Training|Hospitality"]');
   await page.click('[data-mmpick="Skills Training|Hospitality"]'); await page.waitForTimeout(400);
@@ -516,8 +558,7 @@ const personSheet = async (page, id) => { await page.evaluate((id) => { sbState_
   if (process.env.GP_SHOT) await page.screenshot({ path: process.env.GP_SHOT + '/sb-jobs.png' });
 
   /* Team → Structure's list, the same quarter */
-  await page.evaluate((n) => { S.view = 'team'; S.teamMode = 'org'; S.teamCampus = 'siemreap'; S.structYear = n.year; S.structQ = n.q; S.structCache = {}; S.sbTeam = false; render(); }, NEXT);
-  await page.waitForSelector('.orgChart', { timeout: 8000 }); await page.waitForTimeout(300);
+  await teamAsLive(page, NEXT, true); await page.waitForTimeout(300);
   const lst = await page.evaluate(() => { const o = {}; document.querySelectorAll('.orgChart [data-orgmin]').forEach(m => { o[m.getAttribute('data-orgmin')] = m.innerText.replace(/\s+/g, ' '); }); return o; });
   ok('Team → Structure: the Director is in none of their department’s ministries', Object.keys(lst).filter(k => k.indexOf(CS + '|') === 0).every(k => !/Dana/.test(lst[k])) && /Dana Direct/.test(await page.$eval('[data-orgbox="' + CS + '"]', e => e.innerText)), J(lst[CS + '|Cafe']));
   ok('… and someone leading a ministry from another one is there once each: main, and “also” with the crown', /Luke Moss/.test(lst['Youth Education|GP Media']) && /👑 Luke Moss/.test(lst['Youth Education|Worship']) && await page.$('[data-orgmin="Youth Education|Worship"] .orgPerson.also') !== null && !/👑/.test(lst['Youth Education|GP Media']), J([lst['Youth Education|GP Media'], lst['Youth Education|Worship']]));
@@ -553,6 +594,22 @@ const personSheet = async (page, id) => { await page.evaluate((id) => { sbState_
   ok('… and it is never called “profile is updated”', !/profile is updated/.test(await toast(ph.page)), await toast(ph.page));
   ok('the board fits the phone', await ph.page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1));
   await ph.ctx.close();
+}
+
+/* ---- someone whose job is YWAM GP itself (gpHome): on the campus's staff, on none of its board ---- */
+{
+  mem.staff.push(mk({ id: 'gw', name: 'Gwen Home', username: 'gwen', email: 'gw@e.com', dept: '', ministry: '', gpHome: true, gpRoles: ['campuses'], gpRole: 'campuses' }));
+  const g = await open('boss', 1100);
+  await openBoard(g.page);
+  ok('the board has no face for her — not in a box, not in the tray', await g.page.$('#sbWrap [data-sbp="gw"], #sbWrap [data-person="gw"]') === null && await g.page.$('#sbTray') !== null);
+  ok('… and she is not counted as “not on the chart yet”', !/Gwen/.test(await g.page.$eval('#sbTray', e => e.innerText)));
+  ok('one quiet line under the board says she lives here and works for YWAM GP', /YWAM GP team living here/.test(await g.page.$eval('[data-orggphere="siemreap"]', e => e.innerText)) && /Gwen Home/.test(await g.page.$eval('[data-orggphere="siemreap"]', e => e.innerText)));
+  await g.page.evaluate(() => { S.view = 'team'; S.person = null; S.teamMode = 'org'; S.teamCampus = 'siemreap'; S.sbTeam = false; render(); }); await g.page.waitForTimeout(900);
+  const chart = await g.page.$eval('#main', e => e.innerText);
+  ok('Team → Structure’s list: not in a box, never “Not placed yet”', await g.page.$('.orgChart [data-person="gw"]') === null && !/Not placed yet/.test(chart) && /YWAM GP team living here:\s*Gwen Home/.test(chart), chart.slice(-260).replace(/\n/g, ' | '));
+  await g.page.click('[data-gogpchart]'); await g.page.waitForTimeout(700);
+  ok('… and the line opens the YWAM GP chart, where she is', await g.page.evaluate(() => S.teamCampus === 'ywamgp' && S.teamMode === 'org') && /Gwen Home/.test(await g.page.$eval('.orgGpChart', e => e.innerText)) && /lives in Siem Reap/.test(await g.page.$eval('.orgGpChart', e => e.innerText)));
+  await g.ctx.close();
 }
 
 ok('no page errors', errors.length === 0, errors.slice(0, 3).join(' | '));

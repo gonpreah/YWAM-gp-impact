@@ -32,19 +32,20 @@ S.lw=null; S.lwWeek=null; S.lwLoading=false; S.lwForm=null; S.lwTab=lwTabKept_()
    Every role opens on Overview each time the app is opened; a tab chosen stays only for
    that visit (sessionStorage), so the page always starts where the role's work is. */
 var LW_ROLES={
-  icd:{ tabs:['base','okrs','week','board','struct','money'], focus:'Vision, partners and new bases', tiles:['partners','plants','money','leaders'],
+  icd:{ tabs:['base','board','sdev','okrs','week','struct','money'], focus:'Vision, partners and new bases', tiles:['partners','plants','money','leaders'],
     kinds:['partner','church','base','oneonone','teaching','gospel','meeting','deptmeeting'] },
-  ncd:{ tabs:['base','okrs','board','week','struct','money'], focus:'The staff and the week’s rhythm', tiles:['away','oneonones','numbers','tues'],
+  ncd:{ tabs:['base','board','sdev','okrs','week','struct','money'], focus:'The staff and the week’s rhythm', tiles:['away','oneonones','numbers','money'],
     kinds:['oneonone','meeting','deptmeeting','church','gospel','teaching','partner','base'] },
-  dept:{ tabs:['base','okrs','board','week','struct','money'], focus:'Your department: its ministries, leaders and numbers', tiles:[],
+  dept:{ tabs:['base','board','okrs','week','struct','money'], focus:'Your department: its ministries, leaders and numbers', tiles:[],
     kinds:['deptmeeting','oneonone','meeting','teaching','gospel','partner','church','base'] },
-  cd:{ tabs:['base','okrs','week','board','struct','money'], focus:'', tiles:['leaders','numbers','tues','money'], kinds:[] }
+  cd:{ tabs:['base','board','okrs','week','struct','money'], focus:'', tiles:['leaders','numbers','away','money'], kinds:[] }
+  /* (Nov 2026) no "Tuesday" tile any more: the Overview's meeting card says the day and who leads, once */
 };
 function lwRole_(){
   var tt=typeof orgTitleOf_==='function' ? orgTitleOf_(S.me) : '';
   return tt==='International Campus Director' ? 'icd' : tt==='National Campus Director' ? 'ncd' : /^Director of /.test(tt) ? 'dept' : 'cd';
 }
-function lwTabKept_(){ try{ var v=sessionStorage.getItem('gp-lw-tab'); return ['base','okrs','week','board','struct','money'].indexOf(v)>-1 ? v : null; }catch(e){ return null; } }
+function lwTabKept_(){ try{ var v=sessionStorage.getItem('gp-lw-tab'); return ['base','okrs','week','board','struct','money','sdev','cnrota'].indexOf(v)>-1 ? v : null; }catch(e){ return null; } }
 function lwTabKeep_(v){ try{ sessionStorage.setItem('gp-lw-tab', v); }catch(e){} }
 /* The tab to show: the one chosen this visit, else the role's first. */
 function lwTabNow_(){ var R=LW_ROLES[lwRole_()]; return R.tabs.indexOf(S.lwTab)>-1 ? S.lwTab : R.tabs[0]; }
@@ -72,12 +73,12 @@ function lwHtml_(){
   // the week's numbers, counted from what is logged below
   var count=function(k){ return L.log.filter(function(r){ return r.kind===k; }).reduce(function(a,r){ return a+(Number(r.qty)||1); },0); };
   var kinds=lwKindsFor_();
-  h+='<div class="lwTotals">'+kinds.map(function(k){ var n=count(k[0]);
-    return '<div class="lwTotal'+(n?' on':'')+'"><span>'+k[1]+'</span><b>'+(k[0]==='gospel'?(Math.round(n*10)/10)+'h':n)+'</b><small>'+esc(t(k[2]))+'</small></div>'; }).join('')+'</div>';
-  h+='<p class="hint" style="margin:-2px 0 12px">'+esc(t('These are your leadership numbers for the week — counted from what you log here.'))+'</p>';
-  // quick log
-  h+='<h3>➕ '+esc(t('Log something'))+'</h3><div class="lwKinds">'+kinds.map(function(k){
-    return '<button class="lwKind'+(S.lwForm&&S.lwForm.kind===k[0]?' on':'')+'" data-lwkind="'+k[0]+'"><span>'+k[1]+'</span>'+esc(t(k[2]))+'</button>'; }).join('')+'</div>';
+  /* one grid (Nov 2026, Andrew: "too much going on"): each kind is a button to log it, with the week's count on it —
+     the totals used to be a second grid of the same eight above it */
+  h+='<h3>➕ '+esc(t('Log something'))+'</h3><p class="hint" style="margin:-4px 0 10px">'+esc(t('Tap one as it happens. The number is this week’s, and it becomes your leadership numbers.'))+'</p>'+
+    '<div class="lwKinds lwTotals">'+kinds.map(function(k){ var n=count(k[0]);
+    return '<button class="lwKind'+(S.lwForm&&S.lwForm.kind===k[0]?' on':'')+(n?' has':'')+'" data-lwkind="'+k[0]+'"><span>'+k[1]+'</span><span class="lwKindName">'+esc(t(k[2]))+'</span>'+
+      '<b class="lwTotal">'+(k[0]==='gospel'?(Math.round(n*10)/10)+'h':n)+'</b></button>'; }).join('')+'</div>';
   if(S.lwForm){
     var f=S.lwForm, kk=lwKind_(f.kind);
     h+='<div class="card lwForm"><div class="lwFormHead">'+kk[1]+' <b>'+esc(t(kk[2]))+'</b></div>';
@@ -112,16 +113,18 @@ function lwHtml_(){
   // the Campus Director's three ratings for the week
   if(L.director){
     var rf=L.reflect||{};
-    h+='<h3>🌅 '+esc(t('End-of-week reflection'))+'</h3><div class="card"><p class="sub" style="margin:0 0 8px">'+esc(t('How did the week go? 1 is poor, 10 is excellent.'))+'</p>'+
+    h+='<details class="lwFold" data-lwfold="reflect"'+(lwFoldOpen_('reflect') ? ' open' : '')+'><summary><h3>🌅 '+esc(t('End-of-week reflection'))+'</h3><span class="lwFoldSub">'+esc(rf.at ? '✓ '+t('Saved') : t('Not yet'))+'</span></summary><div class="card"><p class="sub" style="margin:0 0 8px">'+esc(t('How did the week go? 1 is poor, 10 is excellent.'))+'</p>'+
       [['vision','Base vision'],['comms','Communications'],['partners','Partner relationships']].map(function(q){
         var v=rf[q[0]]||'';
         return '<div class="lwRate"><span>'+esc(t(q[1]))+'</span><div class="lwRateRow">'+[1,2,3,4,5,6,7,8,9,10].map(function(n){
           return '<button class="lwRateBtn'+(Number(v)===n?' on':'')+'" data-lwrate="'+q[0]+'|'+n+'">'+n+'</button>'; }).join('')+'</div></div>';
       }).join('')+'<input type="text" id="lwRateNote" maxlength="300" placeholder="'+esc(t('A line about the week (optional)'))+'" value="'+esc(rf.note||'')+'">'+
-      '<button class="btn" id="lwRateSave">'+esc(rf.at ? t('Update') : t('Save'))+'</button></div>';
+      '<button class="btn" id="lwRateSave">'+esc(rf.at ? t('Update') : t('Save'))+'</button></div></details>';
   }
   // partners
-  h+='<h3>🙏 '+esc(t('My partners'))+'</h3><div class="card">';
+  var dueP=L.partners.filter(function(p){ return !p.last || (new Date(todayStr()+'T00:00:00') - new Date(p.last+'T00:00:00'))/86400000>30; }).length;
+  h+='<details class="lwFold" data-lwfold="partners"'+(lwFoldOpen_('partners') ? ' open' : '')+'><summary><h3>🙏 '+esc(t('My partners'))+'</h3><span class="lwFoldSub">'+
+    esc(L.partners.length ? gpT('{n} · {d} to reach',{n:L.partners.length, d:dueP}) : t('None yet'))+'</span></summary><div class="card">';
   if(!L.partners.length) h+='<p class="sub" style="margin:0 0 8px">'+esc(t('Churches, supporters and friends of the base you keep in touch with. Add them once; tap “Connected” when you do.'))+'</p>';
   h+=L.partners.map(function(p){
     var ago = p.last ? Math.round((new Date(todayStr()+'T00:00:00') - new Date(p.last+'T00:00:00'))/86400000) : null;
@@ -130,10 +133,12 @@ function lwHtml_(){
       '<button class="btn ghost lwConnect" data-lwconnect="'+esc(p.id)+'">'+esc(t('Connected'))+'</button><button class="lwDel" data-lwpdel="'+esc(p.id)+'" aria-label="'+esc(t('Remove'))+'">×</button></div>';
   }).join('');
   h+='<div class="numIn" style="margin-top:8px"><input type="text" id="lwPName" placeholder="'+esc(t('Name'))+'"><input type="text" id="lwPOrg" placeholder="'+esc(t('Church or organisation'))+'">'+
-    '<button class="btn ghost" id="lwPAdd" style="margin:0;width:auto;padding:9px 14px">'+esc(t('Add'))+'</button></div></div>';
+    '<button class="btn ghost" id="lwPAdd" style="margin:0;width:auto;padding:9px 14px">'+esc(t('Add'))+'</button></div></div></details>';
   // base plants (Campus Director)
   if(L.director || S.me.isAdmin){
-    h+='<h3>🌱 '+esc(t('Base plants'))+'</h3><div class="card">';
+    var planning=L.plants.filter(function(p){ return p.stage!=='launched'; }).length;
+    h+='<details class="lwFold" data-lwfold="plants"'+(lwFoldOpen_('plants') ? ' open' : '')+'><summary><h3>🌱 '+esc(t('Base plants'))+'</h3><span class="lwFoldSub">'+
+      esc(L.plants.length ? gpT('{n} in planning',{n:planning}) : t('None yet'))+'</span></summary><div class="card">';
     if(!L.plants.length) h+='<p class="sub" style="margin:0 0 8px">'+esc(t('Places you are praying about or planning a new base. Those not yet launched count as Base Plants in Planning.'))+'</p>';
     h+=L.plants.map(function(p){
       return '<div class="lwPlant"><span class="lwRowText"><b>'+esc(p.name)+'</b><span>'+esc(p.place||'')+'</span></span>'+
@@ -141,14 +146,17 @@ function lwHtml_(){
         '<button class="lwDel" data-lwplantdel="'+esc(p.id)+'" aria-label="'+esc(t('Remove'))+'">×</button></div>';
     }).join('');
     h+='<div class="numIn" style="margin-top:8px"><input type="text" id="lwBName" placeholder="'+esc(t('Name, e.g. YWAM Battambang'))+'"><input type="text" id="lwBPlace" placeholder="'+esc(t('Place'))+'">'+
-      '<button class="btn ghost" id="lwBAdd" style="margin:0;width:auto;padding:9px 14px">'+esc(t('Add'))+'</button></div></div>';
+      '<button class="btn ghost" id="lwBAdd" style="margin:0;width:auto;padding:9px 14px">'+esc(t('Add'))+'</button></div></div></details>';
   }
   return h;
 }
+/* My week's folds stay as they were left, for the visit */
+function lwFoldOpen_(k){ return !!(S.lwOpen && S.lwOpen[k]); }
 function bindLw_(){
   var after=function(d){ S.lwBusy=false; if(d && d.ok){ S.lw=d; } else showMsg(t('Could not save — try again.')); render(); };
   var call=function(fn,args){ if(S.lwBusy) return; S.lwBusy=true; run(fn,[S.auth.user,S.auth.pin].concat(args),after,function(){ S.lwBusy=false; showMsg(t('No connection — try again when you are online.')); }); };
   var rt=document.getElementById('lwRetry'); if(rt) rt.onclick=function(){ S.lwErr=''; render(); };
+  document.querySelectorAll('[data-lwfold]').forEach(function(d){ d.ontoggle=function(){ (S.lwOpen=S.lwOpen||{})[d.getAttribute('data-lwfold')]=d.open; }; });
   var pv=document.getElementById('lwPrev'), nx=document.getElementById('lwNext');
   if(pv) pv.onclick=function(){ gpTap(); S.lwWeek=Math.max(1,(S.lwWeek||thisWeek())-1); S.lwForm=null; render(); };
   if(nx) nx.onclick=function(){ gpTap(); S.lwWeek=Math.min(thisWeek(),(S.lwWeek||thisWeek())+1); S.lwForm=null; render(); };
@@ -195,11 +203,13 @@ function bindLw_(){
   document.querySelectorAll('[data-lwplantdel]').forEach(function(b){ b.onclick=function(){ if(!gpAsk_(t('Remove this from the list?'))) return; call('basePlantSave',[{ id:b.getAttribute('data-lwplantdel'), remove:true }, S.lwWeek]); }; });
   var ba=document.getElementById('lwBAdd'); if(ba) ba.onclick=function(){ var n=document.getElementById('lwBName'), pl=document.getElementById('lwBPlace');
     if(!String(n.value).trim()){ showMsg(t('Type a name.')); return; } call('basePlantSave',[{ name:n.value, place:pl.value, stage:'praying' }, S.lwWeek]); };
-  document.querySelectorAll('[data-lwtab]').forEach(function(b){ b.onclick=function(){ gpTap(); S.lwTab=b.getAttribute('data-lwtab'); lwTabKeep_(S.lwTab); render(); }; });
+  document.querySelectorAll('[data-lwtab]').forEach(function(b){ b.onclick=function(){ gpTap(); var k=b.getAttribute('data-lwtab');
+    if(k==='board' && b.closest('.mmTabs')){ S.leadTab='meet'; S.leadForm=null; S.leadBack=null; if(typeof lmT_==='function') lmT_().sec=null; }   // the Meeting tab always opens on the meeting
+    S.lwTab=k; lwTabKeep_(S.lwTab); render(); }; });
 }
 
 /* ---------- the Cafe ---------- */
-S.cafe=null; S.cafeDate=null; S.cafeLoading=false; S.cafeErr=''; S.cafeTab='today'; S.cafeView=(lsGet('gp-cafe-view')==='numbers'?'numbers':'tool'); S.cafeOrder={}; S.cafeTicks={ open:{}, close:{} }; S.cafeCell=null; S.cafeEdit=null;
+S.cafe=null; S.cafeDate=null; S.cafeLoading=false; S.cafeErr=''; S.cafeTab='today'; S.cafeView='tool'; S.cafeOrder={}; S.cafeTicks={ open:{}, close:{} }; S.cafeCell=null; S.cafeEdit=null;
 function cafeLoad_(date){
   if(S.cafeLoading) return; S.cafeLoading=true; S.cafeErr='';
   run('cafeGet',[S.auth.user,S.auth.pin,date],function(d){ S.cafeLoading=false; if(d && d.ok && d.date===date) S.cafe=d; else S.cafeErr=(d&&d.err)||'error'; if(S.view==='ministry') render(); },
@@ -215,7 +225,7 @@ function cafeHtml_(noTabs){
   var h=noTabs ? '' : '<div class="cafeTabs">'+tabs.map(function(x){ return '<button class="'+(S.cafeTab===x[0]?'on':'')+'" data-cafetab="'+x[0]+'">'+x[1]+' '+esc(t(x[2]))+'</button>'; }).join('')+'</div>';
   if(S.cafeTab==='till') return h+cafeTillHtml_(C);
   if(S.cafeTab==='rota') return h+cafeRotaHtml_(C);
-  if(S.cafeTab==='week') return h+cafeWeekHtml_(C);
+  if(S.cafeTab==='week' || S.cafeTab==='cafedash') return h+cafeDashHtml_(C);   // the Cafe's Dashboard: Week · Quarter · Year (Dec 2026)
   if(S.cafeTab==='setup' && C.canSetup) return h+cafeSetupHtml_(C);
   return h+cafeTodayHtml_(C);
 }
@@ -237,7 +247,7 @@ function cafeTodayHtml_(C){
   } else {
     h+='<div class="cafeStatus '+(d.closed?'closed':'open')+'">'+(d.closed ? '🌙 '+esc(gpT('Closed at {time}',{time:shortTime_(d.closed.at)}))+(d.closed.cash!=null?' · '+esc(gpT('cash {amount}',{amount:money_(d.closed.cash)})):'')
       : '🟢 '+esc(gpT('Open since {time}',{time:shortTime_(d.opened.at)}))+' · '+esc(staffName_(d.opened.by)))+'</div>';
-    h+=cafeTiles_([[t('Customers'), st.customers],[t('Cups'), st.cups],[t('Takings'), money_(st.takings)],[t('Expenses'), money_(st.spent)]]);
+    h+=cafeTiles_([[t('Customers'), st.customers],[t('Takings'), money_(st.takings)],[t('Expenses'), money_(st.spent)]]);   // cups are counted once a week now, on Friday (Dec 2026)
     if(!d.closed){
       if(C.settings.till==='hangpopok') h+='<div class="cafeStatus '+(d.pos?'open':'closed')+'">🧾 '+esc(d.pos ? t('HangPopok totals are in for today.') : t('HangPopok totals not entered yet — on the Till tab, at closing.'))+'</div>'+
         '<button class="btn" id="cafeGoTill">🧾 '+esc(d.pos ? t('Go to the till') : t('Enter the HangPopok totals'))+'</button>';
@@ -247,7 +257,12 @@ function cafeTodayHtml_(C){
         '<button class="btn" id="cafeCloseBtn">'+esc(t('Close for today'))+'</button></div>';
     } else h+='<button class="linkbtn" id="cafeReopen">'+esc(t('Open again'))+'</button>';
   }
-  return h+'<p class="hint">'+esc(t('Opening the cafe counts the day as open. Every sale, conversation and expense fills this week’s cafe numbers by itself.'))+'</p>';
+  /* Friday to Sunday: this week's cups sold, typed once from the till's own report */
+  var dow=new Date(C.date+'T00:00:00').getDay();
+  if(C.monday===cafeMonday_(todayStr()) && (dow===5 || dow===6 || dow===0)) h+=cafeCupsCardHtml_(C, dow===5);
+  h+=cafeEventsHtml_(C);
+  h+=cafeGoalsLineHtml_(C);
+  return h+'<p class="hint">'+esc(t('Opening the cafe counts the day as open. Conversations, salvations, events and expenses fill this week’s numbers by themselves; the cups sold and the income are typed once a week, on Friday.'))+'</p>';
 }
 /* HangPopok is the cafe's till: no menu buttons here, just the day's three
    totals copied from its daily sales report at closing. */
@@ -256,8 +271,8 @@ function cafePosHtml_(C){
   return '<div class="card cafeStage"><div class="cafeStageHead">🧾 <b>'+esc(t('Today’s totals from HangPopok'))+'</b></div>'+
     '<p class="sub" style="margin:0 0 8px">'+esc(t('HangPopok is our till. At closing, copy these from its daily sales report — they count as this week’s sales.'))+'</p>'+
     '<div class="cafePosGrid"><label>'+esc(t('Sales ($)'))+'<input type="number" inputmode="decimal" step="0.01" min="0" id="cafePosSales" value="'+v(p.sales)+'"></label>'+
-    '<label>'+esc(t('Receipts'))+'<input type="number" inputmode="numeric" min="0" id="cafePosReceipts" value="'+v(p.receipts)+'"></label>'+
-    '<label>'+esc(t('Cups sold'))+'<input type="number" inputmode="numeric" min="0" id="cafePosCups" value="'+v(p.cups)+'"></label></div>'+
+    '<label>'+esc(t('Receipts'))+'<input type="number" inputmode="numeric" min="0" id="cafePosReceipts" value="'+v(p.receipts)+'"></label></div>'+
+    '<p class="hint" style="margin:0 0 6px">☕ '+esc(t('The week’s cups sold and total income are typed once, on Friday — on the Today tab or the Dashboard.'))+'</p>'+
     '<button class="btn" id="cafePosSave">'+esc(d.pos ? t('Update') : t('Save the totals'))+'</button>'+
     (d.pos ? '<p class="hint" style="margin:6px 0 0">✓ '+esc(gpT('Saved at {time} by {name}',{time:shortTime_(d.pos.at), name:staffName_(d.pos.by)}))+'</p>' : '')+'</div>';
 }
@@ -339,8 +354,8 @@ function bindCafe_(){
   var done=function(d){ S.cafeBusy=false; if(d && d.ok){ S.cafe=d; } else showMsg(d && d.err==='empty' ? t('The order is empty.') : d && d.err==='not_leader' ? t('Only the cafe’s leader can change the menu.') : t('Could not save — try again.')); render(); };
   var call=function(fn,args,then){ if(S.cafeBusy) return; S.cafeBusy=true; run(fn,[S.auth.user,S.auth.pin].concat(args),function(d){ done(d); if(then && d && d.ok) then(d); },function(){ S.cafeBusy=false; showMsg(t('No connection — try again when you are online.')); render(); }); };
   var rt=document.getElementById('cafeRetry'); if(rt) rt.onclick=function(){ S.cafeErr=''; render(); };
-  document.querySelectorAll('[data-cafeview]').forEach(function(b){ b.onclick=function(){ gpTap(); S.cafeView=b.getAttribute('data-cafeview'); lsSet('gp-cafe-view', S.cafeView); render(); }; });
-  document.querySelectorAll('[data-cafetab]').forEach(function(b){ b.onclick=function(){ gpTap(); S.cafeTab=b.getAttribute('data-cafetab'); S.mmTab='ministry'; S.mmTabTouched=true; if(b.closest('.mmTabs')) mmTabKeep_(S.cafeTab); S.cafeEdit=null; render(); }; });
+  document.querySelectorAll('[data-cafeview]').forEach(function(b){ b.onclick=function(){ gpTap(); S.cafeView=b.getAttribute('data-cafeview'); render(); }; });
+  document.querySelectorAll('[data-cafetab]').forEach(function(b){ b.onclick=function(){ gpTap(); S.cafeTab=b.getAttribute('data-cafetab'); S.mmTab='ministry'; S.mmTabTouched=true; if(b.closest('.mmTabs,.mmTools')) mmTabKeep_(S.cafeTab); S.cafeEdit=null; render(); }; });
   var shift=function(n){ var d=new Date((S.cafeDate||todayStr())+'T00:00:00'); d.setDate(d.getDate()+n); var s=isoDateOf_(d); if(s>todayStr()) return; S.cafeDate=s; S.cafeTicks={open:{},close:{}}; render(); };
   var pd=document.getElementById('cafePrevDay'), nd=document.getElementById('cafeNextDay');
   if(pd) pd.onclick=function(){ shift(-1); }; if(nd) nd.onclick=function(){ shift(1); };
@@ -374,12 +389,298 @@ function bindCafe_(){
   document.querySelectorAll('[data-cafetill]').forEach(function(b){ b.onclick=function(){ gpTap(); call('cafeSaveSettings',[{ till:b.getAttribute('data-cafetill') }, S.cafeDate], function(){ showMsg(t('Saved')); }); }; });
   var ps=document.getElementById('cafePosSave'); if(ps) ps.onclick=function(){
     var g=function(id){ var el=document.getElementById(id); return el && el.value!=='' ? Number(el.value) : null; };
-    var x={ sales:g('cafePosSales'), receipts:g('cafePosReceipts'), cups:g('cafePosCups') };
-    if(x.sales==null && x.receipts==null && x.cups==null && !S.cafe.day.pos){ showMsg(t('Type the totals first.')); return; }
+    var old=S.cafe.day.pos||{}, x={ sales:g('cafePosSales'), receipts:g('cafePosReceipts'), cups:old.cups==null ? null : old.cups };   // cups are weekly now; a day's typed before stay
+    if(x.sales==null && x.receipts==null && !S.cafe.day.pos){ showMsg(t('Type the totals first.')); return; }
     call('cafePos',[S.cafeDate, x], function(){ gpTap(); showMsg(t('Saved')); }); };
+  bindCafeDash_(call);
   var ss=document.getElementById('cafeSetSave'); if(ss) ss.onclick=function(){ var E=S.cafeEdit;
     call('cafeSaveSettings',[{ menu:E.menu.filter(function(m){ return String(m.name||'').trim(); }), open:E.open.split('\n'), close:E.close.split('\n'), shifts:E.shifts.split(',').map(function(x){ return x.trim(); }) }, S.cafeDate],
       function(){ S.cafeEdit=null; showMsg(t('Saved')); }); };
+}
+
+/* ---------- the Cafe's Dashboard (Dec 2026, Andrew) ----------
+   "for cups sold instead of tracking it every day, lets do it weekly on fridays … scorecard goals for the cafe quarterly —
+   how many cups of coffee sold, how many gospel shared, how many salvation, and how many events hosted … get rid of the week
+   49 numbers and inputting metrics things … clear tabs of the quarter and year … a cafe dashboard that shows the overview".
+   Week · Quarter · Year (S.cafePer), each the same tiles worked out by each number's own rule (aggregate / modeOf); the
+   quarter's goals (`qgoals` on the cafe's metricOverrides row, saveMetricGoals' 7th argument) with how far along and whether
+   it is on pace; the year as a table of quarters. The figures are the base's entries (getData, on the boot) with the cafe
+   tool's own week laid over this week, so a sale or a conversation shows at once. */
+var CAFE_D='Community Service', CAFE_M='Cafe';
+var CAFE_QG=[['Cups Sold','☕','Cups sold'],['Weekly Income ($)','💰','Income'],['Gospel Conversations','💬','Gospel shared'],['Salvations','🙌','Salvations'],['Events Hosted','🎉','Events hosted']];
+var CAFE_TILES=[['Cups Sold','☕','Cups sold'],['Customers Served','🙋','Customers'],['Gospel Conversations','💬','Gospel shared'],['Salvations','🙌','Salvations'],
+  ['Events Hosted','🎉','Events hosted'],['Days Open','📅','Days open'],['Weekly Income ($)','💰','Income'],['Weekly Expenses ($)','💸','Expenses'],['Weekly Profit ($)','💵','Profit']];
+var CAFE_EV=[['game','🎲','Game night'],['music','🎤','Open mic / music'],['other','✨','Other event']];
+/* a year's quarter goals (Dec 2026, Andrew: "add separate goals for 2027"): its own (`qgoalsYr[year]`), else the latest
+   earlier year's own, else `qgoals` — so a new year starts from the year before. {g, from: the year they belong to, or 0} */
+function qgoalsFor_(rec, yr){
+  yr=Number(yr) || thisWeekYear();
+  var Y=(rec && rec.qgoalsYr && typeof rec.qgoalsYr==='object') ? rec.qgoalsYr : {}, best=0;
+  Object.keys(Y).forEach(function(k){ var y=Number(k); if(y<=yr && y>best && Y[k] && typeof Y[k]==='object') best=y; });
+  if(best) return { g:Y[String(best)], from:best };
+  return { g:(rec && rec.qgoals && typeof rec.qgoals==='object') ? rec.qgoals : {}, from:0 };
+}
+function cafeRec_(){ return ((S.base && S.base.metricOverrides) || []).filter(function(r){ return r.campus===S.me.campus && r.dept===CAFE_D && r.ministry===CAFE_M; })[0]; }
+function cafeQGoals_(yr){ return qgoalsFor_(cafeRec_(), yr).g; }
+/* this week's figures from the cafe tool itself (the week of the day on show), else null */
+function cafeLive_(C){
+  if(!C || !C.week || C.monday!==cafeMonday_(todayStr())) return null;
+  var w=C.week, sum=function(k){ return w.reduce(function(a,d){ return a+(Number(d[k])||0); },0); }, W=C.weekCups||{};
+  var typed=W.cups!=null ? Number(W.cups) : null, inc=W.income!=null ? Number(W.income) : null;
+  var used=typed!=null || inc!=null || w.some(function(d){ return d.touched; }); if(!used) return {};
+  var income=inc!=null ? inc : Math.round(sum('takings')*100)/100;
+  return { 'Days Open':w.filter(function(d){ return d.open; }).length, 'Cups Sold':typed!=null ? typed : sum('cups'), 'Customers Served':sum('customers'),
+    'Gospel Conversations':sum('gospel'), 'Salvations':sum('salvations'), 'Events Hosted':sum('events'), 'Weekly Income ($)':income,
+    'Weekly Expenses ($)':Math.round(sum('spent')*100)/100, 'Weekly Profit ($)':Math.round((income-sum('spent'))*100)/100 };
+}
+/* a number's weeks {week: value}, the tool's live week on top */
+function cafeWeeks_(m, C, yr){
+  var y0=thisWeekYear(), now=!yr || yr===y0, B=now ? S.base : (S.baseByYear || {})[yr];
+  var E=(B && B.entries && B.entries[S.me.campus]) || {}, wks=Object.assign({}, E[CAFE_D+'|'+CAFE_M+'|'+m]||{}), live=now ? cafeLive_(C) : null;
+  if(live && live[m]!=null) wks[String(thisWeek())]=live[m];
+  return wks;
+}
+/* The Dashboard's year (Dec 2026, Andrew: "show 2027 as well … and toggle through the previous years"): from 2024 to next
+   year. "Now" in that year is this week for this year, after its last week for a year gone by, before its first for one to come. */
+var CAFE_YEAR_FROM=2024;
+function cafeYr_(){ var y=thisWeekYear(), v=Number(S.cafeYr); return v>=CAFE_YEAR_FROM && v<=y+1 ? v : y; }
+function cafeCur_(yr){ var y=thisWeekYear(); return !yr || yr===y ? thisWeek() : yr<y ? 99 : 0; }
+/* a number over weeks a..b, by its own rule (a level its latest, a score its average); null when nothing was in */
+function cafeSpan_(m, C, a, b, yr){
+  var wks=cafeWeeks_(m, C, yr), pick={};
+  for(var w=a; w<=b; w++){ var v=wks[String(w)]; if(v!=null && v!=='' && !isNaN(Number(v))) pick[w]=Number(v); }
+  return aggregate(pick, modeOf(m));
+}
+function cafeQWeeks_(qi){ return { a:qi*13+1, b:qi===3 ? 52 : qi*13+13 }; }
+function cafeNum_(v, m){ return v==null ? '—' : /\(\$\)/.test(m) ? money_(v) : fmt(v, m); }
+function cafeTilesFor_(C, a, b, pa, pb, yr){
+  return '<div class="cafeDashTiles">'+CAFE_TILES.map(function(x){
+    var v=cafeSpan_(x[0], C, a, b, yr), p=pa ? cafeSpan_(x[0], C, pa, pb, yr) : null, ch=(v!=null && p!=null) ? pctChange(p, v) : null;
+    return '<div class="cafeDashTile" data-cafetile="'+esc(x[0])+'"><span class="cafeDashIcon" aria-hidden="true">'+x[1]+'</span><span class="cafeDashNum">'+esc(cafeNum_(v, x[0]))+'</span>'+
+      '<span class="cafeDashName">'+esc(t(x[2]))+'</span>'+(ch!=null ? trendBadge(ch, !(typeof LOWER_BETTER!=='undefined' && LOWER_BETTER[x[0]])) : '')+'</div>'; }).join('')+'</div>';
+}
+/* how far along a quarter's goal is: the quarter so far, the share of the quarter gone, and what it says */
+function cafeGoalState_(C, m, goal, qi, yr){
+  var R=cafeQWeeks_(qi), cur=cafeCur_(yr), v=cafeSpan_(m, C, R.a, Math.min(R.b, cur), yr) || 0, weeks=R.b-R.a+1;
+  var frac = cur>R.b ? 1 : cur<R.a ? 0 : Math.min(1, (cur-R.a+(((new Date().getDay()+6)%7)+1)/7)/weeks);
+  var left=Math.max(0, goal-v), weeksLeft=Math.max(0, R.b-cur+1), pace=goal*frac;
+  var state = v>=goal ? 'won' : cur>R.b ? 'missed' : cur<R.a ? 'ahead' : v>=pace ? 'on' : 'behind';
+  return { v:v, pct:Math.min(100, Math.round(v/goal*100)), state:state, left:left, perWeek:weeksLeft ? Math.ceil(left/weeksLeft) : 0, behind:Math.ceil(pace-v) };
+}
+function cafeGoalsHtml_(C, qi, yr){
+  var QG=qgoalsFor_(cafeRec_(), yr), G=QG.g, list=CAFE_QG.filter(function(x){ return G[x[0]]>0; }), can=canEditMetricsClient_(S.me.campus, CAFE_D, CAFE_M), E=S.cafeQgEdit;
+  var h='<div class="card cafeGoals" id="cafeGoals"><div class="lmRowHead"><div class="goalCardTitle">⚽ '+esc(gpT('Scoreboard · Q{q} {year}',{q:qi+1, year:yr||thisWeekYear()}))+'</div>'+
+    (can && !E ? '<button class="linkbtn inline" id="cafeQgEdit">'+esc(list.length ? t('Change the goals') : t('Set the goals'))+'</button>' : '')+'</div>';
+  if(E){
+    h+='<p class="hint" style="margin:0 0 8px">'+esc(gpT('Goals for {year}: how many to aim for in each quarter (13 weeks). Leave a box empty for no goal.',{year:yr||thisWeekYear()}))+'</p>'+CAFE_QG.map(function(x){
+      return '<label class="cafeQgRow"><span>'+x[1]+' '+esc(t(x[2]))+'</span><input type="number" inputmode="numeric" min="1" data-cafeqg="'+esc(x[0])+'" value="'+esc(E[x[0]]==null ? '' : String(E[x[0]]))+'" placeholder="'+esc(t('a number'))+'"></label>'; }).join('')+
+      '<div class="btnRow" style="margin-top:10px"><button class="btn" id="cafeQgSave">'+esc(t('Save'))+'</button><button class="btn ghost" id="cafeQgCancel">'+esc(t('Cancel'))+'</button></div></div>';
+    return h;
+  }
+  var yN=yr||thisWeekYear(), borrowed=list.length && QG.from!==yN ? '<p class="hint cafeGoalsFrom" id="cafeGoalsFrom">'+esc(QG.from ? gpT('Using {from}’s goals until {year} has its own.',{from:QG.from, year:yN}) : gpT('These goals count for every year until {year} has its own.',{year:yN}))+'</p>' : '';
+  var what=borrowed+'<p class="hint cafeGoalsWhat" id="cafeGoalsWhat">'+esc(t('Goals are what we aim for each quarter: cups sold, income, gospel conversations, salvations and events. The scoreboard puts our score so far (home) against the goal (away).'))+'</p>';
+  if(!list.length) return h+what+'<div class="scbEmpty" id="scbEmpty"><span class="scbEmptyBall" aria-hidden="true">⚽</span><b>'+esc(t('No goals yet — the scoreboard starts once they are set.'))+'</b>'+
+    (can ? '<button class="btn" id="cafeQgStart">🎯 '+esc(t('Set this quarter’s goals'))+'</button>' : '<span class="hint">'+esc(t('The cafe’s leader sets them.'))+'</span>')+'</div></div>';
+  return h+scbHtml_(cafeScbModel_(C, qi, yr))+what+'</div>';
+}
+/* ---------- The scoreboard (Dec 2026, Andrew: "like a soccer scoreboard with home and away — the home is the current and
+   away is the score to reach/beat. make it fun and interactive … at the end of the week when the ministry leader inputs
+   the cups sold and incomes, it will show confetti and how many more to go") ----------
+   One board for a quarter: HOME is the ministry's score so far, AWAY the goal to beat, the match clock runs through the
+   quarter's 13 weeks (90 minutes), each goal a row with the ball on the way to the goal. Tap a row for its details.
+   Written for any ministry with quarter goals; the Cafe is the first. */
+function scbClock_(qi, yr){
+  var R=cafeQWeeks_(qi), cur=cafeCur_(yr), weeks=R.b-R.a+1;
+  if(cur>R.b) return { full:true, min:90 };
+  if(cur<R.a) return { soon:true, min:0 };
+  var frac=Math.min(1, (cur-R.a+(((new Date().getDay()+6)%7)+1)/7)/weeks);
+  return { min:Math.max(1, Math.min(90, Math.round(frac*90))) };
+}
+function scbFmt_(v, m){ var n=Math.round(Number(v)||0); return /\(\$\)/.test(m) ? (n<0?'-':'')+'$'+Math.abs(n).toLocaleString('en-US') : fmt(n, m); }   // a scoreboard shows whole numbers: $9,000
+function cafeScbModel_(C, qi, yr){
+  var G=cafeQGoals_(yr), R=cafeQWeeks_(qi), cur=cafeCur_(yr), P=qi>0 ? cafeQWeeks_(qi-1) : null;
+  return { id:'cafeScb', home:'☕ '+t(CAFE_M), away:'🎯 '+t('Goal'), title:gpT('Q{q} {year}',{q:qi+1, year:yr||thisWeekYear()}), clock:scbClock_(qi, yr),
+    rows:CAFE_QG.filter(function(x){ return G[x[0]]>0; }).map(function(x){
+      var st=cafeGoalState_(C, x[0], G[x[0]], qi, yr), wks=cafeWeeks_(x[0], C, yr), best=0;
+      for(var w=R.a; w<=Math.min(R.b, cur); w++){ var v=Number(wks[String(w)]); if(v>best) best=v; }
+      var tw=wks[String(cur)], lq=P ? cafeSpan_(x[0], C, P.a, P.b, yr) : null;
+      return { key:x[0], icon:x[1], name:t(x[2]), home:st.v, away:G[x[0]], st:st,
+        more:[ qi===qOf(cur) && cur<99 && tw!=null && tw!=='' ? gpT('This week: {n}',{n:scbFmt_(Number(tw), x[0])}) : '', best ? gpT('Best week: {n}',{n:scbFmt_(best, x[0])}) : '', lq!=null ? gpT('Last quarter: {n}',{n:scbFmt_(lq, x[0])}) : '' ].filter(Boolean) }; }) };
+}
+function scbLine_(r){
+  var st=r.st, m=r.key;
+  return st.state==='won' ? '🏆 '+(st.v>r.away ? gpT('Beat it — {n} over!',{n:scbFmt_(st.v-r.away, m)}) : t('Goal reached!'))
+    : st.state==='missed' ? gpT('Full time — {n} short',{n:scbFmt_(r.away-st.v, m)})
+    : st.state==='ahead' ? t('Kick-off soon')
+    : st.state==='on' ? gpT('{n} more to go · on pace',{n:scbFmt_(st.left, m)})
+    : gpT('{n} more to go · about {w} a week',{n:scbFmt_(st.left, m), w:scbFmt_(st.perWeek, m)});
+}
+function scbHtml_(o){
+  var c=o.clock||{}, won=o.rows.filter(function(r){ return r.st.state==='won'; }).length;
+  var h='<div class="scb" id="'+esc(o.id)+'"><div class="scbTop">'+
+    '<span class="scbLive'+(c.full ? ' ft' : c.soon ? ' soon' : '')+'">'+(c.full ? esc(t('Full time')) : c.soon ? esc(t('Kick-off soon')) : '<i aria-hidden="true"></i>'+esc(t('Live')))+'</span>'+
+    '<span class="scbTitle">'+esc(o.title)+'</span><span class="scbClock" aria-label="'+esc(gpT('{n} minutes played',{n:c.min||0}))+'">'+(c.full ? 'FT' : (c.min||0)+'′')+'</span></div>'+
+    '<div class="scbTeams"><span class="scbTeam">'+esc(o.home)+'<small>'+esc(t('Home · so far'))+'</small></span><span class="scbVs">'+won+' / '+o.rows.length+'<small>'+esc(t('goals beaten'))+'</small></span><span class="scbTeam away">'+esc(o.away)+'<small>'+esc(t('Away · to beat'))+'</small></span></div>';
+  o.rows.forEach(function(r, i){
+    var open=S.scbOpen===r.key, pct=r.st.pct;
+    h+='<button class="scbRow '+r.st.state+(i===0?' lead':'')+(open?' open':'')+'" data-scbrow="'+esc(r.key)+'" data-cafegoal="'+esc(r.key)+'" aria-expanded="'+(open?'true':'false')+'">'+
+      '<span class="scbName">'+r.icon+' '+esc(r.name)+'</span>'+
+      '<span class="scbScore"><span class="scbDig home" data-scbhome="'+esc(r.key)+'">'+esc(scbFmt_(r.home, r.key))+'</span><span class="scbDash">–</span><span class="scbDig away">'+esc(scbFmt_(r.away, r.key))+'</span></span>'+
+      '<span class="scbPitch" role="img" aria-label="'+esc(pct+'%')+'"><span class="scbRun" style="width:'+pct+'%"></span><span class="scbBall" style="left:'+pct+'%" aria-hidden="true">⚽</span><span class="scbNet" aria-hidden="true">🥅</span></span>'+
+      '<span class="scbLine">'+esc(scbLine_(r))+'</span>'+
+      '<span class="scbMore"'+(open?'':' hidden')+'>'+esc(r.more.join(' · ') || t('No weeks in yet.'))+'</span></button>';
+  });
+  return h+'</div>';
+}
+function bindScb_(){
+  document.querySelectorAll('[data-scbrow]').forEach(function(b){ b.onclick=function(){
+    gpTap(); var k=b.getAttribute('data-scbrow'); S.scbOpen = S.scbOpen===k ? null : k;
+    document.querySelectorAll('[data-scbrow]').forEach(function(x){ var on=x.getAttribute('data-scbrow')===S.scbOpen;
+      x.classList.toggle('open', on); x.setAttribute('aria-expanded', on?'true':'false'); var mo=x.querySelector('.scbMore'); if(mo) mo.hidden=!on; });
+    var ball=b.querySelector('.scbBall'); if(ball && ball.animate) try { ball.animate([{transform:'translate(-50%,-50%) rotate(0)'},{transform:'translate(-50%,-90%) rotate(180deg)'},{transform:'translate(-50%,-50%) rotate(360deg)'}],{duration:500}); } catch(e){}
+  }; });
+}
+/* the quarter's score now, for the week's save: {metric: score} */
+function cafeScbSnap_(C){
+  var G=cafeQGoals_(), qi=qOf(thisWeek()), o={};
+  CAFE_QG.forEach(function(x){ if(G[x[0]]>0) o[x[0]]=cafeGoalState_(C, x[0], G[x[0]], qi).v; });
+  return o;
+}
+/* the week saved: confetti, "GOAL!", the home score counting up from where it was, and how many more to go */
+function cafeScbCelebrate_(before, C){
+  var qi=qOf(thisWeek()), M=cafeScbModel_(C, qi), up=M.rows.filter(function(r){ return r.home>(before[r.key]||0); });
+  var newWin=M.rows.filter(function(r){ return r.st.state==='won' && (before[r.key]||0)<r.away; });
+  var old=document.getElementById('scbPop'); if(old) old.remove();
+  var head = newWin.length ? '🏆 '+t('You beat the goal!') : up.length ? '⚽ '+t('GOAL!') : '✓ '+t('Week saved');
+  var sub = newWin.length ? newWin.map(function(r){ return r.icon+' '+r.name; }).join(' · ') : up.length ? up.map(function(r){ return r.icon+' +'+scbFmt_(r.home-(before[r.key]||0), r.key); }).join(' · ') : t('The scoreboard is up to date.');
+  var w=document.createElement('div'); w.id='scbPop'; w.className='scbPop'; w.setAttribute('role','dialog'); w.setAttribute('aria-modal','true'); w.setAttribute('aria-label', head);
+  w.innerHTML='<div class="scbPopIn"><div class="scbGoalWord">'+esc(head)+'</div><p class="scbPopSub">'+esc(sub)+'</p>'+
+    scbHtml_({ id:'scbPopBoard', home:M.home, away:M.away, title:M.title, clock:M.clock, rows:M.rows.map(function(r){ return Object.assign({}, r, { more:[] }); }) })+
+    '<button class="btn" id="scbPopDone">'+esc(t('Let’s go!'))+'</button></div>';
+  document.body.appendChild(w);
+  var close=function(){ w.remove(); };
+  document.getElementById('scbPopDone').onclick=close; w.onclick=function(e){ if(e.target===w) close(); };
+  /* the home numbers count up from last week's score */
+  var reduce=false; try { reduce=window.matchMedia('(prefers-reduced-motion: reduce)').matches; } catch(e){}
+  M.rows.forEach(function(r){
+    var el=w.querySelector('[data-scbhome="'+r.key.replace(/"/g,'')+'"]'), from=before[r.key]||0, to=r.home; if(!el || reduce || to<=from) return;
+    el.classList.add('flip'); var start=performance.now(), dur=1100;
+    (function step(now){ var p=Math.min(1,(now-start)/dur); el.textContent=scbFmt_(from+(to-from)*(1-Math.pow(1-p,3)), r.key); if(p<1) requestAnimationFrame(step); })(start);
+  });
+  if(up.length || newWin.length){ gpConfetti(w.querySelector('.scbGoalWord')); setTimeout(function(){ if(document.body.contains(w)) gpConfetti(w.querySelector('#scbPopBoard')); }, 450); }
+  setTimeout(function(){ var b=document.getElementById('scbPopDone'); if(b) b.focus(); }, 50);
+}
+/* this week's cups sold and total income — typed once, on Friday, from the till's own report (Dec 2026, Andrew) */
+function cafeCupsCardHtml_(C, due){
+  var w=C.weekCups, cups=w && w.cups!=null ? String(w.cups) : '', inc=w && w.income!=null ? String(w.income) : '';
+  return '<div class="card cafeCups'+(due && !w ? ' due' : '')+'" id="cafeCups"><div class="cafeStageHead">📋 <b>'+esc(t('This week’s cups and income'))+'</b>'+(due && !w ? ' <span class="cafeDue">'+esc(t('Due today'))+'</span>' : '')+'</div>'+
+    '<p class="sub" style="margin:0 0 8px">'+esc(t('Once a week, on Friday: copy the week’s cups sold and total income from the till’s report.'))+'</p>'+
+    '<div class="cafePosGrid"><label>☕ '+esc(t('Cups sold'))+'<input type="number" inputmode="numeric" min="0" id="cafeWkCups" value="'+esc(cups)+'"></label>'+
+    '<label>💰 '+esc(t('Total income ($)'))+'<input type="number" inputmode="decimal" step="0.01" min="0" id="cafeWkIncome" value="'+esc(inc)+'"></label></div>'+
+    '<button class="btn" id="cafeWkCupsSave">'+esc(w ? t('Update') : t('Save'))+'</button>'+
+    (w ? '<p class="hint" style="margin:6px 0 0">✓ '+esc(gpT('Saved {day} by {name}',{day:teamDate_(String(w.at).slice(0,10)), name:staffName_(w.by)}))+'</p>' : '')+'</div>';
+}
+/* the events the cafe hosted that day: a tap on a kind logs one (with the name typed, if any); × takes one off */
+function cafeEventsHtml_(C){
+  var ev=(C.day && C.day.events) || [];
+  return '<div class="card cafeEvents" id="cafeEvents"><div class="cafeStageHead">🎉 <b>'+esc(t('Hosting an event today?'))+'</b></div>'+
+    (ev.length ? ev.map(function(e){ var k=CAFE_EV.filter(function(x){ return x[0]===e.kind; })[0]||CAFE_EV[2];
+      return '<div class="cafeLine"><span>'+k[1]+' '+esc(e.name || t(k[2]))+'</span><button class="lwDel" data-cafeevdel="'+esc(e.id)+'" aria-label="'+esc(t('Remove'))+'">×</button></div>'; }).join('') : '')+
+    '<input type="text" id="cafeEvName" maxlength="80" placeholder="'+esc(t('Its name (optional) — e.g. Friday game night'))+'" aria-label="'+esc(t('Its name (optional)'))+'">'+
+    '<div class="chips" style="margin-top:8px">'+CAFE_EV.map(function(x){ return '<button class="hospChip" data-cafeev="'+x[0]+'">＋ '+x[1]+' '+esc(t(x[2]))+'</button>'; }).join('')+'</div></div>';
+}
+/* one line on Today: the quarter's goals at a glance, a tap opens the Dashboard */
+function cafeGoalsLineHtml_(C){
+  var G=cafeQGoals_(), list=CAFE_QG.filter(function(x){ return G[x[0]]>0; });
+  if(!list.length) return canEditMetricsClient_(S.me.campus, CAFE_D, CAFE_M) ? '<button class="cafeGoalsLine scbMini none" id="cafeGoalsLine" data-cafetab="cafedash"><span class="scbMiniClock">⚽</span><span class="scbMiniMore">'+esc(t('Scoreboard: set this quarter’s goals'))+' ›</span></button>' : '';
+  var qi=qOf(thisWeek()), on=0, c=scbClock_(qi), x0=list[0], st0=cafeGoalState_(C, x0[0], G[x0[0]], qi);
+  list.forEach(function(x){ var st=cafeGoalState_(C, x[0], G[x[0]], qi); if(st.state==='on' || st.state==='won') on++; });
+  return '<button class="cafeGoalsLine scbMini" id="cafeGoalsLine" data-cafetab="cafedash"><span class="scbMiniClock">'+(c.full ? 'FT' : (c.min||0)+'′')+'</span>'+
+    '<span class="scbMiniScore">'+x0[1]+' <b>'+esc(scbFmt_(st0.v, x0[0]))+'</b> – <b>'+esc(scbFmt_(G[x0[0]], x0[0]))+'</b> 🎯</span>'+
+    '<span class="scbMiniMore">'+esc(st0.state==='won' ? t('Goal reached!') : gpT('{n} to go',{n:scbFmt_(st0.left, x0[0])}))+' · '+esc(gpT('{d} of {n} on pace',{d:on, n:list.length}))+' ›</span></button>';
+}
+function cafeDashHtml_(C){
+  var per=S.cafePer||'quarter', y0=thisWeekYear(), yr=per==='week' ? y0 : cafeYr_(), cur=cafeCur_(yr), cq=yr===y0 ? qOf(cur) : yr<y0 ? 3 : 0, maxQ=yr>y0 ? 3 : cq;
+  var qi=S.cafeQ==null || S.cafeQ>maxQ ? cq : S.cafeQ;
+  var h='<div id="cafeDash"><div class="campusSeg cafePer" role="tablist">'+[['week',t('Week')],['quarter',t('Quarter')],['year',t('Year')]].map(function(x){
+    return '<button class="campusBtn'+(per===x[0]?' on':'')+'" role="tab" data-cafeper="'+x[0]+'">'+esc(x[1])+'</button>'; }).join('')+'</div>';
+  if(per==='week'){
+    h+=cafeCupsCardHtml_(C, false);
+    return h+cafeWeekHtml_(C)+'</div>';
+  }
+  var yrs=[]; for(var y=CAFE_YEAR_FROM; y<=y0+1; y++) yrs.push(y);
+  h+='<div class="chips cafeYrs" id="cafeYrs" role="tablist" aria-label="'+esc(t('Year'))+'">'+yrs.map(function(y){
+    return '<button class="chip'+(y===yr?' blue':'')+'" data-cafeyr="'+y+'" aria-pressed="'+(y===yr)+'">'+y+(y===y0 ? ' · '+esc(t('now')) : '')+'</button>'; }).join('')+'</div>';
+  if(yr!==y0 && yr<=y0 && !(S.baseByYear||{})[yr]){
+    if(S.cafeYrAsk!==yr){ S.cafeYrAsk=yr; ensureBaseYear(yr, function(){ S.cafeYrAsk=null; if(S.view==='ministry') render(); }); }
+    return h+'<div class="card"><p class="sub" style="margin:0">'+esc(t('Loading…'))+'</p></div></div>';
+  }
+  if(yr>y0) h+='<p class="hint cafeYrNote" id="cafeYrNext">'+esc(gpT('{year} hasn’t started yet. These are the goals each quarter will aim for — change them any time.',{year:yr}))+'</p>';
+  if(per==='year'){
+    h+='<h3>📅 '+esc(yr===y0 ? gpT('{year} so far',{year:yr}) : String(yr))+'</h3>'+cafeTilesFor_(C, 1, cur, 0, 0, yr);
+    var G=cafeQGoals_(yr);
+    h+='<h3>📊 '+esc(t('Quarter by quarter'))+'</h3><div class="card cafeYear" id="cafeYear"><table><thead><tr><th></th>'+[0,1,2,3].map(function(q){ return '<th'+(q===cq?' class="cur"':'')+'>Q'+(q+1)+'</th>'; }).join('')+'<th>'+esc(t('Year'))+'</th></tr></thead><tbody>'+
+      CAFE_TILES.map(function(x){
+        return '<tr><th>'+x[1]+' '+esc(t(x[2]))+'</th>'+[0,1,2,3].map(function(q){
+          if(q>cq || yr>y0) return '<td class="none">'+(yr>y0 && G[x[0]]>0 ? '🎯 '+esc(cafeNum_(G[x[0]], x[0])) : '·')+'</td>';
+          var R=cafeQWeeks_(q), v=cafeSpan_(x[0], C, R.a, Math.min(R.b, cur), yr), g=G[x[0]], won=g>0 && v!=null && v>=g;
+          return '<td'+(won?' class="won" title="'+esc(t('Goal reached'))+'"':'')+'>'+esc(cafeNum_(v, x[0]))+(won?' ✓':'')+'</td>'; }).join('')+
+          '<td class="tot">'+esc(yr>y0 ? '' : cafeNum_(cafeSpan_(x[0], C, 1, cur, yr), x[0]))+'</td></tr>'; }).join('')+'</tbody></table>'+
+      (Object.keys(G).length ? '<p class="hint" style="margin:6px 0 0">✓ '+esc(t('marks a quarter that reached its goal.'))+'</p>' : '')+'</div>';
+    return h+'</div>';
+  }
+  h+='<div class="chips cafeQs" role="tablist">'+[0,1,2,3].map(function(q){
+    return '<button class="chip'+(q===qi?' blue':'')+'" data-cafeq="'+q+'"'+(q>maxQ?' disabled':'')+'>Q'+(q+1)+'</button>'; }).join('')+'</div>';
+  var R=cafeQWeeks_(qi), to=Math.min(R.b, cur), P=qi>0 ? cafeQWeeks_(qi-1) : null;
+  h+='<p class="hint" style="margin:4px 0 8px">'+esc(gpT('Weeks {a}–{b} of {year}',{a:R.a, b:R.b, year:yr})+(yr===y0 && qi===cq ? ' · '+gpT('week {n} now',{n:cur}) : ''))+'</p>';
+  h+=cafeGoalsHtml_(C, qi, yr);
+  if(yr>y0) return h+'</div>';
+  h+=cafeTilesFor_(C, R.a, to, P ? P.a : 0, P ? P.b : 0, yr);
+  /* cups, week by week across the quarter */
+  var wks=cafeWeeks_('Cups Sold', C, yr), vals=[], max=1;
+  for(var w=R.a; w<=R.b; w++){ var v=wks[String(w)]; v=(v==null || v==='') ? null : Number(v); vals.push([w, v]); if(v!=null && v>max) max=v; }
+  var g=cafeQGoals_(yr)['Cups Sold'], per13=g>0 ? g/(R.b-R.a+1) : 0; if(per13>max) max=per13;
+  h+='<h3>☕ '+esc(t('Cups each week'))+'</h3><div class="card cafeBars cafeQBars" id="cafeQBars">'+vals.map(function(x){
+    return '<div class="cafeBar'+(x[0]===cur?' cur':'')+(x[0]>cur?' future':'')+'"><span class="cafeBarNum">'+(x[1]!=null ? x[1] : '')+'</span><span class="cafeBarFill'+(per13 && x[1]!=null && x[1]>=per13 ? ' on' : '')+'" style="height:'+Math.round((x[1]||0)/max*100)+'%"></span><span class="cafeBarDay">'+x[0]+'</span></div>'; }).join('')+'</div>'+
+    (per13 ? '<p class="hint" style="margin:6px 0 0">'+esc(gpT('About {n} a week reaches the quarter’s goal.',{n:Math.ceil(per13)}))+'</p>' : '');
+  return h+'</div>';
+}
+function bindCafeDash_(call){
+  document.querySelectorAll('[data-cafeper]').forEach(function(b){ b.onclick=function(){ gpTap(); S.cafePer=b.getAttribute('data-cafeper'); S.cafeQgEdit=null; render(); }; });
+  bindScb_();
+  document.querySelectorAll('[data-cafeq]').forEach(function(b){ b.onclick=function(){ gpTap(); S.cafeQ=Number(b.getAttribute('data-cafeq')); render(); }; });
+  document.querySelectorAll('[data-cafeyr]').forEach(function(b){ b.onclick=function(){ gpTap(); var y=Number(b.getAttribute('data-cafeyr')), y0=thisWeekYear(); S.cafeYr=y; S.cafeQ = y===y0 ? null : y<y0 ? 3 : 0; render(); }; });
+  var gl=document.getElementById('cafeGoalsLine'); if(gl) gl.onclick=function(){ gpTap(); if(gl.classList.contains('none')) S.cafeQgEdit={}; S.cafeTab='cafedash'; S.cafePer='quarter'; S.cafeQ=null; S.cafeYr=null; S.mmTab='ministry'; S.mmTabTouched=true; mmTabKeep_('cafedash'); render(); window.scrollTo(0,0); };
+  var ws=document.getElementById('cafeWkCupsSave'); if(ws) ws.onclick=function(){
+    var num=function(id){ var el=document.getElementById(id); return el && el.value!=='' ? Number(el.value) : null; }, cups=num('cafeWkCups'), inc=num('cafeWkIncome');
+    if((cups==null && inc==null) || (cups!=null && !(cups>=0)) || (inc!=null && !(inc>=0))){ showMsg(t('Type the week’s cups and income.')); return; }
+    var before=cafeScbSnap_(S.cafe), goals=Object.keys(before).length;
+    call('cafeWeekCups',[S.cafeDate, { cups:cups, income:inc }], function(d){ gpTap(); cafeBaseFollow_(d);
+      if(goals && d.monday===cafeMonday_(todayStr())) setTimeout(function(){ cafeScbCelebrate_(before, d); }, 60);
+      else { showMsg(t('Saved')); var c=document.getElementById('cafeCups'); if(c) gpConfetti(c); } }); };
+  document.querySelectorAll('[data-cafeev]').forEach(function(b){ b.onclick=function(){ gpTap(); var n=document.getElementById('cafeEvName');
+    call('cafeEvent',[S.cafeDate, { kind:b.getAttribute('data-cafeev'), name:n ? n.value : '' }, null], function(){ showMsg(t('Saved')); }); }; });
+  document.querySelectorAll('[data-cafeevdel]').forEach(function(b){ b.onclick=function(){ if(!gpAsk_(t('Take this event off?'))) return; call('cafeEvent',[S.cafeDate, null, b.getAttribute('data-cafeevdel')]); }; });
+  var qst=document.getElementById('cafeQgStart'); if(qst) qst.onclick=function(){ gpTap(); S.cafeQgEdit={}; render(); };
+  var qe=document.getElementById('cafeQgEdit'); if(qe) qe.onclick=function(){ gpTap(); var G=cafeQGoals_(cafeYr_()), E={}; CAFE_QG.forEach(function(x){ if(G[x[0]]>0) E[x[0]]=G[x[0]]; }); S.cafeQgEdit=E; render(); };
+  document.querySelectorAll('[data-cafeqg]').forEach(function(inp){ inp.oninput=function(){ S.cafeQgEdit[inp.getAttribute('data-cafeqg')]=inp.value; }; });
+  var qc=document.getElementById('cafeQgCancel'); if(qc) qc.onclick=function(){ S.cafeQgEdit=null; render(); };
+  var qs=document.getElementById('cafeQgSave'); if(qs) qs.onclick=function(){
+    var E=S.cafeQgEdit, q={}, bad=false;
+    CAFE_QG.forEach(function(x){ var raw=String(E[x[0]]==null ? '' : E[x[0]]).replace(/,/g,'').trim(); if(raw==='') return; var n=Number(raw); if(!(n>0)){ bad=true; return; } q[x[0]]=n; });
+    if(bad){ showMsg(t('A goal is a number above 0.')); return; }
+    var weekly=sbdGoals_(S.me.campus, CAFE_D, CAFE_M);   // the weekly goals stay as they are
+    qs.disabled=true;
+    run('saveMetricGoals',[S.auth.user,S.auth.pin,S.me.campus,CAFE_D,CAFE_M,weekly,q,cafeYr_()],function(d){
+      if(d && d.ok){ if(S.base) S.base.metricOverrides=d.metricOverrides; S.cafeQgEdit=null; showMsg(t('Saved')); }
+      else showMsg(d && d.err==='not_authorized' ? t('Only the ministry’s leader, Campus Leadership or an admin sets the goals.') : t('That didn’t save — try again.'));
+      render(); }, function(){ showMsg(t('No connection — try again when you are online.')); render(); });
+  };
+}
+/* a week's cups typed: the base's own copy of this week follows, so the Dashboard's quarter adds it at once */
+function cafeBaseFollow_(d){
+  try { var live=cafeLive_(d); if(!live || !S.base || !S.base.entries) return; var E=S.base.entries[S.me.campus]=S.base.entries[S.me.campus]||{};
+    Object.keys(live).forEach(function(m){ var k=CAFE_D+'|'+CAFE_M+'|'+m; E[k]=Object.assign({}, E[k]||{}); E[k][String(thisWeek())]=live[m]; }); } catch(e){}
 }
 
 /* ---------- Campus Leadership: Overview and the Tuesday meeting ----------
@@ -396,7 +697,7 @@ function leadScopeDepts_(){
 }
 function leadIsDirector_(){ return !!(S.me && (S.me.ministry==='Campus Director' || S.me.isAdmin)); }
 /* the meeting's day: Tuesday unless the team changed it (Board → Meeting → Meeting day and minutes) */
-function leadMeetDay_(){ var v=S.lead && S.lead.meetDay, n=Number(v); return (v!=null && v!=='' && n>=0 && n<=6) ? n : 2; }
+function leadMeetDay_(){ var v=S.lead && S.lead.meetDay, n=Number(v); return (v!=null && v!=='' && n>=0 && n<=6) ? n : 1; }   // Monday unless changed (Dec 2026; it was Tuesday)
 function leadDayDate_(date){ var day=leadMeetDay_(); return day===2 ? gpT('Tuesday {date}',{date:hospDate_(date)}) : t(['Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday'][day])+' '+hospDate_(date); }
 function leadTuesdays_(n){ var d=new Date(); d.setHours(12,0,0,0); d.setDate(d.getDate()+((leadMeetDay_()-d.getDay()+7)%7)); var out=[]; for(var i=0;i<n;i++){ out.push(calIso_(d)); d.setDate(d.getDate()+7); } return out; }
 function leadTuesFor_(date){ return ((S.lead && S.lead.tues) || []).filter(function(x){ return x.date===date; })[0] || null; }
@@ -427,10 +728,10 @@ function leadBaseHtml_(pulse){
   var L=S.lw, today=new Date(todayStr()+'T00:00:00');
   var due=L ? L.partners.filter(function(p){ return !p.last || (today-new Date(p.last+'T00:00:00'))/86400000>30; }).length : null;
   var plans=L ? L.plants.filter(function(p){ return p.stage!=='launched'; }).length : null;
-  var openCards=S.lead && S.lead.cards ? S.lead.cards.filter(function(c){ return c.col!==leadDoneId_(); }).length : null;
+  var openCards=S.lead && S.lead.cards ? lmIssues_().length : null;   // the meeting's open issues (projects are under their rocks)
   var TILE={
     okr:rkLeadTile_(),   // 🪨 Rocks: n of m on track (teams/28-rocks.js)
-    board:'<button class="mmTile lbTileBtn lbNav" data-lwtab="board" id="lbBoardTile"><div class="mmTileName">📋 '+esc(t('Board'))+'</div><div class="mmTileNum">'+(openCards===null ? '…' : openCards)+'</div><div class="mmTileSub">'+esc(t('open cards'))+'</div></button>',
+    board:'<button class="mmTile lbTileBtn lbNav" data-lwtab="board" id="lbBoardTile"><div class="mmTileName">🧩 '+esc(t('Meeting'))+'</div><div class="mmTileNum">'+(openCards===null ? '…' : openCards)+'</div><div class="mmTileSub">'+esc(t('open issues'))+'</div></button>',
     leaders:'<a class="mmTile" href="#lbLeaders"><div class="mmTileName">👑 '+esc(t('Clear leaders'))+'</div><div class="mmTileNum">'+(rows.length-none.length)+' / '+rows.length+'</div></a>',
     numbers:'<a class="mmTile" href="#lbPulse"><div class="mmTileName">📊 '+esc(t('Numbers in'))+'</div><div class="mmTileNum">'+(pulseIn && ofN ? inN+' / '+ofN : '…')+'</div></a>',
     tues:'<a class="mmTile" href="#lbTues"><div class="mmTileName">🎤 '+esc(leadDayDate_(next))+'</div><div class="mmTileNum lbTileWho">'+esc(leadTuesWho_(tr && tr.facilitator) || '—')+'</div></a>',
@@ -441,9 +742,21 @@ function leadBaseHtml_(pulse){
     oneonones:'<a class="mmTile" href="#lbPulse"><div class="mmTileName">🤝 '+esc(t('1-on-1s this month'))+'</div><div class="mmTileNum">'+(pulseIn ? ones : '…')+'</div></a>'
   };
   if(tiles.length) h+='<div class="mmGrid lbGlance">'+tiles.map(function(k){ return TILE[k]; }).join('')+'</div>';
-  if(!V && typeof lmOverviewHtml_==='function') h+=lmOverviewHtml_();   // the way in to the weekly leadership meeting (teams/27-meeting.js)
-  /* Clear leaders: the ones without, a line per department; who leads what folded. */
-  h+='<div class="card" id="lbLeaders"><div class="goalCardTitle" style="margin-bottom:6px">👑 '+esc(t('Clear leaders'))+'</div>'+
+  /* The next meeting, once (Nov 2026, Andrew: "too much going on"): it was here twice — a "Next meeting" line and a
+     card for the day — now one card: the day, who leads and translates, its topics, the way in and the rota. */
+  h+='<div class="card lbMeetCard" id="lbTues"><div class="goalCardTitle" style="margin-bottom:6px">🗓️ '+esc(gpT('Next meeting · {day} {date}',{day:lmDayName_(), date:hospDate_(next)}))+'</div>';
+  if(!S.lead) h+='<p class="sub" style="margin:0">'+esc(S.leadErr || t('Loading…'))+'</p>';
+  else {
+    h+='<div class="lbWho"><span>'+esc(t('Facilitating'))+'</span><b>'+esc(leadTuesWho_(tr && tr.facilitator) || t('Nobody yet'))+'</b></div>'+
+      '<div class="lbWho"><span>'+esc(t('Translating'))+'</span><b>'+esc(leadTuesWho_(tr && tr.translator) || t('Nobody yet'))+'</b></div>';
+    h+=leadTueListsHtml_(tr);
+    h+='<div class="btnRow lbMeetBtns">'+(!V ? '<button class="btn small" id="lbMeetGo">▶ '+esc(t('Open the meeting'))+'</button>' : '')+
+      '<button class="btn small ghost" id="lbGoTues">'+esc(leadMeetDay_()===2 ? t('Plan the Tuesdays') : t('Plan who leads'))+'</button></div>';
+  }
+  h+='</div>';
+  /* Clear leaders: one line, folded — the ones without a leader, a line per department, and who leads what inside. */
+  h+='<details class="card lbLeadersFold" id="lbLeaders"'+((S.lbLeadersOpen || S.lbLeadPick) ? ' open' : '')+'><summary class="goalCardTitle">👑 '+esc(t('Clear leaders'))+
+    ' <span class="lbLeadersN'+(none.length?' lbNone':'')+'">'+(rows.length-none.length)+' / '+rows.length+'</span></summary>'+
     '<p class="lbBig"><b>'+(rows.length-none.length)+' / '+rows.length+'</b> '+esc(t('ministries have a clear leader'))+'</p>';
   if(none.length){
     h+='<div class="hint" style="margin:6px 0 2px">'+esc(t('No leader yet:'))+'</div>';
@@ -454,22 +767,12 @@ function leadBaseHtml_(pulse){
      board only; the leaders are the `leads` keys on their profiles, and × takes one off */
   var canSet=!V && (S.me.isAdmin || S.me.dept==='Campus Leadership');
   h+='<details class="pulseMore" id="lbLeadsFold"'+((S.lbLeadsOpen || S.lbLeadPick) ? ' open' : '')+'><summary>'+esc(t('Who leads what'))+'</summary>'+rows.map(function(r, i){
-      var key=r.dept+'|'+r.min, picking=canSet && S.lbLeadPick===key;
+      var key=r.dept+'|'+r.min, lock=canSet && !S.me.isAdmin && rightsLeadKeyClient_(key), picking=canSet && !lock && S.lbLeadPick===key;
       return '<div class="cafeLine lbLeadRow"><span>'+esc(t(r.min))+'</span><span class="'+(r.leaders.length?'':'lbNone')+'">'+esc(r.leaders.length ? r.leaders.map(function(p){ return p.name; }).join(', ') : '—')+
-        (canSet ? ' <button class="lbLeadAdd'+(picking?' on':'')+'" data-lbleadpick="'+esc(key)+'" aria-label="'+esc(t('Set the leader'))+'" aria-expanded="'+(picking?'true':'false')+'">'+(picking?'×':'＋')+'</button>' : '')+'</span></div>'+
+        (lock ? ' <span class="lbLeadLock" title="'+esc(t('Only an admin can choose this ministry’s leader — leading it opens more of the app.'))+'">🔒</span>' : canSet ? ' <button class="lbLeadAdd'+(picking?' on':'')+'" data-lbleadpick="'+esc(key)+'" aria-label="'+esc(t('Set the leader'))+'" aria-expanded="'+(picking?'true':'false')+'">'+(picking?'×':'＋')+'</button>' : '')+'</span></div>'+
         (picking ? '<div class="lbLeadPick">'+ppickHtml_({ key:'ml'+i, people:lbLeadPeople_(r.dept, r.min), chosen:r.leaders.map(function(p){ return p.id; }), multi:true, placeholder:t('Type a name to make them a leader'),
           onPick:function(id){ lbSetLeader_(r.dept, r.min, id, true); }, onRemove:function(id){ lbSetLeader_(r.dept, r.min, id, false); } })+'</div>' : ''); }).join('')+
-    '<p class="hint" style="margin:6px 0 0">'+esc(canSet ? t('Tap ＋ by a ministry to name its leader. It is the same leader as on their profile in Admin.') : t('A leader is set on each person’s profile by an admin.'))+'</p></details></div>';
-  /* Tuesday morning. */
-  h+='<div class="card" id="lbTues"><div class="goalCardTitle" style="margin-bottom:6px">🎤 '+esc(leadDayDate_(next))+'</div>';
-  if(!S.lead) h+='<p class="sub" style="margin:0">'+esc(S.leadErr || t('Loading…'))+'</p>';
-  else {
-    h+='<div class="lbWho"><span>'+esc(t('Facilitating'))+'</span><b>'+esc(leadTuesWho_(tr && tr.facilitator) || t('Nobody yet'))+'</b></div>'+
-      '<div class="lbWho"><span>'+esc(t('Translating'))+'</span><b>'+esc(leadTuesWho_(tr && tr.translator) || t('Nobody yet'))+'</b></div>';
-    h+=leadTueListsHtml_(tr);
-    h+='<button class="btn ghost" id="lbGoTues" style="margin-top:8px">'+esc(leadMeetDay_()===2 ? t('Plan the Tuesdays') : t('Plan who leads'))+'</button>';
-  }
-  h+='</div>';
+    '<p class="hint" style="margin:6px 0 0">'+esc(canSet ? t('Tap ＋ by a ministry to name its leader. It is the same leader as on their profile in Admin.') : t('A leader is set on each person’s profile by an admin.'))+'</p></details></details>';
   /* Each department's pulse last: one open for an overseer, folded for the Director. */
   if(pulse && many) h+='<div id="lbPulse"><details class="card lbPulseFold"'+(S.lbPulseOpen?' open':'')+'><summary class="goalCardTitle">📊 '+esc(t('Departments this week'))+'</summary>'+pulse+'</details></div>';
   return h+'</div>';
@@ -528,6 +831,12 @@ function leadTueFormHtml_(date, r){
     '<div class="btnRow"><button class="btn" id="ltSave">'+esc(t('Save'))+'</button><button class="btn ghost" id="ltCancel">'+esc(t('Cancel'))+'</button></div></div>';
 }
 /* the people to pick a ministry's leader from: its own people first, then everyone on the campus */
+/* the leaders only an admin chooses — leading these opens more of the app (rightsLeadKey_ in api.js; keep the two the same) */
+function rightsLeadKeyClient_(k){
+  var p=String(k||'').split('|');
+  return k==='Skills Training|Finances' || k==='Community Service|Outreach Teams' || k==='Skills Training|Hospitality' ||
+    (p[0]==='Leadership Development' && ['GPDTS','DTS','DBS','BCS','SMS'].indexOf(p[1])>-1);
+}
 function lbLeadPeople_(dept, min){
   return (S.roster||[]).filter(function(p){ return p.campus===S.me.campus && p.name; }).sort(function(a,b){ return String(a.name).localeCompare(String(b.name)); })
     .map(function(p){ var f=p.dept===dept && p.ministry===min; return { id:p.id, name:p.name, sub:t(p.ministry||p.dept||''), first:f, group: f ? t(min) : t('Everyone else') }; });
@@ -538,12 +847,13 @@ function lbSetLeader_(dept, min, id, on){
   render();
   run('setMinistryLeader',[S.auth.user,S.auth.pin,dept,min,id,on],function(d){
     if(d && d.ok){ if(p) p.leads=d.leads.slice(); showMsg(on ? gpT('{name} now leads {min}',{name:firstName_(p ? p.name : ''), min:t(min)}) : t('Removed')); }
-    else { if(p){ p.leads=(p.leads||[]).filter(function(k){ return k!==key; }); if(!on) p.leads.push(key); } showMsg(t('Could not save')); }
+    else { if(p){ p.leads=(p.leads||[]).filter(function(k){ return k!==key; }); if(!on) p.leads.push(key); } showMsg(d && d.err==='admin_only' ? t('Only an admin can choose this ministry’s leader — leading it opens more of the app.') : t('Could not save')); }
     render();
   });
 }
 function bindLeadTools_(){
   var lf=document.getElementById('lbLeadsFold'); if(lf) lf.ontoggle=function(){ S.lbLeadsOpen=lf.open; if(!lf.open) S.lbLeadPick=null; };
+  var lo=document.getElementById('lbLeaders'); if(lo && lo.tagName==='DETAILS') lo.ontoggle=function(){ S.lbLeadersOpen=lo.open; };
   document.querySelectorAll('[data-lbleadpick]').forEach(function(b){ b.onclick=function(){ gpTap(); var k=b.getAttribute('data-lbleadpick'); S.lbLeadPick = S.lbLeadPick===k ? null : k; S.lbLeadsOpen=true; render(); var x=document.querySelector('.lbLeadPick [data-ppickq]'); if(x) x.focus(); }; });
   var gt=document.getElementById('lbGoTues'); if(gt) gt.onclick=function(){ gpTap(); S.lwTab='board'; lwTabKeep_('board'); S.leadTab='tues'; render(); window.scrollTo(0,0); };
   document.querySelectorAll('[data-ltopen]').forEach(function(b){ b.onclick=function(){ gpTap(); var d=b.getAttribute('data-ltopen'); S.ltOpen = S.ltOpen===d ? null : d; S.ltDraft=null; render(); }; });
@@ -784,7 +1094,7 @@ function gstrHtml(){
   var other=S.gsOther, mine=!other;
   var G = mine ? myGS() : other;
   var back='<button class="linkbtn" id="gstrBack" style="text-align:left;text-decoration:none;padding-left:0">← '+
-    esc(mine?t('My Home'):firstName_(other.name))+'</button>';
+    esc(mine?pgBackLabel_():firstName_(other.name))+'</button>';
   if(!G || !G.top || !G.top.length) return back+'<p class="sub">'+esc(t('No strengths yet.'))+'</p>';
   var g1=gpGSGroup(G.top[0]), lean=gsLean(G.top);
   var h=back;
@@ -864,7 +1174,7 @@ function bindGStrengths(){
   var st=document.getElementById('gsStart');
   if(st) st.onclick=function(){ S.gtest={stage:'intro', answers:gsDraftLoad(), page:0}; S.view='gtest'; render(); window.scrollTo(0,0); };
   var sm=document.getElementById('gsSeeMine');
-  if(sm) sm.onclick=function(){ S.gsOther=null; S.gsBack='week'; S.view='gstr'; render(); window.scrollTo(0,0); };
+  if(sm) sm.onclick=function(){ S.gsOther=null; S.gsBack=pgBack_(); S.view='gstr'; render(); window.scrollTo(0,0); };
   var sp=document.getElementById('gsSeePerson');
   if(sp) sp.onclick=function(){
     var d=S.person; if(!d || !d.gstrengths) return;
@@ -876,7 +1186,7 @@ function bindGStrengths(){
     var T=S.gtest;
     if(T && T.stage==='q' && T.page>0){ T.page--; render(); window.scrollTo(0,0); return; }
     if(T && T.stage!=='intro'){ T.stage='intro'; render(); return; }
-    S.view='week'; render();
+    S.view=pgBack_(); render();
   };
   var rb=document.getElementById('gstrBack');
   if(rb) rb.onclick=function(){ S.view=S.gsBack||'week'; S.gsOther=null; render(); };
@@ -912,7 +1222,7 @@ function bindGStrengths(){
     if(!gpGSScore(S.gtest.answers)){ showMsg(t('Answer every pair first.')); return; }
     S.busy=true; fin.disabled=true; fin.textContent=t('Saving…');
     gsSave({ answers:S.gtest.answers }, function(){
-      gsDraftClear(); S.gtest=null; S.gsOther=null; S.gsBack='week'; S.view='gstr'; render(); window.scrollTo(0,0);
+      gsDraftClear(); S.gtest=null; S.gsOther=null; S.gsBack=pgBack_(); S.view='gstr'; render(); window.scrollTo(0,0);
     });
   };
   var on=document.getElementById('gsShareOn'), off=document.getElementById('gsShareOff');
@@ -945,11 +1255,12 @@ function studentHomeHtml_(){
   var h='<div class="hero stuHero" id="stuHero"><div class="heroLabel">'+esc(t('STUDENT'))+(S.me && S.me.school ? ' · '+esc(String(S.me.school).toUpperCase()) : '')+' · '+esc(t('WEEK'))+' '+thisWeek()+'</div>'+
     '<div class="stuHello">'+esc(gpT('Hi {name}!',{name:first}))+'</div>'+
     '<p class="sub" style="margin:4px 0 0">'+esc(t('Your week at YWAM GP: your chores, goals and habits, your mentor, and more.'))+'</p>'+
-    (typeof dutyHtml==='function' ? schedHomeHtml_() : '')+'</div>';
-  h+=goalsCardHtml(goalsViewWeek());
-  h+=habitsCardHtml();
-  h+=studentMentorCardHtml_();
-  h+=aboutMeHtml_();
+    (typeof dutyHtml==='function' && sOn_('sched') ? schedHomeHtml_() : '')+'</div>';
+  /* each part only while an admin hasn't switched it off (Admin → User view → What they can see) */
+  if(sOn_('goals')) h+=goalsCardHtml(goalsViewWeek());
+  if(sOn_('habits')) h+=habitsCardHtml();
+  if(sOn_('mentor')) h+=studentMentorCardHtml_();
+  if(sOn_('aboutme')) h+=aboutMeHtml_();
   return h;
 }
 /* A student's mentor: chosen from Leadership Development (the only staff a
@@ -984,18 +1295,21 @@ function homeHtml(){
      The quick-jump chip strip is gone; the summary card's rows jump. */
   /* The papers to sign live in My contract (☰), not on My Home (Uriah);
      a notice here only when the contract ends soon or a new one is ready. */
-  var h=miniDashboardHtml();
+  var h=votdStripHtml_();   // ✦ the verse of the day, a tap opens it (37-bible.js)
+  h+=ssHomeHtml_();   // 🎅 Secret Santa and the days till Christmas, in December (20-game.js)
+  h+=miniDashboardHtml();
   h+=gpQueueBannerHtml_();
   h+=phaseBanner(phase, wk);
   /* Tuesday's check-in is the slide-down reminder and the bell now, not a card here (Andrew, Nov 2026) */
   h += f30CardHtml_();
   /* 📚 Reading is a row in the summary card now (libHeroRowHtml_, Andrew, Nov 2026: "make it small") */
+  /* Shorter, Dec 2026 (Andrew: "trying to keep the my home short and not too much scrolling"): the habits are a row
+     in the dashboard card (habitsDashRowHtml_, 19-ux.js) — the full Habits card shows here only while one of its
+     panels is open (choosing habits, an earlier day, streaks, the others); Annual goals, Mentorship and About me are
+     in ☰. */
+  h += habitSheetHtml_();   // Forgot one? / Choose / Streaks / the other days: a pop-up over My Home (Dec 2026, Andrew)
   h += goalsCardHtml(goalsViewWeek());
-  h += '<span id="homeHabits" class="homeAnchor"></span>'+habitsCardHtml();
-  h += annualGoalsHtml();
   h += calHomeCardHtml_();   // 📅 Coming up: the campus's Google Calendar, the next seven days
-  h += mentorshipCardHtml();
-  h += aboutMeHtml_();
   return h;
 }
 
@@ -1120,6 +1434,33 @@ function gpConfetti(el){
   } catch(e){}
 }
 
+/* the dashboard row's links open their part in a pop-up, with ✕ to close (Dec 2026, Andrew: "just have a pop up come up
+   to edit and save. And you can exit out of it instead of showing up below") */
+function habitSheetHtml_(){
+  var title, body;
+  if(S.habitEdit){ title='⚙️ '+t('Choose my habits'); body=habitPickerHtml_(myHabits()); }
+  else if(S.habitPast){ title='📅 '+t('Mark an earlier day'); body=habitPastHtml_(); }
+  else if(S.habitMore){ title='🔥 '+t('Streaks'); body=streaksHtml() || '<p class="sub">'+esc(t('Nothing logged yet'))+'</p>'; }
+  else if(S.habitShowRest){
+    var rest=myHabits().filter(function(hb){ return !habitDue(hb, new Date()); });
+    title=t('Other days');
+    body='<div class="habitRestList">'+rest.map(function(hb){
+      var meta=habitMeta(hb);
+      return '<div class="habitRestRow"><span>'+esc(meta.icon)+' '+esc(t(meta.label))+'</span><span class="pmeta">'+esc(habitScheduleLabel(hb))+'</span></div>';
+    }).join('')+'</div>';
+  }
+  else return '';
+  return '<div class="scrim" id="habSheetScrim"></div><div class="gtSheet habSheet" id="habSheet" role="dialog" aria-modal="true" aria-label="'+esc(title)+'">'+
+    '<div class="habSheetHead"><b>'+esc(title)+'</b><button class="habSheetX" id="habSheetX" aria-label="'+esc(t('Close'))+'">✕</button></div>'+
+    '<div class="habSheetBody">'+body+'</div>'+
+    (S.habitEdit ? '' : '<button class="btn" id="habSheetDone">'+esc(t('Done'))+'</button>')+'</div>';   // the picker has its own Done, which saves
+}
+/* ✕ or a tap outside: close without saving — a habit list being chosen goes back to how it was */
+function habitSheetClose_(){
+  if(S.habitEdit && S.habitSnap) S.habits=S.habitSnap;
+  S.habitEdit=false; S.habitNew=null; S.habitSnap=null; S.habitPast=null; S.habitMore=false; S.habitShowRest=false;
+  render();
+}
 function habitsCardHtml(){
   var today=todayStr();
   var log=logForDate(today);
@@ -1332,11 +1673,8 @@ function goalsCardHtml(wk){
             ? '<div class="wgTop"><input type="text" class="addGoalInput" id="editGoalText" maxlength="200" value="'+esc(g.text)+'" style="flex:1"></div>'
             : '<div class="wgTop"><span class="wgText">'+esc(g.text)+'</span>'+
               '<span class="wgPct" style="color:'+pctColor(gp)+'">'+gp+'% · '+esc(pctWord(gp))+'</span></div>')+
-          (S.student ? '' :   // students have no ministry scorecard
-          '<label class="goalLink'+(g.metricKey?'':' unlinked')+'" style="display:flex;align-items:center;gap:4px">📊 '+
-            '<select class="goalLinkSel" data-goallink="'+i+'" style="border:0;background:none;color:inherit;font:inherit;padding:0">'+
-            metricLinkOptions_(g.metricKey, g.metricKey ? 'Not linked to a scorecard number' : 'Link to a scorecard number')+
-            '</select></label>')+
+          /* condensed (Dec 2026, Andrew): no "Link to a scorecard number" for now — a goal linked before still says so */
+          (g.metricKey && !S.student ? '<span class="goalLink" style="display:block">📊 '+esc(t(String(g.metricKey).split('|').pop()))+'</span>' : '')+
           (isNext ? '' : '<input type="range" class="gSlide" min="0" max="100" step="5" value="'+gp+'" data-goalpct="'+i+'"'+
             ' style="'+ringVars(gp)+'"'+
             ' aria-label="'+esc(t('Progress'))+': '+esc(g.text)+'">')+
@@ -1344,8 +1682,7 @@ function goalsCardHtml(wk){
             (editing
               ? '<button class="linkbtn inline" data-goaleditsave="'+i+'">'+esc(t('Save'))+'</button>'+
                 '<button class="linkbtn inline" data-goaleditcancel="'+i+'">'+esc(t('Cancel'))+'</button>'
-              : (gp<100 && !isNext?'<button class="completePill" data-goalcomplete="'+i+'">'+esc(t('Mark Complete'))+'</button>':'')+
-                '<button class="removeX" data-goaledit="'+i+'" aria-label="'+esc(t('Edit goal text'))+'">'+
+              : '<button class="removeX" data-goaledit="'+i+'" aria-label="'+esc(t('Edit goal text'))+'">'+
                   '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg></button>'+
                 '<button class="removeX" data-goalremove="'+i+'" aria-label="'+esc(t('Remove goal'))+'">'+
                   '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><line x1="5" y1="5" x2="19" y2="19"/><line x1="19" y1="5" x2="5" y2="19"/></svg></button>')+
@@ -1513,7 +1850,7 @@ function kpiCardHtml(wk){
       '<button class="btn ghost" id="goProfile">'+esc(t('Choose my ministry'))+'</button></div>';
   }
   var auto=autoMetricsFor(S.me.campus, S.me.dept, S.me.ministry);   // counted from the pipeline, never typed (GPDTS)
-  var metrics=metricsFor(S.me.campus, S.me.dept, S.me.ministry).filter(function(m){ return auto.indexOf(m)===-1; });
+  var metrics=inputMetricsFor(S.me.campus, S.me.dept, S.me.ministry).filter(function(m){ return auto.indexOf(m)===-1; });
   if(!metrics.length){
     return '<div class="card"><p class="sub" style="margin:4px 0">'+
       esc(gpT('No scorecard numbers are set for {ministry} yet.',{ministry:t(S.me.ministry)}))+'</p></div>';
@@ -1708,7 +2045,7 @@ function kpiCardHtml(wk){
 function ovWeekRowsHtml_(dept, ministry, data, wk){
   S.ovDeptOf[ministry] = dept;
   var auto = autoMetricsFor(S.me.campus, dept, ministry);   // counted from the pipeline, never typed (GPDTS)
-  var metrics = metricsFor(S.me.campus, dept, ministry).filter(function(m){ return auto.indexOf(m)===-1; });
+  var metrics = inputMetricsFor(S.me.campus, dept, ministry).filter(function(m){ return auto.indexOf(m)===-1; });
   if(!metrics.length){
     return '<div class="card"><p class="sub" style="margin:4px 0">'+
       esc(gpT('No scorecard numbers are set for {ministry} yet.',{ministry:t(ministry)}))+'</p></div>';

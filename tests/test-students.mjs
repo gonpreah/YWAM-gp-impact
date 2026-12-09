@@ -30,6 +30,8 @@ mem.staff = [
   mk({ id: 'hosp', name: 'Hana Host', username: 'hana', dept: 'Skills Training', ministry: 'Hospitality' }),
   mk({ id: 'plain', name: 'Pat Plain', username: 'pat' }),
   mk({ id: 'adm', name: 'Ada Admin', username: 'ada', isAdmin: true }),
+  mk({ id: 'cl1', name: 'Cleo Lead', username: 'cleo', dept: 'Campus Leadership', ministry: 'Leadership Development' }),
+  mk({ id: 'hr1', name: 'Hera Hr', username: 'hera', hr: true }),
   mk({ id: 'ld1', name: 'Lina Leader', username: 'lina', dept: 'Leadership Development', ministry: 'GPDTS' }),
   mk({ id: 'ld2', name: 'Leo Leader', username: 'leo', dept: 'Leadership Development', ministry: 'DBS', campus: 'poipet' })
 ];
@@ -94,6 +96,12 @@ r = await call('studentCall', [...U, 'saveMyPersonality', [{ type: 'INFP', sourc
 ok('a personality saves to their own blob', r.ok && r.personality.type === 'INFP' && !mem.staff.some(s => s.personality));
 r = await call('studentCall', [...U, 'libSaveReads', [{ 'atomic-habits': '2026-10-01' }]]);
 ok('a book read saves to their own blob', r.ok && r.libRead['atomic-habits'] && !mem.staff.some(s => s.libRead));
+mem.viewAccess = { student: { off: ['habits', 'library'] } };   // an admin switched these off (Admin → User view → What they can see)
+r = await call('studentCall', [...U, 'getMyBoot', []]);
+ok('what an admin switched off rides on the boot', r.ok && r.access.off.join() === 'habits,library');
+ok('… and the door refuses it: a habit tick, a book read', (await call('studentCall', [...U, 'saveDaily', [day(0), { habits: { bible: true } }]])).err === 'off' && (await call('studentCall', [...U, 'libSaveReads', [{ 'atomic-habits': '2026-10-02' }]])).err === 'off');
+ok('… the rest still works', (await call('studentCall', [...U, 'saveGoals', [WK, [{ text: 'Memorise Psalm 23', pct: 30 }]]])).ok);
+delete mem.viewAccess;
 
 console.log('=== mentorship: Leadership Development only ===');
 r = await call('studentCall', [...U, 'studentSetMentor', ['plain']]);
@@ -115,6 +123,14 @@ console.log('=== Admin → Students: by school, each one, read only ===');
 r = await call('studentsAdmin', ['hana', '1234']);
 ok('Hospitality can make profiles but not open what students put in', r.ok === false && r.err === 'not_authorized');
 ok('… nor can a student', (await call('studentsAdmin', U)).ok === false && (await call('studentAdminView', [...U, mem.candidates[0].id])).ok === false);
+/* HR → Students (Nov 2026): HR as well as admins; Campus Leadership a list to read */
+r = await call('studentsAdmin', ['cleo', '1234']);
+const cl = ((r.schools || {}).dts || [])[0] || {};
+ok('Campus Leadership: HR → Students like the HR team, their own campus', r.ok && !r.limited && cl.name === 'Sokha Student' && cl.email === 'sokha@example.org', JSON.stringify(cl));
+ok('… and opens one', (await call('studentAdminView', ['cleo', '1234', cl.candId])).ok === true);
+r = await call('studentsAdmin', ['hera', '1234']);
+ok('HR sees what an admin sees', r.ok && !r.limited && ((r.schools || {}).dts || []).some(x => x.email === 'sokha@example.org'));
+ok('… and opens one', (await call('studentAdminView', ['hera', '1234', cl.candId])).ok === true);
 r = await call('studentsAdmin', ['ada', '1234']);
 const dts = (r.schools || {}).dts || [];
 const sok = dts.find(x => x.name === 'Sokha Student');

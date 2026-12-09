@@ -3,6 +3,7 @@
    used this year against the cap, and the year's earlier requests folded
    away. Names open the person's account page. */
 import { PUBLIC, CHROMIUM } from './env.mjs';
+import { testNow, pinClock } from './clock.mjs';
 import { chromium } from 'playwright';
 import http from 'node:http';
 import fs from 'node:fs';
@@ -23,8 +24,11 @@ function ok(name, cond, extra) {
   if (cond) { pass++; console.log('ok   ' + name + (extra !== undefined ? '  → ' + extra : '')); }
   else { fail++; console.log('FAIL ' + name + (extra !== undefined ? '  → ' + extra : '')); }
 }
-const day = (n) => { const d = new Date(); d.setDate(d.getDate() + n); return d.toISOString().slice(0, 10); };
-const Y = new Date().getFullYear();
+/* One fixed day, the page's too (tests/clock.mjs): the requests are built from it, and one 30 days out must stay in the same year —
+   from 2 December on, a real "today" put it in the next year and the year's counts fell by one. */
+const NOW = testNow('2026-08-12');
+const day = (n) => { const d = new Date(NOW); d.setDate(d.getDate() + n); return d.toISOString().slice(0, 10); };
+const Y = NOW.getFullYear();
 const base = { campus: 'siemreap', photo: '', mentorId: '', mentorStatus: '', isAdmin: false, leads: [], active: true, archived: null };
 const ME = { ...base, id: 'st_admin', name: 'Uriah Lyford', username: 'uriah', dept: 'Campus Leadership', ministry: 'Campus Director', role: 'Director', isAdmin: true };
 const staff = [ME,
@@ -44,6 +48,7 @@ let trips = [
 const totals = { st_dara: { [Y]: { personal: 9, outside: 0, special: 0, trips: 2 } }, st_sina: { [Y]: { personal: 5, outside: 5, special: 0, trips: 2 } }, st_bopha: { [Y]: { personal: 0, outside: 0, special: 5, trips: 1 } } };
 const browser = await chromium.launch({ executablePath: CHROMIUM });
 const ctx = await browser.newContext({ viewport: { width: 390, height: 900 } });
+await pinClock(ctx, NOW);
 const page = await ctx.newPage();
 const errors = [], sent = [];
 page.on('pageerror', e => errors.push(String(e)));
@@ -77,7 +82,11 @@ const s = await page.evaluate(() => ({
   text: document.body.innerText, year: (document.querySelector('#adminLeaveYear') || {}).value,
 }));
 ok('one campus at a time, opening on the admin’s own, with this year’s counts', JSON.stringify(s.chips) === JSON.stringify(['Poipet · 1', 'Siem Reap · 5*']) && s.year === String(Y), s.chips.join(' | '));
-ok('tiles: waiting, away right now, coming up, requests this year', JSON.stringify(s.tiles) === JSON.stringify(['Waiting for a yes=2', 'Away right now=1', 'Coming up=0', 'Requests in ' + Y + '=5']), s.tiles.join(' | '));
+ok('tiles: waiting, away right now, coming up (leave noted with no mentor counts — they are going), requests this year', JSON.stringify(s.tiles) === JSON.stringify(['Waiting for a yes=2', 'Away right now=1', 'Coming up=1', 'Requests in ' + Y + '=5']), s.tiles.join(' | '));
+const sec = await page.evaluate(() => { const ids = (h) => { const out = []; let el = document.getElementById(h); el = el && el.nextElementSibling; while (el && el.tagName !== 'H3') { if (el.getAttribute('data-adminleave')) out.push(el.getAttribute('data-adminleave') + ':' + ((el.querySelector('.leaveBack') || {}).textContent || '')); el = el.nextElementSibling; } return out; };
+  return { away: ids('adminLeaveAway'), soon: ids('adminLeaveSoon') }; });
+ok('“Off base now” lists who is away today, with the day they are back on base', sec.away.length === 1 && /^t_away:Back on base /.test(sec.away[0]), JSON.stringify(sec));
+ok('“Coming up” lists the leave still to come, with how many days until it starts', sec.soon.length === 1 && /^t_noted:In 30 days/.test(sec.soon[0]), JSON.stringify(sec));
 ok('the waiting ones carry Approve / Decline — the one pending on a mentor says so, the one with no mentor is noted', JSON.stringify(s.waiting) === JSON.stringify(['t_wait', 't_noted']) && /Waiting on Sina Sok/.test(s.text) && s.rows.includes('t_noted=Noted — no mentor'), s.rows.join(' | '));
 ok('a request shows its dates, work days, type, reason and cover', /5 work days/.test(s.text) && /Personal Time Off/.test(s.text) && /Family visit/.test(s.text) && /Cover: Sreilea/.test(s.text));
 ok('who is away now is listed, approved, with who decided', s.rows.includes('t_away=Approved') && /Decided by Sina Sok/.test(s.text));

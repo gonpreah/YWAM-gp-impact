@@ -87,11 +87,11 @@ const goTests = async (page) => { await page.evaluate(() => { S.tests.mc = null;
 {
   const { ctx, page } = await open('mark');
   ok('Tests is in ☰ (and a quick app), no longer a tile on My Home', !(await page.$('#testsTile')) && !!(await page.evaluate(() => { S.menuOpen = true; renderMenu(); return !!document.querySelector('#menuRoot [data-menu-item="tests"]'); })));
-  await page.click('#menuRoot [data-menu-item="tests"]'); await page.waitForTimeout(900);
+  await page.$eval('#menuRoot [data-menu-item="tests"]', (b) => b.click()); await page.waitForTimeout(900);
   const txt = await main(page);
   ok('the Tests page lists personality, strengths, fivefold gifts, language and the couple check-up',
     /Personality/.test(txt) && /Strengths/.test(txt) && /Fivefold gifts/.test(txt) && /Language level test/.test(txt) && /Couple check-up/.test(txt));
-  ok('… and says they are our own, not the official assessments', /not the official MBTI®, PREPARE\/ENRICH or APEST/.test(txt));
+  ok('… and says they are our own, not the official assessments', /not the official MBTI®, PREPARE\/ENRICH, APEST or Working Genius®/.test(txt));
   await page.click('#testApest'); await page.waitForTimeout(400);
   ok('the fivefold test opens on Ephesians 4 and 30 statements', /Ephesians 4:11/.test(await main(page)) && (await page.$$('#apestTest .testQ')).length === 30);
   ok('See my gifts waits until every statement is answered', await page.$eval('#apSubmit', (b) => b.disabled));
@@ -106,6 +106,20 @@ const goTests = async (page) => { await page.evaluate(() => { S.tests.mc = null;
   await page.click('#apShare'); await page.waitForTimeout(900);
   ok('turning sharing off is saved', mem.staff.find((s) => s.id === 'st1').apest.share === false);
   await page.screenshot({ path: OUT + '/apest.png', fullPage: true });
+
+  /* ---------- 1b. Energy at work ---------- */
+  await goTests(page);
+  await page.click('#testWE'); await page.waitForTimeout(400);
+  ok('Energy at work opens on the six kinds and 30 statements', /six kinds of work/.test(await main(page)) && (await page.$$('#weTest .testQ')).length === 30);
+  ok('See my results waits until every statement is answered', await page.$eval('#weSubmit', (b) => b.disabled));
+  const kinds = await page.evaluate(() => WE_QS.map((q) => q[0]));
+  for (let i = 0; i < 30; i++) await page.click('[data-weq="' + i + '|' + (kinds[i] === 'rally' ? 5 : kinds[i] === 'dream' ? 4 : kinds[i] === 'finish' ? 1 : kinds[i] === 'help' ? 2 : 3) + '"]');
+  await page.click('#weSubmit'); await page.waitForTimeout(1200);
+  const wr = await main(page);
+  ok('the results: Rally and Dream give energy, Help and Finish drain', /Gives you energy[\s\S]*Rally[\s\S]*Dream[\s\S]*Drains you[\s\S]*Help[\s\S]*Finish/.test(wr), wr.slice(0, 200));
+  ok('… six bars, saved and scored on the server', (await page.$$('#weBars .apBar')).length === 6 && ((mem.staff.find((s) => s.id === 'st1').wenergy || {}).top || []).join() === 'rally,dream,plan,weigh,help,finish');
+  await goTests(page);
+  ok('the Tests page shows what gives energy', /Rally · .*Dream/.test(await page.$eval('#testWE', (e) => e.innerText)));
 
   /* ---------- 2. starting a couple check-up ---------- */
   await goTests(page);

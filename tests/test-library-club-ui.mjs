@@ -160,14 +160,17 @@ const rec = (id) => mem.staff.find((s) => s.id === id);
   const { ctx, page } = await open('bo');
   ok('My Home has no Reading row any more (Nov 2026: this month’s book and recommendations come now and then as notes)', !(await page.$('#libHome')));
   /* the month's book on one day in LIB_NUDGE_EVERY, the person's own; a recommendation every day until read or cleared */
-  const nudge = await page.evaluate(() => { const on = notifItems_().map((i) => i.text); LIB_NUDGE_EVERY = 1; const every = notifItems_().map((i) => i.text); LIB_NUDGE_EVERY = 3; return { on, every, day: libNudgeDay_() }; });
+  /* Dec 2026 ("Can you stop the notifications"): the month's book is off by default; a teammate's recommendation stays */
+  const quiet = await page.evaluate(() => { LIB_NUDGE_EVERY = 1; const x = notifItems_().map((i) => i.text); LIB_NUDGE_EVERY = 3; return x; });
+  ok('by default the bell has no "this month’s book" note — only the recommendation a teammate sent', !quiet.some((x) => /This month’s book|Pick up where you left off/.test(x)) && quiet.some((x) => /Di Sok recommends a book to you: Grit/.test(x)), JSON.stringify(quiet));
+  const nudge = await page.evaluate(() => { GP_BELL_NUDGES = true; const on = notifItems_().map((i) => i.text); LIB_NUDGE_EVERY = 1; const every = notifItems_().map((i) => i.text); LIB_NUDGE_EVERY = 3; return { on, every, day: libNudgeDay_() }; });
   ok('the bell carries this month’s book as a note — on the person’s own days, not every day', nudge.every.some((x) => /This month’s book: Atomic Habits/.test(x)) && (nudge.day === nudge.on.some((x) => /This month’s book/.test(x))), JSON.stringify(nudge));
   ok('… and Di’s recommendation', nudge.every.some((x) => /Di Sok recommends a book to you: Grit/.test(x)));
   await page.evaluate(() => { LIB_NUDGE_EVERY = 1; S.bellOpen = true; renderNotifPanel(); });
   await page.waitForSelector('#notifRoot [data-libgo="atomic-habits"]');
   await page.click('#notifRoot [data-libgo="atomic-habits"]'); await page.waitForFunction(() => typeof GP_LIBRARY !== 'undefined'); await page.waitForTimeout(500);
   ok('Read it opens that book', await page.evaluate(() => S.view === 'library' && S.libBook === 'atomic-habits' && !S.bellOpen));
-  await page.evaluate(() => { LIB_NUDGE_EVERY = 3; });
+  await page.evaluate(() => { LIB_NUDGE_EVERY = 3; GP_BELL_NUDGES = false; });
   await page.click('#libBack'); await page.waitForTimeout(400);
   const recs = await page.$eval('#libRecs', (e) => e.innerText);
   ok('the Library shows it: Grit, from Di, with her note', /Grit/.test(recs) && /from Di Sok/.test(recs) && /Made me think of you/.test(recs));
@@ -194,6 +197,38 @@ const rec = (id) => mem.staff.find((s) => s.id === id);
   await lib(page);
   await page.click('[data-libplan="pre-marriage"]'); await page.waitForTimeout(300);
   ok('Di sees the plan her mentor gave, and it ends in the couple check-up (in Khmer too)', !!(await page.$('#libPlanCouple')) && !(await page.$('#libPlanStop')) && /[ក-៿]/.test(await page.$eval('h2', (e) => e.innerText)));
+  await ctx.close();
+}
+
+/* The quiz after a book: offered on the finish card, three questions, the score and the right answers, the best kept. */
+{
+  const { ctx, page } = await open('cy');
+  await lib(page);
+  await page.evaluate(() => { S.libBook = 'traction'; render(); }); await page.waitForTimeout(300);
+  ok('a book not read yet offers no quiz on its page', !(await page.$('#libQuizGo')));
+  await page.click('#libStart'); await page.waitForTimeout(300);
+  await page.evaluate((n) => libGo_(n), await page.evaluate(() => libById_('traction').insights.length + 1)); await page.waitForTimeout(300);
+  await page.click('#libFinish'); await page.waitForTimeout(500);
+  ok('the finish card offers “Check what you remember”', !!(await page.$('#libDone #libQuizGo')));
+  await page.click('#libQuizGo'); await page.waitForTimeout(300);
+  const right = await page.evaluate(() => libById_('traction').quiz.map((x) => x.c));
+  ok('one question at a time, four choices', /Question 1 of 3/.test(await page.$eval('#libQuiz', (e) => e.innerText)) && (await page.$$('#libQuiz [data-libqa]')).length === 4);
+  for (let i = 0; i < 3; i++) { await page.click('#libQuiz [data-libqa="' + (i < 2 ? right[i] : (right[i] + 1) % 4) + '"]'); await page.waitForTimeout(250); }
+  await page.waitForTimeout(900);
+  const res = await page.$eval('#libQuiz', (e) => e.innerText);
+  ok('the score and the right answers', /2 of 3 right/.test(res) && (await page.$$('#libQuiz .libQuizReview li')).length === 3 && /You chose/.test(res), res.slice(0, 160));
+  const q1 = () => ((rec('st4').lib || {}).quiz || {}).traction || {};
+  ok('the best score is kept on the account, as counts', q1().best === 2 && q1().of === 3);
+  await page.click('#libQuizAgain'); await page.waitForTimeout(300);
+  for (let i = 0; i < 3; i++) { await page.click('#libQuiz [data-libqa="' + right[i] + '"]'); await page.waitForTimeout(250); }
+  await page.waitForTimeout(900);
+  ok('trying again: 3 of 3, and the best goes up', /3 of 3 right/.test(await page.$eval('#libQuiz', (e) => e.innerText)) && q1().best === 3);
+  await page.click('#libQuizDone'); await page.waitForTimeout(300);
+  await page.evaluate(() => { S.libDone = null; render(); }); await page.waitForTimeout(300);
+  ok('the book’s page shows the best score and a way to try again', (await page.$eval('#libQuizBest', (e) => e.innerText)).includes('Quiz 3/3') && !!(await page.$('#libQuizGo')));
+  await page.click('#libBack'); await page.waitForTimeout(400);
+  ok('My reading counts the quizzes', (await page.$eval('#libQuizSum', (e) => e.innerText)).includes('1 taken · 3 of 3 right'));
+  ok('nothing wider than the phone', await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth + 1));
   await ctx.close();
 }
 

@@ -66,7 +66,8 @@ mem.candidates = [
 const tax = fs.readFileSync(REPO + '/public/taxonomy.js', 'utf8');
 const COUNTRIES = eval('(' + tax.match(/var COUNTRIES = (\[[\s\S]*?\]);/)[1] + ')');
 const src = fs.readFileSync(REPO + '/netlify/functions/api.js', 'utf8');
-const listed = ['A', 'B', 'C'].flatMap(c => src.match(new RegExp(c + ": '([^']+)'"))[1].split('|'));
+const feeSrc = src.slice(src.indexOf('const DTS_FEE_LIST = {'));   // the list itself: other objects (the Bible's book names) have keys ending in A, B or C too
+const listed = ['A', 'B', 'C'].flatMap(c => feeSrc.match(new RegExp('\\n  ' + c + ": '([^']+)'"))[1].split('|'));
 ok('Andrew’s A/B/C list is in, each country once (Croatia and Cyprus were in it twice)', listed.length === 241 && new Set(listed).size === listed.length, String(listed.length));
 
 const r = await call('dtsBoard', ['dee', '1234']);

@@ -13,6 +13,7 @@ const mem={};
 export function getStore(){ return {
   get: async (k)=> (k in mem)?JSON.parse(JSON.stringify(mem[k])):null,
   setJSON: async (k,v)=>{ mem[k]=JSON.parse(JSON.stringify(v)); },
+  delete: async (k)=>{ delete mem[k]; },
 };}
 export const __mem=mem;`);
 fs.writeFileSync(TMP + '/node_modules/@netlify/blobs/package.json',
@@ -37,7 +38,16 @@ mem.staff = [
   mk({ id: 'l1', name: 'Uriah Lead', username: 'uriah', email: 'u@e.com', dept: 'Campus Leadership', ministry: 'Campus Director' })
 ];
 const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.png': 'image/png' };
+globalThis.__jobs = 0;
 const srv = http.createServer(async (req, res) => {
+  if (req.url.indexOf('/.netlify/functions/voice-background') === 0) {   // the background door: 202 at once, the job after
+    let b = ''; for await (const c of req) b += c;
+    res.writeHead(202); res.end(); globalThis.__jobs++;
+    const j = JSON.parse(b || '{}');
+    if (j.kind === 'hear') { globalThis.__hears = (globalThis.__hears || 0) + 1; setTimeout(() => api.runVoiceHear(j.user, j.pin, j.id, j.spoke), 0); return; }
+    setTimeout(() => api.runVoiceJob(j.user, j.pin, j.id, j.text, j.opts), globalThis.__voiceSlow || 0);
+    return;
+  }
   if (req.url.indexOf('/.netlify/functions/api') === 0) {
     let b = ''; for await (const c of req) b += c;
     if (globalThis.__voiceSlow && b.indexOf('"voiceTasks"') > -1) await new Promise(r => setTimeout(r, globalThis.__voiceSlow));
@@ -73,10 +83,22 @@ async function open(user, opts) {
       window.SpeechRecognition = function () { var me = this; window.__rec = me; me.start = function () { me.started = true; }; me.abort = function () { me.started = false; }; me.stop = function () { me.started = false; if (me.onend) me.onend(); }; };
       window.__say = function (finals, live) { var res = finals.map(function (s) { var r = [{ transcript: s }]; r.isFinal = true; return r; }); if (live) { var r = [{ transcript: live }]; r.isFinal = false; res.push(r); } window.__rec.onresult({ results: res }); };
     } else { delete window.SpeechRecognition; delete window.webkitSpeechRecognition; }
-  }, { u: user, km: !!opts.km, rec: opts.rec !== false, gvlang: opts.gvlang || '', standalone: !!opts.standalone });
+    if (a.mr) {   // a phone that can record: a stand-in MediaRecorder and microphone
+      window.__tracks = 0;
+      navigator.mediaDevices.getUserMedia = function () {
+        if (window.__micBlocked) { var e = new Error('no'); e.name = 'NotAllowedError'; return Promise.reject(e); }
+        window.__tracks++; return Promise.resolve({ getTracks: function () { return [{ stop: function () { window.__tracks--; } }]; } });
+      };
+      window.MediaRecorder = function (stream, o) { var me = this; window.__mr = me; me.mimeType = 'audio/mp4'; me.opts = o;
+        me.start = function () { me.state = 'recording'; };
+        me.stop = function () { me.state = 'inactive'; if (me.ondataavailable) me.ondataavailable({ data: new Blob([new Uint8Array(3000).fill(9)], { type: 'audio/mp4' }) }); setTimeout(function () { if (me.onstop) me.onstop(); }, 10); }; };
+      window.MediaRecorder.isTypeSupported = function (t) { return t === 'audio/mp4'; };
+    } else { delete window.MediaRecorder; }
+  }, { u: user, km: !!opts.km, rec: opts.rec !== false, gvlang: opts.gvlang || '', standalone: !!opts.standalone, mr: !!opts.mr });
   await page.goto(BASE + (opts.path || '/teams.html?view=tasks'), { waitUntil: 'load' });
   await page.waitForSelector('nav.bottom button', { timeout: 15000 });
   await page.waitForSelector('#gtAdd', { timeout: 6000 })
+  await page.evaluate(() => { S.gvPollMs = 150; });
   await page.waitForTimeout(500);
   return { ctx, page };
 }
@@ -97,9 +119,12 @@ C.reply = function (req) {
 /* ---------- a phone that can listen ---------- */
 {
   const { ctx, page } = await open('cora');
-  ok('GP Tasks has a microphone above the ＋', !!(await page.$('#gvOpen')) && !!(await page.$('#gtAdd')));
+  ok('the Inbox has the microphone by the ＋, and no Brain dump button', !!(await page.$('#gvOpen')) && !(await page.$('#gvDump')) && !!(await page.$('#gtAdd')));
+  await page.click('[data-gptlist]:not(.on)'); await page.waitForSelector('#gvOpen');
+  ok('another list has a microphone above the ＋', !!(await page.$('#gvOpen')) && !!(await page.$('#gtAdd')));
   const fab = await page.$eval('#gvOpen', e => e.getBoundingClientRect().bottom), plus = await page.$eval('#gtAdd', e => e.getBoundingClientRect().top);
   ok('… and they don\'t overlap', fab <= plus, fab + ' vs ' + plus);
+  await page.click('[data-gptlist]:not(.on)'); await page.waitForSelector('#gvOpen');
   await page.click('#gvOpen'); await page.waitForTimeout(200);
   ok('it opens "Talk it through" with a box and Tap to talk', !!(await page.$('#gvSheet')) && !!(await page.$('#gvText')) && /Tap to talk/.test(await txt(page, '#gvMic')));
   ok('and says where the words go', /sent to Claude \(Anthropic\)/.test(await txt(page, '#gvSheet')));
@@ -115,6 +140,7 @@ C.reply = function (req) {
   await page.fill('#gvText', (await page.$eval('#gvText', e => e.value)) + ' also buy flowers');
   await page.click('#gvGo'); await page.waitForSelector('#gvItems', { timeout: 8000 });
   ok('Make my tasks sends the words once', C.calls.length === 1 && /also buy flowers\n<\/spoken>/.test(C.calls[0].messages[0].content));
+  ok('… through the background function, so Netlify\'s 10-second limit can\'t cut it off', globalThis.__jobs === 1 && !Object.keys(mem).some(k => /^voiceJob:/.test(k)), globalThis.__jobs + ' ' + Object.keys(mem).filter(k => /^voiceJob:/.test(k)));
   const rows = await page.$$('[data-gvitem]');
   ok('three tasks to check, all ticked', rows.length === 3 && (await page.$$('.gvTick.on')).length === 3 && /Add 3 tasks/.test(await txt(page, '#gvAdd')));
   ok('each with its day and time', (await page.$eval('[data-gvf="0|due"]', e => e.value)) === day(1) && (await page.$eval('[data-gvf="1|due"]', e => e.value)) === day(3) && (await page.$eval('[data-gvf="1|time"]', e => e.value)) === '14:00');
@@ -145,6 +171,45 @@ C.reply = function (req) {
   ok('a task with a day shows on the Calendar', /Call the plumber about the sink|Meet about the outreach/.test(await txt(page, '#main')));
   await ctx.close();
 }
+/* ---------- the morning brain dump: the big button, today's focus, the day's plan, the Today card ---------- */
+{
+  const { ctx, page } = await open('cora');
+  ok('the Inbox has the microphone, and no Today card yet', !!(await page.$('#gvOpen')) && !(await page.$('#gvToday')));
+  C.reply = function (req) {
+    const u = req.messages[0].content, o1 = (u.match(/(O\d+): Call the plumber about the sink/) || [])[1];
+    return { note: '', reflect: 'A full week — thanks for saying so.', focus: [o1, 'T1'],
+      plan: [{ time: '09:00', text: 'Staff meeting' }, { time: '10:30', text: 'Write the newsletter' }, { time: '', text: 'Walk with Kanha' }],
+      tasks: [{ title: 'Write the newsletter', notes: '', due: day(0), time: '', list: '', people: [], steps: [] },
+        { title: 'Plan the picnic', notes: '', due: '', time: '', list: '', people: [], steps: [] }] };
+  };
+  await page.click('#gvOpen'); await page.waitForSelector('#gvSheet');
+  ok('it opens Talk it through', /Talk it through/.test(await txt(page, '#gvSheet .gtSheetHead')));
+  await page.fill('#gvText', 'Full week. Staff meeting at nine, then the newsletter. Call the plumber. Plan the picnic sometime.');
+  await page.click('#gvGo'); await page.waitForSelector('#gvItems', { timeout: 8000 });
+  ok('her open tasks were sent along', /<open>\nO1: /.test(C.calls[C.calls.length - 1].messages[0].content));
+  ok('the line it says back shows', /A full week/.test(await txt(page, '#gvReflect')));
+  ok('today\'s focus: the new task starred, the open one listed', (await page.$$('.gvStar.on')).length === 1 && await page.$eval('[data-gvstar="0"]', e => e.classList.contains('on')) && /Call the plumber about the sink/.test(await txt(page, '#gvDay')));
+  ok('the day\'s plan shows', /09:00[\s\S]*Staff meeting[\s\S]*Walk with Kanha/.test(await txt(page, '#gvPlan')));
+  await page.click('[data-gvplanrm="2"]'); await page.waitForTimeout(100);
+  ok('a plan line can be taken off', !/Walk with Kanha/.test(await txt(page, '#gvPlan')));
+  await page.click('[data-gvstar="1"]'); await page.waitForTimeout(100);
+  ok('a second new task can be starred (three at most)', (await page.$$('.gvStar.on')).length === 2 && /3 of 3/.test(await txt(page, '#gvDay')));
+  await page.click('[data-gvoldrm]'); await page.waitForTimeout(100);
+  ok('…and an open one taken off today', !(await page.$('[data-gvoldrm]')));
+  if (SHOTS) await page.screenshot({ path: SHOTS + '/brain-dump-review.png' });
+  await page.click('#gvAdd'); await page.waitForFunction(() => !document.getElementById('gvSheet'), null, { timeout: 8000 });
+  await page.waitForTimeout(300);
+  const me = mem.staff.find(x => x.username === 'cora'), nl = T().find(t => t.title === 'Write the newsletter'), pic = T().find(t => t.title === 'Plan the picnic');
+  ok('the tasks are saved and today\'s plan kept on her record', nl && pic && me.dayPlan && JSON.stringify(me.dayPlan.focus) === JSON.stringify([nl.id, pic.id]) && me.dayPlan.plan.length === 2 && /A full week/.test(me.dayPlan.reflect), JSON.stringify(me.dayPlan));
+  ok('the Today card shows the focus, the plan and the line', /Write the newsletter/.test(await txt(page, '#gvToday')) && /Plan the picnic/.test(await txt(page, '#gvToday')) && /Staff meeting/.test(await txt(page, '#gvToday')) && /A full week/.test(await txt(page, '#gvToday')) && /0 of 2 done/.test(await txt(page, '#gvToday')));
+  ok('the microphone is still by the ＋', !!(await page.$('#gvOpen')));
+  if (SHOTS) await page.screenshot({ path: SHOTS + '/brain-dump-today.png', fullPage: true });
+  const wide = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
+  ok('the Today card fits the phone', wide <= 1, String(wide));
+  await page.click('#gvTodayClear'); await page.waitForFunction(() => !document.getElementById('gvToday'), null, { timeout: 8000 });
+  ok('Clear takes today\'s plan off', !('dayPlan' in mem.staff.find(x => x.username === 'cora')));
+  await ctx.close();
+}
 /* ---------- a phone that can't listen; when Claude can't answer; Khmer; 320px ---------- */
 {
   const { ctx, page } = await open('cora', { rec: false, small: true, km: true });
@@ -170,11 +235,11 @@ C.reply = function (req) {
 /* ---------- the tasks app has it too; off without the key ---------- */
 {
   const { ctx, page } = await open('cora', { path: '/tasks.html' });
-  ok('GP Tasks, the app of its own, has the microphone', !!(await page.$('#gvOpen')));
+  ok('GP Tasks, the app of its own, has the microphone', !!(await page.$('#gvOpen')) && !(await page.$('#gvDump')));
   await ctx.close();
   delete process.env.ANTHROPIC_API_KEY;
   const o = await open('cora');
-  ok('with no key on the site there is no microphone at all', !(await o.page.$('#gvOpen')) && !!(await o.page.$('#gtAdd')));
+  ok('with no key on the site there is no microphone at all', !(await o.page.$('#gvOpen')) && !(await o.page.$('#gvDump')) && !!(await o.page.$('#gtAdd')));
   await o.ctx.close();
 }
 /* ---------- never stuck: a phone that hears nothing, a slow answer ---------- */
@@ -222,6 +287,47 @@ process.env.ANTHROPIC_API_KEY = 'test-key-not-real';
   await page.click('#gvOpen'); await page.waitForSelector('#gvSheet');
   ok('an iPhone Home Screen app gets the keyboard microphone, not the in-app one that hangs there', !(await page.$('#gvMic')) && !!(await page.$('#gvKeyHint')));
   await ctx.close();
+}
+
+/* ---------- Wispr-Flow style: recorded, written down and tidied by Gemini (a stand-in), into the box ---------- */
+{
+  const G = { calls: [], text: 'ស្អែក ទូរស័ព្ទទៅជាងទឹក ម៉ោង 3:00, then buy flowers.' };
+  const gsrv = http.createServer((req, res) => { let b = ''; req.on('data', c => b += c); req.on('end', () => {
+    G.calls.push(JSON.parse(b || '{}')); res.writeHead(200, { 'content-type': 'application/json' });
+    res.end(JSON.stringify({ candidates: [{ content: { parts: [{ text: G.text }] } }] })); }); });
+  await new Promise(r => gsrv.listen(0, r));
+  process.env.GP_GEMINI_URL = 'http://127.0.0.1:' + gsrv.address().port + '/v1beta';
+  process.env.GP_GEMINI_KEY = 'gemini-test-key';
+  Object.keys(mem).filter(k => /^voiceJob:/.test(k)).forEach(k => delete mem[k]);   // jobs given up on earlier
+  const { ctx, page } = await open('cora', { standalone: true, rec: false, mr: true, gvlang: 'km' });
+  await page.click('#gvOpen'); await page.waitForSelector('#gvSheet');
+  ok('with the Gemini key, even an iPhone Home Screen app has Tap to talk (it records)', /Tap to talk/.test(await txt(page, '#gvMic')) && !(await page.$('#gvKeyHint')));
+  ok('it says ums and corrections are cleaned up, and that the recording goes to Google', !!(await page.$('#gvHearHint')) && /Google \(Gemini\)/.test(await txt(page, '#gvHearFine')));
+  await page.fill('#gvText', 'Already typed.');
+  await page.click('#gvMic'); await page.waitForTimeout(150);
+  ok('tapping records, with a clock, and Make my tasks waits', /Recording/.test(await txt(page, '#gvMic')) && !!(await page.$('#gvRecTime')) && await page.$eval('#gvGo', b => b.disabled) && await page.evaluate(() => window.__mr.state === 'recording'));
+  await page.waitForTimeout(800);
+  await page.click('#gvMic');
+  await page.waitForFunction(() => /Already typed/.test((document.getElementById('gvText') || {}).value || '') && /ស្អែក/.test(document.getElementById('gvText').value), null, { timeout: 8000 });
+  const box = await page.$eval('#gvText', e => e.value);
+  ok('the tidied words land in the box, after what was typed', box === 'Already typed.\n\n' + G.text, JSON.stringify(box));
+  const gc = G.calls[0];
+  ok('Gemini got the recording once, as mp4, with "mostly Khmer"', G.calls.length === 1 && globalThis.__hears === 1 && gc.contents[0].parts[1].inline_data.mime_type === 'audio/mp4' && /mostly talking in Khmer/.test(gc.contents[0].parts[0].text));
+  const trk = await page.evaluate(() => window.__tracks); ok('the microphone was let go, and nothing is left on the server', trk === 0 && !Object.keys(mem).some(k => /^voice(Audio|Job):/.test(k)), trk + ' ' + Object.keys(mem).filter(k => /^voice/.test(k)));
+  ok('Claude has not been asked yet — the words are there to read first', /Tap to talk/.test(await txt(page, '#gvMic')) && !(await page.$eval('#gvGo', b => b.disabled)));
+  C.calls.length = 0; C.reply = { tasks: [{ title: 'ទូរស័ព្ទទៅជាងទឹក', notes: '', due: day(1), time: '15:00', list: '', people: [], steps: [] }], note: '' };
+  await page.click('#gvGo'); await page.waitForSelector('#gvItems', { timeout: 8000 });
+  ok('then Make my tasks sends the tidied words to Claude', C.calls.length === 1 && /ស្អែក ទូរស័ព្ទទៅជាងទឹក/.test(C.calls[0].messages[0].content));
+  await page.click('#gvBack'); await page.waitForTimeout(150);
+  await page.evaluate(() => { window.__micBlocked = true; });
+  await page.click('#gvMic'); await page.waitForTimeout(200);
+  ok('a blocked microphone says so', /blocked/.test(await txt(page, '#gvErr')) && /Tap to talk/.test(await txt(page, '#gvMic')));
+  await page.evaluate(() => { window.__micBlocked = false; });
+  await page.click('#gvMic'); await page.waitForTimeout(150);
+  await page.click('#gvClose'); await page.waitForTimeout(150);
+  ok('Cancel while recording stops it and lets the microphone go', !(await page.$('#gvSheet')) && await page.evaluate(() => window.__tracks === 0));
+  await ctx.close();
+  delete process.env.GP_GEMINI_KEY; gsrv.close();
 }
 
 ok('no page errors', errors.length === 0, errors.slice(0, 3).join(' | '));

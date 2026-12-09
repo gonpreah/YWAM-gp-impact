@@ -134,7 +134,7 @@ function schedWeekNoteHtml_(d, s){
 }
 function schedHtml(){
   var kind=schedKind_(S.schedKind)[0], week=S.schedWeek || dutyWeekOf(), edit=!!S.schedEdit;
-  var h='<button class="linkbtn" id="schedBack" style="text-align:left;text-decoration:none;padding-left:0">← '+esc(S.schedFrom==='ministry' ? t('My Ministry') : t('My Home'))+'</button>';
+  var h=S.teamApp ? '' : '<button class="linkbtn" id="schedBack" style="text-align:left;text-decoration:none;padding-left:0">← '+esc(S.schedFrom==='ministry' ? t('My Ministry') : t('My Home'))+'</button>';   // a team has its own tab for it
   h+='<h2>📋 '+esc(t('Weekly schedules'))+'</h2>';
   h+='<div class="campusSeg" style="max-width:none">'+SCHED_KINDS.map(function(k){
     return '<button class="campusBtn'+(kind===k[0]?' on':'')+'" data-schedkind="'+k[0]+'">'+k[1]+' '+esc(t(k[2]))+'</button>'; }).join('')+'</div>';
@@ -391,6 +391,7 @@ function schedMinistryHtml_(dept, min){
 function canLogForClient_(dept, min){
   var m=S.me; if(!m) return false;
   if(m.isAdmin) return true;
+  if(m.allMins && dept!==BL_DEPT) return true;   // every ministry on their campus (canLogFor_)
   var key=dept+'|'+min;
   return (m.dept===dept && m.ministry===min) || (m.ministries||[]).indexOf(key)>-1 || (m.leads||[]).indexOf(key)>-1 || (m.dept==='Campus Leadership' && m.ministry===dept);
 }
@@ -417,18 +418,26 @@ function leadDoneId_(){ var d=leadCols_().filter(function(c){ return c.done; })[
 function leadAreaName_(id){ var a=((S.lead && S.lead.areas) || []).filter(function(x){ return x.id===id; })[0]; return a ? a.title : ''; }
 function leadQNow_(){ return Math.min(4, Math.floor((thisWeek()-1)/13)+1); }
 function leadNextMonday_(){ var d=new Date(); d.setHours(12,0,0,0); var add=(8-d.getDay())%7; d.setDate(d.getDate()+add); return calIso_(d); }
+function leadSegHtml_(on){
+  var br=brOn_();
+  return '<div class="ctSeg lmSeg" id="leadSeg" role="tablist"><button class="ctTab'+(on==='meet'?' on':'')+'" data-leadseg="meet" role="tab" aria-selected="'+(on==='meet')+'">🧭 '+esc(br ? t('Board meeting') : t('Meeting'))+'</button>'+
+    '<button class="ctTab'+(on==='kanban'?' on':'')+'" data-leadseg="kanban" role="tab" aria-selected="'+(on==='kanban')+'">🧩 '+esc(br ? t('Issues and To-Dos') : t('Board'))+'</button></div>';
+}
 function leadSectionHtml_(){
-  /* Rocks are their own tab (beside My department, Board, My week, Finances) — the board
-     keeps the meeting board, Tuesday and the notes */
-  var tab=S.leadTab==='notes' || S.leadTab==='tues' || S.leadTab==='meet' ? S.leadTab : 'board';
-  var day=typeof lmDay_==='function' ? lmDay_() : 2;   // the meeting's weekday is a setting now (teams/27-meeting.js); Tuesday unless changed
-  var br=brOn_(); if(br && tab==='tues') tab='meet';   // the Advisory Board's room (teams/30-boardroom.js): its meeting, its Kanban, its notes — no weekly rota
-  var h='<div class="leadFilters leadTabs" role="tablist">'+
-    '<button class="leadSeg'+(tab==='meet'?' on':'')+'" role="tab" data-leadtab="meet" title="'+esc(br ? t('Board meeting') : t('Leadership meeting'))+'">▶ '+esc(br ? t('Board meeting') : t('Meeting'))+'</button>'+
-    '<button class="leadSeg'+(tab==='board'?' on':'')+'" role="tab" data-leadtab="board" title="'+esc(br ? t('Issues and To-Dos') : t('Monday meetings'))+'">🗂️ '+esc(br ? t('Issues and To-Dos') : t('Board'))+'</button>'+
-    (br ? '' : '<button class="leadSeg'+(tab==='tues'?' on':'')+'" role="tab" data-leadtab="tues" title="'+esc(day===2 ? t('Tuesday morning meeting') : t('Who leads each week'))+'">🎤 '+esc(day===2 ? t('Tuesday') : t(LM_DAYS[day]))+'</button>')+
-    '<button class="leadSeg'+(tab==='notes'?' on':'')+'" role="tab" data-leadtab="notes" title="'+esc(t('Meeting notes'))+'">📝 '+esc(t('Notes'))+'</button></div>';
-  return h+(tab==='meet' ? leadMeetHtml_() : tab==='notes' ? leadNotesHtml_() : tab==='tues' ? leadTuesHtml_() : leadBoardHtml_());
+  /* Dec 2026 (Andrew: "the current navigation is cluttered … why is there board in the board tab … a 'start meeting'
+     button on entry"): no row of tabs inside the tab. It opens on the meeting (teams/27-meeting.js) — Start, and its
+     parts as rows; the Kanban's issues and projects, who leads each week and the notes each open from there with
+     "← Meeting" back. */
+  var tab=S.leadTab==='notes' || S.leadTab==='tues' || S.leadTab==='board' || S.leadTab==='kanban' ? S.leadTab : 'meet';
+  var br=brOn_(); if(br && tab==='tues') tab='meet';   // the Advisory Board's room (teams/30-boardroom.js): no weekly rota
+  /* Meeting | Board (Dec 2026, Andrew: "in the meeting tab, there will be a tab that says board"): the Kanban
+     to look at any day, not only once a meeting has started. Shown above the meeting's own page, not inside a part. */
+  if(tab==='kanban') return leadSegHtml_('kanban')+leadBoardHtml_()+(br ? '' : lmWhatHtml_());
+  if(tab==='meet') return (typeof lmT_==='function' && lmT_().sec ? '' : leadSegHtml_('meet'))+leadMeetHtml_();
+  var name = tab==='notes' ? t('Notes') : tab==='tues' ? t('Who leads each week') : S.leadFilter==='project' ? t('Projects') : S.leadFilter==='agenda' ? t('Agenda') : br ? t('Issues and To-Dos') : t('Agenda and projects');
+  var back = S.leadBack==='okrs' && !br ? t('Rocks') : br ? t('Board meeting') : t('Meeting');
+  return '<div class="lmBackRow"><button class="linkbtn lmBack" id="leadBack">← '+esc(back)+'</button><b>'+esc(name)+'</b></div>'+
+    (tab==='notes' ? leadNotesHtml_() : tab==='tues' ? leadTuesHtml_() : leadBoardHtml_());
 }
 /* a ministry's people first, then everyone else on the campus */
 function leadTaskOwners_(key){
@@ -476,8 +485,10 @@ function leadCardHtml_(c){
   if(c.owner) meta.push('<span class="leadWho" title="'+esc(nameOf(c.owner))+'">'+esc(initials(nameOf(c.owner)))+'</span>');
   if(c.due) meta.push('<span class="leadDue'+(late?' late':'')+'">'+esc(hospDate_(c.due))+'</span>');
   if(tasks.length) meta.push('<span class="leadTaskCount'+(td===tasks.length?' all':'')+'">☑ '+td+'/'+tasks.length+'</span>');
+  var rk=c.type==='project' && c.rockId && typeof rkFind_==='function' ? rkFind_(c.rockId) : null;
+  if(c.type==='project' && !brOn_() && !(S.meet && S.meet.todoCard===c.id)) meta.push(rk ? '<span class="leadRock" title="'+esc(rk.title)+'">🪨 '+esc(rk.title)+'</span>' : '<span class="leadRock none">🪨 '+esc(t('No rock yet'))+'</span>');
   var h='<div class="leadCard '+esc(c.type)+'" data-leadcard="'+esc(c.id)+'" role="button" tabindex="0" aria-label="'+esc(c.title)+'">';
-  h+='<div class="leadTitle">'+esc(c.title)+'</div>';
+  h+='<div class="leadTitle">'+(brOn_() ? '' : lmTopicTag_(c))+esc(c.title)+'</div>';
   if(meta.length) h+='<div class="leadMeta">'+meta.join('')+'</div>';
   return h+'</div>';
 }
@@ -485,20 +496,34 @@ function leadBoardHtml_(){
   var h='<div id="leadBoard">';
   if(!S.lead){ return h+'<div class="card"><p class="sub" style="margin:0">'+esc(S.leadErr || t('Loading…'))+'</p></div></div>'; }
   ['cols','areas','standing','cards'].forEach(function(k){ if(!Array.isArray(S.lead[k])) S.lead[k]=[]; });   // a board with nothing in it yet
-  var filter=S.leadFilter||'all', today=todayStr();
-  var nm=leadNextMonday_();
-  h+='<div class="leadHead"><div class="leadNext">'+(brOn_() ? '<b>🧩 '+esc(t('The board’s Issues and To-Dos'))+'</b>' : '<span class="leadNextLabel">'+esc(t('Next meeting'))+'</span> <b>'+esc(gpT('Monday {date}',{date:hospDate_(nm)}))+'</b>')+'</div>'+
+  var filter=S.leadFilter||'agenda', today=todayStr();
+  h+='<div class="leadHead"><div class="leadNext">'+(brOn_() ? '<b>🧩 '+esc(t('The board’s Issues and To-Dos'))+'</b>' : '<span class="leadNextLabel">'+esc(t('Next meeting'))+'</span> <b>'+esc(leadDayDate_(leadTuesdays_(1)[0]))+'</b>')+'</div>'+
     '<div class="leadHeadBtns"><button class="leadIconBtn" id="leadEditBoard" aria-label="'+esc(t('Edit the board'))+'" title="'+esc(t('Edit the board'))+'">✏️</button>'+
     '<button class="btn small" id="leadNew">＋ '+esc(t('Card'))+'</button></div></div>';
-  if(S.lead.standing.length) h+='<div class="leadStanding" id="leadStanding"><span class="leadNextLabel">'+esc(t('Every Monday'))+'</span> '+S.lead.standing.map(function(x){ return '<span class="leadStandItem">'+esc(x.title)+'</span>'; }).join('<span class="leadDot">·</span>')+'</div>';
+  if(S.lead.standing.length) h+='<div class="leadStanding" id="leadStanding"><span class="leadNextLabel">'+esc(t('Every meeting'))+'</span> '+S.lead.standing.map(function(x){ return '<span class="leadStandItem">'+esc(x.title)+'</span>'; }).join('<span class="leadDot">·</span>')+'</div>';
   /* Which cards to show: everything, one kind, or only mine (cards I own
      or have an open task on). */
   h+='<div class="leadFilters" role="group" aria-label="'+esc(t('Show'))+'">'+
-    [['all',t('All')],['agenda','💬 '+t('Agenda')],['project','🔨 '+t('Projects')],['mine','👤 '+t('Mine')]].map(function(f){
+    [['agenda','🗒️ '+t('Agenda')],['project','🔨 '+t('Projects')],['mine','👤 '+t('Mine')],['all',t('All')]].map(function(f){
       return '<button class="leadSeg'+(filter===f[0]?' on':'')+'" data-leadfilter="'+esc(f[0])+'">'+esc(f[1])+'</button>'; }).join('')+'</div>';
+  /* projects belong to rocks (Dec 2026, Andrew: "projects scoped strictly to rocks only to avoid project sprawl"): by department */
+  var pDept = filter==='project' && !brOn_() ? (S.leadDept||'') : '';
+  if(filter==='project' && !brOn_()){
+    var pdeps=[BL_DEPT].concat(Object.keys(getDepartments(S.me.campus)).filter(function(d){ return d!==BL_DEPT; }));
+    h+='<div class="chips leadDeptChips" role="group" aria-label="'+esc(t('Department'))+'"><button class="chip'+(!pDept?' blue':'')+'" data-leaddept="">'+esc(t('Every department'))+'</button>'+
+      pdeps.map(function(d){ return '<button class="chip'+(pDept===d?' blue':'')+'" data-leaddept="'+esc(d)+'">'+(MIN_EMOJI[d]?MIN_EMOJI[d]+' ':'')+esc(t(d))+'</button>'; }).join('')+'</div>'+
+      '<p class="hint" style="margin:2px 0 8px">'+esc(t('Every project belongs to a rock. A new one starts from its rock, on the Rocks tab — or here, picking the rock.'))+'</p>';
+  }
+  /* the agenda by what it is about (events, finances, schools…) — LM_TOPICS in teams/27-meeting.js */
+  var kTopic = filter==='agenda' && !brOn_() ? (S.leadTopic||'') : '';
+  if(filter==='agenda' && !brOn_()) h+='<div class="chips leadTopicChips" role="group" aria-label="'+esc(t('What is it about?'))+'"><button class="chip'+(!kTopic?' blue':'')+'" data-leadtopic="">'+esc(t('Everything'))+'</button>'+
+    LM_TOPICS.map(function(x){ return '<button class="chip'+(kTopic===x.id?' blue':'')+'" data-leadtopic="'+x.id+'">'+x.icon+' '+esc(t(x.name))+'</button>'; }).join('')+'</div>';
   if(S.leadEdit) h+=leadSettingsHtml_();
   var mine=function(c){ return c.owner===S.me.id || leadTasks_(c).some(function(x){ return !x.done && x.owner===S.me.id; }); };
-  var cards=S.lead.cards.filter(function(c){ return filter==='all' || (filter==='mine' ? mine(c) : c.type===filter); });
+  var tcard=S.meet && S.meet.todoCard;
+  var cards=S.lead.cards.filter(function(c){ return filter==='all' || (filter==='mine' ? mine(c) : filter==='agenda' ? c.type!=='project' : (c.type===filter && c.id!==tcard)); });
+  if(kTopic) cards=cards.filter(function(c){ return c.topic===kTopic; });
+  if(pDept) cards=cards.filter(function(c){ var r=c.rockId ? rkFind_(c.rockId) : null; return r && r.dept===pDept; });
   var cutoff=calIso_(new Date(Date.now()-30*86400000));
   /* The columns side by side, narrow enough that three fit on a phone;
      a board with more scrolls across a little. */
@@ -577,7 +602,7 @@ function leadNotesHtml_(){
   if(made.length) h+='<h4 style="margin:14px 0 4px">'+esc(t('From this meeting'))+'</h4>'+made.map(function(x){ return '<div class="leadMade">'+esc(x)+'</div>'; }).join('');
   return h+'</div></div></div>';
 }
-/* Edit the board: its columns (and which one is finished), focus areas and
+/* Edit the board: its columns (and which one is finished) and
    the agenda items every Monday has. */
 function leadSettingsHtml_(){
   var e=S.leadEdit;
@@ -593,8 +618,7 @@ function leadSettingsHtml_(){
   };
   return '<div class="card" id="leadSettings"><h3 style="margin-top:0">✏️ '+esc(t('Edit the board'))+'</h3>'+
     list('cols', t('Columns'), t('Add a column'), true)+
-    list('areas', t('Focus areas'), t('Add a focus area'), false)+
-    list('standing', t('Every Monday’s agenda'), t('Add an agenda item'), false)+
+    list('standing', t('Every meeting’s agenda'), t('Add an agenda item'), false)+
     '<p class="hint">'+esc(t('Cards in a column you take away move to the first column. “Finished” is the column that counts as done.'))+'</p>'+
     '<button class="btn" id="leadSetSave">'+esc(t('Save the board'))+'</button><button class="btn ghost" id="leadSetCancel">'+esc(t('Cancel'))+'</button></div>';
 }
@@ -602,8 +626,17 @@ function leadFormHtml_(){
   var f=S.leadForm, isNew=!f.id;
   var h='<div class="scrim" id="leadScrim"></div><div class="schedSheet leadSheet" id="leadForm" role="dialog" aria-label="'+esc(isNew?t('New card'):f.title)+'">'+
     '<div class="schedSheetHead"><h3 style="margin:0">'+esc(isNew?t('New card'):t('Card'))+'</h3><button class="leadIconBtn" id="leadClose" aria-label="'+esc(t('Close'))+'">✕</button></div>';
-  h+='<div class="chips hospChips">'+[['agenda','💬','Agenda item'],['project','🔨','Project']].map(function(x){
+  h+='<div class="chips hospChips">'+[['agenda','🗒️','Agenda item'],['project','🔨','Project']].map(function(x){
     return '<button class="hospChip'+(f.type===x[0]?' on':'')+'" data-lftype="'+x[0]+'">'+x[1]+' '+esc(t(x[2]))+'</button>'; }).join('')+'</div>';
+  if(f.type==='project' && !brOn_()){
+    var rq=[rkQ_('now'), rkQ_('next')], mine=rocksAll_().filter(function(r){ return r.campus===S.me.campus && !r.ministry && rq.some(function(Q){ return r.year===Q.year && r.q===Q.q; }); });
+    var byD={}; mine.forEach(function(r){ (byD[r.dept]=byD[r.dept]||[]).push(r); });
+    h+='<label class="f">🪨 '+esc(t('Which rock does it move forward?'))+'</label><select data-lf="rockId" data-lfre="1"><option value="">'+esc(t('— pick its rock —'))+'</option>'+
+      Object.keys(byD).sort(function(a,b){ return a===BL_DEPT ? -1 : b===BL_DEPT ? 1 : a.localeCompare(b); }).map(function(d){ return '<optgroup label="'+esc(t(d))+'">'+byD[d].map(function(r){
+        return '<option value="'+esc(r.id)+'"'+(f.rockId===r.id?' selected':'')+'>'+esc(r.title)+(r.q!==rq[0].q ? ' · Q'+r.q : '')+'</option>'; }).join('')+'</optgroup>'; }).join('')+'</select>'+
+      (mine.length ? '' : '<p class="hint" style="margin:4px 0 0">'+esc(t('No rocks yet this quarter — add the rock first, on the Rocks tab.'))+'</p>');
+  }
+  if(f.type!=='project' && !brOn_()) h+='<label class="f">'+esc(t('What is it about?'))+'</label>'+lmKindChipsHtml_(f.topic||'', 'data-lftopic');
   if(brOn_()) f.taskMin='';   // the board's cards are never a department's task
   h+='<label class="f">'+esc(t('Title'))+'</label><input type="text" data-lf="title" maxlength="160" value="'+esc(f.title||'')+'" placeholder="'+esc(t('e.g. Staff retreat plan'))+'">';
   /* GP Tasks (Oct 2026, Uriah): for a department and a person, the card is also a task in that
@@ -622,8 +655,7 @@ function leadFormHtml_(){
     owners.map(function(p){ return '<option value="'+esc(p.id)+'"'+(f.owner===p.id?' selected':'')+'>'+esc(p.name)+'</option>'; }).join('')+'</select></div>'+
     '<div><label class="f">'+esc(t('Due'))+'</label><input type="date" data-lf="due" value="'+esc(f.due||'')+'"></div></div>';
   h+='<label class="f">'+esc(t('Column'))+'</label><div class="leadFilters leadColPick">'+leadCols_().map(function(c){ return '<button class="leadSeg'+(f.col===c.id?' on':'')+'" data-lfcol="'+esc(c.id)+'">'+esc(c.title)+'</button>'; }).join('')+'</div>';
-  h+='<div class="teamGrid2"><div><label class="f">'+esc(t('Focus area'))+'</label><select data-lf="area"><option value="">'+esc(t('— none —'))+'</option>'+(S.lead.areas||[]).map(function(a){ return '<option value="'+esc(a.id)+'"'+(f.area===a.id?' selected':'')+'>'+esc(a.title)+'</option>'; }).join('')+'</select></div>';
-  h+='</div>';
+  /* no focus area on a card (Nov 2026, Andrew: "get rid of focus area") — a card saved with one keeps it, nothing shows it */
   h+='<label class="f">'+esc(t('Notes'))+'</label><textarea data-lf="notes" rows="3" maxlength="2000" placeholder="'+esc(t('What to decide, next steps, who to ask…'))+'">'+esc(f.notes||'')+'</textarea>';
   /* an existing card's tasks save as they change; a new card's go with it */
   var cur=isNew ? null : S.lead.cards.filter(function(c){ return c.id===f.id; })[0], tasks=isNew ? (f.tasks||[]) : leadTasks_(cur);
@@ -696,7 +728,13 @@ function leadDrag_(onTap, onDrop){
   });
 }
 function bindLead_(){
-  document.querySelectorAll('[data-leadtab]').forEach(function(b){ b.onclick=function(){ gpTap(); S.leadTab=b.getAttribute('data-leadtab'); render(); }; });
+  document.querySelectorAll('[data-leadtab]').forEach(function(b){ b.onclick=function(){ gpTap(); S.leadTab=b.getAttribute('data-leadtab'); var lf=b.getAttribute('data-lmfilter'); if(lf) S.leadFilter=lf;
+    S.leadBack=null; if(S.leadTab==='meet' && typeof lmT_==='function') lmT_().sec=null; render(); window.scrollTo(0,0); }; });
+  document.querySelectorAll('[data-leadseg]').forEach(function(b){ b.onclick=function(){ var k=b.getAttribute('data-leadseg'); if((S.leadTab==='kanban')===(k==='kanban')) return; gpTap();
+    S.leadForm=null; S.leadBack=null; if(k==='kanban'){ S.leadTab='kanban'; S.leadFilter='all'; } else { S.leadTab='meet'; if(typeof lmT_==='function') lmT_().sec=null; } render(); }; });
+  var lwh=document.getElementById('lmWhat'); if(lwh && !document.getElementById('leadMeet')) lwh.ontoggle=function(){ lmT_().what=lwh.open; };
+  var lb=document.getElementById('leadBack'); if(lb) lb.onclick=function(){ gpTap(); S.leadForm=null; if(S.leadBack==='okrs' && !brOn_()){ S.leadBack=null; S.leadTab='meet'; S.lwTab='okrs'; lwTabKeep_('okrs'); } else { S.leadTab='meet'; if(typeof lmT_==='function') lmT_().sec=null; } render(); window.scrollTo(0,0); };
+  document.querySelectorAll('[data-leaddept]').forEach(function(b){ b.onclick=function(){ gpTap(); S.leadDept=b.getAttribute('data-leaddept'); render(); }; });
   if((document.getElementById('leadBoard') || document.getElementById('leadRocksDash') || document.getElementById('leadNotes') || document.getElementById('leadTues') || document.getElementById('leadBase')) && !document.getElementById('leadMeet') && !S.lead && !S.leadLoading && !S.leadErr){
     S.leadLoading=true;
     run('getLeadBoard',[S.auth.user,S.auth.pin],function(d){ S.leadLoading=false; if(d && d.ok) S.lead=d; else S.leadErr=(d && d.err==='not_authorized') ? (brOn_() ? t('The board room is for the Advisory Board.') : t('The meeting board is for Campus Leadership.')) : t('Could not load'); render(); },
@@ -705,7 +743,7 @@ function bindLead_(){
   if(!S.lead) return;
   var save=function(card, msg, after){
     if(S.busy) return; S.busy=true;
-    run('saveLeadCard',[S.auth.user,S.auth.pin,card],function(d){ S.busy=false; if(d && d.ok){ S.lead=d; if(after) after(d); if(msg) showMsg(msg); } else showMsg(d && d.err==='bad_card' ? t('Give the card a title first.') : t('Could not save')); render(); });
+    run('saveLeadCard',[S.auth.user,S.auth.pin,card],function(d){ S.busy=false; if(d && d.ok){ S.lead=d; if(after) after(d); if(msg) showMsg(msg); } else showMsg(d && d.err==='bad_card' ? t('Give the card a title first.') : d && d.err==='need_rock' ? t('Pick the rock this project moves forward.') : t('Could not save')); render(); });
   };
   var saveTask=function(cid, task, msg, after){
     if(S.busy) return; S.busy=true;
@@ -740,7 +778,8 @@ function bindLead_(){
   document.querySelectorAll('[data-ltnew]').forEach(function(inp){ inp.onkeydown=function(e){ if(e.key==='Enter'){ e.preventDefault(); addTask(inp.getAttribute('data-ltnew')); } }; });
   if(document.getElementById('leadNotes')) bindLeadNotes_(save, saveTask, find);
   if(!document.getElementById('leadBoard')) return;
-  var nw=document.getElementById('leadNew'); if(nw) nw.onclick=function(){ gpTap(); S.leadForm={ id:'', type: S.leadFilter==='project' ? 'project' : 'agenda', col:(leadCols_()[0]||{}).id||'', area:'', title:'', owner:'', due:'', okrId:'', notes:'', meeting:leadNextMonday_(), tasks:[] }; render(); var el=document.querySelector('#leadForm [data-lf="title"]'); if(el) el.focus(); };
+  var nw=document.getElementById('leadNew'); if(nw) nw.onclick=function(){ gpTap(); S.leadForm={ id:'', type: S.leadFilter==='project' ? 'project' : 'agenda', topic:(S.leadFilter==='agenda' && S.leadTopic) || '', col:(S.leadFilter==='project' ? rkProjCol_() : (leadCols_()[0]||{}).id)||'', area:'', title:'', owner:'', due:'', okrId:'', rockId:'', notes:'', meeting:leadTuesdays_(1)[0], tasks:[] }; render(); var el=document.querySelector('#leadForm [data-lf="title"]'); if(el) el.focus(); };
+  document.querySelectorAll('[data-leadtopic]').forEach(function(b){ b.onclick=function(){ gpTap(); S.leadTopic=b.getAttribute('data-leadtopic'); render(); }; });
   document.querySelectorAll('[data-leadfilter]').forEach(function(b){ b.onclick=function(){ gpTap(); S.leadFilter=b.getAttribute('data-leadfilter'); render(); }; });
   var lo=document.getElementById('leadOld'); if(lo) lo.onclick=function(){ S.leadOld=true; render(); };
   var openCard=function(id){ var c=find(id); if(!c) return; gpTap(); S.leadForm=JSON.parse(JSON.stringify(c)); render(); };
@@ -769,11 +808,15 @@ function bindLead_(){
   if(f){
     document.querySelectorAll('[data-lf]').forEach(function(inp){ var k=inp.getAttribute('data-lf'); inp.oninput=inp.onchange=function(){ f[k]=inp.value; if(inp.hasAttribute('data-lfre')) render(); }; });
     document.querySelectorAll('[data-lftype]').forEach(function(b){ b.onclick=function(){ f.type=b.getAttribute('data-lftype'); render(); }; });
+    document.querySelectorAll('[data-lftopic]').forEach(function(b){ b.onclick=function(){ gpTap(); var k=b.getAttribute('data-lftopic'); f.topic = f.topic===k ? '' : k; render(); }; });
     var cn=document.getElementById('leadCancel'); if(cn) cn.onclick=function(){ S.leadForm=null; render(); };
     ['leadClose','leadScrim'].forEach(function(id){ var x=document.getElementById(id); if(x) x.onclick=function(){ S.leadForm=null; render(); }; });
     document.querySelectorAll('[data-lfcol]').forEach(function(b){ b.onclick=function(){ gpTap(); f.col=b.getAttribute('data-lfcol'); render(); }; });
     var sv=document.getElementById('leadSave');
-    if(sv) sv.onclick=function(){ if(!(f.title||'').trim()){ showMsg(t('Give the card a title first.')); return; } save(f, f.id ? t('Card saved') : t('Card added'), function(){ S.leadForm=null; }); };
+    if(sv) sv.onclick=function(){ if(!(f.title||'').trim()){ showMsg(t('Give the card a title first.')); return; }
+      var was=f.id ? find(f.id) : null;
+      if(f.type==='project' && !f.rockId && !brOn_() && !(was && was.type==='project')){ showMsg(t('Pick the rock this project moves forward.')); return; }
+      save(f, f.id ? t('Card saved') : t('Card added'), function(){ S.leadForm=null; }); };
     var dl=document.getElementById('leadDelete');
     if(dl) dl.onclick=function(){
       if(!gpAsk_(gpT('Delete “{name}”?',{name:f.title}))) return;
@@ -1037,7 +1080,9 @@ function gglCred_(resp){
   var tok=resp && (resp.access_token || resp.credential); _ggl.busy=false; _ggl.started=0;
   if(!tok){ render(); return; }
   S.gglHelp=null;
-  if(_ggl.mode==='board'){ bdInviteGoogle_(tok); return; }   // signing up from an Advisory Board invite (teams/30-boardroom.js)
+  if(_ggl.mode==='board'){ bdInviteGoogle_(tok); return; }
+  if(_ggl.mode==='teamlogin'){ teamLoginGoogle_(tok); return; }   // from a team link that doesn't work any more (43-teamapp.js)
+  if(_ggl.mode==='team'){ teamJoinGoogle_(tok); return; }   // joining a team from its link (43-teamapp.js)   // signing up from an Advisory Board invite (teams/30-boardroom.js)
   if(_ggl.mode==='link'){
     run('staffLinkGoogle',[S.auth.user,S.auth.pin,tok],function(d){
       if(d && d.ok){ S.auth.pin=d.token; lsSet('gp-staff', JSON.stringify(S.auth)); if(S.profile && !S.profile.email) S.profile.email=d.email; if(S.me){ S.me.google=true; S.me.signIn='google'; } showMsg(t('Done — sign in with Google from now on.')); }
@@ -1053,6 +1098,7 @@ function gglCred_(resp){
        profile — so ask before making a new profile (that made duplicate sign-ups waiting on an admin) */
     if(d && d.err==='new' && _ggl.mode==='signup'){ S.regMode=true; S.regGoogle={ token:tok, email:d.email||'', name:d.name||'' }; S.gglNew=null; render(); return; }   // they came to make a profile: just their name now
     if(d && d.err==='new'){ S.gglNew={ token:tok, email:d.email||'', name:d.name||'' }; S.pinLogin=false; render(); return; }
+    if(d && d.err==='team' && d.token && !gpTasksApp_()){ lsSet(TEAM_KEY, JSON.stringify({ user:d.user, pin:d.token })); S.regMode=false; teamAppBoot_({ user:d.user, pin:d.token }); return; }   // on a short-term team: its own view
     if(d && d.err==='applicant'){ showMsg(t('That is a portal account — opening the YWAM GP Portal.')); setTimeout(function(){ location.href='portal.html'; }, 900); return; }
     showMsg(gglErrWord_(d && d.err));
     render();
@@ -1067,7 +1113,7 @@ function gglNewHtml_(){
     '<p class="sub" style="margin:0 0 12px">'+esc(t('Do you already have a profile in the app?'))+'</p>'+
     '<button class="btn" id="gglHaveProfile">'+esc(t('Yes — connect this Google account to my profile'))+'</button>'+
     '<button class="btn ghost" id="gglOtherAccount">'+esc(t('Use a different Google account'))+'</button>'+
-    '<button class="btn ghost" id="gglImNew">'+esc(t('I’m new — create my profile'))+'</button>'+
+    '<button class="btn ghost" id="gglImNew">'+esc(t('I’m new on staff — create my profile'))+'</button>'+(typeof teamNotStaffHtml_==='function' ? teamNotStaffHtml_('gglTeamNote') : '')+
     '<p class="hint" style="margin:10px 0 0">'+esc(gpT('Forgot your username or PIN? Ask an admin to reset your PIN — or to put {email} on your profile, and Continue with Google works straight away.',{email:g.email||t('that Google account')}))+'</p></div>';
 }
 /* Moving everyone to Google (Nov 2026, Andrew: "have everyone sign in with their username and PIN and
@@ -1176,10 +1222,11 @@ function registerHtml(){
   gglCfg_();
   var inv = S.regPrefill, gg = S.regGoogle, pinWay = !gg && (!gglOn_() || S.regPin);
   var ri=S.regInvite, invBanner;
-  if(ri && ri.info) invBanner='<div class="banner" id="inviteOk">✉️ '+esc(gpT('{name} invited you to join {where}. Sign up and you’re in — no waiting for approval.',{name:ri.info.byName || t('An admin'), where:[ri.info.ministry?t(ri.info.ministry):'', ri.info.dept?t(ri.info.dept):'', campusName(ri.info.campus)].filter(Boolean).join(' · ')}))+'</div>';
+  if(ri && ri.info && ri.info.worshipOnly) invBanner='<div class="banner" id="inviteOk">🎵 '+esc(gpT('{name} invited you to the worship team at {campus}. Sign up and you’re in — you’ll see Worship Hub: the plans, the songs and your requests to serve.',{name:ri.info.byName || t('Worship’s leader'), campus:campusName(ri.info.campus)}))+'</div>';
+  else if(ri && ri.info) invBanner='<div class="banner" id="inviteOk">✉️ '+esc(gpT('{name} invited you to join {where}. Sign up and you’re in — no waiting for approval.',{name:ri.info.byName || t('An admin'), where:[ri.info.ministry?t(ri.info.ministry):'', ri.info.dept?t(ri.info.dept):'', campusName(ri.info.campus)].filter(Boolean).join(' · ')}))+'</div>';
   else if(ri && ri.err) invBanner='<div class="banner" id="inviteGone">⚠️ '+esc(ri.err==='used' ? t('This invite link has already been used.') : ri.err==='expired' ? t('This invite link has run out.') : ri.err==='off' ? t('This invite link was turned off.') : t('This invite link doesn’t work.'))+' '+esc(t('You can still sign up — an admin will then approve you.'))+'</div>';
   else invBanner = inv ? '<div class="banner" id="inviteBanner">👋 '+esc(gpT('You’re joining {where}.',{where:[inv.ministry?t(inv.ministry):'', inv.dept?t(inv.dept):'', campusName(inv.campus)].filter(Boolean).join(' · ')}))+'</div>' : '';
-  var h='<h2>'+esc(t('Create my profile'))+'</h2><p class="sub" id="regSub">'+esc(t('Just your Google account and your name — then a few short questions in the app.'))+'</p>'+invBanner+'<div class="card">';
+  var h='<h2>'+esc(t('Create my profile'))+'</h2><p class="sub" id="regSub">'+esc(t('Just your Google account and your name — then a few short questions in the app.'))+'</p>'+invBanner+(!ri && typeof teamNotStaffHtml_==='function' ? teamNotStaffHtml_('regTeamNote') : '')+'<div class="card">';
   if(gg){
     h+='<div class="banner" id="regGoogle">✅ '+esc(gpT('Signing up with Google as {email}.',{email:gg.email}))+'</div>'+
       '<label class="f">'+esc(t('Your name'))+'</label><input type="text" id="r_name" autocomplete="name" placeholder="'+esc(t('First and last name'))+'" value="'+esc(gg.name||'')+'">'+
@@ -1685,7 +1732,11 @@ function hxModel_(spec){
   var prevSpec = hxPrevSpec_(spec);
   var prevRows = prevSpec ? hxRowsFor_(R, prevSpec, ids) : [];
   var people = {}, weeks = {};
-  rows.forEach(function(r){ people[r.device||'?']=1; weeks[r.week]=1; });
+  /* a row's tag changes each quarter (surveyTag_ in api.js), so people are counted within each quarter and the period
+     takes the largest of those — never the same person twice across a quarter's edge */
+  var perQ = {};
+  rows.forEach(function(r){ var q=Math.min(4, Math.max(1, Math.ceil((Number(r.week)||1)/13))); (perQ[q]=perQ[q]||{})[r.device||'?']=1; weeks[r.week]=1; });
+  Object.keys(perQ).forEach(function(q){ if(Object.keys(perQ[q]).length > Object.keys(people).length) people = perQ[q]; });
   var scales = HX_SCALES.map(function(q){
     return { id:q.id, label:q.label, sub:q.sub||'', hours:!!q.hours, higherBetter:q.higherBetter,
       value: rows.length ? R.avg(rows, q.id) : null };

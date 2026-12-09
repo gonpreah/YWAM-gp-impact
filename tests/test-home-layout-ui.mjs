@@ -10,6 +10,8 @@ import http from 'node:http';
 import fs from 'node:fs';
 import path from 'node:path';
 import crypto from 'node:crypto';
+import { pinAll } from './clock.mjs';
+await pinAll('2026-11-20T10:00:00+07:00');   // one fixed scenario: dates written into its fixtures, and weeks counted its own way
 
 const TMP = tmpDir('home-layout-ui');
 fs.mkdirSync(TMP + '/node_modules/@netlify/blobs', { recursive: true });
@@ -101,12 +103,14 @@ mem.goals.push({ staffId: 'me', week: WK - 1, year: YR, items: [{ text: 'Visit t
   const { ctx, page } = await open('sreilea');
   await page.waitForTimeout(800);
   const heads = await page.$$eval('#main h3', hs => hs.map(h => (h.firstChild && h.firstChild.nodeType === 3 && h.querySelector('.secBtn') ? h.firstChild.textContent : h.innerText).trim()));   // the heading's own words, not its GP Tasks button
-  ok('the sections, in order — no Health or My Ministry below the summary card, and Reading is a row inside it', JSON.stringify(heads) === JSON.stringify(['🎯 Weekly Goals', '✅ Habits', 'Annual Goals · SMART', 'Mentorship', '🧭 About me']), heads.join(' | '));
+  ok('the sections, in order — no Health or My Ministry below the summary card, and Reading is a row inside it', JSON.stringify(heads) === JSON.stringify(['🎯 Weekly Goals']), heads.join(' | '));   // Dec 2026: habits in the card; Annual goals, Mentorship and About me in ☰
+  ok('the habit tracker is in the summary card: today’s tiles, how many done, and its links', !!(await page.$('.myHero #sec-habits.dashHabits')) && (await page.$$('.myHero #sec-habits [data-habit]')).length >= 2 &&
+    !!(await page.$('.myHero [data-dashhabit="past"]')) && !!(await page.$('.myHero [data-dashhabit="edit"]')) && !(await page.$('#main > h3#sec-habits, #habitPastOpen')));
   const card = await page.$eval('.myHero', e => e.innerText.replace(/\s+/g, ' '));
   ok('the summary card, made simpler: the quick apps, four widgets (goals, habits, health, tasks), and the base with who is on campus — no reading row (Nov 2026: books come as notes)',
     /1\/3\s*Goals/.test(card) && /2\/3\s*Habits/.test(card) && /9\.2\s*Health/.test(card) && !/Read a book/.test(card) && /Staff/.test(card) && /Base health/.test(card) && /On campus/.test(card) &&
     (await page.$$('.myHero .heroWidgets .heroW')).length >= 3 && !!(await page.$('.myHero #qaBar')), card.slice(0, 260));
-  ok('… and each thing once: no goals list (Weekly Goals is below), no day streak (the line above has it), no mentor row (Mentorship is below), no days off (Leave is a quick app)',
+  ok('… and each thing once: no goals list (Weekly Goals is below), no day streak (the line above has it), no mentor row (Mentorship is in ☰), no days off (Leave is a quick app)',
     !/Plan the cafe menu/.test(card) && !/DAY STREAK/.test(card) && !/Mentor Mealea Sok/.test(card) && !/PERSONAL DAYS OFF/.test(card) && !/Health check-in/.test(card) && !(await page.$('#goMinistryFromMe')) && /in a row/.test(await page.$eval('#gameHome', e => e.innerText)));
   const tall = await page.$eval('.myHero', e => e.getBoundingClientRect().height);
   ok('… so the card is short', tall < 560, Math.round(tall) + 'px');
@@ -143,32 +147,38 @@ mem.goals.push({ staffId: 'me', week: WK - 1, year: YR, items: [{ text: 'Visit t
   await page.click('[data-goalswk="this"]'); await page.waitForTimeout(300);
   gc = await page.$eval('#sec-goals + .card', e => e.innerText.replace(/\s+/g, ' '));
   ok('… and This week brings this week back, headed by the week itself', /^Week \d+/.test(gc) && /Plan the cafe menu/.test(gc) && !/👀|Your team can see these/.test(gc), gc.slice(0, 60));
-  ok('an unlinked goal says "Link to a KPI" quietly', (await page.$$('.goalLink.unlinked')).length === 3);
-  ok('Annual goals: one card summing the year up, no editor on My Home', /2 goals · 50% on average/.test(await page.$eval('#goGoalsFromMe', e => e.innerText)) && !(await page.$('[data-smartcat]')));
-  await page.click('#goGoalsFromMe'); await page.waitForTimeout(300);
-  ok('… opens the Goals & Tasks page, and ← My Home comes back', await page.evaluate(() => S.view === 'goals') && !!(await page.$('[data-smartcat]')) && !!(await page.$('#goalsBack')));
+  ok('Weekly Goals is condensed: no "Link to a scorecard number" picker and no Mark Complete button', !(await page.$('[data-goallink], .goalLink.unlinked, [data-goalcomplete]')) && (await page.$$('#sec-goals + .card .gSlide')).length === 3);
+  ok('no Annual goals, Mentorship or About me on My Home', !(await page.$('#goGoalsFromMe, #goMentorshipHome, #sec-mentor, .homeTiles')));
+  await page.click('#menuBtn'); await page.waitForTimeout(300);
+  ok('☰ has Goals & Tasks, Mentorship and About me', !!(await page.$('[data-menu-item="goals"]')) && !!(await page.$('[data-menu-item="mentor"]')) && !!(await page.$('[data-menu-item="aboutme"]')));
+  await page.click('[data-menu-item="goals"]'); await page.waitForTimeout(300);
+  ok('… Goals & Tasks opens the page, and ← My Home comes back', await page.evaluate(() => S.view === 'goals') && !!(await page.$('[data-smartcat]')) && !!(await page.$('#goalsBack')));
   await page.click('#goalsBack'); await page.waitForTimeout(300);
-  ok('“You’re mentoring” is not shown to someone who mentors nobody', !/YOU'RE MENTORING|You're not mentoring/i.test(await page.$eval('#sec-mentor + .card', e => e.innerText)));
-  ok('About me: personality and strengths side by side', !!(await page.$('.homeTiles #pSeeMine')) && !!(await page.$('.homeTiles #gsStart')));
+  await page.click('#menuBtn'); await page.waitForTimeout(300);
+  await page.$eval('[data-menu-item="aboutme"]', (b) => b.click()); await page.waitForTimeout(300);
+  ok('… About me opens a page with personality and strengths side by side', await page.evaluate(() => S.view === 'aboutme') && !!(await page.$('.homeTiles #pSeeMine')) && !!(await page.$('.homeTiles #gsStart')));
+  await page.click('#aboutBack'); await page.waitForTimeout(300);
+  ok('… and ← My Home comes back', await page.evaluate(() => S.view === 'week'));
   ok('no Leave / Profile tiles at the bottom — they are in the menu', !(await page.$('.homeTiles #goLeaveFromMe')) && !(await page.$('#goProfileFromMe')));
   ok('no big “Go to My Health” button: the Health widget opens it', !(await page.$('.heroHealthBtn')) && !!(await page.$('.heroW#goMyHealth')));
   ok('About me is only who you are — Tests, Support raising and the Library are quick apps and in ☰', !(await page.$('#testsTile, #supTile, #libHomeTile')));
   await page.click('#goMyHealth'); await page.waitForTimeout(400);
   ok('… My Health’s opens My Health', await page.evaluate(() => S.view === 'health'));
   await page.click('nav.bottom [data-tab="week"]'); await page.waitForTimeout(400);
-  await page.click('#goMentorshipHome'); await page.waitForTimeout(400);
-  ok('… and the Mentorship card below opens Mentorship', await page.evaluate(() => S.view === 'mentor'));
+  await page.click('#menuBtn'); await page.waitForTimeout(300);
+  await page.click('[data-menu-item="mentor"]'); await page.waitForTimeout(400);
+  ok('… and ☰ → Mentorship opens Mentorship', await page.evaluate(() => S.view === 'mentor'));
   await page.click('nav.bottom [data-tab="week"]'); await page.waitForTimeout(400);
   ok('the bottom bar: My Home, My Ministry, Team, Health, Profile — the Library is in the menu now', (await page.$$eval('nav.bottom [data-tab]', bs => bs.map(b => b.dataset.tab).join())) === 'week,ministry,team,health,profile');
   await page.click('#menuBtn'); await page.waitForTimeout(300);
   ok('the menu has Leave Request and the Library — Profile and My contract are not in it', !!(await page.$('[data-menu-item="leave"]')) && !!(await page.$('[data-menu-item="library"]')) && !(await page.$('[data-menu-item="profile"]')) && !(await page.$('[data-menu-item="mycontract"]')));
-  await page.click('[data-menu-item="library"]'); await page.waitForTimeout(500);
+  await page.$eval('[data-menu-item="library"]', (b) => b.click()); await page.waitForTimeout(500);
   ok('Library in the menu opens the Library', await page.evaluate(() => S.view === 'library' && !S.menuOpen));
   await page.click('nav.bottom [data-tab="profile"]'); await page.waitForTimeout(400);
   ok('Profile in the bottom bar opens Profile & settings, with My contract in it', await page.evaluate(() => S.view === 'profile') && /Profile & settings/.test(await page.$eval('#main h2', e => e.textContent)) && !!(await page.$('#profMyContract')));
   await page.click('nav.bottom button[data-tab="week"]'); await page.waitForTimeout(300);
   await page.click('#menuBtn'); await page.waitForTimeout(300);
-  await page.click('[data-menu-item="leave"]'); await page.waitForTimeout(400);
+  await page.$eval('[data-menu-item="leave"]', (b) => b.click()); await page.waitForTimeout(400);
   ok('Leave Request in the menu opens the leave page', await page.evaluate(() => S.view === 'leave' && !S.menuOpen));
   await page.click('nav.bottom button[data-tab="week"]'); await page.waitForTimeout(300);
   await page.click('nav.bottom [data-tab="ministry"]'); await page.waitForTimeout(400);
@@ -192,7 +202,7 @@ mem.goals.push({ staffId: 'me', week: WK - 1, year: YR, items: [{ text: 'Visit t
   await page.waitForSelector('nav.bottom button', { timeout: 15000 });
   await page.waitForTimeout(800);
   ok('at 320px in Khmer nothing scrolls sideways', await page.evaluate(() => document.documentElement.scrollWidth <= 321));
-  ok('… and the new headings are in Khmer', /អំពីខ្ញុំ/.test(await page.$eval('#main', e => e.innerText)));
+  ok('… and the new headings are in Khmer', /ទម្លាប់/.test(await page.$eval('#sec-habits', e => e.innerText)));
   await page.screenshot({ path: OUT + '/home-km-320.png', fullPage: true });
   await ctx.close();
 }

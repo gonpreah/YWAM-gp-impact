@@ -962,8 +962,8 @@ function miniDashboardHtml(){
       '<div class="baseMe">'+avatarHtml(S.me,'')+
         '<div><div class="pmeta">'+esc(t(greeting()))+'</div>'+
         '<div class="pname">'+esc(S.me.name)+'</div>'+
-        '<div class="pmeta">'+esc(t(S.me.role||S.me.dept))+
-          (S.me.ministry?' · '+esc(t(S.me.ministry)):'')+'</div>'+
+        '<div class="pmeta">'+(gpHomeIs_(S.me) ? esc(gpHomeLine_(S.me)) : esc(t(S.me.role||S.me.dept))+
+          (S.me.ministry?' · '+esc(t(S.me.ministry)):''))+'</div>'+
         '</div></div>'+
       '<button class="dashSettingBtn'+(open?' on':'')+'" id="dashCustomizeBtn" aria-pressed="'+(open?'true':'false')+'" aria-label="'+esc(t('Customize dashboard'))+'">'+
         '<span class="ic">⚙️</span></button>'+
@@ -1073,6 +1073,8 @@ function notifItems_(){
       items.push({ when:o.created, text: o.iMentor ? gpT('{name} (you mentor them) asked you for a 1-on-1', {name:o.otherName}) : gpT('{name}, your mentor, asked you for a 1-on-1', {name:o.otherName}),
         actions: '<button class="linkbtn" style="width:auto;margin:0;padding:6px 10px" data-gomentorship="1">'+esc(t('Set a time'))+'</button>'+
           '<button class="linkbtn" style="width:auto;margin:0;padding:6px 10px;color:var(--faint)" data-121decline="'+esc(o.id)+'">'+esc(t('Decline'))+'</button>' });
+    } else if((o.status==='accepted' && o.when && String(o.when).slice(0,10)<todayStr()) || ((o.status==='declined' || (o.status==='accepted' && !o.when)) && !notifFresh_(o.decidedAt||o.created))){
+      /* over: the 1-on-1's day has passed, or an answer with no day is a month old (Dec 2026) — nothing to say */
     } else if(o.status==='accepted' && o.when && !o.whenByMe){
       items.push({ when:o.whenAt||o.decidedAt||o.created, text: gpT('{name} set your 1-on-1 for {when}', {name:o.otherName, when:ooWhenNice_(o.when)}),
         actions: '<button class="linkbtn" style="width:auto;margin:0;padding:6px 10px" data-ooopen="'+esc(o.id)+'">'+esc(t('Open'))+'</button>' });
@@ -1094,6 +1096,7 @@ function notifItems_(){
   if(typeof wsNotifItems_==='function') items=items.concat(wsNotifItems_());   // the day before a worship service I'm on   // GP Tasks: given a task, asked for help, turned down
   (S.trips && S.trips.trips || []).forEach(function(r){
     var range=r.from+(r.to!==r.from?' → '+r.to:'');
+    if(!notifFresh_(r.decidedAt) || String(r.to||r.from||'')<todayStr()) return;   // news once decided, gone once the leave is over (Dec 2026)
     if(r.status==='approved'){
       items.push({ when: r.decidedAt||r.from, text: gpT('Your {range} leave request was approved', {range:range}) });
     } else if(r.status==='declined'){
@@ -1118,18 +1121,25 @@ function notifItems_(){
     }
   }
   /* This week's goals not set yet (Nov 2026, Andrew: "don't forget your goals") — dated this week's Monday, so a
-     Clear holds for the week and it comes back next Monday while they are still not set. */
-  if(S.me && !S.student){
+     Clear holds for the week and it comes back next Monday while they are still not set.
+     Off since Dec 2026 with the reading nudges (GP_BELL_NUDGES, below): the bell keeps work that is waiting. */
+  if(S.me && !S.student && GP_BELL_NUDGES){
     var sgwk=thisWeek(), sgrec=goalsForWeek(sgwk);
     if(!(sgrec && (sgrec.items||[]).some(function(i){ return i && i.text; }))){
       items.push({ when:isoDateOf_(new Date(weekBounds_(sgwk).from)), text:t('Don’t forget to set your three goals for this week'),
         actions:'<button class="linkbtn" style="width:auto;margin:0;padding:6px 10px" data-jumpgoals="1">'+esc(t('Set them'))+'</button>' });
     }
   }
-  /* this month's book now and then, and a teammate's recommendation (18-library-plus.js) */
+  /* this month's book now and then (off with GP_BELL_NUDGES), and a teammate's recommendation (18-library-plus.js) */
   if(S.me && !S.student && typeof libNudgeItems_==='function') libNudgeItems_().forEach(function(it){ items.push(it); });
+  if(S.me && typeof p3NotifItems_==='function') p3NotifItems_().forEach(function(it){ items.push(it); });
   /* the campus's fast: the day's focus for those who joined, an invitation for the rest (25-intercession.js) */
+  if(typeof jpNotifItems_==='function') jpNotifItems_().forEach(function(it){ items.push(it); });   // hand in the year's plan (39-jobs.js)
+  if(S.me && !S.student && typeof pipNotifItems_==='function') pipNotifItems_().forEach(function(it){ items.push(it); });   // my improvement plan: read it, rate myself (33-pip.js)
   if(S.me && !S.student && typeof fastNotifItems_==='function') fastNotifItems_().forEach(function(it){ items.push(it); });
+  if(S.me && !S.student && typeof loNotifItems_==='function') loNotifItems_().forEach(function(it){ items.push(it); });   // a local outreach I'm going to (44-localout.js)
+  if(S.me && !S.student && typeof cniNotifItems_==='function') cniNotifItems_().forEach(function(it){ items.push(it); });   // did the people I invited come? (46-cninvite.js)
+  if(S.me && !S.student && typeof rotaNotifItems_==='function') rotaNotifItems_().forEach(function(it){ items.push(it); });   // a rota date I'm on (40-rota.js)
   if(S.me && !S.student && typeof sbNotifItems_==='function') sbNotifItems_().forEach(function(it){ items.push(it); });
   if(S.me && !S.student && typeof qrNotifItems_==='function') qrNotifItems_().forEach(function(it){ items.push(it); });   // write the quarter's story (29-report.js)
   /* End of the week, goals not all the way there — used to be a big banner
@@ -1147,15 +1157,10 @@ function notifItems_(){
           esc(gpT('Close out week {wk}',{wk:ggwk}))+'</button>' });
     }
   }
-  /* Every account made before email became part of sign-up has none yet —
-     "when" is always right now, computed fresh every render, so this never
-     ages past a Clear the way the others above do: clearing sets
-     notifClearedAt to this same instant, and the next render's "now" is
-     always a moment later, so the item is straight back. It's meant to
-     stay until the email is actually added, not until someone taps Clear.
-     bellOnly: this is true for nearly every existing account at once, so an
-     inline card on My Home would be permanent, above-the-fold clutter
-     for almost everybody — the bell (and its dot) is visible enough. */
+  /* Every account made before email became part of sign-up has none yet — this one stays until the email is
+     actually added: `sticky`, so Clear all can't hide it (Dec 2026; it used to be dated "now" for the same effect).
+     bellOnly: true for nearly every existing account at once, so an inline card on My Home would be permanent,
+     above-the-fold clutter for almost everybody — the bell (and its dot) is visible enough. */
   /* HR reminders — for an admin or anyone with HR. Dated today (not now),
      so Clear hides them until tomorrow and they come back while the work
      is still waiting: a contract to renew, a candidate to follow up. */
@@ -1220,26 +1225,59 @@ function notifItems_(){
   if(S.me && !(S.profile && S.profile.email)){
     items.push({ when:new Date().toISOString(), text:t('Add your email to your profile'),
       actions:'<button class="linkbtn" style="width:auto;margin:0;padding:6px 10px" data-goprofile="1">'+esc(t('Add it'))+'</button>',
-      bellOnly:true });
+      bellOnly:true, key:'email', sticky:true });
   }
   items.sort(function(a,b){ return (b.when||'')<(a.when||'')?-1:1; });
   return items;
 }
 
-/* What's actually shown: everything since the last Clear. A single "cleared
-   before" cutoff rather than a per-item read flag — Clear on the bell or on
-   My Home is the same button, so both can never disagree about what's
-   left. Clearing an actionable row (a mentee's leave request, an incoming
-   1-on-1) only tidies this feed — the request itself is still sitting in
-   Leave Request / Mentorship / Team, waiting on you, either way. */
+/* What's actually shown (Dec 2026, Andrew: "If you clear all, it will stop sending you notifications … when you get a
+   leave request accepted … once it passes, some people continue to get that"). Clear all used to keep ONE time on the
+   phone and hide everything dated before it — so anything that arrived dated earlier than that moment (a decision whose
+   leave began before it, a phone whose clock ran ahead) never showed at all. Now Clear all remembers the items it
+   cleared, each by its own key (gp-notif-hidden = {key: date cleared}, kept NOTIF_KEEP_DAYS): only those stay away, and
+   anything new shows whatever its date. An item's key is its date and its English words (worked out in English, so a
+   switch of language brings nothing back) — so the ones dated today or this week (numbers due, the check-in, HR) come
+   back the next day or week while the work still waits, as before. `sticky` items (add your email) can't be cleared.
+   And news that is over leaves by itself: a leave decision once the leave has ended (or 30 days on), a 1-on-1's
+   answer once its day has passed. Clearing an actionable row only tidies this feed — the request itself still waits
+   in Leave Request / Mentorship / Team. */
+var NOTIF_KEEP_DAYS=120, NOTIF_FRESH_DAYS=30;
+function notifFresh_(at){
+  if(!at) return false;
+  var d=new Date(at); if(isNaN(d)) return false;
+  return (Date.now()-d.getTime()) < NOTIF_FRESH_DAYS*864e5;
+}
+function notifHidden_(){
+  var m={}; try { m=JSON.parse(lsGet('gp-notif-hidden')||'{}')||{}; } catch(e){ m={}; }
+  if(!m || typeof m!=='object' || Array.isArray(m)) m={};
+  var cut=new Date(Date.now()-NOTIF_KEEP_DAYS*864e5).toISOString().slice(0,10);
+  Object.keys(m).forEach(function(k){ if(!(String(m[k])>=cut)) delete m[k]; });
+  return m;
+}
+/* the whole list, each with its key */
+function notifKeyed_(){
+  var cur=notifItems_(), en=cur;
+  if(LANG!=='en'){ var was=LANG; LANG='en'; try { en=notifItems_(); } catch(e){ en=cur; } finally { LANG=was; } }
+  if(en.length!==cur.length) en=cur;
+  cur.forEach(function(it, i){ var e=en[i]||it; it.key=it.key || (String(it.when||'').slice(0,19)+'|'+String(e.text||'').slice(0,160)); });
+  return cur;
+}
 function visibleNotifItems_(){
-  var cut = S.notifClearedAt || '';
-  return notifItems_().filter(function(it){ return (it.when||'') > cut; });
+  var all=notifKeyed_(), hid=notifHidden_();
+  /* a phone that cleared the old way: what that time hid becomes hidden items once, then the time goes */
+  if(S.notifClearedAt && S.me && !S.bootStale){
+    var cut=S.notifClearedAt, today=todayStr();
+    all.forEach(function(it){ if(!it.sticky && (it.when||'')<=cut) hid[it.key]=today; });
+    lsSet('gp-notif-hidden', JSON.stringify(hid)); S.notifClearedAt=''; lsDel('gp-notif-cleared');
+  }
+  return all.filter(function(it){ return it.sticky || !hid[it.key]; });
 }
 
 function clearNotifications(){
-  S.notifClearedAt = new Date().toISOString();
-  lsSet('gp-notif-cleared', S.notifClearedAt);
+  var hid=notifHidden_(), today=todayStr();
+  visibleNotifItems_().forEach(function(it){ if(!it.sticky) hid[it.key]=today; });
+  lsSet('gp-notif-hidden', JSON.stringify(hid));
   S.bellOpen=false;
   render();
 }
@@ -1250,6 +1288,10 @@ function clearNotifications(){
    every Tuesday during our staff meeting") ----
    CHECKIN_DOW (0 Sunday … 6 Saturday; api.js has its own for the phone reminder): the bell's nudge starts that
    day — on the day itself as the slide-down reminder (19-ux.js) — while this week's isn't in, and the Health tab says when it is done (#checkinTueHint). Any day still works. */
+/* Reminders that are only nudges — set this week's goals, this month's book, pick up the book you were in — stay out
+   of the bell (Dec 2026, Andrew: "Can you stop the notifications. It's becoming too much"). The bell keeps what is
+   waiting on someone: check-ins, numbers, requests, leave, 1-on-1s, a book a teammate recommended. True brings them back. */
+var GP_BELL_NUDGES=false;
 var CHECKIN_DOW=2;
 function checkinDayOf_(wk){ var d=new Date(weekBounds_(wk).from); d.setDate(d.getDate()+((CHECKIN_DOW+6)%7)); return d; }
 function checkinIsToday_(){ return new Date().getDay()===CHECKIN_DOW; }

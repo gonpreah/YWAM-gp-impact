@@ -7,7 +7,7 @@
    the banner, the profile's tick boxes, and that Save Week on another of
    your ministries names THAT ministry's own department, not your main one's
    (the dept-mixup regression this file started with). */
-import { REPO, PUBLIC, tmpDir, CHROMIUM } from './env.mjs';
+import { REPO, PUBLIC, tmpDir, CHROMIUM, SCORECARD_FIRST } from './env.mjs';
 import { chromium } from 'playwright';
 import http from 'node:http'; import fs from 'node:fs'; import path from 'node:path';
 import crypto from 'node:crypto';
@@ -81,8 +81,10 @@ r = await call('saveMinistryFor', ['dara', '1234', 'Community Service', 'Cafe', 
 ok('and cannot save its numbers', r.body && r.body.ok === false && mem.entries[0].value === 900);
 seed();
 
-r = await call('updateProfile', ['dara', '1234', { ministries: ['Community Service|Cafe', 'Youth Education|Sports', 'Community Service|Cafe', 'nonsense', 'A|B|C'] }]);
-ok('the profile keeps the other ministries — no repeats, not the main one, nothing malformed', r.body.ok === true && JSON.stringify(r.body.staff.ministries) === '["Community Service|Cafe"]', JSON.stringify(r.body.staff && r.body.staff.ministries));
+r = await call('updateProfile', ['dara', '1234', { ministries: ['Community Service|Cafe'] }]);
+ok('nobody adds themselves to a ministry on their own profile (Nov 2026 — an admin or the structure does)', r.body.ok === true && !(r.body.staff.ministries || []).length, JSON.stringify(r.body.staff && r.body.staff.ministries));
+r = await call('adminUpdateStaff', ['uriah', '1234', 'st_staff', { ministries: ['Community Service|Cafe', 'Youth Education|Sports', 'Community Service|Cafe', 'nonsense', 'A|B|C'] }]);
+ok('an admin sets the other ministries — no repeats, not the main one, nothing malformed', r.body.ok === true && JSON.stringify(r.body.staff.ministries) === '["Community Service|Cafe"]', JSON.stringify(r.body.staff && r.body.staff.ministries));
 r = await call('saveMinistryFor', ['dara', '1234', 'Community Service', 'Cafe', 34, [{ metric: 'Total in Bank Account ($)', value: 900 }]]);
 ok('with Cafe on their profile they save its numbers',
   r.body && r.body.ok === true && r.body.entries['Total in Bank Account ($)']['34'] === 900, JSON.stringify(r.body));
@@ -90,7 +92,7 @@ r = await call('saveKpiDayFor', ['dara', '1234', 'Community Service', 'Cafe', '2
 ok('daily figures too', r.body && r.body.ok === true);
 r = await call('getMinistryFor', ['dara', '1234', 'Community Service', 'Outreach Teams']);
 ok('but still not a ministry that isn’t on it', r.body && r.body.ok === false);
-r = await call('updateProfile', ['dara', '1234', { dept: 'Community Service', ministry: 'Cafe' }]);
+r = await call('adminUpdateStaff', ['uriah', '1234', 'st_staff', { dept: 'Community Service', ministry: 'Cafe' }]);
 ok('making an other ministry the main one takes it off the other list', r.body.ok === true && r.body.staff.ministry === 'Cafe' && r.body.staff.ministries.length === 0, JSON.stringify(r.body.staff.ministries));
 mem.staff = mem.staff.map(x => x.id === 'st_member' ? { ...x, leads: ['Youth Education|Sports'] } : x);
 r = await call('getMinistryFor', ['sokha', '1234', 'Youth Education', 'Sports']);
@@ -118,12 +120,12 @@ const srv = http.createServer((q, res) => {
 });
 await new Promise(res => srv.listen(4416, res));
 
-// a staff member (not an admin) who serves in Sports and Cafe; the admin gets their own block below
+// a staff member (not an admin) who serves in Sports and Admin (the Cafe until Dec 2026 — it has no Scorecard any more); the admin gets their own block below
 const BOOT_ADMIN = { id: 'st_staff', name: 'Dara', username: 'dara', campus: 'poipet', dept: 'Youth Education', ministry: 'Sports', role: '', photo: '', mentorId: '', isAdmin: false,
-  ministries: ['Community Service|Cafe'] };
+  ministries: ['Skills Training|Admin'] };
 let bootAs = BOOT_ADMIN;
 const profileSaves = [];
-const CAFE_DATA = { ok: true, entries: { 'Days Open': { '34': 5 } }, prev: {}, daily: {} };
+const CAFE_DATA = { ok: true, entries: { 'Requests Handled': { '34': 5 } }, prev: {}, daily: {} };
 const savedCalls = [];
 
 const b = await chromium.launch({ executablePath: CHROMIUM });
@@ -147,7 +149,8 @@ await p.route('**/.netlify/functions/api', r => {
   else if (/^getMy/.test(q.fn)) o = { ok: true, logs: [], goals: [], checkins: [], mentees: [], requests: [] };
   r.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(o) });
 });
-await p.addInitScript((u) => (localStorage.setItem('gp-cafe-view', 'numbers'), localStorage.setItem('gp-staff', JSON.stringify({ user: u, pin: '1234' }))), BOOT_ADMIN.username);
+await p.addInitScript(SCORECARD_FIRST);   // this test is about the Scorecard: start the visit on it, not on Today
+await p.addInitScript((u) => (localStorage.setItem('gp-staff', JSON.stringify({ user: u, pin: '1234' }))), BOOT_ADMIN.username);
 await p.goto('http://localhost:4416/teams.html'); await p.waitForSelector('nav.bottom button', { timeout: 15000 });
 await p.waitForTimeout(700);
 await p.click('nav.bottom [data-tab="week"]');
@@ -158,54 +161,50 @@ await p.waitForTimeout(700);
 await p.click('#mmSwitch'); await p.waitForTimeout(300);
 await p.click('#mmSwitch', { timeout: 1500 }).catch(() => {}); await p.waitForTimeout(250);
 const chips = await p.$$eval('[data-mmpick]', b => b.map(x => x.getAttribute('data-mmpick')));
-ok('Switch ▾ lists only my ministries: the main one and Cafe', JSON.stringify(chips) === '["Youth Education|Sports","Community Service|Cafe"]', JSON.stringify(chips));
+ok('Switch ▾ lists only my ministries: the main one and Admin', JSON.stringify(chips) === '["Youth Education|Sports","Skills Training|Admin"]', JSON.stringify(chips));
 ok('it opens on the main one, and says so', /Your main ministry/.test(await p.$eval('#mmBanner', e => e.textContent)) && !!(await p.$('.gtPickIt.on[data-mmpick="Youth Education|Sports"]')));
 
-await p.click('#mmSwitch', { timeout: 1500 }).catch(() => {}); await p.waitForTimeout(250); await p.click('[data-mmpick="Community Service|Cafe"]');
+await p.click('#mmSwitch', { timeout: 1500 }).catch(() => {}); await p.waitForTimeout(250); await p.click('[data-mmpick="Skills Training|Admin"]');
 await p.waitForTimeout(600);
 ok('another of my ministries says it is one of mine', /One of your ministries/.test(await p.$eval('#mmBanner', e => e.textContent)));
 // the browsed ministry gets the same status card as your own: its strip, and one button that unfolds its weekly rows
 const browsedStrip = await p.$('#mmWeekCard .wkStrip');
 ok('the browsed ministry has a week strip too', !!browsedStrip);
 /* the boxes open on their own for a week with nothing in yet; tap only if they are folded */
-if (!/Hide the metric form/.test(await p.$eval('#kpiInputBtn[data-ovinput="Cafe"]', b => b.textContent))) await p.click('#kpiInputBtn[data-ovinput="Cafe"]');
+if (!/Hide the metric form/.test(await p.$eval('#kpiInputBtn[data-ovinput="Admin"]', b => b.textContent))) await p.click('#kpiInputBtn[data-ovinput="Admin"]');
 await p.waitForTimeout(400);
 
-const showsCafe = await p.evaluate(() => document.querySelector('#main').innerText.includes('Days Open'));
+const showsCafe = await p.evaluate(() => document.querySelector('#main').innerText.includes('Requests Handled'));
 ok('picking a different ministry loads and shows its numbers', showsCafe);
 
-const input = await p.$('[data-ovweek="Cafe"][data-ovmetric="Days Open"]');
+const input = await p.$('[data-ovweek="Admin"][data-ovmetric="Requests Handled"]');
 ok('the browsed ministry’s figures are editable, not read-only', !!input);
 if (input) {
   await input.fill('9');
-  await p.click('[data-ovsaveweek="Cafe"]');
+  await p.click('[data-ovsaveweek="Admin"]');
   await p.waitForTimeout(500);
 }
 ok('saving posted exactly one saveMinistryFor call', savedCalls.length === 1, JSON.stringify(savedCalls));
 if (savedCalls.length) {
   ok('and it named the browsed ministry’s OWN department, not my main one’s (dept-mixup regression)',
-    savedCalls[0][2] === 'Community Service' && savedCalls[0][3] === 'Cafe', JSON.stringify(savedCalls[0]));
+    savedCalls[0][2] === 'Skills Training' && savedCalls[0][3] === 'Admin', JSON.stringify(savedCalls[0]));
 }
 
-// the profile: main ministry, then tick boxes for the others
+// the profile: where you serve, to read — set by an admin or the quarter's structure (Nov 2026)
 await p.evaluate(() => { S.view = 'profile'; render(); });
 await p.waitForTimeout(300);
-ok('the profile asks for a main ministry and the other ministries', /Main ministry/.test(await p.$eval('#main', e => e.textContent)) && !!(await p.$('#p_ministries')));
-ok('Cafe is ticked, and the main ministry is not offered again', await p.$eval('[data-pmin="Community Service|Cafe"]', c => c.checked) && !(await p.$('[data-pmin="Youth Education|Sports"]')));
-await p.check('[data-pmin="Community Service|Outreach Teams"]');
+ok('the profile shows the main ministry and the other ministries, to read', /Main ministry/.test(await p.$eval('#profPlace', e => e.textContent)) && /Admin/.test(await p.$eval('#profPlaceOthers', e => e.textContent)) && !(await p.$('#p_ministries')) && !(await p.$('#p_dept')) && !(await p.$('#p_campus')));
+ok('… and says who changes it', /structure|admin/i.test(await p.$eval('#profPlaceHint', e => e.textContent)));
 await p.click('#saveProfBtn');
 await p.waitForTimeout(600);
-ok('saving sends the ticked ministries', profileSaves.length === 1 && JSON.stringify(profileSaves[0].ministries.sort()) === '["Community Service|Cafe","Community Service|Outreach Teams"]', JSON.stringify(profileSaves));
-await p.evaluate(() => { S.view = 'ministry'; S.mmBrowseDept = null; S.mmBrowseMinistry = null; render(); });
-await p.waitForTimeout(300);
-await p.click('#mmSwitch', { timeout: 1500 }).catch(() => {}); await p.waitForTimeout(250);
-ok('the new ministry shows in My Ministry straight away', (await p.$$eval('[data-mmpick]', b => b.map(x => x.getAttribute('data-mmpick')))).includes('Community Service|Outreach Teams'));
+ok('saving the profile sends no campus, department or ministries', profileSaves.length === 1 && !('ministries' in profileSaves[0]) && !('dept' in profileSaves[0]) && !('campus' in profileSaves[0]), JSON.stringify(profileSaves));
 ok('no console/page errors', errs.length === 0, errs.slice(0, 3).join(' | '));
 
 // an admin: every ministry on the campus, as Department / Ministry dropdowns
 bootAs = { ...BOOT_ADMIN, id: 'st_admin', name: 'Uriah', username: 'uriah', isAdmin: true, ministries: [] };
-await p.evaluate(() => (localStorage.setItem('gp-cafe-view', 'numbers'), localStorage.setItem('gp-staff', JSON.stringify({ user: 'uriah', pin: '1234' }))));
-await p.addInitScript(() => (localStorage.setItem('gp-cafe-view', 'numbers'), localStorage.setItem('gp-staff', JSON.stringify({ user: 'uriah', pin: '1234' }))));
+await p.evaluate(() => (localStorage.setItem('gp-staff', JSON.stringify({ user: 'uriah', pin: '1234' }))));
+await p.addInitScript(SCORECARD_FIRST);   // this test is about the Scorecard: start the visit on it, not on Today
+await p.addInitScript(() => (localStorage.setItem('gp-staff', JSON.stringify({ user: 'uriah', pin: '1234' }))));
 await p.goto('http://localhost:4416/teams.html'); await p.waitForSelector('nav.bottom button', { timeout: 15000 });
 await p.waitForTimeout(700);
 await p.click('nav.bottom [data-tab="week"]'); await p.waitForTimeout(500);
@@ -218,17 +217,29 @@ const adm = await p.evaluate(() => ({
   search: !!document.querySelector('#mmPickFind'),
 }));
 ok('an admin\'s Switch ▾ sheet: every department on the campus, grouped, with a search', adm.search && adm.want.every(d => adm.depts.includes(d)), JSON.stringify(adm.want.filter(d => !adm.depts.includes(d))));
-await p.fill('#mmPickFind', 'caf'); await p.waitForTimeout(250);
+await p.fill('#mmPickFind', 'admin'); await p.waitForTimeout(250);
 await p.click('#mmSwitch', { timeout: 1500 }).catch(() => {}); await p.waitForTimeout(250);
 const mins = await p.$$eval('[data-mmpick]', b => b.map(x => x.getAttribute('data-mmpick')));
-ok('typing narrows it to the Cafe', JSON.stringify(mins) === '["Community Service|Cafe"]', JSON.stringify(mins));
-await p.click('#mmSwitch', { timeout: 1500 }).catch(() => {}); await p.waitForTimeout(250); await p.click('[data-mmpick="Community Service|Cafe"]'); await p.waitForTimeout(600);
+ok('typing narrows it to Admin', JSON.stringify(mins) === '["Skills Training|Admin"]', JSON.stringify(mins));
+await p.click('#mmSwitch', { timeout: 1500 }).catch(() => {}); await p.waitForTimeout(250); await p.click('[data-mmpick="Skills Training|Admin"]'); await p.waitForTimeout(600);
 ok('the banner says an admin can enter it', /As an admin you can see and enter/.test(await p.$eval('#mmBanner', e => e.textContent)));
-ok('and its numbers load', await p.evaluate(() => document.querySelector('#main').innerText.includes('Days Open') || !!document.querySelector('#mmWeekCard')));
+ok('and its numbers load', await p.evaluate(() => document.querySelector('#main').innerText.includes('Requests Handled') || !!document.querySelector('#mmWeekCard')));
 await p.evaluate(() => { S.view = 'profile'; render(); }); await p.waitForTimeout(300);
 await p.click('#saveProfBtn'); await p.waitForTimeout(600);
 ok('saving the profile keeps the Admin menu (the admin flag is not lost with the public card)', await p.evaluate(() => S.me.isAdmin === true));
 ok('no console/page errors (admin)', errs.length === 0, errs.slice(0, 3).join(' | '));
+
+// the Finances leader (Nov 2026, Andrew): every ministry on the campus, like an admin, but not Campus Leadership and no admin
+const fin = await p.evaluate(() => {
+  S.me = Object.assign({}, S.me, { isAdmin: false, dept: 'Skills Training', ministry: 'Finances', leads: ['Skills Training|Finances'], allMins: true, ministries: [] });
+  const o = mmOptions_(), all = [];
+  Object.keys(getDepartments('poipet')).forEach(d => { if (d !== 'Campus Leadership') Object.keys(getDepartments('poipet')[d]).forEach(m => all.push(d + '|' + m)); });
+  return { missing: all.filter(k => !o.some(x => x.dept + '|' + x.min === k)), bl: o.filter(x => x.dept === 'Campus Leadership').length,
+    canCafe: canLogForClient_('Community Service', 'Cafe'), canBl: canLogForClient_('Campus Leadership', 'Campus Director') };
+});
+ok('the Finances leader can pick every ministry on the campus, none of Campus Leadership', fin.missing.length === 0 && fin.bl === 0 && fin.canCafe && !fin.canBl, JSON.stringify(fin));
+await p.evaluate(() => { S.view = 'ministry'; S.mmBrowseDept = 'Community Service'; S.mmBrowseMinistry = 'Cafe'; render(); }); await p.waitForTimeout(500);
+ok('… and the banner says why', /As the Finances leader you can open every ministry/.test(await p.$eval('#mmBanner', e => e.textContent)), await p.$eval('#mmBanner', e => e.textContent));
 
 await b.close(); srv.close();
 

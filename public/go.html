@@ -1,0 +1,125 @@
+<!doctype html>
+<html lang="km">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>YWAM · Come and visit us</title>
+<meta name="theme-color" content="#1F44FF">
+<link rel="icon" href="icon-180.png">
+<!-- The invite page (Dec 2026, Andrew): what someone sees after scanning a staff member's or a team's QR code — Community
+     Night, how to find us, the JESUS film in Khmer, our socials. Public, no sign-in, nothing to install. Its content is set in
+     the app (Admin → Invite QR page); each code counts its scans (api.js evOpen). Khmer first, English under it. -->
+<style>
+@font-face { font-family:'Kantumruy Pro'; font-style:normal; font-weight:400 700; font-display:swap; src:url(fonts/kantumruy-khmer.woff2) format('woff2'); unicode-range:U+1780-17FF, U+19E0-19FF, U+200C-200D, U+25CC; }
+@font-face { font-family:'Kantumruy Pro'; font-style:normal; font-weight:400 700; font-display:swap; src:url(fonts/kantumruy-latin.woff2) format('woff2'); unicode-range:U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+2000-206F, U+20AC, U+2122, U+2212, U+FEFF, U+FFFD; }
+@font-face { font-family:'Koulen'; font-style:normal; font-weight:400; font-display:swap; src:url(fonts/koulen-khmer.woff2) format('woff2'); unicode-range:U+1780-17FF, U+19E0-19FF, U+200C-200D, U+25CC; }
+@font-face { font-family:'Koulen'; font-style:normal; font-weight:400; font-display:swap; src:url(fonts/koulen-latin.woff2) format('woff2'); unicode-range:U+0000-00FF, U+2000-206F; }
+:root { --paper:#FAF6F0; --ink:#17150F; --muted:#5d5648; --cobalt:#1F44FF; --marigold:#FFB323; --card:#fff; --line:#e6ddcf; }
+* { box-sizing:border-box; }
+html, body { margin:0; background:var(--paper); color:var(--ink); }
+body { font-family:'Kantumruy Pro', system-ui, -apple-system, 'Segoe UI', sans-serif; line-height:1.45; padding:0 0 calc(28px + env(safe-area-inset-bottom)); }
+.top { background:var(--cobalt); color:#fff; padding:calc(26px + env(safe-area-inset-top)) 20px 64px; text-align:center; position:relative; overflow:hidden; }
+.top::after { content:'✦'; position:absolute; right:18px; top:calc(14px + env(safe-area-inset-top)); color:var(--marigold); font-size:26px; }
+.mark { width:64px; height:64px; border-radius:16px; display:block; margin:0 auto 12px; box-shadow:0 6px 18px rgba(0,0,0,.25); }
+h1 { font-family:'Koulen', 'Kantumruy Pro', sans-serif; font-weight:400; font-size:34px; line-height:1.15; margin:0; letter-spacing:.5px; }
+.top .en { color:rgba(255,255,255,.82); }
+.intro { margin:10px auto 0; max-width:420px; font-size:17px; }
+.from { display:inline-block; margin-top:14px; background:rgba(255,255,255,.16); border-radius:99px; padding:5px 14px; font-size:13.5px; }
+main { max-width:480px; margin:-44px auto 0; padding:0 16px; position:relative; }
+.card { background:var(--card); border-radius:20px; box-shadow:0 8px 24px rgba(23,21,15,.10); padding:18px; margin:0 0 14px; }
+.cn { border-top:6px solid var(--marigold); }
+.cnHead { display:flex; align-items:center; gap:10px; }
+.cnHead .ic { font-size:30px; }
+.cnHead b { font-size:20px; display:block; }
+.when { margin:12px 0 4px; font-size:19px; font-weight:700; color:var(--cobalt); }
+.when .en { color:var(--cobalt); opacity:.8; font-weight:600; }
+.cnNote { margin:8px 0 0; }
+.en { display:block; font-size:.82em; color:var(--muted); font-family:system-ui, -apple-system, 'Segoe UI', sans-serif; }
+.links { display:flex; flex-direction:column; gap:10px; }
+.lk { display:flex; align-items:center; gap:14px; background:var(--card); border-radius:16px; padding:14px 16px; text-decoration:none; color:var(--ink); box-shadow:0 4px 14px rgba(23,21,15,.08); border:1px solid var(--line); min-height:64px; }
+.lk:active { transform:scale(.985); }
+.lk .ic { width:42px; height:42px; border-radius:12px; display:flex; align-items:center; justify-content:center; font-size:22px; flex:0 0 auto; background:#F1ECE2; }
+.lk.k-telegram .ic { background:#E3F2FD; } .lk.k-facebook .ic { background:#E7EEFF; } .lk.k-instagram .ic { background:#FCE8F1; }
+.lk.k-video .ic, .lk.k-youtube .ic { background:#FDE8E7; } .lk.k-map .ic { background:#E5F4EA; }
+.lk b { font-size:16.5px; font-weight:600; display:block; }
+.lk .go { margin-left:auto; color:var(--muted); font-size:20px; }
+.lk.none { opacity:.5; }
+.lk .ic .logo { width:30px; height:30px; display:block; }   /* the Facebook and Instagram marks */
+.foot { text-align:center; color:var(--muted); font-size:12.5px; margin:22px 0 0; }
+.empty { text-align:center; color:var(--muted); padding:24px 0; }
+.load { text-align:center; padding:40px 0; color:var(--muted); }
+</style>
+</head>
+<body>
+<div class="top"><img class="mark" src="icon-180.png" alt=""><h1 id="title">YWAM</h1><div class="intro" id="intro"></div><div id="from"></div></div>
+<main id="main"><div class="card load">…</div></main>
+<script>
+(function () {
+  var Q = {}; location.search.slice(1).split('&').forEach(function (kv) { var p = kv.split('='); if (p[0]) Q[decodeURIComponent(p[0])] = decodeURIComponent(p[1] || ''); });
+  var ref = String(Q.r || '').replace(/[^a-zA-Z0-9]/g, '').slice(0, 12), preview = Q.preview === '1', campus = Q.c || '';
+  var KD = '០១២៣៤៥៦៧៨៩';
+  function kmNum(s) { return String(s).replace(/\d/g, function (d) { return KD[+d]; }); }
+  var DAYS = [['អាទិត្យ', 'Sunday'], ['ច័ន្ទ', 'Monday'], ['អង្គារ', 'Tuesday'], ['ពុធ', 'Wednesday'], ['ព្រហស្បតិ៍', 'Thursday'], ['សុក្រ', 'Friday'], ['សៅរ៍', 'Saturday']];
+  var MON = [['មករា', 'January'], ['កុម្ភៈ', 'February'], ['មីនា', 'March'], ['មេសា', 'April'], ['ឧសភា', 'May'], ['មិថុនា', 'June'], ['កក្កដា', 'July'], ['សីហា', 'August'], ['កញ្ញា', 'September'], ['តុលា', 'October'], ['វិច្ឆិកា', 'November'], ['ធ្នូ', 'December']];
+  var ICON = { map: '📍', video: '🎬', facebook: '📘', instagram: '📸', youtube: '▶️', tiktok: '🎵', telegram: '✈️', website: '🌐', other: '🔗' };
+  /* the Facebook, Instagram and Telegram marks (Dec 2026, Andrew: "add in the facebook and instagram logo"): drawn here, so the page loads nothing else */
+  var LOGO = {
+    facebook: '<svg class="logo" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="12" fill="#1877F2"/><path fill="#fff" d="M15.2 8.4h-1.7c-.7 0-.9.4-.9 1v1.5h2.5l-.4 2.6h-2.1V20H9.9v-6.5H7.8v-2.6h2.1V9.1c0-2.2 1.3-3.4 3.3-3.4.9 0 1.9.2 2 .2z"/></svg>',
+    instagram: '<svg class="logo" viewBox="0 0 24 24" aria-hidden="true"><defs><linearGradient id="igG" x1="0" y1="1" x2="1" y2="0"><stop offset="0" stop-color="#FEDA75"/><stop offset=".3" stop-color="#FA7E1E"/><stop offset=".6" stop-color="#D62976"/><stop offset=".85" stop-color="#962FBF"/><stop offset="1" stop-color="#4F5BD5"/></linearGradient></defs><rect width="24" height="24" rx="6.5" fill="url(#igG)"/><rect x="5.2" y="5.2" width="13.6" height="13.6" rx="4.2" fill="none" stroke="#fff" stroke-width="1.9"/><circle cx="12" cy="12" r="3.3" fill="none" stroke="#fff" stroke-width="1.9"/><circle cx="16.4" cy="7.6" r="1.1" fill="#fff"/></svg>',
+    telegram: '<svg class="logo" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="12" fill="#26A5E4"/><path fill="#fff" d="M5.4 11.7l11.7-4.5c.6-.2 1.1.1.9.9l-2 9.4c-.1.7-.5.8-1.1.5l-3-2.2-1.5 1.4c-.2.2-.3.3-.6.3l.2-3.1 5.6-5.1c.2-.2 0-.3-.4-.1l-6.9 4.4-3-.9c-.6-.2-.7-.6.1-1z"/></svg>'
+  };
+  function iconOf(kind) { return LOGO[kind] || ICON[kind] || '🔗'; }
+  function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
+  function two(t) { t = t || {}; var km = t.km || '', en = t.en || ''; if (!km) return esc(en); return esc(km) + (en && en !== km ? '<span class="en">' + esc(en) + '</span>' : ''); }
+  /* "ម៉ោង ៦:១៥ ល្ងាច – ៧:៣០ យប់" / "6:15 pm – 7:30 pm": the start, and the end when the rota has one */
+  function hoursOf(c) { var a = timeOf(c.time), b = timeOf(c.end); return b[0] ? [a[0] + ' – ' + b[0].replace(/^ម៉ោង /, ''), a[1] + ' – ' + b[1]] : a; }
+  function timeOf(hm) {
+    var m = /^(\d{2}):(\d{2})$/.exec(hm || ''); if (!m) return ['', ''];
+    var h = +m[1], mi = m[2], h12 = (h % 12) || 12, part = h < 12 ? 'ព្រឹក' : h < 13 ? 'ថ្ងៃត្រង់' : h < 17 ? 'រសៀល' : h < 19 ? 'ល្ងាច' : 'យប់';
+    return ['ម៉ោង ' + kmNum(h12 + ':' + mi) + ' ' + part, h12 + ':' + mi + ' ' + (h < 12 ? 'am' : 'pm')];
+  }
+  function draw(d) {
+    document.getElementById('title').innerHTML = two(d.title);
+    document.getElementById('intro').innerHTML = two(d.intro);
+    var f = d.from;
+    document.getElementById('from').innerHTML = f && f.name ? '<span class="from">' + (f.kind === 'team' ? esc('ចែករំលែកដោយក្រុម ' + f.name) + '<span class="en">Shared by the ' + esc(f.name) + ' team</span>' : esc('ចែករំលែកដោយ ' + f.name) + '<span class="en">Shared by ' + esc(f.name) + '</span>') + '</span>' : '';
+    var h = '';
+    if (d.cn) {
+      var c = d.cn, w = '';
+      if (c.date) {
+        var dt = new Date(c.date + 'T00:00:00Z'), wd = dt.getUTCDay(), dd = dt.getUTCDate(), mo = dt.getUTCMonth(), tm = hoursOf(c);
+        w = '<div class="when">' + esc('ថ្ងៃ' + DAYS[wd][0] + ' ទី' + kmNum(dd) + ' ខែ' + MON[mo][0] + (tm[0] ? ' · ' + tm[0] : '')) +
+          '<span class="en">' + esc(DAYS[wd][1] + ' ' + dd + ' ' + MON[mo][1] + (tm[1] ? ' · ' + tm[1] : '')) + '</span></div>';
+      } else if (c.time) { var tt = hoursOf(c); w = '<div class="when">' + esc('រៀងរាល់ថ្ងៃ' + DAYS[c.day][0] + ' · ' + tt[0]) + '<span class="en">Every ' + DAYS[c.day][1] + ' · ' + esc(tt[1]) + '</span></div>'; }
+      h += '<div class="card cn" id="goCn"><div class="cnHead"><span class="ic">🌙</span><div><b>យប់សហគមន៍</b><span class="en">Join our Community Night</span></div></div>' + w +
+        (c.place && (c.place.km || c.place.en) ? '<div>📍 ' + two(c.place) + '</div>' : '') +
+        (c.topic ? '<div class="cnNote">✨ ' + esc(c.topic) + '</div>' : '') +
+        (c.note && (c.note.km || c.note.en) ? '<div class="cnNote">' + two(c.note) + '</div>' : '') + '</div>';
+    }
+    var links = (d.links || []).filter(function (l) { return l.url || preview; });
+    h += '<div class="links" id="goLinks">' + (links.length ? links.map(function (l) {
+      return l.url ? '<a class="lk k-' + esc(l.kind) + '" data-golink="' + esc(l.id) + '" href="' + esc(l.url) + '" target="_blank" rel="noopener"><span class="ic">' + iconOf(l.kind) + '</span><span>' + '<b>' + two({ km: l.km, en: l.en }) + '</b></span><span class="go">›</span></a>'
+        : '<div class="lk none k-' + esc(l.kind) + '" data-golink="' + esc(l.id) + '"><span class="ic">' + iconOf(l.kind) + '</span><span><b>' + two({ km: l.km, en: l.en }) + '</b><span class="en">(no address yet — it won’t show)</span></span></div>';
+    }).join('') : '<div class="empty">✦</div>') + '</div>';
+    h += '<div class="foot">YWAM · ' + esc('សូមស្វាគមន៍ — Everyone is welcome') + '</div>';
+    document.getElementById('main').innerHTML = h;
+    try { document.title = (d.title && (d.title.en || d.title.km)) || 'YWAM'; } catch (e) {}
+  }
+  if (preview) {
+    window.addEventListener('message', function (e) { var m = e.data; if (m && m.gpEv === 'preview' && m.page) draw(m.page); });
+    try { parent.postMessage({ gpEv: 'ready' }, '*'); } catch (e) {}
+  }
+  var today = new Date(Date.now() + 7 * 3600e3).toISOString().slice(0, 10), seenKey = 'gp-ev-seen-' + ref + '-' + today, seen = false;
+  try { seen = !!localStorage.getItem(seenKey); } catch (e) {}
+  var scan = !!ref && !preview && !seen && Q.look !== '1';   // look=1: the person's own look at their page counts nothing
+  fetch('/.netlify/functions/api', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ fn: 'evOpen', args: [ref, scan, campus] }) })
+    .then(function (r) { return r.json(); }).then(function (d) {
+      if (!d || !d.ok) throw new Error('bad');
+      if (scan) try { localStorage.setItem(seenKey, '1'); } catch (e) {}
+      if (!(preview && window._gpEvDrawn)) draw(d);
+    }).catch(function () { document.getElementById('main').innerHTML = '<div class="card empty">សូមព្យាយាមម្តងទៀត<span class="en">Please try again in a moment.</span></div>'; });
+  if (preview) window.addEventListener('message', function (e) { if (e.data && e.data.gpEv === 'preview') window._gpEvDrawn = true; });
+})();
+</script>
+</body>
+</html>

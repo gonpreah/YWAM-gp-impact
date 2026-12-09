@@ -1,0 +1,140 @@
+/* Kitchen Finance (Skills Training › Culinary), against the real api.js.
+
+   Who may open it (the kitchen — Culinary's people, its leader, admins; the office — Campus Leadership, the Finances
+   office, admins; nobody else, never an applicant); the week's people set the budget (breakfast $0.50, lunch and dinner
+   $1 a person, breakfast and lunch Monday–Friday, dinner Monday–Saturday) and a new week starts from last week's people;
+   the grocery bill; the cash advance from given to checked, with the office's steps the office's alone; other expenses;
+   foreigner food listed but never counted. Every name here is made up. */
+import { REPO, tmpDir } from './env.mjs';
+import fs from 'node:fs';
+import crypto from 'node:crypto';
+
+const TMP = tmpDir('kitchenfin');
+fs.mkdirSync(TMP + '/node_modules/@netlify/blobs', { recursive: true });
+fs.writeFileSync(TMP + '/node_modules/@netlify/blobs/index.js', `
+const mem={};
+export function getStore(){ return {
+  get: async (k)=> (k in mem)?JSON.parse(JSON.stringify(mem[k])):null,
+  setJSON: async (k,v)=>{ mem[k]=JSON.parse(JSON.stringify(v)); },
+};}
+export const __mem=mem;
+`);
+fs.writeFileSync(TMP + '/node_modules/@netlify/blobs/package.json',
+  JSON.stringify({ name: '@netlify/blobs', version: '0.0.0', type: 'module', main: 'index.js' }));
+fs.writeFileSync(TMP + '/package.json', JSON.stringify({ type: 'module' }));
+fs.copyFileSync(REPO + '/netlify/functions/api.js', TMP + '/api.js');
+fs.writeFileSync(TMP + '/team-seed.js', 'export default [];');
+for (const f of ['portal-forms-default.js', 'legal-docs-default.js', 'legal-pdf.js', 'library-audio-lib.js'])
+  fs.copyFileSync(REPO + '/netlify/functions/' + f, TMP + '/' + f);
+process.env.GP_LEADER_CODE = 'leadercode';
+process.env.GP_ADMIN_CODE = 'admincode';
+const blobs = await import(TMP + '/node_modules/@netlify/blobs/index.js');
+const api = await import(TMP + '/api.js');
+const mem = blobs.__mem;
+const mkHash = (pin, salt) => crypto.createHash('sha256').update(salt + ':' + String(pin), 'utf8').digest('hex');
+const st = (o) => ({ role: '', active: true, campus: 'siemreap', staffType: 'campus', ...o });
+mem.staff = [
+  st({ id: 'st_c', name: 'Cora Cook', username: 'cora', dept: 'Skills Training', ministry: 'Culinary' }),
+  st({ id: 'st_l', name: 'Lee Leader', username: 'lee', dept: 'Campus Leadership', ministry: 'Campus Director' }),
+  st({ id: 'st_f', name: 'Fay Finance', username: 'fay', dept: 'Skills Training', ministry: 'Finances' }),
+  st({ id: 'st_o', name: 'Oli Other', username: 'oli', dept: 'Community Service', ministry: 'Cafe' }),
+  st({ id: 'st_p', name: 'Poi Cook', username: 'poi', campus: 'poipet', dept: 'Skills Training', ministry: 'Culinary' }),
+  st({ id: 'st_app', name: 'App Licant', username: 'appl', dept: '', ministry: '', kind: 'applicant', applicant: { type: 'staff', school: '', candidateId: 'c1' } }),
+].map(s => ({ ...s, pinSalt: s.id, pinHash: mkHash('1234', s.id) }));
+
+async function call(fn, args) {
+  const res = await api.default({ method: 'POST', json: async () => ({ fn, args }), headers: new Map() }, {});
+  return await res.json().catch(() => null);
+}
+let pass = 0, fail = 0;
+function ok(name, cond, extra) {
+  if (cond) { pass++; console.log('ok   ' + name + (extra !== undefined ? '  → ' + extra : '')); }
+  else { fail++; console.log('FAIL ' + name + (extra !== undefined ? '  → ' + extra : '')); }
+}
+const monday = (n) => { const d = new Date(Date.now() + 7 * 3600000); d.setUTCHours(0, 0, 0, 0); d.setUTCDate(d.getUTCDate() - ((d.getUTCDay() + 6) % 7) + 7 * n); return d.toISOString().slice(0, 10); };
+const M0 = monday(0), MP = monday(-1);
+const C = ['cora', '1234'], L = ['lee', '1234'], F = ['fay', '1234'];
+const save = (who, op, x, wk) => call('kitchenFinSave', [...who, wk || M0, op, x || {}]);
+
+console.log('=== who may open it ===');
+let r = await call('getKitchenFin', [...C, '']);
+ok('the kitchen opens this week', r.ok && r.week === M0 && r.thisWeek === M0 && r.can.kitchen && !r.can.office, JSON.stringify(r.can));
+ok('the rates and the days each meal is cooked come with it', r.rates.b === 0.5 && r.rates.l === 1 && r.days.b.length === 5 && r.days.d.length === 6);
+ok('Campus Leadership is the office', (await call('getKitchenFin', [...L, ''])).can.office === true);
+ok('the Finances office is the office', (await call('getKitchenFin', [...F, ''])).can.office === true);
+ok('anyone else is refused', (await call('getKitchenFin', ['oli', '1234', ''])).err === 'not_authorized');
+ok('an applicant gets nothing', (await call('getKitchenFin', ['appl', '1234', ''])).ok === false);
+ok('a wrong PIN gets nothing', (await call('getKitchenFin', ['cora', '0000', ''])).ok === false);
+
+console.log('=== the budget comes from the people ===');
+r = await save(C, 'heads', { b: 60, l: 60, d: 60 });
+ok('60 at every meal: 5 × 60 × $0.50 + 5 × 60 × $1 + 6 × 60 × $1 = $810', r.ok && r.totals.budget === 810, r.totals && r.totals.budget);
+const byDay = Array.from({ length: 7 }, () => ({ b: 60, l: 60, d: 60 })); byDay[5].d = 0; byDay[6] = { b: 99, l: 99, d: 99 };
+r = await save(C, 'heads', { b: 60, l: 60, d: 60, byDay });
+ok('day by day: no Saturday dinner takes $60 off; the weekend’s other meals never count', r.totals.budget === 750, r.totals.budget);
+ok('people can’t be negative or silly', (await save(C, 'heads', { b: -5, l: 'x', d: 99999 })).rec.heads.b === 0);
+await save(C, 'heads', { b: 50, l: 60, d: 55 }, MP);
+r = await call('getKitchenFin', [...C, monday(1)]);
+ok('a new week starts from the last week with people', r.rec.heads.b === 0 && !r.rec.headsSaved, JSON.stringify(r.rec.heads));
+await save(C, 'heads', { b: 60, l: 60, d: 60 });
+
+console.log('=== the grocery bill ===');
+r = await save(C, 'bill', { vendor: 'Example Grocer', amt: 498.2 });
+const B1 = r.rec.bills[0];
+ok('a bill is kept, not paid yet, and counts as spending', r.ok && B1.vendor === 'Example Grocer' && B1.paid === false && r.totals.spent === 498.2);
+ok('a bill needs an amount', (await save(C, 'bill', { amt: 0 })).err === 'bad_amount');
+ok('the kitchen can’t mark it paid', (await save(C, 'billPaid', { id: B1.id, paid: true })).err === 'not_authorized');
+ok('the office marks it paid', (await save(F, 'billPaid', { id: B1.id, paid: true })).rec.bills[0].paid === true);
+
+console.log('=== the cash advance ===');
+ok('nothing to spend from before an advance', (await save(C, 'advItem', { amt: 5, cat: 'food' })).err === 'no_advance');
+ok('the kitchen can’t give itself an advance', (await save(C, 'advGive', { amt: 100 })).err === 'not_authorized');
+r = await save(L, 'advGive', { amt: 100 });
+ok('the office gives $100', r.rec.adv.amt === 100 && r.rec.adv.status === 'out' && r.rec.adv.givenByName === 'Lee Leader');
+r = await save(C, 'advItem', { amt: 21, cat: 'water', memo: 'Drinking water' });
+r = await save(C, 'advItem', { amt: 10, cat: 'nonsense', memo: 'Lemongrass', rec: false });
+ok('each expense has its type (an unknown one is Other) and its receipt', r.rec.adv.items.length === 2 && r.rec.adv.items[1].cat === 'other' && r.rec.adv.items[1].rec === false && r.totals.cash === 31);
+ok('the office can’t record the kitchen’s spending', (await save(F, 'advItem', { amt: 1 })).err === 'not_authorized');
+r = await save(C, 'advHand', { back: 60 });
+ok('handing in: the cash back is kept and the advance waits to be checked', r.rec.adv.status === 'handed' && r.rec.adv.back === 60);
+ok('nothing more can be added once handed in', (await save(C, 'advItem', { amt: 5 })).err === 'adv_done');
+ok('the kitchen can’t check its own advance', (await save(C, 'advClose', {})).err === 'not_authorized');
+r = await save(L, 'advReopen', {});
+ok('the office can send it back', r.rec.adv.status === 'out' && r.rec.adv.back === null);
+await save(C, 'advHand', { back: 69 });
+r = await save(L, 'advClose', {});
+ok('then check it', r.rec.adv.status === 'closed' && r.rec.adv.checkedByName === 'Lee Leader');
+
+console.log('=== other expenses and foreigner food ===');
+r = await save(C, 'other', { amt: 12.5, cat: 'transport', memo: 'Delivery', where: 'Paid by the office' });
+ok('an other expense counts against the budget', r.rec.other[0].where === 'Paid by the office' && r.totals.spent === 498.2 + 31 + 12.5, r.totals.spent);
+r = await save(C, 'ff', { amt: 20, memo: 'Cheese' });
+ok('foreigner food needs who bought it', r.err === 'no_who');
+r = await save(C, 'ff', { amt: 20, memo: 'Cheese', who: 'Anna' });
+ok('foreigner food is listed but never counted', r.rec.ff.length === 1 && r.totals.ff === 20 && r.totals.spent === 498.2 + 31 + 12.5);
+r = await save(C, 'dish', { text: 'Tacos' });
+ok('the dish is kept', r.rec.dish === 'Tacos');
+r = await save(C, 'ffDel', { id: r.rec.ff[0].id });
+ok('and an expense can be deleted', r.rec.ff.length === 0);
+
+console.log('=== cook’s pay and the include-in-budget ticks ===');
+r = await call('getKitchenFin', [...C, M0]);
+const daysIn = (iso) => new Date(Date.UTC(+iso.slice(0, 4), +iso.slice(5, 7), 0)).getUTCDate();
+let expect = 0; for (let i = 0; i < 7; i++) { const d = new Date(M0 + 'T00:00:00Z'); d.setUTCDate(d.getUTCDate() + i); expect += 180 / daysIn(d.toISOString().slice(0, 10)); }
+ok('the cook’s $180 a month is spread day by day over the week', Math.abs(r.cook.total - Math.round(expect * 100) / 100) < 0.011 && r.cook.parts.reduce((t, p) => t + p.days, 0) === 7, r.cook.total);
+ok('both ticks are off to start with, so neither counts', r.inc.cook === false && r.inc.ff === false && r.totals.spent === 498.2 + 31 + 12.5);
+await save(C, 'ff', { amt: 20, memo: 'Cheese', who: 'Anna' });
+r = await save(C, 'inc', { cook: true });
+ok('ticking cook’s pay counts it', r.inc.cook === true && Math.abs(r.totals.spent - (498.2 + 31 + 12.5 + r.cook.total)) < 0.011, r.totals.spent);
+r = await save(F, 'inc', { ff: true });
+ok('ticking foreigner food counts it too (the office may change it as well)', r.inc.ff === true && r.inc.cook === true && Math.abs(r.totals.spent - (498.2 + 31 + 12.5 + r.cook.total + 20)) < 0.011);
+r = await call('getKitchenFin', [...C, MP]);
+ok('the ticks are one setting for every week', r.inc.cook === true && r.inc.ff === true);
+
+console.log('=== campuses and weeks ===');
+ok('Poipet’s kitchen has its own book', (await call('getKitchenFin', ['poi', '1234', M0])).rec.bills.length === 0);
+ok('more than a week ahead is refused', (await save(C, 'heads', { b: 1 }, monday(2))).err === 'bad_week');
+ok('an unknown change is refused', (await save(C, 'explode', {})).err === 'bad_op');
+
+console.log(`\n${pass} passed, ${fail} failed`);
+process.exit(fail ? 1 : 0);

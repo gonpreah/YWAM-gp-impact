@@ -121,7 +121,7 @@ const realBefore = JSON.stringify(mem);
   await page.click('#menuBtn'); await page.waitForTimeout(250);
   const menu = await page.$$eval('[data-menu-item]', bs => bs.map(b => b.getAttribute('data-menu-item')));
   ok('the menu is an ordinary staff member’s — no Admin or HR', menu.includes('library') && !menu.includes('admin') && !menu.includes('hr'), menu.join());
-  await page.click('[data-menu-item="library"]'); await page.waitForTimeout(1200);
+  await page.$eval('[data-menu-item="library"]', (b) => b.click()); await page.waitForTimeout(1200);
   ok('the Library is the real one, all of it', await page.evaluate(() => S.view === 'library' && typeof GP_LIBRARY !== 'undefined') && (await page.$$('.libTile')).length > 40);
   await page.click('.libRow [data-libbook="atomic-habits"]'); await page.waitForTimeout(400);
   await page.click('#libStart'); await page.waitForTimeout(300); await page.click('#libNext'); await page.waitForTimeout(300);

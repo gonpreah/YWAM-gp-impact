@@ -8,7 +8,7 @@
    for the whole period, written to that period's own anchor week so a
    second save within the same month overwrites rather than double-counting
    on any sum roll-up. */
-import { REPO, PUBLIC, tmpDir, CHROMIUM } from './env.mjs';
+import { REPO, PUBLIC, tmpDir, CHROMIUM, SCORECARD_FIRST } from './env.mjs';
 import { chromium } from 'playwright';
 import http from 'node:http'; import fs from 'node:fs'; import path from 'node:path';
 import crypto from 'node:crypto';
@@ -110,9 +110,11 @@ function isoWeekOf(d) {
 const now = new Date();
 const MONTH_WK = isoWeekOf(new Date(now.getFullYear(), now.getMonth(), 1));
 
-const BOOT_ADMIN = { id: 'st_admin', name: 'Uriah', username: 'uriah', campus: 'poipet', dept: 'Community Service', ministry: 'Cafe', role: '', photo: '', mentorId: '', isAdmin: true };
-let overrides = [{ campus: 'poipet', dept: 'Community Service', ministry: 'Cafe', hidden: [], custom: [], cadence: { 'Cups Sold': 'month' } }];
-const MINISTRY = { ok: true, campus: 'poipet', dept: 'Community Service', ministry: 'Cafe', entries: {}, prev: {}, daily: {}, pins: [] };
+/* The Cafe's tool fills its numbers and it has no Scorecard to type into since Dec 2026, so the page here is a ministry
+   with the Cafe's list of numbers laid on it (Skills Training › Admin, its own three hidden): counts, levels and money. */
+const BOOT_ADMIN = { id: 'st_admin', name: 'Uriah', username: 'uriah', campus: 'poipet', dept: 'Skills Training', ministry: 'Admin', role: '', photo: '', mentorId: '', isAdmin: true };
+let overrides = [{ campus: 'poipet', dept: 'Skills Training', ministry: 'Admin', hidden: ['Requests Handled','Documents Processed','Visas Processed'], custom: ['Days Open','Cups Sold','Customers Served','Gospel Conversations','Salvations','Weekly Profit ($)','Weekly Expenses ($)','Total in Bank Account ($)'], cadence: { 'Cups Sold': 'month' } }];
+const MINISTRY = { ok: true, campus: 'poipet', dept: 'Skills Training', ministry: 'Admin', entries: {}, prev: {}, daily: {}, pins: [] };
 const savedMinistry = [];
 
 const b = await chromium.launch({ executablePath: CHROMIUM });
@@ -141,7 +143,8 @@ await p.route('**/.netlify/functions/api', r => {
   else if (/^getMy/.test(q.fn)) o = { ok: true, logs: [], goals: [], checkins: [], mentees: [], requests: [] };
   r.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(o) });
 });
-await p.addInitScript((u) => { localStorage.setItem('gp-cafe-view', 'numbers'); sessionStorage.setItem('gp-lw-tab', 'board'); localStorage.setItem('gp-staff', JSON.stringify({ user: u, pin: '1234' })); }, BOOT_ADMIN.username);
+await p.addInitScript(SCORECARD_FIRST);   // this test is about the Scorecard: start the visit on it, not on Today
+await p.addInitScript((u) => { sessionStorage.setItem('gp-lw-tab', 'board'); localStorage.setItem('gp-staff', JSON.stringify({ user: u, pin: '1234' })); }, BOOT_ADMIN.username);
 await p.goto('http://localhost:4419/teams.html'); await p.waitForSelector('nav.bottom button', { timeout: 15000 });
 await p.waitForTimeout(700);
 await p.click('nav.bottom [data-tab="week"]');

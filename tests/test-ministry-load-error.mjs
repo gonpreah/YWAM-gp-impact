@@ -6,7 +6,7 @@
    says it couldn't load, shows the server's own error text, and offers Try
    again; a good answer on the retry brings the numbers in. The Teams
    Database page gets the same treatment for getTeamTrips. */
-import { PUBLIC, CHROMIUM } from './env.mjs';
+import { PUBLIC, CHROMIUM, SCORECARD_FIRST } from './env.mjs';
 import { chromium } from 'playwright';
 import http from 'node:http';
 import fs from 'node:fs';
@@ -28,7 +28,7 @@ function ok(name, cond, extra) {
   else { fail++; console.log('FAIL ' + name + (extra !== undefined ? '  → ' + extra : '')); }
 }
 const base = { campus: 'siemreap', photo: '', mentorId: '', isAdmin: false, leads: [], active: true };
-const ADMIN = { ...base, id: 'st_admin', name: 'Uriah Lyford', username: 'uriah', dept: 'Campus Leadership', ministry: 'Campus Director', role: 'Director', isAdmin: true, ministries: ['Community Service|Cafe'] };   // admins only reach ministries they are part of
+const ADMIN = { ...base, id: 'st_admin', name: 'Uriah Lyford', username: 'uriah', dept: 'Campus Leadership', ministry: 'Campus Director', role: 'Director', isAdmin: true, ministries: ['Skills Training|Culinary'] };   // admins only reach ministries they are part of
 const SOK = { ...base, id: 'st_sok', name: 'Sok Chan', username: 'sok', dept: 'Community Service', ministry: 'Outreach Teams', role: '' };
 
 const browser = await chromium.launch({ executablePath: CHROMIUM });
@@ -51,14 +51,15 @@ async function open(who, failFn) {
     else if (/^getMy/.test(b.fn)) out = { ok: true, logs: [], goals: [], checkins: [], mentees: [], requests: [] };
     r.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(out) });
   });
-  await page.addInitScript(u => (sessionStorage.setItem('gp-lw-tab', 'board'), localStorage.setItem('gp-cafe-view', 'numbers'), localStorage.setItem('gp-staff', JSON.stringify({ user: u, pin: '1234' }))), who.username);
+  await page.addInitScript(SCORECARD_FIRST);   // this test is about the Scorecard: start the visit on it, not on Today
+  await page.addInitScript(u => (sessionStorage.setItem('gp-lw-tab', 'board'), localStorage.setItem('gp-staff', JSON.stringify({ user: u, pin: '1234' }))), who.username);
   await page.goto('http://localhost:4496/teams.html', { waitUntil: 'load' });
   await page.waitForSelector('.hero', { timeout: 15000 });
   await page.waitForTimeout(500);
   await page.click('nav.bottom [data-tab="ministry"]');
   await page.waitForTimeout(800);
   // Campus Leadership opens on its own OKRs and meeting board — this file is about another ministry's numbers, so go to one
-  if (await page.$('.lwSeg, #leadOkrs')) { await page.evaluate(() => { S.mmBrowseDept = 'Community Service'; S.mmBrowseMinistry = 'Cafe'; render(); }); await page.waitForTimeout(800); }
+  if (await page.$('.lwSeg, #leadOkrs')) { await page.evaluate(() => { S.mmBrowseDept = 'Skills Training'; S.mmBrowseMinistry = 'Culinary';   /* (the Cafe until Dec 2026: its page no longer asks for the ministry's numbers) */ render(); }); await page.waitForTimeout(800); }
   return { ctx, page, errors, sent, recover: () => { failing = false; } };
 }
 

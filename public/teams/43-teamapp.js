@@ -1,0 +1,644 @@
+/* My YWAM GP — teams.html: a short-term team in the app (Dec 2026, Andrew).
+   Plain script, loaded in order by teams.html; the parts share one global scope.
+
+   "Move the teams into the impact app … share that same account in a link … team members click their name and sign in
+   using google … a limited view customized for teams only … they will not see our base things … only the metrics that they
+   input … the weekly morning chores and kitchen schedule … their outreach schedule … also the resources."
+
+   - Joining (teams.html?team=<token>, teamJoinHtml_): the team's name and its people; tap your name, then Continue with
+     Google (gglGo_('team') → teamAppJoin). The phone keeps the sign-in as gp-team, apart from a staff sign-in (gp-staff).
+   - The team view (S.teamApp, teamAppRender_): its own bottom bar — Our team · Numbers · Outreach · Chores & meals ·
+     Resources — and nothing of the base: every call goes through teamCall (the server's TEAM_APP_FNS), anything else is
+     answered "no" right here, as the student app's door does.
+   - Making the link: the team's leader (in the portal), the portal and HR staff who work the team, Outreach Teams' people
+     (the Teams Database card here, teamAppLinkHtml_) and admins — teamAppLink. */
+var TEAM_FNS_C={ getMyBoot:1, getDuty:1, teamSaveWeek:1, getVerseOfDay:1, getBible:1, bibleSave:1, bibleText:1, evMyRef:1,
+  saveMyPersonality:1, saveMyGStrengths:1, saveMyApest:1, saveMyWEnergy:1, teamTests:1 };
+var TEAM_VIEWS=['week','tnums','tout','sched','tres','khmer','bible','tests','ptest','ptype','gtest','gstr'];
+/* what an admin has switched off for teams (Admin → User view → What they can see; the server's viewAccess) */
+function tOn_(f){ return !f || ((S.tappOff||[]).indexOf(f)===-1); }
+var TEAM_VIEW_FEATURE={ tout:'outreach', tnums:'numbers', sched:'sched', tres:'resources', khmer:'khmer', bible:'bible', tests:'tests', ptest:'tests', ptype:'tests', gtest:'tests', gstr:'tests' };
+var TEAM_KEY='gp-team';
+/* drawn like the staff app's bar (Dec 2026, Andrew: "make the outreach team app view more like our impact app view"):
+   the same line icons, not emoji */
+var TEAM_SVG={
+  invite:'<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><path d="M14 14h3v3h-3zM20 14v.01M14 20h.01M17 20h4v-3"/></svg>',
+  week:'<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 10.5 12 3l9 7.5"/><path d="M5 9.5V21h14V9.5"/></svg>',
+  tout:'<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4.5" width="18" height="16.5" rx="2.5"/><path d="M3 9.5h18M8 2.5v4M16 2.5v4"/><path d="M7.5 13.5h2M11 13.5h2M14.5 13.5h2M7.5 17h2M11 17h2"/></svg>',
+  tnums:'<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20V10"/><path d="M10 20V4"/><path d="M16 20v-7"/><path d="M21 20H3"/></svg>',
+  sched:'<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 3v8a2 2 0 0 0 2 2h0a2 2 0 0 0 2-2V3"/><path d="M9 13v8"/><path d="M17 3c-1.7 0-3 2-3 5s1.3 4 3 4v9"/></svg>',
+  tests:'<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="m15.5 8.5-2 5-5 2 2-5z"/></svg>',
+  tres:'<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="7" width="18" height="13" rx="2"/><path d="M9 7V5a2 2 0 0 1 2-2h2a2 2 0 0 1 2 2v2"/><path d="M3 13h18"/></svg>',
+  khmer:'<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 5h16v11H9l-5 4z"/><path d="M8 9h8M8 12.5h5"/></svg>',
+  soc:'<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="7" y="2" width="10" height="20" rx="2"/><path d="M10 18h4"/></svg>',
+  bible:'<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 6.5C10.3 5 7.8 4.5 4 4.5v13c3.8 0 6.3.5 8 2 1.7-1.5 4.2-2 8-2v-13c-3.8 0-6.3.5-8 2z"/><path d="M12 6.5v13"/></svg>',
+  cal:'<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4.5" width="18" height="16.5" rx="2.5"/><path d="M3 9.5h18M8 2.5v4M16 2.5v4"/><path d="M12 12.5v5M9.5 15h5"/></svg>'
+};
+var TEAM_ICONS={}; ['week','tnums','tout','sched','tres'].forEach(function(k){ TEAM_ICONS[k]='<span class="ic">'+TEAM_SVG[k]+'</span>'; });
+
+/* ---------- the link: taken out of the address before boot ---------- */
+/* a school's link (teams.html?school=…, Dec 2026) joins the same way, into the student app (S.tjoin.kind 'school') */
+function teamJoinTake_(){
+  var tok='', kind='team';
+  try { var q=new URLSearchParams(location.search||''); tok=q.get('team')||''; if(!tok && q.get('school')){ tok=q.get('school'); kind='school'; }
+    if(tok){ q.delete('team'); q.delete('school'); var qs=q.toString(); history.replaceState(null, '', location.pathname+(qs?'?'+qs:'')+location.hash); } } catch(e){}
+  try { if(tok) sessionStorage.setItem('gp-team-join', kind+':'+tok); else { var kept=sessionStorage.getItem('gp-team-join')||''; kind=kept.split(':')[0]==='school' ? 'school' : 'team'; tok=kept.split(':').pop(); } } catch(e){}
+  if(!/^[a-f0-9]{48}$/.test(tok)) return false;
+  lsSet('gp-team-was', String(Date.now()));   // this phone came from a team's (or school's) link: the staff sign-up says so (07-health-leave.js)
+  S.tjoin={ token:tok, kind:kind, info:null, err:'', key:'', busy:false };
+  run(kind==='school' ? 'schoolAppInfo' : 'teamAppInfo',[tok],function(d){
+    if(!S.tjoin) return;
+    if(d && d.ok){ S.tjoin.info=d; if(d.googleId){ _ggl.cfg={ google:d.googleId, redirect:false }; _ggl.asked=true; } }
+    else { S.tjoin.err=(d && d.err) || 'gone'; try { sessionStorage.removeItem('gp-team-join'); } catch(e){} }
+    render();
+  }, function(){ if(S.tjoin){ S.tjoin.err='offline'; render(); } });
+  return true;
+}
+var TJ_ERR={ gone:'This link has been replaced or doesn’t work any more — ask your team leader for the new one.',
+  closed:'This team’s application is closed.', offline:'No connection — try again when you are online.',
+  staff:'That Google account belongs to someone on staff — open the YWAM GP app and sign in as staff instead.',
+  taken:'Someone already joined with that name. If it’s you, use the same Google account as before — or ask your team leader.',
+  other_account:'That Google account already has a portal account of its own — choose another Google account.',
+  other_team:'That Google account is already on another team — choose another Google account.',
+  bad_person:'Pick your name first.', google:'Google didn’t confirm the sign-in — try again.',
+  not_you:'That isn’t the Google account on your application — choose the one you applied with.',
+  not_yet:'The app opens once you are accepted.' };
+function teamJoinHtml_(){
+  var J=S.tjoin, h='<div class="suWrap" id="teamJoin"><div class="suHello">👋</div>';
+  /* A link that's gone (Dec 2026: a student from a team reached the STAFF sign-up from here — this page's one button was "Go to the
+     sign-in page", and Continue with Google there offered "I'm new"): someone already in their team's app signs in to it with Google
+     (mode 'teamlogin' — never a staff sign-up); staff have a small way to their own sign-in. */
+  if(J.err && !J.info && typeof gglCfg_==='function') gglCfg_();   // is Google on? (the link's own answer, which says so, never came)
+  if(J.err && !J.info) return h+'<h2>'+esc(t('This link doesn’t work'))+'</h2><p class="sub" id="tjErr">'+esc(t(TJ_ERR[J.err]||TJ_ERR.gone))+'</p>'+
+    (J.notFound ? '<div class="banner" id="tjNotFound">⚠️ '+esc(t('We didn’t find that Google account on a team. Ask your team leader for your team’s link, then tap your name on it.'))+'</div>' : '')+
+    (gglOn_() ? gglBtnHtml_('tjSignIn', t('Already joined? Sign in to my team’s app')) : '')+
+    '<button class="btn ghost" id="tjLeave" style="margin-top:14px">'+esc(t('I’m on the YWAM GP staff — staff sign-in'))+'</button></div>';
+  if(!J.info) return h+'<p class="sub">'+esc(t('Loading…'))+'</p></div>';
+  var I=J.info, school=J.kind==='school';
+  h+='<h2>'+esc(gpT('Join {team} in the YWAM GP app',{team:school ? I.school : I.team}))+'</h2>'+
+    '<p class="sub">'+esc(school ? t('Your weekly goals and habits, your mentor, the weekly cooking and chores, and the Library — on your phone.') : t('Your team’s numbers, your outreach schedule, the chores and meals while you are here, and everything you need to know — on your phone.'))+'</p>'+
+    '<h3 style="margin:14px 0 6px">'+esc(t('Who are you?'))+'</h3><div class="suChoices" id="tjPeople">'+(I.people||[]).map(function(p){
+      return '<button class="suChoice'+(J.key===p.key?' on':'')+'" data-tjkey="'+esc(p.key)+'"><b>'+(p.role==='leader'||p.role==='co'?'👑 ':'')+esc(p.name)+'</b>'+
+        (p.joined ? '<span>✓ '+esc(t('Already joined'))+'</span>' : p.role==='leader'||p.role==='co' ? '<span>'+esc(t('Team leader'))+'</span>' : '')+'</button>'; }).join('')+'</div>'+
+    '<p class="hint">'+esc(school ? t('Not on the list? The app opens once you are accepted — ask the school’s staff.') : t('Not on the list? Ask your team leader to add you to the team in the portal.'))+'</p>'+
+    (J.err ? '<div class="banner" id="tjErr">⚠️ '+esc(t(TJ_ERR[J.err]||TJ_ERR.google))+'</div>' : '')+
+    (J.key ? (gglOn_() ? gglBtnHtml_('tjGoogle', t('Continue with Google')) : '<p class="sub" id="tjNoGoogle">'+esc(t('Signing in with Google isn’t set up on this site yet — ask the team at the base.'))+'</p>') : '')+
+    (J.busy ? '<p class="sub">'+esc(t('Signing you in…'))+'</p>' : '')+'</div>';
+  return h;
+}
+function bindTeamJoin_(){
+  var root=document.getElementById('teamJoin'); if(!root) return;
+  root.querySelectorAll('[data-tjkey]').forEach(function(b){ b.onclick=function(){ gpTap(); S.tjoin.key=b.getAttribute('data-tjkey'); S.tjoin.err=''; render(); }; });
+  var g=document.getElementById('tjGoogle'); if(g) g.onclick=function(){ gpTap(); gglGo_('team'); };
+  var si=document.getElementById('tjSignIn'); if(si) si.onclick=function(){ gpTap(); gglGo_('teamlogin'); };
+  var l=document.getElementById('tjLeave'); if(l) l.onclick=function(){ S.tjoin=null; try { sessionStorage.removeItem('gp-team-join'); } catch(e){} render(); };
+}
+/* Google answered: join with the name picked */
+function teamJoinGoogle_(tok){
+  var J=S.tjoin; if(!J || !J.key){ render(); return; }
+  J.busy=true; J.err=''; render();
+  var school=J.kind==='school';
+  run(school ? 'schoolAppJoin' : 'teamAppJoin',[J.token, J.key, tok], function(d){
+    J.busy=false;
+    if(d && d.ok){
+      var cred={ user:d.user, pin:d.token };
+      try { sessionStorage.removeItem('gp-team-join'); } catch(e){}
+      S.tjoin=null;
+      try { if(typeof gpConfetti==='function') gpConfetti(); } catch(e){}
+      if(school){ lsSet('gp-student', JSON.stringify(cred)); gpStudentBoot_(cred); return; }   // the student app (gpStudentBoot_, 01-core.js)
+      lsSet(TEAM_KEY, JSON.stringify(cred));
+      teamAppBoot_(cred);
+      return;
+    }
+    J.err=(d && d.err) || 'google'; render();
+  }, function(){ J.busy=false; J.err='offline'; render(); });
+}
+
+/* ---------- the team view ---------- */
+function teamAppBoot_(cred){
+  S.teamApp=true; S.auth=cred; S.view='week'; S.me={ id:'', name:'', team:true };
+  try { document.body.classList.add('teamAppMode'); } catch(e){}
+  render();
+  run('getMyBoot',[cred.user, cred.pin], function(d){
+    if(d && d.ok && d.teamApp){ teamAppApply_(d); render(); return; }
+    if(d && (d.err==='auth' || d.err==='not_team' || d.err==='closed')){ teamAppLeave_(); if(d.err==='closed') showMsg(t('This team’s application is closed.')); return; }
+    showMsg(t('Couldn’t load your page — pull down to try again.')); render();
+  }, function(){ showMsg(t('No connection — your page will load once you’re back online.')); render(); });
+}
+function teamAppApply_(d){
+  S.me=d.staff; S.profile=d.profile||{}; S.tapp=d;
+  S.tappOff=(d.access && d.access.off)||[]; S.votd=d.votd||null; S.bible=d.bible||null;
+  S.base={ metricOverrides:d.metricOverrides||[] };
+  S.sched=d.schedules||null;
+  S.roster=[];
+}
+function teamAppLeave_(){
+  lsDel(TEAM_KEY); S.teamApp=false; S.tapp=null; S.me=null; S.auth={ user:'', pin:'' }; S.base=null; S.view='week';
+  try { document.body.classList.remove('teamAppMode'); } catch(e){}
+  render();
+}
+function teamAppRender_(hb, nav){
+  if(TEAM_VIEWS.indexOf(S.view)===-1 || !tOn_(TEAM_VIEW_FEATURE[S.view])) S.view='week';
+  /* the staff app's header: the language and ☰ (Learn Khmer, Stay connected, Resources, Log out are in it) */
+  hb.innerHTML='<button class="hbtn" id="langBtn">'+(LANG==='km'?'EN':'ខ្មែរ')+'</button><button class="hbtn icon" id="menuBtn" aria-label="'+esc(t('Menu'))+'">'+HAMBURGER_SVG+'</button>';
+  var tabs=[['week','Home'],['tout','Outreach'],['tnums','Numbers'],['sched','Chores & meals'],['tres','Resources']].filter(function(x){ return tOn_(TEAM_VIEW_FEATURE[x[0]]); });
+  nav.classList.remove('hidden');
+  nav.innerHTML=tabs.map(function(tab){
+    return '<button class="'+(S.view===tab[0] || (S.view==='khmer' && tab[0]==='tres')?'on':'')+'" data-tab="'+tab[0]+'">'+(TEAM_ICONS[tab[0]] || '')+navLabel_(tab[1])+'</button>'; }).join('');
+  var m=document.getElementById('main');
+  m.innerHTML = !S.tapp ? '<div class="card"><p class="sub" style="margin:0">'+esc(t('Loading…'))+'</p></div>' :
+    S.view==='tnums' ? teamNumsHtml_() : S.view==='tout' ? teamOutHtml_() : S.view==='sched' ? (S.sched && S.sched.here===false ? teamNotHereHtml_() : schedHtml()) :
+    S.view==='tres' ? teamResHtml_() : S.view==='khmer' ? khmerHtml_() : S.view==='bible' ? bibleHtml_() :
+    S.view==='tests' ? teamTestsHtml_() : S.view==='ptest' ? ptestHtml() : S.view==='ptype' ? ptypeHtml() : S.view==='gtest' ? gtestHtml() : S.view==='gstr' ? gstrHtml() : teamHomeHtml_();
+  if(S.tappView && S.tapp) m.insertAdjacentHTML('afterbegin', teamViewBarHtml_());
+  m.insertAdjacentHTML('beforeend', teamQrSheetHtml_());
+  bind();
+}
+/* the team's ☰ (renderMenu, 01-core.js): a few things, then Log out */
+function teamMenuSections_(){
+  var it=function(id, icon, label, domId){ return { id:id, icon:icon, label:label, domId:domId }; };
+  return [{ title:'', items:[].concat(tOn_('invite') ? [it('tinvite', TEAM_SVG.invite, t('Our invite QR'))] : [], tOn_('tests') ? [it('ttests', TEAM_SVG.tests, t('Our strengths'))] : [], tOn_('bible') ? [it('tbible', TEAM_SVG.bible, t('Bible'))] : [], tOn_('khmer') ? [it('tkhmer', TEAM_SVG.khmer, t('Learn Khmer'))] : [],
+      tOn_('socials') && tOn_('resources') && teamSocials_().length ? [it('tsoc', TEAM_SVG.soc, t('Stay connected'))] : [],
+      tOn_('resources') ? [it('tres', TEAM_SVG.tres, t('Resources'))] : [], tOn_('outreach') && teamVisits_().length ? [it('tcal', TEAM_SVG.cal, t('Add the outreach to my calendar'))] : []) },
+    { title:'', items:[it('teamout', TEAM_SVG.week, S.tappView ? t('Back to the portal') : S.tappPreview ? t('Back to Admin') : t('Log out'), 'teamOut')] }];
+}
+function teamMenuGo_(id){
+  if(id==='tinvite'){ evOpenMine_(); return; }   // their invite QR (47-invite.js)
+  if(id==='ttests'){ teamTestsOpen_(); return; }
+  if(id==='tbible'){ S.view='bible'; S.bib={ tab:'today' }; render(); window.scrollTo(0,0); return; }
+  if(id==='tkhmer'){ S.khFrom=S.view; khOpen_(); return; }
+  if(id==='tsoc' || id==='tres'){ S.view='tres'; render(); window.scrollTo(0,0); return; }
+  if(id==='tcal'){ teamIcsSave_(); render(); return; }
+  if(id==='teamout'){ if(S.tappView){ teamViewBack_(); return; } if(S.tappPreview){ uviewBack_(); return; } if(!gpAsk_(t('Log out of the team app on this phone?'))){ S.menuOpen=true; renderMenu(); return; } teamAppLeave_(); }
+}
+function teamIcsSave_(){
+  var blob=new Blob([teamIcs_()], { type:'text/calendar' }), url=URL.createObjectURL(blob), a=document.createElement('a');
+  a.href=url; a.download='ywam-gp-outreach.ics'; document.body.appendChild(a); a.click(); a.remove(); setTimeout(function(){ URL.revokeObjectURL(url); }, 4000);
+}
+function bindTeamApp_(){
+  if(!S.teamApp) return;
+  var mb=document.getElementById('menuBtn'); if(mb) mb.onclick=function(){ gpTap(); S.menuOpen=true; renderMenu(); };
+  document.querySelectorAll('[data-tgo]').forEach(function(b){ b.onclick=function(){ gpTap(); S.view=b.getAttribute('data-tgo'); render(); window.scrollTo(0,0); }; });
+  bindTeamNums_(); bindTeamRes_();
+  var ig=document.getElementById('teamIcsGo'); if(ig) ig.onclick=function(){ gpTap(); teamIcsSave_(); };
+  document.querySelectorAll('[data-tbible]').forEach(function(b){ b.onclick=function(){ gpTap(); teamMenuGo_('tbible'); }; });
+  document.querySelectorAll('[data-tinvite]').forEach(function(b){ b.onclick=function(){ gpTap(); evOpenMine_(); }; });
+  document.querySelectorAll('[data-ttests]').forEach(function(b){ b.onclick=function(){ gpTap(); teamTestsOpen_(); }; });
+  var ic=document.getElementById('toIcs'); if(ic) ic.onclick=function(){ gpTap(); teamIcsSave_(); };
+  var tb=document.getElementById('tvBack'); if(tb) tb.onclick=function(){ gpTap(); teamViewBack_(); };
+  var tw=document.getElementById('tvWhoBtn'); if(tw) tw.onclick=function(){ gpTap(); S.tappView.open=!S.tappView.open; render(); };
+}
+/* ---------- A real team's app, seen by staff from the portal (Dec 2026, Andrew: "see the view of each of the teams, with their real
+   data, as well as who's on it and who's not on it yet") ----------
+   The portal's team record → "👁 See their team app" keeps who is looking and where to go back to (sessionStorage gp-teamview) and
+   opens teams.html?teamview=1. teamAppView (api.js) answers with what the team's leader opens with; the page draws it as the team
+   sees it, read only (S.tappPreview: run() sends nothing — the week's chores and meals come from the boot), under a bar saying
+   whose app it is, with everyone on the team ✓ in the app or not yet. Nothing of the staff member's own sign-in changes. */
+function teamViewTake_(){
+  var on=false, v=null;
+  try { on=new URLSearchParams(location.search||'').get('teamview')==='1'; } catch(e){}
+  if(!on) return false;
+  try { v=JSON.parse(sessionStorage.getItem('gp-teamview')||'null'); } catch(e){}
+  if(!v || !v.user || !v.pin || !v.cand){ location.replace('portal.html'); return true; }
+  S.teamApp=true; S.tappPreview=true; S.tappView={ back:v.back||'portal.html', open:false }; S.auth={ user:'', pin:'' }; S.view='week';
+  try { document.body.classList.add('teamAppMode'); } catch(e){}
+  render();
+  var fail=function(msg){ var m=document.getElementById('main'); if(m) m.innerHTML='<div class="card" id="tvErr"><p style="margin:0 0 10px">'+esc(msg)+'</p><button class="btn" id="tvBack">← '+esc(t('Back to the portal'))+'</button></div>';
+    var b=document.getElementById('tvBack'); if(b) b.onclick=teamViewBack_; try { gpSplashDone(); } catch(e){} };
+  run('teamAppView', [v.user, v.pin, v.cand], function(d){   // the one call that goes out (run() lets it past the preview)
+    if(!(d && d.ok)){ fail(d && d.err==='not_authorized' ? t('You don’t work with this team’s application, so you can’t open its app.') : t('Could not open the team’s app — try again.')); return; }
+    teamAppApply_(d); S.tappView.joined=(d.view && d.view.joined)||[]; S.tappView.team=(d.team && d.team.name)||''; render(); window.scrollTo(0,0);
+  }, function(){ fail(t('No connection — try again when you are online.')); });
+  return true;
+}
+function teamViewBack_(){ var b=(S.tappView && S.tappView.back) || 'portal.html'; try { sessionStorage.removeItem('gp-teamview'); } catch(e){} location.href=b; }
+function teamViewBarHtml_(){
+  var V=S.tappView, J=V.joined||[], inN=J.filter(function(p){ return p.joined; }).length;
+  var h='<div class="banner demoBar tvBar" id="tvBar"><span>👁 '+esc(gpT('You’re seeing {team}’s app as they see it — their real dates, numbers and schedule. Nothing you change here is kept.',{team:V.team||t('the team')}))+'</span>'+
+    '<span class="demoBarBtns"><button class="btn small" id="tvBack">'+esc(t('Back to the portal'))+'</button></span></div>';
+  if(!J.length) return h;
+  h+='<div class="card tvWho" id="tvWho"><button type="button" class="tvWhoHead" id="tvWhoBtn" aria-expanded="'+(V.open?'true':'false')+'"><b>📲 '+esc(gpT('{n} of {m} have joined the app',{n:inN, m:J.length}))+'</b><span aria-hidden="true">'+(V.open?'▴':'▾')+'</span></button>';
+  if(V.open){
+    var row=function(p){ return '<div class="tvWhoRow'+(p.joined?' in':'')+'" data-tvwho="'+esc(p.key)+'"><span>'+(p.joined?'✓':'○')+'</span><b>'+esc(p.name)+'</b>'+
+      '<span class="hint">'+esc(p.role==='leader' ? t('Team leader') : /^co\|/.test(p.key) ? t('Co-leader') : t('Team member'))+'</span><span class="tvWhoSt">'+esc(p.joined ? t('In the app') : t('Not yet'))+'</span></div>'; };
+    var yes=J.filter(function(p){ return p.joined; }), no=J.filter(function(p){ return !p.joined; });
+    h+=(no.length ? '<p class="hint" style="margin:8px 0 2px">'+esc(t('Not in the app yet'))+' · '+no.length+'</p>'+no.map(row).join('') : '')+
+      (yes.length ? '<p class="hint" style="margin:8px 0 2px">'+esc(t('In the app'))+' · '+yes.length+'</p>'+yes.map(row).join('') : '');
+  }
+  return h+'</div>';
+}
+function teamDays_(from, to){ if(!from || !to) return 0; return Math.round((new Date(to+'T00:00:00')-new Date(from+'T00:00:00'))/864e5)+1; }
+/* Home, like the staff app's My Home (Dec 2026, Andrew): the dark card — who and where they are, four widgets (the stay, the
+   outreach today, the numbers, chores & meals) and the quick apps — then what's coming up, then the team. */
+function teamHomeHtml_(){
+  var A=S.tapp, T=A.team||{}, first=String((S.me && S.me.name)||'').split(' ')[0], today=todayStr();
+  var total=teamDays_(T.from, T.to), here=T.from && T.from<=today && T.to>=today, before=T.from && today<T.from, after=T.to && today>T.to;
+  var vs=teamVisits_(), todayN=vs.filter(function(v){ return v.date===today && !v.base; }).length;
+  var open=(A.weeks||[]).filter(function(w){ return w.open; }), wk=A.trip && A.trip.weeks || {};
+  var inN=open.filter(function(w){ return wk[String(w.n)]; }).length;
+  var ring=function(p, fig, label){ return '<span class="gRing heroWRing" style="'+gpRingVars(Math.max(0, Math.min(100, Math.round(p))))+'" role="img" aria-label="'+esc(label)+'"><span>'+esc(fig)+'</span></span>'; };
+  var icon=function(svg, badge){ return '<span class="heroWRing heroWIcon">'+svg+(badge ? '<span class="gtBadge heroWBadge">'+badge+'</span>' : '')+'</span>'; };
+  var w=function(attrs, inner, label, id){ return '<div class="dashItem"><button class="heroW" '+attrs+(id?' id="'+id+'"':'')+' aria-label="'+esc(label)+'">'+inner+'<span class="heroWLabel">'+esc(label)+'</span></button></div>'; };
+  var stay = here ? ring(teamDays_(T.from, today)/Math.max(1,total)*100, teamDays_(T.from, today)+'/'+total, t('Our stay'))
+    : before ? ring(0, String(teamDays_(today, T.from)-1), t('Days to go')) : after ? ring(100, '✓', t('Our stay')) : ring(0, '—', t('Our stay'));
+  var h=tOn_('bible') && typeof votdStripHtml_==='function' ? votdStripHtml_() : '';
+  h+='<div class="hero myHero teamHero" id="teamHero"><div class="heroLabel">'+esc(t(T.leader ? 'Team leader' : 'Team member'))+' · '+esc(T.name||'')+'</div>'+
+    '<h2 class="teamHi">'+esc(gpT('Hi {name}!',{name:first}))+'</h2>'+
+    (T.from && T.to ? '<div class="teamHeroDates">📅 '+esc(fmtDateNice_(T.from))+' → '+esc(fmtDateNice_(T.to))+' · '+esc(gpT('{n} days',{n:total}))+'</div>' : '<div class="teamHeroDates">'+esc(t('Dates not set yet'))+'</div>')+
+    (here ? '<div class="teamHeroHere">'+esc(gpT('Day {n} of {m}',{n:teamDays_(T.from, today), m:total}))+'</div>' : '')+
+    '<div class="heroWidgets" id="teamWidgets" style="grid-template-columns:repeat('+(1+(tOn_('outreach')?1:0)+(tOn_('numbers')?1:0)+(tOn_('sched')?1:0)+(tOn_('bible')?1:0))+',minmax(0,1fr))">'+
+      w(tOn_('outreach') ? 'data-tgo="tout"' : 'disabled', stay, before ? t('Days to go') : t('Our stay'), 'teamWStay')+
+      (tOn_('outreach') ? w('data-tgo="tout"', icon(TEAM_SVG.tout, todayN || ''), t('Outreach'), 'teamWOut') : '')+
+      (tOn_('numbers') ? w('data-tgo="tnums"', T.arrived && open.length ? ring(inN/open.length*100, inN+'/'+open.length, t('Our numbers')) : icon(TEAM_SVG.tnums, ''), t('Our numbers'), 'teamWNums') : '')+
+      (tOn_('sched') ? w('data-tgo="sched"', icon(TEAM_SVG.sched, ''), t('Chores'), 'teamWSched') : '')+
+      (tOn_('bible') ? w('id="teamBibleW" data-tbible="1"', icon(TEAM_SVG.bible, ''), t('Bible')) : '')+'</div>'+
+    '<div class="heroDivider"></div><div class="qaBar teamQa" role="toolbar" aria-label="'+esc(t('Quick apps'))+'">'+
+      (tOn_('invite') ? '<div class="qaItem"><button class="qaBtn" data-tinvite="1" id="teamInviteGo" aria-label="'+esc(t('Our invite QR'))+'"><span class="qaIc">'+TEAM_SVG.invite+'</span><span class="qaLabel">'+esc(t('Invite'))+'</span></button></div>' : '')+
+      (tOn_('tests') ? '<div class="qaItem"><button class="qaBtn" data-ttests="1" id="teamTestsGo" aria-label="'+esc(t('Our strengths'))+'"><span class="qaIc">'+TEAM_SVG.tests+'</span><span class="qaLabel">'+esc(t('Strengths'))+'</span></button></div>' : '')+
+      (tOn_('khmer') ? '<div class="qaItem"><button class="qaBtn" data-tkhmer="1" id="teamKhmerGo" aria-label="'+esc(t('Learn Khmer'))+'"><span class="qaIc">🇰🇭</span><span class="qaLabel">'+esc(t('Khmer'))+'</span></button></div>' : '')+
+      (tOn_('socials') && tOn_('resources') && teamSocials_().length ? '<div class="qaItem"><button class="qaBtn" data-tgo="tres" id="teamSocGo" aria-label="'+esc(t('Stay connected'))+'"><span class="qaIc">'+TEAM_SVG.soc+'</span><span class="qaLabel">'+esc(t('Socials'))+'</span></button></div>' : '')+
+      (tOn_('resources') ? '<div class="qaItem"><button class="qaBtn" data-tgo="tres" aria-label="'+esc(t('Resources'))+'"><span class="qaIc">'+TEAM_SVG.tres+'</span><span class="qaLabel">'+esc(t('Resources'))+'</span></button></div>' : '')+
+      (tOn_('outreach') && vs.length ? '<div class="qaItem"><button class="qaBtn" id="teamIcsGo" aria-label="'+esc(t('Add the outreach to my calendar'))+'"><span class="qaIc">'+TEAM_SVG.cal+'</span><span class="qaLabel">'+esc(t('Calendar'))+'</span></button></div>' : '')+
+    '</div></div>';
+  /* coming up: the next things on the schedule, from today */
+  var next=vs.filter(function(v){ return v.date>today || (v.date===today && (v.to||'99')>nowHm_()); }).slice(0, 5);
+  if(tOn_('outreach')) h+='<h3 id="teamNextHead">'+gptIc_('calendar')+' '+esc(t('Coming up'))+'</h3><div class="card calHome" id="teamNext">'+(next.length ? next.map(function(v){
+    return '<div class="teamNextRow'+(v.base?' base':'')+'"><span class="teamNextWhen">'+esc(v.date===today ? t('Today') : fmtDateNice_(v.date))+'<br><b>'+esc(v.from||'')+'</b></span>'+
+      '<span><b>'+esc((v.base && v.icon ? v.icon+' ' : '')+t(v.ministry||''))+'</b>'+(v.group ? ' <span class="toGroup">· 👥 '+esc(v.group)+'</span>' : '')+(v.location ? '<span class="sub teamNextWhere">📍 '+esc(v.location)+'</span>' : '')+'</span></div>'; }).join('')
+    : '<p class="sub" style="margin:0">'+esc(t('Your outreach schedule will be here once it’s made.'))+'</p>')+
+    (vs.length ? '<button class="btn ghost" data-tgo="tout" style="margin:8px 0 0">'+esc(t('See the whole schedule'))+' ›</button>' : '')+'</div>';
+  if(tOn_('numbers') && T.arrived && open.length>inN) h+='<button class="card teamGo" data-tgo="tnums" id="teamNumsDue"><b>📊 '+esc(open.length-inN===1 ? t('1 week to fill in') : gpT('{n} weeks to fill in',{n:open.length-inN}))+'</b><span>'+esc(t('Tap to enter your team’s numbers.'))+'</span></button>';
+  h+='<h3>'+esc(t('Our team'))+' <small>· '+(T.people||[]).length+'</small></h3><div class="card" id="teamPeople">'+(T.people||[]).map(function(p){
+    var ini=String(p.name||'?').trim().split(/\s+/).map(function(x){ return x[0]; }).slice(0,2).join('').toUpperCase();
+    return '<div class="row teamPerson"><span class="teamAv" aria-hidden="true">'+esc(ini)+'</span><span class="teamPName">'+(p.role==='leader'||p.role==='co'?'👑 ':'')+esc(p.name)+(p.key===T.me?' <small>('+esc(t('you'))+')</small>':'')+'</span><span class="sub" style="margin:0">'+esc(p.role==='leader'||p.role==='co' ? t('Leader') : t('Member'))+'</span></div>'; }).join('')+'</div>';
+  return h;
+}
+function nowHm_(){ var d=new Date(Date.now()+7*3600e3); return d.toISOString().slice(11,16); }
+function teamNotHereHtml_(){
+  return '<h2>🍽️ '+esc(t('Chores & meals'))+'</h2><div class="card" id="teamSchedLater"><p class="sub" style="margin:0">'+esc(t('The cooking schedule and the morning chores show here from the week you arrive.'))+'</p></div>';
+}
+/* ---------- the team's numbers, week by week (the portal's own weeks: week 1 is the day they arrive) ---------- */
+function teamNumsHtml_(){
+  var A=S.tapp, T=A.team||{}, campus=T.campus||'siemreap', W=(A.trip && A.trip.weeks)||{};
+  var h='<h2>📊 '+esc(t('Our numbers'))+'</h2><p class="sub">'+esc(t('What God did through your team this week — the Outreach Teams staff see it too. Fill in each week once it is over.'))+'</p>';
+  if(!T.arrived) return h+'<div class="card" id="tnLater"><p class="sub" style="margin:0">'+esc(t('Your numbers open once the base has marked your team as arrived.'))+'</p></div>';
+  var weeks=A.weeks||[];
+  if(!weeks.length) return h+'<div class="card"><p class="sub" style="margin:0">'+esc(t('Your dates aren’t set yet.'))+'</p></div>';
+  var mets=teamInputMetrics_(campus), open=S.tnOpen;
+  if(open==null){ var last=weeks.filter(function(w){ return w.open && !W[String(w.n)]; })[0] || weeks.filter(function(w){ return w.open; }).slice(-1)[0]; open=last ? last.n : null; }
+  var tot=(A.trip && A.trip.metrics) || {};
+  var any=mets.filter(function(m){ return Number(tot[m]); });
+  if(any.length) h+='<div class="card" id="tnTotals"><b>'+esc(t('The visit so far'))+'</b>'+any.map(function(m){ return '<div class="row"><span>'+esc(t(m))+'</span><b>'+esc(String(tot[m]))+'</b></div>'; }).join('')+'</div>';
+  h+=weeks.map(function(w){
+    var d=W[String(w.n)], isOpen=open===w.n;
+    var st=!w.open ? gpT('Opens {date}',{date:fmtDateNice_(w.from)}) : d ? '✓ '+t('In') : t('Not in yet');
+    var x='<div class="card tnWeek'+(d?' in':'')+'" data-tnweek="'+w.n+'"><button class="tnHead" data-tnopen="'+w.n+'"'+(w.open?'':' disabled')+'><b>'+esc(gpT('Week {n}',{n:w.n}))+'</b> <span class="sub" style="margin:0">'+esc(fmtDateNice_(w.from))+' – '+esc(fmtDateNice_(w.to))+'</span><span class="tnSt">'+esc(st)+'</span></button>';
+    if(isOpen && w.open){
+      var mv=(d && d.metrics)||{}, rv=(d && d.reached)||{};
+      x+=mets.map(function(m){ return '<label class="f">'+esc(t(m))+'</label><input type="number" inputmode="numeric" min="0" data-tmv="'+w.n+'|'+esc(m)+'" value="'+esc(mv[m]==null?'':String(mv[m]))+'">'; }).join('')+
+        '<div class="two"><div><label class="f">'+esc(t('Men reached'))+'</label><input type="number" inputmode="numeric" min="0" data-tmr="'+w.n+'|male" value="'+esc(rv.male==null?'':String(rv.male))+'"></div>'+
+        '<div><label class="f">'+esc(t('Women reached'))+'</label><input type="number" inputmode="numeric" min="0" data-tmr="'+w.n+'|female" value="'+esc(rv.female==null?'':String(rv.female))+'"></div></div>'+
+        (d && d.by && A.byName && A.byName[d.by] ? '<p class="hint">'+esc(gpT('Last saved by {name}',{name:A.byName[d.by]}))+'</p>' : '')+
+        '<button class="btn" data-tmsave="'+w.n+'"'+(S.tnBusy?' disabled':'')+'>'+esc(S.tnBusy ? t('Saving…') : gpT('Save week {n}',{n:w.n}))+'</button>';
+    }
+    return x+'</div>';
+  }).join('');
+  return h;
+}
+function bindTeamNums_(){
+  document.querySelectorAll('[data-tnopen]').forEach(function(b){ b.onclick=function(){ gpTap(); var n=+b.getAttribute('data-tnopen'); S.tnOpen = S.tnOpen===n ? -1 : n; render(); }; });
+  document.querySelectorAll('[data-tmsave]').forEach(function(b){ b.onclick=function(){
+    gpTap(); var n=b.getAttribute('data-tmsave'), mets={}, reached={};
+    document.querySelectorAll('[data-tmv^="'+n+'|"]').forEach(function(i){ var k=i.getAttribute('data-tmv').slice(n.length+1); if(i.value!=='') mets[k]=Number(i.value); });
+    document.querySelectorAll('[data-tmr^="'+n+'|"]').forEach(function(i){ var k=i.getAttribute('data-tmr').slice(n.length+1); reached[k]=i.value==='' ? null : Number(i.value); });
+    S.tnBusy=true; render();
+    run('teamSaveWeek',[S.auth.user, S.auth.pin, +n, mets, reached], function(d){
+      S.tnBusy=false;
+      if(d && d.ok && d.teamApp){ teamAppApply_(d); S.tnOpen=-1; showMsg(gpT('Week {n} saved — thank you!',{n:n})); try { if(typeof gpConfetti==='function') gpConfetti(); } catch(e){} }
+      else showMsg(d && d.err==='not_yet' ? t('That week hasn’t started yet.') : t('Could not save — try again.'));
+      render();
+    }, function(){ S.tnBusy=false; showMsg(t('No connection — try again when you are online.')); render(); });
+  }; });
+}
+/* ---------- the outreach schedule the base published for them ---------- */
+function teamVisits_(){ var o=S.tapp && S.tapp.outreach; return ((o && o.visits) || []).slice().sort(function(a,b){ return (a.date+(a.from||''))<(b.date+(b.from||''))?-1:1; }); }
+function teamOutHtml_(){
+  var o=S.tapp.outreach, vs=teamVisits_(), today=todayStr();
+  var h='<h2>📅 '+esc(t('Outreach'))+'</h2>';
+  if(!vs.length) return h+'<div class="card" id="toNone"><p class="sub" style="margin:0">'+esc(t('Your outreach schedule isn’t ready yet. The Outreach Teams staff make it with you — it shows here as soon as it’s published.'))+'</p></div>';
+  if(o && o.note) h+='<div class="banner">'+esc(o.note)+'</div>';
+  var days={}; vs.forEach(function(v){ (days[v.date]=days[v.date]||[]).push(v); });
+  h+=Object.keys(days).sort().map(function(d){
+    return '<div class="card toDay'+(d<today?' past':'')+(d===today?' today':'')+'" data-today="'+esc(d)+'"><b>'+esc(fmtDateNice_(d))+(d===today?' · '+esc(t('Today')):'')+'</b>'+days[d].map(function(v){
+      return '<div class="toVisit'+(v.base?' base':'')+'"><div class="toTime">'+(v.allDay ? esc(t('All day')) : esc(v.from||'')+(v.to?' – '+esc(v.to):''))+'</div><div><b>'+esc((v.base && v.icon ? v.icon+' ' : '')+t(v.ministry||''))+'</b>'+(v.group ? ' <span class="toGroup">· 👥 '+esc(v.group)+'</span>' : '')+
+        (v.location?'<div class="sub" style="margin:0">📍 '+esc(v.location)+'</div>':'')+(v.note?'<div class="sub" style="margin:0">'+esc(v.note)+'</div>':'')+'</div></div>'; }).join('')+'</div>';
+  }).join('');
+  return h+'<button class="btn ghost small" id="toIcs" style="margin-top:4px">📲 '+esc(t('Add to my calendar'))+'</button>';
+}
+/* every visit as a calendar file (moved here from the portal, Dec 2026): Cambodia's clock */
+function teamIcs_(){
+  var e2=function(x){ return String(x||'').replace(/[\\;,]/g, function(c){ return '\\'+c; }).replace(/\n/g,'\\n'); };
+  var stamp=new Date().toISOString().replace(/[-:]/g,'').slice(0,15)+'Z', L=['BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//YWAM GP//Outreach schedule//EN','CALSCALE:GREGORIAN'];
+  teamVisits_().forEach(function(v, i){
+    if(!v.date || !v.from || !v.to) return;
+    var d=v.date.replace(/-/g,''), nx=new Date(v.date+'T00:00:00Z'); nx.setUTCDate(nx.getUTCDate()+1); nx=nx.toISOString().slice(0,10).replace(/-/g,'');
+    L.push('BEGIN:VEVENT','UID:'+e2(v.date+'-'+i)+'@ywamgp','DTSTAMP:'+stamp, v.allDay ? 'DTSTART;VALUE=DATE:'+d : 'DTSTART;TZID=Asia/Phnom_Penh:'+d+'T'+v.from.replace(':','')+'00', v.allDay ? 'DTEND;VALUE=DATE:'+nx : 'DTEND;TZID=Asia/Phnom_Penh:'+d+'T'+v.to.replace(':','')+'00',
+      'SUMMARY:'+e2(t(v.ministry||'')+(v.group ? ' ('+v.group+')' : '')+' — YWAM GP'), v.location ? 'LOCATION:'+e2(v.location) : '', v.note ? 'DESCRIPTION:'+e2(v.note) : '', 'END:VEVENT');
+  });
+  L.push('END:VCALENDAR');
+  return L.filter(Boolean).join('\r\n');
+}
+/* ---------- resources (the portal's list, kept by a portal admin) ---------- */
+function teamResHtml_(){
+  var items=S.tapp.resources||[];
+  if(S.tGuide) return '<button class="linkbtn" id="tGuideBack" style="text-align:left;padding-left:0">← '+esc(t('Resources'))+'</button><div class="card teamGuide" id="tGuide">'+
+    (typeof outreachGuideHtml==='function' ? outreachGuideHtml(esc) : esc(t('Loading…')))+'</div>';
+  var socs=teamSocials_(); items=items.filter(function(r){ return r.kind!=='social'; });
+  var row=function(r){
+    var link = r.kind==='phone' ? '<a class="btn small" href="tel:'+esc(String(r.value||'').replace(/[^0-9+]/g,''))+'">📞 '+esc(r.value)+'</a>' :
+      (r.kind==='link' || r.kind==='app') && /^https:\/\//.test(r.value||'') ? '<a class="btn small ghost" href="'+esc(r.value)+'" target="_blank" rel="noopener">'+esc(r.kind==='app' ? t('Get it') : t('Open'))+'</a>' :
+      r.kind==='guide' ? '<button class="btn small" data-tguide="1">'+esc(t('Open'))+'</button>' : '';
+    var ic={ guide:'📘', link:'🔗', phone:'☎️', note:'📝', app:'📱' }[r.kind]||'•';
+    return '<div class="resRow" data-tres="'+esc(r.id)+'"><span class="resIcon">'+ic+'</span><div class="resBody"><b>'+esc(r.title)+'</b>'+(r.note?'<span class="hint">'+esc(r.note)+'</span>':'')+
+      (r.kind==='note' && r.value?'<span class="hint">'+esc(r.value)+'</span>':'')+'</div>'+link+'</div>';
+  };
+  return '<h2>🧰 '+esc(t('Resources'))+'</h2>'+teamSocHtml_(socs)+
+    '<button class="card teamGo" data-tkhmer="1" id="tResKhmer"><b>🇰🇭 '+esc(t('Learn Khmer'))+'</b><span>'+esc(t('Flashcards, quick games and how a sentence works — a few words a day goes a long way with the people you meet.'))+'</span></button>'+
+    '<div class="card" id="tRes">'+(items.length ? items.map(row).join('') : '<p class="sub" style="margin:0">'+esc(t('Nothing here yet.'))+'</p>')+'</div>';
+}
+function bindTeamRes_(){
+  var g=document.querySelector('[data-tguide]'); if(g) g.onclick=function(){ gpTap(); S.tGuide=true;
+    if(typeof outreachGuideHtml!=='function'){ var sc=document.createElement('script'); sc.src='outreach-guide.js'; sc.setAttribute('data-optional','1'); sc.onload=function(){ render(); }; document.head.appendChild(sc); }
+    render(); window.scrollTo(0,0); };
+  var b=document.getElementById('tGuideBack'); if(b) b.onclick=function(){ gpTap(); S.tGuide=false; render(); };
+  document.querySelectorAll('[data-tkhmer]').forEach(function(x){ x.onclick=function(){ gpTap(); S.khFrom=S.view; khOpen_(); }; });
+  document.querySelectorAll('[data-tqr]').forEach(function(x){ x.onclick=function(){ gpTap(); S.tQr=x.getAttribute('data-tqr'); render(); }; });
+  var qc=document.getElementById('tQrClose'), qs=document.getElementById('tQrScrim');
+  [qc, qs].forEach(function(x){ if(x) x.onclick=function(){ gpTap(); S.tQr=null; render(); }; });
+  document.querySelectorAll('[data-tqrcopy]').forEach(function(x){ x.onclick=function(){ gpTap(); var u=x.getAttribute('data-tqrcopy');
+    try { navigator.clipboard.writeText(u).then(function(){ showMsg(t('Link copied')); }, function(){ showMsg(u); }); } catch(e){ showMsg(u); } }; });
+  if(teamSocials_().length && typeof gpQrReady==='function' && !gpQrReady() && (S.view==='tres' || S.tQr)) gpQrLoad(function(){ if(S.teamApp) render(); });
+}
+/* ---------- our socials and Telegram, each with a QR code (socials.js; Dec 2026, Uriah) ---------- */
+function teamSocials_(){ return ((S.tapp && S.tapp.resources) || []).filter(function(r){ return r.kind==='social' && /^https:\/\//.test(r.value||''); }); }
+function teamSocHtml_(socs){
+  if(!socs.length) return '';
+  var ready=typeof gpQrReady==='function' && gpQrReady();
+  return '<h3 id="tSocHead">📲 '+esc(t('Stay connected'))+'</h3><p class="sub">'+esc(t('Show a QR code to the people you meet — they point their phone’s camera at it and it opens. Tap a code to make it big.'))+'</p>'+
+    '<div class="tSocGrid" id="tSoc">'+socs.map(function(r){
+      var k=gpSocKind(r.value);
+      return '<div class="card tSoc" data-tsoc="'+esc(r.id)+'" data-tsockind="'+esc(k.id)+'"><button class="tSocQr" data-tqr="'+esc(r.id)+'" aria-label="'+esc(gpT('Show the QR code for {name}',{name:r.title}))+'">'+
+        (ready ? gpQrSvg(r.value, r.title) : '<span class="hint">'+esc(t('Loading…'))+'</span>')+'</button>'+
+        '<b>'+k.icon+' '+esc(r.title)+'</b>'+(r.note?'<span class="hint">'+esc(r.note)+'</span>':'')+
+        '<div class="tSocBtns"><a class="btn small ghost" href="'+esc(r.value)+'" target="_blank" rel="noopener">'+esc(t('Open'))+' ↗</a><button class="btn small ghost" data-tqrcopy="'+esc(r.value)+'">'+esc(t('Copy'))+'</button></div></div>';
+    }).join('')+'</div>';
+}
+/* one code, as big as the screen allows, to hold up to someone */
+function teamQrSheetHtml_(){
+  if(!S.tQr) return '';
+  var r=teamSocials_().filter(function(x){ return x.id===S.tQr; })[0];
+  if(!r){ S.tQr=null; return ''; }
+  var k=gpSocKind(r.value), svg=gpQrSvg(r.value, r.title);
+  return '<div class="tQrScrim" id="tQrScrim"></div><div class="tQrSheet" id="tQrSheet" role="dialog" aria-label="'+esc(r.title)+'">'+
+    '<b class="tQrTitle">'+k.icon+' '+esc(r.title)+'</b><div class="tQrBig">'+(svg || '<span class="hint">'+esc(t('Loading…'))+'</span>')+'</div>'+
+    '<p class="hint">'+esc(t('Point your phone’s camera at the code.'))+'</p><div class="tQrUrl">'+esc(r.value.replace(/^https:\/\//,''))+'</div>'+
+    '<button class="btn" id="tQrClose">'+esc(t('Done'))+'</button></div>';
+}
+
+/* ---------- making the link: the Teams Database card (Outreach Teams' people) ---------- */
+function teamAppLinkHtml_(tr){
+  if(!tr.candidateId) return '';
+  var L=(S.tAppLink||{})[tr.candidateId];
+  var h='<div class="tAppLink" data-tapplink="'+esc(tr.candidateId)+'">';
+  if(!L || !L.open) return h+'<button class="btn ghost small" data-tappopen="'+esc(tr.candidateId)+'">📲 '+esc(t('Team app link'))+'</button></div>';
+  if(L.busy) return h+'<p class="sub">'+esc(t('Loading…'))+'</p></div>';
+  var joined=(L.people||[]).filter(function(p){ return p.joined; }).length;
+  h+='<p class="sub" style="margin:6px 0">'+esc(t('Everyone on the team opens it, taps their name and signs in with Google — then they have the team’s view of the app.'))+'</p>';
+  if(L.url) h+='<input type="text" readonly class="tAppUrl" value="'+esc(L.url)+'"><div class="row" style="gap:6px;justify-content:flex-start"><button class="btn small" data-tappcopy="'+esc(tr.candidateId)+'">'+esc(t('Copy'))+'</button>'+
+    (navigator.share ? '<button class="btn small ghost" data-tappshare="'+esc(tr.candidateId)+'">'+esc(t('Share'))+'</button>' : '')+'</div>';
+  h+='<button class="linkbtn" data-tappmake="'+esc(tr.candidateId)+'">'+esc(L.has ? (L.url ? t('Make a new link (the old one stops working)') : t('Make a new link — the one already sent stops working')) : t('Make the link'))+'</button>';
+  h+='<p class="hint">'+esc(gpT('{n} of {m} have joined',{n:joined, m:(L.people||[]).length}))+'</p>'+
+    /* who, by name: those in first, then who still has to open the link (Dec 2026, Andrew: "it says 0/15") */
+    '<div class="tAppWho" data-tappwho="'+esc(tr.candidateId)+'">'+(L.people||[]).slice().sort(function(x,y){ return (y.joined?1:0)-(x.joined?1:0); }).map(function(p){
+      return '<span class="tAppP'+(p.joined?' in':'')+'">'+(p.joined?'✓ ':'')+esc(p.name)+(p.role==='leader' || p.role==='co' ? ' · '+esc(t('Leader')) : '')+'</span>'; }).join('')+'</div></div>';
+  return h;
+}
+function bindTeamAppLink_(){
+  bindTeamTestsStaff_();
+  var map=S.tAppLink=S.tAppLink||{};
+  var load=function(id, make){
+    var L=map[id]=Object.assign(map[id]||{}, { open:true, busy:!map[id] || make });
+    render();
+    run('teamAppLink',[S.auth.user, S.auth.pin, id, !!make], function(d){
+      L.busy=false;
+      if(d && d.ok){ L.has=d.has; L.people=d.people; if(d.token) L.url=location.origin+location.pathname.replace(/[^/]*$/,'')+'teams.html?team='+d.token; }
+      else showMsg(t('Could not make the link — try again.'));
+      render();
+    }, function(){ L.busy=false; showMsg(t('No connection — try again when you are online.')); render(); });
+  };
+  document.querySelectorAll('[data-tappopen]').forEach(function(b){ b.onclick=function(){ gpTap(); load(b.getAttribute('data-tappopen'), false); }; });
+  document.querySelectorAll('[data-tappmake]').forEach(function(b){ b.onclick=function(){ gpTap(); var id=b.getAttribute('data-tappmake'); if(map[id] && map[id].has && !gpAsk_(t('Make a new link? The one already sent stops working.'))) return; load(id, true); }; });
+  document.querySelectorAll('[data-tappcopy]').forEach(function(b){ b.onclick=function(){ gpTap(); var L=map[b.getAttribute('data-tappcopy')]; if(L && L.url) gpCopyText_(L.url); }; });
+  document.querySelectorAll('[data-tappshare]').forEach(function(b){ b.onclick=function(){ gpTap(); var L=map[b.getAttribute('data-tappshare')]; if(L && L.url) try { navigator.share({ title:t('Our team in the YWAM GP app'), text:t('Open this, tap your name and sign in with Google:'), url:L.url }); } catch(e){} }; });
+}
+/* the Teams Database card: each team's numbers week by week, for Outreach Teams' people */
+function teamWeeksStaffHtml_(tr){
+  var W=tr.weeks||{}, ks=Object.keys(W).filter(function(k){ return W[k] && k!=='0'; }).sort(function(a,b){ return a-b; });
+  if(!ks.length) return '';
+  var mets={}; ks.forEach(function(k){ Object.keys(W[k].metrics||{}).forEach(function(m){ mets[m]=1; }); });
+  var ml=Object.keys(mets);
+  return '<details class="tWeeksStaff" data-tweeks="'+esc(tr.id)+'"><summary>📊 '+esc(gpT('Their numbers, week by week ({n})',{n:ks.length}))+'</summary>'+
+    '<div class="tableWrap"><table class="tWeeksTbl"><thead><tr><th>'+esc(t('Week'))+'</th>'+ml.map(function(m){ return '<th>'+esc(t(m))+'</th>'; }).join('')+'<th>'+esc(t('Men reached'))+'</th><th>'+esc(t('Women reached'))+'</th></tr></thead><tbody>'+
+    ks.map(function(k){ var w=W[k], r=w.reached||{}; return '<tr><td>'+esc(k)+'</td>'+ml.map(function(m){ var v=(w.metrics||{})[m]; return '<td>'+esc(v==null?'':String(v))+'</td>'; }).join('')+'<td>'+esc(r.male==null?'':String(r.male))+'</td><td>'+esc(r.female==null?'':String(r.female))+'</td></tr>'; }).join('')+
+    '</tbody></table></div></details>';
+}
+
+/* ---------- Admin → User view (Dec 2026, Andrew: "in admin … a 'user view' … student, team, guest, staff, ministry leader,
+   campus leadership, admin") ----------
+   See the app as each kind of person sees it — on the made-up preview campus (Look around's), never as a real person, so
+   nobody's private check-ins or notes are opened. Staff, a ministry leader and Campus Leadership sign in there as its made-up
+   Dara (Cafe), Sophea (who leads the Cafe) and Vuthy (Campus Director); a guest sees Look around itself; a student the made-up
+   student (stuPreviewEnter_); a team a made-up team in its own view. The admin's own sign-in stays on the phone: Back to Admin
+   reloads the page onto this page (gp-uv-back). */
+var UV_ROLES=[
+  { id:'guest', icon:'👀', label:'Guest', sub:'Someone looking around before they have a profile' },
+  { id:'staff', icon:'🙂', label:'Staff', sub:'Dara — on staff at the Cafe', as:'demo' },
+  { id:'leader', icon:'👑', label:'Ministry leader', sub:'Sophea — leads the Cafe', as:'demo-sophea' },
+  { id:'cl', icon:'🧭', label:'Campus leadership', sub:'Vuthy — National Campus Director', as:'demo-vuthy' },
+  { id:'student', icon:'🎓', label:'Student', sub:'A DTS student, once accepted' },
+  { id:'team', icon:'🌏', label:'Team', sub:'Someone on a short-term outreach team' },
+  { id:'admin', icon:'🛡️', label:'Admin', sub:'This is your own view' }
+];
+function uviewHtml_(){
+  return '<h2>👁 '+esc(t('User view'))+'</h2><p class="sub">'+esc(t('See the app as each kind of person sees it. It opens on a made-up campus — made-up people and numbers — so nobody’s private things are opened, and nothing you change is kept.'))+'</p>'+
+    '<div class="suChoices" id="uvList">'+UV_ROLES.map(function(r){
+      return '<button class="suChoice" data-uv="'+r.id+'"'+(r.id==='admin'?' disabled':'')+'><b>'+r.icon+' '+esc(t(r.label))+'</b><span>'+esc(t(r.sub))+'</span></button>'; }).join('')+'</div>'+
+    uvAccessHtml_();
+}
+/* What they can see (Dec 2026, Andrew: "in the admin setting under view, can manually check off what they are able to view and
+   access so that we can just do it ourselves"): each part of the team app and of the student app, on or off for everyone of
+   that kind. Saved at once (adminViewAccess); the server refuses what is off. */
+var UV_ACCESS=[
+  { kind:'team', icon:'🧭', title:'Short-term teams', items:[['outreach','Outreach schedule'],['numbers','Our numbers'],['sched','Chores & meals'],['resources','Resources'],['socials','Stay connected (our socials)'],['khmer','Learn Khmer'],['bible','Bible — the verse of the day and reading plans'],['invite','Invite QR, for sharing the gospel'],['tests','Our strengths — the personality, strengths, gifts and energy tests']] },
+  { kind:'student', icon:'🎓', title:'Students', items:[['sched','Schedules'],['library','Library'],['goals','Weekly goals'],['habits','Habits'],['mentor','Their mentor'],['aboutme','About me (personality and strengths)']] }];
+function uvAccessHtml_(){
+  var A=S.uvAcc;
+  var h='<h3 style="margin-top:22px">✅ '+esc(t('What they can see'))+'</h3><p class="sub">'+esc(t('Tick what short-term teams and students can open in their app. It changes for everyone of that kind at once. Staff see what their ministry and role allow.'))+'</p>';
+  if(!A) return h+'<div class="card" id="uvAccess"><p class="sub" style="margin:0">'+esc(S.uvAccErr ? t('Could not load') : t('Loading…'))+'</p></div>';
+  return h+'<div id="uvAccess">'+UV_ACCESS.map(function(g){ var off=(A.access[g.kind]||{}).off||[];
+    return '<div class="card uvAccCard" data-uvacckind="'+g.kind+'"><b>'+g.icon+' '+esc(t(g.title))+'</b>'+g.items.map(function(x){
+      return '<label class="uvAcc"><input type="checkbox" data-uvacc="'+g.kind+'|'+x[0]+'"'+(off.indexOf(x[0])===-1?' checked':'')+'> <span>'+esc(t(x[1]))+'</span></label>'; }).join('')+'</div>'; }).join('')+'</div>';
+}
+function uvAccessLoad_(){
+  if(S.uvAcc || S.uvAccBusy || !S.auth || !S.auth.user) return;
+  S.uvAccBusy=true;
+  run('adminViewAccess',[S.auth.user,S.auth.pin],function(d){ S.uvAccBusy=false; if(d && d.ok){ S.uvAcc=d; S.uvAccErr=false; } else S.uvAccErr=true; render(); },
+    function(){ S.uvAccBusy=false; S.uvAccErr=true; render(); });
+}
+function uviewGo_(id){
+  var r=UV_ROLES.filter(function(x){ return x.id===id; })[0]; if(!r || id==='admin') return;
+  try { sessionStorage.setItem('gp-uv-back', '1'); } catch(e){}
+  if(id==='student'){ stuPreviewEnter_(true); return; }
+  if(id==='team'){ teamAppPreview_(); return; }
+  S.uview=r.label;
+  gpEnterDemo_('week', r.as || 'demo');
+}
+function uviewBack_(){ try { sessionStorage.setItem('gp-uv-back', '1'); } catch(e){} location.reload(); }
+function bindUview_(){
+  document.querySelectorAll('[data-uv]').forEach(function(b){ b.onclick=function(){ gpTap(); uviewGo_(b.getAttribute('data-uv')); }; });
+  if(document.getElementById('uvList')) uvAccessLoad_();
+  document.querySelectorAll('[data-uvacc]').forEach(function(cb){ cb.onchange=function(){
+    var kind=cb.getAttribute('data-uvacc').split('|')[0], off=[];
+    document.querySelectorAll('[data-uvacc^="'+kind+'|"]').forEach(function(x){ if(!x.checked) off.push(x.getAttribute('data-uvacc').split('|')[1]); });
+    run('adminViewAccess',[S.auth.user,S.auth.pin,kind,off],function(d){ if(d && d.ok){ S.uvAcc=d; showMsg(t('Saved')); } else { showMsg(t('Could not save')); render(); } },
+      function(){ showMsg(t('Could not save')); render(); });
+  }; });
+}
+/* a made-up team, in the team's own view, read only */
+function teamAppPreview_(){
+  var d=function(n){ var x=new Date(); x.setDate(x.getDate()+n); return x.getFullYear()+'-'+('0'+(x.getMonth()+1)).slice(-2)+'-'+('0'+x.getDate()).slice(-2); };
+  var from=d(-8), to=d(10), wk=[{ n:1, from:from, to:d(-2), open:true }, { n:2, from:d(-1), to:d(5), open:true }, { n:3, from:d(6), to:to, open:false }];
+  S.teamApp=true; S.tappPreview=true; S.auth={ user:'', pin:'' };
+  try { document.body.classList.add('teamAppMode'); } catch(e){}
+  teamAppApply_({ ok:true, teamApp:true,
+    staff:{ id:'preview', name:t('Sam Sample'), campus:'siemreap', role:'Team member', team:true },
+    team:{ id:'preview', name:t('Sample Church Team'), campus:'siemreap', arrived:true, from:from, to:to, leader:false, me:'m1',
+      people:[{ key:'leader', name:t('Lee Leader'), role:'leader' }, { key:'m1', name:t('Sam Sample'), role:'member' }, { key:'m2', name:t('Kim Member'), role:'member' }] },
+    trip:{ id:'preview', from:from, to:to, metrics:{ 'People Served':40 }, reached:{}, weeks:{ '1':{ metrics:{ 'People Served':40 }, reached:{ male:12, female:15 } } } }, byName:{},
+    weeks:wk, metricOverrides:(S.base && S.base.metricOverrides)||[],
+    outreach:{ visits:[{ date:d(0), from:'09:00', to:'11:00', ministry:'YDC', location:t('Old Base'), note:'' }, { date:d(1), from:'14:00', to:'16:00', ministry:'Ponlork School', location:'', note:'' }] },
+    schedules:{ ok:true, here:false }, resources:[{ id:'r_police', kind:'phone', title:'Police', note:'Emergency — Cambodia', value:'117' }, { id:'r_grab', kind:'app', title:'Grab', note:'', value:'https://www.grab.com/kh/download/' }],
+    access:{ off:(S.uvAcc && S.uvAcc.access && S.uvAcc.access.team && S.uvAcc.access.team.off)||[] } });
+  S.view='week'; render(); window.scrollTo(0,0);
+}
+
+/* ---------- Our strengths (Dec 2026, Andrew: "for the team app view, can you add in the strengths tests") ----------
+   The staff app's own four tests — Personality, Strengths, the fivefold gifts, Energy at work — each person on the team on their
+   own phone (the same screens: ptestHtml, gtestHtml, 17-tests.js's fivefold and energy pages; saved through teamCall), then the
+   team together: what each person chose to show (teamTests). */
+function teamTestsOpen_(){ S.view='tests'; if(S.tests) S.tests.sub='home'; S.tteam=null; render(); window.scrollTo(0,0); }
+function teamTestsLoad_(){
+  if(S.tteam || S.tteamBusy) return;
+  S.tteamBusy=true;
+  run('teamTests',[S.auth.user,S.auth.pin],function(d){ S.tteamBusy=false; S.tteam=(d && d.ok) ? d : { people:[], team:0, err:true }; if(S.view==='tests') render(); },
+    function(){ S.tteamBusy=false; S.tteam={ people:[], team:0, err:true }; if(S.view==='tests') render(); });
+}
+function teamTestsHtml_(){
+  var T=S.tests||{};
+  if(['apest','apestres','we','weres'].indexOf(T.sub)>-1) return testsHtml_();   // the fivefold gifts and Energy at work, as staff have them
+  teamTestsLoad_();
+  var h='<button class="linkbtn" style="text-align:left;text-decoration:none;padding-left:0" id="testsBack">← '+esc(t('Home'))+'</button>'+
+    '<h2 style="margin:6px 0 2px">🧭 '+esc(t('Our strengths'))+'</h2>'+
+    '<p class="sub" style="margin:0 0 12px">'+esc(t('Four short tests, each of you on your own phone — then see how God made your team, and how to work well together.'))+'</p>';
+  var tile=function(id, icon, title, sub, done){ return '<button class="card testRow" id="'+id+'"><span class="testIcon">'+icon+'</span>'+
+    '<span style="flex:1;min-width:0"><span class="testTitle">'+esc(title)+'</span><span class="testSub">'+sub+'</span></span>'+
+    (done ? '<span class="testDone">✓</span>' : '')+PCHEV+'</button>'; };
+  h+='<h3>'+esc(t('About you'))+'</h3><div id="teamMyTests">';
+  if(pOK()){ var p=myPType(); h+=tile(p?'pSeeMine':'pStart', '🧭', t('Personality'), esc(p ? p.type+' · '+pTheName(p.type) : t('40 quick statements · about 5 minutes')), !!p); }
+  if(gsOK()){ var g=myGS(); h+=tile(g?'gsSeeMine':'gsStart', '💪', t('Strengths'), g ? '<span class="sChips homeTileChips">'+g.top.map(function(id,i){ return gsChipHtml(id,i+1); }).join('')+'</span>' : esc(t('Find your top 5 strengths')), !!g); }
+  var ap=myApest_();
+  h+=tile('testApest', '🔥', t('Fivefold gifts (APEST)'), esc(ap ? ap.top.slice(0,2).map(apestName_).join(' · ') : t('30 statements · about 5 minutes')), !!ap);
+  var we=myWE_();
+  h+=tile('testWE', '⚡', t('Energy at work'), esc(we ? t('Energy from')+': '+we.top.slice(0,2).map(weName_).join(' · ') : t('Which kinds of work give you energy · about 5 minutes')), !!we);
+  h+='</div>';
+  /* the team together */
+  var D=S.tteam;
+  h+='<h3>'+esc(t('Your team'))+'</h3><div id="teamTestsTeam">';
+  if(!D) h+='<div class="card sub">'+esc(t('Loading…'))+'</div>';
+  else if(D.err) h+='<div class="card"><p class="sub" style="margin:0">'+esc(t('Could not load. Try again in a moment.'))+'</p></div>';
+  else if(!D.people.length) h+='<div class="card"><p class="sub" style="margin:0">'+esc(t('Nobody on your team has taken a test yet — be the first!'))+'</p></div>';
+  else {
+    h+='<p class="pmeta" style="margin:0 0 8px" id="teamTestsCount">'+esc(gpT('{n} of {total} on your team have shared a result',{n:D.people.length, total:Math.max(D.team, D.people.length)}))+'</p>';
+    /* how the team leans: the personality groups and everyone's first gift */
+    var grp={}, gift={};
+    D.people.forEach(function(r){
+      if(r.type && typeof gpPGroupOf==='function'){ var gg=gpPGroupOf(r.type); if(gg) grp[gg.id]=(grp[gg.id]||{ g:gg, n:0 }), grp[gg.id].n++; }
+      if(r.gifts && r.gifts[0]) gift[r.gifts[0]]=(gift[r.gifts[0]]||0)+1;
+    });
+    var gk=Object.keys(grp), fk=Object.keys(gift);
+    if(gk.length || fk.length){
+      h+='<div class="card" id="teamTestsMix"><b>'+esc(t('Together'))+'</b>';
+      if(gk.length) h+='<div class="pmeta" style="margin-top:4px">🧭 '+gk.sort(function(a,b){ return grp[b].n-grp[a].n; }).map(function(k){ return '<span style="color:'+grp[k].g.ink+';font-weight:700">'+esc(t(grp[k].g.name))+'</span> '+grp[k].n; }).join(' · ')+'</div>';
+      if(fk.length) h+='<div class="pmeta" style="margin-top:4px">🔥 '+fk.sort(function(a,b){ return gift[b]-gift[a]; }).map(function(k){ return esc(apestName_(k))+' '+gift[k]; }).join(' · ')+'</div>';
+      h+='</div>';
+    }
+    h+=teamTestsRowsHtml_(D.people);
+  }
+  h+='</div><p class="pmeta" style="margin-top:16px">'+esc(t('These tests are YWAM GP’s own. They are not the official MBTI®, APEST or Working Genius® assessments.'))+'</p>';
+  return '<div id="testsPage">'+h+'</div>';
+}
+
+/* each person's row: what they chose to show — for the team (Our strengths) and for staff who work with it (the Teams Database card) */
+function teamTestsRowsHtml_(people){
+  return (people||[]).map(function(r){
+    return '<div class="card teamTestRow" data-ttperson="'+esc(r.name)+'">'+
+      '<div style="display:flex;gap:10px;align-items:center">'+(r.type && pOK() ? gpPAvatar(r.type, r.sex||'female', 44) : '')+
+      '<div style="flex:1;min-width:0"><b>'+esc(r.name)+(r.me ? ' · '+esc(t('You')) : '')+'</b>'+
+      (r.type ? '<div class="pmeta">'+esc(r.type+(pOK() ? ' · '+pTheName(r.type) : ''))+'</div>' : '')+'</div></div>'+
+      (r.top && gsOK() ? '<div class="sChips homeTileChips" style="margin-top:6px">'+r.top.map(function(id,i){ return gsChipHtml(id,i+1); }).join('')+'</div>' : '')+
+      (r.gifts ? '<div class="pmeta" style="margin-top:6px">🔥 '+esc(r.gifts.map(apestName_).join(' · '))+'</div>' : '')+
+      (r.energy ? '<div class="pmeta" style="margin-top:4px">⚡ '+esc(t('Energy from')+': '+r.energy.top.map(weName_).join(' · '))+'</div>' : '')+
+      '</div>';
+  }).join('');
+}
+/* the Teams Database card: the team's strengths, to read (teamTestsFor) */
+function teamTestsStaffHtml_(tr){
+  if(!tr.candidateId) return '';
+  var L=(S.tTestsFor||{})[tr.candidateId];
+  var h='<div class="tTestsStaff" data-ttstaff="'+esc(tr.candidateId)+'">';
+  if(!L || !L.open) return h+'<button class="btn ghost small" data-ttstaffopen="'+esc(tr.candidateId)+'">🧭 '+esc(t('Their strengths'))+'</button></div>';
+  if(L.busy) return h+'<p class="sub">'+esc(t('Loading…'))+'</p></div>';
+  if(L.err) return h+'<p class="sub">'+esc(t('Could not load. Try again in a moment.'))+'</p></div>';
+  var D=L.d||{ people:[] };
+  h+='<p class="pmeta" style="margin:6px 0">🧭 '+esc(D.people.length ? gpT('{n} of {total} on the team have shared a result',{n:D.people.length, total:Math.max(D.team||0, D.people.length)}) : t('Nobody on this team has shared a test result yet.'))+'</p>';
+  return h+teamTestsRowsHtml_(D.people)+'</div>';
+}
+function bindTeamTestsStaff_(){
+  var map=S.tTestsFor=S.tTestsFor||{};
+  document.querySelectorAll('[data-ttstaffopen]').forEach(function(b){ b.onclick=function(){
+    gpTap(); var id=b.getAttribute('data-ttstaffopen'), L=map[id]={ open:true, busy:true }; render();
+    run('teamTestsFor',[S.auth.user, S.auth.pin, id], function(d){ L.busy=false; if(d && d.ok) L.d=d; else L.err=true; render(); },
+      function(){ L.busy=false; L.err=true; render(); });
+  }; });
+}
+
+/* Already joined, from a link that doesn't work any more: staffLoginGoogle answers 'team' for someone who joined a team, so they go
+   to their team's view; a staff member signs in as usual; anyone else is told to ask their team leader — never sent to the staff
+   sign-up from here. */
+function teamLoginGoogle_(tok){
+  run('staffLoginGoogle',[tok],function(d){
+    if(d && d.err==='team' && d.token){ try { sessionStorage.removeItem('gp-team-join'); } catch(e){} S.tjoin=null; lsSet(TEAM_KEY, JSON.stringify({ user:d.user, pin:d.token })); teamAppBoot_({ user:d.user, pin:d.token }); return; }
+    if(d && d.ok){ try { sessionStorage.removeItem('gp-team-join'); } catch(e){} S.tjoin=null; S.auth={ user:d.user, pin:d.token }; S.me=d.staff; S.profile=d.profile; S.regMode=false; afterLogin(); return; }
+    if(d && d.err==='applicant'){ showMsg(t('That is a portal account — opening the YWAM GP Portal.')); setTimeout(function(){ location.href='portal.html'; }, 900); return; }
+    if(!S.tjoin) S.tjoin={ token:'', kind:'team', info:null, err:'gone', key:'', busy:false };
+    S.tjoin.notFound = !d || d.err==='new' || d.err==='board';
+    if(!S.tjoin.notFound) showMsg(gglErrWord_(d && d.err));
+    render();
+  }, function(){ showMsg(t('No connection — try again when you are online.')); render(); });
+}
+/* the staff sign-up says it is for staff — a phone that came from a team's link most of all */
+function teamWasHere_(){ var w=Number(lsGet('gp-team-was')||0); return !!w && Date.now()-w < 90*86400000; }
+function teamNotStaffHtml_(id){
+  return '<div class="banner'+(teamWasHere_() ? '' : ' soft')+'" id="'+id+'">'+(teamWasHere_() ? '⚠️ ' : '')+esc(t('This is for YWAM GP staff. On a short-term team, or a student? You don’t need a staff profile — open the link your team leader sent you and tap your name.'))+'</div>';
+}
+

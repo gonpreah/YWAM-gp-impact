@@ -32,6 +32,8 @@ mem.staff = [
   mk({ id: 'mt', name: 'Mealea Sok', username: 'mealea', email: 'm@e.com', dept: 'Campus Leadership', ministry: 'Community Service' }),
   mk({ id: 'd2', name: 'Dara Pen', username: 'dara', email: 'd@e.com' }),
   mk({ id: 'nc', name: 'No Campus', username: 'nocampus', email: 'n@e.com', campus: '' }),
+  mk({ id: 'sr1', name: 'Srey Noi Teacher', username: 'srn', email: 'sr1@e.com', ministry: 'Sry Noi' }),   // SR Ministries: not counted (Dec 2026)
+  mk({ id: 'sr2', name: 'Ponlork Teacher', username: 'pon', email: 'sr2@e.com', ministry: 'Ponlork School' }),
   mk({ id: 'pp', name: 'Poipet Person', username: 'pp', email: 'p@e.com', campus: 'poipet' }),
   mk({ id: 'ap', name: 'Applicant Example', username: 'ap@e.com', email: 'ap@e.com', kind: 'applicant', dept: '', ministry: '' })
 ];
@@ -95,6 +97,7 @@ const call = async (fn, args) => { const r = await api.default({ method: 'POST',
   ok('staff on the campus, the one on leave marked away; no other campus, no applicants', r.ok && r.staff.map(x => x.id).sort().join() === 'd2,me,mt' && r.staff.find(x => x.id === 'd2').away && r.staff.find(x => x.id === 'd2').away.type === 'personal' && !r.staff.find(x => x.id === 'me').away, JSON.stringify(r.staff));
   ok('tonight\'s bookings by kind: the team with its portal people, the student, volunteers, the speaker — not a stay that ended or one still to come',
     r.groups.team.length === 1 && r.groups.team[0].people.map(p => p.name).join() === 'Pat Leader,Mia Member' && r.groups.student[0].names.join() === 'Sokha Student' && r.groups.volunteer[0].count === 2 && r.groups.speaker.length === 1 && r.groups.guest.length === 0, JSON.stringify(r.groups));
+  ok('the SR Ministries (Sry Noi, LTN, Ponlork School) are left out, and said how many', !r.staff.some(x => /^sr/.test(x.id)) && r.srMin === 2, JSON.stringify({ ids: r.staff.map(x => x.id), srMin: r.srMin }));
   ok('the count: 2 staff here + 2 team + 1 student + 2 volunteers + 1 speaker = 8', r.count === 8 && r.staffHere === 2 && r.staffAway === 1, r.count);
   ok('someone not signed in gets nothing', (await call('getWhosHere', ['sreilea', '9999'])).ok === false);
   ok('an applicant gets nothing', (await call('getWhosHere', ['ap@e.com', '1234'])).ok === false);
@@ -112,6 +115,7 @@ const call = async (fn, args) => { const r = await api.default({ method: 'POST',
   const txt = await page.$eval('#main', e => e.innerText);
   ok('Who\'s here: tonight, 8 people, by kind', /Who’s here/.test(txt) && /8 people on campus/.test(txt) && /6 of 8 beds filled \(75%\)/.test(txt) && /Staff\s*2/.test(txt) && /Teams\s*2/.test(txt) && /Students\s*1/.test(txt) && /Volunteers\s*2/.test(txt) && /Speakers\s*1/.test(txt), txt.slice(0, 300));
   const away = await page.$$eval('.whoTile.away', ts => ts.map(t => t.innerText.replace(/\s+/g, ' ')));
+  ok('… and the page says the SR Ministries aren\'t counted', /Not counted: the SR Ministries .*2 staff/.test(await page.$eval('#whoSrMin', e => e.textContent).catch(() => '')) && !/Srey Noi Teacher|Ponlork Teacher/.test(txt));
   ok('staff on leave are dimmed, with “Off campus right now” and why', away.length === 1 && /Dara Pen/.test(away[0]) && /Off campus right now/.test(away[0]) && /On break/.test(away[0]), JSON.stringify(away));
   ok('… and come after those who are here; no one from Poipet', (await page.$eval('.whoGrid', g => [...g.querySelectorAll('.whoName')].map(x => x.textContent))).pop() === 'Dara Pen' && !/Poipet Person/.test(txt));
   const team = await page.$eval('.whoTeam', e => ({ t: e.innerText, imgs: [...e.querySelectorAll('img.avatar')].map(i => i.src.slice(0, 22)) }));

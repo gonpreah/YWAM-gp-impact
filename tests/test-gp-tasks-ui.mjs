@@ -1,5 +1,5 @@
 /* GP Tasks in the browser (Oct 2026): a ministry's list, adding with Enter, a day, a time and a person; ticking off; the bell; asking another ministry and the request taken on; My Ministry's Tasks tab; Campus Leadership's view, its saved filter, and a board card that becomes a ministry's task. Real api.js, fake store. */
-import { REPO, PUBLIC, tmpDir, CHROMIUM } from './env.mjs';
+import { REPO, PUBLIC, tmpDir, CHROMIUM, mmGo } from './env.mjs';
 import { chromium, devices } from 'playwright';
 import http from 'node:http';
 import fs from 'node:fs';
@@ -28,7 +28,7 @@ const H = (p, s) => crypto.createHash('sha256').update(s + ':' + String(p), 'utf
 const mk = o => Object.assign({ active: true, campus: 'siemreap', dept: 'Community Service', ministry: 'Cafe',
   role: 'Staff', staffType: 'campus', country: 'Cambodia', surveyToken: 'tok_' + o.id }, o, { pinSalt: o.id, pinHash: H('1234', o.id) });
 mem.staff = [
-  mk({ id: 'c1', name: 'Cora Cafe', username: 'cora', email: 'c@e.com' }),
+  mk({ id: 'c1', name: 'Cora Cafe', username: 'cora', email: 'c@e.com', leads: ['Community Service|Cafe'] }),   // the ministry's Tasks are for those who lead (Nov 2026)
   mk({ id: 'c2', name: 'Kanha Cafe', username: 'kanha', email: 'k@e.com' }),
   mk({ id: 'h1', name: 'Hana Host', username: 'hana', email: 'h@e.com', dept: 'Skills Training', ministry: 'Hospitality' }),
   mk({ id: 'l1', name: 'Uriah Lead', username: 'uriah', email: 'u@e.com', dept: 'Campus Leadership', ministry: 'Campus Director' })
@@ -93,7 +93,7 @@ const kInboxId = (mem) => ((mem.gpTasks.lists || []).find(l => l.scope === 'pers
   ok('My Home\'s card has a GP Tasks row — and Weekly Goals no button of its own any more', !!(await page.$('#goGpTasks')) && !(await page.$('#goGpTasksGoals')));
   await page.click('#menuBtn'); await page.waitForTimeout(250);
   ok('… and ☰ has GP Calendar/Tasks near the top', (await page.$$eval('[data-menu-item]', b => b.map(x => x.dataset.menuItem))).indexOf('caltasks') === 1);
-  await page.click('[data-menu-item="caltasks"]'); await page.waitForTimeout(800);
+  await page.$eval('[data-menu-item="caltasks"]', (b) => b.click()); await page.waitForTimeout(800);
   await page.click('[data-cttab="tasks"]'); await page.waitForTimeout(800);
   ok('it opens GP Tasks like Google Tasks: the Inbox open, + New list, ⋮, and the round ＋ — no For me', await page.evaluate(() => S.view === 'tasks') && /Inbox/.test(await page.$eval('.gtTab.on', e => e.innerText)) && !(await page.$('[data-gptlist="mine"]')) && !!(await page.$('#gptNewListBtn')) && !!(await page.$('#gtMenuBtn')) && !!(await page.$('.gtFab')));
   const myList = (mem.gpTasks.lists || []).find(l => l.scope === 'personal' && l.ownerId === 'c1');
@@ -300,7 +300,7 @@ const kInboxId = (mem) => ((mem.gpTasks.lists || []).find(l => l.scope === 'pers
   ok('… and This week shows it, with where it is from', /Order milk/.test(await page.$eval('.gtList', e => e.innerText)) && /Cafe jobs/.test(await page.$eval('.gtList', e => e.innerText)));
   /* the Calendar: a task with a day is on it, without any Google Calendar */
   await page.click('#menuBtn'); await page.waitForTimeout(250);
-  await page.click('[data-menu-item="caltasks"]'); await page.waitForTimeout(900);
+  await page.$eval('[data-menu-item="caltasks"]', (b) => b.click()); await page.waitForTimeout(900);
   const cal = await main(page);
   ok('the Calendar is a month like Google Calendar\'s, with the task on it as a bar in its list\'s colour', !!(await page.$('.gcGrid')) && !!(await page.$('.gcCell.today')) && /Order milk/.test(cal) && /No calendar is connected yet/.test(cal) && !!(await page.$('.gcBar.cal-pink[title="Order milk"]')) && !!(await page.$('.gcLayer.on[data-callayer="task"]')), cal.slice(0, 300));
   await page.click('.gcLayer[data-callayer="task"]'); await page.waitForTimeout(300);
@@ -343,10 +343,10 @@ const kInboxId = (mem) => ((mem.gpTasks.lists || []).find(l => l.scope === 'pers
 }
 /* ---------- Kanha in My Ministry: the Cafe's Tasks tab ---------- */
 {
-  const { ctx, page } = await open('kanha');
+  const { ctx, page } = await open('cora');
   await page.click('nav.bottom [data-tab="ministry"]'); await page.waitForTimeout(600);
-  ok('My Ministry: one row of tabs with Tasks among them; the Cafe opens on its tool', !!(await page.$('.mmTabs [data-mmtab="tasks"]')) && !!(await page.$('.mmTabs .gtTab.on[data-cafetab="today"]')) && !(await page.$('#mtFold')));
-  await page.click('.mmTabs [data-mmtab="tasks"]'); await page.waitForTimeout(900);
+  ok('My Ministry: one row of tabs with Our plan (Tasks is in it); the Cafe opens on its tool', !!(await page.$('.mmTabs [data-mmtab="mmplan"]')) && !!(await page.$('.mmTabs .gtTab.on[data-cafetab="today"]')) && !(await page.$('#mtFold')));
+  await mmGo(page, 'tasks'); await page.waitForTimeout(900);
   const mp = await main(page);
   ok('the Tasks tab: the Cafe\'s list, right there under the tabs — no Inbox, no New list', await page.evaluate(() => S.view === 'ministry') && /Cafe jobs/.test(mp) && /Order milk/.test(mp) && !/Inbox/.test(mp) && !(await page.$('#gptNewListBtn')) && !!(await page.$('.gtFab')), mp.slice(0, 200));
   await page.click('.mmTabs [data-cafetab="today"]'); await page.waitForTimeout(500);
@@ -379,6 +379,7 @@ const kInboxId = (mem) => ((mem.gpTasks.lists || []).find(l => l.scope === 'pers
   await page.click('#gptFilterAll'); await page.waitForTimeout(700);
   await page.click('nav.bottom [data-tab="ministry"]'); await page.waitForTimeout(800);
   await page.click('.lwSeg [data-lwtab="board"]'); await page.waitForTimeout(800);
+  await page.click('#lmHub [data-leadtab="board"]'); await page.waitForTimeout(500);   // the Meeting tab opens on the meeting; Issues is its board (Dec 2026)
   await page.click('#leadNew'); await page.waitForTimeout(300);
   await page.fill('#leadForm [data-lf="title"]', 'Fix the cafe sign');
   ok('a card is for a department, not a ministry', (await page.$$eval('#leadForm [data-lf="taskMin"] option', o => o.map(x => x.value))).every(v => !v || /\|$/.test(v)) && /A task for which department/.test(await page.$eval('#leadForm', e => e.textContent)));
@@ -412,12 +413,13 @@ const kInboxId = (mem) => ((mem.gpTasks.lists || []).find(l => l.scope === 'pers
   ok('Kanha\'s bell: Campus Leadership gave you a task', /Campus Leadership gave you a task: Fix the cafe sign/.test(bell), bell);
   await page.evaluate(() => gptOpenPage_('week')); await page.waitForTimeout(800);
   ok('GP Tasks fits a 320px phone', await page.evaluate(() => document.documentElement.scrollWidth <= 321));
-  /* the Cafe's own tasks page: its list, and what its people were given elsewhere, with where it is from */
+  /* the Cafe's own tasks page: its own list only (Andrew, Nov 2026: a task made in one ministry's list shows only there) */
   await page.evaluate(() => gptOpenMinistry_('Community Service', 'Cafe')); await page.waitForTimeout(900);
   const cafePage = await page.$eval('.gtList', e => e.innerText);
-  ok('the Cafe\'s tasks page shows the board\'s task given to Kanha, from the department\'s list, marked with where it is from', /Fix the cafe sign/.test(cafePage) && /Community Service/.test(cafePage) && /Order milk/.test(cafePage), cafePage.slice(0, 200));
+  ok('the Cafe\'s tasks page shows its own tasks, not the board\'s task given to Kanha in the department\'s list', /Order milk/.test(cafePage) && !/Fix the cafe sign/.test(cafePage), cafePage.slice(0, 200));
   const signT = T().find(t => t.title === 'Fix the cafe sign');
-  ok('… without a grip: it is ordered in its own list', !(await page.$('[data-gptgrip="' + signT.id + '"]')) && !!(await page.$('[data-gptgrip]')));
+  await page.evaluate(() => { S.gptList = null; gptOpenPage_(); }); await page.waitForTimeout(800);
+  ok('… it is in Kanha\'s Inbox', /Fix the cafe sign/.test(await page.$eval('.gtList', e => e.innerText)));
   await page.click('[data-gptopen="' + signT.id + '"]'); await page.waitForTimeout(400);
   ok('opening it says who added it and that it is from a card on the Leadership board', /Added by Uriah · .*from a card on the Leadership board/.test(await page.$eval('#gtDetail .gtOrigin', e => e.textContent)), await page.$eval('#gtDetail .gtOrigin', e => e.textContent));
   await page.click('#gptClose'); await page.waitForTimeout(300);

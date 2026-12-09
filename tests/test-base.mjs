@@ -2,7 +2,7 @@
    Also re-checks the dashboard's own drill-down, since it now shares the sheet. */
 /* Paths and the browser binary come from tests/env.mjs so this runs from a clone
    rather than from one machine's scratch directory. */
-import { PUBLIC, tmpDir, CHROMIUM } from './env.mjs';
+import { PUBLIC, tmpDir, CHROMIUM, mmGo } from './env.mjs';
 import { testNow, pinClock, weekOf, quarterOf } from './clock.mjs';
 /* The fixtures below are one year's story up to Q3 — data in weeks 1–20, Q3
    objectives measured by weeks 30/32 — so the page runs on a fixed day in
@@ -62,7 +62,7 @@ const MY_CHECKINS = [NOWWK, NOWWK-1, NOWWK-2].map((w,i) => ({
 }));
 CHECKIN_STORE = MY_CHECKINS.map(c => ({ ...c, source: 'daily' }));
 const MATE = { id: 'st2', name: 'Mealea Sok', username: 'mealea', campus: P, dept: 'Youth Education', ministry: 'YDC', role: 'YDC teacher', photo: '', mentorId: '', staffType: 'ministry', country: 'Cambodia' };
-const ME = { id: 'st1', name: 'Sokha Chan', username: 'sokha', campus: P, dept: 'Community Service', ministry: 'Outreach Teams', role: 'Outreach coordinator', photo: '', mentorId: '', staffType: 'campus', country: 'United States' };
+const ME = { id: 'st1', name: 'Sokha Chan', username: 'sokha', campus: P, dept: 'Community Service', ministry: 'Outreach Teams', role: 'Outreach coordinator', leads: ['Community Service|Outreach Teams'], photo: '', mentorId: '', staffType: 'campus', country: 'United States' };
 const Q = quarterOf(NOWWK) + 1;   // the app's quarter: 13-week blocks of the week number
 const OKRS = [{
   id: 'o1', campus: P, quarter: Q,
@@ -286,14 +286,14 @@ need('the bottom bar has no OKR or Rocks tab of its own', !tabs.some(x => /OKR|R
 await page.click('nav.bottom [data-tab="week"]');
 await page.waitForTimeout(1100);
 console.log('\n-- My Ministry → Rocks --');
-await page.click('nav.bottom [data-tab="ministry"]'); await page.waitForTimeout(400); await page.click('[data-mmtab="okr"]');   // Rocks: the tab's key is still 'okr'
+await page.click('nav.bottom [data-tab="ministry"]'); await page.waitForTimeout(400); await mmGo(page, 'okr');   // Rocks: the tab's key is still 'okr'
 await page.waitForTimeout(1100);
 const rkHead = await page.$$eval('#main h3, #main h2', e => e.map(x => x.textContent.trim()).filter(x => /Rocks/.test(x)).join(', '));
 need('the tab is headed with the quarter’s Rocks, not OKRs', new RegExp('Q' + Q + ' Rocks').test(rkHead) && !/OKR/.test(await page.$eval('#main', e => e.innerText)), rkHead);
 const mineRocks = await page.$$eval('[data-rkscope$="|Community Service|Outreach Teams"] .lmName', e => e.map(x => x.textContent));
 need('my ministry’s rocks are on it', mineRocks.join() === 'Every outreach team leaves a village with a church contact', mineRocks.join());
 need('another department’s rocks are not', !(await page.evaluate(() => /YDC students/.test(document.getElementById('rocksTab').innerText))));
-need('no percentages, sliders or key results: three buttons a rock', (await page.$$('[data-rock="k1"] .lmSt')).length === 3 && !(await page.$('#rocksTab input[type=range], #rocksTab .kr, #rocksTab .okrCard')));
+need('no key results: three buttons a rock, and one slider for how far along (Nov 2026, Andrew)', (await page.$$('[data-rock="k1"] .lmSt')).length === 3 && (await page.$$('[data-rock="k1"] input[type=range]')).length === 1 && !(await page.$('#rocksTab .kr, #rocksTab .okrCard')));
 await page.screenshot({ path: OUT + 'me-rocks.png', fullPage: true });
 
 // add, mark, edit, delete — the whole of what a rock can do

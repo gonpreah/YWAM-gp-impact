@@ -177,6 +177,10 @@ textarea { min-height:80px; resize:vertical; }
 .pDot.ag { border-color:#4ADE80; } .pDot.dis { border-color:#60A5FA; } .pDot.on.ag { background:#4ADE80; } .pDot.on.dis { background:#60A5FA; } .pDot.on.mid { background:var(--muted); }
 .resRow { display:flex; align-items:center; gap:12px; padding:11px 0; border-bottom:1px solid var(--border); color:var(--ink); text-decoration:none; }
 .resRow:last-child { border-bottom:0; } .resRow.dim { opacity:.6; }
+.resSocGrid { display:grid; grid-template-columns:repeat(auto-fill, minmax(140px, 1fr)); gap:12px; }
+.resSoc { display:flex; flex-direction:column; gap:4px; color:var(--ink); text-decoration:none; min-width:0; }
+.resSoc b { font-size:14px; overflow-wrap:anywhere; } .resSocQr { display:block; background:#fff; border-radius:10px; aspect-ratio:1; }
+.resSocQr svg { display:block; width:100%; height:auto; border-radius:10px; }
 .resIcon { font-size:22px; flex:0 0 auto; } .resBody { flex:1; min-width:0; display:flex; flex-direction:column; gap:2px; font-size:14.5px; } .resBody .hint { margin:0; }
 .resPhone { font-weight:700; font-size:18px; letter-spacing:1px; } .resGo { color:var(--muted); } .resNote { font-size:13.5px; white-space:pre-line; }
 .resLogo { width:40px; height:40px; border-radius:10px; background:#fff; border:1px solid var(--border); display:flex; align-items:center; justify-content:center; overflow:hidden; font-size:20px; }
@@ -191,7 +195,16 @@ textarea { min-height:80px; resize:vertical; }
 .rosterRow:last-child { border-bottom:0; }
 .rosterRow.busy { opacity:.5; }
 .rosterName { flex:1; min-width:0; display:flex; flex-direction:column; gap:1px; font-size:14px; }
-.rosterName b { font-weight:600; overflow-wrap:anywhere; }   /* a full name wraps, never cut off */
+.rosterName b { font-weight:600; overflow-wrap:anywhere; }
+.rosterBday { align-self:flex-start; margin-top:2px; font:inherit; font-size:12.5px; color:var(--ink); background:transparent; border:1px solid var(--border); border-radius:999px; padding:1px 8px; cursor:pointer; }
+.rosterBday.none { color:var(--muted); border-style:dashed; }
+span.rosterBday { cursor:default; }
+.rosterBday.edit { display:flex; flex-wrap:wrap; align-items:center; gap:6px; border:0; padding:0; }
+.rosterBday.edit input { max-width:170px; }
+.bdayFoot { margin-top:6px; }
+.bdayUn { border:1px dashed var(--border); border-radius:10px; padding:8px 10px; margin:8px 0 4px; }
+.bdayUnRow { display:flex; flex-wrap:wrap; align-items:center; gap:8px; margin-top:6px; font-size:13.5px; }
+.bdayUnRow select { max-width:100%; }   /* a full name wraps, never cut off */
 .rosterTally { font-size:12.5px; color:var(--muted); margin:0 0 4px; }
 .avatar { width:44px; height:44px; border-radius:50%; object-fit:cover; flex:0 0 44px; background:var(--surface2); }
 .avatar.ph { display:inline-flex; align-items:center; justify-content:center; color:var(--muted); font-weight:700; font-size:14px; border:1px dashed var(--border2); }
@@ -245,6 +258,12 @@ textarea { min-height:80px; resize:vertical; }
 .step.current .dot { background:var(--ink); border-color:var(--ink); color:var(--accentInk); box-shadow:0 0 0 5px rgba(255,255,255,.14); }
 .stepName { font-size:15px; font-weight:600; padding-top:3px; } .step.todo .stepName { color:var(--muted); font-weight:400; }
 .stepNote { font-size:12.5px; color:var(--muted); margin-top:2px; line-height:1.4; }
+.twWeek { border:1px solid var(--border); border-radius:var(--rSm); margin:6px 0; } .twWeek.open { border-color:var(--accent); }
+.twHead { display:flex; flex-wrap:wrap; align-items:center; gap:6px 10px; width:100%; background:none; border:0; color:var(--ink); font:inherit; text-align:left; padding:10px 12px; cursor:pointer; }
+.twHead[disabled] { cursor:default; opacity:.7; } .twHead .hint { margin:0; flex:1 1 auto; }
+.twSt { font-size:12px; border-radius:999px; padding:2px 8px; border:1px solid var(--border); } .twSt.done { color:var(--good); border-color:var(--good); } .twSt.due { color:var(--warn); border-color:var(--warn); } .twSt.later { color:var(--muted); }
+.twBody { padding:0 12px 12px; } .twTotals { margin-top:12px; }   /* a team's numbers, week by week (Dec 2026) */
+.orPDay { padding:8px 0; border-top:1px solid var(--border); } .orPVisit { display:flex; gap:10px; margin-top:6px; } .orPTime { flex:none; min-width:96px; color:var(--muted); font-size:13px; font-variant-numeric:tabular-nums; }   /* the team's outreach schedule (Dec 2026) */
 .subItems { margin:6px 0 0; padding:0; list-style:none; font-size:13px; }
 .whoTag { font-size:10.5px; font-weight:700; letter-spacing:.4px; text-transform:uppercase; border-radius:999px; padding:1px 7px; margin-left:4px; vertical-align:2px; border:1px solid var(--border2); color:var(--muted); }
 .whoTag.you { color:var(--ink); border-color:var(--ink); }
@@ -275,6 +294,9 @@ textarea { min-height:80px; resize:vertical; }
 .whatTab .n { font-size:11.5px; font-weight:600; opacity:.7; }
 /* on a phone, four to a row: All and the seven kinds make two even rows, none left alone (Nov 2026) */
 @media (max-width:599px) { .whatTabs { display:grid; grid-template-columns:repeat(4, minmax(0,1fr)); gap:4px; } .whatTab { padding:9px 4px; font-size:13px; gap:4px; } }
+/* View as applicant's two-way switch (sample / one of ours): two wide halves, and words that wrap rather than get cut off */
+.whatTabs.pvMode { display:grid; grid-template-columns:repeat(2, minmax(0,1fr)); }
+.whatTabs.pvMode .whatTab { white-space:normal; text-align:center; line-height:1.25; }
 /* the application form */
 .formProgress { display:flex; flex-direction:column; align-items:center; gap:8px; font-size:13px; color:var(--muted); }
 .formProgress .bar { width:220px; max-width:70vw; height:4px; background:var(--border2); border-radius:2px; overflow:hidden; }
@@ -544,6 +566,19 @@ body.guideOn { overflow:hidden; }
 .filePrev { display:block; max-width:100%; max-height:45vh; margin:0 auto 12px; border-radius:var(--rSm); }
 .fileBtns { display:flex; flex-direction:column; gap:8px; }
 .fileBtns .btn { text-align:center; text-decoration:none; margin:0; }
+.sgGroup { border-top:1px solid var(--border); padding:8px 0; }
+.sgHead { display:flex; flex-direction:column; align-items:flex-start; gap:2px; width:100%; background:none; border:0; padding:0; color:inherit; font:inherit; text-align:left; cursor:pointer; }
+.sgRow { font-size:14px; }
+.dtsPickList{ display:grid; gap:8px; }
+.dtsPickBtn{ display:flex; flex-direction:column; align-items:flex-start; gap:2px; text-align:left; padding:12px 14px; border-radius:12px; border:1.5px solid var(--border2); background:var(--surface2); color:var(--ink); font:inherit; cursor:pointer; }
+.dtsPickBtn span{ font-size:13px; color:var(--muted); }
+.dtsPickBtn.on{ border-color:var(--ink); background:var(--ink); color:var(--bg); }
+.dtsPickBtn.on span{ color:inherit; opacity:.8; }
+.dtsYears{ margin-top:-4px; }
+.dtsPickCard.missing{ border-color:var(--warn); box-shadow:inset 3px 0 0 var(--warn); }
+.tappWho { margin:6px 0 0; }
+.tappWhoRow { display:grid; grid-template-columns:16px minmax(0,1fr) auto; gap:8px; align-items:baseline; padding:5px 0; border-top:1px solid var(--border); font-size:14px; }
+.tappWhoRow.in > span:first-child, .tappWhoRow.in .hint { color:var(--good); font-weight:600; }
 </style>
 </head>
 <body class="gate">
@@ -561,6 +596,7 @@ body.guideOn { overflow:hidden; }
 <script src="legal-km.js"></script>
 <script src="taxonomy.js"></script>
 <script src="duty.js"></script>
+<script src="socials.js" data-optional></script>
 <script src="outreach-guide.js"></script>
 <script src="personality.js"></script>
 <script>
@@ -649,7 +685,7 @@ var SUBITEM_LABEL = { documents:'Documents', reference:'Leader reference' };
    line on what it means while it is still ahead, and who does it. */
 var TEAM_STEP_LABEL = { account:'Create your account', form:'Send your application', call1:'1st call — getting to know each other',
   passports:'Passport copies for the whole team', photo:'Your team’s names and photos', flights:'Flight itineraries',
-  invitation:'Letter of invitation & supporting documents', evisa:'E-visas approved', rooms:'Rooms booked', call2:'2nd call — cultural orientation with your team',
+  invitation:'Letter of invitation & supporting documents', evisa:'E-visas approved', rooms:'Rooms booked', outreach:'Your outreach schedule', call2:'2nd call — cultural orientation with your team',
   practical:'Getting ready to travel', arrived:'Arrival at the base' };
 var TEAM_STEP_NOTE = {
   form:'Your answers save as a draft — come back any time.',
@@ -660,6 +696,7 @@ var TEAM_STEP_NOTE = {
   invitation:'From us — we prepare them once your passports, your team’s names and photos, and flights are in. You will find them under Documents and in “How to apply for your e-visa online”.',
   evisa:'Once we upload your letter of invitation, “How to apply for your e-visa online” opens right here, with everything you need. Then upload each approved e-visa under Documents.',
   rooms:'Our hospitality team books your beds for your dates. It ticks here once they have.',
+  outreach:'We plan your days with our ministries. Your schedule shows here once it is ready.',
   call2:'A call with your whole team to prepare for Cambodian culture and serving here.',
   practical:'Pack, pray and get ready. Message us with any last questions.'
 };
@@ -713,7 +750,7 @@ var P = { aview:'status', meet:null, teamEdit:null, menuOpen:false, access:null,
 })();
 /* Is Google sign-in on? (GP_GOOGLE_CLIENT_ID on the server.) Asked once; the
    sign-in redraws when the answer lands. */
-run('portalAuthConfig', [], function(d){ if(d && d.ok){ P.authCfg=d; if(d.google) gsiLoad_(); if(!P.auth && P.view!=='booting' && P.view!=='ref' && P.view!=='sign' && P.view!=='stay') render(); } }, function(){});
+run('portalAuthConfig', [], function(d){ if(d && d.ok){ P.authCfg=d; if(d.google) gsiLoad_(); if((!P.auth && P.view!=='booting' && P.view!=='ref' && P.view!=='sign' && P.view!=='stay') || pgStepWanted_()) render(); } }, function(){});
 /* The portal installs like the staff app: same service worker (network first,
    the last copy when offline), its own manifest. */
 (function(){
@@ -751,6 +788,7 @@ function boot_(){
     if(d && d.err==='auth'){ lsDel('gp-portal'); P.auth=null; P.view='login'; showMsg(t('Your sign-in didn’t work — please sign in again.')); render(); return; }
     if(d && d.err==='not_authorized'){ P.view='noaccess'; render(); return; }
     if(d && d.err==='staff_now'){ P.view='noaccess'; P.err='staff_now'; render(); return; }
+    if(d && d.err==='team_app'){ lsSet('gp-team', JSON.stringify(P.auth)); location.href='teams.html?teamapp=1'; return; }   // on a short-term team: its own view of the GP app
     if(d && d.err==='no_application'){ P.view='noaccess'; P.err='no_application'; render(); return; }
     P.view='login'; P.err='boot'; render();
   }, function(e){ P.view='login'; P.err='boot'; render(); showMsg(t('Connection problem — try again.')); });
@@ -781,10 +819,11 @@ function render(){
      and logo on top and one card underneath; signed in, the bar goes slim. */
   document.body.classList.toggle('gate', v!=='me' && v!=='crm' && v!=='form' && v!=='forms' && v!=='accounts' && v!=='preview' && v!=='resources' && v!=='team' && v!=='access' && v!=='legal' && v!=='visa' && v!=='import');
   var staffView = P.auth && P.boot && P.boot.role!=='applicant' && (v==='crm'||v==='forms'||v==='accounts'||v==='preview'||v==='resources'||v==='team'||v==='access'||v==='legal'||v==='visa'||v==='import');
-  var applicantTabs = P.auth && P.boot && P.boot.role==='applicant' && v==='me';
+  var gstep = v==='me' && pgStepWanted_();
+  var applicantTabs = P.auth && P.boot && P.boot.role==='applicant' && v==='me' && !gstep;
   document.body.classList.toggle('wideStaff', !!(staffView && v==='crm'));   // the list and a record side by side want the room
   try { m.innerHTML = (staffView ? staffNavHtml_(v) : applicantTabs ? applicantNavHtml_() : '') + (v==='booting' ? '<p class="sub" style="text-align:center;padding:40px 0">'+esc(t('Loading…'))+'</p>'
-    : v==='register' ? registerHtml_() : v==='choose' ? chooseHtml_() : v==='me' ? meTabHtml_() : v==='crm' ? crmHtml_() : v==='form' ? formHtml_() : v==='forms' ? formsHtml_() : v==='resources' ? resourcesAdminHtml_() : v==='team' ? teamAdminHtml_() : v==='access' ? accessHtml_() : v==='accounts' ? accountsHtml_() : v==='import' ? importHtml_() : v==='preview' ? previewHtml_()
+    : v==='register' ? registerHtml_() : v==='choose' ? chooseHtml_() : gstep ? pgStepHtml_() : v==='me' ? meTabHtml_() : v==='crm' ? crmHtml_() : v==='form' ? formHtml_() : v==='forms' ? formsHtml_() : v==='resources' ? resourcesAdminHtml_() : v==='team' ? teamAdminHtml_() : v==='access' ? accessHtml_() : v==='accounts' ? accountsHtml_() : v==='import' ? importHtml_() : v==='preview' ? previewHtml_()
     : v==='noaccess' ? noAccessHtml_() : v==='ref' ? refHtml_() : v==='stay' ? stayHtml_() : v==='join' ? joinHtml_() : v==='sign' ? signHtml_() : v==='legal' ? legalAdminHtml_() : v==='visa' ? visaAdminHtml_() : loginHtml_())
     + (P.menuOpen && P.auth && P.boot ? menuDrawerHtml_(v) : '')
     + (P.guideOpen && P.boot && typeof outreachGuideHtml==='function' ? guideOverlayHtml_() : '')
@@ -1080,7 +1119,7 @@ function signUrl_(token){ return location.origin + location.pathname + '?sign=' 
 function panelLegalHtml_(c){
   var st=P.signStat && P.signStat.id===c.id ? P.signStat : null;
   var h='<h3 style="margin-top:0">✍️ '+esc(t('Legal documents'))+'</h3>';
-  if(!st) return h+'<p class="sub" id="legalLoading">'+esc(t('Loading…'))+'</p>';
+  if(!st || st.busy) return h+'<p class="sub" id="legalLoading">'+esc(t('Loading…'))+'</p>';
   if(!st.ok) return h+'<p class="sub">'+esc(t('Could not load'))+'</p>';
   h+='<p class="sub" style="margin:0 0 8px">'+esc(c.type==='team' ? t('Send the team one link. Each person picks their name, reads and signs every document on their phone — no account needed.') : t('They sign these from their own dashboard once they are getting ready to come — or send them this link.'))+'</p>';
   if(P.signToken && P.signTokenFor===c.id){
@@ -1364,7 +1403,7 @@ function gsiLoad_(after){
   sc.onload=function(){
     try {
       _gsi.client=google.accounts.oauth2.initTokenClient({ client_id:P.authCfg.google, scope:'openid email profile', callback:onGoogleCred_,
-        error_callback:function(){ P.gBusy=false; render(); } });
+        error_callback:function(){ P.gBusy=false; if(P.gLinking){ P.gLinking=false; P.gLinkFailed=true; } render(); } });
       _gsi.ready=true; _gsi.loading=false;
       if(_gsi.after){ var f=_gsi.after; _gsi.after=null; f(); }
     } catch(e){ _gsi.loading=false; gsiFail_(); }
@@ -1372,7 +1411,7 @@ function gsiLoad_(after){
   sc.onerror=function(){ _gsi.loading=false; gsiFail_(); };
   document.head.appendChild(sc);
 }
-function gsiFail_(){ P.gBusy=false; render(); showMsg(t('Google sign-in could not load — use your email, or try again later.')); }
+function gsiFail_(){ P.gBusy=false; if(P.gLinking){ P.gLinking=false; P.gLinkFailed=true; } render(); showMsg(t('Google sign-in could not load — use your email, or try again later.')); }
 function gsiRender_(){}
 function googleGo_(){
   if(P.gBusy) return;
@@ -1385,6 +1424,7 @@ function onGoogleCred_(resp){
   var tok=resp && (resp.access_token || resp.credential); P.gBusy=false; if(!tok){ render(); return; }
   P.busy=true; render();
   if(P.view==='join'){ joinWithGoogle_(tok); return; }
+  if(P.gLinking){ pgLink_(tok); return; }
   run('portalLoginGoogle', [tok], function(d){
     P.busy=false;
     if(d && d.ok){ P.auth={ user:d.user, pin:d.token }; lsSet('gp-portal', JSON.stringify(P.auth)); P.boot=d; P.answers=(d.application && d.application.answers)||{}; P.gtoken=''; P.view = d.role==='applicant' ? 'me' : 'crm'; if(d.role!=='applicant') openFromLink_(d); render(); return; }
@@ -1393,6 +1433,7 @@ function onGoogleCred_(resp){
       P.gtoken=tok; P.reg.email=d.email||''; if(d.name && !P.reg.name) P.reg.name=d.name;
       P.view = P.apply ? 'register' : 'choose'; showMsg(t('Welcome! Tell us what you are applying for.')); render(); return;
     }
+    if(d && d.err==='team_app' && d.user && d.token){ lsSet('gp-team', JSON.stringify({ user:d.user, pin:d.token })); location.href='teams.html?teamapp=1'; return; }
     if(d && (d.err==='staff' || d.err==='staff_now')){ showMsg(t('That staff account has no portal access — opening the GP app, where you can continue with Google.')); setTimeout(function(){ location.href='teams.html'; }, 1200); render(); return; }
     showMsg(t('Google sign-in didn’t work — try again.'));
     render();
@@ -1413,6 +1454,44 @@ function joinHtml_(){
   h+=(P.authCfg && P.authCfg.google) ? googleBtnHtml_() : '<p class="hint">'+esc(t('Loading…'))+'</p>';
   return h+'</div></div>';
 }
+/* ---- everyone onto Google (Dec 2026, Andrew: "for all of the people that made accounts, can we push them to sign in using
+   Google?") ----
+   Signed in with a password or a PIN and no Google account connected, the portal opens on this step before anything else, as the
+   GP app does for staff. Only once Google has failed on this phone does "Continue for now" show (kept for today), so nobody whose
+   phone won't open Google is locked out. */
+function accRole_(a){ return a.team && a.team.role==='leader' ? t('Team leader') : t('Team member'); }
+function pgStepWanted_(){
+  if(!(P.authCfg && P.authCfg.google) || !P.auth || !P.boot || P.boot.role!=='applicant' || !P.boot.me) return false;
+  var me=P.boot.me; if(me.google || (me.authKind!=='password' && me.authKind!=='pin')) return false;
+  return lsGet('gp-portal-ggl-skip')!==new Date().toISOString().slice(0,10);
+}
+function pgStepHtml_(){
+  var me=P.boot.me||{};
+  var h='<div class="center" id="pgStep"><div class="gateTitle"><h2>🔐 '+esc(t('Sign in with Google from now on'))+'</h2></div><div class="card">'+
+    '<p class="sub">'+esc(gpT('Hi {name}! We’re moving everyone to Google sign-in: one tap, nothing to remember, and no one else can get into your account. Connect the Google account you use, and from then on tap Continue with Google.',{name:String(me.name||'').split(' ')[0]}))+'</p>'+
+    googleBtnHtml_().replace('id="googleBtn"','id="pgConnect"').replace(esc(t('Continue with Google')), esc(t('Connect my Google account')));
+  if(P.gLinkFailed) h+='<p class="hint" id="pgHelp" style="margin:12px 0 0">'+esc(t('Google didn’t open or didn’t work. Allow pop-ups for this site and try again, or open the portal in Safari or Chrome. You can also carry on with your password for today.'))+'</p>'+
+    '<button type="button" class="linkbtn inline" id="pgSkip" style="margin-top:8px">'+esc(t('Continue for now'))+' →</button>';
+  h+='<p class="hint" style="margin:14px 0 0">'+esc(t('Your password still works as well, until you no longer need it.'))+'</p>'+
+    '<button type="button" class="linkbtn inline" id="pgOut" style="margin-top:6px">'+esc(t('Sign out'))+'</button>';
+  return h+'</div></div>';
+}
+function bindPgStep_(){
+  on_('pgConnect', function(){ P.gLinking=true; googleGo_();
+    /* nothing came back from Google: say so and offer the way round */
+    setTimeout(function(){ if(P.gLinking && !P.busy){ P.gLinking=false; P.gLinkFailed=true; P.gBusy=false; render(); } }, 20000); });
+  on_('pgSkip', function(){ lsSet('gp-portal-ggl-skip', new Date().toISOString().slice(0,10)); render(); });
+  on_('pgOut', signOut_);
+}
+function pgLink_(tok){
+  run('portalLinkGoogle', [P.auth.user, P.auth.pin, tok], function(d){
+    P.busy=false; P.gLinking=false;
+    if(d && d.ok){ if(P.boot && P.boot.me) P.boot.me.google=true; showMsg(t('Done — from now on tap Continue with Google to sign in.')); render(); return; }
+    P.gLinkFailed=true;
+    showMsg(d && d.err==='google_taken' ? t('That Google account belongs to another account here — choose the Google account that is yours.') : t('Google sign-in didn’t work — try again.'));
+    render();
+  }, function(){ P.busy=false; P.gLinking=false; P.gLinkFailed=true; render(); });
+}
 function joinWithGoogle_(tok){
   run('portalJoin', [P.join.token, tok], function(d){
     P.busy=false;
@@ -1425,7 +1504,14 @@ function joinWithGoogle_(tok){
 }
 /* a student's portal has a way into the GP app — the real app, in its student mode */
 function gpAppBtnHtml_(app){
+  if(app && app.type==='team' && app.status!=='closed'){
+    if(!app.submittedAt) return '<p class="hint" id="gpAppLater" style="margin:12px 0 0">📱 '+esc(t('Once you send in your application, your team’s GP app opens here: your numbers, the outreach schedule, chores and meals, Learn Khmer and the resources.'))+'</p>';
+    return '<button type="button" class="btn gpAppBtn" id="goTeamApp" style="margin:12px 0 0">📱 '+esc(t('Open our team’s GP app'))+'</button>'+
+      '<p class="hint" style="margin:6px 0 0">'+esc(t('Your numbers, the outreach schedule, chores and meals, Learn Khmer and the resources. Send your team the link below so each of them has it too.'))+'</p>';
+  }
   if(!app || app.type!=='student' || app.status==='closed') return '';
+  /* the GP app opens once they are accepted (studentAuth_, Nov 2026) */
+  if(['accepted','practical','arrived'].indexOf(app.status)===-1) return '<p class="hint" id="gpAppLater" style="margin:12px 0 0">📱 '+esc(t('Once you are accepted, the GP app opens for you here: your weekly schedules, goals, habits, mentorship and the Library.'))+'</p>';
   return '<button type="button" class="btn gpAppBtn" id="goGpApp" style="margin:12px 0 0">📱 '+esc(t('Go to GP app'))+'</button>'+
     '<p class="hint" style="margin:6px 0 0">'+esc(t('Your weekly schedules, goals, habits, mentorship, strengths and the Library.'))+'</p>';
 }
@@ -1523,7 +1609,7 @@ function teamTodoHtml_(app){
       var tp=P.tphotos; if(tp && (tp.people||[]).length){ var have=tp.people.filter(function(p){ return (tp.photos||{})[p.key]; }).length; extra=gpT('{have} of {n} have a photo',{have:have, n:tp.people.length}); } }
     else if(id==='evisa') btn='<button class="btn small" id="visaHowGo">🛂 '+esc(t('How to apply for your e-visa online'))+' →</button>';
     else if(id==='practical') btn='<button class="btn small" data-teamgo="legal">'+esc(t('Read and sign'))+' →</button> <button class="btn ghost small" data-teamgo="guide">'+esc(t('Open the guide'))+'</button>';
-    else if(id==='numbers') btn='<button class="btn small" data-aview="metrics">'+esc(t('Enter our numbers'))+' →</button>';
+    else if(id==='numbers') btn='<button class="btn small" data-goteamapp="1">📱 '+esc(t('Enter them in the GP app'))+' →</button>';
     return '<li class="todoRow" data-todo="'+id+'"><span class="todoDot" aria-hidden="true"></span><div><b>'+esc(t(tx[0]))+'</b><div class="sub">'+esc(t(tx[1]))+'</div>'+
       (extra ? '<div class="hint todoExtra">'+esc(extra)+'</div>' : '')+'<div class="todoBtns">'+btn+'</div></div></li>';
   };
@@ -1544,7 +1630,11 @@ function teamTodoHtml_(app){
 var AVIEWS=[['status','📋','Application'],['team','👥','Our team'],['strengths','🧭','Strengths'],['metrics','📊','Metrics'],['schedule','📅','Schedule'],['resources','📚','Resources']];
 /* A student's portal is just where their application stands and the way into the GP app — no
    tabs (Uriah, Oct 2026): their team, strengths, schedules and resources are in the GP app. */
-function studentPortal_(){ var app=P.boot && P.boot.application; return !!(app && app.type==='student'); }
+function studentPortal_(){ var app=P.boot && P.boot.application; return !!(app && (app.type==='student' || app.type==='team')); }
+/* A team's too (Dec 2026, Andrew: "since we're moving it all to the impact app view, take it out of the portal view of the teams
+   … it will only show application, and then GP app"): their numbers, outreach schedule, chores and meals, resources and Learn
+   Khmer are the team's view of the GP app (teams/43-teamapp.js); the portal keeps the application. */
+function teamPortal_(){ var app=P.boot && P.boot.application; return !!(app && app.type==='team'); }
 function applicantNavHtml_(attr){
   if(studentPortal_()) return '';
   attr=attr||'data-aview';
@@ -1739,7 +1829,7 @@ function pTestHtml_(){
   return h;
 }
 /* ---- 📚 Resources ---- */
-var RES_KIND_ICON={ guide:'📘', link:'🔗', phone:'📞', note:'📝', app:'📱' };
+var RES_KIND_ICON={ guide:'📘', link:'🔗', phone:'📞', note:'📝', app:'📱', social:'📲' };
 /* an app's logo: the favicon of the site it is got from, with 📱 if that never arrives */
 function appLogoHtml_(url){
   var host=''; try { host=new URL(url).hostname; } catch(e){}
@@ -1749,7 +1839,7 @@ function resourcesHtml_(){
   var d=P.resources;
   var h='<div class="wide"><div class="gateTitle"><h2>'+esc(t('Resources'))+'</h2><p class="sub">'+esc(t('What to read before you come, who to call, and where to go.'))+'</p></div>';
   if(!d) return h+'<div class="card"><p class="sub" style="margin:0">'+esc(t('Loading…'))+'</p></div></div>';
-  var items=d.items||[], guides=items.filter(function(r){ return r.kind==='guide'; }), phones=items.filter(function(r){ return r.kind==='phone'; }), links=items.filter(function(r){ return r.kind==='link'; }), notes=items.filter(function(r){ return r.kind==='note'; }), apps=items.filter(function(r){ return r.kind==='app'; });
+  var items=d.items||[], guides=items.filter(function(r){ return r.kind==='guide'; }), phones=items.filter(function(r){ return r.kind==='phone'; }), links=items.filter(function(r){ return r.kind==='link'; }), notes=items.filter(function(r){ return r.kind==='note'; }), apps=items.filter(function(r){ return r.kind==='app'; }), socs=items.filter(function(r){ return r.kind==='social' && /^https:\/\//.test(r.value||''); });
   var row=function(r){
     if(r.kind==='guide') return '<div class="resRow"><span class="resIcon">📘</span><div class="resBody"><b>'+esc(r.title)+'</b>'+(r.note?'<span class="hint">'+esc(r.note)+'</span>':'')+'</div>'+(typeof outreachGuideHtml==='function' ? '<button class="btn small" id="openGuide">'+esc(t('Open'))+'</button>' : '')+'</div>';
     if(r.kind==='phone') return '<a class="resRow" href="tel:'+esc(r.value.replace(/\s+/g,''))+'"><span class="resIcon">📞</span><div class="resBody"><b>'+esc(r.title)+'</b>'+(r.note?'<span class="hint">'+esc(r.note)+'</span>':'')+'</div><span class="resPhone">'+esc(r.value)+'</span></a>';
@@ -1759,6 +1849,14 @@ function resourcesHtml_(){
       : '<div class="resRow dim"><span class="resIcon">🔗</span><div class="resBody"><b>'+esc(r.title)+'</b><span class="hint">'+esc(r.note||'')+(r.note?' · ':'')+esc(t('Coming soon'))+'</span></div></div>';
     return '<div class="resRow"><span class="resIcon">📝</span><div class="resBody"><b>'+esc(r.title)+'</b>'+(r.note?'<span class="hint">'+esc(r.note)+'</span>':'')+(r.value?'<span class="resNote">'+esc(r.value)+'</span>':'')+'</div></div>';
   };
+  if(socs.length){
+    var qrOk=typeof gpQrReady==='function' && gpQrReady();
+    if(!qrOk && typeof gpQrLoad==='function') gpQrLoad(function(){ if(P.aview==='resources' || P.view==='resources' || P.view==='preview') render(); });
+    h+='<div class="card" id="resSoc"><h3 style="margin-top:0">📲 '+esc(t('Stay connected'))+'</h3><p class="hint" style="margin:0 0 8px">'+esc(t('Follow us — scan a code with your phone’s camera, or tap to open.'))+'</p><div class="resSocGrid">'+socs.map(function(r){
+      var k=typeof gpSocKind==='function' ? gpSocKind(r.value) : { icon:'🌐', id:'web' };
+      return '<a class="resSoc" data-ressoc="'+esc(k.id)+'" href="'+esc(r.value)+'" target="_blank" rel="noopener"><span class="resSocQr">'+(qrOk ? gpQrSvg(r.value, r.title) : '')+'</span><b>'+k.icon+' '+esc(r.title)+'</b>'+(r.note?'<span class="hint">'+esc(r.note)+'</span>':'')+'</a>';
+    }).join('')+'</div></div>';
+  }
   if(guides.length) h+='<div class="card"><h3 style="margin-top:0">'+esc(t('Guides'))+'</h3>'+guides.map(row).join('')+'</div>';
   if(phones.length) h+='<div class="card"><h3 style="margin-top:0">🚨 '+esc(t('Emergency numbers in Cambodia'))+'</h3><p class="hint" style="margin:0 0 6px">'+esc(t('Tap to call. Tell them where you are first.'))+'</p>'+phones.map(row).join('')+'</div>';
   if(apps.length) h+='<div class="card"><h3 style="margin-top:0">📱 '+esc(t('Apps to get before you come'))+'</h3><p class="hint" style="margin:0 0 6px">'+esc(t('Download them at home — the tuk-tuk apps are how everyone gets around.'))+'</p>'+apps.map(row).join('')+'</div>';
@@ -1858,9 +1956,9 @@ function resourcesAdminHtml_(){
   if(!d) return h+'<div class="card"><p class="sub" style="margin:0">'+esc(t('Loading…'))+'</p></div></div>';
   var items=P.resDraft||d.items;
   h+='<div class="card">'+items.map(function(r, i){
-    return '<div class="resEdit" data-resrow="'+i+'"><div class="teamGrid2"><div><label class="f" style="margin-top:0">'+esc(t('Kind'))+'</label><select data-resf="'+i+'|kind">'+['guide','link','phone','note','app'].map(function(k){ return '<option value="'+k+'"'+(r.kind===k?' selected':'')+'>'+RES_KIND_ICON[k]+' '+esc(t({guide:'Guide (in the portal)', link:'Link', phone:'Phone number', note:'Note', app:'App to download'}[k]))+'</option>'; }).join('')+'</select></div>'+
+    return '<div class="resEdit" data-resrow="'+i+'"><div class="teamGrid2"><div><label class="f" style="margin-top:0">'+esc(t('Kind'))+'</label><select data-resf="'+i+'|kind">'+['guide','link','phone','note','app','social'].map(function(k){ return '<option value="'+k+'"'+(r.kind===k?' selected':'')+'>'+RES_KIND_ICON[k]+' '+esc(t({guide:'Guide (in the portal)', link:'Link', phone:'Phone number', note:'Note', app:'App to download', social:'Social media or Telegram (with a QR code)'}[k]))+'</option>'; }).join('')+'</select></div>'+
       '<div><label class="f" style="margin-top:0">'+esc(t('Title'))+'</label><input type="text" data-resf="'+i+'|title" value="'+esc(r.title)+'" maxlength="120"></div></div>'+
-      '<label class="f">'+esc(r.kind==='phone' ? t('Number') : r.kind==='link' ? t('Web address') : r.kind==='app' ? t('Where to get it (the app’s page)') : r.kind==='guide' ? t('Which guide') : t('Text'))+'</label><input type="text" data-resf="'+i+'|value" value="'+esc(r.value||'')+'" maxlength="500" placeholder="'+esc(r.kind==='link' || r.kind==='app' ? 'https://…' : r.kind==='phone' ? '117' : '')+'">'+
+      '<label class="f">'+esc(r.kind==='phone' ? t('Number') : r.kind==='link' ? t('Web address') : r.kind==='app' ? t('Where to get it (the app’s page)') : r.kind==='social' ? t('The page’s address (Facebook, Instagram, YouTube, TikTok, Telegram…) — hidden until it is filled in') : r.kind==='guide' ? t('Which guide') : t('Text'))+'</label><input type="text" data-resf="'+i+'|value" value="'+esc(r.value||'')+'" maxlength="500" placeholder="'+esc(r.kind==='link' || r.kind==='app' || r.kind==='social' ? 'https://…' : r.kind==='phone' ? '117' : '')+'">'+
       '<label class="f">'+esc(t('Short note'))+'</label><input type="text" data-resf="'+i+'|note" value="'+esc(r.note||'')+'" maxlength="300">'+
       '<div class="schedRowBtns"><button class="linkbtn inline" data-resup="'+i+'">↑</button><button class="linkbtn inline" data-resdown="'+i+'">↓</button><button class="linkbtn inline danger" data-resdel="'+i+'">'+esc(t('Remove'))+'</button></div></div>';
   }).join('')+'<button class="btn ghost small" id="resAdd">＋ '+esc(t('Add one'))+'</button></div>';
@@ -1943,6 +2041,7 @@ function stepLiHtml_(app, st, i){
       (it.id==='reference' && !it.done && app.submittedAt && app.status!=='closed' ? ' <button class="linkbtn inline" data-refgo="1">'+esc(t('Send the link to my leader'))+' →</button>' : '')+'</li>'; }).join('')+'</ul>' : '')+
     (isTeam && st.id==='evisa' && app.visaOpen ? visaHowHtml_(app) : '')+
     (isTeam && st.id==='rooms' && app.rooms ? '<div class="stepNote">🛏 '+esc(roomsLine_(app.rooms))+'</div>' : '')+
+    (isTeam && st.id==='outreach' && app.outreach ? '<div class="stepNote">📅 '+esc(gpT('{n} visits planned',{n:(app.outreach.visits||[]).length}))+' <button class="linkbtn inline" data-gooutreach="1">'+esc(t('See it'))+' ↓</button></div>' : '')+
     '</div></li>';
 }
 /* the staff record, shaped like the applicant's own view of it (portalAppOut_ on the server), so the
@@ -1952,6 +2051,7 @@ function asApplicant_(c){
   var visaOpen = !!c.needsVisa && (!!v.early || (c.type==='team' ? (docs.some(function(d){ return d.kind==='invitation'; }) || !!v.invitationSent || (c.steps||[]).some(function(st){ return st.id==='invitation' && st.marked; })) : !!v.invitationSent));
   return { id:c.id, campus:c.campus||'', type:c.type, school:c.school||'', stage:c.stage, status:c.status, submittedAt:(c.portal && c.portal.submittedAt)||null,
     needsVisa:!!c.needsVisa, refNeeded:!!c.refNeeded, visa:v, visaOpen:visaOpen, rooms:c.type==='team' ? ((c.portal && c.portal.rooms)||null) : undefined,
+    outreach:c.type==='team' ? ((c.portal && c.portal.outreach)||null) : undefined,
     docs:docs, steps:c.steps||[] };
 }
 function asSeenHtml_(c, inner){ return '<div class="asSeen" data-ascampus="'+esc(c.campus||DEFAULT_CAMPUS)+'"><div class="eyebrow">👁 '+esc(c.type==='team' ? t('As the team sees it') : t('As they see it'))+'</div>'+inner+'</div>'; }
@@ -1964,11 +2064,12 @@ function meHtml_(){
   if(P.refNext && refOpen) h+='<div class="banner" id="refNext"><b>✅ '+esc(t('Your application is in.'))+'</b><br>'+esc(t('Next: send the reference link to your pastor or leader — it is ready below.'))+
     '<div style="margin-top:8px"><button class="btn small" id="refGo">'+esc(t('Send the link to my leader'))+'</button></div></div>';
   h+='<div class="card hero"><div class="eyebrow">'+esc(t('Your application'))+'</div>'+
-    '<h1 style="font-size:26px">'+esc(me.name)+'</h1><p class="sub" style="margin:2px 0 12px">'+esc(t('Applying for'))+': <b style="color:var(--ink)">'+esc(applyLabel_(app.type, app.school))+'</b>'+(app.campus?' · '+esc(campusName_(app.campus)):'')+'</p>'+
+    '<h1 style="font-size:26px">'+esc(me.name)+'</h1><p class="sub" style="margin:2px 0 12px">'+esc(t('Applying for'))+': <b style="color:var(--ink)">'+esc(applyLabel_(app.type, app.school))+'</b>'+(app.campus?' · '+esc(campusName_(app.campus)):'')+'</p>'+dtsMineHtml_(app)+
     '<span class="pill big '+esc(app.status)+'" id="statusPill">'+esc(t(STATUS_LABEL[app.status]||app.status))+'</span>'+
     '<p class="sub" style="margin:12px 0 0">'+esc(gpT(statusNote_(app), {app:appName, campus:campusName_(app.campus||DEFAULT_CAMPUS)}))+'</p>'+(teamTodo_(app) ? teamTodoHtml_(app) : visaGoHtml_(app))+gpAppBtnHtml_(app)+
     (!app.submittedAt && app.status!=='closed' ? '<div class="banner" id="applyNext" style="margin:12px 0 0"><b>'+esc(t('Next: send in your application'))+'</b><br>'+esc(t('Your account is made, but we only see your application once you submit it.'))+
       '<button class="btn small" id="openFormTop" style="margin-top:8px">'+esc(t('Fill out my application'))+'</button></div>' : '')+'</div>';
+  if(app.type==='team' && app.submittedAt && app.status!=='closed') h+=teamLinksHtml_('', app);   // the two links to send the team (Dec 2026)
   h+='<div class="card"><h3 style="margin-top:0">'+esc(t('Where you are'))+'</h3><ol class="timeline" id="timeline">'+app.steps.map(function(st, i){ return stepLiHtml_(app, st, i); }).join('')+'</ol></div>';
   h+='</div><div>';
   var guideH=guideCardHtml_(app), formH='', restH='';
@@ -1982,6 +2083,8 @@ function meHtml_(){
       : '<p class="sub" style="margin:0 0 8px">'+esc(done ? gpT('{done} of {total} answered — pick up where you left off.',{done:done,total:total}) : t('A few sections about you, your faith and what you are applying for. Your answers save as you go.'))+'</p>'+
         '<button class="btn small" id="openForm">'+esc(done ? t('Continue my application') : t('Fill out my application'))+'</button>')+'</div>';
   if(app.refNeeded) restH+='<div class="card" id="refCard"><h3 style="margin-top:0">🙏 '+esc(t('Leader reference'))+'</h3>'+refCardHtml_(app)+'</div>';
+  if(app.type===TEAM_TYPE && app.status!=='closed') restH+=teamQuickHtml_(app.answers||{}, app.quick, 'me', app.campus, false);   // dates and team size, changed in one place (Dec 2026)
+  if(app.type!=='team') restH+=outreachCardHtml_(app);   // a team's outreach schedule is in its GP app now (Dec 2026)
   restH+=legalCardHtml_(app);
   restH+=membersCardHtml_(app);
   restH+=visaCardHtml_(app);
@@ -2237,6 +2340,8 @@ function crmHtml_(){
   if(P.what===null || (P.what && whatKeys.indexOf(P.what)===-1)) P.what = (scope && whatKeys.length===1) ? whatKeys[0] : '';
   var whatOf=function(c){ return c.type==='student' ? (c.school||'') : c.type; };
   var list=all.filter(function(c){ return (!P.campusFilter || c.campus===P.campusFilter) && (!P.what || whatOf(c)===P.what) && (!P.audFilter || c.audience===P.audFilter); });
+  var dtsTabs=P.what==='dts' ? dtsTabs_(list) : null;
+  if(dtsTabs && P.dtsSch) list=list.filter(function(c){ return P.dtsSch==='_none' ? !c.dtsSchool : c.dtsSchool===P.dtsSch; });
   var live=list.filter(function(c){ return !c.archived; });
   var counts={}; live.forEach(function(c){ counts[c.stage]=(counts[c.stage]||0)+1; });
   var h='<div class="panelHead"><div><h1 style="font-size:28px">'+esc(t('Applications'))+'</h1><p class="sub">'+esc(gpT('{n} open · signed in as {name} ({role})',{n:live.length, name:d.me.name, role:(d.role==='portal-admin' ? t('portal admin') : t('portal staff'))}))+(scope ? ' · '+esc(t('You see'))+': '+esc(seesText_(scope)) : '')+'</p></div>'+
@@ -2252,9 +2357,11 @@ function crmHtml_(){
       return '<button class="whatTab'+(P.what===k?' on':'')+'" data-whatfilter="'+k+'" role="tab">'+esc(k==='team' ? t('Teams') : a.label)+' <span class="n">'+n+'</span></button>'; }).join('')+'</div>';
   h+='<div class="chips" style="margin:-6px 0 12px">'+[['',t('Khmer and international')],['khmer',t('Khmer')],['international',t('International')]].map(function(x){
     return '<button class="chip'+(P.audFilter===x[0]?' on':'')+'" data-audfilter="'+x[0]+'">'+esc(x[1])+'</button>'; }).join('')+'</div>';
+  if(dtsTabs) h+=dtsTabs.html;
   var tileStages = P.what==='team' ? stagesOf_('team').filter(function(s){ return s!=='arrived'; }) : ['new','applied','contacted','interview','accepted','practical'];
   h+='<div class="tiles">'+tileStages.map(function(s){ return [s, t(STAGE_LABEL[s]||s)]; }).map(function(x){
     return '<div class="tile"><div class="tileNum">'+(counts[x[0]]||0)+'</div><div class="tileLbl">'+esc(x[1])+'</div></div>'; }).join('')+'</div>';
+  h+=schoolGroupsHtml_();   // a school as a group, with its app link
   h+='<div class="crm'+(P.sel?' open':'')+'"><div>';
   h+='<div class="tools"><input type="text" id="q" placeholder="'+esc(t('Search by name, email or phone'))+'" value="'+esc(P.q)+'"></div>';
   var dueN=list.filter(isDue_).length;
@@ -2400,10 +2507,11 @@ function panelHtml_(c, byId){
   if(c.needsVisa && c.portal && c.portal.visa && c.portal.visa.extraDocs) ov+=uofnNoteHtml_(c, 'uofnNote');
   ov+=panelTeamFlowHtml_(c);
   var docsN=((c.portal && c.portal.docs)||[]).length, ppl=(c.portal && c.portal.members)||[];
+  if(c.type==='team' && !c.archived) ov=teamLinksHtml_(c.id, c)+ov;   // the two links to send the team, first thing (Dec 2026)
   var tabs=[
     ['overview','📋',t('Overview'), ov, ''],
     ['trip','✈️',t('Trip'), panelTripHtml_(c), ''],
-    ['people','👥',t('People'), panelMembersHtml_(c), c.type==='team' ? String(ppl.length) : ''],
+    ['people','👥',t('People'), panelMembersHtml_(c), c.type==='team' ? (function(){ var a0=(c.portal && ((c.portal.form && c.portal.form.answers) || c.portal.draft)) || {}; return String(Math.max(teamHeadcount_(a0, ppl, c.name).total, teamSaid_(a0))); })() : ''],   // leaders included
     ['docs','📎',t('Documents'), panelVisaHtml_(c)+panelDocsHtml_(c)+panelReferenceHtml_(c), docsN ? String(docsN) : ''],
     ['numbers','📊',t('Numbers'), panelTeamNumbersHtml_(c), ''],
     ['legal','✍️',t('Legal'), panelLegalHtml_(c), legalBadge_(c)],
@@ -2489,6 +2597,29 @@ function portalConfetti_(){
     setTimeout(function(){ if(wrap.parentNode) wrap.parentNode.removeChild(wrap); }, 3000);
   } catch(e){}
 }
+/* ==================== Which DTS (Dec 2026, Andrew) ====================
+   "Whatever they click, whatever they select, they will be put into that 2027 January DTS group." The schools are the ones
+   GPDTS has set up in its Database that haven't started yet (the server's dtsOpenSchools_ — so the 2028 school appears once
+   it is added). The pick is answers.dtsSchool; one school on offer is picked for them, and they can still see it. */
+function dtsPickList_(){ return (P.boot && Array.isArray(P.boot.dtsSchools)) ? P.boot.dtsSchools : []; }
+function dtsSchoolName_(sc){ var l=String((sc && sc.label)||''); return /dts/i.test(l) ? l : 'DTS · '+l; }
+function dtsDates_(sc){ return sc.from ? fmtDate_(sc.from)+(sc.to ? ' – '+fmtDate_(sc.to) : '') : ''; }
+function dtsPickMissing_(){ var L=dtsPickList_(); return L.length && !L.some(function(x){ return x.id===P.answers.dtsSchool; }) ? ['dtsSchool'] : []; }
+function dtsPickHtml_(){
+  var L=dtsPickList_(); if(!L.length) return '';
+  if(L.length===1 && !P.answers.dtsSchool) P.answers.dtsSchool=L[0].id;
+  var miss=P.formMissing && P.formMissing.indexOf('dtsSchool')>-1;
+  return '<div class="card dtsPickCard'+(miss?' missing':'')+'" id="dtsPick"><h2>🎓 '+esc(t('Which DTS are you applying for?'))+' <span class="req">*</span></h2>'+
+    '<p class="sub">'+esc(t('Pick the school you want to join — this puts you with its students.'))+'</p><div class="dtsPickList">'+
+    L.map(function(sc){ var on=P.answers.dtsSchool===sc.id;
+      return '<button type="button" class="dtsPickBtn'+(on?' on':'')+'" data-dtspick="'+esc(sc.id)+'" aria-pressed="'+(on?'true':'false')+'"><b>'+(on?'✓ ':'')+esc(dtsSchoolName_(sc))+'</b><span>'+esc(dtsDates_(sc))+'</span></button>'; }).join('')+'</div></div>';
+}
+function dtsMineHtml_(app){
+  var L=dtsPickList_(); if(!L.length || app.status==='closed') return '';
+  var pick=(app.answers||{}).dtsSchool, sc=L.filter(function(x){ return x.id===pick; })[0];
+  if(sc) return '<p class="sub" id="dtsMine" style="margin:-6px 0 12px">🎓 <b style="color:var(--ink)">'+esc(dtsSchoolName_(sc))+'</b>'+(sc.from ? ' · '+esc(dtsDates_(sc)) : '')+'</p>';
+  return app.submittedAt ? '<div class="banner" id="dtsChooseBox" style="margin:0 0 12px"><b>🎓 '+esc(t('Which DTS are you applying for?'))+'</b><br><button class="btn small" id="dtsChoose" style="margin-top:8px">'+esc(t('Choose my school'))+'</button></div>' : '';
+}
 function formHtml_(){
   var d=P.boot, app=d.application, form=d.form;
   if(!form){ return '<div class="center"><div class="card"><p class="sub">'+esc(t('Loading…'))+'</p><button class="linkbtn" id="formClose2">'+esc(t('Back to my application'))+'</button></div></div>'; }
@@ -2499,6 +2630,7 @@ function formHtml_(){
   var h='<div class="wide"><div class="gateTitle"><div class="eyebrow">'+esc(lt_(form.title))+'</div>'+
     '<div class="formProgress"><span>'+esc(gpT('Section {i} of {n}',{i:P.formSec+1, n:secs.length}))+'</span><div class="bar"><div style="width:'+Math.round((P.formSec+1)/secs.length*100)+'%"></div></div></div></div>';
   var icon=SECTION_ICON[sec.id]||'';
+  if(P.formSec===0) h+=dtsPickHtml_();
   h+='<div class="card">'+(icon?'<div class="secIcon">'+icon+'</div>':'')+'<h2>'+esc(lt_(sec.title))+'</h2>'+(lt_(sec.help)?'<p class="sub">'+esc(lt_(sec.help))+'</p>':'')+
     qs.map(function(q){ return questionHtml_(q, P.answers[q.id], 'a_', P.formMissing && P.formMissing.indexOf(q.id)>-1); }).join('')+'</div>';
   /* Two modes: filling in (draft autosave, Submit on the last section) and,
@@ -2539,16 +2671,21 @@ function bindForm_(){
   document.querySelectorAll('[data-ans]').forEach(function(el){ el.oninput=el.onchange=function(){ readAnswers_(); P.formMissing=null; saveDraft_(false); if(el.hasAttribute('data-attachq')){ var y=window.scrollY; render(); window.scrollTo(0, y); } }; });
   var close=function(){ readAnswers_(); saveDraft_(true); if(app.submittedAt){ P.answers=JSON.parse(JSON.stringify(app.answers||{})); P.editMine=false; } P.view='me'; render(); };
   on_('formClose', close); on_('formClose2', close);
+  document.querySelectorAll('[data-dtspick]').forEach(function(b){ b.onclick=function(){
+    readAnswers_(); P.answers.dtsSchool=b.getAttribute('data-dtspick');
+    if(P.formMissing) P.formMissing=P.formMissing.filter(function(x){ return x!=='dtsSchool'; });
+    saveDraft_(true); var y=window.scrollY; render(); window.scrollTo(0, y);
+  }; });
   on_('formBack', function(){ readAnswers_(); saveDraft_(true); P.formSec--; P.formMissing=null; render(); window.scrollTo(0,0); });
   on_('formNext', function(){
     readAnswers_();
-    var miss=sectionMissing_(secs[P.formSec], app.audience);
-    if(miss.length){ P.formMissing=miss; render(); showMsg(t('Please answer the questions marked *')); var first=document.querySelector('.qBlock.missing'); if(first) first.scrollIntoView({ behavior:'smooth', block:'center' }); return; }
+    var miss=(P.formSec===0 ? dtsPickMissing_() : []).concat(sectionMissing_(secs[P.formSec], app.audience));
+    if(miss.length){ P.formMissing=miss; render(); showMsg(t('Please answer the questions marked *')); var first=document.querySelector('.dtsPickCard.missing, .qBlock.missing'); if(first) first.scrollIntoView({ behavior:'smooth', block:'center' }); return; }
     saveDraft_(true); P.formSec++; if(secs[P.formSec]) showMsg((SECTION_ICON[secs[P.formSec].id]||'👉')+' '+gpT('Nice — next: {step}',{step:lt_(secs[P.formSec].title)})); P.formMissing=null; render(); window.scrollTo(0,0);
   });
   on_('formSubmit', function(){
     readAnswers_();
-    var miss=sectionMissing_(secs[P.formSec], app.audience);
+    var miss=(P.formSec===0 ? dtsPickMissing_() : []).concat(sectionMissing_(secs[P.formSec], app.audience));
     if(miss.length){ P.formMissing=miss; render(); showMsg(t('Please answer the questions marked *')); return; }
     clearTimeout(draftTimer_); P.busy=true; render();
     var updating=!!app.submittedAt;
@@ -2564,7 +2701,8 @@ function bindForm_(){
         render(); return; }
       if(d && d.err==='missing' && d.missing){
         P.formMissing=d.missing;
-        for(var i=0;i<secs.length;i++){ if(askedIn_(secs[i], app.audience).some(function(q){ return d.missing.indexOf(q.id)>-1; })){ P.formSec=i; break; } }
+        if(d.missing.indexOf('dtsSchool')>-1) P.formSec=0;
+        else for(var i=0;i<secs.length;i++){ if(askedIn_(secs[i], app.audience).some(function(q){ return d.missing.indexOf(q.id)>-1; })){ P.formSec=i; break; } }
         showMsg(t('A few required answers are still missing.')); render(); return;
       }
       showMsg(d && d.err==='submitted' ? t('This application was already submitted.') : t('Could not send — try again.')); render();
@@ -2580,7 +2718,7 @@ function previewHtml_(){
   var d=P.boot, pv=P.pv;
   var h='<div class="panelHead"><div><h1 style="font-size:28px">👁 '+esc(t('View as applicant'))+'</h1><p class="sub">'+esc(t('What an applicant sees on their own screen, drawn by the same code — every tab. Look only; nothing here can be changed from this side.'))+'</p></div>'+
     '<button class="btn ghost small" id="toCrm">← '+esc(t('Applications'))+'</button></div>';
-  h+='<div class="whatTabs"><button class="whatTab'+(pv.mode==='sample'?' on':'')+'" data-pvmode="sample">'+esc(t('A sample applicant'))+'</button><button class="whatTab'+(pv.mode==='record'?' on':'')+'" data-pvmode="record">'+esc(t('One of our applicants'))+'</button></div>';
+  h+='<div class="whatTabs pvMode"><button class="whatTab'+(pv.mode==='sample'?' on':'')+'" data-pvmode="sample">'+esc(t('A sample applicant'))+'</button><button class="whatTab'+(pv.mode==='record'?' on':'')+'" data-pvmode="record">'+esc(t('One of our applicants'))+'</button></div>';
   if(pv.mode==='sample'){
     var scope=Array.isArray(d.scope) ? d.scope : null;
     var kinds=APPLY.filter(function(a){ return inScope_(a, scope); });
@@ -2704,13 +2842,16 @@ function accountsHtml_(){
     '<div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn ghost small" id="toCrm">← '+esc(t('Applications'))+'</button><button class="btn small" id="accAdd">+ '+esc(t('Add account'))+'</button></div></div>';
   if(P.accounts===null){ return h+'<p class="sub" style="padding:30px 0;text-align:center">'+esc(t('Loading…'))+'</p>'; }
   var q=String(P.accQ||'').toLowerCase();
-  var list=P.accounts.filter(function(a){ return !q || [a.name,a.username,a.email,a.phone,a.country].join(' ').toLowerCase().indexOf(q)>-1; });
+  var kind=P.accKind||'', kinds=[['',t('Everyone')],['team',t('Teams')],['student',t('Students')],['staff',t('Staff')],['volunteer',t('Volunteers')]];
+  var list=P.accounts.filter(function(a){ return (!kind || a.type===kind) && (!q || [a.name,a.username,a.email,a.phone,a.country,a.team ? a.team.name : ''].join(' ').toLowerCase().indexOf(q)>-1); });
+  if(kind==='team') list=list.slice().sort(function(x,y){ var a=(x.team&&x.team.name)||'', b=(y.team&&y.team.name)||''; return a.localeCompare(b) || ((x.team&&x.team.role==='leader')?-1:0)-((y.team&&y.team.role==='leader')?-1:0) || String(x.name).localeCompare(String(y.name)); });
   h+='<div class="crm"><div>';
-  h+='<input type="search" id="accQ" placeholder="'+esc(t('Search name, username, email, phone'))+'" value="'+esc(P.accQ||'')+'" style="margin-bottom:10px">';
+  h+='<div class="chips" id="accKinds" style="margin-bottom:8px">'+kinds.map(function(k){ return '<button class="chip'+(kind===k[0]?' on':'')+'" data-acckind="'+k[0]+'">'+esc(k[1])+'</button>'; }).join('')+'</div>';
+  h+='<input type="search" id="accQ" placeholder="'+esc(t('Search name, team, username, email, phone'))+'" value="'+esc(P.accQ||'')+'" style="margin-bottom:10px">';
   h+='<p class="hint" style="margin:0 0 8px">'+esc(gpT('{n} accounts',{n:list.length}))+'</p>';
   h+='<div class="tbl">'+(list.length ? list.map(function(a){
     return '<div class="trow arow'+(P.accSel===a.id?' on':'')+'" data-acc="'+esc(a.id)+'"><div class="who">'+esc(a.name)+'</div>'+
-      '<div class="meta">@'+esc(a.username)+' · '+esc(applyLabel_(a.type, a.school))+' · '+esc(campusName_(a.campus))+(a.country?' · '+esc(a.country):'')+'<br>'+esc(a.email)+(a.phone?' · '+esc(a.phone):'')+'</div>'+
+      '<div class="meta">'+(a.team ? '🧭 <b>'+esc(a.team.name)+'</b> · '+esc(accRole_(a))+'<br>' : '')+'@'+esc(a.username)+' · '+esc(applyLabel_(a.type, a.school))+' · '+esc(campusName_(a.campus))+(a.country?' · '+esc(a.country):'')+'<br>'+esc(a.email)+(a.phone?' · '+esc(a.phone):'')+'</div>'+
       '<span class="stage"><span class="pill '+esc(a.status)+'">'+esc(a.stage ? t(STAGE_LABEL[a.stage]||a.stage) : t('no application'))+'</span></span></div>';
   }).join('') : '<p class="sub" style="padding:18px">'+esc(t('No accounts match.'))+'</p>')+'</div></div><div>';
   if(P.accNew) h+=accountFormHtml_(null);
@@ -2727,7 +2868,9 @@ function accountFormHtml_(a){
       '<label class="f">'+esc(t('Applying for'))+'</label><div class="chips" style="margin-bottom:0">'+APPLY.filter(function(x){ return offeredAt_(x, here); }).map(function(x){ return '<button class="chip'+(pick&&pick.key===x.key?' on':'')+'" data-accpick="'+x.key+'">'+esc(x.label)+'</button>'; }).join('')+'</div>';
   } else {
     h+='<p class="sub" style="margin:2px 0 10px">'+esc(applyLabel_(a.type, a.school))+' · '+esc(campusName_(a.campus))+(a.created?' · '+esc(gpT('since {when}',{when:fmtDate_(a.created)})):'')+'</p>'+
-      (a.candidateId ? '<button class="linkbtn inline" id="accOpenApp">'+esc(t('Open the application'))+' →</button>' : '<p class="hint">'+esc(t('This account has no application record.'))+'</p>');
+      (a.team ? '<p class="hint" id="accTeamLine">🧭 '+esc(gpT('{role} of {team}',{role:accRole_(a), team:a.team.name}))+'</p>' : '')+
+      (a.candidateId ? '<button class="linkbtn inline" id="accOpenApp">'+esc(t('Open the application'))+' →</button>'
+        : a.team ? '<button class="linkbtn inline" id="accOpenTeam">'+esc(t('Open their team’s application'))+' →</button>' : '<p class="hint">'+esc(t('This account has no application record.'))+'</p>');
   }
   var pinAcc = isNew || !a.authKind || a.authKind==='pin';
   h+='<label class="f">'+esc(t('Full name'))+'</label><input type="text" id="acc_name" value="'+esc(f.name||'')+'">'+
@@ -2738,7 +2881,9 @@ function accountFormHtml_(a){
     '<label class="f">'+esc(t('Where can we message you?'))+'</label><div class="seg"><button data-accmsgr="whatsapp" class="'+(f.messenger==='whatsapp'?'on':'')+'">WhatsApp</button><button data-accmsgr="telegram" class="'+(f.messenger==='telegram'?'on':'')+'">Telegram</button></div>'+
     '<label class="f">'+esc(t('Country'))+'</label>'+countryFieldHtml_('acc_country', f.country||'')+
     (pinAcc ? '<label class="f">'+esc(isNew ? t('4-digit PIN') : t('New PIN (leave empty to keep the current one)'))+'</label><input type="text" id="acc_pin" inputmode="numeric" maxlength="4" autocomplete="off" value="'+esc(f.pin||'')+'">'
-      : a.authKind==='google' ? '' : '<label class="f">'+esc(t('New password (leave empty to keep the current one)'))+'</label><input type="text" id="acc_pw" autocomplete="off" value="'+esc(f.pw||'')+'">');
+      : a.authKind==='google' ? '<label class="f">'+esc(t('Set a password (leave empty to keep signing in with Google only)'))+'</label><input type="text" id="acc_pw" autocomplete="off" value="'+esc(f.pw||'')+'">'+
+          '<p class="hint" id="accPwHint">'+esc(t('For someone who can’t get into their Google account: with a password they sign in with this email and the password instead. Give it to them yourself.'))+'</p>'
+      : '<label class="f">'+esc(t('New password (leave empty to keep the current one)'))+'</label><input type="text" id="acc_pw" autocomplete="off" value="'+esc(f.pw||'')+'">');
   h+='<div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:16px;align-items:center"><button class="btn small" id="accSave"'+(P.busy?' disabled':'')+'>'+esc(P.busy ? t('Saving…') : (isNew ? t('Create the account') : t('Save')))+'</button>'+
     (!isNew && a.candidateId ? '<button class="linkbtn inline danger" id="accDelete">'+esc(t('Delete this account'))+'</button>' : '')+'</div></div>';
   return h;
@@ -2769,6 +2914,8 @@ function bindAccounts_(){
   document.querySelectorAll('[data-acccampus]').forEach(function(b){ b.onclick=function(){ readAccForm_(); P.accForm.campus=b.getAttribute('data-acccampus'); var a=applyByKey_(P.accForm.apply); if(a && !offeredAt_(a, P.accForm.campus)) P.accForm.apply=null; render(); }; });
   document.querySelectorAll('[data-accpick]').forEach(function(b){ b.onclick=function(){ readAccForm_(); P.accForm.apply=b.getAttribute('data-accpick'); render(); }; });
   document.querySelectorAll('[data-accmsgr]').forEach(function(b){ b.onclick=function(){ readAccForm_(); P.accForm.messenger=b.getAttribute('data-accmsgr'); render(); }; });
+  document.querySelectorAll('[data-acckind]').forEach(function(b){ b.onclick=function(){ P.accKind=b.getAttribute('data-acckind'); P.accSel=null; P.accNew=false; render(); }; });
+  on_('accOpenTeam', function(){ var a=P.accounts.filter(function(x){ return x.id===P.accSel; })[0]; if(!a || !a.team) return; P.view='crm'; P.sel=a.team.candId; P.what=''; P.campusFilter=''; P.audFilter=''; P.filter=''; render(); });
   on_('accOpenApp', function(){ var a=P.accounts.filter(function(x){ return x.id===P.accSel; })[0]; if(!a) return; P.view='crm'; P.sel=a.candidateId; P.what=''; P.campusFilter=''; P.audFilter=''; P.filter=''; render(); });
   on_('accSave', function(){
     readAccForm_(); var f=P.accForm;
@@ -3142,25 +3289,74 @@ function shrinkPhoto_(file, size){
     img.src=url;
   });
 }
+/* 🎂 Birthdays (Dec 2026, Andrew): read from the passports on the server (api.js "Birthdays from the passports") — only the day
+   and month — and shown on the people list, where the team or staff can say or fix one, and say who a name the reading
+   couldn't match is. SR Hospitality sees the ones that fall while the team is here. */
+function bdayData_(candId){
+  if(candId){ var c=((P.boot && P.boot.applicants)||[]).filter(function(x){ return x.id===candId; })[0]; return (c && c.birthdays) || null; }
+  return (P.boot && P.boot.application && P.boot.application.birthdays) || null;
+}
+function bdayFmt_(md){ var d=new Date('2024-'+md+'T00:00:00'); return isNaN(d) ? md : d.toLocaleDateString(LANG==='km'?'km-KH':'en-GB', { day:'numeric', month:'short' }); }
+function bdayCellHtml_(p, bd, canEdit){
+  var x=bd && bd.bdays && bd.bdays[p.key];
+  if(P.bdayEdit===p.key) return '<span class="rosterBday edit"><input type="date" data-tbdayin="'+esc(p.key)+'" value="'+(x ? '2000-'+esc(x.md) : '')+'" aria-label="'+esc(gpT('{name}’s birthday',{name:p.name}))+'">'+
+    (x ? '<button type="button" class="linkbtn inline danger" data-tbdayclear="'+esc(p.key)+'">'+esc(t('Clear'))+'</button>' : '')+'<button type="button" class="linkbtn inline" data-tbdaycancel="1">'+esc(t('Cancel'))+'</button></span>';
+  if(x) return canEdit ? '<button type="button" class="rosterBday" data-tbday="'+esc(p.key)+'" title="'+esc(x.src==='passport' ? t('From their passport — tap to change') : t('Tap to change'))+'">🎂 '+esc(bdayFmt_(x.md))+'</button>' : '<span class="rosterBday">🎂 '+esc(bdayFmt_(x.md))+'</span>';
+  return canEdit ? '<button type="button" class="rosterBday none" data-tbday="'+esc(p.key)+'" aria-label="'+esc(gpT('Add {name}’s birthday',{name:p.name}))+'">🎂 ＋</button>' : '';
+}
+function bdayFootHtml_(bd, ppl, canEdit, candId){
+  if(!bd) return '';
+  var h='<div class="bdayFoot" id="bdayFoot">', un=(bd.bdayRead && bd.bdayRead.unmatched) || [], have=ppl.filter(function(p){ return bd.bdays && bd.bdays[p.key]; }).length;
+  if(canEdit && un.length) h+='<div class="bdayUn" id="bdayUn"><b>'+esc(t('Found in a passport — who is this?'))+'</b>'+un.map(function(u, i){
+    return '<div class="bdayUnRow" data-bdayun="'+i+'"><span>'+esc(u.name)+' · 🎂 '+esc(bdayFmt_(u.md))+'</span><select data-tbdayas="'+esc(u.md)+'" aria-label="'+esc(t('Who is it?'))+'"><option value="">'+esc(t('Who is it?'))+'</option>'+
+      ppl.map(function(p){ return '<option value="'+esc(p.key)+'">'+esc(p.name)+'</option>'; }).join('')+'</select></div>'; }).join('')+'</div>';
+  h+='<p class="hint" style="margin:6px 0 0">🎂 '+esc(ppl.length ? gpT('{n} of {m} birthdays known',{n:have, m:ppl.length})+' · ' : '')+
+    esc(bd.bdayOn ? t('We read them from the passports (only the day and month are kept) so the base can celebrate a birthday while you are here.') : t('Add each person’s birthday so the base can celebrate it while you are here.'))+'</p>';
+  if(bd.bdayOn && bd.bdayUnread) h+='<p class="hint" style="margin:2px 0 0" id="bdayReading">⏳ '+esc(bd.bdayUnread===1 ? t('1 passport still to read — the birthdays show here in a minute or two.') : gpT('{n} passports still to read — the birthdays show here in a minute or two.',{n:bd.bdayUnread}))+'</p>';
+  if(candId && bd.bdayOn) h+='<button type="button" class="linkbtn inline" id="bdayReadAgain">↻ '+esc(t('Read the passports again'))+'</button>';
+  return h+'</div>';
+}
+function bindBday_(){
+  var save=function(key, md, el){
+    var w=document.querySelector('[data-bdaycand]'), cand=w ? w.getAttribute('data-bdaycand') : '';
+    run('teamBdaySet', [P.auth.user, P.auth.pin, cand||'', key, md], function(d){
+      if(d && d.ok){ P.bdayEdit=''; var bd={ bdays:d.bdays, bdayRead:d.bdayRead, bdayUnread:d.bdayUnread, bdayOn:d.bdayOn };
+        if(cand){ var c=(P.boot.applicants||[]).filter(function(x){ return x.id===cand; })[0]; if(c) c.birthdays=bd; } else if(d.application) P.boot.application=d.application;
+        showMsg(md ? t('Birthday saved') : t('Birthday cleared')); }
+      else showMsg(d && d.err==='bad_date' ? t('That date isn’t right.') : t('Could not save — try again.'));
+      render();
+    }, function(){ showMsg(t('Connection problem — try again.')); });
+  };
+  document.querySelectorAll('[data-tbday]').forEach(function(b){ b.onclick=function(){ P.bdayEdit=b.getAttribute('data-tbday'); render(); var i=document.querySelector('[data-tbdayin]'); if(i) i.focus(); }; });
+  document.querySelectorAll('[data-tbdaycancel]').forEach(function(b){ b.onclick=function(){ P.bdayEdit=''; render(); }; });
+  document.querySelectorAll('[data-tbdayclear]').forEach(function(b){ b.onclick=function(){ save(b.getAttribute('data-tbdayclear'), ''); }; });
+  document.querySelectorAll('[data-tbdayin]').forEach(function(i){ i.onchange=function(){ if(/^\d{4}-\d{2}-\d{2}$/.test(i.value)) save(i.getAttribute('data-tbdayin'), i.value.slice(5)); }; });
+  document.querySelectorAll('[data-tbdayas]').forEach(function(s){ s.onchange=function(){ if(s.value) save(s.value, s.getAttribute('data-tbdayas')); }; });
+  var ag=document.getElementById('bdayReadAgain');
+  if(ag) ag.onclick=function(){ var cand=ag.closest('[data-bdaycand]') ? ag.closest('[data-bdaycand]').getAttribute('data-bdaycand') : '';
+    run('teamBdayRead', [P.auth.user, P.auth.pin, cand, true], function(d){ showMsg(d && d.ok ? t('Reading the passports — the birthdays show here in a minute or two.') : d && d.err==='no_passports' ? t('No passports uploaded yet.') : t('Could not start — try again.')); }); };
+}
 function roleLabel_(p){ return p.role==='leader' ? t('Team leader') : p.role==='co' ? t('Co-leader') : (p.sex==='m' ? t('Man') : p.sex==='f' ? t('Woman') : ''); }
 /* The roster: everyone, their photo or a camera to take one. canEdit — the
    team itself, or staff on the record (candId set). */
 function rosterHtml_(tp, canEdit, candId){
   if(!tp) return '<p class="sub" style="margin:0 0 8px">'+esc(t('Loading…'))+'</p>';
-  var ppl=tp.people||[], photos=tp.photos||{}, have=ppl.filter(function(p){ return photos[p.key]; }).length;
+  var ppl=tp.people||[], photos=tp.photos||{}, have=ppl.filter(function(p){ return photos[p.key]; }).length, bd=bdayData_(candId);
   var h='<div class="rosterTally">'+(ppl.length ? (have>=ppl.length ? '✅ '+esc(t('Everyone has a photo.')) : esc(gpT('{have} of {n} have a photo',{have:have, n:ppl.length}))) : esc(t('No one listed yet.')))+'</div>';
   h+='<div class="roster">'+ppl.map(function(p){
     var ph=photos[p.key];
     return '<div class="rosterRow" data-rosterkey="'+esc(p.key)+'">'+avatarHtml_(p.name, ph)+
-      '<div class="rosterName"><b>'+esc(p.name)+'</b>'+(roleLabel_(p)?'<span class="hint">'+esc(roleLabel_(p))+'</span>':'')+'</div>'+
+      '<div class="rosterName"><b>'+esc(p.name)+'</b>'+(roleLabel_(p)?'<span class="hint">'+esc(roleLabel_(p))+'</span>':'')+bdayCellHtml_(p, bd, canEdit)+'</div>'+
       (canEdit ? '<button type="button" class="camBtn" data-tphoto="'+esc(p.key)+'"'+(candId?' data-tphotocand="'+esc(candId)+'"':'')+' aria-label="'+esc(ph ? t('Retake the photo') : t('Take a photo'))+'">📷 '+esc(ph ? t('Retake') : t('Photo'))+'</button>'+
         (ph ? '<button type="button" class="linkbtn inline danger" data-tphotodel="'+esc(p.key)+'" aria-label="'+esc(t('Remove the photo'))+'">✕</button>' : '') : '')+
       '</div>';
   }).join('')+'</div>';
+  h+='<div data-bdaycand="'+esc(candId||'')+'">'+bdayFootHtml_(bd, ppl, canEdit, candId)+'</div>';
   if(canEdit) h+='<input type="file" accept="image/*" capture="user" id="tphotoInput" hidden>';
   return h;
 }
 function bindRoster_(onDone){
+  bindBday_();
   var inp=document.getElementById('tphotoInput'); if(!inp) return;
   document.querySelectorAll('[data-tphoto]').forEach(function(b){ b.onclick=function(){ P.tphotoKey=b.getAttribute('data-tphoto'); P.tphotoCand=b.getAttribute('data-tphotocand')||''; inp.click(); }; });
   inp.onchange=function(){
@@ -3238,9 +3434,11 @@ function membersCardHtml_(app){
   if(app.type!=='team' || !app.submittedAt) return '';
   var list=P.members || app.members || [];
   var intro='<p class="sub" style="margin:0 0 8px">'+esc(t('Everyone coming, each with a photo. The names go on the cooking and morning chores schedules while you are here, and the photos are your team photo. Keep it up to date as your team changes.'))+'</p>';
+  intro+='<p class="hint" id="membersLeadNote" style="margin:-4px 0 8px">'+esc(t('You and your co-leaders are counted already — list everyone else here.'))+'</p>';
   if(!P.members){
     var tp=P.tphotos, ppl=tp ? (tp.people||[]) : list, have=tp ? ppl.filter(function(p){ return (tp.photos||{})[p.key]; }).length : 0;
-    var sum=ppl.length ? (ppl.length===1 ? t('1 person') : gpT('{n} people',{n:ppl.length}))+(tp ? ' · '+(have>=ppl.length ? '✓ '+t('all with a photo') : gpT('{have} of {n} have a photo',{have:have, n:ppl.length})) : '') : t('No one listed yet.');
+    var hc=teamHeadcount_(app.answers, list, (P.boot.me && P.boot.me.name) || '');   // the leaders included, whether or not the photos have loaded
+    var sum=hc.total ? teamHeadLine_(hc, teamSaid_(app.answers))+(tp ? ' · '+(have>=ppl.length ? '✓ '+t('all with a photo') : gpT('{have} of {n} have a photo',{have:have, n:ppl.length})) : '') : t('No one listed yet.');
     return foldCardHtml_('teamMembers', '👥 '+t('Your team members'), sum, !list.length,
       intro+rosterHtml_(P.tphotos, true, '')+'<button class="btn small" id="editMembers" style="margin-top:8px">'+esc(list.length?t('Edit the list'):t('Add your team members'))+'</button>');
   }
@@ -3283,6 +3481,7 @@ function scheduleTabHtml_(){
 }
 function openMySign_(){ P.sign={ token:{ user:P.auth.user, pin:P.auth.pin }, inApp:true, data:null, who:null, under18:null, idx:0, form:{}, pads:{}, done:false }; P.view='sign'; render(); window.scrollTo(0,0); }
 function bindMembersAndSchedules_(){
+  bindOutreachCard_(); bindTeamQuick_();
   on_('openSign', openMySign_);
   var app=P.boot && P.boot.application;
   on_('editMembers', function(){ var l=(app.members||[]).map(function(m){ return { id:m.id||'', name:m.name, sex:m.sex||'' }; }); if(!l.length) l=[{ name:'', sex:'' }]; P.members=l; render(); });
@@ -3322,17 +3521,260 @@ var MONTH_SHORT_=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','N
 function teamNumbersHtml_(app){
   if(app.type!=='team' || !app.submittedAt || app.stage!=='arrived') return '';
   return '<div class="card" id="teamNumbers"><h3 style="margin-top:0">📊 '+esc(t('Your team’s numbers'))+'</h3>'+
-    '<p class="sub" style="margin:0 0 8px">'+esc(t('Totals for your whole time with us — fill them in as you go. They go straight into our Outreach Teams figures.'))+'</p>'+
-    teamNumberRowsHtml_(app.trip, app.campus, 't')+
-    '<button class="btn small" id="saveTeamNums"'+(P.busy?' disabled':'')+'>'+esc(t('Save our numbers'))+'</button></div>';
+    '<p class="sub" style="margin:0 0 8px">'+esc(t('Week by week, following your dates with us — week 1 starts the day you arrive. Fill in each week as it ends; the weeks add up to your visit’s totals in our Outreach Teams figures.'))+'</p>'+
+    teamWeeksHtml_(app.trip, app.campus, 't', true)+'</div>';
+}
+/* ---- A team's numbers, week by week (Dec 2026, Andrew: "have them input it weekly … synced and aligned to the dates they will be
+   in Siem Reap") ----
+   twWeeks_ is the server's tripWeeksOf_: week 1 the day they arrive and the six after, the last ending the day they leave. One week
+   open at a time ([data-twopen]); the team fills in a week once it has started (portalSaveTeamWeek), staff any week
+   (portalStaffSaveTeamWeek). Under the weeks, the visit so far — their sum, which is what the Teams Database counts. */
+function twAdd_(iso, n){ var d=new Date(iso+'T00:00:00Z'); d.setUTCDate(d.getUTCDate()+n); return d.toISOString().slice(0,10); }
+function twWeeks_(from, to){ var out=[]; if(!from || !to || to<from) return out; for(var n=1, d=from; d<=to && n<=26; n++, d=twAdd_(d,7)){ var e=twAdd_(d,6); out.push({ n:n, from:d, to:e<to?e:to }); } return out; }
+function twToday_(){ return new Date(Date.now()+7*3600e3).toISOString().slice(0,10); }
+function twShort_(iso){ var d=new Date(iso+'T00:00:00'); return d.toLocaleDateString(LANG==='km'?'km-KH':'en-GB', { day:'numeric', month:'short' }); }
+function teamWeeksHtml_(trip, campus, pre, team){
+  trip=trip||{};
+  var weeks=twWeeks_(trip.from, trip.to), have=trip.weeks||{}, today=twToday_();
+  if(!weeks.length) return '<p class="sub" id="twNoDates">'+esc(t('The weeks follow your dates with us — they show here once the dates are in.'))+'</p>';
+  P.twOpen=P.twOpen||{};
+  var open=P.twOpen[pre];
+  if(open==null){ var cur=weeks.filter(function(w){ return w.from<=today && today<=w.to; })[0], last=weeks.filter(function(w){ return w.from<=today; }).slice(-1)[0];
+    open=(cur||last||weeks[0]).n; if(cur && cur.n>1 && !have[String(cur.n-1)]) open=cur.n-1; }   // last week first while it isn't in
+  var h='<div class="twWeeks" id="twWeeks_'+pre+'">';
+  weeks.forEach(function(w){
+    var started=w.from<=today, done=!!have[String(w.n)], isOpen=open===w.n && (started || !team);
+    var st = done ? '<span class="twSt done">✓ '+esc(t('In'))+'</span>' : started ? '<span class="twSt due">'+esc(t('Not in yet'))+'</span>' : '<span class="twSt later">'+esc(gpT('Opens {date}',{date:twShort_(w.from)}))+'</span>';
+    h+='<div class="twWeek'+(isOpen?' open':'')+'" data-twweek="'+w.n+'"><button type="button" class="twHead" data-twopen="'+pre+'|'+w.n+'"'+(team && !started ? ' disabled' : '')+' aria-expanded="'+isOpen+'">'+
+      '<b>'+esc(gpT('Week {n}',{n:w.n}))+'</b><span class="hint">'+esc(twShort_(w.from)+(w.to!==w.from ? ' – '+twShort_(w.to) : ''))+'</span>'+st+'</button>';
+    if(isOpen) h+='<div class="twBody">'+teamNumberRowsHtml_(have[String(w.n)]||{}, campus, pre)+
+      '<button class="btn small" data-twsave="'+pre+'|'+w.n+'"'+(P.busy?' disabled':'')+'>'+esc(gpT('Save week {n}',{n:w.n}))+'</button></div>';
+    h+='</div>';
+  });
+  if(have['0']) h+='<p class="hint" id="twEarlier">'+esc(t('Totals entered before weekly numbers began are kept and counted in the visit.'))+'</p>';
+  var sum=trip.metrics||{}, keys=Object.keys(sum).filter(function(k){ return Number(sum[k]); }), rr=trip.reached||{};
+  h+='<div class="twTotals" id="twTotals_'+pre+'"><div class="eyebrow">'+esc(team ? t('Your visit so far') : t('The visit so far'))+'</div>'+
+    (keys.length || rr.male || rr.female ? keys.map(function(k){ return '<div class="kv"><b>'+esc(t(k))+'</b><span>'+esc(String(sum[k]))+'</span></div>'; }).join('')+
+      (rr.male ? '<div class="kv"><b>'+esc(t('Men reached'))+'</b><span>'+esc(String(rr.male))+'</span></div>' : '')+(rr.female ? '<div class="kv"><b>'+esc(t('Women reached'))+'</b><span>'+esc(String(rr.female))+'</span></div>' : '')
+      : '<p class="sub" style="margin:4px 0 0">'+esc(t('Nothing in yet.'))+'</p>')+'</div>';
+  return h+'</div>';
+}
+function bindTeamWeeks_(pre0, onSave){
+  document.querySelectorAll('[data-twopen^="'+pre0+'|"]').forEach(function(b){ b.onclick=function(){ var p=b.getAttribute('data-twopen').split('|'); P.twOpen=P.twOpen||{}; P.twOpen[p[0]] = P.twOpen[p[0]]===Number(p[1]) ? -1 : Number(p[1]); render(); }; });
+  document.querySelectorAll('[data-twsave^="'+pre0+'|"]').forEach(function(b){ b.onclick=function(){ var p=b.getAttribute('data-twsave').split('|'); if(P.busy) return; var n=readTeamNumbers_(p[0]); onSave(p[0], Number(p[1]), n); }; });
+}
+/* ---- 🔗 Links to send your team (Dec 2026, Andrew: "make those easy to find. Same with the link for signing legal docs") ----
+   One card, first on a team's record (Overview) and right under the hero on the leader's dashboard: the team's link into the
+   YWAM GP app (teamAppCardHtml_, as it was) and the link for signing the legal documents (staff: portalSignLink; the leader:
+   portalMySignLink). candId '' is the leader's own. */
+function teamLinksHtml_(candId, c){
+  return '<div class="teamLinks" id="teamLinks"><div class="eyebrow">🔗 '+esc(candId ? t('Links to send the team') : t('Links to send your team'))+'</div>'+
+    '<p class="hint" style="margin:0 0 8px">'+esc(t('Two links for the team’s group chat: one into the YWAM GP app, one to sign the legal documents. Everyone opens them on their own phone.'))+'</p>'+
+    teamAppCardHtml_(candId)+signLinkCardHtml_(candId)+'</div>';
+}
+function signLinkKey_(candId){ return candId || 'me'; }
+function signLinkCardHtml_(candId){
+  var key=signLinkKey_(candId), st=P.signStat && P.signStat.id===key ? P.signStat : null, mine=P.signToken && P.signTokenFor===key;
+  var h='<div class="card" id="signLinkCard"><h3 style="margin:0 0 4px">✍️ '+esc(t('Link to sign the legal documents'))+'</h3>'+
+    '<p class="sub" style="margin:0 0 8px">'+esc(t('Each person opens it, picks their name and reads and signs every form on their phone — no account needed.'))+'</p>';
+  if(!st) return h+'<button class="btn ghost small" id="slShow">'+esc(t('Show the link'))+'</button></div>';
+  if(st.busy) return h+'<p class="sub">'+esc(t('Loading…'))+'</p></div>';
+  if(st.ok===false) return h+'<p class="sub">'+esc(t('Could not load'))+'</p></div>';
+  if(mine){
+    var url=signUrl_(P.signToken);
+    h+='<input type="text" readonly id="slUrl" value="'+esc(url)+'" style="width:100%;font-size:13px" onclick="this.select()"><div class="row" style="gap:6px;justify-content:flex-start;margin:6px 0">'+
+      '<button class="btn small" id="slCopy">'+esc(t('Copy'))+'</button>'+(navigator.share ? '<button class="btn small ghost" id="slShare">'+esc(t('Share'))+'</button>' : '')+
+      '<a class="btn small ghost" id="slTg" href="https://t.me/share/url?url='+encodeURIComponent(url)+'" target="_blank" rel="noopener">✈️ Telegram</a></div>'+
+      '<p class="hint">'+esc(t('Send it to the team’s group chat. Making a new link turns this one off.'))+'</p>';
+  } else {
+    if(st.link) h+='<p class="hint" style="margin:0 0 6px">'+esc(gpT('A link was made on {date}. For security only a new link can be shown — making one turns the old one off.',{date:fmtDate_(st.link.createdAt)}))+'</p>';
+    h+='<button class="'+(st.link?'linkbtn':'btn small')+'" id="slMake"'+(P.busy?' disabled':'')+'>🔗 '+esc(st.link ? t('Make a new signing link') : t('Make the signing link'))+'</button>';
+  }
+  if(st.docs && st.docs.length && st.people){
+    var all=st.people.filter(function(p){ return st.docs.every(function(d){ return p.signed[d.id]; }); }).length;
+    h+='<p class="hint" id="slTally">'+esc(gpT('{n} of {total} have signed everything',{n:all, total:st.people.length}))+'</p>';
+  }
+  return h+'</div>';
+}
+function bindSignLinkCard_(){
+  if(!document.getElementById('signLinkCard')) return;
+  var candId=P.view==='me' ? '' : (P.sel || ''), key=signLinkKey_(candId);
+  var go=function(make){
+    if(!make) P.signStat={ id:key, busy:true }; else P.busy=true;
+    render();
+    var done=function(d){ P.busy=false;
+      if(d && d.ok){ P.signStat=Object.assign({ id:key }, d); if(d.token){ P.signToken=d.token; P.signTokenFor=key; } }
+      else if(make) showMsg(d && d.err==='closed' ? t('This application is closed.') : t('Could not make the link'));
+      else P.signStat={ id:key, ok:false };
+      render(); };
+    var fail=function(){ P.busy=false; if(!make) P.signStat=null; showMsg(t('Connection problem — try again.')); render(); };
+    if(candId) run(make ? 'portalSignLink' : 'portalSignStatus', [P.auth.user, P.auth.pin, candId], done, fail);
+    else run('portalMySignLink', [P.auth.user, P.auth.pin, !!make], done, fail);
+  };
+  on_('slShow', function(){ go(false); });
+  on_('slMake', function(){ var st=P.signStat; if(st && st.link && !confirm(t('Make a new link? The old one stops working.'))) return; go(true); });
+  on_('slCopy', function(){ copyText_(signUrl_(P.signToken)); });
+  on_('slShare', function(){ try { navigator.share({ title:t('Legal documents'), text:t('Please each sign the YWAM Siem Reap documents here — pick your name and sign on your phone.'), url:signUrl_(P.signToken) }); } catch(e){} });
 }
 /* Staff see the team's own list of who is coming. */
+/* A team in the GP app (Dec 2026, Andrew): one link for the whole team — each person taps their name and signs in with
+   Google, and has the team's own view of the app (their numbers, outreach schedule, chores and meals, resources). The team's
+   leader makes it here on their dashboard (candId ''), staff on the team's record. teamAppLink on the server. */
+function teamAppCardHtml_(candId){
+  var L=(P.tapp && P.tapp.for===candId) ? P.tapp : null;
+  var h='<div class="card" id="tappCard"><h3 style="margin:0 0 4px">📲 '+esc(candId ? t('The team in the YWAM GP app') : t('Your team in the YWAM GP app'))+'</h3>'+
+    '<p class="sub" style="margin:0 0 8px">'+esc(t('One link for everyone on the team: each person opens it, taps their name and signs in with Google. Then they have the team’s numbers, the outreach schedule, the chores and meals while you are here, and the resources — on their phone.'))+'</p>';
+  /* staff: the team's own app with its real data, read only, and who is in it (teams.html?teamview=1, 43-teamapp.js) */
+  if(candId) h+='<button class="btn small" id="tappSee" style="margin:0 0 8px">👁 '+esc(t('See their team app'))+'</button>';
+  if(!L) return h+'<button class="btn ghost small" id="tappLoad">'+esc(candId ? t('Show the link and who has joined') : t('Show the link'))+'</button></div>';
+  if(L.busy) return h+'<p class="sub">'+esc(t('Loading…'))+'</p></div>';
+  if(L.url) h+='<input type="text" readonly id="tappUrl" value="'+esc(L.url)+'" style="width:100%;font-size:13px"><div class="row" style="gap:6px;justify-content:flex-start;margin:6px 0"><button class="btn small" id="tappCopy">'+esc(t('Copy'))+'</button>'+
+    (navigator.share ? '<button class="btn small ghost" id="tappShare">'+esc(t('Share'))+'</button>' : '')+'</div>';
+  h+='<button class="'+(L.has?'linkbtn':'btn small')+'" id="tappMake">'+esc(L.has ? t('Make a new link — the one already sent stops working') : t('Make the link'))+'</button>';
+  var ppl=L.people||[], j=ppl.filter(function(p){ return p.joined; });
+  if(ppl.length) h+='<p class="hint" id="tappJoined">'+esc(gpT('{n} of {m} have joined',{n:j.length, m:ppl.length}))+'</p>'+
+    '<div class="tappWho" id="tappWho">'+ppl.slice().sort(function(a, b){ return (a.joined?1:0)-(b.joined?1:0); }).map(function(p){
+      return '<div class="tappWhoRow'+(p.joined?' in':'')+'" data-tappwho="'+esc(p.key)+'"><span aria-hidden="true">'+(p.joined?'✓':'○')+'</span><span>'+esc(p.name)+'</span><span class="hint">'+esc(p.joined ? t('In the app') : t('Not yet'))+'</span></div>'; }).join('')+'</div>';
+  return h+'</div>';
+}
+function bindTeamAppCard_(){
+  if(!document.getElementById('tappCard')) return;
+  var candId=P.view==='me' ? '' : (P.sel || '');
+  var load=function(make){
+    var L=P.tapp=Object.assign(P.tapp && P.tapp.for===candId ? P.tapp : {}, { for:candId, busy:true }); render();
+    run('teamAppLink',[P.auth.user, P.auth.pin, candId, !!make], function(d){
+      L.busy=false;
+      if(d && d.ok){ L.has=d.has; L.people=d.people||[]; if(d.token) L.url=location.origin+location.pathname.replace(/[^/]*$/,'')+'teams.html?team='+d.token; }
+      else showMsg(d && d.err==='closed' ? t('This application is closed.') : t('Could not make the link — try again.'));
+      render();
+    }, function(){ L.busy=false; showMsg(t('No connection — try again when you are online.')); render(); });
+  };
+  on_('tappLoad', function(){ load(false); });
+  on_('tappMake', function(){ if(P.tapp && P.tapp.has && !confirm(t('Make a new link? The one already sent stops working.'))) return; load(true); });
+  on_('tappCopy', function(){ if(P.tapp && P.tapp.url) copyText_(P.tapp.url); });
+  on_('tappShare', function(){ if(P.tapp && P.tapp.url) try { navigator.share({ title:t('Our team in the YWAM GP app'), text:t('Open this, tap your name and sign in with Google:'), url:P.tapp.url }); } catch(e){} });
+  on_('tappSee', function(){
+    try { sessionStorage.setItem('gp-teamview', JSON.stringify({ user:P.auth.user, pin:P.auth.pin, cand:candId, back:location.pathname+'?open='+encodeURIComponent(candId) })); } catch(e){}
+    location.href='teams.html?teamview=1';
+  });
+  on_('tappMine', function(){ lsSet('gp-team', JSON.stringify(P.auth)); location.href='teams.html?teamapp=1'; });
+}
+/* A school as a group (Dec 2026, Andrew: "in the dts staff portal view the current applicants for the DTS Jan 2027, like put
+   them in one 'team' so that you can make links for the school"): on a school's tab, each of its groups — every DTS school
+   (DTS · Jan 2027…), DBS, BCS, SMS — with its current applicants, where each stands, who has joined the app, and one link
+   (schoolGroups / schoolAppLink). Accepted students open it, tap their name and sign in with Google: the student app. */
+/* The DTS tab by school (Dec 2026, Andrew: "tabs of 2026, 2027 … so that we know we have a January date … they'll be all
+   categorized into that school"): a year, then that year's schools, each with how many applications; the list below is
+   that school's. Each application's school is the server's dtsSchoolOf_ (GPDTS's placement, else what they picked, else
+   the first school after the day they applied). Opens on the school still to finish; All and "No school yet" too. */
+function dtsTodayC_(){ return new Date(Date.now()+7*3600e3).toISOString().slice(0,10); }
+function dtsYearOf_(sc){ return String(sc.year || String(sc.from||'').slice(0,4) || '—'); }
+function dtsTabs_(pool){
+  var m=(P.boot && P.boot.dtsSchools)||{}, L=[], cps=[];
+  Object.keys(m).forEach(function(cp){ if(P.campusFilter && cp!==P.campusFilter) return; if((m[cp]||[]).length) cps.push(cp); (m[cp]||[]).forEach(function(sc){ L.push(Object.assign({ campus:cp }, sc)); }); });
+  if(!L.length) return null;
+  L.sort(function(a,b){ return String(a.from||a.year)<String(b.from||b.year) ? -1 : 1; });
+  var today=dtsTodayC_(), open=pool.filter(function(c){ return !c.archived; });
+  var n=function(id){ return open.filter(function(c){ return id==='_none' ? !c.dtsSchool : c.dtsSchool===id; }).length; };
+  var known=function(id){ return id==='' || id==='_none' || L.some(function(sc){ return sc.id===id; }); };
+  if(P.dtsSch===undefined || !known(P.dtsSch)){ var cur=L.filter(function(sc){ return String(sc.to||sc.from||'')>=today; })[0] || L[L.length-1]; P.dtsSch=cur.id; }
+  var sel=L.filter(function(sc){ return sc.id===P.dtsSch; })[0], selYr=sel ? dtsYearOf_(sel) : '';
+  var years=[]; L.forEach(function(sc){ var y=dtsYearOf_(sc); if(years.indexOf(y)===-1) years.push(y); }); years.reverse();
+  var name=function(sc){ return dtsSchoolName_(sc)+(cps.length>1 ? ' · '+campusShort_(sc.campus) : ''); };
+  var none=n('_none');
+  var h='<div class="dtsTabs" id="dtsTabs"><div class="whatTabs dtsYears" role="tablist">'+
+    '<button class="whatTab'+(P.dtsSch===''?' on':'')+'" data-dtssch="" role="tab">'+esc(t('All'))+' <span class="n">'+open.length+'</span></button>'+
+    years.map(function(y){ var ids=L.filter(function(sc){ return dtsYearOf_(sc)===y; }); var k=ids.reduce(function(a,sc){ return a+n(sc.id); }, 0);
+      return '<button class="whatTab'+(selYr===y?' on':'')+'" data-dtsyr="'+esc(y)+'" role="tab">'+esc(y)+' <span class="n">'+k+'</span></button>'; }).join('')+
+    (none ? '<button class="whatTab'+(P.dtsSch==='_none'?' on':'')+'" data-dtssch="_none" role="tab">'+esc(t('No school yet'))+' <span class="n">'+none+'</span></button>' : '')+'</div>';
+  if(sel) h+='<div class="chips dtsSchools" style="margin:-6px 0 12px">'+L.filter(function(sc){ return dtsYearOf_(sc)===selYr; }).map(function(sc){
+      return '<button class="chip'+(sc.id===P.dtsSch?' on':'')+'" data-dtssch="'+esc(sc.id)+'">🎓 '+esc(name(sc))+' · '+n(sc.id)+'</button>'; }).join('')+'</div>'+
+    '<p class="sub" id="dtsSchoolNow" style="margin:-4px 0 12px">'+esc(dtsDates_(sel))+'</p>';
+  return { html:h+'</div>', schools:L };
+}
+function bindDtsTabs_(){
+  document.querySelectorAll('[data-dtssch]').forEach(function(b){ b.onclick=function(){ P.dtsSch=b.getAttribute('data-dtssch'); P.sel=null; render(); }; });
+  document.querySelectorAll('[data-dtsyr]').forEach(function(b){ b.onclick=function(){
+    var y=b.getAttribute('data-dtsyr'), m=(P.boot && P.boot.dtsSchools)||{}, L=[], today=dtsTodayC_();
+    Object.keys(m).forEach(function(cp){ if(P.campusFilter && cp!==P.campusFilter) return; (m[cp]||[]).forEach(function(sc){ if(dtsYearOf_(sc)===y) L.push(sc); }); });
+    L.sort(function(a,b){ return String(a.from)<String(b.from) ? -1 : 1; });
+    var pick=L.filter(function(sc){ return String(sc.to||sc.from||'')>=today; })[0] || L[0];
+    if(pick){ P.dtsSch=pick.id; P.sel=null; render(); }
+  }; });
+}
+function schoolGroupsHtml_(){
+  var k=String(P.what||''); if(['dts','dbs','bcs','sms'].indexOf(k)===-1) return '';
+  var one = k==='dts' && P.dtsSch && P.dtsSch!=='_none' ? 'dts:'+P.dtsSch : '';   // the DTS tab on one school: just its group
+  var campus=P.campusFilter || (P.boot && P.boot.me && P.boot.me.campus) || 'siemreap';
+  var G=P.sgroups && P.sgroups.campus===campus ? P.sgroups : null;
+  var h='<div class="card" id="sgCard"><h3 style="margin:0 0 4px">'+(one ? '📱 '+esc(t('This school in the YWAM GP app')) : '🎓 '+esc(t('Schools as groups')))+'</h3>'+
+    '<p class="sub" style="margin:0 0 8px">'+esc(one ? t('One link for its students: accepted students open it, tap their name and sign in with Google.') : t('Each school with its current applicants, and one link into the YWAM GP app: accepted students open it, tap their name and sign in with Google.'))+'</p>';
+  if(!G) return h+'<button class="btn ghost small" id="sgLoad">'+esc(one ? t('Show its app link') : t('Show the groups'))+'</button></div>';
+  if(G.busy) return h+'<p class="sub">'+esc(t('Loading…'))+'</p></div>';
+  var gs=(G.groups||[]).filter(function(g){ return g.school===k && (!one || g.key===one); });
+  if(one && gs.length===1) P.sgOpen=one;
+  if(!gs.length) return h+'<p class="sub" style="margin:0" id="sgNone">'+esc(k==='dts' ? t('No DTS schools yet — add one in GPDTS → Database on My Ministry.') : t('No current applicants yet.'))+'</p></div>';
+  h+=gs.map(function(g){
+    var open=P.sgOpen===g.key, acc=g.members.filter(function(m){ return m.ok; }), joined=g.members.filter(function(m){ return m.joined; });
+    var x='<div class="sgGroup" data-sggroup="'+esc(g.key)+'"><button class="sgHead" data-sgopen="'+esc(g.key)+'"><b>'+esc(g.label)+'</b><span class="hint">'+
+      esc(gpT('{n} applicants · {a} accepted · {j} in the app',{n:g.members.length, a:acc.length, j:joined.length}))+'</span></button>';
+    if(!open) return x+'</div>';
+    x+=g.members.map(function(m){ return '<div class="row sgRow"><span>'+esc(m.name)+'</span><span class="hint">'+esc(t(STAGE_LABEL[m.stage]||m.stage))+(m.joined?' · ✓ '+esc(t('In the app')):'')+'</span></div>'; }).join('');
+    var L=(P.sglinks||{})[g.key]||{};
+    if(L.url) x+='<input type="text" readonly class="sgUrl" value="'+esc(L.url)+'" style="width:100%;font-size:13px;margin-top:8px"><div class="row" style="gap:6px;justify-content:flex-start;margin:6px 0"><button class="btn small" data-sgcopy="'+esc(g.key)+'">'+esc(t('Copy'))+'</button>'+
+      (navigator.share ? '<button class="btn small ghost" data-sgshare="'+esc(g.key)+'">'+esc(t('Share'))+'</button>' : '')+'</div>';
+    x+='<button class="'+(g.link && g.link.has ? 'linkbtn' : 'btn small')+'" data-sgmake="'+esc(g.key)+'"'+(L.busy?' disabled':'')+'>'+esc(g.link && g.link.has ? t('Make a new link — the one already sent stops working') : t('Make the school’s app link'))+'</button>';
+    return x+'</div>';
+  }).join('');
+  return h+'</div>';
+}
+function bindSchoolGroups_(){
+  if(!document.getElementById('sgCard')) return;
+  var campus=P.campusFilter || (P.boot && P.boot.me && P.boot.me.campus) || 'siemreap';
+  var load=function(){ P.sgroups={ campus:campus, busy:true }; render();
+    run('schoolGroups',[P.auth.user, P.auth.pin, campus], function(d){ P.sgroups={ campus:campus, groups:(d && d.groups)||[] }; render(); }, function(){ P.sgroups=null; showMsg(t('No connection — try again when you are online.')); render(); }); };
+  on_('sgLoad', load);
+  document.querySelectorAll('[data-sgopen]').forEach(function(b){ b.onclick=function(){ var k=b.getAttribute('data-sgopen'); P.sgOpen = P.sgOpen===k ? '' : k; render(); }; });
+  document.querySelectorAll('[data-sgmake]').forEach(function(b){ b.onclick=function(){
+    var k=b.getAttribute('data-sgmake'), g=(P.sgroups.groups||[]).filter(function(x){ return x.key===k; })[0];
+    if(g && g.link && g.link.has && !confirm(t('Make a new link? The one already sent stops working.'))) return;
+    var L=(P.sglinks=P.sglinks||{})[k]={ busy:true }; render();
+    run('schoolAppLink',[P.auth.user, P.auth.pin, campus, k, true], function(d){
+      L.busy=false;
+      if(d && d.ok && d.token){ L.url=location.origin+location.pathname.replace(/[^/]*$/,'')+'teams.html?school='+d.token; if(g) g.link={ has:true, at:d.at }; }
+      else showMsg(t('Could not make the link — try again.'));
+      render();
+    }, function(){ L.busy=false; showMsg(t('No connection — try again when you are online.')); render(); });
+  }; });
+  document.querySelectorAll('[data-sgcopy]').forEach(function(b){ b.onclick=function(){ var L=(P.sglinks||{})[b.getAttribute('data-sgcopy')]; if(L && L.url) copyText_(L.url); }; });
+  document.querySelectorAll('[data-sgshare]').forEach(function(b){ b.onclick=function(){ var L=(P.sglinks||{})[b.getAttribute('data-sgshare')]; if(L && L.url) try { navigator.share({ title:t('Our school in the YWAM GP app'), text:t('Open this, tap your name and sign in with Google:'), url:L.url }); } catch(e){} }; });
+}
+/* Everyone on a team, the leaders included (Dec 2026, Andrew: "how many people in teams in the portal … doesn't include the team
+   leaders into the total"): the leader, each co-leader, then each member listed, once each by name — as the server counts them
+   (api.js teamPeople_), so the Teams Database, SR Hospitality and the portal agree. */
+function teamHeadcount_(answers, members, fallback){
+  var a=answers||{}, seen={}, out={ total:0, leaders:0, members:0, men:0, women:0 };
+  var add=function(n, kind, sex){ n=String(n||'').trim(); if(!n || seen[n.toLowerCase()]) return; seen[n.toLowerCase()]=1; out.total++; out[kind]++; if(sex==='m') out.men++; if(sex==='f') out.women++; };
+  add(a.leaderName || fallback, 'leaders');
+  (Array.isArray(a.coLeaders) ? a.coLeaders : []).forEach(function(p){ add(p && p.name, 'leaders', p && p.sex); });
+  (members||[]).forEach(function(m){ add(m && m.name, 'members', m && m.sex); });
+  return out;
+}
+/* the application's own total: "how many people in total, leaders included", else its men + women */
+function teamSaid_(a){ a=a||{}; var n=function(v){ return Number(v)||0; }; return n(a.size) || (n(a.males)+n(a.females)); }
+function teamHeadLine_(hc, said){
+  var n=Math.max(hc.total, said||0);
+  var line=n===1 ? t('1 person') : gpT('{n} people, leaders included',{n:n});
+  if(said && said>hc.total) return line+' · '+gpT('{k} listed by name so far',{k:hc.total});
+  return line+(hc.leaders && hc.members ? ' · '+gpT('{l} leading, {m} members',{l:hc.leaders, m:hc.members}) : '');
+}
 function panelMembersHtml_(c){
   if(c.type!=='team') return '';
   var l=(c.portal && c.portal.members) || [];
+  var ans0=(c.portal && ((c.portal.form && c.portal.form.answers) || c.portal.draft)) || {}, hc=teamHeadcount_(ans0, l, c.name);
   var men=l.filter(function(m){ return m.sex==='m'; }).length, women=l.filter(function(m){ return m.sex==='f'; }).length;
   var tp = P.tphotosFor===c.id ? P.tphotosStaff : null;
-  var h='<h3>👥 '+esc(t('Team members'))+' <small>· '+l.length+(men||women ? ' · '+esc(gpT('{m} men, {w} women',{m:men,w:women})) : '')+'</small></h3>';
+  var h='<h3>👥 '+esc(t('Everyone on the team'))+' <small id="panelHeadcount">· '+esc(teamHeadLine_(hc, teamSaid_(ans0)))+(men||women ? ' · '+esc(gpT('members listed: {m} men, {w} women',{m:men,w:women})) : '')+'</small></h3>';
   if(!l.length) h+='<p class="sub" style="margin:0 0 8px" id="panelMembersNote">'+esc(t('The team hasn’t listed its members yet.'))+'</p>';
   h+='<div id="panelMembers">'+rosterHtml_(tp, true, c.id)+(tp ? uploadsForRosterHtml_(c, tp) : '')+'</div>';
   if(tp && (tp.people||[]).length) h+='<button class="btn ghost small" id="teamSheetBtn" style="margin-top:8px">🖼 '+esc(t('Team photo sheet'))+'</button><p class="hint">'+esc(t('One picture with every face and name — for the staff group chat.'))+'</p>';
@@ -3387,9 +3829,8 @@ function panelTeamNumbersHtml_(c){
       '<button class="btn small ghost" id="syncTeamBtn"'+(P.busy?' disabled':'')+'>🗂️ '+esc(t('Add to the Teams Database'))+'</button>';
   }
   h+='<p class="sub" style="margin:0 0 6px" id="teamDbState">✓ '+esc(gpT('In the Teams Database · {from} → {to}',{from:fmtDate_(c.teamTrip.from), to:fmtDate_(c.teamTrip.to)}))+'</p>';
-  return h+'<p class="hint" style="margin:0 0 6px">'+esc(t('Once you tick Arrived, the team fills these in on their dashboard; you can too. They are the same numbers as in the Teams Database, and count on the dashboards once the team has arrived.'))+'</p>'+
-    teamNumberRowsHtml_(c.teamTrip, c.campus, 's')+
-    '<button class="btn small ghost" id="saveStaffNums"'+(P.busy?' disabled':'')+'>'+esc(t('Save numbers'))+'</button>';
+  return h+'<p class="hint" style="margin:0 0 6px">'+esc(t('Week by week, following the team’s dates — week 1 starts the day they arrive. Once you tick Arrived, the team fills these in on their dashboard; you can too, any week. The weeks add up to the visit’s totals in the Teams Database.'))+'</p>'+
+    teamWeeksHtml_(c.teamTrip, c.campus, 's', false);
 }
 function visaCardHtml_(app){
   if(!app.needsVisa) return '';
@@ -3406,6 +3847,104 @@ function visaCardHtml_(app){
     '<ol class="guide">'+VISA_STEPS.map(function(s){ return '<li>'+esc(t(s))+'</li>'; }).join('')+'</ol>'+
     '<div class="eyebrow" style="margin-top:12px">'+esc(t('Preparing to come'))+'</div><ol class="guide">'+VISA_PREP.map(function(s){ return '<li>'+esc(t(s))+'</li>'; }).join('')+'</ol>'+
     '<p class="hint"><a href="https://www.evisa.gov.kh/" target="_blank" rel="noopener">evisa.gov.kh ↗</a></p>')+'</div>';
+}
+/* ---- Your outreach schedule (Dec 2026, Andrew: "once the schedule is made, it will show up in the outreach leaders app
+   view on the portal") ----
+   What Outreach Teams published (cand.portal.outreach, api.js orSyncAll_): each day of the team's stay, the times and the
+   ministries, where each is and a note. A repeating visit comes already laid out day by day. "Add to my calendar" makes an
+   .ics file on the phone — every visit as an event, Cambodia time — for Google Calendar, Apple's or Outlook. */
+function orTimeTxt_(hm){ var p=String(hm||'').split(':'); if(p.length<2) return hm||''; return new Date(2026,0,1,+p[0],+p[1]).toLocaleTimeString(LANG==='km'?'km-KH':'en-US', { hour:'numeric', minute:'2-digit' }); }
+function orMinTxt_(m){ return (typeof MIN_EMOJI!=='undefined' && MIN_EMOJI[m] ? MIN_EMOJI[m]+' ' : '')+t(m); }
+function outreachCardHtml_(app){
+  if(app.type!==TEAM_TYPE || !app.outreach) return '';
+  var O=app.outreach, days=[], by={};
+  (O.visits||[]).forEach(function(v){ if(!by[v.date]){ by[v.date]=[]; days.push(v.date); } by[v.date].push(v); });
+  var h='<div class="card" id="outreachCard"><h3 style="margin-top:0">📅 '+esc(t('Your outreach schedule'))+'</h3>'+
+    '<p class="sub" style="margin:0 0 8px">'+esc(t('The ministries you will serve with and when. It can still change — check back here before each day.'))+'</p>'+
+    (O.note ? '<p class="orNote" style="white-space:pre-line">'+esc(O.note)+'</p>' : '');
+  if(!days.length) h+='<p class="sub">'+esc(t('Nothing planned yet.'))+'</p>';
+  days.forEach(function(d){
+    h+='<div class="orPDay" data-orpday="'+esc(d)+'"><div class="eyebrow">'+esc(fmtDay_(d, true))+'</div>'+by[d].map(function(v){
+      return '<div class="orPVisit"><span class="orPTime">'+(v.allDay ? esc(t('All day')) : esc(orTimeTxt_(v.from))+'–'+esc(orTimeTxt_(v.to)))+'</span><span><b>'+esc(orMinTxt_(v.ministry))+'</b>'+(v.group ? ' <span class="hint">· 👥 '+esc(v.group)+'</span>' : '')+
+        (v.location ? '<span class="hint" style="display:block">📍 '+esc(v.location)+'</span>' : '')+(v.note ? '<span class="hint" style="display:block">'+esc(v.note)+'</span>' : '')+'</span></div>'; }).join('')+'</div>';
+  });
+  if(days.length) h+='<button class="btn ghost small" id="orIcs" style="margin-top:10px">📲 '+esc(t('Add to my calendar'))+'</button>';
+  return h+'</div>';
+}
+function orIcs_(app){
+  var O=app.outreach||{}, esc2=function(x){ return String(x||'').replace(/[\\;,]/g, function(c){ return '\\'+c; }).replace(/\n/g,'\\n'); };
+  var stamp=new Date().toISOString().replace(/[-:]/g,'').slice(0,15)+'Z', L=['BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//YWAM GP//Outreach schedule//EN','CALSCALE:GREGORIAN'];
+  (O.visits||[]).forEach(function(v, i){
+    var d=v.date.replace(/-/g,''), a=v.from.replace(':','')+'00', b=v.to.replace(':','')+'00';
+    var nx=new Date(v.date+'T00:00:00Z'); nx.setUTCDate(nx.getUTCDate()+1); nx=nx.toISOString().slice(0,10).replace(/-/g,'');   // an all-day visit: a whole day in the calendar
+    L.push('BEGIN:VEVENT','UID:'+esc2(v.id+'-'+v.date+'-'+i)+'@ywamgp','DTSTAMP:'+stamp, v.allDay ? 'DTSTART;VALUE=DATE:'+d : 'DTSTART;TZID=Asia/Phnom_Penh:'+d+'T'+a, v.allDay ? 'DTEND;VALUE=DATE:'+nx : 'DTEND;TZID=Asia/Phnom_Penh:'+d+'T'+b,
+      'SUMMARY:'+esc2(t(v.ministry)+(v.group ? ' ('+v.group+')' : '')+' — YWAM GP'), v.location ? 'LOCATION:'+esc2(v.location) : '', v.note ? 'DESCRIPTION:'+esc2(v.note) : '', 'END:VEVENT');
+  });
+  L.push('END:VCALENDAR');
+  return L.filter(Boolean).join('\r\n');
+}
+function bindOutreachCard_(){
+  document.querySelectorAll('[data-gooutreach]').forEach(function(b){ b.onclick=function(){ var el=document.getElementById('outreachCard'); if(el) el.scrollIntoView({ behavior:'smooth', block:'start' }); }; });
+  var ic=document.getElementById('orIcs'), app=P.boot && P.boot.application;
+  if(ic && app) ic.onclick=function(){
+    var blob=new Blob([orIcs_(app)], { type:'text/calendar' }), url=URL.createObjectURL(blob), a=document.createElement('a');
+    a.href=url; a.download='ywam-gp-outreach.ics'; document.body.appendChild(a); a.click(); a.remove(); setTimeout(function(){ URL.revokeObjectURL(url); }, 4000);
+  };
+}
+/* ---- Dates and team size, changed in one place (Dec 2026, Andrew: "make it easy to edit and change the application for both
+   ends if dates change or the number of people in the team changes") ----
+   The same card for the team (on its dashboard) and for staff (the record's Trip tab): the days at our base and how many are
+   coming, leaders included, with one Change button — no going through the whole form. portalTeamQuick / portalStaffTeamQuick
+   write the answers; the Teams Database, SR Hospitality's booking and the outreach schedule follow, and the card says who
+   changed it last and when (portal.quick). */
+function tqNow_(ans){
+  var it=Array.isArray(ans.itinerary) ? ans.itinerary : [], b=it.filter(function(x){ return x && x.base; })[0] || it[0] || {};
+  var n=function(v){ return v===''||v==null||isNaN(Number(v)) ? '' : String(Number(v)); };
+  return { from:b.from||'', to:b.to||'', size:n(ans.size), males:n(ans.males), females:n(ans.females), couples:n(ans.couples) };
+}
+function teamQuickHtml_(ans, quick, key, campus, staff){
+  var v=tqNow_(ans||{}), editing=P.tq && P.tq.key===key, f=editing ? P.tq : v, n=v.from && v.to ? daysIncl_(v.from, v.to) : 0;
+  var h='<div class="card" id="teamQuick" data-tqfor="'+esc(key)+'"><div class="panelHead"><h3 style="margin-top:0">📅 '+esc(t('Dates and team size'))+'</h3>'+
+    (editing ? '' : '<button class="btn small" id="tqEdit">✏️ '+esc(t('Change'))+'</button>')+'</div>';
+  if(!editing){
+    h+='<div class="kv"><b>'+esc(gpT('At {campus}',{campus:campusName_(campus||DEFAULT_CAMPUS)}))+'</b><span id="tqDates">'+esc(v.from ? rangeLabel_(v.from, v.to, true)+(n ? ' · '+daysLabel_(n) : '') : t('no dates yet'))+'</span></div>'+
+      '<div class="kv"><b>'+esc(t('People, leaders included'))+'</b><span id="tqSize">'+esc(v.size||'—')+'</span></div>'+
+      '<div class="kv"><b>'+esc(t('Men · women · couples or families'))+'</b><span id="tqMix">'+esc([v.males||'—', v.females||'—', v.couples||'—'].join(' · '))+'</span></div>';
+    if(quick && quick.at) h+='<p class="hint" id="tqLast">'+esc(gpT('Last changed {date} by {name}',{date:fmtDate_(quick.at), name:quick.side==='team' ? (staff ? (quick.byName||t('the team'))+' ('+t('the team')+')' : (quick.byName||t('you'))) : (staff ? quick.byName||'' : t('YWAM GP staff'))}))+'</p>';
+    h+='<p class="hint" style="margin-bottom:0">'+esc(staff ? t('A change here goes to the team’s application, the Teams Database and SR Hospitality’s booking.') : t('Plans changed? Change them here any time — our hospitality and outreach teams see it straight away.'))+'</p>';
+    return h+'</div>';
+  }
+  h+='<div class="two"><div><label class="f" for="tqFrom">'+esc(t('Arriving'))+'</label><input type="date" id="tqFrom" value="'+esc(f.from)+'"></div>'+
+    '<div><label class="f" for="tqTo">'+esc(t('Leaving'))+'</label><input type="date" id="tqTo" value="'+esc(f.to)+'" min="'+esc(f.from)+'"></div></div>'+
+    '<label class="f" for="tqSizeIn">'+esc(t('How many people in total, leaders included?'))+'</label><input type="number" inputmode="numeric" min="1" id="tqSizeIn" value="'+esc(f.size)+'">'+
+    '<div class="two"><div><label class="f" for="tqMales">'+esc(t('Men'))+'</label><input type="number" inputmode="numeric" min="0" id="tqMales" value="'+esc(f.males)+'"></div>'+
+    '<div><label class="f" for="tqFemales">'+esc(t('Women'))+'</label><input type="number" inputmode="numeric" min="0" id="tqFemales" value="'+esc(f.females)+'"></div></div>'+
+    '<label class="f" for="tqCouples">'+esc(t('Couples or families'))+'</label><input type="number" inputmode="numeric" min="0" id="tqCouples" value="'+esc(f.couples)+'">'+
+    '<p class="hint" id="tqCheck"></p>'+
+    '<div class="row" style="gap:8px;margin-top:8px"><button class="btn small" id="tqSave"'+(P.busy?' disabled':'')+'>'+esc(P.busy ? t('Saving…') : t('Save'))+'</button><button class="btn ghost small" id="tqCancel">'+esc(t('Cancel'))+'</button></div>';
+  return h+'</div>';
+}
+function bindTeamQuick_(){
+  var card=document.getElementById('teamQuick'); if(!card) return;
+  var key=card.getAttribute('data-tqfor'), staff=key!=='me';
+  var ansOf=function(){ if(!staff) return (P.boot.application && P.boot.application.answers)||{}; var c=(P.boot.applicants||[]).filter(function(x){ return x.id===key; })[0]; return (c && c.portal && ((c.portal.form && c.portal.form.answers) || c.portal.draft)) || {}; };
+  on_('tqEdit', function(){ P.tq=Object.assign({ key:key }, tqNow_(ansOf())); render(); var el=document.getElementById('teamQuick'); if(el) el.scrollIntoView({ block:'start', behavior:'smooth' }); });
+  on_('tqCancel', function(){ P.tq=null; render(); });
+  var ids={ tqFrom:'from', tqTo:'to', tqSizeIn:'size', tqMales:'males', tqFemales:'females', tqCouples:'couples' };
+  var check=function(){ var el=document.getElementById('tqCheck'); if(!el || !P.tq) return; var m=Number(P.tq.males)||0, w=Number(P.tq.females)||0, sz=Number(P.tq.size)||0;
+    el.textContent = P.tq.from && P.tq.to && P.tq.to<P.tq.from ? t('The leaving day is before the arriving day.') : (m+w && sz && m+w!==sz ? gpT('Men and women add up to {n} — is the total {n}?',{n:m+w}) : ''); };
+  Object.keys(ids).forEach(function(id){ var el=document.getElementById(id); if(el) el.oninput=el.onchange=function(){ if(P.tq) P.tq[ids[id]]=el.value; if(id==='tqFrom'){ var to=document.getElementById('tqTo'); if(to) to.min=el.value; } check(); }; });
+  check();
+  on_('tqSave', function(){
+    var q=P.tq; if(!q || P.busy) return;
+    if(q.from && q.to && q.to<q.from){ showMsg(t('The leaving day is before the arriving day.')); return; }
+    if(!(Number(q.size)>=1)){ showMsg(t('Say how many people are coming, leaders included.')); return; }
+    var send={ from:q.from, to:q.to, size:q.size, males:q.males, females:q.females, couples:q.couples };
+    P.busy=true; render();
+    var fail=function(d){ P.busy=false; showMsg(d && d.err==='bad_dates' ? t('The leaving day is before the arriving day.') : d && d.err==='bad_number' ? t('Check the numbers — whole numbers only.') : t('Could not save — try again.')); render(); };
+    if(staff) run('portalStaffTeamQuick', [P.auth.user, P.auth.pin, key, send], function(d){ P.busy=false; if(putCand_(d)){ P.tq=null; showMsg(t('Saved — the Teams Database and SR Hospitality follow.')); } render(); }, fail);
+    else run('portalTeamQuick', [P.auth.user, P.auth.pin, send], function(d){ if(!(d && d.ok)) return fail(d); P.busy=false; P.boot=d; P.answers=d.application.answers||P.answers; P.tq=null; showMsg(t('Saved — thank you for letting us know.')); render(); }, fail);
+  });
 }
 /* "Rooms booked": how many beds and the nights, as SR Hospitality booked them */
 function roomsLine_(r){
@@ -4042,7 +4581,7 @@ function panelTripHtml_(c){
   if(c.type!=='team') return '';
   var ans=(c.portal && ((c.portal.form && c.portal.form.answers) || c.portal.draft)) || {};
   var base=campusName_(c.campus||DEFAULT_CAMPUS), trip=tripOf_(ans, base);
-  var h='<h3>✈️ '+esc(t('Trip'))+'</h3>';
+  var h=teamQuickHtml_(ans, c.portal && c.portal.quick, c.id, c.campus, true)+'<h3>✈️ '+esc(t('Trip'))+'</h3>';   // dates and team size, changed in one place (Dec 2026)
   if(!trip || !trip.days){ return h+'<p class="sub" style="margin:0">'+esc(t('No dates yet.'))+'</p>'+hospitalityHtml_(c, ans, trip); }
   h+='<div class="tripBox"><div class="kv"><b>'+esc(t('In Cambodia'))+'</b><span id="tripTotal">'+esc(daysLabel_(trip.days))+' · '+esc(rangeLabel_(trip.start, trip.end))+'</span></div>'+
     trip.stays.map(function(r){ var n=daysIncl_(r.from, r.to); return '<div class="kv tripStay"><b>📍 '+esc(r.place||'—')+'</b><span>'+esc(rangeLabel_(r.from, r.to))+(n?' · '+esc(daysLabel_(n)):'')+'</span></div>'; }).join('')+
@@ -4058,7 +4597,8 @@ function hospitalityText_(c, ans, trip){
     campusShort_(c.campus||DEFAULT_CAMPUS)+': '+(n ? rangeLabel_(sr.from, sr.to, true)+' ('+daysLabel_(n)+', '+nightsLabel_(n-1)+')' : t('no dates yet')),
     t('Males')+': '+(ans.males||'—'),
     t('Females')+': '+(ans.females||'—'),
-    t('Couples / families')+': '+(ans.couples||'—')
+    t('Couples / families')+': '+(ans.couples||'—'),
+    t('People, leaders included')+': '+(Math.max(teamSaid_(ans), teamHeadcount_(ans, (c.portal && c.portal.members)||[], c.name).total)||'—')
   ].join('\n');
 }
 function hospitalityHtml_(c, ans, trip){
@@ -4120,8 +4660,9 @@ function panelTeamFlowHtml_(c){
     if(st.mark && !st.byDoc && (!st.done || st.marked)) return '<li class="'+(st.state==='current'?'cur':'')+'"><label class="portalTick"><input type="checkbox" data-teamstep="'+esc(st.id)+'"'+(st.marked?' checked':'')+(P.busy?' disabled':'')+'> '+name+'</label>'+
       ' <span class="hint">'+esc(st.marked ? t('ticked by staff') : st.id==='invitation' ? t('ticks when you upload it below — or tick it here if you sent it another way') : t('ticks when they upload it — or tick it here if they sent it another way'))+'</span>'+eye(st)+seen(st)+'</li>';
     if(st.id==='rooms' && st.done && c.portal && c.portal.rooms) name+=' <span class="hint">· 🛏 '+esc(roomsLine_(c.portal.rooms))+'</span>';
+    if(st.id==='outreach' && st.done && c.portal && c.portal.outreach) name+=' <span class="hint">· 📅 '+esc(gpT('{n} visits planned',{n:(c.portal.outreach.visits||[]).length}))+'</span>';
     return '<li class="auto'+(st.done?' done':'')+(st.state==='current'?' cur':'')+'"><span class="flowMark">'+(st.done?'✓':'○')+'</span> '+name+
-      ' <span class="hint">'+esc(st.id==='form' ? t('when they submit') : st.id==='invitation' ? t('ticks when you upload it below') : st.id==='rooms' ? t('ticks when SR Hospitality books their beds') : st.id==='practical' ? t('until they arrive') : t('ticks when they upload it'))+'</span>'+eye(st)+seen(st)+'</li>';
+      ' <span class="hint">'+esc(st.id==='form' ? t('when they submit') : st.id==='invitation' ? t('ticks when you upload it below') : st.id==='rooms' ? t('ticks when SR Hospitality books their beds') : st.id==='outreach' ? t('ticks when Outreach Teams publish their schedule') : st.id==='practical' ? t('until they arrive') : t('ticks when they upload it'))+'</span>'+eye(st)+seen(st)+'</li>';
   }).join('')+visaEarlyHtml_(c)+'</ul><p class="hint" style="margin:4px 0 0">'+esc(t('Tap 👁 on a step to see it exactly as the team does.'))+'</p><p class="hint">'+esc(t('The stage follows the steps: the 1st call moves them to Awaiting documents, the last e-visa to the 2nd call, and the 2nd call to Getting ready. The team sees the same steps on their dashboard, and is in the Teams Database from the day it applies.'))+'</p>';
   return h;
 }
@@ -4158,6 +4699,7 @@ function bindPanelExtras_(){
   document.querySelectorAll('[data-seestep]').forEach(function(b){ b.onclick=function(){ var id=b.getAttribute('data-seestep'); P.seeStep = P.seeStep && P.seeStep.id===c.id && P.seeStep.step===id ? null : { id:c.id, step:id }; if(P.seeStep && id==='evisa'){ P.fold=P.fold||{}; P.fold.visaHow=true; } render(); }; });
   var sv=document.getElementById('seeVisa'); if(sv) sv.onclick=function(){ P.seeVisa = P.seeVisa===c.id ? null : c.id; render(); };
   if(P.ptab==='legal') bindLegalTab_(c);
+  if(P.ptab==='trip') bindTeamQuick_();
   document.querySelectorAll('[data-ptab]').forEach(function(b){ b.onclick=function(){ P.ptab=b.getAttribute('data-ptab'); P.editAnswers=false; render(); var p=document.getElementById('ptabs'); if(p && p.getBoundingClientRect().top<0) p.scrollIntoView({ block:'start' }); }; });
   var aq=document.getElementById('ansQ');
   if(aq) aq.oninput=function(){ P.ansQ=aq.value; var form=(P.boot.forms||{})[c.formKey], answers=(c.portal && ((c.portal.form && c.portal.form.answers) || c.portal.draft)) || {}; var b=document.getElementById('ansBody'); if(b) b.innerHTML=answersHtml_(form, answers, c.audience, { fold:true, q:P.ansQ }); };
@@ -4193,6 +4735,8 @@ function bindPanelExtras_(){
       render();
     }, function(){ P.busy=false; showMsg(t('Connection problem — try again.')); render(); });
   });
+  bindTeamWeeks_('s', function(pre, wk, n){ P.busy=true; render();
+    run('portalStaffSaveTeamWeek', [P.auth.user, P.auth.pin, c.id, wk, n.metrics, n.reached], function(d){ P.busy=false; if(putCand_(d)) showMsg(gpT('Week {n} saved',{n:wk})); render(); }, function(){ P.busy=false; showMsg(t('Connection problem — try again.')); render(); }); });
   on_('saveStaffNums', function(){
     var n=readTeamNumbers_('s'); P.busy=true; render();
     run('portalStaffSaveTeamNumbers', [P.auth.user, P.auth.pin, c.id, n.metrics, n.reached], function(d){ P.busy=false; if(putCand_(d)) showMsg(t('Saved')); render(); }, function(){ P.busy=false; showMsg(t('Connection problem — try again.')); render(); });
@@ -4212,6 +4756,10 @@ function bindPanelExtras_(){
 /* ---- bindings ---- */
 function on_(id, fn){ var el=document.getElementById(id); if(el) el.onclick=fn; }
 function bind_(){
+  if(document.getElementById('pgStep')){ bindPgStep_(); }
+  try { bindTeamAppCard_(); } catch(e){}   // the team in the GP app: its link
+  try { bindSignLinkCard_(); } catch(e){}   // the link to sign the legal documents, beside it
+  try { bindSchoolGroups_(); } catch(e){}   // a school as a group, with its app link
   bindCountrySearch_();
   on_('openGuide', function(){ P.guideOpen=true; render(); var o=document.getElementById('guideOverlay'); if(o) o.scrollTop=0; });
   on_('guideClose', function(){ P.guideOpen=false; render(); });
@@ -4229,6 +4777,7 @@ function bind_(){
   document.querySelectorAll('[data-campus]').forEach(function(b){ b.onclick=function(){ keepReg_(); P.campus=b.getAttribute('data-campus'); var a=applyByKey_(P.apply); if(a && !offeredAt_(a, P.campus)) P.apply=null; render(); }; });
   document.querySelectorAll('[data-campusfilter]').forEach(function(b){ b.onclick=function(){ P.campusFilter=b.getAttribute('data-campusfilter'); P.sel=null; render(); }; });
   document.querySelectorAll('[data-whatfilter]').forEach(function(b){ b.onclick=function(){ P.what=b.getAttribute('data-whatfilter'); P.sel=null; render(); }; });
+  bindDtsTabs_();
   document.querySelectorAll('[data-audfilter]').forEach(function(b){ b.onclick=function(){ P.audFilter=b.getAttribute('data-audfilter'); P.sel=null; render(); }; });
   document.querySelectorAll('[data-pick]').forEach(function(b){ b.onclick=function(){ keepReg_(); P.apply=b.getAttribute('data-pick'); render(); }; });
   document.querySelectorAll('[data-msgr]').forEach(function(b){ b.onclick=function(){ keepReg_(); P.reg.messenger=b.getAttribute('data-msgr'); render(); }; });
@@ -4241,12 +4790,19 @@ function bind_(){
   var lem=document.getElementById('l_email'); if(lem) lem.oninput=function(){ P.reg.email=lem.value; };
   on_('googleBtn', googleGo_);
   on_('goGpApp', function(){ if(P.view==='preview') return; lsSet('gp-student', JSON.stringify(P.auth)); location.href='teams.html?student=1'; });
+  var goTeam=function(){ if(P.view==='preview') return; lsSet('gp-team', JSON.stringify(P.auth)); location.href='teams.html?teamapp=1'; };
+  on_('goTeamApp', goTeam);
+  document.querySelectorAll('[data-goteamapp]').forEach(function(b){ b.onclick=goTeam; });
   on_('installBtn', function(){ var ev=P.installEvt; if(!ev) return; P.installEvt=null; try { ev.prompt(); } catch(e){} render(); });
   on_('installLater', function(){ lsSet('gp-portal-a2hs','1'); P.a2hsOff=true; render(); });
   on_('changePw', function(){ P.changePw=true; render(); });
   on_('cancelPw', function(){ P.changePw=false; render(); });
   on_('savePw', savePassword_);
   // applicant
+  bindTeamWeeks_('t', function(pre, wk, n){ P.busy=true; render();
+    run('portalSaveTeamWeek', [P.auth.user, P.auth.pin, wk, n.metrics, n.reached], function(d){ P.busy=false;
+      if(d && d.ok){ P.boot=d; showMsg(gpT('Week {n} saved — thank you!',{n:wk})); } else showMsg(d && d.err==='not_yet' ? t('That week hasn’t started yet.') : t('Could not save — try again.')); render(); },
+      function(){ P.busy=false; showMsg(t('Connection problem — try again.')); render(); }); });
   on_('saveTeamNums', function(){
     var n=readTeamNumbers_('t');
     P.busy=true; render();
@@ -4303,6 +4859,7 @@ function bind_(){
   on_('refGo', goRef);
   document.querySelectorAll('[data-refgo]').forEach(function(b){ b.onclick=goRef; });
   on_('refCopy', function(){ copyText_(P.refLink); });
+  on_('dtsChoose', function(){ P.answers=JSON.parse(JSON.stringify((P.boot.application && P.boot.application.answers)||{})); P.editMine=true; P.view='form'; P.formSec=0; P.formMissing=['dtsSchool']; render(); window.scrollTo(0,0); });
   on_('editAnswersMine', function(){ P.answers=JSON.parse(JSON.stringify((P.boot.application && P.boot.application.answers)||{})); P.editMine=true; P.view='form'; P.formSec=0; P.formMissing=null; render(); window.scrollTo(0,0); });
   on_('navMenu', function(){ P.menuOpen=!P.menuOpen; render(); if(P.menuOpen){ var f=document.querySelector('#staffMenu .menuItem'); if(f) f.focus(); } });
   on_('menuClose', function(){ P.menuOpen=false; render(); var b=document.getElementById('navMenu'); if(b) b.focus(); });
@@ -4493,6 +5050,7 @@ function signIn_(u, secret, wrongMsg){
     if(d && d.ok){ P.boot=d; if(d.role==='applicant') P.answers=(d.application && d.application.answers)||{}; P.view = d.role==='applicant' ? 'me' : 'crm'; openFromLink_(d); lsSet('gp-portal', JSON.stringify(P.auth)); render(); return; }
     if(d && d.err==='not_authorized'){ P.view='noaccess'; render(); return; }
     if(d && d.err==='staff_now'){ lsSet('gp-portal', JSON.stringify(P.auth)); P.view='noaccess'; P.err='staff_now'; render(); return; }
+    if(d && d.err==='team_app'){ lsSet('gp-team', JSON.stringify(P.auth)); location.href='teams.html?teamapp=1'; return; }
     if(d && d.err==='no_application'){ P.view='noaccess'; P.err='no_application'; render(); return; }
     P.auth=null; showMsg(wrongMsg); render();
   });

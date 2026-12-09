@@ -13,6 +13,7 @@
      the daily rows behind them, and any key result pointing at it. The name
      is the join key, so a rename that only changed the list would orphan
      the ministry's own history. */
+import { weekYearOf } from './clock.mjs';
 import { REPO, tmpDir } from './env.mjs';
 import fs from 'node:fs';
 import crypto from 'node:crypto';
@@ -95,9 +96,9 @@ ok('logging the numbers is still open to every member', r.body.ok === true, JSON
 
 console.log('\n=== renaming a custom metric moves its history ===');
 mem.entries = [
-  { campus: 'poipet', dept: 'Community Service', ministry: 'Cafe', metric: 'Latte Art Score (1-10)', week: 20, year: new Date().getUTCFullYear(), value: 7 },
-  { campus: 'poipet', dept: 'Community Service', ministry: 'Cafe', metric: 'Cups Sold', week: 20, year: new Date().getUTCFullYear(), value: 40 },
-  { campus: 'siemreap', dept: 'Community Service', ministry: 'Cafe', metric: 'Latte Art Score (1-10)', week: 20, year: new Date().getUTCFullYear(), value: 3 },
+  { campus: 'poipet', dept: 'Community Service', ministry: 'Cafe', metric: 'Latte Art Score (1-10)', week: 20, year: weekYearOf(new Date()), value: 7 },
+  { campus: 'poipet', dept: 'Community Service', ministry: 'Cafe', metric: 'Cups Sold', week: 20, year: weekYearOf(new Date()), value: 40 },
+  { campus: 'siemreap', dept: 'Community Service', ministry: 'Cafe', metric: 'Latte Art Score (1-10)', week: 20, year: weekYearOf(new Date()), value: 3 },
 ];
 mem.kpiDaily = [{ campus: 'poipet', dept: 'Community Service', ministry: 'Cafe', metric: 'Latte Art Score (1-10)', date: '2026-05-12', week: 20, value: 7 }];
 // the okrs blob is one row per key result, as saveObjective writes it
@@ -137,6 +138,55 @@ r = await call('getMyBoot', ['dara', '1234']);
 ok('the boot payload carries the personal numbers (no extra call on open)', r.body.personal && r.body.personal.entries['People I Encouraged']['20'] === 4);
 r = await call('getData', ['leadercode']);
 ok('personal numbers never reach the dashboard payload', !JSON.stringify(r.body).includes('People I Encouraged'));
+
+console.log('=== the Finances leader opens every ministry on their campus (Nov 2026, Andrew) ===');
+mem.staff.push({ id: 'st_ben', name: 'Ben', username: 'ben', campus: 'poipet', dept: 'Skills Training', ministry: 'Finances', role: '', active: true, pinSalt: 'st_ben', pinHash: mkHash('1234', 'st_ben') });
+r = await call('getMinistryFor', ['ben', '1234', 'Community Service', 'Cafe']);
+ok('before he leads Finances, Ben cannot open the Cafe', r.body.ok === false && r.body.err === 'not_authorized', JSON.stringify(r.body).slice(0, 120));
+r = await call('getMyBoot', ['ben', '1234']);
+ok('… and his boot says he cannot open every ministry', r.body.staff && r.body.staff.allMins === false);
+r = await call('adminUpdateStaff', ['uriah', '1234', 'st_ben', { leads: ['Skills Training|Finances'] }]);
+ok('an admin makes him the Finances leader — the only thing set', r.body.ok === true && JSON.stringify(r.body.staff.leads) === '["Skills Training|Finances"]' && !r.body.staff.isAdmin);
+r = await call('getMyBoot', ['ben', '1234']);
+ok('his boot now says he can open every ministry, and he is not an admin', r.body.staff && r.body.staff.allMins === true && !r.body.staff.isAdmin);
+r = await call('getMinistryFor', ['ben', '1234', 'Community Service', 'Cafe']);
+ok('he can open the Cafe (a ministry he is not in)', r.body.ok !== false && !r.body.err, JSON.stringify(r.body).slice(0, 120));
+r = await call('saveMinistryFor', ['ben', '1234', 'Community Service', 'Cafe', 20, [{ metric: 'Customers Served', value: 12 }]]);
+ok('… and enter its numbers', r.body.ok !== false && !r.body.err, JSON.stringify(r.body).slice(0, 160));
+r = await call('getMinistryFor', ['ben', '1234', 'Campus Leadership', 'Campus Director']);
+ok('not Campus Leadership’s own rows', r.body.ok === false && r.body.err === 'not_authorized');
+r = await call('getLeadBoard', ['ben', '1234']);
+ok('not the leadership board', r.body.ok === false, JSON.stringify(r.body).slice(0, 120));
+r = await call('adminListStaff', ['ben', '1234']);
+ok('no admin tools', r.body.ok === false, JSON.stringify(r.body).slice(0, 120));
+r = await call('saveMetricOverrides', ['ben', '1234', ...cafe, [], ['Latte Art Score (1-10)']]);
+ok('he cannot change what another ministry tracks', r.body.ok === false && r.body.err === 'not_authorized', JSON.stringify(r.body));
+// nothing of leadership or admin, not even to look at (Nov 2026, Andrew: "doesn't have view access as well to leadership and admin")
+for (const [fn, args] of [
+  ['getLeadBoard', []], ['getLeadMeeting', []], ['getDeptPulse', ['Community Service']], ['getBoardOverview', []], ['getBoardLeadership', ['poipet']],
+  ['getLangLevels', ['poipet']], ['getStructure', ['poipet']], ['adminListStaff', []], ['adminLooseEnds', []], ['adminAppUse', ['poipet']],
+  ['adminListTrips', []], ['hrList', []], ['hrCandidates', []], ['getMinistryFor', ['Campus Leadership', 'Community Service']],
+]) {
+  r = await call(fn, ['ben', '1234', ...args]);
+  const b = r.body || {};
+  const opened = fn === 'getStructure' ? !!b.diff : b.ok !== false;
+  ok('… no ' + fn, !opened, JSON.stringify(b).slice(0, 120));
+}
+r = await call('saveRock', ['ben', '1234', { dept: 'Campus Leadership', ministry: '', title: 'Not his', campus: 'poipet' }]);
+ok('… can’t add to leadership’s rocks', r.body.ok === false, JSON.stringify(r.body).slice(0, 120));
+r = await call('saveStructurePlan', ['ben', '1234', 'poipet', 2026, 4, {}, {}, null, [], null, null]);
+ok('… can’t arrange the structure', r.body.ok === false);
+r = await call('setMinistryLeader', ['ben', '1234', 'Community Service', 'Cafe', 'st_ben', true]);
+ok('… can’t say who leads what', r.body.ok === false);
+r = await call('getQuarterReport', ['ben', '1234', 'poipet', 2026, 4]);
+ok('… in the quarterly report: no cover, letter or staff mix, and he can’t write the letter', !r.body.ok || (!r.body.letter && !r.body.mix && !(r.body.can && r.body.can.letter)), JSON.stringify(r.body).slice(0, 160));
+mem.staff.find(x => x.id === 'st_ben').campus = 'siemreap';
+r = await call('getMinistryFor', ['ben', '1234', 'Community Service', 'Cafe']);
+ok('his own campus only: moved to Siem Reap, he opens Siem Reap’s ministries', r.body.ok !== false && !r.body.err);
+mem.staff.find(x => x.id === 'st_ben').campus = 'poipet';
+r = await call('adminUpdateStaff', ['uriah', '1234', 'st_ben', { leads: [] }]);
+r = await call('getMinistryFor', ['ben', '1234', 'Community Service', 'Cafe']);
+ok('no longer the Finances leader → no longer every ministry', r.body.ok === false && r.body.err === 'not_authorized');
 
 console.log('\n' + pass + ' passed, ' + fail + ' failed');
 process.exit(fail ? 1 : 0);

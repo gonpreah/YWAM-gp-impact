@@ -13,6 +13,7 @@
    is the team's. HangPopok as the till: the day's totals typed in count the
    same way. The Tuesday meeting is Campus Leadership's; the money ahead is
    the leadership code's alone, and fails closed. */
+import { weekYearOf, weekOf } from './clock.mjs';
 import { tmpDir } from './env.mjs';
 import { REPO } from './env.mjs';
 import fs from 'node:fs';
@@ -69,8 +70,7 @@ async function call(fn, args) {
 const entries = () => JSON.parse(mem.get('entries') || '[]');
 const entry = (ministry, metric, wk) => entries().find((r) => r.ministry === ministry && r.metric === metric && Number(r.week) === wk);
 const today = new Date().toISOString().slice(0, 10);
-function isoWeek(dateStr) { const d = new Date(dateStr + 'T00:00:00'); const y = d.getFullYear(); const jan1 = new Date(y, 0, 1);
-  const monW1 = new Date(y, 0, 1 - ((jan1.getDay() + 6) % 7)); return Math.max(1, Math.min(52, Math.floor((d - monW1) / (7 * 86400000)) + 1)); }
+function isoWeek(dateStr) { return weekOf(new Date(dateStr + 'T00:00:00')); }   // the app's week (clock.mjs): 28–31 Dec are next year's week 1
 const WK = isoWeek(today);
 
 console.log('=== Campus Leadership: My week ===');
@@ -105,7 +105,7 @@ r = await call('leadLogDelete', ['dl', '1234', (await call('leadWeek', ['cd', '1
 ok('nobody can delete someone else’s record', !r.ok && r.err === 'not_found');
 
 // a typed number survives the tool clearing its own
-const typed = entries(); typed.push({ campus: 'siemreap', dept: 'Campus Leadership', ministry: 'Community Service', metric: 'Teachings Prepped', week: WK, year: new Date().getUTCFullYear(), value: 4, by: 'st_dl' });
+const typed = entries(); typed.push({ campus: 'siemreap', dept: 'Campus Leadership', ministry: 'Community Service', metric: 'Teachings Prepped', week: WK, year: weekYearOf(new Date()), value: 4, by: 'st_dl' });
 mem.set('entries', JSON.stringify(typed));
 const dlLog = (await call('leadWeek', ['dl', '1234', WK])).log;
 await call('leadLogDelete', ['dl', '1234', dlLog[0].id]);
@@ -168,11 +168,52 @@ ok('clearing them takes them back out', r.ok && r.day.pos === null && entry('Caf
 r = await call('cafePos', ['cd', '1234', today, { sales: 1 }]);
 ok('someone off the cafe team can’t type them', !r.ok && r.err === 'not_authorized');
 
+console.log('\n=== the Cafe: the week’s cups and income on Friday, events, the quarter’s goals (Dec 2026) ===');
+const daysCups = entry('Cafe', 'Cups Sold', WK).value, spentNow = entry('Cafe', 'Weekly Expenses ($)', WK).value;
+r = await call('cafeWeekCups', ['vanna', '1234', today, { cups: 412, income: 980.5 }]);
+ok('the week’s cups sold and income, typed once, are kept with who typed them', r.ok && r.weekCups.cups === 412 && r.weekCups.income === 980.5 && r.weekCups.by === 'st_barista');
+ok('… they are the week’s Cups Sold and Weekly Income, and the profit is that income less the expenses', entry('Cafe', 'Cups Sold', WK).value === 412 && entry('Cafe', 'Weekly Income ($)', WK).value === 980.5 &&
+  entry('Cafe', 'Weekly Profit ($)', WK).value === Math.round((980.5 - spentNow) * 100) / 100);
+r = await call('cafeWeekCups', ['vanna', '1234', today, { cups: 'lots' }]);
+ok('a number that isn’t one is refused', !r.ok && r.err === 'bad_number');
+r = await call('cafeWeekCups', ['cd', '1234', today, { cups: 5 }]);
+ok('someone off the cafe team can’t type them', !r.ok && r.err === 'not_authorized');
+const nextWeek = new Date(Date.parse(today + 'T00:00:00Z') + 9 * 86400000).toISOString().slice(0, 10);
+r = await call('cafeWeekCups', ['vanna', '1234', nextWeek, { cups: 5 }]);
+ok('not for a week still to come', !r.ok && r.err === 'bad_date');
+r = await call('cafeWeekCups', ['vanna', '1234', today, { cups: '', income: '' }]);
+ok('cleared, the week is the days’ own count again', r.ok && r.weekCups === null && entry('Cafe', 'Cups Sold', WK).value === daysCups);
+r = await call('cafeEvent', ['vanna', '1234', today, { kind: 'game', name: 'Friday game night' }]);
+ok('an event hosted is logged on its day and counts as Events Hosted', r.ok && r.day.events.length === 1 && r.day.events[0].kind === 'game' && entry('Cafe', 'Events Hosted', WK).value === 1);
+r = await call('cafeEvent', ['vanna', '1234', today, { kind: 'nonsense' }]);
+ok('… an unknown kind is an “other” event', r.ok && r.day.events[1].kind === 'other' && entry('Cafe', 'Events Hosted', WK).value === 2);
+r = await call('cafeEvent', ['vanna', '1234', today, null, r.day.events[1].id]);
+ok('… and one can be taken off', r.ok && r.day.events.length === 1 && entry('Cafe', 'Events Hosted', WK).value === 1);
+r = await call('saveMetricGoals', ['vanna', '1234', 'siemreap', 'Community Service', 'Cafe', {}, { 'Cups Sold': 2000 }]);
+ok('only the cafe’s leader (or Campus Leadership, an admin) sets the quarter’s goals', !r.ok && r.err === 'not_authorized');
+r = await call('saveMetricGoals', ['kanha', '1234', 'siemreap', 'Community Service', 'Cafe', { 'Cups Sold': { goal: 150, dir: 'gte' } }, { 'Cups Sold': 2000, 'Gospel Conversations': 120, 'Salvations': 0, 'Total in Bank Account ($)': 500 }]);
+const qrow = (rr) => (rr.metricOverrides || []).find((x) => x.dept === 'Community Service' && x.ministry === 'Cafe');
+ok('the leader sets them: a quarter’s total for numbers that add up', r.ok && qrow(r).qgoals['Cups Sold'] === 2000 && qrow(r).qgoals['Gospel Conversations'] === 120 && qrow(r).goals['Cups Sold'].goal === 150, JSON.stringify(qrow(r)));
+ok('… not 0, and not for a level (a bank balance has no quarter’s total)', !('Salvations' in qrow(r).qgoals) && !('Total in Bank Account ($)' in qrow(r).qgoals) && r.rejected.indexOf('Total in Bank Account ($)') > -1);
+r = await call('saveMetricGoals', ['kanha', '1234', 'siemreap', 'Community Service', 'Cafe', {}]);
+ok('saving the weekly goals alone keeps the quarter’s', r.ok && qrow(r).qgoals['Cups Sold'] === 2000 && !qrow(r).goals['Cups Sold']);
+r = await call('getData', ['']);
+ok('… and they reach every page with the base’s figures', JSON.stringify(r.metricOverrides || []).includes('"qgoals"'));
+{ const Y = new Date().getFullYear() + 1;
+  r = await call('saveMetricGoals', ['kanha', '1234', 'siemreap', 'Community Service', 'Cafe', {}, { 'Cups Sold': 3000 }, Y]);
+  ok('a year can have its own goals (Dec 2026): next year’s kept apart', r.ok && qrow(r).qgoalsYr[String(Y)]['Cups Sold'] === 3000, JSON.stringify(qrow(r)));
+  ok('… a year too far, or one before 2024, is refused', (await call('saveMetricGoals', ['kanha', '1234', 'siemreap', 'Community Service', 'Cafe', {}, { 'Cups Sold': 1 }, Y + 3])).err === 'bad_year' &&
+    (await call('saveMetricGoals', ['kanha', '1234', 'siemreap', 'Community Service', 'Cafe', {}, { 'Cups Sold': 1 }, 2023])).err === 'bad_year');
+  r = await call('saveMetricGoals', ['kanha', '1234', 'siemreap', 'Community Service', 'Cafe', {}]);
+  ok('… saving the weekly goals keeps every year’s', r.ok && qrow(r).qgoalsYr[String(Y)]['Cups Sold'] === 3000);
+  r = await call('saveMetricGoals', ['kanha', '1234', 'siemreap', 'Community Service', 'Cafe', {}, {}, Y]);
+  ok('… an empty set takes that year’s own away', r.ok && !(String(Y) in qrow(r).qgoalsYr)); }
+
 console.log('\n=== Campus Leadership: the Tuesday morning meeting ===');
 const st = JSON.parse(mem.get('staff'));
 st.push(withPin({ id: 'st_pp', name: 'Poipet Person', username: 'pp', campus: 'poipet', dept: 'Campus Leadership', ministry: 'Campus Director', active: true }));
 mem.set('staff', JSON.stringify(st));
-const tue = (() => { const d = new Date(); d.setUTCDate(d.getUTCDate() + ((2 - d.getUTCDay() + 7) % 7)); return d.toISOString().slice(0, 10); })();
+const tue = /* the meeting day: Monday since Dec 2026 (the name is older) */ (() => { const d = new Date(); d.setUTCDate(d.getUTCDate() + ((1 - d.getUTCDay() + 7) % 7)); return d.toISOString().slice(0, 10); })();
 const wed = new Date(new Date(tue + 'T12:00:00Z').getTime() + 86400000).toISOString().slice(0, 10);
 r = await call('saveLeadTuesday', ['vanna', '1234', { date: tue, facilitator: { id: 'st_cd' } }]);
 ok('only Campus Leadership plans Tuesdays', !r.ok && r.err === 'not_authorized');
@@ -193,8 +234,8 @@ ok('emptying a Tuesday takes it off', r.ok && !r.tues.some((x) => x.date === tue
 
 console.log('\n=== Campus Leadership: the money ahead (leadership code only) ===');
 mem.set('entries', JSON.stringify(entries().concat([
-  { campus: 'siemreap', dept: 'Campus Leadership', ministry: 'Campus Director', metric: 'Base Finances ($)', week: Math.max(1, WK - 2), year: new Date().getFullYear(), value: 12000, updated: '', by: 'x' },
-  { campus: 'siemreap', dept: 'Campus Leadership', ministry: 'Campus Director', metric: 'Base Finances ($)', week: Math.max(1, WK - 1), year: new Date().getFullYear(), value: 11500, updated: '', by: 'x' }])));
+  { campus: 'siemreap', dept: 'Campus Leadership', ministry: 'Campus Director', metric: 'Base Finances ($)', week: Math.max(1, WK - 2), year: weekYearOf(new Date()), value: 12000, updated: '', by: 'x' },
+  { campus: 'siemreap', dept: 'Campus Leadership', ministry: 'Campus Director', metric: 'Base Finances ($)', week: Math.max(1, WK - 1), year: weekYearOf(new Date()), value: 11500, updated: '', by: 'x' }])));
 r = await call('finProjGet', ['', 'siemreap']);
 ok('no code, no finances', !r.ok && r.err === 'not_leader' && !JSON.stringify(r).includes('11500'));
 r = await call('finProjGet', ['wrong', 'siemreap']);

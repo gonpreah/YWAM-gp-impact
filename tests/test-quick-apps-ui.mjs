@@ -87,6 +87,7 @@ const lay = (id) => (mem.staff.find(s => s.id === id) || {}).dashLayout;
 const call = async (fn, args) => JSON.parse(await (await api.default({ method: 'POST', json: async () => ({ fn, args }), headers: new Map() }, {})).text());
 const hold = async (page, sel) => { const b = await (await page.$(sel)).boundingBox(); await page.mouse.move(b.x + b.width / 2, b.y + b.height / 2); await page.mouse.down(); await page.waitForTimeout(650); await page.mouse.up(); await page.waitForTimeout(350); };
 const drag = async (page, fromSel, toSel) => {
+  await page.$eval(fromSel, e => { const r = e.getBoundingClientRect(); if (r.top < 0 || r.bottom > innerHeight - 70) e.scrollIntoView({ block: 'center' }); }); await page.waitForTimeout(100);   // the card is taller with the habits in it
   const a = await (await page.$(fromSel)).boundingBox(), b = await (await page.$(toSel)).boundingBox();
   const ax = a.x + a.width / 2, ay = a.y + a.height / 2, bx = b.x + b.width / 2, by = b.y + b.height / 2;
   await page.mouse.move(ax, ay); await page.mouse.down();
@@ -111,7 +112,7 @@ const drag = async (page, fromSel, toSel) => {
 // ---- Di: the default card ----
 {
   const { ctx, page } = await open('di');
-  ok('the default quick apps: Calendar, Library, Language, Leave (Nov 2026, Andrew)', JSON.stringify(await ids(page)) === '["caltasks","library","khmer","leave"]', JSON.stringify(await ids(page)));
+  ok('the default quick apps: Finance (Dec 2026, Uriah), Calendar, Library, Language, Leave (Nov 2026, Andrew)', JSON.stringify(await ids(page)) === '["finance","evqr","caltasks","library","khmer","leave"]', JSON.stringify(await ids(page)));
   ok('… then the four widgets and the rows', JSON.stringify(await wids(page)) === '["goals","habits","health","tasks"]' || JSON.stringify(await wids(page)) === '["goals","habits","health"]', JSON.stringify(await wids(page)));
   ok('… the base at a glance — and no reading row (Nov 2026: the books come as notes)', !(await rowIds(page)).includes('reading') && (await rowIds(page)).includes('base'), JSON.stringify(await rowIds(page)));
   ok('… the blocks in their first order: apps, widgets, then the rows', JSON.stringify((await blocks(page)).slice(0, 2)) === '["apps","widgets"]', JSON.stringify(await blocks(page)));
@@ -146,11 +147,17 @@ const drag = async (page, fromSel, toSel) => {
   await page.click('#qaAdd'); await page.waitForSelector('#qaAddSheet');
   await page.click('#qaAddSheet [data-qapick="a:ywamgp"]'); await page.waitForTimeout(900);
   ok('an app added goes at the end of the row, with a ✕, saved', (await ids(page)).slice(-1)[0] === 'ywamgp' && !!(await page.$('.qaItem[data-qa="ywamgp"] .qaX')) && lay('st5').apps.slice(-1)[0] === 'ywamgp');
+  for (const a of ['base', 'p360']) { await page.click('#qaAdd'); await page.waitForSelector('#qaAddSheet'); if (await page.$('#qaAddSheet [data-qapick="a:' + a + '"]')) await page.click('#qaAddSheet [data-qapick="a:' + a + '"]'); else await page.keyboard.press('Escape'); await page.waitForTimeout(700); }
+  const rowsOf = sel => page.$$eval(sel, els => [...new Set(els.map(e => Math.round(e.getBoundingClientRect().top)))].length);
+  const bar = await page.$eval('#qaBar', e => ({ sw: e.scrollWidth, cw: e.clientWidth, n: e.querySelectorAll('.qaItem').length }));
+  ok('more apps than fit go on a new row underneath — nothing scrolls sideways (Nov 2026, Andrew)', bar.sw <= bar.cw + 1 && (await rowsOf('#qaBar .qaItem')) >= 2, JSON.stringify(bar));
+  const wbox = await page.$eval('#dashWidgets', e => ({ sw: e.scrollWidth, cw: e.clientWidth }));
+  ok('… and widgets past four start a new row too', wbox.sw <= wbox.cw + 1 && (await rowsOf('#dashWidgets .dashItem')) >= 2, JSON.stringify(wbox));
 
   // drag
   await drag(page, '.dashItem[data-dashw="daysoff"]', '.dashItem[data-dashw="goals"]');
   ok('dragging a widget moves it (Days off to the front), saved', (await wids(page))[0] === 'daysoff' && lay('st5').widgets[0] === 'daysoff', JSON.stringify(await wids(page)));
-  await drag(page, '.qaItem[data-qa="leave"]', '.qaItem[data-qa="caltasks"]');
+  await drag(page, '.qaItem[data-qa="leave"]', '.qaItem[data-qa="finance"]');
   ok('dragging an app moves it (Leave to the front), saved', (await ids(page))[0] === 'leave' && lay('st5').apps[0] === 'leave', JSON.stringify(await ids(page)));
   const r0 = await rowIds(page), last = r0[r0.length - 1];
   await drag(page, '.dashRow[data-dashrow="' + last + '"]', '#qaBar');
@@ -186,6 +193,27 @@ const drag = async (page, fromSel, toSel) => {
   ok('holding an app does the same, without opening it', await page.$eval('.myHero', e => e.classList.contains('dashEditing')) && await page.evaluate(() => S.view) === 'week');
   await page.click('#qaDone'); await page.waitForTimeout(900);
 
+  /* the habit tracker is a row of the card (Dec 2026, Andrew), moved like the others, never taken off */
+  ok('the habits are a row in the card, with no ✕', (await rowIds(page)).includes('habits') && !(await page.$('.dashRow[data-dashrow="habits"] .qaX')));
+  /* a hold that keeps going moves it — no lifting the finger and pressing again (Dec 2026: "a little glitchy") */
+  {
+    await page.evaluate(() => { window.scrollTo(0, 0); const c = document.querySelector('.myHero'); window.scrollTo(0, c.getBoundingClientRect().top - 8); }); await page.waitForTimeout(100);
+    const a = await (await page.$('.dashRow[data-dashrow="habits"] .dhHead')).boundingBox();
+    const t = await (await page.$('#dashBlocks > .dashBlock')).boundingBox();
+    const ax = a.x + 20, ay = a.y + a.height / 2;
+    await page.mouse.move(ax, ay); await page.mouse.down(); await page.waitForTimeout(650);
+    const mid = await page.evaluate(() => !!document.querySelector('.myHero.dashEditing.dashDragging .dashBlock.drag[data-dashblock="row:habits"]'));
+    for (let i = 1; i <= 16; i++) { await page.mouse.move(ax, ay + (t.y + 4 - ay) * i / 16); await page.waitForTimeout(30); }
+    const follows = await page.$eval('.dashBlock[data-dashblock="row:habits"]', e => e.style.translate || '');
+    await page.mouse.up(); await page.waitForTimeout(900);
+    ok('holding the habits row starts the drag at once', mid);
+    ok('… the row follows the finger while it moves', /px/.test(follows), follows);
+    const bh = await blocks(page);
+    ok('… and letting go puts it at the top of the card, saved', bh[0] === 'row:habits' && lay('st5').order[0] === 'row:habits', JSON.stringify(bh));
+    ok('… with nothing left out of place', await page.$$eval('#dashBlocks .dashBlock', els => els.every(e => !e.style.translate && !e.classList.contains('drag'))));
+  }
+  await page.click('#qaDone'); await page.waitForTimeout(900);
+
   const before = { apps: await ids(page), w: await wids(page), r: await rowIds(page), b: await blocks(page) };
   await page.reload({ waitUntil: 'load' }); await page.waitForSelector('#qaBar'); await page.waitForTimeout(500);
   ok('opened again: their own card, in their own order', JSON.stringify({ apps: await ids(page), w: await wids(page), r: await rowIds(page), b: await blocks(page) }) === JSON.stringify(before), JSON.stringify(before));
@@ -197,7 +225,7 @@ const drag = async (page, fromSel, toSel) => {
   await call('saveDashLayout', ['di', '1234', { apps: ['ywamgp'], widgets: ['books'], rows: ['reading'], v: 2 }]);
   const { ctx, page } = await open('di');
   const a = await ids(page), w = await wids(page), r = await rowIds(page);
-  ok('a saved layout missing the defaults gets them back (they can’t be taken off)', ['caltasks', 'library', 'khmer', 'leave'].every(x => a.includes(x)) && a[0] === 'ywamgp' && ['goals', 'habits', 'health'].every(x => w.includes(x)) && w[0] === 'books' && r.includes('base') && r[0] === 'reading', JSON.stringify({ a, w, r }));
+  ok('a saved layout missing the defaults gets them back (they can’t be taken off)', ['caltasks', 'library', 'khmer', 'leave'].every(x => a.includes(x)) && a[0] === 'finance' && a[1] === 'ywamgp' && ['goals', 'habits', 'health'].every(x => w.includes(x)) && w[0] === 'books' && r.includes('base') && r[0] === 'reading', JSON.stringify({ a, w, r }));
   await ctx.close();
 }
 
@@ -208,6 +236,10 @@ const drag = async (page, fromSel, toSel) => {
   await page.click('#qaAdd'); await page.waitForSelector('#qaAddSheet');
   const offer = await page.$$eval('#qaAddSheet [data-qapick]', els => els.map(e => e.getAttribute('data-qapick')));
   ok('an admin can put Admin and HR on his card', offer.includes('a:admin') && offer.includes('a:hr'), JSON.stringify(offer));
+  // the ☰ shows an admin who can see each item (MENU_WHO); that line is no part of the item's name (Nov 2026, Andrew)
+  const names = await page.evaluate(() => gpFindPages_().map(p => p.label));
+  const sheet = await page.$eval('#qaAddSheet', el => el.textContent);
+  ok('… named plainly — no "who can see it" line in the picker or in search', names.length > 5 && !names.some(x => /Everyone|and admins|Every staff member/.test(x)) && !/and admins/.test(sheet), JSON.stringify(names));
   await page.click('#qaAddSheet [data-qapick="a:admin"]'); await page.waitForTimeout(300);
   await page.click('#qaDone'); await page.waitForTimeout(900);
   ok('… saved on his record, Di’s untouched', lay('st1').apps.includes('admin') && !lay('st5').apps.includes('admin'));

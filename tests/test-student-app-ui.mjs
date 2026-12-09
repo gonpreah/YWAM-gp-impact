@@ -29,7 +29,7 @@ const mk = o => Object.assign({ active: true, campus: 'siemreap', dept: 'Communi
   role: 'Staff', staffType: 'campus', country: 'Cambodia', surveyToken: 'tok_' + o.id,
   google: { sub: 'g_' + o.id } }, o, { pinSalt: o.id, pinHash: H('1234', o.id) });   // Google already connected (Nov 2026), so no "sign in with Google" step
 mem.staff = [
-  mk({ id: 'hosp', name: 'Hana Host', username: 'hana', email: 'h@e.com', dept: 'Skills Training', ministry: 'Hospitality' }),
+  mk({ id: 'hosp', name: 'Hana Host', username: 'hana', email: 'h@e.com', dept: 'Skills Training', ministry: 'Hospitality', hr: true }),   // on the HR team: students are in HR (Nov 2026)
   mk({ id: 'ld1', name: 'Lina Leader', username: 'lina', email: 'l@e.com', dept: 'Leadership Development', ministry: 'GPDTS' }),
   mk({ id: 'cafe', name: 'Cafe Person', username: 'cafe', email: 'c@e.com' }),
   mk({ id: 'adm', name: 'Ada Admin', username: 'ada', email: 'a@e.com', isAdmin: true })
@@ -87,8 +87,9 @@ let token;
 {
   const { ctx, page } = await open('/teams.html', { fn: u => localStorage.setItem('gp-staff', JSON.stringify({ user: u, pin: '1234' })), arg: 'hana' });
   await page.click('#menuBtn'); await page.waitForTimeout(250);
-  ok('Hospitality has 🎓 Students in the ☰ menu', !!(await page.$('[data-menu-item="students"]')));
-  await page.click('[data-menu-item="students"]'); await page.waitForTimeout(800);
+  ok('Students are in HR now — not in ☰ Operations (Nov 2026)', !(await page.$('[data-menu-item="students"]')) && !!(await page.$('[data-menu-item="hr"]')));
+  await page.click('[data-menu-item="hr"]'); await page.waitForTimeout(500);
+  await page.click('[data-hrtab="stu"]'); await page.waitForTimeout(900);
   ok('it lists the students staying with us, with Make profile', /Sokha Student/.test(await main(page)) && !!(await page.$('[data-stumake="Sokha Student"]')));
   await page.click('[data-stumake="Sokha Student"]'); await page.waitForTimeout(700);
   token = mem.candidates[0] && mem.candidates[0].portal.invite.token;
@@ -101,7 +102,7 @@ let token;
 {
   const { ctx, page } = await open('/teams.html', { fn: u => localStorage.setItem('gp-staff', JSON.stringify({ user: u, pin: '1234' })), arg: 'cafe' });
   await page.click('#menuBtn'); await page.waitForTimeout(250);
-  ok('ordinary staff don\'t have Students', !(await page.$('[data-menu-item="students"]')));
+  ok('ordinary staff don\'t have Students, or HR', !(await page.$('[data-menu-item="students"]')) && !(await page.$('[data-menu-item="hr"]')));
   await ctx.close();
 }
 
@@ -146,6 +147,18 @@ const STU = { user: joined.user, pin: joined.token };
   ok('a student\'s My Home fits a 320px phone', await page.evaluate(() => document.documentElement.scrollWidth <= 321));
   await ctx.close();
 }
+{ /* Admin → User view → What they can see: Library, Habits and Weekly goals switched off for students */
+  mem.viewAccess = { student: { off: ['library', 'habits', 'goals'] } };
+  const { ctx, page } = await open('/teams.html?student=1', { fn: a => localStorage.setItem('gp-student', JSON.stringify(a)), arg: STU });
+  await page.waitForTimeout(600);
+  ok('switched off for students: no Library tab, no habits or weekly goals on My Home', (await page.$$eval('nav.bottom [data-tab]', b => b.map(x => x.dataset.tab).join())) === 'week,sched' && !(await page.$('#sec-habits')) && !(await page.$('#sec-goals')) && !!(await page.$('#stuMentorCard')));
+  await page.click('#menuBtn'); await page.waitForTimeout(250);
+  ok('… nor Library in ☰', (await page.$$eval('[data-menu-item]', b => b.map(x => x.dataset.menuItem).join())) === 'stuportal,boardlogout');
+  await page.evaluate(() => { S.menuOpen = false; renderMenu(); S.view = 'library'; render(); });
+  ok('… and it can’t be opened by hand', await page.evaluate(() => S.view === 'week'));
+  await ctx.close();
+  delete mem.viewAccess;
+}
 
 /* ---------- Lina, in Leadership Development, sees and accepts ---------- */
 {
@@ -156,12 +169,13 @@ const STU = { user: joined.user, pin: joined.token };
   ok('accepting makes Sokha her student', /Sokha Student/.test(await page.$eval('#stuMentorStaff', e => e.innerText)) && !(await page.$('[data-stuaccept]')));
   await ctx.close();
 }
-/* ---------- an admin: Admin → Students, by school → Sokha → their app, read only ---------- */
+/* ---------- an admin: HR → Students, by school → Sokha → their app, read only ---------- */
 {
   const { ctx, page } = await open('/teams.html', { fn: u => localStorage.setItem('gp-staff', JSON.stringify({ user: u, pin: '1234' })), arg: 'ada' });
   await page.evaluate(() => { S.view = 'admin'; S.adminSub = 'home'; render(); }); await page.waitForTimeout(300);
-  ok('Admin has a 🎓 Students card', !!(await page.$('[data-adminsub="students"]')));
-  await page.click('[data-adminsub="students"]'); await page.waitForTimeout(800);
+  ok('Admin has no Students card any more — they are in HR', !(await page.$('[data-adminsub="students"]')));
+  await page.evaluate(() => { S.view = 'hr'; S.hrTab = 'stu'; S.hrSub = 'home'; render(); }); await page.waitForTimeout(900);
+  ok('HR → Students: add any student, by name and school', !!(await page.$('#stuNewName')) && !!(await page.$('#stuNewAdd')));
   const txt = await main(page);
   ok('… one place: who is staying now (with their invite), then each school', /Staying with us now/.test(txt) && /Signed up/.test(txt) && !!(await page.$('#stuSchool')) && /By school/.test(txt) && txt.indexOf('Staying with us now') < txt.indexOf('By school'), txt.slice(0, 300));
   ok('… the profiles by school, with how each is doing', /DTS/.test(txt) && /Sokha Student/.test(txt) && /Mentor: Lina Leader/.test(txt) && /1 goals this week|goals this week/.test(txt), txt.slice(0, 300));
@@ -178,16 +192,16 @@ const STU = { user: joined.user, pin: joined.token };
   await page.click('nav.bottom [data-tab="library"]'); await page.waitForTimeout(500);
   ok('… and the admin\'s own Library marks are left alone', (await page.evaluate(() => localStorage.getItem('gp-lib-read'))) === myLib);
   await page.click('#menuBtn'); await page.waitForTimeout(250);
-  ok('the menu in the preview: Library and Back to Admin', (await page.$$eval('[data-menu-item]', b => b.map(x => x.dataset.menuItem).join())) === 'library,stuexit');
+  ok('the menu in the preview: Library and Back to HR', (await page.$$eval('[data-menu-item]', b => b.map(x => x.dataset.menuItem).join())) === 'library,stuexit');
   await Promise.all([page.waitForNavigation({ timeout: 8000 }).catch(() => {}), page.click('[data-menu-item="stuexit"]')]);
   await page.waitForTimeout(1500);
-  ok('Back to Admin: yourself again, on Sokha\'s profile', await page.evaluate(() => !S.student && !S.stuPreview && S.view === 'admin' && S.adminSub === 'stuone') && /Memorise Psalm 23/.test(await main(page)));
+  ok('Back to HR: yourself again, on Sokha\'s profile', await page.evaluate(() => !S.student && !S.stuPreview && S.view === 'hr' && S.hrTab === 'stu' && S.hrStuOne) && /Memorise Psalm 23/.test(await main(page)));
   await ctx.close();
 /* ---------- a sample student: the student app before anyone has joined, read only ---------- */
 {
   const { ctx, page } = await open('/teams.html', { fn: u => localStorage.setItem('gp-staff', JSON.stringify({ user: u, pin: '1234' })), arg: 'ada' });
-  await page.evaluate(() => { S.view = 'admin'; S.adminSub = 'students'; render(); }); await page.waitForTimeout(800);
-  ok('Admin → Students has Preview the student app', !!(await page.$('#adminStuSample')));
+  await page.evaluate(() => { S.view = 'hr'; S.hrTab = 'stu'; S.hrSub = 'home'; S.hrStuOne = false; render(); }); await page.waitForTimeout(800);
+  ok('HR → Students has Preview the student app', !!(await page.$('#adminStuSample')));
   const before = JSON.stringify(mem);
   await page.click('#adminStuSample'); await page.waitForTimeout(600);
   const txt = await main(page);
@@ -201,13 +215,12 @@ const STU = { user: joined.user, pin: joined.token };
   await page.click('#menuBtn'); await page.waitForTimeout(250);
   await Promise.all([page.waitForNavigation({ timeout: 8000 }).catch(() => {}), page.click('[data-menu-item="stuexit"]')]);
   await page.waitForTimeout(1500);
-  ok('Back to Admin: yourself again, on Students', await page.evaluate(() => !S.student && !S.stuPreview && S.view === 'admin' && S.adminSub === 'students') && !!(await page.$('#adminStuSample')));
+  ok('Back to HR: yourself again, on Students', await page.evaluate(() => !S.student && !S.stuPreview && S.view === 'hr' && S.hrTab === 'stu' && !S.hrStuOne) && !!(await page.$('#adminStuSample')));
   await ctx.close();
 }
 {
   const { ctx, page } = await open('/teams.html', { fn: u => localStorage.setItem('gp-staff', JSON.stringify({ user: u, pin: '1234' })), arg: 'ada' });
-  await page.evaluate(() => { S.view = 'admin'; S.adminSub = 'home'; render(); }); await page.waitForTimeout(300);
-  await page.click('[data-adminsub="students"]'); await page.waitForTimeout(900);
+  await page.evaluate(() => { S.view = 'hr'; S.hrTab = 'stu'; S.hrSub = 'home'; S.hrStuOne = false; render(); }); await page.waitForTimeout(900);
   await page.click('[data-stuarch="dts"]'); await page.waitForTimeout(300);
   ok('School finished: it asks first', /Archive all 1 DTS profiles\?/.test(await main(page)) && !mem.candidates[0].archived);
   await page.click('[data-stuarchyes="dts"]'); await page.waitForTimeout(900);
@@ -218,9 +231,9 @@ const STU = { user: joined.user, pin: joined.token };
 }
 }
 {
-  const { ctx, page } = await open('/teams.html', { fn: u => localStorage.setItem('gp-staff', JSON.stringify({ user: u, pin: '1234' })), arg: 'hana' });
-  await page.evaluate(() => { S.view = 'admin'; S.adminSub = 'students'; render(); }); await page.waitForTimeout(500);
-  ok('not an admin: no Admin → Students', !(await page.$('[data-adminstu]')));
+  const { ctx, page } = await open('/teams.html', { fn: u => localStorage.setItem('gp-staff', JSON.stringify({ user: u, pin: '1234' })), arg: 'cafe' });
+  await page.evaluate(() => { S.view = 'hr'; S.hrTab = 'stu'; render(); }); await page.waitForTimeout(700);
+  ok('not HR, admin or Campus Leadership: no students', !(await page.$('[data-adminstu]')) && !(await page.$('#stuNewAdd')));
   await ctx.close();
 }
 ok('staff data untouched by the student', !(mem.goals || []).length && !(mem.dailyLogs || []).length && !mem.staff.some(s => s.mentorId));

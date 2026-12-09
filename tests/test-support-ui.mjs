@@ -10,6 +10,8 @@ import fs from 'node:fs';
 import path from 'node:path';
 import crypto from 'node:crypto';
 import { makePdf, supportTracker, SUP_OUT } from './fin-fixtures.mjs';
+import { pinAll } from './clock.mjs';
+await pinAll('2026-11-20T10:00:00+07:00');   // one fixed scenario: dates written into its fixtures, and weeks counted its own way
 
 const TMP = tmpDir('sup-ui');
 const OUT = tmpDir('sup-ui-out');
@@ -118,15 +120,31 @@ const call = async (fn, args) => {
 /* ---------- 2. the page ---------- */
 {
   const { ctx, page } = await open('kanha');
-  ok('Support raising is in ☰ (and a quick app), no longer a tile on My Home', !(await page.$('#supTile')) && await page.evaluate(() => { S.menuOpen = true; renderMenu(); return !!document.querySelector('#menuRoot [data-menu-item="support"]'); }));
-  await page.click('#menuRoot [data-menu-item="support"]'); await page.waitForTimeout(800);
+  ok('Support raising lives in My finances: ☰ and a quick app on My Home (Dec 2026)', !(await page.$('#supTile')) && !!(await page.$('#qaBar [data-qago="finance"]')) && await page.evaluate(() => { S.menuOpen = true; renderMenu(); return !!document.querySelector('#menuRoot [data-menu-item="finance"]'); }));
+  await page.$eval('#menuRoot [data-menu-item="finance"]', (b) => b.click()); await page.waitForTimeout(800);
+  await page.click('[data-mftab="support"]'); await page.waitForTimeout(400);
   let txt = await main(page);
   ok('the page: goal, pledged, the partners', /\$600 a month pledged/.test(txt) && /Grace Church/.test(txt) && /Pastor Lee/.test(txt) && /50%/.test(txt));
   await page.screenshot({ path: OUT + '/support.png', fullPage: true });
+  /* one tracker for a husband and wife: ask Dara from the page */
+  await page.click('#supShareOpen'); await page.waitForTimeout(200);
+  ok('"Married? Keep one tracker…" opens a picker of the staff (not her own name)', await page.$$eval('#supShareWho option', (o) => o.map((x) => x.textContent).join()).then((t) => /Dara Sok/.test(t) && !/Kanha Lim/.test(t)));
+  await page.selectOption('#supShareWho', 'st3'); await page.click('#supShareAsk'); await page.waitForTimeout(700);
+  ok('… Ask them: the page says it waits for Dara, and the server holds the ask', /Waiting for Dara Sok/.test(await page.$eval('#supCouple', (e) => e.textContent)) &&
+    mem.staff.find((s) => s.id === 'st2').supportLink.state === 'asked' && mem.staff.find((s) => s.id === 'st3').supportLink.state === 'invited');
+  await page.click('#supShareStop'); await page.waitForTimeout(700);
+  ok('… Take it back: nothing shared, the link offered again', !!(await page.$('#supShareOpen')) && !mem.staff.find((s) => s.id === 'st2').supportLink && !mem.staff.find((s) => s.id === 'st3').supportLink);
   await page.click('#supAdd'); await page.waitForTimeout(200);
   await page.screenshot({ path: OUT + '/support-add.png', fullPage: true });
   ok('the new-partner form: a styled name box, a tap for where things are and how often', await page.$eval('#supName', (e) => e.type === 'text' && getComputedStyle(e).paddingLeft !== '0px') &&
     (await page.$$('[data-supstatus]')).length === 4 && (await page.$$('[data-supfreq]')).length === 3 && !(await page.$('#supForm select')));
+  ok('it asks "Are they supporting you?" and each choice says what it means', /Are they supporting you\?/.test(await page.$eval('#supForm', (e) => e.textContent)) &&
+    /They give now, or have said yes/.test(await page.$eval('[data-supstatus="giving"]', (e) => e.innerText)) && /waiting to hear/.test(await page.$eval('[data-supstatus="asked"]', (e) => e.innerText)) &&
+    /Not asked yet/.test(await page.$eval('[data-supstatus="toask"]', (e) => e.innerText)) && /stopped/.test(await page.$eval('[data-supstatus="paused"]', (e) => e.innerText)));
+  await page.focus('#supAmt');
+  { const g = await page.evaluate(() => { const i = document.getElementById('supAmt'), w = i.closest('.supMoney'), a = i.getBoundingClientRect(), b = w.getBoundingClientRect();
+      return { inside: a.right <= b.right + 0.5 && a.left >= b.left - 0.5, ring: getComputedStyle(w).outlineStyle, ringW: getComputedStyle(w).outlineWidth, own: getComputedStyle(i).outlineStyle }; });
+    ok('the amount box stays inside its frame, and the focus ring goes all the way round it', g.inside && g.ring === 'solid' && g.ringW === '3px' && g.own === 'none', JSON.stringify(g)); }
   await page.fill('#supName', 'Phnom Penh Fellowship'); await page.fill('#supAmt', '100'); await page.click('[data-supstatus="giving"]');
   ok('… a tap changes the choice and keeps what was typed', await page.$eval('#supStatus', (e) => e.value) === 'giving' && await page.$eval('#supName', (e) => e.value) === 'Phnom Penh Fellowship' && !!(await page.$('[data-supstatus="giving"].on')));
   await page.click('#supToday'); await page.click('#supSave'); await page.waitForTimeout(800);

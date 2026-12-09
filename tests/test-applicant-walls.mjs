@@ -57,13 +57,14 @@ const APPLICANT_OK = new Set([
   'portalBoot', 'portalSaveDraft', 'portalSubmit', 'portalUpdateAnswers', 'portalUpdateContact', 'portalSetPassword',
   'portalMeetTeam', 'portalStaffPhoto', 'portalResources', 'portalStrengths', 'portalSaveStrength', 'portalDeleteStrength',
   'portalReferenceLink', 'portalUploadDoc', 'portalGetDoc', 'portalDeleteDoc', 'portalSaveTeamMembers', 'portalTeamPhotos',
-  'portalSaveTeamPhoto', 'portalDeleteTeamPhoto', 'portalSaveTeamNumbers', 'portalVisaDocGet', 'portalVisaInfo',
-  'portalSignOpen', 'portalSignSubmit', 'portalSignStatus', 'portalSignedPdf', 'portalMySchedules',
+  'portalSaveTeamPhoto', 'portalDeleteTeamPhoto', 'teamBdaySet', 'teamBdayRead', 'portalSaveTeamNumbers', 'portalTeamQuick', 'portalSaveTeamWeek', 'portalVisaDocGet', 'portalVisaInfo',
+  'portalSignOpen', 'portalSignSubmit', 'portalSignStatus', 'portalSignedPdf', 'portalMySchedules', 'portalMySignLink',
   // a student's own GP app, through its one door
   'studentCall',
   // public: no sign-in is read
   'getData', 'teamRoster', 'portalAuthConfig', 'portalRegister', 'portalLoginGoogle', 'portalReferenceForm', 'portalReferenceSubmit',
   'portalJoinInfo', 'portalJoin', 'stayRequest', 'libAudioIndex', 'contractLinkOpen', 'contractLinkSign', 'boardLogin', 'staffInviteInfo',
+  'evOpen',   // the invite QR's public page: what anyone who scans a code sees
 ]);
 const src = fs.readFileSync(REPO + '/netlify/functions/api.js', 'utf8');
 const hb = src.slice(src.indexOf('const HANDLERS = {'));

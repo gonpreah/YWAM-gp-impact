@@ -14,6 +14,10 @@
      5. the server's copy of how a metric adds up (modeOf_) matches taxonomy.js.
    Every name is made up. */
 import { REPO, tmpDir } from './env.mjs';
+import { pinNodeClock } from './clock.mjs';
+/* The fixtures are Q4 2026, the quarter the app moved to rocks in (ROCKS_START), with objectives written ahead for Q1
+   2027: run on a day in that quarter, or from 28 Dec 2026 on (week 1 of 2027) every check about "this quarter" fails. */
+pinNodeClock('2026-11-20T10:00:00+07:00');
 import fs from 'node:fs';
 import crypto from 'node:crypto';
 
@@ -93,11 +97,12 @@ const okrsBefore = JSON.stringify(mem.okrs), meetBefore = JSON.stringify(mem['le
 
 io.reset();
 let boot = await call('getMyBoot', P('cam'));
-ok('a page open carries the rocks and writes no blob', Array.isArray(boot.rocks) && io.writes.length === 0, io.writes.join(','));
+ok('a page open carries the rocks and writes no blob (but the PIN sign-in’s own try counter, loginTry:, which a Google sign-in never writes — access audit, Nov 2026)', Array.isArray(boot.rocks) && io.writes.filter(k => !String(k).startsWith('loginTry:')).length === 0, io.writes.join(','));
 const byId = (list, id) => list.filter(r => r.id === id)[0];
 let R = boot.rocks;
 const cafe = byId(R, 'rk_o_o_cafe');
 ok('this quarter’s objective is a rock in the same campus and department, for 2026 Q4', cafe && cafe.campus === 'siemreap' && cafe.dept === 'Community Service' && cafe.year === 2026 && cafe.q === 4 && cafe.title === 'Make the cafe a place people meet Jesus' && cafe.fromOkr === 'o_cafe', cafe);
+ok('… and its slider starts where the objective stood (the three at 60, 50 and 40 = 50%)', cafe && cafe.pct === 50, cafe && cafe.pct);
 ok('… its key results are the note, each with its progress (120 of 200 cups = 60%; 1 of 2; 40%)', cafe && cafe.note === '• Serve 200 cups — 60%\n• Train two baristas — 50%\n• A prayer corner — 40%', cafe && cafe.note);
 ok('… on track while under 100%, and clearly the Cafe’s (its only linked number is the Cafe’s)', cafe && cafe.status === 'on' && cafe.ministry === 'Cafe');
 ok('an objective at 100% is a rock that is done', byId(R, 'rk_o_o_done') && byId(R, 'rk_o_o_done').status === 'done' && byId(R, 'rk_o_o_done').ministry === '');
@@ -179,17 +184,49 @@ ok('a new rock for any other quarter is this quarter’s', r.ok && byId(r.rocks,
 mem.rocks.rocks.push({ id: 'rk_hist', campus: 'siemreap', dept: 'Community Service', ministry: 'Cafe', owner: '', year: 2025, q: 2, title: 'History', status: 'done', note: '', by: 'st_c' });
 ok('an earlier quarter’s rock is history: nobody changes or deletes it, an admin included',
   (await call('saveRock', P('cam').concat([{ id: 'rk_hist', title: 'Rewritten', ...Q }]))).err === 'past' && (await call('deleteRock', P('ada').concat(['rk_hist']))).err === 'past' && byId(await rocksOf('cam'), 'rk_hist').title === 'History');
-for (let i = 0; i < 12; i++) r = await call('saveRock', P('lee').concat([{ title: 'Culinary rock ' + i, ...Q, owner: 'st_l' }]));
-ok('ten a person a team a quarter at most', r.err === 'too_many' && (await rocksOf('lee')).filter(x => x.dept === 'Skills Training' && x.owner === 'st_l').length === 10);
+for (let i = 0; i < 12; i++) r = await call('saveRock', P('lee').concat([{ dept: 'Skills Training', ministry: 'Culinary', title: 'Culinary rock ' + i, ...Q, owner: 'st_l' }]));
+ok('ten a person a team a quarter at most', r.err === 'too_many' && (await rocksOf('lee')).filter(x => x.dept === 'Skills Training' && x.ministry === 'Culinary' && x.owner === 'st_l').length === 10);
+/* Dec 2026 (Andrew): "rocks — 3-4 quarterly goals per department (not ministry level yet)". Four of a department's own a quarter,
+   set by the department or by the leadership team; leadership's own are by person and not held to it; ministries' aren't either. */
+{ const mine = (rs) => rs.filter(x => x.campus === 'siemreap' && x.dept === 'Youth Education' && !x.ministry && x.year === Q.year && x.q === Q.q);
+  const have = mine(await rocksOf('dee')).length; let last;
+  for (let i = have; i < 5; i++) last = await call('saveRock', P('dee').concat([{ campus: 'siemreap', dept: 'Youth Education', ministry: '', title: 'YE rock ' + i, ...Q }]));
+  ok('the leadership team sets a department’s rocks — and a fifth in a quarter is refused', last.err === 'dept_full' && last.max === 4 && mine(await rocksOf('dee')).length === 4, JSON.stringify(last));
+  const done = mine(await rocksOf('dee'))[0];
+  ok('… a finished one still counts: four is four', (await call('saveRock', P('dee').concat([{ id: done.id, title: done.title, status: 'done', ...Q }]))).ok === true &&
+    (await call('saveRock', P('dee').concat([{ campus: 'siemreap', dept: 'Youth Education', ministry: '', title: 'One more', ...Q }]))).err === 'dept_full');
+  ok('… next quarter has its own four — a rock carried over is a new one there', (await call('saveRock', P('dee').concat([{ campus: 'siemreap', dept: 'Youth Education', ministry: '', title: done.title, ...NQ }]))).ok === true);
+  ok('… editing one of the four is fine', (await call('saveRock', P('dee').concat([{ id: done.id, title: 'Renamed', ...Q }]))).ok === true);
+  ok('… a ministry’s own rocks aren’t held to it', (await call('saveRock', P('lee').concat([{ dept: 'Youth Education', ministry: 'Kids Club', title: 'Kids rock', ...Q }]))).ok === true);
+  let lr; for (let i = 0; i < 5; i++) lr = await call('saveLeadRock', P('dee').concat([{ title: 'Leadership rock ' + i, owner: '' }]));
+  ok('… nor is leadership’s own (by person, as the meeting lays them out)', lr.ok === true);
+  const sid = await call('saveRock', P('dee').concat([{ id: done.id, title: 'Renamed', scoreId: 'sc_1', ...Q }]));
+  ok('a rock keeps the scorecard number it moves', sid.ok && byId(sid.rocks, done.id).scoreId === 'sc_1' && byId((await call('saveRock', P('dee').concat([{ id: done.id, title: 'Renamed again', ...Q }]))).rocks, done.id).scoreId === 'sc_1');
+  ok('someone outside Campus Leadership can’t set another department’s rocks', (await call('saveRock', P('cam').concat([{ campus: 'siemreap', dept: 'Youth Education', ministry: '', title: 'Not mine', ...NQ }]))).err === 'not_authorized');
+}
 r = await call('saveRock', P('cam').concat([{ title: 'x'.repeat(300), note: 'y'.repeat(3000), ...Q }]));
 ok('a title is cut at 120 and a note at 1200', r.ok && byId(r.rocks, r.saved).title.length === 120 && byId(r.rocks, r.saved).note.length === 1200);
+/* how far along (Nov 2026, Andrew: "slider bars like we have for the health check in") */
+r = await call('saveRock', P('cam').concat([{ title: 'Paint the cafe', ...Q }]));
+const kp = r.saved;
+ok('a new rock starts at 0%', byId(r.rocks, kp).pct === 0, byId(r.rocks, kp));
+r = await call('saveRock', P('cam').concat([{ id: kp, title: 'Paint the cafe', ...Q, pct: 43 }]));
+ok('a slide saves to the nearest 5', r.ok && byId(r.rocks, kp).pct === 45, byId(r.rocks, kp));
+r = await call('saveRock', P('cam').concat([{ id: kp, title: 'Paint the cafe', ...Q, note: 'Two walls done' }]));
+ok('a save without a figure keeps it', byId(r.rocks, kp).pct === 45 && byId(r.rocks, kp).note === 'Two walls done');
+r = await call('saveRock', P('cam').concat([{ id: kp, title: 'Paint the cafe', ...Q, status: 'done' }]));
+ok('marked done with no figure: 100%', byId(r.rocks, kp).pct === 100 && byId(r.rocks, kp).status === 'done');
+r = await call('saveRock', P('cam').concat([{ id: kp, title: 'Paint the cafe', ...Q, pct: 250 }]));
+ok('a figure outside 0–100 is not taken', byId(r.rocks, kp).pct === 100, byId(r.rocks, kp));
+r = await call('saveRock', P('cam').concat([{ id: kp, title: 'Paint the cafe', ...Q, pct: 'lots', status: 'on' }]));
+ok('… nor a word; out of done keeps the figure it had', byId(r.rocks, kp).pct === 100 && byId(r.rocks, kp).status === 'on', byId(r.rocks, kp));
 
 console.log('=== who reads ===');
 const forCam = await rocksOf('cam'), forPat = await rocksOf('pat');
 ok('every staff member reads every rock on both campuses', forCam.length === forPat.length && forCam.some(x => x.campus === 'poipet') && forPat.some(x => x.dept === 'Campus Leadership' && x.campus === 'siemreap'));
 ok('an applicant’s sign-in gets none', (await call('getMyBoot', P('appy'))).rocks === undefined);
 const org = await call('getYwamGp', P('bo'));
-ok('a board member gets title and status for the quarter report — no notes, no owners', org.ok && org.rocks.length === forCam.length && Object.keys(org.rocks[0]).sort().join() === 'campus,dept,id,ministry,q,status,title,year');
+ok('a board member gets title and status for the quarter report — no notes, no owners', org.ok && org.rocks.length === forCam.length && Object.keys(org.rocks[0]).sort().join() === 'campus,dept,id,ministry,pct,q,status,title,year');
 ok('staff do not get a second copy with the YWAM GP page', (await call('getYwamGp', P('cam'))).rocks === undefined);
 ok('nothing of it is on the public roster', !/Fix the grinder|New menu board/.test(JSON.stringify(await call('teamRoster', []))));
 

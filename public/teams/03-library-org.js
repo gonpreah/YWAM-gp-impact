@@ -79,6 +79,14 @@ function aboutMeHtml_(){
   if(!S.student && G3 && (G3.asked || G3.reviewDue)) tiles += p3TileHtml_();
   return '<h3 id="sec-ptype">🧭 '+esc(t('About me'))+'</h3><div class="homeTiles" id="sec-strengths">'+tiles+'</div>';
 }
+/* ☰ → About me (Dec 2026, Andrew: it left My Home): Personality and Strengths, and 360 reviews while something waits */
+/* opened from About me, the personality and strengths screens go back there; from My Home or Tests, to My Home */
+function pgBack_(){ return S.teamApp ? 'tests' : S.aboutCame ? 'aboutme' : 'week'; }
+function pgBackLabel_(){ return S.teamApp ? t('Our strengths') : S.aboutCame ? t('About me') : t('My Home'); }
+function aboutPageHtml_(){
+  return '<button class="linkbtn" id="aboutBack" data-tab="week" style="text-align:left;text-decoration:none;padding-left:0">← '+esc(t('My Home'))+'</button>'+
+    '<h2>🧭 '+esc(t('About me'))+'</h2>'+aboutMeHtml_().replace(/^<h3[^>]*>.*?<\/h3>/, '');
+}
 var PCHEV='<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" style="color:var(--faint);flex:0 0 auto"><path d="M9 6l6 6-6 6"/></svg>';
 
 /* On a teammate's profile: their character and a way into their type. */
@@ -97,7 +105,7 @@ function personTypeCardHtml(d){
 function ptestHtml(){
   if(!pOK()) return '<p class="sub">'+esc(t('Personality types could not load. Pull down to refresh.'))+'</p>';
   var T=S.ptest||(S.ptest={stage:'intro', answers:pDraftLoad(), page:0, sex:mySex()});
-  var h='<button class="linkbtn" id="pBack" style="text-align:left;text-decoration:none;padding-left:0">← '+esc(t('My Home'))+'</button>';
+  var h='<button class="linkbtn" id="pBack" style="text-align:left;text-decoration:none;padding-left:0">← '+esc(pgBackLabel_())+'</button>';
 
   if(T.stage==='intro'){
     var started = Object.keys(T.answers||{}).length;
@@ -187,7 +195,7 @@ function ptypeHtml(){
   var mine=!other;
   var P = mine ? myPType() : other;
   var back='<button class="linkbtn" id="ptypeBack" style="text-align:left;text-decoration:none;padding-left:0">← '+
-    esc(mine?t('My Home'):firstName_(other.name))+'</button>';
+    esc(mine?pgBackLabel_():firstName_(other.name))+'</button>';
   if(!P || !GP_PTYPES[P.type]) return back+'<p class="sub">'+esc(t('No type chosen yet.'))+'</p>';
   var ty=GP_PTYPES[P.type], g=gpPGroupOf(P.type);
   var sex = mine ? mySex() : (other.sex||'');
@@ -229,7 +237,7 @@ function ptypeHtml(){
     '</ul></div>';
 
   /* yours only: the same type, in the ministry you are in and the season you are in */
-  if(mine){
+  if(mine && !S.teamApp){   // a team has no ministry or season here
     var job=gpPJobOf(S.me.dept, S.me.ministry);
     var season=P.season||'ordinary';
     var tips=gpPTipsFor(P.type, job, season);
@@ -282,7 +290,7 @@ function bindPersonality(){
   var st=document.getElementById('pStart');
   if(st) st.onclick=function(){ S.ptest={stage:'intro', answers:pDraftLoad(), page:0, sex:mySex()}; S.view='ptest'; render(); };
   var sm=document.getElementById('pSeeMine');
-  if(sm) sm.onclick=function(){ S.ptypeOther=null; S.ptypeBack='week'; S.view='ptype'; render(); };
+  if(sm) sm.onclick=function(){ S.ptypeOther=null; S.ptypeBack=pgBack_(); S.view='ptype'; render(); };
   var sp=document.getElementById('pSeePerson');
   if(sp) sp.onclick=function(){
     var d=S.person; if(!d || !d.personality) return;
@@ -296,7 +304,7 @@ function bindPersonality(){
     /* inside the questions, Back steps a page; from the start screen it leaves */
     if(T && T.stage==='q' && T.page>0){ T.page--; render(); window.scrollTo(0,0); return; }
     if(T && T.stage!=='intro'){ T.stage='intro'; render(); return; }
-    S.view='week'; render();
+    S.view=pgBack_(); render();
   };
   var tb=document.getElementById('ptypeBack');
   if(tb) tb.onclick=function(){ S.view=S.ptypeBack||'week'; S.ptypeOther=null; render(); };
@@ -341,14 +349,14 @@ function bindPersonality(){
     if(!r){ showMsg(t('Answer every statement first.')); return; }
     S.busy=true; fin.disabled=true; fin.textContent=t('Saving…');
     pSave({ type:r.type, scores:r.scores, source:'test', sex:S.ptest.sex }, function(){
-      pDraftClear(); S.ptest=null; S.ptypeOther=null; S.ptypeBack='week'; S.view='ptype'; render(); window.scrollTo(0,0);
+      pDraftClear(); S.ptest=null; S.ptypeOther=null; S.ptypeBack=pgBack_(); S.view='ptype'; render(); window.scrollTo(0,0);
     });
   };
   document.querySelectorAll('[data-ppick]').forEach(function(b){
     b.onclick=function(){
       if(S.busy) return; S.busy=true;
       pSave({ type:b.getAttribute('data-ppick'), source:'self', sex:S.ptest.sex }, function(){
-        S.ptest=null; S.ptypeOther=null; S.ptypeBack='week'; S.view='ptype'; render(); window.scrollTo(0,0);
+        S.ptest=null; S.ptypeOther=null; S.ptypeBack=pgBack_(); S.view='ptype'; render(); window.scrollTo(0,0);
       });
     };
   });
@@ -395,16 +403,16 @@ function teamGpDirectoryHtml_(){
   var O=S.org, byId={};
   S.roster.forEach(function(p){ byId[p.id]=p; });
   var h='<h3>🌏 '+esc(t('YWAM GP Leadership Team'))+' <small>· '+O.gp.length+'</small></h3>';
-  GP_ROLES.forEach(function(r){
+  gpRolesAll_().forEach(function(r){
     var who=O.gp.filter(function(p){ return p.gpRole===r[0]; });
-    h+='<div class="deptBlock"><div class="deptHead">'+esc(gpRoleLabel_(r[0]))+'<span class="deptN">'+who.length+'</span></div>';
+    h+='<div class="deptBlock" data-gprole="'+esc(r[0])+'"><div class="deptHead">'+esc(r[1])+'<span class="deptN">'+who.length+'</span></div>';
     if(!who.length){ h+='<div class="minLabel">'+esc(t('Not filled yet'))+'</div></div>'; return; }
     h+='<div class="dir">';
     who.forEach(function(g){
       var p=byId[g.id]||g;
       h+='<div class="dircard" data-person="'+esc(g.id)+'">'+avatarHtml(p)+
          '<div class="pname">'+esc(p.name)+'</div>'+
-         '<div class="pmeta">'+esc(t(campusName(p.campus)))+'</div>'+(byId[g.id] ? ptChipHtml(p) : '')+'</div>';
+         '<div class="pmeta">'+esc(g.home ? gpT('lives in {campus}',{campus:t(campusShort(p.campus))}) : t(campusName(p.campus)))+'</div>'+(byId[g.id] ? ptChipHtml(p) : '')+'</div>';
     });
     h+='</div></div>';
   });
@@ -509,7 +517,7 @@ function libAuthor_(b){
 }
 /* Shelves in the order the home shows them: the guides made at YWAM GP first. */
 /* Made at YWAM GP first, then Marriage & family (Nov 2026, Uriah: pre-marriage and marriage training starts), then the rest. */
-function libShelvesShown_(){ var first=['gp','family']; return first.map(function(id){ return GP_LIBRARY.shelves.filter(function(x){ return x.id===id; })[0]; }).filter(Boolean).concat(GP_LIBRARY.shelves.filter(function(x){ return first.indexOf(x.id)===-1; })); }
+function libShelvesShown_(){ var first=['gp','eos','family']; return first.map(function(id){ return GP_LIBRARY.shelves.filter(function(x){ return x.id===id; })[0]; }).filter(Boolean).concat(GP_LIBRARY.shelves.filter(function(x){ return first.indexOf(x.id)===-1; })); }
 /* In Khmer, the Khmer library is fetched the first time it's needed; until it
    arrives everything shows in English, and a failed fetch says so. */
 function libKmEnsure_(){
@@ -849,12 +857,13 @@ function libBookHtml_(b){
     '<span class="libShelfTag">'+(sh.emoji||'')+' '+esc(t(sh.name))+'</span>'+(b.original?' <span class="libShelfTag">✨ '+esc(t('Original GP guide'))+'</span>':'')+
     '<h2 class="libTitle">'+esc(libTitle_(b))+'</h2><div class="libAuthor">'+esc(libAuthor_(b))+(b.year?' · '+b.year:'')+'</div>'+
     '<div class="libVibe">'+esc(T.vibe)+'</div>'+
-    '<div class="libStats"><span>⏱ '+esc(gpT('{n}-minute read',{n:b.mins||5}))+'</span><span>💡 '+esc(gpT('{n} key ideas',{n:b.insights.length}))+'</span>'+(read?'<span>✓ '+esc(t('Read'))+'</span>':'')+'</div>'+
+    '<div class="libStats"><span>⏱ '+esc(gpT('{n}-minute read',{n:b.mins||5}))+'</span><span>💡 '+esc(gpT('{n} key ideas',{n:b.insights.length}))+'</span>'+(read?'<span>✓ '+esc(t('Read'))+'</span>':'')+(typeof libQuizBest_==='function' && libQuizBest_(b.id) ? '<span id="libQuizBest">🧠 '+esc(gpT('Quiz {n}/{m}',{n:libQuizBest_(b.id).best, m:libQuizBest_(b.id).of}))+'</span>' : '')+'</div>'+
     '<div class="libBookTags">'+libBookTagsHtml_(b)+'</div></div>';
-  h=libDoneCardHtml_(b)+h;
+  h=libQuizHtml_(b)+libDoneCardHtml_(b)+h;
   h+='<button class="btn libCta" id="libStart" style="background:'+sh.color+';border-color:'+sh.color+'">'+
     esc(at && !read ? gpT('Continue — key idea {n}',{n:Math.min(at, b.insights.length)}) : read ? t('Read again') : '▶ '+t('Start reading'))+'</button>'+
-    (libAudioOk_() ? '<button class="btn ghost libListenCta" id="libListenStart">🎧 '+esc(t('Listen'))+'</button>' : '');
+    (libAudioOk_() ? '<button class="btn ghost libListenCta" id="libListenStart">🎧 '+esc(t('Listen'))+'</button>' : '')+
+    (typeof libQuizBtnHtml_==='function' ? libQuizBtnHtml_(b) : '');
   h+=libBookExtrasHtml_(b);
   h+='<div class="libSec'+(T.km?' libKm':'')+'"><h3>'+esc(t('What’s it about?'))+'</h3>'+libParas_(T.bigIdea)+'</div>';
   h+='<div class="libSec'+(T.km?' libKm':'')+'"><h3>'+esc(t('What’s inside'))+'</h3><div class="libInside">'+T.insights.map(function(x, k){
@@ -865,8 +874,13 @@ function libBookHtml_(b){
   h+='<div class="btnRow" style="margin-top:14px">'+
     '<button class="btn ghost" id="libMarkRead" data-libid="'+esc(b.id)+'">'+esc(read ? '✓ '+t('Read') : t('Mark as read'))+'</button>'+
     (next && next!==b ? '<button class="btn ghost" data-libbook="'+esc(next.id)+'">'+esc(t('Next book'))+' →</button>' : '')+'</div>';
+  h+=libEosFine_(b);
   return h+'<p class="pFine">'+esc(b.original ? t('An original guide written for YWAM GP — not a published book. Every person is different: use it to start conversations, not to put people in boxes.')
     : t('Summary written for YWAM GP in our own words — not by the author or publisher.'))+'</p>';
+}
+/* The EOS shelf's fine print (Nov 2026): the names are EOS Worldwide's trademarks; ours are summaries, not theirs. */
+function libEosFine_(b){
+  return b.shelf==='eos' ? '<p class="pFine">'+esc(t('EOS®, Traction® and the EOS tools are trademarks of EOS Worldwide. These are our own summaries, not connected with or endorsed by EOS Worldwide.'))+'</p>' : '';
 }
 /* The FIGHT book's first page also carries the overview the 1-on-1 check-in shows
    (Oct 2026, Uriah): how the five build (OO_FLOW), then each value — its letter,
@@ -1572,7 +1586,25 @@ function orgTitleOf_(p){
 }
 /* YWAM GP's leadership team: its Director(s), and a lead for each of five areas. */
 var GP_ROLES=[['director','YWAM GP Director'],['campuses','Campuses Lead'],['leaders','Leaders Lead'],['music','Music Lead'],['media','Media Lead'],['education','Education Lead']];
-function gpRoleLabel_(id){ var r=GP_ROLES.filter(function(x){ return x[0]===id; })[0]; return r ? t(r[1]) : ''; }
+/* …and YWAM GP's own job titles, which an admin adds (Nov 2026): S.org.gpRolesCustom = [{id:'c_…', en, km}]. They are
+   shown as typed — the Khmer the admin gave when the app is in Khmer, else the English — never through t(). */
+function gpRolesCustom_(){ return (S.org && S.org.gpRolesCustom) || []; }
+function gpRoleCustomName_(c){ return (LANG==='km' && c.km) ? c.km : c.en; }
+/* every place on YWAM GP's team, as [id, label] with the label ready to show */
+function gpRolesAll_(){
+  return GP_ROLES.map(function(r){ return [r[0], t(r[1])]; }).concat(gpRolesCustom_().map(function(c){ return [c.id, gpRoleCustomName_(c)]; }));
+}
+function gpRoleLabel_(id){ var r=gpRolesAll_().filter(function(x){ return x[0]===id; })[0]; return r ? r[1] : ''; }
+/* Someone whose job is YWAM GP itself (gpHome): staff of the campus they live on, on none of its chart. */
+function gpHomeIs_(p){ return !!(p && p.gpHome); }
+function gpRolesOfPerson_(id){ return ((S.org && S.org.gp) || []).filter(function(g){ return g.id===id; }).map(function(g){ return gpRoleLabel_(g.gpRole); }).filter(Boolean); }
+/* what stands where a ministry would: "YWAM GP · New Ministries Lead" */
+function gpHomeLine_(p){ var r=gpRolesOfPerson_(p.id); return t('YWAM GP')+(r.length ? ' · '+r.join(', ') : ''); }
+/* reads both campuses as the Advisory Board does (api.js gpTeamSees_): their job is YWAM GP, or they are its Director */
+function gpOverCan_(){
+  if(!S.me || S.board || S.guest || S.student) return false;
+  return gpHomeIs_(S.me) || ((S.org && S.org.gp) || []).some(function(g){ return g.id===S.me.id && g.gpRole==='director'; });
+}
 function orgTitleText_(title){
   var m=/^Director of (.+)$/.exec(title||'');
   return m ? gpT('Director of {dept}',{dept:t(m[1])}) : t(title||'');
@@ -1617,17 +1649,21 @@ function ywamGpHtml(){
     '<div><div class="mentorName">'+esc(gpT('Welcome, {name}',{name:S.me.name}))+'</div><div class="orgRole">'+esc(t(S.me.boardRole||'Advisor'))+' · '+esc(t('YWAM GP Advisory Board'))+'</div></div></div></div>';
   h+='<h2>🌏 '+esc(t('YWAM GP'))+'</h2><p class="sub">'+esc(t('One family in four parts: YWAM Poipet, YWAM Siem Reap, YWAM GP’s own leadership, and the YWAM GP Advisory Board.'))+'</p>';
   if(!O) return h+'<div class="card"><p class="sub" style="margin:0">'+esc(t('Loading…'))+'</p></div>';
-  var empty=GP_ROLES.filter(function(r){ return !O.gp.some(function(p){ return p.gpRole===r[0]; }); }).length;
+  var empty=gpRolesAll_().filter(function(r){ return !O.gp.some(function(p){ return p.gpRole===r[0]; }); }).length;
   if(S.me && S.me.isAdmin && !S.board && empty) h+='<div class="banner" id="orgFillIn">🧩 '+esc(gpT('{n} places on the YWAM GP Leadership Team are not filled yet.',{n:empty}))+
     ' <button class="linkbtn inline" data-adminsubgo="loose" style="width:auto;padding:0">'+esc(t('See what’s missing'))+'</button></div>';
   if(S.me && !S.board && (S.me.isAdmin || S.me.dept===BL_DEPT)) h+='<button class="btn ghost" id="orgReport">📄 '+esc(t('The quarter report the board sees'))+'</button>';
   h+='<h3>✦ '+esc(t('YWAM GP leadership'))+'</h3><div class="card">';
-  GP_ROLES.forEach(function(r){
+  gpRolesAll_().forEach(function(r){
     var who=O.gp.filter(function(p){ return p.gpRole===r[0]; });
-    if(who.length) who.forEach(function(p){ h+=orgPersonRowHtml_(p, gpRoleLabel_(r[0])+' · '+t(campusName(p.campus))); });
-    else h+='<div class="orgCltRow orgOpen"><span class="orgOpenDot"></span><span class="orgCltText"><b>'+esc(gpRoleLabel_(r[0]))+'</b><small>'+esc(t('Not filled yet'))+'</small></span></div>';
+    if(who.length) who.forEach(function(p){ h+=orgPersonRowHtml_(p, r[1]+' · '+(p.home ? gpT('lives in {campus}',{campus:t(campusShort(p.campus))}) : t(campusName(p.campus)))); });
+    else h+='<div class="orgCltRow orgOpen"><span class="orgOpenDot"></span><span class="orgCltText"><b>'+esc(r[1])+'</b><small>'+esc(t('Not filled yet'))+'</small></span></div>';
   });
   h+='</div>';
+  if(S.me && S.me.isAdmin && !S.board) h+=gpRolesAdminHtml_();
+  /* YWAM GP's own rocks, for everyone to read (and for an admin or someone whose job is YWAM GP to write) */
+  if(rkCanWrite_(GP_ROCK.campus, GP_ROCK.dept, '') || rocksFor_(GP_ROCK.campus, GP_ROCK.dept, '', rkT_().q==='next' ? 'next' : 'now').length) h+=gpRocksHtml_();
+  if(gpOverCan_()) h+='<button class="btn ghost" id="orgOversee" data-gooversee>🌏 '+esc(t('YWAM GP oversight — both campuses'))+'</button>';
   h+='<h3>🏠 '+esc(t('Campus leadership teams'))+'</h3>'+CAMPUSES.map(function(c){ return orgCltCardHtml_(c.id); }).join('');
   h+=orgBoardHtml_();
   return h;
@@ -1673,10 +1709,10 @@ function ywamGpChartHtml_(){
   h+='</div><div class="orgConnector dashed"></div>';
   /* YWAM GP's leadership team */
   h+='<div class="orgLevelLabel">'+esc(t('YWAM GP leadership'))+'</div><div class="orgBox top"><div class="orgBoxTitle">🌏 '+esc(t('YWAM GP Leadership Team'))+'</div><div class="orgPeople">';
-  GP_ROLES.forEach(function(r){
+  gpRolesAll_().forEach(function(r){
     var who=O.gp.filter(function(p){ return p.gpRole===r[0]; });
-    if(who.length) who.forEach(function(p){ h+=chip(p, gpRoleLabel_(r[0])); });
-    else h+='<div class="orgPerson orgTitled orgVacant"><span class="orgOpenDot"></span><span>'+esc(gpRoleLabel_(r[0]))+'<small class="orgChipTitle">'+esc(t('Not filled yet'))+'</small></span></div>';
+    if(who.length) who.forEach(function(p){ h+=chip(p, r[1]+(p.home ? ' · '+gpT('lives in {campus}',{campus:t(campusShort(p.campus))}) : '')); });
+    else h+='<div class="orgPerson orgTitled orgVacant"><span class="orgOpenDot"></span><span>'+esc(r[1])+'<small class="orgChipTitle">'+esc(t('Not filled yet'))+'</small></span></div>';
   });
   h+='</div></div><div class="orgConnector"></div>';
   /* the campuses */
@@ -1710,7 +1746,107 @@ function orgCampusProfileHtml_(c){
   });
   return h+'</div>';
 }
+/* YWAM GP → (admins) YWAM GP job titles: the six built-in places stay; an admin adds, renames and removes the
+   organisation's own (api.js adminSaveGpRole / adminDeleteGpRole). Who holds one is ticked on their account, under
+   Positions. What is typed lives in S.gpr, so a redraw never loses it. */
+S.gpr={ edit:'', en:'', km:'', busy:false };
+function gpRolesAdminHtml_(){
+  var G=S.gpr, list=gpRolesCustom_(), O=S.org||{};
+  var h='<div class="card" id="gpRolesAdmin"><div class="mentorLabel">✏️ '+esc(t('YWAM GP job titles'))+'</div>'+
+    '<p class="hint" style="margin:0 0 8px">'+esc(t('The six places above are built in. Add YWAM GP’s own job titles here, then tick who holds each one on their account in Admin, under Positions.'))+'</p>';
+  list.forEach(function(c){
+    var n=(O.gp||[]).filter(function(g){ return g.gpRole===c.id; }).length;
+    if(G.edit===c.id){
+      h+='<div class="gprRow editing" data-gprrow="'+esc(c.id)+'"><label class="f" for="gprEditEn">'+esc(t('Job title (English)'))+'</label><input type="text" id="gprEditEn" maxlength="60" value="'+esc(G.en)+'">'+
+        '<label class="f" for="gprEditKm">'+esc(t('Job title in Khmer (optional)'))+'</label><input type="text" id="gprEditKm" maxlength="80" value="'+esc(G.km)+'">'+
+        '<div class="leaveActions"><button class="btn" id="gprEditSave">'+esc(t('Save'))+'</button><button class="btn ghost" id="gprEditCancel">'+esc(t('Cancel'))+'</button></div></div>';
+      return;
+    }
+    h+='<div class="gprRow" data-gprrow="'+esc(c.id)+'"><div class="gprName"><b>'+esc(c.en)+'</b>'+(c.km ? '<small>'+esc(c.km)+'</small>' : '')+
+      '<small>'+esc(n ? gpT('{n} people hold it',{n:n}) : t('Not filled yet'))+'</small></div>'+
+      '<button class="linkbtn inline" data-gprolename="'+esc(c.id)+'">'+esc(t('Rename'))+'</button>'+
+      '<button class="linkbtn inline gprDel" data-gproledel="'+esc(c.id)+'">'+esc(t('Remove'))+'</button></div>';
+  });
+  if(!list.length) h+='<p class="sub" style="margin:4px 0 8px">'+esc(t('No job titles of your own yet.'))+'</p>';
+  if(!G.edit) h+='<label class="f" for="gprEn">'+esc(t('New job title (English)'))+'</label><input type="text" id="gprEn" maxlength="60" value="'+esc(G.en)+'" placeholder="'+esc(t('e.g. New Ministries Lead'))+'">'+
+    '<label class="f" for="gprKm">'+esc(t('Job title in Khmer (optional)'))+'</label><input type="text" id="gprKm" maxlength="80" value="'+esc(G.km)+'">'+
+    '<button class="btn dtsAdd" id="gprAdd" style="margin-top:10px"'+(G.busy?' disabled':'')+'>＋ '+esc(t('Add job title'))+'</button>';
+  return h+'</div>';
+}
+function gpRoleErr_(d){
+  return d && d.err==='exists' ? t('There is already a job title with that name.')
+    : d && d.err==='bad_title' ? t('Type the job title first.')
+    : d && d.err==='too_many' ? t('That is the most job titles YWAM GP can have. Remove one first.')
+    : d && d.err==='only_role' ? gpT('{names}: this is their only YWAM GP role, and YWAM GP is their job. Give them another role first.',{names:(d.names||[]).join(', ')})
+    : t('Could not save');
+}
+function bindGpRolesAdmin_(){
+  var G=S.gpr, box=document.getElementById('gpRolesAdmin');
+  document.querySelectorAll('[data-gooversee]').forEach(function(b){ b.onclick=function(){ gpTap(); gpOverOpen_(); }; });
+  if(!box) return;
+  var done=function(d){
+    G.busy=false;
+    if(d && d.ok){ G.edit=''; G.en=''; G.km=''; if(S.org) S.org.gpRolesCustom=d.gpRolesCustom||[]; render(); orgLoad_(); if(S.adminStaff) adminRefreshQuiet_(); }
+    else { showMsg(gpRoleErr_(d)); render(); }
+  };
+  [['gprEn','en'],['gprKm','km'],['gprEditEn','en'],['gprEditKm','km']].forEach(function(f){
+    var el=document.getElementById(f[0]); if(el) el.oninput=function(){ G[f[1]]=el.value; };
+  });
+  var add=document.getElementById('gprAdd');
+  if(add) add.onclick=function(){
+    if(G.busy) return;
+    if(!String(G.en||'').trim()){ showMsg(t('Type the job title first.')); return; }
+    G.busy=true; add.disabled=true;
+    run('adminSaveGpRole',[S.auth.user,S.auth.pin,{ en:G.en, km:G.km }],done,function(){ G.busy=false; showMsg(t('Could not save')); render(); });
+  };
+  box.querySelectorAll('[data-gprolename]').forEach(function(b){
+    b.onclick=function(){ var c=gpRolesCustom_().filter(function(x){ return x.id===b.getAttribute('data-gprolename'); })[0]; if(!c) return; G.edit=c.id; G.en=c.en; G.km=c.km||''; render(); };
+  });
+  var sv=document.getElementById('gprEditSave');
+  if(sv) sv.onclick=function(){
+    if(G.busy) return; G.busy=true; sv.disabled=true;
+    run('adminSaveGpRole',[S.auth.user,S.auth.pin,{ id:G.edit, en:G.en, km:G.km }],done,function(){ G.busy=false; showMsg(t('Could not save')); render(); });
+  };
+  var cn=document.getElementById('gprEditCancel'); if(cn) cn.onclick=function(){ G.edit=''; G.en=''; G.km=''; render(); };
+  box.querySelectorAll('[data-gproledel]').forEach(function(b){
+    b.onclick=function(){
+      var c=gpRolesCustom_().filter(function(x){ return x.id===b.getAttribute('data-gproledel'); })[0]; if(!c) return;
+      if(!gpAsk_(gpT('Remove the job title “{name}”? It comes off everyone who holds it.',{name:c.en}))) return;
+      run('adminDeleteGpRole',[S.auth.user,S.auth.pin,c.id],done,function(){ showMsg(t('Could not save')); });
+    };
+  });
+}
+/* My Ministry for someone whose job is YWAM GP itself (gpHome): not a campus ministry's page — YWAM GP's. Their titles,
+   YWAM GP's rocks (the one `rocks` store, campus 'gp' — written by them and admins, read by all staff), their own
+   GP Tasks, and the way to the oversight pages. No Scorecard, no meeting room. */
+function gpRocksHtml_(){
+  var T=rkT_(), which=T.q==='next' ? 'next' : 'now', Q=rkQ_(which), edit=rkCanWrite_(GP_ROCK.campus, GP_ROCK.dept, '');
+  return '<div id="gpRocks"><h3 style="margin-top:0">🪨 '+esc(gpT('Q{q} Rocks',{q:Q.q}))+'</h3>'+
+    '<p class="sub" style="margin:0 0 8px">'+esc(t('YWAM GP’s own rocks: the few things YWAM GP’s team must get done this quarter, across both campuses. Every staff member can read them.'))+'</p>'+rkQuarterSegHtml_()+
+    rkGroupHtml_({ campus:GP_ROCK.campus, dept:GP_ROCK.dept, ministry:'', rocks:rocksFor_(GP_ROCK.campus, GP_ROCK.dept, '', which), edit:edit, who:true,
+      title:'🌏 '+esc(t('YWAM GP')), empty:t('No YWAM GP rocks yet for this quarter.') })+'</div>';
+}
+function gpMinistryHtml_(canCampus){
+  var me=S.me, roles=gpRolesOfPerson_(me.id), tab=S.gpmTab==='tasks' ? 'tasks' : 'rocks';
+  var h='<div class="mmPage" id="gpMinistry"><div class="mmHead" id="mmBanner"><div class="eyebrow">'+esc(t('My Ministry'))+'</div>'+
+    '<div class="mmHeadRow"><span class="mmBannerEmoji">🌏</span><div class="mmHeadText"><div class="mmBannerName">'+esc(t('YWAM GP'))+'</div>'+
+    '<div class="rowSub" id="gpmRoles">'+esc(roles.join(' · '))+(roles.length ? ' · ' : '')+esc(gpT('lives in {campus}',{campus:t(campusShort(me.campus))}))+
+    '<span class="mmBannerNote">'+esc(t('Your job is YWAM GP itself: both campuses, not one ministry.'))+'</span></div></div></div></div>'+
+    '<button class="btn ghost" id="gpmOversee" data-gooversee>🌏 '+esc(t('YWAM GP oversight — both campuses'))+'</button>'+
+    mmTabsHtml_([['rocks', t('Rocks'), 'data-gpmtab'], ['tasks', t('Tasks'), 'data-gpmtab']], tab);
+  if(tab==='tasks'){ S.gptFrom='ministry'; h+='<div class="mmPane">'+gptPageHtml_(null, true)+'</div>'; }
+  else h+='<div class="mmPane">'+gpRocksHtml_()+'</div>';
+  if(canCampus) h+='<button class="linkbtn" id="gpmCampusMin" style="text-align:left">'+esc(t('Open a campus ministry’s page (as an admin)'))+' ›</button>';
+  return h+'</div>';
+}
 function bindOrg_(){
+  bindGpRolesAdmin_();
+  document.querySelectorAll('[data-gpmtab]').forEach(function(b){ b.onclick=function(){ gpTap(); S.gpmTab=b.getAttribute('data-gpmtab'); render(); }; });
+  var gca=document.getElementById('gpmCampusMin'); if(gca) gca.onclick=function(){ gpTap(); S.gpmAway=true; render(); window.scrollTo(0,0); };
+  var gcb=document.getElementById('gpmBack'); if(gcb) gcb.onclick=function(){ gpTap(); S.gpmAway=false; render(); window.scrollTo(0,0); };
+  document.querySelectorAll('[data-gogpchart]').forEach(function(b){
+    b.onclick=function(){ gpTap(); S.person=null; S.view='team'; S.teamMode='org'; S.teamCampus='ywamgp'; S.sbTeam=false; render(); window.scrollTo(0,0); };
+  });
   document.querySelectorAll('[data-adminsubgo]').forEach(function(b){
     b.onclick=function(){ gpTap(); S.view='admin'; S.adminSub=b.getAttribute('data-adminsubgo'); render(); window.scrollTo(0,0); };
   });
@@ -1818,7 +1954,7 @@ function f30Items_(){
     { id:'mentor', done:pr.mentorStatus==='approved', label: me.mentorId && pr.mentorStatus!=='approved' ? t('Your mentor accepts — ask them to open the app') : t('Choose a mentor'), go:'profile' },
     { id:'papers', done:!!(S.required && S.required.finished), label:t('Read and sign the papers every staff member signs'), go:'mycontract' },
     { id:'checkin', done:(S.logs||[]).length>0, label:t('Your first daily check-in'), go:'sec-habits' },
-    { id:'oneonone', done:(S.oneOnOnes||[]).some(function(o){ return o.heldOn; }), label:t('Your first 1-on-1 with your mentor'), go:'sec-mentor' },
+    { id:'oneonone', done:(S.oneOnOnes||[]).some(function(o){ return o.heldOn; }), label:t('Your first 1-on-1 with your mentor'), go:'mentor' },
     { id:'fight', done:!!read['fight-our-values'], label:t('Read FIGHT: Our Values'), go:'lib:fight-our-values' },
     { id:'safe', done:!!read['keeping-each-other-safe'], label:t('Read Keeping Each Other Safe'), go:'lib:keeping-each-other-safe' }
   ];
@@ -1942,17 +2078,32 @@ function bindPrayer_(){
 S.sup=null; S.supErr=''; S.supEdit=null; S.supGEdit=null; S.supFilter='all'; S.supBusy=false; S.supImport=null; S.supReading=false;
 S.supTab=(lsGet('gp-sup-tab')==='out' ? 'out' : 'in');
 var SUP_STATUS_LABEL={ toask:'To ask', asked:'Asked', giving:'Giving', paused:'Paused' };   // in the order it goes
+/* the four choices on a partner's card, each saying what it means (Dec 2026, Andrew: "I'm not quite sure which one it
+   is … if they're already supporting you or if they're starting to support you") — in the order a person reaches for them */
+var SUP_STATUS_PICK=[
+  { k:'giving', ic:'💚', d:'They give now, or have said yes' },
+  { k:'asked',  ic:'⏳', d:'You asked and are waiting to hear' },
+  { k:'toask',  ic:'📝', d:'Not asked yet' },
+  { k:'paused', ic:'⏸', d:'They gave before but have stopped' }
+];
+function supStatusPickHtml_(cur){
+  return '<div class="supStatusPick" role="radiogroup" aria-label="'+esc(t('Are they supporting you?'))+'">'+SUP_STATUS_PICK.map(function(o){
+    var on=o.k===cur;
+    return '<button type="button" role="radio" aria-checked="'+on+'" class="supPick supOpt '+o.k+(on?' on':'')+'" data-supstatus="'+o.k+'">'+
+      '<span class="supOptIc" aria-hidden="true">'+o.ic+'</span><span><b>'+esc(t(SUP_STATUS_LABEL[o.k]))+'</b><small>'+esc(t(o.d))+'</small></span></button>';
+  }).join('')+'</div><input type="hidden" id="supStatus" value="'+esc(cur)+'">';
+}
 var SUP_FREQ_LABEL={ month:'a month', year:'a year', once:'once' };
 function supLoad_(){
   if(S.supLoading) return; S.supLoading=true;
-  run('getMySupport',[S.auth.user,S.auth.pin],function(d){ S.supLoading=false; if(d && d.ok){ S.sup=d; S.supSum=d.summary; } else S.supErr=t('Could not load'); if(S.view==='support') render(); },
-    function(){ S.supLoading=false; S.supErr=t('Could not load'); if(S.view==='support') render(); });
+  run('getMySupport',[S.auth.user,S.auth.pin],function(d){ S.supLoading=false; if(d && d.ok){ S.sup=d; S.supSum=d.summary; } else S.supErr=t('Could not load'); if(S.view==='support' || S.view==='finance') render(); },
+    function(){ S.supLoading=false; S.supErr=t('Could not load'); if(S.view==='support' || S.view==='finance') render(); });
 }
 function supSave_(next, msg){
   S.supBusy=true;
   run('saveMySupport',[S.auth.user,S.auth.pin,next],function(d){
     S.supBusy=false;
-    if(d && d.ok){ S.sup=d; S.supSum=d.summary; S.supEdit=null; S.supGEdit=null; render(); if(msg) showMsg(msg); }
+    if(d && d.ok){ S.sup=d; S.supSum=d.summary; if(S.mf) S.mf.support=d.support; S.supEdit=null; S.supGEdit=null; render(); if(msg) showMsg(msg); }
     else { render(); showMsg(t('Could not save')); }
   });
 }
@@ -1981,10 +2132,38 @@ function supDatalist_(id, values){
   var seen={}; values.forEach(function(v){ if(v) seen[v]=1; });
   return '<datalist id="'+id+'">'+Object.keys(seen).sort().map(function(v){ return '<option value="'+esc(v)+'">'; }).join('')+'</datalist>';
 }
-function supportHtml_(){
-  var h='<button class="linkbtn" id="supBack" style="text-align:left;text-decoration:none;padding-left:0">← '+esc(t('My Home'))+'</button>'+
-    '<h2>💰 '+esc(t('Support raising'))+'</h2><p class="sub">'+esc(t('Your ministry partners, who you support each month, and what you are trusting God for. Only you see these lists.'))+'</p>';
-  if(!S.sup){ supLoad_(); return h+'<div class="card"><p class="sub" style="margin:0">'+esc(S.supErr||t('Loading…'))+'</p></div>'; }
+/* one tracker for a husband and wife (api.js "One support tracker for a husband and wife") */
+function supShareHtml_(shr){
+  var nm=esc((shr.with||{}).name||'');
+  if(shr.state==='on') return '<div class="supCouple on" id="supCouple" data-supshare="on">👫 <span>'+esc(gpT('Shared with {name} — you both see and change the same lists.',{name:(shr.with||{}).name||''}))+'</span>'+
+    '<button type="button" class="linkbtn inline" id="supShareStop">'+esc(t('Stop sharing'))+'</button></div>';
+  if(shr.state==='invited') return '<div class="card supCouple" id="supCouple" data-supshare="invited"><b>👫 '+esc(gpT('{name} would like to keep one support tracker with you.',{name:(shr.with||{}).name||''}))+'</b>'+
+    '<p class="hint">'+esc(t('Your partners and who you support are put together in one list you both see and change. If you stop sharing later, you each keep a copy.'))+'</p>'+
+    '<div class="btnRow"><button type="button" class="btn" id="supShareYes">'+esc(t('Yes, share it'))+'</button><button type="button" class="btn ghost" id="supShareNo">'+esc(t('Not now'))+'</button></div></div>';
+  if(shr.state==='asked') return '<div class="supCouple" id="supCouple" data-supshare="asked">⏳ <span>'+esc(gpT('Waiting for {name} to say yes.',{name:(shr.with||{}).name||''}))+'</span>'+
+    '<button type="button" class="linkbtn inline" id="supShareStop">'+esc(t('Take it back'))+'</button></div>';
+  if(!S.supShareOpen) return '<button type="button" class="linkbtn" id="supShareOpen" style="text-align:left;padding-left:0">👫 '+esc(t('Married? Keep one tracker with your husband or wife'))+'</button>';
+  var me=S.me||{}, ppl=(S.roster||[]).filter(function(r){ return r.id && r.id!==me.id; }).sort(function(a,b){ return ((a.campus===me.campus?0:1)-(b.campus===me.campus?0:1)) || String(a.name||'').localeCompare(String(b.name||'')); });
+  return '<div class="card supCouple" id="supCouple" data-supshare="none"><b>👫 '+esc(t('Keep one tracker with your husband or wife'))+'</b>'+
+    '<p class="hint">'+esc(t('They get a message and say yes first. Then your lists become one list you both see and change.'))+'</p>'+
+    '<label class="f" for="supShareWho">'+esc(t('Who?'))+'</label><select id="supShareWho"><option value="">'+esc(t('Choose…'))+'</option>'+
+    ppl.map(function(r){ return '<option value="'+esc(r.id)+'">'+esc(r.name||'')+'</option>'; }).join('')+'</select>'+
+    '<div class="btnRow"><button type="button" class="btn" id="supShareAsk">'+esc(t('Ask them'))+'</button><button type="button" class="btn ghost" id="supShareCancel">'+esc(t('Cancel'))+'</button></div></div>';
+}
+function supShareRun_(fn, args, msg){
+  S.supBusy=true;
+  run(fn, [S.auth.user, S.auth.pin].concat(args||[]), function(d){
+    S.supBusy=false;
+    if(d && d.ok){ S.sup=d; S.supSum=d.summary; S.supShareOpen=false; render(); if(msg) showMsg(msg); }
+    else { render(); showMsg(d && d.err==='they_share' ? t('They already share a tracker with someone else.') : d && d.err==='already_shared' ? t('You already share your tracker.') : t('Could not save')); }
+  }, function(){ S.supBusy=false; showMsg(t('No connection — try again when you’re back online.')); });
+}
+function supportHtml_(inFin){   // inFin: the Support tab of My finances (34-myfinance.js), which has its own heading and back link
+  var h=inFin ? '' : '<button class="linkbtn" id="supBack" style="text-align:left;text-decoration:none;padding-left:0">← '+esc(t('My Home'))+'</button>'+
+    '<h2>💰 '+esc(t('Support raising'))+'</h2>';
+  if(!S.sup){ supLoad_(); return h+'<p class="sub">'+esc(t('Your ministry partners, who you support each month, and what you are trusting God for. Only you see these lists.'))+'</p><div class="card"><p class="sub" style="margin:0">'+esc(S.supErr||t('Loading…'))+'</p></div>'; }
+  var shr=S.sup.share||{ state:'none' };
+  h+='<p class="sub">'+esc(shr.state==='on' ? gpT('Your ministry partners, who you support each month, and what you are trusting God for. Only you and {name} see these lists.',{name:shr.with.name}) : t('Your ministry partners, who you support each month, and what you are trusting God for. Only you see these lists.'))+'</p>'+supShareHtml_(shr);
   var sup=S.sup.support, sm=S.sup.summary, days=S.sup.followDays||90, pct=sm.goal ? Math.min(100, sm.pct) : 0;
   var giving=sup.giving||[], gm=S.sup.givenMonthly!=null ? S.sup.givenMonthly : giving.reduce(function(a,g){ return a+supMonthly_(g); }, 0);
   h+='<div class="card"><label class="f" for="supGoal">'+esc(t('My monthly goal (US$)'))+'</label>'+
@@ -2058,7 +2237,7 @@ function supFormHtml_(p, isNew, sup){
   return '<div class="card supForm" id="supForm" data-supform="'+esc(p.id)+'">'+
     '<div class="supFormHead">'+esc(isNew ? t('New partner') : gpT('Edit {name}',{name:p.name}))+'</div>'+
     '<label class="f" for="supName">'+esc(t('Name'))+'</label><input type="text" id="supName" maxlength="80" autocomplete="off" value="'+esc(p.name)+'" placeholder="'+esc(t('e.g. Grace Church, or Tom & Ann'))+'">'+
-    '<label class="f">'+esc(t('Where things are'))+'</label>'+supChoicesHtml_('status', SUP_STATUS_LABEL, p.status)+
+    '<label class="f">'+esc(t('Are they supporting you?'))+'</label>'+supStatusPickHtml_(p.status)+
     '<label class="f" for="supAmt">'+esc(t('Amount (US$)'))+'</label>'+supMoneyHtml_(p.amount)+
     supChoicesHtml_('freq', SUP_FREQ_LABEL, p.freq)+
     '<p class="hint supAmtHint" style="margin:6px 0 0">'+esc(supAmtHint_(p.status))+'</p>'+
@@ -2142,12 +2321,18 @@ function supReadFile_(file){
 function bindSupport_(){
   var tile=document.getElementById('supTile');
   if(tile) tile.onclick=function(){ gpTap(); S.sup=null; S.supErr=''; S.supEdit=null; S.supGEdit=null; S.view='support'; render(); window.scrollTo(0,0); };
-  if(S.view!=='support' || !S.sup) { var bk0=document.getElementById('supBack'); if(bk0) bk0.onclick=function(){ S.view='week'; render(); }; return; }
+  if(!(S.view==='support' || (S.view==='finance' && S.mfTab==='support')) || !S.sup) { var bk0=document.getElementById('supBack'); if(bk0) bk0.onclick=function(){ S.view='week'; render(); }; return; }
   var sup=S.sup.support;
   var copy=function(){ var c=JSON.parse(JSON.stringify(sup)); c.giving=c.giving||[]; return c; };
   var on=function(id, fn){ var el=document.getElementById(id); if(el) el.onclick=fn; };
   var val=function(id){ var el=document.getElementById(id); return el ? el.value : ''; };
   on('supBack', function(){ S.view='week'; render(); });
+  on('supShareOpen', function(){ S.supShareOpen=true; render(); });
+  on('supShareCancel', function(){ S.supShareOpen=false; render(); });
+  on('supShareAsk', function(){ var w=val('supShareWho'); if(!w){ showMsg(t('Choose who first.')); return; } supShareRun_('supportShareAsk', [w], t('Asked — they’ll get a message.')); });
+  on('supShareYes', function(){ supShareRun_('supportShareAnswer', [true], t('Your tracker is shared now.')); });
+  on('supShareNo', function(){ supShareRun_('supportShareAnswer', [false]); });
+  on('supShareStop', function(){ if(!gpAsk_(S.sup.share && S.sup.share.state==='on' ? t('Stop sharing? You each keep a copy of the lists as they are now.') : t('Take back the ask?'))) return; supShareRun_('supportShareStop', [], t('Saved')); });
   var g=document.getElementById('supGoal');
   if(g) g.onchange=function(){ var c=copy(); c.goal=Math.max(0, Math.round(Number(g.value)||0)); supSave_(c, t('Saved')); };
   var sh=document.getElementById('supShare');

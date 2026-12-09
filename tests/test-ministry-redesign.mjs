@@ -5,7 +5,7 @@
 
    Drives the real page. The ministry data is stubbed so the strip has
    something to say — three of the last eight weeks logged, five not. */
-import { PUBLIC, CHROMIUM } from './env.mjs';
+import { PUBLIC, CHROMIUM, SCORECARD_FIRST, ALL_NUMBERS, mmGo } from './env.mjs';
 import { chromium } from 'playwright';
 import http from 'node:http';
 import fs from 'node:fs';
@@ -29,15 +29,16 @@ function ok(name, cond, extra) {
 const WK = (() => { const d = new Date(), y = d.getFullYear(), j = new Date(y, 0, 1), m = new Date(y, 0, 1 - ((j.getDay() + 6) % 7));
   return Math.max(1, Math.min(52, Math.floor((d - m) / (7 * 86400000)) + 1)); })();
 
-const LEADER = { id: 'st1', name: 'Sreilea Chan', username: 'sreilea', campus: 'siemreap', dept: 'Community Service', ministry: 'Cafe',
-  role: 'Cafe manager', photo: '', mentorId: '', isAdmin: false, leads: ['Community Service|Cafe'] };
+const LEADER = { id: 'st1', name: 'Sreilea Chan', username: 'sreilea', campus: 'siemreap', dept: 'Skills Training', ministry: 'Admin',
+  role: 'Cafe manager', photo: '', mentorId: '', isAdmin: false, leads: ['Skills Training|Admin'] };
 const MEMBER = { ...LEADER, id: 'st2', name: 'Dara Pen', username: 'dara', role: 'Barista', leads: [] };
-const MINISTRY = { ok: true, campus: 'siemreap', dept: 'Community Service', ministry: 'Cafe',
+const MINISTRY = { ok: true, campus: 'siemreap', dept: 'Skills Training', ministry: 'Admin',
   entries: { 'Cups Sold': { [WK - 2]: 250, [WK - 1]: 270, [WK]: 286 }, 'Days Open': { [WK - 1]: 6 },
     'Total in Bank Account ($)': { [WK - 1]: 1450 }, 'Weekly Profit ($)': { [WK - 1]: 120, [WK]: 140 } },
   daily: {}, prev: {}, pins: [] };
 const PERSONAL = { ok: true, entries: { 'One-on-Ones Held': { [WK - 1]: 2 } } };
-const OVERRIDES = [{ campus: 'siemreap', dept: 'Community Service', ministry: 'Cafe', hidden: [], custom: ['Latte Art Score (1-10)'], cadence: {} }];
+/* (Dec 2026: the Cafe has no Scorecard any more, so a ministry with one carries the Cafe's numbers here — Skills Training › Admin, its own hidden) */
+const OVERRIDES = [{ campus: 'siemreap', dept: 'Skills Training', ministry: 'Admin', hidden: ['Requests Handled','Documents Processed','Visas Processed'], custom: ['Days Open','Cups Sold','Customers Served','Gospel Conversations','Salvations','Weekly Profit ($)','Weekly Expenses ($)','Total in Bank Account ($)','Latte Art Score (1-10)'], cadence: {} }];
 
 const browser = await chromium.launch({ executablePath: CHROMIUM });
 async function open(who) {
@@ -55,12 +56,13 @@ async function open(who) {
       base: { leader: false, entries: { siemreap: {} }, okrs: [], survey: [], metricOverrides: OVERRIDES } };
     else if (b.fn === 'getData') out = { entries: {}, okrs: [], survey: [] };
     else if (b.fn === 'saveMyPersonalWeek') out = { ok: true, entries: { 'One-on-Ones Held': { [WK]: 3 } } };
-    else if (b.fn === 'renameCustomMetric') out = { ok: true, metricOverrides: [{ ...OVERRIDES[0], custom: ['Latte Art (1-10)'] }] };
+    else if (b.fn === 'renameCustomMetric') out = { ok: true, metricOverrides: [{ ...OVERRIDES[0], custom: OVERRIDES[0].custom.map(x => x === 'Latte Art Score (1-10)' ? 'Latte Art (1-10)' : x) }] };
     else if (b.fn === 'getMyMinistry') out = MINISTRY;
     else if (/^getMy/.test(b.fn)) out = { ok: true, logs: [], goals: [], checkins: [], mentees: [], requests: [] };
     r.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(out) });
   });
-  await page.addInitScript(u => (localStorage.setItem('gp-cafe-view', 'numbers'), localStorage.setItem('gp-staff', JSON.stringify({ user: u, pin: '1234' }))), who.username);
+  await page.addInitScript(ALL_NUMBERS); await page.addInitScript(SCORECARD_FIRST);   // this test is about the Scorecard: start the visit on it, not on Today
+  await page.addInitScript(u => (localStorage.setItem('gp-staff', JSON.stringify({ user: u, pin: '1234' }))), who.username);
   await page.goto('http://localhost:4492/teams.html', { waitUntil: 'load' });
   await page.waitForSelector('.hero', { timeout: 15000 });
   await page.waitForTimeout(700);
@@ -79,12 +81,12 @@ console.log('=== the leader’s page ===');
     status: (document.querySelector('.mmStatus') || {}).textContent || '',
     btn: (document.querySelector('#kpiInputBtn') || {}).textContent || '',
     formShowing: !!document.querySelector('#kpiDayCard'),
-    ledBy: document.body.innerText.includes('Led by'),
+    ledBy: /Led by/.test((document.querySelector('#mmAbout') || {}).textContent || '') && !!document.querySelector('#mmNameBtn'),   // behind a tap on the name since the one-line header
     editor: !!document.querySelector('[data-acc="kpiMetrics"]'),
     personal: document.querySelectorAll('[data-personal]').length,
     overflow: document.documentElement.scrollWidth > document.documentElement.clientWidth,
   }));
-  ok('one row of tabs for the ministry — Scorecard, Tasks, Rocks among them — and it opens where it was left (the numbers)', JSON.stringify(s.tabs) === '["numbers","tasks","okr"]' && !!(await page.$('.mmTabs .gtTab.on[data-mmtab="numbers"]')), JSON.stringify(s.tabs));
+  ok('one row of tabs for the ministry — Scorecard, Tasks, Rocks among them — and it opens where it was left (the numbers)', JSON.stringify(s.tabs) === '["mmtoday","mmplan"]' && !!(await page.$('.mmTabs .gtTab.on[data-mmtab="mmplan"]')) && (await page.$$eval('[data-mmplan]', b => b.map(x => x.getAttribute('data-mmplan')).join())) === 'numbers,okr,tasks' && !!(await page.$('[data-mmplan="numbers"][aria-expanded="true"]')), JSON.stringify(s.tabs));   // three tabs since Nov 2026: the Scorecard, Rocks and Tasks are the sections of Our plan
   ok('the dashboard shows the ministry’s own metrics as tiles', s.tiles === 6, s.tiles);
   /* This week is in the current quarter by definition, so a count logged
      this week must show a real quarter total — "—" here meant the quarter
@@ -98,7 +100,7 @@ console.log('=== the leader’s page ===');
   ok('and marks exactly the weeks that have numbers in', s.onDots === 3, s.onDots);
   ok('this week reads as logged', /is logged/.test(s.status), s.status);
   ok('the form is folded away until asked for', !s.formShowing && /Edit this week/.test(s.btn), s.btn);
-  ok('the leader is named', s.ledBy);
+  ok('the leader is named (behind a tap on the ministry’s name)', s.ledBy);
   ok('the leader sees “Edit what we track”', s.editor);
   ok('the personal numbers are off the page for now — the ministry is the focus', s.personal === 0, s.personal);
   ok('nothing scrolls sideways', !s.overflow);
@@ -115,14 +117,14 @@ console.log('=== the leader’s page ===');
   ok('both the daily and the weekly sections are open', s3.day && s3.week, JSON.stringify(s3));
   ok('no duplicate element ids (the week picker moved, it was not copied)', s3.dup.length === 0, s3.dup.join(','));
 
-  ok('the banner names the ministry whose numbers these are', await page.evaluate(() => /Cafe/.test((document.querySelector('#mmBanner') || {}).textContent || '') && /entering its numbers/.test(document.querySelector('#mmBanner').textContent)));
+  ok('the banner names the ministry whose numbers these are', await page.evaluate(() => /Admin/.test((document.querySelector('#mmBanner') || {}).textContent || '') && /entering its numbers/.test(document.querySelector('#mmBanner').textContent)));
 
   await page.click('[data-acc="kpiMetrics"]');
   await page.waitForTimeout(400);
   const ed = await page.evaluate(() => ({ cadence: document.querySelectorAll('[data-metriccadence]').length, rename: document.querySelectorAll('[data-metricrename]').length }));
   ok('every count offers weekly / monthly / quarterly to the leader', ed.cadence > 0, ed.cadence);
-  ok('only the custom metric offers Rename', ed.rename === 1, ed.rename);
-  await page.click('[data-metricrename]');
+  ok('only the custom metrics offer Rename (the ministry’s own can’t be)', ed.rename === OVERRIDES[0].custom.length, ed.rename);
+  await page.click('[data-metricrename="Latte Art Score (1-10)"]');
   await page.waitForTimeout(300);
   await page.fill('#metricRenameInput', 'Latte Art (1-10)');
   await page.click('[data-metricrenamesave]');
@@ -130,9 +132,9 @@ console.log('=== the leader’s page ===');
   const rn = sent.find(x => x.fn === 'renameCustomMetric');
   ok('Rename posts old and new names for this ministry', !!rn && rn.args[5] === 'Latte Art Score (1-10)' && rn.args[6] === 'Latte Art (1-10)', rn && JSON.stringify(rn.args.slice(2)));
 
-  await page.click('[data-mmtab="okr"]');
+  await mmGo(page, 'okr');
   await page.waitForTimeout(500);
-  const okr = await page.evaluate(() => ({ add: !!document.querySelector('#rocksTab [data-rkadd]'), form: !!document.querySelector('#kpiDayCard'), h3: document.querySelector('#main h3').textContent, old: !!document.querySelector('#okrNewBtn, #okrPasteBtn') }));
+  const okr = await page.evaluate(() => ({ add: !!document.querySelector('#mmPlanBody_okr #rocksTab [data-rkadd]'), form: !!document.querySelector('#mmPlanBody_okr #kpiDayCard'), h3: document.querySelector('#mmPlanBody_okr h3').textContent, old: !!document.querySelector('#okrNewBtn, #okrPasteBtn') }));
   ok('the Rocks tab shows the quarter’s rocks with a line to add one — no OKR editor', okr.add && /Rocks/.test(okr.h3) && !okr.old, okr.h3);
   ok('and none of the numbers form', !okr.form);
   ok('no console/page errors', errors.length === 0, errors.slice(0, 3).join(' | '));
@@ -151,9 +153,21 @@ console.log('\n=== an ordinary member ===');
   // the Rocks tab is a tap from the Scorecard on the same page
   await page.click('#ministryBack');
   await page.waitForTimeout(400);
-  await page.click('nav.bottom [data-tab="ministry"]'); await page.waitForTimeout(400); await page.click('[data-mmtab="okr"]');   // Rocks (key 'okr')
-  await page.waitForTimeout(500);
-  ok('My Ministry on its Rocks tab, the Scorecard tab a tap away', await page.evaluate(() => S.view === 'ministry' && S.mmTab === 'okr' && !!document.querySelector('.mmTabs .gtTab.on[data-mmtab="okr"]') && !!document.querySelector('.mmTabs [data-mmtab="numbers"]')));
+  await page.click('nav.bottom [data-tab="ministry"]'); await page.waitForTimeout(400);
+  /* Rocks and Tasks are for those who lead (Nov 2026, Uriah): a member has Today, the tools and the Scorecard */
+  await page.evaluate(() => { S.mmTab = 'okr'; render(); }); await page.waitForTimeout(300);
+  ok('a member has no Rocks and no Tasks on the ministry page — a link to Rocks lands on Today', await page.evaluate(() => S.view === 'ministry' && !document.querySelector('#rocksTab') && !document.querySelector('[data-mmplan]') && [].map.call(document.querySelectorAll('.mmTabs .gtTab'), (b) => b.textContent.trim()).join() === 'Today,Scorecard' && !!document.querySelector('.mmTabs .gtTab.on[data-mmtab="mmtoday"]')), await page.evaluate(() => [].map.call(document.querySelectorAll('.mmTabs .gtTab'), (b) => b.textContent.trim()).join()));
+  await mmGo(page, 'numbers'); await page.waitForTimeout(300);
+  ok('… the Scorecard is its own tab', await page.evaluate(() => !!document.querySelector('.mmTabs .gtTab.on[data-mmtab="mmplan"]') && !!document.querySelector('#mmPlan_numbers')));
+  ok('no console/page errors', errors.length === 0, errors.slice(0, 3).join(' | '));
+  await ctx.close();
+}
+console.log('\n=== the leader keeps Rocks and Tasks ===');
+{
+  const { ctx, page, errors } = await open(LEADER);
+  await page.click('nav.bottom [data-tab="ministry"]'); await page.waitForTimeout(600);
+  await mmGo(page, 'okr'); await page.waitForTimeout(500);
+  ok('My Ministry on its Rocks section, the Scorecard and Tasks beside it in Our plan', await page.evaluate(() => S.view === 'ministry' && S.mmTab === 'okr' && !!document.querySelector('.mmTabs .gtTab.on[data-mmtab="mmplan"]') && !!document.querySelector('#mmPlan_okr.open #rocksTab') && !!document.querySelector('[data-mmplan="numbers"]') && !!document.querySelector('[data-mmplan="tasks"]')));
   ok('no console/page errors', errors.length === 0, errors.slice(0, 3).join(' | '));
   await ctx.close();
 }

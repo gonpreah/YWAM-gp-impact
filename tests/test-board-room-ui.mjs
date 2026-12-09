@@ -112,6 +112,8 @@ async function ctxFor(store, opts) {
 const staffStore = (u) => ({ 'gp-staff': JSON.stringify({ user: u, pin: '1234' }), 'gp-ggl-skip': new Date().toDateString() });
 const boardStore = { 'gp-board': JSON.stringify({ user: 'bea', pin: '4321' }) };
 const txt = (page, sel) => page.$eval(sel, e => e.innerText);
+/* Dec 2026: the meeting's parts are rows, each opening alone under a way back */
+const hub = async (page) => { for (const b of ['#leadBack', '#lmHubBack']) if (await page.$(b)) { await page.click(b); await page.waitForTimeout(300); } };
 const wait = (page, ms) => page.waitForTimeout(ms || 450);
 const overflow = (page) => page.evaluate(() => document.documentElement.scrollWidth > document.documentElement.clientWidth + 1);
 const fnsSince = (n) => sent.slice(n).map(x => x.fn);
@@ -274,21 +276,21 @@ ok('nothing was saved from there', sent.slice(mark).filter(x => x.fn === 'fin2Sa
 console.log('=== the Board room ===');
 mark = sent.length;
 await page.click('nav.bottom [data-tab="bdroom"]'); await page.waitForSelector('#lmStart', { timeout: 10000 }); await wait(page);
-ok('the Board room: the board meeting, its Issues and To-Dos, notes — no weekly rota', /Board room/.test(await txt(page, '#bdRoom')) && (await page.$$eval('[data-leadtab]', b => b.map(x => x.getAttribute('data-leadtab')).join())) === 'meet,board,notes' && /Board meeting/.test(await txt(page, '[data-leadtab="meet"]')));
+ok('the Board room: the board meeting, its Issues and To-Dos, notes — no weekly rota', /Board room/.test(await txt(page, '#bdRoom')) && (await page.$$eval('#lmHub [data-leadtab]', b => b.map(x => x.getAttribute('data-leadtab')).join())) === 'board,notes' && !(await page.$('#lmHub [data-lmfilter="project"]')) && /Board meeting/.test(await txt(page, '.lmHead')));   // (Dec 2026: the meeting's parts are rows)
 ok('every call goes through the board’s room, none straight to a campus', fnsSince(mark).every(f => f === 'boardRoom') && sent.slice(mark)[0].args[2] === 'getLeadMeeting', fnsSince(mark).join());
 ok('whoever starts it leads; the fine print is there', /Whoever starts the meeting leads it/.test(await txt(page, '.lmHead')) && /not affiliated with or endorsed by EOS Worldwide/.test(await txt(page, '#lmFine')) && !(await page.$('#lmPlanWho')));
 await page.fill('#lmIssueText', 'No written reserves policy'); await page.evaluate(() => render());
 ok('typing survives a redraw', (await page.$eval('#lmIssueText', e => e.value)) === 'No written reserves policy');
 await page.press('#lmIssueText', 'Enter'); await wait(page, 700);
 ok('an issue lands on the board’s own Kanban — not a campus’s', mem['leadBoard:board'].cards.some(c => c.title === 'No written reserves policy') && mem['leadBoard:siemreap'].cards.length === 1);
-await page.click('[data-lmsec="rocks"]'); await wait(page); await page.click('#lmRockAdd'); await page.waitForSelector('#lmRockForm');
+await hub(page); await page.click('[data-lmsec="rocks"]'); await wait(page); await page.click('#lmRockAdd'); await page.waitForSelector('#lmRockForm');
 await page.fill('[data-lmrf="title"]', 'A reserves policy the board has signed');
 const pick = await page.$$eval('#lmRockForm [data-ppickit]', b => b.map(x => x.textContent.trim()));
 ok('the people to pick from are the board’s members', pick.some(x => /Bea Board/.test(x)) && pick.some(x => /Sam Seated/.test(x)) && pick.some(x => /Tess Treasurer/.test(x)) && !pick.some(x => /Ned|Oli|Ada/.test(x)), pick.join(' | '));
-await page.click('#lmRockForm [data-ppickit$="|bd_bea"]'); await wait(page, 200);
+await page.click('#lmRockForm [data-ppickq]'); await page.click('#lmRockForm [data-ppickit$="|bd_bea"]'); await wait(page, 200);
 await page.click('#lmRockSave'); await wait(page, 800);
 ok('a rock for the board, with its owner — kept apart from every campus rock', mem['rocks:board'].rocks.length === 1 && mem['rocks:board'].rocks[0].owner === 'bd_bea' && mem.rocks.rocks.length === 3 && /A reserves policy the board has signed/.test(await txt(page, '#lmRocks')) && /Bea Board/.test(await txt(page, '#lmRocks')));
-await page.click('[data-lmsec="score"]'); await wait(page); await page.click('#lmScoreAdd'); await page.waitForSelector('#lmScoreForm');
+await hub(page); await page.click('[data-lmsec="score"]'); await wait(page); await page.click('#lmScoreAdd'); await page.waitForSelector('#lmScoreForm');
 await page.fill('[data-lmsf="name"]', 'Cafe customers'); await page.click('[data-lmsrc="metric"]'); await wait(page, 200);
 ok('a scorecard number can be linked to either campus’s numbers', (await page.$$eval('[data-lmsf="campus"] option', o => o.length)) === 2);
 await page.selectOption('[data-lmsf="campus"]', 'siemreap'); await wait(page, 200); await page.selectOption('[data-lmsf="dept"]', 'Community Service'); await wait(page, 200);
@@ -297,7 +299,7 @@ await page.click('#lmScoreSave'); await wait(page, 900);
 ok('… and fills itself in from what that ministry enters', new RegExp(String(100 + wk)).test(await txt(page, '.lmScoreRow')) && /Siem Reap/.test(await txt(page, '.lmScoreRow')) && mem['leadMeet:board'].score[0].metric.campus === 'siemreap', (await txt(page, '.lmScoreRow')).replace(/\n/g, ' ').slice(0, 120));
 await shot(page, 'board-room-390');
 /* a short board meeting */
-await page.click('#lmStart'); await page.waitForSelector('#lmRun', { timeout: 8000 });
+await hub(page); await page.click('#lmStart'); await page.waitForSelector('#lmRun', { timeout: 8000 });
 ok('the board meeting starts: part 1 of 7, led by Bea', /Part 1 of 7/i.test(await txt(page, '#lmRun')) && /Led by Bea Board/.test(await txt(page, '#lmRun')) && (await page.$$eval('[data-lmhere]', b => b.map(x => x.textContent.trim()).join())).indexOf('Bea') > -1, (await txt(page, '#lmRun')).replace(/\n/g, ' ').slice(0, 300));
 for (let i = 0; i < 5; i++) { await page.click('#lmNext'); await wait(page, 500); }
 await page.waitForSelector('#lmIssues');
@@ -313,7 +315,7 @@ await page.click('#lmEnd'); await page.waitForSelector('#lmPast', { timeout: 800
 const past = mem['leadMeet:board'].past;
 ok('ended: the board’s own record, rated, with the issue solved', past.length === 1 && past[0].avg === 9 && past[0].leader.name === 'Bea Board' && past[0].solved.length === 1 && (await page.$$('.lmPastItem')).length === 1);
 ok('the campus’s meeting record never moved', mem['leadMeet:siemreap'].past.length === 1 && mem['leadBoard:siemreap'].cards.length === 1);
-await page.click('[data-leadtab="board"]'); await page.waitForSelector('#leadBoard'); await wait(page);
+await hub(page); await page.click('[data-leadtab=\"board\"]'); await page.waitForSelector('#leadBoard'); await wait(page);
 ok('Issues and To-Dos is the board’s Kanban, with no “task for which department”', /No written reserves policy/.test(await txt(page, '#leadBoard')) && !/Campus card SR/.test(await txt(page, '#leadBoard')));
 await page.click('#leadNew'); await page.waitForSelector('#leadForm');
 ok('… a new card’s owner is a board member, and there is no department picker', !(await page.$('[data-lf="taskMin"]')) && (await page.$$eval('#leadForm [data-ppickit]', b => b.map(x => x.textContent).join('|'))).indexOf('Bea Board') > -1);
@@ -353,7 +355,7 @@ console.log('=== a staff member on the board, and the campus’s own board besid
   await page.click('[data-bdtab="bdfin"]'); await page.waitForSelector('#fin2Frame'); await page.click('[data-bdfincampus="poipet"]'); await wait(page, 800);
   ok('Finances reads with their own staff sign-in (no “as=board”)', !/as=board/.test(await page.$eval('#fin2Frame', e => e.getAttribute('src'))) && sent.some(x => x.fn === 'fin2Get' && x.args[0] === 'sam' && x.args[2] === 'poipet'));
   await page.click('[data-bdtab="bdroom"]'); await page.waitForSelector('#lmStart', { timeout: 10000 }); await wait(page);
-  await page.click('[data-lmsec="rocks"]'); await wait(page);
+  await hub(page); await page.click('[data-lmsec="rocks"]'); await wait(page);
   ok('the Board room shows the board’s rock, with its buttons', /A reserves policy the board has signed/.test(await txt(page, '#lmRocks')) && (await page.$$('[data-lmrockst]')).length === 3);
   await page.click('[data-lmrockst$="|off"]'); await wait(page, 800);
   ok('… which this member can move', mem['rocks:board'].rocks[0].status === 'off' && mem['rocks:board'].rocks[0].updatedBy === 'st_sam');
@@ -366,10 +368,11 @@ console.log('=== a staff member on the board, and the campus’s own board besid
   const { ctx, page } = await ctxFor(Object.assign(staffStore('ada'), {}));
   await page.addInitScript(() => { sessionStorage.setItem('gp-lw-tab', 'board'); });
   await page.goto(BASE + '/teams.html', { waitUntil: 'load' }); await page.waitForSelector('nav.bottom button', { timeout: 15000 }); await wait(page, 700);
-  await page.click('nav.bottom [data-tab="ministry"]'); await page.waitForSelector('#leadBoard', { timeout: 10000 }); await wait(page, 600);
-  ok('Campus Leadership’s own Kanban, as it was', /Campus card SR/.test(await txt(page, '#leadBoard')) && !/reserves policy/.test(await txt(page, '#leadBoard')) && (await page.$$eval('[data-leadtab]', b => b.length)) === 4);
+  await page.click('nav.bottom [data-tab="ministry"]'); await page.waitForSelector('#lmHub', { timeout: 10000 }); await wait(page, 600);
+  await page.click('#lmHub [data-leadtab="board"]'); await page.waitForSelector('#leadBoard', { timeout: 10000 }); await wait(page, 400);
+  ok('Campus Leadership’s own Kanban, as it was', /Campus card SR/.test(await txt(page, '#leadBoard')) && !/reserves policy/.test(await txt(page, '#leadBoard')) && (await page.$$eval('#leadBack', b => b.length)) === 1);
   await page.evaluate(() => bdOpen_('bdroom')); await page.waitForSelector('#bdRoom', { timeout: 8000 });
-  await page.click('[data-leadtab="board"]'); await page.waitForSelector('#leadBoard'); await wait(page, 800);
+  await hub(page); await page.click('[data-leadtab=\"board\"]'); await page.waitForSelector('#leadBoard'); await wait(page, 800);
   ok('an admin opens the Board room: the board’s cards, none of the campus’s', /No written reserves policy/.test(await txt(page, '#leadBoard')) && !/Campus card SR/.test(await txt(page, '#leadBoard')));
   await page.click('nav.bottom [data-tab="ministry"]'); await page.waitForSelector('#leadBoard', { timeout: 10000 }); await wait(page, 500);
   ok('back on My Ministry the campus’s Kanban is its own again', /Campus card SR/.test(await txt(page, '#leadBoard')) && !/reserves policy/.test(await txt(page, '#leadBoard')));

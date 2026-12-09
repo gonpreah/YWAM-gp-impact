@@ -149,5 +149,122 @@ mem.voiceUse = { date: day(-1), n: { c1: 40 } };
 r = await call('voiceTasks', [...as('cora'), 'a new day']);
 ok('and a new day starts again', r.ok === true && mem.voiceUse.date === day(0) && mem.voiceUse.n.c1 === 1);
 
+console.log('=== the morning brain dump: today\'s focus and the day\'s plan ===');
+mem.voiceUse = {};
+let bdx = await call('getGpTasks', as('cora'));
+const inboxId = bdx.lists.find(L => L.scope === 'personal' && L.ownerId === 'c1').id;
+bdx = await call('saveGpTask', [...as('cora'), { listId: inboxId, title: 'Finish the budget', due: day(0) }]);
+const oldId = bdx.saved;
+await call('saveGpTask', [...as('kanha'), { listId: bdx.lists.find(L => L.scope === 'ministry').id, title: 'Kanha only thing' }]);
+C.reply = (req) => ({ note: '', reflect: 'A heavy week — well done for naming it.',
+  focus: ['O1', 'T2', 'T9', 'O1', 'T1', 'X3'],
+  plan: [{ time: '09:00', text: 'Staff meeting' }, { time: '25:00', text: 'Budget' }, { time: '', text: '' }],
+  tasks: [{ title: '', notes: '', due: '', time: '', list: '', people: [], steps: [] },
+    { title: 'Call the plumber', notes: '', due: day(1), time: '', list: '', people: [], steps: [] },
+    { title: 'Book the room', notes: '', due: '', time: '', list: '', people: ['P1'], steps: [] }] });
+r = await call('voiceTasks', [...as('cora'), 'heavy week, staff meeting at nine, finish the budget, call the plumber tomorrow']);
+const bdSent = C.calls[C.calls.length - 1].messages[0].content;
+ok('her open tasks go with it, coded', /<open>\nO1: Finish the budget \(due /.test(bdSent), bdSent.slice(0, 300));
+ok('…never someone else\'s', !/Kanha only thing/.test(bdSent));
+ok('the schema asks for focus, plan and reflect', JSON.stringify(C.calls[C.calls.length - 1].output_config.format.schema.required) === JSON.stringify(['tasks', 'note', 'focus', 'plan', 'reflect']));
+ok('focus: O1 → her task, T2 → the first KEPT task (an empty one is dropped), no repeats, unknown codes out, three at most',
+  r.ok && JSON.stringify(r.focus) === JSON.stringify([{ id: oldId }, { n: 0 }]), JSON.stringify(r.focus));
+ok('plan: a bad time cleared, an empty line dropped', JSON.stringify(r.plan) === JSON.stringify([{ time: '09:00', text: 'Staff meeting' }, { time: '', text: 'Budget' }]), JSON.stringify(r.plan));
+ok('the line said back comes too', r.reflect === 'A heavy week — well done for naming it.');
+ok('nothing is saved by asking', !(mem.staff.find(x => x.id === 'c1').dayPlan));
+
+r = await call('saveDayPlan', [...as('cora'), { focus: [oldId, 'nope', oldId], plan: [{ time: '09:00', text: 'Staff meeting' }], reflect: 'Hi' }]);
+ok('saveDayPlan keeps only her own tasks, once', r.ok && r.dayPlan && JSON.stringify(r.dayPlan.focus) === JSON.stringify([oldId]) && r.dayPlan.date === day(0), JSON.stringify(r.dayPlan));
+const kanhaTask = (await call('getGpTasks', as('kanha'))).tasks.find(x => x.title === 'Kanha only thing').id;
+r = await call('saveDayPlan', [...as('hana'), { focus: [kanhaTask], plan: [], reflect: '' }]);
+ok('a task in a list she can\'t see can\'t be her focus (and an empty day saves nothing)', r.ok && r.dayPlan === null && !mem.staff.find(x => x.id === 'h1').dayPlan);
+mem.staff.find(x => x.id === 'c1').dayPlan.date = day(-1);
+r = await call('getGpTasks', as('cora'));
+ok('yesterday\'s plan is not today\'s', r.ok && r.dayPlan === null);
+r = await call('saveDayPlan', [...as('cora'), null]);
+ok('Clear takes it off', r.ok && !('dayPlan' in mem.staff.find(x => x.id === 'c1')));
+r = await call('saveDayPlan', ['cora', '0000', { focus: [], plan: [{ text: 'x' }] }]);
+ok('needs her sign-in', r.ok === false);
+
+/* ---------- in the background (Netlify stops the API function after ~10 s) ---------- */
+process.env.ANTHROPIC_API_KEY = 'test-key-not-real';
+C.reply = { tasks: [{ title: 'Background one', notes: '', due: '', time: '', list: '', people: [], steps: [] }], note: '', focus: [], plan: [], reflect: '' };
+const jid = 'ab'.repeat(16);
+r = await call('voiceResult', [...as('cora'), jid]);
+ok('before the job starts, the answer is "still working"', r.ok && r.pending === true);
+r = await api.runVoiceJob('cora', '0000', jid, 'call the plumber', {});
+ok('a job with a wrong PIN does nothing', r.ok === false && !mem['voiceJob:' + jid]);
+r = await api.runVoiceJob('cora', '1234', 'nothex', 'call the plumber', {});
+ok('a malformed job id is refused', r.err === 'bad_id');
+r = await api.runVoiceJob('cora', '1234', jid, 'call the plumber', {});
+ok('the job runs and keeps the answer for her', r.ok && mem['voiceJob:' + jid] && mem['voiceJob:' + jid].staffId === 'c1' && mem['voiceJob:' + jid].result.ok);
+r = await call('voiceResult', [...as('kanha'), jid]);
+ok('someone else can\'t read it', r.ok === false && !r.tasks && !!mem['voiceJob:' + jid]);
+r = await call('voiceResult', [...as('cora'), jid]);
+ok('she gets the tasks, and the answer is then gone', r.ok && r.tasks.length === 1 && r.tasks[0].title === 'Background one' && !mem['voiceJob:' + jid]);
+await api.runVoiceJob('kanha', '1234', jid, 'x y z', {});
+r = await api.runVoiceJob('cora', '1234', jid, 'call the plumber', {});
+ok('another person can\'t take over a job id in use', r.ok === false && mem['voiceJob:' + jid].staffId === 'c2');
+
+
+/* ---------- written down and tidied, Wispr-Flow style (Gemini, a stand-in on a local port) ---------- */
+const http = await import('node:http');
+const G = { calls: [], status: 200, text: 'Call the plumber tomorrow at 3:00.' };
+const gsrv = http.createServer((req, res) => { let b = ''; req.on('data', c => b += c); req.on('end', () => {
+  G.calls.push({ url: req.url, key: req.headers['x-goog-api-key'], body: JSON.parse(b || '{}') });
+  res.writeHead(G.status, { 'content-type': 'application/json' });
+  res.end(JSON.stringify(G.status === 200 ? { candidates: [{ content: { parts: [{ text: '  ' + G.text + '  ' }] } }] } : { error: { message: 'nope' } }));
+}); });
+await new Promise(r => gsrv.listen(0, r));
+process.env.GP_GEMINI_URL = 'http://127.0.0.1:' + gsrv.address().port + '/v1beta';
+delete process.env.GP_GEMINI_KEY;
+const audio = Buffer.alloc(2000, 7).toString('base64');
+const hid = 'cd'.repeat(16);
+r = await call('getMyBoot', as('cora'));
+ok('without the Gemini key the boot says voiceHear is off', r.voiceHear === false);
+r = await call('voiceAudio', [...as('cora'), hid, audio, 'audio/webm']);
+ok('and a recording is refused, nothing kept', r.err === 'not_set_up' && !mem['voiceAudio:' + hid]);
+process.env.GP_GEMINI_KEY = 'gemini-test-key';
+r = await call('getMyBoot', as('cora'));
+ok('with it, voiceHear is on, and the key is not in the boot', r.voiceHear === true && JSON.stringify(r).indexOf('gemini-test-key') < 0);
+r = await call('voiceAudio', ['cora', '0000', hid, audio, 'audio/webm']);
+ok('a wrong PIN keeps nothing', r.ok === false && !mem['voiceAudio:' + hid]);
+r = await call('voiceAudio', [...as('anna'), hid, audio, 'audio/webm']);
+ok('nor does an applicant', r.ok === false && !mem['voiceAudio:' + hid]);
+r = await call('voiceAudio', [...as('cora'), hid, audio, 'text/html']);
+ok('only audio is taken', r.err === 'bad_audio');
+r = await call('voiceAudio', [...as('cora'), hid, '<script>' + audio, 'audio/webm']);
+ok('and only base64', r.err === 'bad_audio');
+r = await call('voiceAudio', [...as('cora'), hid, 'A'.repeat(4000004), 'audio/webm']);
+ok('not more than ~3 MB', r.err === 'too_long');
+r = await call('voiceAudio', [...as('cora'), hid, audio, 'audio/webm;codecs=opus']);
+ok('a recording is kept for her alone', r.ok && mem['voiceAudio:' + hid].staffId === 'c1' && mem['voiceAudio:' + hid].mime === 'audio/webm');
+r = await api.runVoiceHear('kanha', '1234', hid, 'km');
+ok('someone else can\'t have it written down', r.ok === false && G.calls.length === 0 && !mem['voiceJob:' + hid]);
+r = await api.runVoiceHear('cora', '1234', hid, 'km');
+const gc = G.calls[0];
+ok('Gemini is asked once, with the key in a header (not the address), the recording and the Khmer hint',
+  r.ok && G.calls.length === 1 && gc.key === 'gemini-test-key' && gc.url.indexOf('key=') < 0 && /:generateContent$/.test(gc.url) &&
+  gc.body.contents[0].parts[1].inline_data.data === audio && /mostly talking in Khmer/.test(gc.body.contents[0].parts[0].text) && /Never translate/.test(gc.body.contents[0].parts[0].text));
+ok('the recording is deleted once read', !mem['voiceAudio:' + hid]);
+r = await call('voiceResult', [...as('kanha'), hid]);
+ok('only she can read the words', r.ok === false && !r.text);
+r = await call('voiceResult', [...as('cora'), hid]);
+ok('she gets the tidied words, trimmed, and they are then gone', r.ok && r.text === 'Call the plumber tomorrow at 3:00.' && !mem['voiceJob:' + hid]);
+G.status = 403;
+await call('voiceAudio', [...as('cora'), hid, audio, 'audio/mp4']);
+await api.runVoiceHear('cora', '1234', hid, 'en');
+r = await call('voiceResult', [...as('cora'), hid]);
+ok('a refused key says so (and the key is never in the answer)', r.ok === false && r.err === 'bad_key' && JSON.stringify(r).indexOf('gemini') < 0);
+G.status = 503;
+await call('voiceAudio', [...as('cora'), hid, audio, 'audio/mp4']);
+await api.runVoiceHear('cora', '1234', hid, 'en');
+r = await call('voiceResult', [...as('cora'), hid]);
+ok('a busy Gemini says busy', r.err === 'busy' && /mostly talking in English/.test(G.calls[G.calls.length - 1].body.contents[0].parts[0].text));
+mem.voiceUse.hear.c1 = 60;
+r = await call('voiceAudio', [...as('cora'), hid, audio, 'audio/webm']);
+ok('sixty recordings a day at most', r.err === 'day_limit');
+gsrv.close();
+
 console.log('\n' + pass + ' passed, ' + fail + ' failed');
 process.exit(fail ? 1 : 0);

@@ -6,6 +6,8 @@
    when each was last updated (until Nov 2026: objectives, marked when a
    ministry's numbers fed them — rocks have no numbers behind them, so that
    mark is gone). */
+import { weekYearOf, pinNodeClock } from './clock.mjs';
+pinNodeClock('2026-11-20T10:00:00+07:00');   // one fixed scenario: its fixtures assume a day well inside a year (Q4) — not 28 Dec – 3 Jan
 import { REPO, tmpDir } from './env.mjs';
 import fs from 'node:fs';
 import crypto from 'node:crypto';
@@ -31,7 +33,7 @@ const api = await import(TMP + '/api.js');
 const mem = blobs.__mem, writes = blobs.__writes;
 const mkHash = (pin, salt) => crypto.createHash('sha256').update(salt + ':' + String(pin), 'utf8').digest('hex');
 const withPin = (s) => ({ ...s, pinSalt: s.id, pinHash: mkHash('1234', s.id) });
-const Y = new Date().getUTCFullYear();
+const Y = weekYearOf(new Date());   // the week's year: 28–31 Dec are next year's week 1
 const TODAY = new Date(Date.now() + 7 * 3600 * 1000).toISOString().slice(0, 10);
 const Q = Math.floor((Number(TODAY.slice(5, 7)) - 1) / 3) + 1;
 mem.staff = [
@@ -72,14 +74,14 @@ ok('only an admin reads loose ends', r.body.ok === false && r.body.err === 'not_
 console.log('\n=== opening the app ===');
 writes.length = 0;
 await call('getMyBoot', ['dara', '1234']);
-ok('the boot itself writes nothing', writes.length === 0, writes.join());
+ok('the boot itself writes nothing (but the PIN sign-in’s own try counter, loginTry:, which a Google sign-in never writes — access audit, Nov 2026)', writes.filter(k => !String(k).startsWith('loginTry:')).length === 0, writes.join());
 r = await call('markSeen', ['dara', '1234']);
 ok('markSeen records today, and when counting started', r.body.ok && mem.lastSeen.seen.st_dara === TODAY && mem.lastSeen.started === TODAY);
 ok('… the date only (and, for Admin → App use, the days themselves — dates too)', Object.keys(mem.lastSeen).sort().join() === 'days,daysFrom,seen,started' && typeof mem.lastSeen.seen.st_dara === 'string' &&
   JSON.stringify(mem.lastSeen.days.st_dara) === JSON.stringify([TODAY]) && mem.lastSeen.daysFrom === TODAY, JSON.stringify(mem.lastSeen));
 writes.length = 0;
 await call('markSeen', ['dara', '1234']);
-ok('a second open the same day writes nothing', writes.length === 0);
+ok('a second open the same day writes nothing (but the PIN sign-in’s own try counter, loginTry:, which a Google sign-in never writes — access audit, Nov 2026)', writes.filter(k => !String(k).startsWith('loginTry:')).length === 0, writes.join());
 mem.lastSeen.started = '2026-01-01';
 await call('markSeen', ['uriah', '1234']);
 ok('another person adds to it, keeping when counting started', mem.lastSeen.seen.st_uriah === undefined && mem.lastSeen.seen.st_admin === TODAY && mem.lastSeen.started === '2026-01-01');

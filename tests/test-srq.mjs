@@ -1,0 +1,110 @@
+/* SR Ministries' quarter book (Dec 2026, Andrew), against the real api.js: schools and their own age groups, a quarter's
+   students by age group and boys / girls with staff, volunteers, salvations and healings; past years entered, the quarter
+   after this one at most; who may (the ministry's people and leader, the Community Service director, admins write;
+   Campus Leadership reads; nobody else, not applicants); an age group or school with numbers can't be taken off; only
+   Sry Noi, LTN and Ponlork School; no numbers-due reminders for them. */
+import { REPO, tmpDir } from './env.mjs';
+import fs from 'node:fs';
+import crypto from 'node:crypto';
+
+const TMP = tmpDir('srq');
+fs.mkdirSync(TMP + '/node_modules/@netlify/blobs', { recursive: true });
+fs.writeFileSync(TMP + '/node_modules/@netlify/blobs/index.js', `
+const mem={};
+export function getStore(){ return {
+  get: async (k)=> (k in mem)?JSON.parse(JSON.stringify(mem[k])):null,
+  setJSON: async (k,v)=>{ mem[k]=JSON.parse(JSON.stringify(v)); },
+  delete: async (k)=>{ delete mem[k]; },
+};}
+export const __mem=mem;
+`);
+fs.writeFileSync(TMP + '/node_modules/@netlify/blobs/package.json', JSON.stringify({ name: '@netlify/blobs', version: '0.0.0', type: 'module', main: 'index.js' }));
+fs.writeFileSync(TMP + '/package.json', JSON.stringify({ type: 'module' }));
+for (const f of ['api.js', 'team-seed.js', 'portal-forms-default.js', 'legal-docs-default.js', 'legal-pdf.js', 'library-audio-lib.js'])
+  fs.copyFileSync(REPO + '/netlify/functions/' + f, TMP + '/' + f);
+const blobs = await import(TMP + '/node_modules/@netlify/blobs/index.js');
+const api = await import(TMP + '/api.js');
+const mem = blobs.__mem;
+const mkHash = (pin, salt) => crypto.createHash('sha256').update(salt + ':' + String(pin), 'utf8').digest('hex');
+const W = (s) => ({ active: true, campus: 'siemreap', ...s, pinSalt: s.id, pinHash: mkHash('1234', s.id) });
+mem.staff = [
+  W({ id: 'st_ltn', name: 'Lina Teach', username: 'lina', dept: 'Community Service', ministry: 'LTN' }),
+  W({ id: 'st_lead', name: 'Leo Lead', username: 'leo', dept: 'Community Service', ministry: 'Sry Noi', leads: ['Community Service|LTN'] }),
+  W({ id: 'st_dir', name: 'Dee Director', username: 'dee', dept: 'Campus Leadership', ministry: 'Community Service' }),
+  W({ id: 'st_cd', name: 'Cal Director', username: 'cal', dept: 'Campus Leadership', ministry: 'Campus Director' }),
+  W({ id: 'st_cafe', name: 'Cora Cafe', username: 'cora', dept: 'Community Service', ministry: 'Cafe' }),
+  W({ id: 'st_pp', name: 'Pich Poipet', username: 'pich', campus: 'poipet', dept: 'Community Service', ministry: 'LTN' }),
+  W({ id: 'st_app', name: 'App Licant', username: 'appl', kind: 'applicant', applicant: { type: 'student' } }),
+];
+async function call(fn, args) {
+  const res = await api.default({ method: 'POST', json: async () => ({ fn, args }), headers: new Map() }, {});
+  return (await res.json().catch(() => null)) || {};
+}
+let pass = 0, fail = 0;
+function ok(name, cond, extra) {
+  if (cond) { pass++; console.log('ok   ' + name + (extra !== undefined ? '  → ' + extra : '')); }
+  else { fail++; console.log('FAIL ' + name + (extra !== undefined ? '  → ' + extra : '')); }
+}
+const L = ['Community Service', 'LTN'];
+
+console.log('=== a fresh book ===');
+let a = await call('srqGet', ['lina', '1234', ...L]);
+ok('a member opens it: no schools yet, five age groups to start with', a.ok && a.can.write && a.book.schools.length === 0 && a.book.ages.length === 5 && a.book.ages[0].label === 'Under 6');
+ok('… with this quarter and the year it begins', a.now.q >= 1 && a.now.q <= 4 && a.from === 2024);
+const { y, q } = a.now;
+
+console.log('\n=== who may ===');
+ok('its leader (main ministry elsewhere) and the Community Service director write', (await call('srqGet', ['leo', '1234', ...L])).can.write === true && (await call('srqGet', ['dee', '1234', ...L])).can.write === true);
+const cd = await call('srqGet', ['cal', '1234', ...L]);
+ok('the Campus Director reads, not writes', cd.ok && cd.can.write === false && (await call('srqSave', ['cal', '1234', ...L, 'school', { name: 'X' }])).err === 'not_authorized');
+ok('someone in another ministry may not', (await call('srqGet', ['cora', '1234', ...L])).err === 'not_authorized');
+ok('an applicant and a wrong PIN may not', (await call('srqGet', ['appl', '1234', ...L])).ok === false && (await call('srqGet', ['lina', '0000', ...L])).ok === false);
+ok('only the SR Ministries', (await call('srqGet', ['cora', '1234', 'Community Service', 'Cafe'])).err === 'bad_ministry');
+ok('another campus has its own book', (await call('srqSave', ['pich', '1234', ...L, 'school', { name: 'Poipet school' }])).ok === true && !(mem['srq:siemreap'] || { mins: {} }).mins['Community Service|LTN']);
+
+console.log('\n=== schools ===');
+a = await call('srqSave', ['lina', '1234', ...L, 'school', { name: '  LTN Main  ', place: 'Svay Dangkum' }]);
+a = await call('srqSave', ['lina', '1234', ...L, 'school', { name: 'LTN Village' }]);
+ok('two schools added, names tidied', a.ok && a.book.schools.map((s) => s.name).join() === 'LTN Main,LTN Village' && a.book.schools[0].place === 'Svay Dangkum');
+const [s1, s2] = a.book.schools.map((s) => s.id);
+ok('a school needs a name', (await call('srqSave', ['lina', '1234', ...L, 'school', { name: '  ' }])).err === 'no_name');
+a = await call('srqSave', ['lina', '1234', ...L, 'school', { id: s2, name: 'LTN Village', off: true }]);
+ok('a school marked not running any more', a.book.schools.find((s) => s.id === s2).off === true);
+
+console.log('\n=== age groups, their own ===');
+const ages0 = a.book.ages;
+a = await call('srqSave', ['lina', '1234', ...L, 'ages', { list: [{ id: ages0[0].id, label: 'Kindergarten' }, { id: ages0[1].id, label: 'Primary' }, { label: 'Secondary' }] }]);
+ok('renamed, taken off and a new one added, in their order', a.ok && a.book.ages.map((g) => g.label).join() === 'Kindergarten,Primary,Secondary' && a.book.ages[0].id === ages0[0].id && !!a.book.ages[2].id);
+ok('at least one', (await call('srqSave', ['lina', '1234', ...L, 'ages', { list: [{ label: ' ' }] }])).err === 'no_ages');
+const G = a.book.ages.map((g) => g.id);
+
+console.log('\n=== a quarter ===');
+const rec = { schools: { [s1]: { a: { [G[0]]: [10, 12], [G[1]]: ['8', 9.4], [G[2]]: [-3, 99999], nope: [5, 5] } }, ghost: { a: { [G[0]]: [1, 1] } } }, staff: 4, vols: '6', salv: 3, heal: 2, note: '  A good quarter  ' };
+a = await call('srqSave', ['lina', '1234', ...L, 'quarter', { y: y, q: q, rec: rec }]);
+const Q = a.book && a.book.q[y + '-Q' + q];
+ok('saved, cleaned: numbers whole, out-of-range ones left out, unknown schools and age groups dropped', Q && JSON.stringify(Q.schools[s1].a) === JSON.stringify({ [G[0]]: [10, 12], [G[1]]: [8, 9] }) && !Q.schools.ghost, JSON.stringify(Q && Q.schools));
+ok('… staff, volunteers, salvations, healings, the note, and who saved it', Q.staff === 4 && Q.vols === 6 && Q.salv === 3 && Q.heal === 2 && Q.note === 'A good quarter' && Q.byName === 'Lina Teach');
+a = await call('srqSave', ['lina', '1234', ...L, 'quarter', { y: 2025, q: 2, rec: { schools: { [s2]: { a: { [G[0]]: [3, 4] } } }, staff: 2 } }]);
+ok('a past year can be entered', !!a.book.q['2025-Q2']);
+const nextQ = q === 4 ? { y: y + 1, q: 1 } : { y: y, q: q + 1 }, farQ = q >= 3 ? { y: y + 1, q: q - 2 } : { y: y, q: q + 2 };
+ok('the next quarter can be, not one further on', (await call('srqSave', ['lina', '1234', ...L, 'quarter', { y: nextQ.y, q: nextQ.q, rec: {} }])).ok === true &&
+  (await call('srqSave', ['lina', '1234', ...L, 'quarter', { y: farQ.y, q: farQ.q, rec: {} }])).err === 'bad_quarter');
+ok('before 2024, or not a quarter, is refused', (await call('srqSave', ['lina', '1234', ...L, 'quarter', { y: 2023, q: 4, rec: {} }])).err === 'bad_quarter' && (await call('srqSave', ['lina', '1234', ...L, 'quarter', { y: y, q: 5, rec: {} }])).err === 'bad_quarter');
+a = await call('srqSave', ['lina', '1234', ...L, 'quarter', { y: nextQ.y, q: nextQ.q, rec: null }]);
+ok('a quarter cleared', !a.book.q[nextQ.y + '-Q' + nextQ.q]);
+
+console.log('\n=== what has numbers stays ===');
+const busy = await call('srqSave', ['lina', '1234', ...L, 'ages', { list: [{ id: G[1], label: 'Primary' }, { id: G[2], label: 'Secondary' }] }]);
+ok('an age group with numbers can\'t be taken off, and says which', busy.err === 'in_use' && busy.ages.join() === 'Kindergarten');
+ok('a school with numbers can\'t be removed', (await call('srqSave', ['lina', '1234', ...L, 'school', { id: s1, remove: true }])).err === 'in_use');
+a = await call('srqSave', ['lina', '1234', ...L, 'school', { name: 'Spare' }]);
+const s3 = a.book.schools.find((s) => s.name === 'Spare').id;
+a = await call('srqSave', ['lina', '1234', ...L, 'school', { id: s3, remove: true }]);
+ok('one with none can', !a.book.schools.some((s) => s.id === s3));
+
+console.log('\n=== nothing else of theirs is touched ===');
+ok('no numbers-due reminder for them', !JSON.stringify((await call('getMyBoot', ['lina', '1234'])).numbers || {}).includes('"LTN"'));
+ok('nothing of it on the public getData', !JSON.stringify(await call('getData', [''])).includes('Kindergarten'));
+
+console.log('\n' + pass + ' passed, ' + fail + ' failed');
+process.exit(fail ? 1 : 0);

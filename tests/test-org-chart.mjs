@@ -88,14 +88,14 @@ const s = await page.evaluate(() => ({
   labels: [].map.call(document.querySelectorAll('.orgLevelLabel'), l => l.textContent.trim()),
   connector: !!document.querySelector('.orgConnector'), grid: document.querySelectorAll('.orgGrid .orgBox.dept').length,
   edit: !!document.querySelector('#structEditBtn'), chips: document.querySelectorAll('[data-structq]').length, year: !!document.querySelector('#structYearSel'), save: !!document.querySelector('#structSaveBtn'),
-  live: /Live from everyone/.test(document.body.innerText), lit: (document.querySelector('[data-structq].on') || {}).textContent,
+  live: /From everyone’s profile/.test(document.body.innerText), lit: (document.querySelector('[data-structq].on') || {}).textContent,
   overflow: document.documentElement.scrollWidth > document.documentElement.clientWidth,
   bopha: document.body.innerText.includes('Bopha'),
 }));
 ok('the chart reads top-down: Campus Leadership, a connector, then the departments', s.labels[0] === 'Campus Leadership' && s.connector && /^Departments · \d+$/.test(s.labels[1]), s.labels.join(' | '));
 ok('one box per department on the campus', s.grid > 3, s.grid);
 ok('nothing to hand-edit — no Edit button — but a year picker and quarter chips, lit on this quarter', !s.edit && s.chips === 4 && s.year && s.lit === 'Q' + (Math.floor(new Date().getMonth() / 3) + 1), s.lit);
-ok('this quarter is live from profiles; a member gets no Save button', s.live && !s.save);
+ok('this quarter, not made live yet, is everyone’s profile; no Save button', s.live && !s.save);
 ok('the only fetch is for this quarter’s own saved-on note, once', sent.filter(f => f === 'getStructure').length === 1);
 const lead = await box('[data-orgbox="leadership"]');
 ok('the top box names the directors, crowned, then the department directors, each with their title', lead && lead.people.slice(0, 2).every(p => /^👑 (Uriah|Naomi).*Campus Director$/.test(p)) && lead.people.includes('Sina SokDirector of Community Service'), JSON.stringify(lead && lead.people));
@@ -131,55 +131,36 @@ await page.waitForTimeout(300);
 ok('a quarter already fetched is not fetched again', sent.filter(f => f === 'getStructure').length === 3);
 ok('no page errors', errors.length === 0, errors.join(' | '));
 
-console.log('\n=== the admin saves this quarter ===');
+console.log('\n=== Team → Structure only shows, for an admin too (Nov 2026, Andrew) ===');
 await page.evaluate(() => { S.me = Object.assign({}, S.me, { isAdmin: true }); S.structQ = null; S.structYear = null; render(); });
 await page.waitForTimeout(400);
-ok('an admin sees Save Q_ 20__ structure', await page.evaluate(() => /Save Q\d \d{4} structure/.test((document.querySelector('#structSaveBtn') || {}).textContent || '')));
-await page.click('#structSaveBtn');
-await page.waitForTimeout(600);
-ok('Save posts the campus, year and quarter — the server builds the snapshot itself', sent.includes('saveStructure') && await page.evaluate(() => /structure saved on/.test(document.body.innerText) && /Update Q\d \d{4} structure/.test(document.querySelector('#structSaveBtn').textContent)));
+ok('an admin gets no Save, Students or Edit button here', !(await page.$('#structSaveBtn')) && !(await page.$('#structStudentsBtn')) && !(await page.$('#sbTeamEdit')) && !(await page.$('[data-arrange]')));
+ok('… just where to change it: My Ministry → Campus Leadership → Structure', /Campus Leadership → Structure/.test(await page.$eval('#structEditWhere', e => e.textContent)));
+ok('… and still the year and the quarters to look back through', (await page.$$('[data-structq]')).length === 4 && !!(await page.$('#structYearSel')));
+await page.click('#sbTeamOpen');
+await page.waitForSelector('#sbWrap');
+ok('the tree is the same quarter, read only: faces open their page, no tray', await page.$('#sbTree [data-person="st_dara"]') !== null && !(await page.$('#sbTray')) && !(await page.$('[data-sbp]')));
+await page.click('#sbTeamBack');
+await page.waitForSelector('.orgChart');
+ok('← The list goes back to the chart', await page.$('.orgChart [data-person]') !== null);
 ok('no page errors', errors.length === 0, errors.join(' | '));
 
-console.log('\n=== the chart is arranged on Campus Leadership\u2019s whiteboard now (Nov 2026) ===');
-{
-  ok('no Arrange button here any more: the quarter is arranged on Campus Leadership → Structure', !(await page.$('#structArrangeBtn')) && !(await page.$('[data-arrange]')));
-  ok('an admin gets “See it as a tree” and Edit for this quarter', await page.$('#sbTeamOpen') !== null && /Edit Q\d \d{4}/.test(await page.$eval('#sbTeamEdit', b => b.textContent)));
-  await page.click('#sbTeamOpen');
-  await page.waitForSelector('#sbWrap');
-  ok('the tree is the same quarter, read only: faces open their page, no tray', await page.$('#sbTree [data-person="st_dara"]') !== null && !(await page.$('#sbTray')) && !(await page.$('[data-sbp]')));
-  await page.click('#sbTeamBack');
-  await page.waitForSelector('.orgChart');
-  ok('← The list goes back to the chart', await page.$('.orgChart [data-person]') !== null);
-  ok('no page errors', errors.length === 0, errors.join(' | '));
-}
-
-console.log('\n=== the admin sets up the next quarter early ===');
+console.log('\n=== a quarter shows here once it is made live ===');
 {
   const qNow = Math.floor(new Date().getMonth() / 3) + 1, yNow = new Date().getFullYear();
   const next = qNow === 4 ? { y: yNow + 1, q: 1 } : { y: yNow, q: qNow + 1 };
   if (next.y !== yNow) { await page.selectOption('#structYearSel', String(next.y)); await page.waitForTimeout(300); }
   ok('the year picker offers next year only when the next quarter is in it', (await page.$$eval('#structYearSel option', o => o.map(x => x.value))).includes(String(yNow + 1)) === (next.y !== yNow));
-  const before = sent.filter(f => f === 'saveStructure').length;
   await page.click('[data-structq="' + next.q + '"]');
-  await page.waitForTimeout(500);
-  const nx = await page.evaluate(() => ({ note: document.body.innerText, btn: (document.querySelector('#structSaveBtn') || {}).textContent || '', chart: !!document.querySelector('.orgChart') }));
-  ok('the next quarter shows the live chart, says to set profiles first, and offers Save … early', nx.chart && /Next quarter — it starts from this quarter’s chart/.test(nx.note) && new RegExp('Save Q' + next.q + ' ' + next.y + ' structure early').test(nx.btn), nx.btn);
-  await page.click('#structSaveBtn');
   await page.waitForTimeout(600);
-  ok('saving it posts next quarter’s year and quarter, and it then reads as saved', sent.filter(f => f === 'saveStructure').length === before + 1 && await page.evaluate(() => /structure saved on/.test(document.body.innerText) && /Update Q\d \d{4} structure/.test((document.querySelector('#structSaveBtn') || {}).textContent || '')));
-  ok('an admin gets a Students button for that quarter', new RegExp('Students in Q' + next.q + ' ' + next.y).test(await page.$eval('#structStudentsBtn', b => b.textContent)));
-  await page.click('#structStudentsBtn');
-  await page.waitForSelector('#structStudentsCard');
-  ok('it lists this campus’s staff with a school picker each, no one a student yet', (await page.$$eval('[data-stu]', x => x.length)) >= 3 && (await page.$$eval('[data-stu]', x => x.every(s => s.value === ''))) && (await page.$$eval('[data-stu="st_dara"] option', o => o.map(x => x.value).join(','))) === ',dts,dbs,bcs,sms');
-  await page.selectOption('[data-stu="st_dara"]', 'bcs');
-  await page.click('#structStudentsSave');
-  await page.waitForTimeout(500);
-  const sp = sentBodies.filter(b => b.fn === 'saveStructurePlan').pop();
-  ok('Save sends that quarter and who is a student in which school', sp && sp.args[3] === next.y && sp.args[4] === next.q && JSON.stringify(sp.args[5]) === JSON.stringify({ st_dara: 'bcs' }));
-  const stu = await page.evaluate(() => ({ box: (document.querySelector('[data-orgbox="students"]') || {}).innerText || '', cafe: (document.querySelector('[data-orgmin="Community Service|Cafe"]') || {}).innerText || '', btn: (document.querySelector('#structStudentsBtn') || {}).textContent || '' }));
-  ok('Dara now sits in a Students box under BCS, and is no longer in the Cafe for that quarter', /Students this quarter/i.test(await page.evaluate(() => document.body.innerText)) && /BCS · 1/.test(stu.box) && /Dara Pen/.test(stu.box) && !/Dara Pen/.test(stu.cafe) && /· 1$/.test(stu.btn.trim()), JSON.stringify(stu));
-  const q2after = next.q === 4 ? 2 : null;
-  if (q2after) { await page.click('[data-structq="2"]'); await page.waitForTimeout(400); ok('a past quarter still has no Save button', !(await page.$('#structSaveBtn'))); }
+  // a draft for next quarter exists (Dara a student) but nobody has made it live
+  await page.evaluate((n) => { const k = structKey_(S.me.campus, n.y, n.q); S.structCache[k] = Object.assign(S.structCache[k] || { doc: null, source: 'none' }, { plan: { students: { st_dara: 'bcs' }, place: {}, leads: null, extra: [], schools: null, also: null, live: null, inherited: false } }); render(); }, next);
+  await page.waitForTimeout(300);
+  ok('next quarter’s draft isn’t shown: it says it isn’t live yet', !!(await page.$('#structNotLive')) && !(await page.$('.orgChart')));
+  await page.evaluate((n) => { const k = structKey_(S.me.campus, n.y, n.q); S.structCache[k].plan.live = { at: new Date().toISOString(), by: 'st_cl' }; render(); }, next);
+  await page.waitForTimeout(300);
+  const stu = await page.evaluate(() => ({ note: (document.querySelector('#structLiveNote') || {}).textContent || '', box: (document.querySelector('[data-orgbox="students"]') || {}).innerText || '', cafe: (document.querySelector('[data-orgmin="Community Service|Cafe"]') || {}).innerText || '' }));
+  ok('made live, it shows for everyone — Dara under BCS, out of the Cafe for that quarter', /Made live on/.test(stu.note) && /BCS · 1/.test(stu.box) && /Dara Pen/.test(stu.box) && !/Dara Pen/.test(stu.cafe), JSON.stringify(stu));
   ok('no page errors', errors.length === 0, errors.join(' | '));
 }
 
