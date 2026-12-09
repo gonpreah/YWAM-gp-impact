@@ -1488,7 +1488,7 @@ schedules move into the app (nothing is written to Google).
     finger held 450ms shows it for a moment and that touch doesn't also open the visit.
   - **A team's page**: every team as a coloured tab in one sliding row (`#orTeamBar`, `.orTeamTab[data-orteamchip]`) between ‹ and ›; switching
     keeps the same week (`S.or.wk`), so two teams' days can be compared. The old select is gone.
-  - Khmer §228.
+  - Khmer §229.
 - tests/test-outreach.mjs (server), tests/test-outreach-ui.mjs (`OR_SHOTS=<folder>` saves pictures). Khmer §175, §199, §200, §203. sw.js SHELL v42.
 
 ## Birthdays from a team's passports (api.js "Birthdays from the passports", Dec 2026, Andrew)
@@ -4462,6 +4462,27 @@ no extra call on open. `getGame(user, pin, campus)` reads the other campus on de
   top ten with points (my own row always shown; people with none are a count, not a list). Not for guests,
   students, the board or a preview (`gameOn_`).
 - tests/test-game.mjs (server), tests/test-game-ui.mjs (also the holiday catch, Santa, the points sheet and the slide-down reminder). Khmer: docs/khmer-needed.md §112, §113, §118. sw.js SHELL v27 (v28: 22-setup.js).
+
+## Secret Santa and the Christmas countdown (end of teams/20-game.js; api.js "Secret Santa", Dec 2026, Uriah)
+"A Secret Santa button on the main page … like a slot machine with the names … boom, here's your dude … confetti … lock that person
+in … under $5 … everyone in YWAM Siem Reap … by Friday staff development … a little Christmas countdown … use the staff roster."
+- **The button** (`ssHomeHtml_`, `#ssHome`, on My Home right under the verse of the day): 🎅 Secret Santa, "Tap to draw your person · a gift
+  of $5 at most", and "🎄 n days till Christmas" (`ssXmasDays_`, Cambodia's date). Once drawn it says so without the name (someone may be
+  looking over a shoulder). Only while the boot's `secretSanta` is on (`ssOn_`; not the preview, students, guests, teams or the board).
+  Not under a test browser unless `gp-ss-test` is set, so every other test sees My Home as it is the rest of the year.
+- **The sheet** (`ssOpen_` → `#ssRoot`, drawn outside `#main` with no render; Christmas red in both themes): the rules (`.ssRules`: $5 at
+  most, keep it secret, draw by the day), the slot (`#ssSlot` / `#ssName`) and **🎰 Spin!** (`#ssSpin` → `ssSpin_`): the campus's names tick
+  past while `secretSantaDraw` is asked, slow down and land on the person the SERVER drew, then confetti and the card (`#ssWon`, `#ssWho`,
+  `#ssLock` "Locked in", `#ssDone`). `S.ssSpinMs` sets the spin's length (tests); reduced motion skips the spin. `#ssTally` "n of m have
+  drawn"; Campus Leadership and admins also get who hasn't yet (`#ssNotYet`).
+- **Server**: `SECRET_SANTA` = {campuses: ['siemreap'], max: 5, by: '2026-12-11', from: '12-01', to: '12-25'} — change the day and the
+  campuses there each year. Blob `secretSanta` (in BOOT_KEYS) = {'YYYY': {campus: {picks: {giverId: {to, at, extra?}}}}}, `mutateKey_`.
+  The pool (`ssPool_`) is the campus's active, unarchived staff (no applicants, nobody still waiting for an admin). `secretSantaDraw(user,
+  pin)`: a random person not me and not yet taken; **when two are left to draw and the other is still free, I take them** (or they would
+  be left with themselves); drawing again answers the same person (`again`). If the roster changed mid-draw and nobody is free, someone
+  gets a second gift (`extra`). **Who drew whom goes to the giver alone** (`ssGlance_` on their own boot): never an admin, the roster or
+  anyone else's boot. A page open writes nothing.
+- tests/test-secret-santa.mjs (server and page, clock pinned to 9 Dec 2026; `SS_SHOTS=<folder>` saves pictures). Khmer §228.
 
 ## Look around: the preview (Nov 2026, Andrew — replaces the guest tour below)
 "There's like a little area that says view it as a guest … it shows a view of the app, but none of the real data … a

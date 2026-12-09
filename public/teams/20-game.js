@@ -148,6 +148,7 @@ function gameTeamHtml_(){
 }
 
 function bindGame_(){
+  ssBindHome_();   // Secret Santa's button on My Home
   var root=document.getElementById('main'); if(!root) return;
   Array.prototype.forEach.call(root.querySelectorAll('[data-gogame]'), function(b){
     b.onclick=function(){ gpTap(); S.person=null; S.teamMode='game'; S.gameCampus=null; S.view='team'; render(); window.scrollTo(0,0); };
@@ -407,4 +408,144 @@ function gameIntroMaybe_(){
   document.getElementById('gameIntroBoard').onclick=function(){ gpTap(); close(true); };
   document.getElementById('gameIntroScrim').onclick=function(){ close(false); };
   document.getElementById('gameIntroOff').onclick=function(){ gpTap(); close(false, true); showMsg(t('You can still see how points work on Team → This week.')); };
+}
+
+/* ---------- Secret Santa (Dec 2026, Uriah) ----------
+   A big button on My Home (#ssHome, in December until Christmas, for the campuses the server names) with the days till
+   Christmas. A tap opens the sheet (#ssRoot, drawn outside #main with no render): the names spin like a slot machine
+   and land on the person the SERVER drew (secretSantaDraw — nobody themselves, nobody twice), confetti, and that
+   person is locked in. Afterwards the button and the sheet show who it is. S.secretSanta is the boot's glance
+   { on, year, max, by, total, drawn, mine:{id,name}|null, notYet? }. S.ssSpinMs sets the spin's length (tests). Not under a
+   test browser unless 'gp-ss-test' is set. */
+var _ss={ open:false, spinning:false, timer:0, won:false, err:'' };
+function ssOn_(){
+  if(navigator.webdriver && !lsGet('gp-ss-test')) return false;   // like Santa's flights: every other browser test sees My Home as it is the rest of the year
+  return !!(gameOn_() && !S.demo && !S.teamApp && S.secretSanta && S.secretSanta.on);
+}
+function ssXmasDays_(){
+  var d=new Date(Date.now()+7*3600*1000).toISOString().slice(0,10), y=Number(d.slice(0,4));
+  return Math.round((Date.UTC(y,11,25)-Date.UTC(y, Number(d.slice(5,7))-1, Number(d.slice(8,10))))/86400000);
+}
+function ssXmasText_(){
+  var n=ssXmasDays_();
+  return n<=0 ? t('Merry Christmas!') : n===1 ? t('1 day till Christmas') : gpT('{n} days till Christmas',{n:n});
+}
+function ssByText_(){
+  var G=S.secretSanta||{}, d=new Date(String(G.by||'').slice(0,10)+'T00:00:00');
+  return isNaN(d) ? '' : d.toLocaleDateString(LANG==='km'?'km-KH':'en-GB', { weekday:'long', day:'numeric', month:'long' });
+}
+function ssHomeHtml_(){
+  if(!ssOn_()) return '';
+  var G=S.secretSanta;
+  return '<button type="button" class="ssHome'+(G.mine?' drawn':'')+'" id="ssHome">'
+    +'<span class="ssHomeIco" aria-hidden="true">🎅</span>'
+    +'<span class="ssHomeTxt"><b>'+esc(t('Secret Santa'))+'</b>'
+    +'<span>'+esc(G.mine ? t('You’ve drawn your person — tap to see who') : gpT('Tap to draw your person · a gift of ${n} at most',{n:G.max}))+'</span>'
+    +'<span class="ssHomeX">🎄 '+esc(ssXmasText_())+'</span></span>'
+    +'<span class="ssHomeGo" aria-hidden="true">'+(G.mine?'🎁':'🎰')+'</span></button>';
+}
+function ssHomeRefresh_(){
+  var el=document.getElementById('ssHome'); if(!el) return;
+  var w=document.createElement('div'); w.innerHTML=ssHomeHtml_();
+  if(w.firstChild){ el.parentNode.replaceChild(w.firstChild, el); ssBindHome_(); }
+}
+function ssBindHome_(){ var b=document.getElementById('ssHome'); if(b) b.onclick=ssOpen_; }
+function ssPerson_(id, name){
+  var p=(S.roster||[]).filter(function(r){ return r.id===id; })[0];
+  return p || { id:id, name:name||'' };
+}
+function ssNames_(){
+  var me=S.me||{}, list=(S.roster||[]).filter(function(r){ return r && r.id!==me.id && r.campus===me.campus && r.name; }).map(function(r){ return r.name; });
+  for(var i=list.length-1;i>0;i--){ var j=Math.floor(Math.random()*(i+1)), x=list[i]; list[i]=list[j]; list[j]=x; }
+  return list.length ? list : ['🎁','🎄','⭐'];
+}
+function ssHtml_(){
+  var G=S.secretSanta||{}, h='<div class="ssPop" role="dialog" aria-modal="true" aria-label="'+esc(t('Secret Santa'))+'">'
+    +'<button type="button" class="ssX" id="ssClose" aria-label="'+esc(t('Close'))+'">✕</button><div class="ssScroll">'
+    +'<div class="ssSanta'+(_ss.spinning?' spin':'')+'" id="ssSanta" aria-hidden="true">🎅</div>'
+    +'<h2 class="ssTitle">'+esc(t('Secret Santa'))+'</h2>'
+    +'<div class="ssXmas" id="ssXmas">🎄 '+esc(ssXmasText_())+'</div>';
+  if(G.mine){
+    var p=ssPerson_(G.mine.id, G.mine.name);
+    h+='<div class="ssLead">'+esc(t('You are Secret Santa for'))+'</div>'
+      +'<div class="ssWon'+(_ss.won?' pop':'')+'" id="ssWon">'+avatarHtml(p,'ssAv')+'<div class="ssWho" id="ssWho">'+esc(p.name||G.mine.name)+'</div></div>'
+      +'<div class="ssLock" id="ssLock">🔒 '+esc(t('Locked in — this is your person.'))+'</div>'
+      +'<p class="ssLine">'+esc(gpT('Buy them a gift of ${n} at most, and keep it a secret!',{n:G.max}))+'</p>'
+      +'<button type="button" class="ssBtn" id="ssDone">'+esc(t('Done'))+'</button>';
+  } else {
+    h+='<p class="ssLine">'+esc(t('Everyone on our staff team draws one person to buy a small gift for. Spin to find out who you get!'))+'</p>'
+      +'<div class="ssSlot'+(_ss.spinning?' spin':'')+'" id="ssSlot" aria-live="polite"><span class="ssName" id="ssName">🎁 ? 🎁</span></div>'
+      +'<button type="button" class="ssBtn" id="ssSpin"'+(_ss.spinning?' disabled':'')+'>'+(_ss.spinning ? esc(t('Spinning…')) : '🎰 '+esc(t('Spin!')))+'</button>'
+      +(_ss.err ? '<div class="ssErr" id="ssErr" role="alert">'+esc(_ss.err)+'</div>' : '')
+      +'<ul class="ssRules"><li>🎁 '+esc(gpT('A gift of ${n} at most',{n:G.max}))+'</li><li>🤫 '+esc(t('Keep it a secret'))+'</li>'
+      +(ssByText_() ? '<li>📅 '+esc(gpT('Draw by {date}',{date:ssByText_()}))+'</li>' : '')+'</ul>';
+  }
+  h+='<div class="ssTally" id="ssTally">'+esc(gpT('{n} of {m} have drawn',{n:G.drawn||0, m:G.total||0}))+'</div>';
+  if(G.notYet && G.notYet.length){
+    h+='<details class="ssNotYet" id="ssNotYet"><summary>'+esc(gpT('Not drawn yet ({n})',{n:G.notYet.length}))+'</summary><div>'
+      +esc(G.notYet.map(function(id){ return ssPerson_(id).name; }).filter(Boolean).join(', '))+'</div></details>';
+  }
+  return h+'</div></div>';
+}
+function ssDraw_(){
+  if(!_ss.open) return;
+  var root=document.getElementById('ssRoot');
+  if(!root){ root=document.createElement('div'); root.id='ssRoot'; document.body.appendChild(root);
+    root.addEventListener('keydown', function(e){ if(e.key==='Escape') ssClose_(); }); }
+  root.innerHTML=ssHtml_();
+  var on=function(id, fn){ var el=document.getElementById(id); if(el) el.onclick=fn; };
+  on('ssClose', ssClose_); on('ssDone', ssClose_); on('ssSpin', ssSpin_);
+}
+function ssOpen_(){
+  if(!ssOn_()) return;
+  _ss.open=true; _ss.won=false; _ss.err='';
+  ssDraw_();
+  var b=document.getElementById(S.secretSanta.mine ? 'ssDone' : 'ssSpin'); if(b) try { b.focus(); } catch(e){}
+}
+function ssClose_(){
+  if(_ss.spinning) return;   // the draw is on its way: let it land
+  _ss.open=false; _ss.won=false; clearTimeout(_ss.timer);
+  var r=document.getElementById('ssRoot'); if(r) r.remove();
+  ssHomeRefresh_();
+}
+function ssSpin_(){
+  if(_ss.spinning || !S.auth || !S.auth.user) return;
+  var calm=!!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
+  var minMs=typeof S.ssSpinMs==='number' ? S.ssSpinMs : (calm ? 0 : 2600);
+  var names=ssNames_(), i=0, start=Date.now(), got=null, failed='', slow=[110,140,180,230,300,380,480,620];
+  _ss.spinning=true; _ss.err=''; gpTap(); ssDraw_();
+  var show=function(text, last){
+    var el=document.getElementById('ssName'); if(!el) return;
+    el.textContent=text; el.classList.remove('tick'); void el.offsetWidth; el.classList.add(last?'land':'tick');
+  };
+  var land=function(){
+    _ss.spinning=false; _ss.won=true;
+    S.secretSanta=got.secretSanta || S.secretSanta;
+    if(S.secretSanta && !S.secretSanta.mine && got.to) S.secretSanta.mine=got.to;
+    ssDraw_(); gpTap(40);
+    var who=(S.secretSanta.mine||{}).name||'';
+    if(typeof gpConfetti==='function'){
+      ['ssWon','ssSanta','ssLock','ssWon','ssDone'].forEach(function(id, k){ setTimeout(function(){ var el=document.getElementById(id); if(el) try { gpConfetti(el); } catch(e){} }, k*260); });
+    }
+    showMsg(gpT('You got {name}!',{name:who}));
+  };
+  var fail=function(){
+    _ss.spinning=false; _ss.err=failed; ssDraw_();
+  };
+  var step=function(){
+    if(!_ss.open){ _ss.spinning=false; return; }
+    if(failed){ fail(); return; }
+    if(got && Date.now()-start>=minMs){
+      if(calm || minMs===0){ land(); return; }
+      if(slow.length){ show(names[i++ % names.length]); _ss.timer=setTimeout(step, slow.shift()); return; }
+      show((got.to||{}).name||'', true); _ss.timer=setTimeout(land, 700);   // the reel stops on the person
+      return;
+    }
+    show(names[i++ % names.length]); _ss.timer=setTimeout(step, 75);
+  };
+  step();
+  run('secretSantaDraw',[S.auth.user,S.auth.pin],function(d){
+    if(d && d.ok && d.to) got=d;
+    else failed=(d && d.err==='closed') ? t('Secret Santa isn’t open right now.') : t('Could not draw — try again.');
+  },function(){ failed=t('Could not draw — try again.'); });
 }

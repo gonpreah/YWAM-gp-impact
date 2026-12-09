@@ -9624,7 +9624,34 @@ Drafts by Claude, not yet reviewed. "Group" here is a smaller part of a visiting
 | {where}: the time needs an end after its start. | {where}៖ ម៉ោងបញ្ចប់ត្រូវតែក្រោយម៉ោងចាប់ផ្តើម។ |
 | Each team in its own colour. Tap a visit to open it. On a phone, slide the week sideways. | ក្រុមនីមួយៗមានពណ៌ផ្ទាល់ខ្លួន។ ចុចលើការទៅលេងដើម្បីបើកវា។ នៅលើទូរស័ព្ទ រុញសប្តាហ៍ទៅឆ្វេងស្តាំ។ |
 
-## 228. Outreach schedules: several teams at once from the calendar, the sliding team bar, details on hover or a long press (36-outreach.js, Dec 2026)
+## 228. Secret Santa and the days till Christmas (20-game.js, Dec 2026)
+
+A big button on My Home in December: each staff member spins once (like a slot machine) and gets one person on the staff team to buy a small gift for, in secret. "Draw" means drawing a name by lot. `${n}` is a price in US dollars.
+
+| English | Khmer (draft) |
+|---|---|
+| Secret Santa | សាន់តាសម្ងាត់ |
+| Merry Christmas! | រីករាយបុណ្យណូអែល! |
+| 1 day till Christmas | នៅសល់ ១ ថ្ងៃទៀតដល់បុណ្យណូអែល |
+| {n} days till Christmas | នៅសល់ {n} ថ្ងៃទៀតដល់បុណ្យណូអែល |
+| You’ve drawn your person — tap to see who | អ្នកបានចាប់ឆ្នោតហើយ — ចុចដើម្បីមើលថាជាអ្នកណា |
+| Tap to draw your person · a gift of ${n} at most | ចុចដើម្បីចាប់ឆ្នោតរកមនុស្សរបស់អ្នក · អំណោយច្រើនបំផុត ${n} |
+| You are Secret Santa for | អ្នកជាសាន់តាសម្ងាត់របស់ |
+| Locked in — this is your person. | បានកំណត់រួចហើយ — នេះជាមនុស្សរបស់អ្នក។ |
+| Buy them a gift of ${n} at most, and keep it a secret! | ទិញអំណោយឲ្យគាត់ច្រើនបំផុត ${n} ហើយរក្សាជាការសម្ងាត់! |
+| Everyone on our staff team draws one person to buy a small gift for. Spin to find out who you get! | បុគ្គលិកម្នាក់ៗចាប់ឆ្នោតបានមនុស្សម្នាក់ ដើម្បីទិញអំណោយតូចមួយឲ្យ។ បង្វិលដើម្បីដឹងថាអ្នកបានអ្នកណា! |
+| Spinning… | កំពុងបង្វិល… |
+| Spin! | បង្វិល! |
+| A gift of ${n} at most | អំណោយច្រើនបំផុត ${n} |
+| Keep it a secret | រក្សាជាការសម្ងាត់ |
+| Draw by {date} | ចាប់ឆ្នោតត្រឹម {date} |
+| {n} of {m} have drawn | {n} នាក់ក្នុងចំណោម {m} នាក់បានចាប់ឆ្នោតហើយ |
+| Not drawn yet ({n}) | មិនទាន់ចាប់ឆ្នោត ({n}) |
+| You got {name}! | អ្នកបាន {name}! |
+| Secret Santa isn’t open right now. | សាន់តាសម្ងាត់មិនទាន់បើកនៅពេលនេះទេ។ |
+| Could not draw — try again. | មិនអាចចាប់ឆ្នោតបានទេ — សូមព្យាយាមម្តងទៀត។ |
+
+## 229. Outreach schedules: several teams at once from the calendar, the sliding team bar, details on hover or a long press (36-outreach.js, Dec 2026)
 
 Drafts by Claude, not yet reviewed. "Visit" is a team going to a ministry.
 
