@@ -9689,3 +9689,40 @@ The four choices for where a payment came in. ABA and Subsplash are names and st
 | Base ABA/Cash | ABA/សាច់ប្រាក់របស់មូលដ្ឋាន |
 | Subsplash/US | Subsplash/អាមេរិក (the US account) |
 | Say how it came in: DTS ABA, DTS Cash, Base ABA/Cash or Subsplash/US. | សូមប្រាប់ថាវាចូលមកតាមរបៀបណា៖ ABA របស់ DTS, សាច់ប្រាក់ DTS, ABA/សាច់ប្រាក់របស់មូលដ្ឋាន ឬ Subsplash/US។ |
+## 232. The scavenger hunt in a team’s app, and Outreach Teams’ tool for it (43-teamapp.js, 36-outreach.js, Dec 2026)
+
+A team’s list of places in town to find and things to try in Khmer; the hunt’s own items carry their Khmer in the list itself. Unreviewed drafts.
+
+| English | Draft Khmer |
+|---|---|
+| Scavenger hunt | ល្បែងស្វែងរក |
+| Hunt | ស្វែងរក |
+| Found by {name} | {name} បានរកឃើញ |
+| Found | បានរកឃើញ |
+| See the photo | មើលរូបថត |
+| Teams edition | សម្រាប់ក្រុម |
+| {n} of {m} found | រកឃើញ {n} ក្នុងចំណោម {m} |
+| You found them all! Well done, team! | អ្នករកឃើញទាំងអស់ហើយ! ល្អណាស់ ក្រុម! |
+| Find each one around town together. Tick it when you have — add a photo if you like. Everyone on your team sees the same list. | រកមួយៗនៅក្នុងទីក្រុងជាមួយគ្នា។ ធីកវានៅពេលរកឃើញ — ថែមរូបថតបើចង់។ មនុស្សគ្រប់គ្នាក្នុងក្រុមឃើញបញ្ជីដូចគ្នា។ |
+| Places to find | កន្លែងដែលត្រូវរក |
+| Try it in Khmer | សាកនិយាយជាភាសាខ្មែរ |
+| Untick it? Its photo goes too. | ដោះធីកវាចេញ? រូបថតរបស់វាក៏ត្រូវលុបដែរ។ |
+| Saving the photo… | កំពុងរក្សាទុករូបថត… |
+| That photo could not be read. | មិនអាចអានរូបថតនោះបានទេ។ |
+| That photo is too big. | រូបថតនោះធំពេក។ |
+| Remove this photo? The item stays ticked. | លុបរូបថតនេះ? វានៅតែបានធីក។ |
+| The scavenger hunt in each team’s app: places in town to find and things to try in Khmer. Here is how far each team has got. | ល្បែងស្វែងរកនៅក្នុងកម្មវិធីរបស់ក្រុមនីមួយៗ៖ កន្លែងក្នុងទីក្រុងដែលត្រូវរក និងអ្វីដែលត្រូវសាកជាភាសាខ្មែរ។ នេះគឺជាដំណើររបស់ក្រុមនីមួយៗ។ |
+| No teams here or coming yet. | មិនទាន់មានក្រុមនៅទីនេះ ឬកំពុងមកនៅឡើយទេ។ |
+| the base’s sheet | សន្លឹករបស់មូលដ្ឋាន |
+| Change the list | ផ្លាស់ប្ដូរបញ្ជី |
+| Change the scavenger hunt | ផ្លាស់ប្ដូរល្បែងស្វែងរក |
+| Each thing: what to find or do, its Khmer, and a tip (the words to say). Every team’s app follows at once. | រឿងនីមួយៗ៖ អ្វីដែលត្រូវរក ឬធ្វើ ភាសាខ្មែររបស់វា និងគន្លឹះ (ពាក្យដែលត្រូវនិយាយ)។ កម្មវិធីរបស់ក្រុមទាំងអស់ធ្វើតាមភ្លាមៗ។ |
+| A place to find | កន្លែងដែលត្រូវរក |
+| e.g. A fruit vendor | ឧ. អ្នកលក់ផ្លែឈើ |
+| In Khmer (optional) | ជាភាសាខ្មែរ (ស្រេចចិត្ត) |
+| A tip, e.g. the words to say (optional) | គន្លឹះ ឧ. ពាក្យដែលត្រូវនិយាយ (ស្រេចចិត្ត) |
+| A tip (optional) | គន្លឹះ (ស្រេចចិត្ត) |
+| Back to the base’s sheet | ត្រឡប់ទៅសន្លឹករបស់មូលដ្ឋាន |
+| Keep at least one thing on the list. | ទុកយ៉ាងហោចណាស់មួយនៅក្នុងបញ្ជី។ |
+| Go back to the base’s own sheet? The changes here go. | ត្រឡប់ទៅសន្លឹករបស់មូលដ្ឋានវិញ? ការផ្លាស់ប្ដូរនៅទីនេះនឹងបាត់។ |
+| How far each team has got, and the list | ដំណើររបស់ក្រុមនីមួយៗ និងបញ្ជី |

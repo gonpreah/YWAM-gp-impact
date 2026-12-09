@@ -1278,6 +1278,29 @@ Hospitality's booking follows it as before.
   in a team's view, and "1 week to fill in". The portal's View as applicant switch is two halves that wrap (`.whatTabs.pvMode`) —
   it sat in the four-a-row grid on a phone and was cut off.
 
+## The scavenger hunt in a team's app (end of teams/43-teamapp.js; api.js "The scavenger hunt", Dec 2026, Andrew)
+"Can you add a scavenger hunt feature onto the team view for the app?" — the base's "Scavenger hunt · Teams edition" sheet.
+- **The list** (`HUNT_DEFAULT` in api.js, 19 things with stable ids `h_…`): places in town to find (laundry, a cafe off base, a
+  fruit vendor, an ATM, Pub Street, a pharmacy, Angkor Market, the Botanical Garden, a smoothie shop, Starbucks, Zando, a book
+  store, the Royal Palace, durian, fried banana) and things to try in Khmer (`kind:'do'`: say hello to three people, ask three
+  names, find two new snacks, order one) — each {id, kind place | do, en, km, tip}. One list a campus: Outreach Teams can change
+  it (`huntList:<campus>`, `cleanHuntList_`, ≤ `HUNT_MAX.items` 40; null = back to the sheet).
+- **The team's page** (`S.view='thunt'`, `huntHtml_` / `bindHunt_`, `#huntPage`; ☰ → Scavenger hunt and the 🗺️ Hunt quick app on
+  Home `#teamHuntGo` with "n/m"): the count and a bar (`#huntCount`), 📍 Places to find and 🇰🇭 Try it in Khmer, each a big tick
+  (`[data-hunttick]`, role checkbox) with its Khmer and tip, "Found by {first name}" once ticked, and a photo (`[data-huntcam]`,
+  shrunk on the phone under 600 KB, `huntShrink_`; `[data-huntview]` opens it, `#huntShow`). Confetti on each find, a trophy
+  (`#huntWin`) when all are found. **One list for the whole team**: a tick shows for everyone. Read only in staff's 👁 preview.
+- **Server**: `teamHuntTick(id, on)`, `teamHuntPhoto(id, b64 | null)`, `teamHuntPhotoGet(id)` through `teamCall` (feature
+  `hunt`, Admin → User view → What they can see; off → `off`); blob `hunt:<candId>` = {done: {itemId: {by, byName, at, photo}}},
+  each photo `huntPh:<candId>:<itemId>`. A photo ticks the item; unticking drops its photo. The boot carries `hunt` =
+  `huntOut_` ({list, done: {id: {byName, at, photo}}} — never an id). Bad photo → `bad_photo`, too big → `too_big`.
+- **Outreach Teams' tool** (Our tools → 🗺️ Scavenger hunt, `orhunt`, `hbHtml_` / `bindHuntStaff_` at the end of 36-outreach.js,
+  `#hbPage`): each team here, coming or left in the last 60 days with its bar and "n/m" (`[data-hbopen]` opens what it found, who,
+  and 🖼️ photos `[data-hbphoto]` → `huntPhotoFor`), then the list with **Change the list** (`#hbEdit` → `#hbEditForm`: a row each,
+  `[data-hbf="i|en|km|tip"]`, place / Khmer `[data-hbkind]`, ✕, ＋ Add one `#hbAdd`, `#hbSave`, `#hbReset` back to the sheet).
+  `huntBoard` / `huntSaveList` / `huntPhotoFor` go through `orAuth_`: the campus's staff read, Outreach Teams and admins write.
+- tests/test-team-hunt.mjs. Khmer §232.
+
 ## Admin → User view → What they can see (Dec 2026, Andrew)
 "In the admin setting under view, can manually check off what they are able to view and access so that we can just do it
 ourselves instead of asking you every time."
