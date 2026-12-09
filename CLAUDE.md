@@ -1299,7 +1299,7 @@ Hospitality's booking follows it as before.
   and 🖼️ photos `[data-hbphoto]` → `huntPhotoFor`), then the list with **Change the list** (`#hbEdit` → `#hbEditForm`: a row each,
   `[data-hbf="i|en|km|tip"]`, place / Khmer `[data-hbkind]`, ✕, ＋ Add one `#hbAdd`, `#hbSave`, `#hbReset` back to the sheet).
   `huntBoard` / `huntSaveList` / `huntPhotoFor` go through `orAuth_`: the campus's staff read, Outreach Teams and admins write.
-- tests/test-team-hunt.mjs. Khmer §231.
+- tests/test-team-hunt.mjs. Khmer §232.
 
 ## Admin → User view → What they can see (Dec 2026, Andrew)
 "In the admin setting under view, can manually check off what they are able to view and access so that we can just do it
@@ -1871,7 +1871,7 @@ school's home.
   spent / collected of the budget, in hand, where the money came from by method and students vs pool, where it
   went by category, receipts, who still owes), 💵 Income, 🧾 Expenses (lecture only), 🎓 Students (each one's
   fee, paid, still owes; outreach: what came in for each) with CSV downloads. Income: date, came in through
-  cash / ABA / Subsplash, for a student (their candidate id — it comes off what they owe) or the **General DTS
+  DTS ABA / DTS Cash (the school's own account and cash box, passed to the base in one go) / Base ABA/Cash (already given to the base) / Subsplash/US — ids `aba` / `cash` / `base` / `subsplash`, so what was saved as ABA reads as DTS ABA (Dec 2026) — for a student (their candidate id — it comes off what they owe) or the **General DTS
   pool** (''), amount in US$, note. Expense: date, category (honorarium, supplies, coffee, food, transport,
   other), memo (needed), who made it (campus staff), amount, `hasReceipt`, and in the list a second tick
   `toOffice` ("Receipt given to the office") that saves on the spot. The **budget** is the lecture fees of
@@ -2198,7 +2198,12 @@ before changing a rule, and change it in the same commit.**
   numbers / names and the draft bar, use Impact's own fonts and pdf.js, and today on Cambodia's clock.
   tests/test-fin2-page.mjs fails while it is out of date. The demo keeps working as it was (its data in the
   browser) and has **📤 Copy my entries for Impact**; Input in Impact has **📥 Bring in entries from the demo**
-  (the two are different websites, so the entries travel as pasted text).
+  (the two are different websites, so the entries travel as pasted text). Since 26 Nov 2026 it **adds only what is
+  new**: **Check what's new** (`impPlan_`) lists, kind by kind, what Impact doesn't have — an entry with the same id, or
+  the same day, amount and kind / bank (transfers: from / to; counted, so two real $5 pledges both stay), is already
+  there — plus new balances days (a day Impact has with other numbers keeps Impact's), staff debt reports, allocation
+  changes and new categories; **Add n new** (`impMerge_`) brings in just that, each entry moving its categories as if
+  typed, into 📡 Live, one 🕘 History step. Replace everything is still there behind a second tap.
 - **Where it shows**: My Ministry → Skills Training › Finances for the office (`finCanEditClient_`): tabs
   **Dashboard · Ministries · Input** (`fdash` / `fmins` / `finput`, `data-fintab`) then the app's own Tasks · OKRs; Campus
   Leadership's **Finances** tab (`lwt==='money'`) shows the Dashboard or Ministries read-only. Both are an iframe
@@ -2230,6 +2235,8 @@ before changing a rule, and change it in the same commit.**
   Finances tab a **Dashboard | Ministries** switch (`[data-finlead]`, `S.finLeadView`) — read-only there (`body.ro`
   hides the include buttons). Input's Search, the bulk import's questions and the rest of this month's work came over
   with the same build. tests/test-fin2-frame-ui.mjs.
+- **Bulk import: a line's category changes that line only** (7 Dec 2026); Done then asks — all of its group, all with its QuickBooks class (remembered for next time only then), pick which ones, or just this one (`#bulkSame`).
+- **Allocations can be negative** (7 Dec 2026, also in approved reports): the Allocation report then leads with "⚠️ $X over budget" (`#alOver`, the sum of every allocation below zero, each listed), so leadership knows how much to move across. A transfer may take a fund below zero (a warning, not a stop).
 - **Khmer**: the tab label is in PENDING_KM (§136); the finance tool's own text is English only so far.
 - Tests: tests/test-fin2.mjs (server), tests/test-fin2-page.mjs (the page, real api.js).
 
@@ -4516,7 +4523,9 @@ in … under $5 … everyone in YWAM Siem Reap … by Friday staff development �
   drawn"; Campus Leadership and admins also get who hasn't yet (`#ssNotYet`).
 - **Server**: `SECRET_SANTA` = {campuses: ['siemreap'], max: 5, by: '2026-12-11', from: '12-01', to: '12-25'} — change the day and the
   campuses there each year. Blob `secretSanta` (in BOOT_KEYS) = {'YYYY': {campus: {picks: {giverId: {to, at, extra?}}}}}, `mutateKey_`.
-  The pool (`ssPool_`) is the campus's active, unarchived staff (no applicants, nobody still waiting for an admin). `secretSantaDraw(user,
+  The pool (`ssPool_`) is the campus's active, unarchived **campus staff and YAP** (`SS_TYPES`; Dec 2026, Andrew: "keep it for campus and yap
+  staff") — ministry staff and anyone whose kind of staff isn't set get no button (no `secretSanta` on their boot) and can't draw
+  (`not_here`); no applicants, nobody still waiting for an admin. Draws made before stay as they were. `secretSantaDraw(user,
   pin)`: a random person not me and not yet taken; **when two are left to draw and the other is still free, I take them** (or they would
   be left with themselves); drawing again answers the same person (`again`). If the roster changed mid-draw and nobody is free, someone
   gets a second gift (`extra`). **Who drew whom goes to the giver alone** (`ssGlance_` on their own boot): never an admin, the roster or

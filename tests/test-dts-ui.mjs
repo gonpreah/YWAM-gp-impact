@@ -282,6 +282,7 @@ await p.click('[data-dtsfinsec="income"]'); await p.waitForTimeout(200);
 await p.click('#dtsFinAddInc'); await p.waitForTimeout(200);
 await p.fill('#dfi_amount', '1500'); await p.click('#dtsFinSave'); await p.waitForTimeout(250);
 ok('income asks how it came in before it saves', finSaves.length === 0);
+ok('the ways money came in: DTS ABA, DTS Cash, Base ABA/Cash, Subsplash/US', (await p.$$eval('[data-dfimethod]', b => b.map(x => x.dataset.dfimethod + '=' + x.textContent.trim()).join('|'))) === 'aba=DTS ABA|cash=DTS Cash|base=Base ABA/Cash|subsplash=Subsplash/US');
 await p.click('[data-dfimethod="aba"]'); await p.waitForTimeout(150);
 await p.selectOption('#dfi_student', 'c_ar'); await p.fill('#dfi_note', 'His church');
 await p.click('#dtsFinSave'); await p.waitForTimeout(400);
@@ -290,7 +291,7 @@ await p.click('#dtsFinAddInc'); await p.waitForTimeout(200);
 await p.click('[data-dfimethod="cash"]'); await p.fill('#dfi_amount', '200'); await p.click('#dtsFinSave'); await p.waitForTimeout(400);
 if (process.env.GP_SHOT) await p.screenshot({ path: process.env.GP_SHOT + '/dts-fin.png', fullPage: true });
 ok('income to the general DTS pool', finSaves.length === 2 && finSaves[1].studentId === '' && finSaves[1].method === 'cash');
-ok('the income list: who it was for and how it came in', /Arno Here/.test(await p.$eval('#dtsFinIncome', e => e.innerText)) && /General DTS pool/.test(await p.$eval('#dtsFinIncome', e => e.innerText)) && /Cash \$200 · ABA \$1,500/.test(await p.$eval('#dtsFinIncome', e => e.innerText)), await p.$eval('#dtsFinIncome', e => e.innerText.replace(/\n/g, ' / ')));
+ok('the income list: who it was for and how it came in', /Arno Here/.test(await p.$eval('#dtsFinIncome', e => e.innerText)) && /General DTS pool/.test(await p.$eval('#dtsFinIncome', e => e.innerText)) && /DTS ABA \$1,500 · DTS Cash \$200/.test(await p.$eval('#dtsFinIncome', e => e.innerText)), await p.$eval('#dtsFinIncome', e => e.innerText.replace(/\n/g, ' / ')));
 ok('received counts both', /Received\s*\$1,700/.test(await p.$eval('#dtsFinTiles', e => e.innerText)));
 await p.click('[data-dtsfinsec="expenses"]'); await p.waitForTimeout(250);
 await p.click('#dtsFinAddExp'); await p.waitForTimeout(200);
@@ -304,7 +305,7 @@ ok('ticking “receipt given to the office” saves that expense with it', finSa
 ok('spent and left in the budget follow: $2,620 − $120 = $2,500', /Spent\s*\$120/.test(await p.$eval('#dtsFinTiles', e => e.innerText)) && /Left in the budget\s*\$2,500/.test(await p.$eval('#dtsFinTiles', e => e.innerText)) && /\$1,580 in hand/.test(await p.$eval('#dtsFinTiles', e => e.innerText)));
 await p.click('[data-dtsfinsec="overview"]'); await p.waitForTimeout(250);
 ok('the Overview: spent $120 of $2,620, collected $1,700', /\$120 of \$2,620 · 5%/.test(await p.$eval('#dtsFinSpentMeter', e => e.innerText)) && /\$1,700 of \$2,620 · 65%/.test(await p.$eval('#dtsFinGotMeter', e => e.innerText)));
-ok('… where it came from (Cash, ABA, Subsplash; students and pool) and where it went (Honorarium)', /\$1,500/.test(await p.$eval('[data-dtsfinmethod="aba"]', e => e.innerText)) && /\$200/.test(await p.$eval('[data-dtsfinfor="pool"]', e => e.innerText)) &&
+ok('… where it came from (DTS ABA, DTS Cash, Base ABA/Cash, Subsplash/US; students and pool) and where it went (Honorarium)', /\$1,500/.test(await p.$eval('[data-dtsfinmethod="aba"]', e => e.innerText)) && /\$200/.test(await p.$eval('[data-dtsfinfor="pool"]', e => e.innerText)) &&
   /Honorarium/.test(await p.$eval('[data-dtsfincat="honorarium"]', e => e.innerText)) && /1 of 1 have a receipt · 1 given to the office/.test(await p.$eval('#dtsFinReceipts', e => e.innerText)));
 await p.click('#dtsFinSecs [data-dtsfinsec="students"]'); await p.waitForTimeout(250);
 const arno = await p.$eval('[data-dtsfinstu="c_ar"]', e => e.innerText.replace(/\s+/g, ' '));

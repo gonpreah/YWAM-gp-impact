@@ -13899,7 +13899,7 @@ function cleanDtsRec_(kind, r, ctx) {
    Written by the DTS team (dtsGate_); the Finances office sees the totals on its dashboard. */
 const DTS_FIN_PHASES = ['lecture', 'outreach'];
 const DTS_FIN_KINDS = { lecture: ['income', 'expense'], outreach: ['income'] };
-const DTS_FIN_METHODS = ['cash', 'aba', 'subsplash'];
+const DTS_FIN_METHODS = ['aba', 'cash', 'base', 'subsplash'];   // DTS ABA · DTS Cash · Base ABA/Cash · Subsplash/US
 const DTS_FIN_CATS = ['honorarium', 'supplies', 'coffee', 'food', 'transport', 'housing', 'other'];
 const DTS_FIN_MAX = 5000, DTS_FIN_MAX_AMOUNT = 100000;
 function dtsFinMoney_(v) {
@@ -17964,8 +17964,11 @@ function ssOpen_(campus, today) {
   const md = String(today || baseToday_()).slice(5, 10);
   return SECRET_SANTA.campuses.indexOf(campus) >= 0 && md >= SECRET_SANTA.from && md <= SECRET_SANTA.to;
 }
+/* only campus staff and YAP (Dec 2026, Andrew: "keep it for campus and yap staff … for those who are not those, it won't show up in the
+   app"): ministry staff, and anyone whose kind of staff isn't set, have no button and can't draw. Draws made before stay as they were. */
+const SS_TYPES = ['campus', 'yap'];
 function ssPool_(staff, campus) {
-  return (staff || []).filter(function (r) { return r && r.id && r.active && !r.archived && !r.awaiting && !isApplicant_(r) && r.campus === campus; });
+  return (staff || []).filter(function (r) { return r && r.id && r.active && !r.archived && !r.awaiting && !isApplicant_(r) && r.campus === campus && SS_TYPES.indexOf(r.staffType) > -1; });
 }
 function ssPicks_(doc, year, campus) {
   const y = doc && doc[year], c = y && typeof y === 'object' ? y[campus] : null;

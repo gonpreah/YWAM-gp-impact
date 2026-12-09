@@ -108,6 +108,12 @@ section.sec{ padding:18px 0; border-bottom:1px solid var(--line); }
 .alCheck{ font-size:12.5px; color:var(--muted); margin:2px 0 10px; }
 .alCheck.ok{ color:var(--good); }
 .alCheck.off{ color:var(--amberDeep); }
+.alOver{ border:1px solid var(--amberDeep); background:color-mix(in srgb, var(--amberDeep) 10%, transparent); color:var(--ink); border-radius:12px; padding:10px 12px; margin:0 0 10px; font-size:13px; line-height:1.4; }
+.alOver b{ color:var(--amberDeep); }
+.alOver ul{ list-style:none; margin:6px 0 0; padding:0; }
+.alOver li{ display:flex; justify-content:space-between; gap:10px; padding:3px 0; border-top:1px solid color-mix(in srgb, var(--amberDeep) 25%, transparent); }
+.alOver li b{ white-space:nowrap; }
+.alNeg td, .alAmt.neg{ color:var(--amberDeep); }
 .alList{ list-style:none; margin:0; padding:0; }
 .alRow{ border-top:1px solid var(--line); }
 .alRow > button{ width:100%; background:none; border:0; display:grid; grid-template-columns:14px minmax(0,1fr) auto; gap:10px; align-items:center; padding:12px 0; text-align:left; cursor:pointer; }
@@ -499,6 +505,11 @@ button.tick.done{ background:var(--good); }
 .bulkPreSeg{ margin:4px 0 0; background:var(--surface); border:1px solid var(--line); }
 .bulkPreSeg button.on{ background:var(--accent); color:var(--accentInk); }
 .bulkSame{ margin:10px 0 0; padding:10px 12px; border-radius:10px; background:var(--accentSoft); color:var(--ink); font-size:14px; }
+.bulkSameBtns{ display:flex; flex-direction:column; gap:6px; margin-top:8px; }
+.bulkSamePick{ margin-top:8px; }
+.bulkSamePick ul{ list-style:none; margin:4px 0 8px; padding:0; max-height:260px; overflow:auto; }
+.bulkSamePick li label{ display:flex; gap:8px; align-items:flex-start; padding:6px 0; border-top:1px solid var(--line); font-size:13px; }
+.bulkSamePick input{ margin-top:2px; flex:none; }
 .bulkShow{ margin:6px 0 2px; display:flex; flex-wrap:wrap; }
 .bulkShow button{ flex:1 1 auto; font-size:12.5px; }
 .bulkMix{ margin:6px 0 2px; display:flex; flex-wrap:wrap; gap:6px; align-items:center; }
@@ -510,6 +521,9 @@ button.tick.done{ background:var(--good); }
 .bulkDupOf{ margin:6px 0 0; padding:6px 8px; border-radius:8px; background:var(--surface2); font-size:13px; color:var(--muted); }
 .bulkDupOf b{ color:var(--ink); }
 .bulkDupChk{ margin:8px 0 4px; }
+.impPlan{ margin:10px 0 0; padding:10px 12px; border-radius:10px; background:var(--surface2); }
+.impKind{ margin:6px 0; } .impKind summary{ cursor:pointer; font-size:14px; }
+.impList{ list-style:none; margin:4px 0 0; padding:0; font-size:13px; } .impList li{ display:flex; justify-content:space-between; gap:8px; padding:3px 0; border-top:1px solid var(--line); }
 .bulkJBack{ margin:6px 0; font-size:13px; color:var(--muted); }
 .bulkPreSum{ margin:12px 0 4px; padding:10px 12px; border-radius:10px; background:var(--surface2); border:1px solid var(--line); }
 .bulkPreSum .preTbl{ width:100%; border-collapse:collapse; margin:6px 0 2px; font-size:14px; }
@@ -807,7 +821,7 @@ function alDeltaHtml(a){
    "$" and thousands commas are ignored; anything after "=" is dropped (5*6=30 → 30). */
 function calc_(v){
   if(typeof v==='number') return v;
-  var str=String(v==null?'':v).split('=')[0].replace(/[\s$,]/g,'').replace(/[x×]/gi,'*').replace(/÷/g,'/');
+  var str=String(v==null?'':v).split('=')[0].replace(/[\s$,]/g,'').replace(/[x×]/gi,'*').replace(/÷/g,'/').replace(/[−–]/g,'-');
   if(!str) return NaN;
   if(/[^0-9.+\-*/()]/.test(str)) return NaN;
   var i=0;
@@ -1036,7 +1050,7 @@ function inAlSumHtml_(){
 }
 function inAlSave_(){
   var err='';
-  ALLOC.forEach(function(g){ g.items.forEach(function(_, i){ var v=inAlVal_(g.id,i); if(v==='') err=err||('Fill in '+g.items[i][0]+' (0 if empty).'); else if(isNaN(calc_(v))) err=err||(g.items[i][0]+': that isn’t a number or a sum I can work out.'); else if(calc_(v)<0) err=err||'Balances can’t be below zero.'; }); });
+  ALLOC.forEach(function(g){ g.items.forEach(function(_, i){ var v=inAlVal_(g.id,i); if(v==='') err=err||('Fill in '+g.items[i][0]+' (0 if empty).'); else if(isNaN(calc_(v))) err=err||(g.items[i][0]+': that isn’t a number or a sum I can work out.'); }); });
   var day=reportDay_(); if(!err && (!day || day>TODAY)) err='Pick a “Reports as of” day at the top that isn’t in the future.';
   S.inAlErr=err; if(err){ render(); return; }
   snap_('Put back the allocations from before');
@@ -1633,7 +1647,7 @@ function xferPrevHtml_(){
       (ra+d<-0.004 ? '<div class="badc">That is more than '+esc(fundOf_(real).name)+' holds.</div>' : '')+'</div>'; }
   var fa=fundAmt_(D.from), ta=fundAmt_(D.to);
   return '<div class="xfPrevBox"><div><span>'+esc(fundOf_(D.from).name)+'</span><b>'+money(fa,true)+' → '+money(fa-a,true)+'</b></div><div><span>'+esc(fundOf_(D.to).name)+'</span><b>'+money(ta,true)+' → '+money(ta+a,true)+'</b></div>'+
-    (fa-a<-0.004 ? '<div class="badc">That is more than '+esc(fundOf_(D.from).name)+' holds.</div>' : '')+'</div>';
+    (fa-a<-0.004 ? '<div class="badc">That takes '+esc(fundOf_(D.from).name)+' below zero — it can be saved; it will show as over its allocation.</div>' : '')+'</div>';
 }
 function xferSave_(){
   var D=S.xfer, a=calc_(D.amt), err='';
@@ -1642,7 +1656,6 @@ function xferSave_(){
   else if(mix) err='Money can’t move between a bank account (or cash) and a fund. Bank and cash only move to each other, or to Financial tools to fix a mistake. To put money in a fund, use Allocations or Income.';
   else if(isTool_(D.from) && isTool_(D.to)) err='One side has to be a real fund or account.';
   else if(isNaN(a)||a<=0) err='Type an amount more than 0.'; else if(isAcct_(D.from) && a>acctAmt_(D.from)+0.004) err='That is more than '+ACCT_KEYS[D.from]+' holds ('+money(acctAmt_(D.from),true)+').';
-  else if(fundOf_(D.from) && a>fundAmt_(D.from)+0.004) err='That is more than '+fundOf_(D.from).name+' holds ('+money(fundAmt_(D.from),true)+').';
   else if(!D.date||D.date>TODAY) err='Pick the day of the transfer (not in the future).'; else if(!String(D.memo).trim()) err='Write a memo saying why.';
   S.xfErr=err; if(err){ render(); return; }
   if(!D.editing) snap_(isTool_(D.from) ? 'Undid adding '+money(a,true)+' to '+xferShort_(D.to)+' (Financial tools)' : isTool_(D.to) ? 'Undid removing '+money(a,true)+' from '+xferShort_(D.from)+' (Financial tools)' : 'Undid the transfer of '+money(a,true)+' from '+xferShort_(D.from)+' to '+xferShort_(D.to));
@@ -2249,11 +2262,29 @@ var BULK_SAME_F={ kind:'what it is', type:'the kind', fund:'the category', bank:
 var BULK_SAME_ORDER=['kind','type','fund','adir','bank','from','to'];
 /* the other lines still in the group this one was in, that some change would change */
 function bulkSameOthers_(B){ var me=S.bulk.rows[B.i]; return S.bulk.rows.filter(function(o, oi){ return oi!==B.i && bulkGroupKey_(o)===B.k && Object.keys(B.ch).some(function(f){ return o[f]!==B.ch[f]; }); }); }
+/* lines from QuickBooks with the same class as this one that could take the category picked for it */
+function bulkClsKey_(r){ return String((r&&r.cls)||'').toLowerCase().trim(); }
+function bulkFundAble_(o){ return o.kind==='exp' || o.kind==='admin' || (o.kind==='inc' && (o.journal || (o.type && !(INC_RULES[o.type]||[]).length))); }
+function bulkSameClass_(B){ var me=S.bulk.rows[B.i], ck=bulkClsKey_(me); if(!B.ch.fund || !ck) return [];
+  return S.bulk.rows.filter(function(o, oi){ return oi!==B.i && bulkClsKey_(o)===ck && bulkFundAble_(o) && o.fund!==B.ch.fund; }); }
+/* everything the question could reach: the rest of the group, and the rest of the class */
+function bulkSamePool_(B){ var g=bulkSameOthers_(B), c=bulkSameClass_(B); return S.bulk.rows.filter(function(o){ return g.indexOf(o)>=0 || c.indexOf(o)>=0; }); }
+function bulkSameApply_(B, list, fundOnly){ list.forEach(function(o){ BULK_SAME_ORDER.forEach(function(f){ if(fundOnly && f!=='fund') return; if(B.ch[f] && o[f]!==B.ch[f]) bulkSet_(o, f, B.ch[f]); }); }); }
 function bulkSameShown_(f, v){ if(f==='adir') return v==='add'?'adds to it':'takes from it'; return f==='fund'||f==='from'||f==='to' ? (isAcct_(v)?ACCT_KEYS[v]:isTool_(v)?TOOL_LABEL[v]:fundNm_(v)) : f==='bank' ? bankLabel_(v) : f==='kind' ? BULK_KIND[v] : v; }
-function bulkSameHtml_(i){ var B=S.bulkSame; if(!B || B.i!==i || !B.ask) return ''; var n=bulkSameOthers_(B).length;
+function bulkSameHtml_(i){ var B=S.bulkSame; if(!B || B.i!==i || !B.ask) return ''; var g=bulkSameOthers_(B), c=bulkSameClass_(B), pool=bulkSamePool_(B), me=S.bulk.rows[i];
   var what=BULK_SAME_ORDER.filter(function(f){ return B.ch[f]; }).map(function(f){ return esc(BULK_SAME_F[f])+': <b>'+esc(bulkSameShown_(f, B.ch[f]))+'</b>'; }).join(' · ');
-  return '<div class="bulkSame" id="bulkSame">Do the same for the other <b>'+n+'</b> line'+(n>1?'s':'')+' in “'+esc(bulkGroupName_(B.k))+'”? — '+what+
-    '<div class="inBtns" style="margin-top:6px"><button class="btn" id="bulkSameAll">Yes — all '+n+'</button><button class="linkAdd" id="bulkSameNo">Just this one</button></div></div>'; }
+  var sameSet=c.length===g.length && c.every(function(o){ return g.indexOf(o)>=0; });
+  var h='<div class="bulkSame" id="bulkSame">Change other lines too? — '+what+'<div class="dsub">Only this line has changed so far.</div>'+
+    '<div class="bulkSameBtns">'+
+    (g.length ? '<button class="btn" id="bulkSameAll">All '+g.length+' other'+(g.length>1?'s':'')+' in “'+esc(bulkGroupName_(B.k))+'”</button>' : '')+
+    (c.length && !sameSet ? '<button class="btn ghost" id="bulkSameCls">All '+c.length+' other'+(c.length>1?'s':'')+' with the class “'+esc(me.cls)+'”</button>' : '')+
+    (pool.length>1 ? '<button class="btn ghost" id="bulkSamePickOn" aria-expanded="'+!!B.pick+'">Pick which ones…</button>' : '')+
+    '<button class="btn ghost" id="bulkSameNo">Just this one</button></div>';
+  if(B.pick){ var nPick=pool.filter(function(o){ return B.pick[S.bulk.rows.indexOf(o)]; }).length;
+    h+='<div class="bulkSamePick" id="bulkSamePick"><div class="dsub">Tick the lines to change the same way:</div><ul>'+pool.map(function(o){ var oi=S.bulk.rows.indexOf(o);
+      return '<li><label><input type="checkbox" data-bulksamepick="'+oi+'"'+(B.pick[oi]?' checked':'')+'><span>'+date(o.date)+' · <b>'+money(o.amt,true)+'</b> · '+esc(o.desc||'—')+(o.cls?' <span class="dsub" style="display:inline">· '+esc(o.cls)+'</span>':'')+'</span></label></li>'; }).join('')+'</ul>'+
+      '<button class="btn" id="bulkSamePicked"'+(nPick?'':' disabled')+'>Change the '+nPick+' ticked</button></div>'; }
+  return h+'</div>'; }
 /* close the line: it moves to its group now */
 function bulkClose_(){ var dr=S.bulk && S.bulk.rows[S.bulkEdit]; S.bulkEdit=null; S.bulkEditKey=null; S.bulkSame=null; if(dr && !bulkNeeds_(dr).length) dr.ok=true; }
 function bulkSummary_(r){
@@ -2764,11 +2795,12 @@ function allocHtml(){
       return '<button class="alKeyTile" data-al="'+a.id+'"><span class="sw" style="background:var('+a.c+')"></span><span><small>'+EST(x[1])+'</small><b>'+money(a.amt)+'</b><span class="alPct">'+Math.round(p)+'%</span></span></button>'; }).join('')+'</div>';
   h+='<div class="alBar'+(S.open?' focus':'')+'" role="img" aria-label="'+esc(allocOrder_().map(function(a){ return a.name+' '+money(a.amt)+' '+Math.round(a.amt/(T||A)*100)+'%'; }).join(', '))+'">'+
     allocOrder_().map(function(a){ var p=a.amt/(T||A)*100;
-      return '<button class="alSeg'+(a.dark?' dark':'')+(S.open===a.id?' on':'')+'" data-al="'+a.id+'" style="flex:'+a.amt+' 1 0;background:var('+a.c+')" title="'+esc(a.name+' · '+money(a.amt,true)+' · '+Math.round(p)+'%')+'">'+(p>=9?Math.round(p)+'%':'')+'</button>';
+      return '<button class="alSeg'+(a.dark?' dark':'')+(S.open===a.id?' on':'')+'" data-al="'+a.id+'" style="flex:'+Math.max(0,a.amt)+' 1 0;background:var('+a.c+')" title="'+esc(a.name+' · '+money(a.amt,true)+' · '+Math.round(p)+'%')+'">'+(p>=9?Math.round(p)+'%':'')+'</button>';
     }).join('')+'</div>';
   var advO=advOut_(); if(isLive_() && advO.length) h+='<div class="advLine">🤝 '+money(advO.reduce(function(s2,a){ return s2+a.amt; },0),true)+' out on advance · '+advO.length+' not settled yet</div>';
   h+= Math.abs(gap)<0.005 ? '<div class="alCheck ok">✓ Every dollar is allocated — '+money(A,true)+' of '+money(T,true)+'</div>'
     : '<div class="alCheck off">⚠️ '+money(Math.abs(gap),true)+(gap>0?' not allocated yet':' more allocated than is in hand')+'</div>';
+  h+=alOverHtml_();
   var alOn=!!S.alList;
   h+='<button class="flowDrop'+(alOn?' on':'')+'" data-allist="1" aria-expanded="'+alOn+'"><span>'+(alOn?'Hide':'Show')+' all '+ALLOC.length+' allocations</span><span class="chev">▾</span></button>';
   if(!alOn) return h+'</section>';
@@ -2776,11 +2808,20 @@ function allocHtml(){
     return '<li class="alRow'+(S.open===a.id?' on':'')+'"><button data-al="'+a.id+'" aria-expanded="'+(S.open===a.id)+'">'+
       '<span class="sw" style="background:var('+a.c+')"></span>'+
       '<span><span class="alName">'+esc(a.name)+'</span>'+(a.eg?'<br><span class="alEg">'+esc(a.eg)+'</span>':'')+'<br>'+alDeltaHtml(a)+'</span>'+
-      '<span class="alAmt">'+money(a.amt)+'<span class="alPct">'+(p<1?'<1':Math.round(p))+'%</span></span></button>'+
-      '<div class="alSub"><table>'+a.items.map(function(i){ return '<tr><td>'+itLabel_(i)+'</td><td>'+money(i[1],true)+'</td></tr>'; }).join('')+'</table><p class="note">'+esc(a.note)+'</p>'+
+      '<span class="alAmt'+(a.amt<-0.004?' neg':'')+'">'+money(a.amt)+'<span class="alPct">'+(p<1?'<1':Math.round(p))+'%</span></span></button>'+
+      '<div class="alSub"><table>'+a.items.map(function(i){ return '<tr'+(i[1]<-0.004?' class="alNeg"':'')+'><td>'+itLabel_(i)+'</td><td>'+money(i[1],true)+'</td></tr>'; }).join('')+'</table><p class="note">'+esc(a.note)+'</p>'+
       (function(){ var xs=xfersFor_(a.id, BAL.asOf); return xs.length ? '<div class="xfIn">'+xferRowsHtml_(xs, a.id)+'</div>' : ''; })()+'</div></li>';
   }).join('')+'</ul></section>';
   return h;
+}
+/* allocations below zero: a ministry has spent more than was set aside for it. Leadership
+   sees how much in all, and which, so they know how much to move across from elsewhere. */
+function alOverList_(){ var out=[]; ALLOC.forEach(function(g){ g.items.forEach(function(it){ if(it[1]<-0.004) out.push({ g:g, it:it }); }); }); return out; }
+function alOverHtml_(){
+  var L=alOverList_(); if(!L.length) return '';
+  var tot=L.reduce(function(s2,x){ return s2-x.it[1]; },0);
+  return '<div class="alOver" id="alOver" role="alert"><b>⚠️ '+money(tot,true)+' over budget</b> — '+L.length+' allocation'+(L.length>1?'s are':' is')+' below zero'+(isLive_()?'':' in this approved report')+'. Money needs moving to '+(L.length>1?'them':'it')+' from another allocation.'+
+    '<ul>'+L.map(function(x){ return '<li><span>'+esc(x.g.name)+' › '+itLabel_(x.it)+'</span><b>'+money(x.it[1],true)+'</b></li>'; }).join('')+'</ul></div>';
 }
 /* the report as the office lays it out. compact (the dashboard): 3 Months and 3+ Months share
    one column, so it fits a phone without scrolling; Details keeps every column. */
@@ -3389,12 +3430,11 @@ document.addEventListener('change', function(e){
   if(e.target.id==='bulkPreOn'){ (S.bulkPre=S.bulkPre||{ day:reportDays_()[0], liq:'no', alloc:'leave', fix:'fix', gapTo:'' }).on=e.target.checked; render(); return; }
   if(e.target.id==='bulkGapTo' && S.bulkPre){ S.bulkPre.gapTo=e.target.value; render(); return; }
   if(e.target.id==='bulkPreDay'){ S.bulkPre.day=e.target.value; render(); return; }
+  if(e.target.dataset && e.target.dataset.bulksamepick!=null && S.bulkSame && S.bulkSame.pick){ S.bulkSame.pick[+e.target.dataset.bulksamepick]=e.target.checked; render(); return; }
   if(e.target.dataset && e.target.dataset.bulkok!=null){ S.bulk.rows[+e.target.dataset.bulkok].ok=e.target.checked; render(); return; }
   if(e.target.dataset && e.target.dataset.bulkf){ var bf=e.target.dataset.bulkf.split('|'), br=S.bulk.rows[+bf[0]], v=e.target.value, gk0=bulkGroupKey_(br);
     bulkSet_(br, bf[1], v);
-    if(bf[1]==='fund' && v && br.cls){ var ck=br.cls.toLowerCase().trim(); EXP_MAP['class:'+ck]={ f:v }; var nn=0;   /* remembered for next time, and the rest of this class follows */
-      S.bulk.rows.forEach(function(o){ if(o!==br && o.cls && o.cls.toLowerCase().trim()===ck && (o.kind==='exp' || (o.kind==='inc' && o.type && !(INC_RULES[o.type]||[]).length)) && (!o.fund || o.hint)){ o.fund=v; o.hint='same class as a line you set'; o.ok=false; nn++; } });
-      if(nn) toast(nn+' more line'+(nn>1?'s':'')+' of the class “'+br.cls+'” now '+(nn>1?'go':'goes')+' to '+fundNm_(v)); }
+    /* 7 Dec 2026: changing one line's category no longer moves every line of its class — Done asks: all, the class, some, or just this one */
     /* the same change for the rest of the group the line was in (26 Nov 2026: "change one and be given an option to do it for all") */
     if(BULK_SAME_F[bf[1]]){ var SBm=S.bulkSame && S.bulkSame.i===+bf[0] ? S.bulkSame : (S.bulkSame={ i:+bf[0], k:S.bulkEditKey||gk0, ch:{}, ask:false });
       if(bf[1]==='kind') SBm.ch={}; if(bf[1]==='type' && br.kind==='inc') delete SBm.ch.fund;
@@ -3518,8 +3558,14 @@ document.addEventListener('click', function(e){
   if(e.target.id==='bulkAskNo'){ S.bulk=null; S.bulkEdit=null; S.bulkEditKey=null; S.bulkSame=null; S.bulkJOut=null; render(); toast('Import stopped — nothing was added'); return; }
   if(e.target.id==='bulkCancel'){ S.bulk=null; S.bulkEdit=null; S.bulkEditKey=null; S.bulkSame=null; S.bulkJOut=null; render(); return; }
   if(e.target.id==='bulkSameAll' && S.bulkSame && S.bulk){ var SB=S.bulkSame, list2=bulkSameOthers_(SB);
-    list2.forEach(function(o){ BULK_SAME_ORDER.forEach(function(f){ if(SB.ch[f] && o[f]!==SB.ch[f]) bulkSet_(o, f, SB.ch[f]); }); });
+    bulkSameApply_(SB, list2);
     bulkClose_(); render(); toast(list2.length+' more line'+(list2.length>1?'s':'')+' changed'); return; }
+  if(e.target.id==='bulkSameCls' && S.bulkSame && S.bulk){ var SBc=S.bulkSame, mc=S.bulk.rows[SBc.i], lc=bulkSameClass_(SBc);
+    bulkSameApply_(SBc, lc, true); if(mc && bulkClsKey_(mc)) EXP_MAP['class:'+bulkClsKey_(mc)]={ f:SBc.ch.fund };   /* the whole class: remembered for next time */
+    bulkClose_(); render(); toast(lc.length+' more line'+(lc.length>1?'s':'')+' with the class “'+(mc&&mc.cls)+'” now '+(lc.length>1?'go':'goes')+' to '+fundNm_(SBc.ch.fund)); return; }
+  if(e.target.id==='bulkSamePickOn' && S.bulkSame){ S.bulkSame.pick = S.bulkSame.pick ? null : {}; render(); return; }
+  if(e.target.id==='bulkSamePicked' && S.bulkSame && S.bulkSame.pick && S.bulk){ var SBp=S.bulkSame, lp=bulkSamePool_(SBp).filter(function(o){ return SBp.pick[S.bulk.rows.indexOf(o)]; });
+    bulkSameApply_(SBp, lp); bulkClose_(); render(); toast(lp.length+' more line'+(lp.length>1?'s':'')+' changed'); return; }
   if(e.target.id==='bulkSameNo'){ bulkClose_(); render(); return; }
   var bmx=e.target.closest && e.target.closest('[data-bulkmix]'); if(bmx && S.bulk){ var mp=bmx.dataset.bulkmix.split('|'), mr=S.bulk.rows[+mp[0]]; if(mr){ bulkPutFund_(mr, mp.slice(1).join('|'), 'picked from the mix'); mr.ok=false; if(!bulkNeeds_(mr).length) mr.ok=true; } render(); return; }
   var bgp=e.target.closest && e.target.closest('[data-bulkgrppl]'); if(bgp && S.bulk){ var gk2=bgp.dataset.bulkgrppl, ab2=S.bulk.rows.filter(function(o){ return bulkGroupKey_(o)===gk2 && bulkPlAble_(o); }), on2=!ab2.every(function(o){ return o.pl; });
@@ -3536,7 +3582,7 @@ document.addEventListener('click', function(e){
   if(e.target.id==='bulkJBack' && S.bulk){ S.bulk.rows=S.bulk.rows.concat(S.bulkJOut||[]); S.bulkJOut=null; S.bulkEdit=null; render(); return; }
   var be=e.target.closest && e.target.closest('[data-bulkedit]'); if(be){ S.bulkEdit=+be.dataset.bulkedit; S.bulkEditKey=bulkGroupKey_(S.bulk.rows[S.bulkEdit]); S.bulkSame=null; render(); return; }
   var bd=e.target.closest && e.target.closest('[data-bulkdone]'); if(bd){ var SBd=S.bulkSame;
-    if(SBd && SBd.i===+bd.dataset.bulkdone && !SBd.ask && Object.keys(SBd.ch).length && bulkSameOthers_(SBd).length){ SBd.ask=true; render(); return; }
+    if(SBd && SBd.i===+bd.dataset.bulkdone && !SBd.ask && Object.keys(SBd.ch).length && bulkSamePool_(SBd).length){ SBd.ask=true; render(); return; }
     bulkClose_(); render(); return; }
   var bx=e.target.closest && e.target.closest('[data-bulkdrop]'); if(bx){ S.bulk.rows.splice(+bx.dataset.bulkdrop,1); S.bulkEdit=null; S.bulkEditKey=null; S.bulkSame=null; if(!S.bulk.rows.length) S.bulk=null; render(); return; }
   var dt=e.target.closest && e.target.closest('[data-daytick]'); if(dt){ e.preventDefault(); e.stopPropagation(); var dday=reportDay_(), part=dt.dataset.daytick;
@@ -3798,23 +3844,94 @@ function demoCopyOut_(){ var txt=JSON.stringify({ gpFinDemo:1, at:new Date().toI
     var el=document.getElementById('sheet'); el.innerHTML=h; document.body.classList.add('sheetOn'); document.getElementById('sx').onclick=closeSheet;
     document.getElementById('demoOutCopy').onclick=function(){ var ta=document.getElementById('demoOut'); ta.select(); try { document.execCommand('copy'); done(); } catch(e){} }; };
   try { if(navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(txt).then(function(){ done(); show(); }, show); else show(); } catch(e){ show(); } }
+/* (26 Nov 2026: "paste in our entries … it analyses and adds anything new without making any double entries") — the
+   paste is ADDED to what is in Impact by default: Check what's new (impPlan_) works out, kind by kind, what Impact doesn't
+   have yet, shows it, and Add brings in only that (impMerge_). Replace everything is still there, behind a second tap.
+   Already there = the same id (it came from here before), or the same thing typed twice: same day, amount and kind / bank
+   (transfers: from and to; advances: who and category), counted, so two real $5 pledges on one day both stay. */
+var IMP_KINDS=[['inc','💵 Income','incomes'],['exp','🧾 Expenses','expenses'],['xf','🔁 Internal transfers','transfers'],['tool','🛠 Financial tools','toolXfers'],['adv','🤝 Advances','advances']];
+function impList_(k){ return k==='inc'?INCOMES : k==='exp'?EXPENSES : k==='xf'?TRANSFERS : k==='tool'?TOOL_XFERS : ADVANCES; }
+function impKey_(k, x){ var a=(+x.amt||0).toFixed(2); if(k==='inc' || k==='exp') return [x.date, a, x.type||'', x.bank||''].join('|');
+  if(k==='adv') return [x.date, a, String(x.who||'').toLowerCase().trim(), x.fund||''].join('|'); return [x.date, a, x.from||'', x.to||''].join('|'); }
+function impPlan_(st){ var P={ add:{}, same:0, dup:0, bal:[], balClash:[], debt:[], debtNew:null, funds:[], types:0, maps:0, alloc:[], allocSkip:0, total:0 };
+  IMP_KINDS.forEach(function(K){ var k=K[0], mine=impList_(k), theirs=Array.isArray(st[K[2]]) ? st[K[2]] : [], ids={}, cnt={};
+    mine.forEach(function(x){ ids[x.id]=1; var key=impKey_(k, x); cnt[key]=(cnt[key]||0)+1; });
+    var add=[]; theirs.forEach(function(x){ if(!x || !x.date || !(+x.amt>0)) return; if(x.id && ids[x.id]){ P.same++; var key0=impKey_(k, x); if(cnt[key0]) cnt[key0]--; return; }
+      var key=impKey_(k, x); if(cnt[key]){ cnt[key]--; P.dup++; return; } add.push(x); });
+    P.add[k]=add; P.total+=add.length; });
+  /* balances: a day Impact doesn't have; the same day with other numbers is left as Impact has it */
+  var bd={}; BAL_DAYS.forEach(function(r){ bd[r.asOf]=r; });
+  (Array.isArray(st.bal)?st.bal:[]).forEach(function(r){ if(!r || !r.asOf) return; var m=bd[r.asOf]; if(!m) P.bal.push(r); else if(['aba','us','cash'].some(function(x){ return Math.abs((+m[x]||0)-(+r[x]||0))>=0.005; })) P.balClash.push(r.asOf); });
+  /* staff debt reports by day, and a newer current one */
+  var dh={}; DEBT_HIST.forEach(function(r){ dh[r.asOf]=1; }); (Array.isArray(st.debtHist)?st.debtHist:[]).forEach(function(r){ if(r && r.asOf && !r.sample && !dh[r.asOf]) P.debt.push(r); });
+  if(st.debt && st.debt.asOf && Array.isArray(st.debt.people) && st.debt.people.length && (!DEBT.asOf || st.debt.asOf>DEBT.asOf || !(DEBT.people||[]).length)) P.debtNew=st.debt;
+  /* categories made in the demo that Impact doesn't have (they start at $0; the entries then move them) */
+  (Array.isArray(st.struct)?st.struct:[]).forEach(function(c){ var g=ALLOC.filter(function(x){ return x.id===c.id; })[0];
+    (c.items||[]).forEach(function(n){ if(!g || !g.items.some(function(it){ return it[0]===n; })) P.funds.push({ g:c, n:n }); }); });
+  /* allocations saved by hand in the demo: their change is laid on; the first one ("from nothing") only into an Impact with none */
+  var ma={}; MANUAL_ALLOCS.forEach(function(m){ ma[m.id]=1; });
+  (Array.isArray(st.manualAllocs)?st.manualAllocs:[]).forEach(function(m){ if(!m || !m.id || ma[m.id] || !m.after) return; if(!m.before && MANUAL_ALLOCS.length){ P.allocSkip++; return; } P.alloc.push(m); });
+  (Array.isArray(st.incTypes)?st.incTypes:[]).forEach(function(t){ if(INC_TYPES.indexOf(t)<0) P.types++; }); (Array.isArray(st.expTypes)?st.expTypes:[]).forEach(function(t){ if(EXP_TYPES.indexOf(t)<0) P.types++; });
+  P.n = P.total + P.bal.length + P.debt.length + (P.debtNew?1:0) + P.alloc.length;
+  return P; }
+function impMerge_(st, P){
+  /* categories and kinds first, so every entry has somewhere to go */
+  P.funds.forEach(function(x){ var g=ALLOC.filter(function(a){ return a.id===x.g.id; })[0];
+    if(!g){ g={ id:x.g.id, name:x.g.name, eg:x.g.eg||'', c:x.g.c||'--al5', dark:!!x.g.dark, single:!!x.g.single, note:x.g.note||'', prev:0, items:[], amt:0 }; ALLOC.push(g); }
+    if(!g.items.some(function(it){ return it[0]===x.n; })) g.items.push([x.n, 0]); });
+  (st.incTypes||[]).forEach(function(t){ if(INC_TYPES.indexOf(t)<0){ INC_TYPES.push(t); if(st.incRules && st.incRules[t] && !INC_RULES[t]) INC_RULES[t]=st.incRules[t]; } });
+  (st.expTypes||[]).forEach(function(t){ if(EXP_TYPES.indexOf(t)<0) EXP_TYPES.splice(Math.max(0, EXP_TYPES.length-1), 0, t); });
+  [[st.incMap, INC_MAP],[st.expMap, EXP_MAP],[st.links, DEBT_LINKS]].forEach(function(m){ if(m[0] && typeof m[0]==='object') Object.keys(m[0]).forEach(function(key){ if(!(key in m[1])) m[1][key]=m[0][key]; }); });
+  /* the entries, each moving its categories as if typed here */
+  var c=function(x){ return JSON.parse(JSON.stringify(x)); }, ids={}; IMP_KINDS.forEach(function(K){ impList_(K[0]).forEach(function(x){ ids[x.id]=1; }); });
+  IMP_KINDS.forEach(function(K){ var k=K[0]; (P.add[k]||[]).forEach(function(x0){ var x=c(x0); if(!x.id || ids[x.id]) x.id=(k==='inc'?'i':k==='exp'?'e':k==='adv'?'v':k==='tool'?'f':'t')+Date.now().toString(36)+Math.random().toString(36).slice(2,6);
+      ids[x.id]=1; x.fromDemo=true; delete x.addedTo; delete x.preApproved;
+      if(k==='inc' || k==='exp'){ if(!Array.isArray(x.split)) x.split=[{ f:'', amt:x.amt }]; flApply_(k, x, 1); FK[k].list().push(x); }
+      else if(k==='xf' || k==='tool'){ if(fundOf_(x.from)) fundMove_(x.from, -x.amt); if(fundOf_(x.to)) fundMove_(x.to, x.amt); impList_(k).push(x); }
+      else ADVANCES.push(x); }); });
+  P.alloc.forEach(function(m){ var before=m.before||{}; Object.keys(m.after).forEach(function(gid){ (m.after[gid]||[]).forEach(function(it){ var was=((before[gid]||[]).filter(function(y){ return y[0]===it[0]; })[0]||[0,0])[1]; var d=(+it[1]||0)-(+was||0);
+      if(Math.abs(d)>=0.005 && fundOf_(gid+'|'+it[0])) fundMove_(gid+'|'+it[0], d); }); }); MANUAL_ALLOCS.push(c(m)); });
+  P.bal.forEach(function(r){ BAL_DAYS.push(c(r)); }); refreshBal_();
+  P.debt.forEach(function(r){ DEBT_HIST.push(c(r)); }); DEBT_HIST.sort(function(x,y){ return x.asOf<y.asOf?1:-1; });
+  if(P.debtNew){ DEBT.asOf=P.debtNew.asOf; DEBT.people=c(P.debtNew.people); DEBT.file=P.debtNew.file||''; DEBT.src=P.debtNew.src||DEBT.src; }
+  flSort_('inc'); flSort_('exp'); [TRANSFERS, TOOL_XFERS].forEach(function(L){ L.sort(function(x,y){ return x.date<y.date?1:x.date>y.date?-1:0; }); }); ADVANCES.sort(function(x,y){ return x.date<y.date?1:x.date>y.date?-1:0; });
+  ALLOC.forEach(function(g){ g.amt=g.items.reduce(function(s2,it){ return s2+it[1]; },0); }); }
+function impPlanHtml_(P){ if(!P.n && !P.funds.length && !P.types) return '<div class="impPlan" id="impPlan"><b>✓ Nothing new</b> — everything in it is already in Impact ('+P.same+' the same, '+P.dup+' typed in both). Nothing to add. <button class="linkAdd" id="impCancel">OK</button></div>';
+  var rows=IMP_KINDS.filter(function(K){ return (P.add[K[0]]||[]).length; }).map(function(K){ var L=P.add[K[0]], t=L.reduce(function(s2,x){ return s2+(+x.amt||0); },0);
+    return '<details class="impKind"><summary><b>'+K[1]+'</b> · '+L.length+' new · '+money(t,true)+'</summary><ul class="impList">'+L.slice(0,40).map(function(x){ return '<li><span>'+date(x.date)+' · '+esc(x.type || (x.from ? xferShort_(x.from)+' → '+xferShort_(x.to) : x.who||''))+(x.memo?' · '+esc(String(x.memo).slice(0,50)):'')+'</span><b>'+money(x.amt,true)+'</b></li>'; }).join('')+(L.length>40?'<li class="dsub">… and '+(L.length-40)+' more</li>':'')+'</ul></details>'; }).join('');
+  var more=[P.bal.length?P.bal.length+' balances day'+(P.bal.length>1?'s':''):'', P.debt.length?P.debt.length+' staff debt report'+(P.debt.length>1?'s':''):'', P.debtNew?'the newer staff debt ('+date(P.debtNew.asOf)+')':'', P.alloc.length?P.alloc.length+' allocation change'+(P.alloc.length>1?'s':''):'', P.funds.length?P.funds.length+' new categor'+(P.funds.length>1?'ies':'y')+' ($0, then the entries move them)':'', P.types?P.types+' new kind'+(P.types>1?'s':''):''].filter(Boolean);
+  return '<div class="impPlan" id="impPlan"><b>What’s new in the paste</b><p class="bulkNoteRead">'+P.total+' new entr'+(P.total===1?'y':'ies')+' · '+P.same+' already in Impact · '+P.dup+' typed in both (left out, so nothing is doubled)</p>'+rows+
+    (more.length?'<p class="bulkNoteRead">Also: '+esc(more.join(' · '))+'.</p>':'')+
+    (P.balClash.length?'<p class="bulkNoteRead">⚠️ Balances for '+esc(P.balClash.map(date).join(', '))+' differ — Impact’s are kept.</p>':'')+
+    (P.allocSkip?'<p class="bulkNoteRead">The demo’s first allocations aren’t brought in — Impact already has its own.</p>':'')+
+    '<p class="bulkNoteRead">New entries go into 📡 Live, not any approved report. Undo takes the whole thing back.</p>'+
+    '<div class="inBtns"><button class="btn" id="impAdd">Add '+P.n+' new</button><button class="btn ghost" id="impCancel">Cancel</button></div></div>'; }
 function inImportHtml_(){
   if(!APP || !FIN.canEdit) return '';
   var open=S.foldOpen&&S.foldOpen.imp;
-  return '<details class="inCard fold" id="inImport" data-fold="imp"'+(open?' open':'')+'><summary class="foldHead"><span><b>📥 Bring in entries from the demo</b><span class="dsub">Everything entered in the preview, in one go</span></span><span class="foldR"><span class="chev">▾</span></span></summary>'+
-    '<p class="inLast">In the demo, tap <b>📤 Copy my entries for Impact</b> at the top, then paste it here. It <b>replaces</b> what is in Impact for this campus now — Undo puts it back.</p>'+
+  return '<details class="inCard fold" id="inImport" data-fold="imp"'+(open?' open':'')+'><summary class="foldHead"><span><b>📥 Bring in entries from the demo</b><span class="dsub">Adds only what is new — nothing twice</span></span><span class="foldR"><span class="chev">▾</span></span></summary>'+
+    '<p class="inLast">In the demo, tap <b>📤 Copy my entries for Impact</b> at the top, then paste it here. <b>Check what’s new</b> shows what Impact doesn’t have yet; nothing is added until you say so, and nothing already here is added twice.</p>'+
     '<textarea id="impText" style="width:100%;height:120px;font:12px monospace" placeholder="Paste here">'+esc(S.impTxt||'')+'</textarea>'+
     (S.impErr ? '<p class="inErr" role="alert">⚠️ '+esc(S.impErr)+'</p>' : '')+
-    '<div class="inBtns"><button class="btn'+(S.impAsk?' warn':'')+'" id="impGo">'+(S.impAsk?'Tap again — this replaces what is here':'Bring them in')+'</button></div></details>'; }
-function importDemo_(){ var ta=document.getElementById('impText'), txt=ta?ta.value.trim():'', o=null;
+    (S.impPlan ? impPlanHtml_(S.impPlan) : '<div class="inBtns"><button class="btn" id="impCheck">Check what’s new</button></div>')+
+    '<p class="bulkNoteRead" style="margin-top:10px"><button class="linkAdd" id="impGo">'+(S.impAsk?'Tap again — this replaces everything in Impact for this campus':'Or replace everything here with the paste')+'</button></p></details>'; }
+function impParse_(){ var ta=document.getElementById('impText'), txt=ta?ta.value.trim():'', o=null; S.impTxt=txt;
   try { o=JSON.parse(txt); } catch(e){}
-  if(!o || o.gpFinDemo!==1 || !o.state || typeof o.state!=='object'){ S.impErr='That isn’t the text the demo copies — tap 📤 in the demo again and paste all of it.'; S.impAsk=false; S.impTxt=txt; render(); return; }
+  if(!o || o.gpFinDemo!==1 || !o.state || typeof o.state!=='object'){ S.impErr='That isn’t the text the demo copies — tap 📤 in the demo again and paste all of it.'; S.impAsk=false; S.impPlan=null; render(); return null; }
+  S.impErr=''; return o; }
+function importCheck_(){ var o=impParse_(); if(!o) return; S.impSt=o.state; S.impPlan=impPlan_(o.state); S.impAsk=false; render(); }
+function importAdd_(){ if(!S.impSt) return; var P=impPlan_(S.impSt);   /* worked out again, against Impact as it is now */
+  if(!P.n && !P.funds.length && !P.types){ S.impPlan=P; render(); return; }
+  snap_('Took back the '+P.n+' entries brought in from the demo'); impMerge_(S.impSt, P); xferSnap_(); keep_();
+  S.impPlan=null; S.impSt=null; S.impTxt=''; S.impErr=''; (S.foldOpen=S.foldOpen||{}).imp=false; render(); toast('Added '+P.n+' new — nothing doubled · saving to Impact'); }
+function importDemo_(){ var o=impParse_(); if(!o) return;
   var has=BAL_DAYS.length || INCOMES.length || EXPENSES.length || TRANSFERS.length || MANUAL_ALLOCS.length;
-  if(has && !S.impAsk){ S.impAsk=true; S.impErr=''; S.impTxt=txt; render(); return; }
+  if(has && !S.impAsk){ S.impAsk=true; S.impPlan=null; render(); return; }
   snap_('Put back what was in Impact before the demo’s entries');
   resetState_(); loadState_(o.state); refreshBal_(); keep_();
-  S.impAsk=false; S.impErr=''; S.impTxt=''; (S.foldOpen=S.foldOpen||{}).imp=false; render(); toast('Brought in — saving to Impact'); }
-document.addEventListener('click', function(e){ if(e.target.id==='impGo') importDemo_(); });
+  S.impAsk=false; S.impErr=''; S.impTxt=''; S.impPlan=null; (S.foldOpen=S.foldOpen||{}).imp=false; render(); toast('Brought in — saving to Impact'); }
+document.addEventListener('click', function(e){ if(e.target.id==='impGo') importDemo_(); else if(e.target.id==='impCheck') importCheck_(); else if(e.target.id==='impAdd') importAdd_(); else if(e.target.id==='impCancel'){ S.impPlan=null; S.impSt=null; render(); } });
+document.addEventListener('input', function(e){ if(e.target.id==='impText' && S.impPlan){ S.impPlan=null; S.impSt=null; S.impTxt=e.target.value; var pl=document.getElementById('impPlan'); if(pl) pl.outerHTML='<div class="inBtns"><button class="btn" id="impCheck">Check what’s new</button></div>'; } });
 document.addEventListener('click', function(e){ var q=e.target.closest && e.target.closest('[data-xfpreliq],[data-xfprealloc],[data-xfprefix]'); if(!q || !S.xfer) return; var Q=S.xfer.pre=S.xfer.pre||{ liq:'no', alloc:'change', gapTo:'' };
   if(q.dataset.xfpreliq) Q.liq=q.dataset.xfpreliq; else if(q.dataset.xfprefix) Q.fix=q.dataset.xfprefix; else Q.alloc=q.dataset.xfprealloc; var xa=document.getElementById('xfAppr'); if(xa) xa.innerHTML=xferPreHtml_(); });
 document.addEventListener('click', function(e){ var pa=e.target.closest && e.target.closest('[data-bulkprealloc]'); if(pa && S.bulkPre){ S.bulkPre.alloc=pa.dataset.bulkprealloc; render(); } var pl=e.target.closest && e.target.closest('[data-bulkpreliq]'); if(pl && S.bulkPre){ S.bulkPre.liq=pl.dataset.bulkpreliq; render(); } var pf=e.target.closest && e.target.closest('[data-bulkprefix]'); if(pf && S.bulkPre){ S.bulkPre.fix=pf.dataset.bulkprefix; render(); } });

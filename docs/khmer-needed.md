@@ -9677,7 +9677,19 @@ Drafts by Claude, not yet reviewed.
 |---|---|
 | Swipe left or right to go to the next team | អូសទៅឆ្វេង ឬស្តាំ ដើម្បីទៅក្រុមបន្ទាប់ |
 | Tap something on the week to see it here. | ចុចលើអ្វីមួយក្នុងសប្តាហ៍ ដើម្បីមើលវានៅទីនេះ។ |
-## 231. The scavenger hunt in a team’s app, and Outreach Teams’ tool for it (43-teamapp.js, 36-outreach.js, Dec 2026)
+
+## 231. GPDTS → Finances: how the money came in (Dec 2026)
+
+The four choices for where a payment came in. ABA and Subsplash are names and stay as they are. The school keeps its own ABA account and cash box for fees and later hands them to the base in one go; "Base ABA/Cash" is money already given to the base.
+
+| English | Khmer (draft) |
+|---|---|
+| DTS ABA | ABA របស់ DTS |
+| DTS Cash | សាច់ប្រាក់ DTS |
+| Base ABA/Cash | ABA/សាច់ប្រាក់របស់មូលដ្ឋាន |
+| Subsplash/US | Subsplash/អាមេរិក (the US account) |
+| Say how it came in: DTS ABA, DTS Cash, Base ABA/Cash or Subsplash/US. | សូមប្រាប់ថាវាចូលមកតាមរបៀបណា៖ ABA របស់ DTS, សាច់ប្រាក់ DTS, ABA/សាច់ប្រាក់របស់មូលដ្ឋាន ឬ Subsplash/US។ |
+## 232. The scavenger hunt in a team’s app, and Outreach Teams’ tool for it (43-teamapp.js, 36-outreach.js, Dec 2026)
 
 A team’s list of places in town to find and things to try in Khmer; the hunt’s own items carry their Khmer in the list itself. Unreviewed drafts.
 
