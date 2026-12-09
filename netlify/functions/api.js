@@ -8322,7 +8322,7 @@ async function getTasksBoot(username, pin, calFrom) {
 }
 
 const BOOT_KEYS = ['rota:poipet', 'rota:siemreap', 'localOut:poipet', 'localOut:siemreap', 'cnInv:poipet', 'cnInv:siemreap', 'libClub', 'entries', 'survey', 'okrs', 'dailyLogs', 'goals', 'holidays', 'smartGoals', 'broadcasts',
-  'personalKpi', 'trips', 'kpiDaily', 'oneOnOnes', 'numbersPeople', 'metricOverrides', 'teamTrips', 'tasks', 'reqDocs', 'board', 'kmReview', 'pushKeys', 'lastSeen', 'gpTasks', 'holidayCatch', 'gameWeeks', 'libHl', 'worshipWeeks:poipet', 'worshipWeeks:siemreap', 'structurePlans', 'rocks', 'leadMeet:poipet', 'leadMeet:siemreap', 'qreport:poipet', 'qreport:siemreap', 'mwins:poipet', 'mwins:siemreap', 'pips', 'outreach:poipet', 'outreach:siemreap', 'votdText', 'votdWall', 'bibleRead', 'jobPlans'];
+  'personalKpi', 'trips', 'kpiDaily', 'oneOnOnes', 'numbersPeople', 'metricOverrides', 'teamTrips', 'tasks', 'reqDocs', 'board', 'kmReview', 'pushKeys', 'lastSeen', 'gpTasks', 'holidayCatch', 'gameWeeks', 'libHl', 'worshipWeeks:poipet', 'worshipWeeks:siemreap', 'structurePlans', 'rocks', 'leadMeet:poipet', 'leadMeet:siemreap', 'qreport:poipet', 'qreport:siemreap', 'mwins:poipet', 'mwins:siemreap', 'pips', 'outreach:poipet', 'outreach:siemreap', 'votdText', 'votdWall', 'bibleRead', 'jobPlans', 'secretSanta'];
 /* ==================== The access code, and "Getting set up" (Dec 2026, Andrew) ====================
    "At the end, either wait until approved by admin, or enter a code to get access … after setting up the account and either
    you get accepted by admin or you enter the code, it will show like a setting up like signing staff contract, and other legal
@@ -8489,6 +8489,7 @@ async function getMyBoot(username, pin) {
     lib: await part(async function () { return libOut_(s, staffRows || [], await readJSON('libClub', {}), await readJSON('libHl', [])); }),   // the Library together: book of the month, plans, what the campus reads
     stuMentor: deptOf_(s) === STU_LD_DEPT ? await part(function () { return stuMentorFor_(s.id); }) : null,   // students who chose them as mentor
     supportSummary: await part(function () { const rec = supRecOf_(staffRows || [], s); return rec.support ? supportSummary_(rec.support) : null; }),   // support raising: your own totals (or the couple's), for My Home's tile
+    secretSanta: await part(async function () { return ssGlance_(s, staffRows || [], await readJSON('secretSanta', {})); }),   // Secret Santa: whether I have drawn, and whom (mine alone)
     game: await part(function () { return gameBoard_(s, staffRows || [], s.campus); }),   // the week's board: points, streaks, who is active
     p360: await part(function () { return p360Glance_(s); }),
     pips: await part(function () { return pipGlance_(s, staffRows || null); }),
@@ -17822,6 +17823,65 @@ async function getGame(username, pin, campus) {
   if (!s) return { ok: false };
   return (await gameBoard_(s, await getStaff_(), campus)) || { ok: false };
 }
+/* Secret Santa (Dec 2026, Uriah: "a Secret Santa button … like a slot machine with the names … lock that person in …
+   under $5 … everyone in YWAM Siem Reap … use the staff roster"). Each person on the campus's staff draws ONE person
+   to buy a gift for; nobody draws themselves and nobody is drawn twice. The draw is made here, when the person taps
+   (the page's slot machine only shows it), and is kept for good: secretSanta = { 'YYYY': { campus: { picks:
+   { giverId: { to, at, extra? } } } } }. Who drew whom is sent to the giver alone — never to an admin, a leader, the
+   roster or anyone's boot but their own. Everyone sees how many have drawn; Campus Leadership and admins also who
+   has not yet. */
+const SECRET_SANTA = { campuses: ['siemreap'], max: 5, by: '2026-12-11', from: '12-01', to: '12-25' };
+function ssOpen_(campus, today) {
+  const md = String(today || baseToday_()).slice(5, 10);
+  return SECRET_SANTA.campuses.indexOf(campus) >= 0 && md >= SECRET_SANTA.from && md <= SECRET_SANTA.to;
+}
+function ssPool_(staff, campus) {
+  return (staff || []).filter(function (r) { return r && r.id && r.active && !r.archived && !r.awaiting && !isApplicant_(r) && r.campus === campus; });
+}
+function ssPicks_(doc, year, campus) {
+  const y = doc && doc[year], c = y && typeof y === 'object' ? y[campus] : null;
+  return (c && c.picks && typeof c.picks === 'object' && !Array.isArray(c.picks)) ? c.picks : {};
+}
+function ssGlance_(s, staff, doc) {
+  const today = baseToday_();
+  if (!s || isApplicant_(s) || !ssOpen_(s.campus, today)) return null;
+  const year = today.slice(0, 4), pool = ssPool_(staff, s.campus), picks = ssPicks_(doc, year, s.campus);
+  if (!pool.some(function (r) { return r.id === s.id; })) return null;
+  const mine = picks[s.id], to = mine ? (staff || []).filter(function (r) { return r.id === mine.to; })[0] : null;
+  const out = { on: true, year: Number(year), max: SECRET_SANTA.max, by: SECRET_SANTA.by, total: pool.length,
+    drawn: pool.filter(function (r) { return !!picks[r.id]; }).length,
+    mine: mine ? { id: mine.to, name: to ? String(to.name || '') : '' } : null };
+  if (canLead_(s) || s.isAdmin) out.notYet = pool.filter(function (r) { return !picks[r.id]; }).map(function (r) { return r.id; });
+  return out;
+}
+async function secretSantaDraw(username, pin) {
+  const s = await verifyStaff_(username, pin);
+  if (!s) return { ok: false, err: loginLockedNow_() ? 'locked' : 'auth' };
+  const today = baseToday_(), year = today.slice(0, 4);
+  if (!ssOpen_(s.campus, today)) return { ok: false, err: 'closed' };
+  const staff = await getStaff_(), pool = ssPool_(staff, s.campus);
+  if (!pool.some(function (r) { return r.id === s.id; })) return { ok: false, err: 'not_here' };
+  if (pool.length < 2) return { ok: false, err: 'alone' };
+  const res = await mutateKey_('secretSanta', {}, function (d) {
+    if (!d[year] || typeof d[year] !== 'object' || Array.isArray(d[year])) d[year] = {};
+    const c = (d[year][s.campus] && typeof d[year][s.campus] === 'object') ? d[year][s.campus] : (d[year][s.campus] = {});
+    if (!c.picks || typeof c.picks !== 'object' || Array.isArray(c.picks)) c.picks = {};
+    if (c.picks[s.id]) return { abort: true, ok: true, again: true };
+    const taken = {}; Object.keys(c.picks).forEach(function (g) { if (c.picks[g] && c.picks[g].to) taken[c.picks[g].to] = true; });
+    const free = pool.filter(function (r) { return r.id !== s.id && !taken[r.id]; });
+    const waiting = pool.filter(function (r) { return r.id !== s.id && !c.picks[r.id]; });
+    let to = null, extra = false;
+    /* two of us left to draw: if the other one is still free I take them, or they would be left with themselves */
+    if (waiting.length === 1 && free.some(function (r) { return r.id === waiting[0].id; })) to = waiting[0];
+    else if (free.length) to = free[crypto.randomInt(free.length)];
+    else { const any = pool.filter(function (r) { return r.id !== s.id; }); to = any[crypto.randomInt(any.length)]; extra = true; }   // the roster changed mid-draw: someone gets two gifts
+    c.picks[s.id] = extra ? { to: to.id, at: Date.now(), extra: true } : { to: to.id, at: Date.now() };
+    return { ok: true };
+  });
+  if (!res || !res.ok) return res || { ok: false };
+  const g = ssGlance_(s, staff, await readJSON('secretSanta', {}));
+  return { ok: true, again: !!res.again, to: g && g.mine, secretSanta: g };
+}
 /* Time in the app (Nov 2026, Andrew: "total hours spent on app"): the phone counts the seconds the app is on
    screen and being used (a touch, a key or a scroll in the last two minutes) and sends each recent day's total
    with markSeen. Totals, not additions — the server keeps the larger of what it has and what came, so sending a
@@ -23075,6 +23135,7 @@ const HANDLERS = {
   getGame: function (a) { return getGame(a[0], a[1], a[2]); },
   catchHoliday: function (a) { return catchHoliday(a[0], a[1]); },
   catchSanta: function (a) { return catchSanta(a[0], a[1]); },
+  secretSantaDraw: function (a) { return secretSantaDraw(a[0], a[1]); },
   saveQuickApps: function (a) { return saveQuickApps(a[0], a[1], a[2]); },
   saveDashLayout: function (a) { return saveDashLayout(a[0], a[1], a[2]); },
   markSeen: function (a) { return markSeen(a[0], a[1], a[2]); },
