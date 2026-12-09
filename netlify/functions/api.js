@@ -22204,7 +22204,7 @@ async function runSocialsSync() {
 const SRQ_MINS = WHOS_SKIP;
 const SRQ_FROM = 2024;
 const SRQ_AGES_DEFAULT = ['Under 6', '6–11', '12–14', '15–18', '19 and over'];
-const SRQ_MAX = { schools: 30, ages: 10, n: 5000, note: 800, name: 60 };
+const SRQ_MAX = { schools: 30, ages: 10, n: 5000, note: 800, name: 60, lead: 80, classes: 80, imp: 40 };
 function isSrqMin_(dept, ministry) { return SRQ_MINS.indexOf(dept + '|' + ministry) > -1; }
 function srqId_(p) { return p + Date.now().toString(36) + crypto.randomBytes(3).toString('hex'); }
 function srqNum_(v) { const n = finiteNum_(v, 0, SRQ_MAX.n); return n == null ? 0 : Math.round(n); }
@@ -22241,17 +22241,30 @@ function srqCleanQ_(rec, book) {
     const a = {}; const src = r.a && typeof r.a === 'object' ? r.a : {};
     ages.forEach(function (id) { const p = Array.isArray(src[id]) ? src[id] : []; const b = srqNum_(p[0]), g = srqNum_(p[1]); if (b || g) a[id] = [b, g]; });
     out.schools[S.id] = { a: a };
+    const st = srqNum_(r.staff), vo = srqNum_(r.vols); if (st) out.schools[S.id].staff = st; if (vo) out.schools[S.id].vols = vo;
   });
   return out;
 }
-/* kind: 'quarter' {y, q, rec | null} · 'school' {id?, name, place, off, remove} · 'ages' {list: [{id?, label}]} */
+/* kind: 'quarter' {y, q, rec | null} · 'school' {id?, name, place, lead, classes, off, remove} · 'ages' {list: [{id?, label}]}
+   · 'import' {quarters: [{y, q, schools: [{name, a: {ageLabel: [boys, girls]}, staff, vols}], staff, vols, salv, heal, note}]} */
 async function srqSave(username, pin, dept, ministry, kind, x) {
   const a = await srqAuth_(username, pin, dept, ministry, true); if (a.out) return a.out;
   x = x && typeof x === 'object' ? x : {};
   const s = a.s;
-  if (['quarter', 'school', 'ages'].indexOf(kind) === -1) return { ok: false, err: 'bad_kind' };
+  if (['quarter', 'school', 'ages', 'import'].indexOf(kind) === -1) return { ok: false, err: 'bad_kind' };
   let qk = '';
   if (kind === 'quarter') { qk = srqQKey_(x.y, x.q); if (!qk || !srqQOk_(qk)) return { ok: false, err: 'bad_quarter' }; }
+  let imp = null;
+  if (kind === 'import') {
+    const list = Array.isArray(x.quarters) ? x.quarters : [];
+    if (!list.length) return { ok: false, err: 'nothing' };
+    if (list.length > SRQ_MAX.imp) return { ok: false, err: 'too_many' };
+    imp = [];
+    for (const r of list) {
+      const k = srqQKey_(r && r.y, r && r.q); if (!k || !srqQOk_(k)) return { ok: false, err: 'bad_quarter', quarter: String((r && r.y) || '') + ' Q' + String((r && r.q) || '') };
+      imp.push({ k: k, r: r });
+    }
+  }
   const res = await mutateKey_('srq:' + a.campus, { mins: {} }, function (doc) {
     if (!doc.mins || typeof doc.mins !== 'object') doc.mins = {};
     const book = doc.mins[a.key] = srqBook_(doc.mins[a.key]);
@@ -22260,6 +22273,44 @@ async function srqSave(username, pin, dept, ministry, kind, x) {
       if (x.rec === null) { delete book.q[qk]; return { ok: true }; }
       book.q[qk] = Object.assign(srqCleanQ_(x.rec, book), { by: s.id, byName: s.name || '', at: new Date().toISOString() });
       return { ok: true };
+    }
+    if (kind === 'import') {
+      /* the spreadsheet's schools and age groups by name: the ones the book doesn't have yet are added first */
+      const norm = function (v) { return String(v || '').trim().toLowerCase().replace(/\s+/g, ' '); };
+      const schoolBy = {}, ageBy = {};
+      book.schools.forEach(function (S) { schoolBy[norm(S.name)] = S.id; });
+      book.ages.forEach(function (g) { ageBy[norm(g.label)] = g.id; });
+      const added = { schools: [], ages: [] };
+      for (const it of imp) {
+        const sch = Array.isArray(it.r.schools) ? it.r.schools : [];
+        for (const sc of sch) {
+          const name = String(str_(sc && sc.name, SRQ_MAX.name) || '').trim(); if (!name) continue;
+          if (!schoolBy[norm(name)]) {
+            if (book.schools.length >= SRQ_MAX.schools) return { abort: true, ok: false, err: 'too_many_schools' };
+            const id = srqId_('s'); book.schools.push({ id: id, name: name, place: '', off: false }); schoolBy[norm(name)] = id; added.schools.push(name);
+          }
+          const A = sc.a && typeof sc.a === 'object' ? sc.a : {};
+          for (const lab of Object.keys(A)) {
+            const label = String(str_(lab, 30) || '').trim(); if (!label || ageBy[norm(label)]) continue;
+            if (book.ages.length >= SRQ_MAX.ages) return { abort: true, ok: false, err: 'too_many_ages' };
+            const id = srqId_('a'); book.ages.push({ id: id, label: label }); ageBy[norm(label)] = id; added.ages.push(label);
+          }
+        }
+      }
+      for (const it of imp) {
+        const r = it.r, rec = { schools: {}, staff: r.staff, vols: r.vols, salv: r.salv, heal: r.heal, note: r.note };
+        (Array.isArray(r.schools) ? r.schools : []).forEach(function (sc) {
+          const id = schoolBy[norm(sc && sc.name)]; if (!id) return;
+          const a = {}, A = sc.a && typeof sc.a === 'object' ? sc.a : {};
+          Object.keys(A).forEach(function (lab) { const gid = ageBy[norm(lab)]; if (!gid) return; const v = Array.isArray(A[lab]) ? A[lab] : []; const o = a[gid] || [0, 0]; a[gid] = [o[0] + srqNum_(v[0]), o[1] + srqNum_(v[1])]; });
+          const prev = rec.schools[id] || { a: {}, staff: 0, vols: 0 };
+          Object.keys(a).forEach(function (gid) { const o = prev.a[gid] || [0, 0]; prev.a[gid] = [o[0] + a[gid][0], o[1] + a[gid][1]]; });
+          prev.staff = Math.max(prev.staff || 0, srqNum_(sc.staff)); prev.vols = Math.max(prev.vols || 0, srqNum_(sc.vols));
+          rec.schools[id] = prev;
+        });
+        book.q[it.k] = Object.assign(srqCleanQ_(rec, book), { by: s.id, byName: s.name || '', at: new Date().toISOString(), imported: true });
+      }
+      return { ok: true, added: added, quarters: imp.map(function (it) { return it.k; }) };
     }
     if (kind === 'school') {
       const id = String(x.id || '');
@@ -22271,9 +22322,10 @@ async function srqSave(username, pin, dept, ministry, kind, x) {
       }
       const name = String(str_(x.name, SRQ_MAX.name) || '').trim(); if (!name) return { abort: true, ok: false, err: 'no_name' };
       const place = String(str_(x.place, SRQ_MAX.name) || '').trim();
-      if (cur) { cur.name = name; cur.place = place; cur.off = !!x.off; return { ok: true }; }
+      const lead = String(str_(x.lead, SRQ_MAX.lead) || '').trim(), classes = String(str_(x.classes, SRQ_MAX.classes) || '').trim();
+      if (cur) { cur.name = name; cur.place = place; cur.lead = lead; cur.classes = classes; cur.off = !!x.off; return { ok: true }; }
       if (book.schools.length >= SRQ_MAX.schools) return { abort: true, ok: false, err: 'too_many' };
-      book.schools.push({ id: srqId_('s'), name: name, place: place, off: false }); return { ok: true };
+      book.schools.push({ id: srqId_('s'), name: name, place: place, lead: lead, classes: classes, off: false }); return { ok: true };
     }
     /* ages: the whole list, in order */
     const list = Array.isArray(x.list) ? x.list.slice(0, SRQ_MAX.ages) : [];
@@ -22287,7 +22339,9 @@ async function srqSave(username, pin, dept, ministry, kind, x) {
     book.ages = next; return { ok: true };
   });
   if (!res || !res.ok) return res || { ok: false };
-  return srqGet(username, pin, dept, ministry);
+  const out = await srqGet(username, pin, dept, ministry);
+  if (kind === 'import' && out && out.ok) { out.added = res.added; out.quarters = res.quarters; }
+  return out;
 }
 
 /* ==================== Month by month: Train's numbers and the Cafe's cups (public/teams/41-mbook.js, Dec 2026, Andrew) ====================

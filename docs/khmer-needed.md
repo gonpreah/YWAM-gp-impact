@@ -9757,3 +9757,44 @@ Unreviewed drafts.
 | {name} is in | {name} ចូលរួម |
 | {name} is out this Christmas | {name} មិនចូលរួមបុណ្យណូអែលនេះទេ |
 | The draw opens {date}. | ការចាប់ឆ្នោតបើកនៅ {date}។ |
+
+## 238. SR Ministries: a school's own team, what happened, bringing numbers in from a spreadsheet (38-srmin.js, Dec 2026)
+
+Unreviewed draft. Sry Noi, LTN and Ponlork School's quarterly book. The spreadsheet headings (Year, Quarter, School…) stay in English inside the Khmer, as they are what the sheet must say.
+
+| English | Draft Khmer |
+|---|---|
+| Bring in from a spreadsheet | នាំចូលពីតារាងទិន្នន័យ |
+| Download {year} as a spreadsheet | ទាញយកឆ្នាំ {year} ជាតារាងទិន្នន័យ |
+| What happened | អ្វីដែលបានកើតឡើង |
+| Teachers & staff | គ្រូ និងបុគ្គលិក |
+| Count each teacher or volunteer once — at their school above, or here if they serve across the whole ministry. | រាប់គ្រូ ឬអ្នកស្ម័គ្រចិត្តម្នាក់ៗតែម្ដង — នៅសាលារបស់គាត់ខាងលើ ឬនៅទីនេះ បើគាត់បម្រើទូទាំងកិច្ចការបម្រើទាំងមូល។ |
+| Staff (whole ministry) | បុគ្គលិក (កិច្ចការបម្រើទាំងមូល) |
+| Volunteers (whole ministry) | អ្នកស្ម័គ្រចិត្ត (កិច្ចការបម្រើទាំងមូល) |
+| What happened this quarter (optional) | អ្វីដែលបានកើតឡើងក្នុងត្រីមាសនេះ (មិនចាំបាច់) |
+| Events, stories, answers to prayer… | ព្រឹត្តិការណ៍ រឿងរ៉ាវ ចម្លើយនៃការអធិស្ឋាន… |
+| {t} teachers & staff · {v} volunteers | គ្រូ និងបុគ្គលិក {t} · អ្នកស្ម័គ្រចិត្ត {v} |
+| Each school, and each place you serve like a village children’s ministry. | សាលានីមួយៗ និងកន្លែងនីមួយៗដែលអ្នកបម្រើ ដូចជាកិច្ចការបម្រើកុមារនៅភូមិ។ |
+| Who leads it (optional) | អ្នកដឹកនាំ (មិនចាំបាច់) |
+| Classes and levels (optional) | ថ្នាក់ និងកម្រិត (មិនចាំបាច់) |
+| e.g. Preschool to Level 5 | ឧ. មត្តេយ្យ ដល់កម្រិតទី ៥ |
+| That would be more than 10 age groups — match the spreadsheet’s age groups to ours first. | នោះនឹងលើសពី ១០ ក្រុមអាយុ — សូមផ្គូផ្គងក្រុមអាយុក្នុងតារាងទិន្នន័យ ឲ្យដូចក្រុមអាយុរបស់យើងជាមុនសិន។ |
+| One of those quarters can’t be entered yet. | ត្រីមាសមួយក្នុងចំណោមនោះ មិនទាន់អាចបញ្ចូលបានទេ។ |
+| Row {n}: no year or quarter | ជួរទី {n}៖ គ្មានឆ្នាំ ឬត្រីមាស |
+| Row {n}: {q} hasn’t come yet | ជួរទី {n}៖ {q} មិនទាន់មកដល់ទេ |
+| Row {n}: a number that isn’t one was left as 0 | ជួរទី {n}៖ អ្វីដែលមិនមែនជាលេខ ត្រូវបានទុកជា 0 |
+| All ages | គ្រប់អាយុ |
+| Copy the rows from your spreadsheet (or open a CSV and copy all of it) and paste them here. The first row must be the headings: Year, Quarter, School, Age group, Boys, Girls — and if you have them, Teachers, Volunteers, Salvations, Healings, What happened. | ចម្លងជួរពីតារាងទិន្នន័យរបស់អ្នក (ឬបើកឯកសារ CSV ហើយចម្លងទាំងអស់) ហើយបិទភ្ជាប់នៅទីនេះ។ ជួរទីមួយត្រូវតែជាចំណងជើង៖ Year, Quarter, School, Age group, Boys, Girls — ហើយបើមាន Teachers, Volunteers, Salvations, Healings, What happened។ |
+| Download a template with our schools and age groups | ទាញយកគំរូ ដែលមានសាលា និងក្រុមអាយុរបស់យើង |
+| Check it | ពិនិត្យមើល |
+| Nothing to read yet — paste the headings and at least one row. | មិនទាន់មានអ្វីត្រូវអានទេ — សូមបិទភ្ជាប់ចំណងជើង និងយ៉ាងហោចណាស់មួយជួរ។ |
+| The first row needs the headings, with Year and Quarter. | ជួរទីមួយត្រូវមានចំណងជើង រួមទាំង Year និង Quarter។ |
+| {n} quarters found | រកឃើញ {n} ត្រីមាស |
+| replaces what is there | ជំនួសអ្វីដែលមានស្រាប់ |
+| New schools to add: | សាលាថ្មីដែលត្រូវបន្ថែម៖ |
+| New age groups to add: | ក្រុមអាយុថ្មីដែលត្រូវបន្ថែម៖ |
+| {n} rows to look at | មាន {n} ជួរដែលត្រូវពិនិត្យ |
+| Bring in {n} quarters | នាំចូល {n} ត្រីមាស |
+| Could not download | មិនអាចទាញយកបានទេ |
+| This replaces what was entered for {list}. Bring it in? | នេះនឹងជំនួសអ្វីដែលបានបញ្ចូលសម្រាប់ {list}។ នាំចូលឬ? |
+| {n} quarters brought in | បាននាំចូល {n} ត្រីមាស |

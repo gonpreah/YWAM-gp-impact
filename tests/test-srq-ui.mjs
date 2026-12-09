@@ -137,6 +137,42 @@ ok('the quarters side by side, this one entered', /55/.test(await txt(page, `[da
 ok('each school with its average', /46/.test(await txt(page, `[data-srqschool="${sids[0]}"]`)) && /9/.test(await txt(page, `[data-srqschool="${sids[1]}"]`)));
 ok('by age group, boys and girls', /12 · 14/.test(await txt(page, `[data-srqage="${aids[0]}"]`)) && /Kindergarten/.test(await txt(page, '#srqAges')));
 if (OUT) { await page.waitForTimeout(300); await page.screenshot({ path: OUT + '/srq-dash.png', fullPage: true }); }
+
+console.log('=== a school: who leads it, its classes; its own teachers and volunteers (Dec 2026) ===');
+await page.click('.mmTabs [data-mmtab="srqset"]'); await page.waitForSelector('#srqSet');
+await page.click(`[data-srqsedit="${sids[0]}"]`); await page.fill('#srqSLead', 'Kim Yan'); await page.fill('#srqSClasses', 'Preschool to Level 5'); await page.click('#srqSSave'); await page.waitForTimeout(700);
+ok('the school shows who leads it and its classes', /Kim Yan/.test(await txt(page, `[data-srqsrow="${sids[0]}"]`)) && /Preschool to Level 5/.test(await txt(page, `[data-srqsrow="${sids[0]}"]`)));
+await page.click('.mmTabs [data-mmtab="srqin"]'); await page.waitForSelector('#srqIn');
+await page.click('[data-srqy="' + now.y + '"]'); await page.click('[data-srqqin="' + now.q + '"]'); await page.waitForTimeout(300);
+await page.fill(`[data-srqst="${sids[0]}|staff"]`, '6'); await page.fill(`[data-srqst="${sids[0]}|vols"]`, '10');
+ok('each school has its own teachers and volunteers, added to the totals', /11 teachers & staff · 13 volunteers/.test(await txt(page, '#srqTotal')), await txt(page, '#srqTotal'));
+await page.fill('#srqNote', 'Christmas party at the church');
+await page.click('#srqSave'); await page.waitForTimeout(900);
+const Q2 = mem['srq:siemreap'].mins['Community Service|LTN'].q[now.y + '-Q' + now.q];
+ok('… saved with the school', Q2.schools[sids[0]].staff === 6 && Q2.schools[sids[0]].vols === 10 && Q2.staff === 5);
+await page.click('.mmTabs [data-mmtab="srqdash"]'); await page.waitForSelector('#srqDash');
+ok('the dashboard counts them in the team, shows the leader and what happened', /11/.test(await txt(page, '#srqYear')) && /Kim Yan/.test(await txt(page, `[data-srqschool="${sids[0]}"]`)) && /Christmas party/.test(await txt(page, '#srqNotes')));
+
+console.log('=== bringing numbers in from a spreadsheet ===');
+const [dl] = await Promise.all([page.waitForEvent('download'), page.click('#srqCsv')]);
+const csv = fs.readFileSync(await dl.path(), 'utf8');
+ok('the year downloads as a spreadsheet, one row a school’s age group', /^﻿?Year,Quarter,School,Age group,Boys,Girls,Teachers,Volunteers,Salvations,Healings,What happened/.test(csv) && /LTN Main,Kindergarten,12,14,6,10/.test(csv), csv.split('\n').slice(0, 3).join(' / '));
+await page.click('#srqDash [data-srqimp]'); await page.waitForSelector('#srqImp');
+const Y0 = now.y - 1;
+const paste = ['Year\tQuarter\tSchool\tAge group\tBoys\tGirls\tTeachers\tVolunteers\tSalvations\tHealings\tWhat happened',
+  `${Y0}\tQ1\tLTN Main\tKindergarten\t10\t11\t5\t8\t2\t1\tStarted level 4`,
+  `${Y0}\tQ1\tLTN Main\t6–11\t20\t18\t\t\t1\t\t`,
+  `${Y0}\tQ1\tGrandfather Lake Village\tKindergarten\t6\t7\t1\t4\t\t\t`,
+  `${Y0}\tQ2\tLTN Main\tKindergarten\t12\t12\t5\t9\t\t\t`,
+  `${Y0}\tQ2\tLTN Main\tKindergarten\tlots\t1\t\t\t\t\t`,
+  `\t\tLTN Main\tKindergarten\t1\t1\t\t\t\t\t`].join('\n');
+await page.fill('#srqImpText', paste); await page.click('#srqImpCheck'); await page.waitForSelector('#srqImpPrev');
+ok('checking shows each quarter before anything is saved', (await page.$$('[data-srqimpq]')).length === 2 && /66 students in 2 schools · 36 boys · 36 girls|72 students/.test(await txt(page, `[data-srqimpq="${Y0}-Q1"]`)) && !mem['srq:siemreap'].mins['Community Service|LTN'].q[Y0 + '-Q1'], await txt(page, `[data-srqimpq="${Y0}-Q1"]`));
+ok('… names the new school, and the rows to look at', /Grandfather Lake Village/.test(await txt(page, '#srqImpNewS')) && /2 rows to look at/.test(await txt(page, '#srqImpBad')));
+await page.click('#srqImpGo'); await page.waitForSelector('#srqDash', { timeout: 8000 }); await page.waitForTimeout(400);
+const B2 = mem['srq:siemreap'].mins['Community Service|LTN'], gl = B2.schools.find(s => s.name === 'Grandfather Lake Village');
+ok('brought in: two quarters, the new school added, the school’s team kept', !!B2.q[Y0 + '-Q1'] && !!B2.q[Y0 + '-Q2'] && !!gl && B2.q[Y0 + '-Q1'].schools[sids[0]].staff === 5 && JSON.stringify(B2.q[Y0 + '-Q1'].schools[gl.id].a[aids[0]]) === '[6,7]' && B2.q[Y0 + '-Q1'].salv === 3);
+ok('… and the dashboard opens on that year', /Grandfather Lake Village/.test(await txt(page, '#srqSchools')) && await page.$eval(`[data-srqdy="${Y0}"]`, b => b.classList.contains('on')));
 await ctx.close();
 
 /* Campus Leadership reads these numbers through the annual report, not My Ministry (they can't open LTN's page) — the server test covers it */
