@@ -178,7 +178,11 @@ console.log('=== the page ===');
   /* the sets above pick words at random, so whether a missed word was later got right (and so
      isn't due today) is chance: make sure one word is still "still learning" for the daily mix */
   await page.evaluate(() => { const P = JSON.parse(localStorage.getItem('gp-kh-progress') || '{}'), k = Object.keys(P);
-    if (!k.some(x => P[x].b === 0)) { const w = k.find(x => P[x].b < 2) || k.find(x => P[x].b < 3); if (w) { P[w] = { b: 0, t: Date.now() }; localStorage.setItem('gp-kh-progress', JSON.stringify(P)); } } });
+    if (!k.some(x => P[x].b === 0)) { const w = k.find(x => P[x].b < 2) || k.find(x => P[x].b < 3); if (w) { P[w] = { b: 0, t: Date.now() }; localStorage.setItem('gp-kh-progress', JSON.stringify(P)); } }
+    /* … and that at least eight are known, which is what brings the Lightning round (the random sets can leave fewer) */
+    let known = Object.keys(P).filter(x => P[x].b >= 2).length;
+    for (const c of GP_KHMER_VOCAB.cats) { if (c.script || known >= 8) continue; for (const w of c.words) { if (known >= 8) break; const key = khKey_(c, w); if (!P[key]) { P[key] = { b: 2, t: Date.now() - 864e5 }; known++; } } }
+    localStorage.setItem('gp-kh-progress', JSON.stringify(P)); });
   await page.click('#khBack'); await page.waitForTimeout(200); await page.click('#khBack'); await page.waitForTimeout(400);
   const home2 = await main(page);
   ok('back home: what you know counted, and a daily mix to practise', /[1-9]\d* of \d+ words known/.test(home2) && !!(await page.$('#khDaily')), home2.slice(0, 200));

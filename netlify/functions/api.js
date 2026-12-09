@@ -15051,9 +15051,10 @@ async function createApplicant_(payload, by) {
      numbers (saveTeamWeek_, the portal's own path: once staff have ticked Arrived, a week that has started), its published
      outreach schedule, the weekly cooking and chores while they are here, and the portal's resources. Nothing of the base. */
 const TEAM_APP_FNS = { getMyBoot: 1, getDuty: 1, teamSaveWeek: 1, getVerseOfDay: 1, getBible: 1, bibleSave: 1, bibleText: 1, evMyRef: 1,
-  saveMyPersonality: 1, saveMyGStrengths: 1, saveMyApest: 1, saveMyWEnergy: 1, teamTests: 1 };
+  saveMyPersonality: 1, saveMyGStrengths: 1, saveMyApest: 1, saveMyWEnergy: 1, teamTests: 1, teamHuntTick: 1, teamHuntPhoto: 1, teamHuntPhotoGet: 1 };
 const TEAM_FN_FEATURE = { getDuty: 'sched', teamSaveWeek: 'numbers', getVerseOfDay: 'bible', getBible: 'bible', bibleSave: 'bible', bibleText: 'bible', evMyRef: 'invite',
-  saveMyPersonality: 'tests', saveMyGStrengths: 'tests', saveMyApest: 'tests', saveMyWEnergy: 'tests', teamTests: 'tests' };
+  saveMyPersonality: 'tests', saveMyGStrengths: 'tests', saveMyApest: 'tests', saveMyWEnergy: 'tests', teamTests: 'tests',
+  teamHuntTick: 'hunt', teamHuntPhoto: 'hunt', teamHuntPhotoGet: 'hunt' };
 /* ==================== What the team app and the student app show (Dec 2026, Andrew) ====================
    "In the admin setting under view, can manually check off what they are able to view and access so that we can just do it
    ourselves." Admin → User view → What they can see: each feature of the short-term team's app and of the student app, ticked
@@ -15061,7 +15062,7 @@ const TEAM_FN_FEATURE = { getDuty: 'sched', teamSaveWeek: 'numbers', getVerseOfD
    added later starts on. The pages hide what is off; the server refuses its calls (TEAM_FN_FEATURE, STU_FN_FEATURE). The
    staff roles aren't here: what staff see follows their ministry, their role and the rules of each part. */
 const VIEW_FEATURES = {
-  team: ['outreach', 'numbers', 'sched', 'resources', 'khmer', 'socials', 'bible', 'invite', 'tests'],
+  team: ['outreach', 'numbers', 'sched', 'resources', 'khmer', 'socials', 'bible', 'invite', 'tests', 'hunt'],
   student: ['sched', 'library', 'goals', 'habits', 'mentor', 'aboutme']
 };
 async function viewAccess_() {
@@ -15297,6 +15298,7 @@ async function teamBootOut_(a, view) {
     access: { off: acc.team.off },
     votd: viewOn_(acc, 'team', 'bible') ? await votdGlanceFor_() : null,
     view: view ? { joined: teamAppJoined_(c) } : undefined,
+    hunt: viewOn_(acc, 'team', 'hunt') ? huntOut_(await huntList_(campus), await huntDone_(c.id)) : null,
     bible: !view && viewOn_(acc, 'team', 'bible') ? (function (r) { return Object.keys(r.plans).length || Object.keys(r.own).length || Object.keys(r.log).length ? r : null; })(bibleMine_(bibleDoc, a.s)) : null };
 }
 /* A team's own GP app, as the team sees it, with its real data (Dec 2026, Andrew: "on the portal for admins … see the view of each of
@@ -15320,6 +15322,7 @@ async function teamCall(username, pin, fn, args) {
   if (fn === 'evMyRef') return evMyOut_(a.s, { id: a.cand.id, campus: a.cand.campus || PORTAL_DEFAULT_CAMPUS });   // their invite code, counted for the team too
   if (TEAM_TEST_FNS[fn]) return teamTestSave_(a, fn, args[0]);   // their own tests, kept with their team's (tests:<candId>)
   if (fn === 'teamTests') return teamTestsOut_(a);
+  if (fn === 'teamHuntTick' || fn === 'teamHuntPhoto' || fn === 'teamHuntPhotoGet') return teamHunt_(a, fn, args);
   if (fn === 'getBible' || fn === 'bibleSave' || fn === 'bibleText') {   // their own reading plans, kept by their own id
     const me = { s: a.s }; BIBLE_VOUCHED.add(me);
     return fn === 'getBible' ? getBible(me, null) : fn === 'bibleSave' ? bibleSave(me, null, args[0], args[1]) : bibleText(me, null, args[0]);
@@ -15339,6 +15342,113 @@ async function teamCall(username, pin, fn, args) {
     return teamBootOut_(a);
   }
   return { ok: false, err: 'team' };
+}
+/* ==================== The scavenger hunt (Dec 2026, Andrew: "can you add a scavenger hunt feature onto the team view for the app?") ====================
+   The base's own "Scavenger hunt · Teams edition" sheet in the team's app: places in town to find and things to do in Khmer, ticked
+   off as the team goes, with a photo for each if they like. One list per campus — HUNT_DEFAULT (the sheet) until Outreach Teams
+   changes it (huntList:<campus> = {list, at, by}); one checklist per team, shared by everyone on it (hunt:<candId> = {done: {itemId:
+   {by, byName, at, photo}}}); each photo its own blob (huntPh:<candId>:<itemId> = {data, by, at}), fetched when it is opened.
+   - The team: the boot's `hunt` ({list, done}); teamCall teamHuntTick(itemId, on), teamHuntPhoto(itemId, jpegBase64 | null — a photo
+     ticks the item too), teamHuntPhotoGet(itemId). Feature 'hunt' (Admin → User view → What they can see).
+   - Outreach Teams (and admins) — huntBoard(campus): the list and how far each team has got; huntSaveList(campus, list | null — back
+     to the sheet); huntPhotoFor(campus, candId, itemId) to look at a team's photo. Anyone on the campus's staff can read the board. */
+const HUNT_DEFAULT = [
+  { id: 'h_laundry', kind: 'place', en: 'Laundry place', km: 'កន្លែងបោកខោអាវ', tip: '' },
+  { id: 'h_cafe', kind: 'place', en: 'A cafe not on base', km: 'ហាងកាហ្វេក្រៅមូលដ្ឋាន', tip: '' },
+  { id: 'h_fruit', kind: 'place', en: 'Fruit vendor', km: 'អ្នកលក់ផ្លែឈើ', tip: '' },
+  { id: 'h_atm', kind: 'place', en: 'ATM', km: 'ម៉ាស៊ីនដកប្រាក់', tip: '' },
+  { id: 'h_pub', kind: 'place', en: 'Pub Street', km: 'ផ្លូវផាប់', tip: '' },
+  { id: 'h_pharmacy', kind: 'place', en: 'Pharmacy', km: 'ឱសថស្ថាន', tip: '' },
+  { id: 'h_angkormarket', kind: 'place', en: 'Angkor Market', km: 'អង្គរម៉ាឃីត', tip: '' },
+  { id: 'h_botanical', kind: 'place', en: 'Botanical Garden', km: 'សួនរុក្ខសាស្ត្រ', tip: '' },
+  { id: 'h_smoothie', kind: 'place', en: 'Smoothie shop', km: 'ហាងទឹកក្រឡុក', tip: '' },
+  { id: 'h_starbucks', kind: 'place', en: 'Starbucks', km: 'ស្តាប៊ឹក', tip: '' },
+  { id: 'h_zando', kind: 'place', en: 'Zando', km: 'ហ្សង់ដូ', tip: '' },
+  { id: 'h_books', kind: 'place', en: 'Book store', km: 'ហាងលក់សៀវភៅ', tip: '' },
+  { id: 'h_palace', kind: 'place', en: 'Royal Palace', km: 'ព្រះរាជដំណាក់', tip: '' },
+  { id: 'h_durian', kind: 'place', en: 'Durian', km: 'ធុរេន', tip: 'ធុរេន · thu-rian' },
+  { id: 'h_chekchien', kind: 'place', en: 'Chek chien (fried banana)', km: 'ចេកចៀន', tip: 'ចេកចៀន · chek chien' },
+  { id: 'h_hello', kind: 'do', en: 'Say hello in Khmer to 3 people', km: 'និយាយសួស្តីជាភាសាខ្មែរទៅមនុស្ស ៣ នាក់', tip: 'ជំរាបសួរ · chum reap suor (polite) · សួស្តី · suosdei' },
+  { id: 'h_name', kind: 'do', en: 'Ask 3 people their name in Khmer', km: 'សួរឈ្មោះមនុស្ស ៣ នាក់ជាភាសាខ្មែរ', tip: 'តើអ្នកឈ្មោះអ្វី? · tae neak chhmuah avei?' },
+  { id: 'h_snacks', kind: 'do', en: 'Find 2 new Khmer snacks', km: 'រកនំខ្មែរថ្មីៗ ២ មុខ', tip: '' },
+  { id: 'h_order', kind: 'do', en: 'Order a snack in Khmer', km: 'កុម្ម៉ង់នំមួយជាភាសាខ្មែរ', tip: 'ខ្ញុំចង់បាន … មួយ · knhom chong ban … muoy (I’d like one …) · អរគុណ · aw kun (thank you)' }
+];
+const HUNT_MAX = { items: 40, photo: 600000 };
+function cleanHuntList_(list) {
+  const ids = {};
+  return (Array.isArray(list) ? list : []).map(function (x) {
+    x = x && typeof x === 'object' ? x : {};
+    let id = /^h_[a-z0-9_]{1,30}$/i.test(String(x.id || '')) ? String(x.id) : 'h_' + crypto.randomBytes(4).toString('hex');
+    if (ids[id]) id = 'h_' + crypto.randomBytes(4).toString('hex'); ids[id] = 1;
+    return { id: id, kind: x.kind === 'do' ? 'do' : 'place', en: orTxt_(x.en, 80), km: orTxt_(x.km, 120), tip: orTxt_(x.tip, 160) };
+  }).filter(function (x) { return x.en; }).slice(0, HUNT_MAX.items);
+}
+async function huntListRec_(campus) { const d = await readJSON('huntList:' + campus, {}); return d && Array.isArray(d.list) ? d : null; }
+async function huntList_(campus) { const d = await huntListRec_(campus); return d ? d.list : HUNT_DEFAULT.map(function (x) { return Object.assign({}, x); }); }
+async function huntDone_(candId) { const d = await readJSON('hunt:' + candId, {}); return d && d.done && typeof d.done === 'object' && !Array.isArray(d.done) ? d.done : {}; }
+function huntOut_(list, done) {
+  const out = {};
+  list.forEach(function (x) { const r = done[x.id]; if (r) out[x.id] = { byName: r.byName || '', at: r.at || '', photo: !!r.photo }; });
+  return { list: list, done: out };
+}
+async function teamHunt_(a, fn, args) {
+  const c = a.cand, campus = c.campus || PORTAL_DEFAULT_CAMPUS, list = await huntList_(campus), id = str_(args[0], 40);
+  if (!list.some(function (x) { return x.id === id; })) return { ok: false, err: 'bad_item' };
+  if (fn === 'teamHuntPhotoGet') { const p = await readJSON('huntPh:' + c.id + ':' + id, {}); return { ok: true, data: (p && typeof p.data === 'string') ? p.data : '' }; }
+  const who = { by: String(a.s.id), byName: String(a.s.name || '').split(' ')[0], at: new Date().toISOString() };
+  if (fn === 'teamHuntPhoto') {
+    const data = args[1];
+    if (data !== null && (typeof data !== 'string' || !/^[A-Za-z0-9+/=]+$/.test(data) || data.length < 100)) return { ok: false, err: 'bad_photo' };
+    if (data && data.length > HUNT_MAX.photo) return { ok: false, err: 'too_big' };
+    if (data) await writeJSON('huntPh:' + c.id + ':' + id, { data: data, by: who.by, at: who.at });
+    else { try { const st = store(); if (typeof st.delete === 'function') await st.delete('huntPh:' + c.id + ':' + id); } catch (e) {} }
+    await mutateKey_('hunt:' + c.id, {}, function (d) {
+      if (!d.done || typeof d.done !== 'object' || Array.isArray(d.done)) d.done = {};
+      if (data) d.done[id] = Object.assign({}, d.done[id] || who, { photo: true });   // a photo ticks it, keeping who found it first
+      else if (d.done[id]) d.done[id].photo = false;
+      return { ok: true };
+    });
+  } else {
+    const on = !!args[1];
+    await mutateKey_('hunt:' + c.id, {}, function (d) {
+      if (!d.done || typeof d.done !== 'object' || Array.isArray(d.done)) d.done = {};
+      if (on) { if (d.done[id]) return { abort: true }; d.done[id] = Object.assign({ photo: false }, who); }
+      else { if (!d.done[id]) return { abort: true }; delete d.done[id]; }
+      return { ok: true };
+    });
+    if (!on) { try { const st = store(); if (typeof st.delete === 'function') await st.delete('huntPh:' + c.id + ':' + id); } catch (e) {} }   // unticked: its photo goes too
+  }
+  return { ok: true, hunt: huntOut_(list, await huntDone_(c.id)) };
+}
+async function huntTeams_(campus) {
+  const today = baseToday_();
+  return (await getTeamTrips_()).filter(function (t) { return t && t.campus === campus && t.candidateId && t.status !== 'cancelled' && !t.deleted && (!t.to || t.to >= addDays_(today, -60)); })
+    .sort(function (x, y) { return (x.from || '9') < (y.from || '9') ? -1 : 1; });
+}
+async function huntBoardOut_(a) {
+  const rec = await huntListRec_(a.campus), list = rec ? rec.list : HUNT_DEFAULT.map(function (x) { return Object.assign({}, x); });
+  const teams = [];
+  for (const t of await huntTeams_(a.campus)) teams.push(Object.assign({ id: t.candidateId, tripId: t.id, name: t.name || '', from: t.from || '', to: t.to || '', size: Number(t.size) || 0 }, huntOut_(list, await huntDone_(t.candidateId))));
+  teams.forEach(function (t) { delete t.list; });
+  return { ok: true, campus: a.campus, canEdit: a.canEdit, list: list, isDefault: !rec, teams: teams };
+}
+async function huntBoard(username, pin, campus) {
+  const a = await orAuth_(username, pin, campus); if (!a) return { ok: false }; if (a.err) return { ok: false, err: a.err };
+  return huntBoardOut_(a);
+}
+async function huntSaveList(username, pin, campus, list) {
+  const a = await orAuth_(username, pin, campus); if (!a) return { ok: false }; if (a.err || !a.canEdit) return { ok: false, err: 'not_authorized' };
+  if (list === null) { try { const st = store(); if (typeof st.delete === 'function') await st.delete('huntList:' + a.campus); } catch (e) {} return huntBoardOut_(a); }
+  const clean = cleanHuntList_(list);
+  if (!clean.length) return { ok: false, err: 'empty_list' };
+  await writeJSON('huntList:' + a.campus, { list: clean, at: new Date().toISOString(), by: a.s.id });
+  return huntBoardOut_(a);
+}
+async function huntPhotoFor(username, pin, campus, candId, itemId) {
+  const a = await orAuth_(username, pin, campus); if (!a) return { ok: false }; if (a.err) return { ok: false, err: a.err };
+  if (!(await huntTeams_(a.campus)).some(function (t) { return t.candidateId === candId; })) return { ok: false, err: 'not_found' };
+  const p = await readJSON('huntPh:' + str_(candId, 60) + ':' + str_(itemId, 40), {});
+  return { ok: true, data: (p && typeof p.data === 'string') ? p.data : '' };
 }
 /* ==================== A school as a group, with one link into the app (Dec 2026, Andrew) ====================
    "What we do for teams portal and the impact app, I want to do the same for the DTS and other training schools … for each
@@ -23351,6 +23461,9 @@ const HANDLERS = {
   teamAppInfo: function (a) { return teamAppInfo(a[0]); },
   teamAppJoin: function (a) { return teamAppJoin(a[0], a[1], a[2]); },
   teamCall: function (a) { return teamCall(a[0], a[1], a[2], a[3]); },
+  huntBoard: function (a) { return huntBoard(a[0], a[1], a[2]); },
+  huntSaveList: function (a) { return huntSaveList(a[0], a[1], a[2], a[3]); },
+  huntPhotoFor: function (a) { return huntPhotoFor(a[0], a[1], a[2], a[3], a[4]); },
   schoolGroups: function (a) { return schoolGroups(a[0], a[1], a[2]); },
   schoolAppLink: function (a) { return schoolAppLink(a[0], a[1], a[2], a[3], a[4]); },
   schoolAppInfo: function (a) { return schoolAppInfo(a[0]); },
