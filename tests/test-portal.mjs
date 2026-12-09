@@ -298,7 +298,20 @@ console.log('=== legal documents, signed on a phone ===');
   ok('a made-up signing link opens nothing', r.body && r.body.ok === false && r.body.err === 'invalid');
   r = await call('portalSignLink', ['nobody', '0000', 'cd_sign']);
   ok('only staff make a signing link', r.body && r.body.ok === false);
+  mem.staff.push(withPin({ id: 'st_otm', name: 'Oti Teams', username: 'oti', campus: 'siemreap', dept: 'Community Service', ministry: 'Outreach Teams', active: true, email: 'oti@x.org' }),
+    withPin({ id: 'st_otp', name: 'Opal Poipet', username: 'opal', campus: 'poipet', dept: 'Community Service', ministry: 'Outreach Teams', active: true, email: 'opal@x.org' }));
   r = await call('portalSignLink', ['dara', '1234', 'cd_sign']);
+  ok('portal staff outside Outreach Teams can no longer make a team’s signing link', r.body && r.body.ok === false && r.body.err === 'teams_staff_only' && !(mem.candidates.find(c => c.id === 'cd_sign').portal || {}).signLink);
+  r = await call('portalSignStatus', ['dara', '1234', 'cd_sign']);
+  ok('… they can still see where it stands, told they can’t make it', r.body.ok && r.body.canMake === false);
+  r = await call('portalSignLink', ['opal', '1234', 'cd_sign']);
+  ok('… nor Outreach Teams on the other campus', r.body && r.body.ok === false);
+  r = await call('portalSignStatus', ['oti', '1234', 'cd_sign']);
+  ok('Outreach Teams on the team’s campus (no portal tick) see it and may make it', r.body.ok && r.body.canMake === true);
+  r = await call('portalSignLink', ['oti', '1234', 'cd_sign']);
+  ok('… and make it', r.body.ok && /^[a-f0-9]{24,}$/.test(r.body.token) && mem.candidates.find(c => c.id === 'cd_sign').portal.signLink.by === 'st_otm');
+  r = await call('portalSignLink', ['sina', '1234', 'cd_sign']);
+  ok('a portal admin makes it too', r.body.ok && r.body.token);
   const token = r.body && r.body.token;
   ok('staff make the team’s signing link: a long token, the people and the five documents', r.body.ok && /^[a-f0-9]{24,}$/.test(token) && r.body.people.map(p => p.key).join() === 'leader,msign0001' && r.body.docs.map(d => d.id).join() === 'photo,accident,liability,acceptance,child' && !JSON.stringify(mem.candidates.find(c => c.id === 'cd_sign')).includes(token));
   r = await call('portalSignOpen', [token]);
@@ -368,7 +381,7 @@ console.log('=== legal documents, signed on a phone ===');
   ok('turning a document back on keeps the contacts', r.body.contacts[0].name === 'Dara Pen');
   await call('portalSaveLegalDocs', ['sina', '1234', {}]);
   const old = token;
-  r = await call('portalSignLink', ['dara', '1234', 'cd_sign']);
+  r = await call('portalSignLink', ['oti', '1234', 'cd_sign']);
   const r2 = await call('portalSignOpen', [old]);
   ok('a new link turns the old one off; what was signed stays', r.body.ok && r.body.token !== old && r2.body.ok === false && Object.keys(r.body.people.find(p => p.key === 'msign0001').signed).length === 3);
   /* any applicant, not only teams: one person, signing from a link or from their own dashboard */
@@ -385,6 +398,7 @@ console.log('=== legal documents, signed on a phone ===');
   mem.candidates = mem.candidates.filter(c => c.id !== 'cd_sign');
   mem.candidates = mem.candidates.filter(c => c.id !== 'cd_lone'); mem.staff = mem.staff.filter(x => x.id !== 'st_lone');
   Object.keys(mem).filter(k => /^tsign:cd_s|^legalSnap:|^legalDocs$/.test(k)).forEach(k => delete mem[k]);
+  mem.staff = mem.staff.filter(x => x.id !== 'st_otm' && x.id !== 'st_otp');
 }
 
 console.log('=== the portal as a tool: meet our team, team strengths, resources ===');

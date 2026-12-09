@@ -17036,7 +17036,23 @@ async function signStatus_(c) {
     people: signPeople_(c).map(function (p) { return { key: p.key, name: p.name, role: p.role, signed: signed[p.key] || {} }; })
   };
 }
+/* Who may MAKE a team's signing link (Dec 2026, Andrew: "only the teams staff or admin can make the legal docs link"):
+   Outreach Teams' people on the team's campus (canLogFor_ — its staff, leader, the department's director) and admins (the
+   app's and the portal's). Not the team itself, and not portal / HR staff who only work the record. Anyone else's
+   application keeps the record's own rule (portalStaffCand_). */
+function signLinkMaker_(s, c) {
+  if (!s) return false;
+  if (!c || c.type !== 'team') return true;
+  return !!(s.isAdmin || isPortalAdmin_(s) || canLogFor_(s, c.campus || PORTAL_DEFAULT_CAMPUS, TEAM_DEPT, TEAM_MIN));
+}
 async function portalSignLink(username, pin, candidateId) {
+  const s0 = await verifyStaff_(username, pin);
+  const rows0 = s0 ? await getCandidates_() : [];
+  const c0 = rows0.find(function (r) { return r && r.id === str_(candidateId, 60); });
+  if (s0 && c0 && c0.type === 'team') {
+    if (!signLinkMaker_(s0, c0)) return { ok: false, err: 'teams_staff_only' };
+    return makeSignLink_({ s: s0, rows: rows0, cand: c0 }, s0.id);
+  }
   const a = await portalStaffCand_(username, pin, candidateId); if (a.out) return a.out;
   return makeSignLink_(a, a.s.id);
 }
@@ -17056,19 +17072,23 @@ async function makeSignLink_(a, by) {
   await writeJSON('candidates', a.rows);
   return Object.assign({ ok: true, token: token }, await signStatus_(c));
 }
-/* the team's leader, from their own dashboard (Dec 2026, Andrew: "make those easy to find"): the same one link staff make,
-   once the application is sent in; a new one turns the old one off. Only a team's own leader — a team member's account has
+/* the team's leader, from their own dashboard: where the signing stands (who has signed). Since Dec 2026 only Outreach
+   Teams' people and admins make the link (signLinkMaker_), so make answers 'teams_staff_only'. Only a team's own leader — a team member's account has
    no application (candidateFor_), so it is refused like every other applicant door. */
 async function portalMySignLink(username, pin, make) {
   const a = await applicantCand_(username, pin); if (a.out) return a.out;
   if (a.cand.type !== 'team') return { ok: false, err: 'not_team' };
   if (!(a.cand.portal && a.cand.portal.submittedAt)) return { ok: false, err: 'not_submitted' };
-  if (!make) return Object.assign({ ok: true }, await signStatus_(a.cand));
-  return makeSignLink_(a, a.s.id);
+  if (!make) return Object.assign({ ok: true, canMake: false }, await signStatus_(a.cand));
+  return { ok: false, err: 'teams_staff_only' };
 }
 async function portalSignStatus(username, pin, candidateId) {
+  const s0 = await verifyStaff_(username, pin);
+  const rows0 = s0 ? await getCandidates_() : [];
+  const c0 = rows0.find(function (r) { return r && r.id === str_(candidateId, 60); });
+  if (s0 && c0 && c0.type === 'team' && signLinkMaker_(s0, c0) && !hrCandOk_(s0, c0)) return Object.assign({ ok: true, canMake: true }, await signStatus_(c0));
   const a = await portalStaffCand_(username, pin, candidateId); if (a.out) return a.out;
-  return Object.assign({ ok: true }, await signStatus_(a.cand));
+  return Object.assign({ ok: true, canMake: signLinkMaker_(a.s, a.cand) }, await signStatus_(a.cand));
 }
 async function findSign_(token) {
   token = String(token || '');

@@ -1116,6 +1116,13 @@ function legalBadge_(c){
   return all+'/'+st.people.length;
 }
 function signUrl_(token){ return location.origin + location.pathname + '?sign=' + token; }
+/* Only Outreach Teams' people and admins make a team's signing link (Dec 2026, Andrew) — the server says so as canMake. The team's
+   leader is told the staff will send it; anyone else on staff who can open the record is told who can. */
+function signStaffOnlyHtml_(st, mine){
+  var h=st && st.link ? '<p class="hint" style="margin:0 0 6px" id="signLinkMade">'+esc(gpT('A signing link was made on {date}.',{date:fmtDate_(st.link.createdAt)}))+'</p>' : '';
+  return h+'<p class="hint" id="signStaffOnly" style="margin:0 0 6px">'+esc(mine ? (st && st.link ? t('Our outreach teams staff sent you this link — ask them if you need it again.') : t('Our outreach teams staff will send you this link once you’re getting ready to come.')) : t('Only the outreach teams staff or an admin can make this link.'))+'</p>';
+}
+function signLinkErr_(d){ return d && d.err==='teams_staff_only' ? t('Only the outreach teams staff or an admin can make this link.') : d && d.err==='closed' ? t('This application is closed.') : t('Could not make the link'); }
 function panelLegalHtml_(c){
   var st=P.signStat && P.signStat.id===c.id ? P.signStat : null;
   var h='<h3 style="margin-top:0">✍️ '+esc(t('Legal documents'))+'</h3>';
@@ -1125,6 +1132,8 @@ function panelLegalHtml_(c){
   if(P.signToken && P.signTokenFor===c.id){
     h+='<div class="linkRow"><input type="text" id="signLinkBox" readonly value="'+esc(signUrl_(P.signToken))+'" onclick="this.select()"><button class="btn small" id="signCopy">'+esc(t('Copy'))+'</button>'+(navigator.share ? '<button class="btn small ghost" id="signShare">📤 '+esc(t('Share'))+'</button>' : '')+'</div>'+
       '<p class="hint">'+esc(t('Send it to the team’s group chat. Making a new link turns this one off.'))+'</p>';
+  } else if(st.canMake===false){
+    h+=signStaffOnlyHtml_(st, false);
   } else {
     h+=(st.link ? '<p class="hint" style="margin:0 0 6px">'+esc(gpT('A link was made on {date}. For security only a new link can be shown — making one turns the old one off.',{date:fmtDate_(st.link.createdAt)}))+'</p>' : '')+
       '<button class="btn small" id="signMakeLink"'+(P.busy?' disabled':'')+'>🔗 '+esc(st.link ? t('Make a new signing link') : t('Make the signing link'))+'</button>';
@@ -1147,7 +1156,7 @@ function bindLegalTab_(c){
   on_('signMakeLink', function(){
     var st=P.signStat; if(st && st.link && !confirm(t('Make a new link? The old one stops working.'))) return;
     P.busy=true; render();
-    run('portalSignLink', [P.auth.user, P.auth.pin, c.id], function(d){ P.busy=false; if(d && d.ok){ P.signToken=d.token; P.signTokenFor=c.id; P.signStat=Object.assign({ id:c.id }, d); } else showMsg(t('Could not make the link')); render(); }, function(){ P.busy=false; showMsg(t('Connection problem — try again.')); render(); });
+    run('portalSignLink', [P.auth.user, P.auth.pin, c.id], function(d){ P.busy=false; if(d && d.ok){ P.signToken=d.token; P.signTokenFor=c.id; P.signStat=Object.assign({ id:c.id }, d); } else showMsg(signLinkErr_(d)); render(); }, function(){ P.busy=false; showMsg(t('Connection problem — try again.')); render(); });
   });
   on_('signCopy', function(){ copyText_(signUrl_(P.signToken)); });
   on_('signShare', function(){ try { navigator.share({ title:t('Legal documents'), text:gpT('{team}: please each sign the YWAM Siem Reap documents here — pick your name and sign on your phone.',{team:candName_(c)}), url:signUrl_(P.signToken) }); } catch(e){} });
@@ -3577,7 +3586,7 @@ function signLinkCardHtml_(candId){
   var key=signLinkKey_(candId), st=P.signStat && P.signStat.id===key ? P.signStat : null, mine=P.signToken && P.signTokenFor===key;
   var h='<div class="card" id="signLinkCard"><h3 style="margin:0 0 4px">✍️ '+esc(t('Link to sign the legal documents'))+'</h3>'+
     '<p class="sub" style="margin:0 0 8px">'+esc(t('Each person opens it, picks their name and reads and signs every form on their phone — no account needed.'))+'</p>';
-  if(!st) return h+'<button class="btn ghost small" id="slShow">'+esc(t('Show the link'))+'</button></div>';
+  if(!st) return h+'<button class="btn ghost small" id="slShow">'+esc(candId ? t('Show the link') : t('See who has signed'))+'</button></div>';
   if(st.busy) return h+'<p class="sub">'+esc(t('Loading…'))+'</p></div>';
   if(st.ok===false) return h+'<p class="sub">'+esc(t('Could not load'))+'</p></div>';
   if(mine){
@@ -3586,6 +3595,8 @@ function signLinkCardHtml_(candId){
       '<button class="btn small" id="slCopy">'+esc(t('Copy'))+'</button>'+(navigator.share ? '<button class="btn small ghost" id="slShare">'+esc(t('Share'))+'</button>' : '')+
       '<a class="btn small ghost" id="slTg" href="https://t.me/share/url?url='+encodeURIComponent(url)+'" target="_blank" rel="noopener">✈️ Telegram</a></div>'+
       '<p class="hint">'+esc(t('Send it to the team’s group chat. Making a new link turns this one off.'))+'</p>';
+  } else if(st.canMake===false){
+    h+=signStaffOnlyHtml_(st, !candId);
   } else {
     if(st.link) h+='<p class="hint" style="margin:0 0 6px">'+esc(gpT('A link was made on {date}. For security only a new link can be shown — making one turns the old one off.',{date:fmtDate_(st.link.createdAt)}))+'</p>';
     h+='<button class="'+(st.link?'linkbtn':'btn small')+'" id="slMake"'+(P.busy?' disabled':'')+'>🔗 '+esc(st.link ? t('Make a new signing link') : t('Make the signing link'))+'</button>';
@@ -3604,7 +3615,7 @@ function bindSignLinkCard_(){
     render();
     var done=function(d){ P.busy=false;
       if(d && d.ok){ P.signStat=Object.assign({ id:key }, d); if(d.token){ P.signToken=d.token; P.signTokenFor=key; } }
-      else if(make) showMsg(d && d.err==='closed' ? t('This application is closed.') : t('Could not make the link'));
+      else if(make) showMsg(signLinkErr_(d));
       else P.signStat={ id:key, ok:false };
       render(); };
     var fail=function(){ P.busy=false; if(!make) P.signStat=null; showMsg(t('Connection problem — try again.')); render(); };

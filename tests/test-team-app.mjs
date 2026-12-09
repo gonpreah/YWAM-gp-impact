@@ -141,12 +141,17 @@ mem.portalResources = { items: [
   { id: 'r_police', kind: 'phone', title: 'Police', note: 'Emergency — Cambodia', value: '117' }
 ], dropped: [] };
 
-/* the link to sign the legal documents: the team's leader makes it too now (Dec 2026); a team member never */
+/* the link to sign the legal documents: only Outreach Teams' people and admins make it (Dec 2026, Andrew); the team's leader
+   sees where it stands; a team member nothing */
 r = await call('portalMySignLink', ['leader@e.com', '1234', true]);
-ok('the leader makes the legal-documents link from their dashboard', r.ok && /^[a-f0-9]{24,128}$/.test(r.token) && Array.isArray(r.people));
+ok('the team’s leader can’t make the legal-documents link', r.ok === false && r.err === 'teams_staff_only' && !(mem.candidates.find(c => c.id === 'c_team').portal || {}).signLink);
+r = await call('portalSignLink', ['cora', '1234', 'c_team']);
+ok('… nor staff outside Outreach Teams', r.ok === false);
+r = await call('portalSignLink', ['ola', '1234', 'c_team']);
+ok('Outreach Teams makes it', r.ok && /^[a-f0-9]{24,128}$/.test(r.token) && Array.isArray(r.people));
 const SIGNTOK = r.token;
 ok('… only its hash is kept, and it opens the team’s signing page', !JSON.stringify(mem.candidates).includes(SIGNTOK) && (await call('portalSignOpen', [SIGNTOK])).ok !== false);
-ok('… without make it only says where things stand (no link handed out)', !(r = await call('portalMySignLink', ['leader@e.com', '1234', false])).token && r.ok && !!r.link);
+ok('… the leader sees where things stand (no link handed out), told they can’t make one', !(r = await call('portalMySignLink', ['leader@e.com', '1234', false])).token && r.ok && !!r.link && r.canMake === false);
 ok('… a team member can’t make one', !(await call('portalMySignLink', [MIA.user, MIA.pin, true])).ok);
 
 /* ---------- 4. the team's own door ---------- */
@@ -277,7 +282,7 @@ const FAKE_GSI = `window.google={accounts:{oauth2:{initTokenClient:function(o){r
 const browser = await chromium.launch({ executablePath: CHROMIUM });
 const errors = [];
 const open = async () => {
-  const ctx = await browser.newContext({ viewport: { width: 390, height: 820 } });
+  const ctx = await browser.newContext({ viewport: { width: 390, height: 820 }, timezoneId: 'Asia/Phnom_Penh' });
   const page = await ctx.newPage();
   page.on('pageerror', e => errors.push('PAGEERROR ' + e.message));
   await page.route('https://accounts.google.com/gsi/client', rr => rr.fulfill({ status: 200, contentType: 'text/javascript', body: FAKE_GSI }));
@@ -435,10 +440,9 @@ page.once('dialog', d => d.accept());
 await page.click('#tappMake'); await page.waitForSelector('#tappUrl', { timeout: 8000 });
 ok('… Make the link: a teams.html?team= link to copy, and who has joined', /teams\.html\?team=[a-f0-9]{48}$/.test(await page.$eval('#tappUrl', e => e.value)) && /have joined/.test(await txt(page, '#tappJoined')));
 ok('both links sit together under “Links to send your team”, above “Where you are”', await page.evaluate(() => { const l = document.getElementById('teamLinks'), tl = document.getElementById('timeline'); return !!l && !!l.querySelector('#tappCard') && !!l.querySelector('#signLinkCard') && !!tl && (l.compareDocumentPosition(tl) & Node.DOCUMENT_POSITION_FOLLOWING) > 0; }));
-await page.click('#slShow'); await page.waitForSelector('#slMake', { timeout: 8000 });
-page.once('dialog', d => d.accept());
-await page.click('#slMake'); await page.waitForSelector('#slUrl', { timeout: 8000 });
-ok('… the legal-documents link: made, to copy, share or send by Telegram, with who has signed', /portal\.html\?sign=[a-f0-9]+$/.test(await page.$eval('#slUrl', e => e.value)) && !!(await page.$('#slTg[href^="https://t.me/share/url"]')) && /have signed everything/.test(await txt(page, '#slTally')));
+ok('… the legal-documents card asks “See who has signed”', /See who has signed/.test(await txt(page, '#slShow')));
+await page.click('#slShow'); await page.waitForSelector('#slTally', { timeout: 8000 });
+ok('… it shows who has signed and says the outreach teams staff sent the link — no button to make one', /have signed everything/.test(await txt(page, '#slTally')) && /outreach teams staff sent you this link/i.test(await txt(page, '#signStaffOnly')) && !(await page.$('#slMake')) && !(await page.$('#slUrl')));
 await ctx.close();
 /* staff: the same card first on the team's record */
 ({ ctx, page } = await open());
@@ -447,7 +451,7 @@ await page.goto(BASE + '/portal.html?open=c_team', { waitUntil: 'load' });
 await page.waitForSelector('#teamLinks', { timeout: 15000 });
 ok('staff: the team’s record opens with “Links to send the team” — the app link and the signing link', /Links to send the team/i.test(await txt(page, '#teamLinks')) && !!(await page.$('#teamLinks #tappCard')) && !!(await page.$('#teamLinks #signLinkCard')));
 await page.click('#slShow'); await page.waitForSelector('#slMake, #slTally', { timeout: 8000 });
-ok('… and shows where the signing stands', /have signed everything/.test(await txt(page, '#signLinkCard')) && /A link was made/.test(await txt(page, '#signLinkCard')));
+ok('… and shows where the signing stands, with Make a new signing link for an admin', /have signed everything/.test(await txt(page, '#signLinkCard')) && /A link was made/.test(await txt(page, '#signLinkCard')) && !!(await page.$('#slMake')) && !(await page.$('#signStaffOnly')));
 await page.click('#tappLoad'); await page.waitForSelector('#tappWho', { timeout: 8000 });
 ok('… the app card lists everyone on the team, those not in the app yet first', (await page.$$('#tappWho [data-tappwho]')).length === 4 && /Not yet/.test(await txt(page, '#tappWho [data-tappwho]:first-child')) && /In the app/.test(await txt(page, '#tappWho [data-tappwho="m1"]')));
 await page.click('#tappSee');
