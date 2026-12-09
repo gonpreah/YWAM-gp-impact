@@ -2028,6 +2028,20 @@ GP Education.)
 - **Who**: writing — `canLogFor_` that ministry (its people, its leader, the Community Service director, admins, the Finances
   leader); reading — those and Campus Leadership of the campus (for the annual report). They are `numbersExempt_` (no numbers
   people, no "numbers due"). Their old weekly numbers and school-tool data stay saved and are no longer shown on their page.
+- **Simpler for the LTN leaders** (Dec 2026, Andrew, after a check-in with Kim Yan: "making things quarterly … salvations, healings …
+  volunteers and staff per quarter … all the schools and the slum ministry … kids enrolled, age groups, gender … they have all the data …
+  export it … 2026 quarter 1, 2, 3 and 4 … and 2027"): a school (or a place they serve, e.g. a village children's ministry) also keeps who
+  leads it (`lead`) and its classes and levels (`classes`, `#srqSLead` / `#srqSClasses`); each school's quarter has its own teachers & staff
+  and volunteers (`schools[id].staff` / `.vols`, `[data-srqst="id|staff|vols"]`), added to the quarter's whole-ministry staff and volunteers
+  (`srqSum_`; the boxes say "(whole ministry)" and "count each person once"); the note is "What happened this quarter" and the dashboard lists
+  them (`#srqNotes`). **📥 Bring in from a spreadsheet** (`data-srqimp` on the dashboard, Enter a quarter and the first-time card;
+  `srqImpHtml_` / `bindSrqImp_` / `srqImpPlan_`, `#srqImp`): paste rows (tab, comma or semicolon) with the headings Year · Quarter · School ·
+  Age group · Boys · Girls (· Teachers · Volunteers · Salvations · Healings · What happened, `SRQ_COLS`, any order); **Check it** shows each
+  quarter (`[data-srqimpq]`, "replaces what is there"), new schools and age groups, rows to look at; **Bring in n quarters** →
+  `srqSave(…, 'import', {quarters: [{y, q, schools: [{name, a: {ageLabel: [b, g]}, staff, vols}], staff, vols, salv, heal, note}]})` — one write:
+  schools and age groups matched by name (any case), the missing ones added, each quarter replaced (`imported: true`); a quarter not yet
+  allowed refuses the whole lot (`bad_quarter`), past 10 age groups `too_many_ages`, ≤40 quarters. ⬇ Download a template (their schools ×
+  age groups) and ⬇ Download {year} as a spreadsheet (`srqCsvOut_`, the same columns, so it goes back in). Khmer §238.
 - tests/test-srq.mjs (server), tests/test-srq-ui.mjs. Khmer §186. sw.js SHELL v45.
 
 ## Intercession on My Ministry — Wednesdays and the fast (teams/25-intercession.js, Nov 2026, Uriah)

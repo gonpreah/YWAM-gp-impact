@@ -102,6 +102,30 @@ const s3 = a.book.schools.find((s) => s.name === 'Spare').id;
 a = await call('srqSave', ['lina', '1234', ...L, 'school', { id: s3, remove: true }]);
 ok('one with none can', !a.book.schools.some((s) => s.id === s3));
 
+console.log('\n=== a school: who leads it, its classes, its own teachers and volunteers (Dec 2026) ===');
+a = await call('srqSave', ['lina', '1234', ...L, 'school', { id: s1, name: 'LTN Main', place: 'Svay Dangkum', lead: '  Kim Yan  ', classes: 'Preschool to Level 5' }]);
+ok('a school keeps who leads it and its classes', a.ok && a.book.schools.find((s) => s.id === s1).lead === 'Kim Yan' && a.book.schools.find((s) => s.id === s1).classes === 'Preschool to Level 5');
+a = await call('srqSave', ['lina', '1234', ...L, 'quarter', { y: 2025, q: 1, rec: { schools: { [s1]: { a: { [G[0]]: [5, 6] }, staff: 7, vols: '12' } }, staff: 2 } }]);
+ok('a school’s own teachers and volunteers are kept with its quarter', a.book.q['2025-Q1'].schools[s1].staff === 7 && a.book.q['2025-Q1'].schools[s1].vols === 12 && a.book.q['2025-Q1'].staff === 2);
+
+console.log('\n=== bringing numbers in from a spreadsheet ===');
+const imp = { quarters: [
+  { y: 2025, q: 3, salv: 4, heal: 2, note: 'Christmas party', staff: 1, schools: [
+    { name: 'ltn main', a: { Kindergarten: [10, 11], Primary: ['8', 7] }, staff: 6, vols: 9 },
+    { name: 'Grandfather Lake Village', a: { Kindergarten: [4, 5], 'All ages': [2, 3] }, staff: 1, vols: 3 }] },
+  { y: 2025, q: 4, schools: [{ name: 'LTN Main', a: { Primary: [1, 1] } }] }] };
+a = await call('srqSave', ['lina', '1234', ...L, 'import', imp]);
+const Q3 = a.book && a.book.q['2025-Q3'], newS = a.book && a.book.schools.find((s) => s.name === 'Grandfather Lake Village'), allA = a.book && a.book.ages.find((g) => g.label === 'All ages');
+ok('two quarters brought in in one go', a.ok && a.quarters.join() === '2025-Q3,2025-Q4' && !!a.book.q['2025-Q4'] && a.book.q['2025-Q4'].imported === true);
+ok('… a school is matched by its name whatever the case, a new one is added', Q3 && JSON.stringify(Q3.schools[s1].a) === JSON.stringify({ [G[0]]: [10, 11], [G[1]]: [8, 7] }) && !!newS && a.added.schools.join() === 'Grandfather Lake Village');
+ok('… a new age group is added too, and the school’s own team is kept', !!allA && a.added.ages.join() === 'All ages' && JSON.stringify(Q3.schools[newS.id].a[allA.id]) === '[2,3]' && Q3.schools[s1].staff === 6 && Q3.schools[newS.id].vols === 3);
+ok('… the quarter’s salvations, healings, its own staff and what happened', Q3.salv === 4 && Q3.heal === 2 && Q3.staff === 1 && Q3.note === 'Christmas party');
+ok('a quarter that hasn’t come yet is refused, and nothing is written', (await call('srqSave', ['lina', '1234', ...L, 'import', { quarters: [{ y: 2025, q: 2, schools: [{ name: 'Brand new' }] }, { y: farQ.y, q: farQ.q, schools: [] }] }])).err === 'bad_quarter' &&
+  !(await call('srqGet', ['lina', '1234', ...L])).book.schools.some((s) => s.name === 'Brand new'));
+ok('nothing to bring in, or someone who may not write, is refused', (await call('srqSave', ['lina', '1234', ...L, 'import', { quarters: [] }])).err === 'nothing' && (await call('srqSave', ['cal', '1234', ...L, 'import', imp])).err === 'not_authorized');
+const many = { quarters: [{ y: 2025, q: 1, schools: [{ name: 'LTN Main', a: Object.fromEntries(Array.from({ length: 9 }, (_, i) => ['Age ' + i, [1, 1]])) }] }] };
+ok('more than ten age groups is refused, and nothing is written', (await call('srqSave', ['lina', '1234', ...L, 'import', many])).err === 'too_many_ages' && (await call('srqGet', ['lina', '1234', ...L])).book.ages.length === 4);
+
 console.log('\n=== nothing else of theirs is touched ===');
 ok('no numbers-due reminder for them', !JSON.stringify((await call('getMyBoot', ['lina', '1234'])).numbers || {}).includes('"LTN"'));
 ok('nothing of it on the public getData', !JSON.stringify(await call('getData', [''])).includes('Kindergarten'));

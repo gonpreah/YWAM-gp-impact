@@ -34,15 +34,16 @@ function srqTake_(st, d){
 function srqQk_(y, q){ return y+'-Q'+q; }
 /* one quarter's figures: students (boys, girls, by school, by age), schools running, and the team and fruit */
 function srqSum_(book, rec){
-  var o={ n:0, b:0, g:0, schools:0, by:{}, age:{}, staff:0, vols:0, salv:0, heal:0, has:!!rec };
+  var o={ n:0, b:0, g:0, schools:0, by:{}, team:{}, age:{}, staff:0, vols:0, salv:0, heal:0, has:!!rec };
   if(!rec) return o;
   book.ages.forEach(function(a){ o.age[a.id]=[0,0]; });
   Object.keys(rec.schools||{}).forEach(function(sid){
     var A=(rec.schools[sid]||{}).a||{}, n=0; o.schools++;
     Object.keys(A).forEach(function(aid){ var v=A[aid]||[0,0]; n+=(v[0]||0)+(v[1]||0); o.b+=v[0]||0; o.g+=v[1]||0; if(o.age[aid]){ o.age[aid][0]+=v[0]||0; o.age[aid][1]+=v[1]||0; } });
     o.by[sid]=n; o.n+=n;
+    var R=rec.schools[sid]||{}; o.team[sid]=[R.staff||0, R.vols||0]; o.staff+=R.staff||0; o.vols+=R.vols||0;
   });
-  ['staff','vols','salv','heal'].forEach(function(k){ o[k]=rec[k]||0; });
+  o.staff+=rec.staff||0; o.vols+=rec.vols||0; o.salv=rec.salv||0; o.heal=rec.heal||0; o.note=rec.note||'';
   return o;
 }
 function srqAvg_(l){ return l.length ? Math.round(l.reduce(function(a,b){ return a+b; },0)/l.length) : 0; }
@@ -53,9 +54,10 @@ function srqPaneHtml_(cur){
     if(st.err) return '<div class="card"><p class="sub" style="margin:0 0 8px">⚠️ '+esc(t('Couldn’t load the schools.'))+'</p><button class="btn ghost" id="srqRetry">'+esc(t('Try again'))+'</button></div>';
     return '<div class="card"><p class="sub" style="margin:0">'+esc(t('Loading…'))+'</p></div>';
   }
+  if(st.imp && st.can.write) return srqImpHtml_(st);
   if(!st.book.schools.length && cur!=='srqset') return '<div class="card srqStart" id="srqStart"><h3 style="margin:0 0 6px">🏫 '+esc(t('First, your schools'))+'</h3>'+
     '<p class="sub" style="margin:0 0 10px">'+esc(t('Add each school you run, then enter each quarter’s numbers: students by age group, boys and girls, your team, salvations and healings.'))+'</p>'+
-    (st.can.write ? '<button class="btn" data-mmtab="srqset">'+esc(t('Add our schools'))+'</button>' : '')+'</div>';
+    (st.can.write ? '<div class="srqSave"><button class="btn" data-mmtab="srqset">'+esc(t('Add our schools'))+'</button><button class="btn ghost" data-srqimp="1">📥 '+esc(t('Bring in from a spreadsheet'))+'</button></div>' : '')+'</div>';
   if(cur==='srqin') return srqInHtml_(st);
   if(cur==='srqset') return srqSetHtml_(st);
   return srqDashHtml_(st);
@@ -70,6 +72,7 @@ function srqYearsHtml_(st, attr, cur){
 function srqDashHtml_(st){
   var B=st.book, y=st.dy, sums=[1,2,3,4].map(function(q){ return srqSum_(B, B.q[srqQk_(y,q)]); }), have=sums.filter(function(s){ return s.has; });
   var h='<div class="srqDash" id="srqDash">'+srqYearsHtml_(st, 'data-srqdy', y);
+  if(st.can.write) h+='<div class="srqTools"><button class="btn ghost small" data-srqimp="1">📥 '+esc(t('Bring in from a spreadsheet'))+'</button>'+(Object.keys(B.q).some(function(k){ return k.indexOf(y+'-')===0; }) ? '<button class="btn ghost small" id="srqCsv">⬇ '+esc(gpT('Download {year} as a spreadsheet',{year:y}))+'</button>' : '')+'</div>';
   if(!have.length) h+='<div class="card"><p class="sub" style="margin:0 0 10px">'+esc(gpT('Nothing entered for {year} yet.',{year:y}))+'</p>'+(st.can.write ? '<button class="btn" data-srqgoy="'+y+'">'+esc(t('Enter a quarter'))+'</button>' : '')+'</div></div>';
   if(!have.length) return h;
   /* the year */
@@ -94,7 +97,8 @@ function srqDashHtml_(st){
     [1,2,3,4].map(function(q){ return '<th>'+esc(gpT('Q{n}',{n:q}))+'</th>'; }).join('')+'<th>'+esc(t('Average'))+'</th></tr></thead><tbody>'+
     B.schools.filter(function(S){ return running[S.id] || !S.off; }).map(function(S){
       var vals=sums.map(function(s){ return s.has && s.by[S.id]!==undefined ? s.by[S.id] : null; }), got=vals.filter(function(v){ return v!==null; });
-      return '<tr data-srqschool="'+esc(S.id)+'"><th scope="row">'+esc(S.name)+(S.place ? '<small>'+esc(S.place)+'</small>' : '')+'</th>'+vals.map(function(v){ return '<td>'+(v===null ? '–' : v)+'</td>'; }).join('')+'<td><b>'+(got.length ? srqAvg_(got) : '–')+'</b></td></tr>'; }).join('')+
+      var tm=sums.filter(function(s){ return s.has && s.team[S.id]; }).pop(), tmL=tm && (tm.team[S.id][0] || tm.team[S.id][1]) ? '🧑‍🏫 '+tm.team[S.id][0]+' · 🤝 '+tm.team[S.id][1] : '';
+      return '<tr data-srqschool="'+esc(S.id)+'"><th scope="row">'+esc(S.name)+(S.place ? '<small>📍 '+esc(S.place)+'</small>' : '')+(S.lead ? '<small>👑 '+esc(S.lead)+'</small>' : '')+(S.classes ? '<small>📚 '+esc(S.classes)+'</small>' : '')+(tmL ? '<small data-srqteam="'+esc(S.id)+'">'+esc(tmL)+'</small>' : '')+'</th>'+vals.map(function(v){ return '<td>'+(v===null ? '–' : v)+'</td>'; }).join('')+'<td><b>'+(got.length ? srqAvg_(got) : '–')+'</b></td></tr>'; }).join('')+
     '</tbody></table></div></section>';
   /* by age group, boys and girls */
   var pick=st.ageQ||0, A=pick ? sums[pick-1] : null, ageRows=B.ages.map(function(a){
@@ -106,6 +110,8 @@ function srqDashHtml_(st){
     '<div class="srqKey"><span class="srqSw boy"></span>'+esc(t('Boys'))+' <span class="srqSw girl"></span>'+esc(t('Girls'))+'</div>'+
     ageRows.map(function(r){ return '<div class="srqAgeRow" data-srqage="'+esc(r[0].id)+'"><span class="srqAgeL">'+esc(t(r[0].label))+'</span><span class="srqAgeBar"><i class="boy" style="width:'+(r[1]/maxA*100)+'%"></i><i class="girl" style="width:'+(r[2]/maxA*100)+'%"></i></span>'+
       '<span class="srqAgeN">'+r[1]+' · '+r[2]+'</span></div>'; }).join('')+'</section>';
+  var notes=sums.map(function(s,i){ return [i+1, s]; }).filter(function(x){ return x[1].has && x[1].note; });
+  if(notes.length) h+='<section class="srqNotes" id="srqNotes"><h3>'+esc(t('What happened'))+'</h3>'+notes.map(function(x){ return '<div class="srqNoteQ" data-srqnote="'+x[0]+'"><b>'+esc(gpT('Q{n}',{n:x[0]}))+'</b><p>'+esc(x[1].note)+'</p></div>'; }).join('')+'</section>';
   return h+'</div>';
 }
 function srqTile_(ic, n, label, sub){ return '<div class="srqTile"><span aria-hidden="true">'+ic+'</span><b>'+n+'</b><span>'+esc(label)+'</span>'+(sub ? '<small>'+esc(sub)+'</small>' : '')+'</div>'; }
@@ -119,11 +125,13 @@ function srqDraft_(st){
   return st.draft[k];
 }
 function srqInHtml_(st){
+  if(st.imp) return srqImpHtml_(st);
   var B=st.book, k=srqQk_(st.y, st.q), D=srqDraft_(st), saved=B.q[k], ro=!st.can.write;
   var last=st.now.q===4 ? srqQk_(st.now.y+1,1) : srqQk_(st.now.y, st.now.q+1);
   var h='<div class="srqIn" id="srqIn">'+srqYearsHtml_(st, 'data-srqy', st.y)+
     '<div class="srqChips">'+[1,2,3,4].map(function(q){ var qk=srqQk_(st.y,q), later=qk>last;
       return '<button class="srqChip'+(q===st.q?' on':'')+(B.q[qk]?' done':'')+'" data-srqqin="'+q+'"'+(later?' disabled':'')+'>'+esc(gpT('Q{n}',{n:q}))+(B.q[qk]?' ✓':'')+'</button>'; }).join('')+'</div>'+
+    (ro ? '' : '<div class="srqTools"><button class="btn ghost small" data-srqimp="1">📥 '+esc(t('Bring in from a spreadsheet'))+'</button></div>')+
     '<p class="hint srqWhen">'+esc(srqQName_(st.y, st.q))+(saved ? ' · '+esc(gpT('Saved by {name}',{name:saved.byName||''})) : ' · '+esc(t('Not entered yet')))+'</p>';
   if(!ro && D.fresh){ var pk=st.q===1 ? srqQk_(st.y-1,4) : srqQk_(st.y, st.q-1); if(B.q[pk]) h+='<button class="btn ghost srqCopy" id="srqCopy" data-srqfrom="'+pk+'">📋 '+esc(t('Copy last quarter’s students'))+'</button>'; }
   B.schools.forEach(function(S){
@@ -131,15 +139,17 @@ function srqInHtml_(st){
     if(S.off && !on) return;
     h+='<section class="srqSchIn'+(on?'':' off')+'" data-srqsin="'+esc(S.id)+'"><label class="srqRun"><input type="checkbox" data-srqrun="'+esc(S.id)+'"'+(on?' checked':'')+(ro?' disabled':'')+'><b>'+esc(S.name)+'</b>'+(S.place ? '<small>'+esc(S.place)+'</small>' : '')+
       '<span class="srqSchTot" data-srqstot="'+esc(S.id)+'"></span></label>';
-    if(on){ h+='<div class="srqGrid" role="table"><div class="srqGH" role="row"><span role="columnheader">'+esc(t('Age group'))+'</span><span role="columnheader">'+esc(t('Boys'))+'</span><span role="columnheader">'+esc(t('Girls'))+'</span></div>'+
+    if(on){ h+='<div class="srqSchTeam">'+[['staff','🧑‍🏫',t('Teachers & staff')],['vols','🤝',t('Volunteers')]].map(function(x){ var v=(D.schools[S.id]||{})[x[0]];
+        return '<label class="srqField"><span>'+x[1]+' '+esc(x[2])+'</span><input type="number" inputmode="numeric" min="0" max="5000" class="srqNum" data-srqst="'+esc(S.id)+'|'+x[0]+'" value="'+(v ? esc(String(v)) : '')+'"'+(ro?' disabled':'')+'></label>'; }).join('')+'</div>'+
+      '<div class="srqGrid" role="table"><div class="srqGH" role="row"><span role="columnheader">'+esc(t('Age group'))+'</span><span role="columnheader">'+esc(t('Boys'))+'</span><span role="columnheader">'+esc(t('Girls'))+'</span></div>'+
       B.ages.map(function(a){ var v=A[a.id]||['',''];
         return '<div class="srqGR" role="row"><span role="rowheader">'+esc(t(a.label))+'</span>'+[0,1].map(function(i){ return '<input type="number" inputmode="numeric" min="0" max="5000" class="srqNum" data-srqn="'+esc(S.id)+'|'+esc(a.id)+'|'+i+'" value="'+(v[i]===''||v[i]==null||v[i]===0&&D.fresh?'':esc(String(v[i])))+'" aria-label="'+esc(S.name+' · '+a.label+' · '+(i?t('Girls'):t('Boys')))+'"'+(ro?' disabled':'')+'>'; }).join('')+'</div>'; }).join('')+'</div>'; }
     h+='</section>';
   });
-  h+='<section class="srqTeam"><h3>'+esc(t('Our team and what God did'))+'</h3><div class="srqTeamGrid">'+
-    [['staff','🧑‍🏫',t('Staff')],['vols','🤝',t('Volunteers')],['salv','✝️',t('Salvations')],['heal','🙌',t('Healings')]].map(function(x){
+  h+='<section class="srqTeam"><h3>'+esc(t('Our team and what God did'))+'</h3><p class="hint" style="margin:-4px 0 8px">'+esc(t('Count each teacher or volunteer once — at their school above, or here if they serve across the whole ministry.'))+'</p><div class="srqTeamGrid">'+
+    [['staff','🧑‍🏫',t('Staff (whole ministry)')],['vols','🤝',t('Volunteers (whole ministry)')],['salv','✝️',t('Salvations')],['heal','🙌',t('Healings')]].map(function(x){
       return '<label class="srqField"><span>'+x[1]+' '+esc(x[2])+'</span><input type="number" inputmode="numeric" min="0" max="5000" class="srqNum" data-srqf="'+x[0]+'" value="'+(D[x[0]]===''||D[x[0]]==null||(D[x[0]]===0&&D.fresh)?'':esc(String(D[x[0]])))+'"'+(ro?' disabled':'')+'></label>'; }).join('')+'</div>'+
-    '<label class="f" for="srqNote">'+esc(t('A note (optional)'))+'</label><textarea id="srqNote" rows="2" maxlength="800"'+(ro?' disabled':'')+' placeholder="'+esc(t('Anything to remember about this quarter'))+'">'+esc(D.note||'')+'</textarea></section>';
+    '<label class="f" for="srqNote">'+esc(t('What happened this quarter (optional)'))+'</label><textarea id="srqNote" rows="3" maxlength="800"'+(ro?' disabled':'')+' placeholder="'+esc(t('Events, stories, answers to prayer…'))+'">'+esc(D.note||'')+'</textarea></section>';
   h+='<div class="srqTotal" id="srqTotal"></div>';
   if(!ro) h+='<div class="srqSave"><button class="btn" id="srqSave">'+esc(saved ? t('Save changes') : t('Save this quarter'))+'</button>'+(saved ? '<button class="linkbtn" id="srqClear">'+esc(t('Clear this quarter'))+'</button>' : '')+'</div>';
   return h+'</div>';
@@ -148,19 +158,19 @@ function srqQName_(y, q){ var M=[['January','March'],['April','June'],['July','S
 /* the totals, painted in place as boxes change — never a redraw while typing */
 function srqPaint_(){
   var st=srqState_(); if(!st.book || !document.getElementById('srqIn')) return;
-  var D=srqDraft_(st), all=0, b=0, g=0, n=0;
+  var D=srqDraft_(st), all=0, b=0, g=0, n=0, tm=(+D.staff||0), vo=(+D.vols||0);
   Object.keys(D.schools).forEach(function(sid){ var A=D.schools[sid].a||{}, tot=0;
     Object.keys(A).forEach(function(aid){ var v=A[aid]||[]; tot+=(+v[0]||0)+(+v[1]||0); b+=+v[0]||0; g+=+v[1]||0; });
-    all+=tot; n++; var el=document.querySelector('[data-srqstot="'+sid+'"]'); if(el) el.textContent=gpT('{n} students',{n:tot}); });
-  var T=document.getElementById('srqTotal'); if(T) T.textContent=gpT('{n} students in {s} schools · {b} boys · {g} girls',{n:all, s:n, b:b, g:g});
+    tm+=+D.schools[sid].staff||0; vo+=+D.schools[sid].vols||0; all+=tot; n++; var el=document.querySelector('[data-srqstot="'+sid+'"]'); if(el) el.textContent=gpT('{n} students',{n:tot}); });
+  var T=document.getElementById('srqTotal'); if(T) T.textContent=gpT('{n} students in {s} schools · {b} boys · {g} girls',{n:all, s:n, b:b, g:g})+' · '+gpT('{t} teachers & staff · {v} volunteers',{t:tm, v:vo});
 }
 /* ---------- schools and age groups ---------- */
 function srqSetHtml_(st){
   var B=st.book, ro=!st.can.write, E=st.edit||{};
-  var h='<div class="srqSet" id="srqSet"><section><h3>🏫 '+esc(t('Our schools'))+'</h3>';
+  var h='<div class="srqSet" id="srqSet"><section><h3>🏫 '+esc(t('Our schools'))+'</h3><p class="hint" style="margin-top:-4px">'+esc(t('Each school, and each place you serve like a village children’s ministry.'))+'</p>';
   h+=B.schools.length ? '<div class="srqList">'+B.schools.map(function(S){
     if(E.school===S.id) return srqSchoolFormHtml_(S);
-    return '<div class="srqItem'+(S.off?' off':'')+'" data-srqsrow="'+esc(S.id)+'"><div><b>'+esc(S.name)+'</b>'+(S.place ? '<small>📍 '+esc(S.place)+'</small>' : '')+(S.off ? '<small>'+esc(t('Not running any more'))+'</small>' : '')+'</div>'+
+    return '<div class="srqItem'+(S.off?' off':'')+'" data-srqsrow="'+esc(S.id)+'"><div><b>'+esc(S.name)+'</b>'+(S.place ? '<small>📍 '+esc(S.place)+'</small>' : '')+(S.lead ? '<small>👑 '+esc(S.lead)+'</small>' : '')+(S.classes ? '<small>📚 '+esc(S.classes)+'</small>' : '')+(S.off ? '<small>'+esc(t('Not running any more'))+'</small>' : '')+'</div>'+
       (ro ? '' : '<button class="linkbtn" data-srqsedit="'+esc(S.id)+'">'+esc(t('Edit'))+'</button>')+'</div>'; }).join('')+'</div>' : '<p class="hint">'+esc(t('No schools yet.'))+'</p>';
   if(!ro) h+=E.school==='new' ? srqSchoolFormHtml_(null) : '<button class="btn ghost" id="srqSAdd">＋ '+esc(t('Add a school'))+'</button>';
   h+='</section><section><h3>👶 '+esc(t('Age groups'))+'</h3><p class="hint" style="margin-top:-4px">'+esc(t('Your own groups, in the order you want them. Students are counted boys and girls in each.'))+'</p>';
@@ -178,6 +188,8 @@ function srqSetHtml_(st){
 function srqSchoolFormHtml_(S){
   return '<div class="srqForm" id="srqSForm"><label class="f" for="srqSName">'+esc(t('School name'))+'</label><input id="srqSName" maxlength="60" value="'+esc(S ? S.name : '')+'">'+
     '<label class="f" for="srqSPlace">'+esc(t('Where it is (optional)'))+'</label><input id="srqSPlace" maxlength="60" value="'+esc(S ? S.place||'' : '')+'" placeholder="'+esc(t('A village, an area…'))+'">'+
+    '<label class="f" for="srqSLead">'+esc(t('Who leads it (optional)'))+'</label><input id="srqSLead" maxlength="80" value="'+esc(S ? S.lead||'' : '')+'">'+
+    '<label class="f" for="srqSClasses">'+esc(t('Classes and levels (optional)'))+'</label><input id="srqSClasses" maxlength="80" value="'+esc(S ? S.classes||'' : '')+'" placeholder="'+esc(t('e.g. Preschool to Level 5'))+'">'+
     (S ? '<label class="srqRun"><input type="checkbox" id="srqSOff"'+(S.off?' checked':'')+'> '+esc(t('Not running any more'))+'</label>' : '')+
     '<div class="srqSave"><button class="btn" id="srqSSave">'+esc(t('Save'))+'</button><button class="linkbtn" id="srqSCancel">'+esc(t('Cancel'))+'</button>'+(S ? '<button class="linkbtn danger" id="srqSDel">'+esc(t('Remove'))+'</button>' : '')+'</div></div>';
 }
@@ -189,13 +201,17 @@ function srqSave_(kind, x, then){
     if(d && d.ok){ srqTake_(st, d); if(then) then(d); render(); return; }
     var e=d && d.err;
     showMsg(e==='in_use' ? (kind==='ages' ? gpT('These age groups have numbers in them, so they can’t be taken off: {list}',{list:(d.ages||[]).join(', ')}) : t('This school has numbers entered, so it can’t be removed. Mark it as not running instead.')) :
-      e==='no_name' ? t('Give the school a name.') : e==='too_many' ? t('That is as many as it can hold.') : t('Could not save'));
+      e==='no_name' ? t('Give the school a name.') : e==='too_many' || e==='too_many_schools' ? t('That is as many as it can hold.') :
+      e==='too_many_ages' ? t('That would be more than 10 age groups — match the spreadsheet’s age groups to ours first.') : e==='bad_quarter' ? t('One of those quarters can’t be entered yet.') : t('Could not save'));
   }, function(){ st.saving=false; showMsg(t('Could not save')); });
 }
 function bindSrq_(){
-  if(!document.getElementById('srqIn') && !document.getElementById('srqDash') && !document.getElementById('srqSet') && !document.getElementById('srqStart') && !document.getElementById('srqRetry')) return;
+  if(!document.getElementById('srqIn') && !document.getElementById('srqDash') && !document.getElementById('srqSet') && !document.getElementById('srqStart') && !document.getElementById('srqRetry') && !document.getElementById('srqImp')) return;
   var st=srqState_(), on=function(id, fn){ var el=document.getElementById(id); if(el) el.onclick=fn; };
   on('srqRetry', function(){ st.err=''; srqLoad_(); render(); });
+  document.querySelectorAll('[data-srqimp]').forEach(function(b){ b.onclick=function(){ st.imp={ text:'' }; S.mmTab='srqin'; render(); window.scrollTo(0,0); }; });
+  on('srqCsv', function(){ srqDownload_(srqCsvOut_(st, st.dy), srqSel_().min+' '+st.dy+'.csv'); });
+  if(document.getElementById('srqImp')){ bindSrqImp_(st); return; }
   document.querySelectorAll('[data-srqdy]').forEach(function(b){ b.onclick=function(){ st.dy=Number(b.getAttribute('data-srqdy')); st.ageQ=0; render(); }; });
   document.querySelectorAll('[data-srqageq]').forEach(function(b){ b.onclick=function(){ st.ageQ=Number(b.getAttribute('data-srqageq')); render(); }; });
   document.querySelectorAll('[data-srqgoy]').forEach(function(b){ b.onclick=function(){ st.y=Number(b.getAttribute('data-srqgoy')); st.q=st.y<st.now.y ? 1 : st.now.q; S.mmTab='srqin'; render(); window.scrollTo(0,0); }; });
@@ -206,6 +222,8 @@ function bindSrq_(){
     var D=srqDraft_(st);
     document.querySelectorAll('[data-srqn]').forEach(function(i){ i.oninput=function(){ var p=i.getAttribute('data-srqn').split('|'), S=D.schools[p[0]]=D.schools[p[0]]||{ a:{} };
       S.a=S.a||{}; var v=S.a[p[1]]=S.a[p[1]]||['','']; v[Number(p[2])]=i.value==='' ? '' : Math.max(0, Math.round(+i.value)||0); delete D.fresh; srqPaint_(); }; });
+    document.querySelectorAll('[data-srqst]').forEach(function(i){ i.oninput=function(){ var p=i.getAttribute('data-srqst').split('|'), S=D.schools[p[0]]=D.schools[p[0]]||{ a:{} };
+      S[p[1]]=i.value==='' ? '' : Math.max(0, Math.round(+i.value)||0); delete D.fresh; srqPaint_(); }; });
     document.querySelectorAll('[data-srqf]').forEach(function(i){ i.oninput=function(){ D[i.getAttribute('data-srqf')]=i.value==='' ? '' : Math.max(0, Math.round(+i.value)||0); delete D.fresh; }; });
     var nt=document.getElementById('srqNote'); if(nt) nt.oninput=function(){ D.note=nt.value; };
     document.querySelectorAll('[data-srqrun]').forEach(function(c){ c.onchange=function(){ var id=c.getAttribute('data-srqrun'); if(c.checked) D.schools[id]=D.schools[id]||{ a:{} }; else delete D.schools[id]; render(); }; });
@@ -213,7 +231,7 @@ function bindSrq_(){
       var k=srqQk_(st.y, st.q); st.draft[k]={ schools:JSON.parse(JSON.stringify(from.schools||{})), staff:from.staff||'', vols:from.vols||'', salv:'', heal:'', note:'' }; render(); showMsg(t('Copied — change anything that moved')); });
     on('srqSave', function(){
       var rec={ schools:{}, staff:+D.staff||0, vols:+D.vols||0, salv:+D.salv||0, heal:+D.heal||0, note:D.note||'' };
-      Object.keys(D.schools).forEach(function(sid){ var A=D.schools[sid].a||{}, a={}; Object.keys(A).forEach(function(aid){ a[aid]=[+A[aid][0]||0, +A[aid][1]||0]; }); rec.schools[sid]={ a:a }; });
+      Object.keys(D.schools).forEach(function(sid){ var A=D.schools[sid].a||{}, a={}; Object.keys(A).forEach(function(aid){ a[aid]=[+A[aid][0]||0, +A[aid][1]||0]; }); rec.schools[sid]={ a:a, staff:+D.schools[sid].staff||0, vols:+D.schools[sid].vols||0 }; });
       var y=st.y, q=st.q;
       srqSave_('quarter', { y:y, q:q, rec:rec }, function(){ delete st.draft[srqQk_(y,q)]; st.dy=y; showMsg(gpT('Q{q} {year} saved',{q:q, year:y})); if(typeof gpConfetti==='function') gpConfetti(); });
     });
@@ -225,7 +243,7 @@ function bindSrq_(){
   document.querySelectorAll('[data-srqsedit]').forEach(function(b){ b.onclick=function(){ st.edit={ school:b.getAttribute('data-srqsedit') }; render(); }; });
   on('srqSCancel', function(){ st.edit={}; render(); });
   on('srqSSave', function(){ var id=st.edit.school==='new' ? '' : st.edit.school, off=document.getElementById('srqSOff');
-    srqSave_('school', { id:id, name:document.getElementById('srqSName').value, place:document.getElementById('srqSPlace').value, off:!!(off && off.checked) }, function(){ st.edit={}; }); });
+    srqSave_('school', { id:id, name:document.getElementById('srqSName').value, place:document.getElementById('srqSPlace').value, lead:document.getElementById('srqSLead').value, classes:document.getElementById('srqSClasses').value, off:!!(off && off.checked) }, function(){ st.edit={}; }); });
   on('srqSDel', function(){ if(!gpAsk_(t('Remove this school?'))) return; srqSave_('school', { id:st.edit.school, remove:true }, function(){ st.edit={}; }); });
   on('srqAEdit', function(){ st.edit={ ages:st.book.ages.map(function(a){ return { id:a.id, label:a.label }; }) }; render(); });
   on('srqACancel', function(){ st.edit={}; render(); });
@@ -234,4 +252,122 @@ function bindSrq_(){
   document.querySelectorAll('[data-srqamv]').forEach(function(b){ b.onclick=function(){ keepAges(); var p=b.getAttribute('data-srqamv').split('|'), i=+p[0], j=i+(+p[1]), A=st.edit.ages; var x=A[i]; A[i]=A[j]; A[j]=x; render(); }; });
   document.querySelectorAll('[data-srqadel]').forEach(function(b){ b.onclick=function(){ keepAges(); st.edit.ages.splice(+b.getAttribute('data-srqadel'),1); render(); }; });
   on('srqASave', function(){ keepAges(); srqSave_('ages', { list:st.edit.ages }, function(){ st.edit={}; showMsg(t('Age groups saved')); }); });
+}
+
+/* ---------- bringing numbers in from a spreadsheet (Dec 2026, Andrew: "they have all the data for their schools … I just need to
+   export it … input the data for 2026 quarter 1, 2, 3, and 4") ----------
+   One row a school's age group in a quarter. Columns, any order, matched by their heading (srqCol_):
+   Year · Quarter · School · Age group · Boys · Girls · Teachers · Volunteers · Salvations · Healings · What happened
+   A school's teachers and volunteers may be on each of its rows or only one (the largest counts); salvations and healings
+   add up over the quarter's rows; a row with no school carries what is for the whole ministry. Nothing is saved until
+   "Bring in …" — a quarter brought in replaces what was entered for it. */
+var SRQ_COLS=[['y',/^(year|ឆ្នាំ)/],['q',/^(quarter|qtr|q$|ត្រីមាស)/],['school',/(school|location|place|សាលា|ទីតាំង)/],['age',/(age|អាយុ)/],['b',/(boy|male|ប្រុស)/],['g',/(girl|female|ស្រី)/],
+  ['staff',/(teacher|staff|គ្រូ|បុគ្គលិក)/],['vols',/(volunteer|អ្នកស្ម័គ្រចិត្ត)/],['salv',/(salvation|saved|សង្គ្រោះ)/],['heal',/(heal|ព្យាបាល)/],['note',/(happen|note|stor|ចំណាំ)/]];
+var SRQ_CSV_HEAD=['Year','Quarter','School','Age group','Boys','Girls','Teachers','Volunteers','Salvations','Healings','What happened'];
+function srqCsvRows_(text){
+  text=String(text||'').replace(/^﻿/,'');
+  var first=(text.split(/\r?\n/)[0]||''), sep=first.indexOf('\t')>-1 ? '\t' : (first.split(';').length>first.split(',').length ? ';' : ',');
+  var rows=[], row=[], cell='', q=false;
+  for(var i=0;i<text.length;i++){ var c=text[i];
+    if(q){ if(c==='"'){ if(text[i+1]==='"'){ cell+='"'; i++; } else q=false; } else cell+=c; continue; }
+    if(c==='"' && cell===''){ q=true; continue; }
+    if(c===sep){ row.push(cell); cell=''; continue; }
+    if(c==='\n' || c==='\r'){ if(c==='\r' && text[i+1]==='\n') i++; row.push(cell); rows.push(row); row=[]; cell=''; continue; }
+    cell+=c; }
+  if(cell!=='' || row.length){ row.push(cell); rows.push(row); }
+  return rows.filter(function(r){ return r.some(function(c){ return String(c).trim()!==''; }); });
+}
+function srqCol_(head){
+  var map={}; head.forEach(function(h, i){ var x=String(h||'').trim().toLowerCase(); if(!x) return;
+    for(var j=0;j<SRQ_COLS.length;j++){ var k=SRQ_COLS[j][0]; if(map[k]===undefined && SRQ_COLS[j][1].test(x)){ map[k]=i; return; } } });
+  return map;
+}
+function srqNumIn_(v){ v=String(v==null?'':v).replace(/[,\s]/g,'').replace(/[០-៩]/g, function(d){ return String('០១២៣៤៥៦៧៨៩'.indexOf(d)); }); if(v==='') return null; var n=Number(v); return isFinite(n) && n>=0 ? Math.round(n) : NaN; }
+/* the rows → quarters, the schools and age groups the book doesn't have yet, and what can't be read */
+function srqImpPlan_(st, text){
+  var rows=srqCsvRows_(text), P={ quarters:{}, order:[], bad:[], newSchools:[], newAges:[], cols:{} };
+  if(rows.length<2){ P.empty=true; return P; }
+  var C=srqCol_(rows[0]); P.cols=C;
+  if(C.y===undefined && C.q===undefined){ P.noHead=true; return P; }
+  var last=st.now.q===4 ? srqQk_(st.now.y+1,1) : srqQk_(st.now.y, st.now.q+1);
+  var norm=function(v){ return String(v||'').trim().toLowerCase().replace(/\s+/g,' '); };
+  var haveS={}, haveA={}; st.book.schools.forEach(function(S){ haveS[norm(S.name)]=1; }); st.book.ages.forEach(function(a){ haveA[norm(a.label)]=1; haveA[norm(t(a.label))]=a.label; });
+  var get=function(r, k){ return C[k]===undefined ? '' : String(r[C[k]]==null ? '' : r[C[k]]).trim(); };
+  rows.slice(1).forEach(function(r, i){
+    var line=i+2, qs=get(r,'q'), ys=get(r,'y'), m=/(\d{4})\D*q?\s*([1-4])\b/i.exec(qs) || null, y=Number(ys) || (m ? Number(m[1]) : 0), q=m ? Number(m[2]) : Number((/([1-4])/.exec(qs)||[])[1]||0);
+    if(!y || !q || y<st.from || y>2100){ P.bad.push(gpT('Row {n}: no year or quarter',{n:line})); return; }
+    var k=srqQk_(y, q); if(k>last){ P.bad.push(gpT('Row {n}: {q} hasn’t come yet',{n:line, q:gpT('Q{q} {year}',{q:q, year:y})})); return; }
+    var Q=P.quarters[k]; if(!Q){ Q=P.quarters[k]={ y:y, q:q, schools:{}, staff:0, vols:0, salv:0, heal:0, note:[] }; P.order.push(k); }
+    var nums={}, badNum=false; ['b','g','staff','vols','salv','heal'].forEach(function(f){ var v=srqNumIn_(get(r,f)); if(v!==v) badNum=true; nums[f]=v||0; });
+    if(badNum) P.bad.push(gpT('Row {n}: a number that isn’t one was left as 0',{n:line}));
+    Q.salv+=nums.salv; Q.heal+=nums.heal;
+    var note=get(r,'note'); if(note && Q.note.indexOf(note)<0) Q.note.push(note);
+    var sn=get(r,'school');
+    if(!sn){ Q.staff=Math.max(Q.staff, nums.staff); Q.vols=Math.max(Q.vols, nums.vols); return; }
+    var Sc=Q.schools[norm(sn)]=Q.schools[norm(sn)]||{ name:sn, a:{}, staff:0, vols:0 };
+    Sc.staff=Math.max(Sc.staff, nums.staff); Sc.vols=Math.max(Sc.vols, nums.vols);
+    if(!haveS[norm(sn)] && P.newSchools.indexOf(sn)<0){ P.newSchools.push(sn); haveS[norm(sn)]=1; }
+    var al=get(r,'age');
+    if(al){ if(typeof haveA[norm(al)]==='string') al=haveA[norm(al)];
+      if(!haveA[norm(al)] && P.newAges.indexOf(al)<0){ P.newAges.push(al); haveA[norm(al)]=1; }
+      var v=Sc.a[al]||[0,0]; Sc.a[al]=[v[0]+nums.b, v[1]+nums.g]; }
+    else if(nums.b || nums.g){ var u='All ages', w=Sc.a[u]||[0,0]; if(!haveA[norm(u)] && P.newAges.indexOf(u)<0){ P.newAges.push(u); haveA[norm(u)]=1; } Sc.a[u]=[w[0]+nums.b, w[1]+nums.g]; }
+  });
+  P.order.sort();
+  return P;
+}
+function srqImpHtml_(st){
+  var I=st.imp, P=I.plan;
+  var h='<div class="srqImp card" id="srqImp"><h3 style="margin:0 0 6px">📥 '+esc(t('Bring in from a spreadsheet'))+'</h3>'+
+    '<p class="hint" style="margin:0 0 8px">'+esc(t('Copy the rows from your spreadsheet (or open a CSV and copy all of it) and paste them here. The first row must be the headings: Year, Quarter, School, Age group, Boys, Girls — and if you have them, Teachers, Volunteers, Salvations, Healings, What happened.'))+'</p>'+
+    '<button class="linkbtn" id="srqTpl">⬇ '+esc(t('Download a template with our schools and age groups'))+'</button>'+
+    '<textarea id="srqImpText" rows="7" spellcheck="false" placeholder="Year,Quarter,School,Age group,Boys,Girls">'+esc(I.text||'')+'</textarea>'+
+    '<div class="srqSave"><button class="btn" id="srqImpCheck">'+esc(t('Check it'))+'</button><button class="linkbtn" id="srqImpCancel">'+esc(t('Cancel'))+'</button></div>';
+  if(P){
+    if(P.empty || P.noHead) h+='<p class="sub srqImpBad" id="srqImpNone">⚠️ '+esc(P.empty ? t('Nothing to read yet — paste the headings and at least one row.') : t('The first row needs the headings, with Year and Quarter.'))+'</p>';
+    else {
+      h+='<div class="srqImpPrev" id="srqImpPrev"><h4>'+esc(gpT('{n} quarters found',{n:P.order.length}))+'</h4>'+P.order.map(function(k){ var Q=P.quarters[k], n=0, b=0, g=0, tm=Q.staff, vo=Q.vols;
+        Object.keys(Q.schools).forEach(function(sk){ var Sc=Q.schools[sk]; tm+=Sc.staff; vo+=Sc.vols; Object.keys(Sc.a).forEach(function(al){ b+=Sc.a[al][0]; g+=Sc.a[al][1]; }); }); n=b+g;
+        return '<div class="srqImpQ" data-srqimpq="'+esc(k)+'"><b>'+esc(gpT('Q{q} {year}',{q:Q.q, year:Q.y}))+'</b>'+(st.book.q[k] ? ' <span class="srqImpRep">'+esc(t('replaces what is there'))+'</span>' : '')+
+          '<small>'+esc(gpT('{n} students in {s} schools · {b} boys · {g} girls',{n:n, s:Object.keys(Q.schools).length, b:b, g:g}))+'</small>'+
+          '<small>🧑‍🏫 '+tm+' · 🤝 '+vo+' · ✝️ '+Q.salv+' · 🙌 '+Q.heal+'</small></div>'; }).join('');
+      if(P.newSchools.length) h+='<p class="hint" id="srqImpNewS">🏫 '+esc(t('New schools to add:'))+' '+esc(P.newSchools.join(', '))+'</p>';
+      if(P.newAges.length) h+='<p class="hint" id="srqImpNewA">👶 '+esc(t('New age groups to add:'))+' '+esc(P.newAges.join(', '))+'</p>';
+      if(P.bad.length) h+='<details class="srqImpBad" id="srqImpBad"><summary>⚠️ '+esc(gpT('{n} rows to look at',{n:P.bad.length}))+'</summary>'+P.bad.slice(0,30).map(function(x){ return '<div>'+esc(x)+'</div>'; }).join('')+'</details>';
+      if(P.order.length) h+='<div class="srqSave"><button class="btn" id="srqImpGo">'+esc(gpT('Bring in {n} quarters',{n:P.order.length}))+'</button></div>';
+      h+='</div>';
+    }
+  }
+  return h+'</div>';
+}
+function srqCsvCell_(v){ v=String(v==null?'':v); return /[",\n]/.test(v) ? '"'+v.replace(/"/g,'""')+'"' : v; }
+function srqCsvOut_(st, y, blank){
+  var B=st.book, lines=[SRQ_CSV_HEAD], last=st.now.q===4 ? srqQk_(st.now.y+1,1) : srqQk_(st.now.y, st.now.q+1);
+  [1,2,3,4].forEach(function(q){ var k=srqQk_(y,q), rec=B.q[k]; if(k>last || (!blank && !rec)) return;
+    var first=true;
+    B.schools.filter(function(S){ return blank ? !S.off : rec.schools && rec.schools[S.id]; }).forEach(function(S){ var R=(rec && rec.schools && rec.schools[S.id])||{}, A=R.a||{}, sf=true;
+      B.ages.forEach(function(a){ var v=blank ? ['',''] : (A[a.id]||[0,0]);
+        lines.push([y, 'Q'+q, S.name, a.label, v[0], v[1], sf && !blank ? (R.staff||'') : '', sf && !blank ? (R.vols||'') : '', first && !blank ? (rec.salv||'') : '', first && !blank ? (rec.heal||'') : '', first && !blank ? (rec.note||'') : '']); sf=false; first=false; }); });
+    if(!blank && (rec.staff || rec.vols)) lines.push([y, 'Q'+q, '', '', '', '', rec.staff||'', rec.vols||'', '', '', '']);
+  });
+  return lines.map(function(r){ return r.map(srqCsvCell_).join(','); }).join('\n')+'\n';
+}
+function srqDownload_(text, name){
+  try{ var b=new Blob(['﻿'+text], { type:'text/csv;charset=utf-8' }), u=URL.createObjectURL(b), a=document.createElement('a'); a.href=u; a.download=name; document.body.appendChild(a); a.click(); setTimeout(function(){ URL.revokeObjectURL(u); a.remove(); }, 500); }
+  catch(e){ showMsg(t('Could not download')); }
+}
+function bindSrqImp_(st){
+  var I=st.imp, on=function(id, fn){ var el=document.getElementById(id); if(el) el.onclick=fn; }, tx=document.getElementById('srqImpText');
+  if(tx) tx.oninput=function(){ I.text=tx.value; if(I.plan){ I.plan=null; var pv=document.getElementById('srqImpPrev'), nn=document.getElementById('srqImpNone'); if(pv) pv.remove(); if(nn) nn.remove(); } };
+  on('srqImpCancel', function(){ st.imp=null; render(); });
+  on('srqTpl', function(){ srqDownload_(srqCsvOut_(st, st.y || st.now.y, true), srqSel_().min+' template.csv'); });
+  on('srqImpCheck', function(){ I.text=tx ? tx.value : I.text; I.plan=srqImpPlan_(st, I.text); render(); });
+  on('srqImpGo', function(){ var P=I.plan; if(!P || !P.order.length || st.saving) return;
+    var reps=P.order.filter(function(k){ return st.book.q[k]; });
+    if(reps.length && !gpAsk_(gpT('This replaces what was entered for {list}. Bring it in?',{list:reps.map(function(k){ return k.replace('-',' '); }).join(', ')}))) return;
+    var qs=P.order.map(function(k){ var Q=P.quarters[k]; return { y:Q.y, q:Q.q, staff:Q.staff, vols:Q.vols, salv:Q.salv, heal:Q.heal, note:Q.note.join(' · ').slice(0,800),
+      schools:Object.keys(Q.schools).map(function(sk){ var Sc=Q.schools[sk]; return { name:Sc.name, a:Sc.a, staff:Sc.staff, vols:Sc.vols }; }) }; });
+    srqSave_('import', { quarters:qs }, function(d){ var n=(d.quarters||[]).length, last=P.order[P.order.length-1];
+      st.imp=null; st.draft={}; st.dy=Number(last.slice(0,4)); S.mmTab='srqdash'; showMsg(gpT('{n} quarters brought in',{n:n})); if(typeof gpConfetti==='function') gpConfetti(); });
+  });
 }
