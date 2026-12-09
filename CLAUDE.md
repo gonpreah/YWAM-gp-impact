@@ -4477,7 +4477,9 @@ in … under $5 … everyone in YWAM Siem Reap … by Friday staff development �
   drawn"; Campus Leadership and admins also get who hasn't yet (`#ssNotYet`).
 - **Server**: `SECRET_SANTA` = {campuses: ['siemreap'], max: 5, by: '2026-12-11', from: '12-01', to: '12-25'} — change the day and the
   campuses there each year. Blob `secretSanta` (in BOOT_KEYS) = {'YYYY': {campus: {picks: {giverId: {to, at, extra?}}}}}, `mutateKey_`.
-  The pool (`ssPool_`) is the campus's active, unarchived staff (no applicants, nobody still waiting for an admin). `secretSantaDraw(user,
+  The pool (`ssPool_`) is the campus's active, unarchived **campus staff and YAP** (`SS_TYPES`; Dec 2026, Andrew: "keep it for campus and yap
+  staff") — ministry staff and anyone whose kind of staff isn't set get no button (no `secretSanta` on their boot) and can't draw
+  (`not_here`); no applicants, nobody still waiting for an admin. Draws made before stay as they were. `secretSantaDraw(user,
   pin)`: a random person not me and not yet taken; **when two are left to draw and the other is still free, I take them** (or they would
   be left with themselves); drawing again answers the same person (`again`). If the roster changed mid-draw and nobody is free, someone
   gets a second gift (`extra`). **Who drew whom goes to the giver alone** (`ssGlance_` on their own boot): never an admin, the roster or
