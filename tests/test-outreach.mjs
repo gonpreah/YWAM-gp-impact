@@ -307,5 +307,25 @@ console.log('\n=== Saturdays are Sabbath (Dec 2026, Andrew) ===');
   ok('the team’s schedule has each Saturday of its stay as Sabbath, all day', sats.length >= 1 && sats.every(v => v.allDay === true && wd(v.date) === 6));
   r = await call('outreachSaveSched', ['sok', '1234', 'siemreap', trip.id, { items: [], note: '' }, 'unpublish']); }
 
+console.log('\n=== a big team in groups (Dec 2026, Andrew) ===');
+{ const G = [{ id: 'og_a', name: '  Blue ', n: 7 }, { id: 'og_b', name: '', n: 5 }, { id: 'og_a', name: 'Twin', n: 2 }, { name: 'X', n: -3 }];
+  r = await call('outreachSaveSched', ['sok', '1234', 'siemreap', trip.id, { items: [
+    { min: 'Youth Education|YDC', date: FROM, from: '09:00', to: '10:00', group: 'og_a' },
+    { min: 'Youth Education|Sports', date: FROM, from: '15:00', to: '17:00', group: 'og_gone' }], note: '', groups: G }, 'save']);
+  const gs = r.ok ? r.scheds[trip.id].groups : [];
+  ok('groups are kept cleaned: a name, a size, ids made unique, a nameless one named', gs.length === 4 && gs[0].name === 'Blue' && gs[0].n === 7 && gs[1].name === 'Group 2' && gs[2].id !== 'og_a' && gs[3].n === 0, JSON.stringify(gs));
+  const its = r.ok ? r.scheds[trip.id].items : [];
+  ok('a visit keeps its group; one naming a group that isn’t there is the whole team’s', its[0].group === 'og_a' && !its[1].group, JSON.stringify(its));
+  r = await call('outreachSaveSched', ['sok', '1234', 'siemreap', trip.id, { items: its, note: '' }, 'save']);
+  ok('a save that sends no groups keeps them', r.ok && r.scheds[trip.id].groups.length === 4);
+  r = await call('outreachSaveSched', ['sok', '1234', 'siemreap', trip.id, { items: its, note: '' }, 'publish']);
+  const gv = mem.candidates[0].portal.outreach.visits.filter(v => !v.base);
+  ok('published: the team sees which group goes, with the group’s size', gv.some(v => v.group === 'Blue' && v.people === 7) && gv.some(v => !v.group), JSON.stringify(gv));
+  r = await call('outreachSaveSched', ['sok', '1234', 'siemreap', trip.id, { items: its, note: '', groups: [{ id: 'og_a', name: 'Blue', n: 6 }] }, 'save']);
+  ok('changing a group after publishing marks the schedule changed', r.ok && r.scheds[trip.id].changed === true);
+  r = await call('outreachSaveSched', ['sok', '1234', 'siemreap', trip.id, { items: its, note: '', groups: [] }, 'save']);
+  ok('back to one team: the groups go and the visits are the whole team’s', r.ok && r.scheds[trip.id].groups.length === 0 && !r.scheds[trip.id].items.some(x => x.group));
+  r = await call('outreachSaveSched', ['sok', '1234', 'siemreap', trip.id, { items: [], note: '' }, 'unpublish']); }
+
 console.log('\n' + pass + ' passed, ' + fail + ' failed');
 process.exit(fail ? 1 : 0);

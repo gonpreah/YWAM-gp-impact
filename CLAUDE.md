@@ -1441,6 +1441,29 @@ schedules move into the app (nothing is written to Google).
     own page shows the published ones coming in four weeks (`orComingHtml_`, `#orComing`, through `mmTop`).
   - **Readable in light and dark**: green text on pale green uses `--good` (never `--goodInk`, which is white), greyed choices
     are dashed instead of faded; test-outreach-ui audits every outreach screen's contrast in both themes. Khmer §222.
+- **Schools' days, groups, base ministries, the calendar's week** (Dec 2026, Andrew: "can I just mark what days they have school and the
+  time … Don't make it where when I add it, it adds in all of the days … break them up into groups … for base ministries, it's okay if
+  there's overbooking … the month view but also the week view … on the mobile, words get cut off"):
+  - **A school's times**: "Tick every day it runs" with one time for all (`[data-ordsbd]`), "＋ Some days at a different time" for the
+    rest. Saving leaves out a time with no days ticked (it used to refuse: "Each time needs a day…"); only a time whose end isn't after
+    its start is asked about, naming where. The times boxes are read on Save as well as on change.
+  - **When a ministry or school runs is shown, never filled in**: each picker tile has `[data-ortileruns]` ("Tue, Thu · 8:00–11:00",
+    `orRunsTxt_` / `orSlotsOf_`), the chosen line `#orSelRuns`; the "not at that time" chips read "Use its time: …" and set only from–to.
+  - **Only an outside ministry can be overbooked** (`orIsOutside_`): `orAvail_` never answers `full` for a base ministry (it is free, "n
+    already booked — that's fine on the base"), and `orCellIssues_` reports `clash` / `over` only for outside ones (`bad` — a day or time
+    it doesn't host — for both).
+  - **Groups** (`orGroupsHtml_` / `bindOrGroups_`, `#orGroups`): a team's schedule has `groups` [{id, name, n}] (≤ `OR_MAX.groups` 8,
+    `cleanOrGroups_`; not sent → kept; empty → one team). **Split into groups** (`#orGrpSplit`) shares the team's size out evenly into
+    2–6 (`[data-orgrpn]`, `orGrpSplit_`), each name and size changeable (`[data-orgrpf]`), Save (`#orGrpSave`), "Back to one team"
+    (`#orGrpNone`). A visit names one (`group`; the form's "Who goes?" `[data-orfgroup]`), its people are the group's size unless typed
+    (`orItemPeople_`, also in `orBooked_` and the planner's `orDayOcc_`, whose name is "Team · Group"). A visit naming a group that no
+    longer exists becomes the whole team's (server). `orExpand_(…, groups)` gives the team's portal and GP app `group` (the name) and
+    `people`; they show "👥 Blue". Publishing keeps `pub.groups`; a changed group marks the schedule changed.
+  - **The calendar has Month | Week** (`[data-orcview]`, `S.or.cview`, `S.or.cwk`): Week (`orCalWeekHtml_`, `#orCalWeek`) is every
+    ticked team's visits as blocks in the team's colour (`.orCwBlock.cal-*`, drafts dashed), tapping one opens it (`data-orcalgo`).
+  - **Nothing cut off on a phone**: both week grids sit in `.orWkScroll` (sideways scroll, `min-width:740px` under 640px, the hours column
+    sticky); a block's name wraps (three lines) instead of "…", as do the planner's chips and the all-day chips.
+  - Khmer §227.
 - tests/test-outreach.mjs (server), tests/test-outreach-ui.mjs (`OR_SHOTS=<folder>` saves pictures). Khmer §175, §199, §200, §203. sw.js SHELL v42.
 
 ## Birthdays from a team's passports (api.js "Birthdays from the passports", Dec 2026, Andrew)
@@ -4434,7 +4457,7 @@ in … under $5 … everyone in YWAM Siem Reap … by Friday staff development �
   be left with themselves); drawing again answers the same person (`again`). If the roster changed mid-draw and nobody is free, someone
   gets a second gift (`extra`). **Who drew whom goes to the giver alone** (`ssGlance_` on their own boot): never an admin, the roster or
   anyone else's boot. A page open writes nothing.
-- tests/test-secret-santa.mjs (server and page, clock pinned to 9 Dec 2026; `SS_SHOTS=<folder>` saves pictures). Khmer §227.
+- tests/test-secret-santa.mjs (server and page, clock pinned to 9 Dec 2026; `SS_SHOTS=<folder>` saves pictures). Khmer §228.
 
 ## Look around: the preview (Nov 2026, Andrew — replaces the guest tour below)
 "There's like a little area that says view it as a guest … it shows a view of the app, but none of the real data … a

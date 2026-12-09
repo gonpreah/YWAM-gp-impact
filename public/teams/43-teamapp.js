@@ -264,7 +264,7 @@ function teamHomeHtml_(){
   var next=vs.filter(function(v){ return v.date>today || (v.date===today && (v.to||'99')>nowHm_()); }).slice(0, 5);
   if(tOn_('outreach')) h+='<h3 id="teamNextHead">'+gptIc_('calendar')+' '+esc(t('Coming up'))+'</h3><div class="card calHome" id="teamNext">'+(next.length ? next.map(function(v){
     return '<div class="teamNextRow'+(v.base?' base':'')+'"><span class="teamNextWhen">'+esc(v.date===today ? t('Today') : fmtDateNice_(v.date))+'<br><b>'+esc(v.from||'')+'</b></span>'+
-      '<span><b>'+esc((v.base && v.icon ? v.icon+' ' : '')+t(v.ministry||''))+'</b>'+(v.location ? '<span class="sub teamNextWhere">📍 '+esc(v.location)+'</span>' : '')+'</span></div>'; }).join('')
+      '<span><b>'+esc((v.base && v.icon ? v.icon+' ' : '')+t(v.ministry||''))+'</b>'+(v.group ? ' <span class="toGroup">· 👥 '+esc(v.group)+'</span>' : '')+(v.location ? '<span class="sub teamNextWhere">📍 '+esc(v.location)+'</span>' : '')+'</span></div>'; }).join('')
     : '<p class="sub" style="margin:0">'+esc(t('Your outreach schedule will be here once it’s made.'))+'</p>')+
     (vs.length ? '<button class="btn ghost" data-tgo="tout" style="margin:8px 0 0">'+esc(t('See the whole schedule'))+' ›</button>' : '')+'</div>';
   if(tOn_('numbers') && T.arrived && open.length>inN) h+='<button class="card teamGo" data-tgo="tnums" id="teamNumsDue"><b>📊 '+esc(open.length-inN===1 ? t('1 week to fill in') : gpT('{n} weeks to fill in',{n:open.length-inN}))+'</b><span>'+esc(t('Tap to enter your team’s numbers.'))+'</span></button>';
@@ -330,7 +330,7 @@ function teamOutHtml_(){
   var days={}; vs.forEach(function(v){ (days[v.date]=days[v.date]||[]).push(v); });
   h+=Object.keys(days).sort().map(function(d){
     return '<div class="card toDay'+(d<today?' past':'')+(d===today?' today':'')+'" data-today="'+esc(d)+'"><b>'+esc(fmtDateNice_(d))+(d===today?' · '+esc(t('Today')):'')+'</b>'+days[d].map(function(v){
-      return '<div class="toVisit'+(v.base?' base':'')+'"><div class="toTime">'+(v.allDay ? esc(t('All day')) : esc(v.from||'')+(v.to?' – '+esc(v.to):''))+'</div><div><b>'+esc((v.base && v.icon ? v.icon+' ' : '')+t(v.ministry||''))+'</b>'+
+      return '<div class="toVisit'+(v.base?' base':'')+'"><div class="toTime">'+(v.allDay ? esc(t('All day')) : esc(v.from||'')+(v.to?' – '+esc(v.to):''))+'</div><div><b>'+esc((v.base && v.icon ? v.icon+' ' : '')+t(v.ministry||''))+'</b>'+(v.group ? ' <span class="toGroup">· 👥 '+esc(v.group)+'</span>' : '')+
         (v.location?'<div class="sub" style="margin:0">📍 '+esc(v.location)+'</div>':'')+(v.note?'<div class="sub" style="margin:0">'+esc(v.note)+'</div>':'')+'</div></div>'; }).join('')+'</div>';
   }).join('');
   return h+'<button class="btn ghost small" id="toIcs" style="margin-top:4px">📲 '+esc(t('Add to my calendar'))+'</button>';
@@ -343,7 +343,7 @@ function teamIcs_(){
     if(!v.date || !v.from || !v.to) return;
     var d=v.date.replace(/-/g,''), nx=new Date(v.date+'T00:00:00Z'); nx.setUTCDate(nx.getUTCDate()+1); nx=nx.toISOString().slice(0,10).replace(/-/g,'');
     L.push('BEGIN:VEVENT','UID:'+e2(v.date+'-'+i)+'@ywamgp','DTSTAMP:'+stamp, v.allDay ? 'DTSTART;VALUE=DATE:'+d : 'DTSTART;TZID=Asia/Phnom_Penh:'+d+'T'+v.from.replace(':','')+'00', v.allDay ? 'DTEND;VALUE=DATE:'+nx : 'DTEND;TZID=Asia/Phnom_Penh:'+d+'T'+v.to.replace(':','')+'00',
-      'SUMMARY:'+e2(t(v.ministry||'')+' — YWAM GP'), v.location ? 'LOCATION:'+e2(v.location) : '', v.note ? 'DESCRIPTION:'+e2(v.note) : '', 'END:VEVENT');
+      'SUMMARY:'+e2(t(v.ministry||'')+(v.group ? ' ('+v.group+')' : '')+' — YWAM GP'), v.location ? 'LOCATION:'+e2(v.location) : '', v.note ? 'DESCRIPTION:'+e2(v.note) : '', 'END:VEVENT');
   });
   L.push('END:VCALENDAR');
   return L.filter(Boolean).join('\r\n');
