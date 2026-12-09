@@ -437,12 +437,17 @@ function ssByText_(){
 function ssHomeHtml_(){
   if(!ssOn_()) return '';
   var G=S.secretSanta;
+  var line=G.soon ? gpT('Starts {date} · {n}',{date:ssStartText_(), n:ssLeftShort_()})
+    : G.me===false ? t('Campus staff and YAP draw — tap to say who’s here for Christmas')
+    : G.mine ? t('You’ve drawn your person — tap to see who')
+    : G.redraw ? t('Your person won’t be here for Christmas — tap to draw again')
+    : gpT('Tap to draw your person · a gift of ${n} at most',{n:G.max});
   return '<button type="button" class="ssHome'+(G.mine?' drawn':'')+'" id="ssHome">'
     +'<span class="ssHomeIco" aria-hidden="true">🎅</span>'
     +'<span class="ssHomeTxt"><b>'+esc(t('Secret Santa'))+'</b>'
-    +'<span>'+esc(G.mine ? t('You’ve drawn your person — tap to see who') : gpT('Tap to draw your person · a gift of ${n} at most',{n:G.max}))+'</span>'
+    +'<span>'+esc(line)+'</span>'
     +'<span class="ssHomeX">🎄 '+esc(ssXmasText_())+'</span></span>'
-    +'<span class="ssHomeGo" aria-hidden="true">'+(G.mine?'🎁':'🎰')+'</span></button>';
+    +'<span class="ssHomeGo" aria-hidden="true">'+(G.soon?'⏳':G.mine?'🎁':'🎰')+'</span></button>';
 }
 function ssHomeRefresh_(){
   var el=document.getElementById('ssHome'); if(!el) return;
@@ -455,7 +460,8 @@ function ssPerson_(id, name){
   return p || { id:id, name:name||'' };
 }
 function ssNames_(){
-  var me=S.me||{}, list=(S.roster||[]).filter(function(r){ return r && r.id!==me.id && r.campus===me.campus && r.name; }).map(function(r){ return r.name; });
+  var me=S.me||{}, pool=(S.secretSanta && S.secretSanta.pool) || null;
+  var list=(S.roster||[]).filter(function(r){ return r && r.id!==me.id && r.campus===me.campus && r.name && (!pool || pool.indexOf(r.id)>-1); }).map(function(r){ return r.name; });
   for(var i=list.length-1;i>0;i--){ var j=Math.floor(Math.random()*(i+1)), x=list[i]; list[i]=list[j]; list[j]=x; }
   return list.length ? list : ['🎁','🎄','⭐'];
 }
@@ -465,7 +471,15 @@ function ssHtml_(){
     +'<div class="ssSanta'+(_ss.spinning?' spin':'')+'" id="ssSanta" aria-hidden="true">🎅</div>'
     +'<h2 class="ssTitle">'+esc(t('Secret Santa'))+'</h2>'
     +'<div class="ssXmas" id="ssXmas">🎄 '+esc(ssXmasText_())+'</div>';
-  if(G.mine){
+  if(G.soon){
+    h+='<div class="ssLead">'+esc(gpT('The draw opens {date}',{date:ssStartText_()}))+'</div>'
+      +'<div class="ssCount" id="ssCount" aria-live="off">'+ssCountHtml_()+'</div>'
+      +'<p class="ssLine">'+esc(t('Campus staff and YAP who are here for Christmas each draw one person to buy a small gift for. Come back then and spin!'))+'</p>'
+      +'<ul class="ssRules"><li>🎁 '+esc(gpT('A gift of ${n} at most',{n:G.max}))+'</li><li>🤫 '+esc(t('Keep it a secret'))+'</li>'
+      +(ssByText_() ? '<li>📅 '+esc(gpT('Draw by {date}',{date:ssByText_()}))+'</li>' : '')+'</ul>';
+  } else if(G.me===false){
+    h+='<p class="ssLine">'+esc(t('Campus staff and YAP draw one person each. Below, say who is here for Christmas.'))+'</p>';
+  } else if(G.mine){
     var p=ssPerson_(G.mine.id, G.mine.name);
     h+='<div class="ssLead">'+esc(t('You are Secret Santa for'))+'</div>'
       +'<div class="ssWon'+(_ss.won?' pop':'')+'" id="ssWon">'+avatarHtml(p,'ssAv')+'<div class="ssWho" id="ssWho">'+esc(p.name||G.mine.name)+'</div></div>'
@@ -473,19 +487,69 @@ function ssHtml_(){
       +'<p class="ssLine">'+esc(gpT('Buy them a gift of ${n} at most, and keep it a secret!',{n:G.max}))+'</p>'
       +'<button type="button" class="ssBtn" id="ssDone">'+esc(t('Done'))+'</button>';
   } else {
-    h+='<p class="ssLine">'+esc(t('Everyone on our staff team draws one person to buy a small gift for. Spin to find out who you get!'))+'</p>'
+    h+=(G.redraw ? '<div class="ssErr" id="ssRedraw" role="status">🎄 '+esc(t('The person you drew won’t be here for Christmas — spin again for someone new.'))+'</div>' : '')
+      +'<p class="ssLine">'+esc(t('Campus staff and YAP who are here for Christmas each draw one person to buy a small gift for. Spin to find out who you get!'))+'</p>'
       +'<div class="ssSlot'+(_ss.spinning?' spin':'')+'" id="ssSlot" aria-live="polite"><span class="ssName" id="ssName">🎁 ? 🎁</span></div>'
       +'<button type="button" class="ssBtn" id="ssSpin"'+(_ss.spinning?' disabled':'')+'>'+(_ss.spinning ? esc(t('Spinning…')) : '🎰 '+esc(t('Spin!')))+'</button>'
       +(_ss.err ? '<div class="ssErr" id="ssErr" role="alert">'+esc(_ss.err)+'</div>' : '')
       +'<ul class="ssRules"><li>🎁 '+esc(gpT('A gift of ${n} at most',{n:G.max}))+'</li><li>🤫 '+esc(t('Keep it a secret'))+'</li>'
       +(ssByText_() ? '<li>📅 '+esc(gpT('Draw by {date}',{date:ssByText_()}))+'</li>' : '')+'</ul>';
   }
-  h+='<div class="ssTally" id="ssTally">'+esc(gpT('{n} of {m} have drawn',{n:G.drawn||0, m:G.total||0}))+'</div>';
-  if(G.notYet && G.notYet.length){
+  h+='<div class="ssTally" id="ssTally">'+esc(G.soon ? gpT('{m} people in the draw',{m:G.total||0}) : gpT('{n} of {m} have drawn',{n:G.drawn||0, m:G.total||0}))+'</div>';
+  if(!G.soon && G.notYet && G.notYet.length){
     h+='<details class="ssNotYet" id="ssNotYet"><summary>'+esc(gpT('Not drawn yet ({n})',{n:G.notYet.length}))+'</summary><div>'
       +esc(G.notYet.map(function(id){ return ssPerson_(id).name; }).filter(Boolean).join(', '))+'</div></details>';
   }
+  h+=ssPeopleHtml_(G);
   return h+'</div></div>';
+}
+/* the countdown to the draw opening (Phnom Penh midnight on the start day) */
+function ssStartMs_(){ var G=S.secretSanta||{}; return G.start ? Date.parse(G.start+'T00:00:00+07:00') : 0; }
+function ssStartText_(){
+  var G=S.secretSanta||{}, d=new Date(String(G.start||'').slice(0,10)+'T00:00:00');
+  return isNaN(d) ? '' : d.toLocaleDateString(LANG==='km'?'km-KH':'en-GB', { weekday:'long', day:'numeric', month:'long' });
+}
+function ssLeft_(){ return Math.max(0, ssStartMs_()-Date.now()); }
+function ssLeftShort_(){
+  var ms=ssLeft_(), d=Math.floor(ms/86400000), h=Math.floor(ms/3600000);
+  return d>=2 ? gpT('{n} days to go',{n:d}) : d===1 ? t('1 day to go') : h>=1 ? gpT('{n} hours to go',{n:h}) : t('Almost time!');
+}
+function ssCountHtml_(){
+  var ms=ssLeft_(), d=Math.floor(ms/86400000), h=Math.floor(ms/3600000)%24, m=Math.floor(ms/60000)%60, sec=Math.floor(ms/1000)%60;
+  var box=function(n, l){ return '<span class="ssCBox"><b>'+(n<10?'0':'')+n+'</b><small>'+esc(l)+'</small></span>'; };
+  return box(d, t('days'))+box(h, t('hours'))+box(m, t('minutes'))+box(sec, t('seconds'));
+}
+function ssTick_(){
+  clearInterval(_ss.cd); if(!(S.secretSanta && S.secretSanta.soon)) return;
+  _ss.cd=setInterval(function(){
+    var el=document.getElementById('ssCount'); if(!el || !_ss.open){ clearInterval(_ss.cd); return; }
+    if(ssLeft_()<=0){ clearInterval(_ss.cd); S.secretSanta.soon=false; ssDraw_(); ssHomeRefresh_(); return; }   // it's time: the spin button appears
+    el.innerHTML=ssCountHtml_();
+  }, 1000);
+}
+/* Campus Leadership and admins: who is here for Christmas — campus staff and YAP are in unless taken out; anyone else can be let in */
+function ssPeopleHtml_(G){
+  if(!G.people || !G.people.length) return '';
+  var rows=G.people.map(function(x){ var p=ssPerson_(x.id); return { id:x.id, name:p.name||'', on:x.who==='type'||x.who==='in', who:x.who }; })
+    .filter(function(x){ return x.name; }).sort(function(a,b){ return (b.on-a.on) || a.name.localeCompare(b.name); });
+  var n=rows.filter(function(x){ return x.on; }).length;
+  return '<details class="ssPeople" id="ssPeople"'+(_ss.peopleOpen?' open':'')+'><summary>🎄 '+esc(gpT('Who’s here for Christmas ({n})',{n:n}))+'</summary>'
+    +'<p class="ssPeopleHint">'+esc(t('Campus staff and YAP are in. Untick anyone who won’t be here — whoever drew them draws again. Tick anyone else who should join.'))+'</p>'
+    +rows.map(function(x){ return '<label class="ssPerson'+(x.on?' on':'')+'"><input type="checkbox" data-sswho="'+esc(x.id)+'"'+(x.on?' checked':'')+(_ss.busy?' disabled':'')+'><span>'+esc(x.name)+'</span>'
+      +(x.who==='out' ? '<small>'+esc(t('away for Christmas'))+'</small>' : x.who==='in' ? '<small>'+esc(t('added'))+'</small>' : x.who==='no' ? '<small>'+esc(t('not campus staff or YAP'))+'</small>' : '')+'</label>'; }).join('')
+    +'</details>';
+}
+function ssBindPeople_(){
+  var d=document.getElementById('ssPeople'); if(d) d.addEventListener('toggle', function(){ _ss.peopleOpen=d.open; });
+  document.querySelectorAll('[data-sswho]').forEach(function(cb){ cb.onchange=function(){
+    if(_ss.busy) return; var id=cb.getAttribute('data-sswho'), on=cb.checked, name=ssPerson_(id).name||'';
+    _ss.busy=true; _ss.peopleOpen=true; gpTap();
+    run('secretSantaPeople',[S.auth.user,S.auth.pin,id,on],function(r){ _ss.busy=false;
+      if(r && r.ok && r.secretSanta){ S.secretSanta=r.secretSanta; showMsg(on ? gpT('{name} is in',{name:name}) : gpT('{name} is out this Christmas',{name:name})); }
+      else showMsg(t('Could not save — try again.'));
+      ssDraw_(); ssHomeRefresh_(); },
+      function(){ _ss.busy=false; showMsg(t('Could not save — try again.')); ssDraw_(); });
+  }; });
 }
 function ssDraw_(){
   if(!_ss.open) return;
@@ -495,6 +559,7 @@ function ssDraw_(){
   root.innerHTML=ssHtml_();
   var on=function(id, fn){ var el=document.getElementById(id); if(el) el.onclick=fn; };
   on('ssClose', ssClose_); on('ssDone', ssClose_); on('ssSpin', ssSpin_);
+  ssBindPeople_(); ssTick_();
 }
 function ssOpen_(){
   if(!ssOn_()) return;
@@ -546,6 +611,6 @@ function ssSpin_(){
   step();
   run('secretSantaDraw',[S.auth.user,S.auth.pin],function(d){
     if(d && d.ok && d.to) got=d;
-    else failed=(d && d.err==='closed') ? t('Secret Santa isn’t open right now.') : t('Could not draw — try again.');
+    else failed=(d && d.err==='closed') ? t('Secret Santa isn’t open right now.') : (d && d.err==='not_yet') ? gpT('The draw opens {date}.',{date:ssStartText_()}) : t('Could not draw — try again.');
   },function(){ failed=t('Could not draw — try again.'); });
 }

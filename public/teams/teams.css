@@ -5949,6 +5949,18 @@ body.callOn { overflow: hidden; }
 .ssNotYet { margin-top:10px; max-width:420px; font-size:14px; color:var(--ssW); }
 .ssNotYet summary { cursor:pointer; font-weight:700; color:var(--ssGoldSoft); }
 .ssNotYet div { margin-top:6px; line-height:1.5; }
+.ssCount { margin-top:14px; display:flex; gap:8px; justify-content:center; }
+.ssCBox { display:flex; flex-direction:column; align-items:center; min-width:64px; padding:10px 6px; border-radius:14px; background:var(--ssCream); color:var(--ssInk); border:3px solid var(--ssGold); }
+.ssCBox b { font-size:28px; line-height:1; font-variant-numeric:tabular-nums; color:var(--ssInk); }
+.ssCBox small { margin-top:4px; font-size:11px; font-weight:700; text-transform:uppercase; letter-spacing:.04em; color:var(--ssInk); }
+.ssPeople { margin-top:16px; width:100%; max-width:420px; text-align:left; font-size:14px; color:var(--ssW); }
+.ssPeople summary { cursor:pointer; font-weight:700; color:var(--ssGoldSoft); text-align:center; }
+.ssPeopleHint { margin:8px 0; line-height:1.45; color:var(--ssW); }
+.ssPerson { display:flex; align-items:center; gap:10px; padding:9px 12px; margin-top:6px; border-radius:12px; background:rgba(0,0,0,.22); color:var(--ssW); cursor:pointer; }
+.ssPerson input { width:22px; height:22px; flex:none; accent-color:var(--ssGold); }
+.ssPerson span { flex:1; min-width:0; font-weight:700; overflow-wrap:anywhere; }
+.ssPerson small { flex:none; font-size:12px; color:var(--ssGoldSoft); }
+.ssPerson:not(.on) span { opacity:.75; text-decoration:line-through; }
 @media (prefers-reduced-motion: reduce) { .ssHomeIco, .ssSanta, .ssSanta.spin, .ssName.tick, .ssName.land, .ssWon.pop { animation:none; } }
 /* Outreach, Dec 2026 (Andrew: "on the mobile, words get cut off"): the week slides sideways on a phone with the hours kept in view,
    and a visit's words wrap instead of ending in "…"; the calendar's week of every team; a team in groups; when a ministry runs */

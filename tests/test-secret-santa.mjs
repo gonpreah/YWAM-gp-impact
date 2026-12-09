@@ -1,7 +1,8 @@
 /* Secret Santa (Dec 2026, Uriah): the draw on the server — Siem Reap's staff only, in December, nobody themselves, nobody
    twice, locked in, and secret (my pick is in my own boot alone) — and the page: the big button on My Home with the days
    till Christmas, the slot machine landing on the person the server drew, confetti, locked in after a reload, Khmer, 320px.
-   Real api.js, fake store; the clock is pinned to 9 December 2026. */
+   Real api.js, fake store; the clock is pinned to 16 December 2026, after the draw opened (Tuesday 15 December);
+   tests/test-secret-santa-start.mjs has the countdown before it, and the fresh start. */
 import { REPO, PUBLIC, tmpDir, CHROMIUM } from './env.mjs';
 import { pinAll } from './clock.mjs';
 import { chromium, devices } from 'playwright';
@@ -10,7 +11,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import crypto from 'node:crypto';
 
-await pinAll('2026-12-09T10:00:00+07:00');
+await pinAll('2026-12-16T10:00:00+07:00');
 const TMP = tmpDir('secret-santa');
 fs.mkdirSync(TMP + '/node_modules/@netlify/blobs', { recursive: true });
 fs.writeFileSync(TMP + '/node_modules/@netlify/blobs/index.js', `
@@ -68,7 +69,7 @@ function ok(name, cond, extra) {
   ok('… and a draw is refused', (await call('secretSantaDraw', 'mina', '1234')).err === 'not_here');
   ok('someone whose kind of staff isn’t set: none either', !(await call('getMyBoot', 'nora', '1234')).secretSanta && (await call('secretSantaDraw', 'nora', '1234')).err === 'not_here');
   ok('YAP: on', !!((await call('getMyBoot', 'yara', '1234')).secretSanta || {}).on);
-  ok('… $5 at most, draw by Friday 11 December', b.secretSanta.max === 5 && b.secretSanta.by === '2026-12-11');
+  ok('… $5 at most, draw by Friday 18 December, open (no countdown)', b.secretSanta.max === 5 && b.secretSanta.by === '2026-12-18' && b.secretSanta.soon === false);
   ok('… someone not in leadership isn’t told who hasn’t drawn', !('notYet' in b.secretSanta));
   const p = await call('getMyBoot', 'pich', '1234');
   ok('Poipet: no Secret Santa in the boot', !p.secretSanta);
@@ -100,6 +101,24 @@ function ok(name, cond, extra) {
   ok('nobody’s boot carries the list of who drew whom', [kb, db, ub].every((x) => JSON.stringify(x).indexOf('"picks"') < 0));
   ok('an admin is told who hasn’t drawn (nobody now), never who has whom', Array.isArray(ub.secretSanta.notYet) && ub.secretSanta.notYet.length === 0 && ub.secretSanta.mine.id === tos[0]);
   ok('the public roster and the public data say nothing of it', JSON.stringify(await call('teamRoster')).indexOf('secretSanta') < 0 && JSON.stringify(await call('getData', '')).indexOf('secretSanta') < 0);
+  /* who's here for Christmas (Dec 2026, Andrew: "xuan, sheela, and angelica won't be here … sandi will be here") */
+  ok('someone not in leadership can’t say who’s here', (await call('secretSantaPeople', 'kanha', '1234', 'st5', false)).err === 'not_authorized');
+  ok('an admin has the list of the campus’s staff with who is in', Array.isArray(ub.secretSanta.people) && ub.secretSanta.people.length === 9 && ub.secretSanta.people.find(x => x.id === 'st9').who === 'no' && ub.secretSanta.people.find(x => x.id === 'st2').who === 'type');
+  const giverOfSophea = SR.find((u, i) => tos[i] === 'st5'), sopheaHad = tos[SR.indexOf('sophea')];
+  let r = await call('secretSantaPeople', 'uriah', '1234', 'st5', false);
+  ok('Sophea taken out: she is out of the pool', r.ok && r.secretSanta.total === 6 && r.secretSanta.people.find(x => x.id === 'st5').who === 'out' && r.secretSanta.pool.indexOf('st5') < 0);
+  ok('… her own draw is gone (whoever she had is free again)', !mem.secretSanta['2026'].siemreap.picks.st5);
+  const gb = await call('getMyBoot', giverOfSophea, '1234');
+  ok('… whoever drew her draws again, and is told why', gb.secretSanta.mine === null && gb.secretSanta.redraw === true);
+  ok('… Sophea has no Secret Santa any more', !(await call('getMyBoot', 'sophea', '1234')).secretSanta && (await call('secretSantaDraw', 'sophea', '1234')).err === 'not_here');
+  r = await call('secretSantaDraw', giverOfSophea, '1234');
+  ok('… the redraw lands on the one left free — the person Sophea had', r.ok && r.to.id === sopheaHad && r.to.id !== ID[giverOfSophea], r.to && r.to.id);
+  ok('… and the "draw again" note goes', (await call('getMyBoot', giverOfSophea, '1234')).secretSanta.redraw === undefined);
+  r = await call('secretSantaPeople', 'uriah', '1234', 'st9', true);
+  ok('Mina (ministry staff) let in: in the pool, marked added', r.ok && r.secretSanta.people.find(x => x.id === 'st9').who === 'in' && (await call('getMyBoot', 'mina', '1234')).secretSanta.on === true);
+  r = await call('secretSantaDraw', 'mina', '1234');
+  ok('… and she can draw', r.ok && r.to && r.to.id !== 'st9');
+  ok('someone from another campus can’t be added', (await call('secretSantaPeople', 'uriah', '1234', 'st4', true)).err === 'not_found');
   const dc = await call('demoCall', 'secretSantaDraw', ['demo', '0000']);
   ok('the preview can’t draw', !dc || dc.ok !== true);
 }
@@ -145,13 +164,13 @@ const A = await open('kanha');
 {
   const page = A.page;
   ok('My Home has the big Secret Santa button', !!(await page.$('#ssHome')) && /Secret Santa/.test(await txt(page, '#ssHome')));
-  ok('… with the Christmas countdown (9 Dec → 16 days)', /16 days till Christmas/.test(await txt(page, '#ssHome')));
+  ok('… with the Christmas countdown (16 Dec → 9 days)', /9 days till Christmas/.test(await txt(page, '#ssHome')));
   ok('… and the $5 limit', /\$5 at most/.test(await txt(page, '#ssHome')));
   const top = await page.$eval('#ssHome', (e) => e.getBoundingClientRect().top), card = await page.$eval('.miniDashHead', (e) => e.getBoundingClientRect().top).catch(() => 9999);
   ok('… above the dashboard card', top < card);
   await shot(page, 'home');
   await page.click('#ssHome', { force: true }); await page.waitForSelector('#ssSpin');
-  ok('the sheet: the rules and how many have drawn', /\$5 at most/.test(await txt(page, '.ssRules')) && /Friday.*11 December/.test(await txt(page, '.ssRules')) && /1 of 7 have drawn/.test(await txt(page, '#ssTally')));
+  ok('the sheet: the rules and how many have drawn', /\$5 at most/.test(await txt(page, '.ssRules')) && /Friday.*18 December/.test(await txt(page, '.ssRules')) && /1 of 7 have drawn/.test(await txt(page, '#ssTally')));
   ok('… no list of who hasn’t drawn for someone not in leadership', !(await page.$('#ssNotYet')));
   await shot(page, 'sheet');
   await page.evaluate(() => { S.ssSpinMs = 500; });
