@@ -17992,7 +17992,12 @@ async function getGame(username, pin, campus) {
    { giverId: { to, at, extra? } } } } }. Who drew whom is sent to the giver alone — never to an admin, a leader, the
    roster or anyone's boot but their own. Everyone sees how many have drawn; Campus Leadership and admins also who
    has not yet. */
-const SECRET_SANTA = { campuses: ['siemreap'], max: 5, by: '2026-12-11', from: '12-01', to: '12-25' };
+const SECRET_SANTA = { campuses: ['siemreap'], max: 5, by: '2026-12-18', from: '12-01', to: '12-25', start: '2026-12-15' };
+/* started again (Dec 2026, Andrew: "reset the secret santa with the updated things and let's start it next week … a countdown to when we
+   will start it, which will be next Tuesday"): drawing opens at `start` (Phnom Penh midnight) and every draw made before it no longer
+   counts — kept in the store as it was, read as not drawn. Until then the button counts down; leaders can already say who's here. */
+function ssStartMs_() { return SECRET_SANTA.start ? Date.parse(SECRET_SANTA.start + 'T00:00:00+07:00') : 0; }
+function ssValid_(p) { return !!(p && p.to && (Number(p.at) || 0) >= ssStartMs_()); }
 function ssOpen_(campus, today) {
   const md = String(today || baseToday_()).slice(5, 10);
   return SECRET_SANTA.campuses.indexOf(campus) >= 0 && md >= SECRET_SANTA.from && md <= SECRET_SANTA.to;
@@ -18000,23 +18005,48 @@ function ssOpen_(campus, today) {
 /* only campus staff and YAP (Dec 2026, Andrew: "keep it for campus and yap staff … for those who are not those, it won't show up in the
    app"): ministry staff, and anyone whose kind of staff isn't set, have no button and can't draw. Draws made before stay as they were. */
 const SS_TYPES = ['campus', 'yap'];
-function ssPool_(staff, campus) {
-  return (staff || []).filter(function (r) { return r && r.id && r.active && !r.archived && !r.awaiting && !isApplicant_(r) && r.campus === campus && SS_TYPES.indexOf(r.staffType) > -1; });
+/* who is here for Christmas (Dec 2026, Andrew: "there are people who won't be here for Christmas, especially the ones who came to staff
+   our BCS school … Sandi will be here"): Campus Leadership and admins take someone out (`out`) or let someone in who isn't campus
+   staff or YAP (`in`), per year and campus — secretSantaPeople. */
+function ssCampusStaff_(staff, campus) {
+  return (staff || []).filter(function (r) { return r && r.id && r.active && !r.archived && !r.awaiting && !isApplicant_(r) && r.campus === campus; });
+}
+function ssWho_(r, c) {
+  const out = c && Array.isArray(c.out) ? c.out : [], inn = c && Array.isArray(c.in) ? c.in : [];
+  if (out.indexOf(r.id) > -1) return 'out';
+  if (inn.indexOf(r.id) > -1) return 'in';
+  return SS_TYPES.indexOf(r.staffType) > -1 ? 'type' : 'no';
+}
+function ssPool_(staff, campus, c) {
+  return ssCampusStaff_(staff, campus).filter(function (r) { const w = ssWho_(r, c); return w === 'type' || w === 'in'; });
+}
+function ssCamp_(doc, year, campus) {
+  const y = doc && doc[year], c = y && typeof y === 'object' ? y[campus] : null;
+  return c && typeof c === 'object' && !Array.isArray(c) ? c : {};
 }
 function ssPicks_(doc, year, campus) {
   const y = doc && doc[year], c = y && typeof y === 'object' ? y[campus] : null;
-  return (c && c.picks && typeof c.picks === 'object' && !Array.isArray(c.picks)) ? c.picks : {};
+  const all = (c && c.picks && typeof c.picks === 'object' && !Array.isArray(c.picks)) ? c.picks : {}, out = {};
+  Object.keys(all).forEach(function (g) { if (ssValid_(all[g])) out[g] = all[g]; });
+  return out;
 }
 function ssGlance_(s, staff, doc) {
   const today = baseToday_();
   if (!s || isApplicant_(s) || !ssOpen_(s.campus, today)) return null;
-  const year = today.slice(0, 4), pool = ssPool_(staff, s.campus), picks = ssPicks_(doc, year, s.campus);
-  if (!pool.some(function (r) { return r.id === s.id; })) return null;
+  const year = today.slice(0, 4), camp = ssCamp_(doc, year, s.campus), pool = ssPool_(staff, s.campus, camp), picks = ssPicks_(doc, year, s.campus);
+  const lead = canLead_(s) || !!s.isAdmin;
+  if (!pool.some(function (r) { return r.id === s.id; }) && !lead) return null;
   const mine = picks[s.id], to = mine ? (staff || []).filter(function (r) { return r.id === mine.to; })[0] : null;
   const out = { on: true, year: Number(year), max: SECRET_SANTA.max, by: SECRET_SANTA.by, total: pool.length,
+    start: SECRET_SANTA.start || '', soon: !!SECRET_SANTA.start && today < SECRET_SANTA.start,
     drawn: pool.filter(function (r) { return !!picks[r.id]; }).length,
-    mine: mine ? { id: mine.to, name: to ? String(to.name || '') : '' } : null };
-  if (canLead_(s) || s.isAdmin) out.notYet = pool.filter(function (r) { return !picks[r.id]; }).map(function (r) { return r.id; });
+    mine: mine ? { id: mine.to, name: to ? String(to.name || '') : '' } : null,
+    me: pool.some(function (r) { return r.id === s.id; }), pool: pool.map(function (r) { return r.id; }) };
+  if (!mine && !out.soon && camp.redraw && camp.redraw[s.id] && (Number(camp.redraw[s.id]) || 0) >= ssStartMs_()) out.redraw = true;   // the person I had drawn won't be here: draw again
+  if (lead) {
+    out.notYet = pool.filter(function (r) { return !picks[r.id]; }).map(function (r) { return r.id; });
+    out.people = ssCampusStaff_(staff, s.campus).map(function (r) { return { id: r.id, who: ssWho_(r, camp) }; });   // who's in, for the "here for Christmas" list
+  }
   return out;
 }
 async function secretSantaDraw(username, pin) {
@@ -18024,17 +18054,20 @@ async function secretSantaDraw(username, pin) {
   if (!s) return { ok: false, err: loginLockedNow_() ? 'locked' : 'auth' };
   const today = baseToday_(), year = today.slice(0, 4);
   if (!ssOpen_(s.campus, today)) return { ok: false, err: 'closed' };
-  const staff = await getStaff_(), pool = ssPool_(staff, s.campus);
-  if (!pool.some(function (r) { return r.id === s.id; })) return { ok: false, err: 'not_here' };
-  if (pool.length < 2) return { ok: false, err: 'alone' };
+  if (SECRET_SANTA.start && today < SECRET_SANTA.start) return { ok: false, err: 'not_yet', start: SECRET_SANTA.start };
+  const staff = await getStaff_();
   const res = await mutateKey_('secretSanta', {}, function (d) {
     if (!d[year] || typeof d[year] !== 'object' || Array.isArray(d[year])) d[year] = {};
     const c = (d[year][s.campus] && typeof d[year][s.campus] === 'object') ? d[year][s.campus] : (d[year][s.campus] = {});
     if (!c.picks || typeof c.picks !== 'object' || Array.isArray(c.picks)) c.picks = {};
-    if (c.picks[s.id]) return { abort: true, ok: true, again: true };
-    const taken = {}; Object.keys(c.picks).forEach(function (g) { if (c.picks[g] && c.picks[g].to) taken[c.picks[g].to] = true; });
+    const pool = ssPool_(staff, s.campus, c);
+    if (!pool.some(function (r) { return r.id === s.id; })) return { abort: true, ok: false, err: 'not_here' };
+    if (pool.length < 2) return { abort: true, ok: false, err: 'alone' };
+    if (ssValid_(c.picks[s.id])) return { abort: true, ok: true, again: true };
+    if (c.redraw) delete c.redraw[s.id];
+    const taken = {}; Object.keys(c.picks).forEach(function (g) { if (ssValid_(c.picks[g])) taken[c.picks[g].to] = true; });
     const free = pool.filter(function (r) { return r.id !== s.id && !taken[r.id]; });
-    const waiting = pool.filter(function (r) { return r.id !== s.id && !c.picks[r.id]; });
+    const waiting = pool.filter(function (r) { return r.id !== s.id && !ssValid_(c.picks[r.id]); });
     let to = null, extra = false;
     /* two of us left to draw: if the other one is still free I take them, or they would be left with themselves */
     if (waiting.length === 1 && free.some(function (r) { return r.id === waiting[0].id; })) to = waiting[0];
@@ -18046,6 +18079,37 @@ async function secretSantaDraw(username, pin) {
   if (!res || !res.ok) return res || { ok: false };
   const g = ssGlance_(s, staff, await readJSON('secretSanta', {}));
   return { ok: true, again: !!res.again, to: g && g.mine, secretSanta: g };
+}
+/* Campus Leadership or an admin says someone on the campus is (on) or isn't (off) here for Christmas. Taking someone out
+   drops their own draw (whoever they had is free again) and the draw of whoever had them — that person draws again and
+   is told so (`redraw`). Letting someone in who isn't campus staff or YAP puts them in the pool. */
+async function secretSantaPeople(username, pin, staffId, on) {
+  const s = await verifyStaff_(username, pin);
+  if (!s) return { ok: false, err: loginLockedNow_() ? 'locked' : 'auth' };
+  if (!(canLead_(s) || s.isAdmin)) return { ok: false, err: 'not_authorized' };
+  const today = baseToday_(), year = today.slice(0, 4);
+  if (!ssOpen_(s.campus, today)) return { ok: false, err: 'closed' };
+  const staff = await getStaff_(), id = str_(staffId, 60);
+  const r = ssCampusStaff_(staff, s.campus).filter(function (x) { return x.id === id; })[0];
+  if (!r) return { ok: false, err: 'not_found' };
+  const res = await mutateKey_('secretSanta', {}, function (d) {
+    if (!d[year] || typeof d[year] !== 'object' || Array.isArray(d[year])) d[year] = {};
+    const c = (d[year][s.campus] && typeof d[year][s.campus] === 'object') ? d[year][s.campus] : (d[year][s.campus] = {});
+    if (!c.picks || typeof c.picks !== 'object' || Array.isArray(c.picks)) c.picks = {};
+    c.out = (Array.isArray(c.out) ? c.out : []).filter(function (x) { return x !== id; });
+    c.in = (Array.isArray(c.in) ? c.in : []).filter(function (x) { return x !== id; });
+    if (on) { if (SS_TYPES.indexOf(r.staffType) < 0) c.in.push(id); }
+    else {
+      c.out.push(id);
+      delete c.picks[id];
+      if (!c.redraw || typeof c.redraw !== 'object' || Array.isArray(c.redraw)) c.redraw = {};
+      Object.keys(c.picks).forEach(function (g) { if (ssValid_(c.picks[g]) && c.picks[g].to === id) { delete c.picks[g]; c.redraw[g] = Date.now(); } });
+    }
+    c.peopleBy = { by: s.id, at: Date.now() };
+    return { ok: true };
+  });
+  if (!res || !res.ok) return res || { ok: false };
+  return { ok: true, secretSanta: ssGlance_(s, staff, await readJSON('secretSanta', {})) };
 }
 /* Time in the app (Nov 2026, Andrew: "total hours spent on app"): the phone counts the seconds the app is on
    screen and being used (a touch, a key or a scroll in the last two minutes) and sends each recent day's total
@@ -23301,6 +23365,7 @@ const HANDLERS = {
   catchHoliday: function (a) { return catchHoliday(a[0], a[1]); },
   catchSanta: function (a) { return catchSanta(a[0], a[1]); },
   secretSantaDraw: function (a) { return secretSantaDraw(a[0], a[1]); },
+  secretSantaPeople: function (a) { return secretSantaPeople(a[0], a[1], a[2], a[3]); },
   saveQuickApps: function (a) { return saveQuickApps(a[0], a[1], a[2]); },
   saveDashLayout: function (a) { return saveDashLayout(a[0], a[1], a[2]); },
   markSeen: function (a) { return markSeen(a[0], a[1], a[2]); },
