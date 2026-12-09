@@ -9689,3 +9689,15 @@ The four choices for where a payment came in. ABA and Subsplash are names and st
 | Base ABA/Cash | ABA/សាច់ប្រាក់របស់មូលដ្ឋាន |
 | Subsplash/US | Subsplash/អាមេរិក (the US account) |
 | Say how it came in: DTS ABA, DTS Cash, Base ABA/Cash or Subsplash/US. | សូមប្រាប់ថាវាចូលមកតាមរបៀបណា៖ ABA របស់ DTS, សាច់ប្រាក់ DTS, ABA/សាច់ប្រាក់របស់មូលដ្ឋាន ឬ Subsplash/US។ |
+
+## 234. Outreach: update every team's schedule at once (36-outreach.js, Dec 2026)
+
+Unreviewed drafts.
+
+| English | Draft Khmer |
+|---|---|
+| Every team can see its latest schedule. | ក្រុមនីមួយៗអាចមើលឃើញកាលវិភាគចុងក្រោយរបស់ខ្លួន។ |
+| {n} teams have changes they can’t see yet | ក្រុម {n} មានការផ្លាស់ប្ដូរដែលពួកគេមិនទាន់ឃើញ |
+| Update all teams’ schedules | ធ្វើបច្ចុប្បន្នភាពកាលវិភាគក្រុមទាំងអស់ |
+| Publish the schedules of {n} teams? Each team sees its days at once, and the ministries they visit are told. | ផ្សព្វផ្សាយកាលវិភាគរបស់ក្រុម {n}? ក្រុមនីមួយៗឃើញថ្ងៃរបស់ខ្លួនភ្លាមៗ ហើយកិច្ចការបម្រើដែលពួកគេទៅលេងនឹងត្រូវបានជូនដំណឹង។ |
+| {n} teams’ schedules updated | បានធ្វើបច្ចុប្បន្នភាពកាលវិភាគរបស់ក្រុម {n} |

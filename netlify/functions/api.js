@@ -10364,6 +10364,39 @@ async function outreachSaveSched(username, pin, campus, tripId, data, action) {
   }
   return orBoardOut_(a);
 }
+/* Update every team's schedule at once (Dec 2026, Andrew: "on the week view of the team outreach calendar … a button like update
+   schedule for all teams"): each team in `tripIds` whose schedule has changes not yet published (a draft, or changed since) is
+   published as it stands — one write, the teams' portals synced once, and the visited ministries' leaders told as one publish
+   would. Teams with nothing new are left alone. */
+async function outreachPublishAll(username, pin, campus, tripIds) {
+  const a = await orAuth_(username, pin, campus);
+  if (!a) return { ok: false };
+  if (a.err || !a.canEdit) return { ok: false, err: 'not_authorized' };
+  const want = (Array.isArray(tripIds) ? tripIds : []).map(function (x) { return str_(x, 60); }).filter(Boolean).slice(0, 200);
+  const trips = (await getTeamTrips_()).filter(function (t) { return t && t.campus === a.campus && want.indexOf(t.id) > -1; });
+  const now = new Date().toISOString(), done = [];
+  const res = await mutateKey_(orKey_(a.campus), {}, function (d) {
+    const doc = orDoc_(d, a.campus); d.mins = doc.mins; d.scheds = doc.scheds; if (doc.list) d.list = doc.list;
+    done.length = 0;
+    trips.forEach(function (t) {
+      const sc = d.scheds[t.id];
+      if (!sc || !(sc.items || []).length) return;
+      if (sc.pub && !sc.changed) return;
+      sc.pub = { items: sc.items, groups: sc.groups || [], note: sc.note || '', at: now, by: a.s.id, byName: a.s.name || '' };
+      sc.changed = false;
+      done.push(t);
+    });
+    if (!done.length) return { abort: true, ok: true, none: true };
+    return { ok: true };
+  });
+  if (!res || !res.ok) return res || { ok: false };
+  if (!res.none) {
+    try { await orSyncAll_(a.campus); } catch (e) { console.error('outreach: sync', e); }
+    const d = orDoc_(await readJSON(orKey_(a.campus), {}), a.campus);
+    for (const t of done) { try { await orTellLeaders_(a.campus, t, (d.scheds[t.id] && d.scheds[t.id].items) || [], a.s.id); } catch (e) { console.error('outreach: push', e); } }
+  }
+  return Object.assign(await orBoardOut_(a), { published: done.map(function (t) { return t.id; }) });
+}
 /* the team's portal: each team application with a published schedule carries it (cand.portal.outreach), else null */
 async function orSyncAll_(campus) {
   const d = orDoc_(await readJSON(orKey_(campus), {}), campus), names = orNames_(orList_(d, campus)), rhythm = orRhythm_(d, campus);
@@ -23242,6 +23275,7 @@ const HANDLERS = {
   outreachSaveMin: function (a) { return outreachSaveMin(a[0], a[1], a[2], a[3], a[4]); },
   outreachSaveList: function (a) { return outreachSaveList(a[0], a[1], a[2], a[3]); },
   outreachSaveRhythm: function (a) { return outreachSaveRhythm(a[0], a[1], a[2], a[3]); },
+  outreachPublishAll: function (a) { return outreachPublishAll(a[0], a[1], a[2], a[3]); },
   outreachSaveSched: function (a) { return outreachSaveSched(a[0], a[1], a[2], a[3], a[4], a[5]); },
   saveTeamTrip: function (a) { return saveTeamTrip(a[0], a[1], a[2]); },
   deleteTeamTrip: function (a) { return deleteTeamTrip(a[0], a[1], a[2]); },

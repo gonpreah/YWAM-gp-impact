@@ -5950,6 +5950,12 @@ body.callOn { overflow: hidden; }
 .ssNotYet summary { cursor:pointer; font-weight:700; color:var(--ssGoldSoft); }
 .ssNotYet div { margin-top:6px; line-height:1.5; }
 @media (prefers-reduced-motion: reduce) { .ssHomeIco, .ssSanta, .ssSanta.spin, .ssName.tick, .ssName.land, .ssWon.pop { animation:none; } }
+.orPubAll { display:flex; align-items:center; gap:10px; flex-wrap:wrap; margin:8px 0; padding:10px 12px; border-radius:12px; border:1px solid var(--amber); background:var(--surface); color:var(--ink); }
+.orPubAll > div { flex:1; min-width:180px; }
+.orPubAll b { display:block; }
+.orPubAll small { display:block; margin-top:2px; color:var(--muted); overflow-wrap:anywhere; }
+.orPubAll .btn { width:auto; margin:0; }
+.orPubAll.ok { border-color:var(--border); color:var(--good); font-weight:700; }
 /* Outreach, Dec 2026 (Andrew: "on the mobile, words get cut off"): the week slides sideways on a phone with the hours kept in view,
    and a visit's words wrap instead of ending in "…"; the calendar's week of every team; a team in groups; when a ministry runs */
 .orWkScroll { overflow-x:auto; -webkit-overflow-scrolling:touch; touch-action:pan-x pan-y; border-radius:12px; }

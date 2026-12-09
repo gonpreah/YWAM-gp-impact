@@ -655,6 +655,18 @@ ok('the calendar has Month and Week', !!(await page.$('[data-orcview="month"].on
 await page.click('[data-orcview="week"]'); await page.evaluate(t => { S.or.cwk = orMonday_(t); render(); }, TUE); await page.waitForSelector('#orCalWeek');
 ok('Week: every shown team’s visits as blocks in the team’s colour', (await page.$$('#orCalWeek .orCwBlock')).length >= 2 && /Harbour Church/.test(await txt(page, '#orCalWeek')));
 ok('… a visit’s name wraps instead of being cut off', await page.$eval('#orCalWeek .orCwBlock b', e => getComputedStyle(e).whiteSpace) === 'normal');
+/* Update all teams' schedules (Dec 2026, Andrew) */
+{ const pend = await page.evaluate(() => orPubAllPending_().map(x => x.name));
+  if (pend.length) {
+    ok('the week has “Update all teams’ schedules” with the teams waiting', /Update all teams’ schedules/.test(await txt(page, '#orPubAll')) && (await txt(page, '#orPubAll')).indexOf(pend[0]) > -1, pend.join(', '));
+    if (process.env.OR_SHOTS) { await page.$eval('#orPubAll', e => e.scrollIntoView({ block: 'center' })); await page.screenshot({ path: process.env.OR_SHOTS + '/puball.png' }); }
+    await page.evaluate(() => localStorage.setItem('gp-ask-test', '1'));
+    await page.click('#orPubAllBtn'); await page.waitForSelector('#askYes'); await page.click('#askYes');
+    await page.waitForFunction(() => { const el = document.getElementById('orPubAll'); return el && el.classList.contains('ok'); }, null, { timeout: 10000 });
+    ok('… one tap publishes them all: every team can see its latest', await page.evaluate(() => orPubAllPending_().length === 0) && /latest schedule/.test(await txt(page, '#orPubAll')));
+    await page.evaluate(() => localStorage.removeItem('gp-ask-test'));
+  } else ok('the week says every team can see its latest schedule', /latest schedule/.test(await txt(page, '#orPubAll')));
+}
 if (process.env.OR_SHOTS) { await page.$eval('#orCalTeams', e => e.scrollIntoView({ block: 'start' })); await page.waitForTimeout(3500); await page.screenshot({ path: process.env.OR_SHOTS + '/calweek.png' }); await page.$eval('#orCalWeek', e => e.scrollIntoView({ block: 'start' })); await page.screenshot({ path: process.env.OR_SHOTS + '/calweek2.png' }); }
 if (process.env.OR_SHOTS) { await page.$eval('#orCwScroll', e => e.scrollIntoView({ block: 'center' })); await page.$eval('#orCwScroll', b => { b.scrollTop += 120; b.scrollLeft = 200; }); await page.waitForTimeout(3000); await page.screenshot({ path: process.env.OR_SHOTS + '/box.png' }); }
 ok('the week opens on the first visit’s hour, not on 7:00', await page.$eval('#orCwScroll', b => b.scrollTop) > 0);

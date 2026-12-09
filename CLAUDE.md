@@ -1505,6 +1505,13 @@ schedules move into the app (nothing is written to Google).
     marked, how many things a day, a tap lists that day (`#toSelDay`, `[data-tomday]`). Same visits as the List (`teamVisits_`), nothing
     fetched. `bindTeamOut_` (from `bindTeamApp_`).
   - Khmer §230.
+- **Update all teams' schedules** (Dec 2026, Andrew: "on the week view of the team outreach calendar … a button like update schedule for all
+  teams"): the calendar's week (`orCalWeekHtml_`) has a card under its bar (`orPubAllHtml_`, `#orPubAll`) — "n teams have changes they can't
+  see yet" with their names and **📣 Update all teams' schedules** (`#orPubAllBtn`, through gpAsk_), or "✓ Every team can see its latest
+  schedule". It publishes every team whose schedule is a draft or changed since publishing (`orPubAllPending_`) in one call:
+  `outreachPublishAll(user, pin, campus, tripIds)` (Outreach Teams and admins, `orAuth_`) — one write, `orSyncAll_` once, each team's
+  ministries' leaders told as one publish would; teams with nothing new are left alone; answers the board with `published` (the trip ids).
+  Khmer §234.
 - tests/test-outreach.mjs (server), tests/test-outreach-ui.mjs (`OR_SHOTS=<folder>` saves pictures). Khmer §175, §199, §200, §203. sw.js SHELL v42.
 
 ## Birthdays from a team's passports (api.js "Birthdays from the passports", Dec 2026, Andrew)

@@ -567,6 +567,31 @@ function orSaveTo_(tid, items, action, note, done, groups){
     else showMsg(OR_ERR[d && d.err] || t('Could not save — try again.'));
   }, function(){ S.busy=false; showMsg(t('Could not save — try again.')); });
 }
+/* Update every team's schedule at once (Dec 2026, Andrew): on the calendar's week, one button publishes every team whose schedule has
+   changes its team can't see yet — a draft, or changed since it was published (outreachPublishAll). */
+function orPubAllPending_(){
+  return ((S.or.data && S.or.data.trips)||[]).filter(function(x){ var st=orStatusOf_(x.id); return x.status!=='cancelled' && (st==='draft' || st==='changed'); });
+}
+function orPubAllHtml_(){
+  var L=orPubAllPending_();
+  if(!L.length) return '<div class="orPubAll ok" id="orPubAll">✓ '+esc(t('Every team can see its latest schedule.'))+'</div>';
+  return '<div class="orPubAll" id="orPubAll"><div><b>'+esc(gpT('{n} teams have changes they can’t see yet',{n:L.length}))+'</b>'+
+    '<small>'+esc(L.map(function(x){ return x.name || t('Team'); }).join(' · '))+'</small></div>'+
+    '<button type="button" class="btn small" id="orPubAllBtn">📣 '+esc(t('Update all teams’ schedules'))+'</button></div>';
+}
+function bindOrPubAll_(){
+  var b=document.getElementById('orPubAllBtn'); if(!b) return;
+  b.onclick=function(){
+    var L=orPubAllPending_(); if(!L.length || S.busy) return;
+    if(!gpAsk_(gpT('Publish the schedules of {n} teams? Each team sees its days at once, and the ministries they visit are told.',{n:L.length}))) return;
+    S.busy=true; gpTap(); b.disabled=true;
+    run('outreachPublishAll',[S.auth.user,S.auth.pin,orCampus_(),L.map(function(x){ return x.id; })],function(d){
+      S.busy=false;
+      if(d && d.ok){ S.or.data=d; orFollowTeamsDb_(d); showMsg(gpT('{n} teams’ schedules updated',{n:(d.published||[]).length})); render(); }
+      else { b.disabled=false; showMsg(OR_ERR[d && d.err] || t('Could not save — try again.')); }
+    }, function(){ S.busy=false; b.disabled=false; showMsg(t('Could not save — try again.')); });
+  };
+}
 /* the Teams Database's cards follow at once (they read the same map getTeamTrips sends) */
 function orFollowTeamsDb_(d){
   var c=S.teamTrips && S.teamTrips[d.campus]; if(!c) return;
@@ -1295,7 +1320,8 @@ function orCalWeekHtml_(shown){
   var h='<div class="orWeekNav orCalNav"><button class="weekArrow" id="orCwPrev" aria-label="'+esc(t('Previous week'))+'">‹</button>'+
     '<div class="calTitle" id="orCwTitle">'+esc(orDay_(days[0])+' – '+orDay_(days[6]))+'</div><button class="weekArrow" id="orCwNext" aria-label="'+esc(t('Next week'))+'">›</button></div>'+
     '<div class="orCwBar">'+(w0!==orMonday_(today) ? '<button class="linkbtn" id="orCwToday">'+esc(t('This week'))+'</button>' : '')+
-    (can && shown.length ? '<button type="button" class="btn small orCalAdd" data-orcaladd="'+addDay+'">＋ '+esc(t('Add a visit'))+'</button>' : '')+'</div>';
+    (can && shown.length ? '<button type="button" class="btn small orCalAdd" data-orcaladd="'+addDay+'">＋ '+esc(t('Add a visit'))+'</button>' : '')+'</div>'+
+    (can ? orPubAllHtml_() : '');
   if(!shown.length) return h+'<p class="sub">'+esc(t('Tick a team above to see its days here.'))+'</p>';
   h+='<div class="orWkScroll orWkBox" id="orCwScroll" data-noptr="1" data-orwkbox="cal:'+w0+'"><div class="orWeek orCalWeek" id="orCalWeek" data-orh0="'+h0+'" style="min-width:'+minW+'px"><div class="orWkHead" style="grid-template-columns:'+cols+'"><span></span>'+days.map(function(d){
     var here=shown.filter(function(x){ return x.from<=d && x.to>=d; });
@@ -1374,6 +1400,7 @@ function bindOrSheet_(){
   if(!bindOrSheet_.esc){ bindOrSheet_.esc=true; document.addEventListener('keydown', function(e){ if(e.key==='Escape' && document.getElementById('orSheet')){ orFormClose_(); render(); } }); }
 }
 function bindOrCal_(){
+  bindOrPubAll_();
   if(!document.getElementById('orCal')) return;
   var ym=orCalMonth_(), set=function(m){ gpTap(); S.or.cmon=m; S.or.cday=''; render(); };
   document.querySelectorAll('[data-orcview]').forEach(function(b){ b.onclick=function(){ gpTap(); S.or.cview=b.getAttribute('data-orcview'); render(); }; });

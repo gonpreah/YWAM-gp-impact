@@ -327,5 +327,21 @@ console.log('\n=== a big team in groups (Dec 2026, Andrew) ===');
   ok('back to one team: the groups go and the visits are the whole team’s', r.ok && r.scheds[trip.id].groups.length === 0 && !r.scheds[trip.id].items.some(x => x.group));
   r = await call('outreachSaveSched', ['sok', '1234', 'siemreap', trip.id, { items: [], note: '' }, 'unpublish']); }
 
+/* Update every team's schedule at once (Dec 2026, Andrew: "a button like update schedule for all teams") */
+{ const tid = trip.id;
+  let r = await call('outreachSaveSched', ['sok', '1234', 'siemreap', tid, { items: ITEMS, note: 'All at once' }, 'save']);
+  ok('a draft waits, not published', r.ok && !r.scheds[tid].pub);
+  ok('someone outside Outreach Teams can’t publish everyone', (await call('outreachPublishAll', ['dara', '1234', 'siemreap', [tid]])).ok === false);
+  r = await call('outreachPublishAll', ['sok', '1234', 'siemreap', [tid, 'tt_nope']]);
+  ok('Update all teams: the draft is published, a team that isn’t there is ignored', r.ok && r.published.length === 1 && r.published[0] === tid && r.scheds[tid].pub && r.scheds[tid].changed === false, JSON.stringify(r.published));
+  ok('… the team’s portal has it straight away', !!(mem.candidates[0].portal.outreach && mem.candidates[0].portal.outreach.note === 'All at once'));
+  r = await call('outreachPublishAll', ['sok', '1234', 'siemreap', [tid]]);
+  ok('… again with nothing new: nobody published, nothing changed', r.ok && r.published.length === 0);
+  r = await call('outreachSaveSched', ['sok', '1234', 'siemreap', tid, { items: r.scheds[tid].items.slice(0, 1), note: 'All at once' }, 'save']);
+  ok('a change after publishing waits again', r.scheds[tid].changed === true);
+  r = await call('outreachPublishAll', ['sok', '1234', 'siemreap', [tid]]);
+  ok('… and Update all teams publishes it', r.published.length === 1 && r.scheds[tid].changed === false && r.scheds[tid].pub.n === 1, JSON.stringify(r.scheds[tid].pub));
+  await call('outreachSaveSched', ['sok', '1234', 'siemreap', tid, { items: [], note: '' }, 'unpublish']); }
+
 console.log('\n' + pass + ' passed, ' + fail + ' failed');
 process.exit(fail ? 1 : 0);
