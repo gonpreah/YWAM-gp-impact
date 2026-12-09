@@ -95,7 +95,10 @@ function gptMain_(){
 }
 /* a designated list is named after its ministry (or "Leadership team"), so it reads in Khmer too */
 function gptIsMain_(L){ var m=gptMain_(); return !!(m && L && L.id===m.id); }
-function gptTitle_(L){ return (gptIsMain_(L) || L.title==='My Tasks' || L.title==='Inbox') ? t('Inbox') : L.title==='Leadership team' ? t('Leadership team') : (L.scope!=='personal' && L.title===(L.ministry||L.dept)) ? t(L.title) : L.title; }
+function gptTitle_(L){ var n=(gptIsMain_(L) || L.title==='My Tasks' || L.title==='Inbox') ? t('Inbox') : L.title==='Leadership team' ? t('Leadership team') : (L.scope!=='personal' && L.title===(L.ministry||L.dept)) ? t(L.title) : L.title;
+  /* an admin sees both campuses' lists: the other campus's Cafe isn't a second copy of ours, so it says whose it is (Dec 2026) */
+  if(L.scope!=='personal' && L.campus && S.me && S.me.campus && L.campus!==S.me.campus){ var C=(typeof CAMPUSES!=='undefined' ? CAMPUSES : []).filter(function(c){ return c.id===L.campus; })[0]; if(C) n+=' · '+t(C.short); }
+  return n; }
 /* a small dot in the list's colour by its name, once one is chosen (Andrew, Oct 2026) */
 function gptColorDot_(L){ return L && L.color ? '<span class="calDot gtDot cal-'+esc(L.color)+'"></span>' : ''; }
 function gptKindIc_(L){ return gptIc_(gptIsMain_(L) ? 'inbox' : L.scope==='personal' ? ((L.members||[]).length ? 'team' : 'lock') : 'team', 'gtKind'); }

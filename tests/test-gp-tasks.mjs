@@ -310,5 +310,24 @@ console.log('=== "Ask Technical to fix something": a work request is a task aske
   ok('Campus Leadership’s ask lands straight in the list — still marked as asked from outside', r.ok && cl.listId === tech[0].id && cl.status === 'open' && !!cl.from);
 }
 
+console.log('=== one list a ministry: duplicates are joined (Dec 2026, Andrew) ===');
+{
+  const d = mem.gpTasks;
+  const kept = { id: 'tl_dup0', campus: 'siemreap', scope: 'ministry', dept: 'Community Service', ministry: 'Cafe', ownerId: '', title: 'Cafe', order: 49, created: new Date(Date.now() - 864e5 * 400).toISOString() };
+  d.lists.push(kept, { id: 'tl_dup1', campus: 'siemreap', scope: 'ministry', dept: 'Community Service', ministry: 'Cafe', ownerId: '', title: 'Cafe', order: 50, created: new Date().toISOString(), color: 'mint' },
+    { id: 'tl_dup2', campus: 'siemreap', scope: 'dept', dept: 'Base Leadership', ministry: '', ownerId: '', title: 'Leadership team', order: 51, created: new Date().toISOString() },
+    { id: 'tl_pp', campus: 'poipet', scope: 'ministry', dept: 'Community Service', ministry: 'Cafe', ownerId: '', title: 'Cafe', order: 52, created: new Date().toISOString() });
+  d.tasks.push({ id: 'tk_dup1', listId: 'tl_dup1', title: 'From the second Cafe list', created: new Date().toISOString(), by: 'c1', assignees: [], status: 'open', done: false, filed: { c2: { list: 'tl_dup1', order: 0 } } },
+    { id: 'tk_dup2', listId: 'tl_dup2', title: 'From the old leadership list', created: new Date().toISOString(), by: 'l1', assignees: [], status: 'open', done: false });
+  const cafeLists = r => r.lists.filter(l => l.campus === 'siemreap' && l.scope === 'ministry' && l.ministry === 'Cafe' && l.title === 'Cafe');
+  r = await call('getGpTasks', as('cora'));
+  ok('the Cafe has one Cafe list again, its tasks carried over', cafeLists(r).length === 1 && !r.lists.some(l => l.id === 'tl_dup1') && task(r, 'From the second Cafe list') && task(r, 'From the second Cafe list').listId === cafeLists(r)[0].id, JSON.stringify(r.lists.map(l => [l.id, l.title, l.campus])));
+  ok('… the oldest is the one kept, taking the other’s colour; and a list of another name (“Cafe jobs”) stays', cafeLists(r)[0].id === 'tl_dup0' && cafeLists(r)[0].color === 'mint' && r.lists.some(l => l.title === 'Cafe jobs'));
+  ok('… it is written back, and someone’s filing follows it', !mem.gpTasks.lists.some(l => l.id === 'tl_dup1') && mem.gpTasks.tasks.find(t => t.id === 'tk_dup1').filed.c2.list === cafeLists(r)[0].id);
+  ok('Poipet’s Cafe is its own list, not joined with Siem Reap’s (and kept once)', mem.gpTasks.lists.filter(l => l.campus === 'poipet' && l.scope === 'ministry' && l.ministry === 'Cafe' && l.title === 'Cafe').length === 1 && mem.gpTasks.lists.filter(l => l.campus === 'siemreap' && l.scope === 'ministry' && l.ministry === 'Cafe' && l.title === 'Cafe').length === 1);
+  r = await call('getGpTasks', as('uriah'));
+  const leads = r.lists.filter(l => l.campus === 'siemreap' && l.scope === 'dept' && l.dept === 'Campus Leadership');
+  ok('a list kept under the old leadership name joins the Leadership team', leads.length === 1 && !!task(r, 'From the old leadership list'), JSON.stringify(leads.map(l => [l.id, l.title])));
+}
 console.log('\n' + pass + ' passed, ' + fail + ' failed');
 process.exit(fail ? 1 : 0);

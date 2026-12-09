@@ -20040,8 +20040,42 @@ function gptSubs_(v, prev) {
   });
   return out;
 }
-function gptListsMoved_(lists) { (lists || []).forEach(function (l) { if (l && l.campus && l.dept && MINISTRY_MOVES_AT[l.campus]) l.dept = normDept_(l.dept, l.ministry || null, l.campus); }); return lists; }
-async function getGpt_() { const d = await readJSON('gpTasks', null); return { lists: (d && Array.isArray(d.lists)) ? gptListsMoved_(d.lists) : [], tasks: (d && Array.isArray(d.tasks)) ? d.tasks : [], leadSynced: (d && d.leadSynced && typeof d.leadSynced === 'object') ? d.leadSynced : {} }; }
+/* every ministry or department list under the names of today (an old leadership name, a ministry that moved department — on
+   every campus, not only one with a move of its own) */
+function gptListsMoved_(lists) { (lists || []).forEach(function (l) { if (l && l.dept && l.scope !== 'personal') l.dept = normDept_(l.dept, l.ministry || null, l.campus); }); return lists; }
+/* One list a ministry (or department) a campus (Dec 2026, Andrew: "why are there duplicates of the same ministry task lists?").
+   Two phones opening GP Tasks at once could each make the ministry's list, and a list kept under an old name (a department that was
+   renamed, a ministry that moved) became a second one once the names were brought up to date. Lists for the same campus, kind,
+   department and ministry (and the same name) are joined into the oldest: the others' tasks move into it (and anyone's filing of them), its colour is
+   kept or taken from them, and the others go. Worked out on every read, so every write keeps it; returns how many went. */
+function gptMergeDupes_(d) {
+  const keep = {}, gone = {};
+  (d.lists || []).slice().sort(function (a, b) { return String(a.created || '').localeCompare(String(b.created || '')) || (a.order || 0) - (b.order || 0); }).forEach(function (L) {
+    if (!L || L.scope === 'personal' || (L.scope !== 'ministry' && L.scope !== 'dept')) return;
+    /* the ministry's own list (its name, the old "Tasks", the Leadership team) is one; a list of its own name someone made
+       ("Cafe jobs") stays, unless another has that same name */
+    const tl = String(L.title || '').trim().toLowerCase(), own = !tl || tl === 'tasks' || tl === String(L.ministry || L.dept || '').toLowerCase() || (L.dept === LEADERSHIP_DEPT && tl === GPT_LEAD_LIST.toLowerCase());
+    const k = [L.campus || '', L.scope, L.dept || '', L.scope === 'ministry' ? (L.ministry || '') : '', own ? '@' : tl].join('|');
+    if (!keep[k]) { keep[k] = L; return; }
+    gone[L.id] = keep[k];
+    if (!keep[k].color && L.color) keep[k].color = L.color;
+  });
+  const n = Object.keys(gone).length;
+  if (!n) return 0;
+  d.lists = d.lists.filter(function (L) { return !gone[L.id]; });
+  (d.tasks || []).forEach(function (t) {
+    if (t && gone[t.listId]) t.listId = gone[t.listId].id;
+    if (t && t.filed && typeof t.filed === 'object') Object.keys(t.filed).forEach(function (u) { const f = t.filed[u]; if (f && gone[f.list]) f.list = gone[f.list].id; });
+  });
+  return n;
+}
+async function getGpt_() {
+  const d0 = await readJSON('gpTasks', null);
+  const d = { lists: (d0 && Array.isArray(d0.lists)) ? gptListsMoved_(d0.lists) : [], tasks: (d0 && Array.isArray(d0.tasks)) ? d0.tasks : [], leadSynced: (d0 && d0.leadSynced && typeof d0.leadSynced === 'object') ? d0.leadSynced : {} };
+  if (gptMergeDupes_(d)) gptMerged_.add(d);
+  return d;
+}
+const gptMerged_ = new WeakSet();   // a read that joined lists, so getGpTasks writes it back
 function gptId_(p) { return p + Date.now().toString(36) + Math.random().toString(36).slice(2, 6); }
 function gptAll_(s) { return canLead_(s); }   // Campus Leadership and admins see every list on the campus
 function gptMember_(s, L) { return !!L && L.scope === 'personal' && (L.ownerId === s.id || (Array.isArray(L.members) && L.members.indexOf(s.id) > -1)); }   // the owner, or someone the list is shared with (Oct 2026)
@@ -20069,7 +20103,7 @@ function gptFilterOf_(s) { const f = s.taskFilter; return f && typeof f === 'obj
 async function getGpTasks(username, pin) {
   const s = await gptAuth_(username, pin); if (!s) return { ok: false };
   const d = await getGpt_();
-  let dirty = gptEnsureLists_(d, s);
+  let dirty = gptEnsureLists_(d, s) || gptMerged_.has(d);
   if (await gptSyncLeadBoard_(d, s)) dirty = true;
   if (dirty) await writeJSON('gpTasks', d);
   const lists = d.lists.filter(function (L) { return gptSees_(s, L); });
