@@ -1296,6 +1296,7 @@ function homeHtml(){
   /* The papers to sign live in My contract (☰), not on My Home (Uriah);
      a notice here only when the contract ends soon or a new one is ready. */
   var h=votdStripHtml_();   // ✦ the verse of the day, a tap opens it (37-bible.js)
+  h+=ssHomeHtml_();   // 🎅 Secret Santa and the days till Christmas, in December (20-game.js)
   h+=miniDashboardHtml();
   h+=gpQueueBannerHtml_();
   h+=phaseBanner(phase, wk);
