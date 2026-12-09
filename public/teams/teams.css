@@ -6193,3 +6193,11 @@ button.hgPerson { cursor:pointer; }
 .toSelDay { margin-top:10px; }
 .orWkBox .orWkHead, .orWkBox .orWkBody, .orWkBox .orWkAll { grid-template-columns:50px repeat(7, minmax(0,1fr)); }
 .orWkBox .orWkHours span { white-space:nowrap; font-size:9.5px; }
+/* Work duties, several at once: a number for each */
+.orDutyHint { margin:0 0 6px; }
+.orDuties { margin:10px 0 4px; padding:10px; border:1px solid var(--line); border-radius:12px; background:var(--surface); }
+.orDuties .orTilesHead { margin-top:0; }
+.orDutyRow { display:flex; align-items:center; gap:10px; padding:6px 0; border-top:1px solid var(--line); }
+.orDutyRow:first-of-type { border-top:0; }
+.orDutyName { flex:1; min-width:0; font-weight:600; }
+.orDutyRow input { width:90px; flex:0 0 auto; }

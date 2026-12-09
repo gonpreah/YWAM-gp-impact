@@ -9829,3 +9829,16 @@ Unreviewed draft.
 | English | Draft Khmer |
 |---|---|
 | In grey: what happens at the base every week — meals, chores, worship, intercession, Community Night. | ពណ៌ប្រផេះ៖ អ្វីដែលកើតឡើងនៅមូលដ្ឋានរៀងរាល់សប្ដាហ៍ — អាហារ ការងារផ្ទះ ការថ្វាយបង្គំ ការអធិស្ឋានអង្វរ និង Community Night។ |
+
+## 237. Outreach: several work duties at once, a number for each (36-outreach.js, Dec 2026)
+
+A new visit on a team's outreach schedule can take more than one of the Work duties (Media, Cafe, Hospitality, Kitchen), each with how many people go; it is saved as one visit a duty. Unreviewed draft.
+
+| English | Draft Khmer |
+|---|---|
+| Tap more than one to send people to several duties at once, each with its own number. | ចុចលើច្រើនជាងមួយ ដើម្បីបញ្ជូនមនុស្សទៅការងារច្រើនក្នុងពេលតែមួយ ដោយមានចំនួនរៀងៗខ្លួន។ |
+| {n} work duties | ការងារ {n} |
+| How many on each duty? | ប៉ុន្មាននាក់សម្រាប់ការងារនីមួយៗ? |
+| People on {duty} | មនុស្សនៅ {duty} |
+| Saved as {n} visits at the same time — each can be changed later on its own. | រក្សាទុកជា {n} ដំណើរ នៅពេលតែមួយ — អាចកែនីមួយៗដោយឡែកបាននៅពេលក្រោយ។ |
+| {n} work duties added | បានបន្ថែមការងារ {n} |
