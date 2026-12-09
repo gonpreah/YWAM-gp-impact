@@ -9738,3 +9738,11 @@ Unreviewed drafts.
 | Update all teams’ schedules | ធ្វើបច្ចុប្បន្នភាពកាលវិភាគក្រុមទាំងអស់ |
 | Publish the schedules of {n} teams? Each team sees its days at once, and the ministries they visit are told. | ផ្សព្វផ្សាយកាលវិភាគរបស់ក្រុម {n}? ក្រុមនីមួយៗឃើញថ្ងៃរបស់ខ្លួនភ្លាមៗ ហើយកិច្ចការបម្រើដែលពួកគេទៅលេងនឹងត្រូវបានជូនដំណឹង។ |
 | {n} teams’ schedules updated | បានធ្វើបច្ចុប្បន្នភាពកាលវិភាគរបស់ក្រុម {n} |
+
+## 236. Outreach: every week at the base on the all-teams calendar (36-outreach.js, Dec 2026)
+
+Unreviewed draft.
+
+| English | Draft Khmer |
+|---|---|
+| In grey: what happens at the base every week — meals, chores, worship, intercession, Community Night. | ពណ៌ប្រផេះ៖ អ្វីដែលកើតឡើងនៅមូលដ្ឋានរៀងរាល់សប្ដាហ៍ — អាហារ ការងារផ្ទះ ការថ្វាយបង្គំ ការអធិស្ឋានអង្វរ និង Community Night។ |

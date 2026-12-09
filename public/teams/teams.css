@@ -5950,6 +5950,14 @@ body.callOn { overflow: hidden; }
 .ssNotYet summary { cursor:pointer; font-weight:700; color:var(--ssGoldSoft); }
 .ssNotYet div { margin-top:6px; line-height:1.5; }
 @media (prefers-reduced-motion: reduce) { .ssHomeIco, .ssSanta, .ssSanta.spin, .ssName.tick, .ssName.land, .ssWon.pop { animation:none; } }
+.orCwBar { flex-wrap:wrap; }
+.orCwBar .orCwRhy { width:auto; margin:0; }
+.orCalWeek .orBase { z-index:0; }
+.orCalWeek .orBase { overflow:visible; }
+.orCalWeek .orBase span { position:sticky; left:62px; display:inline-block; max-width:100%; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; font-size:11px; }   /* stays in view as a wide day slides past */
+.orAllChip.orBaseAll { background:var(--surface2); color:var(--muted); border:1px dashed var(--border); cursor:default; }
+.orCalRhy { margin:6px 0 8px; }
+.orCalRhy b { display:block; flex-basis:100%; font-size:12px; color:var(--muted); margin-bottom:2px; }
 .orPubAll { display:flex; align-items:center; gap:10px; flex-wrap:wrap; margin:8px 0; padding:10px 12px; border-radius:12px; border:1px solid var(--amber); background:var(--surface); color:var(--ink); }
 .orPubAll > div { flex:1; min-width:180px; }
 .orPubAll b { display:block; }

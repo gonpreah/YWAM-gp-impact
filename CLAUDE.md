@@ -1535,6 +1535,12 @@ schedules move into the app (nothing is written to Google).
   `outreachPublishAll(user, pin, campus, tripIds)` (Outreach Teams and admins, `orAuth_`) — one write, `orSyncAll_` once, each team's
   ministries' leaders told as one publish would; teams with nothing new are left alone; answers the board with `published` (the trip ids).
   Khmer §234.
+- **Every week at the base on the all-teams calendar** (Dec 2026, Andrew: "in the view of all of the outreach teams schedules, can you also
+  show the things that aren't changing like meals and the other things like worship and intercession"): the calendar's week draws the
+  campus's rhythm (`orRhythmOn_`) in grey behind the teams' visits (`.orBase` in each `.orWkCol`, its label pinned in view as a wide day
+  slides, `position:sticky`), the Sabbath in the all-day row (`.orBaseAll`), and the hours stretch to take them in; the month's day list says
+  them (`[data-orcalrhy]`). **🔁 Every week at the base** in the week's bar (`#orCwRhy`) hides or shows them, kept on the phone
+  (`gp-or-cwrhy`). Khmer §236.
 - tests/test-outreach.mjs (server), tests/test-outreach-ui.mjs (`OR_SHOTS=<folder>` saves pictures). Khmer §175, §199, §200, §203. sw.js SHELL v42.
 
 ## Birthdays from a team's passports (api.js "Birthdays from the passports", Dec 2026, Andrew)

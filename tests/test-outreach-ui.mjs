@@ -655,6 +655,18 @@ ok('the calendar has Month and Week', !!(await page.$('[data-orcview="month"].on
 await page.click('[data-orcview="week"]'); await page.evaluate(t => { S.or.cwk = orMonday_(t); render(); }, TUE); await page.waitForSelector('#orCalWeek');
 ok('Week: every shown team’s visits as blocks in the team’s colour', (await page.$$('#orCalWeek .orCwBlock')).length >= 2 && /Harbour Church/.test(await txt(page, '#orCalWeek')));
 ok('… a visit’s name wraps instead of being cut off', await page.$eval('#orCalWeek .orCwBlock b', e => getComputedStyle(e).whiteSpace) === 'normal');
+/* every week at the base on the all-teams calendar (Dec 2026, Andrew: "show the things that aren't changing like meals … worship and intercession") */
+{ const base = await page.$$eval('#orCalWeek .orBase', els => els.map(e => e.textContent));
+  ok('the week shows the base’s weekly rhythm in grey: meals, worship, intercession', base.some(x => /Lunch/.test(x)) && base.some(x => /worship/i.test(x)) && base.some(x => /intercession/i.test(x)), base.slice(0, 4).join(' | '));
+  await page.$eval('#orCalWeek', e => e.scrollIntoView({ block: 'start' })); await page.waitForTimeout(3500);
+  ok('… its labels stay in view as a wide day slides past', await page.evaluate(() => { const sc = document.getElementById('orCwScroll').getBoundingClientRect();
+    return [...document.querySelectorAll('#orCalWeek .orBase span')].filter(sp => { const q = sp.getBoundingClientRect(); return q.right > sc.left + 60 && q.left < sc.right; }).every(sp => sp.getBoundingClientRect().left >= sc.left + 54); }));
+  ok('… and the Sabbath in the all-day row', /Sabbath/.test(await txt(page, '.orWkAll')));
+  if (process.env.OR_SHOTS) { await page.$eval('#orCalWeek', e => e.scrollIntoView({ block: 'start' })); await page.screenshot({ path: process.env.OR_SHOTS + '/calrhythm.png' }); }
+  await page.click('#orCwRhy'); await page.waitForTimeout(300);
+  ok('… a tap on “Every week at the base” hides it, on this phone', (await page.$$('#orCalWeek .orBase')).length === 0 && await page.evaluate(() => localStorage.getItem('gp-or-cwrhy') === 'off'));
+  await page.click('#orCwRhy'); await page.waitForTimeout(300);
+  ok('… and another brings it back', (await page.$$('#orCalWeek .orBase')).length > 0); }
 /* Update all teams' schedules (Dec 2026, Andrew) */
 { const pend = await page.evaluate(() => orPubAllPending_().map(x => x.name));
   if (pend.length) {
