@@ -4498,7 +4498,7 @@ in … under $5 … everyone in YWAM Siem Reap … by Friday staff development �
   past while `secretSantaDraw` is asked, slow down and land on the person the SERVER drew, then confetti and the card (`#ssWon`, `#ssWho`,
   `#ssLock` "Locked in", `#ssDone`). `S.ssSpinMs` sets the spin's length (tests); reduced motion skips the spin. `#ssTally` "n of m have
   drawn"; Campus Leadership and admins also get who hasn't yet (`#ssNotYet`).
-- **Server**: `SECRET_SANTA` = {campuses: ['siemreap'], max: 5, by: '2026-12-11', from: '12-01', to: '12-25'} — change the day and the
+- **Server**: `SECRET_SANTA` = {campuses: ['siemreap'], max: 5, by, from: '12-01', to: '12-25', start} — change the days and the
   campuses there each year. Blob `secretSanta` (in BOOT_KEYS) = {'YYYY': {campus: {picks: {giverId: {to, at, extra?}}}}}, `mutateKey_`.
   The pool (`ssPool_`) is the campus's active, unarchived **campus staff and YAP** (`SS_TYPES`; Dec 2026, Andrew: "keep it for campus and yap
   staff") — ministry staff and anyone whose kind of staff isn't set get no button (no `secretSanta` on their boot) and can't draw
@@ -4507,7 +4507,20 @@ in … under $5 … everyone in YWAM Siem Reap … by Friday staff development �
   be left with themselves); drawing again answers the same person (`again`). If the roster changed mid-draw and nobody is free, someone
   gets a second gift (`extra`). **Who drew whom goes to the giver alone** (`ssGlance_` on their own boot): never an admin, the roster or
   anyone else's boot. A page open writes nothing.
-- tests/test-secret-santa.mjs (server and page, clock pinned to 9 Dec 2026; `SS_SHOTS=<folder>` saves pictures). Khmer §228.
+- **A fresh start on Tuesday 15 December, with a countdown** (Dec 2026, Andrew: "reset the secret santa with the updated things and let's
+  start it next week … a countdown to when we will start it"): `SECRET_SANTA.start` = '2026-12-15' (Phnom Penh midnight, `ssStartMs_`), `by`
+  = '2026-12-18'. **A draw made before `start` no longer counts** (`ssValid_`: its `at` is earlier) — left in the store as it was, read as
+  not drawn — so nobody's data was touched to reset it. Until then the boot carries `soon` and `start`, a draw answers `not_yet`, the button
+  says "Starts Tuesday 15 December · n days to go" (⏳) and the sheet has a ticking countdown (`#ssCount`, `.ssCBox` days / hours / minutes /
+  seconds, `ssTick_`; at zero it turns into the Spin button) and "n people in the draw".
+- **Who's here for Christmas** (Andrew: "people who won't be here for Christmas, especially the ones who came to staff our BCS school … Sandi
+  will be here"): Campus Leadership and admins (`canLead_` / `isAdmin`; their boot's glance has `people` = [{id, who: type | in | out | no}])
+  get **🎄 Who's here for Christmas (n)** in the sheet (`#ssPeople`, `[data-sswho]` ticks) → `secretSantaPeople(user, pin, staffId, on)`:
+  per year and campus, `out` (taken out — whoever they had is free again, and whoever had THEM draws again: `redraw[giverId]`, shown as
+  "Your person won't be here for Christmas — tap to draw again" / `#ssRedraw`) and `in` (someone not campus staff or YAP let in). A leader who
+  isn't in the pool themself still gets the button to manage it (`me: false`). The slot machine spins only the names in the draw (`pool`).
+- tests/test-secret-santa.mjs (server and page, clock pinned to 16 Dec 2026, after the start; `SS_SHOTS=<folder>` saves pictures),
+  tests/test-secret-santa-start.mjs (9 Dec: the countdown, the old draws not counting, who's here). Khmer §228, §233.
 
 ## Look around: the preview (Nov 2026, Andrew — replaces the guest tour below)
 "There's like a little area that says view it as a guest … it shows a view of the app, but none of the real data … a

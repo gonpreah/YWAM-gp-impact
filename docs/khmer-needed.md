@@ -9689,3 +9689,34 @@ The four choices for where a payment came in. ABA and Subsplash are names and st
 | Base ABA/Cash | ABA/សាច់ប្រាក់របស់មូលដ្ឋាន |
 | Subsplash/US | Subsplash/អាមេរិក (the US account) |
 | Say how it came in: DTS ABA, DTS Cash, Base ABA/Cash or Subsplash/US. | សូមប្រាប់ថាវាចូលមកតាមរបៀបណា៖ ABA របស់ DTS, សាច់ប្រាក់ DTS, ABA/សាច់ប្រាក់របស់មូលដ្ឋាន ឬ Subsplash/US។ |
+
+## 233. Secret Santa: a fresh start on Tuesday with a countdown, and who is here for Christmas (20-game.js, Dec 2026)
+
+Unreviewed drafts.
+
+| English | Draft Khmer |
+|---|---|
+| Starts {date} · {n} | ចាប់ផ្ដើម {date} · {n} |
+| Campus staff and YAP draw — tap to say who’s here for Christmas | បុគ្គលិកបរិវេណ និង YAP ចាប់ឆ្នោត — ចុចដើម្បីប្រាប់ថាអ្នកណានៅទីនេះពេលបុណ្យណូអែល |
+| Your person won’t be here for Christmas — tap to draw again | មនុស្សរបស់អ្នកនឹងមិននៅទីនេះពេលបុណ្យណូអែលទេ — ចុចដើម្បីចាប់ឆ្នោតម្ដងទៀត |
+| The draw opens {date} | ការចាប់ឆ្នោតបើកនៅ {date} |
+| Campus staff and YAP who are here for Christmas each draw one person to buy a small gift for. Come back then and spin! | បុគ្គលិកបរិវេណ និង YAP ដែលនៅទីនេះពេលបុណ្យណូអែល ម្នាក់ៗចាប់ឆ្នោតយកមនុស្សម្នាក់ដើម្បីទិញអំណោយតូចមួយឲ្យ។ ត្រឡប់មកវិញនៅពេលនោះ ហើយបង្វិល! |
+| Campus staff and YAP draw one person each. Below, say who is here for Christmas. | បុគ្គលិកបរិវេណ និង YAP ម្នាក់ៗចាប់ឆ្នោតយកមនុស្សម្នាក់។ ខាងក្រោម សូមប្រាប់ថាអ្នកណានៅទីនេះពេលបុណ្យណូអែល។ |
+| The person you drew won’t be here for Christmas — spin again for someone new. | មនុស្សដែលអ្នកចាប់បាន នឹងមិននៅទីនេះពេលបុណ្យណូអែលទេ — បង្វិលម្ដងទៀតដើម្បីបានមនុស្សថ្មី។ |
+| Campus staff and YAP who are here for Christmas each draw one person to buy a small gift for. Spin to find out who you get! | បុគ្គលិកបរិវេណ និង YAP ដែលនៅទីនេះពេលបុណ្យណូអែល ម្នាក់ៗចាប់ឆ្នោតយកមនុស្សម្នាក់ដើម្បីទិញអំណោយតូចមួយឲ្យ។ បង្វិលដើម្បីដឹងថាអ្នកបានអ្នកណា! |
+| {m} people in the draw | មនុស្ស {m} នាក់ក្នុងការចាប់ឆ្នោត |
+| {n} days to go | នៅសល់ {n} ថ្ងៃទៀត |
+| 1 day to go | នៅសល់ ១ ថ្ងៃទៀត |
+| {n} hours to go | នៅសល់ {n} ម៉ោងទៀត |
+| Almost time! | ជិតដល់ម៉ោងហើយ! |
+| days | ថ្ងៃ |
+| minutes | នាទី |
+| seconds | វិនាទី |
+| Who’s here for Christmas ({n}) | អ្នកដែលនៅទីនេះពេលបុណ្យណូអែល ({n}) |
+| Campus staff and YAP are in. Untick anyone who won’t be here — whoever drew them draws again. Tick anyone else who should join. | បុគ្គលិកបរិវេណ និង YAP ចូលរួម។ ដោះធីកអ្នកណាដែលនឹងមិននៅទីនេះ — អ្នកដែលចាប់បានគេនឹងចាប់ម្ដងទៀត។ ធីកអ្នកផ្សេងទៀតដែលគួរចូលរួម។ |
+| away for Christmas | មិននៅពេលបុណ្យណូអែល |
+| added | បានបន្ថែម |
+| not campus staff or YAP | មិនមែនបុគ្គលិកបរិវេណ ឬ YAP |
+| {name} is in | {name} ចូលរួម |
+| {name} is out this Christmas | {name} មិនចូលរួមបុណ្យណូអែលនេះទេ |
+| The draw opens {date}. | ការចាប់ឆ្នោតបើកនៅ {date}។ |
