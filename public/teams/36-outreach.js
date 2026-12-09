@@ -469,15 +469,16 @@ function orPickHtml_(f, tr){
     subs.forEach(function(sb){ rows.push({ x:x, sub:sb.id, sbName:sb.name, a:orAvailFor_(f, x.key, need, sb.id), runs:orRunsTxt_(sb.slots) }); }); });
   var all=rows.length;
   rows=rows.filter(function(r){ return !q || (orMinName_(r.x.key)+' '+r.x.name+' '+(r.sbName||'')+' '+(r.x.cat==='work' ? t('Work duties') : '')).toLowerCase().indexOf(q)>-1 || (r.x.key===f.min && (r.sub||'')===(f.sub||'')); });
-  var sel=rows.filter(function(r){ return r.x.key===f.min && (r.sub||'')===(f.sub||''); })[0];
+  var sel=rows.filter(function(r){ return r.x.key===f.min && (r.sub||'')===(f.sub||''); })[0], D=orDutiesOn_(f);
   var h='<div id="orPick" class="orPickWrap">';
-  h+='<div class="orSel'+(sel ? ' on' : '')+'" id="orSel" aria-live="polite">'+(sel ? '✓ '+esc(t('Chosen:'))+' <b>'+esc(orMinName_(sel.x.key)+(sel.sbName ? ' · '+sel.sbName : ''))+'</b> <span class="orSelSt" data-orst="'+sel.a.state+'">'+esc(t(OR_ST_WORD[sel.a.state]||''))+(sel.a.note && sel.a.state!=='open' ? ' · '+esc(sel.a.note) : '')+'</span>'+
+  if(D) h+='<div class="orSel on" id="orSel" aria-live="polite">✓ '+esc(t('Chosen:'))+' <b>'+esc(D.map(function(d){ return orMinLabel_(d.key); }).join(', '))+'</b> <span class="orSelSt">'+esc(gpT('{n} work duties',{n:D.length}))+'</span></div>';
+  else h+='<div class="orSel'+(sel ? ' on' : '')+'" id="orSel" aria-live="polite">'+(sel ? '✓ '+esc(t('Chosen:'))+' <b>'+esc(orMinName_(sel.x.key)+(sel.sbName ? ' · '+sel.sbName : ''))+'</b> <span class="orSelSt" data-orst="'+sel.a.state+'">'+esc(t(OR_ST_WORD[sel.a.state]||''))+(sel.a.note && sel.a.state!=='open' ? ' · '+esc(sel.a.note) : '')+'</span>'+
       (sel.runs ? '<span class="orSelRuns" id="orSelRuns">🕒 '+esc(gpT('It runs {when}. Pick the days your team goes below — nothing is added for you.',{when:sel.runs}))+'</span>' : '')
     : esc(t('Tap one to choose it.')))+'</div>';
   var tile=function(r){
-    var on=sel===r, off=!on && (r.a.state==='full' || r.a.state==='closed' || r.a.state==='notday');
+    var wk=r.x.cat==='work', on=D ? (wk && orDutyIdx_(f, r.x.key)>-1) : sel===r, off=!on && (r.a.state==='full' || r.a.state==='closed' || r.a.state==='notday');
     var also=f.from && f.to && !f.allDay ? orOthers_(r.x.key, f.date, f.from, f.to, S.or.trip) : [];
-    return '<button type="button" class="orTile '+r.a.state+(on?' on':'')+'" data-orfmin="'+esc(r.x.key)+'" data-orfsub="'+esc(r.sub||'')+'"'+(off ? ' disabled' : '')+' aria-pressed="'+on+'">'+
+    return '<button type="button" class="orTile '+r.a.state+(on?' on':'')+'" data-orfmin="'+esc(r.x.key)+'" data-orfsub="'+esc(r.sub||'')+'"'+(wk ? ' data-orfwork="1"' : '')+(off ? ' disabled' : '')+' aria-pressed="'+on+'">'+
       '<span class="orTileIc">'+esc(orMinIcon_(r.x.key))+'</span><b>'+esc(orMinLabel_(r.x.key))+(r.sbName ? '<small> · '+esc(r.sbName)+'</small>' : '')+'</b>'+
       '<span class="orTileSt">'+(on ? '✓ '+esc(t('Chosen')) : esc((r.a.state==='open' ? '' : OR_ST_ICON[r.a.state]+' ')+t(OR_ST_WORD[r.a.state]||'')))+'</span>'+
       (r.a.note && r.a.state!=='open' && r.a.state!=='nottime' && r.a.state!=='notday' ? '<span class="orTileNote">'+esc(r.a.note)+'</span>' : '')+
@@ -487,9 +488,30 @@ function orPickHtml_(f, tr){
   };
   var plain=rows.filter(function(r){ return r.x.cat!=='work'; }), work=rows.filter(function(r){ return r.x.cat==='work'; });
   h+='<div class="orTiles">'+plain.map(tile).join('')+'</div>';
-  if(work.length) h+='<div class="orTilesHead" id="orPickWork">🧹 '+esc(t('Work duties'))+'</div><div class="orTiles">'+work.map(tile).join('')+'</div>';
+  if(work.length){ h+='<div class="orTilesHead" id="orPickWork">🧹 '+esc(t('Work duties'))+'</div>'+(f.id ? '' : '<p class="hint orDutyHint" id="orDutyHint">'+esc(t('Tap more than one to send people to several duties at once, each with its own number.'))+'</p>')+
+    '<div class="orTiles">'+work.map(tile).join('')+'</div>';
+    if(D && D.length>1) h+=orDutiesHtml_(f, tr); }
   if(!rows.length) h+='<p class="sub">'+esc(all ? t('No ministry by that name.') : t('Nothing on this list yet — add them in Ministries & contacts.'))+'</p>';
   return h+'</div>';
+}
+/* Work duties, several at once (Dec 2026, Andrew: "under work duties, be able to select multiple and assign numbers to each thing"):
+   a new visit may take more than one duty — f.duties = [{key, n}] — and is saved as one visit a duty, each with its own number */
+function orDutiesOn_(f){ return !f.id && f.duties && f.duties.length ? f.duties : null; }
+function orDutyIdx_(f, key){ var D=f.duties||[]; for(var i=0;i<D.length;i++) if(D[i].key===key) return i; return -1; }
+function orDutiesHtml_(f, tr){
+  return '<div class="orDuties" id="orDuties"><div class="orTilesHead">👥 '+esc(t('How many on each duty?'))+'</div>'+f.duties.map(function(d){
+    return '<label class="orDutyRow" data-orduty="'+esc(d.key)+'"><span class="orDutyName">'+esc(orMinIcon_(d.key)+' '+orMinLabel_(d.key))+'</span>'+
+      '<input type="number" inputmode="numeric" min="1" max="500" data-ordutyn="'+esc(d.key)+'" value="'+esc(String(d.n||''))+'" placeholder="'+esc(t('People'))+'" aria-label="'+esc(gpT('People on {duty}',{duty:orMinLabel_(d.key)}))+'"></label>'; }).join('')+
+    '<p class="hint" style="margin:4px 0 0">'+esc(gpT('Saved as {n} visits at the same time — each can be changed later on its own.',{n:f.duties.length}))+'</p></div>';
+}
+/* a work-duty tile tapped on a new visit: in or out of the list; the first one is what the rest of the form checks against */
+function orDutyToggle_(f, key){
+  f.duties=f.duties||[];
+  if(!f.duties.length && f.min && f.min!==key && orMinList_().some(function(x){ return x.key===f.min && x.cat==='work'; })) f.duties.push({ key:f.min, n:f.people||'' });
+  var i=orDutyIdx_(f, key);
+  if(i>-1) f.duties.splice(i,1); else f.duties.push({ key:key, n:f.duties.length ? '' : (f.people||'') });
+  if(f.duties.length===1 && f.duties[0].n && !f.people){ f.people=f.duties[0].n; var pp=document.getElementById('orfPeople'); if(pp) pp.value=f.people; }
+  f.min=f.duties.length ? f.duties[0].key : ''; f.sub='';
 }
 /* a repeating visit: the days it lands on that are full or closed, with one tap to leave them out */
 function orConflictsHtml_(f, tr){
@@ -528,7 +550,7 @@ function orFormHtml_(tr){
   var grps=orGroups_(tr.id), fg=orGroupOf_(tr.id, f.group);
   if(grps.length) h+='<label class="f">'+esc(t('Who goes?'))+'</label><div class="chips orWho" id="orfWho">'+[{ id:'', name:t('Whole team'), n:tr.size }].concat(grps).map(function(g){ var on=(f.group||'')===g.id;
     return '<button type="button" class="chip'+(on?' on':'')+'" data-orfgroup="'+esc(g.id)+'" aria-pressed="'+on+'">'+(on ? '✓ ' : '')+esc(g.name)+(g.n ? ' · '+esc(String(g.n)) : '')+'</button>'; }).join('')+'</div>';
-  h+='<div class="orTwo"><label class="f">'+esc(t('How many going'))+'<input type="number" inputmode="numeric" min="1" id="orfPeople" value="'+esc(String(f.people||''))+'" placeholder="'+esc(String((fg && fg.n) || tr.size || ''))+'"></label></div>'+
+  h+='<div class="orTwo" id="orfPeopleBox"'+((orDutiesOn_(f)||[]).length>1 ? ' hidden' : '')+'><label class="f">'+esc(t('How many going'))+'<input type="number" inputmode="numeric" min="1" id="orfPeople" value="'+esc(String(f.people||''))+'" placeholder="'+esc(String((fg && fg.n) || tr.size || ''))+'"></label></div>'+
     '<label class="f" for="orfNote">'+esc(own ? t('Description') : t('Note'))+'</label><textarea id="orfNote" rows="'+(own?3:2)+'" maxlength="'+(own?600:300)+'" placeholder="'+esc(own ? t('What it is, and anything to bring') : t('What to bring, who meets them…'))+'">'+esc(f.note||'')+'</textarea>';
   var others=orCalTrips_().filter(function(x){ return x.id!==tr.id && x.from<=f.date && x.to>=f.date; });
   if(others.length){ var al=f.also||[];
@@ -555,6 +577,7 @@ function orPickRefresh_(){
   var p=document.getElementById('orPick'), c=document.getElementById('orConf'), rw=document.getElementById('orRhyWarn');
   if(rw) rw.outerHTML=orRhyWarnHtml_(f, tr);
   if(p) p.outerHTML=orPickHtml_(f, tr); if(c) c.outerHTML=orConflictsHtml_(f, tr);
+  var pb=document.getElementById('orfPeopleBox'); if(pb) pb.hidden=(orDutiesOn_(f)||[]).length>1;
   orBindPick_();
 }
 function orSave_(items, action, note, done, groups){ orSaveTo_(S.or.trip, items, action, note, done, groups); }
@@ -600,7 +623,10 @@ function orFollowTeamsDb_(d){
 function orItemsWithout_(id){ var sc=orSched_(S.or.trip); return ((sc && sc.items)||[]).filter(function(x){ return x.id!==id; }); }
 function orBindPick_(){
   var f=S.or.form; if(!f) return;
-  document.querySelectorAll('[data-orfmin]').forEach(function(b){ b.onclick=function(){ gpTap(); f.min=b.getAttribute('data-orfmin'); f.sub=b.getAttribute('data-orfsub')||''; orPickRefresh_(); }; });
+  document.querySelectorAll('[data-orfmin]').forEach(function(b){ b.onclick=function(){ gpTap(); var key=b.getAttribute('data-orfmin');
+    if(!f.id && b.hasAttribute('data-orfwork')){ orDutyToggle_(f, key); orPickRefresh_(); return; }
+    f.duties=[]; f.min=key; f.sub=b.getAttribute('data-orfsub')||''; orPickRefresh_(); }; });
+  document.querySelectorAll('[data-ordutyn]').forEach(function(el){ el.oninput=function(){ var i=orDutyIdx_(f, el.getAttribute('data-ordutyn')); if(i>-1) f.duties[i].n=el.value; }; });
   document.querySelectorAll('[data-orfslot]').forEach(function(b){ b.onclick=function(){ gpTap(); var p=b.getAttribute('data-orfslot').split('|'); f.min=p[0]+'|'+p[1]; f.from=p[2]; f.to=p[3]; f.sub=p[4]||'';
     var a=document.getElementById('orfFrom'), z=document.getElementById('orfTo'); if(a) a.value=f.from; if(z) z.value=f.to; orPickRefresh_(); }; });
   var sk=document.getElementById('orSkipBad');
@@ -680,11 +706,16 @@ function bindOutreach_(){
       skip:f.freq==='none' ? [] : f.skip.slice(), people:Number(f.people)||0, note:f.note };
     if(own){ it.title=f.title; it.place=f.place; } else if(f.sub && orSubOf_(f.min, f.sub)) it.sub=f.sub;
     if(f.group && orGroupOf_(tr.id, f.group)) it.group=f.group;
-    var items=orItemsWithout_(f.id); items.push(it);
+    var D=!own && orDutiesOn_(f), adds=[it];
+    if(D && D.length>1){
+      document.querySelectorAll('[data-ordutyn]').forEach(function(el){ var i=orDutyIdx_(f, el.getAttribute('data-ordutyn')); if(i>-1) f.duties[i].n=el.value; });
+      adds=D.map(function(d){ var c=JSON.parse(JSON.stringify(it)); c.min=d.key; delete c.sub; c.people=Number(d.n)||0; return c; });
+    }
+    var items=orItemsWithout_(f.id).concat(adds);
     var also=(f.also||[]).filter(function(id){ var x=orTrip_(id); return x && id!==tr.id && x.from<=f.date && x.to>=f.date; });
     orSave_(items, 'save', null, function(){
-      if(!also.length){ orFormClose_(); showMsg(own ? t('Saved') : t('Visit saved')); return; }
-      orCopyTo_(also, it, function(n){ orFormClose_(); render(); showMsg(gpT('Saved for {n} teams',{n:n+1})); });
+      if(!also.length){ orFormClose_(); showMsg(adds.length>1 ? gpT('{n} work duties added',{n:adds.length}) : own ? t('Saved') : t('Visit saved')); return; }
+      orCopyTo_(also, adds, function(n){ orFormClose_(); render(); showMsg(gpT('Saved for {n} teams',{n:n+1})); });
     });
   };
   var del=document.getElementById('orfDel');
@@ -704,8 +735,8 @@ function orCopyTo_(tids, it, done){
   var n=0, next=function(){
     var id=tids.shift(); if(!id){ done(n); return; }
     var tr=orTrip_(id); if(!tr){ next(); return; }
-    var c=JSON.parse(JSON.stringify(it)); c.id=''; delete c.group; if(c.until && c.until>tr.to) c.until=tr.to; if(c.end && c.end>tr.to) c.end='';
-    var items=(((orSched_(id)||{}).items)||[]).concat([c]);
+    var cs=(Array.isArray(it) ? it : [it]).map(function(x){ var c=JSON.parse(JSON.stringify(x)); c.id=''; delete c.group; if(c.until && c.until>tr.to) c.until=tr.to; if(c.end && c.end>tr.to) c.end=''; return c; });
+    var items=(((orSched_(id)||{}).items)||[]).concat(cs);
     orSaveTo_(id, items, 'save', null, function(){ n++; next(); });
   };
   next();
