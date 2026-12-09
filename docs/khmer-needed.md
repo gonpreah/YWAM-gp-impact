@@ -7075,3 +7075,15 @@ The line above the board once a quarter is live, the question before Apply again
 | Stays in {box} | នៅតែក្នុង {box} |
 | Also serves here | បម្រើនៅទីនេះផងដែរ |
 | For someone in two ministries: they keep their main one and serve here too. | សម្រាប់អ្នកដែលនៅក្នុងកិច្ចការបម្រើពីរ៖ ពួកគេរក្សាកិច្ចការបម្រើចម្បងរបស់ពួកគេ ហើយបម្រើនៅទីនេះផងដែរ។ |
+
+## 148. GPDTS → Finances: how the money came in (Dec 2026)
+
+The four choices for where a payment came in. ABA and Subsplash are names and stay as they are. The school keeps its own ABA account and cash box for fees and later hands them to the base in one go; "Base ABA/Cash" is money already given to the base.
+
+| English | Khmer (draft) |
+|---|---|
+| DTS ABA | ABA របស់ DTS |
+| DTS Cash | សាច់ប្រាក់ DTS |
+| Base ABA/Cash | ABA/សាច់ប្រាក់របស់មូលដ្ឋាន |
+| Subsplash/US | Subsplash/អាមេរិក (the US account) |
+| Say how it came in: DTS ABA, DTS Cash, Base ABA/Cash or Subsplash/US. | សូមប្រាប់ថាវាចូលមកតាមរបៀបណា៖ ABA របស់ DTS, សាច់ប្រាក់ DTS, ABA/សាច់ប្រាក់របស់មូលដ្ឋាន ឬ Subsplash/US។ |

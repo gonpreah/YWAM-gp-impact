@@ -982,7 +982,7 @@ school's home.
   spent / collected of the budget, in hand, where the money came from by method and students vs pool, where it
   went by category, receipts, who still owes), 💵 Income, 🧾 Expenses (lecture only), 🎓 Students (each one's
   fee, paid, still owes; outreach: what came in for each) with CSV downloads. Income: date, came in through
-  cash / ABA / Subsplash, for a student (their candidate id — it comes off what they owe) or the **General DTS
+  DTS ABA / DTS Cash (the school's own account and cash box, passed to the base in one go) / Base ABA/Cash (already given to the base) / Subsplash/US — ids `aba` / `cash` / `base` / `subsplash`, so what was saved as ABA reads as DTS ABA (Dec 2026) — for a student (their candidate id — it comes off what they owe) or the **General DTS
   pool** (''), amount in US$, note. Expense: date, category (honorarium, supplies, coffee, food, transport,
   other), memo (needed), who made it (campus staff), amount, `hasReceipt`, and in the list a second tick
   `toOffice` ("Receipt given to the office") that saves on the spot. The **budget** is the lecture fees of

@@ -118,7 +118,10 @@ let a1 = await save('dee', inc({ studentId: 'c_us', amount: 1200, method: 'subsp
 ok('income for one student: the day, how it came in, who for, how much', a1.ok && a1.fin.length === 1 && a1.fin[0].studentId === 'c_us' && a1.fin[0].method === 'subsplash' && a1.fin[0].amount === 1200 && a1.fin[0].by === 'st_dts', JSON.stringify(a1));
 let a2 = await save('dee', inc({ method: 'cash', amount: 300.556 }));
 ok('income to the general DTS pool, the amount to the cent', a2.ok && a2.fin.some(e => e.studentId === '' && e.amount === 300.56));
-ok('it says how it came in — cash, ABA or Subsplash only', (await save('dee', inc({ method: 'paypal' }))).err === 'bad_method');
+ok('it says how it came in — DTS ABA, DTS Cash, Base ABA/Cash or Subsplash/US only', (await save('dee', inc({ method: 'paypal' }))).err === 'bad_method');
+{ const ab = await save('dee', inc({ method: 'base', amount: 40 })); const bid = ab.fin && (ab.fin.find(e => e.method === 'base') || {}).id;
+  ok('money already given to the base (Base ABA/Cash) is a way it came in', ab.ok && !!bid);
+  ok('… and can be taken out again', (await call('dtsFinDelete', ['dee', '1234', bid])).body.ok); }
 ok('an amount is needed, and more than nothing', (await save('dee', inc({ amount: 0 }))).err === 'bad_amount' && (await save('dee', inc({ amount: -5 }))).err === 'bad_amount' && (await save('dee', inc({ amount: 'abc' }))).err === 'bad_amount');
 ok('a day is needed', (await save('dee', inc({ date: 'soon' }))).err === 'bad_date');
 ok('only a student of this school’s pipeline', (await save('dee', inc({ studentId: 'st_cafe' }))).err === 'bad_student');
