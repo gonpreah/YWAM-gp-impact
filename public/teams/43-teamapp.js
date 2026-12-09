@@ -188,6 +188,7 @@ function bindTeamApp_(){
   document.querySelectorAll('[data-ttests]').forEach(function(b){ b.onclick=function(){ gpTap(); teamTestsOpen_(); }; });
   var ic=document.getElementById('toIcs'); if(ic) ic.onclick=function(){ gpTap(); teamIcsSave_(); };
   bindHunt_();
+  bindTeamOut_();
   var tb=document.getElementById('tvBack'); if(tb) tb.onclick=function(){ gpTap(); teamViewBack_(); };
   var tw=document.getElementById('tvWhoBtn'); if(tw) tw.onclick=function(){ gpTap(); S.tappView.open=!S.tappView.open; render(); };
 }
@@ -332,13 +333,101 @@ function teamOutHtml_(){
   var h='<h2>📅 '+esc(t('Outreach'))+'</h2>';
   if(!vs.length) return h+'<div class="card" id="toNone"><p class="sub" style="margin:0">'+esc(t('Your outreach schedule isn’t ready yet. The Outreach Teams staff make it with you — it shows here as soon as it’s published.'))+'</p></div>';
   if(o && o.note) h+='<div class="banner">'+esc(o.note)+'</div>';
+  /* List | Week | Month (Dec 2026, Andrew: "for the team app view, for the outreach schedule … a calendar view with the month and week view") */
+  var look=toLook_();
+  h+='<div class="campusSeg toLook" id="toLook" role="tablist">'+[['list','☰','List'],['week','📅','Week'],['month','🗓️','Month']].map(function(v){ var on=look===v[0];
+    return '<button class="campusBtn'+(on?' on':'')+'" data-tolook="'+v[0]+'" role="tab" aria-selected="'+on+'">'+v[1]+' '+esc(t(v[2]))+'</button>'; }).join('')+'</div>';
+  if(look==='week') return h+toWeekHtml_(vs)+toIcsBtn_();
+  if(look==='month') return h+toMonthHtml_(vs)+toIcsBtn_();
   var days={}; vs.forEach(function(v){ (days[v.date]=days[v.date]||[]).push(v); });
   h+=Object.keys(days).sort().map(function(d){
     return '<div class="card toDay'+(d<today?' past':'')+(d===today?' today':'')+'" data-today="'+esc(d)+'"><b>'+esc(fmtDateNice_(d))+(d===today?' · '+esc(t('Today')):'')+'</b>'+days[d].map(function(v){
       return '<div class="toVisit'+(v.base?' base':'')+'"><div class="toTime">'+(v.allDay ? esc(t('All day')) : esc(v.from||'')+(v.to?' – '+esc(v.to):''))+'</div><div><b>'+esc((v.base && v.icon ? v.icon+' ' : '')+t(v.ministry||''))+'</b>'+(v.group ? ' <span class="toGroup">· 👥 '+esc(v.group)+'</span>' : '')+
         (v.location?'<div class="sub" style="margin:0">📍 '+esc(v.location)+'</div>':'')+(v.note?'<div class="sub" style="margin:0">'+esc(v.note)+'</div>':'')+'</div></div>'; }).join('')+'</div>';
   }).join('');
-  return h+'<button class="btn ghost small" id="toIcs" style="margin-top:4px">📲 '+esc(t('Add to my calendar'))+'</button>';
+  return h+toIcsBtn_();
+}
+function toIcsBtn_(){ return '<button class="btn ghost small" id="toIcs" style="margin-top:8px">📲 '+esc(t('Add to my calendar'))+'</button>'; }
+function toLook_(){ var v=S.tapp.toLook; if(!v){ try { v=localStorage.getItem('gp-to-look')||''; } catch(e){} } return v==='week' || v==='month' ? v : 'list'; }
+/* one visit's lines, as the list shows them — the week and the month show it under them when it is tapped */
+function toVisitHtml_(v){
+  return '<div class="toVisit'+(v.base?' base':'')+'"><div class="toTime">'+(v.allDay ? esc(t('All day')) : esc(v.from||'')+(v.to?' – '+esc(v.to):''))+'</div><div><b>'+esc((v.base && v.icon ? v.icon+' ' : '')+t(v.ministry||''))+'</b>'+(v.group ? ' <span class="toGroup">· 👥 '+esc(v.group)+'</span>' : '')+
+    (v.location?'<div class="sub" style="margin:0">📍 '+esc(v.location)+'</div>':'')+(v.note?'<div class="sub" style="margin:0">'+esc(v.note)+'</div>':'')+'</div></div>';
+}
+function toStay_(vs){ var tr=(S.tapp.trip)||{}, a=tr.from || (vs[0]||{}).date || todayStr(), b=tr.to || (vs[vs.length-1]||{}).date || a; return { from:a, to:b }; }
+function toDayCardHtml_(d, vs){
+  var list=vs.filter(function(v){ return v.date===d; });
+  return '<div class="card toDay toSelDay" id="toSelDay" data-today="'+esc(d)+'"><b>'+esc(fmtDateNice_(d))+(d===todayStr()?' · '+esc(t('Today')):'')+'</b>'+
+    (list.length ? list.map(toVisitHtml_).join('') : '<p class="sub" style="margin:6px 0 0">'+esc(t('Nothing planned'))+'</p>')+'</div>';
+}
+/* the week: Monday to Sunday, the hours down the side, each thing a block at its time (the base's own week greyed) — a box that scrolls both
+   ways with the days and hours kept in view; a tap on a block shows it under the week */
+function toWeekHtml_(vs){
+  var st=toStay_(vs), today=todayStr(), w0=S.tapp.toWk || orMonday_(today>=st.from && today<=st.to ? today : st.from);
+  var days=[0,1,2,3,4,5,6].map(function(i){ return orAddDays_(w0, i); }), h0=7*60, h1=21*60, occ={}, all={};
+  days.forEach(function(d){ var L=vs.filter(function(v){ return v.date===d; }); occ[d]=L.filter(function(v){ return !v.allDay && v.from && v.to; }); all[d]=L.filter(function(v){ return v.allDay; });
+    occ[d].forEach(function(v){ h0=Math.min(h0, Math.floor(orMin_(v.from)/60)*60); h1=Math.max(h1, Math.ceil(orMin_(v.to)/60)*60); }); });
+  var hours=[]; for(var m=h0; m<h1; m+=60) hours.push(m);
+  var H=hours.length*OR_HOUR_PX, sel=S.tapp.toSel || '';
+  var h='<div class="orWeekNav"><button class="weekArrow" id="toWkPrev" aria-label="'+esc(t('Previous week'))+'"'+(w0<=orMonday_(st.from)?' disabled':'')+'>‹</button>'+
+    '<div class="calTitle" id="toWkTitle">'+esc(orDay_(days[0])+' – '+orDay_(days[6]))+'</div><button class="weekArrow" id="toWkNext" aria-label="'+esc(t('Next week'))+'"'+(w0>=orMonday_(st.to)?' disabled':'')+'>›</button></div>';
+  h+='<div class="orWkScroll orWkBox toWkBox" id="toWkBox" data-towk="'+w0+'"><div class="orWeek" id="toWeek" data-orh0="'+h0+'"><div class="orWkHead"><span></span>'+days.map(function(d){
+    var inS=d>=st.from && d<=st.to; return '<span class="'+(inS?'':'out ')+(d===today?'today':'')+'">'+esc(t(OR_DOW[orWd_(d)]))+'<b>'+Number(d.slice(8))+'</b></span>'; }).join('')+'</div>';
+  if(days.some(function(d){ return all[d].length; })) h+='<div class="orWkAll"><span class="orWkAllLbl">'+esc(t('All day'))+'</span>'+days.map(function(d){
+    return '<div class="orWkAllCell">'+all[d].map(function(v){ var k=v.date+'|'+vs.indexOf(v); return '<button type="button" class="orAllChip'+(v.base?' toBase':'')+'" data-tovisit="'+esc(k)+'">'+esc((v.icon ? v.icon+' ' : '')+t(v.ministry||''))+'</button>'; }).join('')+'</div>'; }).join('')+'</div>';
+  h+='<div class="orWkBody"><div class="orWkHours">'+hours.map(function(m){ return '<span style="height:'+OR_HOUR_PX+'px">'+esc(orTime_(orHm_(m)))+'</span>'; }).join('')+'</div>';
+  days.forEach(function(d){
+    var inS=d>=st.from && d<=st.to, list=occ[d].slice().sort(function(a,b){ return a.from<b.from?-1:1; }), lanes=[], at=[];
+    list.forEach(function(v){ var a=orMin_(v.from), b=orMin_(v.to), L=0; while(lanes[L]!=null && lanes[L]>a) L++; lanes[L]=b; at.push(L); });
+    var nL=Math.max(1, lanes.length);
+    h+='<div class="orWkCol'+(inS?'':' out')+(d===today?' today':'')+'" style="height:'+H+'px;cursor:default">';
+    list.forEach(function(v, i){ var k=v.date+'|'+vs.indexOf(v), top=(orMin_(v.from)-h0)/60*OR_HOUR_PX, ht=Math.max(26, (orMin_(v.to)-orMin_(v.from))/60*OR_HOUR_PX-2);
+      h+='<button type="button" class="orBlock toBlock'+(v.base?' toBase':'')+(k===sel?' on':'')+'" data-tovisit="'+esc(k)+'" style="top:'+top+'px;height:'+ht+'px;left:calc('+(at[i]*100/nL)+'% + 1px);width:calc('+(100/nL)+'% - 2px)">'+
+        '<b>'+esc((v.icon ? v.icon+' ' : '')+t(v.ministry||''))+'</b><span>'+esc(orTime_(v.from))+(v.group ? ' · '+esc(v.group) : '')+'</span></button>';
+    });
+    h+='</div>';
+  });
+  h+='</div></div></div>';
+  var sv=sel ? vs[Number(sel.split('|')[1])] : null;
+  h+=sv ? '<div class="card toDay toSelDay" id="toSel"><b>'+esc(fmtDateNice_(sv.date))+'</b>'+toVisitHtml_(sv)+'</div>' : '<p class="hint" style="margin:6px 0 0">'+esc(t('Tap something on the week to see it here.'))+'</p>';
+  return h;
+}
+/* the month: each day of the stay marked, how many things that day; a tap on a day lists it underneath */
+function toMonthHtml_(vs){
+  var st=toStay_(vs), today=todayStr(), ym=S.tapp.toMon || ((today>=st.from && today<=st.to) ? today : st.from).slice(0,7), first=ym+'-01', start=orMonday_(first);
+  var sel=S.tapp.toDay && S.tapp.toDay.slice(0,7)===ym ? S.tapp.toDay : (today.slice(0,7)===ym && today>=st.from && today<=st.to ? today : (st.from.slice(0,7)===ym ? st.from : first));
+  var n={}; vs.forEach(function(v){ if(!v.base) n[v.date]=(n[v.date]||0)+1; });
+  var h='<div class="orWeekNav"><button class="weekArrow" id="toMonPrev" aria-label="'+esc(t('Previous month'))+'"'+(ym<=st.from.slice(0,7)?' disabled':'')+'>‹</button>'+
+    '<div class="calTitle" id="toMonTitle">'+esc(orMonthName_(ym))+'</div><button class="weekArrow" id="toMonNext" aria-label="'+esc(t('Next month'))+'"'+(ym>=st.to.slice(0,7)?' disabled':'')+'>›</button></div>';
+  h+='<div class="orCalGrid toMonth" id="toMonth"><div class="orCalDow">'+[1,2,3,4,5,6,0].map(function(w){ return '<span>'+esc(t(OR_DOW[w]))+'</span>'; }).join('')+'</div>';
+  for(var w=0; w<6; w++){
+    var wk0=orAddDays_(start, w*7); if(w>3 && wk0.slice(0,7)!==ym) break;
+    h+='<div class="orCalWk">';
+    for(var i=0;i<7;i++){ var d=orAddDays_(wk0, i), inS=d>=st.from && d<=st.to;
+      h+='<button type="button" class="orCalDay toMDay'+(d.slice(0,7)!==ym?' out':'')+(inS?' stay':'')+(d===today?' today':'')+(d===sel?' on':'')+'" data-tomday="'+d+'" aria-pressed="'+(d===sel)+'">'+
+        '<span class="orCalNum">'+Number(d.slice(8))+'</span>'+(inS ? '<span class="toStayBar" aria-hidden="true"></span>' : '')+(n[d] ? '<small class="orCalN">'+n[d]+'</small>' : '')+'</button>'; }
+    h+='</div>';
+  }
+  return h+'</div>'+toDayCardHtml_(sel, vs);
+}
+function bindTeamOut_(){
+  document.querySelectorAll('[data-tolook]').forEach(function(b){ b.onclick=function(){ gpTap(); S.tapp.toLook=b.getAttribute('data-tolook'); try { localStorage.setItem('gp-to-look', S.tapp.toLook); } catch(e){} S.tapp.toSel=''; render(); }; });
+  var vs=teamVisits_(), wk=function(n){ var cur=document.getElementById('toWkBox'); S.tapp.toWk=orAddDays_(cur ? cur.getAttribute('data-towk') : orMonday_(todayStr()), n); S.tapp.toSel=''; gpTap(); render(); };
+  var p=document.getElementById('toWkPrev'), nx=document.getElementById('toWkNext'); if(p) p.onclick=function(){ wk(-7); }; if(nx) nx.onclick=function(){ wk(7); };
+  document.querySelectorAll('[data-tovisit]').forEach(function(b){ b.onclick=function(){ gpTap(); S.tapp.toSel=b.getAttribute('data-tovisit'); render();
+    setTimeout(function(){ var el=document.getElementById('toSel'); if(el && el.scrollIntoView) el.scrollIntoView({ block:'nearest', behavior:'smooth' }); }, 30); }; });
+  var mon=function(n){ var y=S.tapp.toMon || (document.getElementById('toMonTitle') && document.querySelector('[data-tomday].on') ? document.querySelector('[data-tomday].on').getAttribute('data-tomday').slice(0,7) : todayStr().slice(0,7));
+    S.tapp.toMon=orMonthAdd_(y, n); S.tapp.toDay=''; gpTap(); render(); };
+  var mp=document.getElementById('toMonPrev'), mn=document.getElementById('toMonNext'); if(mp) mp.onclick=function(){ mon(-1); }; if(mn) mn.onclick=function(){ mon(1); };
+  document.querySelectorAll('[data-tomday]').forEach(function(b){ b.onclick=function(){ gpTap(); S.tapp.toDay=b.getAttribute('data-tomday'); render(); }; });
+  /* the week opens on the first thing's hour and today's day; after that it stays where it was left */
+  var box=document.getElementById('toWkBox');
+  if(box){ S.tapp.toSeen=S.tapp.toSeen||{}; var key=box.getAttribute('data-towk');
+    if(!S.tapp.toSeen[key]){ S.tapp.toSeen[key]=1; var tops=[]; box.querySelectorAll('.orBlock').forEach(function(b){ tops.push(parseFloat(b.style.top)||0); });
+      box.scrollTop=Math.max(0, (tops.length ? Math.min.apply(null, tops) : 0)-8); var td=box.querySelector('.orWkHead .today'); if(td && td.offsetLeft+td.offsetWidth>box.clientWidth) box.scrollLeft=Math.max(0, td.offsetLeft-50); }
+    if(typeof orSwipe_==='function') orSwipe_(document.getElementById('main'), function(dir){ var nb=document.getElementById(dir>0 ? 'toWkNext' : 'toWkPrev'); if(nb && !nb.disabled) nb.click(); });
+  }
+  void vs;
 }
 /* every visit as a calendar file (moved here from the portal, Dec 2026): Cambodia's clock */
 function teamIcs_(){

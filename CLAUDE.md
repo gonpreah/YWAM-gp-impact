@@ -1512,6 +1512,22 @@ schedules move into the app (nothing is written to Google).
   - **A team's page**: every team as a coloured tab in one sliding row (`#orTeamBar`, `.orTeamTab[data-orteamchip]`) between ‹ and ›; switching
     keeps the same week (`S.or.wk`), so two teams' days can be compared. The old select is gone.
   - Khmer §229.
+- **Sliding between teams, a week you can move around in, the team app's calendar** (Dec 2026, Andrew: "slide side ways to see the other
+  teams schedules … with the calendar it's hard to move around and see the rest of schedule … for the team app view … a calendar view
+  with the month and week view"):
+  - **Swipe** (`orSwipe_(root, onDir)`, touch only): on a team's page a sideways swipe goes to the team before / after (`orTeamStep_`,
+    `orTeamOrder_`, the page slides in, `#orTeam.orSlideL/R`; `#orSwipeHint` on touch screens); on the calendar's week it goes a week back /
+    on. Inside a week's box the box scrolls first — only a swipe past its edge goes on; never from a form, a field, a chip row or the planner.
+  - **Each week is a box** (`.orWkBox`, `#orWkBox` on a team's page, `#orCwScroll` on the calendar, `#toWkBox` in the team app) that scrolls
+    both ways inside the page (`max-height: max(360px, 100dvh − 200px)`), the day row sticky on top and the hours sticky down the side; a wide
+    day's name stays in sight (`.orCwDay`, sticky). It opens on the first visit's hour and today's day, once per week (`orWkBoxInit_`,
+    `S.or.wkSeen`; the team app's `S.tapp.toSeen`), then stays where it was left.
+  - **The team app's Outreach tab: List | Week | Month** (`#toLook`, `[data-tolook]`, `toLook_()`, kept on the phone as `gp-to-look`; List
+    first): Week (`toWeekHtml_`, `#toWeek`, ‹ › within the stay, `S.tapp.toWk`) — each thing a block at its time, the base's own week grey
+    (`.toBase`), a tap shows it underneath (`#toSel`, `[data-tovisit]`); Month (`toMonthHtml_`, `#toMonth`, `S.tapp.toMon`) — the stay's days
+    marked, how many things a day, a tap lists that day (`#toSelDay`, `[data-tomday]`). Same visits as the List (`teamVisits_`), nothing
+    fetched. `bindTeamOut_` (from `bindTeamApp_`).
+  - Khmer §230.
 - tests/test-outreach.mjs (server), tests/test-outreach-ui.mjs (`OR_SHOTS=<folder>` saves pictures). Khmer §175, §199, §200, §203. sw.js SHELL v42.
 
 ## Birthdays from a team's passports (api.js "Birthdays from the passports", Dec 2026, Andrew)

@@ -6090,3 +6090,33 @@ body.orSheetOn { overflow:hidden; }
 .hbListRow > span:last-child { flex:1; min-width:0; }
 .hbEd input { display:block; width:100%; margin-top:6px; }
 .hbEd .chips { padding-right:34px; }
+/* Outreach, Dec 2026 (Andrew: "with the calendar it's hard to move around and see the rest of schedule"): each week is a box that scrolls
+   both ways — up and down through the hours, sideways through the days — with the days on top and the hours down the side kept in view,
+   like Google Calendar; the page around it stays put. A swipe past the box's edge goes on to the next team (a team's page) or the next
+   week (the calendar). */
+.orWkBox { max-height:max(360px, calc(100dvh - 200px)); overflow:auto; overscroll-behavior-x:contain; border:1px solid var(--line); border-radius:12px; background:var(--surface); }
+.orWkBox .orWeek { border:0; border-radius:0; overflow:visible; }
+.orWkBox .orWkHead { position:sticky; top:0; z-index:4; background:var(--surface); box-shadow:0 1px 0 var(--line); }
+.orWkBox .orWkHead > span:first-child { z-index:5; }
+.orWkBox .orWkHours { z-index:3; }
+.orSwipeHint { margin:0 0 6px; font-size:12px; text-align:center; }
+@media (hover:hover) and (pointer:fine){ .orSwipeHint { display:none; } }
+#orTeam.orSlideL { animation:orSlideL .26s ease-out; }
+#orTeam.orSlideR { animation:orSlideR .26s ease-out; }
+@keyframes orSlideL { from { transform:translateX(28px); opacity:.4; } to { transform:none; opacity:1; } }
+@keyframes orSlideR { from { transform:translateX(-28px); opacity:.4; } to { transform:none; opacity:1; } }
+@media (prefers-reduced-motion: reduce){ #orTeam.orSlideL, #orTeam.orSlideR { animation:none; } }
+/* a wide day's name stays in sight while the week slides sideways */
+.orCalWeek .orWkHead .orCwDay { position:sticky; left:62px; display:inline-block; padding:0; }
+.orCalWeek .orWkHead .orCwDay b { display:block; }
+/* the team app's outreach: List | Week | Month */
+.toLook { margin:0 0 10px; }
+.toBlock { border-left-color:var(--accent); }
+.toBlock.on { outline:2px solid var(--accent); outline-offset:1px; }
+.orBlock.toBase, .orAllChip.toBase { background:var(--surface2); border-left-color:var(--border2); color:var(--muted); }
+.orBlock.toBase b { color:var(--muted); font-weight:600; }
+.toMDay.stay { background:color-mix(in srgb, var(--accent) 7%, var(--surface)); }
+.toStayBar { display:block; height:4px; margin:4px 2px 0; border-radius:2px; background:var(--accent); opacity:.55; }
+.toSelDay { margin-top:10px; }
+.orWkBox .orWkHead, .orWkBox .orWkBody, .orWkBox .orWkAll { grid-template-columns:50px repeat(7, minmax(0,1fr)); }
+.orWkBox .orWkHours span { white-space:nowrap; font-size:9.5px; }

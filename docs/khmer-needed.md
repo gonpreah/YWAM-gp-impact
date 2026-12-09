@@ -9669,6 +9669,14 @@ Drafts by Claude, not yet reviewed. "Visit" is a team going to a ministry.
 | {team}’s schedule | កាលវិភាគរបស់ {team} |
 | For which team? | សម្រាប់ក្រុមណា? |
 
+## 230. Outreach: swiping between teams, the week in its own scrolling box, the team app’s calendar (36-outreach.js, 43-teamapp.js, Dec 2026)
+
+Drafts by Claude, not yet reviewed.
+
+| English | Khmer (draft) |
+|---|---|
+| Swipe left or right to go to the next team | អូសទៅឆ្វេង ឬស្តាំ ដើម្បីទៅក្រុមបន្ទាប់ |
+| Tap something on the week to see it here. | ចុចលើអ្វីមួយក្នុងសប្តាហ៍ ដើម្បីមើលវានៅទីនេះ។ |
 ## 231. The scavenger hunt in a team’s app, and Outreach Teams’ tool for it (43-teamapp.js, 36-outreach.js, Dec 2026)
 
 A team’s list of places in town to find and things to try in Khmer; the hunt’s own items carry their Khmer in the list itself. Unreviewed drafts.
