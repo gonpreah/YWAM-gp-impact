@@ -13,7 +13,8 @@
    - Making the link: the team's leader (in the portal), the portal and HR staff who work the team, Outreach Teams' people
      (the Teams Database card here, teamAppLinkHtml_) and admins — teamAppLink. */
 var TEAM_FNS_C={ getMyBoot:1, getDuty:1, teamSaveWeek:1, getVerseOfDay:1, getBible:1, bibleSave:1, bibleText:1, evMyRef:1,
-  saveMyPersonality:1, saveMyGStrengths:1, saveMyApest:1, saveMyWEnergy:1, teamTests:1, teamHuntTick:1, teamHuntPhoto:1, teamHuntPhotoGet:1 };
+  saveMyPersonality:1, saveMyGStrengths:1, saveMyApest:1, saveMyWEnergy:1, teamTests:1, teamHuntTick:1, teamHuntPhoto:1, teamHuntPhotoGet:1,
+  teamHuntGame:1, teamHuntGroups:1, teamHuntStart:1, teamHuntStop:1, teamHuntGameTick:1, teamHuntGamePhoto:1, teamHuntGamePhotoGet:1 };
 var TEAM_VIEWS=['week','tnums','tout','sched','tres','khmer','bible','tests','ptest','ptype','gtest','gstr','thunt'];
 /* what an admin has switched off for teams (Admin → User view → What they can see; the server's viewAccess) */
 function tOn_(f){ return !f || ((S.tappOff||[]).indexOf(f)===-1); }
@@ -742,28 +743,32 @@ function teamNotStaffHtml_(id){
    each find, a trophy when they're all found. The list is the campus's (Outreach Teams can change it, 36-outreach.js orhunt). */
 function huntOn_(){ return tOn_('hunt') && !!(S.tapp && S.tapp.hunt && (S.tapp.hunt.list||[]).length); }
 function huntCount_(){ var H=(S.tapp && S.tapp.hunt) || { list:[], done:{} }, n=(H.list||[]).filter(function(x){ return H.done && H.done[x.id]; }).length; return { n:n, of:(H.list||[]).length }; }
-function huntItemHtml_(x, D, ro){
+function huntItemHtml_(x, D, ro, p){
+  p=p||'hunt';
   var d=D[x.id], km=x.km && LANG!=='km' ? x.km : '', name=LANG==='km' && x.km ? x.km : x.en;
   return '<div class="huntItem'+(d?' done':'')+'" data-huntitem="'+esc(x.id)+'">'+
-    '<button type="button" class="huntTick" data-hunttick="'+esc(x.id)+'" role="checkbox" aria-checked="'+!!d+'" aria-label="'+esc(name)+'"'+(ro?' disabled':'')+'><span aria-hidden="true">'+(d?'✓':'')+'</span></button>'+
+    '<button type="button" class="huntTick" data-'+p+'tick="'+esc(x.id)+'" role="checkbox" aria-checked="'+!!d+'" aria-label="'+esc(name)+'"'+(ro?' disabled':'')+'><span aria-hidden="true">'+(d?'✓':'')+'</span></button>'+
     '<div class="huntBody"><b>'+esc(name)+'</b>'+(km ? '<small class="huntKm">'+esc(km)+'</small>' : '')+
       (x.tip ? '<small class="huntTip">💬 '+esc(x.tip)+'</small>' : '')+
-      (d ? '<small class="huntBy">✓ '+esc(d.byName ? gpT('Found by {name}',{name:d.byName}) : t('Found'))+(d.at ? ' · '+esc(fmtDateNice_(String(d.at).slice(0,10))) : '')+'</small>' : '')+'</div>'+
-    '<div class="huntPh">'+(d && d.photo ? '<button type="button" class="huntThumb" data-huntview="'+esc(x.id)+'" aria-label="'+esc(t('See the photo'))+'">🖼️</button>' : '')+
-      (ro ? '' : '<label class="huntCam" aria-label="'+esc(d && d.photo ? t('Change the photo') : t('Add a photo'))+'">📷<input type="file" accept="image/*" capture="environment" data-huntcam="'+esc(x.id)+'" hidden></label>')+'</div></div>';
+      (d ? '<small class="huntBy">✓ '+esc(d.byName ? gpT('Found by {name}',{name:d.byName}) : t('Found'))+(d.at ? ' · '+esc(p==='hg' ? String(new Date(d.at).toTimeString()).slice(0,5) : fmtDateNice_(String(d.at).slice(0,10))) : '')+'</small>' : '')+'</div>'+
+    '<div class="huntPh">'+(d && d.photo ? '<button type="button" class="huntThumb" data-'+p+'view="'+esc(x.id)+'" aria-label="'+esc(t('See the photo'))+'">🖼️</button>' : '')+
+      (ro ? '' : '<label class="huntCam" aria-label="'+esc(d && d.photo ? t('Change the photo') : t('Add a photo'))+'">📷<input type="file" accept="image/*" capture="environment" data-'+p+'cam="'+esc(x.id)+'" hidden></label>')+'</div></div>';
 }
 function huntHtml_(){
   var H=(S.tapp && S.tapp.hunt) || { list:[], done:{} }, L=H.list||[], D=H.done||{}, c=huntCount_(), ro=!!S.tappPreview, pct=c.of ? Math.round(c.n/c.of*100) : 0;
+  var race=hgRace_(), p=race ? 'hg' : 'hunt';
+  if(race){ var G=hgG_(); D=(G.done && G.done[G.mine]) || {}; c={ n:L.filter(function(x){ return D[x.id]; }).length, of:L.length }; pct=c.of ? Math.round(c.n/c.of*100) : 0; }
   var places=L.filter(function(x){ return x.kind!=='do'; }), dos=L.filter(function(x){ return x.kind==='do'; });
   var h='<div class="huntPage" id="huntPage"><div class="huntHead"><div class="huntTitle">'+esc(t('Scavenger hunt'))+'</div><div class="huntSub">'+esc(t('Teams edition'))+'</div>'+
     '<div class="huntProg"><div class="huntBar" role="progressbar" aria-valuemin="0" aria-valuemax="'+c.of+'" aria-valuenow="'+c.n+'"><i style="width:'+pct+'%"></i></div><b id="huntCount">'+esc(gpT('{n} of {m} found',{n:c.n, m:c.of}))+'</b></div>'+
-    (c.of && c.n===c.of ? '<div class="huntWin" id="huntWin">🏆 '+esc(t('You found them all! Well done, team!'))+'</div>' : '')+'</div>';
-  h+='<p class="hint" style="margin:10px 2px">'+esc(t('Find each one around town together. Tick it when you have — add a photo if you like. Everyone on your team sees the same list.'))+'</p>';
-  if(places.length) h+='<h3 class="huntH">📍 '+esc(t('Places to find'))+'</h3><div class="card huntList">'+places.map(function(x){ return huntItemHtml_(x, D, ro); }).join('')+'</div>';
-  if(dos.length) h+='<h3 class="huntH">🇰🇭 '+esc(t('Try it in Khmer'))+'</h3><div class="card huntList">'+dos.map(function(x){ return huntItemHtml_(x, D, ro); }).join('')+'</div>';
+    (c.of && c.n===c.of ? '<div class="huntWin" id="huntWin">🏆 '+esc(race ? t('Your group found them all!') : t('You found them all! Well done, team!'))+'</div>' : '')+'</div>';
+  h+=hgHtml_();
+  h+='<p class="hint" style="margin:10px 2px">'+esc(race ? t('Your group’s list: tick each find and take a selfie there for the extra points. Everyone sees the photos come in.') : t('Find each one around town together. Tick it when you have — add a photo if you like. Everyone on your team sees the same list.'))+'</p>';
+  if(places.length) h+='<h3 class="huntH">📍 '+esc(t('Places to find'))+'</h3><div class="card huntList">'+places.map(function(x){ return huntItemHtml_(x, D, ro, p); }).join('')+'</div>';
+  if(dos.length) h+='<h3 class="huntH">🇰🇭 '+esc(t('Try it in Khmer'))+'</h3><div class="card huntList">'+dos.map(function(x){ return huntItemHtml_(x, D, ro, p); }).join('')+'</div>';
   if(S.huntView) h+='<div class="huntShowScrim" id="huntShowScrim"></div><div class="huntShow" id="huntShow" role="dialog" aria-modal="true">'+
     (S.huntView.data ? '<img src="data:image/jpeg;base64,'+S.huntView.data+'" alt="'+esc(S.huntView.name||'')+'">' : '<p class="sub">'+esc(S.huntView.err ? t('Could not load') : t('Loading…'))+'</p>')+
-    '<div class="huntShowBar"><b>'+esc(S.huntView.name||'')+'</b>'+(ro ? '' : '<button type="button" class="linkbtn" id="huntPhDel">'+esc(t('Remove the photo'))+'</button>')+'<button type="button" class="btn small" id="huntShowX">'+esc(t('Close'))+'</button></div></div>';
+    '<div class="huntShowBar"><b>'+esc(S.huntView.name||'')+'</b>'+(ro || S.huntView.game ? '' : '<button type="button" class="linkbtn" id="huntPhDel">'+esc(t('Remove the photo'))+'</button>')+'<button type="button" class="btn small" id="huntShowX">'+esc(t('Close'))+'</button></div></div>';
   return h+'</div>';
 }
 function huntSet_(d){ if(d && d.ok && d.hunt){ var before=huntCount_(); S.tapp.hunt=d.hunt; var after=huntCount_(); if(after.of && after.n===after.of && before.n<after.of && typeof gpConfetti==='function'){ gpConfetti(); setTimeout(gpConfetti, 500); } } }
@@ -779,7 +784,8 @@ function huntShrink_(file, cb){
   rd.onerror=function(){ cb(''); }; rd.readAsDataURL(file);
 }
 function bindHunt_(){
-  if(!document.getElementById('huntPage')) return;
+  if(!document.getElementById('huntPage')){ clearInterval(S.hgTick); clearInterval(S.hgPoll); return; }
+  bindHg_(); bindHgList_();
   var H=S.tapp.hunt, name=function(id){ var x=(H.list||[]).filter(function(y){ return y.id===id; })[0]; return x ? (LANG==='km' && x.km ? x.km : x.en) : ''; };
   document.querySelectorAll('[data-hunttick]').forEach(function(b){ b.onclick=function(){
     if(S.tappPreview || S.huntBusy) return; var id=b.getAttribute('data-hunttick'), on=!H.done[id];
@@ -809,4 +815,162 @@ function bindHunt_(){
   var sc=document.getElementById('huntShowScrim'); if(sc) sc.onclick=close;
   var del=document.getElementById('huntPhDel'); if(del) del.onclick=function(){ var id=S.huntView && S.huntView.id; if(!id || !gpAsk_(t('Remove this photo? The item stays ticked.'))) return;
     run('teamHuntPhoto',[S.auth.user, S.auth.pin, id, null], function(d){ if(d && d.ok){ huntSet_(d); S.huntView=null; render(); } else showMsg(t('Could not save — try again.')); }, function(){ showMsg(t('Could not save — try again.')); }); };
+}
+
+/* ---------- The hunt as a race between small groups (Dec 2026, Andrew: "teams of 4 to 5 … the team leaders … generate team … start
+   scavenger hunt … a timer … take selfies … see each other's teams doing it … a leaderboard … the first to finish is the winner … a
+   2-hour limit … live views of people sending photos"). S.hg = { game, busy, err, move, mins, thumbs }: the race from teamHuntGame
+   (asked when the hunt opens, then every HG_POLL_MS while it is on and the page is in front); the leader (or a co-leader) makes the
+   groups (teamHuntGroups make | move | again), picks the time and starts it (teamHuntStart), and can end it (teamHuntStop). While it
+   is on, the list below ticks for the person's own group (teamHuntGameTick / teamHuntGamePhoto, a photo with a small copy for the
+   feed). Server: teamHuntGame_ in api.js. */
+var HG_POLL_MS=15000;
+function hgOn_(){ return huntOn_() && !S.tappPreview; }
+function hgG_(){ return (S.hg && S.hg.game) || null; }
+function hgRace_(){ var G=hgG_(); return !!(G && G.status==='live' && G.mine); }
+function hgLoad_(quiet){
+  if(!hgOn_()) return; S.hg=S.hg||{}; if(S.hg.loading) return; S.hg.loading=true;
+  run('teamHuntGame',[S.auth.user, S.auth.pin], function(d){ S.hg.loading=false; if(d && d.ok) hgTake_(d.game, quiet); else if(!quiet){ S.hg.err=true; if(document.getElementById('huntPage')) render(); } },
+    function(){ S.hg.loading=false; });
+}
+function hgTake_(g, quiet){
+  var old=S.hg.game, was=old ? JSON.stringify(old) : ''; S.hg.at=Date.now();
+  var winBefore=old && old.winner;
+  S.hg.game=g; S.hg.err=false; S.hg.skew=(g && g.now) ? g.now-Date.now() : 0;
+  if(g && g.winner && g.winner!==winBefore && typeof gpConfetti==='function'){ gpConfetti(); setTimeout(gpConfetti, 500); }
+  if(!quiet || JSON.stringify(g)!==was){ if(document.getElementById('huntPage') && !S.huntView && !document.querySelector('#huntPage input:focus')) render(); }
+}
+function hgNow_(){ return Date.now()+((S.hg && S.hg.skew)||0); }
+function hgClock_(ms){ ms=Math.max(0, ms); var s=Math.floor(ms/1000), h=Math.floor(s/3600), m=Math.floor(s/60)%60, x=s%60; return (h ? h+':' : '')+(m<10&&h?'0':'')+m+':'+(x<10?'0':'')+x; }
+function hgGroup_(id){ var G=hgG_(); return ((G && G.groups)||[]).filter(function(x){ return x.id===id; })[0] || null; }
+function hgMinsText_(m){ return m%60 ? gpT('{h} h {m} min',{h:Math.floor(m/60), m:m%60}).replace(/^0 h /,'') : gpT('{n} h',{n:m/60}); }
+function hgHtml_(){
+  if(!hgOn_()) return '';
+  S.hg=S.hg||{}; var G=hgG_();
+  if(!G){ if(!S.hg.loading && !S.hg.err) setTimeout(function(){ hgLoad_(); }, 0); return ''; }
+  var lead=G.leader, h='<section class="hgCard" id="hgCard" data-hgstate="'+esc(G.status)+'">';
+  if(G.status==='none'){
+    if(!lead) return '';
+    return h+'<b class="hgTitle">🏁 '+esc(t('Make it a race'))+'</b><p class="hgLine">'+esc(t('Split the team into groups of 4–5 — a guy in each where we can — start a timer, and see which group finds everything first. Points for every find, and more with a selfie.'))+'</p>'+
+      '<button type="button" class="btn" id="hgMake">👥 '+esc(t('Make the groups'))+'</button></section>';
+  }
+  var mine=hgGroup_(G.mine);
+  if(G.status==='setup'){
+    h+='<b class="hgTitle">🏁 '+esc(t('The race'))+'</b>'+
+      (mine ? '<div class="hgMine" id="hgMine">'+esc(t('Your group:'))+' <b>'+esc(mine.emoji+' '+t(mine.name))+'</b></div>' : '')+
+      (lead ? '<p class="hgLine">'+esc(S.hg.move ? t('Tap the group to move them to.') : t('Tap someone to move them to another group.'))+'</p>' : '<p class="hgLine" id="hgWait">'+esc(t('Your leader will start the race. Get ready!'))+'</p>');
+    h+='<div class="hgGroups" id="hgGroups">'+G.groups.map(function(g){
+      return '<div class="hgGroup'+(S.hg.move?' target':'')+'" data-hggroup="'+esc(g.id)+'"'+(S.hg.move?' role="button" tabindex="0" data-hgmoveto="'+esc(g.id)+'"':'')+'><div class="hgGName">'+esc(g.emoji+' '+t(g.name))+' <small>'+g.members.length+'</small></div><div class="hgPeople">'+
+        g.members.map(function(p){ return lead ? '<button type="button" class="hgPerson'+(S.hg.move===p.key?' on':'')+'" data-hgperson="'+esc(p.key)+'">'+esc(p.name)+'</button>' : '<span class="hgPerson">'+esc(p.name)+'</span>'; }).join('')+'</div></div>'; }).join('')+'</div>';
+    var unplaced=(G.people||[]).filter(function(p){ return !p.placed; });
+    if(unplaced.length && lead) h+='<p class="hint">'+esc(gpT('Not in a group yet: {names}',{names:unplaced.map(function(p){ return p.name; }).join(', ')}))+'</p>';
+    if(lead){
+      var mins=S.hg.mins||G.mins||120;
+      h+='<div class="hgRow"><button type="button" class="btn ghost small" id="hgMake">🔀 '+esc(t('Shuffle again'))+'</button></div>'+
+        '<div class="hgMinsLbl">'+esc(t('How long?'))+'</div><div class="chips hgMins">'+(G.minsChoices||[60,90,120]).map(function(m){ return '<button type="button" class="chip'+(m===mins?' on':'')+'" data-hgmins="'+m+'">'+esc(hgMinsText_(m))+'</button>'; }).join('')+'</div>'+
+        '<button type="button" class="btn hgGo" id="hgStart">▶ '+esc(t('Start the race'))+'</button>';
+    }
+    return h+'</section>';
+  }
+  /* live or done */
+  var live=G.status==='live';
+  h+=live ? '<div class="hgTimerWrap"><div class="hgTimerLbl">'+esc(t('Time left'))+'</div><div class="hgTimer" id="hgTimer">'+esc(hgClock_(G.end-hgNow_()))+'</div></div>'
+    : '<div class="hgDone" id="hgDone">'+(G.winner ? '🏆 '+esc(gpT('{name} win!',{name:(hgGroup_(G.winner)||{}).emoji+' '+t((hgGroup_(G.winner)||{}).name||'')}))+(G.winner===G.mine ? '<small>'+esc(t('That’s your group — well done!'))+'</small>' : '') : esc(t('The race is over.')))+'</div>';
+  if(live) h+=mine ? '<div class="hgMine" id="hgMine">'+esc(t('Your group:'))+' <b>'+esc(mine.emoji+' '+t(mine.name))+'</b> · '+esc(gpT('{n} of {m} found',{n:mine.found, m:G.total}))+'</div>'
+    : '<p class="hgLine" id="hgNoGroup">'+esc(t('You’re not in a group — ask your leader to put you in one.'))+'</p>';
+  h+='<div class="hgBoardHead">🏆 '+esc(t('Leaderboard'))+'</div><div class="hgBoard" id="hgBoard">'+(G.rank||[]).map(function(id, i){ var g=hgGroup_(id); if(!g) return '';
+    var medal=['🥇','🥈','🥉'][i]||(i+1)+'.', pct=G.total ? Math.round(g.found/G.total*100) : 0;
+    return '<div class="hgRowG'+(id===G.mine?' me':'')+(id===G.winner?' win':'')+'" data-hgrow="'+esc(id)+'"><span class="hgMedal">'+medal+'</span><span class="hgGN"><b>'+esc(g.emoji+' '+t(g.name))+'</b><small>'+esc(g.members.map(function(p){ return p.name.split(' ')[0]; }).join(', '))+'</small>'+
+      '<span class="hgBar"><i style="width:'+pct+'%"></i></span></span><span class="hgPts"><b>'+g.pts+'</b><small>'+esc(g.found+'/'+G.total)+(g.finishedAt?' 🏁':'')+'</small></span></div>'; }).join('')+'</div>'+
+    '<p class="hint hgPtsHint">'+esc(gpT('{a} points a find, +{b} with a photo, +{c} for finding everything. The first group to finish wins.',{a:G.points.find, b:G.points.photo, c:G.points.finish}))+'</p>';
+  var feed=(G.feed||[]).filter(function(f){ return f.photo; }).slice(0, 18), news=(G.feed||[]).slice(0, 6);
+  h+='<div class="hgBoardHead">📸 '+esc(t('Live from the groups'))+'</div>';
+  if(!(G.feed||[]).length) h+='<p class="hint" id="hgFeedNone">'+esc(t('Finds and selfies show here as they come in.'))+'</p>';
+  else {
+    if(feed.length) h+='<div class="hgFeed" id="hgFeed">'+feed.map(function(f){ var g=hgGroup_(f.group)||{}, k=f.group+'|'+f.item, th=(S.hg.thumbs||{})[k];
+      return '<button type="button" class="hgShot" data-hgshot="'+esc(k)+'" aria-label="'+esc((g.name||'')+' · '+f.itemName)+'">'+(th && th.length>20 ? '<img src="data:image/jpeg;base64,'+th+'" alt="">' : '<span class="hgShotWait">📷</span>')+
+        '<span class="hgShotCap">'+esc((g.emoji||'')+' '+f.itemName)+'</span></button>'; }).join('')+'</div>';
+    h+='<div class="hgNews" id="hgNews">'+news.map(function(f){ var g=hgGroup_(f.group)||{};
+      return '<div class="hgNew">'+esc((g.emoji||'')+' '+t(g.name||''))+' · <b>'+esc(f.itemName)+'</b>'+(f.photo?' 📸':'')+' <small>'+esc(f.byName)+' · '+esc(String(new Date(f.at).toTimeString()).slice(0,5))+'</small></div>'; }).join('')+'</div>';
+  }
+  if(lead) h+=live ? '<div class="hgRow"><button type="button" class="linkbtn teamDelete" id="hgStop">⏹ '+esc(t('End the race now'))+'</button></div>'
+    : '<div class="hgRow"><button type="button" class="btn small" id="hgAgain">🔁 '+esc(t('Race again'))+'</button><button type="button" class="btn ghost small" id="hgMake">🔀 '+esc(t('New groups'))+'</button></div>';
+  return h+'</section>';
+}
+function hgShrink_(file, cb){
+  huntShrink_(file, function(full){
+    if(!full){ cb('', ''); return; }
+    var img=new Image(); img.onload=function(){ var k=Math.min(1, 320/Math.max(img.width, img.height)), cv=document.createElement('canvas');
+      cv.width=Math.round(img.width*k); cv.height=Math.round(img.height*k); cv.getContext('2d').drawImage(img, 0, 0, cv.width, cv.height);
+      cb(full, (cv.toDataURL('image/jpeg', 0.6).split(',')[1]||'')); };
+    img.onerror=function(){ cb(full, ''); }; img.src='data:image/jpeg;base64,'+full;
+  });
+}
+function hgAct_(fn, args, ok){
+  if(S.hg.busy) return; S.hg.busy=true; gpTap();
+  run(fn,[S.auth.user, S.auth.pin].concat(args||[]), function(d){ S.hg.busy=false;
+    if(d && d.ok){ S.hg.move=''; hgTake_(d.game); if(ok) ok(d); render(); }
+    else showMsg(({ not_leader:t('Only your team leader can do that.'), live:t('The race is on — end it first.'), no_groups:t('Make the groups first.'), not_live:t('The race isn’t on.'), no_group:t('You’re not in a group — ask your leader to put you in one.'), too_big:t('That photo is too big.') })[d && d.err] || t('Could not save — try again.'));
+  }, function(){ S.hg.busy=false; showMsg(t('Could not save — try again.')); });
+}
+function hgLoadThumbs_(){
+  var G=hgG_(); if(!G) return; S.hg.thumbs=S.hg.thumbs||{}; var n=0;
+  document.querySelectorAll('[data-hgshot]').forEach(function(b){
+    var k=b.getAttribute('data-hgshot'); if(S.hg.thumbs[k] || n>=6) return; n++; S.hg.thumbs[k]='…'; var p=k.split('|');
+    run('teamHuntGamePhotoGet',[S.auth.user, S.auth.pin, p[0], p[1], 'thumb'], function(d){ S.hg.thumbs[k]=(d && d.ok && d.data) ? d.data : 'x';
+      var el=document.querySelector('[data-hgshot="'+k+'"]'); if(el && d && d.data){ var w=el.querySelector('.hgShotWait'); if(w) w.outerHTML='<img src="data:image/jpeg;base64,'+d.data+'" alt="">'; }
+      setTimeout(hgLoadThumbs_, 50); }, function(){ S.hg.thumbs[k]='x'; });
+  });
+}
+function bindHg_(){
+  clearInterval(S.hgTick); clearInterval(S.hgPoll);
+  if(!document.getElementById('huntPage') || !hgOn_()) return;
+  var G=hgG_(); if(!G) return;
+  if(G.status!=='live' && Date.now()-(S.hg.at||0)>20000) hgLoad_(true);   // back on the page: see whether the leader has started it
+  var on=function(id, fn){ var el=document.getElementById(id); if(el) el.onclick=fn; };
+  on('hgMake', function(){ if(G.status!=='none' && !gpAsk_(t('Make new groups? Everyone is shuffled again.'))) return; hgAct_('teamHuntGroups', ['make']); });
+  document.querySelectorAll('[data-hgperson]').forEach(function(b){ b.onclick=function(e){ e.stopPropagation(); var k=b.getAttribute('data-hgperson'), box=b.closest('[data-hggroup]'), to=box && box.getAttribute('data-hggroup');
+    if(S.hg.move && S.hg.move!==k && to && !box.querySelector('[data-hgperson="'+S.hg.move+'"]')){ hgAct_('teamHuntGroups', ['move', S.hg.move, to]); return; }   // a name in another group: move them there
+    S.hg.move=S.hg.move===k ? '' : k; gpTap(); render(); }; });
+  document.querySelectorAll('[data-hgmoveto]').forEach(function(b){ b.onclick=function(){ var to=b.getAttribute('data-hgmoveto'); if(!S.hg.move) return; hgAct_('teamHuntGroups', ['move', S.hg.move, to]); }; });
+  document.querySelectorAll('[data-hgmins]').forEach(function(b){ b.onclick=function(){ S.hg.mins=Number(b.getAttribute('data-hgmins')); gpTap(); render(); }; });
+  on('hgStart', function(){ var m=S.hg.mins||G.mins||120; if(!gpAsk_(gpT('Start the race now? Everyone’s timer starts — {time}.',{time:hgMinsText_(m)}))) return;
+    hgAct_('teamHuntStart', [m], function(){ showMsg(t('Go! The race has started.')); if(typeof gpConfetti==='function') gpConfetti(); }); });
+  on('hgStop', function(){ if(!gpAsk_(t('End the race for everyone now?'))) return; hgAct_('teamHuntStop', []); });
+  on('hgAgain', function(){ if(!gpAsk_(t('Race again with the same groups? The points start from zero.'))) return; hgAct_('teamHuntGroups', ['again']); });
+  document.querySelectorAll('[data-hgshot]').forEach(function(b){ b.onclick=function(){ var p=b.getAttribute('data-hgshot').split('|'), g=hgGroup_(p[0])||{}, f=(G.feed||[]).filter(function(x){ return x.group===p[0] && x.item===p[1]; })[0]||{};
+    S.huntView={ game:true, gid:p[0], id:p[1], name:(g.emoji||'')+' '+t(g.name||'')+' · '+(f.itemName||''), data:'' }; render();
+    run('teamHuntGamePhotoGet',[S.auth.user, S.auth.pin, p[0], p[1]], function(d){ if(!S.huntView || S.huntView.id!==p[1]) return; if(d && d.ok && d.data) S.huntView.data=d.data; else S.huntView.err=true; render(); },
+      function(){ if(S.huntView){ S.huntView.err=true; render(); } }); }; });
+  hgLoadThumbs_();
+  if(G.status==='live'){
+    S.hgTick=setInterval(function(){ var el=document.getElementById('hgTimer'); if(!el){ clearInterval(S.hgTick); return; }
+      var left=G.end-hgNow_(); el.textContent=hgClock_(left); el.classList.toggle('low', left<10*60000);
+      if(left<=0){ clearInterval(S.hgTick); hgLoad_(true); } }, 1000);
+    S.hgPoll=setInterval(function(){ if(!document.getElementById('huntPage')){ clearInterval(S.hgPoll); return; } if(document.visibilityState==='visible') hgLoad_(true); }, HG_POLL_MS);
+  }
+}
+/* the list, while the race is on: the person's own group's finds */
+function bindHgList_(){
+  if(!hgRace_()) return;
+  var G=hgG_(), D=(G.done && G.done[G.mine]) || {};
+  document.querySelectorAll('[data-hgtick]').forEach(function(b){ b.onclick=function(){
+    if(S.hg.busy) return; var id=b.getAttribute('data-hgtick'), on=!D[id];
+    if(!on && D[id] && D[id].photo && !gpAsk_(t('Untick it? Its photo goes too.'))) return;
+    if(on && typeof gpConfetti==='function') gpConfetti();
+    hgAct_('teamHuntGameTick', [id, on]);
+  }; });
+  document.querySelectorAll('[data-hgcam]').forEach(function(inp){ inp.onchange=function(){
+    var id=inp.getAttribute('data-hgcam'), f=inp.files && inp.files[0]; if(!f) return;
+    showMsg(t('Saving the photo…'));
+    hgShrink_(f, function(full, thumb){
+      if(!full){ showMsg(t('That photo could not be read.')); return; }
+      var was=!!D[id];
+      hgAct_('teamHuntGamePhoto', [id, full, thumb], function(){ if(thumb){ S.hg.thumbs=S.hg.thumbs||{}; S.hg.thumbs[G.mine+'|'+id]=thumb; } if(!was && typeof gpConfetti==='function') gpConfetti(); showMsg(t('Photo saved')); });
+    });
+  }; });
+  document.querySelectorAll('[data-hgview]').forEach(function(b){ b.onclick=function(){ var id=b.getAttribute('data-hgview'), x=((S.tapp.hunt||{}).list||[]).filter(function(y){ return y.id===id; })[0]||{};
+    S.huntView={ game:true, gid:G.mine, id:id, name:x.en||'', data:'' }; render();
+    run('teamHuntGamePhotoGet',[S.auth.user, S.auth.pin, G.mine, id], function(d){ if(!S.huntView || S.huntView.id!==id) return; if(d && d.ok && d.data) S.huntView.data=d.data; else S.huntView.err=true; render(); },
+      function(){ if(S.huntView){ S.huntView.err=true; render(); } }); }; });
 }

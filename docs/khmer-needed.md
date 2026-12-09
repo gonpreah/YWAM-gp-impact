@@ -9758,6 +9758,78 @@ Unreviewed drafts.
 | {name} is out this Christmas | {name} មិនចូលរួមបុណ្យណូអែលនេះទេ |
 | The draw opens {date}. | ការចាប់ឆ្នោតបើកនៅ {date}។ |
 
+## 234. Outreach: update every team's schedule at once (36-outreach.js, Dec 2026)
+
+Unreviewed drafts.
+
+| English | Draft Khmer |
+|---|---|
+| Every team can see its latest schedule. | ក្រុមនីមួយៗអាចមើលឃើញកាលវិភាគចុងក្រោយរបស់ខ្លួន។ |
+| {n} teams have changes they can’t see yet | ក្រុម {n} មានការផ្លាស់ប្ដូរដែលពួកគេមិនទាន់ឃើញ |
+| Update all teams’ schedules | ធ្វើបច្ចុប្បន្នភាពកាលវិភាគក្រុមទាំងអស់ |
+| Publish the schedules of {n} teams? Each team sees its days at once, and the ministries they visit are told. | ផ្សព្វផ្សាយកាលវិភាគរបស់ក្រុម {n}? ក្រុមនីមួយៗឃើញថ្ងៃរបស់ខ្លួនភ្លាមៗ ហើយកិច្ចការបម្រើដែលពួកគេទៅលេងនឹងត្រូវបានជូនដំណឹង។ |
+| {n} teams’ schedules updated | បានធ្វើបច្ចុប្បន្នភាពកាលវិភាគរបស់ក្រុម {n} |
+
+## 235. The scavenger hunt as a race between small groups (43-teamapp.js, Dec 2026)
+
+The group names (Lotus, Mango…) are said in Khmer when the app is. Unreviewed drafts.
+
+| English | Draft Khmer |
+|---|---|
+| Your group found them all! | ក្រុមរបស់អ្នករកឃើញទាំងអស់ហើយ! |
+| Your group’s list: tick each find and take a selfie there for the extra points. Everyone sees the photos come in. | បញ្ជីរបស់ក្រុមអ្នក៖ ធីករឿងនីមួយៗដែលរកឃើញ ហើយថតរូបសែលហ្វីនៅទីនោះ ដើម្បីបានពិន្ទុបន្ថែម។ មនុស្សគ្រប់គ្នាឃើញរូបថតដែលផ្ញើចូល។ |
+| Make it a race | ធ្វើជាការប្រកួត |
+| Split the team into groups of 4–5 — a guy in each where we can — start a timer, and see which group finds everything first. Points for every find, and more with a selfie. | បែងចែកក្រុមជាក្រុមតូចៗ ៤–៥ នាក់ — មានប្រុសម្នាក់ក្នុងក្រុមនីមួយៗបើអាច — ចាប់ផ្ដើមម៉ោង ហើយមើលថាក្រុមណារកឃើញទាំងអស់មុនគេ។ ពិន្ទុសម្រាប់ការរកឃើញនីមួយៗ និងបន្ថែមទៀតជាមួយរូបសែលហ្វី។ |
+| Make the groups | បង្កើតក្រុម |
+| The race | ការប្រកួត |
+| Your group: | ក្រុមរបស់អ្នក៖ |
+| Tap the group to move them to. | ចុចលើក្រុមដែលត្រូវផ្លាស់ពួកគេទៅ។ |
+| Tap someone to move them to another group. | ចុចលើនរណាម្នាក់ដើម្បីផ្លាស់ពួកគេទៅក្រុមផ្សេង។ |
+| Your leader will start the race. Get ready! | អ្នកដឹកនាំរបស់អ្នកនឹងចាប់ផ្ដើមការប្រកួត។ ត្រៀមខ្លួន! |
+| Not in a group yet: {names} | មិនទាន់នៅក្នុងក្រុមទេ៖ {names} |
+| Shuffle again | ច្របល់ម្ដងទៀត |
+| How long? | រយៈពេលប៉ុន្មាន? |
+| Start the race | ចាប់ផ្ដើមការប្រកួត |
+| Time left | ពេលនៅសល់ |
+| {name} win! | {name} ឈ្នះ! |
+| That’s your group — well done! | នោះជាក្រុមរបស់អ្នក — ល្អណាស់! |
+| The race is over. | ការប្រកួតបានបញ្ចប់។ |
+| You’re not in a group — ask your leader to put you in one. | អ្នកមិននៅក្នុងក្រុមទេ — សុំអ្នកដឹកនាំដាក់អ្នកក្នុងក្រុមមួយ។ |
+| Leaderboard | តារាងពិន្ទុ |
+| {a} points a find, +{b} with a photo, +{c} for finding everything. The first group to finish wins. | {a} ពិន្ទុក្នុងមួយការរកឃើញ +{b} ជាមួយរូបថត +{c} សម្រាប់ការរកឃើញទាំងអស់។ ក្រុមដែលបញ្ចប់មុនគេជាអ្នកឈ្នះ។ |
+| Live from the groups | ផ្ទាល់ពីក្រុមនានា |
+| Finds and selfies show here as they come in. | ការរកឃើញ និងរូបសែលហ្វីបង្ហាញនៅទីនេះនៅពេលពួកវាចូលមក។ |
+| End the race now | បញ្ចប់ការប្រកួតឥឡូវនេះ |
+| Race again | ប្រកួតម្ដងទៀត |
+| New groups | ក្រុមថ្មី |
+| Only your team leader can do that. | មានតែអ្នកដឹកនាំក្រុមរបស់អ្នកទេដែលអាចធ្វើបាន។ |
+| The race is on — end it first. | ការប្រកួតកំពុងដំណើរការ — បញ្ចប់វាជាមុនសិន។ |
+| Make the groups first. | បង្កើតក្រុមជាមុនសិន។ |
+| The race isn’t on. | ការប្រកួតមិនកំពុងដំណើរការទេ។ |
+| Make new groups? Everyone is shuffled again. | បង្កើតក្រុមថ្មី? មនុស្សគ្រប់គ្នានឹងត្រូវច្របល់ម្ដងទៀត។ |
+| Start the race now? Everyone’s timer starts — {time}. | ចាប់ផ្ដើមការប្រកួតឥឡូវនេះ? ម៉ោងរបស់មនុស្សគ្រប់គ្នាចាប់ផ្ដើម — {time}។ |
+| Go! The race has started. | ទៅ! ការប្រកួតបានចាប់ផ្ដើមហើយ។ |
+| End the race for everyone now? | បញ្ចប់ការប្រកួតសម្រាប់មនុស្សគ្រប់គ្នាឥឡូវនេះ? |
+| Race again with the same groups? The points start from zero. | ប្រកួតម្ដងទៀតជាមួយក្រុមដដែល? ពិន្ទុចាប់ផ្ដើមពីសូន្យ។ |
+| Race on | កំពុងប្រកួត |
+| {name} leads with {n} | {name} នាំមុខដោយ {n} |
+| {name} won | {name} បានឈ្នះ |
+| Race over | ការប្រកួតបានបញ្ចប់ |
+| {n} groups ready | ក្រុម {n} រួចរាល់ |
+| Mango | ស្វាយ |
+| Tuk-tuk | តុកតុក |
+| Coconut | ដូង |
+| Lantern | គោម |
+| Durian | ធុរេន |
+
+## 236. Outreach: every week at the base on the all-teams calendar (36-outreach.js, Dec 2026)
+
+Unreviewed draft.
+
+| English | Draft Khmer |
+|---|---|
+| In grey: what happens at the base every week — meals, chores, worship, intercession, Community Night. | ពណ៌ប្រផេះ៖ អ្វីដែលកើតឡើងនៅមូលដ្ឋានរៀងរាល់សប្ដាហ៍ — អាហារ ការងារផ្ទះ ការថ្វាយបង្គំ ការអធិស្ឋានអង្វរ និង Community Night។ |
+
 ## 238. SR Ministries: a school's own team, what happened, bringing numbers in from a spreadsheet (38-srmin.js, Dec 2026)
 
 Unreviewed draft. Sry Noi, LTN and Ponlork School's quarterly book. The spreadsheet headings (Year, Quarter, School…) stay in English inside the Khmer, as they are what the sheet must say.
