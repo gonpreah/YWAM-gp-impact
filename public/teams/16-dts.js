@@ -949,7 +949,10 @@ function dtsCloseForms_(){ S.dtsLect=null; S.dtsEv=null; S.dtsTeam=null; S.dtsRe
                they still owe; outreach: what has come in for each
    The budget is the lecture fees of the students accepted (Lecture fees, above); what is left is the budget
    less what has been spent. Server: dtsFinSave / dtsFinDelete, blob dtsFin:<campus> (api.js). */
-var DTS_FIN_METHODS=[['cash','Cash'],['aba','ABA'],['subsplash','Subsplash']];
+/* how DTS money came in (Dec 2026): the school's own ABA and cash box — later passed to the base in one go —, money
+   already handed to the base (ABA or cash), and Subsplash / the US account. Ids kept: 'aba' and 'cash' were always the
+   school's own, so what was saved before reads as DTS ABA / DTS Cash. */
+var DTS_FIN_METHODS=[['aba','DTS ABA'],['cash','DTS Cash'],['base','Base ABA/Cash'],['subsplash','Subsplash/US']];
 var DTS_FIN_CATS=[['honorarium','Honorarium'],['supplies','Supplies'],['coffee','Coffee'],['food','Food / snacks'],['transport','Transport'],['housing','Housing / base fee'],['other','Other']];
 function dtsFinWord_(list, id){ var hit=list.filter(function(x){ return x[0]===id; })[0]; return hit ? t(hit[1]) : id; }
 function dtsMoney2_(n){ n=Math.round((Number(n)||0)*100)/100; return '$'+n.toLocaleString('en-US',{ minimumFractionDigits:n%1?2:0, maximumFractionDigits:2 }); }
@@ -1164,7 +1167,7 @@ function dtsFinPut_(d, msg){
   S.dtsBusy=false;
   if(d && d.ok){ S.dts.fin=d.fin||[]; S.dtsFinForm=null; if(msg) showMsg(msg); return true; }
   var err=d && d.err;
-  showMsg(err==='bad_amount' ? t('Put in the amount in US$.') : err==='bad_date' ? t('Pick the day first.') : err==='bad_method' ? t('Say how it came in: cash, ABA or Subsplash.') :
+  showMsg(err==='bad_amount' ? t('Put in the amount in US$.') : err==='bad_date' ? t('Pick the day first.') : err==='bad_method' ? t('Say how it came in: DTS ABA, DTS Cash, Base ABA/Cash or Subsplash/US.') :
     err==='bad_category' ? t('Pick a category.') : err==='no_memo' ? t('Write what it was for.') : t('Could not save'));
   return false;
 }
@@ -1195,7 +1198,7 @@ function bindDtsFin_(){
   if(sv) sv.onclick=function(){
     dtsFinKeep_(); var f=S.dtsFinForm; if(!f || S.dtsBusy) return;
     if(!(Number(f.amount)>0)){ showMsg(t('Put in the amount in US$.')); return; }
-    if(f.kind==='income' && !f.method){ showMsg(t('Say how it came in: cash, ABA or Subsplash.')); return; }
+    if(f.kind==='income' && !f.method){ showMsg(t('Say how it came in: DTS ABA, DTS Cash, Base ABA/Cash or Subsplash/US.')); return; }
     if(f.kind==='expense' && !f.category){ showMsg(t('Pick a category.')); return; }
     if(f.kind==='expense' && !String(f.memo||'').trim()){ showMsg(t('Write what it was for.')); return; }
     var rec=Object.assign({}, f, { schoolId:S.dtsSchool, amount:Number(f.amount) });

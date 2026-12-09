@@ -13899,7 +13899,7 @@ function cleanDtsRec_(kind, r, ctx) {
    Written by the DTS team (dtsGate_); the Finances office sees the totals on its dashboard. */
 const DTS_FIN_PHASES = ['lecture', 'outreach'];
 const DTS_FIN_KINDS = { lecture: ['income', 'expense'], outreach: ['income'] };
-const DTS_FIN_METHODS = ['cash', 'aba', 'subsplash'];
+const DTS_FIN_METHODS = ['aba', 'cash', 'base', 'subsplash'];   // DTS ABA · DTS Cash · Base ABA/Cash · Subsplash/US
 const DTS_FIN_CATS = ['honorarium', 'supplies', 'coffee', 'food', 'transport', 'housing', 'other'];
 const DTS_FIN_MAX = 5000, DTS_FIN_MAX_AMOUNT = 100000;
 function dtsFinMoney_(v) {

@@ -1848,7 +1848,7 @@ school's home.
   spent / collected of the budget, in hand, where the money came from by method and students vs pool, where it
   went by category, receipts, who still owes), 💵 Income, 🧾 Expenses (lecture only), 🎓 Students (each one's
   fee, paid, still owes; outreach: what came in for each) with CSV downloads. Income: date, came in through
-  cash / ABA / Subsplash, for a student (their candidate id — it comes off what they owe) or the **General DTS
+  DTS ABA / DTS Cash (the school's own account and cash box, passed to the base in one go) / Base ABA/Cash (already given to the base) / Subsplash/US — ids `aba` / `cash` / `base` / `subsplash`, so what was saved as ABA reads as DTS ABA (Dec 2026) — for a student (their candidate id — it comes off what they owe) or the **General DTS
   pool** (''), amount in US$, note. Expense: date, category (honorarium, supplies, coffee, food, transport,
   other), memo (needed), who made it (campus staff), amount, `hasReceipt`, and in the list a second tick
   `toOffice` ("Receipt given to the office") that saves on the spot. The **budget** is the lecture fees of
@@ -2175,7 +2175,12 @@ before changing a rule, and change it in the same commit.**
   numbers / names and the draft bar, use Impact's own fonts and pdf.js, and today on Cambodia's clock.
   tests/test-fin2-page.mjs fails while it is out of date. The demo keeps working as it was (its data in the
   browser) and has **📤 Copy my entries for Impact**; Input in Impact has **📥 Bring in entries from the demo**
-  (the two are different websites, so the entries travel as pasted text).
+  (the two are different websites, so the entries travel as pasted text). Since 26 Nov 2026 it **adds only what is
+  new**: **Check what's new** (`impPlan_`) lists, kind by kind, what Impact doesn't have — an entry with the same id, or
+  the same day, amount and kind / bank (transfers: from / to; counted, so two real $5 pledges both stay), is already
+  there — plus new balances days (a day Impact has with other numbers keeps Impact's), staff debt reports, allocation
+  changes and new categories; **Add n new** (`impMerge_`) brings in just that, each entry moving its categories as if
+  typed, into 📡 Live, one 🕘 History step. Replace everything is still there behind a second tap.
 - **Where it shows**: My Ministry → Skills Training › Finances for the office (`finCanEditClient_`): tabs
   **Dashboard · Ministries · Input** (`fdash` / `fmins` / `finput`, `data-fintab`) then the app's own Tasks · OKRs; Campus
   Leadership's **Finances** tab (`lwt==='money'`) shows the Dashboard or Ministries read-only. Both are an iframe
@@ -2207,6 +2212,8 @@ before changing a rule, and change it in the same commit.**
   Finances tab a **Dashboard | Ministries** switch (`[data-finlead]`, `S.finLeadView`) — read-only there (`body.ro`
   hides the include buttons). Input's Search, the bulk import's questions and the rest of this month's work came over
   with the same build. tests/test-fin2-frame-ui.mjs.
+- **Bulk import: a line's category changes that line only** (7 Dec 2026); Done then asks — all of its group, all with its QuickBooks class (remembered for next time only then), pick which ones, or just this one (`#bulkSame`).
+- **Allocations can be negative** (7 Dec 2026, also in approved reports): the Allocation report then leads with "⚠️ $X over budget" (`#alOver`, the sum of every allocation below zero, each listed), so leadership knows how much to move across. A transfer may take a fund below zero (a warning, not a stop).
 - **Khmer**: the tab label is in PENDING_KM (§136); the finance tool's own text is English only so far.
 - Tests: tests/test-fin2.mjs (server), tests/test-fin2-page.mjs (the page, real api.js).
 

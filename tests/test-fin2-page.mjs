@@ -107,12 +107,50 @@ ok('… and it says so', /Someone else saved first/.test(await page.evaluate(() 
 const demo = { gpFinDemo: 1, state: { bal: [{ asOf: '2026-11-16', aba: 1, us: 2, cash: 3, at: 1 }], incomes: [], expenses: [] } };
 await page.click('#inImport summary'); await page.fill('#impText', 'not it'); await page.click('#impGo');
 ok('text that isn’t the demo’s is refused', /isn’t the text the demo copies/.test(await page.$eval('#inImport', e => e.innerText)));
+/* 4a. adding only what's new (26 Nov 2026): nothing twice */
+const inc = (id, date, amt) => ({ id, at: 1, date, amt, type: 'Staff contributions', who: '', memo: 'm', bank: 'acct|aba', split: [{ f: 'adm|Office/General', amt }] });
+const day0 = await page.evaluate(() => BAL_DAYS[0].asOf), dayNew = day0 === '2026-11-18' ? '2026-11-17' : '2026-11-18';
+const more = { gpFinDemo: 1, state: { bal: [{ asOf: day0, aba: 1, us: 2, cash: 3, at: 1 }, { asOf: dayNew, aba: 7, us: 8, cash: 9, at: 1 }], incomes: [inc('dA', '2026-11-10', 25), inc('dB', '2026-11-11', 30)], expenses: [] } };
+await page.fill('#impText', JSON.stringify(more)); await page.click('#impCheck');
+const plan = await page.$eval('#impPlan', e => e.innerText);
+ok('Check what’s new lists what Impact doesn’t have', /2 new entries/.test(plan) && /1 balances day/.test(plan) && /differ — Impact’s are kept/.test(plan), plan.replace(/\n/g, ' | '));
+await page.click('#impAdd'); await page.waitForTimeout(1500);
+ok('Add brings in only the new, and saves', await page.evaluate(() => INCOMES.length === 2 && BAL_DAYS.length === 2 && BAL_DAYS.some(r => r.cash === 999)) && doc().state.incomes.length === 2);
+const rev0 = doc().rev;
+await page.click('#inImport summary').catch(() => {}); if (!(await page.evaluate(() => document.getElementById('inImport').open))) await page.click('#inImport summary');
+await page.fill('#impText', JSON.stringify(more)); await page.click('#impCheck');
+ok('the same paste again adds nothing — no double entries', /Nothing new/.test(await page.$eval('#impPlan', e => e.innerText)) && await page.evaluate(() => INCOMES.length === 2));
+await page.click('#impCancel');
+/* 4b. replace everything, still there behind a second tap */
 await page.fill('#impText', JSON.stringify(demo)); await page.click('#impGo');
-ok('with entries already here, it asks first', /replaces what is here/.test(await page.$eval('#impGo', e => e.textContent)));
+ok('with entries already here, it asks first', /replaces everything/.test(await page.$eval('#impGo', e => e.textContent)));
 await page.click('#impGo'); await page.waitForTimeout(1500);
-ok('the demo’s entries are brought in and saved', await page.evaluate(() => BAL_DAYS.length === 1 && BAL_DAYS[0].aba === 1) && doc().rev === 6 && doc().state.bal[0].aba === 1);
-await page.click('#undoLast'); await page.click('#undoLast'); await page.waitForTimeout(1500);
+ok('the demo’s entries are brought in and saved', await page.evaluate(() => BAL_DAYS.length === 1 && BAL_DAYS[0].aba === 1) && doc().rev === rev0 + 1 && doc().state.bal[0].aba === 1);
+await page.click('#undoLast'); await page.click('#undoLast'); await page.waitForTimeout(800); await page.click('#undoLast'); await page.click('#undoLast'); await page.waitForTimeout(1500);
 ok('Undo puts back what was there', await page.evaluate(() => BAL_DAYS[0].cash === 999) && doc().state.bal[0].cash === 999);
+/* an allocation can go below zero — even approved — and the report says how much is over */
+await page.evaluate(() => { S.inAl = {}; S.inAl[ALLOC[2].id + '|0'] = '-250'; (S.foldOpen = S.foldOpen || {}).alloc = true; render(); document.getElementById('inAlSave').click(); });
+ok('a negative allocation saves', await page.evaluate(() => !S.inAlErr && ALLOC[2].items[0][1] === -250));
+await page.click('#pubDay'); if (await page.$('#pubDay.warn')) await page.click('#pubDay');
+await page.evaluate(() => { S.tab = 'dash'; S.dashMode = 'approved'; render(); });
+ok('the approved report warns how much is over budget', /\$250\.00 over budget/.test(await page.$eval('#alOver', e => e.innerText).catch(() => '')));
+/* the bulk import: changing one line's category changes only that line, then asks (7 Dec 2026) */
+const bkSetup = () => page.evaluate(() => { const t = EXP_TYPES[0], f0 = fundList_()[0].k;
+  S.tab = 'input'; S.bulk = { file: 'x.csv', rows: [0, 1, 2, 3].map(i => ({ date: '2026-12-0' + (i + 1), amt: 10 + i, desc: 'Line ' + i, kind: 'exp', type: t, fund: f0, cls: i < 3 ? 'Office' : 'Kitchen', bank: 'acct|aba', ok: true })) };
+  S.bulkEdit = 0; S.bulkEditKey = bulkGroupKey_(S.bulk.rows[0]); S.bulkSame = null; (S.foldOpen = S.foldOpen || {}).bulk = true; render();
+  return fundList_().map(f => f.k).filter(k => k !== f0)[0]; });
+const bkFunds = () => page.evaluate(() => S.bulk.rows.map(r => r.fund));
+let bkTo = await bkSetup(); await page.selectOption('[data-bulkf="0|fund"]', bkTo);
+let bf = await bkFunds(); ok('a new category moves only that line', bf[0] === bkTo && bf.slice(1).every(f => f !== bkTo), JSON.stringify(bf));
+await page.click('[data-bulkdone="0"]');
+ok('Done asks: the group, the class, pick some, or just this one', !!(await page.$('#bulkSameAll')) && !!(await page.$('#bulkSameCls')) && !!(await page.$('#bulkSamePickOn')) && !!(await page.$('#bulkSameNo')));
+await page.click('#bulkSameNo'); bf = await bkFunds(); ok('Just this one leaves the others', bf.slice(1).every(f => f !== bkTo));
+bkTo = await bkSetup(); await page.selectOption('[data-bulkf="0|fund"]', bkTo); await page.click('[data-bulkdone="0"]');
+await page.click('#bulkSamePickOn'); await page.check('[data-bulksamepick="2"]'); await page.click('#bulkSamePicked');
+bf = await bkFunds(); ok('Pick which ones changes only the ticked', bf[2] === bkTo && bf[1] !== bkTo && bf[3] !== bkTo, JSON.stringify(bf));
+bkTo = await bkSetup(); await page.selectOption('[data-bulkf="0|fund"]', bkTo); await page.click('[data-bulkdone="0"]'); await page.click('#bulkSameCls');
+bf = await bkFunds(); ok('the class button changes that class only', bf[1] === bkTo && bf[2] === bkTo && bf[3] !== bkTo, JSON.stringify(bf));
+await page.evaluate(() => { S.bulk = null; S.bulkEdit = null; S.bulkSame = null; render(); });
 await ctx.close();
 
 /* 5. leadership: read-only */

@@ -606,3 +606,39 @@ those and match the Dashboard's Live figures today.
    follow.
 5. Can it still be undone on its own from History?
 6. Update this file in the same commit.
+
+## Bringing the demo's entries into Impact — adding only what is new (26 Nov 2026)
+- Input → 📥 Bring in entries from the demo: paste the demo's 📤 text, then **Check what's new** (`impPlan_`). Nothing
+  changes until **Add n new** (`impMerge_`).
+- **Already in Impact** (left out): the same id — it came over before — or the same thing typed in both places: same
+  day, amount, kind and bank (income / expenses), same day, amount, from and to (transfers, Financial tools), same day,
+  amount, who and category (advances). These are **counted**: two $5 pledges on one day in the paste and one in Impact
+  → one is added.
+- **Added**: the new entries, each moving its categories exactly as if typed here (income by its split, expenses,
+  transfers, Financial tools), into 📡 Live — never into an approved report (`addedTo` / `preApproved` dropped); new
+  balances days (a day Impact already has with different numbers keeps Impact's, and the check says so); staff debt
+  reports for days Impact lacks, and the paste's current staff debt when it is newer; allocations saved by hand that
+  Impact lacks — their change laid on the categories (the demo's very first "from nothing" one only into an Impact with
+  none); categories and kinds the demo made (categories at $0, before the entries move them); remembered answers and
+  staff-debt links Impact doesn't have. Approvals are never brought over.
+- One 🕘 History step undoes all of it. Pasting the same text again finds nothing new.
+- **Replace everything** is still there ("Or replace everything here with the paste", a second tap to be sure).
+- tests/test-fin2-page.mjs §4.
+
+
+## Allocations below zero — over budget (7 Dec 2026)
+An allocation may be negative, in 📡 Live and in an approved report: Input → Allocations takes a minus amount (− or -),
+and an internal transfer may take a fund below zero (the form warns, it no longer refuses — a bank account still can't).
+A negative allocation means a ministry has spent more than was set aside for it. The Allocation report then leads with
+`#alOver` (`alOverHtml_` / `alOverList_`): "⚠️ $X over budget — n allocations are below zero in this approved report.
+Money needs moving to them from another allocation", with each one listed. $X is the sum of every sub-allocation below
+zero. Those rows and group amounts are in the amber colour; a negative group has no width in the bar.
+
+## Bulk import: one line's category changes only that line (7 Dec 2026)
+Picking a category for one line no longer moves every other line with the same QuickBooks class (it used to, silently,
+and remembered it). Only that line changes; on **Done** the question (`bulkSameHtml_`, `#bulkSame`) offers:
+**All n others in “group”** (`#bulkSameAll` — the same kind, every change made to the line), **All m others with the class
+“X”** (`#bulkSameCls` — the category only, and only then is the class remembered for next time in `EXP_MAP['class:x']`),
+**Pick which ones…** (`#bulkSamePickOn` → a ticked list of those lines, `[data-bulksamepick]`, `#bulkSamePicked`) and
+**Just this one** (`#bulkSameNo`). `bulkSamePool_` = the group's other lines ∪ the class's (`bulkSameClass_`). Writing
+"class X is Y" in the description box still sets a whole class, as asked there.
