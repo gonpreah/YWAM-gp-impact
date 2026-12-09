@@ -13,11 +13,11 @@
    - Making the link: the team's leader (in the portal), the portal and HR staff who work the team, Outreach Teams' people
      (the Teams Database card here, teamAppLinkHtml_) and admins — teamAppLink. */
 var TEAM_FNS_C={ getMyBoot:1, getDuty:1, teamSaveWeek:1, getVerseOfDay:1, getBible:1, bibleSave:1, bibleText:1, evMyRef:1,
-  saveMyPersonality:1, saveMyGStrengths:1, saveMyApest:1, saveMyWEnergy:1, teamTests:1 };
-var TEAM_VIEWS=['week','tnums','tout','sched','tres','khmer','bible','tests','ptest','ptype','gtest','gstr'];
+  saveMyPersonality:1, saveMyGStrengths:1, saveMyApest:1, saveMyWEnergy:1, teamTests:1, teamHuntTick:1, teamHuntPhoto:1, teamHuntPhotoGet:1 };
+var TEAM_VIEWS=['week','tnums','tout','sched','tres','khmer','bible','tests','ptest','ptype','gtest','gstr','thunt'];
 /* what an admin has switched off for teams (Admin → User view → What they can see; the server's viewAccess) */
 function tOn_(f){ return !f || ((S.tappOff||[]).indexOf(f)===-1); }
-var TEAM_VIEW_FEATURE={ tout:'outreach', tnums:'numbers', sched:'sched', tres:'resources', khmer:'khmer', bible:'bible', tests:'tests', ptest:'tests', ptype:'tests', gtest:'tests', gstr:'tests' };
+var TEAM_VIEW_FEATURE={ thunt:'hunt', tout:'outreach', tnums:'numbers', sched:'sched', tres:'resources', khmer:'khmer', bible:'bible', tests:'tests', ptest:'tests', ptype:'tests', gtest:'tests', gstr:'tests' };
 var TEAM_KEY='gp-team';
 /* drawn like the staff app's bar (Dec 2026, Andrew: "make the outreach team app view more like our impact app view"):
    the same line icons, not emoji */
@@ -32,7 +32,8 @@ var TEAM_SVG={
   khmer:'<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 5h16v11H9l-5 4z"/><path d="M8 9h8M8 12.5h5"/></svg>',
   soc:'<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="7" y="2" width="10" height="20" rx="2"/><path d="M10 18h4"/></svg>',
   bible:'<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 6.5C10.3 5 7.8 4.5 4 4.5v13c3.8 0 6.3.5 8 2 1.7-1.5 4.2-2 8-2v-13c-3.8 0-6.3.5-8 2z"/><path d="M12 6.5v13"/></svg>',
-  cal:'<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4.5" width="18" height="16.5" rx="2.5"/><path d="M3 9.5h18M8 2.5v4M16 2.5v4"/><path d="M12 12.5v5M9.5 15h5"/></svg>'
+  cal:'<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4.5" width="18" height="16.5" rx="2.5"/><path d="M3 9.5h18M8 2.5v4M16 2.5v4"/><path d="M12 12.5v5M9.5 15h5"/></svg>',
+  hunt:'<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 4 3 6v14l6-2 6 2 6-2V4l-6 2z"/><path d="M9 4v14M15 6v14"/></svg>'
 };
 var TEAM_ICONS={}; ['week','tnums','tout','sched','tres'].forEach(function(k){ TEAM_ICONS[k]='<span class="ic">'+TEAM_SVG[k]+'</span>'; });
 
@@ -149,7 +150,7 @@ function teamAppRender_(hb, nav){
   m.innerHTML = !S.tapp ? '<div class="card"><p class="sub" style="margin:0">'+esc(t('Loading…'))+'</p></div>' :
     S.view==='tnums' ? teamNumsHtml_() : S.view==='tout' ? teamOutHtml_() : S.view==='sched' ? (S.sched && S.sched.here===false ? teamNotHereHtml_() : schedHtml()) :
     S.view==='tres' ? teamResHtml_() : S.view==='khmer' ? khmerHtml_() : S.view==='bible' ? bibleHtml_() :
-    S.view==='tests' ? teamTestsHtml_() : S.view==='ptest' ? ptestHtml() : S.view==='ptype' ? ptypeHtml() : S.view==='gtest' ? gtestHtml() : S.view==='gstr' ? gstrHtml() : teamHomeHtml_();
+    S.view==='thunt' ? huntHtml_() : S.view==='tests' ? teamTestsHtml_() : S.view==='ptest' ? ptestHtml() : S.view==='ptype' ? ptypeHtml() : S.view==='gtest' ? gtestHtml() : S.view==='gstr' ? gstrHtml() : teamHomeHtml_();
   if(S.tappView && S.tapp) m.insertAdjacentHTML('afterbegin', teamViewBarHtml_());
   m.insertAdjacentHTML('beforeend', teamQrSheetHtml_());
   bind();
@@ -157,12 +158,13 @@ function teamAppRender_(hb, nav){
 /* the team's ☰ (renderMenu, 01-core.js): a few things, then Log out */
 function teamMenuSections_(){
   var it=function(id, icon, label, domId){ return { id:id, icon:icon, label:label, domId:domId }; };
-  return [{ title:'', items:[].concat(tOn_('invite') ? [it('tinvite', TEAM_SVG.invite, t('Our invite QR'))] : [], tOn_('tests') ? [it('ttests', TEAM_SVG.tests, t('Our strengths'))] : [], tOn_('bible') ? [it('tbible', TEAM_SVG.bible, t('Bible'))] : [], tOn_('khmer') ? [it('tkhmer', TEAM_SVG.khmer, t('Learn Khmer'))] : [],
+  return [{ title:'', items:[].concat(huntOn_() ? [it('thunt', TEAM_SVG.hunt, t('Scavenger hunt'))] : [], tOn_('invite') ? [it('tinvite', TEAM_SVG.invite, t('Our invite QR'))] : [], tOn_('tests') ? [it('ttests', TEAM_SVG.tests, t('Our strengths'))] : [], tOn_('bible') ? [it('tbible', TEAM_SVG.bible, t('Bible'))] : [], tOn_('khmer') ? [it('tkhmer', TEAM_SVG.khmer, t('Learn Khmer'))] : [],
       tOn_('socials') && tOn_('resources') && teamSocials_().length ? [it('tsoc', TEAM_SVG.soc, t('Stay connected'))] : [],
       tOn_('resources') ? [it('tres', TEAM_SVG.tres, t('Resources'))] : [], tOn_('outreach') && teamVisits_().length ? [it('tcal', TEAM_SVG.cal, t('Add the outreach to my calendar'))] : []) },
     { title:'', items:[it('teamout', TEAM_SVG.week, S.tappView ? t('Back to the portal') : S.tappPreview ? t('Back to Admin') : t('Log out'), 'teamOut')] }];
 }
 function teamMenuGo_(id){
+  if(id==='thunt'){ S.view='thunt'; render(); window.scrollTo(0,0); return; }
   if(id==='tinvite'){ evOpenMine_(); return; }   // their invite QR (47-invite.js)
   if(id==='ttests'){ teamTestsOpen_(); return; }
   if(id==='tbible'){ S.view='bible'; S.bib={ tab:'today' }; render(); window.scrollTo(0,0); return; }
@@ -185,6 +187,7 @@ function bindTeamApp_(){
   document.querySelectorAll('[data-tinvite]').forEach(function(b){ b.onclick=function(){ gpTap(); evOpenMine_(); }; });
   document.querySelectorAll('[data-ttests]').forEach(function(b){ b.onclick=function(){ gpTap(); teamTestsOpen_(); }; });
   var ic=document.getElementById('toIcs'); if(ic) ic.onclick=function(){ gpTap(); teamIcsSave_(); };
+  bindHunt_();
   var tb=document.getElementById('tvBack'); if(tb) tb.onclick=function(){ gpTap(); teamViewBack_(); };
   var tw=document.getElementById('tvWhoBtn'); if(tw) tw.onclick=function(){ gpTap(); S.tappView.open=!S.tappView.open; render(); };
 }
@@ -253,6 +256,8 @@ function teamHomeHtml_(){
       (tOn_('sched') ? w('data-tgo="sched"', icon(TEAM_SVG.sched, ''), t('Chores'), 'teamWSched') : '')+
       (tOn_('bible') ? w('id="teamBibleW" data-tbible="1"', icon(TEAM_SVG.bible, ''), t('Bible')) : '')+'</div>'+
     '<div class="heroDivider"></div><div class="qaBar teamQa" role="toolbar" aria-label="'+esc(t('Quick apps'))+'">'+
+      (huntOn_() ? '<div class="qaItem"><button class="qaBtn" data-tgo="thunt" id="teamHuntGo" aria-label="'+esc(t('Scavenger hunt'))+'"><span class="qaIc">🗺️</span><span class="qaLabel">'+esc(t('Hunt'))+'</span>'+
+        (huntCount_().n ? '<span class="gtBadge qaBadge">'+huntCount_().n+'/'+huntCount_().of+'</span>' : '')+'</button></div>' : '')+
       (tOn_('invite') ? '<div class="qaItem"><button class="qaBtn" data-tinvite="1" id="teamInviteGo" aria-label="'+esc(t('Our invite QR'))+'"><span class="qaIc">'+TEAM_SVG.invite+'</span><span class="qaLabel">'+esc(t('Invite'))+'</span></button></div>' : '')+
       (tOn_('tests') ? '<div class="qaItem"><button class="qaBtn" data-ttests="1" id="teamTestsGo" aria-label="'+esc(t('Our strengths'))+'"><span class="qaIc">'+TEAM_SVG.tests+'</span><span class="qaLabel">'+esc(t('Strengths'))+'</span></button></div>' : '')+
       (tOn_('khmer') ? '<div class="qaItem"><button class="qaBtn" data-tkhmer="1" id="teamKhmerGo" aria-label="'+esc(t('Learn Khmer'))+'"><span class="qaIc">🇰🇭</span><span class="qaLabel">'+esc(t('Khmer'))+'</span></button></div>' : '')+
@@ -479,7 +484,7 @@ function uviewHtml_(){
    access so that we can just do it ourselves"): each part of the team app and of the student app, on or off for everyone of
    that kind. Saved at once (adminViewAccess); the server refuses what is off. */
 var UV_ACCESS=[
-  { kind:'team', icon:'🧭', title:'Short-term teams', items:[['outreach','Outreach schedule'],['numbers','Our numbers'],['sched','Chores & meals'],['resources','Resources'],['socials','Stay connected (our socials)'],['khmer','Learn Khmer'],['bible','Bible — the verse of the day and reading plans'],['invite','Invite QR, for sharing the gospel'],['tests','Our strengths — the personality, strengths, gifts and energy tests']] },
+  { kind:'team', icon:'🧭', title:'Short-term teams', items:[['outreach','Outreach schedule'],['numbers','Our numbers'],['sched','Chores & meals'],['resources','Resources'],['socials','Stay connected (our socials)'],['khmer','Learn Khmer'],['bible','Bible — the verse of the day and reading plans'],['invite','Invite QR, for sharing the gospel'],['tests','Our strengths — the personality, strengths, gifts and energy tests'],['hunt','Scavenger hunt']] },
   { kind:'student', icon:'🎓', title:'Students', items:[['sched','Schedules'],['library','Library'],['goals','Weekly goals'],['habits','Habits'],['mentor','Their mentor'],['aboutme','About me (personality and strengths)']] }];
 function uvAccessHtml_(){
   var A=S.uvAcc;
@@ -642,3 +647,77 @@ function teamNotStaffHtml_(id){
   return '<div class="banner'+(teamWasHere_() ? '' : ' soft')+'" id="'+id+'">'+(teamWasHere_() ? '⚠️ ' : '')+esc(t('This is for YWAM GP staff. On a short-term team, or a student? You don’t need a staff profile — open the link your team leader sent you and tap your name.'))+'</div>';
 }
 
+/* ==================== The scavenger hunt (Dec 2026, Andrew: "can you add a scavenger hunt feature onto the team view for the app?") ====================
+   The base's "Scavenger hunt · Teams edition" sheet: places in town to find and things to do in Khmer. The whole team shares one list —
+   a tick (and who found it) shows for everyone; a photo for each if they like (shrunk on the phone, opened when tapped). Confetti for
+   each find, a trophy when they're all found. The list is the campus's (Outreach Teams can change it, 36-outreach.js orhunt). */
+function huntOn_(){ return tOn_('hunt') && !!(S.tapp && S.tapp.hunt && (S.tapp.hunt.list||[]).length); }
+function huntCount_(){ var H=(S.tapp && S.tapp.hunt) || { list:[], done:{} }, n=(H.list||[]).filter(function(x){ return H.done && H.done[x.id]; }).length; return { n:n, of:(H.list||[]).length }; }
+function huntItemHtml_(x, D, ro){
+  var d=D[x.id], km=x.km && LANG!=='km' ? x.km : '', name=LANG==='km' && x.km ? x.km : x.en;
+  return '<div class="huntItem'+(d?' done':'')+'" data-huntitem="'+esc(x.id)+'">'+
+    '<button type="button" class="huntTick" data-hunttick="'+esc(x.id)+'" role="checkbox" aria-checked="'+!!d+'" aria-label="'+esc(name)+'"'+(ro?' disabled':'')+'><span aria-hidden="true">'+(d?'✓':'')+'</span></button>'+
+    '<div class="huntBody"><b>'+esc(name)+'</b>'+(km ? '<small class="huntKm">'+esc(km)+'</small>' : '')+
+      (x.tip ? '<small class="huntTip">💬 '+esc(x.tip)+'</small>' : '')+
+      (d ? '<small class="huntBy">✓ '+esc(d.byName ? gpT('Found by {name}',{name:d.byName}) : t('Found'))+(d.at ? ' · '+esc(fmtDateNice_(String(d.at).slice(0,10))) : '')+'</small>' : '')+'</div>'+
+    '<div class="huntPh">'+(d && d.photo ? '<button type="button" class="huntThumb" data-huntview="'+esc(x.id)+'" aria-label="'+esc(t('See the photo'))+'">🖼️</button>' : '')+
+      (ro ? '' : '<label class="huntCam" aria-label="'+esc(d && d.photo ? t('Change the photo') : t('Add a photo'))+'">📷<input type="file" accept="image/*" capture="environment" data-huntcam="'+esc(x.id)+'" hidden></label>')+'</div></div>';
+}
+function huntHtml_(){
+  var H=(S.tapp && S.tapp.hunt) || { list:[], done:{} }, L=H.list||[], D=H.done||{}, c=huntCount_(), ro=!!S.tappPreview, pct=c.of ? Math.round(c.n/c.of*100) : 0;
+  var places=L.filter(function(x){ return x.kind!=='do'; }), dos=L.filter(function(x){ return x.kind==='do'; });
+  var h='<div class="huntPage" id="huntPage"><div class="huntHead"><div class="huntTitle">'+esc(t('Scavenger hunt'))+'</div><div class="huntSub">'+esc(t('Teams edition'))+'</div>'+
+    '<div class="huntProg"><div class="huntBar" role="progressbar" aria-valuemin="0" aria-valuemax="'+c.of+'" aria-valuenow="'+c.n+'"><i style="width:'+pct+'%"></i></div><b id="huntCount">'+esc(gpT('{n} of {m} found',{n:c.n, m:c.of}))+'</b></div>'+
+    (c.of && c.n===c.of ? '<div class="huntWin" id="huntWin">🏆 '+esc(t('You found them all! Well done, team!'))+'</div>' : '')+'</div>';
+  h+='<p class="hint" style="margin:10px 2px">'+esc(t('Find each one around town together. Tick it when you have — add a photo if you like. Everyone on your team sees the same list.'))+'</p>';
+  if(places.length) h+='<h3 class="huntH">📍 '+esc(t('Places to find'))+'</h3><div class="card huntList">'+places.map(function(x){ return huntItemHtml_(x, D, ro); }).join('')+'</div>';
+  if(dos.length) h+='<h3 class="huntH">🇰🇭 '+esc(t('Try it in Khmer'))+'</h3><div class="card huntList">'+dos.map(function(x){ return huntItemHtml_(x, D, ro); }).join('')+'</div>';
+  if(S.huntView) h+='<div class="huntShowScrim" id="huntShowScrim"></div><div class="huntShow" id="huntShow" role="dialog" aria-modal="true">'+
+    (S.huntView.data ? '<img src="data:image/jpeg;base64,'+S.huntView.data+'" alt="'+esc(S.huntView.name||'')+'">' : '<p class="sub">'+esc(S.huntView.err ? t('Could not load') : t('Loading…'))+'</p>')+
+    '<div class="huntShowBar"><b>'+esc(S.huntView.name||'')+'</b>'+(ro ? '' : '<button type="button" class="linkbtn" id="huntPhDel">'+esc(t('Remove the photo'))+'</button>')+'<button type="button" class="btn small" id="huntShowX">'+esc(t('Close'))+'</button></div></div>';
+  return h+'</div>';
+}
+function huntSet_(d){ if(d && d.ok && d.hunt){ var before=huntCount_(); S.tapp.hunt=d.hunt; var after=huntCount_(); if(after.of && after.n===after.of && before.n<after.of && typeof gpConfetti==='function'){ gpConfetti(); setTimeout(gpConfetti, 500); } } }
+/* a photo, shrunk on the phone to at most 1280px and kept under the server's size */
+function huntShrink_(file, cb){
+  var rd=new FileReader();
+  rd.onload=function(){ var img=new Image(); img.onload=function(){
+    var tries=[[1280,0.72],[1024,0.62],[800,0.55]], out='';
+    for(var i=0;i<tries.length;i++){ var k=Math.min(1, tries[i][0]/Math.max(img.width, img.height)), cv=document.createElement('canvas');
+      cv.width=Math.round(img.width*k); cv.height=Math.round(img.height*k); cv.getContext('2d').drawImage(img, 0, 0, cv.width, cv.height);
+      out=(cv.toDataURL('image/jpeg', tries[i][1]).split(',')[1]||''); if(out.length<580000) break; }
+    cb(out); }; img.onerror=function(){ cb(''); }; img.src=rd.result; };
+  rd.onerror=function(){ cb(''); }; rd.readAsDataURL(file);
+}
+function bindHunt_(){
+  if(!document.getElementById('huntPage')) return;
+  var H=S.tapp.hunt, name=function(id){ var x=(H.list||[]).filter(function(y){ return y.id===id; })[0]; return x ? (LANG==='km' && x.km ? x.km : x.en) : ''; };
+  document.querySelectorAll('[data-hunttick]').forEach(function(b){ b.onclick=function(){
+    if(S.tappPreview || S.huntBusy) return; var id=b.getAttribute('data-hunttick'), on=!H.done[id];
+    if(!on && H.done[id] && H.done[id].photo && !gpAsk_(t('Untick it? Its photo goes too.'))) return;
+    gpTap(); S.huntBusy=true;
+    if(on){ H.done[id]={ byName:String((S.me && S.me.name)||'').split(' ')[0], at:new Date().toISOString(), photo:false }; if(typeof gpConfetti==='function') gpConfetti(); } else delete H.done[id];
+    render();
+    run('teamHuntTick',[S.auth.user, S.auth.pin, id, on], function(d){ S.huntBusy=false; if(d && d.ok){ huntSet_(d); render(); } else { showMsg(t('Could not save — try again.')); } },
+      function(){ S.huntBusy=false; showMsg(t('Could not save — try again.')); });
+  }; });
+  document.querySelectorAll('[data-huntcam]').forEach(function(inp){ inp.onchange=function(){
+    var id=inp.getAttribute('data-huntcam'), f=inp.files && inp.files[0]; if(!f) return;
+    showMsg(t('Saving the photo…'));
+    huntShrink_(f, function(b64){
+      if(!b64){ showMsg(t('That photo could not be read.')); return; }
+      run('teamHuntPhoto',[S.auth.user, S.auth.pin, id, b64], function(d){ if(d && d.ok){ var was=!!H.done[id]; huntSet_(d); if(!was && typeof gpConfetti==='function') gpConfetti(); showMsg(t('Photo saved')); render(); } else showMsg(d && d.err==='too_big' ? t('That photo is too big.') : t('Could not save — try again.')); },
+        function(){ showMsg(t('Could not save — try again.')); });
+    });
+  }; });
+  document.querySelectorAll('[data-huntview]').forEach(function(b){ b.onclick=function(){ var id=b.getAttribute('data-huntview'); gpTap();
+    S.huntView={ id:id, name:name(id), data:'' }; render();
+    if(S.tappPreview){ S.huntView.err=true; render(); return; }
+    run('teamHuntPhotoGet',[S.auth.user, S.auth.pin, id], function(d){ if(!S.huntView || S.huntView.id!==id) return; if(d && d.ok && d.data) S.huntView.data=d.data; else S.huntView.err=true; render(); },
+      function(){ if(S.huntView){ S.huntView.err=true; render(); } }); }; });
+  var close=function(){ S.huntView=null; render(); };
+  var x=document.getElementById('huntShowX'); if(x) x.onclick=close;
+  var sc=document.getElementById('huntShowScrim'); if(sc) sc.onclick=close;
+  var del=document.getElementById('huntPhDel'); if(del) del.onclick=function(){ var id=S.huntView && S.huntView.id; if(!id || !gpAsk_(t('Remove this photo? The item stays ticked.'))) return;
+    run('teamHuntPhoto',[S.auth.user, S.auth.pin, id, null], function(d){ if(d && d.ok){ huntSet_(d); S.huntView=null; render(); } else showMsg(t('Could not save — try again.')); }, function(){ showMsg(t('Could not save — try again.')); }); };
+}
