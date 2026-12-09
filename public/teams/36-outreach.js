@@ -585,6 +585,7 @@ function orBindPick_(){
   document.querySelectorAll('[data-orunskip]').forEach(function(b){ b.onclick=function(){ var d=b.getAttribute('data-orunskip'); f.skip=f.skip.filter(function(x){ return x!==d; }); orPickRefresh_(); }; });
 }
 function bindOutreach_(){
+  bindHuntStaff_();
   if(!document.getElementById('orSched') && !document.getElementById('orTeam') && !document.getElementById('orLoading') && !document.getElementById('orDir') && !document.getElementById('orToday') && !document.getElementById('orRetry')) return;
   orErrInit_();
   if(!orHave_() && !(S.or && S.or.err)) orLoad_();
@@ -1530,4 +1531,77 @@ function orComingHtml_(sel){
     show.map(function(v){ return '<div class="orTellRow"><b>'+esc(orDay_(v.date))+'</b><span>'+esc(v.allDay ? t('All day') : orTimes_(v.from, v.to))+'</span><span>'+esc(v.team||'')+(v.size ? ' · '+esc(gpT('{n} people',{n:v.people||v.size})) : '')+'</span></div>'; }).join('')+
     (rows.length>show.length ? '<p class="hint" style="margin:6px 0 0">'+esc(gpT('{n} more on the Calendar',{n:rows.length-show.length}))+'</p>' : '')+
     '<p class="hint" style="margin:6px 0 0">'+esc(t('Planned by Outreach Teams. Something doesn’t work? Talk to them.'))+'</p></div>';
+}
+
+/* ---------- 🗺️ The teams' scavenger hunt (Dec 2026, Andrew; the team's side is at the end of teams/43-teamapp.js) ----------
+   Outreach Teams' tool: each team here, coming or just gone, with how much of the hunt it has found (a tap: what, who found it, the
+   photos); and the list itself — the base's sheet until changed here: each thing a place to find or something to try in Khmer, its
+   Khmer and a tip (the words to say). One list for the campus; a team's ticks stay with the item even when the list changes. */
+function hbLoad_(){
+  S.hb=S.hb||{}; if(S.hb.busy) return; S.hb.busy=true; S.hb.err='';
+  run('huntBoard',[S.auth.user, S.auth.pin, orCampus_()], function(d){ S.hb.busy=false; if(d && d.ok) S.hb.data=d; else S.hb.err=(d && d.err) || 'x'; if(document.getElementById('hbPage')) render(); },
+    function(){ S.hb.busy=false; S.hb.err='x'; if(document.getElementById('hbPage')) render(); });
+}
+function hbHtml_(){
+  S.hb=S.hb||{}; var D=S.hb.data;
+  var h='<div class="orPage" id="hbPage">';
+  if(!D || D.campus!==orCampus_()){ if(!S.hb.busy && !S.hb.err) setTimeout(hbLoad_, 0);
+    return h+'<div class="card"><p class="sub" style="margin:0 0 8px">'+esc(S.hb.err ? t('Could not load') : t('Loading…'))+'</p>'+(S.hb.err ? '<button class="btn ghost" id="hbRetry">'+esc(t('Try again'))+'</button>' : '')+'</div></div>'; }
+  if(S.hb.edit) return h+hbEditHtml_()+'</div>';
+  var N=D.list.length;
+  h+='<p class="sub" style="margin:0 0 10px">'+esc(t('The scavenger hunt in each team’s app: places in town to find and things to try in Khmer. Here is how far each team has got.'))+'</p>';
+  if(!D.teams.length) h+='<div class="card"><p class="sub" style="margin:0">'+esc(t('No teams here or coming yet.'))+'</p></div>';
+  h+='<div id="hbTeams">'+D.teams.map(function(tm){ var n=Object.keys(tm.done||{}).length, open=S.hb.open===tm.id, pct=N ? Math.round(n/N*100) : 0;
+    var r='<div class="card hbTeam'+(open?' open':'')+'" data-hbteam="'+esc(tm.id)+'"><button type="button" class="hbTeamHead" data-hbopen="'+esc(tm.id)+'" aria-expanded="'+open+'">'+
+      '<span><b>'+esc(tm.name||t('Team'))+'</b><small>'+esc(orRange_(tm.from, tm.to))+'</small></span><span class="hbBar"><i style="width:'+pct+'%"></i></span><span class="hbN">'+(n===N && N ? '🏆 ' : '')+n+'/'+N+'</span></button>';
+    if(open) r+='<div class="hbItems">'+D.list.map(function(x){ var d=(tm.done||{})[x.id];
+      return '<div class="hbItem'+(d?' done':'')+'" data-hbitem="'+esc(x.id)+'"><span class="hbMark" aria-hidden="true">'+(d?'✓':'○')+'</span><span class="hbName">'+esc(x.en)+(d ? '<small>'+esc(gpT('Found by {name}',{name:d.byName||'?'}))+(d.at ? ' · '+esc(orDay_(String(d.at).slice(0,10))) : '')+'</small>' : '')+'</span>'+
+        (d && d.photo ? '<button type="button" class="huntThumb" data-hbphoto="'+esc(tm.id+'|'+x.id)+'" aria-label="'+esc(t('See the photo'))+'">🖼️</button>' : '')+'</div>'; }).join('')+'</div>';
+    return r+'</div>'; }).join('')+'</div>';
+  h+='<h3 style="margin-top:18px">📝 '+esc(t('The list'))+' <small>· '+N+(D.isDefault ? ' · '+esc(t('the base’s sheet')) : '')+'</small></h3>'+
+    '<div class="card">'+D.list.map(function(x){ return '<div class="hbListRow"><span>'+(x.kind==='do' ? '🇰🇭' : '📍')+'</span><span><b>'+esc(x.en)+'</b>'+(x.km ? ' <small>'+esc(x.km)+'</small>' : '')+(x.tip ? '<small class="huntTip">💬 '+esc(x.tip)+'</small>' : '')+'</span></div>'; }).join('')+
+    (D.canEdit ? '<button type="button" class="btn ghost small" id="hbEdit" style="margin-top:8px">✏️ '+esc(t('Change the list'))+'</button>' : '')+'</div>';
+  if(S.hb.view) h+='<div class="huntShowScrim" id="hbShowScrim"></div><div class="huntShow" id="hbShow" role="dialog" aria-modal="true">'+
+    (S.hb.view.data ? '<img src="data:image/jpeg;base64,'+S.hb.view.data+'" alt="">' : '<p class="sub">'+esc(S.hb.view.err ? t('Could not load') : t('Loading…'))+'</p>')+
+    '<div class="huntShowBar"><b>'+esc(S.hb.view.name||'')+'</b><button type="button" class="btn small" id="hbShowX">'+esc(t('Close'))+'</button></div></div>';
+  return h+'</div>';
+}
+function hbEditHtml_(){
+  var E=S.hb.edit;
+  var h='<div class="card orForm" id="hbEditForm"><h4 style="margin:0 0 6px">✏️ '+esc(t('Change the scavenger hunt'))+'</h4><p class="hint" style="margin:0 0 8px">'+esc(t('Each thing: what to find or do, its Khmer, and a tip (the words to say). Every team’s app follows at once.'))+'</p>';
+  E.forEach(function(x, i){
+    h+='<div class="orEdCard orEdRel hbEd" data-hbed="'+i+'"><button type="button" class="orEdX" data-hbx="'+i+'" aria-label="'+esc(t('Remove'))+'">✕</button>'+
+      '<div class="chips"><button type="button" class="chip'+(x.kind!=='do'?' on':'')+'" data-hbkind="'+i+'|place">📍 '+esc(t('A place to find'))+'</button><button type="button" class="chip'+(x.kind==='do'?' on':'')+'" data-hbkind="'+i+'|do">🇰🇭 '+esc(t('Try it in Khmer'))+'</button></div>'+
+      '<input data-hbf="'+i+'|en" maxlength="80" value="'+esc(x.en||'')+'" placeholder="'+esc(t('e.g. A fruit vendor'))+'" aria-label="'+esc(t('What'))+'">'+
+      '<input data-hbf="'+i+'|km" maxlength="120" value="'+esc(x.km||'')+'" placeholder="'+esc(t('In Khmer (optional)'))+'" aria-label="'+esc(t('In Khmer (optional)'))+'">'+
+      '<input data-hbf="'+i+'|tip" maxlength="160" value="'+esc(x.tip||'')+'" placeholder="'+esc(t('A tip, e.g. the words to say (optional)'))+'" aria-label="'+esc(t('A tip (optional)'))+'"></div>';
+  });
+  h+='<button type="button" class="btn ghost small orAddBtn" id="hbAdd">＋ '+esc(t('Add one'))+'</button>';
+  h+='<div class="orBtns"><button class="btn" id="hbSave">'+esc(t('Save'))+'</button><button class="btn ghost" id="hbCancel">'+esc(t('Cancel'))+'</button></div>';
+  if(!S.hb.data.isDefault) h+='<div class="orBtns"><button type="button" class="linkbtn teamDelete" id="hbReset">'+esc(t('Back to the base’s sheet'))+'</button></div>';
+  return h+'</div>';
+}
+function bindHuntStaff_(){
+  if(!document.getElementById('hbPage')) return;
+  var rt=document.getElementById('hbRetry'); if(rt) rt.onclick=function(){ S.hb.err=''; hbLoad_(); render(); };
+  document.querySelectorAll('[data-hbopen]').forEach(function(b){ b.onclick=function(){ gpTap(); var id=b.getAttribute('data-hbopen'); S.hb.open=S.hb.open===id ? '' : id; render(); }; });
+  document.querySelectorAll('[data-hbphoto]').forEach(function(b){ b.onclick=function(){ gpTap(); var p=b.getAttribute('data-hbphoto').split('|'), x=(S.hb.data.list||[]).filter(function(y){ return y.id===p[1]; })[0];
+    S.hb.view={ name:x ? x.en : '', data:'' }; render(); var v=S.hb.view;
+    run('huntPhotoFor',[S.auth.user, S.auth.pin, orCampus_(), p[0], p[1]], function(d){ if(S.hb.view!==v) return; if(d && d.ok && d.data) v.data=d.data; else v.err=true; render(); }, function(){ v.err=true; render(); }); }; });
+  var close=function(){ S.hb.view=null; render(); };
+  var sx=document.getElementById('hbShowX'); if(sx) sx.onclick=close; var ss=document.getElementById('hbShowScrim'); if(ss) ss.onclick=close;
+  var ed=document.getElementById('hbEdit'); if(ed) ed.onclick=function(){ gpTap(); S.hb.edit=JSON.parse(JSON.stringify(S.hb.data.list)); render(); };
+  var E=S.hb.edit; if(!E) return;
+  document.querySelectorAll('[data-hbf]').forEach(function(inp){ inp.oninput=function(){ var p=inp.getAttribute('data-hbf').split('|'); if(E[+p[0]]) E[+p[0]][p[1]]=inp.value; }; });
+  document.querySelectorAll('[data-hbkind]').forEach(function(b){ b.onclick=function(){ var p=b.getAttribute('data-hbkind').split('|'); if(E[+p[0]]){ E[+p[0]].kind=p[1]; render(); } }; });
+  document.querySelectorAll('[data-hbx]').forEach(function(b){ b.onclick=function(){ E.splice(+b.getAttribute('data-hbx'), 1); render(); }; });
+  var ad=document.getElementById('hbAdd'); if(ad) ad.onclick=function(){ E.push({ id:'', kind:'place', en:'', km:'', tip:'' }); render();
+    setTimeout(function(){ var el=document.querySelector('[data-hbf="'+(E.length-1)+'|en"]'); if(el){ el.focus(); if(el.scrollIntoView) el.scrollIntoView({ block:'center' }); } }, 30); };
+  var cn=document.getElementById('hbCancel'); if(cn) cn.onclick=function(){ S.hb.edit=null; render(); };
+  var save=function(list, msg){ if(S.busy) return; S.busy=true;
+    run('huntSaveList',[S.auth.user, S.auth.pin, orCampus_(), list], function(d){ S.busy=false; if(d && d.ok){ S.hb.data=d; S.hb.edit=null; showMsg(msg); render(); } else showMsg(d && d.err==='empty_list' ? t('Keep at least one thing on the list.') : t('Could not save — try again.')); },
+      function(){ S.busy=false; showMsg(t('Could not save — try again.')); }); };
+  var sv=document.getElementById('hbSave'); if(sv) sv.onclick=function(){ var list=E.filter(function(x){ return String(x.en||'').trim(); });
+    if(!list.length){ showMsg(t('Keep at least one thing on the list.')); return; } save(list, t('Saved')); };
+  var rs=document.getElementById('hbReset'); if(rs) rs.onclick=function(){ if(!gpAsk_(t('Go back to the base’s own sheet? The changes here go.'))) return; save(null, t('Back to the base’s sheet')); };
 }

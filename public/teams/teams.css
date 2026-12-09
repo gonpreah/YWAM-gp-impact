@@ -6055,6 +6055,53 @@ body.orSheetOn { overflow:hidden; }
 .orCalWeek .orWkHead > span:not(:first-child) { text-align:left; padding-left:8px; }
 .orCalWeek .orCwDots { justify-content:flex-start; }
 
+/* ---------- The scavenger hunt (teams/43-teamapp.js huntHtml_, and Outreach Teams' tool hbHtml_ in 36-outreach.js) ---------- */
+.qaBtn .qaBadge { position:absolute; top:-4px; right:-6px; margin:0; min-width:0; height:18px; padding:0 5px; font-size:11px; }
+.huntHead { background:var(--surface); border:2px solid var(--ink); border-radius:16px; padding:16px 16px 14px; text-align:center; }
+.huntTitle { font-family:'Koulen','Archivo',sans-serif; font-size:30px; line-height:1.05; letter-spacing:.03em; text-transform:uppercase; color:var(--ink); }
+.huntSub { margin-top:2px; font-weight:800; font-size:13px; letter-spacing:.12em; text-transform:uppercase; color:var(--bad); }
+.huntProg { display:flex; align-items:center; gap:10px; margin-top:12px; }
+.huntProg b { flex:none; font-size:13px; color:var(--ink); }
+.huntBar, .hbBar { flex:1; height:10px; border-radius:999px; background:var(--border); overflow:hidden; }
+.huntBar i, .hbBar i { display:block; height:100%; border-radius:999px; background:var(--good); transition:width .4s ease; }
+.huntWin { margin-top:10px; padding:8px 10px; border-radius:10px; background:var(--amber); color:var(--amberInk); font-weight:800; }
+.huntH { margin:16px 2px 6px; }
+.huntList { padding:4px 12px; }
+.huntItem { display:flex; align-items:flex-start; gap:12px; padding:10px 0; border-bottom:1px solid var(--border); }
+.huntItem:last-child { border-bottom:0; }
+.huntTick { flex:none; width:32px; height:32px; margin-top:1px; border-radius:8px; border:2px solid var(--ink); background:var(--surface); color:var(--goodInk); font:inherit; font-weight:900; font-size:18px; line-height:1; cursor:pointer; display:flex; align-items:center; justify-content:center; }
+.huntItem.done .huntTick { background:var(--good); border-color:var(--good); }
+.huntTick:disabled { cursor:default; }
+.huntBody { flex:1; min-width:0; }
+.huntBody b { display:block; font-size:16px; color:var(--ink); }
+.huntItem.done .huntBody b { text-decoration:line-through; text-decoration-color:var(--muted); }
+.huntBody small, .hbName small, .hbListRow small { display:block; margin-top:2px; color:var(--muted); font-size:13px; }
+.huntBody .huntBy { color:var(--good); font-weight:700; }
+.huntPh { flex:none; display:flex; gap:6px; align-items:center; }
+.huntCam, .huntThumb { width:38px; height:38px; border-radius:10px; border:1px solid var(--border); background:var(--surface); display:flex; align-items:center; justify-content:center; font-size:18px; cursor:pointer; padding:0; }
+.huntShowScrim { position:fixed; inset:0; background:rgba(0,0,0,.72); z-index:60; }
+.huntShow { position:fixed; left:50%; top:50%; transform:translate(-50%,-50%); z-index:61; width:min(92vw,560px); max-height:88vh; display:flex; flex-direction:column; background:var(--surface); border-radius:16px; overflow:hidden; box-shadow:0 12px 40px rgba(0,0,0,.4); }
+.huntShow img { display:block; width:100%; max-height:70vh; object-fit:contain; background:#000; }
+.huntShow > p { padding:24px; margin:0; }
+.huntShowBar { display:flex; align-items:center; gap:10px; padding:10px 12px; flex-wrap:wrap; }
+.huntShowBar b { flex:1; min-width:0; color:var(--ink); }
+.hbTeam { padding:0; overflow:hidden; }
+.hbTeamHead { display:flex; align-items:center; gap:10px; width:100%; padding:12px 14px; border:0; background:none; font:inherit; color:var(--ink); text-align:left; cursor:pointer; }
+.hbTeamHead > span:first-child { flex:0 1 46%; min-width:0; }
+.hbTeamHead > span:first-child b { display:block; overflow-wrap:anywhere; }
+.hbTeamHead > span:first-child small { display:block; color:var(--muted); font-size:12px; }
+.hbN { flex:none; font-weight:800; font-size:14px; }
+.hbItems { border-top:1px solid var(--border); padding:4px 14px 8px; }
+.hbItem { display:flex; align-items:center; gap:10px; padding:7px 0; border-bottom:1px solid var(--border); }
+.hbItem:last-child { border-bottom:0; }
+.hbMark { flex:none; width:22px; text-align:center; color:var(--muted); font-weight:800; }
+.hbItem.done .hbMark { color:var(--good); }
+.hbName { flex:1; min-width:0; color:var(--ink); }
+.hbListRow { display:flex; gap:10px; padding:7px 0; border-bottom:1px solid var(--border); color:var(--ink); }
+.hbListRow:last-of-type { border-bottom:0; }
+.hbListRow > span:last-child { flex:1; min-width:0; }
+.hbEd input { display:block; width:100%; margin-top:6px; }
+.hbEd .chips { padding-right:34px; }
 /* Outreach, Dec 2026 (Andrew: "with the calendar it's hard to move around and see the rest of schedule"): each week is a box that scrolls
    both ways — up and down through the hours, sideways through the days — with the days on top and the hours down the side kept in view,
    like Google Calendar; the page around it stays put. A swipe past the box's edge goes on to the next team (a team's page) or the next
