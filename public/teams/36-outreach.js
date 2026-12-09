@@ -1420,7 +1420,11 @@ function bindOrSheet_(){
 }
 function bindOrCal_(){
   bindOrPubAll_();
-  var rb=document.getElementById('orCwRhy'); if(rb) rb.onclick=function(){ lsSet('gp-or-cwrhy', orCwRhyOn_() ? 'off' : 'on'); gpTap(); render(); };
+  var rb=document.getElementById('orCwRhy'); if(rb) rb.onclick=function(){
+    var bx=document.getElementById('orCwScroll'), st=bx ? bx.scrollTop : 0, sl=bx ? bx.scrollLeft : 0;
+    lsSet('gp-or-cwrhy', orCwRhyOn_() ? 'off' : 'on'); gpTap(); render();
+    var nb=document.getElementById('orCwScroll'); if(nb){ nb.scrollTop=st; nb.scrollLeft=sl; }   // the same place in the week, not back to 7:00
+  };
   if(!document.getElementById('orCal')) return;
   var ym=orCalMonth_(), set=function(m){ gpTap(); S.or.cmon=m; S.or.cday=''; render(); };
   document.querySelectorAll('[data-orcview]').forEach(function(b){ b.onclick=function(){ gpTap(); S.or.cview=b.getAttribute('data-orcview'); render(); }; });

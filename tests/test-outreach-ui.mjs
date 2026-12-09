@@ -658,7 +658,7 @@ ok('… a visit’s name wraps instead of being cut off', await page.$eval('#orC
 /* every week at the base on the all-teams calendar (Dec 2026, Andrew: "show the things that aren't changing like meals … worship and intercession") */
 { const base = await page.$$eval('#orCalWeek .orBase', els => els.map(e => e.textContent));
   ok('the week shows the base’s weekly rhythm in grey: meals, worship, intercession', base.some(x => /Lunch/.test(x)) && base.some(x => /worship/i.test(x)) && base.some(x => /intercession/i.test(x)), base.slice(0, 4).join(' | '));
-  await page.$eval('#orCalWeek', e => e.scrollIntoView({ block: 'start' })); await page.waitForTimeout(3500);
+  await page.$eval('#orCwScroll', e => e.scrollIntoView({ block: 'start' })); await page.waitForTimeout(3500);
   ok('… its labels stay in view as a wide day slides past', await page.evaluate(() => { const sc = document.getElementById('orCwScroll').getBoundingClientRect();
     return [...document.querySelectorAll('#orCalWeek .orBase span')].filter(sp => { const q = sp.getBoundingClientRect(); return q.right > sc.left + 60 && q.left < sc.right; }).every(sp => sp.getBoundingClientRect().left >= sc.left + 54); }));
   ok('… and the Sabbath in the all-day row', /Sabbath/.test(await txt(page, '.orWkAll')));
