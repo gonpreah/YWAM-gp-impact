@@ -9668,3 +9668,12 @@ Drafts by Claude, not yet reviewed. "Visit" is a team going to a ministry.
 | Each team in its own colour. Tap a visit to change it; tap an empty time to add one. Hover, or press and hold, to see its details. | ក្រុមនីមួយៗមានពណ៌ផ្ទាល់ខ្លួន។ ចុចលើការទៅលេងដើម្បីកែប្រែ ចុចលើម៉ោងទំនេរដើម្បីបន្ថែម។ ដាក់កណ្តុរលើ ឬចុចសង្កត់ ដើម្បីមើលព័ត៌មានលម្អិត។ |
 | {team}’s schedule | កាលវិភាគរបស់ {team} |
 | For which team? | សម្រាប់ក្រុមណា? |
+
+## 230. Outreach: swiping between teams, the week in its own scrolling box, the team app’s calendar (36-outreach.js, 43-teamapp.js, Dec 2026)
+
+Drafts by Claude, not yet reviewed.
+
+| English | Khmer (draft) |
+|---|---|
+| Swipe left or right to go to the next team | អូសទៅឆ្វេង ឬស្តាំ ដើម្បីទៅក្រុមបន្ទាប់ |
+| Tap something on the week to see it here. | ចុចលើអ្វីមួយក្នុងសប្តាហ៍ ដើម្បីមើលវានៅទីនេះ។ |
