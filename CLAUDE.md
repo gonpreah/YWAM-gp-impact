@@ -4679,6 +4679,8 @@ no extra call on open. `getGame(user, pin, campus)` reads the other campus on de
 - tests/test-game.mjs (server), tests/test-game-ui.mjs (also the holiday catch, Santa, the points sheet and the slide-down reminder). Khmer: docs/khmer-needed.md §112, §113, §118. sw.js SHELL v27 (v28: 22-setup.js).
 
 ## Secret Santa and the Christmas countdown (end of teams/20-game.js; api.js "Secret Santa", Dec 2026, Uriah)
+**OFF since 10 Dec 2026** (Uriah: "remove the Santa Claus"): `SECRET_SANTA_ON=false` in 20-game.js — no button, no sheet, no countdown. The code, the
+server's draw and the picks already made are kept (true brings it back; tests that set `gp-ss-test` still run it). As it was:
 "A Secret Santa button on the main page … like a slot machine with the names … boom, here's your dude … confetti … lock that person
 in … under $5 … everyone in YWAM Siem Reap … by Friday staff development … a little Christmas countdown … use the staff roster."
 - **The button** (`ssHomeHtml_`, `#ssHome`, on My Home right under the verse of the day): 🎅 Secret Santa, "Tap to draw your person · a gift
