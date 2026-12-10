@@ -1069,6 +1069,29 @@ under Community Service for Siem Reap — `MINISTRY_MOVES_AT`; the EV leader's j
   (`#evPeople`). `evAdmin(user, pin, campus, page)`: writing — admins, and `canLogFor_` Evangelism (wherever it sits on that campus,
   `normDept_`) — `evCanEdit_`; reading — those and Outreach Teams (`evCanSee_`).
 - tests/test-invite.mjs (server and pages), test-team-app.mjs. Khmer §216. sw.js SHELL v55.
+## Evangelism's My Ministry: the bridge to the ministries (teams/49-evhub.js, Dec 2026, Andrew)
+"Have this be synced with the outreach teams my ministry. having a shared outreach teams schedule … the EV leader … lead out evangelism
+with not only outreach teams but with our campus staff team … helping the outreach team coordinator with communicating with the other
+ministry leaders both in campus and outside ministries … helping to book transportation for teams … the EV leader is the bridge for the
+inside and outside ministries."
+- **Tabs** (`isEvMinistry_`, `mmTabsFor_`; `mmTopX_(sel)` makes the schedule and local outreach top tabs for it alone): **🧭 This week**
+  (`evhub`, `evHubHtml_`, the first tab under its own name) · **Team schedule** (`orsched` — the SAME schedule Outreach Teams keeps) ·
+  **Local outreach** · Our tools (Ministries & contacts, the Community Night rota, the invite page) · Our plan.
+- **Shared, both ways**: `orAuth_` lets Evangelism (`canLogFor_` Evangelism wherever it sits, `normDept_`) edit the schedule and the
+  directory, as Outreach Teams and admins do (`a.ev`).
+- **This week** (`#evHub`, one `outreachBoard` load): the role (`#evRole`, its job description `#evJob`), teams here and coming in 30 days
+  (`#evTeams`, `[data-evteam]` → that team's schedule), this week's visits day by day (`#evWeek`, `[data-evvisit]`, badges), **Ministries to
+  ask** (`#evAsk`: each visit in four weeks not yet a yes, by ministry, outside first, leaders named, `[data-evaskset="trip|visit|asked|yes|no"]`,
+  📋 the message `[data-evaskcopy]` = `orTellText_`), **Transport to book** (`#evRide`: visits to outside ministries in two weeks and any
+  marked as needing it — `[data-evrideopen]` → `#evRideNote` / `#evRideSave`, `[data-evrideset="…|none|need"]`; booked ones folded), and
+  the shared Today's counters (`todayPaneHtml_`).
+- **The marks live beside the schedule, never in it** (`sc.coord` = {visitId: {ask, askBy, askAt, ride, rideNote, rideBy, rideAt}},
+  `outreachCoord(user, pin, campus, tripId, visitId, {ask?, ride?, rideNote?})`, `OR_ASK` / `OR_RIDE`; `orSchedOut_` sends `coord`; a save
+  keeps it): marking one is never a change to publish. **A booked ride reaches the team** — `orExpand_(…, coord)` gives the visit `ride`
+  (the note), shown with 🚐 in their portal and GP app.
+- The EV leader's job description (public/jobs.js) has the bridge, the transport and leading the campus staff in evangelism.
+- tests/test-ev-hub.mjs. Khmer §(Evangelism's week). sw.js SHELL v57.
+
 ## Local outreach: the campus's outreach calendar, run by Evangelism (teams/44-localout.js; api.js "Local outreach", Dec 2026, Uriah)
 "Mobilize our outreach teams to be doing and carrying a lot of the evangelism and local outreach … parks … local churches … high
 schools and colleges … English corners … game nights … use our base as a ministry hub."
