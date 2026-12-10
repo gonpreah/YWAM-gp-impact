@@ -834,7 +834,7 @@ function mmTabsHtml_(tabs, cur, extraClass){
 }
 var MM_SHELL_KEYS=['evpage','localout','cninv','cnrota','orsched','ordir','orhunt','socials','mmtools','mmplan','mmtoday','kfin','numbers','sched','tasks','okr','teams','dtsdash','dtsdb','dtsfin','sctoday','scstu','sctest','scpay','scdash','icwed','icfast','icreq','icdash','wsweek','wsrota','wsteam','wssongs','wsdash'];
 MM_SHELL_KEYS.push('whplans','whsongs','whreview','whsignup');
-MM_SHELL_KEYS.push('srqdash','srqin','srqset','mbook');   // SR Ministries' quarter book (teams/38-srmin.js)   // Worship Hub's pages as My Ministry's tabs (teams/35-worshiphub.js)
+MM_SHELL_KEYS.push('srqdash','srqin','srqweek','srqset','mbook');   // SR Ministries' quarter book (teams/38-srmin.js)   // Worship Hub's pages as My Ministry's tabs (teams/35-worshiphub.js)
 function mmTabsFor_(sel, mine, schedH){
   var out=[];
   if(sel.dept==='Community Service' && sel.min==='Cafe'){

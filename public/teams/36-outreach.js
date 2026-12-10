@@ -104,7 +104,7 @@ function orSubOf_(key, sub){ return sub ? orSubs_(key).filter(function(x){ retur
 function orIsOutside_(key){ var e=orEntry_(key); return !!(e && e.group==='outside'); }
 /* when a ministry (or one of its schools) runs, said once: "Mon, Wed · 8:00–11:00" — shown, never filled in for you */
 function orSlotsOf_(key, sub){ var sb=orSubOf_(key, sub); if(sb) return sb.slots||[]; var m=((S.or.data && S.or.data.mins)||{})[key]; return (m && m.slots)||[]; }
-function orRunsTxt_(slots){ return (slots||[]).map(function(sl){ return orSlotDays_(sl)+' · '+orTimes_(sl.from, sl.to); }).join(' · '); }
+function orRunsTxt_(slots){ return (slots||[]).map(function(sl){ return orSlotDays_(sl)+' · '+orTimes_(sl.from, sl.to)+(sl.what ? ' ('+sl.what+')' : ''); }).join(' · '); }
 /* a big team in groups (Dec 2026, Andrew: "when we have larger teams we need to break them up into groups"): the schedule's
    `groups` [{id, name, n}]; a visit names one (`group`, '' = the whole team) and its people are that group's size */
 function orGroups_(tid){ var sc=tid && S.or.data && orSched_(tid); return (sc && sc.groups)||[]; }
@@ -129,7 +129,7 @@ function orPresetsUsed_(){
 function orTrip_(id){ return ((S.or.data && S.or.data.trips)||[]).filter(function(x){ return x.id===id; })[0] || null; }
 function orSched_(id){ return (S.or.data.scheds||{})[id] || null; }
 function orSlotDays_(sl){ return sl.days.map(function(d){ return t(OR_DOW[d]); }).join(', '); }
-function orSlotTxt_(sl){ return orSlotDays_(sl)+' · '+orTimes_(sl.from, sl.to)+(sl.cap ? ' · '+gpT('up to {n}',{n:sl.cap}) : ''); }
+function orSlotTxt_(sl){ return orSlotDays_(sl)+' · '+orTimes_(sl.from, sl.to)+(sl.what ? ' ('+sl.what+')' : '')+(sl.cap ? ' · '+gpT('up to {n}',{n:sl.cap}) : ''); }
 /* how many people other visits have booked with a ministry on a day, at a time (drafts count too — a draft holds the time) */
 function orBooked_(key, date, from, to, skipId, sub){
   var n=0, S2=S.or.data.scheds||{};
@@ -1088,6 +1088,10 @@ function orDirFormHtml_(x){
   h+='<button type="button" class="btn ghost small orAddBtn" id="ordAddS">＋ '+esc(t('Add a time'))+'</button>';
   h+='<h5 class="orFormH">🏫 '+esc(t('Its schools or places'))+'</h5><p class="hint" style="margin-top:0">'+esc(t('Like LTN’s schools: each with where it is, the days it runs and its time. When you plan a team, you’ll see them — you still pick the team’s own days.'))+'</p>';
   (f.subs||[]).forEach(function(sb, j){
+    /* a school LTN (Sry Noi, Ponlork) keeps on its own My Ministry: shown here, changed there (Dec 2026) */
+    if(sb.srq){ h+='<div class="orEdCard orSubEd orSubSrq" data-ordsub="'+j+'" data-ordsrq="'+esc(sb.srq)+'"><b>'+esc(sb.name)+'</b>'+(sb.location ? '<div class="hint" style="margin:2px 0 0">📍 '+esc(sb.location)+'</div>' : '')+
+      '<div class="hint" style="margin:2px 0 0">🕒 '+esc((sb.slots||[]).length ? orRunsTxt_(sb.slots) : t('No times set yet'))+'</div>'+
+      '<p class="hint" style="margin:6px 0 0">🔗 '+esc(gpT('From {ministry}’s My Ministry — its times are changed there.',{ministry:f.name||x.name||''}))+'</p></div>'; return; }
     h+='<div class="orEdCard orEdRel orSubEd" data-ordsub="'+j+'">'+X('data-ordsbx="'+j+'"')+
       orFld_(t('Name'), '<input data-ordsb="'+j+'|name" maxlength="60" value="'+esc(sb.name||'')+'" placeholder="'+esc(t('Name, e.g. LTN School 1'))+'">')+
       orFld_(t('Where it is'), '<input data-ordsb="'+j+'|location" maxlength="120" value="'+esc(sb.location||'')+'">');
@@ -1194,7 +1198,10 @@ function bindOrDir_(){
     var nm=String(f.name||'').trim(), e=orEntry_(E.key)||{};
     if(!nm){ showMsg(t('Type the ministry’s name first.')); return; }
     if(S.busy) return; S.busy=true;
-    run('outreachSaveMin',[S.auth.user,S.auth.pin,orCampus_(),E.key,f],function(d){ S.busy=false;
+    /* the ministry's own schools are kept on its page; one Outreach Teams had typed in before (its own id) stays here, so visits booked to it keep it */
+    var fSend=Object.assign({}, f, { subs:(f.subs||[]).filter(function(sb){ return !sb.srq || String(sb.id).indexOf('srq_')!==0; })
+      .map(function(sb){ if(!sb.srq) return sb; var c=Object.assign({}, sb); delete c.srq; return c; }) });
+    run('outreachSaveMin',[S.auth.user,S.auth.pin,orCampus_(),E.key,fSend],function(d){ S.busy=false;
       if(!(d && d.ok)){ showMsg(OR_ERR[d && d.err] || t('Could not save — try again.')); return; }
       S.or.data=d;
       if(nm===e.name && f.group===(e.group==='outside' ? 'outside' : 'base') && (f.cat||'')===(e.cat||'')){ S.or.dirEdit=null; showMsg(t('Saved')); render(); return; }

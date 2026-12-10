@@ -126,6 +126,35 @@ ok('nothing to bring in, or someone who may not write, is refused', (await call(
 const many = { quarters: [{ y: 2025, q: 1, schools: [{ name: 'LTN Main', a: Object.fromEntries(Array.from({ length: 9 }, (_, i) => ['Age ' + i, [1, 1]])) }] }] };
 ok('more than ten age groups is refused, and nothing is written', (await call('srqSave', ['lina', '1234', ...L, 'import', many])).err === 'too_many_ages' && (await call('srqGet', ['lina', '1234', ...L])).book.ages.length === 4);
 
+
+console.log('\n=== a school’s weekly times, and Outreach Teams’ directory (Dec 2026) ===');
+mem.staff.push(W({ id: 'st_ot', name: 'Otto Teams', username: 'otto', dept: 'Community Service', ministry: 'Outreach Teams' }));
+a = await call('srqSave', ['lina', '1234', ...L, 'school', { id: s1, name: 'LTN Main', place: 'Svay Dangkum', lead: 'Kim Yan', classes: 'Preschool to Level 5',
+  times: [{ days: [1, 2, 3, 4], from: '08:00', to: '11:00', what: 'Classes' }, { days: [5], from: '08:00', to: '10:00', what: '  Friday Christian values  ' },
+    { days: [3], from: '11:00', to: '09:00', what: 'Backwards' }, { days: [], from: '08:00', to: '09:00' }, { days: [9], from: '25:00', to: '26:00' }] }]);
+let T = a.book && a.book.schools.find((s) => s.id === s1).times;
+ok('a school keeps its weekly times, cleaned: a time needs a day and ends after it starts', a.ok && T.length === 2 && T[0].what === 'Classes' && T[0].days.join() === '1,2,3,4' && T[1].what === 'Friday Christian values' && T[1].from === '08:00' && T[1].to === '10:00');
+a = await call('srqSave', ['lina', '1234', ...L, 'school', { id: s1, name: 'LTN Main', place: 'Svay Dangkum', lead: 'Kim Yan', classes: 'Preschool to Level 5' }]);
+ok('a save that doesn’t send its times keeps them', a.book.schools.find((s) => s.id === s1).times.length === 2);
+a = await call('srqSave', ['lina', '1234', ...L, 'school', { name: 'LTN Hill', place: 'Chreav', times: [{ days: [6], from: '09:00', to: '10:30', what: 'Church service' }] }]);
+const sHill = a.book.schools.find((s) => s.name === 'LTN Hill');
+ok('a new school can have its times from the start', sHill && sHill.times.length === 1 && sHill.times[0].what === 'Church service');
+const many2 = Array.from({ length: 20 }, (_, i) => ({ days: [i % 7], from: '0' + (i % 9) + ':00', to: '0' + (i % 9) + ':30' }));
+a = await call('srqSave', ['lina', '1234', ...L, 'school', { id: sHill.id, name: 'LTN Hill', place: 'Chreav', times: many2 }]);
+ok('fourteen times at most', a.book.schools.find((s) => s.id === sHill.id).times.length === 14);
+await call('srqSave', ['lina', '1234', ...L, 'school', { id: sHill.id, name: 'LTN Hill', place: 'Chreav', times: [{ days: [6], from: '09:00', to: '10:30', what: 'Church service' }] }]);
+// Outreach Teams typed LTN Main in by hand before, with a booking to it: it keeps its id and takes the ministry's times
+mem['outreach:siemreap'] = { mins: { 'Community Service|LTN': { location: 'LTN office', subs: [{ id: 'obManual', name: 'ltn main', location: 'Old place', slots: [{ id: 'x1', days: [2], from: '13:00', to: '14:00', cap: 0 }] }, { id: 'obOther', name: 'LTN Night school', location: 'Town', slots: [] }] } } };
+const ob = await call('outreachBoard', ['otto', '1234', 'siemreap']);
+const ltn = ob.mins && ob.mins['Community Service|LTN'];
+const sub = (n) => ltn && ltn.subs.find((x) => x.name === n);
+ok('Outreach Teams sees LTN’s running schools as its schools or places', ob.ok && !!sub('LTN Main') && !!sub('LTN Hill') && !sub('LTN Village'));
+ok('… one it had typed with the same name keeps its id, takes My Ministry’s place and times', sub('LTN Main').id === 'obManual' && sub('LTN Main').srq === s1 && sub('LTN Main').location === 'Svay Dangkum' &&
+  sub('LTN Main').slots.length === 2 && sub('LTN Main').slots[1].what === 'Friday Christian values' && sub('LTN Main').slots[0].days.join() === '1,2,3,4');
+ok('… a new one gets its own id; one typed by hand that isn’t a school stays; the ministry’s own details stay', sub('LTN Hill').id === 'srq_' + sHill.id && !!sub('LTN Night school') && !sub('LTN Night school').srq && ltn.location === 'LTN office');
+ok('… nothing of it is written into Outreach Teams’ own store', JSON.stringify(mem['outreach:siemreap'].mins['Community Service|LTN'].subs.map((x) => x.name)) === '["ltn main","LTN Night school"]');
+ok('another campus’s schools stay on their own campus', !JSON.stringify(ob.mins).includes('Poipet school'));
+
 console.log('\n=== nothing else of theirs is touched ===');
 ok('no numbers-due reminder for them', !JSON.stringify((await call('getMyBoot', ['lina', '1234'])).numbers || {}).includes('"LTN"'));
 ok('nothing of it on the public getData', !JSON.stringify(await call('getData', [''])).includes('Kindergarten'));

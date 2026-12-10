@@ -34,6 +34,7 @@ const mk = o => Object.assign({ active: true, campus: 'siemreap', role: 'Staff',
 mem.staff = [
   mk({ id: 'st_l', name: 'Lina Teach', username: 'lina', email: 'l@e.com', dept: 'Community Service', ministry: 'LTN', leads: ['Community Service|LTN'] }),
   mk({ id: 'st_cd', name: 'Cal Director', username: 'cal', email: 'c@e.com', dept: 'Campus Leadership', ministry: 'Campus Director' }),
+  mk({ id: 'st_ot', name: 'Otto Teams', username: 'otto', email: 'o@e.com', dept: 'Community Service', ministry: 'Outreach Teams' }),
   mk({ id: 'st_s', name: 'Sok Sry', username: 'sok', email: 's@e.com', dept: 'Community Service', ministry: 'Sry Noi' }),
 ];
 const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.png': 'image/png', '.woff2': 'font/woff2' };
@@ -84,7 +85,7 @@ console.log('=== the tabs ===');
 let { ctx, page } = await open('lina');
 await toLtn(page);
 const tabs = await page.$$eval('.mmTabs .gtTab', b => b.map(x => x.getAttribute('data-mmtab')));
-ok('LTN has three tabs: Dashboard, Enter a quarter, Schools & ages — no Scorecard, Rocks or Tasks', tabs.join() === 'srqdash,srqin,srqset', tabs.join());
+ok('LTN has four tabs: Dashboard, Enter a quarter, Weekly schedule, Schools & ages — no Scorecard, Rocks or Tasks', tabs.join() === 'srqdash,srqin,srqweek,srqset', tabs.join());
 ok('the first time, it asks for the schools', !!(await page.$('#srqStart')));
 await page.click('#srqStart [data-mmtab="srqset"]'); await page.waitForSelector('#srqSet');
 
@@ -153,6 +154,27 @@ ok('… saved with the school', Q2.schools[sids[0]].staff === 6 && Q2.schools[si
 await page.click('.mmTabs [data-mmtab="srqdash"]'); await page.waitForSelector('#srqDash');
 ok('the dashboard counts them in the team, shows the leader and what happened', /11/.test(await txt(page, '#srqYear')) && /Kim Yan/.test(await txt(page, `[data-srqschool="${sids[0]}"]`)) && /Christmas party/.test(await txt(page, '#srqNotes')));
 
+
+console.log('=== the weekly schedule (Dec 2026) ===');
+await page.click('.mmTabs [data-mmtab="srqweek"]'); await page.waitForSelector('#srqWeek');
+ok('the week starts empty, asking for each school’s times', !!(await page.$('#srqWeekEmpty')) && (await page.$$('[data-srqtrow]')).length === 2);
+await page.click(`[data-srqtedit="${sids[0]}"]`); await page.waitForSelector('#srqTForm');
+for (const d of [1, 2, 3, 4]) await page.click(`[data-srqtd="0|${d}"]`);
+await page.fill('[data-srqtt="0|from"]', '08:00'); await page.fill('[data-srqtt="0|to"]', '11:00'); await page.fill('[data-srqtw="0"]', 'Classes');
+await page.click('#srqTAdd'); await page.click('[data-srqtd="1|5"]');
+await page.fill('[data-srqtt="1|from"]', '08:00'); await page.fill('[data-srqtt="1|to"]', '10:00'); await page.fill('[data-srqtw="1"]', 'Friday Christian values');
+ok('typing is kept when a day is ticked', (await page.inputValue('[data-srqtw="0"]')) === 'Classes');
+await page.click('#srqTSave'); await page.waitForTimeout(900);
+const T0 = mem['srq:siemreap'].mins['Community Service|LTN'].schools.find(s => s.id === sids[0]).times;
+ok('saved: Monday to Thursday classes, Friday Christian values', T0 && T0.length === 2 && T0[0].days.join() === '1,2,3,4' && T0[1].what === 'Friday Christian values', JSON.stringify(T0));
+ok('the week shows each day with its school and what happens', /LTN Main · Classes/.test(await txt(page, '[data-srqday="1"]')) && /Friday Christian values/.test(await txt(page, '[data-srqday="5"]')) && !(await page.$('#srqWeekEmpty')) && /Nothing/.test(await txt(page, '[data-srqday="0"]')));
+ok('… the school’s line says its times', /Mon, Tue, Wed, Thu/.test(await txt(page, `[data-srqtrow="${sids[0]}"]`)));
+await page.click('.mmTabs [data-mmtab="srqset"]'); await page.waitForSelector('#srqSet');
+await page.click(`[data-srqsedit="${sids[0]}"]`); await page.click('#srqSSave'); await page.waitForTimeout(700);
+ok('editing the school on Schools & ages keeps its times', mem['srq:siemreap'].mins['Community Service|LTN'].schools.find(s => s.id === sids[0]).times.length === 2);
+if (OUT) { await page.click('.mmTabs [data-mmtab="srqweek"]'); await page.waitForSelector('#srqWeek'); await page.screenshot({ path: OUT + '/srq-week.png', fullPage: true }); }
+await page.click('.mmTabs [data-mmtab="srqdash"]'); await page.waitForSelector('#srqDash'); await page.click('[data-srqdy="' + now.y + '"]'); await page.waitForTimeout(300);
+
 console.log('=== bringing numbers in from a spreadsheet ===');
 const [dl] = await Promise.all([page.waitForEvent('download'), page.click('#srqCsv')]);
 const csv = fs.readFileSync(await dl.path(), 'utf8');
@@ -173,6 +195,22 @@ await page.click('#srqImpGo'); await page.waitForSelector('#srqDash', { timeout:
 const B2 = mem['srq:siemreap'].mins['Community Service|LTN'], gl = B2.schools.find(s => s.name === 'Grandfather Lake Village');
 ok('brought in: two quarters, the new school added, the school’s team kept', !!B2.q[Y0 + '-Q1'] && !!B2.q[Y0 + '-Q2'] && !!gl && B2.q[Y0 + '-Q1'].schools[sids[0]].staff === 5 && JSON.stringify(B2.q[Y0 + '-Q1'].schools[gl.id].a[aids[0]]) === '[6,7]' && B2.q[Y0 + '-Q1'].salv === 3);
 ok('… and the dashboard opens on that year', /Grandfather Lake Village/.test(await txt(page, '#srqSchools')) && await page.$eval(`[data-srqdy="${Y0}"]`, b => b.classList.contains('on')));
+await ctx.close();
+
+
+console.log('=== Outreach Teams sees the times when it plans a team (Dec 2026) ===');
+({ ctx, page } = await open('otto'));
+await page.evaluate(() => { S.view = 'ministry'; S.mmBrowseDept = 'Community Service'; S.mmBrowseMinistry = 'Outreach Teams'; S.mmTab = 'ordir'; S.or = {}; render(); });
+await page.waitForSelector('#orDir', { timeout: 10000 }); await page.waitForTimeout(500);
+if (await page.$('[data-ordirg="outside"]')) { await page.click('[data-ordirg="outside"]'); await page.waitForTimeout(200); }
+const ltnCard = '[data-ordir="Community Service|LTN"]';
+ok('LTN’s card in the directory lists its schools with My Ministry’s times', /LTN Main/.test(await txt(page, ltnCard)) && /Classes/.test(await txt(page, ltnCard)) && /Friday Christian values/.test(await txt(page, ltnCard)), await txt(page, ltnCard));
+await page.click('[data-ordiredit="Community Service|LTN"]'); await page.waitForSelector('#orDirForm');
+ok('… and in its Edit, the school from My Ministry is read only, pointing there', !!(await page.$('#orDirForm [data-ordsrq]')) && /My Ministry/.test(await txt(page, '#orDirForm [data-ordsrq]')) && !(await page.$('#orDirForm [data-ordsrq] input')));
+const before = JSON.stringify((mem['outreach:siemreap'] || { mins: {} }).mins['Community Service|LTN'] || {});
+await page.click('#orDirForm #ordSave').catch(() => {}); await page.waitForTimeout(900);
+const savedLtn = ((mem['outreach:siemreap'] || { mins: {} }).mins || {})['Community Service|LTN'] || {};
+ok('… saving the card doesn’t copy My Ministry’s schools into Outreach Teams’ own list', !(savedLtn.subs || []).some(sb => String(sb.id).indexOf('srq_') === 0), before + ' → ' + JSON.stringify(savedLtn));
 await ctx.close();
 
 /* Campus Leadership reads these numbers through the annual report, not My Ministry (they can't open LTN's page) — the server test covers it */
