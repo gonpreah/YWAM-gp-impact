@@ -3365,6 +3365,9 @@ names, a `span` row (Pray – Announcements) has one `cells['row|all']`, `off` d
   a day's meals fill one after another without closing it; a row of chips a group (`#schedGrps`, `[data-schedgrp]`, `S.schedGrp`,
   kept while moving between boxes) shows just one team, school or staff group; each name and group label carries the team's letters.
   The cooking marks today's column (`th.today`, `schedToday_`) and every other row is lightly striped. Khmer §241.
+- **The office and the media room's chore** (Dec 2026, Andrew): "Sweep and mop inside and outside the room. Clean the bathroom and take out
+  the trash." (`DUTY_TEMPLATES`). Weeks made before carry their own words, so `dutyChoresText_` (in `getDutyDoc_`) brings the old words up to
+  date on every read, only where they are exactly the old ones; anything Hospitality wrote stays.
 - `test-duty.mjs` (server) and `test-duty-page.mjs` (browser) cover it; the portal side is
   in `test-portal-page.mjs`.
 
