@@ -8321,7 +8321,7 @@ async function getTasksBoot(username, pin, calFrom) {
   };
 }
 
-const BOOT_KEYS = ['rota:poipet', 'rota:siemreap', 'localOut:poipet', 'localOut:siemreap', 'cnInv:poipet', 'cnInv:siemreap', 'libClub', 'entries', 'survey', 'okrs', 'dailyLogs', 'goals', 'holidays', 'smartGoals', 'broadcasts',
+const BOOT_KEYS = ['huntGame:staff:poipet', 'huntGame:staff:siemreap', 'rota:poipet', 'rota:siemreap', 'localOut:poipet', 'localOut:siemreap', 'cnInv:poipet', 'cnInv:siemreap', 'libClub', 'entries', 'survey', 'okrs', 'dailyLogs', 'goals', 'holidays', 'smartGoals', 'broadcasts',
   'personalKpi', 'trips', 'kpiDaily', 'oneOnOnes', 'numbersPeople', 'metricOverrides', 'teamTrips', 'tasks', 'reqDocs', 'board', 'kmReview', 'pushKeys', 'lastSeen', 'gpTasks', 'holidayCatch', 'gameWeeks', 'libHl', 'worshipWeeks:poipet', 'worshipWeeks:siemreap', 'structurePlans', 'rocks', 'leadMeet:poipet', 'leadMeet:siemreap', 'qreport:poipet', 'qreport:siemreap', 'mwins:poipet', 'mwins:siemreap', 'pips', 'outreach:poipet', 'outreach:siemreap', 'votdText', 'votdWall', 'bibleRead', 'jobPlans', 'secretSanta'];
 /* ==================== The access code, and "Getting set up" (Dec 2026, Andrew) ====================
    "At the end, either wait until approved by admin, or enter a code to get access … after setting up the account and either
@@ -8489,7 +8489,8 @@ async function getMyBoot(username, pin) {
     lib: await part(async function () { return libOut_(s, staffRows || [], await readJSON('libClub', {}), await readJSON('libHl', [])); }),   // the Library together: book of the month, plans, what the campus reads
     stuMentor: deptOf_(s) === STU_LD_DEPT ? await part(function () { return stuMentorFor_(s.id); }) : null,   // students who chose them as mentor
     supportSummary: await part(function () { const rec = supRecOf_(staffRows || [], s); return rec.support ? supportSummary_(rec.support) : null; }),   // support raising: your own totals (or the couple's), for My Home's tile
-    secretSanta: await part(async function () { return ssGlance_(s, staffRows || [], await readJSON('secretSanta', {})); }),   // Secret Santa: whether I have drawn, and whom (mine alone)
+    secretSanta: await part(async function () { return ssGlance_(s, staffRows || [], await readJSON('secretSanta', {})); }),
+    staffHunt: await part(async function () { return staffHuntGlance_(s); }),   // the staff scavenger hunt: am I playing   // Secret Santa: whether I have drawn, and whom (mine alone)
     game: await part(function () { return gameBoard_(s, staffRows || [], s.campus); }),   // the week's board: points, streaks, who is active
     p360: await part(function () { return p360Glance_(s); }),
     pips: await part(function () { return pipGlance_(s, staffRows || null); }),
@@ -15563,84 +15564,154 @@ function huntGameOut_(g, people, list, myKey, lead) {
     people: people.map(function (p) { return { key: p.key, name: p.name, sex: p.sex || '', placed: !!placed[p.key] }; }) };
 }
 async function teamHuntGame_(a, fn, args) {
-  const c = a.cand, campus = c.campus || PORTAL_DEFAULT_CAMPUS, list = await huntList_(campus), people = teamPhotoPeople_(c), lead = teamLeads_(a.key);
-  const key = huntGameKey_(c.id), out = async function () { return { ok: true, game: huntGameOut_(await readJSON(key, {}), people, list, a.key, lead) }; };
-  if (fn === 'teamHuntGame') return out();
-  if (fn === 'teamHuntGamePhotoGet') {
+  const c = a.cand, campus = c.campus || PORTAL_DEFAULT_CAMPUS;
+  const op = { teamHuntGame: 'game', teamHuntGamePhotoGet: 'photoGet', teamHuntGroups: 'groups', teamHuntStart: 'start', teamHuntStop: 'stop', teamHuntGameTick: 'tick', teamHuntGamePhoto: 'photo' }[fn];
+  return huntGameDo_({ key: huntGameKey_(c.id), base: c.id, list: await huntList_(campus), people: teamPhotoPeople_(c), me: a.key, lead: teamLeads_(a.key),
+    by: { id: String(a.s.id), name: String(a.s.name || '').split(' ')[0] } }, op, args);
+}
+/* One race, a team's or the staff's (huntGameDo_ is the same for both): x = { key (the blob), base (the photos' prefix), list, people
+   [{key, name, sex}], me (the caller's person key), lead (may run it), by {id, name} }. op: game | photoGet | groups | start | stop |
+   tick | photo. */
+async function huntGameDo_(x, op, args) {
+  const list = x.list, people = x.people, lead = x.lead, key = x.key;
+  const out = async function () { return { ok: true, game: huntGameOut_(await readJSON(key, {}), people, list, x.me, lead) }; };
+  if (op === 'game') return out();
+  if (op === 'photoGet') {
     const gid = str_(args[0], 10), it = str_(args[1], 40), small = args[2] === 'thumb';
-    const p = await readJSON((small ? 'huntGt:' : 'huntGp:') + c.id + ':' + gid + ':' + it, {});
+    const p = await readJSON((small ? 'huntGt:' : 'huntGp:') + x.base + ':' + gid + ':' + it, {});
     return { ok: true, data: (p && typeof p.data === 'string') ? p.data : '' };
   }
   const now = Date.now();
-  if (fn === 'teamHuntGroups' || fn === 'teamHuntStart' || fn === 'teamHuntStop') {
+  if (op === 'groups' || op === 'start' || op === 'stop') {
     if (!lead) return { ok: false, err: 'not_leader' };
     const res = await mutateKey_(key, {}, function (g) {
       const state = huntGameState_(g, now);
-      if (fn === 'teamHuntGroups') {
+      if (op === 'groups') {
         if (state === 'live') return { abort: true, ok: false, err: 'live' };
         const act = args[0];
         if (act === 'make' || !Array.isArray(g.groups) || !g.groups.length) { if (!people.length) return { abort: true, ok: false, err: 'no_people' }; g.groups = huntMakeGroups_(people); }
         if (act === 'move') {
           const who = str_(args[1], 60), to = str_(args[2], 10);
-          if (!people.some(function (p) { return p.key === who; }) || !g.groups.some(function (x) { return x.id === to; })) return { abort: true, ok: false, err: 'bad_move' };
-          g.groups.forEach(function (x) { x.members = (x.members || []).filter(function (k) { return k !== who; }); if (x.id === to) x.members.push(who); });
+          if (!people.some(function (p) { return p.key === who; }) || !g.groups.some(function (y) { return y.id === to; })) return { abort: true, ok: false, err: 'bad_move' };
+          g.groups.forEach(function (y) { y.members = (y.members || []).filter(function (k) { return k !== who; }); if (y.id === to) y.members.push(who); });
         }
         if (state === 'done' || act === 'make') { g.status = 'setup'; g.done = {}; g.finished = {}; g.winner = ''; g.start = 0; g.end = 0; }
-        if (!g.status) g.status = 'setup';
+        if (!g.status || g.status === 'none') g.status = 'setup';
         return { ok: true };
       }
-      if (fn === 'teamHuntStart') {
+      if (op === 'start') {
         if (state === 'live') return { abort: true, ok: false, err: 'live' };
-        if (!Array.isArray(g.groups) || !g.groups.some(function (x) { return (x.members || []).length; })) return { abort: true, ok: false, err: 'no_groups' };
+        if (!Array.isArray(g.groups) || !g.groups.some(function (y) { return (y.members || []).length; })) return { abort: true, ok: false, err: 'no_groups' };
         const mins = HUNT_GAME.mins.indexOf(Number(args[0])) > -1 ? Number(args[0]) : HUNT_GAME.def;
-        g.status = 'live'; g.mins = mins; g.start = now; g.end = now + mins * 60000; g.done = {}; g.finished = {}; g.winner = ''; g.endedAt = 0; g.by = a.s.id;
+        g.status = 'live'; g.mins = mins; g.start = now; g.end = now + mins * 60000; g.done = {}; g.finished = {}; g.winner = ''; g.endedAt = 0; g.by = x.by.id;
         return { ok: true };
       }
-      if (state !== 'live') return { abort: true, ok: false, err: 'not_live' };   // teamHuntStop
+      if (state !== 'live') return { abort: true, ok: false, err: 'not_live' };   // stop
       g.status = 'done'; g.end = Math.min(Number(g.end) || now, now); g.endedAt = now;
       return { ok: true };
     });
     if (!res || !res.ok) return res || { ok: false };
     return out();
   }
+  if (op !== 'tick' && op !== 'photo') return { ok: false, err: 'bad_op' };
   /* a find (or its photo) for the caller's own group, while the race is on */
   const it = str_(args[0], 40);
-  if (!list.some(function (x) { return x.id === it; })) return { ok: false, err: 'bad_item' };
+  if (!list.some(function (y) { return y.id === it; })) return { ok: false, err: 'bad_item' };
   let photo = null, thumb = null;
-  if (fn === 'teamHuntGamePhoto') {
+  if (op === 'photo') {
     photo = args[1]; thumb = args[2];
     if (photo !== null && (typeof photo !== 'string' || !/^[A-Za-z0-9+/=]+$/.test(photo) || photo.length < 100)) return { ok: false, err: 'bad_photo' };
     if (photo && photo.length > HUNT_MAX.photo) return { ok: false, err: 'too_big' };
     if (photo && (typeof thumb !== 'string' || !/^[A-Za-z0-9+/=]+$/.test(thumb) || thumb.length > HUNT_GAME.thumb)) thumb = '';
   }
-  const who = { by: String(a.s.id), byName: String(a.s.name || '').split(' ')[0], at: new Date(now).toISOString() };
+  const who = { by: x.by.id, byName: x.by.name, at: new Date(now).toISOString() };
   let gid = '';
   const res = await mutateKey_(key, {}, function (g) {
     if (huntGameState_(g, now) !== 'live') return { abort: true, ok: false, err: 'not_live' };
-    const mine = (g.groups || []).filter(function (x) { return (x.members || []).indexOf(a.key) > -1; })[0];
+    const mine = (g.groups || []).filter(function (y) { return (y.members || []).indexOf(x.me) > -1; })[0];
     if (!mine) return { abort: true, ok: false, err: 'no_group' };
     gid = mine.id;
     if (!g.done || typeof g.done !== 'object') g.done = {};
     const d = g.done[gid] = (g.done[gid] && typeof g.done[gid] === 'object') ? g.done[gid] : {};
-    if (fn === 'teamHuntGamePhoto') {
+    if (op === 'photo') {
       if (photo) d[it] = Object.assign({}, d[it] || who, { photo: true });
       else if (d[it]) d[it].photo = false;
     } else if (args[1]) { if (d[it]) return { abort: true, ok: true }; d[it] = Object.assign({ photo: false }, who); }
     else { if (!d[it]) return { abort: true, ok: true }; delete d[it]; }
     if (!g.finished || typeof g.finished !== 'object') g.finished = {};
-    if (Object.keys(d).filter(function (k) { return list.some(function (x) { return x.id === k; }); }).length >= list.length) {
+    if (Object.keys(d).filter(function (k) { return list.some(function (y) { return y.id === k; }); }).length >= list.length) {
       if (!g.finished[gid]) g.finished[gid] = now;
       if (!g.winner) g.winner = gid;   // the first group to find everything wins
     } else if (g.finished[gid] && g.winner !== gid) delete g.finished[gid];
     return { ok: true };
   });
   if (!res || !res.ok) return res || { ok: false };
-  if (gid && fn === 'teamHuntGamePhoto') {
-    const base = c.id + ':' + gid + ':' + it;
+  if (gid && op === 'photo') {
+    const base = x.base + ':' + gid + ':' + it;
     if (photo) { await writeJSON('huntGp:' + base, { data: photo, by: who.by, at: who.at }); if (thumb) await writeJSON('huntGt:' + base, { data: thumb }); }
     else { try { const st = store(); if (typeof st.delete === 'function') { await st.delete('huntGp:' + base); await st.delete('huntGt:' + base); } } catch (e) {} }
-  } else if (gid && !args[1]) { try { const st = store(); if (typeof st.delete === 'function') { const base = c.id + ':' + gid + ':' + it; await st.delete('huntGp:' + base); await st.delete('huntGt:' + base); } } catch (e) {} }
+  } else if (gid && !args[1]) { try { const st = store(); if (typeof st.delete === 'function') { const base = x.base + ':' + gid + ':' + it; await st.delete('huntGp:' + base); await st.delete('huntGt:' + base); } } catch (e) {} }
   return out();
+}
+/* ---------- The staff's scavenger hunt (Dec 2026, Andrew: "put the scavenger hunt on the staff app as well but for now just keeping it in
+   admin section and the ability to choose who will be playing"). One race a campus, `huntGame:staff:<campus>` — the team's race, plus
+   `players` [staffIds] an admin chooses (Admin → Scavenger hunt). Admins run it (make the groups, start, end — on any campus); the
+   players play it from ☰ → Scavenger hunt, which only they see (the boot's `staffHunt`, `staffHuntGlance_`); nobody else is sent it.
+   Photos `huntGp:staff_<campus>:<group>:<item>`. The list is the campus's hunt list (the same one the teams use). */
+const STAFF_HUNT_MAX = 120;
+function staffHuntKey_(campus) { return 'huntGame:staff:' + campus; }
+async function staffHuntPeople_(campus, ids) {
+  const staff = await getStaff_();
+  return (ids || []).map(function (id) { return staff.find(function (y) { return y && y.id === id; }); })
+    .filter(function (y) { return y && y.active !== false && !y.archived && !isApplicant_(y) && y.campus === campus; })
+    .map(function (y) { return { key: y.id, name: str_(y.name, 120), sex: cleanSex_(y.sex) }; });
+}
+async function staffHunt(username, pin, campus, op, args) {
+  const s = await verifyStaff_(username, pin);
+  if (!s) return { ok: false };
+  campus = s.isAdmin && CAMPUS_IDS_.indexOf(campus) > -1 ? campus : s.campus;
+  if (CAMPUS_IDS_.indexOf(campus) === -1) return { ok: false, err: 'no_campus' };
+  args = Array.isArray(args) ? args : [];
+  const key = staffHuntKey_(campus);
+  const doc = await readJSON(key, {}), players = Array.isArray(doc.players) ? doc.players : [];
+  if (!s.isAdmin && players.indexOf(s.id) === -1) return { ok: false, err: 'not_player' };
+  const now = Date.now();
+  if (op === 'players') {
+    if (!s.isAdmin) return { ok: false, err: 'not_authorized' };
+    const staff = await getStaff_(), want = (Array.isArray(args[0]) ? args[0] : []).map(function (v) { return str_(v, 60); });
+    const ok = want.filter(function (id, i) { return want.indexOf(id) === i && staff.some(function (y) { return y && y.id === id && y.active !== false && !y.archived && !isApplicant_(y) && y.campus === campus; }); }).slice(0, STAFF_HUNT_MAX);
+    const res = await mutateKey_(key, {}, function (g) {
+      if (huntGameState_(g, now) === 'live') return { abort: true, ok: false, err: 'live' };
+      g.players = ok;
+      if (Array.isArray(g.groups)) g.groups.forEach(function (y) { y.members = (y.members || []).filter(function (k) { return ok.indexOf(k) > -1; }); });
+      g.playersAt = new Date(now).toISOString(); g.playersBy = s.id;
+      return { ok: true };
+    });
+    if (!res || !res.ok) return res || { ok: false };
+  }
+  const d2 = op === 'players' ? await readJSON(key, {}) : doc;
+  const pl = Array.isArray(d2.players) ? d2.players : [];
+  const people = await staffHuntPeople_(campus, pl), list = await huntList_(campus);
+  const r = op === 'players' ? { ok: true, game: huntGameOut_(d2, people, list, s.id, !!s.isAdmin) }
+    : await huntGameDo_({ key: key, base: 'staff_' + campus, list: list, people: people, me: s.id, lead: !!s.isAdmin, by: { id: String(s.id), name: String(s.name || '').split(' ')[0] } }, op || 'game', args);
+  if (!r || !r.ok || op === 'photoGet') return r;
+  r.campus = campus; r.list = list; r.admin = !!s.isAdmin; r.player = pl.indexOf(s.id) > -1;
+  if (s.isAdmin) {
+    r.players = pl;
+    r.pool = (await getStaff_()).filter(function (y) { return y && y.active !== false && !y.archived && !isApplicant_(y) && y.campus === campus; })
+      .map(function (y) { return { id: y.id, name: str_(y.name, 120), dept: deptOf_(y) || '', ministry: y.ministry || '' }; })
+      .sort(function (a2, b2) { return a2.name.localeCompare(b2.name); });
+  }
+  return r;
+}
+/* the boot: am I playing (my campus's race, set up or on) */
+async function staffHuntGlance_(s) {
+  if (!s || !s.campus) return null;
+  const g = await readJSON(staffHuntKey_(s.campus), {});
+  const pl = Array.isArray(g.players) ? g.players : [];
+  if (pl.indexOf(s.id) === -1) return null;
+  const st = huntGameState_(g, Date.now());
+  return { status: st === 'none' && pl.length ? 'picked' : st, start: g.start || 0, end: g.end || 0 };
 }
 /* Outreach Teams' tool sees each team's race: the leaderboard, and a group's photos */
 function huntGameSummary_(g, list) {
@@ -23837,6 +23908,7 @@ const HANDLERS = {
   teamAppJoin: function (a) { return teamAppJoin(a[0], a[1], a[2]); },
   teamCall: function (a) { return teamCall(a[0], a[1], a[2], a[3]); },
   huntBoard: function (a) { return huntBoard(a[0], a[1], a[2]); },
+  staffHunt: function (a) { return staffHunt(a[0], a[1], a[2], a[3], a[4]); },
   huntSaveList: function (a) { return huntSaveList(a[0], a[1], a[2], a[3]); },
   huntPhotoFor: function (a) { return huntPhotoFor(a[0], a[1], a[2], a[3], a[4]); },
   schoolGroups: function (a) { return schoolGroups(a[0], a[1], a[2]); },

@@ -1323,6 +1323,16 @@ Hospitality's booking follows it as before.
   {groupId: {itemId: {by, byName, at, photo}}}, finished, winner}, photos `huntGp:<cand>:<group>:<item>` and small copies `huntGt:…`; no ids
   go out. Outreach Teams' tool shows each team's race on its card (`huntBoardOut_` → `game`, `huntGameSummary_`; `hbGameLine_`).
 - tests/test-team-hunt.mjs. Khmer §232, §235.
+- **The staff's own race** (Dec 2026, Andrew: "put the scavenger hunt on the staff app as well but for now just keeping it in admin section and the
+  ability to choose who will be playing"): one race a campus, `huntGame:staff:<campus>` = the team race's doc plus `players` [staffIds].
+  **Admin → 🗺️ Scavenger hunt** (`shunt` in ADMIN_SUBS → `shOpen_('admin')`, `S.view='shunt'`, `shPageHtml_` / `bindShunt_` at the end of
+  43-teamapp.js): campus chips (`[data-shcampus]`), **Who is playing** (`#shPlayers`: `#shPickOpen` → the campus's staff to tick, `#shQ`,
+  `[data-shpick]`, `#shAll`, `#shClear`, `#shSave`; can't change while a race runs), then the team's own race card and list in staff mode
+  (`hgStaff_()`: `hgCall_` sends each call as `staffHunt(user, pin, campus, op, args)`, ops game | players | groups | start | stop | tick |
+  photo | photoGet; "Staff edition"). **Only the players see it**: the boot's `staffHunt` (`staffHuntGlance_`, `huntGame:staff:*` in
+  BOOT_KEYS) → `S.staffHunt` → ☰ → 🗺️ Scavenger hunt (`shunt`, `shOn_`), where they play in their group; anyone else gets `not_player`.
+  Admins run it on either campus. Server: `staffHunt`, and `huntGameDo_` — the race's one engine, which `teamHuntGame_` now calls too;
+  photos `huntGp:staff_<campus>:…`. The list is the campus's hunt list (the teams' one). tests/test-staff-hunt.mjs. Khmer §242.
 
 ## Admin → User view → What they can see (Dec 2026, Andrew)
 "In the admin setting under view, can manually check off what they are able to view and access so that we can just do it

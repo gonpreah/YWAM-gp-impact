@@ -595,6 +595,7 @@ function bindAway(){
   bindBible_(); document.querySelectorAll('[data-gobible]').forEach(function(b){ b.onclick=function(){ bibOpen_(); }; });   // reading plans (37-bible.js)
   bindVotd_();   // the verse of the day: My Home's strip and the Bible widget (37-bible.js)
   bindP360_();
+  if(typeof bindShunt_==='function') bindShunt_();   // the staff scavenger hunt (43-teamapp.js)
   bindPip_();
   if(typeof bindCall_==='function') bindCall_();   // call the coach (48-call.js)
   if(typeof bindCoach_==='function') bindCoach_();   // the coach (45-coach.js)

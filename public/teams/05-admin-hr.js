@@ -47,6 +47,7 @@ var ADMIN_SUBS = [
   { id:'leaving', sec:'people', label:'Archive several people', emoji:'🚪', blurb:'When a group leaves' },
   { id:'merge', sec:'people', label:'Merge duplicates', emoji:'🔀', blurb:'Two profiles that are one person' },
   { id:'portal', sec:'people', label:'Portal access', emoji:'🛂', blurb:'Who works in applications' },
+  { id:'shunt', sec:'people', label:'Scavenger hunt', emoji:'🗺️', blurb:'A race for staff: choose who plays, make the groups, start it' },
   { id:'kpis', sec:'numbers', label:'Ministry KPIs', emoji:'🗂️', blurb:'What each ministry tracks' },
   { id:'loose', sec:'numbers', label:'Loose ends', emoji:'🧵', blurb:'Gaps that make the totals wrong' },
   { id:'use', sec:'numbers', label:'App use', emoji:'📊', blurb:'Who uses the app, and how often' },
@@ -1571,7 +1572,7 @@ function bindAdmin(){
   });
 
   document.querySelectorAll('[data-adminsub]').forEach(function(b){
-    b.onclick=function(){ gpTap(); S.adminSub=b.getAttribute('data-adminsub'); if(S.adminSub==='loose') S.adminLoose=null; if(S.adminSub==='use'){ S.adminUse={}; S.adminUseBand=''; } if(S.adminSub==='students'){ S.adminStu=null; S.stuList=null; S.stuArchSchool=null; } render(); };
+    b.onclick=function(){ gpTap(); if(b.getAttribute('data-adminsub')==='shunt'){ shOpen_('admin'); return; } S.adminSub=b.getAttribute('data-adminsub'); if(S.adminSub==='loose') S.adminLoose=null; if(S.adminSub==='use'){ S.adminUse={}; S.adminUseBand=''; } if(S.adminSub==='students'){ S.adminStu=null; S.stuList=null; S.stuArchSchool=null; } render(); };
   });
   bindStudentsAdmin_();
   document.querySelectorAll('[data-admincampustab]').forEach(function(b){
