@@ -6906,3 +6906,8 @@ merges to `main` (each one is a deploy, and every phone then downloads whatever 
   iPhones that added the app to the Home Screen from the old address should add it again from impact.gonpreah.org (it
   opens with Safari's bar until then). Rules 1 and 2 can go once Netlify shows no traffic on the old address.
   tests/test-one-address.mjs.
+- **Fewer calls per open** (`gpKeep_` / `gpKeepPut_` / `gpKeepDrop_` in 01-core.js, `gp-keep` on the phone, one person's at a
+  time, dropped on log-out): who's here (`GP_KEEP_WHO_MS`, 30 min) and Coming up (`GP_KEEP_CAL_MS`, 2 h, keyed by the day)
+  are asked only when the phone's copy is older; an open is then one call. **A pull to refresh is one `getMyBoot`** (it was
+  ten separate calls — the roster and getData each carrying every photo) and asks those two afresh.
+  tests/test-calls-per-open-ui.mjs.

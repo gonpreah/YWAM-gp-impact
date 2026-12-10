@@ -129,7 +129,7 @@ const main = p => p.$eval('#main', e => e.innerText);
   const home = await page.$eval('#sec-cal + .card', e => e.innerText).catch(() => '');
   ok('My Home: 📅 Coming up, the next days', /Staff day/.test(home) && /Sokha's birthday|Sokha’s birthday/.test(home) && /today/i.test(home), home.slice(0, 200));
   ok('… and it moves on: not a stay that began on an earlier day, not something today that has ended', !/Earlier team staying/.test(home) && !/Early prayer/.test(home), home.slice(0, 300));
-  ok('… and a new day asks again (an app left open overnight)', await page.evaluate(() => { S.calHome.day = '2000-01-01'; calHomeLoad_(); return S.calHome === null || S.calHomeLoading === true; }));
+  ok('… and a new day asks again (an app left open overnight)', await page.evaluate(() => { localStorage.removeItem('gp-keep'); S.calHome.day = '2000-01-01'; calHomeLoad_(); return S.calHome === null || S.calHomeLoading === true; }));
   await page.waitForTimeout(800);
   await page.click('#goCalendar'); await page.waitForTimeout(800);
   const txt = await main(page);

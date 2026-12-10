@@ -46,14 +46,14 @@ ok('the page notes the version it started on', /\|/.test(await p.evaluate(() => 
 navs = 0; apiCalls = [];
 await p.evaluate(() => gpPullRefresh_());
 await p.waitForTimeout(500);
-ok('a pull with nothing new refreshes the data and does not reload', navs === 0 && apiCalls.indexOf('getMyLogs') > -1, navs + ' / ' + apiCalls.join(','));
+ok('a pull with nothing new refreshes the data (one boot) and does not reload', navs === 0 && apiCalls.indexOf('getMyBoot') > -1, navs + ' / ' + apiCalls.join(','));
 
 /* 2. the check fails (offline): the data still refreshes */
 await p.route('**/*ver=*', r => r.abort());
 navs = 0; apiCalls = [];
 await p.evaluate(() => gpPullRefresh_());
 await p.waitForTimeout(600);
-ok('if the version check fails, the pull still refreshes the data', navs === 0 && apiCalls.indexOf('getMyLogs') > -1);
+ok('if the version check fails, the pull still refreshes the data', navs === 0 && apiCalls.indexOf('getMyBoot') > -1);
 await p.unroute('**/*ver=*');
 
 /* 3. a deploy: km.js changed */

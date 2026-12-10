@@ -2006,19 +2006,10 @@ function refreshAll(){
   var u=S.auth.user, k=S.auth.pin;
   if(gpTasksApp_()) return runP('getTasksBoot',[u,k,gpTaCalFrom_()]).then(function(d){ if(d && d.ok){ S.me=d.staff; S.profile=d.profile||{}; applyBoot(d); } });   // the tasks app: its own boot again
   if(S.student) return runP('getMyBoot',[u,k]).then(function(d){ if(d && d.ok && d.student){ S.me=d.staff; S.profile=d.profile||{}; applyBoot(d); } });
-  return Promise.all([
-    runP('teamRoster',[S.auth.user,S.auth.pin]).then(function(r){ if(Array.isArray(r)) S.roster=r; }),
-    runP('getMyLogs',[u,k]).then(function(d){
-      if(d&&d.ok){ S.logs=d.logs; adoptHabits(d.habits); if(d.profile) S.profile=Object.assign(S.profile||{}, d.profile); }
-    }),
-    runP('getMyWeekly',[u,k]).then(function(d){ if(d&&d.ok){ S.goals=d.goals||[]; S.checkins=d.checkins||[]; } }),
-    runP('getMyMinistry',[u,k]).then(function(d){ if(d&&d.ok) S.ministry=d; }),
-    runP('getMyMentees',[u,k]).then(function(d){ if(d&&d.ok) S.mentees=d.mentees; }),
-    runP('getMyMentorRequests',[u,k]).then(function(d){ if(d&&d.ok) S.mentorRequests=d.requests; }),
-    runP('getMyTrips',[u,k]).then(function(d){ if(d&&d.ok) S.trips=d; }),
-    runP('getTripRequests',[u,k]).then(function(d){ if(d&&d.ok) S.tripRequests=d.requests||[]; }),
-    runP('getData',['']).then(function(d){ if(d&&d.entries) S.base=d; })
-  ]).then(function(){ render(); });
+  /* one call, the same one an open makes (Dec 2026, Uriah: "our Netlify credits are burning too fast"): a pull used to
+     ask ten things one by one — the roster twice over, each with everyone's photo — where getMyBoot answers them all */
+  S.whosAt=0; S.calHome=null; gpKeepDrop_('who:'); gpKeepDrop_('cal:');   // a pull means "fresh": who's here and Coming up ask again
+  return runP('getMyBoot',[u,k]).then(function(d){ if(d && d.ok){ S.me=d.staff; S.profile=d.profile||{}; applyBoot(d); } }).then(function(){ render(); });
 }
 
 /* ---- pulling down also brings in a new version of the app (Oct 2026) ----

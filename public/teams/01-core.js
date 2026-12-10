@@ -851,7 +851,7 @@ function boot(){
          hiccuped is the wrong answer. run() already reports a dropped connection;
          this covers a server that answered but not with a page. */
       if(d && d.err === 'auth'){
-        lsDel('gp-staff'); lsDel('gp-boot-cache'); lsDel('gp-tasks-boot-cache'); lsDel('gp-whub-cache');
+        lsDel('gp-staff'); lsDel('gp-boot-cache'); lsDel('gp-tasks-boot-cache'); lsDel('gp-whub-cache'); lsDel('gp-keep');
         S.bootStale = false; _gpHeld = [];   // nothing held goes out under a PIN the server refused
         S.me = null; S.auth = { user:'', pin:'' };
         showMsg(t('Your PIN didn’t work — please log in again.'));
@@ -1059,7 +1059,7 @@ function logout(){
   if(S.student){ gpStudentLeave_(false); return; }
   S.worshipOnly=false; var wf=document.getElementById('wsHub'); if(wf) wf.remove();
   if(S.demo){ lsDel(GUEST_KEY); S.demo=false; }   // leaving the preview
-  lsDel('gp-staff'); lsDel('gp-boot-cache'); lsDel('gp-tasks-boot-cache'); lsDel('gp-whub-cache'); S.offlineSince=null;
+  lsDel('gp-staff'); lsDel('gp-boot-cache'); lsDel('gp-tasks-boot-cache'); lsDel('gp-whub-cache'); lsDel('gp-keep'); S.offlineSince=null;
   lsDel('gp-lib-read'); lsDel('gp-lib-pending'); lsDel('gp-lib-synced'); lsDel('gp-lib-progress');
   lsDel('gp-staff-card');
   S.me=null; S.linkSignIn=false; S.auth={user:'',pin:''}; S.logs=[]; S.mentees=[];
@@ -1815,15 +1815,36 @@ function whosHereHtml_(){
     h+='<p class="hint">'+esc(t('Nobody is booked with SR Hospitality tonight.'))+'</p>';
   return h;
 }
+/* A short phone copy of a few answers that change slowly (Dec 2026, Uriah: "our Netlify credits are burning too fast"):
+   who's here and Coming up were asked on every open of the app. gp-keep = {key: {u, at, d}}, one person's at a time,
+   read only while fresher than its limit; a pull to refresh drops them (refreshAll). */
+var GP_KEEP_WHO_MS=30*60*1000, GP_KEEP_CAL_MS=2*3600*1000;
+function gpKeepAll_(){ try { var o=JSON.parse(lsGet('gp-keep')||'{}'); return (o && typeof o==='object' && !Array.isArray(o)) ? o : {}; } catch(e){ return {}; } }
+function gpKeep_(key, ms){
+  var e=gpKeepAll_()[key], u=(S.auth && S.auth.user) || '', now=Date.now();
+  return (e && e.u===u && u && e.at<=now && now-e.at<ms) ? e : null;
+}
+function gpKeepPut_(key, d){
+  var o=gpKeepAll_(), u=(S.auth && S.auth.user) || ''; if(!u) return;
+  Object.keys(o).forEach(function(k){ if(o[k].u!==u) delete o[k]; });   // another person's copies go
+  o[key]={ u:u, at:Date.now(), d:d };
+  var txt=JSON.stringify(o); if(txt.length>600000){ o={}; o[key]={ u:u, at:Date.now(), d:d }; txt=JSON.stringify(o); }
+  if(txt.length<=600000) lsSet('gp-keep', txt);
+}
+function gpKeepDrop_(prefix){
+  var o=gpKeepAll_(), n=0; Object.keys(o).forEach(function(k){ if(k.indexOf(prefix)===0){ delete o[k]; n++; } });
+  if(n) lsSet('gp-keep', JSON.stringify(o));
+}
 function whosHereLoad_(force){
   /* kept per the campus asked for (S.whosFor), not the campus answered: someone with no campus
      set is answered for the default one, and comparing with that would ask — and re-render — forever */
   var c=S.me.campus||'';
-  if(S.whosLoading || (!force && S.whosHere && S.whosFor===c && Date.now()-(S.whosAt||0)<5*60*1000)) return;
+  if(!force && !(S.whosHere && S.whosFor===c)){ var kept=gpKeep_('who:'+c, GP_KEEP_WHO_MS); if(kept){ S.whosHere=kept.d; S.whosFor=c; S.whosAt=kept.at; } }
+  if(S.whosLoading || (!force && S.whosHere && S.whosFor===c && Date.now()-(S.whosAt||0)<GP_KEEP_WHO_MS)) return;
   S.whosLoading=true;
   run('getWhosHere',[S.auth.user,S.auth.pin,S.me.campus],function(d){
     S.whosLoading=false; S.whosFor=c; S.whosAt=Date.now();
-    if(d && d.ok){ S.whosHere=d; if(S.view==='base' || S.view==='whoshere' || S.view==='week') render(); }
+    if(d && d.ok){ S.whosHere=d; gpKeepPut_('who:'+c, d); if(S.view==='base' || S.view==='whoshere' || S.view==='week') render(); }
   },function(){ S.whosLoading=false; S.whosFor=c; S.whosAt=Date.now(); });
 }
 /* team photos: one call per team, once */
