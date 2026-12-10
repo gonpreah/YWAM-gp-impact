@@ -6259,6 +6259,13 @@ button.hgPerson { cursor:pointer; }
 .shRow small { color:var(--muted); font-size:12px; }
 #shQ { width:100%; }
 
+/* Admin → Accounts: the archived ones in their own folded section (Dec 2026) */
+#adminArchived { margin-top:14px; }
+#adminArchFold > summary { cursor:pointer; list-style:none; margin:12px 0 6px; }
+#adminArchFold > summary::-webkit-details-marker { display:none; }
+#adminArchFold > summary::after { content:' ▸'; }
+#adminArchFold[open] > summary::after { content:' ▾'; }
+#adminArchived .adminRow { opacity:.8; }
 /* SR Ministries: one school a screen, and its classes (Dec 2026) */
 .srqSteps { display:flex; gap:6px; overflow-x:auto; padding:2px 0 8px; margin:4px 0 6px; scrollbar-width:thin; }
 .srqStep { flex:0 0 auto; border:1px solid var(--border); background:var(--surface); color:var(--ink); border-radius:999px; padding:6px 12px; font-size:13px; font-weight:600; cursor:pointer; white-space:nowrap; }
@@ -6296,3 +6303,35 @@ button.hgPerson { cursor:pointer; }
 .cevWho summary { cursor:pointer; font-size:12px; color:var(--muted); margin-top:4px; }
 .cevWho div { font-size:13px; padding:2px 0; }
 .cevForm { border-top:1px solid var(--border); padding-top:8px; margin-top:6px; }
+/* Evangelism's week (teams/49-evhub.js, Dec 2026) */
+.evHub .evSec { margin:18px 0 0; }
+.evHub .evSec h3 { margin:0 0 8px; display:flex; align-items:center; gap:6px; flex-wrap:wrap; }
+.evHub .evSec h3 small { font-weight:500; color:var(--muted); font-size:13px; }
+.evRole summary { cursor:pointer; }
+.evRoleList { margin:8px 0 6px; padding-left:20px; display:grid; gap:4px; }
+.evCount { background:var(--accent); color:var(--accentInk); border-radius:999px; padding:1px 9px; font-size:13px; }
+.evTeams { display:grid; gap:8px; grid-template-columns:repeat(auto-fill, minmax(210px, 1fr)); }
+.evTeam { text-align:left; border:1px solid var(--border); background:var(--surface); color:var(--ink); border-radius:12px; padding:10px 12px; display:grid; gap:3px; cursor:pointer; font:inherit; }
+.evTeam small { color:var(--muted); }
+.evTeamSt { font-size:12px; font-weight:600; color:var(--muted); }
+.evTeamSt.here { color:var(--good); }
+.evDay { margin:0 0 10px; }
+.evDayN { display:block; font-size:13px; text-transform:uppercase; letter-spacing:.4px; color:var(--muted); margin:0 0 4px; }
+.evVisit { display:grid; grid-template-columns:auto minmax(0,1fr); gap:10px; padding:7px 0; border-top:1px solid var(--border); cursor:pointer; }
+.evVT { font-weight:700; font-size:13px; white-space:nowrap; }
+.evVM small { display:block; color:var(--muted); font-size:12px; }
+.evBadges { display:flex; flex-wrap:wrap; gap:4px; margin-top:3px; }
+.evBadge { font-size:12px; border-radius:999px; padding:1px 8px; border:1px solid var(--border); background:var(--surface2); color:var(--ink); }
+.evBadge.ask-none, .evBadge.ride-need { border-color:var(--amber); }
+.evBadge.ask-yes, .evBadge.ride-booked { border-color:var(--good); }
+.evBadge.ask-no { border-color:var(--warm); }
+.evAskCard { border:1px solid var(--border); border-radius:12px; padding:10px 12px; margin:0 0 10px; background:var(--surface); }
+.evAskHead small { display:block; color:var(--muted); font-size:12px; }
+.evAskRow, .evRideRow { display:flex; justify-content:space-between; gap:10px; align-items:center; flex-wrap:wrap; padding:7px 0; border-top:1px solid var(--border); }
+.evAskRow small, .evRideRow small { display:block; color:var(--muted); font-size:12px; }
+.evMarks { display:flex; gap:4px; flex-wrap:wrap; }
+.evMark { font-size:13px; }
+.evRideForm { display:flex; gap:6px; flex-wrap:wrap; align-items:center; width:100%; }
+.evRideForm input { flex:1 1 180px; min-width:0; }
+.evRideRow.booked .evRideNote { color:var(--good); }
+.evDone summary { cursor:pointer; margin:8px 0 4px; color:var(--muted); }

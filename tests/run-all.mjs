@@ -161,6 +161,8 @@ const BROWSER = [
   'test-ministry-redesign.mjs', // My Ministry: Numbers/OKRs tabs, dashboard tiles, the logged-weeks strip, one button unfolds the form, personal numbers, leader-only editor
   'test-org-chart.mjs', // Team → Structure: the campus as levels — Campus Leadership, a connector, one box per department with its ministries — built from profiles, nothing to edit or fetch
   'test-cafe-events.mjs', // the Cafe's events: planned by the cafe, I'll join / not this time for staff and teams (50-cafeev.js)
+  'test-churches.mjs', // the churches we go to: Outreach Teams' list, "I go here", the team's ☰ → Churches without the contact line
+  'test-ev-hub.mjs', // Evangelism's week: the shared team schedule, ministries to ask, transport to book (49-evhub.js)
   'test-outreach-ui.mjs', // Outreach schedules and the directory on the page: free / full / closed ministries in the picker, a weekly visit with a day left out, publishing to the portal (+ .ics), the Teams Database card, the Sports leader's Calendar, Khmer at 320px
   'test-outreach-teams.mjs', // Teams Database: month/quarter/year dashboard over finished teams, one form to add/edit/delete a team; My Ministry picker + banner, period toggle, personal numbers off the page
   'test-hospitality-page.mjs', // SR Hospitality page: menu + My Ministry door for Hospitality and admins only, tonight tiles, week/month/quarter bars, team requests fit / short, Book beds + Pick beds for me, bed clashes, rooms; the 14-day bed calendar; the bed board's tap-to-move, swap and drag; phone and desktop
@@ -171,7 +173,7 @@ const BROWSER = [
   'test-board-room-ui.mjs', // the Advisory Board on the page, real api.js: an invite opened three ways, the Overview (390 / 320 / 1024), a ministry's Scorecard and Rocks to read, Finances, a board meeting in the Board room, Khmer, a staff member's ☰ entry
   'test-lead-board-page.mjs', // Campus Leadership on My Ministry: no weekly numbers, OKRs as the dashboard, the Monday meeting board (standing items, focus areas, cards with OKR links, arrows / drag, editing the board); phone and desktop
   'test-menu.mjs', // the hamburger menu by role, in sections: everyone (My Ministry, Leave, Operations → Weekly schedules), Hospitality (+ SR Hospitality), portal people (Applications → Portal), HR and admins (Admin); no Weekly Check-in or GP Dashboard
-  'test-admin-select.mjs', // Admin: home menu → Accounts (campus chips, search) → a row opens that person's page → Back keeps the search and the narrowed list
+  'test-admin-select.mjs', 'test-admin-archive-ui.mjs', // Admin: home menu → Accounts (campus chips, search) → a row opens that person's page → Back keeps the search and the narrowed list
   'test-admin-mentors.mjs', // Admin → Mentors: one card per mentor with their people (Waiting when not yet accepted), everyone with no mentor, the home card's count, a person's header names their mentor
   'test-admin-leave-page.mjs', // Admin → Leave page: campus chips + year, tiles, waiting with Approve/Decline, away/coming up, days used vs cap, earlier folded, names open the person
   'test-health-export.mjs',  // Base health → Export as slides: the deck, its figures against the page, PNG, close

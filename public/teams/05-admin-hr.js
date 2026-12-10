@@ -876,6 +876,11 @@ function adminPersonHtml_(){
     '<div class="pmeta" id="admSignIn">'+esc(x.google ? t('Signs in with Google') : x.signIn==='password' ? t('Signs in with an email and password') : t('Signs in with a username and PIN — not on Google yet'))+'</div>'+
     '<div class="pmeta">'+esc(campusName(x.campus))+' · '+esc(admWhere_(x))+(x.role?' · '+esc(x.role):'')+'</div>'+
     '</div></div>'+(chips?'<div class="teamStats">'+chips+'</div>':'')+'</div>';
+  /* archived: when, why, and a way back (Dec 2026) */
+  if(x.archived) h+='<div class="card adminArchCard" id="adminArchCard"><b>📦 '+esc(t('Archived'))+'</b>'+
+    '<p class="sub" style="margin:4px 0 8px">'+esc([x.archived.at ? gpT('Since {date}',{date:String(x.archived.at).slice(0,10)}) : '', x.archived.reason||''].filter(Boolean).join(' · ') || t('No reason given'))+'</p>'+
+    '<p class="hint" style="margin:0 0 8px">'+esc(t('They can’t sign in and aren’t counted on the base.'))+'</p>'+
+    (mine ? '' : '<button class="btn ghost" id="adminUnarchive">'+esc(t('Bring them back'))+'</button>')+'</div>';
   h+='<div class="card">'+adminRowBodyHtml_(x)+'</div>';
   return h;
 }
@@ -937,9 +942,9 @@ function adminAccountsHtml_(){
   var known_=CAMPUSES.map(function(c){ return c.id; });
   var other=list.filter(function(x){ return known_.indexOf(x.campus)===-1; });
   var tabs=CAMPUSES.map(function(c){
-    return {id:c.id, label:c.short, n:list.filter(function(x){ return x.campus===c.id; }).length};
+    return {id:c.id, label:c.short, n:list.filter(function(x){ return x.campus===c.id && !x.archived; }).length};
   });
-  if(other.length) tabs.push({id:'__other', label:t('Other'), n:other.length});
+  if(other.length) tabs.push({id:'__other', label:t('Other'), n:other.filter(function(x){ return !x.archived; }).length});
   // opens on the admin's own campus — the people they're usually looking for
   var activeTab = tabs.some(function(tb){ return tb.id===S.adminCampusTab; }) ? S.adminCampusTab
     : (tabs.some(function(tb){ return tb.id===S.me.campus; }) ? S.me.campus : tabs[0].id);
@@ -954,6 +959,9 @@ function adminAccountsHtml_(){
     esc(t('Search by name or username…'))+'"></div>'+
     '<p class="emptyLine" id="adminSearchEmpty" style="display:none">'+esc(t('No one matches that search.'))+'</p>';
   var shown = activeTab==='__other' ? other : list.filter(function(x){ return x.campus===activeTab; });
+  /* archived people go in their own section at the foot (Dec 2026, Andrew: "put the archived people in an archive section") */
+  var gone = shown.filter(function(x){ return x.archived; }).sort(function(a,b){ var A=(a.archived&&a.archived.at)||'', B=(b.archived&&b.archived.at)||''; return A<B ? 1 : A>B ? -1 : String(a.name).localeCompare(String(b.name)); });
+  shown = shown.filter(function(x){ return !x.archived; });
   /* Who still signs in with a PIN (Nov 2026, Andrew: "who hasn't signed in with Google yet"): active
      accounts with no Google account connected. Pending and archived accounts can't sign in at all. */
   var noGgl=shown.filter(function(x){ return x.active && !x.archived && !x.google; });
@@ -965,10 +973,11 @@ function adminAccountsHtml_(){
     shown=noGgl;
     h+='<p class="hint" id="adminGglHint" style="margin:6px 0">'+esc(t('These people still sign in with their username and PIN. Next time they open the app, it asks them to connect their Google account.'))+'</p>';
   }
-  if(!shown.length){
+  if(!shown.length && !gone.length){
     h+='<p class="sub" style="margin:0 0 8px">'+esc(t('No accounts yet.'))+'</p>';
     return h;
   }
+  if(!shown.length) h+='<p class="sub" style="margin:0 0 8px">'+esc(S.adminGgl ? t('No accounts yet.') : t('Everyone here is archived.'))+'</p>';
   h+='<p class="hint" style="margin:0 0 6px">'+esc(t('Tap someone to open their account.'))+'</p>';
   /* Two groups per campus, by kind of staff: the ministries (cafe, schools,
      outreach, media…) and the people who carry the base itself — YAP and
@@ -979,10 +988,21 @@ function adminAccountsHtml_(){
     if(!g.rows.length) return;
     h+='<div data-admingroup="'+g.id+'"><div class="mentorLabel" style="margin:12px 0 6px">'+esc(g.label)+' · '+g.rows.length+'</div>';
     h+='<div class="accCard adminList">';
-    g.rows.forEach(function(x, i){
+    g.rows.forEach(function(x, i){ h+=admAccRowHtml_(x, i); });
+    h+='</div></div>';
+  });
+  if(gone.length && !S.adminGgl){
+    h+='<div data-admingroup="archived" id="adminArchived"><details id="adminArchFold"'+(S.adminArchOpen?' open':'')+'><summary class="mentorLabel adminArchHead">📦 '+esc(t('Archived'))+' · '+gone.length+'</summary>'+
+      '<p class="hint" style="margin:4px 0 6px">'+esc(t('They can’t sign in and aren’t counted. Open someone to see why, or to bring them back.'))+'</p><div class="accCard adminList">'+
+      gone.map(function(x, i){ return admAccRowHtml_(x, 'a'+i); }).join('')+'</div></details></div>';
+  }
+  return h;
+}
+function admAccRowHtml_(x, i){
+    var h='';
     // the row key is the id; an account that somehow has none gets its own per-row key
     var key = x.id || ('row'+i);
-    var status = x.archived ? '📦 '+t('Archived') : !x.active ? '⏳ '+t('Pending approval') : (x.isAdmin ? '🛡️ '+t('Admin') : '');
+    var status = x.archived ? '📦 '+t('Archived')+(x.archived.at ? ' '+String(x.archived.at).slice(0,10) : '')+(x.archived.reason ? ' · '+x.archived.reason : '') : !x.active ? '⏳ '+t('Pending approval') : (x.isAdmin ? '🛡️ '+t('Admin') : '');
     var leadsN = (x.leads||[]).length;
     if(x.active && !x.archived && !x.google) status = (status?status+' · ':'')+'🔑 '+t('PIN only');
     if(x.worshipOnly) status = (status?status+' · ':'')+'🎵 '+t('Worship team only');
@@ -995,10 +1015,7 @@ function adminAccountsHtml_(){
         '<span class="rowSub">'+esc(summary)+'</span></span>'+
         '<span class="accChevron" style="transform:rotate(-90deg)">'+ACC_CHEVRON+'</span></button>'+
     '</div>';
-    });
-    h+='</div></div>';
-  });
-  return h;
+    return h;
 }
 
 /* Every real ministry on a campus as a checkbox — Campus Leadership's
@@ -1560,6 +1577,11 @@ function hrOpenDataUrl_(dataUrl, name){
 
 function bindAdmin(){
   if(S.view!=='admin' || !S.me || !S.me.isAdmin) return;
+  var unarch=document.getElementById('adminUnarchive');
+  if(unarch) unarch.onclick=function(){ var pid=S.adminPersonId, who=(S.adminStaff||[]).filter(function(p){ return p.id===pid; })[0]; if(!who || S.busy) return;
+    if(!gpAsk_(gpT('Bring {name} back? They can sign in again and are counted on the base.',{name:who.name}))) return;
+    S.busy=true; run('hrUnarchive',[S.auth.user,S.auth.pin,pid],function(d){ S.busy=false;
+      if(d && d.ok){ showMsg(gpT('{name} is back on the roster',{name:who.name})); adminRefreshQuiet_(); } else { showMsg(t('Could not save')); render(); } }, function(){ S.busy=false; showMsg(t('Could not save')); render(); }); };
   var back=document.getElementById('adminBack');
   if(back) back.onclick=function(){
     var to=back.getAttribute('data-adminback')||'week';
@@ -1685,7 +1707,11 @@ function bindAdmin(){
     });
     var empty=document.getElementById('adminSearchEmpty');
     if(empty) empty.style.display = (q && !anyVisible) ? '' : 'none';
+    var af=document.getElementById('adminArchFold');
+    if(af && q){ var hit=[].some.call(af.querySelectorAll('[data-adminrow]'), function(r){ return r.style.display!=='none'; }); if(hit) af.open=true; }
   };
+  var afold=document.getElementById('adminArchFold');
+  if(afold) afold.addEventListener('toggle', function(){ if(!(S.adminSearch||'').trim()) S.adminArchOpen=afold.open; });
   if(asr){
     asr.oninput=function(){ S.adminSearch=asr.value; adminFilter_(); };
     adminFilter_();

@@ -420,7 +420,7 @@ await page.addInitScript(() => { localStorage.setItem('gp-staff', JSON.stringify
 await page.goto(BASE + '/teams.html', { waitUntil: 'load' }); await page.waitForSelector('nav.bottom button', { timeout: 15000 });
 await page.evaluate(() => { S.view = 'admin'; S.adminSub = 'uview'; render(); });
 await page.waitForSelector('[data-uvacc="team|bible"]', { timeout: 10000 });
-ok('Admin → User view lists what teams and students can see, everything ticked', (await page.$$('[data-uvacc^="team|"]')).length === 10 && (await page.$$('[data-uvacc^="student|"]')).length === 6 && (await page.$$eval('[data-uvacc]', bs => bs.every(b => b.checked))));
+ok('Admin → User view lists what teams and students can see, everything ticked', (await page.$$('[data-uvacc^="team|"]')).length === 11 && (await page.$$('[data-uvacc^="student|"]')).length === 6 && (await page.$$eval('[data-uvacc]', bs => bs.every(b => b.checked))));
 await page.click('[data-uvacc="team|bible"]'); await page.waitForTimeout(700);
 ok('… untick the Bible for teams: saved at once, by the admin', mem.viewAccess && mem.viewAccess.team.off.join() === 'bible' && mem.viewAccess.team.byName === 'Uriah Admin');
 await page.click('[data-uvacc="student|habits"]'); await page.waitForTimeout(700);
