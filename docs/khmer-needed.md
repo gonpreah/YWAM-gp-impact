@@ -9992,3 +9992,12 @@ Each school's own list of classes (Preschool, Level 1…), boys and girls entere
 | Level {n} | កម្រិត {n} |
 | {n} classes | {n} ថ្នាក់ |
 
+## 245. SR Ministries: a Class column in the import (38-srmin.js, Dec 2026)
+
+Translated by Claude, not yet reviewed. "Class" in the first line is the spreadsheet heading and stays in English.
+
+| English | Khmer (draft) |
+|---|---|
+| Add a Class column to count each school class by class. | បន្ថែមជួរឈរ Class ដើម្បីរាប់សាលានីមួយៗតាមថ្នាក់។ |
+| {school} would have more than 20 classes. | {school} នឹងមានថ្នាក់លើសពី ២០។ |
+
