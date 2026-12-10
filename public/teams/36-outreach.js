@@ -20,7 +20,7 @@
    visits in one week, ministry by ministry — which teams meet where, what is over its places, and who is free. */
 var OR_DOW=['Sun','Mon','Tue','Wed','Thu','Fri','Sat'];
 var OR_ERR={};
-function orErrInit_(){ OR_ERR={ not_authorized:t('Only Outreach Teams and admins can change this.'), no_team:t('That team isn’t in the Teams Database any more.'),
+function orErrInit_(){ OR_ERR={ not_authorized:t('Only Outreach Teams, Evangelism and admins can change this.'), no_team:t('That team isn’t in the Teams Database any more.'),
   empty:t('Add a visit before publishing.'), too_many:t('That is more than this can hold.'), bad_ministry:t('Pick a ministry.'), busy:t('Someone else was saving — try again.'),
   empty_list:t('Keep at least one ministry on the list.'), bad_list:t('Could not save — try again.') }; }
 var OR_GROUPS=['base','outside'];
