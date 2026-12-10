@@ -9891,3 +9891,15 @@ Unreviewed draft. The label on the line across today in the team's week, and in 
 | English | Draft Khmer |
 |---|---|
 | Now · {time} | ឥឡូវ · {time} |
+
+## 240. A team's legal-documents link: only Outreach Teams staff or an admin make it (portal.html, Dec 2026)
+
+Shown on a team's portal dashboard (the leader) and on the staff record's signing-link card. "outreach teams staff" = the Outreach Teams ministry's people.
+
+| English | Draft Khmer |
+|---|---|
+| A signing link was made on {date}. | តំណសម្រាប់ចុះហត្ថលេខាត្រូវបានបង្កើតនៅថ្ងៃ {date}។ |
+| Our outreach teams staff sent you this link — ask them if you need it again. | បុគ្គលិកក្រុមផ្សព្វផ្សាយរបស់យើងបានផ្ញើតំណនេះមកអ្នក — សូមសួរពួកគេ ប្រសិនបើអ្នកត្រូវការវាម្តងទៀត។ |
+| Our outreach teams staff will send you this link once you’re getting ready to come. | បុគ្គលិកក្រុមផ្សព្វផ្សាយរបស់យើងនឹងផ្ញើតំណនេះមកអ្នក នៅពេលអ្នកកំពុងរៀបចំមក។ |
+| Only the outreach teams staff or an admin can make this link. | មានតែបុគ្គលិកក្រុមផ្សព្វផ្សាយ ឬអ្នកគ្រប់គ្រងប៉ុណ្ណោះ ដែលអាចបង្កើតតំណនេះបាន។ |
+| See who has signed | មើលអ្នកដែលបានចុះហត្ថលេខា |

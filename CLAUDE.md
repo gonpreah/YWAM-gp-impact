@@ -1221,8 +1221,13 @@ Hospitality's booking follows it as before.
 - **🔗 Links to send your team** (`teamLinksHtml_`, `#teamLinks`): one card with the team's **app link** (`#tappCard`) and the
   **legal-documents link** (`#signLinkCard`, `#slShow` / `#slMake` / `#slUrl` / `#slCopy` / `#slShare` / `#slTg`, `#slTally` "n of m
   have signed everything") — right under the hero on the leader's dashboard (once sent in), first thing on the Overview of the
-  team's record for staff (it left the People tab). The leader makes the signing link themself now: `portalMySignLink(user, pin,
-  make)` (the team's own account, once submitted; `not_team`, `not_submitted`; a team member's account has no application).
+  team's record for staff (it left the People tab). **Only Outreach Teams' people and admins make a team's signing link**
+  (Dec 2026, Andrew: "only the teams staff or admin can make the legal docs link"): `signLinkMaker_(s, c)` — app or portal admins,
+  and `canLogFor_` Outreach Teams on the team's campus (its people with or without a portal tick, its leader, the department's
+  director). `portalSignLink` answers `teams_staff_only` to anyone else, portal / HR staff included; `portalSignStatus` says
+  `canMake`. The team's leader only sees where it stands: `portalMySignLink(user, pin, make)` answers `canMake: false` and refuses
+  make (`teams_staff_only`); their card reads "See who has signed" and "Our outreach teams staff sent you this link"
+  (`signStaffOnlyHtml_`, `#signStaffOnly`). Anyone else's application keeps the record's rule. Khmer §240.
 - **Home like My Home** (Dec 2026, Andrew: "make the outreach team app view more like our impact app view"): the tabs are
   Home · Outreach · Numbers · Chores & meals · Resources with the staff app's line icons (`TEAM_SVG`), and the header is the
   language and ☰ (`#menuBtn`; `renderMenu` draws `teamMenuSections_()` — Learn Khmer, Stay connected, Resources, Add the
