@@ -9992,7 +9992,30 @@ Each school's own list of classes (Preschool, Level 1…), boys and girls entere
 | Level {n} | កម្រិត {n} |
 | {n} classes | {n} ថ្នាក់ |
 
-## 245. GPDTS → Finances → Advances (16-dts.js, Dec 2026)
+## 245. Admin → Accounts: the archived in their own section (05-admin-hr.js, Dec 2026)
+
+The archived people folded into their own section at the foot of Accounts, and "Bring them back" on their page. Translated by Claude, not yet reviewed.
+
+| English | Khmer (draft) |
+|---|---|
+| Since {date} | តាំងពី {date} |
+| No reason given | មិនបានផ្តល់មូលហេតុ |
+| They can’t sign in and aren’t counted on the base. | ពួកគេមិនអាចចូលបានទេ ហើយមិនត្រូវបានរាប់នៅមូលដ្ឋានទេ។ |
+| Bring them back | នាំពួកគេត្រឡប់មកវិញ |
+| Everyone here is archived. | អ្នកទាំងអស់នៅទីនេះត្រូវបានដាក់ក្នុងបណ្ណសារ។ |
+| They can’t sign in and aren’t counted. Open someone to see why, or to bring them back. | ពួកគេមិនអាចចូលបាន ហើយមិនត្រូវបានរាប់ទេ។ បើកម្នាក់ដើម្បីមើលមូលហេតុ ឬដើម្បីនាំពួកគេត្រឡប់មកវិញ។ |
+| Bring {name} back? They can sign in again and are counted on the base. | នាំ {name} ត្រឡប់មកវិញឬ? ពួកគេអាចចូលម្តងទៀត ហើយត្រូវបានរាប់នៅមូលដ្ឋាន។ |
+
+## 246. SR Ministries: a Class column in the import (38-srmin.js, Dec 2026)
+
+Translated by Claude, not yet reviewed. "Class" in the first line is the spreadsheet heading and stays in English.
+
+| English | Khmer (draft) |
+|---|---|
+| Add a Class column to count each school class by class. | បន្ថែមជួរឈរ Class ដើម្បីរាប់សាលានីមួយៗតាមថ្នាក់។ |
+| {school} would have more than 20 classes. | {school} នឹងមានថ្នាក់លើសពី ២០។ |
+
+## 247. GPDTS → Finances → Advances (16-dts.js, Dec 2026)
 
 The DTS team’s side of the Finance office’s advances: logging what they spend from each one, the receipt ticks, what is left over, and the settled ones. ប្រាក់បុរេប្រទាន is the word used for an advance here — check it reads naturally to the finance and DTS teams. Short labels: "Advanced", "Left over", "Over" sit in small boxes.
 
