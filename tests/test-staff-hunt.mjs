@@ -73,6 +73,9 @@ ok('the admin makes the groups: two of four, a guy in each', r.ok && G.length ==
 const samG = G.find(g => g.members.some(m => m.key === 's1')).id, other = G.find(g => g.id !== samG).id;
 r = await SH('uriah', 'groups', ['move', 's1', other]);
 ok('… and moves Sam to the other group', r.ok && r.game.groups.find(g => g.id === other).members.some(m => m.key === 's1'));
+/* the groups are made at random, so put Sara in the group Sam left — her selfie and his tick must land in different groups */
+if (r.game.groups.find(g => g.id === other).members.some(m => m.key === 's2')) r = await SH('uriah', 'groups', ['move', 's2', samG]);
+ok('… and Sara is in the group he left', r.ok && r.game.groups.find(g => g.id === samG).members.some(m => m.key === 's2'));
 r = await SH('uriah', 'start', [60]);
 ok('the admin starts it: an hour', r.ok && r.game.status === 'live' && r.game.mins === 60);
 ok('… the players can’t be changed while it runs', (await SH('uriah', 'players', [['s1']])).err === 'live');
