@@ -226,12 +226,39 @@ function shaped_(v, fallback) {
    real thing. Unparseable text reads as missing, as the shape check already
    treats a junk blob. */
 function readsOf_(mine) { return mine.__reads || (mine.__reads = new Map()); }
+/* And a warm server keeps what it read (Dec 2026, Uriah: "our Netlify credits are burning too fast" — calls took ~1.4 s).
+   Every call read whole blobs from the store — the staff list, with everyone's photos, megabytes of it — though
+   most hadn't changed since the last call this same server answered. Now the text of each blob read is kept in
+   memory with its ETag, and the next read is a conditional one: the store answers "unchanged" (304, no body) or the
+   new text. Never stale — the store is asked every time; it just doesn't send what we already have. Kept per server
+   instance, up to WARM_MAX bytes, the least recently read dropped first; skipped in the preview (demoScope) and for a
+   store without conditional reads (the tests' fakes). */
+const WARM = new Map(), WARM_MAX = 60e6, WARM_ONE = 15e6;
+let warmBytes = 0;
+function warmDrop_(key) { const w = WARM.get(key); if (w) { warmBytes -= w.text.length; WARM.delete(key); } }
+async function warmGet_(key) {
+  const st = store();
+  if (demoScope.getStore() || typeof st.getWithMetadata !== 'function') return st.get(key, { type: 'text' });
+  const had = WARM.get(key);
+  const r = await st.getWithMetadata(key, had ? { etag: had.etag, type: 'text' } : { type: 'text' });
+  if (!r) { warmDrop_(key); return null; }
+  if (had && r.etag && r.etag === had.etag && r.data == null) {
+    WARM.delete(key); WARM.set(key, had);   // most recently read goes to the end
+    return had.text;
+  }
+  warmDrop_(key);
+  if (typeof r.data === 'string' && r.etag && r.data.length <= WARM_ONE) {
+    WARM.set(key, { etag: r.etag, text: r.data }); warmBytes += r.data.length;
+    for (const k of WARM.keys()) { if (warmBytes <= WARM_MAX) break; warmDrop_(k); }
+  }
+  return r.data == null ? null : r.data;
+}
 async function readJSON(key, fallback) {
   const mine = requestScope.getStore();
   if (mine && mine.has(key)) return shaped_(copy_(mine.get(key)), fallback);
   if (!mine) return shaped_(await store().get(key, { type: 'json' }), fallback);
   const reads = readsOf_(mine);
-  if (!reads.has(key)) reads.set(key, store().get(key, { type: 'text' }).catch(function (e) { reads.delete(key); throw e; }));
+  if (!reads.has(key)) reads.set(key, warmGet_(key).catch(function (e) { reads.delete(key); throw e; }));
   const v = await reads.get(key);
   if (mine.has(key)) return shaped_(copy_(mine.get(key)), fallback);   // written while we waited
   if (typeof v !== 'string') return shaped_(copy_(v), fallback);       // a store that hands back objects (the tests' fakes)
@@ -550,6 +577,15 @@ function findStaff_(rows, username) {
 
 const WORSHIP_ONLY_FNS = new Set(['staffLogin', 'getMyBoot', 'markSeen', 'changePin', 'staffLinkGoogle', 'whubLoad', 'whubSet', 'whubDel']);
 async function verifyStaff_(username, pin, allowApplicant) {
+  /* Once per request (Dec 2026, Netlify's bill): a boot runs a dozen handlers side by side and each verified the same PIN,
+     each a try reserved and settled on the account's counter — ~40 blob writes and as many reads for one open by someone
+     signing in with a PIN. The first check in a request counts; the rest of that request knows the answer. */
+  const sc = requestScope.getStore();
+  const memo = sc ? '__cred:' + String(username) + ':' + crypto.createHash('sha256').update(String(pin == null ? '' : pin)).digest('hex') : '';
+  if (memo && sc.get(memo) === true) {
+    const known = findStaff_(await getStaff_(), username);   // not credOk_ again: a password is a slow hash on purpose
+    if (known) return verifiedTail_(known, allowApplicant);
+  }
   const guess = loginGuessable_(pin);
   if (guess && await isLoginLocked_(username)) { loginMarkLocked_(); return null; }   // the older, shared lock
   const rows = await getStaff_();
@@ -563,6 +599,10 @@ async function verifyStaff_(username, pin, allowApplicant) {
   }
   if (res.id) await loginSettle_(s.username, res, true);
   await clearLoginThrottle_(username, true);
+  if (memo) sc.set(memo, true);
+  return verifiedTail_(s, allowApplicant);
+}
+function verifiedTail_(s, allowApplicant) {
   // `active` used to only hide someone from the roster — nothing actually
   // stopped an inactive account from authenticating, so "deactivating"
   // somebody was cosmetic. Gating the one shared verify function closes that

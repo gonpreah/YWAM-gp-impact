@@ -6928,3 +6928,13 @@ merges to `main` (each one is a deploy, and every phone then downloads whatever 
   by its contents, so any change changes the page — `GP_VER_FILES` shrinks to the page when the page is stamped); it was
   ~55 HEADs at every open and pull. The real cost of static files is each deploy: a phone downloads every file that
   changed (km.js, ~330 KB compressed, changes in most merges), so fewer, batched merges to `main` save the most.
+- **A warm server keeps what it read** (`warmGet_` in api.js, used by `readJSON`): each blob's text with its ETag, in
+  memory (≤ 60 MB a server instance, the least recently read dropped first); the next read is `getWithMetadata(key,
+  {etag})`, so the store sends a body only when the blob changed — never stale, as the store is asked every time. Not in
+  the preview, nor with a store that has no conditional reads (the tests' fakes). `mutateKey_` / `mutateStaff_` still read
+  the store directly. **A PIN or password is checked once a call** (`verifyStaff_` keeps `__cred:<user>:<sha256 of the
+  pin>` in the request's scope; `verifiedTail_`): a boot's dozen parts each verified it, each a try reserved and settled
+  on the account's counter (~40 writes for one open) and, for a password, a PBKDF2 hash each. tests/test-warm-reads.mjs.
+- **Not changed, worth trying by hand**: Netlify → Site configuration → Functions → Region. Functions run in the US by
+  default and every user is in Cambodia; Singapore would cut each call's round trip, but only if the Blobs store is near
+  it too — measure a few calls before and after.

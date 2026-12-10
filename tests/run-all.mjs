@@ -16,6 +16,7 @@ import { fileURLToPath } from 'node:url';
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 
 const SERVER = [
+  'test-warm-reads.mjs',     // a warm server keeps what it read and asks the store "changed since?"; a PIN is checked once a call
   'test-admin-add.mjs',
   'test-mbook.mjs',
   'test-support-share.mjs',  // support raising: one tracker for a husband and wife — nothing shared until the other says yes, both change one list, each keeps a copy on stopping
