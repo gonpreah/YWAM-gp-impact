@@ -6891,3 +6891,18 @@ the main app." An installable web app, like the portal — not an App Store app.
   shows them too when the tasks are already loaded. The iCal feed is one way, re-read every 30 min
   (`GCAL_TTL_MS`): what is added in Google Calendar shows within the half hour; the app never writes.
 
+
+## Keeping Netlify's bill down (Dec 2026, Uriah: "our Netlify credits are burning too fast")
+A week before this: ~180,000 requests, ~4.2 GB downloaded, ~17,000 `api` calls (median ~1.4 s, ~145 KB each); the app was
+served at two addresses. Netlify charges for requests, bandwidth, function time and each production deploy — so batch
+merges to `main` (each one is a deploy, and every phone then downloads whatever files changed, km.js above all).
+- **One address** (netlify.toml, sw.js, the head of teams.html / portal.html): the app is impact.gonpreah.org. The site's
+  own address (transcendent-crostata-c9b7f4.netlify.app) is a 301 to it, except `sw.js` and `/.netlify/*` — a phone
+  installed from the old address must still fetch the new worker (a worker refuses a redirect) and a copy still open
+  there must still reach the server. On the old address the worker keeps nothing and answers every page with
+  `gpMoveHtml_`: it opens the same page on impact.gonpreah.org with the phone's `gp-*` keys in `#gpmove=…` (not the boot
+  copies, ≤20 KB a key, 120 KB in all) — the sign-in and the offline queue. The page there takes them only when
+  `document.referrer` is the old address, never over a key it already has, and takes the hash out of the address at once.
+  iPhones that added the app to the Home Screen from the old address should add it again from impact.gonpreah.org (it
+  opens with Safari's bar until then). Rules 1 and 2 can go once Netlify shows no traffic on the old address.
+  tests/test-one-address.mjs.

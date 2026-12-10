@@ -12,7 +12,7 @@
    answered from here; nor are Google Fonts (the page has fallbacks).
 
    Bump SHELL when the list changes; old caches are dropped on activate. */
-var SHELL = 'gp-shell-v61';   // v61: merged with v58, GPDTS → Finances → Advances (teams/16-dts.js, teams.css); v60: the Cafe's events and who will join (teams/50-cafeev.js); v59: the churches we go to (teams/51-churches.js); v57: Evangelism's week, the bridge to the ministries (teams/49-evhub.js); v56: call the coach, a voice call in the app (teams/48-call.js); v55: the invite QR (teams/47-invite.js, go.html); v52: local outreach, the campus's outreach calendar (teams/44-localout.js); v54: Community Night invites (teams/46-cninvite.js); v51: our socials with QR codes and Learn Khmer in a team's view (socials.js, vendor/qrcode.js); v50: a short-term team's own view of the app (teams/43-teamapp.js); v49: the sign-up's four parts, the access code, Getting set up and the tour (teams/42-tour.js); v48: Train's and the Cafe's numbers month by month (teams/41-mbook.js); v47: the Community Night and Friday staff development rotas (teams/40-rota.js); v46: jobs and the year's plan (teams/39-jobs.js, jobs.js); v45: SR Ministries' quarter book (teams/38-srmin.js); v44: the Bible's reading plans (bible-plans.js); v43: the verse of the day (teams/37-bible.js); v42: Outreach Teams' schedules and the ministries directory (teams/36-outreach.js); v41: Worship Hub on My Ministry (teams/35-worshiphub.js, worship.html, worship-shim.js — it opens offline); v40: My finances (teams/34-myfinance.js); v39: performance improvement plans (teams/33-pip.js); v38: Culinary's Kitchen Finance (teams/32-kitchen.js); v37: My Ministry opens on Today (teams/31-today.js); v36: the Advisory Board's invite, oversight and room (teams/30-boardroom.js); v35: the quarterly report, ministry by ministry (teams/29-report.js); v34: Rocks and the Scorecard (teams/28-rocks.js); v33: the leadership meeting (teams/27-meeting.js); v32: the Worship rota (teams/26-worship.js); v31: Intercession's Wednesdays and the fast (teams/25-intercession.js); v30: the school tool (teams/24-school.js); v29: the structure whiteboard (teams/23-structure.js); v28: the steps after sign-up (teams/22-setup.js); v27: Santa and the welcome to points (teams/20-game.js); v26: talk it through → tasks (teams/21-voice.js); v25: the week's board (teams/20-game.js); v24: Today, search and the app's own sheets (teams/19-ux.js); v23: the Library together (teams/18-library-plus.js); v22: Tests (teams/17-tests.js); v21: GP Tasks as an app of its own (tasks.html); v20: GPDTS on My Ministry (teams/16-dts.js); v19: Learn Khmer's grammar (khmer-grammar.js); v18: Learn Khmer (teams/15-khmer.js, khmer-vocab.js); v17: GP Tasks and the Calendar redone; v16: student preview + student portal; v15: the Calendar (teams/13-calendar.js); v14: GP Tasks (teams/12-tasks.js); v2: the portal is in the shell too; v3: the Library; v4: its Khmer; v5: the letterhead;
+var SHELL = 'gp-shell-v62';   // v62: one address — on the old Netlify address the worker moves people to impact.gonpreah.org; v61: merged with v58, GPDTS → Finances → Advances (teams/16-dts.js, teams.css); v60: the Cafe's events and who will join (teams/50-cafeev.js); v59: the churches we go to (teams/51-churches.js); v57: Evangelism's week, the bridge to the ministries (teams/49-evhub.js); v56: call the coach, a voice call in the app (teams/48-call.js); v55: the invite QR (teams/47-invite.js, go.html); v52: local outreach, the campus's outreach calendar (teams/44-localout.js); v54: Community Night invites (teams/46-cninvite.js); v51: our socials with QR codes and Learn Khmer in a team's view (socials.js, vendor/qrcode.js); v50: a short-term team's own view of the app (teams/43-teamapp.js); v49: the sign-up's four parts, the access code, Getting set up and the tour (teams/42-tour.js); v48: Train's and the Cafe's numbers month by month (teams/41-mbook.js); v47: the Community Night and Friday staff development rotas (teams/40-rota.js); v46: jobs and the year's plan (teams/39-jobs.js, jobs.js); v45: SR Ministries' quarter book (teams/38-srmin.js); v44: the Bible's reading plans (bible-plans.js); v43: the verse of the day (teams/37-bible.js); v42: Outreach Teams' schedules and the ministries directory (teams/36-outreach.js); v41: Worship Hub on My Ministry (teams/35-worshiphub.js, worship.html, worship-shim.js — it opens offline); v40: My finances (teams/34-myfinance.js); v39: performance improvement plans (teams/33-pip.js); v38: Culinary's Kitchen Finance (teams/32-kitchen.js); v37: My Ministry opens on Today (teams/31-today.js); v36: the Advisory Board's invite, oversight and room (teams/30-boardroom.js); v35: the quarterly report, ministry by ministry (teams/29-report.js); v34: Rocks and the Scorecard (teams/28-rocks.js); v33: the leadership meeting (teams/27-meeting.js); v32: the Worship rota (teams/26-worship.js); v31: Intercession's Wednesdays and the fast (teams/25-intercession.js); v30: the school tool (teams/24-school.js); v29: the structure whiteboard (teams/23-structure.js); v28: the steps after sign-up (teams/22-setup.js); v27: Santa and the welcome to points (teams/20-game.js); v26: talk it through → tasks (teams/21-voice.js); v25: the week's board (teams/20-game.js); v24: Today, search and the app's own sheets (teams/19-ux.js); v23: the Library together (teams/18-library-plus.js); v22: Tests (teams/17-tests.js); v21: GP Tasks as an app of its own (tasks.html); v20: GPDTS on My Ministry (teams/16-dts.js); v19: Learn Khmer's grammar (khmer-grammar.js); v18: Learn Khmer (teams/15-khmer.js, khmer-vocab.js); v17: GP Tasks and the Calendar redone; v16: student preview + student portal; v15: the Calendar (teams/13-calendar.js); v14: GP Tasks (teams/12-tasks.js); v2: the portal is in the shell too; v3: the Library; v4: its Khmer; v5: the letterhead;
                               // v6: the Library's Khmer is kept the first time it's read, not downloaded on install;
                               // v7: the legal documents' Khmer (legal-km.js); v8: teams.html's code in teams/; v9: the dashboard joins it; v10: and goes (numbers are My Ministry's); v11: the finance tool (finance.js, teams/09-finance.js); v12: the app's own fonts (fonts/); v13: 360 reviews (teams/10-review360.js)
 var NET_WAIT_MS = 4000;
@@ -33,7 +33,37 @@ var PRECACHE = [
   'tasks.html', 'tasks-manifest.json', 'tasks-180.png', 'tasks-512.png'
 ];
 
+/* One address (Dec 2026). The app lives at impact.gonpreah.org; the site's own Netlify address served it a second time,
+   and every phone that added it to the Home Screen from there kept a copy of all its files there too. netlify.toml now
+   sends that address to the new one, except this file and the server calls — so a phone installed from the old address
+   gets this worker, and on that address it keeps nothing and opens every page on the new address instead (gpMoveHtml_),
+   bringing the phone's sign-in and anything not yet sent along (the page there takes it only when it came from here). */
+var GP_OLD_HOST = 'transcendent-crostata-c9b7f4.netlify.app', GP_HOME = 'https://impact.gonpreah.org';
+var GP_MOVING = self.location.hostname === GP_OLD_HOST;
+var GP_MOVE_PAGES = { '/teams.html': 1, '/tasks.html': 1, '/portal.html': 1, '/help.html': 1, '/go.html': 1 };
+function gpMoveTo_(url) {
+  var path = GP_MOVE_PAGES[url.pathname] ? url.pathname : '/teams.html';   // '/', index.html and the rest open the app
+  return GP_HOME + path + url.search;
+}
+function gpMoveHtml_(url) {
+  var dest = JSON.stringify(gpMoveTo_(url)).replace(/</g, '\\u003c');
+  return new Response('<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">' +
+    '<title>YWAM GP</title></head><body style="margin:0;min-height:100vh;display:flex;align-items:center;justify-content:center;' +
+    'background:#17150F;color:#FAF6F0;font:16px/1.5 system-ui,sans-serif;text-align:center;padding:24px;box-sizing:border-box">' +
+    '<div id="m">Opening YWAM GP at its new address&hellip;<br><small>impact.gonpreah.org</small></div><script>(function(){' +
+    'var dest=' + dest + ',carry={},n=0;' +
+    'try{for(var i=0;i<localStorage.length;i++){var k=localStorage.key(i);' +
+    'if(!/^gp-/.test(k)||/boot-cache|-test$|^gp-ggl-redirect$/.test(k))continue;var v=localStorage.getItem(k);' +
+    'if(v==null||v.length>20000||n+v.length>120000)continue;carry[k]=v;n+=v.length;}}catch(e){}' +
+    'var h=\'\';try{if(Object.keys(carry).length)h=\'#gpmove=\'+encodeURIComponent(JSON.stringify(carry));}catch(e){}' +
+    'function go(){location.replace(dest+h);}' +
+    'if(navigator.onLine===false){document.getElementById(\'m\').innerHTML=\'YWAM GP has moved to impact.gonpreah.org.<br>Connect to the internet to open it.\';' +
+    'window.addEventListener(\'online\',go);return;}go();})();<\/script></body></html>',
+    { headers: { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store' } });
+}
+
 self.addEventListener('install', function (e) {
+  if (GP_MOVING) { e.waitUntil(self.skipWaiting()); return; }   // nothing to keep on the old address
   e.waitUntil(caches.open(SHELL).then(function (c) {
     // one missing file must not stop the rest from being kept
     return Promise.all(PRECACHE.map(function (u) { return c.add(new Request(u, { cache: 'reload' })).catch(function () {}); }));
@@ -42,7 +72,7 @@ self.addEventListener('install', function (e) {
 
 self.addEventListener('activate', function (e) {
   e.waitUntil(caches.keys().then(function (keys) {
-    return Promise.all(keys.filter(function (k) { return k.indexOf('gp-shell-') === 0 && k !== SHELL; })
+    return Promise.all(keys.filter(function (k) { return GP_MOVING || (k.indexOf('gp-shell-') === 0 && k !== SHELL); })
       .map(function (k) { return caches.delete(k); }));
   }).then(function () { return self.clients.claim(); }));
 });
@@ -52,6 +82,7 @@ self.addEventListener('fetch', function (e) {
   if (req.method !== 'GET') return;
   var url = new URL(req.url);
   if (url.origin !== self.location.origin) return;
+  if (GP_MOVING) { if (req.mode === 'navigate' && req.destination === 'document') e.respondWith(gpMoveHtml_(url)); return; }
   if (url.pathname.indexOf('/.netlify/') === 0) return;
   if (/^[0-9a-f]{12}$/.test(url.searchParams.get('v') || '') && /\.(js|css|woff2)$/.test(url.pathname)) { e.respondWith(versioned_(req, url)); return; }
   e.respondWith(networkFirst_(req, e));

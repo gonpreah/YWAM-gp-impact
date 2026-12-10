@@ -188,7 +188,7 @@ const BROWSER = [
   'test-hr-candidates-page.mjs', // the Candidates tab and the bell: reminders open HR, tiles + follow-ups due, type/stage chips + search, add, move stage, next step, note, archive
   'test-habit-taps.mjs',    // habit tiles stay responsive on a slow or dead connection
   'test-personality-ui.mjs', // the test, the type page and the directory avatars, driven for real
-  'test-hero-steady-ui.mjs',  // My Home's card is one size while it loads; numbers don't re-count on a redraw
+  'test-hero-steady-ui.mjs', 'test-one-address.mjs',  // My Home's card is one size while it loads; numbers don't re-count on a redraw
   'test-ywam-gp.mjs',     // YWAM GP: Campus Leadership titles, YWAM GP roles, the advisory board and its logins, moving into Campus Leadership waits for an admin
   'test-ywam-gp-ui.mjs',  // the YWAM GP page, Team views for YWAM GP and the board, the board's own sign-in, picking a title, approvals
   'test-one-on-one-ui.mjs', // 1-on-1s: the check-in, the mentor's sheet, follow-ups, the monthly dots
