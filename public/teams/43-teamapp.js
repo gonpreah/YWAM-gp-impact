@@ -347,7 +347,7 @@ function teamOutHtml_(){
       var past=d===today && !v.allDay && (v.to||'') && v.to<=nowHm_(), nowRow='';
       if(d===today && !v.allDay && !nowDone && v.from && v.from>nowHm_()){ nowDone=true; nowRow=toNowRowHtml_(); }
       return nowRow+'<div class="toVisit'+(v.base?' base':'')+(past?' past':'')+'"><div class="toTime">'+(v.allDay ? esc(t('All day')) : esc(toTimeTxt_(v)))+'</div><div><b>'+esc((v.base && v.icon ? v.icon+' ' : '')+t(v.ministry||''))+'</b>'+(v.group ? ' <span class="toGroup">· 👥 '+esc(v.group)+'</span>' : '')+
-        (v.location?'<div class="sub" style="margin:0">📍 '+esc(v.location)+'</div>':'')+(v.note?'<div class="sub" style="margin:0">'+esc(v.note)+'</div>':'')+'</div></div>'; }).join('')+
+        (v.location?'<div class="sub" style="margin:0">📍 '+esc(v.location)+'</div>':'')+(v.ride?'<div class="sub toRide" style="margin:0">🚐 '+esc(v.ride==='booked' ? t('Transport arranged') : v.ride)+'</div>':'')+(v.note?'<div class="sub" style="margin:0">'+esc(v.note)+'</div>':'')+'</div></div>'; }).join('')+
       (d===today && !nowDone ? (nowDone=true, toNowRowHtml_()) : '')+'</div>';
   }).join('');
   return h+toIcsBtn_();
@@ -357,7 +357,7 @@ function toLook_(){ var v=S.tapp.toLook; if(!v){ try { v=localStorage.getItem('g
 /* one visit's lines, as the list shows them — the week and the month show it under them when it is tapped */
 function toVisitHtml_(v){
   return '<div class="toVisit'+(v.base?' base':'')+'"><div class="toTime">'+(v.allDay ? esc(t('All day')) : esc(toTimeTxt_(v)))+'</div><div><b>'+esc((v.base && v.icon ? v.icon+' ' : '')+t(v.ministry||''))+'</b>'+(v.group ? ' <span class="toGroup">· 👥 '+esc(v.group)+'</span>' : '')+
-    (v.location?'<div class="sub" style="margin:0">📍 '+esc(v.location)+'</div>':'')+(v.note?'<div class="sub" style="margin:0">'+esc(v.note)+'</div>':'')+'</div></div>';
+    (v.location?'<div class="sub" style="margin:0">📍 '+esc(v.location)+'</div>':'')+(v.ride?'<div class="sub toRide" style="margin:0">🚐 '+esc(v.ride==='booked' ? t('Transport arranged') : v.ride)+'</div>':'')+(v.note?'<div class="sub" style="margin:0">'+esc(v.note)+'</div>':'')+'</div></div>';
 }
 function toStay_(vs){ var tr=(S.tapp.trip)||{}, a=tr.from || (vs[0]||{}).date || todayStr(), b=tr.to || (vs[vs.length-1]||{}).date || a; return { from:a, to:b }; }
 function toDayCardHtml_(d, vs){

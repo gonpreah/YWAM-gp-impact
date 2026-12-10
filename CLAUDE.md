@@ -1069,6 +1069,29 @@ under Community Service for Siem Reap — `MINISTRY_MOVES_AT`; the EV leader's j
   (`#evPeople`). `evAdmin(user, pin, campus, page)`: writing — admins, and `canLogFor_` Evangelism (wherever it sits on that campus,
   `normDept_`) — `evCanEdit_`; reading — those and Outreach Teams (`evCanSee_`).
 - tests/test-invite.mjs (server and pages), test-team-app.mjs. Khmer §216. sw.js SHELL v55.
+## Evangelism's My Ministry: the bridge to the ministries (teams/49-evhub.js, Dec 2026, Andrew)
+"Have this be synced with the outreach teams my ministry. having a shared outreach teams schedule … the EV leader … lead out evangelism
+with not only outreach teams but with our campus staff team … helping the outreach team coordinator with communicating with the other
+ministry leaders both in campus and outside ministries … helping to book transportation for teams … the EV leader is the bridge for the
+inside and outside ministries."
+- **Tabs** (`isEvMinistry_`, `mmTabsFor_`; `mmTopX_(sel)` makes the schedule and local outreach top tabs for it alone): **🧭 This week**
+  (`evhub`, `evHubHtml_`, the first tab under its own name) · **Team schedule** (`orsched` — the SAME schedule Outreach Teams keeps) ·
+  **Local outreach** · Our tools (Ministries & contacts, the Community Night rota, the invite page) · Our plan.
+- **Shared, both ways**: `orAuth_` lets Evangelism (`canLogFor_` Evangelism wherever it sits, `normDept_`) edit the schedule and the
+  directory, as Outreach Teams and admins do (`a.ev`).
+- **This week** (`#evHub`, one `outreachBoard` load): the role (`#evRole`, its job description `#evJob`), teams here and coming in 30 days
+  (`#evTeams`, `[data-evteam]` → that team's schedule), this week's visits day by day (`#evWeek`, `[data-evvisit]`, badges), **Ministries to
+  ask** (`#evAsk`: each visit in four weeks not yet a yes, by ministry, outside first, leaders named, `[data-evaskset="trip|visit|asked|yes|no"]`,
+  📋 the message `[data-evaskcopy]` = `orTellText_`), **Transport to book** (`#evRide`: visits to outside ministries in two weeks and any
+  marked as needing it — `[data-evrideopen]` → `#evRideNote` / `#evRideSave`, `[data-evrideset="…|none|need"]`; booked ones folded), and
+  the shared Today's counters (`todayPaneHtml_`).
+- **The marks live beside the schedule, never in it** (`sc.coord` = {visitId: {ask, askBy, askAt, ride, rideNote, rideBy, rideAt}},
+  `outreachCoord(user, pin, campus, tripId, visitId, {ask?, ride?, rideNote?})`, `OR_ASK` / `OR_RIDE`; `orSchedOut_` sends `coord`; a save
+  keeps it): marking one is never a change to publish. **A booked ride reaches the team** — `orExpand_(…, coord)` gives the visit `ride`
+  (the note), shown with 🚐 in their portal and GP app.
+- The EV leader's job description (public/jobs.js) has the bridge, the transport and leading the campus staff in evangelism.
+- tests/test-ev-hub.mjs. Khmer §247. sw.js SHELL v57.
+
 ## Local outreach: the campus's outreach calendar, run by Evangelism (teams/44-localout.js; api.js "Local outreach", Dec 2026, Uriah)
 "Mobilize our outreach teams to be doing and carrying a lot of the evangelism and local outreach … parks … local churches … high
 schools and colleges … English corners … game nights … use our base as a ministry hub."
@@ -1301,7 +1324,7 @@ those churches, so that we can help arrange it for the teams."
   quick app on Home (`#teamChurchGo`, `tchurch` in `TEAM_VIEWS`, `teamChurchHtml_`, `#tChurch`) once there is one. Feature `churches`
   (Admin → User view → What they can see). Applicants and the board are not let in.
 - Next, if wanted: which team goes to which church on a Sunday (today a "Something else" visit on its schedule does it).
-- tests/test-churches.mjs. Khmer §246. sw.js SHELL v59.
+- tests/test-churches.mjs. Khmer §249. sw.js SHELL v59.
 
 ## The scavenger hunt in a team's app (end of teams/43-teamapp.js; api.js "The scavenger hunt", Dec 2026, Andrew)
 "Can you add a scavenger hunt feature onto the team view for the app?" — the base's "Scavenger hunt · Teams edition" sheet.
@@ -1598,8 +1621,13 @@ schedules move into the app (nothing is written to Google).
   on a NEW visit a tap on a Work duties tile (`data-orfwork`) adds it to or takes it out of `f.duties` = [{key, n}] (`orDutyToggle_`,
   `orDutiesOn_`, `orDutyIdx_`); with two or more, `#orDuties` asks how many on each (`[data-ordutyn]`) and the single "How many going"
   (`#orfPeopleBox`) steps aside; Save makes one visit a duty, same day, time and repeat, each with its own `people` (and the same to
-  any teams in "Also add the same to" — `orCopyTo_` takes a list). A tap on any other ministry lets the duties go; an existing visit
-  stays one duty. Nothing new on the server. Khmer §237.
+  any teams in "Also add the same to" — `orCopyTo_` takes a list). An existing visit stays one duty. Nothing new on the server. Khmer §237.
+- **Several places at once, any of them** (Dec 2026, Andrew: "when adding a visit for the outreach team schedules, be able to select more
+  than one" — ministries / places): on a NEW visit every tile — a ministry, one of its schools (`data-orfsub`), a work duty — goes in or
+  out of `f.duties` = [{key, sub, n}] (`orDutyToggle_(f, key, sub)`; `#orMultiHint`); `orDutiesOn_` counts two or more. `#orDuties` then
+  asks "How many going to each?" (empty = the whole team; "on each duty" when all are duties), its boxes keyed `key~sub`
+  (`orDutyKey_` / `orDutyAt_`); `#orSel` says "n places" (`orAllWork_`); Save makes one visit a place, each keeping its school ("n visits
+  added"). A "Use its time" chip only sets the times while several are picked. Changing Base / Outside lets them go. Khmer §248.
 - **12-hour times and where the day is now, in the team's app** (Dec 2026, Andrew: "for the teams app view, can you not do military time.
   Also like a line showing where they're at in the time of the day in the outreach schedule view"): every time a team reads is `orTime_` (the
   calendar's `calTime_`: 9:00 AM) — the List and the visit under the week (`toTimeTxt_`), Coming up on Home, the scavenger hunt's times
@@ -2099,6 +2127,12 @@ GP Education.)
   every screen. A school with classes shows a row a class (`[data-srqcrow]`, `[data-srqc="sid|cid|0|1"]`); a quarter saved by age
   before says so (`#srqOldAge`, `[data-srqbycls]` → count by class); one with no classes points to adding them (`[data-srqclsgo]`).
   Dashboard: 📚 By class (`#srqClsDash`, `[data-srqclssch]`, `[data-srqclsline]`), for the same quarter chip as the age groups. Khmer §244.
+- **A Class column in the import** (Dec 2026, Andrew sent LTN's student list to bring in): "Bring in from a spreadsheet" reads an optional
+  Class column (and Village as the school). Each class named is added to its school by name (`added.classes`; its age group is the one
+  most of its rows are in, `cage`; "Kim - L1" gives the teacher Kim; ≤20 a school, else `too_many_classes`), and the quarter keeps the
+  class counts (`c`) beside the age groups. **A quarter's age groups are kept as given whenever they add up to the classes' boys and
+  girls** (a list counted child by child), else worked out from each class's age group (`srqCleanQ_`). Real student lists never go in
+  the repo — the app only ever holds counts.
 - tests/test-srq.mjs (server), tests/test-srq-ui.mjs. Khmer §186. sw.js SHELL v45.
 
 ## Intercession on My Ministry — Wednesdays and the fast (teams/25-intercession.js, Nov 2026, Uriah)

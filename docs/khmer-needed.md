@@ -10006,7 +10006,74 @@ The archived people folded into their own section at the foot of Accounts, and "
 | They can’t sign in and aren’t counted. Open someone to see why, or to bring them back. | ពួកគេមិនអាចចូលបាន ហើយមិនត្រូវបានរាប់ទេ។ បើកម្នាក់ដើម្បីមើលមូលហេតុ ឬដើម្បីនាំពួកគេត្រឡប់មកវិញ។ |
 | Bring {name} back? They can sign in again and are counted on the base. | នាំ {name} ត្រឡប់មកវិញឬ? ពួកគេអាចចូលម្តងទៀត ហើយត្រូវបានរាប់នៅមូលដ្ឋាន។ |
 
-## 246. Outreach Teams and a team’s app: the churches we go to (51-churches.js, Dec 2026)
+## 246. SR Ministries: a Class column in the import (38-srmin.js, Dec 2026)
+
+Translated by Claude, not yet reviewed. "Class" in the first line is the spreadsheet heading and stays in English.
+
+| English | Khmer (draft) |
+|---|---|
+| Add a Class column to count each school class by class. | បន្ថែមជួរឈរ Class ដើម្បីរាប់សាលានីមួយៗតាមថ្នាក់។ |
+| {school} would have more than 20 classes. | {school} នឹងមានថ្នាក់លើសពី ២០។ |
+
+## 247. Evangelism’s week: the bridge to the ministries (49-evhub.js, Dec 2026)
+
+Evangelism’s My Ministry built round the EV leader: the shared team schedule, ministries to ask, transport to book. Translated by Claude, not yet reviewed.
+
+| English | Khmer (draft) |
+|---|---|
+| This week | សប្តាហ៍នេះ |
+| Team schedule | កាលវិភាគក្រុម |
+| The bridge between our teams and the ministries | ស្ពានរវាងក្រុមរបស់យើង និងកិច្ចការបម្រើនានា |
+| Lead evangelism with the outreach teams and our campus staff. | ដឹកនាំការប្រកាសដំណឹងល្អជាមួយក្រុមចេញផ្សព្វផ្សាយ និងបុគ្គលិកមូលដ្ឋានរបស់យើង។ |
+| Help the outreach coordinator: ask the ministries — on the base and outside — to host teams, and confirm the days. | ជួយអ្នកសម្របសម្រួលក្រុមចេញផ្សព្វផ្សាយ៖ ស្នើសុំកិច្ចការបម្រើ — នៅក្នុង និងក្រៅមូលដ្ឋាន — ឲ្យទទួលក្រុម ហើយបញ្ជាក់ថ្ងៃ។ |
+| Book transport for teams going to and from the ministries. | កក់ការដឹកជញ្ជូនសម្រាប់ក្រុមដែលទៅ និងមកពីកិច្ចការបម្រើនានា។ |
+| Run the local outreach calendar and Community Night’s outreach side. | រៀបចំប្រតិទិនចេញផ្សព្វផ្សាយក្នុងតំបន់ និងផ្នែកផ្សព្វផ្សាយនៃយប់សហគមន៍។ |
+| Read the whole job description | អានការពិពណ៌នាការងារទាំងមូល |
+| Teams here and coming | ក្រុមដែលនៅទីនេះ និងកំពុងមក |
+| the next 30 days | ៣០ ថ្ងៃខាងមុខ |
+| Schedule in draft | កាលវិភាគជាសេចក្តីព្រាង |
+| Schedule published | កាលវិភាគបានផ្សព្វផ្សាយ |
+| No teams here or coming in the next 30 days. | គ្មានក្រុមនៅទីនេះ ឬកំពុងមកក្នុង ៣០ ថ្ងៃខាងមុខទេ។ |
+| This week’s visits | ការទៅលេងនៅសប្តាហ៍នេះ |
+| No team visits in the next seven days. | គ្មានការទៅលេងរបស់ក្រុមក្នុង ៧ ថ្ងៃខាងមុខទេ។ |
+| Open the team schedule | បើកកាលវិភាគក្រុម |
+| Ministries to ask | កិច្ចការបម្រើដែលត្រូវសួរ |
+| Each visit in the next four weeks that a ministry hasn’t said yes to yet. Send them the message, then mark what they said. | ការទៅលេងនីមួយៗក្នុងបួនសប្តាហ៍ខាងមុខ ដែលកិច្ចការបម្រើមិនទាន់យល់ព្រម។ ផ្ញើសារទៅពួកគេ រួចសម្គាល់អ្វីដែលពួកគេបាននិយាយ។ |
+| Every ministry has said yes to its visits in the next four weeks. | កិច្ចការបម្រើទាំងអស់បានយល់ព្រមចំពោះការទៅលេងរបស់ខ្លួនក្នុងបួនសប្តាហ៍ខាងមុខ។ |
+| Asked | បានសួរ |
+| They said yes | ពួកគេយល់ព្រម |
+| Can’t host | មិនអាចទទួលបាន |
+| Can’t | មិនបាន |
+| Not asked yet | មិនទាន់សួរ |
+| Transport needed | ត្រូវការការដឹកជញ្ជូន |
+| No transport needed | មិនត្រូវការការដឹកជញ្ជូន |
+| Outside ministry | កិច្ចការបម្រើខាងក្រៅ |
+| Base ministry | កិច្ចការបម្រើក្នុងមូលដ្ឋាន |
+| Who drives, pickup time… | អ្នកណាបើកបរ ម៉ោងមកទទួល… |
+| Book it | កក់ |
+| Not needed | មិនត្រូវការ |
+| Not booked | មិនទាន់កក់ |
+| Transport to book | ការដឹកជញ្ជូនដែលត្រូវកក់ |
+| Visits to outside ministries in the next two weeks, and any marked as needing transport. Once booked, the team sees it on their schedule. | ការទៅលេងកិច្ចការបម្រើខាងក្រៅក្នុងពីរសប្តាហ៍ខាងមុខ និងការទៅលេងណាដែលត្រូវបានសម្គាល់ថាត្រូវការការដឹកជញ្ជូន។ ពេលកក់រួច ក្រុមនឹងឃើញវានៅលើកាលវិភាគរបស់ពួកគេ។ |
+| Nothing to book in the next two weeks. | គ្មានអ្វីត្រូវកក់ក្នុងពីរសប្តាហ៍ខាងមុខទេ។ |
+| {n} booked | បានកក់ {n} |
+| Count today’s outreach | រាប់ការចេញផ្សព្វផ្សាយថ្ងៃនេះ |
+| Transport booked | បានកក់ការដឹកជញ្ជូន |
+| Transport arranged | បានរៀបចំការដឹកជញ្ជូន |
+| Only Outreach Teams, Evangelism and admins can change this. | មានតែក្រុមចេញផ្សព្វផ្សាយ ការប្រកាសដំណឹងល្អ និងអ្នកគ្រប់គ្រងប៉ុណ្ណោះ ដែលអាចផ្លាស់ប្តូររឿងនេះ។ |
+
+## 248. Outreach schedules: a visit to several places at once (36-outreach.js, Dec 2026)
+
+On a new visit, several ministries or schools can be ticked; each becomes its own visit. Translated by Claude, not yet reviewed.
+
+| English | Khmer (draft) |
+|---|---|
+| Tap more than one to add the same visit to several places at once — each is saved as its own visit. | ចុចលើច្រើនជាងមួយ ដើម្បីបន្ថែមដំណើរទស្សនកិច្ចដូចគ្នាទៅកន្លែងច្រើនក្នុងពេលតែមួយ — នីមួយៗត្រូវបានរក្សាទុកជាដំណើរទស្សនកិច្ចដាច់ដោយឡែក។ |
+| {n} places | {n} កន្លែង |
+| How many going to each? | តើមានប៉ុន្មាននាក់ទៅកន្លែងនីមួយៗ? |
+| {n} visits added | បានបន្ថែមដំណើរទស្សនកិច្ច {n} |
+
+## 249. Outreach Teams and a team’s app: the churches we go to (51-churches.js, Dec 2026)
 
 The churches our staff attend, where they are and who goes, for arranging Sunday with the teams. "Church" is ព្រះវិហារ as elsewhere in the app. Translated by Claude, not yet reviewed.
 
