@@ -10062,7 +10062,49 @@ Evangelism’s My Ministry built round the EV leader: the shared team schedule, 
 | Transport arranged | បានរៀបចំការដឹកជញ្ជូន |
 | Only Outreach Teams, Evangelism and admins can change this. | មានតែក្រុមចេញផ្សព្វផ្សាយ ការប្រកាសដំណឹងល្អ និងអ្នកគ្រប់គ្រងប៉ុណ្ណោះ ដែលអាចផ្លាស់ប្តូររឿងនេះ។ |
 
-## 248. Outreach schedules: a visit to several places at once (36-outreach.js, Dec 2026)
+## 248. GPDTS → Finances → Advances (16-dts.js, Dec 2026)
+
+The DTS team’s side of the Finance office’s advances: logging what they spend from each one, the receipt ticks, what is left over, and the settled ones. ប្រាក់បុរេប្រទាន is the word used for an advance here — check it reads naturally to the finance and DTS teams. Short labels: "Advanced", "Left over", "Over" sit in small boxes.
+
+- `Advances` → ប្រាក់បុរេប្រទាន
+- `1 day out` → ចេញ ១ ថ្ងៃហើយ
+- `1 out now` → ១ កំពុងនៅខាងក្រៅ
+- `Advanced` → បានផ្តល់ជាមុន
+- `All of it is spent. Bring the receipts to the Finance office — once they settle it, these spends become expenses.` → វាត្រូវបានចំណាយអស់ហើយ។ សូមយកបង្កាន់ដៃទៅការិយាល័យហិរញ្ញវត្ថុ — ពេលពួកគេទូទាត់វារួច ការចំណាយទាំងនេះនឹងក្លាយជាចំណាយ។
+- `Bring the receipts and the {money} left over to the Finance office — once they settle it, these spends become expenses.` → សូមយកបង្កាន់ដៃ និង {money} ដែលនៅសល់ទៅការិយាល័យហិរញ្ញវត្ថុ — ពេលពួកគេទូទាត់វារួច ការចំណាយទាំងនេះនឹងក្លាយជាចំណាយ។
+- `Change this spend` → កែការចំណាយនេះ
+- `Delete this spend?` → លុបការចំណាយនេះឬ?
+- `Has a receipt` → មានបង្កាន់ដៃ
+- `Left over` → នៅសល់
+- `Log a spend` → កត់ការចំណាយ
+- `No advance is out right now. When the Finance office gives the school cash or an ABA transfer, it shows here — then log what you spend from it.` → ឥឡូវនេះមិនមានប្រាក់បុរេប្រទាននៅខាងក្រៅទេ។ ពេលការិយាល័យហិរញ្ញវត្ថុផ្តល់សាច់ប្រាក់ ឬការផ្ទេរ ABA ដល់សាលា វានឹងបង្ហាញនៅទីនេះ — បន្ទាប់មកសូមកត់អ្វីដែលអ្នកចំណាយពីវា។
+- `Not counted as spent in the Budget until the Finance office settles the advance.` → មិនទាន់រាប់ជាការចំណាយក្នុងថវិកាទេ រហូតដល់ការិយាល័យហិរញ្ញវត្ថុទូទាត់ប្រាក់បុរេប្រទាន។
+- `Nothing logged yet. Log each thing as you buy it.` → មិនទាន់មានអ្វីត្រូវបានកត់ទេ។ សូមកត់របស់នីមួយៗពេលអ្នកទិញវា។
+- `Nothing was logged from it here.` → គ្មានអ្វីត្រូវបានកត់ពីវានៅទីនេះទេ។
+- `One spend still needs a receipt — tick its box when you have it.` → ការចំណាយមួយនៅត្រូវការបង្កាន់ដៃ — សូមធីកប្រអប់របស់វាពេលអ្នកមានវា។
+- `Over` → លើស
+- `Over the advance` → លើសប្រាក់បុរេប្រទាន
+- `Settled ({n})` → បានទូទាត់ ({n})
+- `Settled by the office: {spent} spent · {back} returned` → ការិយាល័យបានទូទាត់៖ ចំណាយ {spent} · ប្រគល់វិញ {back}
+- `Spent from advances, by budget line` → ចំណាយពីប្រាក់បុរេប្រទាន តាមបន្ទាត់ថវិកា
+- `Spent from it` → បានចំណាយពីវា
+- `The Finance office has settled this advance — its spends can’t change now.` → ការិយាល័យហិរញ្ញវត្ថុបានទូទាត់ប្រាក់បុរេប្រទាននេះហើយ — ការចំណាយរបស់វាមិនអាចផ្លាស់ប្តូរបានទៀតទេ។
+- `Which part of the budget` → ផ្នែកណាមួយនៃថវិកា
+- `You’ve spent {money} more than the advance. Bring the receipts to the Finance office — once they settle it, these spends become expenses.` → អ្នកបានចំណាយលើសប្រាក់បុរេប្រទាន {money}។ សូមយកបង្កាន់ដៃទៅការិយាល័យហិរញ្ញវត្ថុ — ពេលពួកគេទូទាត់វារួច ការចំណាយទាំងនេះនឹងក្លាយជាចំណាយ។
+- `e.g. Snacks for the week 2 lectures` → ឧ. អាហារសម្រន់សម្រាប់មេរៀនសប្តាហ៍ទី ២
+- `given {day}` → ផ្តល់ឲ្យ {day}
+- `more than the advances` → លើសប្រាក់បុរេប្រទាន
+- `{cat} · not on a line` → {cat} · មិននៅលើបន្ទាត់
+- `{money} advance` → ប្រាក់បុរេប្រទាន {money}
+- `{money} left over` → នៅសល់ {money}
+- `{money} logged here is now in Expenses` → {money} ដែលបានកត់នៅទីនេះ ឥឡូវនៅក្នុងចំណាយហើយ
+- `{money} out on advance from the Finance office · {spent} spent · {left}` → ប្រាក់បុរេប្រទាន {money} ពីការិយាល័យហិរញ្ញវត្ថុ · ចំណាយ {spent} · {left}
+- `{money} over` → លើស {money}
+- `{n} days out` → ចេញ {n} ថ្ងៃហើយ
+- `{n} out now` → {n} កំពុងនៅខាងក្រៅ
+- `{n} spends still need a receipt — tick each box when you have it.` → ការចំណាយ {n} នៅត្រូវការបង្កាន់ដៃ — សូមធីកប្រអប់នីមួយៗពេលអ្នកមានវា។
+
+## 249. Outreach schedules: a visit to several places at once (36-outreach.js, Dec 2026)
 
 On a new visit, several ministries or schools can be ticked; each becomes its own visit. Translated by Claude, not yet reviewed.
 
@@ -10073,7 +10115,7 @@ On a new visit, several ministries or schools can be ticked; each becomes its ow
 | How many going to each? | តើមានប៉ុន្មាននាក់ទៅកន្លែងនីមួយៗ? |
 | {n} visits added | បានបន្ថែមដំណើរទស្សនកិច្ច {n} |
 
-## 249. Outreach Teams and a team’s app: the churches we go to (51-churches.js, Dec 2026)
+## 250. Outreach Teams and a team’s app: the churches we go to (51-churches.js, Dec 2026)
 
 The churches our staff attend, where they are and who goes, for arranging Sunday with the teams. "Church" is ព្រះវិហារ as elsewhere in the app. Translated by Claude, not yet reviewed.
 
@@ -10111,7 +10153,7 @@ The churches our staff attend, where they are and who goes, for arranging Sunday
 | The churches we go to, where they are, and who of us goes | ព្រះវិហារដែលយើងទៅ ទីតាំងរបស់វា និងអ្នកណាខ្លះក្នុងចំណោមយើងដែលទៅ |
 | Khmer and English | ខ្មែរ និងអង់គ្លេស |
 
-## 250. The Cafe’s events and who will join (50-cafeev.js, Dec 2026)
+## 251. The Cafe’s events and who will join (50-cafeev.js, Dec 2026)
 
 The Cafe plans its events; staff and teams say whether they’ll join. Translated by Claude, not yet reviewed.
 

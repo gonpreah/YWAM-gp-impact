@@ -1324,7 +1324,7 @@ those churches, so that we can help arrange it for the teams."
   quick app on Home (`#teamChurchGo`, `tchurch` in `TEAM_VIEWS`, `teamChurchHtml_`, `#tChurch`) once there is one. Feature `churches`
   (Admin → User view → What they can see). Applicants and the board are not let in.
 - Next, if wanted: which team goes to which church on a Sunday (today a "Something else" visit on its schedule does it).
-- tests/test-churches.mjs. Khmer §249. sw.js SHELL v59.
+- tests/test-churches.mjs. Khmer §250. sw.js SHELL v59.
 
 ## The scavenger hunt in a team's app (end of teams/43-teamapp.js; api.js "The scavenger hunt", Dec 2026, Andrew)
 "Can you add a scavenger hunt feature onto the team view for the app?" — the base's "Scavenger hunt · Teams edition" sheet.
@@ -1627,7 +1627,7 @@ schedules move into the app (nothing is written to Google).
   out of `f.duties` = [{key, sub, n}] (`orDutyToggle_(f, key, sub)`; `#orMultiHint`); `orDutiesOn_` counts two or more. `#orDuties` then
   asks "How many going to each?" (empty = the whole team; "on each duty" when all are duties), its boxes keyed `key~sub`
   (`orDutyKey_` / `orDutyAt_`); `#orSel` says "n places" (`orAllWork_`); Save makes one visit a place, each keeping its school ("n visits
-  added"). A "Use its time" chip only sets the times while several are picked. Changing Base / Outside lets them go. Khmer §248.
+  added"). A "Use its time" chip only sets the times while several are picked. Changing Base / Outside lets them go. Khmer §249.
 - **12-hour times and where the day is now, in the team's app** (Dec 2026, Andrew: "for the teams app view, can you not do military time.
   Also like a line showing where they're at in the time of the day in the outreach schedule view"): every time a team reads is `orTime_` (the
   calendar's `calTime_`: 9:00 AM) — the List and the visit under the week (`toTimeTxt_`), Coming up on Home, the scavenger hunt's times
@@ -4904,7 +4904,7 @@ join. and same goes for the app for the staff."
   start), `cafeEventRsvp(user, pin, id, true | false | null)` (any staff, key `s:<staffId>`), `cafeEventsGet`; a team member through
   `teamCall('cafeEventRsvp', [id, yes])` (key `t:<accountId>`, their team's name). Counts for everyone, names only for the cafe team.
   Counting an event as hosted (Events Hosted) is still the Cafe's own log on the day (`cafeEvent`).
-- tests/test-cafe-events.mjs. Khmer §250. sw.js SHELL v60.
+- tests/test-cafe-events.mjs. Khmer §251. sw.js SHELL v61.
 
 ## The school tool — YDC runs its school on My Ministry (teams/24-school.js, Nov 2026, Uriah)
 "A really good software for managing a school … add students, … grades, taking roll, testing the students … use their
