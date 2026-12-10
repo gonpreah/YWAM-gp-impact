@@ -44,7 +44,7 @@ const KITCHEN = () => ({ layout: 'grid', title: 'Cooking schedule', km: 'កា�
 const CHORES = () => ({ layout: 'list', title: 'Morning chores (8–8:30 AM)', km: '', notes: '',
   sections: [{ id: 'base', title: 'Base', km: '', rows: [{ id: 'c1', place: 'Stairs 1–4', km: '', duty: 'Sweep and mop stairs 1–4.', people: [] }, { id: 'c2', place: 'Rooftop', km: '', duty: 'Sweep and mop the rooftop.', people: ['Kim'] }] },
              { id: 'house', title: 'Family house', km: '', rows: [{ id: 'h1', place: 'Plants', km: '', duty: 'Water the plants.', people: [] }] }] });
-const PEOPLE = [{ id: 'campus', label: 'Campus staff', names: ['Hana', 'Kara', 'Kim'] }, { id: 'team_t1', label: 'Example Church', names: ['Lee Leader', 'Member One'] },
+const PEOPLE = [{ id: 'campus', label: 'Campus staff', names: ['Hana', 'Kara', 'Kim'] }, { id: 'team_t1', kind: 'team', label: 'Example Church', names: ['Lee Leader', 'Member One'] },
   { id: 'guests', label: 'Staying with us', names: ['Pastor Example'] }];
 
 const browser = await chromium.launch({ executablePath: CHROMIUM });
@@ -74,7 +74,7 @@ async function open(who, opts) {
       else {
         let s = store[k + '|' + w], isNew = false, from = '';
         if (!s) { isNew = true; s = { ...(k === 'kitchen' ? KITCHEN() : CHORES()), published: false }; from = k === 'kitchen' ? W0 : ''; if (k === 'chores') s.sections.forEach(x => x.rows.forEach(r => r.people = [])); }
-        out = { ok: true, kind: k, week: w, canEdit: true, isNew, from, sched: { ...JSON.parse(JSON.stringify(s)), kind: k, week: w }, people: opts.people || PEOPLE, away: { Kim: 'Tue, Wed' }, ...(opts.dutyExtra || {}) };
+        out = { ok: true, kind: k, week: w, canEdit: true, isNew, from, sched: { ...JSON.parse(JSON.stringify(s)), kind: k, week: w }, people: opts.people || PEOPLE, away: { Kim: 'Tue, Wed' }, tags: { 'Lee Leader': 'EC', 'Member One': 'EC' }, teams: { EC: 'Example Church' }, ...(opts.dutyExtra || {}) };
       }
     }
     else if (b.fn === 'saveDuty') {
@@ -116,6 +116,7 @@ console.log('=== everyone: My Home, the menu, reading, the picture ===');
   ok('a table, Sunday to Friday', grid.heads.join() === 'Time,Sunday,Monday,Tuesday,Wednesday,Thursday,Friday', grid.heads.join());
   ok('my name stands out', grid.me.join() === 'Kim,Kim');
   ok('Pray – Announcements spans the week; Sunday’s off boxes are shaded', grid.span === 5 && grid.off === 2, JSON.stringify(grid));
+  ok('today’s column (Tuesday) is marked', (await page.$$eval('.dutyGrid thead th.today', t => t.map(x => x.textContent))).join() === 'Tuesday');
   const full = await page.evaluate(() => { const n = [].filter.call(document.querySelectorAll('.dutyName'), x => x.textContent === 'Uriah Lyford')[0]; return n ? { h: n.getBoundingClientRect().height, lh: parseFloat(getComputedStyle(n).lineHeight) } : null; });
   ok('a full name stays on one line — “Uriah Lyford”, not Uriah over Lyford', full && full.h < full.lh * 1.5, JSON.stringify(full));
   ok('the table scrolls inside its card, not the page', !(await overflow(page)));
@@ -151,7 +152,12 @@ console.log('=== Culinary makes next week ===');
   await page.click('[data-dcell="bf|tue"]'); await page.waitForTimeout(250);
   ok('tapping a box opens the picker, titled with the row and day', /Breakfast 7:30 · Tuesday/.test(await page.$eval('#schedSheet', e => e.textContent)));
   const groups = await page.$$eval('.schedGroupLabel', g => g.map(x => x.textContent));
-  ok('names are grouped by who is here', groups.join() === 'Campus staff,Example Church,Staying with us', groups.join());
+  ok('names are grouped by who is here, a team with its letters', groups.join() === 'Campus staff,👥 Example Church EC,Staying with us', groups.join());
+  ok('… a team’s people carry its letters in small text', (await page.$eval('[data-dpick="Lee Leader"] .dutyTag', e => e.textContent)) === 'EC' && !(await page.$('[data-dpick="Kara"] .dutyTag')));
+  await page.click('#schedGrps [data-schedgrp="team_t1"]'); await page.waitForTimeout(150);
+  ok('a chip a group: Example Church shows just its people', (await page.$$eval('[data-dpick]', b => b.map(x => x.getAttribute('data-dpick')))).join() === 'Lee Leader,Member One');
+  await page.click('#schedGrps [data-schedgrp=""]'); await page.waitForTimeout(150);
+  ok('… Everyone brings them all back', (await page.$$eval('[data-dpick]', b => b.length)) === 6);
   const counted = await page.$$eval('[data-dpick]', bs => bs.map(b => b.getAttribute('data-dpick') + ':' + b.getAttribute('data-dcount') + (b.querySelector('.schedN.zero') ? 'z' : '')));
   ok('every name carries how many slots it has this week — 0 for nobody yet — and the fewest come first', counted.join() === 'Hana:1,Kara:1,Kim:2,Lee Leader:0z,Member One:0z,Pastor Example:0z', counted.join());
   ok('the cooking picker hides nobody — people cook many times a week', !(await page.$('#schedAssigned')) && (await page.$$eval('[data-dpick]', bs => bs.length)) === 6);
@@ -165,6 +171,7 @@ console.log('=== Culinary makes next week ===');
   await page.click('[data-dunpick="Kara"]'); await page.waitForTimeout(150);
   await page.click('#schedPickDone'); await page.waitForTimeout(150);
   ok('the box shows them, and the page says there are unsaved changes', /Member One/.test(await page.$eval('[data-dcell="bf|tue"]', e => e.textContent)) && /not saved/.test(await page.$eval('#schedState', e => e.textContent)));
+  ok('… with the team’s letters by Member One, and what they stand for under the schedule', (await page.$eval('[data-dcell="bf|tue"] .dutyTag', e => e.textContent)) === 'EC' && /Teams:.*EC.*Example Church/.test(await page.$eval('#dutyLegend', e => e.textContent)));
   ok('no sideways scroll while editing', !(await overflow(page)));
   await page.click('#schedRowsBtn'); await page.waitForTimeout(200);
   await page.click('#schedRowAdd'); await page.waitForTimeout(150);
@@ -192,6 +199,9 @@ console.log('=== Hospitality fills the morning chores ===');
   ok('the chores: a fresh week offers everyone, each at 0, and says how far along it is', !!(await page.$('[data-dpick="Kim"][data-dcount="0"]')) && /0 of 6 have a chore/.test(await page.$eval('#schedAssigned', e => e.textContent)), await page.$eval('#schedAssigned', e => e.textContent));
   await page.click('[data-dpick="Pastor Example"]'); await page.click('[data-dpick="Hana"]'); await page.waitForTimeout(100);
   ok('the ones just picked stay in view, ticked, and the count moves', !!(await page.$('[data-dpick="Hana"].on')) && /2 of 6 have a chore/.test(await page.$eval('#schedAssigned', e => e.textContent)));
+  ok('the picker says which box this is of how many, with Next box', /1 of 3/.test(await page.$eval('.schedSheetHead', e => e.textContent)) && !!(await page.$('#schedPickNext')));
+  await page.click('#schedPickNext'); await page.waitForTimeout(200);
+  ok('… Next box goes straight to the next chore, without closing', /Rooftop/.test(await page.$eval('.schedSheetHead', e => e.textContent)) && /2 of 3/.test(await page.$eval('.schedSheetHead', e => e.textContent)) && !(await page.$('[data-dpick="Hana"]')));
   await page.click('#schedPickDone'); await page.waitForTimeout(150);
   await page.click('[data-dcell="base|c2"]'); await page.waitForTimeout(200);
   ok('in the next box, the two who have a chore step out — one responsibility each until everyone has one', !(await page.$('[data-dpick="Hana"]')) && !(await page.$('[data-dpick="Pastor Example"]')) && !!(await page.$('[data-dpick="Kim"]')));

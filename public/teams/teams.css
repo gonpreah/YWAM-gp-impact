@@ -6223,3 +6223,10 @@ button.hgPerson { cursor:pointer; }
 .toNowRow::before, .toNowRow::after { content:''; flex:1; border-top:2px solid var(--bad); }
 .toNowRow b { white-space:nowrap; }
 .toVisit.past, .toVisit.past b { color:var(--muted); }
+/* Weekly schedules: the picker's head with Next box, the group chips (Dec 2026) */
+.schedHeadBtns { display:flex; gap:6px; align-items:center; flex-shrink:0; }
+.schedPos { font-size:11.5px; font-weight:600; color:var(--muted); margin-left:4px; white-space:nowrap; }
+.schedGrpRow { margin:8px 0 2px; flex-wrap:nowrap; overflow-x:auto; -webkit-overflow-scrolling:touch; padding-bottom:4px; }
+.schedGrpRow .hospChip { flex-shrink:0; }
+.hospChip .dutyTag { vertical-align:0; }
+.hospChip.on .dutyTag { background:rgba(255,255,255,.25); color:inherit; }

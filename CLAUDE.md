@@ -3353,6 +3353,18 @@ names, a `span` row (Pray – Announcements) has one `cells['row|all']`, `off` d
   on the **morning chores** a name that already has a chore steps out of the list until
   everyone has one (`#schedAssigned` "x of N have a chore", `#schedShowAll` to see them all);
   the cooking hides nobody.
+- **Which team each name is with** (Dec 2026, Andrew: "categorized by teams, but when their names are on the schedule it just shows
+  their names … in small text which team they're in. You can abbreviate"): a team's (or school's) people carry a few letters
+  (`dutyAbbr_`: initials, "Grace Church" → GC; a number when two teams share them), `dutyTags_(people)` → `{tags: {name: ab}, teams:
+  {ab: label}}`. `getDuty` sends them to the ministry with the people; `saveDuty` keeps them on the week for the names on it
+  (`dutyTagsFor_`), so My Home, the portal, the team app and the picture have them; a week published before is worked out on read.
+  Drawn as `.dutyTag` after the name, with a "Teams: EC Example Church" line under the schedule (`dutyLegend_`, `#dutyLegend`), and
+  "Name (EC)" plus that line on the picture. Staff, students, volunteers and guests have none.
+- **Easier to fill** (the same day; "not drastic … easier to click on people and add them into different chores"): the picker says
+  which box it is of how many and has **Next box ›** (`#schedPickNext`, `schedCellKeys_` — every box in drawn order), so the chores or
+  a day's meals fill one after another without closing it; a row of chips a group (`#schedGrps`, `[data-schedgrp]`, `S.schedGrp`,
+  kept while moving between boxes) shows just one team, school or staff group; each name and group label carries the team's letters.
+  The cooking marks today's column (`th.today`, `schedToday_`) and every other row is lightly striped. Khmer §241.
 - `test-duty.mjs` (server) and `test-duty-page.mjs` (browser) cover it; the portal side is
   in `test-portal-page.mjs`.
 

@@ -57,7 +57,16 @@ function dutyAddDays(iso, n){ var d=new Date(iso+'T12:00:00'); d.setDate(d.getDa
     '.dutyList.compact .dutyPlace{font-size:13.5px;font-weight:600}'+
     '.dutyList.compact .dutyWho{font-size:13px}'+
     '.dutyList.compact .dutyWho .dutyName{display:inline}'+
-    '.dutyList.compact .dutyWho .dutyName:not(:last-child):after{content:","}';
+    '.dutyList.compact .dutyWho .dutyName:not(:last-child):after{content:","}'+
+    /* which team a name is with: a few small letters after it (Dec 2026) */
+    '.dutyTag{display:inline-block;margin-left:3px;padding:0 4px;border-radius:5px;background:var(--surface2);color:var(--muted);font-size:9.5px;font-weight:800;letter-spacing:.2px;line-height:1.5;vertical-align:1px}'+
+    '.dutyName.me .dutyTag{background:rgba(255,255,255,.25);color:inherit}'+
+    '.dutyLegend{display:flex;flex-wrap:wrap;gap:4px 12px;margin:8px 2px 0;font-size:12px;color:var(--muted)}'+
+    '.dutyLegend b{color:var(--ink)}'+
+    /* easier to read down: a light stripe every other row, today's column marked */
+    '.dutyGrid tbody tr:nth-child(even) td:not(.off){background:var(--surface2)}'+
+    '.dutyGrid th.today{background:var(--accent);color:var(--accentInk)}'+
+    '.dutyGrid td.today{box-shadow:inset 2px 0 0 var(--accent),inset -2px 0 0 var(--accent)}';
   document.head.appendChild(st);
 })();
 
@@ -65,18 +74,20 @@ function dutyAddDays(iso, n){ var d=new Date(iso+'T12:00:00'); d.setDate(d.getDa
    tappable cells, compact: true to leave out what each place's duty is (one
    line a place, the names beside it), only: a name — just that person's } */
 function dutyHtml(s, o){
-  var t=o.t, esc=o.esc;
+  var t=o.t, esc=o.esc, tags=o.tags || s.tags || {}, used={};
+  var tag=function(n){ var ab=tags[n]; if(!ab) return ''; used[ab]=1; var full=(o.teams || s.teams || {})[ab]; return ' <small class="dutyTag"'+(full?' title="'+esc(full)+'"':'')+' data-dtag="'+esc(ab)+'">'+esc(ab)+'</small>'; };
+  var today=o.today || '';
   var names=function(list, key){
     var l=list||[];
     // a space between names: the line can break there, and only there (a name is never split)
     // o.flag(name, key) → why this name shouldn't be here (not here that day), when the page is making the week
-    var inner = l.length ? l.map(function(n){ var why=o.flag ? o.flag(n, key) : ''; return '<span class="dutyName'+(dutyIsMe_(n, o.me)?' me':'')+(why?' warn':'')+'"'+(why?' title="'+esc(why)+'" data-dwarn="'+esc(why)+'"':'')+'>'+esc(n)+(why?' <small class="dutyWarn">⚠️ '+esc(why)+'</small>':'')+'</span>'; }).join(' ')
+    var inner = l.length ? l.map(function(n){ var why=o.flag ? o.flag(n, key) : ''; return '<span class="dutyName'+(dutyIsMe_(n, o.me)?' me':'')+(why?' warn':'')+'"'+(why?' title="'+esc(why)+'" data-dwarn="'+esc(why)+'"':'')+'>'+esc(n)+tag(n)+(why?' <small class="dutyWarn">⚠️ '+esc(why)+'</small>':'')+'</span>'; }).join(' ')
       : (o.edit ? '<span class="dutyEmpty">＋</span>' : '');
     return inner;
   };
   if(s.layout==='grid'){
     var h='<div class="dutyScroll"><table class="dutyGrid" data-duty="grid"><thead><tr><th class="dutyRowHead">'+esc(t('Time'))+'</th>'+
-      s.days.map(function(d){ return '<th>'+esc(t(DUTY_DAY_NAMES[d]))+'</th>'; }).join('')+'</tr></thead><tbody>';
+      s.days.map(function(d){ return '<th'+(d===today?' class="today"':'')+'>'+esc(t(DUTY_DAY_NAMES[d]))+'</th>'; }).join('')+'</tr></thead><tbody>';
     s.rows.forEach(function(r){
       h+='<tr><th class="dutyRowHead">'+(r.km?'<span class="dutyKm">'+esc(r.km)+'</span>':'')+esc(r.label)+(r.time?'<span class="dutyTime">'+esc(r.time)+'</span>':'')+'</th>';
       if(r.span){
@@ -88,11 +99,12 @@ function dutyHtml(s, o){
         });
       } else s.days.forEach(function(d){
         if((r.off||[]).indexOf(d)>-1){ h+='<td class="off"></td>'; return; }
-        h+='<td'+(o.edit?' class="dutyCell" data-dcell="'+esc(r.id)+'|'+d+'"':'')+'>'+names(s.cells[r.id+'|'+d], r.id+'|'+d)+'</td>';
+        var cls=(o.edit?'dutyCell':'')+(d===today?(o.edit?' ':'')+'today':'');
+        h+='<td'+(cls?' class="'+cls+'"':'')+(o.edit?' data-dcell="'+esc(r.id)+'|'+d+'"':'')+'>'+names(s.cells[r.id+'|'+d], r.id+'|'+d)+'</td>';
       });
       h+='</tr>';
     });
-    return h+'</tbody></table></div>';
+    return h+'</tbody></table></div>'+dutyLegend_(used, o, s);
   }
   var out='';
   (s.sections||[]).forEach(function(sec){
@@ -105,7 +117,13 @@ function dutyHtml(s, o){
         (r.duty && !o.compact?'<div class="dutyWhat">'+esc(r.duty)+'</div>':'')+'</div><div class="dutyWho">'+names(r.people, sec.id+'|'+r.id)+'</div></'+tag+'>';
     }).join('')+'</div>';
   });
-  return out;
+  return out+dutyLegend_(used, o, s);
+}
+/* what the letters stand for, under the schedule — only the teams on it */
+function dutyLegend_(used, o, s){
+  var teams=o.teams || s.teams || {}, keys=Object.keys(used).sort();
+  if(!keys.length) return '';
+  return '<div class="dutyLegend" id="dutyLegend"><span>'+o.esc(o.t('Teams:'))+'</span>'+keys.map(function(k){ return '<span><b>'+o.esc(k)+'</b> '+o.esc(teams[k]||'')+'</span>'; }).join('')+'</div>';
 }
 
 /* Every cell that names `me`, as short lines: "Mon · Lunch 12:30". */
@@ -153,6 +171,8 @@ function dutyImage(s, o){
   var c=document.createElement('canvas'), ctx=c.getContext('2d');
   var PAD=40, LINE=26, W, H, y;
   var INK='#17150F', MUTED='#6B6557', LINEC='#C9C3B6', HEAD='#DCE6F5', OFF='#E3EEDB', TITLE='#9B1C1C';
+  var tags=o.tags || s.tags || {}, teams=o.teams || s.teams || {}, usedT={};
+  var nm=function(n){ var ab=tags[n]; if(ab) usedT[ab]=1; return ab ? n+' ('+ab+')' : n; };
   var draw=function(measureOnly){
     y=PAD;
     if(!measureOnly){ ctx.fillStyle='#FFFFFF'; ctx.fillRect(0,0,W,H); }
@@ -175,7 +195,7 @@ function dutyImage(s, o){
         ctx.font='600 18px '+FONT;
         var lab=[].concat(r.km?[r.km]:[]).concat(dutyWrap_(ctx, r.label, labW-20)).concat(r.time?[r.time]:[]);
         var hgt=Math.max(lab.length, 1)*LINE;
-        var lines=function(list, w){ ctx.font='500 18px '+FONT; var out=[]; (list||[]).forEach(function(n){ out=out.concat(dutyWrap_(ctx, n, w-16)); }); return out; };
+        var lines=function(list, w){ ctx.font='500 18px '+FONT; var out=[]; (list||[]).forEach(function(n){ out=out.concat(dutyWrap_(ctx, nm(n), w-16)); }); return out; };
         var on=s.days.filter(function(d){ return (r.off||[]).indexOf(d)===-1; });
         if(r.span) hgt=Math.max(hgt, lines(s.cells[r.id+'|all'], on.length*colW).length*LINE);
         else s.days.forEach(function(d){ hgt=Math.max(hgt, lines(s.cells[r.id+'|'+d], colW).length*LINE); });
@@ -203,7 +223,7 @@ function dutyImage(s, o){
           ctx.textAlign='left';
           ctx.font='700 19px '+FONT; var pl=dutyWrap_(ctx, r.place+(r.km?' · '+r.km:''), placeW-24);
           ctx.font='400 16px '+FONT; var dl=r.duty?dutyWrap_(ctx, r.duty, placeW-24):[];
-          ctx.font='700 18px '+FONT; var wl=[]; (r.people||[]).forEach(function(n){ wl=wl.concat(dutyWrap_(ctx, n, whoW-24)); });
+          ctx.font='700 18px '+FONT; var wl=[]; (r.people||[]).forEach(function(n){ wl=wl.concat(dutyWrap_(ctx, nm(n), whoW-24)); });
           var hgt=Math.max(pl.length*LINE+dl.length*22, wl.length*LINE)+20;
           if(!measureOnly){
             ctx.strokeStyle=LINEC; ctx.lineWidth=1.5; ctx.strokeRect(PAD, y, placeW, hgt); ctx.strokeRect(PAD+placeW, y, whoW, hgt);
@@ -215,12 +235,14 @@ function dutyImage(s, o){
         });
       });
     }
+    var legend=Object.keys(usedT).sort().map(function(k){ return k+' = '+(teams[k]||''); }).join('   ·   ');
+    if(legend){ y+=16; ctx.textAlign='left'; ctx.font='600 16px '+FONT; ctx.fillStyle=MUTED; dutyWrap_(ctx, (t('Teams:')+' '+legend), W-2*PAD).forEach(function(l){ if(!measureOnly) ctx.fillText(l, PAD, y); y+=22; }); }
     if(s.notes){ y+=16; ctx.textAlign='left'; ctx.font='400 17px '+FONT; ctx.fillStyle=MUTED; dutyWrap_(ctx, s.notes, W-2*PAD).forEach(function(l){ if(!measureOnly) ctx.fillText(l, PAD, y); y+=24; }); }
     return y+PAD;
   };
   /* each day's column is wide enough for the longest full name on one line */
   ctx.font='500 18px '+FONT; var longest=0;
-  Object.keys(s.cells||{}).forEach(function(k){ (s.cells[k]||[]).forEach(function(n){ longest=Math.max(longest, ctx.measureText(String(n)).width); }); });
+  Object.keys(s.cells||{}).forEach(function(k){ (s.cells[k]||[]).forEach(function(n){ longest=Math.max(longest, ctx.measureText(String(nm(n))).width); }); });
   W = s.layout==='grid' ? Math.max(1400, 240+s.days.length*Math.max(190, Math.ceil(longest)+32)+2*PAD) : 1100;
   // the page's Khmer font may not be loaded yet — a canvas draws with whatever is there
   var ready = (document.fonts && document.fonts.load) ? Promise.all([document.fonts.load('700 34px "Kantumruy Pro"', 'ក'), document.fonts.load('500 18px "Kantumruy Pro"', 'ក')]).catch(function(){}) : Promise.resolve();

@@ -115,6 +115,7 @@ ok('students booked into SR Hospitality are on offer by the names in their beds 
 ok('a staff bed adds nobody — staff come from the staff list', !JSON.stringify(r.people).includes('Staff-Bed'));
 ok('names Hospitality typed in for a team join that team; a team with no portal list gets a group of its own', g.team_ta_cd_t.names.join() === 'Lee Leader,Co Leader,Member One,Extra Person' && g['hteam_k7'] && g['hteam_k7'].label === 'Walk-in Team' && g['hteam_k7'].names.join() === 'Wally One,Wanda Two', JSON.stringify([g.team_ta_cd_t, g.hteam_k7]));
 
+ok('each team’s people carry a few letters for the team, for the schedule (staff and guests none)', r.tags['Lee Leader'] === 'EC' && r.tags['Member One'] === 'EC' && r.tags['Wally One'] === 'WT' && r.teams.EC === 'Example Church' && r.teams.WT === 'Walk-in Team' && !r.tags['Kara Cook'] && !r.tags['Pastor Example'], JSON.stringify([r.tags, r.teams]));
 console.log('=== making a week ===');
 const sched = r.sched;
 sched.cells['bf|mon'] = ['Kara', 'Sam O.', 'Kara', '  '];
@@ -122,12 +123,15 @@ sched.cells['pr|all'] = ['Hana'];
 sched.cells['bf|sun'] = ['Nobody'];           // Sunday breakfast is off
 sched.cells['ghost|mon'] = ['Nobody'];        // no such row
 sched.cells['di|tue'] = ['Visiting Cook'];    // typed in by hand
+sched.cells['di|wed'] = ['Lee Leader'];       // on a team
 r = await call('saveDuty', [...K, 'kitchen', W0, sched, 'save']);
 ok('saved as a draft, cleaned: repeats and blanks dropped, off days and unknown rows ignored', r.ok && r.sched.published === false && r.sched.cells['bf|mon'].join() === 'Kara,Sam O.' && !r.sched.cells['bf|sun'] && !r.sched.cells['ghost|mon'] && r.sched.cells['pr|all'].join() === 'Hana', JSON.stringify(r.sched.cells));
 ok('a name typed in by hand is offered again', r.people.find(x => x.id === 'extras') && r.people.find(x => x.id === 'extras').names.includes('Visiting Cook'));
 ok('a draft is not seen by anyone else', (await call('getDuty', ['kim', '1234', 'kitchen', W0])).sched === null && (await call('getMySchedules', ['kim', '1234', W0])).now.kitchen === null);
 r = await call('saveDuty', [...K, 'kitchen', W0, r.sched, 'publish']);
 ok('published', r.ok && r.sched.published === true && !!r.sched.publishedAt);
+ok('… it keeps which team the names on it are with — only those on it', r.sched.tags && r.sched.tags['Lee Leader'] === 'EC' && r.sched.teams.EC === 'Example Church' && !r.sched.tags['Member One'] && !r.sched.teams.WT, JSON.stringify([r.sched.tags, r.sched.teams]));
+ok('… so everyone reading it sees the team too', (await call('getDuty', ['kim', '1234', 'kitchen', W0])).sched.tags['Lee Leader'] === 'EC' && (await call('getMySchedules', ['kim', '1234', W0])).now.kitchen.teams.EC === 'Example Church');
 const pubAt = r.sched.publishedAt;
 r = await call('getMySchedules', ['kim', '1234', W0]);
 ok('everyone on the campus sees this week’s on My Home', r.ok && r.now.kitchen && r.now.kitchen.cells['bf|mon'].join() === 'Kara,Sam O.' && r.now.chores === null && r.canEdit.kitchen === false && r.nextWeek === W1);

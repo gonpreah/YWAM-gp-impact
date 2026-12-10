@@ -9903,3 +9903,12 @@ Shown on a team's portal dashboard (the leader) and on the staff record's signin
 | Our outreach teams staff will send you this link once you’re getting ready to come. | បុគ្គលិកក្រុមផ្សព្វផ្សាយរបស់យើងនឹងផ្ញើតំណនេះមកអ្នក នៅពេលអ្នកកំពុងរៀបចំមក។ |
 | Only the outreach teams staff or an admin can make this link. | មានតែបុគ្គលិកក្រុមផ្សព្វផ្សាយ ឬអ្នកគ្រប់គ្រងប៉ុណ្ណោះ ដែលអាចបង្កើតតំណនេះបាន។ |
 | See who has signed | មើលអ្នកដែលបានចុះហត្ថលេខា |
+
+## 241. Weekly schedules: which team each name is with, and Next box (duty.js, 07-health-leave.js, Dec 2026)
+
+"Teams:" heads the line under a schedule saying what each team's letters stand for ("EC Example Church"). "Next box" moves the name picker on to the next chore or meal.
+
+| English | Draft Khmer |
+|---|---|
+| Teams: | ក្រុម៖ |
+| Next box | ប្រអប់បន្ទាប់ |
