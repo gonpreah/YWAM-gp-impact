@@ -6911,3 +6911,12 @@ merges to `main` (each one is a deploy, and every phone then downloads whatever 
   are asked only when the phone's copy is older; an open is then one call. **A pull to refresh is one `getMyBoot`** (it was
   ten separate calls — the roster and getData each carrying every photo) and asks those two afresh.
   tests/test-calls-per-open-ui.mjs.
+- **A face in a list is a link** (`photoOf_` / `photoData_` / `photoServe_` in api.js): every roster, getData's included,
+  carried each person's photo inside it (~1 MB for 72 people on every open; a picture can't be compressed, and Netlify
+  already brotli-compresses the rest of an answer). Now it is `/.netlify/functions/api?p=<id>&h=<16 hex of the picture's
+  sha256>`; a GET to it answers the picture (small copy, else full) with a year's `Cache-Control` and
+  `Netlify-CDN-Cache-Control: … durable`, so each phone fetches a face once and Netlify's edge answers the rest. A wrong or
+  missing hash, an applicant or an unknown id is a 404: a face can't be fetched from an id alone. A new photo is a new
+  link. The owner's own record (`selfStaff_`) and a person's page still carry the picture itself; the worship hub's own
+  copy keeps the picture (`photoData_`). **A test's little server must pass a GET to the API through as a GET**
+  (test-photo-thumbs-ui does) — it used to treat every API request as a POST.

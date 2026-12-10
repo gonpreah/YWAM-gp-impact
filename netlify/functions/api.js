@@ -1088,7 +1088,35 @@ function ownPersonality_(s) {
    saved before thumbnails falls back to the full one until its owner next opens
    the app, which makes the small copy (savePhotoThumb). The owner's own record and
    a person's page (staffProfile) still carry the full photo. */
-function photoOf_(s) { return (s && (s.photoThumb || s.photo)) || ''; }
+/* A person's face in a list is a link, not the picture (Dec 2026, Uriah: "our Netlify credits are burning too fast"):
+   every roster carried each person's photo inside it — ~1 MB for 72 people on every open, and a photo can't be
+   compressed. Now it is `/.netlify/functions/api?p=<id>&h=<hash>`, answered by photoServe_ with the picture and a year's
+   cache, kept by the phone and by Netlify's edge, so each face is fetched once. The hash is of the picture itself: a new
+   photo is a new link (seen at once), and a link can't be made up from an id. photoData_ is the picture, for whatever
+   keeps it (the worship hub's own copy). */
+function photoData_(s) { return (s && (s.photoThumb || s.photo)) || ''; }
+const PHOTO_HASH_ = new Map();
+function photoHash_(d) {
+  let h = PHOTO_HASH_.get(d);
+  if (!h) { h = crypto.createHash('sha256').update(d).digest('hex').slice(0, 16); if (PHOTO_HASH_.size > 600) PHOTO_HASH_.clear(); PHOTO_HASH_.set(d, h); }
+  return h;
+}
+function photoOf_(s) {
+  const d = photoData_(s);
+  if (!d || !s.id || !/^data:image\/(jpeg|png|webp);base64,/.test(d)) return d;
+  return '/.netlify/functions/api?p=' + encodeURIComponent(s.id) + '&h=' + photoHash_(d);
+}
+async function photoServe_(id, h) {
+  const miss = function () { return new Response('Not found', { status: 404, headers: { 'Cache-Control': 'public, max-age=300', 'Content-Type': 'text/plain' } }); };
+  if (!id || !/^[0-9a-f]{16}$/.test(String(h || ''))) return miss();
+  const r = (await getStaff_()).find(function (x) { return x && x.id === id; });
+  if (!r || isApplicant_(r)) return miss();
+  const d = photoData_(r), m = /^data:(image\/(?:jpeg|png|webp));base64,(.+)$/.exec(d);
+  if (!m || photoHash_(d) !== h) return miss();
+  const year = 'public, max-age=31536000, immutable';
+  return new Response(Buffer.from(m[2], 'base64'), { status: 200, headers: { 'Content-Type': m[1], 'Cache-Control': year,
+    'Netlify-CDN-Cache-Control': year + ', durable', 'X-Content-Type-Options': 'nosniff' } });
+}
 /* The owner's own record: the full photo, and whether a small copy exists yet. */
 function selfStaff_(s, extra) {
   /* setupTodo: a new account still to go through "Set up my profile" (Nov 2026) — their own card only */
@@ -23339,7 +23367,7 @@ async function whubEnsurePeople_(campus) {
   });
   if (!missing.length) return;
   await Promise.all(missing.map(function (x) {
-    return writeJSON('whub:' + campus + ':people/' + x.id, { name: x.name || '', main: '', tags: [], other: '', notes: '', photo: photoOf_(x), unavail: {}, updated: Date.now(), fromApp: true });
+    return writeJSON('whub:' + campus + ':people/' + x.id, { name: x.name || '', main: '', tags: [], other: '', notes: '', photo: photoData_(x), unavail: {}, updated: Date.now(), fromApp: true });
   }));
   await mutateKey_('whubIdx:' + campus, { rev: 0, p: {} }, function (ix) {
     ix.rev = (ix.rev || 0) + 1; if (!ix.p || typeof ix.p !== 'object') ix.p = {};
@@ -24479,6 +24507,14 @@ const HANDLERS = {
 };
 
 export default async (req) => {
+  if (req.method === 'GET' || req.method === 'HEAD') {
+    /* a face from a list (photoOf_) */
+    let q = null; try { q = new URL(req.url).searchParams; } catch (e) {}
+    if (q && q.get('p')) {
+      try { return await requestScope.run(new Map(), function () { return photoServe_(q.get('p'), q.get('h')); }); }
+      catch (e) { return new Response('Error', { status: 500, headers: { 'Cache-Control': 'no-store' } }); }
+    }
+  }
   if (req.method !== 'POST') {
     return new Response('Method Not Allowed', { status: 405 });
   }
