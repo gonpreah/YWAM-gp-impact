@@ -9992,7 +9992,21 @@ Each school's own list of classes (Preschool, Level 1…), boys and girls entere
 | Level {n} | កម្រិត {n} |
 | {n} classes | {n} ថ្នាក់ |
 
-## 245. Evangelism’s week: the bridge to the ministries (49-evhub.js, Dec 2026)
+## 245. Admin → Accounts: the archived in their own section (05-admin-hr.js, Dec 2026)
+
+The archived people folded into their own section at the foot of Accounts, and "Bring them back" on their page. Translated by Claude, not yet reviewed.
+
+| English | Khmer (draft) |
+|---|---|
+| Since {date} | តាំងពី {date} |
+| No reason given | មិនបានផ្តល់មូលហេតុ |
+| They can’t sign in and aren’t counted on the base. | ពួកគេមិនអាចចូលបានទេ ហើយមិនត្រូវបានរាប់នៅមូលដ្ឋានទេ។ |
+| Bring them back | នាំពួកគេត្រឡប់មកវិញ |
+| Everyone here is archived. | អ្នកទាំងអស់នៅទីនេះត្រូវបានដាក់ក្នុងបណ្ណសារ។ |
+| They can’t sign in and aren’t counted. Open someone to see why, or to bring them back. | ពួកគេមិនអាចចូលបាន ហើយមិនត្រូវបានរាប់ទេ។ បើកម្នាក់ដើម្បីមើលមូលហេតុ ឬដើម្បីនាំពួកគេត្រឡប់មកវិញ។ |
+| Bring {name} back? They can sign in again and are counted on the base. | នាំ {name} ត្រឡប់មកវិញឬ? ពួកគេអាចចូលម្តងទៀត ហើយត្រូវបានរាប់នៅមូលដ្ឋាន។ |
+
+## 246. Evangelism’s week: the bridge to the ministries (49-evhub.js, Dec 2026)
 
 Evangelism’s My Ministry built round the EV leader: the shared team schedule, ministries to ask, transport to book. Translated by Claude, not yet reviewed.
 

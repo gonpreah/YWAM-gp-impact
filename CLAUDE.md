@@ -1090,7 +1090,7 @@ inside and outside ministries."
   keeps it): marking one is never a change to publish. **A booked ride reaches the team** — `orExpand_(…, coord)` gives the visit `ride`
   (the note), shown with 🚐 in their portal and GP app.
 - The EV leader's job description (public/jobs.js) has the bridge, the transport and leading the campus staff in evangelism.
-- tests/test-ev-hub.mjs. Khmer §(Evangelism's week). sw.js SHELL v57.
+- tests/test-ev-hub.mjs. Khmer §246. sw.js SHELL v57.
 
 ## Local outreach: the campus's outreach calendar, run by Evangelism (teams/44-localout.js; api.js "Local outreach", Dec 2026, Uriah)
 "Mobilize our outreach teams to be doing and carrying a lot of the evangelism and local outreach … parks … local churches … high
@@ -3463,6 +3463,12 @@ straight back. `test-staff-ids.mjs` covers it.
 default to eventual reads, and `mutateStaff_` verifies a write by reading it back — under
 eventual reads a good save compared unequal and came back `busy`, which the client shows
 as "Could not save" (the leads / profile save in Admin). Don't drop the option.
+
+**Archived people have their own section** (Dec 2026, Andrew: "in accounts in the admin, can you put the archived people in a archive
+section"): Accounts leaves them out of the campus chips' counts, "Everyone" and the kind-of-staff groups, and lists them last, folded
+(`#adminArchived` → `details#adminArchFold`, open state `S.adminArchOpen`, the newest archived first, each row "📦 Archived {date} ·
+{reason}", rows by `admAccRowHtml_`); a search that matches someone in it opens it; "Not on Google yet" leaves it out. The person page
+shows when and why (`#adminArchCard`) with **Bring them back** (`#adminUnarchive` → `hrUnarchive`). tests/test-admin-archive-ui.mjs.
 
 `test-admin-select.mjs` drives the home → Accounts → person → back flow;
 `test-admin-edit.mjs` the edit form and campus tabs; `test-admin.mjs` the server side.
