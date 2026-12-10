@@ -6258,3 +6258,11 @@ button.hgPerson { cursor:pointer; }
 .shRow span { display:flex; flex-direction:column; min-width:0; }
 .shRow small { color:var(--muted); font-size:12px; }
 #shQ { width:100%; }
+
+/* Admin → Accounts: the archived ones in their own folded section (Dec 2026) */
+#adminArchived { margin-top:14px; }
+#adminArchFold > summary { cursor:pointer; list-style:none; margin:12px 0 6px; }
+#adminArchFold > summary::-webkit-details-marker { display:none; }
+#adminArchFold > summary::after { content:' ▸'; }
+#adminArchFold[open] > summary::after { content:' ▾'; }
+#adminArchived .adminRow { opacity:.8; }

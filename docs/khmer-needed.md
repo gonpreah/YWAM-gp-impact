@@ -9964,3 +9964,17 @@ LTN, Sry Noi and Ponlork School's new "Weekly schedule" tab: each school's days,
 | Bible study | ការសិក្សាព្រះគម្ពីរ |
 | Feeding program | កម្មវិធីផ្តល់អាហារ |
 
+## 244. Admin → Accounts: the archived in their own section (05-admin-hr.js, Dec 2026)
+
+The archived people folded into their own section at the foot of Accounts, and "Bring them back" on their page. Translated by Claude, not yet reviewed.
+
+| English | Khmer (draft) |
+|---|---|
+| Since {date} | តាំងពី {date} |
+| No reason given | មិនបានផ្តល់មូលហេតុ |
+| They can’t sign in and aren’t counted on the base. | ពួកគេមិនអាចចូលបានទេ ហើយមិនត្រូវបានរាប់នៅមូលដ្ឋានទេ។ |
+| Bring them back | នាំពួកគេត្រឡប់មកវិញ |
+| Everyone here is archived. | អ្នកទាំងអស់នៅទីនេះត្រូវបានដាក់ក្នុងបណ្ណសារ។ |
+| They can’t sign in and aren’t counted. Open someone to see why, or to bring them back. | ពួកគេមិនអាចចូលបាន ហើយមិនត្រូវបានរាប់ទេ។ បើកម្នាក់ដើម្បីមើលមូលហេតុ ឬដើម្បីនាំពួកគេត្រឡប់មកវិញ។ |
+| Bring {name} back? They can sign in again and are counted on the base. | នាំ {name} ត្រឡប់មកវិញឬ? ពួកគេអាចចូលម្តងទៀត ហើយត្រូវបានរាប់នៅមូលដ្ឋាន។ |
+
