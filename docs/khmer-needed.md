@@ -9964,7 +9964,35 @@ LTN, Sry Noi and Ponlork School's new "Weekly schedule" tab: each school's days,
 | Bible study | ការសិក្សាព្រះគម្ពីរ |
 | Feeding program | កម្មវិធីផ្តល់អាហារ |
 
-## 244. Admin → Accounts: the archived in their own section (05-admin-hr.js, Dec 2026)
+## 244. SR Ministries: classes and levels, one school a screen (38-srmin.js, Dec 2026)
+
+Each school's own list of classes (Preschool, Level 1…), boys and girls entered per class each quarter, and entering a quarter one school per screen. Translated by Claude, not yet reviewed. "Level" is a school level (grade), not a skill level.
+
+| English | Khmer (draft) |
+|---|---|
+| By class | តាមថ្នាក់ |
+| boys · girls | ប្រុស · ស្រី |
+| Team & fruit | ក្រុម និងផល |
+| not running | មិនដំណើរការ |
+| School {n} of {m} | សាលាទី {n} ក្នុងចំណោម {m} |
+| This quarter was entered by age group. | ត្រីមាសនេះត្រូវបានបញ្ចូលតាមក្រុមអាយុ។ |
+| Count it by class instead | រាប់តាមថ្នាក់វិញ |
+| Count this school class by class: add its classes on Schools & ages. | រាប់សាលានេះតាមថ្នាក់នីមួយៗ៖ បន្ថែមថ្នាក់របស់វានៅលើ សាលា និងអាយុ។ |
+| Add its classes | បន្ថែមថ្នាក់របស់វា |
+| Not running this quarter — tick it if it ran. | មិនដំណើរការត្រីមាសនេះ — សូមធីកបើវាបានដំណើរការ។ |
+| Classes and levels | ថ្នាក់ និងកម្រិត |
+| Each quarter you’ll enter boys and girls in each class. The age group says where its students count on the dashboard. | រៀងរាល់ត្រីមាស អ្នកនឹងបញ្ចូលសិស្សប្រុស និងស្រីក្នុងថ្នាក់នីមួយៗ។ ក្រុមអាយុប្រាប់ថាសិស្សរបស់វារាប់នៅកន្លែងណាលើផ្ទាំងសង្ខេប។ |
+| Written before: {text} | បានសរសេរពីមុន៖ {text} |
+| Class, e.g. Level 1 | ថ្នាក់ ឧ. កម្រិត ១ |
+| Teacher (optional) | គ្រូ (មិនចាំបាច់) |
+| Preschool + levels 1 to | មត្តេយ្យ + កម្រិត ១ ដល់ |
+| How many levels | ប៉ុន្មានកម្រិត |
+| These classes have numbers in a quarter, so they can’t be taken off: {list} | ថ្នាក់ទាំងនេះមានលេខក្នុងត្រីមាសមួយ ដូច្នេះមិនអាចដកចេញបានទេ៖ {list} |
+| Preschool | មត្តេយ្យ |
+| Level {n} | កម្រិត {n} |
+| {n} classes | {n} ថ្នាក់ |
+
+## 245. Admin → Accounts: the archived in their own section (05-admin-hr.js, Dec 2026)
 
 The archived people folded into their own section at the foot of Accounts, and "Bring them back" on their page. Translated by Claude, not yet reviewed.
 

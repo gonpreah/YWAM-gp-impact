@@ -106,14 +106,19 @@ ok('… saved', mem['srq:siemreap'].mins['Community Service|LTN'].ages.map(a => 
 
 console.log('=== a quarter ===');
 await page.click('.mmTabs [data-mmtab="srqin"]'); await page.waitForSelector('#srqIn');
-ok('it opens on this quarter, each school ticked with a box for boys and girls in each age group', (await page.$$('[data-srqsin] .srqGR')).length === 10 && /Not entered yet/.test(await txt(page, '.srqWhen')));
-const sids = await page.$$eval('[data-srqsin]', l => l.map(x => x.getAttribute('data-srqsin')));
+ok('it opens on this quarter, one school a screen, ticked, with a box for boys and girls in each age group', (await page.$$('[data-srqsin]')).length === 1 && (await page.$$('[data-srqsin] .srqGR')).length === 5 && /Not entered yet/.test(await txt(page, '.srqWhen')));
+ok('… the steps: each school, then the team and what God did', /LTN Main.*LTN River.*Team & fruit/.test(await txt(page, '#srqSteps')), await txt(page, '#srqSteps'));
+const sids = await page.evaluate(() => srqState_().book.schools.map(x => x.id));
+const step = async (i) => { await page.click(`[data-srqstep="${i}"]`); await page.waitForTimeout(250); };
 const aids = await page.evaluate(() => srqState_().book.ages.map(a => a.id));
 await page.fill(`[data-srqn="${sids[0]}|${aids[0]}|0"]`, '12');
 await page.fill(`[data-srqn="${sids[0]}|${aids[0]}|1"]`, '14');
 await page.fill(`[data-srqn="${sids[0]}|${aids[1]}|0"]`, '20');
+await page.click('#srqNext'); await page.waitForTimeout(250);
+ok('Next goes to the second school, keeping what was typed', !!(await page.$(`[data-srqsin="${sids[1]}"]`)) && /46/.test(await txt(page, `[data-srqsid="${sids[0]}"]`)));
 await page.fill(`[data-srqn="${sids[1]}|${aids[2]}|1"]`, '9');
-ok('the totals add up as you type', /46 students in 2 schools · 32 boys · 23 girls|55 students in 2 schools · 32 boys · 23 girls/.test(await txt(page, '#srqTotal')) && /46 students/.test(await txt(page, `[data-srqstot="${sids[0]}"]`)), await txt(page, '#srqTotal'));
+ok('the totals add up as you type', /46 students in 2 schools · 32 boys · 23 girls|55 students in 2 schools · 32 boys · 23 girls/.test(await txt(page, '#srqTotal')) && /46/.test(await txt(page, `[data-srqsid="${sids[0]}"]`)), await txt(page, '#srqTotal'));
+await page.click('#srqNext'); await page.waitForTimeout(250);
 await page.fill('[data-srqf="staff"]', '5'); await page.fill('[data-srqf="vols"]', '3'); await page.fill('[data-srqf="salv"]', '2'); await page.fill('[data-srqf="heal"]', '1');
 await page.click('#srqSave'); await page.waitForTimeout(900);
 const now = await page.evaluate(() => srqState_().now);
@@ -121,8 +126,8 @@ const Q = mem['srq:siemreap'].mins['Community Service|LTN'].q[now.y + '-Q' + now
 ok('saved: each school by age group, boys and girls, and the team and fruit', Q && JSON.stringify(Q.schools[sids[0]].a[aids[0]]) === '[12,14]' && Q.staff === 5 && Q.salv === 2 && Q.heal === 1, JSON.stringify(Q && Q.schools));
 /* a past year, and last quarter copied */
 await page.click('[data-srqy="' + (now.y - 1) + '"]'); await page.click('[data-srqqin="4"]'); await page.waitForTimeout(300);
-await page.fill(`[data-srqn="${sids[0]}|${aids[0]}|0"]`, '10'); await page.fill('[data-srqf="salv"]', '4');
-await page.uncheck(`[data-srqrun="${sids[1]}"]`); await page.waitForTimeout(300);
+await page.fill(`[data-srqn="${sids[0]}|${aids[0]}|0"]`, '10'); await step(2); await page.fill('[data-srqf="salv"]', '4');
+await step(1); await page.uncheck(`[data-srqrun="${sids[1]}"]`); await page.waitForTimeout(300);
 await page.click('#srqSave'); await page.waitForTimeout(900);
 ok('last year\'s Q4 entered, one school not running then', !!mem['srq:siemreap'].mins['Community Service|LTN'].q[(now.y - 1) + '-Q4'] && !mem['srq:siemreap'].mins['Community Service|LTN'].q[(now.y - 1) + '-Q4'].schools[sids[1]]);
 if (now.q > 1) {
@@ -141,19 +146,47 @@ if (OUT) { await page.waitForTimeout(300); await page.screenshot({ path: OUT + '
 
 console.log('=== a school: who leads it, its classes; its own teachers and volunteers (Dec 2026) ===');
 await page.click('.mmTabs [data-mmtab="srqset"]'); await page.waitForSelector('#srqSet');
-await page.click(`[data-srqsedit="${sids[0]}"]`); await page.fill('#srqSLead', 'Kim Yan'); await page.fill('#srqSClasses', 'Preschool to Level 5'); await page.click('#srqSSave'); await page.waitForTimeout(700);
-ok('the school shows who leads it and its classes', /Kim Yan/.test(await txt(page, `[data-srqsrow="${sids[0]}"]`)) && /Preschool to Level 5/.test(await txt(page, `[data-srqsrow="${sids[0]}"]`)));
+await page.click(`[data-srqsedit="${sids[0]}"]`); await page.fill('#srqSLead', 'Kim Yan');
+await page.click('#srqCAdd'); await page.fill('[data-srqcn="0"]', 'Preschool'); await page.fill('[data-srqct="0"]', 'Srey Mom');
+ok('typing is kept when a class is added', (await page.inputValue('#srqSLead')) === 'Kim Yan');
+await page.click('#srqSSave'); await page.waitForTimeout(700);
+ok('the school shows who leads it and its classes', /Kim Yan/.test(await txt(page, `[data-srqsrow="${sids[0]}"]`)) && /Preschool/.test(await txt(page, `[data-srqsrow="${sids[0]}"]`)));
 await page.click('.mmTabs [data-mmtab="srqin"]'); await page.waitForSelector('#srqIn');
 await page.click('[data-srqy="' + now.y + '"]'); await page.click('[data-srqqin="' + now.q + '"]'); await page.waitForTimeout(300);
 await page.fill(`[data-srqst="${sids[0]}|staff"]`, '6'); await page.fill(`[data-srqst="${sids[0]}|vols"]`, '10');
 ok('each school has its own teachers and volunteers, added to the totals', /11 teachers & staff · 13 volunteers/.test(await txt(page, '#srqTotal')), await txt(page, '#srqTotal'));
-await page.fill('#srqNote', 'Christmas party at the church');
+await step(2); await page.fill('#srqNote', 'Christmas party at the church');
 await page.click('#srqSave'); await page.waitForTimeout(900);
 const Q2 = mem['srq:siemreap'].mins['Community Service|LTN'].q[now.y + '-Q' + now.q];
 ok('… saved with the school', Q2.schools[sids[0]].staff === 6 && Q2.schools[sids[0]].vols === 10 && Q2.staff === 5);
 await page.click('.mmTabs [data-mmtab="srqdash"]'); await page.waitForSelector('#srqDash');
 ok('the dashboard counts them in the team, shows the leader and what happened', /11/.test(await txt(page, '#srqYear')) && /Kim Yan/.test(await txt(page, `[data-srqschool="${sids[0]}"]`)) && /Christmas party/.test(await txt(page, '#srqNotes')));
 
+
+
+console.log('=== counting a school class by class (Dec 2026) ===');
+await page.click('.mmTabs [data-mmtab="srqset"]'); await page.waitForSelector('#srqSet');
+await page.click(`[data-srqsedit="${sids[1]}"]`); await page.waitForSelector('#srqSForm');
+await page.selectOption('#srqCLevelsN', '3'); await page.click('#srqCLevels'); await page.waitForTimeout(200);
+ok('“Preschool + levels 1 to 3” fills in four classes', (await page.$$('[data-srqcn]')).length === 4 && (await page.inputValue('[data-srqcn="3"]')) === 'Level 3');
+await page.fill('[data-srqct="1"]', 'Dara'); await page.click('[data-srqcx="3"]');
+await page.click('#srqSSave'); await page.waitForTimeout(800);
+const CL = mem['srq:siemreap'].mins['Community Service|LTN'].schools.find(s => s.id === sids[1]).cls;
+ok('saved: three classes, each with an age group, one with its teacher', CL.length === 3 && CL[1].teacher === 'Dara' && CL.every(c => !!c.age), JSON.stringify(CL));
+await page.click('.mmTabs [data-mmtab="srqin"]'); await page.waitForSelector('#srqIn');
+await page.click('[data-srqy="' + now.y + '"]'); await page.click('[data-srqqin="' + now.q + '"]'); await page.waitForTimeout(300);
+await step(1);
+ok('this quarter was entered by age group: it says so and offers to count by class', !!(await page.$('#srqOldAge')) && !(await page.$('[data-srqc]')));
+await page.click(`[data-srqbycls="${sids[1]}"]`); await page.waitForTimeout(250);
+ok('… then a row a class, with its teacher', (await page.$$('[data-srqcrow]')).length === 3 && /Dara/.test(await txt(page, `[data-srqcrow="${CL[1].id}"]`)));
+await page.fill(`[data-srqc="${sids[1]}|${CL[0].id}|0"]`, '4'); await page.fill(`[data-srqc="${sids[1]}|${CL[0].id}|1"]`, '5');
+await page.fill(`[data-srqc="${sids[1]}|${CL[1].id}|0"]`, '7');
+ok('the school’s total follows the classes', /16/.test(await txt(page, `[data-srqsid="${sids[1]}"]`)), await txt(page, `[data-srqsid="${sids[1]}"]`));
+await page.click('#srqSave'); await page.waitForTimeout(900);
+const RQ = mem['srq:siemreap'].mins['Community Service|LTN'].q[now.y + '-Q' + now.q].schools[sids[1]];
+ok('saved by class, and the age groups worked out from the classes', JSON.stringify(RQ.c[CL[0].id]) === '[4,5]' && Object.values(RQ.a).reduce((n, v) => n + v[0] + v[1], 0) === 16, JSON.stringify(RQ));
+await page.click('.mmTabs [data-mmtab="srqdash"]'); await page.waitForSelector('#srqDash'); await page.click('[data-srqdy="' + now.y + '"]'); await page.waitForTimeout(300);
+ok('the dashboard shows the school by class', /Preschool/.test(await txt(page, `[data-srqclssch="${sids[1]}"]`)) && /9/.test(await txt(page, `[data-srqclsline="${CL[0].id}"]`)));
 
 console.log('=== the weekly schedule (Dec 2026) ===');
 await page.click('.mmTabs [data-mmtab="srqweek"]'); await page.waitForSelector('#srqWeek');
