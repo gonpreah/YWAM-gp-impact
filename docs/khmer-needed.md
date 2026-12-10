@@ -9964,3 +9964,44 @@ LTN, Sry Noi and Ponlork School's new "Weekly schedule" tab: each school's days,
 | Bible study | ការសិក្សាព្រះគម្ពីរ |
 | Feeding program | កម្មវិធីផ្តល់អាហារ |
 
+## §232 GPDTS → Finances → Advances (Dec 2026)
+
+The DTS team’s side of the Finance office’s advances: logging what they spend from each one, the receipt ticks, what is left over, and the settled ones. ប្រាក់បុរេប្រទាន is the word used for an advance here — check it reads naturally to the finance and DTS teams. Short labels: "Advanced", "Left over", "Over" sit in small boxes.
+
+- `Advances` → ប្រាក់បុរេប្រទាន
+- `1 day out` → ចេញ ១ ថ្ងៃហើយ
+- `1 out now` → ១ កំពុងនៅខាងក្រៅ
+- `Advanced` → បានផ្តល់ជាមុន
+- `All of it is spent. Bring the receipts to the Finance office — once they settle it, these spends become expenses.` → វាត្រូវបានចំណាយអស់ហើយ។ សូមយកបង្កាន់ដៃទៅការិយាល័យហិរញ្ញវត្ថុ — ពេលពួកគេទូទាត់វារួច ការចំណាយទាំងនេះនឹងក្លាយជាចំណាយ។
+- `Bring the receipts and the {money} left over to the Finance office — once they settle it, these spends become expenses.` → សូមយកបង្កាន់ដៃ និង {money} ដែលនៅសល់ទៅការិយាល័យហិរញ្ញវត្ថុ — ពេលពួកគេទូទាត់វារួច ការចំណាយទាំងនេះនឹងក្លាយជាចំណាយ។
+- `Change this spend` → កែការចំណាយនេះ
+- `Delete this spend?` → លុបការចំណាយនេះឬ?
+- `Has a receipt` → មានបង្កាន់ដៃ
+- `Left over` → នៅសល់
+- `Log a spend` → កត់ការចំណាយ
+- `No advance is out right now. When the Finance office gives the school cash or an ABA transfer, it shows here — then log what you spend from it.` → ឥឡូវនេះមិនមានប្រាក់បុរេប្រទាននៅខាងក្រៅទេ។ ពេលការិយាល័យហិរញ្ញវត្ថុផ្តល់សាច់ប្រាក់ ឬការផ្ទេរ ABA ដល់សាលា វានឹងបង្ហាញនៅទីនេះ — បន្ទាប់មកសូមកត់អ្វីដែលអ្នកចំណាយពីវា។
+- `Not counted as spent in the Budget until the Finance office settles the advance.` → មិនទាន់រាប់ជាការចំណាយក្នុងថវិកាទេ រហូតដល់ការិយាល័យហិរញ្ញវត្ថុទូទាត់ប្រាក់បុរេប្រទាន។
+- `Nothing logged yet. Log each thing as you buy it.` → មិនទាន់មានអ្វីត្រូវបានកត់ទេ។ សូមកត់របស់នីមួយៗពេលអ្នកទិញវា។
+- `Nothing was logged from it here.` → គ្មានអ្វីត្រូវបានកត់ពីវានៅទីនេះទេ។
+- `One spend still needs a receipt — tick its box when you have it.` → ការចំណាយមួយនៅត្រូវការបង្កាន់ដៃ — សូមធីកប្រអប់របស់វាពេលអ្នកមានវា។
+- `Over` → លើស
+- `Over the advance` → លើសប្រាក់បុរេប្រទាន
+- `Settled ({n})` → បានទូទាត់ ({n})
+- `Settled by the office: {spent} spent · {back} returned` → ការិយាល័យបានទូទាត់៖ ចំណាយ {spent} · ប្រគល់វិញ {back}
+- `Spent from advances, by budget line` → ចំណាយពីប្រាក់បុរេប្រទាន តាមបន្ទាត់ថវិកា
+- `Spent from it` → បានចំណាយពីវា
+- `The Finance office has settled this advance — its spends can’t change now.` → ការិយាល័យហិរញ្ញវត្ថុបានទូទាត់ប្រាក់បុរេប្រទាននេះហើយ — ការចំណាយរបស់វាមិនអាចផ្លាស់ប្តូរបានទៀតទេ។
+- `Which part of the budget` → ផ្នែកណាមួយនៃថវិកា
+- `You’ve spent {money} more than the advance. Bring the receipts to the Finance office — once they settle it, these spends become expenses.` → អ្នកបានចំណាយលើសប្រាក់បុរេប្រទាន {money}។ សូមយកបង្កាន់ដៃទៅការិយាល័យហិរញ្ញវត្ថុ — ពេលពួកគេទូទាត់វារួច ការចំណាយទាំងនេះនឹងក្លាយជាចំណាយ។
+- `e.g. Snacks for the week 2 lectures` → ឧ. អាហារសម្រន់សម្រាប់មេរៀនសប្តាហ៍ទី ២
+- `given {day}` → ផ្តល់ឲ្យ {day}
+- `more than the advances` → លើសប្រាក់បុរេប្រទាន
+- `{cat} · not on a line` → {cat} · មិននៅលើបន្ទាត់
+- `{money} advance` → ប្រាក់បុរេប្រទាន {money}
+- `{money} left over` → នៅសល់ {money}
+- `{money} logged here is now in Expenses` → {money} ដែលបានកត់នៅទីនេះ ឥឡូវនៅក្នុងចំណាយហើយ
+- `{money} out on advance from the Finance office · {spent} spent · {left}` → ប្រាក់បុរេប្រទាន {money} ពីការិយាល័យហិរញ្ញវត្ថុ · ចំណាយ {spent} · {left}
+- `{money} over` → លើស {money}
+- `{n} days out` → ចេញ {n} ថ្ងៃហើយ
+- `{n} out now` → {n} កំពុងនៅខាងក្រៅ
+- `{n} spends still need a receipt — tick each box when you have it.` → ការចំណាយ {n} នៅត្រូវការបង្កាន់ដៃ — សូមធីកប្រអប់នីមួយៗពេលអ្នកមានវា។

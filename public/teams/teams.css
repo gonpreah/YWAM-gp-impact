@@ -2919,6 +2919,38 @@ details.dtsPhase[open] > summary .dtsPhaseName::before { content:'▾ '; }
 .dtsNegTxt { color:var(--bad); }
 #dtsFinSecs .chip.on, #dtsFinSchools .chip.on, #dfi_method .chip.on, #dfe_cat .chip.on { background:var(--accent); border-color:var(--accent); color:var(--accentInk); }
 #dtsFinSecs .chip, #dfi_method .chip, #dfe_cat .chip { cursor:pointer; }
+/* GPDTS → Finances → Advances (Dec 2026): what the team spends from the Finance office's advances */
+.dtsAdvCard { border-left:4px solid var(--accent); }
+.dtsAdvMemo { margin:6px 0 0; font-size:14px; font-style:italic; color:var(--muted); }
+.dtsAdvSum { display:grid; grid-template-columns:repeat(3, minmax(0,1fr)); gap:8px; margin:12px 0 8px; }
+.dtsAdvSum > div { background:var(--surface2); border-radius:10px; padding:8px 10px; display:flex; flex-direction:column; gap:2px; min-width:0; }
+.dtsAdvSum span { font-size:12px; color:var(--muted); }
+.dtsAdvSum b { font-size:18px; font-variant-numeric:tabular-nums; }
+.dtsAdvSum .left { background:color-mix(in srgb, var(--good) 14%, var(--surface)); }
+.dtsAdvSum .left b, .dtsAdvSum .left span { color:var(--good); }
+.dtsAdvSum .over { background:color-mix(in srgb, var(--bad) 14%, var(--surface)); }
+.dtsAdvSum .over b, .dtsAdvSum .over span { color:var(--bad); }
+.dtsAdvTbl th:nth-child(4), .dtsAdvTbl td:nth-child(4) { text-align:center; }
+.dtsAdvRc.none input { outline:2px solid var(--amber); outline-offset:2px; border-radius:4px; }
+.dtsAdvRcNote { margin:6px 0 0; color:var(--amberDeep, var(--ink)); }
+.dtsAdvForm { margin-top:12px; padding-top:12px; border-top:2px dashed var(--border); }
+#dav_cat .chip { cursor:pointer; }
+#dav_cat .chip.on { background:var(--accent); border-color:var(--accent); color:var(--accentInk); }
+.dtsAdvDone > summary, .dtsAdvOld > summary { cursor:pointer; list-style:none; }
+.dtsAdvDone > summary::-webkit-details-marker, .dtsAdvOld > summary::-webkit-details-marker { display:none; }
+.dtsAdvDone > summary::after { content:' ›'; color:var(--muted); }
+.dtsAdvDone[open] > summary::after { content:' ⌄'; }
+.dtsAdvOld { border-top:1px solid var(--border); margin-top:8px; padding-top:8px; }
+.dtsAdvOld > summary { display:flex; gap:10px; align-items:flex-start; }
+@media (max-width:640px){
+  .dtsAdvSum b { font-size:16px; }
+  .dtsAdvTbl thead { display:none; }
+  .dtsAdvTbl, .dtsAdvTbl tbody, .dtsAdvTbl tr { display:block; width:auto; }
+  .dtsAdvTbl tr { display:grid; grid-template-columns:minmax(0,1fr) auto auto; align-items:center; gap:2px 10px; border-top:1px solid var(--border); padding:8px 0; }
+  .dtsAdvTbl td { border:0; padding:0; display:block; text-align:left !important; }
+  .dtsAdvTbl td.dtsWhen { grid-column:1 / -1; font-size:12.5px; color:var(--muted); }
+  .dtsAdvTbl td.dtsFinAmt { text-align:right !important; }
+}
 /* GPDTS → Database → Responsibilities: each one folds open on its description (Nov 2026) */
 .dtsRespItem { border-top:1px solid var(--border); }
 .dtsRespItem:first-of-type { border-top:0; }
