@@ -182,6 +182,26 @@ console.log('\n=== a school’s classes, counted class by class (Dec 2026) ===')
   ok('the times set on the weekly schedule are still there', a.book.schools.find((x) => x.id === sc.id).times.length === 2);
 }
 
+
+console.log('\n=== bringing a list in by class (Dec 2026) ===');
+{
+  const imp2 = { quarters: [{ y: 2026, q: 3, schools: [
+    { name: 'Hill Village', a: { '6–11': [3, 4], '12–14': [2, 1], 'Age not known': [0, 1] }, c: { 'Kim - L1': [3, 3], 'Christian Values': [2, 3] }, cage: { 'Kim - L1': '6–11', 'Christian Values': '12–14' } }] }] };
+  a = await call('srqSave', ['lina', '1234', ...L, 'import', imp2]);
+  const HV = a.book && a.book.schools.find((x) => x.name === 'Hill Village'), R = a.book && HV && a.book.q['2026-Q3'].schools[HV.id];
+  const kim = HV && HV.cls.find((k) => k.name === 'Kim - L1'), cv = HV && HV.cls.find((k) => k.name === 'Christian Values');
+  ok('the classes named are added to the school, with the age group most are in and the teacher from “Kim - L1”', a.ok && !!kim && !!cv && kim.teacher === 'Kim' && cv.teacher === '' &&
+    a.book.ages.find((g) => g.id === kim.age).label === '6–11' && a.added.classes.length === 2, JSON.stringify(HV && HV.cls));
+  ok('… the quarter keeps each class and the age groups exactly as counted (they add up to the classes)', R && JSON.stringify(R.c) === JSON.stringify({ [kim.id]: [3, 3], [cv.id]: [2, 3] }) &&
+    Object.keys(R.a).length === 3 && R.a[a.book.ages.find((g) => g.label === 'Age not known').id][1] === 1, JSON.stringify(R));
+  a = await call('srqSave', ['lina', '1234', ...L, 'import', imp2]);
+  ok('bringing the same in again adds no class twice', a.ok && a.book.schools.find((x) => x.name === 'Hill Village').cls.length === 2 && a.added.classes.length === 0);
+  const big = { quarters: [{ y: 2026, q: 3, schools: [{ name: 'Hill Village', c: Object.fromEntries(Array.from({ length: 25 }, (_, i) => ['C' + i, [1, 0]])) }] }] };
+  const r2 = await call('srqSave', ['lina', '1234', ...L, 'import', big]);
+  ok('more than 20 classes in a school is refused, and nothing is written', r2.err === 'too_many_classes' && r2.school === 'Hill Village' &&
+    (await call('srqGet', ['lina', '1234', ...L])).book.schools.find((x) => x.name === 'Hill Village').cls.length === 2);
+}
+
 console.log('\n=== nothing else of theirs is touched ===');
 ok('no numbers-due reminder for them', !JSON.stringify((await call('getMyBoot', ['lina', '1234'])).numbers || {}).includes('"LTN"'));
 ok('nothing of it on the public getData', !JSON.stringify(await call('getData', [''])).includes('Kindergarten'));

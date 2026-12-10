@@ -22663,9 +22663,17 @@ function srqCleanQ_(rec, book) {
     /* counted by class: each class's boys and girls, and the age totals worked out from them (any typed by age are replaced) */
     const cls = Array.isArray(S.cls) ? S.cls : [], csrc = r.c && typeof r.c === 'object' ? r.c : {}, c = {};
     cls.forEach(function (k) { const p = Array.isArray(csrc[k.id]) ? csrc[k.id] : []; const b = srqNum_(p[0]), g = srqNum_(p[1]); if (b || g) c[k.id] = [b, g]; });
+    ages.forEach(function (id) { const p = Array.isArray(src[id]) ? src[id] : []; const b = srqNum_(p[0]), g = srqNum_(p[1]); if (b || g) a[id] = [b, g]; });
     if (Object.keys(c).length) {
-      cls.forEach(function (k) { if (!c[k.id] || ages.indexOf(k.age) === -1) return; const o = a[k.age] || [0, 0]; a[k.age] = [o[0] + c[k.id][0], o[1] + c[k.id][1]]; });
-    } else ages.forEach(function (id) { const p = Array.isArray(src[id]) ? src[id] : []; const b = srqNum_(p[0]), g = srqNum_(p[1]); if (b || g) a[id] = [b, g]; });
+      /* by class: the age groups given are kept when they add up to the same boys and girls (a list counted child by child, as an
+         import brings in); otherwise they are worked out from each class's age group */
+      const sum = function (o) { return Object.keys(o).reduce(function (t, k) { return [t[0] + o[k][0], t[1] + o[k][1]]; }, [0, 0]); };
+      const sa = sum(a), sc = sum(c);
+      if (sa[0] !== sc[0] || sa[1] !== sc[1]) {
+        Object.keys(a).forEach(function (k) { delete a[k]; });
+        cls.forEach(function (k) { if (!c[k.id] || ages.indexOf(k.age) === -1) return; const o = a[k.age] || [0, 0]; a[k.age] = [o[0] + c[k.id][0], o[1] + c[k.id][1]]; });
+      }
+    }
     out.schools[S.id] = { a: a };
     if (Object.keys(c).length) out.schools[S.id].c = c;
     const st = srqNum_(r.staff), vo = srqNum_(r.vols); if (st) out.schools[S.id].staff = st; if (vo) out.schools[S.id].vols = vo;
@@ -22673,7 +22681,8 @@ function srqCleanQ_(rec, book) {
   return out;
 }
 /* kind: 'quarter' {y, q, rec | null} · 'school' {id?, name, place, lead, classes, off, remove, times, cls} · 'ages' {list: [{id?, label}]}
-   · 'import' {quarters: [{y, q, schools: [{name, a: {ageLabel: [boys, girls]}, staff, vols}], staff, vols, salv, heal, note}]} */
+   · 'import' {quarters: [{y, q, schools: [{name, a: {ageLabel: [boys, girls]}, c: {className: [boys, girls]}, cage: {className: ageLabel},
+     staff, vols}], staff, vols, salv, heal, note}]} */
 async function srqSave(username, pin, dept, ministry, kind, x) {
   const a = await srqAuth_(username, pin, dept, ministry, true); if (a.out) return a.out;
   x = x && typeof x === 'object' ? x : {};
@@ -22716,11 +22725,29 @@ async function srqSave(username, pin, dept, ministry, kind, x) {
             if (book.schools.length >= SRQ_MAX.schools) return { abort: true, ok: false, err: 'too_many_schools' };
             const id = srqId_('s'); book.schools.push({ id: id, name: name, place: '', off: false }); schoolBy[norm(name)] = id; added.schools.push(name);
           }
-          const A = sc.a && typeof sc.a === 'object' ? sc.a : {};
+          const A = Object.assign({}, sc.a && typeof sc.a === 'object' ? sc.a : {});
+          Object.keys(sc.cage && typeof sc.cage === 'object' ? sc.cage : {}).forEach(function (cn) { const l = sc.cage[cn]; if (l) A[l] = A[l] || [0, 0]; });
           for (const lab of Object.keys(A)) {
             const label = String(str_(lab, 30) || '').trim(); if (!label || ageBy[norm(label)]) continue;
             if (book.ages.length >= SRQ_MAX.ages) return { abort: true, ok: false, err: 'too_many_ages' };
             const id = srqId_('a'); book.ages.push({ id: id, label: label }); ageBy[norm(label)] = id; added.ages.push(label);
+          }
+        }
+      }
+      /* the classes each school's rows name (a "Class" column), added by name with the age group most of their students are in */
+      added.classes = [];
+      for (const it of imp) {
+        for (const sc of (Array.isArray(it.r.schools) ? it.r.schools : [])) {
+          const S = book.schools.find(function (x) { return x.id === schoolBy[norm(sc && sc.name)]; }); if (!S) continue;
+          const C = sc.c && typeof sc.c === 'object' ? sc.c : {};
+          for (const cn of Object.keys(C)) {
+            const name = String(str_(cn, SRQ_MAX.clsName) || '').trim(); if (!name) continue;
+            S.cls = Array.isArray(S.cls) ? S.cls : [];
+            if (S.cls.some(function (k) { return norm(k.name) === norm(name); })) continue;
+            if (S.cls.length >= SRQ_MAX.cls) return { abort: true, ok: false, err: 'too_many_classes', school: S.name };
+            const al = ((sc.cage && typeof sc.cage === 'object') ? sc.cage : {})[cn], m = / - /.test(name) ? name.split(' - ')[0].trim() : '';
+            S.cls.push({ id: srqId_('c'), name: name, age: ageBy[norm(al)] || (book.ages[0] || {}).id || '', teacher: String(str_(m, SRQ_MAX.lead) || '') });
+            added.classes.push(S.name + ' · ' + name);
           }
         }
       }
@@ -22730,8 +22757,11 @@ async function srqSave(username, pin, dept, ministry, kind, x) {
           const id = schoolBy[norm(sc && sc.name)]; if (!id) return;
           const a = {}, A = sc.a && typeof sc.a === 'object' ? sc.a : {};
           Object.keys(A).forEach(function (lab) { const gid = ageBy[norm(lab)]; if (!gid) return; const v = Array.isArray(A[lab]) ? A[lab] : []; const o = a[gid] || [0, 0]; a[gid] = [o[0] + srqNum_(v[0]), o[1] + srqNum_(v[1])]; });
-          const prev = rec.schools[id] || { a: {}, staff: 0, vols: 0 };
+          const prev = rec.schools[id] || { a: {}, c: {}, staff: 0, vols: 0 };
           Object.keys(a).forEach(function (gid) { const o = prev.a[gid] || [0, 0]; prev.a[gid] = [o[0] + a[gid][0], o[1] + a[gid][1]]; });
+          const S = book.schools.find(function (x) { return x.id === id; }), C = sc.c && typeof sc.c === 'object' ? sc.c : {};
+          Object.keys(C).forEach(function (cn) { const k = ((S && S.cls) || []).find(function (x) { return norm(x.name) === norm(cn); }); if (!k) return;
+            const v = Array.isArray(C[cn]) ? C[cn] : [], o = prev.c[k.id] || [0, 0]; prev.c[k.id] = [o[0] + srqNum_(v[0]), o[1] + srqNum_(v[1])]; });
           prev.staff = Math.max(prev.staff || 0, srqNum_(sc.staff)); prev.vols = Math.max(prev.vols || 0, srqNum_(sc.vols));
           rec.schools[id] = prev;
         });
