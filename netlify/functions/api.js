@@ -15145,7 +15145,7 @@ const TEAM_FN_FEATURE = { getDuty: 'sched', teamSaveWeek: 'numbers', getVerseOfD
    added later starts on. The pages hide what is off; the server refuses its calls (TEAM_FN_FEATURE, STU_FN_FEATURE). The
    staff roles aren't here: what staff see follows their ministry, their role and the rules of each part. */
 const VIEW_FEATURES = {
-  team: ['outreach', 'numbers', 'sched', 'resources', 'khmer', 'socials', 'bible', 'invite', 'tests', 'hunt'],
+  team: ['outreach', 'numbers', 'sched', 'resources', 'khmer', 'socials', 'bible', 'invite', 'tests', 'hunt', 'churches'],
   student: ['sched', 'library', 'goals', 'habits', 'mentor', 'aboutme']
 };
 async function viewAccess_() {
@@ -15382,6 +15382,7 @@ async function teamBootOut_(a, view) {
     votd: viewOn_(acc, 'team', 'bible') ? await votdGlanceFor_() : null,
     view: view ? { joined: teamAppJoined_(c) } : undefined,
     hunt: viewOn_(acc, 'team', 'hunt') ? huntOut_(await huntList_(campus), await huntDone_(c.id)) : null,
+    churches: viewOn_(acc, 'team', 'churches') ? await churchesTeamOut_(campus) : [],
     bible: !view && viewOn_(acc, 'team', 'bible') ? (function (r) { return Object.keys(r.plans).length || Object.keys(r.own).length || Object.keys(r.log).length ? r : null; })(bibleMine_(bibleDoc, a.s)) : null };
 }
 /* A team's own GP app, as the team sees it, with its real data (Dec 2026, Andrew: "on the portal for admins … see the view of each of
@@ -23631,6 +23632,94 @@ async function evAdmin(username, pin, campus, page) {
     live: await evOut_(c), scans: await evScansOut_(c) };
 }
 
+/* ---------- Churches we go to (Dec 2026, Andrew: "the churches that we are currently attending and serving at … the location of churches
+   … the people of our staff that go to those churches, so that we can help arrange it for the teams") ----------
+   One list a campus, churches:<campus> = {list: [{id, name, place, map, times, lang km|en|both|'', note, contact, people:[staffIds], off}]}.
+   Written by Outreach Teams' people, Evangelism's and admins (chCanEdit_); read by the campus's staff. Any staff member can say "I go
+   here" (churchMe). A team's GP app gets the churches that aren't off — name, place, map link, times, language, the note for teams and
+   the first names of our staff who go — never the contact line (feature 'churches', Admin → User view). */
+const CH_MAX = { list: 40, people: 40 };
+const CH_LANGS = ['km', 'en', 'both'];
+function chKey_(campus) { return 'churches:' + campus; }
+function chUrl_(v) {
+  v = String(v || '').trim(); if (!v) return '';
+  if (/^http:\/\//i.test(v)) v = 'https://' + v.slice(7);
+  if (!/^https:\/\//i.test(v)) v = 'https://' + v;
+  try { const u = new URL(v); return u.protocol === 'https:' && u.hostname.indexOf('.') > 0 ? u.href.slice(0, 500) : ''; } catch (e) { return ''; }
+}
+function chStr_(v, n) { return String(v == null ? '' : v).replace(/\s+/g, ' ').trim().slice(0, n); }
+function cleanChurch_(r, ids) {
+  r = r && typeof r === 'object' ? r : {};
+  const seen = {}, people = (Array.isArray(r.people) ? r.people : []).map(String).filter(function (id) { if (seen[id] || !ids[id]) return false; seen[id] = 1; return true; }).slice(0, CH_MAX.people);
+  return { name: chStr_(r.name, 80), place: chStr_(r.place, 160), map: chUrl_(r.map), times: chStr_(r.times, 120),
+    lang: CH_LANGS.indexOf(r.lang) > -1 ? r.lang : '', note: chStr_(r.note, 600), contact: chStr_(r.contact, 160), people: people, off: !!r.off };
+}
+function chCanEdit_(s, campus) {
+  return !!s && !isApplicant_(s) && s.active !== false && (!!s.isAdmin || (s.campus === campus && (canLogFor_(s, campus, TEAM_DEPT, TEAM_MIN) || evCanEdit_(s, campus))));
+}
+async function chCampusIds_(campus) {
+  const ids = {}; (await getStaff_()).forEach(function (r) { if (r && r.id && r.campus === campus && r.active !== false && !r.archived && !isApplicant_(r)) ids[r.id] = 1; }); return ids;
+}
+async function chList_(campus) { const d = await readJSON(chKey_(campus), { list: [] }); return Array.isArray(d && d.list) ? d.list.filter(function (c) { return c && c.id && c.name; }) : []; }
+async function chAuth_(username, pin, campus) {
+  const s = await verifyStaff_(username, pin);
+  if (!s) return { out: { ok: false } };
+  campus = str_(campus, 40) || s.campus;
+  if (!Object.prototype.hasOwnProperty.call(PORTAL_CAMPUSES, campus)) return { out: { ok: false, err: 'bad_campus' } };
+  if (campus !== s.campus && !s.isAdmin) return { out: { ok: false, err: 'not_authorized' } };
+  return { s: s, campus: campus };
+}
+async function chOut_(a) {
+  return { ok: true, campus: a.campus, canEdit: chCanEdit_(a.s, a.campus), me: a.s.id, list: await chList_(a.campus) };
+}
+async function churchesGet(username, pin, campus) { const a = await chAuth_(username, pin, campus); return a.out || chOut_(a); }
+async function churchSave(username, pin, campus, id, rec) {
+  const a = await chAuth_(username, pin, campus); if (a.out) return a.out;
+  if (!chCanEdit_(a.s, a.campus)) return { ok: false, err: 'not_authorized' };
+  id = str_(id, 40);
+  const clean = rec ? cleanChurch_(rec, await chCampusIds_(a.campus)) : null;
+  if (clean && !clean.name) return { ok: false, err: 'no_name' };
+  const res = await mutateKey_(chKey_(a.campus), { list: [] }, function (d) {
+    d.list = Array.isArray(d.list) ? d.list : [];
+    const i = id ? d.list.findIndex(function (c) { return c && c.id === id; }) : -1;
+    if (!clean) { if (i > -1) d.list.splice(i, 1); return { ok: true }; }
+    if (id && i < 0) return { abort: true, ok: false, err: 'not_found' };
+    const now = new Date().toISOString(), by = { at: now, by: a.s.id, byName: a.s.name || '' };
+    if (i > -1) { d.list[i] = Object.assign({ id: d.list[i].id, created: d.list[i].created || now }, clean, by); return { ok: true, id: d.list[i].id }; }
+    if (d.list.length >= CH_MAX.list) return { abort: true, ok: false, err: 'too_many' };
+    const nid = 'ch' + crypto.randomBytes(5).toString('hex');
+    d.list.push(Object.assign({ id: nid, created: now }, clean, by));
+    return { ok: true, id: nid };
+  });
+  if (!res || !res.ok) return res || { ok: false };
+  return Object.assign(await chOut_(a), { saved: res.id || '' });
+}
+/* "I go here": anyone on the campus's staff, for themselves only */
+async function churchMe(username, pin, campus, id, on) {
+  const a = await chAuth_(username, pin, campus); if (a.out) return a.out;
+  if (a.campus !== a.s.campus) return { ok: false, err: 'not_authorized' };
+  id = str_(id, 40);
+  const res = await mutateKey_(chKey_(a.campus), { list: [] }, function (d) {
+    const c = (Array.isArray(d.list) ? d.list : []).find(function (x) { return x && x.id === id; });
+    if (!c) return { abort: true, ok: false, err: 'not_found' };
+    c.people = Array.isArray(c.people) ? c.people.filter(function (p) { return p !== a.s.id; }) : [];
+    if (on) { if (c.people.length >= CH_MAX.people) return { abort: true, ok: false, err: 'too_many' }; c.people.push(a.s.id); }
+    return { ok: true };
+  });
+  if (!res || !res.ok) return res || { ok: false };
+  return chOut_(a);
+}
+/* what a team sees: no contact line, first names only */
+async function churchesTeamOut_(campus) {
+  const list = (await chList_(campus)).filter(function (c) { return !c.off; });
+  if (!list.length) return [];
+  const first = {}; (await getStaff_()).forEach(function (r) { if (r && r.id && r.active !== false && !r.archived) first[r.id] = String(r.name || '').trim().split(/\s+/)[0]; });
+  return list.map(function (c) {
+    return { id: c.id, name: c.name, place: c.place || '', map: c.map || '', times: c.times || '', lang: c.lang || '', note: c.note || '',
+      people: (c.people || []).map(function (id) { return first[id]; }).filter(Boolean) };
+  });
+}
+
 const HANDLERS = {
   getVerseOfDay: function (a) { return getVerseOfDay(a[0], a[1]); },
   votdComment: function (a) { return votdComment(a[0], a[1], a[2]); },
@@ -23907,6 +23996,9 @@ const HANDLERS = {
   outreachSaveMin: function (a) { return outreachSaveMin(a[0], a[1], a[2], a[3], a[4]); },
   outreachSaveList: function (a) { return outreachSaveList(a[0], a[1], a[2], a[3]); },
   outreachSaveRhythm: function (a) { return outreachSaveRhythm(a[0], a[1], a[2], a[3]); },
+  churchesGet: function (a) { return churchesGet(a[0], a[1], a[2]); },
+  churchSave: function (a) { return churchSave(a[0], a[1], a[2], a[3], a[4]); },
+  churchMe: function (a) { return churchMe(a[0], a[1], a[2], a[3], a[4]); },
   outreachPublishAll: function (a) { return outreachPublishAll(a[0], a[1], a[2], a[3]); },
   outreachSaveSched: function (a) { return outreachSaveSched(a[0], a[1], a[2], a[3], a[4], a[5]); },
   saveTeamTrip: function (a) { return saveTeamTrip(a[0], a[1], a[2]); },

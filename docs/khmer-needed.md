@@ -10006,3 +10006,41 @@ The archived people folded into their own section at the foot of Accounts, and "
 | They can’t sign in and aren’t counted. Open someone to see why, or to bring them back. | ពួកគេមិនអាចចូលបាន ហើយមិនត្រូវបានរាប់ទេ។ បើកម្នាក់ដើម្បីមើលមូលហេតុ ឬដើម្បីនាំពួកគេត្រឡប់មកវិញ។ |
 | Bring {name} back? They can sign in again and are counted on the base. | នាំ {name} ត្រឡប់មកវិញឬ? ពួកគេអាចចូលម្តងទៀត ហើយត្រូវបានរាប់នៅមូលដ្ឋាន។ |
 
+## 246. Outreach Teams and a team’s app: the churches we go to (51-churches.js, Dec 2026)
+
+The churches our staff attend, where they are and who goes, for arranging Sunday with the teams. "Church" is ព្រះវិហារ as elsewhere in the app. Translated by Claude, not yet reviewed.
+
+| English | Khmer (draft) |
+|---|---|
+| Churches | ព្រះវិហារ |
+| Open in Maps | បើកក្នុងផែនទី |
+| From our staff: | បុគ្គលិករបស់យើង៖ |
+| The churches our staff go to and serve at, so we can help the teams join one on Sunday. Teams see these in their app, with who of our staff goes. | ព្រះវិហារដែលបុគ្គលិករបស់យើងទៅ និងបម្រើ ដើម្បីយើងអាចជួយក្រុមនានាឲ្យចូលរួមមួយនៅថ្ងៃអាទិត្យ។ ក្រុមនានាមើលឃើញវានៅក្នុងកម្មវិធីរបស់ពួកគេ ព្រមទាំងបុគ្គលិករបស់យើងណាខ្លះដែលទៅទីនោះ។ |
+| No churches on the list yet. | មិនទាន់មានព្រះវិហារក្នុងបញ្ជីនៅឡើយទេ។ |
+| Hidden from teams | លាក់ពីក្រុម |
+| I go here | ខ្ញុំទៅទីនេះ |
+| Add a church | បន្ថែមព្រះវិហារ |
+| Edit the church | កែព្រះវិហារ |
+| e.g. Grace Church Siem Reap | ឧ. ព្រះវិហារព្រះគុណ សៀមរាប |
+| e.g. Sala Kamreuk, near the market | ឧ. សាលាកំរើក ក្បែរផ្សារ |
+| Map link (optional) | តំណផែនទី (មិនចាំបាច់) |
+| In Google Maps, find the church, tap Share and copy the link here. | នៅក្នុង Google Maps រកព្រះវិហារ ចុច ចែករំលែក ហើយចម្លងតំណមកដាក់ទីនេះ។ |
+| Service times | ម៉ោងថ្វាយបង្គំ |
+| e.g. Sunday 9:00 AM | ឧ. ថ្ងៃអាទិត្យ ម៉ោង ៩:០០ ព្រឹក |
+| Our staff who go there | បុគ្គលិករបស់យើងដែលទៅទីនោះ |
+| A note for teams (optional) | កំណត់សម្គាល់សម្រាប់ក្រុម (មិនចាំបាច់) |
+| e.g. Translation into English is offered. Dress modestly. | ឧ. មានការបកប្រែជាភាសាអង់គ្លេស។ សូមស្លៀកពាក់សមរម្យ។ |
+| Contact (staff only, optional) | ទំនាក់ទំនង (សម្រាប់តែបុគ្គលិក មិនចាំបាច់) |
+| e.g. Pastor Vannak · 012 345 678 | ឧ. គ្រូគង្វាល វណ្ណៈ · ០១២ ៣៤៥ ៦៧៨ |
+| Hide it from the teams’ app | លាក់វាពីកម្មវិធីរបស់ក្រុម |
+| Remove this church | លុបព្រះវិហារនេះ |
+| Give the church a name. | សូមដាក់ឈ្មោះឲ្យព្រះវិហារ។ |
+| The list is full. | បញ្ជីពេញហើយ។ |
+| Marked — teams can see you go there | បានសម្គាល់ — ក្រុមនានាអាចមើលឃើញថាអ្នកទៅទីនោះ |
+| Taken off | បានដកចេញ |
+| Remove this church from the list? | លុបព្រះវិហារនេះចេញពីបញ្ជីឬ? |
+| Churches near us | ព្រះវិហារនៅជិតយើង |
+| The churches our staff go to. Ask your outreach coordinator which one your team will join on Sunday. | ព្រះវិហារដែលបុគ្គលិករបស់យើងទៅ។ សូមសួរអ្នកសម្របសម្រួលបេសកកម្មរបស់អ្នក ថាតើក្រុមរបស់អ្នកនឹងចូលរួមព្រះវិហារណានៅថ្ងៃអាទិត្យ។ |
+| The churches we go to, where they are, and who of us goes | ព្រះវិហារដែលយើងទៅ ទីតាំងរបស់វា និងអ្នកណាខ្លះក្នុងចំណោមយើងដែលទៅ |
+| Khmer and English | ខ្មែរ និងអង់គ្លេស |
+

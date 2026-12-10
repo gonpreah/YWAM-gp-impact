@@ -1283,6 +1283,26 @@ Hospitality's booking follows it as before.
   in a team's view, and "1 week to fill in". The portal's View as applicant switch is two halves that wrap (`.whatTabs.pvMode`) —
   it sat in the four-a-row grid on a phone and was cut off.
 
+## ⛪ The churches we go to (teams/51-churches.js; api.js "Churches we go to", Dec 2026, Andrew)
+"The churches that we are currently attending and serving at … link in the location of churches … the people of our staff that go to
+those churches, so that we can help arrange it for the teams."
+- **Outreach Teams' My Ministry → Our tools → ⛪ Churches** (`orchurch` in `mmTabsFor_`, `MM_SHELL_KEYS`, `MM_TOOL_INFO`; `chHtml_` /
+  `bindChurch_`, called from `bindOutreach_`; `#chPage`, `#chList`, `.chCard[data-church]`): each church with 📍 its place and **Open in
+  Maps** (`[data-chmap]`: its map link, else a Google Maps search of its name and place — `chMapUrl_`), 🕒 service times, 🗣️ language
+  (Khmer / English / both), 👥 our staff who go (`[data-chpeople]`), the note for teams, 📞 a contact (staff only), "Hidden from teams";
+  **I go here** (`[data-chme]`, anyone on the campus's staff, for themselves) and, for those who may change it, Edit (`[data-chedit]`) /
+  ＋ Add a church (`#chAdd`) → `#chForm` (`#chName`, `#chPlace`, `#chMapIn`, `#chTimes`, `[data-chlang]`, the people picker key `ch`,
+  `#chNote`, `#chContact`, `#chOff`, `#chSave`, `#chDel`; typing kept by `chKeep_`).
+- **Server**: blob `churches:<campus>` = {list: [{id, name, place, map, times, lang, note, contact, people:[staffIds], off, created, at,
+  by, byName}]} (≤ `CH_MAX` 40 churches, 40 people each; `cleanChurch_`: a map link becomes https or nothing — `chUrl_`; only active staff
+  of that campus). `churchesGet` (the campus's staff; admins any campus), `churchSave(user, pin, campus, id, rec | null)` (`chCanEdit_`:
+  Outreach Teams' people, Evangelism's — `evCanEdit_` — and admins; `no_name`, `too_many`), `churchMe(user, pin, campus, id, on)`.
+- **A team's app**: the boot's `churches` (`churchesTeamOut_`: not hidden; no contact; our staff by first name), ☰ → Churches and a
+  quick app on Home (`#teamChurchGo`, `tchurch` in `TEAM_VIEWS`, `teamChurchHtml_`, `#tChurch`) once there is one. Feature `churches`
+  (Admin → User view → What they can see). Applicants and the board are not let in.
+- Next, if wanted: which team goes to which church on a Sunday (today a "Something else" visit on its schedule does it).
+- tests/test-churches.mjs. Khmer §246. sw.js SHELL v59.
+
 ## The scavenger hunt in a team's app (end of teams/43-teamapp.js; api.js "The scavenger hunt", Dec 2026, Andrew)
 "Can you add a scavenger hunt feature onto the team view for the app?" — the base's "Scavenger hunt · Teams edition" sheet.
 - **The list** (`HUNT_DEFAULT` in api.js, 19 things with stable ids `h_…`): places in town to find (laundry, a cafe off base, a

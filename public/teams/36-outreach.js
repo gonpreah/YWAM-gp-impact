@@ -637,6 +637,7 @@ function orBindPick_(){
 }
 function bindOutreach_(){
   bindHuntStaff_();
+  if(typeof bindChurch_==='function') bindChurch_();   // ⛪ Churches (51-churches.js)
   if(!document.getElementById('orSched') && !document.getElementById('orTeam') && !document.getElementById('orLoading') && !document.getElementById('orDir') && !document.getElementById('orToday') && !document.getElementById('orRetry')) return;
   orErrInit_();
   if(!orHave_() && !(S.or && S.or.err)) orLoad_();
