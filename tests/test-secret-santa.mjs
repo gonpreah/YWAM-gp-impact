@@ -112,7 +112,10 @@ function ok(name, cond, extra) {
   ok('… whoever drew her draws again, and is told why', gb.secretSanta.mine === null && gb.secretSanta.redraw === true);
   ok('… Sophea has no Secret Santa any more', !(await call('getMyBoot', 'sophea', '1234')).secretSanta && (await call('secretSantaDraw', 'sophea', '1234')).err === 'not_here');
   r = await call('secretSantaDraw', giverOfSophea, '1234');
-  ok('… the redraw lands on the one left free — the person Sophea had', r.ok && r.to.id === sopheaHad && r.to.id !== ID[giverOfSophea], r.to && r.to.id);
+  /* the draw is random: when Sophea and her giver had drawn each other, the one left free is the giver themself, so they get a second
+     gift (someone already taken) instead — never themself */
+  ok('… the redraw lands on the one left free — the person Sophea had (or, when that is themself, someone else)', r.ok && r.to.id !== ID[giverOfSophea] && r.to.id !== 'st5' &&
+    (sopheaHad === ID[giverOfSophea] || r.to.id === sopheaHad), r.to && r.to.id);
   ok('… and the "draw again" note goes', (await call('getMyBoot', giverOfSophea, '1234')).secretSanta.redraw === undefined);
   r = await call('secretSantaPeople', 'uriah', '1234', 'st9', true);
   ok('Mina (ministry staff) let in: in the pool, marked added', r.ok && r.secretSanta.people.find(x => x.id === 'st9').who === 'in' && (await call('getMyBoot', 'mina', '1234')).secretSanta.on === true);
