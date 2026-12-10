@@ -832,7 +832,7 @@ function mmTabsHtml_(tabs, cur, extraClass){
   return '<div class="gtBar mmTabsBar"><div class="gtTabs mmTabs'+(extraClass?' '+extraClass:'')+'" role="tablist">'+tabs.map(function(x){
     return '<button class="gtTab'+(cur===x[0]?' on':'')+'" '+(x[2]||'data-mmtab')+'="'+esc(x[0])+'" role="tab">'+esc(x[1])+'</button>'; }).join('')+'</div></div>';
 }
-var MM_SHELL_KEYS=['evpage','localout','cninv','cnrota','orsched','ordir','orhunt','socials','mmtools','mmplan','mmtoday','kfin','numbers','sched','tasks','okr','teams','dtsdash','dtsdb','dtsfin','sctoday','scstu','sctest','scpay','scdash','icwed','icfast','icreq','icdash','wsweek','wsrota','wsteam','wssongs','wsdash'];
+var MM_SHELL_KEYS=['evpage','localout','cninv','cnrota','orsched','ordir','orhunt','orchurch','socials','mmtools','mmplan','mmtoday','kfin','numbers','sched','tasks','okr','teams','dtsdash','dtsdb','dtsfin','sctoday','scstu','sctest','scpay','scdash','icwed','icfast','icreq','icdash','wsweek','wsrota','wsteam','wssongs','wsdash'];
 MM_SHELL_KEYS.push('whplans','whsongs','whreview','whsignup');
 MM_SHELL_KEYS.push('evhub');   // Evangelism's week (teams/49-evhub.js)
 MM_SHELL_KEYS.push('srqdash','srqin','srqweek','srqset','mbook');   // SR Ministries' quarter book (teams/38-srmin.js)   // Worship Hub's pages as My Ministry's tabs (teams/35-worshiphub.js)
@@ -850,7 +850,7 @@ function mmTabsFor_(sel, mine, schedH){
        outreach, then Ministries & contacts and the rest on Our tools (teams/49-evhub.js) */
     out=[['evhub',t('This week')],['orsched',t('Team schedule')],['ordir',t('Ministries & contacts')],['numbers',t('Scorecard')]];
   } else if(isTeamsMinistry_(sel.dept, sel.min)){
-    out=[['teams',t('Teams')],['orsched',t('Outreach schedules')],['localout',t('Local outreach')],['ordir',t('Ministries & contacts')],['orhunt',t('Scavenger hunt')]];   // the teams' days with the ministries, and every ministry's people and place (teams/36-outreach.js)
+    out=[['teams',t('Teams')],['orsched',t('Outreach schedules')],['localout',t('Local outreach')],['ordir',t('Ministries & contacts')],['orhunt',t('Scavenger hunt')],['orchurch',t('Churches')]];   // the teams' days with the ministries, and every ministry's people and place (teams/36-outreach.js)
   } else if(isIcpMinistry_(sel.dept, sel.min)){
     out=icpTabs_(); out.push(['numbers',t('Scorecard')]);   // Intercession: its Wednesdays and the fast, then Numbers for the one typed figure (teams/25-intercession.js)
   } else if(isSrqMinistry_(sel.dept, sel.min)){
@@ -900,7 +900,7 @@ var MM_TOOL_INFO={
   localout:['📍','Parks, schools, English corners, game nights: who is going'],
   cninv:['🙋','Who invited whom, and who came — at the door'],
   cnrota:['🌙','Kids ministry, welcome team, worship team, MC and speaker'],
-  orsched:['📅','Plan each team’s days with the ministries'], orhunt:['🗺️','How far each team has got, and the list'], ordir:['📇','The ministries teams go to: who to call, where, when'],
+  orsched:['📅','Plan each team’s days with the ministries'], orhunt:['🗺️','How far each team has got, and the list'], orchurch:['⛪','The churches we go to, where they are, and who of us goes'], ordir:['📇','The ministries teams go to: who to call, where, when'],
   socials:['📲','Followers come in by themselves'], sched:['📅','This week’s schedule'], goHosp:['🛏️','Rooms, beds and bookings']
 };
 function mmLeads_(sel){ return sel.dept===BL_DEPT || canEditMetricsClient_(S.me.campus, sel.dept, sel.min); }
@@ -1061,6 +1061,7 @@ function myMinistryHtml(){
   else if(cur==='cninv') pane=cniHtml_(true);   // Community Night invites (teams/46-cninvite.js)
   else if(cur==='mbook') pane=mbHtml_(sel);   // Train's and the Cafe's numbers month by month (teams/41-mbook.js)
   else if(cur==='orsched') pane=orSchedHtml_();   // Outreach Teams: the teams' schedules (teams/36-outreach.js)
+  else if(cur==='orchurch') pane=chHtml_();   // the churches we go to (teams/51-churches.js)
   else if(cur==='orhunt') pane=hbHtml_();   // the teams' scavenger hunt (end of teams/36-outreach.js)
   else if(cur==='ordir') pane=orDirHtml_();   // … and every ministry's leaders, place and contacts   // Culinary's Kitchen Finance (teams/32-kitchen.js)
   else if(cur==='mmtools') pane=mmToolsHtml_(tools);

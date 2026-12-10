@@ -1306,6 +1306,26 @@ Hospitality's booking follows it as before.
   in a team's view, and "1 week to fill in". The portal's View as applicant switch is two halves that wrap (`.whatTabs.pvMode`) —
   it sat in the four-a-row grid on a phone and was cut off.
 
+## ⛪ The churches we go to (teams/51-churches.js; api.js "Churches we go to", Dec 2026, Andrew)
+"The churches that we are currently attending and serving at … link in the location of churches … the people of our staff that go to
+those churches, so that we can help arrange it for the teams."
+- **Outreach Teams' My Ministry → Our tools → ⛪ Churches** (`orchurch` in `mmTabsFor_`, `MM_SHELL_KEYS`, `MM_TOOL_INFO`; `chHtml_` /
+  `bindChurch_`, called from `bindOutreach_`; `#chPage`, `#chList`, `.chCard[data-church]`): each church with 📍 its place and **Open in
+  Maps** (`[data-chmap]`: its map link, else a Google Maps search of its name and place — `chMapUrl_`), 🕒 service times, 🗣️ language
+  (Khmer / English / both), 👥 our staff who go (`[data-chpeople]`), the note for teams, 📞 a contact (staff only), "Hidden from teams";
+  **I go here** (`[data-chme]`, anyone on the campus's staff, for themselves) and, for those who may change it, Edit (`[data-chedit]`) /
+  ＋ Add a church (`#chAdd`) → `#chForm` (`#chName`, `#chPlace`, `#chMapIn`, `#chTimes`, `[data-chlang]`, the people picker key `ch`,
+  `#chNote`, `#chContact`, `#chOff`, `#chSave`, `#chDel`; typing kept by `chKeep_`).
+- **Server**: blob `churches:<campus>` = {list: [{id, name, place, map, times, lang, note, contact, people:[staffIds], off, created, at,
+  by, byName}]} (≤ `CH_MAX` 40 churches, 40 people each; `cleanChurch_`: a map link becomes https or nothing — `chUrl_`; only active staff
+  of that campus). `churchesGet` (the campus's staff; admins any campus), `churchSave(user, pin, campus, id, rec | null)` (`chCanEdit_`:
+  Outreach Teams' people, Evangelism's — `evCanEdit_` — and admins; `no_name`, `too_many`), `churchMe(user, pin, campus, id, on)`.
+- **A team's app**: the boot's `churches` (`churchesTeamOut_`: not hidden; no contact; our staff by first name), ☰ → Churches and a
+  quick app on Home (`#teamChurchGo`, `tchurch` in `TEAM_VIEWS`, `teamChurchHtml_`, `#tChurch`) once there is one. Feature `churches`
+  (Admin → User view → What they can see). Applicants and the board are not let in.
+- Next, if wanted: which team goes to which church on a Sunday (today a "Something else" visit on its schedule does it).
+- tests/test-churches.mjs. Khmer §250. sw.js SHELL v59.
+
 ## The scavenger hunt in a team's app (end of teams/43-teamapp.js; api.js "The scavenger hunt", Dec 2026, Andrew)
 "Can you add a scavenger hunt feature onto the team view for the app?" — the base's "Scavenger hunt · Teams edition" sheet.
 - **The list** (`HUNT_DEFAULT` in api.js, 19 things with stable ids `h_…`): places in town to find (laundry, a cafe off base, a
@@ -1601,8 +1621,13 @@ schedules move into the app (nothing is written to Google).
   on a NEW visit a tap on a Work duties tile (`data-orfwork`) adds it to or takes it out of `f.duties` = [{key, n}] (`orDutyToggle_`,
   `orDutiesOn_`, `orDutyIdx_`); with two or more, `#orDuties` asks how many on each (`[data-ordutyn]`) and the single "How many going"
   (`#orfPeopleBox`) steps aside; Save makes one visit a duty, same day, time and repeat, each with its own `people` (and the same to
-  any teams in "Also add the same to" — `orCopyTo_` takes a list). A tap on any other ministry lets the duties go; an existing visit
-  stays one duty. Nothing new on the server. Khmer §237.
+  any teams in "Also add the same to" — `orCopyTo_` takes a list). An existing visit stays one duty. Nothing new on the server. Khmer §237.
+- **Several places at once, any of them** (Dec 2026, Andrew: "when adding a visit for the outreach team schedules, be able to select more
+  than one" — ministries / places): on a NEW visit every tile — a ministry, one of its schools (`data-orfsub`), a work duty — goes in or
+  out of `f.duties` = [{key, sub, n}] (`orDutyToggle_(f, key, sub)`; `#orMultiHint`); `orDutiesOn_` counts two or more. `#orDuties` then
+  asks "How many going to each?" (empty = the whole team; "on each duty" when all are duties), its boxes keyed `key~sub`
+  (`orDutyKey_` / `orDutyAt_`); `#orSel` says "n places" (`orAllWork_`); Save makes one visit a place, each keeping its school ("n visits
+  added"). A "Use its time" chip only sets the times while several are picked. Changing Base / Outside lets them go. Khmer §249.
 - **12-hour times and where the day is now, in the team's app** (Dec 2026, Andrew: "for the teams app view, can you not do military time.
   Also like a line showing where they're at in the time of the day in the outreach schedule view"): every time a team reads is `orTime_` (the
   calendar's `calTime_`: 9:00 AM) — the List and the visit under the week (`toTimeTxt_`), Coming up on Home, the scavenger hunt's times
@@ -4864,6 +4889,22 @@ numbers and inputting metrics things … clear tabs of the quarter and year … 
   Friday cups and income** takes the score before (`cafeScbSnap_`) and after, and pops up "⚽ GOAL!" — or "🏆 You beat the goal!"
   when one is beaten for the first time — with confetti, the home numbers counting up, what the week added and how many more to go
   (`cafeScbCelebrate_`, `#scbPop`, `#scbPopDone` "Let's go!"); without goals set, confetti on the card. Khmer §174.
+
+## The Cafe's events, and who will join (teams/50-cafeev.js, Dec 2026, Andrew)
+"When the cafe is hosting an event, it will show up in the teams gp app that they are hosting an event and whether or not they will
+join. and same goes for the app for the staff."
+- **Planned by the cafe team** (`canCafe_`) at the foot of the Cafe's Today (`cevPlanHtml_`, `#cevPlan`): each event in the next 30 days with
+  ✅ / 🚫 counts and who answered (`#cevWho_<id>`, with their team), ＋ Plan an event (`#cevNew` → `#cevForm`: `#cevName`, `[data-cevkind]`
+  game / music / other, `#cevDate`, `#cevFrom`, `#cevTo`, `#cevNote`, `#cevSave`, `#cevDel`; typing kept in `S.cevForm`).
+- **Answered by everyone on the campus**: a card on My Home (`cevCardHtml_('staff')`, `#cevHome`, the boot's `cafeEvents` → `S.cafeEv`) and
+  on a team's app Home (`cevCardHtml_('team')`, the team boot's `cafeEvents`), each event with how many are joining and **I'll join** /
+  **Not this time** (`[data-cevrsvp="id|1|0"]`; a tap again takes the answer back).
+- **Server**: blob `cafeEvents:<campus>` = {events: [{id, date, from, to, kind, name, note, by, byName, at, rsvp: {key: {yes, name, team?,
+  at}}}]} (in BOOT_KEYS), `mutateKey_`. `cafeEventPlan(user, pin, id, rec | null)` (cafe team; a name, a day from today, an end after the
+  start), `cafeEventRsvp(user, pin, id, true | false | null)` (any staff, key `s:<staffId>`), `cafeEventsGet`; a team member through
+  `teamCall('cafeEventRsvp', [id, yes])` (key `t:<accountId>`, their team's name). Counts for everyone, names only for the cafe team.
+  Counting an event as hosted (Events Hosted) is still the Cafe's own log on the day (`cafeEvent`).
+- tests/test-cafe-events.mjs. Khmer §251. sw.js SHELL v61.
 
 ## The school tool — YDC runs its school on My Ministry (teams/24-school.js, Nov 2026, Uriah)
 "A really good software for managing a school … add students, … grades, taking roll, testing the students … use their

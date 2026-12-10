@@ -14,11 +14,11 @@
      (the Teams Database card here, teamAppLinkHtml_) and admins — teamAppLink. */
 var TEAM_FNS_C={ getMyBoot:1, getDuty:1, teamSaveWeek:1, getVerseOfDay:1, getBible:1, bibleSave:1, bibleText:1, evMyRef:1,
   saveMyPersonality:1, saveMyGStrengths:1, saveMyApest:1, saveMyWEnergy:1, teamTests:1, teamHuntTick:1, teamHuntPhoto:1, teamHuntPhotoGet:1,
-  teamHuntGame:1, teamHuntGroups:1, teamHuntStart:1, teamHuntStop:1, teamHuntGameTick:1, teamHuntGamePhoto:1, teamHuntGamePhotoGet:1 };
-var TEAM_VIEWS=['week','tnums','tout','sched','tres','khmer','bible','tests','ptest','ptype','gtest','gstr','thunt'];
+  teamHuntGame:1, teamHuntGroups:1, teamHuntStart:1, teamHuntStop:1, teamHuntGameTick:1, teamHuntGamePhoto:1, teamHuntGamePhotoGet:1, cafeEventRsvp:1 };
+var TEAM_VIEWS=['week','tnums','tout','sched','tres','khmer','bible','tests','ptest','ptype','gtest','gstr','thunt','tchurch'];
 /* what an admin has switched off for teams (Admin → User view → What they can see; the server's viewAccess) */
 function tOn_(f){ return !f || ((S.tappOff||[]).indexOf(f)===-1); }
-var TEAM_VIEW_FEATURE={ thunt:'hunt', tout:'outreach', tnums:'numbers', sched:'sched', tres:'resources', khmer:'khmer', bible:'bible', tests:'tests', ptest:'tests', ptype:'tests', gtest:'tests', gstr:'tests' };
+var TEAM_VIEW_FEATURE={ thunt:'hunt', tchurch:'churches', tout:'outreach', tnums:'numbers', sched:'sched', tres:'resources', khmer:'khmer', bible:'bible', tests:'tests', ptest:'tests', ptype:'tests', gtest:'tests', gstr:'tests' };
 var TEAM_KEY='gp-team';
 /* drawn like the staff app's bar (Dec 2026, Andrew: "make the outreach team app view more like our impact app view"):
    the same line icons, not emoji */
@@ -151,7 +151,7 @@ function teamAppRender_(hb, nav){
   m.innerHTML = !S.tapp ? '<div class="card"><p class="sub" style="margin:0">'+esc(t('Loading…'))+'</p></div>' :
     S.view==='tnums' ? teamNumsHtml_() : S.view==='tout' ? teamOutHtml_() : S.view==='sched' ? (S.sched && S.sched.here===false ? teamNotHereHtml_() : schedHtml()) :
     S.view==='tres' ? teamResHtml_() : S.view==='khmer' ? khmerHtml_() : S.view==='bible' ? bibleHtml_() :
-    S.view==='thunt' ? huntHtml_() : S.view==='tests' ? teamTestsHtml_() : S.view==='ptest' ? ptestHtml() : S.view==='ptype' ? ptypeHtml() : S.view==='gtest' ? gtestHtml() : S.view==='gstr' ? gstrHtml() : teamHomeHtml_();
+    S.view==='thunt' ? huntHtml_() : S.view==='tchurch' ? teamChurchHtml_() : S.view==='tests' ? teamTestsHtml_() : S.view==='ptest' ? ptestHtml() : S.view==='ptype' ? ptypeHtml() : S.view==='gtest' ? gtestHtml() : S.view==='gstr' ? gstrHtml() : teamHomeHtml_();
   if(S.tappView && S.tapp) m.insertAdjacentHTML('afterbegin', teamViewBarHtml_());
   m.insertAdjacentHTML('beforeend', teamQrSheetHtml_());
   bind();
@@ -159,13 +159,13 @@ function teamAppRender_(hb, nav){
 /* the team's ☰ (renderMenu, 01-core.js): a few things, then Log out */
 function teamMenuSections_(){
   var it=function(id, icon, label, domId){ return { id:id, icon:icon, label:label, domId:domId }; };
-  return [{ title:'', items:[].concat(huntOn_() ? [it('thunt', TEAM_SVG.hunt, t('Scavenger hunt'))] : [], tOn_('invite') ? [it('tinvite', TEAM_SVG.invite, t('Our invite QR'))] : [], tOn_('tests') ? [it('ttests', TEAM_SVG.tests, t('Our strengths'))] : [], tOn_('bible') ? [it('tbible', TEAM_SVG.bible, t('Bible'))] : [], tOn_('khmer') ? [it('tkhmer', TEAM_SVG.khmer, t('Learn Khmer'))] : [],
+  return [{ title:'', items:[].concat(huntOn_() ? [it('thunt', TEAM_SVG.hunt, t('Scavenger hunt'))] : [], tOn_('invite') ? [it('tinvite', TEAM_SVG.invite, t('Our invite QR'))] : [], teamChurchesOn_() ? [it('tchurch', '<span class="teamEmoIc" aria-hidden="true">⛪</span>', t('Churches'))] : [], tOn_('tests') ? [it('ttests', TEAM_SVG.tests, t('Our strengths'))] : [], tOn_('bible') ? [it('tbible', TEAM_SVG.bible, t('Bible'))] : [], tOn_('khmer') ? [it('tkhmer', TEAM_SVG.khmer, t('Learn Khmer'))] : [],
       tOn_('socials') && tOn_('resources') && teamSocials_().length ? [it('tsoc', TEAM_SVG.soc, t('Stay connected'))] : [],
       tOn_('resources') ? [it('tres', TEAM_SVG.tres, t('Resources'))] : [], tOn_('outreach') && teamVisits_().length ? [it('tcal', TEAM_SVG.cal, t('Add the outreach to my calendar'))] : []) },
     { title:'', items:[it('teamout', TEAM_SVG.week, S.tappView ? t('Back to the portal') : S.tappPreview ? t('Back to Admin') : t('Log out'), 'teamOut')] }];
 }
 function teamMenuGo_(id){
-  if(id==='thunt'){ S.view='thunt'; render(); window.scrollTo(0,0); return; }
+  if(id==='thunt' || id==='tchurch'){ S.view=id; render(); window.scrollTo(0,0); return; }
   if(id==='tinvite'){ evOpenMine_(); return; }   // their invite QR (47-invite.js)
   if(id==='ttests'){ teamTestsOpen_(); return; }
   if(id==='tbible'){ S.view='bible'; S.bib={ tab:'today' }; render(); window.scrollTo(0,0); return; }
@@ -190,6 +190,7 @@ function bindTeamApp_(){
   var ic=document.getElementById('toIcs'); if(ic) ic.onclick=function(){ gpTap(); teamIcsSave_(); };
   bindHunt_();
   bindTeamOut_();
+  bindCafeEv_();   // the Cafe's events (50-cafeev.js)
   var tb=document.getElementById('tvBack'); if(tb) tb.onclick=function(){ gpTap(); teamViewBack_(); };
   var tw=document.getElementById('tvWhoBtn'); if(tw) tw.onclick=function(){ gpTap(); S.tappView.open=!S.tappView.open; render(); };
 }
@@ -260,6 +261,7 @@ function teamHomeHtml_(){
     '<div class="heroDivider"></div><div class="qaBar teamQa" role="toolbar" aria-label="'+esc(t('Quick apps'))+'">'+
       (huntOn_() ? '<div class="qaItem"><button class="qaBtn" data-tgo="thunt" id="teamHuntGo" aria-label="'+esc(t('Scavenger hunt'))+'"><span class="qaIc">🗺️</span><span class="qaLabel">'+esc(t('Hunt'))+'</span>'+
         (huntCount_().n ? '<span class="gtBadge qaBadge">'+huntCount_().n+'/'+huntCount_().of+'</span>' : '')+'</button></div>' : '')+
+      (teamChurchesOn_() ? '<div class="qaItem"><button class="qaBtn" data-tgo="tchurch" id="teamChurchGo" aria-label="'+esc(t('Churches'))+'"><span class="qaIc">⛪</span><span class="qaLabel">'+esc(t('Churches'))+'</span></button></div>' : '')+
       (tOn_('invite') ? '<div class="qaItem"><button class="qaBtn" data-tinvite="1" id="teamInviteGo" aria-label="'+esc(t('Our invite QR'))+'"><span class="qaIc">'+TEAM_SVG.invite+'</span><span class="qaLabel">'+esc(t('Invite'))+'</span></button></div>' : '')+
       (tOn_('tests') ? '<div class="qaItem"><button class="qaBtn" data-ttests="1" id="teamTestsGo" aria-label="'+esc(t('Our strengths'))+'"><span class="qaIc">'+TEAM_SVG.tests+'</span><span class="qaLabel">'+esc(t('Strengths'))+'</span></button></div>' : '')+
       (tOn_('khmer') ? '<div class="qaItem"><button class="qaBtn" data-tkhmer="1" id="teamKhmerGo" aria-label="'+esc(t('Learn Khmer'))+'"><span class="qaIc">🇰🇭</span><span class="qaLabel">'+esc(t('Khmer'))+'</span></button></div>' : '')+
@@ -267,6 +269,7 @@ function teamHomeHtml_(){
       (tOn_('resources') ? '<div class="qaItem"><button class="qaBtn" data-tgo="tres" aria-label="'+esc(t('Resources'))+'"><span class="qaIc">'+TEAM_SVG.tres+'</span><span class="qaLabel">'+esc(t('Resources'))+'</span></button></div>' : '')+
       (tOn_('outreach') && vs.length ? '<div class="qaItem"><button class="qaBtn" id="teamIcsGo" aria-label="'+esc(t('Add the outreach to my calendar'))+'"><span class="qaIc">'+TEAM_SVG.cal+'</span><span class="qaLabel">'+esc(t('Calendar'))+'</span></button></div>' : '')+
     '</div></div>';
+  h+=cevCardHtml_('team');   // ☕ the Cafe's events: I'll join / not this time (50-cafeev.js)
   /* coming up: the next things on the schedule, from today */
   var next=vs.filter(function(v){ return v.date>today || (v.date===today && (v.to||'99')>nowHm_()); }).slice(0, 5);
   if(tOn_('outreach')) h+='<h3 id="teamNextHead">'+gptIc_('calendar')+' '+esc(t('Coming up'))+'</h3><div class="card calHome" id="teamNext">'+(next.length ? next.map(function(v){
@@ -590,7 +593,7 @@ function uviewHtml_(){
    access so that we can just do it ourselves"): each part of the team app and of the student app, on or off for everyone of
    that kind. Saved at once (adminViewAccess); the server refuses what is off. */
 var UV_ACCESS=[
-  { kind:'team', icon:'🧭', title:'Short-term teams', items:[['outreach','Outreach schedule'],['numbers','Our numbers'],['sched','Chores & meals'],['resources','Resources'],['socials','Stay connected (our socials)'],['khmer','Learn Khmer'],['bible','Bible — the verse of the day and reading plans'],['invite','Invite QR, for sharing the gospel'],['tests','Our strengths — the personality, strengths, gifts and energy tests'],['hunt','Scavenger hunt']] },
+  { kind:'team', icon:'🧭', title:'Short-term teams', items:[['outreach','Outreach schedule'],['numbers','Our numbers'],['sched','Chores & meals'],['resources','Resources'],['socials','Stay connected (our socials)'],['khmer','Learn Khmer'],['bible','Bible — the verse of the day and reading plans'],['invite','Invite QR, for sharing the gospel'],['tests','Our strengths — the personality, strengths, gifts and energy tests'],['hunt','Scavenger hunt'],['churches','Churches near us']] },
   { kind:'student', icon:'🎓', title:'Students', items:[['sched','Schedules'],['library','Library'],['goals','Weekly goals'],['habits','Habits'],['mentor','Their mentor'],['aboutme','About me (personality and strengths)']] }];
 function uvAccessHtml_(){
   var A=S.uvAcc;

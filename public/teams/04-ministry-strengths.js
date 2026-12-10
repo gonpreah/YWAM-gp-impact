@@ -227,7 +227,7 @@ function cafeHtml_(noTabs){
   if(S.cafeTab==='rota') return h+cafeRotaHtml_(C);
   if(S.cafeTab==='week' || S.cafeTab==='cafedash') return h+cafeDashHtml_(C);   // the Cafe's Dashboard: Week · Quarter · Year (Dec 2026)
   if(S.cafeTab==='setup' && C.canSetup) return h+cafeSetupHtml_(C);
-  return h+cafeTodayHtml_(C);
+  return h+cafeTodayHtml_(C)+cevPlanHtml_();   // the events the cafe plans, and who is joining (50-cafeev.js)
 }
 function cafeDayStats_(day){
   var cups=0, takings=0; day.orders.forEach(function(o){ takings+=Number(o.total)||0; o.items.forEach(function(i){ if(i.cup) cups+=i.qty; }); });
@@ -1309,6 +1309,7 @@ function homeHtml(){
      in ☰. */
   h += habitSheetHtml_();   // Forgot one? / Choose / Streaks / the other days: a pop-up over My Home (Dec 2026, Andrew)
   h += goalsCardHtml(goalsViewWeek());
+  h += cevCardHtml_('staff');   // ☕ the Cafe's events: I'll join / not this time (50-cafeev.js)
   h += calHomeCardHtml_();   // 📅 Coming up: the campus's Google Calendar, the next seven days
   return h;
 }

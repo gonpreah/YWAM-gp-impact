@@ -10103,3 +10103,84 @@ The DTS team’s side of the Finance office’s advances: logging what they spen
 - `{n} days out` → ចេញ {n} ថ្ងៃហើយ
 - `{n} out now` → {n} កំពុងនៅខាងក្រៅ
 - `{n} spends still need a receipt — tick each box when you have it.` → ការចំណាយ {n} នៅត្រូវការបង្កាន់ដៃ — សូមធីកប្រអប់នីមួយៗពេលអ្នកមានវា។
+
+## 249. Outreach schedules: a visit to several places at once (36-outreach.js, Dec 2026)
+
+On a new visit, several ministries or schools can be ticked; each becomes its own visit. Translated by Claude, not yet reviewed.
+
+| English | Khmer (draft) |
+|---|---|
+| Tap more than one to add the same visit to several places at once — each is saved as its own visit. | ចុចលើច្រើនជាងមួយ ដើម្បីបន្ថែមដំណើរទស្សនកិច្ចដូចគ្នាទៅកន្លែងច្រើនក្នុងពេលតែមួយ — នីមួយៗត្រូវបានរក្សាទុកជាដំណើរទស្សនកិច្ចដាច់ដោយឡែក។ |
+| {n} places | {n} កន្លែង |
+| How many going to each? | តើមានប៉ុន្មាននាក់ទៅកន្លែងនីមួយៗ? |
+| {n} visits added | បានបន្ថែមដំណើរទស្សនកិច្ច {n} |
+
+## 250. Outreach Teams and a team’s app: the churches we go to (51-churches.js, Dec 2026)
+
+The churches our staff attend, where they are and who goes, for arranging Sunday with the teams. "Church" is ព្រះវិហារ as elsewhere in the app. Translated by Claude, not yet reviewed.
+
+| English | Khmer (draft) |
+|---|---|
+| Churches | ព្រះវិហារ |
+| Open in Maps | បើកក្នុងផែនទី |
+| From our staff: | បុគ្គលិករបស់យើង៖ |
+| The churches our staff go to and serve at, so we can help the teams join one on Sunday. Teams see these in their app, with who of our staff goes. | ព្រះវិហារដែលបុគ្គលិករបស់យើងទៅ និងបម្រើ ដើម្បីយើងអាចជួយក្រុមនានាឲ្យចូលរួមមួយនៅថ្ងៃអាទិត្យ។ ក្រុមនានាមើលឃើញវានៅក្នុងកម្មវិធីរបស់ពួកគេ ព្រមទាំងបុគ្គលិករបស់យើងណាខ្លះដែលទៅទីនោះ។ |
+| No churches on the list yet. | មិនទាន់មានព្រះវិហារក្នុងបញ្ជីនៅឡើយទេ។ |
+| Hidden from teams | លាក់ពីក្រុម |
+| I go here | ខ្ញុំទៅទីនេះ |
+| Add a church | បន្ថែមព្រះវិហារ |
+| Edit the church | កែព្រះវិហារ |
+| e.g. Grace Church Siem Reap | ឧ. ព្រះវិហារព្រះគុណ សៀមរាប |
+| e.g. Sala Kamreuk, near the market | ឧ. សាលាកំរើក ក្បែរផ្សារ |
+| Map link (optional) | តំណផែនទី (មិនចាំបាច់) |
+| In Google Maps, find the church, tap Share and copy the link here. | នៅក្នុង Google Maps រកព្រះវិហារ ចុច ចែករំលែក ហើយចម្លងតំណមកដាក់ទីនេះ។ |
+| Service times | ម៉ោងថ្វាយបង្គំ |
+| e.g. Sunday 9:00 AM | ឧ. ថ្ងៃអាទិត្យ ម៉ោង ៩:០០ ព្រឹក |
+| Our staff who go there | បុគ្គលិករបស់យើងដែលទៅទីនោះ |
+| A note for teams (optional) | កំណត់សម្គាល់សម្រាប់ក្រុម (មិនចាំបាច់) |
+| e.g. Translation into English is offered. Dress modestly. | ឧ. មានការបកប្រែជាភាសាអង់គ្លេស។ សូមស្លៀកពាក់សមរម្យ។ |
+| Contact (staff only, optional) | ទំនាក់ទំនង (សម្រាប់តែបុគ្គលិក មិនចាំបាច់) |
+| e.g. Pastor Vannak · 012 345 678 | ឧ. គ្រូគង្វាល វណ្ណៈ · ០១២ ៣៤៥ ៦៧៨ |
+| Hide it from the teams’ app | លាក់វាពីកម្មវិធីរបស់ក្រុម |
+| Remove this church | លុបព្រះវិហារនេះ |
+| Give the church a name. | សូមដាក់ឈ្មោះឲ្យព្រះវិហារ។ |
+| The list is full. | បញ្ជីពេញហើយ។ |
+| Marked — teams can see you go there | បានសម្គាល់ — ក្រុមនានាអាចមើលឃើញថាអ្នកទៅទីនោះ |
+| Taken off | បានដកចេញ |
+| Remove this church from the list? | លុបព្រះវិហារនេះចេញពីបញ្ជីឬ? |
+| Churches near us | ព្រះវិហារនៅជិតយើង |
+| The churches our staff go to. Ask your outreach coordinator which one your team will join on Sunday. | ព្រះវិហារដែលបុគ្គលិករបស់យើងទៅ។ សូមសួរអ្នកសម្របសម្រួលបេសកកម្មរបស់អ្នក ថាតើក្រុមរបស់អ្នកនឹងចូលរួមព្រះវិហារណានៅថ្ងៃអាទិត្យ។ |
+| The churches we go to, where they are, and who of us goes | ព្រះវិហារដែលយើងទៅ ទីតាំងរបស់វា និងអ្នកណាខ្លះក្នុងចំណោមយើងដែលទៅ |
+| Khmer and English | ខ្មែរ និងអង់គ្លេស |
+
+## 251. The Cafe’s events and who will join (50-cafeev.js, Dec 2026)
+
+The Cafe plans its events; staff and teams say whether they’ll join. Translated by Claude, not yet reviewed.
+
+| English | Khmer (draft) |
+|---|---|
+| Coming up at the Cafe | នឹងមាននៅហាងកាហ្វេ |
+| 1 person is joining | មានមនុស្ស ១ នាក់ចូលរួម |
+| {n} people are joining | មានមនុស្ស {n} នាក់ចូលរួម |
+| I’ll join | ខ្ញុំនឹងចូលរួម |
+| Not this time | លើកនេះមិនបានទេ |
+| Our events | កម្មវិធីរបស់យើង |
+| Planned here, they show on every staff member’s and every team’s app, who can say if they’ll join. | រៀបចំនៅទីនេះ ពួកវាបង្ហាញនៅលើកម្មវិធីរបស់បុគ្គលិកនិងក្រុមគ្រប់គ្នា ដែលអាចប្រាប់ថាពួកគេនឹងចូលរួមឬអត់។ |
+| Who answered | អ្នកដែលបានឆ្លើយ |
+| No events planned in the next 30 days. | គ្មានកម្មវិធីគ្រោងទុកក្នុង ៣០ ថ្ងៃខាងមុខទេ។ |
+| Plan an event | រៀបចំកម្មវិធីមួយ |
+| What is it? | តើវាជាអ្វី? |
+| e.g. Game night, Open mic | ឧ. យប់លេងល្បែង យប់តន្ត្រីសេរី |
+| Game night | យប់លេងល្បែង |
+| Music / open mic | តន្ត្រី / យប់តន្ត្រីសេរី |
+| Event | កម្មវិធី |
+| A note (optional) | កំណត់សម្គាល់ (មិនចាំបាច់) |
+| See you there! | ជួបគ្នានៅទីនោះ! |
+| Thanks for letting them know | អរគុណដែលបានប្រាប់ពួកគេ |
+| Answer taken back | បានដកចម្លើយវិញ |
+| Saved — everyone can see it now | បានរក្សាទុក — ឥឡូវនេះអ្នករាល់គ្នាអាចមើលឃើញ |
+| Remove this event? The answers go with it. | លុបកម្មវិធីនេះឬ? ចម្លើយទាំងអស់នឹងបាត់ទៅជាមួយ។ |
+| Give the event a name. | សូមដាក់ឈ្មោះឲ្យកម្មវិធី។ |
+| Pick a day from today on. | សូមជ្រើសថ្ងៃចាប់ពីថ្ងៃនេះទៅ។ |
+| The end has to be after the start. | ម៉ោងបញ្ចប់ត្រូវនៅក្រោយម៉ោងចាប់ផ្តើម។ |
+
