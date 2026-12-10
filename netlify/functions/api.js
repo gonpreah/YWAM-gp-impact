@@ -3902,6 +3902,7 @@ async function fin2Save(username, pin, campus, state, rev) {
   const next = { rev: (d.rev || 0) + 1, state: clean, at: new Date().toISOString(), by: s.id, byName: s.name || '' };
   await writeJSON(key, next);
   if (fin2DebtSig_(clean) !== fin2DebtSig_(d.state)) await fin2DeptDebt_(c, clean, s.id);
+  await dtsAdvConvertSafe_(c);   // a DTS advance just settled: its logged spends become GPDTS expenses
   return fin2Out_(s, c, next);
 }
 /* The PDF a report came from, kept so anyone who sees the numbers can open the page
@@ -13566,6 +13567,7 @@ function dtsColumn_(c) {
 }
 async function dtsBoardOut_(g) {
   await dtsSyncSafe_(g.campus);
+  await dtsAdvConvertSafe_(g.campus);
   const cands = (await getCandidates_()).filter(function (c) { return isDtsCand_(c, g.campus); });
   const today = baseToday_(), yr = thisWeekYear_();
   const cut = dayOfNo_(dayNo_(today) + DTS_DUE_DAYS), since = dayOfNo_(dayNo_(today) - DTS_SCHOOL_DAYS);
@@ -13597,6 +13599,7 @@ async function dtsBoardOut_(g) {
     .sort(function (a, b) { return a.name.localeCompare(b.name); });
   return {
     db: db, students: students, fees: DTS_FEE_PRICE, fin: await dtsFinList_(g.campus), finBudgets: await dtsFinBudgets_(g.campus),
+    finAdvances: await dtsFinAdvances_(g.campus),
     ok: true, campus: g.campus, ministry: g.min, today: today, counts: counts, due: due.slice(0, 40), dueMore: Math.max(0, due.length - 40),
     school: school, lectures: Array.isArray(lect.lectures) ? lect.lectures : [], portal: canPortal_(g.s),
     outreaches: Array.isArray(outr.outreaches) ? outr.outreaches : [],
@@ -14196,6 +14199,95 @@ async function dtsFinDelete(username, pin, id) {
   });
   if (!r || !r.ok) return r || { ok: false };
   return { ok: true, fin: await dtsFinList_(g.campus) };
+}
+/* ---- Advances from the Finance office (Dec 2026). The office gives the DTS team cash or an ABA transfer on its own
+   page (finance.html → 🤝 Advances, fund 'min|DTS', kept in fin2:<campus>.state.advances). The team never makes,
+   changes or settles one: on GPDTS → Finances → Advances they log what they spend from it, which is kept beside the
+   school's money as `dtsFin:<campus>`.advSpends = { <advanceId>: { schoolId, spends:[{id, date, amount, memo, lineId,
+   category, hasReceipt, expenseId?}], converted } }. Once the office settles the advance, each spend becomes one
+   lecture expense of that school, once (dtsAdvConvert_, from dtsBoard and after every fin2Save). ---- */
+const DTS_ADV_FUND = 'min|DTS', DTS_ADV_MAX_SPENDS = 200;
+async function dtsAdvRaw_(campus) {
+  const d = await readJSON(fin2Key_(campus), {});
+  const list = d && d.state && Array.isArray(d.state.advances) ? d.state.advances : [];
+  return list.filter(function (a) { return a && a.id && a.fund === DTS_ADV_FUND; });
+}
+async function dtsFinAdvances_(campus) {
+  const raw = await dtsAdvRaw_(campus);
+  const doc = await readJSON('dtsFin:' + campus, { entries: [] });
+  const sp = doc.advSpends && typeof doc.advSpends === 'object' && !Array.isArray(doc.advSpends) ? doc.advSpends : {};
+  return raw.map(function (a) {
+    const st = a.settled && typeof a.settled === 'object' ? a.settled : null;
+    const mine = sp[a.id] && typeof sp[a.id] === 'object' ? sp[a.id] : null;
+    return { id: String(a.id), who: String(a.who || ''), date: String(a.date || ''), amt: Number(a.amt) || 0, memo: String(a.memo || ''),
+      bank: String(a.bank || ''), budgeted: a.budgeted || '',
+      settled: st ? { date: String(st.date || ''), spent: Number(st.spent) || 0, returned: Number(st.returned) || 0, note: String(st.note || '') } : null,
+      dts: mine ? { schoolId: String(mine.schoolId || ''), spends: Array.isArray(mine.spends) ? mine.spends : [], converted: !!mine.converted } : null };
+  }).sort(function (a, b) { return a.date < b.date ? 1 : a.date > b.date ? -1 : 0; });
+}
+/* settled advances whose spends aren't expenses yet: one lecture expense a spend, then converted — written only
+   when there is something to turn over, so an ordinary open writes nothing */
+async function dtsAdvConvert_(campus) {
+  const raw = await dtsAdvRaw_(campus), settled = {};
+  raw.forEach(function (a) { if (a.settled) settled[a.id] = a; });
+  const doc = await readJSON('dtsFin:' + campus, { entries: [] }), sp = doc.advSpends || {};
+  if (!Object.keys(settled).some(function (id) { return sp[id] && !sp[id].converted; })) return 0;
+  const now = new Date().toISOString();
+  const r = await mutateKey_('dtsFin:' + campus, { entries: [] }, function (d) {
+    const list = Array.isArray(d.entries) ? d.entries : (d.entries = []), all = d.advSpends || {};
+    let n = 0;
+    Object.keys(settled).forEach(function (id) {
+      const x = all[id], a = settled[id];
+      if (!x || x.converted) return;
+      (Array.isArray(x.spends) ? x.spends : []).forEach(function (e) {
+        if (e.expenseId && list.some(function (y) { return y && y.id === e.expenseId; })) return;
+        const eid = hrId_('df');
+        list.push({ id: eid, schoolId: x.schoolId || '', phase: 'lecture', kind: 'expense', date: e.date, amount: e.amount, category: e.category,
+          lineId: e.lineId || '', memo: e.memo, who: '', whoName: String(a.who || ''), hasReceipt: !!e.hasReceipt, toOffice: true, advanceId: id,
+          by: 'advance', at: now, updated: now });
+        e.expenseId = eid; n++;
+      });
+      x.converted = true; x.convertedAt = now;
+    });
+    return { ok: true, n: n };
+  });
+  return r && r.ok ? r.n : 0;
+}
+async function dtsAdvConvertSafe_(campus) { try { return await dtsAdvConvert_(campus); } catch (e) { console.error('dts advances', e && e.message); return 0; } }
+async function dtsAdvSpendsSave(username, pin, advanceId, p) {
+  const g = await dtsGate_(username, pin); if (g.out) return g.out;
+  advanceId = str_(advanceId, 60); p = p && typeof p === 'object' ? p : {};
+  const adv = (await dtsAdvRaw_(g.campus)).filter(function (a) { return String(a.id) === advanceId; })[0];
+  if (!adv) return { ok: false, err: 'not_found' };
+  if (adv.settled) return { ok: false, err: 'settled' };
+  const schoolId = str_(p.schoolId, 60);
+  const db = dtsDbOut_(await readJSON('dtsDb:' + g.campus, DTS_DB_FALLBACK));
+  if (!db.schools.some(function (s) { return s.id === schoolId; })) return { ok: false, err: 'no_school' };
+  const bud = (await dtsFinBudgets_(g.campus))[schoolId], lines = {};
+  ((bud && bud.lines) || []).forEach(function (l) { lines[l.id] = 1; });
+  const txt = function (v, n) { return String(v == null ? '' : v).trim().slice(0, n); };
+  const raw = Array.isArray(p.spends) ? p.spends : [];
+  if (raw.length > DTS_ADV_MAX_SPENDS) return { ok: false, err: 'too_many' };
+  const seen = {}, spends = [];
+  for (const e0 of raw) {
+    const e = e0 && typeof e0 === 'object' ? e0 : {};
+    const date = isoDate_(e.date); if (!date) return { ok: false, err: 'bad_date' };
+    const amount = dtsFinMoney_(e.amount); if (!amount) return { ok: false, err: 'bad_amount' };
+    const memo = txt(e.memo, 300); if (!memo) return { ok: false, err: 'no_memo' };
+    const cat = txt(e.category, 20); if (DTS_FIN_CATS.indexOf(cat) === -1) return { ok: false, err: 'bad_category' };
+    let id = txt(e.id, 40).replace(/[^\w-]/g, ''); if (!id || seen[id]) id = hrId_('as'); seen[id] = 1;
+    const line = txt(e.lineId, 40);
+    spends.push({ id: id, date: date, amount: amount, memo: memo, lineId: lines[line] ? line : '', category: cat, hasReceipt: !!e.hasReceipt });
+  }
+  const now = new Date().toISOString();
+  const r = await mutateKey_('dtsFin:' + g.campus, { entries: [] }, function (doc) {
+    if (!doc.advSpends || typeof doc.advSpends !== 'object' || Array.isArray(doc.advSpends)) doc.advSpends = {};
+    if (doc.advSpends[advanceId] && doc.advSpends[advanceId].converted) return { abort: true, ok: false, err: 'settled' };
+    doc.advSpends[advanceId] = { schoolId: schoolId, spends: spends, converted: false, at: now, by: g.s.id };
+    return { ok: true };
+  });
+  if (!r || !r.ok) return r || { ok: false };
+  return { ok: true, advances: await dtsFinAdvances_(g.campus) };
 }
 /* a school's money, for the Finances office's card: received and spent, lecture and outreach apart */
 function dtsFinSums_(entries, schoolId, budget, cats) {
@@ -24089,6 +24181,7 @@ const HANDLERS = {
   portalImportApplications: function (a) { return portalImportApplications(a[0], a[1], a[2], a[3]); },
   dtsDbSave: function (a) { return dtsDbSave(a[0], a[1], a[2], a[3]); },
   dtsFinSave: function (a) { return dtsFinSave(a[0], a[1], a[2]); },
+  dtsAdvSpendsSave: function (a) { return dtsAdvSpendsSave(a[0], a[1], a[2], a[3]); },
   portalRenameCand: function (a) { return portalRenameCand(a[0], a[1], a[2], a[3]); },
   dtsFinDelete: function (a) { return dtsFinDelete(a[0], a[1], a[2]); },
   dtsFinBudgetSave: function (a) { return dtsFinBudgetSave(a[0], a[1], a[2], a[3]); },

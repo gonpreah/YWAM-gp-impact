@@ -275,7 +275,7 @@ ok('a resource with its link', dbSaves.some(x => x[0] === 'resource' && x[1].url
 await p.evaluate(() => window.scrollTo(0, 0));
 await mmGo(p, 'dtsfin'); await p.waitForTimeout(300);
 ok('Finances opens on the lecture phase: budget, received, spent, left', /Budget\s*\$2,620/.test(await p.$eval('#dtsFinTiles', e => e.innerText)) && (await p.$eval('[data-dtsfinphase="lecture"]', e => e.classList.contains('on'))) &&
-  JSON.stringify(await p.$$eval('#dtsFinSecs [data-dtsfinsec]', b => b.map(x => x.getAttribute('data-dtsfinsec')))) === '["overview","budget","students","income","expenses"]');
+  JSON.stringify(await p.$$eval('#dtsFinSecs [data-dtsfinsec]', b => b.map(x => x.getAttribute('data-dtsfinsec')))) === '["overview","budget","advances","students","income","expenses"]');
 ok('… income and expenses stand apart, under "Enter money", each with its total (Nov 2026, Andrew)', JSON.stringify(await p.$$eval('.dtsFinEnter [data-dtsfinsec]', b => b.map(x => x.getAttribute('data-dtsfinsec') + ':' + x.className.split(' ').filter(c => c === 'in' || c === 'out').join()))) === '["income:in","expenses:out"]' && /Enter money/.test(await p.$eval('#dtsFinSecs', e => e.textContent)) && /\$/.test(await p.$eval('.dtsFinEnterBtn.in', e => e.innerText)));
 ok('… on its Overview: the budget, where money came from and went, who owes', !!(await p.$('#dtsFinSpentMeter')) && !!(await p.$('#dtsFinFrom')) && !!(await p.$('#dtsFinWent')) && /Still owe\s*2/.test(await p.$eval('#dtsFinOwing', e => e.innerText)));
 await p.click('[data-dtsfinsec="income"]'); await p.waitForTimeout(200);
