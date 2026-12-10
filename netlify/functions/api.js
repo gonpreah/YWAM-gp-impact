@@ -11288,8 +11288,8 @@ const DUTY_TEMPLATES = {
         { id: 'c02', place: 'Plants (weekend)', duty: 'Water the plants around the base. Saturday and Sunday.' },
         { id: 'c03', place: 'Morning dishes', duty: 'Put away dishes, wash dishes, clean the sink, wipe all surfaces.' },
         { id: 'c04', place: 'Stairs 1–4', duty: 'Sweep and mop stairs 1–4.' },
-        { id: 'c05', place: 'Office room', duty: 'Sweep and mop inside and outside the room.' },
-        { id: 'c06', place: 'Media room', duty: 'Sweep and mop inside and outside the room.' },
+        { id: 'c05', place: 'Office room', duty: 'Sweep and mop inside and outside the room. Clean the bathroom and take out the trash.' },
+        { id: 'c06', place: 'Media room', duty: 'Sweep and mop inside and outside the room. Clean the bathroom and take out the trash.' },
         { id: 'c07', place: 'Bathroom on the rooftop', duty: 'Clean the toilet, sink, floor, wall and mirror, and change the trash bags.' },
         { id: 'c08', place: 'Bathroom in the coffee shop and near the kitchen', duty: 'Clean the toilet, sink, floor, wall and mirror, and change the trash bags.' },
         { id: 'c09', place: 'Classroom 2 · Worship room', duty: 'Sweep and mop. Set out tables and chairs.' },
@@ -11339,7 +11339,20 @@ async function getDutyDoc_(campus) {
     if (!d[k].weeks || typeof d[k].weeks !== 'object') d[k].weeks = {};
     if (!Array.isArray(d[k].extras)) d[k].extras = [];
   });
+  dutyChoresText_(d);
   return d;
+}
+/* The office and the media room's chore also has their bathroom and the trash (Dec 2026, Andrew: "add in the cleaning description of
+   the morning chore for the office and media room to clean the bathroom and take out the trash as well"). Weeks already made keep their
+   own words, so the old words are brought up to date wherever they are, exactly as they were — words Hospitality wrote themselves stay. */
+const DUTY_CHORE_OLD = 'Sweep and mop inside and outside the room.', DUTY_CHORE_NEW = 'Sweep and mop inside and outside the room. Clean the bathroom and take out the trash.';
+function dutyChoresText_(d) {
+  const ch = d && d.chores && d.chores.weeks;
+  Object.keys(ch || {}).forEach(function (w) {
+    ((ch[w] && ch[w].sections) || []).forEach(function (sec) { ((sec && sec.rows) || []).forEach(function (r) {
+      if (r && /^(office|media) room$/i.test(String(r.place || '').trim()) && String(r.duty || '').trim() === DUTY_CHORE_OLD) r.duty = DUTY_CHORE_NEW;
+    }); });
+  });
 }
 function dutyNames_(v) {
   const out = [];

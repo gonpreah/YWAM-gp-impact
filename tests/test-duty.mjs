@@ -207,5 +207,19 @@ console.log('=== who is here, day by day; last week’s copy keeps only who is h
   ok('next week starts as a copy — without the team that left (and says who came off), keeping who is still here', r3.isNew && r3.from === W5 && r3.sched.cells[cell].join() === 'Dana Student,Kara Cook' && r3.removed.includes('Lee Leader') && !r3.removed.includes('Kara Cook'), JSON.stringify([r3.sched.cells[cell], r3.removed]));
 }
 
+console.log('=== the office and media room: their bathroom and the trash too ===');
+{
+  const WX = sunday(-3);
+  const doc = mem['duty:siemreap'];
+  doc.chores.weeks[WX] = { layout: 'list', title: 'Morning chores', km: '', notes: '', published: true, sections: [{ id: 's1', title: 'Base', km: '', rows: [
+    { id: 'c05', place: 'Office room', km: '', duty: 'Sweep and mop inside and outside the room.', people: ['Kara'] },
+    { id: 'c06', place: 'Media room', km: '', duty: 'Sweep and mop inside and outside the room.', people: [] },
+    { id: 'c07', place: 'Office room', km: '', duty: 'Our own words.', people: [] }] }] };
+  let q = await call('getDuty', ['hana', '1234', 'chores', WX]);
+  const rows = q.sched.sections[0].rows;
+  ok('a week made before says to clean the bathroom and take out the trash, for the office and the media room', rows[0].duty === 'Sweep and mop inside and outside the room. Clean the bathroom and take out the trash.' && rows[1].duty === rows[0].duty, JSON.stringify(rows.map(x => x.duty)));
+  ok('… words Hospitality wrote themselves stay as they are', rows[2].duty === 'Our own words.');
+  ok('… and so does anyone reading it', (await call('getDuty', ['kim', '1234', 'chores', WX])).sched.sections[0].rows[1].duty.indexOf('take out the trash') > -1);
+}
 console.log('\n' + pass + ' passed, ' + fail + ' failed');
 process.exit(fail ? 1 : 0);
