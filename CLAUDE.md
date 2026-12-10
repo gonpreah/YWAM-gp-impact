@@ -2068,6 +2068,17 @@ GP Education.)
   shown in brackets, `orSlotTxt_`), so the visit picker plans round them. A school Outreach Teams had typed in with the same name keeps
   its id (visits booked to it keep it) and takes the ministry's times; others stay. Worked out on read — nothing written to
   `outreach:<campus>`; in the directory's Edit those schools are read only (`[data-ordsrq]`) and never saved back. Khmer §243.
+- **Classes and levels, one school a screen** (Dec 2026, Andrew: "make entering the information better for the LTN … the classes and
+  levels"; he chose counting by class). A school keeps `cls` = [{id, name, age (one of the book's age groups — the first when it
+  isn't one), teacher}] (≤20, `srqCls_`; Schools & ages → the school's form, `#srqClsEd`: `[data-srqcn]` / `[data-srqca]` /
+  `[data-srqct]`, ▲▼ `[data-srqcmv]`, ✕ `[data-srqcx]`, `#srqCAdd`, **Preschool + levels 1 to n** `#srqCLevels`; typing kept in
+  `st.edit`; not sent → kept; a class with numbers in a quarter can't go — `in_use` + `classes`). A quarter's school row then holds
+  `c` = {classId: [boys, girls]} and the server works its `a` (age groups) out from the classes (`srqCleanQ_`), so the dashboard,
+  CSV and import still read age groups; with no class typed, `a` as typed is kept. Entering a quarter is one school a screen
+  (`srqSteps_`, `#srqSteps`, `[data-srqstep]` / `[data-srqsid]`, `#srqPrev` / `#srqNext`, `st.step`) then 🙌 Team & fruit; Save on
+  every screen. A school with classes shows a row a class (`[data-srqcrow]`, `[data-srqc="sid|cid|0|1"]`); a quarter saved by age
+  before says so (`#srqOldAge`, `[data-srqbycls]` → count by class); one with no classes points to adding them (`[data-srqclsgo]`).
+  Dashboard: 📚 By class (`#srqClsDash`, `[data-srqclssch]`, `[data-srqclsline]`), for the same quarter chip as the age groups. Khmer §244.
 - tests/test-srq.mjs (server), tests/test-srq-ui.mjs. Khmer §186. sw.js SHELL v45.
 
 ## Intercession on My Ministry — Wednesdays and the fast (teams/25-intercession.js, Nov 2026, Uriah)

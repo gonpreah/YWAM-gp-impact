@@ -155,6 +155,33 @@ ok('… a new one gets its own id; one typed by hand that isn’t a school stays
 ok('… nothing of it is written into Outreach Teams’ own store', JSON.stringify(mem['outreach:siemreap'].mins['Community Service|LTN'].subs.map((x) => x.name)) === '["ltn main","LTN Night school"]');
 ok('another campus’s schools stay on their own campus', !JSON.stringify(ob.mins).includes('Poipet school'));
 
+
+console.log('\n=== a school’s classes, counted class by class (Dec 2026) ===');
+{
+  let b = (await call('srqGet', ['lina', '1234', ...L])).book;
+  const G0 = b.ages.map((g) => g.id), sc = b.schools.find((x) => x.name === 'LTN Main');
+  a = await call('srqSave', ['lina', '1234', ...L, 'school', { id: sc.id, name: 'LTN Main', place: 'Svay Dangkum', cls: [
+    { name: '  Preschool ', age: G0[0], teacher: 'Srey Mom' }, { name: 'Level 1', age: G0[1] }, { name: 'Level 2', age: 'nope' }, { name: '   ' }] }]);
+  let C = a.book.schools.find((x) => x.id === sc.id).cls;
+  ok('a school keeps its classes: a name each, its age group (the first when it isn’t one) and teacher', a.ok && C.length === 3 && C[0].name === 'Preschool' && C[0].teacher === 'Srey Mom' && C[1].age === G0[1] && C[2].age === G0[0], JSON.stringify(C));
+  ok('… a save that doesn’t send them keeps them, the times too', (await call('srqSave', ['lina', '1234', ...L, 'school', { id: sc.id, name: 'LTN Main', place: 'Svay Dangkum' }])).book.schools.find((x) => x.id === sc.id).cls.length === 3);
+  a = await call('srqSave', ['lina', '1234', ...L, 'quarter', { y: 2026, q: 1, rec: { schools: { [sc.id]: { c: { [C[0].id]: [5, 6], [C[1].id]: ['7', 8], [C[2].id]: [1, 0], ghost: [9, 9] }, a: { [G0[3]]: [50, 50] } } } } }]);
+  const R = a.book.q['2026-Q1'].schools[sc.id];
+  ok('a quarter counted by class keeps each class, and its age groups are worked out from them (any by age replaced)', JSON.stringify(R.c) === JSON.stringify({ [C[0].id]: [5, 6], [C[1].id]: [7, 8], [C[2].id]: [1, 0] }) &&
+    JSON.stringify(R.a) === JSON.stringify({ [G0[0]]: [6, 6], [G0[1]]: [7, 8] }), JSON.stringify(R));
+  a = await call('srqSave', ['lina', '1234', ...L, 'quarter', { y: 2026, q: 2, rec: { schools: { [sc.id]: { c: {}, a: { [G0[2]]: [3, 4] } } } } }]);
+  ok('with no class typed, the age groups typed are kept', JSON.stringify(a.book.q['2026-Q2'].schools[sc.id].a) === JSON.stringify({ [G0[2]]: [3, 4] }) && !a.book.q['2026-Q2'].schools[sc.id].c);
+  const busy2 = await call('srqSave', ['lina', '1234', ...L, 'school', { id: sc.id, name: 'LTN Main', cls: [C[0], C[2]] }]);
+  ok('a class with numbers in a quarter can’t be taken off, and says which', busy2.err === 'in_use' && busy2.classes.join() === 'Level 1');
+  a = await call('srqSave', ['lina', '1234', ...L, 'school', { id: sc.id, name: 'LTN Main', place: 'Svay Dangkum', cls: C.concat([{ name: 'Level 3', age: G0[2] }]) }]);
+  const C3 = a.book.schools.find((x) => x.id === sc.id).cls;
+  a = await call('srqSave', ['lina', '1234', ...L, 'school', { id: sc.id, name: 'LTN Main', place: 'Svay Dangkum', cls: C3.filter((k) => k.name !== 'Level 3') }]);
+  ok('one with none can', a.ok && a.book.schools.find((x) => x.id === sc.id).cls.length === 3);
+  ok('twenty classes at most', (await call('srqSave', ['lina', '1234', ...L, 'school', { id: sc.id, name: 'LTN Main', cls: C.concat(Array.from({ length: 30 }, (_, i) => ({ name: 'Extra ' + i }))) }])).book.schools.find((x) => x.id === sc.id).cls.length === 20);
+  await call('srqSave', ['lina', '1234', ...L, 'school', { id: sc.id, name: 'LTN Main', place: 'Svay Dangkum', cls: C }]);
+  ok('the times set on the weekly schedule are still there', a.book.schools.find((x) => x.id === sc.id).times.length === 2);
+}
+
 console.log('\n=== nothing else of theirs is touched ===');
 ok('no numbers-due reminder for them', !JSON.stringify((await call('getMyBoot', ['lina', '1234'])).numbers || {}).includes('"LTN"'));
 ok('nothing of it on the public getData', !JSON.stringify(await call('getData', [''])).includes('Kindergarten'));

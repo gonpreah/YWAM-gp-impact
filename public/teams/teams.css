@@ -6258,3 +6258,28 @@ button.hgPerson { cursor:pointer; }
 .shRow span { display:flex; flex-direction:column; min-width:0; }
 .shRow small { color:var(--muted); font-size:12px; }
 #shQ { width:100%; }
+
+/* SR Ministries: one school a screen, and its classes (Dec 2026) */
+.srqSteps { display:flex; gap:6px; overflow-x:auto; padding:2px 0 8px; margin:4px 0 6px; scrollbar-width:thin; }
+.srqStep { flex:0 0 auto; border:1px solid var(--border); background:var(--surface); color:var(--ink); border-radius:999px; padding:6px 12px; font-size:13px; font-weight:600; cursor:pointer; white-space:nowrap; }
+.srqStep small { font-weight:500; color:var(--muted); }
+.srqStep.done { border-color:var(--good); }
+.srqStep.off { opacity:.7; }
+.srqStep.on { background:var(--accent); border-color:var(--accent); color:var(--accentInk); }
+.srqStep.on small { color:var(--accentInk); }
+.srqStepN { margin:0 0 4px; font-size:12px; color:var(--muted); text-transform:uppercase; letter-spacing:.4px; }
+.srqNav { display:flex; justify-content:space-between; gap:10px; margin:12px 0 4px; }
+.srqNav .btn { min-width:110px; }
+.srqClsGrid .srqGR > span small { display:block; color:var(--muted); font-size:12px; font-weight:400; }
+.srqClsHint, .srqOldAge { margin:8px 0 0; }
+.srqClsEd { border:1px solid var(--border); border-radius:12px; padding:10px; margin:10px 0; }
+.srqClsRow { display:grid; grid-template-columns:minmax(0,1.3fr) minmax(0,1fr); gap:6px; padding:8px 0; border-top:1px solid var(--border); }
+.srqClsRow:first-of-type { border-top:0; }
+.srqClsRow input[data-srqct] { grid-column:1; }
+.srqClsBtns { display:flex; gap:4px; justify-content:flex-end; }
+@media (min-width:640px){ .srqClsRow { grid-template-columns:minmax(0,1.2fr) minmax(0,1fr) minmax(0,1.2fr) auto; align-items:center; } .srqClsRow input[data-srqct] { grid-column:auto; } }
+.srqClsAdd { display:flex; gap:8px; align-items:center; flex-wrap:wrap; margin-top:6px; }
+.srqClsSch { margin:0 0 12px; }
+.srqClsLine { display:flex; justify-content:space-between; gap:10px; padding:5px 0; border-top:1px solid var(--border); font-size:14px; }
+.srqClsLine small { display:block; color:var(--muted); font-size:12px; }
+.srqClsN { font-weight:700; white-space:nowrap; } .srqClsN small { display:inline; font-weight:500; }
