@@ -231,6 +231,25 @@ ok('… and the dashboard opens on that year', /Grandfather Lake Village/.test(a
 await ctx.close();
 
 
+
+console.log('=== bringing a list in by class ===');
+({ ctx, page } = await open('lina'));
+await toLtn(page, 'srqdash'); await page.waitForSelector('#srqDash');
+await page.click('#srqDash [data-srqimp]'); await page.waitForSelector('#srqImp');
+const Yc = now.y - 1;
+const pasteC = ['Year\tQuarter\tSchool\tClass\tAge group\tBoys\tGirls',
+  `${Yc}\tQ3\tRiver Bend\tDara - L1\t6–11\t3\t4`,
+  `${Yc}\tQ3\tRiver Bend\tDara - L1\t12–14\t1\t0`,
+  `${Yc}\tQ3\tRiver Bend\tChristian Values\tUnder 6\t2\t2`].join('\n');
+await page.fill('#srqImpText', pasteC); await page.click('#srqImpCheck'); await page.waitForSelector('#srqImpPrev');
+ok('the preview says how many classes each school has', /River Bend: 2 classes/.test(await txt(page, `[data-srqimpcls="${Yc}-Q3"]`)), await txt(page, '#srqImpPrev'));
+await page.click('#srqImpGo'); await page.waitForSelector('#srqDash', { timeout: 8000 }); await page.waitForTimeout(400);
+const RB = mem['srq:siemreap'].mins['Community Service|LTN'].schools.find(s => s.name === 'River Bend');
+ok('brought in: the school, its two classes, each class counted', !!RB && RB.cls.length === 2 && JSON.stringify(mem['srq:siemreap'].mins['Community Service|LTN'].q[Yc + '-Q3'].schools[RB.id].c[RB.cls.find(c => c.name === 'Dara - L1').id]) === '[4,4]');
+await page.click(`[data-srqdy="${Yc}"]`); await page.waitForTimeout(300);
+ok('… and the dashboard shows it by class', /Dara - L1/.test(await txt(page, `[data-srqclssch="${RB.id}"]`)));
+await ctx.close();
+
 console.log('=== Outreach Teams sees the times when it plans a team (Dec 2026) ===');
 ({ ctx, page } = await open('otto'));
 await page.evaluate(() => { S.view = 'ministry'; S.mmBrowseDept = 'Community Service'; S.mmBrowseMinistry = 'Outreach Teams'; S.mmTab = 'ordir'; S.or = {}; render(); });

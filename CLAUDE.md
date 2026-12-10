@@ -1090,7 +1090,7 @@ inside and outside ministries."
   keeps it): marking one is never a change to publish. **A booked ride reaches the team** — `orExpand_(…, coord)` gives the visit `ride`
   (the note), shown with 🚐 in their portal and GP app.
 - The EV leader's job description (public/jobs.js) has the bridge, the transport and leading the campus staff in evangelism.
-- tests/test-ev-hub.mjs. Khmer §246. sw.js SHELL v57.
+- tests/test-ev-hub.mjs. Khmer §247. sw.js SHELL v57.
 
 ## Local outreach: the campus's outreach calendar, run by Evangelism (teams/44-localout.js; api.js "Local outreach", Dec 2026, Uriah)
 "Mobilize our outreach teams to be doing and carrying a lot of the evangelism and local outreach … parks … local churches … high
@@ -2102,6 +2102,12 @@ GP Education.)
   every screen. A school with classes shows a row a class (`[data-srqcrow]`, `[data-srqc="sid|cid|0|1"]`); a quarter saved by age
   before says so (`#srqOldAge`, `[data-srqbycls]` → count by class); one with no classes points to adding them (`[data-srqclsgo]`).
   Dashboard: 📚 By class (`#srqClsDash`, `[data-srqclssch]`, `[data-srqclsline]`), for the same quarter chip as the age groups. Khmer §244.
+- **A Class column in the import** (Dec 2026, Andrew sent LTN's student list to bring in): "Bring in from a spreadsheet" reads an optional
+  Class column (and Village as the school). Each class named is added to its school by name (`added.classes`; its age group is the one
+  most of its rows are in, `cage`; "Kim - L1" gives the teacher Kim; ≤20 a school, else `too_many_classes`), and the quarter keeps the
+  class counts (`c`) beside the age groups. **A quarter's age groups are kept as given whenever they add up to the classes' boys and
+  girls** (a list counted child by child), else worked out from each class's age group (`srqCleanQ_`). Real student lists never go in
+  the repo — the app only ever holds counts.
 - tests/test-srq.mjs (server), tests/test-srq-ui.mjs. Khmer §186. sw.js SHELL v45.
 
 ## Intercession on My Ministry — Wednesdays and the fast (teams/25-intercession.js, Nov 2026, Uriah)

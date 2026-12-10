@@ -323,7 +323,7 @@ function srqSave_(kind, x, then){
     var e=d && d.err;
     showMsg(e==='in_use' && d.classes ? gpT('These classes have numbers in a quarter, so they can’t be taken off: {list}',{list:d.classes.join(', ')}) : e==='in_use' ? (kind==='ages' ? gpT('These age groups have numbers in them, so they can’t be taken off: {list}',{list:(d.ages||[]).join(', ')}) : t('This school has numbers entered, so it can’t be removed. Mark it as not running instead.')) :
       e==='no_name' ? t('Give the school a name.') : e==='too_many' || e==='too_many_schools' ? t('That is as many as it can hold.') :
-      e==='too_many_ages' ? t('That would be more than 10 age groups — match the spreadsheet’s age groups to ours first.') : e==='bad_quarter' ? t('One of those quarters can’t be entered yet.') : t('Could not save'));
+      e==='too_many_ages' ? t('That would be more than 10 age groups — match the spreadsheet’s age groups to ours first.') : e==='too_many_classes' ? gpT('{school} would have more than 20 classes.',{school:d.school||''}) : e==='bad_quarter' ? t('One of those quarters can’t be entered yet.') : t('Could not save'));
   }, function(){ st.saving=false; showMsg(t('Could not save')); });
 }
 function bindSrq_(){
@@ -407,7 +407,7 @@ function bindSrq_(){
    A school's teachers and volunteers may be on each of its rows or only one (the largest counts); salvations and healings
    add up over the quarter's rows; a row with no school carries what is for the whole ministry. Nothing is saved until
    "Bring in …" — a quarter brought in replaces what was entered for it. */
-var SRQ_COLS=[['y',/^(year|ឆ្នាំ)/],['q',/^(quarter|qtr|q$|ត្រីមាស)/],['school',/(school|location|place|សាលា|ទីតាំង)/],['age',/(age|អាយុ)/],['b',/(boy|male|ប្រុស)/],['g',/(girl|female|ស្រី)/],
+var SRQ_COLS=[['y',/^(year|ឆ្នាំ)/],['q',/^(quarter|qtr|q$|ត្រីមាស)/],['school',/(school|location|place|village|សាលា|ទីតាំង|ភូមិ)/],['cls',/^(class|ថ្នាក់)/],['age',/(age|អាយុ)/],['b',/(boy|male|ប្រុស)/],['g',/(girl|female|ស្រី)/],
   ['staff',/(teacher|staff|គ្រូ|បុគ្គលិក)/],['vols',/(volunteer|អ្នកស្ម័គ្រចិត្ត)/],['salv',/(salvation|saved|សង្គ្រោះ)/],['heal',/(heal|ព្យាបាល)/],['note',/(happen|note|stor|ចំណាំ)/]];
 var SRQ_CSV_HEAD=['Year','Quarter','School','Age group','Boys','Girls','Teachers','Volunteers','Salvations','Healings','What happened'];
 function srqCsvRows_(text){
@@ -450,10 +450,11 @@ function srqImpPlan_(st, text){
     var note=get(r,'note'); if(note && Q.note.indexOf(note)<0) Q.note.push(note);
     var sn=get(r,'school');
     if(!sn){ Q.staff=Math.max(Q.staff, nums.staff); Q.vols=Math.max(Q.vols, nums.vols); return; }
-    var Sc=Q.schools[norm(sn)]=Q.schools[norm(sn)]||{ name:sn, a:{}, staff:0, vols:0 };
+    var Sc=Q.schools[norm(sn)]=Q.schools[norm(sn)]||{ name:sn, a:{}, c:{}, cn:{}, staff:0, vols:0 };
     Sc.staff=Math.max(Sc.staff, nums.staff); Sc.vols=Math.max(Sc.vols, nums.vols);
     if(!haveS[norm(sn)] && P.newSchools.indexOf(sn)<0){ P.newSchools.push(sn); haveS[norm(sn)]=1; }
-    var al=get(r,'age');
+    var al=get(r,'age'), cl=get(r,'cls');
+    if(cl){ var cv=Sc.c[cl]||[0,0]; Sc.c[cl]=[cv[0]+nums.b, cv[1]+nums.g]; var ca=Sc.cn[cl]=Sc.cn[cl]||{}; if(al) ca[al]=(ca[al]||0)+nums.b+nums.g; P.hasCls=true; }
     if(al){ if(typeof haveA[norm(al)]==='string') al=haveA[norm(al)];
       if(!haveA[norm(al)] && P.newAges.indexOf(al)<0){ P.newAges.push(al); haveA[norm(al)]=1; }
       var v=Sc.a[al]||[0,0]; Sc.a[al]=[v[0]+nums.b, v[1]+nums.g]; }
@@ -465,7 +466,7 @@ function srqImpPlan_(st, text){
 function srqImpHtml_(st){
   var I=st.imp, P=I.plan;
   var h='<div class="srqImp card" id="srqImp"><h3 style="margin:0 0 6px">📥 '+esc(t('Bring in from a spreadsheet'))+'</h3>'+
-    '<p class="hint" style="margin:0 0 8px">'+esc(t('Copy the rows from your spreadsheet (or open a CSV and copy all of it) and paste them here. The first row must be the headings: Year, Quarter, School, Age group, Boys, Girls — and if you have them, Teachers, Volunteers, Salvations, Healings, What happened.'))+'</p>'+
+    '<p class="hint" style="margin:0 0 8px">'+esc(t('Copy the rows from your spreadsheet (or open a CSV and copy all of it) and paste them here. The first row must be the headings: Year, Quarter, School, Age group, Boys, Girls — and if you have them, Teachers, Volunteers, Salvations, Healings, What happened.'))+' '+esc(t('Add a Class column to count each school class by class.'))+'</p>'+
     '<button class="linkbtn" id="srqTpl">⬇ '+esc(t('Download a template with our schools and age groups'))+'</button>'+
     '<textarea id="srqImpText" rows="7" spellcheck="false" placeholder="Year,Quarter,School,Age group,Boys,Girls">'+esc(I.text||'')+'</textarea>'+
     '<div class="srqSave"><button class="btn" id="srqImpCheck">'+esc(t('Check it'))+'</button><button class="linkbtn" id="srqImpCancel">'+esc(t('Cancel'))+'</button></div>';
@@ -476,7 +477,8 @@ function srqImpHtml_(st){
         Object.keys(Q.schools).forEach(function(sk){ var Sc=Q.schools[sk]; tm+=Sc.staff; vo+=Sc.vols; Object.keys(Sc.a).forEach(function(al){ b+=Sc.a[al][0]; g+=Sc.a[al][1]; }); }); n=b+g;
         return '<div class="srqImpQ" data-srqimpq="'+esc(k)+'"><b>'+esc(gpT('Q{q} {year}',{q:Q.q, year:Q.y}))+'</b>'+(st.book.q[k] ? ' <span class="srqImpRep">'+esc(t('replaces what is there'))+'</span>' : '')+
           '<small>'+esc(gpT('{n} students in {s} schools · {b} boys · {g} girls',{n:n, s:Object.keys(Q.schools).length, b:b, g:g}))+'</small>'+
-          '<small>🧑‍🏫 '+tm+' · 🤝 '+vo+' · ✝️ '+Q.salv+' · 🙌 '+Q.heal+'</small></div>'; }).join('');
+          '<small>🧑‍🏫 '+tm+' · 🤝 '+vo+' · ✝️ '+Q.salv+' · 🙌 '+Q.heal+'</small>'+
+          (P.hasCls ? '<small data-srqimpcls="'+esc(k)+'">📚 '+esc(Object.keys(Q.schools).map(function(sk){ var Sc=Q.schools[sk]; return Sc.name+': '+gpT('{n} classes',{n:Object.keys(Sc.c).length}); }).join(' · '))+'</small>' : '')+'</div>'; }).join('');
       if(P.newSchools.length) h+='<p class="hint" id="srqImpNewS">🏫 '+esc(t('New schools to add:'))+' '+esc(P.newSchools.join(', '))+'</p>';
       if(P.newAges.length) h+='<p class="hint" id="srqImpNewA">👶 '+esc(t('New age groups to add:'))+' '+esc(P.newAges.join(', '))+'</p>';
       if(P.bad.length) h+='<details class="srqImpBad" id="srqImpBad"><summary>⚠️ '+esc(gpT('{n} rows to look at',{n:P.bad.length}))+'</summary>'+P.bad.slice(0,30).map(function(x){ return '<div>'+esc(x)+'</div>'; }).join('')+'</details>';
@@ -512,7 +514,10 @@ function bindSrqImp_(st){
     var reps=P.order.filter(function(k){ return st.book.q[k]; });
     if(reps.length && !gpAsk_(gpT('This replaces what was entered for {list}. Bring it in?',{list:reps.map(function(k){ return k.replace('-',' '); }).join(', ')}))) return;
     var qs=P.order.map(function(k){ var Q=P.quarters[k]; return { y:Q.y, q:Q.q, staff:Q.staff, vols:Q.vols, salv:Q.salv, heal:Q.heal, note:Q.note.join(' · ').slice(0,800),
-      schools:Object.keys(Q.schools).map(function(sk){ var Sc=Q.schools[sk]; return { name:Sc.name, a:Sc.a, staff:Sc.staff, vols:Sc.vols }; }) }; });
+      schools:Object.keys(Q.schools).map(function(sk){ var Sc=Q.schools[sk], cage={};
+        /* each class counts in the age group most of its students are in */
+        Object.keys(Sc.cn||{}).forEach(function(cl){ var best='', n=-1; Object.keys(Sc.cn[cl]).forEach(function(al){ if(Sc.cn[cl][al]>n){ n=Sc.cn[cl][al]; best=al; } }); if(best) cage[cl]=best; });
+        return { name:Sc.name, a:Sc.a, c:Sc.c||{}, cage:cage, staff:Sc.staff, vols:Sc.vols }; }) }; });
     srqSave_('import', { quarters:qs }, function(d){ var n=(d.quarters||[]).length, last=P.order[P.order.length-1];
       st.imp=null; st.draft={}; st.dy=Number(last.slice(0,4)); S.mmTab='srqdash'; showMsg(gpT('{n} quarters brought in',{n:n})); if(typeof gpConfetti==='function') gpConfetti(); });
   });
