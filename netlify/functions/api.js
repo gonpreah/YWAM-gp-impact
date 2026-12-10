@@ -10218,15 +10218,15 @@ function orOccur_(it, from, to) {
   return out;
 }
 /* every day of a list of visits, with the ministry's name and place: what the team and the Calendar read */
-function orExpand_(items, mins, from, to, names, groups) {
-  const out = [], gs = {};
+function orExpand_(items, mins, from, to, names, groups, coord) {
+  const out = [], gs = {}, ride = function (id) { const c = coord && coord[id]; return c && c.ride === 'booked' ? { ride: c.rideNote || 'booked' } : {}; };
   (groups || []).forEach(function (g) { if (g && g.id) gs[g.id] = g; });
   (items || []).forEach(function (it) {
     if (!it.min) {   // something of our own: its title, place and description
       const g0 = it.group && gs[it.group];
       orOccur_(it, from || '0000-00-00', to || '9999-12-31').forEach(function (d) {
         out.push(Object.assign({ id: it.id, key: '', date: d, from: it.from, to: it.to, dept: '', ministry: it.title || '', location: it.place || '', note: it.note || '',
-          people: it.people || (g0 && g0.n) || 0, repeats: it.freq !== 'none', custom: true, allDay: !!it.allDay }, g0 ? { group: g0.name } : {}));
+          people: it.people || (g0 && g0.n) || 0, repeats: it.freq !== 'none', custom: true, allDay: !!it.allDay }, g0 ? { group: g0.name } : {}, ride(it.id)));
       });
       return;
     }
@@ -10234,7 +10234,7 @@ function orExpand_(items, mins, from, to, names, groups) {
     const sb = it.sub ? (m.subs || []).filter(function (x) { return x.id === it.sub; })[0] : null, g = it.group && gs[it.group];
     orOccur_(it, from || '0000-00-00', to || '9999-12-31').forEach(function (d) {
       out.push(Object.assign({ id: it.id, key: it.min, date: d, from: it.from, to: it.to, dept: own ? '' : p[0], ministry: ((names && names[it.min]) || (own ? '' : p[1])) + (sb ? ' · ' + sb.name : ''),
-        location: (sb && sb.location) || m.location || '', note: it.note || '', people: it.people || (g && g.n) || 0, repeats: it.freq !== 'none', allDay: !!it.allDay }, g ? { group: g.name } : {}));
+        location: (sb && sb.location) || m.location || '', note: it.note || '', people: it.people || (g && g.n) || 0, repeats: it.freq !== 'none', allDay: !!it.allDay }, g ? { group: g.name } : {}, ride(it.id)));
     });
   });
   return out.sort(function (a, b) { return a.date < b.date ? -1 : a.date > b.date ? 1 : a.from < b.from ? -1 : a.from > b.from ? 1 : 0; });
@@ -10244,7 +10244,46 @@ async function orAuth_(username, pin, campus) {
   if (!s) return null;
   campus = str_(campus, 40) || s.campus;
   if (campus !== s.campus && !s.isAdmin) return { s: s, campus: campus, err: 'not_authorized' };
-  return { s: s, campus: campus, canEdit: !!s.isAdmin || canLogFor_(s, campus, TEAM_DEPT, TEAM_MIN) };
+  /* Evangelism shares it (Dec 2026, Andrew: "have this be synced with the outreach teams my ministry. having a shared outreach teams
+     schedule … the EV leader is the bridge for the inside and outside ministries"): its people, leader and director edit it too */
+  const ev = canLogFor_(s, campus, normDept_('Leadership Development', 'Evangelism', campus), 'Evangelism');
+  return { s: s, campus: campus, ev: ev, canEdit: !!s.isAdmin || canLogFor_(s, campus, TEAM_DEPT, TEAM_MIN) || ev };
+}
+/* What the EV leader and the outreach coordinator keep track of for each visit, beside the schedule (not in it, so marking one is
+   never a change to publish): has the ministry been asked to host it (asked → yes / no), and the transport to and from it
+   (need → booked, or none needed) with a note (who drives, the pickup time). sc.coord = {visitId: {ask, askBy, askAt, ride, rideNote,
+   rideBy, rideAt}} */
+const OR_ASK = ['', 'asked', 'yes', 'no'], OR_RIDE = ['', 'need', 'booked', 'none'];
+function orCoordOut_(sc) {
+  const ids = {}; (sc.items || []).forEach(function (x) { ids[x.id] = 1; });
+  const out = {}, c = sc.coord && typeof sc.coord === 'object' ? sc.coord : {};
+  Object.keys(c).forEach(function (k) { if (ids[k]) out[k] = c[k]; });
+  return out;
+}
+async function outreachCoord(username, pin, campus, tripId, itemId, x) {
+  const a = await orAuth_(username, pin, campus);
+  if (!a) return { ok: false };
+  if (a.err || !a.canEdit) return { ok: false, err: 'not_authorized' };
+  tripId = str_(tripId, 60); itemId = str_(itemId, 40); x = x && typeof x === 'object' ? x : {};
+  if (x.ask !== undefined && OR_ASK.indexOf(x.ask) === -1) return { ok: false, err: 'bad_ask' };
+  if (x.ride !== undefined && OR_RIDE.indexOf(x.ride) === -1) return { ok: false, err: 'bad_ride' };
+  const now = new Date().toISOString();
+  let rideChanged = false;
+  const res = await mutateKey_(orKey_(a.campus), {}, function (d) {
+    const doc = orDoc_(d, a.campus); d.mins = doc.mins; d.scheds = doc.scheds; if (doc.list) d.list = doc.list;
+    const sc = d.scheds[tripId];
+    if (!sc || !(sc.items || []).some(function (it) { return it.id === itemId; })) return { abort: true, ok: false, err: 'not_found' };
+    sc.coord = sc.coord && typeof sc.coord === 'object' ? sc.coord : {};
+    const c = Object.assign({}, sc.coord[itemId] || {});
+    if (x.ask !== undefined) { c.ask = x.ask; c.askBy = a.s.name || ''; c.askAt = now; }
+    if (x.ride !== undefined) { rideChanged = c.ride !== x.ride; c.ride = x.ride; c.rideBy = a.s.name || ''; c.rideAt = now; }
+    if (x.rideNote !== undefined) { const n = orTxt_(x.rideNote, 120); rideChanged = rideChanged || n !== (c.rideNote || ''); c.rideNote = n; }
+    if (!c.ask && !c.ride && !c.rideNote) delete sc.coord[itemId]; else sc.coord[itemId] = c;
+    return { ok: true };
+  });
+  if (!res || !res.ok) return res || { ok: false };
+  if (rideChanged) try { await orSyncAll_(a.campus); } catch (e) { console.error('outreach: sync', e); }   // the team sees its transport
+  return orBoardOut_(a);
 }
 function orTripOut_(t) {
   return { id: t.id, name: t.name || '', org: t.org || '', country: t.country || '', from: t.from || '', to: t.to || '', size: Number(t.size) || 0,
@@ -10252,7 +10291,7 @@ function orTripOut_(t) {
 }
 function orSchedOut_(sc) {
   return { items: Array.isArray(sc.items) ? sc.items : [], groups: Array.isArray(sc.groups) ? sc.groups : [], note: sc.note || '', changed: !!sc.changed, at: sc.at || '', byName: sc.byName || '',
-    pub: sc.pub ? { at: sc.pub.at || '', byName: sc.pub.byName || '', n: (sc.pub.items || []).length } : null };
+    pub: sc.pub ? { at: sc.pub.at || '', byName: sc.pub.byName || '', n: (sc.pub.items || []).length } : null, coord: orCoordOut_(sc) };
 }
 async function orTrips_(campus) {
   const pend = await pendingTeamIds_();
@@ -10376,6 +10415,7 @@ async function outreachSaveSched(username, pin, campus, tripId, data, action) {
     const gids = {}; groups.forEach(function (g) { gids[g.id] = 1; });
     items.forEach(function (x) { if (x.group && !gids[x.group]) delete x.group; });   // a group taken away: its visits are the whole team's
     const sc = { items: items, groups: groups, note: orTxt_(data.note, 600), pub: cur && cur.pub ? cur.pub : null, at: now, by: a.s.id, byName: a.s.name || '' };
+    if (cur && cur.coord) sc.coord = cur.coord;   // asked / transport marks stay with their visits
     if (action === 'publish') {
       if (!items.length) return { abort: true, ok: false, err: 'empty' };
       sc.pub = { items: items, groups: groups, note: sc.note, at: now, by: a.s.id, byName: a.s.name || '' };
@@ -10438,7 +10478,7 @@ async function orSyncAll_(campus) {
     if (!c) return;
     const sc = d.scheds[t.id], pub = sc && sc.pub;
     const local = loTripVisits_(lo, t.id);   // the local outreach days it was put on (Evangelism's calendar)
-    const want = (pub || local.length) ? { at: pub ? pub.at : '', note: pub ? (pub.note || '') : '', visits: (pub ? orExpand_(pub.items, linked, '', '', names, pub.groups).concat(orRhythmDays_(rhythm, t.from, t.to)) : []).concat(local)
+    const want = (pub || local.length) ? { at: pub ? pub.at : '', note: pub ? (pub.note || '') : '', visits: (pub ? orExpand_(pub.items, linked, '', '', names, pub.groups, sc.coord).concat(orRhythmDays_(rhythm, t.from, t.to)) : []).concat(local)
       .sort(function (x, y) { return x.date < y.date ? -1 : x.date > y.date ? 1 : x.from < y.from ? -1 : x.from > y.from ? 1 : 0; }) } : null;
     const have = (c.portal && c.portal.outreach) || null;
     if (JSON.stringify(want) === JSON.stringify(have)) return;
@@ -24029,6 +24069,7 @@ const HANDLERS = {
   outreachSaveMin: function (a) { return outreachSaveMin(a[0], a[1], a[2], a[3], a[4]); },
   outreachSaveList: function (a) { return outreachSaveList(a[0], a[1], a[2], a[3]); },
   outreachSaveRhythm: function (a) { return outreachSaveRhythm(a[0], a[1], a[2], a[3]); },
+  outreachCoord: function (a) { return outreachCoord(a[0], a[1], a[2], a[3], a[4], a[5]); },
   outreachPublishAll: function (a) { return outreachPublishAll(a[0], a[1], a[2], a[3]); },
   outreachSaveSched: function (a) { return outreachSaveSched(a[0], a[1], a[2], a[3], a[4], a[5]); },
   saveTeamTrip: function (a) { return saveTeamTrip(a[0], a[1], a[2]); },

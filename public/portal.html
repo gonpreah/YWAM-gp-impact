@@ -3877,7 +3877,7 @@ function outreachCardHtml_(app){
   days.forEach(function(d){
     h+='<div class="orPDay" data-orpday="'+esc(d)+'"><div class="eyebrow">'+esc(fmtDay_(d, true))+'</div>'+by[d].map(function(v){
       return '<div class="orPVisit"><span class="orPTime">'+(v.allDay ? esc(t('All day')) : esc(orTimeTxt_(v.from))+'–'+esc(orTimeTxt_(v.to)))+'</span><span><b>'+esc(orMinTxt_(v.ministry))+'</b>'+(v.group ? ' <span class="hint">· 👥 '+esc(v.group)+'</span>' : '')+
-        (v.location ? '<span class="hint" style="display:block">📍 '+esc(v.location)+'</span>' : '')+(v.note ? '<span class="hint" style="display:block">'+esc(v.note)+'</span>' : '')+'</span></div>'; }).join('')+'</div>';
+        (v.location ? '<span class="hint" style="display:block">📍 '+esc(v.location)+'</span>' : '')+(v.ride ? '<span class="hint orRide" style="display:block">🚐 '+esc(v.ride==='booked' ? t('Transport arranged') : v.ride)+'</span>' : '')+(v.note ? '<span class="hint" style="display:block">'+esc(v.note)+'</span>' : '')+'</span></div>'; }).join('')+'</div>';
   });
   if(days.length) h+='<button class="btn ghost small" id="orIcs" style="margin-top:10px">📲 '+esc(t('Add to my calendar'))+'</button>';
   return h+'</div>';
