@@ -170,7 +170,7 @@ const BROWSER = [
   'test-board-room-ui.mjs', // the Advisory Board on the page, real api.js: an invite opened three ways, the Overview (390 / 320 / 1024), a ministry's Scorecard and Rocks to read, Finances, a board meeting in the Board room, Khmer, a staff member's ☰ entry
   'test-lead-board-page.mjs', // Campus Leadership on My Ministry: no weekly numbers, OKRs as the dashboard, the Monday meeting board (standing items, focus areas, cards with OKR links, arrows / drag, editing the board); phone and desktop
   'test-menu.mjs', // the hamburger menu by role, in sections: everyone (My Ministry, Leave, Operations → Weekly schedules), Hospitality (+ SR Hospitality), portal people (Applications → Portal), HR and admins (Admin); no Weekly Check-in or GP Dashboard
-  'test-admin-select.mjs', // Admin: home menu → Accounts (campus chips, search) → a row opens that person's page → Back keeps the search and the narrowed list
+  'test-admin-select.mjs', 'test-admin-archive-ui.mjs', // Admin: home menu → Accounts (campus chips, search) → a row opens that person's page → Back keeps the search and the narrowed list
   'test-admin-mentors.mjs', // Admin → Mentors: one card per mentor with their people (Waiting when not yet accepted), everyone with no mentor, the home card's count, a person's header names their mentor
   'test-admin-leave-page.mjs', // Admin → Leave page: campus chips + year, tiles, waiting with Approve/Decline, away/coming up, days used vs cap, earlier folded, names open the person
   'test-health-export.mjs',  // Base health → Export as slides: the deck, its figures against the page, PNG, close
