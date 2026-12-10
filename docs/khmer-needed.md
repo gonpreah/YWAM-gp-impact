@@ -9992,3 +9992,34 @@ Each school's own list of classes (Preschool, Level 1…), boys and girls entere
 | Level {n} | កម្រិត {n} |
 | {n} classes | {n} ថ្នាក់ |
 
+## 245. The Cafe’s events and who will join (50-cafeev.js, Dec 2026)
+
+The Cafe plans its events; staff and teams say whether they’ll join. Translated by Claude, not yet reviewed.
+
+| English | Khmer (draft) |
+|---|---|
+| Coming up at the Cafe | នឹងមាននៅហាងកាហ្វេ |
+| 1 person is joining | មានមនុស្ស ១ នាក់ចូលរួម |
+| {n} people are joining | មានមនុស្ស {n} នាក់ចូលរួម |
+| I’ll join | ខ្ញុំនឹងចូលរួម |
+| Not this time | លើកនេះមិនបានទេ |
+| Our events | កម្មវិធីរបស់យើង |
+| Planned here, they show on every staff member’s and every team’s app, who can say if they’ll join. | រៀបចំនៅទីនេះ ពួកវាបង្ហាញនៅលើកម្មវិធីរបស់បុគ្គលិកនិងក្រុមគ្រប់គ្នា ដែលអាចប្រាប់ថាពួកគេនឹងចូលរួមឬអត់។ |
+| Who answered | អ្នកដែលបានឆ្លើយ |
+| No events planned in the next 30 days. | គ្មានកម្មវិធីគ្រោងទុកក្នុង ៣០ ថ្ងៃខាងមុខទេ។ |
+| Plan an event | រៀបចំកម្មវិធីមួយ |
+| What is it? | តើវាជាអ្វី? |
+| e.g. Game night, Open mic | ឧ. យប់លេងល្បែង យប់តន្ត្រីសេរី |
+| Game night | យប់លេងល្បែង |
+| Music / open mic | តន្ត្រី / យប់តន្ត្រីសេរី |
+| Event | កម្មវិធី |
+| A note (optional) | កំណត់សម្គាល់ (មិនចាំបាច់) |
+| See you there! | ជួបគ្នានៅទីនោះ! |
+| Thanks for letting them know | អរគុណដែលបានប្រាប់ពួកគេ |
+| Answer taken back | បានដកចម្លើយវិញ |
+| Saved — everyone can see it now | បានរក្សាទុក — ឥឡូវនេះអ្នករាល់គ្នាអាចមើលឃើញ |
+| Remove this event? The answers go with it. | លុបកម្មវិធីនេះឬ? ចម្លើយទាំងអស់នឹងបាត់ទៅជាមួយ។ |
+| Give the event a name. | សូមដាក់ឈ្មោះឲ្យកម្មវិធី។ |
+| Pick a day from today on. | សូមជ្រើសថ្ងៃចាប់ពីថ្ងៃនេះទៅ។ |
+| The end has to be after the start. | ម៉ោងបញ្ចប់ត្រូវនៅក្រោយម៉ោងចាប់ផ្តើម។ |
+

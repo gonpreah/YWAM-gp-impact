@@ -8321,7 +8321,7 @@ async function getTasksBoot(username, pin, calFrom) {
   };
 }
 
-const BOOT_KEYS = ['srq:poipet', 'srq:siemreap', 'huntGame:staff:poipet', 'huntGame:staff:siemreap', 'rota:poipet', 'rota:siemreap', 'localOut:poipet', 'localOut:siemreap', 'cnInv:poipet', 'cnInv:siemreap', 'libClub', 'entries', 'survey', 'okrs', 'dailyLogs', 'goals', 'holidays', 'smartGoals', 'broadcasts',
+const BOOT_KEYS = ['cafeEvents:poipet', 'cafeEvents:siemreap', 'srq:poipet', 'srq:siemreap', 'huntGame:staff:poipet', 'huntGame:staff:siemreap', 'rota:poipet', 'rota:siemreap', 'localOut:poipet', 'localOut:siemreap', 'cnInv:poipet', 'cnInv:siemreap', 'libClub', 'entries', 'survey', 'okrs', 'dailyLogs', 'goals', 'holidays', 'smartGoals', 'broadcasts',
   'personalKpi', 'trips', 'kpiDaily', 'oneOnOnes', 'numbersPeople', 'metricOverrides', 'teamTrips', 'tasks', 'reqDocs', 'board', 'kmReview', 'pushKeys', 'lastSeen', 'gpTasks', 'holidayCatch', 'gameWeeks', 'libHl', 'worshipWeeks:poipet', 'worshipWeeks:siemreap', 'structurePlans', 'rocks', 'leadMeet:poipet', 'leadMeet:siemreap', 'qreport:poipet', 'qreport:siemreap', 'mwins:poipet', 'mwins:siemreap', 'pips', 'outreach:poipet', 'outreach:siemreap', 'votdText', 'votdWall', 'bibleRead', 'jobPlans', 'secretSanta'];
 /* ==================== The access code, and "Getting set up" (Dec 2026, Andrew) ====================
    "At the end, either wait until approved by admin, or enter a code to get access … after setting up the account and either
@@ -8509,6 +8509,7 @@ async function getMyBoot(username, pin) {
     qstory: await part(function () { return qrGlance_(s); }),   // the quarterly report: ministries I lead with no story written yet (teams/29-report.js)
     socialAuto: await part(function () { return socAutoAll_(); }),   // GP Media: the followers its socials brought in (this file, "our socials count themselves")
     rota: await part(function () { return rotaMine_(s); }),
+    cafeEvents: await part(function () { return cevGlance_(s); }),   // the Cafe's events in the next 30 days, and whether I'm joining
     localOut: await part(function () { return loGlance_(s); }),   // local outreach: the next 45 days, and the days I'm going (teams/44-localout.js)   // the Community Night / Friday staff development dates I'm on in the next eight days (teams/40-rota.js)
     cnInv: await part(function () { return cnInvGlance_(s); }),   // my Community Night invites of the last week and the weeks ahead (teams/46-cninvite.js)   // the Community Night / Friday staff development dates I'm on in the next eight days (teams/40-rota.js)
     votd: await part(function () { return votdGlance_(s); }),
@@ -15133,7 +15134,7 @@ async function createApplicant_(payload, by) {
      outreach schedule, the weekly cooking and chores while they are here, and the portal's resources. Nothing of the base. */
 const TEAM_APP_FNS = { getMyBoot: 1, getDuty: 1, teamSaveWeek: 1, getVerseOfDay: 1, getBible: 1, bibleSave: 1, bibleText: 1, evMyRef: 1,
   saveMyPersonality: 1, saveMyGStrengths: 1, saveMyApest: 1, saveMyWEnergy: 1, teamTests: 1, teamHuntTick: 1, teamHuntPhoto: 1, teamHuntPhotoGet: 1,
-  teamHuntGame: 1, teamHuntGroups: 1, teamHuntStart: 1, teamHuntStop: 1, teamHuntGameTick: 1, teamHuntGamePhoto: 1, teamHuntGamePhotoGet: 1 };
+  teamHuntGame: 1, teamHuntGroups: 1, teamHuntStart: 1, teamHuntStop: 1, teamHuntGameTick: 1, teamHuntGamePhoto: 1, teamHuntGamePhotoGet: 1, cafeEventRsvp: 1 };
 const TEAM_FN_FEATURE = { getDuty: 'sched', teamSaveWeek: 'numbers', getVerseOfDay: 'bible', getBible: 'bible', bibleSave: 'bible', bibleText: 'bible', evMyRef: 'invite',
   saveMyPersonality: 'tests', saveMyGStrengths: 'tests', saveMyApest: 'tests', saveMyWEnergy: 'tests', teamTests: 'tests',
   teamHuntTick: 'hunt', teamHuntPhoto: 'hunt', teamHuntPhotoGet: 'hunt', teamHuntGame: 'hunt', teamHuntGroups: 'hunt', teamHuntStart: 'hunt',
@@ -15382,6 +15383,7 @@ async function teamBootOut_(a, view) {
     votd: viewOn_(acc, 'team', 'bible') ? await votdGlanceFor_() : null,
     view: view ? { joined: teamAppJoined_(c) } : undefined,
     hunt: viewOn_(acc, 'team', 'hunt') ? huntOut_(await huntList_(campus), await huntDone_(c.id)) : null,
+    cafeEvents: view ? (await cevSoon_(await cevDoc_(campus))).map(function (e) { return cevOut_(e, '', false); }) : await cevTeamOut_(a),   // the Cafe's events and whether I'm joining
     bible: !view && viewOn_(acc, 'team', 'bible') ? (function (r) { return Object.keys(r.plans).length || Object.keys(r.own).length || Object.keys(r.log).length ? r : null; })(bibleMine_(bibleDoc, a.s)) : null };
 }
 /* A team's own GP app, as the team sees it, with its real data (Dec 2026, Andrew: "on the portal for admins … see the view of each of
@@ -15405,6 +15407,11 @@ async function teamCall(username, pin, fn, args) {
   if (fn === 'evMyRef') return evMyOut_(a.s, { id: a.cand.id, campus: a.cand.campus || PORTAL_DEFAULT_CAMPUS });   // their invite code, counted for the team too
   if (TEAM_TEST_FNS[fn]) return teamTestSave_(a, fn, args[0]);   // their own tests, kept with their team's (tests:<candId>)
   if (fn === 'teamTests') return teamTestsOut_(a);
+  if (fn === 'cafeEventRsvp') {   // the Cafe's events: I'll join / not this time, with their team's name
+    const res = await cevRsvp_(a.cand.campus || PORTAL_DEFAULT_CAMPUS, str_(args[0], 40), 't:' + a.s.id, a.s.name || '', teamName_(a.cand), args[1] === null ? null : !!args[1]);
+    if (!res || !res.ok) return res || { ok: false };
+    return { ok: true, cafeEvents: await cevTeamOut_(a) };
+  }
   if (fn === 'teamHuntTick' || fn === 'teamHuntPhoto' || fn === 'teamHuntPhotoGet') return teamHunt_(a, fn, args);
   if (/^teamHunt(Game|Groups|Start|Stop|GameTick|GamePhoto|GamePhotoGet)$/.test(fn)) return teamHuntGame_(a, fn, args);
   if (fn === 'getBible' || fn === 'bibleSave' || fn === 'bibleText') {   // their own reading plans, kept by their own id
@@ -18691,6 +18698,82 @@ async function cafeSettings_(campus) {
 function cafeDayBlank_(date) { return { date: date, opened: null, closed: null, orders: [], gospel: 0, salvations: 0, expenses: [], pos: null, events: [] }; }
 /* Events the cafe hosts (Dec 2026, Andrew: "how many events hosted (game night, open mic, etc)") — each one logged on its day */
 const CAFE_EVENT_KINDS = ['game', 'music', 'other'];
+/* ==================== The Cafe's events, planned ahead, and who will join (Dec 2026, Andrew) ====================
+   "When the cafe is hosting an event, it will show up in the teams gp app that they are hosting an event and whether or not they
+   will join. and same goes for the app for the staff." The cafe team plans each event — a day, from–to, game night / music / other,
+   a name, a note — in cafeEvents:<campus> = {events: [{id, date, from, to, kind, name, note, by, byName, at, rsvp: {key: {yes, name,
+   team?, at}}}]}. Every staff member on the campus (key 's:<staffId>') and everyone on a team here (through teamCall, key 't:<accountId>',
+   with their team's name) answers "I'll join" / "Not this time". They see the events of the next 30 days with how many are coming and
+   their own answer; the cafe team also sees who. Counting an event as hosted (the Events Hosted number) is still the Cafe's own log on
+   the day (cafeEvent). */
+const CEV_MAX = { events: 60, rsvp: 400, name: 60, note: 300, ahead: 30 };
+async function cevDoc_(campus) { const d = await readJSON('cafeEvents:' + campus, { events: [] }); return Array.isArray(d.events) ? d : { events: [] }; }
+function cevOut_(ev, key, who) {
+  const r = ev.rsvp && typeof ev.rsvp === 'object' ? ev.rsvp : {}, ks = Object.keys(r);
+  const out = { id: ev.id, date: ev.date, from: ev.from || '', to: ev.to || '', kind: ev.kind || 'other', name: ev.name || '', note: ev.note || '', byName: ev.byName || '',
+    yes: ks.filter(function (k) { return r[k].yes; }).length, no: ks.filter(function (k) { return !r[k].yes; }).length, mine: key && r[key] ? !!r[key].yes : null };
+  if (who) out.who = ks.map(function (k) { return { name: r[k].name || '', team: r[k].team || '', yes: !!r[k].yes }; }).sort(function (a, b) { return (b.yes - a.yes) || (a.name < b.name ? -1 : 1); });
+  return out;
+}
+function cevSoon_(doc) { const today = baseToday_(), end = addDays_(today, CEV_MAX.ahead); return doc.events.filter(function (e) { return e.date >= today && e.date <= end; }).sort(function (a, b) { return a.date < b.date ? -1 : a.date > b.date ? 1 : (a.from < b.from ? -1 : 1); }); }
+async function cevGlance_(s) {
+  if (!s || !s.campus) return null;
+  const list = cevSoon_(await cevDoc_(s.campus));
+  return { can: canCafe_(s), events: list.map(function (e) { return cevOut_(e, 's:' + s.id, canCafe_(s)); }) };
+}
+async function cafeEventsGet(username, pin) {
+  const s = await verifyStaff_(username, pin); if (!s) return { ok: false };
+  return Object.assign({ ok: true }, await cevGlance_(s));
+}
+/* the cafe team: rec = {date, from, to, kind, name, note}; null takes it away */
+async function cafeEventPlan(username, pin, id, rec) {
+  const s = await verifyStaff_(username, pin); if (!s) return { ok: false };
+  if (!canCafe_(s)) return { ok: false, err: 'not_authorized' };
+  id = str_(id, 40);
+  let clean = null;
+  if (rec !== null) {
+    rec = rec && typeof rec === 'object' ? rec : {};
+    const name = String(str_(rec.name, CEV_MAX.name) || '').trim(); if (!name) return { ok: false, err: 'no_name' };
+    if (!isDate_(rec.date) || rec.date < baseToday_() || rec.date > addDays_(baseToday_(), 366)) return { ok: false, err: 'bad_date' };
+    const from = orTime_(rec.from), to = orTime_(rec.to);
+    if (!from || (to && to <= from)) return { ok: false, err: 'bad_time' };
+    clean = { date: rec.date, from: from, to: to || '', kind: CAFE_EVENT_KINDS.indexOf(rec.kind) > -1 ? rec.kind : 'other', name: name, note: String(str_(rec.note, CEV_MAX.note) || '').trim() };
+  }
+  const res = await mutateKey_('cafeEvents:' + s.campus, { events: [] }, function (d) {
+    d.events = Array.isArray(d.events) ? d.events.filter(function (e) { return e.date >= addDays_(baseToday_(), -60); }) : [];
+    const i = id ? d.events.findIndex(function (e) { return e.id === id; }) : -1;
+    if (id && i < 0) return { abort: true, ok: false, err: 'not_found' };
+    if (clean === null) { d.events.splice(i, 1); return { ok: true }; }
+    if (i > -1) { d.events[i] = Object.assign(d.events[i], clean, { updated: new Date().toISOString() }); return { ok: true }; }
+    if (d.events.length >= CEV_MAX.events) return { abort: true, ok: false, err: 'too_many' };
+    d.events.push(Object.assign({ id: 'ce' + Date.now().toString(36) + crypto.randomBytes(2).toString('hex') }, clean, { by: s.id, byName: s.name || '', at: new Date().toISOString(), rsvp: {} }));
+    return { ok: true };
+  });
+  if (!res || !res.ok) return res || { ok: false };
+  return Object.assign({ ok: true }, await cevGlance_(s));
+}
+/* yes: true (I'll join) / false (not this time) / null (take the answer back) */
+async function cevRsvp_(campus, id, key, name, team, yes) {
+  return mutateKey_('cafeEvents:' + campus, { events: [] }, function (d) {
+    const e = (Array.isArray(d.events) ? d.events : []).find(function (x) { return x.id === id; });
+    if (!e || e.date < baseToday_()) return { abort: true, ok: false, err: 'not_found' };
+    e.rsvp = e.rsvp && typeof e.rsvp === 'object' ? e.rsvp : {};
+    if (yes === null) delete e.rsvp[key];
+    else { if (!e.rsvp[key] && Object.keys(e.rsvp).length >= CEV_MAX.rsvp) return { abort: true, ok: false, err: 'too_many' };
+      e.rsvp[key] = Object.assign({ yes: !!yes, name: String(name || '').slice(0, 80), at: new Date().toISOString() }, team ? { team: String(team).slice(0, 80) } : {}); }
+    return { ok: true };
+  });
+}
+async function cafeEventRsvp(username, pin, id, yes) {
+  const s = await verifyStaff_(username, pin); if (!s) return { ok: false };
+  const res = await cevRsvp_(s.campus, str_(id, 40), 's:' + s.id, s.name || '', '', yes === null ? null : !!yes);
+  if (!res || !res.ok) return res || { ok: false };
+  return Object.assign({ ok: true }, await cevGlance_(s));
+}
+async function cevTeamOut_(a) {
+  const campus = a.cand.campus || PORTAL_DEFAULT_CAMPUS;
+  return cevSoon_(await cevDoc_(campus)).map(function (e) { return cevOut_(e, 't:' + a.s.id, false); });
+}
 async function cafeDay_(campus, date) {
   const v = await readJSON('cafeDay:' + campus + ':' + date, null);
   return v && typeof v === 'object' && !Array.isArray(v) ? Object.assign(cafeDayBlank_(date), v) : cafeDayBlank_(date);
@@ -23664,6 +23747,9 @@ const HANDLERS = {
   cafePos: function (a) { return cafePos(a[0], a[1], a[2], a[3]); },
   cafeWeekCups: function (a) { return cafeWeekCups(a[0], a[1], a[2], a[3]); },
   cafeEvent: function (a) { return cafeEvent(a[0], a[1], a[2], a[3], a[4]); },
+  cafeEventsGet: function (a) { return cafeEventsGet(a[0], a[1]); },
+  cafeEventPlan: function (a) { return cafeEventPlan(a[0], a[1], a[2], a[3]); },
+  cafeEventRsvp: function (a) { return cafeEventRsvp(a[0], a[1], a[2], a[3]); },
   worshipBoard: function (a) { return worshipBoard(a[0], a[1], a[2]); },
   worshipSaveWeek: function (a) { return worshipSaveWeek(a[0], a[1], a[2], a[3], a[4]); },
   worshipCopyWeek: function (a) { return worshipCopyWeek(a[0], a[1], a[2]); },

@@ -964,6 +964,7 @@ function applyBoot(d, fromCache){
   if(d.socialAuto && typeof d.socialAuto==='object') SOCIAL_AUTO=d.socialAuto;   // GP Media's followers that count themselves (31-today.js "Our socials")
   S.localOut = d.localOut || null;   // local outreach: the next 45 days and the days I'm going (44-localout.js): the bell and the Calendar
   S.cnInvMine = Array.isArray(d.cnInv) ? d.cnInv : [];   // my Community Night invites (46-cninvite.js): the bell asks who came
+  S.cafeEv = d.cafeEvents || null;   // the Cafe's events in the next 30 days, and whether I'm joining (50-cafeev.js)
   S.rotaMine = Array.isArray(d.rota) ? d.rota : [];   // the rota dates I'm on in the next eight days (40-rota.js): the bell
   S.fast = d.fast || null;   // the campus's fast, running or coming (25-intercession.js): the bell and ☰
   S.hospNews = d.hospNews || null;   // SR Hospitality: a team's new dates, someone who left (06-numbers-contract.js hospChangesHtml_)

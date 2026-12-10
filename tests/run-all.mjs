@@ -160,6 +160,7 @@ const BROWSER = [
   'test-offline-queue.mjs', // a bad connection queues Weekly Goals/health check-in saves instead of losing them, and replays them once back online
   'test-ministry-redesign.mjs', // My Ministry: Numbers/OKRs tabs, dashboard tiles, the logged-weeks strip, one button unfolds the form, personal numbers, leader-only editor
   'test-org-chart.mjs', // Team → Structure: the campus as levels — Campus Leadership, a connector, one box per department with its ministries — built from profiles, nothing to edit or fetch
+  'test-cafe-events.mjs', // the Cafe's events: planned by the cafe, I'll join / not this time for staff and teams (50-cafeev.js)
   'test-outreach-ui.mjs', // Outreach schedules and the directory on the page: free / full / closed ministries in the picker, a weekly visit with a day left out, publishing to the portal (+ .ics), the Teams Database card, the Sports leader's Calendar, Khmer at 320px
   'test-outreach-teams.mjs', // Teams Database: month/quarter/year dashboard over finished teams, one form to add/edit/delete a team; My Ministry picker + banner, period toggle, personal numbers off the page
   'test-hospitality-page.mjs', // SR Hospitality page: menu + My Ministry door for Hospitality and admins only, tonight tiles, week/month/quarter bars, team requests fit / short, Book beds + Pick beds for me, bed clashes, rooms; the 14-day bed calendar; the bed board's tap-to-move, swap and drag; phone and desktop

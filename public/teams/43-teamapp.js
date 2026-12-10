@@ -14,7 +14,7 @@
      (the Teams Database card here, teamAppLinkHtml_) and admins — teamAppLink. */
 var TEAM_FNS_C={ getMyBoot:1, getDuty:1, teamSaveWeek:1, getVerseOfDay:1, getBible:1, bibleSave:1, bibleText:1, evMyRef:1,
   saveMyPersonality:1, saveMyGStrengths:1, saveMyApest:1, saveMyWEnergy:1, teamTests:1, teamHuntTick:1, teamHuntPhoto:1, teamHuntPhotoGet:1,
-  teamHuntGame:1, teamHuntGroups:1, teamHuntStart:1, teamHuntStop:1, teamHuntGameTick:1, teamHuntGamePhoto:1, teamHuntGamePhotoGet:1 };
+  teamHuntGame:1, teamHuntGroups:1, teamHuntStart:1, teamHuntStop:1, teamHuntGameTick:1, teamHuntGamePhoto:1, teamHuntGamePhotoGet:1, cafeEventRsvp:1 };
 var TEAM_VIEWS=['week','tnums','tout','sched','tres','khmer','bible','tests','ptest','ptype','gtest','gstr','thunt'];
 /* what an admin has switched off for teams (Admin → User view → What they can see; the server's viewAccess) */
 function tOn_(f){ return !f || ((S.tappOff||[]).indexOf(f)===-1); }
@@ -190,6 +190,7 @@ function bindTeamApp_(){
   var ic=document.getElementById('toIcs'); if(ic) ic.onclick=function(){ gpTap(); teamIcsSave_(); };
   bindHunt_();
   bindTeamOut_();
+  bindCafeEv_();   // the Cafe's events (50-cafeev.js)
   var tb=document.getElementById('tvBack'); if(tb) tb.onclick=function(){ gpTap(); teamViewBack_(); };
   var tw=document.getElementById('tvWhoBtn'); if(tw) tw.onclick=function(){ gpTap(); S.tappView.open=!S.tappView.open; render(); };
 }
@@ -267,6 +268,7 @@ function teamHomeHtml_(){
       (tOn_('resources') ? '<div class="qaItem"><button class="qaBtn" data-tgo="tres" aria-label="'+esc(t('Resources'))+'"><span class="qaIc">'+TEAM_SVG.tres+'</span><span class="qaLabel">'+esc(t('Resources'))+'</span></button></div>' : '')+
       (tOn_('outreach') && vs.length ? '<div class="qaItem"><button class="qaBtn" id="teamIcsGo" aria-label="'+esc(t('Add the outreach to my calendar'))+'"><span class="qaIc">'+TEAM_SVG.cal+'</span><span class="qaLabel">'+esc(t('Calendar'))+'</span></button></div>' : '')+
     '</div></div>';
+  h+=cevCardHtml_('team');   // ☕ the Cafe's events: I'll join / not this time (50-cafeev.js)
   /* coming up: the next things on the schedule, from today */
   var next=vs.filter(function(v){ return v.date>today || (v.date===today && (v.to||'99')>nowHm_()); }).slice(0, 5);
   if(tOn_('outreach')) h+='<h3 id="teamNextHead">'+gptIc_('calendar')+' '+esc(t('Coming up'))+'</h3><div class="card calHome" id="teamNext">'+(next.length ? next.map(function(v){

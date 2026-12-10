@@ -4830,6 +4830,22 @@ numbers and inputting metrics things … clear tabs of the quarter and year … 
   when one is beaten for the first time — with confetti, the home numbers counting up, what the week added and how many more to go
   (`cafeScbCelebrate_`, `#scbPop`, `#scbPopDone` "Let's go!"); without goals set, confetti on the card. Khmer §174.
 
+## The Cafe's events, and who will join (teams/50-cafeev.js, Dec 2026, Andrew)
+"When the cafe is hosting an event, it will show up in the teams gp app that they are hosting an event and whether or not they will
+join. and same goes for the app for the staff."
+- **Planned by the cafe team** (`canCafe_`) at the foot of the Cafe's Today (`cevPlanHtml_`, `#cevPlan`): each event in the next 30 days with
+  ✅ / 🚫 counts and who answered (`#cevWho_<id>`, with their team), ＋ Plan an event (`#cevNew` → `#cevForm`: `#cevName`, `[data-cevkind]`
+  game / music / other, `#cevDate`, `#cevFrom`, `#cevTo`, `#cevNote`, `#cevSave`, `#cevDel`; typing kept in `S.cevForm`).
+- **Answered by everyone on the campus**: a card on My Home (`cevCardHtml_('staff')`, `#cevHome`, the boot's `cafeEvents` → `S.cafeEv`) and
+  on a team's app Home (`cevCardHtml_('team')`, the team boot's `cafeEvents`), each event with how many are joining and **I'll join** /
+  **Not this time** (`[data-cevrsvp="id|1|0"]`; a tap again takes the answer back).
+- **Server**: blob `cafeEvents:<campus>` = {events: [{id, date, from, to, kind, name, note, by, byName, at, rsvp: {key: {yes, name, team?,
+  at}}}]} (in BOOT_KEYS), `mutateKey_`. `cafeEventPlan(user, pin, id, rec | null)` (cafe team; a name, a day from today, an end after the
+  start), `cafeEventRsvp(user, pin, id, true | false | null)` (any staff, key `s:<staffId>`), `cafeEventsGet`; a team member through
+  `teamCall('cafeEventRsvp', [id, yes])` (key `t:<accountId>`, their team's name). Counts for everyone, names only for the cafe team.
+  Counting an event as hosted (Events Hosted) is still the Cafe's own log on the day (`cafeEvent`).
+- tests/test-cafe-events.mjs. sw.js SHELL v58.
+
 ## The school tool — YDC runs its school on My Ministry (teams/24-school.js, Nov 2026, Uriah)
 "A really good software for managing a school … add students, … grades, taking roll, testing the students … use their
 phones to take a photo of the student … they fill out the tests on paper … then have they paid."
