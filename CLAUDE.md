@@ -6406,6 +6406,13 @@ the page's clock itself (`page.clock`, e.g. test-backup-ui) must not also use pi
   never personal). Icons are line SVGs (`GPT_SVG`, `gptIc_()`), not the ✅ emoji — also on My Home's
   row, the Weekly Goals button and the leadership tab. `body { min-height:100dvh }` in teams.html keeps
   a short page reaching the bottom bar (the dark page edge used to show above it).
+- **One list a ministry, never two** (Dec 2026, Andrew: "why are there duplicates of the same ministry task lists?"): two phones
+  opening GP Tasks at once could each make a ministry's list, and a list kept under an old name (Base Leadership, a ministry that
+  moved department) became a second one. `gptMergeDupes_` (in `getGpt_`, so every read and write sees it; `getGpTasks` writes it
+  back): lists of the same campus, kind, department and ministry that are the ministry's own (its name, "Tasks", Leadership team —
+  or the same name as each other) are joined into the oldest, the others' tasks and anyone's filing moving into it, a colour taken
+  over. A list someone named differently ("Cafe jobs") stays. `gptListsMoved_` now brings every ministry / department list up to
+  today's names on every campus. An admin sees both campuses' lists, so the other campus's says so (`gptTitle_`: "Cafe · Poipet").
 - **Designated lists (Oct 2026, Uriah: "each ministry has its own designated task list")**:
   `gptEnsureLists_` on `getGpTasks` makes My Tasks and, for each ministry the person is in or leads,
   that ministry's one list named after it (`gptMinList_`); Campus Leadership's is one department list,

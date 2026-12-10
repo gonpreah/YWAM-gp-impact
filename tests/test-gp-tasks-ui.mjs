@@ -450,6 +450,10 @@ const kInboxId = (mem) => ((mem.gpTasks.lists || []).find(l => l.scope === 'pers
   ok('an answer lost on the way: the app says so and keeps the task open', !!(await page.$('#gtNew')) && (await page.$eval('#gptAddInput', (e) => e.value)) === 'Buy gas for the stove' && T().filter(t => t.title === 'Buy gas for the stove').length === 1);
   await page.click('#gptAddBtn'); await page.waitForTimeout(800);
   ok('… trying again gets the one already made, not a second', T().filter(t => t.title === 'Buy gas for the stove').length === 1 && !(await page.$('#gtNew')) && (await page.$$('[data-gptrow]')).length > 0, String(T().filter(t => t.title === 'Buy gas for the stove').length));
+  /* an admin sees both campuses' lists: the other campus's says whose it is (Dec 2026) */
+  const names = await page.evaluate(() => { const other = S.me.campus === 'poipet' ? 'siemreap' : 'poipet';
+    return [gptTitle_({ scope: 'ministry', dept: 'Community Service', ministry: 'Cafe', title: 'Cafe', campus: S.me.campus }), gptTitle_({ scope: 'ministry', dept: 'Community Service', ministry: 'Cafe', title: 'Cafe', campus: other })]; });
+  ok('a list from the other campus is named with its campus, ours is not', names[0] === 'Cafe' && /^Cafe · (Poipet|Siem Reap)$/.test(names[1]), names.join(' / '));
   await ctx.close();
 }
 ok('no page errors', errors.filter(e => !/status of 502/.test(e)).length === 0, errors.filter(e => !/status of 502/.test(e)).slice(0, 3).join(' | '));
