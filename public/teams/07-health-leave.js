@@ -169,7 +169,7 @@ function schedHtml(){
           '<button class="leadSeg'+(only?' on':'')+'" data-schedonly="1">'+esc(t('Mine'))+'</button></div>' : '<span></span>')+
           '<button class="linkbtn inline" id="schedDetails">'+esc(S.schedDetails ? t('Hide what to do') : t('Show what to do'))+'</button></div>';
       }
-      h+=dutyHtml(s, { t:t, esc:esc, me:me, compact: s.layout!=='grid' && !S.schedDetails, only: only ? me : '' });
+      h+=dutyHtml(s, { t:t, esc:esc, me:me, compact: s.layout!=='grid' && !S.schedDetails, only: only ? me : '', today: schedToday_(week) });
       if(s.notes) h+='<p class="hint" style="white-space:pre-line">'+esc(s.notes)+'</p>';
       h+='<button class="btn" id="schedShare">📤 '+esc(t('Share as image'))+'</button>';
     }
@@ -182,7 +182,7 @@ function schedHtml(){
     (S.schedDirty ? '<span class="rowSub" style="display:block">● '+esc(t('Changes not saved yet'))+'</span>' : '')+'</div>';
   h+=schedWeekNoteHtml_(d, s);
   h+='<div class="schedTools"><button class="btn ghost small" id="schedRowsBtn">'+esc(S.schedRows ? t('Done changing rows') : (s.layout==='grid' ? t('Change rows and days') : t('Change places')))+'</button></div>';
-  h+= S.schedRows ? schedRowsHtml_(s) : dutyHtml(s, { t:t, esc:esc, edit:true, flag:schedFlag_(d, s) });
+  h+= S.schedRows ? schedRowsHtml_(s) : dutyHtml(s, { t:t, esc:esc, edit:true, flag:schedFlag_(d, s), tags:d.tags||{}, teams:d.teams||{}, today: schedToday_(week) });
   h+='<label class="f">'+esc(t('Notes'))+'</label><textarea id="schedNotes" rows="2" maxlength="1000">'+esc(s.notes||'')+'</textarea>';
   h+='<div class="schedActions">'+
     (s.published
@@ -192,6 +192,20 @@ function schedHtml(){
   if(S.schedPick) h+=schedPickerHtml_(d, s);
   return h;
 }
+/* today's day key ('mon'…) when the week on show is this week — the cooking marks its column */
+function schedToday_(week){ return week===dutyWeekOf() ? ['sun','mon','tue','wed','thu','fri','sat'][new Date().getDay()] : ''; }
+/* every box in the order it is drawn, for "Next box ›" in the picker (Dec 2026, Andrew: "easier to click on people and add them
+   into different chores") */
+function schedCellKeys_(s){
+  var out=[];
+  if(s.layout==='grid') (s.rows||[]).forEach(function(r){
+    if(r.span){ if(s.days.some(function(d){ return (r.off||[]).indexOf(d)===-1; })) out.push(r.id+'|all'); return; }
+    s.days.forEach(function(d){ if((r.off||[]).indexOf(d)===-1) out.push(r.id+'|'+d); });
+  });
+  else (s.sections||[]).forEach(function(sec){ (sec.rows||[]).forEach(function(r){ out.push(sec.id+'|'+r.id); }); });
+  return out;
+}
+function schedTagHtml_(d, n){ var ab=(d.tags||{})[n]; return ab ? ' <small class="dutyTag">'+esc(ab)+'</small>' : ''; }
 function schedCellNames_(s, key){
   var p=key.split('|');
   if(s.layout==='grid'){ s.cells=s.cells||{}; return s.cells[key] || (s.cells[key]=[]); }
@@ -210,8 +224,11 @@ function schedCellTitle_(s, key){
 function schedPickerHtml_(d, s){
   var key=S.schedPick, cur=schedCellNames_(s, key), q=(S.schedQ||'').trim().toLowerCase();
   var h='<div class="scrim" id="schedScrim"></div><div class="schedSheet" id="schedSheet" role="dialog">';
-  h+='<div class="schedSheetHead"><b>'+esc(schedCellTitle_(s, key))+'</b><button class="btn small" id="schedPickDone">'+esc(t('Done'))+'</button></div>';
-  h+='<div class="chips" id="schedCur">'+(cur.length ? cur.map(function(n){ return '<button class="hospChip on" data-dunpick="'+esc(n)+'">'+esc(n)+' ✕</button>'; }).join('') : '<span class="rowSub">'+esc(t('Nobody yet — tap names below.'))+'</span>')+'</div>';
+  var keys=schedCellKeys_(s), at=keys.indexOf(key), nextK=at>-1 && at<keys.length-1 ? keys[at+1] : '';
+  h+='<div class="schedSheetHead"><b>'+esc(schedCellTitle_(s, key))+(at>-1?' <small class="schedPos">'+esc(gpT('{n} of {total}',{n:at+1, total:keys.length}))+'</small>':'')+'</b>'+
+    '<span class="schedHeadBtns">'+(nextK?'<button class="btn small ghost" id="schedPickNext" data-dnext="'+esc(nextK)+'" title="'+esc(schedCellTitle_(s, nextK))+'">'+esc(t('Next box'))+' ›</button>':'')+
+    '<button class="btn small" id="schedPickDone">'+esc(t('Done'))+'</button></span></div>';
+  h+='<div class="chips" id="schedCur">'+(cur.length ? cur.map(function(n){ return '<button class="hospChip on" data-dunpick="'+esc(n)+'">'+esc(n)+schedTagHtml_(d, n)+' ✕</button>'; }).join('') : '<span class="rowSub">'+esc(t('Nobody yet — tap names below.'))+'</span>')+'</div>';
   h+='<div class="schedAdd"><input type="text" id="schedQ" placeholder="'+esc(t('Search, or type a new name'))+'" value="'+esc(S.schedQ||'')+'" maxlength="40" autocomplete="off">'+
     '<button class="btn small" id="schedAddName">'+esc(t('Add'))+'</button></div>';
   /* Every name carries how many things it already has this week (0 until it
@@ -227,8 +244,14 @@ function schedPickerHtml_(d, s){
   var hide = chores && !everyone && !S.schedShowAll;
   if(chores && all.length) h+='<div class="schedAssigned" id="schedAssigned">'+esc(everyone ? t('Everyone has a chore — the numbers show who has more than one.') : gpT('{placed} of {n} have a chore',{placed:placed, n:all.length}))+
     (!everyone ? ' · <button class="linkbtn inline" id="schedShowAll">'+esc(S.schedShowAll ? t('Hide the ones already placed') : t('Show everyone'))+'</button>' : '')+'</div>';
+  /* a chip a group: tap one to see just that team (or staff, or a school) — handy when a team takes several chores */
+  var groups=(d.people||[]).filter(function(g){ return g.kind!=='extras' && g.names.length; }), grp=S.schedGrp && groups.some(function(g){ return g.id===S.schedGrp; }) ? S.schedGrp : '';
+  if(groups.length>1) h+='<div class="chips schedGrpRow" id="schedGrps"><button class="hospChip'+(grp?'':' on')+'" data-schedgrp="">'+esc(t('Everyone'))+'</button>'+groups.map(function(g){
+    var ab=g.kind==='team'||g.kind==='school' ? (d.tags||{})[g.names[0]] : '';
+    return '<button class="hospChip'+(grp===g.id?' on':'')+'" data-schedgrp="'+esc(g.id)+'">'+(SCHED_GROUP_ICON[g.kind] ? SCHED_GROUP_ICON[g.kind]+' ' : '')+esc(ab || t(g.label))+'</button>'; }).join('')+'</div>';
   h+='<div class="schedGroups">';
   (d.people||[]).forEach(function(g){
+    if(grp && g.id!==grp) return;
     var names=g.names.filter(function(n){ return (!q || n.toLowerCase().indexOf(q)>-1) && (!hide || !counts[n] || cur.indexOf(n)>-1); });
     if(!names.length) return;
     // names typed before (not staff, not booked in, not on a team) wait behind a fold unless searched for
@@ -236,9 +259,10 @@ function schedPickerHtml_(d, s){
     var here=function(n){ var dd=schedDaysOf_(d, n); return dayIdx<0 || !dd || dd.indexOf(dayIdx)>-1; };
     /* here that day first, then the ones with the least — the next name to call */
     names=names.slice().sort(function(a,b){ return (here(b)?1:0)-(here(a)?1:0) || (counts[a]||0)-(counts[b]||0); });
-    h+='<div class="schedGroupLabel">'+(SCHED_GROUP_ICON[g.kind] ? SCHED_GROUP_ICON[g.kind]+' ' : '')+esc(t(g.label))+(g.days?' <small class="schedGroupWhen">· '+esc(schedPartWords_(g.days))+'</small>':'')+'</div><div class="chips" style="margin-top:2px">'+names.map(function(n){
+    var gab=g.kind==='team'||g.kind==='school' ? (d.tags||{})[g.names[0]] : '';
+    h+='<div class="schedGroupLabel">'+(SCHED_GROUP_ICON[g.kind] ? SCHED_GROUP_ICON[g.kind]+' ' : '')+esc(t(g.label))+(g.days?' <small class="schedGroupWhen">· '+esc(schedPartWords_(g.days))+'</small>':'')+(gab?' <small class="dutyTag">'+esc(gab)+'</small>':'')+'</div><div class="chips" style="margin-top:2px">'+names.map(function(n){
       var aw=(d.away||{})[n], c=counts[n]||0, dd=schedDaysOf_(d, n), ok=here(n) || cur.indexOf(n)>-1, part=dd && !g.days ? schedPartWords_((d.here||{})[n]) : '';
-      return '<button class="hospChip'+(cur.indexOf(n)>-1?' on':'')+(ok?'':' nothere')+'" data-dpick="'+esc(n)+'" data-dcount="'+c+'"'+(ok?'':' disabled')+(aw?' title="'+esc(gpT('On leave: {days}',{days:aw}))+'"':'')+'>'+esc(n)+
+      return '<button class="hospChip'+(cur.indexOf(n)>-1?' on':'')+(ok?'':' nothere')+'" data-dpick="'+esc(n)+'" data-dcount="'+c+'"'+(ok?'':' disabled')+(aw?' title="'+esc(gpT('On leave: {days}',{days:aw}))+'"':'')+'>'+esc(n)+schedTagHtml_(d, n)+
         ' <small class="schedN'+(c?'':' zero')+'" aria-label="'+esc(gpT('{n} this week',{n:c}))+'">'+c+'</small>'+(aw?' <small class="schedAway">'+esc(gpT('away {days}',{days:aw}))+'</small>':'')+
         (part?' <small class="schedAway">'+esc(part)+'</small>':'')+(ok?'':' <small class="schedAway">'+esc(gpT('not here {day}',{day:schedDayName_(dayIdx)}))+'</small>')+'</button>'; }).join('')+'</div>';
   });
@@ -315,6 +339,8 @@ function bindSched_(){
   var closePick=function(){ S.schedPick=null; S.schedQ=''; render(); };
   var scr=document.getElementById('schedScrim'); if(scr) scr.onclick=closePick;
   var pd=document.getElementById('schedPickDone'); if(pd) pd.onclick=closePick;
+  var pn=document.getElementById('schedPickNext'); if(pn) pn.onclick=function(){ gpTap(); S.schedPick=pn.getAttribute('data-dnext'); S.schedQ=''; render(); var sh=document.getElementById('schedSheet'); if(sh) sh.scrollTop=0; };
+  document.querySelectorAll('[data-schedgrp]').forEach(function(b){ b.onclick=function(){ gpTap(); S.schedGrp=b.getAttribute('data-schedgrp'); render(); }; });
   var ssa=document.getElementById('schedShowAll'); if(ssa) ssa.onclick=function(){ gpTap(); S.schedShowAll=!S.schedShowAll; render(); };
   var toggle=function(n){ var l=schedCellNames_(s, S.schedPick), i=l.indexOf(n); if(i>-1) l.splice(i,1); else l.push(n); mark(); };
   var sxb=document.getElementById('schedExtrasBtn'); if(sxb) sxb.onclick=function(){ gpTap(); S.schedExtrasOpen=true; render(); };
@@ -377,7 +403,7 @@ function bindSched_(){
 }
 var DUTY_DAY_ORDER_=['sun','mon','tue','wed','thu','fri','sat'];
 function schedOpen_(kind, edit, from){
-  S.schedKind=kind; S.schedEdit=!!edit; S.schedFrom=from||'home'; S.schedWeek=null; S.schedPick=null; S.schedRows=false; S.schedDirty=false; S.schedData=null;
+  S.schedKind=kind; S.schedEdit=!!edit; S.schedFrom=from||'home'; S.schedWeek=null; S.schedPick=null; S.schedGrp=''; S.schedRows=false; S.schedDirty=false; S.schedData=null;
   S.view='sched'; render();
 }
 /* On My Ministry, for the ministry that makes one: the way in. */

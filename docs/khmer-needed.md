@@ -9891,3 +9891,12 @@ Unreviewed draft. The label on the line across today in the team's week, and in 
 | English | Draft Khmer |
 |---|---|
 | Now · {time} | ឥឡូវ · {time} |
+
+## 241. Weekly schedules: which team each name is with, and Next box (duty.js, 07-health-leave.js, Dec 2026)
+
+"Teams:" heads the line under a schedule saying what each team's letters stand for ("EC Example Church"). "Next box" moves the name picker on to the next chore or meal.
+
+| English | Draft Khmer |
+|---|---|
+| Teams: | ក្រុម៖ |
+| Next box | ប្រអប់បន្ទាប់ |

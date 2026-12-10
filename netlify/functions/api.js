@@ -11541,6 +11541,39 @@ async function dutyPeople_(campus, week, extras) {
   out.awayDays = awayDays; out.here = here;
   return out;
 }
+/* Which team (or school) each name on the schedule is with, as a few letters (Dec 2026, Andrew: "categorized by teams, but
+   when their names are on the schedule it just shows their names … in small text … which team they're in. You can abbreviate"):
+   tags {name: 'GC'} and teams {GC: 'Grace Church'} for the legend. A team or school only — staff, students, volunteers and
+   guests have none. Two teams with the same letters get a number. */
+const DUTY_TAG_SMALL = { of: 1, the: 1, and: 1, '&': 1, a: 1, an: 1, for: 1, in: 1, at: 1, de: 1, la: 1, le: 1 };
+function dutyAbbr_(label) {
+  const base = String(label || '').split(' · ')[0].replace(/[()[\],.'’"]/g, ' ').trim();
+  const words = base.split(/\s+/).filter(Boolean);
+  if (!words.length) return '';
+  if (words.length === 1) { const w = words[0]; return /^[A-Z0-9]{2,5}$/.test(w) ? w : w.charAt(0).toUpperCase() + w.slice(1, 3).toLowerCase(); }
+  const sig = words.filter(function (w) { return !DUTY_TAG_SMALL[w.toLowerCase()]; });
+  return (sig.length ? sig : words).slice(0, 4).map(function (w) { return /^[A-Z]{2,5}$/.test(w) ? w : w.charAt(0).toUpperCase(); }).join('').slice(0, 8);
+}
+function dutyTags_(people) {
+  const tags = {}, teams = {}, byLabel = {};
+  (people || []).forEach(function (g) {
+    if (!g || (g.kind !== 'team' && g.kind !== 'school') || !g.names || !g.names.length) return;
+    let ab = byLabel[g.label];
+    if (!ab) {
+      ab = dutyAbbr_(g.label) || 'T';
+      let n = 2, base = ab; while (teams[ab] && teams[ab] !== g.label) ab = base + (n++);
+      byLabel[g.label] = ab; teams[ab] = g.label;
+    }
+    g.names.forEach(function (nm) { if (!tags[nm]) tags[nm] = ab; });
+  });
+  return { tags: tags, teams: teams };
+}
+/* only the names on this schedule, and the teams they name */
+function dutyTagsFor_(rec, all) {
+  const tags = {}, teams = {};
+  dutyAllNames_(rec).forEach(function (n) { const ab = all.tags[n]; if (ab) { tags[n] = ab; teams[ab] = all.teams[ab]; } });
+  return { tags: tags, teams: teams };
+}
 /* A new week starts as a copy of the week before (most duties carry over) — but only with the people here
    this week: anyone not in this week's names (a team that left, a student whose school ended, someone who left
    the staff) is taken off, and the page is told who. */
@@ -11573,7 +11606,12 @@ async function getDuty(username, pin, kind, week) {
   const a = await dutyAuth_(username, pin, kind, week); if (a.out) return a.out;
   const d = await getDutyDoc_(a.campus), box = d[kind];
   const rec = box.weeks[week] || null;
-  if (!a.canEdit) return { ok: true, kind: kind, week: week, canEdit: false, sched: rec && rec.published ? dutyOut_(rec, week, kind) : null };
+  if (!a.canEdit) {
+    const pub = rec && rec.published ? dutyOut_(rec, week, kind) : null;
+    // a week published before the teams were kept with it: worked out now
+    if (pub && !pub.tags) Object.assign(pub, dutyTagsFor_(pub, dutyTags_(await dutyPeople_(a.campus, week, []))));
+    return { ok: true, kind: kind, week: week, canEdit: false, sched: pub };
+  }
   let sched = rec, isNew = false, from = '', removed = [];
   const people = await dutyPeople_(a.campus, week, box.extras);
   if (!sched) {
@@ -11587,8 +11625,9 @@ async function getDuty(username, pin, kind, week) {
     } else sched = dutyTemplate_(kind);
     sched.published = false;
   }
+  const tg = dutyTags_(people);
   return { ok: true, kind: kind, week: week, canEdit: true, isNew: isNew, from: from, removed: removed, sched: dutyOut_(sched, week, kind),
-    people: people, away: people.away || {}, awayDays: people.awayDays || {}, here: people.here || {} };
+    people: people, away: people.away || {}, awayDays: people.awayDays || {}, here: people.here || {}, tags: tg.tags, teams: tg.teams };
 }
 /* action: 'save' keeps it as it is (a draft stays a draft, a published week
    stays published), 'publish' shows it to everyone, 'unpublish' takes it down. */
@@ -11604,8 +11643,10 @@ async function saveDuty(username, pin, kind, week, sched, action) {
   box.weeks[week] = rec;
   Object.keys(box.weeks).sort().reverse().slice(DUTY_MAX.weeks).forEach(function (w) { delete box.weeks[w]; });
   // names typed in by hand are offered again next time
-  const known = {};
-  (await dutyPeople_(a.campus, week, [])).forEach(function (g) { g.names.forEach(function (n) { known[n] = 1; }); });
+  const known = {}, ppl = await dutyPeople_(a.campus, week, []);
+  ppl.forEach(function (g) { g.names.forEach(function (n) { known[n] = 1; }); });
+  /* the teams the names are with this week are kept with it, so everyone reading it (My Home, the portal, the picture) sees them */
+  Object.assign(rec, dutyTagsFor_(rec, dutyTags_(ppl)));
   dutyAllNames_(rec).forEach(function (n) { if (!known[n] && box.extras.indexOf(n) === -1) box.extras.unshift(n); });
   box.extras = box.extras.slice(0, DUTY_MAX.extras);
   await writeJSON(dutyKey_(a.campus), d);
