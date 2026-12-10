@@ -1578,8 +1578,13 @@ schedules move into the app (nothing is written to Google).
   on a NEW visit a tap on a Work duties tile (`data-orfwork`) adds it to or takes it out of `f.duties` = [{key, n}] (`orDutyToggle_`,
   `orDutiesOn_`, `orDutyIdx_`); with two or more, `#orDuties` asks how many on each (`[data-ordutyn]`) and the single "How many going"
   (`#orfPeopleBox`) steps aside; Save makes one visit a duty, same day, time and repeat, each with its own `people` (and the same to
-  any teams in "Also add the same to" — `orCopyTo_` takes a list). A tap on any other ministry lets the duties go; an existing visit
-  stays one duty. Nothing new on the server. Khmer §237.
+  any teams in "Also add the same to" — `orCopyTo_` takes a list). An existing visit stays one duty. Nothing new on the server. Khmer §237.
+- **Several places at once, any of them** (Dec 2026, Andrew: "when adding a visit for the outreach team schedules, be able to select more
+  than one" — ministries / places): on a NEW visit every tile — a ministry, one of its schools (`data-orfsub`), a work duty — goes in or
+  out of `f.duties` = [{key, sub, n}] (`orDutyToggle_(f, key, sub)`; `#orMultiHint`); `orDutiesOn_` counts two or more. `#orDuties` then
+  asks "How many going to each?" (empty = the whole team; "on each duty" when all are duties), its boxes keyed `key~sub`
+  (`orDutyKey_` / `orDutyAt_`); `#orSel` says "n places" (`orAllWork_`); Save makes one visit a place, each keeping its school ("n visits
+  added"). A "Use its time" chip only sets the times while several are picked. Changing Base / Outside lets them go. Khmer §246.
 - **12-hour times and where the day is now, in the team's app** (Dec 2026, Andrew: "for the teams app view, can you not do military time.
   Also like a line showing where they're at in the time of the day in the outreach schedule view"): every time a team reads is `orTime_` (the
   calendar's `calTime_`: 9:00 AM) — the List and the visit under the week (`toTimeTxt_`), Coming up on Home, the scavenger hunt's times

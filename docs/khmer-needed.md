@@ -10006,3 +10006,14 @@ The archived people folded into their own section at the foot of Accounts, and "
 | They can’t sign in and aren’t counted. Open someone to see why, or to bring them back. | ពួកគេមិនអាចចូលបាន ហើយមិនត្រូវបានរាប់ទេ។ បើកម្នាក់ដើម្បីមើលមូលហេតុ ឬដើម្បីនាំពួកគេត្រឡប់មកវិញ។ |
 | Bring {name} back? They can sign in again and are counted on the base. | នាំ {name} ត្រឡប់មកវិញឬ? ពួកគេអាចចូលម្តងទៀត ហើយត្រូវបានរាប់នៅមូលដ្ឋាន។ |
 
+## 246. Outreach schedules: a visit to several places at once (36-outreach.js, Dec 2026)
+
+On a new visit, several ministries or schools can be ticked; each becomes its own visit. Translated by Claude, not yet reviewed.
+
+| English | Khmer (draft) |
+|---|---|
+| Tap more than one to add the same visit to several places at once — each is saved as its own visit. | ចុចលើច្រើនជាងមួយ ដើម្បីបន្ថែមដំណើរទស្សនកិច្ចដូចគ្នាទៅកន្លែងច្រើនក្នុងពេលតែមួយ — នីមួយៗត្រូវបានរក្សាទុកជាដំណើរទស្សនកិច្ចដាច់ដោយឡែក។ |
+| {n} places | {n} កន្លែង |
+| How many going to each? | តើមានប៉ុន្មាននាក់ទៅកន្លែងនីមួយៗ? |
+| {n} visits added | បានបន្ថែមដំណើរទស្សនកិច្ច {n} |
+
