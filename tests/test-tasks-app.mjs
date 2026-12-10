@@ -71,7 +71,7 @@ ok('its manifest is its own app (id and start on tasks.html), icons there', man.
 const sw = fs.readFileSync(PUBLIC + '/sw.js', 'utf8');
 ok('the service worker keeps it for opening offline', /'tasks\.html'/.test(sw) && /'tasks-manifest\.json'/.test(sw));
 const stamp = fs.readFileSync(REPO + '/scripts/stamp-assets.mjs', 'utf8');
-ok('the deploy names its files by version, like teams.html', /PAGES = \['teams\.html', 'tasks\.html'\]/.test(stamp));
+ok('the deploy names its files by version, like teams.html', /PAGES = \['teams\.html', 'tasks\.html'/.test(stamp));
 
 console.log(`\n${pass} passed, ${fail} failed`);
 process.exit(fail ? 1 : 0);

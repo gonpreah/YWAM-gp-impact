@@ -1840,12 +1840,13 @@ function whosHereLoad_(force){
      set is answered for the default one, and comparing with that would ask — and re-render — forever */
   var c=S.me.campus||'';
   if(!force && !(S.whosHere && S.whosFor===c)){ var kept=gpKeep_('who:'+c, GP_KEEP_WHO_MS); if(kept){ S.whosHere=kept.d; S.whosFor=c; S.whosAt=kept.at; } }
-  if(S.whosLoading || (!force && S.whosHere && S.whosFor===c && Date.now()-(S.whosAt||0)<GP_KEEP_WHO_MS)) return;
+  if(S.whosLoading || (!force && S.whosFor===c && Date.now()-(S.whosAt||0)<GP_KEEP_WHO_MS)) return;   // asked lately — answered or not
   S.whosLoading=true;
   run('getWhosHere',[S.auth.user,S.auth.pin,S.me.campus],function(d){
     S.whosLoading=false; S.whosFor=c; S.whosAt=Date.now();
     if(d && d.ok){ S.whosHere=d; gpKeepPut_('who:'+c, d); if(S.view==='base' || S.view==='whoshere' || S.view==='week') render(); }
-  },function(){ S.whosLoading=false; S.whosFor=c; S.whosAt=Date.now(); });
+    else S.whosAt=Date.now()-GP_KEEP_WHO_MS+2*60*1000;   // no answer: try again in two minutes, not at every redraw
+  },function(){ S.whosLoading=false; S.whosFor=c; S.whosAt=Date.now()-GP_KEEP_WHO_MS+2*60*1000; });
 }
 /* team photos: one call per team, once */
 function whosTeamPhotosLoad_(){
