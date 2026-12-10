@@ -6245,3 +6245,16 @@ button.hgPerson { cursor:pointer; }
 .srqTRow { display:flex; gap:10px; align-items:center; flex-wrap:wrap; }
 .srqTRow label { display:flex; gap:6px; align-items:center; font-size:13px; }
 .srqTDays { flex-wrap:wrap; }
+/* the staff scavenger hunt: who is playing (Dec 2026) */
+#shPlayers .shHead { display:flex; justify-content:space-between; align-items:baseline; gap:8px; margin-bottom:6px; }
+.shChips { display:flex; flex-wrap:wrap; gap:6px; margin:6px 0 10px; }
+.shChip { padding:4px 10px; border-radius:999px; background:var(--surface2); font-size:13px; font-weight:600; color:var(--ink); }
+.shPickBar { display:flex; gap:12px; align-items:center; margin:8px 0 4px; }
+.shPickBar .rowSub { margin-left:auto; }
+.shPick { max-height:340px; overflow-y:auto; border:1px solid var(--border); border-radius:12px; }
+.shRow { display:flex; gap:10px; align-items:center; padding:8px 12px; border-top:1px solid var(--border); cursor:pointer; }
+.shRow:first-child { border-top:0; }
+.shRow input { width:20px; height:20px; flex-shrink:0; }
+.shRow span { display:flex; flex-direction:column; min-width:0; }
+.shRow small { color:var(--muted); font-size:12px; }
+#shQ { width:100%; }

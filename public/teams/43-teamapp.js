@@ -758,7 +758,8 @@ function teamNotStaffHtml_(id){
    a tick (and who found it) shows for everyone; a photo for each if they like (shrunk on the phone, opened when tapped). Confetti for
    each find, a trophy when they're all found. The list is the campus's (Outreach Teams can change it, 36-outreach.js orhunt). */
 function huntOn_(){ return tOn_('hunt') && !!(S.tapp && S.tapp.hunt && (S.tapp.hunt.list||[]).length); }
-function huntCount_(){ var H=(S.tapp && S.tapp.hunt) || { list:[], done:{} }, n=(H.list||[]).filter(function(x){ return H.done && H.done[x.id]; }).length; return { n:n, of:(H.list||[]).length }; }
+function huntData_(){ return hgStaff_() ? { list:(S.sh && S.sh.list) || [], done:{} } : ((S.tapp && S.tapp.hunt) || { list:[], done:{} }); }
+function huntCount_(){ var H=huntData_(), n=(H.list||[]).filter(function(x){ return H.done && H.done[x.id]; }).length; return { n:n, of:(H.list||[]).length }; }
 function huntItemHtml_(x, D, ro, p){
   p=p||'hunt';
   var d=D[x.id], km=x.km && LANG!=='km' ? x.km : '', name=LANG==='km' && x.km ? x.km : x.en;
@@ -771,15 +772,15 @@ function huntItemHtml_(x, D, ro, p){
       (ro ? '' : '<label class="huntCam" aria-label="'+esc(d && d.photo ? t('Change the photo') : t('Add a photo'))+'">📷<input type="file" accept="image/*" capture="environment" data-'+p+'cam="'+esc(x.id)+'" hidden></label>')+'</div></div>';
 }
 function huntHtml_(){
-  var H=(S.tapp && S.tapp.hunt) || { list:[], done:{} }, L=H.list||[], D=H.done||{}, c=huntCount_(), ro=!!S.tappPreview, pct=c.of ? Math.round(c.n/c.of*100) : 0;
+  var H=huntData_(), L=H.list||[], D=H.done||{}, c=huntCount_(), ro=!!S.tappPreview || (hgStaff_() && !hgRace_()), pct=c.of ? Math.round(c.n/c.of*100) : 0;
   var race=hgRace_(), p=race ? 'hg' : 'hunt';
   if(race){ var G=hgG_(); D=(G.done && G.done[G.mine]) || {}; c={ n:L.filter(function(x){ return D[x.id]; }).length, of:L.length }; pct=c.of ? Math.round(c.n/c.of*100) : 0; }
   var places=L.filter(function(x){ return x.kind!=='do'; }), dos=L.filter(function(x){ return x.kind==='do'; });
-  var h='<div class="huntPage" id="huntPage"><div class="huntHead"><div class="huntTitle">'+esc(t('Scavenger hunt'))+'</div><div class="huntSub">'+esc(t('Teams edition'))+'</div>'+
+  var h='<div class="huntPage" id="huntPage"><div class="huntHead"><div class="huntTitle">'+esc(t('Scavenger hunt'))+'</div><div class="huntSub">'+esc(hgStaff_() ? t('Staff edition') : t('Teams edition'))+'</div>'+
     '<div class="huntProg"><div class="huntBar" role="progressbar" aria-valuemin="0" aria-valuemax="'+c.of+'" aria-valuenow="'+c.n+'"><i style="width:'+pct+'%"></i></div><b id="huntCount">'+esc(gpT('{n} of {m} found',{n:c.n, m:c.of}))+'</b></div>'+
     (c.of && c.n===c.of ? '<div class="huntWin" id="huntWin">🏆 '+esc(race ? t('Your group found them all!') : t('You found them all! Well done, team!'))+'</div>' : '')+'</div>';
   h+=hgHtml_();
-  h+='<p class="hint" style="margin:10px 2px">'+esc(race ? t('Your group’s list: tick each find and take a selfie there for the extra points. Everyone sees the photos come in.') : t('Find each one around town together. Tick it when you have — add a photo if you like. Everyone on your team sees the same list.'))+'</p>';
+  h+='<p class="hint" style="margin:10px 2px">'+esc(race ? t('Your group’s list: tick each find and take a selfie there for the extra points. Everyone sees the photos come in.') : hgStaff_() ? t('The list for the race. Once it starts, your group ticks each find here and takes a selfie there for extra points.') : t('Find each one around town together. Tick it when you have — add a photo if you like. Everyone on your team sees the same list.'))+'</p>';
   if(places.length) h+='<h3 class="huntH">📍 '+esc(t('Places to find'))+'</h3><div class="card huntList">'+places.map(function(x){ return huntItemHtml_(x, D, ro, p); }).join('')+'</div>';
   if(dos.length) h+='<h3 class="huntH">🇰🇭 '+esc(t('Try it in Khmer'))+'</h3><div class="card huntList">'+dos.map(function(x){ return huntItemHtml_(x, D, ro, p); }).join('')+'</div>';
   if(S.huntView) h+='<div class="huntShowScrim" id="huntShowScrim"></div><div class="huntShow" id="huntShow" role="dialog" aria-modal="true">'+
@@ -802,6 +803,7 @@ function huntShrink_(file, cb){
 function bindHunt_(){
   if(!document.getElementById('huntPage')){ clearInterval(S.hgTick); clearInterval(S.hgPoll); return; }
   bindHg_(); bindHgList_();
+  if(hgStaff_()) return;   // the staff race: no team-wide list to tick
   var H=S.tapp.hunt, name=function(id){ var x=(H.list||[]).filter(function(y){ return y.id===id; })[0]; return x ? (LANG==='km' && x.km ? x.km : x.en) : ''; };
   document.querySelectorAll('[data-hunttick]').forEach(function(b){ b.onclick=function(){
     if(S.tappPreview || S.huntBusy) return; var id=b.getAttribute('data-hunttick'), on=!H.done[id];
@@ -841,12 +843,19 @@ function bindHunt_(){
    is on, the list below ticks for the person's own group (teamHuntGameTick / teamHuntGamePhoto, a photo with a small copy for the
    feed). Server: teamHuntGame_ in api.js. */
 var HG_POLL_MS=15000;
-function hgOn_(){ return huntOn_() && !S.tappPreview; }
+function hgOn_(){ return hgStaff_() ? !!(S.sh && S.sh.ok) : (huntOn_() && !S.tappPreview); }
+/* The staff's race uses the same page (S.view 'shunt', end of this file): its calls go through staffHunt with the campus, by name */
+function hgStaff_(){ return S.view==='shunt' && !S.teamApp; }
+var HG_STAFF_OP={ teamHuntGame:'game', teamHuntGroups:'groups', teamHuntStart:'start', teamHuntStop:'stop', teamHuntGameTick:'tick', teamHuntGamePhoto:'photo', teamHuntGamePhotoGet:'photoGet' };
+function hgCall_(fn, args, ok, fail){
+  if(hgStaff_()) run('staffHunt',[S.auth.user, S.auth.pin, (S.sh && S.sh.campus) || '', HG_STAFF_OP[fn], args||[]], function(d){ if(d && d.ok && d.list) shTake_(d); if(ok) ok(d); }, fail);
+  else run(fn,[S.auth.user, S.auth.pin].concat(args||[]), ok, fail);
+}
 function hgG_(){ return (S.hg && S.hg.game) || null; }
 function hgRace_(){ var G=hgG_(); return !!(G && G.status==='live' && G.mine); }
 function hgLoad_(quiet){
   if(!hgOn_()) return; S.hg=S.hg||{}; if(S.hg.loading) return; S.hg.loading=true;
-  run('teamHuntGame',[S.auth.user, S.auth.pin], function(d){ S.hg.loading=false; if(d && d.ok) hgTake_(d.game, quiet); else if(!quiet){ S.hg.err=true; if(document.getElementById('huntPage')) render(); } },
+  hgCall_('teamHuntGame',[], function(d){ S.hg.loading=false; if(d && d.ok) hgTake_(d.game, quiet); else if(!quiet){ S.hg.err=true; if(document.getElementById('huntPage')) render(); } },
     function(){ S.hg.loading=false; });
 }
 function hgTake_(g, quiet){
@@ -866,7 +875,8 @@ function hgHtml_(){
   if(!G){ if(!S.hg.loading && !S.hg.err) setTimeout(function(){ hgLoad_(); }, 0); return ''; }
   var lead=G.leader, h='<section class="hgCard" id="hgCard" data-hgstate="'+esc(G.status)+'">';
   if(G.status==='none'){
-    if(!lead) return '';
+    if(!lead) return hgStaff_() ? h+'<p class="hgLine" id="hgWait">'+esc(t('You’re playing! An admin will make the groups and start the race.'))+'</p></section>' : '';
+    if(hgStaff_() && !(G.people||[]).length) return h+'<b class="hgTitle">🏁 '+esc(t('Make it a race'))+'</b><p class="hgLine" id="hgNoPlayers">'+esc(t('Choose who is playing first — then make the groups.'))+'</p></section>';
     return h+'<b class="hgTitle">🏁 '+esc(t('Make it a race'))+'</b><p class="hgLine">'+esc(t('Split the team into groups of 4–5 — a guy in each where we can — start a timer, and see which group finds everything first. Points for every find, and more with a selfie.'))+'</p>'+
       '<button type="button" class="btn" id="hgMake">👥 '+esc(t('Make the groups'))+'</button></section>';
   }
@@ -924,16 +934,16 @@ function hgShrink_(file, cb){
 }
 function hgAct_(fn, args, ok){
   if(S.hg.busy) return; S.hg.busy=true; gpTap();
-  run(fn,[S.auth.user, S.auth.pin].concat(args||[]), function(d){ S.hg.busy=false;
+  hgCall_(fn, args, function(d){ S.hg.busy=false;
     if(d && d.ok){ S.hg.move=''; hgTake_(d.game); if(ok) ok(d); render(); }
-    else showMsg(({ not_leader:t('Only your team leader can do that.'), live:t('The race is on — end it first.'), no_groups:t('Make the groups first.'), not_live:t('The race isn’t on.'), no_group:t('You’re not in a group — ask your leader to put you in one.'), too_big:t('That photo is too big.') })[d && d.err] || t('Could not save — try again.'));
+    else showMsg(({ not_leader:t('Only your team leader can do that.'), live:t('The race is on — end it first.'), no_groups:t('Make the groups first.'), not_live:t('The race isn’t on.'), no_group:t('You’re not in a group — ask your leader to put you in one.'), too_big:t('That photo is too big.'), no_people:t('Choose the players first.'), not_player:t('You’re not playing in this hunt.') })[d && d.err] || t('Could not save — try again.'));
   }, function(){ S.hg.busy=false; showMsg(t('Could not save — try again.')); });
 }
 function hgLoadThumbs_(){
   var G=hgG_(); if(!G) return; S.hg.thumbs=S.hg.thumbs||{}; var n=0;
   document.querySelectorAll('[data-hgshot]').forEach(function(b){
     var k=b.getAttribute('data-hgshot'); if(S.hg.thumbs[k] || n>=6) return; n++; S.hg.thumbs[k]='…'; var p=k.split('|');
-    run('teamHuntGamePhotoGet',[S.auth.user, S.auth.pin, p[0], p[1], 'thumb'], function(d){ S.hg.thumbs[k]=(d && d.ok && d.data) ? d.data : 'x';
+    hgCall_('teamHuntGamePhotoGet',[p[0], p[1], 'thumb'], function(d){ S.hg.thumbs[k]=(d && d.ok && d.data) ? d.data : 'x';
       var el=document.querySelector('[data-hgshot="'+k+'"]'); if(el && d && d.data){ var w=el.querySelector('.hgShotWait'); if(w) w.outerHTML='<img src="data:image/jpeg;base64,'+d.data+'" alt="">'; }
       setTimeout(hgLoadThumbs_, 50); }, function(){ S.hg.thumbs[k]='x'; });
   });
@@ -956,7 +966,7 @@ function bindHg_(){
   on('hgAgain', function(){ if(!gpAsk_(t('Race again with the same groups? The points start from zero.'))) return; hgAct_('teamHuntGroups', ['again']); });
   document.querySelectorAll('[data-hgshot]').forEach(function(b){ b.onclick=function(){ var p=b.getAttribute('data-hgshot').split('|'), g=hgGroup_(p[0])||{}, f=(G.feed||[]).filter(function(x){ return x.group===p[0] && x.item===p[1]; })[0]||{};
     S.huntView={ game:true, gid:p[0], id:p[1], name:(g.emoji||'')+' '+t(g.name||'')+' · '+(f.itemName||''), data:'' }; render();
-    run('teamHuntGamePhotoGet',[S.auth.user, S.auth.pin, p[0], p[1]], function(d){ if(!S.huntView || S.huntView.id!==p[1]) return; if(d && d.ok && d.data) S.huntView.data=d.data; else S.huntView.err=true; render(); },
+    hgCall_('teamHuntGamePhotoGet',[p[0], p[1]], function(d){ if(!S.huntView || S.huntView.id!==p[1]) return; if(d && d.ok && d.data) S.huntView.data=d.data; else S.huntView.err=true; render(); },
       function(){ if(S.huntView){ S.huntView.err=true; render(); } }); }; });
   hgLoadThumbs_();
   if(G.status==='live'){
@@ -985,9 +995,9 @@ function bindHgList_(){
       hgAct_('teamHuntGamePhoto', [id, full, thumb], function(){ if(thumb){ S.hg.thumbs=S.hg.thumbs||{}; S.hg.thumbs[G.mine+'|'+id]=thumb; } if(!was && typeof gpConfetti==='function') gpConfetti(); showMsg(t('Photo saved')); });
     });
   }; });
-  document.querySelectorAll('[data-hgview]').forEach(function(b){ b.onclick=function(){ var id=b.getAttribute('data-hgview'), x=((S.tapp.hunt||{}).list||[]).filter(function(y){ return y.id===id; })[0]||{};
+  document.querySelectorAll('[data-hgview]').forEach(function(b){ b.onclick=function(){ var id=b.getAttribute('data-hgview'), x=(huntData_().list||[]).filter(function(y){ return y.id===id; })[0]||{};
     S.huntView={ game:true, gid:G.mine, id:id, name:x.en||'', data:'' }; render();
-    run('teamHuntGamePhotoGet',[S.auth.user, S.auth.pin, G.mine, id], function(d){ if(!S.huntView || S.huntView.id!==id) return; if(d && d.ok && d.data) S.huntView.data=d.data; else S.huntView.err=true; render(); },
+    hgCall_('teamHuntGamePhotoGet',[G.mine, id], function(d){ if(!S.huntView || S.huntView.id!==id) return; if(d && d.ok && d.data) S.huntView.data=d.data; else S.huntView.err=true; render(); },
       function(){ if(S.huntView){ S.huntView.err=true; render(); } }); }; });
 }
 /* 12-hour times in the team's app (Dec 2026, Andrew: "for the teams app view, can you not do military time") — orTime_ is the calendar's
@@ -995,3 +1005,73 @@ function bindHgList_(){
 function toTimeTxt_(v){ return orTime_(v.from||'')+(v.to ? ' – '+orTime_(v.to) : ''); }
 function toClock_(iso){ var d=new Date(iso); if(isNaN(d)) return ''; return orTime_(('0'+d.getHours()).slice(-2)+':'+('0'+d.getMinutes()).slice(-2)); }
 function toNowRowHtml_(){ return '<div class="toNowRow" id="toNowRow"><b>'+esc(gpT('Now · {time}',{time:orTime_(nowHm_())}))+'</b></div>'; }
+
+/* ==================== The staff's scavenger hunt (Dec 2026, Andrew: "put the scavenger hunt on the staff app as well but for now just
+   keeping it in admin section and the ability to choose who will be playing") ====================
+   One race a campus. Admins open it from Admin → 🗺️ Scavenger hunt: choose the players (#shPlayers — the campus's staff to tick, saved as
+   staffHunt 'players'), then the same race card as a team's (make the groups, move people, the time, start, end, the leaderboard and the
+   live feed — hgHtml_ in staff mode, hgStaff_). The players see ☰ → Scavenger hunt while they are picked (the boot's staffHunt), and
+   play it there: their group's ticks and selfies. Nobody else sees it. S.sh = staffHunt's answer (campus, list, players, pool, admin). */
+function shOn_(){ return !!(S.staffHunt && !S.teamApp && !S.student && !S.guest); }
+function shOpen_(from){ S.view='shunt'; S.shFrom=from||'menu'; S.sh=null; S.shErr=''; S.hg={}; S.shPickOpen=false; render(); window.scrollTo(0,0); }
+function shTake_(d){
+  var was=S.sh && S.sh.campus;
+  S.sh={ ok:true, campus:d.campus, list:d.list||[], admin:!!d.admin, player:!!d.player, players:d.players||(S.sh && S.sh.players)||[], pool:d.pool||(S.sh && S.sh.pool)||[] };
+  if(was && was!==d.campus) S.hg={};
+}
+function shLoad_(campus){
+  if(S.shLoading) return; S.shLoading=true;
+  run('staffHunt',[S.auth.user, S.auth.pin, campus || (S.sh && S.sh.campus) || '', 'game', []], function(d){ S.shLoading=false;
+    if(d && d.ok){ shTake_(d); S.hg=S.hg||{}; hgTake_(d.game, true); S.shErr=''; }
+    else S.shErr=d && d.err==='not_player' ? t('You’re not playing in this hunt.') : t('Could not load');
+    if(S.view==='shunt') render(); }, function(){ S.shLoading=false; S.shErr=t('Could not load'); if(S.view==='shunt') render(); });
+}
+function shNames_(ids){ var by={}; ((S.sh && S.sh.pool)||[]).forEach(function(p){ by[p.id]=p; }); return (ids||[]).map(function(id){ return (by[id]||{}).name||''; }).filter(Boolean); }
+function shPlayersHtml_(){
+  var H=S.sh, G=hgG_(), live=G && G.status==='live', chosen=shNames_(H.players);
+  var chips=function(){ return '<div class="shChips" id="shChosen">'+chosen.map(function(n){ return '<span class="shChip">'+esc(n)+'</span>'; }).join('')+'</div>'; };
+  var h='<section class="card" id="shPlayers"><div class="shHead"><b>👥 '+esc(t('Who is playing'))+'</b><span class="rowSub" id="shCount">'+esc(gpT('{n} chosen',{n:chosen.length}))+'</span></div>';
+  if(live) return h+'<p class="hint">'+esc(t('The race is on — end it to change who is playing.'))+'</p>'+chips()+'</section>';
+  if(!S.shPickOpen) return h+(chosen.length ? chips() : '<p class="hint" id="shNone0">'+esc(t('Nobody yet. Choose the staff who will play — only they see the hunt.'))+'</p>')+
+    '<button type="button" class="btn ghost small" id="shPickOpen">✏️ '+esc(chosen.length ? t('Change who is playing') : t('Choose the players'))+'</button></section>';
+  var sel=S.shSel||[], q=String(S.shQ||'').trim().toLowerCase();
+  h+='<input type="search" id="shQ" placeholder="'+esc(t('Search staff'))+'" value="'+esc(S.shQ||'')+'" autocomplete="off">'+
+    '<div class="shPickBar"><button type="button" class="linkbtn inline" id="shAll">'+esc(t('Select everyone shown'))+'</button><button type="button" class="linkbtn inline" id="shClear">'+esc(t('Clear'))+'</button><span class="rowSub" id="shSelN">'+esc(gpT('{n} chosen',{n:sel.length}))+'</span></div>'+
+    '<div class="shPick" id="shPick">'+(H.pool||[]).map(function(p){ var on=sel.indexOf(p.id)>-1, key=(p.name+' '+p.ministry+' '+p.dept).toLowerCase(), hide=q && key.indexOf(q)===-1;
+      return '<label class="shRow"'+(hide?' style="display:none"':'')+' data-shrow="'+esc(key)+'"><input type="checkbox" data-shpick="'+esc(p.id)+'"'+(on?' checked':'')+'><span><b>'+esc(p.name)+'</b><small>'+esc(p.ministry ? t(p.ministry) : (p.dept ? t(p.dept) : ''))+'</small></span></label>'; }).join('')+'</div>'+
+    '<div class="hgRow"><button type="button" class="btn small" id="shSave">'+esc(t('Save the players'))+'</button><button type="button" class="btn ghost small" id="shCancel">'+esc(t('Cancel'))+'</button></div>';
+  return h+'</section>';
+}
+function shPageHtml_(){
+  var back=S.shFrom==='admin' ? adminBackHtml_('home', t('Admin')) : '<button class="linkbtn" id="shBack" style="text-align:left;text-decoration:none;padding-left:0">← '+esc(t('My Home'))+'</button>';
+  var h='<div id="shPage">'+back;
+  if(!S.sh){ if(!S.shLoading && !S.shErr) setTimeout(function(){ shLoad_(); }, 0);
+    return h+'<div class="card"><p class="sub" style="margin:0" id="shLoad">'+esc(S.shErr || t('Loading…'))+'</p></div></div>'; }
+  if(S.sh.admin){
+    h+='<p class="hint" style="margin:6px 2px 10px">'+esc(t('A scavenger hunt race for staff. Choose who is playing — only they see it, in their ☰ menu — then make the groups and start the race.'))+'</p>'+
+      '<div class="campusSeg" style="max-width:none" id="shCampus">'+CAMPUSES.map(function(c){ return '<button class="campusBtn'+(S.sh.campus===c.id?' on':'')+'" data-shcampus="'+c.id+'">'+esc(t(c.short))+'</button>'; }).join('')+'</div>'+
+      shPlayersHtml_();
+  }
+  return h+huntHtml_()+'</div>';
+}
+function bindShunt_(){
+  if(S.view!=='shunt' || !document.getElementById('shPage')) return;
+  var bk=document.getElementById('shBack'); if(bk) bk.onclick=function(){ S.view='week'; render(); };
+  var ab=document.getElementById('adminBack'); if(ab) ab.onclick=function(){ S.view='admin'; S.adminSub='home'; render(); window.scrollTo(0,0); };
+  if(S.sh && document.getElementById('huntPage')) bindHunt_();
+  document.querySelectorAll('[data-shcampus]').forEach(function(b){ b.onclick=function(){ var c=b.getAttribute('data-shcampus'); if(S.sh && c===S.sh.campus) return; gpTap(); S.sh=null; S.hg={}; S.shPickOpen=false; render(); shLoad_(c); }; });
+  var op=document.getElementById('shPickOpen'); if(op) op.onclick=function(){ gpTap(); S.shPickOpen=true; S.shSel=((S.sh && S.sh.players)||[]).slice(); S.shQ=''; render(); };
+  var cc=document.getElementById('shCancel'); if(cc) cc.onclick=function(){ S.shPickOpen=false; render(); };
+  var count=function(){ var n=document.getElementById('shSelN'); if(n) n.textContent=gpT('{n} chosen',{n:(S.shSel||[]).length}); };
+  document.querySelectorAll('[data-shpick]').forEach(function(c){ c.onchange=function(){ var id=c.getAttribute('data-shpick'); S.shSel=S.shSel||[]; var i=S.shSel.indexOf(id); if(c.checked && i===-1) S.shSel.push(id); if(!c.checked && i>-1) S.shSel.splice(i,1); count(); }; });
+  var q=document.getElementById('shQ'); if(q) q.oninput=function(){ S.shQ=q.value; var v=q.value.trim().toLowerCase(); document.querySelectorAll('[data-shrow]').forEach(function(r){ r.style.display=!v || r.getAttribute('data-shrow').indexOf(v)>-1 ? '' : 'none'; }); };
+  var all=document.getElementById('shAll'); if(all) all.onclick=function(){ S.shSel=S.shSel||[]; document.querySelectorAll('[data-shrow]').forEach(function(r){ if(r.style.display==='none') return; var c=r.querySelector('[data-shpick]'); c.checked=true; var id=c.getAttribute('data-shpick'); if(S.shSel.indexOf(id)===-1) S.shSel.push(id); }); count(); };
+  var cl=document.getElementById('shClear'); if(cl) cl.onclick=function(){ S.shSel=[]; document.querySelectorAll('[data-shpick]').forEach(function(c){ c.checked=false; }); count(); };
+  var sv=document.getElementById('shSave'); if(sv) sv.onclick=function(){
+    if(sv.disabled) return; sv.disabled=true; gpTap();
+    run('staffHunt',[S.auth.user, S.auth.pin, S.sh.campus, 'players', [S.shSel||[]]], function(d){
+      if(d && d.ok){ shTake_(d); hgTake_(d.game, true); S.shPickOpen=false; showMsg(gpT('{n} playing',{n:(d.players||[]).length})); render(); }
+      else { sv.disabled=false; showMsg(d && d.err==='live' ? t('The race is on — end it first.') : t('Could not save — try again.')); } },
+      function(){ sv.disabled=false; showMsg(t('Could not save — try again.')); });
+  };
+}

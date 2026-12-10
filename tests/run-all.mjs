@@ -114,7 +114,7 @@ const SERVER = [
 ];
 
 const BROWSER = [
-  'test-team-app.mjs', 'test-team-hunt.mjs',
+  'test-team-app.mjs', 'test-team-hunt.mjs', 'test-staff-hunt.mjs',
   'test-team-birthdays.mjs',
   'test-invite.mjs',
   'test-admin-add-ui.mjs',
