@@ -9912,3 +9912,28 @@ Shown on a team's portal dashboard (the leader) and on the staff record's signin
 |---|---|
 | Teams: | ក្រុម៖ |
 | Next box | ប្រអប់បន្ទាប់ |
+
+## 242. The staff scavenger hunt: Admin → Scavenger hunt, who is playing (43-teamapp.js, Dec 2026)
+
+An admin picks which staff play a scavenger hunt race; only those staff see it, in their ☰ menu. "Staff edition" sits under the title, as "Teams edition" does for teams.
+
+| English | Draft Khmer |
+|---|---|
+| Staff edition | ជំនាន់សម្រាប់បុគ្គលិក |
+| The list for the race. Once it starts, your group ticks each find here and takes a selfie there for extra points. | បញ្ជីសម្រាប់ការប្រណាំង។ ពេលចាប់ផ្តើម ក្រុមរបស់អ្នកគូសធីករបស់ដែលរកឃើញនៅទីនេះ ហើយថតរូបសែលហ្វីនៅទីនោះ ដើម្បីបានពិន្ទុបន្ថែម។ |
+| You’re playing! An admin will make the groups and start the race. | អ្នកកំពុងលេង! អ្នកគ្រប់គ្រងនឹងបង្កើតក្រុម ហើយចាប់ផ្តើមការប្រណាំង។ |
+| Choose who is playing first — then make the groups. | សូមជ្រើសរើសអ្នកលេងជាមុនសិន — បន្ទាប់មកបង្កើតក្រុម។ |
+| Choose the players first. | សូមជ្រើសរើសអ្នកលេងជាមុនសិន។ |
+| You’re not playing in this hunt. | អ្នកមិនបានចូលលេងការស្វែងរកនេះទេ។ |
+| Who is playing | អ្នកដែលចូលលេង |
+| The race is on — end it to change who is playing. | ការប្រណាំងកំពុងដំណើរការ — សូមបញ្ចប់វាសិន ដើម្បីប្តូរអ្នកលេង។ |
+| Nobody yet. Choose the staff who will play — only they see the hunt. | មិនទាន់មាននរណាម្នាក់ទេ។ សូមជ្រើសរើសបុគ្គលិកដែលនឹងលេង — មានតែពួកគេទេដែលឃើញការស្វែងរកនេះ។ |
+| Change who is playing | ប្តូរអ្នកលេង |
+| Choose the players | ជ្រើសរើសអ្នកលេង |
+| Search staff | ស្វែងរកបុគ្គលិក |
+| Select everyone shown | ជ្រើសរើសអ្នកទាំងអស់ដែលបង្ហាញ |
+| Save the players | រក្សាទុកអ្នកលេង |
+| A scavenger hunt race for staff. Choose who is playing — only they see it, in their ☰ menu — then make the groups and start the race. | ការប្រណាំងស្វែងរករបស់សម្រាប់បុគ្គលិក។ សូមជ្រើសរើសអ្នកលេង — មានតែពួកគេទេដែលឃើញវា នៅក្នុងម៉ឺនុយ ☰ — បន្ទាប់មកបង្កើតក្រុម ហើយចាប់ផ្តើមការប្រណាំង។ |
+| {n} playing | {n} នាក់កំពុងលេង |
+| A race for staff: choose who plays, make the groups, start it | ការប្រណាំងសម្រាប់បុគ្គលិក៖ ជ្រើសរើសអ្នកលេង បង្កើតក្រុម ហើយចាប់ផ្តើម |
+
