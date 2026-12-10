@@ -22695,7 +22695,18 @@ async function runSocialsSync() {
 const SRQ_MINS = WHOS_SKIP;
 const SRQ_FROM = 2024;
 const SRQ_AGES_DEFAULT = ['Under 6', '6–11', '12–14', '15–18', '19 and over'];
-const SRQ_MAX = { schools: 30, ages: 10, n: 5000, note: 800, name: 60, lead: 80, classes: 80, imp: 40, times: 14, what: 60 };
+const SRQ_MAX = { schools: 30, ages: 10, n: 5000, note: 800, name: 60, lead: 80, classes: 80, imp: 40, times: 14, what: 60, cls: 20, clsName: 40 };
+/* a school's classes (Dec 2026, Andrew: "make entering the information better for the LTN … the classes and levels"): [{id, name,
+   age (one of the book's age groups — the quarter's age totals are worked out from it), teacher}] */
+function srqCls_(arr, book) {
+  const ages = book.ages.map(function (g) { return g.id; }), ids = {};
+  return (Array.isArray(arr) ? arr : []).map(function (x) {
+    x = x && typeof x === 'object' ? x : {};
+    const name = String(str_(x.name, SRQ_MAX.clsName) || '').trim(); if (!name) return null;
+    let id = /^[a-z0-9_]{2,30}$/i.test(String(x.id || '')) ? String(x.id) : srqId_('c'); if (ids[id]) id = srqId_('c'); ids[id] = 1;
+    return { id: id, name: name, age: ages.indexOf(String(x.age || '')) > -1 ? String(x.age) : (ages[0] || ''), teacher: String(str_(x.teacher, SRQ_MAX.lead) || '').trim() };
+  }).filter(Boolean).slice(0, SRQ_MAX.cls);
+}
 /* a school's weekly times (Dec 2026): days 0 Sunday … 6 Saturday, from, to, and what it is ("Classes", "Friday Christian values",
    "Church service") */
 function srqTimes_(arr) {
@@ -22741,13 +22752,19 @@ function srqCleanQ_(rec, book) {
   book.schools.forEach(function (S) {
     const r = sch[S.id]; if (!r || typeof r !== 'object') return;
     const a = {}; const src = r.a && typeof r.a === 'object' ? r.a : {};
-    ages.forEach(function (id) { const p = Array.isArray(src[id]) ? src[id] : []; const b = srqNum_(p[0]), g = srqNum_(p[1]); if (b || g) a[id] = [b, g]; });
+    /* counted by class: each class's boys and girls, and the age totals worked out from them (any typed by age are replaced) */
+    const cls = Array.isArray(S.cls) ? S.cls : [], csrc = r.c && typeof r.c === 'object' ? r.c : {}, c = {};
+    cls.forEach(function (k) { const p = Array.isArray(csrc[k.id]) ? csrc[k.id] : []; const b = srqNum_(p[0]), g = srqNum_(p[1]); if (b || g) c[k.id] = [b, g]; });
+    if (Object.keys(c).length) {
+      cls.forEach(function (k) { if (!c[k.id] || ages.indexOf(k.age) === -1) return; const o = a[k.age] || [0, 0]; a[k.age] = [o[0] + c[k.id][0], o[1] + c[k.id][1]]; });
+    } else ages.forEach(function (id) { const p = Array.isArray(src[id]) ? src[id] : []; const b = srqNum_(p[0]), g = srqNum_(p[1]); if (b || g) a[id] = [b, g]; });
     out.schools[S.id] = { a: a };
+    if (Object.keys(c).length) out.schools[S.id].c = c;
     const st = srqNum_(r.staff), vo = srqNum_(r.vols); if (st) out.schools[S.id].staff = st; if (vo) out.schools[S.id].vols = vo;
   });
   return out;
 }
-/* kind: 'quarter' {y, q, rec | null} · 'school' {id?, name, place, lead, classes, off, remove} · 'ages' {list: [{id?, label}]}
+/* kind: 'quarter' {y, q, rec | null} · 'school' {id?, name, place, lead, classes, off, remove, times, cls} · 'ages' {list: [{id?, label}]}
    · 'import' {quarters: [{y, q, schools: [{name, a: {ageLabel: [boys, girls]}, staff, vols}], staff, vols, salv, heal, note}]} */
 async function srqSave(username, pin, dept, ministry, kind, x) {
   const a = await srqAuth_(username, pin, dept, ministry, true); if (a.out) return a.out;
@@ -22826,9 +22843,15 @@ async function srqSave(username, pin, dept, ministry, kind, x) {
       const place = String(str_(x.place, SRQ_MAX.name) || '').trim();
       const lead = String(str_(x.lead, SRQ_MAX.lead) || '').trim(), classes = String(str_(x.classes, SRQ_MAX.classes) || '').trim();
       const times = x.times === undefined ? (cur ? srqTimes_(cur.times) : []) : srqTimes_(x.times);
-      if (cur) { cur.name = name; cur.place = place; cur.lead = lead; cur.classes = classes; cur.off = !!x.off; cur.times = times; return { ok: true }; }
+      const cls = x.cls === undefined ? (cur ? srqCls_(cur.cls, book) : []) : srqCls_(x.cls, book);
+      if (cur && x.cls !== undefined) {   // a class with numbers in a quarter can't be taken off
+        const gone = (cur.cls || []).filter(function (k) { return !cls.some(function (n) { return n.id === k.id; }); });
+        const busy = gone.filter(function (k) { return used(function (r) { const v = ((((r.schools || {})[id] || {}).c) || {})[k.id]; return v && (v[0] || v[1]); }); });
+        if (busy.length) return { abort: true, ok: false, err: 'in_use', classes: busy.map(function (k) { return k.name; }) };
+      }
+      if (cur) { cur.name = name; cur.place = place; cur.lead = lead; cur.classes = classes; cur.off = !!x.off; cur.times = times; cur.cls = cls; return { ok: true }; }
       if (book.schools.length >= SRQ_MAX.schools) return { abort: true, ok: false, err: 'too_many' };
-      book.schools.push({ id: srqId_('s'), name: name, place: place, lead: lead, classes: classes, off: false, times: times }); return { ok: true };
+      book.schools.push({ id: srqId_('s'), name: name, place: place, lead: lead, classes: classes, off: false, times: times, cls: cls }); return { ok: true };
     }
     /* ages: the whole list, in order */
     const list = Array.isArray(x.list) ? x.list.slice(0, SRQ_MAX.ages) : [];
@@ -22839,7 +22862,9 @@ async function srqSave(username, pin, dept, ministry, kind, x) {
     const gone = book.ages.filter(function (g) { return !next.some(function (n) { return n.id === g.id; }); });
     const busy = gone.filter(function (g) { return used(function (r) { return Object.keys(r.schools || {}).some(function (k) { const v = ((r.schools[k] || {}).a || {})[g.id]; return v && (v[0] || v[1]); }); }); });
     if (busy.length) return { abort: true, ok: false, err: 'in_use', ages: busy.map(function (g) { return g.label; }) };
-    book.ages = next; return { ok: true };
+    book.ages = next;
+    book.schools.forEach(function (S) { if (Array.isArray(S.cls) && S.cls.length) S.cls = srqCls_(S.cls, book); });   // a class whose age group went takes the first
+    return { ok: true };
   });
   if (!res || !res.ok) return res || { ok: false };
   const out = await srqGet(username, pin, dept, ministry);
