@@ -2057,6 +2057,17 @@ GP Education.)
   schools and age groups matched by name (any case), the missing ones added, each quarter replaced (`imported: true`); a quarter not yet
   allowed refuses the whole lot (`bad_quarter`), past 10 age groups `too_many_ages`, ≤40 quarters. ⬇ Download a template (their schools ×
   age groups) and ⬇ Download {year} as a spreadsheet (`srqCsvOut_`, the same columns, so it goes back in). Khmer §238.
+- **🗓️ Weekly schedule** (Dec 2026, Andrew: "for each of the school locations what days and times they run, along with like the Friday
+  Christian values or like church service … a schedule for us to see … linked into our outreach ministry for the teams"): a fourth tab,
+  `srqweek` (`srqWeekHtml_` / `bindSrqWeek_`, `#srqWeek`): the week Monday to Sunday (`[data-srqday]`, `[data-srqslot]`), the teams
+  coming in four weeks (`orComingHtml_`), and each school's times (`[data-srqtrow]`, `[data-srqtedit]` → `#srqTForm`: day chips
+  `[data-srqtd]`, `[data-srqtt="i|from|to"]`, what it is `[data-srqtw]` with suggestions, ✕ `[data-srqtx]`, `#srqTAdd`, `#srqTSave`).
+  Kept as `times` on the school (`srqSave 'school'`, `srqTimes_`: a day, an end after the start, ≤14; not sent → kept).
+  **Outreach Teams' directory reads them** (`orMinsLinked_` in api.js, in `outreachBoard`, `orSyncAll_`, `orGlance_`; `srq:<campus>` in
+  BOOT_KEYS): each running school is one of that ministry's schools or places, `srq` set, with its place and its times as slots (`what`
+  shown in brackets, `orSlotTxt_`), so the visit picker plans round them. A school Outreach Teams had typed in with the same name keeps
+  its id (visits booked to it keep it) and takes the ministry's times; others stay. Worked out on read — nothing written to
+  `outreach:<campus>`; in the directory's Edit those schools are read only (`[data-ordsrq]`) and never saved back. Khmer §243.
 - tests/test-srq.mjs (server), tests/test-srq-ui.mjs. Khmer §186. sw.js SHELL v45.
 
 ## Intercession on My Ministry — Wednesdays and the fast (teams/25-intercession.js, Nov 2026, Uriah)

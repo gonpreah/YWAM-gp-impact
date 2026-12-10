@@ -6230,6 +6230,21 @@ button.hgPerson { cursor:pointer; }
 .schedGrpRow .hospChip { flex-shrink:0; }
 .hospChip .dutyTag { vertical-align:0; }
 .hospChip.on .dutyTag { background:rgba(255,255,255,.25); color:inherit; }
+/* SR Ministries' weekly schedule (Dec 2026) */
+.srqDays { display:grid; gap:8px; }
+@media (min-width:760px){ .srqDays { grid-template-columns:repeat(2, minmax(0,1fr)); } }
+.srqDay { border:1px solid var(--border); border-radius:12px; padding:8px 12px; background:var(--surface); }
+.srqDay.none { opacity:.75; }
+.srqDayN { display:block; font-size:13px; text-transform:uppercase; letter-spacing:.4px; color:var(--muted); margin-bottom:4px; }
+.srqSlot { display:grid; grid-template-columns:auto minmax(0,1fr); gap:10px; padding:5px 0; border-top:1px solid var(--border); font-size:14px; }
+.srqSlot:first-of-type { border-top:0; }
+.srqSlot small { display:block; color:var(--muted); font-size:12px; }
+.srqSlotT { font-weight:700; white-space:nowrap; font-size:13px; }
+.srqNone { color:var(--faint); font-size:13px; }
+.srqTime { border:1px solid var(--border); border-radius:10px; padding:8px; margin:8px 0; display:grid; gap:6px; }
+.srqTRow { display:flex; gap:10px; align-items:center; flex-wrap:wrap; }
+.srqTRow label { display:flex; gap:6px; align-items:center; font-size:13px; }
+.srqTDays { flex-wrap:wrap; }
 /* the staff scavenger hunt: who is playing (Dec 2026) */
 #shPlayers .shHead { display:flex; justify-content:space-between; align-items:baseline; gap:8px; margin-bottom:6px; }
 .shChips { display:flex; flex-wrap:wrap; gap:6px; margin:6px 0 10px; }

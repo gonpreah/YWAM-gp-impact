@@ -8321,7 +8321,7 @@ async function getTasksBoot(username, pin, calFrom) {
   };
 }
 
-const BOOT_KEYS = ['huntGame:staff:poipet', 'huntGame:staff:siemreap', 'rota:poipet', 'rota:siemreap', 'localOut:poipet', 'localOut:siemreap', 'cnInv:poipet', 'cnInv:siemreap', 'libClub', 'entries', 'survey', 'okrs', 'dailyLogs', 'goals', 'holidays', 'smartGoals', 'broadcasts',
+const BOOT_KEYS = ['srq:poipet', 'srq:siemreap', 'huntGame:staff:poipet', 'huntGame:staff:siemreap', 'rota:poipet', 'rota:siemreap', 'localOut:poipet', 'localOut:siemreap', 'cnInv:poipet', 'cnInv:siemreap', 'libClub', 'entries', 'survey', 'okrs', 'dailyLogs', 'goals', 'holidays', 'smartGoals', 'broadcasts',
   'personalKpi', 'trips', 'kpiDaily', 'oneOnOnes', 'numbersPeople', 'metricOverrides', 'teamTrips', 'tasks', 'reqDocs', 'board', 'kmReview', 'pushKeys', 'lastSeen', 'gpTasks', 'holidayCatch', 'gameWeeks', 'libHl', 'worshipWeeks:poipet', 'worshipWeeks:siemreap', 'structurePlans', 'rocks', 'leadMeet:poipet', 'leadMeet:siemreap', 'qreport:poipet', 'qreport:siemreap', 'mwins:poipet', 'mwins:siemreap', 'pips', 'outreach:poipet', 'outreach:siemreap', 'votdText', 'votdWall', 'bibleRead', 'jobPlans', 'secretSanta'];
 /* ==================== The access code, and "Getting set up" (Dec 2026, Andrew) ====================
    "At the end, either wait until approved by admin, or enter a code to get access … after setting up the account and either
@@ -10258,6 +10258,32 @@ async function orTrips_(campus) {
   return (await getTeamTrips_()).filter(function (t) { return t.campus === campus; })
     .map(function (t) { return orTripOut_(t.candidateId && pend[t.candidateId] ? Object.assign({}, t, { pending: true }) : t); });
 }
+/* LTN, Sry Noi and Ponlork's schools come from their own My Ministry (Dec 2026, Andrew: "for each of the school locations what days and
+   times they run … linked into our outreach ministry for the teams when they're making schedules"): each school that still runs is one of
+   that ministry's schools or places in the directory, with its place and its weekly times (and what each time is — classes, Friday
+   Christian values…). A school Outreach Teams had typed in by hand with the same name keeps its id (so visits booked to it still
+   find it) and takes the ministry's times; one with no times on My Ministry keeps the ones typed here; any others stay as they were.
+   Worked out on every read, nothing stored here — the ministry's page is the one place they are changed. */
+async function orMinsLinked_(campus, mins) {
+  const doc = await readJSON('srq:' + campus, { mins: {} }), out = Object.assign({}, mins || {});
+  const norm = function (v) { return String(v || '').trim().toLowerCase().replace(/\s+/g, ' '); };
+  Object.keys((doc && doc.mins) || {}).forEach(function (key) {
+    if (!isSrqMin_.apply(null, key.split('|'))) return;
+    const live = srqBook_(doc.mins[key]).schools.filter(function (S) { return S && !S.off && S.name; });
+    if (!live.length) return;
+    const m = Object.assign({}, out[key] || {}), own = Array.isArray(m.subs) ? m.subs : [], used = {};
+    const derived = live.map(function (S) {
+      const same = own.filter(function (o) { return o && !used[o.id] && (o.srq === S.id || norm(o.name) === norm(S.name)); })[0];
+      if (same) used[same.id] = 1;
+      const times = srqTimes_(S.times);
+      return { id: same ? same.id : 'srq_' + S.id, name: S.name, location: S.place || (same && same.location) || '', srq: S.id,
+        slots: times.length ? times.map(function (x) { return { id: x.id, days: x.days, from: x.from, to: x.to, cap: 0, what: x.what }; }) : ((same && same.slots) || []) };
+    });
+    m.subs = derived.concat(own.filter(function (o) { return o && !used[o.id]; }));
+    out[key] = m;
+  });
+  return out;
+}
 async function orBoardOut_(a) {
   const d = orDoc_(await readJSON(orKey_(a.campus), {}), a.campus), sc = {};
   Object.keys(d.scheds).forEach(function (k) { sc[k] = orSchedOut_(d.scheds[k]); });
@@ -10266,7 +10292,7 @@ async function orBoardOut_(a) {
     const byCand = {}; (await getCandidates_()).forEach(function (c) { if (c && c.id) byCand[c.id] = c; });
     trips.forEach(function (t) { const c = t.candidateId && byCand[t.candidateId]; if (c) t.bdays = bdaysInStay_(c, t.from, t.to).map(function (b) { return { date: b.date, name: b.name }; }); });
   }
-  return { ok: true, campus: a.campus, canEdit: a.canEdit, list: orList_(d, a.campus), rhythm: orRhythm_(d, a.campus), mins: d.mins, scheds: sc, trips: trips };
+  return { ok: true, campus: a.campus, canEdit: a.canEdit, list: orList_(d, a.campus), rhythm: orRhythm_(d, a.campus), mins: await orMinsLinked_(a.campus, d.mins), scheds: sc, trips: trips };
 }
 async function outreachBoard(username, pin, campus) {
   const a = await orAuth_(username, pin, campus);
@@ -10401,7 +10427,7 @@ async function outreachPublishAll(username, pin, campus, tripIds) {
 /* the team's portal: each team application with a published schedule carries it (cand.portal.outreach), else null */
 async function orSyncAll_(campus) {
   const d = orDoc_(await readJSON(orKey_(campus), {}), campus), names = orNames_(orList_(d, campus)), rhythm = orRhythm_(d, campus);
-  const lo = await readJSON(loKey_(campus), {});
+  const lo = await readJSON(loKey_(campus), {}), linked = await orMinsLinked_(campus, d.mins);
   const trips = (await getTeamTrips_()).filter(function (t) { return t && t.campus === campus && t.candidateId; });
   if (!trips.length) return;
   const rows = await getCandidates_();
@@ -10411,7 +10437,7 @@ async function orSyncAll_(campus) {
     if (!c) return;
     const sc = d.scheds[t.id], pub = sc && sc.pub;
     const local = loTripVisits_(lo, t.id);   // the local outreach days it was put on (Evangelism's calendar)
-    const want = (pub || local.length) ? { at: pub ? pub.at : '', note: pub ? (pub.note || '') : '', visits: (pub ? orExpand_(pub.items, d.mins, '', '', names, pub.groups).concat(orRhythmDays_(rhythm, t.from, t.to)) : []).concat(local)
+    const want = (pub || local.length) ? { at: pub ? pub.at : '', note: pub ? (pub.note || '') : '', visits: (pub ? orExpand_(pub.items, linked, '', '', names, pub.groups).concat(orRhythmDays_(rhythm, t.from, t.to)) : []).concat(local)
       .sort(function (x, y) { return x.date < y.date ? -1 : x.date > y.date ? 1 : x.from < y.from ? -1 : x.from > y.from ? 1 : 0; }) } : null;
     const have = (c.portal && c.portal.outreach) || null;
     if (JSON.stringify(want) === JSON.stringify(have)) return;
@@ -10438,10 +10464,10 @@ async function orGlance_(s) {
   const canEdit = !!s.isAdmin || canLogFor_(s, s.campus, TEAM_DEPT, TEAM_MIN);
   if (!keys.length) return { canEdit: canEdit, visits: [] };
   const trips = {}; (await getTeamTrips_()).forEach(function (t) { if (t.campus === s.campus) trips[t.id] = t; });
-  const from = addDays_(baseToday_(), -7), to = addDays_(baseToday_(), 120), out = [], names = orNames_(orList_(d, s.campus));
+  const from = addDays_(baseToday_(), -7), to = addDays_(baseToday_(), 120), out = [], names = orNames_(orList_(d, s.campus)), linked = await orMinsLinked_(s.campus, d.mins);
   keys.forEach(function (k) {
     const t = trips[k]; if (!t || t.deleted || t.status === 'cancelled') return;
-    orExpand_(d.scheds[k].pub.items, d.mins, from, to, names, d.scheds[k].pub.groups).forEach(function (v) {
+    orExpand_(d.scheds[k].pub.items, linked, from, to, names, d.scheds[k].pub.groups).forEach(function (v) {
       const kp = String(v.key).split('|');
       if (!canEdit && (!v.key || kp[0] === 'c' || !(memberOf_(s, kp[0], kp[1]) || isLeaderOf_(s, kp[0], kp[1]) || (s.dept === LEADERSHIP_DEPT && s.ministry === kp[0])))) return;
       out.push(Object.assign(v, { tripId: k, team: t.name || '', size: Number(t.size) || 0 }));
@@ -22577,7 +22603,18 @@ async function runSocialsSync() {
 const SRQ_MINS = WHOS_SKIP;
 const SRQ_FROM = 2024;
 const SRQ_AGES_DEFAULT = ['Under 6', '6–11', '12–14', '15–18', '19 and over'];
-const SRQ_MAX = { schools: 30, ages: 10, n: 5000, note: 800, name: 60, lead: 80, classes: 80, imp: 40 };
+const SRQ_MAX = { schools: 30, ages: 10, n: 5000, note: 800, name: 60, lead: 80, classes: 80, imp: 40, times: 14, what: 60 };
+/* a school's weekly times (Dec 2026): days 0 Sunday … 6 Saturday, from, to, and what it is ("Classes", "Friday Christian values",
+   "Church service") */
+function srqTimes_(arr) {
+  const ids = {};
+  return (Array.isArray(arr) ? arr : []).map(function (x) {
+    x = x && typeof x === 'object' ? x : {};
+    let id = /^[a-z0-9_]{2,30}$/i.test(String(x.id || '')) ? String(x.id) : srqId_('t'); if (ids[id]) id = srqId_('t'); ids[id] = 1;
+    return { id: id, days: orDays_(x.days), from: orTime_(x.from), to: orTime_(x.to), what: String(str_(x.what, SRQ_MAX.what) || '').trim() };
+  }).filter(function (x) { return x.days.length && x.from && x.to && x.to > x.from; })
+    .sort(function (a, b) { return (a.days[0] - b.days[0]) || (a.from < b.from ? -1 : 1); }).slice(0, SRQ_MAX.times);
+}
 function isSrqMin_(dept, ministry) { return SRQ_MINS.indexOf(dept + '|' + ministry) > -1; }
 function srqId_(p) { return p + Date.now().toString(36) + crypto.randomBytes(3).toString('hex'); }
 function srqNum_(v) { const n = finiteNum_(v, 0, SRQ_MAX.n); return n == null ? 0 : Math.round(n); }
@@ -22696,9 +22733,10 @@ async function srqSave(username, pin, dept, ministry, kind, x) {
       const name = String(str_(x.name, SRQ_MAX.name) || '').trim(); if (!name) return { abort: true, ok: false, err: 'no_name' };
       const place = String(str_(x.place, SRQ_MAX.name) || '').trim();
       const lead = String(str_(x.lead, SRQ_MAX.lead) || '').trim(), classes = String(str_(x.classes, SRQ_MAX.classes) || '').trim();
-      if (cur) { cur.name = name; cur.place = place; cur.lead = lead; cur.classes = classes; cur.off = !!x.off; return { ok: true }; }
+      const times = x.times === undefined ? (cur ? srqTimes_(cur.times) : []) : srqTimes_(x.times);
+      if (cur) { cur.name = name; cur.place = place; cur.lead = lead; cur.classes = classes; cur.off = !!x.off; cur.times = times; return { ok: true }; }
       if (book.schools.length >= SRQ_MAX.schools) return { abort: true, ok: false, err: 'too_many' };
-      book.schools.push({ id: srqId_('s'), name: name, place: place, lead: lead, classes: classes, off: false }); return { ok: true };
+      book.schools.push({ id: srqId_('s'), name: name, place: place, lead: lead, classes: classes, off: false, times: times }); return { ok: true };
     }
     /* ages: the whole list, in order */
     const list = Array.isArray(x.list) ? x.list.slice(0, SRQ_MAX.ages) : [];

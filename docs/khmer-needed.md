@@ -9937,3 +9937,30 @@ An admin picks which staff play a scavenger hunt race; only those staff see it, 
 | {n} playing | {n} នាក់កំពុងលេង |
 | A race for staff: choose who plays, make the groups, start it | ការប្រណាំងសម្រាប់បុគ្គលិក៖ ជ្រើសរើសអ្នកលេង បង្កើតក្រុម ហើយចាប់ផ្តើម |
 
+## 243. SR Ministries: each school's weekly times (38-srmin.js, 36-outreach.js, Dec 2026)
+
+LTN, Sry Noi and Ponlork School's new "Weekly schedule" tab: each school's days, times and what happens (classes, Friday Christian values, church service…). Outreach Teams see the same times when they plan a team's visit.
+
+| English | Draft Khmer |
+|---|---|
+| Our week | សប្តាហ៍របស់យើង |
+| When each school runs and what happens. Outreach Teams see these times when they plan a team’s visit. | ពេលដែលសាលានីមួយៗដំណើរការ និងអ្វីដែលកើតឡើង។ ក្រុមចេញផ្សព្វផ្សាយឃើញម៉ោងទាំងនេះ នៅពេលពួកគេរៀបចំផែនការមកលេងរបស់ក្រុម។ |
+| No times yet. | មិនទាន់មានម៉ោងនៅឡើយទេ។ |
+| No times yet — add each school’s days and times below. | មិនទាន់មានម៉ោងនៅឡើយទេ — សូមបន្ថែមថ្ងៃ និងម៉ោងរបស់សាលានីមួយៗខាងក្រោម។ |
+| Each school’s times | ម៉ោងរបស់សាលានីមួយៗ |
+| No times yet | មិនទាន់មានម៉ោង |
+| Add times | បន្ថែមម៉ោង |
+| What it is — e.g. Classes, Friday Christian values, Church service | វាជាអ្វី — ឧ. ថ្នាក់រៀន តម្លៃគ្រីស្ទានថ្ងៃសុក្រ ការថ្វាយបង្គំព្រះវិហារ |
+| Save the times | រក្សាទុកម៉ោង |
+| Each time needs an end after its start. | ម៉ោងនីមួយៗត្រូវមានម៉ោងបញ្ចប់ក្រោយម៉ោងចាប់ផ្តើម។ |
+| Times saved | បានរក្សាទុកម៉ោង |
+| No times set yet | មិនទាន់កំណត់ម៉ោង |
+| From {ministry}’s My Ministry — its times are changed there. | ពីទំព័រកិច្ចការបម្រើរបស់ {ministry} — ម៉ោងរបស់វាត្រូវកែនៅទីនោះ។ |
+| Weekly schedule | កាលវិភាគប្រចាំសប្តាហ៍ |
+| Classes | ថ្នាក់រៀន |
+| Friday Christian values | តម្លៃគ្រីស្ទានថ្ងៃសុក្រ |
+| Church service | ការថ្វាយបង្គំព្រះវិហារ |
+| Kids club | ក្លឹបកុមារ |
+| Bible study | ការសិក្សាព្រះគម្ពីរ |
+| Feeding program | កម្មវិធីផ្តល់អាហារ |
+

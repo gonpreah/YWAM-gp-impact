@@ -14,9 +14,9 @@
      rename, move, take off (one with numbers in it can't go).
    Server: srqGet / srqSave (api.js "SR Ministries"); one srqGet when the page opens (S.srq). Their old weekly numbers are
    left where they were and no longer shown here. */
-var SRQ_TABS=['srqdash','srqin','srqset'];
+var SRQ_TABS=['srqdash','srqin','srqweek','srqset'];
 function isSrqMinistry_(dept, min){ return dept==='Community Service' && ['Sry Noi','LTN','Ponlork School'].indexOf(min)>-1; }
-function srqTabs_(){ return [['srqdash',t('Dashboard')],['srqin',t('Enter a quarter')],['srqset',t('Schools & ages')]]; }
+function srqTabs_(){ return [['srqdash',t('Dashboard')],['srqin',t('Enter a quarter')],['srqweek',t('Weekly schedule')],['srqset',t('Schools & ages')]]; }
 function srqSel_(){ return { dept:S.mmBrowseDept, min:S.mmBrowseMinistry }; }
 function srqKey_(sel){ return (S.me && S.me.campus)+'|'+sel.dept+'|'+sel.min; }
 function srqState_(){ S.srq=S.srq||{}; var k=srqKey_(srqSel_()); S.srq[k]=S.srq[k]||{ draft:{} }; return S.srq[k]; }
@@ -60,7 +60,67 @@ function srqPaneHtml_(cur){
     (st.can.write ? '<div class="srqSave"><button class="btn" data-mmtab="srqset">'+esc(t('Add our schools'))+'</button><button class="btn ghost" data-srqimp="1">📥 '+esc(t('Bring in from a spreadsheet'))+'</button></div>' : '')+'</div>';
   if(cur==='srqin') return srqInHtml_(st);
   if(cur==='srqset') return srqSetHtml_(st);
+  if(cur==='srqweek') return srqWeekHtml_(st);
   return srqDashHtml_(st);
+}
+/* ---------- 🗓️ Weekly schedule (Dec 2026, Andrew: "for each of the school locations what days and times they run, along with like the
+   Friday Christian values or like church service … a schedule for us to see … linked into our outreach ministry for the teams") ----------
+   Each school's weekly times (school.times = [{id, days 0 Sun … 6 Sat, from, to, what}], kept by srqSave 'school'), drawn as the week
+   Monday to Sunday; Outreach Teams' directory takes them as this ministry's schools (orMinsLinked_ in api.js), so a team's visit is
+   planned round them. The teams coming in the next four weeks (orComingHtml_) are under the week. */
+var SRQ_DOW=['Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday'], SRQ_DOW_SHORT=['Sun','Mon','Tue','Wed','Thu','Fri','Sat'];
+var SRQ_WHAT=['Classes','Friday Christian values','Church service','Kids club','Bible study','Sports','Feeding program'];
+function srqTm_(v){ return typeof calTime_==='function' ? calTime_(v) : v; }
+function srqWeekHtml_(st){
+  var B=st.book, ro=!st.can.write, E=st.tedit, live=B.schools.filter(function(S){ return !S.off; });
+  var h='<div class="srqWeek" id="srqWeek"><h3 style="margin:0 0 4px">🗓️ '+esc(t('Our week'))+'</h3>'+
+    '<p class="hint" style="margin:0 0 10px">'+esc(t('When each school runs and what happens. Outreach Teams see these times when they plan a team’s visit.'))+'</p>';
+  var any=false;
+  h+='<div class="srqDays" id="srqDays">'+[1,2,3,4,5,6,0].map(function(d){
+    var rows=[]; live.forEach(function(S){ (S.times||[]).forEach(function(x){ if((x.days||[]).indexOf(d)>-1) rows.push({ S:S, x:x }); }); });
+    rows.sort(function(a,b){ return a.x.from<b.x.from ? -1 : a.x.from>b.x.from ? 1 : 0; });
+    if(rows.length) any=true;
+    return '<div class="srqDay'+(rows.length?'':' none')+'" data-srqday="'+d+'"><b class="srqDayN">'+esc(t(SRQ_DOW[d]))+'</b>'+(rows.length ? rows.map(function(r){
+      return '<div class="srqSlot" data-srqslot="'+esc(r.S.id+'|'+r.x.id)+'"><span class="srqSlotT">'+esc(srqTm_(r.x.from)+' – '+srqTm_(r.x.to))+'</span><span><b>'+esc(r.S.name)+'</b>'+(r.x.what ? ' · '+esc(r.x.what) : '')+(r.S.place ? '<small>📍 '+esc(r.S.place)+'</small>' : '')+'</span></div>'; }).join('')
+      : '<span class="srqNone">'+esc(t('Nothing'))+'</span>')+'</div>'; }).join('')+'</div>';
+  if(!any) h+='<p class="hint" id="srqWeekEmpty">'+esc(ro ? t('No times yet.') : t('No times yet — add each school’s days and times below.'))+'</p>';
+  if(typeof orComingHtml_==='function') h+=orComingHtml_(srqSel_());
+  h+='<h3 style="margin:16px 0 6px">🏫 '+esc(t('Each school’s times'))+'</h3><div class="srqList">'+live.map(function(S){
+    if(E && E.id===S.id) return srqTimesFormHtml_(S, E);
+    var sum=(S.times||[]).map(function(x){ return x.days.map(function(d){ return t(SRQ_DOW_SHORT[d]); }).join(', ')+' '+srqTm_(x.from)+'–'+srqTm_(x.to)+(x.what?' ('+x.what+')':''); }).join(' · ');
+    return '<div class="srqItem" data-srqtrow="'+esc(S.id)+'"><div><b>'+esc(S.name)+'</b><small>'+esc(sum || t('No times yet'))+'</small></div>'+(ro ? '' : '<button class="linkbtn" data-srqtedit="'+esc(S.id)+'">'+esc((S.times||[]).length ? t('Edit') : t('Add times'))+'</button>')+'</div>'; }).join('')+'</div>';
+  return h+'</div>';
+}
+function srqTimesFormHtml_(S, E){
+  var h='<div class="srqForm" id="srqTForm"><b>'+esc(S.name)+'</b><datalist id="srqWhatList">'+SRQ_WHAT.map(function(w){ return '<option value="'+esc(t(w))+'">'; }).join('')+'</datalist>';
+  E.times.forEach(function(x, i){
+    h+='<div class="srqTime" data-srqtime="'+i+'"><div class="chips srqTDays">'+[1,2,3,4,5,6,0].map(function(d){ var on=x.days.indexOf(d)>-1;
+      return '<button type="button" class="chip'+(on?' on':'')+'" data-srqtd="'+i+'|'+d+'" aria-pressed="'+on+'">'+esc(t(SRQ_DOW_SHORT[d]))+'</button>'; }).join('')+'</div>'+
+      '<div class="srqTRow"><label>'+esc(t('From'))+' <input type="time" data-srqtt="'+i+'|from" value="'+esc(x.from||'')+'"></label><label>'+esc(t('To'))+' <input type="time" data-srqtt="'+i+'|to" value="'+esc(x.to||'')+'"></label>'+
+      '<button type="button" class="iconbtn" data-srqtx="'+i+'" aria-label="'+esc(t('Remove'))+'">✕</button></div>'+
+      '<input type="text" list="srqWhatList" maxlength="60" data-srqtw="'+i+'" value="'+esc(x.what||'')+'" placeholder="'+esc(t('What it is — e.g. Classes, Friday Christian values, Church service'))+'"></div>';
+  });
+  if(E.times.length<14) h+='<button type="button" class="linkbtn" id="srqTAdd">＋ '+esc(t('Add a time'))+'</button>';
+  return h+'<div class="srqSave"><button class="btn" id="srqTSave">'+esc(t('Save the times'))+'</button><button class="linkbtn" id="srqTCancel">'+esc(t('Cancel'))+'</button></div></div>';
+}
+function bindSrqWeek_(st){
+  if(!document.getElementById('srqWeek')) return;
+  var on=function(id, fn){ var el=document.getElementById(id); if(el) el.onclick=fn; };
+  var keep=function(){ if(!st.tedit) return;
+    document.querySelectorAll('[data-srqtt]').forEach(function(i){ var p=i.getAttribute('data-srqtt').split('|'); st.tedit.times[+p[0]][p[1]]=i.value; });
+    document.querySelectorAll('[data-srqtw]').forEach(function(i){ st.tedit.times[+i.getAttribute('data-srqtw')].what=i.value; }); };
+  document.querySelectorAll('[data-srqtedit]').forEach(function(b){ b.onclick=function(){ var id=b.getAttribute('data-srqtedit'), S0=st.book.schools.filter(function(x){ return x.id===id; })[0]; if(!S0) return;
+    st.tedit={ id:id, times:(S0.times||[]).length ? JSON.parse(JSON.stringify(S0.times)) : [{ days:[], from:'08:00', to:'11:00', what:'' }] }; render(); }; });
+  on('srqTCancel', function(){ st.tedit=null; render(); });
+  on('srqTAdd', function(){ keep(); st.tedit.times.push({ days:[], from:'08:00', to:'11:00', what:'' }); render(); });
+  document.querySelectorAll('[data-srqtd]').forEach(function(b){ b.onclick=function(){ keep(); var p=b.getAttribute('data-srqtd').split('|'), x=st.tedit.times[+p[0]], d=+p[1], i=x.days.indexOf(d); if(i>-1) x.days.splice(i,1); else x.days.push(d); render(); }; });
+  document.querySelectorAll('[data-srqtx]').forEach(function(b){ b.onclick=function(){ keep(); st.tedit.times.splice(+b.getAttribute('data-srqtx'),1); render(); }; });
+  on('srqTSave', function(){ keep();
+    var times=st.tedit.times.filter(function(x){ return x.days.length; });
+    if(times.some(function(x){ return !x.from || !x.to || x.to<=x.from; })){ showMsg(t('Each time needs an end after its start.')); return; }
+    var S0=st.book.schools.filter(function(x){ return x.id===st.tedit.id; })[0]; if(!S0) return;
+    srqSave_('school', { id:S0.id, name:S0.name, place:S0.place||'', lead:S0.lead||'', classes:S0.classes||'', off:!!S0.off, times:times }, function(){ st.tedit=null; showMsg(t('Times saved')); });
+  });
 }
 function srqYearsHtml_(st, attr, cur){
   var ys=[]; for(var y=st.from; y<=st.now.y+(st.now.q===4?1:0); y++) ys.push(y);
@@ -206,8 +266,9 @@ function srqSave_(kind, x, then){
   }, function(){ st.saving=false; showMsg(t('Could not save')); });
 }
 function bindSrq_(){
-  if(!document.getElementById('srqIn') && !document.getElementById('srqDash') && !document.getElementById('srqSet') && !document.getElementById('srqStart') && !document.getElementById('srqRetry') && !document.getElementById('srqImp')) return;
+  if(!document.getElementById('srqIn') && !document.getElementById('srqDash') && !document.getElementById('srqSet') && !document.getElementById('srqStart') && !document.getElementById('srqRetry') && !document.getElementById('srqImp') && !document.getElementById('srqWeek')) return;
   var st=srqState_(), on=function(id, fn){ var el=document.getElementById(id); if(el) el.onclick=fn; };
+  bindSrqWeek_(st);
   on('srqRetry', function(){ st.err=''; srqLoad_(); render(); });
   document.querySelectorAll('[data-srqimp]').forEach(function(b){ b.onclick=function(){ st.imp={ text:'' }; S.mmTab='srqin'; render(); window.scrollTo(0,0); }; });
   on('srqCsv', function(){ srqDownload_(srqCsvOut_(st, st.dy), srqSel_().min+' '+st.dy+'.csv'); });
