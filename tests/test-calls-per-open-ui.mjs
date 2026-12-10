@@ -5,13 +5,16 @@
 import { PUBLIC, CHROMIUM } from './env.mjs';
 import { chromium } from 'playwright';
 import http from 'node:http'; import fs from 'node:fs'; import path from 'node:path';
+import { stampHtml } from '../scripts/stamp-assets.mjs';
 let pass = 0, fail = 0;
 const ok = (n, c, x) => { if (c) { pass++; console.log('ok   ' + n); } else { fail++; console.log('FAIL ' + n + (x !== undefined ? '  → ' + x : '')); } };
 const T = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.png': 'image/png' };
 const heads = [];
 const srv = http.createServer((q, s) => { if (q.method === 'HEAD') heads.push(q.url.split('?')[0]);
   const f = path.join(PUBLIC, decodeURIComponent(q.url.split('?')[0])); if (!fs.existsSync(f) || fs.statSync(f).isDirectory()) { s.writeHead(404); s.end(); return; }
-  s.writeHead(200, { 'Content-Type': T[path.extname(f)] || 'application/octet-stream', ETag: '"' + fs.statSync(f).size + '"' }); s.end(q.method === 'HEAD' ? '' : fs.readFileSync(f)); }).listen(0);
+  /* teams.html as the site serves it: every file named by its contents (scripts/stamp-assets.mjs) */
+  const body = /teams\.html$/.test(f) ? Buffer.from(stampHtml(fs.readFileSync(f, 'utf8'), PUBLIC).html) : fs.readFileSync(f);
+  s.writeHead(200, { 'Content-Type': T[path.extname(f)] || 'application/octet-stream', ETag: '"' + body.length + '"' }); s.end(q.method === 'HEAD' ? '' : body); }).listen(0);
 const BASE = 'http://127.0.0.1:' + srv.address().port;
 const ME = { id: 'st1', name: 'Dara Pich', username: 'dara', campus: 'siemreap', dept: 'Community Service', ministry: 'Cafe', role: '', photo: '', staffType: 'campus', country: 'Cambodia', leads: [], ministries: [] };
 const BOOT = { ok: true, staff: ME, profile: {}, roster: [ME], logs: [], habits: null, mentees: [], mentorRequests: [], goals: [], checkins: [], googleId: '',
@@ -29,6 +32,8 @@ await p.route('**/.netlify/functions/api', r => { const q = JSON.parse(r.request
   r.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(o) }); });
 const api = () => calls.filter(f => f !== 'markSeen');
 await p.goto(BASE + '/teams.html'); await p.waitForSelector('.hero'); await p.waitForTimeout(2500);
+ok('the page as the site serves it names its files by their contents', await p.evaluate(() => !!document.querySelector('script[src*="?v="]')));
+ok('… so "is there a new version?" is one look at the page, not one a file', heads.length === 1 && heads[0] === '/teams.html', heads.join(','));
 ok('the first open asks for the boot, who\'s here and Coming up', ['getMyBoot', 'getCalendar', 'getWhosHere'].every(f => api().includes(f)) && api().length === 3, api().join(','));
 calls = [];
 await p.reload(); await p.waitForSelector('.hero'); await p.waitForTimeout(2500);
@@ -38,9 +43,10 @@ calls = [];
 await p.evaluate(() => { const k = JSON.parse(localStorage.getItem('gp-keep')); k['who:siemreap'].at -= 31 * 60 * 1000; localStorage.setItem('gp-keep', JSON.stringify(k)); });
 await p.reload(); await p.waitForSelector('.hero'); await p.waitForTimeout(2500);
 ok('who\'s here is asked again once the phone\'s copy is over half an hour old', api().sort().join(',') === 'getMyBoot,getWhosHere', api().join(','));
-calls = [];
-await p.evaluate(() => refreshAll()); await p.waitForTimeout(2500);
+calls = []; heads.length = 0;
+await p.evaluate(() => gpPullRefresh_()); await p.waitForTimeout(2500);
 ok('a pull to refresh is one boot, plus who\'s here and Coming up afresh', api().filter(f => f === 'getMyBoot').length === 1 && api().includes('getWhosHere') && api().includes('getCalendar') && api().length === 3, api().join(','));
+ok('… and the version check that comes with a pull is one look too', heads.filter(h => h !== '/teams.html').length === 0, heads.join(','));
 ok('… none of the ten separate calls it used to make', !api().some(f => /teamRoster|getMyLogs|getMyWeekly|getMyMinistry|getMyMentees|getMyMentorRequests|getMyTrips|getTripRequests|getData/.test(f)), api().join(','));
 calls = [];
 await p.evaluate(() => { localStorage.setItem('gp-staff', JSON.stringify({ user: 'sokha', pin: '9' })); });

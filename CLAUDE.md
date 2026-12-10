@@ -6920,3 +6920,11 @@ merges to `main` (each one is a deploy, and every phone then downloads whatever 
   link. The owner's own record (`selfStaff_`) and a person's page still carry the picture itself; the worship hub's own
   copy keeps the picture (`photoData_`). **A test's little server must pass a GET to the API through as a GET**
   (test-photo-thumbs-ui does) — it used to treat every API request as a POST.
+- **Static files** (netlify.toml `[[headers]]`): fonts a year (immutable), `vendor/` a month, `.png` / `.jpg` a week,
+  `sw.js` always checked. Scripts and stylesheets keep Netlify's default (checked, 304 when unchanged) on purpose: the
+  pages ask for them as `file?v=<hash>` and the worker keeps each version (`versioned_`), but a header rule can't see
+  `?v=`, and a long cache on the plain name would freeze copies loaded without one. **portal.html is stamped at deploy
+  too** (stamp-assets.mjs `PAGES`). **"Is there a new version?" is one HEAD** of the page on the site (it names every file
+  by its contents, so any change changes the page — `GP_VER_FILES` shrinks to the page when the page is stamped); it was
+  ~55 HEADs at every open and pull. The real cost of static files is each deploy: a phone downloads every file that
+  changed (km.js, ~330 KB compressed, changes in most merges), so fewer, batched merges to `main` save the most.

@@ -9,6 +9,32 @@
   # the Learn Khmer words and grammar sentences ride along with the functions: audio.js records only these
   included_files = ["public/khmer-vocab.js", "public/khmer-grammar.js"]
 
+# How long phones keep files (Dec 2026, Netlify's bill). The fonts never change (a new font would be a new file);
+# the libraries in vendor/ change only with a new version; icons and pictures seldom. Scripts and stylesheets are left
+# as Netlify has them (checked each time, a 304 when unchanged): the pages ask for them as file?v=<hash>
+# (scripts/stamp-assets.mjs) and the service worker keeps each version, but a header rule can't see ?v=, and a year's
+# cache on the plain name would freeze the copies loaded without one. The pages and sw.js are always checked.
+[[headers]]
+  for = "/fonts/*"
+  [headers.values]
+    Cache-Control = "public, max-age=31536000, immutable"
+[[headers]]
+  for = "/vendor/*"
+  [headers.values]
+    Cache-Control = "public, max-age=2592000"
+[[headers]]
+  for = "/*.png"
+  [headers.values]
+    Cache-Control = "public, max-age=604800"
+[[headers]]
+  for = "/*.jpg"
+  [headers.values]
+    Cache-Control = "public, max-age=604800"
+[[headers]]
+  for = "/sw.js"
+  [headers.values]
+    Cache-Control = "no-cache"
+
 # One address (Dec 2026): the app lives at impact.gonpreah.org. The site's own Netlify address served the same files a
 # second time — every phone that added the app to its Home Screen from there kept its own copy of everything.
 # Rules are read top to bottom and the first match wins:

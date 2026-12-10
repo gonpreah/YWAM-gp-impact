@@ -20,6 +20,14 @@ ok('everything else on the old address is a 301 to impact.gonpreah.org, forced',
 ok('… and the two exceptions come first (the first rule that matches wins)', iSw < iAll && iFn < iAll);
 ok('no file in the site points at the old address', !fs.readdirSync(PUBLIC).filter(f => /\.(html|js|json)$/.test(f)).some(f => f !== 'sw.js' && /transcendent-crostata/.test(fs.readFileSync(path.join(PUBLIC, f), 'utf8')) && !/gpmove/.test(fs.readFileSync(path.join(PUBLIC, f), 'utf8'))));
 
+/* 1b. how long phones keep files (Dec 2026) */
+const hdr = [...toml.matchAll(/\[\[headers\]\]\s+for = "([^"]+)"\s+\[headers\.values\]\s+Cache-Control = "([^"]+)"/g)].reduce((o, m) => (o[m[1]] = m[2], o), {});
+ok('fonts are kept a year, as they never change', /max-age=31536000/.test(hdr['/fonts/*'] || '') && /immutable/.test(hdr['/fonts/*']));
+ok('vendor libraries a month, icons and pictures a week', /max-age=2592000/.test(hdr['/vendor/*'] || '') && /max-age=604800/.test(hdr['/*.png'] || '') && /max-age=604800/.test(hdr['/*.jpg'] || ''));
+ok('the worker is always checked', hdr['/sw.js'] === 'no-cache');
+ok('no long cache on a script, a stylesheet or a page by its plain name (pages load some without ?v=)', !Object.keys(hdr).some(k => /\.(js|css|html)$|^\/\*$|^\/teams\//.test(k) && /max-age=[1-9]/.test(hdr[k])), JSON.stringify(hdr));
+ok('the portal is named by its files\' contents at deploy, like teams.html and tasks.html', /const PAGES = \['teams\.html', 'tasks\.html', 'portal\.html'\]/.test(fs.readFileSync(path.join(REPO, 'scripts/stamp-assets.mjs'), 'utf8')));
+
 /* 2. the worker, on each address */
 const swSrc = fs.readFileSync(path.join(PUBLIC, 'sw.js'), 'utf8');
 function worker(host) {
