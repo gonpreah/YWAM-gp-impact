@@ -81,7 +81,10 @@ await save(C, 'heads', { b: 60, l: 60, d: 60 });
 console.log('=== the grocery bill ===');
 r = await save(C, 'bill', { vendor: 'Example Grocer', amt: 498.2 });
 const B1 = r.rec.bills[0];
-ok('a bill is kept, not paid yet, and counts as spending', r.ok && B1.vendor === 'Example Grocer' && B1.paid === false && r.totals.spent === 498.2);
+ok('a bill is logged (no "paid" state), its invoice in hand by default, and counts as spending', r.ok && B1.vendor === 'Example Grocer' && B1.paid === undefined && B1.inv === true && r.totals.spent === 498.2);
+r = await save(C, 'tick', { list: 'bills', id: B1.id, on: false });
+ok('the invoice box can be unticked and ticked again', r.rec.bills[0].inv === false && (await save(C, 'tick', { list: 'bills', id: B1.id, on: true })).rec.bills[0].inv === true);
+ok('a tick on a list that isn’t one is refused', (await save(C, 'tick', { list: 'nope', id: B1.id, on: true })).err === 'bad_op');
 ok('a bill needs an amount', (await save(C, 'bill', { amt: 0 })).err === 'bad_amount');
 ok('the kitchen can’t mark it paid', (await save(C, 'billPaid', { id: B1.id, paid: true })).err === 'not_authorized');
 ok('the office marks it paid', (await save(F, 'billPaid', { id: B1.id, paid: true })).rec.bills[0].paid === true);
@@ -116,6 +119,34 @@ r = await save(C, 'dish', { text: 'Tacos' });
 ok('the dish is kept', r.rec.dish === 'Tacos');
 r = await save(C, 'ffDel', { id: r.rec.ff[0].id });
 ok('and an expense can be deleted', r.rec.ff.length === 0);
+
+console.log('=== advances from the finance tool (fund Kitchen) ===');
+const TODAY = new Date(Date.now() + 7 * 3600000).toISOString().slice(0, 10);
+mem['fin2:siemreap'] = { rev: 1, state: { advances: [
+  { id: 'ka1', who: 'Cora Cook', date: TODAY, fund: 'adm|Kitchen', amt: 100, memo: 'Market', settled: null },
+  { id: 'da1', who: 'Dee', date: TODAY, fund: 'min|DTS', amt: 400, settled: null } ] } };
+r = await call('getKitchenFin', [...C, '']);
+ok('only the Kitchen fund’s advances reach the kitchen', r.advances.length === 1 && r.advances[0].id === 'ka1' && r.advances[0].spent === 0);
+ok('another fund’s advance can’t be logged against', (await save(C, 'advSpend', { advanceId: 'da1', amt: 5 }, r.week)).err === 'not_found');
+ok('the office doesn’t log the kitchen’s spends', (await save(F, 'advSpend', { advanceId: 'ka1', amt: 5 }, r.week)).err === 'not_authorized');
+r = await save(C, 'advSpend', { advanceId: 'ka1', amt: 18.5, cat: 'gas', memo: 'Gas bottle', rec: false }, r.week);
+ok('a spend is logged on it', r.advances[0].spent === 18.5 && r.advances[0].spends[0].cat === 'gas' && r.advances[0].spends[0].rec === false);
+const sp1 = r.advances[0].spends[0].id, spentBefore = r.totals.spent;
+ok('an open advance isn’t spending in the week yet', r.fromAdv.length === 0);
+r = await save(C, 'advSpendRec', { advanceId: 'ka1', id: sp1, on: true }, r.week);
+ok('its receipt can be ticked', r.advances[0].spends[0].rec === true);
+ok('a spend needs an amount', (await save(C, 'advSpend', { advanceId: 'ka1', amt: 0 }, r.week)).err === 'bad_amount');
+mem['fin2:siemreap'].state.advances[0].settled = { date: TODAY, spent: 18.5, returned: 81.5 };
+r = await call('getKitchenFin', [...C, '']);
+ok('settled in the finance tool: its spends count in their week', r.fromAdv.length === 1 && Math.abs(r.totals.spent - spentBefore - 18.5) < 0.011 && r.advances[0].settled.returned === 81.5);
+ok('and the week’s history has it, by kind', r.hist.some(h => h.week === r.week && h.cats.gas === 18.5));
+ok('a settled advance can’t change', (await save(C, 'advSpendDel', { advanceId: 'ka1', id: sp1 }, r.week)).err === 'settled');
+mem['fin2:siemreap'].state.advances[0].settled = null;
+r = await call('getKitchenFin', [...C, '']);
+ok('unsettled again, it goes back to open — nothing was copied', r.fromAdv.length === 0 && r.advances[0].spends.length === 1);
+r = await save(C, 'advSpendDel', { advanceId: 'ka1', id: sp1 }, r.week);
+ok('a spend can be deleted while it’s open', r.advances[0].spends.length === 0);
+delete mem['fin2:siemreap'];
 
 console.log('=== cook’s pay and the include-in-budget ticks ===');
 r = await call('getKitchenFin', [...C, M0]);

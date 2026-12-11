@@ -5109,6 +5109,24 @@ beside Today, never on Our tools — `kfTab`, `top==='kfin'`).
   advReopen — the office; inc — either), each answering the whole week with `totals`. **The kitchen** = `canLogFor_` Culinary;
   **the office** = admins, Campus Leadership, the Finances office (`canEnterStaffDebt_`). Up to a week ahead; 160 weeks kept.
   Nothing of it reaches the roster, the boot, getData or the Scorecard.
+- **Five parts, the finance tool's advances, Stats** (Dec 2026, from the demo the user approved; this replaces the notes above where
+  they differ): the tab has **📊 Overview · 📋 Budget · 🧾 Expenses · 💵 Advances · 📈 Stats** (`KF_SUBS`, `#kfSubs [data-kfsub]`,
+  `S.kf.sub`, the week picker on all but Advances and Stats). Overview: the week's hero (`#kfSum`: left of the budget, the bar
+  with how far through the week, "running ahead"), four tiles (`#kfTiles`: budget, spent, left/over, cash on advance), where it
+  went (`#kfWhere`) and the last 6 weeks against the budget (`#kfLast6`). Budget: people at each meal with **Same every day |
+  Change by the day** (`[data-kfbyday]`, the Mon–Sat grid, `#kfFillSame`), the budget card, the include ticks, the rates.
+  Expenses: **grocery bills logged when the office pays them** — no "paid" state any more, more than one a week, each with an
+  invoice tick (`inv`); other expenses and foreigner food with a receipt tick (`kitchenFinSave 'tick' {list, id, on}`,
+  `[data-kftick]`); the spends of settled advances (`#kfFromAdv`); a week's old in-tool cash advance still shows if it has one.
+  **Advances come from the finance tool**: the office gives them there on fund `adm|Kitchen` (`KF_ADV_FUND`, read from
+  `fin2:<campus>.state.advances`) and settles them there; the kitchen only logs what it spends from each
+  (`advSpend` / `advSpendDel` / `advSpendRec` with `advanceId`, kept as `kitchenFin:<campus>.advSpends`, refused `settled` once
+  settled, `not_found` for another fund). A settled advance's spends count in the week of their date — worked out on every read
+  (`kfOut_` → `fromAdv`), nothing copied, so an advance unsettled in the finance tool is open again. `advGive` / `advClose` /
+  `billPaid` stay on the server for old data; no screen uses them. Stats (`kfStatsHtml_`): Month · Quarter · Year · Custom
+  (from–to, any week touching it), ‹ › through the years; hero, four tiles (average a week, food cost a meal, weeks/months over
+  budget, most/least in a week), week by week (≤10 weeks) or month by month (`#kfStChart`) and where it went — from `hist`, every
+  stored week's totals, sent with each answer (a week belongs to the month of its Thursday). Khmer §253.
 - tests/test-kitchen-fin.mjs (server), tests/test-kitchen-fin-ui.mjs (the page, real api.js; `KF_SHOTS=<folder>` saves a
   picture). Khmer: docs/khmer-needed.md §161. sw.js SHELL v38.
 
