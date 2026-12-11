@@ -123,6 +123,8 @@ const tools = await page.$$eval('#mmTools .mmTool', b => b.map(x => x.getAttribu
 ok('Our tools has the schedules and the ministries directory', tools.indexOf('orsched') > -1 && tools.indexOf('ordir') > -1, tools.join(','));
 await mmGo(page, 'orsched');
 await page.waitForSelector('#orCal', { timeout: 8000 });
+ok('the calendar’s teams are a drop-down, shut until tapped, the teams shown as a key that wraps', !(await page.$('#orCalTeams')) && /1 of 1 shown/.test(await txt(page, '#orCalTeamsBtn')) && !!(await page.$('#orCalLegend .orLegend')));
+await page.click('#orCalTeamsBtn'); await page.waitForSelector('#orCalTeams');
 ok('Outreach schedules opens on the calendar, the team listed with its tick and “No schedule yet”', !!(await page.$('[data-orcalteam="ta_cand_1"] [data-orcaltick][aria-checked="true"]')) && await page.$eval('[data-orcalteam="ta_cand_1"] .orSt', e => e.getAttribute('data-orst')) === 'none');
 await page.click('[data-orview="teams"]');
 await page.waitForSelector('#orSched .orTrip');
@@ -492,6 +494,7 @@ ok('a team whose days clash at an outside ministry shows a warning in the list',
 /* 🗓️ the calendar: every team at once, each with a tick (Dec 2026, Andrew: "like Google Calendar … check box them") */
 await page.evaluate(() => { try { localStorage.removeItem('gp-or-hide'); } catch (e) {} });
 await page.click('[data-orview="cal"]'); await page.waitForSelector('#orCal');
+if (!(await page.$('#orCalTeams'))) { await page.click('#orCalTeamsBtn'); await page.waitForSelector('#orCalTeams'); }
 ok('the calendar lists the three teams coming, each with a tick', (await page.$$('#orCalTeams [data-orcaltick]')).length === 3 && /3 of 3 shown/.test(await txt(page, '#orCalCount')));
 await page.evaluate(w => { S.or.cmon = w.slice(0, 7); S.or.cday = w; render(); }, WED); await page.waitForSelector('#orCalSel[data-orcalsel="' + WED + '"]');
 ok('a day shows each team here as a line in its colour', (await page.$$('[data-orcalday="' + WED + '"] .orCalLanes i:not(.no)')).length === 3);
@@ -501,6 +504,10 @@ await page.click('[data-orcaltick="ta_c"]'); await page.waitForTimeout(200);
 ok('untick a team: off the calendar, still in the list, and kept on this phone', (await page.$$('#orCalSel .orCalItem')).length === 1 && !!(await page.$('[data-orcalteam="ta_c"].off')) && /ta_c/.test(await page.evaluate(() => localStorage.getItem('gp-or-hide'))));
 await page.click('#orCalAll'); await page.waitForTimeout(200);
 ok('Show all brings it back', (await page.$$('#orCalSel .orCalItem')).length === 2);
+if (process.env.OR_SHOTS) { await page.$eval('#orCal', e => e.scrollIntoView({ block: 'start' })); await page.waitForTimeout(300); await page.screenshot({ path: process.env.OR_SHOTS + '/teams-drop.png' }); }
+await page.click('#orCalTeamsDone'); await page.waitForTimeout(150);
+if (process.env.OR_SHOTS) { await page.$eval('#orCal', e => e.scrollIntoView({ block: 'start' })); await page.waitForTimeout(300); await page.screenshot({ path: process.env.OR_SHOTS + '/teams-closed.png' }); }
+ok('Done shuts the drop-down; the key under it names the three teams', !(await page.$('#orCalTeams')) && (await page.$$('#orCalLegend .orLegend')).length === 3);
 await page.click('#orCalSel [data-orcalgo^="ta_c|"]'); await page.waitForSelector('#orForm', { timeout: 8000 });
 ok('a tap on a visit opens it in that team’s schedule', await page.evaluate(() => S.or.trip) === 'ta_c' && /YDC/.test(await txt(page, '#orForm [aria-pressed="true"]')));
 ok('… in a sheet over the calendar, the calendar still there behind it, the team named on top', !!(await page.$('#orSheet #orForm')) && !!(await page.$('#orCal')) && !!(await page.$('#orSheetScrim')) && /Dalat Team/.test(await txt(page, '.orSheetHead')));
@@ -522,26 +529,41 @@ await page.click('[data-orfalso="ta_b"]'); await page.waitForTimeout(150);
 await page.click('#orfSave'); await page.waitForFunction(() => !document.getElementById('orSheet'), null, { timeout: 8000 }); await page.waitForTimeout(300);
 const pw = ['ta_b', 'ta_c'].map(id => (mem['outreach:siemreap'].scheds[id].items || []).filter(x => x.title === 'Prayer walk' && x.date === WED).length);
 ok('… saved for both teams, each its own copy, and back on the calendar', pw[0] === 1 && pw[1] === 1 && !!(await page.$('#orCalSel')), pw.join(','));
-/* the team page: every team in one sliding row */
-await page.click('[data-ortrip="ta_c"]'); await page.waitForSelector('#orTeam');
-ok('a team’s page has every team in one row of tabs, the open one marked', (await page.$$('#orTeamBar [data-orteamchip]')).length === 3 && !!(await page.$('#orTeamBar .orTeamTab.on[data-orteamchip="ta_c"]')));
+/* the team page: ‹ a drop-down of every team › (Dec 2026, Andrew: "instead of the sliding thing … a drop down") */
+await page.click('#orCalTeamsBtn'); await page.waitForSelector('#orCalTeams');
+await page.click('#orCalTeams [data-ortrip="ta_c"]'); await page.waitForSelector('#orTeam');
+ok('a team’s page picks the team from a drop-down of every team, the open one chosen', (await page.$$('#orTeamPick option')).length === 3 && await page.$eval('#orTeamPick', s => s.value) === 'ta_c' && !(await page.$('#orTeamBar')) && !(await page.$('#orSwipeHint')));
 const nextTeam = await page.$eval('#orTeamPrev', b => b.getAttribute('data-orteamto'));
 await page.click('#orTeamPrev'); await page.waitForTimeout(200);
 ok('‹ goes to the team before', !!nextTeam && await page.evaluate(() => S.or.trip) === nextTeam);
 await page.evaluate(w => { S.or.wk = orMonday_(w); render(); }, WED);
-await page.click('[data-orteamchip="ta_b"]'); await page.waitForTimeout(200);
-ok('… and a tab to any team, the same week kept', await page.evaluate(() => S.or.trip) === 'ta_b' && /Nelson DTS/.test(await txt(page, '#orTeam .orHead')) && await page.evaluate(w => S.or.wk === orMonday_(w), WED));
-/* slide sideways for the other teams (Dec 2026, Andrew: "slide side ways to see the other teams schedules") */
+await page.selectOption('#orTeamPick', 'ta_b'); await page.waitForTimeout(200);
+ok('… and the drop-down goes to any team, the same week kept', await page.evaluate(() => S.or.trip) === 'ta_b' && /Nelson DTS/.test(await txt(page, '#orTeam .orHead')) && await page.evaluate(w => S.or.wk === orMonday_(w), WED));
+/* no more swiping between teams (Dec 2026, Andrew: "it's like not really working half the time") */
 await page.click('[data-orlook="week"]').catch(() => {}); await page.waitForSelector('#orWkBox');
-const order = await page.evaluate(() => orTeamOrder_(orTrip_(S.or.trip)).map(x => x.id));
-const at = order.indexOf('ta_b');
 await swipe(page, '#orTeam .orHead', -160); await page.waitForTimeout(350);
-ok('a swipe left on a team’s page goes to the next team', await page.evaluate(() => S.or.trip) === order[at + 1], await page.evaluate(() => S.or.trip));
-await swipe(page, '#orTeam .orHead', 160); await page.waitForTimeout(350);
-ok('… and right, back to the one before', await page.evaluate(() => S.or.trip) === 'ta_b');
-await page.$eval('#orWkBox', b => { b.scrollLeft = 40; });
-await swipe(page, '#orWkBox .orWkCol', 160); await page.waitForTimeout(350);
-ok('a swipe inside the week that still has more to show scrolls it, and stays on the team', await page.evaluate(() => S.or.trip) === 'ta_b');
+ok('a sideways swipe on a team’s page no longer changes the team', await page.evaluate(() => S.or.trip) === 'ta_b');
+/* zoom (Dec 2026, Andrew: "zoom out and see the whole week … just in one screen view, but also zooming in … a max") */
+{ const box = () => page.$eval('#orWkBox', b => ({ w: b.scrollWidth, cw: b.clientWidth, h: b.scrollHeight, z: getComputedStyle(b).getPropertyValue('--orz').trim() }));
+  const b1 = await box();
+  ok('the week has − / ⤢ Whole week / ＋ and starts at 100%', !!(await page.$('#orZoomOut')) && !!(await page.$('#orZoomIn')) && /Whole week/.test(await txt(page, '#orZoomFit')) && /100%/.test(await txt(page, '#orZoomPct')));
+  await page.click('#orZoomFit'); await page.waitForTimeout(150);
+  const b2 = await box();
+  if (process.env.OR_SHOTS) { await page.$eval('#orZoom', e => e.scrollIntoView({ block: 'start' })); await page.waitForTimeout(300); await page.screenshot({ path: process.env.OR_SHOTS + '/zoom-team-fit.png' }); }
+  ok('⤢ Whole week: all seven days fit the box’s width, no sideways scrolling, and it is shorter', b2.w <= b2.cw + 2 && b2.h < b1.h, JSON.stringify([b1, b2]));
+  ok('… kept on this phone', Number(await page.evaluate(() => localStorage.getItem('gp-or-zoom'))) < 1);
+  for (let i = 0; i < 12; i++) await page.click('#orZoomOut', { timeout: 500 }).catch(() => {});
+  ok('zooming out stops at the smallest (25%) and the button turns off', /25%/.test(await txt(page, '#orZoomPct')) && await page.$eval('#orZoomOut', b => b.disabled));
+  for (let i = 0; i < 16; i++) await page.click('#orZoomIn', { timeout: 500 }).catch(() => {});
+  ok('zooming in stops at the largest (180%)', /180%/.test(await txt(page, '#orZoomPct')) && await page.$eval('#orZoomIn', b => b.disabled));
+  /* a two-finger pinch on the week */
+  await page.evaluate(() => { const b = document.getElementById('orWkBox'), r = b.getBoundingClientRect(), cx = r.left + r.width / 2, cy = r.top + 100;
+    const T = (id, x) => new Touch({ identifier: id, target: b, clientX: x, clientY: cy });
+    const ev = (type, d) => b.dispatchEvent(new TouchEvent(type, { touches: type === 'touchend' ? [] : [T(1, cx - d), T(2, cx + d)], changedTouches: [T(1, cx - d), T(2, cx + d)], bubbles: true, cancelable: true }));
+    ev('touchstart', 120); ev('touchmove', 90); ev('touchmove', 60); ev('touchend', 60); });
+  await page.waitForTimeout(150);
+  ok('a pinch on the week zooms it out, and is kept', /^(90|100)%$/.test(await txt(page, '#orZoomPct')) && Number(await page.evaluate(() => localStorage.getItem('gp-or-zoom'))) < 1.8, await txt(page, '#orZoomPct'));
+  await page.evaluate(() => { localStorage.removeItem('gp-or-zoom'); OR_ZC = null; render(); }); }
 ok('the week is a box that scrolls both ways, the days on top kept in view', await page.$eval('#orWkBox', b => getComputedStyle(b).overflowY) === 'auto' && await page.$eval('#orWkBox .orWkHead', e => getComputedStyle(e).position) === 'sticky');
 await page.click('#orBack'); await page.waitForSelector('#orCal');
 /* 📣 Tell the ministries: each ministry its days, a message ready to send */
@@ -718,14 +740,17 @@ ok('… a visit’s name wraps instead of being cut off', await page.$eval('#orC
     await page.evaluate(() => localStorage.removeItem('gp-ask-test'));
   } else ok('the week says every team can see its latest schedule', /latest schedule/.test(await txt(page, '#orPubAll')));
 }
-if (process.env.OR_SHOTS) { await page.$eval('#orCalTeams', e => e.scrollIntoView({ block: 'start' })); await page.waitForTimeout(3500); await page.screenshot({ path: process.env.OR_SHOTS + '/calweek.png' }); await page.$eval('#orCalWeek', e => e.scrollIntoView({ block: 'start' })); await page.screenshot({ path: process.env.OR_SHOTS + '/calweek2.png' }); }
+if (process.env.OR_SHOTS) { await page.$eval('#orCal', e => e.scrollIntoView({ block: 'start' })); await page.waitForTimeout(3500); await page.screenshot({ path: process.env.OR_SHOTS + '/calweek.png' }); await page.$eval('#orCalWeek', e => e.scrollIntoView({ block: 'start' })); await page.screenshot({ path: process.env.OR_SHOTS + '/calweek2.png' }); }
 if (process.env.OR_SHOTS) { await page.$eval('#orCwScroll', e => e.scrollIntoView({ block: 'center' })); await page.$eval('#orCwScroll', b => { b.scrollTop += 120; b.scrollLeft = 200; }); await page.waitForTimeout(3000); await page.screenshot({ path: process.env.OR_SHOTS + '/box.png' }); }
 ok('the week opens on the first visit’s hour, not on 7:00', await page.$eval('#orCwScroll', b => b.scrollTop) > 0);
 { const w0 = await page.evaluate(() => orCalWeek_());
   await page.$eval('#orCwScroll', b => { b.scrollLeft = 0; });
   await swipe(page, '#orCwScroll .orWkCol', 180); await page.waitForTimeout(350);
-  ok('at the start of the week, a swipe right goes back a week', await page.evaluate(w => orCalWeek_() === orAddDays_(w, -7), w0));
-  await page.click('#orCwNext'); await page.waitForSelector('#orCalWeek'); }
+  ok('a swipe on the calendar’s week no longer changes the week (‹ › do)', await page.evaluate(w => orCalWeek_() === w, w0));
+  await page.click('#orZoomFit'); await page.waitForTimeout(150);
+  if (process.env.OR_SHOTS) { await page.$eval('#orCal', e => e.scrollIntoView({ block: 'start' })); await page.waitForTimeout(300); await page.screenshot({ path: process.env.OR_SHOTS + '/zoom-cal-fit.png', fullPage: true }); }
+  ok('the calendar’s week has ⤢ Whole week too: the days fit the box’s width', await page.$eval('#orCwScroll', b => b.scrollWidth <= b.clientWidth + 2), await page.$eval('#orCwScroll', b => { const r0 = b.getBoundingClientRect().left; let m = '', mr = 0; b.querySelectorAll('*').forEach(e => { const r = e.getBoundingClientRect().right - r0; if (r > mr) { mr = r; m = e.className + '|' + e.tagName; } }); return JSON.stringify([b.scrollWidth, b.clientWidth, mr, m]); }));
+  await page.evaluate(() => { localStorage.removeItem('gp-or-zoom'); OR_ZC = null; render(); }); await page.waitForSelector('#orCalWeek'); }
 ok('… each block wide enough to read (not 3–4 letters), with its team’s name on it', (await page.$$eval('#orCalWeek .orCwBlock', es => es.map(e => e.getBoundingClientRect().width))).every(w => w >= 100) && /Harbour Church/.test(await txt(page, '#orCalWeek .orCwBlock .orCwTeam')));
 ok('… each team its own colour', await page.evaluate(() => { const c = orCalTrips_().map(x => orTeamColor_(x.id)); return new Set(c).size === c.length; }));
 await page.dispatchEvent('#orCalWeek .orCwBlock', 'pointerenter', { pointerType: 'mouse', clientX: 120, clientY: 300 });

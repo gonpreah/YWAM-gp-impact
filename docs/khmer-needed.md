@@ -10184,3 +10184,18 @@ The Cafe plans its events; staff and teams say whether they’ll join. Translate
 | Pick a day from today on. | សូមជ្រើសថ្ងៃចាប់ពីថ្ងៃនេះទៅ។ |
 | The end has to be after the start. | ម៉ោងបញ្ចប់ត្រូវនៅក្រោយម៉ោងចាប់ផ្តើម។ |
 
+## 252. Outreach schedules: the Teams drop-down, and zoom the week (36-outreach.js, Dec 2026)
+
+The calendar's teams chosen from a drop-down of tick boxes, a team picked from a drop-down, and − / Whole week / ＋ to zoom the week in and out (pinch works too). "ក្រុម" in the sentences is the Teams button's own name. Translated by Claude, not yet reviewed.
+
+| English | Khmer (draft) |
+|---|---|
+| All the teams at once, like a calendar: choose the teams to show under Teams, then tap a day or a visit. | ក្រុមទាំងអស់ក្នុងពេលតែមួយ ដូចប្រតិទិន៖ ជ្រើសក្រុមដែលត្រូវបង្ហាញនៅក្រោម ក្រុម រួចចុចលើថ្ងៃ ឬការទៅសួរសុខទុក្ខមួយ។ |
+| Open {team}’s schedule | បើកកាលវិភាគរបស់ {team} |
+| No teams ticked — open Teams to choose which to show. | មិនទាន់គូសធីកក្រុមណាទេ — បើក ក្រុម ដើម្បីជ្រើសក្រុមដែលត្រូវបង្ហាញ។ |
+| Choose a team under Teams to see its days here. | ជ្រើសក្រុមមួយនៅក្រោម ក្រុម ដើម្បីមើលថ្ងៃរបស់វានៅទីនេះ។ |
+| Zoom | ពង្រីក/បង្រួម |
+| Zoom out | បង្រួម |
+| Zoom in | ពង្រីក |
+| Whole week | មួយសប្តាហ៍ពេញ |
+
