@@ -951,6 +951,13 @@ function miniDashboardHtml(){
         (bg?'<button class="btn ghost" id="dashBgClearBtn" style="width:auto;margin:0;padding:9px 14px">'+esc(t('Remove'))+'</button>':'')+
       '</div>'+
       '<input type="file" accept="image/*" id="dashBgInput" style="display:none">'+
+      /* light or dark, here too (Dec 2026, Uriah) — the same choice as Profile & settings → Appearance */
+      '<label class="f">'+esc(t('Appearance'))+'</label>'+
+      '<div class="seg" id="dashTheme">'+
+        '<button data-theme-set="" class="'+(savedTheme()===''?'on':'')+'">'+esc(t('Auto'))+'</button>'+
+        '<button data-theme-set="light" class="'+(savedTheme()==='light'?'on':'')+'">'+esc(t('Light'))+'</button>'+
+        '<button data-theme-set="dark" class="'+(savedTheme()==='dark'?'on':'')+'">'+esc(t('Dark'))+'</button>'+
+      '</div>'+
       '<button class="btn" id="dashCustomDone" style="margin-top:12px">'+esc(t('Done'))+'</button>'+
     '</div>';
   }

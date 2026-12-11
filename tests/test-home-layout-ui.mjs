@@ -120,6 +120,10 @@ mem.goals.push({ staffId: 'me', week: WK - 1, year: YR, items: [{ text: 'Visit t
   ok('⚙️ opens the colour and photo options where you can see them, not below the card', await page.evaluate(() => {
     const el = document.getElementById('dashColorInput'); if (!el) return false; const r = el.getBoundingClientRect(); return r.top >= 0 && r.bottom <= innerHeight; }));
   await page.screenshot({ path: OUT + '/home-customize.png' });
+  await page.click('#dashTheme [data-theme-set="dark"]'); await page.waitForTimeout(300);
+  ok('⚙️ has light or dark: Dark sets it, the options stay open', await page.evaluate(() => document.documentElement.getAttribute('data-theme') === 'dark' && !!document.getElementById('dashCustom') && document.querySelector('#dashTheme [data-theme-set="dark"]').classList.contains('on')));
+  await page.click('#dashTheme [data-theme-set=""]'); await page.waitForTimeout(300);
+  ok('… and Auto puts it back', await page.evaluate(() => !document.documentElement.hasAttribute('data-theme')));
   await page.click('#dashCustomDone'); await page.waitForTimeout(300);
   ok('… and Done closes them', !(await page.$('#dashCustom')));
   ok('no quick-jump strip, no "My week" heading', !(await page.$('.quickBar')) && !/My week \d/.test(await page.$eval('#main', e => e.innerText)));
