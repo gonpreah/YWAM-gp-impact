@@ -10199,3 +10199,23 @@ The calendar's teams chosen from a drop-down of tick boxes, a team picked from a
 | Zoom in | ពង្រីក |
 | Whole week | មួយសប្តាហ៍ពេញ |
 
+## 253. Evangelism highlighted, the Team calendar, and Coming up with the Now line (36-outreach.js, 49-evhub.js, Dec 2026)
+
+On Evangelism's My Ministry, visits to Evangelism are marked 📣 on the teams' calendar, with a chip to show only those; its "Team schedule" tab is now "Team calendar". The calendar gains a "Coming up" list day by day with a red "Now" line; Outreach Teams' Today shows today and tomorrow. Translated by Claude, not yet reviewed.
+
+| English | Khmer (draft) |
+|---|---|
+| Team calendar | ប្រតិទិនក្រុម |
+| Evangelism is highlighted | ការផ្សាយដំណឹងល្អត្រូវបានគូសបញ្ជាក់ |
+| 1 in the next 7 days | ១ ក្នុង ៧ ថ្ងៃខាងមុខ |
+| {n} in the next 7 days | {n} ក្នុង ៧ ថ្ងៃខាងមុខ |
+| Evangelism only | តែការផ្សាយដំណឹងល្អ |
+| Nothing more planned today. | ថ្ងៃនេះគ្មានអ្វីគ្រោងទុកទៀតទេ។ |
+| Nothing planned in these days for the teams you’re showing. | គ្មានអ្វីគ្រោងទុកក្នុងថ្ងៃទាំងនេះសម្រាប់ក្រុមដែលអ្នកកំពុងបង្ហាញទេ។ |
+| Show more days | បង្ហាញថ្ងៃបន្ថែម |
+| today and tomorrow | ថ្ងៃនេះ និងថ្ងៃស្អែក |
+| No teams here or coming. | គ្មានក្រុមនៅទីនេះ ឬកំពុងមកទេ។ |
+| See everything coming | មើលអ្វីៗទាំងអស់ដែលនឹងមកដល់ |
+| All the teams on one calendar | ក្រុមទាំងអស់នៅលើប្រតិទិនតែមួយ |
+| Tick the teams you want to see together. Evangelism is highlighted 📣 | គូសធីកក្រុមដែលអ្នកចង់មើលជាមួយគ្នា។ ការផ្សាយដំណឹងល្អត្រូវបានគូសបញ្ជាក់ 📣 |
+
