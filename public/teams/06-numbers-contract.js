@@ -848,7 +848,7 @@ function mmTabsFor_(sel, mine, schedH){
   } else if(isEvMinistry_(sel.dept, sel.min)){
     /* Evangelism, built round the EV leader (Dec 2026, Andrew): This week · Team schedule (the one Outreach Teams keeps) · Local
        outreach, then Ministries & contacts and the rest on Our tools (teams/49-evhub.js) */
-    out=[['evhub',t('This week')],['orsched',t('Team schedule')],['ordir',t('Ministries & contacts')],['numbers',t('Scorecard')]];
+    out=[['evhub',t('This week')],['orsched',t('Team calendar')],['ordir',t('Ministries & contacts')],['numbers',t('Scorecard')]];
   } else if(isTeamsMinistry_(sel.dept, sel.min)){
     out=[['teams',t('Teams')],['orsched',t('Outreach schedules')],['localout',t('Local outreach')],['ordir',t('Ministries & contacts')],['orhunt',t('Scavenger hunt')],['orchurch',t('Churches')]];   // the teams' days with the ministries, and every ministry's people and place (teams/36-outreach.js)
   } else if(isIcpMinistry_(sel.dept, sel.min)){
@@ -1046,6 +1046,7 @@ function myMinistryHtml(){
   S.mmSkip=autoMetricsFor(S.me.campus, sel.dept, sel.min);   // what counts itself (GPDTS) is not "logged" by hand
   if(cur===tabs[0][0] && tdToolMin_(sel) && !isWorshipMinistry_(sel.dept, sel.min)) mmTop+=todayStripHtml_(sel);
   if(cur===tabs[0][0] && cur!=='evhub' && typeof orComingHtml_==='function') mmTop+=orComingHtml_(sel);   // teams coming to help this ministry (teams/36-outreach.js)   // a ministry with its own daily home: the streak, the ring, the win of the day on top of it (teams/31-today.js)
+  S.orEv=typeof isEvMinistry_==='function' && isEvMinistry_(sel.dept, sel.min);   // Evangelism's page highlights evangelism on the teams' calendar (36-outreach.js orEvHi_)
   if(cur==='mmtoday') pane=todayPaneHtml_(sel);
   else if(cur==='evhub') pane=evHubHtml_(sel);   // Evangelism's week: teams, visits, ministries to ask, transport (teams/49-evhub.js)   // Today: tap counters, the week's ring, the streak, the win of the day, the Friday wrap
   else if(DTS_TABS.indexOf(cur)>-1) pane=dtsPaneHtml_(cur);

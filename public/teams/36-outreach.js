@@ -318,8 +318,8 @@ function orAgendaHtml_(tr, items, can){
     if(rh.length) h+='<div class="orRhyLine" data-orrhyday="'+d+'">'+rh.map(function(r){ return '<span'+(r.allDay ? ' class="orRhyAll"' : '')+'>'+esc((r.icon||'')+' '+(r.allDay ? t(r.name)+' · '+t('All day') : orTime_(r.from)+' '+t(r.name)))+'</span>'; }).join('')+'</div>';
     if(!vis.length) h+='<div class="orFree">'+esc(t('Nothing planned'))+'</div>';
     vis.forEach(function(it){ var sb=orSubOf_(it.min, it.sub), m=it.min ? (sb && sb.location ? { location:sb.location } : (S.or.data.mins||{})[it.min]||{}) : { location:it.place||'' };
-      h+='<button type="button" class="orVisit'+(it.min?'':' own')+'" data-orvisit="'+esc(it.id)+'|'+d+'"'+(can?'':' disabled')+'><span class="orVisitTime">'+esc(orWhen_(it))+'</span>'+
-        '<span class="orVisitBody"><b>'+esc(orItemName_(it))+'</b>'+(it.freq!=='none' ? ' <span class="orRep" title="'+esc(t('Repeats'))+'">🔁</span>' : '')+
+      h+='<button type="button" class="orVisit'+(it.min?'':' own')+(orEvHi_(it)?' evHi':'')+'" data-orvisit="'+esc(it.id)+'|'+d+'"'+(can?'':' disabled')+'><span class="orVisitTime">'+esc(orWhen_(it))+'</span>'+
+        '<span class="orVisitBody"><b>'+orEvTag_(it)+esc(orItemName_(it))+'</b>'+(it.freq!=='none' ? ' <span class="orRep" title="'+esc(t('Repeats'))+'">🔁</span>' : '')+
         '<span class="rowSub">'+[orDaysOf_(it) ? '📆 '+esc(orDaysOf_(it)) : '', m.location ? '📍 '+esc(m.location) : '', orGroupLbl_(tr.id, it) ? esc(orGroupLbl_(tr.id, it)) : '', it.people ? '👥 '+esc(gpT('{n} people',{n:it.people})) : '', it.note ? esc(it.note) : ''].filter(Boolean).join(' · ')+'</span></span></button>';
     });
     h+='</div>';
@@ -436,16 +436,16 @@ function orWeekHtml_(tr, items, can){
       lanes[L]=b; at.push(L);
     });
     var nL=Math.max(1, lanes.length);
-    h+='<div class="orWkCol'+(inS?'':' out')+(d===today?' today':'')+'" data-orcol="'+d+'"'+(inS && can?' data-orcolcan="1"':'')+' style="height:'+orZpx_(H)+'">';
+    h+='<div class="orWkCol'+(inS?'':' out')+(d===today?' today':'')+'" data-orcol="'+d+'"'+(inS && can?' data-orcolcan="1"':'')+' style="height:'+orZpx_(H)+'">'+(d===today ? orNowLineHtml_(h0, h1) : '');
     if(inS) orRhythmOn_(d).filter(function(r){ return !r.allDay; }).forEach(function(r){
       var top=(orMin_(r.from)-h0)/60*OR_HOUR_PX, ht=Math.max(14, (orMin_(r.to)-orMin_(r.from))/60*OR_HOUR_PX-1);
       h+='<div class="orBase" data-orbase="'+esc(r.id)+'" style="top:'+orZpx_(top)+';height:'+orZpx_(ht)+'" title="'+esc(t(r.name)+' '+orTimes_(r.from, r.to))+'"><span>'+esc((r.icon||'')+' '+t(r.name))+'</span></div>';
     });
     list.forEach(function(it, i){
       var top=(orMin_(it.from)-h0)/60*OR_HOUR_PX, ht=Math.max(22, (orMin_(it.to)-orMin_(it.from))/60*OR_HOUR_PX-2);
-      h+='<button type="button" class="orBlock'+(it.freq!=='none'?' rep':'')+(it.min?'':' own')+'" data-orvisit="'+esc(it.id)+'|'+d+'"'+(can && it.freq==='none' && !(it.end>it.date) ? ' data-ordrag="'+esc(it.id)+'"' : '')+(can?'':' disabled')+
+      h+='<button type="button" class="orBlock'+(it.freq!=='none'?' rep':'')+(it.min?'':' own')+(orEvHi_(it)?' evHi':'')+'" data-orvisit="'+esc(it.id)+'|'+d+'"'+(can && it.freq==='none' && !(it.end>it.date) ? ' data-ordrag="'+esc(it.id)+'"' : '')+(can?'':' disabled')+
         ' style="top:'+orZpx_(top)+';height:'+orZpx_(ht)+';left:calc('+(at[i]*100/nL)+'% + 1px);width:calc('+(100/nL)+'% - 2px)">'+
-        '<b>'+esc(orItemName_(it))+'</b><span>'+esc(orTime_(it.from))+(it.freq!=='none'?' 🔁':'')+(it.group && orGroupOf_(tr.id, it.group) ? ' · '+esc(orGroupOf_(tr.id, it.group).name) : '')+'</span></button>';
+        '<b>'+orEvTag_(it)+esc(orItemName_(it))+'</b><span>'+esc(orTime_(it.from))+(it.freq!=='none'?' 🔁':'')+(it.group && orGroupOf_(tr.id, it.group) ? ' · '+esc(orGroupOf_(tr.id, it.group).name) : '')+'</span></button>';
     });
     h+='</div>';
   });
@@ -453,6 +453,7 @@ function orWeekHtml_(tr, items, can){
 }
 function orBindWeek_(tr){
   var wk=document.getElementById('orWeek'); if(!wk) return;
+  orNowTick_();
   var can=S.or.data.canEdit, h0=Number(wk.getAttribute('data-orh0'))||420;
   var pv=document.getElementById('orWkPrev'), nx=document.getElementById('orWkNext');
   if(pv) pv.onclick=function(){ gpTap(); S.or.wk=orAddDays_(orWeekStart_(tr), -7); render(); };
@@ -714,6 +715,10 @@ function bindOutreach_(){
   orErrInit_();
   if(!orHave_() && !(S.or && S.or.err)) orLoad_();
   var rt=document.getElementById('orRetry'); if(rt) rt.onclick=function(){ S.or.err=''; S.or.data=null; orLoad_(); render(); };
+  document.querySelectorAll('#orTodayList [data-orcalgo]').forEach(function(b){ b.onclick=function(){ gpTap(); var p=b.getAttribute('data-orcalgo').split('|');
+    S.mmTab='orsched'; S.or.view='cal'; S.or.cday=p[2]; orSheetGo_(p[0], p[1], p[2]); window.scrollTo(0,0); }; });
+  var ta=document.getElementById('orTodayAll'); if(ta) ta.onclick=function(){ gpTap(); S.mmTab='orsched'; S.or.view='cal'; S.or.cview='list'; S.or.trip=''; render(); window.scrollTo(0,0); };
+  if(document.getElementById('orTodayList')) orNowTick_();
   document.querySelectorAll('[data-ortrip]').forEach(function(b){ b.onclick=function(){ gpTap(); S.or.trip=b.getAttribute('data-ortrip'); S.or.form=null; S.or.sheet=false;
     S.or.wk=b.hasAttribute('data-oradday') ? orMonday_(b.getAttribute('data-oradday')) : '';
     if(b.hasAttribute('data-orgo')){ S.mmTab='orsched'; } render(); window.scrollTo(0,0); }; });
@@ -1070,7 +1075,7 @@ function orTodayHtml_(){
   var today=todayStr(), soon=orAddDays_(today, 60);
   var need=(S.or.data.trips||[]).filter(function(x){ return x.status!=='cancelled' && x.from && x.to>=today && x.from<=soon && orStatusOf_(x.id)!=='pub' && orStatusOf_(x.id)!=='changed'; })
     .sort(function(a,b){ return a.from<b.from?-1:1; });
-  var h='<div class="card" id="orToday"><h3 style="margin-top:0">📅 '+esc(t('Outreach schedules'))+'</h3>';
+  var h=orTodayComingHtml_()+'<div class="card" id="orToday"><h3 style="margin-top:0">📅 '+esc(t('Outreach schedules'))+'</h3>';
   if(!need.length) return h+'<p class="sub" style="margin:0">'+esc(t('Every team coming in the next two months has a published schedule.'))+'</p></div>';
   h+='<p class="sub" style="margin:0 0 8px">'+esc(gpT('{n} teams coming in the next two months still need a published schedule',{n:need.length}))+'</p><div class="orList">';
   return h+need.slice(0,6).map(function(x){ return orTripRowHtml_(x).replace('data-ortrip=', 'data-orgo data-ortrip='); }).join('')+'</div></div>';
@@ -1318,11 +1323,33 @@ function orCalShown_(){ var hide=orHideGet_(); return orCalTrips_().filter(funct
 function orCalMonth_(){ return S.or.cmon || todayStr().slice(0,7); }
 function orMonthName_(ym){ return new Date(ym+'-01T00:00:00').toLocaleDateString(CAL_LOC(), { month:'long', year:'numeric' }); }
 function orMonthAdd_(ym, n){ var y=Number(ym.slice(0,4)), m=Number(ym.slice(5,7))-1+n; y+=Math.floor(m/12); m=((m%12)+12)%12; return y+'-'+('0'+(m+1)).slice(-2); }
+/* Evangelism, picked out on its own page (Dec 2026, Andrew: "in the evangelism my ministry, things that are marked evangelism, can you
+   highlight that"): on Evangelism's My Ministry (S.orEv, set as the page is drawn) a visit to Evangelism — the ministry, or something of
+   our own named so — is outlined in marigold with 📣, and "📣 Evangelism only" on the calendar shows just those. */
+function orIsEv_(it){ if(!it) return false; var re=/evangel|ផ្សាយដំណឹងល្អ/i; if(it.min) return /\|Evangelism$/.test(it.min) || re.test(orMinLabel_(it.min)); return re.test(String(it.title||'')); }
+function orEvHi_(it){ return !!S.orEv && orIsEv_(it); }
+function orEvTag_(it){ return orEvHi_(it) && !/evangel|ផ្សាយដំណឹងល្អ/i.test(orItemName_(it)) ? '<span class="evHiTag" title="'+esc(t('Evangelism'))+'" aria-label="'+esc(t('Evangelism'))+'">📣</span>' : ''; }
+/* the time now on Cambodia's clock, and the red line / row that says where the day is (Dec 2026, Andrew: "show a line in where it's at in
+   the time of day"); one timer moves them all once a minute without a redraw */
+function orNowHm_(){ return new Date(Date.now()+7*3600e3).toISOString().slice(11,16); }
+function orNowLineHtml_(h0, h1){ var hm=orNowHm_(), nm=orMin_(hm); if(nm<h0 || nm>h1) return '';
+  return '<div class="toNowLine orNowLine" data-orh0="'+h0+'" style="top:'+orZpx_((nm-h0)/60*OR_HOUR_PX)+'" aria-label="'+esc(gpT('Now · {time}',{time:orTime_(hm)}))+'"><span>'+esc(orTime_(hm))+'</span></div>'; }
+function orNowRowHtml_(){ return '<div class="toNowRow orNowRow" data-ornow="1"><b>'+esc(gpT('Now · {time}',{time:orTime_(orNowHm_())}))+'</b></div>'; }
+var _orNowT=null;
+function orNowTick_(){
+  if(_orNowT || !document.querySelector('.orNowLine, .orNowRow')) return;
+  _orNowT=setInterval(function(){
+    var hm=orNowHm_(), L=document.querySelectorAll('.orNowLine'), R=document.querySelectorAll('.orNowRow b');
+    L.forEach(function(el){ var h0=Number(el.getAttribute('data-orh0'))||0; el.style.top=orZpx_((orMin_(hm)-h0)/60*OR_HOUR_PX); var sp=el.querySelector('span'); if(sp) sp.textContent=orTime_(hm); });
+    R.forEach(function(b){ b.textContent=gpT('Now · {time}',{time:orTime_(hm)}); });
+    if(!L.length && !R.length){ clearInterval(_orNowT); _orNowT=null; }
+  }, 60000);
+}
 /* the shown teams' visits on a day, by time — ministry visits and our own (✨) both; drafts marked */
 function orCalDayItems_(d, shown){
-  var out=[];
+  var out=[], evOnly=!!(S.orEv && S.or.evOnly);
   shown.forEach(function(tr){ if(d<tr.from || d>tr.to) return; var sc=orSched_(tr.id); if(!sc) return;
-    (sc.items||[]).forEach(function(it){ if(orOccur_(it, d, d).length) out.push({ tr:tr, it:it, draft:!sc.pub }); }); });
+    (sc.items||[]).forEach(function(it){ if(evOnly && !orIsEv_(it)) return; if(orOccur_(it, d, d).length) out.push({ tr:tr, it:it, draft:!sc.pub }); }); });
   return out.sort(function(a,b){ var A=a.it.allDay?'':a.it.from, B=b.it.allDay?'':b.it.from; return A<B?-1:A>B?1:0; });
 }
 /* each team a lane, like a calendar's bars: a team takes the first lane free by its first day */
@@ -1343,8 +1370,8 @@ function orCalHtml_(){
   var h='<div id="orCal">';
   /* Month | Week, and the teams as a drop-down of tick boxes beside it (Dec 2026, Andrew: "instead of the sliding thing with your fingers,
      can you do like a drop down … check off which ones you want to view … easier, especially on the mobile") */
-  var cv=S.or.cview==='week' ? 'week' : 'month', open=!!S.or.teamsOpen;
-  h+='<div class="orCalTop"><div class="campusSeg orCalView" id="orCalView" role="tablist">'+[['month','🗓️','Month'],['week','📅','Week']].map(function(v){
+  var cv=S.or.cview==='week' || S.or.cview==='list' ? S.or.cview : 'month', open=!!S.or.teamsOpen;
+  h+='<div class="orCalTop"><div class="campusSeg orCalView" id="orCalView" role="tablist">'+[['month','🗓️','Month'],['week','📅','Week'],['list','☰','Coming up']].map(function(v){
     return '<button class="campusBtn'+(cv===v[0]?' on':'')+'" data-orcview="'+v[0]+'" role="tab" aria-selected="'+(cv===v[0])+'">'+v[1]+' '+esc(t(v[2]))+'</button>'; }).join('')+'</div>';
   if(trips.length) h+='<button type="button" class="orTeamsBtn'+(open?' on':'')+'" id="orCalTeamsBtn" aria-expanded="'+open+'" aria-controls="orCalTeams">👥 <span><b>'+esc(t('Teams'))+'</b>'+
     '<small id="orCalCount">'+esc(gpT('{n} of {m} shown',{n:shown.length, m:trips.length}))+'</small></span><i aria-hidden="true">'+(open?'▴':'▾')+'</i></button>';
@@ -1362,7 +1389,9 @@ function orCalHtml_(){
       '<button type="button" class="btn small" id="orCalTeamsDone">'+esc(t('Done'))+'</button></section>';
   else if(shown.length) h+='<div class="orCalLegend" id="orCalLegend">'+shown.map(function(x){ return '<span class="orLegend cal-'+orTeamColor_(x.id)+'"><i class="calDot" aria-hidden="true"></i>'+esc(x.name||t('Team'))+'</span>'; }).join('')+'</div>';
   else h+='<p class="hint" id="orCalNone" style="margin:0 0 10px">'+esc(t('No teams ticked — open Teams to choose which to show.'))+'</p>';
+  if(S.orEv && trips.length) h+=orEvBarHtml_(shown);
   if(cv==='week') return h+orCalWeekHtml_(shown)+'</div>';
+  if(cv==='list') return h+orCalListHtml_(shown, S.or.listN||OR_LIST_DAYS)+'</div>';
   /* the month */
   var ym=orCalMonth_(), first=ym+'-01', start=orMonday_(first), lane=orCalLanes_(shown);
   var sel=S.or.cday && S.or.cday.slice(0,7)===ym ? S.or.cday : (today.slice(0,7)===ym ? today : ((shown.filter(function(x){ return x.to>=first && x.from.slice(0,7)<=ym; })[0]||{}).from||first));
@@ -1401,8 +1430,8 @@ function orCalDayHtml_(d, shown){
   if(!here.length) return h+'<p class="sub" style="margin:4px 0 0">'+esc(shown.length ? t('None of the teams you’re showing are here this day.') : t('Choose a team under Teams to see its days here.'))+'</p></section>';
   if(!items.length) h+='<p class="sub" style="margin:4px 0 8px">'+esc(t('Nothing planned yet for the teams here.'))+'</p>';
   h+=items.map(function(r){ var it=r.it;
-    return '<button type="button" class="orCalItem cal-'+orTeamColor_(r.tr.id)+'" data-orcalgo="'+esc(r.tr.id+'|'+it.id+'|'+d)+'"><span class="orCalT">'+esc(orWhen_(it))+'</span>'+
-      '<span class="orCalWhat"><b>'+esc(orItemName_(it))+'</b><small>'+esc((r.tr.name||t('Team'))+(orGroupOf_(r.tr.id, it.group) ? ' · '+orGroupOf_(r.tr.id, it.group).name : '')+(it.people ? ' · '+gpT('{n} people',{n:it.people}) : ''))+'</small></span>'+
+    return '<button type="button" class="orCalItem cal-'+orTeamColor_(r.tr.id)+(orEvHi_(it)?' evHi':'')+'" data-orcalgo="'+esc(r.tr.id+'|'+it.id+'|'+d)+'"><span class="orCalT">'+esc(orWhen_(it))+'</span>'+
+      '<span class="orCalWhat"><b>'+orEvTag_(it)+esc(orItemName_(it))+'</b><small>'+esc((r.tr.name||t('Team'))+(orGroupOf_(r.tr.id, it.group) ? ' · '+orGroupOf_(r.tr.id, it.group).name : '')+(it.people ? ' · '+gpT('{n} people',{n:it.people}) : ''))+'</small></span>'+
       (r.draft ? '<span class="orDraftTag">'+esc(t('Draft'))+'</span>' : '')+'</button>'; }).join('');
   if(S.or.data.canEdit) h+='<button type="button" class="btn small orCalAdd" data-orcaladd="'+d+'">＋ '+esc(t('Add a visit this day'))+'</button>';
   h+='<div class="orCalHere"><span class="hint">'+esc(t('Open a team’s schedule:'))+'</span>'+here.map(function(x){ return '<button type="button" class="orCalHereBtn cal-'+orTeamColor_(x.id)+'" data-ortrip="'+esc(x.id)+'" data-oradday="'+d+'">'+esc(x.name||t('Team'))+' ›</button>'; }).join('')+'</div>';
@@ -1447,21 +1476,21 @@ function orCalWeekHtml_(shown){
     return '<span class="'+(here.length?'':'out ')+(d===today?'today':'')+'"><span class="orCwDay">'+esc(t(OR_DOW[orWd_(d)]))+'<b>'+Number(d.slice(8))+'</b>'+
       (here.length ? '<span class="orCwDots" aria-hidden="true">'+here.map(function(x){ return '<i class="calDot cal-'+orTeamColor_(x.id)+'"></i>'; }).join('')+'</span>' : '')+'</span></span>'; }).join('')+'</div>';
   if(days.some(function(d){ return all[d].length || rhyAll[d].length; })) h+='<div class="orWkAll" style="grid-template-columns:'+cols+'"><span class="orWkAllLbl">'+esc(t('All day'))+'</span>'+days.map(function(d){
-    return '<div class="orWkAllCell">'+rhyAll[d].map(function(r){ return '<span class="orAllChip orBaseAll" data-orbase="'+esc(r.id)+'">'+esc((r.icon||'')+' '+t(r.name))+'</span>'; }).join('')+all[d].map(function(r){ return '<button type="button" class="orAllChip orCwAll cal-'+orTeamColor_(r.tr.id)+'" data-orcalgo="'+esc(r.tr.id+'|'+r.it.id+'|'+d)+'" data-ortip="'+esc(orTipTxt_(r.tr, r.it, d, r.draft))+'">'+
+    return '<div class="orWkAllCell">'+rhyAll[d].map(function(r){ return '<span class="orAllChip orBaseAll" data-orbase="'+esc(r.id)+'">'+esc((r.icon||'')+' '+t(r.name))+'</span>'; }).join('')+all[d].map(function(r){ return '<button type="button" class="orAllChip orCwAll cal-'+orTeamColor_(r.tr.id)+(orEvHi_(r.it)?' evHi':'')+'" data-orcalgo="'+esc(r.tr.id+'|'+r.it.id+'|'+d)+'" data-ortip="'+esc(orTipTxt_(r.tr, r.it, d, r.draft))+'">'+
       '<small>'+esc(r.tr.name||t('Team'))+'</small>'+esc(orItemName_(r.it))+'</button>'; }).join('')+'</div>'; }).join('')+'</div>';
   h+='<div class="orWkBody" style="grid-template-columns:'+cols+'"><div class="orWkHours">'+hours.map(function(m){ return '<span style="height:'+orZpx_(OR_HOUR_PX)+'">'+esc(orTime_(orHm_(m)))+'</span>'; }).join('')+'</div>';
   days.forEach(function(d){
     var list=occ[d], at=atOf[d], nL=lanesOf[d], here=shown.some(function(x){ return x.from<=d && x.to>=d; });
-    h+='<div class="orWkCol'+(here?'':' out')+(d===today?' today':'')+'" data-orcwcol="'+d+'"'+(here && can ? ' data-orcwcan="1"' : '')+' style="height:'+orZpx_(H)+'">';
+    h+='<div class="orWkCol'+(here?'':' out')+(d===today?' today':'')+'" data-orcwcol="'+d+'"'+(here && can ? ' data-orcwcan="1"' : '')+' style="height:'+orZpx_(H)+'">'+(d===today ? orNowLineHtml_(h0, h1) : '');
     rhy[d].forEach(function(r){
       var top=(orMin_(r.from)-h0)/60*OR_HOUR_PX, ht=Math.max(14, (orMin_(r.to)-orMin_(r.from))/60*OR_HOUR_PX-1);
       h+='<div class="orBase" data-orbase="'+esc(r.id)+'" style="top:'+orZpx_(top)+';height:'+orZpx_(ht)+'" title="'+esc(t(r.name)+' '+orTimes_(r.from, r.to))+'"><span>'+esc((r.icon||'')+' '+t(r.name))+'</span></div>';
     });
     list.forEach(function(r, i){ var it=r.it, g=orGroupOf_(r.tr.id, it.group);
       var top=(orMin_(it.from)-h0)/60*OR_HOUR_PX, ht=Math.max(30, (orMin_(it.to)-orMin_(it.from))/60*OR_HOUR_PX-2);
-      h+='<button type="button" class="orBlock orCwBlock cal-'+orTeamColor_(r.tr.id)+(r.draft?' draft':'')+(it.min?'':' own')+'" data-orcalgo="'+esc(r.tr.id+'|'+it.id+'|'+d)+'" data-ortip="'+esc(orTipTxt_(r.tr, it, d, r.draft))+'"'+
+      h+='<button type="button" class="orBlock orCwBlock cal-'+orTeamColor_(r.tr.id)+(r.draft?' draft':'')+(it.min?'':' own')+(orEvHi_(it)?' evHi':'')+'" data-orcalgo="'+esc(r.tr.id+'|'+it.id+'|'+d)+'" data-ortip="'+esc(orTipTxt_(r.tr, it, d, r.draft))+'"'+
         ' style="top:'+orZpx_(top)+';height:'+orZpx_(ht)+';left:calc('+(at[i]*100/nL)+'% + 2px);width:calc('+(100/nL)+'% - 4px)">'+
-        '<small class="orCwTeam">'+esc((r.tr.name||t('Team'))+(g ? ' · '+g.name : ''))+'</small><b>'+esc(orItemName_(it))+'</b><span>'+esc(orTimes_(it.from, it.to))+(r.draft ? ' · '+esc(t('Draft')) : '')+'</span></button>';
+        '<small class="orCwTeam">'+esc((r.tr.name||t('Team'))+(g ? ' · '+g.name : ''))+'</small><b>'+orEvTag_(it)+esc(orItemName_(it))+'</b><span>'+esc(orTimes_(it.from, it.to))+(r.draft ? ' · '+esc(t('Draft')) : '')+'</span></button>';
     });
     h+='</div>';
   });
@@ -1475,6 +1504,51 @@ function orCwRhyBtn_(){
   if(!orRhythm_().length) return '';
   var on=orCwRhyOn_();
   return '<button type="button" class="chip orCwRhy'+(on?' on':'')+'" id="orCwRhy" aria-pressed="'+on+'">🔁 '+esc(t('Every week at the base'))+'</button>';
+}
+/* Evangelism's line on its calendar: what is highlighted, how many this week, and "📣 Evangelism only" */
+function orEvBarHtml_(shown){
+  var today=todayStr(), n=0;
+  for(var i=0;i<7;i++){ var d=orAddDays_(today, i); shown.forEach(function(tr){ if(d<tr.from || d>tr.to) return; var sc=orSched_(tr.id); if(!sc) return;
+    (sc.items||[]).forEach(function(it){ if(orIsEv_(it) && orOccur_(it, d, d).length) n++; }); }); }
+  var on=!!S.or.evOnly;
+  return '<div class="orEvBar" id="orEvBar"><span class="orEvTxt"><span class="evHiTag" aria-hidden="true">📣</span> '+esc(t('Evangelism is highlighted'))+
+    ' · <b id="orEvN">'+esc(n===1 ? t('1 in the next 7 days') : gpT('{n} in the next 7 days',{n:n}))+'</b></span>'+
+    '<button type="button" class="chip orEvOnly'+(on?' on':'')+'" id="orEvOnly" aria-pressed="'+on+'">📣 '+esc(t('Evangelism only'))+'</button></div>';
+}
+/* ☰ Coming up (Dec 2026, Andrew: "a list of what's coming as well with different color coordination with the different teams, and show a line
+   in where it's at in the time of day"): the shown teams' visits from today, day by day, each in its team's colour; today has the red "Now"
+   line between what is over (greyed) and what is next. `compact` (Outreach Teams' Today): just today and tomorrow, every team. */
+var OR_LIST_DAYS=14;
+function orCalListHtml_(shown, n, compact){
+  var today=todayStr(), now=orNowHm_(), h='<div class="orCalList" id="'+(compact ? 'orTodayList' : 'orCalList')+'">', any=false;
+  for(var i=0;i<n;i++){
+    var d=orAddDays_(today, i), items=orCalDayItems_(d, shown), here=shown.filter(function(x){ return x.from<=d && x.to>=d; });
+    var come=here.filter(function(x){ return x.from===d; }), go=here.filter(function(x){ return x.to===d; });
+    if(d!==today && !items.length && !come.length && !go.length) continue;
+    any=any || items.length>0;
+    h+='<section class="orListDay'+(d===today?' today':'')+'" data-orlistday="'+d+'"><h4>'+esc(d===today ? t('Today')+' · '+orDay_(d) : i===1 ? t('Tomorrow')+' · '+orDay_(d) : orDay_(d, true))+'</h4>';
+    if(come.length) h+='<p class="orCalCome">🛬 '+esc(gpT('Arriving: {names}',{names:come.map(function(x){ return x.name; }).join(', ')}))+'</p>';
+    if(go.length) h+='<p class="orCalCome">🛫 '+esc(gpT('Leaving: {names}',{names:go.map(function(x){ return x.name; }).join(', ')}))+'</p>';
+    var nowDone=d!==today;
+    items.forEach(function(r){ var it=r.it, g=orGroupOf_(r.tr.id, it.group), past=d===today && !it.allDay && it.to && it.to<=now;
+      if(!nowDone && !it.allDay && it.from && it.from>now){ nowDone=true; h+=orNowRowHtml_(); }
+      h+='<button type="button" class="orCalItem cal-'+orTeamColor_(r.tr.id)+(past?' past':'')+(orEvHi_(it)?' evHi':'')+'" data-orcalgo="'+esc(r.tr.id+'|'+it.id+'|'+d)+'"><span class="orCalT">'+esc(orWhen_(it))+'</span>'+
+        '<span class="orCalWhat"><b>'+orEvTag_(it)+esc(orItemName_(it))+'</b><small><i class="calDot" aria-hidden="true"></i>'+esc((r.tr.name||t('Team'))+(g ? ' · '+g.name : '')+(orVisitPlace_(it) ? ' · 📍 '+orVisitPlace_(it) : ''))+'</small></span>'+
+        (r.draft ? '<span class="orDraftTag">'+esc(t('Draft'))+'</span>' : '')+'</button>'; });
+    if(d===today && !items.length) h+='<p class="sub orListNone" style="margin:4px 0 6px">'+esc(t('Nothing more planned today.'))+'</p>';
+    if(!nowDone) h+=orNowRowHtml_();
+    h+='</section>';
+  }
+  if(!any && !compact) h+='<p class="sub" style="margin:8px 0 0">'+esc(shown.length ? t('Nothing planned in these days for the teams you’re showing.') : t('Choose a team under Teams to see its days here.'))+'</p>';
+  if(!compact) h+='<button type="button" class="btn ghost small" id="orListMore">'+esc(t('Show more days'))+'</button>';
+  return h+'</div>';
+}
+/* Outreach Teams' Today: what is coming today and tomorrow, every team, in its colour */
+function orTodayComingHtml_(){
+  var trips=orCalTrips_(), h='<div class="card orTodayComing" id="orTodayComing"><h3 style="margin-top:0">🗓️ '+esc(t('Coming up'))+' <small>· '+esc(t('today and tomorrow'))+'</small></h3>';
+  if(!trips.length) return h+'<p class="sub" style="margin:0">'+esc(t('No teams here or coming.'))+'</p></div>';
+  if(trips.some(function(x){ return x.from<=orAddDays_(todayStr(), 1); })) h+='<div class="orCalLegend">'+trips.filter(function(x){ return x.from<=orAddDays_(todayStr(), 1); }).map(function(x){ return '<span class="orLegend cal-'+orTeamColor_(x.id)+'"><i class="calDot" aria-hidden="true"></i>'+esc(x.name||t('Team'))+'</span>'; }).join('')+'</div>';
+  return h+orCalListHtml_(trips, 2, true)+'<button type="button" class="btn ghost small" id="orTodayAll">☰ '+esc(t('See everything coming'))+'</button></div>';
 }
 /* the details of a visit, on hover (a mouse) or a long press (a finger) — one floating box, outside the page's own drawing */
 function orTipEl_(){ var el=document.getElementById('orTip'); if(!el){ el=document.createElement('div'); el.id='orTip'; el.className='orTip'; el.setAttribute('role','tooltip'); el.hidden=true; document.body.appendChild(el); } return el; }
@@ -1563,6 +1637,9 @@ function bindOrCal_(){
       var r=col.getBoundingClientRect(), m=h0+Math.floor((e.clientY-r.top)/orHp_()*2)*30; orSheetNew_(col.getAttribute('data-orcwcol'), orHm_(m)); }; });
     orBindTips_(document.getElementById('orCal')); }
   var tb=document.getElementById('orCalTeamsBtn'); if(tb) tb.onclick=function(){ gpTap(); S.or.teamsOpen=!S.or.teamsOpen; render(); };
+  var eo=document.getElementById('orEvOnly'); if(eo) eo.onclick=function(){ gpTap(); S.or.evOnly=!S.or.evOnly; render(); };
+  var lm=document.getElementById('orListMore'); if(lm) lm.onclick=function(){ gpTap(); S.or.listN=(S.or.listN||OR_LIST_DAYS)+OR_LIST_DAYS; render(); };
+  orNowTick_();
   var td2=document.getElementById('orCalTeamsDone'); if(td2) td2.onclick=function(){ gpTap(); S.or.teamsOpen=false; render(); };
 }
 /* the team page: ‹ a drop-down of every team › (Dec 2026, Andrew: "navigating through each team, instead of the sliding thing with your
