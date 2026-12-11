@@ -133,11 +133,14 @@ function kfExpPageHtml_(D){
     kfBillsHtml_(D)+kfOtherHtml_(D)+kfFfHtml_(D)+kfFromAdvHtml_(D)+(r.adv ? kfAdvHtml_(D) : '')+'</section>';
 }
 /* ---- the advances the finance office gives the kitchen in the finance tool (fund "Kitchen") ---- */
+/* a cash advance is handed over in cash; an ABA advance is sent to a joint ABA (e.g. the Kitchen joint ABA) — the finance tool says which */
+function kfAdvAba_(a){ return a && a.kind==='aba'; }
+function kfAdvTitle_(a){ return kfAdvAba_(a) ? gpT('{a} ABA advance',{a:kfUsd_(a.amt)}) : gpT('{a} cash advance',{a:kfUsd_(a.amt)}); }
 function kfAdvCardHtml_(D, a){
   var can=D.can.kitchen, left=Math.round((a.amt-a.spent)*100)/100, pct=a.amt ? Math.min(100, a.spent/a.amt*100) : 0, noRec=a.spends.filter(function(x){ return !x.rec; }).length;
   var days=Math.max(0, Math.round((Date.parse(D.thisWeek)+((new Date(Date.now()+7*3600000)).getUTCDay()+6)%7*864e5-Date.parse(a.date))/864e5));
-  var h='<div class="kfCard kfAdvCard" data-kfadv="'+esc(a.id)+'"><h3>🤝 '+esc(gpT('{a} advance',{a:kfUsd_(a.amt)}))+'</h3>'+
-    '<p class="hint">🔗 '+esc(t('From the finance tool'))+' · '+esc(a.who)+' · '+esc(gpT('given {date}',{date:kfDay_(a.date)}))+' · '+esc(gpT('{n} days out',{n:days}))+'</p>'+
+  var h='<div class="kfCard kfAdvCard'+(kfAdvAba_(a)?' aba':'')+'" data-kfadv="'+esc(a.id)+'" data-kfadvkind="'+(kfAdvAba_(a)?'aba':'cash')+'"><h3>'+(kfAdvAba_(a)?'🏦 ':'💵 ')+esc(kfAdvTitle_(a))+'</h3>'+
+    '<p class="hint">🔗 '+esc(t('From the finance tool'))+(kfAdvAba_(a)&&a.to?' · '+esc(gpT('sent to {to}',{to:a.to})):'')+' · '+esc(a.who)+' · '+esc(gpT('given {date}',{date:kfDay_(a.date)}))+' · '+esc(gpT('{n} days out',{n:days}))+'</p>'+
     (a.memo ? '<p class="kfMemo">“'+esc(a.memo)+'”</p>' : '')+
     '<div class="kfSum3"><div><span>'+esc(t('Advanced'))+'</span><b>'+kfUsd_(a.amt)+'</b></div><div><span>'+esc(t('Spent'))+'</span><b>'+kfUsd_(a.spent)+'</b></div><div class="'+(left<0?'over':'left')+'"><span>'+esc(left<0?t('Over'):t('Left over'))+'</span><b>'+kfUsd_(Math.abs(left))+'</b></div></div>'+
     '<div class="kfBar"><i class="'+(left<0?'over':'')+'" style="width:'+pct+'%"></i></div>';
@@ -151,17 +154,19 @@ function kfAdvCardHtml_(D, a){
       '<div class="kfTwo"><label>'+esc(t('Day'))+'<input type="date" id="kfSpD_'+esc(a.id)+'" value="'+(new Date(Date.now()+7*3600000)).toISOString().slice(0,10)+'"></label><label class="kfChk"><input type="checkbox" id="kfSpR_'+esc(a.id)+'" checked> '+esc(t('Got a receipt'))+'</label></div>'+kfRielHint_()+
       '<div class="kfTwo"><button type="button" class="btn ghost" data-kfclose="adv:'+esc(a.id)+'">'+esc(t('Cancel'))+'</button><button type="submit" class="btn">'+esc(t('Add'))+'</button></div></form>'
     : '<button type="button" class="btn ghost kfAdd" data-kfopen="adv:'+esc(a.id)+'">＋ '+esc(t('Log a spend'))+'</button>';
-  h+='<p class="hint">'+esc(left<0 ? gpT('You’ve spent {a} more than the advance.',{a:kfUsd_(-left)}) : gpT('Bring the receipts and the {a} left over to the finance office.',{a:kfUsd_(left)}))+' '+esc(t('Once they settle it, these spends count in Expenses.'))+'</p></div>';
+  h+='<p class="hint">'+esc(left<0 ? gpT('You’ve spent {a} more than the advance.',{a:kfUsd_(-left)}) : kfAdvAba_(a) ? gpT('Bring the receipts to the finance office; the {a} left stays in the joint ABA until they settle it.',{a:kfUsd_(left)}) : gpT('Bring the receipts and the {a} left over to the finance office.',{a:kfUsd_(left)}))+' '+esc(t('Once they settle it, these spends count in Expenses.'))+'</p></div>';
   return h;
 }
 function kfAdvPageHtml_(D){
   var open=kfAdvOpen_(D), done=(D.advances||[]).filter(function(a){ return a.settled; });
   var ta=open.reduce(function(s,a){ return s+a.amt; },0), ts=open.reduce(function(s,a){ return s+a.spent; },0), l=Math.round((ta-ts)*100)/100;
   var h='<div class="kfAdvs" id="kfAdvs"><div class="kfTiles three">'+kfTile_(t('Advanced'), kfUsd_(ta), esc(gpT('{n} out now',{n:open.length})))+kfTile_(t('Spent'), kfUsd_(ts))+kfTile_(l<0?t('Over'):t('Left over'), kfUsd_(Math.abs(l)), '', l<0?'bad':'good')+'</div>';
-  h+=open.length ? open.map(function(a){ return kfAdvCardHtml_(D, a); }).join('')
-    : '<div class="kfCard"><p class="hint" id="kfNoAdv">'+esc(t('No advance is out right now. When the finance office gives the kitchen an advance in the finance tool (fund: Kitchen), it shows here by itself — then log what you spend from it.'))+'</p></div>';
+  h+=open.length ? [['cash','💵 '+t('Cash advances')],['aba','🏦 '+t('ABA advances')]].map(function(g){ var L=open.filter(function(a){ return (kfAdvAba_(a)?'aba':'cash')===g[0]; }); if(!L.length) return '';
+      var lt=Math.round(L.reduce(function(s,a){ return s+a.amt-a.spent; },0)*100)/100;
+      return '<h3 class="kfAdvGroup" data-kfadvgroup="'+g[0]+'">'+esc(g[1])+' <span class="hint">· '+esc(gpT('{n} out',{n:L.length}))+' · '+esc(lt<0?gpT('{a} over',{a:kfUsd_(-lt)}):gpT('{a} left',{a:kfUsd_(lt)}))+'</span></h3>'+L.map(function(a){ return kfAdvCardHtml_(D, a); }).join(''); }).join('')
+    : '<div class="kfCard"><p class="hint" id="kfNoAdv">'+esc(t('No advance is out right now. When the finance office gives the kitchen a cash advance or an ABA advance (to the kitchen’s joint ABA) in the finance tool (fund: Kitchen), it shows here by itself — then log what you spend from it.'))+'</p></div>';
   if(done.length) h+='<details class="kfCard kfDone" id="kfAdvDone"><summary>✅ '+esc(gpT('Settled ({n})',{n:done.length}))+'</summary>'+done.map(function(a){
-      return '<p class="kfDoneRow"><b>'+esc(gpT('{a} advance',{a:kfUsd_(a.amt)}))+'</b> · '+esc(gpT('settled {date}',{date:kfDay_(a.settled.date)}))+'<br><span class="hint">'+esc(gpT('{s} spent · {r} returned · {n} spends logged',{s:kfUsd_(a.settled.spent), r:kfUsd_(a.settled.returned), n:a.spends.length}))+'</span></p>'; }).join('')+'</details>';
+      return '<p class="kfDoneRow"><b>'+(kfAdvAba_(a)?'🏦 ':'💵 ')+esc(kfAdvTitle_(a))+'</b> · '+esc(gpT('settled {date}',{date:kfDay_(a.settled.date)}))+'<br><span class="hint">'+esc(gpT('{s} spent · {r} returned · {n} spends logged',{s:kfUsd_(a.settled.spent), r:kfUsd_(a.settled.returned), n:a.spends.length}))+'</span></p>'; }).join('')+'</details>';
   return h+'</div>';
 }
 /* ---- Stats: month, quarter, year or dates of your own, over every week the book holds ---- */

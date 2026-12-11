@@ -14222,6 +14222,7 @@ async function dtsFinAdvances_(campus) {
     const mine = sp[a.id] && typeof sp[a.id] === 'object' ? sp[a.id] : null;
     return { id: String(a.id), who: String(a.who || ''), date: String(a.date || ''), amt: Number(a.amt) || 0, memo: String(a.memo || ''),
       bank: String(a.bank || ''), budgeted: a.budgeted || '',
+      kind: a.kind === 'aba' ? 'aba' : 'cash', to: a.kind === 'aba' ? String(a.to || '').slice(0, 80) : '',
       settled: st ? { date: String(st.date || ''), spent: Number(st.spent) || 0, returned: Number(st.returned) || 0, note: String(st.note || '') } : null,
       dts: mine ? { schoolId: String(mine.schoolId || ''), spends: Array.isArray(mine.spends) ? mine.spends : [], converted: !!mine.converted } : null };
   }).sort(function (a, b) { return a.date < b.date ? 1 : a.date > b.date ? -1 : 0; });
@@ -23216,6 +23217,7 @@ function kfAdvOut_(raw, doc) {
     const st = x.settled && typeof x.settled === 'object' ? x.settled : null, mine = sp[x.id] && Array.isArray(sp[x.id].spends) ? sp[x.id].spends : [];
     const spent = Math.round(mine.reduce(function (t, e) { return t + (Number(e.amt) || 0); }, 0) * 100) / 100;
     return { id: String(x.id), who: String(x.who || ''), date: String(x.date || ''), amt: Number(x.amt) || 0, memo: String(x.memo || ''),
+      kind: x.kind === 'aba' ? 'aba' : 'cash', to: x.kind === 'aba' ? String(x.to || '').slice(0, 80) : '',
       settled: st ? { date: String(st.date || ''), spent: Number(st.spent) || 0, returned: Number(st.returned) || 0, note: String(st.note || '') } : null,
       spends: mine, spent: spent };
   }).sort(function (p, q) { return p.date < q.date ? 1 : p.date > q.date ? -1 : 0; });

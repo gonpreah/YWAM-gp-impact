@@ -4710,6 +4710,8 @@ button.kfPill:not(:disabled) { cursor:pointer; }
 .kfRc input { width:16px; height:16px; margin:0; }
 .kfRc.none { color:var(--bad); }
 .kfAdvCard { border-left:4px solid var(--accent); }
+.kfAdvCard.aba { border-left-color:var(--amber); }
+.kfAdvGroup { font-size:15px; margin:14px 2px 6px; }
 .kfMemo { margin:0; font-size:14px; font-style:italic; color:var(--muted); }
 .kfSum3 { display:grid; grid-template-columns:repeat(3, minmax(0,1fr)); gap:8px; }
 .kfSum3 > div { background:var(--surface2, var(--bg)); border-radius:10px; padding:8px 10px; display:flex; flex-direction:column; gap:2px; min-width:0; }

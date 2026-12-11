@@ -2402,6 +2402,7 @@ before changing a rule, and change it in the same commit.**
   hides the include buttons). Input's Search, the bulk import's questions and the rest of this month's work came over
   with the same build. tests/test-fin2-frame-ui.mjs.
 - **Bulk import: a line's category changes that line only** (7 Dec 2026); Done then asks — all of its group, all with its QuickBooks class (remembered for next time only then), pick which ones, or just this one (`#bulkSame`).
+- **Cash advances and ABA advances** (11 Dec 2026, Uriah: "sometimes we will send money to joint ABAs … the kitchen joint ABA"): an advance has `kind` 'cash' (default) or 'aba' with `to` = the joint ABA's name (Input → Advances: `[data-advkind]`, `#advTo` with the names used before as `[data-advto]` chips; "Out now" in `[data-advgroup="cash|aba"]`; the history report's `[data-advkindf]`). `kfAdvOut_` / `dtsFinAdvances_` pass `kind` and `to`; Kitchen Finance → Advances groups them (`[data-kfadvgroup]`, "$300 ABA advance", "sent to …"), GPDTS's card says which. Khmer §254.
 - **Allocations can be negative** (7 Dec 2026, also in approved reports): the Allocation report then leads with "⚠️ $X over budget" (`#alOver`, the sum of every allocation below zero, each listed), so leadership knows how much to move across. A transfer may take a fund below zero (a warning, not a stop).
 - **Khmer**: the tab label is in PENDING_KM (§136); the finance tool's own text is English only so far.
 - Tests: tests/test-fin2.mjs (server), tests/test-fin2-page.mjs (the page, real api.js).

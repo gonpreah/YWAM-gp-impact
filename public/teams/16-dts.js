@@ -1299,8 +1299,8 @@ function dtsAdvSumHtml_(n){
 }
 function dtsAdvCardHtml_(a){
   var n=dtsAdvNums_(a), f=S.dtsAdvForm, days=dtsAdvDays_(a);
-  var h='<div class="card dtsAdvCard" data-dtsadv="'+esc(a.id)+'"><h3 style="margin:0">🤝 '+esc(gpT('{money} advance',{money:dtsMoney2_(a.amt)}))+'</h3>'+
-    '<p class="sub" style="margin:2px 0 0">'+esc([a.who, gpT('given {day}',{day:fmtDayShort_(a.date)}), days===1 ? t('1 day out') : gpT('{n} days out',{n:days})].filter(Boolean).join(' · '))+'</p>'+
+  var h='<div class="card dtsAdvCard" data-dtsadv="'+esc(a.id)+'" data-dtsadvkind="'+(a.kind==='aba'?'aba':'cash')+'"><h3 style="margin:0">'+(a.kind==='aba'?'🏦 '+esc(gpT('{money} ABA advance',{money:dtsMoney2_(a.amt)})):'💵 '+esc(gpT('{money} cash advance',{money:dtsMoney2_(a.amt)})))+'</h3>'+
+    '<p class="sub" style="margin:2px 0 0">'+esc([a.who, a.kind==='aba'&&a.to ? gpT('sent to {to}',{to:a.to}) : '', gpT('given {day}',{day:fmtDayShort_(a.date)}), days===1 ? t('1 day out') : gpT('{n} days out',{n:days})].filter(Boolean).join(' · '))+'</p>'+
     (a.memo ? '<p class="dtsAdvMemo">“'+esc(a.memo)+'”</p>' : '')+dtsAdvSumHtml_(n)+dtsMeter_(t('Spent from it'), n.spent, n.amt, 'dtsAdvMeter_'+a.id, true)+
     dtsAdvTblHtml_(a, true);
   if(n.noRec) h+='<p class="hint dtsAdvRcNote">🧾 '+esc(n.noRec===1 ? t('One spend still needs a receipt — tick its box when you have it.') : gpT('{n} spends still need a receipt — tick each box when you have it.',{n:n.noRec}))+'</p>';
@@ -1334,7 +1334,7 @@ function dtsAdvHtml_(sch){
     h+='<details class="card dtsAdvDone" id="dtsAdvSettled" data-dtsadvfold="_all"'+(ao._all?' open':'')+'><summary><b>✅ '+esc(gpT('Settled ({n})',{n:done.length}))+'</b></summary>'+
       done.map(function(a){
         var n=dtsAdvNums_(a), st=a.settled||{};
-        return '<details class="dtsAdvOld" data-dtsadvfold="'+esc(a.id)+'"'+(ao[a.id]?' open':'')+'><summary><span class="dtsFinWhen">'+esc(fmtDayShort_(st.date))+'</span><span class="dtsFinTxt"><b>'+esc(gpT('{money} advance',{money:dtsMoney2_(a.amt)})+(a.who ? ' · '+a.who : ''))+'</b>'+
+        return '<details class="dtsAdvOld" data-dtsadvfold="'+esc(a.id)+'"'+(ao[a.id]?' open':'')+'><summary><span class="dtsFinWhen">'+esc(fmtDayShort_(st.date))+'</span><span class="dtsFinTxt"><b>'+esc((a.kind==='aba' ? gpT('{money} ABA advance',{money:dtsMoney2_(a.amt)}) : gpT('{money} cash advance',{money:dtsMoney2_(a.amt)}))+(a.who ? ' · '+a.who : ''))+'</b>'+
           '<span class="rowSub">'+esc(gpT('Settled by the office: {spent} spent · {back} returned',{spent:dtsMoney2_(st.spent), back:dtsMoney2_(st.returned)}))+'</span>'+
           (n.spent ? '<span class="rowSub">'+esc(gpT('{money} logged here is now in Expenses',{money:dtsMoney2_(n.spent)}))+'</span>' : '')+'</span></summary>'+
           (a.memo ? '<p class="dtsAdvMemo">“'+esc(a.memo)+'”</p>' : '')+dtsAdvTblHtml_(a, false)+'</details>';

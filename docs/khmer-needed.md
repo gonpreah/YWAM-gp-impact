@@ -10270,3 +10270,19 @@ Culinary's Kitchen Finance tab. Short labels: Stats, Custom (the period chips Mo
 | Paid another way — not from an advance. These count towards the budget. | បង់ដោយវិធីផ្សេង — មិនមែនពីប្រាក់បុរេប្រទានទេ។ ទាំងនេះរាប់ក្នុងថវិកា។ |
 | Stats | ស្ថិតិ |
 | Custom | កំណត់ខ្លួនឯង |
+
+## 254. Cash advances and ABA advances (Dec 2026)
+An advance is now either cash handed over, or money sent to a joint ABA account (e.g. the Kitchen joint ABA). Shown on Kitchen Finance → Advances and GPDTS → Finances → Advances.
+
+| English | Khmer (draft) |
+|---|---|
+| {money} ABA advance | ប្រាក់បុរេប្រទាន ABA {money} |
+| {money} cash advance | ប្រាក់បុរេប្រទានជាសាច់ប្រាក់ {money} |
+| sent to {to} | បានផ្ញើទៅ {to} |
+| {a} ABA advance | ប្រាក់បុរេប្រទាន ABA {a} |
+| {a} cash advance | ប្រាក់បុរេប្រទានជាសាច់ប្រាក់ {a} |
+| Bring the receipts to the finance office; the {a} left stays in the joint ABA until they settle it. | យកវិក្កយបត្រទៅការិយាល័យហិរញ្ញវត្ថុ។ ប្រាក់ {a} ដែលនៅសល់ ទុកក្នុងគណនី ABA រួម រហូតដល់ពួកគេទូទាត់វា។ |
+| Cash advances | ប្រាក់បុរេប្រទានជាសាច់ប្រាក់ |
+| ABA advances | ប្រាក់បុរេប្រទាន ABA |
+| {a} left | នៅសល់ {a} |
+| No advance is out right now. When the finance office gives the kitchen a cash advance or an ABA advance (to the kitchen’s joint ABA) in the finance tool (fund: Kitchen), it shows here by itself — then log what you spend from it. | មិនមានប្រាក់បុរេប្រទានណាមួយនៅខាងក្រៅទេឥឡូវនេះ។ ពេលការិយាល័យហិរញ្ញវត្ថុផ្តល់ប្រាក់បុរេប្រទានជាសាច់ប្រាក់ ឬប្រាក់បុរេប្រទាន ABA (ទៅគណនី ABA រួមរបស់ផ្ទះបាយ) ឲ្យផ្ទះបាយក្នុងឧបករណ៍ហិរញ្ញវត្ថុ (មូលនិធិ៖ ផ្ទះបាយ) វានឹងបង្ហាញនៅទីនេះដោយខ្លួនឯង — បន្ទាប់មកកត់ត្រាអ្វីដែលអ្នកចំណាយពីវា។ |

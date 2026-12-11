@@ -84,7 +84,7 @@ ok('"Enter money" is gone while Advances is open', !(await p.$('.dtsFinEnter')) 
 const tiles = await p.$eval('#dtsAdvTiles', e => e.innerText.replace(/\n/g, ' '));
 ok('the tiles: Advanced $500 (1 out now), Spent $400, Left over $100', /Advanced \$500 1 out now/.test(tiles) && /Spent \$400/.test(tiles) && /Left over \$100/.test(tiles), tiles);
 const card = await p.$eval('[data-dtsadv="v_open"]', e => e.innerText.replace(/\n/g, ' / '));
-ok('one card for the open advance: who, given, days out, the memo', /\$500 advance/.test(card) && /Sinin · given .* · 9 days out/.test(card) && /“Snacks, printing and the week 3 speaker”/.test(card), card);
+ok('one card for the open advance: who, given, days out, the memo', /\$500 cash advance/.test(card) && /Sinin · given .* · 9 days out/.test(card) && /“Snacks, printing and the week 3 speaker”/.test(card), card);
 ok('three boxes: Advanced | Spent | Left over (green)', /Advanced \/ \$500 \/ Spent \/ \$400 \/ Left over \/ \$100/.test(card) && !!(await p.$('[data-dtsadv="v_open"] .dtsAdvSum .left')));
 ok('a meter, and the spends with their budget line', !!(await p.$('#dtsAdvMeter_v_open')) && (await p.$$('[data-dtsadv="v_open"] [data-dtsadvrow]')).length === 3 && /Lecture snacks/.test(card));
 ok('the spend with no receipt has an orange outline and a line under the table', !!(await p.$('[data-dtsadvrow="v_open|s2"] .dtsAdvRc.none')) && /One spend still needs a receipt — tick its box when you have it\./.test(card));
@@ -123,7 +123,7 @@ await shot('3-over.png', '[data-dtsadv="v_open"]');
 await p.click('#dtsAdvSettled > summary'); await p.waitForTimeout(150);
 await p.click('[data-dtsadvfold="v_old"] > summary'); await p.waitForTimeout(150);
 const old = await p.$eval('[data-dtsadvfold="v_old"]', e => e.innerText.replace(/\n/g, ' / '));
-ok('a settled advance: settled by the office, what was spent and returned, now in Expenses', /\$200 advance · Dee Teesse/.test(old) && /Settled by the office: \$180 spent · \$20 returned/.test(old) && /\$180 logged here is now in Expenses/.test(old), old);
+ok('a settled advance: settled by the office, what was spent and returned, now in Expenses', /\$200 cash advance · Dee Teesse/.test(old) && /Settled by the office: \$180 spent · \$20 returned/.test(old) && /\$180 logged here is now in Expenses/.test(old), old);
 ok('… its spends read only: no tick boxes, no edit', (await p.$$('[data-dtsadvfold="v_old"] [data-dtsadvrc]')).length === 0 && (await p.$$('[data-dtsadvfold="v_old"] [data-dtsadvedit]')).length === 0 && /Welcome baskets/.test(old));
 await shot('4-settled.png', '#dtsAdvSettled');
 
