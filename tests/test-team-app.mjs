@@ -337,6 +337,27 @@ ok('Week: the team’s week, each thing a block at its time, in a box that scrol
 { const nm = Number(new Date(Date.now() + 7 * 3600e3).toISOString().slice(11, 13));
   ok('… and a line across today at the time it is now (when it is within the day’s hours)', nm >= 7 && nm < 21 ? !!(await page.$('#toWeek .orWkCol.today #toNowLine')) : true, String(nm)); }
 ok('… the week’s hours are 12-hour too', /AM|PM/.test(await txt(page, '#toWeek .orWkHours')));
+/* zoom, as on the staff's weeks (Dec 2026, Andrew: "add the zoom to the team app's outreach week") */
+ok('… with − / ⤢ Whole week / ＋, starting at 100%', !!(await page.$('#orZoomOut')) && !!(await page.$('#orZoomIn')) && /Whole week/.test(await txt(page, '#orZoomFit')) && /100%/.test(await txt(page, '#orZoomPct')));
+{ const h0 = await page.$eval('#toWeek', w => w.scrollHeight);
+  await page.click('#orZoomFit'); await page.waitForTimeout(150);
+  const fit = await page.$eval('#toWkBox', b => ({ sw: b.scrollWidth, cw: b.clientWidth })), h1 = await page.$eval('#toWeek', w => w.scrollHeight);
+  ok('… Whole week fits the week in the box’s width and makes it shorter', fit.sw <= fit.cw + 1 && h1 < h0, JSON.stringify(fit) + ' ' + h0 + '→' + h1);
+  ok('… the blocks shrink with it and can still be tapped', (await page.$$('#toWeek .toBlock')).length >= 1 && Number((await txt(page, '#orZoomPct')).replace('%', '')) < 100);
+  for (let i = 0; i < 12; i++) { const d = await page.$('#orZoomIn[disabled]'); if (d) break; await page.click('#orZoomIn'); }
+  ok('… ＋ stops at 180%', /180%/.test(await txt(page, '#orZoomPct')) && !!(await page.$('#orZoomIn[disabled]')));
+  await page.evaluate(() => { localStorage.removeItem('gp-or-zoom'); OR_ZC = null; render(); }); await page.waitForSelector('#toWeek'); }
+/* no swipe: ‹ › change the week (Dec 2026, Andrew: the sliding "is not really working half the time") */
+{ const w0 = await txt(page, '#toWkTitle');
+  const sent = await page.evaluate(() => { try {
+    const el = document.querySelector('#toWkBox'), r = el.getBoundingClientRect(), x0 = r.left + r.width / 2, y = r.top + 60;
+    const T = (x) => new Touch({ identifier: 1, target: el, clientX: x, clientY: y });
+    el.dispatchEvent(new TouchEvent('touchstart', { touches: [T(x0)], changedTouches: [T(x0)], bubbles: true, cancelable: true }));
+    for (let i = 1; i <= 6; i++) el.dispatchEvent(new TouchEvent('touchmove', { touches: [T(x0 - 200 * i / 6)], changedTouches: [T(x0 - 200 * i / 6)], bubbles: true, cancelable: true }));
+    el.dispatchEvent(new TouchEvent('touchend', { touches: [], changedTouches: [T(x0 - 200)], bubbles: true, cancelable: true })); return true; } catch (e) { return false; } });
+  await page.waitForTimeout(300);
+  ok('… a sideways swipe no longer changes the week', !sent || await txt(page, '#toWkTitle') === w0, String(sent));
+  ok('… and the swipe code is gone', await page.evaluate(() => typeof orSwipe_ === 'undefined')); }
 if (process.env.OR_SHOTS) { await page.$eval('#toLook', e => e.scrollIntoView({ block: 'start' })); await page.screenshot({ path: process.env.OR_SHOTS + '/teamweek.png' }); }
 await page.click('#toWeek .toBlock:not(.toBase)'); await page.waitForSelector('#toSel', { timeout: 5000 });
 ok('… a tap on one shows it underneath: the place and the note', /Old Base/.test(await txt(page, '#toSel')) && /Bring guitars/.test(await txt(page, '#toSel')));
