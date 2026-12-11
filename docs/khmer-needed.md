@@ -10199,7 +10199,79 @@ The calendar's teams chosen from a drop-down of tick boxes, a team picked from a
 | Zoom in | ពង្រីក |
 | Whole week | មួយសប្តាហ៍ពេញ |
 
-## 253. Evangelism highlighted, the Team calendar, and Coming up with the Now line (36-outreach.js, 49-evhub.js, Dec 2026)
+
+## 253. Kitchen Finance in five parts: Overview · Budget · Expenses · Advances · Stats (32-kitchen.js, Dec 2026)
+Culinary's Kitchen Finance tab. Short labels: Stats, Custom (the period chips Month · Quarter · Year · Custom). "Advance" is money the finance office hands the kitchen before buying (ប្រាក់បុរេប្រទាន); "settled" is the office closing it with the receipts.
+
+| English | Khmer (draft) |
+|---|---|
+| The office has settled that advance — it can’t change now. | ការិយាល័យបានទូទាត់ប្រាក់បុរេប្រទាននោះរួចហើយ — មិនអាចកែប្រែបានទៀតទេ។ |
+| That isn’t there any more — pull down to refresh. | វាមិននៅទីនោះទៀតទេ — ទាញចុះក្រោមដើម្បីផ្ទុកឡើងវិញ។ |
+| Bar = spent, dark line = the budget, figure = under (−) or over (+). | របារ = បានចំណាយ បន្ទាត់ខ្មៅ = ថវិកា លេខ = ក្រោម (−) ឬលើស (+)។ |
+| Grocery bills | វិក្កយបត្រគ្រឿងទេស |
+| {n} meals this week | {n} អាហារសប្តាហ៍នេះ |
+| Cash on advance | សាច់ប្រាក់បុរេប្រទាន |
+| Where it went this week | ចំណាយទៅលើអ្វីខ្លះសប្តាហ៍នេះ |
+| Nothing spent yet this week. | មិនទាន់មានការចំណាយសប្តាហ៍នេះទេ។ |
+| Foreigner food ({a}) isn’t counted against the budget — change that on Budget. | អាហារបរទេស ({a}) មិនរាប់ក្នុងថវិកាទេ — ប្តូរវានៅទំព័រថវិកា។ |
+| so far | រហូតមកដល់ពេលនេះ |
+| Budget and spending, last 6 weeks | ថវិកា និងការចំណាយ ៦ សប្តាហ៍ចុងក្រោយ |
+| Also count against the budget | រាប់បញ្ចូលក្នុងថវិកាផងដែរ |
+| One setting for every week. The finance office sees the same. | ការកំណត់តែមួយសម្រាប់គ្រប់សប្តាហ៍។ ការិយាល័យហិរញ្ញវត្ថុឃើញដូចគ្នា។ |
+| Rates | អត្រា |
+| Breakfast {b} a person (Mon–Fri) · Lunch {l} (Mon–Fri) · Dinner {d} (Mon–Sat). | អាហារពេលព្រឹក {b} ក្នុងម្នាក់ (ច័ន្ទ–សុក្រ) · អាហារថ្ងៃត្រង់ {l} (ច័ន្ទ–សុក្រ) · អាហារពេលល្ងាច {d} (ច័ន្ទ–សៅរ៍)។ |
+| From settled advances | ពីប្រាក់បុរេប្រទានដែលបានទូទាត់ |
+| Once the office settles an advance, what was logged on it counts here, in the week it was bought. | ពេលការិយាល័យទូទាត់ប្រាក់បុរេប្រទាន អ្វីដែលបានកត់ត្រាលើវានឹងរាប់នៅទីនេះ ក្នុងសប្តាហ៍ដែលបានទិញ។ |
+| Spent this week | បានចំណាយសប្តាហ៍នេះ |
+| Receipts missing | បង្កាន់ដៃខ្វះ |
+| {a} advance | ប្រាក់បុរេប្រទាន {a} |
+| From the finance tool | ពីឧបករណ៍ហិរញ្ញវត្ថុ |
+| given {date} | បានផ្តល់ {date} |
+| receipt | បង្កាន់ដៃ |
+| Nothing logged from it yet. | មិនទាន់មានអ្វីកត់ត្រាពីវាទេ។ |
+| {n} without a receipt — tick it when you have it. | {n} គ្មានបង្កាន់ដៃ — គូសវាពេលអ្នកមានបង្កាន់ដៃ។ |
+| You’ve spent {a} more than the advance. | អ្នកបានចំណាយលើសប្រាក់បុរេប្រទាន {a}។ |
+| Bring the receipts and the {a} left over to the finance office. | យកបង្កាន់ដៃ និង {a} ដែលនៅសល់ ទៅការិយាល័យហិរញ្ញវត្ថុ។ |
+| Once they settle it, these spends count in Expenses. | ពេលពួកគេទូទាត់វា ការចំណាយទាំងនេះនឹងរាប់ក្នុងការចំណាយ។ |
+| No advance is out right now. When the finance office gives the kitchen an advance in the finance tool (fund: Kitchen), it shows here by itself — then log what you spend from it. | មិនមានប្រាក់បុរេប្រទាននៅខាងក្រៅទេឥឡូវនេះ។ ពេលការិយាល័យហិរញ្ញវត្ថុផ្តល់ប្រាក់បុរេប្រទានដល់ផ្ទះបាយក្នុងឧបករណ៍ហិរញ្ញវត្ថុ (មូលនិធិ៖ ផ្ទះបាយ) វានឹងបង្ហាញនៅទីនេះដោយខ្លួនឯង — បន្ទាប់មកកត់ត្រាអ្វីដែលអ្នកចំណាយពីវា។ |
+| settled {date} | បានទូទាត់ {date} |
+| {s} spent · {r} returned · {n} spends logged | បានចំណាយ {s} · បានប្រគល់វិញ {r} · បានកត់ត្រា {n} ការចំណាយ |
+| The start is after the end — change one of them. | ថ្ងៃចាប់ផ្តើមនៅក្រោយថ្ងៃបញ្ចប់ — ប្តូរមួយក្នុងចំណោមពួកវា។ |
+| Any week that touches these dates is counted. | សប្តាហ៍ណាដែលប៉ះកាលបរិច្ឆេទទាំងនេះ ត្រូវបានរាប់។ |
+| Nothing logged in this period yet. | មិនទាន់មានអ្វីកត់ត្រាក្នុងរយៈពេលនេះទេ។ |
+| over the budget | លើសថវិកា |
+| under budget, of {a} | ក្រោមថវិកា នៃ {a} |
+| {a} spent · {p}% | បានចំណាយ {a} · {p}% |
+| Average a week | មធ្យមក្នុងមួយសប្តាហ៍ |
+| budget {a} | ថវិកា {a} |
+| Food cost a meal | តម្លៃម្ហូបក្នុងមួយអាហារ |
+| {n} meals served | បានបម្រើ {n} អាហារ |
+| Weeks over budget | សប្តាហ៍លើសថវិកា |
+| Months over budget | ខែលើសថវិកា |
+| Most in a week | ច្រើនបំផុតក្នុងមួយសប្តាហ៍ |
+| least {a} | តិចបំផុត {a} |
+| Month by month | ខែម្តងៗ |
+| Nothing spent in this period. | គ្មានការចំណាយក្នុងរយៈពេលនេះទេ។ |
+| People at each meal | មនុស្សនៅអាហារនីមួយៗ |
+| Same every day | ដូចគ្នារៀងរាល់ថ្ងៃ |
+| Change by the day | ប្តូរតាមថ្ងៃ |
+| Type each day’s number — a day of fasting, a team arriving, a Saturday with fewer people. A dash: that meal isn’t cooked that day. | វាយចំនួនរបស់ថ្ងៃនីមួយៗ — ថ្ងៃតមអាហារ ក្រុមមកដល់ ថ្ងៃសៅរ៍ដែលមានមនុស្សតិច។ សញ្ញាដាច់៖ អាហារនោះមិនចម្អិនថ្ងៃនោះទេ។ |
+| How many eat at each meal — the same number every day. The budget follows as you type. | មនុស្សប៉ុន្មាននាក់ញ៉ាំនៅអាហារនីមួយៗ — ចំនួនដូចគ្នារៀងរាល់ថ្ងៃ។ ថវិកាប្តូរតាមពេលអ្នកវាយ។ |
+| Fill every day with the usual numbers | បំពេញគ្រប់ថ្ងៃដោយចំនួនធម្មតា |
+| This week’s food budget | ថវិកាម្ហូបសប្តាហ៍នេះ |
+| left of {a} | នៅសល់ពី {a} |
+| {d}% of the week is gone and {s}% of the budget is spent. | {d}% នៃសប្តាហ៍បានកន្លងផុត ហើយ {s}% នៃថវិកាត្រូវបានចំណាយ។ |
+| Spending is running ahead. | ការចំណាយកំពុងលឿនជាងពេល។ |
+| invoice | វិក្កយបត្រ |
+| Have the invoice | មានវិក្កយបត្រ |
+| Log a grocery bill | កត់ត្រាវិក្កយបត្រគ្រឿងទេស |
+| The vendor’s bill — log it when the office pays it. More than one a week is fine. | វិក្កយបត្ររបស់អ្នកលក់ — កត់ត្រាវាពេលការិយាល័យបង់ប្រាក់។ ច្រើនជាងមួយក្នុងមួយសប្តាហ៍ក៏បាន។ |
+| Kept apart from the advances — often bought by whoever is cooking it. | ដាក់ដាច់ពីប្រាក់បុរេប្រទាន — ជាញឹកញាប់ទិញដោយអ្នកដែលចម្អិនវា។ |
+| Paid another way — not from an advance. These count towards the budget. | បង់ដោយវិធីផ្សេង — មិនមែនពីប្រាក់បុរេប្រទានទេ។ ទាំងនេះរាប់ក្នុងថវិកា។ |
+| Stats | ស្ថិតិ |
+| Custom | កំណត់ខ្លួនឯង |
+
+## 254. Evangelism highlighted, the Team calendar, and Coming up with the Now line (36-outreach.js, 49-evhub.js, Dec 2026)
 
 On Evangelism's My Ministry, visits to Evangelism are marked 📣 on the teams' calendar, with a chip to show only those; its "Team schedule" tab is now "Team calendar". The calendar gains a "Coming up" list day by day with a red "Now" line; Outreach Teams' Today shows today and tomorrow. Translated by Claude, not yet reviewed.
 
