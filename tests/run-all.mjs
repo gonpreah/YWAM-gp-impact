@@ -16,6 +16,7 @@ import { fileURLToPath } from 'node:url';
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 
 const SERVER = [
+  'test-clean-through.mjs',  // the clean-through's server fixes: deleting with no id, the access code and Campus Leadership, a Claude key and the email, a plan changed after handing in
   'test-warm-reads.mjs',     // a warm server keeps what it read and asks the store "changed since?"; a PIN is checked once a call
   'test-admin-add.mjs',
   'test-mbook.mjs',
