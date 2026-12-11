@@ -1,8 +1,8 @@
 /* Kitchen Finance on Culinary's My Ministry (teams/32-kitchen.js), against the real api.js.
    The tab sits between Today and Our tools; the week opens on this week and the picker moves between weeks; the
    people make the budget; the include-in-budget ticks (off to start with) count the cook's pay and foreigner food;
-   a grocery bill, the cash advance from given (the office) to handed in (the kitchen) to checked (the office), other
-   expenses and foreigner food; nobody else sees the tab; Khmer and a 320px phone don't break it. Names are made up. */
+   five parts (Dec 2026): Overview, Budget (same every day or by the day), Expenses (grocery bills logged with an invoice
+   tick, other, foreigner food, a settled advance's spends), Advances (from the finance tool's Kitchen fund) and Stats; nobody else sees the tab; Khmer and a 320px phone don't break it. Names are made up. */
 import { REPO, PUBLIC, tmpDir, CHROMIUM, mmGo, mmMap } from './env.mjs';
 import { chromium, devices } from 'playwright';
 import http from 'node:http';
@@ -91,49 +91,94 @@ const thisWk = await page.inputValue('#kfWeekSel');
 ok('it opens on this week', thisWk === await page.evaluate(() => S.kf.data.thisWeek) && !(await page.$('#kfThisWeek')));
 ok('Schedule is not a tab of its own on Our tools any more than before (Kitchen Finance is not a tool)', !(await page.$('.mmTool[data-mmtab="kfin"]')));
 
+console.log('=== the five parts ===');
+const subs = await page.$$eval('#kfSubs [data-kfsub]', b => b.map(x => x.getAttribute('data-kfsub')));
+ok('Overview · Budget · Expenses · Advances · Stats, opening on the Overview', subs.join(',') === 'over,bud,exp,adv,stats' && await page.$eval('#kfSubs .on', b => b.getAttribute('data-kfsub')) === 'over', subs.join(','));
+ok('the Overview: this week’s hero, four tiles, where it went and the last 6 weeks', !!(await page.$('#kfSum')) && (await page.$$('#kfTiles .kfTile')).length === 4 && !!(await page.$('#kfLast6')));
+const sub = async (k) => { await page.click('[data-kfsub="' + k + '"]'); await page.waitForTimeout(250); };
+
 console.log('=== people → budget ===');
+await sub('bud');
 await page.fill('#kfH_b', '60'); await page.fill('#kfH_l', '60'); await page.fill('#kfH_d', '60');
 ok('60 at every meal is $810 a week', (await txt(page, '#kfBudget .kfBig')) === '$810', await txt(page, '#kfBudget .kfBig'));
 await page.click('[data-kfstep="d|1"]');
 ok('one more at dinner adds $6 (six dinners)', (await txt(page, '#kfBudget .kfBig')) === '$816');
 await page.waitForTimeout(1200);
 ok('the people are saved', mem['kitchenFin:siemreap'] && Object.values(mem['kitchenFin:siemreap'].weeks)[0].heads.d === 61);
-
-console.log('=== spending ===');
+await page.click('[data-kfbyday="1"]'); await page.waitForTimeout(300);
+ok('Change by the day: a grid with a dash where a meal isn’t cooked', (await page.$$('[data-kfcell]')).length === 16 && (await page.$$('.kfGrid .kfOff')).length >= 5);
+await page.fill('[data-kfcell="5|d"]', '31');
+ok('Saturday dinner at 31 takes $30 off', (await txt(page, '#kfBudget .kfBig')) === '$786', await txt(page, '#kfBudget .kfBig'));
+await page.click('#kfFillSame'); await page.waitForTimeout(200);
+ok('Fill every day with the usual numbers puts it back', (await txt(page, '#kfBudget .kfBig')) === '$816');
+await page.click('[data-kfbyday="0"]'); await page.waitForTimeout(1200);
 ok('both ticks are off to start with', !(await page.isChecked('[data-kfinc="cook"]')) && !(await page.isChecked('[data-kfinc="ff"]')));
 ok('the cook’s pay is one line, folded', !(await page.$eval('#kfCook', d => d.open)) && /Cook’s pay/.test(await txt(page, '#kfCook summary')));
-ok('nothing spent yet', /Spent \$0 /.test(await txt(page, '#kfSum')), await txt(page, '#kfSum'));
 await page.check('[data-kfinc="cook"]'); await page.waitForTimeout(800);
 const cook = await page.evaluate(() => S.kf.data.cook.total);
+await sub('over');
 ok('ticking cook’s pay counts its share of the week', cook > 30 && cook < 47 && (await txt(page, '#kfSum')).includes('Spent $' + cook), cook);
-await page.uncheck('[data-kfinc="cook"]'); await page.waitForTimeout(800);
-await page.click('[data-kfopen="bill"]'); await page.fill('#kfBillV', 'Example Grocer'); await page.fill('#kfBillA', '498.20'); await page.click('#kfBillF button[type=submit]'); await page.waitForTimeout(800);
-ok('a grocery bill counts', /Spent \$498\.20/.test(await txt(page, '#kfSum')) && /Example Grocer/.test(await txt(page, '#kfBills')));
-ok('the kitchen can’t give itself an advance', !(await page.$('#kfGiveF')));
-await ctx.close();
+await sub('bud'); await page.uncheck('[data-kfinc="cook"]'); await page.waitForTimeout(800);
 
-({ ctx, page } = await open('lee'));
-await toCulinary(page, 'kfin'); await page.waitForSelector('#kfPane');
-await page.fill('#kfGiveA', '100'); await page.click('#kfGiveF button[type=submit]'); await page.waitForTimeout(800);
-ok('the office gives the advance', /Kitchen has it/.test(await txt(page, '#kfAdv')));
-await ctx.close();
-
-({ ctx, page } = await open('cora'));
-await toCulinary(page, 'kfin'); await page.waitForSelector('#kfPane');
-await page.click('[data-kfcat="adv|water"]'); await page.fill('#kfAdvA', '21'); await page.fill('#kfAdvM', 'Drinking water'); await page.click('#kfAdvF button[type=submit]'); await page.waitForTimeout(800);
-ok('an expense from the advance: $100 given, $21 spent, $79 left', /\$100 given \$21 spent \$79 left/.test(await txt(page, '.kfAdvLine')), await txt(page, '.kfAdvLine'));
-await page.fill('#kfAdvA', ''); await page.click('#kfAdvF button[type=submit]');
-ok('an empty amount says so, in the form', /amount above zero/.test(await txt(page, '#kfAdvF')));
+console.log('=== expenses ===');
+await sub('exp');
+await page.click('[data-kfopen="bill"]'); await page.fill('#kfBillV', 'Example Grocer'); await page.fill('#kfBillA', '498.20'); await page.uncheck('#kfBillI'); await page.click('#kfBillF button[type=submit]'); await page.waitForTimeout(800);
+ok('a grocery bill is logged, with no “paid” state', /Example Grocer/.test(await txt(page, '#kfBills')) && !/paid/i.test(await txt(page, '#kfBills')));
+ok('without its invoice it counts as missing', /Receipts missing 1/.test(await txt(page, '#kfSpend .kfTiles')), await txt(page, '#kfSpend .kfTiles'));
+await page.check('[data-kftick^="bills|"]'); await page.waitForTimeout(800);
+ok('ticking the invoice box clears it', /Receipts missing 0/.test(await txt(page, '#kfSpend .kfTiles')));
+await page.click('[data-kfopen="bill"]'); await page.fill('#kfBillA', '20'); await page.click('#kfBillF button[type=submit]'); await page.waitForTimeout(800);
+ok('a second bill in the same week is fine', (await page.$$('#kfBills .kfRow')).length === 2);
+await page.click('#kfBills .kfRow:last-of-type [data-kfdel]'); await page.click('#kfBills .kfRow:last-of-type [data-kfdel]'); await page.waitForTimeout(800);
+ok('a bill can be deleted', (await page.$$('#kfBills .kfRow')).length === 1 && /Example Grocer/.test(await txt(page, '#kfBills')));
 await page.click('[data-kfopen="other"]'); await page.click('[data-kfcat="other|transport"]'); await page.fill('#kfOtherA', '12.50'); await page.fill('#kfOtherW', 'Paid by the office'); await page.click('#kfOtherF button[type=submit]'); await page.waitForTimeout(800);
-ok('other expenses count towards the budget', /Spent \$531\.70/.test(await txt(page, '#kfSum')), await txt(page, '#kfSum'));
+ok('other expenses count', /Spent this week \$510\.70/.test(await txt(page, '#kfSpend .kfTiles')), await txt(page, '#kfSpend .kfTiles'));
 await page.click('[data-kfopen="ff"]'); await page.fill('#kfFfA', '20'); await page.fill('#kfFfM', 'Cheese'); await page.click('#kfFfF button[type=submit]');
 ok('foreigner food needs who bought it', /who bought it/.test(await txt(page, '#kfFfF')));
 await page.fill('#kfFfW', 'Anna'); await page.click('#kfFfF button[type=submit]'); await page.waitForTimeout(800);
-ok('foreigner food is listed, not counted', /bought by Anna/.test(await txt(page, '#kfFf')) && /Spent \$531\.70/.test(await txt(page, '#kfSum')));
-await page.check('[data-kfinc="ff"]'); await page.waitForTimeout(800);
-ok('until its tick is on', /Spent \$551\.70/.test(await txt(page, '#kfSum')));
-await page.fill('#kfHandB', '79'); await page.click('#kfHandF button[type=submit]'); await page.waitForTimeout(800);
-ok('receipts handed in; it waits for the office', /Receipts handed in/.test(await txt(page, '#kfAdv')) && !(await page.$('#kfCheck')));
+ok('foreigner food is listed', /bought by Anna/.test(await txt(page, '#kfFf')));
+const spent1 = await page.evaluate(() => kfTotals_(S.kf.data).spent);
+ok('and not counted until its tick is on', Math.abs(spent1 - (await page.evaluate(() => kfSum_(S.kf.data.rec.bills) + kfSum_(S.kf.data.rec.other)))) < 0.01, spent1);
+ok('the kitchen can’t give itself an advance (only the finance tool can)', !(await page.$('#kfGiveF')));
+
+console.log('=== advances from the finance tool ===');
+await sub('adv');
+ok('no advance yet says where they come from', /finance tool/.test(await txt(page, '#kfNoAdv')));
+const today = await page.evaluate(() => (new Date(Date.now() + 7 * 3600000)).toISOString().slice(0, 10));
+mem['fin2:siemreap'] = { rev: 3, state: { advances: [
+  { id: 'adv1', who: 'Cora Cook', date: today, fund: 'adm|Kitchen', bank: 'acct|cash', amt: 100, memo: 'Market this week', settled: null },
+  { id: 'advD', who: 'Someone', date: today, fund: 'min|DTS', amt: 300, settled: null } ] } };
+await page.evaluate(() => { S.kf.data = null; render(); }); await page.waitForSelector('[data-kfadv="adv1"]', { timeout: 8000 });
+ok('the office’s Kitchen-fund advance shows by itself (not the DTS one)', (await page.$$('[data-kfadv]')).length === 1 && /From the finance tool/.test(await txt(page, '[data-kfadv="adv1"]')) && /Advances · 1/.test(await txt(page, '#kfSubs')));
+await page.click('[data-kfopen="adv:adv1"]'); await page.click('[data-kfcat="sp|water"]'); await page.fill('#kfSpA_adv1', '21'); await page.fill('#kfSpM_adv1', 'Drinking water'); await page.uncheck('#kfSpR_adv1');
+await page.click('[data-kfspf="adv1"] button[type=submit]'); await page.waitForTimeout(800);
+ok('a spend from it: $100 advanced, $21 spent, $79 left over', /Advanced \$100 Spent \$21 Left over \$79/.test(await txt(page, '[data-kfadv="adv1"] .kfSum3')), await txt(page, '[data-kfadv="adv1"] .kfSum3'));
+ok('without a receipt it says so', /without a receipt/.test(await txt(page, '[data-kfadv="adv1"]')));
+await page.check('[data-kfsprec="adv1|' + mem['kitchenFin:siemreap'].advSpends.adv1.spends[0].id + '"]'); await page.waitForTimeout(800);
+ok('ticking the receipt saves', mem['kitchenFin:siemreap'].advSpends.adv1.spends[0].rec === true);
+await sub('exp');
+ok('an open advance isn’t in Expenses yet', !(await page.$('#kfFromAdv')));
+mem['fin2:siemreap'].state.advances[0].settled = { date: today, spent: 21, returned: 79 };
+await page.evaluate(() => { S.kf.data = null; render(); }); await page.waitForSelector('#kfFromAdv', { timeout: 8000 });
+ok('settled in the finance tool: its spends count in Expenses', /Drinking water/.test(await txt(page, '#kfFromAdv')) && Math.abs(await page.evaluate(() => kfTotals_(S.kf.data).spent) - (spent1 + 21)) < 0.01);
+await sub('adv');
+ok('and the advance is folded under Settled', !(await page.$('[data-kfadv]')) && /Settled \(1\)/.test(await txt(page, '#kfAdvDone')));
+
+console.log('=== stats ===');
+await sub('stats');
+ok('Stats opens on this month, with no week picker', !!(await page.$('#kfStats')) && !(await page.$('#kfWeekSel')) && await page.$eval('[data-kfstp].on', b => b.getAttribute('data-kfstp')) === 'month');
+ok('hero, four tiles, the chart and where it went', !!(await page.$('#kfStHero')) && (await page.$$('#kfStTiles .kfTile')).length === 4 && !!(await page.$('#kfStChart')) && !!(await page.$('#kfStWhere')));
+await page.click('[data-kfstp="year"]'); await page.waitForTimeout(250);
+ok('the year shows month by month', /Month by month/.test(await txt(page, '#kfStats')));
+await page.click('[data-kfsti="-1"]'); await page.waitForTimeout(250);
+ok('a year with nothing in it says so', !!(await page.$('#kfStNone')));
+await page.click('[data-kfstp="custom"]'); await page.waitForTimeout(250);
+await page.fill('#kfStFrom', '2030-01-10'); await page.dispatchEvent('#kfStFrom', 'change'); await page.waitForTimeout(250);
+ok('Custom: a start after the end says so', /start is after the end/.test(await txt(page, '#kfStNote')));
+await sub('over');
+if (process.env.KF_SHOTS) for (const k of ['over', 'bud', 'exp', 'adv', 'stats']) { await sub(k); if (k === 'stats') { await page.click('[data-kfstp="month"]'); await page.waitForTimeout(200); }
+  await page.screenshot({ path: process.env.KF_SHOTS + '/' + k + '.png', fullPage: true }); }
+await sub('over');
 
 console.log('=== weeks ===');
 const opts = await page.$$eval('#kfWeekSel option', o => o.map(x => x.value));
@@ -141,14 +186,6 @@ await page.selectOption('#kfWeekSel', opts[3]); await page.waitForTimeout(900);
 ok('another week: its own page, and a way back to this week', (await page.inputValue('#kfWeekSel')) === opts[3] && !!(await page.$('#kfThisWeek')) && /Spent \$0 /.test(await txt(page, '#kfSum')));
 await page.click('#kfThisWeek'); await page.waitForTimeout(900);
 ok('back to this week', (await page.inputValue('#kfWeekSel')) === thisWk);
-await ctx.close();
-
-({ ctx, page } = await open('lee'));
-await toCulinary(page, 'kfin'); await page.waitForSelector('#kfPane');
-await page.click('#kfCheck'); await page.waitForTimeout(800);
-ok('the office checks it', /Checked ✓/.test(await txt(page, '#kfAdv')));
-await page.click('[data-kfpaid]'); await page.waitForTimeout(800);
-ok('and marks the bill paid', /✓ Paid/.test(await txt(page, '#kfBills')));
 await ctx.close();
 
 console.log('=== nobody else; Khmer; a small phone ===');
@@ -159,8 +196,9 @@ ok('and the server refuses it', (await page.evaluate(() => new Promise(r => run(
 await ctx.close();
 ({ ctx, page } = await open('cora', { km: true, small: true }));
 await toCulinary(page, 'kfin'); await page.waitForSelector('#kfPane');
-ok('in Khmer the tab and headings are Khmer', /[ក-៿]/.test(await txt(page, '.mmTabs [data-mmtab="kfin"]')) && /[ក-៿]/.test(await txt(page, '#kfSpend h3')));
-await page.click('#kfCook summary');
+ok('in Khmer the tab and the parts are Khmer', /[ក-៿]/.test(await txt(page, '.mmTabs [data-mmtab="kfin"]')) && /[ក-៿]/.test(await txt(page, '#kfSubs')));
+for (const k of ['bud', 'exp', 'adv', 'stats', 'over']) { await page.click('[data-kfsub="' + k + '"]'); await page.waitForTimeout(250);
+  ok('320px, Khmer, ' + k + ': no sideways slide', await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1), await page.evaluate(() => document.documentElement.scrollWidth)); }
 ok('a 320px phone doesn’t slide sideways', await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1), await page.evaluate(() => document.documentElement.scrollWidth));
 if (process.env.KF_SHOTS) await page.screenshot({ path: process.env.KF_SHOTS + '/km320.png', fullPage: true });
 await ctx.close();
