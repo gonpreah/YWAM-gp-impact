@@ -206,14 +206,6 @@ function dtsKeepLect_(){
   f.fruit=f.fruit||{};
   document.querySelectorAll('[data-dlf]').forEach(function(el){ f.fruit[el.getAttribute('data-dlf')]=el.value; });
 }
-function dtsKeepOut_(){
-  var f=S.dtsOut; if(!f) return;
-  document.querySelectorAll('[data-do]').forEach(function(el){ f[el.getAttribute('data-do')]=el.value; });
-  document.querySelectorAll('[data-dor]').forEach(function(el){
-    var k=el.getAttribute('data-dor').split('|'), r=f.reports[Number(k[0])]; if(!r) return;
-    if(k[1]==='date' || k[1]==='note') r[k[1]]=el.value; else { r.fruit=r.fruit||{}; r.fruit[k[1]]=el.value; }
-  });
-}
 function dtsKeepPast_(){
   var f=S.dtsPastEdit; if(!f) return;
   var y=document.getElementById('dp_year'); if(y) f.year=y.value;
@@ -222,7 +214,6 @@ function dtsKeepPast_(){
 }
 /* after a lecture or report changes the numbers, the board (with this year's rows) again */
 function dtsRefresh_(){ run('dtsBoard',[S.auth.user,S.auth.pin],function(d){ if(dtsApply_(d)) render(); }); }
-function dtsNewReport_(){ return { date:todayStr(), fruit:{}, note:'' }; }
 function bindDts_(){
   if(S.view!=='ministry' || !isDtsMinistry_(S.mmBrowseDept, S.mmBrowseMinistry)) return;
   if(!S.dts && !S.dtsLoading && !S.dtsErr) dtsLoad_();

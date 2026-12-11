@@ -476,15 +476,6 @@ function gptNewListHtml_(){
 /* who a task can be given to: the list's own people first, under the ministry's (or department's)
    name, then everyone else on the campus (Uriah, Oct 2026: "assign people in that ministry") */
 function gptInList_(L, p){ return !!L && L.scope!=='personal' && (L.scope==='dept' ? p.dept===L.dept : (p.dept===L.dept && p.ministry===L.ministry) || (p.ministries||[]).indexOf(L.dept+'|'+L.ministry)>-1 || (p.leads||[]).indexOf(L.dept+'|'+L.ministry)>-1); }
-function gptPeopleOptions_(L, skip){
-  var people=(S.roster||[]).filter(function(p){ return p.campus===((L&&L.campus)||S.me.campus) && (skip||[]).indexOf(p.id)===-1; })
-    .sort(function(a,b){ return String(a.name).localeCompare(String(b.name)); });
-  var mine=people.filter(function(p){ return gptInList_(L, p); }), rest=people.filter(function(p){ return !gptInList_(L, p); });
-  var opt=function(p, other){ return '<option value="'+esc(p.id)+'">'+esc(p.name)+(other ? ' · '+esc(t(p.ministry||p.dept||'')) : '')+'</option>'; };
-  if(!mine.length) return rest.map(function(p){ return opt(p, true); }).join('');
-  return '<optgroup label="'+esc(L.scope==='dept' ? t(L.dept) : t(L.ministry))+'">'+mine.map(function(p){ return opt(p, false); }).join('')+'</optgroup>'+
-    (rest.length ? '<optgroup label="'+esc(t('Everyone else'))+'">'+rest.map(function(p){ return opt(p, true); }).join('')+'</optgroup>' : '');
-}
 function gptShare_(id, members){
   var L=gptListById_(id); if(L) L.members=members.slice(); render();
   run('shareGpTaskList',[S.auth.user,S.auth.pin,id,members],function(d){ if(d && d.ok){ gptTake_(d); } else showMsg(t('Could not save')); render(); });
@@ -763,23 +754,9 @@ function gtSaveNew_(){
    ministry's own GP Tasks page — the same page as your own, with just that ministry's list (Uriah,
    Oct 2026: "like the personal GP Tasks, just showing the tasks for that ministry — for all of the
    ministries"). */
-function mtOpen_(){ return false; }
-function mtFoldHtml_(sel){
-  var n=null;
-  if(S.gpt){ var ids=gptLists_({ dept:sel.dept, min:sel.min }).map(function(L){ return L.id; });
-    n=S.gpt.tasks.filter(function(x){ return ids.indexOf(x.listId)>-1 && !x.done && x.status!=='declined'; }).length; }
-  else if(!S.gptLoading && !S.gptErr) setTimeout(gptLoad_, 0);
-  return '<div class="card mtFold" id="mtFold"><button class="mtHead" id="mtToggle" data-mtdept="'+esc(sel.dept)+'" data-mtmin="'+esc(sel.min||'')+'">'+
-    '<span>'+gptIc_('tasks')+' '+esc(t('Ministry Tasks'))+(n ? ' <span class="adminBadge">'+n+'</span>' : '')+'</span><span class="heroGo" aria-hidden="true">›</span></button></div>';
-}
 function gptGoList_(id, slide){ S.gptList=id; S.gtSlide=slide||''; S.gptOpen=null; S.gptDraft=null; S.gtMenu=false; S.gptDoneOpen=false; render(); }
 function gptOpenMinistry_(dept, min){ S.gptPageScope={ dept:dept, min:min||'' }; S.gptFrom='ministry'; S.view='tasks'; S.gptList=null; S.gptOpen=null; S.gptDraft=null; render(); window.scrollTo(0,0); }
 /* My Home: the line on the card, and the small button by Weekly Goals */
-function gptHomeRowHtml_(){
-  var I=S.gpTaskInfo; if(!I || S.student || S.guest || S.board) return '';
-  return '<button class="heroRow heroRowGo" id="goGpTasks" aria-label="'+esc(t('GP Tasks'))+'"><span class="gptRing">'+GPT_SVG.tasks+'</span>'+
-    '<div class="heroTrend">'+esc(t('GP Tasks'))+' '+(I.inbox ? '<span class="gtBadge">'+I.inbox+'</span> <span class="whoCap">'+esc(t('in your Inbox'))+'</span>' : '<b class="heroFig">'+I.open+'</b>')+(I.due ? ' <span class="whoCap">· '+esc(gpT('{n} due',{n:I.due}))+'</span>' : '')+'</div><span class="heroGo" aria-hidden="true">›</span></button>';
-}
 function gptOpenPage_(from){ S.gptFrom=from||'week'; S.gptPageScope=null; S.view='tasks'; S.gpt=null; S.gptOpen=null; S.gptDraft=null; render(); window.scrollTo(0,0); }
 /* the bell: given a task, asked for help, a request turned down */
 function gptNotifItems_(){

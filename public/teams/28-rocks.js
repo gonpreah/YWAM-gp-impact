@@ -451,17 +451,6 @@ function bindRocks_(){
 }
 
 /* The numbers on a campus, for linking a weekly goal to one of them — grouped by department. */
-function metricLinkOptions_(selected, noneLabel, campus){
-  var deps=getDepartments(campus || S.me.campus);
-  var h='<option value="">'+esc(t(noneLabel))+'</option>';
-  Object.keys(deps).forEach(function(d){
-    h+='<optgroup label="'+esc(t(d))+'">';
-    Object.keys(deps[d]).forEach(function(min){ deps[d][min].forEach(function(met){ var key=d+'|'+min+'|'+met;
-      h+='<option value="'+esc(key)+'"'+(selected===key?' selected':'')+'>'+esc(t(min)+' · '+t(met))+'</option>'; }); });
-    h+='</optgroup>';
-  });
-  return h;
-}
 
 /* ==================== the Scorecard ==================== */
 var SBD_WEEKS=13, SBD_SHOW=6;

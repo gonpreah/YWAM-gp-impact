@@ -1099,7 +1099,7 @@ inside and outside ministries."
   naming it (`orIsEv_`) — is outlined in marigold (`.evHi`, `orEvHi_`; 📣 `orEvTag_` only when the name doesn't already say it) on the
   month's day list, the calendar's week, Coming up, a team's week and list, and This week's visits (which also carry the team's colour);
   `#orEvBar` says how many in the next 7 days with **📣 Evangelism only** (`#orEvOnly`, `S.or.evOnly`, filtering `orCalDayItems_`).
-  Khmer §254.
+  Khmer §255.
 
 ## Local outreach: the campus's outreach calendar, run by Evangelism (teams/44-localout.js; api.js "Local outreach", Dec 2026, Uriah)
 "Mobilize our outreach teams to be doing and carrying a lot of the evangelism and local outreach … parks … local churches … high
@@ -1639,7 +1639,7 @@ schedules move into the app (nothing is written to Google).
   and a team's week draw a red line across today at Cambodia's time (`orNowLineHtml_`, `.orNowLine`); one timer moves line and row each
   minute without a redraw (`orNowTick_`). Outreach Teams' Today starts with **Coming up · today and tomorrow** (`orTodayComingHtml_`,
   `#orTodayComing`, `#orTodayList`, every team) — a tap opens the visit on the schedules' calendar, **See everything coming** (`#orTodayAll`)
-  opens Coming up. tests/test-ev-hub.mjs. Khmer §254.
+  opens Coming up. tests/test-ev-hub.mjs. Khmer §255.
 - **Update all teams' schedules** (Dec 2026, Andrew: "on the week view of the team outreach calendar … a button like update schedule for all
   teams"): the calendar's week (`orCalWeekHtml_`) has a card under its bar (`orPubAllHtml_`, `#orPubAll`) — "n teams have changes they can't
   see yet" with their names and **📣 Update all teams' schedules** (`#orPubAllBtn`, through gpAsk_), or "✓ Every team can see its latest
@@ -6945,3 +6945,74 @@ the main app." An installable web app, like the portal — not an App Store app.
   shows them too when the tasks are already loaded. The iCal feed is one way, re-read every 30 min
   (`GCAL_TTL_MS`): what is added in Google Calendar shows within the half hour; the app never writes.
 
+
+## Keeping Netlify's bill down (Dec 2026, Uriah: "our Netlify credits are burning too fast")
+A week before this: ~180,000 requests, ~4.2 GB downloaded, ~17,000 `api` calls (median ~1.4 s, ~145 KB each); the app was
+served at two addresses. Netlify charges for requests, bandwidth, function time and each production deploy — so batch
+merges to `main` (each one is a deploy, and every phone then downloads whatever files changed, km.js above all).
+- **One address** (netlify.toml, sw.js, the head of teams.html / portal.html): the app is impact.gonpreah.org. The site's
+  own address (transcendent-crostata-c9b7f4.netlify.app) is a 301 to it, except `sw.js` and `/.netlify/*` — a phone
+  installed from the old address must still fetch the new worker (a worker refuses a redirect) and a copy still open
+  there must still reach the server. On the old address the worker keeps nothing and answers every page with
+  `gpMoveHtml_`: it opens the same page on impact.gonpreah.org with the phone's `gp-*` keys in `#gpmove=…` (not the boot
+  copies, ≤20 KB a key, 120 KB in all) — the sign-in and the offline queue. The page there takes them only when
+  `document.referrer` is the old address, never over a key it already has, and takes the hash out of the address at once.
+  iPhones that added the app to the Home Screen from the old address should add it again from impact.gonpreah.org (it
+  opens with Safari's bar until then). Rules 1 and 2 can go once Netlify shows no traffic on the old address.
+  tests/test-one-address.mjs.
+- **Fewer calls per open** (`gpKeep_` / `gpKeepPut_` / `gpKeepDrop_` in 01-core.js, `gp-keep` on the phone, one person's at a
+  time, dropped on log-out): who's here (`GP_KEEP_WHO_MS`, 30 min) and Coming up (`GP_KEEP_CAL_MS`, 2 h, keyed by the day)
+  are asked only when the phone's copy is older; an open is then one call. **A pull to refresh is one `getMyBoot`** (it was
+  ten separate calls — the roster and getData each carrying every photo) and asks those two afresh.
+  tests/test-calls-per-open-ui.mjs.
+- **A face in a list is a link** (`photoOf_` / `photoData_` / `photoServe_` in api.js): every roster, getData's included,
+  carried each person's photo inside it (~1 MB for 72 people on every open; a picture can't be compressed, and Netlify
+  already brotli-compresses the rest of an answer). Now it is `/.netlify/functions/api?p=<id>&h=<16 hex of the picture's
+  sha256>`; a GET to it answers the picture (small copy, else full) with a year's `Cache-Control` and
+  `Netlify-CDN-Cache-Control: … durable`, so each phone fetches a face once and Netlify's edge answers the rest. A wrong or
+  missing hash, an applicant or an unknown id is a 404: a face can't be fetched from an id alone. A new photo is a new
+  link. The owner's own record (`selfStaff_`) and a person's page still carry the picture itself; the worship hub's own
+  copy keeps the picture (`photoData_`). **A test's little server must pass a GET to the API through as a GET**
+  (test-photo-thumbs-ui does) — it used to treat every API request as a POST.
+- **Static files** (netlify.toml `[[headers]]`): fonts a year (immutable), `vendor/` a month, `.png` / `.jpg` a week,
+  `sw.js` always checked. Scripts and stylesheets keep Netlify's default (checked, 304 when unchanged) on purpose: the
+  pages ask for them as `file?v=<hash>` and the worker keeps each version (`versioned_`), but a header rule can't see
+  `?v=`, and a long cache on the plain name would freeze copies loaded without one. **portal.html is stamped at deploy
+  too** (stamp-assets.mjs `PAGES`). **"Is there a new version?" is one HEAD** of the page on the site (it names every file
+  by its contents, so any change changes the page — `GP_VER_FILES` shrinks to the page when the page is stamped); it was
+  ~55 HEADs at every open and pull. The real cost of static files is each deploy: a phone downloads every file that
+  changed (km.js, ~330 KB compressed, changes in most merges), so fewer, batched merges to `main` save the most.
+- **A warm server keeps what it read** (`warmGet_` in api.js, used by `readJSON`): each blob's text with its ETag, in
+  memory (≤ 60 MB a server instance, the least recently read dropped first); the next read is `getWithMetadata(key,
+  {etag})`, so the store sends a body only when the blob changed — never stale, as the store is asked every time. Not in
+  the preview, nor with a store that has no conditional reads (the tests' fakes). `mutateKey_` / `mutateStaff_` still read
+  the store directly. **A PIN or password is checked once a call** (`verifyStaff_` keeps `__cred:<user>:<sha256 of the
+  pin>` in the request's scope; `verifiedTail_`): a boot's dozen parts each verified it, each a try reserved and settled
+  on the account's counter (~40 writes for one open) and, for a password, a PBKDF2 hash each. tests/test-warm-reads.mjs.
+- **Not changed, worth trying by hand**: Netlify → Site configuration → Functions → Region. Functions run in the US by
+  default and every user is in Cambodia; Singapore would cut each call's round trip, but only if the Blobs store is near
+  it too — measure a few calls before and after.
+
+## The clean-through of Dec 2026 (Uriah: "a real high level clean through the app, finding any issues … only do one update")
+Four read-throughs (the server's rights, the page code run as every role, the newer screens at 320 / 390px in both languages and
+themes, and a second look at the cost work), each finding checked against the real code. Shipped with the cost work as one deploy.
+- **Server** (tests/test-clean-through.mjs): "delete" with an empty id removes nothing — `cnInvite`, `localOutLog`, `localOutSave`,
+  `cafeEventPlan` did `splice(-1)`, so anyone could delete the last invite or logged outreach (`not_found` now). **The access code
+  never opens Campus Leadership** (`staffJoinCode`: a sign-up that named it is let in with the move kept as `cltRequest`). **A Connect
+  Claude key can't change the email** (`viaClaudeKey_`, set by `claudeKeyOk_`; the email is how Google finds a profile, so it was a
+  way to take the account over). A team's **leader place** can't be taken from the team link by a new account (`teamAppJoin`:
+  `other_account`), and joining writes `candidates` through `mutateKey_`. A job plan saved with quarters missing after handing in is
+  no longer "handed in".
+- **The one-address move**: the sign-in is carried ONCE (`gp-moved` on the old address), smallest keys first, 60 KB at most; offline
+  it still tries the new address. **Faces are kept by the worker** (`face_`, cache `gp-faces`, for `api?p=&h=`), so they show offline.
+  `warmGet_` reads any body-less answer to a conditional read as "unchanged", never as "gone".
+- **Pages**: Kitchen Finance's "Left" figure was invisible (`--goodInk` on paper → `--good`); the job rows were raw browser buttons;
+  under 360px Campus Leadership's seven tabs are three a row and a ministry's five top tabs no longer break mid-word; local
+  outreach's Day / From / To share the row (`.dateRow > div`); ☰ → Bible isn't offered where it can't open (the preview);
+  thirteen strings had no Khmer (§254). ~170 lines of functions nothing called were removed.
+- **My Home, shorter** (Uriah: "make the bible and Santa thing not take so much space"): the verse strip is two lines (a tap opens all
+  of it) and Secret Santa one slim row — CSS only, at the end of teams.css; the markup and ids are as they were.
+- **Not changed, known**: `callHear` / `callSay` don't spend the daily cap (only `callTurn` does); `schoolAppJoin` trusts the name a
+  student taps on the school link; dates are checked by shape (`2026-12-99` is stored by `cafeEventPlan`).
+- **After the deploy, check by hand**: the old address's `/sw.js` answers 200 (not a 301), `/teams.html` a 301, and a POST to its
+  `/.netlify/functions/api` still answers JSON; one iPhone installed from the old address opens signed in.

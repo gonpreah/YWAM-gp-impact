@@ -38,6 +38,10 @@ mem.staff = [
 ];
 const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.png': 'image/png' };
 const srv = http.createServer(async (req, res) => {
+  if (req.url.indexOf('/.netlify/functions/api') === 0 && req.method === 'GET') {   // a face in a list is a link (photoOf_)
+    const r = await api.default({ method: 'GET', url: 'http://x' + req.url, headers: new Map() }, {});
+    res.writeHead(r.status, { 'Content-Type': r.headers.get('content-type') || 'text/plain' }); res.end(Buffer.from(await r.arrayBuffer())); return;
+  }
   if (req.url.indexOf('/.netlify/functions/api') === 0) {
     let b = ''; for await (const c of req) b += c;
     const r = await api.default({ method: 'POST', json: async () => JSON.parse(b || '{}'), headers: new Map() }, {});
@@ -98,8 +102,11 @@ ok('an upload saves the photo', /^data:image\/jpeg;base64,/.test(rec('st1').phot
 ok('… and its small copy', /^data:image\/jpeg;base64,/.test(rec('st1').photoThumb || '') && rec('st1').photoThumb.length < rec('st1').photo.length);
 
 /* ---- 3. what the roster carries now ---- */
-const roster = await s.evaluate(() => S.roster.map(r => [r.id, (r.photo || '').length]));
-ok('the roster carries the small copies', roster.every(([id, n]) => n === (rec(id).photoThumb || '').length), JSON.stringify(roster));
+/* a face in a list is a link to the picture (Dec 2026): what each link answers is the small copy */
+const roster = await s.evaluate(async () => Promise.all(S.roster.map(async r => [r.id, r.photo ? (await (await fetch(r.photo)).arrayBuffer()).byteLength : 0])));
+const bytes = (d) => d ? Buffer.from(d.split(',')[1], 'base64').length : 0;
+ok('the roster carries the small copies', roster.every(([id, n]) => n === bytes(rec(id).photoThumb || rec(id).photo || '')) && roster.some(([, n]) => n > 0), JSON.stringify(roster));
+ok('… and the page draws them', await s.evaluate(async () => { const im = new Image(); im.src = S.roster.find(r => r.id === 'st1').photo; await im.decode().catch(() => {}); return im.naturalWidth > 0; }));
 ok('my own record keeps the full photo', await s.evaluate(() => S.me.photo.length) === rec('st1').photo.length);
 
 ok('no page errors', errors.length === 0, errors.join(' | '));

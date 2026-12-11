@@ -1364,10 +1364,6 @@ function orStatusIcon_(id){
   var st=orStatusOf_(id), ic=st==='none' ? '📅' : st==='draft' ? '✏️' : st==='changed' ? '⚠️' : '✓', w=st==='none' ? t('No schedule yet') : st==='draft' ? t('Draft') : st==='changed' ? t('Changes to publish') : t('Published');
   return '<span class="orSt orStIc '+st+'" data-orst="'+st+'" title="'+esc(w)+'" aria-label="'+esc(w)+'">'+ic+'</span>';
 }
-function orStatusShort_(id){
-  var st=orStatusOf_(id), txt=st==='none' ? '📅 '+t('No schedule yet') : st==='draft' ? '✏️ '+t('Draft') : st==='changed' ? '✓ '+t('Changes to publish') : '✓ '+t('Published');
-  return '<span class="orSt '+st+'" data-orst="'+st+'">'+esc(txt)+'</span>';
-}
 function orCalHtml_(){
   var trips=orCalTrips_(), hide=orHideGet_(), shown=trips.filter(function(x){ return hide.indexOf(x.id)<0; }), today=todayStr();
   var noDates=((S.or.data.trips)||[]).filter(function(x){ return x.status!=='cancelled' && (!x.from || !x.to); }).length;

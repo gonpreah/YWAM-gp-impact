@@ -851,7 +851,7 @@ function boot(){
          hiccuped is the wrong answer. run() already reports a dropped connection;
          this covers a server that answered but not with a page. */
       if(d && d.err === 'auth'){
-        lsDel('gp-staff'); lsDel('gp-boot-cache'); lsDel('gp-tasks-boot-cache'); lsDel('gp-whub-cache');
+        lsDel('gp-staff'); lsDel('gp-boot-cache'); lsDel('gp-tasks-boot-cache'); lsDel('gp-whub-cache'); lsDel('gp-keep');
         S.bootStale = false; _gpHeld = [];   // nothing held goes out under a PIN the server refused
         S.me = null; S.auth = { user:'', pin:'' };
         showMsg(t('Your PIN didn’t work — please log in again.'));
@@ -1017,13 +1017,6 @@ function applyBoot(d, fromCache){
    send its invite link — opening it in the portal and signing in with Google
    makes their account and opens their limited GP app. Admins, HR, Hospitality
    and portal staff. */
-function canStudentsClient_(){ var m=S.me; return !!(m && !S.student && !S.guest && (m.isAdmin || m.hr || m.portalStaff || m.portalAdmin || m.portal || canHospClient_())); }
-function studentsPageHtml_(){
-  var L=S.stuList;
-  var h='<button class="linkbtn" id="stuBack" style="text-align:left;text-decoration:none;padding-left:0">← '+esc(t('My Home'))+'</button>'+
-    '<h2 style="margin:4px 0 2px">🎓 '+esc(t('Students'))+'</h2><p class="sub">'+esc(t('The students staying with us. Make each a profile, then send them the invite: they open it, sign in with Google, and have their application in the portal and their own GP app — schedules, goals, habits, mentorship, strengths and the Library. Nothing they do touches staff data.'))+'</p>';
-  return h+stuStayingHtml_(L, true);
-}
 /* who is staying with SR Hospitality as a student now: make profile, copy invite —
    here and on Admin → 🎓 Students (withOthers: also the profiles not staying now) */
 function stuStayingHtml_(L, withOthers){
@@ -1059,7 +1052,7 @@ function logout(){
   if(S.student){ gpStudentLeave_(false); return; }
   S.worshipOnly=false; var wf=document.getElementById('wsHub'); if(wf) wf.remove();
   if(S.demo){ lsDel(GUEST_KEY); S.demo=false; }   // leaving the preview
-  lsDel('gp-staff'); lsDel('gp-boot-cache'); lsDel('gp-tasks-boot-cache'); lsDel('gp-whub-cache'); S.offlineSince=null;
+  lsDel('gp-staff'); lsDel('gp-boot-cache'); lsDel('gp-tasks-boot-cache'); lsDel('gp-whub-cache'); lsDel('gp-keep'); S.offlineSince=null;
   lsDel('gp-lib-read'); lsDel('gp-lib-pending'); lsDel('gp-lib-synced'); lsDel('gp-lib-progress');
   lsDel('gp-staff-card');
   S.me=null; S.linkSignIn=false; S.auth={user:'',pin:''}; S.logs=[]; S.mentees=[];
@@ -1574,7 +1567,7 @@ function renderMenu(){
   ] : S.guest ? [
     { title:'', items:[it('library', t('Library')), it('guestreg', t('Create my profile')), it('guestlogin', t('Log in'))] }
   ] : [
-    { title:'', items:[it('base', t('Base')), it('caltasks', t('GP Calendar/Tasks')), it('ywamgp', t('YWAM GP'))].concat(typeof callOk_==='function' && callOk_() ? [it('coachcall', '📞 '+t('Call the coach'))] : [], bdRoomCan_() ? [it('bdhub', '🛡️ '+t('Advisory Board'))] : gpOverCan_() ? [it('gpover', '🌏 '+t('YWAM GP oversight'))] : [], qrMenu_() ? [it('qreport', t('Quarterly report'))] : [], [it('bible', t('Bible'))].concat(PRAYER_ON ? [it('prayer', t('Prayer'))] : []), S.fast ? [it('fast', S.fast.title)] : [], typeof shOn_==='function' && shOn_() ? [it('shunt', '🗺️ '+t('Scavenger hunt'))] : [], [ it('p360', t('360 reviews')), it('tests', t('Tests & strengths')), it('leave', t('Leave Request')), it('library', t('Library'))], S.student ? [] : [it('evqr', t('Invite QR')), it('jobs', t('Jobs & your plan')), it('finance', t('My finances')), it('goals', t('Goals & Tasks')), it('mentor', t('Mentorship')), it('aboutme', t('About me'))]) },   // the last three left My Home (Dec 2026, Andrew: "keep the my home short")
+    { title:'', items:[it('base', t('Base')), it('caltasks', t('GP Calendar/Tasks')), it('ywamgp', t('YWAM GP'))].concat(typeof callOk_==='function' && callOk_() ? [it('coachcall', '📞 '+t('Call the coach'))] : [], bdRoomCan_() ? [it('bdhub', '🛡️ '+t('Advisory Board'))] : gpOverCan_() ? [it('gpover', '🌏 '+t('YWAM GP oversight'))] : [], qrMenu_() ? [it('qreport', t('Quarterly report'))] : [], (typeof bibOn_==='function' && !bibOn_() ? [] : [it('bible', t('Bible'))]).concat(PRAYER_ON ? [it('prayer', t('Prayer'))] : []), S.fast ? [it('fast', S.fast.title)] : [], typeof shOn_==='function' && shOn_() ? [it('shunt', '🗺️ '+t('Scavenger hunt'))] : [], [ it('p360', t('360 reviews')), it('tests', t('Tests & strengths')), it('leave', t('Leave Request')), it('library', t('Library'))], S.student ? [] : [it('evqr', t('Invite QR')), it('jobs', t('Jobs & your plan')), it('finance', t('My finances')), it('goals', t('Goals & Tasks')), it('mentor', t('Mentorship')), it('aboutme', t('About me'))]) },   // the last three left My Home (Dec 2026, Andrew: "keep the my home short")
     { title:t('Operations'), items:[].concat(typeof dutyHtml==='function' ? [it('sched', t('Weekly schedules'))] : [], [], S.student ? [] : [].concat(LO_IN_MENU ? [it('localout', '📍 '+t('Local outreach'))] : [], [it('cninv', '🙋 '+t('Community Night invites')), it('cnrota', '🌙 '+t('Community Night rota')), it('asktech', t('Ask Technical'))]), canHospClient_() ? [it('hosp', t('SR Hospitality'))] : []) },   // Students are in HR now (Nov 2026)
     { title:t('Applications'), items:(S.me.isAdmin || S.me.portalStaff || S.me.portalAdmin || S.me.portal) ? [it('portal', t('YWAM GP Portal')), it('portalapp', t('The Portal on your phone'))] : [] },
     { title:t('Admin'), items:[].concat((S.me.isAdmin || S.me.hr) ? [it('hr', t('HR')+(hrN ? ' · '+hrN : ''))] : [], S.me.isAdmin ? [it('admin', t('Admin'))] : [], kmrCan_() ? [it('kmreview', t('Khmer review'))] : []) },
@@ -1815,16 +1808,38 @@ function whosHereHtml_(){
     h+='<p class="hint">'+esc(t('Nobody is booked with SR Hospitality tonight.'))+'</p>';
   return h;
 }
+/* A short phone copy of a few answers that change slowly (Dec 2026, Uriah: "our Netlify credits are burning too fast"):
+   who's here and Coming up were asked on every open of the app. gp-keep = {key: {u, at, d}}, one person's at a time,
+   read only while fresher than its limit; a pull to refresh drops them (refreshAll). */
+var GP_KEEP_WHO_MS=30*60*1000, GP_KEEP_CAL_MS=2*3600*1000;
+function gpKeepAll_(){ try { var o=JSON.parse(lsGet('gp-keep')||'{}'); return (o && typeof o==='object' && !Array.isArray(o)) ? o : {}; } catch(e){ return {}; } }
+function gpKeep_(key, ms){
+  var e=gpKeepAll_()[key], u=(S.auth && S.auth.user) || '', now=Date.now();
+  return (e && e.u===u && u && e.at<=now && now-e.at<ms) ? e : null;
+}
+function gpKeepPut_(key, d){
+  var o=gpKeepAll_(), u=(S.auth && S.auth.user) || ''; if(!u) return;
+  Object.keys(o).forEach(function(k){ if(o[k].u!==u) delete o[k]; });   // another person's copies go
+  o[key]={ u:u, at:Date.now(), d:d };
+  var txt=JSON.stringify(o); if(txt.length>600000){ o={}; o[key]={ u:u, at:Date.now(), d:d }; txt=JSON.stringify(o); }
+  if(txt.length<=600000) lsSet('gp-keep', txt);
+}
+function gpKeepDrop_(prefix){
+  var o=gpKeepAll_(), n=0; Object.keys(o).forEach(function(k){ if(k.indexOf(prefix)===0){ delete o[k]; n++; } });
+  if(n) lsSet('gp-keep', JSON.stringify(o));
+}
 function whosHereLoad_(force){
   /* kept per the campus asked for (S.whosFor), not the campus answered: someone with no campus
      set is answered for the default one, and comparing with that would ask — and re-render — forever */
   var c=S.me.campus||'';
-  if(S.whosLoading || (!force && S.whosHere && S.whosFor===c && Date.now()-(S.whosAt||0)<5*60*1000)) return;
+  if(!force && !(S.whosHere && S.whosFor===c)){ var kept=gpKeep_('who:'+c, GP_KEEP_WHO_MS); if(kept){ S.whosHere=kept.d; S.whosFor=c; S.whosAt=kept.at; } }
+  if(S.whosLoading || (!force && S.whosFor===c && Date.now()-(S.whosAt||0)<GP_KEEP_WHO_MS)) return;   // asked lately — answered or not
   S.whosLoading=true;
   run('getWhosHere',[S.auth.user,S.auth.pin,S.me.campus],function(d){
     S.whosLoading=false; S.whosFor=c; S.whosAt=Date.now();
-    if(d && d.ok){ S.whosHere=d; if(S.view==='base' || S.view==='whoshere' || S.view==='week') render(); }
-  },function(){ S.whosLoading=false; S.whosFor=c; S.whosAt=Date.now(); });
+    if(d && d.ok){ S.whosHere=d; gpKeepPut_('who:'+c, d); if(S.view==='base' || S.view==='whoshere' || S.view==='week') render(); }
+    else S.whosAt=Date.now()-GP_KEEP_WHO_MS+2*60*1000;   // no answer: try again in two minutes, not at every redraw
+  },function(){ S.whosLoading=false; S.whosFor=c; S.whosAt=Date.now()-GP_KEEP_WHO_MS+2*60*1000; });
 }
 /* team photos: one call per team, once */
 function whosTeamPhotosLoad_(){

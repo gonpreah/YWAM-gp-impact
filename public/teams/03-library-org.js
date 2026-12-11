@@ -39,24 +39,6 @@ function ptChipHtml(p){
   return g ? '<div><span class="ptChip" style="background:'+g.tint+'">'+esc(p.avatar.type)+'</span></div>' : '';
 }
 
-function personalityCardHtml(){
-  if(!pOK()) return '';
-  var p=myPType();
-  var h='<h3 id="sec-ptype">🧭 '+esc(t('Personality'))+'</h3>';
-  if(!p){
-    return h+'<button class="card pEntry" id="pStart">'+
-      '<span class="pEntryArt"><span class="pQ">?</span></span>'+
-      '<span style="flex:1"><div style="font-size:15px;font-weight:800">'+esc(t('Discover your personality type'))+'</div>'+
-      '<div class="pmeta">'+esc(t('40 quick statements · about 5 minutes'))+'</div></span>'+
-      PCHEV+'</button>';
-  }
-  var ty=GP_PTYPES[p.type];
-  return h+'<button class="card pEntry" id="pSeeMine">'+
-    '<span class="pEntryArt">'+gpPAvatar(p.type, mySex(), 64)+'</span>'+
-    '<span style="flex:1"><div class="pCode" style="color:'+gpPGroupOf(p.type).ink+'">'+esc(p.type)+'</div>'+
-    '<div style="font-size:16px;font-weight:800">'+esc(pTheName(p.type))+'</div>'+
-    '<div class="pmeta">'+esc(t(ty.tagline))+'</div></span>'+PCHEV+'</button>';
-}
 /* About you: personality and strengths side by side, with the same ids
    (pStart / pSeeMine, gsStart / gsSeeMine) their screens already listen for. */
 function aboutMeHtml_(){

@@ -2006,19 +2006,10 @@ function refreshAll(){
   var u=S.auth.user, k=S.auth.pin;
   if(gpTasksApp_()) return runP('getTasksBoot',[u,k,gpTaCalFrom_()]).then(function(d){ if(d && d.ok){ S.me=d.staff; S.profile=d.profile||{}; applyBoot(d); } });   // the tasks app: its own boot again
   if(S.student) return runP('getMyBoot',[u,k]).then(function(d){ if(d && d.ok && d.student){ S.me=d.staff; S.profile=d.profile||{}; applyBoot(d); } });
-  return Promise.all([
-    runP('teamRoster',[S.auth.user,S.auth.pin]).then(function(r){ if(Array.isArray(r)) S.roster=r; }),
-    runP('getMyLogs',[u,k]).then(function(d){
-      if(d&&d.ok){ S.logs=d.logs; adoptHabits(d.habits); if(d.profile) S.profile=Object.assign(S.profile||{}, d.profile); }
-    }),
-    runP('getMyWeekly',[u,k]).then(function(d){ if(d&&d.ok){ S.goals=d.goals||[]; S.checkins=d.checkins||[]; } }),
-    runP('getMyMinistry',[u,k]).then(function(d){ if(d&&d.ok) S.ministry=d; }),
-    runP('getMyMentees',[u,k]).then(function(d){ if(d&&d.ok) S.mentees=d.mentees; }),
-    runP('getMyMentorRequests',[u,k]).then(function(d){ if(d&&d.ok) S.mentorRequests=d.requests; }),
-    runP('getMyTrips',[u,k]).then(function(d){ if(d&&d.ok) S.trips=d; }),
-    runP('getTripRequests',[u,k]).then(function(d){ if(d&&d.ok) S.tripRequests=d.requests||[]; }),
-    runP('getData',['']).then(function(d){ if(d&&d.entries) S.base=d; })
-  ]).then(function(){ render(); });
+  /* one call, the same one an open makes (Dec 2026, Uriah: "our Netlify credits are burning too fast"): a pull used to
+     ask ten things one by one — the roster twice over, each with everyone's photo — where getMyBoot answers them all */
+  S.whosAt=0; S.calHome=null; gpKeepDrop_('who:'); gpKeepDrop_('cal:');   // a pull means "fresh": who's here and Coming up ask again
+  return runP('getMyBoot',[u,k]).then(function(d){ if(d && d.ok){ S.me=d.staff; S.profile=d.profile||{}; applyBoot(d); } }).then(function(){ render(); });
 }
 
 /* ---- pulling down also brings in a new version of the app (Oct 2026) ----
@@ -2032,8 +2023,11 @@ function refreshAll(){
    ?fresh). If the page itself came from the offline copy (the worker leaves a
    note in the gp-meta cache), the first pull that reaches the server reloads. */
 /* the page and its code (teams/*) — a change to any of them is a new version */
-var GP_VER_FILES=['teams.html','teams/teams.css','teams/01-core.js','teams/02-goals-okrs.js','teams/03-library-org.js','teams/04-ministry-strengths.js','teams/05-admin-hr.js','teams/06-numbers-contract.js','teams/07-health-leave.js','teams/08-team-profile.js','teams/09-finance.js','teams/10-review360.js','teams/16-dts.js','teams/17-tests.js','teams/18-library-plus.js','teams/19-ux.js','teams/20-game.js','teams/21-voice.js','teams/22-setup.js','teams/23-structure.js','teams/24-school.js','teams/25-intercession.js','teams/26-worship.js','teams/27-meeting.js','teams/28-rocks.js','teams/24-school.js','teams/11-bind-boot.js','finance.js','km.js','library.js', 'teams/29-report.js', 'teams/30-boardroom.js','teams/31-today.js','teams/32-kitchen.js','teams/33-pip.js','teams/34-myfinance.js','teams/35-worshiphub.js','teams/36-outreach.js','teams/37-bible.js','bible-plans.js','teams/38-srmin.js','teams/39-jobs.js','teams/40-rota.js','teams/41-mbook.js','teams/42-tour.js','teams/43-teamapp.js','teams/46-cninvite.js','teams/47-invite.js','teams/48-call.js','teams/51-churches.js','teams/50-cafeev.js','teams/49-evhub.js','teams/45-coach.js','teams/44-localout.js','socials.js'];
-if(gpTasksApp_()) GP_VER_FILES=['tasks.html'].concat(GP_VER_FILES.slice(1), ['teams/12-tasks.js','teams/13-calendar.js']);   // the tasks app's page is tasks.html
+var GP_VER_FILES=['teams.html','teams/teams.css','teams/01-core.js','teams/02-goals-okrs.js','teams/03-library-org.js','teams/04-ministry-strengths.js','teams/05-admin-hr.js','teams/06-numbers-contract.js','teams/07-health-leave.js','teams/08-team-profile.js','teams/09-finance.js','teams/10-review360.js','teams/12-tasks.js','teams/13-calendar.js','teams/15-khmer.js','teams/16-dts.js','teams/17-tests.js','teams/18-library-plus.js','teams/19-ux.js','teams/20-game.js','teams/21-voice.js','teams/22-setup.js','teams/23-structure.js','teams/24-school.js','teams/25-intercession.js','teams/26-worship.js','teams/27-meeting.js','teams/28-rocks.js','teams/24-school.js','teams/11-bind-boot.js','finance.js','km.js','library.js', 'teams/29-report.js', 'teams/30-boardroom.js','teams/31-today.js','teams/32-kitchen.js','teams/33-pip.js','teams/34-myfinance.js','teams/35-worshiphub.js','teams/36-outreach.js','teams/37-bible.js','bible-plans.js','teams/38-srmin.js','teams/39-jobs.js','teams/40-rota.js','teams/41-mbook.js','teams/42-tour.js','teams/43-teamapp.js','teams/46-cninvite.js','teams/47-invite.js','teams/48-call.js','teams/51-churches.js','teams/50-cafeev.js','teams/49-evhub.js','teams/45-coach.js','teams/44-localout.js','socials.js'];
+if(gpTasksApp_()) GP_VER_FILES=['tasks.html'].concat(GP_VER_FILES.slice(1));   // the tasks app's page is tasks.html
+/* On the site the page names every file by its contents (scripts/stamp-assets.mjs: file?v=<hash>), so a change to any of
+   them is a change to the page itself — one HEAD, not one a file (Dec 2026, Netlify's bill: ~55 requests every open). */
+if(document.querySelector('script[src*="?v="]')) GP_VER_FILES=[GP_VER_FILES[0]];
 var gpVerBase=null, gpVerStale=false;
 function gpVerSig_(){
   return Promise.all(GP_VER_FILES.map(function(f){

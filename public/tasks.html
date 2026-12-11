@@ -4,6 +4,12 @@
 <!-- Built from teams.html by scripts/build-tasks-page.mjs — edit teams.html and run it again, never this file. -->
 <script>window.GP_APP='tasks';</script>
 <meta charset="utf-8">
+<script>/* One address (Dec 2026): a phone moved here from the old Netlify address brings its sign-in and anything not yet
+   sent in #gpmove=… (sw.js, gpMoveHtml_). Taken only when it really came from there, and never over what this phone
+   already keeps here. */
+(function(){try{var h=location.hash||'';if(h.indexOf('#gpmove=')!==0)return;history.replaceState(null,'',location.pathname+location.search);
+if(!/^https:\/\/transcendent-crostata-c9b7f4\.netlify\.app\//.test(document.referrer||''))return;
+var d=JSON.parse(decodeURIComponent(h.slice(8)));for(var k in d){if(/^gp-/.test(k)&&typeof d[k]==='string'&&localStorage.getItem(k)===null)localStorage.setItem(k,d[k]);}}catch(e){}})();</script>
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <title>GP Tasks</title>
 <meta name="apple-mobile-web-app-capable" content="yes">

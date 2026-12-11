@@ -523,7 +523,7 @@ nav.bottom button.on { color:var(--accent); font-weight:700; }
 .lbTopics { margin:6px 0 0; padding-left:20px; font-size:14px; line-height:1.45; }
 .leadTue { padding:10px 12px; } .leadTue.next { border-color:var(--accent); }
 .leadTueHead { display:flex; flex-direction:column; align-items:flex-start; gap:2px; width:100%; background:none; border:0; padding:2px 0; font:inherit; color:var(--ink); text-align:left; cursor:pointer; }
-.leadTueDate { font-weight:800; font-size:15px; } .leadTueNext { background:var(--accent); color:var(--pOnMark); border-radius:999px; padding:1px 8px; font-size:11.5px; margin-left:4px; vertical-align:middle; }
+.leadTueDate { font-weight:800; font-size:15px; } .leadTueNext { background:var(--accent); color:var(--accentInk); border-radius:999px; padding:1px 8px; font-size:11.5px; margin-left:4px; vertical-align:middle; }
 .leadTueWho { font-size:13px; color:var(--muted); overflow-wrap:anywhere; } .leadTueForm { margin-top:8px; } .leadTueForm select, .leadTueForm input[type=text] { width:100%; margin-bottom:6px; }
 .lmTable { margin:10px 0 6px; } .lmRow { display:grid; grid-template-columns:62px minmax(0,1fr) minmax(0,1fr) 82px; gap:6px; align-items:center; padding:3px 0; font-size:13.5px; }
 .lmRow input { width:100%; min-width:0; padding:7px 6px; } .lmHead { font-size:12px; font-weight:700; color:var(--muted); } .lmBal { text-align:right; font-weight:700; } .lmBal.bad, .lmSum.bad { color:var(--bad); }
@@ -4620,7 +4620,7 @@ details.tdAlso[open] > summary::after { content:'▾'; }
 .kfBar s { position:absolute; top:-4px; bottom:-4px; width:2px; background:var(--ink); }
 .kfThree { display:flex; justify-content:space-between; gap:10px; flex-wrap:wrap; font-variant-numeric:tabular-nums; }
 .kfThree small { display:block; color:var(--muted); font-size:13px; } .kfThree b { font-size:22px; white-space:nowrap; }
-.kfLeft b { color:var(--goodInk); } .kfLeft.over b { color:var(--bad); }
+.kfLeft b { color:var(--good); } .kfLeft.over b { color:var(--bad); }
 .kfPart { margin-top:14px; border:1px solid var(--border); border-radius:var(--r); background:var(--surface); overflow:hidden; }
 .kfPh { display:flex; justify-content:space-between; align-items:center; gap:10px; padding:12px 14px; border-bottom:1px solid var(--line); }
 .kfPh h4 { margin:0; font-size:16px; } .kfPh b { white-space:nowrap; font-variant-numeric:tabular-nums; }
@@ -4652,7 +4652,7 @@ p.kfWarn { margin:0; font-size:14px; }
 button.kfPill:not(:disabled) { cursor:pointer; }
 .kfAdvLine { display:flex; justify-content:space-between; gap:8px; flex-wrap:wrap; font-size:14px; color:var(--muted); }
 .kfAdvLine b { font-size:18px; color:var(--ink); font-variant-numeric:tabular-nums; }
-.kfAdvLine b.pos { color:var(--goodInk); } .kfAdvLine b.neg { color:var(--bad); }
+.kfAdvLine b.pos { color:var(--good); } .kfAdvLine b.neg { color:var(--bad); }
 .kfHand { grid-template-columns:minmax(0,1fr) auto; align-items:end; border-top:1px solid var(--line); padding-top:10px; }
 .kfHand .btn { margin-top:0; }
 .kfPb .btn { margin-top:0; }
@@ -5172,7 +5172,7 @@ body.votdOn { overflow:hidden; }
 .bibDot { width:26px; height:26px; border-radius:50%; display:grid; place-items:center; font-size:11px; font-weight:700; background:var(--surface2, var(--surface)); color:var(--faint); border:1px solid var(--border); }
 .bibDot.on { background:var(--accent); color:var(--accentInk); border-color:var(--accent); }
 .bibDot.now { box-shadow:0 0 0 2px var(--accent); }
-.bibDot.fut { opacity:.5; }
+.bibDot.fut { opacity:.8; }
 .bibVotd { display:block; width:100%; text-align:left; border:1px solid var(--border); background:var(--surface); color:var(--ink); border-radius:16px; padding:12px 14px; margin:0 0 12px; font:inherit; cursor:pointer; }
 .bibVotd small { display:block; color:var(--muted); font-weight:700; font-size:12px; margin-bottom:3px; }
 .bibVotd span { display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; overflow:hidden; }
@@ -5396,7 +5396,7 @@ html.iosApp header { background:linear-gradient(var(--chromeBand), var(--chromeB
 .jpAllTbl tbody th{ width:auto; }
 .jpCommitTick{ display:flex; gap:8px; align-items:flex-start; margin:10px 0; line-height:1.45; } .jpCommitTick input{ margin-top:4px; flex:none; width:18px; height:18px; }
 .jpDept{ margin:14px 0 6px; }
-.jpJobRow, .jpBestRow{ width:100%; text-align:left; gap:8px; }
+.jpJobRow, .jpBestRow{ width:100%; text-align:left; gap:8px; background:none; border:0; border-bottom:1px solid var(--line); color:inherit; font:inherit; cursor:pointer; }
 .jpProfile{ margin-top:10px; padding:10px; border:1px solid var(--border); border-radius:12px; }
 .jpProfRow{ margin:4px 0; } .jpProfRow b{ margin-right:4px; }
 .jpFocus{ color:var(--muted); }
@@ -6322,7 +6322,7 @@ button.hgPerson { cursor:pointer; }
 .srqDays { display:grid; gap:8px; }
 @media (min-width:760px){ .srqDays { grid-template-columns:repeat(2, minmax(0,1fr)); } }
 .srqDay { border:1px solid var(--border); border-radius:12px; padding:8px 12px; background:var(--surface); }
-.srqDay.none { opacity:.75; }
+.srqDay.none { opacity:1; }
 .srqDayN { display:block; font-size:13px; text-transform:uppercase; letter-spacing:.4px; color:var(--muted); margin-bottom:4px; }
 .srqSlot { display:grid; grid-template-columns:auto minmax(0,1fr); gap:10px; padding:5px 0; border-top:1px solid var(--border); font-size:14px; }
 .srqSlot:first-of-type { border-top:0; }
@@ -6498,3 +6498,25 @@ button.hgPerson { cursor:pointer; }
 .orCalList .orNowRow { margin:8px 0 2px; }
 .orTodayComing .orCalLegend { margin:0 0 6px; }
 #orCalList > .btn { margin-top:4px; }
+/* The clean-through of Dec 2026: small phones (under 360px) and a form that ran off the screen */
+@media (max-width:359px){
+  .mmTabs.lwSeg.lwSeg4 { grid-template-columns:repeat(3, minmax(0,1fr)); }   /* seven leadership tabs: three a row, nothing cut */
+  .mmTabs.mmTop3 .gtTab { font-size:12px; padding-left:2px; padding-right:2px; overflow-wrap:normal; word-break:normal; }
+  .jpStep { font-size:11.5px; overflow-wrap:anywhere; }
+}
+.dateRow > div { flex:1 1 0; min-width:0; }   /* a label over each box (local outreach): the three share the row */
+.dateRow > div > input { width:100%; box-sizing:border-box; min-width:0; }
+
+/* My Home, shorter (Dec 2026, Uriah: "make the bible and Santa thing not take so much space"): the verse is two lines (a tap
+   opens all of it), and Secret Santa one slim row — its name and the days till Christmas, then one line under them. */
+.votdStrip { padding:8px 12px; margin-bottom:8px; border-radius:14px; }
+.votdStripTxt small { font-size:11.5px; }
+.votdStripTxt span { -webkit-line-clamp:2; font-size:13.5px; line-height:1.3; }
+.ssHome { padding:8px 12px; margin-bottom:8px; gap:10px; border-radius:14px; }
+.ssHome::after { content:none; }
+.ssHomeIco { font-size:26px; }
+.ssHomeTxt { flex-direction:row; flex-wrap:wrap; align-items:baseline; gap:0 8px; }
+.ssHomeTxt b { font-size:15px; order:1; }
+.ssHomeTxt .ssHomeX { order:2; font-size:12px; }
+.ssHomeTxt span:not(.ssHomeX) { order:3; flex:1 1 100%; min-width:0; font-size:12.5px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+.ssHomeGo { font-size:20px; }

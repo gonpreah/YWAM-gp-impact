@@ -10271,7 +10271,27 @@ Culinary's Kitchen Finance tab. Short labels: Stats, Custom (the period chips Mo
 | Stats | ស្ថិតិ |
 | Custom | កំណត់ខ្លួនឯង |
 
-## 254. Evangelism highlighted, the Team calendar, and Coming up with the Now line (36-outreach.js, 49-evhub.js, Dec 2026)
+## 254. Strings the clean-through found still in English (Dec 2026)
+
+The outreach visit form's hints under Base / Outside / Something else, the visit picker's states, "Published … by …" on a team's schedule, two labels on the invite QR page's editor, and four of the admin-only "who sees this" lines in the ☰ menu.
+
+| English | Khmer (draft) |
+|---|---|
+| On our base | នៅក្នុងមូលដ្ឋានរបស់យើង |
+| A ministry we partner with | កិច្ចការបម្រើដែលយើងធ្វើការជាមួយ |
+| Orientation, a holiday, a base tour… | ការណែនាំ ថ្ងៃឈប់សម្រាក ការដើរមើលមូលដ្ឋាន… |
+| No set times | គ្មានម៉ោងកំណត់ |
+| Not at that time | មិនមែនម៉ោងនោះទេ |
+| Not that day | មិនមែនថ្ងៃនោះទេ |
+| Published {date} by {name} | បានផ្សាយ {date} ដោយ {name} |
+| Welcome line | ពាក្យស្វាគមន៍ |
+| A line about it | មួយឃ្លាអំពីវា |
+| Only the staff an admin picks to play the scavenger hunt | តែបុគ្គលិកដែលអ្នកគ្រប់គ្រងជ្រើសឲ្យលេងល្បែងស្វែងរកប៉ុណ្ណោះ |
+| Every staff member (Evangelism, Outreach Teams and admins plan it) | បុគ្គលិកគ្រប់រូប (ការប្រកាសដំណឹងល្អ ក្រុមចេញផ្សព្វផ្សាយ និងអ្នកគ្រប់គ្រង ជាអ្នករៀបចំ) |
+| Every staff member (the Community Night team sees the names at the door) | បុគ្គលិកគ្រប់រូប (ក្រុមយប់សហគមន៍ឃើញឈ្មោះនៅមាត់ទ្វារ) |
+| Every staff member (Community Night, Evangelism and their department’s director fill it in) | បុគ្គលិកគ្រប់រូប (យប់សហគមន៍ ការប្រកាសដំណឹងល្អ និងនាយកផ្នែករបស់ពួកគេ ជាអ្នកបំពេញ) |
+
+## 255. Evangelism highlighted, the Team calendar, and Coming up with the Now line (36-outreach.js, 49-evhub.js, Dec 2026)
 
 On Evangelism's My Ministry, visits to Evangelism are marked 📣 on the teams' calendar, with a chip to show only those; its "Team schedule" tab is now "Team calendar". The calendar gains a "Coming up" list day by day with a red "Now" line; Outreach Teams' Today shows today and tomorrow. Translated by Claude, not yet reviewed.
 
