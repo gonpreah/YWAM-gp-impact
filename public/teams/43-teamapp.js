@@ -378,19 +378,19 @@ function toWeekHtml_(vs){
   var H=hours.length*OR_HOUR_PX, sel=S.tapp.toSel || '';
   var h='<div class="orWeekNav"><button class="weekArrow" id="toWkPrev" aria-label="'+esc(t('Previous week'))+'"'+(w0<=orMonday_(st.from)?' disabled':'')+'>‹</button>'+
     '<div class="calTitle" id="toWkTitle">'+esc(orDay_(days[0])+' – '+orDay_(days[6]))+'</div><button class="weekArrow" id="toWkNext" aria-label="'+esc(t('Next week'))+'"'+(w0>=orMonday_(st.to)?' disabled':'')+'>›</button></div>';
-  h+='<div class="orWkScroll orWkBox toWkBox" id="toWkBox" data-towk="'+w0+'"><div class="orWeek" id="toWeek" data-orh0="'+h0+'"><div class="orWkHead"><span></span>'+days.map(function(d){
+  h+=orZoomHtml_()+'<div class="orWkScroll orWkBox toWkBox orZoomable" id="toWkBox" style="'+orZvars_()+'" data-towk="'+w0+'"><div class="orWeek" id="toWeek" data-orh0="'+h0+'" data-orw="740" data-orhrs="'+hours.length+'" style="min-width:'+orZwpx_(740)+'"><div class="orWkHead"><span></span>'+days.map(function(d){
     var inS=d>=st.from && d<=st.to; return '<span class="'+(inS?'':'out ')+(d===today?'today':'')+'">'+esc(t(OR_DOW[orWd_(d)]))+'<b>'+Number(d.slice(8))+'</b></span>'; }).join('')+'</div>';
   if(days.some(function(d){ return all[d].length; })) h+='<div class="orWkAll"><span class="orWkAllLbl">'+esc(t('All day'))+'</span>'+days.map(function(d){
     return '<div class="orWkAllCell">'+all[d].map(function(v){ var k=v.date+'|'+vs.indexOf(v); return '<button type="button" class="orAllChip'+(v.base?' toBase':'')+'" data-tovisit="'+esc(k)+'">'+esc((v.icon ? v.icon+' ' : '')+t(v.ministry||''))+'</button>'; }).join('')+'</div>'; }).join('')+'</div>';
-  h+='<div class="orWkBody"><div class="orWkHours">'+hours.map(function(m){ return '<span style="height:'+OR_HOUR_PX+'px">'+esc(orTime_(orHm_(m)))+'</span>'; }).join('')+'</div>';
+  h+='<div class="orWkBody"><div class="orWkHours">'+hours.map(function(m){ return '<span style="height:'+orZpx_(OR_HOUR_PX)+'">'+esc(orTime_(orHm_(m)))+'</span>'; }).join('')+'</div>';
   days.forEach(function(d){
     var inS=d>=st.from && d<=st.to, list=occ[d].slice().sort(function(a,b){ return a.from<b.from?-1:1; }), lanes=[], at=[];
     list.forEach(function(v){ var a=orMin_(v.from), b=orMin_(v.to), L=0; while(lanes[L]!=null && lanes[L]>a) L++; lanes[L]=b; at.push(L); });
     var nL=Math.max(1, lanes.length);
-    h+='<div class="orWkCol'+(inS?'':' out')+(d===today?' today':'')+'" style="height:'+H+'px;cursor:default">';
-    if(d===today){ var nm=orMin_(nowHm_()); if(nm>=h0 && nm<=h1) h+='<div class="toNowLine" id="toNowLine" data-toh0="'+h0+'" style="top:'+((nm-h0)/60*OR_HOUR_PX)+'px" aria-label="'+esc(gpT('Now · {time}',{time:orTime_(nowHm_())}))+'"><span>'+esc(orTime_(nowHm_()))+'</span></div>'; }
+    h+='<div class="orWkCol'+(inS?'':' out')+(d===today?' today':'')+'" style="height:'+orZpx_(H)+';cursor:default">';
+    if(d===today){ var nm=orMin_(nowHm_()); if(nm>=h0 && nm<=h1) h+='<div class="toNowLine" id="toNowLine" data-toh0="'+h0+'" style="top:'+orZpx_((nm-h0)/60*OR_HOUR_PX)+'" aria-label="'+esc(gpT('Now · {time}',{time:orTime_(nowHm_())}))+'"><span>'+esc(orTime_(nowHm_()))+'</span></div>'; }
     list.forEach(function(v, i){ var k=v.date+'|'+vs.indexOf(v), top=(orMin_(v.from)-h0)/60*OR_HOUR_PX, ht=Math.max(26, (orMin_(v.to)-orMin_(v.from))/60*OR_HOUR_PX-2);
-      h+='<button type="button" class="orBlock toBlock'+(v.base?' toBase':'')+(k===sel?' on':'')+'" data-tovisit="'+esc(k)+'" style="top:'+top+'px;height:'+ht+'px;left:calc('+(at[i]*100/nL)+'% + 1px);width:calc('+(100/nL)+'% - 2px)">'+
+      h+='<button type="button" class="orBlock toBlock'+(v.base?' toBase':'')+(k===sel?' on':'')+'" data-tovisit="'+esc(k)+'" style="top:'+orZpx_(top)+';height:'+orZpx_(ht)+';left:calc('+(at[i]*100/nL)+'% + 1px);width:calc('+(100/nL)+'% - 2px)">'+
         '<b>'+esc((v.icon ? v.icon+' ' : '')+t(v.ministry||''))+'</b><span>'+esc(orTime_(v.from))+(v.group ? ' · '+esc(v.group) : '')+'</span></button>';
     });
     h+='</div>';
@@ -431,8 +431,10 @@ function bindTeamOut_(){
   /* the week opens on the first thing's hour and today's day; after that it stays where it was left */
   var box=document.getElementById('toWkBox');
   if(box){ S.tapp.toSeen=S.tapp.toSeen||{}; var key=box.getAttribute('data-towk');
-    if(!S.tapp.toSeen[key]){ S.tapp.toSeen[key]=1; var tops=[]; box.querySelectorAll('.orBlock').forEach(function(b){ tops.push(parseFloat(b.style.top)||0); });
+    if(!S.tapp.toSeen[key]){ S.tapp.toSeen[key]=1; var tops=[], br=box.getBoundingClientRect(), hd=box.querySelector('.orWkHead'), hh=hd ? hd.offsetHeight : 0;
+      box.querySelectorAll('.orBlock').forEach(function(b){ tops.push(b.getBoundingClientRect().top-br.top+box.scrollTop-hh); });
       box.scrollTop=Math.max(0, (tops.length ? Math.min.apply(null, tops) : 0)-8); var td=box.querySelector('.orWkHead .today'); if(td && td.offsetLeft+td.offsetWidth>box.clientWidth) box.scrollLeft=Math.max(0, td.offsetLeft-50); }
+    if(typeof orZoomBind_==='function') orZoomBind_();
     if(typeof orSwipe_==='function') orSwipe_(document.getElementById('main'), function(dir){ var nb=document.getElementById(dir>0 ? 'toWkNext' : 'toWkPrev'); if(nb && !nb.disabled) nb.click(); });
   }
   toNowTick_();
@@ -444,7 +446,7 @@ function toNowTick_(){
   if(_toNowT) return;
   _toNowT=setInterval(function(){
     var L=document.getElementById('toNowLine'), hm=nowHm_();
-    if(L){ var h0=Number(L.getAttribute('data-toh0'))||0; L.style.top=((orMin_(hm)-h0)/60*OR_HOUR_PX)+'px'; var sp=L.querySelector('span'); if(sp) sp.textContent=orTime_(hm); }
+    if(L){ var h0=Number(L.getAttribute('data-toh0'))||0; L.style.top=orZpx_((orMin_(hm)-h0)/60*OR_HOUR_PX); var sp=L.querySelector('span'); if(sp) sp.textContent=orTime_(hm); }
     var R=document.getElementById('toNowRow'); if(R){ var sp2=R.querySelector('b'); if(sp2) sp2.textContent=gpT('Now · {time}',{time:orTime_(hm)}); }
     if(!document.getElementById('toNowLine') && !document.getElementById('toNowRow')){ clearInterval(_toNowT); _toNowT=null; }
   }, 60000);

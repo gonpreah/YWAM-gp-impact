@@ -1618,7 +1618,10 @@ schedules move into the app (nothing is written to Google).
     `orZpx_`) or `calc(var(--orzw) * px)` (widths, `orZwpx_`) on the box (`.orZoomable`, `orZvars_`), so a pinch only changes the two
     variables; widths shrink as zoom² below 100% (`orZw_`), so a week with many visits side by side still fits a phone. Whole week
     (`orZoomFit_`) takes the box's width and the screen's height. A tap's time and a drag use `orHp_()`.
-  - tests/test-outreach-ui.mjs. Khmer §252.
+  - **The team app's own week has it too** (Dec 2026, Andrew): `toWeekHtml_` (43-teamapp.js) draws the same bar and box (`#toWkBox`
+    is `.orZoomable`, `data-orw` / `data-orhrs` on `#toWeek`), `bindTeamOut_` calls `orZoomBind_`, the now line moves by `orZpx_`;
+    the same `gp-or-zoom` level. Its week swipe stays (a two-finger touch is never a swipe).
+  - tests/test-outreach-ui.mjs, test-team-app.mjs. Khmer §252.
 - **Update all teams' schedules** (Dec 2026, Andrew: "on the week view of the team outreach calendar … a button like update schedule for all
   teams"): the calendar's week (`orCalWeekHtml_`) has a card under its bar (`orPubAllHtml_`, `#orPubAll`) — "n teams have changes they can't
   see yet" with their names and **📣 Update all teams' schedules** (`#orPubAllBtn`, through gpAsk_), or "✓ Every team can see its latest
