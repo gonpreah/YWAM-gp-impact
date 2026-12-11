@@ -1008,20 +1008,6 @@ function gsFineHtml(){
 }
 
 /* ---------- My Home ---------- */
-function strengthsCardHtml(){
-  if(!gsOK()) return '';
-  var h='<h3 id="sec-strengths">💪 '+esc(t('Strengths'))+'</h3>';
-  var g=myGS();
-  if(!g){
-    return h+'<button class="card pEntry" id="gsStart">'+
-      '<span class="pEntryArt"><span class="pQ">5</span></span>'+
-      '<span style="flex:1"><div style="font-size:15px;font-weight:800">'+esc(t('Find your top 5 strengths'))+'</div>'+
-      '<div class="pmeta">'+esc(gpT('{n} quick choices · free · about 15 minutes',{n:GP_GSPAIRS.length}))+'</div></span>'+PCHEV+'</button>';
-  }
-  return h+'<button class="card pEntry" id="gsSeeMine" style="align-items:flex-start">'+
-    '<span style="flex:1"><div class="sChips">'+g.top.map(function(id,i){ return gsChipHtml(id,i+1); }).join('')+'</div>'+
-    '<div class="pmeta" style="margin-top:6px">'+esc(t('Tap to see what your strengths mean for your work.'))+'</div></span>'+PCHEV+'</button>';
-}
 
 /* On a teammate's profile: their GP Top 5, and a way into what it means. */
 function personGSCardHtml(d){
@@ -2103,14 +2089,6 @@ function ovWeekRowsHtml_(dept, ministry, data, wk){
 function homeTile_(id, icon, title, sub){
   return '<button class="card homeTile" id="'+id+'"><span class="homeTileIcon">'+icon+'</span>'+
     '<span class="homeTileTitle">'+esc(title)+'</span>'+(sub?'<span class="homeTileSub">'+sub+'</span>':'')+'</button>';
-}
-function myMinistryEntryHtml(){
-  return '<h3 id="sec-kpi">'+esc(t('My Ministry'))+'</h3>'+
-    '<button class="card leaveEntry" id="goMinistryFromMe">'+
-    '<span class="leaveEntryIcon">📊</span>'+
-    '<span style="flex:1"><div style="font-size:13.5px;font-weight:700">'+esc(t('My Ministry'))+'</div>'+
-    (S.me.ministry?'<div class="pmeta">'+esc(t(S.me.ministry))+'</div>':'')+'</span>'+
-    '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" style="color:var(--faint);flex:0 0 auto"><path d="M9 6l6 6-6 6"/></svg></button>';
 }
 
 /* My Ministry's Rocks tab — what used to be the OKRs page — is rocksTabHtml_ in teams/28-rocks.js. */

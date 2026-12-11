@@ -10199,3 +10199,22 @@ The calendar's teams chosen from a drop-down of tick boxes, a team picked from a
 | Zoom in | ពង្រីក |
 | Whole week | មួយសប្តាហ៍ពេញ |
 
+## 253. Strings the clean-through found still in English (Dec 2026)
+
+The outreach visit form's hints under Base / Outside / Something else, the visit picker's states, "Published … by …" on a team's schedule, two labels on the invite QR page's editor, and four of the admin-only "who sees this" lines in the ☰ menu.
+
+| English | Khmer (draft) |
+|---|---|
+| On our base | នៅក្នុងមូលដ្ឋានរបស់យើង |
+| A ministry we partner with | កិច្ចការបម្រើដែលយើងធ្វើការជាមួយ |
+| Orientation, a holiday, a base tour… | ការណែនាំ ថ្ងៃឈប់សម្រាក ការដើរមើលមូលដ្ឋាន… |
+| No set times | គ្មានម៉ោងកំណត់ |
+| Not at that time | មិនមែនម៉ោងនោះទេ |
+| Not that day | មិនមែនថ្ងៃនោះទេ |
+| Published {date} by {name} | បានផ្សាយ {date} ដោយ {name} |
+| Welcome line | ពាក្យស្វាគមន៍ |
+| A line about it | មួយឃ្លាអំពីវា |
+| Only the staff an admin picks to play the scavenger hunt | តែបុគ្គលិកដែលអ្នកគ្រប់គ្រងជ្រើសឲ្យលេងល្បែងស្វែងរកប៉ុណ្ណោះ |
+| Every staff member (Evangelism, Outreach Teams and admins plan it) | បុគ្គលិកគ្រប់រូប (ការប្រកាសដំណឹងល្អ ក្រុមចេញផ្សព្វផ្សាយ និងអ្នកគ្រប់គ្រង ជាអ្នករៀបចំ) |
+| Every staff member (the Community Night team sees the names at the door) | បុគ្គលិកគ្រប់រូប (ក្រុមយប់សហគមន៍ឃើញឈ្មោះនៅមាត់ទ្វារ) |
+| Every staff member (Community Night, Evangelism and their department’s director fill it in) | បុគ្គលិកគ្រប់រូប (យប់សហគមន៍ ការប្រកាសដំណឹងល្អ និងនាយកផ្នែករបស់ពួកគេ ជាអ្នកបំពេញ) |

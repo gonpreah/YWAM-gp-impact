@@ -68,26 +68,8 @@ function stepsSorted_(steps){
   });
 }
 function goalById_(id){ return S.smartGoals.filter(function(x){ return x.id===id; })[0]; }
-function goalTasks_(id){ return (S.tasks||[]).filter(function(x){ return x.goalId===id; }); }
-function openTasksDue_(){
-  var today=tkToday_();
-  return (S.tasks||[]).filter(function(x){ return !x.done && x.due && x.due<=today; }).length;
-}
 
 /* The My Home card: the year at a glance, and a tap opens the page. */
-function annualGoalsHtml(){
-  var year=smartYear_();
-  var yearGoals=S.smartGoals.filter(function(g){ return Number(g.year)===Number(year); });
-  var avg=yearGoals.length ? Math.round(yearGoals.reduce(function(a,g){ return a+(Number(g.pct)||0); },0)/yearGoals.length) : 0;
-  var due=openTasksDue_();
-  var line=yearGoals.length===1 ? gpT('1 goal · {pct}%',{pct:avg}) : yearGoals.length ? gpT('{n} goals · {pct}% on average',{n:yearGoals.length, pct:avg}) : t('No goals set for this year yet.');
-  if(due) line+=' · '+(due===1 ? t('1 task due') : gpT('{n} tasks due',{n:due}));
-  var h='<h3 id="sec-annual">'+esc(t('Annual Goals · SMART'))+'</h3>';
-  return h+'<button class="card homeFold" id="goGoalsFromMe"><span style="flex:1;min-width:0"><b>'+esc(gpT('{year} goals',{year:year}))+'</b>'+
-    '<span class="pmeta" style="display:block">'+esc(line)+'</span>'+
-    (yearGoals.length?'<span class="bar" style="display:block;margin-top:6px"><span class="barFill" style="display:block;width:'+avg+'%"></span></span>':'')+'</span>'+
-    '<span class="chev">›</span></button>';
-}
 
 function goalsPageHtml(){
   var tab=S.goalsTab||'goals';
@@ -317,11 +299,6 @@ function tasksTabHtml_(){
    relationship can ask the other for a 1-on-1, so this shows up in both
    "You're Mentoring" and "Your Mentor". Suppressed once a request between
    these two is already pending, so the row can't be double-tapped. */
-function oneOnOneBtnHtml(personId){
-  var open=(S.oneOnOnes||[]).filter(function(o){ return o.otherId===personId && ooOpen_(o); })[0];
-  if(open) return '<button class="openBtn ooHas" data-ooopen="'+esc(open.id)+'" aria-label="'+esc(t('Open the 1-on-1'))+'">☕<i class="ooBadge"></i></button>';
-  return '<button class="openBtn" data-request121="'+esc(personId)+'" aria-label="'+esc(t('Set up a 1-on-1'))+'">☕</button>';
-}
 
 /* My Home's Mentorship card: a short summary — who mentors you, how many you
    mentor, what is waiting — that opens the Mentorship page, where everything
@@ -329,19 +306,6 @@ function oneOnOneBtnHtml(personId){
 function mentorWaitingN_(){
   var oo=(S.oneOnOnes||[]).filter(function(o){ return !o.mine && o.status==='pending'; }).length;
   return oo+(S.mentorRequests||[]).length+(S.tripRequests||[]).length+((S.stuMentor && S.stuMentor.requests)||[]).length;
-}
-function mentorshipCardHtml(){
-  var h='<h3 id="sec-mentor">'+esc(t('Mentorship'))+'</h3><div class="card mentorSum">';
-  var waiting=mentorWaitingN_(), coming=(S.oneOnOnes||[]).filter(function(o){ return ooOpen_(o) && !(o.status==='pending' && !o.mine); }).length;
-  if(S.me.mentorId){
-    var m=personOf(S.me.mentorId);
-    h+='<div class="mentorLabel">'+esc(t('Your Mentor'))+'</div><div class="mentorBlock" style="padding-bottom:8px">'+avatarHtml(m||{name:nameOf(S.me.mentorId)},'sm')+
-      '<div style="flex:1"><div class="mentorName">'+esc(m?m.name:nameOf(S.me.mentorId))+'</div>'+ooMonthHtml_(S.me.id)+'</div></div>';
-  } else h+='<div class="emptyLine" style="margin-bottom:8px">'+esc(t('No mentor set yet.'))+'</div>';
-  if(S.mentees && S.mentees.length) h+='<div class="mentorSumLine">🤝 '+esc(S.mentees.length===1 ? t("You're mentoring 1 person") : gpT("You're mentoring {n} people",{n:S.mentees.length}))+'</div>';
-  if(waiting) h+='<div class="mentorSumLine warn">🔔 '+esc(waiting===1 ? t('1 request waiting for you') : gpT('{n} requests waiting for you',{n:waiting}))+'</div>';
-  if(coming) h+='<div class="mentorSumLine">☕ '+esc(coming===1 ? t('1 1-on-1 coming up') : gpT('{n} 1-on-1s coming up',{n:coming}))+'</div>';
-  return h+'<button class="btn'+(waiting?'':' ghost')+'" id="goMentorshipHome" data-gomentorship="1" style="margin:8px 0 0">🤝 '+esc(t('Open Mentorship'))+' ›</button></div>';
 }
 
 /* ---------- 1-on-1s (Oct 2026) ----------

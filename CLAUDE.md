@@ -6953,3 +6953,25 @@ merges to `main` (each one is a deploy, and every phone then downloads whatever 
 - **Not changed, worth trying by hand**: Netlify → Site configuration → Functions → Region. Functions run in the US by
   default and every user is in Cambodia; Singapore would cut each call's round trip, but only if the Blobs store is near
   it too — measure a few calls before and after.
+
+## The clean-through of Dec 2026 (Uriah: "a real high level clean through the app, finding any issues … only do one update")
+Four read-throughs (the server's rights, the page code run as every role, the newer screens at 320 / 390px in both languages and
+themes, and a second look at the cost work), each finding checked against the real code. Shipped with the cost work as one deploy.
+- **Server** (tests/test-clean-through.mjs): "delete" with an empty id removes nothing — `cnInvite`, `localOutLog`, `localOutSave`,
+  `cafeEventPlan` did `splice(-1)`, so anyone could delete the last invite or logged outreach (`not_found` now). **The access code
+  never opens Campus Leadership** (`staffJoinCode`: a sign-up that named it is let in with the move kept as `cltRequest`). **A Connect
+  Claude key can't change the email** (`viaClaudeKey_`, set by `claudeKeyOk_`; the email is how Google finds a profile, so it was a
+  way to take the account over). A team's **leader place** can't be taken from the team link by a new account (`teamAppJoin`:
+  `other_account`), and joining writes `candidates` through `mutateKey_`. A job plan saved with quarters missing after handing in is
+  no longer "handed in".
+- **The one-address move**: the sign-in is carried ONCE (`gp-moved` on the old address), smallest keys first, 60 KB at most; offline
+  it still tries the new address. **Faces are kept by the worker** (`face_`, cache `gp-faces`, for `api?p=&h=`), so they show offline.
+  `warmGet_` reads any body-less answer to a conditional read as "unchanged", never as "gone".
+- **Pages**: Kitchen Finance's "Left" figure was invisible (`--goodInk` on paper → `--good`); the job rows were raw browser buttons;
+  under 360px Campus Leadership's seven tabs are three a row and a ministry's five top tabs no longer break mid-word; local
+  outreach's Day / From / To share the row (`.dateRow > div`); ☰ → Bible isn't offered where it can't open (the preview);
+  thirteen strings had no Khmer (§253). ~170 lines of functions nothing called were removed.
+- **Not changed, known**: `callHear` / `callSay` don't spend the daily cap (only `callTurn` does); `schoolAppJoin` trusts the name a
+  student taps on the school link; dates are checked by shape (`2026-12-99` is stored by `cafeEventPlan`).
+- **After the deploy, check by hand**: the old address's `/sw.js` answers 200 (not a 301), `/teams.html` a 301, and a POST to its
+  `/.netlify/functions/api` still answers JSON; one iPhone installed from the old address opens signed in.

@@ -2343,13 +2343,6 @@ function leaveHolidaysHtml_(list, year){
     hs.map(function(h){ return '<b>'+esc(t(h.name))+'</b> '+esc(leaveHolidayRange_(h)); }).join(' · ')+'</div>';
 }
 
-function leaveEntryHtml(){
-  return '<h3 id="sec-leave">'+esc(t('Leave Request'))+'</h3>'+
-    '<button class="card leaveEntry" id="goLeaveFromMe">'+
-    '<span class="leaveEntryIcon"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3.5" y="5" width="17" height="16" rx="2.5"/><line x1="3.5" y1="10" x2="20.5" y2="10"/><path d="M8 8V3.5M16 8V3.5"/><path d="M8.5 14.5l2 2 4-4"/></svg></span>'+
-    '<span style="flex:1"><div style="font-size:13.5px;font-weight:700">'+esc(t('Leave Request'))+'</div></span>'+
-    '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" style="color:var(--faint);flex:0 0 auto"><path d="M9 6l6 6-6 6"/></svg></button>';
-}
 
 function leaveHtml(){
   var h='<button class="linkbtn" id="leaveBack" style="text-align:left;text-decoration:none;padding-left:0">← '+esc(t('My Home'))+'</button>';
