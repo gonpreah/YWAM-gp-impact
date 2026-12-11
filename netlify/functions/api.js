@@ -23969,6 +23969,122 @@ async function hospFinSave(username, pin, month, op, x) {
   return getHospFin(username, pin, m);
 }
 
+/* ==================== YDC Finance (Youth Education › YDC, the English classes) — Dec 2026 ====================
+   Uriah: "a finance page for our YDC … how many students total, and how much they paid, but we don't need to track their
+   names … expenses, similar to DTS … YDC ABA, where they pool money and then can send it to the base … expenses are
+   currently paid for by base money … a hybrid between the DTS system with the advances … a lot more simple … no budget …
+   rent to the base … 2 classrooms 5 days a week … a monthly view or a quarter view". Then, on the demo: income starts from
+   the term's students — how many paid, how many not — and a payment covers this month, two months or the whole quarter;
+   "Base transfers": money sent to the base to keep it there, and the rent (once a quarter); YDC's funds are YDC ABA, YDC
+   Cash and Base ABA/Cash; expenses are Books, Supplies, Snacks, Transport / delivery, Printing, Other.
+   - Income: { id, m (the first month it pays for), date, n (students), months 1–3, amt, into aba | cash | base, note }.
+   - Transfers to the base: { id, date, amt, kind store | rent, for ('YYYY-Qn' for rent), from aba | cash | base, note }.
+   - Expenses (paid by the base for now — they don't come out of YDC's funds): { id, date, cat, memo, amt, rec }.
+   - Advances: the finance tool's on fund YDC_FUND (cash or ABA); YDC logs what it spends from each; once settled its spends
+     count in the month they were bought (worked out on read, as Kitchen and Hospitality do).
+   - Students: how many are in each term ('YYYY-Qn' → n). Rent: { per (a classroom a month), rooms, days }.
+   Store: ydcFin:<campus>. Who: YDC's people (canLogFor_ Youth Education › YDC) and the office (kfOffice_). No names of students. */
+const YDC_FUND = 'min|YDC';
+const YDC_CATS = ['books', 'supplies', 'snacks', 'transport', 'print', 'other'];
+const YDC_INTO = ['aba', 'cash', 'base'];
+const YDC_MAX = { items: 1000, amt: 50000, students: 2000, from: '2024-01', per: 5000, rooms: 20 };
+async function ydcAuth_(username, pin) {
+  const s = await verifyStaff_(username, pin);
+  if (!s) return { out: { ok: false } };
+  const can = { ydc: canLogFor_(s, s.campus, 'Youth Education', 'YDC'), office: kfOffice_(s) };
+  if (!can.ydc && !can.office) return { out: { ok: false, err: 'not_authorized' } };
+  can.write = true;
+  return { s: s, campus: s.campus, can: can };
+}
+function ydcQ_(v) { const q = String(v || ''); return /^\d{4}-Q[1-4]$/.test(q) && q >= '2024-Q1' && q.slice(0, 4) <= String(Number(baseToday_().slice(0, 4)) + 1) ? q : ''; }
+async function ydcAdvRaw_(campus) {
+  const d = await readJSON(fin2Key_(campus), {});
+  const list = d && d.state && Array.isArray(d.state.advances) ? d.state.advances : [];
+  return list.filter(function (x) { return x && x.id && x.fund === YDC_FUND; });
+}
+function ydcOut_(a, doc, raw) {
+  doc = doc && typeof doc === 'object' ? doc : {};
+  const advances = kfAdvOut_(raw || [], doc), fromAdv = [];
+  advances.forEach(function (x) { if (x.settled) x.spends.forEach(function (e) { fromAdv.push(Object.assign({ fromAdv: x.id }, e)); }); });
+  const L = function (k) { return Array.isArray(doc[k]) ? doc[k].slice() : []; };
+  const rent = doc.rent && typeof doc.rent === 'object' ? doc.rent : {};
+  return { ok: true, today: baseToday_(), thisMonth: hfThisMonth_(), from: YDC_MAX.from, can: a.can, cats: YDC_CATS,
+    students: doc.students && typeof doc.students === 'object' ? doc.students : {},
+    income: L('income'), sent: L('sent'), exp: L('exp'), fromAdv: fromAdv, advances: advances,
+    rent: { per: Number(rent.per) || 0, rooms: Number(rent.rooms) || 2, days: Number(rent.days) || 5 } };
+}
+async function getYdcFin(username, pin) {
+  const a = await ydcAuth_(username, pin); if (a.out) return a.out;
+  return ydcOut_(a, await readJSON('ydcFin:' + a.campus, {}), await ydcAdvRaw_(a.campus));
+}
+/* one change; every answer is the whole book again */
+async function ydcFinSave(username, pin, op, x) {
+  const a = await ydcAuth_(username, pin); if (a.out) return a.out;
+  op = String(op || ''); x = x && typeof x === 'object' ? x : {};
+  if (['students', 'inc', 'incDel', 'sent', 'sentDel', 'exp', 'expDel', 'tick', 'rent', 'advSpend', 'advSpendDel', 'advSpendRec'].indexOf(op) < 0) return { ok: false, err: 'bad_op' };
+  const today = baseToday_(), now = new Date().toISOString(), s = a.s, who = { by: s.id, byName: s.name || '' };
+  const amt = finiteNum_(x.amt, 0, YDC_MAX.amt), money = amt == null || amt <= 0 ? null : Math.round(amt * 100) / 100;
+  const day = function (v) { const d = String(v || '').slice(0, 10); return dayNo_(d) != null && d >= YDC_MAX.from + '-01' && d <= today ? d : today; };
+  const id = String(x.id || '');
+  let adv = null;
+  if (op.indexOf('advSpend') === 0) {
+    adv = (await ydcAdvRaw_(a.campus)).filter(function (r) { return String(r.id) === String(x.advanceId || ''); })[0];
+    if (!adv) return { ok: false, err: 'not_found' };
+    if (adv.settled) return { ok: false, err: 'settled' };
+  }
+  const res = await mutateKey_('ydcFin:' + a.campus, {}, function (d) {
+    ['income', 'sent', 'exp'].forEach(function (k) { if (!Array.isArray(d[k])) d[k] = []; });
+    const del = function (k) { if (!id) return false; const n = d[k].length; d[k] = d[k].filter(function (r) { return r.id !== id; }); return n !== d[k].length; };
+    const full = function (k) { return d[k].length >= YDC_MAX.items; };
+    switch (op) {
+      case 'students': {
+        const q = ydcQ_(x.q); if (!q) return { abort: true, ok: false, err: 'bad_quarter' };
+        const n = finiteNum_(x.n, 0, YDC_MAX.students); if (n == null) return { abort: true, ok: false, err: 'bad_number' };
+        if (!d.students || typeof d.students !== 'object' || Array.isArray(d.students)) d.students = {};
+        d.students[q] = Math.round(n); break; }
+      case 'inc': {
+        if (money == null) return { abort: true, ok: false, err: 'bad_amount' };
+        const n = finiteNum_(x.n, 1, YDC_MAX.students); if (n == null) return { abort: true, ok: false, err: 'bad_number' };
+        if (full('income')) return { abort: true, ok: false, err: 'too_many' };
+        const date = day(x.date), m = hfMonth_(x.m) || date.slice(0, 7);
+        d.income.push(Object.assign({ id: kfId_(), m: m, date: date, n: Math.round(n), months: [1, 2, 3].indexOf(Number(x.months)) > -1 ? Number(x.months) : 1,
+          amt: money, into: YDC_INTO.indexOf(x.into) > -1 ? x.into : 'aba', note: str_(x.note, 120) || '', at: now }, who)); break; }
+      case 'incDel': if (!del('income')) return { abort: true, ok: false, err: 'not_found' }; break;
+      case 'sent': {
+        if (money == null) return { abort: true, ok: false, err: 'bad_amount' };
+        if (full('sent')) return { abort: true, ok: false, err: 'too_many' };
+        const kind = x.kind === 'rent' ? 'rent' : 'store', from = YDC_INTO.indexOf(x.from) > -1 ? x.from : 'aba';
+        if (kind === 'store' && from === 'base') return { abort: true, ok: false, err: 'bad_from' };
+        d.sent.push(Object.assign({ id: kfId_(), date: day(x.date), amt: money, kind: kind, for: kind === 'rent' ? (ydcQ_(x.for) || '') : '',
+          from: from, note: str_(x.note, 120) || '', at: now }, who)); break; }
+      case 'sentDel': if (!del('sent')) return { abort: true, ok: false, err: 'not_found' }; break;
+      case 'exp': {
+        if (money == null) return { abort: true, ok: false, err: 'bad_amount' };
+        if (full('exp')) return { abort: true, ok: false, err: 'too_many' };
+        d.exp.push(Object.assign({ id: kfId_(), date: day(x.date), cat: YDC_CATS.indexOf(x.cat) > -1 ? x.cat : 'other', amt: money,
+          memo: str_(x.memo, 80) || '', rec: x.rec !== false, at: now }, who)); break; }
+      case 'expDel': if (!del('exp')) return { abort: true, ok: false, err: 'not_found' }; break;
+      case 'tick': { const r = d.exp.find(function (e) { return e.id === id; }); if (!r) return { abort: true, ok: false, err: 'not_found' }; r.rec = !!x.on; break; }
+      case 'rent': {
+        const per = finiteNum_(x.per, 0, YDC_MAX.per), rooms = finiteNum_(x.rooms, 1, YDC_MAX.rooms), days = finiteNum_(x.days, 1, 7);
+        if (per == null || rooms == null || days == null) return { abort: true, ok: false, err: 'bad_number' };
+        d.rent = { per: Math.round(per * 100) / 100, rooms: Math.round(rooms), days: Math.round(days), at: now, by: s.id }; break; }
+      default: {
+        if (!d.advSpends || typeof d.advSpends !== 'object' || Array.isArray(d.advSpends)) d.advSpends = {};
+        const sb = d.advSpends[adv.id] = d.advSpends[adv.id] && Array.isArray(d.advSpends[adv.id].spends) ? d.advSpends[adv.id] : { spends: [] };
+        if (op === 'advSpendDel') { const n = sb.spends.length; sb.spends = sb.spends.filter(function (r) { return r.id !== id; }); if (!id || n === sb.spends.length) return { abort: true, ok: false, err: 'not_found' }; break; }
+        if (op === 'advSpendRec') { const r = sb.spends.find(function (e) { return e.id === id; }); if (!r) return { abort: true, ok: false, err: 'not_found' }; r.rec = !!x.on; break; }
+        if (money == null) return { abort: true, ok: false, err: 'bad_amount' };
+        if (sb.spends.length >= YDC_MAX.items) return { abort: true, ok: false, err: 'too_many' };
+        sb.spends.push(Object.assign({ id: kfId_(), date: day(x.date), cat: YDC_CATS.indexOf(x.cat) > -1 ? x.cat : 'other', amt: money,
+          memo: str_(x.memo, 80) || '', rec: x.rec !== false, at: now }, who)); }
+    }
+    return { ok: true };
+  });
+  if (res && res.ok === false) return res;
+  return getYdcFin(username, pin);
+}
+
 /* ==================== The invite page: a QR code for evangelism (Dec 2026, Andrew) ====================
    "When teams go out to evangelize … a QR code that they can show to people … a website, like a link tree: join our community
    night, what time it starts, our Google Maps location, the Jesus film in Khmer, our socials … a tracker of how many scans are
@@ -24242,6 +24358,8 @@ const HANDLERS = {
   kitchenFinSave: function (a) { return kitchenFinSave(a[0], a[1], a[2], a[3], a[4]); },
   getHospFin: function (a) { return getHospFin(a[0], a[1], a[2]); },
   hospFinSave: function (a) { return hospFinSave(a[0], a[1], a[2], a[3], a[4]); },
+  getYdcFin: function (a) { return getYdcFin(a[0], a[1]); },
+  ydcFinSave: function (a) { return ydcFinSave(a[0], a[1], a[2], a[3]); },
   getSocials: function (a) { return getSocials(a[0], a[1], a[2]); },
   saveSocials: function (a) { return saveSocials(a[0], a[1], a[2], a[3]); },
   socialsSyncNow: function (a) { return socialsSyncNow(a[0], a[1], a[2]); },

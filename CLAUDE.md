@@ -4882,6 +4882,28 @@ numbers fill themselves in from using it (like Teams and Hospitality). Two so fa
   `canHosp_` or `kfOffice_`.
 - tests/test-hosp-fin.mjs, test-hosp-fin-ui.mjs. Khmer §257 (the ABA advance words §256). sw.js SHELL v63.
 
+## YDC's finances (teams/53-ydcfin.js; api.js "YDC Finance", Dec 2026, Uriah)
+"A finance page for our YDC … how many students total, and how much they paid, but we don't need to track their names … expenses,
+similar to DTS … YDC ABA … send it to the base … expenses are currently paid for by base money … no budget … rent to the base … 2
+classrooms 5 days a week … a monthly view or a quarter view." Built from the demo he approved.
+- **A top tab, 💰 Finance** (`yfin`, in `MM_SHELL_KEYS` and `MM_TOP_X`) on Youth Education › YDC after Today (`schTabs_`, for
+  `ydcCanClient_()`: YDC's people, Campus Leadership, admins, the Finances office). **Month | Quarter (term)** (`[data-yfview]`, calendar
+  quarters = YDC's terms, ‹ › `[data-yfstep]`), five parts (`YF_SUBS`, `[data-yfsub]`): **Overview** (`#yfSum` came in less spent, the
+  term's rent after it; `#yfStu` students total / paid / not paid — a quarter shows each month; advance money out and receipts missing;
+  `#yfFunds`; month by month; where it went) · **Income** (`#yfStuN` the term's students; fees `#yfIncF`: paying for this month / 2
+  months / the whole quarter `[data-yfmonths]`, how many students, the total, into `[data-yfinto]` aba / cash / base — **never names**) ·
+  **Expenses** (paid by the base, Books · Supplies · Snacks · Transport / delivery · Printing · Other, receipt ticks; settled advances'
+  spends) · **Advances** (fund `min|YDC`, cash and ABA apart) · **Transfers** (YDC's funds; `#yfRent` classrooms × a month × 3 for the
+  term, sent / not, **Send this term's rent** `#yfSendRent`; the transfers `#yfSentF`: 🏦 storing funds or 🏫 rent, from where).
+- **YDC's funds** (`yfBal_`, all time): YDC ABA and YDC Cash = fees into them − what they sent; Base ABA/Cash = fees paid to the base +
+  funds stored − rent paid from the base. Expenses don't come out of them (the base pays). A payment counts toward each month it covers
+  (`yfCovers_`), capped at the term's students.
+- **Server**: `getYdcFin(user, pin)` (the whole book + advances + `fromAdv`) / `ydcFinSave(user, pin, op, x)` (ops students, inc,
+  incDel, sent, sentDel, exp, expDel, tick, rent, advSpend, advSpendDel, advSpendRec); blob `ydcFin:<campus>` = {students:
+  {'YYYY-Qn': n}, income, sent, exp, rent: {per, rooms, days}, advSpends}. Storing funds from the base itself is refused (`bad_from`).
+  Who: `ydcAuth_` — `canLogFor_` YDC or `kfOffice_`.
+- tests/test-ydc-fin.mjs, test-ydc-fin-ui.mjs. Khmer §258. sw.js SHELL v64.
+
 ## The Cafe: a Dashboard, Friday's cups and income, events and quarter goals (Dec 2026, Andrew)
 "I like the daily open and close and the till. But for cups sold instead of tracking it every day, lets do it weekly on fridays
 … also every friday will put in the total income … scorecard goals for the cafe quarterly — how many cups of coffee sold, how
