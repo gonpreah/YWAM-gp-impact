@@ -6367,3 +6367,50 @@ button.hgPerson { cursor:pointer; }
 .evRideForm input { flex:1 1 180px; min-width:0; }
 .evRideRow.booked .evRideNote { color:var(--good); }
 .evDone summary { cursor:pointer; margin:8px 0 4px; color:var(--muted); }
+/* Outreach, Dec 2026 (Andrew: "a drop down … check off which ones you want to view … zoom out and see the whole week … a max to how much
+   you can zoom"): Month | Week and a Teams drop-down on one row; the teams shown as a small key that wraps (no sideways sliding); a team's
+   page picks the team from a drop-down; the week zooms between OR_Z_MIN and OR_Z_MAX (the box's --orz) */
+.orCalTop { display:flex; align-items:center; gap:8px; flex-wrap:wrap; margin:0 0 8px; }
+.orCalTop .orCalView { margin:0; flex:none; }
+.orTeamsBtn { display:inline-flex; align-items:center; gap:8px; flex:1 1 150px; min-width:0; min-height:44px; padding:6px 12px; font:inherit; text-align:left; color:var(--ink);
+  background:var(--surface); border:1.5px solid var(--border2); border-radius:12px; cursor:pointer; }
+.orTeamsBtn > span { flex:1; min-width:0; display:flex; flex-direction:column; }
+.orTeamsBtn b { font-size:14px; }
+.orTeamsBtn small { font-size:12px; color:var(--muted); }
+.orTeamsBtn i { font-style:normal; color:var(--muted); }
+.orTeamsBtn.on { border-color:var(--accent); }
+.orTeamsDrop { box-shadow:0 8px 24px rgba(0,0,0,.12); }
+.orTeamsDrop .orCalTeam { gap:6px; padding:4px 0; }
+.orTeamsDrop .orCalTick { flex:1; width:auto; height:auto; min-height:44px; margin:0; display:flex; align-items:center; gap:10px; text-align:left; font:inherit; color:var(--ink); padding:4px 0; }
+.orTeamsDrop .orCalTick .calDot { width:10px; height:10px; margin:0; background:var(--calc); flex:none; }
+.orCalTickTxt { flex:1; min-width:0; display:flex; flex-direction:column; }
+.orCalTickTxt b { font-size:14px; overflow-wrap:anywhere; }
+.orCalTickTxt small { font-size:12px; color:var(--muted); }
+.orTeamsDrop .orCalTeam.off .orCalTickTxt b { color:var(--muted); }
+.orCalOpen { flex:none; font-size:13px; padding:8px 4px; }
+.orTeamsDrop #orCalTeamsDone { width:100%; margin:10px 0 0; }
+.orCalLegend { display:flex; flex-wrap:wrap; gap:4px 12px; margin:0 0 10px; }
+.orLegend { display:inline-flex; align-items:center; gap:5px; font-size:12.5px; color:var(--ink); }
+.orLegend .calDot { width:9px; height:9px; margin:0; background:var(--calc); }
+.orTeamPickWrap { flex:1; min-width:0; display:flex; align-items:center; gap:6px; border:1.5px solid var(--calc); border-radius:12px; padding:0 0 0 10px; background:color-mix(in srgb, var(--calc) 10%, var(--surface)); }
+.orTeamPickWrap .calDot { width:10px; height:10px; margin:0; background:var(--calc); flex:none; }
+.orTeamPickWrap select { flex:1; min-width:0; border:0; background:transparent; font:inherit; font-weight:700; font-size:14px; color:var(--ink); min-height:44px; padding:0 6px; }
+.orZoom { display:flex; align-items:center; justify-content:center; gap:6px; margin:0 0 8px; }
+.orZoomBtn, .orZoomFit { font:inherit; min-height:40px; border:1px solid var(--border2); background:var(--surface); color:var(--ink); border-radius:10px; cursor:pointer; }
+.orZoomBtn { width:44px; font-size:20px; font-weight:700; line-height:1; }
+.orZoomFit { padding:0 12px; font-size:13.5px; font-weight:600; }
+.orZoomBtn:disabled { opacity:.35; cursor:default; }
+.orZoomPct { min-width:44px; text-align:center; font-size:12px; color:var(--muted); }
+.orZoomable { touch-action:pan-x pan-y; }
+.orZoomable .orBlock b { font-size:clamp(8px, calc(var(--orz,1) * 12px), 15px); }
+.orZoomable .orBlock span, .orZoomable .orCwBlock .orCwTeam { font-size:clamp(7px, calc(var(--orz,1) * 10.5px), 13px); }
+.orZoomable .orBase span { font-size:clamp(7px, calc(var(--orz,1) * 11px), 13px); }
+.orZoomable .orBlock { padding:calc(var(--orz,1) * 3px) calc(var(--orz,1) * 5px); }
+.orZoomable .orWkHours span { font-size:clamp(7px, calc(var(--orz,1) * 9.5px), 11px); }
+.orZoomable .orWkHead > span { min-width:0; overflow:clip; }
+.orZoomable .orWkHead { font-size:clamp(9px, calc(var(--orz,1) * 13px), 14px); }
+.orTeamsDrop .orCalTeamsHead { flex-wrap:nowrap; align-items:center; }
+.orTeamsDrop .orCalTeamsHead b { flex:1; min-width:0; }
+.orTeamsDrop .orCalTeamsHead .linkbtn, .orTeamsDrop .orCalOpen { width:auto; flex:none; margin:0; }
+.orTeamsDrop .orCalTeam .orStIc { flex:none; }
+.orZoomable .orAllChip { font-size:clamp(8px, calc(var(--orz,1) * 12px), 13px); overflow:hidden; overflow-wrap:normal; word-break:keep-all; }

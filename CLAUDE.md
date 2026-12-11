@@ -1604,6 +1604,21 @@ schedules move into the app (nothing is written to Google).
     marked, how many things a day, a tap lists that day (`#toSelDay`, `[data-tomday]`). Same visits as the List (`teamVisits_`), nothing
     fetched. `bindTeamOut_` (from `bindTeamApp_`).
   - Khmer §230.
+- **A drop-down for the teams, no swiping, and zoom** (Dec 2026, Andrew: "sliding … is not really working half the time … instead of the
+  sliding thing with your fingers … a drop down … check off which ones you want to view … zoom out and see the whole week … a max to how
+  much you can zoom"). This replaces the sliding team chips, the team tabs and the swipes described above.
+  - **The calendar's teams** are a drop-down (`#orCalTeamsBtn` "Teams · n of m shown" beside Month | Week in `.orCalTop`; open:
+    `#orCalTeams`, `S.or.teamsOpen`, each team a whole-row tick `[data-orcaltick]` with its dot, name and dates, its status sign and
+    Open › `[data-ortrip]`; `#orCalAll`; `#orCalTeamsDone`). Shut, the teams shown are a small key that wraps (`#orCalLegend`).
+  - **A team's page** picks the team from ‹ a `<select>` › (`#orTeamPick`, `orTeamNavHtml_`; `#orTeamPrev` / `#orTeamNext` stay).
+  - **No swipes** on a team's page or the calendar's week (`orSwipe_` is left only for the team app's own week).
+  - **Zoom** (`orZ_`, `OR_Z_MIN` 25% to `OR_Z_MAX` 180%, kept on the phone as `gp-or-zoom`, the same for a team's week and the
+    calendar's): `orZoomHtml_` − / **⤢ Whole week** / ＋ and the % (`#orZoomOut`, `#orZoomFit`, `#orZoomIn`, `#orZoomPct`), a two-finger
+    pinch on the week and ctrl + the wheel (`orZoomBind_`). Every size in the week is written as `calc(var(--orz) * px)` (heights,
+    `orZpx_`) or `calc(var(--orzw) * px)` (widths, `orZwpx_`) on the box (`.orZoomable`, `orZvars_`), so a pinch only changes the two
+    variables; widths shrink as zoom² below 100% (`orZw_`), so a week with many visits side by side still fits a phone. Whole week
+    (`orZoomFit_`) takes the box's width and the screen's height. A tap's time and a drag use `orHp_()`.
+  - tests/test-outreach-ui.mjs. Khmer §252.
 - **Update all teams' schedules** (Dec 2026, Andrew: "on the week view of the team outreach calendar … a button like update schedule for all
   teams"): the calendar's week (`orCalWeekHtml_`) has a card under its bar (`orPubAllHtml_`, `#orPubAll`) — "n teams have changes they can't
   see yet" with their names and **📣 Update all teams' schedules** (`#orPubAllBtn`, through gpAsk_), or "✓ Every team can see its latest
