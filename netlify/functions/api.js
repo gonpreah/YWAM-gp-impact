@@ -23771,6 +23771,119 @@ async function jobSeenSave(username, pin, staffId, key, v) {
 }
 
 
+/* ==================== Hospitality Finance (Skills Training › Hospitality) — Dec 2026 ====================
+   Uriah: "a finance and advance section … for the hospitality ministry … keep it monthly … for now set it so it has no
+   budget". A month at a time: the expenses Hospitality logs (cleaning, laundry, linens, guest welcome, repairs, other),
+   each with a receipt tick; the advances the Finance office gives in the finance tool on fund HF_FUND (cash or ABA, settled
+   there), Hospitality logging what it spends from each — a settled advance's spends count in the month they were bought,
+   worked out on every read; and guest-nights worked out from SR Hospitality's bookings (never a staff or lasting stay), so
+   the page can say what a guest-night costs. No budget yet. Store: hospFin:<campus> = { months: { 'YYYY-MM': { exp } },
+   advSpends: { advId: { spends } } }. Who: SR Hospitality's people (canHosp_) write; the office (kfOffice_) reads and writes. */
+const HF_FUND = 'adm|Hospitality';
+const HF_CATS = ['clean', 'laundry', 'linen', 'welcome', 'repair', 'other'];
+const HF_MAX = { items: 200, amt: 20000, from: '2024-01' };
+const HF_NIGHT_KINDS = { team: 'teams', guest: 'guests', speaker: 'speakers', student: 'students', volunteer: 'volunteers' };
+async function hfAuth_(username, pin) {
+  const s = await verifyStaff_(username, pin);
+  if (!s) return { out: { ok: false } };
+  const can = { hosp: canHosp_(s), office: kfOffice_(s) };
+  if (!can.hosp && !can.office) return { out: { ok: false, err: 'not_authorized' } };
+  can.write = true;
+  return { s: s, campus: s.campus, can: can };
+}
+function hfThisMonth_() { return baseToday_().slice(0, 7); }
+function hfMonth_(v) { const m = String(v || ''); return /^\d{4}-(0[1-9]|1[0-2])$/.test(m) && m >= HF_MAX.from && m <= hfThisMonth_() ? m : ''; }
+function hfMonthEnd_(m) { const d = new Date(m + '-01T00:00:00Z'); d.setUTCMonth(d.getUTCMonth() + 1); d.setUTCDate(0); return d.toISOString().slice(0, 10); }
+async function hfAdvRaw_(campus) {
+  const d = await readJSON(fin2Key_(campus), {});
+  const list = d && d.state && Array.isArray(d.state.advances) ? d.state.advances : [];
+  return list.filter(function (x) { return x && x.id && x.fund === HF_FUND; });
+}
+/* guest-nights a month from the bookings: every night a booking holds beds, × its people; a staff booking or a lasting
+   stay (permanent) is someone living here, not a guest */
+function hfNights_(book, months) {
+  const out = {}; months.forEach(function (m) { out[m] = { teams: 0, guests: 0, speakers: 0, students: 0, volunteers: 0, total: 0 }; });
+  ((book && book.bookings) || []).forEach(function (b) {
+    if (!b || b.permanent || b.category === 'staff' || !b.from || !b.to) return;
+    const k = HF_NIGHT_KINDS[b.category] || 'guests', n = Math.max(Number(b.count) || 0, Array.isArray(b.bedIds) ? b.bedIds.length : 0);
+    if (!n) return;
+    months.forEach(function (m) {
+      const a = b.from > m + '-01' ? b.from : m + '-01', endX = addDays_(hfMonthEnd_(m), 1), z = b.to < endX ? b.to : endX;
+      const nights = Math.round((Date.parse(z) - Date.parse(a)) / 864e5);
+      if (nights > 0) { out[m][k] += nights * n; out[m].total += nights * n; }
+    });
+  });
+  return out;
+}
+function hfOut_(a, doc, month, raw, book) {
+  doc = doc && typeof doc === 'object' ? doc : {};
+  const months = doc.months && typeof doc.months === 'object' ? doc.months : {};
+  const advances = kfAdvOut_(raw || [], doc);
+  const byMonth = {};
+  advances.forEach(function (x) { if (!x.settled) return; x.spends.forEach(function (e) { const m = String(e.date || x.settled.date || '').slice(0, 7); (byMonth[m] = byMonth[m] || []).push(e); }); });
+  const list = Object.keys(months).concat(Object.keys(byMonth)).filter(function (m, i, l) { return hfMonth_(m) && l.indexOf(m) === i; });
+  if (list.indexOf(month) < 0) list.push(month);
+  list.sort();
+  const nights = hfNights_(book, list);
+  const hist = list.map(function (m) {
+    const rows = ((months[m] && months[m].exp) || []).concat(byMonth[m] || []), cats = {};
+    rows.forEach(function (e) { const c = HF_CATS.indexOf(e.cat) > -1 ? e.cat : 'other'; cats[c] = Math.round(((cats[c] || 0) + (Number(e.amt) || 0)) * 100) / 100; });
+    return { month: m, spent: Math.round(rows.reduce(function (t, e) { return t + (Number(e.amt) || 0); }, 0) * 100) / 100, cats: cats, nights: nights[m].total };
+  });
+  return { ok: true, month: month, thisMonth: hfThisMonth_(), from: HF_MAX.from, can: a.can, cats: HF_CATS,
+    rec: { exp: ((months[month] && months[month].exp) || []).slice() }, fromAdv: byMonth[month] || [], advances: advances,
+    nights: nights[month], hist: hist };
+}
+async function getHospFin(username, pin, month) {
+  const a = await hfAuth_(username, pin); if (a.out) return a.out;
+  const m = hfMonth_(month) || hfThisMonth_();
+  const doc = await readJSON('hospFin:' + a.campus, {});
+  return hfOut_(a, doc, m, await hfAdvRaw_(a.campus), await getHosp_(a.campus));
+}
+/* one change to one month; every answer is the whole month again */
+async function hospFinSave(username, pin, month, op, x) {
+  const a = await hfAuth_(username, pin); if (a.out) return a.out;
+  const m = hfMonth_(month); if (!m) return { ok: false, err: 'bad_month' };
+  op = String(op || ''); x = x && typeof x === 'object' ? x : {};
+  if (['exp', 'expDel', 'tick', 'advSpend', 'advSpendDel', 'advSpendRec'].indexOf(op) < 0) return { ok: false, err: 'bad_op' };
+  const today = baseToday_(), now = new Date().toISOString(), s = a.s, who = { by: s.id, byName: s.name || '' };
+  const amt = finiteNum_(x.amt, 0, HF_MAX.amt), money = amt == null || amt <= 0 ? null : Math.round(amt * 100) / 100;
+  const cat = HF_CATS.indexOf(x.cat) > -1 ? x.cat : 'other';
+  const raw = await hfAdvRaw_(a.campus);
+  let adv = null;
+  if (op.indexOf('advSpend') === 0) {
+    adv = raw.filter(function (r) { return String(r.id) === String(x.advanceId || ''); })[0];
+    if (!adv) return { ok: false, err: 'not_found' };
+    if (adv.settled) return { ok: false, err: 'settled' };
+  }
+  const inMonth = function (v) { const d = String(v || '').slice(0, 10); return dayNo_(d) != null && d.slice(0, 7) === m && d <= today ? d : (m === today.slice(0, 7) ? today : m + '-01'); };
+  const res = await mutateKey_('hospFin:' + a.campus, {}, function (d) {
+    if (!d.months || typeof d.months !== 'object') d.months = {};
+    const box = d.months[m] = d.months[m] && Array.isArray(d.months[m].exp) ? d.months[m] : { exp: [] };
+    const find = function (l, id) { return l.find(function (r) { return r.id === String(id || ''); }); };
+    switch (op) {
+      case 'exp': {
+        if (money == null) return { abort: true, ok: false, err: 'bad_amount' };
+        if (box.exp.length >= HF_MAX.items) return { abort: true, ok: false, err: 'too_many' };
+        box.exp.push(Object.assign({ id: kfId_(), date: inMonth(x.date), cat: cat, amt: money, memo: str_(x.memo, 80) || '', rec: x.rec !== false, at: now }, who)); break; }
+      case 'expDel': { const n = box.exp.length; box.exp = box.exp.filter(function (r) { return r.id !== String(x.id || ''); }); if (n === box.exp.length) return { abort: true, ok: false, err: 'not_found' }; break; }
+      case 'tick': { const r = find(box.exp, x.id); if (!r) return { abort: true, ok: false, err: 'not_found' }; r.rec = !!x.on; break; }
+      default: {
+        if (!d.advSpends || typeof d.advSpends !== 'object' || Array.isArray(d.advSpends)) d.advSpends = {};
+        const sb = d.advSpends[adv.id] = d.advSpends[adv.id] && Array.isArray(d.advSpends[adv.id].spends) ? d.advSpends[adv.id] : { spends: [] };
+        if (op === 'advSpendDel') { const n = sb.spends.length; sb.spends = sb.spends.filter(function (r) { return r.id !== String(x.id || ''); }); if (n === sb.spends.length) return { abort: true, ok: false, err: 'not_found' }; break; }
+        if (op === 'advSpendRec') { const r = find(sb.spends, x.id); if (!r) return { abort: true, ok: false, err: 'not_found' }; r.rec = !!x.on; break; }
+        if (money == null) return { abort: true, ok: false, err: 'bad_amount' };
+        if (sb.spends.length >= HF_MAX.items) return { abort: true, ok: false, err: 'too_many' };
+        const date = dayNo_(x.date) != null && String(x.date).slice(0, 10) <= today ? String(x.date).slice(0, 10) : today;
+        sb.spends.push(Object.assign({ id: kfId_(), date: date, cat: cat, amt: money, memo: str_(x.memo, 80) || '', rec: x.rec !== false, at: now }, who)); }
+    }
+    return { ok: true };
+  });
+  if (res && res.ok === false) return res;
+  return getHospFin(username, pin, m);
+}
+
 /* ==================== The invite page: a QR code for evangelism (Dec 2026, Andrew) ====================
    "When teams go out to evangelize … a QR code that they can show to people … a website, like a link tree: join our community
    night, what time it starts, our Google Maps location, the Jesus film in Khmer, our socials … a tracker of how many scans are
@@ -24042,6 +24155,8 @@ const HANDLERS = {
   mbookSave: function (a) { return mbookSave(a[0], a[1], a[2], a[3], a[4], a[5]); },
   getKitchenFin: function (a) { return getKitchenFin(a[0], a[1], a[2]); },
   kitchenFinSave: function (a) { return kitchenFinSave(a[0], a[1], a[2], a[3], a[4]); },
+  getHospFin: function (a) { return getHospFin(a[0], a[1], a[2]); },
+  hospFinSave: function (a) { return hospFinSave(a[0], a[1], a[2], a[3], a[4]); },
   getSocials: function (a) { return getSocials(a[0], a[1], a[2]); },
   saveSocials: function (a) { return saveSocials(a[0], a[1], a[2], a[3]); },
   socialsSyncNow: function (a) { return socialsSyncNow(a[0], a[1], a[2]); },

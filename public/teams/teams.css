@@ -4712,6 +4712,12 @@ button.kfPill:not(:disabled) { cursor:pointer; }
 .kfAdvCard { border-left:4px solid var(--accent); }
 .kfAdvCard.aba { border-left-color:var(--amber); }
 .kfAdvGroup { font-size:15px; margin:14px 2px 6px; }
+/* Hospitality's finances (52-hospfin.js): guest-nights by kind */
+.hfNights { display:grid; grid-template-columns:repeat(5, minmax(0,1fr)); gap:6px; margin-top:8px; }
+.hfNights div { background:var(--surface2, var(--bg)); border-radius:10px; padding:6px 4px; text-align:center; min-width:0; }
+.hfNights b { display:block; font-size:18px; font-variant-numeric:tabular-nums; }
+.hfNights span { font-size:11.5px; color:var(--muted); overflow-wrap:anywhere; }
+@media (max-width:380px){ .hfNights { grid-template-columns:repeat(3, minmax(0,1fr)); } }
 .kfMemo { margin:0; font-size:14px; font-style:italic; color:var(--muted); }
 .kfSum3 { display:grid; grid-template-columns:repeat(3, minmax(0,1fr)); gap:8px; }
 .kfSum3 > div { background:var(--surface2, var(--bg)); border-radius:10px; padding:8px 10px; display:flex; flex-direction:column; gap:2px; min-width:0; }
