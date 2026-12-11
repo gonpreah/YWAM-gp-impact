@@ -435,7 +435,6 @@ function bindTeamOut_(){
       box.querySelectorAll('.orBlock').forEach(function(b){ tops.push(b.getBoundingClientRect().top-br.top+box.scrollTop-hh); });
       box.scrollTop=Math.max(0, (tops.length ? Math.min.apply(null, tops) : 0)-8); var td=box.querySelector('.orWkHead .today'); if(td && td.offsetLeft+td.offsetWidth>box.clientWidth) box.scrollLeft=Math.max(0, td.offsetLeft-50); }
     if(typeof orZoomBind_==='function') orZoomBind_();
-    if(typeof orSwipe_==='function') orSwipe_(document.getElementById('main'), function(dir){ var nb=document.getElementById(dir>0 ? 'toWkNext' : 'toWkPrev'); if(nb && !nb.disabled) nb.click(); });
   }
   toNowTick_();
   void vs;

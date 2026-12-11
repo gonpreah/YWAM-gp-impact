@@ -1611,7 +1611,7 @@ schedules move into the app (nothing is written to Google).
     `#orCalTeams`, `S.or.teamsOpen`, each team a whole-row tick `[data-orcaltick]` with its dot, name and dates, its status sign and
     Open › `[data-ortrip]`; `#orCalAll`; `#orCalTeamsDone`). Shut, the teams shown are a small key that wraps (`#orCalLegend`).
   - **A team's page** picks the team from ‹ a `<select>` › (`#orTeamPick`, `orTeamNavHtml_`; `#orTeamPrev` / `#orTeamNext` stay).
-  - **No swipes** on a team's page or the calendar's week (`orSwipe_` is left only for the team app's own week).
+  - **No swipes** anywhere on the outreach weeks — a team's page, the calendar's week, the team app's week (`orSwipe_` is gone); ‹ › change them.
   - **Zoom** (`orZ_`, `OR_Z_MIN` 25% to `OR_Z_MAX` 180%, kept on the phone as `gp-or-zoom`, the same for a team's week and the
     calendar's): `orZoomHtml_` − / **⤢ Whole week** / ＋ and the % (`#orZoomOut`, `#orZoomFit`, `#orZoomIn`, `#orZoomPct`), a two-finger
     pinch on the week and ctrl + the wheel (`orZoomBind_`). Every size in the week is written as `calc(var(--orz) * px)` (heights,
@@ -1620,7 +1620,7 @@ schedules move into the app (nothing is written to Google).
     (`orZoomFit_`) takes the box's width and the screen's height. A tap's time and a drag use `orHp_()`.
   - **The team app's own week has it too** (Dec 2026, Andrew): `toWeekHtml_` (43-teamapp.js) draws the same bar and box (`#toWkBox`
     is `.orZoomable`, `data-orw` / `data-orhrs` on `#toWeek`), `bindTeamOut_` calls `orZoomBind_`, the now line moves by `orZpx_`;
-    the same `gp-or-zoom` level. Its week swipe stays (a two-finger touch is never a swipe).
+    the same `gp-or-zoom` level. No swipe there either: ‹ › change the week.
   - tests/test-outreach-ui.mjs, test-team-app.mjs. Khmer §252.
 - **Update all teams' schedules** (Dec 2026, Andrew: "on the week view of the team outreach calendar … a button like update schedule for all
   teams"): the calendar's week (`orCalWeekHtml_`) has a card under its bar (`orPubAllHtml_`, `#orPubAll`) — "n teams have changes they can't

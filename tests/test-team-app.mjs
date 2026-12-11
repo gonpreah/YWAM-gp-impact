@@ -347,6 +347,17 @@ ok('… with − / ⤢ Whole week / ＋, starting at 100%', !!(await page.$('#or
   for (let i = 0; i < 12; i++) { const d = await page.$('#orZoomIn[disabled]'); if (d) break; await page.click('#orZoomIn'); }
   ok('… ＋ stops at 180%', /180%/.test(await txt(page, '#orZoomPct')) && !!(await page.$('#orZoomIn[disabled]')));
   await page.evaluate(() => { localStorage.removeItem('gp-or-zoom'); OR_ZC = null; render(); }); await page.waitForSelector('#toWeek'); }
+/* no swipe: ‹ › change the week (Dec 2026, Andrew: the sliding "is not really working half the time") */
+{ const w0 = await txt(page, '#toWkTitle');
+  const sent = await page.evaluate(() => { try {
+    const el = document.querySelector('#toWkBox'), r = el.getBoundingClientRect(), x0 = r.left + r.width / 2, y = r.top + 60;
+    const T = (x) => new Touch({ identifier: 1, target: el, clientX: x, clientY: y });
+    el.dispatchEvent(new TouchEvent('touchstart', { touches: [T(x0)], changedTouches: [T(x0)], bubbles: true, cancelable: true }));
+    for (let i = 1; i <= 6; i++) el.dispatchEvent(new TouchEvent('touchmove', { touches: [T(x0 - 200 * i / 6)], changedTouches: [T(x0 - 200 * i / 6)], bubbles: true, cancelable: true }));
+    el.dispatchEvent(new TouchEvent('touchend', { touches: [], changedTouches: [T(x0 - 200)], bubbles: true, cancelable: true })); return true; } catch (e) { return false; } });
+  await page.waitForTimeout(300);
+  ok('… a sideways swipe no longer changes the week', !sent || await txt(page, '#toWkTitle') === w0, String(sent));
+  ok('… and the swipe code is gone', await page.evaluate(() => typeof orSwipe_ === 'undefined')); }
 if (process.env.OR_SHOTS) { await page.$eval('#toLook', e => e.scrollIntoView({ block: 'start' })); await page.screenshot({ path: process.env.OR_SHOTS + '/teamweek.png' }); }
 await page.click('#toWeek .toBlock:not(.toBase)'); await page.waitForSelector('#toSel', { timeout: 5000 });
 ok('… a tap on one shows it underneath: the place and the note', /Old Base/.test(await txt(page, '#toSel')) && /Bring guitars/.test(await txt(page, '#toSel')));
