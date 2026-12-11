@@ -6971,6 +6971,8 @@ themes, and a second look at the cost work), each finding checked against the re
   under 360px Campus Leadership's seven tabs are three a row and a ministry's five top tabs no longer break mid-word; local
   outreach's Day / From / To share the row (`.dateRow > div`); ☰ → Bible isn't offered where it can't open (the preview);
   thirteen strings had no Khmer (§253). ~170 lines of functions nothing called were removed.
+- **My Home, shorter** (Uriah: "make the bible and Santa thing not take so much space"): the verse strip is two lines (a tap opens all
+  of it) and Secret Santa one slim row — CSS only, at the end of teams.css; the markup and ids are as they were.
 - **Not changed, known**: `callHear` / `callSay` don't spend the daily cap (only `callTurn` does); `schoolAppJoin` trusts the name a
   student taps on the school link; dates are checked by shape (`2026-12-99` is stored by `cafeEventPlan`).
 - **After the deploy, check by hand**: the old address's `/sw.js` answers 200 (not a 301), `/teams.html` a 301, and a POST to its
