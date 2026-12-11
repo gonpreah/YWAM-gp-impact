@@ -832,7 +832,7 @@ function mmTabsHtml_(tabs, cur, extraClass){
   return '<div class="gtBar mmTabsBar"><div class="gtTabs mmTabs'+(extraClass?' '+extraClass:'')+'" role="tablist">'+tabs.map(function(x){
     return '<button class="gtTab'+(cur===x[0]?' on':'')+'" '+(x[2]||'data-mmtab')+'="'+esc(x[0])+'" role="tab">'+esc(x[1])+'</button>'; }).join('')+'</div></div>';
 }
-var MM_SHELL_KEYS=['evpage','localout','cninv','cnrota','orsched','ordir','orhunt','orchurch','socials','mmtools','mmplan','mmtoday','kfin','hfin','numbers','sched','tasks','okr','teams','dtsdash','dtsdb','dtsfin','sctoday','scstu','sctest','scpay','scdash','icwed','icfast','icreq','icdash','wsweek','wsrota','wsteam','wssongs','wsdash'];
+var MM_SHELL_KEYS=['evpage','localout','cninv','cnrota','orsched','ordir','orhunt','orchurch','socials','mmtools','mmplan','mmtoday','kfin','hfin','yfin','numbers','sched','tasks','okr','teams','dtsdash','dtsdb','dtsfin','sctoday','scstu','sctest','scpay','scdash','icwed','icfast','icreq','icdash','wsweek','wsrota','wsteam','wssongs','wsdash'];
 MM_SHELL_KEYS.push('whplans','whsongs','whreview','whsignup');
 MM_SHELL_KEYS.push('evhub');   // Evangelism's week (teams/49-evhub.js)
 MM_SHELL_KEYS.push('srqdash','srqin','srqweek','srqset','mbook');   // SR Ministries' quarter book (teams/38-srmin.js)   // Worship Hub's pages as My Ministry's tabs (teams/35-worshiphub.js)
@@ -887,7 +887,7 @@ function mmTabsFor_(sel, mine, schedH){
    where they did: the section opened (and scrolled to), the tool's pane opened. Campus Leadership's rows and the
    Finances office (the finance tool) keep their own tabs. */
 var MM_PLAN_KEYS=['numbers','okr','tasks'];
-var MM_TOP_X=['kfin','hfin','cafedash','mbook'];   // a top tab of its own, never a button on Our tools
+var MM_TOP_X=['kfin','hfin','yfin','cafedash','mbook'];   // a top tab of its own, never a button on Our tools
 /* … and, for Evangelism, the team schedule and local outreach (Dec 2026) */
 function mmTopX_(sel){ return isEvMinistry_(sel.dept, sel.min) ? MM_TOP_X.concat(['orsched','localout']) : MM_TOP_X; }
 var MM_TOOL_INFO={
@@ -1057,6 +1057,7 @@ function myMinistryHtml(){
   else if(ICP_TABS.indexOf(cur)>-1) pane=icpPaneHtml_(cur);
   else if(cur==='kfin') pane=kfPaneHtml_();
   else if(cur==='hfin') pane=hfPaneHtml_();   // Hospitality's finances, a month at a time (teams/52-hospfin.js)
+  else if(cur==='yfin') pane=yfPaneHtml_();   // YDC's finances, Month | Quarter (teams/53-ydcfin.js)
   else if(cur==='evpage') pane=evAdminHtml_(true);   // the invite QR's page and scans (47-invite.js)
   else if(cur==='cnrota') pane=rotaHtml_('cn', true);   // Community Night rota (teams/40-rota.js)
   else if(cur==='localout') pane=loHtml_(true);   // local outreach (teams/44-localout.js)

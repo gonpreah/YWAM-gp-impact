@@ -23,7 +23,7 @@ const SERVER = [
   'test-support-share.mjs',  // support raising: one tracker for a husband and wife — nothing shared until the other says yes, both change one list, each keeps a copy on stopping
   'test-socials.mjs',        // GP Media's socials: followers from Facebook, Instagram and YouTube, a stand-in for Meta and Google; tokens never sent
   'test-srq.mjs',  // SR Ministries' quarter book (server): schools, their own age groups, a quarter cleaned, who may, what has numbers stays
-  'test-hosp-fin.mjs',      // Hospitality's finances: who opens it, a month's expenses, guest-nights from the bookings, cash and ABA advances
+  'test-hosp-fin.mjs', 'test-ydc-fin.mjs',      // Hospitality's finances: who opens it, a month's expenses, guest-nights from the bookings, cash and ABA advances
   'test-kitchen-fin.mjs',    // Kitchen Finance (Culinary): who opens it, people → the week's budget, the grocery bill, the cash advance given → handed in → checked, cook's pay and foreigner food only when ticked
   'test-worship.mjs',        // the Worship rota: who makes it, drafts hidden until published, cleaned weeks, its numbers as tool:worship rows never over a typed one
   'test-tests.mjs',          // Tests: the fivefold gifts are scored on the server; the couple check-up is only ever sent to the two partners and their counsellor
@@ -125,7 +125,7 @@ const BROWSER = [
   'test-light-mode-ui.mjs',
   'test-mbook-ui.mjs',
   'test-srq-ui.mjs',  // SR Ministries on My Ministry: three tabs, schools and age groups, a quarter entered, the dashboard, read-only for leadership, Khmer, 320px
-  'test-hosp-fin-ui.mjs',   // Hospitality's finances on its page: the tab, the four parts, no budget, Khmer, 320px
+  'test-hosp-fin-ui.mjs', 'test-ydc-fin-ui.mjs',   // Hospitality's finances on its page: the tab, the four parts, no budget, Khmer, 320px
   'test-kitchen-fin-ui.mjs', // Kitchen Finance on Culinary's page: the tab between Today and Our tools, the week picker, the budget, every kind of spending, the office's steps, Khmer, 320px
   'test-fin2-frame-ui.mjs',  // the finance tool in My Ministry is one page with the app: the frame as tall as the page, the bar sticks, sheets on screen
   'test-fin2-page.mjs',      // the finance tool in Impact: loads from the server, saves, a clash shows the newer copy, leadership read-only, the demo's entries brought in

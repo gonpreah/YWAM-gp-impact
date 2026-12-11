@@ -17,6 +17,7 @@ function isSchoolMinistry_(dept, min){ return typeof schoolToolFor==='function' 
 function schOptIn_(dept, min){ var c=typeof schoolToolFor==='function' ? schoolToolFor(dept, min) : null; return !!(c && c.optIn); }
 function schTabs_(sel){
   var own=[['sctoday',t('Today')],['scstu',t('Students')],['sctest',t('Tests')],['scpay',t('Payments')],['scdash',t('Dashboard')]];
+  if(sel && isYdcMin_(sel.dept, sel.min) && ydcCanClient_()) own.splice(1, 0, ['yfin',t('Finance')]);   // YDC's finances (teams/53-ydcfin.js)
   if(!sel || !schOptIn_(sel.dept, sel.min)) return own;
   own[0]=['sctoday',t('Roll')];
   return [['mmtoday',t('Today')]].concat(own, [['numbers',t('Scorecard')]]);

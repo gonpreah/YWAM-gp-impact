@@ -6528,3 +6528,38 @@ button.hgPerson { cursor:pointer; }
 .ssHomeTxt .ssHomeX { order:2; font-size:12px; }
 .ssHomeTxt span:not(.ssHomeX) { order:3; flex:1 1 100%; min-width:0; font-size:12.5px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
 .ssHomeGo { font-size:20px; }
+
+/* YDC's finances (teams/53-ydcfin.js) — on Kitchen Finance's look */
+.yfInOut { display:grid; grid-template-columns:1fr 1fr; gap:8px; margin:6px 0 4px; }
+.yfInOut div { background:var(--onTint, rgba(255,255,255,.08)); border-radius:10px; padding:8px 10px; min-width:0; }
+.yfInOut span { display:block; font-size:13px; color:var(--onDarkFaint); }
+.yfInOut b { font-size:18px; font-variant-numeric:tabular-nums; }
+.yfStu3 { display:grid; grid-template-columns:repeat(3, minmax(0,1fr)); gap:6px; margin:8px 0; }
+.yfStu3 div { background:var(--surface2, var(--bg)); border-radius:10px; padding:8px 4px; text-align:center; min-width:0; }
+.yfStu3 b { display:block; font-size:22px; font-variant-numeric:tabular-nums; }
+.yfStu3 span { font-size:12.5px; color:var(--muted); overflow-wrap:anywhere; }
+.yfStu3 .ok b { color:var(--good); }
+.yfStu3 .no b { color:var(--bad); }
+.yfBar { position:relative; height:10px; border-radius:6px; background:var(--border); overflow:hidden; flex:1; min-width:60px; }
+.yfBar i { position:absolute; inset:0 auto 0 0; background:var(--good); border-radius:6px; }
+.yfMrow { display:flex; align-items:center; gap:10px; margin:8px 0; font-size:14px; }
+.yfMrow > b { width:34px; flex:none; }
+.yfMrow > span { flex:none; font-size:13px; color:var(--muted); font-variant-numeric:tabular-nums; }
+.yfFbar { display:flex; height:12px; border-radius:6px; overflow:hidden; background:var(--border); margin:8px 0; }
+.yfFbar i.a, .yfFrow i.a { background:var(--amber); }
+.yfFbar i.c, .yfFrow i.c { background:var(--good); }
+.yfFbar i.b, .yfFrow i.b { background:var(--accent); }
+.yfFrow { display:flex; justify-content:space-between; gap:8px; padding:5px 0; border-top:1px solid var(--border); font-size:14.5px; }
+.yfFrow span { display:flex; align-items:center; gap:7px; min-width:0; }
+.yfFrow i { display:inline-block; width:10px; height:10px; border-radius:3px; flex:none; }
+.yfFrow b { font-variant-numeric:tabular-nums; }
+.yfTr2 { flex:1; display:grid; gap:3px; min-width:60px; }
+.yfTr2 i { display:block; height:7px; border-radius:4px; min-width:2px; }
+.yfTr2 i.in, .yfKey span.in { background:var(--good); }
+.yfTr2 i.out, .yfKey span.out { background:var(--bad); }
+.yfKey span { display:inline-block; width:10px; height:10px; border-radius:3px; margin:0 4px 0 8px; vertical-align:-1px; }
+.yfCalc { background:var(--surface2, var(--bg)); border-radius:10px; padding:10px 12px; margin:6px 0; line-height:1.5; }
+.yfRentSet { margin-top:10px; }
+.yfRentSet summary { cursor:pointer; font-weight:600; }
+.yfRentSet .kfTwo { margin-top:8px; align-items:end; }
+.yfOk { color:var(--good); font-weight:700; }

@@ -10370,3 +10370,92 @@ Hospitality's My Ministry → Finance: a month at a time, expenses, guest-nights
 | 📦 Other | 📦 ផ្សេងៗ |
 | Speakers | អ្នកនិយាយ |
 
+
+## 258. YDC's finances (53-ydcfin.js, Dec 2026)
+
+YDC's Finance tab on My Ministry: the term's students (paid / not paid — never names), fees collected, expenses paid by the base, advances, YDC's funds (YDC ABA, YDC Cash, Base ABA/Cash) and transfers to the base (storing funds, and the rent once a term). "Term" (វគ្គ) is YDC's three-month quarter. Drafts by Claude, unreviewed.
+
+| English | Draft Khmer |
+|---|---|
+| this term | វគ្គនេះ |
+| Back to this term | ត្រឡប់ទៅវគ្គនេះ |
+| How many students are in this term? Set it under Income, then fees show as paid and not paid. | តើមានសិស្សប៉ុន្មាននាក់ក្នុងវគ្គនេះ? កំណត់វានៅក្រោម ចំណូល រួចថ្លៃសិក្សានឹងបង្ហាញថាបានបង់ និងមិនទាន់បង់។ |
+| {n} students paid for this month. | សិស្ស {n} នាក់បានបង់សម្រាប់ខែនេះ។ |
+| Total students | សិស្សសរុប |
+| Students this term · {n} | សិស្សក្នុងវគ្គនេះ · {n} |
+| {p} paid · {n} not | បានបង់ {p} · មិនទាន់ {n} |
+| YDC’s funds | មូលនិធិរបស់ YDC |
+| Base ABA/Cash is YDC’s money kept by the base — fees paid straight to the base, and funds YDC stored there. Rent sent to the base isn’t YDC’s any more. | ABA/សាច់ប្រាក់មូលដ្ឋាន គឺជាលុយរបស់ YDC ដែលមូលដ្ឋានរក្សាទុក — ថ្លៃសិក្សាដែលបង់ផ្ទាល់ទៅមូលដ្ឋាន និងមូលនិធិដែល YDC ផ្ញើទុកនៅទីនោះ។ ថ្លៃឈ្នួលដែលបានផ្ញើទៅមូលដ្ឋាន លែងជារបស់ YDC ទៀតហើយ។ |
+| After this term’s rent ({r}): {a} | ក្រោយបង់ថ្លៃឈ្នួលវគ្គនេះ ({r})៖ {a} |
+| This term’s rent ({r}) isn’t sent yet — after it: {a} | ថ្លៃឈ្នួលវគ្គនេះ ({r}) មិនទាន់ផ្ញើទេ — ក្រោយបង់៖ {a} |
+| No rent is set yet — see Transfers. | មិនទាន់កំណត់ថ្លៃឈ្នួលទេ — មើល ការផ្ទេរ។ |
+| Rent is sent once a term — see Transfers. | ថ្លៃឈ្នួលផ្ញើម្តងក្នុងមួយវគ្គ — មើល ការផ្ទេរ។ |
+| Spent more than came in | ចំណាយច្រើនជាងចំណូល |
+| Came in, less what was spent | ចំណូល ដកចំណាយ |
+| Advance money still out | ប្រាក់បុរេប្រទានដែលនៅខាងក្រៅ |
+| Month by month this term | ខែនីមួយៗក្នុងវគ្គនេះ |
+| three months | បីខែ |
+| Number of students in {q} | ចំនួនសិស្សក្នុង {q} |
+| Everyone enrolled this term. Change it when someone joins or leaves. | អ្នកដែលចុះឈ្មោះទាំងអស់ក្នុងវគ្គនេះ។ ប្តូរវានៅពេលមាននរណាម្នាក់ចូល ឬចាកចេញ។ |
+| 🏠 Paid to the base | 🏠 បង់ទៅមូលដ្ឋាន |
+| 💵 YDC Cash | 💵 សាច់ប្រាក់ YDC |
+| 🏦 Into the YDC ABA | 🏦 ចូល ABA របស់ YDC |
+| 🏦 YDC ABA | 🏦 ABA របស់ YDC |
+| 🏠 Base ABA/Cash | 🏠 ABA/សាច់ប្រាក់មូលដ្ឋាន |
+| {n} students paid for {f} | សិស្ស {n} នាក់បានបង់សម្រាប់ {f} |
+| No fees logged in this period yet. | មិនទាន់មានថ្លៃសិក្សាកត់ត្រាក្នុងរយៈពេលនេះទេ។ |
+| Log fees collected | កត់ត្រាថ្លៃសិក្សាដែលប្រមូលបាន |
+| Fees collected | ថ្លៃសិក្សាដែលប្រមូលបាន |
+| How many students paid, for which months, and how much — no names. | សិស្សប៉ុន្មាននាក់បានបង់ សម្រាប់ខែណា និងប៉ុន្មាន — គ្មានឈ្មោះ។ |
+| This month · {m} | ខែនេះ · {m} |
+| 2 months · {a} – {b} | ២ ខែ · {a} – {b} |
+| The whole quarter | ពេញមួយត្រីមាស |
+| Paying for | បង់សម្រាប់ |
+| How many students paid | សិស្សប៉ុន្មាននាក់បានបង់ |
+| Total ($) | សរុប ($) |
+| Where did it go? | តើវាទៅណា? |
+| From an advance | ពីប្រាក់បុរេប្រទាន |
+| Paid by the base | មូលដ្ឋានជាអ្នកបង់ |
+| Nothing in this period. | គ្មានអ្វីក្នុងរយៈពេលនេះទេ។ |
+| Paid with base money for now, or from a settled advance. Tick the receipt when it’s in hand. | សម្រាប់ពេលនេះ បង់ដោយលុយមូលដ្ឋាន ឬពីប្រាក់បុរេប្រទានដែលបានទូទាត់។ ធីកវិក្កយបត្រនៅពេលវានៅក្នុងដៃ។ |
+| Advanced, out now | បុរេប្រទាន ដែលនៅខាងក្រៅឥឡូវ |
+| Spent from them | ចំណាយពីវា |
+| No advance is out right now. When the finance office gives YDC a cash advance or an ABA advance in the finance tool (fund: YDC), it shows here by itself — then log what you spend from it. | ឥឡូវគ្មានប្រាក់បុរេប្រទាននៅខាងក្រៅទេ។ នៅពេលការិយាល័យហិរញ្ញវត្ថុផ្តល់ប្រាក់បុរេប្រទានជាសាច់ប្រាក់ ឬតាម ABA ដល់ YDC ក្នុងឧបករណ៍ហិរញ្ញវត្ថុ (មូលនិធិ៖ YDC) វានឹងបង្ហាញនៅទីនេះដោយខ្លួនឯង — រួចកត់ត្រាអ្វីដែលអ្នកចំណាយពីវា។ |
+| Stored at the base | ផ្ញើទុកនៅមូលដ្ឋាន |
+| kept for YDC | រក្សាទុកសម្រាប់ YDC |
+| Rent sent | ថ្លៃឈ្នួលដែលបានផ្ញើ |
+| once a term | ម្តងក្នុងមួយវគ្គ |
+| Rent for {q} | ថ្លៃឈ្នួលសម្រាប់ {q} |
+| {r} classrooms × {p} a month × 3 months = {q} for the term | ថ្នាក់រៀន {r} × {p} ក្នុងមួយខែ × ៣ ខែ = {q} សម្រាប់វគ្គ |
+| {d} days a week · about {a} a classroom per teaching day. | {d} ថ្ងៃក្នុងមួយសប្តាហ៍ · ប្រហែល {a} ក្នុងមួយថ្នាក់ ក្នុងមួយថ្ងៃបង្រៀន។ |
+| No rent set yet. Set what a classroom costs a month below. | មិនទាន់កំណត់ថ្លៃឈ្នួលទេ។ កំណត់ថ្លៃមួយថ្នាក់ក្នុងមួយខែខាងក្រោម។ |
+| Sent {date} | បានផ្ញើ {date} |
+| Not sent yet | មិនទាន់ផ្ញើ |
+| sent once a term | ផ្ញើម្តងក្នុងមួយវគ្គ |
+| Send this term’s rent · {a} | ផ្ញើថ្លៃឈ្នួលវគ្គនេះ · {a} |
+| Change the rent | ប្តូរថ្លៃឈ្នួល |
+| Per classroom, a month ($) | មួយថ្នាក់ ក្នុងមួយខែ ($) |
+| Classrooms | ថ្នាក់រៀន |
+| Days a week they’re used | ចំនួនថ្ងៃក្នុងមួយសប្តាហ៍ដែលប្រើ |
+| Rent | ថ្លៃឈ្នួល |
+| Storing funds | ផ្ញើមូលនិធិទុក |
+| from {f} | ពី {f} |
+| Nothing sent to the base yet. | មិនទាន់មានអ្វីផ្ញើទៅមូលដ្ឋានទេ។ |
+| Amount ($) | ចំនួន ($) |
+| Log a transfer to the base | កត់ត្រាការផ្ទេរទៅមូលដ្ឋាន |
+| Transfers to the base | ការផ្ទេរទៅមូលដ្ឋាន |
+| Storing funds keeps YDC’s money at the base (it stays in YDC’s funds, under Base ABA/Cash). Rent is paid to the base. Neither is an expense. | ការផ្ញើមូលនិធិទុក គឺរក្សាលុយរបស់ YDC នៅមូលដ្ឋាន (វានៅតែក្នុងមូលនិធិរបស់ YDC ក្រោម ABA/សាច់ប្រាក់មូលដ្ឋាន)។ ថ្លៃឈ្នួលគឺបង់ទៅមូលដ្ឋាន។ ទាំងពីរមិនមែនជាចំណាយទេ។ |
+| YDC’s finances are for YDC and the office. | ហិរញ្ញវត្ថុរបស់ YDC គឺសម្រាប់ YDC និងការិយាល័យ។ |
+| Couldn’t load YDC’s finances. | មិនអាចផ្ទុកហិរញ្ញវត្ថុរបស់ YDC បានទេ។ |
+| How many students paid? | តើសិស្សប៉ុន្មាននាក់បានបង់? |
+| Check the rent, classrooms and days. | ពិនិត្យថ្លៃឈ្នួល ថ្នាក់រៀន និងចំនួនថ្ងៃ។ |
+| Quarter (term) | ត្រីមាស (វគ្គ) |
+| {a} a month each | {a} ក្នុងមួយខែ ម្នាក់ |
+| {a} a student a month | {a} ក្នុងមួយសិស្ស ក្នុងមួយខែ |
+| Students · {m} | សិស្ស · {m} |
+| 📚 Books | 📚 សៀវភៅ |
+| ✏️ Supplies | ✏️ សម្ភារៈ |
+| ☕ Snacks | ☕ អាហារសម្រន់ |
+| 🚐 Transport / delivery | 🚐 ការដឹកជញ្ជូន |
+| 🖨️ Printing | 🖨️ ការបោះពុម្ព |
+| Tab: Finance | ហិរញ្ញវត្ថុ |
