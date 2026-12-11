@@ -141,6 +141,21 @@ await sub('adv');
 await page.click('[data-yfopen="adv:ya1"]'); await page.click('[data-yfcat="sp|snacks"]'); await page.fill('#yfSpA_ya1', '42'); await page.fill('#yfSpM_ya1', 'Snacks and drinks');
 await page.click('[data-yfspf="ya1"] button[type=submit]'); await page.waitForTimeout(900);
 ok('a spend from the cash advance: $100 advanced, $42 spent, $58 left', /Advanced \$100 Spent \$42 Left over \$58/.test(await txt(page, '[data-yfadv="ya1"] .kfSum3')), await txt(page, '[data-yfadv="ya1"] .kfSum3'));
+
+console.log('=== other income ===');
+await sub('inc');
+ok('other income sits at the bottom of Income', !!(await page.$('#yfOtherList')) && !!(await page.$('#yfNoOther')));
+await page.click('#yfOtherOpen');
+await page.click('#yfOtherF button[type=submit]'); await page.waitForTimeout(300);
+ok('no source: it asks where it came from', !mem['ydcFin:siemreap'].other || !mem['ydcFin:siemreap'].other.length);
+await page.fill('#yfOthFrom', 'Gift from a church'); await page.fill('#yfOthA', '50'); await page.click('[data-yfointo="base"]');
+await page.click('#yfOtherF button[type=submit]'); await page.waitForTimeout(900);
+const oi = (mem['ydcFin:siemreap'].other || [])[0];
+ok('other income logged: from, $50, to the base', oi && oi.from === 'Gift from a church' && oi.amt === 50 && oi.into === 'base', JSON.stringify(oi));
+ok('it shows in the list', /Gift from a church/.test(await txt(page, '#yfOtherList')));
+await sub('over');
+ok('the Overview counts it as came in', /\$410/.test(await txt(page, '#yfIn')), await txt(page, '#yfIn'));
+ok('and YDC’s funds: Base ABA/Cash +$50', /50/.test(await txt(page, '[data-yffund="base"]')), await txt(page, '[data-yffund="base"]'));
 await ctx.close();
 
 console.log('=== nobody else; Khmer; a small phone ===');

@@ -37,9 +37,10 @@ function yfStudents_(D, q){ return Number((D.students||{})[q])||0; }
 function yfCovers_(x, m){ var a=Number(x.m.slice(0,4))*12+Number(x.m.slice(5,7)), b=Number(m.slice(0,4))*12+Number(m.slice(5,7)); return b>=a && b<a+(Number(x.months)||1); }
 function yfPaid_(D, m){ var n=(D.income||[]).filter(function(x){ return yfCovers_(x, m); }).reduce(function(s,x){ return s+(Number(x.n)||0); },0), tot=yfStudents_(D, yfQOf_(m)); return tot ? Math.min(tot, n) : n; }
 function yfInc_(D, ms){ return (D.income||[]).filter(function(x){ return ms.indexOf(x.m)>-1; }); }
+function yfOther_(D, ms){ return (D.other||[]).filter(function(x){ return ms.indexOf(String(x.date||'').slice(0,7))>-1; }); }
 function yfExp_(D, ms){ return (D.exp||[]).concat(D.fromAdv||[]).filter(function(x){ return ms.indexOf(yfMonthOf_(x))>-1; }); }
 function yfBal_(D){
-  var I=D.income||[], X=D.sent||[], sum=function(l){ return kfSum_(l); };
+  var I=(D.income||[]).concat(D.other||[]), X=D.sent||[], sum=function(l){ return kfSum_(l); };
   var aba=sum(I.filter(function(x){ return x.into==='aba'; }))-sum(X.filter(function(x){ return x.from==='aba'; }));
   var cash=sum(I.filter(function(x){ return x.into==='cash'; }))-sum(X.filter(function(x){ return x.from==='cash'; }));
   var base=sum(I.filter(function(x){ return x.into==='base'; }))+sum(X.filter(function(x){ return x.kind==='store'; }))-sum(X.filter(function(x){ return x.kind==='rent' && x.from==='base'; }));
@@ -100,7 +101,7 @@ function yfFundsHtml_(D){
     '<p class="hint">'+esc(t('Base ABA/Cash is YDC’s money kept by the base — fees paid straight to the base, and funds YDC stored there. Rent sent to the base isn’t YDC’s any more.'))+'</p></section>';
 }
 function yfOverHtml_(D){
-  var ms=yfMonths_(), I=yfInc_(D, ms), E=yfExp_(D, ms), inn=kfSum_(I), out=kfSum_(E), net=Math.round((inn-out)*100)/100, q=yfQOf_(ms[0]);
+  var ms=yfMonths_(), I=yfInc_(D, ms), E=yfExp_(D, ms), inn=Math.round((kfSum_(I)+kfSum_(yfOther_(D, ms)))*100)/100, out=kfSum_(E), net=Math.round((inn-out)*100)/100, q=yfQOf_(ms[0]);
   var rentSent=kfSum_((D.sent||[]).filter(function(x){ return x.kind==='rent' && x.for===q; })), rq=yfRentQ_(D);
   var open=yfOpenAdv_(D), advOut=open.reduce(function(s,a){ return s+(a.amt-a.spent); },0);
   var noRec=E.filter(function(x){ return !x.rec; }).length+open.reduce(function(s,a){ return s+a.spends.filter(function(x){ return !x.rec; }).length; },0);
@@ -111,7 +112,7 @@ function yfOverHtml_(D){
   h+='<div class="kfTiles two" id="yfTiles">'+kfTile_(t('Advance money still out'), kfUsd_(advOut), esc(gpT('{n} out now',{n:open.length})))+kfTile_(t('Receipts missing'), String(noRec), '', noRec?'bad':'good')+'</div>';
   h+=yfFundsHtml_(D);
   if(S.yf.view==='quarter') h+='<section class="kfCard"><h3>'+esc(t('Month by month this term'))+'</h3><div class="kfBars" id="yfMonths">'+ms.map(function(m){
-      var a=kfSum_(yfInc_(D,[m])), b=kfSum_(yfExp_(D,[m])); return '<div class="kfBarRow" data-yfmon="'+m+'"><span>'+esc(yfMon3_(m))+'</span><div class="yfTr2"><i class="in" style="width:'+Math.min(100,a/Math.max(1,inn,out)*100)+'%"></i><i class="out" style="width:'+Math.min(100,b/Math.max(1,inn,out)*100)+'%"></i></div><span class="kfV">'+kfUsd_(a)+' / '+kfUsd_(b)+'</span></div>'; }).join('')+'</div>'+
+      var a=kfSum_(yfInc_(D,[m]))+kfSum_(yfOther_(D,[m])), b=kfSum_(yfExp_(D,[m])); return '<div class="kfBarRow" data-yfmon="'+m+'"><span>'+esc(yfMon3_(m))+'</span><div class="yfTr2"><i class="in" style="width:'+Math.min(100,a/Math.max(1,inn,out)*100)+'%"></i><i class="out" style="width:'+Math.min(100,b/Math.max(1,inn,out)*100)+'%"></i></div><span class="kfV">'+kfUsd_(a)+' / '+kfUsd_(b)+'</span></div>'; }).join('')+'</div>'+
     '<p class="hint yfKey"><span class="in"></span>'+esc(t('Came in'))+' <span class="out"></span>'+esc(t('Spent'))+'</p></section>';
   var by={}; E.forEach(function(e){ var c=YF_CATS_C.indexOf(e.cat)>-1?e.cat:'other'; by[c]=Math.round(((by[c]||0)+(Number(e.amt)||0))*100)/100; });
   var where=YF_CATS_C.filter(function(c){ return by[c]>0; }).sort(function(a,b){ return by[b]-by[a]; }).map(function(c){ return [esc(yfCat_(c)), by[c]]; });
@@ -134,7 +135,23 @@ function yfIncHtml_(D){
   if(!I.length) body+='<p class="hint" id="yfNoInc">'+esc(t('No fees logged in this period yet.'))+'</p>';
   if(can) body+=S.yf.open.inc ? yfIncFormHtml_(D) : '<button type="button" class="btn ghost kfAdd" id="yfIncOpen" data-yfopen="inc">＋ '+esc(t('Log fees collected'))+'</button>';
   h+=kfPart_('yfIncList', '💵 '+esc(t('Fees collected')), '<b>'+kfUsd_(kfSum_(I))+'</b>', body+'<p class="hint">'+esc(t('How many students paid, for which months, and how much — no names.'))+'</p>');
+  h+=yfOtherHtml_(D, ms);
   return h;
+}
+function yfOtherHtml_(D, ms){
+  var can=D.can.write, O=yfOther_(D, ms), F=S.yf.oinc||(S.yf.oinc={into:'aba'});
+  var body=O.slice().sort(function(a,b){ return a.date<b.date?1:-1; }).map(function(x){
+    return '<div class="kfRow" data-yfother="'+esc(x.id)+'"><div>'+esc(x.from)+'<div class="kfSub">'+esc(kfDay_(x.date))+' · '+esc(t(YF_FROM[x.into]||YF_FROM.aba))+(x.note?' · '+esc(x.note):'')+'</div></div>'+
+      '<div class="kfAmt"><b>'+kfUsd_(x.amt)+'</b>'+(can?'<button type="button" class="kfDel" data-yfdel="oincDel|'+esc(x.id)+'">'+esc(t('Delete'))+'</button>':'')+'</div></div>'; }).join('');
+  if(!O.length) body+='<p class="hint" id="yfNoOther">'+esc(t('No other income in this period.'))+'</p>';
+  if(can) body+=S.yf.open.other ? '<form id="yfOtherF" class="kfForm" novalidate>'+
+      '<label>'+esc(t('Where did it come from?'))+'<input id="yfOthFrom" maxlength="80" placeholder="'+esc(t('e.g. a gift from a church, a fundraiser'))+'"></label>'+
+      '<label>'+esc(t('Total ($)'))+'<input id="yfOthA" inputmode="decimal"></label>'+
+      '<label>'+esc(t('Where did it go?'))+'</label><div class="kfChips">'+['aba','cash','base'].map(function(k){ return '<button type="button" data-yfointo="'+k+'" class="'+(F.into===k?'on':'')+'" aria-pressed="'+(F.into===k)+'">'+esc(t(YF_FROM[k]))+'</button>'; }).join('')+'</div>'+
+      '<div class="kfTwo"><label>'+esc(t('Day'))+'<input type="date" id="yfOthD" value="'+D.today+'" max="'+D.today+'"></label><label>'+esc(t('Note (optional)'))+'<input id="yfOthNote" maxlength="80"></label></div>'+kfRielHint_()+
+      '<div class="kfTwo"><button type="button" class="btn ghost" data-yfclose="other">'+esc(t('Cancel'))+'</button><button type="submit" class="btn">'+esc(t('Add'))+'</button></div></form>'
+    : '<button type="button" class="btn ghost kfAdd" id="yfOtherOpen" data-yfopen="other">＋ '+esc(t('Log other income'))+'</button>';
+  return kfPart_('yfOtherList', '➕ '+esc(t('Other income')), '<b>'+kfUsd_(kfSum_(O))+'</b>', body+'<p class="hint">'+esc(t('Gifts, donations, a fundraiser or anything else that isn’t class fees.'))+'</p>');
 }
 function yfIncFormHtml_(D){
   var m=S.yf.view==='quarter' ? (yfQOf_(D.thisMonth)===yfQOf_(yfMonths_()[0]) ? D.thisMonth : yfMonths_()[0]) : (S.yf.m||D.thisMonth);
@@ -245,11 +262,12 @@ function bindYf_(){
     if(m>D.thisMonth) m=D.thisMonth; if(m<D.from) m=D.from; S.yf.m=m; S.yf.open={}; render(); }; });
   var nw=document.getElementById('yfNow'); if(nw) nw.onclick=function(){ S.yf.m=D.thisMonth; S.yf.open={}; render(); };
   P.querySelectorAll('[data-yfopen]').forEach(function(b){ b.onclick=function(){ var k=b.getAttribute('data-yfopen'); S.yf.open[k]=true; if(k==='sent'){ S.yf.sk='store'; S.yf.sf='aba'; } render();
-    var f=document.getElementById(k==='exp' ? 'yfExpA' : k==='inc' ? 'yfIncN' : k==='sent' ? 'yfSentA' : 'yfSpA_'+k.slice(4)); if(f) f.focus(); }; });
+    var f=document.getElementById(k==='exp' ? 'yfExpA' : k==='inc' ? 'yfIncN' : k==='other' ? 'yfOthFrom' : k==='sent' ? 'yfSentA' : 'yfSpA_'+k.slice(4)); if(f) f.focus(); }; });
   P.querySelectorAll('[data-yfclose]').forEach(function(b){ b.onclick=function(){ S.yf.open[b.getAttribute('data-yfclose')]=false; render(); }; });
   P.querySelectorAll('[data-yfcat]').forEach(function(b){ b.onclick=function(){ var p=b.getAttribute('data-yfcat').split('|'); S.yf.cat[p[0]]=p[1];
     b.parentNode.querySelectorAll('[data-yfcat]').forEach(function(x){ var on=x===b; x.classList.toggle('on', on); x.setAttribute('aria-pressed', on); }); }; });
   P.querySelectorAll('[data-yfmonths]').forEach(function(b){ b.onclick=function(){ S.yf.inc.months=Number(b.getAttribute('data-yfmonths')); pick('[data-yfmonths]','data-yfmonths',b.getAttribute('data-yfmonths')); yfEach_(); }; });
+  P.querySelectorAll('[data-yfointo]').forEach(function(b){ b.onclick=function(){ S.yf.oinc=S.yf.oinc||{}; S.yf.oinc.into=b.getAttribute('data-yfointo'); pick('[data-yfointo]','data-yfointo',S.yf.oinc.into); }; });
   P.querySelectorAll('[data-yfinto]').forEach(function(b){ b.onclick=function(){ S.yf.inc.into=b.getAttribute('data-yfinto'); pick('[data-yfinto]','data-yfinto',S.yf.inc.into); }; });
   P.querySelectorAll('[data-yfsk]').forEach(function(b){ b.onclick=function(){ S.yf.sk=b.getAttribute('data-yfsk'); render(); }; });
   P.querySelectorAll('[data-yfsf]').forEach(function(b){ b.onclick=function(){ S.yf.sf=b.getAttribute('data-yfsf'); pick('[data-yfsf]','data-yfsf',S.yf.sf); }; });
@@ -264,6 +282,9 @@ function bindYf_(){
   var fi=document.getElementById('yfIncF'); if(fi) fi.onsubmit=function(e){ e.preventDefault(); var n=parseInt(kfVal_('yfIncN'),10), a=yfNum_('yfIncA');
     if(!(n>0)) return kfFail_('yfIncN', t('How many students paid?')); if(!(a>0)) return kfFail_('yfIncA', t('Type an amount above zero.'));
     yfSave_('inc', { m:fi.getAttribute('data-yfm'), n:n, amt:a, months:S.yf.inc.months, into:S.yf.inc.into, date:kfVal_('yfIncD'), note:kfVal_('yfIncNote') }, function(){ S.yf.open.inc=false; }); };
+  var fo=document.getElementById('yfOtherF'); if(fo) fo.onsubmit=function(e){ e.preventDefault(); var from=kfVal_('yfOthFrom').trim(), a=yfNum_('yfOthA');
+    if(!from) return kfFail_('yfOthFrom', t('Where did it come from?')); if(!(a>0)) return kfFail_('yfOthA', t('Type an amount above zero.'));
+    yfSave_('oinc', { from:from, amt:a, into:(S.yf.oinc||{}).into||'aba', date:kfVal_('yfOthD'), note:kfVal_('yfOthNote') }, function(){ S.yf.open.other=false; }); };
   var fe=document.getElementById('yfExpF'); if(fe) fe.onsubmit=function(e){ e.preventDefault(); var v=yfNum_('yfExpA'); if(!(v>0)) return kfFail_('yfExpA', t('Type an amount above zero.'));
     yfSave_('exp', { cat:S.yf.cat.exp, amt:v, memo:kfVal_('yfExpM'), date:kfVal_('yfExpD'), rec:kfChecked_('yfExpR') }, function(){ S.yf.open.exp=false; }); };
   P.querySelectorAll('[data-yfspf]').forEach(function(fm){ fm.onsubmit=function(e){ e.preventDefault(); var id=fm.getAttribute('data-yfspf'), v=yfNum_('yfSpA_'+id);

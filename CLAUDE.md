@@ -4891,7 +4891,8 @@ classrooms 5 days a week … a monthly view or a quarter view." Built from the d
   quarters = YDC's terms, ‹ › `[data-yfstep]`), five parts (`YF_SUBS`, `[data-yfsub]`): **Overview** (`#yfSum` came in less spent, the
   term's rent after it; `#yfStu` students total / paid / not paid — a quarter shows each month; advance money out and receipts missing;
   `#yfFunds`; month by month; where it went) · **Income** (`#yfStuN` the term's students; fees `#yfIncF`: paying for this month / 2
-  months / the whole quarter `[data-yfmonths]`, how many students, the total, into `[data-yfinto]` aba / cash / base — **never names**) ·
+  months / the whole quarter `[data-yfmonths]`, how many students, the total, into `[data-yfinto]` aba / cash / base — **never names**; at the bottom **Other income** `#yfOtherList` — a gift, a donation, a fundraiser:
+  where it came from `#yfOthFrom`, how much, into `[data-yfointo]` aba / cash / base; it counts as came in and in YDC's funds) ·
   **Expenses** (paid by the base, Books · Supplies · Snacks · Transport / delivery · Printing · Other, receipt ticks; settled advances'
   spends) · **Advances** (fund `min|YDC`, cash and ABA apart) · **Transfers** (YDC's funds; `#yfRent` classrooms × a month × 3 for the
   term, sent / not, **Send this term's rent** `#yfSendRent`; the transfers `#yfSentF`: 🏦 storing funds or 🏫 rent, from where).
@@ -4899,8 +4900,8 @@ classrooms 5 days a week … a monthly view or a quarter view." Built from the d
   funds stored − rent paid from the base. Expenses don't come out of them (the base pays). A payment counts toward each month it covers
   (`yfCovers_`), capped at the term's students.
 - **Server**: `getYdcFin(user, pin)` (the whole book + advances + `fromAdv`) / `ydcFinSave(user, pin, op, x)` (ops students, inc,
-  incDel, sent, sentDel, exp, expDel, tick, rent, advSpend, advSpendDel, advSpendRec); blob `ydcFin:<campus>` = {students:
-  {'YYYY-Qn': n}, income, sent, exp, rent: {per, rooms, days}, advSpends}. Storing funds from the base itself is refused (`bad_from`).
+  incDel, oinc (needs `from`, else `no_from`), oincDel, sent, sentDel, exp, expDel, tick, rent, advSpend, advSpendDel, advSpendRec); blob `ydcFin:<campus>` = {students:
+  {'YYYY-Qn': n}, income, other, sent, exp, rent: {per, rooms, days}, advSpends}. Storing funds from the base itself is refused (`bad_from`).
   Who: `ydcAuth_` — `canLogFor_` YDC or `kfOffice_`.
 - tests/test-ydc-fin.mjs, test-ydc-fin-ui.mjs. Khmer §258. sw.js SHELL v64.
 
