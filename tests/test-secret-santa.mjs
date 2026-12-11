@@ -224,6 +224,18 @@ const P = await open('pich');
 ok('Poipet has no button', !(await P.page.$('#ssHome')));
 await P.ctx.close();
 
+/* switched off for everyone: without the test's flag there is no button */
+{
+  const ctx = await browser.newContext({ ...devices['iPhone 13'], timezoneId: 'Asia/Phnom_Penh' });
+  const page = await ctx.newPage();
+  await page.route('**fonts.g**', r => r.abort());
+  await page.addInitScript(() => { localStorage.setItem('gp-staff', JSON.stringify({ user: 'bopha', pin: '1234' })); });
+  await page.goto(BASE + '/teams.html', { waitUntil: 'load' });
+  await page.waitForSelector('nav.bottom button', { timeout: 15000 }); await page.waitForTimeout(700);
+  ok('Secret Santa is switched off: no button on My Home', !(await page.$('#ssHome')) && await page.evaluate(() => SECRET_SANTA_ON === false));
+  await ctx.close();
+}
+
 ok('no script errors', errors.length === 0, errors.slice(0, 3).join(' | '));
 await browser.close(); srv.close();
 console.log('\n' + pass + ' passed, ' + fail + ' failed');

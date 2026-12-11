@@ -418,8 +418,12 @@ function gameIntroMaybe_(){
    { on, year, max, by, total, drawn, mine:{id,name}|null, notYet? }. S.ssSpinMs sets the spin's length (tests). Not under a
    test browser unless 'gp-ss-test' is set. */
 var _ss={ open:false, spinning:false, timer:0, won:false, err:'' };
+/* OFF since 10 Dec 2026 (Uriah: "remove the Santa Claus" — the Secret Santa button): nothing draws the button or the sheet.
+   The code, the server's draw and every pick already made are kept; set SECRET_SANTA_ON to true to bring it back.
+   Tests that set 'gp-ss-test' still run it. */
+var SECRET_SANTA_ON=false;
 function ssOn_(){
-  if(navigator.webdriver && !lsGet('gp-ss-test')) return false;   // like Santa's flights: every other browser test sees My Home as it is the rest of the year
+  if(!lsGet('gp-ss-test') && (!SECRET_SANTA_ON || navigator.webdriver)) return false;   // like Santa's flights: every other browser test sees My Home as it is the rest of the year
   return !!(gameOn_() && !S.demo && !S.teamApp && S.secretSanta && S.secretSanta.on);
 }
 function ssXmasDays_(){
