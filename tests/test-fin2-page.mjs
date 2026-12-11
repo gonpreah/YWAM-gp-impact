@@ -151,6 +151,21 @@ bf = await bkFunds(); ok('Pick which ones changes only the ticked', bf[2] === bk
 bkTo = await bkSetup(); await page.selectOption('[data-bulkf="0|fund"]', bkTo); await page.click('[data-bulkdone="0"]'); await page.click('#bulkSameCls');
 bf = await bkFunds(); ok('the class button changes that class only', bf[1] === bkTo && bf[2] === bkTo && bf[3] !== bkTo, JSON.stringify(bf));
 await page.evaluate(() => { S.bulk = null; S.bulkEdit = null; S.bulkSame = null; render(); });
+/* two kinds of advance (11 Dec 2026): cash handed over, or sent to a joint ABA */
+await page.evaluate(() => { S.tab = 'input'; S.adv = null; (S.foldOpen = S.foldOpen || {}).adv = true; render(); });
+ok('Give an advance starts on Cash advance', await page.$eval('[data-advkind="cash"]', b => b.classList.contains('on')) && !(await page.$('#advTo')));
+await page.click('[data-advkind="aba"]');
+const kfund = await page.evaluate(() => (fundList_().filter(f => f.k === 'adm|Kitchen')[0] || fundList_()[0]).k);
+await page.fill('#advWho', 'Cora Cook'); await page.fill('#advAmt', '300'); await page.selectOption('#advFund', kfund); await page.click('[data-advbud="yes"]');
+await page.click('#advSave');
+ok('an ABA advance needs its joint ABA', /which joint ABA/.test(await page.$eval('#inAdv', e => e.innerText)));
+await page.fill('#advTo', 'Kitchen joint ABA'); await page.click('#advSave'); await page.waitForTimeout(1500);
+ok('the ABA advance is saved with its kind and joint ABA', await page.evaluate(() => ADVANCES[0].kind === 'aba' && ADVANCES[0].to === 'Kitchen joint ABA') && doc().state.advances.some(a => a.kind === 'aba' && a.to === 'Kitchen joint ABA'));
+await page.click('[data-advkind="cash"]'); await page.fill('#advWho', 'Dee'); await page.fill('#advAmt', '40'); await page.selectOption('#advFund', kfund); await page.click('[data-advbud="no"]'); await page.click('#advSave'); await page.waitForTimeout(600);
+ok('a cash advance is saved as cash', await page.evaluate(() => ADVANCES[0].kind === 'cash' && ADVANCES[0].to === ''));
+const outTxt = await page.$eval('#inAdv', e => e.innerText);
+ok('Out now shows them apart: Cash advances, ABA advances', !!(await page.$('[data-advgroup="cash"]')) && !!(await page.$('[data-advgroup="aba"]')) && /ABA advance · Kitchen joint ABA/.test(outTxt), outTxt.slice(0, 200));
+ok('a joint ABA used before is offered again', await page.evaluate(() => { advForm_().kind = 'aba'; render(); return !!document.querySelector('[data-advto="Kitchen joint ABA"]'); }));
 await ctx.close();
 
 /* 5. leadership: read-only */

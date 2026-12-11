@@ -10311,3 +10311,62 @@ On Evangelism's My Ministry, visits to Evangelism are marked 📣 on the teams' 
 | All the teams on one calendar | ក្រុមទាំងអស់នៅលើប្រតិទិនតែមួយ |
 | Tick the teams you want to see together. Evangelism is highlighted 📣 | គូសធីកក្រុមដែលអ្នកចង់មើលជាមួយគ្នា។ ការផ្សាយដំណឹងល្អត្រូវបានគូសបញ្ជាក់ 📣 |
 
+## 256. Cash advances and ABA advances (Dec 2026)
+An advance is either cash handed over or money sent to a joint ABA account (e.g. the Kitchen joint ABA). Kitchen Finance → Advances, GPDTS → Finances → Advances.
+
+| English | Khmer (draft) |
+|---|---|
+| {money} ABA advance | ប្រាក់បុរេប្រទាន ABA {money} |
+| {money} cash advance | ប្រាក់បុរេប្រទានជាសាច់ប្រាក់ {money} |
+| sent to {to} | បានផ្ញើទៅ {to} |
+| {a} ABA advance | ប្រាក់បុរេប្រទាន ABA {a} |
+| {a} cash advance | ប្រាក់បុរេប្រទានជាសាច់ប្រាក់ {a} |
+| Bring the receipts to the finance office; the {a} left stays in the joint ABA until they settle it. | យកវិក្កយបត្រទៅការិយាល័យហិរញ្ញវត្ថុ។ ប្រាក់ {a} ដែលនៅសល់ ទុកក្នុងគណនី ABA រួម រហូតដល់ពួកគេទូទាត់វា។ |
+| Cash advances | ប្រាក់បុរេប្រទានជាសាច់ប្រាក់ |
+| ABA advances | ប្រាក់បុរេប្រទាន ABA |
+| {a} left | នៅសល់ {a} |
+| No advance is out right now. When the finance office gives the kitchen a cash advance or an ABA advance (to the kitchen’s joint ABA) in the finance tool (fund: Kitchen), it shows here by itself — then log what you spend from it. | មិនមានប្រាក់បុរេប្រទានណាមួយនៅខាងក្រៅទេឥឡូវនេះ។ ពេលការិយាល័យហិរញ្ញវត្ថុផ្តល់ប្រាក់បុរេប្រទានជាសាច់ប្រាក់ ឬប្រាក់បុរេប្រទាន ABA (ទៅគណនី ABA រួមរបស់ផ្ទះបាយ) ឲ្យផ្ទះបាយក្នុងឧបករណ៍ហិរញ្ញវត្ថុ (មូលនិធិ៖ ផ្ទះបាយ) វានឹងបង្ហាញនៅទីនេះដោយខ្លួនឯង — បន្ទាប់មកកត់ត្រាអ្វីដែលអ្នកចំណាយពីវា។ |
+
+
+## 257. Hospitality's finances (52-hospfin.js, Dec 2026)
+Hospitality's My Ministry → Finance: a month at a time, expenses, guest-nights from the bookings, cash and ABA advances, stats. "Finance" is the tab's label.
+
+| English | Khmer (draft) |
+|---|---|
+| This advance has already been settled. | ប្រាក់បុរេប្រទាននេះត្រូវបានទូទាត់រួចហើយ។ |
+| Earlier month | ខែមុន |
+| Later month | ខែក្រោយ |
+| Back to this month | ត្រឡប់ទៅខែនេះ |
+| Spent this month | បានចំណាយខែនេះ |
+| Spent in {m} | បានចំណាយក្នុង {m} |
+| {a} more than last month | ច្រើនជាងខែមុន {a} |
+| {a} less than last month | តិចជាងខែមុន {a} |
+| the same as last month | ដូចខែមុន |
+| No budget yet — this is what was spent. | មិនទាន់មានថវិកាទេ — នេះជាអ្វីដែលបានចំណាយ។ |
+| Guest-nights hosted | យប់ស្នាក់នៅរបស់ភ្ញៀវ |
+| Cost a guest-night | ថ្លៃមួយយប់ក្នុងភ្ញៀវម្នាក់ |
+| Still out on advances | នៅខាងក្រៅជាប្រាក់បុរេប្រទាន |
+| Guest-nights this month | យប់ស្នាក់នៅរបស់ភ្ញៀវខែនេះ |
+| From SR Hospitality’s bookings — nothing to type. People living here are not counted. | ពីការកក់របស់ SR Hospitality — មិនចាំបាច់វាយបញ្ចូលទេ។ អ្នករស់នៅទីនេះមិនត្រូវបានរាប់ទេ។ |
+| Nothing spent yet this month. | មិនទាន់មានការចំណាយនៅខែនេះទេ។ |
+| Nothing logged this month yet. | មិនទាន់មានអ្វីកត់ត្រានៅខែនេះទេ។ |
+| Log an expense | កត់ត្រាការចំណាយ |
+| What Hospitality bought this month — not from an advance. Tick the receipt when it’s in hand. | អ្វីដែលផ្នែកស្វាគមន៍បានទិញខែនេះ — មិនមែនពីប្រាក់បុរេប្រទានទេ។ គូសវិក្កយបត្រពេលវាមកដល់ដៃ។ |
+| Once the office settles an advance, what was logged on it counts here, in the month it was bought. | ពេលការិយាល័យទូទាត់ប្រាក់បុរេប្រទាន អ្វីដែលបានកត់ត្រាលើវានឹងរាប់នៅទីនេះ ក្នុងខែដែលបានទិញ។ |
+| No advance is out right now. When the finance office gives Hospitality a cash advance or an ABA advance in the finance tool (fund: Hospitality), it shows here by itself — then log what you spend from it. | មិនមានប្រាក់បុរេប្រទានណាមួយនៅខាងក្រៅទេឥឡូវនេះ។ ពេលការិយាល័យហិរញ្ញវត្ថុផ្តល់ប្រាក់បុរេប្រទានជាសាច់ប្រាក់ ឬប្រាក់បុរេប្រទាន ABA ឲ្យផ្នែកស្វាគមន៍ក្នុងឧបករណ៍ហិរញ្ញវត្ថុ (មូលនិធិ៖ ស្វាគមន៍) វានឹងបង្ហាញនៅទីនេះដោយខ្លួនឯង — បន្ទាប់មកកត់ត្រាអ្វីដែលអ្នកចំណាយពីវា។ |
+| Average a month | មធ្យមក្នុងមួយខែ |
+| {n} months | {n} ខែ |
+| Busiest month | ខែរវល់បំផុត |
+| {n} guest-nights | {n} យប់ស្នាក់នៅ |
+| Most spent | ចំណាយច្រើនបំផុត |
+| spent · {n} guest-nights | បានចំណាយ · {n} យប់ស្នាក់នៅ |
+| Hospitality’s finances are for Hospitality and the office. | ហិរញ្ញវត្ថុរបស់ផ្នែកស្វាគមន៍ គឺសម្រាប់ផ្នែកស្វាគមន៍ និងការិយាល័យ។ |
+| Couldn’t load Hospitality’s finances. | មិនអាចផ្ទុកហិរញ្ញវត្ថុរបស់ផ្នែកស្វាគមន៍បានទេ។ |
+| 🧽 Cleaning supplies | 🧽 សម្ភារៈសម្អាត |
+| 🧺 Laundry | 🧺 បោកគក់ |
+| 🛏️ Linens & towels | 🛏️ កម្រាលពូក និងកន្សែង |
+| 💧 Guest welcome | 💧 ការស្វាគមន៍ភ្ញៀវ |
+| 🔧 Repairs | 🔧 ការជួសជុល |
+| 📦 Other | 📦 ផ្សេងៗ |
+| Speakers | អ្នកនិយាយ |
+

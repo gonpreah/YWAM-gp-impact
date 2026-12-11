@@ -150,6 +150,12 @@ mem['fin2:siemreap'] = { rev: 3, state: { advances: [
   { id: 'advD', who: 'Someone', date: today, fund: 'min|DTS', amt: 300, settled: null } ] } };
 await page.evaluate(() => { S.kf.data = null; render(); }); await page.waitForSelector('[data-kfadv="adv1"]', { timeout: 8000 });
 ok('the office’s Kitchen-fund advance shows by itself (not the DTS one)', (await page.$$('[data-kfadv]')).length === 1 && /From the finance tool/.test(await txt(page, '[data-kfadv="adv1"]')) && /Advances · 1/.test(await txt(page, '#kfSubs')));
+ok('it is a cash advance, under Cash advances', /\$100 cash advance/.test(await txt(page, '[data-kfadv="adv1"] h3')) && !!(await page.$('[data-kfadvgroup="cash"]')) && !(await page.$('[data-kfadvgroup="aba"]')));
+mem['fin2:siemreap'].state.advances.push({ id: 'advA', kind: 'aba', to: 'Kitchen joint ABA', who: 'Cora Cook', date: today, fund: 'adm|Kitchen', amt: 300, memo: 'To the joint ABA', settled: null });
+await page.evaluate(() => { S.kf.data = null; render(); }); await page.waitForSelector('[data-kfadv="advA"]', { timeout: 8000 });
+ok('an ABA advance sits apart, under ABA advances, naming the joint ABA', !!(await page.$('[data-kfadvgroup="aba"] ~ [data-kfadv="advA"]')) && /\$300 ABA advance/.test(await txt(page, '[data-kfadv="advA"] h3')) && /sent to Kitchen joint ABA/.test(await txt(page, '[data-kfadv="advA"]')) && /joint ABA until they settle/.test(await txt(page, '[data-kfadv="advA"]')));
+mem['fin2:siemreap'].state.advances = mem['fin2:siemreap'].state.advances.filter(x => x.id !== 'advA');
+await page.evaluate(() => { S.kf.data = null; render(); }); await page.waitForSelector('[data-kfadv="adv1"]', { timeout: 8000 });
 await page.click('[data-kfopen="adv:adv1"]'); await page.click('[data-kfcat="sp|water"]'); await page.fill('#kfSpA_adv1', '21'); await page.fill('#kfSpM_adv1', 'Drinking water'); await page.uncheck('#kfSpR_adv1');
 await page.click('[data-kfspf="adv1"] button[type=submit]'); await page.waitForTimeout(800);
 ok('a spend from it: $100 advanced, $21 spent, $79 left over', /Advanced \$100 Spent \$21 Left over \$79/.test(await txt(page, '[data-kfadv="adv1"] .kfSum3')), await txt(page, '[data-kfadv="adv1"] .kfSum3'));

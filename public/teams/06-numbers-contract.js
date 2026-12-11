@@ -832,7 +832,7 @@ function mmTabsHtml_(tabs, cur, extraClass){
   return '<div class="gtBar mmTabsBar"><div class="gtTabs mmTabs'+(extraClass?' '+extraClass:'')+'" role="tablist">'+tabs.map(function(x){
     return '<button class="gtTab'+(cur===x[0]?' on':'')+'" '+(x[2]||'data-mmtab')+'="'+esc(x[0])+'" role="tab">'+esc(x[1])+'</button>'; }).join('')+'</div></div>';
 }
-var MM_SHELL_KEYS=['evpage','localout','cninv','cnrota','orsched','ordir','orhunt','orchurch','socials','mmtools','mmplan','mmtoday','kfin','numbers','sched','tasks','okr','teams','dtsdash','dtsdb','dtsfin','sctoday','scstu','sctest','scpay','scdash','icwed','icfast','icreq','icdash','wsweek','wsrota','wsteam','wssongs','wsdash'];
+var MM_SHELL_KEYS=['evpage','localout','cninv','cnrota','orsched','ordir','orhunt','orchurch','socials','mmtools','mmplan','mmtoday','kfin','hfin','numbers','sched','tasks','okr','teams','dtsdash','dtsdb','dtsfin','sctoday','scstu','sctest','scpay','scdash','icwed','icfast','icreq','icdash','wsweek','wsrota','wsteam','wssongs','wsdash'];
 MM_SHELL_KEYS.push('whplans','whsongs','whreview','whsignup');
 MM_SHELL_KEYS.push('evhub');   // Evangelism's week (teams/49-evhub.js)
 MM_SHELL_KEYS.push('srqdash','srqin','srqweek','srqset','mbook');   // SR Ministries' quarter book (teams/38-srmin.js)   // Worship Hub's pages as My Ministry's tabs (teams/35-worshiphub.js)
@@ -861,7 +861,7 @@ function mmTabsFor_(sel, mine, schedH){
     out=dtsTabs_();   // GPDTS: the school's home — every number counts itself, so no Numbers tab (teams/16-dts.js)
   } else if(isSchoolMinistry_(sel.dept, sel.min)){
     out=schTabs_(sel);   // the school tool (YDC; a community school keeps the shared Today and its Scorecard round it): roll, students, tests, payments — every number counts itself (teams/24-school.js)
-  } else out=[['mmtoday',t('Today')]].concat(isKitchenMin_(sel.dept, sel.min) ? [['kfin',t('Kitchen Finance')]] : [], isMbookMin_(sel) ? [['mbook',t('By month')]] : [], [['numbers',t('Scorecard')]]);   // By month: Train's numbers a month at a time (teams/41-mbook.js)   // Culinary: Kitchen Finance, a tab of its own beside Today (teams/32-kitchen.js)   // Today first (teams/31-today.js), then the ministry's weekly numbers page (key still 'numbers')
+  } else out=[['mmtoday',t('Today')]].concat(isKitchenMin_(sel.dept, sel.min) ? [['kfin',t('Kitchen Finance')]] : [], isHospMin_(sel.dept, sel.min) && hfCanClient_() ? [['hfin',t('Finance')]] : [], isMbookMin_(sel) ? [['mbook',t('By month')]] : [], [['numbers',t('Scorecard')]]);   // By month: Train's numbers a month at a time (teams/41-mbook.js)   // Culinary: Kitchen Finance, a tab of its own beside Today (teams/32-kitchen.js)   // Today first (teams/31-today.js), then the ministry's weekly numbers page (key still 'numbers')
   if(schedH && !isTeamsMinistry_(sel.dept, sel.min)) out.push(['sched',t('Schedule')]);
   if((sel.dept==='Leadership Development' || sel.dept==='Community Service') && sel.min==='Evangelism') out.push(['localout',t('Local outreach')]);   // the campus's outreach calendar, run by Evangelism (teams/44-localout.js)
   if((sel.dept==='Leadership Development' || sel.dept==='Community Service') && (sel.min==='Community Night' || sel.min==='Evangelism')) out.push(['cnrota',t('Community Night rota')]);   // who does each job at Community Night (teams/40-rota.js)
@@ -887,7 +887,7 @@ function mmTabsFor_(sel, mine, schedH){
    where they did: the section opened (and scrolled to), the tool's pane opened. Campus Leadership's rows and the
    Finances office (the finance tool) keep their own tabs. */
 var MM_PLAN_KEYS=['numbers','okr','tasks'];
-var MM_TOP_X=['kfin','cafedash','mbook'];   // a top tab of its own, never a button on Our tools
+var MM_TOP_X=['kfin','hfin','cafedash','mbook'];   // a top tab of its own, never a button on Our tools
 /* … and, for Evangelism, the team schedule and local outreach (Dec 2026) */
 function mmTopX_(sel){ return isEvMinistry_(sel.dept, sel.min) ? MM_TOP_X.concat(['orsched','localout']) : MM_TOP_X; }
 var MM_TOOL_INFO={
@@ -1056,6 +1056,7 @@ function myMinistryHtml(){
   else if(SCH_TABS.indexOf(cur)>-1) pane=schPaneHtml_(cur);
   else if(ICP_TABS.indexOf(cur)>-1) pane=icpPaneHtml_(cur);
   else if(cur==='kfin') pane=kfPaneHtml_();
+  else if(cur==='hfin') pane=hfPaneHtml_();   // Hospitality's finances, a month at a time (teams/52-hospfin.js)
   else if(cur==='evpage') pane=evAdminHtml_(true);   // the invite QR's page and scans (47-invite.js)
   else if(cur==='cnrota') pane=rotaHtml_('cn', true);   // Community Night rota (teams/40-rota.js)
   else if(cur==='localout') pane=loHtml_(true);   // local outreach (teams/44-localout.js)

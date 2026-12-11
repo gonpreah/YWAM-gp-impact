@@ -127,6 +127,14 @@ mem['fin2:siemreap'] = { rev: 1, state: { advances: [
   { id: 'da1', who: 'Dee', date: TODAY, fund: 'min|DTS', amt: 400, settled: null } ] } };
 r = await call('getKitchenFin', [...C, '']);
 ok('only the Kitchen fund’s advances reach the kitchen', r.advances.length === 1 && r.advances[0].id === 'ka1' && r.advances[0].spent === 0);
+ok('a cash advance says so', r.advances[0].kind === 'cash' && r.advances[0].to === '');
+mem['fin2:siemreap'].state.advances.push({ id: 'kb1', kind: 'aba', to: 'Kitchen joint ABA', who: 'Cora Cook', date: TODAY, fund: 'adm|Kitchen', amt: 250, settled: null });
+r = await call('getKitchenFin', [...C, '']);
+const kb = r.advances.filter(x => x.id === 'kb1')[0];
+ok('an ABA advance comes through with its joint ABA', kb && kb.kind === 'aba' && kb.to === 'Kitchen joint ABA');
+ok('spends can be logged on an ABA advance too', (await save(C, 'advSpend', { advanceId: 'kb1', amt: 12, cat: 'food' }, r.week)).ok === true);
+mem['fin2:siemreap'].state.advances = mem['fin2:siemreap'].state.advances.filter(x => x.id !== 'kb1'); delete mem['kitchenFin:siemreap'].advSpends.kb1;
+r = await call('getKitchenFin', [...C, '']);
 ok('another fund’s advance can’t be logged against', (await save(C, 'advSpend', { advanceId: 'da1', amt: 5 }, r.week)).err === 'not_found');
 ok('the office doesn’t log the kitchen’s spends', (await save(F, 'advSpend', { advanceId: 'ka1', amt: 5 }, r.week)).err === 'not_authorized');
 r = await save(C, 'advSpend', { advanceId: 'ka1', amt: 18.5, cat: 'gas', memo: 'Gas bottle', rec: false }, r.week);

@@ -271,6 +271,10 @@ Income.
 - Shown in the transfer history and in Income → History → Financial tools, nowhere else.
 
 ### 🤝 Advances — their own report
+- **Two kinds** (11 Dec 2026): a **cash advance** (cash handed over) or an **ABA advance** (sent to a joint ABA
+  account, e.g. the Kitchen joint ABA — `kind:'aba'`, `to` = that account's name, offered again once used). The form
+  starts on Cash; "Out now" groups them as Cash advances / ABA advances; the report can show one kind. Giving and
+  settling are the same for both. No `kind` = cash. Kitchen Finance and GPDTS show the kind and the joint ABA.
 - **Advances never move an account or a category, and are not in Live or the Detailed
   breakdown** (23 Nov 2026 — they belong to a different report). The real spending comes in
   with the expenses, like any other.

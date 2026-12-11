@@ -465,6 +465,9 @@ button.tick.done{ background:var(--good); }
 .pubRow{ display:flex; align-items:center; width:100%; background:none; border:0; padding:0; font:inherit; color:inherit; text-align:left; cursor:pointer; }
 .advItem{ border-top:1px solid var(--line); padding:10px 0; font-size:13.5px; }
 .advItem .dsub{ display:block; }
+.advKind{ display:inline-block; font-size:11.5px; font-weight:600; padding:2px 8px; border-radius:999px; background:var(--surface2); color:var(--ink); margin:3px 0 2px; }
+.advKind.aba{ background:color-mix(in srgb, var(--accent) 16%, var(--surface2)); }
+.advGroupHead{ font-size:12.5px; font-weight:700; margin:12px 0 2px; opacity:.85; }
 .advLine{ font-size:12.5px; color:var(--amberDeep); font-weight:600; margin:4px 0 0; }
 .advWarn{ display:block; background:color-mix(in srgb, var(--bad) 10%, var(--surface)); border:1px solid color-mix(in srgb, var(--bad) 45%, transparent); color:var(--ink); border-radius:9px; padding:8px 10px; font-size:13px; font-weight:600; }
 .advFunds{ display:flex; flex-wrap:wrap; gap:6px; margin-top:10px; }
@@ -2644,38 +2647,52 @@ function bulkAdd_(){
    They are their own report: giving, settling and bringing money back move no account and no
    category, and none of it is in Live or the Detailed breakdown (23 Nov 2026). Spent and
    returned don't have to add up to the advance — exchange rates differ; the gap is shown. */
-var ADVANCES=[];   /* { id, at, who, date, fund, bank, amt, budgeted, memo, settled:null|{ date, spent, returned, type, bank, note, at, expId } } */
+var ADVANCES=[];   /* { id, at, kind:'cash'|'aba', to, who, date, fund, bank, amt, budgeted, memo, settled:null|{ date, spent, returned, type, bank, note, at, expId } } */
+/* two kinds (11 Dec 2026): a cash advance is handed over in cash; an ABA advance is sent to a joint ABA account
+   (e.g. the Kitchen joint ABA) — `to` names it. Same giving, settling and report; shown apart. No kind = cash. */
+function advKind_(a){ return a && a.kind==='aba' ? 'aba' : 'cash'; }
+function advKindName_(k){ return k==='aba' ? 'ABA advance' : 'Cash advance'; }
+function advKindTag_(a){ var k=advKind_(a); return '<span class="advKind '+k+'">'+(k==='aba'?'🏦':'💵')+' '+advKindName_(k)+(k==='aba'&&a.to?' · '+esc(a.to):'')+'</span>'; }
+function advToNames_(){ var m={}; ADVANCES.forEach(function(a){ if(advKind_(a)==='aba' && a.to) m[a.to]=1; }); return Object.keys(m).sort(); }
 /* out for more than a month gets a yellow ⚠️ — except a school's (likely outreach, which is fine) */
 var ADV_SCHOOL_FUNDS=['min|DTS','min|DBS','min|SOMD','min|Other Schools'];
 function advOld_(a, ref){ if(ADV_SCHOOL_FUNDS.indexOf(a.fund)>=0) return false; return (Date.parse(ref||TODAY)-Date.parse(a.date))/864e5>30; }
 function advWarnHtml_(a, ref){ return advOld_(a, ref) ? '<span class="advOld" title="Out for more than a month">⚠️</span>' : ''; }
 function advOut_(){ return ADVANCES.filter(function(a){ return !a.settled; }); }
-function advForm_(){ return S.adv||(S.adv={ who:'', date:reportDay_(), fund:'', bank:'acct|cash', amt:'', budgeted:'', memo:'' }); }
+function advForm_(){ return S.adv||(S.adv={ kind:'cash', to:'', who:'', date:reportDay_(), fund:'', bank:'acct|cash', amt:'', budgeted:'', memo:'' }); }
 function inAdvHtml_(){
   var D=advForm_(), out=advOut_(), done=ADVANCES.filter(function(a){ return a.settled; }), open=S.foldOpen&&S.foldOpen.adv;
   var outTot=out.reduce(function(s2,a){ return s2+a.amt; },0);
   var h='<details class="inCard fold" id="inAdv" data-fold="adv"'+(open?' open':'')+'><summary class="foldHead"><span><b>🤝 Advances</b><span class="dsub">'+(out.length ? out.length+' out · '+money(outTot,true)+' not settled yet' : 'Money given out before a purchase')+'</span></span><span class="foldR"><button class="histLink" data-hist="adv">🕘 History</button><span class="chev">▾</span></span></summary>'+
     '<p class="inLast">Money handed out ahead of a purchase — e.g. $500 to DTS for a week of school — then settled when the receipts come back.</p>';
-  h+='<div class="dListHead">Give an advance</div><div class="xfGrid">'+
+  var aba=D.kind==='aba', toN=advToNames_();
+  h+='<div class="dListHead">Give an advance</div>'+
+    '<div class="seg" id="advKindSeg" style="margin:4px 0 8px"><button class="'+(aba?'':'on')+'" data-advkind="cash">💵 Cash advance</button><button class="'+(aba?'on':'')+'" data-advkind="aba">🏦 ABA advance</button></div>'+
+    '<p class="hint" style="margin:0 0 6px">'+(aba?'Money sent to a joint ABA account — e.g. the Kitchen joint ABA — and settled with the receipts.':'Cash handed to someone, settled with the receipts.')+'</p><div class="xfGrid">'+
+    (aba ? '<label class="f" for="advTo">Sent to which joint ABA</label><input type="text" id="advTo" data-adv="to" maxlength="80" list="advToList" placeholder="e.g. Kitchen joint ABA" value="'+esc(D.to||'')+'">'+
+      '<datalist id="advToList">'+toN.map(function(n){ return '<option value="'+esc(n)+'">'; }).join('')+'</datalist>'+
+      (toN.length ? '<div class="chips" style="margin:4px 0 0">'+toN.map(function(n){ return '<button class="chip'+(D.to===n?' on':'')+'" data-advto="'+esc(n)+'">'+esc(n)+'</button>'; }).join('')+'</div>' : '') : '')+
     '<label class="f" for="advWho">Who is responsible for it</label><input type="text" id="advWho" data-adv="who" maxlength="80" placeholder="Name" value="'+esc(D.who)+'">'+
     '<div class="xfRow"><div><label class="f" for="advDate">Date taken</label><input type="date" id="advDate" data-adv="date" max="'+TODAY+'" value="'+esc(D.date)+'"></div>'+
     '<div><label class="f" for="advAmt">Amount</label><div class="money"><span>$</span><input id="advAmt" data-adv="amt" type="text" autocomplete="off" placeholder="0.00" value="'+esc(D.amt)+'"></div></div></div>'+
     '<label class="f" for="advFund">From which fund</label>'+fundSelect_('advFund', D.fund, 'Fund').replace('<select ','<select data-advsel="fund" ').replace('— Pick a fund —','— Pick the fund —')+
-    '<label class="f" for="advBank">Given out of</label>'+bankSelect_('advBank', D.bank, 'data-advsel="bank"')+
+    '<label class="f" for="advBank">'+(aba?'Sent from':'Given out of')+'</label>'+bankSelect_('advBank', D.bank, 'data-advsel="bank"')+
     '<label class="f">Was it in the budget?</label><div class="seg" style="margin:0"><button class="'+(D.budgeted==='yes'?'on':'')+'" data-advbud="yes">✅ Pre-budgeted</button><button class="'+(D.budgeted==='no'?'on':'')+'" data-advbud="no">Not budgeted</button></div>'+
     '<label class="f" for="advMemo">Memo</label><input type="text" id="advMemo" data-adv="memo" maxlength="200" placeholder="e.g. Food for the first week of school" value="'+esc(D.memo)+'"></div>'+
     (S.advErr ? '<p class="inErr" role="alert">⚠️ '+esc(S.advErr)+'</p>' : '')+
-    '<div class="inBtns"><button class="btn" id="advSave">Record the advance</button></div>';
+    '<div class="inBtns"><button class="btn" id="advSave">'+(aba?'Record the ABA advance':'Record the cash advance')+'</button></div>';
   h+='<div class="dListHead" style="margin-top:16px">Out now'+(out.length?' · '+money(outTot,true):'')+'</div>';
-  h+= out.length ? out.map(function(a){ var days=Math.round((Date.parse(TODAY)-Date.parse(a.date))/864e5), f=fundOf_(a.fund);
-      return '<div class="advItem"><div class="xfTop"><b>'+advWarnHtml_(a)+esc(a.who)+' · '+money(a.amt,true)+'</b><span class="dsub">'+date(a.date)+' · '+days+' day'+(days===1?'':'s')+' out</span></div>'+
-        '<div class="dsub">From '+esc(f?f.name:a.fund)+(a.bank?' · out of '+bankLabel_(a.bank):'')+' · <span class="tag">'+(a.budgeted==='yes'?'pre-budgeted':'not budgeted')+'</span></div>'+
+  var outItem=function(a){ var days=Math.round((Date.parse(TODAY)-Date.parse(a.date))/864e5), f=fundOf_(a.fund);
+      return '<div class="advItem" data-advitem="'+advKind_(a)+'"><div class="xfTop"><b>'+advWarnHtml_(a)+esc(a.who)+' · '+money(a.amt,true)+'</b><span class="dsub">'+date(a.date)+' · '+days+' day'+(days===1?'':'s')+' out</span></div>'+
+        '<div>'+advKindTag_(a)+'</div><div class="dsub">From '+esc(f?f.name:a.fund)+(a.bank?' · out of '+bankLabel_(a.bank):'')+' · <span class="tag">'+(a.budgeted==='yes'?'pre-budgeted':'not budgeted')+'</span></div>'+
         (a.memo?'<div class="xfMemo">“'+esc(a.memo)+'”</div>':'')+
-        (S.advSettle===a.id ? advSettleHtml_(a) : '<div class="rowBtns"><button class="btn" style="padding:7px 14px" data-advsettle="'+a.id+'">Settle it</button><button class="delBtn" data-advdel="'+a.id+'">✕ Remove</button></div>')+'</div>'; }).join('')
+        (S.advSettle===a.id ? advSettleHtml_(a) : '<div class="rowBtns"><button class="btn" style="padding:7px 14px" data-advsettle="'+a.id+'">Settle it</button><button class="delBtn" data-advdel="'+a.id+'">✕ Remove</button></div>')+'</div>'; };
+  h+= out.length ? ['cash','aba'].map(function(k){ var L=out.filter(function(a){ return advKind_(a)===k; }); if(!L.length) return '';
+      return '<div class="advGroupHead" data-advgroup="'+k+'">'+(k==='aba'?'🏦 ABA advances':'💵 Cash advances')+' · '+L.length+' · '+money(L.reduce(function(s2,a){ return s2+a.amt; },0),true)+'</div>'+L.map(outItem).join(''); }).join('')
     : '<p class="hint">Nothing out right now.</p>';
   if(done.length) h+='<details class="incGroup"><summary><b>Settled ('+done.length+')</b><span class="chev">▾</span></summary>'+done.slice().sort(function(x,y){ return x.settled.date<y.settled.date?1:-1; }).map(function(a){ var st=a.settled, diff=Math.round((a.amt-st.spent-st.returned)*100)/100;
       return '<div class="advItem"><div class="xfTop"><b>'+esc(a.who)+' · '+money(a.amt,true)+'</b><span class="dsub">'+date(a.date)+' → '+date(st.date)+'</span></div>'+
-        '<div class="dsub">Spent '+money(st.spent,true)+' · returned '+money(st.returned,true)+(st.bank?' into '+bankLabel_(st.bank):'')+(st.qbo?' · QBO ref <b>'+esc(st.qbo)+'</b>':'')+(Math.abs(diff)>=0.005?' · <b class="'+(diff>0?'late':'')+'">'+(diff>0?money(diff,true)+' unaccounted':money(-diff,true)+' more than given')+'</b>':'')+'</div>'+
+        '<div>'+advKindTag_(a)+'</div><div class="dsub">Spent '+money(st.spent,true)+' · returned '+money(st.returned,true)+(st.bank?' into '+bankLabel_(st.bank):'')+(st.qbo?' · QBO ref <b>'+esc(st.qbo)+'</b>':'')+(Math.abs(diff)>=0.005?' · <b class="'+(diff>0?'late':'')+'">'+(diff>0?money(diff,true)+' unaccounted':money(-diff,true)+' more than given')+'</b>':'')+'</div>'+
         (a.memo?'<div class="xfMemo">“'+esc(a.memo)+'”</div>':'')+'<div class="rowBtns"><button class="delBtn" data-advreopen="'+a.id+'">↩ Unsettle</button></div></div>'; }).join('')+'</details>';
   return h+'</details>';
 }
@@ -2702,10 +2719,11 @@ function advSave_(){
   if(!String(D.who).trim()) err='Write who is responsible for the money.'; else if(!D.date||D.date>TODAY) err='Pick the day it was taken (not in the future).';
   else if(isNaN(a)||a<=0) err='Type an amount more than 0.'; else if(!fundOf_(D.fund)) err='Pick which fund it is from.'; else if(!D.bank) err='Pick which account it was given out of.';
   else if(!D.budgeted) err='Say whether it was pre-budgeted.';
+  if(!err && D.kind==='aba' && !String(D.to||'').trim()) err='Write which joint ABA it was sent to.';
   S.advErr=err; if(err){ render(); return; }
   snap_('Removed the advance of '+money(a,true)+' to '+String(D.who).trim());
-  ADVANCES.unshift({ id:'v'+Date.now().toString(36), at:Date.now(), who:String(D.who).trim(), date:D.date, fund:D.fund, bank:D.bank, amt:Math.round(a*100)/100, budgeted:D.budgeted, memo:String(D.memo||'').trim(), settled:null });
-  S.adv={ who:'', date:D.date, fund:'', bank:D.bank, amt:'', budgeted:'', memo:'' }; keep_(); render(); toast('Recorded — '+money(a,true)+' out with '+ADVANCES[0].who);
+  ADVANCES.unshift({ id:'v'+Date.now().toString(36), at:Date.now(), kind:D.kind==='aba'?'aba':'cash', to:D.kind==='aba'?String(D.to||'').trim():'', who:String(D.who).trim(), date:D.date, fund:D.fund, bank:D.bank, amt:Math.round(a*100)/100, budgeted:D.budgeted, memo:String(D.memo||'').trim(), settled:null });
+  S.adv={ kind:D.kind, to:D.kind==='aba'?D.to:'', who:'', date:D.date, fund:'', bank:D.bank, amt:'', budgeted:'', memo:'' }; keep_(); render(); toast((D.kind==='aba'?'ABA advance recorded — ':'Recorded — ')+money(a,true)+' out with '+ADVANCES[0].who);
 }
 function advSettle_(id){
   var a=ADVANCES.filter(function(x){ return x.id===id; })[0], D=S.advS, sp=calc_(D.spent||'0'), rt=calc_(D.returned||'0'), err='';
@@ -3339,14 +3357,16 @@ function histHtml_(kind){
   }
   if(kind==='exp') return flHistHtml_('exp');
   if(kind==='adv'){
-    var tab=S.advTab||'out', out=advOut_().slice().sort(function(x,y){ return x.date<y.date?-1:1; }), all=ADVANCES.slice().sort(function(x,y){ return x.date<y.date?1:x.date>y.date?-1:0; });
+    var kf=S.advKindF||'', kOk=function(a){ return !kf || advKind_(a)===kf; };
+    var tab=S.advTab||'out', out=advOut_().filter(kOk).slice().sort(function(x,y){ return x.date<y.date?-1:1; }), all=ADVANCES.filter(kOk).slice().sort(function(x,y){ return x.date<y.date?1:x.date>y.date?-1:0; });
     var line=function(a){ var f=fundOf_(a.fund), st=a.settled, days=Math.round((Date.parse(st?st.date:TODAY)-Date.parse(a.date))/864e5), diff=st?Math.round((a.amt-st.spent-st.returned)*100)/100:0;
-      return '<div class="xfLine"><div>'+(st?'':advWarnHtml_(a))+'<b>'+esc(a.who)+'</b> <span class="dsub" style="display:inline">'+date(a.date)+'</span> '+(st?'<span class="apprTag">✓ Settled '+date(st.date)+'</span>':'<span class="xfTag tool">Out · '+days+' day'+(days===1?'':'s')+'</span>')+'</div>'+
+      return '<div class="xfLine" data-advline="'+advKind_(a)+'"><div>'+(st?'':advWarnHtml_(a))+'<b>'+esc(a.who)+'</b> <span class="dsub" style="display:inline">'+date(a.date)+'</span> '+advKindTag_(a)+' '+(st?'<span class="apprTag">✓ Settled '+date(st.date)+'</span>':'<span class="xfTag tool">Out · '+days+' day'+(days===1?'':'s')+'</span>')+'</div>'+
         '<div class="dsub">From '+esc(f?f.name:a.fund)+(a.bank?' · out of '+bankLabel_(a.bank):'')+' · '+(a.budgeted==='yes'?'pre-budgeted':'not budgeted')+'</div>'+
         (st ? '<div class="dsub">Spent '+money(st.spent,true)+' · returned '+money(st.returned,true)+(st.qbo?' · QBO ref <b>'+esc(st.qbo)+'</b>':'')+(Math.abs(diff)>=0.005?' · '+(diff>0?money(diff,true)+' unaccounted':money(-diff,true)+' over'):'')+'</div>' : '')+
         (a.memo?'<div class="xfMemo">“'+esc(a.memo)+'”</div>':'')+
         '<b class="xfAmt out">'+money(a.amt,true)+'</b>'+(st?'':'<div class="rowBtns"><button class="editBtn" data-advgo="'+a.id+'">Settle it</button></div>')+'</div>'; };
-    var h4='<h3>🤝 Advances — history</h3><div class="seg" style="margin:8px 0 4px"><button class="'+(tab==='out'?'on':'')+'" data-advtab="out">Outstanding · '+out.length+'</button><button class="'+(tab==='all'?'on':'')+'" data-advtab="all">All advances · '+all.length+'</button></div>';
+    var h4='<h3>🤝 Advances — history</h3><div class="seg" style="margin:8px 0 4px"><button class="'+(tab==='out'?'on':'')+'" data-advtab="out">Outstanding · '+out.length+'</button><button class="'+(tab==='all'?'on':'')+'" data-advtab="all">All advances · '+all.length+'</button></div>'+
+      '<div class="chips" id="advKindF"><button class="chip'+(kf?'':' on')+'" data-advkindf="">Both kinds</button><button class="chip'+(kf==='cash'?' on':'')+'" data-advkindf="cash">💵 Cash advances</button><button class="chip'+(kf==='aba'?' on':'')+'" data-advkindf="aba">🏦 ABA advances</button></div>';
     if(tab==='out'){ var ot=out.reduce(function(s2,a){ return s2+a.amt; },0);
       return h4+(out.length ? '<p class="hint">'+money(ot,true)+' out with '+out.length+' '+(out.length===1?'person':'people')+', oldest first.</p>'+out.map(line).join('') : '<p class="hint" style="margin-top:10px">Nothing outstanding — every advance is settled. 🎉</p>'); }
     if(!all.length) return h4+'<p class="hint" style="margin-top:10px">No advances yet.</p>';
@@ -3590,6 +3610,9 @@ document.addEventListener('click', function(e){
   var bx=e.target.closest && e.target.closest('[data-bulkdrop]'); if(bx){ S.bulk.rows.splice(+bx.dataset.bulkdrop,1); S.bulkEdit=null; S.bulkEditKey=null; S.bulkSame=null; if(!S.bulk.rows.length) S.bulk=null; render(); return; }
   var dt=e.target.closest && e.target.closest('[data-daytick]'); if(dt){ e.preventDefault(); e.stopPropagation(); var dday=reportDay_(), part=dt.dataset.daytick;
     (DAY_DONE[dday]=DAY_DONE[dday]||{})[part]=!(DAY_DONE[dday][part]); keep_(); render(); return; }
+  var ak=e.target.closest && e.target.closest('[data-advkind]'); if(ak){ advForm_().kind=ak.dataset.advkind; S.advErr=''; render(); return; }
+  var at2=e.target.closest && e.target.closest('[data-advto]'); if(at2){ advForm_().to=at2.dataset.advto; S.advErr=''; render(); return; }
+  var akf=e.target.closest && e.target.closest('[data-advkindf]'); if(akf){ S.advKindF=akf.dataset.advkindf; render(); return; }
   var ab=e.target.closest && e.target.closest('[data-advbud]'); if(ab){ advForm_().budgeted=ab.dataset.advbud; S.advErr=''; render(); return; }
   if(e.target.id==='advSave'){ advSave_(); return; }
   var ast=e.target.closest && e.target.closest('[data-advsettle]'); if(ast){ S.advSettle=ast.dataset.advsettle; S.advS=null; S.advSErr=''; render(); return; }

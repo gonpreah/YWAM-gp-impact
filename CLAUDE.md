@@ -2420,6 +2420,7 @@ before changing a rule, and change it in the same commit.**
   hides the include buttons). Input's Search, the bulk import's questions and the rest of this month's work came over
   with the same build. tests/test-fin2-frame-ui.mjs.
 - **Bulk import: a line's category changes that line only** (7 Dec 2026); Done then asks — all of its group, all with its QuickBooks class (remembered for next time only then), pick which ones, or just this one (`#bulkSame`).
+- **Cash advances and ABA advances** (11 Dec 2026, Uriah: "sometimes we will send money to joint ABAs … the kitchen joint ABA"): an advance has `kind` 'cash' (default) or 'aba' with `to` = the joint ABA's name (Input → Advances: `[data-advkind]`, `#advTo` with the names used before as `[data-advto]` chips; "Out now" in `[data-advgroup="cash|aba"]`; the history report's `[data-advkindf]`). `kfAdvOut_` / `dtsFinAdvances_` pass `kind` and `to`; Kitchen Finance → Advances groups them (`[data-kfadvgroup]`, "$300 ABA advance", "sent to …"), GPDTS's card says which. Khmer §256.
 - **Allocations can be negative** (7 Dec 2026, also in approved reports): the Allocation report then leads with "⚠️ $X over budget" (`#alOver`, the sum of every allocation below zero, each listed), so leadership knows how much to move across. A transfer may take a fund below zero (a warning, not a stop).
 - **Khmer**: the tab label is in PENDING_KM (§136); the finance tool's own text is English only so far.
 - Tests: tests/test-fin2.mjs (server), tests/test-fin2-page.mjs (the page, real api.js).
@@ -4863,6 +4864,23 @@ numbers fill themselves in from using it (like Teams and Hospitality). Two so fa
   (current year). A week with nothing logged clears ONLY rows the tool wrote — a number
   someone typed by hand is never overwritten by an empty tool week.
 - YDC's school tool is built (see "The school tool" below); the community schools join it with one line in `SCHOOL_TOOL`.
+
+## Hospitality's finances (teams/52-hospfin.js; api.js "Hospitality Finance", Dec 2026, Uriah)
+"A finance and advance section … for the hospitality ministry … keep it monthly … for now set it so it has no budget."
+- **A top tab, 💰 Finance** (`hfin`, in `MM_SHELL_KEYS` and `MM_TOP_X`) on Skills Training › Hospitality, for `hfCanClient_()`
+  (Hospitality's people — `canHospClient_` — Campus Leadership, admins, the Finances office). A month at a time (‹ › `[data-hfmo]`,
+  `#hfThisMonth`), four parts (`HF_SUBS`, `[data-hfsub]`): **Overview** (`#hfSum` spent this month against last month; tiles
+  `#hfTiles`: guest-nights hosted, cost a guest-night, still out on advances, receipts missing; `#hfNights` by kind; where it went)
+  · **Expenses** (`#hfExp`: cleaning supplies, laundry, linens & towels, guest welcome, repairs, other — `HF_CATS`; receipt ticks
+  `[data-hftick]`, `#hfExpOpen` → `#hfExpF`; settled advances' spends `#hfFromAdv`) · **Advances** (fund `adm|Hospitality` in the
+  finance tool, cash and ABA apart — `[data-hfadvgroup]`, `[data-hfadv]`, spends `[data-hfspf]`; settled folded `#hfAdvDone`) ·
+  **Stats** (Quarter · Year · Custom months, `[data-hfstp]`). **No budget** for now. Reuses Kitchen Finance's kf* look.
+- **Server**: `getHospFin(user, pin, month)` / `hospFinSave(user, pin, month, op, x)` (ops exp, expDel, tick, advSpend, advSpendDel,
+  advSpendRec; a month from 2024-01 to this month, `bad_month`); blob `hospFin:<campus>` = {months: {'YYYY-MM': {exp}}, advSpends}.
+  Guest-nights (`hfNights_`) come from SR Hospitality's bookings each read: nights × people, never a staff booking or a lasting
+  stay. A settled advance's spends count in the month of their date (`fromAdv`, `hist`), worked out on read. Who: `hfAuth_` —
+  `canHosp_` or `kfOffice_`.
+- tests/test-hosp-fin.mjs, test-hosp-fin-ui.mjs. Khmer §257 (the ABA advance words §256). sw.js SHELL v63.
 
 ## The Cafe: a Dashboard, Friday's cups and income, events and quarter goals (Dec 2026, Andrew)
 "I like the daily open and close and the till. But for cups sold instead of tracking it every day, lets do it weekly on fridays
