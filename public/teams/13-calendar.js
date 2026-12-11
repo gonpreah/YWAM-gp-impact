@@ -56,9 +56,11 @@ function calLoad_(){
 }
 function calHomeLoad_(){
   if(S.calHome && S.calHome.day!==todayStr()) S.calHome=null;   // a new day (the app left open overnight): ask again
-  if(S.calHome || S.calHomeLoading || S.student || S.guest || S.board) return; S.calHomeLoading=true;
+  if(S.calHome || S.calHomeLoading || S.student || S.guest || S.board) return;
   var day=todayStr();
-  run('getCalendar',[S.auth.user,S.auth.pin,day,7],function(d){ S.calHomeLoading=false; S.calHome=(d && d.ok) ? d : { ok:false }; S.calHome.day=day; if(S.view==='week') render(); },
+  var kept=gpKeep_('cal:'+day, GP_KEEP_CAL_MS); if(kept){ S.calHome=kept.d; S.calHome.day=day; return; }   // asked within the last two hours: the phone's copy
+  S.calHomeLoading=true;
+  run('getCalendar',[S.auth.user,S.auth.pin,day,7],function(d){ S.calHomeLoading=false; S.calHome=(d && d.ok) ? d : { ok:false }; S.calHome.day=day; if(d && d.ok) gpKeepPut_('cal:'+day, d); if(S.view==='week') render(); },
     function(){ S.calHomeLoading=false; S.calHome={ ok:false, day:day }; });
 }
 /* GP Tasks with a day on them, as things on the calendar, in their list's colour */

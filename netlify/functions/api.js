@@ -226,12 +226,41 @@ function shaped_(v, fallback) {
    real thing. Unparseable text reads as missing, as the shape check already
    treats a junk blob. */
 function readsOf_(mine) { return mine.__reads || (mine.__reads = new Map()); }
+/* And a warm server keeps what it read (Dec 2026, Uriah: "our Netlify credits are burning too fast" — calls took ~1.4 s).
+   Every call read whole blobs from the store — the staff list, with everyone's photos, megabytes of it — though
+   most hadn't changed since the last call this same server answered. Now the text of each blob read is kept in
+   memory with its ETag, and the next read is a conditional one: the store answers "unchanged" (304, no body) or the
+   new text. Never stale — the store is asked every time; it just doesn't send what we already have. Kept per server
+   instance, up to WARM_MAX bytes, the least recently read dropped first; skipped in the preview (demoScope) and for a
+   store without conditional reads (the tests' fakes). */
+const WARM = new Map(), WARM_MAX = 60e6, WARM_ONE = 15e6;
+let warmBytes = 0;
+function warmDrop_(key) { const w = WARM.get(key); if (w) { warmBytes -= w.text.length; WARM.delete(key); } }
+async function warmGet_(key) {
+  const st = store();
+  if (demoScope.getStore() || typeof st.getWithMetadata !== 'function') return st.get(key, { type: 'text' });
+  const had = WARM.get(key);
+  const r = await st.getWithMetadata(key, had ? { etag: had.etag, type: 'text' } : { type: 'text' });
+  if (!r) { warmDrop_(key); return null; }
+  /* no body after a conditional read can only mean "unchanged" (a 304) — whatever form the ETag came back in. Never read
+     it as "the blob is gone": that would hand every reader its empty fallback. */
+  if (had && r.data == null) {
+    WARM.delete(key); WARM.set(key, had);   // most recently read goes to the end
+    return had.text;
+  }
+  warmDrop_(key);
+  if (typeof r.data === 'string' && r.etag && r.data.length <= WARM_ONE) {
+    WARM.set(key, { etag: r.etag, text: r.data }); warmBytes += r.data.length;
+    for (const k of WARM.keys()) { if (warmBytes <= WARM_MAX) break; warmDrop_(k); }
+  }
+  return r.data == null ? st.get(key, { type: 'text' }) : r.data;   // a body-less answer we can't explain: ask plainly
+}
 async function readJSON(key, fallback) {
   const mine = requestScope.getStore();
   if (mine && mine.has(key)) return shaped_(copy_(mine.get(key)), fallback);
   if (!mine) return shaped_(await store().get(key, { type: 'json' }), fallback);
   const reads = readsOf_(mine);
-  if (!reads.has(key)) reads.set(key, store().get(key, { type: 'text' }).catch(function (e) { reads.delete(key); throw e; }));
+  if (!reads.has(key)) reads.set(key, warmGet_(key).catch(function (e) { reads.delete(key); throw e; }));
   const v = await reads.get(key);
   if (mine.has(key)) return shaped_(copy_(mine.get(key)), fallback);   // written while we waited
   if (typeof v !== 'string') return shaped_(copy_(v), fallback);       // a store that hands back objects (the tests' fakes)
@@ -328,12 +357,16 @@ function credOk_(s, pin) {
    (claudeKeyOff) ends it at once. */
 const CLAUDE_KEY_RE = /^gpc_[a-f0-9]{48}$/;
 const CLAUDE_KEY_NEVER = /^(claudeKey|changePin|staffLinkGoogle|staffUseSignInLink|grantAdmin|adminResetPin|adminSignInLink|adminJoinCode|adminDeleteStaff|adminSetActive|adminUpdateStaff|adminAddStaff|adminMakeInvite|adminMakeBoardInvite|portalSetPassword|portalUpdateAccount|hrArchive)/;
+/* was this call signed in with a Connect Claude key? (set by the entry point) */
+function viaClaudeKey_() { const sc = requestScope.getStore(); return !!(sc && sc.get('__viaKey')); }
 function claudeKeyOk_(s, key) {
   const k = s && s.claudeKey;
   if (!k || !k.hash || !CLAUDE_KEY_RE.test(String(key || ''))) return false;
   const scope = requestScope.getStore(), fn = scope ? String(scope.get('__fn') || '') : '';
   if (!fn || CLAUDE_KEY_NEVER.test(fn)) return false;
-  return safeEq_(hashPin_(key, k.salt), k.hash);
+  const good = safeEq_(hashPin_(key, k.salt), k.hash);
+  if (good) scope.set('__viaKey', true);
+  return good;
 }
 async function claudeKeyMake(username, pin) {
   const s = await verifyStaff_(username, pin);
@@ -550,6 +583,15 @@ function findStaff_(rows, username) {
 
 const WORSHIP_ONLY_FNS = new Set(['staffLogin', 'getMyBoot', 'markSeen', 'changePin', 'staffLinkGoogle', 'whubLoad', 'whubSet', 'whubDel']);
 async function verifyStaff_(username, pin, allowApplicant) {
+  /* Once per request (Dec 2026, Netlify's bill): a boot runs a dozen handlers side by side and each verified the same PIN,
+     each a try reserved and settled on the account's counter — ~40 blob writes and as many reads for one open by someone
+     signing in with a PIN. The first check in a request counts; the rest of that request knows the answer. */
+  const sc = requestScope.getStore();
+  const memo = sc ? '__cred:' + String(username) + ':' + crypto.createHash('sha256').update(String(pin == null ? '' : pin)).digest('hex') : '';
+  if (memo && sc.get(memo) === true) {
+    const known = findStaff_(await getStaff_(), username);   // not credOk_ again: a password is a slow hash on purpose
+    if (known) return verifiedTail_(known, allowApplicant);
+  }
   const guess = loginGuessable_(pin);
   if (guess && await isLoginLocked_(username)) { loginMarkLocked_(); return null; }   // the older, shared lock
   const rows = await getStaff_();
@@ -563,6 +605,10 @@ async function verifyStaff_(username, pin, allowApplicant) {
   }
   if (res.id) await loginSettle_(s.username, res, true);
   await clearLoginThrottle_(username, true);
+  if (memo) sc.set(memo, true);
+  return verifiedTail_(s, allowApplicant);
+}
+function verifiedTail_(s, allowApplicant) {
   // `active` used to only hide someone from the roster — nothing actually
   // stopped an inactive account from authenticating, so "deactivating"
   // somebody was cosmetic. Gating the one shared verify function closes that
@@ -1088,7 +1134,35 @@ function ownPersonality_(s) {
    saved before thumbnails falls back to the full one until its owner next opens
    the app, which makes the small copy (savePhotoThumb). The owner's own record and
    a person's page (staffProfile) still carry the full photo. */
-function photoOf_(s) { return (s && (s.photoThumb || s.photo)) || ''; }
+/* A person's face in a list is a link, not the picture (Dec 2026, Uriah: "our Netlify credits are burning too fast"):
+   every roster carried each person's photo inside it — ~1 MB for 72 people on every open, and a photo can't be
+   compressed. Now it is `/.netlify/functions/api?p=<id>&h=<hash>`, answered by photoServe_ with the picture and a year's
+   cache, kept by the phone and by Netlify's edge, so each face is fetched once. The hash is of the picture itself: a new
+   photo is a new link (seen at once), and a link can't be made up from an id. photoData_ is the picture, for whatever
+   keeps it (the worship hub's own copy). */
+function photoData_(s) { return (s && (s.photoThumb || s.photo)) || ''; }
+const PHOTO_HASH_ = new Map();
+function photoHash_(d) {
+  let h = PHOTO_HASH_.get(d);
+  if (!h) { h = crypto.createHash('sha256').update(d).digest('hex').slice(0, 16); if (PHOTO_HASH_.size > 600) PHOTO_HASH_.clear(); PHOTO_HASH_.set(d, h); }
+  return h;
+}
+function photoOf_(s) {
+  const d = photoData_(s);
+  if (!d || !s.id || !/^data:image\/(jpeg|png|webp);base64,/.test(d)) return d;
+  return '/.netlify/functions/api?p=' + encodeURIComponent(s.id) + '&h=' + photoHash_(d);
+}
+async function photoServe_(id, h) {
+  const miss = function () { return new Response('Not found', { status: 404, headers: { 'Cache-Control': 'public, max-age=300', 'Content-Type': 'text/plain' } }); };
+  if (!id || !/^[0-9a-f]{16}$/.test(String(h || ''))) return miss();
+  const r = (await getStaff_()).find(function (x) { return x && x.id === id; });
+  if (!r || isApplicant_(r)) return miss();
+  const d = photoData_(r), m = /^data:(image\/(?:jpeg|png|webp));base64,(.+)$/.exec(d);
+  if (!m || photoHash_(d) !== h) return miss();
+  const year = 'public, max-age=31536000, immutable';
+  return new Response(Buffer.from(m[2], 'base64'), { status: 200, headers: { 'Content-Type': m[1], 'Cache-Control': year,
+    'Netlify-CDN-Cache-Control': year + ', durable', 'X-Content-Type-Options': 'nosniff' } });
+}
 /* The owner's own record: the full photo, and whether a small copy exists yet. */
 function selfStaff_(s, extra) {
   /* setupTodo: a new account still to go through "Set up my profile" (Nov 2026) — their own card only */
@@ -2189,7 +2263,7 @@ async function updateProfile_(s, payload) {
     if (payload.phone !== undefined) rec.phone = payload.phone;
     if (payload.joined !== undefined) rec.joined = payload.joined;
     if (payload.debt !== undefined) rec.debt = !!payload.debt;
-    if (payload.email !== undefined) {
+    if (payload.email !== undefined && !viaClaudeKey_()) {   // the email is how Google finds a profile: never changed through a Claude key
       const email = cleanEmail_(payload.email);
       if (email === null) return { abort: true, ok: false, err: 'bad_email' };
       if (email && rows.some(function (r) { return r.id !== s.id && r.email && r.email === email; })) {
@@ -8374,6 +8448,11 @@ async function staffJoinCode(username, pin, code) {
   const res = await mutateStaff_(function (rows) {
     const r = rows.find(function (x) { return x.id === w.id; });
     if (!r || !r.awaiting) return { abort: true, ok: false, err: 'auth' };
+    /* the code lets someone into the app, never into Campus Leadership: that move still waits for an admin (Admin → Approvals) */
+    if (deptOf_(r) === LEADERSHIP_DEPT) {
+      r.cltRequest = { ministry: normMinistry_(LEADERSHIP_DEPT, r.ministry || ''), cdKind: CD_KINDS.indexOf(r.cdKind) > -1 ? r.cdKind : '', at: new Date().toISOString() };
+      r.dept = ''; r.ministry = ''; delete r.cdKind;
+    }
     r.active = true; delete r.awaiting;
     r.joinedBy = { code: true, at: new Date().toISOString() };
     r.onboardTodo = true; r.updated = r.joinedBy.at;
@@ -8776,6 +8855,7 @@ async function localOutSave(username, pin, campus, id, rec) {
     const i = id ? d.events.findIndex(function (e) { return e && e.id === id; }) : -1;
     if (id && i < 0) return { abort: true, ok: false, err: 'not_found' };
     if (!rec) {
+      if (i < 0) return { abort: true, ok: false, err: 'not_found' };
       d.events.splice(i, 1);
       Object.keys(d.sign).forEach(function (k) { if (k.indexOf(id + '|') === 0) delete d.sign[k]; });
       if (d.res) Object.keys(d.res).forEach(function (k) { if (k.indexOf(id + '|') === 0) delete d.res[k]; });
@@ -8904,7 +8984,7 @@ async function localOutLog(username, pin, campus, id, rec) {
     const i = id ? d.logs.findIndex(function (x) { return x && x.id === id; }) : -1;
     if (id && i < 0) return { abort: true, ok: false, err: 'not_found' };
     if (i > -1 && !a.can && d.logs[i].by !== a.s.id) return { abort: true, ok: false, err: 'not_authorized' };
-    if (!clean) { d.logs.splice(i, 1); return { ok: true, doc: d }; }
+    if (!clean) { if (i < 0) return { abort: true, ok: false, err: 'not_found' }; d.logs.splice(i, 1); return { ok: true, doc: d }; }
     if (i < 0 && d.logs.length >= 1500) d.logs.sort(function (x, y) { return x.date < y.date ? -1 : 1; }).shift();
     const now = new Date().toISOString();
     if (i > -1) d.logs[i] = Object.assign({ id: d.logs[i].id, by: d.logs[i].by, at: d.logs[i].at, updated: now }, clean);
@@ -9020,7 +9100,7 @@ async function cnInvite(username, pin, campus, id, rec) {
     const i = id ? d.inv.findIndex(function (x) { return x && x.id === id; }) : -1;
     if (id && i < 0) return { abort: true, ok: false, err: 'not_found' };
     if (i > -1 && d.inv[i].by !== a.s.id) return { abort: true, ok: false, err: 'not_authorized' };
-    if (!clean) { d.inv.splice(i, 1); return { ok: true, doc: d }; }
+    if (!clean) { if (i < 0) return { abort: true, ok: false, err: 'not_found' }; d.inv.splice(i, 1); return { ok: true, doc: d }; }
     if (i > -1) { const old = d.inv[i]; d.inv[i] = Object.assign({}, old, clean, { came: old.came == null ? null : Math.min(old.came, clean.count), updated: new Date().toISOString() }); }
     else {
       if (d.inv.length >= CNI_MAX.inv) d.inv.sort(function (x, y) { return x.date < y.date ? -1 : 1; }).shift();
@@ -15372,6 +15452,8 @@ async function teamAppJoin(token, key, googleToken) {
     } else if (!lc) draftOf = 'none';
     if (draftOf && person.key === 'leader') return { ok: false, err: 'other_account' };
   }
+  /* the leader's place is the account that applied (it opens the app from the portal): nobody else takes it from the link */
+  if (person.key === 'leader' && c.staffId && (!mine || mine.id !== c.staffId) && !(mine && joined.leader && joined.leader.id === mine.id)) return { ok: false, err: 'other_account' };
   if (mine && mine.teamMember && mine.teamMember.candId !== c.id) return { ok: false, err: 'other_team' };
   if (joined[person.key] && (!mine || joined[person.key].id !== mine.id)) return { ok: false, err: 'taken' };
   let user = '', tok = '', id = mine ? mine.id : '';
@@ -15392,14 +15474,16 @@ async function teamAppJoin(token, key, googleToken) {
     return { ok: true };
   });
   if (!res || !res.ok) return res || { ok: false };
-  const cands = await getCandidates_(), cc = cands.find(function (x) { return x && x.id === c.id; });
-  if (cc) {
+  /* a whole team taps the link in the same minute: one checked write each, so no name is lost or taken twice */
+  await mutateKey_('candidates', [], function (cands) {
+    const cc = cands.find(function (x) { return x && x.id === c.id; });
+    if (!cc) return { abort: true, ok: false };
     cc.portal = cc.portal || {};
     const j = cc.portal.appJoined = cc.portal.appJoined || {};
     Object.keys(j).forEach(function (k) { if (j[k] && j[k].id === id && k !== person.key) delete j[k]; });
-    j[person.key] = { id: id, name: person.name, at: now };
-    await writeJSON('candidates', cands);
-  }
+    if (!j[person.key] || j[person.key].id === id) j[person.key] = { id: id, name: person.name, at: now };
+    return { ok: true };
+  });
   return { ok: true, user: user, token: tok, name: person.name };
 }
 async function teamAuth_(username, pin) {
@@ -18877,7 +18961,7 @@ async function cafeEventPlan(username, pin, id, rec) {
     d.events = Array.isArray(d.events) ? d.events.filter(function (e) { return e.date >= addDays_(baseToday_(), -60); }) : [];
     const i = id ? d.events.findIndex(function (e) { return e.id === id; }) : -1;
     if (id && i < 0) return { abort: true, ok: false, err: 'not_found' };
-    if (clean === null) { d.events.splice(i, 1); return { ok: true }; }
+    if (clean === null) { if (i < 0) return { abort: true, ok: false, err: 'not_found' }; d.events.splice(i, 1); return { ok: true }; }
     if (i > -1) { d.events[i] = Object.assign(d.events[i], clean, { updated: new Date().toISOString() }); return { ok: true }; }
     if (d.events.length >= CEV_MAX.events) return { abort: true, ok: false, err: 'too_many' };
     d.events.push(Object.assign({ id: 'ce' + Date.now().toString(36) + crypto.randomBytes(2).toString('hex') }, clean, { by: s.id, byName: s.name || '', at: new Date().toISOString(), rsvp: {} }));
@@ -23402,7 +23486,7 @@ async function whubEnsurePeople_(campus) {
   });
   if (!missing.length) return;
   await Promise.all(missing.map(function (x) {
-    return writeJSON('whub:' + campus + ':people/' + x.id, { name: x.name || '', main: '', tags: [], other: '', notes: '', photo: photoOf_(x), unavail: {}, updated: Date.now(), fromApp: true });
+    return writeJSON('whub:' + campus + ':people/' + x.id, { name: x.name || '', main: '', tags: [], other: '', notes: '', photo: photoData_(x), unavail: {}, updated: Date.now(), fromApp: true });
   }));
   await mutateKey_('whubIdx:' + campus, { rev: 0, p: {} }, function (ix) {
     ix.rev = (ix.rev || 0) + 1; if (!ix.p || typeof ix.p !== 'object') ix.p = {};
@@ -23456,7 +23540,7 @@ async function whubLoad(username, pin, want, since) {
   const s = g.s, campus = s.campus, idx = await readJSON('whubIdx:' + campus, { rev: 0, p: {} });
   const P = idx.p && typeof idx.p === 'object' ? idx.p : {};
   const out = { ok: true, rev: idx.rev || 0, docs: {}, colls: {},
-    me: { id: s.id, name: s.name, photo: photoOf_(s), lead: whubLead_(s), owner: whubLead_(s), campus: campus } };
+    me: { id: s.id, name: s.name, photo: photoData_(s), lead: whubLead_(s), owner: whubLead_(s), campus: campus } };
   out.away = await whubAway_(campus);
   const n = Number(since) || 0;
   if (n && n === out.rev) return out;
@@ -23695,6 +23779,7 @@ async function jobPlanSave(username, pin, year, plan, submit, commit) {
     if (!r) { r = { staffId: s.id, campus: s.campus || '', year: y, at: now }; rows.push(r); }
     r.q = clean.q; r.why = clean.why; r.campus = s.campus || r.campus || '';
     if (submit) r.submitted = submitted;
+    else if (r.submitted && jpMissing_(clean)) delete r.submitted;   // changed after handing in and no longer whole: not handed in until it is sent again
     r.updated = now;
     saved = copy_(r);
     return { ok: true };
@@ -24657,6 +24742,14 @@ const HANDLERS = {
 };
 
 export default async (req) => {
+  if (req.method === 'GET' || req.method === 'HEAD') {
+    /* a face from a list (photoOf_) */
+    let q = null; try { q = new URL(req.url).searchParams; } catch (e) {}
+    if (q && q.get('p')) {
+      try { return await requestScope.run(new Map(), function () { return photoServe_(q.get('p'), q.get('h')); }); }
+      catch (e) { return new Response('Error', { status: 500, headers: { 'Cache-Control': 'no-store' } }); }
+    }
+  }
   if (req.method !== 'POST') {
     return new Response('Method Not Allowed', { status: 405 });
   }

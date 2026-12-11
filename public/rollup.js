@@ -677,14 +677,6 @@ function gpSlideGuard(sl, snapshot, restore){
    applies it to the page instead. A gesture more horizontal than vertical is
    left alone — that is the strip being used as intended, and the browser's
    own handling already does the right thing for it. */
-function gpHscrollGuard(el){
-  if(!el) return;
-  el.addEventListener('wheel', function(e){
-    if(Math.abs(e.deltaY) <= Math.abs(e.deltaX)) return;   // sideways: let the strip take it
-    e.preventDefault();
-    (document.scrollingElement || document.documentElement).scrollTop += e.deltaY;
-  }, { passive:false });
-}
 
 /* ---- a key result whose target is already passed ----
    krProgress() caps at 100 so no screen prints 7668%, but a capped bar looks
@@ -1050,31 +1042,6 @@ function gpShareCardDraw(o){
   return c;
 }
 
-function gpShareCard(o){
-  var c = gpShareCardDraw(o);
-  if(!c) return Promise.resolve('unsupported');
-  return new Promise(function(resolve){
-    if(!c.toBlob){ resolve('unsupported'); return; }
-    c.toBlob(function(blob){
-      if(!blob){ resolve('unsupported'); return; }
-      var name = (o && o.file || 'gp-week') + '.png';
-      var file = null;
-      try { file = new File([blob], name, { type: 'image/png' }); } catch(e){}
-      if(file && navigator.canShare && navigator.canShare({ files: [file] }) && navigator.share){
-        navigator.share({ files: [file], title: (o && o.label) || 'GP Impact' })
-          .then(function(){ resolve('shared'); })
-          .catch(function(){ resolve('cancelled'); });   // a dismissed sheet is not a failure
-        return;
-      }
-      // No file sharing: open it so it can be saved by hand. A download attribute
-      // does nothing on iOS, so do not pretend otherwise.
-      var url = URL.createObjectURL(blob);
-      var w = window.open(url, '_blank');
-      setTimeout(function(){ URL.revokeObjectURL(url); }, 60000);
-      resolve(w ? 'opened' : 'blocked');
-    }, 'image/png');
-  });
-}
 
 /* ---- sentences with numbers in them ----
    Khmer word order is not English word order, so a sentence built by gluing
