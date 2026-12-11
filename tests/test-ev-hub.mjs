@@ -100,7 +100,7 @@ async function open(user, small) {
 const txt = async (page, sel) => ((await page.innerText(sel).catch(() => '')) || '').replace(/\s+/g, ' ').trim();
 let { ctx, page } = await open('eva');
 const tabs = await page.$$eval('.mmTabs .gtTab', b => b.map(x => x.textContent.trim()));
-ok('the tabs: This week, Team schedule, Local outreach, Our tools, Our plan', /^This week$/.test(tabs[0]) && tabs[1] === 'Team schedule' && tabs[2] === 'Local outreach' && tabs.length >= 4, tabs.join(' | '));
+ok('the tabs: This week, Team calendar, Local outreach, Our tools, Our plan', /^This week$/.test(tabs[0]) && tabs[1] === 'Team calendar' && tabs[2] === 'Local outreach' && tabs.length >= 4, tabs.join(' | '));
 ok('the role is said, with its job description a tap away', /bridge between our teams and the ministries/.test(await txt(page, '#evRole')) && !!(await page.$('#evJob')));
 ok('the team here is listed', /Harbour Church/.test(await txt(page, '#evTeams')) && /Here now/.test(await txt(page, '#evTeams')));
 ok('this week’s visits, day by day, with what is asked and booked', (await page.$$('[data-evvisit]')).length === 2 && /They said yes/.test(await txt(page, '[data-evvisit^="ta_cand_1|v_ltn"]')) && /Booked/.test(await txt(page, '[data-evvisit^="ta_cand_1|v_ltn"]')));
@@ -112,10 +112,66 @@ await page.evaluate(() => { S.or.data.scheds.ta_cand_1.coord.v_ltn.ride = 'need'
 await page.click('[data-evrideopen="ta_cand_1|v_ltn"]'); await page.fill('#evRideNote', 'Van with Dara, 7:15'); await page.click('#evRideSave'); await page.waitForTimeout(700);
 ok('booking a ride with a note from the page', mem['outreach:siemreap'].scheds.ta_cand_1.coord.v_ltn.rideNote === 'Van with Dara, 7:15');
 await page.click('[data-mmtab="orsched"]'); await page.waitForTimeout(800);
-ok('Team schedule is the shared schedule, editable', !!(await page.$('#orSched')) && /Harbour Church/.test(await txt(page, '#orSched')));
+ok('Team calendar is the shared schedule, editable', !!(await page.$('#orSched')) && /Harbour Church/.test(await txt(page, '#orSched')));
+
+console.log('=== evangelism highlighted, the calendar, Coming up ===');
+/* Dec 2026, Andrew: "things that are marked evangelism, can you highlight that? … a calendar view of all the teams and the ability to check off
+   which teams schedule you want to see together" — and for Outreach Teams: "a list of what's coming … different color … a line in where it's at" */
+const T0 = day(0);
+await page.evaluate(([d1, d0]) => { const sc = S.or.data.scheds.ta_cand_1;
+  sc.items = sc.items.concat([{ id: 'v_ev', min: 'Community Service|Evangelism', date: d1, from: '14:00', to: '16:00', freq: 'none' },
+    { id: 'v_early', min: 'Youth Education|Sports', date: d0, from: '00:00', to: '00:15', freq: 'none' }]); sc.pub.items = sc.items; S.or.data._occ = null;
+  S.mmTab = 'evhub'; render(); }, [D1, T0]);
+await page.waitForSelector('#evHub');
+ok('This week: the evangelism visit is highlighted 📣, the others are not', !!(await page.$('[data-evvisit^="ta_cand_1|v_ev"].evHi')) && !(await page.$('[data-evvisit^="ta_cand_1|v_ltn"].evHi')));
+if (process.env.OR_SHOTS) { await page.$eval('#evWeek', e => e.scrollIntoView({ block: 'start' })); await page.screenshot({ path: process.env.OR_SHOTS + '/ev-week.png' }); }
+ok('… each visit in its team’s colour', await page.$eval('[data-evvisit^="ta_cand_1|v_ltn"]', e => /cal-/.test(e.className)));
+ok('the tab reads Team calendar', (await page.$$eval('.mmTabs .gtTab', b => b.map(x => x.textContent.trim()))).includes('Team calendar'));
+await page.click('#evCalGo'); await page.waitForSelector('#orCal', { timeout: 5000 });
+ok('“All the teams on one calendar” opens the calendar with the tick list of teams open', !!(await page.$('#orCalTeams [data-orcaltick]')) && await page.evaluate(() => S.mmTab === 'orsched' && S.or.view === 'cal'));
+ok('… and says evangelism is highlighted, with how many this week', /Evangelism is highlighted/.test(await txt(page, '#orEvBar')) && /1 in the next 7 days/.test(await txt(page, '#orEvBar')), await txt(page, '#orEvBar'));
+await page.click('#orCalTeamsDone'); await page.waitForTimeout(200);
+await page.evaluate(d => { S.or.cmon = d.slice(0, 7); S.or.cday = d; render(); }, D1); await page.waitForSelector('#orCalSel');
+ok('the day’s list: Evangelism outlined and marked, LTN not', !!(await page.$('#orCalSel .orCalItem.evHi')) && (await page.$$('#orCalSel .orCalItem')).length >= 2 && (await page.$$('#orCalSel .orCalItem.evHi')).length === 1);
+if (process.env.OR_SHOTS) { await page.$eval('#orEvBar', e => e.scrollIntoView({ block: 'start' })); await page.screenshot({ path: process.env.OR_SHOTS + '/ev-day.png' }); }
+await page.click('#orEvOnly'); await page.waitForTimeout(200);
+ok('“📣 Evangelism only” shows just the evangelism', (await page.$$('#orCalSel .orCalItem')).length === 1 && !!(await page.$('#orEvOnly[aria-pressed="true"]')));
+await page.click('#orEvOnly'); await page.waitForTimeout(200);
+await page.click('[data-orcview="week"]'); await page.evaluate(d => { S.or.cwk = ''; S.or.cday = d; render(); }, D1); await page.waitForSelector('#orCalWeek');
+if (process.env.OR_SHOTS) { await page.$eval('#orCalView', e => e.scrollIntoView({ block: 'start' })); await page.screenshot({ path: process.env.OR_SHOTS + '/ev-cw.png' }); }
+ok('the week: the evangelism block is outlined and marked', !!(await page.$('#orCalWeek .orBlock.evHi')));
+{ const nm = Number(new Date(Date.now() + 7 * 3600e3).toISOString().slice(11, 13));
+  await page.evaluate(() => { S.or.cwk = ''; render(); }); await page.waitForSelector('#orCalWeek');
+  ok('… and a red line across today at the time it is now', nm >= 7 && nm < 21 ? !!(await page.$('#orCalWeek .orWkCol.today .orNowLine')) : true, String(nm)); }
+await page.click('[data-orcview="list"]'); await page.waitForSelector('#orCalList');
+ok('☰ Coming up: day by day from today, each visit in its team’s colour', (await page.$$('#orCalList .orListDay')).length >= 2 && await page.$eval('#orCalList .orCalItem', e => /cal-/.test(e.className)) && /Today/.test(await txt(page, '#orCalList .orListDay.today h4')));
+if (process.env.OR_SHOTS) { await page.$eval('#orCalView', e => e.scrollIntoView({ block: 'start' })); await page.screenshot({ path: process.env.OR_SHOTS + '/ev-list.png' }); }
+ok('… today has the “Now” line', !!(await page.$('#orCalList .orListDay.today .orNowRow')) && /Now ·/.test(await txt(page, '#orCalList .orNowRow')));
+{ const hm = new Date(Date.now() + 7 * 3600e3).toISOString().slice(11, 16);
+  ok('… what is already over today is greyed', hm >= '00:15' ? !!(await page.$('#orCalList [data-orcalgo$="|v_early|' + T0 + '"].past')) : true, hm); }
+ok('… and the evangelism visit is highlighted there too', !!(await page.$('#orCalList .orCalItem.evHi')));
+await page.click('#orListMore'); await page.waitForTimeout(200);
+ok('… Show more days goes on', await page.evaluate(() => S.or.listN === 28));
+await page.evaluate(() => { S.or.cview = 'month'; S.or.listN = 0; render(); });
 await page.evaluate(() => { S.mmTab = 'evhub'; render(); }); await page.waitForSelector('#evHub');
 await page.click('#evRole summary'); await page.click('#evJob'); await page.waitForTimeout(500);
 ok('the EV leader’s job description says it: the bridge, and transport', /bridge between the inside and outside ministries/.test(await page.innerText('body')) && /Book transport for teams/.test(await page.innerText('body')));
+await ctx.close();
+/* Outreach Teams' own page: Today has what is coming today and tomorrow, not highlighted (that is Evangelism's) */
+({ ctx, page } = await (async () => { const c = await browser.newContext({ ...devices['iPhone 13'], timezoneId: 'Asia/Phnom_Penh' }), p = await c.newPage();
+  p.on('pageerror', e => errors.push('otto ' + e.message)); await p.route('**fonts.g**', r2 => r2.abort());
+  await p.addInitScript(() => { localStorage.setItem('gp-staff', JSON.stringify({ user: 'otto', pin: '1234' })); });
+  await p.goto(BASE + '/teams.html', { waitUntil: 'load' }); await p.waitForSelector('nav.bottom button', { timeout: 15000 });
+  await p.evaluate(() => { S.view = 'ministry'; S.mmBrowseDept = 'Community Service'; S.mmBrowseMinistry = 'Outreach Teams'; S.mmTab = ''; render(); });
+  await p.waitForSelector('#orTodayComing', { timeout: 10000 }); return { ctx: c, page: p }; })());
+await page.evaluate(([d1, d0]) => { const sc = S.or.data.scheds.ta_cand_1;
+  sc.items = sc.items.concat([{ id: 'v_ev', min: 'Community Service|Evangelism', date: d1, from: '14:00', to: '16:00', freq: 'none' }]); sc.pub.items = sc.items; S.or.data._occ = null; render(); }, [D1, T0]);
+await page.waitForSelector('#orTodayComing');
+if (process.env.OR_SHOTS) { await page.$eval('#orTodayComing', e => e.scrollIntoView({ block: 'start' })); await page.screenshot({ path: process.env.OR_SHOTS + '/ot-today.png' }); }
+ok('Outreach Teams’ Today: “Coming up · today and tomorrow” with each team in its colour', /Coming up/.test(await txt(page, '#orTodayComing')) && !!(await page.$('#orTodayComing .orLegend[class*="cal-"]')) && !!(await page.$('#orTodayList .orListDay.today .orNowRow')));
+ok('… tomorrow’s visits are there, and nothing is highlighted on this page', (await page.$$('#orTodayList [data-orcalgo]')).length >= 2 && !(await page.$('#orTodayList .evHi')));
+await page.click('#orTodayAll'); await page.waitForSelector('#orCalList', { timeout: 5000 });
+ok('… “See everything coming” opens the schedules’ Coming up', await page.evaluate(() => S.mmTab === 'orsched' && S.or.cview === 'list'));
 await ctx.close();
 ({ ctx, page } = await open('eva', true));
 ok('fits 320px', await page.evaluate(() => document.documentElement.scrollWidth - innerWidth) <= 1);

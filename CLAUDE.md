@@ -1091,6 +1091,15 @@ inside and outside ministries."
   (the note), shown with 🚐 in their portal and GP app.
 - The EV leader's job description (public/jobs.js) has the bridge, the transport and leading the campus staff in evangelism.
 - tests/test-ev-hub.mjs. Khmer §247. sw.js SHELL v57.
+- **Evangelism highlighted, and every team on one calendar** (Dec 2026, Andrew: "things that are marked evangelism, can you highlight that? also
+  … a calendar view of all the teams and the ability to check off which teams schedule you want to see together"): the second tab reads
+  **Team calendar** (still `orsched`, opening on the Calendar — a team opened from This week sets `S.or.view='cal'`, so ← comes back to it);
+  This week starts with **All the teams on one calendar** (`#evCalGo` → the calendar with its tick list of teams open). On Evangelism's page
+  (`S.orEv`, set as My Ministry draws its pane) a visit to Evangelism — its ministry key `…|Evangelism`, or a list entry or our own title
+  naming it (`orIsEv_`) — is outlined in marigold (`.evHi`, `orEvHi_`; 📣 `orEvTag_` only when the name doesn't already say it) on the
+  month's day list, the calendar's week, Coming up, a team's week and list, and This week's visits (which also carry the team's colour);
+  `#orEvBar` says how many in the next 7 days with **📣 Evangelism only** (`#orEvOnly`, `S.or.evOnly`, filtering `orCalDayItems_`).
+  Khmer §255.
 
 ## Local outreach: the campus's outreach calendar, run by Evangelism (teams/44-localout.js; api.js "Local outreach", Dec 2026, Uriah)
 "Mobilize our outreach teams to be doing and carrying a lot of the evangelism and local outreach … parks … local churches … high
@@ -1622,6 +1631,15 @@ schedules move into the app (nothing is written to Google).
     is `.orZoomable`, `data-orw` / `data-orhrs` on `#toWeek`), `bindTeamOut_` calls `orZoomBind_`, the now line moves by `orZpx_`;
     the same `gp-or-zoom` level. No swipe there either: ‹ › change the week.
   - tests/test-outreach-ui.mjs, test-team-app.mjs. Khmer §252.
+- **☰ Coming up and the Now line** (Dec 2026, Andrew: "in the outreach teams my ministry section … a list of what coming … different color
+  coordination with the different teams. and show a line in wheres its at in the time of day"): the calendar has **Month · Week · Coming up**
+  (`S.or.cview='list'`, `orCalListHtml_`, `#orCalList`): the ticked teams' visits from today, day by day (empty days left out, arrivals and
+  departures said), each in its team's colour with its dot, what is over today greyed (`.past`), the red **Now · 2:15 PM** row
+  (`orNowRowHtml_`, `.orNowRow`) before the next thing, **Show more days** (`#orListMore`, `S.or.listN`, 14 at a time). The calendar's week
+  and a team's week draw a red line across today at Cambodia's time (`orNowLineHtml_`, `.orNowLine`); one timer moves line and row each
+  minute without a redraw (`orNowTick_`). Outreach Teams' Today starts with **Coming up · today and tomorrow** (`orTodayComingHtml_`,
+  `#orTodayComing`, `#orTodayList`, every team) — a tap opens the visit on the schedules' calendar, **See everything coming** (`#orTodayAll`)
+  opens Coming up. tests/test-ev-hub.mjs. Khmer §255.
 - **Update all teams' schedules** (Dec 2026, Andrew: "on the week view of the team outreach calendar … a button like update schedule for all
   teams"): the calendar's week (`orCalWeekHtml_`) has a card under its bar (`orPubAllHtml_`, `#orPubAll`) — "n teams have changes they can't
   see yet" with their names and **📣 Update all teams' schedules** (`#orPubAllBtn`, through gpAsk_), or "✓ Every team can see its latest

@@ -6471,6 +6471,33 @@ button.hgPerson { cursor:pointer; }
 .orTeamsDrop .orCalTeam .orStIc { flex:none; }
 .orZoomable .orAllChip { font-size:clamp(8px, calc(var(--orz,1) * 12px), 13px); overflow:hidden; overflow-wrap:normal; word-break:keep-all; }
 
+/* Evangelism highlighted on its own page; ☰ Coming up with the Now line (Dec 2026, Andrew) */
+.evHiTag { display:inline-flex; align-items:center; justify-content:center; font-size:11px; line-height:1; min-width:20px; height:18px; padding:0 4px; margin-right:5px; border-radius:999px; background:var(--amber); color:var(--amberInk); vertical-align:1px; }
+.orCalItem.evHi, .orVisit.evHi, .evVisit.evHi { box-shadow:inset 0 0 0 2px var(--amber); background:color-mix(in srgb, var(--amber) 14%, var(--surface)); }
+.orBlock.evHi { outline:3px solid var(--amber); outline-offset:-1px; z-index:2; }
+.orAllChip.evHi { outline:2px solid var(--amber); outline-offset:-1px; }
+.orBlock.evHi .evHiTag { height:15px; min-width:16px; font-size:9.5px; margin-right:3px; }
+.evVisit.evHi { border-radius:var(--rSm); padding-left:8px; padding-right:8px; }
+.evVisit[class*="cal-"] { border-left:4px solid var(--calc); padding-left:8px; }
+.orEvBar { display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:8px; margin:0 0 10px; padding:8px 10px; border-radius:var(--rSm); background:color-mix(in srgb, var(--amber) 12%, var(--surface)); border:1px solid var(--border); font-size:13px; }
+.orEvTxt { min-width:0; }
+.orEvOnly.on { background:var(--amber); color:var(--amberInk); border-color:var(--amber); }
+.evCalGo { display:flex; align-items:center; gap:12px; width:100%; text-align:left; font:inherit; color:var(--ink); cursor:pointer; margin:0 0 12px; }
+.evCalGo .evCalIc { font-size:26px; flex:none; }
+.evCalGo b { display:block; font-size:15px; }
+.evCalGo small { display:block; font-size:12.5px; color:var(--muted); }
+.evCalGo > span:nth-child(2) { flex:1; min-width:0; }
+.evCalGo > i { font-style:normal; font-size:22px; color:var(--muted); }
+.orCalList { margin:6px 0 0; }
+.orListDay { margin:0 0 12px; }
+.orListDay h4 { margin:0 0 2px; font-size:14px; }
+.orListDay.today h4 { color:var(--accent); }
+.orCalList .orCalWhat small .calDot { display:inline-block; width:8px; height:8px; margin:0 5px 0 0; border-radius:50%; background:var(--calc); vertical-align:0; }
+.orCalItem.past { background:var(--surface2); }
+.orCalItem.past .orCalWhat b { color:var(--muted); }
+.orCalList .orNowRow { margin:8px 0 2px; }
+.orTodayComing .orCalLegend { margin:0 0 6px; }
+#orCalList > .btn { margin-top:4px; }
 /* The clean-through of Dec 2026: small phones (under 360px) and a form that ran off the screen */
 @media (max-width:359px){
   .mmTabs.lwSeg.lwSeg4 { grid-template-columns:repeat(3, minmax(0,1fr)); }   /* seven leadership tabs: three a row, nothing cut */
