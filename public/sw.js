@@ -51,15 +51,36 @@ function gpMoveHtml_(url) {
     '<title>YWAM GP</title></head><body style="margin:0;min-height:100vh;display:flex;align-items:center;justify-content:center;' +
     'background:#17150F;color:#FAF6F0;font:16px/1.5 system-ui,sans-serif;text-align:center;padding:24px;box-sizing:border-box">' +
     '<div id="m">Opening YWAM GP at its new address&hellip;<br><small>impact.gonpreah.org</small></div><script>(function(){' +
-    'var dest=' + dest + ',carry={},n=0;' +
-    'try{for(var i=0;i<localStorage.length;i++){var k=localStorage.key(i);' +
-    'if(!/^gp-/.test(k)||/boot-cache|-test$|^gp-ggl-redirect$/.test(k))continue;var v=localStorage.getItem(k);' +
-    'if(v==null||v.length>20000||n+v.length>120000)continue;carry[k]=v;n+=v.length;}}catch(e){}' +
+    /* carried ONCE (gp-moved): after that the new address is the truth, so logging out there stays logged out. The
+       smallest keys first (the sign-in is one of them), 60 KB in all, so the address never gets too long for a phone. */
+    'var dest=' + dest + ',carry={},n=0,first=false;' +
+    'try{first=!localStorage.getItem(\'gp-moved\');if(first){var ks=[];for(var i=0;i<localStorage.length;i++){var k=localStorage.key(i);' +
+    'if(!/^gp-/.test(k)||/boot-cache|-test$|^gp-ggl-redirect$|^gp-moved$|^gp-keep$/.test(k))continue;var v=localStorage.getItem(k);' +
+    'if(v==null||v.length>20000)continue;ks.push([k,v]);}ks.sort(function(a,b){return a[1].length-b[1].length;});' +
+    'for(var j=0;j<ks.length;j++){if(n+ks[j][1].length>60000)break;carry[ks[j][0]]=ks[j][1];n+=ks[j][1].length;}' +
+    'if(navigator.onLine!==false)localStorage.setItem(\'gp-moved\',String(Date.now()));}}catch(e){}' +
     'var h=\'\';try{if(Object.keys(carry).length)h=\'#gpmove=\'+encodeURIComponent(JSON.stringify(carry));}catch(e){}' +
     'function go(){location.replace(dest+h);}' +
+    /* offline: try anyway (the new address may already open offline on this phone); the words are there if it can't */
     'if(navigator.onLine===false){document.getElementById(\'m\').innerHTML=\'YWAM GP has moved to impact.gonpreah.org.<br>Connect to the internet to open it.\';' +
-    'window.addEventListener(\'online\',go);return;}go();})();<\/script></body></html>',
+    'window.addEventListener(\'online\',go);}go();})();<\/script></body></html>',
     { headers: { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store' } });
+}
+
+function face_(req) {
+  return caches.open('gp-faces').then(function (c) {
+    return c.match(req).then(function (hit) {
+      if (hit) return hit;
+      return fetch(req).then(function (res) {
+        if (res && res.ok) {
+          c.put(req, res.clone()).then(function () { return c.keys(); }).then(function (ks) {
+            if (ks.length > 500) ks.slice(0, 150).forEach(function (k) { c.delete(k); });   // old pictures go, the oldest first
+          }).catch(function () {});
+        }
+        return res;
+      });
+    });
+  });
 }
 
 self.addEventListener('install', function (e) {
@@ -83,6 +104,9 @@ self.addEventListener('fetch', function (e) {
   var url = new URL(req.url);
   if (url.origin !== self.location.origin) return;
   if (GP_MOVING) { if (req.mode === 'navigate' && req.destination === 'document') e.respondWith(gpMoveHtml_(url)); return; }
+  /* a face in a list is a link named by the picture itself (api?p=<id>&h=<hash>): kept the first time, then never asked
+     for again, so faces show offline too */
+  if (url.pathname === '/.netlify/functions/api' && url.searchParams.get('p') && /^[0-9a-f]{16}$/.test(url.searchParams.get('h') || '')) { e.respondWith(face_(req)); return; }
   if (url.pathname.indexOf('/.netlify/') === 0) return;
   if (/^[0-9a-f]{12}$/.test(url.searchParams.get('v') || '') && /\.(js|css|woff2)$/.test(url.pathname)) { e.respondWith(versioned_(req, url)); return; }
   e.respondWith(networkFirst_(req, e));

@@ -83,6 +83,10 @@ ok('opening the old address lands on impact.gonpreah.org, same view', /^https:\/
 ok('… signed in: the sign-in came along', got.staff === JSON.stringify({ user: 'dara', pin: 'tok' }), got.staff);
 ok('… and the saves not yet sent', got.q === '[{"k":"goals"}]');
 ok('… but not the big kept copy (the new address fetches its own) nor anything not the app\'s', got.boot === null && got.other === null);
+/* carried once: logging out at the new address stays logged out, though the old address still holds the sign-in */
+await p.evaluate(() => localStorage.removeItem('gp-staff'));
+await p.goto(OLD + '/teams.html', { waitUntil: 'commit' }); await p.waitForURL(u => u.host === 'impact.gonpreah.org' && !/view=mentor/.test(u.href)); await p.waitForLoadState('domcontentloaded');
+ok('opened again from the old address after logging out: still logged out', await p.evaluate(() => localStorage.getItem('gp-staff')) === null && await p.evaluate(() => location.hash) === '');
 await ctx.close();
 
 const ctx2 = await ctxWithSites(); const p2 = await ctx2.newPage();

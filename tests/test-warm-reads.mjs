@@ -15,12 +15,13 @@ const put = (k, txt) => { mem[k] = txt; tag[k] = '"e' + (++n) + '"'; };
 export function getStore(){ return {
   get: async (k, o) => { if (!(k in mem)) return null; sent.push(k); return (o && o.type === 'json') ? JSON.parse(mem[k]) : mem[k]; },
   getWithMetadata: async (k, o) => { if (!(k in mem)) return null;
-    if (o && o.etag && o.etag === tag[k]) return { data: null, etag: tag[k], metadata: {} };
+    if (o && o.etag && o.etag === tag[k]) return { data: null, etag: flags.weak ? 'W/' + tag[k] : flags.none ? undefined : tag[k], metadata: {} };
     sent.push(k); return { data: (o && o.type === 'json') ? JSON.parse(mem[k]) : mem[k], etag: tag[k], metadata: {} }; },
   setJSON: async (k, v) => { put(k, JSON.stringify(v)); },
   delete: async (k) => { delete mem[k]; delete tag[k]; },
   list: async () => ({ blobs: Object.keys(mem).map(k => ({ key: k })) })
 };}
+const flags = {}; export const __flags = flags;
 export const __put = put; export const __del = (k) => { delete mem[k]; delete tag[k]; };
 export const __sent = sent;
 `);
@@ -57,6 +58,16 @@ ok('a change made elsewhere is seen at the very next read', b.roster.some(r => r
 const r = await call('saveGoals', 'sokha', '1234', 7, [{ text: 'Pray daily', pct: 40 }]);
 b = await call('getMyBoot', 'sokha', '1234');
 ok('a write by this server is read back by the next call', r.ok !== false && JSON.stringify(b.goals).indexOf('Pray daily') > -1, JSON.stringify(b.goals).slice(0, 200));
+
+/* a store whose "unchanged" answer carries the ETag in another form, or none: still "unchanged", never "the blob is gone"
+   (that would hand every reader an empty staff list and sign everyone out) */
+blobs.__flags.weak = true;
+b = await call('getMyBoot', 'sokha', '1234');
+ok('an "unchanged" answer with the ETag in another form still reads the kept copy', b.ok === true && b.roster.some(r => r.id === 'dara'));
+blobs.__flags.weak = false; blobs.__flags.none = true;
+b = await call('getMyBoot', 'sokha', '1234');
+ok('… and so does one with no ETag at all', b.ok === true && b.roster.some(r => r.id === 'dara'));
+blobs.__flags.none = false;
 
 blobs.__del('staff');
 b = await call('getMyBoot', 'sokha', '1234');
