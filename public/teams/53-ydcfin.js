@@ -109,7 +109,7 @@ function yfOverHtml_(D){
   var h='<div class="kfBudget kfHero" id="yfSum"><small>'+esc(net<0 ? t('Spent more than came in') : t('Came in, less what was spent'))+'</small><div class="kfHeroTop"><div class="kfBig'+(net<0?' neg':'')+'" id="yfNet">'+yfUsd_(net)+'</div></div>'+
     '<div class="yfInOut"><div><span>💵 '+esc(t('Came in'))+'</span><b id="yfIn">'+kfUsd_(inn)+'</b></div><div><span>🧾 '+esc(t('Spent'))+'</span><b id="yfOut">'+kfUsd_(out)+'</b></div></div><small id="yfRentLine">'+esc(foot)+'</small></div>';
   h+=yfStudentsHtml_(D);
-  h+='<div class="kfTiles two" id="yfTiles">'+kfTile_(t('Advance money still out'), kfUsd_(advOut), esc(gpT('{n} out now',{n:open.length})))+kfTile_(t('Receipts missing'), String(noRec), '', noRec?'bad':'good')+'</div>';
+  h+='<div class="kfTiles two" id="yfTiles">'+kfTile_(t('Advance money still out'), kfUsd_(advOut), kfAdvSplitHtml_(open))+kfTile_(t('Receipts missing'), String(noRec), '', noRec?'bad':'good')+'</div>';
   h+=yfFundsHtml_(D);
   if(S.yf.view==='quarter') h+='<section class="kfCard"><h3>'+esc(t('Month by month this term'))+'</h3><div class="kfBars" id="yfMonths">'+ms.map(function(m){
       var a=kfSum_(yfInc_(D,[m]))+kfSum_(yfOther_(D,[m])), b=kfSum_(yfExp_(D,[m])); return '<div class="kfBarRow" data-yfmon="'+m+'"><span>'+esc(yfMon3_(m))+'</span><div class="yfTr2"><i class="in" style="width:'+Math.min(100,a/Math.max(1,inn,out)*100)+'%"></i><i class="out" style="width:'+Math.min(100,b/Math.max(1,inn,out)*100)+'%"></i></div><span class="kfV">'+kfUsd_(a)+' / '+kfUsd_(b)+'</span></div>'; }).join('')+'</div>'+

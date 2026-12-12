@@ -156,6 +156,8 @@ ok('it shows in the list', /Gift from a church/.test(await txt(page, '#yfOtherLi
 await sub('over');
 ok('the Overview counts it as came in', /\$410/.test(await txt(page, '#yfIn')), await txt(page, '#yfIn'));
 ok('and YDC’s funds: Base ABA/Cash +$50', /50/.test(await txt(page, '[data-yffund="base"]')), await txt(page, '[data-yffund="base"]'));
+ok('the advance tile on the Overview says Cash and ABA apart', /Cash \$58/.test(await txt(page, '#yfTiles [data-advsplit="cash"]')) && /ABA \$0/.test(await txt(page, '#yfTiles [data-advsplit="aba"]')), await txt(page, '#yfTiles'));
+ok('the split adds each kind up on its own', await page.evaluate(() => { const d=document.createElement('div'); d.innerHTML=kfAdvSplitHtml_([{kind:'cash',amt:100,spent:40},{kind:'aba',amt:300,spent:0},{amt:20,spent:0}]); return d.querySelector('[data-advsplit="cash"]').textContent.includes('$80') && d.querySelector('[data-advsplit="aba"]').textContent.includes('$300') && /1 out now/.test(d.querySelector('[data-advsplit="aba"]').textContent); }));
 await ctx.close();
 
 console.log('=== nobody else; Khmer; a small phone ===');

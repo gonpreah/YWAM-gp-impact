@@ -10471,3 +10471,13 @@ At the bottom of YDC's Income tab: money that isn't class fees (a gift, a donati
 | Where did it come from? | មកពីណា? |
 | e.g. a gift from a church, a fundraiser | ឧ. អំណោយពីព្រះវិហារ ការរៃអង្គាសប្រាក់ |
 | Gifts, donations, a fundraiser or anything else that isn’t class fees. | អំណោយ ការបរិច្ចាគ ការរៃអង្គាសប្រាក់ ឬអ្វីផ្សេងទៀតដែលមិនមែនជាថ្លៃសិក្សា។ |
+
+## 260. The advance tile: Cash and ABA apart (32-kitchen.js, Dec 2026)
+
+On the Overview of Kitchen Finance, Hospitality's Finance and YDC's Finance, the tile with the advance money still out says how much
+of it is cash and how much was sent to a joint ABA account, each on its own line. "ABA" is the bank's name and stays as it is. Drafts
+by Claude, unreviewed.
+
+| English | Draft Khmer |
+|---|---|
+| Out on advances | ប្រាក់បុរេប្រទាននៅខាងក្រៅ |
