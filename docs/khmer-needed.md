@@ -10479,3 +10479,10 @@ The year's plan and the life game ask why someone is away for a quarter, and off
 | Which school, and why? | សាលាណា ហើយហេតុអ្វី? |
 | Where, for how long, and why? | នៅឯណា រយៈពេលប៉ុន្មាន ហើយហេតុអ្វី? |
 | When, for how long, and why? | ពេលណា រយៈពេលប៉ុន្មាន ហើយហេតុអ្វី? |
+
+## §261 My UofN degree (Dec 2026)
+The ☰ item and the Tests tile. The page's own words are {en, km} in teams/55-uofn.js (`UO_TX`), drafts. UofN course names stay in English.
+
+| English | Khmer (draft) |
+|---|---|
+| My UofN degree | សញ្ញាបត្រ UofN របស់ខ្ញុំ |

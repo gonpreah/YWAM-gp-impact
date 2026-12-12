@@ -292,6 +292,7 @@ function testsHtml_(){
   var we=myWE_();
   h+=tile('testWE', '⚡', t('Energy at work'), esc(we ? t('Energy from')+': '+we.top.slice(0,2).map(weName_).join(' · ') : t('Which kinds of work give you energy · about 5 minutes')), !!we);
   if(typeof jpOn_==='function' && jpOn_()){ var jg=S.jpGlance||{}; h+=tile('testJobPlan', '📝', gpT('My {year} plan',{year:jpYearC_()}), esc(jg.submitted ? t('Handed in — see or change it') : t('Your first and second choice of job for each quarter')), !!jg.submitted); }
+  if(S.auth && S.auth.user && !S.student && typeof uoTileSub_==='function') h+=tile('testUofn', '🎓', t('My UofN degree'), esc(uoTileSub_()), !!(S.uo && S.uo.d && S.uo.d.schools && S.uo.d.schools.length));
   h+=tile('testLang', '🗣️', t('Language level test'), esc(t('Khmer or English — where you are, and what to learn next')), !!(S.me && S.me.langLevel && S.me.langLevel.latest));
   h+='<h3>💍 '+esc(t('Couple check-up'))+'</h3>'+
     '<p class="sub" style="margin:0 0 8px">'+esc(t('For couples getting ready for marriage, and for married couples. Each of you answers on your own; then you see together where you are strong and what to talk about. Only the two of you, and a counsellor if you choose one, ever see it.'))+'</p>';
@@ -483,6 +484,7 @@ function bindTests_(){
   on('testApest', function(){ testsOpen_(myApest_() ? 'apestres' : 'apest'); });
   on('apRetake', function(){ T.apAns={}; testsOpen_('apest'); });
   on('testJobPlan', function(){ jpOpen_('plan'); });
+  on('testUofn', function(){ uoOpen_('tests'); });
   on('testWE', function(){ testsOpen_(myWE_() ? 'weres' : 'we'); });
   on('weRetake', function(){ T.weAns={}; testsOpen_('we'); });
   document.querySelectorAll('[data-weq]').forEach(function(b){ b.onclick=function(){

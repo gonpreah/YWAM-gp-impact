@@ -23837,6 +23837,44 @@ function cleanLifeGame_(x) {
     legacy: lgText_(x.legacy, LG_MAX.vision), v10: lgText_(x.v10, LG_MAX.vision), v5: lgText_(x.v5, LG_MAX.vision), v1: lgText_(x.v1, LG_MAX.vision), q: q };
 }
 function lgOut_(r) { return r ? Object.assign(cleanLifeGame_(r), { at: r.at || 0, updated: r.updated || 0 }) : null; }
+/* ---------- My UofN degree (teams/55-uofn.js, Dec 2026, Uriah) ----------
+   The University of the Nations schools a person has done, is doing or plans, toward an AA/AS or BA/BS. Theirs alone: blob
+   `uofn` = {people: {staffId: rec}}. The page works out the progress; the server only keeps a clean record. */
+const UO_KINDS = ['dts', 'dbs', 'bcs', 'sms', 'somd', 'bcc', 'sbs1', 'sbs2', 'sbs3', 'sbsfa', 'bfl', 'wbh', 'bsn', 'scf', 'icm', 'btp', 'has', 'sbcw', 'som', 'other'];
+const UO_MAX = { schools: 40, name: 120, where: 80, advisor: 120 };
+function cleanUofn_(x) {
+  x = x && typeof x === 'object' ? x : {};
+  const schools = [], seen = {};
+  (Array.isArray(x.schools) ? x.schools : []).forEach(function (r) {
+    if (!r || typeof r !== 'object' || schools.length >= UO_MAX.schools) return;
+    const kind = UO_KINDS.indexOf(r.kind) > -1 ? r.kind : 'other';
+    let id = /^[a-z0-9]{3,24}$/.test(String(r.id || '')) ? String(r.id) : 's' + crypto.randomBytes(5).toString('hex');
+    if (seen[id]) id = 's' + crypto.randomBytes(5).toString('hex'); seen[id] = 1;
+    const n = function (v, max) { v = Math.round(Number(v)); return Number.isFinite(v) && v >= 0 ? Math.min(v, max) : 0; };
+    const y = Math.round(Number(r.year));
+    schools.push({ id: id, kind: kind, name: kind === 'other' ? ooText_(r.name, UO_MAX.name) : '', year: y >= 1960 && y <= 2050 ? y : '',
+      where: ooText_(r.where, UO_MAX.where), lec: n(r.lec, 48), field: n(r.field, 36),
+      status: ['done', 'now', 'plan'].indexOf(r.status) > -1 ? r.status : 'done', live: r.live !== false, transfer: r.transfer === true, cross: r.cross === true });
+  });
+  return { goal: x.goal === 'ba' ? 'ba' : 'aa', schools: schools, form: x.form === true, advisor: ooText_(x.advisor, UO_MAX.advisor) };
+}
+async function uofnGet(username, pin) {
+  const s = await gptAuth_(username, pin); if (!s) return { ok: false };
+  const d = await readJSON('uofn', {});
+  const r = d.people && d.people[s.id];
+  return { ok: true, rec: r ? Object.assign(cleanUofn_(r), { updated: r.updated || 0 }) : null };
+}
+async function uofnSave(username, pin, rec) {
+  const s = await gptAuth_(username, pin); if (!s) return { ok: false };
+  const clean = cleanUofn_(rec), now = Date.now();
+  const res = await mutateKey_('uofn', {}, function (d) {
+    if (!d.people || typeof d.people !== 'object') d.people = {};
+    d.people[s.id] = Object.assign({}, clean, { updated: now });
+    return { ok: true };
+  });
+  if (!res || !res.ok) return res || { ok: false };
+  return { ok: true, rec: Object.assign({}, clean, { updated: now }) };
+}
 async function lifeGameGet(username, pin) {
   const s = await gptAuth_(username, pin); if (!s) return { ok: false };
   const d = await readJSON('lifeGame', {});
@@ -24559,6 +24597,8 @@ const HANDLERS = {
   jobPlansAll: function (a) { return jobPlansAll(a[0], a[1], a[2], a[3]); },
   jobSeenSave: function (a) { return jobSeenSave(a[0], a[1], a[2], a[3], a[4]); },
   lifeGameGet: function (a) { return lifeGameGet(a[0], a[1]); },
+  uofnGet: function (a) { return uofnGet(a[0], a[1]); },
+  uofnSave: function (a) { return uofnSave(a[0], a[1], a[2]); },
   lifeGameSave: function (a) { return lifeGameSave(a[0], a[1], a[2]); },
   pipSave: function (a) { return pipSave(a[0], a[1], a[2]); },
   pipShare: function (a) { return pipShare(a[0], a[1], a[2]); },

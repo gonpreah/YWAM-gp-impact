@@ -5709,6 +5709,27 @@ or 3 games … a retro gamey vibe … a character from their personality tests �
   rolling up to their leader's; sharing a life plan with a mentor or leadership.
 - tests/test-life-game.mjs (server and page; `LG_SHOTS=<folder>` saves pictures). Khmer §259. sw.js SHELL v65.
 
+## My UofN degree (teams/55-uofn.js; api.js "My UofN degree", Dec 2026, Uriah)
+"A path to finish a U of N degree … what schools have they done so far, and then how far are they to completing … what other courses would
+they need to do." The rules are UofN's own, read from uofn.edu → Academics → Degree Requirements (Dec 2026): one full week = one credit;
+**AA/AS 77 credits, BA/BS 132**, both including the DTS (lecture ≥ 11 + field ≥ 8); field / practicum / internship 16–36 from two courses of
+8+ (AA) or 24–36 from three (BA); live-learn ≥ 55 / 66; transfer ≤ 22 / 66; pass/fail ≤ 24; Core Curriculum (Bible, Communication, Applied
+Christian Thinking, 12 each) for every BA and one core course for some AAs; two schools outside one's own zone for a BA; a Degree Programme
+Planning Form with a College Academic Advisor. (Older catalogues said 84 for an AA; the current page says 77.) Each programme adds its own
+courses — the page says so: a guide, the advisor decides.
+- **Where**: Tests & strengths → 🎓 **My UofN degree** (`#testUofn`, its line `uoTileSub_`: "BA · 44 of 132 credits"), `?view=uofn`, search and
+  the quick apps (`uofn` in ☰ is tucked away, `MENU_TUCK`). One page (`uofnHtml_` / `bindUofn_`, `#uoPage`, `S.uo`): AA | BA (`[data-uogoal]`),
+  the credits and a bar (`#uoCredits`, `#uoMeter`; done solid, doing / planned faint — `#uoWithPlan`), **What the degree needs** (`#uoRules`,
+  `uoRules_`, `[data-uorule]` ✅ / ⬜ / ℹ️), **What to do next** (`#uoNext`, `uoNext_`: a DTS first, a Bible core course — Discipleship Bible
+  School is run at YWAM GP —, Communication and ACT for a BA, schools with an outreach, cross-cultural schools, about n more 12-week schools,
+  the planning form), **My schools** (`[data-uoschool]`, `[data-uoedit]`, ＋ Add a school `#uoAdd` → `#uoEdit`: `#uoKind` — `UO_KINDS`, the five
+  YWAM GP runs first, then UofN core and other schools, "Another UofN school or seminar" with a name —, `#uoYear`, `#uoWhere`, `#uoLec`,
+  `#uoField`, status `[data-uostatus]` done / now / plan, `#uoLive`, `#uoTransfer`, `#uoCross` for a BA, `#uoSave`, `#uoDel` through gpAsk_),
+  the planning form tick (`#uoFormDone`) and advisor (`#uoAdvisor`). Progress is worked out on the page (`uoProgress_`); nothing on the server.
+- **Server**: blob `uofn` = {people: {staffId: rec}}, `uofnGet(user, pin)` / `uofnSave(user, pin, rec)` (`gptAuth_` — staff only; `cleanUofn_`:
+  ≤40 schools, kinds from `UO_KINDS` — the page's list, test-compared — lecture ≤ 48, field ≤ 36, unique ids). **The person's alone** —
+  no roster, leader view or boot. tests/test-uofn.mjs. Khmer §261 (the page's own words are {en, km} in `UO_TX`). sw.js SHELL v66.
+
 ## Energy at work, and a fairer job fit (Dec 2026, Uriah)
 "According to my personality profiles, I'm not a great fit for any of the jobs" → "Do them but create a free Working Genius
 equivalent." (Changes "Jobs and the year's plan" above where they differ.)

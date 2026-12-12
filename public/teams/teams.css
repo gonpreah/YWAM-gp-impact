@@ -6704,3 +6704,29 @@ button.hgPerson { cursor:pointer; }
 .lgAway > i{ display:block; font-style:normal; font-size:12.5px; color:var(--lgDim); margin-bottom:6px; }
 .lgAwayRow{ display:flex; flex-wrap:wrap; gap:6px; }
 .lgAwayRow .lgChip{ font-size:12.5px; }
+/* My UofN degree (55-uofn.js) */
+.uoGoal{ display:flex; flex-wrap:wrap; gap:6px; margin:8px 0; }
+.uoMeter{ margin:10px 0 4px; }
+.uoBig{ display:flex; align-items:baseline; gap:6px; } .uoBig b{ font-size:40px; line-height:1; color:var(--ink); } .uoBig span{ font-size:16px; color:var(--muted); }
+.uoBar{ position:relative; height:14px; border-radius:999px; background:var(--line); overflow:hidden; margin:8px 0; }
+.uoBar i{ position:absolute; left:0; top:0; bottom:0; border-radius:999px; background:var(--accent); }
+.uoBar i.plan{ background:var(--accent); opacity:.3; }
+.uoHead{ margin:16px 0 6px; font-size:12px; letter-spacing:.08em; color:var(--muted); }
+.uoRules{ display:flex; flex-direction:column; gap:6px; }
+.uoRule{ display:flex; gap:8px; align-items:flex-start; font-size:14px; line-height:1.4; } .uoRule small{ color:var(--muted); }
+.uoNext{ margin:0; padding-left:20px; font-size:14px; line-height:1.5; } .uoNext li{ margin-bottom:4px; }
+.uoSchool{ display:flex; gap:8px; align-items:center; padding:10px 0; border-bottom:1px solid var(--line); }
+.uoSchool > div{ flex:1; min-width:0; display:flex; flex-direction:column; gap:2px; } .uoSchool b{ overflow-wrap:anywhere; }
+.uoSt{ font-size:12px; padding:2px 8px; border-radius:999px; background:var(--line); color:var(--ink); white-space:nowrap; }
+.uoSchool.done .uoSt{ background:var(--good); color:var(--goodInk); }
+.uoSchool.plan{ opacity:.85; } .uoSchool.plan b{ font-style:italic; }
+.uoEdit{ padding:10px; margin:8px 0; border:2px solid var(--accent); border-radius:12px; }
+.uoTwo{ display:grid; grid-template-columns:1fr 1fr; gap:8px; } .uoTwo > div{ min-width:0; }
+.uoTwo input{ width:100%; box-sizing:border-box; }
+.uoBtns{ display:flex; gap:8px; align-items:center; flex-wrap:wrap; margin-top:10px; }
+@media (max-width:359px){ .uoTwo{ grid-template-columns:1fr; } }
+.uoSchool .linkbtn{ width:auto; flex:none; margin:0; padding:6px 4px; }
+.uoSt{ flex:none; }
+.uoGoal .chip{ width:auto; flex:none; }
+#uoAdvisor{ width:100%; box-sizing:border-box; }
+#uoPage .linkbtn.danger{ width:auto; }
