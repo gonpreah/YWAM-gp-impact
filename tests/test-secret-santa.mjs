@@ -170,7 +170,7 @@ const A = await open('kanha');
   ok('… with the Christmas countdown (16 Dec → 9 days)', /9 days till Christmas/.test(await txt(page, '#ssHome')));
   ok('… and the $5 limit', /\$5 at most/.test(await txt(page, '#ssHome')));
   const top = await page.$eval('#ssHome', (e) => e.getBoundingClientRect().top), card = await page.$eval('.miniDashHead', (e) => e.getBoundingClientRect().top).catch(() => 9999);
-  ok('… above the dashboard card', top < card);
+  ok('… quietly further down My Home, below the dashboard card (Dec 2026, Uriah)', top > card);
   await shot(page, 'home');
   await page.click('#ssHome', { force: true }); await page.waitForSelector('#ssSpin');
   ok('the sheet: the rules and how many have drawn', /\$5 at most/.test(await txt(page, '.ssRules')) && /Friday.*18 December/.test(await txt(page, '.ssRules')) && /1 of 7 have drawn/.test(await txt(page, '#ssTally')));

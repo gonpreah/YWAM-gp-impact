@@ -135,7 +135,8 @@ try {
   ok('this quarter shows my own rocks', /Read through the Gospels/.test(q) && /Five/.test(q), q.slice(0, 160));
   ok('today shows what is due, with the habits', /Call the printer/.test(await page.$eval('#hmToday', e => e.innerText)) && !!(await page.$('#hmToday #sec-habits')));
   ok('the dashboard card keeps no widgets and no habit row', !(await page.$('.myHero #dashWidgets')) && !(await page.$('.myHero .dashRow[data-dashrow="habits"]')));
-  ok('the verse and Secret Santa sit quietly at the end', await page.evaluate(() => { const q = document.querySelector('.hmQuiet'); return !q || !q.nextElementSibling || q.compareDocumentPosition(document.querySelector('#hmMinistry')) & Node.DOCUMENT_POSITION_PRECEDING; }));
+  ok('the verse of the day sits right under my name', await page.evaluate(() => { const v = document.querySelector('.hmVerse #votdStrip'), n = document.querySelector('.miniDashHead'); return !!v && !!n && !!(n.compareDocumentPosition(v) & Node.DOCUMENT_POSITION_FOLLOWING) && !!(v.compareDocumentPosition(document.querySelector('.myHero')) & Node.DOCUMENT_POSITION_FOLLOWING); }));
+  ok('my health score sits beside my name, and the base row has no Base health', !!(await page.$('.miniDashHead .pname .hmHealth[data-gohealth]')) && !/Base health/.test(await page.$eval('.myHero', e => e.innerText)));
   const tid = await page.$eval('[data-hmtick]', e => e.getAttribute('data-hmtick'));
   await page.click('[data-hmtick="' + tid + '"]'); await page.waitForTimeout(1200);
   const gt2 = await call('getGpTasks', ['kanha', '1234']);
@@ -144,6 +145,14 @@ try {
   const gt3 = await call('getGpTasks', ['kanha', '1234']);
   ok('adding a to-do puts it in the Inbox, due today', (gt3.tasks || []).some(x => x.title === 'Buy coffee for Tuesday' && x.due === today && x.listId === inbox.id));
   ok('… and shows it', /Buy coffee for Tuesday/.test(await page.$eval('#hmToday', e => e.innerText)));
+  /* synced with GP Tasks: a task added there is on Home when you come back */
+  await page.evaluate(() => gptOpenPage_()); await page.waitForTimeout(1500);
+  await call('saveGpTask', ['kanha', '1234', { listId: inbox.id, title: 'Made in GP Tasks', due: today }]);
+  await page.evaluate(() => gptLoad_()); await page.waitForTimeout(1200);
+  await page.click('nav.bottom [data-tab="week"]'); await page.waitForTimeout(700);
+  ok('a task made in GP Tasks shows on Home', /Made in GP Tasks/.test(await page.$eval('#hmToday', e => e.innerText)));
+  await page.click('.miniDashHead .hmHealth'); await page.waitForTimeout(600);
+  ok('the health score opens Health', await page.evaluate(() => S.view) === 'health');
   await page.click('nav.bottom [data-tab="calendar"]'); await page.waitForTimeout(800);
   ok('the Calendar tab opens the calendar', await page.evaluate(() => S.view) === 'calendar');
   await page.click('#menuBtn'); await page.click('[data-menu-item="health"]'); await page.waitForTimeout(600);

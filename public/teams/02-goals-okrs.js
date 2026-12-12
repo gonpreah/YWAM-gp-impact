@@ -925,13 +925,14 @@ function miniDashboardHtml(){
   var h='<div class="miniDashHead">'+
       '<div class="baseMe">'+avatarHtml(S.me,'')+
         '<div><div class="pmeta">'+esc(t(greeting()))+'</div>'+
-        '<div class="pname">'+esc(S.me.name)+'</div>'+
+        '<div class="pname">'+esc(S.me.name)+(typeof hmOn_==='function' && hmOn_() ? hmHealthChipHtml_(score) : '')+'</div>'+
         '<div class="pmeta">'+(gpHomeIs_(S.me) ? esc(gpHomeLine_(S.me)) : esc(t(S.me.role||S.me.dept))+
           (S.me.ministry?' · '+esc(t(S.me.ministry)):''))+'</div>'+
         '</div></div>'+
       '<button class="dashSettingBtn'+(open?' on':'')+'" id="dashCustomizeBtn" aria-pressed="'+(open?'true':'false')+'" aria-label="'+esc(t('Customize dashboard'))+'">'+
         '<span class="ic">⚙️</span></button>'+
     '</div>';
+  if(typeof hmOn_==='function' && hmOn_()) h+='<div class="hmVerse">'+votdStripHtml_()+'</div>';   // the verse right under my name (Dec 2026, Uriah)
   h+=gameHomeHtml_();   // my streak, points and place this week — tap for the board (20-game.js)
 
   /* ⚙️ opens the colour / photo options right here, under the greeting —
@@ -1001,9 +1002,9 @@ function homeBaseHtml_(){
   return '<div class="heroDivider"></div>'+
     '<div class="homeBase">'+
       '<button class="homeBaseHead" id="dashToBase"><span>🏠 '+esc(t(campusName(S.me.campus)))+'</span><span class="homeBaseGo">'+esc(t('Base'))+' →</span></button>'+
-      '<span class="homeBaseRow'+(W===false?'':' four')+'">'+
+      '<span class="homeBaseRow'+(W===false || (typeof hmOn_==='function' && hmOn_()) ?'':' four')+'">'+
         cell(staff===null?'—':staff, t('Staff'))+
-        cell(hs===null?'—':hs.toFixed(1), t('Base health'))+
+        (typeof hmOn_==='function' && hmOn_() && W!==false ? '' : cell(hs===null?'—':hs.toFixed(1), t('Base health')))+   // My Home in three horizons: my own score is by my name instead
         cell(salv===null?'—':fmt(salv), t('Salvations'))+
         (W===false ? '' : '<button class="homeBaseCell homeWhos" id="goWhosHereHome"><b class="homeWhosN">'+(W && W.count!=null ? W.count : '—')+'</b>'+esc(t('On campus'))+'</button>')+
       '</span>'+

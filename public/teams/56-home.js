@@ -34,7 +34,8 @@ var HM_TX = {
   minRocks:{en:'Our rocks: {d} of {n} on track',km:'ថ្មធំរបស់យើង៖ {d} ក្នុងចំណោម {n} តាមគោលដៅ'},
   minOpen:{en:'Open ›',km:'បើក ›'},
   tue:{en:'It’s Tuesday — time for this week’s check-in.',km:'ថ្ងៃអង្គារហើយ — ដល់ពេលធ្វើការពិនិត្យប្រចាំសប្តាហ៍។'},
-  added:{en:'Added to today',km:'បានបន្ថែមទៅថ្ងៃនេះ'}
+  added:{en:'Added to today',km:'បានបន្ថែមទៅថ្ងៃនេះ'},
+  checkIn:{en:'Check in',km:'ពិនិត្យ'}
 };
 function hm_(k, p){ var v=lx_(HM_TX[k]); if(p) Object.keys(p).forEach(function(x){ v=v.split('{'+x+'}').join(p[x]); }); return v; }
 function hmOn_(){ return HOME_FOCUS && !!S.me && !!(S.auth && S.auth.user) && !S.student && !S.guest && !S.board && !S.teamApp; }
@@ -57,7 +58,19 @@ function hmQuarterHtml_(){ var Q=rkQ_('now'), mine=hmMyRocks_(), named=hmNamedRo
   return h+'</div>'; }
 
 /* ---------- tasks (from the boot's gpTaskInfo.todo) ---------- */
-function hmTodo_(){ var I=S.gpTaskInfo||{}; return (I.todo||[]).filter(function(x){ return !x.done && !(S.hmDone && S.hmDone[x.id]); }); }
+/* the open tasks that are mine, due within about a week or overdue: from GP Tasks itself once it is on the phone (so a task ticked or
+   added there is here too), else from the boot's gpTaskInfo — the server's same rule (api.js gpTaskInfo_) */
+function hmInboxId_(){ var G=S.gpt; if(G && G.lists){ var L=G.lists.filter(function(l){ return l.scope==='personal' && l.ownerId===S.me.id; }).sort(function(a,b){ return (a.order||0)-(b.order||0); })[0]; if(L) return L.id; } return (S.gpTaskInfo||{}).inboxId || ''; }
+function hmTodo_(){
+  var G=S.gpt, list;
+  if(G && G.tasks && G.lists){ var inbox=hmInboxId_(), wk=fmtD(new Date(Date.now()+8*864e5));
+    list=G.tasks.filter(function(x){ var as=x.assignees||[]; return !x.done && x.status!=='declined' && x.status!=='request' && x.due && x.due<=wk && (as.indexOf(S.me.id)>-1 || (x.listId===inbox && !as.length)); })
+      .sort(function(a,b){ return (a.due+(a.time||'')).localeCompare(b.due+(b.time||'')); }).map(function(x){ return { id:x.id, title:x.title, due:x.due, time:x.time||'' }; }); }
+  else list=(S.gpTaskInfo||{}).todo||[];
+  return list.filter(function(x){ return !x.done && !(S.hmDone && S.hmDone[x.id]); }); }
+/* my own health score, beside my name: the weekly check-in (this week's, else last week's); a tap opens Health */
+function hmHealthChipHtml_(score){
+  return '<button class="hmHealth" data-gohealth="'+(score===null ? 'open' : '1')+'" aria-label="'+esc(t('Health'))+'">💚 '+(score===null ? esc(hm_('checkIn')) : esc(Number(score).toFixed(1)))+'</button>'; }
 function hmWeekEnd_(){ var d=new Date(); d.setDate(d.getDate()+((7-d.getDay())%7)); return fmtD(d); }   // to Sunday
 function hmTaskRow_(x){ var today=todayStr(), late=x.due && x.due<today;
   return '<label class="hmTask'+(late?' late':'')+'" data-hmtask="'+esc(x.id)+'"><input type="checkbox" data-hmtick="'+esc(x.id)+'"><span><b>'+esc(x.title)+'</b>'+
@@ -69,7 +82,7 @@ function hmWeekHtml_(){ var today=todayStr(), end=hmWeekEnd_(), list=hmTodo_().f
 function hmTodayHtml_(){ var today=todayStr(), list=hmTodo_().filter(function(x){ return x.due && x.due<=today; });
   var h='<div class="card hmCard" id="hmToday"><div class="hmHead"><b>'+esc(hm_('dT'))+'</b><button class="linkbtn inline" id="hmAllTasks">'+esc(hm_('allTasks'))+'</button></div>';
   h+=list.length ? list.map(hmTaskRow_).join('') : '<p class="sub hmHint" id="hmNoneToday">'+esc(hm_('dNone'))+'</p>';
-  if((S.gpTaskInfo||{}).inboxId) h+='<div class="hmAdd"><input id="hmAddIn" maxlength="200" placeholder="'+esc(hm_('dAdd'))+'" value="'+esc(S.hmAdd||'')+'"><button class="btn small" id="hmAddBtn" aria-label="'+esc(t('Add'))+'">＋</button></div>';
+  if(hmInboxId_()) h+='<div class="hmAdd"><input id="hmAddIn" maxlength="200" placeholder="'+esc(hm_('dAdd'))+'" value="'+esc(S.hmAdd||'')+'"><button class="btn small" id="hmAddBtn" aria-label="'+esc(t('Add'))+'">＋</button></div>';
   h+='<div class="hmHabits">'+habitsDashRowHtml_()+'</div>';
   return h+'</div>'; }
 
@@ -88,7 +101,7 @@ function homeFocusHtml_(){
   h+=habitSheetHtml_();
   h+=hmQuarterHtml_()+hmWeekHtml_()+hmTodayHtml_()+hmMinistryHtml_();
   h+=cevCardHtml_('staff')+calHomeCardHtml_();
-  h+='<div class="hmQuiet">'+votdStripHtml_()+ssHomeHtml_()+'</div>';
+  h+='<div class="hmQuiet">'+ssHomeHtml_()+'</div>';
   return h; }
 
 /* ---------- binding ---------- */
@@ -97,14 +110,14 @@ function bindHome_(){ if(!hmOn_() || S.view!=='week') return; var $=function(id)
     rkCall_('saveRock', { campus:S.me.campus, dept:ME_ROCK, ministry:'', title:gq.title, owner:S.me.id, year:Q.year, q:Q.q, status:'on', note:gq.note }, function(){ if(typeof gpConfetti==='function') gpConfetti(); }); };
   document.querySelectorAll('[data-hmtick]').forEach(function(c){ c.onchange=function(){ var id=c.getAttribute('data-hmtick'); if(!c.checked) return;
     S.hmDone=S.hmDone||{}; S.hmDone[id]=1; gpTap(); var row=c.closest('.hmTask'); if(row) row.classList.add('done');
-    run('saveGpTask',[S.auth.user,S.auth.pin,{ id:id, done:true }],function(d){ if(d && d.ok){ var I=S.gpTaskInfo; if(I && I.todo) I.todo=I.todo.filter(function(x){ return x.id!==id; }); if(I && I.open) I.open--; }
+    run('saveGpTask',[S.auth.user,S.auth.pin,{ id:id, done:true }],function(d){ if(d && d.ok){ if(d.lists && d.tasks && S.gpt) gptTake_(d); var I=S.gpTaskInfo; if(I && I.todo) I.todo=I.todo.filter(function(x){ return x.id!==id; }); if(I && I.open) I.open--; }
         else { delete S.hmDone[id]; showMsg(t('Could not save — check your connection and try again.')); } setTimeout(render, 350); },
       function(){ delete S.hmDone[id]; showMsg(t('Could not save — check your connection and try again.')); render(); }); }; });
   var ai=$('hmAddIn'), ab=$('hmAddBtn');
-  var add=function(){ var title=String((ai && ai.value)||'').trim(), I=S.gpTaskInfo||{}; if(!title || !I.inboxId || S.hmAdding) return; S.hmAdding=true;
+  var add=function(){ var title=String((ai && ai.value)||'').trim(), I=S.gpTaskInfo||{}; var inb=hmInboxId_(); if(!title || !inb || S.hmAdding) return; S.hmAdding=true;
     var rid='h'+Date.now().toString(36)+Math.random().toString(36).slice(2,6);
-    run('saveGpTask',[S.auth.user,S.auth.pin,{ listId:I.inboxId, title:title, due:todayStr(), rid:rid }],function(d){ S.hmAdding=false;
-        if(d && d.ok){ var tk=(d.tasks||[]).filter(function(x){ return x.title===title && x.due===todayStr(); }).pop() || { id:rid, title:title, due:todayStr() };
+    run('saveGpTask',[S.auth.user,S.auth.pin,{ listId:inb, title:title, due:todayStr(), rid:rid }],function(d){ S.hmAdding=false;
+        if(d && d.ok){ if(d.lists && d.tasks && S.gpt) gptTake_(d); var tk=(d.tasks||[]).filter(function(x){ return x.title===title && x.due===todayStr(); }).pop() || { id:rid, title:title, due:todayStr() };
           I.todo=(I.todo||[]).concat([tk]); S.hmAdd=''; showMsg(hm_('added')); }
         else showMsg(t('Could not save — check your connection and try again.')); render(); },
       function(){ S.hmAdding=false; showMsg(t('Could not save — check your connection and try again.')); render(); }); };

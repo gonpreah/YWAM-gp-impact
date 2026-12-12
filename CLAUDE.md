@@ -5725,6 +5725,13 @@ tab instead of health." This replaces "My Home — the layout" and the dashboard
   `rocksSeen_(s, list)` strips everyone else's from the boot and every `saveRock` / `deleteRock` answer; nobody else can change or
   delete one (a save naming its id makes a rock of the caller's own); left out of Loose ends, the board's copy and its overview.
   **From the life game**: this quarter's quest (`hmGameQuest_`) is offered as "Make it a rock" (`#hmUseGame`).
+- **Said briefly** (Uriah: "too wordy"): the goals card is `goalsCardHtml(wk, true)` — "🎯 Weekly Goals" and the dates, no "Week n" or
+  empty-week sentence; a rock is one line (its name and slider; status buttons and notes are on the Rocks page); the quick apps five across.
+- **By my name** (`.miniDashHead`): my health score (`hmHealthChipHtml_`, `.hmHealth[data-gohealth]`, the weekly check-in's; "Check in"
+  until there is one) — so the base row has no Base health — and right under it the verse of the day (`.hmVerse`). Secret Santa is at the
+  end (`.hmQuiet`).
+- **Synced with GP Tasks**: `hmTodo_` reads GP Tasks' own copy (`S.gpt`) once it is on the phone, else the boot's `gpTaskInfo`; a tick
+  or an add on Home goes through `saveGpTask` and updates `S.gpt` (`gptTake_`).
 - **The boot's `gpTaskInfo`** now carries `todo` (open tasks given to me, or unassigned in my Inbox, due within about a week or
   overdue, ≤40) and `inboxId`.
 - **Bottom bar**: My Home · My Ministry · Team · **Calendar** (`calendar`, GP Calendar/Tasks; lit on the tasks page too) · Profile.
