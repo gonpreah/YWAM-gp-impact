@@ -10459,3 +10459,10 @@ YDC's Finance tab on My Ministry: the term's students (paid / not paid — never
 | 🚐 Transport / delivery | 🚐 ការដឹកជញ្ជូន |
 | 🖨️ Printing | 🖨️ ការបោះពុម្ព |
 | Tab: Finance | ហិរញ្ញវត្ថុ |
+
+## 259. The life game (teams/54-lifegame.js) — in the file, not km.js
+Every Khmer line of the life game is written beside its English inside `public/teams/54-lifegame.js`: the screen's words
+(`LG_TX`), the six stats (`LG_STATS`), the ten characters — name, one line, special moves, weak spots (`LG_CLASSES`) — the
+eighteen games (`LG_GAMES`) and the six life stages (`LG_STAGES`). Drafts by Claude, not yet read by a native speaker. To
+check first: "game" is ហ្គេម throughout; "quest" is បេសកកម្ម; the character names (អ្នកត្រួសត្រាយ, អ្នកប្រកាស, អ្នកគង្វាល, អ្នកប្រាជ្ញ,
+អ្នកយាម, អ្នកសាងសង់, អ្នកយុទ្ធសាស្ត្រ, អ្នកច្នៃប្រឌិត, ម្ចាស់ផ្ទះ, មេក្រុម); and the line "if you end up isolated, you lost the game".

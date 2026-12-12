@@ -23787,6 +23787,58 @@ async function jobPlanSave(username, pin, year, plan, submit, commit) {
   if (!res || !res.ok) return res || { ok: false };
   return { ok: true, year: y, planYear: jpYear_(), plan: jpOut_(saved), leads: jpLeads_(s) };
 }
+/* ---------- The life game (teams/54-lifegame.js, Dec 2026, Uriah) ----------
+   "Turn it a bit more into a life plan … everyone clear on what they would do if they were outside of YWAM … pick your 2 or 3
+   games that you're going to level up in … a 10-year vision … reverse engineering that to 5 years, 1 year … each quarter's big
+   focus clarified as to why." A person's own life plan beside their year's plan: the games (skill sets) they are levelling
+   up, what they would do outside YWAM, what they hope is said of them at the end, where they want to be in 10, 5 and 1
+   years, and for each quarter of the plan's year which game it levels up, why, and a book to read.
+   Store 'lifeGame' = {people: {staffId: rec}} (mutateKey_). PRIVATE: only the person is ever sent it — no roster, profile,
+   boot, mentor or leader (sharing it is a later step, by the person's own choice). The character is worked out on the page
+   from the four tests; nothing of it is stored. */
+const LG_GAMES = ['founder', 'teacher', 'admin', 'media', 'tech', 'music', 'care', 'host', 'food', 'build', 'money', 'health',
+  'language', 'sport', 'pastor', 'land', 'design', 'mobilise'];
+const LG_MAX = { games: 3, outside: 600, vision: 900, why: 300 };
+function lgGame_(v) {
+  v = String(v == null ? '' : v);
+  if (LG_GAMES.indexOf(v) > -1) return v;
+  if (v.indexOf('c:') === 0) { const n = String(v.slice(2)).replace(/[\u0000-\u001f|]/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 40).trim(); return n ? 'c:' + n : ''; }
+  return '';
+}
+function lgText_(v, max) { return String(v == null ? '' : v).replace(/[\u0000-\u0008\u000b-\u001f]/g, ' ').replace(/\r\n?/g, '\n').slice(0, max).trim(); }
+function cleanLifeGame_(x) {
+  x = x && typeof x === 'object' ? x : {};
+  const games = [];
+  (Array.isArray(x.games) ? x.games : []).forEach(function (g) { g = lgGame_(g); if (g && games.indexOf(g) === -1 && games.length < LG_MAX.games) games.push(g); });
+  const q = {};
+  ['1', '2', '3', '4'].forEach(function (k) {
+    const r = x.q && typeof x.q === 'object' && x.q[k] && typeof x.q[k] === 'object' ? x.q[k] : {};
+    const g = lgGame_(r.game);
+    const row = { game: games.indexOf(g) > -1 ? g : '', why: lgText_(r.why, LG_MAX.why), book: /^[a-z0-9-]{2,80}$/.test(String(r.book || '')) ? String(r.book) : '' };
+    if (row.game || row.why || row.book) q[k] = row;
+  });
+  return { sex: x.sex === 'm' || x.sex === 'f' ? x.sex : '', games: games, outside: lgText_(x.outside, LG_MAX.outside),
+    legacy: lgText_(x.legacy, LG_MAX.vision), v10: lgText_(x.v10, LG_MAX.vision), v5: lgText_(x.v5, LG_MAX.vision), v1: lgText_(x.v1, LG_MAX.vision), q: q };
+}
+function lgOut_(r) { return r ? Object.assign(cleanLifeGame_(r), { at: r.at || 0, updated: r.updated || 0 }) : null; }
+async function lifeGameGet(username, pin) {
+  const s = await gptAuth_(username, pin); if (!s) return { ok: false };
+  const d = await readJSON('lifeGame', {});
+  return { ok: true, game: lgOut_(d.people && d.people[s.id]) };
+}
+async function lifeGameSave(username, pin, rec) {
+  const s = await gptAuth_(username, pin); if (!s) return { ok: false };
+  const clean = cleanLifeGame_(rec), now = Date.now();
+  let saved = null;
+  const res = await mutateKey_('lifeGame', {}, function (d) {
+    if (!d.people || typeof d.people !== 'object') d.people = {};
+    const old = d.people[s.id];
+    saved = d.people[s.id] = Object.assign(clean, { at: (old && old.at) || now, updated: now });
+    return { ok: true };
+  });
+  if (!res || !res.ok) return res || { ok: false };
+  return { ok: true, game: lgOut_(saved) };
+}
 /* Everyone's plans on a campus, for its Campus Leadership, HR and admins (an admin may pass either campus; everyone else
    gets their own). `people` is every active staff member there, so the page can say who hasn't handed one in. */
 async function jobPlansAll(username, pin, campus, year) {
@@ -24487,6 +24539,8 @@ const HANDLERS = {
   jobPlanSave: function (a) { return jobPlanSave(a[0], a[1], a[2], a[3], a[4], a[5]); },
   jobPlansAll: function (a) { return jobPlansAll(a[0], a[1], a[2], a[3]); },
   jobSeenSave: function (a) { return jobSeenSave(a[0], a[1], a[2], a[3], a[4]); },
+  lifeGameGet: function (a) { return lifeGameGet(a[0], a[1]); },
+  lifeGameSave: function (a) { return lifeGameSave(a[0], a[1], a[2]); },
   pipSave: function (a) { return pipSave(a[0], a[1], a[2]); },
   pipShare: function (a) { return pipShare(a[0], a[1], a[2]); },
   pipAck: function (a) { return pipAck(a[0], a[1], a[2], a[3]); },

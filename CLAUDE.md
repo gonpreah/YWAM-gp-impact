@@ -5669,6 +5669,39 @@ Claude … use this API for the app anytime we build interfaces with APIs or lik
   background door answers anything but 2xx the page asks `coachTurn` directly. Nothing of the conversation is kept once read.
 - tests/test-coach.mjs (server and page, a stand-in for Claude). Khmer §212. sw.js SHELL v53.
 
+## The life game — phase 1 of the game overhaul (teams/54-lifegame.js; api.js "The life game", Dec 2026, Uriah)
+"Turn it a bit more into a life plan … everyone clear on what they would do if they were outside of YWAM … game of life, pick your 2
+or 3 games … a retro gamey vibe … a character from their personality tests … a 10-year vision … voice it in … quarter by quarter."
+- **Where**: Jobs & your plan → first tab **🎮 My life game** (`S.jp.tab='game'`, `?view=jobs&tab=game`, `lifeGameHtml_` /
+  `bindLifeGame_`, `#lgScreen[data-lgstep]`; My plan's first screen has a banner to it, `#lgBanner`). Not in the preview, for
+  students, guests or the board (`lgOn_`). Seven screens (`LG_STEPS`, dots `[data-lgstep]`, `#lgNext` / `#lgBack`): start
+  (`#lgStart`) · **character** · **the map** · **games** · **vision** · **the year's quests** · **player card**.
+- **The character** is worked out on the page from the four tests, nothing stored (`lgMe_`, `lgRank_`, `lgStats_`): one of ten
+  classes (`LG_CLASSES`: Pioneer, Herald, Shepherd, Sage, Watchman, Builder, Strategist, Maker, Host, Captain — each weights the
+  fivefold gifts .3, Energy at work .3, GP Strengths' groups in the Top 10 .25 and the type's letters .15, over the tests taken),
+  six stat bars (`LG_STATS`: vision, voice, heart, wisdom, order, grit — `#lgStats [data-lgstat]`), special moves, weak spots,
+  who to party up with; male / female picks the picture (`[data-lgsex]`). No tests → locked (`#lgNoChar`, `#lgGoTests`).
+- **The map** (`LG_STAGES`, `[data-lgstage]`, the person's own decade marked from their birthday): character select → unlock
+  your games (20s) → play your game (30s) → specialise and train new players (40s) → build your own console (50s) → legend mode
+  (60s+). After Erik Erikson's stages, in our own words.
+- **Games** (`LG_GAMES`, 18 skill sets that open doors inside and outside YWAM — the server's `LG_GAMES` holds the same ids,
+  test-checked; `[data-lggame]`, three at most, the ones that fit the character first, each saying where to level it up at the
+  base; a typed one is `c:<name>`), and "If I were not in YWAM, I would be…" (`#lgIn_outside`).
+- **Vision** (`#lgIn_legacy` what I hope is said at the end, `#lgIn_v10`, `#lgIn_v5`, `#lgIn_v1`): each box can be **spoken**
+  (`[data-lgmic]`, `lgMic_` → `voiceAudio` → voice-background `hear` → `voiceResult`, the Gemini path of Talk it through; only
+  when `gvHearOk_()`).
+- **The year's quests** (`[data-lgq]`): each quarter shows the job picked in My plan (`S.jp.draft`), the game it levels up
+  (`#lgQG_<q>`), why (`#lgQW_<q>`) and a book from the Library on that game's topics (`#lgQB_<q>`, `lgBooksFor_`).
+- **Player card** (`#lgPlayer`): the character, games, outside YWAM, 10 years, the four quarters, and **Main quests** = the
+  rocks with my name on them this quarter (`lgMyRocks_`, read only); `#lgToPlan` goes on to hand in the year's plan.
+- **Server**: blob `lifeGame` = {people: {staffId: {sex, games, outside, legacy, v10, v5, v1, q: {'1'..'4': {game, why, book}}, at,
+  updated}}}, `mutateKey_`. `lifeGameGet(user, pin)` / `lifeGameSave(user, pin, rec)` (`cleanLifeGame_`; staff only).
+  **Private: only the person is ever sent it** — no boot, roster, mentor or leader. Saved 900 ms after a change (`lgSoon_`).
+- The words are {en, km} in the file (`LG_TX`, `lg_()`), not km.js. **Next phases, not built**: rocks shown as quests and
+  scorecards as the score across My Ministry; DTS students' weekly review of the week and their 1-on-1s; each person's score
+  rolling up to their leader's; sharing a life plan with a mentor or leadership.
+- tests/test-life-game.mjs (server and page; `LG_SHOTS=<folder>` saves pictures). Khmer §259. sw.js SHELL v65.
+
 ## Energy at work, and a fairer job fit (Dec 2026, Uriah)
 "According to my personality profiles, I'm not a great fit for any of the jobs" → "Do them but create a free Working Genius
 equivalent." (Changes "Jobs and the year's plan" above where they differ.)

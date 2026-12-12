@@ -211,12 +211,15 @@ function jpAllLoad_(){
 function jobsHtml_(){
   var J=S.jp, lead=jpLeadsC_();
   if(!lead && (J.tab==='all' || J.tab==='fit')) J.tab='plan';
+  var lgOk=typeof lgOn_==='function' && lgOn_(); if(J.tab==='game' && !lgOk) J.tab='plan';
   var h='<button class="linkbtn" style="text-align:left;text-decoration:none;padding-left:0" id="jpBack">← '+esc(t('My Home'))+'</button>'+
     '<h2 style="margin:6px 0 2px">💼 '+esc(t('Jobs & your plan'))+'</h2>';
   var tabs=[['plan', '📝 '+gpT('My {year} plan',{year:jpYearC_()})], ['jobs', '💼 '+t('Job descriptions')]];
+  if(lgOk) tabs.unshift(['game', '🎮 '+lg_('tab')]);   // the life game (54-lifegame.js)
   if(lead) tabs.push(['all', '📊 '+t('Everyone’s plans')], ['fit', '🧩 '+t('Who fits where')]);
   h+='<div class="jpTabs" id="jpTabs">'+tabs.map(function(x){ return '<button class="chip'+(J.tab===x[0]?' on':'')+'" data-jptab="'+x[0]+'">'+esc(x[1])+'</button>'; }).join('')+'</div>';
-  if(J.tab==='jobs') h+=jpJobsHtml_();
+  if(J.tab==='game') h+=lifeGameHtml_();
+  else if(J.tab==='jobs') h+=jpJobsHtml_();
   else if(J.tab==='all') h+=jpAllHtml_();
   else if(J.tab==='fit') h+=jpFitHtml_();
   else h+=jpPlanHtml_();
@@ -250,7 +253,7 @@ function jpRulesHtml_(){
 }
 function jpIntroHtml_(){
   var y=jpYearC_(), me=jpPersonOf_(S.me), best=jpBestFor_(me, S.me.campus, 5);
-  var h='<div class="card jpIntro" id="jpIntro"><h3 style="margin-top:0">'+esc(gpT('Your {year} plan',{year:y}))+'</h3>'+
+  var h=(typeof lgBannerHtml_==='function' ? lgBannerHtml_() : '')+'<div class="card jpIntro" id="jpIntro"><h3 style="margin-top:0">'+esc(gpT('Your {year} plan',{year:y}))+'</h3>'+
     '<p>'+esc(t('Every year many of us don’t know what we will be doing the next year. So before the year starts, every staff member looks at every job on the base and picks a first and second choice for each quarter. Leadership then puts the year together — and you will know your focus for each quarter.'))+'</p>'+
     '<blockquote class="jpVerse">'+esc(t('“Whatever you do, work at it with all your heart, as working for the Lord.”'))+' <span>'+esc(t('Colossians 3:23'))+'</span></blockquote>'+
     '<h4>'+esc(t('What we ask of every staff member'))+'</h4>'+jpRulesHtml_()+
