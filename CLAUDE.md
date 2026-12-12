@@ -5634,6 +5634,7 @@ Myers-Briggs, Strengths and APEST tell us what staff are suited for which roles.
   "Away from the base (home assignment, outreach, travel)"); the four away choices (`JP_AWAY_C`) are buttons above each quarter's
   lists (`#jpAway`, `[data-jpaway]`, a tap again clears) and the first group in both lists; Pioneer stays under "Something else".
   Time off says to ask with a Leave Request nearer the time (`#jpAwayLeave`). The server's `JP_SPECIAL` has `x:timeoff`. Khmer §205.
+- **Our other campus, and why** (Dec 2026, Uriah: "take a quarter off … not there for the quarter … and then why, like doing a school outside or serving in another campus"): a fifth away choice, 🔁 **Serve at our other campus** (`x:campus`, in `JP_SPECIAL` / `JP_SPECIAL_C` / `JP_AWAY_C`), and each away choice's note asks why (`jpNoteLabel_`). **The life game's quarter cards offer the same** (`lgAwayHtml_` / `bindLgAway_` in 54-lifegame.js, `[data-lgawayq]`, `[data-lgaway="q|x:…"]`, `#lgAN_<q>`): a pick is the year's plan's first choice for that quarter and the why its note, saved to the plan as a draft (`lgJpSoon_` → `jobPlanSave`, not handed in). Khmer §260.
 - **🤖 Copy for my AI** (Dec 2026, Uriah: "copy all of their test results and all of the job descriptions to an AI chatbot … Gemini or
   Claude or ChatGPT … what job would they be best for … how they could grow"): a card on My plan and on Job descriptions
   (`jpAiCardHtml_`, `#jpAi_plan` / `#jpAi_jobs`, `[data-jpai]`, links `[data-jpaisite]`). `jpAiPrompt_()` makes one English text on
