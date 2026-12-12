@@ -288,7 +288,7 @@ await page.waitForTimeout(1100);
 console.log('\n-- My Ministry → Rocks --');
 await page.click('nav.bottom [data-tab="ministry"]'); await page.waitForTimeout(400); await mmGo(page, 'okr');   // Rocks: the tab's key is still 'okr'
 await page.waitForTimeout(1100);
-const rkHead = await page.$$eval('#main h3, #main h2', e => e.map(x => x.textContent.trim()).filter(x => /Rocks/.test(x)).join(', '));
+const rkHead = await page.$$eval('#main h3, #main h2', e => e.map(x => x.textContent.trim()).filter(x => /Main quests/.test(x)).join(', '));
 need('the tab is headed with the quarter’s Main quests, not OKRs', new RegExp('Q' + Q + ' Main quests').test(rkHead) && !/OKR/.test(await page.$eval('#main', e => e.innerText)), rkHead);
 const mineRocks = await page.$$eval('[data-rkscope$="|Community Service|Outreach Teams"] .lmName', e => e.map(x => x.textContent));
 need('my ministry’s rocks are on it', mineRocks.join() === 'Every outreach team leaves a village with a church contact', mineRocks.join());
@@ -329,7 +329,7 @@ if (card) {
   await card.click();
   await page.waitForTimeout(1200);
   console.log('their name:      ' + await page.$eval('.pcard .pname', e => e.textContent.trim()));
-  const ph = await page.$$eval('#main h3', e => e.map(x => x.textContent.trim()).filter(x => /Rocks|OKR/.test(x)).join(', '));
+  const ph = await page.$$eval('#main h3', e => e.map(x => x.textContent.trim()).filter(x => /Main quests|OKR/.test(x)).join(', '));
   need('their page is headed with the quarter’s Main quests', /Main quests/.test(ph) && !/OKR/.test(ph), ph);
   console.log('focus label:     ' + await page.$eval('.focusCard .fLabel', e => e.textContent.trim()).catch(() => '(no focus card)'));
   console.log('goals heading:   ' + await page.$$eval('#main h3', e => e.map(x => x.textContent.trim()).filter(x => /goals/i.test(x)).join(', ')));
