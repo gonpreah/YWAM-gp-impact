@@ -6788,3 +6788,10 @@ button.hgPerson { cursor:pointer; }
 
 .hmTaskOpen{ flex:1; min-width:0; text-align:left; background:none; border:0; padding:0; font:inherit; color:inherit; cursor:pointer; display:flex; flex-direction:column; }
 .hmTaskOpen small{ color:var(--muted); font-size:12px; }
+
+/* my health score by my name: the ring and the number, as the widget had it; a tap opens Health */
+.miniDashHead .hmHealth{ display:flex; flex-direction:column; align-items:center; gap:2px; margin:0 6px 0 auto; padding:2px 4px; background:none; border:0; color:var(--ink); font:inherit; cursor:pointer; }
+.miniDashHead .hmHealth .heroWRing.gRing{ width:46px; height:46px; }
+.miniDashHead .hmHealth .heroWRing.gRing::after{ inset:4px; }
+.miniDashHead .hmHealth .heroWRing.gRing span{ font-size:13.5px; }
+.hmHealthLabel{ font-size:11px; color:var(--muted); font-weight:600; }
