@@ -5800,6 +5800,10 @@ courses — the page says so: a guide, the advisor decides.
   `voiceJob:<id>` for `voiceResult` (no background door → `uofnReadNow` directly). The page lists what was found to tick (`#uoTrFound`,
   `[data-uotrrow]`, `[data-uotrpick]`; one already in the list marked and unticked) → **Add n schools** (`#uoTrAdd`). Nothing is added
   without that tap. What leaves the site: the transcript, to Anthropic's API. tests/test-uofn.mjs (a stand-in for Claude).
+  **Several screenshots at once** (Dec 2026, Uriah's transcript came as two): the file box takes up to 6 (`multiple`, `#uoTrMany`); the page
+  sends them in order under one id (`uofnDoc(…, id, b64, mime, part, of)`, `UO_PARTS_MAX`; the doc keeps `parts` and `of`; later parts only
+  in order and only by the owner; the day's cap counts the read once), `uofnReadNow` reads only a whole set (a half-sent one is dropped),
+  and `uoAsk_` sends every picture in one Claude call, told they are one transcript. A 0-credit course is left out.
 - **Leadership sees each person's progress** (Dec 2026, Uriah: "let leadership see everyone's U of N degree progress"): `jobPlansAll` also
   answers `uofn` {staffId: rec} (`cleanUofn_`, only people with schools listed; the same `jpLeads_` — Campus Leadership of the campus, HR,
   admins — as the life games), drawn in Everyone's plans as **🎓 UofN degrees · n** (`uoAllHtml_`, `#uoAll`, `[data-uoall]`): closest to a
