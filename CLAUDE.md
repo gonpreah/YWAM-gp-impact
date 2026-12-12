@@ -6803,7 +6803,10 @@ the page's clock itself (`page.clock`, e.g. test-backup-ui) must not also use pi
   own ministries' and personal lists always show). **Since Oct 2026 the default is only your own**
   (Andrew: "why are there random ministries I'm not part of on my list?"): with no saved filter (or
   `keys: []`) leadership's page shows just their lists; other ministries appear once ticked in ⋮ →
-  Which lists to show ("Show everything" saves every key, "Only mine" saves none). A task given to you, or one you asked for, shows
+  Which lists to show ("Show everything" saves every key, "Only mine" saves none).
+  **A tick is one campus's list** (Dec 2026, Andrew: "why does Outreach Teams Poipet show up in my tasks lists?"): an admin sees both
+  campuses, and the key was 'Dept|Ministry' alone, so one tick showed both campuses' list. The other campus's key is
+  'poipet:Dept|Ministry' (`gptKeyOf_`), listed under "Community Service · YWAM Poipet"; a key saved before matches our campus only. A task given to you, or one you asked for, shows
   wherever its list is (its list comes along as `onlyAssigned`).
 - **Asking another ministry** (`askMin` on saveGpTask, or adding to a list you only see): a request
   (`status:'request'`, `from.label` = your ministry) its people accept or decline (`respondGpTask`);
