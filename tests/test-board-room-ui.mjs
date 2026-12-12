@@ -345,7 +345,7 @@ console.log('=== a staff member on the board, and the campus’s own board besid
 {
   const { ctx, page } = await ctxFor(staffStore('sam'));
   await page.goto(BASE + '/teams.html', { waitUntil: 'load' }); await page.waitForSelector('nav.bottom button', { timeout: 15000 }); await wait(page, 700);
-  ok('their app is the staff app', (await page.$$eval('nav.bottom button', b => b.map(x => x.getAttribute('data-tab')).join())) === 'week,ministry,team,health,profile');
+  ok('their app is the staff app', (await page.$$eval('nav.bottom button', b => b.map(x => x.getAttribute('data-tab')).join())) === 'week,ministry,team,calendar,profile');
   await page.click('#menuBtn'); await wait(page, 300);
   const item = await page.$$eval('.drawer button', b => b.map(x => x.textContent.trim()).filter(x => /Advisory Board/.test(x)));
   ok('☰ has one entry: 🛡️ Advisory Board', item.length === 1 && /🛡️/.test(item[0]), item.join());

@@ -1269,6 +1269,7 @@ function studentMentorCardHtml_(){
   return h+'</div>';
 }
 function homeHtml(){
+  if(typeof hmOn_==='function' && hmOn_()) return homeFocusHtml_();   // the three horizons (56-home.js)
   var wk=thisWeek();
   var phase=weekPhase();
   /* Reorganised Oct 2026 (Uriah: "clean up, improve and reorganise"). One idea

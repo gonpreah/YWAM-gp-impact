@@ -1,0 +1,166 @@
+/* My Home in three horizons (teams/56-home.js, Dec 2026, Uriah): this quarter's rocks (a person's own, `_me`, and those with
+   their name on them), this week's three goals and tasks, today's to-dos and habits, then their ministry; the Calendar in the
+   bottom bar where Health was; the weekly check-in opening itself on a Tuesday. A person's own rocks are theirs alone.
+   All names are made up. */
+import { REPO, PUBLIC, tmpDir, CHROMIUM } from './env.mjs';
+import { pinClock } from './clock.mjs';
+import { chromium, devices } from 'playwright';
+import http from 'node:http';
+import fs from 'node:fs';
+import path from 'node:path';
+import crypto from 'node:crypto';
+
+const TMP = tmpDir('homefocus');
+const OUT = tmpDir('homefocus-out');
+fs.mkdirSync(TMP + '/node_modules/@netlify/blobs', { recursive: true });
+fs.writeFileSync(TMP + '/node_modules/@netlify/blobs/index.js', `
+const mem={};
+export function getStore(){ return {
+  get: async (k)=> (k in mem)?JSON.parse(JSON.stringify(mem[k])):null,
+  setJSON: async (k,v)=>{ mem[k]=JSON.parse(JSON.stringify(v)); },
+  delete: async (k)=>{ delete mem[k]; },
+};}
+export const __mem=mem;`);
+fs.writeFileSync(TMP + '/node_modules/@netlify/blobs/package.json',
+  JSON.stringify({ name: '@netlify/blobs', version: '0.0.0', type: 'module', main: 'index.js' }));
+fs.writeFileSync(TMP + '/package.json', JSON.stringify({ type: 'module' }));
+for (const f of fs.readdirSync(REPO + '/netlify/functions')) {
+  if (f.endsWith('.js')) fs.copyFileSync(REPO + '/netlify/functions/' + f, TMP + '/' + f);
+}
+process.env.GP_LEADER_CODE = 'leadercode';
+const blobs = await import(TMP + '/node_modules/@netlify/blobs/index.js');
+const api = await import(TMP + '/api.js');
+const mem = blobs.__mem;
+const H = (p, s) => crypto.createHash('sha256').update(s + ':' + String(p), 'utf8').digest('hex');
+const mk = o => Object.assign({ active: true, campus: 'siemreap', dept: 'Community Service', ministry: 'Cafe',
+  role: 'Staff', staffType: 'campus', country: 'Cambodia', surveyToken: 'tok_' + o.id }, o, { pinSalt: o.id, pinHash: H('1234', o.id) });
+mem.staff = [
+  mk({ id: 'st2', name: 'Kanha Lim', username: 'kanha', email: 'k@e.com', sex: 'female', birthday: '2001-03-04',
+    personality: { type: 'ENFP', scores: { E: 80, S: 20, T: 30, J: 25 }, share: true },
+    gstrengths: { top: ['welcomer', 'hardworker', 'friendmaker', 'careful', 'goalsetter'], scores: {}, share: true },
+    apest: { top: ['a', 'e', 'p', 't', 's'], scores: { a: 92, e: 80, p: 60, t: 30, s: 20 }, share: true },
+    wenergy: { top: ['dream', 'rally', 'weigh', 'plan', 'help', 'finish'], scores: { dream: 95, rally: 85, weigh: 50, plan: 40, help: 30, finish: 15 }, share: true } }),
+  mk({ id: 'st3', name: 'Dara Sok', username: 'dara', email: 'd@e.com' }),
+  mk({ id: 'st4', name: 'Vuthy Chan', username: 'vuthy', email: 'v@e.com', dept: 'Campus Leadership', ministry: 'Campus Director' }),
+  mk({ id: 'st5', name: 'Bopha Poi', username: 'bopha', email: 'b@e.com', campus: 'poipet', dept: 'Campus Leadership', ministry: 'Campus Director' }),
+  { id: 'ap1', kind: 'applicant', name: 'App Licant', username: 'appl', active: true, campus: 'siemreap', pinSalt: 'ap1', pinHash: H('1234', 'ap1'), applicant: { type: 'student', school: 'dts' } }
+];
+const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.png': 'image/png' };
+const srv = http.createServer(async (req, res) => {
+  if (req.url.indexOf('/.netlify/functions/api') === 0) {
+    let b = ''; for await (const c of req) b += c;
+    const r = await api.default({ method: 'POST', json: async () => JSON.parse(b || '{}'), headers: new Map() }, {});
+    const t = await r.text(); res.writeHead(r.status || 200, { 'Content-Type': 'application/json' }); res.end(t); return;
+  }
+  let u = req.url.split('?')[0]; if (u === '/') u = '/index.html';
+  const f = path.join(PUBLIC, u);
+  if (!fs.existsSync(f) || fs.statSync(f).isDirectory()) { res.writeHead(404); res.end(); return; }
+  res.writeHead(200, { 'Content-Type': TYPES[path.extname(f)] || 'text/plain' }); res.end(fs.readFileSync(f));
+});
+await new Promise(r => srv.listen(0, r));
+const BASE = 'http://127.0.0.1:' + srv.address().port;
+
+let pass = 0, fail = 0;
+function ok(name, cond, extra) {
+  if (cond) { pass++; console.log('ok   ' + name + (extra ? '  → ' + extra : '')); }
+  else { fail++; console.log('FAIL ' + name + (extra ? '  → ' + extra : '')); }
+}
+
+
+
+const browser = await chromium.launch({ executablePath: CHROMIUM });
+const errors = [];
+async function open(user, opts) {
+  opts = opts || {};
+  const ctx = await browser.newContext({ ...devices['iPhone 13'], deviceScaleFactor: 1, timezoneId: 'Asia/Phnom_Penh' });
+  const page = await ctx.newPage();
+  page.on('pageerror', e => errors.push('PAGEERROR ' + e.message));
+  page.on('dialog', d => d.accept());
+  await page.route('**fonts.g**', r => r.abort());
+  if (opts.now) await pinClock(page, opts.now);
+  await page.addInitScript(a => { localStorage.setItem('gp-staff', JSON.stringify({ user: a.u, pin: '1234' })); if (a.tue) localStorage.setItem('gp-tue-test', '1'); }, { u: user, tue: !!opts.tue });
+  await page.goto(BASE + '/teams.html', { waitUntil: 'load' });
+  await page.waitForSelector('nav.bottom button', { timeout: 15000 });
+  await page.waitForTimeout(900);
+  return { ctx, page };
+}
+const call = async (fn, args) => (await (await api.default({ method: 'POST', json: async () => ({ fn, args }), headers: new Map() }, {})).json());
+const ymd = d => new Date(d.getTime() + 7 * 3600e3).toISOString().slice(0, 10);
+
+try {
+  /* ---------- a person's own rocks: theirs alone ---------- */
+  let r = await call('saveRock', ['kanha', '1234', { campus: 'siemreap', dept: '_me', ministry: '', title: 'Read through the Gospels', status: 'on' }]);
+  const mine = (r.rocks || []).find(x => x.id === r.saved) || {};
+  ok('anyone can set a rock of their own, and sees it in the answer', r.ok && mine.dept === '_me' && mine.owner === 'st2', JSON.stringify(mine));
+  r = await call('saveRock', ['kanha', '1234', { campus: 'poipet', dept: '_me', ministry: 'Cafe', title: 'Elsewhere', owner: 'st3' }]);
+  const el = (r.rocks || []).find(x => x.id === r.saved) || {};
+  ok('… always on their own campus, owned by them, with no ministry', r.ok && el.campus === 'siemreap' && el.owner === 'st2' && !el.ministry, JSON.stringify(el));
+  for (const t of ['Three', 'Four', 'Five']) await call('saveRock', ['kanha', '1234', { campus: 'siemreap', dept: '_me', title: t }]);
+  r = await call('saveRock', ['kanha', '1234', { campus: 'siemreap', dept: '_me', title: 'Six' }]);
+  ok('five a quarter at most', !r.ok && r.err === 'dept_full', JSON.stringify(r));
+  for (const u of ['dara', 'vuthy']) {
+    const b = await call('getMyBoot', [u, '1234']);
+    ok(u + ' never sees someone else’s own rocks — not in the boot', b.ok && !(b.rocks || []).some(x => x.dept === '_me'), (b.rocks || []).length + ' rocks');
+  }
+  r = await call('saveRock', ['dara', '1234', { campus: 'siemreap', dept: 'Community Service', ministry: 'Cafe', title: 'Cafe rock' }]);
+  ok('… nor in the answer to their own save', r.ok && !(r.rocks || []).some(x => x.dept === '_me'));
+  r = await call('saveRock', ['dara', '1234', { id: mine.id, campus: 'siemreap', dept: '_me', title: 'Taken over' }]);
+  const still = async () => ((await call('getMyBoot', ['kanha', '1234'])).rocks || []).find(x => x.id === mine.id) || {};
+  ok('… and can’t change it (a save naming its id makes a rock of their own instead)', (await still()).title === 'Read through the Gospels' && (!r.ok || r.saved !== mine.id));
+  r = await call('deleteRock', ['dara', '1234', mine.id]);
+  ok('… or delete it', !!(await still()).id);
+  r = await call('saveRock', ['vuthy', '1234', { id: mine.id, campus: 'siemreap', dept: '_me', title: 'Leader edit' }]);
+  ok('… not even Campus Leadership', (await still()).title === 'Read through the Gospels' && r.saved !== mine.id);
+  const lo = await call('getMyBoot', ['kanha', '1234']);
+  ok('the owner sees all five', (lo.rocks || []).filter(x => x.dept === '_me').length === 5);
+
+  /* ---------- the tasks for today and the week ---------- */
+  const gt = await call('getGpTasks', ['kanha', '1234']);
+  const inbox = (gt.lists || []).find(l => l.scope === 'personal');
+  const today = ymd(new Date()), later = ymd(new Date(Date.now() + 30 * 864e5));
+  await call('saveGpTask', ['kanha', '1234', { listId: inbox.id, title: 'Call the printer', due: today }]);
+  await call('saveGpTask', ['kanha', '1234', { listId: inbox.id, title: 'Far away thing', due: later }]);
+  const b2 = await call('getMyBoot', ['kanha', '1234']);
+  const I = b2.gpTaskInfo || {};
+  ok('the boot carries the Inbox and the open to-dos', I.inboxId === inbox.id && (I.todo || []).some(x => x.title === 'Call the printer'), JSON.stringify(I).slice(0, 200));
+  ok('… only those due within about a week', !(I.todo || []).some(x => x.title === 'Far away thing'));
+
+  /* ---------- the page ---------- */
+  const { ctx, page } = await open('kanha');
+  ok('the bottom bar: My Home, My Ministry, Team, Calendar, Profile', (await page.$$eval('nav.bottom button', b => b.map(x => x.dataset.tab).join())) === 'week,ministry,team,calendar,profile');
+  const order = await page.$$eval('#hmQuarter, #sec-goals, #hmToday, #hmMinistry', els => els.map(e => e.id));
+  ok('My Home in order: the quarter, the week’s goals, today, then my ministry', order.join() === 'hmQuarter,sec-goals,hmToday,hmMinistry', order.join());
+  const q = await page.$eval('#hmQuarter', e => e.innerText);
+  ok('this quarter shows my own rocks', /Read through the Gospels/.test(q) && /Five/.test(q), q.slice(0, 160));
+  ok('today shows what is due, with the habits', /Call the printer/.test(await page.$eval('#hmToday', e => e.innerText)) && !!(await page.$('#hmToday #sec-habits')));
+  ok('the dashboard card keeps no widgets and no habit row', !(await page.$('.myHero #dashWidgets')) && !(await page.$('.myHero .dashRow[data-dashrow="habits"]')));
+  ok('the verse and Secret Santa sit quietly at the end', await page.evaluate(() => { const q = document.querySelector('.hmQuiet'); return !q || !q.nextElementSibling || q.compareDocumentPosition(document.querySelector('#hmMinistry')) & Node.DOCUMENT_POSITION_PRECEDING; }));
+  const tid = await page.$eval('[data-hmtick]', e => e.getAttribute('data-hmtick'));
+  await page.click('[data-hmtick="' + tid + '"]'); await page.waitForTimeout(1200);
+  const gt2 = await call('getGpTasks', ['kanha', '1234']);
+  ok('ticking a to-do marks it done', (gt2.tasks || []).some(x => x.id === tid && x.done), tid);
+  await page.fill('#hmAddIn', 'Buy coffee for Tuesday'); await page.click('#hmAddBtn'); await page.waitForTimeout(1200);
+  const gt3 = await call('getGpTasks', ['kanha', '1234']);
+  ok('adding a to-do puts it in the Inbox, due today', (gt3.tasks || []).some(x => x.title === 'Buy coffee for Tuesday' && x.due === today && x.listId === inbox.id));
+  ok('… and shows it', /Buy coffee for Tuesday/.test(await page.$eval('#hmToday', e => e.innerText)));
+  await page.click('nav.bottom [data-tab="calendar"]'); await page.waitForTimeout(800);
+  ok('the Calendar tab opens the calendar', await page.evaluate(() => S.view) === 'calendar');
+  await page.click('#menuBtn'); await page.click('[data-menu-item="health"]'); await page.waitForTimeout(600);
+  ok('Health is in ☰', await page.evaluate(() => S.view) === 'health');
+  await ctx.close();
+
+  /* ---------- Tuesday: the check-in opens by itself, once a day ---------- */
+  const tue = new Date('2026-12-15T09:00:00+07:00');
+  const t1 = await open('dara', { now: tue, tue: true }); await t1.page.waitForTimeout(1200);
+  ok('on a Tuesday the weekly check-in opens by itself', await t1.page.evaluate(() => S.view) === 'health');
+  await t1.page.click('nav.bottom [data-tab="week"]'); await t1.page.reload({ waitUntil: 'load' }); await t1.page.waitForSelector('nav.bottom button'); await t1.page.waitForTimeout(1500);
+  ok('… only once that day', await t1.page.evaluate(() => S.view) === 'week');
+  await t1.ctx.close();
+  const wed = await open('vuthy', { now: new Date('2026-12-16T09:00:00+07:00'), tue: true }); await wed.page.waitForTimeout(1200);
+  ok('… not on another day', await wed.page.evaluate(() => S.view) === 'week');
+  await wed.ctx.close();
+  ok('no page errors', !errors.length, errors.join(' | '));
+} catch (e) { fail++; console.log('CRASH', e && e.stack || e); }
+await browser.close(); srv.close();
+console.log(`\n${pass} passed, ${fail} failed`);
+process.exit(fail ? 1 : 0);

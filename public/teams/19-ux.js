@@ -293,7 +293,7 @@ function gpBannerOpen_(){
    - Saved with `saveDashLayout` (`{apps, widgets, rows}`, on the staff record; the apps also as `quickApps`) a moment
      after each change (`dashSoon_`), and at once on Done. */
 // Dec 2026: 💰 Finance (My finances, 34-myfinance.js) came with the card, first.
-var QA_DEFAULT=['finance','evqr','caltasks','library','khmer','leave'],   /* evqr: everyone's invite QR (Dec 2026, Andrew: "roll this out for everybody on our base") */
+var QA_DEFAULT=['finance','evqr','caltasks','library','khmer','leave'],   /* caltasks: off the dock while the Calendar is in the bottom bar (HOME_FOCUS, dashLayout_) */   /* evqr: everyone's invite QR (Dec 2026, Andrew: "roll this out for everybody on our base") */
     QA_MAX=10, QA_HOLD_MS=450, DASH_HOLD_MS=450;
 var QA_SKIP={ applogout:1, boardlogout:1, stuexit:1, openapp:1, stuportal:1, guestreg:1, guestlogin:1 };
 var DASH_LOCKED_APPS=QA_DEFAULT;
@@ -321,8 +321,10 @@ function dashLayout_(){
   var apps=dashUniq_((Array.isArray(L.apps) ? L.apps : (Array.isArray(S.me.quickApps) ? S.me.quickApps : QA_DEFAULT)).map(function(id){ return id==='support' ? 'finance' : id; }));
   if(apps.indexOf('finance')<0) apps.unshift('finance');   // My finances came with the card in Dec 2026: first, for a layout saved before
   DASH_LOCKED_APPS.forEach(function(id){ if(apps.indexOf(id)<0) apps.push(id); });
-  var widgets=dashUniq_(Array.isArray(L.widgets) ? L.widgets : DASH_W_LOCKED).filter(function(id){ return DASH_W_LOCKED.indexOf(id)>-1 || DASH_W_EXTRA.indexOf(id)>-1; });
-  DASH_W_LOCKED.forEach(function(id){ if(widgets.indexOf(id)<0) widgets.push(id); });
+  if(typeof HOME_FOCUS!=='undefined' && HOME_FOCUS) apps=apps.filter(function(id){ return id!=='caltasks'; });   // the bottom bar has it now
+  var WL=dashWLocked_(), focus=WL!==DASH_W_LOCKED;
+  var widgets=dashUniq_(Array.isArray(L.widgets) ? L.widgets : WL).filter(function(id){ return focus ? DASH_W_EXTRA.indexOf(id)>-1 : (DASH_W_LOCKED.indexOf(id)>-1 || DASH_W_EXTRA.indexOf(id)>-1); });
+  WL.forEach(function(id){ if(widgets.indexOf(id)<0) widgets.push(id); });
   var rows=dashUniq_(Array.isArray(L.rows) ? L.rows : DASH_ROWS).filter(function(id){ return DASH_ROWS.indexOf(id)>-1 || DASH_ROW_EXTRA.indexOf(id)>-1; });
   if(!L.v) rows=rows.filter(function(id){ return id!=='reading'; });   // a layout saved before v2 had the reading row only because it came with the card
   DASH_ROWS.forEach(function(id){ if(rows.indexOf(id)<0) rows.push(id); });
@@ -456,8 +458,14 @@ function dashHabitGo_(what){
 }
 
 /* ---- the card ---- */
+/* My Home's three horizons (56-home.js) show the goals, habits, health and tasks themselves: the card keeps no widgets, and the habit row
+   sits in Today */
+function dashFocus_(){ return typeof HOME_FOCUS!=='undefined' && HOME_FOCUS && !S.student; }
+/* the four that came with the card are Home's own cards now; widgets someone adds (days off, mentor, streak, books…) still show */
+function dashWLocked_(){ return dashFocus_() ? [] : DASH_W_LOCKED; }
+function dashHide_(b, L){ return dashFocus_() && (b==='row:habits' || (b==='widgets' && !(L && L.widgets && L.widgets.length))); }
 function dashBodyHtml_(c){
-  if(!qaOn_()) return dashWidgetsHtml_(c, { widgets:DASH_W_LOCKED, apps:[], rows:DASH_ROWS }, false)+DASH_ROWS.map(dashRowHtml_).join('');
+  if(!qaOn_()) return (dashHide_('widgets') ? '' : dashWidgetsHtml_(c, { widgets:DASH_W_LOCKED, apps:[], rows:DASH_ROWS }, false))+DASH_ROWS.filter(function(r){ return !dashHide_('row:'+r); }).map(dashRowHtml_).join('');
   var L=dashLayout_(), edit=!!S.qaEdit;
   var h = edit
     ? '<div class="dashEditBar"><button class="dashPlus" id="qaAdd" aria-label="'+esc(t('Add to your dashboard'))+'">＋</button>'+
@@ -466,7 +474,7 @@ function dashBodyHtml_(c){
     : '<button class="dashPencil" id="qaEditBtn" aria-label="'+esc(t('Arrange your dashboard'))+'">✎</button>';
   /* each block can go anywhere: in edit mode the apps and the widgets have a grip to move the whole group by; a row is moved by itself */
   var grip=function(label){ return edit ? '<span class="dashGrip" aria-hidden="true">⠿ '+esc(label)+'</span>' : ''; };
-  h+='<div id="dashBlocks">'+L.order.map(function(b){
+  h+='<div id="dashBlocks">'+L.order.filter(function(b){ return !dashHide_(b, L); }).map(function(b){
     var inner = b==='apps' ? (qaBarHtml_() ? grip(t('Apps'))+qaBarHtml_() : '') : b==='widgets' ? grip(t('Widgets'))+dashWidgetsHtml_(c, L, edit) : dashRowHtml_(b.slice(4), edit);
     return inner ? '<div class="dashBlock" data-dashblock="'+esc(b)+'">'+inner+'</div>' : '';
   }).join('')+'</div>';
@@ -570,7 +578,7 @@ function bindQuickApps_(){
   Array.prototype.forEach.call(hero.querySelectorAll('[data-dashrm]'), function(b){ b.onclick=function(e){ e.stopPropagation(); gpTap();
     var v=b.getAttribute('data-dashrm'), kind=v.slice(0,1), id=v.slice(2), L=dashLayout_();
     if(kind==='a' && DASH_LOCKED_APPS.indexOf(id)<0) L.apps=L.apps.filter(function(x){ return x!==id; });
-    if(kind==='w' && DASH_W_LOCKED.indexOf(id)<0) L.widgets=L.widgets.filter(function(x){ return x!==id; });
+    if(kind==='w' && dashWLocked_().indexOf(id)<0) L.widgets=L.widgets.filter(function(x){ return x!==id; });
     if(kind==='r' && DASH_ROWS.indexOf(id)<0) L.rows=L.rows.filter(function(x){ return x!==id; });
     dashSet_(L); render(); }; });
   if(S.qaEdit){

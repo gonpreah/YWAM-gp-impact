@@ -110,3 +110,10 @@ export async function mmMap(page) {
   await page.click('.mmTabs .gtTab:first-child'); await page.waitForTimeout(300);
   return { top, tools, toolNames, plan };
 }
+
+/* Health left the bottom bar (Dec 2026): a test opens it through ☰ → Health. */
+export async function openHealth(page) {
+  await page.click('#menuBtn');
+  await page.waitForSelector('[data-menu-item="health"]', { timeout: 5000 });
+  await page.click('[data-menu-item="health"]');
+}

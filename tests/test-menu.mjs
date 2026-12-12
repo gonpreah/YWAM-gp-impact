@@ -71,14 +71,14 @@ async function menuOf(who) {
    Leadership (and those who use them); Jobs & your plan shows October to February. */
 const J = [9, 10, 11, 0, 1].includes(new Date().getMonth()) ? ' jobs' : '';
 const EXPECT = {
-  staff: 'base ywamgp bible tests' + J + ' goals mentor # Operations sched',
-  hosp: 'base ywamgp bible tests' + J + ' goals mentor # Operations sched hosp',
-  hospLeader: 'base ywamgp qreport bible tests' + J + ' goals mentor # Operations sched hosp',
-  teamsLeader: 'base ywamgp qreport bible tests' + J + ' goals mentor # Operations sched # Applications portal portalapp',
-  cafeLeader: 'base ywamgp qreport bible tests' + J + ' goals mentor # Operations sched',
-  hr: 'base ywamgp bible tests' + J + ' goals mentor # Operations sched # Admin hr',
-  lead: 'base ywamgp qreport bible p360 tests jobs goals mentor # Operations sched cninv cnrota # Admin hr',   // Campus Leadership: HR (Nov 2026)
-  admin: 'base ywamgp bdhub qreport bible p360 tests jobs goals mentor # Operations sched cninv cnrota hosp # Applications portal portalapp # Admin hr admin kmreview',   // bdhub: 🛡️ Advisory Board
+  staff: 'base ywamgp bible tests health' + J + ' goals mentor # Operations sched',
+  hosp: 'base ywamgp bible tests health' + J + ' goals mentor # Operations sched hosp',
+  hospLeader: 'base ywamgp qreport bible tests health' + J + ' goals mentor # Operations sched hosp',
+  teamsLeader: 'base ywamgp qreport bible tests health' + J + ' goals mentor # Operations sched # Applications portal portalapp',
+  cafeLeader: 'base ywamgp qreport bible tests health' + J + ' goals mentor # Operations sched',
+  hr: 'base ywamgp bible tests health' + J + ' goals mentor # Operations sched # Admin hr',
+  lead: 'base ywamgp qreport bible p360 tests health jobs goals mentor # Operations sched cninv cnrota # Admin hr',   // Campus Leadership: HR (Nov 2026)
+  admin: 'base ywamgp bdhub qreport bible p360 tests health jobs goals mentor # Operations sched cninv cnrota hosp # Applications portal portalapp # Admin hr admin kmreview',   // bdhub: 🛡️ Advisory Board
 };
 const WHOS = {};
 for (const k of Object.keys(EXPECT)) {

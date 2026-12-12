@@ -5709,6 +5709,32 @@ or 3 games … a retro gamey vibe … a character from their personality tests �
   rolling up to their leader's; sharing a life plan with a mentor or leadership.
 - tests/test-life-game.mjs (server and page; `LG_SHOTS=<folder>` saves pictures). Khmer §259. sw.js SHELL v65.
 
+## My Home in three horizons (teams/56-home.js, Dec 2026, Uriah)
+"See the breakdown between quarterly rocks, weekly tasks, and daily to-do list … all three on the page … moving the Santa and the Bible
+down … reflect what your ministry is … I don't think we need the health thing in the bottom … I like the calendar tasks for the bottom
+tab instead of health." This replaces "My Home — the layout" and the dashboard card's widgets where they differ.
+- **The page** (`homeFocusHtml_`, from `homeHtml` while `hmOn_()`): the dark card (quick apps, this week's chores, the base) — **no
+  widgets** unless the person added some (Days off, Mentor, Streak, Books…; `dashWLocked_()` is [] and `dashHide_(b, L)` hides an empty
+  widgets block and the habit row) — then **🎯 This quarter** (`#hmQuarter`: my own rocks, then "With my name on them"), **this week**
+  (the three weekly goals, `#sec-goals`, and `#hmWeekTasks` — tasks due later this week), **✅ Today** (`#hmToday`: to-dos due today or
+  overdue `[data-hmtick]`, a quick add into the Inbox due today `#hmAddIn` / `#hmAddBtn`, "All my tasks", and the habit ticks), **your
+  ministry** (`#hmMinistry`: its rocks on track, `#hmMinToday` Today's numbers, `#hmMinOpen`), Coming up, and last, quietly, the verse of
+  the day and Secret Santa (`.hmQuiet`).
+- **Rocks for everyone** (api.js `PERSONAL_ROCK_DEPT` '_me', `ME_ROCK` on the page): a rock in the one `rocks` store with dept `_me`,
+  always the writer's own campus, no ministry, owned by them, five a quarter (`PERSONAL_ROCK_MAX`, `dept_full`). **Theirs alone**:
+  `rocksSeen_(s, list)` strips everyone else's from the boot and every `saveRock` / `deleteRock` answer; nobody else can change or
+  delete one (a save naming its id makes a rock of the caller's own); left out of Loose ends, the board's copy and its overview.
+  **From the life game**: this quarter's quest (`hmGameQuest_`) is offered as "Make it a rock" (`#hmUseGame`).
+- **The boot's `gpTaskInfo`** now carries `todo` (open tasks given to me, or unassigned in my Inbox, due within about a week or
+  overdue, ≤40) and `inboxId`.
+- **Bottom bar**: My Home · My Ministry · Team · **Calendar** (`calendar`, GP Calendar/Tasks; lit on the tasks page too) · Profile.
+  Health is in ☰ (`health`); GP Calendar/Tasks left the dock and is tucked in ☰ (`menuQuiet_`). A guest's bar is unchanged.
+- **Tuesday**: on `CHECKIN_DOW`, while this week's check-in isn't in, the app opens Health on this week's form by itself, once a day a
+  person (`hmTuesday_`, `gp-tue-pop`); not under a test browser unless `gp-tue-test` is set.
+- **`HOME_FOCUS`** (56-home.js) false — or `gp-home-classic` on the phone — gives My Home as it was (widgets, the habit row, Health
+  in the bar). test-quick-apps-ui and test-home-layout-ui set it to test the card's editing; a test opening Health uses
+  `openHealth(page)` from tests/env.mjs. tests/test-home-focus.mjs. Khmer: inline {en, km} in `HM_TX`. sw.js SHELL v67.
+
 ## My UofN degree (teams/55-uofn.js; api.js "My UofN degree", Dec 2026, Uriah)
 "A path to finish a U of N degree … what schools have they done so far, and then how far are they to completing … what other courses would
 they need to do." The rules are UofN's own, read from uofn.edu → Academics → Degree Requirements (Dec 2026): one full week = one credit;

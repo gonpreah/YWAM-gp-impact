@@ -2989,6 +2989,11 @@ const ROCKS_START = { year: 2026, q: 4, from: '2026-09-28' };   // the quarter t
 const ROCK_STATUS = ['on', 'off', 'done'];
 const ROCK_MAX = { title: 120, note: 1200, each: 10, total: 8000 };
 const ROCK_DEPT_MAX = 4;   // a department's own rocks a quarter
+/* Everyone's own rocks (Dec 2026, Uriah: "rocks for everybody … apply them from the game"): dept '_me' on their campus, owner = them,
+   1–5 a quarter. Theirs alone: only the owner is sent them (rocksSeen_), and no team list, report, pulse or board counts them. */
+const PERSONAL_ROCK_DEPT = '_me', PERSONAL_ROCK_MAX = 5;
+function isMeRock_(r) { return !!r && r.dept === PERSONAL_ROCK_DEPT; }
+function rocksSeen_(s, list) { return (list || []).filter(function (r) { return !isMeRock_(r) || (s && r.owner === s.id); }); }
 /* How a metric adds up over weeks — public/taxonomy.js's modeOf() and its LATEST_SET, mirrored
    (tests/test-rocks.mjs fails if they drift). Only used to read an objective's progress once. */
 const LATEST_SET_ = ['Total Staff', 'Staff Debt ($)', 'Base Finances ($)', 'Total in Bank Account ($)',
@@ -3105,6 +3110,7 @@ function canWriteRock_(s, campus, dept, ministry) {
   if (boardScope.getStore()) return !!(s && s.boardRoom && campus === BOARD_ROOM && dept === LEADERSHIP_DEPT && !ministry);   // in the board room: the board's rocks, by its members
   if (!s || isApplicant_(s) || s.active === false || !campus || !dept) return false;
   if (campus === GP_CAMPUS) return dept === GP_DEPT && !ministry && !!(s.isAdmin || gpHome_(s));   // YWAM GP's own rocks: the people whose job it is, and admins
+  if (dept === PERSONAL_ROCK_DEPT) return !ministry && campus === s.campus;   // one's own rocks (whose: rockSave_ / rockDelete_)
   if (s.isAdmin) return true;
   if (campus !== s.campus) return false;
   if (dept === LEADERSHIP_DEPT) return deptOf_(s) === LEADERSHIP_DEPT;
@@ -3130,8 +3136,11 @@ async function rockSave_(s, x, only) {
       campus = str_(x.campus, 40) || s.campus; ministry = str_(x.ministry, 80) || '';
       dept = x.dept ? normDept_(str_(x.dept, 80), ministry, str_(x.campus, 40) || s.campus) : deptOf_(s);
       if (!inRoom && !x.campus && !x.dept && gpHome_(s)) { campus = GP_CAMPUS; dept = GP_DEPT; }   // no place named, and their job is YWAM GP: YWAM GP's own
-      if (dept === LEADERSHIP_DEPT || campus === GP_CAMPUS) ministry = '';
+      if (dept === LEADERSHIP_DEPT || campus === GP_CAMPUS || dept === PERSONAL_ROCK_DEPT) ministry = '';
+      if (dept === PERSONAL_ROCK_DEPT) campus = s.campus;
     }
+    const meRock = dept === PERSONAL_ROCK_DEPT;
+    if (meRock && prev && prev.owner !== s.id) return { abort: true, ok: false, err: 'not_authorized' };   // someone's own rocks are theirs to change
     const gpRock = !inRoom && campus === GP_CAMPUS && dept === GP_DEPT;
     if ((inRoom ? campus !== BOARD_ROOM : (CAMPUS_IDS_.indexOf(campus) === -1 && !gpRock)) || !dept) return { abort: true, ok: false, err: 'bad_target' };
     if (only && !only({ campus: campus, dept: dept, ministry: ministry })) return { abort: true, ok: false, err: 'not_found' };
@@ -3142,13 +3151,14 @@ async function rockSave_(s, x, only) {
       if (!((year === n.year && q === n.q) || (year === next.year && q === next.q))) { year = prev.year; q = prev.q; }
     } else if (!(year === next.year && q === next.q)) { year = n.year; q = n.q; }
     const who = typeof x.owner === 'string' && (inRoom ? inRoom[x.owner] != null : staff.some(function (p) { return p.id === x.owner && (gpRock ? (gpHome_(p) || gpRolesOf_(p).length > 0) : p.campus === campus) && p.active !== false && !p.archived && !isApplicant_(p); }));
-    const owner = who ? x.owner : (prev && x.owner === prev.owner ? prev.owner || '' : '');   // someone who has since left keeps their rock until it is given to another
+    const owner = meRock ? s.id : who ? x.owner : (prev && x.owner === prev.owner ? prev.owner || '' : '');   // someone who has since left keeps their rock until it is given to another
     const same = function (r) { return r !== prev && r.campus === campus && r.dept === dept && (r.ministry || '') === ministry && (r.owner || '') === owner && r.year === year && r.q === q; };
     if ((!prev || (prev.owner || '') !== owner || prev.year !== year || prev.q !== q) && d.rocks.filter(same).length >= ROCK_MAX.each) return { abort: true, ok: false, err: 'too_many' };
     if (!prev && d.rocks.length >= ROCK_MAX.total) return { abort: true, ok: false, err: 'too_many' };
     /* 3–4 a department a quarter (Dec 2026, Andrew: "rocks — 3-4 quarterly goals per department (not ministry level yet)"):
        a department's own rocks (no ministry) on a campus, a fifth refused until one is finished or dropped */
-    const deptRock = !ministry && !inRoom && !gpRock && dept !== LEADERSHIP_DEPT;   // leadership's own are by person, as the meeting lays them out
+    if (meRock && (!prev || prev.year !== year || prev.q !== q) && d.rocks.filter(function (r) { return r !== prev && isMeRock_(r) && r.owner === s.id && r.year === year && r.q === q; }).length >= PERSONAL_ROCK_MAX) return { abort: true, ok: false, err: 'dept_full', max: PERSONAL_ROCK_MAX };
+    const deptRock = !ministry && !inRoom && !gpRock && !meRock && dept !== LEADERSHIP_DEPT;   // leadership's own are by person, as the meeting lays them out
     const sameDept = function (r) { return r !== prev && r.campus === campus && r.dept === dept && !(r.ministry || '') && r.year === year && r.q === q; };
     if (deptRock && (!prev || prev.year !== year || prev.q !== q) && d.rocks.filter(sameDept).length >= ROCK_DEPT_MAX) return { abort: true, ok: false, err: 'dept_full', max: ROCK_DEPT_MAX };
     const now = new Date().toISOString();
@@ -3179,7 +3189,7 @@ async function rockDelete_(s, id, only) {
     const i = d.rocks.findIndex(function (r) { return r.id === id; });
     if (i === -1 || (only && !only(d.rocks[i]))) return { abort: true, ok: false, err: 'not_found' };
     const r = d.rocks[i];
-    if (!canWriteRock_(s, r.campus, r.dept, r.ministry || '')) return { abort: true, ok: false, err: 'not_authorized' };
+    if (!canWriteRock_(s, r.campus, r.dept, r.ministry || '') || (isMeRock_(r) && r.owner !== s.id)) return { abort: true, ok: false, err: 'not_authorized' };
     if (!((r.year === n.year && r.q === n.q) || (r.year === next.year && r.q === next.q))) return { abort: true, ok: false, err: 'past' };
     d.rocks.splice(i, 1);
     return { ok: true, rocks: d.rocks };
@@ -3188,12 +3198,16 @@ async function rockDelete_(s, id, only) {
 async function saveRock(username, pin, x) {
   const s = await verifyStaff_(username, pin);
   if (!s) return { ok: false };
-  return rockSave_(s, x);
+  const r = await rockSave_(s, x);
+  if (r && r.rocks) r.rocks = rocksSeen_(s, r.rocks);
+  return r;
 }
 async function deleteRock(username, pin, id) {
   const s = await verifyStaff_(username, pin);
   if (!s) return { ok: false };
-  return rockDelete_(s, String(id || ''));
+  const r = await rockDelete_(s, String(id || ''));
+  if (r && r.rocks) r.rocks = rocksSeen_(s, r.rocks);
+  return r;
 }
 
 /* ==================== weekly goals ====================
@@ -8580,7 +8594,7 @@ async function getMyBoot(username, pin) {
     required: (reqDocs && !isApplicant_(s)) ? requiredFor_(s, reqDocs) : null,
     // admins only: when the nightly backup last ran (netlify/functions/backup.js)
     org: await part(function () { return getYwamGp(username, pin); }),   // titles, YWAM GP roles, the advisory board
-    rocks: (await part(getRocks_)) || [],   // the quarter's priorities, every team's on both campuses (they replaced the objectives)
+    rocks: rocksSeen_(s, (await part(getRocks_)) || []),   // the quarter's priorities, every team's on both campuses (they replaced the objectives)
     kmFixes: await part(async function () { return kmFixesOf_(await getKmReview_()); }),   // a Khmer reviewer's corrections, live for everyone
     push: await part(async function () { const k = await pushKeys_(); return k ? { key: k.pub, prefs: pushPrefsOf_(s) } : null; }),   // reminders: the app's public key and your times
     backup: s.isAdmin ? await part(backupStatus_) : null,
@@ -18723,7 +18737,7 @@ async function adminLooseEnds(username, pin) {
   Object.keys(np).forEach(function (k) { people[k] = { main: np[k].main || '', backup: np[k].backup || '' }; });
   /* this quarter's rocks (the app's 13-week quarter of the week year) that are still open, with when each was last touched */
   const quarter = meetQ_(wk);
-  const open = rocks.filter(function (r) { return r.year === wkYr && r.q === quarter && r.status !== 'done'; })
+  const open = rocks.filter(function (r) { return !isMeRock_(r) && r.year === wkYr && r.q === quarter && r.status !== 'done'; })
     .map(function (r) { return { id: r.id, campus: r.campus, dept: r.dept, ministry: r.ministry || '', title: r.title, status: r.status, updated: r.updated || r.at || '' }; });
   return {
     ok: true, today: today, week: wk, quarter: quarter, lastWeek: lastWeek, people: people,
@@ -20609,7 +20623,16 @@ async function gpTaskInfo_(s) {
     if (t.status === 'request' && L && L.scope !== 'personal' && gptIn_(s, L) && t.created > since) notices.push({ kind: 'request', id: t.id, title: t.title, at: t.created, by: t.by, from: t.from ? t.from.label : '', list: L.title });
     if (t.status === 'declined' && t.by === s.id && (t.updated || '') > since) notices.push({ kind: 'declined', id: t.id, title: t.title, at: t.updated, by: t.decidedBy || '', list: L ? L.title : '' });
   });
-  return { open: mine.length, inbox: inbox, due: mine.filter(function (t) { return t.due && t.due <= baseToday_(); }).length, notices: notices.slice(-30) };
+  /* My Home's three horizons (teams/56-home.js): the open tasks that are theirs — given to them, or in their Inbox — dated up to a
+     week ahead or overdue, to tick from Home without opening GP Tasks */
+  const week = new Date(Date.now() + 7 * 3600 * 1000 + 8 * 864e5).toISOString().slice(0, 10), seen = {};
+  const todo = d.tasks.filter(function (t) {
+    if (t.done || t.status === 'declined' || t.status === 'request' || !t.due || t.due > week || seen[t.id]) return false;
+    const yes = (t.assignees || []).indexOf(s.id) > -1 || (inboxL && t.listId === inboxL.id && !(t.assignees || []).length);
+    if (yes) seen[t.id] = 1; return yes;
+  }).sort(function (a, b) { return (a.due + (a.time || '')).localeCompare(b.due + (b.time || '')); }).slice(0, 40)
+    .map(function (t) { return { id: t.id, title: t.title, due: t.due, time: t.time || '', done: false }; });
+  return { open: mine.length, inbox: inbox, due: mine.filter(function (t) { return t.due && t.due <= baseToday_(); }).length, notices: notices.slice(-30), todo: todo, inboxId: inboxL ? inboxL.id : '' };
 }
 async function saveGpTaskList(username, pin, list) {
   const s = await gptAuth_(username, pin); if (!s) return { ok: false };
@@ -21352,7 +21375,7 @@ async function getYwamGp(username, pin) {
   const board = (await getBoard_()).filter(function (b) { return b.active !== false; })
     .map(function (b) { return boardOut_(b, staff); }).sort(boardSort_);
   /* the board's quarter report lists each campus's rocks: title and status, nothing else (staff have them all from their boot) */
-  const rocks = v.kind === 'board' ? (await getRocks_()).map(function (r) { return { id: r.id, campus: r.campus, dept: r.dept, ministry: r.ministry || '', year: r.year, q: r.q, title: r.title, status: r.status, pct: r.pct }; }) : undefined;
+  const rocks = v.kind === 'board' ? (await getRocks_()).filter(function (r) { return !isMeRock_(r); }).map(function (r) { return { id: r.id, campus: r.campus, dept: r.dept, ministry: r.ministry || '', year: r.year, q: r.q, title: r.title, status: r.status, pct: r.pct }; }) : undefined;
   return { ok: true, viewer: v.kind, me: v.kind === 'board' ? boardOut_(v.who, staff) : null, rocks: rocks,
     titles: titles, gpRoles: order, gpRolesCustom: custom,
     oversee: v.kind === 'staff' && gpTeamSees_(v.who),
@@ -21622,7 +21645,8 @@ async function boardRoom(username, pin, fn, args) {
 async function getBoardOverview(username, pin) {
   const A = await overseeAuth_(username, pin); if (A.out) return A.out;
   const v = A.v, today = baseToday_(), wk = isoWeek_(today), yr = weekYear_(today), month = today.slice(0, 7);
-  const [staffAll, board, entries, trips, ones, rocks] = await Promise.all([getStaff_(), getBoard_(), getEntries_(), getTrips_(), getOneOnOnes_(), getRocks_()]);
+  const [staffAll, board, entries, trips, ones, rocksAll] = await Promise.all([getStaff_(), getBoard_(), getEntries_(), getTrips_(), getOneOnOnes_(), getRocks_()]);
+  const rocks = rocksAll.filter(function (r) { return !isMeRock_(r); });   // never anyone's own rocks
   const mon = new Date(today + 'T00:00:00Z'); mon.setUTCDate(mon.getUTCDate() - ((mon.getUTCDay() + 6) % 7));
   const sun = new Date(mon); sun.setUTCDate(sun.getUTCDate() + 6);
   const wa = mon.toISOString().slice(0, 10), wb = sun.toISOString().slice(0, 10);

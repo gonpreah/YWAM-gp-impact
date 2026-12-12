@@ -29,7 +29,7 @@
 /* Paths and the browser binary come from tests/env.mjs so this runs from a clone
    rather than from one machine's scratch directory. */
 import { weekYearOf } from './clock.mjs';
-import { PUBLIC, CHROMIUM } from './env.mjs';
+import { PUBLIC, CHROMIUM, openHealth } from './env.mjs';
 import { chromium } from 'playwright';
 import http from 'node:http';
 import fs from 'node:fs';
@@ -118,7 +118,7 @@ await page.waitForTimeout(900);
 /* A horizontal control may claim the horizontal axis and no more; a horizontal
    scroller has to name both. `none` is never right on either. */
 console.log('\n=== TOUCH-ACTION ===');
-await page.click('nav.bottom [data-tab="health"]');
+await openHealth(page);
 await page.waitForTimeout(700);
 // weekForm=w opens the form directly, same as clicking #weekStart/#weekEdit
 // would — the button gate itself is test-base.mjs's concern, not this one's.
@@ -175,7 +175,7 @@ const SWIPE_OVER = `(sel, dx, dy) => {
   return el.value;
 }`;
 
-await page.click('nav.bottom [data-tab="health"]');
+await openHealth(page);
 await page.waitForTimeout(700);
 await page.evaluate(w => { S.healthWeek = w; S.weekDraft = null; S.weekDraftFor = null; S.weekForm = w; render(); }, WK);
 await page.waitForTimeout(700);
@@ -253,7 +253,7 @@ if (!control || control.moved <= 40) {
   const goalUp = await swipe('.gSlide', 0, -220);
   ok('an upward swipe starting on a goal slider scrolls the page', goalUp && goalUp.moved > 40, 'moved ' + (goalUp && goalUp.moved) + 'px');
 
-  await page.click('nav.bottom [data-tab="health"]');
+  await openHealth(page);
   await page.waitForTimeout(700);
   await page.evaluate(w => { S.healthWeek = w; S.weekDraft = null; S.weekDraftFor = null; S.weekForm = w; render(); }, WK);
   await page.waitForTimeout(700);

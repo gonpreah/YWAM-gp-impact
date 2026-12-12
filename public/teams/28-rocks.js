@@ -68,6 +68,7 @@ function rkKey_(campus, dept, ministry){ return campus+'|'+dept+'|'+(ministry||'
 function rkCanWrite_(campus, dept, ministry){
   var me=S.me; if(!me || !S.auth || !S.auth.user || S.guest || S.stuPreview) return false;
   if(campus===GP_ROCK.campus) return dept===GP_ROCK.dept && !ministry && !!(me.isAdmin || me.gpHome);   // YWAM GP's own rocks: the people whose job it is, and admins
+  if(dept===ME_ROCK) return !ministry && campus===me.campus;   // one's own rocks (56-home.js)
   if(me.isAdmin) return true;
   if(campus!==me.campus) return false;
   if(dept===BL_DEPT) return me.dept===BL_DEPT;
@@ -117,10 +118,10 @@ function rockHtml_(r, o){
 function rkFormHtml_(){
   var f=rkT_().form;
   var h='<div class="card rkForm" id="rkForm"><label class="f" style="margin-top:0">'+esc(t('The rock'))+'</label><input type="text" data-rkf="title" maxlength="120" value="'+esc(f.title||'')+'">'+
-    '<label class="f">'+esc(t('Whose is it?'))+'</label>'+ppickHtml_({ key:'rko', people:rkPeople_(f.campus, f.dept, f.ministry), chosen:f.owner ? [f.owner] : [], multi:false, placeholder:t('Type a name — or leave empty for the whole team'),
+    (f.dept===ME_ROCK ? '' : '<label class="f">'+esc(t('Whose is it?'))+'</label>'+ppickHtml_({ key:'rko', people:rkPeople_(f.campus, f.dept, f.ministry), chosen:f.owner ? [f.owner] : [], multi:false, placeholder:t('Type a name — or leave empty for the whole team'),
       onPick:function(id){ rkT_().form.owner=id; render(); }, onRemove:function(){ rkT_().form.owner=''; render(); } })+
-    (f.owner ? '' : '<p class="hint" style="margin:4px 0 0">🤝 '+esc(t('Nobody picked: it is the whole team’s rock.'))+'</p>')+
-    (f.campus===S.me.campus && !f.ministry ? rkScorePickHtml_('data-rkf="scoreId"', f.scoreId) : '')+
+    (f.owner ? '' : '<p class="hint" style="margin:4px 0 0">🤝 '+esc(t('Nobody picked: it is the whole team’s rock.'))+'</p>'))+
+    (f.campus===S.me.campus && !f.ministry && f.dept!==ME_ROCK ? rkScorePickHtml_('data-rkf="scoreId"', f.scoreId) : '')+
     '<label class="f">'+esc(t('How far along?'))+'</label><div class="rkPctRow"><input type="range" class="gSlide rkSlide" min="0" max="100" step="5" value="'+(f.pct||0)+'" data-rkfpct="1" style="'+ringVars(f.pct||0)+'" aria-label="'+esc(t('How far along'))+'"><span class="rkPctVal" style="color:'+pctColor(f.pct||0)+'">'+(f.pct||0)+'%</span></div>'+
     '<label class="f">'+esc(t('A short note (optional)'))+'</label><textarea data-rkf="note" rows="3" maxlength="1200" placeholder="'+esc(t('What done looks like, or where it stands'))+'">'+esc(f.note||'')+'</textarea>'+
     '<div class="btnRow" style="margin-top:10px"><button class="btn" id="rkSave">'+esc(t('Save'))+'</button><button class="btn ghost" id="rkCancel">'+esc(t('Cancel'))+'</button></div>'+
@@ -402,7 +403,7 @@ function rkFind_(id){ return rocksAll_().filter(function(r){ return r.id===id; }
 function rkAdd_(key){
   var T=rkT_(), p=key.split('|'), title=String(T.d[key]||'').trim(); if(!title){ showMsg(t('Give it a name first.')); return; }
   var Q=rkQ_(T.q);
-  var x={ campus:p[0], dept:p[1], ministry:p[2]||'', title:title, owner:(p[0]===GP_ROCK.campus ? !!S.me.gpHome : (S.me.campus===p[0] && p[1]!==BL_DEPT && S.me.dept===p[1])) ? S.me.id : '', year:Q.year, q:Q.q, status:'on', note:'' };
+  var x={ campus:p[0], dept:p[1], ministry:p[2]||'', title:title, owner:(p[1]===ME_ROCK || (p[0]===GP_ROCK.campus ? !!S.me.gpHome : (S.me.campus===p[0] && p[1]!==BL_DEPT && S.me.dept===p[1]))) ? S.me.id : '', year:p[1]===ME_ROCK ? rkQ_('now').year : Q.year, q:p[1]===ME_ROCK ? rkQ_('now').q : Q.q, status:'on', note:'' };
   if(T.sug && T.sug[key]) x.scoreId=T.sug[key];
   rkCall_('saveRock', x, function(){ T.d[key]=''; if(T.sug) delete T.sug[key]; });
 }

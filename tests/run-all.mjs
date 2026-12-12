@@ -146,7 +146,7 @@ const BROWSER = [
   'test-ministry-tools-ui.mjs', // My week: log, partners, reflection, base plants; Cafe: open, till, counters, expenses, rota, close, set up; Khmer at 320px
   'test-pip-ui.mjs',         // a performance improvement plan on the page: start from the mentee, goals, share, the person reads and rates, check-in, extend, close; fits 320px
   'test-job-plan-ui.mjs',    // the year's plan on the page: rules, roles that fit, four quarters with EOS's questions, hand in; job descriptions; leaders' views; 320px and Khmer
-  'test-life-game.mjs', 'test-uofn.mjs',      // the life game: the server's rules (private, cleaned), then the page — character from the tests, the map, games, vision, the year's quests, the player card; Khmer and 320px
+  'test-life-game.mjs', 'test-uofn.mjs', 'test-home-focus.mjs',      // the life game: the server's rules (private, cleaned), then the page — character from the tests, the map, games, vision, the year's quests, the player card; Khmer and 320px
   'test-p360-ui.mjs',        // 360 reviews on the page: start with quick picks, answer (a board login too), close, results, plan from a growth area, the quarter's review, share
   'test-lead-roles-ui.mjs',  // each Campus Leadership role its own My Ministry: International, National, a department's Director, untitled; opens on Overview each time
   'test-pull-drill.mjs',    // the pull gesture on both pages, and which figures open

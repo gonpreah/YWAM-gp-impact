@@ -6,7 +6,7 @@
    screen (Next, swipe, Close keeps your place, Continue reading, Done marks it
    read); Khmer at 320px; a failed load offers Try again. */
 import vm from 'node:vm';
-import { REPO, PUBLIC, tmpDir, CHROMIUM } from './env.mjs';
+import { REPO, PUBLIC, tmpDir, CHROMIUM, openHealth } from './env.mjs';
 import { chromium, devices } from 'playwright';
 import http from 'node:http';
 import fs from 'node:fs';
@@ -98,13 +98,13 @@ const realBefore = JSON.stringify(mem);
   await page.waitForSelector('#demoBar', { timeout: 15000 }); await page.waitForTimeout(600);
   ok('?guest=1 opens the preview, saying so on top with Create my profile and Log in', /made up/.test(await page.$eval('#demoBar', e => e.innerText)) && !!(await page.$('#demoReg')) && !!(await page.$('#demoLogin')));
   ok('My Home is the real My Home: the dashboard card, this week’s goals, habits', !!(await page.$('#qaBar')) && /Pray with a customer/.test(await page.$eval('#main', e => e.innerText)) && !!(await page.$('#sec-habits')));
-  ok('the bottom bar is the real one — My Home, My Ministry, Team, Health, Profile', (await page.$$eval('nav.bottom button', bs => bs.map(b => b.getAttribute('data-tab')))).join() === 'week,ministry,team,health,profile');
+  ok('the bottom bar is the real one — My Home, My Ministry, Team, Calendar, Profile', (await page.$$eval('nav.bottom button', bs => bs.map(b => b.getAttribute('data-tab')))).join() === 'week,ministry,team,calendar,profile');
   await page.screenshot({ path: OUT + '/preview-home.png', fullPage: true });
 
   await page.click('nav.bottom button[data-tab="team"]'); await page.waitForTimeout(900);
   const team = await page.$eval('#main', e => e.innerText);
   ok('Team shows the made-up team — and none of the real people', /Grace Miller/.test(team) && /Sophea Chan/.test(team) && !/Real Rina|Emma Hill|Uriah Lyford/.test(team), team.slice(0, 200).replace(/\s+/g, ' '));
-  await page.click('nav.bottom button[data-tab="health"]'); await page.waitForTimeout(900);
+  await openHealth(page); await page.waitForTimeout(900);
   ok('Health shows check-ins (made-up ones)', /check-in/i.test(await page.$eval('#main', e => e.innerText)) && !/needs an account/.test(await page.$eval('#main', e => e.innerText)));
   await page.click('nav.bottom button[data-tab="ministry"]'); await page.waitForTimeout(1200);
   ok('My Ministry opens on the made-up Cafe', /Cafe/.test(await page.$eval('#main', e => e.innerText)));

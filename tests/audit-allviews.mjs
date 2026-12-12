@@ -1,7 +1,7 @@
 /* Visit every screen on both pages and collect anything that errors. */
 /* Paths and the browser binary come from tests/env.mjs so this runs from a clone
    rather than from one machine's scratch directory. */
-import { PUBLIC, CHROMIUM } from './env.mjs';
+import { PUBLIC, CHROMIUM, openHealth } from './env.mjs';
 import { chromium } from 'playwright';
 import http from 'node:http'; import fs from 'node:fs'; import path from 'node:path';
 const ROOT=PUBLIC;
@@ -100,7 +100,7 @@ await visit(p,'My Home: leave request screen',async p=>{await p.click('nav.botto
   const b3=await p.$('#goLeaveFromMe'); if(b3){await b3.click();await p.waitForTimeout(900);}});
 await visit(p,'My Home: profile & settings',async p=>{await p.click('nav.bottom [data-tab="week"]');await p.waitForTimeout(800);
   const b2=await p.$('#goProfileFromMe'); if(b2){await b2.click();await p.waitForTimeout(900);}});
-await visit(p,'Health: week switch',async p=>{await p.click('nav.bottom [data-tab="health"]');await p.waitForTimeout(800);
+await visit(p,'Health: week switch',async p=>{await openHealth(p);await p.waitForTimeout(800);
   if(!(await p.$eval('#healthPrevWeek',b=>b.disabled)))await p.click('#healthPrevWeek');await p.waitForTimeout(800);});   // greyed out in week 1 (28 Dec – 3 Jan): weeks don't cross the year
 await visit(p,'Khmer across all tabs',async p=>{await p.click('#langBtn');await p.waitForTimeout(700);
   for(const tb of ['week','ministry','team','health','profile']){await p.click(`nav.bottom [data-tab="${tb}"]`);await p.waitForTimeout(650);}

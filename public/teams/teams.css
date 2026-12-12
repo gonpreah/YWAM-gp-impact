@@ -6741,3 +6741,23 @@ button.hgPerson { cursor:pointer; }
 .uoAllOne{ margin-top:8px; border-top:1px solid var(--line); padding-top:8px; }
 .uoAllOne summary{ cursor:pointer; }
 .uoBar.sm{ display:block; height:6px; margin:6px 0 2px; }
+/* My Home's three horizons (56-home.js) */
+.hmCard{ padding:14px; }
+.hmHead{ display:flex; align-items:baseline; justify-content:space-between; gap:8px; margin-bottom:6px; } .hmHead b{ font-size:16px; } .hmHead .linkbtn.inline{ width:auto; margin:0; }
+.hmHint{ margin:0 0 8px; }
+.hmLabel{ margin:18px 4px 6px; font-weight:800; font-size:16px; color:var(--ink); }
+.hmSub{ margin:12px 0 4px; font-size:12px; letter-spacing:.06em; text-transform:uppercase; color:var(--muted); font-weight:700; }
+.hmRocks{ margin:0; padding:0; border:0; background:none; box-shadow:none; }
+.hmRocks > .lmRowHead .goalCardTitle{ font-size:13px; color:var(--muted); text-transform:uppercase; letter-spacing:.06em; }
+.hmSuggest{ display:flex; gap:8px; align-items:center; justify-content:space-between; padding:8px 10px; margin:0 0 8px; border:1px dashed var(--accent); border-radius:10px; font-size:14px; }
+.hmSuggest .btn{ width:auto; flex:none; margin:0; }
+.hmTask{ display:flex; gap:10px; align-items:flex-start; padding:8px 2px; border-bottom:1px solid var(--line); cursor:pointer; }
+.hmTask input{ width:20px; height:20px; margin-top:1px; flex:none; accent-color:var(--accent); }
+.hmTask span{ display:flex; flex-direction:column; min-width:0; } .hmTask b{ font-weight:600; overflow-wrap:anywhere; } .hmTask small{ color:var(--muted); font-size:12.5px; }
+.hmTask.late small{ color:var(--bad); } .hmTask.done b{ text-decoration:line-through; color:var(--muted); }
+.hmAdd{ display:flex; gap:8px; margin:10px 0 4px; } .hmAdd input{ flex:1; min-width:0; font-size:16px; } .hmAdd .btn{ width:auto; flex:none; margin:0; }
+.hmHabits{ margin-top:12px; padding-top:10px; border-top:1px solid var(--line); }
+.hmHabits .dashHabits{ --onDark:var(--ink); --onDarkMuted:var(--muted); --onDarkFaint:var(--muted); --onTint:var(--line); --onTint2:var(--line); --onTintLine:var(--line); --onTintDash:var(--line); color:var(--ink); }
+.hmBtns{ display:flex; gap:10px; align-items:center; flex-wrap:wrap; } .hmBtns .btn{ width:auto; margin:0; } .hmBtns .linkbtn.inline{ width:auto; margin:0; }
+.hmQuiet{ margin-top:18px; opacity:.92; }
+.hmQuiet .votdStrip{ background:var(--surface); color:var(--ink); border:1px solid var(--line); box-shadow:none; }
