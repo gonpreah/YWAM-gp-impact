@@ -94,14 +94,13 @@ const hub = async (page) => { for (const b of ['#leadBack', '#lmHubBack']) if (a
 const overflow = (page) => page.evaluate(() => document.documentElement.scrollWidth > document.documentElement.clientWidth + 1);
 
 console.log('=== the way in ===');
-let mark = sent.length;
 const { ctx, page } = await open('dee', { tab: 'base' });
 await page.waitForSelector('#lbMeetGo', { timeout: 8000 });
 ok('the Overview has a way in: one card with the next meeting and who leads it, beside the tiles that were there', /Next meeting/.test(await txt(page, '#lbTues')) && /Nobody yet/.test(await txt(page, '#lbTues')) && !!(await page.$('#lbTues #lbMeetGo')) && (await page.$$('#lbMeetGo')).length === 1 && !!(await page.$('#lbOkrTile')) && !!(await page.$('#lbBoardTile')));
-ok('weekly review links straight to the scorecard and due work', !!(await page.$('#lbReview [data-review="score"]')) && !!(await page.$('#lbReview [data-review="todos"]')));
+let mark = sent.length;
 await page.click('#lbMeetGo'); await page.waitForSelector('#lmStart', { timeout: 8000 });
 ok('it opens the Meeting tab on the meeting: Start, then its parts as rows — no tabs inside the tab (Dec 2026)', !(await page.$('.leadTabs')) && (await page.$$eval('#lmHub .lmHubRow', b => b.map(x => x.getAttribute('data-lmsec') || (x.getAttribute('data-leadtab') + (x.getAttribute('data-lmfilter') ? ':' + x.getAttribute('data-lmfilter') : ''))).join())) === 'score,rocks,board:agenda,board:project,todos,headlines,tues,notes,past' && !!(await page.$('.mmTabs [data-lwtab="board"].on')));
-ok('one meeting request loads both the overview and meeting', sent.slice(mark).filter(f => f === 'getLeadMeeting').length === 1 && sent.slice(mark).filter(f => f === 'getLeadBoard').length === 0, sent.slice(mark).join());
+ok('one call loads it', sent.slice(mark).filter(f => f === 'getLeadMeeting').length === 1 && sent.slice(mark).filter(f => /Lead/.test(f)).length === 1, sent.slice(mark).join());
 ok('the head says when, how long, and has Start', /90 minutes/.test(await txt(page, '.lmHead')) && /Start the meeting/.test(await txt(page, '#lmStart')));
 ok('a folded guide: how the meeting works, the seven parts, rules of thumb', !(await page.$eval('#lmGuide', e => e.open)) && (await page.$$eval('#lmGuide .lmParts li', l => l.length)) === 7 && (await page.$$eval('#lmGuide .lmRules li', l => l.length)) >= 6);
 ok('the fine print: not affiliated with EOS Worldwide', /not affiliated with or endorsed by EOS Worldwide/.test(await txt(page, '#lmFine')));

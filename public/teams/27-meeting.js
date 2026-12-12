@@ -549,7 +549,7 @@ function lmSpSend_(){
 
 /* ---------- binding ---------- */
 function bindMeeting_(){
-  var go=document.getElementById('lbMeetGo'); if(go) go.onclick=function(){ gpTap(); S.lwTab='board'; lwTabKeep_('board'); S.leadTab='meet'; lmT_().sec=null; render(); window.scrollTo(0,0); };
+  var go=document.getElementById('lbMeetGo'); if(go) go.onclick=function(){ gpTap(); S.lwTab='board'; lwTabKeep_('board'); S.leadTab='meet'; render(); window.scrollTo(0,0); };
   var root=document.getElementById('leadMeet'); if(!root) return;
   if(!S.meet && !S.meetLoading && !S.meetErr) lmLoad_();
   var rt=document.getElementById('lmRetry'); if(rt) rt.onclick=function(){ S.meetErr=''; S.leadErr=''; lmLoad_(true); render(); };

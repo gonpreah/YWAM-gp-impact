@@ -860,8 +860,7 @@ function mmTabsFor_(sel, mine, schedH){
   } else if(isDtsMinistry_(sel.dept, sel.min)){
     out=dtsTabs_();   // GPDTS: the school's home — every number counts itself, so no Numbers tab (teams/16-dts.js)
   } else if(isSchoolMinistry_(sel.dept, sel.min)){
-    out=schTabs_(sel);
-    if(isYdcMin_(sel.dept, sel.min) && mmLeads_(sel)) out.push(['numbers',t('Scorecard')]);   // the school tool (YDC; a community school keeps the shared Today and its Scorecard round it): roll, students, tests, payments — every number counts itself (teams/24-school.js)
+    out=schTabs_(sel);   // the school tool (YDC; a community school keeps the shared Today and its Scorecard round it): roll, students, tests, payments — every number counts itself (teams/24-school.js)
   } else out=[['mmtoday',t('Today')]].concat(isKitchenMin_(sel.dept, sel.min) ? [['kfin',t('Kitchen Finance')]] : [], isHospMin_(sel.dept, sel.min) && hfCanClient_() ? [['hfin',t('Finance')]] : [], isMbookMin_(sel) ? [['mbook',t('By month')]] : [], [['numbers',t('Scorecard')]]);   // By month: Train's numbers a month at a time (teams/41-mbook.js)   // Culinary: Kitchen Finance, a tab of its own beside Today (teams/32-kitchen.js)   // Today first (teams/31-today.js), then the ministry's weekly numbers page (key still 'numbers')
   if(schedH && !isTeamsMinistry_(sel.dept, sel.min)) out.push(['sched',t('Schedule')]);
   if((sel.dept==='Leadership Development' || sel.dept==='Community Service') && sel.min==='Evangelism') out.push(['localout',t('Local outreach')]);   // the campus's outreach calendar, run by Evangelism (teams/44-localout.js)
@@ -917,7 +916,6 @@ function mmPlanSum_(k, sel){
     if(k==='okr'){ var l=rocksFor_(S.me.campus, sel.dept, sel.min, 'now'); return l.length ? gpT('{d} of {n} on track',{d:rkOnTrack_(l), n:l.length}) : t('None yet'); }
     if(k==='tasks'){ if(!S.gpt) return ''; var ids=gptLists_({ dept:sel.dept, min:sel.min }).map(function(L){ return L.id; });
       return gpT('{n} open',{n:(S.gpt.tasks||[]).filter(function(x){ return ids.indexOf(x.listId)>-1 && !x.done && x.status!=='declined'; }).length}); }
-    if(k==='numbers' && isYdcMin_(sel.dept,sel.min)) return t('This week');
     if(k==='numbers'){ var data=tdData_(sel); if(!data) return ''; var R=tdRingCalc_(sel, data, tdMetrics_(sel)); return R.goals ? R.line : ''; }
   } catch(e){}
   return '';
@@ -928,7 +926,6 @@ function mmPlanHtml_(sel, cur, keys, paneOf){
   /* what "Our plan" is, in a line (Dec 2026, Andrew: "I'm not sure … what 'our plan' is") */
   var SAY={ numbers:t('📊 Scorecard: the numbers we report each week.'), okr:t('🪨 Rocks: the three or four big things we must get done this quarter.'), tasks:t('✅ Tasks: the jobs on our list, each given to someone.') };
   var what=keys.length>1 ? '<p class="hint mmPlanWhat" id="mmPlanWhat"><b>'+esc(t('Our plan is how we get there.'))+'</b> '+keys.map(function(k){ return esc(SAY[k]||''); }).join(' ')+'</p>' : '';
-  if(isYdcMin_(sel.dept,sel.min)) what='';
   return '<div class="mmPlan" id="mmPlan">'+what+keys.map(function(k){
     var open=mmPlanIsOpen_(k, cur, keys[0]), sum=mmPlanSum_(k, sel);
     if(open) mmPlanMem_()[k]=true;
@@ -1047,11 +1044,7 @@ function myMinistryHtml(){
   var pane='';
   var mmTop=(sel.dept==='Skills Training' && sel.min==='Hospitality' && canHospClient_()) ? hospChangesHtml_(S.hospNews, false) : '';   // a team's new dates, someone who left (Nov 2026)
   S.mmSkip=autoMetricsFor(S.me.campus, sel.dept, sel.min);   // what counts itself (GPDTS) is not "logged" by hand
-  var afterRoll='';
-  if(cur===tabs[0][0] && tdToolMin_(sel) && !isWorshipMinistry_(sel.dept, sel.min)){
-    if(isYdcMin_(sel.dept,sel.min)) afterRoll=todayStripHtml_(sel);
-    else mmTop+=todayStripHtml_(sel);
-  }
+  if(cur===tabs[0][0] && tdToolMin_(sel) && !isWorshipMinistry_(sel.dept, sel.min)) mmTop+=todayStripHtml_(sel);
   if(cur===tabs[0][0] && cur!=='evhub' && typeof orComingHtml_==='function') mmTop+=orComingHtml_(sel);   // teams coming to help this ministry (teams/36-outreach.js)   // a ministry with its own daily home: the streak, the ring, the win of the day on top of it (teams/31-today.js)
   S.orEv=typeof isEvMinistry_==='function' && isEvMinistry_(sel.dept, sel.min);   // Evangelism's page highlights evangelism on the teams' calendar (36-outreach.js orEvHi_)
   if(cur==='mmtoday') pane=todayPaneHtml_(sel);
@@ -1088,7 +1081,6 @@ function myMinistryHtml(){
   else if(cur==='socials') pane=socHtml_(sel);
   else if(cur!=='numbers' && top!=='plan') pane=cafeHtml_(true);   // the Cafe runs its day here — open, sell, close, the rota — and its numbers fill themselves in
   var numbersPane=function(){
-    if(isYdcMin_(sel.dept, sel.min) && mmLeads_(sel)) return schWeeklyHtml_();
     var pane='';
     /* The week's numbers — status, who is responsible, and the boxes themselves, already open when
        the week has nothing in yet — then the at-a-glance figures. */
@@ -1148,14 +1140,7 @@ function myMinistryHtml(){
     return numbersPane(); });
   else if(cur==='numbers') pane=numbersPane();
   else if(top==='tools' && cur!=='mmtools'){ var tl=tabs.filter(function(x){ return x[0]===cur; })[0]; pane=mmToolBackHtml_(tl ? tl[1] : '')+pane; }
-  if(top==='today' && planKeys.indexOf('okr')>=0 && mmLeads_(sel)){
-    var rocks=rocksFor_(S.me.campus,sel.dept,sel.min,'now');
-    var off=rocks.filter(function(r){ return r.status==='off'; }).length;
-    var status=rocks.length ? mmPlanSum_('okr',sel) : t('Add a Rock');
-    var next=off || !rocks.length ? 'okr' : 'mmplan';
-    pane='<button type="button" class="weeklyReview" data-mmtab="'+next+'"><b>'+esc(t('Weekly review'))+'</b><span>'+esc(t('Rocks'))+' · '+esc(status)+' →</span></button>'+pane;
-  }
-  return h+'<div class="mmPane">'+mmTop+pane+afterRoll+'</div></div>';
+  return h+'<div class="mmPane">'+mmTop+pane+'</div></div>';
 }
 
 /* ---------- Human Resources ----------

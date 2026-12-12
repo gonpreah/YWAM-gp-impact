@@ -18,26 +18,24 @@ var LW_KINDS=[['oneonone','🤝','One-on-one'],['partner','🙏','Partner connec
   ['gospel','📣','Shared the gospel'],['teaching','📖','Teaching prepped'],['meeting','👥','Meeting led'],['deptmeeting','🗂️','Department meeting']];
 var LW_NOTE={ oneonone:'What you talked about (optional)', partner:'What you talked about (optional)', church:'Which church?', base:'Which base?',
   gospel:'Where, and with whom? (optional)', teaching:'Topic', meeting:'Which meeting?', deptmeeting:'Which department?' };
-
+var PLANT_STAGES_UI=[['praying','Praying'],['exploring','Exploring'],['planning','Planning'],['preparing','Preparing'],['launched','Launched']];
 S.lw=null; S.lwWeek=null; S.lwLoading=false; S.lwForm=null; S.lwTab=lwTabKept_(); S.lwErr='';
 /* ---------- each leader's own board ----------
    Oct 2026 (Uriah): "for all the campus leadership, each person should have a slightly
    different My Ministry board. Not everyone has the same thing." Their title (orgTitleOf_)
    decides the order of the tabs, the line under it saying what the role is about, the four
    numbers at the top of Overview, and which kinds come first under "Log something":
-   - International and National Campus Directors share a layout, with separate staff groups.
+   - International Campus Director: vision, partners and new bases.
+   - National Campus Director: the staff and the week's rhythm.
    - Director of <department>: their own department — the Overview tab is "My department".
    - A Campus Director with no title yet: the whole base, as before.
    Every role opens on Overview each time the app is opened; a tab chosen stays only for
    that visit (sessionStorage), so the page always starts where the role's work is. */
-var CAMPUS_DIRECTOR_VIEW={
-  tabs:['base','board','sdev','okrs','week','struct','money'],
-  focus:'People and partnerships', tiles:['staff','setup','health','okr'],
-  kinds:['oneonone','partner','church','base','teaching','gospel']
-};
 var LW_ROLES={
-  icd:CAMPUS_DIRECTOR_VIEW,
-  ncd:CAMPUS_DIRECTOR_VIEW,
+  icd:{ tabs:['base','board','sdev','okrs','week','struct','money'], focus:'Vision, partners and new bases', tiles:['partners','plants','money','leaders'],
+    kinds:['partner','church','base','oneonone','teaching','gospel','meeting','deptmeeting'] },
+  ncd:{ tabs:['base','board','sdev','okrs','week','struct','money'], focus:'The staff and the week’s rhythm', tiles:['away','oneonones','numbers','money'],
+    kinds:['oneonone','meeting','deptmeeting','church','gospel','teaching','partner','base'] },
   dept:{ tabs:['base','board','okrs','week','struct','money'], focus:'Your department: its ministries, leaders and numbers', tiles:[],
     kinds:['deptmeeting','oneonone','meeting','teaching','gospel','partner','church','base'] },
   cd:{ tabs:['base','board','okrs','week','struct','money'], focus:'', tiles:['leaders','numbers','away','money'], kinds:[] }
@@ -53,8 +51,7 @@ function lwTabKeep_(v){ try{ sessionStorage.setItem('gp-lw-tab', v); }catch(e){}
 function lwTabNow_(){ var R=LW_ROLES[lwRole_()]; return R.tabs.indexOf(S.lwTab)>-1 ? S.lwTab : R.tabs[0]; }
 function lwKindsFor_(){
   var order=LW_ROLES[lwRole_()].kinds;
-  var kinds=order.length ? order.map(lwKind_) : LW_KINDS;
-  return kinds.filter(function(k){ return k[0]!=='meeting' && k[0]!=='deptmeeting'; });
+  return order.length ? order.map(lwKind_).concat(LW_KINDS.filter(function(k){ return order.indexOf(k[0])<0; })) : LW_KINDS;
 }
 function lwKind_(k){ return LW_KINDS.filter(function(x){ return x[0]===k; })[0] || [k,'•',k]; }
 function lwLoad_(wk){
@@ -104,15 +101,13 @@ function lwHtml_(){
   }
   // the week, day by day
   h+='<h3>🗓️ '+esc(t('This week'))+'</h3>';
-  if(L.meetings) h+='<p class="hint">'+esc(gpT('Leadership meetings attended · {n} counted automatically',{n:L.meetings}))+'</p>';
   if(!L.log.length) h+='<div class="card"><p class="sub" style="margin:0">'+esc(t('Nothing logged this week yet. Tap above as things happen — it takes a second.'))+'</p></div>';
   else {
     h+='<div class="card lwLog">'+dates.filter(function(d){ return L.log.some(function(r){ return r.date===d; }); }).map(function(d){
       return '<div class="lwDay">'+esc(teamDate_(d))+'</div>'+L.log.filter(function(r){ return r.date===d; }).map(function(r){
-        var remove=r.automatic ? '' : '<button class="lwDel" data-lwdel="'+esc(r.id)+'" aria-label="'+esc(t('Remove'))+'">×</button>';
-        var k=lwKind_(r.kind), who=r.kind==='oneonone' && r.who ? staffName_(r.who) : r.kind==='partner' ? r.whoName : '';
-        return '<div class="lwRow"><span class="lwRowIcon">'+k[1]+'</span><span class="lwRowText"><b>'+esc(t(k[2]))+(who?' · '+esc(who):'')+(r.quick?' × '+Number(r.qty):r.kind==='gospel'?' · '+esc(String(r.qty))+'h':'')+'</b>'+
-          (r.note?'<span>'+esc(r.note)+'</span>':'')+'</span>'+remove+'</div>';
+        var k=lwKind_(r.kind), who=r.kind==='oneonone' ? staffName_(r.who) : r.kind==='partner' ? r.whoName : '';
+        return '<div class="lwRow"><span class="lwRowIcon">'+k[1]+'</span><span class="lwRowText"><b>'+esc(t(k[2]))+(who?' · '+esc(who):'')+(r.kind==='gospel'?' · '+esc(String(r.qty))+'h':'')+'</b>'+
+          (r.note?'<span>'+esc(r.note)+'</span>':'')+'</span><button class="lwDel" data-lwdel="'+esc(r.id)+'" aria-label="'+esc(t('Remove'))+'">×</button></div>';
       }).join(''); }).join('')+'</div>';
   }
   // the Campus Director's three ratings for the week
@@ -127,7 +122,7 @@ function lwHtml_(){
       '<button class="btn" id="lwRateSave">'+esc(rf.at ? t('Update') : t('Save'))+'</button></div></details>';
   }
   // partners
-  var dueP=lwDuePartners_(L.partners).length;
+  var dueP=L.partners.filter(function(p){ return !p.last || (new Date(todayStr()+'T00:00:00') - new Date(p.last+'T00:00:00'))/86400000>30; }).length;
   h+='<details class="lwFold" data-lwfold="partners"'+(lwFoldOpen_('partners') ? ' open' : '')+'><summary><h3>🙏 '+esc(t('My partners'))+'</h3><span class="lwFoldSub">'+
     esc(L.partners.length ? gpT('{n} · {d} to reach',{n:L.partners.length, d:dueP}) : t('None yet'))+'</span></summary><div class="card">';
   if(!L.partners.length) h+='<p class="sub" style="margin:0 0 8px">'+esc(t('Churches, supporters and friends of the base you keep in touch with. Add them once; tap “Connected” when you do.'))+'</p>';
@@ -139,6 +134,20 @@ function lwHtml_(){
   }).join('');
   h+='<div class="numIn" style="margin-top:8px"><input type="text" id="lwPName" placeholder="'+esc(t('Name'))+'"><input type="text" id="lwPOrg" placeholder="'+esc(t('Church or organisation'))+'">'+
     '<button class="btn ghost" id="lwPAdd" style="margin:0;width:auto;padding:9px 14px">'+esc(t('Add'))+'</button></div></div></details>';
+  // base plants (Campus Director)
+  if(L.director || S.me.isAdmin){
+    var planning=L.plants.filter(function(p){ return p.stage!=='launched'; }).length;
+    h+='<details class="lwFold" data-lwfold="plants"'+(lwFoldOpen_('plants') ? ' open' : '')+'><summary><h3>🌱 '+esc(t('Base plants'))+'</h3><span class="lwFoldSub">'+
+      esc(L.plants.length ? gpT('{n} in planning',{n:planning}) : t('None yet'))+'</span></summary><div class="card">';
+    if(!L.plants.length) h+='<p class="sub" style="margin:0 0 8px">'+esc(t('Places you are praying about or planning a new base. Those not yet launched count as Base Plants in Planning.'))+'</p>';
+    h+=L.plants.map(function(p){
+      return '<div class="lwPlant"><span class="lwRowText"><b>'+esc(p.name)+'</b><span>'+esc(p.place||'')+'</span></span>'+
+        '<select data-lwplant="'+esc(p.id)+'">'+PLANT_STAGES_UI.map(function(s){ return '<option value="'+s[0]+'"'+(p.stage===s[0]?' selected':'')+'>'+esc(t(s[1]))+'</option>'; }).join('')+'</select>'+
+        '<button class="lwDel" data-lwplantdel="'+esc(p.id)+'" aria-label="'+esc(t('Remove'))+'">×</button></div>';
+    }).join('');
+    h+='<div class="numIn" style="margin-top:8px"><input type="text" id="lwBName" placeholder="'+esc(t('Name, e.g. YWAM Battambang'))+'"><input type="text" id="lwBPlace" placeholder="'+esc(t('Place'))+'">'+
+      '<button class="btn ghost" id="lwBAdd" style="margin:0;width:auto;padding:9px 14px">'+esc(t('Add'))+'</button></div></div></details>';
+  }
   return h;
 }
 /* My week's folds stay as they were left, for the visit */
@@ -189,8 +198,13 @@ function bindLw_(){
   document.querySelectorAll('[data-lwpdel]').forEach(function(b){ b.onclick=function(){ if(!gpAsk_(t('Remove this partner from your list?'))) return; call('leadPartnerDelete',[b.getAttribute('data-lwpdel'), S.lwWeek]); }; });
   var pa=document.getElementById('lwPAdd'); if(pa) pa.onclick=function(){ var n=document.getElementById('lwPName'), o=document.getElementById('lwPOrg');
     if(!String(n.value).trim()){ showMsg(t('Type their name.')); return; } call('leadPartnerSave',[{ name:n.value, org:o.value }, S.lwWeek]); };
+  document.querySelectorAll('[data-lwplant]').forEach(function(sel){ sel.onchange=function(){ var p=S.lw.plants.filter(function(x){ return x.id===sel.getAttribute('data-lwplant'); })[0];
+    call('basePlantSave',[Object.assign({}, p, { stage:sel.value }), S.lwWeek]); }; });
+  document.querySelectorAll('[data-lwplantdel]').forEach(function(b){ b.onclick=function(){ if(!gpAsk_(t('Remove this from the list?'))) return; call('basePlantSave',[{ id:b.getAttribute('data-lwplantdel'), remove:true }, S.lwWeek]); }; });
+  var ba=document.getElementById('lwBAdd'); if(ba) ba.onclick=function(){ var n=document.getElementById('lwBName'), pl=document.getElementById('lwBPlace');
+    if(!String(n.value).trim()){ showMsg(t('Type a name.')); return; } call('basePlantSave',[{ name:n.value, place:pl.value, stage:'praying' }, S.lwWeek]); };
   document.querySelectorAll('[data-lwtab]').forEach(function(b){ b.onclick=function(){ gpTap(); var k=b.getAttribute('data-lwtab');
-    if(k==='board' && (b.closest('.mmTabs') || b.id==='lbBoardTile')){ S.leadTab='meet'; S.leadForm=null; S.leadBack=null; if(typeof lmT_==='function') lmT_().sec=null; }   // the Meeting tab always opens on the meeting
+    if(k==='board' && b.closest('.mmTabs')){ S.leadTab='meet'; S.leadForm=null; S.leadBack=null; if(typeof lmT_==='function') lmT_().sec=null; }   // the Meeting tab always opens on the meeting
     S.lwTab=k; lwTabKeep_(S.lwTab); render(); }; });
 }
 
@@ -688,113 +702,6 @@ function leadDayDate_(date){ var day=leadMeetDay_(); return day===2 ? gpT('Tuesd
 function leadTuesdays_(n){ var d=new Date(); d.setHours(12,0,0,0); d.setDate(d.getDate()+((leadMeetDay_()-d.getDay()+7)%7)); var out=[]; for(var i=0;i<n;i++){ out.push(calIso_(d)); d.setDate(d.getDate()+7); } return out; }
 function leadTuesFor_(date){ return ((S.lead && S.lead.tues) || []).filter(function(x){ return x.date===date; })[0] || null; }
 function leadTuesWho_(p){ return p ? (p.id ? staffName_(p.id) : p.name) : ''; }
-/* The same scorecard, tasks and partner list used by Meeting and My week.
-   Keep names and personal actions off the view-as board. */
-function lwDuePartners_(partners){
-  var today=new Date(todayStr()+'T00:00:00Z');
-  return partners.filter(function(p){
-    return !p.last || (today-new Date(p.last+'T00:00:00Z'))/86400000>30;
-  }).sort(function(a,b){ return (a.last||'').localeCompare(b.last||''); });
-}
-function lbReviewHtml_(role){
-  var h='<section id="lbReview"><h3>'+esc(t('Weekly review'))+'</h3>';
-  function row(action, label, detail, count){
-    return '<button type="button" data-review="'+action+'"><span><b>'+esc(label)+'</b>'+
-      (detail ? '<small>'+esc(detail)+'</small>' : '')+'</span>'+
-      (count ? '<strong>'+esc(String(count))+'</strong>' : '')+'<span aria-hidden="true">›</span></button>';
-  }
-  var paired=role==='icd' || role==='ncd';
-  if(paired && S.lw){
-    var due=lwDuePartners_(S.lw.partners);
-    if(due.length) h+=row('contact',t('Partner connection')+' · '+due[0].name,
-      due[0].last ? t('Over 30 days') : t('No contact logged'));
-  }
-  if(paired) h+=row('coach',t('One-on-one'),t('Log a conversation'));
-  if(!S.meet || !S.lead){
-    h+=S.meetErr || S.leadErr ? row('retry',t('Could not load'),t('Try again')) : '<p>'+esc(t('Loading…'))+'</p>';
-  } else if(S.meet.run){
-    h+=row('meet',t('Meeting'),t('In progress'));
-  } else {
-    var last=S.meet.weeks[1], missed=[], missing=0, unset=0;
-    S.meet.score.forEach(function(m){
-      var value=last && m.vals ? m.vals[last.key] : null;
-      if(value==null || value==='') missing++;
-      else if(m.goal==null) unset++;
-      else if(lmOn_(m,value)===false) missed.push(m.name+' · '+lmNum_(value)+' / '+lmGoalText_(m));
-    });
-    var details=[];
-    if(missed.length) details.push(missed[0]);
-    if(missing) details.push(gpT('{n} missing',{n:missing}));
-    if(unset) details.push(gpT('{n} without goals',{n:unset}));
-    var scoreLabel=t('Scorecard')+' · '+t('Last week');
-    if(missed.length) scoreLabel+=' · '+gpT('{n} off track',{n:missed.length});
-    h+=row('score',scoreLabel,details.join(' · ') || (S.meet.score.length ? t('All on target') : t('No numbers yet')));
-    var dueTasks=lmTodoWeek_().list.filter(function(item){ return !item.tk.done; });
-    if(dueTasks.length){
-      var mine=dueTasks.find(function(item){ return item.tk.owner===S.me.id; });
-      var task=(mine || dueTasks[0]).tk;
-      h+=row('todos',t('To-dos'),(lmFirst_(task.owner)||t('Unassigned'))+' · '+task.text,dueTasks.length);
-    }
-  }
-  return h+'</section>';
-}
-function lbReviewGo_(action){
-  gpTap();
-  if(action==='retry'){
-    S.leadErr=''; lmLoad_(true); render(); return;
-  }
-  if(action==='partners' || action==='coach' || action==='contact'){
-    S.lwTab='week';
-    if(action==='partners'){
-      S.lwOpen=S.lwOpen||{};
-      S.lwOpen.partners=true;
-    } else if(!S.lwForm){
-      S.lwWeek=thisWeek();
-      var partner=action==='contact' && lwDuePartners_(S.lw.partners)[0];
-      S.lwForm={kind:partner?'partner':'oneonone',date:todayStr(),who:partner?partner.id:'',qty:1,note:''};
-    }
-  } else {
-    S.lwTab='board'; S.leadTab='meet'; S.leadForm=null; S.leadBack=null;
-    lmT_().sec=action==='meet' ? null : action;
-  }
-  lwTabKeep_(S.lwTab);
-  render();
-  window.scrollTo(0,0);
-  if(action==='coach' || action==='contact'){
-    var form=document.querySelector('.lwForm');
-    if(form) form.scrollIntoView({block:'center'});
-  }
-  if(action==='partners'){
-    var partners=document.querySelector('[data-lwfold="partners"]');
-    if(partners) partners.scrollIntoView({block:'center'});
-  }
-}
-function directorTiles_(role){
-  var summary=S.directorSummary;
-  if(summary && summary.campus!==S.me.campus) summary=null;
-  var group=summary && summary[role], scores=summary && summary.health;
-  function tile(name,value,detail){
-    return '<div class="mmTile"><div class="mmTileName">'+esc(name)+'</div><div class="mmTileNum">'+
-      esc(String(value))+'</div><div class="mmTileSub">'+esc(detail)+'</div></div>';
-  }
-  var label=t(role==='icd'?'International staff':'National staff');
-  var coverage=summary && summary.unknown ? gpT('{n} without a country',{n:summary.unknown}) : t('Active staff');
-  var health='—', trend=t('Not enough check-ins');
-  if(scores && scores[0]!=null){
-    health=scores[0].toFixed(1)+'/10';
-    trend=t('Last week');
-    if(scores[1]!=null){
-      var delta=Math.round((scores[0]-scores[1])*10)/10;
-      trend+=' · '+(delta>0?'+':'')+delta.toFixed(1);
-    }
-  }
-  return {
-    staff:tile(label,group?group.active:'—',group?coverage:t('Unavailable')),
-    setup:tile(t('App onboarding'),group?gpT('{n} in progress',{n:group.pending}):'—',
-      group?gpT('{n} completed this quarter',{n:group.completed}):t('Unavailable')),
-    health:tile(t('Campus health'),health,trend)
-  };
-}
 function leadBaseHtml_(pulse){
   var V=S.lwView;   // another leadership role's board (blViewOf_), or null for your own
   var depts=getDepartments(S.me.campus), rows=[], scope=V ? V.depts : leadScopeDepts_(), many=scope.length>1;
@@ -808,12 +715,19 @@ function leadBaseHtml_(pulse){
   var next=leadTuesdays_(1)[0], tr=S.lead ? leadTuesFor_(next) : null;
   /* At a glance (the Director's whole base): four numbers, each opening onto its section below. */
   finLoad_(); var pj=finProject_(S.fin);
-  var role=V ? V.role : lwRole_(), paired=role==='icd' || role==='ncd';
-  var tiles=paired ? CAMPUS_DIRECTOR_VIEW.tiles : ['okr','board'].concat(many ? LW_ROLES[role].tiles : []);
-  if(paired && !V && !S.lw && !S.lwLoading && !S.lwErr) lwLoad_(S.lwWeek||thisWeek());
+  /* The four numbers at the top, each opening onto where it comes from — which four is the
+     role's (LW_ROLES): partners and new bases for the International Director, the staff and
+     the week for the National Director, the whole base for a Campus Director. */
+  /* The dashboard (Uriah, Oct 2026): this quarter's rocks (how many are on track — they replaced the
+     OKR percentage, Nov 2026) and the board lead for every role, each opening its tab; then the role's own (LW_ROLES). */
+  var tiles=['okr','board'].concat(many ? LW_ROLES[V ? V.role : lwRole_()].tiles : []);
+  if(V) tiles=tiles.map(function(k){ return k==='partners' ? 'numbers' : k; });   // partners are each director's own
+  if(tiles.indexOf('partners')>-1 || tiles.indexOf('plants')>-1){ if(!S.lw && !S.lwLoading && !S.lwErr) lwLoad_(S.lwWeek||thisWeek()); }
   var away={}, ones=0;
   scope.forEach(function(d){ var P=S.pulse && S.pulse[d]; if(P && P.ok){ ones+=P.oneOnOnes||0; (P.away||[]).forEach(function(a){ away[a.name]=1; }); } });
-
+  var L=S.lw, today=new Date(todayStr()+'T00:00:00');
+  var due=L ? L.partners.filter(function(p){ return !p.last || (today-new Date(p.last+'T00:00:00'))/86400000>30; }).length : null;
+  var plans=L ? L.plants.filter(function(p){ return p.stage!=='launched'; }).length : null;
   var openCards=S.lead && S.lead.cards ? lmIssues_().length : null;   // the meeting's open issues (projects are under their rocks)
   var TILE={
     okr:rkLeadTile_(),   // 🪨 Rocks: n of m on track (teams/28-rocks.js)
@@ -822,12 +736,12 @@ function leadBaseHtml_(pulse){
     numbers:'<a class="mmTile" href="#lbPulse"><div class="mmTileName">📊 '+esc(t('Numbers in'))+'</div><div class="mmTileNum">'+(pulseIn && ofN ? inN+' / '+ofN : '…')+'</div></a>',
     tues:'<a class="mmTile" href="#lbTues"><div class="mmTileName">🎤 '+esc(leadDayDate_(next))+'</div><div class="mmTileNum lbTileWho">'+esc(leadTuesWho_(tr && tr.facilitator) || '—')+'</div></a>',
     money:'<button class="mmTile lbTileBtn" data-lwtab="money"><div class="mmTileName">💵 '+esc(t('Money ahead'))+'</div><div class="mmTileNum lbTileWho'+(pj && pj.short?' lbNone':'')+'">'+esc(!pj ? '…' : pj.short ? gpT('short in {month}',{month:lmMonthName_(pj.short)}) : lmMoney_(pj.end))+'</div></button>',
+    partners:'<button class="mmTile lbTileBtn" data-lwtab="week"><div class="mmTileName">🙏 '+esc(t('Partners to reach'))+'</div><div class="mmTileNum'+(due?' lbNone':'')+'">'+(due===null ? '…' : L.partners.length ? due+' / '+L.partners.length : '—')+'</div></button>',
+    plants:'<'+(V?'div':'button')+' class="mmTile lbTileBtn"'+(V?'':' data-lwtab="week"')+'><div class="mmTileName">🌱 '+esc(t('Base Plants in Planning'))+'</div><div class="mmTileNum">'+(plans===null ? (S.lwErr ? '—' : '…') : plans)+'</div></'+(V?'div':'button')+'>',
     away:'<a class="mmTile" href="#lbPulse"><div class="mmTileName">🏖️ '+esc(t('Away this week'))+'</div><div class="mmTileNum">'+(pulseIn ? Object.keys(away).length : '…')+'</div></a>',
     oneonones:'<a class="mmTile" href="#lbPulse"><div class="mmTileName">🤝 '+esc(t('1-on-1s this month'))+'</div><div class="mmTileNum">'+(pulseIn ? ones : '…')+'</div></a>'
   };
-  if(paired) Object.assign(TILE,directorTiles_(role));
   if(tiles.length) h+='<div class="mmGrid lbGlance">'+tiles.map(function(k){ return TILE[k]; }).join('')+'</div>';
-  if(!V && many && role!=='dept') h+=lbReviewHtml_(role);
   /* The next meeting, once (Nov 2026, Andrew: "too much going on"): it was here twice — a "Next meeting" line and a
      card for the day — now one card: the day, who leads and translates, its topics, the way in and the rota. */
   h+='<div class="card lbMeetCard" id="lbTues"><div class="goalCardTitle" style="margin-bottom:6px">🗓️ '+esc(gpT('Next meeting · {day} {date}',{day:lmDayName_(), date:hospDate_(next)}))+'</div>';
@@ -938,9 +852,6 @@ function lbSetLeader_(dept, min, id, on){
   });
 }
 function bindLeadTools_(){
-  document.querySelectorAll('#lbReview [data-review]').forEach(function(button){
-    button.onclick=function(){ lbReviewGo_(button.getAttribute('data-review')); };
-  });
   var lf=document.getElementById('lbLeadsFold'); if(lf) lf.ontoggle=function(){ S.lbLeadsOpen=lf.open; if(!lf.open) S.lbLeadPick=null; };
   var lo=document.getElementById('lbLeaders'); if(lo && lo.tagName==='DETAILS') lo.ontoggle=function(){ S.lbLeadersOpen=lo.open; };
   document.querySelectorAll('[data-lbleadpick]').forEach(function(b){ b.onclick=function(){ gpTap(); var k=b.getAttribute('data-lbleadpick'); S.lbLeadPick = S.lbLeadPick===k ? null : k; S.lbLeadsOpen=true; render(); var x=document.querySelector('.lbLeadPick [data-ppickq]'); if(x) x.focus(); }; });

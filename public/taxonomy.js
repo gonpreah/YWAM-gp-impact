@@ -150,7 +150,7 @@ function autoMetricsFor(campus, dept, ministry) {
 }
 
 var BL_COMMON = ['One-on-Ones Held','Partner Connections','Spoke at Churches','Spoke at YWAM Bases',
-  'Hours Sharing the Gospel','Teachings Prepped'];
+  'Hours Sharing the Gospel','Department Meetings Held','Teachings Prepped','Meetings Led'];
 var BL_DEPT_EXTRA = ['Total Staff','Staff Debt ($)','Funds Raised ($)'];
 /* BL_COMMON figures are a leader's own week, not something that piles up
    day by day — so unlike an ordinary count metric, there's no daily "Today"
@@ -205,7 +205,7 @@ function getBaselineDepartments(campusId){
       'Leadership Development': BL_COMMON.concat(BL_DEPT_EXTRA),
       'Skills Training': BL_COMMON.concat(BL_DEPT_EXTRA),
       'Campus Director': BL_COMMON.concat(['Base Vision (1-10)','Communications (1-10)',
-        'Partner Relationships (1-10)','Base Finances ($)'])
+        'Partner Relationships (1-10)','Base Plants in Planning','Base Finances ($)'])
     }
   };
   var LD = d['Leadership Development'];

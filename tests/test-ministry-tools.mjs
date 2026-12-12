@@ -83,7 +83,7 @@ await call('leadLogAdd', ['cd', '1234', { kind: 'gospel', qty: 1.5, date: today 
 await call('leadLogAdd', ['cd', '1234', { kind: 'gospel', qty: 2, date: today }]);
 await call('leadLogAdd', ['cd', '1234', { kind: 'church', note: 'Siem Reap church', date: today }]);
 ok('gospel hours add up', entry('Campus Director', 'Hours Sharing the Gospel', WK).value === 3.5);
-ok('meetings are not scored', !entry('Campus Director', 'Meetings Led', WK) && entry('Campus Director', 'Spoke at Churches', WK).value === 1);
+ok('the rest of the week reads zero, not missing', entry('Campus Director', 'Meetings Led', WK).value === 0 && entry('Campus Director', 'Spoke at Churches', WK).value === 1);
 r = await call('leadLogAdd', ['cd', '1234', { kind: 'gospel', qty: 40 }]);
 ok('hours must be believable', !r.ok && r.err === 'bad_hours');
 r = await call('leadLogAdd', ['cd', '1234', { kind: 'nonsense' }]);
@@ -98,7 +98,7 @@ r = await call('leadReflectSave', ['cd', '1234', WK, { vision: 8, comms: 6, part
 ok('the Director’s ratings fill the three scores', entry('Campus Director', 'Base Vision (1-10)', WK).value === 8 && entry('Campus Director', 'Communications (1-10)', WK).value === 6);
 r = await call('basePlantSave', ['cd', '1234', { name: 'YWAM Battambang', place: 'Battambang', stage: 'praying' }, WK]);
 await call('basePlantSave', ['cd', '1234', { name: 'YWAM Kampot', stage: 'launched' }, WK]);
-ok('planning records stay outside the scorecard', !entry('Campus Director', 'Base Plants in Planning', WK) && r.plants.length === 1);
+ok('base plants not yet launched count', entry('Campus Director', 'Base Plants in Planning', WK).value === 1 && r.plants.length === 1);
 r = await call('basePlantSave', ['dl', '1234', { name: 'X' }, WK]);
 ok('only the Director (or an admin) keeps the base plants', !r.ok && r.err === 'not_authorized');
 r = await call('leadLogDelete', ['dl', '1234', (await call('leadWeek', ['cd', '1234', WK])).log[0].id]);
@@ -111,28 +111,6 @@ const dlLog = (await call('leadWeek', ['dl', '1234', WK])).log;
 await call('leadLogDelete', ['dl', '1234', dlLog[0].id]);
 ok('deleting the last record clears what the tool wrote…', !entry('Community Service', 'One-on-Ones Held', WK));
 ok('… but a number someone typed stays', entry('Community Service', 'Teachings Prepped', WK).value === 4);
-
-const day = await call('leadDay', ['cd','1234']);
-const dayCall = change => call('leadDay',['cd','1234',change]);
-ok('staff cannot use the leadership check-in', !(await call('leadDay',['dara','1234'])).ok);
-mem.set('leadMeet:siemreap',JSON.stringify({past:[
-  {date:day.date,leader:{id:'st_cd'},present:[{id:'st_cd'}]},
-  {date:day.date,leader:{id:'st_dl'},present:[]}
-]}));
-mem.set('oneOnOnes',JSON.stringify(['st_dara','st_emma'].map(toId=>({
-  status:'held',fromId:'st_cd',toId,menteeId:toId,heldOn:day.date,notes:'private'
-}))));
-const automatic = await dayCall(null);
-ok('facilitator also marked present counts once',automatic.meetings===1);
-ok('only held counts returned and named session matched once',automatic.counted.oneonone===2 && !JSON.stringify(automatic).includes('private'));
-const extras={date:day.date,partner:2,oneonone:1,before:day.quick};
-await dayCall(extras);
-const again=await dayCall(extras);
-ok('retrying the check-in does not duplicate activity',again.quick.partner===2 && again.quick.oneonone===1);
-ok('extra counts roll into the week',entry('Campus Director','One-on-Ones Held',isoWeek(day.date)).value===3);
-ok('an old tab cannot overwrite the new counts',!(await dayCall({...extras,partner:3})).ok);
-ok('negative counts rejected',!(await dayCall({...extras,partner:-1})).ok);
-ok('removing extras keeps held sessions',(await dayCall({...extras,before:again.quick,partner:0,oneonone:0})).counted.oneonone===2);
 
 console.log('\n=== the Cafe ===');
 r = await call('cafeGet', ['cd', '1234', today]);
