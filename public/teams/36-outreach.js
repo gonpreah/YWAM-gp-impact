@@ -348,12 +348,21 @@ function orZwpx_(n){ return 'calc(var(--orzw,1)*'+(Math.round(n*100)/100)+'px)';
 function orZvars_(){ var z=orZ_(); return '--orz:'+z+';--orzw:'+(Math.round(orZw_(z)*10000)/10000); }
 function orHp_(){ return OR_HOUR_PX*orZ_(); }
 function orZoomHtml_(){
-  var z=orZ_();
-  return '<div class="orZoom" id="orZoom" role="group" aria-label="'+esc(t('Zoom'))+'"><button type="button" class="orZoomBtn" id="orZoomOut" aria-label="'+esc(t('Zoom out'))+'"'+(z<=OR_Z_MIN+0.001?' disabled':'')+'>−</button>'+
-    '<button type="button" class="orZoomFit" id="orZoomFit">⤢ '+esc(t('Whole week'))+'</button>'+
+  var z=orZ_(), fs=OR_FULL;
+  return '<div class="orZoom'+(fs?' full':'')+'" id="orZoom" role="group" aria-label="'+esc(t('Zoom'))+'">'+
+    (fs ? '<button type="button" class="orZoomBtn" id="orFsPrev" aria-label="'+esc(t('Previous week'))+'">‹</button>' : '')+
+    '<button type="button" class="orZoomBtn" id="orZoomOut" aria-label="'+esc(t('Zoom out'))+'"'+(z<=OR_Z_MIN+0.001?' disabled':'')+'>−</button>'+
+    '<button type="button" class="orZoomFit" id="orZoomFit" aria-label="'+esc(t('Whole week'))+'">⤢'+(fs ? '' : ' '+esc(t('Whole week')))+'</button>'+
     '<button type="button" class="orZoomBtn" id="orZoomIn" aria-label="'+esc(t('Zoom in'))+'"'+(z>=OR_Z_MAX-0.001?' disabled':'')+'>＋</button>'+
-    '<span class="orZoomPct" id="orZoomPct" aria-live="polite">'+Math.round(z*100)+'%</span></div>';
+    '<span class="orZoomPct" id="orZoomPct" aria-live="polite">'+Math.round(z*100)+'%</span>'+
+    (fs ? '<button type="button" class="orZoomBtn" id="orFsNext" aria-label="'+esc(t('Next week'))+'">›</button>'+
+      '<button type="button" class="orZoomBtn orFsClose" id="orFsClose" aria-label="'+esc(t('Close full screen'))+'">✕</button>'
+      : '<button type="button" class="orZoomBtn orFsGo" id="orFsGo" aria-label="'+esc(t('Full screen'))+'" title="'+esc(t('Full screen'))+'">⛶</button>')+'</div>';
 }
+/* ⛶ the week on the whole screen (Dec 2026, Andrew: "still hard to slide and move"): the box no longer sits inside a page that
+   scrolls too, so a finger only ever moves the week. Kept for the visit; ✕ or Esc puts it back. */
+var OR_FULL=false;
+function orFull_(on){ OR_FULL=!!on; gpTap(); render(); }
 /* sets the zoom on the week's box, keeping the point (cx, cy) — in the box's own coordinates — where it was */
 function orZoomSet_(z, box, cx, cy){
   z=Math.max(OR_Z_MIN, Math.min(OR_Z_MAX, Math.round(z*100)/100));
@@ -373,7 +382,7 @@ function orZoomFit_(){
   var box=document.querySelector('.orZoomable'), wk=box && box.querySelector('.orWeek'); if(!wk) return;
   var W=Number(wk.getAttribute('data-orw'))||740, hrs=Number(wk.getAttribute('data-orhrs'))||14;
   var top=wk.querySelector('.orWkHead'), all=wk.querySelector('.orWkAll'), fixed=(top ? top.offsetHeight : 40)+(all ? all.offsetHeight : 0)+4;
-  var room=Math.max(360, window.innerHeight-200)-fixed;
+  var room=(box.classList.contains('full') ? box.clientHeight : Math.max(360, window.innerHeight-200))-fixed;
   var z=Math.floor(Math.min(Math.sqrt(Math.max(0, (box.clientWidth-72)/Math.max(1, W-54))), room/(hrs*OR_HOUR_PX), 1)*100)/100;
   orZoomSet_(z, box, 0, 0); box.scrollLeft=0; box.scrollTop=0; orZoomSave_();
 }
@@ -384,12 +393,26 @@ function orZoomBind_(){
   if(zo) zo.onclick=function(){ gpTap(); orZoomSet_(orZ_()/1.25, box); orZoomSave_(); };
   if(zi) zi.onclick=function(){ gpTap(); orZoomSet_(orZ_()*1.25, box); orZoomSave_(); };
   if(zf) zf.onclick=function(){ gpTap(); orZoomFit_(); };
+  if(OR_FULL) box.classList.add('full');
+  var fg=document.getElementById('orFsGo'), fc=document.getElementById('orFsClose');
+  if(fg) fg.onclick=function(){ orFull_(true); };
+  if(fc) fc.onclick=function(){ orFull_(false); };
+  var step=function(dir){ var b=['orCwPrev','orWkPrev','toWkPrev','orCwNext','orWkNext','toWkNext'].slice(dir<0 ? 0 : 3, dir<0 ? 3 : 6)
+    .map(function(id){ return document.getElementById(id); }).filter(Boolean)[0]; if(b && !b.disabled) b.click(); };
+  var fp=document.getElementById('orFsPrev'), fn=document.getElementById('orFsNext');
+  if(fp){ fp.disabled=!!['orCwPrev','orWkPrev','toWkPrev'].map(function(id){ return document.getElementById(id); }).filter(function(b){ return b && b.disabled; }).length; fp.onclick=function(){ step(-1); }; }
+  if(fn){ fn.disabled=!!['orCwNext','orWkNext','toWkNext'].map(function(id){ return document.getElementById(id); }).filter(function(b){ return b && b.disabled; }).length; fn.onclick=function(){ step(1); }; }
+  if(!orZoomBind_.esc){ orZoomBind_.esc=true; document.addEventListener('keydown', function(e){ if(e.key==='Escape' && OR_FULL && !document.getElementById('orSheet') && document.querySelector('.orZoomable')) orFull_(false); }); }
   if(box._orZoom) return; box._orZoom=true;
   var p=null, dist=function(e){ var a=e.touches[0], b=e.touches[1]; return Math.hypot(a.clientX-b.clientX, a.clientY-b.clientY); };
   box.addEventListener('touchstart', function(e){ if(e.touches.length!==2) return; var r=box.getBoundingClientRect();
     p={ d0:dist(e) || 1, z0:orZ_(), cx:(e.touches[0].clientX+e.touches[1].clientX)/2-r.left, cy:(e.touches[0].clientY+e.touches[1].clientY)/2-r.top }; }, { passive:true });
-  box.addEventListener('touchmove', function(e){ if(!p || e.touches.length!==2) return; if(e.cancelable) e.preventDefault();
-    orZoomSet_(p.z0*dist(e)/p.d0, box, p.cx, p.cy); }, { passive:false });
+  /* passive, so the phone never waits on this before it scrolls the week (a non-passive touchmove on the box made every drag
+     sticky); the box's touch-action (pan-x pan-y) keeps Chrome from zooming the page, and Safari's own gesture events, cancelled
+     below, keep an iPhone from it */
+  box.addEventListener('touchmove', function(e){ if(!p || e.touches.length!==2) return;
+    orZoomSet_(p.z0*dist(e)/p.d0, box, p.cx, p.cy); }, { passive:true });
+  ['gesturestart','gesturechange'].forEach(function(ev){ box.addEventListener(ev, function(e){ e.preventDefault(); }, { passive:false }); });
   var end=function(e){ if(p && (!e.touches || e.touches.length<2)){ p=null; orZoomSave_(); } };
   box.addEventListener('touchend', end, { passive:true }); box.addEventListener('touchcancel', end, { passive:true });
   box.addEventListener('wheel', function(e){ if(!e.ctrlKey) return; e.preventDefault(); var r=box.getBoundingClientRect();
@@ -419,7 +442,7 @@ function orWeekHtml_(tr, items, can){
     '<button class="weekArrow" id="orWkNext" aria-label="'+esc(t('Next week'))+'"'+(w0>=orMonday_(tr.to)?' disabled':'')+'>›</button></div>';
   if(can) h+='<p class="hint" id="orWkHint">'+esc(t('Tap an empty time to add a visit. Hold a visit and drag it to move it.'))+'</p>';
   h+=orZoomHtml_();
-  h+='<div class="orWkScroll orWkBox orZoomable" id="orWkBox" style="'+orZvars_()+'" data-orwkbox="team:'+esc(tr.id)+':'+w0+'"><div class="orWeek" id="orWeek" data-orh0="'+h0+'" data-orw="740" data-orhrs="'+hours.length+'" style="min-width:'+orZwpx_(740)+'"><div class="orWkHead"><span></span>'+days.map(function(d){
+  h+='<div class="orWkScroll orWkBox orZoomable" id="orWkBox" style="'+orZvars_()+'" data-noptr="1" data-orwkbox="team:'+esc(tr.id)+':'+w0+'"><div class="orWeek" id="orWeek" data-orh0="'+h0+'" data-orw="740" data-orhrs="'+hours.length+'" style="min-width:'+orZwpx_(740)+'"><div class="orWkHead"><span></span>'+days.map(function(d){
     var inS=d>=tr.from && d<=tr.to;
     return '<span class="'+(inS?'':'out ')+(d===today?'today':'')+'">'+esc(t(OR_DOW[orWd_(d)]))+'<b>'+Number(d.slice(8))+'</b></span>'; }).join('')+'</div>';
   /* all-day things (a holiday, Christmas week) sit in a row of their own over the hours, as in Google Calendar */
