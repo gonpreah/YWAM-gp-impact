@@ -6686,3 +6686,16 @@ button.hgPerson { cursor:pointer; }
 .lgHeroTile em{ position:absolute; top:4px; right:4px; font-style:normal; font-size:9.5px; font-weight:800; letter-spacing:.06em; padding:1px 6px; border-radius:999px; background:var(--lgGold); color:var(--lgDeep); }
 .lgHeroTile em.sec{ background:var(--lgMint); }
 #lgPeekBack{ margin-top:12px; }
+/* make the hero your own (54-lifegame.js) */
+.lgCustomBtn{ display:block; margin:0 auto 10px; }
+.lgCustom{ margin:4px 0 12px; padding:10px; background:var(--lgCell); border:2px solid var(--lgGold); border-radius:12px; text-align:left; }
+.lgCParts{ display:flex; gap:6px; flex-wrap:wrap; margin-bottom:8px; }
+.lgLookT{ display:block; font-style:normal; font-size:10.5px; letter-spacing:.08em; color:var(--lgDim); margin:8px 0 4px; text-transform:uppercase; }
+.lgLookRow{ display:grid; grid-template-columns:repeat(auto-fill,minmax(62px,1fr)); gap:6px; }
+.lgLook{ padding:2px; border:2px solid var(--lgLine); border-radius:12px; background:var(--lgPaper); cursor:pointer; display:flex; align-items:center; justify-content:center; }
+.lgLook.on{ border-color:var(--lgGold); box-shadow:0 0 0 2px var(--lgGold); }
+.lgHead{ display:block; }
+.lgSwatches{ display:flex; flex-wrap:wrap; gap:8px; }
+.lgSw{ width:38px; height:38px; border-radius:50%; border:3px solid var(--lgLine); cursor:pointer; padding:0; }
+.lgSw.on{ border-color:var(--lgGold); box-shadow:0 0 0 3px var(--lgGold); }
+.lgCustomFoot{ display:flex; justify-content:space-between; align-items:center; gap:8px; margin-top:12px; flex-wrap:wrap; }

@@ -108,6 +108,12 @@ const shot = async (page, n) => { if (SHOTS) { fs.mkdirSync(SHOTS, { recursive: 
   r = await call('jobPlansAll', ['bopha', '1234', 'siemreap']);
   ok('another campus’s leadership sees none of them', r.ok && !(r.games && r.games.st2));
   ok('an applicant is refused', (await call('lifeGameGet', ['appl', '1234'])).ok === false && (await call('lifeGameSave', ['appl', '1234', { games: ['founder'] }])).ok === false);
+  r = await call('lifeGameSave', ['kanha', '1234', { sex: 'f', games: ['founder'], look: { hair: 'puffs', eyes: 'wink', mouth: 'nope', skin: 3, hairCol: 99, extra: 'glasses', evil: 1 } }]);
+  r = await call('lifeGameGet', ['kanha', '1234']);
+  ok('the look keeps only real choices', JSON.stringify(r.game.look) === JSON.stringify({ hair: 'puffs', eyes: 'wink', extra: 'glasses', skin: 3 }), JSON.stringify(r.game.look));
+  { const pg = fs.readFileSync(path.join(REPO, 'public/teams/54-lifegame.js'), 'utf8'), ap = fs.readFileSync(path.join(REPO, 'netlify/functions/api.js'), 'utf8');
+    const grab = (src, re) => JSON.stringify(Function('return ' + src.match(re)[1])());
+    ok('the page and the server list the same look choices', grab(pg, /var LG_LOOK_OPTS = (\{[\s\S]*?\n\});/) === grab(ap, /const LG_LOOK_OPTS = (\{[\s\S]*?\n\});/)); }
   ok('a wrong PIN is refused', (await call('lifeGameSave', ['kanha', '9999', { games: [] }])).ok === false);
   const boot = JSON.stringify(await call('getMyBoot', ['dara', '1234']));
   ok('not in anyone else’s boot or the roster', boot.indexOf('An entrepreneur') === -1 && boot.indexOf('Tour guide') === -1);
@@ -132,10 +138,22 @@ const shot = async (page, n) => { if (SHOTS) { fs.mkdirSync(SHOTS, { recursive: 
   ok('the gear comes from the tests: a helmet, a weapon, boots and a shield', (await page.$$('#lgGear [data-lggear]:not(.locked)')).length === 4 && (await page.$eval('[data-lggear="weapon"]', e => e.getAttribute('data-lggearkey'))) === 'a');
   ok('the character has a story, and the armory marks my four pieces', (await page.$eval('#lgStory p', e => e.textContent.length)) > 60 && (await page.$$('#lgArmory .lgArmItem')).length === 19 && (await page.$$('#lgArmory .lgArmItem.mine')).length === 4);
   await shot(page, '1-character');
+  await page.click('#lgCustomOpen'); await page.waitForSelector('#lgCustom');
+  ok('Make it yours opens the hair choices', (await page.$$('#lgCustom [data-lglk^="hair|"]')).length === 12);
+  await page.click('[data-lglk="hair|puffs"]'); await page.waitForTimeout(150);
+  await page.click('[data-lgcpart="colour"]'); await page.click('[data-lglk="hairCol|7"]'); await page.click('[data-lglk="skin|4"]');
+  await page.click('[data-lgcpart="face"]'); await page.click('[data-lglk="eyes|wink"]'); await page.click('[data-lglk="mouth|laugh"]');
+  await page.click('[data-lgcpart="extra"]'); await page.click('[data-lglk="extra|roundGlasses"]'); await page.waitForTimeout(150);
+  ok('the hero wears the choices', (await page.$eval('#lgChar .lgChar', e => e.getAttribute('data-lglook'))) === 'puffs-4-7-wink-arched-laugh-roundGlasses' || /^puffs-4-7-wink-[a-z]+-laugh-roundGlasses$/.test(await page.$eval('#lgChar .lgChar', e => e.getAttribute('data-lglook'))));
+  await shot(page, '1a-custom');
+  await page.waitForTimeout(1300);
+  { const g = (await call('lifeGameGet', ['kanha', '1234'])).game; ok('… and they are saved', g.look && g.look.hair === 'puffs' && g.look.hairCol === 7 && g.look.extra === 'roundGlasses', JSON.stringify(g.look)); }
+  await page.click('#lgCustomDone'); await page.waitForTimeout(100);
   ok('a squad role and five skills: a passive, three skills and an ultimate', (await page.$eval('#lgRole', e => e.getAttribute('data-lgrole'))) === 'vanguard' && (await page.$$('#lgSkills [data-lgskill]')).length === 5 && !!(await page.$('#lgSkills .lgSkill.ult')));
   await page.click('[data-lgskillslot="ult"]'); await page.waitForSelector('#lgSkillInfo');
   ok('a tap on a skill reads it (the ultimate is the class’s own)', /New Ground/.test(await page.$eval('#lgSkillInfo', e => e.innerText)));
   ok('each hero has its own look (hair, skin), not ten copies', new Set(await page.$$eval('#lgRoster .lgChar', a => a.map(e => e.getAttribute('data-lglook')))).size === 10);
+  ok('every hero has its own face too', new Set(await page.$$eval('#lgRoster .lgChar', a => a.map(e => e.getAttribute('data-lglook').split('-').slice(3).join('-')))).size === 10);
   ok('the roster has all ten heroes, mine marked', (await page.$$('#lgRoster [data-lghero]')).length === 10 && (await page.$eval('#lgRoster .lgHeroTile.mine', e => e.getAttribute('data-lghero'))) === 'pioneer');
   await page.click('[data-lghero="shepherd"]'); await page.waitForSelector('#lgPeek');
   ok('another hero can be looked at, with their role and story', (await page.$eval('#lgPeek', e => e.getAttribute('data-lgpeek'))) === 'shepherd' && (await page.$eval('#lgPeek #lgRole', e => e.getAttribute('data-lgrole'))) === 'support' && !(await page.$('#lgChar')));

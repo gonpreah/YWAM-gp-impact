@@ -23806,6 +23806,22 @@ function lgGame_(v) {
   return '';
 }
 function lgText_(v, max) { return String(v == null ? '' : v).replace(/[\u0000-\u0008\u000b-\u001f]/g, ' ').replace(/\r\n?/g, '\n').slice(0, max).trim(); }
+/* the look the person chose for their hero (54-lifegame.js LG_LOOK_OPTS — the same lists; tests/test-life-game.mjs compares them) */
+const LG_LOOK_OPTS = {
+  hair: ['spiky', 'crop', 'swoop', 'curly', 'buzz', 'topknot', 'long', 'bob', 'pony', 'bun', 'braid', 'puffs'],
+  eyes: ['round', 'big', 'happy', 'almond', 'sleepy', 'wink', 'focus'],
+  brows: ['soft', 'arched', 'bold', 'angled', 'kind'],
+  mouth: ['smile', 'grin', 'laugh', 'smirk', 'calm', 'cheeky'],
+  extra: ['none', 'freckles', 'glasses', 'roundGlasses', 'studs', 'mole', 'plaster', 'paint']
+};
+const LG_LOOK_N = { skin: 6, hairCol: 9 };
+function cleanLgLook_(l) {
+  const out = {};
+  if (!l || typeof l !== 'object') return out;
+  Object.keys(LG_LOOK_OPTS).forEach(function (k) { if (LG_LOOK_OPTS[k].indexOf(l[k]) > -1) out[k] = l[k]; });
+  Object.keys(LG_LOOK_N).forEach(function (k) { const n = Number(l[k]); if (l[k] !== '' && l[k] != null && Number.isInteger(n) && n >= 0 && n < LG_LOOK_N[k]) out[k] = n; });
+  return out;
+}
 function cleanLifeGame_(x) {
   x = x && typeof x === 'object' ? x : {};
   const games = [];
@@ -23817,7 +23833,7 @@ function cleanLifeGame_(x) {
     const row = { game: games.indexOf(g) > -1 ? g : '', why: lgText_(r.why, LG_MAX.why), book: /^[a-z0-9-]{2,80}$/.test(String(r.book || '')) ? String(r.book) : '' };
     if (row.game || row.why || row.book) q[k] = row;
   });
-  return { sex: x.sex === 'm' || x.sex === 'f' ? x.sex : '', games: games, outside: lgText_(x.outside, LG_MAX.outside),
+  return { sex: x.sex === 'm' || x.sex === 'f' ? x.sex : '', look: cleanLgLook_(x.look), games: games, outside: lgText_(x.outside, LG_MAX.outside),
     legacy: lgText_(x.legacy, LG_MAX.vision), v10: lgText_(x.v10, LG_MAX.vision), v5: lgText_(x.v5, LG_MAX.vision), v1: lgText_(x.v1, LG_MAX.vision), q: q };
 }
 function lgOut_(r) { return r ? Object.assign(cleanLifeGame_(r), { at: r.at || 0, updated: r.updated || 0 }) : null; }
