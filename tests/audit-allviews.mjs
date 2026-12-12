@@ -78,8 +78,8 @@ console.log('\nSTAFF PAGE (all tabs)');
 p=await mk(()=>localStorage.setItem('gp-staff',JSON.stringify({user:'sokha',pin:'1234'})));
 await p.goto('http://localhost:4414/teams.html'); await p.waitForSelector('nav.bottom button',{timeout:15000}); await p.waitForTimeout(900);
 /* the bottom bar since Oct 2026: My Home, My Ministry, Team, Health, Profile — Base and the Library are in the ☰ menu */
-for(const [tab,label] of [['week','My Home'],['ministry','My Ministry'],['team','Team'],['health','Health'],['profile','Profile']]){
-  await visit(p,'tab: '+label,async p=>{await p.click(`nav.bottom [data-tab="${tab}"]`);await p.waitForTimeout(900);});
+for(const [tab,label] of [['week','My Home'],['ministry','My Ministry'],['team','Team'],['health','Health'],['profile','Profile']]){   // Health from ☰ since Dec 2026
+  await visit(p,'tab: '+label,async p=>{if(tab==='health') await openHealth(p); else await p.click(`nav.bottom [data-tab="${tab}"]`);await p.waitForTimeout(900);});
 }
 await visit(p,'Library (from the menu)',async p=>{await p.click('#menuBtn');await p.waitForTimeout(250);await p.$eval('[data-menu-item="library"]', (b) => b.click());await p.waitForTimeout(900);});
 await visit(p,'Base (from the menu)',async p=>{await p.click('#menuBtn');await p.waitForTimeout(250);await p.click('[data-menu-item="base"]');await p.waitForTimeout(900);});
@@ -103,7 +103,7 @@ await visit(p,'My Home: profile & settings',async p=>{await p.click('nav.bottom 
 await visit(p,'Health: week switch',async p=>{await openHealth(p);await p.waitForTimeout(800);
   if(!(await p.$eval('#healthPrevWeek',b=>b.disabled)))await p.click('#healthPrevWeek');await p.waitForTimeout(800);});   // greyed out in week 1 (28 Dec – 3 Jan): weeks don't cross the year
 await visit(p,'Khmer across all tabs',async p=>{await p.click('#langBtn');await p.waitForTimeout(700);
-  for(const tb of ['week','ministry','team','health','profile']){await p.click(`nav.bottom [data-tab="${tb}"]`);await p.waitForTimeout(650);}
+  for(const tb of ['week','ministry','team','profile']){await p.click(`nav.bottom [data-tab="${tb}"]`);await p.waitForTimeout(650);}
   await p.click('#menuBtn');await p.waitForTimeout(250);await p.click('[data-menu-item="base"]');await p.waitForTimeout(650);
   await p.click('#langBtn');});
 await p.close();
