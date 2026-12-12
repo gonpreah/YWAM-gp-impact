@@ -244,7 +244,7 @@ async function swipe(sel, dx, dy) {
 /* The control: the same swipe over ordinary page. If this cannot scroll, the
    browser is not driving gestures from dispatched touch and nothing below would
    be about the app. Chromium 141 does; 151 does not. */
-const control = await swipe('#main h3', 0, -220);
+const control = await swipe('#main h3, #main .goalCardTitle', 0, -220);
 if (!control || control.moved <= 40) {
   console.log('skip  this build does not scroll from a dispatched touch sequence' +
     ' (control swipe over plain page moved ' + (control ? control.moved : 'null') + 'px)' +
