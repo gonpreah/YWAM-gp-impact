@@ -5729,6 +5729,16 @@ courses — the page says so: a guide, the advisor decides.
 - **Server**: blob `uofn` = {people: {staffId: rec}}, `uofnGet(user, pin)` / `uofnSave(user, pin, rec)` (`gptAuth_` — staff only; `cleanUofn_`:
   ≤40 schools, kinds from `UO_KINDS` — the page's list, test-compared — lecture ≤ 48, field ≤ 36, unique ids). **The person's alone** —
   no roster, leader view or boot. tests/test-uofn.mjs. Khmer §261 (the page's own words are {en, km} in `UO_TX`). sw.js SHELL v66.
+- **📄 Read my transcript** (Dec 2026, Uriah: "let them log in to their U of N account and automatically pull the things" — UofN has no
+  public door for another app, and nobody should type a UofN password here, so a transcript instead): on the page (`uoTrHtml_` /
+  `bindUoTr_`, `#uoTr`, `#uoTrOpen` → `#uoTrFile`, a photo shrunk to 2200px JPEG on the phone, a PDF as it is; only with the base's
+  Claude key, `S.voiceOn`). `uofnDoc(user, pin, id, b64, mime)` keeps the file a moment as `uofnDoc:<id>` (PDF / JPEG / PNG / WebP, ≤
+  `HR_FILE_MAX_B64`, `UO_READ_DAY` 10 a person a day in `uofnReads`), the background function reads it (voice-background.js kind
+  `uofn` → `runUofnJob` → `uofnReadNow` → `uoAsk_`: Claude, `COACH_MODEL`, JSON `UO_SCHEMA` — each course's kind from `UO_KINDS`,
+  lecture and field assignment together as one school; cleaned by `cleanUofn_`), the file is deleted, and the answer waits in
+  `voiceJob:<id>` for `voiceResult` (no background door → `uofnReadNow` directly). The page lists what was found to tick (`#uoTrFound`,
+  `[data-uotrrow]`, `[data-uotrpick]`; one already in the list marked and unticked) → **Add n schools** (`#uoTrAdd`). Nothing is added
+  without that tap. What leaves the site: the transcript, to Anthropic's API. tests/test-uofn.mjs (a stand-in for Claude).
 
 ## Energy at work, and a fairer job fit (Dec 2026, Uriah)
 "According to my personality profiles, I'm not a great fit for any of the jobs" → "Do them but create a free Working Genius

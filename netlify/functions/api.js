@@ -8292,7 +8292,7 @@ export { runReminders, pushEncrypt_, vapidJwt_ };
 export { runDtsSync };
 export { runSocialsSync };
 export { runGameBank };
-export { voiceClean_, voiceSystem_, runVoiceJob, runVoiceHear, runCoachJob, runCallJob, runBdayJob, bdayMatch_, bdayMd_ };
+export { voiceClean_, voiceSystem_, runVoiceJob, runVoiceHear, runCoachJob, runCallJob, runBdayJob, bdayMatch_, bdayMd_, runUofnJob };
 export { qboCallback, runQboSync, qboPlFromReport_, qboDebtFromReport_, qboTable_, qboPeriod_ };
 
 /* ---------- Khmer review (Oct 2026) ----------
@@ -23875,6 +23875,107 @@ async function uofnSave(username, pin, rec) {
   if (!res || !res.ok) return res || { ok: false };
   return { ok: true, rec: Object.assign({}, clean, { updated: now }) };
 }
+/* ---------- Read my transcript (Dec 2026, Uriah: "log in to their U of N account and automatically pull the things" → the
+   transcript instead: UofN has no public door for another app, and nobody should type their UofN password here) ----------
+   The person adds their UofN transcript (a PDF or a photo); uofnDoc keeps it for a moment as `uofnDoc:<id>` (theirs alone), the
+   background function (voice-background.js, kind 'uofn' → runUofnJob) asks Claude on the base's key to read it into schools, and the
+   answer waits in `voiceJob:<id>` for voiceResult — the page shows it to check before anything is added. The file is deleted once
+   read. UO_READ_DAY reads a person a day. */
+const UO_READ_DAY = 10;
+const UO_READ_MIME = ['application/pdf', 'image/jpeg', 'image/png', 'image/webp'];
+const UO_SCHEMA = {
+  type: 'object', additionalProperties: false, required: ['schools', 'note'],
+  properties: {
+    note: { type: 'string' },
+    schools: { type: 'array', items: { type: 'object', additionalProperties: false, required: ['kind', 'name', 'year', 'where', 'lec', 'field', 'done'],
+      properties: { kind: { type: 'string', enum: UO_KINDS }, name: { type: 'string' }, year: { type: 'integer' }, where: { type: 'string' },
+        lec: { type: 'integer' }, field: { type: 'integer' }, done: { type: 'boolean' } } } }
+  }
+};
+const UO_SYSTEM = 'You read a University of the Nations (UofN, the university of Youth With A Mission) transcript or course record for a ' +
+  'staff member who wants to see how close they are to a UofN degree. List every course on it as a school. One UofN credit is one week ' +
+  'of full-time study. A school\'s lecture phase and its field assignment / outreach / practicum are often two lines (for example ' +
+  'DSP 211 Discipleship Training School and DSP 212 its Field Assignment, or CHR 241 / CHR 242): put them together as ONE school, ' +
+  'with lec = the lecture credits and field = the field-assignment credits. kind is one of: dts (Discipleship Training School), dbs ' +
+  '(Discipleship Bible School), bcs (Biblical Counseling School), sms (a School of Media Studies), somd (School of Ministry ' +
+  'Development), bcc (Bible Core Course), sbs1 / sbs2 / sbs3 (School of Biblical Studies 1, 2, 3), sbsfa (School of Biblical ' +
+  'Studies Field Assignment, on its own), bfl (Bible for Life), wbh (Word By Heart), bsn (Bible School for the Nations), scf ' +
+  '(School of Communication Foundations), icm (Introduction to Communication & Media), btp (Biblical Teaching and Preaching ' +
+  'School), has (Humanities and Science – A Christian Perspective), sbcw (School of Biblical Christian Worldview), som (School of ' +
+  'Missions), or other — for anything else, with its name as printed (seminars too). name is the course title as printed. year is ' +
+  'the year it ended (0 if not shown); where is the YWAM location if shown (else ""). done is false only for a course marked in ' +
+  'progress, incomplete or withdrawn. Never guess a course or a credit that is not in the file. If the file is not a UofN ' +
+  'transcript or course record, return no schools and say so in note. note: one short sentence for the person (in English).';
+async function uoAsk_(doc) {
+  const { default: Anthropic } = await import('@anthropic-ai/sdk');
+  const client = new Anthropic({ timeout: 90000, maxRetries: 1 });   // reads ANTHROPIC_API_KEY
+  const media = doc.mime === 'application/pdf'
+    ? { type: 'document', source: { type: 'base64', media_type: 'application/pdf', data: doc.data } }
+    : { type: 'image', source: { type: 'base64', media_type: doc.mime, data: doc.data } };
+  try {
+    const res = await client.beta.messages.create({
+      model: COACH_MODEL, max_tokens: 3000,
+      betas: ['server-side-fallback-2026-07-01'], fallbacks: 'default',
+      output_config: { effort: 'low', format: { type: 'json_schema', schema: UO_SCHEMA } },
+      system: UO_SYSTEM,
+      messages: [{ role: 'user', content: [media, { type: 'text', text: 'Read the courses on this transcript.' }] }]
+    });
+    if (res.stop_reason === 'refusal') return { ok: false, err: 'refused' };
+    const text = (res.content || []).filter(function (b) { return b.type === 'text'; }).map(function (b) { return b.text; }).join('');
+    let o; try { o = JSON.parse(text); } catch (e) { return { ok: false, err: 'ai_error' }; }
+    const raw = (Array.isArray(o.schools) ? o.schools : []).slice(0, UO_MAX.schools).map(function (x) {
+      return Object.assign({}, x, { status: x && x.done === false ? 'now' : 'done', live: true, transfer: false, cross: false, id: '' }); });
+    const clean = cleanUofn_({ schools: raw }).schools.map(function (x, i) {
+      if (x.kind !== 'other') x.name = ''; x.name = x.name || ''; x.read = ooText_(raw[i] && raw[i].name, UO_MAX.name); return x; });
+    return { ok: true, schools: clean, note: ooText_(o.note, 300) };
+  } catch (e) {
+    if (e instanceof Anthropic.AuthenticationError || e instanceof Anthropic.PermissionDeniedError) return { ok: false, err: 'bad_key' };
+    if (e instanceof Anthropic.RateLimitError) return { ok: false, err: 'busy' };
+    return { ok: false, err: 'ai_error' };
+  }
+}
+/* the file, kept for a moment: (user, pin, id, base64, mime) */
+async function uofnDoc(username, pin, id, b64, mime) {
+  const s = await gptAuth_(username, pin); if (!s) return { ok: false };
+  if (!voiceOn_()) return { ok: false, err: 'not_set_up' };
+  if (!VOICE_JOB_RE.test(String(id || ''))) return { ok: false, err: 'bad_id' };
+  if (UO_READ_MIME.indexOf(mime) < 0) return { ok: false, err: 'bad_file' };
+  b64 = String(b64 || '');
+  if (!b64 || !/^[A-Za-z0-9+/=]+$/.test(b64.slice(0, 200))) return { ok: false, err: 'bad_file' };
+  if (b64.length > HR_FILE_MAX_B64) return { ok: false, err: 'too_big' };
+  const day = baseToday_();
+  const cap = await mutateKey_('uofnReads', {}, function (d) {
+    if (d.day !== day) { d.day = day; d.n = {}; }
+    if (!d.n || typeof d.n !== 'object') d.n = {};
+    if ((d.n[s.id] || 0) >= UO_READ_DAY) return { abort: true, ok: false, err: 'too_many' };
+    d.n[s.id] = (d.n[s.id] || 0) + 1; return { ok: true };
+  });
+  if (!cap || !cap.ok) return cap && cap.err ? { ok: false, err: cap.err } : { ok: false, err: 'busy' };
+  await writeJSON('uofnDoc:' + id, { staffId: s.id, mime: mime, data: b64, at: new Date().toISOString() });
+  return { ok: true };
+}
+async function uofnReadNow(username, pin, id) {
+  const s = await gptAuth_(username, pin); if (!s) return { ok: false };
+  if (!VOICE_JOB_RE.test(String(id || ''))) return { ok: false, err: 'bad_id' };
+  const key = 'uofnDoc:' + id, doc = await readJSON(key, {});
+  if (!doc || !doc.staffId || doc.staffId !== s.id || !doc.data) return { ok: false, err: 'not_found' };
+  const out = await uoAsk_(doc);
+  try { await store().delete(key); } catch (e) { /* it goes with the next read anyway */ }
+  return out;
+}
+async function runUofnJob(username, pin, id) {
+  if (!VOICE_JOB_RE.test(String(id || ''))) return { ok: false, err: 'bad_id' };
+  const s = await gptAuth_(username, pin); if (!s) return { ok: false };
+  const key = 'voiceJob:' + id;
+  const was = await readJSON(key, {});
+  if (was && was.staffId && was.staffId !== s.id) return { ok: false };
+  await writeJSON(key, { staffId: s.id, at: new Date().toISOString(), pending: true });
+  let out;
+  try { out = await uofnReadNow(username, pin, id); }
+  catch (e) { console.error('uofn job failed', e && e.message); out = { ok: false, err: 'ai_error' }; }
+  await writeJSON(key, { staffId: s.id, at: new Date().toISOString(), result: out || { ok: false } });
+  return { ok: true };
+}
 async function lifeGameGet(username, pin) {
   const s = await gptAuth_(username, pin); if (!s) return { ok: false };
   const d = await readJSON('lifeGame', {});
@@ -24599,6 +24700,8 @@ const HANDLERS = {
   lifeGameGet: function (a) { return lifeGameGet(a[0], a[1]); },
   uofnGet: function (a) { return uofnGet(a[0], a[1]); },
   uofnSave: function (a) { return uofnSave(a[0], a[1], a[2]); },
+  uofnDoc: function (a) { return uofnDoc(a[0], a[1], a[2], a[3], a[4]); },
+  uofnReadNow: function (a) { return uofnReadNow(a[0], a[1], a[2]); },
   lifeGameSave: function (a) { return lifeGameSave(a[0], a[1], a[2]); },
   pipSave: function (a) { return pipSave(a[0], a[1], a[2]); },
   pipShare: function (a) { return pipShare(a[0], a[1], a[2]); },

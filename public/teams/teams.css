@@ -6730,3 +6730,11 @@ button.hgPerson { cursor:pointer; }
 .uoGoal .chip{ width:auto; flex:none; }
 #uoAdvisor{ width:100%; box-sizing:border-box; }
 #uoPage .linkbtn.danger{ width:auto; }
+.uoTr{ margin:6px 0 10px; padding:10px; border:2px dashed var(--line); border-radius:12px; }
+.uoTr.on{ border:2px solid var(--accent); }
+.uoTr label.btn{ display:inline-block; cursor:pointer; }
+.uoTrErr{ color:var(--bad); font-size:14px; margin:8px 0 0; }
+.uoTrRow{ display:flex; gap:10px; align-items:flex-start; padding:8px 0; border-bottom:1px solid var(--line); cursor:pointer; }
+.uoTrRow span{ display:flex; flex-direction:column; gap:2px; min-width:0; } .uoTrRow b{ overflow-wrap:anywhere; } .uoTrRow small{ color:var(--muted); font-size:12.5px; }
+.uoTrRow.dup b{ opacity:.7; } .uoTrRow small.uoDup{ color:var(--bad); }
+.uoSpin{ display:inline-block; width:16px; height:16px; border:3px solid var(--line); border-top-color:var(--accent); border-radius:50%; vertical-align:-3px; animation:spin 1s linear infinite; }

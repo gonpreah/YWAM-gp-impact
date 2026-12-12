@@ -7,6 +7,7 @@ import http from 'node:http';
 import fs from 'node:fs';
 import path from 'node:path';
 import crypto from 'node:crypto';
+import { fakeAnthropic } from './voice-fixtures.mjs';
 
 const TMP = tmpDir('uofn');
 const OUT = tmpDir('uofn-out');
@@ -25,6 +26,8 @@ for (const f of fs.readdirSync(REPO + '/netlify/functions')) {
   if (f.endsWith('.js')) fs.copyFileSync(REPO + '/netlify/functions/' + f, TMP + '/' + f);
 }
 process.env.GP_LEADER_CODE = 'leadercode';
+process.env.ANTHROPIC_API_KEY = 'sk-test';
+const claude = fakeAnthropic(TMP);
 const blobs = await import(TMP + '/node_modules/@netlify/blobs/index.js');
 const api = await import(TMP + '/api.js');
 const mem = blobs.__mem;
@@ -106,6 +109,29 @@ try {
     const pk = [...pg.matchAll(/^\s*\['([a-z0-9]+)','/gm)].map(m => m[1]).join(',');
     const sk = JSON.parse(ap.match(/const UO_KINDS = (\[[^\]]*\])/)[1].replace(/'/g, '"')).join(',');
     ok('the page and the server know the same schools', pk === sk, pk); }
+  /* reading a transcript */
+  const READ = { note: 'Your UofN transcript.', schools: [
+    { kind: 'dts', name: 'Discipleship Training School', year: 2019, where: 'YWAM Siem Reap', lec: 12, field: 12, done: true },
+    { kind: 'dbs', name: 'Discipleship Bible School', year: 0, where: 'YWAM Kona', lec: 12, field: 8, done: true },
+    { kind: 'other', name: 'Primary Health Care', year: 2022, where: '', lec: 99, field: 0, done: false },
+    { kind: 'nope', name: 'Odd', year: 0, where: '', lec: 4, field: 0, done: true }] };
+  claude.reply = READ;
+  const PNG = 'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==';
+  ok('a file that isn’t a PDF or a photo is refused', (await call('uofnDoc', ['kanha', '1234', 'a'.repeat(32), 'AAAA', 'text/html'])).err === 'bad_file');
+  ok('a job id must look like one', (await call('uofnDoc', ['kanha', '1234', 'nope', PNG, 'image/png'])).err === 'bad_id');
+  r = await call('uofnDoc', ['kanha', '1234', 'b'.repeat(32), PNG, 'image/png']);
+  ok('the file is kept for the reading', r.ok === true && !!mem['uofnDoc:' + 'b'.repeat(32)]);
+  ok('… only by its owner', (await call('uofnReadNow', ['dara', '1234', 'b'.repeat(32)])).err === 'not_found');
+  await api.runUofnJob('kanha', '1234', 'b'.repeat(32));
+  r = await call('voiceResult', ['kanha', '1234', 'b'.repeat(32)]);
+  ok('read in the background, answered through voiceResult', r.ok === true && r.schools.length === 4 && r.note === 'Your UofN transcript.', JSON.stringify(r).slice(0, 200));
+  ok('… cleaned: credits kept in range, an unknown kind is "other", in progress is "now"', r.schools[2].lec === 48 && r.schools[2].status === 'now' && r.schools[3].kind === 'other' && r.schools[1].field === 8 && r.schools[1].year === '');
+  const req = claude.calls[claude.calls.length - 1];
+  ok('Claude is sent the picture and asked for schools in a set shape', req.messages[0].content[0].type === 'image' && !!req.output_config.format.schema.properties.schools);
+  claude.reply = 'auth';
+  await call('uofnDoc', ['kanha', '1234', 'c'.repeat(32), PNG, 'image/png']);
+  ok('a refused key is said plainly', (await call('uofnReadNow', ['kanha', '1234', 'c'.repeat(32)])).err === 'bad_key');
+  claude.reply = READ;
   await call('uofnSave', ['kanha', '1234', { goal: 'aa', schools: [] }]);
 
   /* ---------- the page ---------- */
@@ -137,6 +163,16 @@ try {
   await page.click('[data-uoedit]'); await page.waitForSelector('#uoDel');
   await page.click('#uoDel'); await page.waitForTimeout(700);
   ok('a school can be removed', (await page.$$('[data-uoschool]')).length === 1);
+  ok('the transcript reader is offered', !!(await page.$('#uoTrOpen')) && /not kept afterwards/.test(await page.$eval('#uoTr', e => e.innerText)));
+  await page.setInputFiles('#uoTrFile', { name: 'transcript.png', mimeType: 'image/png', buffer: Buffer.from(PNG, 'base64') });
+  await page.waitForSelector('#uoTrFound', { timeout: 15000 });
+  ok('what was read is listed to check', (await page.$$('[data-uotrrow]')).length === 4);
+  ok('the DBS already in the list is marked and left unticked', await page.$eval('[data-uotrrow="1"]', e => /Already in your list/.test(e.innerText)) && !(await page.$eval('[data-uotrpick="1"]', e => e.checked)));
+  await page.click('[data-uotrpick="3"]'); await page.waitForTimeout(150);
+  ok('… unticking one changes the count', /Add 2 schools/.test(await page.$eval('#uoTrAdd', e => e.innerText)));
+  await page.click('#uoTrAdd'); await page.waitForTimeout(1400);
+  ok('the ticked schools are added and saved', (await page.$$('[data-uoschool]')).length === 3 && (await call('uofnGet', ['kanha', '1234'])).rec.schools.length === 3);
+  await shot(page, '2-read');
   await page.click('#uoBack'); await page.waitForSelector('#testUofn');
   ok('← goes back to Tests, whose tile now says how far', /BA · \d+ of 132/.test(await page.$eval('#testUofn', e => e.innerText)), await page.$eval('#testUofn', e => e.innerText));
   await ctx.close();
@@ -147,7 +183,8 @@ try {
   const m = await open('dara'); await m.page.click('#menuBtn'); await m.page.waitForTimeout(300);
   ok('☰ keeps My UofN degree tucked away (search and the quick apps find it)', !!(await m.page.$('[data-menu-item="uofn"][hidden]')));
   await m.ctx.close();
-  ok('no page errors', errors.length === 0, errors.slice(0, 3).join(' | '));
+  const errs = errors.filter(e => !/status of 404/.test(e));   /* the test server has no background function: the page then asks directly */
+  ok('no page errors', errs.length === 0, errs.slice(0, 3).join(' | '));
 } catch (e) { fail++; console.log('FAIL crashed: ' + (e && e.stack || e)); }
 await browser.close(); srv.close();
 console.log('\n' + pass + ' passed, ' + fail + ' failed');

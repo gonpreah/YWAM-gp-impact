@@ -164,7 +164,7 @@ function uofnHtml_(){ var U=S.uo;
   h+='<h4 class="uoHead">'+esc(uo_('rules'))+'</h4><div class="uoRules" id="uoRules">'+uoRules_(d).map(function(r, i){ var mark=r[0]===null ? 'ℹ️' : r[0] ? '✅' : '⬜';
     return '<div class="uoRule'+(r[0]?' ok':'')+'" data-uorule="'+i+'"><span aria-hidden="true">'+mark+'</span><div>'+esc(r[1])+(r[2] ? '<small> · '+esc(r[2])+'</small>' : '')+'</div></div>'; }).join('')+'</div>';
   var nx=uoNext_(d); if(nx.length) h+='<h4 class="uoHead">'+esc(uo_('next'))+'</h4><ol class="uoNext" id="uoNext">'+nx.map(function(x){ return '<li>'+esc(x)+'</li>'; }).join('')+'</ol>';
-  h+='<h4 class="uoHead">'+esc(uo_('schools'))+'</h4><div id="uoSchools">';
+  h+='<h4 class="uoHead">'+esc(uo_('schools'))+'</h4>'+uoTrHtml_()+'<div id="uoSchools">';
   var list=(d.schools||[]).slice().sort(function(a, b){ return (a.year||9999)-(b.year||9999); });
   if(!list.length && !U.form) h+='<p class="sub" id="uoNone">'+esc(uo_('none'))+'</p>';
   list.forEach(function(x){ if(U.form && U.form.id===x.id){ h+=uoFormHtml_(); return; }
@@ -197,6 +197,7 @@ function uoKeep_(){ var f=S.uo.form, $=function(id){ return document.getElementB
 function bindUofn_(){ if(S.view!=='uofn') return; var U=S.uo, $=function(id){ return document.getElementById(id); };
   var bk=$('uoBack'); if(bk) bk.onclick=function(){ if(U.from==='jobs' && typeof jpOpen_==='function') jpOpen_('game'); else if(typeof testsOpen_==='function') testsOpen_('home'); else { S.view='week'; render(); } };
   var rt=$('uoRetry'); if(rt) rt.onclick=function(){ U.err=''; uoLoad_(); };
+  bindUoTr_();
   if(!U.d){ if(!U.loading && !U.err) uoLoad_(); return; } var d=U.d;
   document.querySelectorAll('[data-uogoal]').forEach(function(b){ b.onclick=function(){ uoKeep_(); d.goal=b.getAttribute('data-uogoal'); uoSave_(); render(); }; });
   var add=$('uoAdd'); if(add) add.onclick=function(){ var k=uoKind_((d.schools||[]).some(function(x){ return x.kind==='dts'; }) ? 'dbs' : 'dts');
@@ -211,4 +212,87 @@ function bindUofn_(){ if(S.view!=='uofn') return; var U=S.uo, $=function(id){ re
   var dl=$('uoDel'); if(dl) dl.onclick=function(){ if(typeof gpAsk_==='function' && !gpAsk_(uo_('delQ'))) return; var id=U.form.id; d.schools=(d.schools||[]).filter(function(x){ return x.id!==id; }); U.form=null; uoSave_(true); render(); };
   var fd=$('uoFormDone'); if(fd) fd.onchange=function(){ uoKeep_(); d.form=fd.checked; uoSave_(); render(); };
   var ad=$('uoAdvisor'); if(ad) ad.oninput=function(){ d.advisor=ad.value; uoSave_(); };
+}
+
+/* ---------- Read my transcript (api.js "Read my transcript") ---------- the file goes to uofnDoc, Claude reads it in the background
+   (voice-background.js, kind 'uofn'), the page asks voiceResult, then shows what was found to tick before it is added. */
+var UO_TR_TX = {
+  btn:{en:'📄 Read my transcript',km:'📄 អានប្រតិចារិករបស់ខ្ញុំ'},
+  why:{en:'Add your UofN transcript (a PDF or a photo) and your schools are filled in for you to check.',km:'បន្ថែមប្រតិចារិក UofN របស់អ្នក (PDF ឬរូបថត) ហើយសាលារបស់អ្នកនឹងត្រូវបំពេញឲ្យអ្នកពិនិត្យ។'},
+  priv:{en:'It is read by Claude (Anthropic) on the base’s account and not kept afterwards. No UofN password is ever asked for.',km:'វាត្រូវបានអានដោយ Claude (Anthropic) លើគណនីរបស់មូលដ្ឋាន ហើយមិនរក្សាទុកក្រោយមកទេ។ មិនដែលសុំពាក្យសម្ងាត់ UofN ឡើយ។'},
+  how:{en:'No transcript? Ask your school’s registrar or the UofN registrar for one.',km:'គ្មានប្រតិចារិក? សុំពីអ្នកចុះឈ្មោះរបស់សាលា ឬអ្នកចុះឈ្មោះ UofN។'},
+  busy:{en:'Reading your transcript… this can take up to a minute.',km:'កំពុងអានប្រតិចារិករបស់អ្នក… អាចចំណាយពេលរហូតដល់មួយនាទី។'},
+  found:{en:'FOUND ON YOUR TRANSCRIPT — CHECK, THEN ADD',km:'រកឃើញលើប្រតិចារិករបស់អ្នក — ពិនិត្យ រួចបន្ថែម'},
+  dup:{en:'Already in your list',km:'មានក្នុងបញ្ជីរបស់អ្នករួចហើយ'},
+  add:{en:'Add {n} schools',km:'បន្ថែម {n} សាលា'}, cancel:{en:'Cancel',km:'បោះបង់'},
+  added:{en:'{n} schools added — edit any that need it.',km:'បានបន្ថែម {n} សាលា — កែសាលាណាដែលត្រូវការ។'},
+  nothing:{en:'No UofN courses were found in that file.',km:'រកមិនឃើញវគ្គ UofN ក្នុងឯកសារនោះទេ។'},
+  as:{en:'read as',km:'អានជា'},
+  e_too_big:{en:'That file is too big — try a photo of each page, or a smaller PDF.',km:'ឯកសារនោះធំពេក — សាកថតរូបទំព័រនីមួយៗ ឬ PDF តូចជាង។'},
+  e_bad_file:{en:'Use a PDF or a photo (JPG or PNG).',km:'ប្រើ PDF ឬរូបថត (JPG ឬ PNG)។'},
+  e_too_many:{en:'That’s enough reading for today — try again tomorrow.',km:'អានគ្រប់គ្រាន់សម្រាប់ថ្ងៃនេះហើយ — សាកម្តងទៀតថ្ងៃស្អែក។'},
+  e_slow:{en:'It took too long — try again, or try a clearer photo.',km:'ចំណាយពេលយូរពេក — សាកម្តងទៀត ឬរូបថតច្បាស់ជាងនេះ។'},
+  e_other:{en:'It couldn’t be read just now — try again in a moment.',km:'មិនអាចអានបានឥឡូវនេះទេ — សាកម្តងទៀតបន្តិចទៀត។'}
+};
+function uoT_(k, p){ var v=lx_(UO_TR_TX[k]); if(p) Object.keys(p).forEach(function(x){ v=v.split('{'+x+'}').join(p[x]); }); return v; }
+var UO_TR_POLL=2000, UO_TR_WAIT=100000;
+function uoTrOn_(){ return !!S.voiceOn && !S.demo; }
+function uoTrHtml_(){ var U=S.uo, tr=U.tr||{};
+  if(!uoTrOn_()) return '';
+  if(tr.busy) return '<div class="uoTr" id="uoTrBusy"><span class="uoSpin" aria-hidden="true"></span> '+esc(uoT_('busy'))+'</div>';
+  if(tr.found){ var n=tr.found.filter(function(x){ return x.pick; }).length;
+    return '<div class="uoTr on" id="uoTrFound"><b class="uoHead">'+esc(uoT_('found'))+'</b>'+(tr.note ? '<p class="sub">'+esc(tr.note)+'</p>' : '')+
+      (tr.found.length ? tr.found.map(function(x, i){
+        return '<label class="uoTrRow'+(x.dup?' dup':'')+'" data-uotrrow="'+i+'"><input type="checkbox" data-uotrpick="'+i+'"'+(x.pick?' checked':'')+'><span><b>'+esc(uoName_(x))+'</b>'+
+          '<small>'+esc([x.year||'', x.where||'', uo_('credits',{n:x.lec})+(x.field ? ' '+uo_('out',{n:x.field}) : '')].filter(Boolean).join(' · '))+'</small>'+
+          (x.kind!=='other' && x.read ? '<small>'+esc(uoT_('as'))+' “'+esc(x.read)+'”</small>' : '')+(x.dup ? '<small class="uoDup">'+esc(uoT_('dup'))+'</small>' : '')+'</span></label>'; }).join('')
+        : '<p class="sub" id="uoTrNone">'+esc(uoT_('nothing'))+'</p>')+
+      '<div class="uoBtns">'+(n ? '<button class="btn" id="uoTrAdd">'+esc(uoT_('add',{n:n}))+'</button>' : '')+'<button class="btn ghost" id="uoTrCancel">'+esc(uoT_('cancel'))+'</button></div></div>'; }
+  return '<div class="uoTr" id="uoTr"><p class="sub">'+esc(uoT_('why'))+'</p><label class="btn" id="uoTrOpen" for="uoTrFile">'+esc(uoT_('btn'))+'</label>'+
+    '<input type="file" id="uoTrFile" accept="application/pdf,image/jpeg,image/png,image/webp,image/*" hidden>'+
+    (tr.err ? '<p class="uoTrErr" id="uoTrErr">'+esc(tr.err)+'</p>' : '')+'<p class="sub small">'+esc(uoT_('priv'))+' '+esc(uoT_('how'))+'</p></div>'; }
+/* a photo is made smaller on the phone (2200px, JPEG); a PDF goes as it is */
+function uoTrFile_(file, cb){
+  var rd=new FileReader();
+  if(file.type==='application/pdf'){ rd.onload=function(){ cb(String(rd.result).split(',')[1], 'application/pdf'); }; rd.onerror=function(){ cb(null); }; rd.readAsDataURL(file); return; }
+  rd.onload=function(){ var img=new Image(); img.onload=function(){ var k=Math.min(1, 2200/Math.max(img.width, img.height)), c=document.createElement('canvas');
+      c.width=Math.round(img.width*k); c.height=Math.round(img.height*k); c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
+      cb(c.toDataURL('image/jpeg', 0.85).split(',')[1], 'image/jpeg'); };
+    img.onerror=function(){ cb(null); }; img.src=rd.result; };
+  rd.onerror=function(){ cb(null); }; rd.readAsDataURL(file); }
+function uoTrErr_(code){ var U=S.uo; U.tr={ err:uoT_(UO_TR_TX['e_'+code] ? 'e_'+code : 'e_other') }; render(); }
+function uoTrGo_(b64, mime){ var U=S.uo;
+  if(!b64){ uoTrErr_('bad_file'); return; }
+  var id=Array.from(crypto.getRandomValues(new Uint8Array(16))).map(function(x){ return ('0'+x.toString(16)).slice(-2); }).join('');
+  var my=U.trN=(U.trN||0)+1, live=function(){ return S.uo.trN===my; };
+  U.tr={ busy:true }; render();
+  var done=function(d){ if(!live()) return; clearTimeout(U.trT); clearTimeout(U.trP);
+    if(!d || !d.ok){ uoTrErr_(d && d.err); return; }
+    var have=(U.d && U.d.schools)||[];
+    U.tr={ note:d.note||'', found:(d.schools||[]).map(function(x){ var dup=have.some(function(h){ return h.kind===x.kind && (x.kind==='dts' || x.kind==='other' ? (x.kind!=='other' || (h.name||'').toLowerCase()===(x.name||'').toLowerCase()) && (!x.year || !h.year || +h.year===+x.year) : (!x.year || !h.year || +h.year===+x.year)); });
+      return Object.assign({}, x, { dup:dup, pick:!dup }); }) };
+    render(); };
+  U.trT=setTimeout(function(){ if(live()) done({ ok:false, err:'slow' }); }, S.uoTrWait || UO_TR_WAIT);
+  var poll=function(){ if(!live()) return;
+    run('voiceResult',[S.auth.user,S.auth.pin,id], function(d){ if(!live()) return; if(d && d.ok && d.pending){ U.trP=setTimeout(poll, S.uoTrPoll || UO_TR_POLL); return; } done(d); },
+      function(){ if(live()) U.trP=setTimeout(poll, (S.uoTrPoll || UO_TR_POLL)*2); }); };
+  run('uofnDoc',[S.auth.user,S.auth.pin,id,b64,mime], function(r){ if(!live()) return;
+    if(!r || !r.ok){ clearTimeout(U.trT); uoTrErr_(r && r.err); return; }
+    fetch('/.netlify/functions/voice-background', { method:'POST', headers:{ 'Content-Type':'application/json' }, body:JSON.stringify({ kind:'uofn', user:S.auth.user, pin:S.auth.pin, id:id }) })
+      .then(function(res){ if(!live()) return;
+        if(res.status===202 || res.ok) U.trP=setTimeout(poll, S.uoTrPoll || UO_TR_POLL);
+        else run('uofnReadNow',[S.auth.user,S.auth.pin,id], done, function(){ done({ ok:false, err:'slow' }); }); },
+        function(){ run('uofnReadNow',[S.auth.user,S.auth.pin,id], done, function(){ done({ ok:false, err:'slow' }); }); });
+  }, function(){ clearTimeout(U.trT); uoTrErr_('other'); }); }
+function bindUoTr_(){ var U=S.uo, $=function(id){ return document.getElementById(id); };
+  var f=$('uoTrFile'); if(f) f.onchange=function(){ var file=f.files && f.files[0]; if(!file) return;
+    if(file.type && file.type!=='application/pdf' && file.type.indexOf('image/')!==0){ uoTrErr_('bad_file'); return; }
+    uoTrFile_(file, uoTrGo_); };
+  document.querySelectorAll('[data-uotrpick]').forEach(function(c){ c.onchange=function(){ var x=U.tr && U.tr.found && U.tr.found[+c.getAttribute('data-uotrpick')]; if(x){ x.pick=c.checked; render(); } }; });
+  var cn=$('uoTrCancel'); if(cn) cn.onclick=function(){ U.tr=null; render(); };
+  var ad=$('uoTrAdd'); if(ad) ad.onclick=function(){ if(!U.d || !U.tr || !U.tr.found) return;
+    var add=U.tr.found.filter(function(x){ return x.pick; }).map(function(x){ return { id:'s'+Date.now().toString(36)+Math.random().toString(36).slice(2,7), kind:x.kind, name:x.kind==='other' ? (x.name||x.read||'') : '',
+      year:x.year||'', where:x.where||'', lec:+x.lec||0, field:+x.field||0, status:x.status==='now' ? 'now' : 'done', live:true, transfer:false, cross:false }; });
+    U.d.schools=(U.d.schools||[]).concat(add).slice(0, 40); U.tr=null; uoSave_(true);
+    if(typeof gpConfetti==='function' && add.length) gpConfetti(); showMsg(uoT_('added',{n:add.length})); render(); };
 }
