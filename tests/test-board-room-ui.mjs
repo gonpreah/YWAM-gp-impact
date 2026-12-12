@@ -333,7 +333,7 @@ ok('☰: Overview, YWAM GP, Base, Quarterly report, 360 reviews, Library, Log ou
 await page.evaluate(() => { S.menuOpen = false; renderMenu(); }); await wait(page, 200);
 await page.click('nav.bottom [data-tab="bdover"]'); await wait(page); await page.click('#langBtn'); await wait(page, 500);
 const km = await txt(page, '#bdOver'), bar = await txt(page, 'nav.bottom');
-ok('Khmer: the Overview and the five tabs', /រូបភាពរួម/.test(km) && /តារាងពិន្ទុ/.test(km) && /បេសកកម្មចម្បង/.test(km) && /ក្រុមប្រឹក្សា|បន្ទប់ប្រឹក្សា/.test(bar) && !/The big picture|Scorecards|on target/.test(km), bar.replace(/\n/g, ' '));
+ok('Khmer: the Overview and the five tabs', /រូបភាពរួម/.test(km) && /តារាងពិន្ទុ/.test(km) && /ថ្មធំ/.test(km) && /ក្រុមប្រឹក្សា|បន្ទប់ប្រឹក្សា/.test(bar) && !/The big picture|Scorecards|on target/.test(km), bar.replace(/\n/g, ' '));
 await page.setViewportSize({ width: 320, height: 700 }); await wait(page, 300);
 ok('… on one line at 320px, nothing wider than the phone', !(await overflow(page)) && (await page.$$eval('nav.bottom button', b => new Set(b.map(x => Math.round(x.getBoundingClientRect().top))).size)) === 1);
 await page.click('nav.bottom [data-tab="bdroom"]'); await page.waitForSelector('#leadBoard, #leadMeet'); await wait(page);

@@ -1803,7 +1803,7 @@ function bindGpRolesAdmin_(){
    GP Tasks, and the way to the oversight pages. No Scorecard, no meeting room. */
 function gpRocksHtml_(){
   var T=rkT_(), which=T.q==='next' ? 'next' : 'now', Q=rkQ_(which), edit=rkCanWrite_(GP_ROCK.campus, GP_ROCK.dept, '');
-  return '<div id="gpRocks"><h3 style="margin-top:0">⚔️ '+esc(gpT('Q{q} Rocks',{q:Q.q}))+'</h3>'+
+  return '<div id="gpRocks"><h3 style="margin-top:0">🪨 '+esc(gpT('Q{q} Rocks',{q:Q.q}))+'</h3>'+
     '<p class="sub" style="margin:0 0 8px">'+esc(t('YWAM GP’s own rocks: the few things YWAM GP’s team must get done this quarter, across both campuses. Every staff member can read them.'))+'</p>'+rkQuarterSegHtml_()+
     rkGroupHtml_({ campus:GP_ROCK.campus, dept:GP_ROCK.dept, ministry:'', rocks:rocksFor_(GP_ROCK.campus, GP_ROCK.dept, '', which), edit:edit, who:true,
       title:'🌏 '+esc(t('YWAM GP')), empty:t('No YWAM GP rocks yet for this quarter.') })+'</div>';

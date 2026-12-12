@@ -151,7 +151,7 @@ function bdOverHtml_(){
     h+='<div class="bdBlock" data-bdblock="score">'+bdLine_('📊', t('Scorecards'), sc.n ? esc(gpT('{d} of {n} numbers on target this week',{d:sc.on, n:sc.n})) : esc(t('no goals set yet')), 'camp|'+c.id, sc.n ? (sc.on===sc.n ? 'on' : sc.on*2<sc.n ? 'off' : '') : '')+'<div class="bdSubs">'+
       depts.map(function(d){ var x=bdScoreDept_(c.id, d); return x.n ? '<button class="bdSub" data-bdgo="camp|'+esc(c.id)+'|'+esc(d)+'"><span>'+esc(t(d))+'</span><b>'+x.on+' / '+x.n+'</b></button>' : ''; }).join('')+'</div></div>';
     /* Rocks */
-    h+='<div class="bdBlock" data-bdblock="rocks">'+bdLine_('⚔️', t('Rocks'), esc(bdRockLine_(rocks)), 'camp|'+c.id, rocks.length ? (rkOnTrack_(rocks)===rocks.length ? 'on' : '') : '')+'<div class="bdSubs">'+
+    h+='<div class="bdBlock" data-bdblock="rocks">'+bdLine_('🪨', t('Rocks'), esc(bdRockLine_(rocks)), 'camp|'+c.id, rocks.length ? (rkOnTrack_(rocks)===rocks.length ? 'on' : '') : '')+'<div class="bdSubs">'+
       depts.map(function(d){ var l=bdRocks_(c.id, d); return l.length ? '<button class="bdSub" data-bdgo="'+(d===BL_DEPT ? 'lead|'+esc(c.id) : 'camp|'+esc(c.id)+'|'+esc(d))+'"><span>'+esc(t(d))+'</span><b>'+rkOnTrack_(l)+' / '+l.length+'</b></button>' : ''; }).join('')+'</div></div>';
     /* numbers in, the balance, leadership's meeting */
     h+='<div class="bdBlock">'+bdLine_('📥', t('Numbers in on time'), esc(gpT('{d} of {n} ministries this week',{d:nm.inN, n:nm.n})), 'camp|'+c.id, nm.n && nm.inN===nm.n ? 'on' : '');
@@ -186,7 +186,7 @@ function bdCampHtml_(){
   Object.keys(deps).filter(function(d){ return d!==BL_DEPT; }).forEach(function(d){
     var s=bdScoreDept_(c, d), rk=bdRocks_(c, d), n2=bdNumbers_(c, d), dirs=oc ? oc.clt.filter(function(p){ return p.dept===d; }).map(function(p){ return p.name; }) : [];
     h+='<button class="bdRow" data-bddept="'+esc(d)+'"><span class="bdRowMain"><b>'+esc(t(d))+'</b><small>'+esc(dirs.length ? gpT('Director: {name}',{name:dirs.join(', ')}) : t('No director named yet'))+' · '+esc(gpT('{n} staff',{n:(oc && oc.deptStaff && oc.deptStaff[d])||0}))+'</small>'+
-      '<small>📊 '+(s.n ? s.on+' / '+s.n : '—')+' · ⚔️ '+(rk.length ? rkOnTrack_(rk)+' / '+rk.length : '—')+' · 📥 '+n2.inN+' / '+n2.n+'</small></span><span class="ooChev" aria-hidden="true">›</span></button>';
+      '<small>📊 '+(s.n ? s.on+' / '+s.n : '—')+' · 🪨 '+(rk.length ? rkOnTrack_(rk)+' / '+rk.length : '—')+' · 📥 '+n2.inN+' / '+n2.n+'</small></span><span class="ooChev" aria-hidden="true">›</span></button>';
   });
   h+='</div><button class="btn ghost" id="bdBaseGo">📈 '+esc(t('The base’s figures, section by section'))+'</button>';
   return h+'</div>';
@@ -195,13 +195,13 @@ function bdCrumbHtml_(label, to){ return '<button class="linkbtn bdCrumb" data-b
 function bdDeptHtml_(c, dept){
   var O=bdT_().ov, deps=bdDepts_(c), own=bdRocks_(c, dept, ''), people=(O.campuses[c]||{}).people||{}, oc=orgCampus_(c);
   var h=bdCrumbHtml_(t(campusName(c)), 'campus')+'<h2 class="bdTitle">'+esc(t(dept))+'</h2>';
-  h+='<div class="card" id="bdDeptRocks"><div class="lmRowHead"><div class="goalCardTitle">⚔️ '+esc(gpT('The department’s rocks · Q{q}',{q:O.q}))+'</div><span class="hint">'+esc(bdRockLine_(own))+'</span></div>'+
+  h+='<div class="card" id="bdDeptRocks"><div class="lmRowHead"><div class="goalCardTitle">🪨 '+esc(gpT('The department’s rocks · Q{q}',{q:O.q}))+'</div><span class="hint">'+esc(bdRockLine_(own))+'</span></div>'+
     (own.length ? own.map(function(r){ return rockHtml_(r, { who:true }); }).join('') : '<p class="sub" style="margin:0">'+esc(t('None set for this quarter.'))+'</p>')+'</div>';
   h+='<div class="card" id="bdMins"><div class="mentorLabel">'+esc(t('Ministries'))+'</div>';
   Object.keys(deps[dept]).forEach(function(m){
     var s=bdScore_(c, dept, m), rk=bdRocks_(c, dept, m), lead=(oc && oc.leaders && oc.leaders[dept+'|'+m]) || [];
     h+='<button class="bdRow" data-bdmin="'+esc(m)+'"><span class="bdRowMain"><b>'+gpMinEmoji(m)+esc(t(m))+'</b><small>'+(lead.length ? '👑 '+esc(lead.join(', ')) : esc(t('No leader named yet')))+' · '+esc(gpT('{n} serve',{n:people[dept+'|'+m]||0}))+'</small>'+
-      '<small>📊 '+(s.n ? esc(gpT('{d} of {n} on target',{d:s.on, n:s.n})) : esc(t('no goals set yet')))+' · ⚔️ '+esc(bdRockLine_(rk))+'</small></span><span class="ooChev" aria-hidden="true">›</span></button>';
+      '<small>📊 '+(s.n ? esc(gpT('{d} of {n} on target',{d:s.on, n:s.n})) : esc(t('no goals set yet')))+' · 🪨 '+esc(bdRockLine_(rk))+'</small></span><span class="ooChev" aria-hidden="true">›</span></button>';
   });
   return h+'</div>';
 }
@@ -218,7 +218,7 @@ function bdMinHtml_(c, dept, min){
   var mets=metricsFor(c, dept, min).filter(function(m){ return E[m]; });
   if(mets.length) h+='<div class="card" id="bdTotals"><div class="goalCardTitle" style="margin-bottom:6px">'+esc(t('This quarter and this year'))+'</div><div class="bdTable" role="table"><div class="bdTr bdTh" role="row"><span role="columnheader">'+esc(t('Number'))+'</span><span role="columnheader">'+esc(gpT('Q{q}',{q:O.q}))+'</span><span role="columnheader">'+esc(t('Year to date'))+'</span></div>'+
     mets.map(function(m){ var a=aggregate(E[m], modeOf(m), q), y=aggregate(E[m], modeOf(m)); return '<div class="bdTr" role="row"><span role="cell">'+esc(t(m))+'</span><span role="cell">'+(a==null ? '—' : fmt(a, m))+'</span><span role="cell">'+(y==null ? '—' : fmt(y, m))+'</span></div>'; }).join('')+'</div></div>';
-  h+='<div class="card" id="bdMinRocks"><div class="lmRowHead"><div class="goalCardTitle">⚔️ '+esc(gpT('Rocks · Q{q}',{q:O.q}))+'</div><span class="hint">'+esc(bdRockLine_(rk))+'</span></div>'+
+  h+='<div class="card" id="bdMinRocks"><div class="lmRowHead"><div class="goalCardTitle">🪨 '+esc(gpT('Rocks · Q{q}',{q:O.q}))+'</div><span class="hint">'+esc(bdRockLine_(rk))+'</span></div>'+
     (rk.length ? rk.map(function(r){ return rockHtml_(r, { who:true }); }).join('') : '<p class="sub" style="margin:0">'+esc(t('None set for this quarter.'))+'</p>')+'</div>';
   return h;
 }
@@ -235,7 +235,7 @@ function bdLeadHtml_(c){
   var h=bdCrumbHtml_(t(campusName(c)), 'campus')+'<div id="bdLead" data-bdlead="'+esc(c)+'"><h2 class="bdTitle">🧭 '+esc(gpT('{campus} · leadership team',{campus:t(campusName(c))}))+'</h2>';
   bdLeadLoad_(c);
   if(!M) return h+'<div class="card"><p class="sub" style="margin:0">'+esc(B.leadErr[c] || t('Loading…'))+'</p>'+(B.leadErr[c] ? '<button class="btn ghost" id="bdLeadRetry">'+esc(t('Try again'))+'</button>' : '')+'</div></div>';
-  var secs=[['score','📊',t('Scorecard')],['rocks','⚔️',t('Rocks')],['kanban','🗂️',t('Issues and To-Dos')],['past','🗂️',t('Past meetings')]], sec=secs.some(function(x){ return x[0]===B.leadSec; }) ? B.leadSec : 'score';
+  var secs=[['score','📊',t('Scorecard')],['rocks','🪨',t('Rocks')],['kanban','🗂️',t('Issues and To-Dos')],['past','🗂️',t('Past meetings')]], sec=secs.some(function(x){ return x[0]===B.leadSec; }) ? B.leadSec : 'score';
   h+='<div class="lmSecs" role="tablist">'+secs.map(function(x){ return '<button class="lmSec'+(sec===x[0]?' on':'')+'" role="tab" data-bdleadsec="'+x[0]+'"><span aria-hidden="true">'+x[1]+'</span> '+esc(x[2])+'</button>'; }).join('')+'</div>';
   if(sec==='score'){
     if(!(M.score||[]).length) h+='<div class="card"><p class="sub" style="margin:0">'+esc(t('No numbers on the scorecard yet.'))+'</p></div>';
@@ -247,7 +247,7 @@ function bdLeadHtml_(c){
     });
   } else if(sec==='rocks'){
     var Q=bdQ_(), list=(M.rocks||[]).filter(function(r){ return r.year===Q.year && r.q===Q.q; });
-    h+='<div class="card"><div class="lmRowHead"><div class="goalCardTitle">⚔️ '+esc(gpT('Rocks · Q{q}',{q:O.q}))+'</div><span class="hint">'+esc(bdRockLine_(list))+'</span></div>'+
+    h+='<div class="card"><div class="lmRowHead"><div class="goalCardTitle">🪨 '+esc(gpT('Rocks · Q{q}',{q:O.q}))+'</div><span class="hint">'+esc(bdRockLine_(list))+'</span></div>'+
       (list.length ? list.map(function(r){ return rockHtml_(r, { who:true }); }).join('') : '<p class="sub" style="margin:0">'+esc(t('None set for this quarter.'))+'</p>')+'</div>';
   } else if(sec==='kanban'){
     var K=M.board||{}, cards=K.cards||[];

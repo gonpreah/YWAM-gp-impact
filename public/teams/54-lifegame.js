@@ -68,8 +68,8 @@ var LG_TX = {
   book:{en:'📚 Book to read',km:'📚 សៀវភៅត្រូវអាន'}, noBook:{en:'No book yet',km:'មិនទាន់មានសៀវភៅ'}, books:{en:'Loading the books…',km:'កំពុងផ្ទុកសៀវភៅ…'},
   pickGamesFirst:{en:'Pick your games first (level 3).',km:'ជ្រើសហ្គេមរបស់អ្នកសិន (កម្រិត ៣)។'},
   cardHint:{en:'Your save file. Come back each quarter and level up.',km:'ឯកសាររក្សាទុករបស់អ្នក។ ត្រឡប់មកវិញរៀងរាល់ត្រីមាស ហើយអភិវឌ្ឍខ្លួន។'},
-  myGames:{en:'MY GAMES',km:'ហ្គេមរបស់ខ្ញុំ'}, quests:{en:'MY MAIN QUESTS · this quarter',km:'បេសកកម្មចម្បងរបស់ខ្ញុំ · ត្រីមាសនេះ'},
-  noQuests:{en:'No main quests with your name on them this quarter.',km:'គ្មានបេសកកម្មចម្បងដែលមានឈ្មោះអ្នកក្នុងត្រីមាសនេះទេ។'},
+  myGames:{en:'MY GAMES',km:'ហ្គេមរបស់ខ្ញុំ'}, quests:{en:'MY ROCKS · this quarter',km:'ថ្មធំរបស់ខ្ញុំ · ត្រីមាសនេះ'},
+  noQuests:{en:'No rocks with your name on them this quarter.',km:'គ្មានថ្មធំដែលមានឈ្មោះអ្នកក្នុងត្រីមាសនេះទេ។'},
   toPlan:{en:'Now hand in my {year} plan ▶',km:'ឥឡូវប្រគល់ផែនការ {year} របស់ខ្ញុំ ▶'},
   saved:{en:'✓ SAVED',km:'✓ បានរក្សាទុក'}, saveErr:{en:'Could not save — check your connection.',km:'មិនអាចរក្សាទុកបានទេ — ពិនិត្យការតភ្ជាប់របស់អ្នក។'},
   loadErr:{en:'Could not load your game — check your connection and try again.',km:'មិនអាចផ្ទុកហ្គេមរបស់អ្នកបានទេ — ពិនិត្យការតភ្ជាប់ ហើយសាកម្តងទៀត។'},
@@ -631,17 +631,46 @@ function lgShieldSvg_(k){ var C=LG_C, s='', e='';
   if(k==='finish') e=lgS_('M42 198L54 211L76 184', C.ink, 12)+lgS_('M42 198L54 211L76 184', C.gold, 6.500)+lgS_('M44 197L54 207', C.goldHi, 2);
   return s+e; }
 
+
+/* each hero has its own look: a hairstyle for a boy and for a girl, a skin tone and a hair colour (so the roster isn't ten copies) */
+var LG_SKINS = [['#f0c29a','#d99f73'],['#e3ad7f','#c48858'],['#c98f5f','#a56e42'],['#f5cfa8','#dcae80']];
+var LG_HAIRS = [['#2a1d16','#5a4336'],['#14100d','#3d3129'],['#4a2e1f','#7a5440'],['#5c2f1c','#8f5536']];
+var LG_LOOK = { pioneer:['spiky','pony',0,0], herald:['swoop','long',1,2], shepherd:['crop','braid',2,0], sage:['curly','bun',0,3], watchman:['crop','long',3,1],
+  builder:['curly','bob',2,1], strategist:['swoop','bob',1,0], maker:['spiky','bun',3,3], host:['crop','pony',0,2], captain:['swoop','braid',2,1] };
+function lgLookOf_(cls, girl){ var L=LG_LOOK[cls]||['spiky','long',0,0], sk=LG_SKINS[L[2]], hr=LG_HAIRS[L[3]];
+  return { style:girl ? L[1] : L[0], skin:sk[0], skinSh:sk[1], hair:hr[0], hairHi:hr[1] }; }
+/* drawn before the body: long hair, a ponytail, a bun */
+function lgHairBack_(st, C){ var s='';
+  if(st==='long') s+=lgP_('M72 86Q54 150 72 190Q84 196 96 188L100 120Q150 110 144 188Q156 196 168 190Q186 150 168 86Z', C.hair)+lgS_('M70 150Q68 170 76 184M172 150Q172 170 166 184', C.hairHi, 2.500);
+  if(st==='braid') s+=lgP_('M72 86Q62 120 74 136H166Q178 120 168 86Z', C.hair);
+  if(st==='bob') s+=lgP_('M70 86Q60 126 74 140Q96 146 100 130H140Q144 146 166 140Q180 126 170 86Z', C.hair)+lgS_('M76 128Q78 136 86 138M164 128Q162 136 154 138', C.hairHi, 2.500);
+  if(st==='pony') s+=lgP_('M146 56Q198 46 194 104Q192 136 174 150Q184 112 170 86Q162 66 146 64Z', C.hair)+lgS_('M180 70Q190 92 184 124', C.hairHi, 3)+lgDot_(156,60,6,LG_C.gold,3);
+  if(st==='bun') s+=lgDot_(120,40,18,C.hair,4)+lgS_('M110 32Q118 26 128 30', C.hairHi, 3)+lgS_('M104 52Q120 56 136 52', LG_C.gold, 4);
+  return s; }
+/* drawn over the face: the fringe and the top of the head */
+function lgHairFront_(st, C){ var s='', girlTop=lgP_('M72 96Q70 44 120 44Q170 44 168 96Q160 74 140 66Q128 80 104 80Q86 80 78 72Q74 82 72 96Z', C.hair)+lgS_('M92 58Q104 50 118 50', C.hairHi, 4);
+  if(st==='spiky') s+=lgP_('M74 92Q70 44 120 44Q170 44 166 92Q160 72 146 68L138 78L128 66L116 78L106 66L94 78Q80 76 74 92Z', C.hair)+lgS_('M92 58Q104 50 118 50', C.hairHi, 4)+lgP_('M112 46Q116 30 132 34Q126 38 126 46Z', C.hair, 3.500);
+  if(st==='crop') s+=lgP_('M74 90Q70 44 120 44Q170 44 166 90Q160 66 120 62Q82 64 74 90Z', C.hair)+lgS_('M90 56Q104 48 120 48', C.hairHi, 4)+lgS_('M104 50Q108 58 106 64', C.ink, 2.200);
+  if(st==='swoop') s+=lgP_('M74 92Q70 44 120 44Q170 44 166 90Q164 74 150 66Q122 86 88 80Q80 82 74 92Z', C.hair)+lgS_('M92 56Q112 48 142 54', C.hairHi, 4)+lgS_('M150 66Q132 74 112 76', C.hairHi, 2);
+  if(st==='curly'){ [[80,72],[86,58],[98,48],[113,43],[128,43],[143,48],[155,58],[161,72]].forEach(function(p){ s+=lgDot_(p[0],p[1],11,C.hair,3.500); });
+    s+=lgN_('M82 84Q78 54 120 50Q162 54 158 84Q150 66 120 64Q90 66 82 84Z', C.hair)+lgS_('M96 50Q100 46 104 48M124 42Q128 40 132 42M146 50Q150 48 152 52', C.hairHi, 2.500); }
+  if(st==='long' || st==='braid') s+=girlTop+lgP_('M72 92Q66 108 74 122Q82 112 80 94Z', C.hair, 3.500)+lgP_('M168 92Q174 108 166 122Q158 112 160 94Z', C.hair, 3.500);
+  if(st==='braid'){ [[160,124],[163,138],[165,152],[166,166]].forEach(function(p){ s+='<ellipse cx="'+p[0]+'" cy="'+p[1]+'" rx="8" ry="8.500" fill="'+C.hair+'"'+lgO_(3)+'/>'; });
+    s+=lgS_('M156 122Q160 128 164 124M159 136Q163 142 167 138M161 150Q165 156 169 152', C.hairHi, 2)+lgDot_(166,176,4.500,LG_C.red,2.500)+lgP_('M162 180L166 194L170 180Z', C.hair, 2.500); }
+  if(st==='pony' || st==='bun') s+=girlTop;
+  if(st==='bob') s+=lgP_('M72 98Q70 44 120 44Q170 44 168 98Q166 80 158 76Q120 70 82 76Q74 80 72 98Z', C.hair)+lgS_('M92 56Q106 48 122 48', C.hairHi, 4)+lgS_('M96 76V68M120 74V64M144 76V68', C.hairHi, 2);
+  return s; }
 /* the whole character: gear = {helm, weapon, boots, shield}, sex 'm' | 'f', w = width in px, cls = the class (its cape) */
 function lgCharSvg_(gear, sex, w, cls, box){
-  var C=LG_C, g=gear||{}, girl=sex==='f', cape=LG_CAPE[cls]||[C.red, C.redSh], W=w||200;
-  var s='<svg class="lgChar" data-lgsexpic="'+(girl?'f':'m')+'" role="img" aria-label="'+esc(lg_('charAlt'))+'" viewBox="'+(box||'0 0 244 296')+'" width="'+W+'" height="'+(box ? W : Math.round(W*296/244))+'">';
+  var g=gear||{}, girl=sex==='f', look=lgLookOf_(cls, girl), C=Object.assign({}, LG_C, look), cape=LG_CAPE[cls]||[C.red, C.redSh], W=w||200;
+  var s='<svg class="lgChar" data-lgsexpic="'+(girl?'f':'m')+'" data-lglook="'+look.style+'-'+look.skin+'-'+look.hair+'" role="img" aria-label="'+esc(lg_('charAlt'))+'" viewBox="'+(box||'0 0 244 296')+'" width="'+W+'" height="'+(box ? W : Math.round(W*296/244))+'">';
   /* backdrop: a soft disc, sparks, the ground */
   s+='<circle cx="120" cy="150" r="112" fill="'+C.halo+'"/>'+lgSpark_(28,60,7,C.gold)+lgSpark_(216,118,5,C.gold)+lgSpark_(36,262,4,C.sky)+lgSpark_(210,30,4,C.sky);
   s+='<ellipse cx="120" cy="286" rx="78" ry="8" fill="'+C.ink+'" opacity=".16"/>';
   /* cape */
   s+=lgP_('M88 142Q56 196 60 262Q90 254 120 262Q150 254 180 262Q184 196 152 142Z', cape[0])+lgN_('M152 142Q184 196 180 262Q166 258 152 258Q162 200 140 144Z', cape[1])+lgS_('M92 232Q88 246 90 256M150 236Q152 246 150 257', cape[1], 2.500);
-  /* long hair behind */
-  if(girl) s+=lgP_('M72 86Q54 150 72 190Q84 196 96 188L100 120Q150 110 144 188Q156 196 168 190Q186 150 168 86Z', C.hair)+lgS_('M70 150Q68 170 76 184M172 150Q172 170 166 184', C.hairHi, 2.500);
+  /* hair behind */
+  s+=lgHairBack_(look.style, C);
   /* legs and boots */
   s+=lgP_('M94 204H116V262H94Z', C.pants)+lgP_('M124 204H146V262H124Z', C.pants)+lgN_('M110 206H116V260H110ZM140 206H146V260H140Z', C.pantsSh)+lgBootsSvg_(g.boots);
   /* neck */
@@ -662,8 +691,7 @@ function lgCharSvg_(gear, sex, w, cls, box){
   s+=lgDot_(74,98,8,C.skin,3.500)+lgDot_(166,98,8,C.skin,3.500)+lgS_('M72 96Q75 98 73 101M168 96Q165 98 167 101', C.skinSh, 2);
   s+='<ellipse cx="120" cy="92" rx="46" ry="44" fill="'+C.skin+'"'+lgO_(4)+'/>'+lgN_('M82 114Q120 146 158 114Q150 134 120 136Q90 134 82 114Z', C.skinSh, .55);
   /* hair in front */
-  if(girl) s+=lgP_('M72 96Q70 44 120 44Q170 44 168 96Q160 74 140 66Q128 80 104 80Q86 80 78 72Q74 82 72 96Z', C.hair)+lgS_('M92 58Q104 50 118 50', C.hairHi, 4)+lgP_('M72 92Q66 108 74 122Q82 112 80 94Z', C.hair, 3.500)+lgP_('M168 92Q174 108 166 122Q158 112 160 94Z', C.hair, 3.500);
-  else s+=lgP_('M74 92Q70 44 120 44Q170 44 166 92Q160 72 146 68L138 78L128 66L116 78L106 66L94 78Q80 76 74 92Z', C.hair)+lgS_('M92 58Q104 50 118 50', C.hairHi, 4)+lgP_('M112 46Q116 30 132 34Q126 38 126 46Z', C.hair, 3.500);
+  s+=lgHairFront_(look.style, C);
   /* face */
   s+=lgS_('M92 84Q101 78 110 83M130 83Q139 78 148 84', C.hair, 3.500);
   s+='<ellipse cx="102" cy="100" rx="8.500" ry="10" fill="'+C.white+'"'+lgO_(3)+'/><ellipse cx="138" cy="100" rx="8.500" ry="10" fill="'+C.white+'"'+lgO_(3)+'/>';

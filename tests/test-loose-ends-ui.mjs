@@ -127,8 +127,8 @@ const section = (page, emoji) => page.$$eval('.looseCard', (cs, e) => { cs.forEa
   ok('no department or ministry', /Mealea Sok · no ministry/.test(s4));
   const s5 = await section(page, '🤝');
   ok('no mentor is empty when everyone has one', /Nothing here/.test(s5), s5.slice(0, 80));
-  const s6 = await section(page, '⚔️');
-  ok('a main quest nobody has updated in 30 days is listed, with its ministry', /Open a second cafe/.test(s6) && /last updated/.test(s6) && /Cafe/.test(s6) && /main quests nobody has updated in 30 days/.test(s6), s6.slice(0, 200));
+  const s6 = await section(page, '🪨');
+  ok('a rock nobody has updated in 30 days is listed, with its ministry', /Open a second cafe/.test(s6) && /last updated/.test(s6) && /Cafe/.test(s6) && /rocks nobody has updated in 30 days/.test(s6), s6.slice(0, 200));
   ok('… not one that is done, nor a fresh one — and nothing says objectives', !/Pray every day/.test(s6) && !/Fresh this week/.test(s6) && !/objective/i.test(s6));
   await page.evaluate(() => { S.adminLoose = S.adminLoose; render(); }); await page.waitForTimeout(200);
   const folded = await page.$$eval('.looseCard', cs => cs.map(c => ({ shown: [...c.children].filter(x => x.classList.contains('looseRow')).length, more: !!c.querySelector('details.looseMore') })));

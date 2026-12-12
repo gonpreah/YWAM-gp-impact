@@ -100,7 +100,7 @@ ok('My Ministry opens on Campus Leadership, on the Board tab kept from last time
 ok('no weekly numbers: no week strip, no number boxes', !(await page.$('#mmWeekCard')) && !(await page.$('#kpiInputBtn')) && !(await page.$('.wkStrip')));
 ok('the Meeting tab opens on the meeting: Start, its parts as rows — no tabs inside it (Dec 2026)', !(await page.$('.leadTabs')) && !!(await page.$('#lmStart')) && (await page.$$('#lmHub .lmHubRow')).length === 9 && /Meeting/.test(await page.$eval('.lwSeg [data-lwtab="board"]', e => e.textContent)));
 await page.click('.lwSeg [data-lwtab="base"]'); await page.waitForTimeout(500);
-ok('the dashboard\'s Rocks tile: how many of this quarter\'s are on track, 1 of 2 — no percentage', /Q4 Main quests/.test(await page.$eval('#lbOkrTile', e => e.textContent)) && (await page.$eval('#lbOkrTile .mmTileNum', e => e.textContent)) === '1/2' && !/%|OKR/.test(await page.$eval('#lbOkrTile', e => e.textContent)));
+ok('the dashboard\'s Rocks tile: how many of this quarter\'s are on track, 1 of 2 — no percentage', /Q4 Rocks/.test(await page.$eval('#lbOkrTile', e => e.textContent)) && (await page.$eval('#lbOkrTile .mmTileNum', e => e.textContent)) === '1/2' && !/%|OKR/.test(await page.$eval('#lbOkrTile', e => e.textContent)));
 await page.click('#lbOkrTile'); await page.waitForTimeout(500);
 ok('… tapping it opens the Rocks tab: Campus Leadership\'s rocks, not another department\'s', !!(await page.$('.lwSeg [data-lwtab="okrs"].on')) && /Healthy finances/.test(await page.$eval('#rocksTab', e => e.innerText)) && !/Not leadership/.test(await page.$eval('#rocksTab [data-rkscope]', e => e.innerText)) && !/OKR/.test(await page.$eval('#main', e => e.innerText)));
 await page.click('.lwSeg [data-lwtab="board"]'); await page.waitForTimeout(500);
@@ -205,7 +205,7 @@ await hub(page); await page.click('[data-leadtab=\"notes\"]'); await page.waitFo
 ok('a Meeting notes tab opens on this week’s Monday', /Monday Oct 5/.test(await page.$eval('.leadNoteDate', e => e.textContent)) && /This week’s meeting/.test(await page.$eval('.leadNoteDate', e => e.textContent)));
 ok('earlier weeks with notes are a tap away', !!(await page.$('[data-lndate="2026-09-28"]')));
 const rkLine = await page.$eval('#leadNoteRocks summary', e => e.textContent.replace(/\s+/g, ' ').trim());
-ok('the quarter’s main quests sit in one quiet line above the notes, closed', /^⚔️ Q4 Main quests · 1 of 2 on track/.test(rkLine) && !(await page.$eval('#leadNoteRocks', d => d.open)) && !(await page.isVisible('.leadNoteOkrRow')), rkLine);
+ok('the quarter’s rocks sit in one quiet line above the notes, closed', /^🪨 Q4 Rocks · 1 of 2 on track/.test(rkLine) && !(await page.$eval('#leadNoteRocks', d => d.open)) && !(await page.isVisible('.leadNoteOkrRow')), rkLine);
 await page.click('#leadNoteRocks summary'); await page.waitForTimeout(150);
 const rkRows = await page.$$eval('.leadNoteOkrRow', r => r.map(x => x.textContent.trim()));
 ok('tapped, each leadership rock with where it stands (not other departments’)', rkRows.length === 2 && /^Healthy finances.*On track$/.test(rkRows[0]) && /^Construction started.*Off track$/.test(rkRows[1]), rkRows.join(' | '));

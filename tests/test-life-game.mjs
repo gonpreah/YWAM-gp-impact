@@ -135,6 +135,7 @@ const shot = async (page, n) => { if (SHOTS) { fs.mkdirSync(SHOTS, { recursive: 
   ok('a squad role and five skills: a passive, three skills and an ultimate', (await page.$eval('#lgRole', e => e.getAttribute('data-lgrole'))) === 'vanguard' && (await page.$$('#lgSkills [data-lgskill]')).length === 5 && !!(await page.$('#lgSkills .lgSkill.ult')));
   await page.click('[data-lgskillslot="ult"]'); await page.waitForSelector('#lgSkillInfo');
   ok('a tap on a skill reads it (the ultimate is the class’s own)', /New Ground/.test(await page.$eval('#lgSkillInfo', e => e.innerText)));
+  ok('each hero has its own look (hair, skin), not ten copies', new Set(await page.$$eval('#lgRoster .lgChar', a => a.map(e => e.getAttribute('data-lglook')))).size === 10);
   ok('the roster has all ten heroes, mine marked', (await page.$$('#lgRoster [data-lghero]')).length === 10 && (await page.$eval('#lgRoster .lgHeroTile.mine', e => e.getAttribute('data-lghero'))) === 'pioneer');
   await page.click('[data-lghero="shepherd"]'); await page.waitForSelector('#lgPeek');
   ok('another hero can be looked at, with their role and story', (await page.$eval('#lgPeek', e => e.getAttribute('data-lgpeek'))) === 'shepherd' && (await page.$eval('#lgPeek #lgRole', e => e.getAttribute('data-lgrole'))) === 'support' && !(await page.$('#lgChar')));

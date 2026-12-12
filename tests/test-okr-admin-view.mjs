@@ -79,7 +79,7 @@ const text = (p) => p.$eval('#main', e => e.innerText);
 {
   const { p, errs, saves } = await open(ADMIN);
   let t = await text(p);
-  ok('admin sees the cross-department section', !!(await p.$('#adminRocks')) && t.includes('Every department’s main quests'));
+  ok('admin sees the cross-department section', !!(await p.$('#adminRocks')) && t.includes('Every department’s rocks'));
   ok('but the other departments’ rocks are folded, not shown yet', !t.includes('A different department’s rock') && !t.includes('The other campus’s rock'));
   const groups = await p.$$eval('[data-accbucket="adminRockAcc"]', e => e.map(x => x.getAttribute('data-acc')));
   ok('a row for every campus and department that has rocks, both campuses', groups.join(' / ') === 'poipet|Community Service / poipet|Youth Education / siemreap|Skills Training', groups.join(' / '));

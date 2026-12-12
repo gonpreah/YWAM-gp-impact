@@ -730,7 +730,7 @@ function leadBaseHtml_(pulse){
   var plans=L ? L.plants.filter(function(p){ return p.stage!=='launched'; }).length : null;
   var openCards=S.lead && S.lead.cards ? lmIssues_().length : null;   // the meeting's open issues (projects are under their rocks)
   var TILE={
-    okr:rkLeadTile_(),   // ⚔️ Rocks: n of m on track (teams/28-rocks.js)
+    okr:rkLeadTile_(),   // 🪨 Rocks: n of m on track (teams/28-rocks.js)
     board:'<button class="mmTile lbTileBtn lbNav" data-lwtab="board" id="lbBoardTile"><div class="mmTileName">🧩 '+esc(t('Meeting'))+'</div><div class="mmTileNum">'+(openCards===null ? '…' : openCards)+'</div><div class="mmTileSub">'+esc(t('open issues'))+'</div></button>',
     leaders:'<a class="mmTile" href="#lbLeaders"><div class="mmTileName">👑 '+esc(t('Clear leaders'))+'</div><div class="mmTileNum">'+(rows.length-none.length)+' / '+rows.length+'</div></a>',
     numbers:'<a class="mmTile" href="#lbPulse"><div class="mmTileName">📊 '+esc(t('Numbers in'))+'</div><div class="mmTileNum">'+(pulseIn && ofN ? inN+' / '+ofN : '…')+'</div></a>',

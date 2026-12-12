@@ -176,7 +176,7 @@ await page.click('#lmRockAdd'); await page.fill('[data-lmrf="title"]', 'One staf
 const groups = await page.$$eval('[data-lmrockowner]', g => g.map(x => x.getAttribute('data-lmrockowner') + ':' + x.querySelectorAll('.lmRock').length));
 ok('this quarter’s rocks by person — the team’s first', groups.join() === 'team:1,st_o:1' && /The whole team/.test(await txt(page, '[data-lmrockowner="team"]')) && /Oli Overseer/.test(await txt(page, '[data-lmrockowner="st_o"]')), groups.join());
 await page.click('[data-lmrq="next"]'); await wait(page);
-ok('next quarter’s can be written ahead (none yet)', /No main quests for Q/.test(await txt(page, '#lmRocks')) && !!(await page.$('#lmRockAdd')));
+ok('next quarter’s can be written ahead (none yet)', /No rocks for Q/.test(await txt(page, '#lmRocks')) && !!(await page.$('#lmRockAdd')));
 await page.click('[data-lmrq="now"]'); await wait(page);
 
 console.log('=== headlines ===');

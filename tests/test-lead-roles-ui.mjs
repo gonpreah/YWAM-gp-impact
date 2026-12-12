@@ -106,7 +106,7 @@ const firstKinds = async (p) => { await p.click('[data-lwtab="week"]'); await p.
   ok('the dashboard leads with this quarter’s rocks and the board', !!(await page.$('.lbGlance #lbOkrTile')) && !!(await page.$('.lbGlance #lbBoardTile')));
   ok('no Scorecard / Rocks switch on top of a leadership row', !(await page.$('[data-mmtab]')));
   await page.click('#lbOkrTile'); await page.waitForTimeout(400);
-  ok('tapping Main quests opens the Main quests tab — leadership’s main quests', (await tabOn(page)) === 'okrs' && !!(await page.$('#rocksTab')) && /Main quests/.test(await page.$eval('#main', (e) => e.innerText)) && !/OKR/.test(await page.$eval('#main', (e) => e.innerText)));
+  ok('tapping Rocks opens the Rocks tab — leadership’s rocks', (await tabOn(page)) === 'okrs' && !!(await page.$('#rocksTab')) && /Rocks/.test(await page.$eval('#main', (e) => e.innerText)) && !/OKR/.test(await page.$eval('#main', (e) => e.innerText)));
   await page.click('[data-lwtab="board"]'); await page.waitForTimeout(400);
   ok('the Meeting tab: the meeting itself, its parts as rows — no tabs inside it', !(await page.$('.leadTabs')) && (await page.waitForSelector('#lmHub', { timeout: 8000 }).then(() => true, () => false)) && (await page.$$('#lmHub .lmHubRow')).length === 9);
   await page.click('[data-lwtab="base"]'); await page.waitForTimeout(400);

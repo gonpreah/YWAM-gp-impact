@@ -26,7 +26,7 @@ var LM_INFO={
   score:{ icon:'📊', name:'Scorecard',
     yes:'Read each number and say only “on track” or “off track”.',
     no:'No explaining and no fixing here. If a number is off, drop it to Issues and keep going.' },
-  rocks:{ icon:'⚔️', name:'Rocks',
+  rocks:{ icon:'🪨', name:'Rocks',
     yes:'Each owner says “on track” or “off track” for each of their rocks.',
     no:'No stories. A rock that is off track goes to Issues.' },
   headlines:{ icon:'📣', name:'Headlines',
@@ -78,7 +78,7 @@ function lmWhatHtml_(){
     row('🗒️', 'Agenda items', 'Anything we need to talk about or decide together: a problem, an event coming up, base finances, a school, staff, the structure. Add them any day of the week; at the meeting we pick the three that matter most.')+
     row('🔨', 'Projects', 'A piece of work with several steps that moves one of our rocks forward. It lives on the board under its rock. When it needs the team, bring it to the meeting as an agenda item.')+
     row('☑️', 'To-dos', 'One thing, one person, done within a week. They come out of the meeting.')+
-    row('⚔️', 'Rocks', 'The three or four things each department must get done this quarter.')+
+    row('🪨', 'Rocks', 'The three or four things each department must get done this quarter.')+
     row('📊', 'Scorecard', 'The numbers we read every week. One off track becomes an agenda item.')+'</ul></details>';
 }
 function lmFirstCol_(){ var c=leadCols_()[0]; return c ? c.id : ''; }
@@ -201,7 +201,7 @@ function lmHubHtml_(){
   var row=function(attrs, icon, name, say){ return '<button class="lmHubRow" '+attrs+'><span class="lmHubIcon" aria-hidden="true">'+icon+'</span><span class="lmHubName">'+esc(name)+'</span><span class="lmHubSay">'+esc(say)+'</span><span class="lmHubGo" aria-hidden="true">›</span></button>'; };
   var h='<div class="card lmHub" id="lmHub">';
   h+=row('data-lmsec="score"', '📊', t('Scorecard'), (M.score||[]).length ? gpT('{d} of {n} on track last week',{d:on, n:has||M.score.length})+(lg.length ? ' · '+gpT('{n} ministries in the league',{n:lg.length}) : '') : t('No numbers yet'));
-  h+=row('data-lmsec="rocks"', '⚔️', t('Rocks'), rocks.length ? gpT('{d} of {n} on track',{d:rkOnTrack_(rocks), n:rocks.length}) : t('None set yet'));
+  h+=row('data-lmsec="rocks"', '🪨', t('Rocks'), rocks.length ? gpT('{d} of {n} on track',{d:rkOnTrack_(rocks), n:rocks.length}) : t('None set yet'));
   h+=row('data-leadtab="board" data-lmfilter="agenda"', '🗒️', t('Agenda'), gpT('{n} items',{n:lmIssues_().length}));
   if(!br) h+=row('data-leadtab="board" data-lmfilter="project"', '🔨', t('Projects'), gpT('{n} under way',{n:lmProjects_().length}));
   h+=row('data-lmsec="todos"', '☑️', t('To-dos'), tw.total ? gpT('{d} of {n} done since last time',{d:tw.done, n:tw.total}) : t('Nothing due'));
@@ -639,7 +639,7 @@ function bindMeeting_(){
     if(i>-1) top.splice(i,1); else { if(top.length>=3){ showMsg(t('Three at a time. Tap one to take it off first.')); return; } top.push(cid); }
     lmPatch_({ top:top }); });
   on('[data-lmtopic]', function(b){ var x=(T.sug||[])[Number(b.getAttribute('data-lmtopic'))]; if(x) lmDrop_(x, ''); });
-  on('[data-lmbring]', function(b){ var c=lmProjects_().filter(function(x){ return x.id===b.getAttribute('data-lmbring'); })[0]; if(c) lmDrop_(c.title, (c.rockId && rkFind_(c.rockId) ? '⚔️ '+rkFind_(c.rockId).title+'. ' : '')+(c.notes||''), 'project'); });
+  on('[data-lmbring]', function(b){ var c=lmProjects_().filter(function(x){ return x.id===b.getAttribute('data-lmbring'); })[0]; if(c) lmDrop_(c.title, (c.rockId && rkFind_(c.rockId) ? '🪨 '+rkFind_(c.rockId).title+'. ' : '')+(c.notes||''), 'project'); });
   id('lmWork', function(){ lmCall_('leadMeetUpdate',[{ issue:r.top[0] }], function(){ window.scrollTo(0,0); }); });
   var idn=document.getElementById('lmIdentify'); if(idn) idn.onchange=function(){ lmCall_('leadMeetUpdate',[{ identify:idn.value }], null, true); };
   id('lmIssueBack', function(){ lmCall_('leadMeetUpdate',[{ issue:'' }]); });

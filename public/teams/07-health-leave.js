@@ -512,7 +512,7 @@ function leadCardHtml_(c){
   if(c.due) meta.push('<span class="leadDue'+(late?' late':'')+'">'+esc(hospDate_(c.due))+'</span>');
   if(tasks.length) meta.push('<span class="leadTaskCount'+(td===tasks.length?' all':'')+'">☑ '+td+'/'+tasks.length+'</span>');
   var rk=c.type==='project' && c.rockId && typeof rkFind_==='function' ? rkFind_(c.rockId) : null;
-  if(c.type==='project' && !brOn_() && !(S.meet && S.meet.todoCard===c.id)) meta.push(rk ? '<span class="leadRock" title="'+esc(rk.title)+'">⚔️ '+esc(rk.title)+'</span>' : '<span class="leadRock none">⚔️ '+esc(t('No rock yet'))+'</span>');
+  if(c.type==='project' && !brOn_() && !(S.meet && S.meet.todoCard===c.id)) meta.push(rk ? '<span class="leadRock" title="'+esc(rk.title)+'">🪨 '+esc(rk.title)+'</span>' : '<span class="leadRock none">🪨 '+esc(t('No rock yet'))+'</span>');
   var h='<div class="leadCard '+esc(c.type)+'" data-leadcard="'+esc(c.id)+'" role="button" tabindex="0" aria-label="'+esc(c.title)+'">';
   h+='<div class="leadTitle">'+(brOn_() ? '' : lmTopicTag_(c))+esc(c.title)+'</div>';
   if(meta.length) h+='<div class="leadMeta">'+meta.join('')+'</div>';
@@ -657,7 +657,7 @@ function leadFormHtml_(){
   if(f.type==='project' && !brOn_()){
     var rq=[rkQ_('now'), rkQ_('next')], mine=rocksAll_().filter(function(r){ return r.campus===S.me.campus && !r.ministry && rq.some(function(Q){ return r.year===Q.year && r.q===Q.q; }); });
     var byD={}; mine.forEach(function(r){ (byD[r.dept]=byD[r.dept]||[]).push(r); });
-    h+='<label class="f">⚔️ '+esc(t('Which rock does it move forward?'))+'</label><select data-lf="rockId" data-lfre="1"><option value="">'+esc(t('— pick its rock —'))+'</option>'+
+    h+='<label class="f">🪨 '+esc(t('Which rock does it move forward?'))+'</label><select data-lf="rockId" data-lfre="1"><option value="">'+esc(t('— pick its rock —'))+'</option>'+
       Object.keys(byD).sort(function(a,b){ return a===BL_DEPT ? -1 : b===BL_DEPT ? 1 : a.localeCompare(b); }).map(function(d){ return '<optgroup label="'+esc(t(d))+'">'+byD[d].map(function(r){
         return '<option value="'+esc(r.id)+'"'+(f.rockId===r.id?' selected':'')+'>'+esc(r.title)+(r.q!==rq[0].q ? ' · Q'+r.q : '')+'</option>'; }).join('')+'</optgroup>'; }).join('')+'</select>'+
       (mine.length ? '' : '<p class="hint" style="margin:4px 0 0">'+esc(t('No rocks yet this quarter — add the rock first, on the Rocks tab.'))+'</p>');
