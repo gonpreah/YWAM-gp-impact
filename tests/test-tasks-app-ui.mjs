@@ -123,7 +123,7 @@ await p2.evaluate(() => { localStorage.setItem('gp-staff', JSON.stringify({ user
 mark = sent.length;
 await p2.reload({ waitUntil: 'load' });
 await p2.waitForSelector('nav.bottom button', { timeout: 15000 }); await p2.waitForTimeout(500);
-ok('the main app is unchanged: it opens with getMyBoot and its own bar', fns(mark).indexOf('getMyBoot') > -1 && fns(mark).indexOf('getTasksBoot') === -1 && (await p2.$$('nav.bottom [data-tab]')).length === 5);
+ok('the main app is unchanged: it opens with getMyBoot and its own bar', fns(mark).indexOf('getMyBoot') > -1 && fns(mark).indexOf('getTasksBoot') === -1 && (await p2.$$('nav.bottom [data-tab]')).length === 4);   // four since Dec 2026 (My Home in three horizons)
 await p2.evaluate(() => { gptOpenPage_('week'); }); await p2.waitForSelector('.gtBar', { timeout: 8000 }); await p2.waitForTimeout(400);
 ok('its GP Tasks has the task added in the tasks app', /Call the printer/.test(await p2.$eval('#main', e => e.innerText)));
 ok('… and a line about GP Tasks as an app of its own', !!(await p2.$('#gtGetApp')));
