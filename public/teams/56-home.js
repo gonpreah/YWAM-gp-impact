@@ -15,24 +15,24 @@ var HOME_FOCUS = (function(){ try { return localStorage.getItem('gp-home-classic
 var ME_ROCK = '_me', ME_ROCK_MAX = 5;   // a person's own rocks: dept '_me' on their campus, theirs alone (api.js PERSONAL_ROCK_DEPT)
 
 var HM_TX = {
-  qT:{en:'🎯 This quarter — Q{q} rocks',km:'🎯 ត្រីមាសនេះ — ថ្មធំ Q{q}'},
+  qT:{en:'🪨 Q{q} rocks',km:'🪨 ថ្មធំ Q{q}'},
   qHint:{en:'One to five big things you will get done by the end of the quarter.',km:'រឿងធំៗពីមួយទៅប្រាំ ដែលអ្នកនឹងធ្វើឲ្យសម្រេចមុនចុងត្រីមាស។'},
-  qEmpty:{en:'No rocks yet — what are the few big things for Q{q}?',km:'មិនទាន់មានថ្មធំទេ — តើរឿងធំៗសម្រាប់ Q{q} មានអ្វីខ្លះ?'},
+  qEmpty:{en:'',km:''},
   mine:{en:'My rocks',km:'ថ្មធំរបស់ខ្ញុំ'},
   named:{en:'With my name on them',km:'ដែលមានឈ្មោះខ្ញុំ'},
   fromGame:{en:'From your life game: {text}',km:'ពីហ្គេមជីវិតរបស់អ្នក៖ {text}'},
   useIt:{en:'Make it a rock',km:'ធ្វើវាជាថ្មធំ'},
   wT:{en:'🗓 This week',km:'🗓 សប្តាហ៍នេះ'},
-  wTasks:{en:'Tasks due this week',km:'កិច្ចការដល់ពេលកំណត់សប្តាហ៍នេះ'},
+  wTasks:{en:'Due this week',km:'ដល់ពេលកំណត់សប្តាហ៍នេះ'},
   dT:{en:'✅ Today',km:'✅ ថ្ងៃនេះ'},
   dNone:{en:'Nothing due today.',km:'គ្មានអ្វីដល់ពេលកំណត់ថ្ងៃនេះទេ។'},
   dAdd:{en:'Add a to-do for today…',km:'បន្ថែមកិច្ចការសម្រាប់ថ្ងៃនេះ…'},
   late:{en:'overdue',km:'ហួសពេល'},
-  allTasks:{en:'All my tasks ›',km:'កិច្ចការទាំងអស់របស់ខ្ញុំ ›'},
+  allTasks:{en:'All tasks ›',km:'កិច្ចការទាំងអស់ ›'},
   minT:{en:'Your ministry',km:'កិច្ចការបម្រើរបស់អ្នក'},
   minLog:{en:'📊 Today’s numbers',km:'📊 លេខថ្ងៃនេះ'},
   minRocks:{en:'Our rocks: {d} of {n} on track',km:'ថ្មធំរបស់យើង៖ {d} ក្នុងចំណោម {n} តាមគោលដៅ'},
-  minOpen:{en:'Open My Ministry ›',km:'បើកកិច្ចការបម្រើរបស់ខ្ញុំ ›'},
+  minOpen:{en:'Open ›',km:'បើក ›'},
   tue:{en:'It’s Tuesday — time for this week’s check-in.',km:'ថ្ងៃអង្គារហើយ — ដល់ពេលធ្វើការពិនិត្យប្រចាំសប្តាហ៍។'},
   added:{en:'Added to today',km:'បានបន្ថែមទៅថ្ងៃនេះ'}
 };
@@ -51,9 +51,8 @@ function hmGameQuest_(){ var G=S.lg && S.lg.d, Q=rkQ_('now'); if(!G || !G.q) ret
   return { title:title, note:x.game && typeof lgGameName_==='function' ? '🎮 '+lgGameName_(x.game) : '' }; }
 function hmQuarterHtml_(){ var Q=rkQ_('now'), mine=hmMyRocks_(), named=hmNamedRocks_();
   var h='<div class="card hmCard" id="hmQuarter"><div class="hmHead"><b>'+esc(hm_('qT',{q:Q.q}))+'</b>'+(mine.length ? '<span class="hint">'+esc(gpT('{d} of {n} on track',{d:rkOnTrack_(mine), n:mine.length}))+'</span>' : '')+'</div>';
-  if(!mine.length) h+='<p class="sub hmHint">'+esc(hm_('qHint'))+'</p>';
   var gq=hmGameQuest_(); if(gq && mine.length<ME_ROCK_MAX) h+='<div class="hmSuggest" id="hmGameRock"><span>'+esc(hm_('fromGame',{text:gq.title}))+'</span><button class="btn small" id="hmUseGame">'+esc(hm_('useIt'))+'</button></div>';
-  h+=rkGroupHtml_({ campus:S.me.campus, dept:ME_ROCK, ministry:'', rocks:mine, title:esc(hm_('mine')), edit:true, cap:ME_ROCK_MAX, who:false, empty:hm_('qEmpty',{q:Q.q}) }).replace('class="card rkGroup"', 'class="rkGroup hmRocks"');
+  h+=rkGroupHtml_({ campus:S.me.campus, dept:ME_ROCK, ministry:'', rocks:mine, title:esc(hm_('mine')), edit:true, cap:ME_ROCK_MAX, who:false, empty:hm_('qEmpty',{q:Q.q}) }).replace('class="card rkGroup"', 'class="rkGroup hmRocks"').replace(esc(t('A rock: one thing that must get done this quarter')), esc(t('Add a rock')+'…'));
   if(named.length) h+='<div class="hmSub">'+esc(hm_('named'))+'</div>'+named.map(function(r){ return rockHtml_(r, { edit:rkCanWrite_(r.campus, r.dept, r.ministry||''), where:t(r.ministry||r.dept) }); }).join('');
   return h+'</div>'; }
 
@@ -64,7 +63,7 @@ function hmTaskRow_(x){ var today=todayStr(), late=x.due && x.due<today;
   return '<label class="hmTask'+(late?' late':'')+'" data-hmtask="'+esc(x.id)+'"><input type="checkbox" data-hmtick="'+esc(x.id)+'"><span><b>'+esc(x.title)+'</b>'+
     (x.due && x.due!==today ? '<small>'+esc(late ? hm_('late')+' · '+gptDateFmt_(x.due) : gptDateFmt_(x.due))+(x.time ? ' · '+esc(x.time) : '')+'</small>' : (x.time ? '<small>'+esc(x.time)+'</small>' : ''))+'</span></label>'; }
 function hmWeekHtml_(){ var today=todayStr(), end=hmWeekEnd_(), list=hmTodo_().filter(function(x){ return x.due && x.due>today && x.due<=end; });
-  var h=goalsCardHtml(goalsViewWeek());
+  var h=goalsCardHtml(goalsViewWeek(), true);
   if(list.length) h+='<div class="card hmCard" id="hmWeekTasks"><div class="hmSub" style="margin-top:0">'+esc(hm_('wTasks'))+'</div>'+list.map(hmTaskRow_).join('')+'</div>';
   return h; }
 function hmTodayHtml_(){ var today=todayStr(), list=hmTodo_().filter(function(x){ return x.due && x.due<=today; });

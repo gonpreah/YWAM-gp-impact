@@ -127,6 +127,7 @@ try {
 
   /* ---------- the page ---------- */
   const { ctx, page } = await open('kanha');
+  if (process.env.HF_SHOTS) { fs.mkdirSync(process.env.HF_SHOTS, { recursive: true }); await page.screenshot({ path: process.env.HF_SHOTS + '/home.png', fullPage: true }); }
   ok('the bottom bar: My Home, My Ministry, Team, Calendar, Profile', (await page.$$eval('nav.bottom button', b => b.map(x => x.dataset.tab).join())) === 'week,ministry,team,calendar,profile');
   const order = await page.$$eval('#hmQuarter, #sec-goals, #hmToday, #hmMinistry', els => els.map(e => e.id));
   ok('My Home in order: the quarter, the week’s goals, today, then my ministry', order.join() === 'hmQuarter,sec-goals,hmToday,hmMinistry', order.join());

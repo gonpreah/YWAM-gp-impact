@@ -6761,3 +6761,21 @@ button.hgPerson { cursor:pointer; }
 .hmBtns{ display:flex; gap:10px; align-items:center; flex-wrap:wrap; } .hmBtns .btn{ width:auto; margin:0; } .hmBtns .linkbtn.inline{ width:auto; margin:0; }
 .hmQuiet{ margin-top:18px; opacity:.92; }
 .hmQuiet .votdStrip{ background:var(--surface); color:var(--ink); border:1px solid var(--line); box-shadow:none; }
+
+/* My Home, said briefly (Dec 2026, Uriah: "too wordy, too blocky") */
+#hmQuarter .hmRocks > .lmRowHead, #hmQuarter .rkEmpty, #hmQuarter .lmStRow, #hmQuarter .rkNote, #hmQuarter .rkNoteFold, #hmQuarter .rkFull{ display:none; }
+#hmQuarter .lmRock{ padding:8px 0; }
+#hmQuarter .rkAdd{ margin-top:6px; }
+.hmGoals .goalCardHead{ margin-bottom:6px; }
+.hmGoals .goalCardTitle{ font-weight:800; font-size:16px; }
+/* the quick apps five across, in one row where five fit (Dec 2026, Uriah: keep them prominent) */
+.qaBar { display:grid; grid-template-columns:repeat(5, minmax(0, 1fr)); }
+.qaItem { min-width:0; }
+.qaBtn { width:100%; }
+.qaLabel { max-width:100%; }
+/* a rock on My Home is one line: its name, then how far along */
+#hmQuarter .lmRock{ display:grid; grid-template-columns:minmax(0,1fr) 128px; align-items:center; gap:4px 10px; padding:6px 0; }
+#hmQuarter .lmRock > .lmRowHead{ margin:0; }
+#hmQuarter .lmRock .lmName{ font-size:15px; }
+#hmQuarter .lmRock .rkPctRow{ margin:0; }
+#hmQuarter .lmRock [data-rockedit]{ font-size:12px; color:var(--muted); }
