@@ -10466,3 +10466,16 @@ Every Khmer line of the life game is written beside its English inside `public/t
 eighteen games (`LG_GAMES`) and the six life stages (`LG_STAGES`). Drafts by Claude, not yet read by a native speaker. To
 check first: "game" is ហ្គេម throughout; "quest" is បេសកកម្ម; the character names (អ្នកត្រួសត្រាយ, អ្នកប្រកាស, អ្នកគង្វាល, អ្នកប្រាជ្ញ,
 អ្នកយាម, អ្នកសាងសង់, អ្នកយុទ្ធសាស្ត្រ, អ្នកច្នៃប្រឌិត, ម្ចាស់ផ្ទះ, មេក្រុម); and the line "if you end up isolated, you lost the game".
+
+
+## §260 A quarter away, and why (Dec 2026)
+The year's plan and the life game ask why someone is away for a quarter, and offer serving at our other campus.
+
+| English | Khmer (draft) |
+|---|---|
+| Serve at our other campus | បម្រើនៅទីតាំងមួយទៀតរបស់យើង |
+| Which base, and why? | មូលដ្ឋានណា ហើយហេតុអ្វី? |
+| What would you do there, and why? | អ្នកនឹងធ្វើអ្វីនៅទីនោះ ហើយហេតុអ្វី? |
+| Which school, and why? | សាលាណា ហើយហេតុអ្វី? |
+| Where, for how long, and why? | នៅឯណា រយៈពេលប៉ុន្មាន ហើយហេតុអ្វី? |
+| When, for how long, and why? | ពេលណា រយៈពេលប៉ុន្មាន ហើយហេតុអ្វី? |

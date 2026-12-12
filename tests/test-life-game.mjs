@@ -178,6 +178,12 @@ const shot = async (page, n) => { if (SHOTS) { fs.mkdirSync(SHOTS, { recursive: 
   await page.fill('#lgIn_v5', 'Leading GP Media'); await page.fill('#lgIn_v1', 'Finished two courses');
   await shot(page, '4-vision');
   await page.click('#lgNext'); await page.waitForSelector('[data-lgq="1"]');
+  ok('each quarter offers the away choices, our other campus included', (await page.$$('[data-lgawayq="2"] [data-lgaway]')).length === 5 && !!(await page.$('[data-lgaway="2|x:campus"]')));
+  await page.click('[data-lgaway="2|x:student"]'); await page.waitForSelector('#lgAN_2');
+  ok('picking one asks why', /Which school, and why/.test(await page.$eval('[data-lgawayq="2"]', e => e.innerText)));
+  await page.fill('#lgAN_2', 'A DTS at YWAM Kona — to grow in teaching'); await page.waitForTimeout(1400);
+  { const jp = await call('jobPlanGet', ['kanha', '1234', '']); const q2 = jp.plan && jp.plan.q && jp.plan.q['2'];
+    ok('… and it is in the year’s plan with the why', !!q2 && q2.a === 'x:student' && /YWAM Kona/.test(q2.note), JSON.stringify(q2)); }
   await page.selectOption('#lgQG_1', 'media'); await page.waitForSelector('#lgQB_1', { timeout: 10000 });
   await page.fill('#lgQW_1', 'To learn to tell stories well');
   const book = await page.$eval('#lgQB_1', e => e.options[1].value); await page.selectOption('#lgQB_1', book);

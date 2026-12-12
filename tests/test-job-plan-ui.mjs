@@ -128,7 +128,7 @@ async function pickQ(page, a, b, gwc) {
   ok('Q1 saved as a draft', row('st2') && row('st2').q['1'].a === 'Community Service|Cafe' && row('st2').q['1'].gwc.cap === 'unsure' && !row('st2').submitted);
   await page.click('#jpSame'); await page.waitForTimeout(150);
   ok('“Same as the quarter before” copies Q1', await page.$eval('#jpA', e => e.value) === 'Community Service|Cafe');
-  ok('time off, a school, away and another base are buttons on every quarter', (await page.$$('#jpAway [data-jpaway]')).length === 4
+  ok('time off, a school, away, our other campus and another base are buttons on every quarter', (await page.$$('#jpAway [data-jpaway]')).length === 5
     && /Personal time off/.test(await page.$eval('#jpAway', e => e.innerText)) && /Serve at another YWAM base/.test(await page.$eval('#jpAway', e => e.innerText)));
   ok('… and the first group in the list', await page.$eval('#jpA optgroup', g => g.label) === 'Time off, a school or away from the base');
   await page.click('[data-jpaway="x:timeoff"]'); await page.waitForTimeout(150);

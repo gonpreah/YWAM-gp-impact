@@ -64,6 +64,8 @@ var LG_TX = {
   yearHint:{en:'Each quarter is a quest. Say which game it levels up, and why — so you know why you are doing it.',km:'ត្រីមាសនីមួយៗគឺជាបេសកកម្មមួយ។ ប្រាប់ថាវាអភិវឌ្ឍហ្គេមណា និងហេតុអ្វី — ដើម្បីឲ្យអ្នកដឹងថាហេតុអ្វីអ្នកធ្វើវា។'},
   noJob:{en:'No job picked yet',km:'មិនទាន់ជ្រើសការងារ'}, pickJob:{en:'Pick it in My plan',km:'ជ្រើសវាក្នុង ផែនការរបស់ខ្ញុំ'},
   levels:{en:'Levels up',km:'អភិវឌ្ឍ'}, chooseGame:{en:'Choose a game…',km:'ជ្រើសហ្គេម…'},
+  awayQ:{en:'Not here this quarter? A school, our other campus, another base, time off…',km:'មិននៅទីនេះត្រីមាសនេះ? សាលា ទីតាំងមួយទៀតរបស់យើង មូលដ្ឋានផ្សេង ការឈប់សម្រាក…'},
+  awayNote:{en:'This goes into your {year} plan, which leadership sees.',km:'វានឹងចូលក្នុងផែនការឆ្នាំ {year} របស់អ្នក ដែលថ្នាក់ដឹកនាំមើលឃើញ។'},
   why:{en:'Why this quest, this quarter?',km:'ហេតុអ្វីបេសកកម្មនេះ ក្នុងត្រីមាសនេះ?'},
   book:{en:'📚 Book to read',km:'📚 សៀវភៅត្រូវអាន'}, noBook:{en:'No book yet',km:'មិនទាន់មានសៀវភៅ'}, books:{en:'Loading the books…',km:'កំពុងផ្ទុកសៀវភៅ…'},
   pickGamesFirst:{en:'Pick your games first (level 3).',km:'ជ្រើសហ្គេមរបស់អ្នកសិន (កម្រិត ៣)។'},
@@ -308,6 +310,7 @@ function lgYearHtml_(){
     var q=d.q[k]||{}, job=S.jp && S.jp.draft && S.jp.draft.q && S.jp.draft.q[k] && S.jp.draft.q[k].a, books=q.game ? lgBooksFor_(q.game) : null;
     h+='<div class="lgQuest" data-lgq="'+k+'"><div class="lgQHead"><b>Q'+k+' '+y+'</b><span>'+esc(typeof JP_QMONTHS!=='undefined' ? t(JP_QMONTHS[Number(k)-1]) : '')+'</span></div>'+
       '<div class="lgQJob">'+(job ? '⚔️ '+esc(jpLabel_(job)) : '<span class="lgDim">'+esc(lg_('noJob'))+'</span> <button class="lgLink" data-lgplan="'+k+'">'+esc(lg_('pickJob'))+' ▸</button>')+'</div>'+
+      lgAwayHtml_(k, y)+
       '<label for="lgQG_'+k+'">'+esc(lg_('levels'))+'</label><select id="lgQG_'+k+'" data-lgqgame="'+k+'"><option value="">'+esc(lg_('chooseGame'))+'</option>'+
         d.games.map(function(g){ return '<option value="'+esc(g)+'"'+(q.game===g?' selected':'')+'>'+esc(lgGameName_(g))+'</option>'; }).join('')+'</select>'+
       '<label for="lgQW_'+k+'">'+esc(lg_('why'))+'</label><textarea id="lgQW_'+k+'" data-lgqwhy="'+k+'" rows="2" maxlength="300">'+esc(q.why||'')+'</textarea>'+
@@ -432,6 +435,7 @@ function bindLifeGame_(){
   scr.querySelectorAll('[data-lgqwhy]').forEach(function(x){ x.oninput=function(){ qOf_(x.getAttribute('data-lgqwhy')).why=x.value; lgSoon_(); }; });
   scr.querySelectorAll('[data-lgqbook]').forEach(function(x){ x.onchange=function(){ qOf_(x.getAttribute('data-lgqbook')).book=x.value; lgSoon_(); }; });
   var toPlan=function(step){ lgSave_(); S.jp.tab='plan'; if(step!=null && S.jp.plan!==null && !(S.jp.plan && S.jp.plan.submitted && !S.jp.edit)) S.jp.step=step; render(); window.scrollTo(0,0); };
+  bindLgAway_(scr);
   scr.querySelectorAll('[data-lgplan]').forEach(function(x){ x.onclick=function(){ toPlan(Number(x.getAttribute('data-lgplan'))); }; });
   b=$('lgToPlan'); if(b) b.onclick=function(){ toPlan(null); };
 }
@@ -881,4 +885,23 @@ function bindLgCustom_(){ var G=S.lg, d=G.d, $=function(id){ return document.get
   document.querySelectorAll('[data-lgcpart]').forEach(function(b){ b.onclick=function(){ G.cpart=b.getAttribute('data-lgcpart'); render(); }; });
   document.querySelectorAll('[data-lglk]').forEach(function(b){ b.onclick=function(){ if(!d) return; var kv=b.getAttribute('data-lglk').split('|'), L=Object.assign({}, d.look||{});
     L[kv[0]]=(kv[0]==='skin' || kv[0]==='hairCol') ? +kv[1] : kv[1]; d.look=L; lgSoon_(); render(); }; });
+}
+
+/* ---------- a quarter away (Dec 2026, Uriah: "take a quarter off, or where they're not there for the quarter … and then why, like doing a
+   school outside or serving in another campus") ---------- The year's plan's own away choices (JP_AWAY_C), on each quarter card;
+   a pick is the plan's first choice for that quarter, and the why is its note — saved to the plan (jobPlanSave, not handed in). */
+function lgAwayHtml_(k, y){ var J=S.jp; if(!J || !J.draft || typeof JP_AWAY_C==='undefined') return '';
+  var x=J.draft.q[k]||{}, away=JP_AWAY_C.indexOf(x.a)>-1;
+  return '<div class="lgAway'+(away?' on':'')+'" data-lgawayq="'+k+'"><i>'+esc(lg_('awayQ'))+'</i><div class="lgAwayRow">'+JP_AWAY_C.map(function(v){ var sp=jpSpecial_(v);
+      return '<button class="lgChip'+(x.a===v?' on':'')+'" data-lgaway="'+k+'|'+v+'" aria-pressed="'+(x.a===v)+'">'+esc(sp[1]+' '+t(sp[2]))+'</button>'; }).join('')+'</div>'+
+    (away ? '<label for="lgAN_'+k+'">'+esc(jpNoteLabel_(x.a))+'</label><textarea id="lgAN_'+k+'" data-lgawaynote="'+k+'" rows="2" maxlength="300">'+esc(x.note||'')+'</textarea><p class="lgFine">'+esc(lg_('awayNote',{year:y}))+'</p>' : '')+'</div>'; }
+function lgJpSoon_(){ var J=S.jp; clearTimeout(J.lgT); J.lgT=setTimeout(function(){
+  run('jobPlanSave',[S.auth.user,S.auth.pin,jpYearC_(),J.draft,false,null],function(d){ if(!d || !d.ok){ showMsg(t('Could not save — check your connection and try again.')); return; }
+    J.plan=d.plan||J.plan; if(S.jpGlance) S.jpGlance=Object.assign({}, S.jpGlance, { started:true, submitted:!!(d.plan&&d.plan.submitted) }); },
+    function(){ showMsg(t('Could not save — check your connection and try again.')); }); }, 900); }
+function bindLgAway_(scr){ var J=S.jp; if(!J || !J.draft) return;
+  scr.querySelectorAll('[data-lgaway]').forEach(function(b){ b.onclick=function(){ var kv=b.getAttribute('data-lgaway').split('|'), x=J.draft.q[kv[0]]; if(!x) return;
+    if(x.a===kv[1]){ x.a=''; x.note=''; } else { x.a=kv[1]; if(x.b===kv[1]) x.b=''; }
+    if(typeof gpTap==='function') gpTap(); lgJpSoon_(); render(); }; });
+  scr.querySelectorAll('[data-lgawaynote]').forEach(function(a){ a.oninput=function(){ var x=J.draft.q[a.getAttribute('data-lgawaynote')]; if(x){ x.note=a.value; lgJpSoon_(); } }; });
 }

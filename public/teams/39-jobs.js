@@ -16,11 +16,11 @@ S.jp = { tab:'plan', plan:null, draft:null, step:0, loading:false, err:'', busy:
   all:{}, allErr:'', allLoading:false, campus:'', allQ:'1', job:null, fitMode:'person' };
 
 var JP_SPECIAL_C = [['x:timeoff','🌴','Personal time off'], ['x:student','🎓','Do a school as a student'],
-  ['x:home','✈️','Away from the base (home assignment, outreach, travel)'], ['x:elsewhere','🧭','Serve at another YWAM base'],
+  ['x:home','✈️','Away from the base (home assignment, outreach, travel)'], ['x:campus','🔁','Serve at our other campus'], ['x:elsewhere','🧭','Serve at another YWAM base'],
   ['x:pioneer','🌱','Pioneer something new']];
 /* the four that mean "not in a job here this quarter" (Dec 2026, Uriah: "any quarter where we want to take personal time off,
    or do a school, or be outside the base, or go serve at another base") — offered as buttons above the lists, and first in them */
-var JP_AWAY_C = ['x:timeoff', 'x:student', 'x:home', 'x:elsewhere'];
+var JP_AWAY_C = ['x:timeoff', 'x:student', 'x:home', 'x:campus', 'x:elsewhere'];
 var JP_QMONTHS = ['January – March', 'April – June', 'July – September', 'October – December'];
 var JP_GWC_C = [['get','Do I get it?','I understand this role and what it really takes.'],
   ['want','Do I want it?','I truly want to do this — not just fill a gap.'],
@@ -285,9 +285,10 @@ function jpOptionsHtml_(sel, other, me){
   return h;
 }
 function jpNoteLabel_(v){
-  return v==='x:pioneer' ? t('What would you pioneer, and why?') : v==='x:elsewhere' ? t('Which base, or what are you thinking?') :
-    v==='x:student' ? t('Which school?') : v==='x:home' ? t('Where, when, and for how long?') :
-    v==='x:timeoff' ? t('When, and for how long?') : t('Anything to add?');
+  return v==='x:pioneer' ? t('What would you pioneer, and why?') : v==='x:elsewhere' ? t('Which base, and why?') :
+    v==='x:campus' ? t('What would you do there, and why?') :
+    v==='x:student' ? t('Which school, and why?') : v==='x:home' ? t('Where, for how long, and why?') :
+    v==='x:timeoff' ? t('When, for how long, and why?') : t('Anything to add?');
 }
 function jpQuarterHtml_(q){
   var x=S.jp.draft.q[q], me=jpPersonOf_(S.me), fa=x.a&&x.a.indexOf('x:')!==0 ? jpFit_(me, x.a) : null;
