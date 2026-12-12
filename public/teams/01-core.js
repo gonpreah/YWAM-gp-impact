@@ -918,6 +918,7 @@ function applyBoot(d, fromCache){
   /* a new account waiting for an admin: the setup questions, then the waiting page — nothing else (22-setup.js) */
   S.awaiting=!!(d && d.awaiting);
   S.joinCodeOn=!!(d && d.joinCode);   // an admin has set an access code: the waiting page offers it
+  S.firstAdmin=!!(d && d.firstAdmin);   // a new site with no admin yet: its admin code makes this person the first admin
   /* a Worship-only account (Nov 2026): Worship Hub, full screen, and nothing else of the app (teams/35-worshiphub.js) */
   S.worshipOnly=!!(d && (d.worshipOnly || (d.staff && d.staff.worshipOnly)));
   if(S.worshipOnly){

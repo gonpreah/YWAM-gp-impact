@@ -11,6 +11,14 @@ per-staff daily logging, and days away from campus.
 > `uriahlyford/Ywam-Base-Tracker`. If you were sent here to work on the Siem
 > Reap / Poipet app, you are in the right place: `gonpreah/YWAM-gp-impact`, branch `main`.
 
+## Running it for your own YWAM base
+
+Any YWAM base is welcome to run its own copy: fork this repo, connect the fork to Netlify,
+set two codes, and you have your own app with your own data. Pull in YWAM GP's later
+improvements with GitHub's **Sync fork** button whenever you want them.
+**Step-by-step guide: [`docs/SETUP.md`](docs/SETUP.md).** Free to use and change under the
+MIT licence ([`LICENSE`](LICENSE) — it also lists the few parts that aren't ours to give).
+
 ## Read these first
 
 | File | What it tells you |

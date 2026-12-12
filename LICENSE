@@ -1,0 +1,40 @@
+MIT License
+
+Copyright (c) 2026 YWAM GonPreah (YWAM GP), Cambodia
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+
+-------------------------------------------------------------------------------
+Parts this licence does not cover
+
+These come with their own terms, or belong to someone else:
+
+- public/vendor/pdfjs/ — pdf.js, Apache License 2.0 (see its LICENSE file).
+- public/vendor/qrcode.js — qrcode-generator by Kazuhiko Arase, MIT.
+- public/fonts/ — Koulen and Kantumruy Pro, SIL Open Font License 1.1
+  (OFL-Koulen.txt, OFL-KantumruyPro.txt).
+- public/logo.js, the icons (public/*.png) and public/letterhead.jpg — YWAM GP's
+  own marks. Use your base's own; please don't present your copy as YWAM GP.
+- public/khmer-vocab.js — the words of "KBC Vocabulary" by Phy Chum and
+  Andrew Potter, typed in for YWAM GP's own staff. They are not YWAM GP's to
+  give away: ask the authors before using them, or take that file out.
+- Book titles, authors and Bible references are facts; the Library's summaries
+  are YWAM GP's own writing and are covered by the MIT licence above. Any Bible
+  text the app shows comes from the ESV (through Crossway's API, with your own
+  key and under Crossway's terms) or the Berean Standard Bible (public domain).

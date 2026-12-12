@@ -7130,6 +7130,22 @@ the main app." An installable web app, like the portal — not an App Store app.
   (`GCAL_TTL_MS`): what is added in Google Calendar shows within the half hour; the app never writes.
 
 
+## Other YWAM bases run their own copy (Dec 2026, Uriah: "other YWAM bases … fork … they can do anything they want with it")
+- **MIT licence** (`LICENSE`, `package.json`), with the parts it doesn't cover listed (vendor code, fonts, YWAM GP's marks, the KBC
+  vocabulary book). **`docs/SETUP.md`** is the step-by-step guide: fork on GitHub, import into Netlify, set `GP_ADMIN_CODE` /
+  `GP_LEADER_CODE`, become the first admin, every optional setting, "Sync fork" for YWAM GP's updates, what to change to make it
+  theirs. The README points to it. **A new setting the functions read must be added to SETUP.md** — tests/test-fork-ready.mjs
+  fails otherwise.
+- **A copy starts empty** (`seedsOn_` in api.js): the imported teams (team-seed.js) and Siem Reap's rooms (HOSP_SEED) are laid in
+  only when `URL` is YWAM GP's (gonpreah.org or the old Netlify address), on a computer with no `URL` (the tests), or with
+  `GP_SEED_DATA=on`; `off` leaves them out anywhere. A test that sets `process.env.URL` to another address and needs them sets
+  `GP_SEED_DATA='on'` (test-team-birthdays does).
+- **The first admin of a new site**: while no active admin exists (`isActiveAdmin_`), the waiting page offers "Setting up this
+  site?" (`awaitingBoot_` → `firstAdmin`, `S.firstAdmin`) and `staffJoinCode` with the site's `GP_ADMIN_CODE` makes that waiting
+  account an active admin in Campus Leadership (Campus Director). Once any admin exists it is never offered or taken again.
+- The redirects to impact.gonpreah.org (netlify.toml, sw.js, the pages' heads) only fire on YWAM GP's old Netlify address, so a
+  copy on its own address is unaffected.
+
 ## Keeping Netlify's bill down (Dec 2026, Uriah: "our Netlify credits are burning too fast")
 A week before this: ~180,000 requests, ~4.2 GB downloaded, ~17,000 `api` calls (median ~1.4 s, ~145 KB each); the app was
 served at two addresses. Netlify charges for requests, bandwidth, function time and each production deploy — so batch

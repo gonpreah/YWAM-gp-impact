@@ -8452,9 +8452,26 @@ async function adminJoinCode(username, pin, x) {
   });
   return { ok: true, code: out };
 }
+function isActiveAdmin_(r) { return !!(r && r.isAdmin && r.active !== false && !r.archived && !r.awaiting && !isApplicant_(r)); }
 async function staffJoinCode(username, pin, code) {
   const w = await verifyAwaiting_(username, pin);
   if (!w) return { ok: false, err: 'auth' };
+  /* A new site (another base's copy of the app) has no admin, so nobody could ever be let in. While no active admin
+     exists, the site's own admin code (GP_ADMIN_CODE in Netlify) makes this waiting account the first admin. */
+  if (!(await getStaff_()).some(isActiveAdmin_) && await codeOk_(code, isAdminCode_)) {
+    const fa = await mutateStaff_(function (rows) {
+      if (rows.some(isActiveAdmin_)) return { abort: true, ok: false, err: 'has_admin' };
+      const r = rows.find(function (x) { return x.id === w.id; });
+      if (!r || !r.awaiting) return { abort: true, ok: false, err: 'auth' };
+      const at = new Date().toISOString();
+      if (deptOf_(r) !== LEADERSHIP_DEPT) { r.dept = LEADERSHIP_DEPT; r.ministry = 'Campus Director'; }
+      delete r.cltRequest;
+      r.isAdmin = true; r.active = true; delete r.awaiting;
+      r.joinedBy = { firstAdmin: true, at: at }; r.onboardTodo = true; r.updated = at;
+      return { ok: true, firstAdmin: true };
+    });
+    return fa || { ok: false };
+  }
   const j = await getJoinCode_();
   if (!j.on || !j.hash) return { ok: false, err: 'off' };
   const c = joinNorm_(code);
@@ -8495,7 +8512,8 @@ async function awaitingBoot_(username, pin) {
   const rows = await getStaff_();
   return Object.assign(awaitingOut_(w), {
     staff: bootStaffCard_(w), googleId: googleClientId_(), googleRedirect: googleRedirect_(),
-    joinCode: !!(await getJoinCode_()).on,   // an admin has set an access code: the waiting page offers "I have a code"
+    joinCode: !!(await getJoinCode_()).on,   // an admin has set an access code: the waiting page offers "I have a code",
+    firstAdmin: !rows.some(isActiveAdmin_),   // a new site with no admin yet: the site's admin code makes this person its first admin
     // names and departments only, as the public teamRoster already gives — for picking a mentor in the setup steps
     roster: rows.filter(function (r) { return r.active && !isApplicant_(r); }).map(publicStaff_)
   });
@@ -9612,10 +9630,20 @@ function recoverInto_(seedRow, saved) {
   })[0] || null;
 }
 function hasNumbers_(t) { return Object.keys((t && t.metrics) || {}).some(function (k) { return t.metrics[k] != null && t.metrics[k] !== ''; }); }
+/* YWAM GP's own starting data — the teams imported from the old Outreach hub (team-seed.js) and Siem Reap's rooms
+   (HOSP_SEED) — is laid in only on YWAM GP's own site. Another base that forks the app starts empty. GP_SEED_DATA=on|off
+   overrides it; with no site address at all (the tests, a computer) it is on. */
+function seedsOn_() {
+  const set = String(process.env.GP_SEED_DATA || '').toLowerCase();
+  if (set === 'on') return true;
+  if (set === 'off') return false;
+  const u = String(process.env.URL || '');
+  return !u || /^https?:\/\/(localhost|127\.)/.test(u) || /(^|\.)gonpreah\.org(\/|$)|transcendent-crostata-c9b7f4\.netlify\.app/.test(u.replace(/^https?:\/\//, ''));
+}
 async function getTeamTrips_() {
   const byId = {}, saved = (await getTeamTripsRaw_()).filter(function (t) { return t && t.id; });
   const savedIds = {}, filled = {}; saved.forEach(function (t) { savedIds[t.id] = 1; });
-  TEAM_SEED.forEach(function (t) {
+  (seedsOn_() ? TEAM_SEED : []).forEach(function (t) {
     if (t.recover && !savedIds[t.id]) {
       const twin = recoverInto_(t, saved);
       if (twin) { if (!hasNumbers_(twin)) { byId[twin.id] = Object.assign({}, twin, { metrics: Object.assign({}, t.metrics) }); filled[twin.id] = 1; } return; }
@@ -10698,7 +10726,7 @@ const HOSP_SEED = {
 };
 async function getHosp_(campus) {
   const stored = await readJSON(hospKey_(campus), null);
-  const d = stored && typeof stored === 'object' ? stored : (HOSP_SEED[campus] ? JSON.parse(JSON.stringify(HOSP_SEED[campus])) : {});
+  const d = stored && typeof stored === 'object' ? stored : (seedsOn_() && HOSP_SEED[campus] ? JSON.parse(JSON.stringify(HOSP_SEED[campus])) : {});
   return {
     buildings: Array.isArray(d.buildings) ? d.buildings : [],
     rooms: Array.isArray(d.rooms) ? d.rooms : [],
