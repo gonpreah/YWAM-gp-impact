@@ -8242,7 +8242,8 @@ function whubRolesFor_(ahead, s) {
 async function runReminders(now) {
   return requestScope.run(new Map(), async function () {
     const at = now || new Date();
-    try { await uoSweep_(); } catch (e) { /* the next hour */ }   // a UofN transcript left behind (My UofN degree)
+    try { await uoSweep_(); } catch (e) { /* the next hour */ }
+    try { await twRun_(); } catch (e) { /* the next hour */ }   // what finished GP Tasks got done   // a UofN transcript left behind (My UofN degree)
     const keys = await pushKeys_();
     if (!keys) return { ok: false, err: 'not_set_up' };
     const local = new Date(at.getTime() + 7 * 3600 * 1000);
@@ -8411,7 +8412,7 @@ async function getTasksBoot(username, pin, calFrom) {
   };
 }
 
-const BOOT_KEYS = ['cafeEvents:poipet', 'cafeEvents:siemreap', 'srq:poipet', 'srq:siemreap', 'huntGame:staff:poipet', 'huntGame:staff:siemreap', 'rota:poipet', 'rota:siemreap', 'localOut:poipet', 'localOut:siemreap', 'cnInv:poipet', 'cnInv:siemreap', 'libClub', 'entries', 'survey', 'okrs', 'dailyLogs', 'goals', 'holidays', 'smartGoals', 'broadcasts',
+const BOOT_KEYS = ['lifeGame', 'cafeEvents:poipet', 'cafeEvents:siemreap', 'srq:poipet', 'srq:siemreap', 'huntGame:staff:poipet', 'huntGame:staff:siemreap', 'rota:poipet', 'rota:siemreap', 'localOut:poipet', 'localOut:siemreap', 'cnInv:poipet', 'cnInv:siemreap', 'libClub', 'entries', 'survey', 'okrs', 'dailyLogs', 'goals', 'holidays', 'smartGoals', 'broadcasts',
   'personalKpi', 'trips', 'kpiDaily', 'oneOnOnes', 'numbersPeople', 'metricOverrides', 'teamTrips', 'tasks', 'reqDocs', 'board', 'kmReview', 'pushKeys', 'lastSeen', 'gpTasks', 'holidayCatch', 'gameWeeks', 'libHl', 'worshipWeeks:poipet', 'worshipWeeks:siemreap', 'structurePlans', 'rocks', 'leadMeet:poipet', 'leadMeet:siemreap', 'qreport:poipet', 'qreport:siemreap', 'mwins:poipet', 'mwins:siemreap', 'pips', 'outreach:poipet', 'outreach:siemreap', 'votdText', 'votdWall', 'bibleRead', 'jobPlans', 'secretSanta'];
 /* ==================== The access code, and "Getting set up" (Dec 2026, Andrew) ====================
    "At the end, either wait until approved by admin, or enter a code to get access … after setting up the account and either
@@ -8589,6 +8590,7 @@ async function getMyBoot(username, pin) {
     game: await part(function () { return gameBoard_(s, staffRows || [], s.campus); }),   // the week's board: points, streaks, who is active
     p360: await part(function () { return p360Glance_(s); }),
     pips: await part(function () { return pipGlance_(s, staffRows || null); }),
+    lifeQ: await part(async function () { const d = await readJSON('lifeGame', {}), g = d.people && d.people[s.id]; return g && g.q ? g.q : null; }),   // my life game's quarters (My Home's suggestion)
     jobPlan: await part(async function () { return jpGlanceOf_(s, await readJSON('jobPlans', [])); }),   // my plan for the year: started, handed in (teams/39-jobs.js)   // a performance improvement plan: my own (shared), and how many open ones I lead — no names (teams/33-pip.js)   // 360 reviews: waiting for my answer, a plan's quarterly review due
     reqDocs: reqDocs ? reqDocsAnswer_(reqDocs) : [],
     required: (reqDocs && !isApplicant_(s)) ? requiredFor_(s, reqDocs) : null,
@@ -18786,7 +18788,8 @@ function canLeadTool_(s) { return !!(s && s.dept === 'Campus Leadership' && s.mi
    into the year it belongs to whenever the change is made. */
 async function leadSync_(s, week, year) {
   const yr = year;
-  const mine = (await readJSON('leadLog', [])).filter(function (r) { return r.campus === s.campus && r.ministry === s.ministry && Number(r.week) === week && Number(r.year) === yr; });
+  const mine = (await readJSON('leadLog', [])).filter(function (r) { return r.campus === s.campus && r.ministry === s.ministry && Number(r.week) === week && Number(r.year) === yr; })
+    .concat(await twLeadRows_(s.campus, s.ministry, week, yr));   // what their finished GP Tasks accomplished (What our tasks got done)
   const vals = {};
   Object.keys(LEAD_KINDS).forEach(function (k) {
     const n = mine.filter(function (r) { return r.kind === k; }).reduce(function (a, r) { return a + (Number(r.qty) || 1); }, 0);
@@ -20598,7 +20601,8 @@ async function getGpTasks(username, pin) {
   const tasks = d.tasks.filter(function (t) { return seen[t.listId] || (t.assignees || []).indexOf(s.id) > -1 || t.by === s.id; });
   /* a task assigned to you (or one you asked another ministry for) from a list you don't see brings its list's name along */
   tasks.forEach(function (t) { if (!seen[t.listId]) { const L = d.lists.find(function (x) { return x.id === t.listId; }); if (L) { lists.push(Object.assign(gptListOut_(L, s), { onlyAssigned: true })); seen[L.id] = 1; } } });
-  return { ok: true, lists: lists.map(function (L) { return L.onlyAssigned ? L : gptListOut_(L, s); }), tasks: tasks.map(gptTaskOut_),
+  const twd = await getTw_(), wins = {}; tasks.forEach(function (t) { if (t.done && twd.t[t.id]) wins[t.id] = twOut_(twd.t[t.id]); });
+  return { ok: true, wins: wins, lists: lists.map(function (L) { return L.onlyAssigned ? L : gptListOut_(L, s); }), tasks: tasks.map(gptTaskOut_),
     canAll: gptAll_(s), filter: gptFilterOf_(s), listOrder: Array.isArray(s.taskListOrder) ? s.taskListOrder.slice(0, GPT_MAX.lists) : [], me: s.id, campus: s.campus, dayPlan: dayPlanOf_(s) };
 }
 /* what the bell and My Home need, without loading every list */
@@ -24592,6 +24596,169 @@ async function churchesTeamOut_(campus) {
   });
 }
 
+/* ==================== What our tasks got done (Dec 2026, Uriah) ====================
+   "Start recording our accomplishments … from our tasks list … automatically infer what was accomplished … construction project
+   finished, partners connected, gospel being shared … work from our task list to get the scorecard moved." Every staff member's
+   finished GP Tasks are read once an hour (runReminders → twRun_), in batches, by Claude with the base's own key: each becomes one
+   or more kinds of accomplishment (TW_KINDS) with a number, or none. They count at once; anyone who can see the task can correct it
+   (taskWinSet). Kept in `taskWins` = {t: {taskId: {kinds:[{k, n}], by, campus, dept, ministry, date, week, year, title, src 'ai' |
+   'person', at}}, skip: {taskId: 1}}. The numbers: Campus Leadership's rows through leadSync_ (the "My week" kinds, which left the
+   page), everyone else's into their ministry's own metric — only one that ministry has logged before (the server has no taxonomy)
+   — as `tool:tasks` rows (toolSync_, never over a typed number). The year's list is taskWinsGet. */
+const TW_KINDS = {
+  partner: { lead: 'partner', m: ['Partner Connections', 'Church Partnerships'] },
+  oneonone: { lead: 'oneonone', m: ['One-on-Ones Held'] },
+  church: { lead: 'church', m: ['Spoke at Churches'] },
+  base: { lead: 'base', m: ['Spoke at YWAM Bases'] },
+  teaching: { lead: 'teaching', m: ['Teachings Prepped'] },
+  meeting: { lead: 'meeting', m: ['Meetings Led', 'Department Meetings Held'] },
+  gospel: { lead: 'gospel', m: ['People Heard the Gospel', 'People Reached with Gospel', 'Gospel Conversations', 'Gospel Conversations Initiated', 'Gospel Presentations Given'] },
+  salvation: { m: ['Salvations'] },
+  baptism: { m: ['Baptisms'] },
+  healing: { m: ['Healings'] },
+  project: { m: ['Projects Completed'] },
+  event: { m: ['Events Held', 'Events Hosted', 'Evangelistic Events Held'] },
+  win: { m: [] }
+};
+const TW_MAX = { batch: 40, perRun: 120, keepDays: 500, look: 21 };
+const TW_MODEL = process.env.GP_TW_MODEL || COACH_MODEL;
+const TW_SCHEMA = { type: 'object', additionalProperties: false, required: ['tasks'], properties: { tasks: { type: 'array', items: {
+  type: 'object', additionalProperties: false, required: ['id', 'kinds'], properties: { id: { type: 'string' }, kinds: { type: 'array', items: {
+    type: 'object', additionalProperties: false, required: ['k', 'n'], properties: { k: { type: 'string', enum: Object.keys(TW_KINDS) }, n: { type: 'number' } } } } } } } } };
+const TW_SYSTEM = 'You read finished to-do items from the staff of a Christian mission base in Cambodia (YWAM) and say what each one accomplished, ' +
+  'so the base can count it. Kinds: partner (connected with a partner, church, pastor, donor or organisation), oneonone (a one-on-one, mentoring or discipling meeting), ' +
+  'church (spoke or preached at a church), base (spoke at another YWAM base), teaching (prepared or gave a teaching or class), meeting (led a meeting), ' +
+  'gospel (shared the gospel — n = how many people heard it; for a leader\'s own time it may be hours, use the number written, else 1), salvation (people who gave their lives to Jesus — n = how many), ' +
+  'baptism, healing, project (a building, construction, repair or other project finished), event (an event, outreach or gathering held), ' +
+  'win (something worth celebrating that fits none of these). ' +
+  'Most to-dos are ordinary admin (buy, email, print, book, send, fix a small thing, plan, remind) and accomplish none of these: give them an empty kinds list. ' +
+  'Only count what the words say happened; never guess numbers — use 1 when no number is given. Items may be in English or Khmer. ' +
+  'Answer JSON {tasks:[{id, kinds:[{k, n}]}]} with every id given.';
+function twKindsClean_(arr) {
+  const out = [], seen = {};
+  (Array.isArray(arr) ? arr : []).forEach(function (x) {
+    if (!x || !TW_KINDS[x.k] || seen[x.k]) return;
+    const n = Math.round(Math.max(0, Math.min(500, Number(x.n) || 1)) * 100) / 100; if (!n) return;
+    seen[x.k] = 1; out.push({ k: x.k, n: n });
+  });
+  return out.slice(0, 4);
+}
+async function getTw_() { const d = await readJSON('taskWins', {}); return { t: d.t && typeof d.t === 'object' ? d.t : {}, skip: d.skip && typeof d.skip === 'object' ? d.skip : {} }; }
+/* whose ministry a finished task counts for: its list's ministry, else the person who did it */
+function twPlace_(t, L, staff) {
+  const who = t.doneBy || (t.assignees || [])[0] || t.by;
+  const p = staff.find(function (x) { return x.id === who; });
+  if (!p || isApplicant_(p)) return null;
+  if (L && L.scope === 'ministry' && L.dept && L.ministry) return { by: p.id, campus: L.campus || p.campus, dept: L.dept, ministry: L.ministry };
+  return { by: p.id, campus: p.campus, dept: deptOf_(p) || p.dept || '', ministry: p.ministry || '' };
+}
+/* Campus Leadership's rows: the old "My week" kinds, as leadSync_ reads them */
+async function twLeadRows_(campus, ministry, week, year) {
+  const d = await getTw_(), out = [];
+  Object.keys(d.t).forEach(function (id) { const w = d.t[id];
+    if (w.campus !== campus || w.dept !== LEADERSHIP_DEPT || w.ministry !== ministry || Number(w.week) !== Number(week) || Number(w.year) !== Number(year)) return;
+    (w.kinds || []).forEach(function (x) { if (TW_KINDS[x.k] && TW_KINDS[x.k].lead) out.push({ kind: TW_KINDS[x.k].lead, qty: x.n }); });
+  });
+  return out;
+}
+/* one ministry's week of task wins into its numbers */
+async function twSync_(campus, dept, ministry, week, year) {
+  if (!campus || !dept || !week || !year) return;
+  if (dept === LEADERSHIP_DEPT) { if (ministry) await leadSync_({ campus: campus, ministry: ministry }, Number(week), Number(year)); return; }
+  const d = await getTw_(), rows = await getEntries_(), sums = {};
+  Object.keys(d.t).forEach(function (id) { const w = d.t[id];
+    if (w.campus !== campus || w.dept !== dept || w.ministry !== ministry || Number(w.week) !== Number(week) || Number(w.year) !== Number(year)) return;
+    (w.kinds || []).forEach(function (x) { sums[x.k] = (sums[x.k] || 0) + x.n; });
+  });
+  const used = {}; rows.forEach(function (r) { if (r.campus === campus && r.dept === dept && r.ministry === ministry) used[r.metric] = 1; });
+  const vals = {};
+  Object.keys(TW_KINDS).forEach(function (k) {
+    const m = TW_KINDS[k].m.find(function (x) { return used[x]; }); if (!m) return;
+    vals[m] = sums[k] ? Math.round(sums[k] * 100) / 100 : null;
+  });
+  if (Object.keys(vals).length) await toolSync_(campus, dept, ministry, Number(week), vals, 'tool:tasks', Number(year));
+}
+/* the hourly run: newly finished tasks (the last three weeks) read in batches; un-finished ones taken back; the weeks touched re-synced */
+async function twRun_(o) {
+  o = o || {};
+  if (!process.env.ANTHROPIC_API_KEY) return { ok: false, err: 'not_set_up' };
+  const g = await getGpt_(), staff = await getStaff_(), since = new Date(Date.now() - TW_MAX.look * 864e5).toISOString();
+  const lists = {}; g.lists.forEach(function (L) { lists[L.id] = L; });
+  const d0 = await getTw_(), touched = {};
+  const byId = {}; g.tasks.forEach(function (t) { byId[t.id] = t; });
+  const gone = Object.keys(d0.t).filter(function (id) { const t = byId[id]; return d0.t[id].src !== 'person' && (!t || !t.done); });
+  const fresh = g.tasks.filter(function (t) { return t.done && t.doneAt && t.doneAt >= since && !t.ooId && !d0.t[t.id] && !d0.skip[t.id] && String(t.title || '').trim(); }).slice(0, TW_MAX.perRun);
+  const found = {};
+  for (let i = 0; i < fresh.length; i += TW_MAX.batch) {
+    const part = fresh.slice(i, i + TW_MAX.batch);
+    const items = part.map(function (t) { return { id: t.id, title: String(t.title).slice(0, 200), notes: String(t.notes || '').slice(0, 300), steps: (t.subs || []).filter(function (x) { return x && x.done; }).map(function (x) { return String(x.text || '').slice(0, 80); }).slice(0, 6) }; });
+    const r = await coachAsk_(TW_SYSTEM, [{ role: 'user', content: JSON.stringify({ tasks: items }) }], o.waitMs || 60000, { schema: TW_SCHEMA, model: TW_MODEL, maxTokens: 4000 });
+    if (r.err) { if (i === 0) return { ok: false, err: r.err }; break; }
+    ((r.out && r.out.tasks) || []).forEach(function (x) { if (x && byId[x.id]) found[x.id] = twKindsClean_(x.kinds); });
+  }
+  const now = new Date().toISOString();
+  await mutateKey_('taskWins', {}, function (d) {
+    d.t = d.t && typeof d.t === 'object' ? d.t : {}; d.skip = d.skip && typeof d.skip === 'object' ? d.skip : {};
+    gone.forEach(function (id) { const w = d.t[id]; if (w && w.src !== 'person') { touched[[w.campus, w.dept, w.ministry, w.week, w.year].join('|')] = 1; delete d.t[id]; } });
+    Object.keys(found).forEach(function (id) {
+      const t = byId[id], kinds = found[id], P = twPlace_(t, lists[t.listId], staff);
+      if (!kinds.length || !P) { d.skip[id] = 1; return; }
+      const date = gameDayOf_(t.doneAt) || baseToday_(), L = lists[t.listId];
+      const w = { kinds: kinds, by: P.by, campus: P.campus, dept: P.dept, ministry: P.ministry, date: date, week: isoWeek_(date), year: weekYear_(date), title: String(t.title).slice(0, 200), priv: !L || L.scope === 'personal', src: 'ai', at: now };
+      d.t[id] = w; touched[[w.campus, w.dept, w.ministry, w.week, w.year].join('|')] = 1;
+    });
+    const old = new Date(Date.now() - TW_MAX.keepDays * 864e5).toISOString().slice(0, 10);
+    Object.keys(d.t).forEach(function (id) { if ((d.t[id].date || '') < old) delete d.t[id]; });
+    Object.keys(d.skip).forEach(function (id) { if (!byId[id]) delete d.skip[id]; });
+    return d;
+  });
+  for (const k of Object.keys(touched)) { const p = k.split('|'); try { await twSync_(p[0], p[1], p[2], p[3], p[4]); } catch (e) { /* the next hour */ } }
+  return { ok: true, read: Object.keys(found).length, counted: Object.keys(found).filter(function (id) { return found[id].length; }).length, gone: gone.length };
+}
+export async function runTaskWins(o) { return requestScope.run(new Map(), function () { return twRun_(o); }); }
+/* what the page is sent for a task: its kinds and whether a person set them */
+function twOut_(w) { return w ? { kinds: (w.kinds || []).slice(), src: w.src } : null; }
+/* someone corrects a task: kinds (or [] = doesn't count). Anyone who can see the task's list, or who did it. */
+async function taskWinSet(username, pin, taskId, kinds) {
+  const s = await gptAuth_(username, pin); if (!s) return { ok: false };
+  const g = await getGpt_(), t = g.tasks.find(function (x) { return x.id === taskId; });
+  if (!t || !t.done) return { ok: false, err: 'not_found' };
+  const L = g.lists.find(function (x) { return x.id === t.listId; });
+  if (!(gptSees_(s, L) || t.doneBy === s.id || (t.assignees || []).indexOf(s.id) > -1)) return { ok: false, err: 'not_authorized' };
+  const clean = twKindsClean_(kinds), staff = await getStaff_(), P = twPlace_(t, L, staff), touched = {};
+  if (!P) return { ok: false, err: 'not_found' };
+  await mutateKey_('taskWins', {}, function (d) {
+    d.t = d.t && typeof d.t === 'object' ? d.t : {}; d.skip = d.skip && typeof d.skip === 'object' ? d.skip : {};
+    const was = d.t[taskId]; if (was) touched[[was.campus, was.dept, was.ministry, was.week, was.year].join('|')] = 1;
+    if (!clean.length) { delete d.t[taskId]; d.skip[taskId] = 1; return d; }
+    const date = gameDayOf_(t.doneAt) || baseToday_();
+    const w = { kinds: clean, by: P.by, campus: P.campus, dept: P.dept, ministry: P.ministry, date: date, week: isoWeek_(date), year: weekYear_(date), title: String(t.title || '').slice(0, 200), priv: !L || L.scope === 'personal', src: 'person', setBy: s.id, at: new Date().toISOString() };
+    d.t[taskId] = w; delete d.skip[taskId]; touched[[w.campus, w.dept, w.ministry, w.week, w.year].join('|')] = 1;
+    return d;
+  });
+  for (const k of Object.keys(touched)) { const p = k.split('|'); await twSync_(p[0], p[1], p[2], p[3], p[4]); }
+  const d = await getTw_();
+  return { ok: true, win: twOut_(d.t[taskId]), skipped: !!d.skip[taskId] };
+}
+/* the year's accomplishments: my own, my ministries' (main, others, led — not what came from someone's personal list), and for
+   Campus Leadership and admins the whole campus */
+async function taskWinsGet(username, pin, year, campus) {
+  const s = await gptAuth_(username, pin); if (!s) return { ok: false };
+  const all = gptAll_(s), yr = finiteNum_(year, YEAR_MIN, YEAR_MAX) || thisWeekYear_();
+  const cp = s.isAdmin && CAMPUS_IDS_.indexOf(campus) > -1 ? campus : s.campus;
+  const mins = {}; [[deptOf_(s), s.ministry]].concat((s.ministries || []).map(function (k) { return String(k).split('|'); }), (s.leads || []).map(function (k) { return String(k).split('|'); }))
+    .forEach(function (x) { if (x && x[0]) mins[x[0] + '|' + (x[1] || '')] = 1; });
+  const staff = await getStaff_(), nm = {}; staff.forEach(function (p) { nm[p.id] = p.name; });
+  const d = await getTw_(), out = [];
+  Object.keys(d.t).forEach(function (id) { const w = d.t[id];
+    if (Number(w.year) !== yr || w.campus !== cp) return;
+    if (!(all || w.by === s.id || (mins[w.dept + '|' + w.ministry] && !w.priv))) return;   // a personal list's task: its owner, and Campus Leadership / admins
+    out.push({ id: id, title: w.title, kinds: w.kinds, date: w.date, week: w.week, dept: w.dept, ministry: w.ministry, by: w.by, byName: nm[w.by] || '', src: w.src, mine: w.by === s.id });
+  });
+  out.sort(function (a, b) { return a.date < b.date ? 1 : a.date > b.date ? -1 : 0; });
+  return { ok: true, year: yr, campus: cp, all: all, items: out, kinds: Object.keys(TW_KINDS) };
+}
+
 const HANDLERS = {
   getVerseOfDay: function (a) { return getVerseOfDay(a[0], a[1]); },
   votdComment: function (a) { return votdComment(a[0], a[1], a[2]); },
@@ -24740,6 +24907,8 @@ const HANDLERS = {
   lifeGameGet: function (a) { return lifeGameGet(a[0], a[1]); },
   uofnGet: function (a) { return uofnGet(a[0], a[1]); },
   uofnSave: function (a) { return uofnSave(a[0], a[1], a[2]); },
+  taskWinSet: function (a) { return taskWinSet(a[0], a[1], a[2], a[3]); },
+  taskWinsGet: function (a) { return taskWinsGet(a[0], a[1], a[2], a[3]); },
   uofnDoc: function (a) { return uofnDoc(a[0], a[1], a[2], a[3], a[4]); },
   uofnReadNow: function (a) { return uofnReadNow(a[0], a[1], a[2], 17000); },   // asked directly: answered before the page's own 20 s limit
   lifeGameSave: function (a) { return lifeGameSave(a[0], a[1], a[2]); },

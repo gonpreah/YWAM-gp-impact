@@ -5709,6 +5709,33 @@ or 3 games … a retro gamey vibe … a character from their personality tests �
   rolling up to their leader's; sharing a life plan with a mentor or leadership.
 - tests/test-life-game.mjs (server and page; `LG_SHOTS=<folder>` saves pictures). Khmer §259. sw.js SHELL v65.
 
+## What our tasks got done (api.js "What our tasks got done", teams/57-taskwins.js, Dec 2026, Uriah)
+"Remove this [My week] from our leadership dashboard, but track these things for our end of the year metrics just based on our task
+list … automatically infer from the different tasks what was accomplished … construction project finished, partners connected, gospel
+being shared." Uriah chose everyone's tasks, counted at once and fixed if wrong.
+- **Campus Leadership has no "My week" tab** (`LW_ROLES` tabs). Its code, `leadLog`, partners, base plants and the reflection are kept
+  and still count; nothing on screen adds to them now.
+- **Every finished GP Task is read once** by the hourly run (`runReminders` → `twRun_`, also `runTaskWins` exported): tasks done in the
+  last `TW_MAX.look` (21) days not read yet, `TW_MAX.batch` (40) to a Claude call (`coachAsk_`, `TW_MODEL` = `GP_TW_MODEL` or
+  `COACH_MODEL`, JSON `TW_SCHEMA`, `TW_SYSTEM`), at most `perRun` 120 an hour. Each gets kinds (`TW_KINDS`: partner, oneonone,
+  church, base, teaching, meeting, gospel, salvation, baptism, healing, project, event, win) with a number, or none (`skip`). A 1-on-1's
+  own task (`ooId`) is never read (1-on-1s count already). A task ticked back to not done stops counting on the next run (unless a
+  person set it). Blob `taskWins` = {t: {taskId: {kinds, by, campus, dept, ministry, date, week, year, title, priv, src ai|person}},
+  skip}; kept `keepDays` 500.
+- **Where it counts** (`twPlace_`): a ministry list's task → that ministry; anything else → the main ministry of whoever ticked it.
+  Campus Leadership's → its rows through `leadSync_` (which adds `twLeadRows_` to `leadLog`: the old "My week" kinds); everyone else's
+  → `twSync_`: the first of each kind's metrics (`TW_KINDS[k].m`) that ministry **has logged before** (the server has no taxonomy), as
+  `tool:tasks` rows (`toolSync_`, never over a typed number).
+- **Fixing it**: a finished task in GP Tasks carries its tag (`twTagHtml_`, a `span[data-twtag]` inside the task's own button — never a
+  nested button — from getGpTasks' `wins`); a tap opens `#twSheet` (kinds to toggle `[data-twk]`, a number `[data-twn]`, `#twSave`,
+  `#twNope` "It doesn't count") → `taskWinSet(user, pin, taskId, kinds | [])` — whoever sees the task's list, did it, or was given it.
+- **☰ → 🏆 Accomplishments** (`wins`, `S.view='wins'`, `twPageHtml_`, `taskWinsGet(user, pin, year)`): this year or last, totals by kind
+  (`#twTiles`), each kind's tasks. Who sees what: their own; their ministries' (main, others, led) except tasks from someone's personal
+  list (`priv`); Campus Leadership and admins the whole campus (`gptAll_`).
+- What leaves the site: finished tasks' titles, notes and ticked steps, to Anthropic's API, on the base's own key. tests/test-task-wins.mjs
+  (a stand-in for Claude). Khmer: inline {en, km} in `TW_K` / `TW_TX`. sw.js SHELL v68.
+- My Home's life-game suggestion reads the boot's `lifeQ` (my game's quarters; `lifeGame` in BOOT_KEYS) — an open stays one call.
+
 ## My Home in three horizons (teams/56-home.js, Dec 2026, Uriah)
 "See the breakdown between quarterly rocks, weekly tasks, and daily to-do list … all three on the page … moving the Santa and the Bible
 down … reflect what your ministry is … I don't think we need the health thing in the bottom … I like the calendar tasks for the bottom

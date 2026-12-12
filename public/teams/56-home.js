@@ -44,7 +44,7 @@ function hmOn_(){ return HOME_FOCUS && !!S.me && !!(S.auth && S.auth.user) && !S
 function hmMyRocks_(){ var Q=rkQ_('now'); return rocksAll_().filter(function(r){ return r.dept===ME_ROCK && r.owner===S.me.id && r.year===Q.year && r.q===Q.q; }); }
 function hmNamedRocks_(){ var Q=rkQ_('now'); return rocksAll_().filter(function(r){ return r.dept!==ME_ROCK && r.owner===S.me.id && r.year===Q.year && r.q===Q.q; }); }
 /* the life game's quest for this quarter of the year it plans, when that year is this one */
-function hmGameQuest_(){ var G=S.lg && S.lg.d, Q=rkQ_('now'); if(!G || !G.q) return null;
+function hmGameQuest_(){ var G=(S.lg && S.lg.d) || (S.lifeQ ? { q:S.lifeQ } : null), Q=rkQ_('now'); if(!G || !G.q) return null;
   var y=typeof lgYear_==='function' ? lgYear_() : Q.year; if(Number(y)!==Number(Q.year)) return null;
   var x=G.q[String(Q.q)]; if(!x || !(x.game || x.why)) return null;
   var title=String(x.why || (typeof lgGameName_==='function' ? lgGameName_(x.game) : x.game) || '').trim().slice(0, 120); if(!title) return null;
@@ -75,7 +75,7 @@ function hmHealthChipHtml_(score){
 function hmWeekEnd_(){ var d=new Date(); d.setDate(d.getDate()+((7-d.getDay())%7)); return fmtD(d); }   // to Sunday
 function hmTaskRow_(x){ var today=todayStr(), late=x.due && x.due<today;
   return '<label class="hmTask'+(late?' late':'')+'" data-hmtask="'+esc(x.id)+'"><input type="checkbox" data-hmtick="'+esc(x.id)+'"><span><b>'+esc(x.title)+'</b>'+
-    (x.due && x.due!==today ? '<small>'+esc(late ? hm_('late')+' · '+gptDateFmt_(x.due) : gptDateFmt_(x.due))+(x.time ? ' · '+esc(x.time) : '')+'</small>' : (x.time ? '<small>'+esc(x.time)+'</small>' : ''))+'</span></label>'; }
+    (x.due && x.due!==today ? '<small>'+esc(late ? hm_('late')+' · '+gptDayLabel_(x.due) : gptDayLabel_(x.due))+(x.time ? ' · '+esc(x.time) : '')+'</small>' : (x.time ? '<small>'+esc(x.time)+'</small>' : ''))+'</span></label>'; }
 function hmWeekHtml_(){ var today=todayStr(), end=hmWeekEnd_(), list=hmTodo_().filter(function(x){ return x.due && x.due>today && x.due<=end; });
   var h=goalsCardHtml(goalsViewWeek(), true);
   if(list.length) h+='<div class="card hmCard" id="hmWeekTasks"><div class="hmSub" style="margin-top:0">'+esc(hm_('wTasks'))+'</div>'+list.map(hmTaskRow_).join('')+'</div>';
@@ -129,7 +129,6 @@ function bindHome_(){ if(!hmOn_() || S.view!=='week') return; var $=function(id)
   var at=$('hmAllTasks'); if(at) at.onclick=function(){ gpTap(); if(typeof gptOpenPage_==='function') gptOpenPage_(); else { S.view='tasks'; render(); } window.scrollTo(0,0); };
   var mt=$('hmMinToday'); if(mt) mt.onclick=function(){ gpTap(); S.mmTab='mmtoday'; S.view='ministry'; render(); window.scrollTo(0,0); };
   var mo=$('hmMinOpen'); if(mo) mo.onclick=function(){ gpTap(); S.mmTab='ministry'; S.view='ministry'; render(); window.scrollTo(0,0); };
-  if(!S.lg || !S.lg.d){ if(typeof lgLoad_==='function' && S.lg && S.lg.game===null && !S.lg.loading && !S.lg.err && !S.hmLgAsked){ S.hmLgAsked=true; lgLoad_(); } }   // the life game's quarter quest, for the suggestion
   hmTuesday_();
 }
 /* Tuesday: this week's check-in opens by itself, once a day, until it is in (Uriah: "pop up on Tuesday mornings … that's when we check them") */
