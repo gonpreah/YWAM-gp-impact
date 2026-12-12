@@ -23858,7 +23858,10 @@ async function jobPlansAll(username, pin, campus, year) {
     if (seenAll[x.id] && typeof seenAll[x.id] === 'object') seen[x.id] = jpSeenOut_(seenAll[x.id]);
     const f = jpFitProfile_(x); if (f) fit[x.id] = f;
   });
-  return { ok: true, campus: c, year: y, planYear: jpYear_(), people: people, plans: rows, seen: seen, fit: fit };
+  /* The life game is the campus leadership's to read too (Dec 2026, Uriah: "make it viewable to leadership"). */
+  const lgAll = await readJSON('lifeGame', {}), games = {};
+  people.forEach(function (id) { const g = lgAll.people && lgAll.people[id]; if (g) games[id] = lgOut_(g); });
+  return { ok: true, campus: c, year: y, planYear: jpYear_(), people: people, plans: rows, seen: seen, fit: fit, games: games };
 }
 /* For leaders working out who fits which role (Dec 2026, Uriah): a little more than a teammate sees, and only of the
    tests the person shares with the team — the Top 10 strengths (not 5), all five gifts in order (not two), what gives

@@ -5696,7 +5696,15 @@ or 3 games … a retro gamey vibe … a character from their personality tests �
   rocks with my name on them this quarter (`lgMyRocks_`, read only); `#lgToPlan` goes on to hand in the year's plan.
 - **Server**: blob `lifeGame` = {people: {staffId: {sex, games, outside, legacy, v10, v5, v1, q: {'1'..'4': {game, why, book}}, at,
   updated}}}, `mutateKey_`. `lifeGameGet(user, pin)` / `lifeGameSave(user, pin, rec)` (`cleanLifeGame_`; staff only).
-  **Private: only the person is ever sent it** — no boot, roster, mentor or leader. Saved 900 ms after a change (`lgSoon_`).
+  **The person and their campus's leadership see it** (Dec 2026, Uriah: "make it viewable to leadership"): `jobPlansAll` answers
+  `games` {staffId: game} for the campus (`jpLeads_`: Campus Leadership, HR, admins), drawn folded in Everyone's plans
+  (`lgAllHtml_`, `#lgAll`, `[data-lgall]`); the game says so on its start screen (`priv`). No boot, roster, mentor or other
+  campus. Saved 900 ms after a change (`lgSoon_`).
+- **Rocks read "Main quests" on screen** (Dec 2026, Uriah: "let's go main quests over rocks"): `t()` passes its answer through
+  `gpQuestWords_` (01-core.js; Rocks → Main quests, rock → main quest, ថ្មធំ → បេសកកម្មចម្បង) while `GP_QUESTS` is true, and the
+  🪨 in page scripts is ⚔️. Only the words: keys, ids, handlers, stores, the dictionary and every "Rocks" in this file's other
+  sections are unchanged (read them as Main quests on screen). `GP_QUESTS=false` puts the old word back. Text not sent
+  through `t()` (the server's push texts) still says rocks.
 - The words are {en, km} in the file (`LG_TX`, `lg_()`), not km.js. **Next phases, not built**: rocks shown as quests and
   scorecards as the score across My Ministry; DTS students' weekly review of the week and their 1-on-1s; each person's score
   rolling up to their leader's; sharing a life plan with a mentor or leadership.

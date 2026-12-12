@@ -237,7 +237,14 @@ function lsSet(k, v){ try { localStorage.setItem(k, v); } catch(e){} }
 function lsDel(k){ try { localStorage.removeItem(k); } catch(e){} }
 
 var LANG = (function(){ return lsGet('gp-lang') || 'en'; })();
-function t(s){ if(typeof MIN_DISPLAY!=='undefined' && MIN_DISPLAY[s]) s=MIN_DISPLAY[s]; return LANG==='km' ? (BUILTIN_KM[s] || s) : s; }   // MIN_DISPLAY (taxonomy.js): a ministry's new name
+/* Rocks are shown as MAIN QUESTS (Dec 2026, Uriah: "let's go main quests over rocks" — the game overhaul). Only the word on
+   screen: keys, ids, handlers, stores and the dictionary keep "rock", and GP_QUESTS=false puts the old word back everywhere. */
+var GP_QUESTS=true;
+function gpQuestWords_(o){
+  if(o.indexOf('ock')===-1 && o.indexOf('ថ្មធំ')===-1) return o;
+  return o.replace(/\bRocks\b/g,'Main quests').replace(/\brocks\b/g,'main quests').replace(/\bRock\b/g,'Main quest').replace(/\brock\b/g,'main quest').split('ថ្មធំ').join('បេសកកម្មចម្បង');
+}
+function t(s){ if(typeof MIN_DISPLAY!=='undefined' && MIN_DISPLAY[s]) s=MIN_DISPLAY[s]; var o=LANG==='km' ? (BUILTIN_KM[s] || s) : s; return GP_QUESTS && typeof o==='string' ? gpQuestWords_(o) : o; }   // MIN_DISPLAY (taxonomy.js): a ministry's new name
 /* A bottom-bar tab is 64-86px wide: where the full Khmer is too long for it, a
    shorter one is kept under 'Tab: <English>' in km.js (e.g. My Ministry →
    ការបម្រើ). English and every other place keep the full label. */

@@ -27,7 +27,9 @@ var LG_TX = {
   intro1:{en:'God made you on purpose, with gifts, for good work. A good Father doesn’t leave us in the hammock — He levels us up, stage by stage.',km:'ព្រះបានបង្កើតអ្នកដោយមានគោលបំណង មានអំណោយទាន សម្រាប់កិច្ចការល្អ។ ព្រះវរបិតាដ៏ល្អមិនទុកយើងឲ្យដេកអង្រឹងទេ — ទ្រង់លើកយើងឡើងមួយកម្រិតម្តងៗ។'},
   intro2:{en:'Your twenties are about game access: build skills now, so in your thirties you play the game you want — not the one you are forced to.',km:'អាយុ ២០ គឺអំពីការបើកផ្លូវចូលហ្គេម៖ កសាងជំនាញឥឡូវនេះ ដើម្បីឲ្យនៅអាយុ ៣០ អ្នកលេងហ្គេមដែលអ្នកចង់លេង — មិនមែនហ្គេមដែលគេបង្ខំឲ្យលេងទេ។'},
   intro3:{en:'Pick your character, choose two or three games, set your 10-year vision, then plan this year’s quests.',km:'ជ្រើសតួអង្គរបស់អ្នក ជ្រើសហ្គេមពីរឬបី កំណត់ចក្ខុវិស័យ ១០ ឆ្នាំ រួចរៀបផែនការបេសកកម្មឆ្នាំនេះ។'},
-  priv:{en:'🔒 Only you see this. It is saved as you go.',km:'🔒 មានតែអ្នកទេដែលឃើញ។ វារក្សាទុកដោយស្វ័យប្រវត្តិ។'},
+  priv:{en:'👀 You and your campus leadership see this — nobody else. It is saved as you go.',km:'👀 អ្នក និងក្រុមដឹកនាំទីតាំងរបស់អ្នកឃើញវា — គ្មានអ្នកផ្សេងទេ។ វារក្សាទុកដោយស្វ័យប្រវត្តិ។'},
+  allT:{en:'🎮 Life games · {n}',km:'🎮 ល្បែងជីវិត · {n}'}, allNone:{en:'Nobody has started their life game yet.',km:'មិនទាន់មាននរណាចាប់ផ្តើមល្បែងជីវិតទេ។'},
+  allOut:{en:'Outside YWAM',km:'ក្រៅ YWAM'}, allLegacy:{en:'At the end',km:'នៅចុងបញ្ចប់'},
   lv:{en:'LEVEL',km:'កម្រិត'}, next:{en:'NEXT ▶',km:'បន្ទាប់ ▶'}, back:{en:'◀ BACK',km:'◀ ថយ'},
   s_char:{en:'Your character',km:'តួអង្គរបស់អ្នក'}, s_map:{en:'The map',km:'ផែនទី'}, s_games:{en:'Pick your games',km:'ជ្រើសហ្គេមរបស់អ្នក'},
   s_vision:{en:'Your vision',km:'ចក្ខុវិស័យរបស់អ្នក'}, s_year:{en:'{year} quests',km:'បេសកកម្មឆ្នាំ {year}'}, s_card:{en:'Player card',km:'កាតអ្នកលេង'},
@@ -64,8 +66,8 @@ var LG_TX = {
   book:{en:'📚 Book to read',km:'📚 សៀវភៅត្រូវអាន'}, noBook:{en:'No book yet',km:'មិនទាន់មានសៀវភៅ'}, books:{en:'Loading the books…',km:'កំពុងផ្ទុកសៀវភៅ…'},
   pickGamesFirst:{en:'Pick your games first (level 3).',km:'ជ្រើសហ្គេមរបស់អ្នកសិន (កម្រិត ៣)។'},
   cardHint:{en:'Your save file. Come back each quarter and level up.',km:'ឯកសាររក្សាទុករបស់អ្នក។ ត្រឡប់មកវិញរៀងរាល់ត្រីមាស ហើយអភិវឌ្ឍខ្លួន។'},
-  myGames:{en:'MY GAMES',km:'ហ្គេមរបស់ខ្ញុំ'}, quests:{en:'MAIN QUESTS · my rocks this quarter',km:'បេសកកម្មចម្បង · ថ្មធំរបស់ខ្ញុំត្រីមាសនេះ'},
-  noQuests:{en:'No rocks with your name on them this quarter.',km:'គ្មានថ្មធំដែលមានឈ្មោះអ្នកក្នុងត្រីមាសនេះទេ។'},
+  myGames:{en:'MY GAMES',km:'ហ្គេមរបស់ខ្ញុំ'}, quests:{en:'MY MAIN QUESTS · this quarter',km:'បេសកកម្មចម្បងរបស់ខ្ញុំ · ត្រីមាសនេះ'},
+  noQuests:{en:'No main quests with your name on them this quarter.',km:'គ្មានបេសកកម្មចម្បងដែលមានឈ្មោះអ្នកក្នុងត្រីមាសនេះទេ។'},
   toPlan:{en:'Now hand in my {year} plan ▶',km:'ឥឡូវប្រគល់ផែនការ {year} របស់ខ្ញុំ ▶'},
   saved:{en:'✓ SAVED',km:'✓ បានរក្សាទុក'}, saveErr:{en:'Could not save — check your connection.',km:'មិនអាចរក្សាទុកបានទេ — ពិនិត្យការតភ្ជាប់របស់អ្នក។'},
   loadErr:{en:'Could not load your game — check your connection and try again.',km:'មិនអាចផ្ទុកហ្គេមរបស់អ្នកបានទេ — ពិនិត្យការតភ្ជាប់ ហើយសាកម្តងទៀត។'},
@@ -424,4 +426,21 @@ function bindLifeGame_(){
   var toPlan=function(step){ lgSave_(); S.jp.tab='plan'; if(step!=null && S.jp.plan!==null && !(S.jp.plan && S.jp.plan.submitted && !S.jp.edit)) S.jp.step=step; render(); window.scrollTo(0,0); };
   scr.querySelectorAll('[data-lgplan]').forEach(function(x){ x.onclick=function(){ toPlan(Number(x.getAttribute('data-lgplan'))); }; });
   b=$('lgToPlan'); if(b) b.onclick=function(){ toPlan(null); };
+}
+
+/* Leadership's view (Jobs & your plan → Everyone's plans): each person's life game, read only. */
+function lgAllHtml_(d){
+  var games=(d && d.games) || {}, ids=(d.people||[]).filter(function(id){ return games[id]; });
+  var h='<details class="card" id="lgAll"><summary><b>'+esc(lg_('allT',{n:ids.length}))+'</b></summary>';
+  if(!ids.length) return h+'<p class="sub" style="margin-top:6px">'+esc(lg_('allNone'))+'</p></details>';
+  ids.sort(function(a,b){ return String(nameOf(a)).localeCompare(String(nameOf(b))); });
+  function line(label, text){ return text ? '<div class="pmeta" style="margin-top:4px"><b>'+esc(label)+':</b> '+esc(text)+'</div>' : ''; }
+  ids.forEach(function(id){
+    var g=games[id], names=(g.games||[]).map(lgGameName_).filter(Boolean).join(' · ');
+    h+='<details class="lgAllOne" data-lgall="'+esc(id)+'" style="margin-top:8px;border-top:1px solid var(--line);padding-top:8px"><summary><b>'+esc(nameOf(id))+'</b>'+(names ? ' <span class="pmeta">'+esc(names)+'</span>' : '')+'</summary>'+
+      line(lg_('allOut'), g.outside)+line('10', g.v10)+line('5', g.v5)+line('1', g.v1)+line(lg_('allLegacy'), g.legacy);
+    ['1','2','3','4'].forEach(function(q){ var x=g.q && g.q[q]; if(x && (x.game || x.why)) h+=line('Q'+q, [lgGameName_(x.game), x.why].filter(Boolean).join(' — ')); });
+    h+='</details>';
+  });
+  return h+'</details>';
 }

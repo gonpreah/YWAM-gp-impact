@@ -427,7 +427,7 @@ function adminLooseHtml_(){
   var r6=(L.rocks||[]).filter(function(o){
     return o.campus===C && (!o.updated || looseDays_(L.today, o.updated.slice(0,10))>=30);
   }).map(function(o){ return esc(o.title)+'<div class="rowSub">'+esc(t(o.dept))+(o.ministry ? ' › '+esc(t(o.ministry)) : '')+' · '+esc(o.updated ? gpT('last updated {date}',{date:looseDay_(o.updated.slice(0,10))}) : t('never updated'))+'</div>'; });
-  out+=looseSection_('🪨', gpT('Q{q} rocks nobody has updated in 30 days',{q:L.quarter}), t('A rock should be looked at every week: on track, off track or done.'), r6);
+  out+=looseSection_('⚔️', gpT('Q{q} rocks nobody has updated in 30 days',{q:L.quarter}), t('A rock should be looked at every week: on track, off track or done.'), r6);
   total+=r6.length;
 
   // 7. the YWAM GP structure: Campus Directors with no International / National, and empty YWAM GP places

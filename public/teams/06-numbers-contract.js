@@ -922,9 +922,9 @@ function mmPlanSum_(k, sel){
 }
 /* Our plan: the Scorecard, the Rocks and the Tasks, stacked — each a line until opened (which are open is kept for the visit) */
 function mmPlanHtml_(sel, cur, keys, paneOf){
-  var NAMES={ numbers:['📊',t('Scorecard')], okr:['🪨',t('Rocks')], tasks:['✅',t('Tasks')] };
+  var NAMES={ numbers:['📊',t('Scorecard')], okr:['⚔️',t('Rocks')], tasks:['✅',t('Tasks')] };
   /* what "Our plan" is, in a line (Dec 2026, Andrew: "I'm not sure … what 'our plan' is") */
-  var SAY={ numbers:t('📊 Scorecard: the numbers we report each week.'), okr:t('🪨 Rocks: the three or four big things we must get done this quarter.'), tasks:t('✅ Tasks: the jobs on our list, each given to someone.') };
+  var SAY={ numbers:t('📊 Scorecard: the numbers we report each week.'), okr:t('⚔️ Rocks: the three or four big things we must get done this quarter.'), tasks:t('✅ Tasks: the jobs on our list, each given to someone.') };
   var what=keys.length>1 ? '<p class="hint mmPlanWhat" id="mmPlanWhat"><b>'+esc(t('Our plan is how we get there.'))+'</b> '+keys.map(function(k){ return esc(SAY[k]||''); }).join(' ')+'</p>' : '';
   return '<div class="mmPlan" id="mmPlan">'+what+keys.map(function(k){
     var open=mmPlanIsOpen_(k, cur, keys[0]), sum=mmPlanSum_(k, sel);

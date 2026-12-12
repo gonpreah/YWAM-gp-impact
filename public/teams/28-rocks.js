@@ -260,7 +260,7 @@ function rkLeadGroupsHtml_(campus, edit, which){
 function rocksTabHtml_(sel){
   var T=rkT_(), which=T.q==='next' ? 'next' : 'now', campus=S.me.campus, Q=rkQ_(which);
   var isBL = sel.dept===BL_DEPT, myDept = S.me.dept;
-  var h='<div id="rocksTab"><h3 style="margin-top:0">🪨 '+esc(gpT('Q{q} Rocks',{q:Q.q}))+'</h3>'+
+  var h='<div id="rocksTab"><h3 style="margin-top:0">⚔️ '+esc(gpT('Q{q} Rocks',{q:Q.q}))+'</h3>'+
     '<p class="sub" style="margin:0 0 8px">'+esc(t('The few things that must get done this quarter. Slide each one to show how far along it is, and say if it is on track.'))+'</p>'+rkQuarterSegHtml_();
   var earlier=[];
   if(isBL){
@@ -336,7 +336,7 @@ function rkEarlierHtml_(campus, depts){
 /* ---------- a person's rocks: on a teammate's page (Team → tap someone) ---------- */
 function rocksPersonHtml_(who){
   var Q=rkQ_('now'), dept = who.dept==='Base Director' ? BL_DEPT : who.dept;
-  var h='<h3>🪨 '+esc(gpT('Q{q} Rocks',{q:Q.q}))+'</h3>';
+  var h='<h3>⚔️ '+esc(gpT('Q{q} Rocks',{q:Q.q}))+'</h3>';
   var focus=(typeof jobFocus==='function') ? jobFocus(dept, who.ministry) : null;
   if(focus) h+='<div class="focusCard"><div class="fLabel">'+esc(t('Their focus'))+'</div><div class="fMin">'+esc(t(who.ministry || dept))+'</div><p>'+esc(focus)+'</p></div>';
   var mine=rocksAll_().filter(function(r){ return r.owner===who.id && r.year===Q.year && r.q===Q.q; });
@@ -355,7 +355,7 @@ function leadRocks_(){ if(brOn_()){ var Q=rkQ_('now'); return ((S.meet && S.meet
 /* Campus Leadership's Overview tile (#lbOkrTile opens the Rocks tab) */
 function rkLeadTile_(){
   var l=leadRocks_(), q=rkQ_('now').q;
-  return '<button class="mmTile lbTileBtn lbNav" data-lwtab="okrs" id="lbOkrTile"><div class="mmTileName">🪨 '+esc(gpT('Q{q} Rocks',{q:q}))+'</div><div class="mmTileNum">'+(l.length ? rkOnTrack_(l)+'/'+l.length : '—')+'</div>'+
+  return '<button class="mmTile lbTileBtn lbNav" data-lwtab="okrs" id="lbOkrTile"><div class="mmTileName">⚔️ '+esc(gpT('Q{q} Rocks',{q:q}))+'</div><div class="mmTileNum">'+(l.length ? rkOnTrack_(l)+'/'+l.length : '—')+'</div>'+
     '<div class="mmTileSub">'+esc(l.length ? t('on track') : t('None set yet'))+'</div></button>';
 }
 /* a department's rocks this quarter (every ministry's in it), for its pulse */
@@ -363,7 +363,7 @@ function rkPulse_(dept){ var l=rocksFor_(S.me.campus, dept, null, 'now'); return
 /* one quiet line above the meeting notes — tap it for each rock */
 function leadRocksLineHtml_(){
   var l=leadRocks_(); if(!l.length) return '';
-  return '<details class="leadNoteOkr" id="leadNoteRocks"'+(S.leadNoteRocksOpen?' open':'')+'><summary>🪨 '+esc(gpT('Q{q} Rocks',{q:rkQ_('now').q}))+' · <b>'+esc(gpT('{d} of {n} on track',{d:rkOnTrack_(l), n:l.length}))+'</b></summary>'+
+  return '<details class="leadNoteOkr" id="leadNoteRocks"'+(S.leadNoteRocksOpen?' open':'')+'><summary>⚔️ '+esc(gpT('Q{q} Rocks',{q:rkQ_('now').q}))+' · <b>'+esc(gpT('{d} of {n} on track',{d:rkOnTrack_(l), n:l.length}))+'</b></summary>'+
     l.map(function(r){ return '<div class="leadNoteOkrRow rkLine"><span class="leadNoteOkrName">'+esc(r.title)+'</span><b class="rkLineSt '+esc(r.status)+'">'+rkMark_(r.status)+esc(rkStName_(r.status))+'</b></div>'; }).join('')+'</details>';
 }
 /* someone in Campus Leadership with no role picked yet has no tabs: their rocks sit above the board */

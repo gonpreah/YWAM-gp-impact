@@ -6565,8 +6565,9 @@ button.hgPerson { cursor:pointer; }
 .yfOk { color:var(--good); font-weight:700; }
 
 /* ---------- The life game (teams/54-lifegame.js, Dec 2026) — a retro screen, dark in both themes like the scoreboard ---------- */
-.lgBanner{ display:block; width:100%; text-align:left; margin:0 0 10px; padding:12px 14px; border:2px solid #ffd23f; border-radius:6px; background:#14122b; color:#ffd23f; font:700 13.5px/1.4 ui-monospace,Menlo,Consolas,'Kantumruy Pro',monospace; cursor:pointer; box-shadow:4px 4px 0 #000; }
-.lgScreen{ --lgBg:#14122b; --lgInk:#f4f1ff; --lgDim:#b9b3dd; --lgGold:#ffd23f; --lgMint:#5ef2c0; --lgPink:#ff7ab8; --lgLine:#3b3670;
+.lgBanner{ display:block; width:100%; text-align:left; margin:0 0 10px; padding:12px 14px; border:2px solid var(--lgGold); border-radius:6px; background:var(--lgBg); color:var(--lgGold); font:700 13.5px/1.4 ui-monospace,Menlo,Consolas,'Kantumruy Pro',monospace; cursor:pointer; box-shadow:4px 4px 0 #000; }
+.lgBanner{ --lgBg:#14122b; --lgGold:#ffd23f; }
+.lgScreen{ --lgDeep:#0b0a1c; --lgCell:#2a2654; --lgPh:#8f89bd; --lgBg:#14122b; --lgInk:#f4f1ff; --lgDim:#b9b3dd; --lgGold:#ffd23f; --lgMint:#5ef2c0; --lgPink:#ff7ab8; --lgLine:#3b3670;
   background:var(--lgBg); color:var(--lgInk); border:3px solid #000; border-radius:8px; padding:16px 14px 14px; box-shadow:0 0 0 3px var(--lgLine), 6px 6px 0 3px #000;
   font-family:ui-monospace,Menlo,Consolas,'Kantumruy Pro',monospace; font-size:14px; line-height:1.5; margin:4px 3px 18px;
   background-image:repeating-linear-gradient(0deg, rgba(255,255,255,.025) 0 1px, transparent 1px 3px); }
@@ -6574,7 +6575,7 @@ button.hgPerson { cursor:pointer; }
 .lgTitle{ text-align:center; padding:10px 0 4px; } .lgCoin{ font-size:44px; }
 .lgLogo{ font-size:24px; letter-spacing:2px; color:var(--lgGold); text-shadow:3px 3px 0 #000, 0 0 14px rgba(255,210,63,.45); margin:6px 0 10px; }
 .lgTitle p{ color:var(--lgDim); text-align:left; }
-.lgBtn{ font:700 14px/1 ui-monospace,Menlo,Consolas,'Kantumruy Pro',monospace; letter-spacing:.5px; color:#14122b; background:var(--lgGold); border:2px solid #000; border-radius:4px; padding:11px 14px; box-shadow:3px 3px 0 #000; cursor:pointer; }
+.lgBtn{ font:700 14px/1 ui-monospace,Menlo,Consolas,'Kantumruy Pro',monospace; letter-spacing:.5px; color:var(--lgBg); background:var(--lgGold); border:2px solid #000; border-radius:4px; padding:11px 14px; box-shadow:3px 3px 0 #000; cursor:pointer; }
 .lgBtn:active{ transform:translate(2px,2px); box-shadow:1px 1px 0 #000; }
 .lgBtn.ghost{ background:transparent; color:var(--lgInk); border-color:var(--lgLine); box-shadow:none; }
 .lgBtn.big{ display:block; width:100%; margin:14px 0 6px; padding:14px; font-size:16px; }
@@ -6585,7 +6586,7 @@ button.hgPerson { cursor:pointer; }
 .lgLink{ background:none; border:0; color:var(--lgMint); font:inherit; text-decoration:underline; cursor:pointer; padding:0; }
 .lgDots{ display:flex; gap:6px; justify-content:center; margin-bottom:8px; }
 .lgDot{ width:30px; height:30px; border:2px solid var(--lgLine); background:transparent; color:var(--lgDim); font:700 12px ui-monospace,monospace; border-radius:4px; cursor:pointer; padding:0; }
-.lgDot.done{ border-color:var(--lgMint); color:var(--lgMint); } .lgDot.on{ background:var(--lgGold); border-color:#000; color:#14122b; }
+.lgDot.done{ border-color:var(--lgMint); color:var(--lgMint); } .lgDot.on{ background:var(--lgGold); border-color:#000; color:var(--lgBg); }
 .lgLv{ font-size:11px; letter-spacing:2px; color:var(--lgMint); } .lgH{ margin:0 0 6px; font-size:19px; color:var(--lgGold); }
 .lgNav{ display:flex; justify-content:space-between; align-items:center; gap:8px; margin-top:16px; }
 .lgSaved{ font-size:12px; color:var(--lgMint); }
@@ -6593,13 +6594,13 @@ button.hgPerson { cursor:pointer; }
 .lgChip{ font:inherit; font-size:13px; color:var(--lgInk); background:transparent; border:2px solid var(--lgLine); border-radius:4px; padding:6px 12px; cursor:pointer; }
 .lgChip.on{ border-color:var(--lgGold); color:var(--lgGold); }
 .lgCard{ border:2px solid var(--lgLine); border-radius:6px; padding:14px 12px; background:rgba(255,255,255,.04); text-align:center; }
-.lgSprite{ width:96px; height:96px; margin:0 auto 8px; font-size:58px; line-height:92px; background:#0b0a1c; border:3px solid var(--lgGold); border-radius:6px; box-shadow:4px 4px 0 #000; }
+.lgSprite{ width:96px; height:96px; margin:0 auto 8px; font-size:58px; line-height:92px; background:var(--lgDeep); border:3px solid var(--lgGold); border-radius:6px; box-shadow:4px 4px 0 #000; }
 .lgSprite.sm{ width:60px; height:60px; font-size:36px; line-height:56px; margin:0; flex:none; }
 .lgName{ font-size:19px; font-weight:700; color:var(--lgGold); } .lgTag{ color:var(--lgDim); margin-bottom:10px; }
 .lgStats{ text-align:left; margin:10px 0; }
 .lgStat{ display:grid; grid-template-columns:minmax(74px,34%) 1fr 30px; align-items:center; gap:8px; margin:5px 0; font-size:12.5px; }
 .lgStatN{ overflow-wrap:anywhere; } .lgStat b{ text-align:right; color:var(--lgMint); }
-.lgCells{ display:grid; grid-template-columns:repeat(10,1fr); gap:2px; } .lgCells i{ height:12px; background:#2a2654; } .lgCells i.on{ background:var(--lgMint); }
+.lgCells{ display:grid; grid-template-columns:repeat(10,1fr); gap:2px; } .lgCells i{ height:12px; background:var(--lgCell); } .lgCells i.on{ background:var(--lgMint); }
 .lgList{ text-align:left; margin:12px 0 0; padding-top:10px; border-top:1px dashed var(--lgLine); }
 .lgList > b{ display:block; font-size:11px; letter-spacing:1.5px; color:var(--lgMint); margin-bottom:4px; }
 .lgList.weak > b{ color:var(--lgPink); } .lgLow{ color:var(--lgPink); font-size:12.5px; margin-top:4px; }
@@ -6607,7 +6608,7 @@ button.hgPerson { cursor:pointer; }
 .lgStage{ display:flex; gap:10px; padding:10px; border:2px solid var(--lgLine); border-radius:6px; margin:8px 0; }
 .lgStage.here{ border-color:var(--lgGold); background:rgba(255,210,63,.08); } .lgStageIco{ font-size:26px; }
 .lgStage b{ font-size:12.5px; letter-spacing:.5px; } .lgStage p{ margin:4px 0 0; color:var(--lgDim); font-size:13px; }
-.lgHere{ display:inline-block; margin-left:8px; font-size:10.5px; padding:1px 6px; background:var(--lgGold); color:#14122b; border-radius:3px; font-weight:700; }
+.lgHere{ display:inline-block; margin-left:8px; font-size:10.5px; padding:1px 6px; background:var(--lgGold); color:var(--lgBg); border-radius:3px; font-weight:700; }
 .lgPicked{ font-size:12px; color:var(--lgMint); margin:4px 0 8px; }
 .lgGames{ display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:8px; }
 .lgGame{ text-align:left; font:inherit; color:var(--lgInk); background:rgba(255,255,255,.04); border:2px solid var(--lgLine); border-radius:6px; padding:10px; cursor:pointer; display:flex; flex-direction:column; gap:2px; min-width:0; }
@@ -6615,12 +6616,12 @@ button.hgPerson { cursor:pointer; }
 .lgGameIco{ font-size:24px; } .lgGame b{ font-size:13.5px; overflow-wrap:anywhere; } .lgGame small{ color:var(--lgDim); font-size:11.5px; line-height:1.35; }
 .lgGame em{ font-style:normal; font-size:11px; color:var(--lgMint); } .lgGame .lgHereAt{ color:var(--lgGold); }
 .lgOwn{ display:flex; gap:8px; margin:10px 0; } .lgOwn input{ flex:1; min-width:0; }
-.lgScreen input, .lgScreen textarea, .lgScreen select{ width:100%; box-sizing:border-box; font:inherit; font-size:16px; color:var(--lgInk); background:#0b0a1c; border:2px solid var(--lgLine); border-radius:4px; padding:9px 10px; }
-.lgScreen textarea{ resize:vertical; } .lgScreen ::placeholder{ color:#8f89bd; }
+.lgScreen input, .lgScreen textarea, .lgScreen select{ width:100%; box-sizing:border-box; font:inherit; font-size:16px; color:var(--lgInk); background:var(--lgDeep); border:2px solid var(--lgLine); border-radius:4px; padding:9px 10px; }
+.lgScreen textarea{ resize:vertical; } .lgScreen ::placeholder{ color:var(--lgPh); }
 .lgScreen input:focus, .lgScreen textarea:focus, .lgScreen select:focus{ outline:none; border-color:var(--lgGold); }
 .lgScreen label{ display:block; margin:12px 0 5px; font-size:13px; color:var(--lgInk); }
 .lgField{ position:relative; }
-.lgMic{ margin-top:6px; font:700 12.5px ui-monospace,monospace; color:#14122b; background:var(--lgMint); border:2px solid #000; border-radius:4px; padding:7px 12px; cursor:pointer; box-shadow:2px 2px 0 #000; }
+.lgMic{ margin-top:6px; font:700 12.5px ui-monospace,monospace; color:var(--lgBg); background:var(--lgMint); border:2px solid #000; border-radius:4px; padding:7px 12px; cursor:pointer; box-shadow:2px 2px 0 #000; }
 .lgMic.on{ background:var(--lgPink); } .lgMic:disabled{ opacity:.8; }
 .lgQuest{ border:2px solid var(--lgLine); border-radius:6px; padding:10px; margin:10px 0; }
 .lgQHead{ display:flex; justify-content:space-between; gap:8px; color:var(--lgGold); } .lgQHead span{ color:var(--lgDim); font-size:12px; }
@@ -6628,5 +6629,5 @@ button.hgPerson { cursor:pointer; }
 .lgPTop{ display:flex; gap:12px; align-items:center; text-align:left; } .lgPlayer .lgTag{ margin:0; }
 .lgQLine{ margin:5px 0; } .lgQLine i{ font-style:normal; color:var(--lgGold); } .lgQLine small{ display:block; color:var(--lgDim); font-size:12px; }
 .lgRock{ display:grid; grid-template-columns:1fr 64px 40px; gap:8px; align-items:center; margin:5px 0; font-size:13px; }
-.lgRock b{ text-align:right; color:var(--lgMint); font-size:12px; } .lgXp{ height:10px; background:#2a2654; display:block; } .lgXp i{ display:block; height:100%; background:var(--lgGold); }
+.lgRock b{ text-align:right; color:var(--lgMint); font-size:12px; } .lgXp{ height:10px; background:var(--lgCell); display:block; } .lgXp i{ display:block; height:100%; background:var(--lgGold); }
 @media (max-width:359px){ .lgGames{ grid-template-columns:1fr; } .lgDot{ width:26px; height:26px; } }

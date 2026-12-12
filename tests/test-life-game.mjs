@@ -38,6 +38,8 @@ mem.staff = [
     apest: { top: ['a', 'e', 'p', 't', 's'], scores: { a: 92, e: 80, p: 60, t: 30, s: 20 }, share: true },
     wenergy: { top: ['dream', 'rally', 'weigh', 'plan', 'help', 'finish'], scores: { dream: 95, rally: 85, weigh: 50, plan: 40, help: 30, finish: 15 }, share: true } }),
   mk({ id: 'st3', name: 'Dara Sok', username: 'dara', email: 'd@e.com' }),
+  mk({ id: 'st4', name: 'Vuthy Chan', username: 'vuthy', email: 'v@e.com', dept: 'Campus Leadership', ministry: 'Campus Director' }),
+  mk({ id: 'st5', name: 'Bopha Poi', username: 'bopha', email: 'b@e.com', campus: 'poipet', dept: 'Campus Leadership', ministry: 'Campus Director' }),
   { id: 'ap1', kind: 'applicant', name: 'App Licant', username: 'appl', active: true, campus: 'siemreap', pinSalt: 'ap1', pinHash: H('1234', 'ap1'), applicant: { type: 'student', school: 'dts' } }
 ];
 const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.png': 'image/png' };
@@ -99,6 +101,12 @@ const shot = async (page, n) => { if (SHOTS) { fs.mkdirSync(SHOTS, { recursive: 
   ok('read back by its owner', r.ok && r.game.outside === 'An entrepreneur' && r.game.sex === 'f');
   r = await call('lifeGameGet', ['dara', '1234']);
   ok('nobody else is sent it', r.ok && r.game === null);
+  r = await call('jobPlansAll', ['vuthy', '1234', 'siemreap']);
+  ok('campus leadership reads the campus’s life games', r.ok && r.games && r.games.st2 && r.games.st2.outside === 'An entrepreneur' && !r.games.st3);
+  r = await call('jobPlansAll', ['dara', '1234', 'siemreap']);
+  ok('someone who is not leadership cannot', r.ok === false);
+  r = await call('jobPlansAll', ['bopha', '1234', 'siemreap']);
+  ok('another campus’s leadership sees none of them', r.ok && !(r.games && r.games.st2));
   ok('an applicant is refused', (await call('lifeGameGet', ['appl', '1234'])).ok === false && (await call('lifeGameSave', ['appl', '1234', { games: ['founder'] }])).ok === false);
   ok('a wrong PIN is refused', (await call('lifeGameSave', ['kanha', '9999', { games: [] }])).ok === false);
   const boot = JSON.stringify(await call('getMyBoot', ['dara', '1234']));
@@ -167,6 +175,17 @@ const shot = async (page, n) => { if (SHOTS) { fs.mkdirSync(SHOTS, { recursive: 
   await page.click('[data-lgstep="3"]'); await page.waitForSelector('#lgGames');
   ok('fits a 320px phone in Khmer', (await fits(page)) <= 1);
   await page.click('#lgGoTests').catch(() => {});
+  await ctx.close();
+}
+
+/* campus leadership reads it in Everyone's plans */
+{
+  const { ctx, page } = await open('vuthy', { q: '?view=jobs&tab=all' });
+  await page.waitForSelector('#lgAll', { timeout: 10000 });
+  await page.$eval('#lgAll', d => { d.open = true; d.querySelectorAll('details').forEach(x => x.open = true); });
+  const txt = await page.$eval('#lgAll', e => e.innerText);
+  ok('leadership sees each person’s life game in Everyone’s plans', /Kanha Lim/.test(txt) && /Running a media school in three nations/.test(txt), txt.slice(0, 200));
+  ok('the leader’s list fits the phone', (await fits(page)) <= 1);
   await ctx.close();
 }
 

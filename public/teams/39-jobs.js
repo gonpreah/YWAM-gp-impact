@@ -476,6 +476,7 @@ function jpAllHtml_(){
     '<div class="jpTile"><b>'+startN+'</b><span>'+esc(t('started, not handed in'))+'</span></div>'+
     '<div class="jpTile"><b>'+(total-d.plans.length)+'</b><span>'+esc(t('not started'))+'</span></div></div>';
   if(notIn.length) h+='<details class="card" id="jpNotIn"><summary><b>'+esc(gpT('Not handed in yet · {n}',{n:notIn.length}))+'</b></summary><div class="pmeta" style="margin-top:6px">'+esc(notIn.map(nameOf).join(', '))+'</div></details>';
+  if(typeof lgAllHtml_==='function') h+=lgAllHtml_(d);
   var q=J.allQ;
   h+='<div class="jpTabs" id="jpAllQ">'+['1','2','3','4'].map(function(k){ return '<button class="chip'+(q===k?' on':'')+'" data-jpallq="'+k+'">Q'+k+'</button>'; }).join('')+'</div>';
   var firsts={}, seconds={}, specials={}, flags=[];
