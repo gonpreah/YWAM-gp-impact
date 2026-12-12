@@ -18,7 +18,7 @@ var LW_KINDS=[['oneonone','🤝','One-on-one'],['partner','🙏','Partner connec
   ['gospel','📣','Shared the gospel'],['teaching','📖','Teaching prepped'],['meeting','👥','Meeting led'],['deptmeeting','🗂️','Department meeting']];
 var LW_NOTE={ oneonone:'What you talked about (optional)', partner:'What you talked about (optional)', church:'Which church?', base:'Which base?',
   gospel:'Where, and with whom? (optional)', teaching:'Topic', meeting:'Which meeting?', deptmeeting:'Which department?' };
-var PLANT_STAGES_UI=[['praying','Praying'],['exploring','Exploring'],['planning','Planning'],['preparing','Preparing'],['launched','Launched']];
+
 S.lw=null; S.lwWeek=null; S.lwLoading=false; S.lwForm=null; S.lwTab=lwTabKept_(); S.lwErr='';
 /* ---------- each leader's own board ----------
    Oct 2026 (Uriah): "for all the campus leadership, each person should have a slightly
@@ -32,7 +32,7 @@ S.lw=null; S.lwWeek=null; S.lwLoading=false; S.lwForm=null; S.lwTab=lwTabKept_()
    Every role opens on Overview each time the app is opened; a tab chosen stays only for
    that visit (sessionStorage), so the page always starts where the role's work is. */
 var LW_ROLES={
-  icd:{ tabs:['base','board','sdev','okrs','week','struct','money'], focus:'Vision, partners and new bases', tiles:['partners','plants','money','leaders'],
+  icd:{ tabs:['base','board','sdev','okrs','week','struct','money'], focus:'People and partnerships', tiles:['partners','oneonones','money','leaders'],
     kinds:['partner','church','base','oneonone','teaching','gospel','meeting','deptmeeting'] },
   ncd:{ tabs:['base','board','sdev','okrs','week','struct','money'], focus:'The staff and the week’s rhythm', tiles:['away','oneonones','numbers','money'],
     kinds:['oneonone','meeting','deptmeeting','church','gospel','teaching','partner','base'] },
@@ -51,7 +51,8 @@ function lwTabKeep_(v){ try{ sessionStorage.setItem('gp-lw-tab', v); }catch(e){}
 function lwTabNow_(){ var R=LW_ROLES[lwRole_()]; return R.tabs.indexOf(S.lwTab)>-1 ? S.lwTab : R.tabs[0]; }
 function lwKindsFor_(){
   var order=LW_ROLES[lwRole_()].kinds;
-  return order.length ? order.map(lwKind_).concat(LW_KINDS.filter(function(k){ return order.indexOf(k[0])<0; })) : LW_KINDS;
+  var kinds=order.length ? order.map(lwKind_) : LW_KINDS;
+  return kinds.filter(function(k){ return k[0]!=='meeting' && k[0]!=='deptmeeting'; });
 }
 function lwKind_(k){ return LW_KINDS.filter(function(x){ return x[0]===k; })[0] || [k,'•',k]; }
 function lwLoad_(wk){
@@ -101,13 +102,15 @@ function lwHtml_(){
   }
   // the week, day by day
   h+='<h3>🗓️ '+esc(t('This week'))+'</h3>';
+  if(L.meetings) h+='<p class="hint">'+esc(gpT('Leadership meetings attended · {n} counted automatically',{n:L.meetings}))+'</p>';
   if(!L.log.length) h+='<div class="card"><p class="sub" style="margin:0">'+esc(t('Nothing logged this week yet. Tap above as things happen — it takes a second.'))+'</p></div>';
   else {
     h+='<div class="card lwLog">'+dates.filter(function(d){ return L.log.some(function(r){ return r.date===d; }); }).map(function(d){
       return '<div class="lwDay">'+esc(teamDate_(d))+'</div>'+L.log.filter(function(r){ return r.date===d; }).map(function(r){
-        var k=lwKind_(r.kind), who=r.kind==='oneonone' ? staffName_(r.who) : r.kind==='partner' ? r.whoName : '';
-        return '<div class="lwRow"><span class="lwRowIcon">'+k[1]+'</span><span class="lwRowText"><b>'+esc(t(k[2]))+(who?' · '+esc(who):'')+(r.kind==='gospel'?' · '+esc(String(r.qty))+'h':'')+'</b>'+
-          (r.note?'<span>'+esc(r.note)+'</span>':'')+'</span><button class="lwDel" data-lwdel="'+esc(r.id)+'" aria-label="'+esc(t('Remove'))+'">×</button></div>';
+        var remove=r.automatic ? '' : '<button class="lwDel" data-lwdel="'+esc(r.id)+'" aria-label="'+esc(t('Remove'))+'">×</button>';
+        var k=lwKind_(r.kind), who=r.kind==='oneonone' && r.who ? staffName_(r.who) : r.kind==='partner' ? r.whoName : '';
+        return '<div class="lwRow"><span class="lwRowIcon">'+k[1]+'</span><span class="lwRowText"><b>'+esc(t(k[2]))+(who?' · '+esc(who):'')+(r.quick?' × '+Number(r.qty):r.kind==='gospel'?' · '+esc(String(r.qty))+'h':'')+'</b>'+
+          (r.note?'<span>'+esc(r.note)+'</span>':'')+'</span>'+remove+'</div>';
       }).join(''); }).join('')+'</div>';
   }
   // the Campus Director's three ratings for the week
@@ -134,20 +137,6 @@ function lwHtml_(){
   }).join('');
   h+='<div class="numIn" style="margin-top:8px"><input type="text" id="lwPName" placeholder="'+esc(t('Name'))+'"><input type="text" id="lwPOrg" placeholder="'+esc(t('Church or organisation'))+'">'+
     '<button class="btn ghost" id="lwPAdd" style="margin:0;width:auto;padding:9px 14px">'+esc(t('Add'))+'</button></div></div></details>';
-  // base plants (Campus Director)
-  if(L.director || S.me.isAdmin){
-    var planning=L.plants.filter(function(p){ return p.stage!=='launched'; }).length;
-    h+='<details class="lwFold" data-lwfold="plants"'+(lwFoldOpen_('plants') ? ' open' : '')+'><summary><h3>🌱 '+esc(t('Base plants'))+'</h3><span class="lwFoldSub">'+
-      esc(L.plants.length ? gpT('{n} in planning',{n:planning}) : t('None yet'))+'</span></summary><div class="card">';
-    if(!L.plants.length) h+='<p class="sub" style="margin:0 0 8px">'+esc(t('Places you are praying about or planning a new base. Those not yet launched count as Base Plants in Planning.'))+'</p>';
-    h+=L.plants.map(function(p){
-      return '<div class="lwPlant"><span class="lwRowText"><b>'+esc(p.name)+'</b><span>'+esc(p.place||'')+'</span></span>'+
-        '<select data-lwplant="'+esc(p.id)+'">'+PLANT_STAGES_UI.map(function(s){ return '<option value="'+s[0]+'"'+(p.stage===s[0]?' selected':'')+'>'+esc(t(s[1]))+'</option>'; }).join('')+'</select>'+
-        '<button class="lwDel" data-lwplantdel="'+esc(p.id)+'" aria-label="'+esc(t('Remove'))+'">×</button></div>';
-    }).join('');
-    h+='<div class="numIn" style="margin-top:8px"><input type="text" id="lwBName" placeholder="'+esc(t('Name, e.g. YWAM Battambang'))+'"><input type="text" id="lwBPlace" placeholder="'+esc(t('Place'))+'">'+
-      '<button class="btn ghost" id="lwBAdd" style="margin:0;width:auto;padding:9px 14px">'+esc(t('Add'))+'</button></div></div></details>';
-  }
   return h;
 }
 /* My week's folds stay as they were left, for the visit */
@@ -198,11 +187,6 @@ function bindLw_(){
   document.querySelectorAll('[data-lwpdel]').forEach(function(b){ b.onclick=function(){ if(!gpAsk_(t('Remove this partner from your list?'))) return; call('leadPartnerDelete',[b.getAttribute('data-lwpdel'), S.lwWeek]); }; });
   var pa=document.getElementById('lwPAdd'); if(pa) pa.onclick=function(){ var n=document.getElementById('lwPName'), o=document.getElementById('lwPOrg');
     if(!String(n.value).trim()){ showMsg(t('Type their name.')); return; } call('leadPartnerSave',[{ name:n.value, org:o.value }, S.lwWeek]); };
-  document.querySelectorAll('[data-lwplant]').forEach(function(sel){ sel.onchange=function(){ var p=S.lw.plants.filter(function(x){ return x.id===sel.getAttribute('data-lwplant'); })[0];
-    call('basePlantSave',[Object.assign({}, p, { stage:sel.value }), S.lwWeek]); }; });
-  document.querySelectorAll('[data-lwplantdel]').forEach(function(b){ b.onclick=function(){ if(!gpAsk_(t('Remove this from the list?'))) return; call('basePlantSave',[{ id:b.getAttribute('data-lwplantdel'), remove:true }, S.lwWeek]); }; });
-  var ba=document.getElementById('lwBAdd'); if(ba) ba.onclick=function(){ var n=document.getElementById('lwBName'), pl=document.getElementById('lwBPlace');
-    if(!String(n.value).trim()){ showMsg(t('Type a name.')); return; } call('basePlantSave',[{ name:n.value, place:pl.value, stage:'praying' }, S.lwWeek]); };
   document.querySelectorAll('[data-lwtab]').forEach(function(b){ b.onclick=function(){ gpTap(); var k=b.getAttribute('data-lwtab');
     if(b.hasAttribute('data-partners')){ lbReviewGo_('partners'); return; }
     if(k==='board' && (b.closest('.mmTabs') || b.id==='lbBoardTile')){ S.leadTab='meet'; S.leadForm=null; S.leadBack=null; if(typeof lmT_==='function') lmT_().sec=null; }   // the Meeting tab always opens on the meeting
@@ -803,12 +787,11 @@ function leadBaseHtml_(pulse){
      OKR percentage, Nov 2026) and the board lead for every role, each opening its tab; then the role's own (LW_ROLES). */
   var tiles=['okr','board'].concat(many ? LW_ROLES[V ? V.role : lwRole_()].tiles : []);
   if(V) tiles=tiles.map(function(k){ return k==='partners' ? 'numbers' : k; });   // partners are each director's own
-  if(tiles.indexOf('partners')>-1 || tiles.indexOf('plants')>-1){ if(!S.lw && !S.lwLoading && !S.lwErr) lwLoad_(S.lwWeek||thisWeek()); }
+  if(tiles.indexOf('partners')>-1){ if(!S.lw && !S.lwLoading && !S.lwErr) lwLoad_(S.lwWeek||thisWeek()); }
   var away={}, ones=0;
   scope.forEach(function(d){ var P=S.pulse && S.pulse[d]; if(P && P.ok){ ones+=P.oneOnOnes||0; (P.away||[]).forEach(function(a){ away[a.name]=1; }); } });
   var L=S.lw, due=L ? lwDuePartners_(L.partners).length : null;
   if(!V && many && lwRole_()!=='dept') h+=lbReviewHtml_(lwRole_());
-  var plans=L ? L.plants.filter(function(p){ return p.stage!=='launched'; }).length : null;
   var openCards=S.lead && S.lead.cards ? lmIssues_().length : null;   // the meeting's open issues (projects are under their rocks)
   var TILE={
     okr:rkLeadTile_(),   // 🪨 Rocks: n of m on track (teams/28-rocks.js)
@@ -818,7 +801,6 @@ function leadBaseHtml_(pulse){
     tues:'<a class="mmTile" href="#lbTues"><div class="mmTileName">🎤 '+esc(leadDayDate_(next))+'</div><div class="mmTileNum lbTileWho">'+esc(leadTuesWho_(tr && tr.facilitator) || '—')+'</div></a>',
     money:'<button class="mmTile lbTileBtn" data-lwtab="money"><div class="mmTileName">💵 '+esc(t('Money ahead'))+'</div><div class="mmTileNum lbTileWho'+(pj && pj.short?' lbNone':'')+'">'+esc(!pj ? '…' : pj.short ? gpT('short in {month}',{month:lmMonthName_(pj.short)}) : lmMoney_(pj.end))+'</div></button>',
     partners:'<button class="mmTile lbTileBtn" data-lwtab="week" data-partners="1"><div class="mmTileName">🙏 '+esc(t('Partners to reach'))+'</div><div class="mmTileNum'+(due?' lbNone':'')+'">'+(due===null ? '…' : L.partners.length ? due+' / '+L.partners.length : '—')+'</div></button>',
-    plants:'<'+(V?'div':'button')+' class="mmTile lbTileBtn"'+(V?'':' data-lwtab="week"')+'><div class="mmTileName">🌱 '+esc(t('Base Plants in Planning'))+'</div><div class="mmTileNum">'+(plans===null ? (S.lwErr ? '—' : '…') : plans)+'</div></'+(V?'div':'button')+'>',
     away:'<a class="mmTile" href="#lbPulse"><div class="mmTileName">🏖️ '+esc(t('Away this week'))+'</div><div class="mmTileNum">'+(pulseIn ? Object.keys(away).length : '…')+'</div></a>',
     oneonones:'<a class="mmTile" href="#lbPulse"><div class="mmTileName">🤝 '+esc(t('1-on-1s this month'))+'</div><div class="mmTileNum">'+(pulseIn ? ones : '…')+'</div></a>'
   };
@@ -1352,6 +1334,86 @@ function studentMentorCardHtml_(){
     (S.stuMentorPick ? '<button class="linkbtn inline" id="stuMentorCancel">'+esc(t('Cancel'))+'</button>' : '');
   return h+'</div>';
 }
+/* Load counts only when a leader opens the check-in. Keep edits across
+   redraws, and only allow changes to the extra counts saved here. */
+function leadDayHtml_(){
+  if(!S.me || S.me.dept!==BL_DEPT || !S.me.ministry) return '';
+  var state=S.leadDay;
+  if(state && state.user!==S.me.id) state=S.leadDay=null;
+  var open=!!(state && state.open);
+  var h='<section id="leadDay"><button type="button" id="dayToggle" aria-expanded="'+open+'"><b>'+
+    esc(t('What did you do today?'))+'</b><span>'+esc(state && state.saved ? t('Saved') : t('Daily check-in'))+(open?' −':' +')+'</span></button>';
+  if(!open) return h+'</section>';
+  if(!state.data) return h+'<p>'+esc(state.error || t('Loading…'))+'</p>'+
+    (state.error ? '<button class="btn ghost" id="dayRetry">'+esc(t('Try again'))+'</button>' : '')+'</section>';
+  var d=state.data;
+  h+='<p>'+esc(t('Already logged? It’s included. Add only the extras.'))+'</p>';
+  [['oneonone','One-on-ones'],['partner','Partner conversations']].forEach(function(item){
+    var key=item[0], name=t(item[1]), extra=state.draft[key];
+    function step(n,disabled){
+      var sign=n===1?'＋':'−';
+      return '<button type="button" data-step="'+n+'" data-kind="'+key+'" aria-label="'+esc(name+' '+sign)+'"'+
+        (disabled || state.busy ? ' disabled':'')+'>'+sign+'</button>';
+    }
+    h+='<div class="dayCount"><span>'+esc(name)+'<small>'+esc(gpT('{n} already logged',{n:d.counted[key]}))+'</small></span>'+
+      step(-1,!extra)+'<output>'+Number(d.counted[key]+extra)+'</output>'+step(1,extra>=99)+'</div>';
+  });
+  h+='<p>'+esc(gpT('Leadership meetings attended · {n} counted automatically',{n:d.meetings}))+'</p>';
+  if(state.error) h+='<p role="alert">'+esc(state.error)+'</p>';
+  return h+'<button type="button" class="btn" id="daySave"'+(state.busy?' disabled':'')+'>'+esc(state.busy?t('Saving…'):t('Done'))+'</button></section>';
+}
+function bindLeadDay_(){
+  var root=document.getElementById('leadDay');
+  if(!root) return;
+  function load(){
+    var state=S.leadDay={open:true,user:S.me.id};
+    render();
+    request(state,null);
+  }
+  function request(state,change){
+    function finish(d){
+      if(S.leadDay!==state || !S.me || S.me.id!==state.user) return;
+      state.busy=false;
+      if(d && d.ok){
+        state.data=d; state.draft=Object.assign({},d.quick);
+        if(change){
+          state.saved=true; state.open=false; S.lw=null;
+          showMsg(t('Saved'));
+        }
+      } else if(d && (d.err==='changed' || d.err==='invalid_day')){
+        state.data=null; state.error=t('The counts changed. Reload and check again.');
+      } else state.error=t('No connection — try again.');
+      render();
+    }
+    run('leadDay',[S.auth.user,S.auth.pin,change],finish,function(){ finish(null); });
+  }
+  var state=S.leadDay;
+  document.getElementById('dayToggle').onclick=function(){
+    if(!state || !state.open){ load(); return; }
+    if(!state.busy){ S.leadDay=null; render(); }
+  };
+  var retry=document.getElementById('dayRetry');
+  if(retry) retry.onclick=load;
+  root.querySelectorAll('[data-step]').forEach(function(b){
+    b.onclick=function(){
+      state.draft[b.dataset.kind]+=Number(b.dataset.step);
+      render();
+      var next=document.querySelector('#leadDay [data-kind="'+b.dataset.kind+'"][data-step="'+b.dataset.step+'"]');
+      if(next) next.focus({preventScroll:true});
+    };
+  });
+  var save=document.getElementById('daySave');
+  if(save) save.onclick=function(){
+    if(state.busy) return;
+    var d=state.data;
+    if(!state.error && state.draft.partner===d.quick.partner && state.draft.oneonone===d.quick.oneonone){
+      S.leadDay=null; render(); return;
+    }
+    state.busy=true; state.error=''; render();
+    request(state,Object.assign({date:d.date,before:d.quick},state.draft));
+  };
+}
+
 function homeHtml(){
   var wk=thisWeek();
   var phase=weekPhase();
@@ -1366,6 +1428,7 @@ function homeHtml(){
   /* The papers to sign live in My contract (☰), not on My Home (Uriah);
      a notice here only when the contract ends soon or a new one is ready. */
   var h=votdStripHtml_();   // ✦ the verse of the day, a tap opens it (37-bible.js)
+  h+=leadDayHtml_();
   h+=ssHomeHtml_();   // 🎅 Secret Santa and the days till Christmas, in December (20-game.js)
   h+=miniDashboardHtml();
   h+=gpQueueBannerHtml_();

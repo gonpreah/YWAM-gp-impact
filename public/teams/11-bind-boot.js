@@ -556,6 +556,7 @@ function bindAway(){
   if(S.view==='library') bindLibrary_();
   document.querySelectorAll('[data-prlib]').forEach(function(b){ b.onclick=function(){ gpTap(); var v=b.getAttribute('data-prlib').split('|');
     S.view='library'; S.libBook=v[0]; S.libStep=null; S.libDone=null; if(S.ln){ S.ln.open=v[1]||''; delete S.ln.cache[v[0]]; } libLoad_(); render(); window.scrollTo(0,0); }; });
+  if(S.view==='week') bindLeadDay_();
   if(S.view==='ministry'){ bindLw_(); bindCafe_(); bindLeadTools_(); bindFinance_(); bindDts_(); bindSchool_(); }
   bindIcp_();   // Intercession: its My Ministry tabs, the page for everyone, the fast (25-intercession.js)
   bindWorship_();   // the Worship rota: My Ministry's tabs, ☰ → Worship rota, My Home's line (26-worship.js)

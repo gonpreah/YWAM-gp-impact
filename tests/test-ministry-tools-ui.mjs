@@ -85,7 +85,7 @@ const txt = p => p.$eval('#main', e => e.innerText);
 
 {
   const { ctx, page } = await open('cd', { lw: 'week' });   // each role opens on its Overview now (test-lead-roles-ui.mjs); My week is a tab away
-  ok('a leader’s "My week" has every kind to log, and its totals', !!(await page.$('[data-lwtab="week"].on')) && (await page.$$('.lwKind')).length === 8 && (await page.$$('.lwTotal')).length === 8);
+  ok('a leader’s "My week" keeps six manual activities', !!(await page.$('[data-lwtab="week"].on')) && (await page.$$('.lwKind')).length === 6 && (await page.$$('.lwTotal')).length === 6);
   await page.click('[data-lwkind="oneonone"]'); await page.waitForTimeout(200);
   await page.selectOption('#lwWho', 'st2'); await page.fill('#lwNote', 'Cafe and family'); await page.click('#lwSave'); await page.waitForTimeout(1200);
   ok('logging a one-on-one shows it this week, with who', /One-on-one · Dara Sok/.test(await txt(page)));
@@ -102,9 +102,7 @@ const txt = p => p.$eval('#main', e => e.innerText);
   await page.click('[data-lwrate="vision|8"]'); await page.click('[data-lwrate="comms|7"]'); await page.click('[data-lwrate="partners|9"]');
   await page.click('#lwRateSave'); await page.waitForTimeout(1200);
   ok('the Director’s reflection fills the three scores', ent('Campus Director', 'Base Vision (1-10)').value === 8 && ent('Campus Director', 'Partner Relationships (1-10)').value === 9);
-  if (await page.$('[data-lwfold="plants"]:not([open])')) { await page.click('[data-lwfold="plants"] > summary'); await page.waitForTimeout(150); }
-  await page.fill('#lwBName', 'YWAM Battambang'); await page.fill('#lwBPlace', 'Battambang'); await page.click('#lwBAdd'); await page.waitForTimeout(1200);
-  ok('a base plant on the list counts as in planning', /YWAM Battambang/.test(await txt(page)) && ent('Campus Director', 'Base Plants in Planning').value === 1);
+  ok('no manual meeting or base planning controls', !(await page.$('[data-lwkind="meeting"],[data-lwkind="deptmeeting"],#lwBAdd')));
   await page.evaluate(() => window.scrollTo(0, 0)); await page.waitForTimeout(200);
   await page.screenshot({ path: OUT + '/lw.png', fullPage: true });
   await page.click('[data-lwdel]'); await page.waitForTimeout(1200);

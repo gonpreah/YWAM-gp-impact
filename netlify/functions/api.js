@@ -5728,6 +5728,7 @@ async function saveOneOnOneNotes(username, pin, id, notes, followUps, heldOn) {
   const menteeId = ooMenteeOf_(r, staff);
   if (menteeId === s.id || !ooPairNow_(staff, s.id, menteeId)) return { ok: false, err: 'not_mentor' };
   if (r.status === 'declined') return { ok: false, err: 'closed' };
+  const previousDate = r.heldOn;
   if (heldOn) {
     const d = ooHeldOn_(heldOn);
     if (!d) return { ok: false, err: 'bad_date' };
@@ -5738,6 +5739,10 @@ async function saveOneOnOneNotes(username, pin, id, notes, followUps, heldOn) {
   r.followUps = ooFollowUps_(followUps);
   r.menteeId = menteeId; r.updated = new Date().toISOString();
   await writeJSON('oneOnOnes', rows);
+  if (canLeadTool_(s) && heldOn) {
+    await leadSync_(s, isoWeek_(heldOn), weekYear_(heldOn));
+    if (previousDate && previousDate !== heldOn) await leadSync_(s, isoWeek_(previousDate), weekYear_(previousDate));
+  }
   if (r.when) await gptFromOneOnOne_(r);   // held → done in both people's My Tasks
   return getMyOneOnOnes(username, pin);
 }
@@ -5759,6 +5764,7 @@ async function logOneOnOne(username, pin, menteeId, notes, followUps, heldOn) {
     notes: ooText_(notes, 2000), followUps: ooFollowUps_(followUps)
   });
   await writeJSON('oneOnOnes', rows);
+  if (canLeadTool_(s)) await leadSync_(s, isoWeek_(d), weekYear_(d));
   return getMyOneOnOnes(username, pin);
 }
 
@@ -18767,21 +18773,81 @@ const LEAD_RATINGS = { vision: 'Base Vision (1-10)', comms: 'Communications (1-1
 const PLANT_STAGES = ['praying', 'exploring', 'planning', 'preparing', 'launched'];
 const LEAD_DIRECTOR = 'Campus Director';
 function canLeadTool_(s) { return !!(s && s.dept === 'Campus Leadership' && s.ministry); }
+// Merge the mentor's held sessions with named leadership entries. Match one
+// entry per person and date. Never copy mentoring notes into the activity log.
+async function leadActivity_(s, week, year, personal) {
+  const log = (await readJSON('leadLog', [])).filter(r => r.campus === s.campus && r.ministry === s.ministry &&
+    (!personal || r.staffId === s.id) && Number(r.week) === week && Number(r.year) === year);
+  const staff = await getStaff_();
+  const leaders = new Set(personal ? [s.id] : staff.filter(p => p.campus === s.campus && p.dept === 'Campus Leadership' && p.ministry === s.ministry).map(p => p.id));
+  const unmatched = log.filter(r => r.kind === 'oneonone' && r.who);
+  for (const session of await getOneOnOnes_()) {
+    const date = session.heldOn;
+    if (session.status !== 'held' || !date || weekYear_(date) !== year || isoWeek_(date) !== week) continue;
+    const who = ooMenteeOf_(session, staff);
+    const mentor = who === session.fromId ? session.toId : session.fromId;
+    if (!leaders.has(mentor)) continue;
+    const index = unmatched.findIndex(r => r.staffId === mentor && r.date === date && r.who === who);
+    if (index >= 0) unmatched.splice(index, 1);
+    else log.push({ kind: 'oneonone', date, who, qty: 1, automatic: true });
+  }
+  return log;
+}
+
+async function leadMeetDates_(s, week, year) {
+  const meetings = await getMeetDoc_(s.campus);
+  return meetings.past.filter(m => m.date && weekYear_(m.date) === year && isoWeek_(m.date) === week &&
+    (m.leader?.id === s.id || (m.present || []).some(p => p.id === s.id))).map(m => m.date);
+}
+
+// An absolute count of additional conversations per person/day makes retries
+// safe. Do not change named entries, partner contact dates or mentoring records.
+async function leadDay(username, pin, change) {
+  const s = await verifyStaff_(username, pin);
+  if (!canLeadTool_(s)) return { ok: false, err: 'not_leadership' };
+  const date = baseToday_(), week = isoWeek_(date), year = weekYear_(date);
+  const kinds = ['partner', 'oneonone'];
+  const own = r => r.staffId === s.id && r.date === date && r.quick && r.campus === s.campus && r.ministry === s.ministry;
+  if (change) {
+    if (change.date !== date || !kinds.every(k => Number.isInteger(change[k]) && change[k] >= 0 && change[k] <= 99)) return { ok: false, err: 'invalid_day' };
+    const saved = await mutateKey_('leadLog', [], rows => {
+      for (const kind of kinds) {
+        const i = rows.findIndex(r => own(r) && r.kind === kind);
+        const previous = i < 0 ? 0 : rows[i].qty;
+        if (change[kind] !== previous && change.before?.[kind] !== previous) return { abort: true, ok: false, err: 'changed' };
+        if (previous === change[kind]) continue;
+        if (i >= 0) rows.splice(i, 1);
+        if (change[kind]) rows.push({ id: toolId_('ll'), campus: s.campus, ministry: s.ministry, staffId: s.id,
+          date, week, year, kind, quick: true, qty: change[kind], at: new Date().toISOString() });
+      }
+      return { ok: true };
+    });
+    if (!saved.ok) return saved;
+    await leadSync_(s, week, year);
+  }
+  const log = await leadActivity_(s, week, year, true);
+  const quick = { partner: 0, oneonone: 0 }, counted = { partner: 0, oneonone: 0 };
+  for (const r of log) {
+    if (r.date === date && kinds.includes(r.kind)) (r.quick ? quick : counted)[r.kind] += r.qty || 1;
+  }
+  const meetings = (await leadMeetDates_(s, week, year)).filter(d => d === date).length;
+  return { ok: true, date, quick, counted, meetings };
+}
+
 /* `year` is the week year of `week` — the log rows carry it, so a week is synced
    into the year it belongs to whenever the change is made. */
 async function leadSync_(s, week, year) {
   const yr = year;
-  const mine = (await readJSON('leadLog', [])).filter(function (r) { return r.campus === s.campus && r.ministry === s.ministry && Number(r.week) === week && Number(r.year) === yr; });
+  const mine = await leadActivity_(s, week, yr, false);
   const vals = {};
   Object.keys(LEAD_KINDS).forEach(function (k) {
+    if (k === 'meeting' || k === 'deptmeeting') return;
     const n = mine.filter(function (r) { return r.kind === k; }).reduce(function (a, r) { return a + (Number(r.qty) || 1); }, 0);
     vals[LEAD_KINDS[k]] = mine.length ? Math.round(n * 100) / 100 : null;
   });
   if (s.ministry === LEAD_DIRECTOR) {
     const rf = (await readJSON('leadReflect', [])).find(function (r) { return r.campus === s.campus && r.ministry === s.ministry && Number(r.week) === week && Number(r.year) === yr; });
     Object.keys(LEAD_RATINGS).forEach(function (k) { vals[LEAD_RATINGS[k]] = rf && rf[k] ? rf[k] : null; });
-    const plants = (await readJSON('basePlants', [])).filter(function (p) { return p.campus === s.campus && p.stage !== 'launched'; });
-    if (week === isoWeek_(baseToday_()) && yr === thisWeekYear_()) vals['Base Plants in Planning'] = plants.length;
   }
   await toolSync_(s.campus, 'Campus Leadership', s.ministry, week, vals, 'tool:lead', yr);
 }
@@ -18791,13 +18857,14 @@ async function leadWeek(username, pin, week) {
   if (!canLeadTool_(s)) return { ok: false, err: 'not_leadership' };
   const asked = finiteNum_(week, 1, 52);
   const wk = asked || isoWeek_(baseToday_()), yr = asked ? yearForWeek_(asked) : thisWeekYear_();
-  const log = (await readJSON('leadLog', [])).filter(function (r) { return r.staffId === s.id && Number(r.week) === wk && Number(r.year) === yr; })
+  const meetings = (await leadMeetDates_(s, wk, yr)).length;
+  const log = (await leadActivity_(s, wk, yr, true))
     .sort(function (a, b) { return a.date < b.date ? -1 : a.date > b.date ? 1 : (a.at < b.at ? -1 : 1); });
   const rf = (await readJSON('leadReflect', [])).find(function (r) { return r.staffId === s.id && Number(r.week) === wk && Number(r.year) === yr; }) || null;
   const partners = (await readJSON('leadPartners', [])).filter(function (p) { return p.staffId === s.id; }).sort(function (a, b) { return (a.last || '') < (b.last || '') ? -1 : 1; });
   const director = s.ministry === LEAD_DIRECTOR || !!s.isAdmin;
   const plants = director ? (await readJSON('basePlants', [])).filter(function (p) { return p.campus === s.campus; }) : [];
-  return { ok: true, week: wk, ministry: s.ministry, director: s.ministry === LEAD_DIRECTOR, log: log, reflect: rf, partners: partners, plants: plants };
+  return { ok: true, week: wk, meetings, ministry: s.ministry, director: s.ministry === LEAD_DIRECTOR, log: log, reflect: rf, partners: partners, plants: plants };
 }
 async function leadLogAdd(username, pin, entry) {
   const s = await verifyStaff_(username, pin);
@@ -25028,6 +25095,7 @@ const HANDLERS = {
   reqSign: function (a) { return reqSign(a[0], a[1], a[2], a[3], a[4], a[5]); },
   reqSignature: function (a) { return reqSignature(a[0], a[1], a[2], a[3]); },
   reqStatusAll: function (a) { return reqStatusAll(a[0], a[1]); },
+  leadDay: function (a) { return leadDay(a[0], a[1], a[2]); },
   leadWeek: function (a) { return leadWeek(a[0], a[1], a[2]); },
   leadLogAdd: function (a) { return leadLogAdd(a[0], a[1], a[2]); },
   leadLogDelete: function (a) { return leadLogDelete(a[0], a[1], a[2]); },

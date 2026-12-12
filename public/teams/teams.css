@@ -6778,3 +6778,16 @@ button.hgPerson { cursor:pointer; }
 #lbReview p {margin:12px 15px}
 #lbReview + .lbGlance .mmTile {padding:9px 11px}
 #lbReview + .lbGlance .mmTileNum {font-size:20px}
+
+#leadDay {background:var(--card);color:var(--ink);border:1px solid var(--line);border-radius:16px;margin:10px 0;overflow:hidden}
+#dayToggle {width:100%;display:flex;align-items:center;justify-content:space-between;text-align:left;gap:8px;padding:14px;color:white;background:#174b45;border:0;font:inherit;cursor:pointer}
+#dayToggle span {font-size:13px;text-align:right}
+#leadDay p {font-size:14px;line-height:1.45;padding:0 14px;margin:11px 0}
+.dayCount {display:flex;align-items:center;gap:5px;padding:12px;border-block-start:1px solid var(--line)}
+.dayCount span {flex:1;font-weight:600;font-size:15px;min-width:0;overflow-wrap:anywhere}
+.dayCount small {display:block;opacity:.82;font-weight:400}
+.dayCount output {font-weight:700;min-width:30px;text-align:center}
+.dayCount button {height:44px;width:44px;border:1px solid var(--line);border-radius:50%;background:#174b45;color:white;font-size:21px;cursor:pointer}
+.dayCount button[data-step="-1"] {background:transparent;color:inherit}
+.dayCount button:disabled {opacity:.45}
+#daySave {margin:0 12px 12px;width:calc(100% - 24px)}

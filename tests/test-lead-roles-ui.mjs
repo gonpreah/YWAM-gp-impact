@@ -97,12 +97,12 @@ const firstKinds = async (p) => { await p.click('[data-lwtab="week"]'); await p.
 {
   const { ctx, page } = await open('icd');
   ok('International Campus Director: opens on Overview', (await tabOn(page)) === 'base');
-  ok('… “Vision, partners and new bases”', /Vision, partners and new bases/.test(await focus(page)));
+  ok('… “People and partnerships”', /People and partnerships/.test(await focus(page)));
   ok('… Overview, Meeting, Fridays (Dec 2026, Uriah: the Friday staff development plan is the Campus Directors\' job), Rocks, My week, Structure, Finances', (await tabs(page)).join() === 'base,board,sdev,okrs,week,struct,money', (await tabs(page)).join());
   const tl = await tiles(page);
-  ok('… partners to reach, base plants, money ahead, clear leaders', tl.length === 4 && /Partners to reach/.test(tl[0]) && /Base Plants in Planning/.test(tl[1]) && /Money ahead/.test(tl[2]) && /Clear leaders/.test(tl[3]), tl.join(' | '));
+  ok('… partners to reach, one-on-ones, money ahead, clear leaders', tl.length === 4 && /Partners to reach/.test(tl[0]) && /1-on-1s this month/.test(tl[1]) && /Money ahead/.test(tl[2]) && /Clear leaders/.test(tl[3]), tl.join(' | '));
   const nums = await page.$$eval('.lbGlance .mmTile:not(.lbNav) .mmTileNum', (e) => e.map((x) => x.textContent));
-  ok('… counted from their own partners and plants', nums[0] === '2 / 2' && nums[1] === '1', nums.join(' | '));
+  ok('… the director’s own partner list and no planning tally', nums[0] === '2 / 2' && !tl.join().includes('Base Plants'), nums.join(' | '));
   ok('the dashboard leads with this quarter’s rocks and the board', !!(await page.$('.lbGlance #lbOkrTile')) && !!(await page.$('.lbGlance #lbBoardTile')));
   ok('no Scorecard / Rocks switch on top of a leadership row', !(await page.$('[data-mmtab]')));
   await page.click('[data-review="contact"]');
@@ -153,7 +153,7 @@ const firstKinds = async (p) => { await p.click('[data-lwtab="week"]'); await p.
   await page.waitForSelector('#lwWho');
   ok('national director can start a one-on-one from overview', !!(await page.$('[data-lwkind="oneonone"].on')));
   await page.click('#lwCancel');
-  ok('… and 1-on-1s first when logging', (await firstKinds(page)).join() === 'oneonone,meeting,deptmeeting');
+  ok('… and 1-on-1s first when logging', (await firstKinds(page)).join() === 'oneonone,church,gospel');
   await ctx.close();
 }
 
@@ -164,7 +164,7 @@ const firstKinds = async (p) => { await p.click('[data-lwtab="week"]'); await p.
   ok('… “Your department: its ministries, leaders and numbers”', /Your department/.test(await focus(page)));
   ok('… their department’s week at the top, no whole-base numbers (only the Rocks and Board tiles)', (await tiles(page)).length === 0 && !!(await page.$('#lbOkrTile')) && /Community Service this week/.test(await page.$eval('#leadBase', (e) => e.innerText)) && !/Youth Education this week/.test(await page.$eval('#leadBase', (e) => e.innerText)));
   await page.screenshot({ path: OUT + '/3-department.png' });
-  ok('… and department meetings first when logging', (await firstKinds(page)).join() === 'deptmeeting,oneonone,meeting');
+  ok('… and department coaching first when logging', (await firstKinds(page)).join() === 'oneonone,teaching,gospel');
   await ctx.close();
 }
 
@@ -202,7 +202,7 @@ const firstKinds = async (p) => { await p.click('[data-lwtab="week"]'); await p.
   const opts = await page.$$eval('[data-mmpick^="Campus Leadership|"]', (o) => o.map((x) => x.getAttribute('data-mmpick').split('|')[1] + '=' + x.textContent.trim()));
   ok('an admin: under Campus Leadership, each leadership role', opts.length === 6 && opts[0].startsWith('@icd=') && /International Campus Director/.test(opts[0]), opts.join(' | '));
   await page.click('#mmSwitch', { timeout: 1500 }).catch(() => {}); await page.waitForTimeout(250); await page.click('[data-mmpick="Campus Leadership|@icd"]'); await page.waitForTimeout(1500);
-  ok('… and picking one opens that role’s board', /Viewing: International Campus Director · Ian Director/.test(await page.$eval('.orgYou', (e) => e.textContent)) && /Vision, partners/.test(await focus(page)) && (await tiles(page)).length === 4);
+  ok('… and picking one opens that role’s board', /Viewing: International Campus Director · Ian Director/.test(await page.$eval('.orgYou', (e) => e.textContent)) && /People and partnerships/.test(await focus(page)) && (await tiles(page)).length === 4);
   await page.screenshot({ path: OUT + '/6-admin-picks.png' });
   await ctx.close();
 }
