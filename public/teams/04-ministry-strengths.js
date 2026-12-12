@@ -122,7 +122,7 @@ function lwHtml_(){
       '<button class="btn" id="lwRateSave">'+esc(rf.at ? t('Update') : t('Save'))+'</button></div></details>';
   }
   // partners
-  var dueP=L.partners.filter(function(p){ return !p.last || (new Date(todayStr()+'T00:00:00') - new Date(p.last+'T00:00:00'))/86400000>30; }).length;
+  var dueP=lwDuePartners_(L.partners).length;
   h+='<details class="lwFold" data-lwfold="partners"'+(lwFoldOpen_('partners') ? ' open' : '')+'><summary><h3>🙏 '+esc(t('My partners'))+'</h3><span class="lwFoldSub">'+
     esc(L.partners.length ? gpT('{n} · {d} to reach',{n:L.partners.length, d:dueP}) : t('None yet'))+'</span></summary><div class="card">';
   if(!L.partners.length) h+='<p class="sub" style="margin:0 0 8px">'+esc(t('Churches, supporters and friends of the base you keep in touch with. Add them once; tap “Connected” when you do.'))+'</p>';
@@ -204,7 +204,8 @@ function bindLw_(){
   var ba=document.getElementById('lwBAdd'); if(ba) ba.onclick=function(){ var n=document.getElementById('lwBName'), pl=document.getElementById('lwBPlace');
     if(!String(n.value).trim()){ showMsg(t('Type a name.')); return; } call('basePlantSave',[{ name:n.value, place:pl.value, stage:'praying' }, S.lwWeek]); };
   document.querySelectorAll('[data-lwtab]').forEach(function(b){ b.onclick=function(){ gpTap(); var k=b.getAttribute('data-lwtab');
-    if(k==='board' && b.closest('.mmTabs')){ S.leadTab='meet'; S.leadForm=null; S.leadBack=null; if(typeof lmT_==='function') lmT_().sec=null; }   // the Meeting tab always opens on the meeting
+    if(b.hasAttribute('data-partners')){ lbReviewGo_('partners'); return; }
+    if(k==='board' && (b.closest('.mmTabs') || b.id==='lbBoardTile')){ S.leadTab='meet'; S.leadForm=null; S.leadBack=null; if(typeof lmT_==='function') lmT_().sec=null; }   // the Meeting tab always opens on the meeting
     S.lwTab=k; lwTabKeep_(S.lwTab); render(); }; });
 }
 
@@ -702,6 +703,86 @@ function leadDayDate_(date){ var day=leadMeetDay_(); return day===2 ? gpT('Tuesd
 function leadTuesdays_(n){ var d=new Date(); d.setHours(12,0,0,0); d.setDate(d.getDate()+((leadMeetDay_()-d.getDay()+7)%7)); var out=[]; for(var i=0;i<n;i++){ out.push(calIso_(d)); d.setDate(d.getDate()+7); } return out; }
 function leadTuesFor_(date){ return ((S.lead && S.lead.tues) || []).filter(function(x){ return x.date===date; })[0] || null; }
 function leadTuesWho_(p){ return p ? (p.id ? staffName_(p.id) : p.name) : ''; }
+/* The same scorecard, tasks and partner list used by Meeting and My week.
+   Keep names and personal actions off the view-as board. */
+function lwDuePartners_(partners){
+  var today=new Date(todayStr()+'T00:00:00Z');
+  return partners.filter(function(p){
+    return !p.last || (today-new Date(p.last+'T00:00:00Z'))/86400000>30;
+  }).sort(function(a,b){ return (a.last||'').localeCompare(b.last||''); });
+}
+function lbReviewHtml_(role){
+  var h='<section id="lbReview"><h3>'+esc(t('Weekly review'))+'</h3>';
+  function row(action, label, detail, count){
+    return '<button type="button" data-review="'+action+'"><span><b>'+esc(label)+'</b>'+
+      (detail ? '<small>'+esc(detail)+'</small>' : '')+'</span>'+
+      (count ? '<strong>'+esc(String(count))+'</strong>' : '')+'<span aria-hidden="true">›</span></button>';
+  }
+  if(role==='icd' && S.lw){
+    var due=lwDuePartners_(S.lw.partners);
+    if(due.length) h+=row('contact',t('Partner connection')+' · '+due[0].name,
+      due[0].last ? t('Over 30 days') : t('No contact logged'));
+  }
+  if(role==='ncd') h+=row('coach',t('One-on-one'),t('Log a conversation'));
+  if(!S.meet || !S.lead){
+    h+=S.meetErr || S.leadErr ? row('retry',t('Could not load'),t('Try again')) : '<p>'+esc(t('Loading…'))+'</p>';
+  } else if(S.meet.run){
+    h+=row('meet',t('Meeting'),t('In progress'));
+  } else {
+    var last=S.meet.weeks[1], missed=[], missing=0, unset=0;
+    S.meet.score.forEach(function(m){
+      var value=last && m.vals ? m.vals[last.key] : null;
+      if(value==null || value==='') missing++;
+      else if(m.goal==null) unset++;
+      else if(lmOn_(m,value)===false) missed.push(m.name+' · '+lmNum_(value)+' / '+lmGoalText_(m));
+    });
+    var details=[];
+    if(missed.length) details.push(missed[0]);
+    if(missing) details.push(gpT('{n} missing',{n:missing}));
+    if(unset) details.push(gpT('{n} without goals',{n:unset}));
+    var scoreLabel=t('Scorecard')+' · '+t('Last week');
+    if(missed.length) scoreLabel+=' · '+gpT('{n} off track',{n:missed.length});
+    h+=row('score',scoreLabel,details.join(' · ') || (S.meet.score.length ? t('All on target') : t('No numbers yet')));
+    var dueTasks=lmTodoWeek_().list.filter(function(item){ return !item.tk.done; });
+    if(dueTasks.length){
+      var mine=dueTasks.find(function(item){ return item.tk.owner===S.me.id; });
+      var task=(mine || dueTasks[0]).tk;
+      h+=row('todos',t('To-dos'),(lmFirst_(task.owner)||t('Unassigned'))+' · '+task.text,dueTasks.length);
+    }
+  }
+  return h+'</section>';
+}
+function lbReviewGo_(action){
+  gpTap();
+  if(action==='retry'){
+    S.leadErr=''; lmLoad_(true); render(); return;
+  }
+  if(action==='partners' || action==='coach' || action==='contact'){
+    S.lwTab='week';
+    if(action==='partners'){
+      S.lwOpen=S.lwOpen||{};
+      S.lwOpen.partners=true;
+    } else if(!S.lwForm){
+      S.lwWeek=thisWeek();
+      var partner=action==='contact' && lwDuePartners_(S.lw.partners)[0];
+      S.lwForm={kind:partner?'partner':'oneonone',date:todayStr(),who:partner?partner.id:'',qty:1,note:''};
+    }
+  } else {
+    S.lwTab='board'; S.leadTab='meet'; S.leadForm=null; S.leadBack=null;
+    lmT_().sec=action==='meet' ? null : action;
+  }
+  lwTabKeep_(S.lwTab);
+  render();
+  window.scrollTo(0,0);
+  if(action==='coach' || action==='contact'){
+    var form=document.querySelector('.lwForm');
+    if(form) form.scrollIntoView({block:'center'});
+  }
+  if(action==='partners'){
+    var partners=document.querySelector('[data-lwfold="partners"]');
+    if(partners) partners.scrollIntoView({block:'center'});
+  }
+}
 function leadBaseHtml_(pulse){
   var V=S.lwView;   // another leadership role's board (blViewOf_), or null for your own
   var depts=getDepartments(S.me.campus), rows=[], scope=V ? V.depts : leadScopeDepts_(), many=scope.length>1;
@@ -725,8 +806,8 @@ function leadBaseHtml_(pulse){
   if(tiles.indexOf('partners')>-1 || tiles.indexOf('plants')>-1){ if(!S.lw && !S.lwLoading && !S.lwErr) lwLoad_(S.lwWeek||thisWeek()); }
   var away={}, ones=0;
   scope.forEach(function(d){ var P=S.pulse && S.pulse[d]; if(P && P.ok){ ones+=P.oneOnOnes||0; (P.away||[]).forEach(function(a){ away[a.name]=1; }); } });
-  var L=S.lw, today=new Date(todayStr()+'T00:00:00');
-  var due=L ? L.partners.filter(function(p){ return !p.last || (today-new Date(p.last+'T00:00:00'))/86400000>30; }).length : null;
+  var L=S.lw, due=L ? lwDuePartners_(L.partners).length : null;
+  if(!V && many && lwRole_()!=='dept') h+=lbReviewHtml_(lwRole_());
   var plans=L ? L.plants.filter(function(p){ return p.stage!=='launched'; }).length : null;
   var openCards=S.lead && S.lead.cards ? lmIssues_().length : null;   // the meeting's open issues (projects are under their rocks)
   var TILE={
@@ -736,7 +817,7 @@ function leadBaseHtml_(pulse){
     numbers:'<a class="mmTile" href="#lbPulse"><div class="mmTileName">📊 '+esc(t('Numbers in'))+'</div><div class="mmTileNum">'+(pulseIn && ofN ? inN+' / '+ofN : '…')+'</div></a>',
     tues:'<a class="mmTile" href="#lbTues"><div class="mmTileName">🎤 '+esc(leadDayDate_(next))+'</div><div class="mmTileNum lbTileWho">'+esc(leadTuesWho_(tr && tr.facilitator) || '—')+'</div></a>',
     money:'<button class="mmTile lbTileBtn" data-lwtab="money"><div class="mmTileName">💵 '+esc(t('Money ahead'))+'</div><div class="mmTileNum lbTileWho'+(pj && pj.short?' lbNone':'')+'">'+esc(!pj ? '…' : pj.short ? gpT('short in {month}',{month:lmMonthName_(pj.short)}) : lmMoney_(pj.end))+'</div></button>',
-    partners:'<button class="mmTile lbTileBtn" data-lwtab="week"><div class="mmTileName">🙏 '+esc(t('Partners to reach'))+'</div><div class="mmTileNum'+(due?' lbNone':'')+'">'+(due===null ? '…' : L.partners.length ? due+' / '+L.partners.length : '—')+'</div></button>',
+    partners:'<button class="mmTile lbTileBtn" data-lwtab="week" data-partners="1"><div class="mmTileName">🙏 '+esc(t('Partners to reach'))+'</div><div class="mmTileNum'+(due?' lbNone':'')+'">'+(due===null ? '…' : L.partners.length ? due+' / '+L.partners.length : '—')+'</div></button>',
     plants:'<'+(V?'div':'button')+' class="mmTile lbTileBtn"'+(V?'':' data-lwtab="week"')+'><div class="mmTileName">🌱 '+esc(t('Base Plants in Planning'))+'</div><div class="mmTileNum">'+(plans===null ? (S.lwErr ? '—' : '…') : plans)+'</div></'+(V?'div':'button')+'>',
     away:'<a class="mmTile" href="#lbPulse"><div class="mmTileName">🏖️ '+esc(t('Away this week'))+'</div><div class="mmTileNum">'+(pulseIn ? Object.keys(away).length : '…')+'</div></a>',
     oneonones:'<a class="mmTile" href="#lbPulse"><div class="mmTileName">🤝 '+esc(t('1-on-1s this month'))+'</div><div class="mmTileNum">'+(pulseIn ? ones : '…')+'</div></a>'
@@ -852,6 +933,9 @@ function lbSetLeader_(dept, min, id, on){
   });
 }
 function bindLeadTools_(){
+  document.querySelectorAll('#lbReview [data-review]').forEach(function(button){
+    button.onclick=function(){ lbReviewGo_(button.getAttribute('data-review')); };
+  });
   var lf=document.getElementById('lbLeadsFold'); if(lf) lf.ontoggle=function(){ S.lbLeadsOpen=lf.open; if(!lf.open) S.lbLeadPick=null; };
   var lo=document.getElementById('lbLeaders'); if(lo && lo.tagName==='DETAILS') lo.ontoggle=function(){ S.lbLeadersOpen=lo.open; };
   document.querySelectorAll('[data-lbleadpick]').forEach(function(b){ b.onclick=function(){ gpTap(); var k=b.getAttribute('data-lbleadpick'); S.lbLeadPick = S.lbLeadPick===k ? null : k; S.lbLeadsOpen=true; render(); var x=document.querySelector('.lbLeadPick [data-ppickq]'); if(x) x.focus(); }; });

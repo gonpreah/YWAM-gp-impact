@@ -105,6 +105,10 @@ const firstKinds = async (p) => { await p.click('[data-lwtab="week"]'); await p.
   ok('… counted from their own partners and plants', nums[0] === '2 / 2' && nums[1] === '1', nums.join(' | '));
   ok('the dashboard leads with this quarter’s rocks and the board', !!(await page.$('.lbGlance #lbOkrTile')) && !!(await page.$('.lbGlance #lbBoardTile')));
   ok('no Scorecard / Rocks switch on top of a leadership row', !(await page.$('[data-mmtab]')));
+  await page.click('[data-review="contact"]');
+  ok('partner shortcut prepares the next contact without saving it', !!(await page.inputValue('#lwWho')) && !!(await page.$('[data-lwkind="partner"].on')));
+  await page.click('#lwCancel');
+  await page.click('.lwSeg [data-lwtab="base"]');
   await page.click('#lbOkrTile'); await page.waitForTimeout(400);
   ok('tapping Rocks opens the Rocks tab — leadership’s rocks', (await tabOn(page)) === 'okrs' && !!(await page.$('#rocksTab')) && /Rocks/.test(await page.$eval('#main', (e) => e.innerText)) && !/OKR/.test(await page.$eval('#main', (e) => e.innerText)));
   await page.click('[data-lwtab="board"]'); await page.waitForTimeout(400);
@@ -145,6 +149,10 @@ const firstKinds = async (p) => { await p.click('[data-lwtab="week"]'); await p.
   const tl = await tiles(page);
   ok('… away this week, 1-on-1s, numbers in, the money ahead (the meeting day is the meeting card, not a tile)', tl.length === 4 && /Away this week/.test(tl[0]) && /1-on-1s this month/.test(tl[1]) && /Numbers in/.test(tl[2]) && /Money ahead/.test(tl[3]) && !tl.some((x) => /Tuesday/.test(x)), tl.join(' | '));
   await page.screenshot({ path: OUT + '/2-national.png' });
+  await page.click('[data-review="coach"]');
+  await page.waitForSelector('#lwWho');
+  ok('national director can start a one-on-one from overview', !!(await page.$('[data-lwkind="oneonone"].on')));
+  await page.click('#lwCancel');
   ok('… and 1-on-1s first when logging', (await firstKinds(page)).join() === 'oneonone,meeting,deptmeeting');
   await ctx.close();
 }

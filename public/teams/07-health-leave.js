@@ -761,7 +761,9 @@ function bindLead_(){
   var lwh=document.getElementById('lmWhat'); if(lwh && !document.getElementById('leadMeet')) lwh.ontoggle=function(){ lmT_().what=lwh.open; };
   var lb=document.getElementById('leadBack'); if(lb) lb.onclick=function(){ gpTap(); S.leadForm=null; if(S.leadBack==='okrs' && !brOn_()){ S.leadBack=null; S.leadTab='meet'; S.lwTab='okrs'; lwTabKeep_('okrs'); } else { S.leadTab='meet'; if(typeof lmT_==='function') lmT_().sec=null; } render(); window.scrollTo(0,0); };
   document.querySelectorAll('[data-leaddept]').forEach(function(b){ b.onclick=function(){ gpTap(); S.leadDept=b.getAttribute('data-leaddept'); render(); }; });
-  if((document.getElementById('leadBoard') || document.getElementById('leadRocksDash') || document.getElementById('leadNotes') || document.getElementById('leadTues') || document.getElementById('leadBase')) && !document.getElementById('leadMeet') && !S.lead && !S.leadLoading && !S.leadErr){
+  if(document.getElementById('lbReview') && !S.meet && !S.meetErr){
+    lmLoad_();
+  } else if((document.getElementById('leadBoard') || document.getElementById('leadRocksDash') || document.getElementById('leadNotes') || document.getElementById('leadTues') || document.getElementById('leadBase')) && !document.getElementById('leadMeet') && !S.lead && !S.leadLoading && !S.leadErr){
     S.leadLoading=true;
     run('getLeadBoard',[S.auth.user,S.auth.pin],function(d){ S.leadLoading=false; if(d && d.ok) S.lead=d; else S.leadErr=(d && d.err==='not_authorized') ? (brOn_() ? t('The board room is for the Advisory Board.') : t('The meeting board is for Campus Leadership.')) : t('Could not load'); render(); },
       function(e){ S.leadLoading=false; S.leadErr=(e && e.message) || t('Connection problem — try again.'); render(); });

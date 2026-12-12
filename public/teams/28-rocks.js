@@ -355,8 +355,10 @@ function leadRocks_(){ if(brOn_()){ var Q=rkQ_('now'); return ((S.meet && S.meet
 /* Campus Leadership's Overview tile (#lbOkrTile opens the Rocks tab) */
 function rkLeadTile_(){
   var l=leadRocks_(), q=rkQ_('now').q;
+  var behind=l.find(function(r){ return r.status==='off'; });
+  var detail=behind ? t('Off track')+' · '+behind.title : l.length ? t('on track') : t('None set yet');
   return '<button class="mmTile lbTileBtn lbNav" data-lwtab="okrs" id="lbOkrTile"><div class="mmTileName">🪨 '+esc(gpT('Q{q} Rocks',{q:q}))+'</div><div class="mmTileNum">'+(l.length ? rkOnTrack_(l)+'/'+l.length : '—')+'</div>'+
-    '<div class="mmTileSub">'+esc(l.length ? t('on track') : t('None set yet'))+'</div></button>';
+    '<div class="mmTileSub">'+esc(detail)+'</div></button>';
 }
 /* a department's rocks this quarter (every ministry's in it), for its pulse */
 function rkPulse_(dept){ var l=rocksFor_(S.me.campus, dept, null, 'now'); return l.length ? { n:l.length, on:rkOnTrack_(l) } : null; }
