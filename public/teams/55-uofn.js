@@ -227,6 +227,9 @@ function bindUofn_(){ if(S.view!=='uofn') return; var U=S.uo, $=function(id){ re
 var UO_TR_TX = {
   btn:{en:'📄 Read my transcript',km:'📄 អានប្រតិចារិករបស់ខ្ញុំ'},
   why:{en:'Add your UofN transcript (a PDF or a photo) and your schools are filled in for you to check.',km:'បន្ថែមប្រតិចារិក UofN របស់អ្នក (PDF ឬរូបថត) ហើយសាលារបស់អ្នកនឹងត្រូវបំពេញឲ្យអ្នកពិនិត្យ។'},
+  many:{en:'Took several screenshots? Pick them all at once (up to 6) — they are read together as one transcript.',km:'ថតរូបអេក្រង់ច្រើន? ជ្រើសរើសទាំងអស់ក្នុងពេលតែមួយ (រហូតដល់ ៦) — ពួកវានឹងត្រូវអានរួមគ្នាជាប្រតិចារិកតែមួយ។'},
+  busyN:{en:'Reading your {n} pictures together… this can take up to a minute.',km:'កំពុងអានរូបភាព {n} របស់អ្នករួមគ្នា… អាចចំណាយពេលរហូតដល់មួយនាទី។'},
+  e_six:{en:'Up to 6 pictures at a time.',km:'រហូតដល់ ៦ រូបភាពក្នុងមួយដង។'},
   priv:{en:'It is read by Claude (Anthropic) on the base’s account and not kept afterwards. No UofN password is ever asked for.',km:'វាត្រូវបានអានដោយ Claude (Anthropic) លើគណនីរបស់មូលដ្ឋាន ហើយមិនរក្សាទុកក្រោយមកទេ។ មិនដែលសុំពាក្យសម្ងាត់ UofN ឡើយ។'},
   how:{en:'No transcript? Ask your school’s registrar or the UofN registrar for one.',km:'គ្មានប្រតិចារិក? សុំពីអ្នកចុះឈ្មោះរបស់សាលា ឬអ្នកចុះឈ្មោះ UofN។'},
   busy:{en:'Reading your transcript… this can take up to a minute.',km:'កំពុងអានប្រតិចារិករបស់អ្នក… អាចចំណាយពេលរហូតដល់មួយនាទី។'},
@@ -247,7 +250,7 @@ var UO_TR_POLL=2000, UO_TR_WAIT=100000;
 function uoTrOn_(){ return !!S.voiceOn && !S.demo; }
 function uoTrHtml_(){ var U=S.uo, tr=U.tr||{};
   if(!uoTrOn_()) return '';
-  if(tr.busy) return '<div class="uoTr" id="uoTrBusy"><span class="uoSpin" aria-hidden="true"></span> '+esc(uoT_('busy'))+'</div>';
+  if(tr.busy) return '<div class="uoTr" id="uoTrBusy"><span class="uoSpin" aria-hidden="true"></span> '+esc(tr.n>1 ? uoT_('busyN',{n:tr.n}) : uoT_('busy'))+'</div>';
   if(tr.found){ var n=tr.found.filter(function(x){ return x.pick; }).length;
     return '<div class="uoTr on" id="uoTrFound"><b class="uoHead">'+esc(uoT_('found'))+'</b>'+(tr.note ? '<p class="sub">'+esc(tr.note)+'</p>' : '')+
       (tr.found.length ? tr.found.map(function(x, i){
@@ -257,7 +260,8 @@ function uoTrHtml_(){ var U=S.uo, tr=U.tr||{};
         : '<p class="sub" id="uoTrNone">'+esc(uoT_('nothing'))+'</p>')+
       '<div class="uoBtns">'+(n ? '<button class="btn" id="uoTrAdd">'+esc(uoT_('add',{n:n}))+'</button>' : '')+'<button class="btn ghost" id="uoTrCancel">'+esc(uoT_('cancel'))+'</button></div></div>'; }
   return '<div class="uoTr" id="uoTr"><p class="sub">'+esc(uoT_('why'))+'</p><label class="btn" id="uoTrOpen" for="uoTrFile">'+esc(uoT_('btn'))+'</label>'+
-    '<input type="file" id="uoTrFile" accept="application/pdf,image/jpeg,image/png,image/webp,image/*" hidden>'+
+    '<input type="file" id="uoTrFile" accept="application/pdf,image/jpeg,image/png,image/webp,image/*" multiple hidden>'+
+    '<p class="sub small" id="uoTrMany">'+esc(uoT_('many'))+'</p>'+
     (tr.err ? '<p class="uoTrErr" id="uoTrErr">'+esc(tr.err)+'</p>' : '')+'<p class="sub small">'+esc(uoT_('priv'))+' '+esc(uoT_('how'))+'</p></div>'; }
 /* a photo is made smaller on the phone (2200px, JPEG); a PDF goes as it is */
 function uoTrFile_(file, cb){
@@ -269,11 +273,12 @@ function uoTrFile_(file, cb){
     img.onerror=function(){ cb(null); }; img.src=rd.result; };
   rd.onerror=function(){ cb(null); }; rd.readAsDataURL(file); }
 function uoTrErr_(code){ var U=S.uo; U.tr={ err:uoT_(UO_TR_TX['e_'+code] ? 'e_'+code : 'e_other') }; render(); }
-function uoTrGo_(b64, mime){ var U=S.uo;
-  if(!b64){ uoTrErr_('bad_file'); return; }
+/* parts = [{b64, mime}] — one file, or several pictures of one transcript, sent in order under one id */
+function uoTrGo_(parts){ var U=S.uo;
+  if(!parts || !parts.length || parts.some(function(p){ return !p.b64; })){ uoTrErr_('bad_file'); return; }
   var id=Array.from(crypto.getRandomValues(new Uint8Array(16))).map(function(x){ return ('0'+x.toString(16)).slice(-2); }).join('');
   var my=U.trN=(U.trN||0)+1, live=function(){ return S.uo.trN===my; };
-  U.tr={ busy:true }; render();
+  U.tr={ busy:true, n:parts.length }; render();
   var done=function(d){ if(!live()) return; clearTimeout(U.trT); clearTimeout(U.trP);
     if(!d || !d.ok){ uoTrErr_(d && d.err); return; }
     var have=(U.d && U.d.schools)||[];
@@ -285,18 +290,25 @@ function uoTrGo_(b64, mime){ var U=S.uo;
   var poll=function(){ if(!live()) return;
     run('voiceResult',[S.auth.user,S.auth.pin,id], function(d){ if(!live()) return; if(d && d.ok && d.pending){ U.trP=setTimeout(poll, S.uoTrPoll || UO_TR_POLL); return; } done(d); },
       function(){ if(live()) U.trP=setTimeout(poll, (S.uoTrPoll || UO_TR_POLL)*2); }); };
-  run('uofnDoc',[S.auth.user,S.auth.pin,id,b64,mime], function(r){ if(!live()) return;
-    if(!r || !r.ok){ clearTimeout(U.trT); uoTrErr_(r && r.err); return; }
+  var send=function(i){ var p=parts[i], args=[S.auth.user,S.auth.pin,id,p.b64,p.mime].concat(parts.length>1 ? [i, parts.length] : []);
+    run('uofnDoc', args, function(r){ if(!live()) return;
+      if(!r || !r.ok){ clearTimeout(U.trT); uoTrErr_(r && r.err); return; }
+      if(i+1<parts.length){ send(i+1); return; }
+      read(); }, function(){ clearTimeout(U.trT); uoTrErr_('other'); }); };
+  var read=function(){
     fetch('/.netlify/functions/voice-background', { method:'POST', headers:{ 'Content-Type':'application/json' }, body:JSON.stringify({ kind:'uofn', user:S.auth.user, pin:S.auth.pin, id:id }) })
       .then(function(res){ if(!live()) return;
         if(res.status===202 || res.ok) U.trP=setTimeout(poll, S.uoTrPoll || UO_TR_POLL);
         else run('uofnReadNow',[S.auth.user,S.auth.pin,id], done, function(){ done({ ok:false, err:'slow' }); }); },
-        function(){ run('uofnReadNow',[S.auth.user,S.auth.pin,id], done, function(){ done({ ok:false, err:'slow' }); }); });
-  }, function(){ clearTimeout(U.trT); uoTrErr_('other'); }); }
+        function(){ run('uofnReadNow',[S.auth.user,S.auth.pin,id], done, function(){ done({ ok:false, err:'slow' }); }); }); };
+  send(0); }
 function bindUoTr_(){ var U=S.uo, $=function(id){ return document.getElementById(id); };
-  var f=$('uoTrFile'); if(f) f.onchange=function(){ var file=f.files && f.files[0]; if(!file) return;
-    if(file.type && file.type!=='application/pdf' && file.type.indexOf('image/')!==0){ uoTrErr_('bad_file'); return; }
-    uoTrFile_(file, uoTrGo_); };
+  var f=$('uoTrFile'); if(f) f.onchange=function(){ var files=Array.prototype.slice.call(f.files||[]); if(!files.length) return;
+    if(files.length>6){ U.tr={ err:uoT_('e_six') }; render(); return; }
+    if(files.some(function(file){ return file.type && file.type!=='application/pdf' && file.type.indexOf('image/')!==0; })){ uoTrErr_('bad_file'); return; }
+    var out=[], next=function(i){ if(i>=files.length){ uoTrGo_(out); return; }
+      uoTrFile_(files[i], function(b64, mime){ out.push({ b64:b64, mime:mime }); next(i+1); }); };
+    next(0); };
   document.querySelectorAll('[data-uotrpick]').forEach(function(c){ c.onchange=function(){ var x=U.tr && U.tr.found && U.tr.found[+c.getAttribute('data-uotrpick')]; if(x){ x.pick=c.checked; render(); } }; });
   var cn=$('uoTrCancel'); if(cn) cn.onclick=function(){ U.tr=null; render(); };
   var ad=$('uoTrAdd'); if(ad) ad.onclick=function(){ if(!U.d || !U.tr || !U.tr.found) return;

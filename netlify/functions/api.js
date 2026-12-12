@@ -23961,22 +23961,27 @@ const UO_SYSTEM = 'You read a University of the Nations (UofN, the university of
   'School), has (Humanities and Science – A Christian Perspective), sbcw (School of Biblical Christian Worldview), som (School of ' +
   'Missions), or other — for anything else, with its name as printed (seminars too). name is the course title as printed. year is ' +
   'the year it ended (0 if not shown); where is the YWAM location if shown (else ""). done is false only for a course marked in ' +
-  'progress, incomplete or withdrawn. Never guess a course or a credit that is not in the file. If the file is not a UofN ' +
+  'progress, incomplete or withdrawn. A course with 0 credits (often status Unknown) earned nothing: leave it out. Never guess a course or a credit that is not in the file. If the file is not a UofN ' +
   'transcript or course record, return no schools and say so in note. note: one short sentence for the person (in English).';
 async function uoAsk_(doc, waitMs) {
   let Anthropic;
   try { Anthropic = (await import('@anthropic-ai/sdk')).default; } catch (e) { return { ok: false, err: 'ai_error' }; }
   const client = new Anthropic({ timeout: waitMs || 90000, maxRetries: waitMs ? 0 : 1 });   // reads ANTHROPIC_API_KEY; asked directly (no background door), one short try
-  const media = doc.mime === 'application/pdf'
-    ? { type: 'document', source: { type: 'base64', media_type: 'application/pdf', data: doc.data } }
-    : { type: 'image', source: { type: 'base64', media_type: doc.mime, data: doc.data } };
+  const parts = Array.isArray(doc.parts) && doc.parts.length ? doc.parts : [{ mime: doc.mime, data: doc.data }];
+  const media = parts.map(function (p) { return p.mime === 'application/pdf'
+    ? { type: 'document', source: { type: 'base64', media_type: 'application/pdf', data: p.data } }
+    : { type: 'image', source: { type: 'base64', media_type: p.mime, data: p.data } }; });
+  const ask = parts.length > 1
+    ? 'These ' + parts.length + ' pictures are ONE transcript, in order (screenshots of a long table). A course seen on two of them is one ' +
+      'course: list it once. Read the courses on this transcript.'
+    : 'Read the courses on this transcript.';
   try {
     const res = await client.beta.messages.create({
       model: COACH_MODEL, max_tokens: 3000,
       betas: ['server-side-fallback-2026-07-01'], fallbacks: 'default',
       output_config: { effort: 'low', format: { type: 'json_schema', schema: UO_SCHEMA } },
       system: UO_SYSTEM,
-      messages: [{ role: 'user', content: [media, { type: 'text', text: 'Read the courses on this transcript.' }] }]
+      messages: [{ role: 'user', content: media.concat([{ type: 'text', text: ask }]) }]
     });
     if (res.stop_reason === 'refusal') return { ok: false, err: 'refused' };
     const text = (res.content || []).filter(function (b) { return b.type === 'text'; }).map(function (b) { return b.text; }).join('');
@@ -23992,8 +23997,11 @@ async function uoAsk_(doc, waitMs) {
     return { ok: false, err: 'ai_error' };
   }
 }
-/* the file, kept for a moment: (user, pin, id, base64, mime) */
-async function uofnDoc(username, pin, id, b64, mime) {
+/* the file, kept for a moment: (user, pin, id, base64, mime, part, of). A transcript may come as several pictures (a long table
+   screenshotted in pieces, Dec 2026): part 0 … of-1 are sent in order under one id and read together; the day's cap counts the read
+   once. Without part / of it is one file, as before. */
+const UO_PARTS_MAX = 6;
+async function uofnDoc(username, pin, id, b64, mime, part, of) {
   const s = await gptAuth_(username, pin); if (!s) return { ok: false };
   if (!voiceOn_()) return { ok: false, err: 'not_set_up' };
   if (!VOICE_JOB_RE.test(String(id || ''))) return { ok: false, err: 'bad_id' };
@@ -24001,6 +24009,15 @@ async function uofnDoc(username, pin, id, b64, mime) {
   b64 = String(b64 || '');
   if (!b64 || !/^[A-Za-z0-9+/=]+$/.test(b64.slice(0, 200))) return { ok: false, err: 'bad_file' };
   if (b64.length > HR_FILE_MAX_B64) return { ok: false, err: 'too_big' };
+  const n = Math.round(Number(of)) || 1, i = Math.round(Number(part)) || 0;
+  if (n < 1 || n > UO_PARTS_MAX || i < 0 || i >= n) return { ok: false, err: 'bad_file' };
+  if (i > 0) {   /* a later picture of the same transcript: added to the file its first picture started */
+    const res = await mutateKey_('uofnDoc:' + id, {}, function (d) {
+      if (!d || d.staffId !== s.id || !Array.isArray(d.parts) || d.of !== n || d.parts.length !== i) return { abort: true, ok: false, err: 'bad_file' };
+      d.parts.push({ mime: mime, data: b64 }); return { ok: true };
+    });
+    return res && res.ok ? { ok: true } : { ok: false, err: (res && res.err) || 'busy' };
+  }
   const day = baseToday_();
   const cap = await mutateKey_('uofnReads', {}, function (d) {
     if (d.day !== day) { d.day = day; d.n = {}; }
@@ -24009,7 +24026,8 @@ async function uofnDoc(username, pin, id, b64, mime) {
     d.n[s.id] = (d.n[s.id] || 0) + 1; return { ok: true };
   });
   if (!cap || !cap.ok) return cap && cap.err ? { ok: false, err: cap.err } : { ok: false, err: 'busy' };
-  await writeJSON('uofnDoc:' + id, { staffId: s.id, mime: mime, data: b64, at: new Date().toISOString() });
+  await writeJSON('uofnDoc:' + id, n > 1 ? { staffId: s.id, of: n, parts: [{ mime: mime, data: b64 }], at: new Date().toISOString() }
+    : { staffId: s.id, mime: mime, data: b64, at: new Date().toISOString() });
   await mutateKey_('uofnReads', {}, function (d) { if (!d.docs || typeof d.docs !== 'object') d.docs = {}; d.docs[id] = Date.now(); return { ok: true }; });
   await uoSweep_();
   return { ok: true };
@@ -24029,7 +24047,9 @@ async function uofnReadNow(username, pin, id, waitMs) {
   const s = await gptAuth_(username, pin); if (!s) return { ok: false };
   if (!VOICE_JOB_RE.test(String(id || ''))) return { ok: false, err: 'bad_id' };
   const key = 'uofnDoc:' + id, doc = await readJSON(key, {});
-  if (!doc || !doc.staffId || doc.staffId !== s.id || !doc.data) return { ok: false, err: 'not_found' };
+  if (!doc || !doc.staffId || doc.staffId !== s.id) return { ok: false, err: 'not_found' };
+  const whole = doc.data || (Array.isArray(doc.parts) && doc.parts.length && doc.parts.length === doc.of);
+  if (!whole) { if (Array.isArray(doc.parts)) await uoDrop_(id); return { ok: false, err: 'not_found' }; }
   try { return await uoAsk_(doc, waitMs); }
   finally { await uoDrop_(id); }
 }
@@ -24937,7 +24957,7 @@ const HANDLERS = {
   uofnSave: function (a) { return uofnSave(a[0], a[1], a[2]); },
   taskWinSet: function (a) { return taskWinSet(a[0], a[1], a[2], a[3]); },
   taskWinsGet: function (a) { return taskWinsGet(a[0], a[1], a[2], a[3]); },
-  uofnDoc: function (a) { return uofnDoc(a[0], a[1], a[2], a[3], a[4]); },
+  uofnDoc: function (a) { return uofnDoc(a[0], a[1], a[2], a[3], a[4], a[5], a[6]); },
   uofnReadNow: function (a) { return uofnReadNow(a[0], a[1], a[2], 17000); },   // asked directly: answered before the page's own 20 s limit
   lifeGameSave: function (a) { return lifeGameSave(a[0], a[1], a[2]); },
   pipSave: function (a) { return pipSave(a[0], a[1], a[2]); },

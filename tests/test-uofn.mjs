@@ -139,6 +139,25 @@ try {
   await api.runReminders();
   ok('a transcript left behind is swept within the hour', !mem['uofnDoc:' + 'd'.repeat(32)]);
   claude.reply = READ;
+  /* a long transcript screenshotted in pieces: several pictures, read together (Dec 2026) */
+  { const E = 'e'.repeat(32), reads = () => ((mem.uofnReads.n || {}).st2 || 0), before = reads();
+    ok('a later picture can’t come first', (await call('uofnDoc', ['kanha', '1234', 'f'.repeat(32), PNG, 'image/png', 1, 2])).err === 'bad_file');
+    ok('… nor more than six', (await call('uofnDoc', ['kanha', '1234', 'f'.repeat(32), PNG, 'image/png', 0, 7])).err === 'bad_file');
+    r = await call('uofnDoc', ['kanha', '1234', E, PNG, 'image/png', 0, 2]);
+    ok('the first of two pictures starts the file', r.ok === true && mem['uofnDoc:' + E].of === 2 && mem['uofnDoc:' + E].parts.length === 1);
+    ok('… someone else can’t add to it', (await call('uofnDoc', ['dara', '1234', E, PNG, 'image/png', 1, 2])).ok === false);
+    ok('a half-sent transcript is never read', (await call('uofnReadNow', ['kanha', '1234', E])).err === 'not_found' && !mem['uofnDoc:' + E]);
+    r = await call('uofnDoc', ['kanha', '1234', E, PNG, 'image/png', 0, 2]);
+    r = await call('uofnDoc', ['kanha', '1234', E, PNG, 'image/jpeg', 1, 2]);
+    ok('the second picture joins it', r.ok === true && mem['uofnDoc:' + E].parts.length === 2);
+    ok('each read counts once, however many pictures', reads() === before + 2, reads() - before);
+    const n0 = claude.calls.length;
+    r = await call('uofnReadNow', ['kanha', '1234', E]);
+    const rq = claude.calls[n0];
+    ok('both pictures go to Claude in one read, told they are one transcript', r.ok === true && claude.calls.length === n0 + 1 &&
+      rq.messages[0].content.filter(c => c.type === 'image').length === 2 && /ONE transcript/.test(rq.messages[0].content[2].text));
+    ok('… and the file is gone after', !mem['uofnDoc:' + E]);
+    ok('Claude is told a 0-credit course earned nothing', /0 credits/.test(rq.system || JSON.stringify(rq))); }
   await call('uofnSave', ['kanha', '1234', { goal: 'aa', schools: [] }]);
 
   /* ---------- the page ---------- */
@@ -172,6 +191,7 @@ try {
   ok('a school can be removed', (await page.$$('[data-uoschool]')).length === 1);
   ok('a summary to send the advisor', !!(await page.$('#uoCopy')) && await page.evaluate(() => /Discipleship Bible School \(DBS\), 2027 — 12 lecture \+ 8 field credits \(planned\)/.test(uoSummary_(S.uo.d)) && /Credits done: \d+ of 132/.test(uoSummary_(S.uo.d))));
   ok('the transcript reader is offered', !!(await page.$('#uoTrOpen')) && /not kept afterwards/.test(await page.$eval('#uoTr', e => e.innerText)));
+  ok('several screenshots can be picked at once', await page.$eval('#uoTrFile', e => e.multiple) && /several screenshots/.test(await page.$eval('#uoTrMany', e => e.innerText)));
   await page.setInputFiles('#uoTrFile', { name: 'transcript.png', mimeType: 'image/png', buffer: Buffer.from(PNG, 'base64') });
   await page.waitForSelector('#uoTrFound', { timeout: 15000 });
   ok('what was read is listed to check', (await page.$$('[data-uotrrow]')).length === 4);
