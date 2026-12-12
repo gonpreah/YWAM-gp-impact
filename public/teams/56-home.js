@@ -73,8 +73,8 @@ function hmHealthChipHtml_(score){
   return '<button class="hmHealth" data-gohealth="'+(score===null ? 'open' : '1')+'" aria-label="'+esc(t('Health'))+'">💚 '+(score===null ? esc(hm_('checkIn')) : esc(Number(score).toFixed(1)))+'</button>'; }
 function hmWeekEnd_(){ var d=new Date(); d.setDate(d.getDate()+((7-d.getDay())%7)); return fmtD(d); }   // to Sunday
 function hmTaskRow_(x){ var today=todayStr(), late=x.due && x.due<today;
-  return '<label class="hmTask'+(late?' late':'')+'" data-hmtask="'+esc(x.id)+'"><input type="checkbox" data-hmtick="'+esc(x.id)+'"><span><b>'+esc(x.title)+'</b>'+
-    (x.due && x.due!==today ? '<small>'+esc(late ? hm_('late')+' · '+gptDateFmt_(x.due) : gptDateFmt_(x.due))+(x.time ? ' · '+esc(x.time) : '')+'</small>' : (x.time ? '<small>'+esc(x.time)+'</small>' : ''))+'</span></label>'; }
+  return '<div class="hmTask'+(late?' late':'')+'" data-hmtask="'+esc(x.id)+'"><input type="checkbox" data-hmtick="'+esc(x.id)+'" aria-label="'+esc(t('Done'))+': '+esc(x.title)+'"><button class="hmTaskOpen" data-hmopen="'+esc(x.id)+'"><b>'+esc(x.title)+'</b>'+
+    (x.due && x.due!==today ? '<small>'+esc(late ? hm_('late')+' · '+gptDateFmt_(x.due) : gptDateFmt_(x.due))+(x.time ? ' · '+esc(x.time) : '')+'</small>' : (x.time ? '<small>'+esc(x.time)+'</small>' : ''))+'</button></div>'; }
 function hmWeekHtml_(){ var today=todayStr(), end=hmWeekEnd_(), list=hmTodo_().filter(function(x){ return x.due && x.due>today && x.due<=end; });
   var h=goalsCardHtml(goalsViewWeek(), true);
   if(list.length) h+='<div class="card hmCard" id="hmWeekTasks"><div class="hmSub" style="margin-top:0">'+esc(hm_('wTasks'))+'</div>'+list.map(hmTaskRow_).join('')+'</div>';
@@ -123,6 +123,10 @@ function bindHome_(){ if(!hmOn_() || S.view!=='week') return; var $=function(id)
       function(){ S.hmAdding=false; showMsg(t('Could not save — check your connection and try again.')); render(); }); };
   if(ai){ ai.oninput=function(){ S.hmAdd=ai.value; }; ai.onkeydown=function(e){ if(e.key==='Enter'){ e.preventDefault(); add(); } }; }
   if(ab) ab.onclick=add;
+  /* a task opens in GP Tasks, the whole of it (Dec 2026, Uriah: "make the tasks clickable … pull up the full tasks thing") */
+  document.querySelectorAll('[data-hmopen]').forEach(function(b){ b.onclick=function(){ var id=b.getAttribute('data-hmopen'); gpTap();
+    if(typeof gptOpenPage_==='function'){ gptOpenPage_('week'); S.gptOpen=id; render(); } window.scrollTo(0,0); }; });
+  var hd=document.querySelector('#hmToday .hmHead b'); if(hd){ hd.style.cursor='pointer'; hd.onclick=function(){ var a=$('hmAllTasks'); if(a) a.click(); }; }
   var at=$('hmAllTasks'); if(at) at.onclick=function(){ gpTap(); if(typeof gptOpenPage_==='function') gptOpenPage_(); else { S.view='tasks'; render(); } window.scrollTo(0,0); };
   var mt=$('hmMinToday'); if(mt) mt.onclick=function(){ gpTap(); S.mmTab='mmtoday'; S.view='ministry'; render(); window.scrollTo(0,0); };
   var mo=$('hmMinOpen'); if(mo) mo.onclick=function(){ gpTap(); S.mmTab='ministry'; S.view='ministry'; render(); window.scrollTo(0,0); };

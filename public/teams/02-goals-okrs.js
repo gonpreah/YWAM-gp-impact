@@ -1002,9 +1002,9 @@ function homeBaseHtml_(){
   return '<div class="heroDivider"></div>'+
     '<div class="homeBase">'+
       '<button class="homeBaseHead" id="dashToBase"><span>🏠 '+esc(t(campusName(S.me.campus)))+'</span><span class="homeBaseGo">'+esc(t('Base'))+' →</span></button>'+
-      '<span class="homeBaseRow'+(W===false || (typeof hmOn_==='function' && hmOn_()) ?'':' four')+'">'+
+      '<span class="homeBaseRow'+(W===false?'':' four')+'">'+
         cell(staff===null?'—':staff, t('Staff'))+
-        (typeof hmOn_==='function' && hmOn_() && W!==false ? '' : cell(hs===null?'—':hs.toFixed(1), t('Base health')))+   // My Home in three horizons: my own score is by my name instead
+        cell(hs===null?'—':hs.toFixed(1), t('Base health'))+
         cell(salv===null?'—':fmt(salv), t('Salvations'))+
         (W===false ? '' : '<button class="homeBaseCell homeWhos" id="goWhosHereHome"><b class="homeWhosN">'+(W && W.count!=null ? W.count : '—')+'</b>'+esc(t('On campus'))+'</button>')+
       '</span>'+

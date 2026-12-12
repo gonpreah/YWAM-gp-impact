@@ -71,20 +71,20 @@ async function menuOf(who) {
    Leadership (and those who use them); Jobs & your plan shows October to February. */
 const J = [9, 10, 11, 0, 1].includes(new Date().getMonth()) ? ' jobs' : '';
 const EXPECT = {
-  staff: 'base ywamgp bible tests health' + J + ' goals mentor # Operations sched',
-  hosp: 'base ywamgp bible tests health' + J + ' goals mentor # Operations sched hosp',
-  hospLeader: 'base ywamgp qreport bible tests health' + J + ' goals mentor # Operations sched hosp',
-  teamsLeader: 'base ywamgp qreport bible tests health' + J + ' goals mentor # Operations sched # Applications portal portalapp',
-  cafeLeader: 'base ywamgp qreport bible tests health' + J + ' goals mentor # Operations sched',
-  hr: 'base ywamgp bible tests health' + J + ' goals mentor # Operations sched # Admin hr',
-  lead: 'base ywamgp qreport bible p360 tests health jobs goals mentor # Operations sched cninv cnrota # Admin hr',   // Campus Leadership: HR (Nov 2026)
-  admin: 'base ywamgp bdhub qreport bible p360 tests health jobs goals mentor # Operations sched cninv cnrota hosp # Applications portal portalapp # Admin hr admin kmreview',   // bdhub: 🛡️ Advisory Board
+  staff: 'base caltasks ywamgp bible tests health' + J + ' goals mentor # Operations sched',
+  hosp: 'base caltasks ywamgp bible tests health' + J + ' goals mentor # Operations sched hosp',
+  hospLeader: 'base caltasks ywamgp qreport bible tests health' + J + ' goals mentor # Operations sched hosp',
+  teamsLeader: 'base caltasks ywamgp qreport bible tests health' + J + ' goals mentor # Operations sched # Applications portal portalapp',
+  cafeLeader: 'base caltasks ywamgp qreport bible tests health' + J + ' goals mentor # Operations sched',
+  hr: 'base caltasks ywamgp bible tests health' + J + ' goals mentor # Operations sched # Admin hr',
+  lead: 'base caltasks ywamgp qreport bible p360 tests health jobs goals mentor # Operations sched cninv cnrota # Admin hr',   // Campus Leadership: HR (Nov 2026)
+  admin: 'base caltasks ywamgp bdhub qreport bible p360 tests health jobs goals mentor # Operations sched cninv cnrota hosp # Applications portal portalapp # Admin hr admin kmreview',   // bdhub: 🛡️ Advisory Board
 };
 const WHOS = {};
 for (const k of Object.keys(EXPECT)) {
   const { out, errors, who, quiet } = await menuOf(WHO[k]);
   WHOS[k] = who;
-  if (k === 'staff') ok('… what left the drawer is still in the menu’s markup, so search and the quick apps still offer it', ['caltasks', 'library', 'leave', 'finance', 'evqr', 'khmer', 'aboutme', 'asktech', 'p360', 'cninv', 'cnrota'].every(id => quiet.split(' ').includes(id)), quiet);
+  if (k === 'staff') ok('… what left the drawer is still in the menu’s markup, so search and the quick apps still offer it', ['library', 'leave', 'finance', 'evqr', 'khmer', 'aboutme', 'asktech', 'p360', 'cninv', 'cnrota'].every(id => quiet.split(' ').includes(id)), quiet);
   ok(k + ': ' + EXPECT[k], out === EXPECT[k] && errors.length === 0, out + (errors.length ? ' | ' + errors.join(' | ') : ''));
 }
 /* Nov 2026, Andrew: an admin sees under each item who else can see it; nobody else does */

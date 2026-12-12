@@ -5728,14 +5728,15 @@ tab instead of health." This replaces "My Home — the layout" and the dashboard
 - **Said briefly** (Uriah: "too wordy"): the goals card is `goalsCardHtml(wk, true)` — "🎯 Weekly Goals" and the dates, no "Week n" or
   empty-week sentence; a rock is one line (its name and slider; status buttons and notes are on the Rocks page); the quick apps five across.
 - **By my name** (`.miniDashHead`): my health score (`hmHealthChipHtml_`, `.hmHealth[data-gohealth]`, the weekly check-in's; "Check in"
-  until there is one) — so the base row has no Base health — and right under it the verse of the day (`.hmVerse`). Secret Santa is at the
+  until there is one) — and right under it the verse of the day (`.hmVerse`). Secret Santa is at the
   end (`.hmQuiet`).
 - **Synced with GP Tasks**: `hmTodo_` reads GP Tasks' own copy (`S.gpt`) once it is on the phone, else the boot's `gpTaskInfo`; a tick
   or an add on Home goes through `saveGpTask` and updates `S.gpt` (`gptTake_`).
 - **The boot's `gpTaskInfo`** now carries `todo` (open tasks given to me, or unassigned in my Inbox, due within about a week or
   overdue, ≤40) and `inboxId`.
-- **Bottom bar**: My Home · My Ministry · Team · **Calendar** (`calendar`, GP Calendar/Tasks; lit on the tasks page too) · Profile.
-  Health is in ☰ (`health`); GP Calendar/Tasks left the dock and is tucked in ☰ (`menuQuiet_`). A guest's bar is unchanged.
+- **Bottom bar**: four, roomier — My Home · My Ministry · Team · Profile (Uriah: the tasks are on Home; a task's name `[data-hmopen]`
+  opens it in GP Tasks, `S.gptOpen`; "✅ Today" and "All tasks ›" open the page). Health is in ☰ (`health`); GP Calendar/Tasks left
+  the dock and is in sight in ☰ (`menuQuiet_` answers false for it). A guest's bar is unchanged. The base keeps its four numbers.
 - **Tuesday**: on `CHECKIN_DOW`, while this week's check-in isn't in, the app opens Health on this week's form by itself, once a day a
   person (`hmTuesday_`, `gp-tue-pop`); not under a test browser unless `gp-tue-test` is set.
 - **`HOME_FOCUS`** (56-home.js) false — or `gp-home-classic` on the phone — gives My Home as it was (widgets, the habit row, Health

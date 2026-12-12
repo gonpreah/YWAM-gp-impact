@@ -6785,3 +6785,6 @@ button.hgPerson { cursor:pointer; }
   border:1px solid var(--line); background:var(--surface); color:var(--good); cursor:pointer; text-transform:none; }
 .hmVerse{ margin:8px 0 10px; }
 .hmVerse .votdStrip{ background:var(--surface); color:var(--ink); border:1px solid var(--line); box-shadow:none; }
+
+.hmTaskOpen{ flex:1; min-width:0; text-align:left; background:none; border:0; padding:0; font:inherit; color:inherit; cursor:pointer; display:flex; flex-direction:column; }
+.hmTaskOpen small{ color:var(--muted); font-size:12px; }

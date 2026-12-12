@@ -1182,7 +1182,8 @@ function render(){
   /* Oct 2026 (Uriah): My Ministry takes Base's place; Base moves to the menu, and its
      key numbers sit on My Home's card. Later in Oct: Profile (with My contract inside)
      takes the Library's place in the bar, and the Library moves to the ☰ menu. */
-  var tabs=[['week','My Home'],['ministry','My Ministry'],['team','Team'+(reqN?' ('+reqN+')':'')],(typeof HOME_FOCUS!=='undefined' && HOME_FOCUS ? ['calendar','Calendar'] : ['health','Health']),['profile','Profile']];   // Calendar/Tasks took Health's place (Dec 2026, Uriah); Health is in ☰
+  var tabs=[['week','My Home'],['ministry','My Ministry'],['team','Team'+(reqN?' ('+reqN+')':'')],['health','Health'],['profile','Profile']];
+  if(typeof HOME_FOCUS!=='undefined' && HOME_FOCUS) tabs=tabs.filter(function(x){ return x[0]!=='health'; });   // four, roomier (Dec 2026, Uriah): the tasks are on My Home, Health and GP Calendar/Tasks in ☰
   if(S.board) tabs=[['bdover','Overview'],['bdcamp','Campuses'],['bdfin','Finances'],['bdroom','Board room'],['report','Report']];   // YWAM GP and the Library are in ☰
   else if(S.student) tabs=[['week','My Home']].concat(sOn_('sched') ? [['sched','Schedules']] : [], sOn_('library') ? [['library','Library']] : []);
   else if(S.guest) tabs=[['week','Look around'],['base','Base'],['team','Team'],['health','Health'],['library','Library']];
@@ -1487,7 +1488,7 @@ var LO_IN_MENU=false;
    Admins and Campus Leadership see those last ones always. Not for students, guests, the board or a team (their menus are their own). */
 var MENU_TUCK={ aboutme:1, asktech:1, uofn:1 };   // uofn: its door is the Tests page (55-uofn.js); search and the quick apps still find it
 function menuQuiet_(id){
-  if(id==='caltasks' && typeof HOME_FOCUS!=='undefined' && HOME_FOCUS) return true;   // the Calendar is in the bottom bar now
+  if(id==='caltasks' && typeof HOME_FOCUS!=='undefined' && HOME_FOCUS) return false;   // off the dock, so in ☰ in sight
   if(MENU_TUCK[id] || (typeof QA_DEFAULT!=='undefined' && QA_DEFAULT.indexOf(id)>-1)) return true;
   var lead=!!(S.me && (S.me.isAdmin || S.me.dept==='Campus Leadership'));
   if(id==='p360'){ var g=S.p3Glance||{}; return !(lead || g.asked || g.reviewDue || g.open || g.has); }

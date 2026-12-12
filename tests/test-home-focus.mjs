@@ -128,7 +128,7 @@ try {
   /* ---------- the page ---------- */
   const { ctx, page } = await open('kanha');
   if (process.env.HF_SHOTS) { fs.mkdirSync(process.env.HF_SHOTS, { recursive: true }); await page.screenshot({ path: process.env.HF_SHOTS + '/home.png', fullPage: true }); }
-  ok('the bottom bar: My Home, My Ministry, Team, Calendar, Profile', (await page.$$eval('nav.bottom button', b => b.map(x => x.dataset.tab).join())) === 'week,ministry,team,calendar,profile');
+  ok('the bottom bar: four, roomier — My Home, My Ministry, Team, Profile', (await page.$$eval('nav.bottom button', b => b.map(x => x.dataset.tab).join())) === 'week,ministry,team,profile');
   const order = await page.$$eval('#hmQuarter, #sec-goals, #hmToday, #hmMinistry', els => els.map(e => e.id));
   ok('My Home in order: the quarter, the week’s goals, today, then my ministry', order.join() === 'hmQuarter,sec-goals,hmToday,hmMinistry', order.join());
   const q = await page.$eval('#hmQuarter', e => e.innerText);
@@ -136,7 +136,7 @@ try {
   ok('today shows what is due, with the habits', /Call the printer/.test(await page.$eval('#hmToday', e => e.innerText)) && !!(await page.$('#hmToday #sec-habits')));
   ok('the dashboard card keeps no widgets and no habit row', !(await page.$('.myHero #dashWidgets')) && !(await page.$('.myHero .dashRow[data-dashrow="habits"]')));
   ok('the verse of the day sits right under my name', await page.evaluate(() => { const v = document.querySelector('.hmVerse #votdStrip'), n = document.querySelector('.miniDashHead'); return !!v && !!n && !!(n.compareDocumentPosition(v) & Node.DOCUMENT_POSITION_FOLLOWING) && !!(v.compareDocumentPosition(document.querySelector('.myHero')) & Node.DOCUMENT_POSITION_FOLLOWING); }));
-  ok('my health score sits beside my name, and the base row has no Base health', !!(await page.$('.miniDashHead .pname .hmHealth[data-gohealth]')) && !/Base health/.test(await page.$eval('.myHero', e => e.innerText)));
+  ok('my health score sits beside my name; the base keeps its four numbers', !!(await page.$('.miniDashHead .pname .hmHealth[data-gohealth]')) && (await page.$$('.myHero .homeBaseCell')).length === 4 && /Base health/.test(await page.$eval('.myHero', e => e.innerText)));
   const tid = await page.$eval('[data-hmtick]', e => e.getAttribute('data-hmtick'));
   await page.click('[data-hmtick="' + tid + '"]'); await page.waitForTimeout(1200);
   const gt2 = await call('getGpTasks', ['kanha', '1234']);
@@ -153,8 +153,13 @@ try {
   ok('a task made in GP Tasks shows on Home', /Made in GP Tasks/.test(await page.$eval('#hmToday', e => e.innerText)));
   await page.click('.miniDashHead .hmHealth'); await page.waitForTimeout(600);
   ok('the health score opens Health', await page.evaluate(() => S.view) === 'health');
-  await page.click('nav.bottom [data-tab="calendar"]'); await page.waitForTimeout(800);
-  ok('the Calendar tab opens the calendar', await page.evaluate(() => S.view) === 'calendar');
+  await page.click('nav.bottom [data-tab="week"]'); await page.waitForTimeout(700);
+  const oid = await page.$eval('[data-hmopen]', e => e.getAttribute('data-hmopen'));
+  await page.click('[data-hmopen="' + oid + '"]'); await page.waitForTimeout(1500);
+  ok('a task on Home opens in GP Tasks, the whole of it', await page.evaluate((id) => S.view === 'tasks' && S.gptOpen === id && !!document.querySelector('.gtSheet'), oid));
+  await page.evaluate(() => { S.gptOpen = null; S.view = 'week'; render(); }); await page.waitForTimeout(700);
+  await page.click('#menuBtn'); await page.click('[data-menu-item="caltasks"]'); await page.waitForTimeout(800);
+  ok('GP Calendar/Tasks is in ☰', await page.evaluate(() => S.view) === 'calendar');
   await page.click('#menuBtn'); await page.click('[data-menu-item="health"]'); await page.waitForTimeout(600);
   ok('Health is in ☰', await page.evaluate(() => S.view) === 'health');
   await ctx.close();

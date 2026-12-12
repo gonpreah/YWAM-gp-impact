@@ -98,7 +98,7 @@ const realBefore = JSON.stringify(mem);
   await page.waitForSelector('#demoBar', { timeout: 15000 }); await page.waitForTimeout(600);
   ok('?guest=1 opens the preview, saying so on top with Create my profile and Log in', /made up/.test(await page.$eval('#demoBar', e => e.innerText)) && !!(await page.$('#demoReg')) && !!(await page.$('#demoLogin')));
   ok('My Home is the real My Home: the dashboard card, this week’s goals, habits', !!(await page.$('#qaBar')) && /Pray with a customer/.test(await page.$eval('#main', e => e.innerText)) && !!(await page.$('#sec-habits')));
-  ok('the bottom bar is the real one — My Home, My Ministry, Team, Calendar, Profile', (await page.$$eval('nav.bottom button', bs => bs.map(b => b.getAttribute('data-tab')))).join() === 'week,ministry,team,calendar,profile');
+  ok('the bottom bar is the real one — My Home, My Ministry, Team, Profile', (await page.$$eval('nav.bottom button', bs => bs.map(b => b.getAttribute('data-tab')))).join() === 'week,ministry,team,profile');
   await page.screenshot({ path: OUT + '/preview-home.png', fullPage: true });
 
   await page.click('nav.bottom button[data-tab="team"]'); await page.waitForTimeout(900);
