@@ -325,7 +325,15 @@ function tdWrapHtml_(sel, data, M, can){
   if(!can || !M.levels.length || !(any || tdWrapDue_())) return '';
   var wk=thisWeek(), entries=(data && data.entries) || {}, key=tdKey_(sel)+'|'+wk;
   var title=any ? '📋 '+t('This week’s numbers') : '📦 '+t('Wrap up the week');
-  var allIn=M.levels.some(function(m){ return (entries[m]||{})[String(wk)]!==undefined; });   // the wrap was saved (a box left empty is allowed)
+  var filled=M.levels.filter(function(m){
+    var value=(entries[m]||{})[String(wk)];
+    return value!=null && value!=='';
+  }).length;
+  var allIn=filled===M.levels.length;
+  if(filled && !allIn && !S.td.wrapOpen){
+    return '<div class="tdWrap" id="tdWrap"><b>'+esc(gpT('{d} of {n} weekly numbers saved',{d:filled,n:M.levels.length}))+'</b>'+
+      '<button type="button" class="btn ghost" id="tdWrapOpen">'+esc(t('Review numbers'))+'</button></div>';
+  }
   if(allIn && !S.td.wrapOpen) return '<div class="tdWrap done" id="tdWrapDone" data-tdfresh="'+(S.td.wrapDone===key ? '1' : '')+'"><b>🎉 '+esc(gpT('Week {wk} complete',{wk:wk}))+'</b>'+
     '<span class="hint">'+esc(t('The week’s numbers are in. Thank you.'))+'</span><button type="button" class="linkbtn inline" id="tdWrapOpen">'+esc(t('Change them'))+'</button></div>';
   if(!S.td.wrapOpen) return '<div class="tdWrap" id="tdWrap"><div class="tdHead">'+esc(title)+'</div>'+

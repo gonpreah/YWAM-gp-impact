@@ -6738,3 +6738,20 @@ button.hgPerson { cursor:pointer; }
 .uoTrRow span{ display:flex; flex-direction:column; gap:2px; min-width:0; } .uoTrRow b{ overflow-wrap:anywhere; } .uoTrRow small{ color:var(--muted); font-size:12.5px; }
 .uoTrRow.dup b{ opacity:.7; } .uoTrRow small.uoDup{ color:var(--bad); }
 .uoSpin{ display:inline-block; width:16px; height:16px; border:3px solid var(--line); border-top-color:var(--accent); border-radius:50%; vertical-align:-3px; animation:spin 1s linear infinite; }
+/* Weekly review sits inside the existing ministry navigation. */
+.weeklyReview,.schoolMetric {
+  display:flex;align-items:center;justify-content:space-between;gap:10px;
+  width:100%;font:inherit;text-align:left;cursor:pointer;border:0;
+}
+.weeklyReview {background:#174b45;color:white;padding:13px 14px;border-radius:14px;margin:10px 0}
+.weeklyReview span {font-size:13px;text-align:right}
+.schoolMetric {background:transparent;color:inherit;border-top:1px solid #80918d40;padding:11px 0;font-size:15px;font-weight:600}
+.schoolMetric small {display:block;font-size:13px;font-weight:400;opacity:.8;margin-top:2px}
+.schoolMetric span:last-child {text-align:right;font-variant-numeric:tabular-nums}
+.schoolMetric b {font-size:17px;color:#116454}
+.schoolMetric.below b {color:#af3526}
+
+.sbd:has(.schoolWeek) .goalCardTitle {display:none}
+.schoolWeek {margin-top:9px}
+:root[data-theme="dark"] .schoolMetric b {color:#88ebcd}
+:root[data-theme="dark"] .schoolMetric.below b {color:#ffb3a8}

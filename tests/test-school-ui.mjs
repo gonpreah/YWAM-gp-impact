@@ -88,9 +88,17 @@ const noSideways = p => p.evaluate(() => document.documentElement.scrollWidth <=
   await page.click('.mmTabs [data-mmtab="mmtools"]'); await page.waitForSelector('#mmTools');
   const tools = await page.$$eval('#mmTools .mmTool b', b => b.map(x => x.textContent));
   await page.click('.mmTabs [data-mmtab="mmplan"]'); await page.waitForSelector('#mmPlan');
+  await page.waitForSelector('.schoolMetric');
+  ok('a leader has six automatic numbers with no attendance until the first roll', (await page.$$('.schoolMetric')).length===6 && /No roll yet/.test(await txt(page)));
+  const rates=await page.evaluate(()=>{
+    const d=schD_();
+    const rate=marks=>schWeeklyRows_({...d,rolls:[{date:d.today,marks}]}).find(r=>r.metric==='Attendance rate').value;
+    return [rate({a:'a'}),rate({a:'l',b:'p',c:'a'})];
+  });
+  ok('all absent is zero and late counts as present',rates.join()==='0,67');
   const plan = await page.$$eval('[data-mmplan]', b => b.map(x => x.getAttribute('data-mmplan')));
   await page.click('.mmTabs [data-mmtab="sctoday"]'); await wait(page, 300);
-  ok('YDC: Today · Finance · Our tools (Students · Tests · Payments · Dashboard) · Our plan (Rocks · Tasks) — no Scorecard (every number counts itself)', tabs.join() === 'Today,Finance,Our tools,Our plan' && tools.join() === 'Students,Tests,Payments,Dashboard' && plan.join() === 'okr,tasks', tabs.join() + ' / ' + tools.join() + ' / ' + plan.join());
+  ok('YDC: Today · Finance · Our tools (Students · Tests · Payments · Dashboard) · Our plan (automatic Scorecard · Rocks · Tasks)', tabs.join() === 'Today,Finance,Our tools,Our plan' && tools.join() === 'Students,Tests,Payments,Dashboard' && plan.join() === 'numbers,okr,tasks', tabs.join() + ' / ' + tools.join() + ' / ' + plan.join());
   ok('with no classes yet, Today says to set up', !!(await page.$('#schNoClass')) && !!(await page.$('#schSetupGo')));
   await page.click('#schSetupGo'); await wait(page, 400);
   await page.click('#schAddLoc'); await wait(page, 300);

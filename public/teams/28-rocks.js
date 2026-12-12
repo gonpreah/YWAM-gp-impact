@@ -461,11 +461,11 @@ function sbdGoals_(campus, dept, ministry){
 /* is the week's figure where it should be? null when there is no figure or no goal to hold it against */
 function sbdOn_(g, v){ if(!g || g.goal==null || v==null || v==='' || isNaN(Number(v))) return null; return g.dir==='lte' ? Number(v)<=g.goal : Number(v)>=g.goal; }
 function sbdGoalText_(g, m){ return (g.dir==='lte' ? '≤ ' : '≥ ')+fmt(g.goal, m); }
-function sbdDefaultDir_(m){ return (typeof LOWER_BETTER!=='undefined' && LOWER_BETTER[m]) ? 'lte' : 'gte'; }
+function sbdDefaultDir_(m){ if(m==='Students who left') return 'lte'; return (typeof LOWER_BETTER!=='undefined' && LOWER_BETTER[m]) ? 'lte' : 'gte'; }
 /* The board at the top of a ministry's Scorecard: "n of m on target", then each number with its goal,
    the week's figure and its mark, and thirteen weeks of marks. `wk` is the week the page is on. */
-function scoreBoardHtml_(campus, dept, ministry, data, wk, readOnly){
-  var metrics=inputMetricsFor(campus, dept, ministry); if(!metrics.length) return '';
+function scoreBoardHtml_(campus, dept, ministry, data, wk, readOnly, schoolRows){
+  var metrics=schoolRows ? schoolRows.map(function(row){ return row.metric; }) : inputMetricsFor(campus, dept, ministry); if(!metrics.length) return '';
   var entries=(data && data.entries) || {}, goals=sbdGoals_(campus, dept, ministry), key=rkKey_(campus, dept, ministry);
   var canSet=!readOnly && canEditMetricsClient_(campus, dept, ministry), E=!readOnly && S.sbd && S.sbd.key===key ? S.sbd : null;   // readOnly: the Advisory Board looking in
   var isCur=Number(wk)===Number(thisWeek());
@@ -483,6 +483,7 @@ function scoreBoardHtml_(campus, dept, ministry, data, wk, readOnly){
         '<input type="text" inputmode="decimal" data-sbdgoal="'+esc(m)+'" value="'+esc(v.goal)+'" placeholder="'+esc(t('a number'))+'" aria-label="'+esc(gpT('Goal for {metric}',{metric:t(m)}))+'"></div>'; });
     return h+'<div class="btnRow" style="margin-top:10px"><button class="btn" id="sbdSave">'+esc(t('Save'))+'</button><button class="btn ghost" id="sbdCancel">'+esc(t('Cancel'))+'</button></div></div>';
   }
+  if(schoolRows) return h+schWeeklyRowsHtml_(schoolRows, goals)+'</div>';
   /* the numbers with a goal first, then the ones that have figures, then the rest */
   var has_=function(m){ return Object.keys(entries[m]||{}).length>0; };
   var order=withGoal.concat(metrics.filter(function(m){ return !goals[m] && has_(m); }), metrics.filter(function(m){ return !goals[m] && !has_(m); }));

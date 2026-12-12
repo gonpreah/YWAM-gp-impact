@@ -246,9 +246,16 @@ console.log('=== the Friday wrap ===');
   await shot(page, SHOTS + '/today-friday-wrap.png');
   const b = calls.filter((f) => f === 'saveMyMinistry').length;
   await page.click('#tdWrapSave');
-  await page.waitForSelector('#tdWrapDone');
+  await page.waitForSelector('#tdWrap:not(.open) #tdWrapOpen');
+  ok('partial numbers are saved without claiming the week is complete', !(await page.$('#tdWrapDone')) && /weekly numbers saved/.test(await txt(page, '#tdWrap')));
   ok('saved by the weekly form’s own path', calls.filter((f) => f === 'saveMyMinistry').length === b + 1);
   ok('the carried headcount is written for this week, and the changed one', (weekRow('Current Coaches') || {}).value === 6 && (weekRow('Coaches in Training') || {}).value === 3, [weekRow('Current Coaches'), weekRow('Coaches in Training')]);
+  await page.click('#tdWrapOpen');
+  for(const field of await page.$$('#tdWrap [data-tdweek]')){
+    if((await field.inputValue())==='') await field.fill('0');
+  }
+  await page.click('#tdWrapSave');
+  await page.waitForSelector('#tdWrapDone');
   ok('"Week n complete"', new RegExp('Week ' + wk + ' complete').test(await txt(page, '#tdWrapDone')), await txt(page, '#tdWrapDone'));
   await page.click('#tdBarOpen'); await page.waitForSelector('#tdStripMore');
   ok('the first full week is a badge now', !!(await page.$('#tdBadges [data-tdbadge="week1"].on')));
