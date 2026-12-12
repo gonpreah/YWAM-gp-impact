@@ -22,6 +22,8 @@ S.lg = { step:0, game:null, d:null, loading:false, err:'', busy:false, saveT:nul
 var LG_TX = {
   tab:{en:'My life game',km:'ហ្គេមជីវិតរបស់ខ្ញុំ'},
   title:{en:'THE GAME OF LIFE',km:'ហ្គេមនៃជីវិត'},
+  charAlt:{en:'Your character',km:'តួអង្គរបស់អ្នក'}, gearT:{en:'YOUR GEAR',km:'ឧបករណ៍របស់អ្នក'}, gearLocked:{en:'Locked: take this test to unlock it',km:'ចាក់សោ៖ ធ្វើតេស្តនេះដើម្បីដោះសោ'},
+  armory:{en:'See all the gear there is',km:'មើលឧបករណ៍ទាំងអស់'}, storyT:{en:'YOUR STORY',km:'រឿងរបស់អ្នក'},
   press:{en:'▶ PRESS START',km:'▶ ចុចចាប់ផ្តើម'},
   cont:{en:'▶ CONTINUE',km:'▶ បន្ត'},
   intro1:{en:'God made you on purpose, with gifts, for good work. A good Father doesn’t leave us in the hammock — He levels us up, stage by stage.',km:'ព្រះបានបង្កើតអ្នកដោយមានគោលបំណង មានអំណោយទាន សម្រាប់កិច្ចការល្អ។ ព្រះវរបិតាដ៏ល្អមិនទុកយើងឲ្យដេកអង្រឹងទេ — ទ្រង់លើកយើងឡើងមួយកម្រិតម្តងៗ។'},
@@ -245,8 +247,9 @@ function lgCharHtml_(){
   if(!rank.length) return h+'<div class="lgCard lgLocked" id="lgNoChar"><div class="lgSprite">❓</div><p>'+esc(lg_('noTests'))+'</p><button class="lgBtn" id="lgGoTests">'+esc(lg_('goTests'))+'</button></div>'+lgNavHtml_();
   var C=rank[0].c, st=lgStats_(me), keys=LG_STATS.map(function(x){ return x[0]; }).filter(function(k){ return st[k]!=null; }),
     low=keys.slice().sort(function(a, b){ return st[a]-st[b]; }).slice(0, 2);
-  h+='<div class="lgCard" id="lgChar" data-lgclass="'+C.id+'"><div class="lgSprite" aria-hidden="true">'+lgFace_(C)+'</div>'+
+  h+='<div class="lgCard" id="lgChar" data-lgclass="'+C.id+'"><div class="lgHero">'+lgCharSvg_(lgGearOf_(me), lgSex_(), 150)+'</div>'+
     '<div class="lgName">'+esc(lx_(C.name))+'</div><div class="lgTag">'+esc(lx_(C.tag))+'</div>'+
+    lgStoryHtml_(C)+lgGearHtml_(me)+
     '<div class="lgStats" id="lgStats">'+LG_STATS.map(function(x){ return lgBarHtml_(x[0], st[x[0]]); }).join('')+'</div>'+
     '<div class="lgList"><b>'+esc(lg_('good'))+'</b>'+C.good.map(function(x){ return '<div>▸ '+esc(lx_(x))+'</div>'; }).join('')+'</div>'+
     '<div class="lgList weak"><b>'+esc(lg_('weak'))+'</b>'+C.weak.map(function(x){ return '<div>▸ '+esc(lx_(x))+'</div>'; }).join('')+
@@ -313,7 +316,7 @@ function lgYearHtml_(){
 function lgMyRocks_(){ if(typeof rocksAll_!=='function' || typeof rkQ_!=='function') return []; var Q=rkQ_(); return rocksAll_().filter(function(r){ return r.owner===S.me.id && r.year===Q.year && r.q===Q.q; }); }
 function lgCardHtml_(){
   var d=S.lg.d, me=lgMe_(), rank=lgRank_(me), C=rank.length ? rank[0].c : null, st=lgStats_(me), y=lgYear_(), rocks=lgMyRocks_();
-  var h=lgHeadHtml_('s_card')+'<div class="lgCard lgPlayer" id="lgPlayer"><div class="lgPTop"><div class="lgSprite sm" aria-hidden="true">'+(C ? lgFace_(C) : '❓')+'</div><div><div class="lgName">'+esc(S.me.name||'')+'</div><div class="lgTag">'+esc(C ? lx_(C.name) : lg_('noTests'))+'</div></div></div>';
+  var h=lgHeadHtml_('s_card')+'<div class="lgCard lgPlayer" id="lgPlayer"><div class="lgPTop"><div class="lgHero sm">'+(C ? lgCharSvg_(lgGearOf_(me), lgSex_(), 62) : '❓')+'</div><div><div class="lgName">'+esc(S.me.name||'')+'</div><div class="lgTag">'+esc(C ? lx_(C.name) : lg_('noTests'))+'</div></div></div>';
   if(C) h+='<div class="lgStats">'+LG_STATS.map(function(x){ return lgBarHtml_(x[0], st[x[0]]); }).join('')+'</div>';
   h+='<div class="lgList"><b>'+esc(lg_('myGames'))+'</b>'+(d.games.length ? d.games.map(function(g){ return '<div>'+esc(lgGameName_(g))+'</div>'; }).join('') : '<div class="lgDim">—</div>')+'</div>';
   if(d.outside) h+='<div class="lgList"><b>'+esc(lg_('outsideL'))+'</b><div>'+esc(d.outside)+'</div></div>';
@@ -400,6 +403,7 @@ function bindLifeGame_(){
   var G=S.lg, d=G.d, $=function(id){ return document.getElementById(id); };
   if(G.game===null && !G.err){ lgLoad_(); if(typeof jpLoad_==='function') jpLoad_(); return; }
   var re=$('lgRetry'); if(re) re.onclick=function(){ G.err=''; render(); };
+  var arm=$('lgArmory'); if(arm) arm.ontoggle=function(){ G.armory=arm.open; };
   if(!d) return;
   if(LG_STEPS[G.step]==='year' && typeof GP_LIBRARY==='undefined' && typeof libLoad_==='function' && !G.libAsked){ G.libAsked=true; libLoad_(); }
   var b=$('lgStart'); if(b) b.onclick=function(){ lgGo_(1); };
@@ -444,3 +448,116 @@ function lgAllHtml_(d){
   });
   return h+'</details>';
 }
+
+/* ---------- the drawn character and its gear (Dec 2026, Uriah: "build out the characters much more … helmet personality …
+   weapons … the feet being the strengths … different style of helmets, weapons, boots … little stories about them") ----------
+   One layered drawing: a body (boy / girl) and four pieces of gear, each chosen by one test — so every mix of results has
+   its own character and nothing is stored. A test not taken leaves its slot empty ("locked"). */
+var LG_GEAR = {
+  helm: { slot:{en:'HELMET',km:'មួក'}, from:{en:'Personality',km:'បុគ្គលិកលក្ខណៈ'}, items:{
+    NT:{ name:{en:'Thinker’s visor',km:'មួកអ្នកគិត'}, why:{en:'You see how things work and how they could work better.',km:'អ្នកមើលឃើញរបៀបដែលអ្វីៗដំណើរការ និងរបៀបធ្វើឲ្យប្រសើរជាង។'}, who:'N + T' },
+    NF:{ name:{en:'Guide’s circlet',km:'មកុដអ្នកនាំផ្លូវ'}, why:{en:'You see people and who they could become.',km:'អ្នកមើលឃើញមនុស្ស និងអ្វីដែលពួកគេអាចក្លាយជា។'}, who:'N + F' },
+    SJ:{ name:{en:'Keeper’s helm',km:'មួកអ្នកថែរក្សា'}, why:{en:'You keep things steady and keep your word.',km:'អ្នករក្សាអ្វីៗឲ្យនឹងនរ ហើយរក្សាពាក្យសន្យា។'}, who:'S + J' },
+    SP:{ name:{en:'Scout’s cap',km:'មួកអ្នកស៊ើបផ្លូវ'}, why:{en:'You move fast and deal with what is in front of you.',km:'អ្នកធ្វើសកម្មភាពលឿន ហើយដោះស្រាយអ្វីដែលនៅចំពោះមុខ។'}, who:'S + P' } } },
+  weapon: { slot:{en:'WEAPON',km:'អាវុធ'}, from:{en:'Fivefold gift',km:'អំណោយទានប្រាំយ៉ាង'}, items:{
+    a:{ name:{en:'Trailblazer’s banner',km:'ទង់អ្នកត្រួសត្រាយ'}, why:{en:'You plant a flag where nobody has gone yet.',km:'អ្នកដោតទង់នៅកន្លែងដែលគ្មាននរណាទៅដល់។'}, who:{en:'Apostle',km:'សាវក'} },
+    p:{ name:{en:'Watchman’s horn',km:'ស្នែងអ្នកយាម'}, why:{en:'You hear what God is saying and sound it out.',km:'អ្នកឮអ្វីដែលព្រះមានបន្ទូល ហើយប្រកាសវា។'}, who:{en:'Prophet',km:'ហោរា'} },
+    e:{ name:{en:'Herald’s torch',km:'ចន្លុះអ្នកប្រកាស'}, why:{en:'You carry the good news into dark places.',km:'អ្នកនាំដំណឹងល្អទៅកន្លែងងងឹត។'}, who:{en:'Evangelist',km:'អ្នកផ្សាយដំណឹងល្អ'} },
+    s:{ name:{en:'Shepherd’s staff',km:'ដំបងអ្នកគង្វាល'}, why:{en:'You gather, guard and walk with people.',km:'អ្នកប្រមូល ការពារ និងដើរជាមួយមនុស្ស។'}, who:{en:'Shepherd',km:'គ្រូគង្វាល'} },
+    t:{ name:{en:'Teacher’s sword',km:'ដាវគ្រូបង្រៀន'}, why:{en:'You handle the Word well and make it clear.',km:'អ្នកប្រើព្រះបន្ទូលបានត្រឹមត្រូវ ហើយពន្យល់ឲ្យច្បាស់។'}, who:{en:'Teacher',km:'គ្រូបង្រៀន'} } } },
+  boots: { slot:{en:'BOOTS',km:'ស្បែកជើង'}, from:{en:'GP Strengths',km:'ចំណុចខ្លាំង GP'}, items:{
+    doing:{ name:{en:'Work boots',km:'ស្បែកជើងការងារ'}, why:{en:'You get things done, step after step.',km:'អ្នកធ្វើកិច្ចការឲ្យសម្រេច មួយជំហានម្តងៗ។'}, who:{en:'Doing',km:'ការធ្វើ'} },
+    leading:{ name:{en:'Captain’s boots',km:'ស្បែកជើងមេដឹកនាំ'}, why:{en:'You step out first and others follow.',km:'អ្នកដើរចេញមុន ហើយអ្នកដទៃដើរតាម។'}, who:{en:'Leading',km:'ការដឹកនាំ'} },
+    relating:{ name:{en:'Walking sandals',km:'ស្បែកជើងសង្រែក'}, why:{en:'You walk beside people at their pace.',km:'អ្នកដើរក្បែរមនុស្ស តាមល្បឿនរបស់ពួកគេ។'}, who:{en:'Relating',km:'ទំនាក់ទំនង'} },
+    thinking:{ name:{en:'Pathfinder boots',km:'ស្បែកជើងអ្នករកផ្លូវ'}, why:{en:'You find the way before you take it.',km:'អ្នករកផ្លូវមុននឹងដើរ។'}, who:{en:'Thinking',km:'ការគិត'} } } },
+  shield: { slot:{en:'SHIELD',km:'ខែល'}, from:{en:'Energy at work',km:'ថាមពលក្នុងការងារ'}, items:{
+    dream:{ name:{en:'Dreamer’s shield',km:'ខែលអ្នកស្រមៃ'}, why:{en:'New ideas give you energy.',km:'គំនិតថ្មីផ្តល់ថាមពលដល់អ្នក។'}, who:{en:'Dream',km:'ស្រមៃ'} },
+    plan:{ name:{en:'Planner’s shield',km:'ខែលអ្នករៀបផែនការ'}, why:{en:'A clear plan gives you energy.',km:'ផែនការច្បាស់ផ្តល់ថាមពលដល់អ្នក។'}, who:{en:'Plan',km:'ផែនការ'} },
+    weigh:{ name:{en:'Weigher’s shield',km:'ខែលអ្នកថ្លឹងថ្លែង'}, why:{en:'Testing an idea gives you energy.',km:'ការពិនិត្យគំនិតផ្តល់ថាមពលដល់អ្នក។'}, who:{en:'Weigh',km:'ថ្លឹងថ្លែង'} },
+    rally:{ name:{en:'Rally shield',km:'ខែលអ្នកប្រមូលផ្តុំ'}, why:{en:'Getting people moving gives you energy.',km:'ការជំរុញមនុស្សឲ្យធ្វើសកម្មភាពផ្តល់ថាមពលដល់អ្នក។'}, who:{en:'Rally',km:'ប្រមូលផ្តុំ'} },
+    help:{ name:{en:'Helper’s shield',km:'ខែលអ្នកជួយ'}, why:{en:'Coming alongside gives you energy.',km:'ការជួយអ្នកដទៃផ្តល់ថាមពលដល់អ្នក។'}, who:{en:'Help',km:'ជួយ'} },
+    finish:{ name:{en:'Finisher’s shield',km:'ខែលអ្នកបញ្ចប់'}, why:{en:'Getting it over the line gives you energy.',km:'ការបញ្ចប់កិច្ចការផ្តល់ថាមពលដល់អ្នក។'}, who:{en:'Finish',km:'បញ្ចប់'} } } }
+};
+var LG_SLOTS=['helm','weapon','boots','shield'];
+var LG_STORY = {
+  pioneer:{en:'You grew up looking over the next hill. When others say “nobody has done that here”, you hear an invitation. Your road is the one that isn’t on the map yet.',km:'អ្នកធំឡើងដោយសម្លឹងមើលភ្នំបន្ទាប់។ ពេលគេនិយាយថា «គ្មាននរណាធ្វើបែបនេះនៅទីនេះទេ» អ្នកឮជាការអញ្ជើញ។ ផ្លូវរបស់អ្នកគឺផ្លូវដែលមិនទាន់មានក្នុងផែនទី។'},
+  herald:{en:'You can’t keep good news to yourself. Give you a crowd, a street or one tired stranger, and you’ll find the words. Your road runs through every place people gather.',km:'អ្នកមិនអាចលាក់ដំណឹងល្អទុកតែម្នាក់ឯងបានទេ។ មិនថាហ្វូងមនុស្ស ផ្លូវ ឬមនុស្សចម្លែកម្នាក់ដែលនឿយហត់ អ្នកនឹងរកពាក្យបាន។ ផ្លូវរបស់អ្នកកាត់គ្រប់ទីកន្លែងដែលមនុស្សជួបជុំ។'},
+  shepherd:{en:'You notice who is missing from the table. People tell you things they tell nobody else. Your road is slow on purpose, because you won’t leave anyone behind.',km:'អ្នកកត់សម្គាល់ថានរណាខ្វះពីតុ។ មនុស្សប្រាប់អ្នកនូវអ្វីដែលពួកគេមិនប្រាប់នរណាផ្សេង។ ផ្លូវរបស់អ្នកយឺតដោយចេតនា ព្រោះអ្នកមិនទុកនរណាចោលទេ។'},
+  sage:{en:'You ask “but is it true?” until you get to the bottom. You love the moment a hard thing becomes clear to someone. Your road is lined with people you have taught.',km:'អ្នកសួរថា «តើវាពិតឬទេ?» រហូតដល់យល់ច្បាស់។ អ្នកស្រឡាញ់ពេលដែលរឿងពិបាកក្លាយជាច្បាស់សម្រាប់នរណាម្នាក់។ ផ្លូវរបស់អ្នកពោរពេញដោយមនុស្សដែលអ្នកបានបង្រៀន។'},
+  watchman:{en:'You are awake when others sleep. You sense what is coming and you pray before you speak. Your road climbs to the high places where you can see far.',km:'អ្នកភ្ញាក់ពេលអ្នកដទៃដេក។ អ្នកដឹងអ្វីដែលនឹងមកដល់ ហើយអធិស្ឋានមុននិយាយ។ ផ្លូវរបស់អ្នកឡើងទៅទីខ្ពស់ ដែលអ្នកអាចមើលឃើញឆ្ងាយ។'},
+  builder:{en:'You like it when a thing works and keeps working. While others talk, you have already started. Your road is paved, because you paved it.',km:'អ្នកចូលចិត្តពេលអ្វីមួយដំណើរការ ហើយបន្តដំណើរការ។ ពេលអ្នកដទៃនិយាយ អ្នកបានចាប់ផ្តើមរួចហើយ។ ផ្លូវរបស់អ្នកក្រាលរួច ព្រោះអ្នកជាអ្នកក្រាលវា។'},
+  strategist:{en:'You see three moves ahead. A mess looks to you like a puzzle waiting to be solved. Your road is the shortest one, and you drew it first.',km:'អ្នកមើលឃើញបីជំហានទៅមុខ។ ភាពរញ៉េរញ៉ៃមើលទៅដូចល្បែងផ្គុំរូបដែលរង់ចាំដោះស្រាយ។ ផ្លូវរបស់អ្នកខ្លីបំផុត ហើយអ្នកបានគូរវាជាមុន។'},
+  maker:{en:'You make things that weren’t there this morning. A song, a film, a meal, a room: you leave beauty behind you. Your road is the one people stop to look at.',km:'អ្នកបង្កើតអ្វីដែលមិនមានកាលពីព្រឹកមិញ។ ចម្រៀង វីដេអូ អាហារ បន្ទប់៖ អ្នកបន្សល់ទុកភាពស្រស់ស្អាត។ ផ្លូវរបស់អ្នកគឺផ្លូវដែលមនុស្សឈប់មើល។'},
+  host:{en:'Your door is open and the kettle is on. Strangers become friends at your table, and friends become family. Your road always leads back home, with more people than you left with.',km:'ទ្វាររបស់អ្នកបើកចំហ ហើយទឹកកំពុងដាំ។ មនុស្សចម្លែកក្លាយជាមិត្តនៅតុរបស់អ្នក ហើយមិត្តក្លាយជាគ្រួសារ។ ផ្លូវរបស់អ្នកតែងនាំត្រឡប់មកផ្ទះវិញ ជាមួយមនុស្សច្រើនជាងពេលចេញទៅ។'},
+  captain:{en:'When nobody knows what to do, people look at you. You carry the weight and you share the win. Your road is the one a whole team walks together.',km:'ពេលគ្មាននរណាដឹងថាត្រូវធ្វើអ្វី មនុស្សមើលមកអ្នក។ អ្នកទទួលបន្ទុក ហើយចែករំលែកជ័យជម្នះ។ ផ្លូវរបស់អ្នកគឺផ្លូវដែលក្រុមទាំងមូលដើរជាមួយគ្នា។'}
+};
+function lgTopKey_(o){ var best='', v=-1; if(!o) return ''; Object.keys(o).forEach(function(k){ if(typeof o[k]==='number' && o[k]>v){ v=o[k]; best=k; } }); return best; }
+function lgHelmKey_(type){ if(!type) return ''; var N=type.indexOf('N')>-1; return N ? (type.indexOf('T')>-1 ? 'NT' : 'NF') : (type.indexOf('J')>-1 ? 'SJ' : 'SP'); }
+/* which piece each test gives this person ('' = that test isn't taken) */
+function lgGearOf_(me){
+  var g={ helm:lgHelmKey_(me.type), weapon:lgTopKey_(me.ap), boots:me.grp ? lgTopKey_(me.grp) : '', shield:lgTopKey_(me.we) };
+  LG_SLOTS.forEach(function(s){ if(!LG_GEAR[s].items[g[s]]) g[s]=''; });
+  return g;
+}
+var LG_C = { ink:'#17150f', ink2:'#2a2721', skin:'#e9b98a', blue:'#1f44ff', blue7:'#1735cc', sky:'#b9c6ff', gold:'#ffb323', wood:'#a76a00', paper:'#fffdfa', red:'#c0341c' };
+function lgO_(){ return ' stroke="'+LG_C.ink+'" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"'; }
+function lgHelmSvg_(k){ var C=LG_C, o=lgO_();
+  if(k==='NT') return '<path d="M34 44Q34 14 60 14Q86 14 86 44Z" fill="'+C.gold+'"'+o+'/><rect x="34" y="36" width="52" height="9" rx="3" fill="'+C.sky+'"'+o+'/>';
+  if(k==='NF') return '<rect x="35" y="27" width="50" height="9" rx="4" fill="'+C.gold+'"'+o+'/><circle cx="60" cy="31" r="6" fill="'+C.blue+'"'+o+'/>';
+  if(k==='SJ') return '<path d="M33 46Q33 14 60 14Q87 14 87 46Z" fill="'+C.gold+'"'+o+'/><rect x="31" y="42" width="9" height="18" rx="3" fill="'+C.gold+'"'+o+'/><rect x="80" y="42" width="9" height="18" rx="3" fill="'+C.gold+'"'+o+'/><rect x="57" y="38" width="6" height="14" rx="2" fill="'+C.gold+'"'+o+'/>';
+  if(k==='SP') return '<path d="M35 40Q40 12 66 17Q89 22 85 40Z" fill="'+C.sky+'"'+o+'/><path d="M78 22q15-16 4-23q-1 13-11 19z" fill="'+C.gold+'"'+o+'/>';
+  return ''; }
+function lgWeaponSvg_(k){ var C=LG_C, o=lgO_();
+  if(k==='a') return '<path d="M96 28V150" fill="none"'+o+' stroke-width="5"/><path d="M98 30h22l-7 9l7 9h-22z" fill="'+C.gold+'"'+o+'/>';
+  if(k==='p') return '<path d="M86 112q16-3 24-24l9 5q-9 28-31 28z" fill="'+C.gold+'"'+o+'/><path d="M110 88l9 5" fill="none"'+o+'/>';
+  if(k==='e') return '<rect x="92" y="84" width="7" height="42" rx="2" fill="'+C.wood+'"'+o+'/><path d="M95 56q13 13 7 24q-7 9-14 0q-6-11 7-24z" fill="'+C.gold+'"'+o+'/><path d="M95 68q5 6 2 10q-3 3-5 0q-2-4 3-10z" fill="'+C.red+'"/>';
+  if(k==='s') return '<path d="M95 150V50q0-16 12-16q10 0 10 11" fill="none" stroke="'+C.ink+'" stroke-width="9" stroke-linecap="round"/><path d="M95 150V50q0-16 12-16q10 0 10 11" fill="none" stroke="'+C.wood+'" stroke-width="4" stroke-linecap="round"/>';
+  if(k==='t') return '<path d="M91 104V52l4-8l4 8v52z" fill="'+C.paper+'"'+o+'/><rect x="83" y="102" width="24" height="6" rx="2" fill="'+C.gold+'"'+o+'/><rect x="92" y="108" width="6" height="12" rx="2" fill="'+C.wood+'"'+o+'/>';
+  return ''; }
+function lgBootsSvg_(k){ var C=LG_C, o=lgO_(), two=function(f){ return f(38)+f(62); };
+  if(k==='doing') return two(function(x){ return '<rect x="'+x+'" y="140" width="20" height="15" rx="4" fill="'+C.wood+'"'+o+'/><path d="M'+x+' 151h20" fill="none"'+o+'/>'; });
+  if(k==='leading') return two(function(x){ return '<rect x="'+(x+2)+'" y="128" width="16" height="27" rx="4" fill="'+C.ink2+'"'+o+'/><rect x="'+x+'" y="126" width="20" height="8" rx="3" fill="'+C.gold+'"'+o+'/>'; });
+  if(k==='relating') return two(function(x){ return '<rect x="'+(x+3)+'" y="140" width="14" height="10" rx="4" fill="'+C.skin+'"'+o+'/><rect x="'+x+'" y="150" width="20" height="5" rx="2" fill="'+C.wood+'"'+o+'/><path d="M'+(x+4)+' 150l6-9l6 9" fill="none"'+o+'/>'; });
+  if(k==='thinking') return two(function(x){ return '<rect x="'+x+'" y="137" width="20" height="18" rx="5" fill="'+C.sky+'"'+o+'/><circle cx="'+(x+10)+'" cy="146" r="4" fill="'+C.gold+'"'+o+' stroke-width="2"/>'; });
+  return two(function(x){ return '<rect x="'+(x+3)+'" y="144" width="14" height="10" rx="4" fill="'+C.skin+'"'+o+'/>'; }); }
+function lgShieldSvg_(k){ var C=LG_C, o=lgO_(), e='';
+  if(!k) return '';
+  if(k==='dream') e='<path d="M27 90l3 7h7l-6 5l2 7l-6-4l-6 4l2-7l-6-5h7z" fill="'+C.gold+'"'+o+' stroke-width="2"/>';
+  if(k==='plan') e='<path d="M19 93h16M19 101h16M19 109h16M23 89v24M31 89v24" fill="none"'+o+' stroke-width="2"/>';
+  if(k==='weigh') e='<path d="M27 90v20M18 96h18M18 96l-3 9h6zM36 96l-3 9h6z" fill="'+C.gold+'"'+o+' stroke-width="2"/>';
+  if(k==='rally') e='<path d="M22 90v22" fill="none"'+o+' stroke-width="2.5"/><path d="M23 91h13l-4 5l4 5h-13z" fill="'+C.gold+'"'+o+' stroke-width="2"/>';
+  if(k==='help') e='<path d="M27 111q-11-8-11-14q0-6 5.500-6q3.500 0 5.500 4q2-4 5.500-4q5.500 0 5.500 6q0 6-11 14z" fill="'+C.red+'"'+o+' stroke-width="2"/>';
+  if(k==='finish') e='<path d="M18 100l6 7l12-14" fill="none" stroke="'+C.blue+'" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>';
+  return '<path d="M10 82h34v18q0 15-17 22q-17-7-17-22z" fill="'+C.paper+'"'+o+'/>'+e; }
+/* the whole character: gear = {helm, weapon, boots, shield}, sex 'm' | 'f' */
+function lgCharSvg_(gear, sex, w){
+  var C=LG_C, o=lgO_(), g=gear||{}, girl=sex==='f';
+  var s='<svg class="lgChar" data-lgsexpic="'+(girl?'f':'m')+'" role="img" aria-label="'+esc(lg_('charAlt'))+'" viewBox="0 0 124 160" width="'+(w||124)+'" height="'+Math.round((w||124)*160/124)+'">';
+  if(girl) s+='<rect x="32" y="34" width="12" height="44" rx="6" fill="'+C.ink2+'"'+o+'/><rect x="76" y="34" width="12" height="44" rx="6" fill="'+C.ink2+'"'+o+'/>';
+  s+='<rect x="44" y="116" width="13" height="30" fill="'+C.ink2+'"'+o+'/><rect x="63" y="116" width="13" height="30" fill="'+C.ink2+'"'+o+'/>'+lgBootsSvg_(g.boots);
+  s+='<rect x="80" y="76" width="14" height="36" rx="7" fill="'+C.blue7+'"'+o+'/><rect x="26" y="76" width="14" height="36" rx="7" fill="'+C.blue7+'"'+o+'/>';
+  s+=(girl ? '<path d="M38 82q0-10 10-10h24q10 0 10 10v30l6 14h-56l6-14z" fill="'+C.blue+'"'+o+'/>' : '<rect x="38" y="72" width="44" height="50" rx="10" fill="'+C.blue+'"'+o+'/>')+'<rect x="38" y="103" width="44" height="7" fill="'+C.ink+'"/><rect x="55" y="101" width="10" height="11" rx="2" fill="'+C.gold+'"'+o+' stroke-width="2"/>';
+  s+='<circle cx="60" cy="46" r="24" fill="'+C.skin+'"'+o+'/><path d="M37 44Q38 20 60 20Q82 20 83 44Q72 33 60 33Q48 33 37 44Z" fill="'+C.ink2+'"'+o+'/>';
+  s+='<circle cx="51" cy="49" r="2.800" fill="'+C.ink+'"/><circle cx="69" cy="49" r="2.800" fill="'+C.ink+'"/><path d="M52 58Q60 64 68 58" fill="none"'+o+' stroke-width="2.500"/>';
+  s+=lgHelmSvg_(g.helm)+lgWeaponSvg_(g.weapon)+'<circle cx="89" cy="112" r="6.500" fill="'+C.skin+'"'+o+'/>'+lgShieldSvg_(g.shield)+(g.shield ? '' : '<circle cx="31" cy="112" r="6.500" fill="'+C.skin+'"'+o+'/>');
+  return s+'</svg>';
+}
+var LG_ICON_BOX={ helm:'26 6 68 62', weapon:'74 20 52 136', boots:'32 120 60 40', shield:'4 76 46 52' };
+function lgGearIcon_(slot, k){
+  var inner=slot==='helm' ? '<circle cx="60" cy="46" r="24" fill="none" stroke="'+LG_C.ink+'" stroke-width="2" stroke-dasharray="4 4"/>'+lgHelmSvg_(k) : slot==='weapon' ? lgWeaponSvg_(k) : slot==='boots' ? lgBootsSvg_(k) : lgShieldSvg_(k);
+  return '<svg class="lgGearPic" aria-hidden="true" viewBox="'+LG_ICON_BOX[slot]+'">'+inner+'</svg>';
+}
+function lgWho_(w){ return typeof w==='string' ? w : lx_(w); }
+/* the four slots, each with what this person carries (or locked), then every piece there is */
+function lgGearHtml_(me){
+  var g=lgGearOf_(me), h='<div class="lgGear" id="lgGear"><b class="lgGearT">'+esc(lg_('gearT'))+'</b>';
+  LG_SLOTS.forEach(function(s){ var G=LG_GEAR[s], it=G.items[g[s]];
+    h+='<div class="lgGearRow'+(it?'':' locked')+'" data-lggear="'+s+'" data-lggearkey="'+esc(g[s]||'')+'">'+(it ? lgGearIcon_(s, g[s]) : '<span class="lgGearPic lgGearQ" aria-hidden="true">?</span>')+
+      '<div class="lgGearTxt"><i>'+esc(lx_(G.slot))+' · '+esc(lx_(G.from))+'</i><b>'+esc(it ? lx_(it.name) : lg_('gearLocked'))+'</b>'+(it ? '<span>'+esc(lx_(it.why))+'</span>' : '')+'</div></div>'; });
+  h+='<details class="lgArmory" id="lgArmory"'+(S.lg.armory?' open':'')+'><summary>'+esc(lg_('armory'))+'</summary>';
+  LG_SLOTS.forEach(function(s){ var G=LG_GEAR[s];
+    h+='<div class="lgArmSlot"><i>'+esc(lx_(G.slot))+' · '+esc(lx_(G.from))+'</i><div class="lgArmGrid">'+Object.keys(G.items).map(function(k){ var it=G.items[k];
+      return '<div class="lgArmItem'+(g[s]===k?' mine':'')+'" data-lgarm="'+s+'|'+k+'">'+lgGearIcon_(s, k)+'<b>'+esc(lx_(it.name))+'</b><span>'+esc(lgWho_(it.who))+'</span></div>'; }).join('')+'</div></div>'; });
+  return h+'</details></div>';
+}
+function lgStoryHtml_(C){ var st=LG_STORY[C.id]; return st ? '<div class="lgStory" id="lgStory"><b>'+esc(lg_('storyT'))+'</b><p>'+esc(lx_(st))+'</p></div>' : ''; }

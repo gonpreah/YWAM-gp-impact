@@ -6631,3 +6631,31 @@ button.hgPerson { cursor:pointer; }
 .lgRock{ display:grid; grid-template-columns:1fr 64px 40px; gap:8px; align-items:center; margin:5px 0; font-size:13px; }
 .lgRock b{ text-align:right; color:var(--lgMint); font-size:12px; } .lgXp{ height:10px; background:var(--lgCell); display:block; } .lgXp i{ display:block; height:100%; background:var(--lgGold); }
 @media (max-width:359px){ .lgGames{ grid-template-columns:1fr; } .lgDot{ width:26px; height:26px; } }
+
+/* the drawn character and its gear (54-lifegame.js) */
+.lgScreen{ --lgPaper:#faf6f0; }
+.lgHero{ width:max-content; margin:0 auto 10px; padding:10px 18px 4px; background:var(--lgPaper); border:3px solid var(--lgGold); border-radius:10px; box-shadow:4px 4px 0 var(--lgDeep); }
+.lgHero.sm{ margin:0; padding:4px 6px 0; flex:none; border-width:2px; box-shadow:2px 2px 0 var(--lgDeep); }
+.lgChar{ display:block; }
+.lgStory{ margin:12px 0; padding:10px 12px; border-left:4px solid var(--lgGold); background:var(--lgCell); border-radius:0 8px 8px 0; text-align:left; }
+.lgStory b{ display:block; font-size:11px; letter-spacing:.12em; color:var(--lgGold); margin-bottom:4px; }
+.lgStory p{ margin:0; color:var(--lgInk); font-size:14px; line-height:1.55; }
+.lgGear{ margin:12px 0; text-align:left; }
+.lgGearT{ display:block; font-size:11px; letter-spacing:.12em; color:var(--lgGold); margin-bottom:6px; }
+.lgGearRow{ display:flex; gap:10px; align-items:center; padding:8px; margin-bottom:6px; background:var(--lgCell); border:2px solid var(--lgLine); border-radius:10px; }
+.lgGearRow.locked{ border-style:dashed; }
+.lgGearPic{ width:52px; height:52px; flex:none; background:var(--lgPaper); border-radius:8px; padding:3px; box-sizing:border-box; }
+.lgGearQ{ display:flex; align-items:center; justify-content:center; font-size:24px; font-weight:800; color:var(--lgDeep); }
+.lgGearTxt{ min-width:0; display:flex; flex-direction:column; gap:2px; }
+.lgGearTxt i{ font-style:normal; font-size:10.5px; letter-spacing:.08em; color:var(--lgDim); }
+.lgGearTxt b{ color:var(--lgInk); font-size:15px; }
+.lgGearTxt span{ color:var(--lgDim); font-size:13px; line-height:1.4; }
+.lgArmory{ margin-top:8px; }
+.lgArmory summary{ cursor:pointer; color:var(--lgGold); font-weight:700; padding:8px 0; font-size:14px; }
+.lgArmSlot{ margin:8px 0 12px; }
+.lgArmSlot > i{ font-style:normal; font-size:10.5px; letter-spacing:.08em; color:var(--lgDim); display:block; margin-bottom:6px; }
+.lgArmGrid{ display:grid; grid-template-columns:repeat(auto-fill,minmax(92px,1fr)); gap:8px; }
+.lgArmItem{ display:flex; flex-direction:column; align-items:center; gap:3px; padding:8px 4px; text-align:center; background:var(--lgCell); border:2px solid var(--lgLine); border-radius:10px; }
+.lgArmItem.mine{ border-color:var(--lgGold); box-shadow:0 0 0 2px var(--lgGold) inset; }
+.lgArmItem b{ color:var(--lgInk); font-size:12px; line-height:1.25; overflow-wrap:anywhere; }
+.lgArmItem span{ color:var(--lgDim); font-size:11px; }

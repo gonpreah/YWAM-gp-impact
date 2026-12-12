@@ -129,9 +129,11 @@ const shot = async (page, n) => { if (SHOTS) { fs.mkdirSync(SHOTS, { recursive: 
   ok('the character comes from the four tests (an apostolic dreamer who rallies → The Pioneer)', cls === 'pioneer', cls);
   ok('six stat bars, special moves and weak spots', (await page.$$('#lgStats [data-lgstat]')).length === 6 && /SPECIAL MOVES/.test(await main(page)) && /WEAK SPOTS/.test(await main(page)));
   ok('all four tests counted', /4 of 4 tests/.test(await page.$eval('#lgTestsN', e => e.innerText)));
+  ok('the gear comes from the tests: a helmet, a weapon, boots and a shield', (await page.$$('#lgGear [data-lggear]:not(.locked)')).length === 4 && (await page.$eval('[data-lggear="weapon"]', e => e.getAttribute('data-lggearkey'))) === 'a');
+  ok('the character has a story, and the armory marks my four pieces', (await page.$eval('#lgStory p', e => e.textContent.length)) > 60 && (await page.$$('#lgArmory .lgArmItem')).length === 19 && (await page.$$('#lgArmory .lgArmItem.mine')).length === 4);
   await shot(page, '1-character');
   await page.click('[data-lgsex="m"]'); await page.waitForTimeout(150);
-  ok('male / female changes the picture', (await page.$eval('#lgChar .lgSprite', e => e.textContent)) === '🧗‍♂️');
+  ok('male / female changes the picture', (await page.$eval('#lgChar .lgChar', e => e.getAttribute('data-lgsexpic'))) === 'm');
   await page.click('#lgNext'); await page.waitForSelector('#lgMap');
   ok('the map: six life stages, the one for a 25-year-old marked', (await page.$$('[data-lgstage]')).length === 6 && !!(await page.$('[data-lgstage="1"].here')));
   await shot(page, '2-map');
