@@ -2114,7 +2114,10 @@ gpPullToRefresh(function(){ return gpPullRefresh_(); }, { blocked: function(){ r
     if(tag === 'TEXTAREA' || tag === 'SELECT') return true;
     return tag === 'INPUT' && !NO_KB[(el.type || 'text').toLowerCase()];
   }
-  function settle(){ window.scrollTo(window.pageXOffset, window.pageYOffset); }
+  /* a nudge of one pixel and back: scrolling to where the page already is can be skipped by WebKit, and then fixed things
+     (the bottom bar) stay where a keyboard or a photo / file picker left them — halfway up the screen (Dec 2026) */
+  function settle(){ var x = window.pageXOffset, y = window.pageYOffset; window.scrollTo(x, y > 0 ? y - 1 : y + 1); window.scrollTo(x, y); }
+  function settleSoon(){ settle(); setTimeout(settle, 350); setTimeout(settle, 900); }
   /* how much of the page the keyboard covers, as --kb on <html>: the bottom sheets (.gtSheet, .schedSheet)
      sit that much higher and shrink to fit above it (Andrew, Oct 2026: "the keyboard covers the name"
      — a fixed sheet at bottom:0 stays put under the keyboard, since the page itself does not shrink) */
@@ -2122,10 +2125,13 @@ gpPullToRefresh(function(){ return gpPullRefresh_(); }, { blocked: function(){ r
     var kb = up ? Math.max(0, Math.round(window.innerHeight - vv.height - vv.offsetTop)) : 0;
     document.documentElement.style.setProperty('--kb', kb + 'px');
   }
-  var full = vv.height, width = vv.width, settleNext = false;
+  var full = vv.height, width = vv.width, settleNext = false, shrunk = false;
   function update(){
-    if(Math.abs(vv.width - width) > 1){ width = vv.width; full = vv.height; }   // the phone was turned
+    if(Math.abs(vv.width - width) > 1){ width = vv.width; full = vv.height; shrunk = false; }   // the phone was turned
     if(vv.height > full) full = vv.height;
+    /* the screen came back to full size after something took a big part of it (a keyboard, a picker) — whatever had focus */
+    if(vv.height < full - KB_MIN) shrunk = true;
+    else if(shrunk && vv.height >= full - 2){ shrunk = false; if(!document.body.classList.contains('kbOpen')) settleSoon(); }
     var up = bringsKeyboard(document.activeElement) && vv.height < full - KB_MIN;
     kbVar(up);
     var was = document.body.classList.contains('kbOpen');
@@ -2147,6 +2153,10 @@ gpPullToRefresh(function(){ return gpPullRefresh_(); }, { blocked: function(){ r
   /* focus moving to the next box is a focusout then a focusin: wait a beat so
      the bar does not flash up between two fields */
   document.addEventListener('focusout', function(){ setTimeout(update, 60); });
+  /* back from a photo or file picker (Read my transcript, a photo, a document): it may never resize the page we can see */
+  document.addEventListener('change', function(e){ var t = e.target; if(t && t.tagName === 'INPUT' && t.type === 'file') settleSoon(); }, true);
+  document.addEventListener('visibilitychange', function(){ if(document.visibilityState === 'visible') setTimeout(function(){ update(); settleSoon(); }, 60); });
+  window.addEventListener('pageshow', function(){ setTimeout(settleSoon, 60); });
 })();
 gpSelectNumberOnFocus();   // tapping a number box types over it, rather than beside the 0
 gpInstallPrompt();
