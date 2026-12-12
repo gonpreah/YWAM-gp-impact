@@ -122,6 +122,10 @@ async function pickQ(page, a, b, gwc) {
   await page.click('#jpNext'); await page.waitForTimeout(200);
   ok('… and all three questions answered', !!(await page.$('#jpQ1')) && !row('st2'));
   await page.click('[data-jpgwc="cap|unsure"]'); await page.waitForTimeout(120);
+  { const bgs = await page.evaluate(() => ['get|yes','cap|unsure','want|no'].map(k => { const b = document.querySelector('[data-jpgwc="' + k + '"]'); return [getComputedStyle(b).backgroundColor, b.getAttribute('aria-pressed')]; }));
+    const plain = await page.$eval('[data-jpgwc="get|no"]', b => getComputedStyle(b).backgroundColor);
+    ok('a picked Yes and Not sure look picked', bgs[0][0] !== plain && bgs[1][0] !== plain && bgs[0][1] === 'true' && bgs[1][1] === 'true');
+    if (process.env.SHOTS) await page.screenshot({ path: OUT + '/gwc.png', fullPage: false }); }
   ok('a “Not sure” says to talk to the director', /department director/.test(await page.$eval('#jpTalk', e => e.innerText)));
   ok('the job description is a fold away', /Cafe Manager|Run daily cafe operations/.test(await page.$eval('.jpJd', e => e.innerText)) || !!(await page.$('.jpJd')));
   await page.click('#jpNext'); await page.waitForSelector('#jpQ2', { timeout: 8000 });

@@ -5395,6 +5395,10 @@ html.iosApp header { background:linear-gradient(var(--chromeBand), var(--chromeB
 .jpGwcRow > div:first-child{ flex:1 1 180px; min-width:0; }
 .jpAns{ display:flex; gap:4px; flex-wrap:wrap; }
 .jpAns .chip.on.no{ background:var(--badSoft); border-color:var(--bad); color:var(--ink); }
+.jpAns .chip.on.yes{ background:var(--goodSoft); border-color:var(--good); color:var(--ink); }
+.jpAns .chip.on.unsure{ background:color-mix(in srgb, var(--amber) 35%, var(--surface)); border-color:var(--amber); color:var(--ink); }
+.jpAns .chip.on::before{ content:'✓ '; }
+.jpAway .chip.on{ background:var(--accent); border-color:var(--accent); color:var(--accentInk); }
 .jpTalk{ margin-top:8px; }
 .jpJd{ margin-top:10px; } .jpJd summary{ cursor:pointer; font-weight:600; }
 .jpNav{ display:flex; gap:8px; justify-content:space-between; margin:8px 0 16px; } .jpNav .btn{ flex:1; }

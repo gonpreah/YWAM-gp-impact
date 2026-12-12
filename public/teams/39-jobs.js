@@ -307,7 +307,7 @@ function jpQuarterHtml_(q){
     h+='<div class="jpGwc" id="jpGwc"><div class="jpGwcHead">'+esc(gpT('About {job}',{job:jpLabel_(x.a, true)}))+'</div>';
     JP_GWC_C.forEach(function(g){
       h+='<div class="jpGwcRow"><div><b>'+esc(t(g[1]))+'</b><div class="pmeta">'+esc(t(g[2]))+'</div></div><div class="jpAns">'+
-        JP_ANS.map(function(a){ return '<button class="chip'+(x.gwc[g[0]]===a[0]?' on '+a[0]:'')+'" data-jpgwc="'+g[0]+'|'+a[0]+'">'+esc(t(a[1]))+'</button>'; }).join('')+'</div></div>';
+        JP_ANS.map(function(a){ return '<button class="chip'+(x.gwc[g[0]]===a[0]?' on '+a[0]:'')+'" data-jpgwc="'+g[0]+'|'+a[0]+'" aria-pressed="'+(x.gwc[g[0]]===a[0])+'">'+esc(t(a[1]))+'</button>'; }).join('')+'</div></div>';
     });
     if(x.gwc.get==='no' || x.gwc.want==='no' || x.gwc.cap==='no' || x.gwc.get==='unsure' || x.gwc.want==='unsure' || x.gwc.cap==='unsure')
       h+='<div class="banner jpTalk" id="jpTalk">💬 '+esc(t('That’s worth talking about. Tell your department director before the plan is final — it may be a sign this isn’t your seat, or that you need help to grow into it.'))+'</div>';
