@@ -132,6 +132,8 @@ const firstKinds = async (p) => { await p.click('[data-lwtab="week"]'); await p.
   await page.reload({ waitUntil: 'load' }); await page.waitForSelector('nav.bottom button'); await page.waitForTimeout(300);
   await page.evaluate(() => { S.view = 'ministry'; render(); }); await page.waitForTimeout(800);
   ok('a tab chosen stays while the app is open', (await tabOn(page)) === 'week');
+  await page.evaluate(()=>{ S.view='week'; render(); });
+  ok('director Home omits the daily activity card', !(await page.$('#leadDay, #dayToggle')) && !(await page.innerText('#main')).includes('What did you do today?'));
   await ctx.close();
   // … and the next time the app is opened, it's back on Overview
   const again = await open('icd');

@@ -1357,86 +1357,6 @@ function studentMentorCardHtml_(){
     (S.stuMentorPick ? '<button class="linkbtn inline" id="stuMentorCancel">'+esc(t('Cancel'))+'</button>' : '');
   return h+'</div>';
 }
-/* Load counts only when a leader opens the check-in. Keep edits across
-   redraws, and only allow changes to the extra counts saved here. */
-function leadDayHtml_(){
-  if(!S.me || S.me.dept!==BL_DEPT || !S.me.ministry) return '';
-  var state=S.leadDay;
-  if(state && state.user!==S.me.id) state=S.leadDay=null;
-  var open=!!(state && state.open);
-  var h='<section id="leadDay"><button type="button" id="dayToggle" aria-expanded="'+open+'"><b>'+
-    esc(t('What did you do today?'))+'</b><span>'+esc(state && state.saved ? t('Saved') : t('Daily check-in'))+(open?' −':' +')+'</span></button>';
-  if(!open) return h+'</section>';
-  if(!state.data) return h+'<p>'+esc(state.error || t('Loading…'))+'</p>'+
-    (state.error ? '<button class="btn ghost" id="dayRetry">'+esc(t('Try again'))+'</button>' : '')+'</section>';
-  var d=state.data;
-  h+='<p>'+esc(t('Already logged? It’s included. Add only the extras.'))+'</p>';
-  [['oneonone','One-on-ones'],['partner','Partner conversations']].forEach(function(item){
-    var key=item[0], name=t(item[1]), extra=state.draft[key];
-    function step(n,disabled){
-      var sign=n===1?'＋':'−';
-      return '<button type="button" data-step="'+n+'" data-kind="'+key+'" aria-label="'+esc(name+' '+sign)+'"'+
-        (disabled || state.busy ? ' disabled':'')+'>'+sign+'</button>';
-    }
-    h+='<div class="dayCount"><span>'+esc(name)+'<small>'+esc(gpT('{n} already logged',{n:d.counted[key]}))+'</small></span>'+
-      step(-1,!extra)+'<output>'+Number(d.counted[key]+extra)+'</output>'+step(1,extra>=99)+'</div>';
-  });
-  h+='<p>'+esc(gpT('Leadership meetings attended · {n} counted automatically',{n:d.meetings}))+'</p>';
-  if(state.error) h+='<p role="alert">'+esc(state.error)+'</p>';
-  return h+'<button type="button" class="btn" id="daySave"'+(state.busy?' disabled':'')+'>'+esc(state.busy?t('Saving…'):t('Done'))+'</button></section>';
-}
-function bindLeadDay_(){
-  var root=document.getElementById('leadDay');
-  if(!root) return;
-  function load(){
-    var state=S.leadDay={open:true,user:S.me.id};
-    render();
-    request(state,null);
-  }
-  function request(state,change){
-    function finish(d){
-      if(S.leadDay!==state || !S.me || S.me.id!==state.user) return;
-      state.busy=false;
-      if(d && d.ok){
-        state.data=d; state.draft=Object.assign({},d.quick);
-        if(change){
-          state.saved=true; state.open=false; S.lw=null;
-          showMsg(t('Saved'));
-        }
-      } else if(d && (d.err==='changed' || d.err==='invalid_day')){
-        state.data=null; state.error=t('The counts changed. Reload and check again.');
-      } else state.error=t('No connection — try again.');
-      render();
-    }
-    run('leadDay',[S.auth.user,S.auth.pin,change],finish,function(){ finish(null); });
-  }
-  var state=S.leadDay;
-  document.getElementById('dayToggle').onclick=function(){
-    if(!state || !state.open){ load(); return; }
-    if(!state.busy){ S.leadDay=null; render(); }
-  };
-  var retry=document.getElementById('dayRetry');
-  if(retry) retry.onclick=load;
-  root.querySelectorAll('[data-step]').forEach(function(b){
-    b.onclick=function(){
-      state.draft[b.dataset.kind]+=Number(b.dataset.step);
-      render();
-      var next=document.querySelector('#leadDay [data-kind="'+b.dataset.kind+'"][data-step="'+b.dataset.step+'"]');
-      if(next) next.focus({preventScroll:true});
-    };
-  });
-  var save=document.getElementById('daySave');
-  if(save) save.onclick=function(){
-    if(state.busy) return;
-    var d=state.data;
-    if(!state.error && state.draft.partner===d.quick.partner && state.draft.oneonone===d.quick.oneonone){
-      S.leadDay=null; render(); return;
-    }
-    state.busy=true; state.error=''; render();
-    request(state,Object.assign({date:d.date,before:d.quick},state.draft));
-  };
-}
-
 function homeHtml(){
   var wk=thisWeek();
   var phase=weekPhase();
@@ -1451,7 +1371,6 @@ function homeHtml(){
   /* The papers to sign live in My contract (☰), not on My Home (Uriah);
      a notice here only when the contract ends soon or a new one is ready. */
   var h=votdStripHtml_();   // ✦ the verse of the day, a tap opens it (37-bible.js)
-  h+=leadDayHtml_();
   h+=ssHomeHtml_();   // 🎅 Secret Santa and the days till Christmas, in December (20-game.js)
   h+=miniDashboardHtml();
   h+=gpQueueBannerHtml_();

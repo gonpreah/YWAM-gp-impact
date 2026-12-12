@@ -353,18 +353,6 @@ process.env.ANTHROPIC_API_KEY = 'test-key-not-real';
   await page.evaluate(()=>{document.querySelector('[data-lf=notes]').value='Changed';});
   await page.click('#gaApply');
   ok('a stale proposal cannot overwrite a newer edit',await page.inputValue('[data-lf=notes]')==='Changed');
-  const safeguards=await page.evaluate(()=>{
-    const d={data:{counted:{oneonone:2,partner:1}},draft:{oneonone:1,partner:0}};
-    S.leadDay=d;
-    document.querySelector('#leadSave').remove();
-    document.getElementById('main').insertAdjacentHTML('beforeend','<button id="daySave">Done</button>');
-    S.gv={page:gaPage_(),view:S.view,user:S.me.id};
-    gaReview_(S.gv,{reply:'Counts',edits:[{index:0,value:'5'},{index:1,value:'0'}]});
-    const changes=S.gv.review.changes.length;
-    gaDraw_(); gaApply_(S.gv);
-    return [changes,d.draft.oneonone,d.draft.partner];
-  });
-  ok('daily totals exclude existing logs and cannot fall below them',safeguards.join()==='1,3,0',safeguards);
   const rock=await page.evaluate(()=>{
     S.rk={form:{title:'Welcome',pct:20,note:'First day'}};
     document.getElementById('main').insertAdjacentHTML('beforeend','<div id="rkForm"><input data-rkf="title" value="Welcome" maxlength="120"><input type="range" step="5" value="20" data-rkfpct><textarea data-rkf="note" maxlength="1200">First day</textarea></div>');

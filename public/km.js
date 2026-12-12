@@ -34,7 +34,6 @@ Object.assign(PENDING_KM, {
   "Unavailable": "មិនមានទិន្នន័យ",
 
   "People and partnerships": "មនុស្ស និងភាពជាដៃគូ",
-  "What did you do today?": "ថ្ងៃនេះអ្នកបានធ្វើអ្វីខ្លះ?",
   "Already logged? It\u2019s included. Add only the extras.": "អ្វីដែលបានកត់ត្រារួចត្រូវបានរាប់ហើយ។ បន្ថែមតែអ្វីដែលនៅសល់។",
   "Partner conversations": "ការសន្ទនាជាមួយដៃគូ",
   "{n} already logged": "បានកត់ត្រារួច {n}",

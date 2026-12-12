@@ -61,7 +61,7 @@ function gvHtml_(){
     return h+'</div>';
   }
   h+='<div class="gtSheetHead"><b>🎙 '+esc(V.page?gaLabel_():t('Talk it through'))+'</b></div>'+
-    (V.page ? '<p>'+esc(V.page.info.summary && !V.page.fields.length ? gaText_('What would you like to know about this page?', 'តើអ្នកចង់ដឹងអ្វីអំពីទំព័រនេះ?') : V.page.fields.length ? gaText_('Describe the changes. Review each suggestion before filling the form.','ប្រាប់ពីអ្វីដែលត្រូវកែ។ ពិនិត្យមុនបំពេញទម្រង់។') : gaText_('Ask a question or open a project, Rock, daily check-in or weekly form to fill it.','សួរសំណួរ ឬបើកគម្រោង គោលដៅ ទម្រង់ប្រចាំថ្ងៃ ឬប្រចាំសប្តាហ៍ដើម្បីបំពេញ។'))+'</p>' : '<p class="hint">'+esc(t('Say everything on your mind — how your week is going, what needs doing, by when, and who should do it. I’ll turn it into tasks, pick your focus for today and lay out your day for you to check.'))+'</p>')+
+    (V.page ? '<p>'+esc(V.page.info.summary && !V.page.fields.length ? gaText_('What would you like to know about this page?', 'តើអ្នកចង់ដឹងអ្វីអំពីទំព័រនេះ?') : V.page.fields.length ? gaText_('Describe the changes. Review each suggestion before filling the form.','ប្រាប់ពីអ្វីដែលត្រូវកែ។ ពិនិត្យមុនបំពេញទម្រង់។') : gaText_('Ask a question or open a project, Rock or weekly form to fill it.','សួរសំណួរ ឬបើកគម្រោង គោលដៅ ឬទម្រង់ប្រចាំសប្តាហ៍ដើម្បីបំពេញ។'))+'</p>' : '<p class="hint">'+esc(t('Say everything on your mind — how your week is going, what needs doing, by when, and who should do it. I’ll turn it into tasks, pick your focus for today and lay out your day for you to check.'))+'</p>')+
     (!V.page && typeof callBtnHtml_==='function' && callOk_() && !V.fromCall ? '<div class="gvCall" id="gvCall">'+callBtnHtml_('week', t('Call the coach instead'))+'<p class="hint" style="margin:4px 0 0">'+esc(t('A real conversation, out loud — the coach asks, you answer, and the call becomes your tasks.'))+'</p></div>' : '')+
     gvLangHtml_()+
     '<textarea id="gvText" rows="6" maxlength="6000" placeholder="'+esc(V.page ? gaText_('What changed today?', 'ថ្ងៃនេះមានអ្វីផ្លាស់ប្តូរ?') : t('“This week has been heavy. Today I have staff meeting at nine, then I need to finish the budget. Tomorrow call the plumber, and Friday at two we meet about the outreach — ask Sokha to book the room…”'))+'">'+esc(V.text||'')+'</textarea>'+
@@ -392,7 +392,7 @@ function bindGvToday_(){
 function gaText_(en,km){ return LANG==='km'?km:en; }
 function gaLabel_(){ return gaText_('Ask GP','សួរ GP'); }
 function gaPage_(){
-  var fields=[], form=null, summary='', screen=S.view, day=S.leadDay;
+  var fields=[], form=null, summary='', screen=S.view;
   function add(selector,label,type){
     var el=document.querySelector(selector);
     if(el && !el.disabled && el.getClientRects().length) fields.push({el:el,label:label,type:type,old:el.value});
@@ -406,12 +406,6 @@ function gaPage_(){
     form=S.leadForm; screen='Project';
     add('[data-lf="title"]',t('Title'),'text');
     add('[data-lf="notes"]',t('Notes'),'append');
-  } else if(document.getElementById('daySave') && day && day.data && !day.busy){
-    form=day; screen='Daily check-in';
-    [['oneonone','One-on-ones'],['partner','Partner conversations']].forEach(function(x){
-      var counted=day.data.counted[x[0]];
-      fields.push({key:x[0],label:t(x[1]),type:'total',base:counted,old:String(counted+day.draft[x[0]])});
-    });
   } else if(S.view==='jobs' && document.getElementById('jpJob')){
     var job=jpJob_(S.jp.job);
     if(job) summary=[job.title,job.purpose].concat(job.resp||[]).filter(Boolean).map(function(line){return line.en;}).join(' · ');
@@ -440,7 +434,7 @@ function gaMount_(m){
   if(!gvOn_() || !S.me || S.board || S.demo || S.view==='tasks' || S.view==='coach' || S.view==='required') return;
   var btn=document.createElement('button');
   btn.type='button'; btn.className='btn ghost gaBtn'; btn.id='gaOpen'; btn.textContent='✦ '+gaLabel_();
-  var target=m.querySelector('#daySave,#rkSave,#leadSave,#tdWrapSave');
+  var target=m.querySelector('#rkSave,#leadSave,#tdWrapSave');
   if(target) target.before(btn); else m.appendChild(btn);
   btn.onclick=function(){
     if(S.gv) return;
@@ -463,9 +457,8 @@ function gaReview_(V,d){
   (d.edits||[]).forEach(function(x){
     var f=V.page.fields[x.index], v=x.value;
     if(!f || typeof v!=='string' || !v.trim()) return;
-    if(['weekly','percent','total'].indexOf(f.type)>=0){
+    if(['weekly','percent'].indexOf(f.type)>=0){
       if(!/^\d{1,7}(\.\d{1,2})?$/.test(v)) return;
-      if(f.type==='total' && (!Number.isInteger(+v) || +v<f.base || +v>f.base+99)) return;
       if(f.type==='percent' && (+v>100 || +v%5)) return;
       if(f.type==='weekly'){
         var copy=f.el.cloneNode(); copy.value=v;
@@ -500,12 +493,10 @@ function gaApply_(V){
   V.review.changes.forEach(function(c,i){
     if(!document.querySelector('[data-ga="'+i+'"]').checked) return;
     var f=c.f;
-    if(f.key){ before.form.draft[f.key]=Number(c.value)-f.base; return; }
     f.el.value=c.value;
     f.el.dispatchEvent(new Event('input',{bubbles:true}));
     first=first||f.el;
   });
   gvClose_();
   if(first) first.scrollIntoView({block:'center'});
-  else if(before.info.screen==='Daily check-in') render();
 }
