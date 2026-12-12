@@ -2,7 +2,7 @@
 
     Taken from Uriah's Google Doc "GonPreah Org Structure, Job Descriptions and EOS System" (30 Nov 2026):
     the campus directors, the four department directors and the ministry leaders, with the doc's own
-    words. The doc's "Ideal role profiles" table gives each role a fivefold gift, a Myers-Briggs leaning
+    words, with mirrored campus leadership duties clarified in the app. The doc's "Ideal role profiles" table gives each role a fivefold gift, a Myers-Briggs leaning
     and three key strengths; the doc says its strength words were placeholders "to be swapped for GP
     strengths test categories", so `fit.strengths` holds the GP Strengths ids (gpstrengths.js) that say
     the same thing. `fit.work` (added Dec 2026) is the two kinds of work the role needs most, from the
@@ -26,6 +26,7 @@ var GP_JOB_SHARED = {
     { en: 'Attract, train and retain top talent for every department.', km: 'ទាក់ទាញ បណ្តុះបណ្តាល និងរក្សាមនុស្សដែលមានសមត្ថភាពខ្ពស់សម្រាប់គ្រប់នាយកដ្ឋាន។' },
     { en: 'Build scalable systems for people, finance, programmes and facilities.', km: 'បង្កើតប្រព័ន្ធដែលអាចពង្រីកបាន សម្រាប់បុគ្គលិក ហិរញ្ញវត្ថុ កម្មវិធី និងអគារទីកន្លែង។' },
     { en: 'Lead and coach the four department directors, with regular one-to-ones and quarterly goals.', km: 'ដឹកនាំ និងបង្វឹកនាយកនាយកដ្ឋានទាំងបួន ដោយជួបគ្នាមួយទល់មួយជាប្រចាំ និងមានគោលដៅប្រចាំត្រីមាស។' },
+    { en: 'Lead together. Each director recruits, welcomes, mentors and cares for their staff group. Both develop Cambodian leaders and review campus health and quarterly Rocks together.', km: 'ដឹកនាំរួមគ្នា។ នាយកម្នាក់ៗជ្រើសរើស ទទួលស្វាគមន៍ ណែនាំ និងថែទាំក្រុមបុគ្គលិករបស់ខ្លួន។ នាយកទាំងពីរបណ្តុះអ្នកដឹកនាំខ្មែរ និងពិនិត្យសុខភាពមូលដ្ឋាន និងគោលដៅប្រចាំត្រីមាសរួមគ្នា។' },
     { en: 'Approve the campus budget and annual plan, and report to YWAM GP leadership.', km: 'អនុម័តថវិកា និងផែនការប្រចាំឆ្នាំរបស់មូលដ្ឋាន ហើយរាយការណ៍ទៅថ្នាក់ដឹកនាំ YWAM GP។' },
     { en: 'Guard the spiritual health and culture of the campus: worship, intercession, accountability and care.', km: 'ថែរក្សាសុខភាពខាងវិញ្ញាណ និងវប្បធម៌របស់មូលដ្ឋាន៖ ការថ្វាយបង្គំ ការអធិស្ឋានអង្វរករ ការទទួលខុសត្រូវចំពោះគ្នា និងការយកចិត្តទុកដាក់ថែទាំគ្នា។' },
     { en: 'Keep the campus legally compliant and safe, including child protection.', km: 'ធ្វើឲ្យមូលដ្ឋានគោរពតាមច្បាប់ និងមានសុវត្ថិភាព រួមទាំងការការពារកុមារ។' }
@@ -52,7 +53,7 @@ var GP_JOBS = {
   /* ---------------- Campus Leadership ---------------- */
   'Campus Leadership|Campus Director#international': { kind: 'campus',
     title: { en: 'International Campus Director', km: 'នាយកមូលដ្ឋានអន្តរជាតិ' },
-    purpose: { en: 'Develop internationals into effective, long-term missionaries in Cambodia, and grow international partnerships.', km: 'អភិវឌ្ឍបុគ្គលិកបរទេសឲ្យក្លាយជាបេសកជនដែលបម្រើបានល្អ និងយូរអង្វែងនៅកម្ពុជា ហើយពង្រីកភាពជាដៃគូអន្តរជាតិ។' },
+    purpose: { en: 'Co-lead the campus, care for and develop international staff, and grow international partnerships.', km: 'ដឹកនាំមូលដ្ឋានរួមគ្នា ថែទាំ និងអភិវឌ្ឍបុគ្គលិកបរទេស ហើយពង្រីកភាពជាដៃគូអន្តរជាតិ។' },
     resp: [
       { en: 'Recruit international staff and students, and oversee their arrival, visas and onboarding.', km: 'ជ្រើសរើសបុគ្គលិក និងសិស្សបរទេស ហើយមើលការខុសត្រូវលើការមកដល់ ទិដ្ឋាការ និងការទទួលពួកគេឲ្យចូលធ្វើការ។' },
       { en: 'Train internationals in Khmer language, culture and how to serve under Cambodian leadership.', km: 'បង្ហាត់បុគ្គលិកបរទេសអំពីភាសាខ្មែរ វប្បធម៌ និងរបៀបបម្រើក្រោមការដឹកនាំរបស់ជនជាតិខ្មែរ។' },
@@ -64,7 +65,7 @@ var GP_JOBS = {
     fit: { work: ['dream', 'rally'], gifts: ['a'], mbti: 'NJ', style: { en: 'Big-picture, decisive', km: 'មើលឃើញរូបភាពធំ ហ៊ានសម្រេចចិត្ត' }, strengths: ['visionary', 'friendmaker', 'mentor'] } },
   'Campus Leadership|Campus Director#national': { kind: 'campus',
     title: { en: 'National Campus Director', km: 'នាយកមូលដ្ឋានជាតិ' },
-    purpose: { en: 'Develop Cambodian leaders who will lead the campus and the movement, and grow national partnerships.', km: 'អភិវឌ្ឍអ្នកដឹកនាំជនជាតិខ្មែរដែលនឹងដឹកនាំមូលដ្ឋាន និងចលនានេះ ហើយពង្រីកភាពជាដៃគូក្នុងប្រទេស។' },
+    purpose: { en: 'Co-lead the campus, care for and develop Cambodian staff, and grow national partnerships.', km: 'ដឹកនាំមូលដ្ឋានរួមគ្នា ថែទាំ និងអភិវឌ្ឍបុគ្គលិកខ្មែរ ហើយពង្រីកភាពជាដៃគូក្នុងប្រទេស។' },
     resp: [
       { en: 'Identify, disciple and mentor Cambodian staff into leadership, with a clear leadership pathway.', km: 'រកមើល បង្ហាត់បង្រៀនជាសិស្ស និងណែនាំបុគ្គលិកខ្មែរឲ្យឡើងជាអ្នកដឹកនាំ ដោយមានផ្លូវច្បាស់លាស់ទៅកាន់ភាពជាអ្នកដឹកនាំ។' },
       { en: 'Prepare Cambodian leaders to take over every ministry and department.', km: 'រៀបចំអ្នកដឹកនាំជនជាតិខ្មែរឲ្យទទួលដឹកនាំបន្តគ្រប់កិច្ចការបម្រើ និងគ្រប់នាយកដ្ឋាន។' },

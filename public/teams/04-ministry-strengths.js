@@ -25,8 +25,7 @@ S.lw=null; S.lwWeek=null; S.lwLoading=false; S.lwForm=null; S.lwTab=lwTabKept_()
    different My Ministry board. Not everyone has the same thing." Their title (orgTitleOf_)
    decides the order of the tabs, the line under it saying what the role is about, the four
    numbers at the top of Overview, and which kinds come first under "Log something":
-   - International Campus Director: vision, partners and new bases.
-   - National Campus Director: the staff and the week's rhythm.
+   - International and National Campus Directors share a layout, with separate staff groups.
    - Director of <department>: their own department — the Overview tab is "My department".
    - A Campus Director with no title yet: the whole base, as before.
    Every role opens on Overview each time the app is opened; a tab chosen stays only for

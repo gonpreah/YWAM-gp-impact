@@ -330,6 +330,59 @@ process.env.ANTHROPIC_API_KEY = 'test-key-not-real';
   delete process.env.GP_GEMINI_KEY; gsrv.close();
 }
 
+/* Page assistance uses the same background job but no task or directory context. */
+{
+  const {ctx,page}=await open('cora');
+  await page.evaluate(()=>{ S.view='week'; render(); });
+  await page.waitForSelector('#gaOpen',{timeout:5000});
+  await page.evaluate(()=>{
+    S.leadForm={type:'project',title:'Library',notes:'Private draft'};
+    document.getElementById('main').insertAdjacentHTML('beforeend','<input data-lf="title" value="Library"><textarea data-lf="notes" maxlength="2000">Private draft</textarea><button id="leadSave">Save</button>');
+  });
+  const count=T().length;
+  C.reply={reply:'Review your note',edits:[{index:1,value:'Shelves installed'},{index:29,value:'bad'},{index:1,value:'duplicate'}]};
+  await page.click('#gaOpen'); await page.fill('#gvText','We installed shelves today'); await page.click('#gvGo');
+  await page.waitForSelector('#gaApply',{timeout:7000});
+  const raw=C.calls.at(-1).messages[0].content;
+  ok('only the project title and field labels go with the words',JSON.parse(raw).summary==='Project · Library' && !/Private draft|Kanha|plumber/.test(raw));
+  ok('a draft leaves the form untouched and ignores duplicate or unknown edits',await page.inputValue('[data-lf=notes]')==='Private draft' && await page.locator('[data-ga]').count()===1);
+  await page.click('#gaApply');
+  ok('appends to the open draft without saving tasks',await page.inputValue('[data-lf=notes]')==='Private draft\nShelves installed' && count===T().length);
+  await page.click('#gaOpen'); await page.fill('#gvText','More shelves'); await page.click('#gvGo');
+  await page.waitForSelector('#gaApply',{timeout:7000});
+  await page.evaluate(()=>{document.querySelector('[data-lf=notes]').value='Changed';});
+  await page.click('#gaApply');
+  ok('a stale proposal cannot overwrite a newer edit',await page.inputValue('[data-lf=notes]')==='Changed');
+  const safeguards=await page.evaluate(()=>{
+    const d={data:{counted:{oneonone:2,partner:1}},draft:{oneonone:1,partner:0}};
+    S.leadDay=d;
+    document.querySelector('#leadSave').remove();
+    document.getElementById('main').insertAdjacentHTML('beforeend','<button id="daySave">Done</button>');
+    S.gv={page:gaPage_(),view:S.view,user:S.me.id};
+    gaReview_(S.gv,{reply:'Counts',edits:[{index:0,value:'5'},{index:1,value:'0'}]});
+    const changes=S.gv.review.changes.length;
+    gaDraw_(); gaApply_(S.gv);
+    return [changes,d.draft.oneonone,d.draft.partner];
+  });
+  ok('daily totals exclude existing logs and cannot fall below them',safeguards.join()==='1,3,0',safeguards);
+  const rock=await page.evaluate(()=>{
+    S.rk={form:{title:'Welcome',pct:20,note:'First day'}};
+    document.getElementById('main').insertAdjacentHTML('beforeend','<div id="rkForm"><input data-rkf="title" value="Welcome" maxlength="120"><input type="range" step="5" value="20" data-rkfpct><textarea data-rkf="note" maxlength="1200">First day</textarea></div>');
+    S.gv={page:gaPage_(),view:S.view,user:S.me.id};
+    gaReview_(S.gv,{edits:[{index:1,value:'150'}]});
+    const bad=S.gv.review.changes.length;
+    gaReview_(S.gv,{edits:[{index:1,value:'75'},{index:2,value:'Mentors ready'}]});
+    gaDraw_(); document.querySelector('[data-ga="1"]').checked=false;
+    gaApply_(S.gv);
+    return [bad,document.querySelector('[data-rkfpct]').value,document.querySelector('[data-rkf="note"]').value];
+  });
+  ok('Rock progress stays in range and deselected notes stay untouched',rock.join()==='0,75,First day',rock);
+  await page.click('#gaOpen'); await page.fill('#gvText','Call tomorrow'); await page.click('#gaTasks');
+  await page.waitForSelector('#gvText',{timeout:6000});
+  ok('hand off to Tasks keeps the words for review',await page.inputValue('#gvText')==='Call tomorrow');
+  await ctx.close();
+}
+
 ok('no page errors', errors.length === 0, errors.slice(0, 3).join(' | '));
 console.log('\n' + pass + ' passed, ' + fail + ' failed');
 await browser.close(); srv.close();

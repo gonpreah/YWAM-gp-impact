@@ -1114,6 +1114,7 @@ function gpScrollPut_(k){
   Object.keys(k.at).forEach(function(id){ var e=document.getElementById(id); if(e){ e.scrollTop=k.at[id][0]; e.scrollLeft=k.at[id][1]; } });
 }
 function render(){
+  if(S.gv && S.gv.page && (!S.me || S.me.id!==S.gv.user || S.view!==S.gv.view || !gvOn_())) gvClose_();
   var _gpKeep=gpScrollKeep_();
   if(window.gpDead) return;   // an error message is on screen; leave it there
   /* Whatever this render decides to show — the profile, the login form, an empty
@@ -1265,6 +1266,7 @@ function render(){
      takes the width (main.wide), its cards in columns; on a phone, unchanged. */
   m.classList.toggle('wide', S.view==='hosp' || (S.view==='ministry' && S.mmTab!=='okr' && !!S.leadShown) || S.view==='bdover' || S.view==='bdcamp' || S.view==='bdroom');
   if(S.view!==lastRenderedView){ window.scrollTo(0,0); lastRenderedView=S.view; }
+  if(typeof gaMount_==='function') gaMount_(m);
   bind();
   gpScrollPut_(_gpKeep);
   gpEaseResume_();

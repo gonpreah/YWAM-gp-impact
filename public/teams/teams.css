@@ -6791,3 +6791,10 @@ button.hgPerson { cursor:pointer; }
 .dayCount button[data-step="-1"] {background:transparent;color:inherit}
 .dayCount button:disabled {opacity:.45}
 #daySave {margin:0 12px 12px;width:calc(100% - 24px)}
+
+/* GP Assistant shares the voice sheet, above the project editor. */
+.gaBtn { display:block; margin:16px auto; width:auto; min-height:44px; }
+#gaLayer #gvScrim { z-index:120; }
+#gaLayer #gvSheet { z-index:121; overflow-wrap:anywhere; }
+.gaChange { display:flex; gap:12px; align-items:flex-start; padding:12px 0; white-space:pre-wrap; }
+.gaChange input { width:20px; height:20px; flex:none; }

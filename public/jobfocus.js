@@ -77,7 +77,7 @@ var JOB_FOCUS = {
   "Skills Training": { dept: "Campus Leadership",
     focus: "You disciple and support the leaders under Skills Training — meet them one-on-one, connect partners, teach, and carry responsibility for staff care and funding." },
   "Campus Director": { dept: "Campus Leadership",
-    focus: "You carry the vision and health of the whole campus — communication, partner relationships, finances, and planting the next base." }
+    focus: "Together you lead the campus, develop Cambodian leaders, care for staff and review campus health and quarterly Rocks. Each director leads onboarding and partnerships for their staff group." }
 };
 
 /* The focus for a ministry, or null when there is nothing written for it.
