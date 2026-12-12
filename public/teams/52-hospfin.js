@@ -71,7 +71,7 @@ function hfOverHtml_(D){
   var h='<div class="kfBudget kfHero" id="hfSum"><small>'+esc(D.month===D.thisMonth ? t('Spent this month') : gpT('Spent in {m}',{m:hfMonthName_(D.month)}))+'</small>'+
     '<div class="kfHeroTop"><div class="kfBig">'+kfUsd_(sp)+'</div><small>'+esc(prev.spent ? (diff>0 ? gpT('{a} more than last month',{a:kfUsd_(diff)}) : diff<0 ? gpT('{a} less than last month',{a:kfUsd_(-diff)}) : t('the same as last month')) : t('No budget yet — this is what was spent.'))+'</small></div></div>';
   h+='<div class="kfTiles" id="hfTiles">'+kfTile_(t('Guest-nights hosted'), String(n))+kfTile_(t('Cost a guest-night'), n ? kfUsd_(sp/n) : '–')+
-    kfTile_(t('Still out on advances'), kfUsd_(out), esc(gpT('{n} out now',{n:open.length})))+kfTile_(t('Receipts missing'), String(noRec), '', noRec?'bad':'good')+'</div>';
+    kfTile_(t('Still out on advances'), kfUsd_(out), kfAdvSplitHtml_(open))+kfTile_(t('Receipts missing'), String(noRec), '', noRec?'bad':'good')+'</div>';
   h+='<section class="kfCard" id="hfNights"><h3>🛏️ '+esc(t('Guest-nights this month'))+'</h3><p class="hint">'+esc(t('From SR Hospitality’s bookings — nothing to type. People living here are not counted.'))+'</p>'+
     '<div class="hfNights">'+[['teams','Teams'],['guests','Guests'],['speakers','Speakers'],['students','Students'],['volunteers','Volunteers']].map(function(k){ return '<div data-hfnight="'+k[0]+'"><b>'+(N[k[0]]||0)+'</b><span>'+esc(t(k[1]))+'</span></div>'; }).join('')+'</div></section>';
   var where=hfWhere_(hfHist_(D, D.month).cats);

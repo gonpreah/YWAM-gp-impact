@@ -77,6 +77,13 @@ function kfSubsHtml_(D){
     return '<button type="button" role="tab" data-kfsub="'+x[0]+'" class="'+(on?'on':'')+'" aria-selected="'+on+'"><span aria-hidden="true">'+x[1]+'</span> '+esc(t(x[2]))+(x[0]==='adv'&&n?' · '+n:'')+'</button>'; }).join('')+'</div>';
 }
 function kfTile_(lbl, v, sub, cls){ return '<div class="kfTile '+(cls||'')+'"><span>'+esc(lbl)+'</span><b>'+v+'</b>'+(sub?'<small>'+sub+'</small>':'')+'</div>'; }
+/* the advance money still out, Cash and ABA each on its own line (the dashboards' advance tile) */
+function kfAdvSplitHtml_(open){
+  var part=function(aba){ var l=open.filter(function(a){ return (a.kind==='aba')===aba; }); return { n:l.length, v:l.reduce(function(s,a){ return s+(a.amt-a.spent); },0) }; };
+  var c=part(false), b=part(true);
+  return '<span class="kfAdvSplit"><span data-advsplit="cash">💵 '+esc(t('Cash'))+' <b>'+kfUsd_(c.v)+'</b> · '+esc(gpT('{n} out now',{n:c.n}))+'</span>'+
+    '<span data-advsplit="aba">🏦 ABA <b>'+kfUsd_(b.v)+'</b> · '+esc(gpT('{n} out now',{n:b.n}))+'</span></span>';
+}
 function kfBarsHtml_(rows, id){
   var mx=Math.max.apply(null, [1].concat(rows.map(function(r){ return r[1]; })));
   return '<div class="kfBars"'+(id?' id="'+id+'"':'')+'>'+rows.map(function(r){ return '<div class="kfBarRow"><span>'+r[0]+'</span><div class="kfTr"><i style="width:'+(r[1]/mx*100)+'%"></i></div><span class="kfV">'+kfUsd_(r[1])+'</span></div>'; }).join('')+'</div>';
@@ -106,7 +113,7 @@ function kfOverHtml_(D){
   var row=Object.assign({}, kfHistRow_(D, D.week), { g:T.bills, o:T.other, ff:T.ff });
   var h='<div class="kfTiles" id="kfTiles">'+kfTile_(t('Budget'), kfUsd_(T.budget), esc(gpT('{n} meals this week',{n:meals})))+kfTile_(t('Spent'), kfUsd_(T.spent))+
     kfTile_(T.spent>T.budget ? t('Over') : t('Left'), kfUsd_(Math.abs(T.budget-T.spent)), '', T.spent>T.budget?'bad':'good')+
-    kfTile_(t('Cash on advance'), kfUsd_(cash), esc(gpT('{n} out now',{n:out.length})))+'</div>';
+    kfTile_(t('Out on advances'), kfUsd_(cash), kfAdvSplitHtml_(out))+'</div>';
   var where=kfWhere_(row, inc);
   h+='<section class="kfCard"><h3>'+esc(t('Where it went this week'))+'</h3>'+(where.length ? kfBarsHtml_(where, 'kfWhere') : '<p class="hint" id="kfWhere">'+esc(t('Nothing spent yet this week.'))+'</p>')+
     (!inc.ff && T.ff ? '<p class="hint">'+esc(gpT('Foreigner food ({a}) isn’t counted against the budget — change that on Budget.',{a:kfUsd_(T.ff)}))+'</p>' : '')+'</section>';

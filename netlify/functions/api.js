@@ -24010,7 +24010,7 @@ function ydcOut_(a, doc, raw) {
   const rent = doc.rent && typeof doc.rent === 'object' ? doc.rent : {};
   return { ok: true, today: baseToday_(), thisMonth: hfThisMonth_(), from: YDC_MAX.from, can: a.can, cats: YDC_CATS,
     students: doc.students && typeof doc.students === 'object' ? doc.students : {},
-    income: L('income'), sent: L('sent'), exp: L('exp'), fromAdv: fromAdv, advances: advances,
+    income: L('income'), other: L('other'), sent: L('sent'), exp: L('exp'), fromAdv: fromAdv, advances: advances,
     rent: { per: Number(rent.per) || 0, rooms: Number(rent.rooms) || 2, days: Number(rent.days) || 5 } };
 }
 async function getYdcFin(username, pin) {
@@ -24021,7 +24021,7 @@ async function getYdcFin(username, pin) {
 async function ydcFinSave(username, pin, op, x) {
   const a = await ydcAuth_(username, pin); if (a.out) return a.out;
   op = String(op || ''); x = x && typeof x === 'object' ? x : {};
-  if (['students', 'inc', 'incDel', 'sent', 'sentDel', 'exp', 'expDel', 'tick', 'rent', 'advSpend', 'advSpendDel', 'advSpendRec'].indexOf(op) < 0) return { ok: false, err: 'bad_op' };
+  if (['students', 'inc', 'incDel', 'oinc', 'oincDel', 'sent', 'sentDel', 'exp', 'expDel', 'tick', 'rent', 'advSpend', 'advSpendDel', 'advSpendRec'].indexOf(op) < 0) return { ok: false, err: 'bad_op' };
   const today = baseToday_(), now = new Date().toISOString(), s = a.s, who = { by: s.id, byName: s.name || '' };
   const amt = finiteNum_(x.amt, 0, YDC_MAX.amt), money = amt == null || amt <= 0 ? null : Math.round(amt * 100) / 100;
   const day = function (v) { const d = String(v || '').slice(0, 10); return dayNo_(d) != null && d >= YDC_MAX.from + '-01' && d <= today ? d : today; };
@@ -24033,7 +24033,7 @@ async function ydcFinSave(username, pin, op, x) {
     if (adv.settled) return { ok: false, err: 'settled' };
   }
   const res = await mutateKey_('ydcFin:' + a.campus, {}, function (d) {
-    ['income', 'sent', 'exp'].forEach(function (k) { if (!Array.isArray(d[k])) d[k] = []; });
+    ['income', 'other', 'sent', 'exp'].forEach(function (k) { if (!Array.isArray(d[k])) d[k] = []; });
     const del = function (k) { if (!id) return false; const n = d[k].length; d[k] = d[k].filter(function (r) { return r.id !== id; }); return n !== d[k].length; };
     const full = function (k) { return d[k].length >= YDC_MAX.items; };
     switch (op) {
@@ -24050,6 +24050,13 @@ async function ydcFinSave(username, pin, op, x) {
         d.income.push(Object.assign({ id: kfId_(), m: m, date: date, n: Math.round(n), months: [1, 2, 3].indexOf(Number(x.months)) > -1 ? Number(x.months) : 1,
           amt: money, into: YDC_INTO.indexOf(x.into) > -1 ? x.into : 'aba', note: str_(x.note, 120) || '', at: now }, who)); break; }
       case 'incDel': if (!del('income')) return { abort: true, ok: false, err: 'not_found' }; break;
+      case 'oinc': {
+        if (money == null) return { abort: true, ok: false, err: 'bad_amount' };
+        const from = str_(x.from, 80) || ''; if (!from.trim()) return { abort: true, ok: false, err: 'no_from' };
+        if (full('other')) return { abort: true, ok: false, err: 'too_many' };
+        d.other.push(Object.assign({ id: kfId_(), date: day(x.date), from: from, amt: money, into: YDC_INTO.indexOf(x.into) > -1 ? x.into : 'aba',
+          note: str_(x.note, 120) || '', at: now }, who)); break; }
+      case 'oincDel': if (!del('other')) return { abort: true, ok: false, err: 'not_found' }; break;
       case 'sent': {
         if (money == null) return { abort: true, ok: false, err: 'bad_amount' };
         if (full('sent')) return { abort: true, ok: false, err: 'too_many' };

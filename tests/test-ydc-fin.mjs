@@ -82,6 +82,17 @@ r = await save(Y, 'incDel', { id: r.income[1].id });
 ok('a payment can be deleted', r.income.length === 1);
 ok('deleting with no id removes nothing', (await save(Y, 'incDel', { id: '' })).err === 'not_found');
 
+console.log('=== other income ===');
+r = await save(Y, 'oinc', { from: 'Gift from a church', amt: 250, into: 'base', note: 'Christmas' });
+ok('other income is logged with where it came from', r.ok && r.other.length === 1 && r.other[0].from === 'Gift from a church' && r.other[0].amt === 250 && r.other[0].into === 'base');
+ok('no source is refused', (await save(Y, 'oinc', { from: '  ', amt: 5 })).err === 'no_from');
+ok('no amount is refused (other income)', (await save(Y, 'oinc', { from: 'Gift', amt: 0 })).err === 'bad_amount');
+r = await save(Y, 'oinc', { from: 'Bake sale', amt: 20, into: 'nowhere' });
+ok('an unknown fund falls back to the YDC ABA', r.other[1].into === 'aba');
+r = await save(Y, 'oincDel', { id: r.other[1].id });
+ok('other income can be deleted', r.other.length === 1);
+ok('deleting other income with no id removes nothing', (await save(Y, 'oincDel', { id: '' })).err === 'not_found');
+
 console.log('=== expenses (paid by the base) ===');
 r = await save(Y, 'exp', { cat: 'books', amt: 180, memo: 'Level 1 books', rec: false });
 ok('an expense is logged', r.ok && r.exp.length === 1 && r.exp[0].cat === 'books' && r.exp[0].rec === false);
