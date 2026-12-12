@@ -247,7 +247,7 @@ function lgCharHtml_(){
   if(!rank.length) return h+'<div class="lgCard lgLocked" id="lgNoChar"><div class="lgSprite">❓</div><p>'+esc(lg_('noTests'))+'</p><button class="lgBtn" id="lgGoTests">'+esc(lg_('goTests'))+'</button></div>'+lgNavHtml_();
   var C=rank[0].c, st=lgStats_(me), keys=LG_STATS.map(function(x){ return x[0]; }).filter(function(k){ return st[k]!=null; }),
     low=keys.slice().sort(function(a, b){ return st[a]-st[b]; }).slice(0, 2);
-  h+='<div class="lgCard" id="lgChar" data-lgclass="'+C.id+'"><div class="lgHero">'+lgCharSvg_(lgGearOf_(me), lgSex_(), 150)+'</div>'+
+  h+='<div class="lgCard" id="lgChar" data-lgclass="'+C.id+'"><div class="lgHero">'+lgCharSvg_(lgGearOf_(me), lgSex_(), 210, C.id)+'</div>'+
     '<div class="lgName">'+esc(lx_(C.name))+'</div><div class="lgTag">'+esc(lx_(C.tag))+'</div>'+
     lgStoryHtml_(C)+lgGearHtml_(me)+
     '<div class="lgStats" id="lgStats">'+LG_STATS.map(function(x){ return lgBarHtml_(x[0], st[x[0]]); }).join('')+'</div>'+
@@ -316,7 +316,7 @@ function lgYearHtml_(){
 function lgMyRocks_(){ if(typeof rocksAll_!=='function' || typeof rkQ_!=='function') return []; var Q=rkQ_(); return rocksAll_().filter(function(r){ return r.owner===S.me.id && r.year===Q.year && r.q===Q.q; }); }
 function lgCardHtml_(){
   var d=S.lg.d, me=lgMe_(), rank=lgRank_(me), C=rank.length ? rank[0].c : null, st=lgStats_(me), y=lgYear_(), rocks=lgMyRocks_();
-  var h=lgHeadHtml_('s_card')+'<div class="lgCard lgPlayer" id="lgPlayer"><div class="lgPTop"><div class="lgHero sm">'+(C ? lgCharSvg_(lgGearOf_(me), lgSex_(), 62) : '❓')+'</div><div><div class="lgName">'+esc(S.me.name||'')+'</div><div class="lgTag">'+esc(C ? lx_(C.name) : lg_('noTests'))+'</div></div></div>';
+  var h=lgHeadHtml_('s_card')+'<div class="lgCard lgPlayer" id="lgPlayer"><div class="lgPTop"><div class="lgHero sm">'+(C ? lgCharSvg_(lgGearOf_(me), lgSex_(), 84, C.id) : '❓')+'</div><div><div class="lgName">'+esc(S.me.name||'')+'</div><div class="lgTag">'+esc(C ? lx_(C.name) : lg_('noTests'))+'</div></div></div>';
   if(C) h+='<div class="lgStats">'+LG_STATS.map(function(x){ return lgBarHtml_(x[0], st[x[0]]); }).join('')+'</div>';
   h+='<div class="lgList"><b>'+esc(lg_('myGames'))+'</b>'+(d.games.length ? d.games.map(function(g){ return '<div>'+esc(lgGameName_(g))+'</div>'; }).join('') : '<div class="lgDim">—</div>')+'</div>';
   if(d.outside) h+='<div class="lgList"><b>'+esc(lg_('outsideL'))+'</b><div>'+esc(d.outside)+'</div></div>';
@@ -499,52 +499,182 @@ function lgGearOf_(me){
   LG_SLOTS.forEach(function(s){ if(!LG_GEAR[s].items[g[s]]) g[s]=''; });
   return g;
 }
-var LG_C = { ink:'#17150f', ink2:'#2a2721', skin:'#e9b98a', blue:'#1f44ff', blue7:'#1735cc', sky:'#b9c6ff', gold:'#ffb323', wood:'#a76a00', paper:'#fffdfa', red:'#c0341c' };
-function lgO_(){ return ' stroke="'+LG_C.ink+'" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"'; }
-function lgHelmSvg_(k){ var C=LG_C, o=lgO_();
-  if(k==='NT') return '<path d="M34 44Q34 14 60 14Q86 14 86 44Z" fill="'+C.gold+'"'+o+'/><rect x="34" y="36" width="52" height="9" rx="3" fill="'+C.sky+'"'+o+'/>';
-  if(k==='NF') return '<rect x="35" y="27" width="50" height="9" rx="4" fill="'+C.gold+'"'+o+'/><circle cx="60" cy="31" r="6" fill="'+C.blue+'"'+o+'/>';
-  if(k==='SJ') return '<path d="M33 46Q33 14 60 14Q87 14 87 46Z" fill="'+C.gold+'"'+o+'/><rect x="31" y="42" width="9" height="18" rx="3" fill="'+C.gold+'"'+o+'/><rect x="80" y="42" width="9" height="18" rx="3" fill="'+C.gold+'"'+o+'/><rect x="57" y="38" width="6" height="14" rx="2" fill="'+C.gold+'"'+o+'/>';
-  if(k==='SP') return '<path d="M35 40Q40 12 66 17Q89 22 85 40Z" fill="'+C.sky+'"'+o+'/><path d="M78 22q15-16 4-23q-1 13-11 19z" fill="'+C.gold+'"'+o+'/>';
-  return ''; }
-function lgWeaponSvg_(k){ var C=LG_C, o=lgO_();
-  if(k==='a') return '<path d="M96 28V150" fill="none"'+o+' stroke-width="5"/><path d="M98 30h22l-7 9l7 9h-22z" fill="'+C.gold+'"'+o+'/>';
-  if(k==='p') return '<path d="M86 112q16-3 24-24l9 5q-9 28-31 28z" fill="'+C.gold+'"'+o+'/><path d="M110 88l9 5" fill="none"'+o+'/>';
-  if(k==='e') return '<rect x="92" y="84" width="7" height="42" rx="2" fill="'+C.wood+'"'+o+'/><path d="M95 56q13 13 7 24q-7 9-14 0q-6-11 7-24z" fill="'+C.gold+'"'+o+'/><path d="M95 68q5 6 2 10q-3 3-5 0q-2-4 3-10z" fill="'+C.red+'"/>';
-  if(k==='s') return '<path d="M95 150V50q0-16 12-16q10 0 10 11" fill="none" stroke="'+C.ink+'" stroke-width="9" stroke-linecap="round"/><path d="M95 150V50q0-16 12-16q10 0 10 11" fill="none" stroke="'+C.wood+'" stroke-width="4" stroke-linecap="round"/>';
-  if(k==='t') return '<path d="M91 104V52l4-8l4 8v52z" fill="'+C.paper+'"'+o+'/><rect x="83" y="102" width="24" height="6" rx="2" fill="'+C.gold+'"'+o+'/><rect x="92" y="108" width="6" height="12" rx="2" fill="'+C.wood+'"'+o+'/>';
-  return ''; }
-function lgBootsSvg_(k){ var C=LG_C, o=lgO_(), two=function(f){ return f(38)+f(62); };
-  if(k==='doing') return two(function(x){ return '<rect x="'+x+'" y="140" width="20" height="15" rx="4" fill="'+C.wood+'"'+o+'/><path d="M'+x+' 151h20" fill="none"'+o+'/>'; });
-  if(k==='leading') return two(function(x){ return '<rect x="'+(x+2)+'" y="128" width="16" height="27" rx="4" fill="'+C.ink2+'"'+o+'/><rect x="'+x+'" y="126" width="20" height="8" rx="3" fill="'+C.gold+'"'+o+'/>'; });
-  if(k==='relating') return two(function(x){ return '<rect x="'+(x+3)+'" y="140" width="14" height="10" rx="4" fill="'+C.skin+'"'+o+'/><rect x="'+x+'" y="150" width="20" height="5" rx="2" fill="'+C.wood+'"'+o+'/><path d="M'+(x+4)+' 150l6-9l6 9" fill="none"'+o+'/>'; });
-  if(k==='thinking') return two(function(x){ return '<rect x="'+x+'" y="137" width="20" height="18" rx="5" fill="'+C.sky+'"'+o+'/><circle cx="'+(x+10)+'" cy="146" r="4" fill="'+C.gold+'"'+o+' stroke-width="2"/>'; });
-  return two(function(x){ return '<rect x="'+(x+3)+'" y="144" width="14" height="10" rx="4" fill="'+C.skin+'"'+o+'/>'; }); }
-function lgShieldSvg_(k){ var C=LG_C, o=lgO_(), e='';
+var LG_C = { ink:'#17150f', skin:'#f0c29a', skinSh:'#d99f73', hair:'#2a1d16', hairHi:'#5a4336', blue:'#1f44ff', blueSh:'#1735cc', blueHi:'#6f88ff', sky:'#b9c6ff', skySh:'#8c9df0',
+  gold:'#ffb323', goldSh:'#d98a00', goldHi:'#ffe09a', steel:'#c9d2e3', steelSh:'#8f9bb5', steelHi:'#f4f7fd', wood:'#a76a00', woodSh:'#7a4d00', leather:'#6b4226', leatherSh:'#46290f',
+  paper:'#fffdfa', paperSh:'#e6dccb', red:'#e0492f', redSh:'#a32d1a', blush:'#f29b8e', pants:'#2b2f45', pantsSh:'#1c1f31', ivory:'#f6ead0', ivorySh:'#d9c49a', white:'#ffffff', halo:'#f2ece3' };
+/* each class wears its own cape: [colour, shade] */
+var LG_CAPE = { pioneer:['#e0492f','#a32d1a'], herald:['#ffb323','#d98a00'], shepherd:['#1e7a4c','#14573a'], sage:['#6a4bd6','#4a32a3'], watchman:['#33415f','#222c44'],
+  builder:['#a76a00','#7a4d00'], strategist:['#1735cc','#0f2590'], maker:['#d6408f','#a12a69'], host:['#e58a1f','#b3660d'], captain:['#8c1c2c','#5f101c'] };
+function lgO_(w){ return ' stroke="'+LG_C.ink+'" stroke-width="'+(w||4)+'" stroke-linejoin="round" stroke-linecap="round"'; }
+function lgP_(d, fill, w){ return '<path d="'+d+'" fill="'+fill+'"'+lgO_(w)+'/>'; }          /* an outlined shape */
+function lgN_(d, fill, op){ return '<path d="'+d+'" fill="'+fill+'"'+(op?' opacity="'+op+'"':'')+'/>'; }   /* shading, no outline */
+function lgS_(d, col, w){ return '<path d="'+d+'" fill="none" stroke="'+col+'" stroke-width="'+(w||3)+'" stroke-linecap="round" stroke-linejoin="round"/>'; }
+function lgDot_(x, y, r, fill, w){ return '<circle cx="'+x+'" cy="'+y+'" r="'+r+'" fill="'+fill+'"'+(w===0?'':lgO_(w||3))+'/>'; }
+function lgLimb_(x1, y1, x2, y2, w, col){ var d='M'+x1+' '+y1+'L'+x2+' '+y2; return lgS_(d, LG_C.ink, w+7)+lgS_(d, col, w); }
+function lgSpark_(x, y, r, fill){ var q=r*0.28; return '<path d="M'+x+' '+(y-r)+'L'+(x+q)+' '+(y-q)+'L'+(x+r)+' '+y+'L'+(x+q)+' '+(y+q)+'L'+x+' '+(y+r)+'L'+(x-q)+' '+(y+q)+'L'+(x-r)+' '+y+'L'+(x-q)+' '+(y-q)+'Z" fill="'+fill+'"/>'; }
+
+function lgHelmSvg_(k){ var C=LG_C, s='';
+  if(k==='NT'){   /* Thinker's visor: a polished dome, a raised glass visor, a gem on top */
+    s+=lgP_('M70 88Q68 34 120 34Q172 34 170 88Q120 74 70 88Z', C.steel);
+    s+=lgN_('M150 44Q168 60 167 84Q160 80 152 78Q156 60 150 44Z', C.steelSh)+lgS_('M88 56Q98 42 116 40', C.steelHi, 5);
+    s+=lgP_('M78 66Q120 52 162 66V80Q120 66 78 80Z', C.sky, 3)+lgS_('M90 68Q104 62 116 61', C.white, 3)+lgN_('M140 62Q152 64 160 68V78Q152 73 140 71Z', C.skySh);
+    s+=lgP_('M68 86Q120 70 172 86V96Q120 80 68 96Z', C.gold, 3)+lgN_('M68 92Q120 76 172 92V96Q120 80 68 96Z', C.goldSh);
+    s+=lgDot_(82,88,2.200,C.goldHi,0)+lgDot_(120,80,2.200,C.goldHi,0)+lgDot_(158,88,2.200,C.goldHi,0);
+    s+=lgP_('M114 34L120 22L126 34Z', C.gold, 3)+lgDot_(120,19,5,C.blue,3)+lgDot_(118.500,17.500,1.500,C.white,0);
+  }
+  if(k==='NF'){   /* Guide's circlet: a gold band, a blue gem, two wings and a star */
+    s+=lgP_('M70 74Q60 58 46 56Q52 70 50 82Q62 84 72 82Z', C.paper, 3)+lgS_('M54 66Q62 70 68 76', C.paperSh, 2.500);
+    s+=lgP_('M170 74Q180 58 194 56Q188 70 190 82Q178 84 168 82Z', C.paper, 3)+lgS_('M186 66Q178 70 172 76', C.paperSh, 2.500);
+    s+=lgP_('M70 72Q120 54 170 72V84Q120 66 70 84Z', C.gold, 3.500)+lgN_('M70 80Q120 62 170 80V84Q120 66 70 84Z', C.goldSh)+lgS_('M84 68Q100 62 112 61', C.goldHi, 3);
+    s+=lgP_('M120 52L131 66L120 80L109 66Z', C.blue, 3.500)+lgN_('M120 52L131 66L120 80Z', C.blueSh)+lgN_('M120 56L114 66L120 64Z', C.blueHi);
+    s+=lgDot_(92,71,3,C.red,2.500)+lgDot_(148,71,3,C.red,2.500);
+    s+=lgSpark_(120,34,9,C.gold)+lgSpark_(120,34,4,C.goldHi);
+  }
+  if(k==='SJ'){   /* Keeper's helm: a full helm with cheek guards, a nose guard and a red crest */
+    s+=lgP_('M106 40Q92 4 124 8Q152 10 150 46Q136 30 120 34Q112 34 106 40Z', C.red)+lgN_('M134 14Q150 22 148 44Q140 34 132 32Q138 24 134 14Z', C.redSh)+lgS_('M112 30Q112 16 124 14', C.blush, 3);
+    s+=lgP_('M68 92Q66 32 120 32Q174 32 172 92Q150 80 120 80Q90 80 68 92Z', C.steel);
+    s+=lgN_('M152 42Q172 60 170 90Q162 86 154 83Q158 62 152 42Z', C.steelSh)+lgS_('M86 58Q96 44 114 40', C.steelHi, 5);
+    s+=lgP_('M68 88Q64 112 76 128Q84 122 84 108V86Z', C.steel, 3.500)+lgP_('M172 88Q176 112 164 128Q156 122 156 108V86Z', C.steel, 3.500)+lgN_('M168 92Q172 110 164 124Q160 118 160 108Z', C.steelSh);
+    s+=lgP_('M66 84Q120 68 174 84V94Q120 78 66 94Z', C.gold, 3)+lgN_('M66 90Q120 74 174 90V94Q120 78 66 94Z', C.goldSh);
+    s+=lgP_('M115 78H125V104Q120 108 115 104Z', C.gold, 3)+lgN_('M121 80H125V104Q122 106 121 105Z', C.goldSh);
+    s+=lgDot_(80,87,2.200,C.goldHi,0)+lgDot_(100,82,2.200,C.goldHi,0)+lgDot_(140,82,2.200,C.goldHi,0)+lgDot_(160,87,2.200,C.goldHi,0)+lgDot_(76,112,2,C.steelHi,0)+lgDot_(164,112,2,C.steelSh,0);
+  }
+  if(k==='SP'){   /* Scout's cap: a soft cap with a brim, a band and a long feather */
+    s+=lgP_('M148 48Q170 8 202 6Q196 30 168 56Z', C.gold, 3.500)+lgN_('M168 56Q192 32 202 6Q190 40 172 58Z', C.goldSh)+lgS_('M154 48Q176 22 198 10', C.ink, 2)+lgN_('M196 8Q204 4 204 12Q200 14 196 8Z', C.red);
+    s+=lgP_('M70 84Q70 34 122 34Q170 36 170 84Q120 66 70 84Z', C.sky)+lgN_('M150 44Q168 58 168 82Q160 78 152 76Q156 60 150 44Z', C.skySh)+lgS_('M88 56Q98 44 114 41', C.white, 5);
+    s+=lgP_('M70 76Q120 58 170 76V86Q120 68 70 86Z', C.blue, 3)+lgN_('M70 82Q120 64 170 82V86Q120 68 70 86Z', C.blueSh);
+    s+=lgP_('M56 90Q120 62 184 90Q186 98 178 98Q120 78 62 98Q54 98 56 90Z', C.sky, 3.500)+lgN_('M62 96Q120 76 178 96Q120 80 62 96Z', C.skySh)+lgDot_(152,74,5,C.gold,3)+lgDot_(150.500,72.500,1.500,C.goldHi,0);
+  }
+  return s; }
+
+/* the weapon is held in the right hand at (182,203) */
+function lgWeaponSvg_(k){ var C=LG_C, s='';
+  if(k==='a'){   /* Trailblazer's banner */
+    s+=lgS_('M182 44V284', C.ink, 11)+lgS_('M182 44V284', C.wood, 5.500)+lgS_('M180 60V276', C.goldHi, 1.500);
+    s+=lgP_('M186 50H234L221 68L234 86H186Z', C.gold)+lgN_('M186 76H226L234 86H186Z', C.goldSh)+lgS_('M190 56H222', C.goldHi, 3);
+    s+=lgSpark_(204,68,11,C.blue)+lgSpark_(204,68,4.500,C.blueHi);
+    s+=lgP_('M186 90H214L208 99L214 108H186Z', C.red, 3)+lgN_('M186 102H210L214 108H186Z', C.redSh);
+    s+=lgDot_(182,38,7,C.gold,3.500)+lgDot_(180,36,2,C.goldHi,0)+lgP_('M175 280H189V288H175Z', C.gold, 3);
+  }
+  if(k==='p'){   /* Watchman's horn */
+    s+=lgS_('M180 212Q160 236 176 252', C.leather, 3);
+    s+=lgP_('M170 210Q200 206 214 150L236 160Q222 226 174 230Z', C.ivory)+lgN_('M178 222Q214 214 230 162L236 160Q222 226 174 230Z', C.ivorySh)+lgS_('M184 208Q204 198 214 168', C.white, 3);
+    s+=lgP_('M210 146L240 160L236 170L206 156Z', C.gold, 3.500)+lgN_('M222 160L238 168L236 170L208 158Z', C.goldSh);
+    s+=lgP_('M168 206H180V232H168Z', C.gold, 3.500)+lgN_('M175 208H180V230H175Z', C.goldSh)+lgP_('M194 200L204 204L198 226L188 224Z', C.gold, 3);
+    s+=lgS_('M228 138Q232 132 230 124', C.gold, 3.500)+lgS_('M238 142Q244 134 242 122', C.gold, 3.500)+lgS_('M218 136Q220 130 218 126', C.gold, 3.500);
+  }
+  if(k==='e'){   /* Herald's torch */
+    s+=lgP_('M176 152H188L186 252Q182 256 178 252Z', C.wood)+lgN_('M183 154H188L186 252Q184 254 183 253Z', C.woodSh)+lgS_('M177 172H187M177 232H187', C.leatherSh, 3);
+    s+=lgP_('M166 134H198L192 156H172Z', C.gold)+lgN_('M186 136H198L192 156H184Z', C.goldSh)+lgS_('M172 139H182', C.goldHi, 3);
+    s+=lgP_('M182 62Q210 92 204 118Q200 138 182 138Q164 138 160 118Q156 98 170 84Q172 96 178 96Q174 80 182 62Z', C.red);
+    s+=lgN_('M182 84Q198 104 194 120Q191 132 182 132Q173 132 170 120Q168 108 176 100Q178 108 181 106Q178 96 182 84Z', C.gold);
+    s+=lgN_('M182 106Q190 116 188 124Q186 130 182 130Q178 130 176 124Q175 118 182 106Z', C.goldHi);
+    s+=lgSpark_(208,70,5,C.gold)+lgSpark_(158,66,4,C.gold)+lgDot_(200,52,2,C.red,0)+lgDot_(166,48,1.800,C.gold,0);
+  }
+  if(k==='s'){   /* Shepherd's staff */
+    s+=lgS_('M182 284V82Q182 46 206 46Q228 46 228 68Q228 84 212 84', C.ink, 13)+lgS_('M182 284V82Q182 46 206 46Q228 46 228 68Q228 84 212 84', C.wood, 6.500)+lgS_('M180 270V86Q180 52 202 49', C.goldHi, 1.800);
+    s+=lgP_('M175 118H189V130H175Z', C.gold, 3)+lgP_('M175 268H189V288H175Z', C.gold, 3)+lgN_('M184 270H189V288H184Z', C.goldSh);
+    s+=lgS_('M186 124Q196 132 194 144', C.leather, 2.500)+lgP_('M188 144H200L198 160Q194 164 190 160Z', C.gold, 3)+lgN_('M191 148H197V157H191Z', C.goldHi)+lgSpark_(194,152,3.500,C.red);
+  }
+  if(k==='t'){   /* Teacher's sword */
+    s+=lgP_('M174 190V70L182 46L190 70V190Z', C.steel)+lgN_('M182 46L190 70V190H182Z', C.steelSh)+lgS_('M178 76V182', C.steelHi, 2.500)+lgS_('M182 60V186', C.ink, 1.500);
+    s+=lgP_('M158 186Q182 178 206 186V198Q182 190 158 198Z', C.gold)+lgN_('M158 194Q182 186 206 194V198Q182 190 158 198Z', C.goldSh)+lgDot_(182,190,4,C.blue,2.500)+lgDot_(158,192,4.500,C.gold,3)+lgDot_(206,192,4.500,C.gold,3);
+    s+=lgP_('M177 196H187V222H177Z', C.leather, 3.500)+lgS_('M177 204H187M177 212H187', C.leatherSh, 2.500)+lgDot_(182,228,7,C.gold,3.500)+lgDot_(180,226,2,C.goldHi,0);
+    s+=lgSpark_(198,56,6,C.goldHi)+lgSpark_(166,84,3.500,C.goldHi);
+  }
+  return s; }
+
+/* one boot: x = the leg's left edge (leg 22 wide), d = 1 toe to the right, -1 toe to the left */
+function lgBoot_(k, x, d){ var C=LG_C, s='', m=x+11;
+  var X=function(v){ return d>0 ? x+v : x+22-v; };           /* mirror a point for the left foot */
+  var sh=function(pts){ return 'M'+pts.map(function(p){ return X(p[0])+' '+p[1]; }).join('L')+'Z'; };
+  if(k==='doing'){   /* Work boots: thick sole, steel toe, laces */
+    s+=lgP_(sh([[-3,240],[25,240],[25,262],[38,268],[38,280],[-3,280]]), C.leather)+lgN_(sh([[18,242],[25,242],[25,262],[38,268],[38,274],[18,274]]), C.leatherSh, .55);
+    s+=lgP_(sh([[24,264],[38,268],[38,278],[24,278]]), C.steel, 3)+lgP_(sh([[-5,278],[40,278],[40,288],[-5,288]]), C.ink, 3)+lgS_(sh([[-1,283],[36,283]]).replace('Z',''), C.steelSh, 2);
+    s+=lgP_(sh([[-5,236],[27,236],[27,246],[-5,246]]), C.wood, 3)+lgS_('M'+X(4)+' 252L'+X(16)+' 256M'+X(4)+' 260L'+X(16)+' 264M'+X(4)+' 268L'+X(16)+' 272', C.goldHi, 2.500);
+  } else if(k==='leading'){   /* Captain's boots: tall, folded gold cuff, a star spur */
+    s+=lgP_(sh([[-3,220],[25,220],[25,262],[38,268],[38,282],[-3,282]]), C.pants)+lgN_(sh([[17,222],[25,222],[25,262],[38,268],[38,276],[17,276]]), C.ink, .45)+lgS_('M'+X(3)+' 236V272', C.steelSh, 2.500);
+    s+=lgP_(sh([[-6,214],[28,214],[30,232],[-8,232]]), C.gold, 3.500)+lgN_(sh([[-7,226],[29,226],[30,232],[-8,232]]), C.goldSh)+lgS_('M'+X(0)+' 219H'+X(14), C.goldHi, 2.500);
+    s+=lgP_(sh([[-5,280],[40,280],[40,288],[-5,288]]), C.ink, 3)+lgP_(sh([[-3,258],[25,258],[25,265],[-3,265]]), C.gold, 2.500)+lgSpark_(X(-6),262,6,C.gold)+lgSpark_(X(-6),262,2.500,C.goldHi);
+  } else if(k==='relating'){   /* Walking sandals: an open foot, crossed straps */
+    s+=lgP_(sh([[0,244],[22,244],[22,264],[36,270],[36,280],[0,280]]), C.skin)+lgN_(sh([[15,246],[22,246],[22,264],[36,270],[36,276],[15,276]]), C.skinSh, .6);
+    s+=lgS_('M'+X(28)+' 272V279M'+X(32)+' 273V279', C.skinSh, 1.800);
+    s+=lgP_(sh([[-4,278],[40,278],[40,287],[-4,287]]), C.leather, 3)+lgN_(sh([[-2,283],[38,283],[38,286],[-2,286]]), C.leatherSh);
+    s+=lgS_('M'+X(0)+' 250L'+X(22)+' 262M'+X(22)+' 250L'+X(0)+' 262M'+X(20)+' 270L'+X(34)+' 278', C.ink, 7)+lgS_('M'+X(0)+' 250L'+X(22)+' 262M'+X(22)+' 250L'+X(0)+' 262M'+X(20)+' 270L'+X(34)+' 278', C.wood, 3.500);
+    s+=lgDot_(m,256,3.500,C.gold,2.500);
+  } else if(k==='thinking'){   /* Pathfinder boots: soft boots, a compass at the ankle, a wing at the heel */
+    s+=lgP_(sh([[-10,246],[-24,236],[-22,252],[-12,262]]), C.paper, 3)+lgS_('M'+X(-20)+' 242L'+X(-12)+' 252', C.paperSh, 2);
+    s+=lgP_(sh([[-3,234],[25,234],[25,262],[38,268],[38,280],[-3,280]]), C.sky)+lgN_(sh([[17,236],[25,236],[25,262],[38,268],[38,275],[17,275]]), C.skySh)+lgS_('M'+X(3)+' 244V270', C.white, 2.500);
+    s+=lgP_(sh([[-5,230],[27,230],[27,240],[-5,240]]), C.blue, 3)+lgP_(sh([[-5,278],[40,278],[40,288],[-5,288]]), C.blueSh, 3);
+    s+=lgDot_(m,256,7.500,C.gold,3)+lgDot_(m,256,4,C.paper,0)+lgN_('M'+m+' 251L'+(m+2)+' 256L'+m+' 261L'+(m-2)+' 256Z', C.red);
+  } else {           /* no strengths test yet: plain shoes */
+    s+=lgP_(sh([[-2,256],[24,256],[24,266],[36,270],[36,282],[-2,282]]), C.leatherSh)+lgP_(sh([[-4,280],[38,280],[38,287],[-4,287]]), C.ink, 3);
+  }
+  return s; }
+function lgBootsSvg_(k){ return lgBoot_(k, 94, -1)+lgBoot_(k, 124, 1); }
+
+/* the shield sits on the left arm, centred on (58,198) */
+function lgShieldSvg_(k){ var C=LG_C, s='', e='';
   if(!k) return '';
-  if(k==='dream') e='<path d="M27 90l3 7h7l-6 5l2 7l-6-4l-6 4l2-7l-6-5h7z" fill="'+C.gold+'"'+o+' stroke-width="2"/>';
-  if(k==='plan') e='<path d="M19 93h16M19 101h16M19 109h16M23 89v24M31 89v24" fill="none"'+o+' stroke-width="2"/>';
-  if(k==='weigh') e='<path d="M27 90v20M18 96h18M18 96l-3 9h6zM36 96l-3 9h6z" fill="'+C.gold+'"'+o+' stroke-width="2"/>';
-  if(k==='rally') e='<path d="M22 90v22" fill="none"'+o+' stroke-width="2.5"/><path d="M23 91h13l-4 5l4 5h-13z" fill="'+C.gold+'"'+o+' stroke-width="2"/>';
-  if(k==='help') e='<path d="M27 111q-11-8-11-14q0-6 5.500-6q3.500 0 5.500 4q2-4 5.500-4q5.500 0 5.500 6q0 6-11 14z" fill="'+C.red+'"'+o+' stroke-width="2"/>';
-  if(k==='finish') e='<path d="M18 100l6 7l12-14" fill="none" stroke="'+C.blue+'" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>';
-  return '<path d="M10 82h34v18q0 15-17 22q-17-7-17-22z" fill="'+C.paper+'"'+o+'/>'+e; }
-/* the whole character: gear = {helm, weapon, boots, shield}, sex 'm' | 'f' */
-function lgCharSvg_(gear, sex, w){
-  var C=LG_C, o=lgO_(), g=gear||{}, girl=sex==='f';
-  var s='<svg class="lgChar" data-lgsexpic="'+(girl?'f':'m')+'" role="img" aria-label="'+esc(lg_('charAlt'))+'" viewBox="0 0 124 160" width="'+(w||124)+'" height="'+Math.round((w||124)*160/124)+'">';
-  if(girl) s+='<rect x="32" y="34" width="12" height="44" rx="6" fill="'+C.ink2+'"'+o+'/><rect x="76" y="34" width="12" height="44" rx="6" fill="'+C.ink2+'"'+o+'/>';
-  s+='<rect x="44" y="116" width="13" height="30" fill="'+C.ink2+'"'+o+'/><rect x="63" y="116" width="13" height="30" fill="'+C.ink2+'"'+o+'/>'+lgBootsSvg_(g.boots);
-  s+='<rect x="80" y="76" width="14" height="36" rx="7" fill="'+C.blue7+'"'+o+'/><rect x="26" y="76" width="14" height="36" rx="7" fill="'+C.blue7+'"'+o+'/>';
-  s+=(girl ? '<path d="M38 82q0-10 10-10h24q10 0 10 10v30l6 14h-56l6-14z" fill="'+C.blue+'"'+o+'/>' : '<rect x="38" y="72" width="44" height="50" rx="10" fill="'+C.blue+'"'+o+'/>')+'<rect x="38" y="103" width="44" height="7" fill="'+C.ink+'"/><rect x="55" y="101" width="10" height="11" rx="2" fill="'+C.gold+'"'+o+' stroke-width="2"/>';
-  s+='<circle cx="60" cy="46" r="24" fill="'+C.skin+'"'+o+'/><path d="M37 44Q38 20 60 20Q82 20 83 44Q72 33 60 33Q48 33 37 44Z" fill="'+C.ink2+'"'+o+'/>';
-  s+='<circle cx="51" cy="49" r="2.800" fill="'+C.ink+'"/><circle cx="69" cy="49" r="2.800" fill="'+C.ink+'"/><path d="M52 58Q60 64 68 58" fill="none"'+o+' stroke-width="2.500"/>';
-  s+=lgHelmSvg_(g.helm)+lgWeaponSvg_(g.weapon)+'<circle cx="89" cy="112" r="6.500" fill="'+C.skin+'"'+o+'/>'+lgShieldSvg_(g.shield)+(g.shield ? '' : '<circle cx="31" cy="112" r="6.500" fill="'+C.skin+'"'+o+'/>');
+  s+=lgP_('M24 162Q58 152 92 162V200Q92 230 58 246Q24 230 24 200Z', C.steel)+lgN_('M58 156Q76 157 92 162V200Q92 230 58 246Z', C.steelSh, .55);
+  s+=lgP_('M32 170Q58 162 84 170V199Q84 223 58 236Q32 223 32 199Z', C.blue, 3)+lgN_('M58 165Q72 166 84 170V199Q84 223 58 236Z', C.blueSh)+lgS_('M38 176Q46 172 54 171', C.blueHi, 3);
+  s+=lgDot_(28,168,2,C.steelHi,0)+lgDot_(88,168,2,C.steelHi,0)+lgDot_(27,200,2,C.steelHi,0)+lgDot_(89,200,2,C.steelHi,0)+lgDot_(58,241,2,C.steelHi,0);
+  if(k==='dream') e=lgSpark_(58,198,19,C.gold)+lgSpark_(58,198,8,C.goldHi)+lgSpark_(74,180,5,C.paper)+lgSpark_(42,216,4,C.paper);
+  if(k==='plan') e=lgP_('M44 184H72V214H44Z', C.paper, 3)+lgS_('M49 192H67M49 199H67M49 206H60', C.blueSh, 2.500)+lgP_('M64 204L70 198L76 204L70 216Z', C.gold, 2.500);
+  if(k==='weigh') e=lgS_('M58 182V216M48 216H68', C.gold, 4)+lgS_('M42 188H74', C.gold, 4)+lgP_('M36 200H48Q46 208 42 208Q38 208 36 200Z', C.paper, 2.500)+lgP_('M68 200H80Q78 208 74 208Q70 208 68 200Z', C.paper, 2.500)+lgS_('M42 188L37 200M42 188L47 200M74 188L69 200M74 188L79 200', C.goldHi, 1.500)+lgDot_(58,181,3.500,C.goldHi,2);
+  if(k==='rally') e=lgS_('M46 180V220', C.paper, 4)+lgP_('M48 181H76L69 191L76 201H48Z', C.gold, 3)+lgN_('M48 195H72L76 201H48Z', C.goldSh)+lgSpark_(59,191,5,C.red);
+  if(k==='help') e=lgP_('M58 220Q38 206 38 193Q38 182 47.500 182Q54 182 58 190Q62 182 68.500 182Q78 182 78 193Q78 206 58 220Z', C.red, 3)+lgN_('M58 220Q78 206 78 193Q78 186 74 183.500Q76 200 58 214Z', C.redSh)+lgS_('M45 190Q46 186 50 186', C.blush, 2.500);
+  if(k==='finish') e=lgS_('M42 198L54 211L76 184', C.ink, 12)+lgS_('M42 198L54 211L76 184', C.gold, 6.500)+lgS_('M44 197L54 207', C.goldHi, 2);
+  return s+e; }
+
+/* the whole character: gear = {helm, weapon, boots, shield}, sex 'm' | 'f', w = width in px, cls = the class (its cape) */
+function lgCharSvg_(gear, sex, w, cls){
+  var C=LG_C, g=gear||{}, girl=sex==='f', cape=LG_CAPE[cls]||[C.red, C.redSh], W=w||200;
+  var s='<svg class="lgChar" data-lgsexpic="'+(girl?'f':'m')+'" role="img" aria-label="'+esc(lg_('charAlt'))+'" viewBox="0 0 244 296" width="'+W+'" height="'+Math.round(W*296/244)+'">';
+  /* backdrop: a soft disc, sparks, the ground */
+  s+='<circle cx="120" cy="150" r="112" fill="'+C.halo+'"/>'+lgSpark_(28,60,7,C.gold)+lgSpark_(216,118,5,C.gold)+lgSpark_(36,262,4,C.sky)+lgSpark_(210,30,4,C.sky);
+  s+='<ellipse cx="120" cy="286" rx="78" ry="8" fill="'+C.ink+'" opacity=".16"/>';
+  /* cape */
+  s+=lgP_('M88 142Q56 196 60 262Q90 254 120 262Q150 254 180 262Q184 196 152 142Z', cape[0])+lgN_('M152 142Q184 196 180 262Q166 258 152 258Q162 200 140 144Z', cape[1])+lgS_('M92 232Q88 246 90 256M150 236Q152 246 150 257', cape[1], 2.500);
+  /* long hair behind */
+  if(girl) s+=lgP_('M72 86Q54 150 72 190Q84 196 96 188L100 120Q150 110 144 188Q156 196 168 190Q186 150 168 86Z', C.hair)+lgS_('M70 150Q68 170 76 184M172 150Q172 170 166 184', C.hairHi, 2.500);
+  /* legs and boots */
+  s+=lgP_('M94 204H116V262H94Z', C.pants)+lgP_('M124 204H146V262H124Z', C.pants)+lgN_('M110 206H116V260H110ZM140 206H146V260H140Z', C.pantsSh)+lgBootsSvg_(g.boots);
+  /* neck */
+  s+=lgP_('M110 126H130V146H110Z', C.skin, 3.500)+lgN_('M110 134Q120 142 130 134V144H110Z', C.skinSh);
+  /* tunic */
+  if(girl) s+=lgP_('M84 152Q84 138 98 138H142Q156 138 156 152V200L168 226Q120 240 72 226L84 200Z', C.blue)+lgN_('M144 138Q156 139 156 152V200L168 226Q156 230 144 232Z', C.blueSh)+lgS_('M98 214L94 230M120 216V234M142 214L146 230', C.blueSh, 2.500)+lgS_('M76 226Q120 238 164 226', C.gold, 3);
+  else s+=lgP_('M84 152Q84 138 98 138H142Q156 138 156 152V214Q120 224 84 214Z', C.blue)+lgN_('M144 138Q156 139 156 152V214Q150 216 144 217Z', C.blueSh)+lgS_('M86 212Q120 221 154 212', C.gold, 3);
+  /* breastplate with the spark, belt, pauldrons */
+  s+=lgP_('M98 142H142V168Q142 182 120 188Q98 182 98 168Z', C.steel, 3.500)+lgN_('M130 144H142V168Q142 182 120 188Q130 180 130 168Z', C.steelSh)+lgS_('M103 148V164', C.steelHi, 3)+lgSpark_(120,163,11,C.gold)+lgSpark_(120,163,4.500,C.goldHi);
+  s+=lgP_('M84 190H156V202H84Z', C.leather, 3.500)+lgN_('M84 197H156V201H84Z', C.leatherSh)+lgP_('M111 187H129V205H111Z', C.gold, 3)+lgN_('M116 192H124V200H116Z', C.goldSh);
+  s+=lgP_('M100 202H112L110 216H102Z', C.leather, 3)+lgDot_(106,208,1.800,C.gold,0);
+  /* arms: the left holds the shield, the right the weapon */
+  s+=lgLimb_(84,154,66,196,15,C.blueSh)+lgLimb_(156,154,181,198,15,C.blue);
+  s+=lgS_('M71 180L77 183', C.gold, 6)+lgS_('M171 178L165 182', C.gold, 6);
+  s+=lgP_('M70 146Q70 134 86 136Q98 138 98 150Q98 158 84 158Q70 158 70 146Z', C.gold, 3.500)+lgN_('M74 152Q84 158 96 152Q94 158 84 158Q76 158 74 152Z', C.goldSh)+lgS_('M76 143Q80 139 86 139', C.goldHi, 2.500);
+  s+=lgP_('M170 146Q170 134 154 136Q142 138 142 150Q142 158 156 158Q170 158 170 146Z', C.gold, 3.500)+lgN_('M166 152Q156 158 144 152Q146 158 156 158Q164 158 166 152Z', C.goldSh)+lgS_('M150 141Q154 139 158 139', C.goldHi, 2.500);
+  /* head */
+  s+=lgDot_(74,98,8,C.skin,3.500)+lgDot_(166,98,8,C.skin,3.500)+lgS_('M72 96Q75 98 73 101M168 96Q165 98 167 101', C.skinSh, 2);
+  s+='<ellipse cx="120" cy="92" rx="46" ry="44" fill="'+C.skin+'"'+lgO_(4)+'/>'+lgN_('M82 114Q120 146 158 114Q150 134 120 136Q90 134 82 114Z', C.skinSh, .55);
+  /* hair in front */
+  if(girl) s+=lgP_('M72 96Q70 44 120 44Q170 44 168 96Q160 74 140 66Q128 80 104 80Q86 80 78 72Q74 82 72 96Z', C.hair)+lgS_('M92 58Q104 50 118 50', C.hairHi, 4)+lgP_('M72 92Q66 108 74 122Q82 112 80 94Z', C.hair, 3.500)+lgP_('M168 92Q174 108 166 122Q158 112 160 94Z', C.hair, 3.500);
+  else s+=lgP_('M74 92Q70 44 120 44Q170 44 166 92Q160 72 146 68L138 78L128 66L116 78L106 66L94 78Q80 76 74 92Z', C.hair)+lgS_('M92 58Q104 50 118 50', C.hairHi, 4)+lgP_('M112 46Q116 30 132 34Q126 38 126 46Z', C.hair, 3.500);
+  /* face */
+  s+=lgS_('M92 84Q101 78 110 83M130 83Q139 78 148 84', C.hair, 3.500);
+  s+='<ellipse cx="102" cy="100" rx="8.500" ry="10" fill="'+C.white+'"'+lgO_(3)+'/><ellipse cx="138" cy="100" rx="8.500" ry="10" fill="'+C.white+'"'+lgO_(3)+'/>';
+  s+=lgDot_(103,102,6,C.leatherSh,0)+lgDot_(137,102,6,C.leatherSh,0)+lgDot_(103,102,3,C.ink,0)+lgDot_(137,102,3,C.ink,0)+lgDot_(100.500,98.500,2.300,C.white,0)+lgDot_(134.500,98.500,2.300,C.white,0)+lgDot_(105.500,105,1.100,C.white,0)+lgDot_(139.500,105,1.100,C.white,0);
+  if(girl) s+=lgS_('M93 95L89 91M95 92L92 87M147 95L151 91M145 92L148 87', C.ink, 2.200);
+  s+='<ellipse cx="88" cy="114" rx="8" ry="5" fill="'+C.blush+'" opacity=".7"/><ellipse cx="152" cy="114" rx="8" ry="5" fill="'+C.blush+'" opacity=".7"/>';
+  s+=lgS_('M118 110Q120 113 123 110', C.skinSh, 2.200)+lgP_('M108 118Q120 132 132 118Q120 122 108 118Z', C.redSh, 3)+lgN_('M114 124Q120 128 126 124Q120 121 114 124Z', C.blush);
+  /* gear */
+  s+=lgHelmSvg_(g.helm)+lgWeaponSvg_(g.weapon)+lgDot_(182,203,10,C.skin,3.500)+lgS_('M177 200H187M177 205H187', C.skinSh, 1.800);
+  s+=g.shield ? lgShieldSvg_(g.shield) : lgDot_(66,200,10,C.skin,3.500);
   return s+'</svg>';
 }
-var LG_ICON_BOX={ helm:'26 6 68 62', weapon:'74 20 52 136', boots:'32 120 60 40', shield:'4 76 46 52' };
+var LG_ICON_BOX={ helm:'40 0 160 140', weapon:'146 14 100 280', boots:'66 208 108 86', shield:'16 148 84 104' };
 function lgGearIcon_(slot, k){
-  var inner=slot==='helm' ? '<circle cx="60" cy="46" r="24" fill="none" stroke="'+LG_C.ink+'" stroke-width="2" stroke-dasharray="4 4"/>'+lgHelmSvg_(k) : slot==='weapon' ? lgWeaponSvg_(k) : slot==='boots' ? lgBootsSvg_(k) : lgShieldSvg_(k);
+  var inner=slot==='helm' ? '<ellipse cx="120" cy="92" rx="46" ry="44" fill="'+LG_C.halo+'" stroke="'+LG_C.ink+'" stroke-width="2.500" stroke-dasharray="6 6"/>'+lgHelmSvg_(k) : slot==='weapon' ? lgWeaponSvg_(k) : slot==='boots' ? lgBootsSvg_(k) : lgShieldSvg_(k);
   return '<svg class="lgGearPic" aria-hidden="true" viewBox="'+LG_ICON_BOX[slot]+'">'+inner+'</svg>';
 }
 function lgWho_(w){ return typeof w==='string' ? w : lx_(w); }
