@@ -12,8 +12,9 @@
    - fit   — (the same people) who fits which role, from what leaders have seen and the tests people share (see jpFit_).
    The fit is worked out on the page (jpFit_); leaders' marks are the 'jobSeen' blob (jobSeenSave). */
 
-S.jp = { tab:'plan', plan:null, draft:null, step:0, loading:false, err:'', busy:false, edit:false, commit:{ yes:false, name:'' },
-  all:{}, allErr:'', allLoading:false, campus:'', allQ:'1', job:null, fitMode:'person' };
+function jpFresh_(){ return { tab:'plan', plan:null, draft:null, step:0, loading:false, err:'', busy:false, edit:false, commit:{ yes:false, name:'' },
+  all:{}, allErr:'', allLoading:false, campus:'', allQ:'1', job:null, fitMode:'person' }; }
+S.jp = jpFresh_();
 
 var JP_SPECIAL_C = [['x:timeoff','🌴','Personal time off'], ['x:student','🎓','Do a school as a student'],
   ['x:home','✈️','Away from the base (home assignment, outreach, travel)'], ['x:campus','🔁','Serve at our other campus'], ['x:elsewhere','🧭','Serve at another YWAM base'],
@@ -478,6 +479,7 @@ function jpAllHtml_(){
     '<div class="jpTile"><b>'+(total-d.plans.length)+'</b><span>'+esc(t('not started'))+'</span></div></div>';
   if(notIn.length) h+='<details class="card" id="jpNotIn"><summary><b>'+esc(gpT('Not handed in yet · {n}',{n:notIn.length}))+'</b></summary><div class="pmeta" style="margin-top:6px">'+esc(notIn.map(nameOf).join(', '))+'</div></details>';
   if(typeof lgAllHtml_==='function') h+=lgAllHtml_(d);
+  if(typeof uoAllHtml_==='function') h+=uoAllHtml_(d);
   var q=J.allQ;
   h+='<div class="jpTabs" id="jpAllQ">'+['1','2','3','4'].map(function(k){ return '<button class="chip'+(q===k?' on':'')+'" data-jpallq="'+k+'">Q'+k+'</button>'; }).join('')+'</div>';
   var firsts={}, seconds={}, specials={}, flags=[];

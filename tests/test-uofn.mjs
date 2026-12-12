@@ -17,6 +17,7 @@ const mem={};
 export function getStore(){ return {
   get: async (k)=> (k in mem)?JSON.parse(JSON.stringify(mem[k])):null,
   setJSON: async (k,v)=>{ mem[k]=JSON.parse(JSON.stringify(v)); },
+  delete: async (k)=>{ delete mem[k]; },
 };}
 export const __mem=mem;`);
 fs.writeFileSync(TMP + '/node_modules/@netlify/blobs/package.json',
@@ -123,6 +124,7 @@ try {
   ok('the file is kept for the reading', r.ok === true && !!mem['uofnDoc:' + 'b'.repeat(32)]);
   ok('… only by its owner', (await call('uofnReadNow', ['dara', '1234', 'b'.repeat(32)])).err === 'not_found');
   await api.runUofnJob('kanha', '1234', 'b'.repeat(32));
+  ok('the transcript is deleted once read', !mem['uofnDoc:' + 'b'.repeat(32)] && !(mem.uofnReads.docs || {})['b'.repeat(32)]);
   r = await call('voiceResult', ['kanha', '1234', 'b'.repeat(32)]);
   ok('read in the background, answered through voiceResult', r.ok === true && r.schools.length === 4 && r.note === 'Your UofN transcript.', JSON.stringify(r).slice(0, 200));
   ok('… cleaned: credits kept in range, an unknown kind is "other", in progress is "now"', r.schools[2].lec === 48 && r.schools[2].status === 'now' && r.schools[3].kind === 'other' && r.schools[1].field === 8 && r.schools[1].year === '');
@@ -131,6 +133,11 @@ try {
   claude.reply = 'auth';
   await call('uofnDoc', ['kanha', '1234', 'c'.repeat(32), PNG, 'image/png']);
   ok('a refused key is said plainly', (await call('uofnReadNow', ['kanha', '1234', 'c'.repeat(32)])).err === 'bad_key');
+  ok('… and after a failed read too', !mem['uofnDoc:' + 'c'.repeat(32)]);
+  await call('uofnDoc', ['kanha', '1234', 'd'.repeat(32), PNG, 'image/png']);
+  mem.uofnReads.docs['d'.repeat(32)] = Date.now() - 2 * 3600 * 1000;   /* a page closed before the read began, two hours ago */
+  await api.runReminders();
+  ok('a transcript left behind is swept within the hour', !mem['uofnDoc:' + 'd'.repeat(32)]);
   claude.reply = READ;
   await call('uofnSave', ['kanha', '1234', { goal: 'aa', schools: [] }]);
 
@@ -163,6 +170,7 @@ try {
   await page.click('[data-uoedit]'); await page.waitForSelector('#uoDel');
   await page.click('#uoDel'); await page.waitForTimeout(700);
   ok('a school can be removed', (await page.$$('[data-uoschool]')).length === 1);
+  ok('a summary to send the advisor', !!(await page.$('#uoCopy')) && await page.evaluate(() => /Discipleship Bible School \(DBS\), 2027 — 12 lecture \+ 8 field credits \(planned\)/.test(uoSummary_(S.uo.d)) && /Credits done: \d+ of 132/.test(uoSummary_(S.uo.d))));
   ok('the transcript reader is offered', !!(await page.$('#uoTrOpen')) && /not kept afterwards/.test(await page.$eval('#uoTr', e => e.innerText)));
   await page.setInputFiles('#uoTrFile', { name: 'transcript.png', mimeType: 'image/png', buffer: Buffer.from(PNG, 'base64') });
   await page.waitForSelector('#uoTrFound', { timeout: 15000 });
@@ -175,8 +183,22 @@ try {
   await shot(page, '2-read');
   await page.click('#uoBack'); await page.waitForSelector('#testUofn');
   ok('← goes back to Tests, whose tile now says how far', /BA · \d+ of 132/.test(await page.$eval('#testUofn', e => e.innerText)), await page.$eval('#testUofn', e => e.innerText));
+  await page.evaluate(() => { logout(); });
+  ok('logging out forgets the degree, the life game and the year’s plan (a shared phone)', await page.evaluate(() => S.uo.d === null && S.lg.d === null && S.jp.draft === null));
   await ctx.close();
 
+  /* leadership sees each person's progress in Everyone's plans */
+  r = await call('jobPlansAll', ['vuthy', '1234', 'siemreap']);
+  ok('the campus leadership reads each person’s degree record', r.ok && r.uofn && r.uofn.st2 && r.uofn.st2.schools.length === 3 && r.uofn.st2.goal === 'ba');
+  ok('… not someone outside leadership', (await call('jobPlansAll', ['dara', '1234', 'siemreap'])).ok === false);
+  { const b = await call('jobPlansAll', ['bopha', '1234', 'siemreap']); ok('… and not the other campus’s leadership', !b.ok || !b.uofn || !b.uofn.st2); }
+  const L = await open('vuthy', { q: '?view=jobs&tab=all' });
+  await L.page.waitForSelector('#uoAll', { timeout: 10000 });
+  await L.page.$eval('#uoAll', d => { d.open = true; d.querySelectorAll('details').forEach(x => x.open = true); });
+  const lt = await L.page.$eval('#uoAll', e => e.innerText);
+  ok('Everyone’s plans lists the degrees: who, how far, their schools and their next step', /UofN degrees · 1/.test(lt) && /Kanha Lim/.test(lt) && /BA · \d+ of 132/.test(lt) && /Primary Health Care/.test(lt) && /Next:/.test(lt), lt.slice(0, 200));
+  ok('… fits the phone', (await fits(L.page)) <= 1);
+  await L.ctx.close();
   const k = await open('kanha', { km: true, small: true, q: '?view=uofn' }); await k.page.waitForSelector('#uoMeter');
   ok('in Khmer, at 320px', /សញ្ញាបត្រ/.test(await main(k.page)) && (await fits(k.page)) <= 1);
   await k.ctx.close();

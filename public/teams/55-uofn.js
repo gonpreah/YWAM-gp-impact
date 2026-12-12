@@ -36,12 +36,15 @@ var UO_TX = {
   delQ:{en:'Remove this school from your list?',km:'លុបសាលានេះចេញពីបញ្ជីរបស់អ្នក?'},
   form:{en:'I have filed my Degree Programme Planning Form with a College Academic Advisor',km:'ខ្ញុំបានដាក់ទម្រង់ផែនការកម្មវិធីសញ្ញាបត្រ ជាមួយទីប្រឹក្សាសិក្សារបស់មហាវិទ្យាល័យ'},
   advisor:{en:'My advisor and college (optional)',km:'ទីប្រឹក្សា និងមហាវិទ្យាល័យរបស់ខ្ញុំ (ស្រេចចិត្ត)'},
-  fine:{en:'A guide, from UofN’s Degree Requirements (uofn.edu). Each degree programme adds its own required courses — plan yours with a College Academic Advisor, who decides what counts. Only you see this page.',
-    km:'ជាការណែនាំ ពីតម្រូវការសញ្ញាបត្ររបស់ UofN (uofn.edu)។ កម្មវិធីសញ្ញាបត្រនីមួយៗមានវគ្គសិក្សាដែលត្រូវការផ្ទាល់ខ្លួន — រៀបចំផែនការជាមួយទីប្រឹក្សាសិក្សា ដែលជាអ្នកសម្រេចថាអ្វីរាប់បាន។ មានតែអ្នកទេដែលឃើញទំព័រនេះ។'},
+  fine:{en:'A guide, from UofN’s Degree Requirements (uofn.edu). Each degree programme adds its own required courses — plan yours with a College Academic Advisor, who decides what counts. You, your campus leadership and HR see this page.',
+    km:'ជាការណែនាំ ពីតម្រូវការសញ្ញាបត្ររបស់ UofN (uofn.edu)។ កម្មវិធីសញ្ញាបត្រនីមួយៗមានវគ្គសិក្សាដែលត្រូវការផ្ទាល់ខ្លួន — រៀបចំផែនការជាមួយទីប្រឹក្សាសិក្សា ដែលជាអ្នកសម្រេចថាអ្វីរាប់បាន។ អ្នក ថ្នាក់ដឹកនាំទីតាំងរបស់អ្នក និង HR ឃើញទំព័រនេះ។'},
   credits:{en:'{n} credits',km:'{n} ក្រេឌីត'}, out:{en:'+ {n} outreach',km:'+ {n} ចុះផ្សាយ'},
   here:{en:'Run at YWAM GP',km:'មាននៅ YWAM GP'},
   tile:{en:'Your schools and how close you are to a degree',km:'សាលារបស់អ្នក និងថាអ្នកជិតដល់សញ្ញាបត្រប៉ុណ្ណា'},
-  saved:{en:'Saved',km:'បានរក្សាទុក'}, tShort:{en:'transfer',km:'ផ្ទេរ'},
+  saved:{en:'Saved',km:'បានរក្សាទុក'}, copy:{en:'📋 Copy a summary for my advisor',km:'📋 ចម្លងសេចក្តីសង្ខេបសម្រាប់ទីប្រឹក្សា'}, copied:{en:'Copied — paste it in a message to your advisor.',km:'បានចម្លង — បិទភ្ជាប់ក្នុងសារទៅទីប្រឹក្សារបស់អ្នក។'},
+  allT:{en:'🎓 UofN degrees · {n}',km:'🎓 សញ្ញាបត្រ UofN · {n}'}, allNone:{en:'Nobody has listed their UofN schools yet.',km:'មិនទាន់មាននរណាសរសេរសាលា UofN របស់ពួកគេនៅឡើយទេ។'},
+  allHint:{en:'Closest to a degree first. Each person keeps their own list on Tests & strengths → My UofN degree.',km:'អ្នកជិតដល់សញ្ញាបត្របំផុតមុនគេ។ ម្នាក់ៗរក្សាបញ្ជីរបស់ខ្លួននៅ តេស្ត និងចំណុចខ្លាំង → សញ្ញាបត្រ UofN របស់ខ្ញុំ។'},
+  allNext:{en:'Next',km:'បន្ទាប់'}, tShort:{en:'transfer',km:'ផ្ទេរ'},
   loadErr:{en:'Could not load — check your connection.',km:'មិនអាចផ្ទុកបានទេ — សូមពិនិត្យការតភ្ជាប់។'}, again:{en:'Try again',km:'ព្យាយាមម្តងទៀត'}, loading:{en:'Loading…',km:'កំពុងផ្ទុក…'},
   /* the rules */
   rDts:{en:'A DTS with its outreach (lecture 11+, outreach 8+ credits)',km:'DTS ជាមួយការចុះផ្សាយ (មេរៀន ១១+ ចុះផ្សាយ ៨+ ក្រេឌីត)'},
@@ -76,7 +79,7 @@ var UO_KINDS = [
   ['dts','Discipleship Training School (DTS)',12,12,'',1],
   ['dbs','Discipleship Bible School (DBS)',12,8,'bible',1],
   ['bcs','Biblical Counseling School (BCS)',12,0,'',1],
-  ['sms','School of Media Studies (SMS)',12,0,'',1],
+  ['sms','Social Media School (SMS)',12,0,'',1],
   ['somd','School of Ministry Development (SOMD)',12,8,'',1],
   ['bcc','Bible Core Course (BCC)',12,0,'bible',0],
   ['sbs1','School of Biblical Studies 1',12,0,'bible',0],
@@ -97,7 +100,8 @@ var UO_KINDS = [
 function uoKind_(id){ for(var i=0;i<UO_KINDS.length;i++) if(UO_KINDS[i][0]===id) return UO_KINDS[i]; return UO_KINDS[UO_KINDS.length-1]; }
 var UO_GOALS = { aa:{ total:77, field:16, fieldN:2, live:55, transfer:22 }, ba:{ total:132, field:24, fieldN:3, live:66, transfer:66 } };
 
-if(typeof S!=='undefined' && !S.uo) S.uo = { d:null, loading:false, err:'', form:null, saveT:null, from:'tests' };
+function uoFresh_(){ return { d:null, loading:false, err:'', form:null, saveT:null, from:'tests', busy:false, again:false, user:'' }; }
+if(typeof S!=='undefined' && !S.uo) S.uo = uoFresh_();
 
 function uoName_(x){ return x.kind==='other' && x.name ? x.name : uoKind_(x.kind)[1]; }
 /* how far along: G = the goal's numbers; `plan` counts the schools being done and planned too */
@@ -143,11 +147,13 @@ function uoTileSub_(){ var d=S.uo && S.uo.d; if(!d || !d.schools || !d.schools.l
   var p=uoProgress_(d); return (p.goal==='ba'?'BA':'AA')+' · '+uo_('of',{n:p.counted, total:p.G.total}); }
 
 /* ---------- load and save ---------- */
-function uoLoad_(){ var U=S.uo; if(U.loading || U.d) return; U.loading=true; U.err='';
+function uoLoad_(){ var U=S.uo; if(U.user && U.user!==S.auth.user){ S.uo=U=uoFresh_(); } if(U.loading || U.d) return; U.loading=true; U.err=''; U.user=S.auth.user;
   run('uofnGet',[S.auth.user,S.auth.pin],function(r){ U.loading=false; if(!r || !r.ok){ U.err='load'; render(); return; } U.d=r.rec||{ goal:'aa', schools:[], form:false, advisor:'' }; render(); },
     function(){ U.loading=false; U.err='load'; render(); }); }
-function uoSave_(now){ var U=S.uo; clearTimeout(U.saveT); var go=function(){ run('uofnSave',[S.auth.user,S.auth.pin,U.d],function(r){ if(!r || !r.ok){ showMsg(t('Could not save — check your connection and try again.')); return; } if(r.rec) U.d.updated=r.rec.updated; },
-    function(){ showMsg(t('Could not save — check your connection and try again.')); }); };
+function uoSave_(now){ var U=S.uo; clearTimeout(U.saveT); var go=function(){ if(!U.d) return; if(U.busy){ U.again=true; return; } U.busy=true;
+    var next=function(){ U.busy=false; if(U.again){ U.again=false; go(); } };
+    run('uofnSave',[S.auth.user,S.auth.pin,U.d],function(r){ if(!r || !r.ok) showMsg(t('Could not save — check your connection and try again.')); else if(r.rec) U.d.updated=r.rec.updated; next(); },
+      function(){ showMsg(t('Could not save — check your connection and try again.')); next(); }); };
   if(now) go(); else U.saveT=setTimeout(go, 800); }
 function uoOpen_(from){ S.uo.from=from||'tests'; S.uo.form=null; S.view='uofn'; render(); window.scrollTo(0,0); }
 
@@ -171,11 +177,12 @@ function uofnHtml_(){ var U=S.uo;
     var st=x.status==='done' ? uo_('sDone') : x.status==='now' ? uo_('sNow') : uo_('sPlan');
     h+='<div class="uoSchool '+x.status+'" data-uoschool="'+esc(x.id)+'"><div><b>'+esc(uoName_(x))+'</b><span class="pmeta">'+esc([x.year||'', x.where||''].filter(Boolean).join(' · '))+'</span>'+
       '<span class="pmeta">'+esc(uo_('credits',{n:(+x.lec||0)}))+((+x.field||0) ? ' '+esc(uo_('out',{n:+x.field})) : '')+(x.transfer?' · '+esc(uo_('tShort')):'')+'</span></div>'+
-      '<span class="uoSt">'+esc(st)+'</span><button class="linkbtn" data-uoedit="'+esc(x.id)+'">'+esc(uo_('edit'))+'</button></div>'; });
+      '<span class="uoSt">'+esc(st)+'</span>'+(U.form ? '' : '<button class="linkbtn" data-uoedit="'+esc(x.id)+'">'+esc(uo_('edit'))+'</button>')+'</div>'; });
   if(U.form && !U.form.id) h+=uoFormHtml_();
   h+='</div>'+(U.form ? '' : '<button class="btn" id="uoAdd">'+esc(uo_('add'))+'</button>');
   h+='<label class="chk uoForm" style="margin-top:14px"><input type="checkbox" id="uoFormDone"'+(d.form?' checked':'')+'> '+esc(uo_('form'))+'</label>'+
     '<label class="f" for="uoAdvisor">'+esc(uo_('advisor'))+'</label><input id="uoAdvisor" maxlength="120" value="'+esc(d.advisor||'')+'">';
+  if(list.length) h+='<button class="btn ghost" id="uoCopy" style="margin-top:10px">'+esc(uo_('copy'))+'</button>';
   return h+'<p class="sub" style="margin-top:12px">'+esc(uo_('fine'))+'</p></div>'; }
 function uoFormHtml_(){ var f=S.uo.form, G=(S.uo.d&&S.uo.d.goal)==='ba';
   var opt=function(here){ return UO_KINDS.filter(function(k){ return !!k[5]===here; }).map(function(k){ return '<option value="'+k[0]+'"'+(f.kind===k[0]?' selected':'')+'>'+esc(k[1])+'</option>'; }).join(''); };
@@ -210,6 +217,7 @@ function bindUofn_(){ if(S.view!=='uofn') return; var U=S.uo, $=function(id){ re
       year:f.year ? Number(f.year) : '', where:String(f.where||'').trim(), lec:Math.max(0, Math.min(48, Number(f.lec)||0)), field:Math.max(0, Math.min(36, Number(f.field)||0)), status:f.status, live:f.live!==false, transfer:!!f.transfer, cross:!!f.cross };
     d.schools=(d.schools||[]).filter(function(x){ return x.id!==rec.id; }).concat([rec]); U.form=null; uoSave_(true); if(typeof gpTap==='function') gpTap(); render(); };
   var dl=$('uoDel'); if(dl) dl.onclick=function(){ if(typeof gpAsk_==='function' && !gpAsk_(uo_('delQ'))) return; var id=U.form.id; d.schools=(d.schools||[]).filter(function(x){ return x.id!==id; }); U.form=null; uoSave_(true); render(); };
+  var cp=$('uoCopy'); if(cp) cp.onclick=function(){ var txt=uoSummary_(d); if(typeof gpCopyText_==='function') gpCopyText_(txt); else if(navigator.clipboard) navigator.clipboard.writeText(txt); showMsg(uo_('copied')); };
   var fd=$('uoFormDone'); if(fd) fd.onchange=function(){ uoKeep_(); d.form=fd.checked; uoSave_(); render(); };
   var ad=$('uoAdvisor'); if(ad) ad.oninput=function(){ d.advisor=ad.value; uoSave_(); };
 }
@@ -227,7 +235,7 @@ var UO_TR_TX = {
   add:{en:'Add {n} schools',km:'បន្ថែម {n} សាលា'}, cancel:{en:'Cancel',km:'បោះបង់'},
   added:{en:'{n} schools added — edit any that need it.',km:'បានបន្ថែម {n} សាលា — កែសាលាណាដែលត្រូវការ។'},
   nothing:{en:'No UofN courses were found in that file.',km:'រកមិនឃើញវគ្គ UofN ក្នុងឯកសារនោះទេ។'},
-  as:{en:'read as',km:'អានជា'},
+  as:{en:'read as',km:'អានជា'}, full:{en:'{n} left out: your list holds 40.',km:'{n} មិនបានបន្ថែម៖ បញ្ជីរបស់អ្នកមានបាន ៤០។'},
   e_too_big:{en:'That file is too big — try a photo of each page, or a smaller PDF.',km:'ឯកសារនោះធំពេក — សាកថតរូបទំព័រនីមួយៗ ឬ PDF តូចជាង។'},
   e_bad_file:{en:'Use a PDF or a photo (JPG or PNG).',km:'ប្រើ PDF ឬរូបថត (JPG ឬ PNG)។'},
   e_too_many:{en:'That’s enough reading for today — try again tomorrow.',km:'អានគ្រប់គ្រាន់សម្រាប់ថ្ងៃនេះហើយ — សាកម្តងទៀតថ្ងៃស្អែក។'},
@@ -269,7 +277,8 @@ function uoTrGo_(b64, mime){ var U=S.uo;
   var done=function(d){ if(!live()) return; clearTimeout(U.trT); clearTimeout(U.trP);
     if(!d || !d.ok){ uoTrErr_(d && d.err); return; }
     var have=(U.d && U.d.schools)||[];
-    U.tr={ note:d.note||'', found:(d.schools||[]).map(function(x){ var dup=have.some(function(h){ return h.kind===x.kind && (x.kind==='dts' || x.kind==='other' ? (x.kind!=='other' || (h.name||'').toLowerCase()===(x.name||'').toLowerCase()) && (!x.year || !h.year || +h.year===+x.year) : (!x.year || !h.year || +h.year===+x.year)); });
+    U.tr={ note:d.note||'', found:(d.schools||[]).map(function(x){ var dup=have.some(function(h){   /* the same school, the same name for "other", and no year that says otherwise */
+        return h.kind===x.kind && (x.kind!=='other' || String(h.name||'').toLowerCase()===String(x.name||x.read||'').toLowerCase()) && (!x.year || !h.year || +h.year===+x.year); });
       return Object.assign({}, x, { dup:dup, pick:!dup }); }) };
     render(); };
   U.trT=setTimeout(function(){ if(live()) done({ ok:false, err:'slow' }); }, S.uoTrWait || UO_TR_WAIT);
@@ -293,6 +302,33 @@ function bindUoTr_(){ var U=S.uo, $=function(id){ return document.getElementById
   var ad=$('uoTrAdd'); if(ad) ad.onclick=function(){ if(!U.d || !U.tr || !U.tr.found) return;
     var add=U.tr.found.filter(function(x){ return x.pick; }).map(function(x){ return { id:'s'+Date.now().toString(36)+Math.random().toString(36).slice(2,7), kind:x.kind, name:x.kind==='other' ? (x.name||x.read||'') : '',
       year:x.year||'', where:x.where||'', lec:+x.lec||0, field:+x.field||0, status:x.status==='now' ? 'now' : 'done', live:true, transfer:false, cross:false }; });
-    U.d.schools=(U.d.schools||[]).concat(add).slice(0, 40); U.tr=null; uoSave_(true);
-    if(typeof gpConfetti==='function' && add.length) gpConfetti(); showMsg(uoT_('added',{n:add.length})); render(); };
+    var room=Math.max(0, 40-(U.d.schools||[]).length), fit=add.slice(0, room);
+    U.d.schools=(U.d.schools||[]).concat(fit); U.tr=null; uoSave_(true);
+    if(typeof gpConfetti==='function' && fit.length) gpConfetti(); showMsg(uoT_('added',{n:fit.length})+(add.length>fit.length ? ' '+uoT_('full',{n:add.length-fit.length}) : '')); render(); };
 }
+
+/* a plain summary to send a College Academic Advisor (English: UofN works in English) */
+function uoSummary_(d){ var p=uoProgress_(d), q=uoProgress_(d, true), G=p.G, L=[];
+  L.push('UofN degree planning — '+((S.me && S.me.name) || ''));
+  L.push('Aiming for: '+(p.goal==='ba' ? 'Bachelor’s (BA/BS), 132 credits' : 'Associate’s (AA/AS), 77 credits')+(d.advisor ? ' · Advisor/college: '+d.advisor : ''));
+  L.push('Credits done: '+p.counted+' of '+G.total+(q.counted>p.counted ? ' (with schools in progress or planned: '+q.counted+')' : ''));
+  L.push(''); L.push('Schools:');
+  (d.schools||[]).slice().sort(function(a, b){ return (a.year||9999)-(b.year||9999); }).forEach(function(x){
+    L.push('• '+uoName_(x)+(x.year ? ', '+x.year : '')+(x.where ? ', '+x.where : '')+' — '+(+x.lec||0)+' lecture'+((+x.field||0) ? ' + '+x.field+' field' : '')+' credits'+
+      (x.status==='done' ? '' : x.status==='now' ? ' (in progress)' : ' (planned)')+(x.transfer ? ' (transfer)' : '')); });
+  L.push(''); L.push('Planning form filed: '+(d.form ? 'yes' : 'not yet'));
+  return L.join('\n'); }
+/* Everyone's plans (39-jobs.js): each person's degree progress, for Campus Leadership, HR and admins (jobPlansAll → uofn) */
+function uoAllHtml_(d){ var U=(d && d.uofn) || {}, ids=(d.people||[]).filter(function(id){ return U[id]; });
+  var h='<details class="card" id="uoAll"><summary><b>'+esc(uo_('allT',{n:ids.length}))+'</b></summary>';
+  if(!ids.length) return h+'<p class="sub" style="margin-top:6px">'+esc(uo_('allNone'))+'</p></details>';
+  var P={}; ids.forEach(function(id){ P[id]=uoProgress_(U[id]); });
+  ids.sort(function(a, b){ return (P[b].counted/P[b].G.total)-(P[a].counted/P[a].G.total) || String(nameOf(a)).localeCompare(String(nameOf(b))); });
+  h+='<p class="sub" style="margin-top:6px">'+esc(uo_('allHint'))+'</p>';
+  ids.forEach(function(id){ var r=U[id], p=P[id], q=uoProgress_(r, true), pct=Math.min(100, Math.round(p.counted/p.G.total*100)), qpct=Math.min(100, Math.round(q.counted/p.G.total*100)), nx=uoNext_(r)[0];
+    h+='<details class="uoAllOne" data-uoall="'+esc(id)+'"><summary><b>'+esc(nameOf(id))+'</b> <span class="pmeta">'+(p.goal==='ba'?'BA':'AA')+' · '+esc(uo_('of',{n:p.counted, total:p.G.total}))+'</span>'+
+      '<span class="uoBar sm" aria-hidden="true"><i class="plan" style="width:'+qpct+'%"></i><i style="width:'+pct+'%"></i></span></summary>'+
+      (r.schools||[]).slice().sort(function(a, b){ return (a.year||9999)-(b.year||9999); }).map(function(x){
+        return '<div class="pmeta">• '+esc(uoName_(x))+(x.year ? ' · '+x.year : '')+' · '+esc(uo_('credits',{n:(+x.lec||0)+(+x.field||0)}))+(x.status==='done' ? '' : ' · '+esc(x.status==='now' ? uo_('sNow') : uo_('sPlan')))+'</div>'; }).join('')+
+      (nx ? '<div class="pmeta" style="margin-top:4px"><b>'+esc(uo_('allNext'))+':</b> '+esc(nx)+'</div>' : '')+'</details>'; });
+  return h+'</details>'; }

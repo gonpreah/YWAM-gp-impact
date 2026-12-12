@@ -5739,6 +5739,18 @@ courses — the page says so: a guide, the advisor decides.
   `voiceJob:<id>` for `voiceResult` (no background door → `uofnReadNow` directly). The page lists what was found to tick (`#uoTrFound`,
   `[data-uotrrow]`, `[data-uotrpick]`; one already in the list marked and unticked) → **Add n schools** (`#uoTrAdd`). Nothing is added
   without that tap. What leaves the site: the transcript, to Anthropic's API. tests/test-uofn.mjs (a stand-in for Claude).
+- **Leadership sees each person's progress** (Dec 2026, Uriah: "let leadership see everyone's U of N degree progress"): `jobPlansAll` also
+  answers `uofn` {staffId: rec} (`cleanUofn_`, only people with schools listed; the same `jpLeads_` — Campus Leadership of the campus, HR,
+  admins — as the life games), drawn in Everyone's plans as **🎓 UofN degrees · n** (`uoAllHtml_`, `#uoAll`, `[data-uoall]`): closest to a
+  degree first, AA/BA and credits with a bar, each school, and their first next step. Both pages say "You, your campus leadership and HR
+  see this". **📋 Copy a summary for my advisor** (`#uoCopy`, `uoSummary_`, English). SMS is the **Social Media School**.
+- **Held together** (a review, Dec 2026): logging out resets `S.uo` / `S.lg` / `S.jp` (`uoFresh_`, `lgFresh_`, `jpFresh_` — a shared phone
+  never shows or saves the last person's records; `uoLoad_` also starts again when the signed-in user differs); a transcript is always
+  deleted — `uofnReadNow` in a `finally`, `uoDrop_`, and an hourly sweep (`uoSweep_`, from `runReminders` and each new upload) of any
+  left over an hour (`uofnReads.docs`); asked directly (no background door) the read has 17 s, one try; degree saves go one at a time
+  (`U.busy` / `U.again`), the life game's re-sends after a failed save; the life game's away chips ask first when the plan was handed in
+  (`awayHanded`), keep the job picked as the second choice and put it back when the chip comes off, and say when a quarter is left
+  with no first choice (`awayEmpty`); "Add n schools" says what didn't fit (40 at most); one school is edited at a time.
 
 ## Energy at work, and a fairer job fit (Dec 2026, Uriah)
 "According to my personality profiles, I'm not a great fit for any of the jobs" → "Do them but create a free Working Genius

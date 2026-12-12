@@ -6738,3 +6738,6 @@ button.hgPerson { cursor:pointer; }
 .uoTrRow span{ display:flex; flex-direction:column; gap:2px; min-width:0; } .uoTrRow b{ overflow-wrap:anywhere; } .uoTrRow small{ color:var(--muted); font-size:12.5px; }
 .uoTrRow.dup b{ opacity:.7; } .uoTrRow small.uoDup{ color:var(--bad); }
 .uoSpin{ display:inline-block; width:16px; height:16px; border:3px solid var(--line); border-top-color:var(--accent); border-radius:50%; vertical-align:-3px; animation:spin 1s linear infinite; }
+.uoAllOne{ margin-top:8px; border-top:1px solid var(--line); padding-top:8px; }
+.uoAllOne summary{ cursor:pointer; }
+.uoBar.sm{ display:block; height:6px; margin:6px 0 2px; }

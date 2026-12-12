@@ -1074,6 +1074,7 @@ function logout(){
   S.ooDrafts=null; S.ooNotes=null; S.ooGoals=null; S.ooGoalsFor=null; S.ooId=null; S.ooWith=null;
   S.oversee={}; S.ovWeek={}; S.ovWeekDraft={}; S.ovAcc={}; S.ovLoading={}; S.ovError={}; S.ovInputOpen={};
   S.adminStaff=null; S.adminLoading=false; S.adminAcc={}; S.adminEditId=null; S.adminEditDraft=null; S.adminPinDraft={}; S.adminCode=''; S.adminCampusTab=null; S.adminSub=null;
+  if(typeof lgMicDrop_==='function') lgMicDrop_(); if(typeof lgFresh_==='function') S.lg=lgFresh_(); if(typeof uoFresh_==='function') S.uo=uoFresh_(); if(typeof jpFresh_==='function') S.jp=jpFresh_();   // the life game, the UofN degree and the year's plan are one person's
   render();
 }
 

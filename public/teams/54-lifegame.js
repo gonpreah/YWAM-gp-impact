@@ -17,7 +17,8 @@
    Saved with lifeGameSave (private to the person). The words here are {en, km} drafts by Claude (docs/khmer-needed.md §259),
    read through lg_() — not in km.js, so a wording change costs no phone a new dictionary.
    ============================================================================================================ */
-S.lg = { step:0, game:null, d:null, loading:false, err:'', busy:false, saveT:null, mic:null, saved:false };
+function lgFresh_(){ return { step:0, game:null, d:null, loading:false, err:'', busy:false, saveT:null, mic:null, saved:false }; }
+S.lg = lgFresh_();
 
 var LG_TX = {
   tab:{en:'My life game',km:'ហ្គេមជីវិតរបស់ខ្ញុំ'},
@@ -29,7 +30,7 @@ var LG_TX = {
   intro1:{en:'God made you on purpose, with gifts, for good work. A good Father doesn’t leave us in the hammock — He levels us up, stage by stage.',km:'ព្រះបានបង្កើតអ្នកដោយមានគោលបំណង មានអំណោយទាន សម្រាប់កិច្ចការល្អ។ ព្រះវរបិតាដ៏ល្អមិនទុកយើងឲ្យដេកអង្រឹងទេ — ទ្រង់លើកយើងឡើងមួយកម្រិតម្តងៗ។'},
   intro2:{en:'Your twenties are about game access: build skills now, so in your thirties you play the game you want — not the one you are forced to.',km:'អាយុ ២០ គឺអំពីការបើកផ្លូវចូលហ្គេម៖ កសាងជំនាញឥឡូវនេះ ដើម្បីឲ្យនៅអាយុ ៣០ អ្នកលេងហ្គេមដែលអ្នកចង់លេង — មិនមែនហ្គេមដែលគេបង្ខំឲ្យលេងទេ។'},
   intro3:{en:'Pick your character, choose two or three games, set your 10-year vision, then plan this year’s quests.',km:'ជ្រើសតួអង្គរបស់អ្នក ជ្រើសហ្គេមពីរឬបី កំណត់ចក្ខុវិស័យ ១០ ឆ្នាំ រួចរៀបផែនការបេសកកម្មឆ្នាំនេះ។'},
-  priv:{en:'👀 You and your campus leadership see this — nobody else. It is saved as you go.',km:'👀 អ្នក និងក្រុមដឹកនាំទីតាំងរបស់អ្នកឃើញវា — គ្មានអ្នកផ្សេងទេ។ វារក្សាទុកដោយស្វ័យប្រវត្តិ។'},
+  priv:{en:'👀 You, your campus leadership and HR see this — nobody else. It is saved as you go.',km:'👀 អ្នក ថ្នាក់ដឹកនាំទីតាំងរបស់អ្នក និង HR ឃើញវា — គ្មាននរណាផ្សេងទៀតទេ។ វាត្រូវបានរក្សាទុកនៅពេលអ្នកសរសេរ។'},
   allT:{en:'🎮 Life games · {n}',km:'🎮 ល្បែងជីវិត · {n}'}, allNone:{en:'Nobody has started their life game yet.',km:'មិនទាន់មាននរណាចាប់ផ្តើមល្បែងជីវិតទេ។'},
   allOut:{en:'Outside YWAM',km:'ក្រៅ YWAM'}, allLegacy:{en:'At the end',km:'នៅចុងបញ្ចប់'},
   lv:{en:'LEVEL',km:'កម្រិត'}, next:{en:'NEXT ▶',km:'បន្ទាប់ ▶'}, back:{en:'◀ BACK',km:'◀ ថយ'},
@@ -65,6 +66,8 @@ var LG_TX = {
   noJob:{en:'No job picked yet',km:'មិនទាន់ជ្រើសការងារ'}, pickJob:{en:'Pick it in My plan',km:'ជ្រើសវាក្នុង ផែនការរបស់ខ្ញុំ'},
   levels:{en:'Levels up',km:'អភិវឌ្ឍ'}, chooseGame:{en:'Choose a game…',km:'ជ្រើសហ្គេម…'},
   awayQ:{en:'Not here this quarter? A school, our other campus, another base, time off…',km:'មិននៅទីនេះត្រីមាសនេះ? សាលា ទីតាំងមួយទៀតរបស់យើង មូលដ្ឋានផ្សេង ការឈប់សម្រាក…'},
+  awayHanded:{en:'You have handed in your plan. Change Q{q}? Leadership will see the change.',km:'អ្នកបានប្រគល់ផែនការរបស់អ្នករួចហើយ។ ប្ដូរ Q{q}? ថ្នាក់ដឹកនាំនឹងឃើញការផ្លាស់ប្ដូរ។'},
+  awayEmpty:{en:'Q{q} has no first choice now — pick one and hand your plan in again.',km:'Q{q} គ្មានជម្រើសទីមួយទេឥឡូវនេះ — ជ្រើសមួយ ហើយប្រគល់ផែនការម្តងទៀត។'},
   awayNote:{en:'This goes into your {year} plan, which leadership sees.',km:'វានឹងចូលក្នុងផែនការឆ្នាំ {year} របស់អ្នក ដែលថ្នាក់ដឹកនាំមើលឃើញ។'},
   why:{en:'Why this quest, this quarter?',km:'ហេតុអ្វីបេសកកម្មនេះ ក្នុងត្រីមាសនេះ?'},
   book:{en:'📚 Book to read',km:'📚 សៀវភៅត្រូវអាន'}, noBook:{en:'No book yet',km:'មិនទាន់មានសៀវភៅ'}, books:{en:'Loading the books…',km:'កំពុងផ្ទុកសៀវភៅ…'},
@@ -216,7 +219,7 @@ function lgSave_(then){
     else showMsg(lg_('saveErr'));
     if(G.again){ G.again=false; lgSave_(then); return; }
     if(then) then();
-  }, function(){ G.busy=false; showMsg(lg_('saveErr')); });
+  }, function(){ G.busy=false; showMsg(lg_('saveErr')); if(G.again){ G.again=false; lgSoon_(); } });
 }
 function lgSoon_(){ var G=S.lg; clearTimeout(G.saveT); G.saveT=setTimeout(function(){ lgSave_(); }, 900); }
 
@@ -900,8 +903,15 @@ function lgJpSoon_(){ var J=S.jp; clearTimeout(J.lgT); J.lgT=setTimeout(function
     J.plan=d.plan||J.plan; if(S.jpGlance) S.jpGlance=Object.assign({}, S.jpGlance, { started:true, submitted:!!(d.plan&&d.plan.submitted) }); },
     function(){ showMsg(t('Could not save — check your connection and try again.')); }); }, 900); }
 function bindLgAway_(scr){ var J=S.jp; if(!J || !J.draft) return;
+  var away=function(v){ return typeof JP_AWAY_C!=='undefined' && JP_AWAY_C.indexOf(v)>-1; };
   scr.querySelectorAll('[data-lgaway]').forEach(function(b){ b.onclick=function(){ var kv=b.getAttribute('data-lgaway').split('|'), x=J.draft.q[kv[0]]; if(!x) return;
-    if(x.a===kv[1]){ x.a=''; x.note=''; } else { x.a=kv[1]; if(x.b===kv[1]) x.b=''; }
+    var handed=!!(J.plan && J.plan.submitted);
+    if(handed && typeof gpAsk_==='function' && !gpAsk_(lg_('awayHanded',{q:kv[0]}))) return;   /* the plan was handed in: say so first */
+    if(x.a===kv[1]){ x.a=''; x.note='';                     /* off again: the job that was moved to second choice comes back */
+      if(x.b && !away(x.b) && String(x.b).indexOf('x:')!==0){ x.a=x.b; x.b=''; }
+      if(handed && !x.a) showMsg(lg_('awayEmpty',{q:kv[0]})); }
+    else { if(x.a && !away(x.a) && String(x.a).indexOf('x:')!==0 && !x.b) x.b=x.a;   /* the job picked stays, as the second choice */
+      x.a=kv[1]; if(x.b===kv[1]) x.b=''; }
     if(typeof gpTap==='function') gpTap(); lgJpSoon_(); render(); }; });
   scr.querySelectorAll('[data-lgawaynote]').forEach(function(a){ a.oninput=function(){ var x=J.draft.q[a.getAttribute('data-lgawaynote')]; if(x){ x.note=a.value; lgJpSoon_(); } }; });
 }

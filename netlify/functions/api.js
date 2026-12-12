@@ -8228,6 +8228,7 @@ function whubRolesFor_(ahead, s) {
 async function runReminders(now) {
   return requestScope.run(new Map(), async function () {
     const at = now || new Date();
+    try { await uoSweep_(); } catch (e) { /* the next hour */ }   // a UofN transcript left behind (My UofN degree)
     const keys = await pushKeys_();
     if (!keys) return { ok: false, err: 'not_set_up' };
     const local = new Date(at.getTime() + 7 * 3600 * 1000);
@@ -23793,8 +23794,8 @@ async function jobPlanSave(username, pin, year, plan, submit, commit) {
    focus clarified as to why." A person's own life plan beside their year's plan: the games (skill sets) they are levelling
    up, what they would do outside YWAM, what they hope is said of them at the end, where they want to be in 10, 5 and 1
    years, and for each quarter of the plan's year which game it levels up, why, and a book to read.
-   Store 'lifeGame' = {people: {staffId: rec}} (mutateKey_). PRIVATE: only the person is ever sent it — no roster, profile,
-   boot, mentor or leader (sharing it is a later step, by the person's own choice). The character is worked out on the page
+   Store 'lifeGame' = {people: {staffId: rec}} (mutateKey_). The person, and through jobPlansAll (jpLeads_: Campus Leadership of their
+   campus, HR, admins) their leaders — never the roster, a profile, the boot or a mentor. The character is worked out on the page
    from the four tests; nothing of it is stored. */
 const LG_GAMES = ['founder', 'teacher', 'admin', 'media', 'tech', 'music', 'care', 'host', 'food', 'build', 'money', 'health',
   'language', 'sport', 'pastor', 'land', 'design', 'mobilise'];
@@ -23897,7 +23898,7 @@ const UO_SYSTEM = 'You read a University of the Nations (UofN, the university of
   'of full-time study. A school\'s lecture phase and its field assignment / outreach / practicum are often two lines (for example ' +
   'DSP 211 Discipleship Training School and DSP 212 its Field Assignment, or CHR 241 / CHR 242): put them together as ONE school, ' +
   'with lec = the lecture credits and field = the field-assignment credits. kind is one of: dts (Discipleship Training School), dbs ' +
-  '(Discipleship Bible School), bcs (Biblical Counseling School), sms (a School of Media Studies), somd (School of Ministry ' +
+  '(Discipleship Bible School), bcs (Biblical Counseling School), sms (Social Media School), somd (School of Ministry ' +
   'Development), bcc (Bible Core Course), sbs1 / sbs2 / sbs3 (School of Biblical Studies 1, 2, 3), sbsfa (School of Biblical ' +
   'Studies Field Assignment, on its own), bfl (Bible for Life), wbh (Word By Heart), bsn (Bible School for the Nations), scf ' +
   '(School of Communication Foundations), icm (Introduction to Communication & Media), btp (Biblical Teaching and Preaching ' +
@@ -23906,9 +23907,10 @@ const UO_SYSTEM = 'You read a University of the Nations (UofN, the university of
   'the year it ended (0 if not shown); where is the YWAM location if shown (else ""). done is false only for a course marked in ' +
   'progress, incomplete or withdrawn. Never guess a course or a credit that is not in the file. If the file is not a UofN ' +
   'transcript or course record, return no schools and say so in note. note: one short sentence for the person (in English).';
-async function uoAsk_(doc) {
-  const { default: Anthropic } = await import('@anthropic-ai/sdk');
-  const client = new Anthropic({ timeout: 90000, maxRetries: 1 });   // reads ANTHROPIC_API_KEY
+async function uoAsk_(doc, waitMs) {
+  let Anthropic;
+  try { Anthropic = (await import('@anthropic-ai/sdk')).default; } catch (e) { return { ok: false, err: 'ai_error' }; }
+  const client = new Anthropic({ timeout: waitMs || 90000, maxRetries: waitMs ? 0 : 1 });   // reads ANTHROPIC_API_KEY; asked directly (no background door), one short try
   const media = doc.mime === 'application/pdf'
     ? { type: 'document', source: { type: 'base64', media_type: 'application/pdf', data: doc.data } }
     : { type: 'image', source: { type: 'base64', media_type: doc.mime, data: doc.data } };
@@ -23952,16 +23954,28 @@ async function uofnDoc(username, pin, id, b64, mime) {
   });
   if (!cap || !cap.ok) return cap && cap.err ? { ok: false, err: cap.err } : { ok: false, err: 'busy' };
   await writeJSON('uofnDoc:' + id, { staffId: s.id, mime: mime, data: b64, at: new Date().toISOString() });
+  await mutateKey_('uofnReads', {}, function (d) { if (!d.docs || typeof d.docs !== 'object') d.docs = {}; d.docs[id] = Date.now(); return { ok: true }; });
+  await uoSweep_();
   return { ok: true };
 }
-async function uofnReadNow(username, pin, id) {
+/* a transcript is never kept: each read deletes its file, and anything left (a page closed mid-way, a read that died) goes after an hour */
+async function uoDrop_(id) {
+  try { await store().delete('uofnDoc:' + id); } catch (e) { /* the sweep takes it */ }
+  try { await mutateKey_('uofnReads', {}, function (d) { if (d.docs && d.docs[id]) { delete d.docs[id]; return { ok: true }; } return { abort: true, ok: true }; }); } catch (e) { /* the sweep */ }
+}
+async function uoSweep_() {
+  const d = await readJSON('uofnReads', {}), old = Date.now() - 3600 * 1000;
+  const ids = Object.keys((d && d.docs) || {}).filter(function (id) { return d.docs[id] < old; });
+  for (const id of ids) await uoDrop_(id);
+  return ids.length;
+}
+async function uofnReadNow(username, pin, id, waitMs) {
   const s = await gptAuth_(username, pin); if (!s) return { ok: false };
   if (!VOICE_JOB_RE.test(String(id || ''))) return { ok: false, err: 'bad_id' };
   const key = 'uofnDoc:' + id, doc = await readJSON(key, {});
   if (!doc || !doc.staffId || doc.staffId !== s.id || !doc.data) return { ok: false, err: 'not_found' };
-  const out = await uoAsk_(doc);
-  try { await store().delete(key); } catch (e) { /* it goes with the next read anyway */ }
-  return out;
+  try { return await uoAsk_(doc, waitMs); }
+  finally { await uoDrop_(id); }
 }
 async function runUofnJob(username, pin, id) {
   if (!VOICE_JOB_RE.test(String(id || ''))) return { ok: false, err: 'bad_id' };
@@ -23972,7 +23986,7 @@ async function runUofnJob(username, pin, id) {
   await writeJSON(key, { staffId: s.id, at: new Date().toISOString(), pending: true });
   let out;
   try { out = await uofnReadNow(username, pin, id); }
-  catch (e) { console.error('uofn job failed', e && e.message); out = { ok: false, err: 'ai_error' }; }
+  catch (e) { console.error('uofn job failed', e && e.message); out = { ok: false, err: 'ai_error' }; await uoDrop_(id); }
   await writeJSON(key, { staffId: s.id, at: new Date().toISOString(), result: out || { ok: false } });
   return { ok: true };
 }
@@ -24016,7 +24030,9 @@ async function jobPlansAll(username, pin, campus, year) {
   /* The life game is the campus leadership's to read too (Dec 2026, Uriah: "make it viewable to leadership"). */
   const lgAll = await readJSON('lifeGame', {}), games = {};
   people.forEach(function (id) { const g = lgAll.people && lgAll.people[id]; if (g) games[id] = lgOut_(g); });
-  return { ok: true, campus: c, year: y, planYear: jpYear_(), people: people, plans: rows, seen: seen, fit: fit, games: games };
+  const uoAll = await readJSON('uofn', {}), uofn = {};   // each person's UofN degree record (teams/55-uofn.js) — leadership reads them here
+  people.forEach(function (id) { const u = uoAll.people && uoAll.people[id]; if (u && Array.isArray(u.schools) && u.schools.length) uofn[id] = cleanUofn_(u); });
+  return { ok: true, campus: c, year: y, planYear: jpYear_(), people: people, plans: rows, seen: seen, fit: fit, games: games, uofn: uofn };
 }
 /* For leaders working out who fits which role (Dec 2026, Uriah): a little more than a teammate sees, and only of the
    tests the person shares with the team — the Top 10 strengths (not 5), all five gifts in order (not two), what gives
@@ -24701,7 +24717,7 @@ const HANDLERS = {
   uofnGet: function (a) { return uofnGet(a[0], a[1]); },
   uofnSave: function (a) { return uofnSave(a[0], a[1], a[2]); },
   uofnDoc: function (a) { return uofnDoc(a[0], a[1], a[2], a[3], a[4]); },
-  uofnReadNow: function (a) { return uofnReadNow(a[0], a[1], a[2]); },
+  uofnReadNow: function (a) { return uofnReadNow(a[0], a[1], a[2], 17000); },   // asked directly: answered before the page's own 20 s limit
   lifeGameSave: function (a) { return lifeGameSave(a[0], a[1], a[2]); },
   pipSave: function (a) { return pipSave(a[0], a[1], a[2]); },
   pipShare: function (a) { return pipShare(a[0], a[1], a[2]); },
