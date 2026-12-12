@@ -247,15 +247,18 @@ function lgCharHtml_(){
   if(!rank.length) return h+'<div class="lgCard lgLocked" id="lgNoChar"><div class="lgSprite">❓</div><p>'+esc(lg_('noTests'))+'</p><button class="lgBtn" id="lgGoTests">'+esc(lg_('goTests'))+'</button></div>'+lgNavHtml_();
   var C=rank[0].c, st=lgStats_(me), keys=LG_STATS.map(function(x){ return x[0]; }).filter(function(k){ return st[k]!=null; }),
     low=keys.slice().sort(function(a, b){ return st[a]-st[b]; }).slice(0, 2);
+  var pk=S.lg.peek && S.lg.peek!==C.id ? lgClassById_(S.lg.peek) : null;
+  if(pk) return h+lgPeekHtml_(pk)+lgRosterHtml_(C, rank[1] && rank[1].c, pk.id)+lgNavHtml_();
   h+='<div class="lgCard" id="lgChar" data-lgclass="'+C.id+'"><div class="lgHero">'+lgCharSvg_(lgGearOf_(me), lgSex_(), 210, C.id)+'</div>'+
     '<div class="lgName">'+esc(lx_(C.name))+'</div><div class="lgTag">'+esc(lx_(C.tag))+'</div>'+
-    lgStoryHtml_(C)+lgGearHtml_(me)+
+    lgRoleHtml_(C)+lgSkillsHtml_(C, lgGearOf_(me))+lgStoryHtml_(C)+lgGearHtml_(me)+
     '<div class="lgStats" id="lgStats">'+LG_STATS.map(function(x){ return lgBarHtml_(x[0], st[x[0]]); }).join('')+'</div>'+
     '<div class="lgList"><b>'+esc(lg_('good'))+'</b>'+C.good.map(function(x){ return '<div>▸ '+esc(lx_(x))+'</div>'; }).join('')+'</div>'+
     '<div class="lgList weak"><b>'+esc(lg_('weak'))+'</b>'+C.weak.map(function(x){ return '<div>▸ '+esc(lx_(x))+'</div>'; }).join('')+
       (low.length ? '<div class="lgLow">▾ '+low.map(function(k){ return esc(lx_(LG_STATS.filter(function(x){ return x[0]===k; })[0][2])); }).join(' · ')+'</div>' : '')+'</div>'+
     '<div class="lgList"><b>'+esc(lg_('party'))+'</b><div>'+C.party.map(function(id){ var P=lgClassById_(id); return lgFace_(P)+' '+esc(lx_(P.name)); }).join(' &nbsp; ')+'</div></div>'+
     (rank[1] ? '<div class="lgAlso">'+esc(lg_('alsoLike'))+': '+lgFace_(rank[1].c)+' '+esc(lx_(rank[1].c.name))+'</div>' : '')+'</div>';
+  h+=lgRosterHtml_(C, rank[1] && rank[1].c, C.id);
   h+='<p class="lgFine" id="lgTestsN">'+esc(lg_('testsN',{n:me.n}))+(me.n<4 ? ' <button class="lgLink" id="lgGoTests">'+esc(lg_('goTests'))+' ▸</button>' : '')+'</p><p class="lgFine">'+esc(lg_('guide'))+'</p>';
   return h+lgNavHtml_();
 }
@@ -404,6 +407,7 @@ function bindLifeGame_(){
   if(G.game===null && !G.err){ lgLoad_(); if(typeof jpLoad_==='function') jpLoad_(); return; }
   var re=$('lgRetry'); if(re) re.onclick=function(){ G.err=''; render(); };
   var arm=$('lgArmory'); if(arm) arm.ontoggle=function(){ G.armory=arm.open; };
+  bindLgMoba_();
   if(!d) return;
   if(LG_STEPS[G.step]==='year' && typeof GP_LIBRARY==='undefined' && typeof libLoad_==='function' && !G.libAsked){ G.libAsked=true; libLoad_(); }
   var b=$('lgStart'); if(b) b.onclick=function(){ lgGo_(1); };
@@ -628,9 +632,9 @@ function lgShieldSvg_(k){ var C=LG_C, s='', e='';
   return s+e; }
 
 /* the whole character: gear = {helm, weapon, boots, shield}, sex 'm' | 'f', w = width in px, cls = the class (its cape) */
-function lgCharSvg_(gear, sex, w, cls){
+function lgCharSvg_(gear, sex, w, cls, box){
   var C=LG_C, g=gear||{}, girl=sex==='f', cape=LG_CAPE[cls]||[C.red, C.redSh], W=w||200;
-  var s='<svg class="lgChar" data-lgsexpic="'+(girl?'f':'m')+'" role="img" aria-label="'+esc(lg_('charAlt'))+'" viewBox="0 0 244 296" width="'+W+'" height="'+Math.round(W*296/244)+'">';
+  var s='<svg class="lgChar" data-lgsexpic="'+(girl?'f':'m')+'" role="img" aria-label="'+esc(lg_('charAlt'))+'" viewBox="'+(box||'0 0 244 296')+'" width="'+W+'" height="'+(box ? W : Math.round(W*296/244))+'">';
   /* backdrop: a soft disc, sparks, the ground */
   s+='<circle cx="120" cy="150" r="112" fill="'+C.halo+'"/>'+lgSpark_(28,60,7,C.gold)+lgSpark_(216,118,5,C.gold)+lgSpark_(36,262,4,C.sky)+lgSpark_(210,30,4,C.sky);
   s+='<ellipse cx="120" cy="286" rx="78" ry="8" fill="'+C.ink+'" opacity=".16"/>';
@@ -691,3 +695,65 @@ function lgGearHtml_(me){
   return h+'</details></div>';
 }
 function lgStoryHtml_(C){ var st=LG_STORY[C.id]; return st ? '<div class="lgStory" id="lgStory"><b>'+esc(lg_('storyT'))+'</b><p>'+esc(lx_(st))+'</p></div>' : ''; }
+
+/* ---------- squad roles, skills and the hero roster (Dec 2026, Uriah: "everyone here is really into Mobile Legends … integrate some
+   Mobile Legends themes") ---------- The feel of a hero-battle game, in our own words and art: every hero has a squad ROLE, a
+   SKILLS bar (a passive, three skills and an ultimate — one from each piece of gear, the ultimate from the class), and there is a
+   roster of all ten heroes to look through. Nothing of that game's own heroes, names, ranks or art is used. Nothing new is stored. */
+var LG_ROLES = {
+  vanguard:{ ico:'🛡️', name:{en:'Vanguard',km:'ជួរមុខ'}, line:{en:'Goes in first and opens the way for the squad.',km:'ចូលមុនគេ ហើយបើកផ្លូវឲ្យក្រុម។'} },
+  striker:{ ico:'⚡', name:{en:'Striker',km:'អ្នកវាយលុក'}, line:{en:'Takes new ground fast.',km:'ដណ្តើមយកទីតាំងថ្មីយ៉ាងលឿន។'} },
+  support:{ ico:'💚', name:{en:'Support',km:'អ្នកគាំទ្រ'}, line:{en:'Keeps the whole squad alive and together.',km:'ថែរក្សាក្រុមទាំងមូលឲ្យរស់ និងនៅជាមួយគ្នា។'} },
+  tactician:{ ico:'🧠', name:{en:'Tactician',km:'អ្នកយុទ្ធសាស្ត្រ'}, line:{en:'Reads the map and calls the play.',km:'អានផែនទី ហើយកំណត់យុទ្ធសាស្ត្រ។'} },
+  sentinel:{ ico:'👁️', name:{en:'Sentinel',km:'អ្នកយាម'}, line:{en:'Watches, warns and covers the squad in prayer.',km:'យាម ព្រមាន និងគ្របបាំងក្រុមដោយការអធិស្ឋាន។'} },
+  crafter:{ ico:'🔨', name:{en:'Crafter',km:'អ្នកបង្កើត'}, line:{en:'Builds what the squad needs to win.',km:'សាងសង់អ្វីដែលក្រុមត្រូវការដើម្បីឈ្នះ។'} }
+};
+var LG_ROLE_OF = { pioneer:'vanguard', captain:'vanguard', herald:'striker', shepherd:'support', host:'support', sage:'tactician', strategist:'tactician', watchman:'sentinel', builder:'crafter', maker:'crafter' };
+var LG_SKILL = {
+  'helm.NT':{en:'Clear Sight',km:'មើលឃើញច្បាស់'}, 'helm.NF':{en:'Heart Reader',km:'អានចិត្ត'}, 'helm.SJ':{en:'Steady Guard',km:'ការពារនឹងនរ'}, 'helm.SP':{en:'Quick Step',km:'ជំហានរហ័ស'},
+  'weapon.a':{en:'Plant the Flag',km:'ដោតទង់'}, 'weapon.p':{en:'Sound the Horn',km:'ផ្លុំស្នែង'}, 'weapon.e':{en:'Carry the Fire',km:'នាំភ្លើង'}, 'weapon.s':{en:'Gather the Flock',km:'ប្រមូលហ្វូង'}, 'weapon.t':{en:'Sharpen the Word',km:'សំលៀងព្រះបន្ទូល'},
+  'boots.doing':{en:'Second Wind',km:'កម្លាំងថ្មី'}, 'boots.leading':{en:'First Step',km:'ជំហានដំបូង'}, 'boots.relating':{en:'Walk Beside',km:'ដើរក្បែរ'}, 'boots.thinking':{en:'Find the Path',km:'រកផ្លូវ'},
+  'shield.dream':{en:'Spark',km:'ផ្កាភ្លើង'}, 'shield.plan':{en:'Blueprint',km:'ប្លង់'}, 'shield.weigh':{en:'True Scale',km:'ជញ្ជីងពិត'}, 'shield.rally':{en:'Rally Cry',km:'សម្រែកប្រមូលផ្តុំ'}, 'shield.help':{en:'Lift Up',km:'លើកឡើង'}, 'shield.finish':{en:'Last Mile',km:'ជំហានចុងក្រោយ'}
+};
+var LG_ULT = { pioneer:{en:'New Ground',km:'ដីថ្មី'}, herald:{en:'Good News',km:'ដំណឹងល្អ'}, shepherd:{en:'No One Left Behind',km:'គ្មាននរណាត្រូវទុកចោល'}, sage:{en:'Light Bulb',km:'ពន្លឺនៃការយល់ដឹង'}, watchman:{en:'Night Watch',km:'យាមរាត្រី'},
+  builder:{en:'Built to Last',km:'សង់ឲ្យគង់វង្ស'}, strategist:{en:'Three Moves Ahead',km:'បីជំហានទៅមុខ'}, maker:{en:'From Nothing',km:'ពីគ្មានទៅមាន'}, host:{en:'Open Door',km:'ទ្វារបើកចំហ'}, captain:{en:'All Together',km:'ទាំងអស់គ្នា'} };
+var LG_MB = { role:{en:'ROLE',km:'តួនាទី'}, skills:{en:'SKILLS',km:'ជំនាញ'}, passive:{en:'PASSIVE',km:'ជំនាញអចិន្ត្រៃយ៍'}, skill:{en:'SKILL',km:'ជំនាញ'}, ult:{en:'ULTIMATE',km:'ជំនាញកំពូល'},
+  locked:{en:'Locked',km:'ចាក់សោ'}, roster:{en:'ALL HEROES',km:'វីរបុរសទាំងអស់'}, rosterHint:{en:'Tap a hero to see who they are. Yours is marked.',km:'ចុចលើវីរបុរសដើម្បីមើល។ របស់អ្នកមានសញ្ញា។'},
+  you:{en:'YOU',km:'អ្នក'}, second:{en:'2ND',km:'ទី២'}, back:{en:'◂ Back to my hero',km:'◂ ត្រឡប់ទៅវីរបុរសរបស់ខ្ញុំ'}, peek:{en:'Looking at another hero, with the gear that hero usually carries.',km:'កំពុងមើលវីរបុរសផ្សេង ជាមួយឧបករណ៍ដែលវីរបុរសនោះតែងប្រើ។'},
+  tap:{en:'Tap a skill to read it.',km:'ចុចលើជំនាញដើម្បីអាន។'} };
+function lgMb_(k){ return lx_(LG_MB[k]); }
+/* the gear a class usually carries (for the roster and for looking at another hero) */
+function lgTypicalGear_(C){ var m=C.m||'', N=m.indexOf('N')>-1, Sn=m.indexOf('S')>-1, T=m.indexOf('T')>-1, F=m.indexOf('F')>-1, J=m.indexOf('J')>-1;
+  var helm=N ? (T?'NT':'NF') : Sn ? (J?'SJ':'SP') : T ? 'NT' : F ? 'NF' : J ? 'SJ' : 'SP';
+  return { helm:helm, weapon:lgTopKey_(C.g), boots:lgTopKey_(C.s), shield:lgTopKey_(C.w) }; }
+function lgRoleHtml_(C){ var R=LG_ROLES[LG_ROLE_OF[C.id]]; return R ? '<div class="lgRole" id="lgRole" data-lgrole="'+LG_ROLE_OF[C.id]+'"><b>'+R.ico+' '+esc(lx_(R.name))+'</b><span>'+esc(lx_(R.line))+'</span></div>' : ''; }
+/* five skills: passive ← helmet, 1 ← weapon, 2 ← boots, 3 ← shield, ultimate ← the class */
+function lgSkillsOf_(C, gear){
+  var out=[['helm','passive'],['weapon','skill'],['boots','skill'],['shield','skill']].map(function(x, i){ var k=gear[x[0]], it=k && LG_GEAR[x[0]].items[k];
+    return { slot:x[0], key:k||'', kind:lgMb_(x[1])+(x[1]==='skill'?' '+i:''), name:it ? lx_(LG_SKILL[x[0]+'.'+k]) : lgMb_('locked'), text:it ? lx_(it.why) : lg_('gearLocked'), from:lx_(LG_GEAR[x[0]].from), locked:!it }; });
+  out.push({ slot:'ult', key:C.id, kind:lgMb_('ult'), name:lx_(LG_ULT[C.id]), text:lx_(C.good[0]), from:lx_(C.name), locked:false });
+  return out; }
+function lgSkillsHtml_(C, gear){ var G=S.lg, sk=lgSkillsOf_(C, gear), on=G.skill==null ? -1 : G.skill;
+  var h='<div class="lgSkills" id="lgSkills"><b class="lgGearT">'+esc(lgMb_('skills'))+'</b><div class="lgSkillRow">'+sk.map(function(x, i){
+    return '<button class="lgSkill'+(x.slot==='ult'?' ult':'')+(x.locked?' locked':'')+(i===on?' on':'')+'" data-lgskill="'+i+'" data-lgskillslot="'+x.slot+'" aria-label="'+esc(x.kind+': '+x.name)+'">'+
+      (x.slot==='ult' ? '<span class="lgSkillStar" aria-hidden="true">★</span>' : x.locked ? '<span class="lgSkillStar" aria-hidden="true">?</span>' : lgGearIcon_(x.slot, x.key))+'</button>'; }).join('')+'</div>';
+  var x=sk[on];
+  return h+(x ? '<div class="lgSkillInfo" id="lgSkillInfo"><i>'+esc(x.kind)+' · '+esc(x.from)+'</i><b>'+esc(x.name)+'</b><span>'+esc(x.text)+'</span></div>' : '<p class="lgFine" id="lgSkillTap">'+esc(lgMb_('tap'))+'</p>')+'</div>'; }
+function lgRosterHtml_(mine, second, showing){
+  return '<div class="lgRoster" id="lgRoster"><b class="lgGearT">'+esc(lgMb_('roster'))+'</b><p class="lgFine">'+esc(lgMb_('rosterHint'))+'</p><div class="lgRosterGrid">'+LG_CLASSES.map(function(C){
+    var R=LG_ROLES[LG_ROLE_OF[C.id]], me=mine && C.id===mine.id, sec=second && C.id===second.id;
+    return '<button class="lgHeroTile'+(me?' mine':'')+(C.id===showing?' on':'')+'" data-lghero="'+C.id+'">'+lgCharSvg_(lgTypicalGear_(C), lgSex_(), 76, C.id, '40 0 160 160')+
+      (me ? '<em>'+esc(lgMb_('you'))+'</em>' : sec ? '<em class="sec">'+esc(lgMb_('second'))+'</em>' : '')+'<b>'+esc(lx_(C.name))+'</b><span>'+(R ? R.ico+' '+esc(lx_(R.name)) : '')+'</span></button>'; }).join('')+'</div></div>'; }
+/* looking at another hero */
+function lgPeekHtml_(C){ var gear=lgTypicalGear_(C);
+  return '<div class="lgCard" id="lgPeek" data-lgpeek="'+C.id+'"><p class="lgFine">'+esc(lgMb_('peek'))+'</p><div class="lgHero">'+lgCharSvg_(gear, lgSex_(), 210, C.id)+'</div>'+
+    '<div class="lgName">'+esc(lx_(C.name))+'</div><div class="lgTag">'+esc(lx_(C.tag))+'</div>'+lgRoleHtml_(C)+lgSkillsHtml_(C, gear)+lgStoryHtml_(C)+
+    '<div class="lgList"><b>'+esc(lg_('good'))+'</b>'+C.good.map(function(x){ return '<div>▸ '+esc(lx_(x))+'</div>'; }).join('')+'</div>'+
+    '<div class="lgList weak"><b>'+esc(lg_('weak'))+'</b>'+C.weak.map(function(x){ return '<div>▸ '+esc(lx_(x))+'</div>'; }).join('')+'</div>'+
+    '<button class="lgBtn" id="lgPeekBack">'+esc(lgMb_('back'))+'</button></div>'; }
+function bindLgMoba_(){ var G=S.lg;
+  document.querySelectorAll('[data-lgskill]').forEach(function(b){ b.onclick=function(){ var i=+b.getAttribute('data-lgskill'); G.skill=(G.skill===i ? null : i); render(); }; });
+  document.querySelectorAll('[data-lghero]').forEach(function(b){ b.onclick=function(){ var id=b.getAttribute('data-lghero'), mine=document.getElementById('lgRoster') && b.classList.contains('mine');
+    G.peek=mine ? null : id; G.skill=null; render(); var top=document.getElementById('lgScreen'); if(top && top.scrollIntoView) top.scrollIntoView(); }; });
+  var bk=document.getElementById('lgPeekBack'); if(bk) bk.onclick=function(){ G.peek=null; G.skill=null; render(); };
+}

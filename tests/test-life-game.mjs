@@ -132,6 +132,15 @@ const shot = async (page, n) => { if (SHOTS) { fs.mkdirSync(SHOTS, { recursive: 
   ok('the gear comes from the tests: a helmet, a weapon, boots and a shield', (await page.$$('#lgGear [data-lggear]:not(.locked)')).length === 4 && (await page.$eval('[data-lggear="weapon"]', e => e.getAttribute('data-lggearkey'))) === 'a');
   ok('the character has a story, and the armory marks my four pieces', (await page.$eval('#lgStory p', e => e.textContent.length)) > 60 && (await page.$$('#lgArmory .lgArmItem')).length === 19 && (await page.$$('#lgArmory .lgArmItem.mine')).length === 4);
   await shot(page, '1-character');
+  ok('a squad role and five skills: a passive, three skills and an ultimate', (await page.$eval('#lgRole', e => e.getAttribute('data-lgrole'))) === 'vanguard' && (await page.$$('#lgSkills [data-lgskill]')).length === 5 && !!(await page.$('#lgSkills .lgSkill.ult')));
+  await page.click('[data-lgskillslot="ult"]'); await page.waitForSelector('#lgSkillInfo');
+  ok('a tap on a skill reads it (the ultimate is the class’s own)', /New Ground/.test(await page.$eval('#lgSkillInfo', e => e.innerText)));
+  ok('the roster has all ten heroes, mine marked', (await page.$$('#lgRoster [data-lghero]')).length === 10 && (await page.$eval('#lgRoster .lgHeroTile.mine', e => e.getAttribute('data-lghero'))) === 'pioneer');
+  await page.click('[data-lghero="shepherd"]'); await page.waitForSelector('#lgPeek');
+  ok('another hero can be looked at, with their role and story', (await page.$eval('#lgPeek', e => e.getAttribute('data-lgpeek'))) === 'shepherd' && (await page.$eval('#lgPeek #lgRole', e => e.getAttribute('data-lgrole'))) === 'support' && !(await page.$('#lgChar')));
+  await shot(page, '1b-peek');
+  await page.click('#lgPeekBack'); await page.waitForSelector('#lgChar');
+  ok('… and back to my own', (await page.$eval('#lgChar', e => e.getAttribute('data-lgclass'))) === 'pioneer');
   await page.click('[data-lgsex="m"]'); await page.waitForTimeout(150);
   ok('male / female changes the picture', (await page.$eval('#lgChar .lgChar', e => e.getAttribute('data-lgsexpic'))) === 'm');
   await page.click('#lgNext'); await page.waitForSelector('#lgMap');

@@ -6662,3 +6662,27 @@ button.hgPerson { cursor:pointer; }
 .lgHero:not(.sm) .lgChar{ animation:lgBob 3.2s ease-in-out infinite; } @keyframes lgBob{ 50%{ transform:translateY(-4px); } }
 @media (prefers-reduced-motion:reduce){ .lgHero .lgChar{ animation:none; } }
 .lgArmItem .lgGearPic{ width:72px; height:72px; }
+/* squad roles, the skills bar and the hero roster (54-lifegame.js) */
+.lgRole{ display:flex; flex-direction:column; align-items:center; gap:2px; margin:8px 0 4px; }
+.lgRole b{ display:inline-block; padding:3px 12px; border:2px solid var(--lgGold); border-radius:999px; color:var(--lgGold); font-size:13px; letter-spacing:.06em; text-transform:uppercase; }
+.lgRole span{ color:var(--lgDim); font-size:13px; }
+.lgSkills{ margin:12px 0; text-align:left; }
+.lgSkillRow{ display:flex; justify-content:space-between; gap:6px; }
+.lgSkill{ width:54px; height:54px; flex:none; padding:0; border-radius:50%; border:3px solid var(--lgLine); background:var(--lgPaper); overflow:hidden; display:flex; align-items:center; justify-content:center; cursor:pointer; }
+.lgSkill .lgGearPic{ width:46px; height:46px; background:none; padding:0; }
+.lgSkill.ult{ width:62px; height:62px; margin-top:-4px; border-color:var(--lgGold); background:var(--lgGold); box-shadow:0 0 0 3px var(--lgDeep), 0 0 14px var(--lgGold); }
+.lgSkill.locked{ background:var(--lgCell); border-style:dashed; }
+.lgSkill.on{ border-color:var(--lgMint); box-shadow:0 0 0 3px var(--lgMint); }
+.lgSkillStar{ font-size:28px; font-weight:800; color:var(--lgDeep); line-height:1; } .lgSkill.locked .lgSkillStar{ color:var(--lgDim); }
+.lgSkillInfo{ margin-top:10px; padding:10px 12px; background:var(--lgCell); border:2px solid var(--lgLine); border-radius:10px; display:flex; flex-direction:column; gap:2px; }
+.lgSkillInfo i{ font-style:normal; font-size:10.5px; letter-spacing:.08em; color:var(--lgMint); }
+.lgSkillInfo b{ color:var(--lgInk); font-size:16px; } .lgSkillInfo span{ color:var(--lgDim); font-size:13.5px; line-height:1.45; }
+.lgRoster{ margin:14px 0 4px; text-align:left; }
+.lgRosterGrid{ display:grid; grid-template-columns:repeat(auto-fill,minmax(92px,1fr)); gap:8px; }
+.lgHeroTile{ position:relative; display:flex; flex-direction:column; align-items:center; gap:2px; padding:6px 4px 8px; background:var(--lgCell); border:2px solid var(--lgLine); border-radius:12px; color:var(--lgInk); cursor:pointer; font:inherit; }
+.lgHeroTile .lgChar{ border-radius:10px; background:var(--lgPaper); }
+.lgHeroTile b{ font-size:12px; line-height:1.2; text-align:center; } .lgHeroTile span{ font-size:10.5px; color:var(--lgDim); }
+.lgHeroTile.mine{ border-color:var(--lgGold); } .lgHeroTile.on{ box-shadow:0 0 0 2px var(--lgMint) inset; }
+.lgHeroTile em{ position:absolute; top:4px; right:4px; font-style:normal; font-size:9.5px; font-weight:800; letter-spacing:.06em; padding:1px 6px; border-radius:999px; background:var(--lgGold); color:var(--lgDeep); }
+.lgHeroTile em.sec{ background:var(--lgMint); }
+#lgPeekBack{ margin-top:12px; }
