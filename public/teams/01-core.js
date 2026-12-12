@@ -936,6 +936,7 @@ function applyBoot(d, fromCache){
   if(d && d.googleId!==undefined){ _ggl.cfg={ google:d.googleId||'', redirect:!!d.googleRedirect }; _ggl.asked=true; }   // the site's Google client, for Continue with Google
   if(!fromCache){ S.offlineSince = null; if(!S.student && !S.demo) gpBootCacheSave_(d); gpMarkSeen_(); setTimeout(function(){ if(typeof gpThumbBackfill_==='function') gpThumbBackfill_(); }, 1500); }
   S.roster = d.roster || [];
+  S.directorSummary = d.directorSummary || null;
   S.logs = d.logs || [];
   adoptHabits(d.habits);
   S.mentees = d.mentees || [];

@@ -8490,6 +8490,41 @@ async function awaitingBoot_(username, pin) {
     roster: rows.filter(function (r) { return r.active && !isApplicant_(r); }).map(publicStaff_)
   });
 }
+// Same definitions for both directors. Health is campus-wide: never join
+// check-in tokens to staff profiles or split answers by country.
+async function campusDirectorSummary_(s, staff) {
+  if (!staff || !(s.isAdmin || (s.dept === 'Campus Leadership' && s.ministry === 'Campus Director'))) return null;
+  const now = meetNow_();
+  const group = () => ({ active: 0, pending: 0, completed: 0 });
+  const summary = { campus: s.campus, icd: group(), ncd: group(), unknown: 0 };
+  for (const person of staff) {
+    if (!person.active || person.campus !== s.campus || isApplicant_(person) || person.archived || person.awaiting) continue;
+    const country = cleanCountry_(person.country);
+    if (!country) { summary.unknown++; continue; }
+    const counts = country === 'Cambodia' ? summary.ncd : summary.icd;
+    counts.active++;
+    if (setupDue_(person) || onboardDue_(person)) counts.pending++;
+    else if (person.onboardDone) {
+      const stamp = Date.parse(person.onboardDone);
+      if (!Number.isFinite(stamp)) continue;
+      const date = new Date(stamp + 7 * 3600000).toISOString().slice(0, 10);
+      if (date <= now.today && weekYear_(date) === now.year && meetQ_(isoWeek_(date)) === now.q) counts.completed++;
+    }
+  }
+  const survey = await getSurvey_();
+  summary.health = meetWeeks_().slice(1, 3).map(period => {
+    const answers = new Map();
+    for (const row of survey) {
+      if (row.campus === s.campus && row.device && Number(row.week) === period.week && yearOf_(row) === period.year)
+        answers.set(row.device, compositeOf_(row));
+    }
+    if (answers.size < PULSE_MIN_N) return null;
+    const total = Array.from(answers.values()).reduce((sum, value) => sum + value, 0);
+    return Math.round(total * 10 / answers.size) / 10;
+  });
+  return summary;
+}
+
 async function getMyBoot(username, pin) {
   prefetch_(['staff', 'loginThrottle'].concat(BOOT_KEYS));   // before the PIN check, so they travel together
   const waiting = await awaitingBoot_(username, pin);
@@ -8546,6 +8581,7 @@ async function getMyBoot(username, pin) {
       sex: cleanSex_(s.sex), personality: ownPersonality_(s),
       gstrengths: ownGStrengths_(s), apest: ownApest_(s), wenergy: ownWEnergy_(s), cltRequest: cltRequestOut_(s)
     },
+    directorSummary: await part(() => campusDirectorSummary_(s, staffRows)),
     roster: (staffRows || []).filter(function (r) { return r.active && !isApplicant_(r); }).map(rosterStaff_),
     logs: (logs && logs.logs) || [],
     habits: (logs && logs.habits) || null,
