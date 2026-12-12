@@ -135,7 +135,7 @@ console.log('=== the leader’s page ===');
   await mmGo(page, 'okr');
   await page.waitForTimeout(500);
   const okr = await page.evaluate(() => ({ add: !!document.querySelector('#mmPlanBody_okr #rocksTab [data-rkadd]'), form: !!document.querySelector('#mmPlanBody_okr #kpiDayCard'), h3: document.querySelector('#mmPlanBody_okr h3').textContent, old: !!document.querySelector('#okrNewBtn, #okrPasteBtn') }));
-  ok('the Rocks tab shows the quarter’s rocks with a line to add one — no OKR editor', okr.add && /Rocks/.test(okr.h3) && !okr.old, okr.h3);
+  ok('the Main quests tab shows the quarter’s main quests with a line to add one — no OKR editor', okr.add && /Main quests/.test(okr.h3) && !okr.old, okr.h3);
   ok('and none of the numbers form', !okr.form);
   ok('no console/page errors', errors.length === 0, errors.slice(0, 3).join(' | '));
   await ctx.close();

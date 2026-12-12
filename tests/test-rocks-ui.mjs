@@ -116,7 +116,7 @@ console.log('=== a ministry’s Scorecard ===');
   const { ctx, page } = await open('kim');
   const labels = await tabLabels(page);
   const secs = await page.$$eval('[data-mmplan] b', (b) => b.map((x) => x.textContent.trim()));
-  ok('the tabs are Today · Our plan, whose sections are Scorecard · Rocks · Tasks — no “Numbers”, no “OKRs”', labels.join() === 'Today,Our plan' && secs.join() === 'Scorecard,Rocks,Tasks', labels.join() + ' / ' + secs.join());
+  ok('the tabs are Today · Our plan, whose sections are Scorecard · Main quests · Tasks — no “Numbers”, no “OKRs”', labels.join() === 'Today,Our plan' && secs.join() === 'Scorecard,Main quests,Tasks', labels.join() + ' / ' + secs.join());
   ok('the Scorecard (asked for here; a ministry’s page opens on Today) has the board on top of the week card', (await page.$eval('.mmTabs .gtTab.on', (b) => b.getAttribute('data-mmtab'))) === 'mmplan' && !!(await page.$('[data-mmplan="numbers"][aria-expanded="true"]'))
     && await page.evaluate(() => { const a = document.getElementById('scoreBoard'), b = document.getElementById('mmWeekCard'); return !!a && !!b && a.getBoundingClientRect().top < b.getBoundingClientRect().top; }));
   ok('the headline counts what is on target this week (5 games ≥ 4 ✓, 20 youth ≥ 40 ✗)', /1 of 2 on target this week/.test(await txt(page, '#sbdHeadline')), await txt(page, '#sbdHeadline'));
@@ -225,8 +225,8 @@ console.log('=== a ministry’s Rocks ===');
 console.log('=== Campus Leadership ===');
 {
   const { ctx, page } = await open('dee');
-  ok('the leadership tabs say Rocks', /Rocks/.test(await txt(page, '[data-lwtab="okrs"]')) && !/OKR/.test(await txt(page, '.lwSeg')));
-  ok('the Overview tile: rocks on track of all', /Q\d Rocks/.test(await txt(page, '#lbOkrTile')) && /2\/2/.test(await txt(page, '#lbOkrTile .mmTileNum')) && /on track/.test(await txt(page, '#lbOkrTile')), await txt(page, '#lbOkrTile'));
+  ok('the leadership tabs say Main quests', /Main quests/.test(await txt(page, '[data-lwtab="okrs"]')) && !/OKR/.test(await txt(page, '.lwSeg')));
+  ok('the Overview tile: main quests on track of all', /Q\d Main quests/.test(await txt(page, '#lbOkrTile')) && /2\/2/.test(await txt(page, '#lbOkrTile .mmTileNum')) && /on track/.test(await txt(page, '#lbOkrTile')), await txt(page, '#lbOkrTile'));
   await page.click('#lbOkrTile'); await page.waitForTimeout(300);
   const L = '[data-rkscope="siemreap|Campus Leadership|"]';
   ok('it opens leadership’s rocks, the team’s first, then each person’s', (await page.$$eval(L + ' .goalCardTitle', (e) => e.map((x) => x.textContent))).map((x) => x.replace(/^\S+\s/, '')).join(' | ') === 'The whole team | Dee Director', (await page.$$eval(L + ' .goalCardTitle', (e) => e.map((x) => x.textContent))).join(' | '));
@@ -251,12 +251,12 @@ console.log('=== Campus Leadership ===');
   await page.click('[data-lwtab="okrs"]'); await page.waitForTimeout(300);
   /* Dec 2026 (Andrew: "3-4 quarterly goals per department (not ministry level yet)"): Campus Leadership's Rocks tab has each department's
      own rocks, "n of 4"; a ministry's rocks stay on its own page and are only counted here */
-  ok('each department’s own rocks, with how many of four — a ministry’s rocks only counted', /Every ministry visits one school/.test(await txt(page, '[data-rkscope="siemreap|Youth Education|"]')) &&
-    /of 4/.test(await txt(page, '[data-rkscope="siemreap|Youth Education|"] .rkCap')) && !(await page.$('[data-rkscope="siemreap|Youth Education|"] [data-rock="r1"]')) && /ministry rocks/.test(await txt(page, '[data-rkscope="siemreap|Youth Education|"] .goalCardTitle')));
+  ok('each department’s own main quests, with how many of four — a ministry’s main quests only counted', /Every ministry visits one school/.test(await txt(page, '[data-rkscope="siemreap|Youth Education|"]')) &&
+    /of 4/.test(await txt(page, '[data-rkscope="siemreap|Youth Education|"] .rkCap')) && !(await page.$('[data-rkscope="siemreap|Youth Education|"] [data-rock="r1"]')) && /ministry main quests/.test(await txt(page, '[data-rkscope="siemreap|Youth Education|"] .goalCardTitle')));
   ok('… every department on the campus has its card', (await page.$$('#rkDepts .rkGroup')).length >= 4);
-  await page.screenshot({ path: SHOTS + '/rocks-depts.png', fullPage: true });
+  await page.screenshot({ path: SHOTS + '/main quests-depts.png', fullPage: true });
   await page.click('[data-lwtab="base"]'); await page.waitForTimeout(1500);
-  ok('the department pulse counts its rocks on track', /Rocks/.test(await txt(page, '.pulseCard')) && !/OKR/.test(await txt(page, '.pulseCard')), (await txt(page, '.pulseCard')).slice(0, 200));
+  ok('the department pulse counts its main quests on track', /Main quests/.test(await txt(page, '.pulseCard')) && !/OKR/.test(await txt(page, '.pulseCard')), (await txt(page, '.pulseCard')).slice(0, 200));
   await ctx.close();
 }
 {
@@ -278,7 +278,7 @@ console.log('=== a teammate’s page ===');
   await page.evaluate(() => new Promise((res) => run('staffProfile', [S.auth.user, S.auth.pin, 'dara'], (d) => { S.person = d; S.view = 'team'; render(); res(); })));
   await page.waitForTimeout(400);
   const t = await txt(page, '#main');
-  ok('their page shows their own rocks, then their ministry’s — to read', /Dara’s rocks/.test(t) && /Start a girls’ football league/.test(t) && /Sports’s rocks|Sports/.test(t) && /Train four new coaches/.test(t) && (await page.$$('[data-rockst]')).length === 0, t.slice(0, 300));
+  ok('their page shows their own main quests, then their ministry’s — to read', /Dara’s main quests/.test(t) && /Start a girls’ football league/.test(t) && /Sports’s main quests|Sports/.test(t) && /Train four new coaches/.test(t) && (await page.$$('[data-rockst]')).length === 0, t.slice(0, 300));
   ok('… under what their ministry is for, and no OKRs', /Their focus/i.test(t) && !/OKR|[Kk]ey result/.test(t), t.slice(0, 600));
   await ctx.close();
 }
@@ -289,7 +289,7 @@ console.log('=== Khmer, a small phone, the dark theme ===');
   const { ctx, page } = await open('kim', { km: true, width: 320 });
   const labels = await tabLabels(page);
   const kmSecs = await page.$$eval('[data-mmplan] b', (b) => b.map((x) => x.textContent.trim()));
-  ok('Khmer: the tabs are ថ្ងៃនេះ · ផែនការ, the sections តារាងពិន្ទុ … ថ្មធំ', labels[0] === 'ថ្ងៃនេះ' && labels[1] === 'ផែនការ' && kmSecs[0] === 'តារាងពិន្ទុ' && kmSecs.includes('ថ្មធំ'), labels.join() + ' / ' + kmSecs.join());
+  ok('Khmer: the tabs are ថ្ងៃនេះ · ផែនការ, the sections តារាងពិន្ទុ … បេសកកម្មចម្បង', labels[0] === 'ថ្ងៃនេះ' && labels[1] === 'ផែនការ' && kmSecs[0] === 'តារាងពិន្ទុ' && kmSecs.includes('បេសកកម្មចម្បង'), labels.join() + ' / ' + kmSecs.join());
   ok('Khmer at 320px: the Scorecard does not slide sideways', (await sideways(page)) <= 0, String(await sideways(page)));
   ok('… and is in Khmer', /ដល់គោលដៅ/.test(await txt(page, '#scoreBoard')) && !/on target|Scorecard/.test(await txt(page, '#scoreBoard')), (await txt(page, '#scoreBoard')).slice(0, 120));
   await page.click('#sbdEdit'); await page.waitForTimeout(200);
@@ -298,7 +298,7 @@ console.log('=== Khmer, a small phone, the dark theme ===');
   await mmGo(page, 'okr'); await page.waitForTimeout(300);
   ok('Khmer at 320px: the Rocks tab does not slide sideways, three buttons a rock still', (await sideways(page)) <= 0 && (await page.$$('[data-rock="r1"] .lmSt')).length === 3, String(await sideways(page)));
   const rt = await txt(page, '#rocksTab');
-  ok('… and is in Khmer', /ថ្មធំ/.test(rt) && /ដើរតាមផែនការ/.test(rt) && !/On track|Off track|Rocks|Add a rock/.test(rt), rt.slice(0, 160));
+  ok('… and is in Khmer', /បេសកកម្មចម្បង/.test(rt) && /ដើរតាមផែនការ/.test(rt) && !/On track|Off track|Main quests|Add a main quest/.test(rt), rt.slice(0, 160));
   await page.click('[data-rockedit="r1"]'); await page.waitForTimeout(200);
   ok('… nor its form', (await sideways(page)) <= 0);
   await ctx.close();
