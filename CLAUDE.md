@@ -2647,6 +2647,7 @@ week strip / input: two tabs.
   the part (the Vision tab in `LW_ROLES` and on YWAM GP's My Ministry, the vision card and page, the rock form's goal picker, the
   coach button `coachOn_`, the call `callOk_`). Parts that cost money or call out are refused on the server too (`betaOk_` →
   err `beta`: coachTurn, callHear, callTurn, callSay).
+- **Live view / beta view** (Dec 2026, Uriah: "a live view and a dev view … a toggle"): a tester sees the parts in beta only with their **Beta view** switch on (`gp-beta-view` on the phone, `betaViewOn_`; `#betaViewBtn` on the Beta page and in Profile & settings, `betaSwitchHtml_`); off, they see what everyone sees. While it is on, a bar sits on top of every page (`#betaBar`, Switch off). `featureOn_(f)` = opened to everyone, or the beta view on.
 - ☰ → **🧪 Beta** (`S.view='beta'`, testers only, `betaHtml_`): each part with where it is, Open it, and for admins **Open to
   everyone** / **Back to beta** (`[data-betarel]`). A part still in beta carries a small 🧪 Beta tag (`betaTag_`).
 - To put a new part in beta: add it to `BETA_FEATURES` and `BETA_C`, and gate it with `featureOn_('<id>')`. tests/test-vision.mjs.

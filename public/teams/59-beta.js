@@ -24,18 +24,32 @@ var BT_TX = {
   ask:{en:'Open “{f}” to everyone on staff?',km:'បើក “{f}” ឲ្យបុគ្គលិកទាំងអស់?'},
   done:{en:'Saved',km:'បានរក្សាទុក'},
   failed:{en:'Could not save. Try again.',km:'មិនអាចរក្សាទុកបានទេ។ សូមព្យាយាមម្តងទៀត។'},
-  homeBack:{en:'← My Home',km:'← ទំព័រដើម'}
+  homeBack:{en:'← My Home',km:'← ទំព័រដើម'},
+  view:{en:'Beta view',km:'ទិដ្ឋភាពបេតា'},
+  viewOn:{en:'On: you see the parts still in beta, as well as everything live.',km:'បើក៖ អ្នកឃើញផ្នែកដែលនៅក្នុងបេតា និងអ្វីៗដែលកំពុងដំណើរការ។'},
+  viewOff:{en:'Off: you see the app as everyone sees it. Switch on to try what is in beta.',km:'បិទ៖ អ្នកឃើញកម្មវិធីដូចអ្នករាល់គ្នា។ បើកដើម្បីសាកល្បងអ្វីដែលនៅក្នុងបេតា។'},
+  bar:{en:'Beta view is on',km:'ទិដ្ឋភាពបេតាបានបើក'},
+  barOff:{en:'Switch off',km:'បិទ'}
 };
 function bt_(k, v){ var x=BT_TX[k]||{}, s=(typeof LANG!=='undefined' && LANG==='km' && x.km) ? x.km : (x.en||k); if(v) Object.keys(v).forEach(function(n){ s=s.split('{'+n+'}').join(v[n]); }); return s; }
 function btName_(f){ var x=BETA_C[f]||{}; return (typeof LANG!=='undefined' && LANG==='km' && x.km) ? x.km : (x.en||f); }
 function betaTesterC_(){ return !!(S.beta && S.beta.tester); }
 function betaOpen_(f){ return !!(S.beta && S.beta.open && S.beta.open[f]); }
 /* is this part on for this person: open to everyone, or they are a beta tester */
-function featureOn_(f){ if(!BETA_C[f]) return true; return betaOpen_(f) || betaTesterC_(); }
+/* the beta view: a tester's own switch (on this phone). Off, they see what everyone sees (the live view); on, the parts in beta too */
+function betaViewOn_(){ return betaTesterC_() && lsGet('gp-beta-view')==='1'; }
+function betaViewSet_(on){ lsSet('gp-beta-view', on ? '1' : '0'); }
+function featureOn_(f){ if(!BETA_C[f]) return true; return betaOpen_(f) || betaViewOn_(); }
+function betaSwitchHtml_(){
+  if(!betaTesterC_()) return '';
+  var on=betaViewOn_();
+  return '<div class="card betaSwitch" id="betaSwitch"><div class="betaHead"><div><b>🧪 '+esc(bt_('view'))+'</b><div class="hint">'+esc(on ? bt_('viewOn') : bt_('viewOff'))+'</div></div>'+
+    '<button class="betaToggle'+(on?' on':'')+'" id="betaViewBtn" role="switch" aria-checked="'+on+'" aria-label="'+esc(bt_('view'))+'"><span></span></button></div></div>';
+}
 /* a small tag beside a part still in beta (only testers ever see one) */
 function betaTag_(f){ return BETA_C[f] && !betaOpen_(f) ? ' <span class="betaTag" data-betatag="'+f+'">🧪 '+esc(bt_('tag'))+'</span>' : ''; }
 function betaHtml_(){
-  var B=S.beta||{}, h='<button class="linkbtn" id="betaBack" style="text-align:left">'+esc(bt_('homeBack'))+'</button><h2>'+esc(bt_('title'))+'</h2><p class="sub">'+esc(bt_('sub'))+'</p><p class="hint">'+esc(bt_('who'))+'</p><div id="betaList">';
+  var B=S.beta||{}, h='<button class="linkbtn" id="betaBack" style="text-align:left">'+esc(bt_('homeBack'))+'</button><h2>'+esc(bt_('title'))+'</h2><p class="sub">'+esc(bt_('sub'))+'</p><p class="hint">'+esc(bt_('who'))+'</p>'+betaSwitchHtml_()+'<div id="betaList">';
   Object.keys(BETA_C).forEach(function(f){ var x=BETA_C[f], open=betaOpen_(f), wh=x.where ? ((typeof LANG!=='undefined' && LANG==='km') ? x.where.km : x.where.en) : '';
     h+='<div class="card betaRow" data-betarow="'+f+'"><div class="betaHead"><b>'+x.ic+' '+esc(btName_(f))+'</b><span class="betaState '+(open?'on':'')+'">'+esc(open ? bt_('everyone') : '🧪 '+bt_('inBeta'))+'</span></div>'+
       (wh ? '<p class="sub" style="margin:4px 0 8px">'+esc(bt_('where',{w:wh}))+'</p>' : '')+
@@ -44,6 +58,12 @@ function betaHtml_(){
   return h+'</div>';
 }
 function bindBeta_(){
+  var vb=document.getElementById('betaViewBtn'); if(vb) vb.onclick=function(){ gpTap(); betaViewSet_(!betaViewOn_()); render(); };
+  var m=document.getElementById('main'), old=document.getElementById('betaBar');
+  if(old) old.remove();
+  if(m && betaViewOn_()){ var bar=document.createElement('div'); bar.id='betaBar'; bar.className='betaBar';
+    bar.innerHTML='🧪 '+esc(bt_('bar'))+' <button class="linkbtn inline" id="betaBarOff">'+esc(bt_('barOff'))+'</button>';
+    m.insertBefore(bar, m.firstChild); document.getElementById('betaBarOff').onclick=function(){ gpTap(); betaViewSet_(false); render(); }; }
   if(S.view!=='beta') return;
   var bk=document.getElementById('betaBack'); if(bk) bk.onclick=function(){ gpTap(); S.view='week'; render(); window.scrollTo(0,0); };
   document.querySelectorAll('[data-betago]').forEach(function(b){ b.onclick=function(){ gpTap(); var f=b.getAttribute('data-betago'), go=BETA_C[f].go;

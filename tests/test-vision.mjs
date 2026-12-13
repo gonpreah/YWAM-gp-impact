@@ -82,19 +82,19 @@ ok('only an admin opens a part to everyone', !(await call('betaRelease', 'dee', 
 console.log('=== the page ===');
 const browser = await chromium.launch({ executablePath: CHROMIUM });
 const errors = [];
-async function open(user) {
+async function open(user, beta) {
   const ctx = await browser.newContext({ ...devices['iPhone 13'], timezoneId: 'Asia/Phnom_Penh' });
   const page = await ctx.newPage();
   page.on('pageerror', (e) => errors.push('PAGEERROR ' + e.message));
   await page.route('**fonts.g**', (rt) => rt.abort());
-  await page.addInitScript((u) => { localStorage.setItem('gp-staff', JSON.stringify({ user: u, pin: '1234' })); }, user);
+  await page.addInitScript((a) => { localStorage.setItem('gp-staff', JSON.stringify({ user: a.u, pin: '1234' })); if (a.beta) localStorage.setItem('gp-beta-view', '1'); }, { u: user, beta: !!beta });
   await page.goto(BASE + '/teams.html', { waitUntil: 'load' });
   await page.waitForSelector('nav.bottom button', { timeout: 15000 });
   await page.waitForTimeout(400);
   return { ctx, page };
 }
 {
-  const { ctx, page } = await open('dee');
+  const { ctx, page } = await open('dee', true);
   await page.evaluate(() => { S.view = 'ministry'; S.lwTab = 'vision'; render(); window.scrollTo(0, 0); });
   await page.waitForTimeout(500);
   ok('Campus Leadership has a Vision tab', !!(await page.$('[data-lwtab="vision"].on')), await page.$$eval('[data-lwtab]', (b) => b.map((x) => x.textContent)));
@@ -110,7 +110,7 @@ async function open(user) {
   await ctx.close();
 }
 {
-  const { ctx, page } = await open('gil');
+  const { ctx, page } = await open('gil', true);
   await page.evaluate(() => { S.view = 'vision'; render(); window.scrollTo(0, 0); });
   await page.waitForTimeout(400);
   ok('the whole page opens on its own, with Edit for YWAM GP’s director', !!(await page.$('#vsPage')) && !!(await page.$('#vsEdit')));
@@ -137,7 +137,14 @@ async function open(user) {
 }
 {
   const { ctx, page } = await open('ada');
+  await page.evaluate(() => { S.view = 'ministry'; S.mmBrowseDept = 'Campus Leadership'; render(); }); await page.waitForTimeout(300);
+  ok('a beta tester with the beta view off sees the live view: no vision card on YWAM GP', await page.evaluate(() => { S.view = 'ywamgp'; render(); return !document.getElementById('vsCard'); }));
   await page.evaluate(() => { S.view = 'beta'; render(); }); await page.waitForTimeout(400);
+  await page.click('#betaViewBtn'); await page.waitForTimeout(300);
+  ok('… the Beta view switch turns it on, and a bar says so', (await page.evaluate(() => localStorage.getItem('gp-beta-view'))) === '1' && !!(await page.$('#betaBar')));
+  await page.evaluate(() => { S.view = 'ywamgp'; render(); }); await page.waitForTimeout(300);
+  ok('… then the vision card shows, tagged 🧪 Beta', !!(await page.$('#vsCard')));
+  await page.evaluate(() => { S.view = 'beta'; render(); }); await page.waitForTimeout(300);
   ok('☰ → Beta lists what is in beta, each 🧪', (await page.$$('[data-betarow]')).length === 3 && /In beta/.test(await page.textContent('[data-betarow="vision"]')));
   page.on('dialog', (d) => d.accept());
   await page.click('[data-betarel="vision|1"]'); await page.waitForTimeout(800);

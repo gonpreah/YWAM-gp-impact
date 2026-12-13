@@ -949,6 +949,7 @@ function profileHtml(){
   /* Three states, not a switch: "Auto" is the default and the one most people
      want, because it follows what their phone already does at night. */
   var th=savedTheme();
+  if(typeof betaSwitchHtml_==='function') h+=betaSwitchHtml_();   // the beta view switch, for beta testers (59-beta.js)
   h+='<div class="card"><label class="f">'+esc(t('Appearance'))+'</label>'+
      '<div class="seg">'+
        '<button data-theme-set="" class="'+(th===''?'on':'')+'">'+esc(t('Auto'))+'</button>'+

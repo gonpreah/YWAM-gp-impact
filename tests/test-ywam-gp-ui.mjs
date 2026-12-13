@@ -422,7 +422,7 @@ let NM = '';
   let txt = await main(page);
   ok('My Ministry is YWAM GP’s page: his title, where he lives — no “choose my ministry”', /YWAM GP/.test(txt) && /New Ministries Lead · lives in Siem Reap/.test(await page.$eval('#gpmRoles', e => e.innerText)) && await page.$('#goProfile') === null && await page.$('#mmSwitch') === null);
   ok('… no way into a campus ministry for someone who is not an admin', await page.$('#gpmCampusMin') === null);
-  ok('… it opens on the Vision tab: one plan for all of YWAM GP (58-vision.js)', await page.$('[data-gpmtab="vision"].on') !== null && await page.$('#gpMinistry #vsPage') !== null);
+  ok('… in the live view the Vision tab is not there yet (beta, 59-beta.js)', await page.$('[data-gpmtab="vision"]') === null);
   await page.evaluate(() => { S.gpmTab = 'rocks'; render(); });
   await page.fill('[data-rkadd="gp|YWAM GP|"]', 'Start two new ministries'); await page.press('[data-rkadd="gp|YWAM GP|"]', 'Enter');
   await page.waitForSelector('#gpRocks .lmRock', { timeout: 8000 });

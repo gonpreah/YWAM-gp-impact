@@ -6873,3 +6873,8 @@ body:has(.orWkBox.full) nav.bottom { display:none; }
 .betaRow .betaHead { display:flex; justify-content:space-between; gap:10px; align-items:center; }
 .betaState { font-size:12px; font-weight:700; color:var(--accent); white-space:nowrap; }
 .betaState.on { color:var(--good); }
+.betaToggle { position:relative; width:50px; height:30px; border-radius:999px; border:0; background:var(--line); cursor:pointer; flex:none; padding:0; }
+.betaToggle span { position:absolute; top:3px; left:3px; width:24px; height:24px; border-radius:50%; background:var(--surface); box-shadow:0 1px 3px rgba(0,0,0,.25); transition:left .15s; }
+.betaToggle.on { background:var(--accent); }
+.betaToggle.on span { left:23px; }
+.betaBar { background:color-mix(in srgb, var(--accent) 12%, var(--surface)); color:var(--ink); border-radius:12px; padding:7px 12px; font-size:13px; margin:0 0 10px; display:flex; align-items:center; gap:8px; justify-content:space-between; }
