@@ -15965,8 +15965,11 @@ function huntMakeGroups_(people) {
   const groups = [];
   for (let i = 0; i < g; i++) groups.push({ id: 'g' + (i + 1), name: HUNT_GROUP_NAMES[i][0], emoji: HUNT_GROUP_NAMES[i][1], members: [] });
   const shuffle = function (arr) { const a = arr.slice(); for (let i = a.length - 1; i > 0; i--) { const j = crypto.randomInt(i + 1), t = a[i]; a[i] = a[j]; a[j] = t; } return a; };
-  const men = shuffle(people.filter(function (p) { return p.sex === 'm'; })), women = shuffle(people.filter(function (p) { return p.sex === 'f'; }));
-  const rest = shuffle(people.filter(function (p) { return p.sex !== 'm' && p.sex !== 'f'; }));
+  /* a staff record says 'male' / 'female', a team's member list 'm' / 'f' (or man / woman): one test for both — the staff race used to
+     find no men at all, so its groups were left to chance */
+  const sx = function (p) { const v = String((p && p.sex) || '').toLowerCase(); return /^m/.test(v) ? 'm' : /^(f|w)/.test(v) ? 'f' : ''; };
+  const men = shuffle(people.filter(function (p) { return sx(p) === 'm'; })), women = shuffle(people.filter(function (p) { return sx(p) === 'f'; }));
+  const rest = shuffle(people.filter(function (p) { return !sx(p); }));
   men.concat(women, rest).forEach(function (p) {
     let best = groups[0];
     groups.forEach(function (x) { if (x.members.length < best.members.length) best = x; });
@@ -16115,7 +16118,7 @@ async function staffHuntPeople_(campus, ids) {
   const staff = await getStaff_();
   return (ids || []).map(function (id) { return staff.find(function (y) { return y && y.id === id; }); })
     .filter(function (y) { return y && y.active !== false && !y.archived && !isApplicant_(y) && y.campus === campus; })
-    .map(function (y) { return { key: y.id, name: str_(y.name, 120), sex: cleanSex_(y.sex) }; });
+    .map(function (y) { return { key: y.id, name: str_(y.name, 120), sex: cleanSex_(y.sex) || (y.sex === 'm' ? 'male' : y.sex === 'f' ? 'female' : '') }; });
 }
 async function staffHunt(username, pin, campus, op, args) {
   const s = await verifyStaff_(username, pin);

@@ -10508,6 +10508,12 @@ by Claude, unreviewed.
 |---|---|
 | Out on advances | ប្រាក់បុរេប្រទាននៅខាងក្រៅ |
 
+## 264. My Home's habit row, made smaller (19-ux.js, Dec 2026)
+The small ▾ beside "Habits" in My Home's card; a screen reader reads it. It opens the extras: an earlier day, streaks, choosing habits.
+
+| English | Draft Khmer |
+|---|---|
+| More habit options | ជម្រើសទម្លាប់បន្ថែម |
 ## 265. The weekly schedules: a team out on its outreach (07-health-leave.js, Dec 2026)
 In the cooking schedule and morning chores editor: a name whose team is out on outreach at that time. {what} is the time and the
 ministry ("9:00 AM–11:00 AM · LTN"), {days} days ("Tue, Thu").

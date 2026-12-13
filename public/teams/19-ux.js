@@ -425,24 +425,32 @@ function dashRowHtml_(id, edit){
   return inner ? '<div class="dashRow" data-dashrow="'+id+'">'+inner+(edit && DASH_ROW_EXTRA.indexOf(id)>-1 ? dashX_('r', id, t(DASH_ROW_NAME[id]||id)) : '')+'</div>' : '';
 }
 var DASH_ROW_NAME={ habits:'Habits', sched:'Chores and cooking', reading:'Reading', base:'The base at a glance' };
-/* The habit tracker in the dashboard card (Dec 2026, Andrew): today's habits as small tiles to tap ([data-habit], the same
-   handler as the Habits card), "n of m today", and small ways into the rest — an earlier day, choosing habits, streaks,
-   the ones due on other days — which open the full Habits card under the card (homeHtml) until it is closed. */
+/* The habit tracker in the dashboard card (Dec 2026, Andrew; made smaller, Dec 2026: "kind of make it like a circle … more sleek and
+   kind of smaller … one little tiny drop down arrow … if you forgot … edit the tasks that you track … very small, low key"): today's
+   habits as small circles to tap ([data-habit], the same handler as ever — confetti when ticked, filled in while done), "n of m done",
+   and a small ▾ (#dhMore) that folds out the rest — an earlier day, the ones due on other days, streaks, choosing habits — each of
+   which opens its pop-up (habitSheetHtml_). The fold is flipped without a redraw and stays as it was for the visit (S.dhMore). */
 function habitsDashRowHtml_(){
   var all=myHabits(), now=new Date(), log=logForDate(todayStr());
   var list=all.filter(function(hb){ return habitDue(hb, now); }), rest=all.length-list.length;
   var doneN=list.filter(function(hb){ return habitDoneToday(hb, log); }).length;
-  var h='<div class="dashHabits" id="sec-habits"><div class="dhHead"><span class="dhTitle">✅ '+esc(t('Habits'))+'</span>'+
-    '<span class="dhCount">'+esc(!all.length ? '' : list.length ? gpT('{done} of {total} done',{done:doneN,total:list.length}) : t('Nothing due today — enjoy the rest.'))+'</span></div>';
+  var open=!!S.dhMore;
+  var h='<div class="dashHabits dhSleek" id="sec-habits"><div class="dhHead"><span class="dhTitle">'+esc(t('Habits'))+'</span>'+
+    '<span class="dhCount">'+esc(!all.length ? '' : list.length ? gpT('{done} of {total} done',{done:doneN,total:list.length}) : t('Nothing due today — enjoy the rest.'))+'</span>'+
+    (all.length ? '<button class="dhMore'+(open?' on':'')+'" id="dhMore" aria-expanded="'+(open?'true':'false')+'" aria-controls="dhLinks" aria-label="'+esc(t('More habit options'))+'"><svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true"><path d="M4 6l4 4 4-4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></button>' : '')+
+    '</div>';
   if(!all.length) return h+'<button class="dhLink" data-dashhabit="edit">'+esc(t('Choose my habits'))+' ›</button></div>';
   if(list.length) h+='<div class="dhGrid">'+list.map(function(hb){
     var meta=habitMeta(hb), on=!!(log && didHabit(log, hb.id)), met=!on && habitWeekMet(hb, now);
-    var ws=hb.perWeek ? habitWeekStreak_(hb).now : 0, run=hb.perWeek ? habitWeekCount(hb, now)+'/'+hb.perWeek+(ws>0 ? ' 🔥 '+ws : '') : (habitStreak(hb)>0 ? '🔥 '+habitStreak(hb) : '');
-    return '<button class="habitBtn dhBtn'+(on?' on':'')+(met?' met':'')+'" data-habit="'+esc(hb.id)+'" aria-pressed="'+(on?'true':'false')+'">'+
-      '<span class="hIcon">'+esc(meta.icon)+'</span><span class="hLabel">'+esc(t(meta.label))+'</span>'+
-      '<span class="hRun">'+(run ? esc(run) : '&nbsp;')+'</span></button>';
+    var ws=hb.perWeek ? habitWeekStreak_(hb).now : 0, st=hb.perWeek ? 0 : habitStreak(hb);
+    var run=hb.perWeek ? habitWeekCount(hb, now)+'/'+hb.perWeek : (st>0 ? '🔥'+st : '');
+    if(hb.perWeek && ws>0) run+=' 🔥'+ws;
+    return '<button class="habitBtn dhBtn'+(on?' on':'')+(met?' met':'')+'" data-habit="'+esc(hb.id)+'" aria-pressed="'+(on?'true':'false')+'" aria-label="'+esc(t(meta.label))+'">'+
+      '<span class="dhDot"><span class="hIcon">'+esc(meta.icon)+'</span>'+(on ? '<span class="dhTick" aria-hidden="true">✓</span>' : '')+'</span>'+
+      '<span class="hLabel">'+esc(t(meta.label))+'</span>'+
+      (run ? '<span class="hRun">'+esc(run)+'</span>' : '')+'</button>';
   }).join('')+'</div>';
-  return h+'<div class="dhLinks">'+
+  return h+'<div class="dhLinks" id="dhLinks"'+(open ? '' : ' hidden')+'>'+
     '<button class="dhLink" data-dashhabit="past">📅 '+esc(t('Forgot one?'))+'</button>'+
     (rest ? '<button class="dhLink" data-dashhabit="rest">'+esc(rest===1 ? t('1 more on other days') : gpT('{n} more on other days',{n:rest}))+'</button>' : '')+
     '<button class="dhLink" data-dashhabit="streaks">🔥 '+esc(t('Streaks'))+'</button>'+
@@ -463,7 +471,7 @@ function dashHabitGo_(what){
 function dashFocus_(){ return typeof HOME_FOCUS!=='undefined' && HOME_FOCUS && !S.student; }
 /* the four that came with the card are Home's own cards now; widgets someone adds (days off, mentor, streak, books…) still show */
 function dashWLocked_(){ return dashFocus_() ? [] : DASH_W_LOCKED; }
-function dashHide_(b, L){ return dashFocus_() && ((b==='row:habits' && !(typeof hwOn_==='function' && hwOn_())) || (b==='widgets' && !(L && L.widgets && L.widgets.length))); }
+function dashHide_(b, L){ return dashFocus_() && b==='widgets' && !(L && L.widgets && L.widgets.length); }   // the habit row is back in the card (Dec 2026, Andrew)
 function dashBodyHtml_(c){
   if(!qaOn_()) return (dashHide_('widgets') ? '' : dashWidgetsHtml_(c, { widgets:DASH_W_LOCKED, apps:[], rows:DASH_ROWS }, false))+DASH_ROWS.filter(function(r){ return !dashHide_('row:'+r); }).map(dashRowHtml_).join('');
   var L=dashLayout_(), edit=!!S.qaEdit;
@@ -534,6 +542,7 @@ function dashSwallow_(){
 }
 function bindQuickApps_(){
   Array.prototype.forEach.call(document.querySelectorAll('[data-dashhabit]'), function(b){ b.onclick=function(){ if(!S.qaEdit) dashHabitGo_(b.getAttribute('data-dashhabit')); }; });
+  var dhm=document.getElementById('dhMore'); if(dhm) dhm.onclick=function(){ if(S.qaEdit) return; gpTap(); S.dhMore=!S.dhMore; var L=document.getElementById('dhLinks'); if(L) L.hidden=!S.dhMore; dhm.classList.toggle('on', S.dhMore); dhm.setAttribute('aria-expanded', S.dhMore ? 'true' : 'false'); };
   var hero=document.querySelector('.myHero'); if(!hero || !document.getElementById('qaBar') && !document.getElementById('dashWidgets')) return;
   if(!qaOn_()) return;
   dashSwallow_();
