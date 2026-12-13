@@ -2697,6 +2697,16 @@ habits, my ministry's `scoreBoardHtml_`), zooming up from the widget (`hwZoom_`,
   status colour, each goal's words with a bar by its % (ticked and struck through at 100%), each task's title with when it is due (Late in red,
   Today, a day); "+n more" beyond, a quiet line when there are none. The Scorecard is as it was. A tap still opens the page to edit.
 
+## Your health bar, in beta (end of teams/56-home.js, Dec 2026, Andrew)
+"Like in a game, like a health bar … the higher you are, the healthier" — he picked two of five looks. Beta part `hpbar` (BETA_FEATURES /
+BETA_C, `hpOn_()`): the weekly check-in's score (`homeHealth_`: this week's, else last week's until it is in) as a game's health — a thin bar
+under your photo (`.hpAv` / `hpAvBar_`, like the bar over a character's head) and a row in the dashboard card right after the habits
+(`dashBodyHtml_` adds `row:hp`, `hpRowHtml_`, `#hpRow`): "HP", ten blocks filled to the score (`.hpSeg i.on`), the score, "Health · week n"
+and ▲/▼ on the week before. Green from 7, amber from 4.5, red below (`tone-hi|mid|lo|none`). No check-in → empty blocks and "Check in to fill
+your bar" (`data-gohealth="open"`); a Tuesday before this week's is in → the blocks glow and say so (`.due`); a hard week (below 4.5) → "A hard
+week. Your mentor is there for you ›" (`.hpHard[data-gomentorship]`). A tap opens Health. Only on your own My Home; the small ring by your name
+(`hmHealthChipHtml_`) steps aside while it is on. Words inline {en, km} in `HP_TX`. tests/test-vision.mjs (`HP_SHOTS=<folder>`).
+
 ## Beta: new parts for leaders and admins first (teams/59-beta.js; api.js "Beta", Dec 2026, Uriah)
 - **How we work with it** (Dec 2026, Andrew: "when I or Uriah add things in beta that are bigger changes, or new things we want to try out, we
   will use the beta"): a bigger change or a new thing Andrew or Uriah want to try is built as a **beta part** (`BETA_FEATURES` + `BETA_C` +

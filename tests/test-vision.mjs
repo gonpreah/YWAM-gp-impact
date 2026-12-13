@@ -158,7 +158,7 @@ async function open(user, beta) {
   await page.evaluate(() => { S.view = 'ywamgp'; render(); }); await page.waitForTimeout(300);
   ok('… then the vision card shows, tagged 🧪 Beta', !!(await page.$('#vsCard')));
   await page.evaluate(() => { S.view = 'beta'; render(); }); await page.waitForTimeout(300);
-  ok('☰ → Beta lists what is in beta, each 🧪', (await page.$$('[data-betarow]')).length === 5 && /In beta/.test(await page.textContent('[data-betarow="vision"]')));
+  ok('☰ → Beta lists what is in beta, each 🧪', (await page.$$('[data-betarow]')).length === 6 && /In beta/.test(await page.textContent('[data-betarow="vision"]')));
   page.on('dialog', (d) => d.accept());
   await page.click('[data-betarel="vision|1"]'); await page.waitForTimeout(800);
   ok('an admin opens the Vision to everyone', mem.beta && mem.beta.open && !!mem.beta.open.vision && /Open to everyone/.test(await page.textContent('[data-betarow="vision"] .betaState')));
@@ -209,6 +209,41 @@ async function open(user, beta) {
   const { ctx, page } = await open('nel');
   await page.evaluate(() => { S.view = 'week'; render(); }); await page.waitForTimeout(400);
   ok('outside the beta My Home is as it was: no widgets', !(await page.$('#hmWidgets')) && !!(await page.$('#hmToday')));
+  await ctx.close();
+}
+/* ---------- your health bar (beta part hpbar) ---------- */
+{
+  const shots = process.env.HP_SHOTS; if (shots) fs.mkdirSync(shots, { recursive: true });
+  let { ctx, page } = await open('ada', true);
+  await page.evaluate(() => { S.view = 'week'; render(); }); await page.waitForTimeout(300);
+  ok('health bar (beta): a row after the habits and a bar under the photo; the small ring steps aside', !!(await page.$('[data-dashblock="row:habits"] + [data-dashblock="row:hp"] #hpRow')) && !!(await page.$('.miniDashHead .hpAv .hpAvBar')) && !(await page.$('.miniDashHead .hmHealth')));
+  ok('… with no check-in the blocks are empty and it asks you to check in', (await page.$$('#hpRow .hpSeg i')).length === 10 && (await page.$$('#hpRow .hpSeg i.on')).length === 0 && /Check in to fill your bar/.test(await page.textContent('#hpRow')) && (await page.getAttribute('#hpRow .hpMain', 'data-gohealth')) === 'open');
+  const wk = await page.evaluate(() => thisWeek());
+  await ctx.close();
+  await call('saveMyWeek', 'ada', '1234', wk - 1, { lonely: 4, clarity: 7, growth: 6, exercise: true, quietTime: true, oneOnOne: false, porn: false, debt: false });
+  await call('saveMyWeek', 'ada', '1234', wk, { lonely: 2, clarity: 8, growth: 8, exercise: true, quietTime: true, oneOnOne: true, porn: false, debt: false });
+  ({ ctx, page } = await open('ada', true));
+  await page.evaluate(() => { S.view = 'week'; render(); }); await page.waitForTimeout(300);
+  const st = await page.evaluate(() => { const H = homeHealth_(); return { v: H.score, p: H.prevScore, on: document.querySelectorAll('#hpRow .hpSeg i.on').length, num: document.querySelector('#hpRow .hpNum').textContent, tone: document.querySelector('#hpRow').className, bar: document.querySelector('.hpAvBar i').style.width, sub: document.querySelector('#hpRow .hpSub').textContent }; });
+  ok('… a good week: blocks filled to the score, green, the change since last week', st.v !== null && st.on === Math.round(st.v) && st.num === st.v.toFixed(1) && /tone-hi/.test(st.tone) && st.bar === Math.round(st.v * 10) + '%' && /▲/.test(st.sub) && /week/.test(st.sub), JSON.stringify(st));
+  if (shots) for (const th of ['light', 'dark']) { await page.evaluate((x) => { document.documentElement.setAttribute('data-theme', x); }, th); await page.waitForTimeout(150);
+    const b = await page.$eval('.myHero', (e) => { const r = e.getBoundingClientRect(); return r.bottom + scrollY; });
+    await page.screenshot({ path: shots + '/hp-good-' + th + '.png', clip: { x: 0, y: 0, width: 390, height: b + 8 }, fullPage: true }); }
+  await page.click('#hpRow .hpMain'); await page.waitForTimeout(300);
+  ok('… one line between each part of the card: none for the empty schedule row', await page.evaluate(() => { const b = document.querySelector('[data-dashblock="row:sched"]'); return !b || getComputedStyle(b).borderTopWidth === '0px'; }));
+  ok('… a tap opens Health', await page.evaluate(() => S.view === 'health'));
+  await ctx.close();
+  await call('saveMyWeek', 'ada', '1234', wk, { lonely: 9, clarity: 2, growth: 2, exercise: false, quietTime: false, oneOnOne: false, porn: false, debt: false });
+  ({ ctx, page } = await open('ada', true));
+  await page.evaluate(() => { document.documentElement.removeAttribute('data-theme'); S.view = 'week'; render(); }); await page.waitForTimeout(300);
+  ok('… a hard week: red, ▼, and a kind line to your mentor', /tone-lo/.test(await page.getAttribute('#hpRow', 'class')) && /▼/.test(await page.textContent('#hpRow .hpSub')) && !!(await page.$('#hpRow .hpHard[data-gomentorship]')) && !!(await page.$('.hpAvBar i.lo')));
+  if (shots) for (const th of ['light', 'dark']) { await page.evaluate((x) => { document.documentElement.setAttribute('data-theme', x); }, th); await page.waitForTimeout(150);
+    const b = await page.$eval('.myHero', (e) => { const r = e.getBoundingClientRect(); return r.bottom + scrollY; });
+    await page.screenshot({ path: shots + '/hp-hard-' + th + '.png', clip: { x: 0, y: 0, width: 390, height: b + 8 }, fullPage: true }); }
+  await ctx.close();
+  ({ ctx, page } = await open('ada', false));
+  await page.evaluate(() => { S.view = 'week'; render(); }); await page.waitForTimeout(300);
+  ok('… with the beta view off, My Home is as it was', !(await page.$('#hpRow')) && !(await page.$('.hpAvBar')));
   await ctx.close();
 }
 ok('no script errors', errors.length === 0, errors);
