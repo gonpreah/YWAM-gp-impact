@@ -8448,9 +8448,11 @@ const VISION_DEFAULT = {
     'A YWAM GP hub in Phnom Penh (a team, not a campus) trains other campuses in our model.'],
   year: 2027,
   goals: [
-    { id: 'g_strong', title: 'Strengthen the campuses', finish: 'Both campuses have a full campus leadership team and their Scorecard on target most weeks.', ways: 'Financial systems, everyone using the app, new staff, Khmer leaders, the Monday meeting.' },
-    { id: 'g_property', title: 'Secure the properties', finish: 'A maintenance fund on each campus, the known safety repairs done, and Siem Reap’s purchase plan agreed.', ways: 'Saving monthly, fundraising, a building survey, the purchase budget.' },
-    { id: 'g_pioneer', title: 'Push pioneering', finish: 'A Phnom Penh hub team named, with a plan for helping other campuses.', ways: 'Training other campuses in EOS and the app, web and social media.' }]
+    { id: 'g_poipet', title: 'Make Poipet safe', finish: 'Poipet’s fire hazards fixed and a deferred-maintenance fund started.', ways: 'An electrician’s survey, a costed repair list, saving monthly.' },
+    { id: 'g_siemreap', title: 'Move toward owning Siem Reap’s campus', finish: 'The amount leadership sets raised toward the purchase.', ways: 'Agree the price and a fundraising plan.' },
+    { id: 'g_leaders', title: 'Train more leaders each year, toward doubling', finish: 'More people trained across both campuses than this year (numbers to be set).', ways: 'Schools, staff training, UofN sponsorship.' },
+    { id: 'g_campuses', title: 'Help other campuses grow', finish: '30 campuses trained; 15 actively using our systems.', ways: 'Training in EOS, the app, web and social media.' },
+    { id: 'g_hub', title: 'Launch the Phnom Penh hub', finish: 'The hub team in place and running.', ways: 'Name who leads it and write its one-page plan.' }]
 };
 function visionEditor_(s) { return !!(s && !isApplicant_(s) && s.active !== false && !s.archived && (s.isAdmin || gpHome_(s) || gpRolesOf_(s).length > 0)); }
 function visionList_(arr, max, len) {

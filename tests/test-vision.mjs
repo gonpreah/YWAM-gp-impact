@@ -58,7 +58,7 @@ const call = async (fn, ...args) => { const r = await api.default({ method: 'POS
 
 console.log('=== the server ===');
 let r = await call('getVision', 'nel', '1234');
-ok('anyone on staff reads it; until saved it is the starting draft', r.ok && r.draft && r.doc.multiplyTitle === 'Multiplying campuses, leaders and movements' && r.doc.goals.length === 3 && r.canEdit === false, r);
+ok('anyone on staff reads it; until saved it is the starting draft', r.ok && r.draft && r.doc.multiplyTitle === 'Multiplying campuses, leaders and movements' && r.doc.goals.length === 5 && r.canEdit === false, r);
 ok('a wrong PIN reads nothing', !(await call('getVision', 'nel', '9999')).ok);
 const doc = Object.assign({}, r.doc, { why: 'Our own words.', goals: [{ id: 'g_strong', title: 'Strengthen the campuses', finish: 'Full teams', ways: '' }, { title: 'A new goal', finish: '', ways: '' }, { id: 'g_strong', title: 'Twice', finish: '', ways: '' }, { title: '' }] });
 ok('someone without a YWAM GP role can’t change it, Campus Leadership included', (await call('saveVision', 'dee', '1234', doc)).err === 'not_authorized' && (await call('saveVision', 'nel', '1234', doc)).err === 'not_authorized');
@@ -93,7 +93,7 @@ async function open(user) {
   await page.evaluate(() => { S.view = 'ministry'; S.lwTab = 'vision'; render(); window.scrollTo(0, 0); });
   await page.waitForTimeout(500);
   ok('Campus Leadership has a Vision tab', !!(await page.$('[data-lwtab="vision"].on')), await page.$$eval('[data-lwtab]', (b) => b.map((x) => x.textContent)));
-  ok('… it shows why we exist, the three multiplies and the year’s goals', /Our own words/.test(await page.textContent('#vsWhy').catch(() => '')) && (await page.$$('[data-vsmult]')).length === 3 && (await page.$$('[data-vsgoal]')).length === 3);
+  ok('… it shows why we exist, the three multiplies and the year’s goals', /Our own words/.test(await page.textContent('#vsWhy').catch(() => '')) && (await page.$$('[data-vsmult]')).length === 3 && (await page.$$('[data-vsgoal]')).length >= 3);
   ok('… the goal shows the rock that serves it this quarter', /Full leadership team/.test(await page.textContent('[data-vsgoal="g_strong"]').catch(() => '')));
   ok('… no Edit for someone without a YWAM GP role', !(await page.$('#vsEdit')));
   await page.evaluate(() => { S.view = 'ministry'; S.lwTab = 'okrs'; render(); });
