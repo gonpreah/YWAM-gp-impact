@@ -84,6 +84,8 @@ const SERVER = [
   'test-intercession.mjs',   // Intercession: who plans and reads, cleaning, prayer needs (private ones), the fast and its joins (counts only, never who), the weekly rows (tagged tool:intercession, never over a typed number)
   'test-worship-hub.mjs',    // Worship Hub: who opens it, what a member may save, profiles from the app, approved time off, the song import, a week's worship leader building its run sheet
   'test-dts.mjs',            // GPDTS: the board's gate and counts, the pipeline's weekly rows (tagged, never over a typed number), graduated / potential staff, lectures, contacts, a lead joined by sign-up, who sees what on the portal
+  'test-school-pipe.mjs',    // DBS, BCS, SMS and Poipet's DTS count their students from the portal (tool:pipe), never over a typed number
+  'test-cs-auto.mjs',        // Evangelism and Community Night count local outreach, QR scans and invites (tool:cs)
   'test-dts-advances.mjs',   // GPDTS → Finances → Advances: the Finance office's DTS advances on the board, the team's spends saved and cleaned, locked once settled, and settled spends turned into lecture expenses once
   'test-dts-budget.mjs',     // GPDTS → Finances → Budget: a school's plan line by line, saved whole and cleaned, expenses on its lines, the plan on the Finances office's card
   'test-dts-fees.mjs',       // GPDTS lecture fees: each student's A/B/C category from their country (any spelling), the school's total from the accepted students, the same on the Finances dashboard for the office and Campus Leadership only, nothing from the application
@@ -147,7 +149,7 @@ const BROWSER = [
   'test-ministry-tools-ui.mjs', // My week: log, partners, reflection, base plants; Cafe: open, till, counters, expenses, rota, close, set up; Khmer at 320px
   'test-pip-ui.mjs',         // a performance improvement plan on the page: start from the mentee, goals, share, the person reads and rates, check-in, extend, close; fits 320px
   'test-job-plan-ui.mjs',    // the year's plan on the page: rules, roles that fit, four quarters with EOS's questions, hand in; job descriptions; leaders' views; 320px and Khmer
-  'test-life-game.mjs', 'test-uofn.mjs', 'test-home-focus.mjs', 'test-task-wins.mjs', 'test-vision.mjs',      // the life game: the server's rules (private, cleaned), then the page — character from the tests, the map, games, vision, the year's quests, the player card; Khmer and 320px
+  'test-life-game.mjs', 'test-uofn.mjs', 'test-home-focus.mjs', 'test-task-wins.mjs', 'test-vision.mjs', 'test-feature-use.mjs',      // the life game: the server's rules (private, cleaned), then the page — character from the tests, the map, games, vision, the year's quests, the player card; Khmer and 320px
   'test-p360-ui.mjs',        // 360 reviews on the page: start with quick picks, answer (a board login too), close, results, plan from a growth area, the quarter's review, share
   'test-lead-roles-ui.mjs',  // each Campus Leadership role its own My Ministry: International, National, a department's Director, untitled; opens on Overview each time
   'test-pull-drill.mjs',    // the pull gesture on both pages, and which figures open

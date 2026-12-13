@@ -2096,6 +2096,41 @@ school's home.
   name (its application's answer), logged, the Teams Database following. tests/test-portal-outcome.mjs.
 - Tests: tests/test-dts.mjs (server), tests/test-dts-ui.mjs (GPDTS page, portal, Google, Admin).
 
+## The other schools count themselves from the portal too (api.js "PIPE_SCHOOLS", Dec 2026, Uriah)
+"I only want to pull numbers that the app gets as a byproduct." Siem Reap's DBS, BCS and SMS and Poipet's DTS and DBS (`PIPE_SCHOOLS`;
+Siem Reap's GPDTS keeps its own tool) get Students Enrolled (a level week by week: arrived, not graduated, not archived), Students
+Graduated (`dts.graduated`, else archived with no outcome after arriving — so HR → Students' "School finished? Archive" is the
+graduation), and Local / Intl Students Applied and Contacted (Next School) (`dtsApplied_` / `dtsContacted_`, local = from Cambodia),
+from their portal applications — SMS only the first two (`PIPE_SHORT`). `pipeSync_` writes `tool:pipe` rows, never over a typed
+number, its own rows gone when nothing holds them; it runs after every change to one of those applications, on import, on
+studentsArchive and hourly (`runDtsSync`). The page's `autoMetricsFor` (`PIPE_SCHOOL_MINS`, `PIPE_ALL_METRICS`) leaves those boxes off
+the Scorecard (`#pipeAutoHint`); numbersStatus_ ignores the rows. Still typed: Salvations, Outreach Locations Reached, and SOMD
+(no portal). tests/test-school-pipe.mjs.
+
+## In beta: the numbers that count themselves (Dec 2026, Uriah: "push those all … but put them in a beta")
+The schools' portal counting, Community Service's and Skills Training's (the three sections below) are beta part `autonums`
+(59-beta.js / BETA_FEATURES). The server writes the `tool:*` rows for everyone (they never cover a typed number); only the page is
+gated: `autoNumsOn_()` in taxonomy.js leaves those boxes and Today tiles out for beta testers (admins with the Beta view on), or for
+everyone once an admin opens it to everyone. Until then everyone else types as before, and what they type wins.
+
+## Community Service's scorecard counts itself (api.js "CS_AUTO", Dec 2026, Uriah)
+Andrew's six: teams hosted and their people (the Teams Database, already), local outreach reached and salvations, Community Night
+invites and who came, the Cafe's gospel conversations (its till, already), the SR Ministries' children (their quarterly book), and
+invite QR scans. `csSync_(campus)` writes `tool:cs` rows, this week year, never over a typed number: Evangelism (`normDept_` — Community
+Service in Siem Reap) gets Local Outreaches Held, People Reached in Local Outreach and Salvations in Local Outreach from every "How did
+it go?" and logged outreach of the campus's Local outreach calendar, and Invite QR Scans (evScans of the campus's codes); Community
+Night gets People Invited and Invited Who Came (cnInv, by the night's week). Run after localOutResult / localOutLog / cnInvite /
+cnInvCame and hourly (`runDtsSync`). The page's `CS_AUTO_METRICS` (taxonomy.js) is the same list, so the Scorecard doesn't ask for
+them. kpiguide.js and help.html have their lines. tests/test-cs-auto.mjs.
+
+## Skills Training's numbers count themselves (api.js "ST_AUTO", Dec 2026, Uriah)
+`stSync_(campus)` writes `tool:st` rows, this week year, never over a typed number (nor over another tool's row): Culinary's
+Breakfasts / Lunches / Dinners Served from Kitchen Finance's people at each meal (on the days each is cooked, `KF_DAYS`, the weeks
+the kitchen saved), Hospitality's Beds Made (every booking's beds in the week it arrives — not staff, not a lasting stay) and Guests
+Welcomed (guest, speaker and team bookings' people), Technical's Projects Completed (tasks of Technical's own GP Tasks list ticked
+done that week). Run hourly (`runDtsSync`), after `saveHosp_` and Kitchen Finance's `heads`. The page's `ST_AUTO_METRICS` is the same
+list, so Today has no tile for them and the Scorecard no box (`#toolAutoHint`); Today's lines for the three say so. tests/test-cs-auto.mjs.
+
 ## GP Media: our socials count themselves (end of teams/31-today.js; api.js "GP Media: our socials", Nov 2026, Uriah)
 "Can you connect to our socials." GP Media's core numbers are its followers; three of the four platforms are read for it.
 - **Facebook + Instagram**: Meta's Graph API with a **Page access token per campus** in Netlify's environment —
@@ -5395,6 +5430,17 @@ use it while it lasts. tests/test-groups-ui.mjs. Khmer §125.
   columns in minutes. Only how long, never what. Khmer §105.
 - **A person's page goes back where it came from** (`S.adminPersonFrom`, set by `[data-adminperson]`): App use,
   Mentors, Loose ends…, else Accounts.
+
+## Admin → App use → What people use (teams/61-featureuse.js; api.js adminFeatureUse, Dec 2026, Uriah)
+"What are the things people use the most?" — "put it in that section. Don't make it too disorganized." Admin → App use has two halves,
+**Who uses it | What people use** (`useViewSegHtml_`, `[data-useview]`, `S.adminUseView`); What people use: one campus
+at a time, Last 7 days | Last 30 days (`[data-fuwin]`), each part of the app (`USE_FEATURES`: opened the app, habits, weekly goals, the
+weekly check-in, GP Tasks, ministry numbers, rocks, 1-on-1s held, books finished, Library highlights and notes, Bible reading plans,
+verse-of-the-day comments, leave requests, Santa and snowflakes) with how many of the campus's active staff used it and how many times,
+most used first (`#fuList`, `[data-furow]`), and a CSV. Worked out from what is already saved — nothing new is tracked; counts only, never
+what anyone wrote; admins only. The check-in is a count of check-ins (its rows are anonymous). Learn Khmer and where someone is in a book
+are kept on the phone and can't be counted (`#fuNote`). A new part of the app is added by an entry in `USE_FEATURES`, its events in
+`adminFeatureUse` and its name in `FU_TX`. tests/test-feature-use.mjs. sw.js SHELL v72.
 
 ## The weekly health check-in is on Tuesdays (Nov 2026, Andrew: "every Tuesday during our staff meeting")
 `CHECKIN_DOW` = 2 (02-goals-okrs.js, and api.js for the phone): on a Tuesday, while this week's check-in isn't in, it
