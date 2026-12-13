@@ -6998,6 +6998,30 @@ body:has(.orWkBox.full) nav.bottom { display:none; }
 .myHero .dhSleek .habitBtn.dhBtn.on .dhDot.ring::before { background:var(--good); }
 .myHero #dashBlocks > .dashBlock + .dashBlock:not([data-dashblock="row:base"]) { border-top:1px solid var(--onDarkBorder); margin-top:12px; padding-top:10px; }
 .dhSleek .dhGrid { padding-top:6px; }
+/* Your health bar, in beta (56-home.js hpRowHtml_ / hpAvatarBar_): a game's health, from the weekly check-in */
+.hpAv { position:relative; display:inline-block; flex:0 0 auto; }
+.hpAvBar { position:absolute; left:4px; right:4px; bottom:-7px; height:7px; border-radius:4px; background:color-mix(in srgb, var(--ink) 14%, var(--bg)); box-shadow:0 0 0 2px var(--bg); overflow:hidden; }
+.hpAvBar i { display:block; height:100%; border-radius:4px; transition:width .6s cubic-bezier(.2,.8,.2,1); }
+.hpAvBar i.hi, .hpRow.tone-hi .hpSeg i.on { background:var(--good); }
+.hpAvBar i.mid, .hpRow.tone-mid .hpSeg i.on { background:var(--amber); }
+.hpAvBar i.lo, .hpRow.tone-lo .hpSeg i.on { background:var(--bad); }
+.hpRow { display:flex; flex-direction:column; gap:6px; }
+.hpMain { display:flex; flex-direction:column; gap:5px; width:100%; border:0; background:none; padding:2px 0; margin:0; color:var(--onDark); text-align:left; font:inherit; cursor:pointer; -webkit-tap-highlight-color:transparent; border-radius:10px; }
+.hpTop { display:flex; align-items:center; gap:10px; }
+.hpLbl { font-size:11px; font-weight:900; letter-spacing:.08em; color:var(--onDark); background:var(--onTint, rgba(255,255,255,.12)); border-radius:5px; padding:2px 6px; }
+.hpSeg { display:flex; gap:3px; flex:1; min-width:0; }
+.hpSeg i { flex:1; height:14px; border-radius:3px; background:var(--onTint, rgba(255,255,255,.12)); transition:background .3s; }
+.hpNum { font-weight:900; font-size:15px; color:var(--onDark); font-variant-numeric:tabular-nums; min-width:30px; text-align:right; }
+.hpSub { display:flex; justify-content:space-between; gap:8px; font-size:11.5px; color:var(--onDarkFaint); }
+.hpSub b { font-weight:800; white-space:nowrap; } .hpSub b.up { color:var(--good); } .hpSub b.dn { color:var(--bad); }
+.hpRow.tone-none .hpSub > span:first-child { color:var(--onDark); font-weight:700; }
+.hpTue { font-size:12px; font-weight:700; color:var(--onDark); }
+.hpRow.due .hpSeg { animation:hpGlow 1.8s ease-in-out infinite; border-radius:5px; }
+@keyframes hpGlow { 0%,100% { box-shadow:0 0 0 0 transparent; } 50% { box-shadow:0 0 0 4px color-mix(in srgb, var(--accent) 30%, transparent); } }
+@media (prefers-reduced-motion: reduce){ .hpRow.due .hpSeg { animation:none; box-shadow:0 0 0 3px color-mix(in srgb, var(--accent) 30%, transparent); } }
+.hpHard { align-self:flex-start; border:0; background:var(--onTint, rgba(255,255,255,.1)); color:var(--onDark); font:inherit; font-size:12.5px; font-weight:700; border-radius:999px; padding:6px 12px; cursor:pointer; width:auto; margin:0; }
+/* no line for an empty block: this week's chores/cooking row is kept (hidden) while there is nothing to show, so it drew a second line above the base */
+.myHero #dashBlocks > .dashBlock:has(> .dashRow > #schedHome[hidden]) { border-top:0; margin-top:0; padding-top:0; }
 /* My Home (beta): opening a widget like an app on an iPhone (60-homew.js hwOpenApp_ / hwCloseApp_) — a fixed copy of the page,
    scaled from the widget's box; under the bottom bar (z-index 10) as the real page is */
 .hwApp { position:fixed; left:0; top:0; width:100vw; height:100vh; z-index:9; overflow:hidden; background:var(--bg); transform-origin:0 0; will-change:transform, clip-path; pointer-events:none; }
@@ -7032,3 +7056,15 @@ body:has(.orWkBox.full) nav.bottom { display:none; }
 .stuAllFold { margin:16px 0 0; } .stuAllFold > summary { cursor:pointer; font-weight:700; padding:8px 0; }
 #stuAddHandOpen { margin:0 0 6px; }
 .tjNew input { width:100%; box-sizing:border-box; }
+/* the verse of the day under your photo, above the streak line (miniDashboardHtml, Dec 2026, Andrew) */
+.miniDashHead + .votdStrip { margin-top:14px; }
+/* ☰ → Beta: slide a part to the left to show Delete (59-beta.js) */
+.betaSwipe { position:relative; margin:0 0 12px; border-radius:var(--radius, 18px); overflow:hidden; }
+.betaSwipe > .betaRow { position:relative; z-index:1; margin:0; will-change:transform; }
+.betaDel { position:absolute; right:0; top:0; bottom:0; width:96px; border:0; margin:0; border-radius:0; background:var(--bad); color:var(--surface); font:inherit; font-weight:800; font-size:14px; cursor:pointer; display:flex; align-items:center; justify-content:center; gap:4px; }
+.betaSwipe:not(.open) .betaDel { visibility:hidden; }
+.betaSwipe.open .betaDel, .betaSwipe:has(> .betaRow[style*="translateX"]) .betaDel { visibility:visible; }
+.betaSlideHint { margin:4px 0 10px; }
+.betaGoneHead { margin:18px 0 4px; font-size:15px; }
+.betaRow.gone { opacity:.8; }
+.betaRow.gone .betaHead { align-items:center; }

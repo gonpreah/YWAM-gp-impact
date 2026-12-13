@@ -24,6 +24,7 @@ process.env.GP_LEADER_CODE = 'leadercode';
 const blobs = await import(TMP + '/node_modules/@netlify/blobs/index.js');
 const api = await import(TMP + '/api.js');
 const mem = blobs.__mem;
+mem.beta = { open: { cnight: { at: '2026-12-01T00:00:00Z', by: 'test' } } };   // in beta since Dec 2026 (Andrew): opened to everyone here, to test the part itself
 const H = (p, s) => crypto.createHash('sha256').update(s + ':' + String(p), 'utf8').digest('hex');
 const mk = (o) => Object.assign({ active: true, campus: 'siemreap', dept: 'Community Service', ministry: 'Cafe', role: 'Staff', staffType: 'campus', country: 'Cambodia', surveyToken: 'tok_' + o.id }, o, { pinSalt: o.id, pinHash: H('1234', o.id) });
 mem.staff = [

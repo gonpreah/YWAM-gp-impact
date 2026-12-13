@@ -10,7 +10,10 @@ var BETA_C = {
   coach:{ ic:'💬', en:'Talk to the coach', km:'និយាយជាមួយគ្រូបង្វឹក', where:{en:'Jobs & your plan', km:'ការងារ និងផែនការរបស់អ្នក'}, go:'jobs' },
   home:{ ic:'🏠', en:'My Home with four widgets', km:'ទំព័រដើមដែលមានវិដជិតបួន', where:{en:'My Home', km:'ទំព័រដើម'}, go:'home' },
   autonums:{ ic:'🔄', en:'Numbers that count themselves', km:'លេខដែលរាប់ដោយខ្លួនឯង', where:{en:'The Scorecard and Today on My Ministry (schools, Community Service, Skills Training)', km:'តារាងពិន្ទុ និងថ្ងៃនេះ ក្នុងការបម្រើរបស់ខ្ញុំ (សាលា សេវាសហគមន៍ ការបណ្ដុះបណ្ដាលជំនាញ)'}, go:'ministry' },
-  call:{ ic:'📞', en:'Call the coach', km:'ហៅគ្រូបង្វឹក', where:{en:'☰ menu, and Talk it through in GP Tasks', km:'ម៉ឺនុយ ☰ និងនិយាយវាចេញក្នុងកិច្ចការ GP'}, go:'' }
+  call:{ ic:'📞', en:'Call the coach', km:'ហៅគ្រូបង្វឹក', where:{en:'☰ menu, and Talk it through in GP Tasks', km:'ម៉ឺនុយ ☰ និងនិយាយវាចេញក្នុងកិច្ចការ GP'}, go:'' },
+  hpbar:{ ic:'❤️', en:'Your health bar', km:'របារសុខភាពរបស់អ្នក', where:{en:'My Home: under your photo, and a row in the dashboard card', km:'ទំព័រដើម៖ ក្រោមរូបថតរបស់អ្នក និងជួរមួយក្នុងកាតផ្ទាំងគ្រប់គ្រង'}, go:'home' },
+  wins:{ ic:'🏆', en:'Accomplishments', km:'សមិទ្ធផល', where:{en:'☰ menu, and the tags on finished tasks in GP Tasks', km:'ម៉ឺនុយ ☰ និងស្លាកលើកិច្ចការដែលបានបញ្ចប់ក្នុងកិច្ចការ GP'}, go:'wins' },
+  cnight:{ ic:'🌙', en:'Community Night in the menu', km:'រាត្រីសហគមន៍ក្នុងម៉ឺនុយ', where:{en:'☰ menu → Operations: Community Night invites and rota', km:'ម៉ឺនុយ ☰ → ប្រតិបត្តិការ៖ ការអញ្ជើញ និងកាលវិភាគរាត្រីសហគមន៍'}, go:'cnight' }
 };
 var BT_TX = {
   menu:{en:'Beta',km:'បេតា'},
@@ -33,7 +36,11 @@ var BT_TX = {
   viewOff:{en:'Off: you see the app as everyone sees it. Switch on to try what is in beta.',km:'បិទ៖ អ្នកឃើញកម្មវិធីដូចអ្នករាល់គ្នា។ បើកដើម្បីសាកល្បងអ្វីដែលនៅក្នុងបេតា។'},
   bar:{en:'Beta view is on',km:'ទិដ្ឋភាពបេតាបានបើក'},
   barOff:{en:'Switch off',km:'បិទ'},
-  barSee:{en:'{n} parts in beta · See them',km:'{n} ផ្នែកក្នុងបេតា · មើលវា'}
+  barSee:{en:'{n} parts in beta · See them',km:'{n} ផ្នែកក្នុងបេតា · មើលវា'},
+  del:{en:'Delete',km:'លុប'}, slide:{en:'Slide a part to the left to delete it.',km:'អូសផ្នែកមួយទៅឆ្វេង ដើម្បីលុបវា។'},
+  delAsk:{en:'Delete “{f}”? It is switched off for everyone, you included. You can bring it back below.',km:'លុប “{f}”? វានឹងបិទសម្រាប់អ្នករាល់គ្នា រួមទាំងអ្នកផង។ អ្នកអាចយកវាមកវិញនៅខាងក្រោម។'},
+  removed:{en:'Deleted',km:'បានលុប'}, removedSub:{en:'Switched off for everyone. Its code stays in the app until it is taken out.',km:'បានបិទសម្រាប់អ្នករាល់គ្នា។ កូដរបស់វានៅក្នុងកម្មវិធីរហូតដល់គេដកវាចេញ។'},
+  bringBack:{en:'Bring it back',km:'យកវាមកវិញ'}
 };
 function bt_(k, v){ var x=BT_TX[k]||{}, s=(typeof LANG!=='undefined' && LANG==='km' && x.km) ? x.km : (x.en||k); if(v) Object.keys(v).forEach(function(n){ s=s.split('{'+n+'}').join(v[n]); }); return s; }
 function btName_(f){ var x=BETA_C[f]||{}; return (typeof LANG!=='undefined' && LANG==='km' && x.km) ? x.km : (x.en||f); }
@@ -43,7 +50,8 @@ function betaOpen_(f){ return !!(S.beta && S.beta.open && S.beta.open[f]); }
 /* the beta view: a tester's own switch (on this phone). Off, they see what everyone sees (the live view); on, the parts in beta too */
 function betaViewOn_(){ if(!betaTesterC_()) return false; var v=lsGet('gp-beta-view'); return v==='1' || (v!=='0' && !navigator.webdriver); }   // on unless the tester switched it off; off under a test browser unless a test sets it (Dec 2026: "deploy them only to our leaders")   // on unless the tester switched it off (Dec 2026: "deploy them only to our leaders")
 function betaViewSet_(on){ lsSet('gp-beta-view', on ? '1' : '0'); }
-function featureOn_(f){ if(!BETA_C[f]) return true; return betaOpen_(f) || betaViewOn_(); }
+function betaOff_(f){ return !!(S.beta && S.beta.off && S.beta.off[f]); }   // deleted from the Beta page: off for everyone
+function featureOn_(f){ if(!BETA_C[f]) return true; if(betaOff_(f)) return false; return betaOpen_(f) || betaViewOn_(); }
 function betaSwitchHtml_(){
   if(!betaTesterC_()) return '';
   var on=betaViewOn_();
@@ -54,11 +62,16 @@ function betaSwitchHtml_(){
 function betaTag_(f){ return BETA_C[f] && !betaOpen_(f) ? ' <span class="betaTag" data-betatag="'+f+'">🧪 '+esc(bt_('tag'))+'</span>' : ''; }
 function betaHtml_(){
   var B=S.beta||{}, h='<button class="linkbtn" id="betaBack" style="text-align:left">'+esc(bt_('homeBack'))+'</button><h2>'+esc(bt_('title'))+'</h2><p class="sub">'+esc(bt_('sub'))+'</p><p class="hint">'+esc(bt_('who'))+'</p>'+betaSwitchHtml_()+'<div id="betaList">';
-  Object.keys(BETA_C).forEach(function(f){ var x=BETA_C[f], open=betaOpen_(f), wh=x.where ? ((typeof LANG!=='undefined' && LANG==='km') ? x.where.km : x.where.en) : '';
-    h+='<div class="card betaRow" data-betarow="'+f+'"><div class="betaHead"><b>'+x.ic+' '+esc(btName_(f))+'</b><span class="betaState '+(open?'on':'')+'">'+esc(open ? bt_('everyone') : '🧪 '+bt_('inBeta'))+'</span></div>'+
+  if(B.admin) h+='<p class="hint betaSlideHint">👈 '+esc(bt_('slide'))+'</p>';
+  Object.keys(BETA_C).filter(function(f){ return !betaOff_(f); }).forEach(function(f){ var x=BETA_C[f], open=betaOpen_(f), wh=x.where ? ((typeof LANG!=='undefined' && LANG==='km') ? x.where.km : x.where.en) : '';
+    var card='<div class="card betaRow" data-betarow="'+f+'"><div class="betaHead"><b>'+x.ic+' '+esc(btName_(f))+'</b><span class="betaState '+(open?'on':'')+'">'+esc(open ? bt_('everyone') : '🧪 '+bt_('inBeta'))+'</span></div>'+
       (wh ? '<p class="sub" style="margin:4px 0 8px">'+esc(bt_('where',{w:wh}))+'</p>' : '')+
       '<div class="btnRow">'+(x.go ? '<button class="btn ghost" data-betago="'+f+'">'+esc(bt_('open'))+'</button>' : '')+
-      (B.admin ? '<button class="btn'+(open?' ghost':'')+'" data-betarel="'+f+'|'+(open?'0':'1')+'">'+esc(open ? bt_('back') : bt_('everyone'))+'</button>' : '')+'</div></div>'; });
+      (B.admin ? '<button class="btn'+(open?' ghost':'')+'" data-betarel="'+f+'|'+(open?'0':'1')+'">'+esc(open ? bt_('back') : bt_('everyone'))+'</button>' : '')+'</div></div>';
+    h+=B.admin ? '<div class="betaSwipe" data-betaswipe="'+f+'"><button class="betaDel" data-betadel="'+f+'" tabindex="-1">🗑 '+esc(bt_('del'))+'</button>'+card+'</div>' : card; });
+  var gone=Object.keys(BETA_C).filter(betaOff_);
+  if(gone.length && B.admin){ h+='<h3 class="betaGoneHead">'+esc(bt_('removed'))+'</h3><p class="hint">'+esc(bt_('removedSub'))+'</p>';
+    gone.forEach(function(f){ var x=BETA_C[f]; h+='<div class="card betaRow gone" data-betagone="'+f+'"><div class="betaHead"><b>'+x.ic+' '+esc(btName_(f))+'</b><button class="btn ghost" data-betaback="'+f+'">'+esc(bt_('bringBack'))+'</button></div></div>'; }); }
   return h+'</div>';
 }
 function bindBeta_(){
@@ -74,10 +87,34 @@ function bindBeta_(){
   var bk=document.getElementById('betaBack'); if(bk) bk.onclick=function(){ gpTap(); S.view='week'; render(); window.scrollTo(0,0); };
   document.querySelectorAll('[data-betago]').forEach(function(b){ b.onclick=function(){ gpTap(); var f=b.getAttribute('data-betago'), go=BETA_C[f].go;
     if(go==='vision'){ S.vs=null; S.view='vision'; } else if(go==='jobs'){ S.view='jobs'; if(S.jp) S.jp.tab='plan'; } else if(go==='home'){ S.view='week'; S.hmOpen=null; } else if(go==='ministry'){ S.view='ministry'; }
+    else if(go==='wins'){ if(typeof twOpenPage_==='function'){ twOpenPage_(); return; } } else if(go==='cnight'){ if(typeof cniOpen_==='function'){ cniOpen_(); return; } }
     render(); window.scrollTo(0,0); }; });
   document.querySelectorAll('[data-betarel]').forEach(function(b){ b.onclick=function(){ var p=b.getAttribute('data-betarel').split('|'), on=p[1]==='1';
     if(on && !gpAsk_(bt_('ask',{f:btName_(p[0])}))) return;
     b.disabled=true;
     run('betaRelease',[S.auth.user,S.auth.pin,p[0],on],function(r){ b.disabled=false; if(!r || !r.ok){ showMsg(bt_('failed')); return; }
-      S.beta={ tester:r.tester, open:r.open, admin:r.admin }; showMsg(bt_('done')); render(); }, function(){ b.disabled=false; showMsg(bt_('failed')); }); }; });
+      S.beta={ tester:r.tester, open:r.open, off:r.off||{}, admin:r.admin }; showMsg(bt_('done')); render(); }, function(){ b.disabled=false; showMsg(bt_('failed')); }); }; });
+  var remove=function(f, off, b){ if(b) b.disabled=true;
+    run('betaRemove',[S.auth.user,S.auth.pin,f,off],function(r){ if(b) b.disabled=false; if(!r || !r.ok){ showMsg(bt_('failed')); return; }
+      S.beta={ tester:r.tester, open:r.open, off:r.off||{}, admin:r.admin }; showMsg(bt_('done')); render(); }, function(){ if(b) b.disabled=false; showMsg(bt_('failed')); }); };
+  document.querySelectorAll('[data-betadel]').forEach(function(b){ b.onclick=function(){ var f=b.getAttribute('data-betadel');
+    if(!gpAsk_(bt_('delAsk',{f:btName_(f)}))) return; remove(f, true, b); }; });
+  document.querySelectorAll('[data-betaback]').forEach(function(b){ b.onclick=function(){ gpTap(); remove(b.getAttribute('data-betaback'), false, b); }; });
+  /* slide a part to the left to show Delete, like a phone's list (Dec 2026, Andrew); a slide back, or a tap elsewhere, hides it again */
+  var DEL_W=96;
+  document.querySelectorAll('[data-betaswipe]').forEach(function(w){ var card=w.querySelector('.betaRow'), x0=null, y0=0, dx=0, base=0, sliding=false, id=null;
+    var put=function(x, ease){ card.style.transition=ease ? 'transform .25s cubic-bezier(.2,.8,.2,1)' : 'none'; card.style.transform=x ? 'translateX('+x+'px)' : ''; w.classList.toggle('open', x<=-DEL_W/2); };
+    card.addEventListener('pointerdown', function(e){ if(e.button) return; x0=e.clientX; y0=e.clientY; dx=0; sliding=false; id=e.pointerId; base=w.classList.contains('open') ? -DEL_W : 0; });
+    card.addEventListener('pointermove', function(e){ if(x0===null || e.pointerId!==id) return; var mx=e.clientX-x0, my=e.clientY-y0;
+      if(!sliding){ if(Math.abs(mx)<8) return; if(Math.abs(my)>Math.abs(mx)){ x0=null; return; } sliding=true; try { card.setPointerCapture(id); } catch(_){} }
+      dx=Math.max(-DEL_W-24, Math.min(0, base+mx)); put(dx, false); });
+    var end=function(){ if(x0===null) return; x0=null; if(!sliding) return; put(dx < -DEL_W/2 ? -DEL_W : 0, true);
+      card.addEventListener('click', function sw(ev){ ev.stopPropagation(); ev.preventDefault(); card.removeEventListener('click', sw, true); }, true);
+      setTimeout(function(){ sliding=false; }, 0); };
+    card.addEventListener('pointerup', end); card.addEventListener('pointercancel', end);
+    card.style.touchAction='pan-y';
+    w._close=function(){ put(0, true); };
+  });
+  if(!window._betaCl){ window._betaCl=true; document.addEventListener('pointerdown', function(e){ if(S.view!=='beta') return;
+    document.querySelectorAll('[data-betaswipe].open').forEach(function(w){ if(!w.contains(e.target) && w._close) w._close(); }); }, true); }
 }
