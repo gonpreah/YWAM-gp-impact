@@ -100,7 +100,7 @@ const A = await open('kanha');
   const page = A.page;
   ok('My Home leads with the verse of the day strip', !!(await page.$('#votdStrip')) && /Verse of the day/.test(await txt(page, '#votdStrip')));
   const firstTop = await page.$eval('#votdStrip', (e) => e.getBoundingClientRect().top), cardTop = await page.$eval('.miniDashHead', (e) => e.getBoundingClientRect().top).catch(() => 9999);
-  ok('… on top, above my name and the dashboard card, as it was (Dec 2026, Andrew)', firstTop < cardTop && firstTop < await page.$eval('.myHero', (e) => e.getBoundingClientRect().top));
+  ok('… under my name and photo, above the streak line and the dashboard card (Dec 2026, Andrew)', firstTop > cardTop && firstTop < await page.$eval('.myHero', (e) => e.getBoundingClientRect().top) && await page.evaluate(() => { const v = document.getElementById('votdStrip'), g = document.getElementById('gameHome'); return !!v.previousElementSibling && v.previousElementSibling.classList.contains('miniDashHead') && (!g || (v.compareDocumentPosition(g) & 4) > 0); }));
   await page.waitForFunction(() => /Words of/.test((document.getElementById('votdStrip') || {}).textContent || ''), null, { timeout: 8000 }).catch(() => {});
   ok('before anyone opened it today, the strip fetches the verse and shows it', /Words of .*, for the test\./.test(await txt(page, '#votdStrip')));
   await page.evaluate(() => { S.votdPollMs = 900; });
