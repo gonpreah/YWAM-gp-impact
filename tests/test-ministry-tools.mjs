@@ -13,7 +13,10 @@
    is the team's. HangPopok as the till: the day's totals typed in count the
    same way. The Tuesday meeting is Campus Leadership's; the money ahead is
    the leadership code's alone, and fails closed. */
-import { weekYearOf, weekOf } from './clock.mjs';
+import { weekYearOf, weekOf, pinNodeClock } from './clock.mjs';
+/* one moment for the test and the server: a Wednesday in Cambodia. On the real clock the test took today's week from UTC and the server
+   from Cambodia's calendar, so from Sunday 17:00 UTC the two were a week apart (Dec 2026). Before api.js is imported. */
+pinNodeClock(process.env.GP_TEST_NOW ? process.env.GP_TEST_NOW + 'T10:00:00+07:00' : '2026-11-18T10:00:00+07:00');
 import { tmpDir } from './env.mjs';
 import { REPO } from './env.mjs';
 import fs from 'node:fs';
