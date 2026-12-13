@@ -2638,6 +2638,17 @@ week strip / input: two tabs.
   in the campus boards and the Advisory Board's room alike.
 - tests: test-lead-roles-ui, test-lead-meeting-ui, test-ministry-tools-ui, test-lead-board-page. Khmer §150.
 
+## My Home with four widgets, in beta (teams/60-homew.js, Dec 2026, Uriah and Andrew)
+"Turn the rocks, weekly goals, tasks and scorecard into 4 app-size widgets … clickable to open them into a full page … like when you open an
+app … a button that says go back to home … the habit tracker back in the main dashboard … the Bible a bit more muted." From the preview
+they approved (previews/home-widgets.html). Beta part `home` (59-beta.js): while it is on (`hwOn_`), `homeFocusHtml_` (56-home.js) returns
+`homeWidgetsHtml_()`: the dashboard card with its habit row (`dashHide_` no longer hides it), the verse of the day in its own card
+(`.hmVerseCard`; not under my name — 02-goals-okrs.js), the four widgets (`#hmWidgets`, `[data-hmw="rocks|goals|tasks|score"]`: a ring and bars
+for rocks, a ring for the week's goals, this week's tasks by day with late in red, the Scorecard's 13 weeks of green / red), Coming up. A tap
+opens `S.hmOpen` (`#hmFull[data-hmfull]`): the part of My Home that was there before (hmQuarterHtml_, the goals card, the tasks without the
+habits, my ministry's `scoreBoardHtml_`), zooming up from the widget (`hwZoom_`, a clip-path animation, none under reduced motion), **← Home**
+(`#hmBack`) zooming back. tests/test-vision.mjs. sw.js SHELL v71.
+
 ## Beta: new parts for leaders and admins first (teams/59-beta.js; api.js "Beta", Dec 2026, Uriah)
 "Things that we're developing … but not push out to the public … us as admin and leadership teams can be using it."
 - **Beta testers** (`betaTester_` in api.js): admins, Campus Leadership, YWAM GP's leadership team (a YWAM GP role or gpHome). A part
