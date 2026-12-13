@@ -5818,6 +5818,14 @@ tab instead of health." This replaces "My Home — the layout" and the dashboard
   the dock and is in sight in ☰ (`menuQuiet_` answers false for it). A guest's bar is unchanged. The base keeps its four numbers.
 - **Tuesday**: on `CHECKIN_DOW`, while this week's check-in isn't in, the app opens Health on this week's form by itself, once a day a
   person (`hmTuesday_`, `gp-tue-pop`); not under a test browser unless `gp-tue-test` is set.
+- **Andrew's changes to it, Dec 2026** ("the beta mode is what Uriah puts his edits into … revert a little"): the **verse of the day is back
+  on top**, above the card, in its own colours, as it was (`homeFocusHtml_` starts with `votdStripHtml_()`; no `.hmVerse` under my
+  name). **The habit row is back in the card** (`dashHide_` hides only an empty widgets block) and out of ✅ Today. **The habit row is
+  small and round** (`habitsDashRowHtml_`, `.dhSleek`, the beta's card too): "HABITS · n of m done" and a small ▾ (`#dhMore`,
+  `aria-expanded`, `S.dhMore` for the visit, flipped without a redraw) that folds out the extras (`#dhLinks [data-dashhabit]`: Forgot
+  one?, other days, Streaks, Choose); each habit a 42px circle (`.dhDot`) with its icon, its name under it (two lines) and its streak
+  (`🔥n`), filled green with a ✓ (`.dhTick`) while done — the same `[data-habit]` tap, confetti and all. A test that clicks an extra
+  opens `#dhMore` first. Rocks stay as they are. tests/test-home-focus.mjs (`HF_SHOTS=<folder>` saves pictures). Khmer §264.
 - **`HOME_FOCUS`** (56-home.js) false — or `gp-home-classic` on the phone — gives My Home as it was (widgets, the habit row, Health
   in the bar). test-quick-apps-ui and test-home-layout-ui set it to test the card's editing; a test opening Health uses
   `openHealth(page)` from tests/env.mjs. tests/test-home-focus.mjs. Khmer: inline {en, km} in `HM_TX`. sw.js SHELL v67.

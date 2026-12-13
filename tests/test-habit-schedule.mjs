@@ -156,15 +156,15 @@ const TICKED_TODAY = thisWk === NOW;
   } else {
     ok('(Monday) ticking it today would reach the number', true);
   }
-  ok('… and says how many more sit on other days', /1 more on other days/.test(await text(page, '[data-dashhabit="rest"]')));
-  await page.click('[data-dashhabit="rest"]'); await page.waitForTimeout(200);
+  await page.evaluate(() => { const m = document.getElementById('dhMore'); if (m && m.getAttribute('aria-expanded') !== 'true') m.click(); }); ok('… and says how many more sit on other days', /1 more on other days/.test(await text(page, '[data-dashhabit="rest"]')));
+  await page.evaluate(() => { const m = document.getElementById('dhMore'); if (m && m.getAttribute('aria-expanded') !== 'true') m.click(); }); await page.click('[data-dashhabit="rest"]'); await page.waitForTimeout(200);
   ok('… which open with their schedule, in a pop-up', !!(await page.$('#habSheet .habitRestList')) && /Language study/.test(await text(page, '.habitRestList')) && /Every (Sun|Mon|Tue|Wed|Thu|Fri|Sat)/.test(await text(page, '.habitRestList')), await text(page, '.habitRestList'));
   await page.click('#habSheetX'); await page.waitForTimeout(200);
   ok('… and ✕ closes it — nothing opens below the card', !(await page.$('#habSheet')) && !(await page.$('.habitRestList')) && !(await page.$('#main > h3#sec-habits')));
   ok('the summary card counts today’s habits only', (TICKED_TODAY ? /1\/3/ : /0\/3/).test(await text(page, '.heroW[data-jump="sec-habits"]')), await text(page, '.heroW[data-jump="sec-habits"]'));
-  ok('a weekly habit’s streak counts its own days — two weeks running', /🔥 2/.test(await text(page, '[data-habit="workout"]')), await text(page, '[data-habit="workout"]'));
-  ok('the daily one’s streak is as before — yesterday, then the gap', /🔥 1/.test(await text(page, '[data-habit="bible"]')), await text(page, '[data-habit="bible"]'));
-  ok('the row in the card is headed Habits', /✅ Habits/.test(await text(page, '#sec-habits .dhTitle')));
+  ok('a weekly habit’s streak counts its own days — two weeks running', /🔥 ?2/.test(await text(page, '[data-habit="workout"]')), await text(page, '[data-habit="workout"]'));
+  ok('the daily one’s streak is as before — yesterday, then the gap', /🔥 ?1/.test(await text(page, '[data-habit="bible"]')), await text(page, '[data-habit="bible"]'));
+  ok('the row in the card is headed Habits', /^Habits$/i.test(await text(page, '#sec-habits .dhTitle')));
 
   /* confetti */
   await page.click('[data-habit="workout"]');
@@ -178,13 +178,13 @@ const TICKED_TODAY = thisWk === NOW;
   await page.waitForTimeout(700);
 
   /* the picker, in a pop-up: ✕ closes it without saving */
-  await page.click('[data-dashhabit="edit"]'); await page.waitForTimeout(300);
+  await page.evaluate(() => { const m = document.getElementById('dhMore'); if (m && m.getAttribute('aria-expanded') !== 'true') m.click(); }); await page.click('[data-dashhabit="edit"]'); await page.waitForTimeout(300);
   ok('Choose opens the picker in a pop-up', !!(await page.$('#habSheet [data-hpick]')));
   const before = JSON.stringify(mem.staff[0].habits);
   await page.click('[data-hpdays="bible|weekdays"]'); await page.waitForTimeout(200);
   await page.click('#habSheetX'); await page.waitForTimeout(400);
   ok('… ✕ closes it and nothing changes, here or on the server', !(await page.$('#habSheet')) && JSON.stringify(mem.staff[0].habits) === before && await page.evaluate(() => !(myHabits()[0].days)));
-  await page.click('[data-dashhabit="edit"]'); await page.waitForTimeout(300);
+  await page.evaluate(() => { const m = document.getElementById('dhMore'); if (m && m.getAttribute('aria-expanded') !== 'true') m.click(); }); await page.click('[data-dashhabit="edit"]'); await page.waitForTimeout(300);
   ok('Choose my habits: each chosen habit shows when it is due', /Every day/.test(await text(page, '.habitPick.on:has([data-hpick="bible"]) .hpSched')) &&
     /Every (Sun|Mon|Tue|Wed|Thu|Fri|Sat)/.test(await text(page, '.habitPick.on:has([data-hpick="workout"]) .hpSched')));
   ok('… with Every day / Weekdays / Pick days / Times a week under it', (await page.$$eval('[data-hpdays^="bible|"]', bs => bs.map(b => b.innerText))).join() === 'Every day,Weekdays,Pick days,Times a week');
@@ -246,8 +246,8 @@ const TICKED_TODAY = thisWk === NOW;
   await page.goto(BASE + '/teams.html', { waitUntil: 'load' });
   await page.waitForSelector('nav.bottom button', { timeout: 15000 });
   await page.click('nav.bottom button[data-tab="week"]'); await page.waitForTimeout(600);
-  ok('under the habits in the dashboard card: “Forgot one?”', /Forgot one\?/.test(await text(page, '#sec-habits [data-dashhabit="past"]')));
-  await page.click('[data-dashhabit="past"]'); await page.waitForTimeout(300);
+  await page.evaluate(() => { const m = document.getElementById('dhMore'); if (m && m.getAttribute('aria-expanded') !== 'true') m.click(); }); ok('under the habits in the dashboard card: “Forgot one?”', /Forgot one\?/.test(await text(page, '#sec-habits [data-dashhabit="past"]')));
+  await page.evaluate(() => { const m = document.getElementById('dhMore'); if (m && m.getAttribute('aria-expanded') !== 'true') m.click(); }); await page.click('[data-dashhabit="past"]'); await page.waitForTimeout(300);
   ok('it opens in a pop-up over My Home', !!(await page.$('#habSheet #habitPast')) && !!(await page.$('#habSheetX')));
   if (process.env.HAB_SHOTS) await page.screenshot({ path: process.env.HAB_SHOTS + '/habit-past.png' });
   const chips = await page.$$eval('[data-habitday]', bs => bs.map(b => b.getAttribute('data-habitday')));
@@ -276,7 +276,7 @@ const TICKED_TODAY = thisWk === NOW;
      the old check expected it gone when yesterday was a weekend, and failed every Sunday and Monday */
   ok('yesterday shows what was already ticked then', await page.$eval('[data-habitpast="bible"]', e => e.classList.contains('on')));
   await page.click('#habSheetDone'); await page.waitForTimeout(300);
-  ok('Done closes it, back to today’s tiles', !(await page.$('#habitPast')) && !!(await page.$('[data-dashhabit="past"]')) && (await page.$$('[data-habit]')).length > 0);
+  await page.evaluate(() => { const m = document.getElementById('dhMore'); if (m && m.getAttribute('aria-expanded') !== 'true') m.click(); }); ok('Done closes it, back to today’s tiles', !(await page.$('#habitPast')) && !!(await page.$('[data-dashhabit="past"]')) && (await page.$$('[data-habit]')).length > 0);
   ok('the chips scroll sideways without stopping the page scrolling', await page.evaluate(() => { S.habitPast = fmtD(new Date(Date.now() - 864e5)); render(); const t = getComputedStyle(document.querySelector('.habitPastDays')).touchAction; return /pan-x/.test(t) && /pan-y/.test(t); }));
   ok('no sideways scroll on a phone', await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth + 1));
   await ctx.close();

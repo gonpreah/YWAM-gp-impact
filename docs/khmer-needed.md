@@ -10507,3 +10507,10 @@ by Claude, unreviewed.
 | English | Draft Khmer |
 |---|---|
 | Out on advances | ប្រាក់បុរេប្រទាននៅខាងក្រៅ |
+
+## 264. My Home's habit row, made smaller (19-ux.js, Dec 2026)
+The small ▾ beside "Habits" in My Home's card; a screen reader reads it. It opens the extras: an earlier day, streaks, choosing habits.
+
+| English | Draft Khmer |
+|---|---|
+| More habit options | ជម្រើសទម្លាប់បន្ថែម |

@@ -133,9 +133,26 @@ try {
   ok('My Home in order: the quarter, the week’s goals, today, then my ministry', order.join() === 'hmQuarter,sec-goals,hmToday,hmMinistry', order.join());
   const q = await page.$eval('#hmQuarter', e => e.innerText);
   ok('this quarter shows my own rocks', /Read through the Gospels/.test(q) && /Five/.test(q), q.slice(0, 160));
-  ok('today shows what is due, with the habits', /Call the printer/.test(await page.$eval('#hmToday', e => e.innerText)) && !!(await page.$('#hmToday #sec-habits')));
-  ok('the dashboard card keeps no widgets and no habit row', !(await page.$('.myHero #dashWidgets')) && !(await page.$('.myHero .dashRow[data-dashrow="habits"]')));
-  ok('the verse of the day sits right under my name', await page.evaluate(() => { const v = document.querySelector('.hmVerse #votdStrip'), n = document.querySelector('.miniDashHead'); return !!v && !!n && !!(n.compareDocumentPosition(v) & Node.DOCUMENT_POSITION_FOLLOWING) && !!(v.compareDocumentPosition(document.querySelector('.myHero')) & Node.DOCUMENT_POSITION_FOLLOWING); }));
+  ok('today shows what is due', /Call the printer/.test(await page.$eval('#hmToday', e => e.innerText)) && !(await page.$('#hmToday #sec-habits')));
+  ok('the habit row is back in the dashboard card, its habits as small circles', !!(await page.$('.myHero .dashRow[data-dashrow="habits"] #sec-habits.dhSleek')) && (await page.$$('.myHero #sec-habits .dhBtn .dhDot')).length > 0 && !(await page.$('.myHero #dashWidgets')));
+  const dot = await page.$eval('.myHero #sec-habits .dhDot', e => { const r = e.getBoundingClientRect(); return { w: Math.round(r.width), h: Math.round(r.height), br: getComputedStyle(e).borderRadius }; });
+  ok('… round and small', dot.w === dot.h && dot.w <= 44 && dot.br === '50%', JSON.stringify(dot));
+  ok('the extras sit behind a small ▾, folded', !!(await page.$('#dhMore[aria-expanded="false"]')) && await page.$eval('#dhLinks', e => e.hidden && e.offsetHeight === 0));
+  await page.click('#dhMore'); await page.waitForTimeout(150);
+  ok('… a tap folds them out: an earlier day, streaks, choosing habits', await page.$eval('#dhLinks', e => !e.hidden) && !!(await page.$('#dhMore[aria-expanded="true"]')) && await page.isVisible('[data-dashhabit="past"]') && await page.isVisible('[data-dashhabit="edit"]'));
+  await page.click('#dhMore'); await page.waitForTimeout(150);
+  ok('… and back', await page.$eval('#dhLinks', e => e.hidden));
+  const hb = await page.$eval('.myHero #sec-habits .dhBtn', e => e.getAttribute('data-habit'));
+  const wasOn = await page.$eval('.myHero #sec-habits .dhBtn', e => e.classList.contains('on'));
+  await page.click('.myHero #sec-habits .dhBtn'); await page.waitForTimeout(300);
+  ok('a tap ticks a habit and it stays filled in, with its ✓', await page.$eval('[data-habit="' + hb + '"]', (e, w) => e.classList.contains('on') !== w && (!e.classList.contains('on') || !!e.querySelector('.dhTick')), wasOn));
+  if (process.env.HF_SHOTS) { await page.click('#dhMore'); await page.waitForTimeout(150);
+    for (const th of ['light', 'dark']) { await page.evaluate(x => { document.documentElement.setAttribute('data-theme', x); }, th); await page.waitForTimeout(150);
+      const top = await page.$eval('#votdStrip', e => e.getBoundingClientRect().top + scrollY), bot = await page.$eval('.myHero #sec-habits', e => e.getBoundingClientRect().bottom + scrollY);
+      await page.screenshot({ path: process.env.HF_SHOTS + '/habits-' + th + '.png', clip: { x: 0, y: top - 8, width: 390, height: bot - top + 16 }, fullPage: true }); }
+    await page.evaluate(() => document.documentElement.removeAttribute('data-theme')); await page.click('#dhMore'); await page.waitForTimeout(150); }
+  await page.click('[data-habit="' + hb + '"]'); await page.waitForTimeout(300);
+  ok('the verse of the day is back on top, above the card', await page.evaluate(() => { const v = document.querySelector('#votdStrip'), c = document.querySelector('.myHero'); return !!v && !!c && !document.querySelector('.hmVerse') && !c.contains(v) && !!(v.compareDocumentPosition(c) & Node.DOCUMENT_POSITION_FOLLOWING); }));
   ok('my health score sits beside my name; the base keeps its four numbers', !!(await page.$('.miniDashHead .hmHealth[data-gohealth] .gRing')) && (await page.$$('.myHero .homeBaseCell')).length === 4 && /Base health/.test(await page.$eval('.myHero', e => e.innerText)));
   const tid = await page.$eval('[data-hmtick]', e => e.getAttribute('data-hmtick'));
   await page.click('[data-hmtick="' + tid + '"]'); await page.waitForTimeout(1200);

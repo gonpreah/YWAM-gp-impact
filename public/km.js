@@ -20,7 +20,7 @@
 
     t() falls back to the English key when a string is missing, so adding entries
     is always safe and never breaks a page.  */
-var PENDING_KM = {
+var PENDING_KM = {'More habit options':'ជម្រើសទម្លាប់បន្ថែម',
   "Log other income": "កត់ត្រាចំណូលផ្សេងទៀត",
   "No other income in this period.": "មិនទាន់មានចំណូលផ្សេងទៀតក្នុងរយៈពេលនេះទេ។",
   "Where did it come from?": "មកពីណា?",
