@@ -2695,6 +2695,14 @@ habits, my ministry's `scoreBoardHtml_`), opening **like an app on an iPhone** (
   up to three of theirs (`.hwLines .hwLine`, `[data-hwrock]` / `[data-hwgoal]` / `[data-hwtask]`): each rock's title with a dot and a thin bar in its
   status colour, each goal's words with a bar by its % (ticked and struck through at 100%), each task's title with when it is due (Late in red,
   Today, a day); "+n more" beyond, a quiet line when there are none. The Scorecard is as it was. A tap still opens the page to edit.
+- **One size, every task, leadership's scorecard** (Dec 2026, Uriah, on an iPad: "the tasks and scoreboard are bigger than the weekly goals and
+  rocks … give me a list of my tasks … I see no scorecard score"): the four widgets are one size (`.hwGrid` `grid-auto-rows:1fr`; the Scorecard
+  is no longer square). Tasks lists every open task of mine — given to me, or in my Inbox with nobody on it — dated soonest first, then those
+  with no day (`hwMyTasks_`; the boot's `gpTaskInfo.todo` now carries them all, ≤40 — Home's own lists still filter by day); its page adds
+  "Later, and with no day" (`#hwLaterTasks`). For Campus Leadership the Scorecard widget is the leadership meeting's scorecard (the boot's
+  `leadScore` = `leadScoreGlance_`: names, goals, thirteen weeks of values through `meetScoreRows_`, the one maths `meetOut_` uses —
+  linked ministry numbers fill themselves in): last week against each goal, its page a row a number (`#hwLeadScore`, `[data-hwscrow]`)
+  and **Open the meeting's scorecard** (`#hwOpenMeet`). tests/test-vision.mjs.
 
 ## Your health bar, in beta (end of teams/56-home.js, Dec 2026, Andrew)
 "Like in a game, like a health bar … the higher you are, the healthier" — he picked two of five looks. Beta part `hpbar` (BETA_FEATURES /
