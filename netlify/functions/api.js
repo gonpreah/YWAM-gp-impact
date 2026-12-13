@@ -8441,6 +8441,7 @@ const VISION_DEFAULT = {
   ten: 'YWAM GP helps launch, strengthen and scale campuses around the world, and pioneers one new campus of its own about every five years.',
   threeYear: 2029,
   three: [
+    'We train twice as many people every year as we did in 2026: our UofN schools and all our other training.',
     'Our staff and students are sought after: churches, organizations and companies ask to hire them. Every leader has a marketable skill set.',
     'Poipet and Siem Reap are strong: full leadership teams, healthy finances, the same systems and the app.',
     'Both campuses visibly serve the national movement.',
