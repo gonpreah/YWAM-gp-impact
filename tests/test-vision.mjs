@@ -273,6 +273,14 @@ async function open(user, beta) {
   if (shots) for (const th of ['light', 'dark']) { await page.evaluate((x) => { document.documentElement.setAttribute('data-theme', x); }, th); await page.waitForTimeout(150);
     const b = await page.$eval('.myHero', (e) => { const r = e.getBoundingClientRect(); return r.bottom + scrollY; });
     await page.screenshot({ path: shots + '/hp-good-' + th + '.png', clip: { x: 0, y: 0, width: 390, height: b + 8 }, fullPage: true }); }
+  ok('… the score sits beside the bar under the photo', (await page.textContent('.hpAvNum')).trim() === st.v.toFixed(1));
+  await page.click('.hpAvBtn'); await page.waitForTimeout(300);
+  const bk = await page.evaluate(() => ({ open: !!document.getElementById('hpSheet'), score: (document.getElementById('hpSheetScore') || {}).textContent, parts: document.querySelectorAll('#hpSheetList [data-hppart]').length,
+    year: (document.getElementById('hpSheetYear') || {}).textContent || '', up: document.querySelectorAll('#hpSheetList .up').length, view: S.view, lonely: (document.querySelector('[data-hppart="lonely"] .hpPartPts') || {}).textContent }));
+  ok('… a tap on it opens the breakdown: the score, each answer out of 10, this year’s average, ▲ where it rose', bk.open && bk.score === st.v.toFixed(1) && bk.parts >= 8 && /2 check-ins/.test(bk.year) && bk.up >= 2 && bk.lonely === '8' && bk.view === 'week', JSON.stringify(bk));
+  if (shots) await page.screenshot({ path: shots + '/hp-breakdown.png' });
+  await page.click('#hpSheetX'); await page.waitForTimeout(150);
+  ok('… and ✕ closes it', !(await page.$('#hpSheet')));
   await page.click('#hpRow .hpMain'); await page.waitForTimeout(300);
   ok('… one line between each part of the card: none for the empty schedule row', await page.evaluate(() => { const b = document.querySelector('[data-dashblock="row:sched"]'); return !b || getComputedStyle(b).borderTopWidth === '0px'; }));
   ok('… a tap opens Health', await page.evaluate(() => S.view === 'health'));

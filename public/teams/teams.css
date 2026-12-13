@@ -7075,3 +7075,39 @@ body:has(.orWkBox.full) nav.bottom { display:none; }
 .hpAvHeart { font-size:12px; line-height:1; }
 .hpAv .hpAvBar { position:static; flex:1 1 auto; left:auto; right:auto; bottom:auto; height:7px; box-shadow:none; }
 .hpAvLbl { font-size:10.5px; font-weight:700; letter-spacing:.04em; text-transform:uppercase; color:var(--onDarkFaint, var(--faint)); line-height:1; }
+
+/* The verse strip's colours drift slowly, and the grain with them (Dec 2026, Andrew: "the grainy color background of the bible verse
+   slowly moves"). Each colour layer is twice the strip's size and wanders; the grain shifts a little. Off under reduced motion. */
+.votdStrip { background-size:200% 200%, 200% 200%, 200% 200%; background-position:0% 0%, 100% 100%, 0% 50%; animation:votdStripDrift 22s ease-in-out infinite alternate; }
+.votdStrip::after { animation:votdGrainDrift 9s steps(6) infinite; }
+@keyframes votdStripDrift {
+  0%   { background-position:0% 0%,     100% 100%, 0% 50%; }
+  33%  { background-position:60% 30%,   40% 80%,   50% 50%; }
+  66%  { background-position:30% 90%,   80% 20%,   100% 50%; }
+  100% { background-position:100% 60%,  0% 40%,    60% 50%; }
+}
+@keyframes votdGrainDrift { 0% { background-position:0 0; } 100% { background-position:66px 44px; } }
+@media (prefers-reduced-motion: reduce) { .votdStrip, .votdStrip::after { animation:none; } }
+
+/* the score beside the bar under the photo, and the breakdown a tap opens (Dec 2026, Andrew) */
+.hpAvBtn { display:flex; flex-direction:column; align-items:center; gap:3px; width:100%; padding:0; margin:0; background:none; border:0; color:inherit; font:inherit; cursor:pointer; }
+.hpAvNum { font-size:11px; font-weight:800; line-height:1; min-width:20px; text-align:right; }
+.hpAvLine { min-width:84px; }
+.hpSheetScrim { position:fixed; inset:0; z-index:900; background:rgba(0,0,0,.42); }
+.hpSheet { position:fixed; left:0; right:0; bottom:0; z-index:901; max-height:86dvh; overflow:auto; background:var(--surface); color:var(--ink); border-radius:20px 20px 0 0; padding:20px 18px calc(18px + env(safe-area-inset-bottom,0px)); box-shadow:0 -10px 40px rgba(0,0,0,.25); }
+@media (min-width:760px){ .hpSheet { left:50%; right:auto; bottom:auto; top:50%; transform:translate(-50%,-50%); width:min(460px,92vw); border-radius:20px; } }
+.hpSheet h3 { margin:0 34px 12px 0; font-size:18px; }
+.hpSheetX { position:absolute; top:12px; right:12px; width:34px; height:34px; border-radius:50%; border:0; background:var(--bg); color:var(--ink); font-size:15px; cursor:pointer; }
+.hpSheetTop { display:flex; align-items:center; gap:12px; margin-bottom:6px; }
+.hpSheetTop b { font-size:40px; line-height:1; }
+.hpSheetTop.tone-hi b { color:var(--good); } .hpSheetTop.tone-mid b { color:var(--amberDeep, var(--amber)); } .hpSheetTop.tone-lo b { color:var(--bad); }
+.hpSheetTop small { color:var(--muted); }
+.hpSheetYear { margin:6px 0 12px; font-weight:600; }
+.hpSheetList { display:flex; flex-direction:column; gap:10px; margin:6px 0 12px; }
+.hpPart { display:grid; grid-template-columns:1fr auto; grid-template-areas:"n a" "b p"; column-gap:10px; row-gap:4px; align-items:center; }
+.hpPartName { grid-area:n; font-size:14px; } .hpPartAns { grid-area:a; font-size:13px; color:var(--muted); text-align:right; }
+.hpPartAns b.up { color:var(--good); } .hpPartAns b.dn { color:var(--bad); }
+.hpPartBar { grid-area:b; height:7px; border-radius:4px; background:color-mix(in srgb, var(--ink) 10%, transparent); overflow:hidden; }
+.hpPartBar i { display:block; height:100%; border-radius:4px; background:var(--good); }
+.hpPart.tone-mid .hpPartBar i { background:var(--amber); } .hpPart.tone-lo .hpPartBar i { background:var(--bad); }
+.hpPartPts { grid-area:p; font-size:12px; font-weight:700; min-width:18px; text-align:right; }

@@ -2743,7 +2743,10 @@ habits, my ministry's `scoreBoardHtml_`), opening **like an app on an iPhone** (
 ## Your health bar, in beta (end of teams/56-home.js, Dec 2026, Andrew)
 "Like in a game, like a health bar … the higher you are, the healthier" — he picked two of five looks. Beta part `hpbar` (BETA_FEATURES /
 BETA_C, `hpOn_()`): the weekly check-in's score (`homeHealth_`: this week's, else last week's until it is in) as a game's health — a thin bar
-under your photo (`.hpAv` / `hpAvatarBar_`, like the bar over a character's head, with ❤️ beside it and "Health" under it — `.hpAvHeart`, `.hpAvLbl`) and a row in the dashboard card right after the habits
+under your photo (`.hpAv` / `hpAvatarBar_`, like the bar over a character's head, with ❤️ beside it and "Health" under it — `.hpAvHeart`, `.hpAvLbl`) and the score beside it (`.hpAvNum`); a tap on it (`.hpAvBtn[data-hpbreak]`, a capturing document listener) opens the breakdown
+(`hpBreakOpen_` → `#hpRoot` / `#hpSheet`, drawn outside #main): the score as "the average of your answers", this year's average over the
+weekly check-ins (`hpYear_`, `#hpSheetYear`), each answer and what it gave out of 10 by compositeOf's own rule (`HP_PARTS` / `hpParts_`,
+`[data-hppart]`, ▲/▼ on last week), Open My Health (`#hpSheetGo`), ✕ / the dim / Esc to close and a row in the dashboard card right after the habits
 (`dashBodyHtml_` adds `row:hp`, `hpRowHtml_`, `#hpRow`): "HP", ten blocks filled to the score (`.hpSeg i.on`), the score, "Health · week n"
 and ▲/▼ on the week before. Green from 7, amber from 4.5, red below (`tone-hi|mid|lo|none`). No check-in → empty blocks and "Check in to fill
 your bar" (`data-gohealth="open"`); a Tuesday before this week's is in → the blocks glow and say so (`.due`); a hard week (below 4.5) → "A hard
@@ -6528,6 +6531,8 @@ Prayer and fasting, Unity, Humility, Gratitude, Identity), then reading groups a
   Under the verse the pop-up has **📖 Today's reading** (`votdReadHtml_`, `#votdRead`): each plan you are on, its day, each
   passage a box (`[data-votdtick]`, the Bible page's `bibTick_`) and its name opening the reader (`[data-votdread]`); on no plan,
   **Start reading the Bible in a year** (`#votdBibStart` → the year plan's page). bible-plans.js loads when it opens. Khmer §190.
+- **The strip's colours drift slowly** (Dec 2026, Andrew): its three colour layers are 200% wide and wander (`votdStripDrift`, 22 s), the grain
+  shifts (`votdGrainDrift`); none under reduced motion. The pop-up's glows already drifted (`votdDrift`).
 - tests/test-votd.mjs (server, a stand-in ESV), tests/test-votd-ui.mjs. Khmer §184. sw.js SHELL v43.
 
 ## The Bible: reading plans (teams/37-bible.js, Dec 2026, Andrew — step 2 of the Bible section)
