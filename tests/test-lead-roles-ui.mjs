@@ -100,9 +100,10 @@ const firstKinds = async (p) => { await p.click('[data-lwtab="week"]'); await p.
   ok('… “Vision, partners and new bases”', /Vision, partners and new bases/.test(await focus(page)));
   ok('… Overview, Meeting, Fridays (Dec 2026, Uriah: the Friday staff development plan is the Campus Directors\' job), Rocks, Structure, Finances', (await tabs(page)).join() === 'base,board,sdev,okrs,struct,money', (await tabs(page)).join());
   const tl = await tiles(page);
-  ok('… partners to reach, base plants, money ahead, clear leaders', tl.length === 4 && /Partners to reach/.test(tl[0]) && /Base Plants in Planning/.test(tl[1]) && /Money ahead/.test(tl[2]) && /Clear leaders/.test(tl[3]), tl.join(' | '));
+  ok('… clear leaders and the money ahead (Dec 2026: no partners or base plants)', tl.length === 2 && /Clear leaders/.test(tl[0]) && /Money ahead/.test(tl[1]), tl.join(' | '));
   const nums = await page.$$eval('.lbGlance .mmTile:not(.lbNav) .mmTileNum', (e) => e.map((x) => x.textContent));
-  ok('… counted from their own partners and plants', nums[0] === '2 / 2' && nums[1] === '1', nums.join(' | '));
+  ok('… clear leaders counted from who leads what', /^\d+ \/ \d+$/.test(nums[0] || ''), nums.join(' | '));
+  ok('… and the Campus Directors\' scorecard first: only numbers the app counts', !!(await page.$('#leadBase > #dsCard')) && !!(await page.$('#dsCard [data-dsgroup="intl"] [data-dsrow="clear"]')) && !(await page.$('#dsCard [data-dsgroup="nat"]')));
   ok('the dashboard leads with this quarter’s rocks and the board', !!(await page.$('.lbGlance #lbOkrTile')) && !!(await page.$('.lbGlance #lbBoardTile')));
   ok('no Scorecard / Rocks switch on top of a leadership row', !(await page.$('[data-mmtab]')));
   await page.click('#lbOkrTile'); await page.waitForTimeout(400);
@@ -143,7 +144,7 @@ const firstKinds = async (p) => { await p.click('[data-lwtab="week"]'); await p.
   ok('… “The staff and the week’s rhythm”', /The staff and the week’s rhythm/.test(await focus(page)));
   ok('… Overview, Meeting, Staff development, Rocks, Structure, Finances', (await tabs(page)).join() === 'base,board,sdev,okrs,struct,money', (await tabs(page)).join());
   const tl = await tiles(page);
-  ok('… away this week, 1-on-1s, numbers in, the money ahead (the meeting day is the meeting card, not a tile)', tl.length === 4 && /Away this week/.test(tl[0]) && /1-on-1s this month/.test(tl[1]) && /Numbers in/.test(tl[2]) && /Money ahead/.test(tl[3]) && !tl.some((x) => /Tuesday/.test(x)), tl.join(' | '));
+  ok('… away this week, 1-on-1s, the money ahead (Dec 2026: no Numbers in; the meeting day is the meeting card, not a tile)', tl.length === 3 && /Away this week/.test(tl[0]) && /1-on-1s this month/.test(tl[1]) && /Money ahead/.test(tl[2]) && !tl.some((x) => /Tuesday|Numbers in/.test(x)), tl.join(' | '));
   await page.screenshot({ path: OUT + '/2-national.png' });
   await ctx.close();
 }
@@ -161,7 +162,7 @@ const firstKinds = async (p) => { await p.click('[data-lwtab="week"]'); await p.
 /* ---- a Campus Director with no title yet ---- */
 {
   const { ctx, page } = await open('cd');
-  ok('a Campus Director with no title: the whole base, as before', (await tabOn(page)) === 'base' && !(await focus(page)) && (await tiles(page)).length === 4 && /Clear leaders/.test((await tiles(page))[0]));
+  ok('a Campus Director with no title: the whole base, as before', (await tabOn(page)) === 'base' && !(await focus(page)) && (await tiles(page)).length === 3 && /Clear leaders/.test((await tiles(page))[0]));
   await ctx.close();
 }
 
@@ -192,7 +193,7 @@ const firstKinds = async (p) => { await p.click('[data-lwtab="week"]'); await p.
   const opts = await page.$$eval('[data-mmpick^="Campus Leadership|"]', (o) => o.map((x) => x.getAttribute('data-mmpick').split('|')[1] + '=' + x.textContent.trim()));
   ok('an admin: under Campus Leadership, each leadership role', opts.length === 6 && opts[0].startsWith('@icd=') && /International Campus Director/.test(opts[0]), opts.join(' | '));
   await page.click('#mmSwitch', { timeout: 1500 }).catch(() => {}); await page.waitForTimeout(250); await page.click('[data-mmpick="Campus Leadership|@icd"]'); await page.waitForTimeout(1500);
-  ok('… and picking one opens that role’s board', /Viewing: International Campus Director · Ian Director/.test(await page.$eval('.orgYou', (e) => e.textContent)) && /Vision, partners/.test(await focus(page)) && (await tiles(page)).length === 4);
+  ok('… and picking one opens that role’s board', /Viewing: International Campus Director · Ian Director/.test(await page.$eval('.orgYou', (e) => e.textContent)) && /Vision, partners/.test(await focus(page)) && (await tiles(page)).length === 2);
   await page.screenshot({ path: OUT + '/6-admin-picks.png' });
   await ctx.close();
 }

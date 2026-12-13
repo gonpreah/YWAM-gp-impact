@@ -750,8 +750,7 @@ function leadBaseHtml_(pulse){
     h+='<div class="lbWho"><span>'+esc(t('Facilitating'))+'</span><b>'+esc(leadTuesWho_(tr && tr.facilitator) || t('Nobody yet'))+'</b></div>'+
       '<div class="lbWho"><span>'+esc(t('Translating'))+'</span><b>'+esc(leadTuesWho_(tr && tr.translator) || t('Nobody yet'))+'</b></div>';
     h+=leadTueListsHtml_(tr);
-    h+='<div class="btnRow lbMeetBtns">'+(!V ? '<button class="btn small" id="lbMeetGo">▶ '+esc(t('Open the meeting'))+'</button>' : '')+
-      '<button class="btn small ghost" id="lbGoTues">'+esc(leadMeetDay_()===2 ? t('Plan the Tuesdays') : t('Plan who leads'))+'</button></div>';
+    /* no Open the meeting / Plan who leads buttons (Dec 2026, Uriah): the Meeting tab is one tap away */
   }
   h+='</div>';
   /* Clear leaders: one line, folded — the ones without a leader, a line per department, and who leads what inside. */

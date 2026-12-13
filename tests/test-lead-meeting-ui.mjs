@@ -95,10 +95,10 @@ const overflow = (page) => page.evaluate(() => document.documentElement.scrollWi
 
 console.log('=== the way in ===');
 const { ctx, page } = await open('dee', { tab: 'base' });
-await page.waitForSelector('#lbMeetGo', { timeout: 8000 });
-ok('the Overview has a way in: one card with the next meeting and who leads it, beside the tiles that were there', /Next meeting/.test(await txt(page, '#lbTues')) && /Nobody yet/.test(await txt(page, '#lbTues')) && !!(await page.$('#lbTues #lbMeetGo')) && (await page.$$('#lbMeetGo')).length === 1 && !!(await page.$('#lbOkrTile')) && !!(await page.$('#lbBoardTile')));
+await page.waitForSelector('#lbTues', { timeout: 8000 });
+ok('the Overview has one card with the next meeting and who leads it (Dec 2026: no buttons on it — the Meeting tab is the way in)', /Next meeting/.test(await txt(page, '#lbTues')) && /Nobody yet/.test(await txt(page, '#lbTues')) && !(await page.$('#lbMeetGo')) && !(await page.$('#lbGoTues')) && !!(await page.$('#lbOkrTile')) && !!(await page.$('#lbBoardTile')));
 let mark = sent.length;
-await page.click('#lbMeetGo'); await page.waitForSelector('#lmStart', { timeout: 8000 });
+await page.click('.mmTabs [data-lwtab="board"]'); await page.waitForSelector('#lmStart', { timeout: 8000 });
 ok('it opens the Meeting tab on the meeting: Start, then its parts as rows — no tabs inside the tab (Dec 2026)', !(await page.$('.leadTabs')) && (await page.$$eval('#lmHub .lmHubRow', b => b.map(x => x.getAttribute('data-lmsec') || (x.getAttribute('data-leadtab') + (x.getAttribute('data-lmfilter') ? ':' + x.getAttribute('data-lmfilter') : ''))).join())) === 'score,rocks,board:agenda,board:project,todos,headlines,tues,notes,past' && !!(await page.$('.mmTabs [data-lwtab="board"].on')));
 ok('one call loads it', sent.slice(mark).filter(f => f === 'getLeadMeeting').length === 1 && sent.slice(mark).filter(f => /Lead/.test(f)).length === 1, sent.slice(mark).join());
 ok('the head says when, how long, and has Start', /90 minutes/.test(await txt(page, '.lmHead')) && /Start the meeting/.test(await txt(page, '#lmStart')));
