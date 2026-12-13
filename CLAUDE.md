@@ -5365,6 +5365,16 @@ use it while it lasts. tests/test-groups-ui.mjs. Khmer §125.
 - **A person's page goes back where it came from** (`S.adminPersonFrom`, set by `[data-adminperson]`): App use,
   Mentors, Loose ends…, else Accounts.
 
+## Admin → What people use (teams/61-featureuse.js; api.js adminFeatureUse, Dec 2026, Uriah)
+"What are the things people use the most?" Admin → Ministries & numbers → **📈 What people use** (`feat` in ADMIN_SUBS): one campus
+at a time, Last 7 days | Last 30 days (`[data-fuwin]`), each part of the app (`USE_FEATURES`: opened the app, habits, weekly goals, the
+weekly check-in, GP Tasks, ministry numbers, rocks, 1-on-1s held, books finished, Library highlights and notes, Bible reading plans,
+verse-of-the-day comments, leave requests, Santa and snowflakes) with how many of the campus's active staff used it and how many times,
+most used first (`#fuList`, `[data-furow]`), and a CSV. Worked out from what is already saved — nothing new is tracked; counts only, never
+what anyone wrote; admins only. The check-in is a count of check-ins (its rows are anonymous). Learn Khmer and where someone is in a book
+are kept on the phone and can't be counted (`#fuNote`). A new part of the app is added by an entry in `USE_FEATURES`, its events in
+`adminFeatureUse` and its name in `FU_TX`. tests/test-feature-use.mjs. sw.js SHELL v72.
+
 ## The weekly health check-in is on Tuesdays (Nov 2026, Andrew: "every Tuesday during our staff meeting")
 `CHECKIN_DOW` = 2 (02-goals-okrs.js, and api.js for the phone): on a Tuesday, while this week's check-in isn't in, it
 slides down from the top (no longer: the slide-down is off since Dec 2026 — it is in the bell) (the slide-down reminder below — My Home's `#tueCheckin` card went, Andrew: "instead of a box

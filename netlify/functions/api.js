@@ -18444,6 +18444,74 @@ async function adminAppUse(username, pin, campus) {
   });
   return { ok: true, campus: campus, today: today, from30: from30, daysFrom: rec.daysFrom || '', habitFrom: habitFrom, timeFrom: ut.from || '', people: people };
 }
+/* Admin → What people use (Dec 2026, Uriah: "what are the things people use the most?"). Worked out from what is already
+   saved — nothing new is tracked: for each part of the app, how many of the campus's active staff used it in the last 7 and
+   30 days, and how many times. Counts only, never what anyone wrote; admins only. The weekly check-in has no names (its rows
+   are anonymous), so it is a count of check-ins. Parts kept only on the phone (Learn Khmer, where you are in a book) can't
+   be counted. */
+const USE_FEATURES = ['open', 'habits', 'goals', 'checkin', 'tasks', 'numbers', 'rocks', 'oneonone', 'books', 'libnotes', 'bible', 'votd', 'leave', 'santa'];
+async function adminFeatureUse(username, pin, campus) {
+  const s = await adminGate_(username, pin);
+  if (!s) return { ok: false, err: 'not_authorized' };
+  campus = CAMPUS_IDS_.indexOf(campus) > -1 ? campus : s.campus;
+  const [staff, rec, daily, goals, survey, entries, kpiDaily, gpt, rocks, oos, libHl, bible, wall, trips, hol] = await Promise.all([
+    getStaff_(), readJSON('lastSeen', {}), getDaily_(), getGoals_(), getSurvey_(), readJSON('entries', []), readJSON('kpiDaily', []),
+    readJSON('gpTasks', null), readJSON('rocks', {}), getOneOnOnes_(), readJSON('libHl', []), readJSON('bibleRead', { people: {} }),
+    readJSON('votdWall', { days: {} }), readJSON('trips', []), readJSON('holidayCatch', {})]);
+  const today = baseToday_(), from30 = icsDay_(today, -29), from7 = icsDay_(today, -6);
+  const here = {};
+  staff.forEach(function (x) { if (x && x.active !== false && !x.archived && !isApplicant_(x) && x.campus === campus) here[x.id] = 1; });
+  const F = {}; USE_FEATURES.forEach(function (f) { F[f] = { p7: {}, p30: {}, n7: 0, n30: 0 }; });
+  const ev = function (f, id, d, n) {
+    if (!F[f] || !isDate_(d) || d > today || d < from30) return;
+    if (id !== '*' && !here[id]) return;
+    n = n || 1; const r = F[f]; r.n30 += n; if (id !== '*') r.p30[id] = 1;
+    if (d >= from7) { r.n7 += n; if (id !== '*') r.p7[id] = 1; }
+  };
+  const arr = function (v) { return Array.isArray(v) ? v : []; };
+  const days = (rec.days && typeof rec.days === 'object' && !Array.isArray(rec.days)) ? rec.days : {};
+  Object.keys(days).forEach(function (id) { arr(days[id]).forEach(function (d) { ev('open', id, d); }); });
+  arr(daily).forEach(function (r) {
+    if (!r) return; const hb = (r.habits && typeof r.habits === 'object') ? r.habits : {};
+    if (Object.keys(hb).some(function (k) { return hb[k] === true || hb[k] === 1; })) ev('habits', r.staffId, r.date);
+  });
+  arr(goals).forEach(function (r) { if (r) ev('goals', r.staffId, gameDayOf_(r.updated)); });
+  arr(survey).forEach(function (r) { if (r && r.campus === campus && r.source === 'weekly') ev('checkin', '*', gameDayOf_(r.updated)); });
+  arr(entries).forEach(function (r) { if (r && typeof r.by === 'string' && r.by.indexOf('tool:') !== 0) ev('numbers', r.by, gameDayOf_(r.updated)); });
+  arr(kpiDaily).forEach(function (r) { if (r) ev('numbers', r.staffId, gameDayOf_(r.updated)); });
+  arr(gpt && gpt.tasks).forEach(function (r) {
+    if (!r) return; ev('tasks', r.by, gameDayOf_(r.created)); if (r.done) ev('tasks', r.doneBy, gameDayOf_(r.doneAt));
+  });
+  arr(rocks && rocks.rocks).forEach(function (r) {
+    if (!r || r.deleted) return;
+    if (r.updatedBy && r.updated) ev('rocks', r.updatedBy, gameDayOf_(r.updated)); else ev('rocks', r.by, gameDayOf_(r.at || r.created));
+  });
+  arr(oos).forEach(function (r) {
+    if (!r || r.status !== 'held') return; const d = String(r.heldOn || '').slice(0, 10);
+    [r.fromId, r.toId].forEach(function (id) { ev('oneonone', id, d); });
+  });
+  staff.forEach(function (x) { const m = cleanLibRead_(x && x.libRead); Object.keys(m).forEach(function (b) { ev('books', x.id, m[b]); }); });
+  arr(libHl).forEach(function (r) {
+    if (!r) return; ev('libnotes', r.staffId, gameDayOf_(r.edited || r.at));
+    arr(r.comments).forEach(function (c) { if (c) ev('libnotes', c.staffId, gameDayOf_(c.at)); });
+  });
+  const bp = (bible && bible.people && typeof bible.people === 'object') ? bible.people : {};
+  Object.keys(bp).forEach(function (id) { const log = bibleRec_(bp[id]).log; Object.keys(log).forEach(function (d) { if (log[d]) ev('bible', id, d); }); });
+  const wd = (wall && wall.days && typeof wall.days === 'object') ? wall.days : {};
+  Object.keys(wd).forEach(function (d) { arr(wd[d] && wd[d].comments).forEach(function (c) { if (c) ev('votd', c.staffId, gameDayOf_(c.at)); }); });
+  arr(trips).forEach(function (r) { if (r) ev('leave', r.staffId, gameDayOf_(r.created)); });
+  ['catches', 'santa'].forEach(function (k) {
+    const m = (hol && hol[k] && typeof hol[k] === 'object' && !Array.isArray(hol[k])) ? hol[k] : {};
+    Object.keys(m).forEach(function (id) {
+      const dm = (m[id] && typeof m[id] === 'object') ? m[id] : {};
+      Object.keys(dm).forEach(function (d) { const n = Math.max(0, Math.floor(Number(dm[d]) || 0)); if (n) ev('santa', id, d, n); });
+    });
+  });
+  const features = USE_FEATURES.map(function (f) {
+    const r = F[f]; return { id: f, p7: Object.keys(r.p7).length, p30: Object.keys(r.p30).length, n7: r.n7, n30: r.n30, anon: f === 'checkin' };
+  });
+  return { ok: true, campus: campus, today: today, from30: from30, staff: Object.keys(here).length, daysFrom: rec.daysFrom || '', features: features };
+}
 /* ==================== The week's board (Nov 2026, Uriah) ====================
    "I like how the public app has the leaderboard … put that in our team thing … gamify the app … see how active
    people are … a daily driver rather than a weekly check-in thing."  Points for a week (Monday to Sunday, Cambodia)
@@ -25143,6 +25211,7 @@ const HANDLERS = {
   saveStaffDebt: function (a) { return saveStaffDebt(a[0], a[1], a[2]); },
   adminLooseEnds: function (a) { return adminLooseEnds(a[0], a[1]); },
   adminAppUse: function (a) { return adminAppUse(a[0], a[1], a[2]); },
+  adminFeatureUse: function (a) { return adminFeatureUse(a[0], a[1], a[2]); },
   getGame: function (a) { return getGame(a[0], a[1], a[2]); },
   catchHoliday: function (a) { return catchHoliday(a[0], a[1]); },
   catchSanta: function (a) { return catchSanta(a[0], a[1]); },

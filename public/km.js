@@ -21,6 +21,7 @@
     t() falls back to the English key when a string is missing, so adding entries
     is always safe and never breaks a page.  */
 var PENDING_KM = {
+  "What people use": "អ្វីដែលមនុស្សប្រើ", "Which parts of the app people use the most": "ផ្នែកណានៃកម្មវិធីដែលមនុស្សប្រើច្រើនជាងគេ",
   "Setting up this site?": "កំពុងរៀបចំគេហទំព័រនេះមែនទេ?",
   "This site has no admin yet. Type the admin code you set in Netlify (GP_ADMIN_CODE) and you become its first admin.": "គេហទំព័រនេះមិនទាន់មានអ្នកគ្រប់គ្រងនៅឡើយទេ។ វាយលេខកូដអ្នកគ្រប់គ្រងដែលអ្នកបានកំណត់នៅក្នុង Netlify (GP_ADMIN_CODE) ហើយអ្នកនឹងក្លាយជាអ្នកគ្រប់គ្រងដំបូងរបស់វា។",
   "You’re the first admin. Welcome!": "អ្នកជាអ្នកគ្រប់គ្រងដំបូង។ សូមស្វាគមន៍!",

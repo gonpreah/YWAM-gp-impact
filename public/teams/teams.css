@@ -6917,3 +6917,13 @@ body:has(.orWkBox.full) nav.bottom { display:none; }
 .hwFull { background:var(--bg); min-height:70vh; will-change:clip-path; }
 .hwBack { display:inline-flex; align-items:center; gap:6px; border:0; background:var(--surface); color:var(--ink); box-shadow:0 0 0 1px var(--line); border-radius:999px; font-weight:600; font-size:14px; padding:9px 15px; cursor:pointer; min-height:40px; margin:4px 0 12px; width:auto; }
 .hwTitle { margin:0 0 12px; }
+/* Admin → What people use (teams/61-featureuse.js) */
+.fuList{padding:6px 14px}
+.fuRow{padding:10px 0;border-bottom:1px solid var(--line)}
+.fuRow:last-child{border-bottom:0}
+.fuTop{display:flex;justify-content:space-between;gap:8px;align-items:baseline}
+.fuName{font-weight:600}
+.fuPct{font-variant-numeric:tabular-nums}
+.fuBar{height:8px;border-radius:4px;background:var(--line);margin:6px 0 4px;overflow:hidden}
+.fuBar i{display:block;height:100%;border-radius:4px;background:var(--accent)}
+.fuLine{color:var(--muted)}

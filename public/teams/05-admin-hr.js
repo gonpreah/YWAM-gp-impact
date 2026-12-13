@@ -51,6 +51,7 @@ var ADMIN_SUBS = [
   { id:'kpis', sec:'numbers', label:'Ministry KPIs', emoji:'🗂️', blurb:'What each ministry tracks' },
   { id:'loose', sec:'numbers', label:'Loose ends', emoji:'🧵', blurb:'Gaps that make the totals wrong' },
   { id:'use', sec:'numbers', label:'App use', emoji:'📊', blurb:'Who uses the app, and how often' },
+  { id:'feat', sec:'numbers', label:'What people use', emoji:'📈', blurb:'Which parts of the app people use the most' },
   { id:'broadcast', sec:'settings', label:'Announcements', emoji:'📣', blurb:'A message to everyone’s bell' },
   { id:'reminders', sec:'settings', label:'Reminders', emoji:'🔔', blurb:'Phone reminders for the app' },
   { id:'gcal', sec:'settings', label:'Google Calendar', emoji:'📅', blurb:'The campus calendar in the app' },
@@ -108,6 +109,7 @@ function adminHtml(){
   if(sub==='merge') return h+adminMergeHtml_();
   if(sub==='loose') return h+adminLooseHtml_();
   if(sub==='use') return h+adminUseHtml_();
+  if(sub==='feat') return h+adminFeatHtml_();
   if(sub==='add') return h+adminAddHtml_();
   if(sub==='uview') return h+uviewHtml_();
   if(sub==='evpage') return h+evAdminHtml_(false);   // the invite QR's page and scans (47-invite.js)   // see the app as someone else would (43-teamapp.js)
