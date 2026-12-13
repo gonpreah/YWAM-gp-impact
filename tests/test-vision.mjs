@@ -158,10 +158,36 @@ async function open(user, beta) {
   await page.evaluate(() => { S.view = 'ywamgp'; render(); }); await page.waitForTimeout(300);
   ok('… then the vision card shows, tagged 🧪 Beta', !!(await page.$('#vsCard')));
   await page.evaluate(() => { S.view = 'beta'; render(); }); await page.waitForTimeout(300);
-  ok('☰ → Beta lists what is in beta, each 🧪', (await page.$$('[data-betarow]')).length === 6 && /In beta/.test(await page.textContent('[data-betarow="vision"]')));
+  ok('☰ → Beta lists what is in beta, each 🧪', (await page.$$('[data-betarow]')).length === 8 && /In beta/.test(await page.textContent('[data-betarow="vision"]')));
   page.on('dialog', (d) => d.accept());
   await page.click('[data-betarel="vision|1"]'); await page.waitForTimeout(800);
   ok('an admin opens the Vision to everyone', mem.beta && mem.beta.open && !!mem.beta.open.vision && /Open to everyone/.test(await page.textContent('[data-betarow="vision"] .betaState')));
+  /* slide a part to the left to delete it (Dec 2026, Andrew) */
+  const rr = await page.$eval('[data-betaswipe="cnight"] .betaRow', (e) => { e.scrollIntoView({ block: 'center' }); const r = e.getBoundingClientRect(); return { x: r.left + r.width * 0.7, y: r.top + 20 }; });
+  await page.mouse.move(rr.x, rr.y); await page.mouse.down(); for (let i = 1; i <= 8; i++) await page.mouse.move(rr.x - i * 18, rr.y); await page.mouse.up(); await page.waitForTimeout(350);
+  ok('☰ → Beta: sliding a part to the left shows its Delete button', !!(await page.$('[data-betaswipe="cnight"].open')) && (await page.$eval('[data-betadel="cnight"]', (b) => getComputedStyle(b).visibility)) === 'visible');
+  await page.click('[data-betadel="cnight"]'); await page.waitForTimeout(800);
+  ok('… Delete switches it off for everyone and lists it under Deleted', !!(mem.beta.off && mem.beta.off.cnight) && !(await page.$('[data-betaswipe="cnight"]')) && !!(await page.$('[data-betagone="cnight"]')) && (await page.evaluate(() => featureOn_('cnight'))) === false);
+  await page.click('[data-betaback="cnight"]'); await page.waitForTimeout(800);
+  ok('… Bring it back puts it back in beta', !(mem.beta.off && mem.beta.off.cnight) && !!(await page.$('[data-betaswipe="cnight"]')) && (await page.evaluate(() => featureOn_('cnight'))) === true);
+  const rr2 = await page.$eval('[data-betaswipe="wins"] .betaRow', (e) => { e.scrollIntoView({ block: 'center' }); const r = e.getBoundingClientRect(); return { x: r.left + r.width * 0.7, y: r.top + 20 }; });
+  await page.mouse.move(rr2.x, rr2.y); await page.mouse.down(); await page.mouse.move(rr2.x - 20, rr2.y); await page.mouse.move(rr2.x - 30, rr2.y); await page.mouse.up(); await page.waitForTimeout(350);
+  ok('… a short slide snaps back closed', !(await page.$('[data-betaswipe="wins"].open')));
+  await ctx.close();
+}
+{
+  /* Accomplishments and Community Night in the menu are in beta (Dec 2026, Andrew) */
+  let { ctx, page } = await open('ada', false);
+  await page.evaluate(() => { S.view = 'week'; render(); }); await page.click('#menuBtn'); await page.waitForTimeout(300);
+  const live = await page.evaluate(() => ({ wins: !!document.querySelector('[data-menu-item="wins"]'), cninv: !!document.querySelector('[data-menu-item="cninv"]'), cnrota: !!document.querySelector('[data-menu-item="cnrota"]') }));
+  ok('in the live view the menu has no Accomplishments and no Community Night', !live.wins && !live.cninv && !live.cnrota, JSON.stringify(live));
+  const tw = await call('taskWinsGet', 'nel', '1234');
+  ok('… and the server answers Accomplishments only to beta testers', !tw.ok && tw.err === 'beta', JSON.stringify(tw));
+  await ctx.close();
+  ({ ctx, page } = await open('ada', true));
+  await page.evaluate(() => { S.view = 'week'; render(); }); await page.click('#menuBtn'); await page.waitForTimeout(300);
+  const bv = await page.evaluate(() => ({ wins: !!document.querySelector('[data-menu-item="wins"]'), cninv: !!document.querySelector('[data-menu-item="cninv"]'), cnrota: !!document.querySelector('[data-menu-item="cnrota"]') }));
+  ok('… with the beta view on, they are there', bv.wins && bv.cninv && bv.cnrota, JSON.stringify(bv));
   await ctx.close();
 }
 {
@@ -211,6 +237,12 @@ async function open(user, beta) {
   ok('… ← Home shrinks the page back into its widget, the widgets already behind it', mid2.layer && mid2.hidden && !mid2.full, JSON.stringify(mid2));
   await page.waitForTimeout(1600); await page.evaluate(() => { HW_OPEN_MS = 460; HW_CLOSE_MS = 400; });
   ok('… ← Home goes back to the widgets, where you were on the page', !(await page.$('#hmFull')) && (await page.$$('#hmWidgets [data-hmw]')).length === 4 && !(await page.$('.hwApp')) && Math.abs((await page.evaluate(() => scrollY)) - y0) < 4 && (await page.$eval('[data-hmw="rocks"]', (e) => getComputedStyle(e).visibility)) === 'visible');
+  ok('the verse of the day sits under your photo, above the streak line', await page.evaluate(() => { const v = document.getElementById('votdStrip'); return !!v && !!v.previousElementSibling && v.previousElementSibling.classList.contains('miniDashHead'); }));
+  await page.$eval('[data-hmw="tasks"]', (e) => e.scrollIntoView({ block: 'center' })); await page.waitForTimeout(100);
+  await page.click('[data-hmw="tasks"]'); await page.waitForTimeout(900);
+  ok('the Tasks widget opens GP Tasks itself, the whole list', await page.evaluate(() => S.view === 'tasks' && !S.hmOpen) && !!(await page.$('#gptBack')) && !(await page.$('.hwApp')));
+  await page.waitForTimeout(500); await page.click('#gptBack'); await page.waitForTimeout(900);
+  ok('… back to My Home shrinks it back into the widget', await page.evaluate(() => S.view === 'week') && !!(await page.$('[data-hmw="tasks"]')) && !(await page.$('.hwApp')) && (await page.$eval('[data-hmw="tasks"]', (e) => getComputedStyle(e).visibility)) === 'visible');
   for (const k of ['goals', 'tasks', 'score']) { await page.evaluate((k) => { S.hmOpen = k; render(); }, k); await page.waitForTimeout(200); }
   ok('… every widget’s page draws', !!(await page.$('#hmFull[data-hmfull="score"]')));
   await page.evaluate(() => { S.hmOpen = null; render(); });

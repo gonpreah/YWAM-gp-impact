@@ -556,7 +556,8 @@ function bindGpTasks_(){
   on('gtGetAppCopy', function(){ var u=gtAppUrl_(); try { if(navigator.clipboard && navigator.clipboard.writeText){ navigator.clipboard.writeText(u).then(function(){ showMsg(t('Link copied — paste it into your browser')); }, function(){ prompt(t('Copy this link'), u); }); return; } } catch(e){} try { prompt(t('Copy this link'), u); } catch(e){} });
   on('taInstallHide', function(){ gpTap(); lsSet('gp-ta-install-hide', '1'); render(); });
   on('taInstallBtn', function(){ var p=_gpTaPrompt; if(!p) return; _gpTaPrompt=null; try { p.prompt(); (p.userChoice||Promise.resolve()).then(function(){ render(); }); } catch(e){ render(); } });
-  on('gptBack', function(){ gpTap(); S.view=S.gptFrom==='ministry' ? 'ministry' : 'week'; render(); window.scrollTo(0,0); });
+  on('gptBack', function(){ if(S.gptHw && S.gptFrom!=='ministry' && typeof hwCloseApp_==='function' && typeof hwOn_==='function' && hwOn_()){ S.gptHw=false; hwCloseApp_('tasks', function(){ S.view='week'; }); return; }   // back into the Tasks widget it opened from (60-homew.js)
+    gpTap(); S.gptHw=false; S.view=S.gptFrom==='ministry' ? 'ministry' : 'week'; render(); window.scrollTo(0,0); });
   document.querySelectorAll('[data-gptlist]').forEach(function(b){ b.onclick=function(){ if(Date.now()-S.gtDragEnd<400) return; gpTap(); gptGoList_(b.getAttribute('data-gptlist'), ''); }; });
   /* the open tab stays in view — the row used to scroll back to the start on every render, so the
      highlight slid out of sight (Andrew: "it goes back to where it says Inbox") */
@@ -762,7 +763,7 @@ function gtSaveNew_(){
 function gptGoList_(id, slide){ S.gptList=id; S.gtSlide=slide||''; S.gptOpen=null; S.gptDraft=null; S.gtMenu=false; S.gptDoneOpen=false; render(); }
 function gptOpenMinistry_(dept, min){ S.gptPageScope={ dept:dept, min:min||'' }; S.gptFrom='ministry'; S.view='tasks'; S.gptList=null; S.gptOpen=null; S.gptDraft=null; render(); window.scrollTo(0,0); }
 /* My Home: the line on the card, and the small button by Weekly Goals */
-function gptOpenPage_(from){ S.gptFrom=from||'week'; S.gptPageScope=null; S.view='tasks'; S.gpt=null; S.gptOpen=null; S.gptDraft=null; render(); window.scrollTo(0,0); }
+function gptOpenPage_(from){ S.gptHw=false; S.gptFrom=from||'week'; S.gptPageScope=null; S.view='tasks'; S.gpt=null; S.gptOpen=null; S.gptDraft=null; render(); window.scrollTo(0,0); }
 /* the bell: given a task, asked for help, a request turned down */
 function gptNotifItems_(){
   var I=S.gpTaskInfo, out=[]; if(!I) return out;

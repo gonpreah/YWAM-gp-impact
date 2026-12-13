@@ -131,22 +131,26 @@ function hwHome_(r, open, ms){ var mn=document.getElementById('main'); if(!mn ||
   return function(){ try { a.cancel(); } catch(e){} mn.style.transformOrigin=''; }; }
 function hwDone_(fn, a, ms){ var did=false, go=function(){ if(did) return; did=true; fn(); };
   if(a) a.onfinish=go; setTimeout(go, ms+300); }
+/* the Tasks widget opens GP Tasks itself, the whole list (Dec 2026, Andrew: "when I click on tasks, have it open the all tasks part") */
+function hwToTasks_(){ S.gptFrom='week'; S.gptPageScope=null; S.view='tasks'; S.gptOpen=null; S.gptDraft=null; S.gptHw=true; }
 function hwOpenApp_(b){
-  if(S.hwAnim) return; var k=b.getAttribute('data-hmw'); gpTap();
+  if(S.hwAnim) return; var k=b.getAttribute('data-hmw'), toTasks=k==='tasks' && typeof gptPageHtml_==='function'; gpTap();
   S.hmScrollY=window.scrollY||0; S.hmFrom={ k:k };
-  if(!hwCanAnim_()){ S.hmOpen=k; window.scrollTo(0,0); render(); return; }
-  var r=b.getBoundingClientRect(), W=window.innerWidth, H=window.innerHeight;
-  S.hmOpen=k; var html; try { html=hwFullHtml_(); } finally { S.hmOpen=null; }
+  var land=function(){ if(toTasks) hwToTasks_(); else S.hmOpen=k; };
+  if(!hwCanAnim_()){ land(); window.scrollTo(0,0); render(); return; }
+  var r=b.getBoundingClientRect(), W=window.innerWidth, H=window.innerHeight, html;
+  if(toTasks){ var keep={ v:S.view, f:S.gptFrom, sc:S.gptPageScope }; try { S.view='tasks'; S.gptFrom='week'; S.gptPageScope=null; html=gptPageHtml_(null); } finally { S.view=keep.v; S.gptFrom=keep.f; S.gptPageScope=keep.sc; } }
+  else { S.hmOpen=k; try { html=hwFullHtml_(); } finally { S.hmOpen=null; } }
   var L=hwLayer_(html, 0), B=hwBox_(r, W, H), g=hwGhost_(L, b, r, B.s), inner=L.firstChild;
   S.hwAnim=true; b.style.visibility='hidden';
   var a=L.animate([B.small, B.big], { duration:HW_OPEN_MS, easing:HW_EASE, fill:'forwards' });
   g.animate([{ opacity:1 }, { opacity:0, offset:.38 }, { opacity:0 }], { duration:HW_OPEN_MS, fill:'forwards' });
   inner.animate([{ opacity:0 }, { opacity:0, offset:.12 }, { opacity:1, offset:.5 }, { opacity:1 }], { duration:HW_OPEN_MS, fill:'forwards' });
   var home=hwHome_(r, true, HW_OPEN_MS);
-  hwDone_(function(){ S.hmOpen=k; window.scrollTo(0,0); if(home) home(); L.remove(); S.hwAnim=false; render(); }, a, HW_OPEN_MS); }
-function hwCloseApp_(){
-  if(S.hwAnim) return; var k=S.hmOpen; gpTap();
-  var back=function(){ S.hmOpen=null; render(); window.scrollTo(0, S.hmScrollY||0); return document.querySelector('[data-hmw="'+k+'"]'); };
+  hwDone_(function(){ land(); window.scrollTo(0,0); if(home) home(); L.remove(); S.hwAnim=false; render(); }, a, HW_OPEN_MS); }
+function hwCloseApp_(k0, leave){
+  if(S.hwAnim) return; var k=k0||S.hmOpen; gpTap();
+  var back=function(){ if(leave) leave(); else S.hmOpen=null; render(); window.scrollTo(0, S.hmScrollY||0); return document.querySelector('[data-hmw="'+k+'"]'); };
   if(!hwCanAnim_()){ var w0=back(); if(w0 && S.hmScrollY==null && w0.scrollIntoView) w0.scrollIntoView({ block:'center' }); return; }
   var mn=document.getElementById('main'), L=hwLayer_(mn.innerHTML, window.scrollY||0);
   var w=back(); if(!w){ L.remove(); return; }
