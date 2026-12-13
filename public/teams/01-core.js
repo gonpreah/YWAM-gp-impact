@@ -946,6 +946,7 @@ function applyBoot(d, fromCache){
   S.mentorRequests = d.mentorRequests || [];
   S.stuMentor = d.stuMentor || null;
   S.gpTaskInfo = d.gpTaskInfo || null;
+  S.leadScore = d.leadScore || null;   // Campus Leadership: the meeting's scorecard, for My Home's Scorecard widget (60-homew.js)
   S.votd = d.votd || null;
   S.bible = d.bible || null;   // their own reading plans and ticks (37-bible.js)   // the verse of the day: its reference, its words once kept, how many wrote today (37-bible.js)
   S.outreach = d.outreach || null;   // the team visits booked with my ministries, for the Calendar (36-outreach.js)

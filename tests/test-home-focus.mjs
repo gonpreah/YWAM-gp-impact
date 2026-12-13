@@ -123,7 +123,7 @@ try {
   const b2 = await call('getMyBoot', ['kanha', '1234']);
   const I = b2.gpTaskInfo || {};
   ok('the boot carries the Inbox and the open to-dos', I.inboxId === inbox.id && (I.todo || []).some(x => x.title === 'Call the printer'), JSON.stringify(I).slice(0, 200));
-  ok('… only those due within about a week', !(I.todo || []).some(x => x.title === 'Far away thing'));
+  ok('… every open one, soonest first (the Tasks widget lists them all; Home\'s lists filter by day)', (I.todo || []).findIndex(x => x.title === 'Call the printer') < (I.todo || []).findIndex(x => x.title === 'Far away thing'));
 
   /* ---------- the page ---------- */
   const { ctx, page } = await open('kanha');

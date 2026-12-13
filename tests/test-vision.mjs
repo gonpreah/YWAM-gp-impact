@@ -216,6 +216,24 @@ async function open(user, beta) {
   ok('… the rocks widget shows each rock’s words, with how far along', /Plan the January staff retreat/.test(await wt('rocks')) && /Finish the base handbook/.test(await wt('rocks')) && (await page.$$('[data-hmw="rocks"] [data-hwrock] .hwLBar')).length === 2, await wt('rocks'));
   ok('… the goals widget shows this week’s goals, the done one ticked', /Meet with each department director/.test(await wt('goals')) && /Write the newsletter/.test(await wt('goals')) && (await page.$$('[data-hmw="goals"] [data-hwgoal] .hwLBar')).length === 3 && (await page.$$('[data-hmw="goals"] .hwLine.done')).length === 1, await wt('goals'));
   ok('… the tasks widget shows what is due', /Call the printer about the booklet/.test(await wt('tasks')) && /Today/.test(await wt('tasks')), await wt('tasks'));
+  /* Dec 2026, Uriah: every open task of mine (one with no day too), leadership's scorecard, and the four widgets one size on an iPad */
+  await page.evaluate(() => new Promise((res) => {
+    const inbox = (S.gpt.lists || []).find((l) => l.scope === 'personal');
+    run('saveGpTask', [S.auth.user, S.auth.pin, { listId: inbox.id, title: 'Think about the retreat venue' }], (d) => { if (d && d.lists) S.gpt = d;
+      run('saveLeadScore', [S.auth.user, S.auth.pin, { name: 'Leaders met one-on-one', goal: 4, dir: 'gte' }], (m) => {
+        const id = m.score[0].id, last = m.weeks[1].key;
+        run('saveLeadScoreValue', [S.auth.user, S.auth.pin, id, last, 5], () => {
+          run('getMyBoot', [S.auth.user, S.auth.pin], (b) => { S.leadScore = b.leadScore; res(); }, res); }, res); }, res); }, res);
+  })); await page.evaluate(() => render()); await page.waitForTimeout(300);
+  ok('… the tasks widget lists every open task of mine, one with no day too', /Think about the retreat venue/.test(await wt('tasks')), await wt('tasks'));
+  ok('… for Campus Leadership the Scorecard widget is the meeting’s scorecard, last week against its goal', /100%/.test(await wt('score')) && /1 of 1/.test(await wt('score')), await wt('score'));
+  await page.setViewportSize({ width: 820, height: 1180 }); await page.waitForTimeout(300);
+  const hs = await page.$$eval('#hmWidgets [data-hmw]', (e) => e.map((x) => Math.round(x.getBoundingClientRect().height)));
+  ok('… on an iPad the four widgets are one size', hs.length === 4 && Math.max(...hs) - Math.min(...hs) <= 1, hs.join(','));
+  await page.setViewportSize({ width: 390, height: 844 }); await page.waitForTimeout(200);
+  await page.click('[data-hmw="score"]'); await page.waitForTimeout(900);
+  ok('… opened, it lists each number with last week’s figure and its goal, and a way to the meeting’s scorecard', /Leaders met one-on-one/.test(await page.$eval('#hwLeadScore', (e) => e.innerText)) && !!(await page.$('#hwOpenMeet')));
+  await page.click('#hmBack'); await page.waitForTimeout(900);
   if (process.env.HW_SHOTS) { fs.mkdirSync(process.env.HW_SHOTS, { recursive: true });
     for (const th of ['light', 'dark']) { await page.evaluate((x) => document.documentElement.setAttribute('data-theme', x), th); await page.waitForTimeout(150);
       const r = await page.$eval('.hwSec', (e) => e.getBoundingClientRect().top + scrollY), b = await page.$eval('#hmWidgets', (e) => e.getBoundingClientRect().bottom + scrollY);

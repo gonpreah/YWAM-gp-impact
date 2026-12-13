@@ -22,7 +22,10 @@ var HW_TX = {
   noMin:{en:'Your ministry’s numbers show here once you have one.',km:'លេខរបស់កិច្ចការបម្រើរបស់អ្នកនឹងបង្ហាញនៅទីនេះ។'},
   home:{en:'← Home',km:'← ទំព័រដើម'},
   more:{en:'+{n} more',km:'+{n} ទៀត'}, addRock:{en:'Tap to set one',km:'ចុចដើម្បីកំណត់'},
-  noTasks:{en:'Nothing due this week',km:'គ្មានអ្វីដល់ពេលកំណត់សប្តាហ៍នេះ'}, today:{en:'Today',km:'ថ្ងៃនេះ'}, lateOne:{en:'Late',km:'យឺត'},
+  noTasks:{en:'No open tasks',km:'គ្មានកិច្ចការដែលនៅសល់'}, laterTasks:{en:'Later, and with no day',km:'ពេលក្រោយ និងគ្មានថ្ងៃកំណត់'}, noDay:{en:'No day',km:'គ្មានថ្ងៃ'},
+  leadScore:{en:'Leadership scorecard · last week',km:'តារាងពិន្ទុថ្នាក់ដឹកនាំ · សប្តាហ៍មុន'}, openMeet:{en:'Open the meeting’s scorecard',km:'បើកតារាងពិន្ទុនៃកិច្ចប្រជុំ'},
+  linkHint:{en:'A number linked to a ministry’s number fills itself in. Change them on the meeting’s scorecard.',km:'លេខដែលភ្ជាប់ទៅលេខរបស់កិច្ចការបម្រើមួយ បំពេញដោយខ្លួនឯង។ ផ្លាស់ប្តូរពួកវានៅលើតារាងពិន្ទុនៃកិច្ចប្រជុំ។'},
+  noLeadScore:{en:'No numbers on leadership’s scorecard yet',km:'មិនទាន់មានលេខនៅលើតារាងពិន្ទុថ្នាក់ដឹកនាំ'}, today:{en:'Today',km:'ថ្ងៃនេះ'}, lateOne:{en:'Late',km:'យឺត'},
   openN:{en:'{n} open',km:'នៅបើក {n}'},
   openMin:{en:'Open my ministry’s page',km:'បើកទំព័រកិច្ចការបម្រើរបស់ខ្ញុំ'}
 };
@@ -36,11 +39,31 @@ function hwRocks_(){ var all=hmMyRocks_().concat(hmNamedRocks_()); return { list
 function hwGoals_(){ var rec=goalsForWeek(thisWeek()), items=((rec && rec.items) || []).filter(function(i){ return i && i.text; });
   var pcts=items.map(function(i){ return goalItemPct(i); });
   return { items:items, n:items.length, done:pcts.filter(function(p){ return p>=100; }).length, avg:pcts.length ? Math.round(pcts.reduce(function(a,b){ return a+b; },0)/pcts.length) : 0 }; }
-function hwTasks_(){ var today=todayStr(), list=hmTodo_();
+/* every open task that is mine — given to me, or in my Inbox with nobody on it — dated soonest first, then those with no day
+   (Dec 2026, Uriah: "just give me a list of my tasks … I see no tasks") */
+function hwMyTasks_(){
+  var G=S.gpt, list;
+  if(G && G.tasks && G.lists){ var inbox=hmInboxId_();
+    list=G.tasks.filter(function(x){ var as=x.assignees||[]; return !x.done && x.status!=='declined' && x.status!=='request' && (as.indexOf(S.me.id)>-1 || (x.listId===inbox && !as.length)); })
+      .map(function(x){ return { id:x.id, title:x.title, due:x.due||'', time:x.time||'' }; }); }
+  else list=((S.gpTaskInfo||{}).todo||[]).slice();
+  return list.filter(function(x){ return !x.done && !(S.hmDone && S.hmDone[x.id]); })
+    .sort(function(a,b){ return ((a.due||'9999')+(a.time||'')).localeCompare((b.due||'9999')+(b.time||'')); }); }
+function hwTasks_(){ var today=todayStr(), list=hwMyTasks_();
   var d=new Date(); var mon=new Date(d); mon.setDate(d.getDate()-((d.getDay()+6)%7));
   var days=[]; for(var i=0;i<7;i++){ var x=new Date(mon); x.setDate(mon.getDate()+i); var s=fmtD(x); days.push({ d:s, n:list.filter(function(t){ return t.due===s; }).length, today:s===today }); }
   return { list:list, open:list.length, due:list.filter(function(t){ return t.due===today; }).length, late:list.filter(function(t){ return t.due && t.due<today; }).length, days:days }; }
-function hwScore_(){ var me=S.me; if(!me || !me.ministry || typeof sbdGoals_!=='function') return null;
+/* Campus Leadership's widget is the leadership meeting's scorecard (the boot's leadScore): last week's numbers against their goals —
+   the meeting reviews the week just gone — and thirteen weeks of marks, oldest first */
+function hwLeadScore_(){ var L=S.leadScore, me=S.me; if(!L || !me || me.dept!==BL_DEPT) return null;
+  var ms=(L.score||[]).filter(function(m){ return m.goal!=null; }), wk=L.weeks||[];
+  if(!ms.length) return { n:0, on:0, marks:[], lead:true, rows:L.score||[] };
+  var on1=function(m, k){ var v=m.vals && m.vals[k]; if(v==null) return null; return m.dir==='lte' ? v<=m.goal : v>=m.goal; };
+  var last=wk[1]||wk[0], on=ms.filter(function(m){ return on1(m, last)===true; }).length, marks=[];
+  wk.slice().reverse().forEach(function(k){ var hit=0, had=0; ms.forEach(function(m){ var o=on1(m, k); if(o!==null){ had++; if(o) hit++; } });
+    marks.push(!had ? 'none' : hit*2>=had ? 'on' : 'off'); });
+  return { n:ms.length, on:on, marks:marks, lead:true, rows:L.score||[], last:last }; }
+function hwScore_(){ var me=S.me; var LS=hwLeadScore_(); if(LS) return LS; if(!me || !me.ministry || typeof sbdGoals_!=='function') return null;
   var data=S.ministry, entries=(data && data.entries) || {}, goals=sbdGoals_(me.campus, me.dept, me.ministry), ms=Object.keys(goals), wk=Number(thisWeek());
   if(!ms.length) return { n:0, on:0, marks:[] };
   var on=ms.filter(function(m){ return sbdOn_(goals[m], (entries[m]||{})[String(wk)])===true; }).length, marks=[];
@@ -67,23 +90,32 @@ function hwWidgetsHtml_(){
         return '<div class="hwLine'+(dn?' done':'')+'" data-hwgoal><span class="hwLChk">'+(dn?'✓':'')+'</span><span class="hwLTxt">'+esc(i.text)+'</span><span class="hwLBar" title="'+p+'%"><i style="width:'+Math.max(p, 4)+'%;background:'+(dn ? 'var(--good)' : hwCol_(p))+'"></i></span></div>'; }).join('')+'</div>'+more(G.n-3)
       : '<div class="hwEmpty">'+esc(hw_('noGoals'))+'</div>')+
     (G.n ? '<div class="hwSub">'+esc(hw_('goalsDone',{d:G.done, n:G.n}))+'</div>' : '')+'</button>';
-  var today=todayStr(), tl=T.list.slice().sort(function(x,y){ return String(x.due).localeCompare(String(y.due)); });
+  var today=todayStr(), tl=T.list;
   h+='<button class="hwW hwText" data-hmw="tasks"><div class="hwTop"><span class="hwName">✅ '+esc(hw_('tasks'))+'</span>'+(T.late ? '<span class="hwLate">'+esc(hw_('late',{n:T.late}))+'</span>' : '')+'</div>'+
-    (tl.length ? '<div class="hwLines">'+tl.slice(0,3).map(function(x){ var late=x.due && x.due<today, when=late ? hw_('lateOne') : x.due===today ? hw_('today') : gptDayLabel_(x.due);
+    (tl.length ? '<div class="hwLines">'+tl.slice(0,3).map(function(x){ var late=x.due && x.due<today, when=!x.due ? '' : late ? hw_('lateOne') : x.due===today ? hw_('today') : gptDayLabel_(x.due);
         return '<div class="hwLine'+(late?' late':'')+'" data-hwtask><span class="hwLChk"></span><span class="hwLTxt">'+esc(x.title)+'</span><span class="hwLWhen">'+esc(when)+'</span></div>'; }).join('')+'</div>'+more(tl.length-3)
       : '<div class="hwEmpty">'+esc(hw_('noTasks'))+'</div>')+
     '<div class="hwSub">'+esc(hw_('openN',{n:T.open})+(T.due ? ' · '+hw_('today')+' '+T.due : ''))+'</div></button>';
   var sp=C && C.n ? Math.round(C.on/C.n*100) : 0;
   h+='<button class="hwW" data-hmw="score"><div class="hwTop"><span class="hwName">📊 '+esc(hw_('score'))+'</span>'+(C && C.n ? '<span class="hwDot" style="background:'+(sp>=70?'var(--good)':'var(--bad)')+'"></span>' : '')+'</div>'+
     (C && C.n ? '<div class="hwMarks">'+C.marks.map(function(m){ return '<span class="'+m+'"></span>'; }).join('')+'</div><div class="hwBig" style="color:'+(sp>=70?'var(--good)':'var(--bad)')+'">'+sp+'%</div><div class="hwSub">'+esc(hw_('onTarget',{d:C.on, n:C.n}))+'</div>'
-      : '<div class="hwBig">—</div><div class="hwSub">'+esc(hw_('noScore'))+'</div>')+'</button>';
+      : '<div class="hwBig">—</div><div class="hwSub">'+esc(hw_(C && C.lead ? 'noLeadScore' : 'noScore'))+'</div>')+'</button>';
   return h+'</div>';
 }
 function hwPageBody_(k){
   if(k==='rocks') return hmQuarterHtml_();
   if(k==='goals') return goalsCardHtml(goalsViewWeek(), true);
   if(k==='tasks'){ var today=todayStr(), end=hmWeekEnd_(), wkList=hmTodo_().filter(function(x){ return x.due && x.due>today && x.due<=end; });
-    return hmTodayHtml_().replace(/<div class="hmHabits">[\s\S]*<\/div><\/div>$/, '</div>')+(wkList.length ? '<div class="card hmCard" id="hmWeekTasks"><div class="hmSub" style="margin-top:0">'+esc(hm_('wTasks'))+'</div>'+wkList.map(hmTaskRow_).join('')+'</div>' : ''); }
+    var later=hwMyTasks_().filter(function(x){ return !x.due || x.due>end; });
+    return hmTodayHtml_().replace(/<div class="hmHabits">[\s\S]*<\/div><\/div>$/, '</div>')+(wkList.length ? '<div class="card hmCard" id="hmWeekTasks"><div class="hmSub" style="margin-top:0">'+esc(hm_('wTasks'))+'</div>'+wkList.map(hmTaskRow_).join('')+'</div>' : '')+
+      (later.length ? '<div class="card hmCard" id="hwLaterTasks"><div class="hmSub" style="margin-top:0">'+esc(hw_('laterTasks'))+'</div>'+later.map(hmTaskRow_).join('')+'</div>' : ''); }
+  if(k==='score' && hwLeadScore_()){ var C=hwLeadScore_(), num=function(v){ return v==null ? '—' : String(Math.round(Number(v)*100)/100); };
+    return '<div class="card" id="hwLeadScore"><div class="hmSub" style="margin-top:0">'+esc(hw_('leadScore'))+'</div>'+
+      (C.rows.length ? C.rows.map(function(m){ var v=m.vals && m.vals[C.last], o=(v==null || m.goal==null) ? null : (m.dir==='lte' ? v<=m.goal : v>=m.goal);
+        return '<div class="hwScRow" data-hwscrow><span class="hwScMark '+(o===null?'none':o?'on':'off')+'" aria-label="'+esc(o===null ? '' : o ? t('On track') : t('Off track'))+'">'+(o===null?'–':o?'✓':'✗')+'</span>'+
+          '<span class="hwScName">'+esc(m.name)+(m.src==='metric' ? ' <small>🔗</small>' : '')+'</span><span class="hwScVal"><b>'+esc(num(v))+'</b>'+(m.goal!=null ? '<small>'+(m.dir==='lte'?'≤ ':'≥ ')+esc(num(m.goal))+'</small>' : '')+'</span></div>'; }).join('')
+        : '<p class="sub" style="margin:0">'+esc(hw_('noLeadScore'))+'</p>')+
+      '<p class="hint" style="margin:8px 0 0">'+esc(hw_('linkHint'))+'</p></div><button class="btn ghost" id="hwOpenMeet">'+esc(hw_('openMeet'))+'</button>'; }
   if(k==='score'){ var me=S.me; if(!me.ministry) return '<div class="card"><p class="sub" style="margin:0">'+esc(hw_('noMin'))+'</p></div>';
     return (scoreBoardHtml_(me.campus, me.dept, me.ministry, S.ministry, thisWeek(), false) || '<div class="card"><p class="sub" style="margin:0">'+esc(hw_('noScore'))+'</p></div>')+
       '<button class="btn ghost" id="hwOpenMin">'+esc(hw_('openMin'))+'</button>'; }
@@ -167,6 +199,7 @@ function bindHomeWidgets_(){
   if(!hwOn_() || S.view!=='week') return;
   document.querySelectorAll('[data-hmw]').forEach(function(b){ b.onclick=function(){ hwOpenApp_(b); }; });
   var bk=document.getElementById('hmBack'); if(bk) bk.onclick=function(){ hwCloseApp_(); };
+  var omt=document.getElementById('hwOpenMeet'); if(omt) omt.onclick=function(){ gpTap(); S.hmOpen=null; S.view='ministry'; S.mmBrowseDept=S.me.dept; S.mmBrowseMinistry=S.me.ministry; S.lwTab='board'; if(typeof lwTabKeep_==='function') lwTabKeep_('board'); S.leadTab='meet'; lmT_().sec='score'; render(); window.scrollTo(0,0); };
   var om=document.getElementById('hwOpenMin'); if(om) om.onclick=function(){ gpTap(); S.hmOpen=null; S.mmTab='ministry'; S.view='ministry'; render(); window.scrollTo(0,0); };
   if(S.hmOpen==='score' && typeof bindScoreBoard_==='function') bindScoreBoard_();
 }

@@ -8729,6 +8729,7 @@ async function getMyBoot(username, pin) {
     smartGoals: (smart && smart.smartGoals) || [],
     tasks: (tasks && tasks.tasks) || [],
     gpTaskInfo: gpTaskInfo || null,
+    leadScore: await part(function () { return leadScoreGlance_(s); }),   // My Home's Scorecard widget for Campus Leadership (60-homew.js)
     outreach: outreach || null,
     oneOnOnes: (oneOnOnes && oneOnOnes.oneOnOnes) || [],
     broadcasts: (broadcasts && broadcasts.broadcasts) || [],
@@ -12498,6 +12499,13 @@ function meetSince_(d) {
 }
 async function meetOut_(campus, d, extra) {
   const weeks = meetWeeks_();
+  const score = await meetScoreRows_(campus, d, weeks);
+  const n = meetNow_();
+  return Object.assign({ ok: true, campus: campus, now: new Date().toISOString(), week: n.week, year: n.year, q: n.q, weeks: weeks, minutes: d.minutes, parts: MEET_PARTS,
+    score: score, rocks: (await getRocks_()).filter(function (r) { return isLeadRock_(r, campus); }), headlines: d.headlines, run: d.run, past: d.past, todoSince: meetSince_(d), todoCard: d.todoCard }, extra || {});
+}
+/* each scorecard number's thirteen weeks: typed, or read from the ministry's own numbers */
+async function meetScoreRows_(campus, d, weeks) {
   let idx = null;
   if (d.score.some(function (m) { return m.src === 'metric'; })) {
     idx = {};
@@ -12509,7 +12517,7 @@ async function meetOut_(campus, d, extra) {
       idx[k] = (idx[k] || 0) + v;
     });
   }
-  const score = d.score.map(function (m) {
+  return d.score.map(function (m) {
     const vals = {};
     weeks.forEach(function (w) {
       let v = null;
@@ -12519,9 +12527,15 @@ async function meetOut_(campus, d, extra) {
     });
     return { id: m.id, name: m.name, owner: m.owner || '', goal: m.goal == null ? null : m.goal, dir: m.dir === 'lte' ? 'lte' : 'gte', src: m.src === 'metric' ? 'metric' : 'manual', metric: m.metric || null, vals: vals };
   });
-  const n = meetNow_();
-  return Object.assign({ ok: true, campus: campus, now: new Date().toISOString(), week: n.week, year: n.year, q: n.q, weeks: weeks, minutes: d.minutes, parts: MEET_PARTS,
-    score: score, rocks: (await getRocks_()).filter(function (r) { return isLeadRock_(r, campus); }), headlines: d.headlines, run: d.run, past: d.past, todoSince: meetSince_(d), todoCard: d.todoCard }, extra || {});
+}
+/* My Home's Scorecard widget for Campus Leadership (Dec 2026, Uriah): the leadership meeting's scorecard — names, goals and
+   thirteen weeks of numbers, no notes or owners' details */
+async function leadScoreGlance_(s) {
+  if (!s || !s.campus || !canLead_(s)) return null;
+  const d = await getMeetDoc_(s.campus);
+  if (!d.score.length) return { weeks: [], score: [] };
+  const weeks = meetWeeks_();
+  return { weeks: weeks.map(function (w) { return w.key; }), score: (await meetScoreRows_(s.campus, d, weeks)).map(function (m) { return { id: m.id, name: m.name, goal: m.goal, dir: m.dir, src: m.src, vals: m.vals }; }) };
 }
 /* One load for the Meeting tab: the meeting, and the board it stands on. */
 async function getLeadMeeting(username, pin) {
@@ -21113,10 +21127,10 @@ async function gpTaskInfo_(s) {
      week ahead or overdue, to tick from Home without opening GP Tasks */
   const week = new Date(Date.now() + 7 * 3600 * 1000 + 8 * 864e5).toISOString().slice(0, 10), seen = {};
   const todo = d.tasks.filter(function (t) {
-    if (t.done || t.status === 'declined' || t.status === 'request' || !t.due || t.due > week || seen[t.id]) return false;
+    if (t.done || t.status === 'declined' || t.status === 'request' || seen[t.id]) return false;   // every open one (Dec 2026: the Tasks widget lists the ones with no day too; Home's lists filter by day)
     const yes = (t.assignees || []).indexOf(s.id) > -1 || (inboxL && t.listId === inboxL.id && !(t.assignees || []).length);
     if (yes) seen[t.id] = 1; return yes;
-  }).sort(function (a, b) { return (a.due + (a.time || '')).localeCompare(b.due + (b.time || '')); }).slice(0, 40)
+  }).sort(function (a, b) { return ((a.due || '9999') + (a.time || '')).localeCompare((b.due || '9999') + (b.time || '')); }).slice(0, 40)
     .map(function (t) { return { id: t.id, title: t.title, due: t.due, time: t.time || '', done: false }; });
   return { open: mine.length, inbox: inbox, due: mine.filter(function (t) { return t.due && t.due <= baseToday_(); }).length, notices: notices.slice(-30), todo: todo, inboxId: inboxL ? inboxL.id : '' };
 }
