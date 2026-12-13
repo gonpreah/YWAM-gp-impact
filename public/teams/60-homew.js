@@ -49,7 +49,7 @@ function hwScore_(){ var me=S.me; if(!me || !me.ministry || typeof sbdGoals_!=='
 /* ---------- My Home in beta ---------- */
 function hwWidgetsHtml_(){
   var R=hwRocks_(), G=hwGoals_(), T=hwTasks_(), C=hwScore_(), mx=Math.max.apply(null, T.days.map(function(x){ return x.n; }).concat([1]));
-  var h='<div class="hwSec"><b>'+esc(hw_('glance'))+'</b><span>'+esc(hw_('tap'))+'</span></div><div class="hwGrid" id="hmWidgets">';
+  var h='<div class="hwSec"><b>'+esc(hw_('glance'))+(typeof betaTag_==='function' ? betaTag_('home') : '')+'</b><span>'+esc(hw_('tap'))+'</span></div><div class="hwGrid" id="hmWidgets">';
   h+='<button class="hwW" data-hmw="rocks"><div class="hwTop"><span class="hwName">🪨 '+esc(hw_('rocks'))+'</span>'+(R.list.length ? hwRing_(R.avg, 42, 6, R.avg+'%') : '')+'</div>'+
     '<div class="hwBars">'+R.list.slice(0,4).map(function(r){ return '<span><i style="width:'+rockPctOf_(r)+'%;background:'+(r.status==='off'?'var(--bad)':r.status==='done'?'var(--accent)':'var(--good)')+'"></i></span>'; }).join('')+'</div>'+
     '<div class="hwBig">'+(R.list.length ? R.on+'/'+R.list.length : '—')+'</div><div class="hwSub">'+esc(R.list.length ? hw_('onTrack',{q:R.q}) : hw_('noRocks'))+'</div></button>';

@@ -30,7 +30,8 @@ var BT_TX = {
   viewOn:{en:'On: you see the parts still in beta, as well as everything live.',km:'បើក៖ អ្នកឃើញផ្នែកដែលនៅក្នុងបេតា និងអ្វីៗដែលកំពុងដំណើរការ។'},
   viewOff:{en:'Off: you see the app as everyone sees it. Switch on to try what is in beta.',km:'បិទ៖ អ្នកឃើញកម្មវិធីដូចអ្នករាល់គ្នា។ បើកដើម្បីសាកល្បងអ្វីដែលនៅក្នុងបេតា។'},
   bar:{en:'Beta view is on',km:'ទិដ្ឋភាពបេតាបានបើក'},
-  barOff:{en:'Switch off',km:'បិទ'}
+  barOff:{en:'Switch off',km:'បិទ'},
+  barSee:{en:'{n} parts in beta · See them',km:'{n} ផ្នែកក្នុងបេតា · មើលវា'}
 };
 function bt_(k, v){ var x=BT_TX[k]||{}, s=(typeof LANG!=='undefined' && LANG==='km' && x.km) ? x.km : (x.en||k); if(v) Object.keys(v).forEach(function(n){ s=s.split('{'+n+'}').join(v[n]); }); return s; }
 function btName_(f){ var x=BETA_C[f]||{}; return (typeof LANG!=='undefined' && LANG==='km' && x.km) ? x.km : (x.en||f); }
@@ -63,8 +64,10 @@ function bindBeta_(){
   var m=document.getElementById('main'), old=document.getElementById('betaBar');
   if(old) old.remove();
   if(m && betaViewOn_()){ var bar=document.createElement('div'); bar.id='betaBar'; bar.className='betaBar';
-    bar.innerHTML='🧪 '+esc(bt_('bar'))+' <button class="linkbtn inline" id="betaBarOff">'+esc(bt_('barOff'))+'</button>';
-    m.insertBefore(bar, m.firstChild); document.getElementById('betaBarOff').onclick=function(){ gpTap(); betaViewSet_(false); render(); }; }
+    var nIn=Object.keys(BETA_C).filter(function(f){ return !betaOpen_(f); }).length;
+    bar.innerHTML='<span>🧪 '+esc(bt_('bar'))+(S.view!=='beta' ? ' · <button class="linkbtn inline" id="betaBarSee">'+esc(bt_('barSee',{n:nIn}))+'</button>' : '')+'</span><button class="linkbtn inline" id="betaBarOff">'+esc(bt_('barOff'))+'</button>';
+    m.insertBefore(bar, m.firstChild); document.getElementById('betaBarOff').onclick=function(){ gpTap(); betaViewSet_(false); render(); };
+    var bs=document.getElementById('betaBarSee'); if(bs) bs.onclick=function(){ gpTap(); S.view='beta'; render(); window.scrollTo(0,0); }; }
   if(S.view!=='beta') return;
   var bk=document.getElementById('betaBack'); if(bk) bk.onclick=function(){ gpTap(); S.view='week'; render(); window.scrollTo(0,0); };
   document.querySelectorAll('[data-betago]').forEach(function(b){ b.onclick=function(){ gpTap(); var f=b.getAttribute('data-betago'), go=BETA_C[f].go;

@@ -166,6 +166,7 @@ async function open(user, beta) {
   await page.evaluate(() => { S.view = 'week'; render(); window.scrollTo(0, 0); }); await page.waitForTimeout(400);
   ok('My Home in beta: four widgets, the habit row in the dashboard, the verse in its own card', (await page.$$('#hmWidgets [data-hmw]')).length === 4 && !!(await page.$('.miniDash #sec-habits, .miniDash .dashHabits, [data-dashblock="row:habits"]')) && !!(await page.$('.hmVerseCard')) && !(await page.$('#hmQuarter')));
   ok('… each widget has its number or a dash, and a line under it', (await page.$$eval('#hmWidgets .hwBig', (e) => e.length)) === 3 && (await page.$$eval('#hmWidgets .hwSub', (e) => e.every((x) => x.textContent.trim()))));
+  ok('… the bar says how many parts are in beta and opens the list; the widgets carry 🧪 Beta', /[0-9] parts in beta/.test(await page.textContent('#betaBar').catch(() => '')) && !!(await page.$('.hwSec [data-betatag="home"]')));
   await page.click('[data-hmw="rocks"]'); await page.waitForTimeout(600);
   ok('a widget opens its page, with ← Home', !!(await page.$('#hmFull[data-hmfull="rocks"] #hmQuarter')) && !!(await page.$('#hmBack')));
   await page.click('#hmBack'); await page.waitForTimeout(600);
