@@ -478,7 +478,18 @@ function tdLoadingHtml_(sel){
 }
 function tdInnerHtml_(sel){
   var data=tdData_(sel), can=tdCanLog_(sel), M=tdMetrics_(sel);
-  var h='';   // no heading: the tab already says Today, and the counters should need no scrolling
+  var h='';
+  /* nobody types numbers to report them (Dec 2026, gpNoTyping_ in 01-core.js): no tiles, no Friday wrap, no folded faith boxes —
+     the ministry's own lines, what the app counted this week (the Scorecard's board, read only), the streak and the win of the day */
+  if(gpNoTyping_()){
+    var open0=S.td.stripOpen===tdKey_(sel);
+    h+='<p class="hint" id="tdNoType">🔄 '+esc(t('These numbers count themselves from what this ministry does in the app — nothing to type here.'))+'</p>';
+    h+=tdExtrasHtml_(sel, can)+tdExtrasHtml_(sel, can, true)+(scoreBoardHtml_(S.me.campus, sel.dept, sel.min, data, thisWeek(), true) || '')+
+      tdBarHtml_(sel, data, M, false, open0)+
+      (open0 ? '<div class="tdStripMore" id="tdStripMore"><div class="tdPair">'+tdRingHtml_(sel, data, M, can)+tdStreakHtml_(sel, data)+'</div>'+tdBadgesHtml_(sel, data)+'</div>' : '')+
+      tdWinSlimHtml_(sel, data, can);
+    return h;
+  }   // no heading: the tab already says Today, and the counters should need no scrolling
   var cfg=tdCfg_(sel);
   if(!can) h+='<p class="hint" id="tdReadOnly">👀 '+esc(t('You can look, but only this ministry’s own people enter its numbers.'))+'</p>';
   else if(!M.taps.length) h+='<p class="hint" id="tdCalm">'+esc(M.levels.length ? t('Our numbers here are for the whole week — enter them below any day. Share a win when there is one.') : cfg && cfg.prompt ? cfg.prompt() : t('Nothing to count day by day here. Share a win when there is one.'))+'</p>';   // with only weekly numbers to enter, the ministry's own tap prompt would ask for taps that aren't there

@@ -1085,7 +1085,9 @@ function myMinistryHtml(){
     var pane='';
     /* The week's numbers — status, who is responsible, and the boxes themselves, already open when
        the week has nothing in yet — then the at-a-glance figures. */
-    if(sel.dept==='Community Service' && sel.min==='Cafe') pane+='<p class="hint">'+esc(t('When the cafe tool is used, these numbers fill themselves in from it.'))+'</p>';
+    var noType=gpNoTyping_();   // nobody types numbers to report them (01-core.js): the board shows what the app counts
+    if(noType) pane+='<p class="hint" id="noTypeHint">🔄 '+esc(t('These numbers count themselves from what this ministry does in the app — nothing to type here.'))+'</p>';
+    else if(sel.dept==='Community Service' && sel.min==='Cafe') pane+='<p class="hint">'+esc(t('When the cafe tool is used, these numbers fill themselves in from it.'))+'</p>';
     if(S.mmSkip.length && isSocMinistry_(sel.dept, sel.min)) pane+='<p class="hint" id="socAutoHint">🔄 '+esc(t('Followers on Facebook, Instagram and YouTube come in by themselves from our socials. Enter the rest here.'))+'</p>';
     else if(S.mmSkip.length && isWorshipMinistry_(sel.dept, sel.min)) pane+='<p class="hint" id="wsAutoHint">🔄 '+esc(t('Services held, attendance, practice hours, musicians in training and our own songs count themselves from the rota. Enter the rest here.'))+'</p>';
     else if(S.mmSkip.length && (CS_AUTO_METRICS[sel.min] || (sel.dept==='Skills Training' && ST_AUTO_METRICS[sel.min]))) pane+='<p class="hint" id="toolAutoHint">🔄 '+esc(t('Some of these numbers count themselves from what the app already gathers (the boxes for them are left out). Enter the rest here.'))+'</p>';
@@ -1099,8 +1101,8 @@ function myMinistryHtml(){
         if(S.kpiInputOpen){ S.dbAcc.kpiDay=true; S.dbAcc.kpiWeek=true; S.dbAcc.kpiMonth=true; S.dbAcc.kpiQuarter=true; }
       }
       pane+=scoreBoardHtml_(S.me.campus, sel.dept, sel.min, S.ministry, wk);   // the board: each number against its goal (teams/28-rocks.js)
-      pane+=ministryWeekStatusHtml_(S.ministry, wk, null);
-      if(S.kpiInputOpen) pane+=kpiCardHtml(wk);
+      if(!noType){ pane+=ministryWeekStatusHtml_(S.ministry, wk, null);
+        if(S.kpiInputOpen) pane+=kpiCardHtml(wk); }
       if(sel.dept==='Skills Training' && sel.min==='Finances') pane+=staffDebtCardHtml_();
       pane+=mmGlanceHtml_(ministryDashboardHtml_(S.me.campus, sel.dept, sel.min, S.ministry));
     } else {
@@ -1116,13 +1118,13 @@ function myMinistryHtml(){
         S.ovAutoKey=S.ovAutoKey||{};
         if(S.ovAutoKey[sel.min]!==okey){ S.ovAutoKey[sel.min]=okey; S.ovInputOpen[sel.min]=!ministryWeekLogged_(data, owk); }
         pane+=scoreBoardHtml_(S.me.campus, sel.dept, sel.min, data, owk);
-        pane+=ministryWeekStatusHtml_(data, owk, sel.min);
-        if(S.ovInputOpen[sel.min]) pane+=ovWeekRowsHtml_(sel.dept, sel.min, data, owk);
+        if(!noType){ pane+=ministryWeekStatusHtml_(data, owk, sel.min);
+          if(S.ovInputOpen[sel.min]) pane+=ovWeekRowsHtml_(sel.dept, sel.min, data, owk); }
         if(sel.dept==='Skills Training' && sel.min==='Finances') pane+=staffDebtCardHtml_();
         pane+=mmGlanceHtml_(ministryDashboardHtml_(S.me.campus, sel.dept, sel.min, data));
       }
     }
-    if(coreMetricsFor(sel.dept, sel.min)){
+    if(!noType && coreMetricsFor(sel.dept, sel.min)){
       var nAll=metricsFor(S.me.campus, sel.dept, sel.min).filter(function(m){ return S.mmSkip.indexOf(m)===-1; }).length, nCore=inputMetricsFor(S.me.campus, sel.dept, sel.min).filter(function(m){ return S.mmSkip.indexOf(m)===-1; }).length;
       var coreOn=mmCoreOn_(sel.dept, sel.min);
       pane+='<p class="hint" id="mmCoreNote">'+esc(coreOn ? t('For now we only ask for our core numbers — the few we report. Keep it simple.') : t('Showing all our numbers.'))+

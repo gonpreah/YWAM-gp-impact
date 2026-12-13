@@ -89,6 +89,7 @@ async function open(user, opts) {
   page.on('console', (m) => { if (m.type() === 'error' && !/net::|ERR_/.test(m.text())) errors.push('CONSOLE ' + m.text()); });
   await page.route('**fonts.g**', (r) => r.abort());
   if (!opts || !opts.core) await page.addInitScript(ALL_NUMBERS);   // the whole list, not only the core numbers
+  if (opts.notype) await page.addInitScript(() => localStorage.setItem('gp-notype-test', '1'));   // typing switched off, as for staff
   await page.addInitScript((a) => { localStorage.setItem('gp-staff', JSON.stringify({ user: a.u, pin: '1234' })); localStorage.setItem('gp-ask-test', '1'); if (a.km) localStorage.setItem('gp-lang', 'km'); }, { u: user, km: !!opts.km });
   await page.goto(BASE + '/teams.html', { waitUntil: 'load' });
   await page.waitForSelector('nav.bottom button', { timeout: 15000 });
@@ -429,6 +430,18 @@ console.log('=== phase one: the core numbers ===');
 {
   const { ctx, page } = await open('cora', { core: true });
   ok('the Cafe is not in phase one: no core note', !(await page.$('#mmCoreNote')));
+  await ctx.close();
+}
+
+/* Dec 2026, Uriah: "I don't want people to manually enter in numbers" — with the typing switched off (as it is for staff; a test
+   browser keeps the old screens unless it sets gp-notype-test) */
+{
+  const { ctx, page } = await open('kim', { notype: true });
+  ok('nobody types numbers: Today has no tiles and no Friday wrap, and says the numbers count themselves', !(await page.$('#tdTiles')) && !(await page.$('#tdWrap')) && !(await page.$('#tdAlso')) && !!(await page.$('#tdNoType')));
+  ok('… the win of the day stays', !!(await page.$('#tdWinOpen')));
+  await mmGo(page, 'numbers'); await page.waitForTimeout(600);
+  ok('… the Scorecard shows the board and no boxes to type in, no "numbers due"', !!(await page.$('#noTypeHint')) && !(await page.$('#kpiInputBtn')) && !(await page.$('.numDue')) && !(await page.$('#mmCoreNote')));
+  ok('… and no numbers-due reminders in the bell', await page.evaluate(() => S.numbers === null && !notifItems_().some((x) => /numbers/i.test(x.text || ''))));
   await ctx.close();
 }
 
