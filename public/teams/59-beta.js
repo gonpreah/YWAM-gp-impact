@@ -9,6 +9,7 @@ var BETA_C = {
   vision:{ ic:'🧭', en:'Our vision', km:'ចក្ខុវិស័យរបស់យើង', where:{en:'Campus Leadership’s My Ministry → Vision, and the YWAM GP page', km:'ការបម្រើរបស់ខ្ញុំរបស់ថ្នាក់ដឹកនាំទីតាំង → ចក្ខុវិស័យ និងទំព័រ YWAM GP'}, go:'vision' },
   coach:{ ic:'💬', en:'Talk to the coach', km:'និយាយជាមួយគ្រូបង្វឹក', where:{en:'Jobs & your plan', km:'ការងារ និងផែនការរបស់អ្នក'}, go:'jobs' },
   home:{ ic:'🏠', en:'My Home with four widgets', km:'ទំព័រដើមដែលមានវិដជិតបួន', where:{en:'My Home', km:'ទំព័រដើម'}, go:'home' },
+  autonums:{ ic:'🔄', en:'Numbers that count themselves', km:'លេខដែលរាប់ដោយខ្លួនឯង', where:{en:'The Scorecard and Today on My Ministry (schools, Community Service, Skills Training)', km:'តារាងពិន្ទុ និងថ្ងៃនេះ ក្នុងការបម្រើរបស់ខ្ញុំ (សាលា សេវាសហគមន៍ ការបណ្ដុះបណ្ដាលជំនាញ)'}, go:'ministry' },
   call:{ ic:'📞', en:'Call the coach', km:'ហៅគ្រូបង្វឹក', where:{en:'☰ menu, and Talk it through in GP Tasks', km:'ម៉ឺនុយ ☰ និងនិយាយវាចេញក្នុងកិច្ចការ GP'}, go:'' }
 };
 var BT_TX = {
@@ -71,7 +72,7 @@ function bindBeta_(){
   if(S.view!=='beta') return;
   var bk=document.getElementById('betaBack'); if(bk) bk.onclick=function(){ gpTap(); S.view='week'; render(); window.scrollTo(0,0); };
   document.querySelectorAll('[data-betago]').forEach(function(b){ b.onclick=function(){ gpTap(); var f=b.getAttribute('data-betago'), go=BETA_C[f].go;
-    if(go==='vision'){ S.vs=null; S.view='vision'; } else if(go==='jobs'){ S.view='jobs'; if(S.jp) S.jp.tab='plan'; } else if(go==='home'){ S.view='week'; S.hmOpen=null; }
+    if(go==='vision'){ S.vs=null; S.view='vision'; } else if(go==='jobs'){ S.view='jobs'; if(S.jp) S.jp.tab='plan'; } else if(go==='home'){ S.view='week'; S.hmOpen=null; } else if(go==='ministry'){ S.view='ministry'; }
     render(); window.scrollTo(0,0); }; });
   document.querySelectorAll('[data-betarel]').forEach(function(b){ b.onclick=function(){ var p=b.getAttribute('data-betarel').split('|'), on=p[1]==='1';
     if(on && !gpAsk_(bt_('ask',{f:btName_(p[0])}))) return;

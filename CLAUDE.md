@@ -2100,6 +2100,12 @@ studentsArchive and hourly (`runDtsSync`). The page's `autoMetricsFor` (`PIPE_SC
 the Scorecard (`#pipeAutoHint`); numbersStatus_ ignores the rows. Still typed: Salvations, Outreach Locations Reached, and SOMD
 (no portal). tests/test-school-pipe.mjs.
 
+## In beta: the numbers that count themselves (Dec 2026, Uriah: "push those all … but put them in a beta")
+The schools' portal counting, Community Service's and Skills Training's (the three sections below) are beta part `autonums`
+(59-beta.js / BETA_FEATURES). The server writes the `tool:*` rows for everyone (they never cover a typed number); only the page is
+gated: `autoNumsOn_()` in taxonomy.js leaves those boxes and Today tiles out for beta testers (admins with the Beta view on), or for
+everyone once an admin opens it to everyone. Until then everyone else types as before, and what they type wins.
+
 ## Community Service's scorecard counts itself (api.js "CS_AUTO", Dec 2026, Uriah)
 Andrew's six: teams hosted and their people (the Teams Database, already), local outreach reached and salvations, Community Night
 invites and who came, the Cafe's gospel conversations (its till, already), the SR Ministries' children (their quarterly book), and

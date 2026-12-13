@@ -357,7 +357,7 @@ console.log('=== Ask Technical: a work request is a GP Task asked of Technical =
 
   const t2 = await open('tom');
   await t2.page.waitForSelector('#tdReq[data-n]');
-  ok('Technical’s Today has its own line', /counts as a project finished/.test(await txt(t2.page, '#tdPrompt')));
+  ok('Technical’s Today has its own line', /Tap each project you finish/.test(await txt(t2.page, '#tdPrompt')));
   ok('… and says how many requests are open (asked from outside — not its own tasks)', (await t2.page.getAttribute('#tdReq', 'data-n')) === '2' && /2 open requests/.test(await txt(t2.page, '#tdReq')));
   const rows = await t2.page.$$eval('#tdReq [data-tdreq] b', (x) => x.map((e) => e.textContent));
   ok('… the oldest first, with where and who asked', rows[0] === 'Fan is broken' && rows[1] === 'The tap is leaking' && /Room 203/.test(await txt(t2.page, '#tdReq')) && /Dara/.test(await txt(t2.page, '#tdReq')), rows);
@@ -368,7 +368,8 @@ console.log('=== Ask Technical: a work request is a GP Task asked of Technical =
   await t2.page.click('[data-tdreqdone="' + id + '"]');
   await t2.page.waitForSelector('#tdReq[data-n="1"]');
   ok('Done takes the request and ticks it (the existing handlers)', T()[0].done === true && T()[0].status === 'open' && T()[0].doneBy === 'tom' && calls.includes('respondGpTask'), T()[0]);
-  ok('… nothing typed for it — Projects Completed counts itself, so it has no tile to tap', !(mem.kpiDaily || []).some((r) => r.ministry === 'Technical') && !(await t2.page.$(tile('Projects Completed'))));
+  ok('… and no number was written for it — the tile is still theirs to tap', !(mem.kpiDaily || []).some((r) => r.ministry === 'Technical') && !(mem.entries || []).some((r) => r.ministry === 'Technical'));
+  ok('… a tile for Projects Completed is there to tap', !!(await t2.page.$(tile('Projects Completed') + ' [data-tdtap]')));
   await t2.ctx.close();
 }
 
@@ -388,7 +389,7 @@ console.log('=== Hospitality: tonight from the booking book, and the week’s ch
   const hasSched = await page.evaluate(() => !!S.sched);
   const line = await page.$('#tdSched[data-tdsched="chores"]');
   ok('the week’s morning chores: published or not yet (only once the week’s schedules are on the phone)', hasSched ? (!!line && (await line.getAttribute('data-now')) === '0' && /not yet/.test(await line.innerText())) : !line);
-  ok('Hospitality’s own line and tiles', /count themselves from SR Hospitality/.test(await txt(page, '#tdPrompt')) && !(await page.$(tile('Guests Welcomed'))));
+  ok('Hospitality’s own line and tiles', /Tap as you welcome each guest/.test(await txt(page, '#tdPrompt')) && /🤗/.test(await txt(page, tile('Guests Welcomed') + ' .tdName')));
   ok('the page does not slide sideways', (await sideways(page)) <= 0);
   await shot(page, SHOTS + '/today-hospitality.png');
   await page.click('#tdTonight'); await page.waitForSelector('#hospPage');
