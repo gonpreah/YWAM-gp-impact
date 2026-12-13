@@ -44,7 +44,7 @@ main { flex:1; display:flex; align-items:flex-start; justify-content:center; pad
 @keyframes grow { from { transform:scaleY(0); } to { transform:scaleY(1); } }
 @keyframes leaf { from { transform:scale(0); } to { transform:scale(1); } }
 @keyframes twinkle { 0%,100% { opacity:0; transform:scale(.4); } 50% { opacity:1; transform:scale(1); } }
-.beat { transform-origin:120px 70px; animation:beat 1.6s ease-in-out infinite; }
+.beat { transform-origin:160px 70px; animation:beat 1.6s ease-in-out infinite; }
 .up1, .up2, .up3 { animation:rise 3s ease-in infinite; }
 .up2 { animation-delay:1s; } .up3 { animation-delay:2s; }
 .rays { transform-origin:120px 62px; animation:spin 18s linear infinite; }
@@ -54,11 +54,27 @@ main { flex:1; display:flex; align-items:flex-start; justify-content:center; pad
 .walker { animation:walk 5s ease-in-out infinite; }
 .walker .legs { animation:bob .5s ease-in-out infinite; }
 .sun { animation:sunup 2.4s ease-out both; }
-.stem { transform-origin:120px 122px; animation:grow 1.6s ease-out both; }
+.stem { transform-origin:200px 122px; animation:grow 1.6s ease-out both; }
 .lf1, .lf2, .lf3 { animation:leaf .7s ease-out both; }
-.lf1 { transform-origin:120px 92px; animation-delay:1.2s; } .lf2 { transform-origin:120px 80px; animation-delay:1.6s; } .lf3 { transform-origin:120px 66px; animation-delay:2s; }
+.lf1 { transform-origin:200px 104px; animation-delay:1.2s; } .lf2 { transform-origin:200px 96px; animation-delay:1.6s; } .lf3 { transform-origin:200px 86px; animation-delay:2s; }
 .tw { transform-box:fill-box; transform-origin:center; animation:twinkle 2.2s ease-in-out infinite; }
 .tw.b { animation-delay:.7s; } .tw.c { animation-delay:1.4s; }
+@keyframes riseUp { 0% { transform:translateY(140px); } 60% { transform:translateY(-6px); } 100% { transform:translateY(0); } }
+@keyframes cross4 { 0% { transform:translate(62px,122px); } 18% { transform:translate(110px,122px); } 28% { transform:translate(126px,116px); } 52% { transform:translate(196px,116px); } 62% { transform:translate(212px,122px); } 82%,100% { transform:translate(250px,122px); } }
+@keyframes arc { 0% { transform:translate(-64px,-14px); opacity:1; } 60% { transform:translate(0,0); opacity:1; } 100% { transform:translate(-4px,70px); opacity:0; } }
+@keyframes flow { to { stroke-dashoffset:-40; } }
+@keyframes drift { 0%,100% { transform:translateX(-6px); } 50% { transform:translateX(6px); } }
+@keyframes popIn { from { transform:scale(0); } to { transform:scale(1); } }
+.rise { animation:riseUp 2s cubic-bezier(.2,.9,.3,1.1) .3s both; }
+.walker { animation:cross4 6s ease-in-out infinite; }
+.tryBall { animation:arc 2.4s ease-in infinite; }
+.try path { animation:flow 1.2s linear infinite; }
+.mist { animation:drift 6s ease-in-out infinite; }
+.pop { transform-origin:160px 124px; animation:popIn 1s cubic-bezier(.3,1.5,.5,1) .2s both; }
+.beam { animation:glow 3s ease-in-out infinite; }
+.sunup { animation:sunup 2.6s ease-out both; }
+.crossGlow { animation:glow 2.4s ease-in-out infinite; }
+.art { border-radius:18px; box-shadow:0 6px 20px rgba(23,21,15,.18); max-width:340px; }
 @media (prefers-reduced-motion: reduce) { .art *, .art { animation:none !important; } }
 
 .big { font-size:64px; line-height:1; margin-bottom:8px; }
@@ -70,6 +86,13 @@ p { font-size:18px; margin:14px 0 0; }
 p .en { font-size:15px; margin-top:2px; }
 .refs { margin-top:16px; display:flex; flex-wrap:wrap; gap:6px; justify-content:center; }
 .refs span { background:#EEF1FF; color:#1D3BCC; font-weight:700; border-radius:999px; padding:5px 11px; font-size:14px; }
+.verses { margin-top:16px; text-align:left; }
+.verse { margin:10px 0 0; padding:12px 14px; border-left:4px solid var(--marigold); background:#FFFBF2; border-radius:0 14px 14px 0; }
+.vref { font-weight:800; color:#1D3BCC; font-size:15px; }
+.vref span { font-weight:600; color:var(--muted); font-size:13px; }
+.vtext { font-size:17px; margin-top:4px; font-style:italic; }
+.vkm { display:inline-block; margin-top:6px; font-size:14px; font-weight:700; color:var(--cobalt); text-decoration:none; }
+.vnote { color:var(--muted); font-size:11.5px; margin-top:8px; text-align:center; }
 .pray { text-align:left; background:#FFF7E6; border-radius:16px; padding:14px 16px; margin-top:14px; font-size:17px; }
 .pray .en { font-size:15px; }
 .steps { text-align:left; margin:12px 0 0; padding-left:20px; font-size:17px; }
@@ -85,25 +108,29 @@ p .en { font-size:15px; margin-top:2px; }
 <div class="bar" id="dots"></div>
 <main id="main"></main>
 <div class="nav"><button id="back" aria-label="Back">‹ ថយក្រោយ</button><button id="next" class="go" aria-label="Next">បន្ទាប់ ›</button></div>
-<div class="foot">YWAM · អានខទាំងនេះក្នុងព្រះគម្ពីររបស់អ្នក — Read these verses in your own Bible</div>
+<div class="foot">YWAM · ព្រះហឫទ័យស្រឡាញ់របស់ព្រះ — God’s love for you</div>
 <script>
 (function () {
   function two(km, en) { return km + '<span class="en">' + en + '</span>'; }
+  /* a verse: the reference in Khmer and English, the words in English (the Berean Standard Bible, public domain), and the Khmer
+     Standard Version one tap away in the Bible app — the Khmer translations are the Bible Society in Cambodia's, so their words
+     can't be printed here without their leave */
+  function v(km, en, usfm, text) { return { km: km, en: en, usfm: usfm, text: text }; }
   var S = [
     { big: '✝️', h: two('ដំណឹងល្អ ក្នុងបួនជំហាន', 'The good news in four steps'),
       p: two('ព្រះមានព្រះហឫទ័យស្រឡាញ់អ្នក ហើយមានផែនការសម្រាប់ជីវិតអ្នក។ សូមអានជាមួយគ្នា ម្តងមួយជំហាន។', 'God loves you and has a plan for your life. Let’s read it together, one step at a time.') },
     { n: '1', big: '❤️', h: two('ព្រះស្រឡាញ់អ្នក', 'God loves you'),
       p: two('ព្រះបានបង្កើតអ្នក ហើយទ្រង់ស្រឡាញ់អ្នកខ្លាំងណាស់។ ទ្រង់ចង់ឲ្យអ្នកស្គាល់ទ្រង់ ហើយមានជីវិតពេញលេញជាមួយទ្រង់ ទាំងឥឡូវនេះ និងជារៀងរហូត។', 'God made you, and He loves you very much. He wants you to know Him and to have a full life with Him — now and forever.'),
-      refs: ['យ៉ូហាន John 3:16', 'យ៉ូហាន John 10:10'] },
+      refs: [v('យ៉ូហាន ៣:១៦', 'John 3:16', 'JHN.3.16', 'For God so loved the world that He gave His one and only Son, that everyone who believes in Him shall not perish but have eternal life.'), v('យ៉ូហាន ១០:១០', 'John 10:10', 'JHN.10.10', 'I have come that they may have life, and have it in all its fullness.')] },
     { n: '2', big: '🧱', h: two('អំពើបាបញែកយើងចេញពីព្រះ', 'Sin separates us from God'),
       p: two('យើងទាំងអស់គ្នាបានជ្រើសរើសផ្លូវរបស់ខ្លួនឯង ជំនួសឲ្យផ្លូវរបស់ព្រះ។ នេះហើយជាអំពើបាប ហើយវាធ្វើឲ្យយើងនៅឆ្ងាយពីព្រះ។ យើងមិនអាចឆ្លងត្រឡប់ទៅរកទ្រង់ដោយកម្លាំងខ្លួនឯងបានទេ។', 'All of us have chosen our own way instead of God’s way. That is sin, and it keeps us far from God. We cannot cross back to Him by our own effort.'),
-      refs: ['រ៉ូម Romans 3:23', 'រ៉ូម Romans 6:23'] },
+      refs: [v('រ៉ូម ៣:២៣', 'Romans 3:23', 'ROM.3.23', 'For all have sinned and fall short of the glory of God.'), v('រ៉ូម ៦:២៣', 'Romans 6:23', 'ROM.6.23', 'For the wages of sin is death, but the gift of God is eternal life in Christ Jesus our Lord.')] },
     { n: '3', big: '🌉', h: two('ព្រះយេស៊ូវគឺជាផ្លូវ', 'Jesus is the way'),
       p: two('ព្រះយេស៊ូវបានសុគតជំនួសយើង ហើយបានរស់ឡើងវិញ។ ទ្រង់បានធ្វើជាស្ពាន ដែលនាំយើងត្រឡប់ទៅរកព្រះវិញ។ គ្មានផ្លូវផ្សេងទៀតទេ។', 'Jesus died in our place and rose again. He became the bridge that brings us back to God. There is no other way.'),
-      refs: ['រ៉ូម Romans 5:8', '១ កូរិនថូស 1 Corinthians 15:3–4', 'យ៉ូហាន John 14:6'] },
+      refs: [v('រ៉ូម ៥:៨', 'Romans 5:8', 'ROM.5.8', 'But God proves His love for us in this: While we were still sinners, Christ died for us.'), v('យ៉ូហាន ១៤:៦', 'John 14:6', 'JHN.14.6', 'Jesus answered, “I am the way and the truth and the life. No one comes to the Father except through Me.”'), v('១ កូរិនថូស ១៥:៣–៤', '1 Corinthians 15:3–4', '1CO.15.3-4', 'Christ died for our sins according to the Scriptures, … He was buried, … He was raised on the third day according to the Scriptures.')] },
     { n: '4', big: '🙌', h: two('យើងម្នាក់ៗត្រូវជ្រើសរើស', 'Each of us chooses'),
       p: two('ការដឹងរឿងនេះមិនទាន់គ្រប់គ្រាន់ទេ។ យើងម្នាក់ៗត្រូវទុកចិត្តលើព្រះយេស៊ូវ ហើយទទួលទ្រង់ចូលក្នុងជីវិត។ នេះជាអំណោយទានដោយឥតគិតថ្លៃ មិនមែនជារបស់ដែលយើងរកបានដោយខ្លួនឯងទេ។', 'Knowing this is not enough. Each of us must trust Jesus and welcome Him into our life. It is a free gift — not something we earn.'),
-      refs: ['យ៉ូហាន John 1:12', 'អេភេសូរ Ephesians 2:8–9', 'វិវរណៈ Revelation 3:20'] },
+      refs: [v('យ៉ូហាន ១:១២', 'John 1:12', 'JHN.1.12', 'But to all who did receive Him, to those who believed in His name, He gave the right to become children of God.'), v('អេភេសូរ ២:៨–៩', 'Ephesians 2:8–9', 'EPH.2.8-9', 'For it is by grace you have been saved through faith, and this not from yourselves; it is the gift of God, not by works, so that no one can boast.'), v('វិវរណៈ ៣:២០', 'Revelation 3:20', 'REV.3.20', 'Behold, I stand at the door and knock. If anyone hears My voice and opens the door, I will come in and dine with him, and he with Me.')] },
     { big: '🙏', h: two('តើអ្នកចង់ទទួលព្រះយេស៊ូវទេ?', 'Would you like to receive Jesus?'),
       p: two('អ្នកអាចនិយាយជាមួយព្រះឥឡូវនេះ ដោយពាក្យរបស់អ្នកផ្ទាល់។ នេះជាការអធិស្ឋានមួយ ដែលអ្នកអាចប្រើ៖', 'You can talk to God right now, in your own words. Here is a prayer you can use:'),
       pray: two('ព្រះយេស៊ូវអើយ ទូលបង្គំអរព្រះគុណដែលទ្រង់ស្រឡាញ់ទូលបង្គំ ហើយបានសុគតជំនួសទូលបង្គំ។ ទូលបង្គំបានជ្រើសផ្លូវរបស់ខ្លួនឯង ហើយទូលបង្គំសុំទោស។ ឥឡូវនេះ ទូលបង្គំទុកចិត្តលើទ្រង់ ហើយសូមអញ្ជើញទ្រង់ចូលក្នុងជីវិតទូលបង្គំ។ សូមដឹកនាំទូលបង្គំ។ អាម៉ែន។',
@@ -118,35 +145,75 @@ p .en { font-size:15px; margin-top:2px; }
   var KBACH = '<svg class="kbach" viewBox="0 0 320 18" aria-hidden="true"><g fill="none" stroke="#FFB323" stroke-width="2" stroke-linecap="round">' +
     '<path d="M4 9h96"/><path d="M220 9h96"/><path d="M100 9c10-10 22-10 26 0c-6 6-16 6-18 0"/><path d="M220 9c-10-10-22-10-26 0c6 6 16 6 18 0"/>' +
     '<path d="M126 9c8-8 22-8 34 0c12-8 26-8 34 0"/><path d="M160 9l0-6M160 9l-5 5M160 9l5 5"/></g><circle cx="160" cy="9" r="3" fill="#1F44FF"/></svg>';
-  var CO = '#1F44FF', MA = '#FFB323', RE = '#D64545', GR = '#1F8A6F', SK = '#E9C9A7', IN = '#17150F';
-  function person(x, y, c) { return '<g transform="translate(' + x + ' ' + y + ')"><circle cx="0" cy="-26" r="8" fill="' + SK + '"/><path d="M-9 -16h18l3 22h-24z" fill="' + (c || CO) + '"/><g class="legs"><path d="M-6 6v14M6 6v14" stroke="' + IN + '" stroke-width="4" stroke-linecap="round"/></g></g>'; }
-  function star(x, y, k) { return '<path class="tw ' + (k || '') + '" d="M' + x + ' ' + (y - 6) + 'l2 4 4 2-4 2-2 4-2-4-4-2 4-2z" fill="' + MA + '"/>'; }
+  /* The pictures: one story across the screens, drawn here (our own SVG). A world of light where God is; the ground split by a deep,
+     misty gap; people's own efforts falling short into it; the cross rising out of the gap until its beam spans both edges; someone
+     walking across it into the light; kneeling at sunrise; walking on with new life growing. viewBox 320 × 200. */
+  var CO = '#1F44FF', MA = '#FFB323', IN = '#17150F', SK = '#E2B48C', GR = '#1F8A6F';
+  function defs(k) {
+    return '<defs>' +
+      '<linearGradient id="sky' + k + '" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2B3A8F"/><stop offset=".55" stop-color="#8FA3E8"/><stop offset="1" stop-color="#FCE3B6"/></linearGradient>' +
+      '<radialGradient id="sun' + k + '" cx=".5" cy=".5" r=".5"><stop offset="0" stop-color="#FFFBEA"/><stop offset=".35" stop-color="#FFE08A"/><stop offset="1" stop-color="#FFB323" stop-opacity="0"/></radialGradient>' +
+      '<linearGradient id="pit' + k + '" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#3B2A20"/><stop offset=".5" stop-color="#140D0A"/><stop offset="1" stop-color="#000"/></linearGradient>' +
+      '<linearGradient id="rockL' + k + '" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#6E5240"/><stop offset="1" stop-color="#4A3427"/></linearGradient>' +
+      '<linearGradient id="rockR' + k + '" x1="1" y1="0" x2="0" y2="0"><stop offset="0" stop-color="#9C7A55"/><stop offset="1" stop-color="#6E5240"/></linearGradient>' +
+      '<linearGradient id="wood' + k + '" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#9A6A3A"/><stop offset=".5" stop-color="#C08A50"/><stop offset="1" stop-color="#8A5C30"/></linearGradient>' +
+      '<filter id="soft' + k + '"><feGaussianBlur stdDeviation="3"/></filter></defs>';
+  }
+  function person(x, y, opt) {
+    opt = opt || {}; var c = opt.c || CO;
+    return '<g transform="translate(' + x + ' ' + y + ')"' + (opt.cls ? ' class="' + opt.cls + '"' : '') + '>' +
+      '<circle cx="0" cy="-30" r="7" fill="' + SK + '"/><path d="M-7 -36c2-5 12-5 14 0c-4-2-10-2-14 0z" fill="' + IN + '"/>' +
+      '<path d="M-8 -21c0-3 3-5 8-5s8 2 8 5l2 17h-20z" fill="' + c + '"/>' +
+      (opt.arms === 'up' ? '<path d="M-7 -20l-7 -14M7 -20l7 -14" stroke="' + SK + '" stroke-width="3.5" stroke-linecap="round"/>' : '<path d="M-7 -19l-4 12M7 -19l4 12" stroke="' + SK + '" stroke-width="3.5" stroke-linecap="round"/>') +
+      '<g class="legs"><path d="M-4 -4l-2 14M4 -4l2 14" stroke="' + IN + '" stroke-width="4" stroke-linecap="round"/></g></g>';
+  }
+  function kneel(x, y) {
+    return '<g transform="translate(' + x + ' ' + y + ')"><circle cx="2" cy="-26" r="7" fill="' + SK + '"/><path d="M-5 -32c2-5 12-5 14 0c-4-2-10-2-14 0z" fill="' + IN + '"/>' +
+      '<path d="M-6 -17c0-3 3-5 8-5s7 2 7 5l1 12h-16z" fill="' + GR + '"/><path d="M8 -15l6 -8" stroke="' + SK + '" stroke-width="3.5" stroke-linecap="round"/>' +
+      '<path d="M-5 -5h14l4 5h-18z" fill="' + IN + '"/></g>';
+  }
+  function sun(k, x, y, r) { return '<g class="rays" style="transform-origin:' + x + 'px ' + y + 'px">' + [0,24,48,72,96,120,144,168,192,216,240,264,288,312,336].map(function (a) { return '<path d="M' + x + ' ' + (y - r - 4) + 'l3 -' + (r * .9) + 'h-6z" fill="#FFE7A3" opacity=".75" transform="rotate(' + a + ' ' + x + ' ' + y + ')"/>'; }).join('') + '</g>' +
+      '<circle class="glow" cx="' + x + '" cy="' + y + '" r="' + (r * 2.2) + '" fill="url(#sun' + k + ')"/><circle cx="' + x + '" cy="' + y + '" r="' + r + '" fill="#FFF6D6"/>'; }
+  function sky(k) { return '<rect width="320" height="200" fill="url(#sky' + k + ')"/>' + [[30, 24], [70, 14], [120, 30], [250, 18], [290, 36]].map(function (p, i) { return '<circle class="tw' + (i % 3 ? ' b' : '') + '" cx="' + p[0] + '" cy="' + p[1] + '" r="1.6" fill="#fff"/>'; }).join(''); }
+  function label(x, y, km, en, col) { return '<text x="' + x + '" y="' + y + '" text-anchor="middle" font-family="Kantumruy Pro, sans-serif" font-size="11" font-weight="700" fill="' + (col || '#fff') + '">' + km + '</text><text x="' + x + '" y="' + (y + 12) + '" text-anchor="middle" font-family="Kantumruy Pro, sans-serif" font-size="9" fill="' + (col || '#fff') + '" opacity=".85">' + en + '</text>'; }
+  /* the two cliffs and the gap between them; `open` 0 = one ground, 1 = split */
+  function land(k, open) {
+    if (!open) return '<path d="M0 122 C80 116 240 116 320 122 V200 H0z" fill="url(#rockL' + k + ')"/><path d="M0 122 C80 116 240 116 320 122 V128 C240 122 80 122 0 128z" fill="#4E8F4A"/>';
+    return '<g class="cliffL"><path d="M0 122 H124 L132 134 L120 150 L128 168 L116 200 H0z" fill="url(#rockL' + k + ')"/><path d="M0 122 H124 L127 127 H0z" fill="#4E8F4A"/>' +
+        '<path d="M14 148 H96 M24 170 H104 M8 188 H100" stroke="#3A281D" stroke-width="2" opacity=".5"/></g>' +
+      '<g class="cliffR"><path d="M196 122 H320 V200 H204 L192 172 L200 152 L188 136z" fill="url(#rockR' + k + ')"/><path d="M193 127 L196 122 H320 V127z" fill="#6FB062"/>' +
+        '<path d="M222 150 H306 M214 172 H300 M220 190 H312" stroke="#5A4231" stroke-width="2" opacity=".45"/></g>' +
+      '<path d="M124 122 L132 134 L120 150 L128 168 L116 200 H204 L192 172 L200 152 L188 136 L196 122z" fill="url(#pit' + k + ')"/>' +
+      '<g class="mist"><ellipse cx="160" cy="178" rx="46" ry="8" fill="#fff" opacity=".12" filter="url(#soft' + k + ')"/><ellipse cx="150" cy="160" rx="30" ry="5" fill="#fff" opacity=".08" filter="url(#soft' + k + ')"/></g>';
+  }
+  function cross(k, cls) {
+    return '<g class="' + (cls || '') + '"><rect class="crossGlow" x="140" y="54" width="40" height="150" rx="10" fill="#FFE08A" opacity=".35" filter="url(#soft' + k + ')"/>' +
+      '<rect x="153" y="60" width="14" height="140" rx="2" fill="url(#wood' + k + ')"/><rect x="114" y="114" width="92" height="12" rx="2" fill="url(#wood' + k + ')"/>' +
+      '<path d="M156 66v130M118 118h84" stroke="#6E4422" stroke-width="1" opacity=".5"/></g>';
+  }
+  function svg(k, body) { return '<svg class="art" viewBox="0 0 320 200" role="img" aria-hidden="true">' + defs(k) + body + '</svg>'; }
   var ART = [
-    /* the good news: a cross with turning rays */
-    '<svg class="art" viewBox="0 0 240 140" aria-hidden="true"><g class="rays" opacity=".5">' + [0,30,60,90,120,150,180,210,240,270,300,330].map(function (a) { return '<rect x="118" y="2" width="4" height="22" rx="2" fill="' + MA + '" transform="rotate(' + a + ' 120 62)"/>'; }).join('') + '</g>' +
-      '<circle class="glow" cx="120" cy="62" r="34" fill="' + MA + '" opacity=".4"/><rect x="112" y="28" width="16" height="72" rx="3" fill="' + CO + '"/><rect x="94" y="46" width="52" height="15" rx="3" fill="' + CO + '"/>' + star(52, 30) + star(190, 40, 'b') + star(70, 110, 'c') + '</svg>',
-    /* God loves you: a beating heart, small hearts rising */
-    '<svg class="art" viewBox="0 0 240 140" aria-hidden="true"><path class="beat" d="M120 112C70 82 60 50 82 36c14-9 30-3 38 10c8-13 24-19 38-10c22 14 12 46-38 76z" fill="' + RE + '"/>' +
-      ['up1', 'up2', 'up3'].map(function (k, i) { var x = [70, 172, 150][i]; return '<path class="' + k + '" d="M' + x + ' 112c-8-5-10-11-6-14c3-2 6-1 6 2c0-3 3-4 6-2c4 3 2 9-6 14z" fill="' + RE + '" opacity=".7"/>'; }).join('') + '</svg>',
-    /* sin separates: the ground breaks, God's light on one side, us on the other */
-    '<svg class="art" viewBox="0 0 240 140" aria-hidden="true"><circle class="glow" cx="196" cy="40" r="22" fill="' + MA + '"/><circle cx="196" cy="40" r="12" fill="#fff" opacity=".8"/>' +
-      '<g class="cliffL"><path d="M0 96h108l-10 44H0z" fill="#8A6A4F"/>' + person(56, 76) + '</g><g class="cliffR"><path d="M132 96h108v44H142z" fill="#8A6A4F"/></g>' +
-      '<path d="M110 96l6 10-4 10 6 12" stroke="' + IN + '" stroke-width="2" fill="none" opacity=".5"/></svg>',
-    /* Jesus is the way: the cross comes down and becomes the bridge */
-    '<svg class="art" viewBox="0 0 240 140" aria-hidden="true"><circle class="glow" cx="210" cy="40" r="20" fill="' + MA + '"/><path d="M0 96h86l-8 44H0z" fill="#8A6A4F"/><path d="M154 96h86v44H162z" fill="#8A6A4F"/>' +
-      '<g class="cross"><rect x="70" y="88" width="100" height="10" rx="3" fill="' + CO + '"/><rect x="114" y="52" width="12" height="46" rx="3" fill="' + CO + '"/><rect x="100" y="62" width="40" height="10" rx="3" fill="' + CO + '"/></g>' + star(40, 40) + star(170, 30, 'b') + '</svg>',
-    /* each of us chooses: someone walks across to the light */
-    '<svg class="art" viewBox="0 0 240 140" aria-hidden="true"><circle class="glow" cx="212" cy="46" r="24" fill="' + MA + '"/><path d="M0 100h80l-8 40H0z" fill="#8A6A4F"/><path d="M160 100h80v40H168z" fill="#8A6A4F"/>' +
-      '<rect x="66" y="92" width="108" height="10" rx="3" fill="' + CO + '"/><rect x="114" y="62" width="12" height="32" rx="3" fill="' + CO + '" opacity=".35"/>' +
-      '<g class="walker">' + person(36, 80, GR) + '</g></svg>',
-    /* the prayer: the sun comes up behind folded hands */
-    '<svg class="art" viewBox="0 0 240 140" aria-hidden="true"><g class="sun"><circle class="glow" cx="120" cy="96" r="50" fill="' + MA + '" opacity=".5"/><circle cx="120" cy="96" r="28" fill="' + MA + '"/></g>' +
-      '<rect x="0" y="108" width="240" height="32" fill="#F3E9D8"/><path d="M120 46c-6 10-14 30-14 52h28c0-22-8-42-14-52z" fill="' + SK + '" stroke="#C9A27E" stroke-width="2"/><path d="M120 50v48" stroke="#C9A27E" stroke-width="2"/>' +
-      '<rect x="104" y="96" width="32" height="16" rx="4" fill="' + CO + '"/>' + star(60, 40) + star(186, 34, 'b') + star(40, 80, 'c') + '</svg>',
-    /* next steps: a little plant grows */
-    '<svg class="art" viewBox="0 0 240 140" aria-hidden="true"><rect x="0" y="122" width="240" height="18" rx="4" fill="#B98A5E"/><path class="stem" d="M120 122V60" stroke="' + GR + '" stroke-width="6" stroke-linecap="round"/>' +
-      '<path class="lf1" d="M120 92c-22-2-32-14-30-26c16 0 28 10 30 26z" fill="' + GR + '"/><path class="lf2" d="M120 80c20-4 30-18 26-30c-16 2-26 14-26 30z" fill="#2FA884"/>' +
-      '<path class="lf3" d="M120 66c-14-6-18-18-14-26c12 4 16 14 14 26z" fill="' + GR + '"/>' + star(70, 40) + star(176, 60, 'b') + '</svg>'
+    /* the good news: the cross on a hill at sunrise */
+    svg(0, sky(0) + sun(0, 160, 118, 24) + land(0, 0) + '<g class="pop"><rect x="153" y="58" width="14" height="66" rx="2" fill="url(#wood0)"/><rect x="134" y="74" width="52" height="11" rx="2" fill="url(#wood0)"/></g>' + label(160, 160, 'ដំណឹងល្អ', 'Good news')),
+    /* God loves you: light pours down on a person, love rising to them */
+    svg(1, sky(1) + sun(1, 250, 46, 18) + '<path class="beam" d="M246 58 L104 122 L136 122 L256 62z" fill="#FFE7A3" opacity=".45"/>' + land(1, 0) + person(120, 122, { arms: 'up' }) +
+      ['up1', 'up2', 'up3'].map(function (k2, i) { var x = [150, 180, 210][i], y = [96, 82, 70][i]; return '<path class="' + k2 + '" d="M' + x + ' ' + y + 'c-7-4-9-10-5-12c3-2 5-1 5 2c0-3 2-4 5-2c4 2 2 8-5 12z" fill="#E5484D"/>'; }).join('') +
+      label(250, 84, 'ព្រះ', 'God', '#2B2410') + label(120, 160, 'យើង', 'Us')),
+    /* sin separates: the gap opens; our efforts fall short */
+    svg(2, sky(2) + sun(2, 262, 50, 18) + land(2, 1) + person(64, 122) + label(262, 88, 'ព្រះ', 'God', '#2B2410') +
+      '<g class="try"><path d="M86 106 Q120 64 150 120" fill="none" stroke="#FFFFFF" stroke-width="2" stroke-dasharray="4 4"/><circle class="tryBall" cx="150" cy="120" r="4" fill="#fff"/></g>' +
+      label(160, 150, 'អំពើបាប', 'Sin', '#FFD7D7') + label(62, 160, 'យើង', 'Us') + '<text x="104" y="74" font-family="Kantumruy Pro, sans-serif" font-size="9" fill="#fff" opacity=".8">ការប្រឹងប្រែងខ្លួនឯង · our own efforts</text>'),
+    /* Jesus is the way: the cross rises out of the gap; its beam spans both edges */
+    svg(3, sky(3) + sun(3, 262, 50, 18) + land(3, 1) + cross(3, 'rise') + person(64, 122) + label(262, 88, 'ព្រះ', 'God', '#2B2410') + label(62, 160, 'យើង', 'Us') + label(160, 52, 'ព្រះយេស៊ូវ', 'Jesus', '#2B2410')),
+    /* each of us chooses: someone walks across the cross into the light */
+    svg(4, sky(4) + sun(4, 262, 50, 18) + land(4, 1) + cross(4) + '<path class="pathGlow" d="M70 122 H118 Q160 110 202 122 H262" stroke="#FFE08A" stroke-width="5" fill="none" stroke-linecap="round" opacity=".7"/>' +
+      person(0, 0, { c: GR, cls: 'walker' }) + label(262, 88, 'ព្រះ', 'God', '#2B2410')),
+    /* the prayer: kneeling in the light, at sunrise */
+    svg(5, sky(5) + '<g class="sunup">' + sun(5, 200, 112, 26) + '</g>' + land(5, 0) + kneel(150, 122) + label(160, 160, 'អធិស្ឋាន', 'Prayer')),
+    /* next steps: walking on, new life growing */
+    svg(6, sky(6) + sun(6, 262, 46, 16) + land(6, 0) + '<path class="stem" d="M200 122V84" stroke="' + GR + '" stroke-width="4" stroke-linecap="round"/>' +
+      '<path class="lf1" d="M200 104c-16-2-22-10-20-18c12 0 20 8 20 18z" fill="' + GR + '"/><path class="lf2" d="M200 96c14-3 20-12 18-20c-12 1-18 10-18 20z" fill="#2FA884"/>' +
+      '<path class="lf3" d="M200 86c-10-4-12-12-9-18c8 3 11 10 9 18z" fill="' + GR + '"/>' + person(120, 122, { c: GR }) + label(160, 160, 'ជីវិតថ្មី', 'New life'))
   ];
   var i = 0, M = document.getElementById('main'), D = document.getElementById('dots'), B = document.getElementById('back'), N = document.getElementById('next');
   function draw() {
@@ -154,7 +221,10 @@ p .en { font-size:15px; margin-top:2px; }
     M.innerHTML = '<div class="slide" data-slide="' + i + '">' + KBACH + (s.n ? '<div class="n">' + s.n + ' / 4</div>' : '') + '' + (ART[i] || '<div class="big" aria-hidden="true">' + s.big + '</div>') + '<h1>' + s.h + '</h1>' +
       (s.p ? '<p>' + s.p + '</p>' : '') + (s.pray ? '<div class="pray">' + s.pray + '</div>' : '') +
       (s.steps ? '<ol class="steps">' + s.steps.map(function (x) { return '<li>' + x + '</li>'; }).join('') + '</ol>' : '') +
-      (s.refs ? '<div class="refs">' + s.refs.map(function (r) { return '<span>' + r + '</span>'; }).join('') + '</div>' : '') + '</div>';
+      (s.refs ? '<div class="verses">' + s.refs.map(function (r) {
+        return '<blockquote class="verse"><div class="vref">📖 ' + r.km + ' <span>' + r.en + '</span></div><div class="vtext">“' + r.text.replace(/^“|”$/g, '') + '”</div>' +
+          '<a class="vkm" href="https://www.bible.com/bible/85/' + r.usfm + '.KHSV" target="_blank" rel="noopener">អានខនេះជាភាសាខ្មែរ · Read it in Khmer ›</a></blockquote>'; }).join('') +
+        '<div class="vnote">Berean Standard Bible (BSB), public domain · ព្រះគម្ពីរខ្មែរ៖ Khmer Standard Version</div></div>' : '') + '</div>';
     D.innerHTML = S.map(function (x, k) { return '<i' + (k === i ? ' class="on"' : '') + '></i>'; }).join('');
     B.disabled = i === 0; N.innerHTML = i === S.length - 1 ? 'ចាប់ផ្តើមម្តងទៀត ↺' : 'បន្ទាប់ ›';
   }
