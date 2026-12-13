@@ -34,11 +34,11 @@ S.lw=null; S.lwWeek=null; S.lwLoading=false; S.lwForm=null; S.lwTab=lwTabKept_()
 var LW_ROLES={
   icd:{ tabs:['base','vision','board','sdev','okrs','struct','money'], focus:'Vision, partners and new bases', tiles:['partners','plants','money','leaders'],
     kinds:['partner','church','base','oneonone','teaching','gospel','meeting','deptmeeting'] },
-  ncd:{ tabs:['base','vision','board','sdev','okrs','struct','money'], focus:'The staff and the week’s rhythm', tiles:['away','oneonones','numbers','money'],
+  ncd:{ tabs:['base','vision','board','sdev','okrs','struct','money'], focus:'The staff and the week’s rhythm', tiles:['away','oneonones','money'],
     kinds:['oneonone','meeting','deptmeeting','church','gospel','teaching','partner','base'] },
   dept:{ tabs:['base','vision','board','okrs','struct','money'], focus:'Your department: its ministries, leaders and numbers', tiles:[],
     kinds:['deptmeeting','oneonone','meeting','teaching','gospel','partner','church','base'] },
-  cd:{ tabs:['base','vision','board','okrs','struct','money'], focus:'', tiles:['leaders','numbers','away','money'], kinds:[] }
+  cd:{ tabs:['base','vision','board','okrs','struct','money'], focus:'', tiles:['leaders','away','money'], kinds:[] }
   /* (Nov 2026) no "Tuesday" tile any more: the Overview's meeting card says the day and who leads, once */
 };
 function lwRole_(){

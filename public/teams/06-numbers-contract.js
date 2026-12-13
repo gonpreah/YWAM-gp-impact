@@ -1021,7 +1021,7 @@ function myMinistryHtml(){
       else if(lwt==='struct') pane=sbLeadHtml_();   // the quarter's structure as a whiteboard tree (teams/23-structure.js)
       else if(lwt==='vision') pane=visionBodyHtml_();   // our vision, one plan for all of YWAM GP (teams/58-vision.js)
       else if(lwt==='okrs') pane=rocksTabHtml_({ dept:BL_DEPT, min:'' });   // leadership's rocks — the ones the meeting shows — and (admins) every department's
-      else if(lwt==='base') pane=leadBaseHtml_(ph)+orgCltCardHtml_(S.me.campus);   // the role's own numbers first; who is on the leadership team at the foot
+      else if(lwt==='base') pane=leadBaseHtml_(ph);   // the role's own numbers (Dec 2026, Uriah: the leadership-team card at the foot isn't needed)
       else pane=leadSectionHtml_();
       return h+'<div class="mmPane">'+pane+'</div></div>';
     }
