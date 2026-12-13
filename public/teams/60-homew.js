@@ -21,6 +21,9 @@ var HW_TX = {
   noScore:{en:'No goals set yet',km:'មិនទាន់កំណត់គោលដៅ'},
   noMin:{en:'Your ministry’s numbers show here once you have one.',km:'លេខរបស់កិច្ចការបម្រើរបស់អ្នកនឹងបង្ហាញនៅទីនេះ។'},
   home:{en:'← Home',km:'← ទំព័រដើម'},
+  more:{en:'+{n} more',km:'+{n} ទៀត'}, addRock:{en:'Tap to set one',km:'ចុចដើម្បីកំណត់'},
+  noTasks:{en:'Nothing due this week',km:'គ្មានអ្វីដល់ពេលកំណត់សប្តាហ៍នេះ'}, today:{en:'Today',km:'ថ្ងៃនេះ'}, lateOne:{en:'Late',km:'យឺត'},
+  openN:{en:'{n} open',km:'នៅបើក {n}'},
   openMin:{en:'Open my ministry’s page',km:'បើកទំព័រកិច្ចការបម្រើរបស់ខ្ញុំ'}
 };
 function hw_(k, v){ var x=HW_TX[k]||{}, s=(typeof LANG!=='undefined' && LANG==='km' && x.km) ? x.km : (x.en||k); if(v) Object.keys(v).forEach(function(n){ s=s.split('{'+n+'}').join(v[n]); }); return s; }
@@ -32,11 +35,11 @@ function hwRing_(p, size, w, label){ return '<span class="hwRing" style="--p:'+p
 function hwRocks_(){ var all=hmMyRocks_().concat(hmNamedRocks_()); return { list:all, on:rkOnTrack_(all), avg:rkAvgPct_(all), q:rkQ_('now').q }; }
 function hwGoals_(){ var rec=goalsForWeek(thisWeek()), items=((rec && rec.items) || []).filter(function(i){ return i && i.text; });
   var pcts=items.map(function(i){ return goalItemPct(i); });
-  return { n:items.length, done:pcts.filter(function(p){ return p>=100; }).length, avg:pcts.length ? Math.round(pcts.reduce(function(a,b){ return a+b; },0)/pcts.length) : 0 }; }
+  return { items:items, n:items.length, done:pcts.filter(function(p){ return p>=100; }).length, avg:pcts.length ? Math.round(pcts.reduce(function(a,b){ return a+b; },0)/pcts.length) : 0 }; }
 function hwTasks_(){ var today=todayStr(), list=hmTodo_();
   var d=new Date(); var mon=new Date(d); mon.setDate(d.getDate()-((d.getDay()+6)%7));
   var days=[]; for(var i=0;i<7;i++){ var x=new Date(mon); x.setDate(mon.getDate()+i); var s=fmtD(x); days.push({ d:s, n:list.filter(function(t){ return t.due===s; }).length, today:s===today }); }
-  return { open:list.length, due:list.filter(function(t){ return t.due===today; }).length, late:list.filter(function(t){ return t.due && t.due<today; }).length, days:days }; }
+  return { list:list, open:list.length, due:list.filter(function(t){ return t.due===today; }).length, late:list.filter(function(t){ return t.due && t.due<today; }).length, days:days }; }
 function hwScore_(){ var me=S.me; if(!me || !me.ministry || typeof sbdGoals_!=='function') return null;
   var data=S.ministry, entries=(data && data.entries) || {}, goals=sbdGoals_(me.campus, me.dept, me.ministry), ms=Object.keys(goals), wk=Number(thisWeek());
   if(!ms.length) return { n:0, on:0, marks:[] };
@@ -50,14 +53,26 @@ function hwScore_(){ var me=S.me; if(!me || !me.ministry || typeof sbdGoals_!=='
 function hwWidgetsHtml_(){
   var R=hwRocks_(), G=hwGoals_(), T=hwTasks_(), C=hwScore_(), mx=Math.max.apply(null, T.days.map(function(x){ return x.n; }).concat([1]));
   var h='<div class="hwSec"><b>'+esc(hw_('glance'))+(typeof betaTag_==='function' ? betaTag_('home') : '')+'</b><span>'+esc(hw_('tap'))+'</span></div><div class="hwGrid" id="hmWidgets">';
-  h+='<button class="hwW" data-hmw="rocks"><div class="hwTop"><span class="hwName">🪨 '+esc(hw_('rocks'))+'</span>'+(R.list.length ? hwRing_(R.avg, 42, 6, R.avg+'%') : '')+'</div>'+
-    '<div class="hwBars">'+R.list.slice(0,4).map(function(r){ return '<span><i style="width:'+rockPctOf_(r)+'%;background:'+(r.status==='off'?'var(--bad)':r.status==='done'?'var(--accent)':'var(--good)')+'"></i></span>'; }).join('')+'</div>'+
-    '<div class="hwBig">'+(R.list.length ? R.on+'/'+R.list.length : '—')+'</div><div class="hwSub">'+esc(R.list.length ? hw_('onTrack',{q:R.q}) : hw_('noRocks'))+'</div></button>';
-  h+='<button class="hwW" data-hmw="goals"><div class="hwTop"><span class="hwName">🎯 '+esc(hw_('goals'))+'</span></div>'+
-    '<div class="hwCenter">'+hwRing_(G.avg, 74, 9, G.n ? G.avg+'%' : '—')+'</div><div class="hwSub hwMid">'+esc(G.n ? hw_('goalsDone',{d:G.done, n:G.n}) : hw_('noGoals'))+'</div></button>';
-  h+='<button class="hwW" data-hmw="tasks"><div class="hwTop"><span class="hwName">✅ '+esc(hw_('tasks'))+'</span>'+(T.late ? '<span class="hwLate">'+esc(hw_('late',{n:T.late}))+'</span>' : '')+'</div>'+
-    '<div class="hwSpark">'+T.days.map(function(x){ return '<span class="'+(x.today?'today':'')+'" style="height:'+Math.max(10, Math.round(x.n/mx*100))+'%"></span>'; }).join('')+'</div>'+
-    '<div class="hwBig">'+T.open+'</div><div class="hwSub">'+esc(hw_('open',{n:T.due}))+'</div></button>';
+  /* Rocks, goals and tasks show what was written (Dec 2026, Andrew: "shows the goals and … the rocks and … the things that you write into
+     there, just so that you can see it … when you click on it, it enlarges it and you can edit it"): three lines each, the rest counted */
+  var more=function(n){ return n>0 ? '<div class="hwMore">'+esc(hw_('more',{n:n}))+'</div>' : ''; };
+  var rkCol=function(r){ return r.status==='off' ? 'var(--bad)' : r.status==='done' ? 'var(--accent)' : 'var(--good)'; };
+  h+='<button class="hwW hwText" data-hmw="rocks"><div class="hwTop"><span class="hwName">🪨 '+esc(hw_('rocks'))+'</span>'+(R.list.length ? '<span class="hwChip">'+R.on+'/'+R.list.length+'</span>' : '')+'</div>'+
+    (R.list.length ? '<div class="hwLines">'+R.list.slice(0,3).map(function(r){ var p=rockPctOf_(r);
+        return '<div class="hwLine" data-hwrock><span class="hwLDot" style="background:'+rkCol(r)+'"></span><span class="hwLTxt">'+esc(r.title)+'</span><span class="hwLBar"><i style="width:'+p+'%;background:'+rkCol(r)+'"></i></span></div>'; }).join('')+'</div>'+more(R.list.length-3)
+      : '<div class="hwEmpty">'+esc(hw_('noRocks'))+'<small>'+esc(hw_('addRock'))+'</small></div>')+
+    '<div class="hwSub">'+esc(R.list.length ? hw_('onTrack',{q:R.q}) : 'Q'+R.q)+'</div></button>';
+  h+='<button class="hwW hwText" data-hmw="goals"><div class="hwTop"><span class="hwName">🎯 '+esc(hw_('goals'))+'</span>'+(G.n ? hwRing_(G.avg, 30, 4, '') : '')+'</div>'+
+    (G.n ? '<div class="hwLines">'+G.items.slice(0,3).map(function(i){ var p=goalItemPct(i), dn=p>=100;
+        return '<div class="hwLine'+(dn?' done':'')+'" data-hwgoal><span class="hwLChk">'+(dn?'✓':'')+'</span><span class="hwLTxt">'+esc(i.text)+'</span><span class="hwLBar" title="'+p+'%"><i style="width:'+Math.max(p, 4)+'%;background:'+(dn ? 'var(--good)' : hwCol_(p))+'"></i></span></div>'; }).join('')+'</div>'+more(G.n-3)
+      : '<div class="hwEmpty">'+esc(hw_('noGoals'))+'</div>')+
+    (G.n ? '<div class="hwSub">'+esc(hw_('goalsDone',{d:G.done, n:G.n}))+'</div>' : '')+'</button>';
+  var today=todayStr(), tl=T.list.slice().sort(function(x,y){ return String(x.due).localeCompare(String(y.due)); });
+  h+='<button class="hwW hwText" data-hmw="tasks"><div class="hwTop"><span class="hwName">✅ '+esc(hw_('tasks'))+'</span>'+(T.late ? '<span class="hwLate">'+esc(hw_('late',{n:T.late}))+'</span>' : '')+'</div>'+
+    (tl.length ? '<div class="hwLines">'+tl.slice(0,3).map(function(x){ var late=x.due && x.due<today, when=late ? hw_('lateOne') : x.due===today ? hw_('today') : gptDayLabel_(x.due);
+        return '<div class="hwLine'+(late?' late':'')+'" data-hwtask><span class="hwLChk"></span><span class="hwLTxt">'+esc(x.title)+'</span><span class="hwLWhen">'+esc(when)+'</span></div>'; }).join('')+'</div>'+more(tl.length-3)
+      : '<div class="hwEmpty">'+esc(hw_('noTasks'))+'</div>')+
+    '<div class="hwSub">'+esc(hw_('openN',{n:T.open})+(T.due ? ' · '+hw_('today')+' '+T.due : ''))+'</div></button>';
   var sp=C && C.n ? Math.round(C.on/C.n*100) : 0;
   h+='<button class="hwW" data-hmw="score"><div class="hwTop"><span class="hwName">📊 '+esc(hw_('score'))+'</span>'+(C && C.n ? '<span class="hwDot" style="background:'+(sp>=70?'var(--good)':'var(--bad)')+'"></span>' : '')+'</div>'+
     (C && C.n ? '<div class="hwMarks">'+C.marks.map(function(m){ return '<span class="'+m+'"></span>'; }).join('')+'</div><div class="hwBig" style="color:'+(sp>=70?'var(--good)':'var(--bad)')+'">'+sp+'%</div><div class="hwSub">'+esc(hw_('onTarget',{d:C.on, n:C.n}))+'</div>'

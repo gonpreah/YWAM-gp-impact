@@ -4,7 +4,7 @@
    Top to bottom: the card (who you are, the quick apps, the chores, the base — no widgets, no habit row), 🎯 This quarter (my
    own rocks — everyone sets 1–5, and the life game's quest for the quarter becomes one with a tap — and the rocks with my name
    on them elsewhere), 🗓 This week (the three weekly goals, as ever, and the tasks due this week), ✅ Today (tasks due today or
-   overdue to tick, one line to add, and the habit ticks), your ministry (its numbers this week, its rocks), the Cafe's events,
+   overdue to tick, one line to add — the habit ticks went back into the card, Dec 2026, Andrew), your ministry (its numbers this week, its rocks), the Cafe's events,
    coming up; then, quieter, the verse of the day and Secret Santa.
    Tuesdays: the weekly health check-in opens by itself (once a day, until it is in) — Health left the bottom bar for the
    Calendar/Tasks, and is in ☰. Nothing here fetches on its own: rocks, goals and habits are in the boot, and the boot's
@@ -84,7 +84,6 @@ function hmTodayHtml_(){ var today=todayStr(), list=hmTodo_().filter(function(x)
   var h='<div class="card hmCard" id="hmToday"><div class="hmHead"><b>'+esc(hm_('dT'))+'</b><button class="linkbtn inline" id="hmAllTasks">'+esc(hm_('allTasks'))+'</button></div>';
   h+=list.length ? list.map(hmTaskRow_).join('') : '<p class="sub hmHint" id="hmNoneToday">'+esc(hm_('dNone'))+'</p>';
   if(hmInboxId_()) h+='<div class="hmAdd"><input id="hmAddIn" maxlength="200" placeholder="'+esc(hm_('dAdd'))+'" value="'+esc(S.hmAdd||'')+'"><button class="btn small" id="hmAddBtn" aria-label="'+esc(t('Add'))+'">＋</button></div>';
-  h+='<div class="hmHabits">'+habitsDashRowHtml_()+'</div>';
   return h+'</div>'; }
 
 /* ---------- your ministry ---------- */
@@ -98,7 +97,8 @@ function hmMinistryHtml_(){ var me=S.me; if(!me.ministry || (typeof gpHomeIs_===
 /* ---------- the whole of My Home ---------- */
 function homeFocusHtml_(){
   if(typeof hwOn_==='function' && hwOn_()) return homeWidgetsHtml_();   // My Home with four widgets, in beta (60-homew.js)
-  var h=miniDashboardHtml();
+  var h=votdStripHtml_();   // the verse of the day back on top, above the card, as it was (Dec 2026, Andrew)
+  h+=miniDashboardHtml();
   h+=gpQueueBannerHtml_()+phaseBanner(weekPhase(), thisWeek())+f30CardHtml_();
   h+=habitSheetHtml_();
   h+=hmQuarterHtml_()+hmWeekHtml_()+hmTodayHtml_()+hmMinistryHtml_();
