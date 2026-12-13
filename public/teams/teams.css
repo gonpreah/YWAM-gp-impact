@@ -6910,7 +6910,7 @@ body:has(.orWkBox.full) nav.bottom { display:none; }
 .hwMarks span { aspect-ratio:1; border-radius:3px; background:var(--line); }
 .hwMarks span.on { background:var(--good); }
 .hwMarks span.off { background:var(--bad); }
-.hwFull { background:var(--bg); min-height:70vh; will-change:clip-path; }
+.hwFull { background:var(--bg); min-height:70vh; }
 .hwBack { display:inline-flex; align-items:center; gap:6px; border:0; background:var(--surface); color:var(--ink); box-shadow:0 0 0 1px var(--line); border-radius:999px; font-weight:600; font-size:14px; padding:9px 15px; cursor:pointer; min-height:40px; margin:4px 0 12px; width:auto; }
 .hwTitle { margin:0 0 12px; }
 /* Admin → What people use (teams/61-featureuse.js) */
@@ -6998,3 +6998,9 @@ body:has(.orWkBox.full) nav.bottom { display:none; }
 .myHero .dhSleek .habitBtn.dhBtn.on .dhDot.ring::before { background:var(--good); }
 .myHero #dashBlocks > .dashBlock + .dashBlock:not([data-dashblock="row:base"]) { border-top:1px solid var(--onDarkBorder); margin-top:12px; padding-top:10px; }
 .dhSleek .dhGrid { padding-top:6px; }
+/* My Home (beta): opening a widget like an app on an iPhone (60-homew.js hwOpenApp_ / hwCloseApp_) — a fixed copy of the page,
+   scaled from the widget's box; under the bottom bar (z-index 10) as the real page is */
+.hwApp { position:fixed; left:0; top:0; width:100vw; height:100vh; z-index:9; overflow:hidden; background:var(--bg); transform-origin:0 0; will-change:transform, clip-path; pointer-events:none; }
+.hwAppIn { position:absolute; left:0; top:0; width:100%; box-sizing:border-box; }
+.hwGhost { position:absolute; left:0; top:0; transform-origin:0 0; pointer-events:none; }
+.hwGhost > .hwW { width:100%; height:100%; min-height:0; box-shadow:none; border-radius:24px; aspect-ratio:auto; }

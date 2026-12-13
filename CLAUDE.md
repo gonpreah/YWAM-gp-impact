@@ -2689,8 +2689,7 @@ they approved (previews/home-widgets.html). Beta part `home` (59-beta.js): while
 habit row (`dashHide_` no longer hides it), the four widgets (`#hmWidgets`, `[data-hmw="rocks|goals|tasks|score"]`: a ring and bars
 for rocks, a ring for the week's goals, this week's tasks by day with late in red, the Scorecard's 13 weeks of green / red), Coming up. A tap
 opens `S.hmOpen` (`#hmFull[data-hmfull]`): the part of My Home that was there before (hmQuarterHtml_, the goals card, the tasks without the
-habits, my ministry's `scoreBoardHtml_`), zooming up from the widget (`hwZoom_`, a clip-path animation, none under reduced motion), **← Home**
-(`#hmBack`) zooming back. tests/test-vision.mjs. sw.js SHELL v71.
+habits, my ministry's `scoreBoardHtml_`), opening **like an app on an iPhone** (Dec 2026, Andrew: "polish the zoom … smooth app transitions"; `hwOpenApp_` / `hwCloseApp_`): a fixed copy of the page (`.hwApp`: the header + #main, under the bottom bar) grows from the widget's box to the whole screen by one uniform scale with its corners rounding off, the widget's face grows with it and fades (`.hwGhost`), the home zooms past and blurs (`#main`); **← Home** (`#hmBack`) plays it back into the widget where it now stands, the page scrolled back to where it was (`S.hmScrollY`). The real page is drawn in the frame the copy goes; taps wait while it moves (`S.hwAnim`); none under reduced motion (`HW_OPEN_MS` 460 / `HW_CLOSE_MS` 400, `HW_EASE`). tests/test-vision.mjs. sw.js SHELL v71.
 - **The widgets show what was written** (Dec 2026, Andrew: "shows the goals and … the rocks and … the things that you write into there, just so that
   you can see it … when you click on it, it enlarges it and you can edit it"): Rocks, Weekly goals and Tasks (`.hwW.hwText`, no longer square) list
   up to three of theirs (`.hwLines .hwLine`, `[data-hwrock]` / `[data-hwgoal]` / `[data-hwtask]`): each rock's title with a dot and a thin bar in its
