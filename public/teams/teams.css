@@ -7090,3 +7090,17 @@ body:has(.orWkBox.full) nav.bottom { display:none; }
 .dsV small { font-weight:500; color:var(--muted); font-size:12px; }
 .dsTr { font-size:11px; }
 .dsTr.up { color:var(--good); } .dsTr.down { color:var(--bad); }
+/* DTS outreach teams and their strengths (63-dtscoach.js) */
+.dtcTeamWrap { margin-bottom:18px; }
+.dtcSchool { margin:14px 0 6px; }
+.dtcSec { font-size:11px; font-weight:800; letter-spacing:.06em; text-transform:uppercase; color:var(--muted); margin:10px 0 4px; }
+.dtcBars { display:flex; flex-direction:column; gap:5px; }
+.dtcBar { display:grid; grid-template-columns:84px 1fr 24px; align-items:center; gap:8px; font-size:14px; }
+.dtcBarName { font-weight:700; }
+.dtcBarTrack { height:8px; border-radius:6px; background:var(--line); overflow:hidden; }
+.dtcBarTrack i { display:block; height:100%; border-radius:6px; }
+.dtcBar b { text-align:right; }
+.dtcTips { margin:8px 0 0; padding-left:18px; font-size:13px; color:var(--muted); }
+.dtcTips li { margin:3px 0; }
+.teamTestRow.notyet { opacity:.7; }
+.stuEvQr { display:block; width:100%; text-align:left; cursor:pointer; border:0; font:inherit; color:var(--ink); }

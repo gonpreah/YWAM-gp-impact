@@ -8730,7 +8730,8 @@ async function getMyBoot(username, pin) {
     tasks: (tasks && tasks.tasks) || [],
     gpTaskInfo: gpTaskInfo || null,
     leadScore: await part(function () { return leadScoreGlance_(s); }),   // My Home's Scorecard widget for Campus Leadership (60-homew.js)
-    dirScore: await part(function () { return dirScore_(s); }),   // the Campus Directors' scorecard: only what the app counts (60-homew.js)
+    dirScore: await part(function () { return dirScore_(s); }),
+    dtsCoach: await part(function () { return dtsCoachCan_(s); }),   // ☰ → Outreach teams (63-dtscoach.js)   // the Campus Directors' scorecard: only what the app counts (60-homew.js)
     outreach: outreach || null,
     oneOnOnes: (oneOnOnes && oneOnOnes.oneOnOnes) || [],
     broadcasts: (broadcasts && broadcasts.broadcasts) || [],
@@ -16773,6 +16774,67 @@ async function schoolStudents(username, pin, campus, school) {
     const L = links[campus + '|' + g.key]; return { key: g.key, label: g.label, n: g.members.length, members: g.members, link: schoolLinkOut_(L), has: !!L, at: (L && L.at) || '' }; });
   return { ok: true, campus: campus, school: school, students: students, groups: groups, canAdd: !!s.isAdmin };
 }
+/* ---- A DTS outreach team's strengths, together (Dec 2026, Uriah: "have them all do their personality tests … put them into their
+   outreach teams … the outreach team leader to be able to view a breakdown of their strengths altogether … where they're weak and
+   strong as a team … a view of the outreach teams to coach them through it"). Poipet's DTS only for now (DTS_COACH_CAMPUSES).
+   Each team of GPDTS → Database → Outreach: its students (their own student app's tests, what they chose to share) and its leaders
+   (staff: their shared type, Top 5 and gifts). Who reads it (dtsCoach): admins, the DTS team (dtsGate_'s people), and each
+   team's own leaders (only their teams); a student reads their own team in their app (the boot's outreachTeams). Never answers or
+   scores — only what each person shares with their team. */
+const DTS_COACH_CAMPUSES = ['poipet'];
+async function dtsTeamPeople_(t, cById, byId) {
+  const ids = {}, lead = {};
+  ['short', 'long'].forEach(function (k) { const ph = t[k] || {}; (ph.students || []).forEach(function (id) { ids[id] = 1; }); (ph.leaders || []).forEach(function (id) { lead[id] = 1; }); });
+  const people = [];
+  for (const id of Object.keys(lead)) { const r = byId[id]; if (!r || r.active === false) continue; const av = sharedAvatar_(r);
+    people.push({ name: r.name || '', role: 'leader', staffId: r.id, type: av ? av.type : '', sex: av ? av.sex : '', top: sharedGStrengths_(r), gifts: sharedApest_(r) }); }
+  for (const id of Object.keys(ids)) { const c = cById[id]; if (!c) continue; const acct = c.staffId ? byId[c.staffId] : null, d = acct ? await getStu_(acct.id) : {}, rec = stuRec_(d), av = sharedAvatar_(rec);
+    people.push({ name: (acct && acct.name) || c.name || '', role: 'student', acct: acct ? acct.id : '', joined: !!acct, type: av ? av.type : '', sex: av ? av.sex : '', top: sharedGStrengths_(rec) }); }
+  return people;
+}
+function dtsTeamOut_(t, people, meId) {
+  const ph = function (p) { p = p || {}; return { place: p.place || '', from: p.from || '', to: p.to || '', stops: p.stops || [] }; };
+  return { id: t.id, name: t.name, schoolId: t.schoolId, short: ph(t.short), long: ph(t.long),
+    people: people.map(function (p) { return { name: p.name, role: p.role, joined: p.role === 'leader' ? true : p.joined, me: !!meId && (p.acct === meId || p.staffId === meId), type: p.type, sex: p.sex, top: p.top, gifts: p.gifts || null }; })
+      .sort(function (a, b) { return (a.role === 'leader' ? 0 : 1) - (b.role === 'leader' ? 0 : 1) || a.name.localeCompare(b.name); }) };
+}
+async function dtsCoachTeams_(campus, filter, meId) {
+  const db = dtsDbOut_(await readJSON('dtsDb:' + campus, DTS_DB_FALLBACK)), today = baseToday_();
+  const schools = dtsSortSchools_(db.schools.slice()).filter(function (sc) { return !sc.to || sc.to >= addDays_(today, -120); });
+  const live = {}; schools.forEach(function (sc) { live[sc.id] = 1; });
+  const cands = await getCandidates_(), cById = {}; cands.forEach(function (c) { if (c) cById[c.id] = c; });
+  const staff = await getStaff_(), byId = {}; staff.forEach(function (r) { if (r && r.id) byId[r.id] = r; });
+  const out = [];
+  for (const t of (db.teams || [])) { if (!t || !live[t.schoolId] || (filter && !filter(t))) continue; out.push(dtsTeamOut_(t, await dtsTeamPeople_(t, cById, byId), meId)); }
+  return { schools: schools.map(function (sc) { return { id: sc.id, label: dtsSchoolLabel_(sc), from: sc.from || '', to: sc.to || '' }; }), teams: out };
+}
+function dtsLeadsTeam_(t, id) { return ['short', 'long'].some(function (k) { return ((t[k] || {}).leaders || []).indexOf(id) > -1; }); }
+async function dtsCoach(username, pin, campus) {
+  const s = await verifyStaff_(username, pin); if (!s) return { ok: false };
+  campus = s.isAdmin && DTS_COACH_CAMPUSES.indexOf(campus) > -1 ? campus : s.campus;
+  if (DTS_COACH_CAMPUSES.indexOf(campus) === -1) return { ok: false, err: 'not_here' };
+  const min = dtsMin_(campus); if (!min) return { ok: false, err: 'no_dts' };
+  const all = s.isAdmin || (s.campus === campus && (canLogFor_(s, campus, DTS_DEPT, min) || dtsTeam_(s)));
+  const r = await dtsCoachTeams_(campus, all ? null : function (t) { return dtsLeadsTeam_(t, s.id); }, s.id);
+  if (!all && !r.teams.length) return { ok: false, err: 'not_authorized' };
+  return Object.assign({ ok: true, campus: campus, all: all }, r);
+}
+/* the boot's door to it: does this person have teams to coach (☰ → Outreach teams) */
+async function dtsCoachCan_(s) {
+  if (!s || isApplicant_(s)) return false;
+  if (s.isAdmin) return true;
+  if (DTS_COACH_CAMPUSES.indexOf(s.campus) === -1 || !dtsMin_(s.campus)) return false;
+  if (canLogFor_(s, s.campus, DTS_DEPT, dtsMin_(s.campus)) || dtsTeam_(s)) return true;
+  const db = dtsDbOut_(await readJSON('dtsDb:' + s.campus, DTS_DB_FALLBACK));
+  return (db.teams || []).some(function (t) { return t && dtsLeadsTeam_(t, s.id); });
+}
+/* a student's own outreach team(s), in their app */
+async function stuOutreach_(cand, meId) {
+  const campus = cand.campus || PORTAL_DEFAULT_CAMPUS;
+  if (DTS_COACH_CAMPUSES.indexOf(campus) === -1) return null;
+  const r = await dtsCoachTeams_(campus, function (t) { return ['short', 'long'].some(function (k) { return ((t[k] || {}).students || []).indexOf(cand.id) > -1; }); }, meId);
+  return r.teams.length ? r.teams : null;
+}
 /* a student's class: the same group as theirs, each by name with what they chose to share (never answers or scores) */
 async function stuClassmates_(cand, meId) {
   const campus = cand.campus || PORTAL_DEFAULT_CAMPUS, cands = await getCandidates_();
@@ -16802,7 +16864,7 @@ async function stuClassmates_(cand, meId) {
    link; opening it in the portal and signing in with Google makes the account,
    linked to that profile (portalJoin). */
 const STU_LD_DEPT = 'Leadership Development';
-const STUDENT_FNS = { getMyBoot: 1, saveGoals: 1, saveDaily: 1, saveMyHabits: 1, saveMyPersonality: 1, saveMyGStrengths: 1, libSaveReads: 1, getMySchedules: 1, getDuty: 1, studentSetMentor: 1 };
+const STUDENT_FNS = { evMyRef: 1, getMyBoot: 1, saveGoals: 1, saveDaily: 1, saveMyHabits: 1, saveMyPersonality: 1, saveMyGStrengths: 1, libSaveReads: 1, getMySchedules: 1, getDuty: 1, studentSetMentor: 1 };
 async function studentAuth_(username, pin) {
   const s = await verifyStaff_(username, pin, true);
   if (!s) return { out: { ok: false, err: 'auth' } };
@@ -16848,6 +16910,7 @@ async function stuBootOut_(s, cand, d) {
     goals: goalsFor_(d.goals || [], s.id), checkins: [], mentees: [], mentorRequests: [], smartGoals: [], tasks: [], oneOnOnes: [], broadcasts: [],
     libRead: cleanLibRead_(d.libRead), schedules: await stuSchedules_(cand.campus || s.campus), reqDocs: [], required: null,
     classmates: viewOn_(await viewAccess_(), 'student', 'class') ? await stuClassmates_(cand, s.id) : null,   // my class and their strengths (Dec 2026)
+    outreachTeams: await stuOutreach_(cand, s.id),   // my DTS outreach team and its strengths (Poipet, Dec 2026)
     access: { off: (await viewAccess_()).student.off } };
 }
 async function studentCall(username, pin, fn, args) {
@@ -16860,6 +16923,7 @@ async function studentCall(username, pin, fn, args) {
   const save = async function () { d.updated = new Date().toISOString(); await writeJSON(stuKey_(s.id), d); };
   const rec = function () { return { habits: d.habits, bibleDay: d.bibleDay, personality: d.personality, gstrengths: d.gstrengths, sex: d.sex, libRead: d.libRead }; };
   if (fn === 'getMyBoot') return stuBootOut_(s, cand, d);
+  if (fn === 'evMyRef') return evMyOut_(Object.assign({}, s, { campus: campus }), null);   // their own invite QR, for outreach (47-invite.js)
   if (fn === 'getMySchedules') return stuSchedules_(campus);
   if (fn === 'getDuty') {   // a published week, to read — never the editor
     const kind = args[0], week = args[1];
@@ -25595,6 +25659,7 @@ const HANDLERS = {
   adminJoinCode: function (a) { return adminJoinCode(a[0], a[1], a[2]); },
   adminViewAccess: function (a) { return adminViewAccess(a[0], a[1], a[2], a[3]); },
   evMyRef: function (a) { return evMyRef(a[0], a[1]); },
+  dtsCoach: function (a) { return dtsCoach(a[0], a[1], a[2]); },
   evOpen: function (a) { return evOpen(a[0], a[1], a[2]); },
   evAdmin: function (a) { return evAdmin(a[0], a[1], a[2], a[3]); },
   onboardDone: function (a) { return onboardDone(a[0], a[1]); },

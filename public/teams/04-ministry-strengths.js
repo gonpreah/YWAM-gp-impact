@@ -1245,6 +1245,7 @@ function studentHomeHtml_(){
   if(sOn_('goals')) h+=goalsCardHtml(goalsViewWeek());
   if(sOn_('habits')) h+=habitsCardHtml();
   if(sOn_('mentor')) h+=studentMentorCardHtml_();
+  if(typeof stuOutreachHtml_==='function') h+=stuOutreachHtml_()+(S.outreachTeams ? stuEvQrHtml_() : '');   // 🧭 my outreach team, and my QR to share Jesus (63-dtscoach.js)
   if(sOn_('class') && typeof stuClassHtml_==='function') h+=stuClassHtml_();   // 👥 my class and their strengths (62-students.js)
   if(sOn_('aboutme')) h+=aboutMeHtml_();
   return h;
