@@ -747,6 +747,23 @@ ok('the week opens on the first visit’s hour, not on 7:00', await page.$eval('
   await page.$eval('#orCwScroll', b => { b.scrollLeft = 0; });
   await swipe(page, '#orCwScroll .orWkCol', 180); await page.waitForTimeout(350);
   ok('a swipe on the calendar’s week no longer changes the week (‹ › do)', await page.evaluate(w => orCalWeek_() === w, w0));
+  /* ⛶ the week on the whole screen, and nothing in the week to select or wait on (Dec 2026, Andrew: "still hard to slide and move") */
+  ok('the week can’t start a text selection under a slow finger', await page.$eval('#orCwScroll', b => getComputedStyle(b).userSelect === 'none'));
+  ok('… and is never a pull to refresh', await page.$eval('#orCwScroll', b => b.hasAttribute('data-noptr')));
+  await page.click('#orFsGo'); await page.waitForSelector('#orCwScroll.full');
+  ok('⛶ puts the week on the whole screen, the bottom bar out of the way', await page.evaluate(() => { const b = document.getElementById('orCwScroll').getBoundingClientRect(), n = document.querySelector('nav.bottom');
+    return getComputedStyle(document.getElementById('orCwScroll')).position === 'fixed' && b.left === 0 && Math.abs(b.right - innerWidth) < 1 && Math.abs(b.bottom - innerHeight) < 1 && (!n || getComputedStyle(n).display === 'none'); }));
+  ok('… with its bar on top: ‹ − ⤢ ＋ › and ✕', await page.evaluate(() => ['orFsPrev', 'orZoomOut', 'orZoomFit', 'orZoomIn', 'orFsNext', 'orFsClose'].every(id => document.getElementById(id)) && getComputedStyle(document.getElementById('orZoom')).position === 'fixed'));
+  ok('… and the page behind can’t scroll instead', await page.evaluate(() => getComputedStyle(document.body).overflow === 'hidden'));
+  await page.click('#orFsNext'); await page.waitForTimeout(250);
+  ok('… › goes to the next week, still on the whole screen', await page.evaluate(w => orCalWeek_() === orAddDays_(w, 7), w0) && !!(await page.$('#orCwScroll.full')));
+  await page.click('#orFsPrev'); await page.waitForTimeout(250);
+  ok('… ‹ comes back', await page.evaluate(w => orCalWeek_() === w, w0));
+  await page.click('#orZoomFit'); await page.waitForTimeout(150);
+  ok('… ⤢ fits the week to the whole screen’s width', await page.$eval('#orCwScroll', b => b.scrollWidth <= b.clientWidth + 2));
+  if (process.env.OR_SHOTS) await page.screenshot({ path: process.env.OR_SHOTS + '/full.png' });
+  await page.click('#orFsClose'); await page.waitForTimeout(250);
+  ok('✕ puts it back in the page', !(await page.$('#orCwScroll.full')) && !!(await page.$('#orFsGo')) && await page.evaluate(() => getComputedStyle(document.body).overflow !== 'hidden'));
   await page.click('#orZoomFit'); await page.waitForTimeout(150);
   if (process.env.OR_SHOTS) { await page.$eval('#orCal', e => e.scrollIntoView({ block: 'start' })); await page.waitForTimeout(300); await page.screenshot({ path: process.env.OR_SHOTS + '/zoom-cal-fit.png', fullPage: true }); }
   ok('the calendar’s week has ⤢ Whole week too: the days fit the box’s width', await page.$eval('#orCwScroll', b => b.scrollWidth <= b.clientWidth + 2), await page.$eval('#orCwScroll', b => { const r0 = b.getBoundingClientRect().left; let m = '', mr = 0; b.querySelectorAll('*').forEach(e => { const r = e.getBoundingClientRect().right - r0; if (r > mr) { mr = r; m = e.className + '|' + e.tagName; } }); return JSON.stringify([b.scrollWidth, b.clientWidth, mr, m]); }));

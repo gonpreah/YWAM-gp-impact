@@ -140,9 +140,11 @@ await page.click('#orEvOnly'); await page.waitForTimeout(200);
 await page.click('[data-orcview="week"]'); await page.evaluate(d => { S.or.cwk = ''; S.or.cday = d; render(); }, D1); await page.waitForSelector('#orCalWeek');
 if (process.env.OR_SHOTS) { await page.$eval('#orCalView', e => e.scrollIntoView({ block: 'start' })); await page.screenshot({ path: process.env.OR_SHOTS + '/ev-cw.png' }); }
 ok('the week: the evangelism block is outlined and marked', !!(await page.$('#orCalWeek .orBlock.evHi')));
-{ const nm = Number(new Date(Date.now() + 7 * 3600e3).toISOString().slice(11, 13));
-  await page.evaluate(() => { S.or.cwk = ''; render(); }); await page.waitForSelector('#orCalWeek');
-  ok('… and a red line across today at the time it is now', nm >= 7 && nm < 21 ? !!(await page.$('#orCalWeek .orWkCol.today .orNowLine')) : true, String(nm)); }
+{ await page.evaluate(() => { S.or.cwk = ''; S.or.cday = ''; render(); }); await page.waitForSelector('#orCalWeek');   // this week (a day picked on Sunday would open next week's)
+  /* the line is drawn only while now is inside the week's hours, which follow what is on it — so the test asks the week, not the clock */
+  const w = await page.evaluate(() => { const wk = document.getElementById('orCalWeek'), h0 = Number(wk.getAttribute('data-orh0')), hrs = Number(wk.getAttribute('data-orhrs')), nm = orMin_(orNowHm_());
+    return { today: !!document.querySelector('#orCalWeek .orWkCol.today'), inside: nm >= h0 && nm <= h0 + hrs * 60, line: !!document.querySelector('#orCalWeek .orWkCol.today .orNowLine'), nm, h0, hrs }; });
+  ok('… and a red line across today at the time it is now', w.today && w.line === w.inside, JSON.stringify(w)); }
 await page.click('[data-orcview="list"]'); await page.waitForSelector('#orCalList');
 ok('☰ Coming up: day by day from today, each visit in its team’s colour', (await page.$$('#orCalList .orListDay')).length >= 2 && await page.$eval('#orCalList .orCalItem', e => /cal-/.test(e.className)) && /Today/.test(await txt(page, '#orCalList .orListDay.today h4')));
 if (process.env.OR_SHOTS) { await page.$eval('#orCalView', e => e.scrollIntoView({ block: 'start' })); await page.screenshot({ path: process.env.OR_SHOTS + '/ev-list.png' }); }

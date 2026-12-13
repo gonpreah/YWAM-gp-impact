@@ -1631,6 +1631,14 @@ schedules move into the app (nothing is written to Google).
     is `.orZoomable`, `data-orw` / `data-orhrs` on `#toWeek`), `bindTeamOut_` calls `orZoomBind_`, the now line moves by `orZpx_`;
     the same `gp-or-zoom` level. No swipe there either: ‹ › change the week.
   - tests/test-outreach-ui.mjs, test-team-app.mjs. Khmer §252.
+  - **Easier to move, and ⛶ Full screen** (Dec 2026, Andrew: "still hard to slide and move"): the pinch listener on the week is passive
+    (it was a non-passive touchmove on the whole box, so the phone waited on the page before every drag); an iPhone's own zoom is
+    stopped by cancelling Safari's `gesturestart` / `gesturechange` instead, Chrome's by the box's `touch-action: pan-x pan-y`. The
+    weeks can't start a text selection or the iPhone callout (`user-select:none`, `-webkit-touch-callout:none`) and are never a pull
+    to refresh (`data-noptr` on all three). The zoom bar's **⛶** (`#orFsGo`, `orFull_`, `OR_FULL` for the visit) puts the week on the
+    whole screen (`.orWkBox.full`, `.orZoom.full` fixed; `body:has(.orWkBox.full)` hides the bottom bar and stops the page scrolling),
+    its bar ‹ − ⤢ ＋ › ✕ (`#orFsPrev` / `#orFsNext` press the page's own week arrows, `#orFsClose` or Esc closes); ⤢ fits the
+    screen's height there. On a team's week, the calendar's week and the team app's week alike.
 - **☰ Coming up and the Now line** (Dec 2026, Andrew: "in the outreach teams my ministry section … a list of what coming … different color
   coordination with the different teams. and show a line in wheres its at in the time of day"): the calendar has **Month · Week · Coming up**
   (`S.or.cview='list'`, `orCalListHtml_`, `#orCalList`): the ticked teams' visits from today, day by day (empty days left out, arrivals and

@@ -6807,3 +6807,15 @@ button.hgPerson { cursor:pointer; }
 .twItem{ display:flex; gap:10px; align-items:flex-start; justify-content:space-between; padding:8px 0; border-top:1px solid var(--line); }
 .twItem span{ display:flex; flex-direction:column; min-width:0; } .twItem b{ font-weight:600; overflow-wrap:anywhere; } .twItem small{ color:var(--muted); font-size:12px; }
 .twItem em{ font-style:normal; font-weight:800; color:var(--good); }
+/* the outreach weeks move under a finger (Dec 2026, Andrew: "still hard to slide and move"): no text selection or iPhone callout
+   to start on a slow press, and ⛶ puts the week on the whole screen so the page behind can't scroll instead */
+.orWkBox { -webkit-user-select:none; user-select:none; -webkit-touch-callout:none; }
+.orZoom .orFsGo { margin-left:4px; }
+.orZoom.full { position:fixed; top:0; left:0; right:0; z-index:58; margin:0; gap:4px; padding:calc(env(safe-area-inset-top, 0px) + 8px) 10px 8px;
+  background:var(--surface); border-bottom:1px solid var(--line); }
+.orZoom.full .orFsClose { margin-left:auto; }
+.orZoom.full #orFsPrev { margin-right:auto; }
+.orWkBox.full { position:fixed; top:calc(env(safe-area-inset-top, 0px) + 54px); left:0; right:0; bottom:0; z-index:58; max-height:none;
+  border:0; border-radius:0; padding-bottom:env(safe-area-inset-bottom, 0px); }
+body:has(.orWkBox.full) { overflow:hidden; }
+body:has(.orWkBox.full) nav.bottom { display:none; }
