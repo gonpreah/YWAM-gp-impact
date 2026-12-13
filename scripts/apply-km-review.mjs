@@ -40,8 +40,11 @@ const lines = src.split('\n');
 const pi = lines.findIndex((l) => l.startsWith('var PENDING_KM = {'));
 const ri = lines.findIndex((l) => l.startsWith('var REVIEWED_KM = {'));
 if (pi < 0 || ri < 0) { console.error('km.js layout changed: PENDING_KM / REVIEWED_KM lines not found'); process.exit(1); }
-lines[pi] = 'var PENDING_KM = ' + JSON.stringify(P) + ';';
+/* PENDING_KM may run over several lines (strings added one a line ahead of the big one): it ends at the first line ending '};' */
+let pe = pi; while (pe < ri && !/\};\s*$/.test(lines[pe])) pe++;
+if (pe >= ri) { console.error('km.js layout changed: the end of PENDING_KM was not found'); process.exit(1); }
 lines[ri] = 'var REVIEWED_KM = ' + JSON.stringify(R) + ';';
+lines.splice(pi, pe - pi + 1, 'var PENDING_KM = ' + JSON.stringify(P) + ';');
 fs.writeFileSync(KM, lines.join('\n'));
 console.log(ok + ' read right and ' + fix + ' fixed → REVIEWED_KM. ' + Object.keys(P).length + ' drafts left, ' + Object.keys(R).length + ' checked.');
 if (skipped.length) console.log('Skipped:\n  ' + skipped.join('\n  '));
