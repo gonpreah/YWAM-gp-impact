@@ -10670,3 +10670,10 @@ The school card says who is in the student app (✓), who is accepted but still 
 - `{n} students · {j} in the student app` — សិស្ស {n} នាក់ · {j} នាក់នៅក្នុងកម្មវិធីសិស្ស
 - `In the student app` — នៅក្នុងកម្មវិធីសិស្ស
 - `Has an account — hasn’t opened the student app yet` — មានគណនីហើយ — ប៉ុន្តែមិនទាន់បើកកម្មវិធីសិស្សនៅឡើយ
+
+## 272. Admin → Your campus: switching the app between Siem Reap and Poipet (05-admin-hr.js, Dec 2026)
+
+- `Your campus` — ទីតាំងរបស់អ្នក
+- `Switch the app between Siem Reap and Poipet: My Ministry, Base, Team and the rest open on the campus you pick.` — ប្តូរកម្មវិធីរវាងសៀមរាប និងប៉ោយប៉ែត៖ កិច្ចការបម្រើរបស់ខ្ញុំ មូលដ្ឋាន ក្រុម និងផ្នែកផ្សេងទៀត បើកលើទីតាំងដែលអ្នកជ្រើសរើស។
+- `Switching…` — កំពុងប្តូរ…
+- `Could not switch campus — try again.` — មិនអាចប្តូរទីតាំងបានទេ — សូមព្យាយាមម្តងទៀត។

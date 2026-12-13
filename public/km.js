@@ -21,6 +21,10 @@
     t() falls back to the English key when a string is missing, so adding entries
     is always safe and never breaks a page.  */
 var PENDING_KM = {
+  "Your campus": "ទីតាំងរបស់អ្នក",
+  "Switch the app between Siem Reap and Poipet: My Ministry, Base, Team and the rest open on the campus you pick.": "ប្តូរកម្មវិធីរវាងសៀមរាប និងប៉ោយប៉ែត៖ កិច្ចការបម្រើរបស់ខ្ញុំ មូលដ្ឋាន ក្រុម និងផ្នែកផ្សេងទៀត បើកលើទីតាំងដែលអ្នកជ្រើសរើស។",
+  "Switching…": "កំពុងប្តូរ…",
+  "Could not switch campus — try again.": "មិនអាចប្តូរទីតាំងបានទេ — សូមព្យាយាមម្តងទៀត។",
   "{n} on the list · {a} accepted · {j} in the student app": "{n} នាក់នៅក្នុងបញ្ជី · {a} នាក់ត្រូវបានទទួល · {j} នាក់នៅក្នុងកម្មវិធីសិស្ស",
   "In the student app ({n})": "នៅក្នុងកម្មវិធីសិស្ស ({n})",
   "Accepted, not in the student app yet ({n}) — send them the link with Invite to app.": "ត្រូវបានទទួល ប៉ុន្តែមិនទាន់នៅក្នុងកម្មវិធីសិស្ស ({n}) — ផ្ញើតំណឲ្យពួកគេដោយប្រើ អញ្ជើញចូលកម្មវិធី។",

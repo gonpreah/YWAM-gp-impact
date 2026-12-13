@@ -204,6 +204,7 @@ async function open(user, beta) {
   /* beta follows live (Dec 2026, Andrew): the same round habits with their ▾ and streak badges, and the line between the card's parts */
   ok('beta follows live: the round habits with their ▾, and the line between the card’s parts', !!(await page.$('.myHero #sec-habits.dhSleek .dhDot')) && !!(await page.$('#dhMore')) && !(await page.$('.myHero #sec-habits .hRun')) && await page.$eval('.myHero .dashBlock[data-dashblock="row:habits"]', (e) => getComputedStyle(e).borderTopStyle === 'solid'));
   if (process.env.HW_SHOTS) { fs.mkdirSync(process.env.HW_SHOTS, { recursive: true }); await page.screenshot({ path: process.env.HW_SHOTS + '/beta-top.png', clip: { x: 0, y: 0, width: 390, height: 760 } }); }
+  ok('… its numbers stay inside the box', await page.$eval('#hmWidgets [data-hmw="score"]', (w) => { const r = w.getBoundingClientRect(); return [...w.querySelectorAll('[data-hwds] .hwLWhen, [data-hwds] .hwLTxt')].every((x) => { const b = x.getBoundingClientRect(); return b.right <= r.right - 4 && b.left >= r.left; }); }));
   ok('… a Campus Director’s Scorecard is the directors’ scorecard (only what the app counts); empty rocks, goals and tasks say so', !!(await page.$('#hmWidgets [data-hmw="score"] [data-hwds]')) && (await page.$$eval('#hmWidgets .hwSub', (e) => e.every((x) => x.textContent.trim()))));
   /* rocks, goals and tasks show what was written (Dec 2026, Andrew) — made-up words */
   await page.evaluate(() => new Promise((res) => { const Q = rkQ_('now'); let n = 0; const done = () => { if (++n === 4) res(); };

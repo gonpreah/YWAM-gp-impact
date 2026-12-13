@@ -33,7 +33,7 @@ const staff = [ME,
   { ...base, id: 'st_x2', name: 'Eng Left', username: 'eng', dept: 'Skills Training', ministry: 'Culinary', staffType: 'yap', active: false, archived: { at: '2026-12-01', reason: 'Moved home', by: 'st_admin' } },
   { ...base, id: 'st_p', name: 'Fay Waiting', username: 'fay', dept: 'Community Service', ministry: 'Cafe', staffType: 'ministry', active: false, google: false },
 ];
-let unarchived = '';
+let unarchived = ''; const switched = [];
 const browser = await chromium.launch({ executablePath: CHROMIUM });
 const ctx = await browser.newContext({ viewport: { width: 390, height: 760 } });
 const page = await ctx.newPage();
@@ -46,6 +46,7 @@ await ctx.route('**/.netlify/functions/api', r => {
     trips: { ok: true, trips: [], totals: {}, reasons: { work: [], personal: [] }, hasMentor: false }, tripRequests: [], base: { leader: false, entries: {}, okrs: [], survey: [], metricOverrides: [] } };
   else if (b.fn === 'getData') out = { entries: {}, okrs: [], survey: [] };
   else if (b.fn === 'adminListStaff') out = { ok: true, staff };
+  else if (b.fn === 'adminUpdateStaff') { switched.push(b.args[2] + '>' + (b.args[3] || {}).campus); ME.campus = (b.args[3] || {}).campus || ME.campus; out = { ok: true }; }
   else if (b.fn === 'hrUnarchive') { unarchived = b.args[2]; const p = staff.find(x => x.id === b.args[2]); delete p.archived; p.active = true; out = { ok: true }; }
   else if (/^getMy/.test(b.fn)) out = { ok: true, logs: [], goals: [], checkins: [], mentees: [], requests: [] };
   r.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(out) });
@@ -93,6 +94,17 @@ ok('“Not on Google yet” leaves the archive out', !(await page.$('#adminArchi
 await page.setViewportSize({ width: 320, height: 700 });
 await page.click('[data-adminggl="0"]'); await page.waitForTimeout(300);
 ok('fits 320px', await page.evaluate(() => document.documentElement.scrollWidth - innerWidth) <= 1);
+/* Admin → Your campus: switch the app between Siem Reap and Poipet (Dec 2026, Andrew) */
+await page.setViewportSize({ width: 390, height: 760 });
+await page.evaluate(() => { S.adminSub = null; S.view = 'admin'; render(); }); await page.waitForTimeout(300);
+ok('Admin opens with Your campus: Siem Reap on, Poipet beside it', !!(await page.$('#adminCampusMe')) &&
+  !!(await page.$('#adminCampusMe [data-admincampusme="siemreap"].on')) && !!(await page.$('#adminCampusMe [data-admincampusme="poipet"]')));
+await page.click('#adminCampusMe [data-admincampusme="poipet"]');
+await page.waitForLoadState('load'); await page.waitForTimeout(1500);
+ok('… a tap saves their own campus and the app opens again on Admin', switched.join() === 'st_admin>poipet' && await page.evaluate(() => S.view === 'admin' && S.me.campus === 'poipet') &&
+  !!(await page.$('#adminCampusMe [data-admincampusme="poipet"].on')), switched.join());
+await page.click('#adminCampusMe [data-admincampusme="poipet"]'); await page.waitForTimeout(300);
+ok('… tapping the campus already on does nothing', switched.length === 1);
 ok('no page errors', errors.length === 0, errors.join(' | '));
 
 await browser.close();

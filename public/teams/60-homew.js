@@ -97,7 +97,7 @@ function hwWidgetsHtml_(){
       : '<div class="hwEmpty">'+esc(hw_('noTasks'))+'</div>')+
     '<div class="hwSub">'+esc(hw_('openN',{n:T.open})+(T.due ? ' · '+hw_('today')+' '+T.due : ''))+'</div></button>';
   if(C && C.dir){ var D=S.dirScore, g=Object.keys(D.groups)[0], G=D.groups[g], CL=dsClear_();
-    var ln=function(l, v){ return '<div class="hwLine" data-hwds><span class="hwLTxt">'+esc(l)+'</span><span class="hwLWhen"><b>'+esc(v)+'</b></span></div>'; };
+    var ln=function(l, v){ return '<div class="hwLine hwDs" data-hwds><span class="hwLTxt">'+esc(l)+'</span><span class="hwLWhen"><b>'+esc(v)+'</b></span></div>'; };
     h+='<button class="hwW hwText" data-hmw="score"><div class="hwTop"><span class="hwName">📊 '+esc(hw_('score'))+'</span></div><div class="hwLines">'+
       ln(ds_(g), G.staff)+ln(ds_('oo'), G.now.oo)+(CL ? ln(ds_('clear'), CL.led+'/'+CL.n) : '')+ln(ds_('debt'), '$'+Number(G.debt).toLocaleString('en-US'))+
       '</div><div class="hwSub">'+esc(ds_('last',{m:dsMonthName_(D.months[0])}))+'</div></button>';

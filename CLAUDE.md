@@ -3794,6 +3794,12 @@ shows when and why (`#adminArchCard`) with **Bring them back** (`#adminUnarchive
 `test-admin-select.mjs` drives the home → Accounts → person → back flow;
 `test-admin-edit.mjs` the edit form and campus tabs; `test-admin.mjs` the server side.
 
+## Admin → 📍 Your campus (Dec 2026, Andrew: "as admin, make a toggle where you can switch from siem reap to poipet. Put it in the admin setting")
+- The top of Admin's home (`adminCampusMeHtml_` / `bindAdminCampusMe_` in 05-admin-hr.js, `#adminCampusMe`, `[data-admincampusme]`):
+  Siem Reap | Poipet. A tap saves the admin's OWN profile campus (`adminUpdateStaff(user, pin, me.id, {campus})`), drops the boot copy and
+  the phone's kept answers, and reloads onto Admin (`gp-resume`), so everything worked out for "my campus" follows — My Ministry, Base,
+  Team, Who's here. While switched they count in that campus's staff. tests/test-admin-archive-ui.mjs. Khmer §272.
+
 ## Admin looks after the app; HR the people on the base (Nov 2026, Andrew)
 "Admin is for maintaining the app itself … HR is more so on the people on our base … students, staff, volunteers, teams …
 make it easy, like all in one place." (This replaces what the sections below say where they differ.)
