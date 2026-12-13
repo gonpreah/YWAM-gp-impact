@@ -1,9 +1,10 @@
-/* ==================== Admin → What people use (Dec 2026, Uriah) ====================
+/* ==================== Admin → App use → What people use (Dec 2026, Uriah) ====================
    "Can you tell us what our most popular features are in the app?" One campus at a time (adminFeatureUse): each part of the
    app with how many of the campus's staff used it in the last 7 or 30 days and how many times, most used first. Worked out
    on the server from what is already saved; counts only. The page's words are inline {en, km} (`FU_TX`, Khmer drafts). */
 var FU_TX = {
   title:{en:'What people use',km:'អ្វីដែលមនុស្សប្រើ'},
+  who:{en:'Who uses it',km:'អ្នកណាប្រើ'},
   blurb:{en:'Which parts of the app people use the most',km:'ផ្នែកណានៃកម្មវិធីដែលមនុស្សប្រើច្រើនជាងគេ'},
   d7:{en:'Last 7 days',km:'៧ ថ្ងៃចុងក្រោយ'},
   d30:{en:'Last 30 days',km:'៣០ ថ្ងៃចុងក្រោយ'},
@@ -33,6 +34,11 @@ var FU_TX = {
 var FU_EMOJI = { open:'📱', habits:'✅', goals:'🎯', checkin:'💚', tasks:'🗒️', numbers:'📊', rocks:'🪨', oneonone:'☕', books:'📚', libnotes:'🖍️', bible:'📖', votd:'💬', leave:'🧳', santa:'🎅' };
 function fu_(k, v){ var x=FU_TX[k]||{}, s=(typeof LANG!=='undefined' && LANG==='km' && x.km) ? x.km : (x.en||k); if(v) Object.keys(v).forEach(function(n){ s=s.split('{'+n+'}').join(v[n]); }); return s; }
 
+/* App use has two halves: who uses the app (adminUseHtml_) and what they use (this) */
+function useViewSegHtml_(){
+  var f=S.adminUseView==='feat';
+  return '<div class="seg useView" id="useView"><button class="'+(f?'':'on')+'" data-useview="people">'+esc(fu_('who'))+'</button><button class="'+(f?'on':'')+'" data-useview="feat">'+esc(fu_('title'))+'</button></div>';
+}
 function adminFeatHtml_(){
   var C = CAMPUSES.some(function(c){ return c.id===S.adminCampusTab; }) ? S.adminCampusTab : S.me.campus;
   S.adminCampusTab=C; S.adminFeat=S.adminFeat||{};
@@ -58,7 +64,8 @@ function adminFeatHtml_(){
   return h;
 }
 function bindAdminFeat_(){
-  if(S.view!=='admin' || S.adminSub!=='feat') return;
+  document.querySelectorAll('[data-useview]').forEach(function(b){ b.onclick=function(){ gpTap(); S.adminUseView=b.getAttribute('data-useview'); render(); }; });
+  if(S.view!=='admin' || S.adminSub!=='use' || S.adminUseView!=='feat') return;
   S.adminFeat=S.adminFeat||{};
   var C=CAMPUSES.some(function(c){ return c.id===S.adminCampusTab; }) ? S.adminCampusTab : S.me.campus;
   if(!S.adminFeat[C] && !S.adminFeatLoading){

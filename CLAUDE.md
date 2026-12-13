@@ -5365,8 +5365,9 @@ use it while it lasts. tests/test-groups-ui.mjs. Khmer §125.
 - **A person's page goes back where it came from** (`S.adminPersonFrom`, set by `[data-adminperson]`): App use,
   Mentors, Loose ends…, else Accounts.
 
-## Admin → What people use (teams/61-featureuse.js; api.js adminFeatureUse, Dec 2026, Uriah)
-"What are the things people use the most?" Admin → Ministries & numbers → **📈 What people use** (`feat` in ADMIN_SUBS): one campus
+## Admin → App use → What people use (teams/61-featureuse.js; api.js adminFeatureUse, Dec 2026, Uriah)
+"What are the things people use the most?" — "put it in that section. Don't make it too disorganized." Admin → App use has two halves,
+**Who uses it | What people use** (`useViewSegHtml_`, `[data-useview]`, `S.adminUseView`); What people use: one campus
 at a time, Last 7 days | Last 30 days (`[data-fuwin]`), each part of the app (`USE_FEATURES`: opened the app, habits, weekly goals, the
 weekly check-in, GP Tasks, ministry numbers, rocks, 1-on-1s held, books finished, Library highlights and notes, Bible reading plans,
 verse-of-the-day comments, leave requests, Santa and snowflakes) with how many of the campus's active staff used it and how many times,

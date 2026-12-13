@@ -50,8 +50,7 @@ var ADMIN_SUBS = [
   { id:'shunt', sec:'people', label:'Scavenger hunt', emoji:'🗺️', blurb:'A race for staff: choose who plays, make the groups, start it' },
   { id:'kpis', sec:'numbers', label:'Ministry KPIs', emoji:'🗂️', blurb:'What each ministry tracks' },
   { id:'loose', sec:'numbers', label:'Loose ends', emoji:'🧵', blurb:'Gaps that make the totals wrong' },
-  { id:'use', sec:'numbers', label:'App use', emoji:'📊', blurb:'Who uses the app, and how often' },
-  { id:'feat', sec:'numbers', label:'What people use', emoji:'📈', blurb:'Which parts of the app people use the most' },
+  { id:'use', sec:'numbers', label:'App use', emoji:'📊', blurb:'Who uses the app, and which parts they use most' },
   { id:'broadcast', sec:'settings', label:'Announcements', emoji:'📣', blurb:'A message to everyone’s bell' },
   { id:'reminders', sec:'settings', label:'Reminders', emoji:'🔔', blurb:'Phone reminders for the app' },
   { id:'gcal', sec:'settings', label:'Google Calendar', emoji:'📅', blurb:'The campus calendar in the app' },
@@ -108,8 +107,7 @@ function adminHtml(){
   if(sub==='portal') return h+adminPortalHtml_();
   if(sub==='merge') return h+adminMergeHtml_();
   if(sub==='loose') return h+adminLooseHtml_();
-  if(sub==='use') return h+adminUseHtml_();
-  if(sub==='feat') return h+adminFeatHtml_();
+  if(sub==='use') return h+useViewSegHtml_()+(S.adminUseView==='feat' ? adminFeatHtml_() : adminUseHtml_());
   if(sub==='add') return h+adminAddHtml_();
   if(sub==='uview') return h+uviewHtml_();
   if(sub==='evpage') return h+evAdminHtml_(false);   // the invite QR's page and scans (47-invite.js)   // see the app as someone else would (43-teamapp.js)
@@ -1596,7 +1594,7 @@ function bindAdmin(){
   });
 
   document.querySelectorAll('[data-adminsub]').forEach(function(b){
-    b.onclick=function(){ gpTap(); if(b.getAttribute('data-adminsub')==='shunt'){ shOpen_('admin'); return; } S.adminSub=b.getAttribute('data-adminsub'); if(S.adminSub==='loose') S.adminLoose=null; if(S.adminSub==='use'){ S.adminUse={}; S.adminUseBand=''; } if(S.adminSub==='students'){ S.adminStu=null; S.stuList=null; S.stuArchSchool=null; } render(); };
+    b.onclick=function(){ gpTap(); if(b.getAttribute('data-adminsub')==='shunt'){ shOpen_('admin'); return; } S.adminSub=b.getAttribute('data-adminsub'); if(S.adminSub==='loose') S.adminLoose=null; if(S.adminSub==='use'){ S.adminUse={}; S.adminFeat={}; S.adminUseBand=''; } if(S.adminSub==='students'){ S.adminStu=null; S.stuList=null; S.stuArchSchool=null; } render(); };
   });
   bindStudentsAdmin_();
   document.querySelectorAll('[data-admincampustab]').forEach(function(b){
@@ -1744,7 +1742,7 @@ function bindAdmin(){
     });
   };
 
-  if(S.adminSub==='use'){
+  if(S.adminSub==='use' && S.adminUseView!=='feat'){
     S.adminUse=S.adminUse||{};
     var uc=CAMPUSES.some(function(c){ return c.id===S.adminCampusTab; }) ? S.adminCampusTab : S.me.campus;
     if(!S.adminUse[uc] && !S.adminUseLoading){
