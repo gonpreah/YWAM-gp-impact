@@ -120,7 +120,7 @@ document.addEventListener('click', function(e){
    data.numbers.canSet). Outreach Teams and Campus Leadership's own rows have
    none (numbersExempt_). The reminders are in notifItems_; the department
    overseer's done / not done list is numbersDeptListHtml_, inside their department card (pulseCardHtml_). */
-function numbersExempt_(dept, min){ return isSrqMinistry_(dept, min) || isTeamsMinistry_(dept, min) || dept===BL_DEPT || (dept==='Leadership Development' && min==='GPDTS') || (dept==='Community Service' && min==='Cafe'); }   // the Cafe's tool fills its numbers (Dec 2026)   // GPDTS counts itself
+function numbersExempt_(dept, min){ return isSrqMinistry_(dept, min) || isTeamsMinistry_(dept, min) || dept===BL_DEPT || (dept==='Leadership Development' && !!min && min===dtsToolMin(S.me && S.me.campus)) || (dept==='Community Service' && min==='Cafe'); }   // the Cafe's tool fills its numbers (Dec 2026)   // GPDTS counts itself
 function weekFriday_(wk){ var d=new Date(mondayOfWeek_(wk)); d.setDate(d.getDate()+4); return d; }
 function shortDay_(d){ return MONTH_ABBR[d.getMonth()]+' '+d.getDate(); }
 /* 'done' · 'upcoming' (before Friday) · 'today' (Friday) · 'late' */
@@ -1092,7 +1092,7 @@ function myMinistryHtml(){
     if(S.mmSkip.length && isSocMinistry_(sel.dept, sel.min)) pane+='<p class="hint" id="socAutoHint">🔄 '+esc(t('Followers on Facebook, Instagram and YouTube come in by themselves from our socials. Enter the rest here.'))+'</p>';
     else if(S.mmSkip.length && isWorshipMinistry_(sel.dept, sel.min)) pane+='<p class="hint" id="wsAutoHint">🔄 '+esc(t('Services held, attendance, practice hours, musicians in training and our own songs count themselves from the rota. Enter the rest here.'))+'</p>';
     else if(S.mmSkip.length && (CS_AUTO_METRICS[sel.min] || (sel.dept==='Skills Training' && ST_AUTO_METRICS[sel.min]))) pane+='<p class="hint" id="toolAutoHint">🔄 '+esc(t('Some of these numbers count themselves from what the app already gathers (the boxes for them are left out). Enter the rest here.'))+'</p>';
-    else if(S.mmSkip.length && sel.dept==='Leadership Development' && sel.min!=='GPDTS') pane+='<p class="hint" id="pipeAutoHint">🔄 '+esc(t('Students enrolled and graduated, and the next school’s applications and contacts, count themselves from the portal. Enter the rest here.'))+'</p>';
+    else if(S.mmSkip.length && sel.dept==='Leadership Development' && !isDtsMinistry_(sel.dept, sel.min)) pane+='<p class="hint" id="pipeAutoHint">🔄 '+esc(t('Students enrolled and graduated, and the next school’s applications and contacts, count themselves from the portal. Enter the rest here.'))+'</p>';
     else if(S.mmSkip.length) pane+='<p class="hint" id="dtsAutoHint">🔄 '+esc(isIcpMinistry_(sel.dept, sel.min) ? t('Prayer meetings, prayer hours, ministries covered and testimonies count themselves from the Wednesdays and the fast — enter the director’s weekly score here.') : t('Applied, accepted, enrolled, graduated, potential staff and students contacted count themselves from the portal — see the Dashboard. Enter the rest here.'))+'</p>';
     if(mine){
       var wk=kpiViewWeek(), akey=sel.dept+'|'+sel.min+'|'+wk;

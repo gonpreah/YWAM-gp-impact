@@ -69,6 +69,10 @@ var DTS_METRICS = ['Students Enrolled','Students Graduated',
    from the school's pipeline — the portal's DTS applications and the contacts the team
    works there (see "GPDTS" in api.js, DTS_AUTO), and the fruit (gospel, healings, salvations,
    baptisms) from its Lectures and Outreach tabs. None of it is typed; GPDTS has no Numbers tab. */
+/* Which DTS on each campus has the GPDTS tool (api.js DTS_TOOL — keep the two the same): Siem Reap's GPDTS, and Poipet's DTS
+   (Dec 2026, Uriah: "set up the GPDTS's outreach here in Poipet"). */
+var DTS_TOOL_MIN = { siemreap: 'GPDTS', poipet: 'DTS' };
+function dtsToolMin(campus) { return Object.prototype.hasOwnProperty.call(DTS_TOOL_MIN, campus) ? DTS_TOOL_MIN[campus] : ''; }
 var GPDTS_METRICS = ['Students Applied','Students Accepted','Students Enrolled','Students Graduated',
   'Potential Staff','People Heard the Gospel','Healings','Salvations','Baptisms',
   'Local Students Contacted','Intl Students Contacted'];
@@ -143,7 +147,7 @@ var SOCIAL_AUTO = {};   // campus → GP Media's followers that come in by thems
    PIPE_SCHOOLS / PIPE_ALL — keep the two the same): enrolled, graduated, and the next school's applied and contacted. */
 var PIPE_ALL_METRICS = ['Students Enrolled', 'Students Graduated', 'Local Students Applied (Next School)', 'Intl Students Applied (Next School)',
   'Local Students Contacted (Next School)', 'Intl Students Contacted (Next School)'];
-var PIPE_SCHOOL_MINS = { poipet: { DTS: PIPE_ALL_METRICS, DBS: PIPE_ALL_METRICS },
+var PIPE_SCHOOL_MINS = { poipet: { DBS: PIPE_ALL_METRICS },
   siemreap: { DBS: PIPE_ALL_METRICS, BCS: PIPE_ALL_METRICS, SMS: ['Students Enrolled', 'Students Graduated'] } };
 /* Evangelism and Community Night count these from their tools (Dec 2026; api.js "Community Service counts itself", CS_AUTO —
    keep the two the same). */
@@ -164,7 +168,7 @@ function autoMetricsFor(campus, dept, ministry) {
   if (dept === 'Youth Education' && ministry === 'Intercession') return ICP_AUTO_METRICS.slice();
   var sc = schoolToolFor(dept, ministry);
   if (sc && !sc.optIn) return Object.keys(sc.metrics).map(function (k) { return sc.metrics[k]; });   // a community school (optIn) keeps every metric on its Scorecard: typed until its leader switches the tool's count on
-  if (campus === 'siemreap' && dept === 'Leadership Development' && ministry === 'GPDTS') return DTS_AUTO_METRICS.slice();
+  if (dept === 'Leadership Development' && ministry && ministry === dtsToolMin(campus)) return DTS_AUTO_METRICS.slice();
   var pm = dept === 'Leadership Development' && PIPE_SCHOOL_MINS[campus] && PIPE_SCHOOL_MINS[campus][ministry];
   return pm && autoNumsOn_() ? pm.slice() : [];
 }
@@ -238,7 +242,7 @@ function getBaselineDepartments(campusId){
     LD['BCS'] = DTS_METRICS.concat(['Counseling Sessions Completed']);
     LD['SOMD'] = DTS_METRICS.concat(['Avg English Proficiency (1-10)','Avg Khmer Proficiency (1-10)']);
   } else {
-    LD['DTS'] = DTS_METRICS.slice();
+    LD['DTS'] = GPDTS_METRICS.slice();   // its GPDTS tool counts these (DTS_TOOL_MIN)
     LD['DBS'] = DTS_METRICS.slice();
     LD['SMS'] = ['Students Enrolled','Students Graduated',
       'New Pages Started','Follower Growth','Highest Viewed Video Views',

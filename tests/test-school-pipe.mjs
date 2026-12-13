@@ -69,7 +69,7 @@ const ctx = {}; vm.createContext(ctx); vm.runInContext(fs.readFileSync(REPO + '/
 const src = fs.readFileSync(REPO + '/netlify/functions/api.js', 'utf8');
 const pipeAll = JSON.parse(src.match(/const PIPE_ALL = (\[[^\]]+\])/)[1].replace(/'/g, '"'));
 ok('Siem Reap DBS: the page leaves the counted numbers out', JSON.stringify(ctx.autoMetricsFor('siemreap', 'Leadership Development', 'DBS')) === JSON.stringify(pipeAll));
-ok('Poipet DTS and DBS too', ctx.autoMetricsFor('poipet', 'Leadership Development', 'DTS').length === 6 && ctx.autoMetricsFor('poipet', 'Leadership Development', 'DBS').length === 6);
+ok('Poipet DBS too; Poipet DTS counts through its GPDTS tool', ctx.autoMetricsFor('poipet', 'Leadership Development', 'DBS').length === 6 && ctx.autoMetricsFor('poipet', 'Leadership Development', 'DTS').length === 11);
 ok('SMS: only enrolled and graduated', JSON.stringify(ctx.autoMetricsFor('siemreap', 'Leadership Development', 'SMS')) === '["Students Enrolled","Students Graduated"]');
 ok('SOMD (no portal) still typed', ctx.autoMetricsFor('siemreap', 'Leadership Development', 'SOMD').length === 0);
 console.log(pass + ' passed, ' + fail + ' failed');

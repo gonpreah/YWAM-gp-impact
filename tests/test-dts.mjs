@@ -79,7 +79,7 @@ console.log('=== who may open the board ===');
 let r = await call('dtsBoard', ['cal', '1234']);
 ok('someone on another ministry cannot', r.body.ok === false && r.body.err === 'not_authorized', JSON.stringify(r.body));
 r = await call('dtsBoard', ['poi', '1234']);
-ok('Poipet has no GPDTS page yet', r.body.ok === false && r.body.err === 'no_dts');
+ok('Poipet\'s DTS has its own page (Dec 2026)', r.body.ok === true && r.body.ministry === 'DTS' && r.body.campus === 'poipet', JSON.stringify(r.body).slice(0, 200));
 for (const u of ['dee', 'lee', 'lou', 'admin']) {
   r = await call('dtsBoard', [u, '1234']);
   ok(u + ' (GPDTS staff, its leader, the LD director, an admin) can', r.body.ok === true && r.body.ministry === 'GPDTS', r.body.err);
