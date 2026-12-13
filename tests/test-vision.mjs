@@ -174,7 +174,24 @@ async function open(user, beta) {
   const { ctx, page } = await open('cla', true);
   await page.evaluate(() => { S.view = 'week'; render(); window.scrollTo(0, 0); }); await page.waitForTimeout(400);
   ok('My Home in beta: four widgets, the habit row in the dashboard, the verse in its own card', (await page.$$('#hmWidgets [data-hmw]')).length === 4 && !!(await page.$('.miniDash #sec-habits, .miniDash .dashHabits, [data-dashblock="row:habits"]')) && !!(await page.$('.hmVerseCard')) && !(await page.$('#hmQuarter')));
-  ok('… each widget has its number or a dash, and a line under it', (await page.$$eval('#hmWidgets .hwBig', (e) => e.length)) === 3 && (await page.$$eval('#hmWidgets .hwSub', (e) => e.every((x) => x.textContent.trim()))));
+  ok('… the Scorecard keeps its number; empty rocks, goals and tasks say so', (await page.$$eval('#hmWidgets .hwBig', (e) => e.length)) === 1 && (await page.$$eval('#hmWidgets .hwSub', (e) => e.every((x) => x.textContent.trim()))));
+  /* rocks, goals and tasks show what was written (Dec 2026, Andrew) — made-up words */
+  await page.evaluate(() => new Promise((res) => { const Q = rkQ_('now'); let n = 0; const done = () => { if (++n === 4) res(); };
+    run('saveRock', [S.auth.user, S.auth.pin, { campus: S.me.campus, dept: '_me', ministry: '', title: 'Plan the January staff retreat', owner: S.me.id, year: Q.year, q: Q.q, status: 'on', pct: 40 }], (d) => { if (d && d.rocks) S.rocks = d.rocks; done(); }, done);
+    run('saveRock', [S.auth.user, S.auth.pin, { campus: S.me.campus, dept: '_me', ministry: '', title: 'Finish the base handbook', owner: S.me.id, year: Q.year, q: Q.q, status: 'off', pct: 10 }], (d) => { if (d && d.rocks) S.rocks = d.rocks; done(); }, done);
+    run('saveGoals', [S.auth.user, S.auth.pin, thisWeek(), [{ text: 'Meet with each department director', pct: 100 }, { text: 'Write the newsletter', pct: 50 }, { text: 'Pray with the cafe team', pct: 0 }]], (d) => { if (d && d.goals) S.goals = d.goals; done(); }, done);
+    run('getGpTasks', [S.auth.user, S.auth.pin], (g) => { const inbox = ((g && g.lists) || []).find((l) => l.scope === 'personal'); if (!inbox) return done();
+      run('saveGpTask', [S.auth.user, S.auth.pin, { listId: inbox.id, title: 'Call the printer about the booklet', due: todayStr() }], (d) => { if (d && d.lists) { S.gpt = d; } done(); }, done); }, done);
+  })); await page.evaluate(() => render()); await page.waitForTimeout(400);
+  const wt = async (k) => page.$eval('[data-hmw="' + k + '"]', (e) => e.innerText);
+  ok('… the rocks widget shows each rock’s words, with how far along', /Plan the January staff retreat/.test(await wt('rocks')) && /Finish the base handbook/.test(await wt('rocks')) && (await page.$$('[data-hmw="rocks"] [data-hwrock] .hwLBar')).length === 2, await wt('rocks'));
+  ok('… the goals widget shows this week’s goals, the done one ticked', /Meet with each department director/.test(await wt('goals')) && /Write the newsletter/.test(await wt('goals')) && (await page.$$('[data-hmw="goals"] [data-hwgoal] .hwLBar')).length === 3 && (await page.$$('[data-hmw="goals"] .hwLine.done')).length === 1, await wt('goals'));
+  ok('… the tasks widget shows what is due', /Call the printer about the booklet/.test(await wt('tasks')) && /Today/.test(await wt('tasks')), await wt('tasks'));
+  if (process.env.HW_SHOTS) { fs.mkdirSync(process.env.HW_SHOTS, { recursive: true });
+    for (const th of ['light', 'dark']) { await page.evaluate((x) => document.documentElement.setAttribute('data-theme', x), th); await page.waitForTimeout(150);
+      const r = await page.$eval('.hwSec', (e) => e.getBoundingClientRect().top + scrollY), b = await page.$eval('#hmWidgets', (e) => e.getBoundingClientRect().bottom + scrollY);
+      await page.screenshot({ path: process.env.HW_SHOTS + '/widgets-' + th + '.png', clip: { x: 0, y: r - 8, width: 390, height: b - r + 16 }, fullPage: true }); }
+    await page.evaluate(() => document.documentElement.removeAttribute('data-theme')); }
   ok('… the bar says how many parts are in beta and opens the list; the widgets carry 🧪 Beta', /[0-9] parts in beta/.test(await page.textContent('#betaBar').catch(() => '')) && !!(await page.$('.hwSec [data-betatag="home"]')));
   await page.click('[data-hmw="rocks"]'); await page.waitForTimeout(600);
   ok('a widget opens its page, with ← Home', !!(await page.$('#hmFull[data-hmfull="rocks"] #hmQuarter')) && !!(await page.$('#hmBack')));
