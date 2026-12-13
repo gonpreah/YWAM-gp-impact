@@ -97,7 +97,7 @@ function hmMinistryHtml_(){ var me=S.me; if(!me.ministry || (typeof gpHomeIs_===
 /* ---------- the whole of My Home ---------- */
 function homeFocusHtml_(){
   if(typeof hwOn_==='function' && hwOn_()) return homeWidgetsHtml_();   // My Home with four widgets, in beta (60-homew.js)
-  var h=votdStripHtml_();   // the verse of the day back on top, above the card, as it was (Dec 2026, Andrew)
+  var h='';   // the verse of the day: under your photo, above the streak line (miniDashboardHtml; Dec 2026, Andrew)
   h+=miniDashboardHtml();
   h+=gpQueueBannerHtml_()+phaseBanner(weekPhase(), thisWeek())+f30CardHtml_();
   h+=habitSheetHtml_();
@@ -141,3 +141,38 @@ function hmTuesday_(){
   lsSet('gp-tue-pop', key);
   setTimeout(function(){ if(S.view!=='week') return; S.view='health'; S.healthWeek=thisWeek(); S.weekForm=thisWeek(); render(); window.scrollTo(0,0); showMsg(hm_('tue')); }, 600);
 }
+
+/* ---------- Your health bar (beta part `hpbar`, Dec 2026, Andrew: "like in a game, like a health bar … the higher you are, the healthier")
+   The weekly check-in's score (homeHealth_: this week's, else last week's until it is in) drawn as a game's health: a thin bar under
+   your photo (`.hpAvBar`, like the bar over a character's head) and a row in the dashboard card after the habits (`#hpRow`): "HP", ten
+   blocks filled to the score, the score, the week and ▲/▼ on the week before. Green from 7, amber from 4.5, red below. With no check-in
+   the blocks are empty and it asks you to check in; on a Tuesday, until this week's is in, it says so and glows; a hard week (below
+   4.5) adds a kind line to your mentor. A tap opens Health. Only on your own My Home; the small ring by your name steps aside. */
+var HP_TX = {
+  hp:{en:'HP',km:'HP'}, health:{en:'Health',km:'សុខភាព'}, week:{en:'Health · week {n}',km:'សុខភាព · សប្ដាហ៍ទី {n}'},
+  last:{en:'Health · last week',km:'សុខភាព · សប្ដាហ៍មុន'}, since:{en:'{a} since last week',km:'{a} ធៀបនឹងសប្ដាហ៍មុន'},
+  fill:{en:'Check in to fill your bar',km:'ឆែកចូល ដើម្បីបំពេញរបាររបស់អ្នក'}, tue:{en:'It’s Tuesday — check in to fill your bar',km:'ថ្ងៃអង្គារហើយ — ឆែកចូល ដើម្បីបំពេញរបាររបស់អ្នក'},
+  hard:{en:'A hard week. Your mentor is there for you ›',km:'សប្ដាហ៍ពិបាក។ អ្នកណែនាំរបស់អ្នកនៅទីនេះសម្រាប់អ្នក ›'},
+  aria:{en:'Your health: {v} out of 10',km:'សុខភាពរបស់អ្នក៖ {v} ក្នុងចំណោម ១០'}
+};
+function hp_(k, o){ var e=HP_TX[k]||{en:k,km:k}, s=(typeof LANG!=='undefined' && LANG==='km' && e.km) ? e.km : e.en;
+  if(o) Object.keys(o).forEach(function(x){ s=s.split('{'+x+'}').join(o[x]); }); return s; }
+function hpOn_(){ return typeof featureOn_==='function' && featureOn_('hpbar') && !S.guest && !S.student && !S.board && !S.demo && !!S.me && !!S.auth; }
+function hpTone_(v){ return v===null ? 'none' : v>=7 ? 'hi' : v>=4.5 ? 'mid' : 'lo'; }
+function hpAvatarBar_(){ var v=homeHealth_().score;
+  return '<span class="hpAvBar" aria-hidden="true"><i class="'+hpTone_(v)+'" style="width:'+(v===null ? 0 : Math.round(v*10))+'%"></i></span>'; }
+function hpRowHtml_(){
+  var H=homeHealth_(), v=H.score, tone=hpTone_(v), inThisWeek=!!weeklyCheckin_(H.cur), filled=v===null ? 0 : Math.round(v), blocks='';
+  for(var k=0; k<10; k++) blocks+='<i'+(k<filled ? ' class="on"' : '')+'></i>';
+  var d=(v!==null && H.prevScore!==null) ? Math.round((v-H.prevScore)*10)/10 : null;
+  var tueDue=checkinIsToday_() && !inThisWeek;
+  var left = v===null ? hp_('fill') : (H.wk===H.cur ? hp_('week',{n:H.wk}) : hp_('last'));
+  var right = (v!==null && d!==null && d!==0) ? '<b class="'+(d<0 ? 'dn' : 'up')+'">'+esc(hp_('since',{a:(d<0 ? '▼ ' : '▲ ')+Math.abs(d).toFixed(1)}))+'</b>' : '';
+  return '<div class="hpRow tone-'+tone+(tueDue ? ' due' : '')+'" id="hpRow">'+
+    '<button class="hpMain" data-gohealth="'+(inThisWeek ? '1' : 'open')+'" aria-label="'+esc(v===null ? hp_('fill') : hp_('aria',{v:v.toFixed(1)}))+'">'+
+      '<span class="hpTop"><span class="hpLbl">'+esc(hp_('hp'))+'</span><span class="hpSeg" aria-hidden="true">'+blocks+'</span><span class="hpNum">'+(v===null ? '—' : v.toFixed(1))+'</span></span>'+
+      '<span class="hpSub"><span>'+esc(left)+'</span>'+right+'</span>'+
+      (tueDue && v!==null ? '<span class="hpTue">'+esc(hp_('tue'))+'</span>' : '')+
+    '</button>'+
+    (v!==null && v<4.5 ? '<button class="hpHard" data-gomentorship="1">💛 '+esc(hp_('hard'))+'</button>' : '')+
+  '</div>'; }

@@ -8422,17 +8422,19 @@ const BOOT_KEYS = ['beta', 'vision', 'lifeGame', 'cafeEvents:poipet', 'cafeEvent
    {open: {feature: {at, by}}}, `betaRelease`). The boot carries `beta` (betaOut_); a part that costs or calls out to others
    (the coach, the call) is also refused on the server (`betaOk_`, err 'beta'). To add a part: a line here and in BETA_C
    (teams/59-beta.js), and `featureOn_('<id>')` where the page offers it. */
-const BETA_FEATURES = ['vision', 'coach', 'call', 'home', 'autonums'];
+const BETA_FEATURES = ['vision', 'coach', 'call', 'home', 'autonums', 'hpbar', 'wins', 'cnight'];
 function betaTester_(s) { return !!(s && !isApplicant_(s) && s.active !== false && !s.archived && s.isAdmin); }   // admins only for now (Dec 2026, Uriah: "just our admins")
 async function betaOk_(s, f) {
-  if (BETA_FEATURES.indexOf(f) === -1 || betaTester_(s)) return true;
+  if (BETA_FEATURES.indexOf(f) === -1) return true;
   const d = await readJSON('beta', {});
-  return !!(d.open && d.open[f]);
+  if (d.off && d.off[f]) return false;   // deleted from the Beta page: off for everyone, testers too
+  return betaTester_(s) || !!(d.open && d.open[f]);
 }
 async function betaOut_(s) {
   const d = await readJSON('beta', {}), open = {};
-  BETA_FEATURES.forEach(function (f) { if (d.open && d.open[f]) open[f] = true; });
-  return { tester: betaTester_(s), open: open, admin: !!(s && s.isAdmin) };
+  const off = {};
+  BETA_FEATURES.forEach(function (f) { if (d.off && d.off[f]) off[f] = true; else if (d.open && d.open[f]) open[f] = true; });
+  return { tester: betaTester_(s), open: open, off: off, admin: !!(s && s.isAdmin) };
 }
 async function betaRelease(username, pin, feature, open) {
   const admin = await adminGate_(username, pin);
@@ -8441,6 +8443,21 @@ async function betaRelease(username, pin, feature, open) {
   await mutateKey_('beta', {}, function (d) {
     d.open = d.open && typeof d.open === 'object' ? d.open : {};
     if (open) d.open[feature] = { at: new Date().toISOString(), by: admin.name || '' }; else delete d.open[feature];
+    return { ok: true };
+  });
+  return Object.assign({ ok: true }, await betaOut_(admin));
+}
+/* Delete a part from the Beta page (Dec 2026, Andrew: "if we don't like it, slide to left and it will show the delete button"): admins
+   only. It is switched off for everyone, testers included (`off`, which also takes it back from everyone if it was opened); its code
+   stays until a developer takes it out, and "Bring it back" undoes it. */
+async function betaRemove(username, pin, feature, off) {
+  const admin = await adminGate_(username, pin);
+  if (!admin) return { ok: false };
+  if (BETA_FEATURES.indexOf(feature) === -1) return { ok: false, err: 'bad_feature' };
+  await mutateKey_('beta', {}, function (d) {
+    d.off = d.off && typeof d.off === 'object' ? d.off : {};
+    d.open = d.open && typeof d.open === 'object' ? d.open : {};
+    if (off) { d.off[feature] = { at: new Date().toISOString(), by: admin.name || '' }; delete d.open[feature]; } else delete d.off[feature];
     return { ok: true };
   });
   return Object.assign({ ok: true }, await betaOut_(admin));
@@ -25179,6 +25196,7 @@ async function twSync_(campus, dept, ministry, week, year) {
 async function twRun_(o) {
   o = o || {};
   if (!process.env.ANTHROPIC_API_KEY) return { ok: false, err: 'not_set_up' };
+  { const bd = await readJSON('beta', {}); if (bd.off && bd.off.wins) return { ok: false, err: 'off' }; }   // deleted from the Beta page: nothing is sent to Claude
   const g = await getGpt_(), staff = await getStaff_(), since = new Date(Date.now() - TW_MAX.look * 864e5).toISOString();
   const lists = {}; g.lists.forEach(function (L) { lists[L.id] = L; });
   const d0 = await getTw_(), touched = {};
@@ -25218,6 +25236,7 @@ function twOut_(w) { return w ? { kinds: (w.kinds || []).slice(), src: w.src } :
 /* someone corrects a task: kinds (or [] = doesn't count). Anyone who can see the task's list, or who did it. */
 async function taskWinSet(username, pin, taskId, kinds) {
   const s = await gptAuth_(username, pin); if (!s) return { ok: false };
+  if (!(await betaOk_(s, 'wins'))) return { ok: false, err: 'beta' };   // in beta (Dec 2026, Andrew)
   const g = await getGpt_(), t = g.tasks.find(function (x) { return x.id === taskId; });
   if (!t || !t.done) return { ok: false, err: 'not_found' };
   const L = g.lists.find(function (x) { return x.id === t.listId; });
@@ -25241,6 +25260,7 @@ async function taskWinSet(username, pin, taskId, kinds) {
    Campus Leadership and admins the whole campus */
 async function taskWinsGet(username, pin, year, campus) {
   const s = await gptAuth_(username, pin); if (!s) return { ok: false };
+  if (!(await betaOk_(s, 'wins'))) return { ok: false, err: 'beta' };   // in beta (Dec 2026, Andrew)
   const all = gptAll_(s), yr = finiteNum_(year, YEAR_MIN, YEAR_MAX) || thisWeekYear_();
   const cp = s.isAdmin && CAMPUS_IDS_.indexOf(campus) > -1 ? campus : s.campus;
   const mins = {}; [[deptOf_(s), s.ministry]].concat((s.ministries || []).map(function (k) { return String(k).split('|'); }), (s.leads || []).map(function (k) { return String(k).split('|'); }))
@@ -25406,6 +25426,7 @@ const HANDLERS = {
   uofnSave: function (a) { return uofnSave(a[0], a[1], a[2]); },
   taskWinSet: function (a) { return taskWinSet(a[0], a[1], a[2], a[3]); },
   betaRelease: function (a) { return betaRelease(a[0], a[1], a[2], a[3]); },
+  betaRemove: function (a) { return betaRemove(a[0], a[1], a[2], a[3]); },
   getVision: function (a) { return getVision(a[0], a[1]); },
   saveVision: function (a) { return saveVision(a[0], a[1], a[2]); },
   taskWinsGet: function (a) { return taskWinsGet(a[0], a[1], a[2], a[3]); },

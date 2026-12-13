@@ -2696,6 +2696,16 @@ habits, my ministry's `scoreBoardHtml_`), opening **like an app on an iPhone** (
   status colour, each goal's words with a bar by its % (ticked and struck through at 100%), each task's title with when it is due (Late in red,
   Today, a day); "+n more" beyond, a quiet line when there are none. The Scorecard is as it was. A tap still opens the page to edit.
 
+## Your health bar, in beta (end of teams/56-home.js, Dec 2026, Andrew)
+"Like in a game, like a health bar … the higher you are, the healthier" — he picked two of five looks. Beta part `hpbar` (BETA_FEATURES /
+BETA_C, `hpOn_()`): the weekly check-in's score (`homeHealth_`: this week's, else last week's until it is in) as a game's health — a thin bar
+under your photo (`.hpAv` / `hpAvBar_`, like the bar over a character's head) and a row in the dashboard card right after the habits
+(`dashBodyHtml_` adds `row:hp`, `hpRowHtml_`, `#hpRow`): "HP", ten blocks filled to the score (`.hpSeg i.on`), the score, "Health · week n"
+and ▲/▼ on the week before. Green from 7, amber from 4.5, red below (`tone-hi|mid|lo|none`). No check-in → empty blocks and "Check in to fill
+your bar" (`data-gohealth="open"`); a Tuesday before this week's is in → the blocks glow and say so (`.due`); a hard week (below 4.5) → "A hard
+week. Your mentor is there for you ›" (`.hpHard[data-gomentorship]`). A tap opens Health. Only on your own My Home; the small ring by your name
+(`hmHealthChipHtml_`) steps aside while it is on. Words inline {en, km} in `HP_TX`. tests/test-vision.mjs (`HP_SHOTS=<folder>`).
+
 ## Beta: new parts for leaders and admins first (teams/59-beta.js; api.js "Beta", Dec 2026, Uriah)
 - **How we work with it** (Dec 2026, Andrew: "when I or Uriah add things in beta that are bigger changes, or new things we want to try out, we
   will use the beta"): a bigger change or a new thing Andrew or Uriah want to try is built as a **beta part** (`BETA_FEATURES` + `BETA_C` +
@@ -2715,6 +2725,16 @@ habits, my ministry's `scoreBoardHtml_`), opening **like an app on an iPhone** (
 - ☰ → **🧪 Beta** (`S.view='beta'`, testers only, `betaHtml_`): each part with where it is, Open it, and for admins **Open to
   everyone** / **Back to beta** (`[data-betarel]`). A part still in beta carries a small 🧪 Beta tag (`betaTag_`).
 - To put a new part in beta: add it to `BETA_FEATURES` and `BETA_C`, and gate it with `featureOn_('<id>')`. tests/test-vision.mjs.
+- **Deleting a part from the Beta page** (Dec 2026, Andrew: "if we don't like it, slide to left and it will show the delete button"): for
+  admins each part's card slides left (`[data-betaswipe]`, pointer events, 96px) to show **🗑 Delete** (`[data-betadel]`, through gpAsk_) →
+  `betaRemove(user, pin, feature, true)` (admins only): `beta.off[feature]`, off for everyone, testers too, and taken back from everyone if it
+  had been opened (`betaOk_` refuses it, `betaOut_` sends `off`, `featureOn_` answers false, `betaOff_`). Its code stays until a developer
+  takes it out; it is listed under **Deleted** with **Bring it back** (`[data-betaback]` → `betaRemove(…, false)`). A deleted `wins` also
+  stops the hourly reading of finished tasks (`twRun_` → `off`), so nothing is sent to Claude.
+- **Also in beta** (Dec 2026, Andrew): `wins` — ☰ → Accomplishments, the tags on finished tasks in GP Tasks, and `taskWinsGet` /
+  `taskWinSet` (err `beta`; the hourly reading still runs so the totals are ready when it opens); `cnight` — ☰ → Operations → Community
+  Night invites and rota (only the menu items; the pages and My Ministry's tools are as they were).
+
 
 ## Our vision: one plan for all of YWAM GP (teams/58-vision.js; api.js "Our vision", Dec 2026, Uriah)
 "Make sure we as a directors team and a leaders team have one of our tabs be the V/TO." EOS's Vision/Traction plan, in the app.
@@ -5892,6 +5912,12 @@ tab instead of health." This replaces "My Home — the layout" and the dashboard
   the dock and is in sight in ☰ (`menuQuiet_` answers false for it). A guest's bar is unchanged. The base keeps its four numbers.
 - **Tuesday**: on `CHECKIN_DOW`, while this week's check-in isn't in, the app opens Health on this week's form by itself, once a day a
   person (`hmTuesday_`, `gp-tue-pop`); not under a test browser unless `gp-tue-test` is set.
+- **The verse of the day sits under your photo, above the streak line** (Dec 2026, Andrew): `miniDashboardHtml` draws `votdStripHtml_()`
+  right after `.miniDashHead`, before `gameHomeHtml_()` — for the live My Home, the classic one and the beta widgets alike (none of them draws
+  it above the card any more).
+- **The beta Tasks widget opens GP Tasks itself** (Dec 2026, Andrew: "when I click on tasks, have it open the all tasks part"): the same
+  iPhone-style zoom (`hwOpenApp_` → `hwToTasks_`, `S.gptHw`), landing on the whole list; GP Tasks' ← My Home shrinks it back into the widget
+  (`hwCloseApp_(k, leave)`).
 - **Andrew's changes to it, Dec 2026** ("the beta mode is what Uriah puts his edits into … revert a little"): the **verse of the day is back
   on top**, above the card, in its own colours, as it was (`homeFocusHtml_` starts with `votdStripHtml_()`; no `.hmVerse` under my
   name). **The habit row is back in the card** (`dashHide_` hides only an empty widgets block) and out of ✅ Today. **The habit row is

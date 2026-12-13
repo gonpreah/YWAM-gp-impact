@@ -485,7 +485,8 @@ function dashBodyHtml_(c){
   var grip=function(label){ return edit ? '<span class="dashGrip" aria-hidden="true">⠿ '+esc(label)+'</span>' : ''; };
   h+='<div id="dashBlocks">'+L.order.filter(function(b){ return !dashHide_(b, L); }).map(function(b){
     var inner = b==='apps' ? (qaBarHtml_() ? grip(t('Apps'))+qaBarHtml_() : '') : b==='widgets' ? grip(t('Widgets'))+dashWidgetsHtml_(c, L, edit) : dashRowHtml_(b.slice(4), edit);
-    return inner ? '<div class="dashBlock" data-dashblock="'+esc(b)+'">'+inner+'</div>' : '';
+    return (inner ? '<div class="dashBlock" data-dashblock="'+esc(b)+'">'+inner+'</div>' : '')+
+      (b==='row:habits' && typeof hpOn_==='function' && hpOn_() ? '<div class="dashBlock" data-dashblock="row:hp">'+hpRowHtml_()+'</div>' : '');   // the health bar, in beta (56-home.js)
   }).join('')+'</div>';
   return h;
 }
