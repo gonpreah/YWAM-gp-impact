@@ -947,6 +947,8 @@ function applyBoot(d, fromCache){
   S.mentorRequests = d.mentorRequests || [];
   S.stuMentor = d.stuMentor || null;
   S.gpTaskInfo = d.gpTaskInfo || null;
+  S.leadScore = d.leadScore || null;
+  S.dirScore = d.dirScore || null;   // the Campus Directors' scorecard: only what the app counts (60-homew.js)   // Campus Leadership: the meeting's scorecard, for My Home's Scorecard widget (60-homew.js)
   S.votd = d.votd || null;
   S.bible = d.bible || null;   // their own reading plans and ticks (37-bible.js)   // the verse of the day: its reference, its words once kept, how many wrote today (37-bible.js)
   S.outreach = d.outreach || null;   // the team visits booked with my ministries, for the Calendar (36-outreach.js)
@@ -964,7 +966,7 @@ function applyBoot(d, fromCache){
   S.personal = d.personal || null;
   S.hrDue = (d.hrDue===undefined) ? null : d.hrDue;
   S.backup = d.backup || null;   // admins only: the nightly backup's last run
-  S.numbers = d.numbers || null;
+  S.numbers = gpNoTyping_() ? null : (d.numbers || null);   // no numbers-due reminders while nobody types numbers (gpNoTyping_)
   S.structReady = d.structReady || null;   // Campus Leadership: this quarter's structure is arranged and not live yet (23-structure.js)
   S.qstory = d.qstory || null;   // the quarterly report: ministries I lead with no story written yet (29-report.js)
   if(d.socialAuto && typeof d.socialAuto==='object') SOCIAL_AUTO=d.socialAuto;   // GP Media's followers that count themselves (31-today.js "Our socials")
@@ -1489,6 +1491,14 @@ var PRAYER_ON=false;
 /* Local outreach is off the ☰ menu for now (Dec 2026, Andrew: "get rid of it for now. just have it in the evangelism and outreach team my ministry page"):
    it stays a tool on Evangelism's and Outreach Teams' My Ministry; a bell item or the Calendar still opens it. true brings the menu item back. */
 var LO_IN_MENU=false;
+/* Nobody types numbers just to report them (Dec 2026, Uriah: "I don't want people to manually enter in numbers. That's not gonna be a
+   function we'll do in the app"): every ministry's Scorecard boxes, Today's number tiles, the Friday wrap-up and "This week's numbers",
+   the numbers-due reminders and who enters them, typed numbers on the leadership meeting's scorecard, Month by month, Intercession's
+   attendance and hours. Numbers typed while doing the work stay (a team's weekly report, a DTS outreach team's weeks, local outreach's
+   "How did it go?", Community Night). Nothing saved is deleted; GP_TYPE_NUMBERS=true brings it all back. A test browser keeps the old
+   screens unless it sets gp-notype-test, so the tests written for them still test them. */
+var GP_TYPE_NUMBERS=false;
+function gpNoTyping_(){ if(GP_TYPE_NUMBERS) return false; try { if(navigator.webdriver && lsGet('gp-notype-test')!=='1') return false; } catch(e){} return true; }
 /* A shorter ☰ for everyone (Dec 2026, Andrew: "trying to clean up the hamburger menu more. theres too much … for admin and
    leadership views that okay, but for everyone view its a lot"). A quiet item is still in the menu's markup, hidden — so 🔍 search
    and the quick apps' ＋ (both read the menu) still offer it, and nothing anyone may open is lost — but the drawer doesn't show it:

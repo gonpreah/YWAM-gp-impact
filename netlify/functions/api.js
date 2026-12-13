@@ -8729,6 +8729,8 @@ async function getMyBoot(username, pin) {
     smartGoals: (smart && smart.smartGoals) || [],
     tasks: (tasks && tasks.tasks) || [],
     gpTaskInfo: gpTaskInfo || null,
+    leadScore: await part(function () { return leadScoreGlance_(s); }),   // My Home's Scorecard widget for Campus Leadership (60-homew.js)
+    dirScore: await part(function () { return dirScore_(s); }),   // the Campus Directors' scorecard: only what the app counts (60-homew.js)
     outreach: outreach || null,
     oneOnOnes: (oneOnOnes && oneOnOnes.oneOnOnes) || [],
     broadcasts: (broadcasts && broadcasts.broadcasts) || [],
@@ -12498,6 +12500,13 @@ function meetSince_(d) {
 }
 async function meetOut_(campus, d, extra) {
   const weeks = meetWeeks_();
+  const score = await meetScoreRows_(campus, d, weeks);
+  const n = meetNow_();
+  return Object.assign({ ok: true, campus: campus, now: new Date().toISOString(), week: n.week, year: n.year, q: n.q, weeks: weeks, minutes: d.minutes, parts: MEET_PARTS,
+    score: score, rocks: (await getRocks_()).filter(function (r) { return isLeadRock_(r, campus); }), headlines: d.headlines, run: d.run, past: d.past, todoSince: meetSince_(d), todoCard: d.todoCard }, extra || {});
+}
+/* each scorecard number's thirteen weeks: typed, or read from the ministry's own numbers */
+async function meetScoreRows_(campus, d, weeks) {
   let idx = null;
   if (d.score.some(function (m) { return m.src === 'metric'; })) {
     idx = {};
@@ -12509,7 +12518,7 @@ async function meetOut_(campus, d, extra) {
       idx[k] = (idx[k] || 0) + v;
     });
   }
-  const score = d.score.map(function (m) {
+  return d.score.map(function (m) {
     const vals = {};
     weeks.forEach(function (w) {
       let v = null;
@@ -12519,9 +12528,106 @@ async function meetOut_(campus, d, extra) {
     });
     return { id: m.id, name: m.name, owner: m.owner || '', goal: m.goal == null ? null : m.goal, dir: m.dir === 'lte' ? 'lte' : 'gte', src: m.src === 'metric' ? 'metric' : 'manual', metric: m.metric || null, vals: vals };
   });
-  const n = meetNow_();
-  return Object.assign({ ok: true, campus: campus, now: new Date().toISOString(), week: n.week, year: n.year, q: n.q, weeks: weeks, minutes: d.minutes, parts: MEET_PARTS,
-    score: score, rocks: (await getRocks_()).filter(function (r) { return isLeadRock_(r, campus); }), headlines: d.headlines, run: d.run, past: d.past, todoSince: meetSince_(d), todoCard: d.todoCard }, extra || {});
+}
+/* ---- The Campus Directors' scorecard: only numbers the app counts (Dec 2026, Uriah: "only put numbers that are automatically added
+   up … international staff numbers, international staff debt, then national staff numbers, national staff debt … how many total
+   international one-on-ones … for the past month … I just don't want to have people having to manually enter in numbers").
+   For the director's campus, split by where staff are from (Cambodia = national, any other country = international; a country
+   not said yet is counted apart), last full month against the month before (Cambodia's calendar):
+     staff        active staff on the campus today (not applicants, not archived)
+     debt         what the Finances office's A/R Ageing report says they owe (the finance tool, rows linked to staff), and its date
+     oo           1-on-1s held in the month whose mentee is in the group (marked held in Mentorship)
+     oo2          how many of the group had two or more that month
+     app          how many of the group opened the app in the month
+     checkin      weekly check-ins answered in the month, of the group's possible ones — a count, never an answer
+   The International Campus Director is sent the international group, the National Campus Director the national one, a Campus
+   Director with neither chosen and an admin both. Nobody else is sent it; nothing in it names a person. */
+function dsMonth_(off) { const t = baseToday_(); let y = Number(t.slice(0, 4)), m = Number(t.slice(5, 7)) - off; while (m < 1) { m += 12; y--; } return y + '-' + (m < 10 ? '0' : '') + m; }
+function dsGroup_(p) { const c = cleanCountry_(p && p.country); return !c ? 'unsaid' : c === 'Cambodia' ? 'nat' : 'intl'; }
+function dsCan_(s) { if (!s || !s.campus) return null; if (s.isAdmin) return ['intl', 'nat'];
+  if (deptOf_(s) !== LEADERSHIP_DEPT || s.ministry !== 'Campus Director') return null;
+  return s.cdKind === 'international' ? ['intl'] : s.cdKind === 'national' ? ['nat'] : ['intl', 'nat']; }
+async function dirScore_(s) {
+  const groups = dsCan_(s); if (!groups) return null;
+  const campus = s.campus, months = [dsMonth_(1), dsMonth_(2)];
+  const [staff, ones, seen, survey, fin, trips, daily, goals, rocks, docs, cands] = await Promise.all([getStaff_(), getOneOnOnes_(), readJSON('lastSeen', {}), getSurvey_(),
+    readJSON(fin2Key_(campus), {}), getTrips_(), getDaily_(), getGoals_(), getRocks_(), getReqDocs_(), getCandidates_()]);
+  const here = staff.filter(function (p) { return p && p.campus === campus && p.active !== false && !p.archived && !isApplicant_(p); });
+  const grp = {}; here.forEach(function (p) { grp[p.id] = dsGroup_(p); });
+  const debt = ((fin.state || {}).debt || {}), debtBy = {};
+  (Array.isArray(debt.people) ? debt.people : []).forEach(function (r) { if (!r || !r.staffId || !grp[r.staffId]) return;
+    const tot = Array.isArray(r.b) ? r.b.reduce(function (x, v) { return x + (Number(v) || 0); }, 0) : (Number(r.tot) || 0);
+    debtBy[r.staffId] = (debtBy[r.staffId] || 0) + tot; });
+  const held = {};   // month -> menteeId -> n
+  months.forEach(function (m) { held[m] = {}; });
+  ones.forEach(function (r) { if (!r || r.status !== 'held') return; const m = String(r.heldOn || '').slice(0, 7); if (!held[m]) return;
+    const who = ooMenteeOf_(r, staff); if (grp[who]) held[m][who] = (held[m][who] || 0) + 1; });
+  const days = (seen.days && typeof seen.days === 'object') ? seen.days : {};
+  const weeksIn = function (m) { const out = {}; const y = Number(m.slice(0, 4)), mo = Number(m.slice(5, 7)), n = new Date(Date.UTC(y, mo, 0)).getUTCDate();
+    for (let d = 1; d <= n; d++) { const day = m + '-' + (d < 10 ? '0' : '') + d, wk = isoWeek_(day), wy = weekYear_(day); out[wy + '-' + wk] = { week: wk, year: wy, thu: new Date(Date.UTC(y, mo - 1, d)).getUTCDay() === 4 }; }
+    return Object.keys(out).filter(function (k) { return out[k].thu; }).map(function (k) { return out[k]; }); };   // a week belongs to the month its Thursday is in
+  const tokOf = {}; here.forEach(function (p) { if (p.surveyToken) tokOf[p.surveyToken] = p.id; });
+  const out = { campus: campus, months: months, debtAsOf: debt.asOf || debt.at || '', groups: {} };
+  groups.forEach(function (g) {
+    const people = here.filter(function (p) { return grp[p.id] === g; }), ids = {}; people.forEach(function (p) { ids[p.id] = 1; });
+    const inG = function (p) { return dsGroup_(p) === g; };
+    const per = function (m) {
+      const oo = Object.keys(held[m]).filter(function (id) { return ids[id]; });
+      const wks = weeksIn(m), answered = {}, rows = [];
+      survey.forEach(function (r) { const id = tokOf[r.device]; if (!id || !ids[id]) return;
+        if (wks.some(function (w) { return Number(r.week) === w.week && yearOf_(r) === w.year; })) { answered[id + '|' + r.week] = 1; rows.push(r); } });
+      const who = {}; rows.forEach(function (r) { who[r.device] = 1; });
+      const health = Object.keys(who).length >= PULSE_MIN_N ? Math.round(rows.reduce(function (n, r) { return n + compositeOf_(r); }, 0) / rows.length * 10) / 10 : null;
+      const goalWeeks = {}; goals.forEach(function (r) { if (!r || !ids[r.staffId]) return; if (!(r.items || []).some(function (i) { return i && i.text; })) return;
+        if (wks.some(function (w) { return Number(r.week) === w.week && yearOf_(r) === w.year; })) goalWeeks[r.staffId + '|' + r.week] = 1; });
+      const habitPeople = {}; daily.forEach(function (r) { if (!r || !ids[r.staffId] || String(r.date || '').slice(0, 7) !== m) return;
+        const h = r.habits && typeof r.habits === 'object' ? r.habits : {};
+        if (r.workout || r.bible || r.quietTime || Object.keys(h).some(function (k) { return h[k]; })) habitPeople[r.staffId] = 1; });
+      const left = staff.filter(function (p) { return p && p.campus === campus && !isApplicant_(p) && p.archived && String(p.archived.at || '').slice(0, 7) === m && inG(p); }).length;
+      const arrived = here.filter(function (p) { return ids[p.id] && String(p.created || '').slice(0, 7) === m; }).length;
+      const apps = cands.filter(function (c) { return c && c.type !== 'team' && (c.campus || PORTAL_DEFAULT_CAMPUS) === campus && (audienceOf_(c) === 'khmer') === (g === 'nat'); });
+      return { oo: oo.reduce(function (n, id) { return n + held[m][id]; }, 0), oo2: oo.filter(function (id) { return held[m][id] >= 2; }).length,
+        app: people.filter(function (p) { return (days[p.id] || []).some(function (d) { return String(d).slice(0, 7) === m; }); }).length,
+        checkin: Object.keys(answered).length, possible: people.length * wks.length, health: health,
+        goals: Object.keys(goalWeeks).length, habits: Object.keys(habitPeople).length,
+        books: people.reduce(function (n, p) { const r = cleanLibRead_(p.libRead); return n + Object.keys(r).filter(function (k) { return String(r[k]).slice(0, 7) === m; }).length; }, 0),
+        arrived: arrived, left: left,
+        applied: apps.filter(function (c) { return String(dtsApplied_(c)).slice(0, 7) === m; }).length,
+        accepted: apps.filter(function (c) { return String(dtsReached_(c, 'accepted')).slice(0, 7) === m; }).length };
+    };
+    /* today */
+    const today = baseToday_(), wkEnd = addDays_(today, 6);
+    const leaders = people.filter(function (p) { return deptOf_(p) === LEADERSHIP_DEPT || (Array.isArray(p.leads) && p.leads.length); }).length;
+    const mentor = people.filter(function (p) { return p.mentorId && p.mentorStatus === 'approved'; }).length;
+    const ct = { current: 0, soon: 0, none: 0 }; people.forEach(function (p) { const c = contractState_(p); if (c.state === 'current') { ct.current++; if (c.soon) ct.soon++; } else ct.none++; });
+    const papers = people.filter(function (p) { return requiredFor_(p, docs).finished; }).length;
+    const away = people.filter(function (p) { return trips.some(function (r) { return r && r.staffId === p.id && (r.status === 'approved' || r.status === 'noted') && r.from <= wkEnd && r.to >= today; }); }).length;
+    const lang = g === 'intl' ? 'km' : 'en', lv = {}; let tested = 0;
+    people.forEach(function (p) { const l = langLatest_(p)[lang]; if (l && l.level) { tested++; lv[l.level] = (lv[l.level] || 0) + 1; } });
+    const tests = people.filter(function (p) { return p.personality && p.personality.type && p.gstrengths && Array.isArray(p.gstrengths.top) && p.gstrengths.top.length && p.apest; }).length;
+    const nq = meetNow_(), myRocks = rocks.filter(function (r) { return r && r.campus === campus && r.owner && ids[r.owner] && r.dept !== PERSONAL_ROCK_DEPT && Number(r.year) === nq.year && Number(r.q) === nq.q; });
+    out.groups[g] = { staff: people.length, debt: Math.round(people.reduce(function (n, p) { return n + (debtBy[p.id] || 0); }, 0)),
+      owing: people.filter(function (p) { return debtBy[p.id] > 0; }).length,
+      leaders: leaders, mentor: mentor, contracts: ct, papers: papers, away: away, lang: lang, tested: tested, levels: lv, tests: tests,
+      rocks: myRocks.length, rocksOn: myRocks.filter(function (r) { return r.status !== 'off'; }).length, q: nq.q,
+      now: per(months[0]), prev: per(months[1]) };
+  });
+  out.unsaid = here.filter(function (p) { return grp[p.id] === 'unsaid'; }).length;
+  return out;
+}
+async function getDirScore(username, pin) {
+  const s = await verifyStaff_(username, pin); if (!s) return { ok: false };
+  const d = await dirScore_(s); if (!d) return { ok: false, err: 'not_authorized' };
+  return Object.assign({ ok: true }, d);
+}
+/* My Home's Scorecard widget for Campus Leadership (Dec 2026, Uriah): the leadership meeting's scorecard — names, goals and
+   thirteen weeks of numbers, no notes or owners' details */
+async function leadScoreGlance_(s) {
+  if (!s || !s.campus || !canLead_(s)) return null;
+  const d = await getMeetDoc_(s.campus);
+  if (!d.score.length) return { weeks: [], score: [] };
+  const weeks = meetWeeks_();
+  return { weeks: weeks.map(function (w) { return w.key; }), score: (await meetScoreRows_(s.campus, d, weeks)).map(function (m) { return { id: m.id, name: m.name, goal: m.goal, dir: m.dir, src: m.src, vals: m.vals }; }) };
 }
 /* One load for the Meeting tab: the meeting, and the board it stands on. */
 async function getLeadMeeting(username, pin) {
@@ -21261,10 +21367,10 @@ async function gpTaskInfo_(s) {
      week ahead or overdue, to tick from Home without opening GP Tasks */
   const week = new Date(Date.now() + 7 * 3600 * 1000 + 8 * 864e5).toISOString().slice(0, 10), seen = {};
   const todo = d.tasks.filter(function (t) {
-    if (t.done || t.status === 'declined' || t.status === 'request' || !t.due || t.due > week || seen[t.id]) return false;
+    if (t.done || t.status === 'declined' || t.status === 'request' || seen[t.id]) return false;   // every open one (Dec 2026: the Tasks widget lists the ones with no day too; Home's lists filter by day)
     const yes = (t.assignees || []).indexOf(s.id) > -1 || (inboxL && t.listId === inboxL.id && !(t.assignees || []).length);
     if (yes) seen[t.id] = 1; return yes;
-  }).sort(function (a, b) { return (a.due + (a.time || '')).localeCompare(b.due + (b.time || '')); }).slice(0, 40)
+  }).sort(function (a, b) { return ((a.due || '9999') + (a.time || '')).localeCompare((b.due || '9999') + (b.time || '')); }).slice(0, 40)
     .map(function (t) { return { id: t.id, title: t.title, due: t.due, time: t.time || '', done: false }; });
   return { open: mine.length, inbox: inbox, due: mine.filter(function (t) { return t.due && t.due <= baseToday_(); }).length, notices: notices.slice(-30), todo: todo, inboxId: inboxL ? inboxL.id : '' };
 }
@@ -25874,6 +25980,7 @@ const HANDLERS = {
   saveLeadScore: function (a) { return saveLeadScore(a[0], a[1], a[2]); },
   deleteLeadScore: function (a) { return deleteLeadScore(a[0], a[1], a[2]); },
   saveLeadScoreValue: function (a) { return saveLeadScoreValue(a[0], a[1], a[2], a[3], a[4]); },
+  getDirScore: function (a) { return getDirScore(a[0], a[1]); },
   saveLeadRock: function (a) { return saveLeadRock(a[0], a[1], a[2]); },
   deleteLeadRock: function (a) { return deleteLeadRock(a[0], a[1], a[2]); },
   saveLeadHeadline: function (a) { return saveLeadHeadline(a[0], a[1], a[2]); },

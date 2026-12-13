@@ -10,7 +10,7 @@
    Server: mbookGet / mbookSave (api.js "Month by month"); one mbookGet when the tab opens (S.mb). */
 var MB_CAMPUSES_C=['siemreap'];
 var MB_KEYS_C=['Skills Training|Culinary','Skills Training|Hospitality','Skills Training|Technical','Community Service|Cafe'];
-function isMbookMin_(sel){ return !!(sel && S.me && MB_CAMPUSES_C.indexOf(S.me.campus)>-1 && MB_KEYS_C.indexOf(sel.dept+'|'+sel.min)>-1); }
+function isMbookMin_(sel){ return !gpNoTyping_() && !!(sel && S.me && MB_CAMPUSES_C.indexOf(S.me.campus)>-1 && MB_KEYS_C.indexOf(sel.dept+'|'+sel.min)>-1); }
 function mbLabel_(k){ return t(({ meals:'Meals prepared', beds:'Beds made', nights:'Nights hosted', repairs:'Repairs done', projects:'Projects finished', hours:'Hours they took', cups:'Cups sold', events:'Events hosted' })[k] || k); }
 function mbIcon_(k){ return ({ meals:'🍲', beds:'🛏️', nights:'🌙', repairs:'🔧', projects:'🏗️', hours:'⏱️', cups:'☕', events:'🎉' })[k] || '•'; }
 function mbAutoHint_(f, n){

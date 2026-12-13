@@ -97,6 +97,8 @@ var PENDING_KM = {
   "Our students": "សិស្សរបស់យើង",
   "Every student, their mentor and strengths, and the class link": "សិស្សគ្រប់រូប អ្នកណែនាំ និងចំណុចខ្លាំងរបស់ពួកគេ និងតំណរបស់ថ្នាក់",
   "My class (classmates and their strengths)": "ថ្នាក់របស់ខ្ញុំ (មិត្តរួមថ្នាក់ និងចំណុចខ្លាំងរបស់ពួកគេ)",
+
+  'These numbers count themselves from what this ministry does in the app — nothing to type here.': 'លេខទាំងនេះរាប់ដោយខ្លួនឯង ពីអ្វីដែលកិច្ចការបម្រើនេះធ្វើក្នុងកម្មវិធី — គ្មានអ្វីត្រូវវាយនៅទីនេះទេ។',
   "A request ticked Done, or a task of our list, counts as a project finished — by itself.": "សំណើដែលបានគូសថា រួចរាល់ ឬកិច្ចការក្នុងបញ្ជីរបស់យើង រាប់ជាគម្រោងដែលបានបញ្ចប់ ដោយខ្លួនឯង។",
   "Meals count themselves from Kitchen Finance’s people at each meal.": "អាហាររាប់ដោយខ្លួនឯង ពីចំនួនមនុស្សនៅអាហារនីមួយៗក្នុងហិរញ្ញវត្ថុផ្ទះបាយ។",
   "Beds made and guests welcomed count themselves from SR Hospitality’s bookings.": "គ្រែដែលបានរៀបចំ និងភ្ញៀវដែលបានស្វាគមន៍ រាប់ដោយខ្លួនឯង ពីការកក់របស់ SR Hospitality។",

@@ -236,7 +236,7 @@ function lmScoreRowHtml_(m, meeting){
   var cell=function(w, i){
     var v=m.vals ? m.vals[w.key] : null, on=lmOn_(m, v), lab=i===0 ? t('This week') : i===1 ? t('Last week') : gpT('W{n}',{n:w.week});
     return '<div class="lmWk'+(on===true?' on':on===false?' off':'')+'"><span class="lmWkLab">'+esc(lab)+'</span>'+
-      (m.src==='metric' ? '<span class="lmWkVal">'+esc(lmNum_(v))+'</span>' : '<input type="text" inputmode="decimal" class="lmWkIn" data-lmval="'+esc(m.id)+'|'+esc(w.key)+'" value="'+esc(v==null?'':v)+'" aria-label="'+esc(m.name+' — '+lab)+'">')+
+      (m.src==='metric' || gpNoTyping_() ? '<span class="lmWkVal">'+esc(lmNum_(v))+'</span>' : '<input type="text" inputmode="decimal" class="lmWkIn" data-lmval="'+esc(m.id)+'|'+esc(w.key)+'" value="'+esc(v==null?'':v)+'" aria-label="'+esc(m.name+' — '+lab)+'">')+
       '<span class="lmMark" aria-label="'+esc(on===true ? t('On track') : on===false ? t('Off track') : '')+'">'+(on===true?'✓':on===false?'✗':'·')+'</span></div>';
   };
   if(meeting){
@@ -267,7 +267,7 @@ function lmScoreFormHtml_(){
       onPick:function(id){ lmT_().scoreForm.owner=id; render(); }, onRemove:function(){ lmT_().scoreForm.owner=''; render(); } })+
     '<label class="f">'+esc(t('Goal'))+'</label><div class="lmAddRow"><select data-lmsf="dir" data-lmre="1" aria-label="'+esc(t('At least or at most'))+'">'+opt('gte', f.dir, t('At least (≥)'))+opt('lte', f.dir, t('At most (≤)'))+'</select>'+
     '<input type="text" inputmode="decimal" data-lmsf="goal" value="'+esc(f.goal==null?'':f.goal)+'" placeholder="'+esc(t('a number'))+'" aria-label="'+esc(t('Goal'))+'"></div>'+
-    '<label class="f">'+esc(t('Where does the number come from?'))+'</label><div class="leadFilters"><button class="leadSeg'+(f.src!=='metric'?' on':'')+'" data-lmsrc="manual">✏️ '+esc(t('We type it each week'))+'</button>'+
+    '<label class="f">'+esc(t('Where does the number come from?'))+'</label><div class="leadFilters">'+(gpNoTyping_() ? '' : '<button class="leadSeg'+(f.src!=='metric'?' on':'')+'" data-lmsrc="manual">✏️ '+esc(t('We type it each week'))+'</button>')+
     '<button class="leadSeg'+(f.src==='metric'?' on':'')+'" data-lmsrc="metric">🔗 '+esc(t('A ministry’s number'))+'</button></div>';
   if(f.src==='metric'){
     if(brOn_()) h+='<select data-lmsf="campus" data-lmre="1" aria-label="'+esc(t('Campus'))+'">'+CAMPUSES.map(function(c){ return opt(c.id, cam, t(c.name)); }).join('')+'</select>';   // the board's scorecard takes a number from either campus
@@ -573,7 +573,7 @@ function bindMeeting_(){
   var wh=document.getElementById('lmWhat'); if(wh) wh.ontoggle=function(){ T.what=wh.open; };
   enter('lmIssueText', 'lmIssueAdd');
   /* scorecard */
-  id('lmScoreAdd', function(){ T.scoreForm={ id:'', name:'', owner:'', goal:'', dir:'gte', src:'manual', dept:'', ministry:'', metric:'' }; render(); });
+  id('lmScoreAdd', function(){ T.scoreForm={ id:'', name:'', owner:'', goal:'', dir:'gte', src:gpNoTyping_() ? 'metric' : 'manual', dept:'', ministry:'', metric:'' }; render(); });
   on('[data-lmscoreedit]', function(b){ var m=M.score.filter(function(x){ return x.id===b.getAttribute('data-lmscoreedit'); })[0]; if(!m) return;
     T.scoreForm={ id:m.id, name:m.name, owner:m.owner||'', goal:m.goal==null?'':m.goal, dir:m.dir, src:m.src, campus:m.metric?m.metric.campus||'':'', dept:m.metric?m.metric.dept:'', ministry:m.metric?m.metric.ministry:'', metric:m.metric?m.metric.metric:'' }; render(); });
   root.querySelectorAll('[data-lmsf]').forEach(function(el){ var k=el.getAttribute('data-lmsf'), f=T.scoreForm; if(!f) return;

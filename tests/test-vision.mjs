@@ -203,7 +203,7 @@ async function open(user, beta) {
   /* beta follows live (Dec 2026, Andrew): the same round habits with their ▾ and streak badges, and the line between the card's parts */
   ok('beta follows live: the round habits with their ▾, and the line between the card’s parts', !!(await page.$('.myHero #sec-habits.dhSleek .dhDot')) && !!(await page.$('#dhMore')) && !(await page.$('.myHero #sec-habits .hRun')) && await page.$eval('.myHero .dashBlock[data-dashblock="row:habits"]', (e) => getComputedStyle(e).borderTopStyle === 'solid'));
   if (process.env.HW_SHOTS) { fs.mkdirSync(process.env.HW_SHOTS, { recursive: true }); await page.screenshot({ path: process.env.HW_SHOTS + '/beta-top.png', clip: { x: 0, y: 0, width: 390, height: 760 } }); }
-  ok('… the Scorecard keeps its number; empty rocks, goals and tasks say so', (await page.$$eval('#hmWidgets .hwBig', (e) => e.length)) === 1 && (await page.$$eval('#hmWidgets .hwSub', (e) => e.every((x) => x.textContent.trim()))));
+  ok('… a Campus Director’s Scorecard is the directors’ scorecard (only what the app counts); empty rocks, goals and tasks say so', !!(await page.$('#hmWidgets [data-hmw="score"] [data-hwds]')) && (await page.$$eval('#hmWidgets .hwSub', (e) => e.every((x) => x.textContent.trim()))));
   /* rocks, goals and tasks show what was written (Dec 2026, Andrew) — made-up words */
   await page.evaluate(() => new Promise((res) => { const Q = rkQ_('now'); let n = 0; const done = () => { if (++n === 4) res(); };
     run('saveRock', [S.auth.user, S.auth.pin, { campus: S.me.campus, dept: '_me', ministry: '', title: 'Plan the January staff retreat', owner: S.me.id, year: Q.year, q: Q.q, status: 'on', pct: 40 }], (d) => { if (d && d.rocks) S.rocks = d.rocks; done(); }, done);
@@ -216,6 +216,27 @@ async function open(user, beta) {
   ok('… the rocks widget shows each rock’s words, with how far along', /Plan the January staff retreat/.test(await wt('rocks')) && /Finish the base handbook/.test(await wt('rocks')) && (await page.$$('[data-hmw="rocks"] [data-hwrock] .hwLBar')).length === 2, await wt('rocks'));
   ok('… the goals widget shows this week’s goals, the done one ticked', /Meet with each department director/.test(await wt('goals')) && /Write the newsletter/.test(await wt('goals')) && (await page.$$('[data-hmw="goals"] [data-hwgoal] .hwLBar')).length === 3 && (await page.$$('[data-hmw="goals"] .hwLine.done')).length === 1, await wt('goals'));
   ok('… the tasks widget shows what is due', /Call the printer about the booklet/.test(await wt('tasks')) && /Today/.test(await wt('tasks')), await wt('tasks'));
+  /* Dec 2026, Uriah: every open task of mine (one with no day too), leadership's scorecard, and the four widgets one size on an iPad */
+  await page.evaluate(() => new Promise((res) => {
+    const inbox = (S.gpt.lists || []).find((l) => l.scope === 'personal');
+    run('saveGpTask', [S.auth.user, S.auth.pin, { listId: inbox.id, title: 'Think about the retreat venue' }], (d) => { if (d && d.lists) S.gpt = d;
+      run('saveLeadScore', [S.auth.user, S.auth.pin, { name: 'Leaders met one-on-one', goal: 4, dir: 'gte' }], (m) => {
+        const id = m.score[0].id, last = m.weeks[1].key;
+        run('saveLeadScoreValue', [S.auth.user, S.auth.pin, id, last, 5], () => {
+          run('getMyBoot', [S.auth.user, S.auth.pin], (b) => { S.leadScore = b.leadScore; res(); }, res); }, res); }, res); }, res);
+  })); await page.evaluate(() => render()); await page.waitForTimeout(300);
+  ok('… the tasks widget lists every open task of mine, one with no day too', /Think about the retreat venue/.test(await wt('tasks')), await wt('tasks'));
+  ok('… the leadership meeting’s scorecard is there too, for those who aren’t Campus Directors', await page.evaluate(() => { const d = S.dirScore; S.dirScore = null; const h = hwWidgetsHtml_(); S.dirScore = d; return /100%/.test(h) && /1 of 1/.test(h); }));
+  await page.setViewportSize({ width: 820, height: 1180 }); await page.waitForTimeout(300);
+  const hs = await page.$$eval('#hmWidgets [data-hmw]', (e) => e.map((x) => Math.round(x.getBoundingClientRect().height)));
+  ok('… on an iPad the four widgets are one size', hs.length === 4 && Math.max(...hs) - Math.min(...hs) <= 1, hs.join(','));
+  if (process.env.HW_SHOTS) { await page.addStyleTag({ content: 'nav.bottom{display:none!important}' }); const r = await page.$eval('.hwSec', (e) => e.getBoundingClientRect().top + scrollY), bt = await page.$eval('#hmWidgets', (e) => e.getBoundingClientRect().bottom + scrollY);
+    await page.screenshot({ path: process.env.HW_SHOTS + '/widgets-ipad.png', clip: { x: 0, y: r - 8, width: 820, height: bt - r + 16 }, fullPage: true }); }
+  await page.setViewportSize({ width: 390, height: 844 }); await page.waitForTimeout(200);
+  await page.click('[data-hmw="score"]'); await page.waitForTimeout(900);
+  if (process.env.HW_SHOTS) await page.screenshot({ path: process.env.HW_SHOTS + '/scorecard-page.png' });
+  ok('… opened, it is the directors’ scorecard, and a way to the meeting’s scorecard', !!(await page.$('#hmFull #dsCard [data-dsrow="clear"]')) && !!(await page.$('#hwOpenMeet')));
+  await page.click('#hmBack'); await page.waitForTimeout(900);
   if (process.env.HW_SHOTS) { fs.mkdirSync(process.env.HW_SHOTS, { recursive: true });
     for (const th of ['light', 'dark']) { await page.evaluate((x) => document.documentElement.setAttribute('data-theme', x), th); await page.waitForTimeout(150);
       const r = await page.$eval('.hwSec', (e) => e.getBoundingClientRect().top + scrollY), b = await page.$eval('#hmWidgets', (e) => e.getBoundingClientRect().bottom + scrollY);
