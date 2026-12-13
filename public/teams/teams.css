@@ -6878,3 +6878,7 @@ body:has(.orWkBox.full) nav.bottom { display:none; }
 .betaToggle.on { background:var(--accent); }
 .betaToggle.on span { left:23px; }
 .betaBar { background:color-mix(in srgb, var(--accent) 12%, var(--surface)); color:var(--ink); border-radius:12px; padding:7px 12px; font-size:13px; margin:0 0 10px; display:flex; align-items:center; gap:8px; justify-content:space-between; }
+.betaSwitch .betaHead > div { flex:1; min-width:0; }
+.betaSwitch .betaToggle { width:50px !important; min-width:50px; height:30px; flex:0 0 50px; margin:0; }
+.betaBar .linkbtn { margin:0; padding:0; width:auto; }
+.betaSwitch .betaHead { display:flex; justify-content:space-between; gap:12px; align-items:center; }
