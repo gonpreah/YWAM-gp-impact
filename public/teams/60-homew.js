@@ -3,7 +3,7 @@
    open them into a full page … a cool animation, like when you open an app on your phone … a button that says go back to home … put the
    habit tracker back in the main dashboard … the Bible a bit more muted." Built from the preview they approved (previews/home-widgets.html).
    While the beta part `home` is on (featureOn_, 59-beta.js) My Home (56-home.js homeFocusHtml_) is: the dashboard card with the habit row in
-   it (dashHide_), the verse of the day in its own card (`.hmVerseCard`, the muted retro gradient), the four widgets (`#hmWidgets`,
+   it (dashHide_), the verse of the day on top as in the live view (its own muted card until Dec 2026), the four widgets (`#hmWidgets`,
    `[data-hmw]`), Coming up. A tap on a widget opens its page (`S.hmOpen` rocks | goals | tasks | score, `#hmFull`), zooming up from the
    widget (`hmZoom_`, a clip-path animation; none under reduced motion), with **← Home** (`#hmBack`) zooming back down. Each page is the part
    of My Home that was there before (hmQuarterHtml_, the goals card, the tasks, my ministry's Scorecard), so its own buttons work as they did.
@@ -93,10 +93,10 @@ function hwFullHtml_(){ var k=S.hmOpen;
   return '<div class="hwFull" id="hmFull" data-hmfull="'+esc(k)+'"><button class="hwBack" id="hmBack">'+esc(hw_('home'))+'</button><h2 class="hwTitle">'+esc(hw_(k))+'</h2>'+hwPageBody_(k)+'</div>'; }
 function homeWidgetsHtml_(){
   if(S.hmOpen) return hwFullHtml_();
-  var h=miniDashboardHtml();
+  var h=votdStripHtml_();   // the verse on top, as in the live view (Dec 2026, Andrew: "once the live view is up, update it in the beta view as well")
+  h+=miniDashboardHtml();
   h+=gpQueueBannerHtml_()+phaseBanner(weekPhase(), thisWeek())+f30CardHtml_();
   h+=habitSheetHtml_();
-  h+='<div class="hmVerseCard">'+votdStripHtml_()+'</div>';
   h+=hwWidgetsHtml_();
   h+=cevCardHtml_('staff')+calHomeCardHtml_();
   h+='<div class="hmQuiet">'+ssHomeHtml_()+'</div>';

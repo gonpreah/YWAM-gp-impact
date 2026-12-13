@@ -443,12 +443,13 @@ function habitsDashRowHtml_(){
   if(list.length) h+='<div class="dhGrid">'+list.map(function(hb){
     var meta=habitMeta(hb), on=!!(log && didHabit(log, hb.id)), met=!on && habitWeekMet(hb, now);
     var ws=hb.perWeek ? habitWeekStreak_(hb).now : 0, st=hb.perWeek ? 0 : habitStreak(hb);
-    var run=hb.perWeek ? habitWeekCount(hb, now)+'/'+hb.perWeek : (st>0 ? '🔥'+st : '');
-    if(hb.perWeek && ws>0) run+=' 🔥'+ws;
-    return '<button class="habitBtn dhBtn'+(on?' on':'')+(met?' met':'')+'" data-habit="'+esc(hb.id)+'" aria-pressed="'+(on?'true':'false')+'" aria-label="'+esc(t(meta.label))+'">'+
-      '<span class="dhDot"><span class="hIcon">'+esc(meta.icon)+'</span>'+(on ? '<span class="dhTick" aria-hidden="true">✓</span>' : '')+'</span>'+
-      '<span class="hLabel">'+esc(t(meta.label))+'</span>'+
-      (run ? '<span class="hRun">'+esc(run)+'</span>' : '')+'</button>';
+    /* the streak sits on the circle as a small badge (Dec 2026, Andrew: "the fire streak somehow inside the circle … without it being under
+       the habit"); a times-a-week habit's circle carries its week as a ring round it, "2/3" in the badge */
+    var badge=hb.perWeek ? habitWeekCount(hb, now)+'/'+hb.perWeek+(ws>0 ? ' 🔥'+ws : '') : (st>0 ? '🔥'+st : '');
+    var ring=hb.perWeek ? Math.min(100, Math.round(habitWeekCount(hb, now)/hb.perWeek*100)) : -1;
+    return '<button class="habitBtn dhBtn'+(on?' on':'')+(met?' met':'')+'" data-habit="'+esc(hb.id)+'" aria-pressed="'+(on?'true':'false')+'" aria-label="'+esc(t(meta.label)+(badge ? ' · '+badge : ''))+'">'+
+      '<span class="dhDot'+(ring>-1?' ring':'')+'"'+(ring>-1?' style="--p:'+ring+'"':'')+'><span class="hIcon">'+esc(meta.icon)+'</span>'+(badge ? '<span class="dhStreak" aria-hidden="true">'+esc(badge)+'</span>' : '')+(on ? '<span class="dhTick" aria-hidden="true">✓</span>' : '')+'</span>'+
+      '<span class="hLabel">'+esc(t(meta.label))+'</span></button>';
   }).join('')+'</div>';
   return h+'<div class="dhLinks" id="dhLinks"'+(open ? '' : ' hidden')+'>'+
     '<button class="dhLink" data-dashhabit="past">📅 '+esc(t('Forgot one?'))+'</button>'+
