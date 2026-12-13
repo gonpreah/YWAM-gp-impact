@@ -97,6 +97,7 @@ function hmMinistryHtml_(){ var me=S.me; if(!me.ministry || (typeof gpHomeIs_===
 
 /* ---------- the whole of My Home ---------- */
 function homeFocusHtml_(){
+  if(typeof hwOn_==='function' && hwOn_()) return homeWidgetsHtml_();   // My Home with four widgets, in beta (60-homew.js)
   var h=miniDashboardHtml();
   h+=gpQueueBannerHtml_()+phaseBanner(weekPhase(), thisWeek())+f30CardHtml_();
   h+=habitSheetHtml_();

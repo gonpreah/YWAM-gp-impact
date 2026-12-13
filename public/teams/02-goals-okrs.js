@@ -933,7 +933,7 @@ function miniDashboardHtml(){
       '<button class="dashSettingBtn'+(open?' on':'')+'" id="dashCustomizeBtn" aria-pressed="'+(open?'true':'false')+'" aria-label="'+esc(t('Customize dashboard'))+'">'+
         '<span class="ic">⚙️</span></button>'+
     '</div>';
-  if(typeof hmOn_==='function' && hmOn_()) h+='<div class="hmVerse">'+votdStripHtml_()+'</div>';   // the verse right under my name (Dec 2026, Uriah)
+  if(typeof hmOn_==='function' && hmOn_() && !(typeof hwOn_==='function' && hwOn_())) h+='<div class="hmVerse">'+votdStripHtml_()+'</div>';   // in the widgets beta the verse has its own card (60-homew.js)   // the verse right under my name (Dec 2026, Uriah)
   h+=gameHomeHtml_();   // my streak, points and place this week — tap for the board (20-game.js)
 
   /* ⚙️ opens the colour / photo options right here, under the greeting —

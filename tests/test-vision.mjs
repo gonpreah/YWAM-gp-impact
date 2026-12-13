@@ -145,7 +145,7 @@ async function open(user, beta) {
   await page.evaluate(() => { S.view = 'ywamgp'; render(); }); await page.waitForTimeout(300);
   ok('… then the vision card shows, tagged 🧪 Beta', !!(await page.$('#vsCard')));
   await page.evaluate(() => { S.view = 'beta'; render(); }); await page.waitForTimeout(300);
-  ok('☰ → Beta lists what is in beta, each 🧪', (await page.$$('[data-betarow]')).length === 3 && /In beta/.test(await page.textContent('[data-betarow="vision"]')));
+  ok('☰ → Beta lists what is in beta, each 🧪', (await page.$$('[data-betarow]')).length === 4 && /In beta/.test(await page.textContent('[data-betarow="vision"]')));
   page.on('dialog', (d) => d.accept());
   await page.click('[data-betarel="vision|1"]'); await page.waitForTimeout(800);
   ok('an admin opens the Vision to everyone', mem.beta && mem.beta.open && !!mem.beta.open.vision && /Open to everyone/.test(await page.textContent('[data-betarow="vision"] .betaState')));
@@ -155,6 +155,26 @@ async function open(user, beta) {
   const { ctx, page } = await open('nel');
   await page.evaluate(() => { S.view = 'ywamgp'; render(); }); await page.waitForTimeout(400);
   ok('… then everyone sees it, without a Beta tag', !!(await page.$('#vsCard')) && !(await page.$('[data-betatag]')));
+  await ctx.close();
+}
+{
+  const { ctx, page } = await open('dee', true);
+  await page.evaluate(() => { S.view = 'week'; render(); window.scrollTo(0, 0); }); await page.waitForTimeout(400);
+  ok('My Home in beta: four widgets, the habit row in the dashboard, the verse in its own card', (await page.$$('#hmWidgets [data-hmw]')).length === 4 && !!(await page.$('.miniDash #sec-habits, .miniDash .dashHabits, [data-dashblock="row:habits"]')) && !!(await page.$('.hmVerseCard')) && !(await page.$('#hmQuarter')));
+  ok('… each widget has its number or a dash, and a line under it', (await page.$$eval('#hmWidgets .hwBig', (e) => e.length)) === 3 && (await page.$$eval('#hmWidgets .hwSub', (e) => e.every((x) => x.textContent.trim()))));
+  await page.click('[data-hmw="rocks"]'); await page.waitForTimeout(600);
+  ok('a widget opens its page, with ← Home', !!(await page.$('#hmFull[data-hmfull="rocks"] #hmQuarter')) && !!(await page.$('#hmBack')));
+  await page.click('#hmBack'); await page.waitForTimeout(600);
+  ok('… ← Home goes back to the widgets', !(await page.$('#hmFull')) && (await page.$$('#hmWidgets [data-hmw]')).length === 4);
+  for (const k of ['goals', 'tasks', 'score']) { await page.evaluate((k) => { S.hmOpen = k; render(); }, k); await page.waitForTimeout(200); }
+  ok('… every widget’s page draws', !!(await page.$('#hmFull[data-hmfull="score"]')));
+  await page.evaluate(() => { S.hmOpen = null; render(); });
+  await ctx.close();
+}
+{
+  const { ctx, page } = await open('nel');
+  await page.evaluate(() => { S.view = 'week'; render(); }); await page.waitForTimeout(400);
+  ok('outside the beta My Home is as it was: no widgets', !(await page.$('#hmWidgets')) && !!(await page.$('#hmToday')));
   await ctx.close();
 }
 ok('no script errors', errors.length === 0, errors);

@@ -463,7 +463,7 @@ function dashHabitGo_(what){
 function dashFocus_(){ return typeof HOME_FOCUS!=='undefined' && HOME_FOCUS && !S.student; }
 /* the four that came with the card are Home's own cards now; widgets someone adds (days off, mentor, streak, books…) still show */
 function dashWLocked_(){ return dashFocus_() ? [] : DASH_W_LOCKED; }
-function dashHide_(b, L){ return dashFocus_() && (b==='row:habits' || (b==='widgets' && !(L && L.widgets && L.widgets.length))); }
+function dashHide_(b, L){ return dashFocus_() && ((b==='row:habits' && !(typeof hwOn_==='function' && hwOn_())) || (b==='widgets' && !(L && L.widgets && L.widgets.length))); }
 function dashBodyHtml_(c){
   if(!qaOn_()) return (dashHide_('widgets') ? '' : dashWidgetsHtml_(c, { widgets:DASH_W_LOCKED, apps:[], rows:DASH_ROWS }, false))+DASH_ROWS.filter(function(r){ return !dashHide_('row:'+r); }).map(dashRowHtml_).join('');
   var L=dashLayout_(), edit=!!S.qaEdit;

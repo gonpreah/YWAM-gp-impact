@@ -6882,3 +6882,38 @@ body:has(.orWkBox.full) nav.bottom { display:none; }
 .betaSwitch .betaToggle { width:50px !important; min-width:50px; height:30px; flex:0 0 50px; margin:0; }
 .betaBar .linkbtn { margin:0; padding:0; width:auto; }
 .betaSwitch .betaHead { display:flex; justify-content:space-between; gap:12px; align-items:center; }
+
+/* ---------- My Home with four widgets, in beta (teams/60-homew.js, Dec 2026) ---------- */
+.hmVerseCard { margin:12px 0; }
+.hmVerseCard .votdStrip { margin:0; border-radius:18px; filter:saturate(.8); }
+.hwSec { display:flex; justify-content:space-between; align-items:baseline; margin:16px 2px 8px; }
+.hwSec b { font-size:17px; }
+.hwSec span { font-size:12px; color:var(--muted); }
+.hwGrid { display:grid; grid-template-columns:repeat(2, minmax(0,1fr)); gap:12px; margin-bottom:12px; }
+.hwW { aspect-ratio:1; border:0; text-align:left; cursor:pointer; border-radius:24px; background:var(--surface); color:var(--ink); padding:13px; display:flex; flex-direction:column; box-shadow:0 0 0 1px var(--line), 0 4px 14px rgba(23,21,15,.06); transition:transform .15s; font:inherit; min-width:0; width:auto; margin:0; }
+.hwW:active { transform:scale(.96); }
+.hwTop { display:flex; justify-content:space-between; align-items:flex-start; gap:6px; }
+.hwName { font-size:13px; font-weight:700; color:var(--muted); }
+.hwBig { font-weight:800; font-size:30px; line-height:1; letter-spacing:-.02em; margin-top:auto; }
+.hwSub { font-size:12px; color:var(--muted); margin-top:3px; }
+.hwMid { margin-top:auto; text-align:center; }
+.hwCenter { display:flex; justify-content:center; margin-top:8px; }
+.hwRing { width:var(--s); height:var(--s); border-radius:50%; background:conic-gradient(var(--c) calc(var(--p) * 1%), var(--line) 0); display:grid; place-items:center; flex:none; }
+.hwRing::before { content:''; grid-area:1/1; width:calc(100% - var(--w) * 2); height:calc(100% - var(--w) * 2); border-radius:50%; background:var(--surface); }
+.hwRing > span { grid-area:1/1; font-weight:800; font-size:13px; }
+.hwCenter .hwRing > span { font-size:19px; }
+.hwBars { display:grid; gap:5px; margin-top:10px; }
+.hwBars > span { height:6px; border-radius:9px; background:var(--line); overflow:hidden; }
+.hwBars i { display:block; height:100%; border-radius:inherit; }
+.hwSpark { display:flex; align-items:flex-end; gap:4px; height:40px; margin-top:10px; }
+.hwSpark span { flex:1; border-radius:4px 4px 2px 2px; background:var(--accent); opacity:.8; }
+.hwSpark span.today { background:var(--amber); opacity:1; }
+.hwLate { font-size:12px; font-weight:700; color:var(--bad); }
+.hwDot { width:9px; height:9px; border-radius:50%; display:inline-block; }
+.hwMarks { display:grid; grid-template-columns:repeat(13, minmax(0,1fr)); gap:3px; margin-top:10px; }
+.hwMarks span { aspect-ratio:1; border-radius:3px; background:var(--line); }
+.hwMarks span.on { background:var(--good); }
+.hwMarks span.off { background:var(--bad); }
+.hwFull { background:var(--bg); min-height:70vh; will-change:clip-path; }
+.hwBack { display:inline-flex; align-items:center; gap:6px; border:0; background:var(--surface); color:var(--ink); box-shadow:0 0 0 1px var(--line); border-radius:999px; font-weight:600; font-size:14px; padding:9px 15px; cursor:pointer; min-height:40px; margin:4px 0 12px; width:auto; }
+.hwTitle { margin:0 0 12px; }
