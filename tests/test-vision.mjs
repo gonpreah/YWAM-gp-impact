@@ -230,8 +230,11 @@ async function open(user, beta) {
   await page.setViewportSize({ width: 820, height: 1180 }); await page.waitForTimeout(300);
   const hs = await page.$$eval('#hmWidgets [data-hmw]', (e) => e.map((x) => Math.round(x.getBoundingClientRect().height)));
   ok('… on an iPad the four widgets are one size', hs.length === 4 && Math.max(...hs) - Math.min(...hs) <= 1, hs.join(','));
+  if (process.env.HW_SHOTS) { await page.addStyleTag({ content: 'nav.bottom{display:none!important}' }); const r = await page.$eval('.hwSec', (e) => e.getBoundingClientRect().top + scrollY), bt = await page.$eval('#hmWidgets', (e) => e.getBoundingClientRect().bottom + scrollY);
+    await page.screenshot({ path: process.env.HW_SHOTS + '/widgets-ipad.png', clip: { x: 0, y: r - 8, width: 820, height: bt - r + 16 }, fullPage: true }); }
   await page.setViewportSize({ width: 390, height: 844 }); await page.waitForTimeout(200);
   await page.click('[data-hmw="score"]'); await page.waitForTimeout(900);
+  if (process.env.HW_SHOTS) await page.screenshot({ path: process.env.HW_SHOTS + '/scorecard-page.png' });
   ok('… opened, it lists each number with last week’s figure and its goal, and a way to the meeting’s scorecard', /Leaders met one-on-one/.test(await page.$eval('#hwLeadScore', (e) => e.innerText)) && !!(await page.$('#hwOpenMeet')));
   await page.click('#hmBack'); await page.waitForTimeout(900);
   if (process.env.HW_SHOTS) { fs.mkdirSync(process.env.HW_SHOTS, { recursive: true });
