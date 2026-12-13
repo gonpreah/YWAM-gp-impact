@@ -6816,14 +6816,8 @@ button.hgPerson { cursor:pointer; }
 .twItem span{ display:flex; flex-direction:column; min-width:0; } .twItem b{ font-weight:600; overflow-wrap:anywhere; } .twItem small{ color:var(--muted); font-size:12px; }
 .twItem em{ font-style:normal; font-weight:800; color:var(--good); }
 
-/* Santa drawn with a white beard, and the little green grump beside him (20-game.js, Dec 2026) */
 .santaSled svg, .ssHomeIco svg, .ssSanta svg { display:inline-block; vertical-align:bottom; }
-.santaSled .santaGrump { font-size:26px; margin-left:-6px; animation:grumpBob .5s ease-in-out infinite alternate; }
-.santaFly.ltr .santaSled .santaGrump { margin-left:0; margin-right:-6px; }
 .ssHomeIco, .ssSanta { position:relative; }
-.ssGrump { position:absolute; right:-.28em; bottom:-.06em; font-size:.5em; line-height:1; }
-@keyframes grumpBob { from { transform:translateY(0) rotate(-6deg); } to { transform:translateY(-4px) rotate(6deg); } }
-@media (prefers-reduced-motion: reduce) { .santaSled .santaGrump { animation:none; } }
 
 /* ---------- Our vision: one plan for all of YWAM GP (teams/58-vision.js, Dec 2026) ---------- */
 .vsDraft { background:color-mix(in srgb, var(--amber) 18%, var(--surface)); color:var(--ink); border-radius:12px; padding:9px 12px; font-size:13px; margin:0 0 12px; }
@@ -6921,3 +6915,6 @@ body:has(.orWkBox.full) nav.bottom { display:none; }
 .hwFull { background:var(--bg); min-height:70vh; will-change:clip-path; }
 .hwBack { display:inline-flex; align-items:center; gap:6px; border:0; background:var(--surface); color:var(--ink); box-shadow:0 0 0 1px var(--line); border-radius:999px; font-weight:600; font-size:14px; padding:9px 15px; cursor:pointer; min-height:40px; margin:4px 0 12px; width:auto; }
 .hwTitle { margin:0 0 12px; }
+
+/* ---- Santa is the emoji 🎅🏻 (20-game.js, Dec 2026) ---- */
+.santaEmoji { display:inline-block; line-height:1; }

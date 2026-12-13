@@ -4717,6 +4717,7 @@ no extra call on open. `getGame(user, pin, campus)` reads the other campus on de
   not two within a minute (server `SANTA_GAP_MS`); kept in `holidayCatch` as `santa` / `santaLast`; `parts.santa`. Waits
   while the bell, a snowflake or the points sheet is up. Not under a test browser unless `gp-santa-test` is set
   (`S.santaMs` / `S.santaGapMs` / `S.santaFlyMs`).
+- **Santa is the emoji 🎅🏻** (Dec 2026, Andrew: "the Santa looks a bit weird … get rid of the green grinch and just keep the Santa"): `santaFaceSvg_()` (20-game.js) returns `<span class="santaEmoji">🎅🏻</span>` — the flying sled (with its two reindeer), the Secret Santa button and its sheet; the drawn Santa and the little green grump are gone.
 - **The points sheet when the app opens — turned off** (Nov 2026, Andrew: "stop the pop up about the leaderboard for points";
   `GAME_INTRO_ON=false` in 20-game.js, the code kept — set it to true to bring it back). As it was (the rollout, `gameIntroMaybe_`, `#gameIntro`; Uriah: "show the points when
   they open the app … that kind of explains what's what"): on My Home, the first fresh boot of each day — my points,
