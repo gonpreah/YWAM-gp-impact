@@ -205,15 +205,15 @@ try {
     ok('… adds them on Poipet, onto their school’s card', /2 students added to DTS/.test(await page.textContent('#stuAddDone')) && /Kanha Sok/.test(await page.textContent('[data-stuschool="dts"]')) &&
       mem.candidates.filter(c => c.campus === 'poipet' && ['Kanha Sok', 'Bopha Mey'].includes(c.name)).length === 2);
     ok('… each one’s own link is there too, folded', (await page.$$('#stuAddOne [data-stuone]')).length === 2);
-    await page.click('[data-stuschool="dts"] [data-stuinvite]'); await page.waitForTimeout(300);
-    ok('Invite to app asks how many people not on the list may also join (only the list, for a school with names)', (await page.$$('[data-stuschool="dts"] [data-stuseats]')).length === 5 && !!(await page.$('[data-stuschool="dts"] [data-stuseats$="|0"].on')));
-    await page.click('[data-stuschool="dts"] [data-stuseats$="|10"]'); await page.waitForTimeout(200);
-    await page.click('[data-stuschool="dts"] [data-stulinkmake]'); await page.waitForTimeout(900);
-    const url = await page.$eval('[data-stuschool="dts"] .stuLinkUrl', e => e.value).catch(() => '');
-    const msg = await page.$eval('[data-stuschool="dts"] .stuLinkMsg', e => e.value).catch(() => '');
-    const L = mem.schoolLinks && mem.schoolLinks['poipet|dts'];
+    await page.click('[data-stuschool="dbs"] [data-stuinvite]'); await page.waitForTimeout(300);
+    ok('Invite to app asks how many people not on the list may also join (only the list, for a school with names) — here DBS; plain DTS asks which DTS first', (await page.$$('[data-stuschool="dbs"] [data-stuseats]')).length === 5 && !!(await page.$('[data-stuschool="dbs"] [data-stuseats$="|0"].on')));
+    await page.click('[data-stuschool="dbs"] [data-stuseats$="|10"]'); await page.waitForTimeout(200);
+    await page.click('[data-stuschool="dbs"] [data-stulinkmake]'); await page.waitForTimeout(900);
+    const url = await page.$eval('[data-stuschool="dbs"] .stuLinkUrl', e => e.value).catch(() => '');
+    const msg = await page.$eval('[data-stuschool="dbs"] .stuLinkMsg', e => e.value).catch(() => '');
+    const L = mem.schoolLinks && mem.schoolLinks['poipet|dbs'];
     ok('… Make the link shows it with the message, and 10 places for typed names', /teams\.html\?school=[a-f0-9]{48}$/.test(url) && /type it/i.test(msg) && L && L.seats === 10, url);
-    await page.click('[data-stuschool="dts"] [data-stulinkcopy]'); await page.waitForTimeout(200);
+    await page.click('[data-stuschool="dbs"] [data-stulinkcopy]'); await page.waitForTimeout(200);
     const clip = await page.evaluate(() => navigator.clipboard.readText()).catch(() => '');
     ok('… Copy the message copies it with the link', clip.includes(url) && /Google/.test(clip), clip.slice(0, 80));
     await shot(page, '#main', 'admin-students');
@@ -277,11 +277,35 @@ try {
     ok('… Back to Admin returns to the campus’s schools', !!(await page.$('[data-stuschool="dts"]')) && (await page.evaluate(() => S.stuAdd && S.stuAdd.campus)) === 'poipet');
     await ctx.close();
   }
+  { /* Which DTS? Poipet's DTS has no school set up, so its card asks first — the link is then for "DTS · October 2026" alone */
+    const { ctx, page } = await open(staffInit('ada'));
+    await page.evaluate(() => { S.view = 'admin'; S.adminSub = 'add'; S.addCat = 'stu'; S.stuAdd = { campus: 'poipet' }; render(); }); await page.waitForTimeout(900);
+    ok('Poipet’s plain DTS card asks which DTS it is, and makes no link until it is said', !!(await page.$('[data-stuschool="dts"] #stuDtsForm')) && !(await page.$('[data-stuschool="dts"] [data-stuinvite]')) && !(await page.$('[data-stuschool="dts"] [data-stulinkmake]')));
+    await page.fill('#stuDtsName', 'October 2026'); await page.fill('#stuDtsFrom', '2026-10-05');
+    await shot(page, '[data-stuschool="dts"]', 'which-dts');
+    await page.click('#stuDtsSave'); await page.waitForTimeout(1500);
+    const db = mem['dtsDb:poipet'] || { schools: [] }, sc = (db.schools || []).find(x => x.name === 'October 2026') || {};
+    const key = 'dts:' + sc.id;
+    ok('… Make it this school sets up DTS · October 2026 and puts the DTS students in it', !!sc.id && sc.from === '2026-10-05' && sc.year === 2026 &&
+      ['Sokha Chan', 'Dara Lim', 'Vanna Ouk'].every(n => { const c = mem.candidates.find(x => x.name === n); return c && c.dts && c.dts.schoolId === sc.id; }));
+    ok('… the card is that school now, with Invite to app', !!(await page.$('[data-stuschool="' + key + '"]')) && /DTS · October 2026/.test(await page.textContent('[data-stuschool="' + key + '"]')) && !(await page.$('[data-stuschool="dts"]')));
+    ok('… the link already made for “DTS” belongs to it now, the same link', !!(mem.schoolLinks || {})['poipet|' + key] && !(mem.schoolLinks || {})['poipet|dts']);
+    const inf = await call('schoolAppInfo', [link.token]);
+    ok('… so the link the class has says DTS · October 2026', inf.ok && inf.school === 'DTS · October 2026', JSON.stringify(inf).slice(0, 160));
+    const ad = await call('adminAddStudents', ['ada', '1234', { campus: 'poipet', school: key, names: ['Late Student'] }]);
+    const late = mem.candidates.find(c => c.name === 'Late Student');
+    ok('… names added by hand go into that school by its key', ad.ok && late && late.school === 'dts' && late.dts && late.dts.schoolId === sc.id && ad.group && ad.group.key === key);
+    ok('… a school that isn’t set up there is refused', (await call('adminAddStudents', ['ada', '1234', { campus: 'poipet', school: 'dts:nope', names: ['X Y'] }])).err === 'school');
+    ok('… and nobody outside the DTS can name one', (await call('stuDtsSchool', ['cafe', '1234', 'poipet', { name: 'Jan 2027', from: '2027-01-10' }])).err === 'not_authorized');
+    await page.click('#stuAddHandOpen'); await page.waitForTimeout(200);
+    ok('… Add names by hand offers the school by name', !!(await page.$('[data-stuaddschool="' + key + '"]')) && /DTS · October 2026/.test(await page.textContent('#stuAddSchools')));
+    await ctx.close();
+  }
   { /* the Poipet DTS staff: My Ministry → Our tools → Our students */
     const { ctx, page } = await open(staffInit('piseth'));
     await page.evaluate(() => { S.view = 'ministry'; render(); }); await page.waitForTimeout(500);
     await mmGo(page, 'stus'); await page.waitForTimeout(900);
-    ok('the Poipet DTS staff have Our students on My Ministry', !!(await page.$('#stuMin')) && (await page.$$('#stuMin [data-stumin]')).length === 5 && /2 in the app/.test(await page.textContent('#stuMin')));
+    ok('the Poipet DTS staff have Our students on My Ministry', !!(await page.$('#stuMin')) && (await page.$$('#stuMin [data-stumin]')).length === 6 && /2 in the app/.test(await page.textContent('#stuMin')));
     ok('… with each student’s type and strengths when shared, and See their app', !!(await page.$('#stuMin [data-stuminsee]')) && /ENFP/.test(await page.textContent('#stuMin')));
     ok('… and the class link to make and send', !!(await page.$('#stuMin [data-stulinkmake]')));
     await shot(page, '#stuMin', 'staff-our-students');
@@ -291,7 +315,7 @@ try {
     const { ctx, page } = await open({ fn: (a) => localStorage.setItem('gp-student', JSON.stringify(a)), arg: { user: j1.user, pin: j1.token } }, { url: '/teams.html?student=1' });
     await page.waitForTimeout(500);
     await page.$eval('#stuClass', e => e.scrollIntoView()).catch(() => {}); await shot(page, '#main', 'student-home');
-    ok('the student app shows My class, with a classmate’s type and Top 5', !!(await page.$('#stuClass')) && (await page.$$('#stuClass [data-stuclass]')).length === 5 && /ENFP/.test(await page.textContent('#stuClass')) && (await page.$$('#stuClass .gsChip, #stuClass .sChips span')).length >= 5);
+    ok('the student app shows My class, with a classmate’s type and Top 5', !!(await page.$('#stuClass')) && (await page.$$('#stuClass [data-stuclass]')).length === 6 && /ENFP/.test(await page.textContent('#stuClass')) && (await page.$$('#stuClass .gsChip, #stuClass .sChips span')).length >= 5);
     await ctx.close();
     const s2 = await open({ fn: (a) => localStorage.setItem('gp-student', JSON.stringify(a)), arg: { user: j1.user, pin: j1.token } }, { url: '/teams.html?student=1', small: true });
     await s2.page.waitForTimeout(500);

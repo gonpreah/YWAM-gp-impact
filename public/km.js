@@ -21,6 +21,18 @@
     t() falls back to the English key when a string is missing, so adding entries
     is always safe and never breaks a page.  */
 var PENDING_KM = {
+  "Say which DTS this is first, so its link is for that school and nobody else.": "សូមប្រាប់ជាមុនសិនថាវាជា DTS មួយណា ដើម្បីឲ្យតំណរបស់វាសម្រាប់តែសាលានោះ ហើយមិនសម្រាប់អ្នកផ្សេង។",
+  "Set up a DTS school, so its students and its link belong to it.": "រៀបចំសាលា DTS មួយ ដើម្បីឲ្យសិស្ស និងតំណរបស់វាជាកម្មសិទ្ធិរបស់សាលានោះ។",
+  "Which DTS?": "DTS មួយណា?",
+  "e.g. October 2026": "ឧ. ខែតុលា ២០២៦",
+  "Ends (if known)": "បញ្ចប់ (បើដឹង)",
+  "Make it this school": "ធ្វើឲ្យវាជាសាលានេះ",
+  "Set up a DTS school": "រៀបចំសាលា DTS មួយ",
+  "Say which DTS — for example October 2026.": "សូមប្រាប់ថា DTS មួយណា — ឧទាហរណ៍ ខែតុលា ២០២៦។",
+  "Add the day it starts, or the year in its name.": "សូមបន្ថែមថ្ងៃដែលវាចាប់ផ្តើម ឬឆ្នាំនៅក្នុងឈ្មោះរបស់វា។",
+  "Check the name and the dates.": "សូមពិនិត្យឈ្មោះ និងកាលបរិច្ឆេទ។",
+  "Only admins and the DTS staff can do this.": "មានតែអ្នកគ្រប់គ្រង និងបុគ្គលិក DTS ទេដែលអាចធ្វើការនេះបាន។",
+  "{school} is set up — its link is for it alone.": "{school} ត្រូវបានរៀបចំហើយ — តំណរបស់វាសម្រាប់តែសាលានោះប៉ុណ្ណោះ។",
   "Could not open the student app": "មិនអាចបើកកម្មវិធីសិស្សបានទេ",
   "{school} as its students see it — live, read only": "{school} ដូចដែលសិស្សរបស់វាឃើញ — ផ្ទាល់ អានបានតែប៉ុណ្ណោះ",
   "Viewing {name}’s app — live, read only": "កំពុងមើលកម្មវិធីរបស់ {name} — ផ្ទាល់ អានបានតែប៉ុណ្ណោះ",
