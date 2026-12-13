@@ -8453,7 +8453,7 @@ const VISION_DEFAULT = {
     { id: 'g_poipet', title: 'Make Poipet safe', finish: 'Poipet’s fire hazards fixed and a deferred-maintenance fund started.', ways: 'An electrician’s survey, a costed repair list, saving monthly.' },
     { id: 'g_siemreap', title: 'Move toward owning Siem Reap’s campus', finish: 'The amount leadership sets raised toward the purchase.', ways: 'Agree the price and a fundraising plan.' },
     { id: 'g_leaders', title: 'Train more leaders each year, toward doubling', finish: 'More people trained across both campuses than this year (numbers to be set).', ways: 'Schools, staff training, UofN sponsorship.' },
-    { id: 'g_campuses', title: 'Help other campuses grow', finish: '30 campuses trained and using our systems, for example at one weekend training.', ways: 'Training in EOS, the app, web and social media.' },
+    { id: 'g_campuses', title: 'Help other campuses grow', finish: '30 campuses trained (for example at one weekend training); 15 of them using our systems.', ways: 'Training in EOS, the app, web and social media.' },
     { id: 'g_hub', title: 'Launch the Phnom Penh hub', finish: 'The hub team in place and running.', ways: 'Name who leads it and write its one-page plan.' }]
 };
 function visionEditor_(s) { return !!(s && !isApplicant_(s) && s.active !== false && !s.archived && (s.isAdmin || gpHome_(s) || gpRolesOf_(s).length > 0)); }
