@@ -11818,6 +11818,21 @@ async function dutyPeople_(campus, week, extras) {
       const g = { id: 'team_' + t.id, kind: 'team', label: t.name, names: [] };
       if (idx.length < 7) g.days = idx;
       const c = t.candidateId && byCand[t.candidateId];
+      /* when the team is out on its outreach this week (Dec 2026, Andrew: "outreach teams are out doing ministry, and so they're not
+         able to come and help out with the kitchen"): its published schedule as the team sees it (cand.portal.outreach — local outreach
+         included, the base's own weekly rhythm left out), by day of this week, so the page can say who clashes with which row */
+      const ov = c && c.portal && c.portal.outreach && Array.isArray(c.portal.outreach.visits) ? c.portal.outreach.visits : [];
+      const busy = [];
+      ov.forEach(function (v) {
+        if (!v || v.base || !v.date) return;
+        const last = v.allDay && v.end && v.end > v.date ? v.end : v.date;
+        days7.forEach(function (d, i) {
+          if (d < v.date || d > last || busy.length >= 60) return;
+          busy.push({ d: i, from: v.allDay ? '' : String(v.from || '').slice(0, 5), to: v.allDay ? '' : String(v.to || '').slice(0, 5), all: !!v.allDay,
+            what: String(v.ministry || '').slice(0, 60), group: String(v.group || '').slice(0, 30) });
+        });
+      });
+      if (busy.length) g.busy = busy;
       if (c) {
         const a = teamAnswers_(c);
         put(g, a.leaderName || c.name, idx);

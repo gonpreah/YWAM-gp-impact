@@ -6966,3 +6966,9 @@ body:has(.orWkBox.full) nav.bottom { display:none; }
 @media (max-width:359px) { .hwGrid { grid-template-columns:1fr; } }
 /* ---- Santa is the emoji 🎅🏻 (20-game.js, Dec 2026) ---- */
 .santaEmoji { display:inline-block; line-height:1; }
+/* ---- the weekly schedules: a team out on its outreach (07-health-leave.js schedClash_, Dec 2026) ---- */
+.hospChip.busy { border-style:dashed; border-color:var(--amber); background:var(--surface); }
+.hospChip.busy.on { border-style:solid; }
+.schedBusy { color:var(--amberDeep, var(--muted)); font-weight:600; }
+.schedOut small { color:var(--muted); }
+.schedClash { border-color:var(--amber); }

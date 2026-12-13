@@ -3551,6 +3551,16 @@ names, a `span` row (Pray – Announcements) has one `cells['row|all']`, `off` d
   a day's meals fill one after another without closing it; a row of chips a group (`#schedGrps`, `[data-schedgrp]`, `S.schedGrp`,
   kept while moving between boxes) shows just one team, school or staff group; each name and group label carries the team's letters.
   The cooking marks today's column (`th.today`, `schedToday_`) and every other row is lightly striped. Khmer §241.
+- **A team out on its outreach** (Dec 2026, Andrew: "outreach teams are out doing ministry, and so they're not able to come and help out with the
+  kitchen … make it easy to see … for these people they're not available"): `dutyPeople_` gives each team group `busy` = [{d (0 Sun … 6 Sat),
+  from, to, all, what, group}] from its published outreach schedule as the team sees it (`cand.portal.outreach.visits`, local outreach included,
+  the base's weekly rhythm — `base` — left out; an all-day visit with `end` on each of its days; ≤60). The editor (07-health-leave.js) works out
+  each cooking row's time from its own words (`schedRowWins_`: "Breakfast 7:30" + "Cooking 6:00" → 6:00–8:00, hours before 7 read as
+  afternoon unless the row says breakfast / morning; a row with no time is the half hour either side of the end of the one above; the morning
+  chores take their title's time, 8–8:30, Mon–Fri). `schedClash_` → a name in a clashing box is marked in red (`schedFlag_`: "🚐 On outreach
+  5:00 PM–8:00 PM · Community Night", or "On outreach Wed" for a week-long box), the week's note lists each team's outreach (`[data-schedout]`)
+  and the clashes (`#schedClash`), and the picker marks the team "🚐 On outreach …" (`.hospChip.busy`, `data-dbusy`) after the people who are
+  free — still pickable, since a visit may be one group of the team. tests/test-duty.mjs, test-duty-page.mjs. Khmer §265.
 - **The office and the media room's chore** (Dec 2026, Andrew): "Sweep and mop inside and outside the room. Clean the bathroom and take out
   the trash." (`DUTY_TEMPLATES`). Weeks made before carry their own words, so `dutyChoresText_` (in `getDutyDoc_`) brings the old words up to
   date on every read, only where they are exactly the old ones; anything Hospitality wrote stays.
