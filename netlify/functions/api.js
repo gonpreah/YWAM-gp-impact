@@ -16038,7 +16038,11 @@ async function teamAppView(username, pin, candidateId) {
   if (!candidateId) return { ok: false, err: 'not_found' };
   const a = await teamAppGate_(username, pin, candidateId); if (a.out) return a.out;
   const lead = teamPhotoPeople_(a.cand).find(function (p) { return p.key === 'leader'; }) || {};
-  return teamBootOut_({ cand: a.cand, key: 'leader', s: { id: 'view', name: lead.name || teamName_(a.cand), email: '' } }, true);
+  const out = await teamBootOut_({ cand: a.cand, key: 'leader', s: { id: 'view', name: lead.name || teamName_(a.cand), email: '' } }, true);
+  /* and what each person chose to show from their strengths tests (Dec 2026, Andrew: "if the team enters metrics or if they do the
+     strengths finders, it shows it") — the team's own Our strengths page, as the team sees it */
+  if (out && out.ok) out.teamTests = await teamTestsOut_({ s: { id: '' }, cand: a.cand });
+  return out;
 }
 async function teamCall(username, pin, fn, args) {
   if (!Object.prototype.hasOwnProperty.call(TEAM_APP_FNS, fn)) return { ok: false, err: 'team' };
@@ -16683,6 +16687,9 @@ async function stuClassmates_(cand, meId) {
   const campus = cand.campus || PORTAL_DEFAULT_CAMPUS, cands = await getCandidates_();
   const g = (await appGroups_(campus, cands)).find(function (x) { return x.members.some(function (m) { return m.id === cand.id; }); });
   if (!g) return null;
+  return stuClassOf_(g, meId, cands);
+}
+async function stuClassOf_(g, meId, cands) {
   const staff = await getStaff_(), byId = {}; staff.forEach(function (r) { if (r && r.id) byId[r.id] = r; });
   const cById = {}; cands.forEach(function (c) { if (c) cById[c.id] = c; });
   const people = await Promise.all(g.members.filter(function (m) { return m.ok; }).map(async function (m) {
@@ -16979,6 +16986,32 @@ async function studentsArchive(username, pin, candIds, reason) {
   if (n) await writeJSON('candidates', rows);
   if (n) for (const cp of Object.keys(PIPE_SCHOOLS)) await pipeSyncSafe_(cp);   // the school finished: they count as graduated
   return Object.assign({ archived: n }, await studentsAdmin(username, pin));
+}
+/* A school's student app, as its students see it, with its real class (Dec 2026, Andrew: "as admin, be able to see the live data view of
+   the student view of the school"): the same gate as Our students (stuSchoolStaff_ — that school's staff and leaders, the Leadership
+   Development director, HR of the campus, admins). The class with what each chose to share, this week's published schedules, the mentors
+   to choose from, the Library — and nobody's own goals, habits or notes; `students` lists who is in the app, so one student's own app
+   (studentAdminView) is a tap away. Nothing is written. */
+async function schoolAppView(username, pin, campus, key) {
+  const s = await verifyStaff_(username, pin);
+  if (!s) return { ok: false };
+  key = String(key || '').slice(0, 80);
+  const school = key.split(':')[0];
+  if (!Object.prototype.hasOwnProperty.call(PORTAL_CAMPUSES, campus) || PORTAL_CAMPUSES[campus].indexOf(school) === -1) return { ok: false, err: 'school' };
+  if (!stuSchoolStaff_(s, campus, school)) return { ok: false, err: 'not_authorized' };
+  const cands = await getCandidates_(), g = await appGroupFor_(campus, key, cands);
+  if (!g) return { ok: false, err: 'not_found' };
+  const staff = await getStaff_(), byId = {}; staff.forEach(function (r) { if (r && r.id) byId[r.id] = r; });
+  const cById = {}; cands.forEach(function (c) { if (c) cById[c.id] = c; });
+  const acc = await viewAccess_();
+  const me = { id: 'school-view', name: g.label, username: '', campus: campus, dept: '', ministry: '', role: 'Student', photo: '', mentorId: '', mentorStatus: '', student: true, school: school, isAdmin: false };
+  const boot = { ok: true, student: true, staff: me, profile: { email: '', mentorStatus: '', sex: '', personality: null, gstrengths: null },
+    roster: await stuMentors_(), logs: [], habits: habitsOf_({}), bibleDay: 0, goals: [], checkins: [], mentees: [], mentorRequests: [], smartGoals: [], tasks: [],
+    oneOnOnes: [], broadcasts: [], libRead: {}, schedules: await stuSchedules_(campus), reqDocs: [], required: null,
+    classmates: viewOn_(acc, 'student', 'class') ? await stuClassOf_(g, '', cands) : null, access: { off: acc.student.off } };
+  const students = g.members.filter(function (m) { const c = cById[m.id]; return c && c.staffId && byId[c.staffId]; })
+    .map(function (m) { return { candId: m.id, name: m.name }; }).sort(function (x, y) { return x.name.localeCompare(y.name); });
+  return { ok: true, campus: campus, key: g.key, label: g.label, boot: boot, students: students };
 }
 async function studentAdminView(username, pin, candId) {
   const s = await verifyStaff_(username, pin);
@@ -25862,6 +25895,7 @@ const HANDLERS = {
   studentsList: function (a) { return studentsList(a[0], a[1]); },
   studentMakeProfile: function (a) { return studentMakeProfile(a[0], a[1], a[2], a[3]); },
   studentsAdmin: function (a) { return studentsAdmin(a[0], a[1]); },
+  schoolAppView: function (a) { return schoolAppView(a[0], a[1], a[2], a[3]); },
   studentAdminView: function (a) { return studentAdminView(a[0], a[1], a[2]); },
   studentsArchive: function (a) { return studentsArchive(a[0], a[1], a[2], a[3]); },
   portalJoinInfo: function (a) { return portalJoinInfo(a[0]); },

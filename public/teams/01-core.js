@@ -295,7 +295,7 @@ var STUDENT_FNS_C={ getMyBoot:1, saveGoals:1, saveDaily:1, saveMyHabits:1, saveM
 var STUDENT_VIEWS=['week','sched','library','ptest','ptype','gtest','gstr'];
 function gpStudentArgs_(fn, args){ args=args||[]; return [args[0], args[1], fn, args.slice(2)]; }
 function run(fn, args, onOk, onErr){
-  if(S.stuPreview){   // an admin looking at a student's app: nothing goes out, nothing is saved
+  if(S.stuPreview && fn!=='studentAdminView' && fn!=='schoolAppView'){   // an admin looking at a student's app: nothing goes out, nothing is saved (but the view itself, live — ↻ and See it as)
     if(/^(save|lib|studentSetMentor)/.test(fn)) showMsg(t('Just a preview — nothing is saved.'));
     var pv={ ok:false, err:'preview' }, sc=S.sched;
     if(fn==='getDuty'){   // a week's schedule: the published ones that came with the student's boot
@@ -310,7 +310,7 @@ function run(fn, args, onOk, onErr){
     if(!/^(get|list)/.test(fn) && !DEMO_QUIET[fn]) gpDemoNote_();
     return run('demoCall', [fn, args], onOk, onErr);
   }
-  if(S.student && fn!=='studentCall'){
+  if(S.student && !S.stuPreview && fn!=='studentCall'){
     if(STUDENT_FNS_C[fn]) return run('studentCall', gpStudentArgs_(fn, args), onOk, onErr);
     if(onOk) setTimeout(function(){ onOk({ ok:false, err:'student' }); }, 0);
     return;
@@ -804,6 +804,7 @@ function gpResumeView_(){
   try { if(sessionStorage.getItem('gp-uv-back')){ sessionStorage.removeItem('gp-uv-back'); sessionStorage.removeItem('gp-stu-back'); S.view='admin'; S.adminSub='uview'; return; } } catch(e){}   // back from Admin → User view
   try { var smm=sessionStorage.getItem('gp-stu-back-mm'); if(smm){ sessionStorage.removeItem('gp-stu-back-mm'); var sp=smm.split('|'); S.view='ministry'; if(sp.length===2){ S.mmBrowseDept=sp[0]; S.mmBrowseMinistry=sp[1]; } S.mmTab='stus'; S.stuMin=null; return; } } catch(e){}   // back from a student's app, to My Ministry → Our students (62-students.js)
   try { var sb=sessionStorage.getItem('gp-stu-back');
+    if(sb && sb.indexOf('school:')===0){ sessionStorage.removeItem('gp-stu-back'); S.view='admin'; S.adminSub='add'; S.addCat='stu'; S.stuAdd={ campus:sb.slice(7) }; return; }   // back from a school's live view
     if(sb){ sessionStorage.removeItem('gp-stu-back'); S.view='admin'; S.adminSub=sb==='sample' ? 'add' : 'stuone'; S.addCat='stu'; S.stuAdd={ all:true }; S.adminStuId=sb==='sample' ? null : sb; S.adminStuView=null; S.adminStu=null; return; } } catch(e){}   // Admin → Add people → Students (Dec 2026)
   try { var rv=sessionStorage.getItem('gp-resume');
     if(rv){ sessionStorage.removeItem('gp-resume'); if(['week','base','team','health','library','ministry','mentor','goals','leave','admin'].indexOf(rv)>-1) S.view=rv; } } catch(e){}

@@ -216,7 +216,8 @@ ok('… someone at the Cafe doesn’t, and nor does a team member through the st
   const v = await call('teamAppView', ['ola', '1234', 'c_team']);
   ok('staff who work with the team open its app as its leader opens it: its name, dates, people, outreach', v.ok && v.teamApp && v.team.name === 'Grace Church' && v.team.leader === true && v.team.people.length === 4 && v.outreach && v.outreach.visits.length === 1 && v.team.from === day(-8));
   ok('… with everyone on the team, in the app or not yet', v.view && v.view.joined.length === 4 && v.view.joined.find(p => p.key === 'm1').joined === true && v.view.joined.find(p => p.key === 'leader').joined === true && v.view.joined.find(p => p.key === 'm2').joined === false);
-  ok('… never anyone’s own tests, Bible reading or email', JSON.stringify(v.profile) === '{}' && v.bible === null && !JSON.stringify(v).includes('mia@gmail.com') && !JSON.stringify(v).includes('ENFP'));
+  ok('… never anyone’s own tests, Bible reading or email', JSON.stringify(v.profile) === '{}' && v.bible === null && !JSON.stringify(v).includes('mia@gmail.com') && !JSON.stringify(Object.assign({}, v, { teamTests: null })).includes('ENFP'));
+  ok('… but the team’s Our strengths as the team sees it: what each chose to show', v.teamTests && v.teamTests.ok && v.teamTests.people.some(p => p.type === 'ENFP') && !v.teamTests.people.some(p => p.type === 'ISTJ') && !JSON.stringify(v.teamTests).includes('"scores"'));
   ok('… and nothing is written', JSON.stringify(mem) === before);
   ok('someone at the Cafe can’t, nor a team member, nor a wrong PIN, nor with no team named', (await call('teamAppView', ['cora', '1234', 'c_team'])).err === 'not_authorized' && !(await call('teamAppView', [MIA.user, MIA.pin, 'c_team'])).ok && !(await call('teamAppView', ['ola', '9999', 'c_team'])).ok && (await call('teamAppView', ['ola', '1234', ''])).err === 'not_found');
 }
@@ -482,6 +483,12 @@ ok('👁 See their team app: the team’s own Home with its real data, under a b
 ok('… with how many of the team are in the app', /3 of 4 have joined the app/.test(await txt(page, '#tvWho')));
 await page.click('#tvWhoBtn'); await page.waitForTimeout(200);
 ok('… a tap lists who is in and who isn’t yet', /Not in the app yet · 1/.test(await txt(page, '#tvWho')) && /Co Cora/.test(await txt(page, '[data-tvwho="co|0"]')) && !(await page.$('[data-tvwho="co|0"].in')) && !!(await page.$('[data-tvwho="m2"].in')) && !!(await page.$('[data-tvwho="m1"].in')));
+await page.evaluate(() => teamTestsOpen_()); await page.waitForTimeout(300);
+ok('… its Our strengths shows what the team has shared', /ENFP/.test(await txt(page, '#teamTestsTeam')));
+{ const t2 = mem['tests:c_team']; const mid = mem.staff.find(x => x.username === MIA.user).id;
+  t2.people.zz = { name: 'New Member', personality: { type: 'ESTP', share: true } }; mem['tests:c_team'] = t2; }
+await page.click('#tvRefresh'); await page.waitForTimeout(800);
+ok('… and ↻ Refresh shows what the team did since: a new strengths result', /ESTP/.test(await txt(page, '#teamTestsTeam')));
 await page.click('[data-tab="tout"]'); await page.waitForTimeout(300);
 ok('… its outreach schedule is the real one', /Bring guitars|Old Base/.test(await txt(page, '#main')));
 await page.click('#tvBack');

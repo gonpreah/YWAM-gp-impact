@@ -119,6 +119,14 @@ ok('… someone already joined can’t make a second account from their name', (
 await call('adminAddStudents', ['ada', '1234', { campus: 'siemreap', school: 'bcs', names: ['Bopha Seng'] }]);
 const bopha = mem.candidates.find(c => c.name === 'Bopha Seng');
 ok('… someone on the list without an account uses it too', (await call('schoolAppJoin', [pl.token, bopha.id, '', '', { username: 'bopha.bcs', pin: '2468' }])).ok && (mem.staff.find(x => x.username === 'bopha.bcs') || {}).campus === 'siemreap');
+
+/* a school's student app, live, for its staff and admins */
+const sv = await call('schoolAppView', ['piseth', '1234', 'poipet', 'dts']);
+ok('the school’s staff open its student app as the class sees it: the class with what each shared, nobody’s own goals', sv.ok && sv.boot && sv.boot.student && sv.boot.staff.id === 'school-view' &&
+  sv.boot.classmates && sv.boot.classmates.people.some(p => p.type === 'ENFP') && sv.boot.goals.length === 0 && sv.boot.logs.length === 0 && sv.students.length >= 2 && sv.students.every(x => x.candId && x.name), JSON.stringify(sv).slice(0, 300));
+ok('… an admin too, any campus', (await call('schoolAppView', ['ada', '1234', 'siemreap', 'bcs'])).ok);
+ok('… not another campus’s staff, nor someone outside the school, nor a school the campus doesn’t run', (await call('schoolAppView', ['sreyna', '1234', 'poipet', 'dts'])).err === 'not_authorized' &&
+  (await call('schoolAppView', ['cafe', '1234', 'poipet', 'dts'])).err === 'not_authorized' && (await call('schoolAppView', ['ada', '1234', 'poipet', 'sms'])).err === 'school');
 const pdbs = await call('schoolStudents', ['piseth', '1234', 'poipet', 'dbs']);
 ok('… and Poipet’s list never shows them', pdbs.ok === false || !(pdbs.students || []).some(x => x.name === 'Mony Pen'));
 ok('a link’s places can’t be more than 80', (await call('schoolAppLink', ['ada', '1234', 'poipet', 'dbs', true, 500])).seats === 80);
@@ -247,6 +255,26 @@ try {
     await page.fill('#tjPinPin2', '1357'); await shot(page, '#teamJoin', 'join-pin');
     await page.click('#tjPinGo'); await page.waitForTimeout(1500);
     ok('… then they are in the student app, with an account on Poipet', !!(await page.$('#stuHero')) && (mem.staff.find(x => x.username === 'chea.dbs') || {}).campus === 'poipet');
+    await ctx.close();
+  }
+  { /* Admin → Add people → Students → a school's card → 👁 See the student app: live, switch to one student, refresh */
+    const { ctx, page } = await open(staffInit('ada'));
+    await page.evaluate(() => { S.view = 'admin'; S.adminSub = 'add'; S.addCat = 'stu'; S.stuAdd = { campus: 'poipet' }; render(); }); await page.waitForTimeout(900);
+    ok('each school’s card has 👁 See the student app', !!(await page.$('[data-stuschool="dts"] [data-stuschoolsee="dts"]')));
+    await page.click('[data-stuschool="dts"] [data-stuschoolsee="dts"]'); await page.waitForTimeout(1200);
+    ok('… it opens the student app as the class sees it, live, with the class and its strengths', !!(await page.$('#stuHero')) && /as its students see it — live/.test(await page.textContent('.stuPreviewBar')) && /ENFP/.test(await page.textContent('#stuClass')));
+    await shot(page, '#main', 'school-live-view');
+    const opts = await page.$$eval('#stuPreviewAs option', os => os.map(o => o.value));
+    ok('… See it as: the class, or each student in the app', opts[0] === '' && opts.length >= 3);
+    await page.selectOption('#stuPreviewAs', opts[1]); await page.waitForTimeout(1200);
+    ok('… choosing a student opens their own app, live, the switch still there', /Viewing .*’s app — live/.test(await page.textContent('.stuPreviewBar')) && !!(await page.$('#stuPreviewAs')) && (await page.$eval('#stuPreviewAs', e => e.value)) === opts[1]);
+    { const acct = mem.staff.find(x => x.username === j1.user); const d = mem['stu:' + acct.id] || {}; const wk = await page.evaluate(() => thisWeek());
+      d.goals = [{ staffId: acct.id, week: wk, year: new Date().getFullYear(), items: [{ text: 'Memorise Psalm 23', pct: 40 }] }]; mem['stu:' + acct.id] = d; }
+    if (opts.indexOf(sokha.id) > -1) { await page.selectOption('#stuPreviewAs', sokha.id); await page.waitForTimeout(1200); }
+    await page.click('#stuPreviewRefresh'); await page.waitForTimeout(1200);
+    ok('… and ↻ Refresh shows what they did since (a goal set)', /Memorise Psalm 23/.test(await page.textContent('#main')));
+    await page.click('#stuPreviewExit'); await page.waitForTimeout(1500);
+    ok('… Back to Admin returns to the campus’s schools', !!(await page.$('[data-stuschool="dts"]')) && (await page.evaluate(() => S.stuAdd && S.stuAdd.campus)) === 'poipet');
     await ctx.close();
   }
   { /* the Poipet DTS staff: My Ministry → Our tools → Our students */

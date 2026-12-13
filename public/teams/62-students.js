@@ -123,7 +123,8 @@ function stuAdminHtml_(){
         (g.link && g.link.has ? ' · 📲 '+esc(t('has a link')) : '')+'</p>'+
       (ms.length ? '<div class="stuNames">'+ms.map(function(m){ return '<span class="stuName'+(m.joined?' in':'')+(m.ok?'':' wait')+'">'+(m.joined?'✓ ':m.ok?'':'⏳ ')+esc(m.name)+'</span>'; }).join('')+'</div>'+
         (acc<ms.length ? '<p class="hint" style="margin:6px 0 0">'+esc(t('⏳ still applying — the app opens once they are accepted.'))+'</p>' : '') : '')+
-      (open ? stuLinkBoxHtml_(id, g, A.urls[id]) : '<button class="btn" data-stuinvite="'+esc(g.key)+'" style="margin-top:10px">📲 '+esc(t('Invite to app'))+'</button>')+'</div>';
+      (open ? stuLinkBoxHtml_(id, g, A.urls[id]) : '<button class="btn" data-stuinvite="'+esc(g.key)+'" style="margin-top:10px">📲 '+esc(t('Invite to app'))+'</button>')+
+      '<button class="btn ghost" data-stuschoolsee="'+esc(g.key)+'" style="margin-top:8px">👁 '+esc(t('See the student app'))+(joined ? ' · '+esc(gpT('{n} in it',{n:joined})) : '')+'</button></div>';
   }).join('');
   /* every profile (what HR → Students was): the profiles, See their app, archive a finished school */
   h+='<details class="stuAllFold" id="stuAllFold"'+(A.all?' open':'')+'><summary>📋 '+esc(t('Every student profile — see their app, or archive a finished school'))+'</summary>'+
@@ -159,6 +160,7 @@ function bindStuAdmin_(){
   document.querySelectorAll('[data-stuone]').forEach(function(b){ b.onclick=function(){ var x=((A.result && A.result.added)||[]).filter(function(y){ return y.id===b.getAttribute('data-stuone'); })[0];
     if(x) gpCopyText_(stuOneMsg_(x.name, stuJoinUrl_(x.invite))); }; });
   document.querySelectorAll('[data-stuinvite]').forEach(function(b){ b.onclick=function(){ gpTap(); A.inv[b.getAttribute('data-stuinvite')]=true; render(); }; });
+  document.querySelectorAll('[data-stuschoolsee]').forEach(function(b){ b.onclick=function(){ gpTap(); stuSchoolViewOpen_(A.campus, b.getAttribute('data-stuschoolsee'), b); }; });
   var list=stuSchoolsOf_(A.campus)||[];
   stuLinkBind_(function(id){ return list[+String(id).replace('stuSchoolLink_','')]; }, function(){ return A.campus; }, function(id, url){ A.urls[id]=url; });
   var fold=document.getElementById('stuAllFold'); if(fold) fold.ontoggle=function(){ if(fold.open!==A.all){ A.all=fold.open; render(); } };
@@ -203,7 +205,8 @@ function stuMinHtml_(sel){
   if(!M.ok) return h+'<p class="sub">'+esc(M.err==='not_authorized' ? t('Only this school’s staff can see its students.') : t('Could not load'))+'</p></div>';
   var st=M.students||[], joined=st.filter(function(x){ return x.joined; }).length;
   h+='<p class="sub" style="margin:0 0 10px">'+esc(gpT('{n} students · {j} in the app',{n:st.length, j:joined}))+'</p>';
-  (M.groups||[]).forEach(function(g, i){ h+=stuLinkBoxHtml_('stuMinLink'+i, g, M.urls['stuMinLink'+i]); });
+  (M.groups||[]).forEach(function(g, i){ h+=stuLinkBoxHtml_('stuMinLink'+i, g, M.urls['stuMinLink'+i])+
+    '<button class="btn ghost" data-stuminschool="'+esc(g.key)+'" style="margin:-4px 0 12px">👁 '+esc(gpT('See {school}’s student app',{school:g.label}))+'</button>'; });
   if(!st.length) h+='<div class="card"><p class="sub" style="margin:0">'+esc(t('No students yet. An admin adds them in Admin → Add people → Add students.'))+'</p></div>';
   h+=st.map(function(x){
     return '<div class="card stuMinRow" data-stumin="'+esc(x.id)+'"><div class="stuMinTop">'+(x.type && typeof gpPAvatar==='function' ? gpPAvatar(x.type, x.sex||'female', 40) : '<span class="stuMinDot">'+esc(String(x.name||'?').charAt(0))+'</span>')+
@@ -224,6 +227,8 @@ function bindStuMin_(){
     function(id, url){ M.urls[id]=url; var g=(M.groups||[])[+String(id).replace('stuMinLink','')]; if(g) g.has=true; });
   document.querySelectorAll('[data-stuminone]').forEach(function(b){ b.onclick=function(){ var x=(M.students||[]).filter(function(y){ return y.id===b.getAttribute('data-stuminone'); })[0];
     if(x && x.invite) gpCopyText_(stuOneMsg_(x.name, stuJoinUrl_(x.invite))); }; });
+  document.querySelectorAll('[data-stuminschool]').forEach(function(b){ b.onclick=function(){ gpTap(); var sel=typeof mmSelected_==='function' ? mmSelected_() : null;
+    stuSchoolViewOpen_(campus, b.getAttribute('data-stuminschool'), b, sel ? sel.dept+'|'+sel.min : '1'); }; });
   document.querySelectorAll('[data-stuminsee]').forEach(function(b){ b.onclick=function(){ var id=b.getAttribute('data-stuminsee'); b.disabled=true;
     run('studentAdminView',[S.auth.user,S.auth.pin,id],function(d){ b.disabled=false;
       if(!d || !d.ok || !d.boot){ showMsg(t('Could not open their app')); return; }

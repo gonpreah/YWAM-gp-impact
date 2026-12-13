@@ -243,6 +243,7 @@ function bindTeamApp_(){
   bindTeamOut_();
   bindCafeEv_();   // the Cafe's events (50-cafeev.js)
   var tb=document.getElementById('tvBack'); if(tb) tb.onclick=function(){ gpTap(); teamViewBack_(); };
+  var tr=document.getElementById('tvRefresh'); if(tr) tr.onclick=function(){ gpTap(); teamViewRefresh_(false); };
   var tw=document.getElementById('tvWhoBtn'); if(tw) tw.onclick=function(){ gpTap(); S.tappView.open=!S.tappView.open; render(); };
 }
 /* ---------- A real team's app, seen by staff from the portal (Dec 2026, Andrew: "see the view of each of the teams, with their real
@@ -262,17 +263,32 @@ function teamViewTake_(){
   render();
   var fail=function(msg){ var m=document.getElementById('main'); if(m) m.innerHTML='<div class="card" id="tvErr"><p style="margin:0 0 10px">'+esc(msg)+'</p><button class="btn" id="tvBack">← '+esc(t('Back to the portal'))+'</button></div>';
     var b=document.getElementById('tvBack'); if(b) b.onclick=teamViewBack_; try { gpSplashDone(); } catch(e){} };
+  S.tappView.cred=v;
   run('teamAppView', [v.user, v.pin, v.cand], function(d){   // the one call that goes out (run() lets it past the preview)
     if(!(d && d.ok)){ fail(d && d.err==='not_authorized' ? t('You don’t work with this team’s application, so you can’t open its app.') : t('Could not open the team’s app — try again.')); return; }
-    teamAppApply_(d); S.tappView.joined=(d.view && d.view.joined)||[]; S.tappView.team=(d.team && d.team.name)||''; render(); window.scrollTo(0,0);
+    teamViewTake2_(d); render(); window.scrollTo(0,0); teamViewLive_();
   }, function(){ fail(t('No connection — try again when you are online.')); });
   return true;
+}
+function teamViewTake2_(d){ teamAppApply_(d); S.tappView.joined=(d.view && d.view.joined)||[]; S.tappView.team=(d.team && d.team.name)||''; S.tappView.at=Date.now(); S.tteam=null; }
+/* live (Dec 2026, Andrew: "if the team enters metrics or if they do the strengths finders, it shows it"): ↻ Refresh, the app coming back
+   to the front, and every minute while it is open, ask teamAppView again and redraw in place */
+function teamViewRefresh_(quiet){
+  var V=S.tappView; if(!V || !V.cred || V.busy) return;
+  V.busy=true; if(!quiet){ var b=document.getElementById('tvRefresh'); if(b){ b.disabled=true; b.textContent=t('Updating…'); } }
+  run('teamAppView', [V.cred.user, V.cred.pin, V.cred.cand], function(d){ V.busy=false; if(d && d.ok){ var open=V.open; teamViewTake2_(d); V.open=open; } render(); },
+    function(){ V.busy=false; if(!quiet) render(); });
+}
+function teamViewLive_(){
+  if(window._tvLive) return;
+  window._tvLive=setInterval(function(){ if(S.tappView && !document.hidden) teamViewRefresh_(true); }, 60000);
+  document.addEventListener('visibilitychange', function(){ if(!document.hidden && S.tappView) teamViewRefresh_(true); });
 }
 function teamViewBack_(){ var b=(S.tappView && S.tappView.back) || 'portal.html'; try { sessionStorage.removeItem('gp-teamview'); } catch(e){} location.href=b; }
 function teamViewBarHtml_(){
   var V=S.tappView, J=V.joined||[], inN=J.filter(function(p){ return p.joined; }).length;
-  var h='<div class="banner demoBar tvBar" id="tvBar"><span>👁 '+esc(gpT('You’re seeing {team}’s app as they see it — their real dates, numbers and schedule. Nothing you change here is kept.',{team:V.team||t('the team')}))+'</span>'+
-    '<span class="demoBarBtns"><button class="btn small" id="tvBack">'+esc(t('Back to the portal'))+'</button></span></div>';
+  var h='<div class="banner demoBar tvBar" id="tvBar"><span>👁 '+esc(gpT('You’re seeing {team}’s app as they see it — live: their dates, numbers, strengths and schedule. Nothing you change here is kept.',{team:V.team||t('the team')}))+'</span>'+
+    '<span class="demoBarBtns"><button class="btn small ghost" id="tvRefresh">↻ '+esc(t('Refresh'))+'</button><button class="btn small" id="tvBack">'+esc(t('Back to the portal'))+'</button></span></div>';
   if(!J.length) return h;
   h+='<div class="card tvWho" id="tvWho"><button type="button" class="tvWhoHead" id="tvWhoBtn" aria-expanded="'+(V.open?'true':'false')+'"><b>📲 '+esc(gpT('{n} of {m} have joined the app',{n:inN, m:J.length}))+'</b><span aria-hidden="true">'+(V.open?'▴':'▾')+'</span></button>';
   if(V.open){
@@ -704,6 +720,7 @@ function teamAppPreview_(){
    team together: what each person chose to show (teamTests). */
 function teamTestsOpen_(){ S.view='tests'; if(S.tests) S.tests.sub='home'; S.tteam=null; render(); window.scrollTo(0,0); }
 function teamTestsLoad_(){
+  if(S.tappPreview){ S.tteam=(S.tapp && S.tapp.teamTests) || { people:[], team:0 }; return; }   // the portal's look at a real team: what came with teamAppView
   if(S.tteam || S.tteamBusy) return;
   S.tteamBusy=true;
   run('teamTests',[S.auth.user,S.auth.pin],function(d){ S.tteamBusy=false; S.tteam=(d && d.ok) ? d : { people:[], team:0, err:true }; if(S.view==='tests') render(); },

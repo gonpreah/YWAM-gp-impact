@@ -21,6 +21,16 @@
     t() falls back to the English key when a string is missing, so adding entries
     is always safe and never breaks a page.  */
 var PENDING_KM = {
+  "Could not open the student app": "មិនអាចបើកកម្មវិធីសិស្សបានទេ",
+  "{school} as its students see it — live, read only": "{school} ដូចដែលសិស្សរបស់វាឃើញ — ផ្ទាល់ អានបានតែប៉ុណ្ណោះ",
+  "Viewing {name}’s app — live, read only": "កំពុងមើលកម្មវិធីរបស់ {name} — ផ្ទាល់ អានបានតែប៉ុណ្ណោះ",
+  "See it as": "មើលជា",
+  "The class · {school}": "ថ្នាក់ · {school}",
+  "Refresh": "ធ្វើឲ្យថ្មី",
+  "See the student app": "មើលកម្មវិធីសិស្ស",
+  "{n} in it": "{n} នាក់នៅក្នុងនោះ",
+  "See {school}’s student app": "មើលកម្មវិធីសិស្សរបស់ {school}",
+  "You’re seeing {team}’s app as they see it — live: their dates, numbers, strengths and schedule. Nothing you change here is kept.": "អ្នកកំពុងមើលកម្មវិធីរបស់ {team} ដូចដែលពួកគេឃើញ — ផ្ទាល់៖ កាលបរិច្ឆេទ លេខ ចំណុចខ្លាំង និងកាលវិភាគរបស់ពួកគេ។ អ្វីដែលអ្នកផ្លាស់ប្តូរនៅទីនេះមិនត្រូវបានរក្សាទុកទេ។",
   "No Gmail? Make a username and PIN instead": "គ្មាន Gmail ទេ? បង្កើតឈ្មោះអ្នកប្រើ និងលេខ PIN ជំនួសវិញ",
   "Make a username and PIN": "បង្កើតឈ្មោះអ្នកប្រើ និងលេខ PIN",
   "e.g. sokha.dts": "ឧ. sokha.dts",

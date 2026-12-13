@@ -7111,3 +7111,8 @@ body:has(.orWkBox.full) nav.bottom { display:none; }
 .hpPartBar i { display:block; height:100%; border-radius:4px; background:var(--good); }
 .hpPart.tone-mid .hpPartBar i { background:var(--amber); } .hpPart.tone-lo .hpPartBar i { background:var(--bad); }
 .hpPartPts { grid-area:p; font-size:12px; font-weight:700; min-width:18px; text-align:right; }
+
+/* the live look at a student app: See it as, ↻ Refresh (Dec 2026) */
+.stuPreviewBar .stuPvAs { display:flex; align-items:center; gap:6px; font-weight:600; font-size:13px; }
+.stuPreviewBar .stuPvAs select { width:auto; max-width:200px; margin:0; padding:5px 8px; font-size:13px; }
+.stuPreviewBar .stuPvBtns { display:flex; gap:6px; flex-wrap:wrap; }

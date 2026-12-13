@@ -1252,6 +1252,7 @@ function bind(){
   document.querySelectorAll('[data-gogptasks]').forEach(function(b){ b.onclick=function(){ gpTap(); S.bellOpen=false; gptOpenPage_('week'); }; });
   /* an admin looking at a student's app: back to Admin, as yourself */
   var spx=document.getElementById('stuPreviewExit'); if(spx) spx.onclick=function(){ gpTap(); stuPreviewExit_(); };
+  if(S.stuPreview && typeof bindStuPreviewBar_==='function') bindStuPreviewBar_();   // ↻ Refresh, and See it as (a school's live view)
   /* student mode: choosing a mentor */
   var smc=document.getElementById('stuMentorChange'); if(smc) smc.onclick=function(){ S.stuMentorPick=true; render(); };
   var smx=document.getElementById('stuMentorCancel'); if(smx) smx.onclick=function(){ S.stuMentorPick=false; render(); };

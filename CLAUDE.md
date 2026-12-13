@@ -1276,6 +1276,10 @@ Hospitality's booking follows it as before.
   `TEAM_FNS_C`; teamCall hands the Bible handlers the member it signed in through `BIBLE_VOUCHED` (a WeakSet: nothing from a
   request can be one), so their plans are kept by their own account id and the staff handlers still refuse them. The boot
   carries `votd` and `bible`. No Bible reading habit there (`bibHabit_` stands down).
+- **Staff's look at a team's app is live** (Dec 2026, Andrew: "if the team enters metrics or if they do the strengths finders, it shows it"):
+  `teamAppView` also answers `teamTests` (`teamTestsOut_`: what each chose to show), which the preview's Our strengths reads
+  (`teamTestsLoad_`); the bar has **↻ Refresh** (`#tvRefresh`, `teamViewRefresh_`), and it asks again every minute and when the app comes back
+  to the front (`teamViewLive_`) — numbers (`trip.weeks`), strengths and who has joined follow.
 - tests/test-team-app.mjs (server and pages), test-portal-page.mjs, test-outreach-ui.mjs. Khmer §193, §197, §198, §207. sw.js SHELL v51.
 - **Who has joined** (Dec 2026, Andrew: "the leaders already made the account … but it says 0/15"): the team's own leader counts as
   joined from the start (`teamAppJoined_`: their account, `c.staffId`, is the one that applied — they open the app from the portal and
@@ -1446,6 +1450,15 @@ Live (students aren't beta testers). **HR has no Students tab any more**: everyt
   someone already joined (`already`); the applicant account has no email or Google, a salted PIN hash, and the link's campus and school, as a
   Google join would. Next time they sign in on the portal (Staff, or a username and PIN?) and tap Go to GP app; the GP app's sign-in sends them
   there. An admin can reset the PIN (Portal → Accounts). Khmer §268.
+- **A school's student app, live** (Dec 2026, Andrew: "as admin, be able to see the live data view of the student view of the school"): each
+  school's card (Admin → Add people → Students, `[data-stuschoolsee]`) and each group on My Ministry → Our students (`[data-stuminschool]`)
+  has 👁 See the student app → `schoolAppView(user, pin, campus, key)` (`stuSchoolStaff_` — the school's staff, the Leadership Development
+  director, HR of the campus, admins): a boot as the class sees it — the class with what each shared (`stuClassOf_`), this week's schedules,
+  the mentors, the Library, nobody's own goals or habits — plus `students` (those in the app). The page (`stuSchoolViewOpen_` →
+  `stuPreviewApply_`) draws it read only under the bar: **See it as** (`#stuPreviewAs`: the class, or one student → `studentAdminView`, the
+  switch staying), **↻ Refresh** (`#stuPreviewRefresh`, `stuPreviewRefresh_`; also every minute and when the app comes back to the front,
+  `stuLiveTick_`). `run()` lets `studentAdminView` / `schoolAppView` out of the preview, nothing else. Back returns to the campus's schools
+  (`gp-stu-back` = 'school:<campus>') or My Ministry. Khmer §269.
 - tests/test-students-poipet.mjs (`STU_SHOTS=<folder>`), test-student-app-ui.mjs. Khmer §266, §267. sw.js SHELL v73.
 
 ## A school as a group, with one link into the app (Dec 2026, Andrew)
