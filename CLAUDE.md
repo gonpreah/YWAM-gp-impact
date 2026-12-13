@@ -2651,7 +2651,7 @@ habits, my ministry's `scoreBoardHtml_`), zooming up from the widget (`hwZoom_`,
 
 ## Beta: new parts for leaders and admins first (teams/59-beta.js; api.js "Beta", Dec 2026, Uriah)
 "Things that we're developing … but not push out to the public … us as admin and leadership teams can be using it."
-- **Beta testers** (`betaTester_` in api.js): admins, Campus Leadership, YWAM GP's leadership team (a YWAM GP role or gpHome). A part
+- **Beta testers** (`betaTester_` in api.js): **admins only** for now (Dec 2026, Uriah: "just our admins"; first it was admins, Campus Leadership and YWAM GP's leadership team). A part
   listed in `BETA_FEATURES` (api.js) and `BETA_C` (59-beta.js) — today `vision`, `coach`, `call` — is on for them, and for everyone
   once an admin opens it (blob `beta` = {open: {feature: {at, by}}}, `betaRelease(user, pin, feature, open)`).
 - The boot's `beta` (`betaOut_`, in BOOT_KEYS) → `S.beta` = {tester, open, admin}; the page asks `featureOn_(id)` wherever it offers

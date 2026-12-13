@@ -30,6 +30,7 @@ mem.staff = [
   mk({ id: 'dee', name: 'Dee Director', username: 'dee', dept: 'Campus Leadership', ministry: 'Campus Director', cdKind: 'national' }),
   mk({ id: 'gil', name: 'Gil Gp', username: 'gil', dept: 'Campus Leadership', ministry: 'Campus Director', gpRoles: ['director'], gpRole: 'director' }),
   mk({ id: 'nel', name: 'Nel Member', username: 'nel', leads: ['Youth Education|Sports'] }),
+  mk({ id: 'cla', name: 'Cla Admin', username: 'cla', dept: 'Campus Leadership', ministry: 'Campus Director', cdKind: 'international', isAdmin: true }),
   mk({ id: 'ada', name: 'Ada Min', username: 'ada', dept: 'Skills Training', ministry: 'Technical', isAdmin: true })
 ];
 mem.rocks = { seeded: 'test', rocks: [] };
@@ -75,7 +76,7 @@ s = await call('saveRock', 'dee', '1234', { dept: 'Campus Leadership', title: 'O
 ok('a goal id that isn’t one is dropped', s.ok && mem.rocks.rocks.find((x) => x.id === s.saved).goalId === '');
 
 console.log('=== beta ===');
-ok('Campus Leadership and YWAM GP’s director are beta testers; a ministry leader is not', (await call('getMyBoot', 'dee', '1234')).beta.tester === true && (await call('getMyBoot', 'gil', '1234')).beta.tester === true && boot.beta.tester === false && boot.beta.open.vision !== true);
+ok('only admins are beta testers: not Campus Leadership, not YWAM GP’s director, not a ministry leader', (await call('getMyBoot', 'cla', '1234')).beta.tester === true && (await call('getMyBoot', 'ada', '1234')).beta.tester === true && (await call('getMyBoot', 'dee', '1234')).beta.tester === false && (await call('getMyBoot', 'gil', '1234')).beta.tester === false && boot.beta.tester === false && boot.beta.open.vision !== true);
 ok('the coach refuses someone outside the beta, before anything is asked of it', (await call('coachTurn', 'nel', '1234', { messages: [{ role: 'user', content: 'hi' }] })).err === 'beta' && (await call('callTurn', 'nel', '1234', { mode: 'week', messages: [] })).err === 'beta');
 ok('only an admin opens a part to everyone', !(await call('betaRelease', 'dee', '1234', 'vision', true)).ok && (await call('betaRelease', 'ada', '1234', 'nope', true)).err === 'bad_feature');
 
@@ -94,13 +95,16 @@ async function open(user, beta) {
   return { ctx, page };
 }
 {
-  const { ctx, page } = await open('dee', true);
+  const d = await open('dee', true);
+  await d.page.evaluate(() => { S.view = 'ministry'; S.lwTab = 'vision'; render(); }); await d.page.waitForTimeout(400);
+  ok('Campus Leadership who aren’t admins don’t see the Vision tab, even with the beta view set', !(await d.page.$('[data-lwtab="vision"]')));
+  await d.ctx.close();
+  const { ctx, page } = await open('cla', true);
   await page.evaluate(() => { S.view = 'ministry'; S.lwTab = 'vision'; render(); window.scrollTo(0, 0); });
   await page.waitForTimeout(500);
   ok('Campus Leadership has a Vision tab', !!(await page.$('[data-lwtab="vision"].on')), await page.$$eval('[data-lwtab]', (b) => b.map((x) => x.textContent)));
   ok('… it shows why we exist, the three multiplies and the year’s goals', /Our own words/.test(await page.textContent('#vsWhy').catch(() => '')) && (await page.$$('[data-vsmult]')).length === 3 && (await page.$$('[data-vsgoal]')).length >= 3);
   ok('… the goal shows the rock that serves it this quarter', /Full leadership team/.test(await page.textContent('[data-vsgoal="g_strong"]').catch(() => '')));
-  ok('… no Edit for someone without a YWAM GP role', !(await page.$('#vsEdit')));
   await page.evaluate(() => { S.view = 'ministry'; S.lwTab = 'okrs'; render(); });
   await page.waitForTimeout(300);
   ok('a rock says which goal it serves', /🎯 Strengthen the campuses/.test(await page.textContent('#rocksTab').catch(() => '')));
@@ -110,10 +114,10 @@ async function open(user, beta) {
   await ctx.close();
 }
 {
-  const { ctx, page } = await open('gil', true);
+  const { ctx, page } = await open('cla', true);
   await page.evaluate(() => { S.view = 'vision'; render(); window.scrollTo(0, 0); });
   await page.waitForTimeout(400);
-  ok('the whole page opens on its own, with Edit for YWAM GP’s director', !!(await page.$('#vsPage')) && !!(await page.$('#vsEdit')));
+  ok('the whole page opens on its own, with Edit for an admin', !!(await page.$('#vsPage')) && !!(await page.$('#vsEdit')));
   await page.click('#vsEdit');
   await page.fill('[data-vsf="why"]', 'Typed on the page.');
   await page.click('[data-vsadd="goals"]');
@@ -158,7 +162,7 @@ async function open(user, beta) {
   await ctx.close();
 }
 {
-  const { ctx, page } = await open('dee', true);
+  const { ctx, page } = await open('cla', true);
   await page.evaluate(() => { S.view = 'week'; render(); window.scrollTo(0, 0); }); await page.waitForTimeout(400);
   ok('My Home in beta: four widgets, the habit row in the dashboard, the verse in its own card', (await page.$$('#hmWidgets [data-hmw]')).length === 4 && !!(await page.$('.miniDash #sec-habits, .miniDash .dashHabits, [data-dashblock="row:habits"]')) && !!(await page.$('.hmVerseCard')) && !(await page.$('#hmQuarter')));
   ok('… each widget has its number or a dash, and a line under it', (await page.$$eval('#hmWidgets .hwBig', (e) => e.length)) === 3 && (await page.$$eval('#hmWidgets .hwSub', (e) => e.every((x) => x.textContent.trim()))));

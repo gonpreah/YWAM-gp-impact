@@ -8418,12 +8418,12 @@ const BOOT_KEYS = ['beta', 'vision', 'lifeGame', 'cafeEvents:poipet', 'cafeEvent
 /* ==================== Beta: new parts for leaders and admins first (Dec 2026, Uriah) ====================
    "Things that we're developing and trying to add into the app, but not push out to the public … us as admin and leadership
    teams can be using it … everybody else won't have access to it yet." A part in BETA_FEATURES is open to beta testers
-   (`betaTester_`: admins, Campus Leadership, YWAM GP's leadership team) until an admin opens it to everyone (blob `beta` =
+   (`betaTester_`: admins only for now) until an admin opens it to everyone (blob `beta` =
    {open: {feature: {at, by}}}, `betaRelease`). The boot carries `beta` (betaOut_); a part that costs or calls out to others
    (the coach, the call) is also refused on the server (`betaOk_`, err 'beta'). To add a part: a line here and in BETA_C
    (teams/59-beta.js), and `featureOn_('<id>')` where the page offers it. */
 const BETA_FEATURES = ['vision', 'coach', 'call', 'home'];
-function betaTester_(s) { return !!(s && !isApplicant_(s) && s.active !== false && !s.archived && (s.isAdmin || deptOf_(s) === LEADERSHIP_DEPT || gpHome_(s) || gpRolesOf_(s).length > 0)); }
+function betaTester_(s) { return !!(s && !isApplicant_(s) && s.active !== false && !s.archived && s.isAdmin); }   // admins only for now (Dec 2026, Uriah: "just our admins")
 async function betaOk_(s, f) {
   if (BETA_FEATURES.indexOf(f) === -1 || betaTester_(s)) return true;
   const d = await readJSON('beta', {});
