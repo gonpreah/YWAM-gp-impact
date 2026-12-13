@@ -2672,6 +2672,7 @@ habits, my ministry's `scoreBoardHtml_`), zooming up from the widget (`hwZoom_`,
   coach button `coachOn_`, the call `callOk_`). Parts that cost money or call out are refused on the server too (`betaOk_` →
   err `beta`: coachTurn, callHear, callTurn, callSay).
 - **Live view / beta view** (Dec 2026, Uriah: "a live view and a dev view … a toggle"): a tester sees the parts in beta while their **Beta view** switch is on — on unless they switch it off (`gp-beta-view` = '0' on the phone, `betaViewOn_`; `#betaViewBtn` on the Beta page and in Profile & settings, `betaSwitchHtml_`); off, they see what everyone sees. While it is on, a bar sits on top of every page (`#betaBar`, Switch off). `featureOn_(f)` = opened to everyone, or the beta view on.
+- **The switch is in ☰ too** (Dec 2026, Andrew): the 🧪 Beta row (`.drawerItem.drawerBeta`) has the Beta view switch at its end (`#menuBetaSw`, role switch, "Beta view on / off" under the name, `#menuBetaState`) — a tap flips it and the page behind follows, the menu staying open; a tap on the words (`.drawerBetaGo[data-menu-item="beta"]`) opens the Beta page.
 - ☰ → **🧪 Beta** (`S.view='beta'`, testers only, `betaHtml_`): each part with where it is, Open it, and for admins **Open to
   everyone** / **Back to beta** (`[data-betarel]`). A part still in beta carries a small 🧪 Beta tag (`betaTag_`).
 - To put a new part in beta: add it to `BETA_FEATURES` and `BETA_C`, and gate it with `featureOn_('<id>')`. tests/test-vision.mjs.
