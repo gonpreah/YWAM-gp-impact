@@ -21,6 +21,12 @@
     t() falls back to the English key when a string is missing, so adding entries
     is always safe and never breaks a page.  */
 var PENDING_KM = {
+  "Log other income": "កត់ត្រាចំណូលផ្សេងទៀត",
+  "No other income in this period.": "មិនទាន់មានចំណូលផ្សេងទៀតក្នុងរយៈពេលនេះទេ។",
+  "Where did it come from?": "មកពីណា?",
+  "e.g. a gift from a church, a fundraiser": "ឧ. អំណោយពីព្រះវិហារ ការរៃអង្គាសប្រាក់",
+  "Gifts, donations, a fundraiser or anything else that isn’t class fees.": "អំណោយ ការបរិច្ចាគ ការរៃអង្គាសប្រាក់ ឬអ្វីផ្សេងទៀតដែលមិនមែនជាថ្លៃសិក្សា។",
+  "Out on advances": "ប្រាក់បុរេប្រទាននៅខាងក្រៅ",
   "Setting up this site?": "កំពុងរៀបចំគេហទំព័រនេះមែនទេ?",
   "This site has no admin yet. Type the admin code you set in Netlify (GP_ADMIN_CODE) and you become its first admin.": "គេហទំព័រនេះមិនទាន់មានអ្នកគ្រប់គ្រងនៅឡើយទេ។ វាយលេខកូដអ្នកគ្រប់គ្រងដែលអ្នកបានកំណត់នៅក្នុង Netlify (GP_ADMIN_CODE) ហើយអ្នកនឹងក្លាយជាអ្នកគ្រប់គ្រងដំបូងរបស់វា។",
   "You’re the first admin. Welcome!": "អ្នកជាអ្នកគ្រប់គ្រងដំបូង។ សូមស្វាគមន៍!",

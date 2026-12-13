@@ -92,6 +92,7 @@ await page.waitForSelector('#hfPane', { timeout: 8000 });
 const subs = await page.$$eval('#hfSubs [data-hfsub]', b => b.map(x => x.getAttribute('data-hfsub')));
 ok('Overview · Expenses · Advances · Stats — no Budget', subs.join(',') === 'over,exp,adv,stats', subs.join(','));
 ok('it opens on this month', /this month/.test(await txt(page, '#hfMonthBar')) && !(await page.$('#hfThisMonth')));
+ok('the advance tile says Cash and ABA apart', /Cash \$100/.test(await txt(page, '#hfTiles [data-advsplit="cash"]')) && /ABA \$250/.test(await txt(page, '#hfTiles [data-advsplit="aba"]')) && /\$350/.test(await txt(page, '#hfTiles')), await txt(page, '#hfTiles'));
 ok('the Overview: spent, four tiles, 20 guest-nights from the bookings', !!(await page.$('#hfSum')) && (await page.$$('#hfTiles .kfTile')).length === 4 && /20/.test(await txt(page, '[data-hfnight="teams"]')));
 ok('no budget on it', !/budget/i.test((await txt(page, '#hfPane')).replace('No budget yet', '')));
 const sub = async (k) => { await page.click('[data-hfsub="' + k + '"]'); await page.waitForTimeout(300); };
