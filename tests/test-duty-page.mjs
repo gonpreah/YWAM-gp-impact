@@ -291,6 +291,40 @@ console.log('=== who is here this week, day by day (Nov 2026) ===');
   await ctx.close();
 }
 
+console.log('=== a team out on its outreach (Dec 2026) ===');
+{
+  const busy = [{ d: 2, from: '17:00', to: '20:00', all: false, what: 'Community Night', group: '' }, { d: 3, from: '07:00', to: '09:00', all: false, what: 'LTN', group: 'Blue' }];
+  const people = [{ id: 'campus', kind: 'staff', label: 'Campus staff & YAP', names: ['Hana', 'Kara', 'Kim'] },
+    { id: 'team_t1', kind: 'team', label: 'Example Church', names: ['Lee Leader', 'Member One'], busy }];
+  const k = KITCHEN(); k.cells = { 'di|tue': ['Lee Leader'], 'bf|mon': ['Member One'], 'bf|wed': ['Kara'] };
+  const { ctx, page, errors } = await open(KARA, { people, store: { ['kitchen|' + W1]: { ...k, published: false } } });
+  await page.evaluate(w => { schedOpen_('kitchen', true, 'ministry'); S.schedWeek = w; S.schedData = null; render(); }, W1); await page.waitForTimeout(700);
+  const note = await page.$eval('#schedWeekNote', e => e.innerText).catch(() => '');
+  ok('the week says when each team is out on outreach', /Example Church · out on outreach/.test(note) && /Community Night/.test(note) && /LTN/.test(note), note.slice(0, 400));
+  ok('… and which names on the schedule clash with it', /1 name is on while their team is out on outreach/.test(note), note);
+  const tue = await page.$eval('[data-dcell="di|tue"]', e => e.textContent);
+  ok('Tuesday’s dinner: the team’s leader is marked — out on Community Night then', /On outreach/.test(tue) && /Community Night/.test(tue) && !!(await page.$('[data-dcell="di|tue"] [data-dwarn]')), tue);
+  ok('… Monday’s breakfast (no outreach then) is not', !(await page.$('[data-dcell="bf|mon"] [data-dwarn]')));
+  await page.click('[data-dcell="bf|wed"]'); await page.waitForTimeout(250);
+  const order = await page.$$eval('[data-dpick]', bs => bs.map(b => b.getAttribute('data-dpick')));
+  const mem = await page.$eval('[data-dpick="Member One"]', b => ({ dis: b.disabled, busy: b.hasAttribute('data-dbusy'), txt: b.textContent }));
+  ok('the picker for Wednesday’s breakfast: the team is marked “on outreach”, with when and where', mem.busy && /On outreach/.test(mem.txt) && /LTN/.test(mem.txt) && /Blue/.test(mem.txt), JSON.stringify(mem));
+  ok('… still pickable (a group may be part of the team), but after the people who are free', !mem.dis && order.indexOf('Member One') > order.indexOf('Hana'), order.join());
+  await page.click('#schedPickDone').catch(() => {}); await page.waitForTimeout(150);
+  ok('no sideways scroll; no errors', !(await overflow(page)) && errors.length === 0, errors.join(' | '));
+  await ctx.close();
+}
+{
+  const busy = [{ d: 3, from: '07:00', to: '09:00', all: false, what: 'LTN', group: '' }];
+  const people = [{ id: 'campus', kind: 'staff', label: 'Campus staff & YAP', names: ['Hana', 'Kara', 'Kim'] }, { id: 'team_t1', kind: 'team', label: 'Example Church', names: ['Lee Leader', 'Member One'], busy }];
+  const ch = CHORES(); ch.sections[0].rows[1].people = ['Lee Leader'];
+  const { ctx, page } = await open(HANA, { people, store: { ['chores|' + W1]: { ...ch, published: false } } });
+  await page.evaluate(w => { schedOpen_('chores', true, 'ministry'); S.schedWeek = w; S.schedData = null; render(); }, W1); await page.waitForTimeout(700);
+  const row = await page.$eval('[data-dcell="base|c2"]', e => e.textContent).catch(() => '');
+  ok('the morning chores (8–8:30): someone whose team is out at 8 on Wednesday is marked “On outreach Wed”', /On outreach Wed/.test(row), row);
+  await ctx.close();
+}
+
 await browser.close();
 server.close();
 console.log('\n' + pass + ' passed, ' + fail + ' failed');

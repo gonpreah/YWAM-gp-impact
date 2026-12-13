@@ -90,8 +90,51 @@ function schedPartWords_(days){
   if(b===6 && days.length===7-a) return gpT('Arrives {day}',{day:schedDayName_(a)});
   return gpT('Here {days}',{days:days.map(schedDayName_).join(', ')});
 }
-/* why a name in a cell needs a look: not here that day (the cooking), not here all week (the morning chores) */
+/* ---- a team out on its outreach (Dec 2026, Andrew: "outreach teams are out doing ministry … not able to come and help out with the
+   kitchen … show … their name is not available during these days … so they can easily schedule people who are available") ----
+   getDuty gives each team group `busy` = [{d: 0 Sun … 6 Sat, from, to, all, what, group}] from its published outreach schedule. Each
+   row of the cooking has a time worked out from its own words ("Breakfast 7:30" · "Cooking 6:00" → 6:00–8:00; a row with no time,
+   like the dishes, the half hour either side of the end of the one above); the morning chores are their title's time (8–8:30). A
+   name whose team is out then is marked in the schedule and in the picker (still pickable: a group may be only part of the team). */
+function schedHm_(m){ var h=Math.floor(m/60), mm=m%60; return typeof orTime_==='function' ? orTime_((h<10?'0':'')+h+':'+(mm<10?'0':'')+mm) : h+':'+(mm<10?'0':'')+mm; }
+function schedTimes_(txt){
+  var out=[], re=/(\d{1,2})(?::(\d{2}))?\s*(am|pm|a\.m\.|p\.m\.)?/gi, m, low=String(txt||'').toLowerCase();
+  var morning=/breakfast|morning|ព្រឹក/.test(low), evening=/dinner|evening|supper|night|ល្ងាច/.test(low);
+  while((m=re.exec(txt||''))){ var h=Number(m[1]), mi=Number(m[2]||0), ap=(m[3]||'').charAt(0).toLowerCase(); if(h>23 || mi>59) continue;
+    if(ap==='p' && h<12) h+=12; else if(ap==='a' && h===12) h=0; else if(!ap && !morning && (evening ? h<12 : h<7)) h+=12;
+    out.push(h*60+mi); }
+  return out; }
+function schedRowWins_(s){
+  var wins={}, prev=null;
+  if(s.layout!=='grid'){ var tt=schedTimes_(s.title||''); return { all: tt.length ? [Math.min.apply(null, tt), Math.max.apply(null, tt)+(tt.length>1?0:30)] : [480, 510] }; }
+  (s.rows||[]).forEach(function(r){ var tt=schedTimes_((r.label||'')+' '+(r.time||''));
+    var w=tt.length ? [Math.min.apply(null, tt), Math.max.apply(null, tt)+30] : (prev ? [prev[1]-30, prev[1]+30] : null);
+    if(w){ wins[r.id]=w; prev=w; } });
+  return wins; }
+function schedBusyOf_(d, n){ var out=[]; (d.people||[]).forEach(function(g){ if(g.busy && g.names.indexOf(n)>-1) out=out.concat(g.busy); }); return out; }
+/* the visits of `n`'s team that clash with a box: { days: [0..6], list: [visit] } or null */
+function schedClash_(d, s, n, key){
+  var busy=schedBusyOf_(d, n); if(!busy.length) return null;
+  var wins=schedRowWins_(s), p=String(key||'').split('|'), w, on;
+  if(s.layout==='grid'){ w=wins[p[0]]; var row=(s.rows||[]).filter(function(r){ return r.id===p[0]; })[0];
+    on=(p[1]==='all' ? s.days.filter(function(dd){ return ((row && row.off)||[]).indexOf(dd)===-1; }) : [p[1]]).map(function(dd){ return DUTY_DAY_IDS.indexOf(dd); }); }
+  else { w=wins.all; on=[1,2,3,4,5]; }
+  var hit=busy.filter(function(v){ if(on.indexOf(v.d)===-1) return false; if(v.all || !w) return true;
+    var a=orMin_(v.from||'00:00'), b=orMin_(v.to||v.from||'00:00'); return a<w[1] && b>w[0]; });
+  if(!hit.length) return null;
+  var days=hit.map(function(v){ return v.d; }).filter(function(x, i, a){ return a.indexOf(x)===i; }).sort();
+  return { days:days, list:hit }; }
+function schedVisitTxt_(v){ return (v.all ? t('All day') : schedHm_(orMin_(v.from))+'–'+schedHm_(orMin_(v.to||v.from)))+(v.what ? ' · '+v.what : '')+(v.group ? ' ('+v.group+')' : ''); }
+function schedClashWhy_(c, single){
+  if(single) return gpT('On outreach {what}',{what:schedVisitTxt_(c.list[0])});
+  return gpT('On outreach {days}',{days:c.days.map(schedDayName_).join(', ')}); }
+/* why a name in a cell needs a look: not here that day (the cooking), not here all week (the morning chores), out on outreach then */
 function schedFlag_(d, s){
+  var here=schedFlagHere_(d, s);
+  return function(n, key){ var why=here(n, key); if(why) return why;
+    var c=schedClash_(d, s, n, key); return c ? '🚐 '+schedClashWhy_(c, s.layout==='grid' && String(key).split('|')[1]!=='all' && c.list.length===1) : ''; };
+}
+function schedFlagHere_(d, s){
   return function(n, key){
     var days=schedDaysOf_(d, n);
     if(days===null) return t('Not here this week');
@@ -120,16 +163,22 @@ function schedWeekNoteHtml_(d, s){
   });
   var part=Object.keys(d.here||{}).filter(function(n){ return !(d.people||[]).some(function(g){ return g.days && g.names.indexOf(n)>-1; }); });
   if(part.length) lines.push('<li>🗓️ '+esc(t('Here part of the week'))+': '+part.slice(0,12).map(function(n){ return esc(n)+' <small>('+esc(schedPartWords_(d.here[n]))+')</small>'; }).join(', ')+(part.length>12?' …':'')+'</li>');
+  (d.people||[]).forEach(function(g){ if(!g.busy || !g.busy.length) return;
+    var byDay={}; g.busy.forEach(function(v){ (byDay[v.d]=byDay[v.d]||[]).push(v); });
+    lines.push('<li class="schedOut" data-schedout="'+esc(g.id)+'">🚐 <b>'+esc(g.label)+'</b> · '+esc(t('out on outreach'))+': '+Object.keys(byDay).map(Number).sort().map(function(i){
+      return esc(schedDayName_(i))+' <small>'+esc(byDay[i].map(schedVisitTxt_).join(', '))+'</small>'; }).join(' · ')+'</li>'); });
   var aw=Object.keys(d.away||{});
   if(aw.length) lines.push('<li>🏖 '+esc(t('On leave part of the week'))+': '+aw.map(function(n){ return esc(n)+' <small>('+esc(d.away[n])+')</small>'; }).join(', ')+'</li>');
   if((d.removed||[]).length) lines.push('<li id="schedRemoved">↩️ '+esc(gpT('Taken off last week’s copy — not here this week: {names}',{names:d.removed.join(', ')}))+'</li>');
-  var bad=schedWarnings_(d, s);
+  var all=schedWarnings_(d, s), clash=all.filter(function(x){ return x.why.indexOf('🚐')===0; }), bad=all.filter(function(x){ return x.why.indexOf('🚐')!==0; });
   var h='<div class="card slim schedWeekNote" id="schedWeekNote"><b>📅 '+esc(t('Who is here this week'))+'</b>';
   h+='<div class="schedWho">'+(d.people||[]).filter(function(g){ return g.kind!=='extras'; }).map(function(g){ return '<span class="teamStat">'+(SCHED_GROUP_ICON[g.kind]||'')+' '+esc(t(g.label))+' <b>'+g.names.length+'</b></span>'; }).join('')+'</div>';
   if(lines.length) h+='<ul class="schedNoteList">'+lines.join('')+'</ul>';
   if(bad.length) h+='<div class="schedBad" id="schedBad">⚠️ '+esc(gpT(bad.length===1?'{n} name is on a day they aren’t here — marked in red':'{n} names are on days they aren’t here — marked in red',{n:bad.length}))+
     '<div class="rowSub">'+bad.slice(0,6).map(function(x){ return esc(x.name)+' · '+esc(schedCellTitle_(s, x.key))+' — '+esc(x.why); }).join('<br>')+(bad.length>6?'<br>…':'')+'</div></div>';
-  else if(!lines.length) h+='<p class="sub" style="margin:4px 0 0">✓ '+esc(t('Everyone on the list is here all week.'))+'</p>';
+  if(clash.length) h+='<div class="schedBad schedClash" id="schedClash">🚐 '+esc(gpT(clash.length===1?'{n} name is on while their team is out on outreach — marked in red':'{n} names are on while their team is out on outreach — marked in red',{n:clash.length}))+
+    '<div class="rowSub">'+clash.slice(0,6).map(function(x){ return esc(x.name)+' · '+esc(schedCellTitle_(s, x.key))+' — '+esc(x.why.replace(/^🚐 /,'')); }).join('<br>')+(clash.length>6?'<br>…':'')+'</div></div>';
+  if(!bad.length && !clash.length && !lines.length) h+='<p class="sub" style="margin:4px 0 0">✓ '+esc(t('Everyone on the list is here all week.'))+'</p>';
   return h+'</div>';
 }
 function schedHtml(){
@@ -258,13 +307,16 @@ function schedPickerHtml_(d, s){
     if(g.kind==='extras' && !q && !S.schedExtrasOpen){ h+='<button class="linkbtn inline schedExtrasBtn" id="schedExtrasBtn">✍️ '+esc(gpT('Names typed before ({n})',{n:names.length}))+' ›</button>'; return; }
     var here=function(n){ var dd=schedDaysOf_(d, n); return dayIdx<0 || !dd || dd.indexOf(dayIdx)>-1; };
     /* here that day first, then the ones with the least — the next name to call */
-    names=names.slice().sort(function(a,b){ return (here(b)?1:0)-(here(a)?1:0) || (counts[a]||0)-(counts[b]||0); });
+    var clashOf=function(n){ return schedClash_(d, s, n, key); };
+    names=names.slice().sort(function(a,b){ return (here(b)?1:0)-(here(a)?1:0) || (clashOf(a)?1:0)-(clashOf(b)?1:0) || (counts[a]||0)-(counts[b]||0); });
     var gab=g.kind==='team'||g.kind==='school' ? (d.tags||{})[g.names[0]] : '';
     h+='<div class="schedGroupLabel">'+(SCHED_GROUP_ICON[g.kind] ? SCHED_GROUP_ICON[g.kind]+' ' : '')+esc(t(g.label))+(g.days?' <small class="schedGroupWhen">· '+esc(schedPartWords_(g.days))+'</small>':'')+(gab?' <small class="dutyTag">'+esc(gab)+'</small>':'')+'</div><div class="chips" style="margin-top:2px">'+names.map(function(n){
       var aw=(d.away||{})[n], c=counts[n]||0, dd=schedDaysOf_(d, n), ok=here(n) || cur.indexOf(n)>-1, part=dd && !g.days ? schedPartWords_((d.here||{})[n]) : '';
-      return '<button class="hospChip'+(cur.indexOf(n)>-1?' on':'')+(ok?'':' nothere')+'" data-dpick="'+esc(n)+'" data-dcount="'+c+'"'+(ok?'':' disabled')+(aw?' title="'+esc(gpT('On leave: {days}',{days:aw}))+'"':'')+'>'+esc(n)+schedTagHtml_(d, n)+
+      var cl=ok && clashOf(n), clTxt=cl ? schedClashWhy_(cl, dayIdx>-1 && cl.list.length===1) : '';
+      return '<button class="hospChip'+(cur.indexOf(n)>-1?' on':'')+(ok?'':' nothere')+(cl?' busy':'')+'" data-dpick="'+esc(n)+'" data-dcount="'+c+'"'+(cl?' data-dbusy="1"':'')+(ok?'':' disabled')+(aw?' title="'+esc(gpT('On leave: {days}',{days:aw}))+'"':'')+'>'+esc(n)+schedTagHtml_(d, n)+
         ' <small class="schedN'+(c?'':' zero')+'" aria-label="'+esc(gpT('{n} this week',{n:c}))+'">'+c+'</small>'+(aw?' <small class="schedAway">'+esc(gpT('away {days}',{days:aw}))+'</small>':'')+
-        (part?' <small class="schedAway">'+esc(part)+'</small>':'')+(ok?'':' <small class="schedAway">'+esc(gpT('not here {day}',{day:schedDayName_(dayIdx)}))+'</small>')+'</button>'; }).join('')+'</div>';
+        (part?' <small class="schedAway">'+esc(part)+'</small>':'')+(ok?'':' <small class="schedAway">'+esc(gpT('not here {day}',{day:schedDayName_(dayIdx)}))+'</small>')+
+        (cl?' <small class="schedAway schedBusy">🚐 '+esc(clTxt)+'</small>':'')+'</button>'; }).join('')+'</div>';
   });
   return h+'</div></div>';
 }

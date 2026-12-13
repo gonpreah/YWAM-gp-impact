@@ -6921,3 +6921,10 @@ body:has(.orWkBox.full) nav.bottom { display:none; }
 .hwFull { background:var(--bg); min-height:70vh; will-change:clip-path; }
 .hwBack { display:inline-flex; align-items:center; gap:6px; border:0; background:var(--surface); color:var(--ink); box-shadow:0 0 0 1px var(--line); border-radius:999px; font-weight:600; font-size:14px; padding:9px 15px; cursor:pointer; min-height:40px; margin:4px 0 12px; width:auto; }
 .hwTitle { margin:0 0 12px; }
+
+/* ---- the weekly schedules: a team out on its outreach (07-health-leave.js schedClash_, Dec 2026) ---- */
+.hospChip.busy { border-style:dashed; border-color:var(--amber); background:var(--surface); }
+.hospChip.busy.on { border-style:solid; }
+.schedBusy { color:var(--amberDeep, var(--muted)); font-weight:600; }
+.schedOut small { color:var(--muted); }
+.schedClash { border-color:var(--amber); }

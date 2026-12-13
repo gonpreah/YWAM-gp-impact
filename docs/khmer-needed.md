@@ -10507,3 +10507,16 @@ by Claude, unreviewed.
 | English | Draft Khmer |
 |---|---|
 | Out on advances | ប្រាក់បុរេប្រទាននៅខាងក្រៅ |
+
+## 265. The weekly schedules: a team out on its outreach (07-health-leave.js, Dec 2026)
+In the cooking schedule and morning chores editor: a name whose team is out on outreach at that time. {what} is the time and the
+ministry ("9:00 AM–11:00 AM · LTN"), {days} days ("Tue, Thu").
+
+| English | Draft Khmer |
+|---|---|
+| On outreach {what} | កំពុងចុះផ្សាយ {what} |
+| On outreach {days} | កំពុងចុះផ្សាយ {days} |
+| out on outreach | ចេញទៅចុះផ្សាយ |
+| {n} name is on while their team is out on outreach — marked in red | មានឈ្មោះ {n} ត្រូវបានដាក់ ពេលក្រុមរបស់គេចេញទៅចុះផ្សាយ — បានគូសពណ៌ក្រហម |
+| {n} names are on while their team is out on outreach — marked in red | (same) |
+
