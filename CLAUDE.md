@@ -2649,6 +2649,11 @@ for rocks, a ring for the week's goals, this week's tasks by day with late in re
 opens `S.hmOpen` (`#hmFull[data-hmfull]`): the part of My Home that was there before (hmQuarterHtml_, the goals card, the tasks without the
 habits, my ministry's `scoreBoardHtml_`), zooming up from the widget (`hwZoom_`, a clip-path animation, none under reduced motion), **← Home**
 (`#hmBack`) zooming back. tests/test-vision.mjs. sw.js SHELL v71.
+- **The widgets show what was written** (Dec 2026, Andrew: "shows the goals and … the rocks and … the things that you write into there, just so that
+  you can see it … when you click on it, it enlarges it and you can edit it"): Rocks, Weekly goals and Tasks (`.hwW.hwText`, no longer square) list
+  up to three of theirs (`.hwLines .hwLine`, `[data-hwrock]` / `[data-hwgoal]` / `[data-hwtask]`): each rock's title with a dot and a thin bar in its
+  status colour, each goal's words with a bar by its % (ticked and struck through at 100%), each task's title with when it is due (Late in red,
+  Today, a day); "+n more" beyond, a quiet line when there are none. The Scorecard is as it was. A tap still opens the page to edit.
 
 ## Beta: new parts for leaders and admins first (teams/59-beta.js; api.js "Beta", Dec 2026, Uriah)
 "Things that we're developing … but not push out to the public … us as admin and leadership teams can be using it."

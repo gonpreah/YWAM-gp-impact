@@ -6945,3 +6945,25 @@ body:has(.orWkBox.full) nav.bottom { display:none; }
 .dhSleek .dhLinks { gap:2px 14px; margin:8px 0 0; padding-top:6px; border-top:1px solid var(--onTintLine); }
 .dhSleek .dhLinks[hidden] { display:none; }
 @media (prefers-reduced-motion: reduce) { .dhMore, .dhDot { transition:none; } }
+
+/* ---- My Home in beta: rocks, goals and tasks show what was written (Dec 2026, Andrew) ---- */
+.hwW.hwText { aspect-ratio:auto; min-height:172px; gap:0; }
+.hwChip { font-size:11.5px; font-weight:800; padding:2px 8px; border-radius:999px; background:var(--goodSoft, var(--line)); color:var(--good); }
+.hwText .hwRing > span { font-size:0; }
+.hwLines { display:grid; gap:8px; margin:10px 0 2px; }
+.hwLine { display:grid; grid-template-columns:auto minmax(0,1fr); align-items:center; column-gap:7px; row-gap:4px; font-size:12.5px; line-height:1.25; }
+.hwLTxt { min-width:0; overflow:hidden; display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; word-break:break-word; color:var(--ink); font-weight:600; }
+.hwLDot { width:8px; height:8px; border-radius:50%; flex:none; }
+.hwLBar { grid-column:2; height:4px; border-radius:9px; background:var(--line); overflow:hidden; }
+.hwLBar i { display:block; height:100%; border-radius:inherit; }
+.hwLChk { width:15px; height:15px; border-radius:50%; box-shadow:inset 0 0 0 1.5px var(--line2, var(--muted)); display:grid; place-items:center; font-size:9px; font-weight:900; color:var(--surface); flex:none; }
+.hwLine.done .hwLChk { background:var(--good); box-shadow:none; }
+.hwLine.done .hwLTxt { color:var(--muted); text-decoration:line-through; text-decoration-color:var(--line2, var(--muted)); }
+.hwLWhen { grid-column:2; margin-top:-2px; font-size:11px; font-weight:700; color:var(--muted); white-space:nowrap; }
+.hwLine.late .hwLWhen { color:var(--bad); }
+.hwLine.late .hwLChk { box-shadow:inset 0 0 0 1.5px var(--bad); }
+.hwMore { font-size:11.5px; font-weight:700; color:var(--accent); margin-top:6px; }
+.hwEmpty { margin:auto 0; font-size:13.5px; font-weight:700; color:var(--ink); }
+.hwEmpty small { display:block; font-size:12px; font-weight:500; color:var(--muted); margin-top:2px; }
+.hwText .hwSub { margin-top:auto; padding-top:8px; }
+@media (max-width:359px) { .hwGrid { grid-template-columns:1fr; } }
