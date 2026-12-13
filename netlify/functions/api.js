@@ -12550,7 +12550,8 @@ function dsCan_(s) { if (!s || !s.campus) return null; if (s.isAdmin) return ['i
 async function dirScore_(s) {
   const groups = dsCan_(s); if (!groups) return null;
   const campus = s.campus, months = [dsMonth_(1), dsMonth_(2)];
-  const [staff, ones, seen, survey, fin] = await Promise.all([getStaff_(), getOneOnOnes_(), readJSON('lastSeen', {}), getSurvey_(), readJSON(fin2Key_(campus), {})]);
+  const [staff, ones, seen, survey, fin, trips, daily, goals, rocks, docs, cands] = await Promise.all([getStaff_(), getOneOnOnes_(), readJSON('lastSeen', {}), getSurvey_(),
+    readJSON(fin2Key_(campus), {}), getTrips_(), getDaily_(), getGoals_(), getRocks_(), getReqDocs_(), getCandidates_()]);
   const here = staff.filter(function (p) { return p && p.campus === campus && p.active !== false && !p.archived && !isApplicant_(p); });
   const grp = {}; here.forEach(function (p) { grp[p.id] = dsGroup_(p); });
   const debt = ((fin.state || {}).debt || {}), debtBy = {};
@@ -12569,17 +12570,47 @@ async function dirScore_(s) {
   const out = { campus: campus, months: months, debtAsOf: debt.asOf || debt.at || '', groups: {} };
   groups.forEach(function (g) {
     const people = here.filter(function (p) { return grp[p.id] === g; }), ids = {}; people.forEach(function (p) { ids[p.id] = 1; });
+    const inG = function (p) { return dsGroup_(p) === g; };
     const per = function (m) {
       const oo = Object.keys(held[m]).filter(function (id) { return ids[id]; });
-      const wks = weeksIn(m), answered = {};
+      const wks = weeksIn(m), answered = {}, rows = [];
       survey.forEach(function (r) { const id = tokOf[r.device]; if (!id || !ids[id]) return;
-        if (wks.some(function (w) { return Number(r.week) === w.week && yearOf_(r) === w.year; })) answered[id + '|' + r.week] = 1; });
+        if (wks.some(function (w) { return Number(r.week) === w.week && yearOf_(r) === w.year; })) { answered[id + '|' + r.week] = 1; rows.push(r); } });
+      const who = {}; rows.forEach(function (r) { who[r.device] = 1; });
+      const health = Object.keys(who).length >= PULSE_MIN_N ? Math.round(rows.reduce(function (n, r) { return n + compositeOf_(r); }, 0) / rows.length * 10) / 10 : null;
+      const goalWeeks = {}; goals.forEach(function (r) { if (!r || !ids[r.staffId]) return; if (!(r.items || []).some(function (i) { return i && i.text; })) return;
+        if (wks.some(function (w) { return Number(r.week) === w.week && yearOf_(r) === w.year; })) goalWeeks[r.staffId + '|' + r.week] = 1; });
+      const habitPeople = {}; daily.forEach(function (r) { if (!r || !ids[r.staffId] || String(r.date || '').slice(0, 7) !== m) return;
+        const h = r.habits && typeof r.habits === 'object' ? r.habits : {};
+        if (r.workout || r.bible || r.quietTime || Object.keys(h).some(function (k) { return h[k]; })) habitPeople[r.staffId] = 1; });
+      const left = staff.filter(function (p) { return p && p.campus === campus && !isApplicant_(p) && p.archived && String(p.archived.at || '').slice(0, 7) === m && inG(p); }).length;
+      const arrived = here.filter(function (p) { return ids[p.id] && String(p.created || '').slice(0, 7) === m; }).length;
+      const apps = cands.filter(function (c) { return c && c.type !== 'team' && (c.campus || PORTAL_DEFAULT_CAMPUS) === campus && (audienceOf_(c) === 'khmer') === (g === 'nat'); });
       return { oo: oo.reduce(function (n, id) { return n + held[m][id]; }, 0), oo2: oo.filter(function (id) { return held[m][id] >= 2; }).length,
         app: people.filter(function (p) { return (days[p.id] || []).some(function (d) { return String(d).slice(0, 7) === m; }); }).length,
-        checkin: Object.keys(answered).length, possible: people.length * wks.length };
+        checkin: Object.keys(answered).length, possible: people.length * wks.length, health: health,
+        goals: Object.keys(goalWeeks).length, habits: Object.keys(habitPeople).length,
+        books: people.reduce(function (n, p) { const r = cleanLibRead_(p.libRead); return n + Object.keys(r).filter(function (k) { return String(r[k]).slice(0, 7) === m; }).length; }, 0),
+        arrived: arrived, left: left,
+        applied: apps.filter(function (c) { return String(dtsApplied_(c)).slice(0, 7) === m; }).length,
+        accepted: apps.filter(function (c) { return String(dtsReached_(c, 'accepted')).slice(0, 7) === m; }).length };
     };
+    /* today */
+    const today = baseToday_(), wkEnd = addDays_(today, 6);
+    const leaders = people.filter(function (p) { return deptOf_(p) === LEADERSHIP_DEPT || (Array.isArray(p.leads) && p.leads.length); }).length;
+    const mentor = people.filter(function (p) { return p.mentorId && p.mentorStatus === 'approved'; }).length;
+    const ct = { current: 0, soon: 0, none: 0 }; people.forEach(function (p) { const c = contractState_(p); if (c.state === 'current') { ct.current++; if (c.soon) ct.soon++; } else ct.none++; });
+    const papers = people.filter(function (p) { return requiredFor_(p, docs).finished; }).length;
+    const away = people.filter(function (p) { return trips.some(function (r) { return r && r.staffId === p.id && (r.status === 'approved' || r.status === 'noted') && r.from <= wkEnd && r.to >= today; }); }).length;
+    const lang = g === 'intl' ? 'km' : 'en', lv = {}; let tested = 0;
+    people.forEach(function (p) { const l = langLatest_(p)[lang]; if (l && l.level) { tested++; lv[l.level] = (lv[l.level] || 0) + 1; } });
+    const tests = people.filter(function (p) { return p.personality && p.personality.type && p.gstrengths && Array.isArray(p.gstrengths.top) && p.gstrengths.top.length && p.apest; }).length;
+    const nq = meetNow_(), myRocks = rocks.filter(function (r) { return r && r.campus === campus && r.owner && ids[r.owner] && r.dept !== PERSONAL_ROCK_DEPT && Number(r.year) === nq.year && Number(r.q) === nq.q; });
     out.groups[g] = { staff: people.length, debt: Math.round(people.reduce(function (n, p) { return n + (debtBy[p.id] || 0); }, 0)),
-      owing: people.filter(function (p) { return debtBy[p.id] > 0; }).length, now: per(months[0]), prev: per(months[1]) };
+      owing: people.filter(function (p) { return debtBy[p.id] > 0; }).length,
+      leaders: leaders, mentor: mentor, contracts: ct, papers: papers, away: away, lang: lang, tested: tested, levels: lv, tests: tests,
+      rocks: myRocks.length, rocksOn: myRocks.filter(function (r) { return r.status !== 'off'; }).length, q: nq.q,
+      now: per(months[0]), prev: per(months[1]) };
   });
   out.unsaid = here.filter(function (p) { return grp[p.id] === 'unsaid'; }).length;
   return out;

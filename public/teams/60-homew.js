@@ -63,7 +63,7 @@ function hwLeadScore_(){ var L=S.leadScore, me=S.me; if(!L || !me || me.dept!==B
   wk.slice().reverse().forEach(function(k){ var hit=0, had=0; ms.forEach(function(m){ var o=on1(m, k); if(o!==null){ had++; if(o) hit++; } });
     marks.push(!had ? 'none' : hit*2>=had ? 'on' : 'off'); });
   return { n:ms.length, on:on, marks:marks, lead:true, rows:L.score||[], last:last }; }
-function hwScore_(){ var me=S.me; var LS=hwLeadScore_(); if(LS) return LS; if(!me || !me.ministry || typeof sbdGoals_!=='function') return null;
+function hwScore_(){ var me=S.me; if(S.dirScore && S.dirScore.groups) return { dir:true }; var LS=hwLeadScore_(); if(LS) return LS; if(!me || !me.ministry || typeof sbdGoals_!=='function') return null;
   var data=S.ministry, entries=(data && data.entries) || {}, goals=sbdGoals_(me.campus, me.dept, me.ministry), ms=Object.keys(goals), wk=Number(thisWeek());
   if(!ms.length) return { n:0, on:0, marks:[] };
   var on=ms.filter(function(m){ return sbdOn_(goals[m], (entries[m]||{})[String(wk)])===true; }).length, marks=[];
@@ -96,6 +96,12 @@ function hwWidgetsHtml_(){
         return '<div class="hwLine'+(late?' late':'')+'" data-hwtask><span class="hwLChk"></span><span class="hwLTxt">'+esc(x.title)+'</span><span class="hwLWhen">'+esc(when)+'</span></div>'; }).join('')+'</div>'+more(tl.length-3)
       : '<div class="hwEmpty">'+esc(hw_('noTasks'))+'</div>')+
     '<div class="hwSub">'+esc(hw_('openN',{n:T.open})+(T.due ? ' · '+hw_('today')+' '+T.due : ''))+'</div></button>';
+  if(C && C.dir){ var D=S.dirScore, g=Object.keys(D.groups)[0], G=D.groups[g], CL=dsClear_();
+    var ln=function(l, v){ return '<div class="hwLine" data-hwds><span class="hwLTxt">'+esc(l)+'</span><span class="hwLWhen"><b>'+esc(v)+'</b></span></div>'; };
+    h+='<button class="hwW hwText" data-hmw="score"><div class="hwTop"><span class="hwName">📊 '+esc(hw_('score'))+'</span></div><div class="hwLines">'+
+      ln(ds_(g), G.staff)+ln(ds_('oo'), G.now.oo)+(CL ? ln(ds_('clear'), CL.led+'/'+CL.n) : '')+ln(ds_('debt'), '$'+Number(G.debt).toLocaleString('en-US'))+
+      '</div><div class="hwSub">'+esc(ds_('last',{m:dsMonthName_(D.months[0])}))+'</div></button>';
+    return h+'</div>'; }
   var sp=C && C.n ? Math.round(C.on/C.n*100) : 0;
   h+='<button class="hwW" data-hmw="score"><div class="hwTop"><span class="hwName">📊 '+esc(hw_('score'))+'</span>'+(C && C.n ? '<span class="hwDot" style="background:'+(sp>=70?'var(--good)':'var(--bad)')+'"></span>' : '')+'</div>'+
     (C && C.n ? '<div class="hwMarks">'+C.marks.map(function(m){ return '<span class="'+m+'"></span>'; }).join('')+'</div><div class="hwBig" style="color:'+(sp>=70?'var(--good)':'var(--bad)')+'">'+sp+'%</div><div class="hwSub">'+esc(hw_('onTarget',{d:C.on, n:C.n}))+'</div>'
@@ -109,6 +115,7 @@ function hwPageBody_(k){
     var later=hwMyTasks_().filter(function(x){ return !x.due || x.due>end; });
     return hmTodayHtml_().replace(/<div class="hmHabits">[\s\S]*<\/div><\/div>$/, '</div>')+(wkList.length ? '<div class="card hmCard" id="hmWeekTasks"><div class="hmSub" style="margin-top:0">'+esc(hm_('wTasks'))+'</div>'+wkList.map(hmTaskRow_).join('')+'</div>' : '')+
       (later.length ? '<div class="card hmCard" id="hwLaterTasks"><div class="hmSub" style="margin-top:0">'+esc(hw_('laterTasks'))+'</div>'+later.map(hmTaskRow_).join('')+'</div>' : ''); }
+  if(k==='score' && S.dirScore && S.dirScore.groups) return dsHtml_()+(hwLeadScore_() ? '<button class="btn ghost" id="hwOpenMeet">'+esc(hw_('openMeet'))+'</button>' : '');
   if(k==='score' && hwLeadScore_()){ var C=hwLeadScore_(), num=function(v){ return v==null ? '—' : String(Math.round(Number(v)*100)/100); };
     return '<div class="card" id="hwLeadScore"><div class="hmSub" style="margin-top:0">'+esc(hw_('leadScore'))+'</div>'+
       (C.rows.length ? C.rows.map(function(m){ var v=m.vals && m.vals[C.last], o=(v==null || m.goal==null) ? null : (m.dir==='lte' ? v<=m.goal : v>=m.goal);
@@ -202,4 +209,72 @@ function bindHomeWidgets_(){
   var omt=document.getElementById('hwOpenMeet'); if(omt) omt.onclick=function(){ gpTap(); S.hmOpen=null; S.view='ministry'; S.mmBrowseDept=S.me.dept; S.mmBrowseMinistry=S.me.ministry; S.lwTab='board'; if(typeof lwTabKeep_==='function') lwTabKeep_('board'); S.leadTab='meet'; lmT_().sec='score'; render(); window.scrollTo(0,0); };
   var om=document.getElementById('hwOpenMin'); if(om) om.onclick=function(){ gpTap(); S.hmOpen=null; S.mmTab='ministry'; S.view='ministry'; render(); window.scrollTo(0,0); };
   if(S.hmOpen==='score' && typeof bindScoreBoard_==='function') bindScoreBoard_();
+}
+
+/* ---------- The Campus Directors' scorecard (Dec 2026, Uriah: "only put numbers that are automatically added up … divide them
+   across … the national and the international … clear leaders … one of the scorecards for the campus directors") ----------
+   The boot's dirScore (api.js dirScore_): for the director's campus, the International Campus Director's staff from abroad, the
+   National Campus Director's Cambodian staff (an untitled Campus Director and an admin both) — today's numbers, and last month
+   against the month before. Nothing typed, nothing that names a person. Clear leaders is the campus's ministries with a leader,
+   worked out here like the Overview's (ministryLeaders_). Drawn on the Overview and on My Home's Scorecard widget. */
+var DS_TX = {
+  title:{en:'Director’s scorecard',km:'តារាងពិន្ទុនាយក'},
+  intl:{en:'🌏 International staff',km:'🌏 បុគ្គលិកបរទេស'}, nat:{en:'🇰🇭 Cambodian staff',km:'🇰🇭 បុគ្គលិកខ្មែរ'},
+  auto:{en:'Every number here counts itself from the app — nothing to type.',km:'លេខនីមួយៗនៅទីនេះរាប់ដោយខ្លួនឯងពីកម្មវិធី — គ្មានអ្វីត្រូវវាយទេ។'},
+  people:{en:'People',km:'មនុស្ស'}, care:{en:'Care',km:'ការថែទាំ'}, growth:{en:'Growth',km:'ការរីកចម្រើន'}, base:{en:'The base',km:'មូលដ្ឋាន'},
+  staff:{en:'Staff',km:'បុគ្គលិក'}, leaders:{en:'Leading a ministry or department',km:'ដឹកនាំកិច្ចការបម្រើ ឬនាយកដ្ឋាន'},
+  clear:{en:'Ministries with a clear leader',km:'កិច្ចការបម្រើដែលមានអ្នកដឹកនាំច្បាស់'}, mentor:{en:'Have a mentor',km:'មានអ្នកណែនាំ'},
+  arrived:{en:'Joined',km:'បានចូលរួម'}, left:{en:'Left',km:'បានចាកចេញ'},
+  contracts:{en:'Contract in force',km:'កិច្ចសន្យាមានសុពលភាព'}, soon:{en:'{n} end within 90 days',km:'{n} ផុតកំណត់ក្នុង ៩០ ថ្ងៃ'},
+  papers:{en:'Papers all signed',km:'ឯកសារបានចុះហត្ថលេខាទាំងអស់'}, away:{en:'Away this week',km:'អវត្តមានសប្តាហ៍នេះ'},
+  oo:{en:'1-on-1s held',km:'ការជួបមួយទល់មួយបានធ្វើ'}, oo2:{en:'Had two 1-on-1s or more',km:'បានជួបមួយទល់មួយពីរដងឡើង'},
+  checkin:{en:'Weekly check-ins answered',km:'ការឆែកសុខភាពប្រចាំសប្តាហ៍បានឆ្លើយ'}, health:{en:'Staff Health Score',km:'ពិន្ទុសុខភាពបុគ្គលិក'},
+  app:{en:'Used the app',km:'បានប្រើកម្មវិធី'}, goals:{en:'Weekly goals set',km:'គោលដៅប្រចាំសប្តាហ៍បានកំណត់'}, habits:{en:'Ticked a habit',km:'បានគូសទម្លាប់'},
+  books:{en:'Books finished',km:'សៀវភៅអានចប់'}, langKm:{en:'Took the Khmer level test',km:'បានធ្វើតេស្តកម្រិតភាសាខ្មែរ'}, langEn:{en:'Took the English level test',km:'បានធ្វើតេស្តកម្រិតភាសាអង់គ្លេស'},
+  conv:{en:'{n} conversational or better',km:'{n} និយាយបាន ឬល្អជាងនេះ'}, tests:{en:'Took all three tests',km:'បានធ្វើតេស្តទាំងបី'},
+  debt:{en:'Staff debt',km:'បំណុលបុគ្គលិក'}, owing:{en:'{n} owe',km:'{n} នាក់ជំពាក់'}, debtNone:{en:'No report from Finances yet',km:'មិនទាន់មានរបាយការណ៍ពីហិរញ្ញវត្ថុ'},
+  rocks:{en:'Their rocks on track · Q{q}',km:'ថ្មធំរបស់ពួកគេតាមផែនការ · Q{q}'}, applied:{en:'Applications sent in',km:'ពាក្យសុំបានផ្ញើ'}, accepted:{en:'Accepted',km:'បានទទួល'},
+  of:{en:'{a} of {b}',km:'{a} ក្នុងចំណោម {b}'}, was:{en:'{m}: {v}',km:'{m}៖ {v}'}, unsaid:{en:'{n} staff haven’t said where they’re from, so they’re in neither.',km:'បុគ្គលិក {n} នាក់មិនទាន់ប្រាប់ថាមកពីណា ដូច្នេះមិនបានរាប់ក្នុងក្រុមណាមួយ។'},
+  hidden:{en:'— (under 3 answers)',km:'— (ក្រោម ៣ ចម្លើយ)'}, last:{en:'Last month · {m}',km:'ខែមុន · {m}'}, nowT:{en:'Today',km:'ថ្ងៃនេះ'}
+};
+function ds_(k, v){ var x=DS_TX[k]||{}, s=(typeof LANG!=='undefined' && LANG==='km' && x.km) ? x.km : (x.en||k); if(v) Object.keys(v).forEach(function(n){ s=s.split('{'+n+'}').join(v[n]); }); return s; }
+function dsMonthName_(ym){ var M=['January','February','March','April','May','June','July','August','September','October','November','December']; var m=Number(String(ym).slice(5,7)); return m ? t(M[m-1])+' '+String(ym).slice(0,4) : ''; }
+function dsClear_(){ var me=S.me; if(!me || !me.campus || typeof getDepartments!=='function') return null; var deps=getDepartments(me.campus), n=0, led=0;
+  Object.keys(deps).forEach(function(d){ if(d===BL_DEPT) return; Object.keys(deps[d]||{}).forEach(function(m){ n++; if(ministryLeaders_(me.campus, d, m).length) led++; }); });
+  return { n:n, led:led }; }
+function dsPct_(a, b){ return b ? Math.round(a/b*100) : 0; }
+function dsTrend_(now, prev, lowerBetter){ if(prev==null || now==null || now===prev) return ''; var up=now>prev, good=lowerBetter ? !up : up;
+  return ' <span class="dsTr '+(good?'up':'down')+'">'+(up?'▲':'▼')+'</span>'; }
+function dsGroupHtml_(g, D){
+  var G=D.groups[g]; if(!G) return '';
+  var N=G.now, P=G.prev, mNow=dsMonthName_(D.months[0]), mPrev=dsMonthName_(D.months[1]), C=dsClear_();
+  var row=function(label, val, sub, attr){ return '<div class="dsRow" data-dsrow="'+esc(attr)+'"><span class="dsL">'+esc(label)+'</span><span class="dsV">'+val+(sub ? '<small>'+sub+'</small>' : '')+'</span></div>'; };
+  var cmp=function(k, fmt, lowerBetter){ var a=N[k], b=P[k], f=fmt||String; return esc(a==null ? '—' : f(a))+dsTrend_(a, b, lowerBetter)+'|'+esc(ds_('was',{m:mPrev, v:b==null ? '—' : f(b)})); };
+  var two=function(s){ var i=s.indexOf('|'); return [s.slice(0,i), s.slice(i+1)]; };
+  var pctOf=function(n){ return function(v){ return dsPct_(v, n)+'%'; }; };
+  var h='<div class="dsGroup" data-dsgroup="'+g+'"><div class="dsGHead">'+esc(ds_(g))+'<span>'+esc(G.staff)+'</span></div>';
+  h+='<div class="dsSec">'+esc(ds_('people'))+' · '+esc(ds_('nowT'))+'</div>';
+  h+=row(ds_('staff'), esc(G.staff), '', 'staff');
+  h+=row(ds_('leaders'), esc(G.leaders), esc(ds_('of',{a:G.leaders, b:G.staff})), 'leaders');
+  if(C) h+=row(ds_('clear'), esc(C.led+' / '+C.n), esc(dsPct_(C.led, C.n)+'%'), 'clear');
+  h+=row(ds_('mentor'), esc(dsPct_(G.mentor, G.staff)+'%'), esc(ds_('of',{a:G.mentor, b:G.staff})), 'mentor');
+  h+=row(ds_('contracts'), esc(dsPct_(G.contracts.current, G.staff)+'%'), esc(ds_('of',{a:G.contracts.current, b:G.staff})+(G.contracts.soon ? ' · '+ds_('soon',{n:G.contracts.soon}) : '')), 'contracts');
+  h+=row(ds_('papers'), esc(dsPct_(G.papers, G.staff)+'%'), esc(ds_('of',{a:G.papers, b:G.staff})), 'papers');
+  h+=row(ds_('away'), esc(G.away), '', 'away');
+  h+=row(ds_(G.lang==='km' ? 'langKm' : 'langEn'), esc(G.tested), esc(ds_('conv',{n:(G.levels.intermediate||0)+(G.levels.confident||0)})), 'lang');
+  h+=row(ds_('tests'), esc(dsPct_(G.tests, G.staff)+'%'), esc(ds_('of',{a:G.tests, b:G.staff})), 'tests');
+  h+=row(ds_('debt'), esc(D.debtAsOf || G.debt ? '$'+Number(G.debt).toLocaleString('en-US') : '—'), esc(D.debtAsOf || G.debt ? ds_('owing',{n:G.owing}) : ds_('debtNone')), 'debt');
+  h+=row(ds_('rocks',{q:G.q}), esc(G.rocks ? G.rocksOn+' / '+G.rocks : '—'), '', 'rocks');
+  h+='<div class="dsSec">'+esc(ds_('last',{m:mNow}))+'</div>';
+  var possible=N.possible;
+  [['oo'],['oo2', pctOf(G.staff)],['checkin', function(v){ return dsPct_(v, possible)+'%'; }],['app', pctOf(G.staff)],['goals'],['habits', pctOf(G.staff)],['books'],['arrived'],['left', null, true],['applied'],['accepted']].forEach(function(x){
+    var p=two(cmp(x[0], x[1], x[2])); h+=row(ds_(x[0]), p[0], p[1], x[0]); });
+  h+=row(ds_('health'), N.health==null ? esc(ds_('hidden')) : esc(N.health.toFixed(1))+dsTrend_(N.health, P.health), P.health==null ? '' : esc(ds_('was',{m:mPrev, v:P.health.toFixed(1)})), 'health');
+  return h+'</div>';
+}
+function dsHtml_(){
+  var D=S.dirScore; if(!D || !D.groups) return '';
+  var gs=Object.keys(D.groups);
+  return '<div class="card dsCard" id="dsCard"><div class="goalCardTitle" style="margin-bottom:2px">📊 '+esc(ds_('title'))+'</div><p class="hint" style="margin:0 0 6px">'+esc(ds_('auto'))+'</p>'+
+    gs.map(function(g){ return dsGroupHtml_(g, D); }).join('')+(D.unsaid ? '<p class="hint" style="margin:8px 0 0">'+esc(ds_('unsaid',{n:D.unsaid}))+'</p>' : '')+'</div>';
 }

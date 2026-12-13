@@ -705,7 +705,7 @@ function leadTuesWho_(p){ return p ? (p.id ? staffName_(p.id) : p.name) : ''; }
 function leadBaseHtml_(pulse){
   var V=S.lwView;   // another leadership role's board (blViewOf_), or null for your own
   var depts=getDepartments(S.me.campus), rows=[], scope=V ? V.depts : leadScopeDepts_(), many=scope.length>1;
-  var h='<div id="leadBase">'+(!many && pulse ? pulse : '');
+  var h='<div id="leadBase">'+(!V && typeof dsHtml_==='function' ? dsHtml_() : '')+(!many && pulse ? pulse : '');   // the Campus Directors' scorecard first (Dec 2026)
   scope.forEach(function(d){ Object.keys(depts[d]||{}).forEach(function(m){ rows.push({ dept:d, min:m, leaders:ministryLeaders_(S.me.campus, d, m) }); }); });
   var none=rows.filter(function(r){ return !r.leaders.length; });
   /* Numbers in this week, added up from the departments' pulse once it's here. */

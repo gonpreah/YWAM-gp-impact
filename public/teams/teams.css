@@ -7052,3 +7052,13 @@ body:has(.orWkBox.full) nav.bottom { display:none; }
 .hwScName { flex:1; min-width:0; overflow-wrap:anywhere; }
 .hwScVal { text-align:right; display:flex; flex-direction:column; align-items:flex-end; }
 .hwScVal small { color:var(--muted); font-size:11px; }
+/* the Campus Directors' scorecard (60-homew.js) */
+.dsGroup { margin-top:10px; }
+.dsGHead { display:flex; justify-content:space-between; font-weight:800; font-size:16px; padding:6px 0; border-bottom:2px solid var(--ink); }
+.dsSec { font-size:11px; font-weight:800; letter-spacing:.06em; text-transform:uppercase; color:var(--muted); margin:12px 0 2px; }
+.dsRow { display:flex; align-items:baseline; gap:10px; padding:7px 0; border-top:1px solid var(--line); }
+.dsL { flex:1; min-width:0; overflow-wrap:anywhere; }
+.dsV { text-align:right; font-weight:800; display:flex; flex-direction:column; align-items:flex-end; }
+.dsV small { font-weight:500; color:var(--muted); font-size:12px; }
+.dsTr { font-size:11px; }
+.dsTr.up { color:var(--good); } .dsTr.down { color:var(--bad); }
