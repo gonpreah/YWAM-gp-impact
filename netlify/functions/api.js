@@ -3579,7 +3579,7 @@ async function numbersStatus_(s, rows) {
   weeks.forEach(function (w) { logged[w] = {}; });
   entries.forEach(function (r) {
     if (r.campus !== s.campus || yearOf_(r) !== yr || !logged[Number(r.week)]) return;
-    if (r.by === DTS_TAG || r.by === PIPE_TAG || r.by === SCHOOL_TAG || r.by === ICP_TAG || r.by === WORSHIP_TAG) return;   // GPDTS's pipeline, the school tool, Intercession's tool and the Worship rota count themselves; typed numbers are what is due
+    if (r.by === DTS_TAG || r.by === PIPE_TAG || r.by === SCHOOL_TAG || r.by === ICP_TAG || r.by === WORSHIP_TAG || r.by === CS_TAG) return;   // GPDTS's pipeline, the school tool, Intercession's tool and the Worship rota count themselves; typed numbers are what is due
     logged[Number(r.week)][r.dept + '|' + r.ministry] = true;
   });
   const loggedFor = function (dept, ministry) {
@@ -9120,6 +9120,7 @@ async function localOutResult(username, pin, campus, evId, date, rec) {
     return { ok: true, doc: d };
   });
   if (!res || res.ok === false) return res || { ok: false, err: 'busy' };
+  await csSyncSafe_(a.campus);
   return loOut_(a, res.doc);
 }
 async function localOutLog(username, pin, campus, id, rec) {
@@ -9154,6 +9155,7 @@ async function localOutLog(username, pin, campus, id, rec) {
     return { ok: true, doc: d };
   });
   if (!res || res.ok === false) return res || { ok: false, err: 'busy' };
+  await csSyncSafe_(a.campus);
   return loOut_(a, res.doc);
 }
 /* a team's local outreach days, as visits on its schedule (orSyncAll_) */
@@ -9271,6 +9273,7 @@ async function cnInvite(username, pin, campus, id, rec) {
     return { ok: true, doc: d };
   });
   if (!res || res.ok === false) return res || { ok: false, err: 'busy' };
+  await csSyncSafe_(a.campus);
   return cnInvOut_(a, res.doc, rota);
 }
 /* how many of an invite came: the one who invited them, or the door team; once the night has come */
@@ -9288,6 +9291,7 @@ async function cnInvCame(username, pin, campus, id, n) {
     return { ok: true, doc: d };
   });
   if (!res || res.ok === false) return res || { ok: false, err: 'busy' };
+  await csSyncSafe_(a.campus);
   return cnInvOut_(a, res.doc, await readJSON('rota:' + a.campus, {}));
 }
 /* the night's new guests with no invite, at the door */
@@ -13801,6 +13805,7 @@ async function runDtsSync() {
     const out = {};
     for (const c of Object.keys(DTS_TOOL)) out[c] = await dtsSyncSafe_(c);
     for (const c of Object.keys(PIPE_SCHOOLS)) out['pipe:' + c] = await pipeSyncSafe_(c);
+    for (const c of ['poipet', 'siemreap']) out['cs:' + c] = await csSyncSafe_(c);
     return out;
   });
 }
@@ -13881,6 +13886,76 @@ async function pipeSync_(campus) {
   return changed;
 }
 async function pipeSyncSafe_(campus) { try { return await pipeSync_(campus); } catch (e) { console.error('pipe sync', e && e.message); return false; } }
+/* Community Service counts itself (Dec 2026, Uriah: Andrew's scorecard from what the tools already gather). This week year,
+   week by week, as `tool:cs` rows — never over a typed number, gone when nothing holds them (the page's CS_AUTO_METRICS
+   names the same):
+     Evangelism        Local Outreaches Held / People Reached in Local Outreach / Salvations in Local Outreach — every
+                       outreach of the campus's Local outreach calendar ("How did it go?") and every one logged; Invite QR
+                       Scans — the campus's invite codes opened (evScans, a count per address and day).
+     Community Night   People Invited / Invited Who Came — the invites for each night (cnInv), by the night's week.
+   Run after each of those writes, and hourly (runDtsSync). */
+const CS_TAG = 'tool:cs';
+const CS_AUTO = { Evangelism: ['Local Outreaches Held', 'People Reached in Local Outreach', 'Salvations in Local Outreach', 'Invite QR Scans'],
+  'Community Night': ['People Invited', 'Invited Who Came'] };
+async function csSync_(campus) {
+  if (!campus) return false;
+  const yr = thisWeekYear_();
+  const want = {}; Object.keys(CS_AUTO).forEach(function (m) { want[m] = {}; CS_AUTO[m].forEach(function (k) { want[m][k] = {}; }); });
+  const add = function (min, metric, day, n) {
+    n = Math.round(Number(n) || 0);
+    if (!n || !isDate_(day) || weekYear_(day) !== yr) return;
+    const w = isoWeek_(day), o = want[min][metric]; o[w] = (o[w] || 0) + n;
+  };
+  const lo = await readJSON(loKey_(campus), {});
+  Object.keys((lo && lo.res) || {}).forEach(function (k) {
+    const r = lo.res[k] || {}, day = String(k).split('|')[1];
+    add('Evangelism', 'Local Outreaches Held', day, 1);
+    add('Evangelism', 'People Reached in Local Outreach', day, r.reached);
+    add('Evangelism', 'Salvations in Local Outreach', day, r.salv);
+  });
+  ((lo && Array.isArray(lo.logs)) ? lo.logs : []).forEach(function (g) {
+    if (!g) return; const n = g.nums || {};
+    add('Evangelism', 'Local Outreaches Held', g.date, 1);
+    add('Evangelism', 'People Reached in Local Outreach', g.date, n.reached);
+    add('Evangelism', 'Salvations in Local Outreach', g.date, n.salv);
+  });
+  const refs = (await readJSON('evRefs', { refs: {} })).refs || {}, sc = (await readJSON('evScans', { refs: {} })).refs || {};
+  Object.keys(sc).forEach(function (ref) {
+    if (!refs[ref] || refs[ref].campus !== campus) return;
+    const days = (sc[ref] && sc[ref].days) || {};
+    Object.keys(days).forEach(function (d) { add('Evangelism', 'Invite QR Scans', d, days[d]); });
+  });
+  const ci = await readJSON(cnInvKey_(campus), {});
+  ((ci && Array.isArray(ci.inv)) ? ci.inv : []).forEach(function (x) {
+    if (!x || x.date > baseToday_()) return;
+    add('Community Night', 'People Invited', x.date, x.count);
+    if (x.came !== null && x.came !== undefined) add('Community Night', 'Invited Who Came', x.date, x.came);
+  });
+  const rows = await getEntries_(), now = new Date().toISOString();
+  let changed = false;
+  Object.keys(CS_AUTO).forEach(function (min) {
+    const dept = normDept_('Leadership Development', min, campus);
+    const mine = function (r, m) { return r.campus === campus && r.dept === dept && r.ministry === min && r.metric === m && yearOf_(r) === yr; };
+    CS_AUTO[min].forEach(function (m) {
+      const weeks = {};
+      Object.keys(want[min][m]).forEach(function (w) { weeks[w] = 1; });
+      rows.forEach(function (r) { if (mine(r, m)) weeks[r.week] = 1; });
+      Object.keys(weeks).map(Number).forEach(function (w) {
+        const idx = rows.findIndex(function (r) { return mine(r, m) && Number(r.week) === w; });
+        const r = idx > -1 ? rows[idx] : null;
+        if (r && r.by !== CS_TAG) return;   // a number someone typed stays as it is
+        const v = want[min][m][w] || 0;
+        if (v > 0) {
+          if (!r) { rows.push({ campus: campus, dept: dept, ministry: min, metric: m, week: w, year: yr, value: v, updated: now, by: CS_TAG }); changed = true; }
+          else if (Number(r.value) !== v) { r.value = v; r.updated = now; changed = true; }
+        } else if (r) { rows.splice(idx, 1); changed = true; }
+      });
+    });
+  });
+  if (changed) await writeJSON('entries', rows);
+  return changed;
+}
+async function csSyncSafe_(campus) { try { return await csSync_(campus); } catch (e) { console.error('cs sync', e && e.message); return false; } }
 async function dtsGate_(username, pin) {
   const s = await verifyStaff_(username, pin);
   if (!s) return { out: { ok: false } };

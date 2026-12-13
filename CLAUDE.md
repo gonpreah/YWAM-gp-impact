@@ -2100,6 +2100,16 @@ studentsArchive and hourly (`runDtsSync`). The page's `autoMetricsFor` (`PIPE_SC
 the Scorecard (`#pipeAutoHint`); numbersStatus_ ignores the rows. Still typed: Salvations, Outreach Locations Reached, and SOMD
 (no portal). tests/test-school-pipe.mjs.
 
+## Community Service's scorecard counts itself (api.js "CS_AUTO", Dec 2026, Uriah)
+Andrew's six: teams hosted and their people (the Teams Database, already), local outreach reached and salvations, Community Night
+invites and who came, the Cafe's gospel conversations (its till, already), the SR Ministries' children (their quarterly book), and
+invite QR scans. `csSync_(campus)` writes `tool:cs` rows, this week year, never over a typed number: Evangelism (`normDept_` — Community
+Service in Siem Reap) gets Local Outreaches Held, People Reached in Local Outreach and Salvations in Local Outreach from every "How did
+it go?" and logged outreach of the campus's Local outreach calendar, and Invite QR Scans (evScans of the campus's codes); Community
+Night gets People Invited and Invited Who Came (cnInv, by the night's week). Run after localOutResult / localOutLog / cnInvite /
+cnInvCame and hourly (`runDtsSync`). The page's `CS_AUTO_METRICS` (taxonomy.js) is the same list, so the Scorecard doesn't ask for
+them. kpiguide.js and help.html have their lines. tests/test-cs-auto.mjs.
+
 ## GP Media: our socials count themselves (end of teams/31-today.js; api.js "GP Media: our socials", Nov 2026, Uriah)
 "Can you connect to our socials." GP Media's core numbers are its followers; three of the four platforms are read for it.
 - **Facebook + Instagram**: Meta's Graph API with a **Page access token per campus** in Netlify's environment —

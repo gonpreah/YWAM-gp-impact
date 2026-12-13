@@ -145,7 +145,12 @@ var PIPE_ALL_METRICS = ['Students Enrolled', 'Students Graduated', 'Local Studen
   'Local Students Contacted (Next School)', 'Intl Students Contacted (Next School)'];
 var PIPE_SCHOOL_MINS = { poipet: { DTS: PIPE_ALL_METRICS, DBS: PIPE_ALL_METRICS },
   siemreap: { DBS: PIPE_ALL_METRICS, BCS: PIPE_ALL_METRICS, SMS: ['Students Enrolled', 'Students Graduated'] } };
+/* Evangelism and Community Night count these from their tools (Dec 2026; api.js "Community Service counts itself", CS_AUTO —
+   keep the two the same). */
+var CS_AUTO_METRICS = { Evangelism: ['Local Outreaches Held', 'People Reached in Local Outreach', 'Salvations in Local Outreach', 'Invite QR Scans'],
+  'Community Night': ['People Invited', 'Invited Who Came'] };
 function autoMetricsFor(campus, dept, ministry) {
+  if (CS_AUTO_METRICS[ministry] && (dept === 'Community Service' || dept === 'Leadership Development')) return CS_AUTO_METRICS[ministry].slice();
   if (dept === 'Youth Education' && ministry === 'GP Media') return (SOCIAL_AUTO[campus] || []).slice();   // the followers its socials brought in (set from the boot; teams/31-today.js "Our socials")
   if (dept === 'Youth Education' && ministry === 'Worship') return WORSHIP_AUTO_METRICS.slice();
   if (dept === 'Youth Education' && ministry === 'Intercession') return ICP_AUTO_METRICS.slice();
@@ -234,10 +239,11 @@ function getBaselineDepartments(campusId){
     LD['SOMD'] = DTS_METRICS.concat(['Avg English Proficiency (1-10)','Avg Khmer Proficiency (1-10)']);
   }
   LD['Evangelism'] = ['Evangelistic Events Held','Gospel Conversations Initiated',
-    'People Reached with Gospel','Salvations','Baptisms','People Connected to Local Church'];
+    'People Reached with Gospel','Salvations','Baptisms','People Connected to Local Church',
+    'Local Outreaches Held','People Reached in Local Outreach','Salvations in Local Outreach','Invite QR Scans'];
   LD['Church Partnerships'] = ['Partner Churches Supported','Churches Being Led',
     'Combined Congregation Attendance','Salvations','Baptisms','New Churches Planted'];
-  LD['Community Night'] = ["Community Nights Held","People Attended","First-Time Guests","Salvations"];   // Nov 2026, Andrew
+  LD['Community Night'] = ["Community Nights Held","People Attended","First-Time Guests","Salvations","People Invited","Invited Who Came"];   // Nov 2026, Andrew
   if (campusId === 'siemreap') {   // Siem Reap: into Community Service, right after Outreach Teams (MINISTRY_MOVED_AT)
     var CS = d['Community Service'], CS2 = {};
     Object.keys(CS).forEach(function(m){ CS2[m] = CS[m]; if (m === 'Outreach Teams') { CS2['Evangelism'] = LD['Evangelism']; CS2['Community Night'] = LD['Community Night']; } });
