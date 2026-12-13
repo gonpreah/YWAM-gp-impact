@@ -196,10 +196,21 @@ async function open(user, beta) {
       await page.screenshot({ path: process.env.HW_SHOTS + '/widgets-' + th + '.png', clip: { x: 0, y: r - 8, width: 390, height: b - r + 16 }, fullPage: true }); }
     await page.evaluate(() => document.documentElement.removeAttribute('data-theme')); }
   ok('… the bar says how many parts are in beta and opens the list; the widgets carry 🧪 Beta', /[0-9] parts in beta/.test(await page.textContent('#betaBar').catch(() => '')) && !!(await page.$('.hwSec [data-betatag="home"]')));
-  await page.click('[data-hmw="rocks"]'); await page.waitForTimeout(600);
-  ok('a widget opens its page, with ← Home', !!(await page.$('#hmFull[data-hmfull="rocks"] #hmQuarter')) && !!(await page.$('#hmBack')));
-  await page.click('#hmBack'); await page.waitForTimeout(600);
-  ok('… ← Home goes back to the widgets', !(await page.$('#hmFull')) && (await page.$$('#hmWidgets [data-hmw]')).length === 4);
+  await page.$eval('[data-hmw="rocks"]', (e) => e.scrollIntoView({ block: 'center' })); await page.waitForTimeout(150);
+  const y0 = await page.evaluate(() => scrollY);
+  const frame = async (n) => { if (process.env.HW_SHOTS) await page.screenshot({ path: process.env.HW_SHOTS + '/zoom-' + n + '.png' }); };
+  await page.evaluate(() => { HW_OPEN_MS = 2400; HW_CLOSE_MS = 2400; });   // slowed down, to see it moving
+  await page.click('[data-hmw="rocks"]'); await page.waitForTimeout(250); await frame('open-1');
+  const mid = await page.evaluate(() => { const L = document.querySelector('.hwApp'); return L ? { t: getComputedStyle(L).transform, ghost: !!L.querySelector('.hwGhost [data-hwrock]'), hidden: getComputedStyle(document.querySelector('[data-hmw="rocks"]')).visibility === 'hidden', full: !!document.querySelector('#main #hmFull') } : null; });
+  ok('opening a widget: the page grows out of the widget, its face growing with it, the widget itself hidden', !!mid && mid.t !== 'none' && !/matrix\(1, 0, 0, 1, 0, 0\)/.test(mid.t) && mid.ghost && mid.hidden && !mid.full, JSON.stringify(mid));
+  await page.waitForTimeout(500); await frame('open-2'); await page.waitForTimeout(2200);
+  ok('a widget opens its page, with ← Home', !!(await page.$('#hmFull[data-hmfull="rocks"] #hmQuarter')) && !!(await page.$('#hmBack')) && !(await page.$('.hwApp')));
+  await page.click('#hmBack'); await page.waitForTimeout(700); await frame('close-1');
+  const mid2 = await page.evaluate(() => { const L = document.querySelector('.hwApp'); const w = document.querySelector('[data-hmw="rocks"]'); return { layer: !!L, hidden: !!w && getComputedStyle(w).visibility === 'hidden', full: !!document.querySelector('#main #hmFull') }; });
+  await page.waitForTimeout(700); await frame('close-2');
+  ok('… ← Home shrinks the page back into its widget, the widgets already behind it', mid2.layer && mid2.hidden && !mid2.full, JSON.stringify(mid2));
+  await page.waitForTimeout(1600); await page.evaluate(() => { HW_OPEN_MS = 460; HW_CLOSE_MS = 400; });
+  ok('… ← Home goes back to the widgets, where you were on the page', !(await page.$('#hmFull')) && (await page.$$('#hmWidgets [data-hmw]')).length === 4 && !(await page.$('.hwApp')) && Math.abs((await page.evaluate(() => scrollY)) - y0) < 4 && (await page.$eval('[data-hmw="rocks"]', (e) => getComputedStyle(e).visibility)) === 'visible');
   for (const k of ['goals', 'tasks', 'score']) { await page.evaluate((k) => { S.hmOpen = k; render(); }, k); await page.waitForTimeout(200); }
   ok('… every widget’s page draws', !!(await page.$('#hmFull[data-hmfull="score"]')));
   await page.evaluate(() => { S.hmOpen = null; render(); });
