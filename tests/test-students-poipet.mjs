@@ -148,6 +148,22 @@ ok('an admin can switch My class off for students', b.ok && b.classmates === nul
 delete mem.viewAccess;
 st = await call('schoolStudents', ['piseth', '1234', 'poipet', 'dts']);
 ok('the staff see who has joined', st.students.filter(s => s.joined).length === 2 && st.students.find(s => s.name === 'Dara Lim').type === 'ENFP');
+{ /* a tick means accepted AND opened the student app, not just "has an account" (Dec 2026, Andrew) */
+  const meAcct = mem.staff.find(x => x.username === j1.user) || {};
+  ok('the student app stamps the first time a student opens it', !!(mem['stu:' + meAcct.id] || {}).opened);
+  const grp = async () => { const sg = await call('schoolGroups', ['ada', '1234', 'poipet']); return (((sg.groups || []).find(g => g.key === 'dts') || { members: [] }).members.find(m => m.id === dara.id)) || {}; };
+  const kept = mem['stu:' + daraAcct.id]; mem['stu:' + daraAcct.id] = {};
+  let dm = await grp();
+  const sl = await call('schoolStudents', ['piseth', '1234', 'poipet', 'dts']), dx = sl.students.find(x => x.id === dara.id) || {};
+  ok('… an accepted student with an account who hasn’t opened it is not in the student app yet', dm.ok && dm.joined && dm.inApp === false && dx.joined && dx.inApp === false, JSON.stringify(dm));
+  mem['stu:' + daraAcct.id] = kept;
+  const dc = mem.candidates.find(c => c.id === dara.id), was = dc.stage; dc.stage = 'applied';
+  dm = await grp();
+  ok('… someone still applying never is, account or not (the portal only)', dm.ok === false && dm.inApp === false);
+  dc.stage = was;
+  dm = await grp();
+  ok('… someone who used the app before the stamp still counts', dm.inApp === true);
+}
 ok('the school’s staff may open a student’s app (read only)', (await call('studentAdminView', ['piseth', '1234', dara.id])).ok);
 ok('… not someone else', !(await call('studentAdminView', ['cafe', '1234', dara.id])).ok);
 
@@ -205,6 +221,9 @@ try {
     ok('… adds them on Poipet, onto their school’s card', /2 students added to DTS/.test(await page.textContent('#stuAddDone')) && /Kanha Sok/.test(await page.textContent('[data-stuschool="dts"]')) &&
       mem.candidates.filter(c => c.campus === 'poipet' && ['Kanha Sok', 'Bopha Mey'].includes(c.name)).length === 2);
     ok('… each one’s own link is there too, folded', (await page.$$('#stuAddOne [data-stuone]')).length === 2);
+    { const dtsCard = await page.textContent('[data-stuschool="dts"]'), states = await page.$$eval('[data-stuschool="dts"] [data-stustate]', xs => xs.map(x => x.dataset.stustate));
+      ok('… each name says where it stands: in the student app, accepted (send the link), or still applying (the portal only)', /in the student app/.test(dtsCard) && !!(await page.$('[data-stuschool="dts"] [data-stukey]')) &&
+        states.length > 0 && states.every(x => ['in', 'ask', 'wait'].indexOf(x) > -1) && (states.indexOf('ask') === -1 || /send them the link/.test(dtsCard)), states.join()); }
     await page.click('[data-stuschool="dbs"] [data-stuinvite]'); await page.waitForTimeout(300);
     ok('Invite to app asks how many people not on the list may also join (only the list, for a school with names) — here DBS; plain DTS asks which DTS first', (await page.$$('[data-stuschool="dbs"] [data-stuseats]')).length === 5 && !!(await page.$('[data-stuschool="dbs"] [data-stuseats$="|0"].on')));
     await page.click('[data-stuschool="dbs"] [data-stuseats$="|10"]'); await page.waitForTimeout(200);
@@ -305,7 +324,7 @@ try {
     const { ctx, page } = await open(staffInit('piseth'));
     await page.evaluate(() => { S.view = 'ministry'; render(); }); await page.waitForTimeout(500);
     await mmGo(page, 'stus'); await page.waitForTimeout(900);
-    ok('the Poipet DTS staff have Our students on My Ministry', !!(await page.$('#stuMin')) && (await page.$$('#stuMin [data-stumin]')).length === 6 && /2 in the app/.test(await page.textContent('#stuMin')));
+    ok('the Poipet DTS staff have Our students on My Ministry', !!(await page.$('#stuMin')) && (await page.$$('#stuMin [data-stumin]')).length === 6 && /\d in the student app/.test(await page.textContent('#stuMin')));
     ok('… with each student’s type and strengths when shared, and See their app', !!(await page.$('#stuMin [data-stuminsee]')) && /ENFP/.test(await page.textContent('#stuMin')));
     ok('… and the class link to make and send', !!(await page.$('#stuMin [data-stulinkmake]')));
     await shot(page, '#stuMin', 'staff-our-students');

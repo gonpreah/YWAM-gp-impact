@@ -7152,3 +7152,6 @@ body:has(.orWkBox.full) nav.bottom { display:none; }
 .dtcTips li { margin:3px 0; }
 .teamTestRow.notyet { opacity:.7; }
 .stuEvQr { display:block; width:100%; text-align:left; cursor:pointer; border:0; font:inherit; color:var(--ink); }
+
+/* the school card's key: what ✓, a plain name and ⏳ mean (Dec 2026) */
+.stuKey { margin:8px 0 0; font-size:12.5px; color:var(--muted); display:flex; flex-direction:column; gap:3px; line-height:1.4; }

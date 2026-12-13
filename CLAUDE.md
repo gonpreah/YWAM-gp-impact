@@ -1469,6 +1469,12 @@ Live (students aren't beta testers). **HR has no Students tab any more**: everyt
   `stuLiveTick_`). `run()` lets `studentAdminView` / `schoolAppView` out of the preview, nothing else. Back returns to the campus's schools
   (`gp-stu-back` = 'school:<campus>') or My Ministry. Khmer §269.
 - tests/test-students-poipet.mjs (`STU_SHOTS=<folder>`), test-student-app-ui.mjs. Khmer §266, §267. sw.js SHELL v73.
+- **Where each student stands, in plain words** (Dec 2026, Andrew: a ✓ for anyone with a portal account was confusing — "only once
+  they are accepted … the student app … for now only into the portal"): a school card's names are ✓ **in the student app** (accepted AND
+  opened it — `inApp`), a plain name **accepted, not in it yet** (send the link), ⏳ **still applying** (the portal only — `studentAuth_`
+  already answers `not_yet`), each `[data-stustate="in|ask|wait"]`, with a key under them (`[data-stukey]`) and "n in the student app" in
+  the counts. The student app stamps its first open (`opened` on `stu:<id>`, studentCall getMyBoot); `stuOpened_` also counts anything saved
+  there before the stamp. `appGroups_` members and `schoolStudents` carry `inApp`; `joined` still means "has an account". Khmer §271.
 
 ## A school as a group, with one link into the app (Dec 2026, Andrew)
 "What we do for teams portal and the impact app, I want to do the same for the DTS and other training schools … for each school

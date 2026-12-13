@@ -10658,3 +10658,15 @@ On a campus's plain DTS card (Admin → Add people → Students, and My Ministry
 - Check the name and the dates. → សូមពិនិត្យឈ្មោះ និងកាលបរិច្ឆេទ។
 - Only admins and the DTS staff can do this. → មានតែអ្នកគ្រប់គ្រង និងបុគ្គលិក DTS ទេដែលអាចធ្វើការនេះបាន។
 - {school} is set up — its link is for it alone. → {school} ត្រូវបានរៀបចំហើយ — តំណរបស់វាសម្រាប់តែសាលានោះប៉ុណ្ណោះ។
+
+## 271. A school's students: in the student app, accepted but not in it yet, still applying (62-students.js, Dec 2026)
+
+The school card says who is in the student app (✓), who is accepted but still needs the link, and who is still applying (⏳ — they use the portal until they are accepted).
+
+- `{n} on the list · {a} accepted · {j} in the student app` — {n} នាក់នៅក្នុងបញ្ជី · {a} នាក់ត្រូវបានទទួល · {j} នាក់នៅក្នុងកម្មវិធីសិស្ស
+- `In the student app ({n})` — នៅក្នុងកម្មវិធីសិស្ស ({n})
+- `Accepted, not in the student app yet ({n}) — send them the link with Invite to app.` — ត្រូវបានទទួល ប៉ុន្តែមិនទាន់នៅក្នុងកម្មវិធីសិស្ស ({n}) — ផ្ញើតំណឲ្យពួកគេដោយប្រើ អញ្ជើញចូលកម្មវិធី។
+- `Still applying ({n}) — the portal only for now. The student app opens once they are accepted.` — កំពុងដាក់ពាក្យ ({n}) — សម្រាប់ពេលនេះ មានតែវិបផតថលប៉ុណ្ណោះ។ កម្មវិធីសិស្សនឹងបើក នៅពេលពួកគេត្រូវបានទទួល។
+- `{n} students · {j} in the student app` — សិស្ស {n} នាក់ · {j} នាក់នៅក្នុងកម្មវិធីសិស្ស
+- `In the student app` — នៅក្នុងកម្មវិធីសិស្ស
+- `Has an account — hasn’t opened the student app yet` — មានគណនីហើយ — ប៉ុន្តែមិនទាន់បើកកម្មវិធីសិស្សនៅឡើយ
