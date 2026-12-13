@@ -86,7 +86,7 @@ function dtcLoad_(){
   run('dtsCoach',[S.auth.user, S.auth.pin, 'poipet'], function(d){ S.dtc={ d:(d && d.ok) ? d : null, err:!(d && d.ok) }; if(S.view==='dtscoach') render(); }, function(){ S.dtc={ err:true }; if(S.view==='dtscoach') render(); });
 }
 function dtcHtml_(){
-  var h='<button class="btn ghost small" data-dtcback style="margin:0 0 8px">'+esc(t('← My Home'))+'</button><h2>🧭 '+esc(dtc_('title'))+'</h2><p class="sub">'+esc(dtc_('sub'))+'</p>';
+  var h='<button class="btn ghost small" data-dtcback style="margin:0 0 8px">'+'← '+esc(t('My Home'))+'</button><h2>🧭 '+esc(dtc_('title'))+'</h2><p class="sub">'+esc(dtc_('sub'))+'</p>';
   dtcLoad_();
   var D=S.dtc||{};
   if(D.busy) return '<div id="dtcPage">'+h+'<div class="card sub">'+esc(dtc_('loading'))+'</div></div>';
