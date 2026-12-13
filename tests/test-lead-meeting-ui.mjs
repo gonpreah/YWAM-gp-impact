@@ -84,7 +84,7 @@ async function open(user, opts) {
   await page.waitForSelector('nav.bottom button', { timeout: 15000 });
   await page.waitForTimeout(600);
   await page.click('nav.bottom [data-tab="ministry"]');
-  await page.waitForSelector('[data-leadtab], #lbMeetGo, #leadMeet', { timeout: 10000 });
+  await page.waitForSelector('[data-leadtab], #leadBase, #leadMeet', { timeout: 10000 });
   return { ctx, page };
 }
 const txt = (page, sel) => page.$eval(sel, e => e.innerText);
