@@ -2464,6 +2464,7 @@ before changing a rule, and change it in the same commit.**
   with the same build. tests/test-fin2-frame-ui.mjs.
 - **Bulk import: a line's category changes that line only** (7 Dec 2026); Done then asks — all of its group, all with its QuickBooks class (remembered for next time only then), pick which ones, or just this one (`#bulkSame`).
 - **Cash advances and ABA advances** (11 Dec 2026, Uriah: "sometimes we will send money to joint ABAs … the kitchen joint ABA"): an advance has `kind` 'cash' (default) or 'aba' with `to` = the joint ABA's name (Input → Advances: `[data-advkind]`, `#advTo` with the names used before as `[data-advto]` chips; "Out now" in `[data-advgroup="cash|aba"]`; the history report's `[data-advkindf]`). `kfAdvOut_` / `dtsFinAdvances_` pass `kind` and `to`; Kitchen Finance → Advances groups them (`[data-kfadvgroup]`, "$300 ABA advance", "sent to …"), GPDTS's card says which. Khmer §256.
+- **The dashboards' advance tile says Cash and ABA apart** (12 Dec 2026): the Overview of Kitchen Finance ("Out on advances"), Hospitality's Finance and YDC's Finance shows the money still out with a line each for 💵 Cash and 🏦 ABA, the amount and how many (`kfAdvSplitHtml_` in 32-kitchen.js, `[data-advsplit="cash|aba"]`, `.kfAdvSplit`). Khmer §260.
 - **Allocations can be negative** (7 Dec 2026, also in approved reports): the Allocation report then leads with "⚠️ $X over budget" (`#alOver`, the sum of every allocation below zero, each listed), so leadership knows how much to move across. A transfer may take a fund below zero (a warning, not a stop).
 - **Khmer**: the tab label is in PENDING_KM (§136); the finance tool's own text is English only so far.
 - Tests: tests/test-fin2.mjs (server), tests/test-fin2-page.mjs (the page, real api.js).
@@ -2683,6 +2684,11 @@ for rocks, a ring for the week's goals, this week's tasks by day with late in re
 opens `S.hmOpen` (`#hmFull[data-hmfull]`): the part of My Home that was there before (hmQuarterHtml_, the goals card, the tasks without the
 habits, my ministry's `scoreBoardHtml_`), zooming up from the widget (`hwZoom_`, a clip-path animation, none under reduced motion), **← Home**
 (`#hmBack`) zooming back. tests/test-vision.mjs. sw.js SHELL v71.
+- **The widgets show what was written** (Dec 2026, Andrew: "shows the goals and … the rocks and … the things that you write into there, just so that
+  you can see it … when you click on it, it enlarges it and you can edit it"): Rocks, Weekly goals and Tasks (`.hwW.hwText`, no longer square) list
+  up to three of theirs (`.hwLines .hwLine`, `[data-hwrock]` / `[data-hwgoal]` / `[data-hwtask]`): each rock's title with a dot and a thin bar in its
+  status colour, each goal's words with a bar by its % (ticked and struck through at 100%), each task's title with when it is due (Late in red,
+  Today, a day); "+n more" beyond, a quiet line when there are none. The Scorecard is as it was. A tap still opens the page to edit.
 
 ## Beta: new parts for leaders and admins first (teams/59-beta.js; api.js "Beta", Dec 2026, Uriah)
 "Things that we're developing … but not push out to the public … us as admin and leadership teams can be using it."
@@ -4976,7 +4982,8 @@ classrooms 5 days a week … a monthly view or a quarter view." Built from the d
   quarters = YDC's terms, ‹ › `[data-yfstep]`), five parts (`YF_SUBS`, `[data-yfsub]`): **Overview** (`#yfSum` came in less spent, the
   term's rent after it; `#yfStu` students total / paid / not paid — a quarter shows each month; advance money out and receipts missing;
   `#yfFunds`; month by month; where it went) · **Income** (`#yfStuN` the term's students; fees `#yfIncF`: paying for this month / 2
-  months / the whole quarter `[data-yfmonths]`, how many students, the total, into `[data-yfinto]` aba / cash / base — **never names**) ·
+  months / the whole quarter `[data-yfmonths]`, how many students, the total, into `[data-yfinto]` aba / cash / base — **never names**; at the bottom **Other income** `#yfOtherList` — a gift, a donation, a fundraiser:
+  where it came from `#yfOthFrom`, how much, into `[data-yfointo]` aba / cash / base; it counts as came in and in YDC's funds) ·
   **Expenses** (paid by the base, Books · Supplies · Snacks · Transport / delivery · Printing · Other, receipt ticks; settled advances'
   spends) · **Advances** (fund `min|YDC`, cash and ABA apart) · **Transfers** (YDC's funds; `#yfRent` classrooms × a month × 3 for the
   term, sent / not, **Send this term's rent** `#yfSendRent`; the transfers `#yfSentF`: 🏦 storing funds or 🏫 rent, from where).
@@ -4984,8 +4991,8 @@ classrooms 5 days a week … a monthly view or a quarter view." Built from the d
   funds stored − rent paid from the base. Expenses don't come out of them (the base pays). A payment counts toward each month it covers
   (`yfCovers_`), capped at the term's students.
 - **Server**: `getYdcFin(user, pin)` (the whole book + advances + `fromAdv`) / `ydcFinSave(user, pin, op, x)` (ops students, inc,
-  incDel, sent, sentDel, exp, expDel, tick, rent, advSpend, advSpendDel, advSpendRec); blob `ydcFin:<campus>` = {students:
-  {'YYYY-Qn': n}, income, sent, exp, rent: {per, rooms, days}, advSpends}. Storing funds from the base itself is refused (`bad_from`).
+  incDel, oinc (needs `from`, else `no_from`), oincDel, sent, sentDel, exp, expDel, tick, rent, advSpend, advSpendDel, advSpendRec); blob `ydcFin:<campus>` = {students:
+  {'YYYY-Qn': n}, income, other, sent, exp, rent: {per, rooms, days}, advSpends}. Storing funds from the base itself is refused (`bad_from`).
   Who: `ydcAuth_` — `canLogFor_` YDC or `kfOffice_`.
 - tests/test-ydc-fin.mjs, test-ydc-fin-ui.mjs. Khmer §258. sw.js SHELL v64.
 
@@ -5862,6 +5869,14 @@ tab instead of health." This replaces "My Home — the layout" and the dashboard
   the dock and is in sight in ☰ (`menuQuiet_` answers false for it). A guest's bar is unchanged. The base keeps its four numbers.
 - **Tuesday**: on `CHECKIN_DOW`, while this week's check-in isn't in, the app opens Health on this week's form by itself, once a day a
   person (`hmTuesday_`, `gp-tue-pop`); not under a test browser unless `gp-tue-test` is set.
+- **Andrew's changes to it, Dec 2026** ("the beta mode is what Uriah puts his edits into … revert a little"): the **verse of the day is back
+  on top**, above the card, in its own colours, as it was (`homeFocusHtml_` starts with `votdStripHtml_()`; no `.hmVerse` under my
+  name). **The habit row is back in the card** (`dashHide_` hides only an empty widgets block) and out of ✅ Today. **The habit row is
+  small and round** (`habitsDashRowHtml_`, `.dhSleek`, the beta's card too): "HABITS · n of m done" and a small ▾ (`#dhMore`,
+  `aria-expanded`, `S.dhMore` for the visit, flipped without a redraw) that folds out the extras (`#dhLinks [data-dashhabit]`: Forgot
+  one?, other days, Streaks, Choose); each habit a 42px circle (`.dhDot`) with its icon, its name under it (two lines) and its streak
+  (`🔥n`), filled green with a ✓ (`.dhTick`) while done — the same `[data-habit]` tap, confetti and all. A test that clicks an extra
+  opens `#dhMore` first. Rocks stay as they are. tests/test-home-focus.mjs (`HF_SHOTS=<folder>` saves pictures). Khmer §264.
 - **`HOME_FOCUS`** (56-home.js) false — or `gp-home-classic` on the phone — gives My Home as it was (widgets, the habit row, Health
   in the bar). test-quick-apps-ui and test-home-layout-ui set it to test the card's editing; a test opening Health uses
   `openHealth(page)` from tests/env.mjs. tests/test-home-focus.mjs. Khmer: inline {en, km} in `HM_TX`. sw.js SHELL v67.
