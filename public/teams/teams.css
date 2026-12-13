@@ -6921,3 +6921,9 @@ body:has(.orWkBox.full) nav.bottom { display:none; }
 .hwFull { background:var(--bg); min-height:70vh; will-change:clip-path; }
 .hwBack { display:inline-flex; align-items:center; gap:6px; border:0; background:var(--surface); color:var(--ink); box-shadow:0 0 0 1px var(--line); border-radius:999px; font-weight:600; font-size:14px; padding:9px 15px; cursor:pointer; min-height:40px; margin:4px 0 12px; width:auto; }
 .hwTitle { margin:0 0 12px; }
+
+/* ---- ☰ → 🧪 Beta with its switch in the row (Dec 2026) ---- */
+.drawerItem.drawerBeta { gap:8px; padding:0 8px 0 0; cursor:default; }
+.drawerBetaGo { flex:1 1 auto; min-width:0; display:flex; align-items:center; gap:12px; background:none; border:0; padding:13px 8px; border-radius:12px; color:inherit; font:inherit; text-align:left; cursor:pointer; }
+.drawerBetaGo:active { background:var(--surface2); }
+.drawerBeta .betaToggle { flex:none; }
