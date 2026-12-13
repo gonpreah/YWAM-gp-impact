@@ -6811,3 +6811,12 @@ button.hgPerson { cursor:pointer; }
 .twItem{ display:flex; gap:10px; align-items:flex-start; justify-content:space-between; padding:8px 0; border-top:1px solid var(--line); }
 .twItem span{ display:flex; flex-direction:column; min-width:0; } .twItem b{ font-weight:600; overflow-wrap:anywhere; } .twItem small{ color:var(--muted); font-size:12px; }
 .twItem em{ font-style:normal; font-weight:800; color:var(--good); }
+
+/* Santa drawn with a white beard, and the little green grump beside him (20-game.js, Dec 2026) */
+.santaSled svg, .ssHomeIco svg, .ssSanta svg { display:inline-block; vertical-align:bottom; }
+.santaSled .santaGrump { font-size:26px; margin-left:-6px; animation:grumpBob .5s ease-in-out infinite alternate; }
+.santaFly.ltr .santaSled .santaGrump { margin-left:0; margin-right:-6px; }
+.ssHomeIco, .ssSanta { position:relative; }
+.ssGrump { position:absolute; right:-.28em; bottom:-.06em; font-size:.5em; line-height:1; }
+@keyframes grumpBob { from { transform:translateY(0) rotate(-6deg); } to { transform:translateY(-4px) rotate(6deg); } }
+@media (prefers-reduced-motion: reduce) { .santaSled .santaGrump { animation:none; } }
