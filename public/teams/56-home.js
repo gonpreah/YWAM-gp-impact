@@ -159,8 +159,10 @@ function hp_(k, o){ var e=HP_TX[k]||{en:k,km:k}, s=(typeof LANG!=='undefined' &&
   if(o) Object.keys(o).forEach(function(x){ s=s.split('{'+x+'}').join(o[x]); }); return s; }
 function hpOn_(){ return typeof featureOn_==='function' && featureOn_('hpbar') && !S.guest && !S.student && !S.board && !S.demo && !!S.me && !!S.auth; }
 function hpTone_(v){ return v===null ? 'none' : v>=7 ? 'hi' : v>=4.5 ? 'mid' : 'lo'; }
+/* under the photo: ❤️, the bar, and the word Health under it (Dec 2026, Andrew: "show the heart next to it and the text health") */
 function hpAvatarBar_(){ var v=homeHealth_().score;
-  return '<span class="hpAvBar" aria-hidden="true"><i class="'+hpTone_(v)+'" style="width:'+(v===null ? 0 : Math.round(v*10))+'%"></i></span>'; }
+  return '<span class="hpAvLine" aria-hidden="true"><span class="hpAvHeart">❤️</span><span class="hpAvBar"><i class="'+hpTone_(v)+'" style="width:'+(v===null ? 0 : Math.round(v*10))+'%"></i></span></span>'+
+    '<span class="hpAvLbl">'+esc(hp_('health'))+'</span>'; }
 function hpRowHtml_(){
   var H=homeHealth_(), v=H.score, tone=hpTone_(v), inThisWeek=!!weeklyCheckin_(H.cur), filled=v===null ? 0 : Math.round(v), blocks='';
   for(var k=0; k<10; k++) blocks+='<i'+(k<filled ? ' class="on"' : '')+'></i>';

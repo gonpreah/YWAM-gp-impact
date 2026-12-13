@@ -260,6 +260,7 @@ async function open(user, beta) {
   let { ctx, page } = await open('ada', true);
   await page.evaluate(() => { S.view = 'week'; render(); }); await page.waitForTimeout(300);
   ok('health bar (beta): a row after the habits and a bar under the photo; the small ring steps aside', !!(await page.$('[data-dashblock="row:habits"] + [data-dashblock="row:hp"] #hpRow')) && !!(await page.$('.miniDashHead .hpAv .hpAvBar')) && !(await page.$('.miniDashHead .hmHealth')));
+  ok('… the bar under the photo has a heart beside it and the word Health', !!(await page.$('.miniDashHead .hpAv .hpAvLine .hpAvHeart')) && /^Health$/i.test((await page.textContent('.miniDashHead .hpAv .hpAvLbl')).trim()));
   ok('… with no check-in the blocks are empty and it asks you to check in', (await page.$$('#hpRow .hpSeg i')).length === 10 && (await page.$$('#hpRow .hpSeg i.on')).length === 0 && /Check in to fill your bar/.test(await page.textContent('#hpRow')) && (await page.getAttribute('#hpRow .hpMain', 'data-gohealth')) === 'open');
   const wk = await page.evaluate(() => thisWeek());
   await ctx.close();

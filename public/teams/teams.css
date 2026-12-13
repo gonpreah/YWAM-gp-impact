@@ -7068,3 +7068,10 @@ body:has(.orWkBox.full) nav.bottom { display:none; }
 .betaGoneHead { margin:18px 0 4px; font-size:15px; }
 .betaRow.gone { opacity:.8; }
 .betaRow.gone .betaHead { align-items:center; }
+
+/* the health bar under the photo: ❤️ beside it and "Health" under it (Dec 2026, Andrew) */
+.hpAv { display:inline-flex; flex-direction:column; align-items:center; gap:3px; }
+.hpAvLine { display:flex; align-items:center; gap:4px; width:100%; min-width:64px; }
+.hpAvHeart { font-size:12px; line-height:1; }
+.hpAv .hpAvBar { position:static; flex:1 1 auto; left:auto; right:auto; bottom:auto; height:7px; box-shadow:none; }
+.hpAvLbl { font-size:10.5px; font-weight:700; letter-spacing:.04em; text-transform:uppercase; color:var(--onDarkFaint, var(--faint)); line-height:1; }

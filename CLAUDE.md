@@ -1439,6 +1439,13 @@ Live (students aren't beta testers). **HR has no Students tab any more**: everyt
 - **The student app: 👥 My class** (`stuClassHtml_`, `#stuClass`, after Mentorship): the boot's `classmates` (`stuClassmates_`: the same group,
   accepted, them first) — each by name with the type and Top 5 they chose to share (never answers, scores or emails), "Not in the app yet"
   dimmed, and the strengths two or more share (`#stuClassMix`). Admin → User view → What they can see → **My class** (`class`).
+- **No Gmail? A username and PIN** (Dec 2026, Andrew: "if a student doesnt have a gmail, can they make an account with user and pin?"): once a
+  name is picked (or typed) on a school's link, **No Gmail? Make a username and PIN instead** (`tjPinHtml_` / `bindTjPin_`, `#tjPinOpen` →
+  `#tjPin`: `#tjPinUser`, `#tjPinPin`, `#tjPinPin2`, `#tjPinGo`; the two PINs checked on the page) → `schoolAppJoin(token, candId, '', newName,
+  {username, pin})`: username 2–20 of a-z 0-9 . _ - (one namespace with staff and the board — `username_taken`), 4 digits (`bad_pin`), never for
+  someone already joined (`already`); the applicant account has no email or Google, a salted PIN hash, and the link's campus and school, as a
+  Google join would. Next time they sign in on the portal (Staff, or a username and PIN?) and tap Go to GP app; the GP app's sign-in sends them
+  there. An admin can reset the PIN (Portal → Accounts). Khmer §268.
 - tests/test-students-poipet.mjs (`STU_SHOTS=<folder>`), test-student-app-ui.mjs. Khmer §266, §267. sw.js SHELL v73.
 
 ## A school as a group, with one link into the app (Dec 2026, Andrew)
@@ -2736,7 +2743,7 @@ habits, my ministry's `scoreBoardHtml_`), opening **like an app on an iPhone** (
 ## Your health bar, in beta (end of teams/56-home.js, Dec 2026, Andrew)
 "Like in a game, like a health bar … the higher you are, the healthier" — he picked two of five looks. Beta part `hpbar` (BETA_FEATURES /
 BETA_C, `hpOn_()`): the weekly check-in's score (`homeHealth_`: this week's, else last week's until it is in) as a game's health — a thin bar
-under your photo (`.hpAv` / `hpAvBar_`, like the bar over a character's head) and a row in the dashboard card right after the habits
+under your photo (`.hpAv` / `hpAvatarBar_`, like the bar over a character's head, with ❤️ beside it and "Health" under it — `.hpAvHeart`, `.hpAvLbl`) and a row in the dashboard card right after the habits
 (`dashBodyHtml_` adds `row:hp`, `hpRowHtml_`, `#hpRow`): "HP", ten blocks filled to the score (`.hpSeg i.on`), the score, "Health · week n"
 and ▲/▼ on the week before. Green from 7, amber from 4.5, red below (`tone-hi|mid|lo|none`). No check-in → empty blocks and "Check in to fill
 your bar" (`data-gohealth="open"`); a Tuesday before this week's is in → the blocks glow and say so (`.due`); a hard week (below 4.5) → "A hard

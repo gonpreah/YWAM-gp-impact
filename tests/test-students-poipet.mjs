@@ -98,6 +98,27 @@ ok('… and once every place is taken the link says so', n2.ok && !n3.ok && n3.e
 const sr = await call('schoolAppLink', ['ada', '1234', 'siemreap', 'sms', true, 3]);
 const sj = await call('schoolAppJoin', [sr.token, '', 'h.p.s', 'Mony Pen']);
 ok('a Siem Reap link makes Siem Reap students: nothing crosses over', sj.ok && (mem.candidates.find(c => c.name === 'Mony Pen') || {}).campus === 'siemreap' && (mem.staff.find(x => x.username === 'mony@example.org') || {}).campus === 'siemreap');
+
+/* No Gmail? A username and a 4-digit PIN on the school's link */
+const pl = await call('schoolAppLink', ['ada', '1234', 'siemreap', 'bcs', true, 3]);
+ok('a username must look like one', (await call('schoolAppJoin', [pl.token, '', '', 'Kosal Phan', { username: 'no spaces here', pin: '1234' }])).err === 'bad_username');
+ok('… a PIN is 4 numbers', (await call('schoolAppJoin', [pl.token, '', '', 'Kosal Phan', { username: 'kosal.bcs', pin: '12a4' }])).err === 'bad_pin');
+ok('… a username someone has is refused (staff too)', (await call('schoolAppJoin', [pl.token, '', '', 'Kosal Phan', { username: 'ada', pin: '1234' }])).err === 'username_taken');
+ok('… none of those took a place or made a profile', !mem.candidates.some(c => c.name === 'Kosal Phan') && (await call('schoolAppInfo', [pl.token])).left === 3);
+const kp = await call('schoolAppJoin', [pl.token, '', '', 'Kosal Phan', { username: 'Kosal.BCS', pin: '4321' }]);
+const kAcct = mem.staff.find(x => x.username === 'kosal.bcs'), kCand = mem.candidates.find(c => c.name === 'Kosal Phan');
+ok('no Gmail: a username and PIN make their account, on the link’s campus and school', kp.ok && kp.user === 'kosal.bcs' && !!kp.token && kAcct && !kAcct.email && !kAcct.google &&
+  kAcct.pinHash === H('4321', kAcct.pinSalt) && kAcct.campus === 'siemreap' && kCand && kCand.campus === 'siemreap' && kCand.school === 'bcs' && kCand.staffId === kAcct.id, JSON.stringify(kp));
+const kb = await call('portalBoot', ['kosal.bcs', '4321']);
+ok('… next time they sign in on the portal with them', kb.ok, JSON.stringify(kb).slice(0, 160));
+ok('… the student app opens with them too', (await call('studentCall', ['kosal.bcs', '4321', 'getMyBoot', []])).ok);
+ok('… the GP app’s staff sign-in sends them to the portal', (await call('staffLogin', ['kosal.bcs', '4321'])).err === 'applicant');
+ok('… a wrong PIN gets nobody in', !(await call('portalBoot', ['kosal.bcs', '0000'])).ok);
+const kInfo = await call('schoolAppInfo', [pl.token]); const kKey = (kInfo.people.find(x => x.name === 'Kosal Phan') || {}).key;
+ok('… someone already joined can’t make a second account from their name', (await call('schoolAppJoin', [pl.token, kKey, '', '', { username: 'kosal2', pin: '1111' }])).err === 'already' && !mem.staff.some(x => x.username === 'kosal2'));
+await call('adminAddStudents', ['ada', '1234', { campus: 'siemreap', school: 'bcs', names: ['Bopha Seng'] }]);
+const bopha = mem.candidates.find(c => c.name === 'Bopha Seng');
+ok('… someone on the list without an account uses it too', (await call('schoolAppJoin', [pl.token, bopha.id, '', '', { username: 'bopha.bcs', pin: '2468' }])).ok && (mem.staff.find(x => x.username === 'bopha.bcs') || {}).campus === 'siemreap');
 const pdbs = await call('schoolStudents', ['piseth', '1234', 'poipet', 'dbs']);
 ok('… and Poipet’s list never shows them', pdbs.ok === false || !(pdbs.students || []).some(x => x.name === 'Mony Pen'));
 ok('a link’s places can’t be more than 80', (await call('schoolAppLink', ['ada', '1234', 'poipet', 'dbs', true, 500])).seats === 80);
@@ -208,6 +229,24 @@ try {
     who = { email: 'sophal@example.org', sub: '301', name: 'Sophal G' };
     await page.evaluate(() => teamJoinGoogle_('h.p.s')); await page.waitForTimeout(1500);
     ok('… and they are in the student app, on Poipet’s DBS', !!(await page.$('#stuHero')) && (mem.candidates.find(c => c.name === 'Sophal Neang') || {}).campus === 'poipet');
+    await ctx.close();
+  }
+  { /* no Gmail: a username and PIN on the link */
+    const tok = (await call('schoolAppLink', ['ada', '1234', 'poipet', 'dbs', true, 3])).token;
+    const ctx = await browser.newContext({ ...devices['iPhone 13'], timezoneId: 'Asia/Phnom_Penh' });
+    const page = await ctx.newPage(); page.on('pageerror', e => errors.push('PAGEERROR ' + e.message));
+    await page.route('**fonts.g**', rt => rt.abort()); await page.route('**accounts.google.com/**', rt => rt.abort());
+    await page.goto(BASE + '/teams.html?school=' + tok, { waitUntil: 'load' }); await page.waitForTimeout(1200);
+    ok('the link offers no username and PIN until a name is picked', !(await page.$('#tjPinOpen')));
+    await page.fill('#tjNewName', 'Chea Mao'); await page.click('#tjNewUse'); await page.waitForTimeout(200);
+    ok('… then “No Gmail? Make a username and PIN instead”', !!(await page.$('#tjPinOpen')));
+    await page.click('#tjPinOpen'); await page.waitForTimeout(200);
+    await page.fill('#tjPinUser', 'chea.dbs'); await page.fill('#tjPinPin', '1357'); await page.fill('#tjPinPin2', '1358');
+    await page.click('#tjPinGo'); await page.waitForTimeout(300);
+    ok('… two different PINs are caught on the page', /aren’t the same/.test(await page.textContent('#teamJoin')) && !mem.staff.some(x => x.username === 'chea.dbs'));
+    await page.fill('#tjPinPin2', '1357'); await shot(page, '#teamJoin', 'join-pin');
+    await page.click('#tjPinGo'); await page.waitForTimeout(1500);
+    ok('… then they are in the student app, with an account on Poipet', !!(await page.$('#stuHero')) && (mem.staff.find(x => x.username === 'chea.dbs') || {}).campus === 'poipet');
     await ctx.close();
   }
   { /* the Poipet DTS staff: My Ministry → Our tools → Our students */

@@ -10609,3 +10609,20 @@ Students left HR for Admin → Add people. Claude's drafts, not yet reviewed; th
 - Staff → បុគ្គលិក
 - Students → សិស្ស
 - Teams → ក្រុម
+
+## 268. No Gmail: a username and PIN on a school's link (43-teamapp.js, Dec 2026)
+
+Shown on the join page once a student has picked or typed their name; the error lines show under it.
+
+- No Gmail? Make a username and PIN instead → គ្មាន Gmail ទេ? បង្កើតឈ្មោះអ្នកប្រើ និងលេខ PIN ជំនួសវិញ
+- Make a username and PIN → បង្កើតឈ្មោះអ្នកប្រើ និងលេខ PIN
+- e.g. sokha.dts → ឧ. sokha.dts
+- PIN (4 numbers) → លេខ PIN (លេខ ៤ ខ្ទង់)
+- The same PIN again → លេខ PIN ដដែលម្តងទៀត
+- Write them down. Next time, sign in on the YWAM GP Portal with this username and PIN, then tap Go to GP app. → សូមកត់ទុក។ លើកក្រោយ សូមចូលក្នុង YWAM GP Portal ដោយប្រើឈ្មោះអ្នកប្រើ និងលេខ PIN នេះ រួចចុច ទៅកាន់កម្មវិធី GP។
+- Make my account → បង្កើតគណនីរបស់ខ្ញុំ
+- A username is 2 to 20 letters or numbers (a dot, dash or _ is fine too), no spaces. → ឈ្មោះអ្នកប្រើមានអក្សរ ឬលេខពី ២ ដល់ ២០ (អាចប្រើចំណុច សញ្ញាដាច់ ឬ _ ក៏បាន) គ្មានដកឃ្លា។
+- The PIN is 4 numbers. → លេខ PIN មានលេខ ៤ ខ្ទង់។
+- The two PINs aren’t the same — type them again. → លេខ PIN ទាំងពីរមិនដូចគ្នាទេ — សូមវាយម្តងទៀត។
+- That username is taken — choose another. → ឈ្មោះអ្នកប្រើនេះមានគេប្រើហើយ — សូមជ្រើសរើសឈ្មោះផ្សេង។
+- You’ve already joined — sign in with the Google account or username you used before. → អ្នកបានចូលរួមរួចហើយ — សូមចូលដោយប្រើគណនី Google ឬឈ្មោះអ្នកប្រើដែលអ្នកបានប្រើពីមុន។
