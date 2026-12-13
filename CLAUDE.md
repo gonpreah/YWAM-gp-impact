@@ -1639,6 +1639,13 @@ schedules move into the app (nothing is written to Google).
     whole screen (`.orWkBox.full`, `.orZoom.full` fixed; `body:has(.orWkBox.full)` hides the bottom bar and stops the page scrolling),
     its bar ‹ − ⤢ ＋ › ✕ (`#orFsPrev` / `#orFsNext` press the page's own week arrows, `#orFsClose` or Esc closes); ⤢ fits the
     screen's height there. On a team's week, the calendar's week and the team app's week alike.
+- **One finger moves the week, by the app** (Dec 2026, Andrew: "it moves sometimes but most often not"): on all three weeks (a team's, the
+  calendar's, the team app's) the box is `touch-action:none` and `orPan_` (36-outreach.js, from `orZoomBind_`) moves `scrollLeft` /
+  `scrollTop` itself from pointer events: any direction after 6px, a glide when the finger lets go quickly, and what the week can't take up
+  or down goes on to the page (`window.scrollBy`). Left to the phone, a finger landing on a visit, a grey base block or the sticky hours was
+  often taken for something else. A tap is still a tap (a slide swallows the click after it, `_orPanEnd`); a held visit still drags (the slide
+  stands aside while `.orBlock.dragging`); two fingers still pinch; a mouse keeps the browser's own scrolling. tests/test-outreach-ui.mjs
+  (real touches through CDP).
 - **☰ Coming up and the Now line** (Dec 2026, Andrew: "in the outreach teams my ministry section … a list of what coming … different color
   coordination with the different teams. and show a line in wheres its at in the time of day"): the calendar has **Month · Week · Coming up**
   (`S.or.cview='list'`, `orCalListHtml_`, `#orCalList`): the ticked teams' visits from today, day by day (empty days left out, arrivals and
@@ -2700,6 +2707,7 @@ habits, my ministry's `scoreBoardHtml_`), zooming up from the widget (`hwZoom_`,
   coach button `coachOn_`, the call `callOk_`). Parts that cost money or call out are refused on the server too (`betaOk_` →
   err `beta`: coachTurn, callHear, callTurn, callSay).
 - **Live view / beta view** (Dec 2026, Uriah: "a live view and a dev view … a toggle"): a tester sees the parts in beta while their **Beta view** switch is on — on unless they switch it off (`gp-beta-view` = '0' on the phone, `betaViewOn_`; `#betaViewBtn` on the Beta page and in Profile & settings, `betaSwitchHtml_`); off, they see what everyone sees. While it is on, a bar sits on top of every page (`#betaBar`, Switch off). `featureOn_(f)` = opened to everyone, or the beta view on.
+- **The switch is in ☰ too** (Dec 2026, Andrew): the 🧪 Beta row (`.drawerItem.drawerBeta`) has the Beta view switch at its end (`#menuBetaSw`, role switch, "Beta view on / off" under the name, `#menuBetaState`) — a tap flips it and the page behind follows, the menu staying open; a tap on the words (`.drawerBetaGo[data-menu-item="beta"]`) opens the Beta page.
 - ☰ → **🧪 Beta** (`S.view='beta'`, testers only, `betaHtml_`): each part with where it is, Open it, and for admins **Open to
   everyone** / **Back to beta** (`[data-betarel]`). A part still in beta carries a small 🧪 Beta tag (`betaTag_`).
 - To put a new part in beta: add it to `BETA_FEATURES` and `BETA_C`, and gate it with `featureOn_('<id>')`. tests/test-vision.mjs.
@@ -3579,6 +3587,16 @@ names, a `span` row (Pray – Announcements) has one `cells['row|all']`, `off` d
   a day's meals fill one after another without closing it; a row of chips a group (`#schedGrps`, `[data-schedgrp]`, `S.schedGrp`,
   kept while moving between boxes) shows just one team, school or staff group; each name and group label carries the team's letters.
   The cooking marks today's column (`th.today`, `schedToday_`) and every other row is lightly striped. Khmer §241.
+- **A team out on its outreach** (Dec 2026, Andrew: "outreach teams are out doing ministry, and so they're not able to come and help out with the
+  kitchen … make it easy to see … for these people they're not available"): `dutyPeople_` gives each team group `busy` = [{d (0 Sun … 6 Sat),
+  from, to, all, what, group}] from its published outreach schedule as the team sees it (`cand.portal.outreach.visits`, local outreach included,
+  the base's weekly rhythm — `base` — left out; an all-day visit with `end` on each of its days; ≤60). The editor (07-health-leave.js) works out
+  each cooking row's time from its own words (`schedRowWins_`: "Breakfast 7:30" + "Cooking 6:00" → 6:00–8:00, hours before 7 read as
+  afternoon unless the row says breakfast / morning; a row with no time is the half hour either side of the end of the one above; the morning
+  chores take their title's time, 8–8:30, Mon–Fri). `schedClash_` → a name in a clashing box is marked in red (`schedFlag_`: "🚐 On outreach
+  5:00 PM–8:00 PM · Community Night", or "On outreach Wed" for a week-long box), the week's note lists each team's outreach (`[data-schedout]`)
+  and the clashes (`#schedClash`), and the picker marks the team "🚐 On outreach …" (`.hospChip.busy`, `data-dbusy`) after the people who are
+  free — still pickable, since a visit may be one group of the team. tests/test-duty.mjs, test-duty-page.mjs. Khmer §265.
 - **The office and the media room's chore** (Dec 2026, Andrew): "Sweep and mop inside and outside the room. Clean the bathroom and take out
   the trash." (`DUTY_TEMPLATES`). Weeks made before carry their own words, so `dutyChoresText_` (in `getDutyDoc_`) brings the old words up to
   date on every read, only where they are exactly the old ones; anything Hospitality wrote stays.
@@ -4757,6 +4775,7 @@ no extra call on open. `getGame(user, pin, campus)` reads the other campus on de
   not two within a minute (server `SANTA_GAP_MS`); kept in `holidayCatch` as `santa` / `santaLast`; `parts.santa`. Waits
   while the bell, a snowflake or the points sheet is up. Not under a test browser unless `gp-santa-test` is set
   (`S.santaMs` / `S.santaGapMs` / `S.santaFlyMs`).
+- **Santa is the emoji 🎅🏻** (Dec 2026, Andrew: "the Santa looks a bit weird … get rid of the green grinch and just keep the Santa"): `santaFaceSvg_()` (20-game.js) returns `<span class="santaEmoji">🎅🏻</span>` — the flying sled (with its two reindeer), the Secret Santa button and its sheet; the drawn Santa and the little green grump are gone.
 - **The points sheet when the app opens — turned off** (Nov 2026, Andrew: "stop the pop up about the leaderboard for points";
   `GAME_INTRO_ON=false` in 20-game.js, the code kept — set it to true to bring it back). As it was (the rollout, `gameIntroMaybe_`, `#gameIntro`; Uriah: "show the points when
   they open the app … that kind of explains what's what"): on My Home, the first fresh boot of each day — my points,

@@ -417,7 +417,42 @@ function orZoomBind_(){
   box.addEventListener('touchend', end, { passive:true }); box.addEventListener('touchcancel', end, { passive:true });
   box.addEventListener('wheel', function(e){ if(!e.ctrlKey) return; e.preventDefault(); var r=box.getBoundingClientRect();
     orZoomSet_(orZ_()*Math.exp(-e.deltaY/200), box, e.clientX-r.left, e.clientY-r.top); clearTimeout(box._orZt); box._orZt=setTimeout(orZoomSave_, 300); }, { passive:false });
+  orPan_(box);
 }
+/* One finger moves the week, by the app and not the browser (Dec 2026, Andrew: "it moves sometimes but most often not"). Left to the
+   phone, a finger landing on a visit, a grey base block or the sticky hours was sometimes taken as a tap or the page's own scroll, and the
+   week stayed put. The box is touch-action:none (CSS) and this moves scrollLeft / scrollTop itself: any direction, a glide when the
+   finger lets go, and what the week can't take up or down carries on to the page. A tap (under 6px) is still a tap; a hold on a visit
+   still drags it (team week) or shows its details; two fingers still pinch (orZoomBind_). A mouse keeps the browser's own scrolling. */
+function orPan_(box){
+  if(box._orPan) return; box._orPan=true;
+  var P=null, glide=0, pts={}, n=0, MOVE=6;
+  var stop=function(){ if(glide){ cancelAnimationFrame(glide); glide=0; } };
+  var by=function(dx, dy){ var l0=box.scrollLeft, t0=box.scrollTop; box.scrollLeft=l0-dx; box.scrollTop=t0-dy;
+    var left=dy+(box.scrollTop-t0); if(Math.abs(left)>0.5) window.scrollBy(0, -left); return Math.abs(box.scrollLeft-l0)+Math.abs(box.scrollTop-t0)+Math.abs(left)>0.5; };
+  box.addEventListener('pointerdown', function(e){ if(e.pointerType==='mouse') return; pts[e.pointerId]=1; n++; stop();
+    if(n>1){ P=null; return; }   // a second finger: the pinch has it
+    P={ id:e.pointerId, x:e.clientX, y:e.clientY, x0:e.clientX, y0:e.clientY, t:e.timeStamp, vx:0, vy:0, on:false }; });
+  box.addEventListener('pointermove', function(e){ if(!P || e.pointerId!==P.id) return;
+    if(box.querySelector('.orBlock.dragging')){ P=null; return; }   // a held visit is being moved
+    var dx=e.clientX-P.x, dy=e.clientY-P.y;
+    if(!P.on){ if(Math.abs(e.clientX-P.x0)+Math.abs(e.clientY-P.y0)<MOVE) return; P.on=true; box.classList.add('orPanning'); }
+    var dt=Math.max(1, e.timeStamp-P.t); P.vx=0.8*(dx/dt)+0.2*P.vx; P.vy=0.8*(dy/dt)+0.2*P.vy;
+    by(dx, dy); P.x=e.clientX; P.y=e.clientY; P.t=e.timeStamp; });
+  var up=function(e){ if(pts[e.pointerId]){ delete pts[e.pointerId]; n=Math.max(0, n-1); }
+    if(!P || e.pointerId!==P.id) return; var was=P; P=null; box.classList.remove('orPanning'); if(!was.on) return;
+    box._orPanEnd=Date.now();
+    if(e.type==='pointercancel' || e.timeStamp-was.t>80) return;   // the finger stopped before it let go: no glide
+    var vx=was.vx*16, vy=was.vy*16;
+    var go=function(){ vx*=0.94; vy*=0.94;
+      if(Math.abs(vx)<0.3 && Math.abs(vy)<0.3){ glide=0; return; }
+      if(!by(vx, vy)){ glide=0; return; } glide=requestAnimationFrame(go); };
+    glide=requestAnimationFrame(go); };
+  box.addEventListener('pointerup', up); box.addEventListener('pointercancel', up);
+  /* a slide is never also a tap on what it started on */
+  box.addEventListener('click', function(e){ if(box._orPanEnd && Date.now()-box._orPanEnd<350){ e.stopPropagation(); e.preventDefault(); } }, true);
+}
+
 function orMin_(hm){ var p=String(hm||'0:0').split(':'); return Number(p[0])*60+Number(p[1]||0); }
 function orHm_(m){ m=Math.max(0, Math.min(24*60-15, Math.round(m/15)*15)); return ('0'+Math.floor(m/60)).slice(-2)+':'+('0'+(m%60)).slice(-2); }
 function orMonday_(iso){ var w=orWd_(iso); return orAddDays_(iso, -((w+6)%7)); }

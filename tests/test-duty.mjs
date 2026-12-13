@@ -92,7 +92,10 @@ mem.teamTrips = [
   { id: 'tt_later', campus: 'siemreap', name: 'Later Team', from: addD(W0, 30), to: addD(W0, 40), status: 'active', metrics: {} },
 ];
 mem.candidates = [{ id: 'cd_t', type: 'team', campus: 'siemreap', name: 'Team Leader', stage: 'docs', staffId: 'st_app',
-  portal: { submittedAt: '2026-01-01', form: { answers: { teamName: 'Example Church', leaderName: 'Lee Leader', coLeaders: [{ name: 'Co Leader' }] } }, docs: [], members: [{ name: 'Member One', sex: 'f' }] } }];
+  portal: { submittedAt: '2026-01-01', form: { answers: { teamName: 'Example Church', leaderName: 'Lee Leader', coLeaders: [{ name: 'Co Leader' }] } }, docs: [], members: [{ name: 'Member One', sex: 'f' }],
+    /* its published outreach schedule, as the team sees it: a visit on day 2, an all-day one over days 4–5, the base's own rhythm (left out), one the week before */
+    outreach: { at: '2026-01-02', visits: [{ date: addD(W0, 2), from: '17:00', to: '20:00', ministry: 'Community Night', group: 'Blue' }, { date: addD(W0, 4), end: addD(W0, 5), allDay: true, ministry: 'Kampot trip' },
+      { date: addD(W0, 1), from: '07:30', to: '08:00', ministry: 'Breakfast', base: true }, { date: addD(W0, -3), from: '09:00', to: '10:00', ministry: 'Too early' }] } } }];
 mem['hosp:siemreap'] = { buildings: [], rooms: [], bookings: [
   { id: 'k1', category: 'speaker', name: 'Pastor Example', from: addD(W0, 2), to: addD(W0, 4), count: 1, bedIds: [] },
   { id: 'k2', category: 'guest', name: 'Long Gone', from: addD(W0, -20), to: addD(W0, -10), count: 1, bedIds: [] },
@@ -110,6 +113,10 @@ ok('campus staff and YAP come first, as one group, by full name', r.people[0].id
 ok('ministry staff in their own group; nobody from another campus, no applicants', g.staff && g.staff.names.join() === 'Cafe Kim' && !JSON.stringify(r.people).includes('Poipet') && !g.campus.names.includes('Team Leader'));
 ok('a team here that week brings its leader, co-leaders and members', g.team_ta_cd_t && g.team_ta_cd_t.label === 'Example Church' && g.team_ta_cd_t.names.slice(0, 3).join() === 'Lee Leader,Co Leader,Member One', JSON.stringify(g.team_ta_cd_t));
 ok('a team that comes later does not', !g.team_tt_later);
+{ const b = (g.team_ta_cd_t || {}).busy || [];
+  ok('… with when it is out on its outreach this week, by day: the visit, the all-day trip on both days', b.length === 3 && b.some(v => v.d === 2 && v.from === '17:00' && v.to === '20:00' && v.what === 'Community Night' && v.group === 'Blue') && b.filter(v => v.all && v.what === 'Kampot trip').map(v => v.d).join() === '4,5', JSON.stringify(b));
+  ok('… never the base’s own weekly rhythm, nor a visit in another week', !b.some(v => v.what === 'Breakfast' || v.what === 'Too early'));
+  ok('… and staff carry none', !g.campus.busy); }
 ok('guests booked that week are on offer; ones who left, and team bookings, are not', g.guests && g.guests.names.join() === 'Pastor Example');
 ok('students booked into SR Hospitality are on offer by the names in their beds or on the booking’s list (not the school’s booking name, no one twice), or the student’s own booking', g.students && g.students.label === 'Students' && g.students.names.join() === 'Stu One,Stu Two,Pia Listed,Solo Student', JSON.stringify(g.students));
 ok('a staff bed adds nobody — staff come from the staff list', !JSON.stringify(r.people).includes('Staff-Bed'));

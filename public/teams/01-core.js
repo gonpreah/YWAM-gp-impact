@@ -1602,6 +1602,11 @@ function renderMenu(){
       sections.filter(function(sec){ return sec.items.length; }).map(function(sec){
         return (sec.title && sec.items.some(function(x){ return !x.quiet; }) ? '<div class="drawerSection">'+esc(sec.title)+'</div>' : '')+sec.items.map(function(x){
           var who=menuWho_(x.id);
+          /* 🧪 Beta: its switch right in the menu, the words still open the Beta page (Dec 2026, Andrew) */
+          if(x.id==='beta' && typeof betaViewOn_==='function'){ var bon=betaViewOn_();
+            return '<div class="drawerItem drawerBeta"><button class="drawerBetaGo" data-menu-item="beta"><span class="drawerIcon">'+x.icon+'</span>'+
+              '<span class="drawerLabel">'+esc(x.label)+'<small class="drawerWho" id="menuBetaState">'+esc(bon ? bt_('shortOn') : bt_('shortOff'))+'</small></span></button>'+
+              '<button class="betaToggle'+(bon?' on':'')+'" id="menuBetaSw" role="switch" aria-checked="'+bon+'" aria-label="'+esc(bt_('view'))+'"><span></span></button></div>'; }
           return '<button class="drawerItem'+(x.quiet ? ' drawerQuiet' : '')+'"'+(x.quiet ? ' hidden' : '')+' data-menu-item="'+x.id+'"'+(x.domId ? ' id="'+x.domId+'"' : '')+'><span class="drawerIcon">'+x.icon+'</span>'+
             '<span class="drawerLabel">'+esc(x.label)+(who ? '<small class="drawerWho" data-menuwho="'+x.id+'">'+esc(who)+'</small>' : '')+'</span></button>';
         }).join('');
@@ -1610,6 +1615,8 @@ function renderMenu(){
   var close=function(){ S.menuOpen=false; renderMenu(); };
   document.getElementById('menuScrim').onclick=close;
   document.getElementById('menuCloseBtn').onclick=close;
+  var bsw=document.getElementById('menuBetaSw');
+  if(bsw) bsw.onclick=function(e){ e.stopPropagation(); gpTap(); betaViewSet_(!betaViewOn_()); render(); };   // the page behind follows; the menu stays open
   root.querySelectorAll('[data-menu-item]').forEach(function(btn){
     btn.onclick=function(){
       var id=btn.getAttribute('data-menu-item');

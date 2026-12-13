@@ -14,6 +14,7 @@ var BETA_C = {
 };
 var BT_TX = {
   menu:{en:'Beta',km:'បេតា'},
+  shortOn:{en:'Beta view on',km:'ទិដ្ឋភាពបេតា បើក'}, shortOff:{en:'Beta view off',km:'ទិដ្ឋភាពបេតា បិទ'},
   tag:{en:'Beta',km:'បេតា'},
   title:{en:'🧪 Beta',km:'🧪 បេតា'},
   sub:{en:'New parts of the app that admins try first. Everyone else sees them once an admin opens them to everyone.',km:'ផ្នែកថ្មីៗនៃកម្មវិធីដែលអ្នកគ្រប់គ្រងសាកល្បងមុន។ អ្នកផ្សេងទៀតនឹងឃើញវា ពេលអ្នកគ្រប់គ្រងបើកវាឲ្យអ្នករាល់គ្នា។'},
