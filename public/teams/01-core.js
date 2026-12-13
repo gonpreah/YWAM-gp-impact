@@ -802,6 +802,7 @@ function gpViewFromUrl_(){
 function gpResumeView_(){
   /* back from looking at a student's app (Admin → Students): their profile again */
   try { if(sessionStorage.getItem('gp-uv-back')){ sessionStorage.removeItem('gp-uv-back'); sessionStorage.removeItem('gp-stu-back'); S.view='admin'; S.adminSub='uview'; return; } } catch(e){}   // back from Admin → User view
+  try { var smm=sessionStorage.getItem('gp-stu-back-mm'); if(smm){ sessionStorage.removeItem('gp-stu-back-mm'); var sp=smm.split('|'); S.view='ministry'; if(sp.length===2){ S.mmBrowseDept=sp[0]; S.mmBrowseMinistry=sp[1]; } S.mmTab='stus'; S.stuMin=null; return; } } catch(e){}   // back from a student's app, to My Ministry → Our students (62-students.js)
   try { var sb=sessionStorage.getItem('gp-stu-back');
     if(sb){ sessionStorage.removeItem('gp-stu-back'); S.view='hr'; S.hrTab='stu'; S.hrSub='home'; S.hrStuOne = sb!=='sample'; S.adminStuId=sb==='sample' ? null : sb; S.adminStuView=null; S.adminStu=null; return; } } catch(e){}   // HR → Students (Nov 2026)
   try { var rv=sessionStorage.getItem('gp-resume');
@@ -1050,7 +1051,7 @@ function gpStudentBoot_(stu){
   S.student=true; S.auth=stu; S.view='week';
   try { document.body.classList.add('studentMode'); } catch(e){}
   run('getMyBoot', [stu.user, stu.pin], function(d){
-    if(d && d.ok && d.student){ S.me=d.staff; S.profile=d.profile||{}; S.stuOff=(d.access && d.access.off)||[]; applyBoot(d); return; }
+    if(d && d.ok && d.student){ S.me=d.staff; S.profile=d.profile||{}; S.stuOff=(d.access && d.access.off)||[]; S.classmates=d.classmates||null; applyBoot(d); return; }
     if(d && (d.err==='auth' || d.err==='not_student' || d.err==='not_yet')){ lsDel('gp-student'); location.href='portal.html'; return; }   // not_yet: not accepted yet — the portal says so
     showMsg(t('Couldn’t load your page — pull down to try again.')); render();
   }, function(){ showMsg(t('No connection — your page will load once you’re back online.')); render(); });

@@ -213,6 +213,7 @@ function stuPreviewEnter_(sample){
   S.checkins=[]; S.mentees=[]; S.mentorRequests=[]; S.stuMentor=null; S.smartGoals=[]; S.tasks=[]; S.oneOnOnes=[]; S.broadcasts=[];
   S.reqDocs=[]; S.required=null; S.supSum=null; S.p3Glance=null;
   S.sched=(b.schedules && b.schedules.ok) ? b.schedules : null;
+  S.classmates=b.classmates||null;
   S.view='week'; render(); window.scrollTo(0,0);
 }
 function stuPreviewExit_(){ location.reload(); }
@@ -2370,7 +2371,7 @@ function adminAddHtml_(){
     h+='<button class="btn" id="addpGo"'+(A.saving || !n ? ' disabled' : '')+'>'+esc(A.saving ? t('Adding…') : n>1 ? gpT('Add {n} people',{n:n}) : t('Add them'))+'</button>';
   }
   h+='</div><p class="hint" id="addpOr">'+esc(t('Rather they fill it in themselves?'))+' <button class="linkbtn" data-adminsub="groups" style="width:auto;margin:0;padding:0">'+esc(t('Send an invite link instead'))+'</button></p>';
-  return h+joinCodeAdminHtml_();
+  return h+(typeof stuAddHtml_==='function' ? stuAddHtml_() : '')+joinCodeAdminHtml_();   // 🎓 Add students (62-students.js)
 }
 /* The access code (Dec 2026, Andrew: "either wait until approved by admin, or enter a code to get access"): someone who signs
    up and types it is let in at once, as an admin's yes would. Kept only as a hash on the server; this card never shows it back. */
@@ -2424,6 +2425,7 @@ function adminAddResultHtml_(A){
 }
 function bindAdminAdd_(){
   bindJoinCodeAdmin_();
+  if(typeof bindStuAdd_==='function') bindStuAdd_();
   if(!document.getElementById('addpForm')) return;
   var A=addpState_(), on=function(id, fn){ var el=document.getElementById(id); if(el) el.onclick=fn; };
   var keep=function(){ document.querySelectorAll('[data-addpname]').forEach(function(i){ var r=A.rows[+i.getAttribute('data-addpname')]; if(r) r.name=i.value; });

@@ -10526,3 +10526,49 @@ ministry ("9:00 AM–11:00 AM · LTN"), {days} days ("Tue, Thu").
 | {n} name is on while their team is out on outreach — marked in red | មានឈ្មោះ {n} ត្រូវបានដាក់ ពេលក្រុមរបស់គេចេញទៅចុះផ្សាយ — បានគូសពណ៌ក្រហម |
 | {n} names are on while their team is out on outreach — marked in red | (same) |
 
+## 266. Students: Add students, the class link, Our students, My class (62-students.js, Dec 2026)
+Admin → Add people → Add students (campus, school, names, one link for the class); My Ministry → Our students for a school's staff; the student app's My class. Claude's drafts, not yet reviewed. The class-link message is sent to students on Telegram, so it should read naturally.
+
+- Hi! Here is the link for {school} in the YWAM GP app. → សួស្ដី! នេះជាតំណសម្រាប់ {school} ក្នុងកម្មវិធី YWAM GP។
+- 1. Open it on your phone. → ១. បើកវានៅលើទូរស័ព្ទរបស់អ្នក។
+- 2. Tap your name. → ២. ចុចលើឈ្មោះរបស់អ្នក។
+- 3. Sign in with your Google (Gmail) account. → ៣. ចូលដោយប្រើគណនី Google (Gmail) របស់អ្នក។
+- Hi {name}! Here is your link to the YWAM GP app. → សួស្ដី {name}! នេះជាតំណរបស់អ្នកទៅកម្មវិធី YWAM GP។
+- Open it on your phone and sign in with your Google (Gmail) account. → បើកវានៅលើទូរស័ព្ទរបស់អ្នក ហើយចូលដោយប្រើគណនី Google (Gmail) របស់អ្នក។
+- One link for the whole class · {school} → តំណតែមួយសម្រាប់ថ្នាក់ទាំងមូល · {school}
+- Send it to the class: each student opens it, taps their name and signs in with Google. Then they are in the student app. → ផ្ញើវាទៅថ្នាក់៖ សិស្សម្នាក់ៗបើកវា ចុចលើឈ្មោះខ្លួន ហើយចូលដោយ Google។ បន្ទាប់មកពួកគេនៅក្នុងកម្មវិធីសិស្ស។
+- The class link → តំណរបស់ថ្នាក់
+- Keep this link — the app keeps only a lock for it, so it can’t show it again. Making a new one turns this one off. → រក្សាតំណនេះទុក — កម្មវិធីរក្សាទុកតែសោរបស់វា ដូច្នេះវាមិនអាចបង្ហាញវាម្ដងទៀតបានទេ។ ការបង្កើតតំណថ្មីនឹងបិទតំណនេះ។
+- Make a new class link (the old one stops working) → បង្កើតតំណថ្នាក់ថ្មី (តំណចាស់ឈប់ដំណើរការ)
+- Make the class link → បង្កើតតំណរបស់ថ្នាក់
+- This class already has a link. If you still have it, send that one. → ថ្នាក់នេះមានតំណរួចហើយ។ បើអ្នកនៅមានវា សូមផ្ញើតំណនោះ។
+- Make a new class link? The old one stops working. → បង្កើតតំណថ្នាក់ថ្មី? តំណចាស់នឹងឈប់ដំណើរការ។
+- Add students → បន្ថែមសិស្ស
+- Pick the campus and the school, type the students’ names, then send the class one link. Each student taps their name and signs in with Google, and has the student app. → ជ្រើសរើសទីតាំង និងសាលា វាយឈ្មោះសិស្ស បន្ទាប់មកផ្ញើតំណតែមួយទៅថ្នាក់។ សិស្សម្នាក់ៗចុចលើឈ្មោះខ្លួន ហើយចូលដោយ Google ហើយមានកម្មវិធីសិស្ស។
+- {n} students added to {school} · {campus} → បានបន្ថែមសិស្ស {n} នាក់ទៅ {school} · {campus}
+- already a student on this campus → ជាសិស្សនៅទីតាំងនេះរួចហើយ
+- typed twice → វាយពីរដង
+- not added → មិនបានបន្ថែម
+- Or send each one their own link → ឬផ្ញើតំណផ្ទាល់ខ្លួនទៅម្នាក់ៗ
+- Copy their link → ចម្លងតំណរបស់ពួកគេ
+- Add more students → បន្ថែមសិស្សទៀត
+- Their names — one a line → ឈ្មោះរបស់ពួកគេ — មួយបន្ទាត់ម្នាក់
+- Add {n} students → បន្ថែមសិស្ស {n} នាក់
+- Add the student → បន្ថែមសិស្ស
+- Type at least one name. → វាយឈ្មោះយ៉ាងហោចណាស់មួយ។
+- Our {school} students → សិស្ស {school} របស់យើង
+- Only this school’s staff can see its students. → មានតែបុគ្គលិករបស់សាលានេះទេដែលអាចមើលឃើញសិស្សរបស់វា។
+- {n} students · {j} in the app → សិស្ស {n} នាក់ · {j} នាក់នៅក្នុងកម្មវិធី
+- No students yet. An admin adds them in Admin → Add people → Add students. → មិនទាន់មានសិស្សនៅឡើយ។ អ្នកគ្រប់គ្រងបន្ថែមពួកគេនៅក្នុង អ្នកគ្រប់គ្រង → បន្ថែមមនុស្ស → បន្ថែមសិស្ស។
+- Goals {d}/{n} → គោលដៅ {d}/{n}
+- See their app → មើលកម្មវិធីរបស់ពួកគេ
+- Copy their own link → ចម្លងតំណផ្ទាល់ខ្លួនរបស់ពួកគេ
+- Could not open their app → មិនអាចបើកកម្មវិធីរបស់ពួកគេបានទេ
+- My class · {school} → ថ្នាក់របស់ខ្ញុំ · {school}
+- Your classmates, and what each has chosen to share from their tests. → មិត្តរួមថ្នាក់របស់អ្នក និងអ្វីដែលម្នាក់ៗបានជ្រើសរើសចែករំលែកពីតេស្តរបស់ពួកគេ។
+- Strengths many of you share → ចំណុចខ្លាំងដែលអ្នករាល់គ្នាជាច្រើនមានដូចគ្នា
+- Take the personality and strengths tests under About me, and your classmates will see yours too. → ធ្វើតេស្តបុគ្គលិកលក្ខណៈ និងចំណុចខ្លាំងនៅក្រោម អំពីខ្ញុំ ហើយមិត្តរួមថ្នាក់របស់អ្នកក៏នឹងឃើញរបស់អ្នកដែរ។
+- No tests shared yet → មិនទាន់បានចែករំលែកតេស្តនៅឡើយ
+- Our students → សិស្សរបស់យើង
+- Every student, their mentor and strengths, and the class link → សិស្សគ្រប់រូប អ្នកណែនាំ និងចំណុចខ្លាំងរបស់ពួកគេ និងតំណរបស់ថ្នាក់
+- My class (classmates and their strengths) → ថ្នាក់របស់ខ្ញុំ (មិត្តរួមថ្នាក់ និងចំណុចខ្លាំងរបស់ពួកគេ)

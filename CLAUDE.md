@@ -1404,6 +1404,30 @@ ourselves instead of asking you every time."
 - tests/test-team-app.mjs (the door, the ticks on the admin page, a team view with parts off), test-students.mjs,
   test-student-app-ui.mjs. Khmer §208.
 
+## Students added by an admin, their school's staff, their class (teams/62-students.js; api.js after schoolAppJoin, Dec 2026, Andrew)
+"In admin under add people, there's an add students feature … choose the location, the school and add the person. Admin can do for both
+locations … send a link to multiple people … login using the link and using the Google sign in … for the poipet DTS and the poipet DTS staff
+has access as well to the students. And the students can see their classmates and their strengths." Live (not beta: students aren't testers).
+- **Admin → Add people → 🎓 Add students** (`stuAddHtml_` / `bindStuAdd_`, `#stuAdd`, `S.stuAdd`): campus (`#stuAddCampus`), its schools
+  (`[data-stuaddschool]`, `STU_SCHOOLS` = `PORTAL_CAMPUSES`), names one a line (`#stuAddNames`) → `adminAddStudents(user, pin, {campus, school,
+  names})` (admins only, either campus, ≤ `STU_ADD_MAX` 60): each a student candidate on that campus and school at stage arrived (so the
+  student app opens), `source:'admin'`, its own invite; a name already a student on that campus (`exists`) or typed twice (`twice`) is
+  skipped. It answers the class's group; **Make the class link** (`#stuAddLink [data-stulinkmake]` → `schoolAppLink` →
+  `teams.html?school=…`, shown once with the message, Copy / Share / Telegram — `stuLinkBoxHtml_` / `stuLinkBind_`) and, folded, each one's
+  own link (`[data-stuone]`, `portal.html?join=…`).
+- **A DTS with no schools set up** (Poipet — GPDTS → Database is Siem Reap's) is one group, key `dts` (`appGroups_`: DTS students placed in
+  no school), so it has a class link like any other.
+- **My Ministry → Our tools → 🎓 Our students** for a school's own staff (`stus` in `mmTabsFor_` when `stuMinFor_(sel)`: Leadership
+  Development's DTS, DBS, BCS, SMS on a campus that runs it — not GPDTS, which has its Database): `schoolStudents(user, pin, campus, school)`
+  (`stuSchoolStaff_`: the school ministry's people and leaders on that campus, the Leadership Development director, HR of the campus, admins)
+  — every student, joined or not, their mentor, shared type and Top 5, this week's goals; the class link to make (`stuMinLink<n>`); each
+  one's own link; **See their app** (`studentAdminView`, which now lets the school's staff in; back comes to this page, `gp-stu-back-mm`).
+- **The student app: 👥 My class** (`stuClassHtml_`, `#stuClass`, after Mentorship): the boot's `classmates` (`stuClassmates_`: the same group,
+  accepted, them first) — each by name with the personality type and Top 5 they chose to share (`sharedAvatar_` / `sharedGStrengths_` on
+  their `stu:` blob; never answers, scores or emails), "Not in the app yet" dimmed, and the strengths two or more share (`#stuClassMix`).
+  Admin → User view → What they can see → **My class** (`class` in `VIEW_FEATURES.student`).
+- tests/test-students-poipet.mjs (`STU_SHOTS=<folder>`). Khmer §266. sw.js SHELL v73.
+
 ## A school as a group, with one link into the app (Dec 2026, Andrew)
 "What we do for teams portal and the impact app, I want to do the same for the DTS and other training schools … for each school
 like DTS 2027 … make it easy to make link for app for the individuals of students … view the current applicants for the DTS Jan
