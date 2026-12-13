@@ -933,6 +933,7 @@ function miniDashboardHtml(){
       '<button class="dashSettingBtn'+(open?' on':'')+'" id="dashCustomizeBtn" aria-pressed="'+(open?'true':'false')+'" aria-label="'+esc(t('Customize dashboard'))+'">'+
         '<span class="ic">⚙️</span></button>'+
     '</div>';
+  h+=(typeof votdStripHtml_==='function' ? votdStripHtml_() : '');   // the verse of the day under your photo, above the streak line (Dec 2026, Andrew; 37-bible.js)
   h+=gameHomeHtml_();   // my streak, points and place this week — tap for the board (20-game.js)
 
   /* ⚙️ opens the colour / photo options right here, under the greeting —

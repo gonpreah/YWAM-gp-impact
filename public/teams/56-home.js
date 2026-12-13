@@ -97,7 +97,7 @@ function hmMinistryHtml_(){ var me=S.me; if(!me.ministry || (typeof gpHomeIs_===
 /* ---------- the whole of My Home ---------- */
 function homeFocusHtml_(){
   if(typeof hwOn_==='function' && hwOn_()) return homeWidgetsHtml_();   // My Home with four widgets, in beta (60-homew.js)
-  var h=votdStripHtml_();   // the verse of the day back on top, above the card, as it was (Dec 2026, Andrew)
+  var h='';   // the verse of the day: under your photo, above the streak line (miniDashboardHtml; Dec 2026, Andrew)
   h+=miniDashboardHtml();
   h+=gpQueueBannerHtml_()+phaseBanner(weekPhase(), thisWeek())+f30CardHtml_();
   h+=habitSheetHtml_();

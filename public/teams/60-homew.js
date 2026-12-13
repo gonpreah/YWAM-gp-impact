@@ -93,8 +93,7 @@ function hwFullHtml_(){ var k=S.hmOpen;
   return '<div class="hwFull" id="hmFull" data-hmfull="'+esc(k)+'"><button class="hwBack" id="hmBack">'+esc(hw_('home'))+'</button><h2 class="hwTitle">'+esc(hw_(k))+'</h2>'+hwPageBody_(k)+'</div>'; }
 function homeWidgetsHtml_(){
   if(S.hmOpen) return hwFullHtml_();
-  var h=votdStripHtml_();   // the verse on top, as in the live view (Dec 2026, Andrew: "once the live view is up, update it in the beta view as well")
-  h+=miniDashboardHtml();
+  var h=miniDashboardHtml();   // the verse under your photo, as in the live view (Dec 2026, Andrew: "once the live view is up, update it in the beta view as well")
   h+=gpQueueBannerHtml_()+phaseBanner(weekPhase(), thisWeek())+f30CardHtml_();
   h+=habitSheetHtml_();
   h+=hwWidgetsHtml_();

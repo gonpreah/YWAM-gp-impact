@@ -362,7 +362,7 @@ function gtItemHtml_(x, L, opt){
   if(dec) chips.push('<span class="gtChip late">'+esc(t('They can’t take it on'))+'</span>');
   if(opt.clash) chips.push('<span class="gtChip late gtClash">⚠️ '+esc(t('Same time as another'))+'</span>');
   var subs=x.subs||[], subsDone=subs.filter(function(s){ return s.done; }).length;
-  if(x.done && typeof twTagHtml_==='function'){ var twt=twTagHtml_(x); if(twt) chips.push(twt); }   // what it got done (57-taskwins.js)
+  if(x.done && typeof twTagHtml_==='function' && (typeof featureOn_!=='function' || featureOn_('wins'))){ var twt=twTagHtml_(x); if(twt) chips.push(twt); }   // what it got done (57-taskwins.js)
   if(subs.length && x.done) chips.push('<span class="gtChip">'+GPT_SVG.sub+subsDone+'/'+subs.length+'</span>');
   var answer = req && L && x.by!==S.me.id && (L.mine || x.assignees.indexOf(S.me.id)>-1 || (S.gpt.canAll && !L.onlyAssigned));
   return '<div class="gtItem" data-gptitem="'+esc(x.id)+'">'+
