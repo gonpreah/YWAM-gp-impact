@@ -15,7 +15,7 @@
    outreach weeks. Server: dtsBoard / dtsMark / dtsToStaff / dtsSaveLecture / dtsDbSave / dtsDbDelete /
    dtsStudentSave / dtsSavePast (api.js, "GPDTS"). Siem Reap's GPDTS only for now (DTS_TOOL). */
 var DTS_TABS=['dtsdash','dtsdb','dtsfin'];
-function isDtsMinistry_(dept, min){ return dept==='Leadership Development' && min==='GPDTS' && typeof autoMetricsFor==='function' && autoMetricsFor(S.me && S.me.campus, dept, min).length>0; }
+function isDtsMinistry_(dept, min){ return dept==='Leadership Development' && !!min && (min===dtsToolMin(S.me && S.me.campus) || (min==='GPDTS' && !(S.me && S.me.campus))) && typeof autoMetricsFor==='function' && autoMetricsFor(S.me && S.me.campus, dept, min).length>0; }
 function dtsTabs_(){ return [['dtsdash',t('Dashboard')],['dtsdb',t('Database')],['dtsfin',t('Finances')]]; }
 var DTS_COLS=[['lead','Reaching out','🌱'],['contacted','Contacted','💬'],['applied','Applied','📝'],['accepted','Accepted','✅'],['arrived','Here now','🏠'],['graduated','Graduated this year','🎓']];
 function dtsLoadHtml_(){
@@ -529,7 +529,7 @@ function dtsStudentsHtml_(d, sch){
 /* a student's 1-on-1: GPDTS's own people to tap (its staff, anyone with it as another ministry, its
    leaders — Nov 2026: "only show the DTS staff"), or any name typed in ("and also be able to type in the name") */
 function dtsTeamStaff_(){
-  var min=(S.dts && S.dts.ministry)||'GPDTS', key='Leadership Development|'+min;
+  var min=(S.dts && S.dts.ministry)||dtsToolMin(S.me && S.me.campus)||'GPDTS', key='Leadership Development|'+min;
   return dtsStaff_().filter(function(r){
     return (r.dept==='Leadership Development' && r.ministry===min) || (r.ministries||[]).indexOf(key)>-1 || (r.leads||[]).indexOf(key)>-1;
   });

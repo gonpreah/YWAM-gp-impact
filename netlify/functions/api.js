@@ -3483,7 +3483,7 @@ function numbersKey_(campus, dept, ministry) { return campus + '|' + dept + '|' 
 function isTeamsMinistry_(dept, ministry) { return dept === TEAM_DEPT && ministry === TEAM_MIN; }
 /* Outreach Teams (the Teams Database) and Campus Leadership's own rows (OKRs and
    the Monday board, no weekly numbers) have no numbers people. */
-function numbersExempt_(dept, ministry) { return isSrqMin_(dept, ministry) || isTeamsMinistry_(dept, ministry) || dept === 'Campus Leadership' || (dept === 'Leadership Development' && ministry === 'GPDTS') || (isSchoolMinistry_(dept, ministry) && !schoolConf_(dept, ministry).optIn) || (dept === CAFE_DEPT && ministry === CAFE_MIN); }   // … and the Cafe, whose tool fills its numbers (Dec 2026)   // GPDTS and the school tool (YDC) count themselves
+function numbersExempt_(dept, ministry) { return isSrqMin_(dept, ministry) || isTeamsMinistry_(dept, ministry) || dept === 'Campus Leadership' || (dept === 'Leadership Development' && (ministry === 'GPDTS' || ministry === DTS_TOOL.poipet)) || (isSchoolMinistry_(dept, ministry) && !schoolConf_(dept, ministry).optIn) || (dept === CAFE_DEPT && ministry === CAFE_MIN); }   // … and the Cafe, whose tool fills its numbers (Dec 2026)   // GPDTS and the school tool (YDC) count themselves
 async function getNumbersPeople_() {
   const v = await readJSON('numbersPeople', {});
   if (!(v && typeof v === 'object' && !Array.isArray(v))) return {};
@@ -13712,7 +13712,7 @@ async function hrArchiveCandidate(username, pin, id, info) {
    baptisms) are still typed on Numbers. Synced on every DTS write, when the page opens, and hourly
    (dts-sync.js). Siem Reap's GPDTS for now (DTS_TOOL). */
 const DTS_DEPT = 'Leadership Development';
-const DTS_TOOL = { siemreap: 'GPDTS' };
+const DTS_TOOL = { siemreap: 'GPDTS', poipet: 'DTS' };   // Poipet's DTS has the tool too (Dec 2026, Uriah)
 const DTS_AUTO = ['Students Applied', 'Students Accepted', 'Students Enrolled', 'Students Graduated', 'Potential Staff', 'Local Students Contacted', 'Intl Students Contacted',
   'People Heard the Gospel', 'Healings', 'Salvations', 'Baptisms'];
 /* the fruit: written on a lecture or an outreach report, counted in that day's week (Nov 2026, Andrew:
@@ -13818,7 +13818,7 @@ async function dtsSync_(campus) {
     Object.keys(weeks).map(Number).forEach(function (w) {
       const idx = rows.findIndex(function (r) { return mine(r, m) && Number(r.week) === w; });
       const r = idx > -1 ? rows[idx] : null;
-      if (r && r.by !== DTS_TAG) return;   // a number someone typed stays as it is
+      if (r && r.by !== DTS_TAG && r.by !== PIPE_TAG) return;   // a number someone typed stays as it is (the portal count's rows from before the tool are taken over)
       const v = want[m][w], has = v !== undefined && (isLevel || v > 0);
       if (has) {
         if (!r) { rows.push({ campus: campus, dept: DTS_DEPT, ministry: min, metric: m, week: w, year: yr, value: v, updated: now, by: DTS_TAG }); changed = true; }
@@ -13856,7 +13856,7 @@ async function runDtsSync() {
    Rows are 'tool:pipe' (never over a number typed by hand; a row with nothing behind it any more goes), and PIPE_AUTO_METRICS
    in taxonomy.js says the same so the Scorecard stops asking for them. A metric the school doesn't keep (SMS has no
    "Next School" numbers) is left out. */
-const PIPE_SCHOOLS = { poipet: { dts: 'DTS', dbs: 'DBS' }, siemreap: { dbs: 'DBS', bcs: 'BCS', sms: 'SMS' } };
+const PIPE_SCHOOLS = { poipet: { dbs: 'DBS' }, siemreap: { dbs: 'DBS', bcs: 'BCS', sms: 'SMS' } };   // Poipet's DTS counts through its GPDTS tool (DTS_TOOL)
 const PIPE_TAG = 'tool:pipe';
 const PIPE_ALL = ['Students Enrolled', 'Students Graduated', 'Local Students Applied (Next School)', 'Intl Students Applied (Next School)',
   'Local Students Contacted (Next School)', 'Intl Students Contacted (Next School)'];
@@ -13878,6 +13878,11 @@ async function pipeSync_(campus) {
   const all = (await getCandidates_()).filter(function (c) { return c && c.type === 'student' && c.campus === campus; });
   const rows = await getEntries_(), now = new Date().toISOString();
   let changed = false;
+  const counted = Object.keys(schools).map(function (k) { return schools[k]; });
+  for (let i = rows.length - 1; i >= 0; i--) {   // a school that moved to its own tool (Poipet's DTS): the next school's rows go
+    const r = rows[i];
+    if (r.by === PIPE_TAG && r.campus === campus && r.dept === DTS_DEPT && counted.indexOf(r.ministry) < 0 && DTS_AUTO.indexOf(r.metric) < 0) { rows.splice(i, 1); changed = true; }
+  }
   Object.keys(schools).forEach(function (school) {
     const min = schools[school], list = pipeMetrics_(school);
     const cands = all.filter(function (c) { return String(c.school || '').toLowerCase() === school; });

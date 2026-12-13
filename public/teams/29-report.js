@@ -177,7 +177,7 @@ function qrToolItems_(c, dept, min, X){
     add(function(){ return t('Teams housed'); }, T.teams);
     add(function(){ return t('Guests and speakers'); }, T.guests);
   }
-  if(dept==='Leadership Development' && min==='GPDTS' && autoMetricsFor(c, dept, min).length>0){   // GPDTS counts its students itself; the outreach weeks come from its Database
+  if(dept==='Leadership Development' && min===dtsToolMin(c) && autoMetricsFor(c, dept, min).length>0){   // GPDTS counts its students itself; the outreach weeks come from its Database
     add(function(){ return t('Students applied'); }, roll('Students Applied'));
     add(function(){ return t('Students accepted'); }, roll('Students Accepted'));
     add(function(){ return t('Students here'); }, roll('Students Enrolled'));

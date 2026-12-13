@@ -67,7 +67,7 @@ console.log('=== who may ===');
   let r = await call('dtsDbSave', ['cal', '1234', 'school', { year: Y + 1, name: 'January DTS' }]);
   ok('someone outside GPDTS cannot', r.body && r.body.ok === false && r.body.err === 'not_authorized');
   r = await call('dtsDbSave', ['poi', '1234', 'school', { year: Y + 1, name: 'January DTS' }]);
-  ok('a campus with no GPDTS tool cannot', r.body && r.body.err === 'no_dts');
+  ok('Poipet\'s DTS writes its own Database (Dec 2026)', r.body && r.body.ok === true, JSON.stringify(r.body).slice(0, 200));
   r = await call('dtsDbSave', ['dee', '1234', 'nope', {}]);
   ok('an unknown kind is refused', r.body && r.body.err === 'bad_kind');
 }
