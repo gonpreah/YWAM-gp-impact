@@ -37,7 +37,7 @@ function betaTesterC_(){ return !!(S.beta && S.beta.tester); }
 function betaOpen_(f){ return !!(S.beta && S.beta.open && S.beta.open[f]); }
 /* is this part on for this person: open to everyone, or they are a beta tester */
 /* the beta view: a tester's own switch (on this phone). Off, they see what everyone sees (the live view); on, the parts in beta too */
-function betaViewOn_(){ return betaTesterC_() && lsGet('gp-beta-view')==='1'; }
+function betaViewOn_(){ return betaTesterC_() && lsGet('gp-beta-view')!=='0'; }   // on unless the tester switched it off (Dec 2026: "deploy them only to our leaders")
 function betaViewSet_(on){ lsSet('gp-beta-view', on ? '1' : '0'); }
 function featureOn_(f){ if(!BETA_C[f]) return true; return betaOpen_(f) || betaViewOn_(); }
 function betaSwitchHtml_(){

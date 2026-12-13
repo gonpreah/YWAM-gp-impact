@@ -87,7 +87,7 @@ async function open(user, beta) {
   const page = await ctx.newPage();
   page.on('pageerror', (e) => errors.push('PAGEERROR ' + e.message));
   await page.route('**fonts.g**', (rt) => rt.abort());
-  await page.addInitScript((a) => { localStorage.setItem('gp-staff', JSON.stringify({ user: a.u, pin: '1234' })); if (a.beta) localStorage.setItem('gp-beta-view', '1'); }, { u: user, beta: !!beta });
+  await page.addInitScript((a) => { localStorage.setItem('gp-staff', JSON.stringify({ user: a.u, pin: '1234' })); localStorage.setItem('gp-beta-view', a.beta ? '1' : '0'); }, { u: user, beta: !!beta });
   await page.goto(BASE + '/teams.html', { waitUntil: 'load' });
   await page.waitForSelector('nav.bottom button', { timeout: 15000 });
   await page.waitForTimeout(400);
