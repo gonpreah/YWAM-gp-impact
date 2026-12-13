@@ -32,7 +32,7 @@ S.lw=null; S.lwWeek=null; S.lwLoading=false; S.lwForm=null; S.lwTab=lwTabKept_()
    Every role opens on Overview each time the app is opened; a tab chosen stays only for
    that visit (sessionStorage), so the page always starts where the role's work is. */
 var LW_ROLES={
-  icd:{ tabs:['base','vision','board','sdev','okrs','struct','money'], focus:'Vision, partners and new bases', tiles:['partners','plants','money','leaders'],
+  icd:{ tabs:['base','vision','board','sdev','okrs','struct','money'], focus:'Vision, partners and new bases', tiles:['leaders','money'],
     kinds:['partner','church','base','oneonone','teaching','gospel','meeting','deptmeeting'] },
   ncd:{ tabs:['base','vision','board','sdev','okrs','struct','money'], focus:'The staff and the week’s rhythm', tiles:['away','oneonones','money'],
     kinds:['oneonone','meeting','deptmeeting','church','gospel','teaching','partner','base'] },
