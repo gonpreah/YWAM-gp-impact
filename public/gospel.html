@@ -1,0 +1,106 @@
+<!doctype html>
+<html lang="km">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>God’s love · ព្រះហឫទ័យស្រឡាញ់របស់ព្រះ</title>
+<meta name="theme-color" content="#1F44FF">
+<link rel="icon" href="icon-180.png">
+<link rel="apple-touch-icon" href="icon-180.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<!-- Four steps to share the good news (Dec 2026, Uriah: "the 4 spiritual laws evangelistic tool … for the outreach" — the Poipet DTS).
+     YWAM GP's own words, the same four steps many use (God's love, sin, Jesus, our answer), with Bible references only — not Cru's
+     "Four Spiritual Laws" booklet, whose name and text are theirs. Khmer first, English under it; swipe or tap through; no sign-in, no
+     server, kept offline by the service worker (sw.js PRECACHE). The Khmer is a draft, unreviewed. -->
+<style>
+@font-face { font-family:'Kantumruy Pro'; font-style:normal; font-weight:400 700; font-display:swap; src:url(fonts/kantumruy-khmer.woff2) format('woff2'); unicode-range:U+1780-17FF, U+19E0-19FF, U+200C-200D, U+25CC; }
+@font-face { font-family:'Kantumruy Pro'; font-style:normal; font-weight:400 700; font-display:swap; src:url(fonts/kantumruy-latin.woff2) format('woff2'); unicode-range:U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+2000-206F, U+2074, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD; }
+@font-face { font-family:'Koulen'; font-style:normal; font-weight:400; font-display:swap; src:url(fonts/koulen-khmer.woff2) format('woff2'); unicode-range:U+1780-17FF, U+19E0-19FF, U+200C-200D, U+25CC; }
+@font-face { font-family:'Koulen'; font-style:normal; font-weight:400; font-display:swap; src:url(fonts/koulen-latin.woff2) format('woff2'); unicode-range:U+0000-00FF, U+2000-206F; }
+:root { --paper:#FAF6F0; --ink:#17150F; --muted:#5d5648; --cobalt:#1F44FF; --marigold:#FFB323; --card:#fff; --line:#e6ddcf; }
+* { box-sizing:border-box; }
+html, body { margin:0; height:100%; background:var(--paper); color:var(--ink); }
+body { font-family:'Kantumruy Pro', system-ui, -apple-system, 'Segoe UI', sans-serif; line-height:1.5; display:flex; flex-direction:column; min-height:100dvh; }
+.bar { display:flex; gap:6px; justify-content:center; padding:calc(14px + env(safe-area-inset-top)) 16px 6px; }
+.bar i { width:8px; height:8px; border-radius:50%; background:var(--line); }
+.bar i.on { background:var(--cobalt); width:22px; border-radius:6px; }
+main { flex:1; display:flex; align-items:center; justify-content:center; padding:10px 18px; overflow:hidden; }
+.slide { width:100%; max-width:560px; background:var(--card); border-radius:26px; box-shadow:0 6px 24px rgba(23,21,15,.08); padding:26px 22px; text-align:center; animation:in .28s ease; }
+@keyframes in { from { opacity:0; transform:translateY(10px); } to { opacity:1; transform:none; } }
+@media (prefers-reduced-motion: reduce) { .slide { animation:none; } }
+.big { font-size:64px; line-height:1; margin-bottom:8px; }
+.n { font-family:'Koulen', 'Kantumruy Pro', sans-serif; color:var(--cobalt); font-size:18px; letter-spacing:.06em; }
+h1 { font-family:'Koulen', 'Kantumruy Pro', sans-serif; font-weight:400; font-size:30px; line-height:1.25; margin:6px 0 2px; }
+.en { display:block; color:var(--muted); font-size:15px; font-family:'Kantumruy Pro', system-ui, sans-serif; }
+h1 .en { font-size:17px; font-weight:600; margin-top:2px; }
+p { font-size:18px; margin:14px 0 0; }
+p .en { font-size:15px; margin-top:2px; }
+.refs { margin-top:16px; display:flex; flex-wrap:wrap; gap:6px; justify-content:center; }
+.refs span { background:#EEF1FF; color:#1D3BCC; font-weight:700; border-radius:999px; padding:5px 11px; font-size:14px; }
+.pray { text-align:left; background:#FFF7E6; border-radius:16px; padding:14px 16px; margin-top:14px; font-size:17px; }
+.pray .en { font-size:15px; }
+.steps { text-align:left; margin:12px 0 0; padding-left:20px; font-size:17px; }
+.steps li { margin:8px 0; }
+.nav { display:flex; gap:10px; padding:10px 16px calc(16px + env(safe-area-inset-bottom)); max-width:600px; width:100%; margin:0 auto; }
+.nav button { flex:1; font:inherit; font-weight:700; font-size:17px; border-radius:16px; padding:14px; border:2px solid var(--ink); background:transparent; color:var(--ink); cursor:pointer; }
+.nav button.go { background:var(--cobalt); border-color:var(--cobalt); color:#fff; }
+.nav button:disabled { opacity:.35; cursor:default; }
+.foot { text-align:center; color:var(--muted); font-size:12px; padding:0 16px 10px; }
+</style>
+</head>
+<body>
+<div class="bar" id="dots"></div>
+<main id="main"></main>
+<div class="nav"><button id="back" aria-label="Back">‹ ថយក្រោយ</button><button id="next" class="go" aria-label="Next">បន្ទាប់ ›</button></div>
+<div class="foot">YWAM · អានខទាំងនេះក្នុងព្រះគម្ពីររបស់អ្នក — Read these verses in your own Bible</div>
+<script>
+(function () {
+  function two(km, en) { return km + '<span class="en">' + en + '</span>'; }
+  var S = [
+    { big: '✝️', h: two('ដំណឹងល្អ ក្នុងបួនជំហាន', 'The good news in four steps'),
+      p: two('ព្រះមានព្រះហឫទ័យស្រឡាញ់អ្នក ហើយមានផែនការសម្រាប់ជីវិតអ្នក។ សូមអានជាមួយគ្នា ម្តងមួយជំហាន។', 'God loves you and has a plan for your life. Let’s read it together, one step at a time.') },
+    { n: '1', big: '❤️', h: two('ព្រះស្រឡាញ់អ្នក', 'God loves you'),
+      p: two('ព្រះបានបង្កើតអ្នក ហើយទ្រង់ស្រឡាញ់អ្នកខ្លាំងណាស់។ ទ្រង់ចង់ឲ្យអ្នកស្គាល់ទ្រង់ ហើយមានជីវិតពេញលេញជាមួយទ្រង់ ទាំងឥឡូវនេះ និងជារៀងរហូត។', 'God made you, and He loves you very much. He wants you to know Him and to have a full life with Him — now and forever.'),
+      refs: ['យ៉ូហាន John 3:16', 'យ៉ូហាន John 10:10'] },
+    { n: '2', big: '🧱', h: two('អំពើបាបញែកយើងចេញពីព្រះ', 'Sin separates us from God'),
+      p: two('យើងទាំងអស់គ្នាបានជ្រើសរើសផ្លូវរបស់ខ្លួនឯង ជំនួសឲ្យផ្លូវរបស់ព្រះ។ នេះហើយជាអំពើបាប ហើយវាធ្វើឲ្យយើងនៅឆ្ងាយពីព្រះ។ យើងមិនអាចឆ្លងត្រឡប់ទៅរកទ្រង់ដោយកម្លាំងខ្លួនឯងបានទេ។', 'All of us have chosen our own way instead of God’s way. That is sin, and it keeps us far from God. We cannot cross back to Him by our own effort.'),
+      refs: ['រ៉ូម Romans 3:23', 'រ៉ូម Romans 6:23'] },
+    { n: '3', big: '🌉', h: two('ព្រះយេស៊ូវគឺជាផ្លូវ', 'Jesus is the way'),
+      p: two('ព្រះយេស៊ូវបានសុគតជំនួសយើង ហើយបានរស់ឡើងវិញ។ ទ្រង់បានធ្វើជាស្ពាន ដែលនាំយើងត្រឡប់ទៅរកព្រះវិញ។ គ្មានផ្លូវផ្សេងទៀតទេ។', 'Jesus died in our place and rose again. He became the bridge that brings us back to God. There is no other way.'),
+      refs: ['រ៉ូម Romans 5:8', '១ កូរិនថូស 1 Corinthians 15:3–4', 'យ៉ូហាន John 14:6'] },
+    { n: '4', big: '🙌', h: two('យើងម្នាក់ៗត្រូវជ្រើសរើស', 'Each of us chooses'),
+      p: two('ការដឹងរឿងនេះមិនទាន់គ្រប់គ្រាន់ទេ។ យើងម្នាក់ៗត្រូវទុកចិត្តលើព្រះយេស៊ូវ ហើយទទួលទ្រង់ចូលក្នុងជីវិត។ នេះជាអំណោយទានដោយឥតគិតថ្លៃ មិនមែនជារបស់ដែលយើងរកបានដោយខ្លួនឯងទេ។', 'Knowing this is not enough. Each of us must trust Jesus and welcome Him into our life. It is a free gift — not something we earn.'),
+      refs: ['យ៉ូហាន John 1:12', 'អេភេសូរ Ephesians 2:8–9', 'វិវរណៈ Revelation 3:20'] },
+    { big: '🙏', h: two('តើអ្នកចង់ទទួលព្រះយេស៊ូវទេ?', 'Would you like to receive Jesus?'),
+      p: two('អ្នកអាចនិយាយជាមួយព្រះឥឡូវនេះ ដោយពាក្យរបស់អ្នកផ្ទាល់។ នេះជាការអធិស្ឋានមួយ ដែលអ្នកអាចប្រើ៖', 'You can talk to God right now, in your own words. Here is a prayer you can use:'),
+      pray: two('ព្រះយេស៊ូវអើយ ទូលបង្គំអរព្រះគុណដែលទ្រង់ស្រឡាញ់ទូលបង្គំ ហើយបានសុគតជំនួសទូលបង្គំ។ ទូលបង្គំបានជ្រើសផ្លូវរបស់ខ្លួនឯង ហើយទូលបង្គំសុំទោស។ ឥឡូវនេះ ទូលបង្គំទុកចិត្តលើទ្រង់ ហើយសូមអញ្ជើញទ្រង់ចូលក្នុងជីវិតទូលបង្គំ។ សូមដឹកនាំទូលបង្គំ។ អាម៉ែន។',
+        'Jesus, thank You for loving me and dying in my place. I have gone my own way, and I am sorry. Now I trust You, and I welcome You into my life. Please lead me. Amen.') },
+    { big: '🌱', h: two('ជំហានបន្ទាប់', 'Next steps'),
+      steps: [two('ប្រាប់នរណាម្នាក់ពីការសម្រេចចិត្តរបស់អ្នក។', 'Tell someone about your choice.'),
+        two('អានព្រះគម្ពីររៀងរាល់ថ្ងៃ — ចាប់ផ្តើមពីដំណឹងល្អតាមម៉ាកុស។', 'Read the Bible every day — start with the Gospel of Mark.'),
+        two('និយាយជាមួយព្រះជារៀងរាល់ថ្ងៃ ក្នុងការអធិស្ឋាន។', 'Talk with God every day in prayer.'),
+        two('ចូលរួមជាមួយក្រុមជំនុំ និងមកលេងយប់សហគមន៍របស់យើង។', 'Join a church, and come to our Community Night.')] }
+  ];
+  var i = 0, M = document.getElementById('main'), D = document.getElementById('dots'), B = document.getElementById('back'), N = document.getElementById('next');
+  function draw() {
+    var s = S[i];
+    M.innerHTML = '<div class="slide" data-slide="' + i + '">' + (s.n ? '<div class="n">' + s.n + ' / 4</div>' : '') + '<div class="big" aria-hidden="true">' + s.big + '</div><h1>' + s.h + '</h1>' +
+      (s.p ? '<p>' + s.p + '</p>' : '') + (s.pray ? '<div class="pray">' + s.pray + '</div>' : '') +
+      (s.steps ? '<ol class="steps">' + s.steps.map(function (x) { return '<li>' + x + '</li>'; }).join('') + '</ol>' : '') +
+      (s.refs ? '<div class="refs">' + s.refs.map(function (r) { return '<span>' + r + '</span>'; }).join('') + '</div>' : '') + '</div>';
+    D.innerHTML = S.map(function (x, k) { return '<i' + (k === i ? ' class="on"' : '') + '></i>'; }).join('');
+    B.disabled = i === 0; N.innerHTML = i === S.length - 1 ? 'ចាប់ផ្តើមម្តងទៀត ↺' : 'បន្ទាប់ ›';
+  }
+  function go(d) { i = (i + d + S.length) % S.length; if (d < 0 && i === S.length - 1) i = 0; draw(); window.scrollTo(0, 0); }
+  B.onclick = function () { if (i > 0) go(-1); };
+  N.onclick = function () { go(1); };
+  var x0 = null;
+  M.addEventListener('touchstart', function (e) { x0 = e.touches[0].clientX; }, { passive: true });
+  M.addEventListener('touchend', function (e) { if (x0 === null) return; var dx = e.changedTouches[0].clientX - x0; x0 = null; if (Math.abs(dx) > 50) { if (dx < 0) go(1); else if (i > 0) go(-1); } }, { passive: true });
+  document.addEventListener('keydown', function (e) { if (e.key === 'ArrowRight') go(1); if (e.key === 'ArrowLeft' && i > 0) go(-1); });
+  draw();
+})();
+</script>
+</body>
+</html>

@@ -135,7 +135,7 @@ try {
   {
     const { ctx, page } = await open({ fn: (a) => localStorage.setItem('gp-student', JSON.stringify(a)), arg: { user: j1.user, pin: j1.token } }, '/teams.html?student=1');
     ok('the student app: My outreach team, with the team’s mix', !!(await page.$('#stuOutreach [data-dtcteam]')) && !!(await page.$('#stuOutreach [data-dtcmix]')));
-    ok('… and Share Jesus · my QR', !!(await page.$('#stuEvQr')));
+    ok('… and Share Jesus · my QR, and the good news in four steps', !!(await page.$('#stuEvQr')) && (await page.$eval('#stuGospel', e => e.getAttribute('href'))) === 'gospel.html');
     if (SHOTS) { const el = await page.$('#sec-outreach'); if (el) await el.scrollIntoViewIfNeeded(); await page.screenshot({ path: SHOTS + '/student.png', fullPage: true }); }
     await page.click('#stuEvQr'); await page.waitForSelector('#evSheet #evQr svg', { timeout: 8000 }).catch(() => {});
     ok('… which opens their own QR', !!(await page.$('#evSheet #evQr svg')));
@@ -147,6 +147,12 @@ try {
     page.on('pageerror', e => errors.push('PAGEERROR ' + e.message));
     await page.goto(BASE + '/go.html?r=' + qr.ref, { waitUntil: 'load' }); await page.waitForTimeout(900);
     ok('the page someone opens says who shared it and how to save it to their phone', /Sokha/.test(await page.$eval('#from', e => e.innerText)) && !!(await page.$('#goSave')));
+    ok('… and Poipet’s has the good news in four steps', !!(await page.$('#goGospel')));
+    await page.goto(BASE + '/gospel.html', { waitUntil: 'load' }); await page.waitForTimeout(300);
+    let seen = [];
+    for (let k = 0; k < 7; k++) { seen.push(await page.$eval('.slide', e => e.getAttribute('data-slide'))); await page.click('#next'); await page.waitForTimeout(80); }
+    ok('the good news in four steps: an opening, four steps, a prayer and next steps, Khmer and English', seen.join() === '0,1,2,3,4,5,6' && /Jesus is the way|God loves you/.test(await page.content()));
+    if (SHOTS) { await page.click('#next'); await page.click('#next'); await page.waitForTimeout(200); await page.screenshot({ path: SHOTS + '/gospel.png' }); }
     if (SHOTS) await page.screenshot({ path: SHOTS + '/go.png', fullPage: true });
     await ctx.close();
   }

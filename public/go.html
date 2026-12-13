@@ -119,6 +119,8 @@ main { max-width:480px; margin:-44px auto 0; padding:0 16px; position:relative; 
       return l.url ? '<a class="lk k-' + esc(l.kind) + '" data-golink="' + esc(l.id) + '" href="' + esc(l.url) + '" target="_blank" rel="noopener"><span class="ic">' + iconOf(l.kind) + '</span><span>' + '<b>' + two({ km: l.km, en: l.en }) + '</b></span><span class="go">›</span></a>'
         : '<div class="lk none k-' + esc(l.kind) + '" data-golink="' + esc(l.id) + '"><span class="ic">' + iconOf(l.kind) + '</span><span><b>' + two({ km: l.km, en: l.en }) + '</b><span class="en">(no address yet — it won’t show)</span></span></div>';
     }).join('') : '<div class="empty">✦</div>') + '</div>';
+    /* the good news in four steps (gospel.html), on Poipet's page for the DTS outreach (Dec 2026) */
+    if (d.campus === 'poipet') h += '<a class="lk k-video" id="goGospel" href="gospel.html"><span class="ic">✝️</span><span><b>ដំណឹងល្អក្នុងបួនជំហាន</b><span class="en">The good news in four steps</span></span><span class="go">›</span></a>';
     /* save this page to the phone, like an app (Dec 2026, Uriah: "that person can then save the website to their phone as an app") */
     if (!preview && !standalone()) h += '<div class="card save" id="goSave"><b>📲 រក្សាទុកទំព័រនេះក្នុងទូរស័ព្ទរបស់អ្នក</b><span class="en">Save this page to your phone</span>' +
       (installEvt ? '<button id="goSaveBtn">បន្ថែមទៅអេក្រង់ដើម · Add to Home Screen</button>' :

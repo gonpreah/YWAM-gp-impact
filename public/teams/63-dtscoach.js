@@ -23,6 +23,7 @@ var DTC_TX = {
   leader:{en:'Leader',km:'អ្នកដឹកនាំ'}, notYet:{en:'Not in the app yet',km:'មិនទាន់នៅក្នុងកម្មវិធី'}, noTests:{en:'No tests shared yet',km:'មិនទាន់ចែករំលែកតេស្ត'},
   my:{en:'🧭 My outreach team',km:'🧭 ក្រុមចេញផ្សាយរបស់ខ្ញុំ'}, myIntro:{en:'Your team, and how God made each of you. Use it to understand one another and work well together.',km:'ក្រុមរបស់អ្នក និងរបៀបដែលព្រះបានបង្កើតម្នាក់ៗ។ ប្រើវាដើម្បីយល់គ្នា និងធ្វើការជាមួយគ្នាបានល្អ។'},
   take:{en:'Take the personality and strengths tests under About me, and your team will see yours too.',km:'ធ្វើតេស្តបុគ្គលិកលក្ខណៈ និងចំណុចខ្លាំងនៅក្រោម អំពីខ្ញុំ ហើយក្រុមរបស់អ្នកក៏នឹងឃើញរបស់អ្នកដែរ។'},
+  gospel:{en:'✝️ The good news in four steps',km:'✝️ ដំណឹងល្អក្នុងបួនជំហាន'}, gospelSub:{en:'Walk someone through it on your phone, in Khmer and English — it works offline too.',km:'នាំនរណាម្នាក់អានវាលើទូរស័ព្ទរបស់អ្នក ជាភាសាខ្មែរ និងអង់គ្លេស — ប្រើបានទោះគ្មានអ៊ីនធឺណិត។'},
   qr:{en:'📣 Share Jesus · my QR',km:'📣 ចែករំលែកព្រះយេស៊ូ · QR របស់ខ្ញុំ'}, qrSub:{en:'Show it to someone: it opens the JESUS film, our videos and more, and they can save it to their phone.',km:'បង្ហាញវាដល់នរណាម្នាក់៖ វាបើកខ្សែភាពយន្តព្រះយេស៊ូ វីដេអូរបស់យើង និងច្រើនទៀត ហើយពួកគេអាចរក្សាទុកវាក្នុងទូរស័ព្ទ។'},
   privacy:{en:'Only what each person chose to share from their tests — never their answers.',km:'មានតែអ្វីដែលម្នាក់ៗបានជ្រើសចែករំលែកពីតេស្តរបស់ពួកគេ — មិនមែនចម្លើយរបស់ពួកគេទេ។'},
   loading:{en:'Loading…',km:'កំពុងផ្ទុក…'}, err:{en:'Could not load. Pull down to try again.',km:'មិនអាចផ្ទុកបាន។ ទាញចុះដើម្បីសាកម្តងទៀត។'},
@@ -113,5 +114,6 @@ function stuOutreachHtml_(){
   return h+'</div>';
 }
 function stuEvQrHtml_(){
-  return '<button class="card stuEvQr" id="stuEvQr" type="button"><b>'+esc(dtc_('qr'))+'</b><div class="pmeta">'+esc(dtc_('qrSub'))+'</div></button>';
+  return '<button class="card stuEvQr" id="stuEvQr" type="button"><b>'+esc(dtc_('qr'))+'</b><div class="pmeta">'+esc(dtc_('qrSub'))+'</div></button>'+
+    '<a class="card stuEvQr" id="stuGospel" href="gospel.html" target="_blank" rel="noopener"><b>'+esc(dtc_('gospel'))+'</b><div class="pmeta">'+esc(dtc_('gospelSub'))+'</div></a>';   // the good news in four steps (gospel.html)
 }
