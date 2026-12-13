@@ -3579,7 +3579,7 @@ async function numbersStatus_(s, rows) {
   weeks.forEach(function (w) { logged[w] = {}; });
   entries.forEach(function (r) {
     if (r.campus !== s.campus || yearOf_(r) !== yr || !logged[Number(r.week)]) return;
-    if (r.by === DTS_TAG || r.by === SCHOOL_TAG || r.by === ICP_TAG || r.by === WORSHIP_TAG) return;   // GPDTS's pipeline, the school tool, Intercession's tool and the Worship rota count themselves; typed numbers are what is due
+    if (r.by === DTS_TAG || r.by === PIPE_TAG || r.by === SCHOOL_TAG || r.by === ICP_TAG || r.by === WORSHIP_TAG) return;   // GPDTS's pipeline, the school tool, Intercession's tool and the Worship rota count themselves; typed numbers are what is due
     logged[Number(r.week)][r.dept + '|' + r.ministry] = true;
   });
   const loggedFor = function (dept, ministry) {
@@ -13565,6 +13565,7 @@ async function hrSaveCandidate(username, pin, cand) {
   await writeJSON('candidates', rows);
   if (rec.type === 'team') await syncTeamTrip_(rec, g.s.id);   // every team application is a team in the Teams Database
   if (isDtsCand_(rec)) await dtsSyncSafe_(rec.campus);   // GPDTS's numbers come from its pipeline
+  if (pipeCand_(rec)) await pipeSyncSafe_(rec.campus);   // every other school's too
   return { ok: true, candidate: rec };
 }
 async function hrCandidateNote(username, pin, id, text) {
@@ -13625,6 +13626,7 @@ async function hrCandidateCall(username, pin, id, call) {
   c.updated = now; c.updatedBy = g.s.id;
   await writeJSON('candidates', rows);
   if (isDtsCand_(c)) await dtsSyncSafe_(c.campus);
+  if (pipeCand_(c)) await pipeSyncSafe_(c.campus);
   return { ok: true, candidate: c };
 }
 const CAND_OUTCOMES = ['cancelled', 'rejected'], CAND_OUTCOME_WORD = { cancelled: 'Cancelled', rejected: 'Rejected' };
@@ -13650,6 +13652,7 @@ async function hrArchiveCandidate(username, pin, id, info) {
   await writeJSON('candidates', rows);
   await syncTeamTrip_(rows[idx], g.s.id, info === null ? 'active' : 'cancelled');   // a closed team application is a cancelled team (one that left is archived by itself, not here)
   if (isDtsCand_(rows[idx])) await dtsSyncSafe_(rows[idx].campus);
+  if (pipeCand_(rows[idx])) await pipeSyncSafe_(rows[idx].campus);
   return { ok: true, candidate: rows[idx] };
 }
 
@@ -13797,9 +13800,87 @@ async function runDtsSync() {
   return requestScope.run(new Map(), async function () {
     const out = {};
     for (const c of Object.keys(DTS_TOOL)) out[c] = await dtsSyncSafe_(c);
+    for (const c of Object.keys(PIPE_SCHOOLS)) out['pipe:' + c] = await pipeSyncSafe_(c);
     return out;
   });
 }
+/* Every other school counts its students from the portal too (Dec 2026, Uriah: "only pull numbers that the app gets as a
+   byproduct … the student numbers inputted because they're enrolled in the app"). The schools that take applications in the
+   portal (PORTAL_CAMPUSES) but are not GPDTS: Poipet's DTS and DBS, Siem Reap's DBS, BCS and SMS. From each school's
+   applications, this week year, week by week:
+     Students Enrolled (level)   arrived, not yet graduated or archived, at the week's end
+     Students Graduated          the day marked graduated, else the day an arrived student was archived when the school
+                                 finished (HR → Students → "School finished? Archive these profiles") — never one closed as
+                                 cancelled or rejected
+     Local / Intl Students Applied (Next School)    the day the application was sent in, by where they're from
+     Local / Intl Students Contacted (Next School)  the first contact logged with them
+   Rows are 'tool:pipe' (never over a number typed by hand; a row with nothing behind it any more goes), and PIPE_AUTO_METRICS
+   in taxonomy.js says the same so the Scorecard stops asking for them. A metric the school doesn't keep (SMS has no
+   "Next School" numbers) is left out. */
+const PIPE_SCHOOLS = { poipet: { dts: 'DTS', dbs: 'DBS' }, siemreap: { dbs: 'DBS', bcs: 'BCS', sms: 'SMS' } };
+const PIPE_TAG = 'tool:pipe';
+const PIPE_ALL = ['Students Enrolled', 'Students Graduated', 'Local Students Applied (Next School)', 'Intl Students Applied (Next School)',
+  'Local Students Contacted (Next School)', 'Intl Students Contacted (Next School)'];
+const PIPE_SHORT = { sms: ['Students Enrolled', 'Students Graduated'] };
+function pipeMetrics_(school) { return (PIPE_SHORT[school] || PIPE_ALL).slice(); }
+function pipeCand_(c) {
+  const m = c && c.type === 'student' && PIPE_SCHOOLS[c.campus];
+  return !!(m && Object.prototype.hasOwnProperty.call(m, String(c.school || '').toLowerCase()));
+}
+function pipeGraduated_(c) {
+  const g = dtsMarks_(c).graduated; if (g) return g;
+  const a = c.archived; if (!a || a.outcome) return '';
+  const arr = dtsReached_(c, 'arrived'), at = String(a.at || '').slice(0, 10);
+  return arr && at && at >= arr ? at : '';
+}
+async function pipeSync_(campus) {
+  const schools = PIPE_SCHOOLS[campus]; if (!schools) return false;
+  const yr = thisWeekYear_(), curWk = isoWeek_(baseToday_());
+  const all = (await getCandidates_()).filter(function (c) { return c && c.type === 'student' && c.campus === campus; });
+  const rows = await getEntries_(), now = new Date().toISOString();
+  let changed = false;
+  Object.keys(schools).forEach(function (school) {
+    const min = schools[school], list = pipeMetrics_(school);
+    const cands = all.filter(function (c) { return String(c.school || '').toLowerCase() === school; });
+    const want = {}; list.forEach(function (m) { want[m] = {}; });
+    const add = function (m, day) { if (want[m] && day && weekYear_(day) === yr) { const w = isoWeek_(day); want[m][w] = (want[m][w] || 0) + 1; } };
+    cands.forEach(function (c) {
+      add('Students Graduated', pipeGraduated_(c));
+      const local = audienceOf_(c) === 'khmer';
+      add(local ? 'Local Students Applied (Next School)' : 'Intl Students Applied (Next School)', dtsApplied_(c));
+      add(local ? 'Local Students Contacted (Next School)' : 'Intl Students Contacted (Next School)', dtsContacted_(c));
+    });
+    let seen = false;
+    for (let w = 1; w <= curWk; w++) {
+      const end = weekEndDay_(yr, w);
+      const n = cands.filter(function (c) {
+        const arr = dtsReached_(c, 'arrived'), g = pipeGraduated_(c), gone = c.archived ? String(c.archived.at || '').slice(0, 10) : '';
+        return !!arr && arr <= end && !(g && g <= end) && !(gone && gone <= end);
+      }).length;
+      if (n) seen = true;
+      if (seen) want['Students Enrolled'][w] = n;
+    }
+    const mine = function (r, m) { return r.campus === campus && r.dept === DTS_DEPT && r.ministry === min && r.metric === m && yearOf_(r) === yr; };
+    list.forEach(function (m) {
+      const isLevel = m === 'Students Enrolled', weeks = {};
+      Object.keys(want[m]).forEach(function (w) { weeks[w] = 1; });
+      rows.forEach(function (r) { if (mine(r, m)) weeks[r.week] = 1; });
+      Object.keys(weeks).map(Number).forEach(function (w) {
+        const idx = rows.findIndex(function (r) { return mine(r, m) && Number(r.week) === w; });
+        const r = idx > -1 ? rows[idx] : null;
+        if (r && r.by !== PIPE_TAG) return;   // a number someone typed stays as it is
+        const v = want[m][w], has = v !== undefined && (isLevel || v > 0);
+        if (has) {
+          if (!r) { rows.push({ campus: campus, dept: DTS_DEPT, ministry: min, metric: m, week: w, year: yr, value: v, updated: now, by: PIPE_TAG }); changed = true; }
+          else if (Number(r.value) !== v) { r.value = v; r.updated = now; changed = true; }
+        } else if (r) { rows.splice(idx, 1); changed = true; }
+      });
+    });
+  });
+  if (changed) await writeJSON('entries', rows);
+  return changed;
+}
+async function pipeSyncSafe_(campus) { try { return await pipeSync_(campus); } catch (e) { console.error('pipe sync', e && e.message); return false; } }
 async function dtsGate_(username, pin) {
   const s = await verifyStaff_(username, pin);
   if (!s) return { out: { ok: false } };
@@ -16563,6 +16644,7 @@ async function studentsArchive(username, pin, candIds, reason) {
     c.archived = { at: at, reason: str_(reason, 300) || 'School finished', by: s.id }; c.updated = new Date().toISOString(); c.updatedBy = s.id; n++;
   });
   if (n) await writeJSON('candidates', rows);
+  if (n) for (const cp of Object.keys(PIPE_SCHOOLS)) await pipeSyncSafe_(cp);   // the school finished: they count as graduated
   return Object.assign({ archived: n }, await studentsAdmin(username, pin));
 }
 async function studentAdminView(username, pin, candId) {
@@ -17056,6 +17138,7 @@ async function portalSubmit(username, pin, answers) {
   await writeJSON('candidates', a.rows);
   await syncTeamTrip_(cand, a.s.id);   // a team shows up in the Teams Database the day it applies
   if (isDtsCand_(cand)) await dtsSyncSafe_(cand.campus);   // Students Applied on GPDTS
+  if (pipeCand_(cand)) await pipeSyncSafe_(cand.campus);
   return portalBoot(username, pin);
 }
 /* After submitting, the applicant may still correct their answers — teams in
@@ -18298,6 +18381,7 @@ async function portalImportApplications(username, pin, opts, rowsIn) {
   if (added.length) {
     await writeJSON('candidates', rows);
     if (school === 'dts') await dtsSyncSafe_(campus);   // Students Applied on GPDTS counts them in the week they applied
+    await pipeSyncSafe_(campus);
   }
   return { ok: true, added: added, skipped: skipped };
 }

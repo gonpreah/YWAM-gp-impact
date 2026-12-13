@@ -1088,6 +1088,7 @@ function myMinistryHtml(){
     if(sel.dept==='Community Service' && sel.min==='Cafe') pane+='<p class="hint">'+esc(t('When the cafe tool is used, these numbers fill themselves in from it.'))+'</p>';
     if(S.mmSkip.length && isSocMinistry_(sel.dept, sel.min)) pane+='<p class="hint" id="socAutoHint">🔄 '+esc(t('Followers on Facebook, Instagram and YouTube come in by themselves from our socials. Enter the rest here.'))+'</p>';
     else if(S.mmSkip.length && isWorshipMinistry_(sel.dept, sel.min)) pane+='<p class="hint" id="wsAutoHint">🔄 '+esc(t('Services held, attendance, practice hours, musicians in training and our own songs count themselves from the rota. Enter the rest here.'))+'</p>';
+    else if(S.mmSkip.length && sel.dept==='Leadership Development' && sel.min!=='GPDTS') pane+='<p class="hint" id="pipeAutoHint">🔄 '+esc(t('Students enrolled and graduated, and the next school’s applications and contacts, count themselves from the portal. Enter the rest here.'))+'</p>';
     else if(S.mmSkip.length) pane+='<p class="hint" id="dtsAutoHint">🔄 '+esc(isIcpMinistry_(sel.dept, sel.min) ? t('Prayer meetings, prayer hours, ministries covered and testimonies count themselves from the Wednesdays and the fast — enter the director’s weekly score here.') : t('Applied, accepted, enrolled, graduated, potential staff and students contacted count themselves from the portal — see the Dashboard. Enter the rest here.'))+'</p>';
     if(mine){
       var wk=kpiViewWeek(), akey=sel.dept+'|'+sel.min+'|'+wk;

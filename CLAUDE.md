@@ -2089,6 +2089,17 @@ school's home.
   name (its application's answer), logged, the Teams Database following. tests/test-portal-outcome.mjs.
 - Tests: tests/test-dts.mjs (server), tests/test-dts-ui.mjs (GPDTS page, portal, Google, Admin).
 
+## The other schools count themselves from the portal too (api.js "PIPE_SCHOOLS", Dec 2026, Uriah)
+"I only want to pull numbers that the app gets as a byproduct." Siem Reap's DBS, BCS and SMS and Poipet's DTS and DBS (`PIPE_SCHOOLS`;
+Siem Reap's GPDTS keeps its own tool) get Students Enrolled (a level week by week: arrived, not graduated, not archived), Students
+Graduated (`dts.graduated`, else archived with no outcome after arriving — so HR → Students' "School finished? Archive" is the
+graduation), and Local / Intl Students Applied and Contacted (Next School) (`dtsApplied_` / `dtsContacted_`, local = from Cambodia),
+from their portal applications — SMS only the first two (`PIPE_SHORT`). `pipeSync_` writes `tool:pipe` rows, never over a typed
+number, its own rows gone when nothing holds them; it runs after every change to one of those applications, on import, on
+studentsArchive and hourly (`runDtsSync`). The page's `autoMetricsFor` (`PIPE_SCHOOL_MINS`, `PIPE_ALL_METRICS`) leaves those boxes off
+the Scorecard (`#pipeAutoHint`); numbersStatus_ ignores the rows. Still typed: Salvations, Outreach Locations Reached, and SOMD
+(no portal). tests/test-school-pipe.mjs.
+
 ## GP Media: our socials count themselves (end of teams/31-today.js; api.js "GP Media: our socials", Nov 2026, Uriah)
 "Can you connect to our socials." GP Media's core numbers are its followers; three of the four platforms are read for it.
 - **Facebook + Instagram**: Meta's Graph API with a **Page access token per campus** in Netlify's environment —
