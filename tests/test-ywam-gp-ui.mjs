@@ -104,7 +104,7 @@ const main = (page) => page.$eval('#main', e => e.innerText);
   ok('My Ministry says your role: National Campus Director', /Your role: National Campus Director/.test(txt), txt.slice(0, 200));
   await page.click('[data-lwtab="base"]'); await page.waitForTimeout(400);
   const ov = await main(page);
-  ok('… and its Overview tab shows the campus leadership team with every title', /Your role: National Campus Director/.test(ov) && /Campus Leadership Team/i.test(ov) && /International Campus Director/.test(ov) && /Director of Community Service/.test(ov));
+  ok('… and its Overview tab keeps the role but no longer the leadership team card (Uriah, Dec 2026)', /Your role: National Campus Director/.test(ov) && !/Campus Leadership Team/i.test(ov));
   await page.screenshot({ path: OUT + '/my-ministry.png', fullPage: true });
   /* org chart */
   await page.evaluate(() => { S.view = 'team'; S.teamMode = 'org'; render(); }); await page.waitForTimeout(500);
