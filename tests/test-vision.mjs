@@ -173,7 +173,7 @@ async function open(user, beta) {
 {
   const { ctx, page } = await open('cla', true);
   await page.evaluate(() => { S.view = 'week'; render(); window.scrollTo(0, 0); }); await page.waitForTimeout(400);
-  ok('My Home in beta: four widgets, the habit row in the dashboard, the verse in its own card', (await page.$$('#hmWidgets [data-hmw]')).length === 4 && !!(await page.$('.miniDash #sec-habits, .miniDash .dashHabits, [data-dashblock="row:habits"]')) && !!(await page.$('.hmVerseCard')) && !(await page.$('#hmQuarter')));
+  ok('My Home in beta: four widgets, the habit row in the dashboard, the verse on top as in the live view', (await page.$$('#hmWidgets [data-hmw]')).length === 4 && !!(await page.$('.miniDash #sec-habits, .miniDash .dashHabits, [data-dashblock="row:habits"]')) && await page.evaluate(() => { const v = document.getElementById('votdStrip'), c = document.querySelector('.myHero'); return !!v && !!c && !c.contains(v) && !!(v.compareDocumentPosition(c) & Node.DOCUMENT_POSITION_FOLLOWING); }) && !(await page.$('#hmQuarter')));
   ok('… the Scorecard keeps its number; empty rocks, goals and tasks say so', (await page.$$eval('#hmWidgets .hwBig', (e) => e.length)) === 1 && (await page.$$eval('#hmWidgets .hwSub', (e) => e.every((x) => x.textContent.trim()))));
   /* rocks, goals and tasks show what was written (Dec 2026, Andrew) — made-up words */
   await page.evaluate(() => new Promise((res) => { const Q = rkQ_('now'); let n = 0; const done = () => { if (++n === 4) res(); };

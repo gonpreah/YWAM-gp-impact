@@ -2650,8 +2650,8 @@ week strip / input: two tabs.
 "Turn the rocks, weekly goals, tasks and scorecard into 4 app-size widgets … clickable to open them into a full page … like when you open an
 app … a button that says go back to home … the habit tracker back in the main dashboard … the Bible a bit more muted." From the preview
 they approved (previews/home-widgets.html). Beta part `home` (59-beta.js): while it is on (`hwOn_`), `homeFocusHtml_` (56-home.js) returns
-`homeWidgetsHtml_()`: the dashboard card with its habit row (`dashHide_` no longer hides it), the verse of the day in its own card
-(`.hmVerseCard`; not under my name — 02-goals-okrs.js), the four widgets (`#hmWidgets`, `[data-hmw="rocks|goals|tasks|score"]`: a ring and bars
+`homeWidgetsHtml_()`: the verse of the day on top, as in the live view (until Dec 2026 its own muted card), the dashboard card with its
+habit row (`dashHide_` no longer hides it), the four widgets (`#hmWidgets`, `[data-hmw="rocks|goals|tasks|score"]`: a ring and bars
 for rocks, a ring for the week's goals, this week's tasks by day with late in red, the Scorecard's 13 weeks of green / red), Coming up. A tap
 opens `S.hmOpen` (`#hmFull[data-hmfull]`): the part of My Home that was there before (hmQuarterHtml_, the goals card, the tasks without the
 habits, my ministry's `scoreBoardHtml_`), zooming up from the widget (`hwZoom_`, a clip-path animation, none under reduced motion), **← Home**
@@ -2663,6 +2663,11 @@ habits, my ministry's `scoreBoardHtml_`), zooming up from the widget (`hwZoom_`,
   Today, a day); "+n more" beyond, a quiet line when there are none. The Scorecard is as it was. A tap still opens the page to edit.
 
 ## Beta: new parts for leaders and admins first (teams/59-beta.js; api.js "Beta", Dec 2026, Uriah)
+- **How we work with it** (Dec 2026, Andrew: "when I or Uriah add things in beta that are bigger changes, or new things we want to try out, we
+  will use the beta"): a bigger change or a new thing Andrew or Uriah want to try is built as a **beta part** (`BETA_FEATURES` + `BETA_C` +
+  `featureOn_`), so admins try it with their beta view on before an admin opens it to everyone; small fixes and corrections go straight to the
+  live view. **When the live view changes, the beta view follows** — whatever a beta part replaces (e.g. My Home in `homeWidgetsHtml_`) is
+  brought up to date with the live change in the same commit (the verse back on top, Dec 2026, was done in both).
 "Things that we're developing … but not push out to the public … us as admin and leadership teams can be using it."
 - **Beta testers** (`betaTester_` in api.js): **admins only** for now (Dec 2026, Uriah: "just our admins"; first it was admins, Campus Leadership and YWAM GP's leadership team). A part
   listed in `BETA_FEATURES` (api.js) and `BETA_C` (59-beta.js) — today `vision`, `coach`, `call` — is on for them, and for everyone

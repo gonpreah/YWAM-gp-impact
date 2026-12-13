@@ -6882,8 +6882,6 @@ body:has(.orWkBox.full) nav.bottom { display:none; }
 .betaSwitch .betaHead { display:flex; justify-content:space-between; gap:12px; align-items:center; }
 
 /* ---------- My Home with four widgets, in beta (teams/60-homew.js, Dec 2026) ---------- */
-.hmVerseCard { margin:12px 0; }
-.hmVerseCard .votdStrip { margin:0; border-radius:18px; filter:saturate(.8); }
 .hwSec { display:flex; justify-content:space-between; align-items:baseline; margin:16px 2px 8px; }
 .hwSec b { font-size:17px; }
 .hwSec span { font-size:12px; color:var(--muted); }
