@@ -6,6 +6,10 @@
 <title>YWAM · Come and visit us</title>
 <meta name="theme-color" content="#1F44FF">
 <link rel="icon" href="icon-180.png">
+<link rel="apple-touch-icon" href="icon-180.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="YWAM">
 <!-- The invite page (Dec 2026, Andrew): what someone sees after scanning a staff member's or a team's QR code — Community
      Night, how to find us, the JESUS film in Khmer, our socials. Public, no sign-in, nothing to install. Its content is set in
      the app (Admin → Invite QR page); each code counts its scans (api.js evOpen). Khmer first, English under it. -->
@@ -48,6 +52,9 @@ main { max-width:480px; margin:-44px auto 0; padding:0 16px; position:relative; 
 .foot { text-align:center; color:var(--muted); font-size:12.5px; margin:22px 0 0; }
 .empty { text-align:center; color:var(--muted); padding:24px 0; }
 .load { text-align:center; padding:40px 0; color:var(--muted); }
+.save { text-align:center; }
+.save button { font:inherit; font-weight:700; border:0; border-radius:14px; background:var(--cobalt); color:#fff; padding:12px 18px; margin-top:8px; cursor:pointer; }
+.save .en { display:block; color:var(--muted); font-size:13px; }
 </style>
 </head>
 <body>
@@ -58,6 +65,16 @@ main { max-width:480px; margin:-44px auto 0; padding:0 16px; position:relative; 
   var Q = {}; location.search.slice(1).split('&').forEach(function (kv) { var p = kv.split('='); if (p[0]) Q[decodeURIComponent(p[0])] = decodeURIComponent(p[1] || ''); });
   var ref = String(Q.r || '').replace(/[^a-zA-Z0-9]/g, '').slice(0, 12), preview = Q.preview === '1', campus = Q.c || '';
   var KD = '០១២៣៤៥៦៧៨៩';
+  /* a manifest made here, so the saved page opens on this same code (its own address) */
+  var installEvt = null, lastD = null;
+  function standalone() { try { return window.matchMedia('(display-mode: standalone)').matches || navigator.standalone === true; } catch (e) { return false; } }
+  if (!preview) try {
+    var start = location.pathname + (ref ? '?r=' + ref : '');
+    var man = { name: 'YWAM', short_name: 'YWAM', start_url: start, scope: location.pathname, display: 'standalone', background_color: '#FAF6F0', theme_color: '#1F44FF',
+      icons: [{ src: location.origin + '/icon-180.png', sizes: '180x180', type: 'image/png' }, { src: location.origin + '/icon-512.png', sizes: '512x512', type: 'image/png' }] };
+    var ml = document.createElement('link'); ml.rel = 'manifest'; ml.href = 'data:application/manifest+json,' + encodeURIComponent(JSON.stringify(man)); document.head.appendChild(ml);
+    window.addEventListener('beforeinstallprompt', function (e) { e.preventDefault(); installEvt = e; if (lastD) draw(lastD); });
+  } catch (e) {}
   function kmNum(s) { return String(s).replace(/\d/g, function (d) { return KD[+d]; }); }
   var DAYS = [['អាទិត្យ', 'Sunday'], ['ច័ន្ទ', 'Monday'], ['អង្គារ', 'Tuesday'], ['ពុធ', 'Wednesday'], ['ព្រហស្បតិ៍', 'Thursday'], ['សុក្រ', 'Friday'], ['សៅរ៍', 'Saturday']];
   var MON = [['មករា', 'January'], ['កុម្ភៈ', 'February'], ['មីនា', 'March'], ['មេសា', 'April'], ['ឧសភា', 'May'], ['មិថុនា', 'June'], ['កក្កដា', 'July'], ['សីហា', 'August'], ['កញ្ញា', 'September'], ['តុលា', 'October'], ['វិច្ឆិកា', 'November'], ['ធ្នូ', 'December']];
@@ -79,6 +96,7 @@ main { max-width:480px; margin:-44px auto 0; padding:0 16px; position:relative; 
     return ['ម៉ោង ' + kmNum(h12 + ':' + mi) + ' ' + part, h12 + ':' + mi + ' ' + (h < 12 ? 'am' : 'pm')];
   }
   function draw(d) {
+    lastD = d;
     document.getElementById('title').innerHTML = two(d.title);
     document.getElementById('intro').innerHTML = two(d.intro);
     var f = d.from;
@@ -101,8 +119,16 @@ main { max-width:480px; margin:-44px auto 0; padding:0 16px; position:relative; 
       return l.url ? '<a class="lk k-' + esc(l.kind) + '" data-golink="' + esc(l.id) + '" href="' + esc(l.url) + '" target="_blank" rel="noopener"><span class="ic">' + iconOf(l.kind) + '</span><span>' + '<b>' + two({ km: l.km, en: l.en }) + '</b></span><span class="go">›</span></a>'
         : '<div class="lk none k-' + esc(l.kind) + '" data-golink="' + esc(l.id) + '"><span class="ic">' + iconOf(l.kind) + '</span><span><b>' + two({ km: l.km, en: l.en }) + '</b><span class="en">(no address yet — it won’t show)</span></span></div>';
     }).join('') : '<div class="empty">✦</div>') + '</div>';
+    /* the good news in four steps (gospel.html), on Poipet's page for the DTS outreach (Dec 2026) */
+    if (d.campus === 'poipet') h += '<a class="lk k-video" id="goGospel" href="gospel.html"><span class="ic">✝️</span><span><b>ដំណឹងល្អក្នុងបួនជំហាន</b><span class="en">The good news in four steps</span></span><span class="go">›</span></a>';
+    /* save this page to the phone, like an app (Dec 2026, Uriah: "that person can then save the website to their phone as an app") */
+    if (!preview && !standalone()) h += '<div class="card save" id="goSave"><b>📲 រក្សាទុកទំព័រនេះក្នុងទូរស័ព្ទរបស់អ្នក</b><span class="en">Save this page to your phone</span>' +
+      (installEvt ? '<button id="goSaveBtn">បន្ថែមទៅអេក្រង់ដើម · Add to Home Screen</button>' :
+        /iPhone|iPad|iPod/.test(navigator.userAgent) ? '<div style="margin-top:6px">ចុច <b>Share ⬆</b> រួច <b>Add to Home Screen</b><span class="en">Tap Share ⬆, then “Add to Home Screen”</span></div>' :
+        '<div style="margin-top:6px">ចុច <b>⋮</b> រួច <b>Add to Home screen</b><span class="en">Tap the ⋮ menu, then “Add to Home screen”</span></div>') + '</div>';
     h += '<div class="foot">YWAM · ' + esc('សូមស្វាគមន៍ — Everyone is welcome') + '</div>';
     document.getElementById('main').innerHTML = h;
+    var sb = document.getElementById('goSaveBtn'); if (sb) sb.onclick = function () { installEvt.prompt(); installEvt = null; };
     try { document.title = (d.title && (d.title.en || d.title.km)) || 'YWAM'; } catch (e) {}
   }
   if (preview) {

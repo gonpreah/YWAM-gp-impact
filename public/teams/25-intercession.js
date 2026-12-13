@@ -150,8 +150,8 @@ function icpWedFormHtml_(date){
     h+='<div class="icpAfter"><label class="f">'+esc(t('Did it happen?'))+'</label><div class="icpChips">'+
       '<button class="deptChip'+(D.held===true?' on':'')+'" data-icpheld="1">'+esc(t('Yes'))+'</button><button class="deptChip'+(D.held===false?' on':'')+'" data-icpheld="0">'+esc(t('No'))+'</button></div>';
     if(D.held===true){
-      h+='<div class="icpRow"><label>'+esc(t('How many came'))+'<input type="number" inputmode="numeric" min="0" max="2000" id="icpCame" value="'+esc(String(D.came))+'"></label>'+
-        '<label>'+esc(t('How long (hours)'))+'<input type="number" inputmode="decimal" step="0.25" min="0" max="24" id="icpHours" value="'+esc(String(D.hours))+'"></label></div>'+
+      h+=(gpNoTyping_() ? '' : '<div class="icpRow"><label>'+esc(t('How many came'))+'<input type="number" inputmode="numeric" min="0" max="2000" id="icpCame" value="'+esc(String(D.came))+'"></label>'+
+        '<label>'+esc(t('How long (hours)'))+'<input type="number" inputmode="decimal" step="0.25" min="0" max="24" id="icpHours" value="'+esc(String(D.hours))+'"></label></div>')+   // no attendance or hours to type (Dec 2026, gpNoTyping_)
         '<label class="f" for="icpTes">'+esc(t('Answered-prayer testimonies'))+'</label>'+
         D.testimonies.map(function(x,i){ return '<div class="icpTesRow">🎉 '+esc(x.text)+' <button class="gptX" data-icptesrm="'+i+'" aria-label="'+esc(t('Remove'))+'">×</button></div>'; }).join('')+
         '<div class="icpRow"><input id="icpTes" maxlength="400" placeholder="'+esc(t('What did God do?'))+'" value="'+esc(S.icpNewTes||'')+'"><button class="btn ghost small" id="icpTesAdd">'+esc(t('Add'))+'</button></div>';

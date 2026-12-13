@@ -2752,6 +2752,14 @@ habits, my ministry's `scoreBoardHtml_`), opening **like an app on an iPhone** (
   up to three of theirs (`.hwLines .hwLine`, `[data-hwrock]` / `[data-hwgoal]` / `[data-hwtask]`): each rock's title with a dot and a thin bar in its
   status colour, each goal's words with a bar by its % (ticked and struck through at 100%), each task's title with when it is due (Late in red,
   Today, a day); "+n more" beyond, a quiet line when there are none. The Scorecard is as it was. A tap still opens the page to edit.
+- **One size, every task, leadership's scorecard** (Dec 2026, Uriah, on an iPad: "the tasks and scoreboard are bigger than the weekly goals and
+  rocks … give me a list of my tasks … I see no scorecard score"): the four widgets are one size (`.hwGrid` `grid-auto-rows:1fr`; the Scorecard
+  is no longer square). Tasks lists every open task of mine — given to me, or in my Inbox with nobody on it — dated soonest first, then those
+  with no day (`hwMyTasks_`; the boot's `gpTaskInfo.todo` now carries them all, ≤40 — Home's own lists still filter by day); its page adds
+  "Later, and with no day" (`#hwLaterTasks`). For Campus Leadership the Scorecard widget is the leadership meeting's scorecard (the boot's
+  `leadScore` = `leadScoreGlance_`: names, goals, thirteen weeks of values through `meetScoreRows_`, the one maths `meetOut_` uses —
+  linked ministry numbers fill themselves in): last week against each goal, its page a row a number (`#hwLeadScore`, `[data-hwscrow]`)
+  and **Open the meeting's scorecard** (`#hwOpenMeet`). tests/test-vision.mjs.
 
 ## Your health bar, in beta (end of teams/56-home.js, Dec 2026, Andrew)
 "Like in a game, like a health bar … the higher you are, the healthier" — he picked two of five looks. Beta part `hpbar` (BETA_FEATURES /
@@ -2765,6 +2773,43 @@ and ▲/▼ on the week before. Green from 7, amber from 4.5, red below (`tone-h
 your bar" (`data-gohealth="open"`); a Tuesday before this week's is in → the blocks glow and say so (`.due`); a hard week (below 4.5) → "A hard
 week. Your mentor is there for you ›" (`.hpHard[data-gomentorship]`). A tap opens Health. Only on your own My Home; the small ring by your name
 (`hmHealthChipHtml_`) steps aside while it is on. Words inline {en, km} in `HP_TX`. tests/test-vision.mjs (`HP_SHOTS=<folder>`).
+
+## Nobody types numbers to report them (Dec 2026, Uriah: "I don't want people to manually enter in numbers")
+- `GP_TYPE_NUMBERS=false` / `gpNoTyping_()` (01-core.js) switches off, for everyone: every ministry's Scorecard boxes (`ministryWeekStatusHtml_`,
+  `kpiCardHtml`, `ovWeekRowsHtml_`; the Scorecard shows its board and `#noTypeHint`), Today's number tiles, the Friday wrap-up and "This
+  week's numbers" (`tdInnerHtml_` → `#tdNoType`, the ministry's own lines, the board read only, the streak and the win), the numbers-due
+  reminders and who enters them (`S.numbers` is null), the core-numbers note, "We type it each week" on the leadership meeting's scorecard
+  (a typed number shows read only), Month by month (`isMbookMin_`), Intercession's attendance and hours. **Kept** (typed while doing the
+  work): a team's weekly report, a DTS outreach team's weeks, local outreach's "How did it go?", Community Night; the Cafe's Friday cups and
+  income until HangPopok's weekly export can be uploaded (waiting on a sample file). Nothing saved is deleted; the server still takes every
+  save. **A test browser keeps the old screens** unless it sets `gp-notype-test` (test-ministry-today-ui does), so the tests written for them
+  still test them. Overview: no leadership-team card, no Numbers in / Partners to reach / Base Plants tiles, no Open the meeting / Plan who
+  leads buttons.
+
+## The Campus Directors' scorecard (api.js dirScore_, end of teams/60-homew.js; Dec 2026, Uriah)
+"Only put numbers that are automatically added up … international … national … divide them across … clear leaders." The boot's `dirScore`
+(Campus Directors and admins only): for the campus, the International Campus Director's staff from abroad, the National's Cambodian staff
+(an untitled Campus Director and an admin both; a country not said is in neither, `unsaid`). Today: staff, leading a ministry or
+department, clear leaders (ministries with a leader — the Overview's count, worked out on the page), a mentor, contract in force (and
+ending in 90 days), papers all signed, away this week, the language level test (Khmer for internationals, English for nationals), all three
+tests, staff debt (the finance tool's A/R report, linked rows), their rocks on track. Last month against the month before: 1-on-1s held
+and who had two, check-ins answered, Staff Health Score (3 or more answers), used the app, weekly goals set, ticked a habit, books
+finished, joined, left, applications sent in and accepted (the portal, by audience). Nothing typed, nothing names a person. Drawn at the
+top of the Campus Leadership Overview (`dsHtml_`, `#dsCard`, `[data-dsgroup]`, `[data-dsrow]`) and as My Home's Scorecard widget for them.
+`getDirScore` reads it again. tests/test-dir-score.mjs.
+
+## A DTS outreach team's strengths, together (teams/63-dtscoach.js; api.js dtsCoach, Dec 2026, Uriah — Poipet's DTS)
+"Have them all do their personality tests … put them into their outreach teams … a breakdown of their strengths altogether … where they're
+weak and strong … a view of the outreach teams to coach them." Poipet only (`DTS_COACH_CAMPUSES`); Poipet's DTS has the GPDTS tool now
+(`DTS_TOOL.poipet='DTS'`, `DTS_TOOL_MIN` / `dtsToolMin` in taxonomy.js; its numbers count through it, no longer `PIPE_SCHOOLS`).
+- **☰ → Admin → 🧭 Outreach teams** (admins only in the menu; `S.view='dtscoach'`, `dtcHtml_`): each outreach team of GPDTS → Database →
+  Outreach, by school: where and when, "n of m have shared their tests", **How the team leans** (`dtcMixHtml_`: the four personality groups
+  and the four strength groups with counts, a line on what a team without one should watch for, the strengths many share), each person
+  (leaders first). `dtsCoach(user, pin, campus)` also answers the DTS team and a team's own leaders (their teams only).
+- **The student app**: 🧭 My outreach team (`stuOutreachHtml_`, from the boot's `outreachTeams`, `stuOutreach_`) and 📣 Share Jesus · my
+  QR (`#stuEvQr` → the invite QR sheet; `evMyRef` through studentCall). go.html can be saved to the phone (a manifest made on the page,
+  `#goSave`).
+- Only what each person chose to share — never answers or scores. tests/test-dts-coach.mjs.
 
 ## Beta: new parts for leaders and admins first (teams/59-beta.js; api.js "Beta", Dec 2026, Uriah)
 - **How we work with it** (Dec 2026, Andrew: "when I or Uriah add things in beta that are bigger changes, or new things we want to try out, we

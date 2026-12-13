@@ -32,13 +32,13 @@ S.lw=null; S.lwWeek=null; S.lwLoading=false; S.lwForm=null; S.lwTab=lwTabKept_()
    Every role opens on Overview each time the app is opened; a tab chosen stays only for
    that visit (sessionStorage), so the page always starts where the role's work is. */
 var LW_ROLES={
-  icd:{ tabs:['base','vision','board','sdev','okrs','struct','money'], focus:'Vision, partners and new bases', tiles:['partners','plants','money','leaders'],
+  icd:{ tabs:['base','vision','board','sdev','okrs','struct','money'], focus:'Vision, partners and new bases', tiles:['leaders','money'],
     kinds:['partner','church','base','oneonone','teaching','gospel','meeting','deptmeeting'] },
-  ncd:{ tabs:['base','vision','board','sdev','okrs','struct','money'], focus:'The staff and the week’s rhythm', tiles:['away','oneonones','numbers','money'],
+  ncd:{ tabs:['base','vision','board','sdev','okrs','struct','money'], focus:'The staff and the week’s rhythm', tiles:['away','oneonones','money'],
     kinds:['oneonone','meeting','deptmeeting','church','gospel','teaching','partner','base'] },
   dept:{ tabs:['base','vision','board','okrs','struct','money'], focus:'Your department: its ministries, leaders and numbers', tiles:[],
     kinds:['deptmeeting','oneonone','meeting','teaching','gospel','partner','church','base'] },
-  cd:{ tabs:['base','vision','board','okrs','struct','money'], focus:'', tiles:['leaders','numbers','away','money'], kinds:[] }
+  cd:{ tabs:['base','vision','board','okrs','struct','money'], focus:'', tiles:['leaders','away','money'], kinds:[] }
   /* (Nov 2026) no "Tuesday" tile any more: the Overview's meeting card says the day and who leads, once */
 };
 function lwRole_(){
@@ -705,7 +705,7 @@ function leadTuesWho_(p){ return p ? (p.id ? staffName_(p.id) : p.name) : ''; }
 function leadBaseHtml_(pulse){
   var V=S.lwView;   // another leadership role's board (blViewOf_), or null for your own
   var depts=getDepartments(S.me.campus), rows=[], scope=V ? V.depts : leadScopeDepts_(), many=scope.length>1;
-  var h='<div id="leadBase">'+(!many && pulse ? pulse : '');
+  var h='<div id="leadBase">'+(!V && typeof dsHtml_==='function' ? dsHtml_() : '')+(!many && pulse ? pulse : '');   // the Campus Directors' scorecard first (Dec 2026)
   scope.forEach(function(d){ Object.keys(depts[d]||{}).forEach(function(m){ rows.push({ dept:d, min:m, leaders:ministryLeaders_(S.me.campus, d, m) }); }); });
   var none=rows.filter(function(r){ return !r.leaders.length; });
   /* Numbers in this week, added up from the departments' pulse once it's here. */
@@ -750,8 +750,7 @@ function leadBaseHtml_(pulse){
     h+='<div class="lbWho"><span>'+esc(t('Facilitating'))+'</span><b>'+esc(leadTuesWho_(tr && tr.facilitator) || t('Nobody yet'))+'</b></div>'+
       '<div class="lbWho"><span>'+esc(t('Translating'))+'</span><b>'+esc(leadTuesWho_(tr && tr.translator) || t('Nobody yet'))+'</b></div>';
     h+=leadTueListsHtml_(tr);
-    h+='<div class="btnRow lbMeetBtns">'+(!V ? '<button class="btn small" id="lbMeetGo">▶ '+esc(t('Open the meeting'))+'</button>' : '')+
-      '<button class="btn small ghost" id="lbGoTues">'+esc(leadMeetDay_()===2 ? t('Plan the Tuesdays') : t('Plan who leads'))+'</button></div>';
+    /* no Open the meeting / Plan who leads buttons (Dec 2026, Uriah): the Meeting tab is one tap away */
   }
   h+='</div>';
   /* Clear leaders: one line, folded — the ones without a leader, a line per department, and who leads what inside. */
@@ -1246,6 +1245,7 @@ function studentHomeHtml_(){
   if(sOn_('goals')) h+=goalsCardHtml(goalsViewWeek());
   if(sOn_('habits')) h+=habitsCardHtml();
   if(sOn_('mentor')) h+=studentMentorCardHtml_();
+  if(typeof stuOutreachHtml_==='function') h+=stuOutreachHtml_()+(S.outreachTeams ? stuEvQrHtml_() : '');   // 🧭 my outreach team, and my QR to share Jesus (63-dtscoach.js)
   if(sOn_('class') && typeof stuClassHtml_==='function') h+=stuClassHtml_();   // 👥 my class and their strengths (62-students.js)
   if(sOn_('aboutme')) h+=aboutMeHtml_();
   return h;

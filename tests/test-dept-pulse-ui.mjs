@@ -108,7 +108,7 @@ const tiles = page => page.$$eval('.pulseCard .pulseTile', ts => ts.map(t => t.i
   await toMinistry(page);
   const t = await tiles(page);
   ok('a department leader\'s page leads with the department, six figures, nothing to type', t.length === 6 && !(await page.$('.pulseCard input')), JSON.stringify(t));
-  ok('numbers in on time', /Numbers in 1 \/ 8/.test(t[0]), t[0]);
+  ok('numbers in on time', /Numbers in 1 \/ 7/.test(t[0]), t[0]);
   ok('staff, and who is away', /Staff 3 1 away this week/.test(t[1]) && /Away: Sreilea/.test(await page.$eval('.pulseCard', e => e.innerText)), t[1]);
   ok('the department\'s health score, from three check-ins', /Health \d\.\d 3 of 3 answered/.test(t[2]), t[2]);
   ok('staff debt not entered yet', /Staff debt — not entered yet/.test(t[5]), t[5]);

@@ -7116,3 +7116,39 @@ body:has(.orWkBox.full) nav.bottom { display:none; }
 .stuPreviewBar .stuPvAs { display:flex; align-items:center; gap:6px; font-weight:600; font-size:13px; }
 .stuPreviewBar .stuPvAs select { width:auto; max-width:200px; margin:0; padding:5px 8px; font-size:13px; }
 .stuPreviewBar .stuPvBtns { display:flex; gap:6px; flex-wrap:wrap; }
+/* My Home's four widgets are one size (Dec 2026, Uriah: on an iPad the Tasks and Scorecard ones were bigger): the Scorecard isn't
+   square any more, and every row is as tall as the tallest */
+.hwGrid { grid-auto-rows:1fr; }
+.hwW[data-hmw="score"] { aspect-ratio:auto; min-height:172px; }
+.hwScRow { display:flex; align-items:center; gap:10px; padding:8px 0; border-top:1px solid var(--line); }
+.hwScRow:first-of-type { border-top:0; }
+.hwScMark { width:24px; height:24px; border-radius:50%; display:inline-flex; align-items:center; justify-content:center; font-weight:800; font-size:13px; flex:none; background:var(--line); color:var(--muted); }
+.hwScMark.on { background:var(--good); color:var(--surface); }
+.hwScMark.off { background:var(--bad); color:var(--surface); }
+.hwScName { flex:1; min-width:0; overflow-wrap:anywhere; }
+.hwScVal { text-align:right; display:flex; flex-direction:column; align-items:flex-end; }
+.hwScVal small { color:var(--muted); font-size:11px; }
+/* the Campus Directors' scorecard (60-homew.js) */
+.dsGroup { margin-top:10px; }
+.dsGHead { display:flex; justify-content:space-between; font-weight:800; font-size:16px; padding:6px 0; border-bottom:2px solid var(--ink); }
+.dsSec { font-size:11px; font-weight:800; letter-spacing:.06em; text-transform:uppercase; color:var(--muted); margin:12px 0 2px; }
+.dsRow { display:flex; align-items:baseline; gap:10px; padding:7px 0; border-top:1px solid var(--line); }
+.dsL { flex:1; min-width:0; overflow-wrap:anywhere; }
+.dsV { text-align:right; font-weight:800; display:flex; flex-direction:column; align-items:flex-end; }
+.dsV small { font-weight:500; color:var(--muted); font-size:12px; }
+.dsTr { font-size:11px; }
+.dsTr.up { color:var(--good); } .dsTr.down { color:var(--bad); }
+/* DTS outreach teams and their strengths (63-dtscoach.js) */
+.dtcTeamWrap { margin-bottom:18px; }
+.dtcSchool { margin:14px 0 6px; }
+.dtcSec { font-size:11px; font-weight:800; letter-spacing:.06em; text-transform:uppercase; color:var(--muted); margin:10px 0 4px; }
+.dtcBars { display:flex; flex-direction:column; gap:5px; }
+.dtcBar { display:grid; grid-template-columns:84px 1fr 24px; align-items:center; gap:8px; font-size:14px; }
+.dtcBarName { font-weight:700; }
+.dtcBarTrack { height:8px; border-radius:6px; background:var(--line); overflow:hidden; }
+.dtcBarTrack i { display:block; height:100%; border-radius:6px; }
+.dtcBar b { text-align:right; }
+.dtcTips { margin:8px 0 0; padding-left:18px; font-size:13px; color:var(--muted); }
+.dtcTips li { margin:3px 0; }
+.teamTestRow.notyet { opacity:.7; }
+.stuEvQr { display:block; width:100%; text-align:left; cursor:pointer; border:0; font:inherit; color:var(--ink); }
