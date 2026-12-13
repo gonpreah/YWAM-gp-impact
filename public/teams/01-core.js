@@ -789,6 +789,7 @@ function gpViewFromUrl_(){
     else if(v==='coach'){ S.view='coach'; }   // the coach (45-coach.js)
     else if(v==='jobs'){ S.view='jobs'; S.jp.tab=['game','plan','jobs','all','fit'].indexOf(qv.get('tab'))>-1 ? qv.get('tab') : 'plan'; }   // the year's plan and the job descriptions (39-jobs.js)
     else if(v==='uofn'){ S.view='uofn'; }
+    else if(v==='vision'){ S.view='vision'; }   // our vision (58-vision.js)
     else if(v==='wins'){ S.view='wins'; }   // accomplishments from finished tasks (57-taskwins.js)   // my UofN degree (55-uofn.js)
     else if(v==='tests'){ S.view='tests'; S.tests.sub='home'; S.tests.mc=null; }   // a phone notification about a couple check-up   // a phone notification about a 1-on-1 opens Mentorship
     else if(v==='approvals'){ S.view='admin'; S.adminSub='approvals'; S.adminStaff=null; }   // a phone notification about a new account
@@ -976,7 +977,8 @@ function applyBoot(d, fromCache){
   S.reqDocs = d.reqDocs || [];
   S.required = d.required || null;      // what this profile still needs (the papers and the contract)
   S.supSum = d.supportSummary || null;   // support raising: your own totals (the full list loads on its page)
-  S.lifeQ = d.lifeQ || null;   // my life game's quarters, for My Home's "Make it a rock" (56-home.js)
+  S.lifeQ = d.lifeQ || null;
+  S.vision = d.vision || null;   // our vision: one plan for all of YWAM GP (58-vision.js)   // my life game's quarters, for My Home's "Make it a rock" (56-home.js)
   S.jpGlance = d.jobPlan || null;   // my plan for the year: started, handed in (39-jobs.js)
   S.pipGlance = d.pips || null; S.pips = null; S.pipErr = '';   // an improvement plan: my own, and how many I lead; the full list loads when needed (33-pip.js)
   S.p3Glance = d.p360 || null;           // 360 reviews: waiting for my feedback, my plan's quarterly review due
@@ -1227,6 +1229,7 @@ function render(){
   else if(S.view==='jobs') m.innerHTML=jobsHtml_();   // jobs and the year's plan (39-jobs.js)   // a performance improvement plan (33-pip.js)
   else if(S.view==='tests'){ S.aboutCame=false; m.innerHTML=testsHtml_(); }
   else if(S.view==='uofn') m.innerHTML=uofnHtml_();
+  else if(S.view==='vision') m.innerHTML=visionPageHtml_();   // our vision (58-vision.js)
   else if(S.view==='wins') m.innerHTML=twPageHtml_();   // accomplishments (57-taskwins.js)   // my UofN degree (55-uofn.js)
   else if(S.view==='week'){ S.aboutCame=false; m.innerHTML=S.student ? studentHomeHtml_() : homeHtml(); }
   else if(S.view==='health') m.innerHTML=healthHtml();

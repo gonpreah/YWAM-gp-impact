@@ -6820,3 +6820,37 @@ button.hgPerson { cursor:pointer; }
 .ssGrump { position:absolute; right:-.28em; bottom:-.06em; font-size:.5em; line-height:1; }
 @keyframes grumpBob { from { transform:translateY(0) rotate(-6deg); } to { transform:translateY(-4px) rotate(6deg); } }
 @media (prefers-reduced-motion: reduce) { .santaSled .santaGrump { animation:none; } }
+
+/* ---------- Our vision: one plan for all of YWAM GP (teams/58-vision.js, Dec 2026) ---------- */
+.vsDraft { background:color-mix(in srgb, var(--amber) 18%, var(--surface)); color:var(--ink); border-radius:12px; padding:9px 12px; font-size:13px; margin:0 0 12px; }
+.vsHero { background:var(--headerBg); color:var(--onDark); border-radius:20px; padding:18px 18px 14px; margin-bottom:6px; }
+.vsLbl { font-size:12px; font-weight:700; color:var(--onDarkFaint); letter-spacing:.01em; margin-bottom:2px; }
+.vsCard .vsLbl { color:var(--muted); }
+.vsWhy { font:700 20px/1.3 var(--display, inherit); margin:0 0 12px; }
+.vsWhat { font-size:15px; margin:0; }
+.vsH { margin:20px 0 8px; font-size:17px; }
+.vsMult { display:grid; grid-template-columns:repeat(auto-fit, minmax(150px, 1fr)); gap:10px; }
+.vsMultCard { background:var(--surface); border:1px solid var(--line); border-radius:16px; padding:14px; min-width:0; }
+.vsMultCard b { display:block; font-size:16px; margin:4px 0 4px; }
+.vsMultCard p { margin:0; font-size:13.5px; color:var(--muted); line-height:1.4; }
+.vsMultIc { font-size:24px; line-height:1; }
+.vsValues { display:grid; gap:6px; }
+.vsValue { display:flex; gap:10px; align-items:baseline; background:var(--surface); border:1px solid var(--line); border-radius:12px; padding:9px 12px; }
+.vsValue b { flex:none; min-width:84px; color:var(--accent); }
+.vsValue span { font-size:13.5px; color:var(--muted); }
+.vsTen { font-size:15px; line-height:1.45; }
+.vsThree { margin:0; padding-left:20px; display:grid; gap:6px; font-size:14.5px; }
+.vsGoal { margin-bottom:10px; }
+.vsGoalHead { display:flex; justify-content:space-between; gap:10px; align-items:baseline; }
+.vsGoalHead b { font-size:16px; }
+.vsGoalN { font-size:12px; color:var(--muted); white-space:nowrap; }
+.vsGoalLine { font-size:13.5px; margin-top:6px; }
+.vsGoalLine span { display:block; font-size:11.5px; font-weight:700; color:var(--muted); }
+.vsGoalRocks { display:grid; gap:4px; margin-top:8px; }
+.vsGoalRock { font-size:13.5px; padding:6px 10px; border-radius:10px; background:color-mix(in srgb, var(--good) 10%, transparent); }
+.vsGoalRock.off { background:color-mix(in srgb, var(--bad) 10%, transparent); }
+.vsGoalRock small { color:var(--muted); }
+.vsCardTitle { display:block; font-size:16px; margin-top:2px; }
+.vsForm .vsRow { border:1px solid var(--line); border-radius:12px; padding:8px; margin:6px 0; display:grid; gap:6px; }
+.vsForm .vsYr { display:flex; align-items:center; gap:8px; font-size:13px; color:var(--muted); margin:2px 0 6px; }
+.vsForm .vsYr input { width:90px; }

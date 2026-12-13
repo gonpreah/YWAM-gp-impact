@@ -2630,6 +2630,23 @@ week strip / input: two tabs.
   in the campus boards and the Advisory Board's room alike.
 - tests: test-lead-roles-ui, test-lead-meeting-ui, test-ministry-tools-ui, test-lead-board-page. Khmer §150.
 
+## Our vision: one plan for all of YWAM GP (teams/58-vision.js; api.js "Our vision", Dec 2026, Uriah)
+"Make sure we as a directors team and a leaders team have one of our tabs be the V/TO." EOS's Vision/Traction plan, in the app.
+- **Where**: a **Vision** tab on every Campus Leadership role's My Ministry (`vision` in `LW_ROLES` tabs, second) and on YWAM GP's
+  own My Ministry (`gpMinistryHtml_`, its first tab), a card on the YWAM GP page (`visionCardHtml_`, `#vsOpen`) and the page on its
+  own (`S.view='vision'`, `?view=vision`, ← YWAM GP). `visionBodyHtml_` draws it: why we exist, what we do, **multiplying campuses,
+  leaders and movements** (`data-vsmult`), our values, the 10-year target, the 3-year picture, the year's goals (`[data-vsgoal]`),
+  each with this quarter's rocks that serve it.
+- **Store**: blob `vision` = {doc: {why, what, multiplyTitle, multiply [{title, text}], values [{title, text}], tenYear, ten,
+  threeYear, three [lines], year, goals [{id 'g_…', title, finish, ways}]}, at, by, byName}; until saved `VISION_DEFAULT` (a
+  starting draft, said so on the page). `getVision` (any staff), `saveVision(user, pin, doc)` (`visionEditor_`: admins, anyone
+  holding a YWAM GP role or whose job is YWAM GP; `cleanVision_`; `empty`). The boot carries `vision` (`visionOut_`, in
+  BOOT_KEYS) → `S.vision`.
+- **Rocks point to a goal**: a rock's `goalId` (rockSave_ keeps only a real `g_…` id), picked in the rock form (`vsGoalPickHtml_`,
+  `#rkGoal`), shown on the rock as 🎯.
+- The edit form (`#vsEdit` → `#vsForm`, `[data-vsf]`, `[data-vsadd]` / `[data-vsrm]`, `#vsSave`) types into `S.vs.d` with no redraw.
+  The page's own words are inline {en, km} (`VS_TX`); what leadership writes shows as written. tests/test-vision.mjs. sw.js SHELL v69.
+
 ## Campus Leadership, restructured: Meeting · Rocks by department · projects under rocks (Dec 2026, Andrew)
 "The current navigation is cluttered and the way we do our meetings … follows the EOS framework and it conflicts our board kanban.
 In board, why is there board in the board tab … our leadership meetings are very monday … rocks — 3-4 quarterly goals per department

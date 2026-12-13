@@ -3168,6 +3168,7 @@ async function rockSave_(s, x, only) {
     rec.pct = rockPct_(x.pct, prev, rec.status);
     if (x.okrId !== undefined) rec.okrId = dutyText_(x.okrId, 60);   // an old link is kept; nothing shows it
     if (x.scoreId !== undefined) rec.scoreId = dutyText_(x.scoreId, 60);   // the scorecard number this rock moves (the meeting's, Dec 2026)
+    if (x.goalId !== undefined) rec.goalId = /^g_[a-z0-9_]{1,40}$/.test(String(x.goalId || '')) ? String(x.goalId) : '';   // the year’s goal it serves (our vision, Dec 2026)
     if (!prev) { rec.at = now; rec.by = s.id; }
     if (i > -1) d.rocks[i] = rec; else d.rocks.push(rec);
     return { ok: true, saved: rec.id, rocks: d.rocks };
@@ -8412,8 +8413,98 @@ async function getTasksBoot(username, pin, calFrom) {
   };
 }
 
-const BOOT_KEYS = ['lifeGame', 'cafeEvents:poipet', 'cafeEvents:siemreap', 'srq:poipet', 'srq:siemreap', 'huntGame:staff:poipet', 'huntGame:staff:siemreap', 'rota:poipet', 'rota:siemreap', 'localOut:poipet', 'localOut:siemreap', 'cnInv:poipet', 'cnInv:siemreap', 'libClub', 'entries', 'survey', 'okrs', 'dailyLogs', 'goals', 'holidays', 'smartGoals', 'broadcasts',
+const BOOT_KEYS = ['vision', 'lifeGame', 'cafeEvents:poipet', 'cafeEvents:siemreap', 'srq:poipet', 'srq:siemreap', 'huntGame:staff:poipet', 'huntGame:staff:siemreap', 'rota:poipet', 'rota:siemreap', 'localOut:poipet', 'localOut:siemreap', 'cnInv:poipet', 'cnInv:siemreap', 'libClub', 'entries', 'survey', 'okrs', 'dailyLogs', 'goals', 'holidays', 'smartGoals', 'broadcasts',
   'personalKpi', 'trips', 'kpiDaily', 'oneOnOnes', 'numbersPeople', 'metricOverrides', 'teamTrips', 'tasks', 'reqDocs', 'board', 'kmReview', 'pushKeys', 'lastSeen', 'gpTasks', 'holidayCatch', 'gameWeeks', 'libHl', 'worshipWeeks:poipet', 'worshipWeeks:siemreap', 'structurePlans', 'rocks', 'leadMeet:poipet', 'leadMeet:siemreap', 'qreport:poipet', 'qreport:siemreap', 'mwins:poipet', 'mwins:siemreap', 'pips', 'outreach:poipet', 'outreach:siemreap', 'votdText', 'votdWall', 'bibleRead', 'jobPlans', 'secretSanta'];
+/* ==================== Our vision: one plan for all of YWAM GP (Dec 2026, Uriah) ====================
+   "Make sure we as a directors team and a leaders team have one of our tabs be the V/TO." One document, blob `vision`:
+   why we exist, what we do, multiplying campuses, leaders and movements, our values, the 10-year target, the 3-year
+   picture and the year's goals (each rock may name the goal it serves: `goalId` on a rock, rockSave_). Every staff member
+   reads it (the boot's `vision`); YWAM GP's leadership team (anyone holding a YWAM GP role, or whose job is YWAM GP) and
+   admins change it. Until first saved it is VISION_DEFAULT, a starting draft marked as one. */
+const VISION_MAX = { line: 600, short: 160, list: 10, goals: 8, values: 8, multiply: 5 };
+const VISION_DEFAULT = {
+  draft: true,
+  why: 'To raise up young Cambodians who know God and make Him known, as part of UofN Cambodia’s vision to transform one nation in one generation.',
+  what: 'Serve communities, educate youth, and develop leaders with marketable skills.',
+  multiplyTitle: 'Multiplying campuses, leaders and movements',
+  multiply: [
+    { title: 'Campuses', text: 'Campuses that start other campuses and hand them off quickly, with systems a young campus director can run without burning out.' },
+    { title: 'Leaders', text: 'We build leaders, not buildings. A campus is only as good as the leaders it trains.' },
+    { title: 'Movements', text: 'Both campuses serve the national church movement: schools, youth leaders, sending and education across Cambodia.' }],
+  values: [
+    { title: 'Faithful', text: 'We do what God and our leaders ask, in small things first.' },
+    { title: 'Innovative', text: 'We try new ways to reach Cambodia’s young people.' },
+    { title: 'Generous', text: 'Nation over location: we give people, time and money away.' },
+    { title: 'Humble', text: 'We honour one another and walk in the light.' },
+    { title: 'Tenacious', text: 'We hear, obey and keep going.' }],
+  tenYear: 2036,
+  ten: 'YWAM GP helps launch, strengthen and scale campuses around the world, and pioneers one new campus of its own about every five years.',
+  threeYear: 2029,
+  three: [
+    'Our staff and students are sought after: churches, organizations and companies ask to hire them. Every leader has a marketable skill set.',
+    'Poipet and Siem Reap are strong: full leadership teams, healthy finances, the same systems and the app.',
+    'Both campuses visibly serve the national movement.',
+    'Both properties are secure, with a maintenance fund for each campus.',
+    'A YWAM GP hub in Phnom Penh (a team, not a campus) trains other campuses in our model.'],
+  year: 2027,
+  goals: [
+    { id: 'g_strong', title: 'Strengthen the campuses', finish: 'Both campuses have a full campus leadership team and their Scorecard on target most weeks.', ways: 'Financial systems, everyone using the app, new staff, Khmer leaders, the Monday meeting.' },
+    { id: 'g_property', title: 'Secure the properties', finish: 'A maintenance fund on each campus, the known safety repairs done, and Siem Reap’s purchase plan agreed.', ways: 'Saving monthly, fundraising, a building survey, the purchase budget.' },
+    { id: 'g_pioneer', title: 'Push pioneering', finish: 'A Phnom Penh hub team named, with a plan for helping other campuses.', ways: 'Training other campuses in EOS and the app, web and social media.' }]
+};
+function visionEditor_(s) { return !!(s && !isApplicant_(s) && s.active !== false && !s.archived && (s.isAdmin || gpHome_(s) || gpRolesOf_(s).length > 0)); }
+function visionList_(arr, max, len) {
+  return (Array.isArray(arr) ? arr : []).map(function (x) { return dutyText_(x, len); }).filter(Boolean).slice(0, max);
+}
+function visionPairs_(arr, max) {
+  return (Array.isArray(arr) ? arr : []).map(function (x) {
+    x = x && typeof x === 'object' ? x : {};
+    return { title: dutyText_(x.title, VISION_MAX.short), text: dutyText_(x.text, VISION_MAX.line) };
+  }).filter(function (x) { return x.title; }).slice(0, max);
+}
+function cleanVision_(v) {
+  v = v && typeof v === 'object' ? v : {};
+  const yr = function (n, lo, hi, d) { n = Math.round(Number(n)); return n >= lo && n <= hi ? n : d; };
+  const seen = {};
+  const goals = (Array.isArray(v.goals) ? v.goals : []).map(function (g) {
+    g = g && typeof g === 'object' ? g : {};
+    let id = /^g_[a-z0-9_]{1,40}$/.test(String(g.id || '')) ? String(g.id) : 'g_' + crypto.randomBytes(4).toString('hex');
+    if (seen[id]) id = 'g_' + crypto.randomBytes(4).toString('hex');
+    seen[id] = true;
+    return { id: id, title: dutyText_(g.title, VISION_MAX.short), finish: dutyText_(g.finish, VISION_MAX.line), ways: dutyText_(g.ways, VISION_MAX.line) };
+  }).filter(function (g) { return g.title; }).slice(0, VISION_MAX.goals);
+  const now = new Date().getFullYear();
+  return {
+    why: dutyText_(v.why, VISION_MAX.line), what: dutyText_(v.what, VISION_MAX.line),
+    multiplyTitle: dutyText_(v.multiplyTitle, VISION_MAX.short), multiply: visionPairs_(v.multiply, VISION_MAX.multiply),
+    values: visionPairs_(v.values, VISION_MAX.values),
+    tenYear: yr(v.tenYear, now, now + 20, now + 10), ten: dutyText_(v.ten, VISION_MAX.line),
+    threeYear: yr(v.threeYear, now, now + 6, now + 3), three: visionList_(v.three, VISION_MAX.list, VISION_MAX.line),
+    year: yr(v.year, now - 1, now + 2, now + 1), goals: goals
+  };
+}
+function visionOut_(s, d) {
+  const doc = d && d.doc ? d.doc : VISION_DEFAULT;
+  return { doc: doc, draft: !(d && d.doc), at: d && d.at || null, byName: d && d.byName || '', canEdit: visionEditor_(s) };
+}
+async function getVision(username, pin) {
+  const s = await verifyStaff_(username, pin);
+  if (!s) return { ok: false };
+  return Object.assign({ ok: true }, visionOut_(s, await readJSON('vision', {})));
+}
+async function saveVision(username, pin, doc) {
+  const s = await verifyStaff_(username, pin);
+  if (!s) return { ok: false };
+  if (!visionEditor_(s)) return { ok: false, err: 'not_authorized' };
+  const clean = cleanVision_(doc);
+  if (!clean.why && !clean.multiply.length && !clean.goals.length) return { ok: false, err: 'empty' };
+  const out = await mutateKey_('vision', {}, function (d) {
+    d.doc = clean; d.at = new Date().toISOString(); d.by = s.id; d.byName = s.name || '';
+    return { ok: true };
+  });
+  if (!out || !out.ok) return out || { ok: false, err: 'busy' };
+  return Object.assign({ ok: true }, visionOut_(s, await readJSON('vision', {})));
+}
 /* ==================== The access code, and "Getting set up" (Dec 2026, Andrew) ====================
    "At the end, either wait until approved by admin, or enter a code to get access … after setting up the account and either
    you get accepted by admin or you enter the code, it will show like a setting up like signing staff contract, and other legal
@@ -8614,6 +8705,7 @@ async function getMyBoot(username, pin) {
     required: (reqDocs && !isApplicant_(s)) ? requiredFor_(s, reqDocs) : null,
     // admins only: when the nightly backup last ran (netlify/functions/backup.js)
     org: await part(function () { return getYwamGp(username, pin); }),   // titles, YWAM GP roles, the advisory board
+    vision: await part(async function () { return visionOut_(s, await readJSON('vision', {})); }),   // our vision: one plan for all of YWAM GP (teams/58-vision.js)
     rocks: rocksSeen_(s, (await part(getRocks_)) || []),   // the quarter's priorities, every team's on both campuses (they replaced the objectives)
     kmFixes: await part(async function () { return kmFixesOf_(await getKmReview_()); }),   // a Khmer reviewer's corrections, live for everyone
     push: await part(async function () { const k = await pushKeys_(); return k ? { key: k.pub, prefs: pushPrefsOf_(s) } : null; }),   // reminders: the app's public key and your times
@@ -24956,6 +25048,8 @@ const HANDLERS = {
   uofnGet: function (a) { return uofnGet(a[0], a[1]); },
   uofnSave: function (a) { return uofnSave(a[0], a[1], a[2]); },
   taskWinSet: function (a) { return taskWinSet(a[0], a[1], a[2], a[3]); },
+  getVision: function (a) { return getVision(a[0], a[1]); },
+  saveVision: function (a) { return saveVision(a[0], a[1], a[2]); },
   taskWinsGet: function (a) { return taskWinsGet(a[0], a[1], a[2], a[3]); },
   uofnDoc: function (a) { return uofnDoc(a[0], a[1], a[2], a[3], a[4], a[5], a[6]); },
   uofnReadNow: function (a) { return uofnReadNow(a[0], a[1], a[2], 17000); },   // asked directly: answered before the page's own 20 s limit

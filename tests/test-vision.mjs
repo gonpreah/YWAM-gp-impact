@@ -1,0 +1,128 @@
+/* Our vision: one plan for all of YWAM GP (api.js "Our vision", teams/58-vision.js) — against the real api.js.
+   Dec 2026 (Uriah): "Make sure we as a directors team and a leaders team have one of our tabs be the V/TO." Everyone on staff reads
+   it; YWAM GP's leadership team and admins change it; each rock may name the year's goal it serves. Every name is made up. */
+import { REPO, PUBLIC, tmpDir, CHROMIUM } from './env.mjs';
+import { chromium, devices } from 'playwright';
+import http from 'node:http';
+import fs from 'node:fs';
+import path from 'node:path';
+import crypto from 'node:crypto';
+
+const TMP = tmpDir('vision');
+fs.mkdirSync(TMP + '/node_modules/@netlify/blobs', { recursive: true });
+fs.writeFileSync(TMP + '/node_modules/@netlify/blobs/index.js', [
+  'const mem={};',
+  'export function getStore(){ return {',
+  '  get: async (k)=> (k in mem)?JSON.parse(JSON.stringify(mem[k])):null,',
+  '  setJSON: async (k,v)=>{ mem[k]=JSON.parse(JSON.stringify(v)); },',
+  '  delete: async (k)=>{ Reflect.deleteProperty(mem, k); },',
+  '};}',
+  'export const __mem=mem;'].join('\n'));
+fs.writeFileSync(TMP + '/node_modules/@netlify/blobs/package.json', JSON.stringify({ name: '@netlify/blobs', version: '0.0.0', type: 'module', main: 'index.js' }));
+fs.writeFileSync(TMP + '/package.json', JSON.stringify({ type: 'module' }));
+for (const f of fs.readdirSync(REPO + '/netlify/functions')) if (f.endsWith('.js')) fs.copyFileSync(REPO + '/netlify/functions/' + f, TMP + '/' + f);
+const blobs = await import(TMP + '/node_modules/@netlify/blobs/index.js');
+const api = await import(TMP + '/api.js');
+const mem = blobs.__mem;
+const H = (p, s) => crypto.createHash('sha256').update(s + ':' + String(p), 'utf8').digest('hex');
+const mk = (o) => Object.assign({ active: true, campus: 'siemreap', dept: 'Youth Education', ministry: 'Sports', role: 'Staff', staffType: 'campus', country: 'Cambodia', surveyToken: 'tok_' + o.id }, o, { pinSalt: o.id, pinHash: H('1234', o.id) });
+mem.staff = [
+  mk({ id: 'dee', name: 'Dee Director', username: 'dee', dept: 'Campus Leadership', ministry: 'Campus Director', cdKind: 'national' }),
+  mk({ id: 'gil', name: 'Gil Gp', username: 'gil', dept: 'Campus Leadership', ministry: 'Campus Director', gpRoles: ['director'], gpRole: 'director' }),
+  mk({ id: 'nel', name: 'Nel Member', username: 'nel', leads: ['Youth Education|Sports'] }),
+  mk({ id: 'ada', name: 'Ada Min', username: 'ada', dept: 'Skills Training', ministry: 'Technical', isAdmin: true })
+];
+mem.rocks = { seeded: 'test', rocks: [] };
+
+const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.png': 'image/png', '.woff2': 'font/woff2' };
+const srv = http.createServer(async (req, res) => {
+  if (req.url.indexOf('/.netlify/functions/api') === 0) {
+    let b = ''; for await (const c of req) b += c;
+    const r = await api.default({ method: 'POST', json: async () => JSON.parse(b || '{}'), headers: new Map() }, {});
+    const t = await r.text(); res.writeHead(r.status || 200, { 'Content-Type': 'application/json' }); res.end(t); return;
+  }
+  let u = req.url.split('?')[0]; if (u === '/') u = '/index.html';
+  const f = path.join(PUBLIC, u);
+  if (!fs.existsSync(f) || fs.statSync(f).isDirectory()) { res.writeHead(404); res.end(); return; }
+  res.writeHead(200, { 'Content-Type': TYPES[path.extname(f)] || 'text/plain' }); res.end(fs.readFileSync(f));
+});
+await new Promise((r) => srv.listen(0, r));
+const BASE = 'http://127.0.0.1:' + srv.address().port;
+
+let pass = 0, fail = 0;
+function ok(name, cond, extra) {
+  if (cond) { pass++; console.log('ok   ' + name); }
+  else { fail++; console.log('FAIL ' + name + (extra !== undefined ? '  → ' + (typeof extra === 'string' ? extra : JSON.stringify(extra)) : '')); }
+}
+const call = async (fn, ...args) => { const r = await api.default({ method: 'POST', json: async () => ({ fn, args }), headers: new Map() }, {}); return JSON.parse(await r.text()); };
+
+console.log('=== the server ===');
+let r = await call('getVision', 'nel', '1234');
+ok('anyone on staff reads it; until saved it is the starting draft', r.ok && r.draft && r.doc.multiplyTitle === 'Multiplying campuses, leaders and movements' && r.doc.goals.length === 3 && r.canEdit === false, r);
+ok('a wrong PIN reads nothing', !(await call('getVision', 'nel', '9999')).ok);
+const doc = Object.assign({}, r.doc, { why: 'Our own words.', goals: [{ id: 'g_strong', title: 'Strengthen the campuses', finish: 'Full teams', ways: '' }, { title: 'A new goal', finish: '', ways: '' }, { id: 'g_strong', title: 'Twice', finish: '', ways: '' }, { title: '' }] });
+ok('someone without a YWAM GP role can’t change it, Campus Leadership included', (await call('saveVision', 'dee', '1234', doc)).err === 'not_authorized' && (await call('saveVision', 'nel', '1234', doc)).err === 'not_authorized');
+r = await call('saveVision', 'gil', '1234', doc);
+ok('YWAM GP’s director saves it: no longer a draft, said who', r.ok && !r.draft && r.doc.why === 'Our own words.' && r.byName === 'Gil Gp' && r.canEdit, r);
+ok('a goal with no name is dropped; a new one gets its own id; a repeated id gets a fresh one', r.ok && r.doc.goals.length === 3 && r.doc.goals[0].id === 'g_strong' && /^g_[0-9a-f]{8}$/.test(r.doc.goals[1].id) && r.doc.goals[2].id !== 'g_strong', r.doc && r.doc.goals);
+ok('an admin saves it too', (await call('saveVision', 'ada', '1234', r.doc)).ok);
+ok('nothing to say is refused', (await call('saveVision', 'ada', '1234', { why: '', goals: [], multiply: [] })).err === 'empty');
+const boot = await call('getMyBoot', 'nel', '1234');
+ok('the boot carries it (no call of its own on open)', !!(boot.vision && boot.vision.doc && boot.vision.doc.why === 'Our own words.' && boot.vision.canEdit === false));
+let s = await call('saveRock', 'dee', '1234', { dept: 'Campus Leadership', title: 'Full leadership team', goalId: 'g_strong' });
+ok('a rock keeps the goal it serves', s.ok && mem.rocks.rocks.find((x) => x.id === s.saved).goalId === 'g_strong', s);
+s = await call('saveRock', 'dee', '1234', { dept: 'Campus Leadership', title: 'Odd goal', goalId: '<script>' });
+ok('a goal id that isn’t one is dropped', s.ok && mem.rocks.rocks.find((x) => x.id === s.saved).goalId === '');
+
+console.log('=== the page ===');
+const browser = await chromium.launch({ executablePath: CHROMIUM });
+const errors = [];
+async function open(user) {
+  const ctx = await browser.newContext({ ...devices['iPhone 13'], timezoneId: 'Asia/Phnom_Penh' });
+  const page = await ctx.newPage();
+  page.on('pageerror', (e) => errors.push('PAGEERROR ' + e.message));
+  await page.route('**fonts.g**', (rt) => rt.abort());
+  await page.addInitScript((u) => { localStorage.setItem('gp-staff', JSON.stringify({ user: u, pin: '1234' })); }, user);
+  await page.goto(BASE + '/teams.html', { waitUntil: 'load' });
+  await page.waitForSelector('nav.bottom button', { timeout: 15000 });
+  await page.waitForTimeout(400);
+  return { ctx, page };
+}
+{
+  const { ctx, page } = await open('dee');
+  await page.evaluate(() => { S.view = 'ministry'; S.lwTab = 'vision'; render(); window.scrollTo(0, 0); });
+  await page.waitForTimeout(500);
+  ok('Campus Leadership has a Vision tab', !!(await page.$('[data-lwtab="vision"].on')), await page.$$eval('[data-lwtab]', (b) => b.map((x) => x.textContent)));
+  ok('… it shows why we exist, the three multiplies and the year’s goals', /Our own words/.test(await page.textContent('#vsWhy').catch(() => '')) && (await page.$$('[data-vsmult]')).length === 3 && (await page.$$('[data-vsgoal]')).length === 3);
+  ok('… the goal shows the rock that serves it this quarter', /Full leadership team/.test(await page.textContent('[data-vsgoal="g_strong"]').catch(() => '')));
+  ok('… no Edit for someone without a YWAM GP role', !(await page.$('#vsEdit')));
+  await page.evaluate(() => { S.view = 'ministry'; S.lwTab = 'okrs'; render(); });
+  await page.waitForTimeout(300);
+  ok('a rock says which goal it serves', /🎯 Strengthen the campuses/.test(await page.textContent('#rocksTab').catch(() => '')));
+  await page.evaluate(() => { const rk = (S.rocks || []).find((x) => x.title === 'Full leadership team'); const b = document.querySelector('[data-rockedit="' + rk.id + '"]'); if (b) b.click(); });
+  await page.waitForTimeout(300);
+  ok('the rock form asks which of this year’s goals it serves', (await page.$eval('#rkGoal', (e) => e.value).catch(() => '')) === 'g_strong');
+  await ctx.close();
+}
+{
+  const { ctx, page } = await open('gil');
+  await page.evaluate(() => { S.view = 'vision'; render(); window.scrollTo(0, 0); });
+  await page.waitForTimeout(400);
+  ok('the whole page opens on its own, with Edit for YWAM GP’s director', !!(await page.$('#vsPage')) && !!(await page.$('#vsEdit')));
+  await page.click('#vsEdit');
+  await page.fill('[data-vsf="why"]', 'Typed on the page.');
+  await page.click('[data-vsadd="goals"]');
+  await page.fill('[data-vsf="goals.3.title"]', 'Grow the hub');
+  await page.click('#vsSave');
+  await page.waitForTimeout(800);
+  ok('editing saves it for everyone', /Typed on the page/.test(await page.textContent('#vsWhy').catch(() => '')) && mem.vision.doc.why === 'Typed on the page.' && mem.vision.doc.goals.some((g) => g.title === 'Grow the hub'));
+  ok('fits a phone', (await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)) <= 0);
+  await page.evaluate(() => { S.view = 'ywamgp'; render(); });
+  await page.waitForTimeout(400);
+  ok('the YWAM GP page has a card opening it', !!(await page.$('#vsCard #vsOpen')));
+  await ctx.close();
+}
+ok('no script errors', errors.length === 0, errors);
+await browser.close(); srv.close();
+console.log('\n' + pass + ' passed, ' + fail + ' failed');
+process.exit(fail ? 1 : 0);

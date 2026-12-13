@@ -101,6 +101,7 @@ function rockHtml_(r, o){
   if(o.who) sub.push(r.owner ? '👤 '+esc(firstName_(staffName_(r.owner)) || t('Someone who has left')) : '🤝 '+esc(t('The team')));
   if(o.where) sub.push(esc(o.where));
   var sc=r.scoreId ? rkScoreOf_(r.scoreId) : null; if(sc) sub.push('📊 '+esc(sc.name));
+  var vg=r.goalId && typeof vsGoal_==='function' ? vsGoal_(r.goalId) : null; if(vg) sub.push('🎯 '+esc(vg.title));   // the year's goal it serves (58-vision.js)
   var note = !lines.length ? '' : lines.length<=2 ? '<div class="rowSub rkNote">'+esc(lines.join('\n'))+'</div>'
     : '<details class="rkNoteFold"><summary class="rowSub">'+esc(lines[0])+' <span class="hint">'+esc(gpT('+{n} more',{n:lines.length-1}))+'</span></summary><div class="rowSub rkNote">'+esc(lines.slice(1).join('\n'))+'</div></details>';
   var h='<div class="lmRock '+st+'" data-'+p+'="'+esc(r.id)+'"><div class="lmRowHead"><div style="min-width:0"><b class="lmName">'+esc(r.title)+'</b>'+
@@ -122,6 +123,7 @@ function rkFormHtml_(){
       onPick:function(id){ rkT_().form.owner=id; render(); }, onRemove:function(){ rkT_().form.owner=''; render(); } })+
     (f.owner ? '' : '<p class="hint" style="margin:4px 0 0">🤝 '+esc(t('Nobody picked: it is the whole team’s rock.'))+'</p>'))+
     (f.campus===S.me.campus && !f.ministry && f.dept!==ME_ROCK ? rkScorePickHtml_('data-rkf="scoreId"', f.scoreId) : '')+
+    (f.dept!==ME_ROCK && typeof vsGoalPickHtml_==='function' ? vsGoalPickHtml_(f.goalId||'') : '')+
     '<label class="f">'+esc(t('How far along?'))+'</label><div class="rkPctRow"><input type="range" class="gSlide rkSlide" min="0" max="100" step="5" value="'+(f.pct||0)+'" data-rkfpct="1" style="'+ringVars(f.pct||0)+'" aria-label="'+esc(t('How far along'))+'"><span class="rkPctVal" style="color:'+pctColor(f.pct||0)+'">'+(f.pct||0)+'%</span></div>'+
     '<label class="f">'+esc(t('A short note (optional)'))+'</label><textarea data-rkf="note" rows="3" maxlength="1200" placeholder="'+esc(t('What done looks like, or where it stands'))+'">'+esc(f.note||'')+'</textarea>'+
     '<div class="btnRow" style="margin-top:10px"><button class="btn" id="rkSave">'+esc(t('Save'))+'</button><button class="btn ghost" id="rkCancel">'+esc(t('Cancel'))+'</button></div>'+
@@ -424,17 +426,17 @@ function bindRocks_(){
   var fp=document.querySelector('[data-rkfpct]'); if(fp){ var fpv=fp.parentNode.querySelector('.rkPctVal'), fpg=gpSlideGuard(fp, null, function(){});
     fp.oninput=function(){ if(fpg.scrolling()) return; var v=Number(fp.value)||0; fp.setAttribute('style', ringVars(v)); if(fpv){ fpv.textContent=v+'%'; fpv.style.color=pctColor(v); } if(T.form){ T.form.pct=v; T.form.status=rkPctStatus_(T.form, v); } }; }
   each('[data-rockedit]', function(b){ var r=rkFind_(b.getAttribute('data-rockedit')); if(!r) return;
-    T.form={ id:r.id, title:r.title, owner:r.owner||'', note:r.note||'', status:r.status, pct:rockPctOf_(r), year:r.year, q:r.q, campus:r.campus, dept:r.dept, ministry:r.ministry||'', scoreId:r.scoreId||'' }; render();
+    T.form={ id:r.id, title:r.title, owner:r.owner||'', note:r.note||'', status:r.status, pct:rockPctOf_(r), year:r.year, q:r.q, campus:r.campus, dept:r.dept, ministry:r.ministry||'', scoreId:r.scoreId||'', goalId:r.goalId||'' }; render();
     var f=document.getElementById('rkForm'); if(f && f.scrollIntoView) f.scrollIntoView({ block:'nearest' }); });
   document.querySelectorAll('[data-rkf]').forEach(function(el){ el.oninput=el.onchange=function(){ if(T.form) T.form[el.getAttribute('data-rkf')]=el.value; }; });
   var sv=document.getElementById('rkSave'); if(sv) sv.onclick=function(){ var f=T.form; if(!String(f.title||'').trim()){ showMsg(t('Give it a name first.')); return; }
-    var x={ id:f.id, title:f.title, owner:f.owner, year:f.year, q:f.q, status:f.status, note:f.note, pct:f.pct }; if(f.scoreId!=null) x.scoreId=f.scoreId;
+    var x={ id:f.id, title:f.title, owner:f.owner, year:f.year, q:f.q, status:f.status, note:f.note, pct:f.pct }; if(f.scoreId!=null) x.scoreId=f.scoreId; if(f.goalId!=null) x.goalId=f.goalId;
     rkCall_('saveRock', x, function(){ T.form=null; showMsg(t('Saved')); }); };
   /* Dec 2026: a rock's projects (the board's cards), carrying a rock into next quarter, ideas from what is off track */
   each('[data-rkproj]', function(b){ rkOpenProject_(b.getAttribute('data-rkproj'), null); });
   each('[data-rkprojadd]', function(b){ rkOpenProject_(null, b.getAttribute('data-rkprojadd')); });
   each('[data-rkcarry]', function(b){ var r=rkFind_(b.getAttribute('data-rkcarry')), N=rkQ_('next'); if(!r) return;
-    var x={ campus:r.campus, dept:r.dept, ministry:r.ministry||'', title:r.title, owner:r.owner||'', year:N.year, q:N.q, status:'on', pct:0, note:r.note||'' }; if(r.scoreId) x.scoreId=r.scoreId;
+    var x={ campus:r.campus, dept:r.dept, ministry:r.ministry||'', title:r.title, owner:r.owner||'', year:N.year, q:N.q, status:'on', pct:0, note:r.note||'' }; if(r.scoreId) x.scoreId=r.scoreId; if(r.goalId) x.goalId=r.goalId;
     rkCall_('saveRock', x, function(){ showMsg(t('Carried into next quarter')); }); });
   each('[data-rksug]', function(b){ var p=b.getAttribute('data-rksug').split('§'), key=p[0], sg=(rkSuggest_(key.split('|')[1], key.split('|')[0])||[])[Number(p[1])]; if(!sg) return;
     T.d[key]=sg.title; T.sug=T.sug||{}; T.sug[key]=sg.scoreId||''; T.deptAdd[key]=true; render(); var i=document.querySelector('[data-rkadd="'+key+'"]'); if(i){ i.focus(); try { i.setSelectionRange(i.value.length, i.value.length); } catch(e){} } });
