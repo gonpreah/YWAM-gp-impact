@@ -206,9 +206,14 @@ function adminStudentHtml_(){
 }
 function stuPreviewEnter_(sample){
   var V=sample ? stuSampleView_() : S.adminStuView; if(!V || !V.boot) return;
-  var b=V.boot;
   try { sessionStorage.setItem('gp-stu-back', V.student.candId); } catch(e){}
-  S.stuPreview={ name:V.student.name, candId:V.student.candId, libRead:b.libRead||{} };
+  stuPreviewApply_({ name:V.student.name, candId:V.student.candId }, V.boot);
+}
+/* Draw a student app read only from a boot: one student's (studentAdminView) or a whole school's (schoolAppView). `school` stays while
+   switching between the class and one student; keep=true redraws in place (a refresh) instead of going to My Home. */
+function stuPreviewApply_(meta, b, keep){
+  var school=meta.school || (S.stuPreview && !meta.leave ? S.stuPreview.school : null) || null;
+  S.stuPreview={ name:meta.name, candId:meta.candId||'', libRead:b.libRead||{}, school:school, at:Date.now() };
   S.student=true; S.bellOpen=false; S.menuOpen=false;
   try { document.body.classList.add('studentMode'); } catch(e){}
   S.me=b.staff; S.profile=b.profile||{};
@@ -217,9 +222,46 @@ function stuPreviewEnter_(sample){
   S.reqDocs=[]; S.required=null; S.supSum=null; S.p3Glance=null;
   S.sched=(b.schedules && b.schedules.ok) ? b.schedules : null;
   S.classmates=b.classmates||null;
-  S.view='week'; render(); window.scrollTo(0,0);
+  if(!keep){ S.view='week'; render(); window.scrollTo(0,0); } else render();
+  stuLiveTick_();
 }
 function stuPreviewExit_(){ location.reload(); }
+/* A school's student app, live (Dec 2026, Andrew: "as admin, be able to see the live data view of the student view of the school") */
+function stuSchoolViewOpen_(campus, key, btn, fromMm){
+  if(btn) btn.disabled=true;
+  run('schoolAppView',[S.auth.user,S.auth.pin,campus,key],function(d){ if(btn) btn.disabled=false;
+    if(!d || !d.ok || !d.boot){ showMsg(d && d.err==='not_authorized' ? t('Only this school’s staff can see its students.') : t('Could not open the student app')); return; }
+    try { if(fromMm){ sessionStorage.removeItem('gp-stu-back'); sessionStorage.setItem('gp-stu-back-mm', fromMm); } else sessionStorage.setItem('gp-stu-back', 'school:'+campus); } catch(e){}
+    stuPreviewApply_({ name:d.label, candId:'', school:{ campus:d.campus, key:d.key, label:d.label, students:d.students||[] } }, d.boot);
+  }, function(){ if(btn) btn.disabled=false; showMsg(t('Could not open the student app')); });
+}
+/* the same view again, with what is true now: ↻, the app coming back to the front, and every minute while it is open */
+function stuPreviewRefresh_(quiet){
+  var P=S.stuPreview; if(!P || P.candId==='sample' || S.stuPreviewBusy) return;
+  S.stuPreviewBusy=true; if(!quiet){ var r=document.getElementById('stuPreviewRefresh'); if(r){ r.disabled=true; r.textContent=t('Updating…'); } }
+  var done=function(){ S.stuPreviewBusy=false; };
+  if(P.candId) run('studentAdminView',[S.auth.user,S.auth.pin,P.candId],function(d){ done(); if(!S.stuPreview || S.stuPreview.candId!==P.candId) return;
+      if(d && d.ok && d.boot) stuPreviewApply_({ name:d.student.name, candId:P.candId }, d.boot, true); else if(!quiet) render(); }, function(){ done(); if(!quiet) render(); });
+  else if(P.school) run('schoolAppView',[S.auth.user,S.auth.pin,P.school.campus,P.school.key],function(d){ done(); if(!S.stuPreview || S.stuPreview.candId) return;
+      if(d && d.ok && d.boot){ P.school.students=d.students||[]; stuPreviewApply_({ name:d.label, candId:'' }, d.boot, true); } else if(!quiet) render(); }, function(){ done(); if(!quiet) render(); });
+  else done();
+}
+function stuLiveTick_(){
+  if(window._stuLive) return;
+  window._stuLive=setInterval(function(){ if(S.stuPreview && !document.hidden) stuPreviewRefresh_(true); }, 60000);
+  document.addEventListener('visibilitychange', function(){ if(!document.hidden && S.stuPreview) stuPreviewRefresh_(true); });
+}
+function stuPreviewSwitch_(candId){
+  var P=S.stuPreview; if(!P || !P.school) return;
+  if(!candId){ run('schoolAppView',[S.auth.user,S.auth.pin,P.school.campus,P.school.key],function(d){ if(d && d.ok && d.boot){ P.school.students=d.students||[]; stuPreviewApply_({ name:d.label, candId:'' }, d.boot); } else showMsg(t('Could not open the student app')); },
+    function(){ showMsg(t('Could not open the student app')); }); return; }
+  run('studentAdminView',[S.auth.user,S.auth.pin,candId],function(d){ if(d && d.ok && d.boot) stuPreviewApply_({ name:d.student.name, candId:candId }, d.boot); else showMsg(t('Could not open their app')); },
+    function(){ showMsg(t('Could not open their app')); });
+}
+function bindStuPreviewBar_(){
+  var r=document.getElementById('stuPreviewRefresh'); if(r) r.onclick=function(){ gpTap(); stuPreviewRefresh_(false); };
+  var a=document.getElementById('stuPreviewAs'); if(a) a.onchange=function(){ gpTap(); stuPreviewSwitch_(a.value); };
+}
 /* A made-up student (Oct 2026, Uriah: "see the student app before any student has joined"): the
    student app with nothing in it yet — the mentors they would choose from (Leadership Development
    here), this week's schedules, the Library — read only, exactly like looking at a real one. */
@@ -234,8 +276,14 @@ function stuSampleView_(){
     schedules:S.sched && S.sched.ok ? S.sched : null, libRead:{} } };
 }
 function stuPreviewBarHtml_(){
-  return '<div class="stuPreviewBar"><span>👁 '+esc(gpT('Viewing {name}’s app — read only',{name:S.stuPreview.name}))+'</span>'+
-    '<button type="button" class="btn small" id="stuPreviewExit">'+esc(t('Back to Admin'))+'</button></div>';
+  var P=S.stuPreview, live=P.candId!=='sample', sc=P.school;
+  var msg = sc && !P.candId ? gpT('{school} as its students see it — live, read only',{school:sc.label}) : live ? gpT('Viewing {name}’s app — live, read only',{name:P.name}) : gpT('Viewing {name}’s app — read only',{name:P.name});
+  var as = sc ? '<label class="stuPvAs"><span>'+esc(t('See it as'))+'</span><select id="stuPreviewAs"><option value="">'+esc(gpT('The class · {school}',{school:sc.label}))+'</option>'+
+    (sc.students||[]).map(function(x){ return '<option value="'+esc(x.candId)+'"'+(x.candId===P.candId?' selected':'')+'>'+esc(x.name)+'</option>'; }).join('')+'</select></label>' : '';
+  var mm=false; try { mm=!!sessionStorage.getItem('gp-stu-back-mm'); } catch(e){}
+  return '<div class="stuPreviewBar"><span>👁 '+esc(msg)+'</span>'+as+
+    '<span class="stuPvBtns">'+(live ? '<button type="button" class="btn small ghost" id="stuPreviewRefresh">↻ '+esc(t('Refresh'))+'</button>' : '')+
+    '<button type="button" class="btn small" id="stuPreviewExit">'+esc(mm ? t('Back to My Ministry') : t('Back to Admin'))+'</button></span></div>';
 }
 function adminHomeHtml_(){
   var list=S.adminStaff, loading=list===null;

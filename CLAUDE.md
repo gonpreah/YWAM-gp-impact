@@ -1276,6 +1276,10 @@ Hospitality's booking follows it as before.
   `TEAM_FNS_C`; teamCall hands the Bible handlers the member it signed in through `BIBLE_VOUCHED` (a WeakSet: nothing from a
   request can be one), so their plans are kept by their own account id and the staff handlers still refuse them. The boot
   carries `votd` and `bible`. No Bible reading habit there (`bibHabit_` stands down).
+- **Staff's look at a team's app is live** (Dec 2026, Andrew: "if the team enters metrics or if they do the strengths finders, it shows it"):
+  `teamAppView` also answers `teamTests` (`teamTestsOut_`: what each chose to show), which the preview's Our strengths reads
+  (`teamTestsLoad_`); the bar has **↻ Refresh** (`#tvRefresh`, `teamViewRefresh_`), and it asks again every minute and when the app comes back
+  to the front (`teamViewLive_`) — numbers (`trip.weeks`), strengths and who has joined follow.
 - tests/test-team-app.mjs (server and pages), test-portal-page.mjs, test-outreach-ui.mjs. Khmer §193, §197, §198, §207. sw.js SHELL v51.
 - **Who has joined** (Dec 2026, Andrew: "the leaders already made the account … but it says 0/15"): the team's own leader counts as
   joined from the start (`teamAppJoined_`: their account, `c.staffId`, is the one that applied — they open the app from the portal and
@@ -1439,6 +1443,31 @@ Live (students aren't beta testers). **HR has no Students tab any more**: everyt
 - **The student app: 👥 My class** (`stuClassHtml_`, `#stuClass`, after Mentorship): the boot's `classmates` (`stuClassmates_`: the same group,
   accepted, them first) — each by name with the type and Top 5 they chose to share (never answers, scores or emails), "Not in the app yet"
   dimmed, and the strengths two or more share (`#stuClassMix`). Admin → User view → What they can see → **My class** (`class`).
+- **No Gmail? A username and PIN** (Dec 2026, Andrew: "if a student doesnt have a gmail, can they make an account with user and pin?"): once a
+  name is picked (or typed) on a school's link, **No Gmail? Make a username and PIN instead** (`tjPinHtml_` / `bindTjPin_`, `#tjPinOpen` →
+  `#tjPin`: `#tjPinUser`, `#tjPinPin`, `#tjPinPin2`, `#tjPinGo`; the two PINs checked on the page) → `schoolAppJoin(token, candId, '', newName,
+  {username, pin})`: username 2–20 of a-z 0-9 . _ - (one namespace with staff and the board — `username_taken`), 4 digits (`bad_pin`), never for
+  someone already joined (`already`); the applicant account has no email or Google, a salted PIN hash, and the link's campus and school, as a
+  Google join would. Next time they sign in on the portal (Staff, or a username and PIN?) and tap Go to GP app; the GP app's sign-in sends them
+  there. An admin can reset the PIN (Portal → Accounts). Khmer §268.
+- **Which DTS** (Dec 2026, Andrew: "make sure that you are making the invite link for the school for DTS … for the poipet DTS, it's the 2026
+  October DTS"): a campus whose DTS students are in no DTS school (Poipet — its DTS isn't run through GPDTS → Database) has a plain
+  "DTS" card; it makes **no link** and asks **Which DTS?** first (`stuDtsFormHtml_` / `stuDtsBind_`, `#stuDtsForm`: `#stuDtsName` e.g.
+  "October 2026", `#stuDtsFrom`, `#stuDtsTo`, `#stuDtsSave`; the same on My Ministry → Our students, and ＋ Set up a DTS school
+  `#stuDtsNewOpen` for the next intake) → `stuDtsSchool(user, pin, campus, {name, from, to, year})` (admins and `stuSchoolStaff_` for
+  dts): adds the school to `dtsDb:<campus>.schools` (the list GPDTS → Database keeps), puts the plain group's students in it
+  (`dts.schoolId`), and moves a link already made for 'campus|dts' to 'campus|dts:<id>' — the same link, now "DTS · October 2026".
+  `adminAddStudents` takes a DTS school by its key ('dts:<id>', its chips `stuAddKeys_`). `stuAddState_` fills `S.stuAdd` in place
+  (handlers hold that object). Khmer §270.
+- **A school's student app, live** (Dec 2026, Andrew: "as admin, be able to see the live data view of the student view of the school"): each
+  school's card (Admin → Add people → Students, `[data-stuschoolsee]`) and each group on My Ministry → Our students (`[data-stuminschool]`)
+  has 👁 See the student app → `schoolAppView(user, pin, campus, key)` (`stuSchoolStaff_` — the school's staff, the Leadership Development
+  director, HR of the campus, admins): a boot as the class sees it — the class with what each shared (`stuClassOf_`), this week's schedules,
+  the mentors, the Library, nobody's own goals or habits — plus `students` (those in the app). The page (`stuSchoolViewOpen_` →
+  `stuPreviewApply_`) draws it read only under the bar: **See it as** (`#stuPreviewAs`: the class, or one student → `studentAdminView`, the
+  switch staying), **↻ Refresh** (`#stuPreviewRefresh`, `stuPreviewRefresh_`; also every minute and when the app comes back to the front,
+  `stuLiveTick_`). `run()` lets `studentAdminView` / `schoolAppView` out of the preview, nothing else. Back returns to the campus's schools
+  (`gp-stu-back` = 'school:<campus>') or My Ministry. Khmer §269.
 - tests/test-students-poipet.mjs (`STU_SHOTS=<folder>`), test-student-app-ui.mjs. Khmer §266, §267. sw.js SHELL v73.
 
 ## A school as a group, with one link into the app (Dec 2026, Andrew)
@@ -2744,7 +2773,10 @@ habits, my ministry's `scoreBoardHtml_`), opening **like an app on an iPhone** (
 ## Your health bar, in beta (end of teams/56-home.js, Dec 2026, Andrew)
 "Like in a game, like a health bar … the higher you are, the healthier" — he picked two of five looks. Beta part `hpbar` (BETA_FEATURES /
 BETA_C, `hpOn_()`): the weekly check-in's score (`homeHealth_`: this week's, else last week's until it is in) as a game's health — a thin bar
-under your photo (`.hpAv` / `hpAvBar_`, like the bar over a character's head) and a row in the dashboard card right after the habits
+under your photo (`.hpAv` / `hpAvatarBar_`, like the bar over a character's head, with ❤️ beside it and "Health" under it — `.hpAvHeart`, `.hpAvLbl`) and the score beside it (`.hpAvNum`); a tap on it (`.hpAvBtn[data-hpbreak]`, a capturing document listener) opens the breakdown
+(`hpBreakOpen_` → `#hpRoot` / `#hpSheet`, drawn outside #main): the score as "the average of your answers", this year's average over the
+weekly check-ins (`hpYear_`, `#hpSheetYear`), each answer and what it gave out of 10 by compositeOf's own rule (`HP_PARTS` / `hpParts_`,
+`[data-hppart]`, ▲/▼ on last week), Open My Health (`#hpSheetGo`), ✕ / the dim / Esc to close and a row in the dashboard card right after the habits
 (`dashBodyHtml_` adds `row:hp`, `hpRowHtml_`, `#hpRow`): "HP", ten blocks filled to the score (`.hpSeg i.on`), the score, "Health · week n"
 and ▲/▼ on the week before. Green from 7, amber from 4.5, red below (`tone-hi|mid|lo|none`). No check-in → empty blocks and "Check in to fill
 your bar" (`data-gohealth="open"`); a Tuesday before this week's is in → the blocks glow and say so (`.due`); a hard week (below 4.5) → "A hard
@@ -6566,6 +6598,8 @@ Prayer and fasting, Unity, Humility, Gratitude, Identity), then reading groups a
   Under the verse the pop-up has **📖 Today's reading** (`votdReadHtml_`, `#votdRead`): each plan you are on, its day, each
   passage a box (`[data-votdtick]`, the Bible page's `bibTick_`) and its name opening the reader (`[data-votdread]`); on no plan,
   **Start reading the Bible in a year** (`#votdBibStart` → the year plan's page). bible-plans.js loads when it opens. Khmer §190.
+- **The strip's colours drift slowly** (Dec 2026, Andrew): its three colour layers are 200% wide and wander (`votdStripDrift`, 22 s), the grain
+  shifts (`votdGrainDrift`); none under reduced motion. The pop-up's glows already drifted (`votdDrift`).
 - tests/test-votd.mjs (server, a stand-in ESV), tests/test-votd-ui.mjs. Khmer §184. sw.js SHELL v43.
 
 ## The Bible: reading plans (teams/37-bible.js, Dec 2026, Andrew — step 2 of the Bible section)

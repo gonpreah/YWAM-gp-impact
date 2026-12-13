@@ -10609,3 +10609,52 @@ Students left HR for Admin → Add people. Claude's drafts, not yet reviewed; th
 - Staff → បុគ្គលិក
 - Students → សិស្ស
 - Teams → ក្រុម
+
+## 268. No Gmail: a username and PIN on a school's link (43-teamapp.js, Dec 2026)
+
+Shown on the join page once a student has picked or typed their name; the error lines show under it.
+
+- No Gmail? Make a username and PIN instead → គ្មាន Gmail ទេ? បង្កើតឈ្មោះអ្នកប្រើ និងលេខ PIN ជំនួសវិញ
+- Make a username and PIN → បង្កើតឈ្មោះអ្នកប្រើ និងលេខ PIN
+- e.g. sokha.dts → ឧ. sokha.dts
+- PIN (4 numbers) → លេខ PIN (លេខ ៤ ខ្ទង់)
+- The same PIN again → លេខ PIN ដដែលម្តងទៀត
+- Write them down. Next time, sign in on the YWAM GP Portal with this username and PIN, then tap Go to GP app. → សូមកត់ទុក។ លើកក្រោយ សូមចូលក្នុង YWAM GP Portal ដោយប្រើឈ្មោះអ្នកប្រើ និងលេខ PIN នេះ រួចចុច ទៅកាន់កម្មវិធី GP។
+- Make my account → បង្កើតគណនីរបស់ខ្ញុំ
+- A username is 2 to 20 letters or numbers (a dot, dash or _ is fine too), no spaces. → ឈ្មោះអ្នកប្រើមានអក្សរ ឬលេខពី ២ ដល់ ២០ (អាចប្រើចំណុច សញ្ញាដាច់ ឬ _ ក៏បាន) គ្មានដកឃ្លា។
+- The PIN is 4 numbers. → លេខ PIN មានលេខ ៤ ខ្ទង់។
+- The two PINs aren’t the same — type them again. → លេខ PIN ទាំងពីរមិនដូចគ្នាទេ — សូមវាយម្តងទៀត។
+- That username is taken — choose another. → ឈ្មោះអ្នកប្រើនេះមានគេប្រើហើយ — សូមជ្រើសរើសឈ្មោះផ្សេង។
+- You’ve already joined — sign in with the Google account or username you used before. → អ្នកបានចូលរួមរួចហើយ — សូមចូលដោយប្រើគណនី Google ឬឈ្មោះអ្នកប្រើដែលអ្នកបានប្រើពីមុន។
+
+## 269. Live views: a school's student app and a team's app, for staff (05-admin-hr.js, 62-students.js, 43-teamapp.js, Dec 2026)
+
+The bar over a read-only student or team app staff open; "See it as" picks the class or one student.
+
+- Could not open the student app → មិនអាចបើកកម្មវិធីសិស្សបានទេ
+- {school} as its students see it — live, read only → {school} ដូចដែលសិស្សរបស់វាឃើញ — ផ្ទាល់ អានបានតែប៉ុណ្ណោះ
+- Viewing {name}’s app — live, read only → កំពុងមើលកម្មវិធីរបស់ {name} — ផ្ទាល់ អានបានតែប៉ុណ្ណោះ
+- See it as → មើលជា
+- The class · {school} → ថ្នាក់ · {school}
+- Refresh → ធ្វើឲ្យថ្មី
+- See the student app → មើលកម្មវិធីសិស្ស
+- {n} in it → {n} នាក់នៅក្នុងនោះ
+- See {school}’s student app → មើលកម្មវិធីសិស្សរបស់ {school}
+- You’re seeing {team}’s app as they see it — live: their dates, numbers, strengths and schedule. Nothing you change here is kept. → អ្នកកំពុងមើលកម្មវិធីរបស់ {team} ដូចដែលពួកគេឃើញ — ផ្ទាល់៖ កាលបរិច្ឆេទ លេខ ចំណុចខ្លាំង និងកាលវិភាគរបស់ពួកគេ។ អ្វីដែលអ្នកផ្លាស់ប្តូរនៅទីនេះមិនត្រូវបានរក្សាទុកទេ។
+
+## 270. Which DTS: naming a DTS school so its link is for it alone (62-students.js, Dec 2026)
+
+On a campus's plain DTS card (Admin → Add people → Students, and My Ministry → Our students).
+
+- Say which DTS this is first, so its link is for that school and nobody else. → សូមប្រាប់ជាមុនសិនថាវាជា DTS មួយណា ដើម្បីឲ្យតំណរបស់វាសម្រាប់តែសាលានោះ ហើយមិនសម្រាប់អ្នកផ្សេង។
+- Set up a DTS school, so its students and its link belong to it. → រៀបចំសាលា DTS មួយ ដើម្បីឲ្យសិស្ស និងតំណរបស់វាជាកម្មសិទ្ធិរបស់សាលានោះ។
+- Which DTS? → DTS មួយណា?
+- e.g. October 2026 → ឧ. ខែតុលា ២០២៦
+- Ends (if known) → បញ្ចប់ (បើដឹង)
+- Make it this school → ធ្វើឲ្យវាជាសាលានេះ
+- Set up a DTS school → រៀបចំសាលា DTS មួយ
+- Say which DTS — for example October 2026. → សូមប្រាប់ថា DTS មួយណា — ឧទាហរណ៍ ខែតុលា ២០២៦។
+- Add the day it starts, or the year in its name. → សូមបន្ថែមថ្ងៃដែលវាចាប់ផ្តើម ឬឆ្នាំនៅក្នុងឈ្មោះរបស់វា។
+- Check the name and the dates. → សូមពិនិត្យឈ្មោះ និងកាលបរិច្ឆេទ។
+- Only admins and the DTS staff can do this. → មានតែអ្នកគ្រប់គ្រង និងបុគ្គលិក DTS ទេដែលអាចធ្វើការនេះបាន។
+- {school} is set up — its link is for it alone. → {school} ត្រូវបានរៀបចំហើយ — តំណរបស់វាសម្រាប់តែសាលានោះប៉ុណ្ណោះ។
