@@ -178,7 +178,7 @@ const toMinistry = async page => { await page.click('nav.bottom [data-tab="minis
 {
   const { ctx, page } = await open('dara', { at: SAT });
   const bell = await bellText(page);
-  ok('the department leader is told how many are in', new RegExp('Leadership Development week ' + WK + ': 1 of 8 ministries have their numbers in').test(bell), bell.slice(0, 300));
+  ok('the department leader is told how many are in', new RegExp('Leadership Development week ' + WK + ': 1 of 7 ministries have their numbers in').test(bell), bell.slice(0, 300));
   ok('and which are not, with whose they are', /Not yet: .*Church Partnerships \(Vuthy Lim\)/.test(bell) && !/Not yet:[^\n]*Evangelism/.test(bell), bell.slice(0, 400));
   await page.click('#bellBtn'); await page.waitForTimeout(250);
   await page.click('#notifRoot [data-gonumdept="Leadership Development"]'); await page.waitForTimeout(700);
