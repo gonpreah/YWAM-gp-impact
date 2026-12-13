@@ -87,6 +87,7 @@ const qr = await call('studentCall', ['sokha@example.org', j1.token, 'evMyRef', 
 ok('… and their own invite QR', qr.ok && /^[a-zA-Z0-9]{4,12}$/.test(qr.ref || ''), JSON.stringify(qr).slice(0, 200));
 const op = await call('evOpen', [qr.ref, false, '']);
 ok('… whose page says it was shared by them', op.ok && op.from && op.from.name === 'Sokha', JSON.stringify(op.from));
+ok('… and Poipet’s page has the JESUS film built in', (op.links || []).some(l => l.id === 'l_jesus' && /youtu\.be\/cw59NPLVTPY/.test(l.url)), JSON.stringify(op.links));
 
 /* ---------- the pages ---------- */
 const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.png': 'image/png', '.woff2': 'font/woff2' };

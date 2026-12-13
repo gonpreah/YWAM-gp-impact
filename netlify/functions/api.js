@@ -25229,9 +25229,14 @@ function cleanEvPage_(x, campus) {
   return { title: evText_(x.title || d.title, EV_MAX.title), intro: evText_(x.intro || d.intro, EV_MAX.intro),
     cn: { on: cn.on !== false, place: evText_(cn.place, EV_MAX.label), note: evText_(cn.note, EV_MAX.note) }, links: links };
 }
+/* links built in for a campus (Dec 2026, Uriah: the JESUS film for the Poipet DTS's outreach): filled in wherever that link is still
+   empty, on the starting page and on a page saved without it; an admin can change it (or take the link off) as any other */
+const EV_BUILT_IN = { poipet: { l_jesus: 'https://youtu.be/cw59NPLVTPY' } };
 async function evPage_(campus) {
   const all = await readJSON('evPage', {}), saved = all && all[campus];
-  return saved ? cleanEvPage_(saved, campus) : evPageDefault_(campus);
+  const page = saved ? cleanEvPage_(saved, campus) : evPageDefault_(campus), built = EV_BUILT_IN[campus] || {};
+  (page.links || []).forEach(function (l) { if (l && !l.url && built[l.id]) l.url = built[l.id]; });
+  return page;
 }
 /* the next Community Night from today, by the rota's weekday and time — a date marked "no Community Night" skipped */
 function evNextCn_(rotaDoc) {
