@@ -202,7 +202,8 @@ mem.dailyLogs = [{ staffId: 'st5', date: today, habits: { bible: true, prayer: t
   else {
     await page.evaluate(() => { S.santaFlyMs = 20000; });
     await page.waitForSelector('#santaFly', { timeout: 8000 });
-    ok('a few seconds after the app opens, Santa flies across', await page.evaluate(() => { const b = document.getElementById('santaFly'); return !!b && getComputedStyle(b).position === 'fixed' && b.getAttribute('aria-label') === 'Catch Santa' && /🎅/.test(b.textContent); }));
+    ok('a few seconds after the app opens, Santa flies across', await page.evaluate(() => { const b = document.getElementById('santaFly'); return !!b && getComputedStyle(b).position === 'fixed' && b.getAttribute('aria-label') === 'Catch Santa' && !!b.querySelector('.santaMan svg') && !!b.querySelector('.santaGrump svg'); }));
+    ok('… drawn with a white beard, and the little green grump rides along', await page.evaluate(() => { const b = document.getElementById('santaFly'); const fills = [...b.querySelectorAll('.santaMan svg path')].map(p => p.getAttribute('fill')); return fills.includes('#FFFFFF') && [...b.querySelectorAll('.santaGrump svg path')].some(p => p.getAttribute('fill') === '#7BB33A'); }));
     if (process.env.GP_SHOT) { await page.waitForTimeout(9000); await page.screenshot({ path: process.env.GP_SHOT + '/santa.png' }); }
     const before = await page.evaluate(() => S.game.me.pts);
     await page.evaluate(() => { S.santaGapMs = 400; S.santaFlyMs = 1500; document.getElementById('santaFly').click(); });

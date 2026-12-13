@@ -603,7 +603,7 @@ function bindAway(){
   bindPip_();
   if(typeof bindCall_==='function') bindCall_();   // call the coach (48-call.js)
   if(typeof bindCoach_==='function') bindCoach_();   // the coach (45-coach.js)
-  bindJobs_();   // jobs and the year's plan (39-jobs.js)   // performance improvement plans: Mentorship's cards and a plan's page (33-pip.js)
+  bindJobs_(); if(typeof bindLifeGame_==='function') bindLifeGame_(); if(typeof bindUofn_==='function') bindUofn_(); if(typeof bindHome_==='function') bindHome_(); if(typeof bindTaskWins_==='function') bindTaskWins_(); if(typeof bindVision_==='function') bindVision_(); if(typeof bindBeta_==='function') bindBeta_(); if(typeof bindHomeWidgets_==='function') bindHomeWidgets_();   // the life game (54-lifegame.js)   // jobs and the year's plan (39-jobs.js)   // performance improvement plans: Mentorship's cards and a plan's page (33-pip.js)
   bindTests_();
   bindLibPlus_();
   bindHosp();
@@ -1275,6 +1275,7 @@ function bind(){
   document.querySelectorAll('[data-tab]').forEach(function(b){
     b.onclick=function(){ gpTap(); var v=b.getAttribute('data-tab');
       if(v==='ministry') S.mmTab='ministry';
+      if(v==='calendar'){ S.cal=null; S.calFrom=null; }
       if(v==='library'){ if(S.view==='library'){ S.libBook=null; S.libStep=null; } libLoad_(); }
       S.view=v; S.mentee=null; S.person=null; render(); };
   });
@@ -2025,7 +2026,7 @@ function refreshAll(){
    ?fresh). If the page itself came from the offline copy (the worker leaves a
    note in the gp-meta cache), the first pull that reaches the server reloads. */
 /* the page and its code (teams/*) — a change to any of them is a new version */
-var GP_VER_FILES=['teams.html','teams/teams.css','teams/01-core.js','teams/02-goals-okrs.js','teams/03-library-org.js','teams/04-ministry-strengths.js','teams/05-admin-hr.js','teams/06-numbers-contract.js','teams/07-health-leave.js','teams/08-team-profile.js','teams/09-finance.js','teams/10-review360.js','teams/12-tasks.js','teams/13-calendar.js','teams/15-khmer.js','teams/16-dts.js','teams/17-tests.js','teams/18-library-plus.js','teams/19-ux.js','teams/20-game.js','teams/21-voice.js','teams/22-setup.js','teams/23-structure.js','teams/24-school.js','teams/25-intercession.js','teams/26-worship.js','teams/27-meeting.js','teams/28-rocks.js','teams/24-school.js','teams/11-bind-boot.js','finance.js','km.js','library.js', 'teams/29-report.js', 'teams/30-boardroom.js','teams/31-today.js','teams/32-kitchen.js','teams/33-pip.js','teams/34-myfinance.js','teams/35-worshiphub.js','teams/36-outreach.js','teams/37-bible.js','bible-plans.js','teams/38-srmin.js','teams/39-jobs.js','teams/40-rota.js','teams/41-mbook.js','teams/42-tour.js','teams/43-teamapp.js','teams/46-cninvite.js','teams/47-invite.js','teams/48-call.js','teams/51-churches.js','teams/50-cafeev.js','teams/49-evhub.js','teams/45-coach.js','teams/44-localout.js','teams/52-hospfin.js','teams/53-ydcfin.js','socials.js'];
+var GP_VER_FILES=['teams.html','teams/teams.css','teams/01-core.js','teams/02-goals-okrs.js','teams/03-library-org.js','teams/04-ministry-strengths.js','teams/05-admin-hr.js','teams/06-numbers-contract.js','teams/07-health-leave.js','teams/08-team-profile.js','teams/09-finance.js','teams/10-review360.js','teams/12-tasks.js','teams/13-calendar.js','teams/15-khmer.js','teams/16-dts.js','teams/17-tests.js','teams/18-library-plus.js','teams/19-ux.js','teams/20-game.js','teams/21-voice.js','teams/22-setup.js','teams/23-structure.js','teams/24-school.js','teams/25-intercession.js','teams/26-worship.js','teams/27-meeting.js','teams/28-rocks.js','teams/24-school.js','teams/11-bind-boot.js','finance.js','km.js','library.js', 'teams/29-report.js', 'teams/30-boardroom.js','teams/31-today.js','teams/32-kitchen.js','teams/33-pip.js','teams/34-myfinance.js','teams/35-worshiphub.js','teams/36-outreach.js','teams/37-bible.js','bible-plans.js','teams/38-srmin.js','teams/39-jobs.js','teams/40-rota.js','teams/41-mbook.js','teams/42-tour.js','teams/43-teamapp.js','teams/46-cninvite.js','teams/47-invite.js','teams/48-call.js','teams/51-churches.js','teams/50-cafeev.js','teams/49-evhub.js','teams/45-coach.js','teams/44-localout.js','teams/52-hospfin.js','teams/53-ydcfin.js','teams/54-lifegame.js','teams/55-uofn.js','teams/56-home.js','teams/57-taskwins.js','teams/58-vision.js','teams/59-beta.js','teams/60-homew.js','socials.js'];
 if(gpTasksApp_()) GP_VER_FILES=['tasks.html'].concat(GP_VER_FILES.slice(1));   // the tasks app's page is tasks.html
 /* On the site the page names every file by its contents (scripts/stamp-assets.mjs: file?v=<hash>), so a change to any of
    them is a change to the page itself — one HEAD, not one a file (Dec 2026, Netlify's bill: ~55 requests every open). */
@@ -2113,7 +2114,10 @@ gpPullToRefresh(function(){ return gpPullRefresh_(); }, { blocked: function(){ r
     if(tag === 'TEXTAREA' || tag === 'SELECT') return true;
     return tag === 'INPUT' && !NO_KB[(el.type || 'text').toLowerCase()];
   }
-  function settle(){ window.scrollTo(window.pageXOffset, window.pageYOffset); }
+  /* a nudge of one pixel and back: scrolling to where the page already is can be skipped by WebKit, and then fixed things
+     (the bottom bar) stay where a keyboard or a photo / file picker left them — halfway up the screen (Dec 2026) */
+  function settle(){ var x = window.pageXOffset, y = window.pageYOffset; window.scrollTo(x, y > 0 ? y - 1 : y + 1); window.scrollTo(x, y); }
+  function settleSoon(){ settle(); setTimeout(settle, 350); setTimeout(settle, 900); }
   /* how much of the page the keyboard covers, as --kb on <html>: the bottom sheets (.gtSheet, .schedSheet)
      sit that much higher and shrink to fit above it (Andrew, Oct 2026: "the keyboard covers the name"
      — a fixed sheet at bottom:0 stays put under the keyboard, since the page itself does not shrink) */
@@ -2121,10 +2125,13 @@ gpPullToRefresh(function(){ return gpPullRefresh_(); }, { blocked: function(){ r
     var kb = up ? Math.max(0, Math.round(window.innerHeight - vv.height - vv.offsetTop)) : 0;
     document.documentElement.style.setProperty('--kb', kb + 'px');
   }
-  var full = vv.height, width = vv.width, settleNext = false;
+  var full = vv.height, width = vv.width, settleNext = false, shrunk = false;
   function update(){
-    if(Math.abs(vv.width - width) > 1){ width = vv.width; full = vv.height; }   // the phone was turned
+    if(Math.abs(vv.width - width) > 1){ width = vv.width; full = vv.height; shrunk = false; }   // the phone was turned
     if(vv.height > full) full = vv.height;
+    /* the screen came back to full size after something took a big part of it (a keyboard, a picker) — whatever had focus */
+    if(vv.height < full - KB_MIN) shrunk = true;
+    else if(shrunk && vv.height >= full - 2){ shrunk = false; if(!document.body.classList.contains('kbOpen')) settleSoon(); }
     var up = bringsKeyboard(document.activeElement) && vv.height < full - KB_MIN;
     kbVar(up);
     var was = document.body.classList.contains('kbOpen');
@@ -2146,6 +2153,10 @@ gpPullToRefresh(function(){ return gpPullRefresh_(); }, { blocked: function(){ r
   /* focus moving to the next box is a focusout then a focusin: wait a beat so
      the bar does not flash up between two fields */
   document.addEventListener('focusout', function(){ setTimeout(update, 60); });
+  /* back from a photo or file picker (Read my transcript, a photo, a document): it may never resize the page we can see */
+  document.addEventListener('change', function(e){ var t = e.target; if(t && t.tagName === 'INPUT' && t.type === 'file') settleSoon(); }, true);
+  document.addEventListener('visibilitychange', function(){ if(document.visibilityState === 'visible') setTimeout(function(){ update(); settleSoon(); }, 60); });
+  window.addEventListener('pageshow', function(){ setTimeout(settleSoon, 60); });
 })();
 gpSelectNumberOnFocus();   // tapping a number box types over it, rather than beside the 0
 gpInstallPrompt();

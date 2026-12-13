@@ -71,7 +71,7 @@ async function open(user, opts) {
   page.on('console', m => { if (m.type() === 'error' && !/net::|ERR_/.test(m.text())) errors.push('CONSOLE ' + m.text()); });
   page.on('dialog', d => d.accept());
   await page.route('**fonts.g**', r => r.abort());
-  await page.addInitScript(a => { localStorage.setItem('gp-staff', JSON.stringify({ user: a.u, pin: '1234' })); }, { u: user });
+  await page.addInitScript(a => { localStorage.setItem('gp-home-classic', '1'); localStorage.setItem('gp-staff', JSON.stringify({ user: a.u, pin: '1234' })); }, { u: user });
   await page.goto(BASE + '/teams.html' + (opts.q || ''), { waitUntil: 'load' });
   await page.waitForSelector('nav.bottom button', { timeout: 15000 });
   await page.waitForTimeout(700);
@@ -454,6 +454,16 @@ const kInboxId = (mem) => ((mem.gpTasks.lists || []).find(l => l.scope === 'pers
   const names = await page.evaluate(() => { const other = S.me.campus === 'poipet' ? 'siemreap' : 'poipet';
     return [gptTitle_({ scope: 'ministry', dept: 'Community Service', ministry: 'Cafe', title: 'Cafe', campus: S.me.campus }), gptTitle_({ scope: 'ministry', dept: 'Community Service', ministry: 'Cafe', title: 'Cafe', campus: other })]; });
   ok('a list from the other campus is named with its campus, ours is not', names[0] === 'Cafe' && /^Cafe · (Poipet|Siem Reap)$/.test(names[1]), names.join(' / '));
+  /* one tick is one campus's list (Dec 2026, Andrew: "why does Outreach Teams Poipet show up in my tasks lists?") */
+  const shown = await page.evaluate(() => { const other = S.me.campus === 'poipet' ? 'siemreap' : 'poipet', keep = S.gpt;
+    const L = (id, campus) => ({ id, scope: 'ministry', dept: 'Community Service', ministry: 'Outreach Teams', title: 'Outreach Teams', campus, mine: false });
+    S.gpt = Object.assign({}, keep, { canAll: true, lists: [L('ot_here', S.me.campus), L('ot_there', other)], filter: { keys: ['Community Service|Outreach Teams'] } });
+    const a = gptLists_(null).map(x => x.id), keyThere = gptKeyOf_(L('x', other));
+    S.gpt.filter = { keys: [keyThere] }; const b = gptLists_(null).map(x => x.id);
+    S.gptFilterDraft = []; const html = gptFilterHtml_(); S.gpt = keep;
+    return { a, b, keyThere, two: (html.match(/data-gptf=/g) || []).length, named: /Community Service · [^<]*(Poipet|Siem Reap)/.test(html) }; });
+  ok('ticking Outreach Teams shows our campus\'s list only, not the other campus\'s', shown.a.join() === 'ot_here', JSON.stringify(shown));
+  ok('… the other campus\'s is its own tick, named with its campus', shown.b.join() === 'ot_there' && /^(poipet|siemreap):Community Service\|Outreach Teams$/.test(shown.keyThere) && shown.two === 2 && shown.named, JSON.stringify(shown));
   await ctx.close();
 }
 ok('no page errors', errors.filter(e => !/status of 502/.test(e)).length === 0, errors.filter(e => !/status of 502/.test(e)).slice(0, 3).join(' | '));

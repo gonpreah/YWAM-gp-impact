@@ -100,7 +100,7 @@ const lum = (c) => { const m = String(c).match(/[\d.]+/g).map(Number); const f =
 const look = (page) => page.evaluate(() => {
   const cs = (sel, p) => { const e = document.querySelector(sel); return e ? getComputedStyle(e)[p] : ''; };
   return { header: cs('header', 'backgroundColor'), headerInk: cs('header .brandKh', 'color'), logo: cs('#brandLogo', 'filter'),
-    page: cs('body', 'backgroundColor'), hero: cs('.myHero', 'backgroundColor'), heroInk: cs('.myHero .heroWLabel', 'color'),
+    page: cs('body', 'backgroundColor'), hero: cs('.myHero', 'backgroundColor'), heroInk: cs(document.querySelector('.myHero .heroWLabel') ? '.myHero .heroWLabel' : '.myHero .homeBaseCell', 'color'),
     strip: cs('#votdStrip', 'color'), wash: getComputedStyle(document.getElementById('votdStrip'), '::before').backgroundColor,
     html: getComputedStyle(document.documentElement).backgroundColor,
     tc: [...document.querySelectorAll('meta[name="theme-color"]')].map((m) => m.content) };
@@ -139,13 +139,13 @@ const look = (page) => page.evaluate(() => {
   ok('dark: the header is near-black, the words light', lum(L.header) < 0.02 && lum(L.headerInk) > 0.7, L.header);
   ok('dark: the logo is drawn as it is', L.logo === 'none', L.logo);
   ok('dark: My Home\'s card is dark', lum(L.hero) < 0.02, L.hero);
-  ok('dark: the verse strip has no wash, white words', /rgba\(0, 0, 0, 0\)/.test(L.wash) && lum(L.strip) > 0.9, L.wash);
+  ok('dark: the verse strip has no wash, light words', /rgba\(0, 0, 0, 0\)/.test(L.wash) && lum(L.strip) > 0.7, L.wash);
   await ctx.close();
 }
 /* ---------- a card with the reader's own photo keeps its dark look in light mode ---------- */
 {
   const { ctx, page } = await open('kanha', { theme: 'light' });
-  const c = await page.evaluate(() => { const h = document.querySelector('.myHero'); h.classList.add('custom'); const r = { bg: getComputedStyle(h).backgroundColor, ink: getComputedStyle(h.querySelector('.heroWLabel')).color }; h.classList.remove('custom'); return r; });
+  const c = await page.evaluate(() => { const h = document.querySelector('.myHero'); h.classList.add('custom'); const r = { bg: getComputedStyle(h).backgroundColor, ink: getComputedStyle((h.querySelector('.heroWLabel') || h.querySelector('.homeBaseCell'))).color }; h.classList.remove('custom'); return r; });
   ok('light: a card with its own picture keeps light words on dark', lum(c.ink) > 0.7 && lum(c.bg) < 0.02, JSON.stringify(c));
   await ctx.close();
 }

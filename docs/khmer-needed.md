@@ -10460,7 +10460,33 @@ YDC's Finance tab on My Ministry: the term's students (paid / not paid — never
 | 🖨️ Printing | 🖨️ ការបោះពុម្ព |
 | Tab: Finance | ហិរញ្ញវត្ថុ |
 
-## 259. YDC's other income (53-ydcfin.js, Dec 2026)
+## 259. The life game (teams/54-lifegame.js) — in the file, not km.js
+Every Khmer line of the life game is written beside its English inside `public/teams/54-lifegame.js`: the screen's words
+(`LG_TX`), the six stats (`LG_STATS`), the ten characters — name, one line, special moves, weak spots (`LG_CLASSES`) — the
+eighteen games (`LG_GAMES`) and the six life stages (`LG_STAGES`). Drafts by Claude, not yet read by a native speaker. To
+check first: "game" is ហ្គេម throughout; "quest" is បេសកកម្ម; the character names (អ្នកត្រួសត្រាយ, អ្នកប្រកាស, អ្នកគង្វាល, អ្នកប្រាជ្ញ,
+អ្នកយាម, អ្នកសាងសង់, អ្នកយុទ្ធសាស្ត្រ, អ្នកច្នៃប្រឌិត, ម្ចាស់ផ្ទះ, មេក្រុម); and the line "if you end up isolated, you lost the game".
+
+
+## §260 A quarter away, and why (Dec 2026)
+The year's plan and the life game ask why someone is away for a quarter, and offer serving at our other campus.
+
+| English | Khmer (draft) |
+|---|---|
+| Serve at our other campus | បម្រើនៅទីតាំងមួយទៀតរបស់យើង |
+| Which base, and why? | មូលដ្ឋានណា ហើយហេតុអ្វី? |
+| What would you do there, and why? | អ្នកនឹងធ្វើអ្វីនៅទីនោះ ហើយហេតុអ្វី? |
+| Which school, and why? | សាលាណា ហើយហេតុអ្វី? |
+| Where, for how long, and why? | នៅឯណា រយៈពេលប៉ុន្មាន ហើយហេតុអ្វី? |
+| When, for how long, and why? | ពេលណា រយៈពេលប៉ុន្មាន ហើយហេតុអ្វី? |
+
+## §261 My UofN degree (Dec 2026)
+The ☰ item and the Tests tile. The page's own words are {en, km} in teams/55-uofn.js (`UO_TX`), drafts. UofN course names stay in English.
+
+| English | Khmer (draft) |
+|---|---|
+| My UofN degree | សញ្ញាបត្រ UofN របស់ខ្ញុំ |
+## 262. YDC's other income (53-ydcfin.js, Dec 2026)
 
 At the bottom of YDC's Income tab: money that isn't class fees (a gift, a donation, a fundraiser) — where it came from, how much, and which of YDC's funds it went into. Drafts by Claude, unreviewed.
 
@@ -10472,7 +10498,7 @@ At the bottom of YDC's Income tab: money that isn't class fees (a gift, a donati
 | e.g. a gift from a church, a fundraiser | ឧ. អំណោយពីព្រះវិហារ ការរៃអង្គាសប្រាក់ |
 | Gifts, donations, a fundraiser or anything else that isn’t class fees. | អំណោយ ការបរិច្ចាគ ការរៃអង្គាសប្រាក់ ឬអ្វីផ្សេងទៀតដែលមិនមែនជាថ្លៃសិក្សា។ |
 
-## 260. The advance tile: Cash and ABA apart (32-kitchen.js, Dec 2026)
+## 263. The advance tile: Cash and ABA apart (32-kitchen.js, Dec 2026)
 
 On the Overview of Kitchen Finance, Hospitality's Finance and YDC's Finance, the tile with the advance money still out says how much
 of it is cash and how much was sent to a joint ABA account, each on its own line. "ABA" is the bank's name and stays as it is. Drafts

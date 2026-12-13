@@ -1631,6 +1631,14 @@ schedules move into the app (nothing is written to Google).
     is `.orZoomable`, `data-orw` / `data-orhrs` on `#toWeek`), `bindTeamOut_` calls `orZoomBind_`, the now line moves by `orZpx_`;
     the same `gp-or-zoom` level. No swipe there either: ‹ › change the week.
   - tests/test-outreach-ui.mjs, test-team-app.mjs. Khmer §252.
+  - **Easier to move, and ⛶ Full screen** (Dec 2026, Andrew: "still hard to slide and move"): the pinch listener on the week is passive
+    (it was a non-passive touchmove on the whole box, so the phone waited on the page before every drag); an iPhone's own zoom is
+    stopped by cancelling Safari's `gesturestart` / `gesturechange` instead, Chrome's by the box's `touch-action: pan-x pan-y`. The
+    weeks can't start a text selection or the iPhone callout (`user-select:none`, `-webkit-touch-callout:none`) and are never a pull
+    to refresh (`data-noptr` on all three). The zoom bar's **⛶** (`#orFsGo`, `orFull_`, `OR_FULL` for the visit) puts the week on the
+    whole screen (`.orWkBox.full`, `.orZoom.full` fixed; `body:has(.orWkBox.full)` hides the bottom bar and stops the page scrolling),
+    its bar ‹ − ⤢ ＋ › ✕ (`#orFsPrev` / `#orFsNext` press the page's own week arrows, `#orFsClose` or Esc closes); ⤢ fits the
+    screen's height there. On a team's week, the calendar's week and the team app's week alike.
 - **☰ Coming up and the Now line** (Dec 2026, Andrew: "in the outreach teams my ministry section … a list of what coming … different color
   coordination with the different teams. and show a line in wheres its at in the time of day"): the calendar has **Month · Week · Coming up**
   (`S.or.cview='list'`, `orCalListHtml_`, `#orCalList`): the ticked teams' visits from today, day by day (empty days left out, arrivals and
@@ -2630,6 +2638,48 @@ week strip / input: two tabs.
   Focus areas list. The board doc still keeps `areas` and a card its `area` (nothing reads them; the server is unchanged),
   in the campus boards and the Advisory Board's room alike.
 - tests: test-lead-roles-ui, test-lead-meeting-ui, test-ministry-tools-ui, test-lead-board-page. Khmer §150.
+
+## My Home with four widgets, in beta (teams/60-homew.js, Dec 2026, Uriah and Andrew)
+"Turn the rocks, weekly goals, tasks and scorecard into 4 app-size widgets … clickable to open them into a full page … like when you open an
+app … a button that says go back to home … the habit tracker back in the main dashboard … the Bible a bit more muted." From the preview
+they approved (previews/home-widgets.html). Beta part `home` (59-beta.js): while it is on (`hwOn_`), `homeFocusHtml_` (56-home.js) returns
+`homeWidgetsHtml_()`: the dashboard card with its habit row (`dashHide_` no longer hides it), the verse of the day in its own card
+(`.hmVerseCard`; not under my name — 02-goals-okrs.js), the four widgets (`#hmWidgets`, `[data-hmw="rocks|goals|tasks|score"]`: a ring and bars
+for rocks, a ring for the week's goals, this week's tasks by day with late in red, the Scorecard's 13 weeks of green / red), Coming up. A tap
+opens `S.hmOpen` (`#hmFull[data-hmfull]`): the part of My Home that was there before (hmQuarterHtml_, the goals card, the tasks without the
+habits, my ministry's `scoreBoardHtml_`), zooming up from the widget (`hwZoom_`, a clip-path animation, none under reduced motion), **← Home**
+(`#hmBack`) zooming back. tests/test-vision.mjs. sw.js SHELL v71.
+
+## Beta: new parts for leaders and admins first (teams/59-beta.js; api.js "Beta", Dec 2026, Uriah)
+"Things that we're developing … but not push out to the public … us as admin and leadership teams can be using it."
+- **Beta testers** (`betaTester_` in api.js): **admins only** for now (Dec 2026, Uriah: "just our admins"; first it was admins, Campus Leadership and YWAM GP's leadership team). A part
+  listed in `BETA_FEATURES` (api.js) and `BETA_C` (59-beta.js) — today `vision`, `coach`, `call` — is on for them, and for everyone
+  once an admin opens it (blob `beta` = {open: {feature: {at, by}}}, `betaRelease(user, pin, feature, open)`).
+- The boot's `beta` (`betaOut_`, in BOOT_KEYS) → `S.beta` = {tester, open, admin}; the page asks `featureOn_(id)` wherever it offers
+  the part (the Vision tab in `LW_ROLES` and on YWAM GP's My Ministry, the vision card and page, the rock form's goal picker, the
+  coach button `coachOn_`, the call `callOk_`). Parts that cost money or call out are refused on the server too (`betaOk_` →
+  err `beta`: coachTurn, callHear, callTurn, callSay).
+- **Live view / beta view** (Dec 2026, Uriah: "a live view and a dev view … a toggle"): a tester sees the parts in beta while their **Beta view** switch is on — on unless they switch it off (`gp-beta-view` = '0' on the phone, `betaViewOn_`; `#betaViewBtn` on the Beta page and in Profile & settings, `betaSwitchHtml_`); off, they see what everyone sees. While it is on, a bar sits on top of every page (`#betaBar`, Switch off). `featureOn_(f)` = opened to everyone, or the beta view on.
+- ☰ → **🧪 Beta** (`S.view='beta'`, testers only, `betaHtml_`): each part with where it is, Open it, and for admins **Open to
+  everyone** / **Back to beta** (`[data-betarel]`). A part still in beta carries a small 🧪 Beta tag (`betaTag_`).
+- To put a new part in beta: add it to `BETA_FEATURES` and `BETA_C`, and gate it with `featureOn_('<id>')`. tests/test-vision.mjs.
+
+## Our vision: one plan for all of YWAM GP (teams/58-vision.js; api.js "Our vision", Dec 2026, Uriah)
+"Make sure we as a directors team and a leaders team have one of our tabs be the V/TO." EOS's Vision/Traction plan, in the app.
+- **Where**: a **Vision** tab on every Campus Leadership role's My Ministry (`vision` in `LW_ROLES` tabs, second) and on YWAM GP's
+  own My Ministry (`gpMinistryHtml_`, its first tab), a card on the YWAM GP page (`visionCardHtml_`, `#vsOpen`) and the page on its
+  own (`S.view='vision'`, `?view=vision`, ← YWAM GP). `visionBodyHtml_` draws it: why we exist, what we do, **multiplying campuses,
+  leaders and movements** (`data-vsmult`), our values, the 10-year target, the 3-year picture, the year's goals (`[data-vsgoal]`),
+  each with this quarter's rocks that serve it.
+- **Store**: blob `vision` = {doc: {why, what, multiplyTitle, multiply [{title, text}], values [{title, text}], tenYear, ten,
+  threeYear, three [lines], year, goals [{id 'g_…', title, finish, ways}]}, at, by, byName}; until saved `VISION_DEFAULT` (a
+  starting draft, said so on the page). `getVision` (any staff), `saveVision(user, pin, doc)` (`visionEditor_`: admins, anyone
+  holding a YWAM GP role or whose job is YWAM GP; `cleanVision_`; `empty`). The boot carries `vision` (`visionOut_`, in
+  BOOT_KEYS) → `S.vision`.
+- **Rocks point to a goal**: a rock's `goalId` (rockSave_ keeps only a real `g_…` id), picked in the rock form (`vsGoalPickHtml_`,
+  `#rkGoal`), shown on the rock as 🎯.
+- The edit form (`#vsEdit` → `#vsForm`, `[data-vsf]`, `[data-vsadd]` / `[data-vsrm]`, `#vsSave`) types into `S.vs.d` with no redraw.
+  The page's own words are inline {en, km} (`VS_TX`); what leadership writes shows as written. tests/test-vision.mjs. sw.js SHELL v69.
 
 ## Campus Leadership, restructured: Meeting · Rocks by department · projects under rocks (Dec 2026, Andrew)
 "The current navigation is cluttered and the way we do our meetings … follows the EOS framework and it conflicts our board kanban.
@@ -5636,6 +5686,7 @@ Myers-Briggs, Strengths and APEST tell us what staff are suited for which roles.
   "Away from the base (home assignment, outreach, travel)"); the four away choices (`JP_AWAY_C`) are buttons above each quarter's
   lists (`#jpAway`, `[data-jpaway]`, a tap again clears) and the first group in both lists; Pioneer stays under "Something else".
   Time off says to ask with a Leave Request nearer the time (`#jpAwayLeave`). The server's `JP_SPECIAL` has `x:timeoff`. Khmer §205.
+- **Our other campus, and why** (Dec 2026, Uriah: "take a quarter off … not there for the quarter … and then why, like doing a school outside or serving in another campus"): a fifth away choice, 🔁 **Serve at our other campus** (`x:campus`, in `JP_SPECIAL` / `JP_SPECIAL_C` / `JP_AWAY_C`), and each away choice's note asks why (`jpNoteLabel_`). **The life game's quarter cards offer the same** (`lgAwayHtml_` / `bindLgAway_` in 54-lifegame.js, `[data-lgawayq]`, `[data-lgaway="q|x:…"]`, `#lgAN_<q>`): a pick is the year's plan's first choice for that quarter and the why its note, saved to the plan as a draft (`lgJpSoon_` → `jobPlanSave`, not handed in). Khmer §260.
 - **🤖 Copy for my AI** (Dec 2026, Uriah: "copy all of their test results and all of the job descriptions to an AI chatbot … Gemini or
   Claude or ChatGPT … what job would they be best for … how they could grow"): a card on My plan and on Job descriptions
   (`jpAiCardHtml_`, `#jpAi_plan` / `#jpAi_jobs`, `[data-jpai]`, links `[data-jpaisite]`). `jpAiPrompt_()` makes one English text on
@@ -5670,6 +5721,153 @@ Claude … use this API for the app anytime we build interfaces with APIs or lik
   `coach` → `runCoachJob`, the answer in `voiceJob:<id>`), read with `voiceResult` every two seconds (`COACH_POLL_MS`); where the
   background door answers anything but 2xx the page asks `coachTurn` directly. Nothing of the conversation is kept once read.
 - tests/test-coach.mjs (server and page, a stand-in for Claude). Khmer §212. sw.js SHELL v53.
+
+## The life game — phase 1 of the game overhaul (teams/54-lifegame.js; api.js "The life game", Dec 2026, Uriah)
+"Turn it a bit more into a life plan … everyone clear on what they would do if they were outside of YWAM … game of life, pick your 2
+or 3 games … a retro gamey vibe … a character from their personality tests … a 10-year vision … voice it in … quarter by quarter."
+- **Where**: Jobs & your plan → first tab **🎮 My life game** (`S.jp.tab='game'`, `?view=jobs&tab=game`, `lifeGameHtml_` /
+  `bindLifeGame_`, `#lgScreen[data-lgstep]`; My plan's first screen has a banner to it, `#lgBanner`). Not in the preview, for
+  students, guests or the board (`lgOn_`). Seven screens (`LG_STEPS`, dots `[data-lgstep]`, `#lgNext` / `#lgBack`): start
+  (`#lgStart`) · **character** · **the map** · **games** · **vision** · **the year's quests** · **player card**.
+- **The character** is worked out on the page from the four tests, nothing stored (`lgMe_`, `lgRank_`, `lgStats_`): one of ten
+  classes (`LG_CLASSES`: Pioneer, Herald, Shepherd, Sage, Watchman, Builder, Strategist, Maker, Host, Captain — each weights the
+  fivefold gifts .3, Energy at work .3, GP Strengths' groups in the Top 10 .25 and the type's letters .15, over the tests taken),
+  six stat bars (`LG_STATS`: vision, voice, heart, wisdom, order, grit — `#lgStats [data-lgstat]`), special moves, weak spots,
+  who to party up with; male / female picks the picture (`[data-lgsex]`). No tests → locked (`#lgNoChar`, `#lgGoTests`).
+- **The map** (`LG_STAGES`, `[data-lgstage]`, the person's own decade marked from their birthday): character select → unlock
+  your games (20s) → play your game (30s) → specialise and train new players (40s) → build your own console (50s) → legend mode
+  (60s+). After Erik Erikson's stages, in our own words.
+- **Games** (`LG_GAMES`, 18 skill sets that open doors inside and outside YWAM — the server's `LG_GAMES` holds the same ids,
+  test-checked; `[data-lggame]`, three at most, the ones that fit the character first, each saying where to level it up at the
+  base; a typed one is `c:<name>`), and "If I were not in YWAM, I would be…" (`#lgIn_outside`).
+- **Vision** (`#lgIn_legacy` what I hope is said at the end, `#lgIn_v10`, `#lgIn_v5`, `#lgIn_v1`): each box can be **spoken**
+  (`[data-lgmic]`, `lgMic_` → `voiceAudio` → voice-background `hear` → `voiceResult`, the Gemini path of Talk it through; only
+  when `gvHearOk_()`).
+- **The year's quests** (`[data-lgq]`): each quarter shows the job picked in My plan (`S.jp.draft`), the game it levels up
+  (`#lgQG_<q>`), why (`#lgQW_<q>`) and a book from the Library on that game's topics (`#lgQB_<q>`, `lgBooksFor_`).
+- **Player card** (`#lgPlayer`): the character, games, outside YWAM, 10 years, the four quarters, and **My rocks** = the
+  rocks with my name on them this quarter (`lgMyRocks_`, read only); `#lgToPlan` goes on to hand in the year's plan.
+- **Server**: blob `lifeGame` = {people: {staffId: {sex, games, outside, legacy, v10, v5, v1, q: {'1'..'4': {game, why, book}}, at,
+  updated}}}, `mutateKey_`. `lifeGameGet(user, pin)` / `lifeGameSave(user, pin, rec)` (`cleanLifeGame_`; staff only).
+  **The person and their campus's leadership see it** (Dec 2026, Uriah: "make it viewable to leadership"): `jobPlansAll` answers
+  `games` {staffId: game} for the campus (`jpLeads_`: Campus Leadership, HR, admins), drawn folded in Everyone's plans
+  (`lgAllHtml_`, `#lgAll`, `[data-lgall]`); the game says so on its start screen (`priv`). No boot, roster, mentor or other
+  campus. Saved 900 ms after a change (`lgSoon_`).
+- **Rocks stay "Rocks"** (Dec 2026): a short-lived rename to "Main quests" app-wide was taken back before it went live (it clashed with the EOS words leadership trains with). Only the life game calls its own yearly plan "quests".
+- **The character is drawn, and its gear comes from the tests** (Dec 2026, Uriah: "helmet personality … weapons … the feet being the strengths"): `lgCharSvg_(gear, sex, w)` — one layered SVG (boy / girl), nothing stored. `lgGearOf_(me)`: **helmet** from the personality type's group (`lgHelmKey_`: NT / NF / SJ / SP, our own names), **weapon** from the first fivefold gift, **boots** from the strongest GP Strengths group, **shield** from the first Energy-at-work kind (`LG_GEAR`, 19 pieces, each {name, why, who}); a test not taken leaves its slot locked. The character screen shows the class's story (`LG_STORY`, `#lgStory`), the four pieces (`#lgGear`, `[data-lggear]` + `data-lggearkey`) and a folded armory of every piece with mine marked (`#lgArmory`, `[data-lgarm]`, `.mine`); the player card has the small drawing (`.lgHero.sm`). SVG colours are `fill` attributes from `LG_C`.
+- **Squad roles, skills and the hero roster** (Dec 2026, Uriah: "integrate some Mobile Legends themes" — the genre's feel in our own words and art; never that game's heroes, names, ranks or art): each class has a squad role (`LG_ROLES` / `LG_ROLE_OF`: Vanguard, Striker, Support, Tactician, Sentinel, Crafter; `#lgRole[data-lgrole]`); a skills bar (`lgSkillsHtml_`, `#lgSkills`, `[data-lgskill]` + `data-lgskillslot`): passive ← helmet, skills 1–3 ← weapon, boots, shield (`LG_SKILL`), ultimate ← the class (`LG_ULT`), a tap reads one (`#lgSkillInfo`, `S.lg.skill`); and **All heroes** (`lgRosterHtml_`, `#lgRoster`, `[data-lghero]`, mine `.mine`, second-best tagged) — a tap looks at another hero with the gear it usually carries (`lgTypicalGear_`, `lgPeekHtml_`, `#lgPeek[data-lgpeek]`, `S.lg.peek`, `#lgPeekBack`). `lgCharSvg_`'s 5th argument is a viewBox for a portrait. Nothing stored. **Each hero has its own look** (`LG_LOOK`: a boy's and a girl's hairstyle — spiky, crop, swoop, curly / long, bob, pony, bun, braid — a skin tone `LG_SKINS` and a hair colour `LG_HAIRS`; `lgLookOf_`, `lgHairBack_` / `lgHairFront_`; the svg carries `data-lglook`). **Faces too**: `lgFaceSvg_` draws the look's eyes (7), brows (5), nose (3), mouth (6) and one extra (glasses, round glasses, freckles, studs, mole, plaster, face paint); `LG_LOOK` gives each hero its own. **🎨 Make it yours** (Dec 2026, Uriah: "change their hair color, skin color, face … customize your character"; `lgCustomHtml_` / `bindLgCustom_`, `#lgCustomOpen`, `#lgCustom`, parts `[data-lgcpart]` Hair · Colours · Face · Extras, choices `[data-lglk="key|value"]` drawn as small heads by `lgHeadSvg_`, `#lgLookReset`, `#lgCustomDone`): kept as `look` {hair, hairCol, skin, eyes, brows, mouth, extra} on the person's life game (`cleanLgLook_` in api.js; `LG_LOOK_OPTS` on both sides, test-compared); only their own hero wears it (`lgMyLook_`: the character, the player card, the YOU tile).
+- The words are {en, km} in the file (`LG_TX`, `lg_()`), not km.js. **Next phases, not built**: rocks shown as quests and
+  scorecards as the score across My Ministry; DTS students' weekly review of the week and their 1-on-1s; each person's score
+  rolling up to their leader's; sharing a life plan with a mentor or leadership.
+- tests/test-life-game.mjs (server and page; `LG_SHOTS=<folder>` saves pictures). Khmer §259. sw.js SHELL v65.
+
+## What our tasks got done (api.js "What our tasks got done", teams/57-taskwins.js, Dec 2026, Uriah)
+"Remove this [My week] from our leadership dashboard, but track these things for our end of the year metrics just based on our task
+list … automatically infer from the different tasks what was accomplished … construction project finished, partners connected, gospel
+being shared." Uriah chose everyone's tasks, counted at once and fixed if wrong.
+- **Campus Leadership has no "My week" tab** (`LW_ROLES` tabs). Its code, `leadLog`, partners, base plants and the reflection are kept
+  and still count; nothing on screen adds to them now.
+- **Every finished GP Task is read once** by the hourly run (`runReminders` → `twRun_`, also `runTaskWins` exported): tasks done in the
+  last `TW_MAX.look` (21) days not read yet, `TW_MAX.batch` (40) to a Claude call (`coachAsk_`, `TW_MODEL` = `GP_TW_MODEL` or
+  `COACH_MODEL`, JSON `TW_SCHEMA`, `TW_SYSTEM`), at most `perRun` 120 an hour. Each gets kinds (`TW_KINDS`: partner, oneonone,
+  church, base, teaching, meeting, gospel, salvation, baptism, healing, project, event, win) with a number, or none (`skip`). A 1-on-1's
+  own task (`ooId`) is never read (1-on-1s count already). A task ticked back to not done stops counting on the next run (unless a
+  person set it). Blob `taskWins` = {t: {taskId: {kinds, by, campus, dept, ministry, date, week, year, title, priv, src ai|person}},
+  skip}; kept `keepDays` 500.
+- **Where it counts** (`twPlace_`): a ministry list's task → that ministry; anything else → the main ministry of whoever ticked it.
+  Campus Leadership's → its rows through `leadSync_` (which adds `twLeadRows_` to `leadLog`: the old "My week" kinds); everyone else's
+  → `twSync_`: the first of each kind's metrics (`TW_KINDS[k].m`) that ministry **has logged before** (the server has no taxonomy), as
+  `tool:tasks` rows (`toolSync_`, never over a typed number).
+- **Fixing it**: a finished task in GP Tasks carries its tag (`twTagHtml_`, a `span[data-twtag]` inside the task's own button — never a
+  nested button — from getGpTasks' `wins`); a tap opens `#twSheet` (kinds to toggle `[data-twk]`, a number `[data-twn]`, `#twSave`,
+  `#twNope` "It doesn't count") → `taskWinSet(user, pin, taskId, kinds | [])` — whoever sees the task's list, did it, or was given it.
+- **☰ → 🏆 Accomplishments** (`wins`, `S.view='wins'`, `twPageHtml_`, `taskWinsGet(user, pin, year)`): this year or last, totals by kind
+  (`#twTiles`), each kind's tasks. Who sees what: their own; their ministries' (main, others, led) except tasks from someone's personal
+  list (`priv`); Campus Leadership and admins the whole campus (`gptAll_`).
+- What leaves the site: finished tasks' titles, notes and ticked steps, to Anthropic's API, on the base's own key. tests/test-task-wins.mjs
+  (a stand-in for Claude). Khmer: inline {en, km} in `TW_K` / `TW_TX`. sw.js SHELL v68.
+- My Home's life-game suggestion reads the boot's `lifeQ` (my game's quarters; `lifeGame` in BOOT_KEYS) — an open stays one call.
+
+## My Home in three horizons (teams/56-home.js, Dec 2026, Uriah)
+"See the breakdown between quarterly rocks, weekly tasks, and daily to-do list … all three on the page … moving the Santa and the Bible
+down … reflect what your ministry is … I don't think we need the health thing in the bottom … I like the calendar tasks for the bottom
+tab instead of health." This replaces "My Home — the layout" and the dashboard card's widgets where they differ.
+- **The page** (`homeFocusHtml_`, from `homeHtml` while `hmOn_()`): the dark card (quick apps, this week's chores, the base) — **no
+  widgets** unless the person added some (Days off, Mentor, Streak, Books…; `dashWLocked_()` is [] and `dashHide_(b, L)` hides an empty
+  widgets block and the habit row) — then **🎯 This quarter** (`#hmQuarter`: my own rocks, then "With my name on them"), **this week**
+  (the three weekly goals, `#sec-goals`, and `#hmWeekTasks` — tasks due later this week), **✅ Today** (`#hmToday`: to-dos due today or
+  overdue `[data-hmtick]`, a quick add into the Inbox due today `#hmAddIn` / `#hmAddBtn`, "All my tasks", and the habit ticks), **your
+  ministry** (`#hmMinistry`: its rocks on track, `#hmMinToday` Today's numbers, `#hmMinOpen`), Coming up, and last, quietly, the verse of
+  the day and Secret Santa (`.hmQuiet`).
+- **Rocks for everyone** (api.js `PERSONAL_ROCK_DEPT` '_me', `ME_ROCK` on the page): a rock in the one `rocks` store with dept `_me`,
+  always the writer's own campus, no ministry, owned by them, five a quarter (`PERSONAL_ROCK_MAX`, `dept_full`). **Theirs alone**:
+  `rocksSeen_(s, list)` strips everyone else's from the boot and every `saveRock` / `deleteRock` answer; nobody else can change or
+  delete one (a save naming its id makes a rock of the caller's own); left out of Loose ends, the board's copy and its overview.
+  **From the life game**: this quarter's quest (`hmGameQuest_`) is offered as "Make it a rock" (`#hmUseGame`).
+- **Said briefly** (Uriah: "too wordy"): the goals card is `goalsCardHtml(wk, true)` — "🎯 Weekly Goals" and the dates, no "Week n" or
+  empty-week sentence; a rock is one line (its name and slider; status buttons and notes are on the Rocks page); the quick apps five across.
+- **By my name** (`.miniDashHead`): my health score as the ring and the number with "Health" under it (`hmHealthChipHtml_`,
+  `.hmHealth#goMyHealth[data-gohealth]`, the weekly check-in's; — until there is one; a tap opens Health) — and right under it the verse of the day (`.hmVerse`). Secret Santa is at the
+  end (`.hmQuiet`).
+- **Synced with GP Tasks**: `hmTodo_` reads GP Tasks' own copy (`S.gpt`) once it is on the phone, else the boot's `gpTaskInfo`; a tick
+  or an add on Home goes through `saveGpTask` and updates `S.gpt` (`gptTake_`).
+- **The boot's `gpTaskInfo`** now carries `todo` (open tasks given to me, or unassigned in my Inbox, due within about a week or
+  overdue, ≤40) and `inboxId`.
+- **Bottom bar**: four, roomier — My Home · My Ministry · Team · Profile (Uriah: the tasks are on Home, ticked and added right there;
+  "✅ Today" and "All tasks ›" open GP Tasks). Health is in ☰ (`health`); GP Calendar/Tasks left
+  the dock and is in sight in ☰ (`menuQuiet_` answers false for it). A guest's bar is unchanged. The base keeps its four numbers.
+- **Tuesday**: on `CHECKIN_DOW`, while this week's check-in isn't in, the app opens Health on this week's form by itself, once a day a
+  person (`hmTuesday_`, `gp-tue-pop`); not under a test browser unless `gp-tue-test` is set.
+- **`HOME_FOCUS`** (56-home.js) false — or `gp-home-classic` on the phone — gives My Home as it was (widgets, the habit row, Health
+  in the bar). test-quick-apps-ui and test-home-layout-ui set it to test the card's editing; a test opening Health uses
+  `openHealth(page)` from tests/env.mjs. tests/test-home-focus.mjs. Khmer: inline {en, km} in `HM_TX`. sw.js SHELL v67.
+
+## My UofN degree (teams/55-uofn.js; api.js "My UofN degree", Dec 2026, Uriah)
+"A path to finish a U of N degree … what schools have they done so far, and then how far are they to completing … what other courses would
+they need to do." The rules are UofN's own, read from uofn.edu → Academics → Degree Requirements (Dec 2026): one full week = one credit;
+**AA/AS 77 credits, BA/BS 132**, both including the DTS (lecture ≥ 11 + field ≥ 8); field / practicum / internship 16–36 from two courses of
+8+ (AA) or 24–36 from three (BA); live-learn ≥ 55 / 66; transfer ≤ 22 / 66; pass/fail ≤ 24; Core Curriculum (Bible, Communication, Applied
+Christian Thinking, 12 each) for every BA and one core course for some AAs; two schools outside one's own zone for a BA; a Degree Programme
+Planning Form with a College Academic Advisor. (Older catalogues said 84 for an AA; the current page says 77.) Each programme adds its own
+courses — the page says so: a guide, the advisor decides.
+- **Where**: Tests & strengths → 🎓 **My UofN degree** (`#testUofn`, its line `uoTileSub_`: "BA · 44 of 132 credits"), `?view=uofn`, search and
+  the quick apps (`uofn` in ☰ is tucked away, `MENU_TUCK`). One page (`uofnHtml_` / `bindUofn_`, `#uoPage`, `S.uo`): AA | BA (`[data-uogoal]`),
+  the credits and a bar (`#uoCredits`, `#uoMeter`; done solid, doing / planned faint — `#uoWithPlan`), **What the degree needs** (`#uoRules`,
+  `uoRules_`, `[data-uorule]` ✅ / ⬜ / ℹ️), **What to do next** (`#uoNext`, `uoNext_`: a DTS first, a Bible core course — Discipleship Bible
+  School is run at YWAM GP —, Communication and ACT for a BA, schools with an outreach, cross-cultural schools, about n more 12-week schools,
+  the planning form), **My schools** (`[data-uoschool]`, `[data-uoedit]`, ＋ Add a school `#uoAdd` → `#uoEdit`: `#uoKind` — `UO_KINDS`, the five
+  YWAM GP runs first, then UofN core and other schools, "Another UofN school or seminar" with a name —, `#uoYear`, `#uoWhere`, `#uoLec`,
+  `#uoField`, status `[data-uostatus]` done / now / plan, `#uoLive`, `#uoTransfer`, `#uoCross` for a BA, `#uoSave`, `#uoDel` through gpAsk_),
+  the planning form tick (`#uoFormDone`) and advisor (`#uoAdvisor`). Progress is worked out on the page (`uoProgress_`); nothing on the server.
+- **Server**: blob `uofn` = {people: {staffId: rec}}, `uofnGet(user, pin)` / `uofnSave(user, pin, rec)` (`gptAuth_` — staff only; `cleanUofn_`:
+  ≤40 schools, kinds from `UO_KINDS` — the page's list, test-compared — lecture ≤ 48, field ≤ 36, unique ids). **The person's alone** —
+  no roster, leader view or boot. tests/test-uofn.mjs. Khmer §261 (the page's own words are {en, km} in `UO_TX`). sw.js SHELL v66.
+- **📄 Read my transcript** (Dec 2026, Uriah: "let them log in to their U of N account and automatically pull the things" — UofN has no
+  public door for another app, and nobody should type a UofN password here, so a transcript instead): on the page (`uoTrHtml_` /
+  `bindUoTr_`, `#uoTr`, `#uoTrOpen` → `#uoTrFile`, a photo shrunk to 2200px JPEG on the phone, a PDF as it is; only with the base's
+  Claude key, `S.voiceOn`). `uofnDoc(user, pin, id, b64, mime)` keeps the file a moment as `uofnDoc:<id>` (PDF / JPEG / PNG / WebP, ≤
+  `HR_FILE_MAX_B64`, `UO_READ_DAY` 10 a person a day in `uofnReads`), the background function reads it (voice-background.js kind
+  `uofn` → `runUofnJob` → `uofnReadNow` → `uoAsk_`: Claude, `COACH_MODEL`, JSON `UO_SCHEMA` — each course's kind from `UO_KINDS`,
+  lecture and field assignment together as one school; cleaned by `cleanUofn_`), the file is deleted, and the answer waits in
+  `voiceJob:<id>` for `voiceResult` (no background door → `uofnReadNow` directly). The page lists what was found to tick (`#uoTrFound`,
+  `[data-uotrrow]`, `[data-uotrpick]`; one already in the list marked and unticked) → **Add n schools** (`#uoTrAdd`). Nothing is added
+  without that tap. What leaves the site: the transcript, to Anthropic's API. tests/test-uofn.mjs (a stand-in for Claude).
+  **Several screenshots at once** (Dec 2026, Uriah's transcript came as two): the file box takes up to 6 (`multiple`, `#uoTrMany`); the page
+  sends them in order under one id (`uofnDoc(…, id, b64, mime, part, of)`, `UO_PARTS_MAX`; the doc keeps `parts` and `of`; later parts only
+  in order and only by the owner; the day's cap counts the read once), `uofnReadNow` reads only a whole set (a half-sent one is dropped),
+  and `uoAsk_` sends every picture in one Claude call, told they are one transcript. A 0-credit course is left out.
+- **Leadership sees each person's progress** (Dec 2026, Uriah: "let leadership see everyone's U of N degree progress"): `jobPlansAll` also
+  answers `uofn` {staffId: rec} (`cleanUofn_`, only people with schools listed; the same `jpLeads_` — Campus Leadership of the campus, HR,
+  admins — as the life games), drawn in Everyone's plans as **🎓 UofN degrees · n** (`uoAllHtml_`, `#uoAll`, `[data-uoall]`): closest to a
+  degree first, AA/BA and credits with a bar, each school, and their first next step. Both pages say "You, your campus leadership and HR
+  see this". **📋 Copy a summary for my advisor** (`#uoCopy`, `uoSummary_`, English). SMS is the **Social Media School**.
+- **Held together** (a review, Dec 2026): logging out resets `S.uo` / `S.lg` / `S.jp` (`uoFresh_`, `lgFresh_`, `jpFresh_` — a shared phone
+  never shows or saves the last person's records; `uoLoad_` also starts again when the signed-in user differs); a transcript is always
+  deleted — `uofnReadNow` in a `finally`, `uoDrop_`, and an hourly sweep (`uoSweep_`, from `runReminders` and each new upload) of any
+  left over an hour (`uofnReads.docs`); asked directly (no background door) the read has 17 s, one try; degree saves go one at a time
+  (`U.busy` / `U.again`), the life game's re-sends after a failed save; the life game's away chips ask first when the plan was handed in
+  (`awayHanded`), keep the job picked as the second choice and put it back when the chip comes off, and say when a quarter is left
+  with no first choice (`awayEmpty`); "Add n schools" says what didn't fit (40 at most); one school is edited at a time.
 
 ## Energy at work, and a fairer job fit (Dec 2026, Uriah)
 "According to my personality profiles, I'm not a great fit for any of the jobs" → "Do them but create a free Working Genius
@@ -6661,7 +6859,10 @@ the page's clock itself (`page.clock`, e.g. test-backup-ui) must not also use pi
   own ministries' and personal lists always show). **Since Oct 2026 the default is only your own**
   (Andrew: "why are there random ministries I'm not part of on my list?"): with no saved filter (or
   `keys: []`) leadership's page shows just their lists; other ministries appear once ticked in ⋮ →
-  Which lists to show ("Show everything" saves every key, "Only mine" saves none). A task given to you, or one you asked for, shows
+  Which lists to show ("Show everything" saves every key, "Only mine" saves none).
+  **A tick is one campus's list** (Dec 2026, Andrew: "why does Outreach Teams Poipet show up in my tasks lists?"): an admin sees both
+  campuses, and the key was 'Dept|Ministry' alone, so one tick showed both campuses' list. The other campus's key is
+  'poipet:Dept|Ministry' (`gptKeyOf_`), listed under "Community Service · YWAM Poipet"; a key saved before matches our campus only. A task given to you, or one you asked for, shows
   wherever its list is (its list comes along as `onlyAssigned`).
 - **Asking another ministry** (`askMin` on saveGpTask, or adding to a list you only see): a request
   (`status:'request'`, `from.label` = your ministry) its people accept or decline (`respondGpTask`);
@@ -6988,6 +7189,22 @@ the main app." An installable web app, like the portal — not an App Store app.
   (`GCAL_TTL_MS`): what is added in Google Calendar shows within the half hour; the app never writes.
 
 
+## Other YWAM bases run their own copy (Dec 2026, Uriah: "other YWAM bases … fork … they can do anything they want with it")
+- **MIT licence** (`LICENSE`, `package.json`), with the parts it doesn't cover listed (vendor code, fonts, YWAM GP's marks, the KBC
+  vocabulary book). **`docs/SETUP.md`** is the step-by-step guide: fork on GitHub, import into Netlify, set `GP_ADMIN_CODE` /
+  `GP_LEADER_CODE`, become the first admin, every optional setting, "Sync fork" for YWAM GP's updates, what to change to make it
+  theirs. The README points to it. **A new setting the functions read must be added to SETUP.md** — tests/test-fork-ready.mjs
+  fails otherwise.
+- **A copy starts empty** (`seedsOn_` in api.js): the imported teams (team-seed.js) and Siem Reap's rooms (HOSP_SEED) are laid in
+  only when `URL` is YWAM GP's (gonpreah.org or the old Netlify address), on a computer with no `URL` (the tests), or with
+  `GP_SEED_DATA=on`; `off` leaves them out anywhere. A test that sets `process.env.URL` to another address and needs them sets
+  `GP_SEED_DATA='on'` (test-team-birthdays does).
+- **The first admin of a new site**: while no active admin exists (`isActiveAdmin_`), the waiting page offers "Setting up this
+  site?" (`awaitingBoot_` → `firstAdmin`, `S.firstAdmin`) and `staffJoinCode` with the site's `GP_ADMIN_CODE` makes that waiting
+  account an active admin in Campus Leadership (Campus Director). Once any admin exists it is never offered or taken again.
+- The redirects to impact.gonpreah.org (netlify.toml, sw.js, the pages' heads) only fire on YWAM GP's old Netlify address, so a
+  copy on its own address is unaffected.
+
 ## Keeping Netlify's bill down (Dec 2026, Uriah: "our Netlify credits are burning too fast")
 A week before this: ~180,000 requests, ~4.2 GB downloaded, ~17,000 `api` calls (median ~1.4 s, ~145 KB each); the app was
 served at two addresses. Netlify charges for requests, bandwidth, function time and each production deploy — so batch
@@ -7054,6 +7271,8 @@ themes, and a second look at the cost work), each finding checked against the re
   thirteen strings had no Khmer (§254). ~170 lines of functions nothing called were removed.
 - **My Home, shorter** (Uriah: "make the bible and Santa thing not take so much space"): the verse strip is two lines (a tap opens all
   of it) and Secret Santa one slim row — CSS only, at the end of teams.css; the markup and ids are as they were.
+- **Light or dark behind My Home's ⚙️** (Uriah): the gear's panel ends with Appearance — Auto / Light / Dark (`#dashTheme`, the same
+  `[data-theme-set]` buttons and `gp-theme` as Profile & settings).
 - **Not changed, known**: `callHear` / `callSay` don't spend the daily cap (only `callTurn` does); `schoolAppJoin` trusts the name a
   student taps on the school link; dates are checked by shape (`2026-12-99` is stored by `cafeEventPlan`).
 - **After the deploy, check by hand**: the old address's `/sw.js` answers 200 (not a 301), `/teams.html` a 301, and a POST to its

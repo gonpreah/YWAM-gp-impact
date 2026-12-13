@@ -71,7 +71,7 @@ async function open(user, opts) {
   page.on('console', m => { if (m.type() === 'error' && !/net::|ERR_/.test(m.text())) errors.push('CONSOLE ' + m.text()); });
   await page.route('**fonts.g**', r => r.abort());
   await page.addInitScript(a => {
-    localStorage.setItem('gp-staff', JSON.stringify({ user: a.u, pin: '1234' }));
+    localStorage.setItem('gp-home-classic', '1'); localStorage.setItem('gp-staff', JSON.stringify({ user: a.u, pin: '1234' }));
     if (a.km) localStorage.setItem('gp-lang', 'km');
   }, { u: user, km: !!opts.km });
   await page.goto(BASE + '/teams.html', { waitUntil: 'load' });
@@ -120,6 +120,10 @@ mem.goals.push({ staffId: 'me', week: WK - 1, year: YR, items: [{ text: 'Visit t
   ok('⚙️ opens the colour and photo options where you can see them, not below the card', await page.evaluate(() => {
     const el = document.getElementById('dashColorInput'); if (!el) return false; const r = el.getBoundingClientRect(); return r.top >= 0 && r.bottom <= innerHeight; }));
   await page.screenshot({ path: OUT + '/home-customize.png' });
+  await page.click('#dashTheme [data-theme-set="dark"]'); await page.waitForTimeout(300);
+  ok('⚙️ has light or dark: Dark sets it, the options stay open', await page.evaluate(() => document.documentElement.getAttribute('data-theme') === 'dark' && !!document.getElementById('dashCustom') && document.querySelector('#dashTheme [data-theme-set="dark"]').classList.contains('on')));
+  await page.click('#dashTheme [data-theme-set=""]'); await page.waitForTimeout(300);
+  ok('… and Auto puts it back', await page.evaluate(() => !document.documentElement.hasAttribute('data-theme')));
   await page.click('#dashCustomDone'); await page.waitForTimeout(300);
   ok('… and Done closes them', !(await page.$('#dashCustom')));
   ok('no quick-jump strip, no "My week" heading', !(await page.$('.quickBar')) && !/My week \d/.test(await page.$eval('#main', e => e.innerText)));
@@ -197,7 +201,7 @@ mem.goals.push({ staffId: 'me', week: WK - 1, year: YR, items: [{ text: 'Visit t
   const page = await ctx.newPage();
   page.on('pageerror', e => errors.push('PAGEERROR ' + e.message));
   await page.route('**fonts.g**', r => r.abort());
-  await page.addInitScript(() => { localStorage.setItem('gp-staff', JSON.stringify({ user: 'sreilea', pin: '1234' })); localStorage.setItem('gp-lang', 'km'); });
+  await page.addInitScript(() => { localStorage.setItem('gp-home-classic', '1'); localStorage.setItem('gp-staff', JSON.stringify({ user: 'sreilea', pin: '1234' })); localStorage.setItem('gp-lang', 'km'); });
   await page.goto(BASE + '/teams.html', { waitUntil: 'load' });
   await page.waitForSelector('nav.bottom button', { timeout: 15000 });
   await page.waitForTimeout(800);

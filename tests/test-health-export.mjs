@@ -4,7 +4,7 @@
    type; the deck moves by arrow, dot, key and tap; a slide saves as a PNG
    the size of a screen; and Escape closes it without touching the page
    underneath. Nothing about any one person is on a slide. */
-import { PUBLIC, CHROMIUM } from './env.mjs';
+import { PUBLIC, CHROMIUM, openHealth } from './env.mjs';
 import { chromium } from 'playwright';
 import http from 'node:http';
 import fs from 'node:fs';
@@ -58,7 +58,7 @@ async function open(campus) {
   });
   await page.addInitScript(() => localStorage.setItem('gp-staff', JSON.stringify({ user: 'sokha', pin: '1234' })));
   await page.goto('http://localhost:4488/teams.html', { waitUntil: 'load' });
-  await page.waitForSelector('nav.bottom [data-tab="health"]', { timeout: 15000 });
+  await page.waitForSelector('#menuBtn', { timeout: 15000 });
   await page.waitForTimeout(800);
   return { ctx, page };
 }
@@ -66,7 +66,7 @@ async function open(campus) {
 /* ---------- Poipet: the plain pooled figures ---------- */
 {
   const { ctx, page } = await open('poipet');
-  await page.click('nav.bottom [data-tab="health"]');
+  await openHealth(page);
   await page.waitForTimeout(500);
   const btn = await page.$('#main [data-healthexport="health"]');
   ok('Health tab has an Export as slides button under Base health', !!btn);
@@ -157,7 +157,7 @@ async function open(campus) {
 /* ---------- Siem Reap: the import-plus-live series ---------- */
 {
   const { ctx, page } = await open('siemreap');
-  await page.click('nav.bottom [data-tab="health"]');
+  await openHealth(page);
   await page.waitForTimeout(500);
   const btn = await page.$('#main [data-healthexport="health"]');
   ok('Siem Reap’s Base health card has the button', !!btn);

@@ -1,0 +1,110 @@
+/* ==================== My Home with four widgets (in beta, Dec 2026, Uriah and Andrew) ====================
+   "Turn the rocks, weekly goals, tasks and scorecard into 4 app-size widgets … little graphics and numbers … green, red … clickable to
+   open them into a full page … a cool animation, like when you open an app on your phone … a button that says go back to home … put the
+   habit tracker back in the main dashboard … the Bible a bit more muted." Built from the preview they approved (previews/home-widgets.html).
+   While the beta part `home` is on (featureOn_, 59-beta.js) My Home (56-home.js homeFocusHtml_) is: the dashboard card with the habit row in
+   it (dashHide_), the verse of the day in its own card (`.hmVerseCard`, the muted retro gradient), the four widgets (`#hmWidgets`,
+   `[data-hmw]`), Coming up. A tap on a widget opens its page (`S.hmOpen` rocks | goals | tasks | score, `#hmFull`), zooming up from the
+   widget (`hmZoom_`, a clip-path animation; none under reduced motion), with **← Home** (`#hmBack`) zooming back down. Each page is the part
+   of My Home that was there before (hmQuarterHtml_, the goals card, the tasks, my ministry's Scorecard), so its own buttons work as they did.
+   The words are inline {en, km} (`HW_TX`, Khmer drafts). */
+var HW_TX = {
+  rocks:{en:'Rocks',km:'ថ្មធំ'}, goals:{en:'Weekly goals',km:'គោលដៅប្រចាំសប្តាហ៍'}, tasks:{en:'Tasks',km:'កិច្ចការ'}, score:{en:'Scorecard',km:'តារាងពិន្ទុ'},
+  glance:{en:'My week at a glance',km:'សប្តាហ៍របស់ខ្ញុំមួយភ្លែត'}, tap:{en:'Tap to open',km:'ចុចដើម្បីបើក'},
+  onTrack:{en:'on track · Q{q}',km:'ដំណើរការល្អ · ត្រីមាសទី{q}'},
+  noRocks:{en:'No rocks yet',km:'មិនទាន់មានថ្មធំ'},
+  goalsDone:{en:'{d} of {n} done this week',km:'រួចរាល់ {d} ក្នុងចំណោម {n} សប្តាហ៍នេះ'},
+  noGoals:{en:'Set this week’s goals',km:'កំណត់គោលដៅសប្តាហ៍នេះ'},
+  open:{en:'open · {n} due today',km:'នៅបើក · {n} ត្រូវធ្វើថ្ងៃនេះ'},
+  late:{en:'{n} late',km:'យឺត {n}'},
+  onTarget:{en:'{d} of {n} on target',km:'ត្រូវគោលដៅ {d} ក្នុងចំណោម {n}'},
+  noScore:{en:'No goals set yet',km:'មិនទាន់កំណត់គោលដៅ'},
+  noMin:{en:'Your ministry’s numbers show here once you have one.',km:'លេខរបស់កិច្ចការបម្រើរបស់អ្នកនឹងបង្ហាញនៅទីនេះ។'},
+  home:{en:'← Home',km:'← ទំព័រដើម'},
+  openMin:{en:'Open my ministry’s page',km:'បើកទំព័រកិច្ចការបម្រើរបស់ខ្ញុំ'}
+};
+function hw_(k, v){ var x=HW_TX[k]||{}, s=(typeof LANG!=='undefined' && LANG==='km' && x.km) ? x.km : (x.en||k); if(v) Object.keys(v).forEach(function(n){ s=s.split('{'+n+'}').join(v[n]); }); return s; }
+function hwOn_(){ return typeof featureOn_==='function' && featureOn_('home') && typeof hmOn_==='function' && hmOn_(); }
+function hwCol_(p){ return p>=70 ? 'var(--good)' : p>=40 ? 'var(--amber)' : 'var(--bad)'; }
+function hwRing_(p, size, w, label){ return '<span class="hwRing" style="--p:'+p+';--c:'+hwCol_(p)+';--s:'+size+'px;--w:'+w+'px"><span>'+esc(label)+'</span></span>'; }
+
+/* ---------- the numbers each widget shows ---------- */
+function hwRocks_(){ var all=hmMyRocks_().concat(hmNamedRocks_()); return { list:all, on:rkOnTrack_(all), avg:rkAvgPct_(all), q:rkQ_('now').q }; }
+function hwGoals_(){ var rec=goalsForWeek(thisWeek()), items=((rec && rec.items) || []).filter(function(i){ return i && i.text; });
+  var pcts=items.map(function(i){ return goalItemPct(i); });
+  return { n:items.length, done:pcts.filter(function(p){ return p>=100; }).length, avg:pcts.length ? Math.round(pcts.reduce(function(a,b){ return a+b; },0)/pcts.length) : 0 }; }
+function hwTasks_(){ var today=todayStr(), list=hmTodo_();
+  var d=new Date(); var mon=new Date(d); mon.setDate(d.getDate()-((d.getDay()+6)%7));
+  var days=[]; for(var i=0;i<7;i++){ var x=new Date(mon); x.setDate(mon.getDate()+i); var s=fmtD(x); days.push({ d:s, n:list.filter(function(t){ return t.due===s; }).length, today:s===today }); }
+  return { open:list.length, due:list.filter(function(t){ return t.due===today; }).length, late:list.filter(function(t){ return t.due && t.due<today; }).length, days:days }; }
+function hwScore_(){ var me=S.me; if(!me || !me.ministry || typeof sbdGoals_!=='function') return null;
+  var data=S.ministry, entries=(data && data.entries) || {}, goals=sbdGoals_(me.campus, me.dept, me.ministry), ms=Object.keys(goals), wk=Number(thisWeek());
+  if(!ms.length) return { n:0, on:0, marks:[] };
+  var on=ms.filter(function(m){ return sbdOn_(goals[m], (entries[m]||{})[String(wk)])===true; }).length, marks=[];
+  for(var w=wk-12; w<=wk; w++){ if(w<1){ marks.push('none'); continue; }
+    var hit=0, had=0; ms.forEach(function(m){ var o=sbdOn_(goals[m], (entries[m]||{})[String(w)]); if(o!==null){ had++; if(o) hit++; } });
+    marks.push(!had ? 'none' : hit*2>=had ? 'on' : 'off'); }
+  return { n:ms.length, on:on, marks:marks }; }
+
+/* ---------- My Home in beta ---------- */
+function hwWidgetsHtml_(){
+  var R=hwRocks_(), G=hwGoals_(), T=hwTasks_(), C=hwScore_(), mx=Math.max.apply(null, T.days.map(function(x){ return x.n; }).concat([1]));
+  var h='<div class="hwSec"><b>'+esc(hw_('glance'))+(typeof betaTag_==='function' ? betaTag_('home') : '')+'</b><span>'+esc(hw_('tap'))+'</span></div><div class="hwGrid" id="hmWidgets">';
+  h+='<button class="hwW" data-hmw="rocks"><div class="hwTop"><span class="hwName">🪨 '+esc(hw_('rocks'))+'</span>'+(R.list.length ? hwRing_(R.avg, 42, 6, R.avg+'%') : '')+'</div>'+
+    '<div class="hwBars">'+R.list.slice(0,4).map(function(r){ return '<span><i style="width:'+rockPctOf_(r)+'%;background:'+(r.status==='off'?'var(--bad)':r.status==='done'?'var(--accent)':'var(--good)')+'"></i></span>'; }).join('')+'</div>'+
+    '<div class="hwBig">'+(R.list.length ? R.on+'/'+R.list.length : '—')+'</div><div class="hwSub">'+esc(R.list.length ? hw_('onTrack',{q:R.q}) : hw_('noRocks'))+'</div></button>';
+  h+='<button class="hwW" data-hmw="goals"><div class="hwTop"><span class="hwName">🎯 '+esc(hw_('goals'))+'</span></div>'+
+    '<div class="hwCenter">'+hwRing_(G.avg, 74, 9, G.n ? G.avg+'%' : '—')+'</div><div class="hwSub hwMid">'+esc(G.n ? hw_('goalsDone',{d:G.done, n:G.n}) : hw_('noGoals'))+'</div></button>';
+  h+='<button class="hwW" data-hmw="tasks"><div class="hwTop"><span class="hwName">✅ '+esc(hw_('tasks'))+'</span>'+(T.late ? '<span class="hwLate">'+esc(hw_('late',{n:T.late}))+'</span>' : '')+'</div>'+
+    '<div class="hwSpark">'+T.days.map(function(x){ return '<span class="'+(x.today?'today':'')+'" style="height:'+Math.max(10, Math.round(x.n/mx*100))+'%"></span>'; }).join('')+'</div>'+
+    '<div class="hwBig">'+T.open+'</div><div class="hwSub">'+esc(hw_('open',{n:T.due}))+'</div></button>';
+  var sp=C && C.n ? Math.round(C.on/C.n*100) : 0;
+  h+='<button class="hwW" data-hmw="score"><div class="hwTop"><span class="hwName">📊 '+esc(hw_('score'))+'</span>'+(C && C.n ? '<span class="hwDot" style="background:'+(sp>=70?'var(--good)':'var(--bad)')+'"></span>' : '')+'</div>'+
+    (C && C.n ? '<div class="hwMarks">'+C.marks.map(function(m){ return '<span class="'+m+'"></span>'; }).join('')+'</div><div class="hwBig" style="color:'+(sp>=70?'var(--good)':'var(--bad)')+'">'+sp+'%</div><div class="hwSub">'+esc(hw_('onTarget',{d:C.on, n:C.n}))+'</div>'
+      : '<div class="hwBig">—</div><div class="hwSub">'+esc(hw_('noScore'))+'</div>')+'</button>';
+  return h+'</div>';
+}
+function hwPageBody_(k){
+  if(k==='rocks') return hmQuarterHtml_();
+  if(k==='goals') return goalsCardHtml(goalsViewWeek(), true);
+  if(k==='tasks'){ var today=todayStr(), end=hmWeekEnd_(), wkList=hmTodo_().filter(function(x){ return x.due && x.due>today && x.due<=end; });
+    return hmTodayHtml_().replace(/<div class="hmHabits">[\s\S]*<\/div><\/div>$/, '</div>')+(wkList.length ? '<div class="card hmCard" id="hmWeekTasks"><div class="hmSub" style="margin-top:0">'+esc(hm_('wTasks'))+'</div>'+wkList.map(hmTaskRow_).join('')+'</div>' : ''); }
+  if(k==='score'){ var me=S.me; if(!me.ministry) return '<div class="card"><p class="sub" style="margin:0">'+esc(hw_('noMin'))+'</p></div>';
+    return (scoreBoardHtml_(me.campus, me.dept, me.ministry, S.ministry, thisWeek(), false) || '<div class="card"><p class="sub" style="margin:0">'+esc(hw_('noScore'))+'</p></div>')+
+      '<button class="btn ghost" id="hwOpenMin">'+esc(hw_('openMin'))+'</button>'; }
+  return '';
+}
+function hwFullHtml_(){ var k=S.hmOpen;
+  return '<div class="hwFull" id="hmFull" data-hmfull="'+esc(k)+'"><button class="hwBack" id="hmBack">'+esc(hw_('home'))+'</button><h2 class="hwTitle">'+esc(hw_(k))+'</h2>'+hwPageBody_(k)+'</div>'; }
+function homeWidgetsHtml_(){
+  if(S.hmOpen) return hwFullHtml_();
+  var h=miniDashboardHtml();
+  h+=gpQueueBannerHtml_()+phaseBanner(weekPhase(), thisWeek())+f30CardHtml_();
+  h+=habitSheetHtml_();
+  h+='<div class="hmVerseCard">'+votdStripHtml_()+'</div>';
+  h+=hwWidgetsHtml_();
+  h+=cevCardHtml_('staff')+calHomeCardHtml_();
+  h+='<div class="hmQuiet">'+ssHomeHtml_()+'</div>';
+  return h; }
+
+/* ---------- the zoom, like opening an app ---------- */
+function hwReduced_(){ try { return window.matchMedia('(prefers-reduced-motion: reduce)').matches; } catch(e){ return false; } }
+function hwZoom_(el, from, open, done){
+  if(!el || !from || hwReduced_() || !el.animate){ if(done) done(); return; }
+  var r=el.getBoundingClientRect(), ins='inset('+Math.max(0, from.top-r.top)+'px '+Math.max(0, r.right-from.right)+'px '+Math.max(0, r.bottom-from.bottom)+'px '+Math.max(0, from.left-r.left)+'px round 24px)';
+  var frames=[{ clipPath:ins, opacity:.6 }, { clipPath:'inset(0px 0px 0px 0px round 0px)', opacity:1 }];
+  var a=el.animate(open ? frames : frames.slice().reverse(), { duration:open ? 380 : 300, easing:'cubic-bezier(.2,.8,.2,1)', fill:'forwards' });
+  a.onfinish=function(){ if(done) done(); };
+}
+function bindHomeWidgets_(){
+  if(!hwOn_() || S.view!=='week') return;
+  document.querySelectorAll('[data-hmw]').forEach(function(b){ b.onclick=function(){ gpTap(); var r=b.getBoundingClientRect();
+    S.hmFrom={ top:r.top, left:r.left, right:r.right, bottom:r.bottom, k:b.getAttribute('data-hmw') }; S.hmOpen=b.getAttribute('data-hmw');
+    window.scrollTo(0,0); render(); var f=document.getElementById('hmFull'), from=S.hmFrom;
+    if(f && from){ var fr=f.getBoundingClientRect(); hwZoom_(f, from, true); } }; });
+  var bk=document.getElementById('hmBack'); if(bk) bk.onclick=function(){ gpTap(); var f=document.getElementById('hmFull'), k=S.hmOpen;
+    var back=function(){ S.hmOpen=null; render(); var w=document.querySelector('[data-hmw="'+k+'"]'); if(w && w.scrollIntoView) w.scrollIntoView({ block:'center' }); };
+    var w0=S.hmFrom; if(f && w0) hwZoom_(f, { top:w0.top, left:w0.left, right:w0.right, bottom:w0.bottom }, false, back); else back(); };
+  var om=document.getElementById('hwOpenMin'); if(om) om.onclick=function(){ gpTap(); S.hmOpen=null; S.mmTab='ministry'; S.view='ministry'; render(); window.scrollTo(0,0); };
+  if(S.hmOpen==='score' && typeof bindScoreBoard_==='function') bindScoreBoard_();
+}

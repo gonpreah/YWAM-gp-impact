@@ -12,15 +12,16 @@
    - fit   — (the same people) who fits which role, from what leaders have seen and the tests people share (see jpFit_).
    The fit is worked out on the page (jpFit_); leaders' marks are the 'jobSeen' blob (jobSeenSave). */
 
-S.jp = { tab:'plan', plan:null, draft:null, step:0, loading:false, err:'', busy:false, edit:false, commit:{ yes:false, name:'' },
-  all:{}, allErr:'', allLoading:false, campus:'', allQ:'1', job:null, fitMode:'person' };
+function jpFresh_(){ return { tab:'plan', plan:null, draft:null, step:0, loading:false, err:'', busy:false, edit:false, commit:{ yes:false, name:'' },
+  all:{}, allErr:'', allLoading:false, campus:'', allQ:'1', job:null, fitMode:'person' }; }
+S.jp = jpFresh_();
 
 var JP_SPECIAL_C = [['x:timeoff','🌴','Personal time off'], ['x:student','🎓','Do a school as a student'],
-  ['x:home','✈️','Away from the base (home assignment, outreach, travel)'], ['x:elsewhere','🧭','Serve at another YWAM base'],
+  ['x:home','✈️','Away from the base (home assignment, outreach, travel)'], ['x:campus','🔁','Serve at our other campus'], ['x:elsewhere','🧭','Serve at another YWAM base'],
   ['x:pioneer','🌱','Pioneer something new']];
 /* the four that mean "not in a job here this quarter" (Dec 2026, Uriah: "any quarter where we want to take personal time off,
    or do a school, or be outside the base, or go serve at another base") — offered as buttons above the lists, and first in them */
-var JP_AWAY_C = ['x:timeoff', 'x:student', 'x:home', 'x:elsewhere'];
+var JP_AWAY_C = ['x:timeoff', 'x:student', 'x:home', 'x:campus', 'x:elsewhere'];
 var JP_QMONTHS = ['January – March', 'April – June', 'July – September', 'October – December'];
 var JP_GWC_C = [['get','Do I get it?','I understand this role and what it really takes.'],
   ['want','Do I want it?','I truly want to do this — not just fill a gap.'],
@@ -211,12 +212,15 @@ function jpAllLoad_(){
 function jobsHtml_(){
   var J=S.jp, lead=jpLeadsC_();
   if(!lead && (J.tab==='all' || J.tab==='fit')) J.tab='plan';
+  var lgOk=typeof lgOn_==='function' && lgOn_(); if(J.tab==='game' && !lgOk) J.tab='plan';
   var h='<button class="linkbtn" style="text-align:left;text-decoration:none;padding-left:0" id="jpBack">← '+esc(t('My Home'))+'</button>'+
     '<h2 style="margin:6px 0 2px">💼 '+esc(t('Jobs & your plan'))+'</h2>';
   var tabs=[['plan', '📝 '+gpT('My {year} plan',{year:jpYearC_()})], ['jobs', '💼 '+t('Job descriptions')]];
+  if(lgOk) tabs.unshift(['game', '🎮 '+lg_('tab')]);   // the life game (54-lifegame.js)
   if(lead) tabs.push(['all', '📊 '+t('Everyone’s plans')], ['fit', '🧩 '+t('Who fits where')]);
   h+='<div class="jpTabs" id="jpTabs">'+tabs.map(function(x){ return '<button class="chip'+(J.tab===x[0]?' on':'')+'" data-jptab="'+x[0]+'">'+esc(x[1])+'</button>'; }).join('')+'</div>';
-  if(J.tab==='jobs') h+=jpJobsHtml_();
+  if(J.tab==='game') h+=lifeGameHtml_();
+  else if(J.tab==='jobs') h+=jpJobsHtml_();
   else if(J.tab==='all') h+=jpAllHtml_();
   else if(J.tab==='fit') h+=jpFitHtml_();
   else h+=jpPlanHtml_();
@@ -250,7 +254,7 @@ function jpRulesHtml_(){
 }
 function jpIntroHtml_(){
   var y=jpYearC_(), me=jpPersonOf_(S.me), best=jpBestFor_(me, S.me.campus, 5);
-  var h='<div class="card jpIntro" id="jpIntro"><h3 style="margin-top:0">'+esc(gpT('Your {year} plan',{year:y}))+'</h3>'+
+  var h=(typeof lgBannerHtml_==='function' ? lgBannerHtml_() : '')+'<div class="card jpIntro" id="jpIntro"><h3 style="margin-top:0">'+esc(gpT('Your {year} plan',{year:y}))+'</h3>'+
     '<p>'+esc(t('Every year many of us don’t know what we will be doing the next year. So before the year starts, every staff member looks at every job on the base and picks a first and second choice for each quarter. Leadership then puts the year together — and you will know your focus for each quarter.'))+'</p>'+
     '<blockquote class="jpVerse">'+esc(t('“Whatever you do, work at it with all your heart, as working for the Lord.”'))+' <span>'+esc(t('Colossians 3:23'))+'</span></blockquote>'+
     '<h4>'+esc(t('What we ask of every staff member'))+'</h4>'+jpRulesHtml_()+
@@ -282,9 +286,10 @@ function jpOptionsHtml_(sel, other, me){
   return h;
 }
 function jpNoteLabel_(v){
-  return v==='x:pioneer' ? t('What would you pioneer, and why?') : v==='x:elsewhere' ? t('Which base, or what are you thinking?') :
-    v==='x:student' ? t('Which school?') : v==='x:home' ? t('Where, when, and for how long?') :
-    v==='x:timeoff' ? t('When, and for how long?') : t('Anything to add?');
+  return v==='x:pioneer' ? t('What would you pioneer, and why?') : v==='x:elsewhere' ? t('Which base, and why?') :
+    v==='x:campus' ? t('What would you do there, and why?') :
+    v==='x:student' ? t('Which school, and why?') : v==='x:home' ? t('Where, for how long, and why?') :
+    v==='x:timeoff' ? t('When, for how long, and why?') : t('Anything to add?');
 }
 function jpQuarterHtml_(q){
   var x=S.jp.draft.q[q], me=jpPersonOf_(S.me), fa=x.a&&x.a.indexOf('x:')!==0 ? jpFit_(me, x.a) : null;
@@ -302,7 +307,7 @@ function jpQuarterHtml_(q){
     h+='<div class="jpGwc" id="jpGwc"><div class="jpGwcHead">'+esc(gpT('About {job}',{job:jpLabel_(x.a, true)}))+'</div>';
     JP_GWC_C.forEach(function(g){
       h+='<div class="jpGwcRow"><div><b>'+esc(t(g[1]))+'</b><div class="pmeta">'+esc(t(g[2]))+'</div></div><div class="jpAns">'+
-        JP_ANS.map(function(a){ return '<button class="chip'+(x.gwc[g[0]]===a[0]?' on '+a[0]:'')+'" data-jpgwc="'+g[0]+'|'+a[0]+'">'+esc(t(a[1]))+'</button>'; }).join('')+'</div></div>';
+        JP_ANS.map(function(a){ return '<button class="chip'+(x.gwc[g[0]]===a[0]?' on '+a[0]:'')+'" data-jpgwc="'+g[0]+'|'+a[0]+'" aria-pressed="'+(x.gwc[g[0]]===a[0])+'">'+esc(t(a[1]))+'</button>'; }).join('')+'</div></div>';
     });
     if(x.gwc.get==='no' || x.gwc.want==='no' || x.gwc.cap==='no' || x.gwc.get==='unsure' || x.gwc.want==='unsure' || x.gwc.cap==='unsure')
       h+='<div class="banner jpTalk" id="jpTalk">💬 '+esc(t('That’s worth talking about. Tell your department director before the plan is final — it may be a sign this isn’t your seat, or that you need help to grow into it.'))+'</div>';
@@ -473,6 +478,8 @@ function jpAllHtml_(){
     '<div class="jpTile"><b>'+startN+'</b><span>'+esc(t('started, not handed in'))+'</span></div>'+
     '<div class="jpTile"><b>'+(total-d.plans.length)+'</b><span>'+esc(t('not started'))+'</span></div></div>';
   if(notIn.length) h+='<details class="card" id="jpNotIn"><summary><b>'+esc(gpT('Not handed in yet · {n}',{n:notIn.length}))+'</b></summary><div class="pmeta" style="margin-top:6px">'+esc(notIn.map(nameOf).join(', '))+'</div></details>';
+  if(typeof lgAllHtml_==='function') h+=lgAllHtml_(d);
+  if(typeof uoAllHtml_==='function') h+=uoAllHtml_(d);
   var q=J.allQ;
   h+='<div class="jpTabs" id="jpAllQ">'+['1','2','3','4'].map(function(k){ return '<button class="chip'+(q===k?' on':'')+'" data-jpallq="'+k+'">Q'+k+'</button>'; }).join('')+'</div>';
   var firsts={}, seconds={}, specials={}, flags=[];

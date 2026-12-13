@@ -217,10 +217,10 @@ function awaitingHtml_(){
 }
 /* "Either wait until approved by admin, or enter a code to get access" (Dec 2026, Andrew): only while an admin has set one */
 function awaitCodeHtml_(){
-  if(!S.joinCodeOn) return '';
+  if(!S.joinCodeOn && !S.firstAdmin) return '';
   var c=S.joinTry||{};
-  return '<div class="card awaitCode" id="awaitCode"><h3 style="margin:0 0 4px">🔑 '+esc(t('Have an access code?'))+'</h3>'+
-    '<p class="sub" style="margin:0 0 10px">'+esc(t('If someone on staff gave you the code, type it here and the app opens now. If not, there’s nothing to do — an admin will say yes soon.'))+'</p>'+
+  return '<div class="card awaitCode" id="awaitCode"><h3 style="margin:0 0 4px">🔑 '+esc(S.firstAdmin ? t('Setting up this site?') : t('Have an access code?'))+'</h3>'+
+    '<p class="sub" style="margin:0 0 10px">'+esc(S.firstAdmin ? t('This site has no admin yet. Type the admin code you set in Netlify (GP_ADMIN_CODE) and you become its first admin.') : t('If someone on staff gave you the code, type it here and the app opens now. If not, there’s nothing to do — an admin will say yes soon.'))+'</p>'+
     '<div class="awaitCodeRow"><input type="text" id="awaitCodeIn" autocomplete="off" autocapitalize="none" spellcheck="false" placeholder="'+esc(t('Access code'))+'" value="'+esc(c.v||'')+'">'+
     '<button class="btn" id="awaitCodeGo"'+(c.busy?' disabled':'')+'>'+esc(c.busy ? t('Checking…') : t('Open the app'))+'</button></div>'+
     (c.err ? '<div class="hint warn" id="awaitCodeErr">'+esc(c.err)+'</div>' : '')+'</div>';
@@ -236,11 +236,12 @@ function awaitCodeTry_(){
     if(r && r.ok){
       S.joinTry=null; S.awaiting=false; S.awaitThanks=false;
       try { if(typeof gpConfetti==='function') gpConfetti(); } catch(e){}
-      showMsg(t('You’re in! Welcome to the YWAM GP app.'));
+      if(r.firstAdmin) S.firstAdmin=false;
+      showMsg(r.firstAdmin ? t('You’re the first admin. Welcome!') : t('You’re in! Welcome to the YWAM GP app.'));
       afterLogin();
       return;
     }
-    c.err = r && r.err==='off' ? t('Access codes are switched off right now — wait for an admin.') : t('That code isn’t right. Check it with whoever gave it to you.');
+    c.err = r && r.err==='has_admin' ? t('This site has an admin now — wait for them to say yes.') : r && r.err==='off' ? t('Access codes are switched off right now — wait for an admin.') : t('That code isn’t right. Check it with whoever gave it to you.');
     if(r && r.err==='off') S.joinCodeOn=false;
     render();
   }, function(){ c.busy=false; c.err=t('No connection — try again when you are online.'); render(); });

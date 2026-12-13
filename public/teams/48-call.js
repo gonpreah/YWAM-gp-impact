@@ -18,7 +18,7 @@ var CALL_SILENT='data:audio/wav;base64,UklGRiQAAABXQVZFZm10IBAAAAABAAEAQB8AAEAfA
 var CALL_VAD={ start:0.12, stop:1.05, min:0.3, max:50, pre:0.4, floor:0.012, over:2.6 };   // seconds; loudness (RMS) floor; how far over the room's noise counts as talking
 var CALL_POLL_MS=700, CALL_BG_WAIT=60000;
 function callOk_(){
-  return !!(S.callOn && S.voiceOn && S.me && !S.demo && !S.guest && !S.student && !S.stuPreview && !S.teamApp && !S.board &&
+  return !!(S.callOn && S.voiceOn && S.me && (typeof featureOn_!=='function' || featureOn_('call')) && !S.demo && !S.guest && !S.student && !S.stuPreview && !S.teamApp && !S.board &&
     (S.callTest || (navigator.mediaDevices && navigator.mediaDevices.getUserMedia && (window.AudioContext || window.webkitAudioContext))));
 }
 function callLang_(){ return typeof gvLang_==='function' ? gvLang_() : (LANG==='km' ? 'km' : 'en'); }

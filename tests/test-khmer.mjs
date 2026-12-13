@@ -201,7 +201,7 @@ for (const sc of SCREENS) {
     var txt=document.getElementById('main').textContent;
     return { hasBrace: txt.indexOf('{')>-1,
              goalsHead: (function(){
-               var h=[].slice.call(document.querySelectorAll('h3')).filter(function(x){return /[\\u1780-\\u17FF]/.test(x.textContent);});
+               var h=[].slice.call(document.querySelectorAll('h3, .goalCardTitle')).filter(function(x){return /[\\u1780-\\u17FF]/.test(x.textContent);});
                return h.length ? h[h.length-1].textContent.trim() : '';
              })() };
   })()`);

@@ -27,6 +27,7 @@ import { fakeAnthropic } from './voice-fixtures.mjs';
 const C = fakeAnthropic(TMP);
 process.env.ANTHROPIC_API_KEY = 'test-key-not-real';
 process.env.URL = 'https://gp.example';
+process.env.GP_SEED_DATA = 'on';   // the starting rooms (another site starts empty)
 /* the background function is called by URL: keep the job ids instead of calling out */
 const queued = [];
 const realFetch = globalThis.fetch;

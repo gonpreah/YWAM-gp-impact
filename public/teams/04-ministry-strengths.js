@@ -32,20 +32,20 @@ S.lw=null; S.lwWeek=null; S.lwLoading=false; S.lwForm=null; S.lwTab=lwTabKept_()
    Every role opens on Overview each time the app is opened; a tab chosen stays only for
    that visit (sessionStorage), so the page always starts where the role's work is. */
 var LW_ROLES={
-  icd:{ tabs:['base','board','sdev','okrs','week','struct','money'], focus:'Vision, partners and new bases', tiles:['partners','plants','money','leaders'],
+  icd:{ tabs:['base','vision','board','sdev','okrs','struct','money'], focus:'Vision, partners and new bases', tiles:['partners','plants','money','leaders'],
     kinds:['partner','church','base','oneonone','teaching','gospel','meeting','deptmeeting'] },
-  ncd:{ tabs:['base','board','sdev','okrs','week','struct','money'], focus:'The staff and the week’s rhythm', tiles:['away','oneonones','numbers','money'],
+  ncd:{ tabs:['base','vision','board','sdev','okrs','struct','money'], focus:'The staff and the week’s rhythm', tiles:['away','oneonones','numbers','money'],
     kinds:['oneonone','meeting','deptmeeting','church','gospel','teaching','partner','base'] },
-  dept:{ tabs:['base','board','okrs','week','struct','money'], focus:'Your department: its ministries, leaders and numbers', tiles:[],
+  dept:{ tabs:['base','vision','board','okrs','struct','money'], focus:'Your department: its ministries, leaders and numbers', tiles:[],
     kinds:['deptmeeting','oneonone','meeting','teaching','gospel','partner','church','base'] },
-  cd:{ tabs:['base','board','okrs','week','struct','money'], focus:'', tiles:['leaders','numbers','away','money'], kinds:[] }
+  cd:{ tabs:['base','vision','board','okrs','struct','money'], focus:'', tiles:['leaders','numbers','away','money'], kinds:[] }
   /* (Nov 2026) no "Tuesday" tile any more: the Overview's meeting card says the day and who leads, once */
 };
 function lwRole_(){
   var tt=typeof orgTitleOf_==='function' ? orgTitleOf_(S.me) : '';
   return tt==='International Campus Director' ? 'icd' : tt==='National Campus Director' ? 'ncd' : /^Director of /.test(tt) ? 'dept' : 'cd';
 }
-function lwTabKept_(){ try{ var v=sessionStorage.getItem('gp-lw-tab'); return ['base','okrs','week','board','struct','money','sdev','cnrota'].indexOf(v)>-1 ? v : null; }catch(e){ return null; } }
+function lwTabKept_(){ try{ var v=sessionStorage.getItem('gp-lw-tab'); return ['base','vision','okrs','week','board','struct','money','sdev','cnrota'].indexOf(v)>-1 ? v : null; }catch(e){ return null; } }
 function lwTabKeep_(v){ try{ sessionStorage.setItem('gp-lw-tab', v); }catch(e){} }
 /* The tab to show: the one chosen this visit, else the role's first. */
 function lwTabNow_(){ var R=LW_ROLES[lwRole_()]; return R.tabs.indexOf(S.lwTab)>-1 ? S.lwTab : R.tabs[0]; }
@@ -1269,6 +1269,7 @@ function studentMentorCardHtml_(){
   return h+'</div>';
 }
 function homeHtml(){
+  if(typeof hmOn_==='function' && hmOn_()) return homeFocusHtml_();   // the three horizons (56-home.js)
   var wk=thisWeek();
   var phase=weekPhase();
   /* Reorganised Oct 2026 (Uriah: "clean up, improve and reorganise"). One idea
@@ -1630,24 +1631,24 @@ function pctWord(p){ return gpPctWord(p); }
 function ringVars(p){ return gpRingVars(p); }
 function ringHtml(p, big){ return gpRingHtml(p, big ? 'lg' : ''); }
 
-function goalsCardHtml(wk){
+function goalsCardHtml(wk, compact){   // compact: My Home's own (56-home.js) — "Weekly goals" and the dates, nothing more said
   var isCur = Number(wk)===Number(thisWeek());
 
   var rec=goalsForWeek(wk);
   var items = (rec && rec.items && rec.items.length) ? rec.items : [];
   var written = items.filter(function(i){ return i && i.text; });
 
-  var h='<h3 id="sec-goals">🎯 '+esc(t('Weekly Goals'))+'</h3>';   // (the GP Tasks button that sat here went — Andrew, Oct 2026; the card's row is the way in)
+  var h=compact ? '' : '<h3 id="sec-goals">🎯 '+esc(t('Weekly Goals'))+'</h3>';   // (the GP Tasks button that sat here went — Andrew, Oct 2026; the card's row is the way in)
 
   /* One card for the week being looked at, with a small Last week / This week /
      Next week switch under the goals (goalsWeekSwitchHtml_): last week to mark
      how it went, next week to plan it ahead (Oct 2026, Uriah). */
   var cur=thisWeek(), isLast = Number(wk)===cur-1, isNext = Number(wk)===cur+1;
-  h+='<div class="card">'+
-    '<div class="goalCardHead"><span class="goalCardTitle">'+esc(isCur ? gpT('Week {n}',{n:wk}) : isLast ? t('Last week') : isNext ? t('Next week') : gpT('Week {n}',{n:wk}))+'</span>'+
+  h+='<div class="card'+(compact?' hmCard hmGoals" id="sec-goals':'')+'">'+
+    '<div class="goalCardHead"><span class="goalCardTitle">'+esc(compact ? (isCur ? '🎯 '+t('Weekly Goals') : isLast ? t('Last week') : isNext ? t('Next week') : gpT('Week {n}',{n:wk})) : isCur ? gpT('Week {n}',{n:wk}) : isLast ? t('Last week') : isNext ? t('Next week') : gpT('Week {n}',{n:wk}))+'</span>'+
     '<span class="goalCardDate">'+esc(weekRangeShort_(wk))+'</span></div>'+
-    (isLast ? '<p class="hint" style="margin:0 0 8px">'+esc(t('How did last week go? Move each slider to where it ended.'))+'</p>' : '')+
-    (isNext ? '<p class="hint" style="margin:0 0 8px">'+esc(t('Plan ahead: write next week’s goals now, and they’ll be waiting on Monday.'))+'</p>' : '');
+    (isLast && !compact ? '<p class="hint" style="margin:0 0 8px">'+esc(t('How did last week go? Move each slider to where it ended.'))+'</p>' : '')+
+    (isNext && !compact ? '<p class="hint" style="margin:0 0 8px">'+esc(t('Plan ahead: write next week’s goals now, and they’ll be waiting on Monday.'))+'</p>' : '');
 
   if(written.length){
     written.forEach(function(g,i){
@@ -1659,7 +1660,7 @@ function goalsCardHtml(wk){
           (editing
             ? '<div class="wgTop"><input type="text" class="addGoalInput" id="editGoalText" maxlength="200" value="'+esc(g.text)+'" style="flex:1"></div>'
             : '<div class="wgTop"><span class="wgText">'+esc(g.text)+'</span>'+
-              '<span class="wgPct" style="color:'+pctColor(gp)+'">'+gp+'% · '+esc(pctWord(gp))+'</span></div>')+
+              '<span class="wgPct" style="color:'+pctColor(gp)+'">'+gp+'%'+(compact ? '' : ' · '+esc(pctWord(gp)))+'</span></div>')+
           /* condensed (Dec 2026, Andrew): no "Link to a scorecard number" for now — a goal linked before still says so */
           (g.metricKey && !S.student ? '<span class="goalLink" style="display:block">📊 '+esc(t(String(g.metricKey).split('|').pop()))+'</span>' : '')+
           (isNext ? '' : '<input type="range" class="gSlide" min="0" max="100" step="5" value="'+gp+'" data-goalpct="'+i+'"'+
@@ -1676,7 +1677,7 @@ function goalsCardHtml(wk){
           '</div>'+
         '</div></div>';
     });
-  } else {
+  } else if(!compact || !(isCur || isNext)){
     h+='<p class="sub" style="margin:4px 0 10px">'+
        esc(isCur ? t('No goals set for this week yet. Three is the whole point — pick the three that matter.') : isNext ? t('No goals for next week yet. Pick the three that matter, and Monday starts clear.') : t('You didn’t set goals that week.'))+'</p>';
   }

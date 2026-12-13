@@ -85,7 +85,9 @@ function gptInboxCount_(){
   return G.tasks.filter(function(x){ return !x.done && x.status!=='declined' && (x.listId===m.id || (gptGiven_(x) && gptFiledIn_(x)===m.id)); }).length;
 }
 function gptBadge_(n){ return n ? '<span class="gtBadge">'+n+'</span>' : ''; }
-function gptKeyOf_(L){ return L.dept+'|'+(L.scope==='ministry' ? L.ministry : ''); }
+/* the filter's key for a list: 'Dept|Ministry' on my own campus, 'poipet:Dept|Ministry' on the other (Dec 2026, Andrew: "why does
+   Outreach Teams Poipet show up in my tasks lists?" — an admin sees both campuses, and one tick used to show both campuses' list) */
+function gptKeyOf_(L){ var o=L.campus && S.me && S.me.campus && L.campus!==S.me.campus; return (o ? L.campus+':' : '')+L.dept+'|'+(L.scope==='ministry' ? L.ministry : ''); }
 function gptListById_(id){ return ((S.gpt && S.gpt.lists)||[]).filter(function(L){ return L.id===id; })[0] || null; }
 function gptPerson_(id){ var p=personOf(id); return p || { id:id, name:nameOf(id) }; }
 /* your Inbox: your first personal list — the server makes one for everyone */
@@ -360,6 +362,7 @@ function gtItemHtml_(x, L, opt){
   if(dec) chips.push('<span class="gtChip late">'+esc(t('They can’t take it on'))+'</span>');
   if(opt.clash) chips.push('<span class="gtChip late gtClash">⚠️ '+esc(t('Same time as another'))+'</span>');
   var subs=x.subs||[], subsDone=subs.filter(function(s){ return s.done; }).length;
+  if(x.done && typeof twTagHtml_==='function'){ var twt=twTagHtml_(x); if(twt) chips.push(twt); }   // what it got done (57-taskwins.js)
   if(subs.length && x.done) chips.push('<span class="gtChip">'+GPT_SVG.sub+subsDone+'/'+subs.length+'</span>');
   var answer = req && L && x.by!==S.me.id && (L.mine || x.assignees.indexOf(S.me.id)>-1 || (S.gpt.canAll && !L.onlyAssigned));
   return '<div class="gtItem" data-gptitem="'+esc(x.id)+'">'+
@@ -453,12 +456,13 @@ function gptAskHtml_(){
 function gptFilterHtml_(){
   var G=S.gpt, D=S.gptFilterDraft, keys={};
   G.lists.forEach(function(L){ if(L.scope!=='personal' && !L.onlyAssigned) keys[gptKeyOf_(L)]=1; });
-  var byDept={}; Object.keys(keys).sort().forEach(function(k){ var p=k.split('|'); (byDept[p[0]]=byDept[p[0]]||[]).push(k); });
+  var byDept={}; Object.keys(keys).sort(function(a,b){ var x=a.indexOf(':')>-1, y=b.indexOf(':')>-1; return x!==y ? (x ? 1 : -1) : (a<b ? -1 : 1); }).forEach(function(k){ var p=k.split('|'); (byDept[p[0]]=byDept[p[0]]||[]).push(k); });
+  var deptName=function(d){ var i=d.indexOf(':'); return i<0 ? t(d) : t(d.slice(i+1))+' · '+t(campusName(d.slice(0,i))); };
   var h='<div class="card gptFilter"><div class="goalCardTitle">⚙️ '+esc(t('Which lists to show'))+'</div>'+
     '<p class="hint" style="margin:0 0 8px">'+esc(t('Your own lists always show. Tick the other ministries you want here too — saved as your default, change it any time.'))+'</p>';
   if(!Object.keys(byDept).length) h+='<p class="sub" style="margin:0">'+esc(t('No ministry has a list yet.'))+'</p>';
   Object.keys(byDept).forEach(function(d){
-    h+='<div class="gptFDept"><b>'+esc(t(d))+'</b>'+byDept[d].map(function(k){ var m=k.split('|')[1];
+    h+='<div class="gptFDept"><b>'+esc(deptName(d))+'</b>'+byDept[d].map(function(k){ var m=k.split('|')[1];
       return '<label class="remBox"><input type="checkbox" data-gptf="'+esc(k)+'"'+((D||[]).indexOf(k)>-1 ? ' checked' : '')+'> '+esc(m ? t(m) : t('Whole department'))+'</label>'; }).join('')+'</div>';
   });
   return h+'<div class="btnRow"><button class="btn" id="gptFilterSave">'+esc(t('Save as my default'))+'</button><button class="btn ghost" id="gptFilterAll">'+esc(t('Show everything'))+'</button><button class="btn ghost" id="gptFilterNone">'+esc(t('Only mine'))+'</button></div></div>';
@@ -541,6 +545,7 @@ function gptDrag_(handles, o){
   });
 }
 function bindGpTasks_(){
+  if(typeof bindTwTags_==='function') bindTwTags_();   // the tag on a finished task (57-taskwins.js)
   var mt=document.getElementById('mtToggle');
   if(mt) mt.onclick=function(){ gpTap(); gptOpenMinistry_(mt.getAttribute('data-mtdept'), mt.getAttribute('data-mtmin')); };
   if(!document.querySelector('.gtBar, #gptBack, [data-gptmakefor], [data-cttab]')){ return; }

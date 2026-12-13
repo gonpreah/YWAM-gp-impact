@@ -2,7 +2,7 @@
    Also re-checks the dashboard's own drill-down, since it now shares the sheet. */
 /* Paths and the browser binary come from tests/env.mjs so this runs from a clone
    rather than from one machine's scratch directory. */
-import { PUBLIC, tmpDir, CHROMIUM, mmGo } from './env.mjs';
+import { PUBLIC, tmpDir, CHROMIUM, mmGo, openHealth } from './env.mjs';
 import { testNow, pinClock, weekOf, quarterOf } from './clock.mjs';
 /* The fixtures below are one year's story up to Q3 — data in weeks 1–20, Q3
    objectives measured by weeks 30/32 — so the page runs on a fixed day in
@@ -341,7 +341,7 @@ if (card) {
 
 // 10d. Health: the weekly form, history with trends, anonymous base average
 console.log('\n=== HEALTH TAB ===');
-await page.click('nav.bottom [data-tab="health"]');
+await openHealth(page);
 await page.waitForTimeout(1200);
 console.log('sections: ' + (await page.$$eval('#main h3', e => e.map(x => x.textContent.trim()))).join(' / '));
 console.log('week nav present: ' + await page.evaluate(() => !!document.querySelector('#healthPrevWeek')));

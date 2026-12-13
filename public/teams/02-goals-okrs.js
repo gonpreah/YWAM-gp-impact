@@ -929,9 +929,11 @@ function miniDashboardHtml(){
         '<div class="pmeta">'+(gpHomeIs_(S.me) ? esc(gpHomeLine_(S.me)) : esc(t(S.me.role||S.me.dept))+
           (S.me.ministry?' · '+esc(t(S.me.ministry)):''))+'</div>'+
         '</div></div>'+
+      (typeof hmOn_==='function' && hmOn_() ? hmHealthChipHtml_(score) : '')+
       '<button class="dashSettingBtn'+(open?' on':'')+'" id="dashCustomizeBtn" aria-pressed="'+(open?'true':'false')+'" aria-label="'+esc(t('Customize dashboard'))+'">'+
         '<span class="ic">⚙️</span></button>'+
     '</div>';
+  if(typeof hmOn_==='function' && hmOn_() && !(typeof hwOn_==='function' && hwOn_())) h+='<div class="hmVerse">'+votdStripHtml_()+'</div>';   // in the widgets beta the verse has its own card (60-homew.js)   // the verse right under my name (Dec 2026, Uriah)
   h+=gameHomeHtml_();   // my streak, points and place this week — tap for the board (20-game.js)
 
   /* ⚙️ opens the colour / photo options right here, under the greeting —
@@ -951,6 +953,13 @@ function miniDashboardHtml(){
         (bg?'<button class="btn ghost" id="dashBgClearBtn" style="width:auto;margin:0;padding:9px 14px">'+esc(t('Remove'))+'</button>':'')+
       '</div>'+
       '<input type="file" accept="image/*" id="dashBgInput" style="display:none">'+
+      /* light or dark, here too (Dec 2026, Uriah) — the same choice as Profile & settings → Appearance */
+      '<label class="f">'+esc(t('Appearance'))+'</label>'+
+      '<div class="seg" id="dashTheme">'+
+        '<button data-theme-set="" class="'+(savedTheme()===''?'on':'')+'">'+esc(t('Auto'))+'</button>'+
+        '<button data-theme-set="light" class="'+(savedTheme()==='light'?'on':'')+'">'+esc(t('Light'))+'</button>'+
+        '<button data-theme-set="dark" class="'+(savedTheme()==='dark'?'on':'')+'">'+esc(t('Dark'))+'</button>'+
+      '</div>'+
       '<button class="btn" id="dashCustomDone" style="margin-top:12px">'+esc(t('Done'))+'</button>'+
     '</div>';
   }

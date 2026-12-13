@@ -3,7 +3,7 @@
    the quarter before, and every question as its own small column chart
    with the same ▲/▼ — on the Health tab (both campuses) and as "By quarter"
    slides in the export deck, drawn from one model so both say the same. */
-import { PUBLIC, CHROMIUM } from './env.mjs';
+import { PUBLIC, CHROMIUM, openHealth } from './env.mjs';
 import { chromium } from 'playwright';
 import http from 'node:http';
 import fs from 'node:fs';
@@ -72,9 +72,9 @@ async function open(campus) {
   });
   await page.addInitScript(() => localStorage.setItem('gp-staff', JSON.stringify({ user: 'sokha', pin: '1234' })));
   await page.goto('http://localhost:4489/teams.html', { waitUntil: 'load' });
-  await page.waitForSelector('nav.bottom [data-tab="health"]', { timeout: 15000 });
+  await page.waitForSelector('#menuBtn', { timeout: 15000 });
   await page.waitForTimeout(800);
-  await page.click('nav.bottom [data-tab="health"]');
+  await openHealth(page);
   await page.waitForTimeout(400);
   return { ctx, page };
 }

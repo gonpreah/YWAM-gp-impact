@@ -285,6 +285,34 @@ function santaSchedule_(){
     santaFly_();
   }, ms);
 }
+/* Our own drawn Santa (a white beard on every phone — an emoji's beard depends on the phone) and a little green grump
+   in a Santa hat who rides along (Dec 2026, Uriah's kids). Colours are fill attributes, the same in light and dark. */
+function santaFaceSvg_(cls){
+  return '<svg class="'+(cls||'')+'" viewBox="0 0 64 64" width="1em" height="1em" aria-hidden="true">'
+    +'<path d="M14 26 Q20 6 40 8 Q52 10 54 22 Z" fill="#D7263D"/>'
+    +'<circle cx="55" cy="22" r="5" fill="#FFFFFF" stroke="#E4E4E4" stroke-width="1"/>'
+    +'<ellipse cx="32" cy="34" rx="15" ry="13" fill="#F6C9A6"/>'
+    +'<rect x="11" y="23" width="42" height="7" rx="3.5" fill="#FFFFFF" stroke="#E4E4E4" stroke-width="1"/>'
+    +'<circle cx="26" cy="35" r="2" fill="#2B1B12"/><circle cx="38" cy="35" r="2" fill="#2B1B12"/>'
+    +'<circle cx="22" cy="40" r="3" fill="#F08A8A" opacity=".7"/><circle cx="42" cy="40" r="3" fill="#F08A8A" opacity=".7"/>'
+    +'<path d="M15 40 Q14 58 32 61 Q50 58 49 40 Q44 47 32 47 Q20 47 15 40 Z" fill="#FFFFFF" stroke="#E4E4E4" stroke-width="1"/>'
+    +'<path d="M24 44 Q28 40 32 43 Q36 40 40 44 Q36 47 32 45 Q28 47 24 44 Z" fill="#FFFFFF" stroke="#DADADA" stroke-width="1"/>'
+    +'<circle cx="32" cy="41" r="2.6" fill="#E89A7E"/>'
+    +'</svg>';
+}
+function grumpSvg_(cls){
+  return '<svg class="'+(cls||'')+'" viewBox="0 0 64 64" width="1em" height="1em" aria-hidden="true">'
+    +'<path d="M18 22 Q22 4 44 6 Q54 8 56 20 Z" fill="#D7263D"/>'
+    +'<circle cx="57" cy="20" r="4.5" fill="#FFFFFF"/>'
+    +'<path d="M14 30 Q10 24 16 22 L48 22 Q54 24 50 30 Q56 40 48 52 Q40 60 32 60 Q22 60 16 52 Q8 40 14 30 Z" fill="#7BB33A"/>'
+    +'<rect x="14" y="19" width="38" height="6" rx="3" fill="#FFFFFF"/>'
+    +'<path d="M20 34 Q25 30 29 34" stroke="#3E5E17" stroke-width="2.5" fill="none" stroke-linecap="round"/>'
+    +'<path d="M35 34 Q39 30 44 34" stroke="#3E5E17" stroke-width="2.5" fill="none" stroke-linecap="round"/>'
+    +'<ellipse cx="25" cy="38" rx="3.5" ry="2.6" fill="#F4D03F"/><ellipse cx="39" cy="38" rx="3.5" ry="2.6" fill="#F4D03F"/>'
+    +'<circle cx="26" cy="38.3" r="1.4" fill="#B3261E"/><circle cx="40" cy="38.3" r="1.4" fill="#B3261E"/>'
+    +'<path d="M22 48 Q32 55 44 45" stroke="#3E5E17" stroke-width="2.5" fill="none" stroke-linecap="round"/>'
+    +'</svg>';
+}
 function santaFly_(){
   if(_santa.el || !santaOn_() || !flyOk_('santa', SANTA_DAY_FLIGHTS, SANTA_DAY_GAP_MS)) return;
   flyMark_('santa');
@@ -292,7 +320,7 @@ function santaFly_(){
   b.className='santaFly'+(Math.random()<0.5?' ltr':'');
   b.id='santaFly';
   b.setAttribute('aria-label', t('Catch Santa'));
-  b.innerHTML='<span class="santaSled" aria-hidden="true"><span class="santaDeer">🦌</span><span class="santaDeer">🦌</span><span class="santaMan">🎅</span><span class="santaSpark">✨</span></span>';
+  b.innerHTML='<span class="santaSled" aria-hidden="true"><span class="santaDeer">🦌</span><span class="santaDeer">🦌</span><span class="santaMan">'+santaFaceSvg_()+'</span><span class="santaGrump">'+grumpSvg_()+'</span><span class="santaSpark">✨</span></span>';
   b.style.top=(14+Math.round(Math.random()*46))+'%';
   b.style.animationDuration=(S.santaFlyMs||SANTA_FLY_MS)+'ms';
   b.onclick=function(e){ e.preventDefault(); e.stopPropagation(); santaCatch_(b); };
@@ -443,7 +471,7 @@ function ssHomeHtml_(){
     : G.redraw ? t('Your person won’t be here for Christmas — tap to draw again')
     : gpT('Tap to draw your person · a gift of ${n} at most',{n:G.max});
   return '<button type="button" class="ssHome'+(G.mine?' drawn':'')+'" id="ssHome">'
-    +'<span class="ssHomeIco" aria-hidden="true">🎅</span>'
+    +'<span class="ssHomeIco" aria-hidden="true">'+santaFaceSvg_()+'<span class="ssGrump">'+grumpSvg_()+'</span></span>'
     +'<span class="ssHomeTxt"><b>'+esc(t('Secret Santa'))+'</b>'
     +'<span>'+esc(line)+'</span>'
     +'<span class="ssHomeX">🎄 '+esc(ssXmasText_())+'</span></span>'
@@ -468,7 +496,7 @@ function ssNames_(){
 function ssHtml_(){
   var G=S.secretSanta||{}, h='<div class="ssPop" role="dialog" aria-modal="true" aria-label="'+esc(t('Secret Santa'))+'">'
     +'<button type="button" class="ssX" id="ssClose" aria-label="'+esc(t('Close'))+'">✕</button><div class="ssScroll">'
-    +'<div class="ssSanta'+(_ss.spinning?' spin':'')+'" id="ssSanta" aria-hidden="true">🎅</div>'
+    +'<div class="ssSanta'+(_ss.spinning?' spin':'')+'" id="ssSanta" aria-hidden="true">'+santaFaceSvg_()+'<span class="ssGrump">'+grumpSvg_()+'</span></div>'
     +'<h2 class="ssTitle">'+esc(t('Secret Santa'))+'</h2>'
     +'<div class="ssXmas" id="ssXmas">🎄 '+esc(ssXmasText_())+'</div>';
   if(G.soon){

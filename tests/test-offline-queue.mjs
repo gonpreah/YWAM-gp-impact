@@ -10,7 +10,7 @@
    Uses Playwright's real offline emulation (context.setOffline), not a
    mocked failure — navigator.onLine and the network layer both actually
    go dark, the same as the "no bars" scenario being described. */
-import { PUBLIC, CHROMIUM } from './env.mjs';
+import { PUBLIC, CHROMIUM, openHealth } from './env.mjs';
 import { chromium } from 'playwright';
 import http from 'node:http';
 import fs from 'node:fs';
@@ -96,7 +96,7 @@ ok('the write is queued in localStorage', queueAfterGoals.length === 1 && queueA
 ok('a banner says it is saved locally, not lost', await page.evaluate(() => document.body.innerText.includes('back online')));
 
 console.log('\n=== OFFLINE: WEEKLY HEALTH CHECK-IN ===');
-await page.click('nav.bottom [data-tab="health"]');
+await openHealth(page);
 await page.waitForTimeout(500);
 await page.evaluate((wk) => { S.healthWeek = wk; S.weekDraft = null; S.weekDraftFor = null; S.weekForm = wk; render(); }, NOWWK);
 await page.waitForTimeout(500);
