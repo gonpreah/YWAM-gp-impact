@@ -6866,3 +6866,10 @@ button.hgPerson { cursor:pointer; }
   border:0; border-radius:0; padding-bottom:env(safe-area-inset-bottom, 0px); }
 body:has(.orWkBox.full) { overflow:hidden; }
 body:has(.orWkBox.full) nav.bottom { display:none; }
+
+/* ---------- Beta: new parts for leaders and admins first (teams/59-beta.js, Dec 2026) ---------- */
+.betaTag { display:inline-block; vertical-align:middle; font-size:11px; font-weight:700; padding:2px 8px; border-radius:999px; background:color-mix(in srgb, var(--accent) 14%, var(--surface)); color:var(--accent); }
+.betaLine { margin:0 0 8px; }
+.betaRow .betaHead { display:flex; justify-content:space-between; gap:10px; align-items:center; }
+.betaState { font-size:12px; font-weight:700; color:var(--accent); white-space:nowrap; }
+.betaState.on { color:var(--good); }

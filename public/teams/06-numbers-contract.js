@@ -996,7 +996,7 @@ function myMinistryHtml(){
     if((mine && S.me.dept===BL_DEPT && S.me.ministry) || view){
       /* each role its own board — the tabs' order, what Overview leads with (LW_ROLES) */
       var role=view ? view.role : lwRole_(), R=LW_ROLES[role];
-      var tabList=view ? R.tabs.filter(function(k){ return k!=='week'; }) : R.tabs;   // someone else's week is theirs
+      var tabList=(view ? R.tabs.filter(function(k){ return k!=='week'; }) : R.tabs).filter(function(k){ return k!=='vision' || featureOn_('vision'); });   // the Vision tab is in beta (59-beta.js)   // someone else's week is theirs
       /* Dec 2026 (Uriah): the Leadership Development director plans Community Night; the Campus Directors the Friday staff development (teams/40-rota.js) */
       if(role==='dept' && (view ? view.key : S.me.ministry)===deptOfMinistry(S.me.campus, 'Community Night', 'Leadership Development') && tabList.indexOf('cnrota')<0) tabList=tabList.slice(0,2).concat(['cnrota'], tabList.slice(2));
 

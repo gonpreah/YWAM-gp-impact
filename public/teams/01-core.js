@@ -789,7 +789,8 @@ function gpViewFromUrl_(){
     else if(v==='coach'){ S.view='coach'; }   // the coach (45-coach.js)
     else if(v==='jobs'){ S.view='jobs'; S.jp.tab=['game','plan','jobs','all','fit'].indexOf(qv.get('tab'))>-1 ? qv.get('tab') : 'plan'; }   // the year's plan and the job descriptions (39-jobs.js)
     else if(v==='uofn'){ S.view='uofn'; }
-    else if(v==='vision'){ S.view='vision'; }   // our vision (58-vision.js)
+    else if(v==='vision'){ S.view='vision'; }
+    else if(v==='beta'){ S.view='beta'; }   // beta (59-beta.js)   // our vision (58-vision.js)
     else if(v==='wins'){ S.view='wins'; }   // accomplishments from finished tasks (57-taskwins.js)   // my UofN degree (55-uofn.js)
     else if(v==='tests'){ S.view='tests'; S.tests.sub='home'; S.tests.mc=null; }   // a phone notification about a couple check-up   // a phone notification about a 1-on-1 opens Mentorship
     else if(v==='approvals'){ S.view='admin'; S.adminSub='approvals'; S.adminStaff=null; }   // a phone notification about a new account
@@ -978,7 +979,8 @@ function applyBoot(d, fromCache){
   S.required = d.required || null;      // what this profile still needs (the papers and the contract)
   S.supSum = d.supportSummary || null;   // support raising: your own totals (the full list loads on its page)
   S.lifeQ = d.lifeQ || null;
-  S.vision = d.vision || null;   // our vision: one plan for all of YWAM GP (58-vision.js)   // my life game's quarters, for My Home's "Make it a rock" (56-home.js)
+  S.vision = d.vision || null;
+  S.beta = d.beta || null;   // beta: what this person may try before everyone (59-beta.js)   // our vision: one plan for all of YWAM GP (58-vision.js)   // my life game's quarters, for My Home's "Make it a rock" (56-home.js)
   S.jpGlance = d.jobPlan || null;   // my plan for the year: started, handed in (39-jobs.js)
   S.pipGlance = d.pips || null; S.pips = null; S.pipErr = '';   // an improvement plan: my own, and how many I lead; the full list loads when needed (33-pip.js)
   S.p3Glance = d.p360 || null;           // 360 reviews: waiting for my feedback, my plan's quarterly review due
@@ -1229,7 +1231,9 @@ function render(){
   else if(S.view==='jobs') m.innerHTML=jobsHtml_();   // jobs and the year's plan (39-jobs.js)   // a performance improvement plan (33-pip.js)
   else if(S.view==='tests'){ S.aboutCame=false; m.innerHTML=testsHtml_(); }
   else if(S.view==='uofn') m.innerHTML=uofnHtml_();
-  else if(S.view==='vision') m.innerHTML=visionPageHtml_();   // our vision (58-vision.js)
+  else if(S.view==='vision' && featureOn_('vision')) m.innerHTML=visionPageHtml_();
+  else if(S.view==='beta' && betaTesterC_()) m.innerHTML=betaHtml_();   // beta (59-beta.js)
+  else if(S.view==='vision' || S.view==='beta'){ S.view='week'; m.innerHTML=homeHtml(); }   // our vision (58-vision.js)
   else if(S.view==='wins') m.innerHTML=twPageHtml_();   // accomplishments (57-taskwins.js)   // my UofN degree (55-uofn.js)
   else if(S.view==='week'){ S.aboutCame=false; m.innerHTML=S.student ? studentHomeHtml_() : homeHtml(); }
   else if(S.view==='health') m.innerHTML=healthHtml();
@@ -1511,7 +1515,7 @@ function menuQuietMark_(sections){
   sections.forEach(function(sec){ sec.items.forEach(function(x){ if(menuQuiet_(x.id)) x.quiet=true; }); });
 }
 var MENU_WHO = {
-  base:'Everyone', caltasks:'Everyone', ywamgp:'Everyone', bdhub:'The Advisory Board and admins', gpover:'YWAM GP’s own team',
+  beta:'Admins, Campus Leadership and YWAM GP’s leadership team', base:'Everyone', caltasks:'Everyone', ywamgp:'Everyone', bdhub:'The Advisory Board and admins', gpover:'YWAM GP’s own team',
   qreport:'Campus Leadership, ministry leaders and admins', bible:'Every staff member', prayer:'Everyone', fast:'Everyone, while a fast runs', shunt:'Only the staff an admin picks to play the scavenger hunt', p360:'Everyone',
   tests:'Everyone', health:'Everyone — their own check-ins, and the base’s figures', jobs:'Every staff member', uofn:'Every staff member — only they see their own', wins:'Every staff member — theirs and their ministries’; Campus Leadership and admins the whole campus', leave:'Everyone', library:'Everyone, students and guests too', finance:'Every staff member', evqr:'Every staff member',
   goals:'Every staff member', mentor:'Every staff member', aboutme:'Every staff member', coachcall:'Every staff member (a voice call with the coach about your week)',
@@ -1584,7 +1588,7 @@ function renderMenu(){
   ] : S.guest ? [
     { title:'', items:[it('library', t('Library')), it('guestreg', t('Create my profile')), it('guestlogin', t('Log in'))] }
   ] : [
-    { title:'', items:[it('base', t('Base')), it('caltasks', t('GP Calendar/Tasks')), it('ywamgp', t('YWAM GP'))].concat(typeof callOk_==='function' && callOk_() ? [it('coachcall', '📞 '+t('Call the coach'))] : [], bdRoomCan_() ? [it('bdhub', '🛡️ '+t('Advisory Board'))] : gpOverCan_() ? [it('gpover', '🌏 '+t('YWAM GP oversight'))] : [], qrMenu_() ? [it('qreport', t('Quarterly report'))] : [], (typeof bibOn_==='function' && !bibOn_() ? [] : [it('bible', t('Bible'))]).concat(PRAYER_ON ? [it('prayer', t('Prayer'))] : []), S.fast ? [it('fast', S.fast.title)] : [], typeof shOn_==='function' && shOn_() ? [it('shunt', '🗺️ '+t('Scavenger hunt'))] : [], [ it('p360', t('360 reviews')), it('tests', t('Tests & strengths')), it('leave', t('Leave Request')), it('library', t('Library'))], S.student ? [] : [it('evqr', t('Invite QR')), it('health', t('Health')), it('jobs', t('Jobs & your plan')), it('wins', t('Accomplishments')), it('uofn', t('My UofN degree')), it('finance', t('My finances')), it('goals', t('Goals & Tasks')), it('mentor', t('Mentorship')), it('aboutme', t('About me'))]) },   // the last three left My Home (Dec 2026, Andrew: "keep the my home short")
+    { title:'', items:[it('base', t('Base')), it('caltasks', t('GP Calendar/Tasks')), it('ywamgp', t('YWAM GP'))].concat(typeof callOk_==='function' && callOk_() ? [it('coachcall', '📞 '+t('Call the coach'))] : [], bdRoomCan_() ? [it('bdhub', '🛡️ '+t('Advisory Board'))] : gpOverCan_() ? [it('gpover', '🌏 '+t('YWAM GP oversight'))] : [], qrMenu_() ? [it('qreport', t('Quarterly report'))] : [], (typeof bibOn_==='function' && !bibOn_() ? [] : [it('bible', t('Bible'))]).concat(PRAYER_ON ? [it('prayer', t('Prayer'))] : []), S.fast ? [it('fast', S.fast.title)] : [], typeof shOn_==='function' && shOn_() ? [it('shunt', '🗺️ '+t('Scavenger hunt'))] : [], [ it('p360', t('360 reviews')), it('tests', t('Tests & strengths')), it('leave', t('Leave Request')), it('library', t('Library'))], S.student ? [] : [it('evqr', t('Invite QR')), it('health', t('Health')), it('jobs', t('Jobs & your plan')), it('wins', t('Accomplishments')), it('uofn', t('My UofN degree')), it('finance', t('My finances')), it('goals', t('Goals & Tasks')), it('mentor', t('Mentorship')), it('aboutme', t('About me'))], typeof betaTesterC_==='function' && betaTesterC_() ? [it('beta', '🧪 '+bt_('menu'))] : []) },   // the last three left My Home (Dec 2026, Andrew: "keep the my home short")
     { title:t('Operations'), items:[].concat(typeof dutyHtml==='function' ? [it('sched', t('Weekly schedules'))] : [], [], S.student ? [] : [].concat(LO_IN_MENU ? [it('localout', '📍 '+t('Local outreach'))] : [], [it('cninv', '🙋 '+t('Community Night invites')), it('cnrota', '🌙 '+t('Community Night rota')), it('asktech', t('Ask Technical'))]), canHospClient_() ? [it('hosp', t('SR Hospitality'))] : []) },   // Students are in HR now (Nov 2026)
     { title:t('Applications'), items:(S.me.isAdmin || S.me.portalStaff || S.me.portalAdmin || S.me.portal) ? [it('portal', t('YWAM GP Portal')), it('portalapp', t('The Portal on your phone'))] : [] },
     { title:t('Admin'), items:[].concat((S.me.isAdmin || S.me.hr) ? [it('hr', t('HR')+(hrN ? ' · '+hrN : ''))] : [], S.me.isAdmin ? [it('admin', t('Admin'))] : [], kmrCan_() ? [it('kmreview', t('Khmer review'))] : []) },
@@ -1638,6 +1642,7 @@ function renderMenu(){
       else if(id==='tests'){ S.tests.mc=null; testsOpen_('home'); }
       else if(id==='uofn'){ uoOpen_('menu'); }
       else if(id==='wins'){ twOpenPage_(); }
+      else if(id==='beta'){ S.view='beta'; render(); window.scrollTo(0,0); }
       else if(id==='health'){ S.view='health'; render(); window.scrollTo(0,0); }
       else if(id==='evqr'){ evOpenMine_(); }   // my invite QR (47-invite.js)
       else if(id==='finance' || id==='support'){ mfOpen_(id==='support' ? 'support' : 'home'); }

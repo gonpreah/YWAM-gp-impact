@@ -20,11 +20,11 @@ function coachState_(){
   return S.coach;
 }
 function coachKeep_(){ var C=S.coach; if(!C) return; try{ sessionStorage.setItem(coachKey_(), JSON.stringify({ msgs:C.msgs.slice(-40), plan:C.plan })); }catch(e){} }
-function coachOn_(){ return !!(S.voiceOn && typeof jpOn_==='function' && jpOn_()); }
+function coachOn_(){ return !!(S.voiceOn && typeof jpOn_==='function' && jpOn_() && (typeof featureOn_!=='function' || featureOn_('coach'))); }   // in beta for now (59-beta.js)
 function coachOpen_(){ coachState_(); S.view='coach'; render(); window.scrollTo(0,0); if(S.jp && S.jp.plan===null && typeof jpLoad_==='function') jpLoad_(); }
 function coachBtnHtml_(where){
   if(!coachOn_()) return '';
-  return '<div class="card coachGo" id="coachGo_'+where+'"><h3 style="margin-top:0">💬 '+esc(t('Talk to the coach'))+'</h3>'+
+  return '<div class="card coachGo" id="coachGo_'+where+'"><h3 style="margin-top:0">💬 '+esc(t('Talk to the coach'))+(typeof betaTag_==='function' ? betaTag_('coach') : '')+'</h3>'+
     '<p class="sub" style="margin:0 0 8px">'+esc(gpT('Talk through your {year} with a coach who knows your test results and every job here. When you’re ready, it puts your plan together for you to check and hand in.',{ year:jpYearC_() }))+'</p>'+
     (typeof callBtnHtml_==='function' && callOk_() ? callBtnHtml_('plan')+'<button class="linkbtn" data-coachgo="'+where+'" style="display:block;margin-top:8px;padding-left:0">💬 '+esc(t('Type instead'))+'</button>'
       : '<button class="btn" data-coachgo="'+where+'">💬 '+esc(t('Start talking'))+'</button>')+'</div>';

@@ -1810,13 +1810,13 @@ function gpRocksHtml_(){
       title:'🌏 '+esc(t('YWAM GP')), empty:t('No YWAM GP rocks yet for this quarter.') })+'</div>';
 }
 function gpMinistryHtml_(canCampus){
-  var me=S.me, roles=gpRolesOfPerson_(me.id), tab=S.gpmTab==='tasks' ? 'tasks' : S.gpmTab==='rocks' ? 'rocks' : 'vision';
+  var me=S.me, roles=gpRolesOfPerson_(me.id), tab=S.gpmTab==='tasks' ? 'tasks' : S.gpmTab==='rocks' || !featureOn_('vision') ? 'rocks' : 'vision';
   var h='<div class="mmPage" id="gpMinistry"><div class="mmHead" id="mmBanner"><div class="eyebrow">'+esc(t('My Ministry'))+'</div>'+
     '<div class="mmHeadRow"><span class="mmBannerEmoji">🌏</span><div class="mmHeadText"><div class="mmBannerName">'+esc(t('YWAM GP'))+'</div>'+
     '<div class="rowSub" id="gpmRoles">'+esc(roles.join(' · '))+(roles.length ? ' · ' : '')+esc(gpT('lives in {campus}',{campus:t(campusShort(me.campus))}))+
     '<span class="mmBannerNote">'+esc(t('Your job is YWAM GP itself: both campuses, not one ministry.'))+'</span></div></div></div></div>'+
     '<button class="btn ghost" id="gpmOversee" data-gooversee>🌏 '+esc(t('YWAM GP oversight — both campuses'))+'</button>'+
-    mmTabsHtml_([['vision', vs_('tab'), 'data-gpmtab'], ['rocks', t('Rocks'), 'data-gpmtab'], ['tasks', t('Tasks'), 'data-gpmtab']], tab);
+    mmTabsHtml_((featureOn_('vision') ? [['vision', vs_('tab'), 'data-gpmtab']] : []).concat([['rocks', t('Rocks'), 'data-gpmtab'], ['tasks', t('Tasks'), 'data-gpmtab']]), tab);
   if(tab==='tasks'){ S.gptFrom='ministry'; h+='<div class="mmPane">'+gptPageHtml_(null, true)+'</div>'; }
   else if(tab==='vision') h+='<div class="mmPane">'+visionBodyHtml_()+'</div>';
   else h+='<div class="mmPane">'+gpRocksHtml_()+'</div>';

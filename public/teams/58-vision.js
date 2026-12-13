@@ -50,7 +50,7 @@ var VS_ICONS=['🏠','🌱','🔥','✦','⭐'];
 function vs_(k, v){ var x=VS_TX[k]||{}, s=(typeof LANG!=='undefined' && LANG==='km' && x.km) ? x.km : (x.en||k); if(v) Object.keys(v).forEach(function(n){ s=s.split('{'+n+'}').join(v[n]); }); return s; }
 function vsDoc_(){ return S.vision && S.vision.doc ? S.vision.doc : null; }
 function vsGoals_(){ var d=vsDoc_(); return d && Array.isArray(d.goals) ? d.goals : []; }
-function vsGoal_(id){ return vsGoals_().filter(function(g){ return g.id===id; })[0]||null; }
+function vsGoal_(id){ if(typeof featureOn_==='function' && !featureOn_('vision')) return null; return vsGoals_().filter(function(g){ return g.id===id; })[0]||null; }
 function vsRocksFor_(id){ var Q=typeof rkQ_==='function' ? rkQ_('now') : null;
   return (typeof rocksAll_==='function' ? rocksAll_() : (S.rocks||[])).filter(function(r){ return r.goalId===id && (!Q || (r.year===Q.year && r.q===Q.q)); }); }
 function vsPlace_(r){ if(r.campus==='gp') return 'YWAM GP'; var c=t(campusShort(r.campus)); return r.ministry ? c+' · '+t(r.ministry) : r.dept===BL_DEPT ? c+' · '+t('Campus Leadership') : r.dept==='_me' ? c : c+' · '+t(r.dept); }
@@ -60,7 +60,7 @@ function visionBodyHtml_(){
   var V=S.vision, d=vsDoc_();
   if(!d) return '<div class="card"><p class="sub" style="margin:0">'+esc(t('Loading…'))+'</p></div>';
   if(S.vs && S.vs.edit) return visionFormHtml_();
-  var h='<div class="vsPage" id="vsPage">';
+  var h='<div class="vsPage" id="vsPage">'+(typeof betaTag_==='function' && betaTag_('vision') ? '<div class="betaLine">'+betaTag_('vision')+'</div>' : '');
   if(V.draft) h+='<div class="vsDraft" id="vsDraft">📝 '+esc(vs_('draft'))+'</div>';
   h+='<div class="vsHero">'+(d.why ? '<div class="vsLbl">'+esc(vs_('why'))+'</div><p class="vsWhy" id="vsWhy">'+esc(d.why)+'</p>' : '')+
     (d.what ? '<div class="vsLbl">'+esc(vs_('what'))+'</div><p class="vsWhat">'+esc(d.what)+'</p>' : '')+'</div>';
@@ -137,13 +137,13 @@ function visionPageHtml_(){
   return '<button class="linkbtn" id="vsBack" style="text-align:left">'+esc(vs_('back'))+'</button><h2>'+esc(vs_('title'))+'</h2><p class="sub">'+esc(vs_('sub'))+'</p>'+visionBodyHtml_();
 }
 function visionCardHtml_(){
-  var d=vsDoc_(); if(!d) return '';
+  var d=vsDoc_(); if(!d || !featureOn_('vision')) return '';
   return '<div class="card vsCard" id="vsCard"><div class="vsLbl">'+esc(vs_('title'))+'</div>'+(d.multiplyTitle ? '<b class="vsCardTitle">'+esc(d.multiplyTitle)+'</b>' : '')+
     (d.why ? '<p class="sub" style="margin:6px 0 10px">'+esc(d.why)+'</p>' : '')+'<button class="btn" id="vsOpen">'+esc(vs_('open'))+'</button></div>';
 }
 /* the rock form's picker: which of this year's goals the rock serves */
 function vsGoalPickHtml_(cur){
-  var g=vsGoals_(); if(!g.length) return '';
+  var g=vsGoals_(); if(!g.length || !featureOn_('vision')) return '';
   return '<label class="f">🎯 '+esc(vs_('goalPick'))+'</label><select data-rkf="goalId" id="rkGoal"><option value="">'+esc(vs_('goalNone'))+'</option>'+
     g.map(function(x){ return '<option value="'+esc(x.id)+'"'+(cur===x.id?' selected':'')+'>'+esc(x.title)+'</option>'; }).join('')+'</select>';
 }

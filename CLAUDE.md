@@ -2638,6 +2638,19 @@ week strip / input: two tabs.
   in the campus boards and the Advisory Board's room alike.
 - tests: test-lead-roles-ui, test-lead-meeting-ui, test-ministry-tools-ui, test-lead-board-page. Khmer §150.
 
+## Beta: new parts for leaders and admins first (teams/59-beta.js; api.js "Beta", Dec 2026, Uriah)
+"Things that we're developing … but not push out to the public … us as admin and leadership teams can be using it."
+- **Beta testers** (`betaTester_` in api.js): admins, Campus Leadership, YWAM GP's leadership team (a YWAM GP role or gpHome). A part
+  listed in `BETA_FEATURES` (api.js) and `BETA_C` (59-beta.js) — today `vision`, `coach`, `call` — is on for them, and for everyone
+  once an admin opens it (blob `beta` = {open: {feature: {at, by}}}, `betaRelease(user, pin, feature, open)`).
+- The boot's `beta` (`betaOut_`, in BOOT_KEYS) → `S.beta` = {tester, open, admin}; the page asks `featureOn_(id)` wherever it offers
+  the part (the Vision tab in `LW_ROLES` and on YWAM GP's My Ministry, the vision card and page, the rock form's goal picker, the
+  coach button `coachOn_`, the call `callOk_`). Parts that cost money or call out are refused on the server too (`betaOk_` →
+  err `beta`: coachTurn, callHear, callTurn, callSay).
+- ☰ → **🧪 Beta** (`S.view='beta'`, testers only, `betaHtml_`): each part with where it is, Open it, and for admins **Open to
+  everyone** / **Back to beta** (`[data-betarel]`). A part still in beta carries a small 🧪 Beta tag (`betaTag_`).
+- To put a new part in beta: add it to `BETA_FEATURES` and `BETA_C`, and gate it with `featureOn_('<id>')`. tests/test-vision.mjs.
+
 ## Our vision: one plan for all of YWAM GP (teams/58-vision.js; api.js "Our vision", Dec 2026, Uriah)
 "Make sure we as a directors team and a leaders team have one of our tabs be the V/TO." EOS's Vision/Traction plan, in the app.
 - **Where**: a **Vision** tab on every Campus Leadership role's My Ministry (`vision` in `LW_ROLES` tabs, second) and on YWAM GP's

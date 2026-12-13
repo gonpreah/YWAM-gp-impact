@@ -8413,8 +8413,38 @@ async function getTasksBoot(username, pin, calFrom) {
   };
 }
 
-const BOOT_KEYS = ['vision', 'lifeGame', 'cafeEvents:poipet', 'cafeEvents:siemreap', 'srq:poipet', 'srq:siemreap', 'huntGame:staff:poipet', 'huntGame:staff:siemreap', 'rota:poipet', 'rota:siemreap', 'localOut:poipet', 'localOut:siemreap', 'cnInv:poipet', 'cnInv:siemreap', 'libClub', 'entries', 'survey', 'okrs', 'dailyLogs', 'goals', 'holidays', 'smartGoals', 'broadcasts',
+const BOOT_KEYS = ['beta', 'vision', 'lifeGame', 'cafeEvents:poipet', 'cafeEvents:siemreap', 'srq:poipet', 'srq:siemreap', 'huntGame:staff:poipet', 'huntGame:staff:siemreap', 'rota:poipet', 'rota:siemreap', 'localOut:poipet', 'localOut:siemreap', 'cnInv:poipet', 'cnInv:siemreap', 'libClub', 'entries', 'survey', 'okrs', 'dailyLogs', 'goals', 'holidays', 'smartGoals', 'broadcasts',
   'personalKpi', 'trips', 'kpiDaily', 'oneOnOnes', 'numbersPeople', 'metricOverrides', 'teamTrips', 'tasks', 'reqDocs', 'board', 'kmReview', 'pushKeys', 'lastSeen', 'gpTasks', 'holidayCatch', 'gameWeeks', 'libHl', 'worshipWeeks:poipet', 'worshipWeeks:siemreap', 'structurePlans', 'rocks', 'leadMeet:poipet', 'leadMeet:siemreap', 'qreport:poipet', 'qreport:siemreap', 'mwins:poipet', 'mwins:siemreap', 'pips', 'outreach:poipet', 'outreach:siemreap', 'votdText', 'votdWall', 'bibleRead', 'jobPlans', 'secretSanta'];
+/* ==================== Beta: new parts for leaders and admins first (Dec 2026, Uriah) ====================
+   "Things that we're developing and trying to add into the app, but not push out to the public … us as admin and leadership
+   teams can be using it … everybody else won't have access to it yet." A part in BETA_FEATURES is open to beta testers
+   (`betaTester_`: admins, Campus Leadership, YWAM GP's leadership team) until an admin opens it to everyone (blob `beta` =
+   {open: {feature: {at, by}}}, `betaRelease`). The boot carries `beta` (betaOut_); a part that costs or calls out to others
+   (the coach, the call) is also refused on the server (`betaOk_`, err 'beta'). To add a part: a line here and in BETA_C
+   (teams/59-beta.js), and `featureOn_('<id>')` where the page offers it. */
+const BETA_FEATURES = ['vision', 'coach', 'call'];
+function betaTester_(s) { return !!(s && !isApplicant_(s) && s.active !== false && !s.archived && (s.isAdmin || deptOf_(s) === LEADERSHIP_DEPT || gpHome_(s) || gpRolesOf_(s).length > 0)); }
+async function betaOk_(s, f) {
+  if (BETA_FEATURES.indexOf(f) === -1 || betaTester_(s)) return true;
+  const d = await readJSON('beta', {});
+  return !!(d.open && d.open[f]);
+}
+async function betaOut_(s) {
+  const d = await readJSON('beta', {}), open = {};
+  BETA_FEATURES.forEach(function (f) { if (d.open && d.open[f]) open[f] = true; });
+  return { tester: betaTester_(s), open: open, admin: !!(s && s.isAdmin) };
+}
+async function betaRelease(username, pin, feature, open) {
+  const admin = await adminGate_(username, pin);
+  if (!admin) return { ok: false };
+  if (BETA_FEATURES.indexOf(feature) === -1) return { ok: false, err: 'bad_feature' };
+  await mutateKey_('beta', {}, function (d) {
+    d.open = d.open && typeof d.open === 'object' ? d.open : {};
+    if (open) d.open[feature] = { at: new Date().toISOString(), by: admin.name || '' }; else delete d.open[feature];
+    return { ok: true };
+  });
+  return Object.assign({ ok: true }, await betaOut_(admin));
+}
 /* ==================== Our vision: one plan for all of YWAM GP (Dec 2026, Uriah) ====================
    "Make sure we as a directors team and a leaders team have one of our tabs be the V/TO." One document, blob `vision`:
    why we exist, what we do, multiplying campuses, leaders and movements, our values, the 10-year target, the 3-year
@@ -8709,6 +8739,7 @@ async function getMyBoot(username, pin) {
     required: (reqDocs && !isApplicant_(s)) ? requiredFor_(s, reqDocs) : null,
     // admins only: when the nightly backup last ran (netlify/functions/backup.js)
     org: await part(function () { return getYwamGp(username, pin); }),   // titles, YWAM GP roles, the advisory board
+    beta: await part(function () { return betaOut_(s); }),   // beta: what this person may try before everyone (teams/59-beta.js)
     vision: await part(async function () { return visionOut_(s, await readJSON('vision', {})); }),   // our vision: one plan for all of YWAM GP (teams/58-vision.js)
     rocks: rocksSeen_(s, (await part(getRocks_)) || []),   // the quarter's priorities, every team's on both campuses (they replaced the objectives)
     kmFixes: await part(async function () { return kmFixesOf_(await getKmReview_()); }),   // a Khmer reviewer's corrections, live for everyone
@@ -22152,6 +22183,7 @@ function coachPlan_(p) {
 }
 async function coachTurn(username, pin, payload, waitMs) {
   const s = await gptAuth_(username, pin); if (!s) return { ok: false };
+  if (!(await betaOk_(s, 'coach'))) return { ok: false, err: 'beta' };   // in beta: leaders and admins first
   if (!voiceOn_()) return { ok: false, err: 'not_set_up' };
   payload = payload && typeof payload === 'object' ? payload : {};
   const msgs = coachMsgs_(payload.messages);
@@ -22295,6 +22327,7 @@ function callWeekSystem_(lang, name, today, weekday) {
 /* the recording → words. Azure's short-audio door takes WAV (PCM) of up to a minute. */
 async function callHear(username, pin, b64, lang) {
   const s = await gptAuth_(username, pin); if (!s) return { ok: false };
+  if (!(await betaOk_(s, 'call'))) return { ok: false, err: 'beta' };   // in beta: leaders and admins first
   if (!callOn_()) return { ok: false, err: 'not_set_up' };
   const data = String(b64 || '');
   if (data.length < 400 || data.length > CALL_MAX.wavB64 || !/^[A-Za-z0-9+/]+=*$/.test(data)) return { ok: false, err: data.length > CALL_MAX.wavB64 ? 'too_long' : 'bad_audio' };
@@ -22332,6 +22365,7 @@ async function callCount_(staffId, add) {
 }
 async function callTurn(username, pin, payload, waitMs) {
   const s = await gptAuth_(username, pin); if (!s) return { ok: false };
+  if (!(await betaOk_(s, 'call'))) return { ok: false, err: 'beta' };   // in beta: leaders and admins first
   if (!callOn_()) return { ok: false, err: 'not_set_up' };
   payload = payload && typeof payload === 'object' ? payload : {};
   const mode = payload.mode === 'plan' ? 'plan' : 'week', lang = payload.lang === 'km' ? 'km' : 'en';
@@ -22375,6 +22409,7 @@ function callSpoken_(t) {
 }
 async function callSay(username, pin, text, lang) {
   const s = await gptAuth_(username, pin); if (!s) return { ok: false };
+  if (!(await betaOk_(s, 'call'))) return { ok: false, err: 'beta' };   // in beta: leaders and admins first
   if (!callOn_()) return { ok: false, err: 'not_set_up' };
   const say = callSpoken_(text); if (!say) return { ok: false, err: 'empty' };
   if (await callCount_(s.id, 0)) return { ok: false, err: 'day_limit' };
@@ -25052,6 +25087,7 @@ const HANDLERS = {
   uofnGet: function (a) { return uofnGet(a[0], a[1]); },
   uofnSave: function (a) { return uofnSave(a[0], a[1], a[2]); },
   taskWinSet: function (a) { return taskWinSet(a[0], a[1], a[2], a[3]); },
+  betaRelease: function (a) { return betaRelease(a[0], a[1], a[2], a[3]); },
   getVision: function (a) { return getVision(a[0], a[1]); },
   saveVision: function (a) { return saveVision(a[0], a[1], a[2]); },
   taskWinsGet: function (a) { return taskWinsGet(a[0], a[1], a[2], a[3]); },

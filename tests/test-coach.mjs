@@ -31,6 +31,7 @@ const mem = blobs.__mem;
 const H = (p, s) => crypto.createHash('sha256').update(s + ':' + String(p), 'utf8').digest('hex');
 const mk = o => Object.assign({ active: true, campus: 'siemreap', dept: 'Community Service', ministry: 'Cafe',
   role: 'Staff', staffType: 'campus', country: 'Cambodia', surveyToken: 'tok_' + o.id }, o, { pinSalt: o.id, pinHash: H('1234', o.id) });
+mem.beta = { open: { coach: { at: "test" }, call: { at: "test" } } };   // the coach and the call are in beta (59-beta.js): opened to everyone for these tests
 mem.staff = [
   mk({ id: 'c1', name: 'Cora Cafe', username: 'cora', email: 'c@e.com' }),
   mk({ id: 'c2', name: 'Kanha Cafe', username: 'kanha', email: 'k@e.com' }),

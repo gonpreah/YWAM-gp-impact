@@ -74,6 +74,11 @@ ok('a rock keeps the goal it serves', s.ok && mem.rocks.rocks.find((x) => x.id =
 s = await call('saveRock', 'dee', '1234', { dept: 'Campus Leadership', title: 'Odd goal', goalId: '<script>' });
 ok('a goal id that isn’t one is dropped', s.ok && mem.rocks.rocks.find((x) => x.id === s.saved).goalId === '');
 
+console.log('=== beta ===');
+ok('Campus Leadership and YWAM GP’s director are beta testers; a ministry leader is not', (await call('getMyBoot', 'dee', '1234')).beta.tester === true && (await call('getMyBoot', 'gil', '1234')).beta.tester === true && boot.beta.tester === false && boot.beta.open.vision !== true);
+ok('the coach refuses someone outside the beta, before anything is asked of it', (await call('coachTurn', 'nel', '1234', { messages: [{ role: 'user', content: 'hi' }] })).err === 'beta' && (await call('callTurn', 'nel', '1234', { mode: 'week', messages: [] })).err === 'beta');
+ok('only an admin opens a part to everyone', !(await call('betaRelease', 'dee', '1234', 'vision', true)).ok && (await call('betaRelease', 'ada', '1234', 'nope', true)).err === 'bad_feature');
+
 console.log('=== the page ===');
 const browser = await chromium.launch({ executablePath: CHROMIUM });
 const errors = [];
@@ -120,6 +125,29 @@ async function open(user) {
   await page.evaluate(() => { S.view = 'ywamgp'; render(); });
   await page.waitForTimeout(400);
   ok('the YWAM GP page has a card opening it', !!(await page.$('#vsCard #vsOpen')));
+  await ctx.close();
+}
+{
+  const { ctx, page } = await open('nel');
+  await page.evaluate(() => { S.view = 'ywamgp'; render(); }); await page.waitForTimeout(400);
+  ok('outside the beta: no vision card on the YWAM GP page, and no 🧪 Beta in the menu', !(await page.$('#vsCard')) && !(await page.evaluate(() => /🧪/.test(document.getElementById('menuSheet') ? document.getElementById('menuSheet').textContent : ''))));
+  await page.evaluate(() => { S.view = 'vision'; render(); }); await page.waitForTimeout(300);
+  ok('… and ?view=vision goes to My Home instead', !(await page.$('#vsPage')) && (await page.evaluate(() => S.view)) === 'week');
+  await ctx.close();
+}
+{
+  const { ctx, page } = await open('ada');
+  await page.evaluate(() => { S.view = 'beta'; render(); }); await page.waitForTimeout(400);
+  ok('☰ → Beta lists what is in beta, each 🧪', (await page.$$('[data-betarow]')).length === 3 && /In beta/.test(await page.textContent('[data-betarow="vision"]')));
+  page.on('dialog', (d) => d.accept());
+  await page.click('[data-betarel="vision|1"]'); await page.waitForTimeout(800);
+  ok('an admin opens the Vision to everyone', mem.beta && mem.beta.open && !!mem.beta.open.vision && /Open to everyone/.test(await page.textContent('[data-betarow="vision"] .betaState')));
+  await ctx.close();
+}
+{
+  const { ctx, page } = await open('nel');
+  await page.evaluate(() => { S.view = 'ywamgp'; render(); }); await page.waitForTimeout(400);
+  ok('… then everyone sees it, without a Beta tag', !!(await page.$('#vsCard')) && !(await page.$('[data-betatag]')));
   await ctx.close();
 }
 ok('no script errors', errors.length === 0, errors);
