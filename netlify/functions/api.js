@@ -16436,6 +16436,23 @@ async function appGroups_(campus, cands) {
   out.forEach(function (g) { g.members.sort(function (a, b) { return a.name.localeCompare(b.name); }); });
   return out;
 }
+/* a school's group by its key — or, for a school the campus runs that has nobody on its list yet, an empty one, so its link can be made
+   first and filled by people typing their names (Dec 2026, Andrew: "make a link for 10 people … send that over to the school") */
+async function appGroupFor_(campus, key, cands) {
+  const groups = await appGroups_(campus, cands);
+  const g = groups.find(function (x) { return x.key === key; });
+  if (g) return g;
+  const ok = PORTAL_CAMPUSES[campus] || [];
+  if (key === 'dts' && ok.indexOf('dts') > -1) return { key: 'dts', school: 'dts', label: 'DTS', from: '', to: '', members: [] };
+  if (SCHOOL_LINK_KINDS.indexOf(key) > -1 && ok.indexOf(key) > -1) return { key: key, school: key, label: key.toUpperCase(), from: '', to: '', members: [] };
+  if (String(key || '').indexOf('dts:') === 0 && ok.indexOf('dts') > -1) {
+    const db = dtsDbOut_(await readJSON('dtsDb:' + campus, DTS_DB_FALLBACK)), sc = db.schools.find(function (x) { return 'dts:' + x.id === key; });
+    if (sc) return { key: key, school: 'dts', label: 'DTS · ' + dtsSchoolLabel_(sc), from: sc.from || '', to: sc.to || '', members: [] };
+  }
+  return null;
+}
+const SCHOOL_SEATS_MAX = 80;
+function schoolLinkOut_(L) { return L ? { has: true, at: L.at || '', seats: Math.max(0, Number(L.seats) || 0), taken: Math.max(0, Number(L.taken) || 0) } : { has: false }; }
 async function schoolLinkGate_(username, pin, campus, key) {
   const s = await verifyStaff_(username, pin);
   if (!s) return { out: { ok: false } };
@@ -16451,19 +16468,21 @@ async function schoolGroups(username, pin, campus) {
     const byId = {}; cands.forEach(function (c) { if (c) byId[c.id] = c; });
     const ms = g.members.filter(function (m) { return a.s.isAdmin || hrCandOk_(a.s, byId[m.id]); });
     const L = links[campus + '|' + g.key];
-    return ms.length || a.s.isAdmin || hrCandOk_(a.s, { type: 'student', school: g.school, campus: campus }) ? Object.assign({}, g, { members: ms, link: L ? { has: true, at: L.at } : { has: false } }) : null;
+    return ms.length || a.s.isAdmin || hrCandOk_(a.s, { type: 'student', school: g.school, campus: campus }) ? Object.assign({}, g, { members: ms, link: schoolLinkOut_(L) }) : null;
   }).filter(Boolean);
   return { ok: true, campus: campus, groups: groups };
 }
-async function schoolAppLink(username, pin, campus, key, make) {
+async function schoolAppLink(username, pin, campus, key, make, seats) {
   const a = await schoolLinkGate_(username, pin, campus, key); if (a.out) return a.out;
-  if (!(a.s.isAdmin || hrCandOk_(a.s, { type: 'student', school: a.school, campus: campus }))) return { ok: false, err: 'not_authorized' };
-  const g = (await appGroups_(campus)).find(function (x) { return x.key === key; });
+  if (!(a.s.isAdmin || hrCandOk_(a.s, { type: 'student', school: a.school, campus: campus }) || stuSchoolStaff_(a.s, campus, a.school))) return { ok: false, err: 'not_authorized' };
+  const g = await appGroupFor_(campus, key);
   if (!g) return { ok: false, err: 'bad_group' };
-  if (!make) { const L = (await readJSON('schoolLinks', {}))[campus + '|' + key]; return { ok: true, has: !!L, at: (L && L.at) || '' }; }
+  if (!make) { const L = (await readJSON('schoolLinks', {}))[campus + '|' + key]; return Object.assign({ ok: true }, schoolLinkOut_(L)); }
+  /* seats: how many people NOT on the list may join by typing their name (0 = only the names on the list) */
+  const n = Math.max(0, Math.min(SCHOOL_SEATS_MAX, Math.floor(Number(seats) || 0)));
   const token = newDeviceToken_(), at = new Date().toISOString();
-  await mutateKey_('schoolLinks', {}, function (m) { m[campus + '|' + key] = { hash: signHash_('school:' + token), at: at, by: a.s.id }; return { ok: true }; });
-  return { ok: true, token: token, has: true, at: at };
+  await mutateKey_('schoolLinks', {}, function (m) { m[campus + '|' + key] = { hash: signHash_('school:' + token), at: at, by: a.s.id, seats: n, taken: 0 }; return { ok: true }; });
+  return Object.assign({ ok: true, token: token }, schoolLinkOut_({ at: at, seats: n, taken: 0 }));
 }
 async function findSchoolLink_(token) {
   token = String(token || '');
@@ -16472,26 +16491,49 @@ async function findSchoolLink_(token) {
   const k = Object.keys(links).find(function (x) { return links[x] && links[x].hash === h; });
   if (!k) return null;
   const campus = k.split('|')[0], key = k.slice(campus.length + 1);
-  const g = (await appGroups_(campus)).find(function (x) { return x.key === key; });
-  return g ? { campus: campus, group: g } : null;
+  const g = await appGroupFor_(campus, key);
+  return g ? { campus: campus, group: g, linkKey: k, link: links[k] } : null;
 }
 async function schoolAppInfo(token) {
   const f = await findSchoolLink_(token);
   if (!f) return { ok: false, err: 'gone' };
-  return { ok: true, school: f.group.label, campus: f.campus, googleId: googleClientId_(),
+  const L = schoolLinkOut_(f.link), left = Math.max(0, L.seats - L.taken);
+  return { ok: true, school: f.group.label, campus: f.campus, googleId: googleClientId_(), open: left > 0, left: left,
     people: f.group.members.filter(function (m) { return m.ok; }).map(function (m) { return { key: m.id, name: m.name, joined: m.joined }; }) };
 }
-async function schoolAppJoin(token, candId, googleToken) {
+async function schoolAppJoin(token, candId, googleToken, newName) {
   const f = await findSchoolLink_(token);
   if (!f) return { ok: false, err: 'gone' };
-  const m = f.group.members.find(function (x) { return x.id === String(candId || ''); });
-  if (!m) return { ok: false, err: 'bad_person' };
-  if (!m.ok) return { ok: false, err: 'not_yet' };
+  candId = String(candId || '');
+  const nm = str_(String(newName || '').replace(/\s+/g, ' ').trim(), 120);
+  const m = candId ? f.group.members.find(function (x) { return x.id === candId; }) : null;
+  if (candId && !m) return { ok: false, err: 'bad_person' };
+  if (m && !m.ok) return { ok: false, err: 'not_yet' };
+  if (!m) {   // not on the list: they typed their name, on one of the places the link was made with
+    if (!nm || nm.length < 2) return { ok: false, err: 'bad_person' };
+    const L = schoolLinkOut_(f.link); if (L.taken >= L.seats) return { ok: false, err: 'full' };
+    const same = f.group.members.find(function (x) { return stuNameKey_(x.name) === stuNameKey_(nm); });
+    if (same) return { ok: false, err: 'on_list' };
+  }
   const g = await verifyGoogleToken_(googleToken);
   if (!g) return { ok: false, err: 'google' };
   const rows = await getStaff_();
   if (rows.some(function (r) { return r && !isPortalApplicant_(r) && r.google && r.google.sub === g.sub; }) || staffByEmail_(rows, g.email)) return { ok: false, err: 'staff' };
-  const cands = await getCandidates_(), cand = cands.find(function (c) { return c && c.id === m.id; });
+  if (rows.some(function (r) { return r && ((r.email && emailKey_(r.email) === emailKey_(g.email)) || r.username === g.email || (r.google && r.google.sub === g.sub)); }) && !m) return { ok: false, err: 'other_account' };
+  let cands = await getCandidates_(), cand = m ? cands.find(function (c) { return c && c.id === m.id; }) : null;
+  if (!m) {   // take a place, then make their profile on the link's campus and school — it stays there
+    const took = await mutateKey_('schoolLinks', {}, function (map) { const e = map[f.linkKey]; if (!e || e.hash !== f.link.hash) return { ok: false, err: 'gone' };
+      if ((Number(e.taken) || 0) >= (Number(e.seats) || 0)) return { ok: false, err: 'full' }; e.taken = (Number(e.taken) || 0) + 1; return { ok: true }; });
+    if (!took || !took.ok) return took || { ok: false, err: 'full' };
+    const now0 = new Date().toISOString();
+    cand = { id: hrId_('cd'), campus: f.campus, name: nm, type: 'student', stage: 'arrived', subtype: f.group.school.toUpperCase(), school: f.group.school,
+      email: '', phone: '', messenger: '', country: '', source: 'link', assignedTo: '', nextStep: '', nextDate: '', expected: '', notes: '', staffId: '',
+      portal: { createdAt: now0, submittedAt: null, form: null, docs: [], references: [], draft: null, draftAt: null },
+      log: [{ at: now0, by: '', kind: 'note', text: 'Joined from ' + f.group.label + '’s link, typing their own name' }], archived: null,
+      created: now0, createdBy: '', updated: now0, updatedBy: '' };
+    if (String(f.group.key).indexOf('dts:') === 0) cand.dts = { schoolId: f.group.key.slice(4) };
+    cands.push(cand); await writeJSON('candidates', cands); cands = await getCandidates_();
+  }
   if (!cand) return { ok: false, err: 'bad_person' };
   const now = new Date().toISOString();
   let tok = '', user = '';
@@ -16597,8 +16639,10 @@ async function schoolStudents(username, pin, campus, school) {
   }));
   students.sort(function (a, b) { return a.name.localeCompare(b.name); });
   const links = await readJSON('schoolLinks', {});
-  const groups = (await appGroups_(campus, cands)).filter(function (g) { return g.school === school; }).map(function (g) {
-    const L = links[campus + '|' + g.key]; return { key: g.key, label: g.label, n: g.members.length, has: !!L, at: (L && L.at) || '' }; });
+  const gs = (await appGroups_(campus, cands)).filter(function (g) { return g.school === school; });
+  if (!gs.length) { const e = await appGroupFor_(campus, school, cands); if (e) gs.push(e); }   // nobody yet: its link can still be made, for people to type their names
+  const groups = gs.map(function (g) {
+    const L = links[campus + '|' + g.key]; return { key: g.key, label: g.label, n: g.members.length, members: g.members, link: schoolLinkOut_(L), has: !!L, at: (L && L.at) || '' }; });
   return { ok: true, campus: campus, school: school, students: students, groups: groups, canAdd: !!s.isAdmin };
 }
 /* a student's class: the same group as theirs, each by name with what they chose to share (never answers or scores) */
@@ -25737,9 +25781,9 @@ const HANDLERS = {
   huntSaveList: function (a) { return huntSaveList(a[0], a[1], a[2], a[3]); },
   huntPhotoFor: function (a) { return huntPhotoFor(a[0], a[1], a[2], a[3], a[4]); },
   schoolGroups: function (a) { return schoolGroups(a[0], a[1], a[2]); },
-  schoolAppLink: function (a) { return schoolAppLink(a[0], a[1], a[2], a[3], a[4]); },
+  schoolAppLink: function (a) { return schoolAppLink(a[0], a[1], a[2], a[3], a[4], a[5]); },
   schoolAppInfo: function (a) { return schoolAppInfo(a[0]); },
-  schoolAppJoin: function (a) { return schoolAppJoin(a[0], a[1], a[2]); },
+  schoolAppJoin: function (a) { return schoolAppJoin(a[0], a[1], a[2], a[3]); },
   portalSignStatus: function (a) { return portalSignStatus(a[0], a[1], a[2]); },
   portalMySignLink: function (a) { return portalMySignLink(a[0], a[1], a[2]); },
   portalSignOpen: function (a) { return portalSignOpen(a[0]); },

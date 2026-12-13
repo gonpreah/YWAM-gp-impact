@@ -1249,7 +1249,7 @@ function hrHtml(){
     if(who) return hrPersonHtml_(who);
     S.hrSub='home';
   }
-  if(S.hrTab==='stu') return hrStudentsPageHtml_();
+  if(S.hrTab==='stu') S.hrTab='staff';   // students are in Admin → Add people → Students now (Dec 2026, Andrew)
   if(S.hrTab==='cands') return candsHtml_();
   if(S.hrTab==='docs') return hrBackHtml_('week', t('My Home'))+'<h2>🗂️ '+esc(t('Human Resources'))+'</h2>'+hrTabsHtml_()+reqHrHtml_();
   var h=hrBackHtml_('week', t('My Home'));
@@ -1311,12 +1311,11 @@ function hrHtml(){
   return h;
 }
 function hrTabsHtml_(){
-  var tab=S.hrTab==='cands'||S.hrTab==='stu'||S.hrTab==='docs' ? S.hrTab : 'staff';
-  return '<p class="sub hrWhat" style="margin:0 0 8px">'+esc(t('The people on our base: staff and their contracts, everyone on their way in, and our students.'))+'</p>'+
+  var tab=S.hrTab==='cands'||S.hrTab==='docs' ? S.hrTab : 'staff';
+  return '<p class="sub hrWhat" style="margin:0 0 8px">'+esc(t('The people on our base: staff and their contracts, and everyone on their way in.'))+'</p>'+
     '<div class="campusSeg" style="max-width:none">'+
     '<button class="campusBtn'+(tab==='staff'?' on':'')+'" data-hrtab="staff">📄 '+esc(t('Staff'))+'</button>'+
     '<button class="campusBtn'+(tab==='cands'?' on':'')+'" data-hrtab="cands">🌱 '+esc(t('Pipeline'))+(S.hrFollowUps?' · '+S.hrFollowUps:'')+'</button>'+
-    '<button class="campusBtn'+(tab==='stu'?' on':'')+'" data-hrtab="stu">🎓 '+esc(t('Students'))+'</button>'+
     '<button class="campusBtn'+(tab==='docs'?' on':'')+'" data-hrtab="docs">✍️ '+esc(t('Papers'))+'</button></div>';
 }
 /* HR → Students: every student profile by school, who is staying now, a student's page and their app (was Admin → Students

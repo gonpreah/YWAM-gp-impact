@@ -1,33 +1,40 @@
-/* ==================== Students: added by an admin, a class link, their school's staff, their class (Dec 2026, Andrew) ====================
-   "In admin under add people, there's an add students feature and can choose the location, the school and add the person. Admin can do
-   for both locations … send a link to multiple people and they can login using the link and using the Google sign in and they will have
-   access to the student view of the app … the poipet DTS staff has access as well to the students. And the students can see their
-   classmates and their strengths."
-   - Admin → Add people → 🎓 Add students (stuAddHtml_ / bindStuAdd_, #stuAdd): the campus, the school (that campus's schools), the
-     names (one a line) → adminAddStudents → each is a student profile on that campus; then **one link for the whole class**
-     (schoolAppLink → teams.html?school=…, #stuAddLink: Copy / Share / Telegram, with the message to send) — each student taps their name
-     and signs in with Google — and, folded, each one's own link (portal.html?join=…).
-   - My Ministry → Our tools → 🎓 Our students for a school's own staff (DTS, DBS, BCS, SMS — `stuMinFor_`; stuMinHtml_ / bindStuMin_,
-     #stuMin): every student, joined or not, their mentor, their type and Top 5, this week's goals; the class link to make and send; See
-     their app (studentAdminView, read only; back comes to this page, gp-stu-back-mm).
-   - The student app's My Home: 👥 My class (stuClassHtml_, #stuClass) — each classmate with the type and Top 5 they chose to share, and
-     the class together (personality groups, the strengths most of the class has). Admin → User view → What they can see → "My class". */
+/* ==================== Adding people by hand: Admin → Add people (Staff · Students · Teams), the class link, a school's staff, their class ====================
+   Dec 2026, Andrew: "make it so that it's all just in the admin section instead of the HR … add people … separated to categories like staff,
+   students, teams … for students … categorized by school … Siem Reap January DTS … invite to app … a one-time link … they click on their
+   name and then sign with Google … Siem Reap and Poipet like a tab … manually add … make a link for 10 people … if it's made with Poipet,
+   it sticks with Poipet." (Students left HR for this.)
+   - **Admin → Add people** has three tabs (`addCatHtml_`, `[data-addcat]`, `S.addCat`): 👤 Staff (the form as it was, 05-admin-hr.js), 🎓
+     Students, 🧭 Teams.
+   - **🎓 Students** (`stuAdminHtml_` / `bindStuAdmin_`, `#stuAdmin`): Siem Reap | Poipet (`[data-stucampus]`, `S.stuAdd.campus`); each school
+     of that campus as a card (`[data-stuschool]`, from `schoolGroups` — the portal's accepted students, e.g. "DTS · Jan 2027" — and the
+     names added by hand; a school with nobody yet still has its card): who is on the list, accepted, in the app; **📲 Invite to app**
+     (`[data-stuinvite]`) → how many people NOT on the list may also join by typing their name (`[data-stuseats]` 0 · 5 · 10 · 20 · 30) →
+     **Make the link** (`schoolAppLink(…, seats)`, `teams.html?school=…`): each student taps their name, or types it, and signs in with
+     Google. **✍️ Add names by hand** (`#stuAddHand`: a school, names one a line → `adminAddStudents`, on the campus of the tab). **Every
+     student profile** folded (the profiles, See their app, archive a finished school — what HR → Students was). A link is the campus's;
+     everyone who joins from it is made on that campus and school, and stays there.
+   - **🧭 Teams** (`teamsAddHtml_`): Siem Reap | Poipet, the Teams Database's teams that came from the portal, each with its app link
+     (`teamAppLinkHtml_`, 43-teamapp.js).
+   - My Ministry → Our tools → 🎓 Our students for a school's own staff (`stuMinFor_`; stuMinHtml_ / bindStuMin_, #stuMin).
+   - The student app's 👥 My class (stuClassHtml_, #stuClass). */
 var STU_SCHOOLS={ poipet:['dts','dbs'], siemreap:['dts','dbs','bcs','sms'] };   // = PORTAL_CAMPUSES in api.js
+var STU_SEATS=[0,5,10,20,30];
 function stuSchoolName_(k){ return String(k||'').toUpperCase(); }
 function stuJoinUrl_(token){ return location.origin+location.pathname.replace(/[^\/]*$/, '')+'portal.html?join='+token; }
 function stuClassUrl_(token){ return location.origin+location.pathname.replace(/[^\/]*$/, '')+'teams.html?school='+token; }
-function stuClassMsg_(url, label){
+function stuClassMsg_(url, label, open){
   return gpT('Hi! Here is the link for {school} in the YWAM GP app.',{school:label})+'\n'+
-    t('1. Open it on your phone.')+'\n'+t('2. Tap your name.')+'\n'+t('3. Sign in with your Google (Gmail) account.')+'\n'+url;
+    t('1. Open it on your phone.')+'\n'+(open ? t('2. Tap your name — or type it if it isn’t on the list.') : t('2. Tap your name.'))+'\n'+t('3. Sign in with your Google (Gmail) account.')+'\n'+url;
 }
 function stuOneMsg_(name, url){ var first=String(name||'').split(' ')[0]||name;
   return gpT('Hi {name}! Here is your link to the YWAM GP app.',{name:first})+'\n'+t('Open it on your phone and sign in with your Google (Gmail) account.')+'\n'+url; }
-/* the class link: make (or make again) and show it, with the message — shared by the admin's card and the staff's tool */
+/* the class link: how many may type their name, make (or make again) and show it, with the message — the admin's cards and a school's staff */
 function stuLinkBoxHtml_(id, g, url){
   if(!g) return '';
+  var L=g.link||{}, seats=(S.stuSeats||{})[id]; if(seats===undefined) seats=g.members && g.members.length ? 0 : 10;
   var h='<div class="stuLink" id="'+id+'" data-stulinkkey="'+esc(g.key)+'"><div class="goalCardTitle">📲 '+esc(gpT('One link for the whole class · {school}',{school:g.label}))+'</div>'+
     '<p class="sub" style="margin:2px 0 8px">'+esc(t('Send it to the class: each student opens it, taps their name and signs in with Google. Then they are in the student app.'))+'</p>';
-  if(url){ var msg=stuClassMsg_(url, g.label);
+  if(url){ var open=(S.stuLinkOpen||{})[id], msg=stuClassMsg_(url, g.label, open);
     h+='<input type="text" readonly class="stuLinkUrl" value="'+esc(url)+'" aria-label="'+esc(t('The class link'))+'">'+
       '<textarea readonly rows="5" class="stuLinkMsg">'+esc(msg)+'</textarea>'+
       '<div class="btnRow"><button class="btn" data-stulinkcopy="'+esc(id)+'">'+esc(t('Copy the message'))+'</button>'+
@@ -35,57 +42,107 @@ function stuLinkBoxHtml_(id, g, url){
       '<a class="btn ghost" href="https://t.me/share/url?url='+encodeURIComponent(url)+'&text='+encodeURIComponent(msg)+'" target="_blank" rel="noopener">Telegram</a></div>'+
       '<p class="hint">'+esc(t('Keep this link — the app keeps only a lock for it, so it can’t show it again. Making a new one turns this one off.'))+'</p>';
   } else {
-    h+='<button class="btn" data-stulinkmake="'+esc(id)+'">'+esc(g.has ? t('Make a new class link (the old one stops working)') : t('Make the class link'))+'</button>'+
-      (g.has ? '<p class="hint">'+esc(t('This class already has a link. If you still have it, send that one.'))+'</p>' : '');
+    h+='<label class="f">'+esc(t('Also let people not on the list join by typing their name'))+'</label><div class="stuSeats" data-stuseatsfor="'+esc(id)+'">'+STU_SEATS.map(function(n){
+      return '<button class="chip'+(n===seats?' on':'')+'" data-stuseats="'+esc(id)+'|'+n+'" aria-pressed="'+(n===seats)+'">'+esc(n ? gpT('{n} more',{n:n}) : t('Only the list'))+'</button>'; }).join('')+'</div>'+
+      '<button class="btn" data-stulinkmake="'+esc(id)+'">'+esc(L.has ? t('Make a new class link (the old one stops working)') : t('Make the class link'))+'</button>'+
+      (L.has ? '<p class="hint">'+esc(gpT('This class already has a link (made {date}).',{date:L.at ? fmtD(new Date(L.at)) : '—'})+(L.seats ? ' '+gpT('{n} of {m} extra places used.',{n:L.taken||0, m:L.seats}) : '')+' '+t('If you still have it, send that one.'))+'</p>' : '');
   }
   return h+'</div>';
 }
 function stuLinkBind_(get, campus, done){
+  var SE=S.stuSeats=S.stuSeats||{};
+  document.querySelectorAll('[data-stuseats]').forEach(function(b){ b.onclick=function(){ gpTap(); var p=b.getAttribute('data-stuseats').split('|'); SE[p[0]]=+p[1]; render(); }; });
   document.querySelectorAll('[data-stulinkmake]').forEach(function(b){ b.onclick=function(){
     var id=b.getAttribute('data-stulinkmake'), box=document.getElementById(id), key=box && box.getAttribute('data-stulinkkey'); if(!key) return;
-    var g=get(id); if(g && g.has && !gpAsk_(t('Make a new class link? The old one stops working.'))) return;
+    var g=get(id); if(g && g.link && g.link.has && !gpAsk_(t('Make a new class link? The old one stops working.'))) return;
+    var seats=SE[id]; if(seats===undefined) seats=g && g.members && g.members.length ? 0 : 10;
     b.disabled=true;
-    run('schoolAppLink',[S.auth.user,S.auth.pin,campus(),key,true],function(d){ b.disabled=false;
-      if(d && d.ok && d.token){ done(id, stuClassUrl_(d.token)); render(); } else showMsg(t('Could not make the link')); },
+    run('schoolAppLink',[S.auth.user,S.auth.pin,campus(id),key,true,seats],function(d){ b.disabled=false;
+      if(d && d.ok && d.token){ (S.stuLinkOpen=S.stuLinkOpen||{})[id]=seats>0; if(g) g.link={ has:true, at:d.at, seats:d.seats, taken:0 }; done(id, stuClassUrl_(d.token)); render(); } else showMsg(t('Could not make the link')); },
       function(){ b.disabled=false; showMsg(t('Could not make the link')); }); }; });
   var msgOf=function(id){ var box=document.getElementById(id), m=box && box.querySelector('.stuLinkMsg'); return m ? m.value : ''; };
   document.querySelectorAll('[data-stulinkcopy]').forEach(function(b){ b.onclick=function(){ gpCopyText_(msgOf(b.getAttribute('data-stulinkcopy'))); }; });
   document.querySelectorAll('[data-stulinkshare]').forEach(function(b){ b.onclick=function(){ try { navigator.share({ text:msgOf(b.getAttribute('data-stulinkshare')) }); } catch(e){} }; });
 }
 
-/* ---------- Admin → Add people → 🎓 Add students ---------- */
+/* ---------- Admin → Add people: the three tabs ---------- */
+function addCatHtml_(){
+  var c=S.addCat||'staff';
+  return '<div class="campusSeg addCats" id="addCats" style="max-width:none">'+[['staff','👤','Staff'],['stu','🎓','Students'],['team','🧭','Teams']].map(function(x){
+    return '<button class="campusBtn'+(c===x[0]?' on':'')+'" data-addcat="'+x[0]+'" aria-pressed="'+(c===x[0])+'">'+x[1]+' '+esc(t(x[2]))+'</button>'; }).join('')+'</div>';
+}
+function addCampusTabsHtml_(attr, cur){
+  return '<div class="campusSeg addCampus" style="max-width:none">'+CAMPUSES.map(function(c){ return '<button class="campusBtn'+(c.id===cur?' on':'')+'" '+attr+'="'+c.id+'" aria-pressed="'+(c.id===cur)+'">'+esc(c.name)+'</button>'; }).join('')+'</div>';
+}
+function bindAddCats_(){
+  document.querySelectorAll('[data-addcat]').forEach(function(b){ b.onclick=function(){ gpTap(); S.addCat=b.getAttribute('data-addcat'); render(); }; });
+}
+
+/* ---------- 🎓 Students ---------- */
 function stuAddState_(){
-  var A=S.stuAdd=S.stuAdd||{ campus:'', school:'', text:'', saving:false, result:null, url:'' };
+  var A=S.stuAdd=Object.assign({ campus:'', school:'', text:'', saving:false, result:null, hand:false, urls:{}, inv:{}, all:false }, S.stuAdd||{});
   if(!A.campus) A.campus=(S.me && S.me.campus)||'siemreap';
   var ok=STU_SCHOOLS[A.campus]||['dts']; if(ok.indexOf(A.school)===-1) A.school=ok[0];
   return A;
 }
 function stuAddNames_(text){ return String(text||'').split(/\r?\n/).map(function(x){ return x.replace(/[\t,;]+/g,' ').replace(/\s+/g,' ').trim(); }).filter(Boolean); }
-function stuAddHtml_(){
-  if(!(S.me && S.me.isAdmin)) return '';
-  var A=stuAddState_(), n=stuAddNames_(A.text).length, h='<div class="card" id="stuAdd"><div class="goalCardTitle">🎓 '+esc(t('Add students'))+'</div>'+
-    '<p class="looseWhy">'+esc(t('Pick the campus and the school, type the students’ names, then send the class one link. Each student taps their name and signs in with Google, and has the student app.'))+'</p>';
+/* the campus's schools: its groups from the server, and a card for each school it runs with nobody in it yet */
+function stuSchoolsOf_(campus){
+  var G=(S.stuGroups||{})[campus]; if(!G || !G.ok) return null;
+  var list=(G.groups||[]).slice();
+  (STU_SCHOOLS[campus]||[]).forEach(function(k){ if(!list.some(function(g){ return g.school===k; })) list.push({ key:k, school:k, label:stuSchoolName_(k), members:[], link:{ has:false } }); });
+  var order=STU_SCHOOLS[campus]||[];
+  return list.sort(function(a,b){ return order.indexOf(a.school)-order.indexOf(b.school) || String(a.from||'').localeCompare(String(b.from||'')); });
+}
+function stuAdminHtml_(){
+  var A=stuAddState_(), campus=A.campus, h=addCampusTabsHtml_('data-stucampus', campus)+'<div id="stuAdmin">';
+  h+='<p class="looseWhy">'+esc(t('Each school on this campus, with the students accepted through the portal and anyone added by hand. Invite to app makes one link for the school: each student taps their name, signs in with Google, and has the student app.'))+'</p>';
+  /* ✍️ by hand */
   if(A.result){ var R=A.result;
-    h+='<div class="stuAddDone" id="stuAddDone">'+
-      (R.added.length ? '<p><b>✅ '+esc(gpT('{n} students added to {school} · {campus}',{n:R.added.length, school:stuSchoolName_(R.school), campus:campusName(R.campus)}))+'</b></p>' : '')+
+    h+='<div class="card stuAddDone" id="stuAddDone">'+(R.added.length ? '<p style="margin:0 0 6px"><b>✅ '+esc(gpT('{n} students added to {school} · {campus}',{n:R.added.length, school:stuSchoolName_(R.school), campus:campusName(R.campus)}))+'</b></p>' : '')+
       (R.skipped.length ? '<ul class="addpSkip" id="stuAddSkip">'+R.skipped.map(function(x){ return '<li><b>'+esc(x.name)+'</b> — '+esc(x.err==='exists' ? t('already a student on this campus') : x.err==='twice' ? t('typed twice') : t('not added'))+'</li>'; }).join('')+'</ul>' : '')+
-      stuLinkBoxHtml_('stuAddLink', R.group, A.url)+
-      (R.added.length ? '<details class="stuOne" id="stuAddOne"><summary>'+esc(t('Or send each one their own link'))+'</summary>'+R.added.map(function(x){ var u=stuJoinUrl_(x.invite);
+      (R.added.length ? '<p class="hint" style="margin:4px 0 0">'+esc(t('They are on their school’s card below — Invite to app sends the class its link.'))+'</p><details class="stuOne" id="stuAddOne"><summary>'+esc(t('Or send each one their own link'))+'</summary>'+R.added.map(function(x){
         return '<div class="stuOneRow"><b>'+esc(x.name)+'</b><button class="btn ghost sm" data-stuone="'+esc(x.id)+'">'+esc(t('Copy their link'))+'</button></div>'; }).join('')+'</details>' : '')+
-      '<button class="linkbtn" id="stuAddAgain" style="width:auto;margin:8px 0 0;padding:0">'+esc(t('Add more students'))+'</button></div></div>';
-    return h;
-  }
-  h+='<label class="f" for="stuAddCampus">'+esc(t('Campus'))+'</label><select id="stuAddCampus">'+CAMPUSES.map(function(c){ return '<option value="'+c.id+'"'+(c.id===A.campus?' selected':'')+'>'+esc(c.name)+'</option>'; }).join('')+'</select>'+
-    '<label class="f">'+esc(t('School'))+'</label><div class="chipRow" id="stuAddSchools">'+(STU_SCHOOLS[A.campus]||[]).map(function(k){ return '<button class="chip'+(k===A.school?' on':'')+'" data-stuaddschool="'+k+'" aria-pressed="'+(k===A.school)+'">'+esc(stuSchoolName_(k))+'</button>'; }).join('')+'</div>'+
-    '<label class="f" for="stuAddNames">'+esc(t('Their names — one a line'))+'</label>'+
-    '<textarea id="stuAddNames" rows="6" placeholder="Sokha Chan&#10;Dara Lim">'+esc(A.text)+'</textarea>'+
-    '<button class="btn" id="stuAddGo"'+(A.saving || !n ? ' disabled' : '')+'>'+esc(A.saving ? t('Adding…') : n>1 ? gpT('Add {n} students',{n:n}) : t('Add the student'))+'</button>';
+      '<button class="linkbtn" id="stuAddAgain" style="width:auto;margin:8px 0 0;padding:0">'+esc(t('Done'))+'</button></div>';
+  } else if(A.hand){
+    var n=stuAddNames_(A.text).length;
+    h+='<div class="card" id="stuAddHand"><div class="goalCardTitle">✍️ '+esc(gpT('Add names by hand · {campus}',{campus:campusName(campus)}))+'</div>'+
+      '<label class="f">'+esc(t('School'))+'</label><div class="stuSeats" id="stuAddSchools">'+(STU_SCHOOLS[campus]||[]).map(function(k){ return '<button class="chip'+(k===A.school?' on':'')+'" data-stuaddschool="'+k+'" aria-pressed="'+(k===A.school)+'">'+esc(stuSchoolName_(k))+'</button>'; }).join('')+'</div>'+
+      '<label class="f" for="stuAddNames">'+esc(t('Their names — one a line'))+'</label>'+
+      '<textarea id="stuAddNames" rows="6" placeholder="Sokha Chan&#10;Dara Lim">'+esc(A.text)+'</textarea>'+
+      '<div class="btnRow"><button class="btn" id="stuAddGo"'+(A.saving || !n ? ' disabled' : '')+'>'+esc(A.saving ? t('Adding…') : n>1 ? gpT('Add {n} students',{n:n}) : t('Add the student'))+'</button><button class="btn ghost" id="stuAddCancel">'+esc(t('Cancel'))+'</button></div></div>';
+  } else h+='<button class="btn ghost" id="stuAddHandOpen">✍️ '+esc(t('Add names by hand'))+'</button>';
+  /* 🏫 the schools */
+  var list=stuSchoolsOf_(campus), G=(S.stuGroups||{})[campus];
+  h+='<h3 class="adminStuH">🏫 '+esc(gpT('Schools · {campus}',{campus:campusName(campus)}))+'</h3>';
+  if(!list) h+='<p class="sub">'+esc(G && G.ok===false ? t('Could not load') : t('Loading…'))+'</p>';
+  else h+=list.map(function(g, i){
+    var ms=g.members||[], acc=ms.filter(function(m){ return m.ok; }).length, joined=ms.filter(function(m){ return m.joined; }).length, id='stuSchoolLink_'+i, open=!!A.inv[g.key] || !!A.urls[id];
+    return '<div class="card stuSchool" data-stuschool="'+esc(g.key)+'"><div class="goalCardTitle">🎓 '+esc(g.label)+'</div>'+
+      '<p class="sub" style="margin:2px 0 8px">'+esc(ms.length ? gpT('{n} on the list · {a} accepted · {j} in the app',{n:ms.length, a:acc, j:joined}) : t('Nobody on the list yet'))+
+        (g.link && g.link.has ? ' · 📲 '+esc(t('has a link')) : '')+'</p>'+
+      (ms.length ? '<div class="stuNames">'+ms.map(function(m){ return '<span class="stuName'+(m.joined?' in':'')+(m.ok?'':' wait')+'">'+(m.joined?'✓ ':m.ok?'':'⏳ ')+esc(m.name)+'</span>'; }).join('')+'</div>'+
+        (acc<ms.length ? '<p class="hint" style="margin:6px 0 0">'+esc(t('⏳ still applying — the app opens once they are accepted.'))+'</p>' : '') : '')+
+      (open ? stuLinkBoxHtml_(id, g, A.urls[id]) : '<button class="btn" data-stuinvite="'+esc(g.key)+'" style="margin-top:10px">📲 '+esc(t('Invite to app'))+'</button>')+'</div>';
+  }).join('');
+  /* every profile (what HR → Students was): the profiles, See their app, archive a finished school */
+  h+='<details class="stuAllFold" id="stuAllFold"'+(A.all?' open':'')+'><summary>📋 '+esc(t('Every student profile — see their app, or archive a finished school'))+'</summary>'+
+    (A.all && typeof adminStudentsHtml_==='function' ? adminStudentsHtml_({ admin:true, campus:campus }) : '')+'</details>';
   return h+'</div>';
 }
-function bindStuAdd_(){
-  if(!document.getElementById('stuAdd')) return;
+function stuGroupsLoad_(campus, force){
+  var G=S.stuGroups=S.stuGroups||{};
+  if(G[campus] && !force) return;
+  G[campus]={ loading:true };
+  run('schoolGroups',[S.auth.user,S.auth.pin,campus],function(d){ G[campus]=d||{ ok:false }; render(); }, function(){ G[campus]={ ok:false }; render(); });
+}
+function bindStuAdmin_(){
+  if(!document.getElementById('stuAdmin')) return;
   var A=stuAddState_(), on=function(id, fn){ var el=document.getElementById(id); if(el) el.onclick=fn; };
-  var cs=document.getElementById('stuAddCampus'); if(cs) cs.onchange=function(){ A.campus=cs.value; A.school=''; render(); };
+  stuGroupsLoad_(A.campus);
+  document.querySelectorAll('[data-stucampus]').forEach(function(b){ b.onclick=function(){ gpTap(); A.campus=b.getAttribute('data-stucampus'); A.school=''; A.result=null; A.hand=false; A.urls={}; A.inv={}; S.adminStu=null; render(); }; });
+  on('stuAddHandOpen', function(){ gpTap(); A.hand=true; render(); var ta=document.getElementById('stuAddNames'); if(ta) ta.focus(); });
+  on('stuAddCancel', function(){ A.hand=false; render(); });
   document.querySelectorAll('[data-stuaddschool]').forEach(function(b){ b.onclick=function(){ gpTap(); A.school=b.getAttribute('data-stuaddschool'); render(); }; });
   var ta=document.getElementById('stuAddNames'), paint=function(){ var b=document.getElementById('stuAddGo'); if(!b) return; var n=stuAddNames_(A.text).length;
     b.disabled=A.saving || !n; b.textContent=A.saving ? t('Adding…') : n>1 ? gpT('Add {n} students',{n:n}) : t('Add the student'); };
@@ -94,15 +151,42 @@ function bindStuAdd_(){
     A.saving=true; paint();
     run('adminAddStudents',[S.auth.user,S.auth.pin,{ campus:A.campus, school:A.school, names:names }],function(d){ A.saving=false;
       if(!d || !d.ok){ showMsg(d && d.err==='no_names' ? t('Type at least one name.') : t('Could not add them')); render(); return; }
-      A.result={ campus:d.campus, school:d.school, added:d.added||[], skipped:d.skipped||[], group:d.group||null }; A.url=''; A.text='';
-      S.adminStu=null;   // HR → Students loads them fresh
-      render(); var el=document.getElementById('stuAdd'); if(el && el.scrollIntoView) el.scrollIntoView({ block:'start' });
-      if(A.result.added.length && typeof gpConfetti==='function') gpConfetti();
+      A.result={ campus:d.campus, school:d.school, added:d.added||[], skipped:d.skipped||[] }; A.text=''; A.hand=false;
+      S.adminStu=null; stuGroupsLoad_(A.campus, true);
+      render(); if(A.result.added.length && typeof gpConfetti==='function') gpConfetti();
     }, function(){ A.saving=false; showMsg(t('Could not add them')); render(); }); });
-  on('stuAddAgain', function(){ A.result=null; A.url=''; render(); });
-  document.querySelectorAll('[data-stuone]').forEach(function(b){ b.onclick=function(){ var x=(A.result.added||[]).filter(function(y){ return y.id===b.getAttribute('data-stuone'); })[0];
+  on('stuAddAgain', function(){ A.result=null; render(); });
+  document.querySelectorAll('[data-stuone]').forEach(function(b){ b.onclick=function(){ var x=((A.result && A.result.added)||[]).filter(function(y){ return y.id===b.getAttribute('data-stuone'); })[0];
     if(x) gpCopyText_(stuOneMsg_(x.name, stuJoinUrl_(x.invite))); }; });
-  stuLinkBind_(function(){ return A.result && A.result.group; }, function(){ return A.result.campus; }, function(id, url){ A.url=url; if(A.result.group) A.result.group.has=true; });
+  document.querySelectorAll('[data-stuinvite]').forEach(function(b){ b.onclick=function(){ gpTap(); A.inv[b.getAttribute('data-stuinvite')]=true; render(); }; });
+  var list=stuSchoolsOf_(A.campus)||[];
+  stuLinkBind_(function(id){ return list[+String(id).replace('stuSchoolLink_','')]; }, function(){ return A.campus; }, function(id, url){ A.urls[id]=url; });
+  var fold=document.getElementById('stuAllFold'); if(fold) fold.ontoggle=function(){ if(fold.open!==A.all){ A.all=fold.open; render(); } };
+  if(A.all && typeof bindStudentsAdmin_==='function') bindStudentsAdmin_();
+}
+
+/* ---------- 🧭 Teams ---------- */
+function teamsAddHtml_(){
+  var c=S.addTeamCampus=S.addTeamCampus||(S.me && S.me.campus)||'siemreap', T=(S.addTeams||{})[c];
+  var h=addCampusTabsHtml_('data-addteamcampus', c)+'<div id="teamsAdd"><p class="looseWhy">'+esc(t('Each team that applied through the portal. Make its app link and send it to the team: each person taps their name and signs in with Google, and has the team’s view of the app.'))+'</p>';
+  if(!T || T.loading) return h+'<p class="sub">'+esc(t('Loading…'))+'</p></div>';
+  if(!T.ok) return h+'<p class="sub">'+esc(t('Could not load'))+'</p></div>';
+  var today=todayStr(), list=(T.trips||[]).filter(function(tr){ return tr.candidateId && tr.status!=='cancelled' && (!tr.to || tr.to>=addDaysStr_(today, -30)); });
+  list.sort(function(a,b){ return String(a.from||'9999').localeCompare(String(b.from||'9999')); });
+  if(!list.length) return h+'<div class="card"><p class="sub" style="margin:0">'+esc(t('No teams from the portal here or coming. A team gets its link once it applies through the portal.'))+'</p></div></div>';
+  return h+list.map(function(tr){
+    return '<div class="card teamAddRow" data-teamadd="'+esc(tr.candidateId)+'"><div class="goalCardTitle">🧭 '+esc(tr.name||t('A team'))+'</div>'+
+      '<p class="sub" style="margin:2px 0 6px">'+esc([tr.from && tr.to ? fmtD(new Date(tr.from+'T00:00:00'))+' – '+fmtD(new Date(tr.to+'T00:00:00')) : t('Dates not set yet'), tr.size ? gpT('{n} people',{n:tr.size}) : ''].filter(Boolean).join(' · '))+'</p>'+
+      (typeof teamAppLinkHtml_==='function' ? teamAppLinkHtml_(tr) : '')+'</div>';
+  }).join('')+'</div>';
+}
+function addDaysStr_(d, n){ var x=new Date(d+'T00:00:00'); x.setDate(x.getDate()+n); return x.getFullYear()+'-'+String(x.getMonth()+1).padStart(2,'0')+'-'+String(x.getDate()).padStart(2,'0'); }
+function bindTeamsAdd_(){
+  if(!document.getElementById('teamsAdd')) return;
+  var c=S.addTeamCampus, T=S.addTeams=S.addTeams||{};
+  document.querySelectorAll('[data-addteamcampus]').forEach(function(b){ b.onclick=function(){ gpTap(); S.addTeamCampus=b.getAttribute('data-addteamcampus'); render(); }; });
+  if(!T[c]){ T[c]={ loading:true }; run('getTeamTrips',[S.auth.user,S.auth.pin,c],function(d){ T[c]=d||{ ok:false }; render(); }, function(){ T[c]={ ok:false }; render(); }); }
+  if(typeof bindTeamAppLink_==='function') bindTeamAppLink_();
 }
 
 /* ---------- My Ministry → 🎓 Our students, for the school's own staff ---------- */

@@ -38,7 +38,7 @@ var ADMIN_SECS = [
 ];
 var ADMIN_SUBS = [
   { id:'accounts', sec:'people', label:'Accounts', emoji:'👤', blurb:'Find anyone — profile, PIN, mentor, leader' },
-  { id:'add', sec:'people', label:'Add people', emoji:'➕', blurb:'Type their name and Gmail — they’re in' },
+  { id:'add', sec:'people', label:'Add people', emoji:'➕', blurb:'Staff, students and teams — added by hand, with a link to send' },
   { id:'uview', sec:'people', label:'User view', emoji:'👁', blurb:'See the app as a student, a team, a guest, staff or a leader' },
   { id:'approvals', sec:'people', label:'Approvals', emoji:'✅', blurb:'New sign-ups waiting for a yes' },
   { id:'groups', sec:'people', label:'Invite staff', emoji:'✉️', blurb:'A link that lets new staff straight in' },
@@ -89,7 +89,8 @@ function adminHtml(){
   if(sub==='person'){
     var who=(S.adminStaff||[]).filter(function(x){ return x.id===S.adminPersonId; })[0];
     if(S.adminStaff!==null && !who) sub='accounts';
-  } else if(sub==='stuone'){ if(!S.adminStuId) sub='students'; }
+  } else if(sub==='stuone'){ if(!S.adminStuId){ sub='add'; S.addCat='stu'; } }
+  else if(sub==='students'){ sub='add'; S.addCat='stu'; }   // students are in Add people now (Dec 2026)
   else if(!ADMIN_SUBS.some(function(x){ return x.id===sub; })) sub='home';
   S.adminSub=sub;
   if(sub==='home') return adminHomeHtml_();
@@ -129,25 +130,27 @@ function adminStuStatus_(r){
   return r.linked ? (r.updated ? gpT('Last active {date}',{date:shortDay_(new Date(r.updated))}) : t('Signed up'))
     : r.invite ? t('Invite sent — not joined yet') : t('No account yet');
 }
-function adminStudentsHtml_(){
-  var h='<div class="card" id="stuNewCard"><div class="goalCardTitle">＋ '+esc(t('Add a student'))+'</div>'+
+function adminStudentsHtml_(o){
+  o=o||{};
+  var h=o.admin ? '' : '<div class="card" id="stuNewCard"><div class="goalCardTitle">＋ '+esc(t('Add a student'))+'</div>'+
     '<p class="hint" style="margin:2px 0 6px">'+esc(t('Make their profile, then send the invite: they open it, sign in with Google, and have their own GP app.'))+'</p>'+
     '<div class="btnRow" style="align-items:center"><input type="text" id="stuNewName" maxlength="120" placeholder="'+esc(t('Their full name'))+'" style="flex:1 1 160px;min-width:0">'+
     '<select id="stuNewSchool" aria-label="'+esc(t('School'))+'"><option value="dts">DTS</option><option value="dbs">DBS</option><option value="bcs">BCS</option><option value="sms">SMS</option></select>'+
     '<button type="button" class="btn small" id="stuNewAdd">'+esc(t('Add'))+'</button></div></div>';
   h+='<button type="button" class="btn ghost" id="adminStuSample" style="margin:0 0 6px">👁 '+esc(t('Preview the student app'))+'</button>'+
     '<p class="hint" style="margin:0 0 10px">'+esc(t('A sample student, read only — what a student sees once they join.'))+'</p>'+
-    '<h3 class="adminStuH">🛏️ '+esc(t('Staying with us now'))+'</h3>'+
+    (o.campus && o.campus!=='siemreap' ? '' : '<h3 class="adminStuH">🛏️ '+esc(t('Staying with us now'))+'</h3>'+
     '<p class="looseWhy">'+esc(t('From SR Hospitality’s student bookings. Make each a profile, then send the invite — they sign in with Google and have their own GP app.'))+'</p>'+
-    stuStayingHtml_(S.stuList, false);
+    stuStayingHtml_(S.stuList, false));
   h+='<h3 class="adminStuH">🏫 '+esc(t('By school'))+'</h3>';
   var L=S.adminStu;
   if(!L) return h+'<p class="sub">'+esc(t('Loading…'))+'</p>';
   if(!L.ok) return h+'<p class="sub">'+esc(t('Couldn’t load the students — pull down to try again.'))+'</p>';
-  var keys=(L.order||[]).filter(function(k){ return (L.schools[k]||[]).length; });
+  var schoolsOf=function(k){ var rows=L.schools[k]||[]; return o.campus ? rows.filter(function(r){ return (r.campus||'siemreap')===o.campus; }) : rows; };   // one campus's (Admin → Add people → Students)
+  var keys=(L.order||[]).filter(function(k){ return schoolsOf(k).length; });
   if(!keys.length) return h+'<div class="card"><p class="sub" style="margin:0">'+esc(t('No student profiles yet. Make them above, or they come as students apply through the portal.'))+'</p></div>';
   return h+'<p class="looseWhy">'+esc(t('Tap a student for what they have put in and to see their app.'))+'</p>'+keys.map(function(k){
-    var rows=L.schools[k], name=k==='other' ? t('No school set') : k.toUpperCase();
+    var rows=schoolsOf(k), name=k==='other' ? t('No school set') : k.toUpperCase();
     var arch = S.stuArchSchool===k
       ? '<div class="banner" style="margin:8px 0 0">'+esc(gpT('Archive all {n} {school} profiles? Their GP app closes; their portal account stays. HR can bring a profile back.',{n:rows.length, school:name}))+'</div>'+
         '<div class="btnRow"><button class="btn" data-stuarchyes="'+esc(k)+'" style="background:var(--bad);border-color:var(--bad)">'+esc(gpT('Yes, archive {n}',{n:rows.length}))+'</button><button class="btn ghost" id="stuArchNo">'+esc(t('Cancel'))+'</button></div>'
@@ -166,7 +169,7 @@ function adminStudentsHtml_(){
   }).join('');
 }
 function adminStudentHtml_(){
-  var h=S.view==='hr' ? '<button class="linkbtn" id="hrStuBack" style="text-align:left;text-decoration:none;padding-left:0">← '+esc(t('Students'))+'</button>' : adminBackHtml_('students', t('Students'));
+  var h=S.view==='hr' ? '<button class="linkbtn" id="hrStuBack" style="text-align:left;text-decoration:none;padding-left:0">← '+esc(t('Students'))+'</button>' : adminBackHtml_('add', t('Students'));   // back to Admin → Add people → Students (Dec 2026)
   var V=S.adminStuView;
   if(!V || V.id!==S.adminStuId) return h+'<p class="sub">'+esc(t('Loading…'))+'</p>';
   if(!V.ok) return h+'<p class="sub">'+esc(t('Couldn’t load this student.'))+'</p>';
@@ -1254,7 +1257,7 @@ function hrPut_(d){
 function hrFail_(d){ return d && d.err==='not_authorized' ? t('Only HR or an admin can do that.') : d && d.err==='too_large' ? t('That file is too big — keep it under 4 MB.') : d && d.err==='bad_type' ? t('Only a PDF or a photo can be attached.') : d && d.err==='bad_contract' ? t('Pick the month signed and how many years.') : t('Could not save'); }
 function bindHr(){
   if(S.view!=='hr') return;
-  if(S.hrTab==='stu') bindStudentsAdmin_();
+
   if(S.hrTab==='docs') bindReqHr_();
   if(!S.hrStaff && !S.hrLoading && !S.hrError){
     S.hrLoading=true;
@@ -2262,7 +2265,7 @@ function ministryDashboardHtml_(campus, dept, ministry, data){
    hollow means nothing was — tap one to open it. */
 
 /* HR → Students (Nov 2026, Andrew: students out of ☰ Operations and Admin, into HR) — the same pages Admin had */
-function stuAdminOn_(){ return (S.view==='admin' && S.adminSub==='students') || (S.view==='hr' && S.hrTab==='stu' && !S.hrStuOne); }
+function stuAdminOn_(){ return (S.view==='admin' && (S.adminSub==='students' || (S.adminSub==='add' && S.addCat==='stu'))) || (S.view==='hr' && S.hrTab==='stu' && !S.hrStuOne); }
 function bindStudentsAdmin_(){
   var list=stuAdminOn_(), one=(S.view==='admin' && S.adminSub==='stuone') || (S.view==='hr' && S.hrTab==='stu' && !!S.hrStuOne);
   var hb=document.getElementById('hrStuBack'); if(hb) hb.onclick=function(){ gpTap(); S.hrStuOne=false; render(); };
@@ -2280,7 +2283,7 @@ function bindStudentsAdmin_(){
   document.querySelectorAll('[data-stuarch]').forEach(function(b){ b.onclick=function(){ gpTap(); S.stuArchSchool=b.getAttribute('data-stuarch'); render(); }; });
   var san=document.getElementById('stuArchNo'); if(san) san.onclick=function(){ S.stuArchSchool=null; render(); };
   document.querySelectorAll('[data-stuarchyes]').forEach(function(b){ b.onclick=function(){
-    var k=b.getAttribute('data-stuarchyes'), ids=((S.adminStu && S.adminStu.schools[k])||[]).map(function(r){ return r.candId; });
+    var k=b.getAttribute('data-stuarchyes'), camp=S.view==='admin' && S.stuAdd ? S.stuAdd.campus : '', ids=((S.adminStu && S.adminStu.schools[k])||[]).filter(function(r){ return !camp || (r.campus||'siemreap')===camp; }).map(function(r){ return r.candId; });
     b.disabled=true;
     run('studentsArchive',[S.auth.user,S.auth.pin,ids,'School finished'],function(d){
       S.stuArchSchool=null;
@@ -2345,10 +2348,13 @@ function addpParse_(text){
   return out;
 }
 function adminAddHtml_(){
+  var cat=S.addCat||'staff';
+  if(cat==='stu') return addCatHtml_()+stuAdminHtml_();   // 🎓 Students (62-students.js)
+  if(cat==='team') return addCatHtml_()+teamsAddHtml_();   // 🧭 Teams (62-students.js)
   var A=addpState_();
   var depts=deptsFor(A.campus); if(A.dept && depts.indexOf(A.dept)===-1) A.dept='';
   var mins=A.dept ? ministriesFor(A.campus, A.dept) : []; if(A.ministry && mins.indexOf(A.ministry)===-1) A.ministry='';
-  var h='';
+  var h=addCatHtml_();
   if(A.result) h+=adminAddResultHtml_(A);
   h+='<div class="card" id="addpForm"><div class="goalCardTitle">➕ '+esc(t('Add people'))+'</div>'+
     '<p class="looseWhy">'+esc(t('Type each person’s name and the Gmail they will sign in with. They are in straight away — no approval, no PIN. Then send them the message that comes up: they open the app and tap Continue with Google.'))+'</p>'+
@@ -2371,7 +2377,7 @@ function adminAddHtml_(){
     h+='<button class="btn" id="addpGo"'+(A.saving || !n ? ' disabled' : '')+'>'+esc(A.saving ? t('Adding…') : n>1 ? gpT('Add {n} people',{n:n}) : t('Add them'))+'</button>';
   }
   h+='</div><p class="hint" id="addpOr">'+esc(t('Rather they fill it in themselves?'))+' <button class="linkbtn" data-adminsub="groups" style="width:auto;margin:0;padding:0">'+esc(t('Send an invite link instead'))+'</button></p>';
-  return h+(typeof stuAddHtml_==='function' ? stuAddHtml_() : '')+joinCodeAdminHtml_();   // 🎓 Add students (62-students.js)
+  return h+joinCodeAdminHtml_();
 }
 /* The access code (Dec 2026, Andrew: "either wait until approved by admin, or enter a code to get access"): someone who signs
    up and types it is let in at once, as an admin's yes would. Kept only as a hash on the server; this card never shows it back. */
@@ -2424,8 +2430,10 @@ function adminAddResultHtml_(A){
   return h+'<button class="linkbtn" id="addpDoneClose" style="width:auto;margin:6px 0 0;padding:0">'+esc(t('Done'))+'</button></div>';
 }
 function bindAdminAdd_(){
+  bindAddCats_();
+  if(S.addCat==='stu'){ bindStuAdmin_(); return; }
+  if(S.addCat==='team'){ bindTeamsAdd_(); return; }
   bindJoinCodeAdmin_();
-  if(typeof bindStuAdd_==='function') bindStuAdd_();
   if(!document.getElementById('addpForm')) return;
   var A=addpState_(), on=function(id, fn){ var el=document.getElementById(id); if(el) el.onclick=fn; };
   var keep=function(){ document.querySelectorAll('[data-addpname]').forEach(function(i){ var r=A.rows[+i.getAttribute('data-addpname')]; if(r) r.name=i.value; });

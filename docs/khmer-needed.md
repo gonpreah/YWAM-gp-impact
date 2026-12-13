@@ -10572,3 +10572,40 @@ Admin → Add people → Add students (campus, school, names, one link for the c
 - Our students → សិស្សរបស់យើង
 - Every student, their mentor and strengths, and the class link → សិស្សគ្រប់រូប អ្នកណែនាំ និងចំណុចខ្លាំងរបស់ពួកគេ និងតំណរបស់ថ្នាក់
 - My class (classmates and their strengths) → ថ្នាក់របស់ខ្ញុំ (មិត្តរួមថ្នាក់ និងចំណុចខ្លាំងរបស់ពួកគេ)
+
+## 267. Admin → Add people: Staff · Students · Teams, each school's link, typing your name on it (62-students.js, 43-teamapp.js, Dec 2026)
+Students left HR for Admin → Add people. Claude's drafts, not yet reviewed; the join page's lines are read by new students.
+
+- 2. Tap your name — or type it if it isn’t on the list. → ២. ចុចលើឈ្មោះរបស់អ្នក — ឬវាយវា បើវាមិនមាននៅក្នុងបញ្ជី។
+- Also let people not on the list join by typing their name → អនុញ្ញាតឲ្យអ្នកដែលមិនមាននៅក្នុងបញ្ជី ចូលរួមដោយវាយឈ្មោះរបស់ពួកគេផងដែរ
+- Only the list → តែក្នុងបញ្ជីប៉ុណ្ណោះ
+- This class already has a link (made {date}). → ថ្នាក់នេះមានតំណរួចហើយ (បានបង្កើតនៅ {date})។
+- {n} of {m} extra places used. → កន្លែងបន្ថែម {n} ក្នុងចំណោម {m} ត្រូវបានប្រើ។
+- If you still have it, send that one. → បើអ្នកនៅមានវា សូមផ្ញើតំណនោះ។
+- Each school on this campus, with the students accepted through the portal and anyone added by hand. Invite to app makes one link for the school: each student taps their name, signs in with Google, and has the student app. → សាលានីមួយៗនៅទីតាំងនេះ ជាមួយសិស្សដែលបានទទួលតាមរយៈវិបផតថល និងអ្នកដែលបានបន្ថែមដោយដៃ។ អញ្ជើញចូលកម្មវិធី បង្កើតតំណតែមួយសម្រាប់សាលា៖ សិស្សម្នាក់ៗចុចលើឈ្មោះខ្លួន ចូលដោយ Google ហើយមានកម្មវិធីសិស្ស។
+- They are on their school’s card below — Invite to app sends the class its link. → ពួកគេនៅលើកាតសាលារបស់ពួកគេខាងក្រោម — អញ្ជើញចូលកម្មវិធី ផ្ញើតំណទៅថ្នាក់។
+- Add names by hand · {campus} → បន្ថែមឈ្មោះដោយដៃ · {campus}
+- Add names by hand → បន្ថែមឈ្មោះដោយដៃ
+- Schools · {campus} → សាលា · {campus}
+- {n} on the list · {a} accepted · {j} in the app → {n} នាក់ក្នុងបញ្ជី · បានទទួល {a} នាក់ · {j} នាក់នៅក្នុងកម្មវិធី
+- Nobody on the list yet → មិនទាន់មាននរណាម្នាក់ក្នុងបញ្ជីនៅឡើយ
+- has a link → មានតំណ
+- ⏳ still applying — the app opens once they are accepted. → ⏳ នៅកំពុងដាក់ពាក្យ — កម្មវិធីបើក នៅពេលពួកគេត្រូវបានទទួល។
+- Invite to app → អញ្ជើញចូលកម្មវិធី
+- Every student profile — see their app, or archive a finished school → ប្រវត្តិរូបសិស្សទាំងអស់ — មើលកម្មវិធីរបស់ពួកគេ ឬទុកសាលាដែលបានបញ្ចប់ក្នុងបណ្ណសារ
+- Each team that applied through the portal. Make its app link and send it to the team: each person taps their name and signs in with Google, and has the team’s view of the app. → ក្រុមនីមួយៗដែលបានដាក់ពាក្យតាមរយៈវិបផតថល។ បង្កើតតំណកម្មវិធីរបស់វា ហើយផ្ញើទៅក្រុម៖ ម្នាក់ៗចុចលើឈ្មោះខ្លួន ហើយចូលដោយ Google ហើយមានទិដ្ឋភាពរបស់ក្រុមនៃកម្មវិធី។
+- No teams from the portal here or coming. A team gets its link once it applies through the portal. → មិនមានក្រុមពីវិបផតថលនៅទីនេះ ឬកំពុងមកទេ។ ក្រុមមួយទទួលបានតំណរបស់វា នៅពេលវាដាក់ពាក្យតាមរយៈវិបផតថល។
+- Not on the list? Type your full name → មិនមាននៅក្នុងបញ្ជី? វាយឈ្មោះពេញរបស់អ្នក
+- Type your full name → វាយឈ្មោះពេញរបស់អ្នក
+- Your full name → ឈ្មោះពេញរបស់អ្នក
+- ✓ That’s me → ✓ នោះគឺខ្ញុំ
+- Use this name → ប្រើឈ្មោះនេះ
+- Every place on this link is taken — ask the school’s staff for a new link. → កន្លែងទាំងអស់នៅលើតំណនេះត្រូវបានយកអស់ហើយ — សុំតំណថ្មីពីបុគ្គលិករបស់សាលា។
+- That name is already on the list — tap it above instead. → ឈ្មោះនោះមាននៅក្នុងបញ្ជីរួចហើយ — សូមចុចលើវានៅខាងលើជំនួសវិញ។
+- The people on our base: staff and their contracts, and everyone on their way in. → មនុស្សនៅមូលដ្ឋានរបស់យើង៖ បុគ្គលិក និងកិច្ចសន្យារបស់ពួកគេ និងអ្នកទាំងអស់ដែលកំពុងចូលមក។
+- Back to My Ministry → ត្រឡប់ទៅការបម្រើរបស់ខ្ញុំ
+- Back to Admin → ត្រឡប់ទៅអ្នកគ្រប់គ្រង
+- Staff, students and teams — added by hand, with a link to send → បុគ្គលិក សិស្ស និងក្រុម — បន្ថែមដោយដៃ ជាមួយតំណដើម្បីផ្ញើ
+- Staff → បុគ្គលិក
+- Students → សិស្ស
+- Teams → ក្រុម

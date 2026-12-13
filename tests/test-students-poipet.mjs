@@ -75,6 +75,33 @@ ok('… and another, with their own Google', j2.ok && j2.user === 'dara@example.
 const daraAcct = mem.staff.find(x => x.username === 'dara@example.org');
 mem['stu:' + daraAcct.id] = { personality: { type: 'ENFP', scores: { E: 80, S: 20, T: 30, J: 25 }, share: true }, gstrengths: { top: ['welcomer', 'hardworker', 'friendmaker', 'careful', 'goalsetter'], scores: {}, share: true }, sex: 'female' };
 
+/* a link with places for people not on the list: they type their name; each campus keeps its own */
+const open1 = await call('schoolAppLink', ['ada', '1234', 'poipet', 'dbs', true, 2]);
+ok('a school with nobody on its list yet still gets a link, with places for typed names', open1.ok && open1.seats === 2 && open1.taken === 0, JSON.stringify(open1));
+let oi = await call('schoolAppInfo', [open1.token]);
+ok('… the link says it is open, with 2 places, and nobody listed', oi.ok && oi.open === true && oi.left === 2 && oi.people.length === 0 && oi.campus === 'poipet' && oi.school === 'DBS');
+who = { email: 'nita@example.org', sub: '201', name: 'Nita G' };
+const n1 = await call('schoolAppJoin', [open1.token, '', 'h.p.s', 'Nita Keo']);
+const nita = mem.candidates.find(c => c.name === 'Nita Keo');
+ok('someone not on the list types their name and signs in with Google: in, made on Poipet’s DBS', n1.ok && nita && nita.campus === 'poipet' && nita.school === 'dbs' && nita.source === 'link' && nita.stage === 'arrived' &&
+  (mem.staff.find(x => x.username === 'nita@example.org') || {}).campus === 'poipet', JSON.stringify(n1));
+oi = await call('schoolAppInfo', [open1.token]);
+ok('… one place left, and they are on the list now', oi.left === 1 && oi.people.some(p => p.name === 'Nita Keo' && p.joined));
+who = { email: 'rith@example.org', sub: '202', name: 'Rith G' };
+const dupe = await call('schoolAppJoin', [open1.token, '', 'h.p.s', 'nita keo']);
+ok('… a name already on the list is tapped, not typed again', !dupe.ok && dupe.err === 'on_list');
+ok('… a typed name needs at least two letters', (await call('schoolAppJoin', [open1.token, '', 'h.p.s', 'R'])).err === 'bad_person');
+const n2 = await call('schoolAppJoin', [open1.token, '', 'h.p.s', 'Rith Sam']);
+who = { email: 'mony@example.org', sub: '203', name: 'Mony G' };
+const n3 = await call('schoolAppJoin', [open1.token, '', 'h.p.s', 'Mony Pen']);
+ok('… and once every place is taken the link says so', n2.ok && !n3.ok && n3.err === 'full' && !mem.candidates.some(c => c.name === 'Mony Pen'));
+const sr = await call('schoolAppLink', ['ada', '1234', 'siemreap', 'sms', true, 3]);
+const sj = await call('schoolAppJoin', [sr.token, '', 'h.p.s', 'Mony Pen']);
+ok('a Siem Reap link makes Siem Reap students: nothing crosses over', sj.ok && (mem.candidates.find(c => c.name === 'Mony Pen') || {}).campus === 'siemreap' && (mem.staff.find(x => x.username === 'mony@example.org') || {}).campus === 'siemreap');
+const pdbs = await call('schoolStudents', ['piseth', '1234', 'poipet', 'dbs']);
+ok('… and Poipet’s list never shows them', pdbs.ok === false || !(pdbs.students || []).some(x => x.name === 'Mony Pen'));
+ok('a link’s places can’t be more than 80', (await call('schoolAppLink', ['ada', '1234', 'poipet', 'dbs', true, 500])).seats === 80);
+
 let b = await call('studentCall', [j1.user, j1.token, 'getMyBoot', []]);
 const cm = b.classmates || {};
 const dr = (cm.people || []).find(p => p.name === 'Dara G' || p.name === 'Dara Lim') || {};
@@ -131,25 +158,56 @@ async function open(init, opts) {
 }
 const staffInit = (u) => ({ fn: (x) => localStorage.setItem('gp-staff', JSON.stringify({ user: x, pin: '1234' })), arg: u });
 try {
-  { /* Admin → Add people → 🎓 Add students */
+  { /* Admin → Add people: Staff · Students · Teams; Students by campus and school */
     const { ctx, page } = await open(staffInit('ada'));
     await page.evaluate(() => { S.view = 'admin'; S.adminSub = 'add'; render(); }); await page.waitForTimeout(300);
-    ok('Admin → Add people has Add students', !!(await page.$('#stuAdd')) && !!(await page.$('#stuAddCampus')));
-    await page.selectOption('#stuAddCampus', 'poipet'); await page.waitForTimeout(200);
-    ok('… the campus chosen shows its schools (Poipet: DTS, DBS)', (await page.$$eval('[data-stuaddschool]', bs => bs.map(x => x.dataset.stuaddschool).join())) === 'dts,dbs');
+    ok('Admin → Add people has three tabs: Staff, Students, Teams (Staff first)', (await page.$$eval('[data-addcat]', bs => bs.map(x => x.dataset.addcat).join())) === 'staff,stu,team' && !!(await page.$('#addpForm')));
+    await page.click('[data-addcat="stu"]'); await page.waitForTimeout(700);
+    ok('… Students: a tab a campus, opening on mine', (await page.$$eval('[data-stucampus]', bs => bs.map(x => x.dataset.stucampus).sort().join())) === 'poipet,siemreap' && !!(await page.$('[data-stucampus="siemreap"].on')));
+    await page.click('[data-stucampus="poipet"]'); await page.waitForTimeout(800);
+    const cards = await page.$$eval('[data-stuschool]', bs => bs.map(x => x.dataset.stuschool).join());
+    ok('… Poipet: a card for each school it runs — DTS with its students, DBS with Nita', cards === 'dts,dbs' && /Sokha Chan/.test(await page.textContent('[data-stuschool="dts"]')) && /Nita Keo/.test(await page.textContent('[data-stuschool="dbs"]')), cards);
+    ok('… and none of Siem Reap’s', !/Mony Pen/.test(await page.textContent('#stuAdmin')));
+    await page.click('#stuAddHandOpen'); await page.waitForTimeout(200);
+    ok('… Add names by hand: this campus’s schools', (await page.$$eval('[data-stuaddschool]', bs => bs.map(x => x.dataset.stuaddschool).join())) === 'dts,dbs');
     await page.fill('#stuAddNames', 'Kanha Sok\nBopha Mey'); await page.waitForTimeout(100);
     ok('… the button counts the names', /Add 2 students/.test(await page.textContent('#stuAddGo')));
-    await page.click('#stuAddGo'); await page.waitForTimeout(900);
-    ok('… adds them on Poipet, and offers one link for the class', /2 students added to DTS/.test(await page.textContent('#stuAddDone')) && !!(await page.$('#stuAddLink [data-stulinkmake]')) &&
+    await page.click('#stuAddGo'); await page.waitForTimeout(1200);
+    ok('… adds them on Poipet, onto their school’s card', /2 students added to DTS/.test(await page.textContent('#stuAddDone')) && /Kanha Sok/.test(await page.textContent('[data-stuschool="dts"]')) &&
       mem.candidates.filter(c => c.campus === 'poipet' && ['Kanha Sok', 'Bopha Mey'].includes(c.name)).length === 2);
-    await page.click('#stuAddLink [data-stulinkmake]'); await page.waitForTimeout(900);
-    const url = await page.$eval('#stuAddLink .stuLinkUrl', e => e.value).catch(() => '');
-    ok('… Make the class link shows it, with the message to send', /teams\.html\?school=[a-f0-9]{48}$/.test(url) && /tap your name/i.test(await page.$eval('#stuAddLink .stuLinkMsg', e => e.value)), url);
-    await page.click('#stuAddLink [data-stulinkcopy]'); await page.waitForTimeout(200);
+    ok('… each one’s own link is there too, folded', (await page.$$('#stuAddOne [data-stuone]')).length === 2);
+    await page.click('[data-stuschool="dts"] [data-stuinvite]'); await page.waitForTimeout(300);
+    ok('Invite to app asks how many people not on the list may also join (only the list, for a school with names)', (await page.$$('[data-stuschool="dts"] [data-stuseats]')).length === 5 && !!(await page.$('[data-stuschool="dts"] [data-stuseats$="|0"].on')));
+    await page.click('[data-stuschool="dts"] [data-stuseats$="|10"]'); await page.waitForTimeout(200);
+    await page.click('[data-stuschool="dts"] [data-stulinkmake]'); await page.waitForTimeout(900);
+    const url = await page.$eval('[data-stuschool="dts"] .stuLinkUrl', e => e.value).catch(() => '');
+    const msg = await page.$eval('[data-stuschool="dts"] .stuLinkMsg', e => e.value).catch(() => '');
+    const L = mem.schoolLinks && mem.schoolLinks['poipet|dts'];
+    ok('… Make the link shows it with the message, and 10 places for typed names', /teams\.html\?school=[a-f0-9]{48}$/.test(url) && /type it/i.test(msg) && L && L.seats === 10, url);
+    await page.click('[data-stuschool="dts"] [data-stulinkcopy]'); await page.waitForTimeout(200);
     const clip = await page.evaluate(() => navigator.clipboard.readText()).catch(() => '');
     ok('… Copy the message copies it with the link', clip.includes(url) && /Google/.test(clip), clip.slice(0, 80));
-    ok('… and each one’s own link is there too, folded', (await page.$$('#stuAddOne [data-stuone]')).length === 2);
-    await shot(page, '#stuAdd', 'admin-add-done');
+    await shot(page, '#main', 'admin-students');
+    await page.click('#stuAllFold > summary'); await page.waitForTimeout(900);
+    ok('… every student profile, folded below, for this campus only', /Sokha Chan/.test(await page.textContent('#stuAllFold')) && !/Mony Pen/.test(await page.textContent('#stuAllFold')));
+    await page.click('[data-addcat="team"]'); await page.waitForTimeout(800);
+    ok('… Teams: a tab a campus, and the teams from the portal', (await page.$$('[data-addteamcampus]')).length === 2 && !!(await page.$('#teamsAdd')));
+    await page.evaluate(() => { S.view = 'hr'; render(); }); await page.waitForTimeout(500);
+    ok('HR has no Students tab any more', !(await page.$('[data-hrtab="stu"]')) && !!(await page.$('[data-hrtab="staff"]')));
+    await ctx.close();
+  }
+  { /* the link: someone not on the list types their name */
+    const tok = (await call('schoolAppLink', ['ada', '1234', 'poipet', 'dbs', true, 3])).token;
+    const ctx = await browser.newContext({ ...devices['iPhone 13'], timezoneId: 'Asia/Phnom_Penh' });
+    const page = await ctx.newPage(); page.on('pageerror', e => errors.push('PAGEERROR ' + e.message));
+    await page.route('**fonts.g**', rt => rt.abort()); await page.route('**accounts.google.com/**', rt => rt.abort());
+    await page.goto(BASE + '/teams.html?school=' + tok, { waitUntil: 'load' }); await page.waitForTimeout(1200);
+    ok('the school’s link lists the names, and offers to type yours', !!(await page.$('#teamJoin')) && /Nita Keo/.test(await page.textContent('#teamJoin')) && !!(await page.$('#tjNewName')));
+    await page.fill('#tjNewName', 'Sophal Neang'); await page.click('#tjNewUse'); await page.waitForTimeout(200);
+    ok('… Use this name, then Continue with Google', !!(await page.$('#tjGoogle')) && (await page.evaluate(() => S.tjoin.key)) === 'new');
+    who = { email: 'sophal@example.org', sub: '301', name: 'Sophal G' };
+    await page.evaluate(() => teamJoinGoogle_('h.p.s')); await page.waitForTimeout(1500);
+    ok('… and they are in the student app, on Poipet’s DBS', !!(await page.$('#stuHero')) && (mem.candidates.find(c => c.name === 'Sophal Neang') || {}).campus === 'poipet');
     await ctx.close();
   }
   { /* the Poipet DTS staff: My Ministry → Our tools → Our students */
