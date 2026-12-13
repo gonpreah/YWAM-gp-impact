@@ -2110,6 +2110,14 @@ Night gets People Invited and Invited Who Came (cnInv, by the night's week). Run
 cnInvCame and hourly (`runDtsSync`). The page's `CS_AUTO_METRICS` (taxonomy.js) is the same list, so the Scorecard doesn't ask for
 them. kpiguide.js and help.html have their lines. tests/test-cs-auto.mjs.
 
+## Skills Training's numbers count themselves (api.js "ST_AUTO", Dec 2026, Uriah)
+`stSync_(campus)` writes `tool:st` rows, this week year, never over a typed number (nor over another tool's row): Culinary's
+Breakfasts / Lunches / Dinners Served from Kitchen Finance's people at each meal (on the days each is cooked, `KF_DAYS`, the weeks
+the kitchen saved), Hospitality's Beds Made (every booking's beds in the week it arrives — not staff, not a lasting stay) and Guests
+Welcomed (guest, speaker and team bookings' people), Technical's Projects Completed (tasks of Technical's own GP Tasks list ticked
+done that week). Run hourly (`runDtsSync`), after `saveHosp_` and Kitchen Finance's `heads`. The page's `ST_AUTO_METRICS` is the same
+list, so Today has no tile for them and the Scorecard no box (`#toolAutoHint`); Today's lines for the three say so. tests/test-cs-auto.mjs.
+
 ## GP Media: our socials count themselves (end of teams/31-today.js; api.js "GP Media: our socials", Nov 2026, Uriah)
 "Can you connect to our socials." GP Media's core numbers are its followers; three of the four platforms are read for it.
 - **Facebook + Instagram**: Meta's Graph API with a **Page access token per campus** in Netlify's environment —

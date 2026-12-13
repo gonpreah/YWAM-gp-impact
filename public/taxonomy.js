@@ -149,7 +149,12 @@ var PIPE_SCHOOL_MINS = { poipet: { DTS: PIPE_ALL_METRICS, DBS: PIPE_ALL_METRICS 
    keep the two the same). */
 var CS_AUTO_METRICS = { Evangelism: ['Local Outreaches Held', 'People Reached in Local Outreach', 'Salvations in Local Outreach', 'Invite QR Scans'],
   'Community Night': ['People Invited', 'Invited Who Came'] };
+/* Skills Training counts these itself (api.js ST_AUTO — keep the two the same): Kitchen Finance's meals, SR Hospitality's
+   beds and guests, Technical's finished tasks. */
+var ST_AUTO_METRICS = { Culinary: ['Breakfasts Served', 'Lunches Served', 'Dinners Served'], Hospitality: ['Beds Made', 'Guests Welcomed'],
+  Technical: ['Projects Completed'] };
 function autoMetricsFor(campus, dept, ministry) {
+  if (dept === 'Skills Training' && ST_AUTO_METRICS[ministry]) return ST_AUTO_METRICS[ministry].slice();
   if (CS_AUTO_METRICS[ministry] && (dept === 'Community Service' || dept === 'Leadership Development')) return CS_AUTO_METRICS[ministry].slice();
   if (dept === 'Youth Education' && ministry === 'GP Media') return (SOCIAL_AUTO[campus] || []).slice();   // the followers its socials brought in (set from the boot; teams/31-today.js "Our socials")
   if (dept === 'Youth Education' && ministry === 'Worship') return WORSHIP_AUTO_METRICS.slice();

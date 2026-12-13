@@ -3579,7 +3579,7 @@ async function numbersStatus_(s, rows) {
   weeks.forEach(function (w) { logged[w] = {}; });
   entries.forEach(function (r) {
     if (r.campus !== s.campus || yearOf_(r) !== yr || !logged[Number(r.week)]) return;
-    if (r.by === DTS_TAG || r.by === PIPE_TAG || r.by === SCHOOL_TAG || r.by === ICP_TAG || r.by === WORSHIP_TAG || r.by === CS_TAG) return;   // GPDTS's pipeline, the school tool, Intercession's tool and the Worship rota count themselves; typed numbers are what is due
+    if (r.by === DTS_TAG || r.by === PIPE_TAG || r.by === SCHOOL_TAG || r.by === ICP_TAG || r.by === WORSHIP_TAG || r.by === CS_TAG || r.by === ST_TAG) return;   // GPDTS's pipeline, the school tool, Intercession's tool and the Worship rota count themselves; typed numbers are what is due
     logged[Number(r.week)][r.dept + '|' + r.ministry] = true;
   });
   const loggedFor = function (dept, ministry) {
@@ -11045,6 +11045,7 @@ async function hospRequests_(campus, bookings) {
 async function saveHosp_(campus, d) {
   await writeJSON(hospKey_(campus), d);
   try { await syncTeamRooms_(campus, d.bookings); } catch (e) { console.error('rooms sync', e); }
+  await stSyncSafe_(campus);
 }
 async function syncTeamRooms_(campus, bookings) {
   const byTrip = {};
@@ -13806,6 +13807,7 @@ async function runDtsSync() {
     for (const c of Object.keys(DTS_TOOL)) out[c] = await dtsSyncSafe_(c);
     for (const c of Object.keys(PIPE_SCHOOLS)) out['pipe:' + c] = await pipeSyncSafe_(c);
     for (const c of ['poipet', 'siemreap']) out['cs:' + c] = await csSyncSafe_(c);
+    for (const c of ['poipet', 'siemreap']) out['st:' + c] = await stSyncSafe_(c);
     return out;
   });
 }
@@ -13956,6 +13958,69 @@ async function csSync_(campus) {
   return changed;
 }
 async function csSyncSafe_(campus) { try { return await csSync_(campus); } catch (e) { console.error('cs sync', e && e.message); return false; } }
+/* Skills Training counts itself (Dec 2026, Uriah: "go for that skills training"). This week year, week by week, as `tool:st`
+   rows — never over a typed number, gone when nothing holds them (the page's ST_AUTO_METRICS names the same):
+     Culinary      Breakfasts / Lunches / Dinners Served — Kitchen Finance's people at each meal, on the days each is cooked
+                   (KF_DAYS), for the weeks the kitchen saved them.
+     Hospitality   Beds Made — the beds of every booking arriving that week (not staff, not a lasting stay); Guests Welcomed —
+                   the people of the guest, speaker and team bookings arriving that week (SR Hospitality).
+     Technical     Projects Completed — tasks of Technical's own GP Tasks list ticked done that week.
+   Run hourly (runDtsSync), after SR Hospitality's and Kitchen Finance's saves, and after a GP Task is done. */
+const ST_TAG = 'tool:st';
+const ST_AUTO = { Culinary: ['Breakfasts Served', 'Lunches Served', 'Dinners Served'], Hospitality: ['Beds Made', 'Guests Welcomed'],
+  Technical: ['Projects Completed'] };
+async function stSync_(campus) {
+  if (!campus) return false;
+  const yr = thisWeekYear_(), today = baseToday_(), dept = 'Skills Training';
+  const want = {}; Object.keys(ST_AUTO).forEach(function (m) { want[m] = {}; ST_AUTO[m].forEach(function (k) { want[m][k] = {}; }); });
+  const add = function (min, metric, day, n) {
+    n = Math.round(Number(n) || 0);
+    if (!n || !isDate_(day) || day > today || weekYear_(day) !== yr) return;
+    const w = isoWeek_(day), o = want[min][metric]; o[w] = (o[w] || 0) + n;
+  };
+  const kf = await readJSON('kitchenFin:' + campus, { weeks: {} }), weeks = (kf && kf.weeks) || {};
+  const ML = { b: 'Breakfasts Served', l: 'Lunches Served', d: 'Dinners Served' };
+  Object.keys(weeks).forEach(function (mon) {
+    const h = weeks[mon] && weeks[mon].heads, d0 = dayNo_(mon); if (!h || d0 == null) return;
+    const H = kfHeads_(h);
+    for (let i = 0; i < 7; i++) Object.keys(ML).forEach(function (ml) {
+      if (KF_DAYS[ml].indexOf(i) > -1) add('Culinary', ML[ml], mbDay_(d0 + i), H.byDay ? H.byDay[i][ml] : H[ml]);
+    });
+  });
+  const H = await getHosp_(campus);
+  (H.bookings || []).forEach(function (b) {
+    if (!b || b.permanent || b.category === 'staff' || !isDate_(b.from)) return;
+    const n = Math.max(hospCount_(b.count), Array.isArray(b.bedIds) ? b.bedIds.length : 0); if (!n) return;
+    add('Hospitality', 'Beds Made', b.from, n);
+    if (['guest', 'speaker', 'team'].indexOf(b.category) > -1) add('Hospitality', 'Guests Welcomed', b.from, n);
+  });
+  const g = await readJSON('gpTasks', { lists: [], tasks: [] });
+  const tl = {}; ((g && g.lists) || []).forEach(function (l) { if (l && l.campus === campus && l.scope === 'ministry' && l.dept === dept && l.ministry === 'Technical') tl[l.id] = 1; });
+  ((g && g.tasks) || []).forEach(function (t) { if (t && t.done && tl[t.listId] && t.doneAt) add('Technical', 'Projects Completed', pnpDay_(t.doneAt), 1); });
+  const rows = await getEntries_(), now = new Date().toISOString();
+  let changed = false;
+  Object.keys(ST_AUTO).forEach(function (min) {
+    const mine = function (r, m) { return r.campus === campus && r.dept === dept && r.ministry === min && r.metric === m && yearOf_(r) === yr; };
+    ST_AUTO[min].forEach(function (m) {
+      const wks = {};
+      Object.keys(want[min][m]).forEach(function (w) { wks[w] = 1; });
+      rows.forEach(function (r) { if (mine(r, m)) wks[r.week] = 1; });
+      Object.keys(wks).map(Number).forEach(function (w) {
+        const idx = rows.findIndex(function (r) { return mine(r, m) && Number(r.week) === w; });
+        const r = idx > -1 ? rows[idx] : null;
+        if (r && r.by !== ST_TAG) return;   // a number someone typed (or another tool wrote) stays as it is
+        const v = want[min][m][w] || 0;
+        if (v > 0) {
+          if (!r) { rows.push({ campus: campus, dept: dept, ministry: min, metric: m, week: w, year: yr, value: v, updated: now, by: ST_TAG }); changed = true; }
+          else if (Number(r.value) !== v) { r.value = v; r.updated = now; changed = true; }
+        } else if (r) { rows.splice(idx, 1); changed = true; }
+      });
+    });
+  });
+  if (changed) await writeJSON('entries', rows);
+  return changed;
+}
+async function stSyncSafe_(campus) { try { return await stSync_(campus); } catch (e) { console.error('st sync', e && e.message); return false; } }
 async function dtsGate_(username, pin) {
   const s = await verifyStaff_(username, pin);
   if (!s) return { out: { ok: false } };
@@ -23854,6 +23919,7 @@ async function kitchenFinSave(username, pin, week, op, x) {
     return { ok: true, weeks: d.weeks, doc: d };
   });
   if (!res || res.ok === false) return res || { ok: false, err: 'busy' };
+  if (op === 'heads') await stSyncSafe_(a.campus);
   return kfOut_(a, res.weeks, monday, res.doc, raw);
 }
 

@@ -53,5 +53,25 @@ const src = fs.readFileSync(REPO + '/netlify/functions/api.js', 'utf8');
 const srv = Function('return ' + src.match(/const CS_AUTO = (\{[\s\S]*?\});/)[1])();
 ok('the page names the same numbers', JSON.stringify(ctx.autoMetricsFor('siemreap', 'Community Service', 'Evangelism')) === JSON.stringify(srv.Evangelism) && JSON.stringify(ctx.autoMetricsFor('poipet', 'Leadership Development', 'Community Night')) === JSON.stringify(srv['Community Night']));
 ok('the numbers are in both ministries\' lists', srv.Evangelism.every((m) => ctx.getDepartments('siemreap')['Community Service'].Evangelism.includes(m)) && srv['Community Night'].every((m) => ctx.getDepartments('poipet')['Leadership Development']['Community Night'].includes(m)));
+
+// Skills Training: Kitchen Finance's meals, SR Hospitality's beds and guests, Technical's finished tasks
+const d0 = new Date(today + 'T00:00:00Z'), mon = new Date(d0); mon.setUTCDate(d0.getUTCDate() - ((d0.getUTCDay() + 6) % 7));
+const monday = mon.toISOString().slice(0, 10), dow = (d0.getUTCDay() + 6) % 7;
+mem['kitchenFin:siemreap'] = { settings: {}, weeks: { [monday]: { heads: { b: 10, l: 20, d: 30 } } } };
+mem['hosp:siemreap'] = { buildings: [], rooms: [], bookings: [
+  { id: 'b1', category: 'team', name: 'A team', from: today, to: today, count: 6, bedIds: [] },
+  { id: 'b2', category: 'student', name: 'A student', from: today, to: today, count: 2, bedIds: [] },
+  { id: 'b3', category: 'staff', name: 'Staff', from: today, permanent: true, count: 1, bedIds: [] }] };
+mem.gpTasks = { lists: [{ id: 'tl1', campus: 'siemreap', scope: 'ministry', dept: 'Skills Training', ministry: 'Technical' }, { id: 'tl2', campus: 'siemreap', scope: 'ministry', dept: 'Skills Training', ministry: 'Culinary' }],
+  tasks: [{ id: 't1', listId: 'tl1', done: true, doneAt: today + 'T03:00:00Z' }, { id: 't2', listId: 'tl1', done: false }, { id: 't3', listId: 'tl2', done: true, doneAt: today + 'T03:00:00Z' }] };
+await api.runDtsSync();
+const st = (min, m) => v('siemreap', 'Skills Training', min, m);
+const days = (list) => list.filter((i) => i <= dow).length;
+ok('Culinary: meals from the kitchen\'s people, on the days each is cooked so far', st('Culinary', 'Breakfasts Served') === 10 * days([0, 1, 2, 3, 4]) && st('Culinary', 'Dinners Served') === 30 * days([0, 1, 2, 3, 4, 5]), E().filter((r) => r.ministry === 'Culinary'));
+ok('Hospitality: beds made for every arrival but staff, guests welcomed for the team', st('Hospitality', 'Beds Made') === 8 && st('Hospitality', 'Guests Welcomed') === 6);
+ok('Technical: only its own list\'s tasks done', st('Technical', 'Projects Completed') === 1);
+ok('Skills Training rows are the tool\'s', E().filter((r) => r.dept === 'Skills Training').every((r) => r.by === 'tool:st'));
+const srvST = Function('return ' + src.match(/const ST_AUTO = (\{[\s\S]*?\});/)[1])();
+ok('the page names the same Skills Training numbers', ['Culinary', 'Hospitality', 'Technical'].every((m) => JSON.stringify(ctx.autoMetricsFor('siemreap', 'Skills Training', m)) === JSON.stringify(srvST[m])));
 console.log(pass + ' passed, ' + fail + ' failed');
 process.exit(fail ? 1 : 0);

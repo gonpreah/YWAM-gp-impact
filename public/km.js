@@ -21,6 +21,10 @@
     t() falls back to the English key when a string is missing, so adding entries
     is always safe and never breaks a page.  */
 var PENDING_KM = {
+  "A request ticked Done, or a task of our list, counts as a project finished — by itself.": "សំណើដែលបានគូសថា រួចរាល់ ឬកិច្ចការក្នុងបញ្ជីរបស់យើង រាប់ជាគម្រោងដែលបានបញ្ចប់ ដោយខ្លួនឯង។",
+  "Meals count themselves from Kitchen Finance’s people at each meal.": "អាហាររាប់ដោយខ្លួនឯង ពីចំនួនមនុស្សនៅអាហារនីមួយៗក្នុងហិរញ្ញវត្ថុផ្ទះបាយ។",
+  "Beds made and guests welcomed count themselves from SR Hospitality’s bookings.": "គ្រែដែលបានរៀបចំ និងភ្ញៀវដែលបានស្វាគមន៍ រាប់ដោយខ្លួនឯង ពីការកក់របស់ SR Hospitality។",
+  "Some of these numbers count themselves from what the app already gathers (the boxes for them are left out). Enter the rest here.": "លេខខ្លះនៅទីនេះរាប់ដោយខ្លួនឯង ពីអ្វីដែលកម្មវិធីបានប្រមូលរួចហើយ (ប្រអប់សម្រាប់លេខទាំងនោះមិនបង្ហាញទេ)។ សូមបញ្ចូលលេខផ្សេងទៀតនៅទីនេះ។",
   "Local Outreaches Held": "ការចុះផ្សាយក្នុងតំបន់ដែលបានធ្វើ",
   "People Reached in Local Outreach": "មនុស្សដែលបានជួបក្នុងការចុះផ្សាយក្នុងតំបន់",
   "Salvations in Local Outreach": "ការសង្គ្រោះក្នុងការចុះផ្សាយក្នុងតំបន់",
