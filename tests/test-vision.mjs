@@ -145,6 +145,7 @@ async function open(user, beta) {
   ok('a beta tester with the beta view off sees the live view: no vision card on YWAM GP', await page.evaluate(() => { S.view = 'ywamgp'; render(); return !document.getElementById('vsCard'); }));
   /* ☰: the Beta row has its switch; the words open the Beta page (Dec 2026, Andrew) */
   await page.evaluate(() => { S.view = 'week'; render(); }); await page.click('#menuBtn'); await page.waitForSelector('#menuBetaSw');
+  ok('☰: no item prints “undefined” (the Beta row had no icon)', !/undefined/.test(await page.textContent('#menuRoot, .drawer').catch(() => '')) && !!(await page.$('.drawerBeta .drawerIcon svg')));
   ok('☰ → Beta carries its own switch, off', await page.$eval('#menuBetaSw', (b) => b.getAttribute('aria-checked') === 'false') && /Beta view off/.test(await page.textContent('#menuBetaState')));
   await page.click('#menuBetaSw'); await page.waitForTimeout(300);
   ok('… a tap turns the beta view on, the menu still open', (await page.evaluate(() => localStorage.getItem('gp-beta-view'))) === '1' && !!(await page.$('#menuBetaSw[aria-checked="true"]')) && /Beta view on/.test(await page.textContent('#menuBetaState')) && !!(await page.$('#betaBar')));
