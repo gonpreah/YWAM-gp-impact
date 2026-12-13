@@ -5853,8 +5853,8 @@ tab instead of health." This replaces "My Home — the layout" and the dashboard
   small and round** (`habitsDashRowHtml_`, `.dhSleek`, the beta's card too): "HABITS · n of m done" and a small ▾ (`#dhMore`,
   `aria-expanded`, `S.dhMore` for the visit, flipped without a redraw) that folds out the extras (`#dhLinks [data-dashhabit]`: Forgot
   one?, other days, Streaks, Choose); each habit a 42px circle (`.dhDot`) with its icon, its name under it (two lines) and its streak
-  (`🔥n`), filled green with a ✓ (`.dhTick`) while done — the same `[data-habit]` tap, confetti and all. A test that clicks an extra
-  opens `#dhMore` first. Rocks stay as they are. tests/test-home-focus.mjs (`HF_SHOTS=<folder>` saves pictures). Khmer §264.
+  as a small badge on the circle's corner (`.dhStreak`, `🔥n`; a times-a-week habit's badge "2/3" and its week as a ring round the circle, `.dhDot.ring`), filled green with a ✓ (`.dhTick`) while done — the same `[data-habit]` tap, confetti and all. A test that clicks an extra
+  opens `#dhMore` first. Rocks stay as they are. A thin line (`--onDarkBorder`) separates the card's parts — apps, this week's schedule, habits — as the base already had. tests/test-home-focus.mjs (`HF_SHOTS=<folder>` saves pictures). Khmer §264.
 - **`HOME_FOCUS`** (56-home.js) false — or `gp-home-classic` on the phone — gives My Home as it was (widgets, the habit row, Health
   in the bar). test-quick-apps-ui and test-home-layout-ui set it to test the card's editing; a test opening Health uses
   `openHealth(page)` from tests/env.mjs. tests/test-home-focus.mjs. Khmer: inline {en, km} in `HM_TX`. sw.js SHELL v67.

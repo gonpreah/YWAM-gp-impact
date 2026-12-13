@@ -137,6 +137,8 @@ try {
   ok('the habit row is back in the dashboard card, its habits as small circles', !!(await page.$('.myHero .dashRow[data-dashrow="habits"] #sec-habits.dhSleek')) && (await page.$$('.myHero #sec-habits .dhBtn .dhDot')).length > 0 && !(await page.$('.myHero #dashWidgets')));
   const dot = await page.$eval('.myHero #sec-habits .dhDot', e => { const r = e.getBoundingClientRect(); return { w: Math.round(r.width), h: Math.round(r.height), br: getComputedStyle(e).borderRadius }; });
   ok('… round and small', dot.w === dot.h && dot.w <= 44 && dot.br === '50%', JSON.stringify(dot));
+  ok('a habit’s streak is a small badge on its circle, nothing under it', !(await page.$('.myHero #sec-habits .hRun')) && await page.$$eval('.myHero #sec-habits .dhStreak', (b) => b.every((x) => !!x.closest('.dhDot'))));
+  ok('a thin line between the card’s parts (apps · habits · the base)', await page.$eval('.myHero .dashBlock[data-dashblock="row:habits"]', (e) => getComputedStyle(e).borderTopStyle === 'solid'));
   ok('the extras sit behind a small ▾, folded', !!(await page.$('#dhMore[aria-expanded="false"]')) && await page.$eval('#dhLinks', e => e.hidden && e.offsetHeight === 0));
   await page.click('#dhMore'); await page.waitForTimeout(150);
   ok('… a tap folds them out: an earlier day, streaks, choosing habits', await page.$eval('#dhLinks', e => !e.hidden) && !!(await page.$('#dhMore[aria-expanded="true"]')) && await page.isVisible('[data-dashhabit="past"]') && await page.isVisible('[data-dashhabit="edit"]'));
