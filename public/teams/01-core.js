@@ -802,8 +802,9 @@ function gpViewFromUrl_(){
 function gpResumeView_(){
   /* back from looking at a student's app (Admin → Students): their profile again */
   try { if(sessionStorage.getItem('gp-uv-back')){ sessionStorage.removeItem('gp-uv-back'); sessionStorage.removeItem('gp-stu-back'); S.view='admin'; S.adminSub='uview'; return; } } catch(e){}   // back from Admin → User view
+  try { var smm=sessionStorage.getItem('gp-stu-back-mm'); if(smm){ sessionStorage.removeItem('gp-stu-back-mm'); var sp=smm.split('|'); S.view='ministry'; if(sp.length===2){ S.mmBrowseDept=sp[0]; S.mmBrowseMinistry=sp[1]; } S.mmTab='stus'; S.stuMin=null; return; } } catch(e){}   // back from a student's app, to My Ministry → Our students (62-students.js)
   try { var sb=sessionStorage.getItem('gp-stu-back');
-    if(sb){ sessionStorage.removeItem('gp-stu-back'); S.view='hr'; S.hrTab='stu'; S.hrSub='home'; S.hrStuOne = sb!=='sample'; S.adminStuId=sb==='sample' ? null : sb; S.adminStuView=null; S.adminStu=null; return; } } catch(e){}   // HR → Students (Nov 2026)
+    if(sb){ sessionStorage.removeItem('gp-stu-back'); S.view='admin'; S.adminSub=sb==='sample' ? 'add' : 'stuone'; S.addCat='stu'; S.stuAdd={ all:true }; S.adminStuId=sb==='sample' ? null : sb; S.adminStuView=null; S.adminStu=null; return; } } catch(e){}   // Admin → Add people → Students (Dec 2026)
   try { var rv=sessionStorage.getItem('gp-resume');
     if(rv){ sessionStorage.removeItem('gp-resume'); if(['week','base','team','health','library','ministry','mentor','goals','leave','admin'].indexOf(rv)>-1) S.view=rv; } } catch(e){}
 }
@@ -1050,7 +1051,7 @@ function gpStudentBoot_(stu){
   S.student=true; S.auth=stu; S.view='week';
   try { document.body.classList.add('studentMode'); } catch(e){}
   run('getMyBoot', [stu.user, stu.pin], function(d){
-    if(d && d.ok && d.student){ S.me=d.staff; S.profile=d.profile||{}; S.stuOff=(d.access && d.access.off)||[]; applyBoot(d); return; }
+    if(d && d.ok && d.student){ S.me=d.staff; S.profile=d.profile||{}; S.stuOff=(d.access && d.access.off)||[]; S.classmates=d.classmates||null; applyBoot(d); return; }
     if(d && (d.err==='auth' || d.err==='not_student' || d.err==='not_yet')){ lsDel('gp-student'); location.href='portal.html'; return; }   // not_yet: not accepted yet — the portal says so
     showMsg(t('Couldn’t load your page — pull down to try again.')); render();
   }, function(){ showMsg(t('No connection — your page will load once you’re back online.')); render(); });
@@ -1240,7 +1241,7 @@ function render(){
   else if(S.view==='tasks') m.innerHTML=gptPageHtml_(S.gptPageScope||null);
   else if(S.view==='calendar') m.innerHTML=calendarHtml_();
   else if(S.view==='whoshere') m.innerHTML=whosHereHtml_();
-  else if(S.view==='students'){ S.view='hr'; S.hrTab='stu'; S.hrSub='home'; m.innerHTML=hrHtml(); }   // Students live in HR now (Nov 2026)
+  else if(S.view==='students'){ S.view=S.me && S.me.isAdmin ? 'admin' : 'week'; S.adminSub='add'; S.addCat='stu'; render(); return; }   // students are in Admin → Add people now (Dec 2026)
   else if(S.view==='team') m.innerHTML=teamHtml();
   else if(S.view==='mentor') m.innerHTML=mentorHtml();
   else if(S.view==='oneonone') m.innerHTML=oneOnOneHtml();
@@ -1580,7 +1581,7 @@ function renderMenu(){
     { title:'', items:[it('tasks', t('Tasks')), it('calendar', t('Calendar'))] },
     { title:t('YWAM GP'), items:[it('openapp', t('Open the YWAM GP app')), it('applogout', t('Log out'))] }
   ] : S.stuPreview ? [
-    { title:'', items:(sOn_('library') ? [it('library', t('Library'))] : []).concat([it('stuexit', t('Back to HR'))]) }
+    { title:'', items:(sOn_('library') ? [it('library', t('Library'))] : []).concat([it('stuexit', t((function(){ try { return sessionStorage.getItem('gp-stu-back-mm'); } catch(e){ return null; } })() ? 'Back to My Ministry' : 'Back to Admin'))]) }
   ] : S.student ? [
     { title:'', items:(sOn_('library') ? [it('library', t('Library'))] : []).concat([it('stuportal', t('My application (portal)')), it('boardlogout', t('Log out'))]) }
   ] : S.board ? [

@@ -832,7 +832,7 @@ function mmTabsHtml_(tabs, cur, extraClass){
   return '<div class="gtBar mmTabsBar"><div class="gtTabs mmTabs'+(extraClass?' '+extraClass:'')+'" role="tablist">'+tabs.map(function(x){
     return '<button class="gtTab'+(cur===x[0]?' on':'')+'" '+(x[2]||'data-mmtab')+'="'+esc(x[0])+'" role="tab">'+esc(x[1])+'</button>'; }).join('')+'</div></div>';
 }
-var MM_SHELL_KEYS=['evpage','localout','cninv','cnrota','orsched','ordir','orhunt','orchurch','socials','mmtools','mmplan','mmtoday','kfin','hfin','yfin','numbers','sched','tasks','okr','teams','dtsdash','dtsdb','dtsfin','sctoday','scstu','sctest','scpay','scdash','icwed','icfast','icreq','icdash','wsweek','wsrota','wsteam','wssongs','wsdash'];
+var MM_SHELL_KEYS=['stus','evpage','localout','cninv','cnrota','orsched','ordir','orhunt','orchurch','socials','mmtools','mmplan','mmtoday','kfin','hfin','yfin','numbers','sched','tasks','okr','teams','dtsdash','dtsdb','dtsfin','sctoday','scstu','sctest','scpay','scdash','icwed','icfast','icreq','icdash','wsweek','wsrota','wsteam','wssongs','wsdash'];
 MM_SHELL_KEYS.push('whplans','whsongs','whreview','whsignup');
 MM_SHELL_KEYS.push('evhub');   // Evangelism's week (teams/49-evhub.js)
 MM_SHELL_KEYS.push('srqdash','srqin','srqweek','srqset','mbook');   // SR Ministries' quarter book (teams/38-srmin.js)   // Worship Hub's pages as My Ministry's tabs (teams/35-worshiphub.js)
@@ -865,7 +865,8 @@ function mmTabsFor_(sel, mine, schedH){
   if(schedH && !isTeamsMinistry_(sel.dept, sel.min)) out.push(['sched',t('Schedule')]);
   if((sel.dept==='Leadership Development' || sel.dept==='Community Service') && sel.min==='Evangelism') out.push(['localout',t('Local outreach')]);   // the campus's outreach calendar, run by Evangelism (teams/44-localout.js)
   if((sel.dept==='Leadership Development' || sel.dept==='Community Service') && (sel.min==='Community Night' || sel.min==='Evangelism')) out.push(['cnrota',t('Community Night rota')]);   // who does each job at Community Night (teams/40-rota.js)
-  if(evToolFor_(sel)) out.push(['evpage',t('Invite page')]);   // the invite QR's page and scans (47-invite.js)
+  if(evToolFor_(sel)) out.push(['evpage',t('Invite page')]);
+  if(typeof stuMinFor_==='function' && stuMinFor_(sel)) out.push(['stus',t('Our students')]);   // the school's students, their class link (62-students.js)   // the invite QR's page and scans (47-invite.js)
   if((sel.dept==='Leadership Development' || sel.dept==='Community Service') && sel.min==='Community Night') out.push(['cninv',t('Invites')]);   // who invited whom, and who came (teams/46-cninvite.js)   // who does each job at Community Night (teams/40-rota.js)
   if(isSocMinistry_(sel.dept, sel.min)) out.push(['socials',t('Our socials')]);   // Facebook, Instagram and YouTube followers count themselves (31-today.js)
   if(sel.dept==='Skills Training' && sel.min==='Hospitality' && canHospClient_()) out.push(['goHosp',t('SR Hospitality'),'id']);   // a way in, not a tab (#goHosp opens it)
@@ -892,6 +893,7 @@ var MM_TOP_X=['kfin','hfin','yfin','cafedash','mbook'];   // a top tab of its ow
 function mmTopX_(sel){ return isEvMinistry_(sel.dept, sel.min) ? MM_TOP_X.concat(['orsched','localout']) : MM_TOP_X; }
 var MM_TOOL_INFO={
   evpage:['📲','What people see when they scan an invite QR, and every team’s scans'],
+  stus:['🎓','Every student, their mentor and strengths, and the class link'],
   till:['🧾','Take orders and count the day’s sales'], rota:['🗓️','Who is on which shift'], week:['📈','The week’s cups, sales and best sellers'], setup:['⚙️','Menu, checklists and shifts'],
   sctoday:['✅','Take today’s roll'], scstu:['🎒','Every student’s page'], sctest:['📝','Test scores and passing'], scpay:['💵','Who has paid'], scdash:['📊','Enrolment, attendance and results'],
   dtsdb:['🗂️','Speakers, students, events and outreach'], dtsfin:['💰','Fees, income, expenses and the budget'],
@@ -1059,7 +1061,8 @@ function myMinistryHtml(){
   else if(cur==='kfin') pane=kfPaneHtml_();
   else if(cur==='hfin') pane=hfPaneHtml_();   // Hospitality's finances, a month at a time (teams/52-hospfin.js)
   else if(cur==='yfin') pane=yfPaneHtml_();   // YDC's finances, Month | Quarter (teams/53-ydcfin.js)
-  else if(cur==='evpage') pane=evAdminHtml_(true);   // the invite QR's page and scans (47-invite.js)
+  else if(cur==='evpage') pane=evAdminHtml_(true);
+  else if(cur==='stus') pane=stuMinHtml_(sel);   // the school's students (62-students.js)   // the invite QR's page and scans (47-invite.js)
   else if(cur==='cnrota') pane=rotaHtml_('cn', true);   // Community Night rota (teams/40-rota.js)
   else if(cur==='localout') pane=loHtml_(true);   // local outreach (teams/44-localout.js)
   else if(cur==='cninv') pane=cniHtml_(true);   // Community Night invites (teams/46-cninvite.js)
@@ -1246,7 +1249,7 @@ function hrHtml(){
     if(who) return hrPersonHtml_(who);
     S.hrSub='home';
   }
-  if(S.hrTab==='stu') return hrStudentsPageHtml_();
+  if(S.hrTab==='stu') S.hrTab='staff';   // students are in Admin → Add people → Students now (Dec 2026, Andrew)
   if(S.hrTab==='cands') return candsHtml_();
   if(S.hrTab==='docs') return hrBackHtml_('week', t('My Home'))+'<h2>🗂️ '+esc(t('Human Resources'))+'</h2>'+hrTabsHtml_()+reqHrHtml_();
   var h=hrBackHtml_('week', t('My Home'));
@@ -1308,12 +1311,11 @@ function hrHtml(){
   return h;
 }
 function hrTabsHtml_(){
-  var tab=S.hrTab==='cands'||S.hrTab==='stu'||S.hrTab==='docs' ? S.hrTab : 'staff';
-  return '<p class="sub hrWhat" style="margin:0 0 8px">'+esc(t('The people on our base: staff and their contracts, everyone on their way in, and our students.'))+'</p>'+
+  var tab=S.hrTab==='cands'||S.hrTab==='docs' ? S.hrTab : 'staff';
+  return '<p class="sub hrWhat" style="margin:0 0 8px">'+esc(t('The people on our base: staff and their contracts, and everyone on their way in.'))+'</p>'+
     '<div class="campusSeg" style="max-width:none">'+
     '<button class="campusBtn'+(tab==='staff'?' on':'')+'" data-hrtab="staff">📄 '+esc(t('Staff'))+'</button>'+
     '<button class="campusBtn'+(tab==='cands'?' on':'')+'" data-hrtab="cands">🌱 '+esc(t('Pipeline'))+(S.hrFollowUps?' · '+S.hrFollowUps:'')+'</button>'+
-    '<button class="campusBtn'+(tab==='stu'?' on':'')+'" data-hrtab="stu">🎓 '+esc(t('Students'))+'</button>'+
     '<button class="campusBtn'+(tab==='docs'?' on':'')+'" data-hrtab="docs">✍️ '+esc(t('Papers'))+'</button></div>';
 }
 /* HR → Students: every student profile by school, who is staying now, a student's page and their app (was Admin → Students

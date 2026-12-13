@@ -7028,6 +7028,34 @@ body:has(.orWkBox.full) nav.bottom { display:none; }
 .hwAppIn { position:absolute; left:0; top:0; width:100%; box-sizing:border-box; }
 .hwGhost { position:absolute; left:0; top:0; transform-origin:0 0; pointer-events:none; }
 .hwGhost > .hwW { width:100%; height:100%; min-height:0; box-shadow:none; border-radius:24px; aspect-ratio:auto; }
+/* Students: Admin → Add students, My Ministry → Our students, the student app's My class (62-students.js) */
+#stuAddSchools { display:flex; flex-wrap:wrap; gap:8px; margin:4px 0 6px; }
+#stuAddSchools .chip { cursor:pointer; width:auto; margin:0; min-height:36px; padding:6px 14px; }
+#stuAddSchools .chip.on { background:var(--accent); border-color:var(--accent); color:var(--accentInk); }
+#stuAddNames { width:100%; box-sizing:border-box; margin:0 0 10px; }
+.stuLink { border:1px solid var(--line); border-radius:14px; padding:12px; margin:10px 0; background:var(--bg); }
+.stuLinkUrl, .stuLinkMsg { width:100%; box-sizing:border-box; margin:0 0 8px; font-size:13px; }
+.stuLinkMsg { resize:vertical; }
+.stuOne { margin:8px 0 0; } .stuOne summary { cursor:pointer; font-weight:700; padding:6px 0; }
+.stuOneRow { display:flex; align-items:center; justify-content:space-between; gap:8px; padding:6px 0; border-top:1px solid var(--line); }
+.stuOneRow .btn, .stuMinRow .btn.sm { width:auto; margin:0; padding:6px 12px; font-size:13px; min-height:34px; }
+.stuMinTop { display:flex; gap:10px; align-items:center; }
+.stuMinDot { width:40px; height:40px; flex:0 0 auto; border-radius:50%; display:grid; place-items:center; font-weight:800; background:var(--banner); color:var(--ink); }
+.stuClassRow.notyet { opacity:.7; }
+.stuClassMix b { font-size:14px; }
+.stuLink .btnRow .btn { display:flex; align-items:center; justify-content:center; text-align:center; }
+/* Admin → Add people: Staff · Students · Teams, the campus tabs, each school's card (62-students.js) */
+.addCats, .addCampus { margin:0 0 12px; }
+.stuSeats { display:flex; flex-wrap:wrap; gap:8px; margin:4px 0 10px; }
+.stuSeats .chip { cursor:pointer; width:auto; margin:0; min-height:36px; padding:6px 14px; }
+.stuSeats .chip.on { background:var(--accent); border-color:var(--accent); color:var(--accentInk); }
+.stuNames { display:flex; flex-wrap:wrap; gap:6px; }
+.stuName { font-size:13px; padding:4px 10px; border-radius:999px; background:var(--banner); color:var(--ink); }
+.stuName.in { background:color-mix(in srgb, var(--good) 16%, var(--surface)); }
+.stuName.wait { color:var(--muted); }
+.stuAllFold { margin:16px 0 0; } .stuAllFold > summary { cursor:pointer; font-weight:700; padding:8px 0; }
+#stuAddHandOpen { margin:0 0 6px; }
+.tjNew input { width:100%; box-sizing:border-box; }
 /* the verse of the day under your photo, above the streak line (miniDashboardHtml, Dec 2026, Andrew) */
 .miniDashHead + .votdStrip { margin-top:14px; }
 /* ☰ → Beta: slide a part to the left to show Delete (59-beta.js) */

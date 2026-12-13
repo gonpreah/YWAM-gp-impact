@@ -1404,6 +1404,43 @@ ourselves instead of asking you every time."
 - tests/test-team-app.mjs (the door, the ticks on the admin page, a team view with parts off), test-students.mjs,
   test-student-app-ui.mjs. Khmer §208.
 
+## Adding people by hand: Admin → Add people (Staff · Students · Teams); a school's link; its staff; My class (teams/62-students.js, Dec 2026, Andrew)
+"Make it so that it's all just in the admin section instead of the HR … add people … separated to categories like staff, students, teams …
+for students … categorized by school … Siem Reap January DTS … invite to app … a one-time link … click on their name and then sign with Google
+… Siem Reap and Poipet like a tab … you can manually add people … make a link for 10 people … if it's made with Poipet, it sticks with Poipet."
+Live (students aren't beta testers). **HR has no Students tab any more**: everything it had is in Admin → Add people → Students.
+- **Admin → Add people** has three tabs (`addCatHtml_`, `[data-addcat]`, `S.addCat`): 👤 Staff (the form, access code and invite link as they
+  were), 🎓 Students, 🧭 Teams. The page's blurb: "Staff, students and teams — added by hand, with a link to send".
+- **🎓 Students** (`stuAdminHtml_` / `bindStuAdmin_`, `#stuAdmin`, `S.stuAdd` — always built with `stuAddState_`, which fills defaults):
+  Siem Reap | Poipet (`[data-stucampus]`); a card per school of that campus (`[data-stuschool]`, from `schoolGroups` — the portal's accepted
+  students, e.g. "DTS · Jan 2027", and names added by hand; a school with nobody yet still gets a card, `stuSchoolsOf_`): the names (✓ in the
+  app, ⏳ still applying), counts, **📲 Invite to app** (`[data-stuinvite]`) → how many people NOT on the list may also join by typing their
+  name (`[data-stuseats]` 0 · 5 · 10 · 20 · 30; 0 by default for a school with names, 10 for an empty one) → **Make the link** (`[data-stulinkmake]`,
+  `schoolAppLink(…, seats)`, `teams.html?school=…`, shown once with the message, Copy / Share / Telegram — `stuLinkBoxHtml_` / `stuLinkBind_`).
+  **✍️ Add names by hand** (`#stuAddHandOpen` → `#stuAddHand`: this campus's schools, names one a line → `adminAddStudents(user, pin, {campus,
+  school, names})`, admins only, ≤60: each a student candidate at stage arrived on that campus and school, with its own invite; `exists`,
+  `twice`) — then each one's own link, folded (`[data-stuone]`). **📋 Every student profile** folded (`#stuAllFold`, `adminStudentsHtml_({admin,
+  campus})`: that campus's profiles, staying with us (Siem Reap), a student's page and See their app, archive a finished school; `stuAdminOn_`
+  covers it). A student's page goes back here (`adminBackHtml_('add')`; after a preview, `gp-stu-back` → `adminSub 'stuone'` / `'add'`).
+- **A school's link** (`schoolLinks['campus|key']` = {hash, at, by, **seats**, **taken**}, `schoolLinkOut_`): `appGroupFor_` finds the group,
+  or an empty one for a school the campus runs (so a link can be made before anyone is on the list); a DTS with no schools set up in GPDTS →
+  Database (Poipet) is one group, key `dts`. The join page (`teamJoinHtml_`, kind `school`) lists the accepted names and, while places are
+  left (`schoolAppInfo` → `open`, `left`), **Not on the list? Type your full name** (`#tjNewName`, `#tjNewUse` → key `new`) →
+  `schoolAppJoin(token, '', googleToken, name)`: a place is taken in one checked write (`full`), a name already on the list is refused
+  (`on_list`), and the profile is made **on the link's campus and school** (`source:'link'`; a `dts:<id>` link places them in that school) —
+  the account's campus too. Nothing crosses campuses: a link belongs to one campus, and so does everyone made from it. ≤ `SCHOOL_SEATS_MAX` 80.
+- **🧭 Teams** (`teamsAddHtml_` / `bindTeamsAdd_`): Siem Reap | Poipet (`[data-addteamcampus]`), the Teams Database's teams from the portal
+  here or coming (`getTeamTrips`), each with its app link (`teamAppLinkHtml_` / `bindTeamAppLink_`, 43-teamapp.js).
+- **My Ministry → Our tools → 🎓 Our students** for a school's own staff (`stus` in `mmTabsFor_` when `stuMinFor_(sel)`: Leadership
+  Development's DTS, DBS, BCS, SMS on a campus that runs it — not GPDTS): `schoolStudents(user, pin, campus, school)` (`stuSchoolStaff_`: that
+  school ministry's people and leaders on that campus, the Leadership Development director, HR of the campus, admins) — every student,
+  joined or not, their mentor, shared type and Top 5, this week's goals; the school's link (with places, as above; an empty school too); each
+  one's own link; **See their app** (`studentAdminView` lets them in; back comes to this page, `gp-stu-back-mm`, "Back to My Ministry").
+- **The student app: 👥 My class** (`stuClassHtml_`, `#stuClass`, after Mentorship): the boot's `classmates` (`stuClassmates_`: the same group,
+  accepted, them first) — each by name with the type and Top 5 they chose to share (never answers, scores or emails), "Not in the app yet"
+  dimmed, and the strengths two or more share (`#stuClassMix`). Admin → User view → What they can see → **My class** (`class`).
+- tests/test-students-poipet.mjs (`STU_SHOTS=<folder>`), test-student-app-ui.mjs. Khmer §266, §267. sw.js SHELL v73.
+
 ## A school as a group, with one link into the app (Dec 2026, Andrew)
 "What we do for teams portal and the impact app, I want to do the same for the DTS and other training schools … for each school
 like DTS 2027 … make it easy to make link for app for the individuals of students … view the current applicants for the DTS Jan
@@ -3681,7 +3718,7 @@ make it easy, like all in one place." (This replaces what the sections below say
   mentors, leave, archiving several, merging, portal access), Ministries & numbers, Messages & settings. No Students card.
 - **HR** (☰ → Admin → HR) is the people: tabs **📄 Staff · 🌱 Pipeline · 🎓 Students · ✍️ Papers** (`hrTabsHtml_`, keys
   `staff` / `cands` / `stu` / `docs` unchanged), under one line saying what HR holds (`.hrWhat`).
-  - **🎓 Students** (`S.hrTab='stu'`, `hrStudentsPageHtml_`) is the one place for students — what was Admin → Students
+  - *(Dec 2026: HR's Students tab moved to Admin → Add people → Students — see "Adding people by hand".)* **🎓 Students** (`S.hrTab='stu'`, `hrStudentsPageHtml_`) was the one place for students — what was Admin → Students
     and ☰ → Operations → Students: **＋ Add a student** by name and school (`#stuNewCard`, `#stuNewName`,
     `#stuNewSchool`, `#stuNewAdd` → `studentMakeProfile`, for ANY student, staying with us or not), who is staying
     now (Make profile / Copy invite), every profile by school with **Copy invite** / Share on each not yet joined
