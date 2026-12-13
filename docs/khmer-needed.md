@@ -10641,3 +10641,20 @@ The bar over a read-only student or team app staff open; "See it as" picks the c
 - {n} in it → {n} នាក់នៅក្នុងនោះ
 - See {school}’s student app → មើលកម្មវិធីសិស្សរបស់ {school}
 - You’re seeing {team}’s app as they see it — live: their dates, numbers, strengths and schedule. Nothing you change here is kept. → អ្នកកំពុងមើលកម្មវិធីរបស់ {team} ដូចដែលពួកគេឃើញ — ផ្ទាល់៖ កាលបរិច្ឆេទ លេខ ចំណុចខ្លាំង និងកាលវិភាគរបស់ពួកគេ។ អ្វីដែលអ្នកផ្លាស់ប្តូរនៅទីនេះមិនត្រូវបានរក្សាទុកទេ។
+
+## 270. Which DTS: naming a DTS school so its link is for it alone (62-students.js, Dec 2026)
+
+On a campus's plain DTS card (Admin → Add people → Students, and My Ministry → Our students).
+
+- Say which DTS this is first, so its link is for that school and nobody else. → សូមប្រាប់ជាមុនសិនថាវាជា DTS មួយណា ដើម្បីឲ្យតំណរបស់វាសម្រាប់តែសាលានោះ ហើយមិនសម្រាប់អ្នកផ្សេង។
+- Set up a DTS school, so its students and its link belong to it. → រៀបចំសាលា DTS មួយ ដើម្បីឲ្យសិស្ស និងតំណរបស់វាជាកម្មសិទ្ធិរបស់សាលានោះ។
+- Which DTS? → DTS មួយណា?
+- e.g. October 2026 → ឧ. ខែតុលា ២០២៦
+- Ends (if known) → បញ្ចប់ (បើដឹង)
+- Make it this school → ធ្វើឲ្យវាជាសាលានេះ
+- Set up a DTS school → រៀបចំសាលា DTS មួយ
+- Say which DTS — for example October 2026. → សូមប្រាប់ថា DTS មួយណា — ឧទាហរណ៍ ខែតុលា ២០២៦។
+- Add the day it starts, or the year in its name. → សូមបន្ថែមថ្ងៃដែលវាចាប់ផ្តើម ឬឆ្នាំនៅក្នុងឈ្មោះរបស់វា។
+- Check the name and the dates. → សូមពិនិត្យឈ្មោះ និងកាលបរិច្ឆេទ។
+- Only admins and the DTS staff can do this. → មានតែអ្នកគ្រប់គ្រង និងបុគ្គលិក DTS ទេដែលអាចធ្វើការនេះបាន។
+- {school} is set up — its link is for it alone. → {school} ត្រូវបានរៀបចំហើយ — តំណរបស់វាសម្រាប់តែសាលានោះប៉ុណ្ណោះ។

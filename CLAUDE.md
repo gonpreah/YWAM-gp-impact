@@ -1450,6 +1450,15 @@ Live (students aren't beta testers). **HR has no Students tab any more**: everyt
   someone already joined (`already`); the applicant account has no email or Google, a salted PIN hash, and the link's campus and school, as a
   Google join would. Next time they sign in on the portal (Staff, or a username and PIN?) and tap Go to GP app; the GP app's sign-in sends them
   there. An admin can reset the PIN (Portal → Accounts). Khmer §268.
+- **Which DTS** (Dec 2026, Andrew: "make sure that you are making the invite link for the school for DTS … for the poipet DTS, it's the 2026
+  October DTS"): a campus whose DTS students are in no DTS school (Poipet — its DTS isn't run through GPDTS → Database) has a plain
+  "DTS" card; it makes **no link** and asks **Which DTS?** first (`stuDtsFormHtml_` / `stuDtsBind_`, `#stuDtsForm`: `#stuDtsName` e.g.
+  "October 2026", `#stuDtsFrom`, `#stuDtsTo`, `#stuDtsSave`; the same on My Ministry → Our students, and ＋ Set up a DTS school
+  `#stuDtsNewOpen` for the next intake) → `stuDtsSchool(user, pin, campus, {name, from, to, year})` (admins and `stuSchoolStaff_` for
+  dts): adds the school to `dtsDb:<campus>.schools` (the list GPDTS → Database keeps), puts the plain group's students in it
+  (`dts.schoolId`), and moves a link already made for 'campus|dts' to 'campus|dts:<id>' — the same link, now "DTS · October 2026".
+  `adminAddStudents` takes a DTS school by its key ('dts:<id>', its chips `stuAddKeys_`). `stuAddState_` fills `S.stuAdd` in place
+  (handlers hold that object). Khmer §270.
 - **A school's student app, live** (Dec 2026, Andrew: "as admin, be able to see the live data view of the student view of the school"): each
   school's card (Admin → Add people → Students, `[data-stuschoolsee]`) and each group on My Ministry → Our students (`[data-stuminschool]`)
   has 👁 See the student app → `schoolAppView(user, pin, campus, key)` (`stuSchoolStaff_` — the school's staff, the Leadership Development

@@ -16740,6 +16740,14 @@ async function adminAddStudents(username, pin, p) {
   p = p || {};
   const campus = Object.prototype.hasOwnProperty.call(PORTAL_CAMPUSES, p.campus) ? p.campus : '';
   if (!campus) return { ok: false, err: 'campus' };
+  /* a DTS school by its key, 'dts:<schoolId>' (Dec 2026, Andrew: "make sure that you are making the invite link for the school for DTS
+     … for the poipet DTS, it's the 2026 October DTS") — the names go into that school, not just "DTS" */
+  let dtsId = '';
+  if (String(p.school || '').indexOf('dts:') === 0) {
+    const db = dtsDbOut_(await readJSON('dtsDb:' + campus, DTS_DB_FALLBACK)), id = String(p.school).slice(4);
+    if (!db.schools.some(function (x) { return x.id === id; })) return { ok: false, err: 'school' };
+    dtsId = id; p = Object.assign({}, p, { school: 'dts' });
+  }
   const school = PORTAL_CAMPUSES[campus].indexOf(p.school) > -1 ? p.school : '';
   if (!school) return { ok: false, err: 'school' };
   const names = (Array.isArray(p.names) ? p.names : []).slice(0, STU_ADD_MAX).map(function (n) { return str_(String(n || '').replace(/\s+/g, ' ').trim(), 120); });
@@ -16758,6 +16766,7 @@ async function adminAddStudents(username, pin, p) {
       portal: { createdAt: now, submittedAt: null, form: null, docs: [], references: [], draft: null, draftAt: null, invite: { token: token, at: now, by: s.id } },
       log: [{ at: now, by: s.id, kind: 'note', text: 'Added by an admin (Admin → Add people → Students)' }], archived: null,
       created: now, createdBy: s.id, updated: now, updatedBy: s.id };
+    if (dtsId) cand.dts = { schoolId: dtsId };
     rows.push(cand); added.push({ id: cand.id, name: name, invite: token });
   });
   if (added.length) await writeJSON('candidates', rows);
@@ -16766,6 +16775,50 @@ async function adminAddStudents(username, pin, p) {
   const L = g ? (await readJSON('schoolLinks', {}))[campus + '|' + g.key] : null;
   return { ok: true, campus: campus, school: school, added: added, skipped: skipped,
     group: g ? { key: g.key, label: g.label, n: g.members.length, has: !!L, at: (L && L.at) || '' } : null };
+}
+/* Which DTS this is (Dec 2026, Andrew): a campus with no DTS school set up (Poipet — its DTS isn't run through GPDTS → Database) has its
+   DTS students as one plain "DTS" group, and its link said only "DTS". Naming the school makes it one (dtsDb:<campus>.schools, the same
+   list GPDTS → Database keeps) and puts that group's students in it (dts.schoolId), so the card, the link and the join page say
+   "DTS · October 2026", the link belongs to that school alone (a link already made for "DTS" moves with it), and anyone added later is
+   added to a school by name. For admins and the DTS's own staff (stuSchoolStaff_). */
+async function stuDtsSchool(username, pin, campus, rec) {
+  const s = await verifyStaff_(username, pin);
+  if (!s) return { ok: false };
+  if (!Object.prototype.hasOwnProperty.call(PORTAL_CAMPUSES, campus) || PORTAL_CAMPUSES[campus].indexOf('dts') === -1) return { ok: false, err: 'school' };
+  if (!stuSchoolStaff_(s, campus, 'dts')) return { ok: false, err: 'not_authorized' };
+  rec = rec && typeof rec === 'object' ? rec : {};
+  const from = isoDate_(rec.from) || '';
+  const year = Math.round(Number(rec.year)) || (from ? Number(from.slice(0, 4)) : 0);
+  const clean = cleanDtsRec_('school', { name: rec.name, year: year, from: from, to: rec.to }, { schools: [] });
+  if (!clean) return { ok: false, err: 'bad_school' };
+  const key = 'dtsDb:' + campus, now = new Date().toISOString();
+  const made = await mutateKey_(key, DTS_DB_FALLBACK, function (doc) {
+    const list = Array.isArray(doc.schools) ? doc.schools : (doc.schools = []);
+    if (list.length >= DTS_DB_MAX.schools) return { abort: true, ok: false, err: 'too_many' };
+    const out = Object.assign({ id: hrId_('sc') }, clean, { by: s.id, at: now, updated: now, updatedBy: s.id });
+    list.push(out); dtsSortSchools_(list);
+    return { ok: true, id: out.id };
+  });
+  if (!made || !made.ok) return made || { ok: false };
+  /* the plain "DTS" group's students go into it */
+  const cands = await getCandidates_();
+  const unplaced = ((await appGroups_(campus, cands)).find(function (g) { return g.key === 'dts'; }) || { members: [] }).members.map(function (m) { return m.id; });
+  if (unplaced.length) {
+    const want = {}; unplaced.forEach(function (id) { want[id] = 1; });
+    const rows = await getCandidates_();
+    rows.forEach(function (c) { if (!c || !want[c.id]) return;
+      c.dts = Object.assign({}, dtsMarks_(c), { schoolId: made.id });
+      c.log = (c.log || []).concat([{ at: now, by: s.id, kind: 'note', text: 'Put in DTS · ' + dtsSchoolLabel_(clean) }]); c.updated = now; c.updatedBy = s.id; });
+    await writeJSON('candidates', rows);
+  }
+  /* a link already made for "DTS" now belongs to this school */
+  await mutateKey_('schoolLinks', {}, function (map) {
+    const from = campus + '|dts', to = campus + '|dts:' + made.id;
+    if (map[from] && !map[to]) { map[to] = map[from]; delete map[from]; return { ok: true }; }
+    return { abort: true, ok: true };
+  });
+  if (DTS_TOOL[campus]) await dtsSyncSafe_(campus);
+  return { ok: true, key: 'dts:' + made.id, label: 'DTS · ' + dtsSchoolLabel_(clean), placed: unplaced.length };
 }
 async function schoolStudents(username, pin, campus, school) {
   const s = await verifyStaff_(username, pin);
@@ -26076,6 +26129,7 @@ const HANDLERS = {
   studentsList: function (a) { return studentsList(a[0], a[1]); },
   studentMakeProfile: function (a) { return studentMakeProfile(a[0], a[1], a[2], a[3]); },
   studentsAdmin: function (a) { return studentsAdmin(a[0], a[1]); },
+  stuDtsSchool: function (a) { return stuDtsSchool(a[0], a[1], a[2], a[3]); },
   schoolAppView: function (a) { return schoolAppView(a[0], a[1], a[2], a[3]); },
   studentAdminView: function (a) { return studentAdminView(a[0], a[1], a[2]); },
   studentsArchive: function (a) { return studentsArchive(a[0], a[1], a[2], a[3]); },
