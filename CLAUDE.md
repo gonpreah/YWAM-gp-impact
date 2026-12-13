@@ -1639,6 +1639,13 @@ schedules move into the app (nothing is written to Google).
     whole screen (`.orWkBox.full`, `.orZoom.full` fixed; `body:has(.orWkBox.full)` hides the bottom bar and stops the page scrolling),
     its bar ‹ − ⤢ ＋ › ✕ (`#orFsPrev` / `#orFsNext` press the page's own week arrows, `#orFsClose` or Esc closes); ⤢ fits the
     screen's height there. On a team's week, the calendar's week and the team app's week alike.
+- **One finger moves the week, by the app** (Dec 2026, Andrew: "it moves sometimes but most often not"): on all three weeks (a team's, the
+  calendar's, the team app's) the box is `touch-action:none` and `orPan_` (36-outreach.js, from `orZoomBind_`) moves `scrollLeft` /
+  `scrollTop` itself from pointer events: any direction after 6px, a glide when the finger lets go quickly, and what the week can't take up
+  or down goes on to the page (`window.scrollBy`). Left to the phone, a finger landing on a visit, a grey base block or the sticky hours was
+  often taken for something else. A tap is still a tap (a slide swallows the click after it, `_orPanEnd`); a held visit still drags (the slide
+  stands aside while `.orBlock.dragging`); two fingers still pinch; a mouse keeps the browser's own scrolling. tests/test-outreach-ui.mjs
+  (real touches through CDP).
 - **☰ Coming up and the Now line** (Dec 2026, Andrew: "in the outreach teams my ministry section … a list of what coming … different color
   coordination with the different teams. and show a line in wheres its at in the time of day"): the calendar has **Month · Week · Coming up**
   (`S.or.cview='list'`, `orCalListHtml_`, `#orCalList`): the ticked teams' visits from today, day by day (empty days left out, arrivals and

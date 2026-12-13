@@ -360,6 +360,18 @@ if (one) {
   const after = await page.evaluate((i) => JSON.stringify(((S.or.data.scheds || {})['ta_cand_1'].items || []).filter(x => x.id === i)[0]), id);
   const A = JSON.parse(after), B = JSON.parse(before);
   ok('holding a visit and dragging it moves it to that day, two hours later', A.date === await target.getAttribute('data-orcol') && (Number(A.from.slice(0, 2)) - Number(B.from.slice(0, 2))) === 2, before + ' → ' + after);
+  /* … with a finger too: the week's one-finger slide (orPan_) stands aside while a held visit is moved */
+  { const cdp = await page.context().newCDPSession(page);
+    const T = (type, x, y) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints: type === 'touchEnd' ? [] : [{ x, y, id: 2 }] });
+    const blk = await page.$('[data-ordrag="' + id + '"]'); await blk.scrollIntoViewIfNeeded(); const b2 = await blk.boundingBox();
+    const cols2 = await page.$$('[data-orcolcan]'), back = cols2[cols2.length - 2], kb = await back.boundingBox();
+    const sx = await page.$eval('#orWkBox', b => [b.scrollLeft, b.scrollTop]);
+    await T('touchStart', b2.x + b2.width / 2, b2.y + 6); await page.waitForTimeout(500);
+    for (let i = 1; i <= 8; i++) { await T('touchMove', b2.x + b2.width / 2 + (kb.x + kb.width / 2 - b2.x - b2.width / 2) * i / 8, b2.y + 6); await page.waitForTimeout(20); }
+    await T('touchEnd'); await page.waitForTimeout(1200);
+    const C = JSON.parse(await page.evaluate((i) => JSON.stringify(((S.or.data.scheds || {})['ta_cand_1'].items || []).filter(x => x.id === i)[0]), id));
+    ok('… and holding one with a finger moves it too, the week staying put under it', C.date === await back.getAttribute('data-orcol') && C.from === A.from, JSON.stringify([C.date, C.from, sx]));
+    await cdp.detach(); }
 } else ok('a one-off visit to drag', false);
 await ctx.close();
 
@@ -747,6 +759,28 @@ ok('the week opens on the first visit’s hour, not on 7:00', await page.$eval('
   await page.$eval('#orCwScroll', b => { b.scrollLeft = 0; });
   await swipe(page, '#orCwScroll .orWkCol', 180); await page.waitForTimeout(350);
   ok('a swipe on the calendar’s week no longer changes the week (‹ › do)', await page.evaluate(w => orCalWeek_() === w, w0));
+  /* one finger moves the week, by the app (Dec 2026, Andrew: "it moves sometimes but most often not") — real touches through CDP */
+  { const cdp = await page.context().newCDPSession(page);
+    const T = (type, x, y) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints: type === 'touchEnd' ? [] : [{ x, y, id: 1 }] });
+    const drag = async (x0, y0, x1, y1, steps, hold) => { await T('touchStart', x0, y0); for (let i = 1; i <= steps; i++) { await T('touchMove', x0 + (x1 - x0) * i / steps, y0 + (y1 - y0) * i / steps); await page.waitForTimeout(16); } if (hold) await page.waitForTimeout(hold); await T('touchEnd'); };
+    await page.$eval('#orCwScroll', e => { e.scrollIntoView({ block: 'start' }); e.scrollLeft = 0; e.scrollTop = 0; }); await page.waitForTimeout(150);
+    ok('the week is moved by the app, not left to the phone', await page.$eval('#orCwScroll', b => getComputedStyle(b).touchAction === 'none' && getComputedStyle(b.querySelector('.orCwBlock')).touchAction === 'none'));
+    const at = await page.$eval('#orCwScroll', b => { const r = b.getBoundingClientRect(), q = [...b.querySelectorAll('.orCwBlock')].map(x => x.getBoundingClientRect()).find(x => x.top > r.top + 40 && x.bottom < r.bottom - 140 && x.left > r.left + 60 && x.right < r.right) || { left: r.left + 120, top: r.top + 80, width: 20, height: 20 }; return { x: q.left + Math.min(20, q.width / 2), y: q.top + Math.min(20, q.height / 2) }; });
+    await drag(at.x, at.y + 120, at.x - 150, at.y, 10, 150); await page.waitForTimeout(200);
+    const p1 = await page.$eval('#orCwScroll', b => ({ l: b.scrollLeft, t: b.scrollTop }));
+    ok('… a finger that lands on a visit slides the week sideways and down', p1.l >= 130 && p1.t >= 100 && !(await page.$('#orSheet')), JSON.stringify(p1));
+    await drag(at.x + 100, at.y, at.x - 20, at.y, 4, 0); await page.waitForTimeout(500);
+    const p2 = await page.$eval('#orCwScroll', b => b.scrollLeft);
+    ok('… a flick glides on after the finger lets go', p2 - p1.l > 160, JSON.stringify([p1.l, p2]));
+    const y0 = await page.evaluate(() => scrollY); await page.$eval('#orCwScroll', b => { b.scrollTop = 0; });
+    await drag(at.x, at.y, at.x, at.y + 80, 8, 150); await page.waitForTimeout(150);
+    ok('… at the top of the week, pulling down carries on to the page', await page.evaluate(() => scrollY) < y0 - 40, JSON.stringify([y0, await page.evaluate(() => scrollY)]));
+    await page.$eval('#orCwScroll', e => { e.scrollIntoView({ block: 'start' }); e.scrollLeft = 0; e.scrollTop = 0; }); await page.waitForTimeout(150);
+    const tb = await page.$eval('#orCwScroll .orCwBlock', e => { e.scrollIntoView({ block: 'nearest', inline: 'nearest' }); const r = e.getBoundingClientRect(); return { x: r.left + 8, y: r.top + 8 }; });
+    await T('touchStart', tb.x, tb.y); await page.waitForTimeout(60); await T('touchEnd'); await page.waitForTimeout(400);
+    ok('… and a tap on a visit still opens it', !!(await page.$('#orSheet')));
+    if (await page.$('#orSheetX')) { await page.click('#orSheetX'); await page.waitForTimeout(250); }
+    await cdp.detach(); }
   /* ⛶ the week on the whole screen, and nothing in the week to select or wait on (Dec 2026, Andrew: "still hard to slide and move") */
   ok('the week can’t start a text selection under a slow finger', await page.$eval('#orCwScroll', b => getComputedStyle(b).userSelect === 'none'));
   ok('… and is never a pull to refresh', await page.$eval('#orCwScroll', b => b.hasAttribute('data-noptr')));

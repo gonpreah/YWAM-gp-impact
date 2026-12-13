@@ -6916,6 +6916,9 @@ body:has(.orWkBox.full) nav.bottom { display:none; }
 .hwBack { display:inline-flex; align-items:center; gap:6px; border:0; background:var(--surface); color:var(--ink); box-shadow:0 0 0 1px var(--line); border-radius:999px; font-weight:600; font-size:14px; padding:9px 15px; cursor:pointer; min-height:40px; margin:4px 0 12px; width:auto; }
 .hwTitle { margin:0 0 12px; }
 
+/* ---- the outreach week moves under one finger, by the app (orPan_, Dec 2026) ---- */
+.orZoomable, .orZoomable .orBlock, .orZoomable .orCwBlock { touch-action:none; }
+.orZoomable.orPanning { cursor:grabbing; }
 /* ---- My Home's habit row, smaller and round (Dec 2026, Andrew: "like a circle … more sleek and kind of smaller") ---- */
 .dhSleek { padding:4px 0 0; }
 .dhSleek .dhHead { align-items:center; justify-content:flex-start; gap:8px; margin:0 0 6px; }
