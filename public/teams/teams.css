@@ -7182,16 +7182,16 @@ nav.bottom, .gtFab, #undoRoot, .msg, .gtSheet, .schedSheet, .askSheet, .lnSheet,
 .advSpEditH { margin:0 0 6px; font-size:14px; }
 
 /* the student app's Share and Team tabs (64-stuapp.js, Dec 2026) */
-.saHero { background:linear-gradient(150deg, #1F44FF 0%, #3a5cff 55%, #6d5cff 100%); color:#fff; border-radius:24px; padding:20px 16px 14px; margin:2px 0 16px; box-shadow:0 10px 26px rgba(31,68,255,.22); }
+.saHero { background:linear-gradient(150deg, rgba(255,255,255,0) 0%, rgba(255,255,255,.08) 55%, rgba(120,90,255,.45) 100%), var(--accent); color:var(--accentInk); border-radius:24px; padding:20px 16px 14px; margin:2px 0 16px; box-shadow:0 10px 26px rgba(31,68,255,.22); }
 .saHeroTitle { font-family:'Koulen', 'Kantumruy Pro', sans-serif; font-size:30px; line-height:1.1; letter-spacing:.3px; }
 .saHeroSub { margin:6px 0 14px; font-size:14px; opacity:.92; line-height:1.45; }
 .saDoors { display:flex; flex-direction:column; gap:10px; }
-.saDoor { display:flex; align-items:center; gap:12px; width:100%; text-align:left; background:#fff; color:#17150F; border:0; border-radius:18px; padding:14px; font:inherit; cursor:pointer; text-decoration:none; box-shadow:0 2px 8px rgba(0,0,0,.08); touch-action:manipulation; }
+.saDoor { display:flex; align-items:center; gap:12px; width:100%; text-align:left; background:var(--surface); color:var(--ink); border:0; border-radius:18px; padding:14px; font:inherit; cursor:pointer; text-decoration:none; box-shadow:0 2px 8px rgba(0,0,0,.08); touch-action:manipulation; }
 .saDoor:active { transform:scale(.985); }
 .saDoor b { display:block; font-size:16px; line-height:1.25; }
-.saDoor small { display:block; color:#5d5648; font-size:12.5px; margin-top:2px; line-height:1.35; }
-.saDoorIc { font-size:28px; width:46px; height:46px; flex:0 0 46px; border-radius:14px; background:#FFF4DC; display:flex; align-items:center; justify-content:center; }
-.saFilmShare { display:block; margin:12px auto 0; background:rgba(255,255,255,.16); color:#fff; border:1px solid rgba(255,255,255,.35); border-radius:999px; padding:8px 16px; font:inherit; font-size:13.5px; cursor:pointer; }
+.saDoor small { display:block; color:var(--muted); font-size:12.5px; margin-top:2px; line-height:1.35; }
+.saDoorIc { font-size:28px; width:46px; height:46px; flex:0 0 46px; border-radius:14px; background:var(--banner); display:flex; align-items:center; justify-content:center; }
+.saFilmShare { display:block; margin:12px auto 0; background:rgba(255,255,255,.16); color:var(--accentInk); border:1px solid rgba(255,255,255,.35); border-radius:999px; padding:8px 16px; font:inherit; font-size:13.5px; cursor:pointer; }
 .saCounts { display:grid; grid-template-columns:repeat(3, minmax(0,1fr)); gap:8px; margin-bottom:16px; }
 .saCount { background:var(--surface); border:1px solid var(--line); border-radius:18px; padding:12px 6px 10px; text-align:center; display:flex; flex-direction:column; align-items:center; gap:2px; min-width:0; }
 .saCountIc { font-size:22px; }
@@ -7218,7 +7218,7 @@ nav.bottom, .gtFab, #undoRoot, .msg, .gtSheet, .schedSheet, .askSheet, .lnSheet,
 .saPrayRow b { flex:1; min-width:0; overflow-wrap:anywhere; }
 .saPrayRow.done b { color:var(--good); }
 .saPrayMark { border:1.5px solid var(--line); background:var(--surface); color:var(--ink); border-radius:999px; padding:6px 10px; font:inherit; font-size:12.5px; cursor:pointer; }
-.saPrayMark.on { background:var(--good); border-color:var(--good); color:#fff; }
+.saPrayMark.on { background:var(--good); border-color:var(--good); color:var(--goodInk); }
 .saPrayX { border:0; background:none; color:var(--faint); font-size:16px; cursor:pointer; padding:4px 6px; }
 .saPrayer p { margin:0 0 12px; display:flex; flex-direction:column; gap:3px; }
 .saPrayer b { font-size:17px; line-height:1.45; }
@@ -7228,9 +7228,9 @@ nav.bottom, .gtFab, #undoRoot, .msg, .gtSheet, .schedSheet, .askSheet, .lnSheet,
 .saHomeGo > span:nth-child(2) { flex:1; min-width:0; }
 .saSeg { margin-top:16px; } .saSeg button { flex:1 1 0; }
 .saNoOut { text-align:center; padding:22px 16px; }
-.saGospelRoot { position:fixed; inset:0; z-index:9000; background:#FAF6F0; display:flex; flex-direction:column; }
-.saGospelBar { display:flex; align-items:center; justify-content:space-between; gap:8px; padding:calc(10px + env(safe-area-inset-top)) 14px 10px; background:#1F44FF; color:#fff; }
-.saGospelBar .hbtn { background:rgba(255,255,255,.18); color:#fff; border-color:rgba(255,255,255,.35); }
+.saGospelRoot { position:fixed; inset:0; z-index:9000; background:var(--bg); display:flex; flex-direction:column; }
+.saGospelBar { display:flex; align-items:center; justify-content:space-between; gap:8px; padding:calc(10px + env(safe-area-inset-top)) 14px 10px; background:var(--accent); color:var(--accentInk); }
+.saGospelBar .hbtn { background:rgba(255,255,255,.18); color:var(--accentInk); border-color:rgba(255,255,255,.35); }
 .saGospelRoot iframe { flex:1; width:100%; border:0; }
 body.saGospelOn { overflow:hidden; }
 body.saGospelOn nav.bottom { display:none; }
@@ -7279,7 +7279,7 @@ body.saGospelOn nav.bottom { display:none; }
 .ydParts { display:flex; flex-wrap:wrap; gap:4px 12px; margin-top:6px; font-size:13px; color:var(--muted); }
 .ydParts b { color:var(--ink); font-weight:600; }
 .ydPart.ydTyped b { font-weight:800; }
-@media print { .ydRepRow { break-inside:avoid; border-color:#999; } }
+@media print { .ydRepRow { break-inside:avoid; border-color:var(--border); } }
 .ydLetter { display:inline-block; min-width:20px; text-align:center; border-radius:6px; padding:0 4px; font-weight:800; background:var(--surface2); color:var(--ink); }
 .ydLetter.l-F { color:var(--bad); }
 .ydPrintHead { margin:6px 0; }
