@@ -17150,6 +17150,51 @@ async function studentAdminView(username, pin, candId) {
   const acct = c.staffId ? byId[c.staffId] : null, d = acct ? await getStu_(acct.id) : {};
   return { ok: true, student: stuAdminRow_(c, acct, d, byId), boot: acct ? await stuBootOut_(acct, c, d) : null };
 }
+/* Taking someone out of the student app (Dec 2026, Uriah: "staff joined [a school's link] … now they're logged out of their staff
+   accounts because they hadn't connected their Gmail … I need to log them out of the student portal to log them back into their
+   staff portal … remove any students from the DTS … and disconnect their account"). Admins only.
+   - mode 'disconnect': the student account made from the link (a portal applicant — never a staff, board or team account) is
+     deleted with its student data, so every phone signed in with it is out and that Gmail is free again; the student profile
+     stays on the school's list with a fresh one-time invite, for whoever should join with it.
+   - mode 'remove': the same, and the profile comes off the school (archived, so HR can bring it back).
+   The answer names a staff profile on the campus with the same name (staffMatch), so the page can offer a sign-in link
+   (adminSignInLink) straight into their staff account; a Google sign-in with that Gmail now reaches "connect it to my profile". */
+async function adminRemoveStudent(username, pin, candId, mode) {
+  const s = await verifyStaff_(username, pin);
+  if (!s) return { ok: false };
+  if (!s.isAdmin) return { ok: false, err: 'not_authorized' };
+  mode = mode === 'remove' ? 'remove' : 'disconnect';
+  const id = str_(candId, 60);
+  const rows = await getCandidates_(), c = rows.find(function (x) { return x && x.id === id && x.type === 'student'; });
+  if (!c) return { ok: false, err: 'not_found' };
+  let accountRemoved = false, acctId = '';
+  if (c.staffId) {
+    const out = await mutateStaff_(function (all) {
+      const i = all.findIndex(function (r) { return r && r.id === c.staffId; });
+      if (i === -1) return { abort: true, ok: true, removed: false, gone: true };
+      const r = all[i];
+      if (!isPortalApplicant_(r) || r.teamMember || r.worshipOnly) return { abort: true, ok: true, removed: false };
+      acctId = r.id; all.splice(i, 1); return { ok: true, removed: true };
+    });
+    accountRemoved = !!(out && out.removed);
+    if (accountRemoved && acctId) { try { await store().delete(stuKey_(acctId)); } catch (e) { /* already gone */ } }
+    if (!accountRemoved && !(out && out.gone)) return { ok: false, err: 'not_student_account' };
+  }
+  const now = new Date().toISOString(), fresh = await getCandidates_(), c2 = fresh.find(function (x) { return x && x.id === id; });
+  if (c2) {
+    c2.staffId = '';
+    c2.portal = c2.portal || {};
+    c2.portal.invite = { token: stuInviteToken_(), at: now, by: s.id };
+    if (mode === 'remove' && !c2.archived) c2.archived = { at: baseToday_(), reason: 'Removed from the student app by an admin', by: s.id };
+    c2.log = (c2.log || []).concat([{ at: now, by: s.id, kind: 'note', text: mode === 'remove' ? 'Removed from the student app by an admin (their account disconnected)' : 'Their student account was disconnected by an admin' }]);
+    c2.updated = now; c2.updatedBy = s.id;
+    await writeJSON('candidates', fresh);
+  }
+  const campus = c.campus || PORTAL_DEFAULT_CAMPUS, staff = await getStaff_();
+  const match = staff.find(function (r) { return r && !isApplicant_(r) && !r.archived && (r.campus || '') === campus && stuNameKey_(r.name) === stuNameKey_(c.name); });
+  return Object.assign({}, await studentsAdmin(username, pin), { removed: id, mode: mode, accountRemoved: accountRemoved,
+    staffMatch: match ? { id: match.id, name: match.name, google: !!(match.google && match.google.sub) } : null });
+}
 /* the invite a student opens in the portal: ?join=<token> */
 async function portalJoinInfo(token) {
   token = String(token || '').replace(/[^a-f0-9]/g, '').slice(0, 64);
@@ -26028,6 +26073,7 @@ const HANDLERS = {
   studentMakeProfile: function (a) { return studentMakeProfile(a[0], a[1], a[2], a[3]); },
   studentsAdmin: function (a) { return studentsAdmin(a[0], a[1]); },
   studentAdminView: function (a) { return studentAdminView(a[0], a[1], a[2]); },
+  adminRemoveStudent: function (a) { return adminRemoveStudent(a[0], a[1], a[2], a[3]); },
   studentsArchive: function (a) { return studentsArchive(a[0], a[1], a[2], a[3]); },
   portalJoinInfo: function (a) { return portalJoinInfo(a[0]); },
   portalJoin: function (a) { return portalJoin(a[0], a[1]); },

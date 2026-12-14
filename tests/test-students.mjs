@@ -144,6 +144,30 @@ ok('a missing profile: not found', r.ok === false && r.err === 'not_found');
 const notJoined = (await call('studentsAdmin', ['ada', '1234'])).schools.dts.find(x => !x.linked);
 if (notJoined) { r = await call('studentAdminView', ['ada', '1234', notJoined.candId]); ok('one who hasn\'t joined: the profile, no app yet', r.ok && r.boot === null && !r.student.linked); }
 
+console.log('=== Admin: take someone out of the student app (a staff member who joined by mistake) ===');
+r = await call('studentMakeProfile', ['hana', '1234', 'Mary Student', 'dts']);
+const mary = r.staying.find(x => x.name === 'Mary Student').profile;
+globalThis.fetch = async () => ({ ok: true, json: async () => ({ aud: 'test-client.apps.googleusercontent.com', iss: 'https://accounts.google.com', email: 'mary@example.org', email_verified: 'true', exp: soon, name: 'Mary G', sub: '88' }) });
+r = await call('portalJoin', [mary.invite, 'h.p.s']);
+const MU = ['mary@example.org', r.token];
+const maryC = () => mem.candidates.find(c => c.name === 'Mary Student');
+mem.staff.push(mk({ id: 'marystaff', name: 'Mary Student', username: 'marys' }));
+ok('she is in the student app', (await call('studentCall', [...MU, 'getMyBoot', []])).ok === true);
+ok('only an admin can take her out', (await call('adminRemoveStudent', ['hera', '1234', maryC().id, 'disconnect'])).err === 'not_authorized' && (await call('adminRemoveStudent', [...MU, maryC().id, 'disconnect'])).ok === false);
+r = await call('adminRemoveStudent', ['ada', '1234', maryC().id, 'disconnect']);
+ok('disconnect: her student account is gone, her Gmail free again', r.ok && r.accountRemoved && !mem.staff.some(x => x.email === 'mary@example.org') && !maryC().staffId);
+ok('… signed out of the student app on every phone', (await call('studentCall', [...MU, 'getMyBoot', []])).ok === false);
+ok('… still on the school with a fresh invite, not archived', !maryC().archived && maryC().portal.invite && maryC().portal.invite.token !== mary.invite);
+ok('… and the admin is told which staff profile has her name', r.staffMatch && r.staffMatch.id === 'marystaff' && r.staffMatch.google === false);
+ok('the staff profile is untouched', mem.staff.some(x => x.id === 'marystaff' && x.active));
+maryC().staffId = 'plain';
+r = await call('adminRemoveStudent', ['ada', '1234', maryC().id, 'remove']);
+ok('a staff account linked by mistake is never deleted', r.ok === false && r.err === 'not_student_account' && mem.staff.some(x => x.id === 'plain'));
+maryC().staffId = '';
+r = await call('adminRemoveStudent', ['ada', '1234', maryC().id, 'remove']);
+ok('remove: taken off the school (archived), invite renewed', r.ok && maryC().archived && /Removed/.test(maryC().archived.reason));
+ok('a missing profile: not found', (await call('adminRemoveStudent', ['ada', '1234', 'nope', 'remove'])).err === 'not_found');
+
 console.log('=== Admin → Students: archive a school when it finishes ===');
 r = await call('studentsArchive', ['hana', '1234', [sok.candId]]);
 ok('only an admin can archive a school', r.ok === false && r.err === 'not_authorized' && !mem.candidates.find(c => c.id === sok.candId).archived);

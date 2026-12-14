@@ -190,6 +190,18 @@ try {
     await shot(page, '#main', 'admin-students');
     await page.click('#stuAllFold > summary'); await page.waitForTimeout(900);
     ok('… every student profile, folded below, for this campus only', /Sokha Chan/.test(await page.textContent('#stuAllFold')) && !/Mony Pen/.test(await page.textContent('#stuAllFold')));
+    { /* Take someone out of the student app: a student's admin page */
+      const kanha = mem.candidates.find(c => c.name === 'Kanha Sok');
+      await page.click('[data-adminstu="' + kanha.id + '"]'); await page.waitForTimeout(1200);
+      ok('a student’s page has Take them out of the student app (admins)', !!(await page.$('#stuRemove [data-sturm="disconnect"]')) && !!(await page.$('#stuRemove [data-sturm="remove"]')));
+      await page.click('#stuRemove [data-sturm="disconnect"]'); await page.waitForTimeout(400);
+      if (await page.$('#askYes')) { await page.click('#askYes'); }
+      await page.waitForTimeout(1500);
+      ok('… Disconnect: back on Students with what happened and what to tell them', /out of the student app/.test(await page.textContent('#main')) && !!(await page.$('#stuRemoved')) && !(await page.$('#stuRemove')), (await page.textContent('#main')).slice(0, 200));
+      ok('… the profile stays, with a new invite', !!mem.candidates.find(c => c.id === kanha.id && !c.archived && c.portal && c.portal.invite));
+      await page.click('#stuRmDone'); await page.waitForTimeout(300);
+      ok('… Done closes it', !(await page.$('#stuRemoved')));
+    }
     await page.click('[data-addcat="team"]'); await page.waitForTimeout(800);
     ok('… Teams: a tab a campus, and the teams from the portal', (await page.$$('[data-addteamcampus]')).length === 2 && !!(await page.$('#teamsAdd')));
     await page.evaluate(() => { S.view = 'hr'; render(); }); await page.waitForTimeout(500);

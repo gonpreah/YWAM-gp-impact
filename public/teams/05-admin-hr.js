@@ -132,11 +132,11 @@ function adminStuStatus_(r){
 }
 function adminStudentsHtml_(o){
   o=o||{};
-  var h=o.admin ? '' : '<div class="card" id="stuNewCard"><div class="goalCardTitle">＋ '+esc(t('Add a student'))+'</div>'+
+  var h=(S.stuRm && !o.admin ? adminStuRemovedHtml_() : '')+(o.admin ? '' : '<div class="card" id="stuNewCard"><div class="goalCardTitle">＋ '+esc(t('Add a student'))+'</div>'+
     '<p class="hint" style="margin:2px 0 6px">'+esc(t('Make their profile, then send the invite: they open it, sign in with Google, and have their own GP app.'))+'</p>'+
     '<div class="btnRow" style="align-items:center"><input type="text" id="stuNewName" maxlength="120" placeholder="'+esc(t('Their full name'))+'" style="flex:1 1 160px;min-width:0">'+
     '<select id="stuNewSchool" aria-label="'+esc(t('School'))+'"><option value="dts">DTS</option><option value="dbs">DBS</option><option value="bcs">BCS</option><option value="sms">SMS</option></select>'+
-    '<button type="button" class="btn small" id="stuNewAdd">'+esc(t('Add'))+'</button></div></div>';
+    '<button type="button" class="btn small" id="stuNewAdd">'+esc(t('Add'))+'</button></div></div>');
   h+='<button type="button" class="btn ghost" id="adminStuSample" style="margin:0 0 6px">👁 '+esc(t('Preview the student app'))+'</button>'+
     '<p class="hint" style="margin:0 0 10px">'+esc(t('A sample student, read only — what a student sees once they join.'))+'</p>'+
     (o.campus && o.campus!=='siemreap' ? '' : '<h3 class="adminStuH">🛏️ '+esc(t('Staying with us now'))+'</h3>'+
@@ -175,7 +175,7 @@ function adminStudentHtml_(){
   if(!V.ok) return h+'<p class="sub">'+esc(t('Couldn’t load this student.'))+'</p>';
   var r=V.student, b=V.boot;
   h+='<h2>🎓 '+esc(r.name)+'</h2><p class="sub">'+esc([r.school ? r.school.toUpperCase() : '', r.email, adminStuStatus_(r)].filter(Boolean).join(' · '))+'</p>';
-  if(!b) return h+'<div class="card"><p class="sub" style="margin:0">'+esc(t('They haven’t joined yet, so there is nothing to see. Send them their invite from ☰ → Students.'))+'</p></div>';
+  if(!b) return h+'<div class="card"><p class="sub" style="margin:0">'+esc(t('They haven’t joined yet, so there is nothing to see. Send them their invite from ☰ → Students.'))+'</p></div>'+adminStuRemoveHtml_(r);
   h+='<button type="button" class="btn" id="adminStuPreview" style="margin:0 0 14px">👁 '+esc(gpT('See {name}’s app',{name:firstName_(r.name)}))+'</button>';
   var card=function(title, body){ return '<div class="card adminStuCard"><div class="goalCardTitle">'+title+'</div>'+body+'</div>'; };
   var line=function(txt){ return '<p class="sub" style="margin:0">'+esc(txt)+'</p>'; };
@@ -202,7 +202,53 @@ function adminStudentHtml_(){
     line(t('Personality')+': '+(pt ? (pn ? t(pn.name)+' ('+pt.type+')' : pt.type) : t('Not taken yet')))+
     '<p class="sub" style="margin:6px 0 0">'+esc(t('Top strengths')+': '+(gs && gs.top && gs.top.length ? gs.top.map(function(id){ var x=gpGSById(id); return x ? t(x.name) : id; }).join(', ') : t('Not taken yet')))+'</p>');
   h+=card('📚 '+esc(t('Library')), line(gpT('{n} marked read',{n:r.libRead||0})));
-  return h;
+  return h+adminStuRemoveHtml_(r);
+}
+/* Taking someone out of the student app (Dec 2026, Uriah): staff who joined a school's link with their Gmail got a student account
+   and lost their way into the staff app. Admins only: disconnect the account (signed out everywhere, the Gmail free again, the
+   profile kept with a new invite) or take them off the school too. Then, when a staff profile has the same name, a one-time
+   sign-in link into it (adminSignInLink). S.stuRm = {name, staffMatch, link}. */
+function adminStuRemoveHtml_(r){
+  if(!S.me || !S.me.isAdmin) return '';
+  return '<div class="card adminStuCard" id="stuRemove" style="border-color:var(--bad)"><div class="goalCardTitle">🚪 '+esc(t('Take them out of the student app'))+'</div>'+
+    '<p class="sub" style="margin:0 0 8px">'+esc(t('For someone on staff who joined by mistake, or a student who should not be here. Their student account is deleted and every phone signed in with it is signed out; their Gmail is free to connect to their staff account.'))+'</p>'+
+    '<div class="btnRow"><button type="button" class="btn ghost" data-sturm="disconnect" data-sturmname="'+esc(r.name)+'">'+esc(t('Disconnect their account'))+'</button>'+
+    '<button type="button" class="btn" data-sturm="remove" data-sturmname="'+esc(r.name)+'" style="background:var(--bad);border-color:var(--bad)">'+esc(t('Remove them from the school'))+'</button></div>'+
+    '<p class="hint" style="margin:6px 0 0">'+esc(t('Disconnect keeps them on the school’s list with a new invite. Remove also takes them off the school (HR can bring them back).'))+'</p></div>';
+}
+function adminStuRemovedHtml_(){
+  var R=S.stuRm; if(!R) return '';
+  var m=R.staffMatch, h='<div class="card" id="stuRemoved"><div class="goalCardTitle">✅ '+esc(gpT('{name} is out of the student app',{name:R.name}))+'</div>'+
+    '<p class="sub" style="margin:0 0 8px">'+esc(t('Next time they tap Continue with Google with that Gmail, the app asks to connect it to their staff profile (they sign in once with their username and PIN).'))+'</p>';
+  if(m){
+    h+='<p class="sub" style="margin:0 0 6px">'+esc(gpT('Staff profile found: {name}. Forgot the PIN? Send them a one-time sign-in link straight into it.',{name:m.name}))+'</p>';
+    if(R.link) h+='<input type="text" readonly id="stuRmLink" value="'+esc(R.link)+'" style="width:100%"><div class="btnRow"><button type="button" class="btn small" id="stuRmCopy">'+esc(t('Copy'))+'</button>'+
+      (navigator.share ? '<button type="button" class="btn small ghost" id="stuRmShare">'+esc(t('Share'))+'</button>' : '')+'</div>';
+    else h+='<button type="button" class="btn small" id="stuRmMake" data-sturmstaff="'+esc(m.id)+'">🔑 '+esc(t('Make a sign-in link'))+'</button>';
+  } else h+='<p class="hint" style="margin:0">'+esc(t('No staff profile with the same name on this campus. If they have one, find them in Admin → Accounts to make a sign-in link.'))+'</p>';
+  return h+'<div class="btnRow"><button type="button" class="btn small ghost" id="stuRmDone">'+esc(t('Done'))+'</button></div></div>';
+}
+function bindStuRemove_(){
+  document.querySelectorAll('[data-sturm]').forEach(function(b){ b.onclick=function(){
+    var mode=b.getAttribute('data-sturm'), nm=b.getAttribute('data-sturmname')||'';
+    if(!gpAsk_(mode==='remove' ? gpT('Remove {name} from the school and sign them out of the student app?',{name:nm}) : gpT('Disconnect {name}’s student account? They are signed out on every phone.',{name:nm}))) return;
+    b.disabled=true;
+    run('adminRemoveStudent',[S.auth.user,S.auth.pin,S.adminStuId,mode],function(d){
+      b.disabled=false;
+      if(!d || !d.ok){ showMsg(d && d.err==='not_student_account' ? t('That account is not a student account — nothing was changed') : t('Could not save')); return; }
+      S.adminStu=d; S.stuList=null; S.stuRm={ name:nm, staffMatch:d.staffMatch||null, link:'' };
+      S.adminStuView=null; if(S.view==='hr') S.hrStuOne=false; else S.adminSub='add';
+      showMsg(mode==='remove' ? t('Removed') : t('Disconnected')); render(); window.scrollTo(0,0);
+    }, function(){ b.disabled=false; showMsg(t('Connection problem — try again.')); });
+  }; });
+  var mk=document.getElementById('stuRmMake');
+  if(mk) mk.onclick=function(){ mk.disabled=true;
+    run('adminSignInLink',[S.auth.user,S.auth.pin,mk.getAttribute('data-sturmstaff')],function(d){ mk.disabled=false;
+      if(d && d.ok && d.token){ S.stuRm.link=addpAppUrl_()+'?signin='+d.token; render(); } else showMsg(t('Could not make the link')); },
+      function(){ mk.disabled=false; showMsg(t('Connection problem — try again.')); }); };
+  var cp=document.getElementById('stuRmCopy'); if(cp) cp.onclick=function(){ gpCopyText_(S.stuRm.link); showMsg(t('Copied')); };
+  var sh=document.getElementById('stuRmShare'); if(sh) sh.onclick=function(){ try { navigator.share({ url:S.stuRm.link }); } catch(e){} };
+  var dn=document.getElementById('stuRmDone'); if(dn) dn.onclick=function(){ S.stuRm=null; render(); };
 }
 function stuPreviewEnter_(sample){
   var V=sample ? stuSampleView_() : S.adminStuView; if(!V || !V.boot) return;
@@ -2308,6 +2354,7 @@ function bindStudentsAdmin_(){
   if(ass) ass.onclick=function(){ gpTap(); stuPreviewEnter_(true); };
   var asp=document.getElementById('adminStuPreview');
   if(asp) asp.onclick=function(){ gpTap(); stuPreviewEnter_(); };
+  bindStuRemove_();
 
 }
 /* ==================== Admin → Add people (Dec 2026, Andrew: "make it easier for admin to add new people") ====================

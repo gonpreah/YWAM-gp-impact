@@ -1440,6 +1440,14 @@ Live (students aren't beta testers). **HR has no Students tab any more**: everyt
   accepted, them first) — each by name with the type and Top 5 they chose to share (never answers, scores or emails), "Not in the app yet"
   dimmed, and the strengths two or more share (`#stuClassMix`). Admin → User view → What they can see → **My class** (`class`).
 - tests/test-students-poipet.mjs (`STU_SHOTS=<folder>`), test-student-app-ui.mjs. Khmer §266, §267. sw.js SHELL v73.
+- **Taking someone out of the student app** (Dec 2026, Uriah: staff who joined a school link with a Gmail their staff profile didn't
+  have were then signed in as students and stuck): a student's page (Admin → Add people → Students → a profile, or HR → Students) has
+  **Take them out of the student app** for admins (`adminStuRemoveHtml_`, `#stuRemove`, `[data-sturm="disconnect"|"remove"]`) →
+  `adminRemoveStudent(user, pin, candId, mode)`: their applicant account is deleted (only `kind:'applicant'`, never a team member,
+  worship-only or staff account — `not_student_account`) with its `stu:<id>` blob, so every phone is signed out and the Gmail is free;
+  the profile gets a new invite; `remove` also archives it. The answer names a staff profile with the same name on that campus
+  (`staffMatch`); the result card (`#stuRemoved`) says what to tell them (Continue with Google → connect to my profile, once with
+  their PIN) and offers a sign-in link straight into that staff profile (`#stuRmMake` → `adminSignInLink`). tests/test-students.mjs.
 
 ## A school as a group, with one link into the app (Dec 2026, Andrew)
 "What we do for teams portal and the impact app, I want to do the same for the DTS and other training schools … for each school

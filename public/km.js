@@ -21,6 +21,18 @@
     t() falls back to the English key when a string is missing, so adding entries
     is always safe and never breaks a page.  */
 var PENDING_KM = {
+  "Take them out of the student app": "ដកពួកគេចេញពីកម្មវិធីសិស្ស",
+  "For someone on staff who joined by mistake, or a student who should not be here. Their student account is deleted and every phone signed in with it is signed out; their Gmail is free to connect to their staff account.": "សម្រាប់បុគ្គលិកដែលបានចូលរួមដោយច្រឡំ ឬសិស្សដែលមិនគួរនៅទីនេះ។ គណនីសិស្សរបស់ពួកគេត្រូវបានលុប ហើយទូរស័ព្ទទាំងអស់ដែលបានចូលជាមួយវាត្រូវចាកចេញ។ Gmail របស់ពួកគេអាចភ្ជាប់ទៅគណនីបុគ្គលិករបស់ពួកគេបាន។",
+  "Disconnect their account": "ផ្ដាច់គណនីរបស់ពួកគេ",
+  "Remove them from the school": "ដកពួកគេចេញពីសាលា",
+  "Disconnect keeps them on the school’s list with a new invite. Remove also takes them off the school (HR can bring them back).": "ការផ្ដាច់ទុកពួកគេនៅក្នុងបញ្ជីសាលា ជាមួយការអញ្ជើញថ្មី។ ការដកចេញក៏ដកពួកគេចេញពីសាលាផងដែរ (ផ្នែកធនធានមនុស្សអាចនាំពួកគេត្រឡប់មកវិញ)។",
+  "Disconnect {name}’s student account? They are signed out on every phone.": "ផ្ដាច់គណនីសិស្សរបស់ {name}? ពួកគេនឹងចាកចេញពីទូរស័ព្ទទាំងអស់។",
+  "Remove {name} from the school and sign them out of the student app?": "ដក {name} ចេញពីសាលា ហើយឲ្យចាកចេញពីកម្មវិធីសិស្ស?",
+  "{name} is out of the student app": "{name} បានចេញពីកម្មវិធីសិស្សហើយ",
+  "Next time they tap Continue with Google with that Gmail, the app asks to connect it to their staff profile (they sign in once with their username and PIN).": "លើកក្រោយពេលពួកគេចុច បន្តជាមួយ Google ដោយប្រើ Gmail នោះ កម្មវិធីនឹងសួរឲ្យភ្ជាប់វាទៅប្រវត្តិរូបបុគ្គលិករបស់ពួកគេ (ពួកគេចូលម្ដងដោយឈ្មោះអ្នកប្រើ និង PIN)។",
+  "Staff profile found: {name}. Forgot the PIN? Send them a one-time sign-in link straight into it.": "បានរកឃើញប្រវត្តិរូបបុគ្គលិក៖ {name}។ ភ្លេច PIN? ផ្ញើតំណចូលប្រើម្ដងទៅពួកគេ ដើម្បីចូលត្រង់។",
+  "No staff profile with the same name on this campus. If they have one, find them in Admin → Accounts to make a sign-in link.": "គ្មានប្រវត្តិរូបបុគ្គលិកដែលមានឈ្មោះដូចគ្នានៅទីតាំងនេះទេ។ បើពួកគេមាន សូមរកពួកគេនៅ អ្នកគ្រប់គ្រង → គណនី ដើម្បីបង្កើតតំណចូលប្រើ។",
+  "That account is not a student account — nothing was changed": "គណនីនោះមិនមែនជាគណនីសិស្សទេ — គ្មានអ្វីត្រូវបានផ្លាស់ប្ដូរទេ",
   "2. Tap your name — or type it if it isn’t on the list.": "២. ចុចលើឈ្មោះរបស់អ្នក — ឬវាយវា បើវាមិនមាននៅក្នុងបញ្ជី។",
   "Also let people not on the list join by typing their name": "អនុញ្ញាតឲ្យអ្នកដែលមិនមាននៅក្នុងបញ្ជី ចូលរួមដោយវាយឈ្មោះរបស់ពួកគេផងដែរ",
   "Only the list": "តែក្នុងបញ្ជីប៉ុណ្ណោះ",

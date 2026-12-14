@@ -95,7 +95,7 @@ function stuSchoolsOf_(campus){
   return list.sort(function(a,b){ return order.indexOf(a.school)-order.indexOf(b.school) || String(a.from||'').localeCompare(String(b.from||'')); });
 }
 function stuAdminHtml_(){
-  var A=stuAddState_(), campus=A.campus, h=addCampusTabsHtml_('data-stucampus', campus)+'<div id="stuAdmin">';
+  var A=stuAddState_(), campus=A.campus, h=(S.stuRm && typeof adminStuRemovedHtml_==='function' ? adminStuRemovedHtml_() : '')+addCampusTabsHtml_('data-stucampus', campus)+'<div id="stuAdmin">';
   h+='<p class="looseWhy">'+esc(t('Each school on this campus, with the students accepted through the portal and anyone added by hand. Invite to app makes one link for the school: each student taps their name, signs in with Google, and has the student app.'))+'</p>';
   /* ✍️ by hand */
   if(A.result){ var R=A.result;
@@ -163,6 +163,7 @@ function bindStuAdmin_(){
   stuLinkBind_(function(id){ return list[+String(id).replace('stuSchoolLink_','')]; }, function(){ return A.campus; }, function(id, url){ A.urls[id]=url; });
   var fold=document.getElementById('stuAllFold'); if(fold) fold.ontoggle=function(){ if(fold.open!==A.all){ A.all=fold.open; render(); } };
   if(A.all && typeof bindStudentsAdmin_==='function') bindStudentsAdmin_();
+  else if(typeof bindStuRemove_==='function') bindStuRemove_();
 }
 
 /* ---------- 🧭 Teams ---------- */
