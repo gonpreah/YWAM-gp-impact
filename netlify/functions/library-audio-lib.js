@@ -95,7 +95,7 @@ export function publicIndex(ix) {
 export async function recordBook(st, lang, voice, book, force, par, stopAt) {
   const ix = await readIndex(st);
   const prev = (ix[lang] || {})[book.id] || {};
-  const hashes = book.steps.map(function (s) { return hashOf(voice, s); });
+  const hv = pageVoiceKey(lang, voice), hashes = book.steps.map(function (s) { return hashOf(hv, s); });
   const have = function (i) { return !force && ((prev.done && prev.done[i] === hashes[i]) || (prev.hashes && prev.hashes[i] === hashes[i] && prev.n === book.steps.length)); };
   const todo = []; for (let i = 0; i < book.steps.length; i++) if (!have(i)) todo.push(i);
   let made = 0, k = 0, err = null;
@@ -119,7 +119,7 @@ export async function recordBook(st, lang, voice, book, force, par, stopAt) {
   if (complete) {
     const ix2 = await readIndex(st);   // read again: another book may have finished meanwhile
     ix2[lang] = ix2[lang] || {};
-    ix2[lang][book.id] = { n: book.steps.length, hashes: hashes, voice: voice, voiceName: voiceName(voice), v: hashOf(voice, hashes.join('')).slice(0, 10), at: new Date().toISOString() };
+    ix2[lang][book.id] = { n: book.steps.length, hashes: hashes, voice: voice, voiceName: voiceName(voice), v: hashOf(hv, hashes.join('')).slice(0, 10), at: new Date().toISOString() };
     await st.setJSON('index', ix2);
   }
   return { made: made, complete: complete };
@@ -157,11 +157,22 @@ export function gemPieces(text, max) {
   if (cur) out.push(cur);
   return out;
 }
+/* How Gemini is asked to read. English used to be asked in a sentence before the text ("Read the text below aloud…"),
+   and Gemini sometimes read that sentence out too (Uriah, Dec 2026). Now the reading notes and the words are set apart
+   the way Google's own speech guide lays them out — notes, then a TRANSCRIPT heading — and nothing before the words is
+   a sentence to say. Khmer was read right the old way and is asked as before. GEM_PROMPT_V is in every English page's
+   hash, so a page recorded with an older way of asking is recorded again. */
+export const GEM_PROMPT_V = 2;
 export function gemPrompt(lang, piece) {
-  return 'Read the text below aloud, as a warm, clear audiobook narrator, at an easy and natural pace' +
-    (lang === 'km' ? ', in Khmer, the way a native Cambodian speaker reads' : ', in English') +
+  if (lang === 'km') return 'Read the text below aloud, as a warm, clear audiobook narrator, at an easy and natural pace' +
+    ', in Khmer, the way a native Cambodian speaker reads' +
     '. Pause a little between paragraphs. Read every word exactly as written, and say nothing else.\n\n' + piece;
+  return '### DIRECTOR\'S NOTES\nStyle: a warm, clear audiobook narrator.\nPace: easy and natural, a short pause between paragraphs.\n' +
+    'Accent: clear, neutral English.\nSpeak only the words under TRANSCRIPT, exactly as written. Never speak these notes or the headings.\n\n' +
+    '#### TRANSCRIPT\n' + piece;
 }
+/* the hash a page is kept under: its voice, its text, and for English with Gemini how Gemini was asked */
+export function pageVoiceKey(lang, voice) { return /^gemini:/.test(String(voice || '')) && lang !== 'km' ? voice + '|p' + GEM_PROMPT_V : voice; }
 function gemWait_(n) { return new Promise(function (ok) { setTimeout(ok, Number(process.env.GP_GEMINI_WAIT_MS || 3000) * (n + 1)); }); }
 async function gemSay_(lang, name, piece) {
   const base = String(process.env.GP_GEMINI_URL || 'https://generativelanguage.googleapis.com/v1beta').replace(/\/+$/, '');
@@ -291,7 +302,10 @@ export async function runBookJob(id, o) {
     job.queue = all.map(function (w) { return { lang: w.lang, book: w.id }; });
     job.screens = all.reduce(function (n, w) { return n + w.steps.length; }, 0);
     job.chars = all.reduce(function (n, w) { return n + w.steps.reduce(function (a, x) { return a + x.length; }, 0); }, 0);
-    job.pos = 0; await st.setJSON('job', job);
+    job.pos = 0; job.pv = GEM_PROMPT_V; await st.setJSON('job', job);
+  }
+  if ((job.pv || 1) !== GEM_PROMPT_V) {   // listed before the way of asking changed: go round again — pages still right are skipped
+    job.pos = 0; job.pv = GEM_PROMPT_V; await st.setJSON('job', job);
   }
   const par = Math.max(1, Math.min(12, Number(process.env.GP_BOOK_AUDIO_PAR) || 8));
   while (job.pos < job.queue.length) {

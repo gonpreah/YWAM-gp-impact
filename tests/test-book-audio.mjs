@@ -97,6 +97,12 @@ ok('… asked to read it word for word as an audiobook narrator, in Khmer, in th
 gemBusy = 2; gem.length = 0;
 await lib.synthesize('en', 'gemini:Charon', 'Hello.');
 ok('a busy Gemini (429) is waited for and asked again', gem.length === 3);
+{ const t = gem[gem.length - 1].body.contents[0].parts[0].text;
+  ok('English is asked with notes and a TRANSCRIPT heading, never a sentence to read out first',
+    /#### TRANSCRIPT\nHello\.$/.test(t) && !/Read the text below/.test(t) && /DIRECTOR/.test(t), t); }
+ok('… and an English page’s hash says how Gemini was asked; Khmer’s is as before',
+  lib.pageVoiceKey('en', 'gemini:Charon') === 'gemini:Charon|p' + lib.GEM_PROMPT_V && lib.pageVoiceKey('km', 'gemini:Kore') === 'gemini:Kore' &&
+  lib.pageVoiceKey('en', 'azure:andrew') === 'azure:andrew');
 
 // rights
 let r = await call('adminBookAudio', ['sb', '1234', 'status']);
@@ -166,6 +172,20 @@ r = await call('adminBookAudio', ['adm', '1234', 'resume']);
 out = await lib.runBookJob(kmId, { store: st, root: TMP, noKick: true });
 r = await call('adminBookAudio', ['adm', '1234', 'status']);
 ok('Carry on finishes Khmer', r.job.state === 'done' && r.recorded.km > 60 && r.recorded.en > 60);
+
+// a job listed before the new way of asking goes round again: old English pages are made again, Khmer is left
+{ const ix = await lib.readIndex(st), b = ix.en['atomic-habits'];
+  const L = lib.loadLibrary(TMP), bk = lib.libraryWork(['en'], null, L).filter(w => w.id === 'atomic-habits')[0];
+  ix.en['atomic-habits'] = Object.assign({}, b, { hashes: bk.steps.map(x => lib.hashOf('gemini:Charon', x)), done: {} });
+  await st.setJSON('index', ix);
+  const j = await lib.readJob(st); j.state = 'running'; delete j.pv; j.langs = ['en', 'km']; j.voices = { en: 'gemini:Charon', km: j.voices.km || 'gemini:Kore' };
+  j.queue = [{ lang: 'en', book: 'atomic-habits' }, { lang: 'km', book: 'atomic-habits' }]; j.pos = j.queue.length; j.lease = null; await st.setJSON('job', j);
+  gem.length = 0;
+  await lib.runBookJob(j.id, { store: st, root: TMP, noKick: true, runMs: 600000 });
+  const j2 = await lib.readJob(st);
+  ok('an old job starts over once with the new way of asking', j2.pv === lib.GEM_PROMPT_V && j2.state === 'done');
+  ok('… only the English pages asked the old way are made again',
+    gem.length >= bk.steps.length && gem.every(g => !/in Khmer/.test(g.body.contents[0].parts[0].text)), gem.length + ' calls'); }
 
 // the background function ignores what isn't ours
 kicks.length = 0; const g1 = gem.length;
