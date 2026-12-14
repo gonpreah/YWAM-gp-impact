@@ -10719,3 +10719,9 @@ The Cafe Dashboard → Year card for HangPopok’s yearly report (cups, profit, 
 - Take this report away? → ដករបាយការណ៍នេះចេញ?
 - That isn’t here any more. → នោះមិននៅទីនេះទៀតទេ។
 - No connection — try again. → គ្មានការតភ្ជាប់ — សូមព្យាយាមម្តងទៀត។
+
+## 280. Our year: the recap story, in beta (59-beta.js, recap.html, Dec 2026)
+
+The ☰ item that opens the year’s story. The story itself is English for now.
+
+- Our year → ឆ្នាំរបស់យើង

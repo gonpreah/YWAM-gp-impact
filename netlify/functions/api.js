@@ -8449,7 +8449,7 @@ const BOOT_KEYS = ['beta', 'vision', 'lifeGame', 'cafeEvents:poipet', 'cafeEvent
    {open: {feature: {at, by}}}, `betaRelease`). The boot carries `beta` (betaOut_); a part that costs or calls out to others
    (the coach, the call) is also refused on the server (`betaOk_`, err 'beta'). To add a part: a line here and in BETA_C
    (teams/59-beta.js), and `featureOn_('<id>')` where the page offers it. */
-const BETA_FEATURES = ['vision', 'coach', 'call', 'home', 'autonums', 'hpbar', 'wins', 'cnight', 'ydcgrades', 'calhome', 'myscore', 'meetfun', 'leadtiles'];
+const BETA_FEATURES = ['vision', 'coach', 'call', 'home', 'autonums', 'hpbar', 'wins', 'cnight', 'ydcgrades', 'calhome', 'myscore', 'meetfun', 'leadtiles', 'recap'];
 function betaTester_(s) { return !!(s && !isApplicant_(s) && s.active !== false && !s.archived && s.isAdmin); }   // admins only for now (Dec 2026, Uriah: "just our admins")
 async function betaOk_(s, f) {
   if (BETA_FEATURES.indexOf(f) === -1) return true;
@@ -8489,6 +8489,67 @@ async function betaRemove(username, pin, feature, off) {
   });
   return Object.assign({ ok: true }, await betaOut_(admin));
 }
+/* ==================== Our year: the recap story (public/recap.html, beta part `recap`, Dec 2026, Andrew) ====================
+   "Add in that recap thing … the year recap with that song in the background … using the real data." The story reads the base's
+   numbers through getData (the dashboards' own); getRecap adds what getData doesn't carry: each campus's Cafe till report for the
+   year, the SR Ministries' quarterly book (children on average, salvations, healings) and whether a song was put in. The song is
+   an admin's upload, kept in the store in parts (recapSong:meta, recapSong:<n>) and read only by signed-in staff — never in the code,
+   as it is someone else's music. */
+const RECAP_SONG_PART = 1600000, RECAP_SONG_PARTS = 8;
+async function getRecap(username, pin, year) {
+  const s = await verifyStaff_(username, pin);
+  if (!s) return { ok: false, err: 'auth' };
+  if (!(await betaOk_(s, 'recap'))) return { ok: false, err: 'beta' };
+  const y = Math.round(Number(year)) || Number(baseToday_().slice(0, 4));
+  const cafe = {}, srq = {};
+  for (const c of ['poipet', 'siemreap']) {
+    try { const st = await cafeSettings_(c), r = st.yearReports && st.yearReports[String(y)]; if (r) cafe[c] = r; } catch (e) {}
+    try {
+      const doc = await readJSON('srq:' + c, { mins: {} });
+      Object.keys((doc && doc.mins) || {}).forEach(function (key) {
+        const b = doc.mins[key] || {}, q = b.q || {}, kids = [];
+        let salv = 0, heal = 0;
+        [1, 2, 3, 4].forEach(function (n) {
+          const rec = q[y + '-Q' + n]; if (!rec) return;
+          let k = 0; Object.keys(rec.schools || {}).forEach(function (sid) { const A = (rec.schools[sid] || {}).a || {}; Object.keys(A).forEach(function (aid) { const v = A[aid] || []; k += (Number(v[0]) || 0) + (Number(v[1]) || 0); }); });
+          kids.push(k); salv += Number(rec.salv) || 0; heal += Number(rec.heal) || 0;
+        });
+        if (!kids.length) return;
+        const min = key.split('|').slice(1).join('|') || key;
+        const prev = srq[min] || { kids: 0, salv: 0, heal: 0 };
+        srq[min] = { kids: prev.kids + Math.round(kids.reduce(function (a, b) { return a + b; }, 0) / kids.length), salv: prev.salv + salv, heal: prev.heal + heal };
+      });
+    } catch (e) {}
+  }
+  const meta = await readJSON('recapSong:meta', null);
+  return { ok: true, year: y, cafe: cafe, srq: srq, admin: !!s.isAdmin,
+    song: meta && meta.of ? { of: meta.of, name: meta.name || '', mime: meta.mime || 'audio/mpeg' } : null };
+}
+async function recapSong(username, pin, part) {
+  const s = await verifyStaff_(username, pin);
+  if (!s) return { ok: false, err: 'auth' };
+  if (!(await betaOk_(s, 'recap'))) return { ok: false, err: 'beta' };
+  const meta = await readJSON('recapSong:meta', null), n = Math.round(Number(part));
+  if (!meta || !(n >= 0 && n < meta.of)) return { ok: false, err: 'none' };
+  const p = await readJSON('recapSong:' + n, null);
+  return p && typeof p.b64 === 'string' ? { ok: true, b64: p.b64, of: meta.of } : { ok: false, err: 'none' };
+}
+/* an admin puts the song in, a part at a time in order; the last part makes it live. A part of 0 starts again. */
+async function recapSongSave(username, pin, part, of, b64, name, mime) {
+  const s = await verifyStaff_(username, pin);
+  if (!s) return { ok: false, err: 'auth' };
+  if (!s.isAdmin) return { ok: false, err: 'not_authorized' };
+  const n = Math.round(Number(part)), total = Math.round(Number(of));
+  if (!(total >= 1 && total <= RECAP_SONG_PARTS && n >= 0 && n < total)) return { ok: false, err: 'bad_part' };
+  if (typeof b64 !== 'string' || !b64 || b64.length > RECAP_SONG_PART || !/^[A-Za-z0-9+/=]+$/.test(b64)) return { ok: false, err: 'bad_data' };
+  const mt = String(mime || 'audio/mpeg');
+  if (!/^audio\/[a-z0-9.+-]{2,30}$/.test(mt)) return { ok: false, err: 'bad_type' };
+  if (n === 0) await writeJSON('recapSong:meta', null);
+  await writeJSON('recapSong:' + n, { b64: b64 });
+  if (n === total - 1) await writeJSON('recapSong:meta', { of: total, name: str_(name, 80) || '', mime: mt, at: new Date().toISOString(), by: s.id });
+  return { ok: true, done: n === total - 1 };
+}
+
 /* ==================== Our vision: one plan for all of YWAM GP (Dec 2026, Uriah) ====================
    "Make sure we as a directors team and a leaders team have one of our tabs be the V/TO." One document, blob `vision`:
    why we exist, what we do, multiplying campuses, leaders and movements, our values, the 10-year target, the 3-year
@@ -26845,6 +26906,9 @@ const HANDLERS = {
   finProjGet: function (a) { return finProjGet(a[0], a[1]); },
   finProjSave: function (a) { return finProjSave(a[0], a[1], a[2]); },
   getData: function (a) { return getData(a[0], a[1]); },
+  getRecap: function (a) { return getRecap(a[0], a[1], a[2]); },
+  recapSong: function (a) { return recapSong(a[0], a[1], a[2]); },
+  recapSongSave: function (a) { return recapSongSave(a[0], a[1], a[2], a[3], a[4], a[5], a[6]); },
   saveEntries: function (a) { return saveEntries(a[0], a[1], a[2], a[3], a[4]); },
   saveObjective: function (a) { return saveObjective(a[0], a[1], a[2], a[3]); },
   saveRock: function (a) { return saveRock(a[0], a[1], a[2]); },

@@ -3065,6 +3065,25 @@ weak and strong … a view of the outreach teams to coach them." Poipet only (`D
   `#goSave`).
 - Only what each person chose to share — never answers or scores. tests/test-dts-coach.mjs.
 
+## Our year: the recap story, in beta (public/recap.html, end of teams/59-beta.js; api.js "Our year", Dec 2026, Andrew)
+"Add in that recap thing … the year recap with that song in the background … using the real data." The 9:16 glowing phone story
+Andrew made (one line or number a screen, swipe or tap on, a progress bar), now built from the year's real numbers. Beta part `recap`.
+- **Where**: ☰ → 🎬 Our year (`recap`, `MENU_WHO.recap`, while `featureOn_('recap')`) opens `recap.html` in a full-screen frame over the
+  app (`recapOpen_`, `#recapRoot`, `#recapX` / Esc closes). `recap.html?year=` picks a year (this year by default).
+- **The numbers** are worked out on the phone (`yearOf_` in recap.html) from `getData('', year)` — the dashboards' own figures, each
+  metric by its own rule, a level (students, children) as its highest week — and `getRecap(user, pin, year)` (beta testers only, `beta`):
+  each campus's Cafe till report for the year (`yearReports`), and the SR Ministries' quarterly book (children on average over the
+  quarters entered, salvations, healings — added into the totals and the ranking). The whole base: staff and nations, salvations, heard
+  the gospel, healings, ministries ranked by salvations, worship nights, children in community schools and YDC, training-school
+  students, outreach teams / volunteers / hours, the Cafe's cups (the till's report, else the weeks'), check-ins and the health score.
+  A screen with nothing to say is left out. "A ministry" (`#bMin`) gives each ministry with numbers its own story (`minStories_`); the
+  Cafe's has its best sellers and profit from the till report.
+- **The song is never in the code** (it is someone else's music): one picked on the phone is kept there (IndexedDB), else the one an admin
+  put in for everyone — an admin who picks a song gets **♪ Use this song for everyone** (`#shareSong`) → `recapSongSave(user, pin, part,
+  of, b64, name, mime)` (admins; parts of ≤1.6 MB base64, ≤8, audio only; the last part makes it live) into `recapSong:meta` /
+  `recapSong:<n>`; signed-in beta testers read it back with `recapSong(user, pin, part)`. With neither, ♪ asks for a song.
+- tests/test-recap.mjs. Khmer §280 (the story's own words are English for now).
+
 ## Beta: new parts for leaders and admins first (teams/59-beta.js; api.js "Beta", Dec 2026, Uriah)
 - **How we work with it** (Dec 2026, Andrew: "when I or Uriah add things in beta that are bigger changes, or new things we want to try out, we
   will use the beta"): a bigger change or a new thing Andrew or Uriah want to try is built as a **beta part** (`BETA_FEATURES` + `BETA_C` +

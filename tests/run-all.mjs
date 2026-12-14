@@ -224,6 +224,7 @@ const BROWSER = [
   'test-home-layout-ui.mjs',  // My Home: sections in order, said once; Updates capped; annual goals folded; tiles; 320px Khmer
   'test-gcal.mjs',  // Google Calendar: admins connect by the secret iCal address (never sent back), repeats/exceptions/stays, Cambodia's clock, 30-minute cache
   'test-gcal-ui.mjs',  // the Calendar in the browser: ☰ → Calendar, Admin → Google Calendar, My Home's Coming up
+  'test-recap.mjs', // Our year: the recap story — beta only, the Cafe's till report, the SR Ministries' book, the song in parts; the page builds its story from the year
   'test-school-ui.mjs', // the school tool in the browser: set up, students with a photo, the roll online and offline, a paper test, a payment and its receipt, the report card, the dashboard, Khmer
   'test-intercession-ui.mjs',   // Intercession in the browser: its tabs, recording a Wednesday and the numbers filling in, copying last week's plan, a fast from the template, Numbers asking only the director's score; the fast in ☰ and the bell, joining and ticking, a need sent from the page and reaching Requests; Khmer at 320px
   'test-dts-advances-ui.mjs',   // GPDTS → Finances → Advances in the browser: the cards, a receipt tick saving at once, logging a spend, over the advance, the by-line bars, the settled fold, the Dashboard's line

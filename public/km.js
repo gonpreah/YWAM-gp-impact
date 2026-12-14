@@ -21,6 +21,9 @@
     t() falls back to the English key when a string is missing, so adding entries
     is always safe and never breaks a page.  */
 var PENDING_KM = {
+  // §280 Our year: the recap story, in beta (Dec 2026)
+  "Our year": "ឆ្នាំរបស់យើង",
+
   /* Dec 2026 (Uriah: "let's sync tasks across, not call any to-dos"): the meeting's to-dos are called tasks; the same Khmer under the new English */
   "Issues and Tasks": "បញ្ហា និងកិច្ចការត្រូវធ្វើ",
   "The board’s Issues and Tasks": "បញ្ហា និងកិច្ចការត្រូវធ្វើរបស់ក្រុមប្រឹក្សា",
