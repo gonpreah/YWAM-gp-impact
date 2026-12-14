@@ -137,7 +137,7 @@ function homeWidgetsHtml_(){
   var h=miniDashboardHtml();   // the verse under your photo, as in the live view (Dec 2026, Andrew: "once the live view is up, update it in the beta view as well")
   h+=gpQueueBannerHtml_()+phaseBanner(weekPhase(), thisWeek())+f30CardHtml_();
   h+=habitSheetHtml_();
-  h+=hwWidgetsHtml_();
+  h+=msPrepHtml_()+hwWidgetsHtml_();
   h+=cevCardHtml_('staff')+calHomeCardHtml_();
   h+='<div class="hmQuiet">'+ssHomeHtml_()+'</div>';
   return h; }
@@ -303,6 +303,15 @@ var MS_TX = {
   fixed:{en:'Its goal is set on the ministry’s Scorecard.',km:'គោលដៅរបស់វាកំណត់នៅលើតារាងពិន្ទុរបស់កិច្ចការបម្រើ។'},
   onTarget:{en:'{d} of {n} on target · last week',km:'ត្រូវគោលដៅ {d} ក្នុងចំណោម {n} · សប្តាហ៍មុន'}, noGoals:{en:'Set goals to see green and red',km:'កំណត់គោលដៅដើម្បីឃើញបៃតង និងក្រហម'},
   detail:{en:'All the detail',km:'ព័ត៌មានលម្អិតទាំងអស់'}, failed:{en:'Could not save — check your connection and try again.',km:'មិនអាចរក្សាទុកបានទេ — សូមពិនិត្យការតភ្ជាប់ ហើយព្យាយាមម្ដងទៀត។'},
+  needGoal:{en:'Give it a goal first — the meeting needs one to say on track or off track.',km:'សូមដាក់គោលដៅឱ្យវាសិន — កិច្ចប្រជុំត្រូវការគោលដៅ ដើម្បីប្រាប់ថាដើរត្រូវផ្លូវ ឬអត់។'},
+  typedGone:{en:'{n} numbers typed by hand are no longer shown. The scorecard is what the leaders starred and what the app counts.',km:'លេខ {n} ដែលវាយដោយដៃ លែងបង្ហាញទៀតហើយ។ តារាងពិន្ទុគឺអ្វីដែលអ្នកដឹកនាំដាក់ផ្កាយ និងអ្វីដែលកម្មវិធីរាប់។'},
+  qEnd:{en:'Q{q} ends in {n} weeks. Are these still the right numbers to star for next quarter?',km:'ត្រីមាសទី {q} នឹងចប់ក្នុង {n} សប្តាហ៍។ តើលេខទាំងនេះនៅតែជាលេខត្រឹមត្រូវ សម្រាប់ដាក់ផ្កាយក្នុងត្រីមាសក្រោយឬទេ?'},
+  qEndNow:{en:'Q{q} ends this week. Are these still the right numbers to star for next quarter?',km:'ត្រីមាសទី {q} ចប់សប្តាហ៍នេះ។ តើលេខទាំងនេះនៅតែជាលេខត្រឹមត្រូវ សម្រាប់ដាក់ផ្កាយក្នុងត្រីមាសក្រោយឬទេ?'},
+  prepToday:{en:'Leadership meeting today',km:'កិច្ចប្រជុំក្រុមដឹកនាំថ្ងៃនេះ'}, prepTomorrow:{en:'Leadership meeting tomorrow',km:'កិច្ចប្រជុំក្រុមដឹកនាំថ្ងៃស្អែក'},
+  prepOff:{en:'Off track last week',km:'មិនត្រូវគោលដៅសប្តាហ៍មុន'}, prepStale:{en:'Rocks not updated this week',km:'ថ្មធំមិនទាន់បានធ្វើបច្ចុប្បន្នភាពសប្តាហ៍នេះ'},
+  prepGood:{en:'Your starred numbers are on track and your starred rocks are up to date.',km:'លេខដែលអ្នកដាក់ផ្កាយត្រូវគោលដៅ ហើយថ្មធំដែលអ្នកដាក់ផ្កាយបានធ្វើបច្ចុប្បន្នភាពហើយ។'},
+  prepNone:{en:'Star the numbers and rocks you want the team to track.',km:'ដាក់ផ្កាយលើលេខ និងថ្មធំដែលអ្នកចង់ឱ្យក្រុមតាមដាន។'},
+  prepOpen:{en:'Open the meeting',km:'បើកកិច្ចប្រជុំ'}, prepScore:{en:'My scorecard',km:'តារាងពិន្ទុរបស់ខ្ញុំ'},
   starBy:{en:'starred by {who}',km:'ដាក់ផ្កាយដោយ {who}'},
   rocksStarred:{en:'Starred by each leader',km:'ដាក់ផ្កាយដោយអ្នកដឹកនាំម្នាក់ៗ'}, ownRock:{en:'Their own rock',km:'ថ្មធំផ្ទាល់ខ្លួន'}, rockShared:{en:'Shared with the leadership team',km:'ចែករំលែកជាមួយក្រុមដឹកនាំ'},
   rockStarsT:{en:'⭐ Share with the leadership team',km:'⭐ ចែករំលែកជាមួយក្រុមដឹកនាំ'},
@@ -344,8 +353,29 @@ function msGoalsFormHtml_(){ var rows=((S.myScore && S.myScore.rows) || []).filt
     '<div class="btnRow" style="margin-top:10px"><button class="btn" id="msGoalsSave">'+esc(ms_('save'))+'</button><button class="btn ghost" id="msGoalsCancel">'+esc(ms_('cancel'))+'</button></div></div>'; }
 function msCardHtml_(){ var M=S.myScore, n=(M.stars||[]).length;
   return '<div class="card msCard" id="msCard"><div class="lmRowHead"><div class="goalCardTitle">📊 '+esc(ms_('title'))+' · '+esc(ms_('lastWk'))+(typeof betaTag_==='function' ? betaTag_('myscore') : '')+'</div><span class="hint" id="msStarN">'+esc(ms_('starred',{n:n, max:M.max||3}))+'</span></div>'+
-    '<p class="hint" style="margin:0 0 4px">'+esc(ms_('auto'))+' '+esc(ms_('starHow',{max:M.max||3}))+'</p>'+
+    '<p class="hint" style="margin:0 0 4px">'+esc(ms_('auto'))+' '+esc(ms_('starHow',{max:M.max||3}))+'</p>'+msQuarterEndHtml_(n)+
     (S.msGoalsOpen ? msGoalsFormHtml_() : msRows_().map(msRowHtml_).join('')+'<button class="linkbtn inline" id="msGoals" style="margin-top:8px">🎯 '+esc(ms_('setGoals'))+'</button>')+'</div>'; }
+/* in a quarter's last three weeks: the stars are worth a second look (starred rocks belong to a quarter; starred numbers stay) */
+function msQuarterEndHtml_(n){ if(!n || typeof rkWeeksLeft_!=='function') return ''; var left=rkWeeksLeft_(), q=rkQ_('now').q; if(left>3) return '';
+  return '<p class="msQEnd" id="msQEnd">🗓️ '+esc(left<=0 ? ms_('qEndNow',{q:q}) : ms_('qEnd',{q:q, n:left}))+'</p>'; }
+/* The day before the meeting and on the day: what of mine the team will see — my starred numbers off track last week, my
+   starred rocks nobody touched in a week. A card on My Home, never a notification. */
+function msPrepModel_(){ if(!(typeof featureOn_==='function' && featureOn_('myscore') && S.myScore)) return null;
+  var day=Number(S.myScore.meetDay); if(!(day>=0 && day<=6)) return null;
+  var d=new Date(todayStr()+'T12:00:00'), dow=d.getDay(), when=dow===day ? 'today' : (dow+1)%7===day ? 'tomorrow' : ''; if(!when) return null;
+  var last=msLastKey_(), off=(S.myScore.rows||[]).filter(function(r){ return r.star && msHit_(r, r.vals ? r.vals[last] : null)===false; });
+  var Q=rkQ_('now'), cut=Date.now()-7*86400000;
+  var mine=(typeof rocksAll_==='function' ? rocksAll_() : []).filter(function(r){ return r.star && r.owner===S.me.id && r.year===Q.year && r.q===Q.q; });
+  var stale=mine.filter(function(r){ if(r.status==='done') return false; var u=Date.parse(r.updated || r.at || ''); return !(u>=cut); });
+  return { when:when, off:off, stale:stale, any:(S.myScore.stars||[]).length+mine.length>0 }; }
+function msPrepHtml_(){ var P=msPrepModel_(); if(!P) return '';
+  var h='<div class="card msPrep" id="msPrep" data-msprep="'+P.when+'"><div class="goalCardTitle">🗓️ '+esc(ms_(P.when==='today' ? 'prepToday' : 'prepTomorrow'))+'</div>';
+  if(P.off.length) h+='<div class="hmSub">'+esc(ms_('prepOff'))+'</div>'+P.off.map(function(r){ var w=msWhere_(r), v=r.vals[msLastKey_()];
+    return '<div class="msPrepLine" data-msprepoff><span>★ '+esc(msLabel_(r))+(w ? ' <small>'+esc(w)+'</small>' : '')+'</span><b class="off">'+esc(msNum_(r, v))+' <small>'+(r.dir==='lte'?'≤ ':'≥ ')+esc(msNum_(r, r.goal))+'</small></b></div>'; }).join('');
+  if(P.stale.length) h+='<div class="hmSub">'+esc(ms_('prepStale'))+'</div>'+P.stale.map(function(r){ return '<div class="msPrepLine" data-msprepstale><span>★ '+esc(r.title)+'</span><b>'+esc(String(typeof rockPctOf_==="function" ? rockPctOf_(r) : (r.pct||0)))+'%</b></div>'; }).join('');
+  if(!P.off.length && !P.stale.length) h+='<p class="sub" style="margin:4px 0 0">'+esc(ms_(P.any ? 'prepGood' : 'prepNone'))+'</p>';
+  return h+'<div class="btnRow" style="margin-top:10px"><button class="btn small" id="msPrepMeet">'+esc(ms_('prepOpen'))+'</button>'+(typeof hwOn_==='function' && hwOn_() ? '<button class="btn small ghost" id="msPrepScore">'+esc(ms_('prepScore'))+'</button>' : '')+'</div></div>'; }
+function msOpenMeet_(){ S.hmOpen=null; S.view='ministry'; S.mmBrowseDept=S.me.dept; S.mmBrowseMinistry=S.me.ministry; S.lwTab='board'; if(typeof lwTabKeep_==='function') lwTabKeep_('board'); S.leadTab='meet'; lmT_().sec=null; render(); window.scrollTo(0,0); }
 function msWidgetHtml_(){ var rows=msRows_(), last=msLastKey_(), goal=rows.filter(function(r){ return r.goal!=null; }), on=goal.filter(function(r){ return msHit_(r, r.vals[last])===true; }).length;
   return '<button class="hwW hwText" data-hmw="score"><div class="hwTop"><span class="hwName">📊 '+esc(hw_('score'))+'</span>'+(goal.length ? '<span class="hwChip">'+on+'/'+goal.length+'</span>' : '')+'</div><div class="hwLines">'+
     rows.slice(0,4).map(function(r){ var v=r.vals[last], o=msHit_(r, v);
@@ -356,18 +386,25 @@ function msPageHtml_(){ var ds=(S.dirScore && S.dirScore.groups) ? '<details cla
 /* my rocks, to star (under them on My Home's rocks page): not leadership's own, which the team already shares */
 function msRockStarsHtml_(rocks){ if(!(typeof featureOn_==='function' && featureOn_('myscore') && S.myScore)) return '';
   var list=(rocks||[]).filter(function(r){ return r.dept!==BL_DEPT; }); if(!list.length) return '';
-  var max=S.myScore.max||3, n=list.filter(function(r){ return r.star; }).length;
+  var max=S.myScore.maxRocks||2, n=list.filter(function(r){ return r.star; }).length;
   return '<div class="msRockStars" id="msRockStars"><div class="hmSub">'+esc(ms_('rockStarsT'))+' <span class="hint">'+esc(ms_('starred',{n:n, max:max}))+'</span></div><p class="hint" style="margin:0 0 6px">'+esc(ms_('rockStarsHow',{max:max}))+'</p>'+
     list.map(function(r){ return '<button class="hospChip msRockChip'+(r.star?' on':'')+'" data-msrock="'+esc(r.id)+'" aria-pressed="'+(!!r.star)+'">'+(r.star?'★ ':'☆ ')+esc(r.title)+'</button>'; }).join('')+'</div>'; }
 function msSave_(x, after){ if(S.msBusy) return; S.msBusy=true;
-  var fail=function(d){ S.msBusy=false; showMsg(d && d.err==='too_many_stars' ? ms_('max',{max:(S.myScore && S.myScore.max)||3}) : ms_('failed')); render(); };
+  var fail=function(d){ S.msBusy=false; showMsg(d && d.err==='too_many_stars' ? ms_('max',{max:(S.myScore && S.myScore.max)||3}) : d && d.err==='need_goal' ? ms_('needGoal') : ms_('failed'));
+    if(d && d.err==='need_goal' && S.myScore){ var bad=d.keys||[]; S.myScore.stars=(S.myScore.stars||[]).filter(function(k){ return bad.indexOf(k)===-1; }); S.myScore.rows.forEach(function(r){ r.star=S.myScore.stars.indexOf(r.key)>-1; }); }
+    render(); };
   run('myScoreSave',[S.auth.user,S.auth.pin,x],function(d){ if(!d || !d.ok) return fail(d); S.msBusy=false; if(d.myScore) S.myScore=d.myScore; if(after) after(); render(); }, function(){ fail(null); }); }
 function bindMyScore_(){
   if(!(typeof featureOn_==='function' && featureOn_('myscore') && S.myScore)) return;
   document.querySelectorAll('[data-msstar]').forEach(function(b){ b.onclick=function(){ var k=b.getAttribute('data-msstar'), M=S.myScore, cur=(M.stars||[]).slice(), i=cur.indexOf(k); gpTap();
-    if(i>-1) cur.splice(i,1); else { if(cur.length>=(M.max||3)){ showMsg(ms_('max',{max:M.max||3})); return; } cur.push(k); }
+    if(i>-1) cur.splice(i,1); else { if(cur.length>=(M.max||3)){ showMsg(ms_('max',{max:M.max||3})); return; }
+      var row=M.rows.filter(function(r){ return r.key===k; })[0];
+      if(row && row.goal==null){ showMsg(ms_('needGoal')); if(!row.fixed){ S.msGoalsOpen=true; render(); } return; }   // a goal first: the form opens
+      cur.push(k); }
     M.stars=cur; M.rows.forEach(function(r){ r.star=cur.indexOf(r.key)>-1; }); render();   // shown at once; the server's answer follows
     msSave_({ stars:cur }); }; });
+  var pm=document.getElementById('msPrepMeet'); if(pm) pm.onclick=function(){ gpTap(); msOpenMeet_(); };
+  var ps=document.getElementById('msPrepScore'); if(ps) ps.onclick=function(){ gpTap(); var w=document.querySelector('[data-hmw="score"]'); if(w) w.click(); };
   var g=document.getElementById('msGoals'); if(g) g.onclick=function(){ gpTap(); S.msGoalsOpen=true; render(); };
   var gc=document.getElementById('msGoalsCancel'); if(gc) gc.onclick=function(){ S.msGoalsOpen=false; render(); };
   var gs=document.getElementById('msGoalsSave'); if(gs) gs.onclick=function(){ var goals={};
@@ -376,6 +413,6 @@ function bindMyScore_(){
     msSave_({ goals:goals }, function(){ S.msGoalsOpen=false; }); };
   document.querySelectorAll('[data-msrock]').forEach(function(b){ b.onclick=function(){ if(S.msBusy) return; var id=b.getAttribute('data-msrock'), on=b.getAttribute('aria-pressed')!=='true'; gpTap(); S.msBusy=true;
     run('rockStar',[S.auth.user,S.auth.pin,id,on],function(d){ S.msBusy=false;
-        if(d && d.ok && d.rocks) S.rocks=d.rocks; else showMsg(d && d.err==='too_many_stars' ? ms_('max',{max:d.max||3}) : ms_('failed')); render(); },
+        if(d && d.ok && d.rocks) S.rocks=d.rocks; else showMsg(d && d.err==='too_many_stars' ? ms_('max',{max:d.max||2}) : ms_('failed')); render(); },
       function(){ S.msBusy=false; showMsg(ms_('failed')); render(); }); }; });
 }

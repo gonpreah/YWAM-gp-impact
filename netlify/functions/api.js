@@ -12552,9 +12552,9 @@ function meetSince_(d) {
 async function meetOut_(campus, d, extra) {
   const weeks = meetWeeks_();
   const score = await meetScoreRows_(campus, d, weeks);
-  const n = meetNow_();
+  const n = meetNow_(), allRocks = await getRocks_();
   return Object.assign({ ok: true, campus: campus, now: new Date().toISOString(), week: n.week, year: n.year, q: n.q, weeks: weeks, minutes: d.minutes, parts: MEET_PARTS,
-    score: score, appScore: Object.keys(MEET_APP).map(function (k) { return { key: k, name: MEET_APP[k] }; }), rocks: (await getRocks_()).filter(function (r) { return isLeadRock_(r, campus); }), headlines: d.headlines, run: d.run, past: d.past, todoSince: meetSince_(d), todoCard: d.todoCard }, extra || {});
+    score: score, appScore: Object.keys(MEET_APP).map(function (k) { return { key: k, name: MEET_APP[k] }; }), rocks: allRocks.filter(function (r) { return isLeadRock_(r, campus); }), starRocks: campus === BOARD_ROOM ? [] : allRocks.filter(function (r) { return r.star && r.campus === campus && !isLeadRock_(r, campus); }), headlines: d.headlines, run: d.run, past: d.past, todoSince: meetSince_(d), todoCard: d.todoCard }, extra || {});
 }
 /* ---- numbers the app counts by itself (Dec 2026, Uriah: the Campus Directors' scorecard in the leadership meeting —
    "only numbers that are automatically added up"). A scorecard row with src 'app' names one of these; its thirteen
@@ -12645,6 +12645,7 @@ async function meetScoreRows_(campus, d, weeks) {
    number is a row of the leadership meeting's scorecard (src 'star', read only there); a starred rock (rockStar) shows with
    leadership's rocks. Nothing here is typed week by week, and nothing names a person. */
 const MY_STARS = 3;
+const MY_ROCK_STARS = 2;   // two rocks a leader: six leaders' starred rocks still fit the meeting's five minutes
 const MY_DEPT_KINDS = { staff: 'Staff', oo: '1-on-1s held', checkin: 'Weekly check-ins answered', app: 'Staff who used the app', goals: 'Staff who set weekly goals' };
 function myScoreKey_(campus) { return 'myScore:' + campus; }
 function myRole_(s) {
@@ -12740,7 +12741,7 @@ async function myScoreBuild_(campus, list, weeks) {
 async function myScoreGlance_(s) {
   const role = myRole_(s); if (!role) return null;
   const weeks = meetWeeks_(), one = (await myScoreBuild_(s.campus, [s], weeks))[0];
-  return { role: role, weeks: weeks.map(function (w) { return w.key; }), rows: one.rows, stars: one.stars, max: MY_STARS };
+  return { role: role, weeks: weeks.map(function (w) { return w.key; }), rows: one.rows, stars: one.stars, max: MY_STARS, maxRocks: MY_ROCK_STARS, meetDay: meetDay_((await getLeadDoc_(s.campus)).meetDay) };
 }
 /* the numbers leaders starred, as rows of the meeting's scorecard: one row a number, whoever starred it first its owner;
    not one the scorecard already has as a row of its own */
@@ -12783,8 +12784,11 @@ async function myScoreSave(username, pin, x) {
   const r = await mutateKey_(myScoreKey_(s.campus), {}, function (d) {
     if (!d.people || typeof d.people !== 'object' || Array.isArray(d.people)) d.people = {};
     const me = (d.people[s.id] && typeof d.people[s.id] === 'object') ? d.people[s.id] : {};
-    if (stars) me.stars = stars;
     if (goals) me.goals = goals;
+    /* a number on the team's scorecard needs a goal, or the meeting can't say on track or off track */
+    const gl = (me.goals && typeof me.goals === 'object') ? me.goals : {}, hasGoal = function (k) { return by[k] && (by[k].fixed ? by[k].goal != null : !!gl[k]); };
+    if (stars) { const bare = stars.filter(function (k) { return !hasGoal(k); }); if (bare.length) return { abort: true, ok: false, err: 'need_goal', keys: bare }; me.stars = stars; }
+    else if (goals && Array.isArray(me.stars)) me.stars = me.stars.filter(hasGoal);   // a goal taken away takes its star with it
     me.at = new Date().toISOString();
     d.people[s.id] = me;
     return { ok: true };
@@ -12792,7 +12796,7 @@ async function myScoreSave(username, pin, x) {
   if (!r || !r.ok) return r || { ok: false };
   return { ok: true, myScore: await myScoreGlance_(s) };
 }
-/* a star on one of my rocks: up to MY_STARS a quarter; the leadership team of my campus then sees it with its own rocks */
+/* a star on one of my rocks: up to MY_ROCK_STARS a quarter; the leadership team of my campus then sees it with its own rocks */
 async function rockStar(username, pin, id, on) {
   const s = await verifyStaff_(username, pin); if (!s) return { ok: false };
   if (!myRole_(s)) return { ok: false, err: 'not_authorized' };
@@ -12803,7 +12807,7 @@ async function rockStar(username, pin, id, on) {
     if (!k || k.owner !== s.id || k.campus !== s.campus) return { abort: true, ok: false, err: 'not_found' };
     if (!((k.year === n.year && k.q === n.q) || (k.year === next.year && k.q === next.q))) return { abort: true, ok: false, err: 'past' };
     if (on) {
-      if (!k.star && d.rocks.filter(function (x) { return x.star && x.owner === s.id && x.year === k.year && x.q === k.q; }).length >= MY_STARS) return { abort: true, ok: false, err: 'too_many_stars', max: MY_STARS };
+      if (!k.star && d.rocks.filter(function (x) { return x.star && x.owner === s.id && x.year === k.year && x.q === k.q; }).length >= MY_ROCK_STARS) return { abort: true, ok: false, err: 'too_many_stars', max: MY_ROCK_STARS };
       k.star = true;
     } else delete k.star;
     return { ok: true, rocks: d.rocks };

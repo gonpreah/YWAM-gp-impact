@@ -102,7 +102,7 @@ function homeFocusHtml_(){
   h+=miniDashboardHtml();
   h+=gpQueueBannerHtml_()+phaseBanner(weekPhase(), thisWeek())+f30CardHtml_();
   h+=habitSheetHtml_();
-  h+=hmQuarterHtml_()+hmWeekHtml_()+hmTodayHtml_()+hmMinistryHtml_();
+  h+=(typeof msPrepHtml_==='function' ? msPrepHtml_() : '')+hmQuarterHtml_()+hmWeekHtml_()+hmTodayHtml_()+hmMinistryHtml_();
   h+=cevCardHtml_('staff')+calHomeCardHtml_();
   h+='<div class="hmQuiet">'+ssHomeHtml_()+'</div>';
   return h; }

@@ -121,7 +121,7 @@ function lmApply_(d){
   if(d.board && d.board.ok!==false && Array.isArray(d.board.cards)){ S.lead=d.board; S.leadErr=''; }
   var m=Object.assign({}, d); delete m.board;
   ['score','rocks','headlines','past','weeks'].forEach(function(k){ if(!Array.isArray(m[k])) m[k]=[]; });
-  m.minutes=m.minutes||{}; S.meet=m; rocksFromMeet_(m);   // leadership's rocks are the app's rocks (teams/28-rocks.js)
+  m.minutes=m.minutes||{}; S.meet=m; rocksFromMeet_(m); if(typeof rocksStarsFromMeet_==='function') rocksStarsFromMeet_(m);   // leadership's rocks are the app's rocks (teams/28-rocks.js)
   if(S.meetPend && m.run) Object.assign(m.run, S.meetPend);   // taps not sent yet stay on screen
   if(S.meetSpPend && m.run) m.run.staffPlan=S.meetSpPend;       // so does a staff-meeting plan still being typed
   if(d.now) S.meetSkew=Date.now()-Date.parse(d.now);
@@ -195,12 +195,13 @@ function leadMeetHtml_(){
 /* The meeting's parts, one row each (Dec 2026): what each holds in a word, a tap opens it, "← Meeting" comes back */
 function lmHubHtml_(){
   var M=lmM_(), br=brOn_(), wks=M.weeks||[], w1=wks[1]||wks[0], on=0, has=0;
-  (M.score||[]).forEach(function(m){ var o=lmOn_(m, m.vals && w1 ? m.vals[w1.key] : null); if(o!=null){ has++; if(o) on++; } });
+  var shown=lmScoreShown_();
+  shown.forEach(function(m){ var o=lmOn_(m, m.vals && w1 ? m.vals[w1.key] : null); if(o!=null){ has++; if(o) on++; } });
   var Q=rkQ_('now'), rocks=br ? lmRocks_('now') : rocksAll_().filter(function(r){ return r.campus===S.me.campus && !r.ministry && r.year===Q.year && r.q===Q.q; });
   var tw=lmTodoWeek_(), next=lmNextDate_(), tr=br ? null : leadTuesFor_(next), lg=br ? [] : lgRows_(S.me.campus);
   var row=function(attrs, icon, name, say){ return '<button class="lmHubRow" '+attrs+'><span class="lmHubIcon" aria-hidden="true">'+icon+'</span><span class="lmHubName">'+esc(name)+'</span><span class="lmHubSay">'+esc(say)+'</span><span class="lmHubGo" aria-hidden="true">›</span></button>'; };
   var h='<div class="card lmHub" id="lmHub">';
-  h+=row('data-lmsec="score"', '📊', t('Scorecard'), (M.score||[]).length ? gpT('{d} of {n} on track last week',{d:on, n:has||M.score.length})+(lg.length ? ' · '+gpT('{n} ministries in the league',{n:lg.length}) : '') : t('No numbers yet'));
+  h+=row('data-lmsec="score"', '📊', t('Scorecard'), shown.length ? gpT('{d} of {n} on track last week',{d:on, n:has||shown.length})+(lg.length ? ' · '+gpT('{n} ministries in the league',{n:lg.length}) : '') : t('No numbers yet'));
   h+=row('data-lmsec="rocks"', '🪨', t('Rocks'), rocks.length ? gpT('{d} of {n} on track',{d:rkOnTrack_(rocks), n:rocks.length}) : t('None set yet'));
   h+=row('data-leadtab="board" data-lmfilter="agenda"', '🗒️', t('Agenda'), gpT('{n} items',{n:lmIssues_().length}));
   if(!br) h+=row('data-leadtab="board" data-lmfilter="project"', '🔨', t('Projects'), gpT('{n} under way',{n:lmProjects_().length}));
@@ -229,6 +230,11 @@ function lmSettingsHtml_(){
 }
 
 /* ---------- the scorecard (its ids keep "score") ---------- */
+/* the rows on screen: with the stars on (beta part myscore) a number typed by hand is left out — the scorecard is what the
+   leaders starred and what the app counts (Dec 2026, Uriah: "I don't want people to manually enter in numbers"). The typed
+   rows stay saved. The Advisory Board's own scorecard is as it was. */
+function lmScoreShown_(){ var sc=lmM_().score||[]; if(brOn_() || !(typeof featureOn_==='function' && featureOn_('myscore'))) return sc;
+  return sc.filter(function(m){ return m.src!=='manual'; }); }
 function lmScoreRowHtml_(m, meeting){
   var M=lmM_(), wks=M.weeks, h='<div class="card slim lmScoreRow'+(m.star?' star':'')+'" data-lmscore="'+esc(m.id)+'"><div class="lmRowHead"><div style="min-width:0"><b class="lmName">'+esc(m.star ? msRowName_(m) : m.name)+'</b>'+
     '<div class="rowSub">'+(m.owner ? '👤 '+esc(lmFirst_(m.owner))+' · ' : '')+esc(lmGoalText_(m))+(m.src==='metric' && m.metric ? ' · 🔗 '+esc((m.metric.campus ? campusName(m.metric.campus)+' › ' : '')+t(m.metric.ministry)+' › '+t(m.metric.metric)) : '')+(m.src==='app' ? ' · 📱 '+esc(t('Counted by the app')) : '')+(m.star ? ' · ⭐ '+esc(ms_('starBy',{who:(m.owners||[m.owner]).map(lmFirst_).filter(Boolean).join(', ')})) : '')+'</div></div>'+
@@ -249,12 +255,14 @@ function lmScoreRowHtml_(m, meeting){
 function lmScoreHtml_(meeting){
   var M=lmM_(), T=lmT_(), h='<div id="lmScore">';
   if(!meeting) h+='<p class="sub">'+esc(t('Five to fifteen numbers you can count every week — the same ones every quarter. Each has one owner and a goal. Thirteen weeks, the newest first.'))+'</p>';
-  if(!M.score.length) h+='<div class="card"><p class="sub" style="margin:0">'+esc(t('No numbers on the scorecard yet.'))+'</p></div>';
-  M.score.forEach(function(m){ h+=(T.scoreForm && T.scoreForm.id===m.id && !meeting) ? lmScoreFormHtml_() : lmScoreRowHtml_(m, meeting); });
+  var shown=lmScoreShown_(), hid=M.score.length-shown.length;
+  if(!shown.length) h+='<div class="card"><p class="sub" style="margin:0">'+esc(t('No numbers on the scorecard yet.'))+'</p></div>';
+  shown.forEach(function(m){ h+=(T.scoreForm && T.scoreForm.id===m.id && !meeting) ? lmScoreFormHtml_() : lmScoreRowHtml_(m, meeting); });
   if(!meeting){
     if(T.scoreForm && !T.scoreForm.id) h+=lmScoreFormHtml_();
     else if(M.score.filter(function(m){ return !m.star; }).length<15) h+='<button class="btn ghost" id="lmScoreAdd">＋ '+esc(t('Add a number'))+'</button>';
   }
+  if(hid>0 && !meeting) h+='<p class="hint" id="lmTypedGone">'+esc(ms_('typedGone',{n:hid}))+'</p>';
   if(!brOn_()) h+=lmLeagueHtml_();   // every ministry with goals, ranked (teams/28-rocks.js)
   return h+'</div>';
 }

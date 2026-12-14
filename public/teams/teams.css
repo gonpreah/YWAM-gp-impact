@@ -7347,3 +7347,11 @@ body.saGospelOn nav.bottom { display:none; }
 .msRockChip.on { border-color:var(--amberDeep); color:var(--ink); font-weight:600; }
 .lmScoreRow.star { border-left:3px solid var(--amber); }
 @media (max-width:359px){ .msGoalRow { grid-template-columns:minmax(0,1fr) 84px; } .msGoalRow .msGoalName { grid-column:1 / -1; } }
+/* My scorecard: the card before the leadership meeting, and the quarter's-end line */
+.msPrep{ border-left:4px solid var(--amber); }
+.msPrepLine{ display:flex; justify-content:space-between; align-items:baseline; gap:10px; padding:6px 0; border-top:1px solid var(--line); font-size:14px; }
+.msPrepLine span{ min-width:0; overflow-wrap:anywhere; }
+.msPrepLine small{ color:var(--muted); font-weight:400; }
+.msPrepLine b{ white-space:nowrap; }
+.msPrepLine b.off{ color:var(--bad); }
+.msQEnd{ margin:6px 0; padding:8px 10px; border:1px dashed var(--line); border-radius:10px; font-size:13px; color:var(--ink); }

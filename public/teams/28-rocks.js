@@ -398,6 +398,20 @@ function rocksFromMeet_(m){
   if(!m || !m.campus || !Array.isArray(m.rocks) || !Array.isArray(S.rocks)) return;
   S.rocks=S.rocks.filter(function(r){ return !(r.campus===m.campus && r.dept===BL_DEPT && !r.ministry); }).concat(m.rocks);
 }
+/* the campus's starred rocks as the meeting just read them: a star made on another leader's phone shows when the meeting opens */
+function rocksStarsFromMeet_(m){
+  if(brOn_() || !m || !m.campus || !Array.isArray(m.starRocks) || !Array.isArray(S.rocks)) return;
+  var got={}; m.starRocks.forEach(function(r){ got[r.id]=r; });
+  var out=[];
+  S.rocks.forEach(function(r){
+    if(got[r.id]){ out.push(got[r.id]); delete got[r.id]; return; }
+    if(r.star && r.campus===m.campus && !(r.dept===BL_DEPT && !r.ministry)){   // its star was taken off since
+      if(r.dept===ME_ROCK && r.owner!==S.me.id) return;   // someone's own rock, no longer shared
+      var c=Object.assign({}, r); delete c.star; out.push(c); return; }
+    out.push(r); });
+  Object.keys(got).forEach(function(id){ out.push(got[id]); });
+  S.rocks=out;
+}
 function rkCall_(fn, arg, after){
   if(S.rkBusy) return; S.rkBusy=true;
   run(fn,[S.auth.user,S.auth.pin,arg],function(d){ S.rkBusy=false;

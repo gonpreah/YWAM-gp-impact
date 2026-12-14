@@ -2923,6 +2923,18 @@ leadership EOS meeting." So: **My Home = my own role's**, **My Ministry (Campus 
   number (`[data-msrow]`): ☆/★ (`[data-msstar]`), the name, thirteen weeks green / red oldest first (`.msStrip`), last week's figure against its
   goal; **Set my goals** (`#msGoals` → `#msGoalsForm`, `[data-msgoal]`, `[data-msdir]`, `#msGoalsSave`); the Campus Directors' detail folded
   (`details.msMore`). Under my rocks on My Home: `#msRockStars`, a chip a rock (`[data-msrock]`). Words inline {en, km} (`MS_TX`).
+- **Tightened before its first real meeting** (Dec 2026, Uriah: "we've never run an EOS meeting so it's ok"):
+  - **A number needs a goal before its star** (`myScoreSave` → `need_goal` + `keys`; a goal taken away takes its star with it). On the page a
+    tap on a goal-less star opens Set my goals (`needGoal`).
+  - **Two starred rocks a leader** (`MY_ROCK_STARS` 2; numbers stay three, `MY_STARS`); the boot's `myScore.maxRocks`.
+  - **No typed rows in the meeting while the part is on** (`lmScoreShown_` in 27-meeting.js: `src:'manual'` rows are left out of the scorecard
+    and the hub's count, said in `#lmTypedGone`; they stay saved; the Advisory Board's scorecard is as it was).
+  - **Before the meeting** (`msPrepHtml_`, `#msPrep[data-msprep=today|tomorrow]`, on My Home the day before and the day of — the boot's
+    `myScore.meetDay`): my starred numbers off track last week (`[data-msprepoff]`), my starred rocks not updated in a week
+    (`[data-msprepstale]`), Open the meeting (`#msPrepMeet`). A card, never a notification.
+  - **Stars follow when the meeting opens**: `meetOut_` sends `starRocks` (the campus's starred rocks that aren't leadership's own) and
+    `rocksStarsFromMeet_` (28-rocks.js) lays them over `S.rocks` — a star made on another phone shows, one taken off goes.
+  - **The quarter's end**: in its last three weeks the card asks whether the starred numbers are still right (`#msQEnd`, `rkWeeksLeft_`).
 - tests/test-my-score.mjs (server), test-vision.mjs (the page; `HW_SHOTS`).
 
 ## The leadership meeting's scorecard can count itself (api.js MEET_APP, Dec 2026, Uriah)

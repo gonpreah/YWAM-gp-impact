@@ -68,6 +68,9 @@ ok('starring is refused while the part is in beta and the person is no tester', 
 mem.beta = { open: { myscore: { at: today, by: 'adm' } } };
 const S4 = await call('myScoreSave', 'dd', '1234', { stars: ['dept:Youth Education:oo', 'dept:Youth Education:app', 'dept:Youth Education:goals', 'dept:Youth Education:staff'] });
 ok('four stars are refused: three at most', S4.ok === false && S4.err === 'too_many_stars' && S4.max === 3, S4);
+const S0 = await call('myScoreSave', 'dd', '1234', { stars: ['dept:Youth Education:oo'] });
+ok('a number with no goal can’t be starred', S0.ok === false && S0.err === 'need_goal' && S0.keys.join() === 'dept:Youth Education:oo' && !(mem['myScore:siemreap'] && mem['myScore:siemreap'].people && mem['myScore:siemreap'].people.dd && (mem['myScore:siemreap'].people.dd.stars || []).length), S0);
+ok('… a goal and the star can go in one save', (await call('myScoreSave', 'dd', '1234', { goals: { 'dept:Youth Education:oo': { goal: 1, dir: 'gte' } }, stars: ['dept:Youth Education:oo'] })).ok === true);
 const S2 = await call('myScoreSave', 'dd', '1234', { stars: ['dept:Youth Education:oo', 'metric:Youth Education|Sports|Games Played', 'app:staff:intl', 'nope'] });
 ok('stars are kept only for my own numbers', S2.ok && S2.myScore.stars.join() === 'dept:Youth Education:oo,metric:Youth Education|Sports|Games Played' && row(S2.myScore, 'dept:Youth Education:oo').star === true, S2.myScore && S2.myScore.stars);
 const Gs = await call('myScoreSave', 'dd', '1234', { goals: { 'dept:Youth Education:oo': { goal: 1, dir: 'gte' }, 'metric:Youth Education|Sports|Games Played': { goal: 99 }, 'dept:Skills Training:oo': { goal: 3 } } });
@@ -76,7 +79,10 @@ ok('nobody outside Campus Leadership can save one', (await call('myScoreSave', '
 
 /* 3. the stars are rows of the leadership meeting's scorecard */
 mem['leadMeet:siemreap'] = { score: [{ id: 'sc_1', name: 'Check-ins', src: 'app', app: 'checkin', goal: 3, dir: 'gte', vals: {} }] };
-await call('myScoreSave', 'icd', '1234', { stars: ['app:checkin', 'app:staff:intl'] });
+await call('myScoreSave', 'icd', '1234', { goals: { 'app:checkin': { goal: 3 }, 'app:staff:intl': { goal: 1 } }, stars: ['app:checkin', 'app:staff:intl'] });
+const Gx = await call('myScoreSave', 'icd', '1234', { goals: { 'app:checkin': { goal: 3 } } });
+ok('a goal taken away takes its star with it', Gx.ok && Gx.myScore.stars.join() === 'app:checkin', Gx.myScore && Gx.myScore.stars);
+await call('myScoreSave', 'icd', '1234', { goals: { 'app:checkin': { goal: 3 }, 'app:staff:intl': { goal: 1 } }, stars: ['app:checkin', 'app:staff:intl'] });
 const M = await call('getLeadMeeting', 'icd', '1234');
 const st = (M.score || []).filter((m) => m.star);
 ok('the meeting’s scorecard carries each starred number, read from the app', M.ok && st.length === 3 && st.every((m) => m.src === 'star' && Object.keys(m.vals).length === 13), st.map((m) => m.id));
@@ -95,14 +101,17 @@ ok('my own rock is mine alone to begin with', R1.ok && !(await call('getMyBoot',
 const St = await call('rockStar', 'dd', '1234', rid, true);
 ok('I can star it', St.ok && St.rocks.find((r) => r.id === rid).star === true, St);
 ok('… and the leadership team of my campus then sees it', (await call('getMyBoot', 'icd', '1234')).rocks.some((r) => r.id === rid && r.star));
+const MR = await call('getLeadMeeting', 'icd', '1234');
+ok('the meeting’s answer carries the campus’s starred rocks, apart from leadership’s own', MR.ok && MR.starRocks.length === 1 && MR.starRocks[0].id === rid && !MR.rocks.some((r) => r.id === rid), MR.starRocks);
+ok('my boot says two rocks at most, and the meeting’s day', (await call('getMyBoot', 'dd', '1234')).myScore.maxRocks === 2 && (await call('getMyBoot', 'dd', '1234')).myScore.meetDay === 1);
 ok('… nobody else does', !(await call('getMyBoot', 'mem', '1234')).rocks.some((r) => r.id === rid) && !(await call('getMyBoot', 'k1', '1234')).rocks.some((r) => r.id === rid));
 ok('a save keeps the star', (await call('saveRock', 'dd', '1234', { id: rid, title: 'Train two new coaches', pct: 50 })).rocks.find((r) => r.id === rid).star === true);
 ok('nobody stars someone else’s rock', (await call('rockStar', 'icd', '1234', rid, true)).err === 'not_found');
 ok('nor anyone outside Campus Leadership', (await call('rockStar', 'mem', '1234', rid, true)).err === 'not_authorized');
-for (const tt of ['Two', 'Three']) { const r = await call('saveRock', 'dd', '1234', { dept: '_me', title: tt }); await call('rockStar', 'dd', '1234', r.saved, true); }
-const R4 = await call('saveRock', 'dd', '1234', { dept: '_me', title: 'Four' });
+for (const tt of ['Two']) { const r = await call('saveRock', 'dd', '1234', { dept: '_me', title: tt }); await call('rockStar', 'dd', '1234', r.saved, true); }
+const R4 = await call('saveRock', 'dd', '1234', { dept: '_me', title: 'Three' });
 const F = await call('rockStar', 'dd', '1234', R4.saved, true);
-ok('three starred rocks a quarter at most', F.ok === false && F.err === 'too_many_stars', F);
+ok('two starred rocks a quarter at most', F.ok === false && F.err === 'too_many_stars' && F.max === 2, F);
 const Un = await call('rockStar', 'dd', '1234', rid, false);
 ok('a star taken off makes it mine alone again', Un.ok && !(await call('getMyBoot', 'icd', '1234')).rocks.some((r) => r.id === rid));
 
