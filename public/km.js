@@ -21,6 +21,9 @@
     t() falls back to the English key when a string is missing, so adding entries
     is always safe and never breaks a page.  */
 var PENDING_KM = {
+  // §278 Book audio: Gemini's limit
+  "Try again now": "សាកម្ដងទៀតឥឡូវនេះ",
+  "Gemini’s limit is reached for now. It carries on by itself at {time}.": "Gemini ឈានដល់កម្រិតកំណត់ហើយសម្រាប់ពេលនេះ។ វានឹងបន្តដោយខ្លួនឯងនៅម៉ោង {time}។",
   // §277 The Library's player bar (Dec 2026)
   "Back 15 seconds": "ថយក្រោយ ១៥ វិនាទី",
   "Forward 15 seconds": "ទៅមុខ ១៥ វិនាទី",

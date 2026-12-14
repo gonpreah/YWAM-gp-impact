@@ -22541,7 +22541,7 @@ async function libAudioIndex() { return { ok: true, index: publicIndex(await rea
 function bookJobOut_(j) {
   if (!j) return null;
   return { state: j.state, langs: j.langs, voices: j.voices, pos: j.pos || 0, total: Array.isArray(j.queue) ? j.queue.length : 0,
-    made: j.made || 0, screens: j.screens || 0, chars: j.chars || 0, failed: (j.failed || []).slice(-20), err: j.err || '',
+    made: j.made || 0, screens: j.screens || 0, chars: j.chars || 0, failed: (j.failed || []).slice(-20), err: j.err || '', wait: j.waitUntil || '',
     by: j.byName || '', started: j.started || '', last: j.last || '', finished: j.finished || '',
     current: Array.isArray(j.queue) && j.queue[j.pos] ? j.queue[j.pos] : null };
 }
@@ -22575,7 +22575,7 @@ async function adminBookAudio(username, pin, op, x) {
   } else if (op === 'resume') {
     if (!job || job.state === 'done') return { ok: false, err: 'nothing' };
     if (!geminiConfigured()) return { ok: false, err: 'not_set_up' };
-    job.state = 'running'; job.err = ''; job.lease = null; job.last = new Date().toISOString();
+    job.state = 'running'; job.err = ''; job.lease = null; delete job.waitUntil; job.last = new Date().toISOString();
     await st.setJSON('job', job);
     await kickBookJob('book', job.id);
   } else if (op && op !== 'status') return { ok: false, err: 'bad_op' };
@@ -22608,7 +22608,8 @@ async function bookAudioOnce_() {
 async function bookJobNudge_() {
   const st = audioStore(), job = await readJob(st);
   if (!job || job.state !== 'running') return false;
-  if (Date.now() - Date.parse(job.last || 0) < 20 * 60 * 1000) return false;
+  if (job.waitUntil && Date.parse(job.waitUntil) > Date.now()) return false;   // Gemini's limit: waiting until then
+  if (!job.waitUntil && Date.now() - Date.parse(job.last || 0) < 20 * 60 * 1000) return false;
   job.lease = null; await st.setJSON('job', job);
   return kickBookJob('book', job.id);
 }
