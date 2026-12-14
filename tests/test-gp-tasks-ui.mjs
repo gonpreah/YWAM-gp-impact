@@ -92,13 +92,12 @@ const kInboxId = (mem) => ((mem.gpTasks.lists || []).find(l => l.scope === 'pers
   const { ctx, page } = await open('cora');
   ok('My Home\'s card has a GP Tasks row — and Weekly Goals no button of its own any more', !!(await page.$('#goGpTasks')) && !(await page.$('#goGpTasksGoals')));
   await page.click('#menuBtn'); await page.waitForTimeout(250);
-  ok('… and ☰ has GP Calendar/Tasks near the top', (await page.$$eval('[data-menu-item]', b => b.map(x => x.dataset.menuItem))).indexOf('caltasks') === 1);
+  ok('… and ☰ has GP Tasks near the top', (await page.$$eval('[data-menu-item]', b => b.map(x => x.dataset.menuItem))).indexOf('caltasks') === 1);
   await page.$eval('[data-menu-item="caltasks"]', (b) => b.click()); await page.waitForTimeout(800);
-  await page.click('[data-cttab="tasks"]'); await page.waitForTimeout(800);
   ok('it opens GP Tasks like Google Tasks: the Inbox open, + New list, ⋮, and the round ＋ — no For me', await page.evaluate(() => S.view === 'tasks') && /Inbox/.test(await page.$eval('.gtTab.on', e => e.innerText)) && !(await page.$('[data-gptlist="mine"]')) && !!(await page.$('#gptNewListBtn')) && !!(await page.$('#gtMenuBtn')) && !!(await page.$('.gtFab')));
   const myList = (mem.gpTasks.lists || []).find(l => l.scope === 'personal' && l.ownerId === 'c1');
   ok('the Inbox is made for you on the server', !!myList && myList.title === 'Inbox');
-  ok('the icons are the app\'s line icons, not the ✅ emoji', !!(await page.$('.ctTab.on svg')) && !/✅/.test(await main(page)));
+  ok('the icons are the app\'s line icons, not the ✅ emoji', !!(await page.$('.ctHead svg')) && !/✅/.test(await main(page)));
   ok('no gap: the page reaches the bottom bar', await page.evaluate(() => document.body.getBoundingClientRect().height >= window.innerHeight - 1));
   ok('the tabs say which is which: a tray on the Inbox, people on the Cafe\'s', !!(await page.$('.gtTab[data-gptlist="' + myList.id + '"] .gtKind')) && !!(await page.$('.gtTab[data-gptlist="' + cafeL.id + '"] .gtKind')));
   await page.click('#gptNewListBtn'); await page.waitForTimeout(200);
@@ -299,15 +298,14 @@ const kInboxId = (mem) => ((mem.gpTasks.lists || []).find(l => l.scope === 'pers
   await page.click('.gtTab[data-gptlist="' + tw.id + '"]'); await page.waitForTimeout(300);
   ok('… and This week shows it, with where it is from', /Order milk/.test(await page.$eval('.gtList', e => e.innerText)) && /Cafe jobs/.test(await page.$eval('.gtList', e => e.innerText)));
   /* the Calendar: a task with a day is on it, without any Google Calendar */
-  await page.click('#menuBtn'); await page.waitForTimeout(250);
-  await page.$eval('[data-menu-item="caltasks"]', (b) => b.click()); await page.waitForTimeout(900);
+  await page.evaluate(() => { S.view = 'calendar'; S.cal = null; render(); }); await page.waitForTimeout(900);
   const cal = await main(page);
   ok('the Calendar is a month like Google Calendar\'s, with the task on it as a bar in its list\'s colour', !!(await page.$('.gcGrid')) && !!(await page.$('.gcCell.today')) && /Order milk/.test(cal) && /No calendar is connected yet/.test(cal) && !!(await page.$('.gcBar.cal-pink[title="Order milk"]')) && !!(await page.$('.gcLayer.on[data-callayer="task"]')), cal.slice(0, 300));
   await page.click('.gcLayer[data-callayer="task"]'); await page.waitForTimeout(300);
   ok('GP Tasks can be ticked off the calendar', !/Order milk/.test(await main(page)));
   await page.click('.gcLayer[data-callayer="task"]'); await page.waitForTimeout(300);
   await page.click('[data-caltaskopen]'); await page.waitForTimeout(400);
-  ok('tapping it opens the task in GP Tasks — the Calendar a tab away', await page.evaluate(() => S.view === 'tasks' && !!S.gptOpen) && !!(await page.$('[data-cttab="calendar"]')));
+  ok('tapping it opens the task in GP Tasks', await page.evaluate(() => S.view === 'tasks' && !!S.gptOpen));
   await ctx.close();
 }
 /* ---------- Hana: asks the Cafe for help; the Cafe takes it on ---------- */
@@ -400,10 +398,10 @@ const kInboxId = (mem) => ((mem.gpTasks.lists || []).find(l => l.scope === 'pers
   await page.click('.gtTab[data-gptlist="' + lead.id + '"]'); await page.waitForTimeout(400);
   const myT = await page.$eval('.gtList', e => e.innerText);
   /* the calendar: his own tasks and his team's, never another ministry's, though he can see every list */
-  await page.click('[data-cttab="calendar"]'); await page.waitForTimeout(900);
+  await page.evaluate(() => { S.view = 'calendar'; S.cal = null; render(); }); await page.waitForTimeout(900);
   const uCal = await main(page);
   ok('Uriah\'s calendar: his board task (the Leadership team\'s list) — not the Cafe\'s "Order milk", another ministry\'s task', /Find 5 fun activities/.test(uCal) && !/Order milk/.test(uCal) && !/Wipe the tables/.test(uCal), uCal.slice(0, 200));
-  await page.click('[data-cttab="tasks"]'); await page.waitForTimeout(600);
+  await page.evaluate(() => { gptOpenPage_('week'); }); await page.waitForTimeout(600);
   ok('… the board task is there, given to Uriah, with its day', /Find 5 fun activities/.test(myT) && /Uriah/.test(myT) && new RegExp(new Date(day(6) + 'T12:00:00').toLocaleDateString('en-GB', { day: 'numeric' })).test(myT), myT.slice(0, 300));
   await ctx.close();
 }

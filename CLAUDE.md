@@ -7558,6 +7558,7 @@ Azure's key in Netlify is refused (every word answers 503), so the books are rec
   per kind (`[data-calkind="calId|kindId"]`), "All kinds"; hidden ones per calendar in
   `gp-cal-hidekind` (`{calId: [kindIds]}`) on the phone. An event's row names its kind
   after the calendar ("Siem Reap events · Teams") unless it is a plain Event.
+- **No Calendar | Tasks switch (Dec 2026, Uriah: "remove the calendar from the tasks … just add the click to the actual calendar in the Home Screen")**: `ctSegHtml_` now draws only the page's own name (`.ctHead`) and the 🌗 button; ☰'s `caltasks` item reads **GP Tasks** and opens GP Tasks (quick app "Tasks"); My Home's **Coming up** card is the way into the calendar — the whole card (`#goCalendar.calHome`, role button) opens it, a tick or a task inside still does its own thing; no "See the calendar" button. What follows is how it was.
 - **GP Calendar/Tasks is one place**: ☰ has one entry (`caltasks`) that opens the calendar; both
   pages carry the Calendar | Tasks toggle on top (`ctSegHtml_`, `bindCtSeg_`, the Inbox's red number
   on the Tasks tab). A ministry's scoped tasks page keeps its own title instead. **GP Tasks with a day are on it** (`calTaskEvents_` from `S.gpt`, colour `cal-task`) — only yours

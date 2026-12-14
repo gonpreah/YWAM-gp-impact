@@ -55,8 +55,8 @@ function bindGptTheme_(){
 }
 function ctSegHtml_(on){
   if(gpTasksApp_()) return '';   // the tasks app has Tasks and Calendar in its bottom bar
-  return '<div class="ctRow"><div class="ctSeg" role="tablist"><button class="ctTab'+(on==='calendar'?' on':'')+'" data-cttab="calendar" role="tab">'+gptIc_('calendar')+' '+esc(t('Calendar'))+'</button>'+
-    '<button class="ctTab'+(on==='tasks'?' on':'')+'" data-cttab="tasks" role="tab">'+gptIc_('tasks')+' '+esc(t('Tasks'))+gptBadge_(S.gpTaskInfo ? S.gpTaskInfo.inbox : 0)+'</button></div>'+gptThemeBtnHtml_()+'</div>';
+  /* no Calendar | Tasks switch (Dec 2026, Uriah): the calendar opens from My Home's Coming up, GP Tasks from ☰ — each page just says what it is */
+  return '<div class="ctRow"><h2 class="gtTitle ctHead">'+gptIc_(on==='calendar'?'calendar':'tasks')+' '+esc(on==='calendar' ? t('Calendar') : t('GP Tasks'))+'</h2>'+gptThemeBtnHtml_()+'</div>';
 }
 function bindCtSeg_(){
   bindGptTheme_();
