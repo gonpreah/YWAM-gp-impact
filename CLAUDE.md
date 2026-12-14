@@ -2381,6 +2381,48 @@ records). Beta part `ydcgrades` (BETA_FEATURES / BETA_C; `ydTrackOn_()` = featur
 - Their records (Lovable → Database → Export data) can be brought in later; never commit them. Words inline {en, km} (`YD_TX`).
 - tests/test-school.mjs, test-school-ui.mjs (`YD_SHOTS=<folder>`).
 
+## YDC like its own app, in beta: students, the level test, bringing in the old app (end of teams/24-school.js, Dec 2026, Andrew)
+"Make the YDC section in the beta like how it was set up in the zip … a data base for students where each student will have a profile with
+their face and their name … an online testing … what level English they are in … we only run 2 levels" — and "transfer the data like the
+students and their information and the attendance and grade". Same beta part `ydcgrades`.
+- **Tabs** (`schTabs_` while `ydTrackOn_()`): Today · Students · Grades · Level test · Finance as top tabs (`mmTopX_` adds `scstu`, `scplace`;
+  six or more top tabs lay out two rows of four, `.mmTopMany`), then Tests · Payments · Dashboard in Our tools.
+- **Each student's own level** (`level` on the student, else their class's — `ydStuLevel_`), `phone`, `age` (the student form; picking a level
+  picks that level's class). Students has level chips (the levels we run first) and no class chips. A profile adds `#ydStuTop` (level, age, phone),
+  `#ydStuQ` (this quarter's attendance, homework, quiz, unit tests, grade, the level test that placed them, Open the report card
+  `[data-ydopencard]`) and `#ydStuDays` (last days in class). `test` and `src` on a student are set only by the server.
+- **The levels we run** (`settings.runLevels`, `[data-ydtrun]` on the Level test tab, leader only): [] reads 5 and 9 (`ydRun_`), as the old app
+  filtered its pages.
+- **The level test** (`ydtHtml_`, `S.ydt`): written in the app or pasted (`ydtParse_`: "Part: …", "1. …", "a) …", `*` before or after the right
+  answer, "Answer: b", "[5]" points; a question with no answers is written and the teacher marks it), scores for each level (`bands`, ≥ min → that
+  level; "Spread over the levels we run"), "Show the student their level". Taken from a link anyone can open — **public/ydctest.html?t=<token>**
+  (English with Khmer under it; `&here=1` = on a teacher's phone, "Next student"; a half-done test kept on the phone) — or "Start the test on
+  this phone". A result shows each answer right or wrong, the written ones to mark, "Qualifies for Level 7 → Level 5 class" (`ydPlaceLevel_`: the
+  highest level we run they qualify for), then **Add as a new student** or put it on one we have (`ydcTestPlace`).
+- **Server** (api.js "YDC's English level test"): blob `ydcTest:<school key>` = {test, link {token}, results, ips}; `ydcTestLinks` = {token: key}.
+  `ydcTestGet` / `ydcTestMark` / `ydcTestDelete` / `ydcTestPlace` (`schoolGate_`), `ydcTestSave` and a new link (`ydcTestLink(…, true)`) the
+  leader only (`not_setup`); public `ydcTestOpen(token)` (questions without the right answers) and `ydcTestSubmit(token, who, answers, website)`
+  (scored here; a hidden box catches robots; 25 a day from one address, 300 open results; `show` sends back the level). Nothing of it reaches
+  a boot, the roster or getData.
+- **Bringing in the old app** (Set up → `#ydImport`, leader only): the files Lovable exports (More → Database → Manage → Settings → Export data:
+  its CSVs, or their zip — read with the browser's own deflate, `ydUnzip_`; or JSON) are read on the phone (`ydCsv_`, `ydiKind_` by file name or
+  headers, `ydiMap_`), shown first, then `schoolImport(user, pin, scope, {year, students, daily, units, grades, payments})`: students by their old
+  id (`src`), each in a class for their level (made when there is none); Present/Absent/Tardy/Excused/Nurse → p/a/l/e/e with homework and quiz
+  into the roll; unit tests and grades (percent back into points) into the quarters of the year picked (the old app's quarters had no year);
+  payments by their old id. Nothing here is written over; bringing the same files in again adds nothing twice. Monthly / quarter / expense
+  tables are worked out again here, so they are skipped. Photos aren't in the export. **The records never go in the repo** — tests use made-up rows.
+  The roll is now kept `SCHOOL_ROLL_KEEP` 1500 days.
+- tests/test-school.mjs, test-school-ui.mjs (`YD_SHOTS=<folder>`). Words inline {en, km} (`YD_TX`). sw.js `GP_MOVE_PAGES` has ydctest.html.
+
+## The Cafe's year report from the till (Dec 2026, Andrew)
+"Here's the report for our cafe from this year … add this into the metrics for the cafe … good for our annual report." Cafe → Dashboard → Year
+has the till's report for that year (`cafeYrRepHtml_` / `bindCafeTill_`, `#cafeTill`, `#ctOpen` → `#ctFrom` / `#ctTo` / `#ctCups` / `#ctProfit` /
+`[data-ctk]` kinds — Ice, Hot, Blended to start — / `#ctNote`, `#ctSave`, `#ctDel`): its dates, cups sold, total profit and the cups of each kind
+with its share. Server `cafeYearReport(user, pin, year, rec | null)` (the cafe team; a year up to this one) → `cafe:<campus>.yearReports[year]`
+= {from, to, cups, profit, kinds, note, by, byName, at}, sent with the Cafe's settings. **Never added into the weekly entries** (nothing counts
+twice); it is the year's figure for the recap, beside the weeks the app counted. The figures are typed in the app, never committed.
+tests/test-ministry-tools.mjs, test-ministry-tools-ui.mjs. Khmer §277.
+
 ## Intercession on My Ministry — Wednesdays and the fast (teams/25-intercession.js, Nov 2026, Uriah)
 "For intercession, we only do it once a week, every Wednesday … but it would be great for them to also plan like a
 January 21-day fast and prayer as well." Youth Education › Intercession, both campuses. Tabs **Wednesdays · 21-day fast ·

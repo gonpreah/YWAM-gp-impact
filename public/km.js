@@ -21,6 +21,20 @@
     t() falls back to the English key when a string is missing, so adding entries
     is always safe and never breaks a page.  */
 var PENDING_KM = {
+  "The till’s report for {year}": "របាយការណ៍ពីម៉ាស៊ីនលក់សម្រាប់ឆ្នាំ {year}",
+  "From HangPopok’s report for the year: its dates, the cups sold, the profit and the cups of each kind.": "ពីរបាយការណ៍ប្រចាំឆ្នាំរបស់ HangPopok៖ កាលបរិច្ឆេទ ចំនួនកែវដែលបានលក់ ប្រាក់ចំណេញ និងចំនួនកែវនៃប្រភេទនីមួយៗ។",
+  "Total cups sold": "ចំនួនកែវដែលបានលក់សរុប",
+  "Total profit (US$)": "ប្រាក់ចំណេញសរុប (ដុល្លារ)",
+  "Total profit": "ប្រាក់ចំណេញសរុប",
+  "Cups of each kind": "ចំនួនកែវនៃប្រភេទនីមួយៗ",
+  "Take it away": "ដកវាចេញ",
+  "Have the till’s report for {year}? Put its cups and profit in for the year’s recap.": "មានរបាយការណ៍ពីម៉ាស៊ីនលក់សម្រាប់ឆ្នាំ {year} ទេ? ដាក់ចំនួនកែវ និងប្រាក់ចំណេញចូល សម្រាប់សេចក្តីសង្ខេបប្រចាំឆ្នាំ។",
+  "Add the till’s report": "បន្ថែមរបាយការណ៍ពីម៉ាស៊ីនលក់",
+  "Entered by {name}. The year’s figure from the till — the weeks below are what the app counted.": "បញ្ចូលដោយ {name}។ តួលេខប្រចាំឆ្នាំពីម៉ាស៊ីនលក់ — សប្តាហ៍ខាងក្រោម គឺជាអ្វីដែលកម្មវិធីបានរាប់។",
+  "Type the cups and profit first.": "វាយចំនួនកែវ និងប្រាក់ចំណេញជាមុនសិន។",
+  "Take this report away?": "ដករបាយការណ៍នេះចេញ?",
+  "That isn’t here any more.": "នោះមិននៅទីនេះទៀតទេ។",
+  "No connection — try again.": "គ្មានការតភ្ជាប់ — សូមព្យាយាមម្តងទៀត។",
   // §279 — Coming up opens the calendar
   "Open the calendar": "បើកប្រតិទិន",
   // §278 Book audio: Gemini's limit

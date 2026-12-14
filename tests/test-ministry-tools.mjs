@@ -256,6 +256,22 @@ r = await call('finProjSave', ['wrong', 'siemreap', { [m1]: { inc: 1 } }]);
 ok('a wrong code can’t change it', !r.ok && JSON.parse(mem.get('finProj:siemreap')).months[m1].inc === 4000);
 r = await call('finProjGet', ['leadercode', 'mars']);
 ok('only real campuses', !r.ok && r.err === 'bad_campus');
+// the till's report for a year (Dec 2026): cups, profit and the cups of each kind, kept beside the weeks — never added into them
+{
+  const Y = Number(today.slice(0, 4)), before = JSON.stringify(entries().filter(e => e.ministry === 'Cafe'));
+  r = await call('cafeYearReport', ['cd', '1234', Y, { cups: 10 }]);
+  ok('the till’s year report: only the cafe team', r.ok === false);
+  r = await call('cafeYearReport', ['vanna', '1234', Y + 1, { cups: 10 }]);
+  ok('… not a year still to come', r.err === 'bad_year');
+  r = await call('cafeYearReport', ['vanna', '1234', Y, { from: Y + '-01-01', to: Y + '-12-14', cups: '1200', profit: '2500.5', kinds: [{ name: 'Ice', cups: 900 }, { name: 'Hot', cups: '250' }, { name: 'Blended', cups: 50 }, { name: '', cups: 5 }], note: 'From the till' }]);
+  const R = r.settings && r.settings.yearReports && r.settings.yearReports[String(Y)];
+  ok('kept for the year: dates, cups, profit, each kind (an unnamed kind dropped), who entered it', r.ok && R.cups === 1200 && R.profit === 2500.5 && R.kinds.length === 3 && R.kinds[1].cups === 250 && R.from === Y + '-01-01' && R.byName === 'Vanna', JSON.stringify(R));
+  ok('… and nothing is added into the weekly numbers', JSON.stringify(entries().filter(e => e.ministry === 'Cafe')) === before);
+  r = await call('cafeYearReport', ['vanna', '1234', Y, { cups: 'lots' }]);
+  ok('… a number that isn’t one is refused', r.err === 'bad_number');
+  r = await call('cafeYearReport', ['vanna', '1234', Y, null]);
+  ok('… and it can be taken away', r.ok && !(r.settings.yearReports || {})[String(Y)]);
+}
 r = await call('getData', ['']);
 ok('the public dashboard still never shows Base Finances', !JSON.stringify(r.entries || {}).includes('Base Finances'));
 

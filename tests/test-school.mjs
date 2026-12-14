@@ -198,6 +198,97 @@ console.log('=== YDC classroom tracking (beta): excused, homework and quiz, unit
   ok('… and the roll goes when emptied', !mem['schoolRoll:' + KEY].rolls[clsId + '|' + D2]);
 }
 
+console.log('=== YDC like its own app (beta): a student’s level, the level test, bringing in the old app ===');
+{
+  let r = await call('schoolSave', ['tom', '1234', SC, 'student', { kh: '', en: 'Lev Madeup', classId: clsId, level: 9, phone: '012 000 999', age: 14 }]);
+  const lev = r.body.data.students.find(s => s.en === 'Lev Madeup');
+  ok('a student keeps their own level, phone and age', r.body.ok && lev.level === 9 && lev.phone === '012 000 999' && lev.age === 14);
+  r = await call('schoolSave', ['tom', '1234', SC, 'student', Object.assign({}, lev, { level: undefined, test: { score: 99 }, src: 'hack' })]);
+  const lev2 = r.body.data.students.find(s => s.id === lev.id);
+  ok('… an edit without a level keeps it, and the test and old id can’t be typed in', r.body.ok && lev2.level === 9 && !lev2.test && !lev2.src);
+  r = await call('schoolSave', ['tom', '1234', SC, 'settings', { runLevels: [9, 5, 5, 13, 'x'] }]);
+  ok('settings: the levels we run (no repeats, 1–12) — but only the leader sets up', r.body.ok === false && r.body.err === 'not_setup');
+  r = await call('schoolSave', ['lina', '1234', SC, 'settings', { runLevels: [9, 5, 5, 13, 'x'] }]);
+  ok('… the leader can', r.body.ok && JSON.stringify(r.body.data.settings.runLevels) === '[5,9]', JSON.stringify(r.body.data && r.body.data.settings));
+  // the test
+  r = await call('ydcTestSave', ['tom', '1234', SC, { questions: [{ q: 'Hi?' }] }]);
+  ok('only the leader writes the test', r.body.err === 'not_setup');
+  r = await call('ydcTestSave', ['lina', '1234', SC, { title: 'YDC test', intro: 'Do your best.', show: true,
+    questions: [{ sec: 'Grammar', q: 'She ___ to school.', opts: ['go', 'goes', 'going'], a: 1, pts: 2 }, { q: 'I ___ a student.', opts: ['am', 'is'], a: 0 },
+      { q: 'Write about your family.', kind: 'open', pts: 5 }, { q: '' }, { q: 'One option only', opts: ['x'] }],
+    bands: [{ min: 0, level: 3 }, { min: 3, level: 5 }, { min: 6, level: 9 }, { min: 3, level: 7 }, { min: 1, level: 99 }] }]);
+  const T = r.body.test;
+  ok('the test is cleaned: empty questions dropped, one option makes it a written one, bands sorted and checked', r.body.ok && T.questions.length === 4 && T.questions[3].kind === 'open' && T.questions[0].a === 1 && T.bands.length === 3 && T.bands.map(b => b.level).join() === '3,5,9');
+  ok('… no link until someone asks for one', r.body.link === '');
+  r = await call('ydcTestLink', ['tom', '1234', SC, false]);
+  const tok = r.body.link;
+  ok('a teacher gets the link', r.body.ok && /^[0-9a-f]{32}$/.test(tok));
+  r = await call('ydcTestLink', ['tom', '1234', SC, false]);
+  ok('… asking again gives the same link', r.body.link === tok);
+  r = await call('ydcTestLink', ['tom', '1234', SC, true]);
+  ok('… only the leader makes a new one', r.body.err === 'not_setup');
+  r = await call('ydcTestOpen', [tok]);
+  ok('the public page gets the questions without the right answers', r.body.ok && r.body.questions.length === 4 && r.body.questions.every(q => !('a' in q)) && r.body.title === 'YDC test' && r.body.max === 9);
+  r = await call('ydcTestOpen', ['0'.repeat(32)]);
+  ok('… a wrong link opens nothing', r.body.ok === false && r.body.err === 'not_found');
+  const q = T.questions;
+  r = await call('ydcTestSubmit', [tok, { name: '' }, {}]);
+  ok('a name is needed', r.body.err === 'name_needed');
+  r = await call('ydcTestSubmit', [tok, { name: 'Bot' }, {}, 'http://spam']);
+  ok('a robot that fills the hidden box is told ok and nothing is kept', r.body.ok && !(mem['ydcTest:' + KEY].results || []).length);
+  r = await call('ydcTestSubmit', [tok, { name: 'Nita Madeup', age: 13, phone: '010 111 222', parent: 'Mum Madeup' }, { [q[0].id]: 1, [q[1].id]: 1, [q[2].id]: 'My family is big.', ghost: 3 }]);
+  ok('a student sends their answers; the score is worked out here (2 right of the choices) and the level shown', r.body.ok && r.body.total === 2 && r.body.max === 9 && r.body.level === 3 && r.body.teacherToMark === true, JSON.stringify(r.body));
+  r = await call('ydcTestGet', ['tom', '1234', SC]);
+  const res = r.body.results[0];
+  ok('the teachers see the result with its answers', r.body.ok && res.name === 'Nita Madeup' && res.total === 2 && res.answers[q[2].id] === 'My family is big.' && !('ghost' in res.answers));
+  r = await call('ydcTestMark', ['tom', '1234', SC, res.id, { [q[2].id]: 9, [q[0].id]: 5 }]);
+  const res2 = r.body.results[0];
+  ok('the teacher marks the written answer (never more than its points), and the level moves', r.body.ok && res2.teacher[q[2].id] === 5 && !(q[0].id in res2.teacher) && res2.total === 7 && res2.level === 9);
+  r = await call('ydcTestPlace', ['cal', '1234', SC, res.id, {}]);
+  ok('someone outside YDC can’t place them', r.body.ok === false);
+  r = await call('ydcTestPlace', ['tom', '1234', SC, res.id, { level: 5, classId: clsId }]);
+  const placed = r.body.data.students.find(s => s.id === r.body.placed);
+  ok('placed as a new student: name, phone, parent, level and class, and the test on their profile', r.body.ok && placed.en === 'Nita Madeup' && placed.phone === '010 111 222' && placed.guardian === 'Mum Madeup' && placed.level === 5 && placed.classId === clsId && placed.test.score === 7 && placed.test.qualifies === 9);
+  ok('… and the result says so', r.body.ydTest.results[0].status === 'placed' && r.body.ydTest.results[0].studentId === placed.id);
+  await call('ydcTestSubmit', [tok, { name: 'Lev Madeup' }, { [q[0].id]: 0 }]);
+  r = await call('ydcTestGet', ['tom', '1234', SC]);
+  const again = r.body.results.find(x => x.status === 'open');
+  r = await call('ydcTestPlace', ['tom', '1234', SC, again.id, { studentId: lev.id, level: 9 }]);
+  ok('a result can go on a student we have', r.body.ok && r.body.data.students.find(s => s.id === lev.id).test.rid === again.id && r.body.data.students.length === mem['school:' + KEY].students.length);
+  r = await call('ydcTestDelete', ['tom', '1234', SC, again.id]);
+  ok('a result can be deleted', r.body.ok && !r.body.results.some(x => x.id === again.id));
+  r = await call('ydcTestLink', ['lina', '1234', SC, true]);
+  ok('a new link stops the old one', r.body.link !== tok && (await call('ydcTestOpen', [tok])).body.ok === false && (await call('ydcTestOpen', [r.body.link])).body.ok);
+  ok('the test is in nobody’s boot or roster', !JSON.stringify((await call('getMyBoot', ['tom', '1234'])).body).includes('Write about your family') && !JSON.stringify((await call('getData', [''])).body).includes('Nita Madeup'));
+  // bringing in the old app
+  const y = Number(TODAY.slice(0, 4));
+  const pack = { year: y,
+    students: [{ oid: 'aaaa-1111', en: 'Old One', level: 9, sex: 'f', dob: '2012-03-04', age: 14, phone: '099', village: 'Village', guardian: 'Dad', guardianPhone: '098', notes: 'n', start: '2025-11-26' },
+      { oid: 'bbbb-2222', en: 'Old Two', level: 12 }, { oid: '', en: 'No id' }, { oid: 'cccc-3333', en: '' }],
+    daily: [{ oid: 'aaaa-1111', date: dayAdd(-30), mark: 'p', hw: '8', qz: '9' }, { oid: 'aaaa-1111', date: dayAdd(-29), mark: 'e', hw: '', qz: '' }, { oid: 'bbbb-2222', date: dayAdd(-30), mark: 'a' }, { oid: 'zzzz-9999', date: dayAdd(-30), mark: 'p' }],
+    units: [{ oid: 'aaaa-1111', quarter: 'Q1', u: ['40', '', '50', '60'] }],
+    grades: [{ oid: 'aaaa-1111', quarter: 'Q1', comment: 'Good', pct: { att: '90', lg: '80', sp: '50', fin: '' } }],
+    payments: [{ oid: 'pay-0001', sid: 'aaaa-1111', amount: '5', date: dayAdd(-30), note: 'paid by ABA' }, { oid: 'pay-0002', sid: 'zzzz-9999', amount: '5', date: dayAdd(-30) }] };
+  r = await call('schoolImport', ['tom', '1234', SC, pack]);
+  ok('only the leader brings the old app in', r.body.err === 'not_setup');
+  r = await call('schoolImport', ['lina', '1234', SC, Object.assign({}, pack, { year: 2019 })]);
+  ok('… into a year that can be used', r.body.err === 'bad_year');
+  r = await call('schoolImport', ['lina', '1234', SC, pack]);
+  const c = r.body.imported, D = r.body.data, o1 = D.students.find(s => s.src === 'aaaa-1111'), o2 = D.students.find(s => s.src === 'bbbb-2222');
+  ok('students come in with their details, each in a class for their level (Level 12 made)', r.body.ok && c.students === 2 && o1.level === 9 && o1.sex === 'f' && o1.guardianPhone === '098' && o1.start === '2025-11-26' && D.classes.some(x => x.level === 12 && x.id === o2.classId) && c.classes >= 1, JSON.stringify(c));
+  const rolls = mem['schoolRoll:' + KEY].rolls, k1 = o1.classId + '|' + dayAdd(-30);
+  ok('the attendance, homework and quiz go into the roll', rolls[k1] && rolls[k1].marks[o1.id] === 'p' && rolls[k1].hw[o1.id] === 8 && rolls[k1].qz[o1.id] === 9 && rolls[o1.classId + '|' + dayAdd(-29)].marks[o1.id] === 'e' && rolls[o2.classId + '|' + dayAdd(-30)].marks[o2.id] === 'a');
+  ok('unit tests (over 50 left empty) and grades (percent turned back into points) into that year’s quarter', JSON.stringify(D.units[y + '-Q1'][o1.id]) === '[40,null,50,null]' && D.grades[y + '-Q1'][o1.id].att === 27 && D.grades[y + '-Q1'][o1.id].lg === 80 && D.grades[y + '-Q1'][o1.id].sp === 15 && !('fin' in D.grades[y + '-Q1'][o1.id]));
+  ok('payments come in (ABA from the note), rows with no student left out', D.payments.filter(p => p.studentId === o1.id).length === 1 && D.payments.find(p => p.studentId === o1.id).method === 'aba' && c.payments === 1 && c.skipped >= 3);
+  const nStu = D.students.length, nPay = D.payments.length;
+  r = await call('schoolImport', ['lina', '1234', SC, pack]);
+  ok('bringing the same files in again adds nothing twice', r.body.ok && r.body.data.students.length === nStu && r.body.data.payments.length === nPay && r.body.imported.studentsKept === 2 && r.body.imported.days === 0);
+  // clean up for the counts that follow
+  for (const s of [o1, o2]) { await call('schoolDelete', ['lina', '1234', SC, 'payment', (mem['school:' + KEY].payments.find(p => p.studentId === s.id) || {}).id || 'x']); await call('schoolDelete', ['lina', '1234', SC, 'student', s.id]); }
+  for (const k of Object.keys(mem['schoolRoll:' + KEY].rolls)) if (mem['schoolRoll:' + KEY].rolls[k].src === 'import') delete mem['schoolRoll:' + KEY].rolls[k];
+  await call('schoolDelete', ['lina', '1234', SC, 'student', placed.id]); await call('schoolDelete', ['tom', '1234', SC, 'student', lev.id]);
+}
+
 console.log('=== tests ===');
 let tId;
 {

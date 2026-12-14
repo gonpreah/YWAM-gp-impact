@@ -40,7 +40,7 @@ var PRECACHE = [
    bringing the phone's sign-in and anything not yet sent along (the page there takes it only when it came from here). */
 var GP_OLD_HOST = 'transcendent-crostata-c9b7f4.netlify.app', GP_HOME = 'https://impact.gonpreah.org';
 var GP_MOVING = self.location.hostname === GP_OLD_HOST;
-var GP_MOVE_PAGES = { '/teams.html': 1, '/tasks.html': 1, '/portal.html': 1, '/help.html': 1, '/go.html': 1 };
+var GP_MOVE_PAGES = { '/teams.html': 1, '/tasks.html': 1, '/portal.html': 1, '/help.html': 1, '/go.html': 1, '/ydctest.html': 1 };
 function gpMoveTo_(url) {
   var path = GP_MOVE_PAGES[url.pathname] ? url.pathname : '/teams.html';   // '/', index.html and the rest open the app
   return GP_HOME + path + url.search;
