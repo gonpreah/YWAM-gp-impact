@@ -9,7 +9,7 @@
    on the function page runs it.
 
    The same hour also banks each finished week of the week's board for its all-time board (runGameBank). */
-import { runReminders, runGameBank } from './api.js';
+import { runReminders, runGameBank, runPoipetEos } from './api.js';
 
 export const config = { schedule: '0 * * * *' };
 
@@ -19,6 +19,13 @@ export default async function () {
     console.log('reminders', JSON.stringify(r));
   } catch (e) {
     console.error('reminders failed', e && e.message);
+  }
+  /* Poipet's leadership meeting: the app's own scorecard numbers and example rocks, once (api.js runPoipetEos) */
+  try {
+    const p = await runPoipetEos();
+    if (p && !p.skipped) console.log('poipet eos set up', JSON.stringify(p));
+  } catch (e) {
+    console.error('poipet eos failed', e && e.message);
   }
   /* the week's board: bank each finished week's points for the all-time board (api.js "All time") */
   try {
