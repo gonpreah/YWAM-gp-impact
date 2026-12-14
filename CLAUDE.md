@@ -7361,7 +7361,7 @@ Azure's key in Netlify is refused (every word answers 503), so the books are rec
 - **Server**: `adminBookAudio(user, pin, op, x)` (admins only; op status | sample | start | stop | resume) writes `sample`
   / `job` in the 'gp-audio' store and posts to `library-audio-background.js` (a background function, 15 minutes), which
   runs `runBookSample` / `runBookJob` (library-audio-lib.js): the first run lists every book in each language asked for,
-  each run records for `BOOK_RUN_MS` (11 min) with `GP_BOOK_AUDIO_PAR` (4) pages at a time and asks itself to carry on;
+  each run records for `BOOK_RUN_MS` (11 min) with `GP_BOOK_AUDIO_PAR` (8, up to 12) pages at a time and asks itself to carry on;
   a lease stops two runs at once; the hourly reminders ask again when a job has gone quiet (`bookJobNudge_`). Each page
   made is noted at once in the index (`done`), so a stopped run resumes mid-book; a book reaches phones (`n`) only when
   every page is made; recording again makes only what changed. A refused key stops the job (`gemini_key`).

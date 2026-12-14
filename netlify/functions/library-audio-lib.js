@@ -293,7 +293,7 @@ export async function runBookJob(id, o) {
     job.chars = all.reduce(function (n, w) { return n + w.steps.reduce(function (a, x) { return a + x.length; }, 0); }, 0);
     job.pos = 0; await st.setJSON('job', job);
   }
-  const par = Math.max(1, Math.min(8, Number(process.env.GP_BOOK_AUDIO_PAR) || 4));
+  const par = Math.max(1, Math.min(12, Number(process.env.GP_BOOK_AUDIO_PAR) || 8));
   while (job.pos < job.queue.length) {
     const fresh = await readJob(st);   // stopped from the Admin page?
     if (!fresh || fresh.id !== id || fresh.state !== 'running') return { ok: true, stopped: true };
