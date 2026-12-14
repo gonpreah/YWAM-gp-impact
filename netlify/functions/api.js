@@ -8266,6 +8266,7 @@ async function runReminders(now) {
     const at = now || new Date();
     try { await uoSweep_(); } catch (e) { /* the next hour */ }
     try { await twRun_(); } catch (e) { /* the next hour */ }
+    try { await bookAudioOnce_(); } catch (e) { /* the next hour */ }
     try { await bookJobNudge_(); } catch (e) { /* the next hour */ }   // the Library's recording, if it has gone quiet   // what finished GP Tasks got done   // a UofN transcript left behind (My UofN degree)
     const keys = await pushKeys_();
     if (!keys) return { ok: false, err: 'not_set_up' };
@@ -22487,6 +22488,21 @@ async function adminBookAudio(username, pin, op, x) {
   return { ok: true, gemini: geminiConfigured(), voices: GEM_BOOK_VOICES, defaults: GEM_BOOK_DEFAULT, job: bookJobOut_(job || null),
     sample: sm ? { state: sm.state, book: sm.book, voices: sm.voices, files: sm.files || {}, errs: sm.errs || {}, at: sm.at, done: sm.done || '' } : null,
     recorded: rec, screensDone: done };
+}
+/* Once, by itself (Dec 2026, Uriah: "Can't you just use it?" — away from a computer): the first hourly run after this
+   is deployed starts recording every book in both languages with the default voices, unless a recording was already
+   started from Admin. Stopped or watched from Admin → 🎧 Book audio like any other. */
+async function bookAudioOnce_() {
+  if (!geminiConfigured()) return false;
+  const flag = await readJSON('once:bookAudio1', null);
+  if (flag) return false;
+  await writeJSON('once:bookAudio1', { at: new Date().toISOString() });
+  const st = audioStore();
+  if (await readJob(st)) return false;
+  const job = { id: 'ba' + crypto.randomBytes(12).toString('hex'), state: 'running', langs: ['en', 'km'], voices: { en: GEM_BOOK_DEFAULT.en, km: GEM_BOOK_DEFAULT.km },
+    queue: null, pos: 0, made: 0, failed: [], by: '', byName: 'Started by itself', started: new Date().toISOString(), last: new Date().toISOString() };
+  await st.setJSON('job', job);
+  return kickBookJob('book', job.id);
 }
 /* the hourly reminders: a recording that has gone quiet (a run stopped without asking for the next) is asked again */
 async function bookJobNudge_() {
