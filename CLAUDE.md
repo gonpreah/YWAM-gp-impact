@@ -3005,6 +3005,11 @@ hidden (`.lwTilesOn .lbNav`). `S.lwTab` and every link that sets it work as befo
   leaders), an untitled Campus Director all. The directors' scorecard (`dsGroupHtml_`) is cut to nine rows: staff, clear leaders (the
   National's only), mentor, contract, debt, rocks; last month 1-on-1s, check-ins, used the app; the health score.
 
+- **A meeting to-do reaches each leader's My Home** (Dec 2026, Uriah: "make sure the todos in the meeting push to all the leaders' to-do
+  cards in their home todos"): one with an owner was already that person's GP Task (so in their Home's to-dos, with a phone alert); one
+  with **nobody on it is now given to every Campus Leadership member of the campus** (`gptFromLeadTask_` → `gptLeadUpsert_(…, team)`),
+  each alerted once; ticked by any of them it is done for all. Not in the Advisory Board's room. tests/test-lead-meeting.mjs.
+
 ## The leadership meeting, livelier — in beta, part `meetfun` (end of teams/27-meeting.js, Dec 2026, Uriah)
 "Keep improving the eos meeting and … make it as easy and fun youthy as possible." The same meeting (seven parts, two clocks, the same
 saves and handlers) drawn lighter while the part is on — `lmFun_()` = `featureOn_('meetfun')`, never in the Advisory Board's room. Nothing

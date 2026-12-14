@@ -22629,14 +22629,17 @@ function gptEnsureLists_(d, s) {
    Leadership team's list, so whoever owns one sees it in My Tasks with its day (Uriah: "the task
    for Andrew, to find 5 fun activities for the staff offsite, will show up for me"). The board is
    the source for the words, the owner and the day; done goes both ways. */
-function gptLeadUpsert_(d, campus, card, rec, byId, now) {   // one board task → its GP task (in memory); says whether its owner is new to it
+/* A to-do with nobody on it is the whole leadership team's (Dec 2026, Uriah: "make sure the todos in the meeting push to all the
+   leaders' to-do cards in their home todos"): `team` (the campus's leaders) are all given it, so it is on each one's My Home. */
+function gptLeadUpsert_(d, campus, card, rec, byId, now, team) {   // one board task → its GP task (in memory); says who is new to it
   const L = gptMinList_(d, campus, LEADERSHIP_DEPT, '', byId).list; if (!L) return false;
   let t = d.tasks.find(function (y) { return y.leadId === rec.id; });
-  const fresh = !!rec.owner && (!t || (t.assignees || []).indexOf(rec.owner) === -1) && rec.owner !== byId;
+  const who = rec.owner ? [rec.owner] : (Array.isArray(team) ? team.slice(0, 30) : []);
+  const fresh = who.filter(function (id) { return id !== byId && (!t || (t.assignees || []).indexOf(id) === -1); });
   if (!t) { t = { id: gptId_('tk'), listId: L.id, created: rec.created || now, by: rec.createdBy || byId, done: false, doneAt: '', doneBy: '', time: '', assignedAt: {}, order: 0, status: 'open', from: null }; d.tasks.push(t); }
   t.listId = L.id; t.leadId = rec.id; t.cardId = ''; t.title = rec.text; t.due = rec.due || ''; t.notes = card.title ? 'Board: ' + card.title : '';
-  t.assignees = rec.owner ? [rec.owner] : [];
-  t.assignedAt = rec.owner ? { [rec.owner]: (t.assignedAt && t.assignedAt[rec.owner]) || now } : {};
+  const at = {}; who.forEach(function (id) { at[id] = (t.assignedAt && t.assignedAt[id]) || now; });
+  t.assignees = who; t.assignedAt = at;
   if (!!rec.done !== !!t.done) { t.done = !!rec.done; t.doneAt = t.done ? (rec.doneAt || now) : ''; t.doneBy = t.done ? (rec.doneBy || byId) : ''; }
   t.updated = now;
   return fresh;
@@ -22644,9 +22647,10 @@ function gptLeadUpsert_(d, campus, card, rec, byId, now) {   // one board task �
 async function gptFromLeadTask_(s, campus, card, rec) {
   try {
     const d = await getGpt_(), now = new Date().toISOString();
-    const fresh = gptLeadUpsert_(d, campus, card, rec, s.id, now);
+    const team = rec.owner || campus === BOARD_ROOM ? [] : (await getStaff_()).filter(function (p) { return p.campus === campus && p.active !== false && !p.archived && !isApplicant_(p) && deptOf_(p) === LEADERSHIP_DEPT; }).map(function (p) { return p.id; });
+    const fresh = gptLeadUpsert_(d, campus, card, rec, s.id, now, team);
     await writeJSON('gpTasks', d);
-    if (fresh) await pushNow_(rec.owner, 'taskAssigned', { name: s.name, title: t_(rec) }, 'teams.html?view=tasks');
+    for (const id of fresh) await pushNow_(id, 'taskAssigned', { name: s.name, title: t_(rec) }, 'teams.html?view=tasks');
   } catch (e) { /* the board saves regardless */ }
   function t_(r) { return r.text; }
 }

@@ -216,6 +216,12 @@ const tc = r.board.cards.find(c => c.id === r.todoCard);
 ok('a to-do with no issue goes on the meeting’s own card — not among the issues', r.ok && !!tc && tc.col !== 'agenda' && tc.tasks.length === 1 && tc.tasks[0].due === addDays(today, 3) && r.run.todos.length === 2);
 r = await call('leadMeetTodo', O.concat([{ text: 'Another one' }]));
 ok('… the same card next time', r.board.cards.filter(c => c.title === tc.title).length === 1 && r.board.cards.find(c => c.id === tc.id).tasks.length === 2);
+const tdAll = r.board.cards.find(c => c.id === tc.id).tasks[1], gpAll = (mem.gpTasks.tasks || []).find(t => t.leadId === tdAll.id);
+ok('a to-do with nobody on it is given to every leader on the campus — nobody else', !!gpAll && gpAll.assignees.slice().sort().join() === 'st_d,st_o', gpAll && gpAll.assignees);
+const homeOf = async (u) => (((await call('getMyBoot', [u, '1234'])).gpTaskInfo || {}).todo || []).map(t => t.title);
+const hD = await homeOf('dee'), hO = await homeOf('oli'), hC = await homeOf('cam');
+ok('each leader’s My Home to-dos carry their own meeting to-dos, and the team’s', hD.includes('Tell the kitchen about Friday') && hD.includes('Another one') && hO.includes('Get three quotes for a new pump') && hO.includes('Another one') && !hD.includes('Get three quotes for a new pump'), JSON.stringify([hD, hO]));
+ok('… and someone outside leadership gets none of them', !hC.some(x => /pump|kitchen|Another one/.test(x)), hC);
 ok('a to-do needs words', (await call('leadMeetTodo', D.concat([{ text: ' ' }]))).err === 'bad_task');
 /* ticked in GP Tasks → ticked on the board */
 r = await call('saveGpTask', O.concat([{ id: gp1.id, done: true }]));
