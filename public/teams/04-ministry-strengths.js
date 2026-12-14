@@ -1245,9 +1245,8 @@ function studentHomeHtml_(){
   if(sOn_('goals')) h+=goalsCardHtml(goalsViewWeek());
   if(sOn_('habits')) h+=habitsCardHtml();
   if(sOn_('mentor')) h+=studentMentorCardHtml_();
-  if(typeof stuOutreachHtml_==='function') h+=stuOutreachHtml_()+(S.outreachTeams ? stuEvQrHtml_() : '');   // 🧭 my outreach team, and my QR to share Jesus (63-dtscoach.js)
-  if(sOn_('class') && typeof stuClassHtml_==='function') h+=stuClassHtml_();   // 👥 my class and their strengths (62-students.js)
-  if(sOn_('aboutme')) h+=aboutMeHtml_();
+  /* Dec 2026: sharing Jesus (the QR, the good news, the film) is the Share tab; my tests, my class and my outreach team the Team tab (64-stuapp.js) */
+  if(sOn_('share') && typeof stuShareHtml_==='function') h+='<button type="button" class="card saHomeGo" data-tab="stushare"><span class="saToolIc">📣</span><span><b>'+esc(sa_('shareTitle'))+'</b><small>'+esc(sa_('gospel'))+' · '+esc(sa_('film'))+' · '+esc(sa_('qr'))+'</small></span><span class="signDueGo">→</span></button>';
   return h;
 }
 /* A student's mentor: chosen from Leadership Development (the only staff a

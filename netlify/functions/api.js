@@ -15897,7 +15897,7 @@ const TEAM_FN_FEATURE = { getDuty: 'sched', teamSaveWeek: 'numbers', getVerseOfD
    staff roles aren't here: what staff see follows their ministry, their role and the rules of each part. */
 const VIEW_FEATURES = {
   team: ['outreach', 'numbers', 'sched', 'resources', 'khmer', 'socials', 'bible', 'invite', 'tests', 'hunt', 'churches'],
-  student: ['sched', 'library', 'goals', 'habits', 'mentor', 'aboutme', 'class']
+  student: ['sched', 'library', 'goals', 'habits', 'mentor', 'aboutme', 'class', 'share', 'khmer']
 };
 async function viewAccess_() {
   const d = await readJSON('viewAccess', {}), out = {};

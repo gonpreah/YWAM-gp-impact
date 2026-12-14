@@ -293,7 +293,8 @@ try {
     await page.evaluate(() => { S.view = 'admin'; S.adminSub = 'add'; S.addCat = 'stu'; S.stuAdd = { campus: 'poipet' }; render(); }); await page.waitForTimeout(900);
     ok('each school’s card has 👁 See the student app', !!(await page.$('[data-stuschool="dts"] [data-stuschoolsee="dts"]')));
     await page.click('[data-stuschool="dts"] [data-stuschoolsee="dts"]'); await page.waitForTimeout(1200);
-    ok('… it opens the student app as the class sees it, live, with the class and its strengths', !!(await page.$('#stuHero')) && /as its students see it — live/.test(await page.textContent('.stuPreviewBar')) && /ENFP/.test(await page.textContent('#stuClass')));
+    const stuHero_ = !!(await page.$('#stuHero')); await page.click('nav.bottom [data-tab="stuteam"]'); await page.waitForTimeout(500);
+    ok('… it opens the student app as the class sees it, live, with the class and its strengths', stuHero_ && /as its students see it — live/.test(await page.textContent('.stuPreviewBar')) && /ENFP/.test(await page.textContent('#stuClass')));
     await shot(page, '#main', 'school-live-view');
     const opts = await page.$$eval('#stuPreviewAs option', os => os.map(o => o.value));
     ok('… See it as: the class, or each student in the app', opts[0] === '' && opts.length >= 3);
@@ -345,6 +346,7 @@ try {
   { /* the student app: 👥 My class */
     const { ctx, page } = await open({ fn: (a) => localStorage.setItem('gp-student', JSON.stringify(a)), arg: { user: j1.user, pin: j1.token } }, { url: '/teams.html?student=1' });
     await page.waitForTimeout(500);
+    await page.click('nav.bottom [data-tab="stuteam"]'); await page.waitForTimeout(500);
     await page.$eval('#stuClass', e => e.scrollIntoView()).catch(() => {}); await shot(page, '#main', 'student-home');
     ok('the student app shows My class, with a classmate’s type and Top 5', !!(await page.$('#stuClass')) && (await page.$$('#stuClass [data-stuclass]')).length === 6 && /ENFP/.test(await page.textContent('#stuClass')) && (await page.$$('#stuClass .gsChip, #stuClass .sChips span')).length >= 5);
     await ctx.close();

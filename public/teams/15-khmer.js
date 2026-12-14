@@ -172,7 +172,7 @@ function khHomeTopHtml_(){
 function khmerHtml_(){
   var home=S.teamApp ? t('Back') : t('My Home');
   var gr=khGrammar_(), tst=S.kh.area==='test', back = tst ? (S.kh.lt || S.kh.team ? khTitle_() : home) : gr ? (S.kh.gb ? t('Back') : S.kh.gl ? khTitle_() : home) : S.kh.mode ? t('Back') : S.kh.cat ? t('Lists') : S.kh.level!=null ? khTitle_() : home;
-  var h='<button class="linkbtn" id="khBack" style="text-align:left;text-decoration:none;padding-left:0">← '+esc(back)+'</button>';
+  var h=(S.student && back===home) ? '' : '<button class="linkbtn" id="khBack" style="text-align:left;text-decoration:none;padding-left:0">← '+esc(back)+'</button>';   // the student app's Learn tab has no way "back" from its top
   if(typeof GP_KHMER_VOCAB==='undefined'){ if(!S.khLoading && !S.khError) setTimeout(khLoad_, 0); return h+'<h2>'+esc(khTitle_())+'</h2><div class="card"><p class="sub" style="margin:0">'+esc(S.khError ? t('The words could not load. Check your connection and try again.') : t('Loading…'))+'</p></div>'; }
   if(gr){
     if(!S.kh.gl && !S.kh.gb) h+=khHomeTopHtml_();

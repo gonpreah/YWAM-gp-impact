@@ -134,10 +134,12 @@ try {
   }
   {
     const { ctx, page } = await open({ fn: (a) => localStorage.setItem('gp-student', JSON.stringify(a)), arg: { user: j1.user, pin: j1.token } }, '/teams.html?student=1');
-    ok('the student app: My outreach team, with the team’s mix', !!(await page.$('#stuOutreach [data-dtcteam]')) && !!(await page.$('#stuOutreach [data-dtcmix]')));
-    ok('… and Share Jesus · my QR, and the good news in four steps', !!(await page.$('#stuEvQr')) && (await page.$eval('#stuGospel', e => e.getAttribute('href'))) === 'gospel.html');
+    await page.click('nav.bottom [data-tab="stuteam"]'); await page.waitForTimeout(600);
+    ok('the student app: Team opens on My outreach team, with the team’s mix', !!(await page.$('#stuOutreach [data-dtcteam]')) && !!(await page.$('#stuOutreach [data-dtcmix]')));
+    await page.click('nav.bottom [data-tab="stushare"]'); await page.waitForTimeout(600);
+    ok('… and Share: my QR, and the good news in four steps', !!(await page.$('#saQr')) && !!(await page.$('#saGospel')));
     if (SHOTS) { const el = await page.$('#sec-outreach'); if (el) await el.scrollIntoViewIfNeeded(); await page.screenshot({ path: SHOTS + '/student.png', fullPage: true }); }
-    await page.click('#stuEvQr'); await page.waitForSelector('#evSheet #evQr svg', { timeout: 8000 }).catch(() => {});
+    await page.click('#saQr'); await page.waitForSelector('#evSheet #evQr svg', { timeout: 8000 }).catch(() => {});
     ok('… which opens their own QR', !!(await page.$('#evSheet #evQr svg')));
     if (SHOTS) await page.screenshot({ path: SHOTS + '/student-qr.png' });
     await ctx.close();

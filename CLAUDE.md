@@ -1484,6 +1484,24 @@ Live (students aren't beta testers). **HR has no Students tab any more**: everyt
   the counts. The student app stamps its first open (`opened` on `stu:<id>`, studentCall getMyBoot); `stuOpened_` also counts anything saved
   there before the stamp. `appGroups_` members and `schoolStudents` carry `inApp`; `joined` still means "has an account". Khmer §271.
 
+## The student app's tabs: Share · Learn · Team (teams/64-stuapp.js, Dec 2026, Uriah)
+"An evangelism tab … the link with the Jesus film … the QR … the 4 spiritual truths … little tools for evangelism … their English Khmer
+language tool … their team tool … their school breakdown of how their strengths are … their outreach team … very friendly … the 3 months
+they're in class, not only outreach."
+- **The bar**: My Home · 📣 Share (`stushare`) · Learn (`khmer`, Learn Khmer / English as it is — no ← at its top for a student) · 👥 Team
+  (`stuteam`) · Library. Schedules left the bar: they are on My Home's card and in ☰ (`sched`). `STUDENT_VIEWS` has the three.
+- **Share** (`stuShareHtml_`, `#saPage`): three big doors — the good news in four steps (`#saGospel` → gospel.html in a full-screen sheet in
+  the app, `#saGospelRoot`), the JESUS film (`#saFilm`: the campus invite page's video link from `evMyRef`'s `page`, asked once when Share
+  opens, else jesusfilm.org's Khmer page; `#saFilmShare` sends it), my QR (`#saQr` → evOpenMine_); this week's counts (talked about Jesus,
+  prayed with someone, shared the good news, `[data-sacount]`); four tools (`[data-satool]`): my story (three parts), conversation
+  starters (one at a time, English and Khmer), people I'm praying for (first names, "I shared with them"), a prayer to pray together.
+  **Counts, story and names stay on the phone** (`gp-stu-share:<id>`), never sent. My Home has one card to it (`.saHomeGo`).
+- **Team** (`stuTeamHtml_`): my tests (aboutMeHtml_; the tests' ← comes back here, `pgBack_`), then **My class | Outreach team**
+  (`[data-saseg]`): the class's strengths (stuClassHtml_) and the outreach team (stuOutreachHtml_), or a line that it shows here once the
+  leaders make the teams (`#saNoOut`). Opens on the outreach team when there is one. My Home no longer shows class, outreach or About me.
+- Admin → User view → What they can see has **Share** and **Learn** for students (`share`, `khmer` in VIEW_FEATURES / UV_ACCESS).
+- Words inline {en, km} (`SA_TX`), Khmer a draft. tests/test-student-app-ui.mjs (`STUAPP_SHOTS=<folder>`). sw.js SHELL v76.
+
 ## A school as a group, with one link into the app (Dec 2026, Andrew)
 "What we do for teams portal and the impact app, I want to do the same for the DTS and other training schools … for each school
 like DTS 2027 … make it easy to make link for app for the individuals of students … view the current applicants for the DTS Jan

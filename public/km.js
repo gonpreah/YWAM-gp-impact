@@ -21,6 +21,7 @@
     t() falls back to the English key when a string is missing, so adding entries
     is always safe and never breaks a page.  */
 var PENDING_KM = {
+  "Share Jesus — the good news, the JESUS film, their QR, little tools": "ចែកចាយអំពីព្រះយេស៊ូវ — ដំណឹងល្អ ខ្សែភាពយន្តព្រះយេស៊ូវ កូដ QR របស់ពួកគេ និងឧបករណ៍តូចៗ",
   "Take them out of the student app": "ដកពួកគេចេញពីកម្មវិធីសិស្ស",
   "For someone on staff who joined by mistake, or a student who should not be here. Their student account is deleted and every phone signed in with it is signed out; their Gmail is free to connect to their staff account.": "សម្រាប់បុគ្គលិកដែលបានចូលរួមដោយច្រឡំ ឬសិស្សដែលមិនគួរនៅទីនេះ។ គណនីសិស្សរបស់ពួកគេត្រូវបានលុប ហើយទូរស័ព្ទទាំងអស់ដែលបានចូលជាមួយវាត្រូវចាកចេញ។ Gmail របស់ពួកគេអាចភ្ជាប់ទៅគណនីបុគ្គលិករបស់ពួកគេបាន។",
   "Disconnect their account": "ផ្ដាច់គណនីរបស់ពួកគេ",

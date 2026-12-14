@@ -662,7 +662,7 @@ function uviewHtml_(){
    that kind. Saved at once (adminViewAccess); the server refuses what is off. */
 var UV_ACCESS=[
   { kind:'team', icon:'🧭', title:'Short-term teams', items:[['outreach','Outreach schedule'],['numbers','Our numbers'],['sched','Chores & meals'],['resources','Resources'],['socials','Stay connected (our socials)'],['khmer','Learn Khmer'],['bible','Bible — the verse of the day and reading plans'],['invite','Invite QR, for sharing the gospel'],['tests','Our strengths — the personality, strengths, gifts and energy tests'],['hunt','Scavenger hunt'],['churches','Churches near us']] },
-  { kind:'student', icon:'🎓', title:'Students', items:[['sched','Schedules'],['library','Library'],['goals','Weekly goals'],['habits','Habits'],['mentor','Their mentor'],['aboutme','About me (personality and strengths)'],['class','My class (classmates and their strengths)']] }];
+  { kind:'student', icon:'🎓', title:'Students', items:[['sched','Schedules'],['library','Library'],['goals','Weekly goals'],['habits','Habits'],['mentor','Their mentor'],['aboutme','About me (personality and strengths)'],['class','My class (classmates and their strengths)'],['share','Share Jesus — the good news, the JESUS film, their QR, little tools'],['khmer','Learn Khmer / English']] }];
 function uvAccessHtml_(){
   var A=S.uvAcc;
   var h='<h3 style="margin-top:22px">✅ '+esc(t('What they can see'))+'</h3><p class="sub">'+esc(t('Tick what short-term teams and students can open in their app. It changes for everyone of that kind at once. Staff see what their ministry and role allow.'))+'</p>';

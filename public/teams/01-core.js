@@ -292,7 +292,7 @@ var REQUEST_TIMEOUT_MS = 20000;
    studentCall, which knows only these; anything else answers "no" right here.
    What they save lives in their own place on the server, apart from staff data. */
 var STUDENT_FNS_C={ evMyRef:1, getMyBoot:1, saveGoals:1, saveDaily:1, saveMyHabits:1, saveMyPersonality:1, saveMyGStrengths:1, libSaveReads:1, getMySchedules:1, getDuty:1, studentSetMentor:1 };
-var STUDENT_VIEWS=['week','sched','library','ptest','ptype','gtest','gstr'];
+var STUDENT_VIEWS=['week','sched','library','ptest','ptype','gtest','gstr','stushare','stuteam','khmer'];
 function gpStudentArgs_(fn, args){ args=args||[]; return [args[0], args[1], fn, args.slice(2)]; }
 function run(fn, args, onOk, onErr){
   if(S.stuPreview && fn!=='studentAdminView' && fn!=='schoolAppView'){   // an admin looking at a student's app: nothing goes out, nothing is saved (but the view itself, live — ↻ and See it as)
@@ -1157,7 +1157,7 @@ function render(){
   if(gpTasksApp_()){ gpTaRender_(hb, nav); return; }
   if(S.teamApp){ teamAppRender_(hb, nav); return; }   // a short-term team's own view (43-teamapp.js)
   var notifN = (S.guest || S.student) ? 0 : visibleNotifItems_().length;
-  if(S.student && (STUDENT_VIEWS.indexOf(S.view)===-1 || (S.view==='sched' && !sOn_('sched')) || (S.view==='library' && !sOn_('library')))) S.view='week';
+  if(S.student && (STUDENT_VIEWS.indexOf(S.view)===-1 || (S.view==='sched' && !sOn_('sched')) || (S.view==='library' && !sOn_('library')) || (S.view==='stushare' && !sOn_('share')) || (S.view==='khmer' && !sOn_('khmer')))) S.view='week';
   if(S.board){ if(BOARD_VIEWS.indexOf(S.view)===-1) S.view='bdover'; }
   else if(S.guest && GUEST_VIEWS.indexOf(S.view)===-1) S.view='week';
   hb.innerHTML = ((S.guest || S.student || S.board || S.stuPreview) ? '' : gpFindBtnHtml_())+'<button class="hbtn" id="langBtn">'+(LANG==='km'?'EN':'ខ្មែរ')+'</button>'+ ((S.guest || S.student) ? '' :
@@ -1176,6 +1176,9 @@ function render(){
      original mockup pairing so each tab's icon actually matches its name. */
   var NAV_SVG_OPEN = '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">';
   var NAV_ICONS = {
+    stushare: NAV_SVG_OPEN+'<path d="M3 11v2a1 1 0 0 0 1 1h2l5 4V6L6 10H4a1 1 0 0 0-1 1z"/><path d="M15.5 8.5a5 5 0 0 1 0 7"/><path d="M18.5 5.5a9 9 0 0 1 0 13"/></svg>',
+    khmer: NAV_SVG_OPEN+'<path d="M4 5h9M8.5 3v2M6 5c.5 3 2.5 5.5 5.5 7M11 5c-.8 3.6-3.4 6.4-7 8"/><path d="M12.5 21l4-9 4 9M14 18h5"/></svg>',
+    stuteam: NAV_SVG_OPEN+'<circle cx="9" cy="8" r="3.2"/><circle cx="17" cy="9" r="2.6"/><path d="M3.5 20c.6-3.4 3-5.4 5.5-5.4s4.9 2 5.5 5.4"/><path d="M15 14.8c2.6-.3 4.7 1.4 5.3 4.6"/></svg>',
     report: NAV_SVG_OPEN+'<path d="M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9z"/><path d="M14 3v6h6"/><path d="M8 17v-3M12 17v-6M16 17v-2"/></svg>',
     base: NAV_SVG_OPEN+'<ellipse cx="12" cy="6" rx="8" ry="3"/><path d="M4 6v12c0 1.7 3.6 3 8 3s8-1.3 8-3V6"/><path d="M4 12c0 1.7 3.6 3 8 3s8-1.3 8-3"/></svg>',
     week: NAV_SVG_OPEN+'<path d="M3 10.5 12 3l9 7.5"/><path d="M5 9.5V21h14V9.5"/></svg>',
@@ -1197,7 +1200,7 @@ function render(){
   var tabs=[['week','My Home'],['ministry','My Ministry'],['team','Team'+(reqN?' ('+reqN+')':'')],['health','Health'],['profile','Profile']];
   if(typeof HOME_FOCUS!=='undefined' && HOME_FOCUS) tabs=tabs.filter(function(x){ return x[0]!=='health'; });   // four, roomier (Dec 2026, Uriah): the tasks are on My Home, Health and GP Calendar/Tasks in ☰
   if(S.board) tabs=[['bdover','Overview'],['bdcamp','Campuses'],['bdfin','Finances'],['bdroom','Board room'],['report','Report']];   // YWAM GP and the Library are in ☰
-  else if(S.student) tabs=[['week','My Home']].concat(sOn_('sched') ? [['sched','Schedules']] : [], sOn_('library') ? [['library','Library']] : []);
+  else if(S.student) tabs=[['week','My Home']].concat(sOn_('share') ? [['stushare','Share']] : [], sOn_('khmer') ? [['khmer','Learn']] : [], [['stuteam','Team']], sOn_('library') ? [['library','Library']] : []);   // Dec 2026 (Uriah): Share · Learn · Team (64-stuapp.js); Schedules are on My Home's card and in ☰
   else if(S.guest) tabs=[['week','Look around'],['base','Base'],['team','Team'],['health','Health'],['library','Library']];
   nav.classList.remove('hidden');
   nav.innerHTML = tabs.map(function(tab){
@@ -1229,6 +1232,8 @@ function render(){
   else if(S.view==='prayer') m.innerHTML=prayerHtml_();
   else if(S.view==='icp') m.innerHTML=icpPageHtml_();   // Wednesday intercession and the fast, for everyone (25-intercession.js)
   else if(S.view==='khmer') m.innerHTML=khmerHtml_();
+  else if(S.view==='stushare') m.innerHTML=stuShareHtml_();   // the student app's Share tab (64-stuapp.js)
+  else if(S.view==='stuteam') m.innerHTML=stuTeamHtml_();
   else if(S.view==='p360') m.innerHTML=p360Html_();
   else if(S.view==='shunt') m.innerHTML=shPageHtml_();
   else if(S.view==='dtscoach') m.innerHTML=dtcHtml_();   // DTS outreach teams and their strengths (63-dtscoach.js)   // the staff scavenger hunt (end of 43-teamapp.js)
@@ -1597,7 +1602,7 @@ function renderMenu(){
   ] : S.stuPreview ? [
     { title:'', items:(sOn_('library') ? [it('library', t('Library'))] : []).concat([it('stuexit', t((function(){ try { return sessionStorage.getItem('gp-stu-back-mm'); } catch(e){ return null; } })() ? 'Back to My Ministry' : 'Back to Admin'))]) }
   ] : S.student ? [
-    { title:'', items:(sOn_('library') ? [it('library', t('Library'))] : []).concat([it('stuportal', t('My application (portal)')), it('boardlogout', t('Log out'))]) }
+    { title:'', items:(sOn_('sched') && typeof dutyHtml==='function' ? [it('sched', t('Weekly schedules'))] : []).concat(sOn_('library') ? [it('library', t('Library'))] : [], [it('stuportal', t('My application (portal)')), it('boardlogout', t('Log out'))]) }
   ] : S.board ? [
     { title:'', items:[it('bdhub', t('Overview')), it('ywamgp', t('YWAM GP')), it('base', t('Base')), it('qreport', t('Quarterly report')), it('p360', t('360 reviews')), it('library', t('Library')), it('boardlogout', t('Log out'))] }
   ] : S.guest ? [

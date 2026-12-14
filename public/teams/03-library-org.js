@@ -63,8 +63,8 @@ function aboutMeHtml_(){
 }
 /* ☰ → About me (Dec 2026, Andrew: it left My Home): Personality and Strengths, and 360 reviews while something waits */
 /* opened from About me, the personality and strengths screens go back there; from My Home or Tests, to My Home */
-function pgBack_(){ return S.teamApp ? 'tests' : S.aboutCame ? 'aboutme' : 'week'; }
-function pgBackLabel_(){ return S.teamApp ? t('Our strengths') : S.aboutCame ? t('About me') : t('My Home'); }
+function pgBack_(){ return S.teamApp ? 'tests' : S.student ? 'stuteam' : S.aboutCame ? 'aboutme' : 'week'; }
+function pgBackLabel_(){ return S.teamApp ? t('Our strengths') : S.student ? t('Team') : S.aboutCame ? t('About me') : t('My Home'); }
 function aboutPageHtml_(){
   return '<button class="linkbtn" id="aboutBack" data-tab="week" style="text-align:left;text-decoration:none;padding-left:0">← '+esc(t('My Home'))+'</button>'+
     '<h2>🧭 '+esc(t('About me'))+'</h2>'+aboutMeHtml_().replace(/^<h3[^>]*>.*?<\/h3>/, '');
