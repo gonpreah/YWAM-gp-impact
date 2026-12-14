@@ -2902,6 +2902,29 @@ finished, joined, left, applications sent in and accepted (the portal, by audien
 top of the Campus Leadership Overview (`dsHtml_`, `#dsCard`, `[data-dsgroup]`, `[data-dsrow]`) and as My Home's Scorecard widget for them.
 `getDirScore` reads it again. tests/test-dir-score.mjs.
 
+## My scorecard, and the stars — in beta, part `myscore` (end of teams/60-homew.js; api.js myScore*, rockStar; Dec 2026, Uriah)
+"On the My homepage, it's the scorecard and the rocks for that person's individual role … up to 3 of their personal rocks and scorecards, like
+just click a star … those are the ones that then go into the shared leaders' scorecards and rocks that we're all going to track together in the
+leadership EOS meeting." So: **My Home = my own role's**, **My Ministry (Campus Leadership) = what the team shares**.
+- **The boot's `myScore`** (`myScoreGlance_`, Campus Leadership members only — `myRole_`; `myScore:<campus>` in BOOT_KEYS): {role, weeks (13, newest
+  first), rows, stars, max 3}. A Campus Director's rows are the app's numbers (`MEET_APP`) for their staff (international, Cambodian or both) and
+  the campus; a department director's are that department's people (`MY_DEPT_KINDS`: staff, 1-on-1s held, check-ins answered, used the app, set
+  goals — `myDeptVals_`) and every number its ministries gave a weekly goal (`metric:Dept|Ministry|Metric`, `fixed`: the ministry's goal).
+  Counted on every read; nothing typed; nobody named.
+- **Blob `myScore:<campus>`** = {people: {staffId: {goals: {key: {goal, dir}}, stars: [key]}}}; `myScoreSave(user, pin, {stars?, goals?})` (only
+  what is sent changes; `too_many_stars`; `beta` unless a tester or opened; `not_authorized` outside Campus Leadership).
+- **A starred number is a row of the meeting's scorecard**: `meetScoreRows_` adds `myStarRows_` (id `st:<key>`, `src:'star'`, `star`, `owner`,
+  `owners`; one row a number; not one the scorecard already has as its own app / metric row). Read only there (`lmScoreRowHtml_`: no Edit, no
+  box, "⭐ starred by …"); the 15-row cap counts only the meeting's own rows.
+- **A starred rock** (`rockStar(user, pin, id, on)`: my own rock, this quarter or next, three a quarter): `star` on the rock. `rocksSeen_` then
+  sends a starred personal (`_me`) rock to Campus Leadership of its campus too — nobody else. Leadership's Rocks lead with **⭐ Starred by each
+  leader** (`#rkStarred`, in `rkLeadGroupsHtml_`, read only there).
+- **The page** (`msOn_()`): My Home's Scorecard widget (`msWidgetHtml_`, `[data-hwms]`, top four, starred first) and its page `#msCard`: a row a
+  number (`[data-msrow]`): ☆/★ (`[data-msstar]`), the name, thirteen weeks green / red oldest first (`.msStrip`), last week's figure against its
+  goal; **Set my goals** (`#msGoals` → `#msGoalsForm`, `[data-msgoal]`, `[data-msdir]`, `#msGoalsSave`); the Campus Directors' detail folded
+  (`details.msMore`). Under my rocks on My Home: `#msRockStars`, a chip a rock (`[data-msrock]`). Words inline {en, km} (`MS_TX`).
+- tests/test-my-score.mjs (server), test-vision.mjs (the page; `HW_SHOTS`).
+
 ## The leadership meeting's scorecard can count itself (api.js MEET_APP, Dec 2026, Uriah)
 "Put the real numbers up for the scorecard … in the quarter 4 Poipet EOS meeting." A scorecard row may be **📱 Counted by the app**
 (`src:'app'`, `app` = a key of `MEET_APP`: international / Cambodian staff, 1-on-1s held for each, weekly check-ins answered, staff who

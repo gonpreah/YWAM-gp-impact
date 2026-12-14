@@ -96,6 +96,7 @@ function hwWidgetsHtml_(){
         return '<div class="hwLine'+(late?' late':'')+'" data-hwtask><span class="hwLChk"></span><span class="hwLTxt">'+esc(x.title)+'</span><span class="hwLWhen">'+esc(when)+'</span></div>'; }).join('')+'</div>'+more(tl.length-3)
       : '<div class="hwEmpty">'+esc(hw_('noTasks'))+'</div>')+
     '<div class="hwSub">'+esc(hw_('openN',{n:T.open})+(T.due ? ' · '+hw_('today')+' '+T.due : ''))+'</div></button>';
+  if(msOn_()) return h+msWidgetHtml_()+'</div>';   // a leader's own role scorecard (beta part myscore)
   if(C && C.dir){ var D=S.dirScore, g=Object.keys(D.groups)[0], G=D.groups[g], CL=dsClear_();
     var ln=function(l, v){ return '<div class="hwLine hwDs" data-hwds><span class="hwLTxt">'+esc(l)+'</span><span class="hwLWhen"><b>'+esc(v)+'</b></span></div>'; };
     h+='<button class="hwW hwText" data-hmw="score"><div class="hwTop"><span class="hwName">📊 '+esc(hw_('score'))+'</span></div><div class="hwLines">'+
@@ -115,6 +116,7 @@ function hwPageBody_(k){
     var later=hwMyTasks_().filter(function(x){ return !x.due || x.due>end; });
     return hmTodayHtml_().replace(/<div class="hmHabits">[\s\S]*<\/div><\/div>$/, '</div>')+(wkList.length ? '<div class="card hmCard" id="hmWeekTasks"><div class="hmSub" style="margin-top:0">'+esc(hm_('wTasks'))+'</div>'+wkList.map(hmTaskRow_).join('')+'</div>' : '')+
       (later.length ? '<div class="card hmCard" id="hwLaterTasks"><div class="hmSub" style="margin-top:0">'+esc(hw_('laterTasks'))+'</div>'+later.map(hmTaskRow_).join('')+'</div>' : ''); }
+  if(k==='score' && msOn_()) return msPageHtml_();
   if(k==='score' && S.dirScore && S.dirScore.groups) return dsHtml_()+(hwLeadScore_() ? '<button class="btn ghost" id="hwOpenMeet">'+esc(hw_('openMeet'))+'</button>' : '');
   if(k==='score' && hwLeadScore_()){ var C=hwLeadScore_(), num=function(v){ return v==null ? '—' : String(Math.round(Number(v)*100)/100); };
     return '<div class="card" id="hwLeadScore"><div class="hmSub" style="margin-top:0">'+esc(hw_('leadScore'))+'</div>'+
@@ -277,4 +279,103 @@ function dsHtml_(){
   var gs=Object.keys(D.groups);
   return '<div class="card dsCard" id="dsCard"><div class="goalCardTitle" style="margin-bottom:2px">📊 '+esc(ds_('title'))+'</div><p class="hint" style="margin:0 0 6px">'+esc(ds_('auto'))+'</p>'+
     gs.map(function(g){ return dsGroupHtml_(g, D); }).join('')+(D.unsaid ? '<p class="hint" style="margin:8px 0 0">'+esc(ds_('unsaid',{n:D.unsaid}))+'</p>' : '')+'</div>';
+}
+
+/* ---------- My scorecard, and the stars (beta part `myscore`; Dec 2026, Uriah: "on the My homepage, it's the scorecard and the rocks
+   for that person's individual role … click a star … those are the ones that then go into the shared leaders' scorecards and rocks
+   that we're all going to track together in the leadership EOS meeting") ----------
+   The boot's myScore (api.js myScoreGlance_; Campus Leadership only): {role, weeks (newest first), rows [{key, kind app | dept | metric,
+   name, goal, dir, fixed, star, vals}], stars, max}. Every number is counted by the app. Drawn as My Home's Scorecard widget and its
+   page (#msCard): a row a number — its star, its name, thirteen weeks of green / red (oldest first), last week's figure against its
+   goal. A star (three at most) puts the number on the leadership meeting's scorecard (the server adds it as a read-only row); a
+   star on one of my rocks (#msRockStars under my rocks) shows it with leadership's rocks. Goals for the app's numbers are my own
+   (#msGoals); a ministry's number keeps the goal the ministry set on its Scorecard. */
+var MS_TX = {
+  title:{en:'My scorecard',km:'តារាងពិន្ទុរបស់ខ្ញុំ'}, lastWk:{en:'last week',km:'សប្តាហ៍មុន'},
+  auto:{en:'Every number counts itself from the app — nothing to type.',km:'លេខនីមួយៗរាប់ដោយខ្លួនឯងពីកម្មវិធី — គ្មានអ្វីត្រូវវាយទេ។'},
+  starHow:{en:'★ Star up to {max}. Starred numbers go on the leadership team’s scorecard, tracked together in the meeting.',km:'★ ដាក់ផ្កាយបានដល់ {max}។ លេខដែលមានផ្កាយនឹងទៅលើតារាងពិន្ទុរបស់ក្រុមដឹកនាំ ដែលតាមដានជាមួយគ្នាក្នុងកិច្ចប្រជុំ។'},
+  starred:{en:'{n} of {max} starred',km:'បានដាក់ផ្កាយ {n} ក្នុងចំណោម {max}'},
+  max:{en:'{max} stars at most — take one off first.',km:'ផ្កាយច្រើនបំផុត {max} — សូមដកមួយចេញសិន។'},
+  starOn:{en:'On the leadership team’s scorecard — tap to take it off',km:'នៅលើតារាងពិន្ទុរបស់ក្រុមដឹកនាំ — ចុចដើម្បីដកចេញ'},
+  starOff:{en:'Star it: put it on the leadership team’s scorecard',km:'ដាក់ផ្កាយ៖ ដាក់លើតារាងពិន្ទុរបស់ក្រុមដឹកនាំ'},
+  noGoal:{en:'No goal yet',km:'មិនទាន់មានគោលដៅ'}, setGoals:{en:'Set my goals',km:'កំណត់គោលដៅរបស់ខ្ញុំ'}, goalsT:{en:'A goal for each week',km:'គោលដៅសម្រាប់សប្តាហ៍នីមួយៗ'},
+  atLeast:{en:'at least',km:'យ៉ាងតិច'}, atMost:{en:'at most',km:'យ៉ាងច្រើន'}, save:{en:'Save',km:'រក្សាទុក'}, cancel:{en:'Cancel',km:'បោះបង់'},
+  fixed:{en:'Its goal is set on the ministry’s Scorecard.',km:'គោលដៅរបស់វាកំណត់នៅលើតារាងពិន្ទុរបស់កិច្ចការបម្រើ។'},
+  onTarget:{en:'{d} of {n} on target · last week',km:'ត្រូវគោលដៅ {d} ក្នុងចំណោម {n} · សប្តាហ៍មុន'}, noGoals:{en:'Set goals to see green and red',km:'កំណត់គោលដៅដើម្បីឃើញបៃតង និងក្រហម'},
+  detail:{en:'All the detail',km:'ព័ត៌មានលម្អិតទាំងអស់'}, failed:{en:'Could not save — check your connection and try again.',km:'មិនអាចរក្សាទុកបានទេ — សូមពិនិត្យការតភ្ជាប់ ហើយព្យាយាមម្ដងទៀត។'},
+  starBy:{en:'starred by {who}',km:'ដាក់ផ្កាយដោយ {who}'},
+  rocksStarred:{en:'Starred by each leader',km:'ដាក់ផ្កាយដោយអ្នកដឹកនាំម្នាក់ៗ'}, ownRock:{en:'Their own rock',km:'ថ្មធំផ្ទាល់ខ្លួន'}, rockShared:{en:'Shared with the leadership team',km:'ចែករំលែកជាមួយក្រុមដឹកនាំ'},
+  rockStarsT:{en:'⭐ Share with the leadership team',km:'⭐ ចែករំលែកជាមួយក្រុមដឹកនាំ'},
+  rockStarsHow:{en:'Star up to {max} of your rocks. The leadership team sees them with its own rocks and tracks them in the meeting.',km:'ដាក់ផ្កាយលើថ្មធំរបស់អ្នកបានដល់ {max}។ ក្រុមដឹកនាំឃើញវាជាមួយថ្មធំរបស់ខ្លួន ហើយតាមដានក្នុងកិច្ចប្រជុំ។'},
+  app_staff_intl:{en:'International staff',km:'បុគ្គលិកបរទេស'}, app_staff_nat:{en:'Cambodian staff',km:'បុគ្គលិកខ្មែរ'},
+  app_oo_intl:{en:'1-on-1s held — international staff',km:'ការជួបមួយទល់មួយ — បុគ្គលិកបរទេស'}, app_oo_nat:{en:'1-on-1s held — Cambodian staff',km:'ការជួបមួយទល់មួយ — បុគ្គលិកខ្មែរ'},
+  app_debt_intl:{en:'Staff debt — international',km:'បំណុលបុគ្គលិក — បរទេស'}, app_debt_nat:{en:'Staff debt — Cambodian',km:'បំណុលបុគ្គលិក — ខ្មែរ'},
+  app_checkin:{en:'Weekly check-ins answered',km:'ការឆែកសុខភាពប្រចាំសប្តាហ៍បានឆ្លើយ'}, app_app:{en:'Staff who used the app',km:'បុគ្គលិកដែលបានប្រើកម្មវិធី'},
+  app_goals:{en:'Staff who set weekly goals',km:'បុគ្គលិកដែលបានកំណត់គោលដៅប្រចាំសប្តាហ៍'}, app_leaders:{en:'Ministries with a leader',km:'កិច្ចការបម្រើដែលមានអ្នកដឹកនាំ'},
+  dept_staff:{en:'Staff',km:'បុគ្គលិក'}, dept_oo:{en:'1-on-1s held',km:'ការជួបមួយទល់មួយបានធ្វើ'}, dept_checkin:{en:'Weekly check-ins answered',km:'ការឆែកសុខភាពប្រចាំសប្តាហ៍បានឆ្លើយ'},
+  dept_app:{en:'Staff who used the app',km:'បុគ្គលិកដែលបានប្រើកម្មវិធី'}, dept_goals:{en:'Staff who set weekly goals',km:'បុគ្គលិកដែលបានកំណត់គោលដៅប្រចាំសប្តាហ៍'}
+};
+function ms_(k, v){ var x=MS_TX[k]||{}, s=(typeof LANG!=='undefined' && LANG==='km' && x.km) ? x.km : (x.en||k); if(v) Object.keys(v).forEach(function(n){ s=s.split('{'+n+'}').join(v[n]); }); return s; }
+function msOn_(){ return typeof featureOn_==='function' && featureOn_('myscore') && !!(S.myScore && S.myScore.rows && S.myScore.rows.length); }
+/* a number's name in the reader's language: the app's numbers from MS_TX, a ministry's through the dictionary */
+function msLabel_(r){ if(r.kind==='app') return ms_('app_'+String(r.app||'').replace(':','_')); if(r.kind==='dept') return ms_('dept_'+r.what); return t(r.metric || r.mname || r.name || ''); }
+function msWhere_(r){ return r.kind==='metric' ? t(r.ministry||'') : r.kind==='dept' ? t(r.dept||'') : ''; }
+function msRowName_(r){ var w=msWhere_(r); return (w ? w+' — ' : '')+msLabel_(r); }   // one line, for the meeting's scorecard
+function msMoney_(r){ return r.kind==='app' && /^debt/.test(String(r.app||'')); }
+function msNum_(r, v){ if(v==null) return '—'; var n=Number(v), s=Math.abs(n)>=1000 ? Math.round(n).toLocaleString('en-US') : String(Math.round(n*100)/100); return (msMoney_(r) ? '$' : '')+s; }
+function msHit_(r, v){ if(v==null || r.goal==null) return null; return r.dir==='lte' ? v<=r.goal : v>=r.goal; }
+function msLastKey_(){ var w=(S.myScore && S.myScore.weeks) || []; return w[1] || w[0]; }
+/* starred first, then the ones with a goal, then the rest — each group in the server's order */
+function msRows_(){ var rows=(S.myScore && S.myScore.rows) || [], rank=function(r){ return r.star ? 0 : r.goal!=null ? 1 : 2; };
+  return rows.map(function(r, i){ return { r:r, i:i }; }).sort(function(a, b){ return rank(a.r)-rank(b.r) || a.i-b.i; }).map(function(x){ return x.r; }); }
+function msStripHtml_(r){ var wk=((S.myScore && S.myScore.weeks) || []).slice().reverse();
+  return '<span class="msStrip" aria-hidden="true">'+wk.map(function(k){ var v=r.vals ? r.vals[k] : null, o=msHit_(r, v); return '<i class="'+(o===true?'on':o===false?'off':v!=null?'had':'')+'"></i>'; }).join('')+'</span>'; }
+function msRowHtml_(r){ var last=msLastKey_(), v=r.vals ? r.vals[last] : null, o=msHit_(r, v), w=msWhere_(r);
+  return '<div class="msRow" data-msrow="'+esc(r.key)+'"><button class="msStar'+(r.star?' on':'')+'" data-msstar="'+esc(r.key)+'" aria-pressed="'+(!!r.star)+'" aria-label="'+esc(ms_(r.star?'starOn':'starOff'))+'" title="'+esc(ms_(r.star?'starOn':'starOff'))+'">'+(r.star?'★':'☆')+'</button>'+
+    '<div class="msMain"><div class="msName">'+esc(msLabel_(r))+(w ? ' <small>'+esc(w)+'</small>' : '')+'</div>'+msStripHtml_(r)+'</div>'+
+    '<div class="msVal"><b class="'+(o===true?'on':o===false?'off':'')+'">'+esc(msNum_(r, v))+(o===null ? '' : '<span class="msMark" aria-label="'+esc(o ? t('On track') : t('Off track'))+'">'+(o?' ✓':' ✗')+'</span>')+'</b>'+
+    '<small>'+(r.goal!=null ? (r.dir==='lte'?'≤ ':'≥ ')+esc(msNum_(r, r.goal)) : esc(ms_('noGoal')))+'</small></div></div>'; }
+function msGoalsFormHtml_(){ var rows=((S.myScore && S.myScore.rows) || []).filter(function(r){ return !r.fixed; }), anyFixed=((S.myScore && S.myScore.rows) || []).some(function(r){ return r.fixed; });
+  return '<div class="msGoalsForm" id="msGoalsForm"><div class="hmSub" style="margin-top:0">'+esc(ms_('goalsT'))+'</div>'+rows.map(function(r){ var w=msWhere_(r);
+      return '<div class="msGoalRow"><span class="msGoalName">'+esc(msLabel_(r))+(w ? ' <small>'+esc(w)+'</small>' : '')+'</span>'+
+        '<select data-msdir="'+esc(r.key)+'" aria-label="'+esc(msLabel_(r))+'"><option value="gte"'+(r.dir!=='lte'?' selected':'')+'>≥ '+esc(ms_('atLeast'))+'</option><option value="lte"'+(r.dir==='lte'?' selected':'')+'>≤ '+esc(ms_('atMost'))+'</option></select>'+
+        '<input type="text" inputmode="decimal" data-msgoal="'+esc(r.key)+'" value="'+esc(r.goal==null?'':r.goal)+'" aria-label="'+esc(msLabel_(r))+'"></div>'; }).join('')+
+    (anyFixed ? '<p class="hint" style="margin:6px 0 0">'+esc(ms_('fixed'))+'</p>' : '')+
+    '<div class="btnRow" style="margin-top:10px"><button class="btn" id="msGoalsSave">'+esc(ms_('save'))+'</button><button class="btn ghost" id="msGoalsCancel">'+esc(ms_('cancel'))+'</button></div></div>'; }
+function msCardHtml_(){ var M=S.myScore, n=(M.stars||[]).length;
+  return '<div class="card msCard" id="msCard"><div class="lmRowHead"><div class="goalCardTitle">📊 '+esc(ms_('title'))+' · '+esc(ms_('lastWk'))+(typeof betaTag_==='function' ? betaTag_('myscore') : '')+'</div><span class="hint" id="msStarN">'+esc(ms_('starred',{n:n, max:M.max||3}))+'</span></div>'+
+    '<p class="hint" style="margin:0 0 4px">'+esc(ms_('auto'))+' '+esc(ms_('starHow',{max:M.max||3}))+'</p>'+
+    (S.msGoalsOpen ? msGoalsFormHtml_() : msRows_().map(msRowHtml_).join('')+'<button class="linkbtn inline" id="msGoals" style="margin-top:8px">🎯 '+esc(ms_('setGoals'))+'</button>')+'</div>'; }
+function msWidgetHtml_(){ var rows=msRows_(), last=msLastKey_(), goal=rows.filter(function(r){ return r.goal!=null; }), on=goal.filter(function(r){ return msHit_(r, r.vals[last])===true; }).length;
+  return '<button class="hwW hwText" data-hmw="score"><div class="hwTop"><span class="hwName">📊 '+esc(hw_('score'))+'</span>'+(goal.length ? '<span class="hwChip">'+on+'/'+goal.length+'</span>' : '')+'</div><div class="hwLines">'+
+    rows.slice(0,4).map(function(r){ var v=r.vals[last], o=msHit_(r, v);
+      return '<div class="hwLine hwDs" data-hwms><span class="hwLTxt">'+(r.star?'★ ':'')+esc(msLabel_(r))+'</span><span class="hwLWhen"><b class="msW '+(o===true?'on':o===false?'off':'')+'">'+esc(msNum_(r, v))+'</b></span></div>'; }).join('')+
+    '</div><div class="hwSub">'+esc(goal.length ? ms_('onTarget',{d:on, n:goal.length}) : ms_('noGoals'))+'</div></button>'; }
+function msPageHtml_(){ var ds=(S.dirScore && S.dirScore.groups) ? '<details class="msMore"><summary>'+esc(ms_('detail'))+'</summary>'+dsHtml_()+'</details>' : '';
+  return msCardHtml_()+ds+(hwLeadScore_() ? '<button class="btn ghost" id="hwOpenMeet">'+esc(hw_('openMeet'))+'</button>' : ''); }
+/* my rocks, to star (under them on My Home's rocks page): not leadership's own, which the team already shares */
+function msRockStarsHtml_(rocks){ if(!(typeof featureOn_==='function' && featureOn_('myscore') && S.myScore)) return '';
+  var list=(rocks||[]).filter(function(r){ return r.dept!==BL_DEPT; }); if(!list.length) return '';
+  var max=S.myScore.max||3, n=list.filter(function(r){ return r.star; }).length;
+  return '<div class="msRockStars" id="msRockStars"><div class="hmSub">'+esc(ms_('rockStarsT'))+' <span class="hint">'+esc(ms_('starred',{n:n, max:max}))+'</span></div><p class="hint" style="margin:0 0 6px">'+esc(ms_('rockStarsHow',{max:max}))+'</p>'+
+    list.map(function(r){ return '<button class="hospChip msRockChip'+(r.star?' on':'')+'" data-msrock="'+esc(r.id)+'" aria-pressed="'+(!!r.star)+'">'+(r.star?'★ ':'☆ ')+esc(r.title)+'</button>'; }).join('')+'</div>'; }
+function msSave_(x, after){ if(S.msBusy) return; S.msBusy=true;
+  var fail=function(d){ S.msBusy=false; showMsg(d && d.err==='too_many_stars' ? ms_('max',{max:(S.myScore && S.myScore.max)||3}) : ms_('failed')); render(); };
+  run('myScoreSave',[S.auth.user,S.auth.pin,x],function(d){ if(!d || !d.ok) return fail(d); S.msBusy=false; if(d.myScore) S.myScore=d.myScore; if(after) after(); render(); }, function(){ fail(null); }); }
+function bindMyScore_(){
+  if(!(typeof featureOn_==='function' && featureOn_('myscore') && S.myScore)) return;
+  document.querySelectorAll('[data-msstar]').forEach(function(b){ b.onclick=function(){ var k=b.getAttribute('data-msstar'), M=S.myScore, cur=(M.stars||[]).slice(), i=cur.indexOf(k); gpTap();
+    if(i>-1) cur.splice(i,1); else { if(cur.length>=(M.max||3)){ showMsg(ms_('max',{max:M.max||3})); return; } cur.push(k); }
+    M.stars=cur; M.rows.forEach(function(r){ r.star=cur.indexOf(r.key)>-1; }); render();   // shown at once; the server's answer follows
+    msSave_({ stars:cur }); }; });
+  var g=document.getElementById('msGoals'); if(g) g.onclick=function(){ gpTap(); S.msGoalsOpen=true; render(); };
+  var gc=document.getElementById('msGoalsCancel'); if(gc) gc.onclick=function(){ S.msGoalsOpen=false; render(); };
+  var gs=document.getElementById('msGoalsSave'); if(gs) gs.onclick=function(){ var goals={};
+    document.querySelectorAll('[data-msgoal]').forEach(function(inp){ var k=inp.getAttribute('data-msgoal'), v=String(inp.value||'').replace(/[$,\s]/g,''), sel=document.querySelector('[data-msdir="'+k.replace(/"/g,'\\"')+'"]');
+      if(v!=='' && !isNaN(Number(v))) goals[k]={ goal:Number(v), dir:sel ? sel.value : 'gte' }; });
+    msSave_({ goals:goals }, function(){ S.msGoalsOpen=false; }); };
+  document.querySelectorAll('[data-msrock]').forEach(function(b){ b.onclick=function(){ if(S.msBusy) return; var id=b.getAttribute('data-msrock'), on=b.getAttribute('aria-pressed')!=='true'; gpTap(); S.msBusy=true;
+    run('rockStar',[S.auth.user,S.auth.pin,id,on],function(d){ S.msBusy=false;
+        if(d && d.ok && d.rocks) S.rocks=d.rocks; else showMsg(d && d.err==='too_many_stars' ? ms_('max',{max:d.max||3}) : ms_('failed')); render(); },
+      function(){ S.msBusy=false; showMsg(ms_('failed')); render(); }); }; });
 }

@@ -100,6 +100,7 @@ function rockHtml_(r, o){
   var lines=String(r.note||'').split('\n').map(function(x){ return x.trim(); }).filter(Boolean), sub=[];
   if(o.who) sub.push(r.owner ? '👤 '+esc(firstName_(staffName_(r.owner)) || t('Someone who has left')) : '🤝 '+esc(t('The team')));
   if(o.where) sub.push(esc(o.where));
+  if(r.star && typeof ms_==='function') sub.push('⭐ '+esc(ms_('rockShared')));
   var sc=r.scoreId ? rkScoreOf_(r.scoreId) : null; if(sc) sub.push('📊 '+esc(sc.name));
   var vg=r.goalId && typeof vsGoal_==='function' ? vsGoal_(r.goalId) : null; if(vg) sub.push('🎯 '+esc(vg.title));   // the year's goal it serves (58-vision.js)
   var note = !lines.length ? '' : lines.length<=2 ? '<div class="rowSub rkNote">'+esc(lines.join('\n'))+'</div>'
@@ -246,6 +247,10 @@ function lmLeagueHtml_(){
 /* leadership's rocks on a campus, by person — the team's first (as the meeting lays them out) */
 function rkLeadGroupsHtml_(campus, edit, which){
   var rocks=rocksFor_(campus, BL_DEPT, '', which), owners=[], seen={}, h='';
+  /* what each leader starred from their own rocks (beta part myscore): the team tracks these too */
+  var Qs=rkQ_(which), starred=rocksAll_().filter(function(r){ return r.star && r.campus===campus && r.dept!==BL_DEPT && r.year===Qs.year && r.q===Qs.q; });
+  if(starred.length && typeof ms_==='function') h+=rkGroupHtml_({ campus:campus, dept:'_star', ministry:'', rocks:starred, edit:false, add:false, who:true, title:'⭐ '+esc(ms_('rocksStarred')),
+    where:function(r){ return r.dept===ME_ROCK ? ms_('ownRock') : t(r.ministry||r.dept); } }).replace('class="card rkGroup"', 'class="card rkGroup rkStarred" id="rkStarred"');
   rocks.forEach(function(r){ var k=r.owner||''; if(!seen[k]){ seen[k]=1; owners.push(k); } });
   owners.sort(function(a,b){ return a==='' ? -1 : b==='' ? 1 : String(staffName_(a)).localeCompare(String(staffName_(b))); });
   if(owners.indexOf('')===-1) owners.unshift('');

@@ -159,7 +159,7 @@ async function open(user, beta) {
   await page.evaluate(() => { S.view = 'ywamgp'; render(); }); await page.waitForTimeout(300);
   ok('… then the vision card shows, tagged 🧪 Beta', !!(await page.$('#vsCard')));
   await page.evaluate(() => { S.view = 'beta'; render(); }); await page.waitForTimeout(300);
-  ok('☰ → Beta lists what is in beta, each 🧪', (await page.$$('[data-betarow]')).length === 10 && /In beta/.test(await page.textContent('[data-betarow="vision"]')));
+  ok('☰ → Beta lists what is in beta, each 🧪', (await page.$$('[data-betarow]')).length === 11 && /In beta/.test(await page.textContent('[data-betarow="vision"]')));
   page.on('dialog', (d) => d.accept());
   await page.click('[data-betarel="vision|1"]'); await page.waitForTimeout(800);
   ok('an admin opens the Vision to everyone', mem.beta && mem.beta.open && !!mem.beta.open.vision && /Open to everyone/.test(await page.textContent('[data-betarow="vision"] .betaState')));
@@ -210,7 +210,7 @@ async function open(user, beta) {
   ok('beta follows live: the round habits with their ▾, and the line between the card’s parts', !!(await page.$('.myHero #sec-habits.dhSleek .dhDot')) && !!(await page.$('#dhMore')) && !(await page.$('.myHero #sec-habits .hRun')) && await page.$eval('.myHero .dashBlock[data-dashblock="row:habits"]', (e) => getComputedStyle(e).borderTopStyle === 'solid'));
   if (process.env.HW_SHOTS) { fs.mkdirSync(process.env.HW_SHOTS, { recursive: true }); await page.screenshot({ path: process.env.HW_SHOTS + '/beta-top.png', clip: { x: 0, y: 0, width: 390, height: 760 } }); }
   ok('… its numbers stay inside the box', await page.$eval('#hmWidgets [data-hmw="score"]', (w) => { const r = w.getBoundingClientRect(); return [...w.querySelectorAll('[data-hwds] .hwLWhen, [data-hwds] .hwLTxt')].every((x) => { const b = x.getBoundingClientRect(); return b.right <= r.right - 4 && b.left >= r.left; }); }));
-  ok('… a Campus Director’s Scorecard is the directors’ scorecard (only what the app counts); empty rocks, goals and tasks say so', !!(await page.$('#hmWidgets [data-hmw="score"] [data-hwds]')) && (await page.$$eval('#hmWidgets .hwSub', (e) => e.every((x) => x.textContent.trim()))));
+  ok('… a Campus Director’s Scorecard is their own role’s numbers (only what the app counts); empty rocks, goals and tasks say so', (await page.$$('#hmWidgets [data-hmw="score"] [data-hwms]')).length === 4 && (await page.$$eval('#hmWidgets .hwSub', (e) => e.every((x) => x.textContent.trim()))));
   /* rocks, goals and tasks show what was written (Dec 2026, Andrew) — made-up words */
   await page.evaluate(() => new Promise((res) => { const Q = rkQ_('now'); let n = 0; const done = () => { if (++n === 4) res(); };
     run('saveRock', [S.auth.user, S.auth.pin, { campus: S.me.campus, dept: '_me', ministry: '', title: 'Plan the January staff retreat', owner: S.me.id, year: Q.year, q: Q.q, status: 'on', pct: 40 }], (d) => { if (d && d.rocks) S.rocks = d.rocks; done(); }, done);
@@ -233,7 +233,7 @@ async function open(user, beta) {
           run('getMyBoot', [S.auth.user, S.auth.pin], (b) => { S.leadScore = b.leadScore; res(); }, res); }, res); }, res); }, res);
   })); await page.evaluate(() => render()); await page.waitForTimeout(300);
   ok('… the tasks widget lists every open task of mine, one with no day too', /Think about the retreat venue/.test(await wt('tasks')), await wt('tasks'));
-  ok('… the leadership meeting’s scorecard is there too, for those who aren’t Campus Directors', await page.evaluate(() => { const d = S.dirScore; S.dirScore = null; const h = hwWidgetsHtml_(); S.dirScore = d; return /100%/.test(h) && /1 of 1/.test(h); }));
+  ok('… the leadership meeting’s scorecard is there too, for those who aren’t Campus Directors', await page.evaluate(() => { const d = S.dirScore, m = S.myScore; S.dirScore = null; S.myScore = null; const h = hwWidgetsHtml_(); S.dirScore = d; S.myScore = m; return /100%/.test(h) && /1 of 1/.test(h); }));
   await page.setViewportSize({ width: 820, height: 1180 }); await page.waitForTimeout(300);
   const hs = await page.$$eval('#hmWidgets [data-hmw]', (e) => e.map((x) => Math.round(x.getBoundingClientRect().height)));
   ok('… on an iPad the four widgets are one size', hs.length === 4 && Math.max(...hs) - Math.min(...hs) <= 1, hs.join(','));
@@ -242,7 +242,16 @@ async function open(user, beta) {
   await page.setViewportSize({ width: 390, height: 844 }); await page.waitForTimeout(200);
   await page.click('[data-hmw="score"]'); await page.waitForTimeout(900);
   if (process.env.HW_SHOTS) await page.screenshot({ path: process.env.HW_SHOTS + '/scorecard-page.png' });
-  ok('… opened, it is the directors’ scorecard, and a way to the meeting’s scorecard', !!(await page.$('#hmFull #dsCard [data-dsrow="clear"]')) && !!(await page.$('#hwOpenMeet')));
+  ok('… opened, it is my own scorecard: a row a number with thirteen weeks, the detail folded, and a way to the meeting’s', (await page.$$('#hmFull #msCard [data-msrow]')).length >= 7 && (await page.$$eval('#msCard [data-msrow] .msStrip', (e) => e.every((x) => x.children.length === 13))) && !!(await page.$('#hmFull details.msMore #dsCard [data-dsrow="clear"]')) && !!(await page.$('#hwOpenMeet')));
+  ok('… nothing wider than the phone', await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1));
+  /* stars: up to three of my numbers go on the leadership team's scorecard */
+  await page.click('[data-msstar="app:staff:intl"]'); await page.waitForTimeout(500);
+  ok('… a star on a number is kept, and it leads the list', (await page.$eval('#msCard [data-msrow]', (e) => e.getAttribute('data-msrow'))) === 'app:staff:intl' && !!(await page.$('[data-msstar="app:staff:intl"][aria-pressed="true"]')) && /1 of 3/.test(await page.textContent('#msStarN')) && (mem['myScore:siemreap'].people.cla.stars || []).join() === 'app:staff:intl', mem['myScore:siemreap']);
+  await page.click('#msGoals'); await page.waitForTimeout(200);
+  await page.fill('[data-msgoal="app:staff:intl"]', '1'); await page.click('#msGoalsSave'); await page.waitForTimeout(500);
+  ok('… a goal of my own turns its weeks green or red', /≥ 1/.test(await page.textContent('[data-msrow="app:staff:intl"] .msVal')) && (await page.$$('[data-msrow="app:staff:intl"] .msStrip i.on, [data-msrow="app:staff:intl"] .msStrip i.off')).length >= 1, await page.textContent('[data-msrow="app:staff:intl"]'));
+  if (process.env.HW_SHOTS) await page.screenshot({ path: process.env.HW_SHOTS + '/my-scorecard.png', fullPage: true });
+  ok('… the meeting’s scorecard has the starred number, read only, saying whose', await page.evaluate(() => new Promise((res) => run('getLeadMeeting', [S.auth.user, S.auth.pin], (m) => { S.meet = m; const r = (m.score || []).find((x) => x.star); const h = r ? lmScoreRowHtml_(r, false) : ''; res(!!r && /International staff/.test(h) && /starred by Cla/.test(h) && !/data-lmval=/.test(h) && !/data-lmscoreedit/.test(h)); }, () => res(false)))));
   await page.click('#hmBack'); await page.waitForTimeout(900);
   if (process.env.HW_SHOTS) { fs.mkdirSync(process.env.HW_SHOTS, { recursive: true });
     for (const th of ['light', 'dark']) { await page.evaluate((x) => document.documentElement.setAttribute('data-theme', x), th); await page.waitForTimeout(150);

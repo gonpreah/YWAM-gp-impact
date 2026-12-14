@@ -1,0 +1,110 @@
+/* My scorecard, and the stars (api.js myScore*, rockStar; teams/60-homew.js) — against the real api.js. Dec 2026 (Uriah): "on the My
+   homepage, it's the scorecard and the rocks for that person's individual role … click a star … those are the ones that then go into
+   the shared leaders' scorecards and rocks." Every number is counted; nothing names a person. Every name is made up. */
+import { REPO, tmpDir } from './env.mjs';
+import { weekOf, weekYearOf } from './clock.mjs';
+import fs from 'node:fs';
+import crypto from 'node:crypto';
+
+const TMP = tmpDir('myscore');
+fs.mkdirSync(TMP + '/node_modules/@netlify/blobs', { recursive: true });
+fs.writeFileSync(TMP + '/node_modules/@netlify/blobs/index.js', [
+  'const mem={};',
+  'export function getStore(){ return {',
+  '  get: async (k)=> (k in mem)?JSON.parse(JSON.stringify(mem[k])):null,',
+  '  setJSON: async (k,v)=>{ mem[k]=JSON.parse(JSON.stringify(v)); },',
+  '  delete: async (k)=>{ Reflect.deleteProperty(mem, k); },',
+  '};}',
+  'export const __mem=mem;'].join('\n'));
+fs.writeFileSync(TMP + '/node_modules/@netlify/blobs/package.json', JSON.stringify({ name: '@netlify/blobs', version: '0.0.0', type: 'module', main: 'index.js' }));
+fs.writeFileSync(TMP + '/package.json', JSON.stringify({ type: 'module' }));
+for (const f of fs.readdirSync(REPO + '/netlify/functions')) if (f.endsWith('.js')) fs.copyFileSync(REPO + '/netlify/functions/' + f, TMP + '/' + f);
+const blobs = await import(TMP + '/node_modules/@netlify/blobs/index.js');
+const api = await import(TMP + '/api.js');
+const mem = blobs.__mem;
+const H = (p, s) => crypto.createHash('sha256').update(s + ':' + String(p), 'utf8').digest('hex');
+const mk = (o) => Object.assign({ active: true, campus: 'siemreap', dept: 'Youth Education', ministry: 'Sports', role: 'Staff', staffType: 'campus', country: 'Cambodia', surveyToken: 'tok_' + o.id }, o, { pinSalt: o.id, pinHash: H('1234', o.id) });
+
+/* Cambodia's today, and the week before it */
+const now = new Date(Date.now() + 7 * 3600e3), today = now.toISOString().slice(0, 10);
+const lastD = new Date(now.getTime() - 7 * 864e5), LW = weekOf(lastD), LY = weekYearOf(lastD), LK = LY + '-' + LW;
+const lastDay = lastD.toISOString().slice(0, 10);
+mem.staff = [
+  mk({ id: 'icd', name: 'Ivy Intl', username: 'icd', dept: 'Campus Leadership', ministry: 'Campus Director', cdKind: 'international', country: 'Canada' }),
+  mk({ id: 'dd', name: 'Dara Director', username: 'dd', dept: 'Campus Leadership', ministry: 'Youth Education' }),
+  mk({ id: 'i1', name: 'Ian Abroad', username: 'i1', country: 'Germany' }),
+  mk({ id: 'k1', name: 'Kim Khmer', username: 'k1' }),
+  mk({ id: 'mem', name: 'Mo Member', username: 'mem', dept: 'Skills Training', ministry: 'Technical' }),
+  mk({ id: 'adm', name: 'Ada Admin', username: 'adm', dept: 'Skills Training', ministry: 'Technical', isAdmin: true })
+];
+mem.metricOverrides = [{ campus: 'siemreap', dept: 'Youth Education', ministry: 'Sports', hidden: [], custom: [], goals: { 'Games Played': { goal: 5, dir: 'gte' } } },
+  { campus: 'siemreap', dept: 'Skills Training', ministry: 'Technical', hidden: [], custom: [], goals: { 'Projects Completed': { goal: 2, dir: 'gte' } } }];
+mem.entries = [{ campus: 'siemreap', dept: 'Youth Education', ministry: 'Sports', metric: 'Games Played', week: LW, year: LY, value: 7 }];
+mem.oneOnOnes = [{ id: 'o1', fromId: 'i1', toId: 'dd', menteeId: 'i1', status: 'held', heldOn: lastDay }];
+mem.lastSeen = { days: { i1: [lastDay], k1: [lastDay] } };
+
+let pass = 0, fail = 0;
+function ok(name, cond, extra) { if (cond) { pass++; console.log('ok   ' + name); } else { fail++; console.log('FAIL ' + name + (extra !== undefined ? '  → ' + JSON.stringify(extra).slice(0, 500) : '')); } }
+const call = async (fn, ...args) => { const r = await api.default({ method: 'POST', json: async () => ({ fn, args }), headers: new Map() }, {}); return JSON.parse(await r.text()); };
+const row = (M, k) => (M.rows || []).find((r) => r.key === k);
+
+/* 1. each leader's own scorecard, on their boot */
+const D = (await call('getMyBoot', 'dd', '1234')).myScore;
+ok('a department’s director gets their department’s scorecard', D && D.role.kind === 'dept' && D.role.dept === 'Youth Education' && D.weeks.length === 13, D && D.role);
+ok('… its people, counted', row(D, 'dept:Youth Education:staff') && row(D, 'dept:Youth Education:staff').vals[D.weeks[0]] === 2, row(D, 'dept:Youth Education:staff'));
+ok('… 1-on-1s held with its people last week, and who used the app', row(D, 'dept:Youth Education:oo').vals[LK] === 1 && row(D, 'dept:Youth Education:app').vals[LK] === 2, [row(D, 'dept:Youth Education:oo'), LK]);
+const G = row(D, 'metric:Youth Education|Sports|Games Played');
+ok('… each number its ministries gave a goal, with the ministry’s goal and last week’s figure', G && G.fixed && G.goal === 5 && G.vals[LK] === 7, G);
+ok('… and no other department’s numbers', !D.rows.some((r) => /Skills Training/.test(r.key)), D.rows.map((r) => r.key));
+const I = (await call('getMyBoot', 'icd', '1234')).myScore;
+ok('the International Campus Director gets the app’s numbers for international staff and the campus', I && I.role.kind === 'cd' && row(I, 'app:staff:intl') && row(I, 'app:checkin') && !row(I, 'app:staff:nat'), I && I.rows.map((r) => r.key));
+ok('… staff from abroad, this week', row(I, 'app:staff:intl').vals[I.weeks[0]] === 2, row(I, 'app:staff:intl'));
+ok('someone outside Campus Leadership has none', (await call('getMyBoot', 'mem', '1234')).myScore == null && (await call('getMyBoot', 'adm', '1234')).myScore == null);
+ok('nothing in it names a person', !/Ian|Kim|Ivy|Dara|tok_/.test(JSON.stringify([D, I])));
+
+/* 2. in beta: only once it is opened (or for a tester) */
+const B0 = await call('myScoreSave', 'dd', '1234', { stars: ['dept:Youth Education:oo'] });
+ok('starring is refused while the part is in beta and the person is no tester', B0.ok === false && B0.err === 'beta', B0);
+mem.beta = { open: { myscore: { at: today, by: 'adm' } } };
+const S4 = await call('myScoreSave', 'dd', '1234', { stars: ['dept:Youth Education:oo', 'dept:Youth Education:app', 'dept:Youth Education:goals', 'dept:Youth Education:staff'] });
+ok('four stars are refused: three at most', S4.ok === false && S4.err === 'too_many_stars' && S4.max === 3, S4);
+const S2 = await call('myScoreSave', 'dd', '1234', { stars: ['dept:Youth Education:oo', 'metric:Youth Education|Sports|Games Played', 'app:staff:intl', 'nope'] });
+ok('stars are kept only for my own numbers', S2.ok && S2.myScore.stars.join() === 'dept:Youth Education:oo,metric:Youth Education|Sports|Games Played' && row(S2.myScore, 'dept:Youth Education:oo').star === true, S2.myScore && S2.myScore.stars);
+const Gs = await call('myScoreSave', 'dd', '1234', { goals: { 'dept:Youth Education:oo': { goal: 1, dir: 'gte' }, 'metric:Youth Education|Sports|Games Played': { goal: 99 }, 'dept:Skills Training:oo': { goal: 3 } } });
+ok('a goal of my own for the app’s numbers; a ministry’s goal stays the ministry’s; the stars stay', Gs.ok && row(Gs.myScore, 'dept:Youth Education:oo').goal === 1 && row(Gs.myScore, 'metric:Youth Education|Sports|Games Played').goal === 5 && Gs.myScore.stars.length === 2 && !mem['myScore:siemreap'].people.dd.goals['dept:Skills Training:oo'], Gs.myScore && Gs.myScore.rows.slice(0, 2));
+ok('nobody outside Campus Leadership can save one', (await call('myScoreSave', 'mem', '1234', { stars: [] })).err === 'not_authorized' && (await call('myScoreSave', 'adm', '1234', { stars: [] })).err === 'not_authorized');
+
+/* 3. the stars are rows of the leadership meeting's scorecard */
+mem['leadMeet:siemreap'] = { score: [{ id: 'sc_1', name: 'Check-ins', src: 'app', app: 'checkin', goal: 3, dir: 'gte', vals: {} }] };
+await call('myScoreSave', 'icd', '1234', { stars: ['app:checkin', 'app:staff:intl'] });
+const M = await call('getLeadMeeting', 'icd', '1234');
+const st = (M.score || []).filter((m) => m.star);
+ok('the meeting’s scorecard carries each starred number, read from the app', M.ok && st.length === 3 && st.every((m) => m.src === 'star' && Object.keys(m.vals).length === 13), st.map((m) => m.id));
+ok('… with whose it is and its goal', st.find((m) => m.key === 'dept:Youth Education:oo').owner === 'dd' && st.find((m) => m.key === 'dept:Youth Education:oo').goal === 1 && st.find((m) => m.key === 'metric:Youth Education|Sports|Games Played').vals[LK] === 7, st[0]);
+ok('… but not one the scorecard already has as a row of its own', !st.some((m) => m.key === 'app:checkin') && M.score.filter((m) => m.app === 'checkin').length === 1);
+const V = await call('saveLeadScoreValue', 'icd', '1234', 'st:dept:Youth Education:oo', LK, 9);
+ok('a starred row can’t be typed over in the meeting', V.ok === false, V);
+ok('My Home’s leadership glance has them too', ((await call('getMyBoot', 'icd', '1234')).leadScore.score || []).some((m) => m.id === 'st:app:staff:intl'));
+await call('myScoreSave', 'dd', '1234', { stars: [] });
+ok('a star taken off leaves the meeting’s scorecard', !(await call('getLeadMeeting', 'icd', '1234')).score.some((m) => m.owner === 'dd'));
+
+/* 4. rocks: a star shares one of my own with the leadership team */
+const R1 = await call('saveRock', 'dd', '1234', { dept: '_me', title: 'Train two new coaches' });
+const rid = R1.saved;
+ok('my own rock is mine alone to begin with', R1.ok && !(await call('getMyBoot', 'icd', '1234')).rocks.some((r) => r.id === rid));
+const St = await call('rockStar', 'dd', '1234', rid, true);
+ok('I can star it', St.ok && St.rocks.find((r) => r.id === rid).star === true, St);
+ok('… and the leadership team of my campus then sees it', (await call('getMyBoot', 'icd', '1234')).rocks.some((r) => r.id === rid && r.star));
+ok('… nobody else does', !(await call('getMyBoot', 'mem', '1234')).rocks.some((r) => r.id === rid) && !(await call('getMyBoot', 'k1', '1234')).rocks.some((r) => r.id === rid));
+ok('a save keeps the star', (await call('saveRock', 'dd', '1234', { id: rid, title: 'Train two new coaches', pct: 50 })).rocks.find((r) => r.id === rid).star === true);
+ok('nobody stars someone else’s rock', (await call('rockStar', 'icd', '1234', rid, true)).err === 'not_found');
+ok('nor anyone outside Campus Leadership', (await call('rockStar', 'mem', '1234', rid, true)).err === 'not_authorized');
+for (const tt of ['Two', 'Three']) { const r = await call('saveRock', 'dd', '1234', { dept: '_me', title: tt }); await call('rockStar', 'dd', '1234', r.saved, true); }
+const R4 = await call('saveRock', 'dd', '1234', { dept: '_me', title: 'Four' });
+const F = await call('rockStar', 'dd', '1234', R4.saved, true);
+ok('three starred rocks a quarter at most', F.ok === false && F.err === 'too_many_stars', F);
+const Un = await call('rockStar', 'dd', '1234', rid, false);
+ok('a star taken off makes it mine alone again', Un.ok && !(await call('getMyBoot', 'icd', '1234')).rocks.some((r) => r.id === rid));
+
+console.log('\n' + pass + ' passed, ' + fail + ' failed');
+process.exit(fail ? 1 : 0);

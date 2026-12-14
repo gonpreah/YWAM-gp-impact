@@ -949,6 +949,7 @@ function applyBoot(d, fromCache){
   S.stuMentor = d.stuMentor || null;
   S.gpTaskInfo = d.gpTaskInfo || null;
   S.leadScore = d.leadScore || null;
+  S.myScore = d.myScore || null;   // a leader's own role scorecard (beta part myscore, 60-homew.js)
   S.dirScore = d.dirScore || null;
   S.outreachTeams = d.outreachTeams || null;   // a student's DTS outreach team and its strengths (63-dtscoach.js)   // the Campus Directors' scorecard: only what the app counts (60-homew.js)   // Campus Leadership: the meeting's scorecard, for My Home's Scorecard widget (60-homew.js)
   S.votd = d.votd || null;

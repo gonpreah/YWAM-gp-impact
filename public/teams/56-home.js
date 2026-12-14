@@ -55,6 +55,7 @@ function hmQuarterHtml_(){ var Q=rkQ_('now'), mine=hmMyRocks_(), named=hmNamedRo
   var gq=hmGameQuest_(); if(gq && mine.length<ME_ROCK_MAX) h+='<div class="hmSuggest" id="hmGameRock"><span>'+esc(hm_('fromGame',{text:gq.title}))+'</span><button class="btn small" id="hmUseGame">'+esc(hm_('useIt'))+'</button></div>';
   h+=rkGroupHtml_({ campus:S.me.campus, dept:ME_ROCK, ministry:'', rocks:mine, title:esc(hm_('mine')), edit:true, cap:ME_ROCK_MAX, who:false, empty:hm_('qEmpty',{q:Q.q}) }).replace('class="card rkGroup"', 'class="rkGroup hmRocks"').replace(esc(t('A rock: one thing that must get done this quarter')), esc(t('Add a rock')+'…'));
   if(named.length) h+='<div class="hmSub">'+esc(hm_('named'))+'</div>'+named.map(function(r){ return rockHtml_(r, { edit:rkCanWrite_(r.campus, r.dept, r.ministry||''), where:t(r.ministry||r.dept) }); }).join('');
+  if(typeof msRockStarsHtml_==='function') h+=msRockStarsHtml_(mine.concat(named));   // a leader's stars: these go to the leadership team's rocks (60-homew.js)
   return h+'</div>'; }
 
 /* ---------- tasks (from the boot's gpTaskInfo.todo) ---------- */
@@ -108,6 +109,7 @@ function homeFocusHtml_(){
 
 /* ---------- binding ---------- */
 function bindHome_(){ if(!hmOn_() || S.view!=='week') return; var $=function(id){ return document.getElementById(id); };
+  if(typeof bindMyScore_==='function') bindMyScore_();   // a leader's stars and goals (60-homew.js)
   var ug=$('hmUseGame'); if(ug) ug.onclick=function(){ var gq=hmGameQuest_(), Q=rkQ_('now'); if(!gq) return;
     rkCall_('saveRock', { campus:S.me.campus, dept:ME_ROCK, ministry:'', title:gq.title, owner:S.me.id, year:Q.year, q:Q.q, status:'on', note:gq.note }, function(){ if(typeof gpConfetti==='function') gpConfetti(); }); };
   document.querySelectorAll('[data-hmtick]').forEach(function(c){ c.onchange=function(){ var id=c.getAttribute('data-hmtick'); if(!c.checked) return;
