@@ -21,6 +21,12 @@
     t() falls back to the English key when a string is missing, so adding entries
     is always safe and never breaks a page.  */
 var PENDING_KM = {
+  "Who is in which group": "អ្នកណានៅក្រុមណា",
+  "Share everyone out": "ចែកគ្រប់គ្នាចូលក្រុម",
+  "Tap a group by each name. When a group is out on a visit, its people show as on outreach on the cooking and chores schedules (once the schedule is published).": "ចុចលើក្រុមមួយនៅក្បែរឈ្មោះនីមួយៗ។ ពេលក្រុមមួយចេញទៅធ្វើទស្សនកិច្ច អ្នកនៅក្នុងក្រុមនោះនឹងបង្ហាញថា «ចេញទៅផ្សព្វផ្សាយ» នៅលើកាលវិភាគចម្អិនម្ហូប និងការងារផ្ទះ (ពេលកាលវិភាគត្រូវបានផ្សព្វផ្សាយ)។",
+  "{n} not in a group yet": "{n} នាក់ មិនទាន់នៅក្នុងក្រុមណាទេ",
+  "Everyone is in a group": "គ្រប់គ្នានៅក្នុងក្រុមហើយ",
+  "Put the team’s names in their groups (Change the groups), so the cooking and chores schedules know who is out.": "ដាក់ឈ្មោះសមាជិកក្រុមទៅក្នុងក្រុមរបស់ពួកគេ (ប្តូរក្រុម) ដើម្បីឲ្យកាលវិភាគចម្អិនម្ហូប និងការងារផ្ទះដឹងថាអ្នកណាចេញទៅ។",
   // §275 student sign-in set up by staff, duplicates and merging (Dec 2026)
   "They haven’t joined yet, so there is nothing to see. Set up their sign-in above, or send them their invite.": "ពួកគេមិនទាន់ចូលរួមនៅឡើយទេ ដូច្នេះមិនទាន់មានអ្វីត្រូវមើលទេ។ រៀបចំការចូលរបស់ពួកគេនៅខាងលើ ឬផ្ញើលិង្ករបស់ពួកគេ។",
   "Looks like {name}, a {school} student — a student doesn’t need a staff profile. Decline, then set up their student sign-in on their student page.": "មើលទៅដូចជា {name} ជាសិស្ស {school} — សិស្សមិនត្រូវការប្រវត្តិរូបបុគ្គលិកទេ។ សូមបដិសេធ រួចរៀបចំការចូលជាសិស្សរបស់ពួកគេនៅលើទំព័រសិស្សរបស់ពួកគេ។",

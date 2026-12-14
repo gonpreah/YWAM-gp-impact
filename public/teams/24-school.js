@@ -9,7 +9,7 @@
    One schoolBoard load per open (S.sch), every save answers with the whole board again. The roll is
    kept on this phone when there is no connection (the offline queue, 01-core.js) and sent later.
    Children's details: only the ministry's own people see any of it. */
-var SCH_TABS=['sctoday','scstu','sctest','scpay','scdash'];
+var SCH_TABS=['sctoday','scstu','sctest','scgrade','scpay','scdash'];
 function isSchoolMinistry_(dept, min){ return typeof schoolToolFor==='function' && !!schoolToolFor(dept, min); }
 /* a community school (SCHOOL_TOOL optIn — Ponlork School, LTN, Sry Noi, GP Education): its page still opens on the shared
    Today and keeps its Scorecard — every metric typed as before — with the school tool's tabs between them. The tool
@@ -17,6 +17,7 @@ function isSchoolMinistry_(dept, min){ return typeof schoolToolFor==='function' 
 function schOptIn_(dept, min){ var c=typeof schoolToolFor==='function' ? schoolToolFor(dept, min) : null; return !!(c && c.optIn); }
 function schTabs_(sel){
   var own=[['sctoday',t('Today')],['scstu',t('Students')],['sctest',t('Tests')],['scpay',t('Payments')],['scdash',t('Dashboard')]];
+  if(sel && isYdcMin_(sel.dept, sel.min) && ydTrackOn_()) own.splice(3, 0, ['scgrade',yd_('tab')]);   // YDC's classroom tracking, in beta (end of this file)
   if(sel && isYdcMin_(sel.dept, sel.min) && ydcCanClient_()) own.splice(1, 0, ['yfin',t('Finance')]);   // YDC's finances (teams/53-ydcfin.js)
   if(!sel || !schOptIn_(sel.dept, sel.min)) return own;
   own[0]=['sctoday',t('Roll')];
@@ -92,6 +93,7 @@ function schPaneHtml_(cur){
   }
   if(cur==='scstu') return h+schStudentsHtml_(d);
   if(cur==='sctest') return h+schTestsHtml_(d);
+  if(cur==='scgrade' && ydTrackOn_()) return h+ydGradesHtml_(d);
   if(cur==='scpay') return h+schPayHtml_(d);
   if(cur==='scdash') return h+schDashHtml_(d);
   return h+schTodayHtml_(d);
@@ -121,6 +123,8 @@ function schRollDraft_(){
     var src=pend || (had && had.marks) || null;
     if(src) Object.keys(src).forEach(function(k){ R.marks[k]=src[k]; });
     R.saved=!!(had || pend);
+    var pendItem=pend ? gpQueueList_().filter(function(x){ return x.key===schQueueKey_(R.classId, R.date); })[0] : null;
+    R.hw=Object.assign({}, (pendItem && pendItem.args[6]) || (had && had.hw) || {}); R.qz=Object.assign({}, (pendItem && pendItem.args[7]) || (had && had.qz) || {});
   }
   return R;
 }
@@ -138,11 +142,12 @@ function schTodayHtml_(d){
   var kids=schInClass_(R.classId, R.date);
   if(!kids.length) h+='<p class="sub">'+esc(t('No students in this class yet.'))+'</p>';
   else {
-    var n={ p:0, a:0, l:0 }; kids.forEach(function(s){ n[R.marks[s.id]||'p']++; });
-    h+='<p class="sub" id="schRollCount">'+esc(gpT('{p} here · {a} absent · {l} late',{p:n.p, a:n.a, l:n.l}))+'</p>';
-    h+='<p class="hint" style="margin:0 0 6px">'+esc(t('Everyone starts as here. Tap a face: absent, then late, then here again.'))+'</p>';
+    var n={ p:0, a:0, l:0, e:0 }, yd=ydTrackOn_(); kids.forEach(function(s){ n[R.marks[s.id]||'p']++; });
+    h+='<p class="sub" id="schRollCount">'+esc(gpT('{p} here · {a} absent · {l} late',{p:n.p, a:n.a, l:n.l}))+(yd || n.e ? esc(' · '+yd_('excusedN',{n:n.e})) : '')+'</p>';
+    h+='<p class="hint" style="margin:0 0 6px">'+esc(yd ? yd_('rollHint') : t('Everyone starts as here. Tap a face: absent, then late, then here again.'))+'</p>';
     h+='<div class="schGrid">'+kids.map(function(s){ var m=R.marks[s.id]||'p';
-      return '<button class="schFace m-'+m+'" data-scmark="'+esc(s.id)+'">'+schFace_(s)+'<span class="schFaceName">'+esc(schName_(s))+'</span><span class="schMark">'+esc(m==='p' ? t('Here') : m==='a' ? t('Absent') : t('Late'))+'</span></button>'; }).join('')+'</div>';
+      return '<button class="schFace m-'+m+'" data-scmark="'+esc(s.id)+'">'+schFace_(s)+'<span class="schFaceName">'+esc(schName_(s))+'</span><span class="schMark">'+esc(m==='p' ? t('Here') : m==='a' ? t('Absent') : m==='e' ? yd_('excused') : t('Late'))+'</span></button>'; }).join('')+'</div>';
+    if(yd) h+=ydDayScoresHtml_(R, kids);
     h+='<button class="btn" id="schRollSave"'+(S.schBusy?' disabled':'')+'>'+esc(R.saved ? t('Save the roll again') : t('Save the roll'))+'</button>';
     if(R.saved) h+='<p class="hint" id="schRollSaved">✓ '+esc(t('A roll is saved for this day — saving again replaces it.'))+'</p>';
   }
@@ -156,6 +161,7 @@ function schSaveRoll_(){
   var R=S.schRoll; if(!R || !R.classId) return;
   var marks={}; schInClass_(R.classId, R.date).forEach(function(s){ marks[s.id]=R.marks[s.id]||'p'; });
   var args=[S.auth.user,S.auth.pin,schScope_(),R.classId,R.date,marks];
+  if(ydTrackOn_()){ var hw={}, qz={}; schInClass_(R.classId, R.date).forEach(function(s){ if(R.hw && R.hw[s.id]!=null && R.hw[s.id]!=='') hw[s.id]=R.hw[s.id]; if(R.qz && R.qz[s.id]!=null && R.qz[s.id]!=='') qz[s.id]=R.qz[s.id]; }); args.push(hw, qz); }
   function queue(){
     gpQueuePut_(schQueueKey_(R.classId, R.date), 'schoolRoll', args);
     R.saved=true; S.schBusy=false;
@@ -173,8 +179,8 @@ function schSaveRoll_(){
 /* ---------- Students ---------- */
 function schStudentsHtml_(d){
   if(!d.data.classes.length) return schNeedSetupHtml_(d);
-  var q=String(S.schFind||'').trim().toLowerCase(), cf=S.schClassF||'';
-  var list=d.data.students.filter(function(s){ return (!cf || s.classId===cf) && (!q || (s.kh+' '+s.en+' '+(s.village||'')).toLowerCase().indexOf(q)>-1); })
+  var q=String(S.schFind||'').trim().toLowerCase(), cf=S.schClassF||'', lf=ydTrackOn_() ? (S.schLevelF||0) : 0;
+  var list=d.data.students.filter(function(s){ return (!cf || s.classId===cf) && (!lf || ((schClass_(s.classId)||{}).level===lf)) && (!q || (s.kh+' '+s.en+' '+(s.village||'')).toLowerCase().indexOf(q)>-1); })
     .sort(function(a,b){ return schName_(a).localeCompare(schName_(b)); });
   var here=list.filter(function(s){ return s.status!=='left'; }), left=list.filter(function(s){ return s.status==='left'; });
   var h='<div class="card" id="schStudents"><div class="schHeadRow"><h3 style="margin:0">🧒 '+esc(t('Students'))+' · '+here.length+'</h3>'+
@@ -182,6 +188,7 @@ function schStudentsHtml_(d){
   h+='<label class="gtFind">'+gptIc_('search')+'<input type="search" id="schFind" value="'+esc(S.schFind||'')+'" placeholder="'+esc(t('Search a name or village'))+'" autocomplete="off"></label>';
   h+='<div class="schChips"><button class="chip'+(!cf?' on':'')+'" data-scclassf="">'+esc(t('All classes'))+'</button>'+d.data.classes.map(function(c){
     return '<button class="chip'+(cf===c.id?' on':'')+'" data-scclassf="'+esc(c.id)+'">'+esc(c.name)+'</button>'; }).join('')+'</div>';
+  if(ydTrackOn_()) h+=ydLevelChipsHtml_(d, lf);
   var grid=function(arr){ return '<div class="schGrid">'+arr.map(function(s){
     return '<button class="schFace" data-scstu="'+esc(s.id)+'">'+schFace_(s)+'<span class="schFaceName">'+esc(schName_(s))+'</span><span class="schMark">'+esc((schClass_(s.classId)||{}).name||'')+'</span></button>'; }).join('')+'</div>'; };
   h+= here.length ? grid(here) : '<p class="sub" style="margin:8px 0 0">'+esc(q ? t('Nobody by that name.') : t('No students yet — add the first one.'))+'</p>';
@@ -437,6 +444,7 @@ function schFormHtml_(){
   if(k==='location') h+=schFieldHtml_(['name',t('Name'),'text','maxlength="60"'], r)+schFieldHtml_(['notes',t('Notes'),'area',300], r);
   else if(k==='class'){
     h+=schFieldHtml_(['name',t('Class name or level'),'text','maxlength="60"'], r)+schFieldHtml_(['locationId',t('Location'),'select',d.data.locations.map(function(l){ return [l.id,l.name]; })], r);
+    if(ydTrackOn_()) h+=schFieldHtml_(['level',yd_('level'),'select',[['',yd_('noLevel')]].concat(YD_LEVELS.map(function(n){ return [String(n), yd_('levelN',{n:n})]; }))], { level:r.level ? String(r.level) : '' });
     h+='<label class="f">'+esc(t('Teacher'))+'</label>'+ppickHtml_({ key:'sct', people:ppickPeopleFor_({ scope:'ministry', dept:S.mmBrowseDept, ministry:S.mmBrowseMinistry, campus:d.campus }), chosen:r.teacherId ? [r.teacherId] : [],
       onPick:function(id){ S.schForm.rec.teacherId=id; S.schForm.rec.teacherName=''; render(); }, onRemove:function(){ S.schForm.rec.teacherId=''; render(); } });
     if(!r.teacherId) h+=schFieldHtml_(['teacherName',t('Or type a name'),'text','maxlength="60"'], r);
@@ -532,7 +540,8 @@ function bindSchool_(){
   // Today
   document.querySelectorAll('[data-scrollclass]').forEach(function(b){ b.onclick=function(){ gpTap(); S.schRoll.classId=b.getAttribute('data-scrollclass'); S.schRoll.marks=null; render(); }; });
   var rd=document.getElementById('schRollDate'); if(rd) rd.onchange=function(){ if(!rd.value) return; S.schRoll.date=rd.value; S.schRoll.marks=null; render(); };
-  document.querySelectorAll('[data-scmark]').forEach(function(b){ b.onclick=function(){ gpTap(); var id=b.getAttribute('data-scmark'), R=S.schRoll; R.marks[id]=SCH_MARK_NEXT[R.marks[id]||'p']; render(); }; });
+  document.querySelectorAll('[data-scmark]').forEach(function(b){ b.onclick=function(){ gpTap(); var id=b.getAttribute('data-scmark'), R=S.schRoll; R.marks[id]=(ydTrackOn_() ? YD_MARK_NEXT : SCH_MARK_NEXT)[R.marks[id]||'p']; render(); }; });
+  bindYdTrack_();
   on('schRollSave', function(){ gpTap(); schSaveRoll_(); });
   // Students
   var fd=document.getElementById('schFind'); if(fd) fd.oninput=function(){ S.schFind=fd.value; var pos=fd.selectionStart; render(); var n=document.getElementById('schFind'); if(n){ n.focus(); try { n.setSelectionRange(pos,pos); } catch(e){} } };
@@ -626,4 +635,220 @@ function schPayDraft_(sid){
   var due=s ? (s.fee && s.fee.mode==='discount' ? Number(s.fee.amount)||0 : s.fee && s.fee.mode==='free' ? 0 : Number(st.fee.amount)||0) : '';
   if(s){ var paid=d.data.payments.filter(function(p){ return p.studentId===s.id && p.period===period; }).reduce(function(a,p){ return a+p.amount; },0); due=Math.max(0, Math.round((due-paid)*100)/100) || ''; }
   return { studentId:sid||'', amount:due, date:schToday_(), method:'cash', period:period, note:'' };
+}
+/* ==================== YDC's classroom tracking, in beta (Dec 2026, from YDC's own app; beta part 'ydcgrades') ====================
+   "Can you look through this file and see how you can add this into the YDC my ministry?" — YDC's Lovable app: Levels 1–12, each day's
+   attendance (here · absent · excused · late) with a homework and a quiz score out of 10, the week's targets (3 quizzes, 2 homeworks),
+   each month and quarter as percentages, four unit tests a quarter out of 50, and a quarter grade weighted as their app did: quiz,
+   homework, attendance 10% each, listening & grammar and reading & writing 20% each, speaking 10%, the final 20% (90 A … 60 D, a pass).
+   Attendance, homework, quiz and the final come in from the tracking; the teacher types the rest. Server: schoolRoll's hw / qz,
+   schoolUnits, schoolGrade (api.js). A quarter is a calendar quarter. */
+var YD_LEVELS=[1,2,3,4,5,6,7,8,9,10,11,12];
+var YD_MARK_NEXT={ p:'a', a:'e', e:'l', l:'p' };
+var YD_WEEK={ qz:3, hw:2 };
+var YD_MAX={ att:30, hw:10, qz:10, lg:100, rw:100, sp:30, fin:50 };
+var YD_W={ qz:10, hw:10, att:10, lg:20, rw:20, sp:10, fin:20 };
+var YD_TX={
+  tab:{en:'Grades',km:'ពិន្ទុ'}, excused:{en:'Excused',km:'មានច្បាប់'}, excusedN:{en:'{n} excused',km:'មានច្បាប់ {n}'},
+  rollHint:{en:'Everyone starts as here. Tap a face: absent, excused, late, then here again.',km:'គ្រប់គ្នាចាប់ផ្តើមថាមានវត្តមាន។ ចុចលើមុខ៖ អវត្តមាន មានច្បាប់ យឺត រួចមានវត្តមានវិញ។'},
+  level:{en:'Level',km:'កម្រិត'}, noLevel:{en:'No level',km:'គ្មានកម្រិត'}, levelN:{en:'Level {n}',km:'កម្រិត {n}'}, allLevels:{en:'All levels',km:'គ្រប់កម្រិត'},
+  dayHead:{en:'Homework and quiz today (out of 10)',km:'កិច្ចការផ្ទះ និងតេស្តខ្លីថ្ងៃនេះ (ពី ១០)'},
+  dayHint:{en:'Leave a box empty when there was none. Saved with the roll.',km:'ទុកប្រអប់ទទេ ពេលគ្មាន។ រក្សាទុកជាមួយវត្តមាន។'},
+  hw:{en:'Homework',km:'កិច្ចការផ្ទះ'}, qz:{en:'Quiz',km:'តេស្តខ្លី'}, att:{en:'Attendance',km:'វត្តមាន'},
+  lg:{en:'Listening & grammar',km:'ការស្តាប់ និងវេយ្យាករណ៍'}, rw:{en:'Reading & writing',km:'ការអាន និងការសរសេរ'}, sp:{en:'Speaking',km:'ការនិយាយ'}, fin:{en:'Final',km:'ប្រឡងចុងក្រោយ'},
+  vWeek:{en:'Week',km:'សប្តាហ៍'}, vMonth:{en:'Month',km:'ខែ'}, vQuarter:{en:'Quarter',km:'ត្រីមាស'}, vUnits:{en:'Unit tests',km:'តេស្តមេរៀន'}, vGrades:{en:'Report cards',km:'ប័ណ្ណពិន្ទុ'},
+  noClass:{en:'Pick a class.',km:'ជ្រើសរើសថ្នាក់មួយ។'}, noKids:{en:'No students in this class yet.',km:'មិនទាន់មានសិស្សក្នុងថ្នាក់នេះទេ។'},
+  student:{en:'Student',km:'សិស្ស'}, days:{en:'Days',km:'ថ្ងៃ'},
+  weekHint:{en:'Each week: 3 quizzes and 2 homeworks.',km:'រៀងរាល់សប្តាហ៍៖ តេស្តខ្លី ៣ និងកិច្ចការផ្ទះ ២។'},
+  avg:{en:'Average',km:'មធ្យម'}, overall:{en:'Overall',km:'សរុប'}, letter:{en:'Grade',km:'និទ្ទេស'},
+  pass:{en:'Pass',km:'ជាប់'}, fail:{en:'Not yet',km:'មិនទាន់ជាប់'},
+  unitsHint:{en:'Four unit tests a quarter, each out of 50. Leave a box empty if they didn’t take it.',km:'តេស្តមេរៀនបួនក្នុងមួយត្រីមាស ម្នាក់ៗពី ៥០។ ទុកប្រអប់ទទេ បើពួកគេមិនបានប្រឡង។'},
+  saveUnits:{en:'Save the unit tests',km:'រក្សាទុកតេស្តមេរៀន'}, unitsSaved:{en:'Unit tests saved ✓',km:'បានរក្សាទុកតេស្តមេរៀន ✓'},
+  gradesHint:{en:'Attendance, homework, quiz and the final come from the tracking and unit tests. Tap a student to type the rest.',km:'វត្តមាន កិច្ចការផ្ទះ តេស្តខ្លី និងប្រឡងចុងក្រោយ មកពីការតាមដាន និងតេស្តមេរៀន។ ចុចលើសិស្សម្នាក់ ដើម្បីវាយបញ្ចូលផ្នែកដែលនៅសល់។'},
+  weights:{en:'Quiz, homework, attendance 10% each · listening & grammar, reading & writing 20% each · speaking 10% · final 20%. 60 or more is a pass.',km:'តេស្តខ្លី កិច្ចការផ្ទះ វត្តមាន ១០% ម្នាក់ៗ · ការស្តាប់ និងវេយ្យាករណ៍ ការអាន និងការសរសេរ ២០% ម្នាក់ៗ · ការនិយាយ ១០% · ប្រឡងចុងក្រោយ ២០%។ ៦០ ឡើងទៅគឺជាប់។'},
+  fromTrack:{en:'From the tracking: {v}',km:'ពីការតាមដាន៖ {v}'}, noneYet:{en:'nothing yet',km:'មិនទាន់មាន'},
+  comment:{en:'Comment',km:'មតិយោបល់'}, saveGrade:{en:'Save the grade',km:'រក្សាទុកពិន្ទុ'}, gradeSaved:{en:'Grade saved ✓',km:'បានរក្សាទុកពិន្ទុ ✓'},
+  clearGrade:{en:'Clear what was typed',km:'លុបអ្វីដែលបានវាយ'}, cleared:{en:'Cleared',km:'បានលុប'},
+  print:{en:'Print or save as PDF',km:'បោះពុម្ព ឬរក្សាទុកជា PDF'}, printAll:{en:'Print the class',km:'បោះពុម្ពថ្នាក់'},
+  card:{en:'Report card',km:'ប័ណ្ណពិន្ទុ'}, typed:{en:'typed',km:'បានវាយ'},
+  bad_score:{en:'A score is more than it can be.',km:'ពិន្ទុមួយលើសពីអ្វីដែលអាចមាន។'}, bad_quarter:{en:'That quarter can’t be used.',km:'មិនអាចប្រើត្រីមាសនោះបានទេ។'}
+};
+function yd_(k, p){ var x=YD_TX[k]; var s=x ? ((typeof LANG!=='undefined' && LANG==='km' && x.km) ? x.km : x.en) : k; if(p) Object.keys(p).forEach(function(n){ s=s.split('{'+n+'}').join(p[n]); }); return s; }
+function ydTrackOn_(){ return typeof featureOn_==='function' && featureOn_('ydcgrades') && typeof isYdcMin_==='function' && isYdcMin_(S.mmBrowseDept, S.mmBrowseMinistry); }
+function ydLevelChipsHtml_(d, lf){
+  var lv=[]; d.data.classes.forEach(function(c){ if(c.level && lv.indexOf(c.level)<0) lv.push(c.level); }); lv.sort(function(a,b){ return a-b; });
+  if(!lv.length) return '';
+  return '<div class="schChips" id="ydLevels"><button class="chip'+(!lf?' on':'')+'" data-ydlevel="0">'+esc(yd_('allLevels'))+'</button>'+lv.map(function(n){
+    return '<button class="chip'+(lf===n?' on':'')+'" data-ydlevel="'+n+'">'+esc(yd_('levelN',{n:n}))+'</button>'; }).join('')+'</div>';
+}
+function ydDayScoresHtml_(R, kids){
+  var box=function(kind, s){ var v=R[kind] && R[kind][s.id]!=null ? R[kind][s.id] : '';
+    return '<input type="number" min="0" max="10" step="0.5" inputmode="decimal" data-yd'+kind+'="'+esc(s.id)+'" value="'+esc(v)+'" aria-label="'+esc(yd_(kind)+' · '+schName_(s))+'" placeholder="–">'; };
+  return '<div class="ydDay" id="ydDay"><b>'+esc(yd_('dayHead'))+'</b><p class="hint" style="margin:2px 0 6px">'+esc(yd_('dayHint'))+'</p>'+
+    '<div class="ydDayRow ydDayHead"><span></span><span>'+esc(yd_('hw'))+'</span><span>'+esc(yd_('qz'))+'</span></div>'+
+    kids.map(function(s){ return '<div class="ydDayRow" data-ydrow="'+esc(s.id)+'"><span class="ydDayName">'+esc(schName_(s))+'</span>'+box('hw', s)+box('qz', s)+'</div>'; }).join('')+'</div>';
+}
+/* ---- the numbers, from the rolls ---- */
+function ydQuarterOf_(day){ return day.slice(0,4)+'-Q'+(Math.floor((Number(day.slice(5,7))-1)/3)+1); }
+function ydQuarterRange_(q){ var y=q.slice(0,4), n=Number(q.slice(6)), m1=(n-1)*3+1, m3=m1+2; var last=new Date(Date.UTC(Number(y), m3, 0)).getUTCDate();
+  return { from:y+'-'+(m1<10?'0':'')+m1+'-01', to:y+'-'+(m3<10?'0':'')+m3+'-'+(last<10?'0':'')+last }; }
+function ydMonthRange_(ym){ var last=new Date(Date.UTC(Number(ym.slice(0,4)), Number(ym.slice(5,7)), 0)).getUTCDate(); return { from:ym+'-01', to:ym+'-'+(last<10?'0':'')+last }; }
+function ydMonday_(day){ var x=new Date(day+'T00:00:00Z'); x.setUTCDate(x.getUTCDate()-((x.getUTCDay()+6)%7)); return x.toISOString().slice(0,10); }
+function ydTrack_(sid, from, to){
+  var d=schD_(), o={ n:0, att:0, hw:[], qz:[] };
+  (d.rolls||[]).forEach(function(r){ if(r.date<from || r.date>to) return; var m=r.marks && r.marks[sid];
+    if(m){ o.n++; if(m!=='a') o.att++; }
+    if(r.hw && r.hw[sid]!=null) o.hw.push(Number(r.hw[sid])); if(r.qz && r.qz[sid]!=null) o.qz.push(Number(r.qz[sid])); });
+  var avg=function(a){ return a.length ? a.reduce(function(x,y){ return x+y; },0)/a.length : null; };
+  o.attPct=o.n ? Math.round(o.att/o.n*100) : null; o.hwAvg=avg(o.hw); o.qzAvg=avg(o.qz);
+  o.hwPct=o.hwAvg==null ? null : Math.round(o.hwAvg*10); o.qzPct=o.qzAvg==null ? null : Math.round(o.qzAvg*10);
+  return o;
+}
+function ydUnits_(q, sid){ var d=schD_(), b=d.data.units && d.data.units[q]; return (b && b[sid]) || [null,null,null,null]; }
+function ydUnitAvg_(q, sid){ var a=ydUnits_(q, sid).filter(function(v){ return v!=null; }); return a.length ? a.reduce(function(x,y){ return x+Number(y); },0)/a.length : null; }
+function ydR1_(n){ return Math.round(n*10)/10; }
+/* the quarter grade: what was typed, else the tracking and the unit tests */
+function ydGrade_(q, sid){
+  var d=schD_(), g=(d.data.grades && d.data.grades[q] && d.data.grades[q][sid]) || {}, R=ydQuarterRange_(q), tr=ydTrack_(sid, R.from, R.to), ua=ydUnitAvg_(q, sid);
+  var auto={ att:tr.attPct==null ? null : ydR1_(tr.attPct/100*YD_MAX.att), hw:tr.hwAvg==null ? null : ydR1_(tr.hwAvg), qz:tr.qzAvg==null ? null : ydR1_(tr.qzAvg), fin:ua==null ? null : ydR1_(ua) };
+  var v={}, any=false, sum=0;
+  Object.keys(YD_MAX).forEach(function(k){ var x=g[k]!=null ? Number(g[k]) : (auto[k]!=null ? auto[k] : null); v[k]=x; if(x!=null){ any=true; sum+=x/YD_MAX[k]*100*YD_W[k]/100; } });
+  var ov=any ? Math.round(sum*10)/10 : null;
+  return { typed:g, auto:auto, v:v, overall:ov, letter:ov==null ? '' : ov>=90 ? 'A' : ov>=80 ? 'B' : ov>=70 ? 'C' : ov>=60 ? 'D' : 'F', pass:ov!=null && ov>=60, comment:g.comment||'' };
+}
+/* ---- the Grades tab ---- */
+function ydS_(){ var d=schD_(), today=schToday_();
+  var Y=S.yd || (S.yd={ view:'week', classId:'', wk:ydMonday_(today), mon:today.slice(0,7), q:ydQuarterOf_(today), edit:'' });
+  if(!Y.classId || !schClass_(Y.classId)) Y.classId=(S.schRoll && schClass_(S.schRoll.classId)) ? S.schRoll.classId : ((d.data.classes[0]||{}).id||'');
+  return Y; }
+function ydQuarterPickHtml_(Y){
+  var y=Number(Y.q.slice(0,4)), now=Number(schToday_().slice(0,4)), h='<div class="schChips ydQ" id="ydQuarter">';
+  h+='<button class="chip" data-ydqy="'+(y-1)+'"'+(y-1<2024?' disabled':'')+'>‹ '+(y-1)+'</button>';
+  [1,2,3,4].forEach(function(n){ var k=y+'-Q'+n; h+='<button class="chip'+(Y.q===k?' on':'')+'" data-ydq="'+k+'">Q'+n+' '+y+'</button>'; });
+  if(y<now) h+='<button class="chip" data-ydqy="'+(y+1)+'">'+(y+1)+' ›</button>';
+  return h+'</div>'; }
+function ydGradesHtml_(d){
+  if(!d.data.classes.length) return schNeedSetupHtml_(d);
+  var Y=ydS_(), c=schClass_(Y.classId), h='';
+  if(Y.edit) return ydGradeFormHtml_(Y);
+  h+='<div class="card" id="ydGrades"><h3 style="margin-top:0">📈 '+esc(yd_('tab'))+' <span class="betaTagInline">'+(typeof betaTag_==='function' ? betaTag_() : '')+'</span></h3>';
+  h+='<div class="schChips" id="ydClasses">'+d.data.classes.map(function(x){ return '<button class="chip'+(x.id===Y.classId?' on':'')+'" data-ydclass="'+esc(x.id)+'">'+esc(x.name)+(x.level ? ' · '+esc(yd_('levelN',{n:x.level})) : '')+'</button>'; }).join('')+'</div>';
+  h+='<div class="schChips ydViews" id="ydViews">'+[['week','vWeek'],['month','vMonth'],['quarter','vQuarter'],['units','vUnits'],['grades','vGrades']].map(function(v){
+    return '<button class="chip'+(Y.view===v[0]?' on':'')+'" data-ydview="'+v[0]+'" aria-pressed="'+(Y.view===v[0])+'">'+esc(yd_(v[1]))+'</button>'; }).join('')+'</div>';
+  var kids=c ? schInClass_(c.id, schToday_()) : [];
+  if(!c) return h+'<p class="sub">'+esc(yd_('noClass'))+'</p></div>';
+  if(!kids.length) return h+'<p class="sub">'+esc(yd_('noKids'))+'</p></div>';
+  if(Y.view==='week') h+=ydWeekHtml_(Y, kids);
+  else if(Y.view==='month') h+=ydMonthHtml_(Y, kids);
+  else if(Y.view==='quarter') h+=ydQuarterHtml_(Y, kids);
+  else if(Y.view==='units') h+=ydUnitsHtml_(Y, kids);
+  else h+=ydReportsHtml_(Y, kids, c);
+  return h+'</div>';
+}
+function ydMonthName_(ym){ var d=new Date(ym+'-01T00:00:00'); return isNaN(d) ? ym : d.toLocaleDateString(LANG==='km'?'km-KH':'en-GB', { month:'long', year:'numeric' }); }
+var ydPct_=function(v){ return v==null ? '—' : v+'%'; };
+function ydWeekHtml_(Y, kids){
+  var from=Y.wk, to=schAddDays_(Y.wk, 6);
+  var h='<div class="ydNav"><button class="btn ghost small" data-ydwk="-7" aria-label="‹">‹</button><b>'+esc(fmtDateNice_(from)+' – '+fmtDateNice_(to))+'</b><button class="btn ghost small" data-ydwk="7" aria-label="›"'+(to>=schToday_()?' disabled':'')+'>›</button></div>';
+  h+='<p class="hint">'+esc(yd_('weekHint'))+'</p><div class="ydScroll"><table class="schTbl ydTbl" id="ydWeekTbl"><thead><tr><th>'+esc(yd_('student'))+'</th><th class="num">'+esc(yd_('days'))+'</th><th class="num">'+esc(yd_('qz'))+'</th><th class="num">'+esc(yd_('hw'))+'</th></tr></thead><tbody>';
+  kids.forEach(function(s){ var tr=ydTrack_(s.id, from, to), qn=tr.qz.length, hn=tr.hw.length;
+    h+='<tr data-ydwrow="'+esc(s.id)+'"><td>'+esc(schName_(s))+'</td><td class="num">'+(tr.n ? tr.att+'/'+tr.n : '—')+'</td>'+
+      '<td class="num'+(qn>=YD_WEEK.qz?' ydMet':'')+'">'+qn+'/'+YD_WEEK.qz+(qn>=YD_WEEK.qz?' ✓':'')+(tr.qzAvg!=null ? '<div class="hint">'+esc(yd_('avg'))+' '+ydR1_(tr.qzAvg)+'</div>' : '')+'</td>'+
+      '<td class="num'+(hn>=YD_WEEK.hw?' ydMet':'')+'">'+hn+'/'+YD_WEEK.hw+(hn>=YD_WEEK.hw?' ✓':'')+(tr.hwAvg!=null ? '<div class="hint">'+esc(yd_('avg'))+' '+ydR1_(tr.hwAvg)+'</div>' : '')+'</td></tr>'; });
+  return h+'</tbody></table></div>';
+}
+function ydMonthHtml_(Y, kids){
+  var R=ydMonthRange_(Y.mon), next=schAddDays_(R.to, 1).slice(0,7), prev=schAddDays_(R.from, -1).slice(0,7);
+  var h='<div class="ydNav"><button class="btn ghost small" data-ydmon="'+prev+'" aria-label="‹">‹</button><b>'+esc(ydMonthName_(Y.mon))+'</b><button class="btn ghost small" data-ydmon="'+next+'" aria-label="›"'+(next>schToday_().slice(0,7)?' disabled':'')+'>›</button></div>';
+  return h+ydPctTableHtml_('ydMonthTbl', kids, R, null);
+}
+function ydQuarterHtml_(Y, kids){ return ydQuarterPickHtml_(Y)+ydPctTableHtml_('ydQuarterTbl', kids, ydQuarterRange_(Y.q), Y.q); }
+function ydPctTableHtml_(id, kids, R, q){
+  var h='<div class="ydScroll"><table class="schTbl ydTbl" id="'+id+'"><thead><tr><th>'+esc(yd_('student'))+'</th><th class="num">'+esc(yd_('att'))+'</th><th class="num">'+esc(yd_('hw'))+'</th><th class="num">'+esc(yd_('qz'))+'</th>'+
+    (q ? '<th class="num">'+esc(yd_('vUnits'))+'</th><th class="num">'+esc(yd_('overall'))+'</th>' : '')+'</tr></thead><tbody>';
+  kids.forEach(function(s){ var tr=ydTrack_(s.id, R.from, R.to), g=q ? ydGrade_(q, s.id) : null, ua=q ? ydUnitAvg_(q, s.id) : null;
+    h+='<tr data-ydprow="'+esc(s.id)+'"><td>'+esc(schName_(s))+'</td><td class="num">'+ydPct_(tr.attPct)+(tr.n ? '<div class="hint">'+tr.att+'/'+tr.n+'</div>' : '')+'</td><td class="num">'+ydPct_(tr.hwPct)+'</td><td class="num">'+ydPct_(tr.qzPct)+'</td>'+
+      (q ? '<td class="num">'+(ua==null ? '—' : ydR1_(ua)+'/50')+'</td><td class="num">'+(g.overall==null ? '—' : '<b>'+g.overall+'%</b> '+esc(g.letter)) +'</td>' : '')+'</tr>'; });
+  return h+'</tbody></table></div>';
+}
+function ydUnitsHtml_(Y, kids){
+  var U=Y.units && Y.units.q===Y.q && Y.units.cls===Y.classId ? Y.units : (Y.units={ q:Y.q, cls:Y.classId, v:{} });
+  kids.forEach(function(s){ if(!U.v[s.id]) U.v[s.id]=ydUnits_(Y.q, s.id).map(function(x){ return x==null ? '' : String(x); }); });
+  var h=ydQuarterPickHtml_(Y)+'<p class="hint">'+esc(yd_('unitsHint'))+'</p><div class="ydScroll"><table class="schTbl ydTbl ydUnits" id="ydUnitsTbl"><thead><tr><th>'+esc(yd_('student'))+'</th>'+
+    [1,2,3,4].map(function(n){ return '<th class="num">U'+n+'</th>'; }).join('')+'<th class="num">'+esc(yd_('avg'))+'</th></tr></thead><tbody>';
+  kids.forEach(function(s){ var a=U.v[s.id]; var nums=a.filter(function(x){ return x!==''; }).map(Number);
+    h+='<tr data-ydurow="'+esc(s.id)+'"><td>'+esc(schName_(s))+'</td>'+[0,1,2,3].map(function(i){ return '<td><input type="number" min="0" max="50" step="0.5" inputmode="decimal" data-ydunit="'+esc(s.id)+'|'+i+'" value="'+esc(a[i])+'" aria-label="'+esc(schName_(s)+' U'+(i+1))+'"></td>'; }).join('')+
+      '<td class="num" data-ydavg="'+esc(s.id)+'">'+(nums.length ? ydR1_(nums.reduce(function(x,y){ return x+y; },0)/nums.length) : '—')+'</td></tr>'; });
+  return h+'</tbody></table></div><button class="btn" id="ydUnitsSave"'+(S.schBusy?' disabled':'')+'>'+esc(yd_('saveUnits'))+'</button>';
+}
+function ydReportsHtml_(Y, kids, c){
+  var h=ydQuarterPickHtml_(Y)+'<p class="hint noPrint">'+esc(yd_('gradesHint'))+'</p>';
+  h+='<div class="schPrint" id="ydReportPrint"><div class="ydPrintHead"><b>'+esc(t(S.mmBrowseMinistry))+' · '+esc(schClassName_(c))+'</b> · '+esc(Y.q.replace('-',' '))+'</div>';
+  h+='<div class="ydRepList" id="ydReportTbl">';
+  kids.forEach(function(s){ var g=ydGrade_(Y.q, s.id), part=function(k, lab){ var x=g.v[k]; return '<span class="ydPart'+(g.typed[k]!=null ? ' ydTyped' : '')+'">'+esc(lab)+' <b>'+(x==null ? '—' : x+'/'+YD_MAX[k])+'</b></span>'; };
+    h+='<button class="ydRepRow" data-ydgrade="'+esc(s.id)+'"><span class="ydRepTop"><span class="ydRepName">'+esc(schName_(s))+'</span>'+
+      (g.overall==null ? '<span class="hint">—</span>' : '<span class="ydRepOv"><b>'+g.overall+'%</b> <span class="ydLetter l-'+g.letter+'">'+esc(g.letter)+'</span> <small>'+esc(g.pass ? yd_('pass') : yd_('fail'))+'</small></span>')+'</span>'+
+      '<span class="ydParts">'+part('att', yd_('att'))+part('hw', yd_('hw'))+part('qz', yd_('qz'))+part('lg', yd_('lg'))+part('rw', yd_('rw'))+part('sp', yd_('sp'))+part('fin', yd_('fin'))+'</span></button>'; });
+  h+='</div><p class="hint">'+esc(yd_('weights'))+'</p></div>';
+  return h+'<button class="btn ghost noPrint" id="ydPrintAll">🖨️ '+esc(yd_('printAll'))+'</button>';
+}
+function ydGradeFormHtml_(Y){
+  var s=schStudent_(Y.edit); if(!s){ Y.edit=''; return ''; }
+  var g=ydGrade_(Y.q, s.id), F=Y.form && Y.form.sid===s.id && Y.form.q===Y.q ? Y.form : (Y.form={ sid:s.id, q:Y.q, v:{}, comment:g.comment });
+  Object.keys(YD_MAX).forEach(function(k){ if(!(k in F.v)) F.v[k]=g.typed[k]!=null ? String(g.typed[k]) : ''; });
+  var h='<button class="linkbtn noPrint" id="ydGradeBack" style="text-align:left;text-decoration:none;padding-left:0">← '+esc(yd_('vGrades'))+'</button>';
+  h+='<div class="card schPrint" id="ydGradeCard"><h3 style="margin-top:0">📄 '+esc(yd_('card'))+'</h3><div class="schStuName">'+esc(schName_(s))+'</div>'+(schOtherName_(s) ? '<div class="sub">'+esc(schOtherName_(s))+'</div>' : '')+
+    '<p class="hint">'+esc(t(S.mmBrowseMinistry))+' · '+esc(schClassName_(schClass_(s.classId)))+' · '+esc(Y.q.replace('-',' '))+'</p>'+
+    '<table class="schTbl" id="ydGradeSum"><tbody>'+['att','hw','qz','lg','rw','sp','fin'].map(function(k){ var x=g.v[k];
+      return '<tr><td>'+esc(yd_(k))+' <span class="hint">('+YD_W[k]+'%)</span></td><td class="num">'+(x==null ? '—' : x+' / '+YD_MAX[k])+'</td></tr>'; }).join('')+
+    '<tr><td><b>'+esc(yd_('overall'))+'</b></td><td class="num"><b>'+(g.overall==null ? '—' : g.overall+'% · '+esc(g.letter)+' · '+esc(g.pass ? yd_('pass') : yd_('fail')))+'</b></td></tr></tbody></table>'+
+    (g.comment ? '<p id="ydGradeComment"><b>'+esc(yd_('comment'))+':</b> '+esc(g.comment)+'</p>' : '')+
+    '<button class="btn ghost noPrint" id="ydPrintOne">🖨️ '+esc(yd_('print'))+'</button></div>';
+  h+='<div class="card noPrint" id="ydGradeForm">'+['lg','rw','sp','fin','att','hw','qz'].map(function(k){ var au=g.auto[k];
+    return '<label class="f" for="ydg_'+k+'">'+esc(yd_(k))+' <span class="hint">/ '+YD_MAX[k]+'</span></label><input type="number" id="ydg_'+k+'" data-ydg="'+k+'" min="0" max="'+YD_MAX[k]+'" step="0.5" inputmode="decimal" value="'+esc(F.v[k])+'"'+(au!=null ? ' placeholder="'+esc(String(au))+'"' : '')+'>'+
+      (k in g.auto ? '<p class="hint" style="margin:2px 0 0">'+esc(yd_('fromTrack',{v:au==null ? yd_('noneYet') : au+' / '+YD_MAX[k]}))+'</p>' : ''); }).join('')+
+    '<label class="f" for="ydg_comment">'+esc(yd_('comment'))+'</label><textarea id="ydg_comment" rows="3" maxlength="600">'+esc(F.comment||'')+'</textarea>'+
+    '<div class="schBtnRow"><button class="btn" id="ydGradeSave"'+(S.schBusy?' disabled':'')+'>'+esc(yd_('saveGrade'))+'</button>'+
+    (Object.keys(g.typed).some(function(k){ return k in YD_MAX || k==='comment'; }) ? '<button class="linkbtn danger" id="ydGradeClear">'+esc(yd_('clearGrade'))+'</button>' : '')+'</div></div>';
+  return h;
+}
+function ydErr_(e){ return YD_TX[e] ? yd_(e) : schErr_(e); }
+function ydCall_(fn, extra, okMsg, then){
+  if(S.schBusy) return; S.schBusy=true; render();
+  run(fn,[S.auth.user,S.auth.pin,schScope_()].concat(extra),function(d){ S.schBusy=false;
+    if(d && d.ok){ schAdopt_(d); if(okMsg) showMsg(okMsg); if(then) then(d); } else showMsg(ydErr_(d && d.err)); render(); },
+    function(){ S.schBusy=false; showMsg(t('Connection problem — try again.')); render(); });
+}
+function ydPrint_(){ document.body.classList.add('schPrintOn'); try { window.print(); } catch(e){} setTimeout(function(){ document.body.classList.remove('schPrintOn'); }, 500); }
+function bindYdTrack_(){
+  if(!ydTrackOn_()) return;
+  document.querySelectorAll('[data-ydlevel]').forEach(function(b){ b.onclick=function(){ gpTap(); S.schLevelF=Number(b.getAttribute('data-ydlevel'))||0; render(); }; });
+  document.querySelectorAll('[data-ydhw],[data-ydqz]').forEach(function(inp){ inp.oninput=function(){ var R=S.schRoll; if(!R) return; var kind=inp.hasAttribute('data-ydhw') ? 'hw' : 'qz', sid=inp.getAttribute('data-yd'+kind);
+    R[kind]=R[kind]||{}; if(inp.value==='') delete R[kind][sid]; else R[kind][sid]=inp.value; }; });
+  if(!document.getElementById('ydGrades') && !document.getElementById('ydGradeCard')) return;
+  var Y=ydS_();
+  document.querySelectorAll('[data-ydclass]').forEach(function(b){ b.onclick=function(){ gpTap(); Y.classId=b.getAttribute('data-ydclass'); Y.units=null; render(); }; });
+  document.querySelectorAll('[data-ydview]').forEach(function(b){ b.onclick=function(){ gpTap(); Y.view=b.getAttribute('data-ydview'); render(); }; });
+  document.querySelectorAll('[data-ydwk]').forEach(function(b){ b.onclick=function(){ gpTap(); Y.wk=schAddDays_(Y.wk, Number(b.getAttribute('data-ydwk'))); render(); }; });
+  document.querySelectorAll('[data-ydmon]').forEach(function(b){ b.onclick=function(){ gpTap(); Y.mon=b.getAttribute('data-ydmon'); render(); }; });
+  document.querySelectorAll('[data-ydq]').forEach(function(b){ b.onclick=function(){ gpTap(); Y.q=b.getAttribute('data-ydq'); Y.units=null; render(); }; });
+  document.querySelectorAll('[data-ydqy]').forEach(function(b){ b.onclick=function(){ gpTap(); Y.q=b.getAttribute('data-ydqy')+Y.q.slice(4); Y.units=null; render(); }; });
+  document.querySelectorAll('[data-ydunit]').forEach(function(inp){ inp.oninput=function(){ var p=inp.getAttribute('data-ydunit').split('|'), U=Y.units; if(!U || !U.v[p[0]]) return; U.v[p[0]][+p[1]]=inp.value;
+    var nums=U.v[p[0]].filter(function(x){ return x!==''; }).map(Number), cell=document.querySelector('[data-ydavg="'+p[0]+'"]');
+    if(cell) cell.textContent=nums.length ? ydR1_(nums.reduce(function(x,y){ return x+y; },0)/nums.length) : '—'; }; });
+  var us=document.getElementById('ydUnitsSave'); if(us) us.onclick=function(){ gpTap(); var U=Y.units, out={};
+    Object.keys(U.v).forEach(function(sid){ out[sid]=U.v[sid].map(function(x){ return x==='' ? null : Number(x); }); });
+    if(Object.keys(out).some(function(sid){ return out[sid].some(function(x){ return x!=null && (!(x>=0) || x>50); }); })){ showMsg(yd_('bad_score')); return; }
+    ydCall_('schoolUnits',[Y.q, Y.classId, out], yd_('unitsSaved'), function(){ Y.units=null; }); };
+  document.querySelectorAll('[data-ydgrade]').forEach(function(r){ var go=function(){ gpTap(); Y.edit=r.getAttribute('data-ydgrade'); Y.form=null; render(); window.scrollTo(0,0); };
+    r.onclick=go; r.onkeydown=function(e){ if(e.key==='Enter' || e.key===' '){ e.preventDefault(); go(); } }; });
+  var pa=document.getElementById('ydPrintAll'); if(pa) pa.onclick=ydPrint_;
+  var po=document.getElementById('ydPrintOne'); if(po) po.onclick=ydPrint_;
+  var gb=document.getElementById('ydGradeBack'); if(gb) gb.onclick=function(){ gpTap(); Y.edit=''; Y.form=null; render(); };
+  document.querySelectorAll('[data-ydg]').forEach(function(inp){ inp.oninput=function(){ if(Y.form) Y.form.v[inp.getAttribute('data-ydg')]=inp.value; }; });
+  var gc=document.getElementById('ydg_comment'); if(gc) gc.oninput=function(){ if(Y.form) Y.form.comment=gc.value; };
+  var gs=document.getElementById('ydGradeSave'); if(gs) gs.onclick=function(){ gpTap(); var F=Y.form, rec={ comment:F.comment||'' };
+    for(var k in YD_MAX){ var v=F.v[k]; if(v==='' || v==null) continue; var n=Number(v); if(!(n>=0) || n>YD_MAX[k]){ showMsg(yd_('bad_score')); return; } rec[k]=n; }
+    ydCall_('schoolGrade',[Y.q, F.sid, rec], yd_('gradeSaved'), function(){ Y.form=null; }); };
+  var gx=document.getElementById('ydGradeClear'); if(gx) gx.onclick=function(){ if(!gpAsk_(yd_('clearGrade')+'?')) return; ydCall_('schoolGrade',[Y.q, Y.form.sid, null], yd_('cleared'), function(){ Y.form=null; }); };
 }

@@ -111,7 +111,9 @@ function schedRowWins_(s){
     var w=tt.length ? [Math.min.apply(null, tt), Math.max.apply(null, tt)+30] : (prev ? [prev[1]-30, prev[1]+30] : null);
     if(w){ wins[r.id]=w; prev=w; } });
   return wins; }
-function schedBusyOf_(d, n){ var out=[]; (d.people||[]).forEach(function(g){ if(g.busy && g.names.indexOf(n)>-1) out=out.concat(g.busy); }); return out; }
+/* a visit for one group whose people were named (`who`) is only theirs; with no names it is the whole team's */
+function schedBusyOf_(d, n){ var out=[], low=String(n||'').toLowerCase(); (d.people||[]).forEach(function(g){ if(g.busy && g.names.indexOf(n)>-1) out=out.concat(g.busy.filter(function(v){
+  return !v.who || !v.who.length || v.who.some(function(w){ return String(w||'').toLowerCase()===low; }); })); }); return out; }
 /* the visits of `n`'s team that clash with a box: { days: [0..6], list: [visit] } or null */
 function schedClash_(d, s, n, key){
   var busy=schedBusyOf_(d, n); if(!busy.length) return null;
