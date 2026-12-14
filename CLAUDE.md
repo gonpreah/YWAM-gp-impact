@@ -7418,6 +7418,11 @@ Azure's key in Netlify is refused (every word answers 503), so the books are rec
 - **The player** (03-library-org.js): `LIB_AUDIO_ON` is true; 🎧 shows only on a book recorded in the language being read
   (`libAudioOk_`, `libRecLang_`), with 🎧 on its tile (`.libTileAudio`) and a **🎧 Ready to listen** row on the Library;
   `LIB_PHONE_VOICE` (false) brings back the phone's own voice for the rest. The index is asked once when the Library opens.
+- **Gemini's limit is waited out, not fought** (Dec 2026: the free tier's speech limit gave ~3,000 429s a day and every book was
+  skipped as failed): a `gemini_429` after `gemSay_`'s own retries sets `job.waitUntil` (+55 min, `BOOK_LIMIT_WAIT_MS`, `err:'limit'`)
+  and the run ends with no kick and no book skipped; a run before then asks nothing; the hourly `bookJobNudge_` carries on after it.
+  Admin → Book audio says until when (`#baWait`) with **Try again now** (`resume` clears it). Recording the whole Library needs the
+  Gemini key on a paid (billing) tier.
 - **The player bar** (Dec 2026, Uriah: "speed it up and everything"): while a recording plays, a bar at the bottom of the reader
   (`libPlayerBar_`, `#libPlayer`, put in after the render): ⟲ 15 s (`#libBack15`; at a screen's start, the end of the one before),
   a slider of where it is on that screen with the time gone and left (`#libSeek`, `#libTNow` / `#libTEnd`), ⟳ 15 s (`#libFwd15`;
@@ -7595,6 +7600,7 @@ Azure's key in Netlify is refused (every word answers 503), so the books are rec
   per kind (`[data-calkind="calId|kindId"]`), "All kinds"; hidden ones per calendar in
   `gp-cal-hidekind` (`{calId: [kindIds]}`) on the phone. An event's row names its kind
   after the calendar ("Siem Reap events · Teams") unless it is a plain Event.
+- **No Calendar | Tasks switch — in beta, part `calhome` (`calHomeOn_()`; Dec 2026, Uriah: "remove the calendar from the tasks … just add the click to the actual calendar in the Home Screen", then "push that to beta"); everyone else has the switch and the button as before**: `ctSegHtml_` now draws only the page's own name (`.ctHead`) and the 🌗 button; ☰'s `caltasks` item reads **GP Tasks** and opens GP Tasks (quick app "Tasks"); My Home's **Coming up** card is the way into the calendar — the whole card (`#goCalendar.calHome`, role button) opens it, a tick or a task inside still does its own thing; no "See the calendar" button. What follows is how it was.
 - **GP Calendar/Tasks is one place**: ☰ has one entry (`caltasks`) that opens the calendar; both
   pages carry the Calendar | Tasks toggle on top (`ctSegHtml_`, `bindCtSeg_`, the Inbox's red number
   on the Tasks tab). A ministry's scoped tasks page keeps its own title instead. **GP Tasks with a day are on it** (`calTaskEvents_` from `S.gpt`, colour `cal-task`) — only yours

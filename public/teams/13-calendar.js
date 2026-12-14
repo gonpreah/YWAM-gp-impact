@@ -191,15 +191,23 @@ function calHomeUpcoming_(ev, today){
 function calHomeCardHtml_(){
   calHomeLoad_();
   var C=S.calHome, today=todayStr(), ev=calHomeUpcoming_(calAllEvents_(C, today, calAddDays_(today, 6)), today);
-  if(!(C && C.ok && C.connected) && !ev.length) return '';
+  var failed=!!(C && !C.ok);   // the card is the one way into the calendar, so a load that failed still shows it
+  if(!(C && C.ok && C.connected) && !ev.length && !failed) return '';
   ev=ev.slice(0, 5);
-  return '<h3 id="sec-cal">'+gptIc_('calendar')+' '+esc(t('Coming up'))+'</h3><div class="card calHome">'+
-    (ev.length ? calListHtml_(ev) : '<p class="sub" style="margin:0">'+esc(t('Nothing on the calendar this week.'))+'</p>')+
+  /* the whole card opens the calendar (Dec 2026, Uriah: no "See the calendar" button) — a tick or a task inside still does its own thing */
+  if(!calHomeOn_()) return '<h3 id="sec-cal">'+gptIc_('calendar')+' '+esc(t('Coming up'))+'</h3><div class="card calHome">'+
+    (ev.length ? calListHtml_(ev) : '<p class="sub" style="margin:0">'+esc(failed ? t('Couldn’t load the calendar — pull down to try again.') : t('Nothing on the calendar this week.'))+'</p>')+
     '<button class="btn ghost" id="goCalendar" style="margin:8px 0 0">'+esc(t('See the calendar'))+' ›</button></div>';
+  return '<h3 id="sec-cal">'+gptIc_('calendar')+' '+esc(t('Coming up'))+'</h3><div class="card calHome" id="goCalendar" role="button" tabindex="0" aria-label="'+esc(t('Open the calendar'))+'">'+
+    (ev.length ? calListHtml_(ev) : '<p class="sub" style="margin:0">'+esc(failed ? t('Couldn’t load the calendar — pull down to try again.') : t('Nothing on the calendar this week.'))+'</p>')+'</div>';
 }
 function bindCalendar_(){
   var on=function(id, fn){ var el=document.getElementById(id); if(el) el.onclick=fn; };
-  on('goCalendar', function(){ gpTap(); S.view='calendar'; S.cal=null; S.calMonth=null; S.calSel=null; render(); window.scrollTo(0,0); });
+  var gc=document.getElementById('goCalendar'), goCal=function(){ gpTap(); S.view='calendar'; S.cal=null; S.calMonth=null; S.calSel=null; render(); window.scrollTo(0,0); };
+  if(gc){
+    gc.onclick=function(e){ if(e.target.closest('[data-caltask],[data-caltaskopen],a')) return; goCal(); };
+    gc.onkeydown=function(e){ if(e.target===gc && (e.key==='Enter' || e.key===' ')){ e.preventDefault(); goCal(); } };
+  }
   /* a task on the calendar: tick it off, or open it */
   document.querySelectorAll('[data-caltask]').forEach(function(b){ b.onclick=function(){
     var id=b.getAttribute('data-caltask'), x=((S.gpt||{}).tasks||[]).filter(function(y){ return y.id===id; })[0]; if(!x) return; gpTap();

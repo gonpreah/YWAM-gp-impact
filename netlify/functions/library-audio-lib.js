@@ -286,6 +286,10 @@ export async function kickBookJob(kind, id) {
   } catch (e) { /* it took it, or the hourly nudge will */ }
   return true;
 }
+/* How long the recording waits when Gemini says "too many requests" (429) after its own retries: an hour, after which the
+   hourly reminders ask it to carry on (bookJobNudge_). Dec 2026: the free tier's daily limit for speech left it asking and
+   failing ~3,000 times a day and skipping every book. */
+export const BOOK_LIMIT_WAIT_MS = 55 * 60 * 1000;
 export async function runBookJob(id, o) {
   o = o || {};
   const st = o.store || audioStore(), started = Date.now(), stopAt = started + (o.runMs || BOOK_RUN_MS);
@@ -293,6 +297,7 @@ export async function runBookJob(id, o) {
   if (!job || job.id !== id || job.state !== 'running') return { ok: false, err: 'not_running' };
   const me = crypto.randomBytes(8).toString('hex');
   if (job.lease && job.lease.until > Date.now() && job.lease.by !== me) return { ok: false, err: 'busy' };
+  if (job.waitUntil && Date.parse(job.waitUntil) > Date.now() && !o.force) return { ok: true, waiting: job.waitUntil };
   job.lease = { by: me, until: Date.now() + 14 * 60 * 1000 }; job.last = new Date().toISOString();
   await st.setJSON('job', job);
   const lib = loadLibrary(o.root);
@@ -314,12 +319,18 @@ export async function runBookJob(id, o) {
     job = Object.assign(fresh, { lease: job.lease });
     if (Date.now() > stopAt) break;
     const q = job.queue[job.pos], w = work[q.lang + '|' + q.book];
+    if (job.waitUntil) { delete job.waitUntil; if (job.err === 'limit') job.err = ''; }
     let r = { complete: true, made: 0 };
     if (w) {
       try { r = await recordBook(st, q.lang, job.voices[q.lang], w, false, par, stopAt); }
       catch (e) {
         const m = String(e && e.message || e).slice(0, 200);
         if (m === 'gemini_key' || m === 'not_set_up' || m === 'azure_key') { job.state = 'failed'; job.err = m; job.lease = null; await st.setJSON('job', job); return { ok: false, err: m }; }
+        if (m === 'gemini_429') {   // Gemini's limit for now (or for the day): the book isn't skipped — the job waits and tries again in an hour
+          job.waitUntil = new Date(Date.now() + BOOK_LIMIT_WAIT_MS).toISOString(); job.err = 'limit'; job.lease = null;
+          job.last = new Date().toISOString(); await st.setJSON('job', job);
+          return { ok: true, waiting: job.waitUntil };
+        }
         job.failed = (job.failed || []).concat([{ lang: q.lang, book: q.book, err: m }]).slice(-80);
         r = { complete: true, made: 0 };
       }

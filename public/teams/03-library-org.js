@@ -2826,6 +2826,7 @@ function baPoll_(){
   B.timer=setTimeout(function(){ if(S.view==='admin' && S.adminSub==='bookaudio') baLoad_('status'); }, d.sample && d.sample.state==='making' ? 5000 : 12000);
 }
 function baVoice_(lang){ var d=S.ba.d; return S.ba.voices[lang] || (d && d.job && d.job.voices && d.job.voices[lang]) || (d && d.sample && d.sample.voices && d.sample.voices[lang]) || (d && d.defaults[lang]); }
+function baTime_(iso){ var d=new Date(iso), h=d.getHours(), m=d.getMinutes(); return (h%12||12)+':'+(m<10?'0':'')+m+(h<12?' AM':' PM'); }
 function baErrText_(e){
   return ({ not_set_up: t('This site has no Gemini key yet (GP_GEMINI_KEY in Netlify).'), gemini_key: t('Google turned the Gemini key down. Check GP_GEMINI_KEY in Netlify.'),
     running: t('A recording is already going.'), network: t('No connection — try again.') })[e] || (t('Something went wrong')+': '+e);
@@ -2869,6 +2870,7 @@ function baHtml_(){
     var pct=j.total ? Math.round(j.pos/j.total*100) : 0;
     h+='<div class="baProg" id="baProg"><div class="baBar"><span style="width:'+pct+'%"></span></div><p><b>'+esc(gpT('{n} of {m} books done',{n:j.pos, m:j.total||'…'}))+'</b> · '+esc(gpT('{n} pages recorded',{n:j.made}))+'</p>'+
       (j.current ? '<p class="hint">'+esc(t('Now'))+': '+esc((j.current.lang==='km'?'ខ្មែរ':'English')+' · '+baBookName_(j.current.book))+'</p>' : '<p class="hint">'+esc(t('Getting started…'))+'</p>')+
+      (j.wait ? '<p id="baWait">⏳ '+esc(gpT('Gemini’s limit is reached for now. It carries on by itself at {time}.',{time:baTime_(j.wait)}))+'</p><button class="btn ghost" data-ba="resume">'+esc(t('Try again now'))+'</button>' : '')+
       '<p class="hint">'+esc(t('It records in the background — you can close this page. Expect several hours for the whole Library.'))+'</p>'+
       '<button class="btn ghost" data-ba="stop">'+esc(t('Stop'))+'</button></div>';
   } else {

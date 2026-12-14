@@ -7369,3 +7369,7 @@ body.saGospelOn nav.bottom { display:none; }
 .libPMid { flex:1; min-width:0; display:flex; flex-direction:column; gap:2px; }
 .libPMid input[type=range] { width:100%; margin:0; accent-color:var(--libc, var(--accent)); touch-action:pan-y; }
 .libPTime { display:flex; justify-content:space-between; font-size:11.5px; color:var(--muted); font-variant-numeric:tabular-nums; }
+/* Coming up is the way into the calendar; each page heads itself now there is no Calendar | Tasks switch (Dec 2026) */
+.card.calHome#goCalendar { cursor:pointer; }
+.card.calHome#goCalendar:active { background:var(--surface2); }
+.ctRow .ctHead { flex:1 1 auto; margin:6px 0 10px; }

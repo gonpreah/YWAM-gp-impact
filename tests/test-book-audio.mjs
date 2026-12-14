@@ -187,6 +187,24 @@ ok('Carry on finishes Khmer', r.job.state === 'done' && r.recorded.km > 60 && r.
   ok('… only the English pages asked the old way are made again',
     gem.length >= bk.steps.length && gem.every(g => !/in Khmer/.test(g.body.contents[0].parts[0].text)), gem.length + ' calls'); }
 
+// Gemini's limit (429 after its own retries): the job waits an hour, skipping no book
+{ const j = await lib.readJob(st); j.state = 'running'; j.pv = lib.GEM_PROMPT_V; j.pos = 0; j.failed = []; j.lease = null;
+  j.queue = [{ lang: 'en', book: 'atomic-habits' }]; await st.setJSON('job', j);
+  const ix = await lib.readIndex(st); delete ix.en['atomic-habits']; await st.setJSON('index', ix);
+  gemBusy = 1e6; kicks.length = 0;
+  const o1 = await lib.runBookJob(j.id, { store: st, root: TMP, noKick: true });
+  const j1 = await lib.readJob(st);
+  ok('Gemini’s limit makes the job wait, not skip the book', !!o1.waiting && j1.state === 'running' && j1.pos === 0 && !(j1.failed || []).length && Date.parse(j1.waitUntil) > Date.now() + 50 * 60000);
+  const g = gem.length; const o2 = await lib.runBookJob(j.id, { store: st, root: TMP, noKick: true });
+  ok('… a run while it waits asks Gemini nothing', !!o2.waiting && gem.length === g);
+  r = await call('adminBookAudio', ['adm', '1234', 'status']);
+  ok('… the Admin page is told until when', r.job.wait === j1.waitUntil && r.job.err === 'limit');
+  gemBusy = 0;
+  r = await call('adminBookAudio', ['adm', '1234', 'resume']);
+  ok('… Try again now clears the wait and carries on', r.ok && !r.job.wait && kicks.length === 1);
+  const o3 = await lib.runBookJob(j.id, { store: st, root: TMP, noKick: true, runMs: 600000 });
+  ok('… and the book gets made', o3.done === true && (await lib.readIndex(st)).en['atomic-habits'].n > 0); }
+
 // the background function ignores what isn't ours
 kicks.length = 0; const g1 = gem.length;
 await bg.default({ method: 'POST', json: async () => ({ kind: 'book', id: '../../etc' }) });

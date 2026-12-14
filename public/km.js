@@ -35,6 +35,11 @@ var PENDING_KM = {
   "Take this report away?": "ដករបាយការណ៍នេះចេញ?",
   "That isn’t here any more.": "នោះមិននៅទីនេះទៀតទេ។",
   "No connection — try again.": "គ្មានការតភ្ជាប់ — សូមព្យាយាមម្តងទៀត។",
+  // §279 — Coming up opens the calendar
+  "Open the calendar": "បើកប្រតិទិន",
+  // §278 Book audio: Gemini's limit
+  "Try again now": "សាកម្ដងទៀតឥឡូវនេះ",
+  "Gemini’s limit is reached for now. It carries on by itself at {time}.": "Gemini ឈានដល់កម្រិតកំណត់ហើយសម្រាប់ពេលនេះ។ វានឹងបន្តដោយខ្លួនឯងនៅម៉ោង {time}។",
   // §277 The Library's player bar (Dec 2026)
   "Back 15 seconds": "ថយក្រោយ ១៥ វិនាទី",
   "Forward 15 seconds": "ទៅមុខ ១៥ វិនាទី",

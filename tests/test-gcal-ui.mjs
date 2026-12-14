@@ -131,6 +131,15 @@ const main = p => p.$eval('#main', e => e.innerText);
   ok('… and it moves on: not a stay that began on an earlier day, not something today that has ended', !/Earlier team staying/.test(home) && !/Early prayer/.test(home), home.slice(0, 300));
   ok('… and a new day asks again (an app left open overnight)', await page.evaluate(() => { localStorage.removeItem('gp-keep'); S.calHome.day = '2000-01-01'; calHomeLoad_(); return S.calHome === null || S.calHomeLoading === true; }));
   await page.waitForTimeout(800);
+  /* beta part calhome: no switch, no button — the card itself opens the calendar, ☰ opens GP Tasks */
+  await page.evaluate(() => { S.beta = S.beta || {}; S.beta.open = Object.assign({}, S.beta.open, { calhome: true }); render(); }); await page.waitForTimeout(300);
+  ok('beta calhome: no "See the calendar" button — the card is the way in', !/See the calendar/.test(await page.$eval('#sec-cal + .card', e => e.innerText)) && (await page.$eval('#goCalendar', e => e.classList.contains('calHome'))));
+  await page.click('#goCalendar .calEv'); await page.waitForTimeout(800);
+  ok('… a tap on it opens the Calendar, with no Calendar | Tasks switch, just its name', await page.evaluate(() => S.view) === 'calendar' && !(await page.$('[data-cttab]')) && /Calendar/.test(await page.$eval('.ctHead', e => e.innerText)));
+  await page.click('#menuBtn'); await page.waitForTimeout(250);
+  await page.$eval('[data-menu-item="caltasks"]', (b) => b.click()); await page.waitForTimeout(800);
+  ok('… and ☰ → GP Tasks opens GP Tasks', await page.evaluate(() => S.view) === 'tasks' && !(await page.$('[data-cttab]')));
+  await page.evaluate(() => { S.beta.open.calhome = false; S.view = 'week'; render(); }); await page.waitForTimeout(400);
   await page.click('#goCalendar'); await page.waitForTimeout(800);
   const txt = await main(page);
   ok('the Calendar like Google\'s: month chips, week rows with their number, title bars across the days, today marked — then the days from today on', !!(await page.$('.gcGrid')) && !!(await page.$('.gcMonth.on')) && (await page.$$eval('.gcWk', w => w.length)) === 6 && (await page.$$eval('.gcCell', c => c.length)) === 42 && !!(await page.$('.gcCell.today.sel .gcNum')) && (await page.$$eval('.gcBar', d => d.length)) >= 3 && /Worship night/.test(txt) && /3:00/.test(txt) && /All day/.test(txt) && /Grace Church team staying/.test(txt) && /until/.test(txt), txt.slice(0, 400));
