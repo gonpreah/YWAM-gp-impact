@@ -24350,8 +24350,11 @@ async function kitchenFinSave(username, pin, week, op, x) {
           if (n === box.spends.length) return { abort: true, ok: false, err: 'not_found' }; break; }
         if (op === 'advSpendRec') { const r = find(box.spends, x.id); if (!r) return { abort: true, ok: false, err: 'not_found' }; r.rec = !!x.on; break; }
         if (amt == null) return { abort: true, ok: false, err: 'bad_amount' };
-        if (full(box.spends)) return { abort: true, ok: false, err: 'too_many' };
         const date = dayNo_(x.date) != null && String(x.date).slice(0, 10) <= today ? String(x.date).slice(0, 10) : today;
+        if (x.id) {   // changing a spend already logged (a mistake put right); it may take the advance over what was given
+          const r = find(box.spends, x.id); if (!r) return { abort: true, ok: false, err: 'not_found' };
+          Object.assign(r, { date: date, cat: cat, amt: amt, memo: str_(x.memo, 80) || '', rec: x.rec !== false, updated: now, updatedBy: s.id }); break; }
+        if (full(box.spends)) return { abort: true, ok: false, err: 'too_many' };
         box.spends.push(Object.assign({ id: kfId_(), date: date, cat: cat, amt: amt, memo: str_(x.memo, 80) || '', rec: x.rec !== false, at: now }, who)); break; }
       case 'billDel': if (!drop('bills', x.id)) return { abort: true, ok: false, err: 'not_found' }; break;
       case 'billPaid': { const b = find(w.bills, x.id); if (!b) return { abort: true, ok: false, err: 'not_found' }; b.paid = !!x.paid; b.paidBy = s.id; b.paidAt = now; break; }
@@ -25160,8 +25163,11 @@ async function hospFinSave(username, pin, month, op, x) {
         if (op === 'advSpendDel') { const n = sb.spends.length; sb.spends = sb.spends.filter(function (r) { return r.id !== String(x.id || ''); }); if (n === sb.spends.length) return { abort: true, ok: false, err: 'not_found' }; break; }
         if (op === 'advSpendRec') { const r = find(sb.spends, x.id); if (!r) return { abort: true, ok: false, err: 'not_found' }; r.rec = !!x.on; break; }
         if (money == null) return { abort: true, ok: false, err: 'bad_amount' };
-        if (sb.spends.length >= HF_MAX.items) return { abort: true, ok: false, err: 'too_many' };
         const date = dayNo_(x.date) != null && String(x.date).slice(0, 10) <= today ? String(x.date).slice(0, 10) : today;
+        if (x.id) {   // changing a spend already logged; it may take the advance over what was given
+          const r = find(sb.spends, x.id); if (!r) return { abort: true, ok: false, err: 'not_found' };
+          Object.assign(r, { date: date, cat: cat, amt: money, memo: str_(x.memo, 80) || '', rec: x.rec !== false, updated: now, updatedBy: s.id }); break; }
+        if (sb.spends.length >= HF_MAX.items) return { abort: true, ok: false, err: 'too_many' };
         sb.spends.push(Object.assign({ id: kfId_(), date: date, cat: cat, amt: money, memo: str_(x.memo, 80) || '', rec: x.rec !== false, at: now }, who)); }
     }
     return { ok: true };
@@ -25283,6 +25289,10 @@ async function ydcFinSave(username, pin, op, x) {
         if (op === 'advSpendDel') { const n = sb.spends.length; sb.spends = sb.spends.filter(function (r) { return r.id !== id; }); if (!id || n === sb.spends.length) return { abort: true, ok: false, err: 'not_found' }; break; }
         if (op === 'advSpendRec') { const r = sb.spends.find(function (e) { return e.id === id; }); if (!r) return { abort: true, ok: false, err: 'not_found' }; r.rec = !!x.on; break; }
         if (money == null) return { abort: true, ok: false, err: 'bad_amount' };
+        if (id) {   // changing a spend already logged; it may take the advance over what was given
+          const r = sb.spends.find(function (e) { return e.id === id; }); if (!r) return { abort: true, ok: false, err: 'not_found' };
+          Object.assign(r, { date: day(x.date), cat: YDC_CATS.indexOf(x.cat) > -1 ? x.cat : 'other', amt: money, memo: str_(x.memo, 80) || '',
+            rec: x.rec !== false, updated: now, updatedBy: s.id }); break; }
         if (sb.spends.length >= YDC_MAX.items) return { abort: true, ok: false, err: 'too_many' };
         sb.spends.push(Object.assign({ id: kfId_(), date: day(x.date), cat: YDC_CATS.indexOf(x.cat) > -1 ? x.cat : 'other', amt: money,
           memo: str_(x.memo, 80) || '', rec: x.rec !== false, at: now }, who)); }

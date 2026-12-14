@@ -10689,3 +10689,7 @@ The visit form's Repeat: Does not repeat · Every day · Every weekday · Pick t
 - `Stops before the team leaves.` — ឈប់មុនពេលក្រុមចាកចេញ។
 - `Every {days}` — រៀងរាល់ {days}
 - `from {a} until {b}` — ពី {a} ដល់ {b}
+
+## 274. A spend on an advance: change it, delete it, go over (32-kitchen.js, 16-dts.js, Dec 2026)
+- `That’s fine — your own money or the exchange rate. The finance office sorts it out when they settle it.` — មិនអីទេ — ប្រហែលជាលុយផ្ទាល់ខ្លួនរបស់អ្នក ឬអត្រាប្តូរប្រាក់។ ការិយាល័យហិរញ្ញវត្ថុនឹងដោះស្រាយវា នៅពេលពួកគេទូទាត់។ (under an advance whose spends are more than it)
+- `Tap a spend to change or delete it.` — ចុចលើការចំណាយមួយ ដើម្បីកែ ឬលុបវា។ (GPDTS → Finances → Advances)

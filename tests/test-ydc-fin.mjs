@@ -125,6 +125,16 @@ ok('another fund’s advance can’t be logged against', (await save(Y, 'advSpen
 r = await save(Y, 'advSpend', { advanceId: 'ya1', cat: 'snacks', amt: 42, memo: 'Drinks' });
 ok('a spend is logged on it', r.advances[0].spent === 42 && r.advances[0].spends[0].cat === 'snacks');
 ok('an open advance isn’t in the expenses yet', r.fromAdv.length === 0);
+{ const sid = r.advances[0].spends[0].id;
+  r = await save(Y, 'advSpend', { advanceId: 'ya1', id: sid, cat: 'books', amt: 45, memo: 'Drinks and cups', rec: false });
+  const e = r.advances[0].spends;
+  ok('a spend can be changed — still one, new amount, kind and words', e.length === 1 && e[0].amt === 45 && e[0].cat === 'books' && e[0].memo === 'Drinks and cups' && e[0].rec === false);
+  ok('changing a spend that isn’t there says so', (await save(Y, 'advSpend', { advanceId: 'ya1', id: 'nope', amt: 5 })).err === 'not_found');
+  r = await save(Y, 'advSpend', { advanceId: 'ya1', cat: 'snacks', amt: 70, memo: 'Own money too' });
+  ok('spends may go over the advance (own money, the exchange rate)', r.ok !== false && r.advances[0].spent === 115);
+  r = await save(Y, 'advSpendDel', { advanceId: 'ya1', id: r.advances[0].spends[1].id });
+  ok('a spend can be deleted', r.advances[0].spends.length === 1);
+  r = await save(Y, 'advSpend', { advanceId: 'ya1', id: sid, cat: 'snacks', amt: 42, memo: 'Drinks' }); }
 mem['fin2:siemreap'].state.advances[0].settled = { date: today, spent: 42, returned: 58 };
 r = await call('getYdcFin', Y);
 ok('settled: its spends show as expenses', r.fromAdv.length === 1 && r.fromAdv[0].fromAdv === 'ya1');

@@ -21,6 +21,8 @@
     t() falls back to the English key when a string is missing, so adding entries
     is always safe and never breaks a page.  */
 var PENDING_KM = {
+  "That’s fine — your own money or the exchange rate. The finance office sorts it out when they settle it.": "មិនអីទេ — ប្រហែលជាលុយផ្ទាល់ខ្លួនរបស់អ្នក ឬអត្រាប្តូរប្រាក់។ ការិយាល័យហិរញ្ញវត្ថុនឹងដោះស្រាយវា នៅពេលពួកគេទូទាត់។",
+  "Tap a spend to change or delete it.": "ចុចលើការចំណាយមួយ ដើម្បីកែ ឬលុបវា។",
   "Every weekday (Mon–Fri)": "រៀងរាល់ថ្ងៃធ្វើការ (ច័ន្ទ–សុក្រ)",
   "Pick the days": "ជ្រើសរើសថ្ងៃ",
   "Which days": "ថ្ងៃណាខ្លះ",

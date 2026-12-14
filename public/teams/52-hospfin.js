@@ -110,15 +110,12 @@ function hfAdvCardHtml_(D, a){
     (a.memo ? '<p class="kfMemo">“'+esc(a.memo)+'”</p>' : '')+
     '<div class="kfSum3"><div><span>'+esc(t('Advanced'))+'</span><b>'+kfUsd_(a.amt)+'</b></div><div><span>'+esc(t('Spent'))+'</span><b>'+kfUsd_(a.spent)+'</b></div><div class="'+(left<0?'over':'left')+'"><span>'+esc(left<0?t('Over'):t('Left over'))+'</span><b>'+kfUsd_(Math.abs(left))+'</b></div></div>'+
     '<div class="kfBar"><i class="'+(left<0?'over':'')+'" style="width:'+pct+'%"></i></div>';
-  h+=a.spends.slice().reverse().map(function(x){ return hfRowHtml_(x, '', hfTick_('data-hfsprec="'+esc(a.id)+'|'+esc(x.id)+'"', x, can), ''); }).join('');
+  h+=a.spends.slice().reverse().map(function(x){ return advSpRowHtml_('hf', a, x, can, hfCat_(x.cat), hfTick_('data-hfsprec="'+esc(a.id)+'|'+esc(x.id)+'"', x, can)); }).join('');
   if(!a.spends.length) h+='<p class="hint">'+esc(t('Nothing logged from it yet.'))+'</p>';
   if(noRec) h+='<p class="kfWarn">🧾 '+esc(gpT('{n} without a receipt — tick it when you have it.',{n:noRec}))+'</p>';
-  if(can) h+=S.hf.open['adv:'+a.id] ? '<form class="kfForm" data-hfspf="'+esc(a.id)+'" novalidate>'+hfCatChips_('sp')+
-      '<div class="kfTwo kfAmtRow"><input id="hfSpA_'+esc(a.id)+'" inputmode="decimal" placeholder="'+esc(t('$ amount'))+'" aria-label="'+esc(t('Amount in US dollars'))+'"><input id="hfSpM_'+esc(a.id)+'" maxlength="80" placeholder="'+esc(t('What (optional)'))+'" aria-label="'+esc(t('What was bought'))+'"></div>'+
-      '<div class="kfTwo"><label>'+esc(t('Day'))+'<input type="date" id="hfSpD_'+esc(a.id)+'" value="'+hfToday_()+'" max="'+hfToday_()+'"></label><label class="kfChk"><input type="checkbox" id="hfSpR_'+esc(a.id)+'" checked> '+esc(t('Got a receipt'))+'</label></div>'+
-      '<div class="kfTwo"><button type="button" class="btn ghost" data-hfclose="adv:'+esc(a.id)+'">'+esc(t('Cancel'))+'</button><button type="submit" class="btn">'+esc(t('Add'))+'</button></div></form>'
+  if(can) h+=S.hf.open['adv:'+a.id] ? advSpFormHtml_('hf', a, hfCatChips_('sp'), hfToday_())
     : '<button type="button" class="btn ghost kfAdd" data-hfopen="adv:'+esc(a.id)+'">＋ '+esc(t('Log a spend'))+'</button>';
-  h+='<p class="hint">'+esc(left<0 ? gpT('You’ve spent {a} more than the advance.',{a:kfUsd_(-left)}) : aba ? gpT('Bring the receipts to the finance office; the {a} left stays in the joint ABA until they settle it.',{a:kfUsd_(left)}) : gpT('Bring the receipts and the {a} left over to the finance office.',{a:kfUsd_(left)}))+' '+esc(t('Once they settle it, these spends count in Expenses.'))+'</p></div>';
+  h+='<p class="hint">'+esc(advSpOverHint_(left, aba))+' '+esc(t('Once they settle it, these spends count in Expenses.'))+'</p></div>';
   return h;
 }
 function hfAdvHtml_(D){
@@ -187,9 +184,7 @@ function bindHf_(){
     hfSave_('expDel', { id:b.getAttribute('data-hfdel') }); }; });
   var f=document.getElementById('hfExpF'); if(f) f.onsubmit=function(e){ e.preventDefault(); var v=hfNum_('hfExpA'); if(!(v>0)) return kfFail_('hfExpA', t('Type an amount above zero.'));
     hfSave_('exp', { cat:S.hf.cat.exp, amt:v, memo:kfVal_('hfExpM'), date:kfVal_('hfExpD'), rec:kfChecked_('hfExpR') }, function(){ S.hf.open.exp=false; }); };
-  P.querySelectorAll('[data-hfspf]').forEach(function(fm){ fm.onsubmit=function(e){ e.preventDefault(); var id=fm.getAttribute('data-hfspf'), v=hfNum_('hfSpA_'+id);
-    if(!(v>0)) return kfFail_('hfSpA_'+id, t('Type an amount above zero.'));
-    hfSave_('advSpend', { advanceId:id, cat:S.hf.cat.sp, amt:v, memo:kfVal_('hfSpM_'+id), date:kfVal_('hfSpD_'+id), rec:kfChecked_('hfSpR_'+id) }, function(){ S.hf.open['adv:'+id]=false; }); }; });
+  advSpBind_(P, 'hf', hfSave_);
   P.querySelectorAll('[data-hfstp]').forEach(function(b){ b.onclick=function(){ S.hf.st.p=b.getAttribute('data-hfstp'); render(); }; });
   P.querySelectorAll('[data-hfsti]').forEach(function(b){ b.onclick=function(){ hfStStep_(Number(b.getAttribute('data-hfsti'))); render(); }; });
   ['hfStFrom','hfStTo'].forEach(function(id){ var el=document.getElementById(id); if(el) el.onchange=function(){ if(!el.value) return; S.hf.st[id==='hfStFrom'?'from':'to']=el.value; render(); }; });
