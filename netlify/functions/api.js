@@ -12975,10 +12975,21 @@ async function leadScoreGlance_(s) {
   const weeks = meetWeeks_();
   return { weeks: weeks.map(function (w) { return w.key; }), score: (await meetScoreRows_(s.campus, d, weeks)).map(function (m) { return m.star ? { id: m.id, name: m.name, goal: m.goal, dir: m.dir, src: m.src, vals: m.vals, star: true, key: m.key, kind: m.kind, app: m.app, dept: m.dept, what: m.what, ministry: m.ministry, mname: m.mname, owners: m.owners } : { id: m.id, name: m.name, goal: m.goal, dir: m.dir, src: m.src, vals: m.vals }; }) };
 }
+/* the finance tool at a glance, for Campus Leadership's Finance tile (they read the whole tool already): the balances the office last
+   entered and when they were reconciled, and what the A/R report says staff owe — totals only, nobody named */
+async function finGlance_(campus) {
+  const fd = await readJSON(fin2Key_(campus), {}), st = (fd && fd.state) || {};
+  const bal = Array.isArray(st.bal) ? st.bal.filter(function (b) { return b && b.asOf; }).sort(function (x, y) { return x.asOf < y.asOf ? 1 : -1; })[0] : null;
+  const ppl = st.debt && Array.isArray(st.debt.people) ? st.debt.people : null;
+  let debt = 0, owing = 0;
+  (ppl || []).forEach(function (r) { const tot = r && Array.isArray(r.b) ? r.b.reduce(function (x, v) { return x + (Number(v) || 0); }, 0) : (Number(r && r.tot) || 0); if (tot > 0) { debt += tot; owing++; } });
+  if (!bal && !ppl) return null;
+  return { total: bal ? (Number(bal.aba) || 0) + (Number(bal.us) || 0) + (Number(bal.cash) || 0) : null, asOf: bal ? String(bal.asOf) : '', reconciled: bal && bal.rec ? String(bal.rec) : '', debt: ppl ? Math.round(debt) : null, owing: ppl ? owing : null };
+}
 /* One load for the Meeting tab: the meeting, and the board it stands on. */
 async function getLeadMeeting(username, pin) {
   const a = await leadAuth_(username, pin); if (a.out) return a.out;
-  return meetOut_(a.campus, await getMeetDoc_(a.campus), { board: leadOut_(a.campus, await getLeadDoc_(a.campus)) });
+  return meetOut_(a.campus, await getMeetDoc_(a.campus), { board: leadOut_(a.campus, await getLeadDoc_(a.campus)), fin: a.board ? null : await finGlance_(a.campus) });
 }
 async function meetMutate_(a, fn, extra) {
   const r = await mutateKey_(meetKey_(a.campus), {}, function (d) { meetFix_(d); const x = fn(d); return x && x.abort ? x : Object.assign({ ok: true }, x || {}); });

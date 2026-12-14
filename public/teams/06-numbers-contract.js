@@ -3045,14 +3045,16 @@ function bindHosp(){
    tabs' handler opens it; one line says where it stands. */
 /* Four big tiles, like My Home's week at a glance (Dec 2026, Uriah: "more like this but bigger with a summary in the tiles, only
    need the 4, and the scorecard should only be the ones clicked by all the department and leaders combined"): the team's
-   Scorecard (the starred numbers), Rocks, the Meeting (its agenda) and To-dos — each with its top lines and a count. The other
+   Scorecard (the starred numbers), Rocks, the Meeting (its agenda) and Finance — each with its top lines and a count. The other
    tabs are a quiet row of chips under them. The agenda and to-dos come with the meeting's own load. */
 var LWB_TX={ glance:{en:'Our team at a glance',km:'ក្រុមយើងមួយភ្លែត'}, tap:{en:'Tap to open',km:'ចុចដើម្បីបើក'},
   score:{en:'Scorecard',km:'តារាងពិន្ទុ'}, rocks:{en:'Rocks',km:'ថ្មធំ'}, meet:{en:'Meeting',km:'កិច្ចប្រជុំ'}, todos:{en:'To-dos',km:'កិច្ចការ'},
   scoreSub:{en:'{d} of {n} on track · last week',km:'ត្រូវគោលដៅ {d} ក្នុងចំណោម {n} · សប្តាហ៍មុន'}, scoreNone:{en:'Nothing starred yet',km:'មិនទាន់មានអ្វីដាក់ផ្កាយ'}, scoreHow:{en:'Each leader stars up to 3 on My Home',km:'អ្នកដឹកនាំម្នាក់ៗដាក់ផ្កាយបានដល់ ៣ នៅទំព័រដើម'},
   rocksSub:{en:'{d} of {n} on track · Q{q}',km:'ដើរត្រូវផ្លូវ {d} ក្នុងចំណោម {n} · Q{q}'}, rocksNone:{en:'No rocks yet',km:'មិនទាន់មានថ្មធំ'},
   meetSub:{en:'{n} on the agenda',km:'{n} នៅក្នុងរបៀបវារៈ'}, meetNone:{en:'Nothing on the agenda yet',km:'មិនទាន់មានអ្វីក្នុងរបៀបវារៈ'}, meetOn:{en:'Going now — join',km:'កំពុងដំណើរការ — ចូលរួម'},
-  todosSub:{en:'{d} of {n} done since last time',km:'ធ្វើរួច {d} ក្នុងចំណោម {n} តាំងពីលើកមុន'}, todosNone:{en:'Nothing due',km:'គ្មានអ្វីដល់កំណត់'}, todosSince:{en:'Since the last meeting',km:'តាំងពីកិច្ចប្រជុំលើកមុន'}, loading:{en:'Loading…',km:'កំពុងផ្ទុក…'},
+  todosSub:{en:'{d} of {n} done since last time',km:'ធ្វើរួច {d} ក្នុងចំណោម {n} តាំងពីលើកមុន'}, todosNone:{en:'Nothing due',km:'គ្មានអ្វីដល់កំណត់'}, todosSince:{en:'Since the last meeting',km:'តាំងពីកិច្ចប្រជុំលើកមុន'},
+  fin:{en:'Finance',km:'ហិរញ្ញវត្ថុ'}, finLiquid:{en:'Cash and bank',km:'សាច់ប្រាក់ និងធនាគារ'}, finRec:{en:'Reconciled',km:'បានផ្ទៀងផ្ទាត់'}, finNotRec:{en:'Not yet',km:'មិនទាន់'}, finDebt:{en:'Staff debt',km:'បំណុលបុគ្គលិក'}, finOwing:{en:'Staff who owe',km:'បុគ្គលិកដែលជំពាក់'},
+  finNone:{en:'The Finances office hasn’t entered balances yet',km:'ការិយាល័យហិរញ្ញវត្ថុមិនទាន់បញ្ចូលសមតុល្យ'}, finAsOf:{en:'As of {d}',km:'គិតត្រឹម {d}'}, finOpen:{en:'Open the dashboard',km:'បើកផ្ទាំងព័ត៌មាន'}, loading:{en:'Loading…',km:'កំពុងផ្ទុក…'},
   more:{en:'More',km:'ផ្សេងទៀត'}, plus:{en:'+{n} more',km:'+{n} ទៀត'} };
 function lwb_(k, v){ var x=LWB_TX[k]||{}, s=(typeof LANG!=='undefined' && LANG==='km' && x.km) ? x.km : (x.en||''); if(v) Object.keys(v).forEach(function(n){ s=s.split('{'+n+'}').join(v[n]); }); return s; }
 /* the team's scorecard for the tile: with the stars on, only what the leaders starred */
@@ -3062,6 +3064,7 @@ function lwbScore_(){ var L=S.leadScore||{}, rows=(L.score||[]), wk=L.weeks||[],
     return { name:m.star && typeof msRowName_==='function' ? msRowName_(m) : t(m.name), v:v, on:o, m:m }; }); }
 function lwbGo_(k){ gpTap();
   if(k==='rocks'){ S.lwTab='okrs'; lwTabKeep_('okrs'); }
+  else if(k==='fin'){ S.lwTab='money'; lwTabKeep_('money'); }
   else { S.lwTab='board'; lwTabKeep_('board'); S.leadTab='meet'; S.leadForm=null; S.leadBack=null; if(typeof lmT_==='function') lmT_().sec = k==='score' ? 'score' : k==='todos' ? 'todos' : null; }
   render(); window.scrollTo(0,0); }
 function lwTilesHtml_(tabList, TABS){
@@ -3085,11 +3088,12 @@ function lwTilesHtml_(tabList, TABS){
   var ag=ready ? lmIssues_() : [], going=!!(S.meet && S.meet.run);
   var mtH=tile('meet', '🧩', ready && ag.length ? String(ag.length) : '', !ready ? [line(lwb_('loading'))] : ag.length ? ag.slice(0,N).map(function(c){ return line(c.title, c.owner ? firstName_(staffName_(c.owner)||'') : ''); }) : [line(lwb_('meetNone'))],
     going ? '▶ '+lwb_('meetOn') : day, ag.length-N);
-  /* to-dos since the last meeting */
-  var W=ready ? lmTodoWeek_() : null, open=W ? W.list.filter(function(x){ return !x.tk.done; }) : [];
-  var tdH=tile('todos', '☑️', W && W.total ? W.done+'/'+W.total : '', !ready ? [line(lwb_('loading'))] : open.length ? open.slice(0,N).map(function(x){ return line(x.tk.text, x.tk.owner ? firstName_(staffName_(x.tk.owner)||'') : ''); }) : [line(lwb_('todosNone'))],
-    W && W.total ? lwb_('todosSub',{d:W.done, n:W.total}) : lwb_('todosSince'), open.length-N);
-  var rest=tabList.filter(function(k){ return ['base','board','okrs'].indexOf(k)===-1; });
+  /* finance (Dec 2026, Uriah: "no need to put the to dos, do the finance"): what the office last entered, totals only */
+  var F=S.meet ? S.meet.fin : null, usd=function(n){ return '$'+Math.round(Number(n)||0).toLocaleString('en-US'); }, fl=[];
+  if(F && F.total!=null){ fl.push(line(lwb_('finLiquid'), usd(F.total))); fl.push(line(lwb_('finRec'), F.reconciled ? hospDate_(F.reconciled) : lwb_('finNotRec'), F.reconciled ? 'on' : 'off')); }
+  if(F && F.debt!=null){ fl.push(line(lwb_('finDebt'), usd(F.debt), F.debt>0 ? 'off' : 'on')); fl.push(line(lwb_('finOwing'), String(F.owing||0))); }
+  var tdH=tile('fin', '💵', '', !S.meet ? [line(lwb_('loading'))] : fl.length ? fl : [line(lwb_('finNone'))], F && F.asOf ? lwb_('finAsOf',{d:hospDate_(F.asOf)}) : lwb_('finOpen'), 0);
+  var rest=tabList.filter(function(k){ return ['base','board','okrs','money'].indexOf(k)===-1; });
   var IC={ vision:'🧭', sdev:'📚', cnrota:'🌙', struct:'🗺️', money:'💵', week:'✍️' };
   return '<div class="hwSec lwBigHead"><b>'+esc(lwb_('glance'))+(typeof betaTag_==='function' ? betaTag_('leadtiles') : '')+'</b><span>'+esc(lwb_('tap'))+'</span></div>'+
     '<div class="hwGrid lwTiles" id="lwTiles">'+scH+rkH+mtH+tdH+'</div>'+

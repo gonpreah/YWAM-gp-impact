@@ -2992,7 +2992,8 @@ hidden (`.lwTilesOn .lbNav`). `S.lwTab` and every link that sets it work as befo
   This replaces the small tiles above: `lwTilesHtml_` draws `#lwTiles.hwGrid` with four `.hwW.hwText.lwBig[data-lwbig]` (My Home's widget
   look; one a row on a phone, two from 521px) — **Scorecard** (the boot's `leadScore`, only the starred rows while `myscore` is on,
   `lwbScore_`; last week's figure green / red), **Rocks** (leadership's own and the starred, with %), **Meeting** (the agenda's first
-  items, the next day or "Going now"), **To-dos** (open ones since the last meeting) — each up to four lines (`[data-lwbline]`), "+n
+  items, the next day or "Going now"), **Finance** (it was To-dos; Uriah: "no need to put the to dos, do the finance" — `getLeadMeeting`'s
+  `fin` = `finGlance_`: cash and bank last entered, when reconciled, staff debt and how many owe, totals only; opens the Finances tab) — each up to four lines (`[data-lwbline]`), "+n
   more", a count and a line under. `lwbGo_(k)` opens the meeting's scorecard / to-dos part, the meeting, or Rocks, under ← Overview. The
   agenda and to-dos come with the meeting's own load (`lmLoad_`, one call when the Overview opens). The other tabs are chips under them
   (`#lwMore [data-lwtab]`). Words inline (`LWB_TX`).
