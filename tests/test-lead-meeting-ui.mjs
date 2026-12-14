@@ -407,6 +407,23 @@ console.log('=== livelier (beta part meetfun) ===');
   await f.ctx.close();
   mem.beta = {};
 }
+console.log('=== the tabs as tiles on the Overview (beta part leadtiles) ===');
+{
+  mem.beta = { open: { leadtiles: { at: today, by: 'st_d' } } };
+  const g = await open('dee', { tab: 'base' });
+  await g.page.waitForSelector('#lwTiles', { timeout: 8000 });
+  ok('no row of tabs: the Overview has a tile for each, saying where it stands', !(await g.page.$('.mmTabs.lwSeg')) && (await g.page.$$('#lwTiles .lwTile')).length >= 4 && /Next:/.test(await txt(g.page, '.lwTile[data-lwtab="board"]')) && /on track|None set/.test(await txt(g.page, '.lwTile[data-lwtab="okrs"]')) && !!(await g.page.$('#lbTues')));
+  ok('… nothing wider than the phone', !(await overflow(g.page)));
+  if (process.env.LM_SHOTS) await g.page.screenshot({ path: process.env.LM_SHOTS + '/tiles.png', fullPage: true });
+  await g.page.click('.lwTile[data-lwtab="board"]'); await g.page.waitForSelector('#lmStart', { timeout: 8000 });
+  ok('a tile opens its page under ← Overview', /Overview/.test(await txt(g.page, '#lwTileBack')) && /Meeting/.test(await txt(g.page, '#lwTileBack b')) && !(await g.page.$('#lwTiles')));
+  await g.page.click('#lwTileBack [data-lwtab="base"]'); await g.page.waitForSelector('#lwTiles');
+  ok('… and ← Overview comes back to the tiles', !!(await g.page.$('#lwTiles')) && !(await g.page.$('#lwTileBack')));
+  await g.page.click('.lwTile[data-lwtab="okrs"]'); await g.page.waitForSelector('#rocksTab', { timeout: 8000 });
+  ok('… Rocks opens the same way', !!(await g.page.$('#lwTileBack')));
+  await g.ctx.close();
+  mem.beta = {};
+}
 ok('no script errors anywhere', errors.length === 0, errors.slice(0, 3).join(' | '));
 await browser.close(); srv.close();
 console.log('\n' + pass + ' passed, ' + fail + ' failed');

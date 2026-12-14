@@ -102,7 +102,7 @@ async function open(user, beta) {
   const { ctx, page } = await open('cla', true);
   await page.evaluate(() => { S.view = 'ministry'; S.lwTab = 'vision'; render(); window.scrollTo(0, 0); });
   await page.waitForTimeout(500);
-  ok('Campus Leadership has a Vision tab', !!(await page.$('[data-lwtab="vision"].on')), await page.$$eval('[data-lwtab]', (b) => b.map((x) => x.textContent)));
+  ok('Campus Leadership has Vision (a tab, or with the tabs as tiles its own page under ← Overview)', !!(await page.$('[data-lwtab="vision"].on')) || /Vision/.test(await page.textContent('#lwTileBack b').catch(() => '')), await page.$$eval('[data-lwtab]', (b) => b.map((x) => x.textContent)));
   ok('… it shows why we exist, the three multiplies and the year’s goals', /Our own words/.test(await page.textContent('#vsWhy').catch(() => '')) && (await page.$$('[data-vsmult]')).length === 3 && (await page.$$('[data-vsgoal]')).length >= 3);
   ok('… the goal shows the rock that serves it this quarter', /Full leadership team/.test(await page.textContent('[data-vsgoal="g_strong"]').catch(() => '')));
   await page.evaluate(() => { S.view = 'ministry'; S.lwTab = 'okrs'; render(); });
@@ -159,7 +159,7 @@ async function open(user, beta) {
   await page.evaluate(() => { S.view = 'ywamgp'; render(); }); await page.waitForTimeout(300);
   ok('… then the vision card shows, tagged 🧪 Beta', !!(await page.$('#vsCard')));
   await page.evaluate(() => { S.view = 'beta'; render(); }); await page.waitForTimeout(300);
-  ok('☰ → Beta lists what is in beta, each 🧪', (await page.$$('[data-betarow]')).length === 12 && /In beta/.test(await page.textContent('[data-betarow="vision"]')));
+  ok('☰ → Beta lists what is in beta, each 🧪', (await page.$$('[data-betarow]')).length === 13 && /In beta/.test(await page.textContent('[data-betarow="vision"]')));
   page.on('dialog', (d) => d.accept());
   await page.click('[data-betarel="vision|1"]'); await page.waitForTimeout(800);
   ok('an admin opens the Vision to everyone', mem.beta && mem.beta.open && !!mem.beta.open.vision && /Open to everyone/.test(await page.textContent('[data-betarow="vision"] .betaState')));

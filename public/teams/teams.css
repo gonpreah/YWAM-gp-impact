@@ -7392,3 +7392,14 @@ body.saGospelOn nav.bottom { display:none; }
 .lfDoneLine{ margin:10px 0; font-weight:700; color:var(--ink); }
 .lfDone .btnRow{ justify-content:center; }
 @media (prefers-reduced-motion: reduce){ .lfBar i, .lfPerson, .lfRate{ transition:none; } .lfPerson.on, .lfRate.on{ transform:none; } }
+/* Campus Leadership's tabs as tiles on the Overview (beta part leadtiles) */
+.lwTiles{ display:grid; grid-template-columns:repeat(2, minmax(0, 1fr)); gap:10px; margin:0 0 14px; }
+.lwTile{ position:relative; display:flex; flex-direction:column; align-items:flex-start; gap:2px; min-height:96px; padding:12px 26px 12px 12px; border-radius:18px; border:1.5px solid var(--border); background:var(--surface); color:var(--ink); text-align:left; cursor:pointer; }
+.lwTile:active{ transform:scale(.98); }
+.lwTileIc{ font-size:24px; line-height:1; } .lwTileName{ font-weight:800; font-size:16px; overflow-wrap:anywhere; }
+.lwTileSay{ font-size:12.5px; color:var(--muted); line-height:1.3; overflow-wrap:anywhere; }
+.lwTileGo{ position:absolute; right:10px; top:12px; color:var(--muted); font-size:18px; }
+.lwTilesOn .lbNav{ display:none; }   /* the Overview's own Rocks and Meeting tiles: the tiles above already are those */
+@media (min-width:700px){ .lwTiles{ grid-template-columns:repeat(3, minmax(0, 1fr)); } }
+@media (min-width:900px){ .lwTiles{ grid-template-columns:repeat(4, minmax(0, 1fr)); } }
+.lwDsFold > summary{ cursor:pointer; } .lwDsFold[open] > summary{ margin-bottom:8px; } .lwDsFold .card{ border:0; padding:0; margin:0; box-shadow:none; background:none; }

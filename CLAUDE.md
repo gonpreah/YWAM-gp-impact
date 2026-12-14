@@ -2937,6 +2937,14 @@ leadership EOS meeting." So: **My Home = my own role's**, **My Ministry (Campus 
   - **The quarter's end**: in its last three weeks the card asks whether the starred numbers are still right (`#msQEnd`, `rkWeeksLeft_`).
 - tests/test-my-score.mjs (server), test-vision.mjs (the page; `HW_SHOTS`).
 
+## Campus Leadership's tabs as tiles — in beta, part `leadtiles` (end of teams/06-numbers-contract.js, Dec 2026, Uriah)
+"Can't all the tabs be put into tiles on the overview page as ministry page with expansions when you click them." While the part is on
+there is no row of tabs on a Campus Leadership role's page: the Overview leads with a tile a tab (`lwTilesHtml_`, `#lwTiles`,
+`.lwTile[data-lwtab]` — the tabs' own attribute and handler; one line each: the next meeting's day or "A meeting is going", rocks on
+track, a few words for the rest), a tile opens its page under **← Overview** (`#lwTileBack`, `.mmToolBack`), and the Campus Directors'
+long scorecard folds to one row (`lwFoldDs_`, `details#lwDsFold`, `S.lwDsOpen`). The Overview's own Rocks and Meeting glance tiles are
+hidden (`.lwTilesOn .lbNav`). `S.lwTab` and every link that sets it work as before. tests/test-lead-meeting-ui.mjs (its last section).
+
 ## The leadership meeting, livelier — in beta, part `meetfun` (end of teams/27-meeting.js, Dec 2026, Uriah)
 "Keep improving the eos meeting and … make it as easy and fun youthy as possible." The same meeting (seven parts, two clocks, the same
 saves and handlers) drawn lighter while the part is on — `lmFun_()` = `featureOn_('meetfun')`, never in the Advisory Board's room. Nothing

@@ -1012,8 +1012,12 @@ function myMinistryHtml(){
         if(myTitle) h+='<div class="orgYou">🧭 '+esc(gpT('Your role: {title}',{title:orgTitleText_(myTitle)}))+'</div>';
       }
       var TABS={ vision:vs_('tab'), cnrota:t('Rota'), sdev:t('Fridays'), week:t('My week'), base: role==='dept' ? (view ? t(view.key) : t('My department')) : t('Overview'), money:t('Finances'), board:t('Meeting'), okrs:t('Rocks'), struct:t('Structure') };
-      h+=mmTabsHtml_(tabList.map(function(k){ return [k, TABS[k], 'data-lwtab']; }), lwt, 'lwSeg'+(tabList.length>6 ? ' lwSeg4' : ''));   // seven tabs: two rows of four, not a third row
-      if(R.focus) h+='<p class="hint lwFocus">'+esc(t(R.focus))+'</p>';
+      /* in beta (part leadtiles; Dec 2026, Uriah: "can't all the tabs be put into tiles on the overview page … with expansions when you
+         click them"): no row of tabs — the Overview leads with a tile a tab, a tap opens it under "← Overview" */
+      var tiles=typeof featureOn_==='function' && featureOn_('leadtiles');
+      if(!tiles) h+=mmTabsHtml_(tabList.map(function(k){ return [k, TABS[k], 'data-lwtab']; }), lwt, 'lwSeg'+(tabList.length>6 ? ' lwSeg4' : ''));   // seven tabs: two rows of four, not a third row
+      else if(lwt!=='base') h+='<div class="mmToolBack lwTileBack" id="lwTileBack"><button class="linkbtn" data-lwtab="base">← '+esc(TABS.base)+'</button><b>'+esc(TABS[lwt])+'</b></div>';
+      if(R.focus && !(tiles && lwt!=='base')) h+='<p class="hint lwFocus">'+esc(t(R.focus))+'</p>';
       var pane;
       if(lwt==='week') pane=lwHtml_();
       // the base's finances: the finance tool's Dashboard (public/finance.html, teams/09-finance.js)
@@ -1023,9 +1027,9 @@ function myMinistryHtml(){
       else if(lwt==='struct') pane=sbLeadHtml_();   // the quarter's structure as a whiteboard tree (teams/23-structure.js)
       else if(lwt==='vision') pane=visionBodyHtml_();   // our vision, one plan for all of YWAM GP (teams/58-vision.js)
       else if(lwt==='okrs') pane=rocksTabHtml_({ dept:BL_DEPT, min:'' });   // leadership's rocks — the ones the meeting shows — and (admins) every department's
-      else if(lwt==='base') pane=leadBaseHtml_(ph);   // the role's own numbers (Dec 2026, Uriah: the leadership-team card at the foot isn't needed)
+      else if(lwt==='base') pane=(tiles ? lwTilesHtml_(tabList, TABS) : '')+leadBaseHtml_(ph);   // the role's own numbers (Dec 2026, Uriah: the leadership-team card at the foot isn't needed)
       else pane=leadSectionHtml_();
-      return h+'<div class="mmPane">'+pane+'</div></div>';
+      return h+'<div class="mmPane'+(tiles?' lwTilesOn':'')+'">'+pane+'</div></div>';
     }
     return h+'<div class="mmPane">'+ph+orgCltCardHtml_(S.me.campus)+leadRocksDashHtml_()+leadSectionHtml_()+'</div></div>';
   }
@@ -3034,3 +3038,19 @@ function bindHosp(){
   }
 }
 
+
+/* Campus Leadership's tabs as tiles on the Overview (beta part leadtiles): each a button with the tab's own attribute, so the
+   tabs' handler opens it; one line says where it stands. */
+var LWT_TX={ meet:{en:'Next: {day}',km:'បន្ទាប់៖ {day}'}, meetOn:{en:'A meeting is going — join',km:'កិច្ចប្រជុំកំពុងដំណើរការ — ចូលរួម'}, rocks:{en:'{d} of {n} on track',km:'{d} ក្នុងចំណោម {n} ដើរត្រូវផ្លូវ'}, rocksNone:{en:'None set yet',km:'មិនទាន់កំណត់'},
+  vision:{en:'Why we exist, and where we are going',km:'ហេតុអ្វីយើងមាន និងយើងទៅណា'}, sdev:{en:'The quarter’s Friday mornings',km:'ព្រឹកថ្ងៃសុក្រនៃត្រីមាស'}, cnrota:{en:'Who does what each night',km:'នរណាធ្វើអ្វីរៀងរាល់យប់'},
+  struct:{en:'Who serves where this quarter',km:'នរណាបម្រើនៅឯណាត្រីមាសនេះ'}, money:{en:'The base’s dashboard',km:'ផ្ទាំងហិរញ្ញវត្ថុរបស់មូលដ្ឋាន'}, week:{en:'What I did this week',km:'អ្វីដែលខ្ញុំបានធ្វើសប្តាហ៍នេះ'} };
+function lwt_(k, v){ var x=LWT_TX[k]||{}, s=(typeof LANG!=='undefined' && LANG==='km' && x.km) ? x.km : (x.en||''); if(v) Object.keys(v).forEach(function(n){ s=s.split('{'+n+'}').join(v[n]); }); return s; }
+function lwTilesHtml_(tabList, TABS){
+  var IC={ board:'🧩', okrs:'🪨', vision:'🧭', sdev:'📚', cnrota:'🌙', struct:'🗺️', money:'💵', week:'✍️' };
+  var say=function(k){
+    if(k==='board'){ if(S.meet && S.meet.run) return lwt_('meetOn'); try { return lwt_('meet',{day:leadDayDate_(leadTuesdays_(1)[0])}); } catch(e){ return ''; } }
+    if(k==='okrs'){ var Q=rkQ_('now'), l=rocksAll_().filter(function(r){ return r.campus===S.me.campus && r.dept===BL_DEPT && !r.ministry && r.year===Q.year && r.q===Q.q; }); return l.length ? lwt_('rocks',{d:rkOnTrack_(l), n:l.length}) : lwt_('rocksNone'); }
+    return lwt_(k); };
+  return '<div class="lwTiles" id="lwTiles">'+tabList.filter(function(k){ return k!=='base'; }).map(function(k){
+    return '<button class="lwTile" data-lwtab="'+k+'"><span class="lwTileIc" aria-hidden="true">'+(IC[k]||'▫️')+'</span><span class="lwTileName">'+esc(TABS[k])+'</span><span class="lwTileSay">'+esc(say(k))+'</span><span class="lwTileGo" aria-hidden="true">›</span></button>'; }).join('')+'</div>';
+}
