@@ -13,7 +13,8 @@ var BETA_C = {
   call:{ ic:'📞', en:'Call the coach', km:'ហៅគ្រូបង្វឹក', where:{en:'☰ menu, and Talk it through in GP Tasks', km:'ម៉ឺនុយ ☰ និងនិយាយវាចេញក្នុងកិច្ចការ GP'}, go:'' },
   hpbar:{ ic:'❤️', en:'Your health bar', km:'របារសុខភាពរបស់អ្នក', where:{en:'My Home: under your photo, and a row in the dashboard card', km:'ទំព័រដើម៖ ក្រោមរូបថតរបស់អ្នក និងជួរមួយក្នុងកាតផ្ទាំងគ្រប់គ្រង'}, go:'home' },
   wins:{ ic:'🏆', en:'Accomplishments', km:'សមិទ្ធផល', where:{en:'☰ menu, and the tags on finished tasks in GP Tasks', km:'ម៉ឺនុយ ☰ និងស្លាកលើកិច្ចការដែលបានបញ្ចប់ក្នុងកិច្ចការ GP'}, go:'wins' },
-  cnight:{ ic:'🌙', en:'Community Night in the menu', km:'រាត្រីសហគមន៍ក្នុងម៉ឺនុយ', where:{en:'☰ menu → Operations: Community Night invites and rota', km:'ម៉ឺនុយ ☰ → ប្រតិបត្តិការ៖ ការអញ្ជើញ និងកាលវិភាគរាត្រីសហគមន៍'}, go:'cnight' }
+  cnight:{ ic:'🌙', en:'Community Night in the menu', km:'រាត្រីសហគមន៍ក្នុងម៉ឺនុយ', where:{en:'☰ menu → Operations: Community Night invites and rota', km:'ម៉ឺនុយ ☰ → ប្រតិបត្តិការ៖ ការអញ្ជើញ និងកាលវិភាគរាត្រីសហគមន៍'}, go:'cnight' },
+  ydcgrades:{ ic:'📈', en:'YDC classroom tracking', km:'ការតាមដានថ្នាក់រៀន YDC', where:{en:'YDC’s My Ministry: levels, homework and quiz on the roll, Grades (week, month, quarter, unit tests, report cards)', km:'ការបម្រើរបស់ខ្ញុំរបស់ YDC៖ កម្រិត កិច្ចការផ្ទះ និងតេស្តខ្លីលើវត្តមាន ពិន្ទុ (សប្តាហ៍ ខែ ត្រីមាស តេស្តមេរៀន ប័ណ្ណពិន្ទុ)'}, go:'ydc' }
 };
 var BT_TX = {
   menu:{en:'Beta',km:'បេតា'},
@@ -86,7 +87,7 @@ function bindBeta_(){
   if(S.view!=='beta') return;
   var bk=document.getElementById('betaBack'); if(bk) bk.onclick=function(){ gpTap(); S.view='week'; render(); window.scrollTo(0,0); };
   document.querySelectorAll('[data-betago]').forEach(function(b){ b.onclick=function(){ gpTap(); var f=b.getAttribute('data-betago'), go=BETA_C[f].go;
-    if(go==='vision'){ S.vs=null; S.view='vision'; } else if(go==='jobs'){ S.view='jobs'; if(S.jp) S.jp.tab='plan'; } else if(go==='home'){ S.view='week'; S.hmOpen=null; } else if(go==='ministry'){ S.view='ministry'; }
+    if(go==='vision'){ S.vs=null; S.view='vision'; } else if(go==='jobs'){ S.view='jobs'; if(S.jp) S.jp.tab='plan'; } else if(go==='home'){ S.view='week'; S.hmOpen=null; } else if(go==='ministry'){ S.view='ministry'; } else if(go==='ydc'){ S.view='ministry'; S.mmBrowseDept='Youth Education'; S.mmBrowseMinistry='YDC'; S.mmTab='scgrade'; }
     else if(go==='wins'){ if(typeof twOpenPage_==='function'){ twOpenPage_(); return; } } else if(go==='cnight'){ if(typeof cniOpen_==='function'){ cniOpen_(); return; } }
     render(); window.scrollTo(0,0); }; });
   document.querySelectorAll('[data-betarel]').forEach(function(b){ b.onclick=function(){ var p=b.getAttribute('data-betarel').split('|'), on=p[1]==='1';

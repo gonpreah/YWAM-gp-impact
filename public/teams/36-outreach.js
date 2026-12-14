@@ -252,8 +252,36 @@ var OR_GRP_MAX=8;
 function orGrpId_(){ return 'og'+Date.now().toString(36)+Math.random().toString(36).slice(2,6); }
 function orGrpSplit_(n, size, keep){
   var out=[], base=size ? Math.floor(size/n) : 0, extra=size ? size%n : 0;
-  for(var i=0;i<n;i++){ var k=keep && keep[i]; out.push({ id:k ? k.id : orGrpId_(), name:k ? k.name : gpT('Group {n}',{n:i+1}), n:size ? base+(i<extra?1:0) : 0 }); }
+  for(var i=0;i<n;i++){ var k=keep && keep[i]; out.push({ id:k ? k.id : orGrpId_(), name:k ? k.name : gpT('Group {n}',{n:i+1}), n:size ? base+(i<extra?1:0) : 0, people:(k && k.people) ? k.people.slice() : [] }); }
   return out;
+}
+/* who is in which group (Dec 2026, Andrew: "show the team members so that you can select their names so that their name on the kitchen
+   schedule will show that they are in ministry"): the trip's people (outreachBoard, for those who plan) — each in one group or none */
+function orGrpPeople_(tr){ return (tr && tr.people) || []; }
+function orGrpOf_(E, key){ for(var i=0;i<E.length;i++){ if((E[i].people||[]).indexOf(key)>-1) return i; } return -1; }
+function orGrpPut_(E, key, i){ E.forEach(function(g){ g.people=(g.people||[]).filter(function(k){ return k!==key; }); }); if(i>-1 && E[i]) E[i].people.push(key); }
+/* share everyone out: the leaders first, then the men, then the women, each into the group with the fewest so far (so each group has a guy where there are enough) */
+function orGrpDeal_(E, ppl){
+  E.forEach(function(g){ g.people=[]; });
+  var order=ppl.filter(function(p){ return p.role!=='member'; }).concat(ppl.filter(function(p){ return p.role==='member' && p.sex==='m'; }),
+    ppl.filter(function(p){ return p.role==='member' && p.sex==='f'; }), ppl.filter(function(p){ return p.role==='member' && p.sex!=='m' && p.sex!=='f'; }));
+  order.forEach(function(p){ var best=0; E.forEach(function(g, i){ if(g.people.length<E[best].people.length) best=i; }); E[best].people.push(p.key); });
+}
+/* each group's size follows its names: exactly them when the whole team is listed, else never fewer than them */
+function orGrpSizes_(E, ppl, size){ var all=ppl.length && ppl.length>=size; E.forEach(function(g){ var k=(g.people||[]).length; if(all) g.n=k; else if(k>(Number(g.n)||0)) g.n=k; }); }
+function orGrpWhoHtml_(tr, E){
+  var ppl=orGrpPeople_(tr); if(!ppl.length || !E.length) return '';
+  var free=ppl.filter(function(p){ return orGrpOf_(E, p.key)===-1; }).length;
+  var h='<div class="orGrpPeople" id="orGrpPeople"><div class="orGrpPeopleHead"><b>'+esc(t('Who is in which group'))+'</b>'+
+    '<button type="button" class="btn ghost small" id="orGrpDeal">🔀 '+esc(t('Share everyone out'))+'</button></div>'+
+    '<p class="hint" style="margin:2px 0 8px">'+esc(t('Tap a group by each name. When a group is out on a visit, its people show as on outreach on the cooking and chores schedules (once the schedule is published).'))+'</p>';
+  ppl.forEach(function(p){ var at=orGrpOf_(E, p.key);
+    h+='<div class="orGrpPerson" data-orgrpp="'+esc(p.key)+'"><span class="orGrpPName">'+esc(p.name)+(p.role!=='member' ? ' <small>'+esc(t('Leader'))+'</small>' : '')+'</span><span class="orGrpPick">'+
+      E.map(function(g, i){ var on=at===i; return '<button type="button" class="chip'+(on?' on':'')+'" data-orgrpput="'+esc(p.key)+'|'+i+'" aria-pressed="'+on+'">'+esc(g.name||gpT('Group {n}',{n:i+1}))+'</button>'; }).join('')+
+      '</span></div>';
+  });
+  h+='<p class="hint" id="orGrpFree" style="margin:6px 0 0">'+esc(free ? gpT('{n} not in a group yet',{n:free}) : t('Everyone is in a group'))+'</p>';
+  return h+'</div>';
 }
 function orGroupsHtml_(tr, sc, can){
   var G=sc.groups||[], E=S.or.grp && S.or.grp.tid===tr.id ? S.or.grp.list : null, size=Number(tr.size)||0;
@@ -268,6 +296,7 @@ function orGroupsHtml_(tr, sc, can){
         '<button type="button" class="orEdX" data-orgrpx="'+i+'" aria-label="'+esc(t('Remove'))+'">✕</button></div>';
     });
     if(E.length<OR_GRP_MAX) h+='<button type="button" class="btn ghost small orAddBtn" id="orGrpAdd">＋ '+esc(t('Another group'))+'</button>';
+    h+=orGrpWhoHtml_(tr, E);
     h+='<p class="hint" id="orGrpSum" style="margin:6px 0 0">'+esc(size ? gpT('The groups add up to {n} of {size} people',{n:sum, size:size}) : gpT('The groups add up to {n} people',{n:sum}))+'</p>';
     h+='<div class="orBtns"><button class="btn" id="orGrpSave">'+esc(t('Save the groups'))+'</button><button class="btn ghost" id="orGrpCancel">'+esc(t('Cancel'))+'</button></div>';
     if(G.length) h+='<div class="orBtns"><button type="button" class="linkbtn teamDelete" id="orGrpNone">'+esc(t('Back to one team (no groups)'))+'</button></div>';
@@ -281,26 +310,36 @@ function orGroupsHtml_(tr, sc, can){
   h+='<span class="orGrpLine">👥 '+esc(gpT('{n} groups',{n:G.length}))+'</span><span class="orGrpChips">'+G.map(function(g){
     var n=((sc.items||[]).filter(function(it){ return it.group===g.id; })).length;
     return '<span class="orGrpChip" data-orgrp="'+esc(g.id)+'">'+esc(g.name)+(g.n ? ' · '+esc(String(g.n)) : '')+'<small>'+esc(gpT('{n} visits',{n:n}))+'</small></span>'; }).join('')+'</span>';
+  var byKey={}; orGrpPeople_(tr).forEach(function(p){ byKey[p.key]=p.name; });
+  var who=G.filter(function(g){ return (g.people||[]).some(function(k){ return byKey[k]; }); });
+  if(who.length) h+='<div class="orGrpWhoList" id="orGrpWhoList">'+who.map(function(g){ return '<div data-orgrpwho="'+esc(g.id)+'"><b>'+esc(g.name)+'</b> · '+esc(g.people.map(function(k){ return byKey[k]; }).filter(Boolean).join(', '))+'</div>'; }).join('')+'</div>';
+  else if(can && orGrpPeople_(tr).length) h+='<p class="hint orGrpWhoHint" id="orGrpWhoHint">'+esc(t('Put the team’s names in their groups (Change the groups), so the cooking and chores schedules know who is out.'))+'</p>';
   if(can) h+='<button type="button" class="btn ghost small" id="orGrpEdit">'+esc(t('Change the groups'))+'</button>';
   return h+'</section>';
 }
 function bindOrGroups_(tr){
   var sc=orSched_(tr.id)||{ items:[] }, size=Number(tr.size)||0;
-  var sp=document.getElementById('orGrpSplit'); if(sp) sp.onclick=function(){ gpTap(); S.or.grp={ tid:tr.id, list:orGrpSplit_(size>=12 ? 3 : 2, size) }; render(); };
-  var ed=document.getElementById('orGrpEdit'); if(ed) ed.onclick=function(){ gpTap(); S.or.grp={ tid:tr.id, list:JSON.parse(JSON.stringify(sc.groups||[])) }; render(); };
+  var ppl=orGrpPeople_(tr);
+  var sp=document.getElementById('orGrpSplit'); if(sp) sp.onclick=function(){ gpTap(); var L=orGrpSplit_(size>=12 ? 3 : 2, size); if(ppl.length){ orGrpDeal_(L, ppl); orGrpSizes_(L, ppl, size); } S.or.grp={ tid:tr.id, list:L }; render(); };
+  var ed=document.getElementById('orGrpEdit'); if(ed) ed.onclick=function(){ gpTap(); var L=JSON.parse(JSON.stringify(sc.groups||[])); L.forEach(function(g){ g.people=g.people||[]; }); S.or.grp={ tid:tr.id, list:L }; render(); };
   if(!S.or.grp || S.or.grp.tid!==tr.id || !document.getElementById('orGrpSave')) return;
   var E=S.or.grp.list, sumLine=function(){ var el=document.getElementById('orGrpSum'); if(!el) return; var sum=E.reduce(function(a, g){ return a+(Number(g.n)||0); }, 0);
     el.textContent=size ? gpT('The groups add up to {n} of {size} people',{n:sum, size:size}) : gpT('The groups add up to {n} people',{n:sum}); };
-  document.querySelectorAll('[data-orgrpn]').forEach(function(b){ b.onclick=function(){ gpTap(); S.or.grp.list=orGrpSplit_(Number(b.getAttribute('data-orgrpn')), size, E); render(); }; });
+  document.querySelectorAll('[data-orgrpn]').forEach(function(b){ b.onclick=function(){ gpTap(); var L=orGrpSplit_(Number(b.getAttribute('data-orgrpn')), size, E);
+    if(ppl.length){ orGrpDeal_(L, ppl); orGrpSizes_(L, ppl, size); } S.or.grp.list=L; render(); }; });
+  document.querySelectorAll('[data-orgrpput]').forEach(function(b){ b.onclick=function(){ gpTap(); var v=b.getAttribute('data-orgrpput'), cut=v.lastIndexOf('|'), key=v.slice(0,cut), i=+v.slice(cut+1);
+    var was=orGrpOf_(E, key); orGrpPut_(E, key, was===i ? -1 : i);
+    orGrpSizes_(E, ppl, size); render(); }; });
+  var deal=document.getElementById('orGrpDeal'); if(deal) deal.onclick=function(){ gpTap(); orGrpDeal_(E, ppl); orGrpSizes_(E, ppl, size); render(); };
   document.querySelectorAll('[data-orgrpf]').forEach(function(inp){ inp.oninput=function(){ var p=inp.getAttribute('data-orgrpf').split('|'), g=E[+p[0]]; if(!g) return;
     if(p[1]==='n') g.n=Math.max(0, Math.round(Number(inp.value)||0)); else g.name=inp.value; sumLine(); }; });
   document.querySelectorAll('[data-orgrpx]').forEach(function(b){ b.onclick=function(){ E.splice(+b.getAttribute('data-orgrpx'),1); render(); }; });
-  var ad=document.getElementById('orGrpAdd'); if(ad) ad.onclick=function(){ E.push({ id:orGrpId_(), name:gpT('Group {n}',{n:E.length+1}), n:0 }); render(); };
+  var ad=document.getElementById('orGrpAdd'); if(ad) ad.onclick=function(){ E.push({ id:orGrpId_(), name:gpT('Group {n}',{n:E.length+1}), n:0, people:[] }); render(); };
   var cn=document.getElementById('orGrpCancel'); if(cn) cn.onclick=function(){ S.or.grp=null; render(); };
   var none=document.getElementById('orGrpNone'); if(none) none.onclick=function(){ if(!gpAsk_(t('Back to one team? Visits planned for a group become the whole team’s.'))) return;
     orSave_(sc.items||[], 'save', null, function(){ S.or.grp=null; showMsg(t('Saved')); }, []); };
   var sv=document.getElementById('orGrpSave'); if(sv) sv.onclick=function(){
-    var list=E.map(function(g, i){ return { id:g.id||orGrpId_(), name:String(g.name||'').trim() || gpT('Group {n}',{n:i+1}), n:Number(g.n)||0 }; });
+    var list=E.map(function(g, i){ var o={ id:g.id||orGrpId_(), name:String(g.name||'').trim() || gpT('Group {n}',{n:i+1}), n:Number(g.n)||0 }; if(g.people && g.people.length){ o.people=g.people.slice(); o.n=Math.max(o.n, o.people.length); } return o; });
     if(list.length<2 && !gpAsk_(t('Only one group — save it anyway?'))) return;
     orSave_(sc.items||[], 'save', null, function(){ S.or.grp=null; showMsg(t('Groups saved — pick a group when you add a visit')); }, list); };
 }

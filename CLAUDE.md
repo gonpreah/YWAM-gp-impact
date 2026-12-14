@@ -1696,6 +1696,14 @@ schedules move into the app (nothing is written to Google).
     ticked team's visits as blocks in the team's colour (`.orCwBlock.cal-*`, drafts dashed), tapping one opens it (`data-orcalgo`).
   - **Nothing cut off on a phone**: both week grids sit in `.orWkScroll` (sideways scroll, `min-width:740px` under 640px, the hours column
     sticky); a block's name wraps (three lines) instead of "…", as do the planner's chips and the all-day chips.
+  - **Who is in which group** (Dec 2026, Andrew: "show the team members so that you can select their names so that their name on the kitchen
+    schedule will show that they are in ministry"): `outreachBoard` trips carry `people` [{key, name, sex, role}] (teamPhotoPeople_, for
+    those who plan); the group editor lists them (`orGrpWhoHtml_`, `#orGrpPeople`, a row each `[data-orgrpp]` with a chip a group
+    `[data-orgrpput="key|i"]` — again takes them out; 🔀 Share everyone out `#orGrpDeal`, `orGrpDeal_`: leaders, then men, then women,
+    into the smallest group; splitting deals them at once). A group keeps `people` (keys, each in one group, `cleanOrGroups_`); its size
+    is exactly its people when the whole team is listed, else never fewer (`orGrpSizes_`). The team page lists each group's names
+    (`#orGrpWhoList`). On publishing, `orGroupsWho_` turns the keys into names and each visit of a group carries `who`; getDuty's `busy`
+    passes it on, and `schedBusyOf_` marks only those names as on outreach (a group with no names: the whole team, as before). Khmer §276.
   - Khmer §227.
 - **Several teams at once, from the calendar** (Dec 2026, Andrew: "easy to navigate through multiple teams schedules … some things that they
   share … the check boxes smaller and like a sliding bar … in the week view the texts are squished … hover … press and hold … don't make it
@@ -2351,6 +2359,27 @@ GP Education.)
   girls** (a list counted child by child), else worked out from each class's age group (`srqCleanQ_`). Real student lists never go in
   the repo — the app only ever holds counts.
 - tests/test-srq.mjs (server), tests/test-srq-ui.mjs. Khmer §186. sw.js SHELL v45.
+
+## YDC's classroom tracking, in beta (end of teams/24-school.js; api.js schoolUnits / schoolGrade, Dec 2026, Andrew)
+"Can you look through this file and see how you can add this into the YDC my ministry?" — YDC's own Lovable app (the code only, no
+records). Beta part `ydcgrades` (BETA_FEATURES / BETA_C; `ydTrackOn_()` = featureOn_ and YDC). Built into the school tool, not copied:
+- **Levels 1–12**: a class may be a level (`level` on the class, `SCH_LEVELS`, the class form's `#scf_level`); Students filters by level
+  (`#ydLevels`, `[data-ydlevel]`, `S.schLevelF`).
+- **The roll**: tap cycles here → absent → excused → late (`YD_MARK_NEXT`; mark `'e'`, counted as attended, as their app did); under the
+  faces each student's homework and quiz for the day out of 10 (`#ydDay`, `[data-ydhw]` / `[data-ydqz]`, `R.hw` / `R.qz`), saved with the
+  roll — `schoolRoll(…, marks, hw, qz)` keeps them as `hw` / `qz` on the roll (`schDayScores_`); a roll saved without them (an older
+  phone, the offline queue's older items) keeps what was there.
+- **📈 Grades** (top tab `scgrade`, in `MM_TOP_X`; `ydGradesHtml_`, `S.yd`): class chips, then Week (`#ydWeekTbl`: days here, quizzes of
+  3 and homeworks of 2, `YD_WEEK`) · Month (`#ydMonthTbl`) · Quarter (`#ydQuarterTbl`, calendar quarters, `#ydQuarter`) as attendance /
+  homework / quiz percentages (`ydTrack_`) · Unit tests (`#ydUnitsTbl`, four a quarter out of 50, `[data-ydunit="sid|i"]`, `#ydUnitsSave` →
+  `schoolUnits(user, pin, scope, 'YYYY-Qn', classId, {sid: [u1..u4]})`, doc `units`) · Report cards (`#ydReportTbl`, a row a student
+  `[data-ydgrade]` → `#ydGradeCard` + `#ydGradeForm`: listening & grammar /100, reading & writing /100, speaking /30, final /50, and own
+  attendance /30, homework /10, quiz /10 if wanted, a comment → `schoolGrade(…, 'YYYY-Qn', sid, rec | null)`, doc `grades`).
+  `ydGrade_`: what was typed, else attendance from the roll, homework and quiz from the day scores, the final from the unit tests'
+  average; weighted (`YD_W`) quiz / homework / attendance 10% each, listening & grammar and reading & writing 20% each, speaking 10%,
+  final 20% — 90 A, 80 B, 70 C, 60 D (a pass), else F. Print the class or one card (`#ydPrintAll`, `#ydPrintOne`, `body.schPrintOn`).
+- Their records (Lovable → Database → Export data) can be brought in later; never commit them. Words inline {en, km} (`YD_TX`).
+- tests/test-school.mjs, test-school-ui.mjs (`YD_SHOTS=<folder>`).
 
 ## Intercession on My Ministry — Wednesdays and the fast (teams/25-intercession.js, Nov 2026, Uriah)
 "For intercession, we only do it once a week, every Wednesday … but it would be great for them to also plan like a

@@ -94,7 +94,7 @@ mem.teamTrips = [
 mem.candidates = [{ id: 'cd_t', type: 'team', campus: 'siemreap', name: 'Team Leader', stage: 'docs', staffId: 'st_app',
   portal: { submittedAt: '2026-01-01', form: { answers: { teamName: 'Example Church', leaderName: 'Lee Leader', coLeaders: [{ name: 'Co Leader' }] } }, docs: [], members: [{ name: 'Member One', sex: 'f' }],
     /* its published outreach schedule, as the team sees it: a visit on day 2, an all-day one over days 4–5, the base's own rhythm (left out), one the week before */
-    outreach: { at: '2026-01-02', visits: [{ date: addD(W0, 2), from: '17:00', to: '20:00', ministry: 'Community Night', group: 'Blue' }, { date: addD(W0, 4), end: addD(W0, 5), allDay: true, ministry: 'Kampot trip' },
+    outreach: { at: '2026-01-02', visits: [{ date: addD(W0, 2), from: '17:00', to: '20:00', ministry: 'Community Night', group: 'Blue', who: ['Member One'] }, { date: addD(W0, 4), end: addD(W0, 5), allDay: true, ministry: 'Kampot trip' },
       { date: addD(W0, 1), from: '07:30', to: '08:00', ministry: 'Breakfast', base: true }, { date: addD(W0, -3), from: '09:00', to: '10:00', ministry: 'Too early' }] } } }];
 mem['hosp:siemreap'] = { buildings: [], rooms: [], bookings: [
   { id: 'k1', category: 'speaker', name: 'Pastor Example', from: addD(W0, 2), to: addD(W0, 4), count: 1, bedIds: [] },
@@ -115,6 +115,7 @@ ok('a team here that week brings its leader, co-leaders and members', g.team_ta_
 ok('a team that comes later does not', !g.team_tt_later);
 { const b = (g.team_ta_cd_t || {}).busy || [];
   ok('… with when it is out on its outreach this week, by day: the visit, the all-day trip on both days', b.length === 3 && b.some(v => v.d === 2 && v.from === '17:00' && v.to === '20:00' && v.what === 'Community Night' && v.group === 'Blue') && b.filter(v => v.all && v.what === 'Kampot trip').map(v => v.d).join() === '4,5', JSON.stringify(b));
+  ok('… a group’s visit carries the names of the group’s people (only they are out)', b.some(v => v.group === 'Blue' && v.who && v.who.join() === 'Member One') && b.filter(v => v.all).every(v => !v.who));
   ok('… never the base’s own weekly rhythm, nor a visit in another week', !b.some(v => v.what === 'Breakfast' || v.what === 'Too early'));
   ok('… and staff carry none', !g.campus.busy); }
 ok('guests booked that week are on offer; ones who left, and team bookings, are not', g.guests && g.guests.names.join() === 'Pastor Example');

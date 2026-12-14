@@ -8447,7 +8447,7 @@ const BOOT_KEYS = ['beta', 'vision', 'lifeGame', 'cafeEvents:poipet', 'cafeEvent
    {open: {feature: {at, by}}}, `betaRelease`). The boot carries `beta` (betaOut_); a part that costs or calls out to others
    (the coach, the call) is also refused on the server (`betaOk_`, err 'beta'). To add a part: a line here and in BETA_C
    (teams/59-beta.js), and `featureOn_('<id>')` where the page offers it. */
-const BETA_FEATURES = ['vision', 'coach', 'call', 'home', 'autonums', 'hpbar', 'wins', 'cnight'];
+const BETA_FEATURES = ['vision', 'coach', 'call', 'home', 'autonums', 'hpbar', 'wins', 'cnight', 'ydcgrades'];
 function betaTester_(s) { return !!(s && !isApplicant_(s) && s.active !== false && !s.archived && s.isAdmin); }   // admins only for now (Dec 2026, Uriah: "just our admins")
 async function betaOk_(s, f) {
   if (BETA_FEATURES.indexOf(f) === -1) return true;
@@ -10491,14 +10491,33 @@ function cleanOrItem_(x, trip) {
 /* A big team in groups (Dec 2026, Andrew: "when we have larger teams we need to break them up into groups"): the schedule's
    `groups` = [{id, name, n}], up to OR_MAX.groups; a visit may name one (`group`), and its people are that group's size unless
    it says its own */
+/* Who is in each group (Dec 2026, Andrew: "show the team members so that you can select their names so that their name on the kitchen
+   schedule will show that they are in ministry"): `people` = the team's people by their key (teamPhotoPeople_: 'leader', 'co|n', a member's
+   id), each in one group at most; a group's size is never fewer than its people. */
 function cleanOrGroups_(arr) {
-  const ids = {};
+  const ids = {}, taken = {};
   return (Array.isArray(arr) ? arr : []).slice(0, OR_MAX.groups).map(function (g, i) {
     g = g && typeof g === 'object' ? g : {};
     let id = /^[a-z0-9_]{2,30}$/i.test(String(g.id || '')) ? String(g.id) : orId_('og');
     if (ids[id]) id = orId_('og'); ids[id] = 1;
-    const n = Math.round(Number(g.n) || 0);
-    return { id: id, name: orTxt_(g.name, 30) || ('Group ' + (i + 1)), n: n > 0 ? Math.min(n, 999) : 0 };
+    const people = [];
+    (Array.isArray(g.people) ? g.people : []).forEach(function (k) {
+      k = String(k || ''); if (!/^[A-Za-z0-9_|.:-]{1,40}$/.test(k) || taken[k] || people.length >= 60) return;
+      taken[k] = 1; people.push(k);
+    });
+    const n = Math.max(Math.round(Number(g.n) || 0), people.length);
+    const out = { id: id, name: orTxt_(g.name, 30) || ('Group ' + (i + 1)), n: n > 0 ? Math.min(n, 999) : 0 };
+    if (people.length) out.people = people;
+    return out;
+  });
+}
+/* a schedule's groups with the names of their people, for the copy the team sees and the kitchen schedule (`who`) */
+function orGroupsWho_(groups, c) {
+  if (!c || !Array.isArray(groups) || !groups.some(function (g) { return g && g.people && g.people.length; })) return groups;
+  const byKey = {}; teamPhotoPeople_(c).forEach(function (p) { if (p && p.key) byKey[p.key] = dutyText_(p.name, DUTY_MAX.name); });
+  return groups.map(function (g) {
+    const who = ((g && g.people) || []).map(function (k) { return byKey[k]; }).filter(Boolean);
+    return who.length ? Object.assign({}, g, { who: who }) : g;
   });
 }
 /* the days a visit happens on, between from and to (inclusive) — one rule, mirrored by orOccur_ on the page (test-checked) */
@@ -10528,7 +10547,7 @@ function orExpand_(items, mins, from, to, names, groups, coord) {
       const g0 = it.group && gs[it.group];
       orOccur_(it, from || '0000-00-00', to || '9999-12-31').forEach(function (d) {
         out.push(Object.assign({ id: it.id, key: '', date: d, from: it.from, to: it.to, dept: '', ministry: it.title || '', location: it.place || '', note: it.note || '',
-          people: it.people || (g0 && g0.n) || 0, repeats: it.freq !== 'none', custom: true, allDay: !!it.allDay }, g0 ? { group: g0.name } : {}, ride(it.id)));
+          people: it.people || (g0 && g0.n) || 0, repeats: it.freq !== 'none', custom: true, allDay: !!it.allDay }, g0 ? { group: g0.name } : {}, g0 && g0.who ? { who: g0.who } : {}, ride(it.id)));
       });
       return;
     }
@@ -10536,7 +10555,7 @@ function orExpand_(items, mins, from, to, names, groups, coord) {
     const sb = it.sub ? (m.subs || []).filter(function (x) { return x.id === it.sub; })[0] : null, g = it.group && gs[it.group];
     orOccur_(it, from || '0000-00-00', to || '9999-12-31').forEach(function (d) {
       out.push(Object.assign({ id: it.id, key: it.min, date: d, from: it.from, to: it.to, dept: own ? '' : p[0], ministry: ((names && names[it.min]) || (own ? '' : p[1])) + (sb ? ' · ' + sb.name : ''),
-        location: (sb && sb.location) || m.location || '', note: it.note || '', people: it.people || (g && g.n) || 0, repeats: it.freq !== 'none', allDay: !!it.allDay }, g ? { group: g.name } : {}, ride(it.id)));
+        location: (sb && sb.location) || m.location || '', note: it.note || '', people: it.people || (g && g.n) || 0, repeats: it.freq !== 'none', allDay: !!it.allDay }, g ? { group: g.name } : {}, g && g.who ? { who: g.who } : {}, ride(it.id)));
     });
   });
   return out.sort(function (a, b) { return a.date < b.date ? -1 : a.date > b.date ? 1 : a.from < b.from ? -1 : a.from > b.from ? 1 : 0; });
@@ -10632,7 +10651,9 @@ async function orBoardOut_(a) {
   const trips = await orTrips_(a.campus);
   if (a.canEdit) {   // birthdays during each stay (day and month, from the passports), for those who plan
     const byCand = {}; (await getCandidates_()).forEach(function (c) { if (c && c.id) byCand[c.id] = c; });
-    trips.forEach(function (t) { const c = t.candidateId && byCand[t.candidateId]; if (c) t.bdays = bdaysInStay_(c, t.from, t.to).map(function (b) { return { date: b.date, name: b.name }; }); });
+    trips.forEach(function (t) { const c = t.candidateId && byCand[t.candidateId]; if (!c) return;
+      t.bdays = bdaysInStay_(c, t.from, t.to).map(function (b) { return { date: b.date, name: b.name }; });
+      t.people = teamPhotoPeople_(c).slice(0, 80).map(function (p) { return { key: p.key, name: dutyText_(p.name, DUTY_MAX.name), sex: p.sex || '', role: p.role }; }); });
   }
   return { ok: true, campus: a.campus, canEdit: a.canEdit, list: orList_(d, a.campus), rhythm: orRhythm_(d, a.campus), mins: await orMinsLinked_(a.campus, d.mins), scheds: sc, trips: trips };
 }
@@ -10780,7 +10801,7 @@ async function orSyncAll_(campus) {
     if (!c) return;
     const sc = d.scheds[t.id], pub = sc && sc.pub;
     const local = loTripVisits_(lo, t.id);   // the local outreach days it was put on (Evangelism's calendar)
-    const want = (pub || local.length) ? { at: pub ? pub.at : '', note: pub ? (pub.note || '') : '', visits: (pub ? orExpand_(pub.items, linked, '', '', names, pub.groups, sc.coord).concat(orRhythmDays_(rhythm, t.from, t.to)) : []).concat(local)
+    const want = (pub || local.length) ? { at: pub ? pub.at : '', note: pub ? (pub.note || '') : '', visits: (pub ? orExpand_(pub.items, linked, '', '', names, orGroupsWho_(pub.groups, c), sc.coord).concat(orRhythmDays_(rhythm, t.from, t.to)) : []).concat(local)
       .sort(function (x, y) { return x.date < y.date ? -1 : x.date > y.date ? 1 : x.from < y.from ? -1 : x.from > y.from ? 1 : 0; }) } : null;
     const have = (c.portal && c.portal.outreach) || null;
     if (JSON.stringify(want) === JSON.stringify(have)) return;
@@ -11878,8 +11899,9 @@ async function dutyPeople_(campus, week, extras) {
         const last = v.allDay && v.end && v.end > v.date ? v.end : v.date;
         days7.forEach(function (d, i) {
           if (d < v.date || d > last || busy.length >= 60) return;
-          busy.push({ d: i, from: v.allDay ? '' : String(v.from || '').slice(0, 5), to: v.allDay ? '' : String(v.to || '').slice(0, 5), all: !!v.allDay,
-            what: String(v.ministry || '').slice(0, 60), group: String(v.group || '').slice(0, 30) });
+          busy.push(Object.assign({ d: i, from: v.allDay ? '' : String(v.from || '').slice(0, 5), to: v.allDay ? '' : String(v.to || '').slice(0, 5), all: !!v.allDay,
+            what: String(v.ministry || '').slice(0, 60), group: String(v.group || '').slice(0, 30) },
+            Array.isArray(v.who) && v.who.length ? { who: v.who.slice(0, 60).map(function (n) { return String(n || '').slice(0, 60); }) } : {}));
         });
       });
       if (busy.length) g.busy = busy;
@@ -20946,7 +20968,7 @@ const SCHOOL_TAG = 'tool:school';
 const SCHOOL_MAX = { locations: 40, classes: 80, students: 800, tests: 1500, payments: 6000, events: 400, terms: 12, papers: 6 };
 const SCHOOL_PHOTO_MAX_B64 = 400 * 1024, SCHOOL_THUMB_MAX_B64 = 40 * 1024, SCHOOL_ROLL_DAYS = 14, SCHOOL_ROLL_KEEP = 420;
 const SCHOOL_KINDS = ['settings', 'location', 'class', 'student', 'test', 'payment', 'event'];
-const SCHOOL_BLANK = { settings: {}, locations: [], classes: [], students: [], tests: [], payments: [], events: [] };
+const SCHOOL_BLANK = { settings: {}, locations: [], classes: [], students: [], tests: [], payments: [], events: [], units: {}, grades: {} };
 function schoolConf_(dept, ministry) { const k = String(dept || '') + '|' + String(ministry || ''); return Object.prototype.hasOwnProperty.call(SCHOOL_TOOL, k) ? SCHOOL_TOOL[k] : null; }
 function isSchoolMinistry_(dept, ministry) { return !!schoolConf_(dept, ministry); }
 function schoolAutoMetrics_(dept, ministry) { const c = schoolConf_(dept, ministry); return c ? Object.keys(c.metrics).map(function (k) { return c.metrics[k]; }) : []; }
@@ -20998,8 +21020,10 @@ const SCH_CLEAN = {
     if (!doc.locations.some(function (l) { return l.id === r.locationId; })) return { err: 'bad_location' };
     const t = staff.find(function (x) { return x.id === r.teacherId && x.campus === campus && x.active !== false && !isApplicant_(x); });
     const days = (Array.isArray(r.days) ? r.days : []).map(Number).filter(function (n, i, a) { return n >= 0 && n <= 6 && Math.round(n) === n && a.indexOf(n) === i; }).sort();
+    const lv = Math.round(Number(r.level));
     return { name: name, locationId: r.locationId, teacherId: t ? t.id : '', teacherName: t ? '' : schText_(r.teacherName, 60), days: days,
-      time: SCH_TIME.test(String(r.time || '')) ? String(r.time) : '', end: SCH_TIME.test(String(r.end || '')) ? String(r.end) : '' };
+      time: SCH_TIME.test(String(r.time || '')) ? String(r.time) : '', end: SCH_TIME.test(String(r.end || '')) ? String(r.end) : '',
+      level: lv >= 1 && lv <= SCH_LEVELS ? lv : 0 };
   },
   student: function (r, doc, staff, campus, old) {
     const kh = schText_(r.kh, 80), en = schText_(r.en, 80);
@@ -21104,7 +21128,8 @@ async function schoolDelete(username, pin, scope, kind, id) {
     if (kind === 'class' && (raw.students.some(function (x) { return x.classId === id; }) || raw.tests.some(function (x) { return x.classId === id; }))) return { abort: true, ok: false, err: 'in_use' };
     if (kind === 'student' && raw.payments.some(function (x) { return x.studentId === id; })) return { abort: true, ok: false, err: 'in_use' };
     if (kind === 'test') dropped = (list[idx].papers || []).slice();
-    if (kind === 'student') { dropped = [id]; raw.tests.forEach(function (t) { if (t.scores) delete t.scores[id]; }); }
+    if (kind === 'student') { dropped = [id]; raw.tests.forEach(function (t) { if (t.scores) delete t.scores[id]; });
+      [raw.units, raw.grades].forEach(function (o) { Object.keys(o || {}).forEach(function (q) { if (o[q]) delete o[q][id]; }); }); }
     list.splice(idx, 1);
     return { ok: true };
   });
@@ -21116,7 +21141,17 @@ async function schoolDelete(username, pin, scope, kind, id) {
 }
 /* The roll: one per class per date, saving again replaces it — so a phone that sends the same roll
    twice (offline, then again) changes nothing. Any day in the last fortnight, never tomorrow. */
-async function schoolRoll(username, pin, scope, classId, date, marks) {
+/* each day's homework and quiz score, out of 10 (Dec 2026, from YDC's own app): {studentId: 0–10}; not sent = kept as it was */
+function schDayScores_(v, ids) {
+  if (!v || typeof v !== 'object' || Array.isArray(v)) return null;
+  const o = {};
+  Object.keys(v).slice(0, SCHOOL_MAX.students).forEach(function (sid) {
+    const x = v[sid]; if (!ids[sid] || x === '' || x == null) return;
+    const n = Number(x); if (isFinite(n) && n >= 0 && n <= 10) o[sid] = Math.round(n * 10) / 10;
+  });
+  return o;
+}
+async function schoolRoll(username, pin, scope, classId, date, marks, hw, quiz) {
   const g = await schoolGate_(username, pin, scope); if (g.out) return g.out;
   const d = schDate_(date), today = baseToday_();
   if (!d || d > today || d < addDays_(today, -SCHOOL_ROLL_DAYS)) return { ok: false, err: 'bad_date' };
@@ -21125,19 +21160,84 @@ async function schoolRoll(username, pin, scope, classId, date, marks) {
   const ids = {}; doc.students.forEach(function (x) { ids[x.id] = 1; });
   const m = {};
   Object.keys(marks && typeof marks === 'object' && !Array.isArray(marks) ? marks : {}).slice(0, SCHOOL_MAX.students).forEach(function (sid) {
-    if (ids[sid] && ['p', 'a', 'l'].indexOf(marks[sid]) > -1) m[sid] = marks[sid];
+    if (ids[sid] && ['p', 'a', 'l', 'e'].indexOf(marks[sid]) > -1) m[sid] = marks[sid];
   });
+  const hwIn = schDayScores_(hw, ids), qzIn = schDayScores_(quiz, ids);
   const res = await mutateKey_('schoolRoll:' + g.key, { rolls: {} }, function (raw) {
     if (!raw.rolls || typeof raw.rolls !== 'object' || Array.isArray(raw.rolls)) raw.rolls = {};
     const keep = addDays_(today, -SCHOOL_ROLL_KEEP);
     Object.keys(raw.rolls).forEach(function (k) { const x = raw.rolls[k]; if (!x || !x.date || x.date < keep) delete raw.rolls[k]; });
-    const k = classId + '|' + d;
+    const k = classId + '|' + d, was = raw.rolls[k] || {};
     if (!Object.keys(m).length) delete raw.rolls[k];
-    else raw.rolls[k] = { classId: classId, date: d, marks: m, by: g.s.id, at: new Date().toISOString() };
+    else {
+      const row = { classId: classId, date: d, marks: m, by: g.s.id, at: new Date().toISOString() };
+      const h = hwIn || was.hw, q = qzIn || was.qz;
+      if (h && Object.keys(h).length) row.hw = h;
+      if (q && Object.keys(q).length) row.qz = q;
+      raw.rolls[k] = row;
+    }
     return { ok: true };
   });
   if (!res || res.ok === false) return res || { ok: false, err: 'busy' };
   await schoolSyncSafe_(g);
+  return schoolOut_(g);
+}
+/* ---- YDC's classroom tracking (Dec 2026, from YDC's own app; beta part 'ydcgrades' on the page) ----
+   Each class may be a level (1–12). A quarter is a calendar quarter of a year ('YYYY-Qn', three months). Each student has four unit
+   tests a quarter, each out of 50 (`units[q][studentId]` = [u1..u4], null = not taken), and a quarter grade (`grades[q][studentId]`):
+   what the teacher types — listening & grammar /100, reading & writing /100, speaking /30, the final /50 — and, if they want to, their
+   own attendance /30, homework /10 and quiz /10 in place of what the day-by-day tracking gives (left empty, the page fills them from
+   the roll; the final from the unit tests' average). Weighted on the page: quiz, homework, attendance 10% each, listening & grammar and
+   reading & writing 20% each, speaking 10%, final 20% — 90 A, 80 B, 70 C, 60 D (a pass), else F. */
+const SCH_LEVELS = 12;
+const SCH_GRADE_MAX = { att: 30, hw: 10, qz: 10, lg: 100, rw: 100, sp: 30, fin: 50 };
+function schQuarter_(v) {
+  const m = /^(\d{4})-Q([1-4])$/.exec(String(v || '')); if (!m) return '';
+  const y = Number(m[1]), now = Number(baseToday_().slice(0, 4));
+  return y >= 2024 && y <= now + 1 ? m[0] : '';
+}
+function schScore_(v, max) { if (v === '' || v == null) return null; const n = Number(v); return isFinite(n) && n >= 0 && n <= max ? Math.round(n * 10) / 10 : undefined; }
+async function schoolUnits(username, pin, scope, quarter, classId, scores) {
+  const g = await schoolGate_(username, pin, scope); if (g.out) return g.out;
+  const q = schQuarter_(quarter); if (!q) return { ok: false, err: 'bad_quarter' };
+  const res = await mutateKey_('school:' + g.key, {}, function (raw) {
+    const doc = schDoc_(raw); Object.keys(doc).forEach(function (k) { raw[k] = doc[k]; });
+    if (!raw.classes.some(function (c) { return c.id === classId; })) return { abort: true, ok: false, err: 'bad_class' };
+    const inClass = {}; raw.students.forEach(function (x) { if (x.classId === classId) inClass[x.id] = 1; });
+    const book = raw.units[q] && typeof raw.units[q] === 'object' ? raw.units[q] : {};
+    const sc = scores && typeof scores === 'object' && !Array.isArray(scores) ? scores : {};
+    for (const sid of Object.keys(sc)) {
+      if (!inClass[sid]) continue;
+      const arr = Array.isArray(sc[sid]) ? sc[sid] : [];
+      const four = [0, 1, 2, 3].map(function (i) { return schScore_(arr[i], 50); });
+      if (four.some(function (x) { return x === undefined; })) return { abort: true, ok: false, err: 'bad_score' };
+      if (four.every(function (x) { return x === null; })) delete book[sid]; else book[sid] = four;
+    }
+    raw.units[q] = book;
+    return { ok: true };
+  });
+  if (!res || res.ok === false) return res || { ok: false, err: 'busy' };
+  return schoolOut_(g);
+}
+async function schoolGrade(username, pin, scope, quarter, studentId, rec) {
+  const g = await schoolGate_(username, pin, scope); if (g.out) return g.out;
+  const q = schQuarter_(quarter); if (!q) return { ok: false, err: 'bad_quarter' };
+  const res = await mutateKey_('school:' + g.key, {}, function (raw) {
+    const doc = schDoc_(raw); Object.keys(doc).forEach(function (k) { raw[k] = doc[k]; });
+    if (!raw.students.some(function (x) { return x.id === studentId; })) return { abort: true, ok: false, err: 'bad_student' };
+    const book = raw.grades[q] && typeof raw.grades[q] === 'object' ? raw.grades[q] : {};
+    if (!rec) delete book[studentId];
+    else {
+      const r = typeof rec === 'object' ? rec : {}, out = {};
+      for (const k of Object.keys(SCH_GRADE_MAX)) { const v = schScore_(r[k], SCH_GRADE_MAX[k]); if (v === undefined) return { abort: true, ok: false, err: 'bad_score' }; if (v !== null) out[k] = v; }
+      const c = schText_(r.comment, 600); if (c) out.comment = c;
+      out.by = g.s.id; out.at = new Date().toISOString();
+      book[studentId] = out;
+    }
+    raw.grades[q] = book;
+    return { ok: true };
+  });
+  if (!res || res.ok === false) return res || { ok: false, err: 'busy' };
   return schoolOut_(g);
 }
 /* Photos: a student's (kind 'student', id = the student; with its 160px thumb for the class grid)
@@ -26677,7 +26777,9 @@ const HANDLERS = {
   schoolBoard: function (a) { return schoolBoard(a[0], a[1], a[2]); },
   schoolSave: function (a) { return schoolSave(a[0], a[1], a[2], a[3], a[4]); },
   schoolDelete: function (a) { return schoolDelete(a[0], a[1], a[2], a[3], a[4]); },
-  schoolRoll: function (a) { return schoolRoll(a[0], a[1], a[2], a[3], a[4], a[5]); },
+  schoolRoll: function (a) { return schoolRoll(a[0], a[1], a[2], a[3], a[4], a[5], a[6], a[7]); },
+  schoolUnits: function (a) { return schoolUnits(a[0], a[1], a[2], a[3], a[4], a[5]); },
+  schoolGrade: function (a) { return schoolGrade(a[0], a[1], a[2], a[3], a[4], a[5]); },
   schoolPhoto: function (a) { return schoolPhoto(a[0], a[1], a[2], a[3], a[4], a[5], a[6], a[7]); },
   schoolPhotoGet: function (a) { return schoolPhotoGet(a[0], a[1], a[2], a[3]); },
   cafeOpen: function (a) { return cafeOpen(a[0], a[1], a[2], a[3]); },
