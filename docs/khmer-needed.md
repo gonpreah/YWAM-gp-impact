@@ -10701,3 +10701,21 @@ The visit form's Repeat: Does not repeat · Every day · Every weekday · Pick t
 - `{n} not in a group yet` — {n} នាក់ មិនទាន់នៅក្នុងក្រុមណាទេ
 - `Everyone is in a group` — គ្រប់គ្នានៅក្នុងក្រុមហើយ
 - `Put the team’s names in their groups (Change the groups), so the cooking and chores schedules know who is out.` — ដាក់ឈ្មោះសមាជិកក្រុមទៅក្នុងក្រុមរបស់ពួកគេ (ប្តូរក្រុម) ដើម្បីឲ្យកាលវិភាគចម្អិនម្ហូប និងការងារផ្ទះដឹងថាអ្នកណាចេញទៅ។
+
+## 277. The Cafe’s year report from the till (Dec 2026)
+The Cafe Dashboard → Year card for HangPopok’s yearly report (cups, profit, cups of each kind).
+
+- The till’s report for {year} → របាយការណ៍ពីម៉ាស៊ីនលក់សម្រាប់ឆ្នាំ {year}
+- From HangPopok’s report for the year: its dates, the cups sold, the profit and the cups of each kind. → ពីរបាយការណ៍ប្រចាំឆ្នាំរបស់ HangPopok៖ កាលបរិច្ឆេទ ចំនួនកែវដែលបានលក់ ប្រាក់ចំណេញ និងចំនួនកែវនៃប្រភេទនីមួយៗ។
+- Total cups sold → ចំនួនកែវដែលបានលក់សរុប
+- Total profit (US$) → ប្រាក់ចំណេញសរុប (ដុល្លារ)
+- Total profit → ប្រាក់ចំណេញសរុប
+- Cups of each kind → ចំនួនកែវនៃប្រភេទនីមួយៗ
+- Take it away → ដកវាចេញ
+- Have the till’s report for {year}? Put its cups and profit in for the year’s recap. → មានរបាយការណ៍ពីម៉ាស៊ីនលក់សម្រាប់ឆ្នាំ {year} ទេ? ដាក់ចំនួនកែវ និងប្រាក់ចំណេញចូល សម្រាប់សេចក្តីសង្ខេបប្រចាំឆ្នាំ។
+- Add the till’s report → បន្ថែមរបាយការណ៍ពីម៉ាស៊ីនលក់
+- Entered by {name}. The year’s figure from the till — the weeks below are what the app counted. → បញ្ចូលដោយ {name}។ តួលេខប្រចាំឆ្នាំពីម៉ាស៊ីនលក់ — សប្តាហ៍ខាងក្រោម គឺជាអ្វីដែលកម្មវិធីបានរាប់។
+- Type the cups and profit first. → វាយចំនួនកែវ និងប្រាក់ចំណេញជាមុនសិន។
+- Take this report away? → ដករបាយការណ៍នេះចេញ?
+- That isn’t here any more. → នោះមិននៅទីនេះទៀតទេ។
+- No connection — try again. → គ្មានការតភ្ជាប់ — សូមព្យាយាមម្តងទៀត។

@@ -617,7 +617,7 @@ function cafeDashHtml_(C){
   }
   if(yr>y0) h+='<p class="hint cafeYrNote" id="cafeYrNext">'+esc(gpT('{year} hasn’t started yet. These are the goals each quarter will aim for — change them any time.',{year:yr}))+'</p>';
   if(per==='year'){
-    h+='<h3>📅 '+esc(yr===y0 ? gpT('{year} so far',{year:yr}) : String(yr))+'</h3>'+cafeTilesFor_(C, 1, cur, 0, 0, yr);
+    h+='<h3>📅 '+esc(yr===y0 ? gpT('{year} so far',{year:yr}) : String(yr))+'</h3>'+cafeYrRepHtml_(C, yr)+cafeTilesFor_(C, 1, cur, 0, 0, yr);
     var G=cafeQGoals_(yr);
     h+='<h3>📊 '+esc(t('Quarter by quarter'))+'</h3><div class="card cafeYear" id="cafeYear"><table><thead><tr><th></th>'+[0,1,2,3].map(function(q){ return '<th'+(q===cq?' class="cur"':'')+'>Q'+(q+1)+'</th>'; }).join('')+'<th>'+esc(t('Year'))+'</th></tr></thead><tbody>'+
       CAFE_TILES.map(function(x){
@@ -645,7 +645,54 @@ function cafeDashHtml_(C){
     (per13 ? '<p class="hint" style="margin:6px 0 0">'+esc(gpT('About {n} a week reaches the quarter’s goal.',{n:Math.ceil(per13)}))+'</p>' : '');
   return h+'</div>';
 }
+/* the till's own report for a year (api.js cafeYearReport): cups, profit and the cups of each kind, as HangPopok gives them — the year's
+   figure from the till, beside the weeks the app counted (never added into them) */
+function cafeYrRepHtml_(C, yr){
+  if(yr>thisWeekYear()) return '';
+  var R=((C.settings||{}).yearReports||{})[String(yr)], E=S.cafeTill && S.cafeTill.yr===yr ? S.cafeTill : null;
+  var money=function(n){ return n==null ? '—' : (n<0 ? '−' : '')+'$'+Math.abs(n).toLocaleString('en-US', { minimumFractionDigits:2, maximumFractionDigits:2 }); };
+  var h='<div class="card cafeTill" id="cafeTill">';
+  if(E){
+    var k=E.kinds;
+    h+='<h3 style="margin-top:0">🧾 '+esc(gpT('The till’s report for {year}',{year:yr}))+'</h3><p class="hint" style="margin:0 0 6px">'+esc(t('From HangPopok’s report for the year: its dates, the cups sold, the profit and the cups of each kind.'))+'</p>'+
+      '<div class="dateRow"><div><label class="f" for="ctFrom">'+esc(t('From'))+'</label><input type="date" id="ctFrom" value="'+esc(E.from)+'"></div><div><label class="f" for="ctTo">'+esc(t('To'))+'</label><input type="date" id="ctTo" value="'+esc(E.to)+'"></div></div>'+
+      '<div class="dateRow"><div><label class="f" for="ctCups">'+esc(t('Total cups sold'))+'</label><input type="number" id="ctCups" min="0" inputmode="numeric" value="'+esc(E.cups)+'"></div><div><label class="f" for="ctProfit">'+esc(t('Total profit (US$)'))+'</label><input type="number" id="ctProfit" step="0.01" inputmode="decimal" value="'+esc(E.profit)+'"></div></div>'+
+      '<label class="f">'+esc(t('Cups of each kind'))+'</label>'+k.map(function(x, i){ return '<div class="ctKind"><input type="text" data-ctk="'+i+'|name" maxlength="40" value="'+esc(x.name)+'" aria-label="'+esc(t('Kind'))+'"><input type="number" min="0" inputmode="numeric" data-ctk="'+i+'|cups" value="'+esc(x.cups)+'" aria-label="'+esc(t('Cups'))+'"><button class="gptX" data-ctkrm="'+i+'" aria-label="'+esc(t('Remove'))+'">×</button></div>'; }).join('')+
+      (k.length<8 ? '<button class="linkbtn" id="ctKindAdd">＋ '+esc(t('Add a kind'))+'</button>' : '')+
+      '<label class="f" for="ctNote">'+esc(t('Note'))+'</label><input type="text" id="ctNote" maxlength="400" value="'+esc(E.note)+'">'+
+      '<div class="schBtnRow"><button class="btn" id="ctSave">'+esc(t('Save'))+'</button><button class="btn ghost" id="ctCancel">'+esc(t('Cancel'))+'</button></div>'+
+      (R ? '<button class="linkbtn danger" id="ctDel">'+esc(t('Take it away'))+'</button>' : '');
+    return h+'</div>';
+  }
+  if(!R) return h+'<p style="margin:0">🧾 '+esc(gpT('Have the till’s report for {year}? Put its cups and profit in for the year’s recap.',{year:yr}))+'</p><button class="btn ghost small" id="ctOpen" style="margin-top:8px">'+esc(t('Add the till’s report'))+'</button></div>';
+  var tot=R.kinds.reduce(function(a,x){ return a+x.cups; },0) || R.cups || 0;
+  h+='<div class="schHeadRow"><h3 style="margin:0">🧾 '+esc(gpT('The till’s report for {year}',{year:yr}))+'</h3><button class="btn ghost small" id="ctOpen" style="margin:0">'+esc(t('Edit'))+'</button></div>'+
+    (R.from && R.to ? '<p class="hint" style="margin:2px 0 8px">'+esc(fmtDateNice_(R.from)+' – '+fmtDateNice_(R.to)+' '+R.to.slice(0,4))+'</p>' : '')+
+    '<div class="ctBig"><div><small>'+esc(t('Total cups sold'))+'</small><b id="ctCupsN">'+esc(R.cups==null ? '—' : R.cups.toLocaleString('en-US'))+'</b></div><div class="dark"><small>'+esc(t('Total profit'))+'</small><b id="ctProfitN">'+esc(money(R.profit))+'</b></div></div>';
+  if(R.kinds.length) h+='<div class="ctKinds" id="ctKinds">'+R.kinds.map(function(x){ var pc=tot ? Math.round(x.cups/tot*1000)/10 : 0;
+    return '<div class="ctKindRow" data-ctkind="'+esc(x.name)+'"><div class="ctKindTop"><b>'+esc(x.name)+'</b><span>'+esc(x.cups.toLocaleString('en-US'))+' · '+pc+'%</span></div><div class="ctBar"><i style="width:'+Math.min(100, pc)+'%"></i></div></div>'; }).join('')+'</div>';
+  if(R.note) h+='<p class="sub" style="margin:8px 0 0">'+esc(R.note)+'</p>';
+  return h+'<p class="hint" style="margin:8px 0 0">'+esc(gpT('Entered by {name}. The year’s figure from the till — the weeks below are what the app counted.',{name:R.byName||'—'}))+'</p></div>';
+}
+function bindCafeTill_(call){
+  var on=function(id, fn){ var el=document.getElementById(id); if(el) el.onclick=fn; };
+  on('ctOpen', function(){ gpTap(); var yr=cafeYr_(), R=((S.cafe && S.cafe.settings || {}).yearReports||{})[String(yr)];
+    S.cafeTill=R ? { yr:yr, from:R.from, to:R.to, cups:R.cups==null ? '' : R.cups, profit:R.profit==null ? '' : R.profit, kinds:R.kinds.map(function(x){ return { name:x.name, cups:x.cups }; }), note:R.note||'' }
+      : { yr:yr, from:yr+'-01-01', to:yr===thisWeekYear() ? todayStr() : yr+'-12-31', cups:'', profit:'', kinds:[{ name:'Ice', cups:'' }, { name:'Hot', cups:'' }, { name:'Blended', cups:'' }], note:'' };
+    render(); });
+  var E=S.cafeTill; if(!E || !document.getElementById('ctSave')) return;
+  [['ctFrom','from'],['ctTo','to'],['ctCups','cups'],['ctProfit','profit'],['ctNote','note']].forEach(function(p){ var el=document.getElementById(p[0]); if(el) el.oninput=el.onchange=function(){ E[p[1]]=el.value; }; });
+  document.querySelectorAll('[data-ctk]').forEach(function(el){ el.oninput=function(){ var p=el.getAttribute('data-ctk').split('|'); E.kinds[+p[0]][p[1]]=el.value; }; });
+  document.querySelectorAll('[data-ctkrm]').forEach(function(b){ b.onclick=function(){ E.kinds.splice(+b.getAttribute('data-ctkrm'),1); render(); }; });
+  on('ctKindAdd', function(){ E.kinds.push({ name:'', cups:'' }); render(); });
+  on('ctCancel', function(){ S.cafeTill=null; render(); });
+  on('ctSave', function(){ var rec={ from:E.from, to:E.to, cups:E.cups, profit:E.profit, note:E.note, kinds:E.kinds.filter(function(x){ return String(x.name||'').trim() && x.cups!=='' && x.cups!=null; }) };
+    if(rec.cups==='' && rec.profit==='' && !rec.kinds.length){ showMsg(t('Type the cups and profit first.')); return; }
+    call('cafeYearReport',[E.yr, rec], function(d){ gpTap(); S.cafeTill=null; render(); showMsg(t('Saved ✓')); var c=document.getElementById('cafeTill'); if(c && typeof gpConfetti==='function') gpConfetti(c); }); });
+  on('ctDel', function(){ if(!gpAsk_(t('Take this report away?'))) return; call('cafeYearReport',[E.yr, null], function(){ S.cafeTill=null; render(); showMsg(t('Saved')); }); });
+}
 function bindCafeDash_(call){
+  bindCafeTill_(call);
   document.querySelectorAll('[data-cafeper]').forEach(function(b){ b.onclick=function(){ gpTap(); S.cafePer=b.getAttribute('data-cafeper'); S.cafeQgEdit=null; render(); }; });
   bindScb_();
   document.querySelectorAll('[data-cafeq]').forEach(function(b){ b.onclick=function(){ gpTap(); S.cafeQ=Number(b.getAttribute('data-cafeq')); render(); }; });

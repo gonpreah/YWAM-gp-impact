@@ -829,10 +829,11 @@ function mmMineHtml_(opts, sel){
 /* the one row of tabs: [key, label, attr] — most keys are data-mmtab; a tool's own keys keep their
    own attribute (data-cafetab, data-fintab) so the tool's handlers work as before */
 function mmTabsHtml_(tabs, cur, extraClass){
+  if(extraClass==='mmTop3' && tabs.length>5) extraClass+=' mmTopMany';   // six or seven top tabs (YDC in beta): two rows of four, no word broken
   return '<div class="gtBar mmTabsBar"><div class="gtTabs mmTabs'+(extraClass?' '+extraClass:'')+'" role="tablist">'+tabs.map(function(x){
     return '<button class="gtTab'+(cur===x[0]?' on':'')+'" '+(x[2]||'data-mmtab')+'="'+esc(x[0])+'" role="tab">'+esc(x[1])+'</button>'; }).join('')+'</div></div>';
 }
-var MM_SHELL_KEYS=['stus','evpage','localout','cninv','cnrota','orsched','ordir','orhunt','orchurch','socials','mmtools','mmplan','mmtoday','kfin','hfin','yfin','numbers','sched','tasks','okr','teams','dtsdash','dtsdb','dtsfin','sctoday','scstu','sctest','scgrade','scpay','scdash','icwed','icfast','icreq','icdash','wsweek','wsrota','wsteam','wssongs','wsdash'];
+var MM_SHELL_KEYS=['stus','evpage','localout','cninv','cnrota','orsched','ordir','orhunt','orchurch','socials','mmtools','mmplan','mmtoday','kfin','hfin','yfin','numbers','sched','tasks','okr','teams','dtsdash','dtsdb','dtsfin','sctoday','scstu','sctest','scgrade','scplace','scpay','scdash','icwed','icfast','icreq','icdash','wsweek','wsrota','wsteam','wssongs','wsdash'];
 MM_SHELL_KEYS.push('whplans','whsongs','whreview','whsignup');
 MM_SHELL_KEYS.push('evhub');   // Evangelism's week (teams/49-evhub.js)
 MM_SHELL_KEYS.push('srqdash','srqin','srqweek','srqset','mbook');   // SR Ministries' quarter book (teams/38-srmin.js)   // Worship Hub's pages as My Ministry's tabs (teams/35-worshiphub.js)
@@ -890,7 +891,8 @@ function mmTabsFor_(sel, mine, schedH){
 var MM_PLAN_KEYS=['numbers','okr','tasks'];
 var MM_TOP_X=['kfin','hfin','yfin','cafedash','mbook','scgrade'];   // a top tab of its own, never a button on Our tools
 /* … and, for Evangelism, the team schedule and local outreach (Dec 2026) */
-function mmTopX_(sel){ return isEvMinistry_(sel.dept, sel.min) ? MM_TOP_X.concat(['orsched','localout']) : MM_TOP_X; }
+function mmTopX_(sel){ if(isYdcMin_(sel.dept, sel.min) && typeof ydTrackOn_==='function' && ydTrackOn_()) return MM_TOP_X.concat(['scstu','scplace']);   // YDC's classroom in beta: Students and the Level test beside Today and Grades
+  return isEvMinistry_(sel.dept, sel.min) ? MM_TOP_X.concat(['orsched','localout']) : MM_TOP_X; }
 var MM_TOOL_INFO={
   evpage:['📲','What people see when they scan an invite QR, and every team’s scans'],
   stus:['🎓','Every student, their mentor and strengths, and the class link'],

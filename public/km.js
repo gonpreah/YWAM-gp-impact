@@ -21,6 +21,20 @@
     t() falls back to the English key when a string is missing, so adding entries
     is always safe and never breaks a page.  */
 var PENDING_KM = {
+  "The till’s report for {year}": "របាយការណ៍ពីម៉ាស៊ីនលក់សម្រាប់ឆ្នាំ {year}",
+  "From HangPopok’s report for the year: its dates, the cups sold, the profit and the cups of each kind.": "ពីរបាយការណ៍ប្រចាំឆ្នាំរបស់ HangPopok៖ កាលបរិច្ឆេទ ចំនួនកែវដែលបានលក់ ប្រាក់ចំណេញ និងចំនួនកែវនៃប្រភេទនីមួយៗ។",
+  "Total cups sold": "ចំនួនកែវដែលបានលក់សរុប",
+  "Total profit (US$)": "ប្រាក់ចំណេញសរុប (ដុល្លារ)",
+  "Total profit": "ប្រាក់ចំណេញសរុប",
+  "Cups of each kind": "ចំនួនកែវនៃប្រភេទនីមួយៗ",
+  "Take it away": "ដកវាចេញ",
+  "Have the till’s report for {year}? Put its cups and profit in for the year’s recap.": "មានរបាយការណ៍ពីម៉ាស៊ីនលក់សម្រាប់ឆ្នាំ {year} ទេ? ដាក់ចំនួនកែវ និងប្រាក់ចំណេញចូល សម្រាប់សេចក្តីសង្ខេបប្រចាំឆ្នាំ។",
+  "Add the till’s report": "បន្ថែមរបាយការណ៍ពីម៉ាស៊ីនលក់",
+  "Entered by {name}. The year’s figure from the till — the weeks below are what the app counted.": "បញ្ចូលដោយ {name}។ តួលេខប្រចាំឆ្នាំពីម៉ាស៊ីនលក់ — សប្តាហ៍ខាងក្រោម គឺជាអ្វីដែលកម្មវិធីបានរាប់។",
+  "Type the cups and profit first.": "វាយចំនួនកែវ និងប្រាក់ចំណេញជាមុនសិន។",
+  "Take this report away?": "ដករបាយការណ៍នេះចេញ?",
+  "That isn’t here any more.": "នោះមិននៅទីនេះទៀតទេ។",
+  "No connection — try again.": "គ្មានការតភ្ជាប់ — សូមព្យាយាមម្តងទៀត។",
   "Who is in which group": "អ្នកណានៅក្រុមណា",
   "Share everyone out": "ចែកគ្រប់គ្នាចូលក្រុម",
   "Tap a group by each name. When a group is out on a visit, its people show as on outreach on the cooking and chores schedules (once the schedule is published).": "ចុចលើក្រុមមួយនៅក្បែរឈ្មោះនីមួយៗ។ ពេលក្រុមមួយចេញទៅធ្វើទស្សនកិច្ច អ្នកនៅក្នុងក្រុមនោះនឹងបង្ហាញថា «ចេញទៅផ្សព្វផ្សាយ» នៅលើកាលវិភាគចម្អិនម្ហូប និងការងារផ្ទះ (ពេលកាលវិភាគត្រូវបានផ្សព្វផ្សាយ)។",
