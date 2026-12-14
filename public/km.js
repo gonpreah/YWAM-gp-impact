@@ -21,6 +21,13 @@
     t() falls back to the English key when a string is missing, so adding entries
     is always safe and never breaks a page.  */
 var PENDING_KM = {
+  "Every weekday (Mon–Fri)": "រៀងរាល់ថ្ងៃធ្វើការ (ច័ន្ទ–សុក្រ)",
+  "Pick the days": "ជ្រើសរើសថ្ងៃ",
+  "Which days": "ថ្ងៃណាខ្លះ",
+  "Until the team leaves.": "រហូតដល់ក្រុមចាកចេញ។",
+  "Stops before the team leaves.": "ឈប់មុនពេលក្រុមចាកចេញ។",
+  "Every {days}": "រៀងរាល់ {days}",
+  "from {a} until {b}": "ពី {a} ដល់ {b}",
   "Your campus": "ទីតាំងរបស់អ្នក",
   "Switch the app between Siem Reap and Poipet: My Ministry, Base, Team and the rest open on the campus you pick.": "ប្តូរកម្មវិធីរវាងសៀមរាប និងប៉ោយប៉ែត៖ កិច្ចការបម្រើរបស់ខ្ញុំ មូលដ្ឋាន ក្រុម និងផ្នែកផ្សេងទៀត បើកលើទីតាំងដែលអ្នកជ្រើសរើស។",
   "Switching…": "កំពុងប្តូរ…",

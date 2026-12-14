@@ -1758,6 +1758,12 @@ schedules move into the app (nothing is written to Google).
   list a "Now · 2:15 PM" line between what has happened and what is next (`#toNowRow`; things already over are greyed, `.toVisit.past`);
   both move once a minute without a redraw (`toNowTick_`). Khmer §239.
 - tests/test-outreach.mjs (server), tests/test-outreach-ui.mjs (`OR_SHOTS=<folder>` saves pictures). Khmer §175, §199, §200, §203. sw.js SHELL v42.
+- **Repeat, like Google Calendar** (Dec 2026, Andrew: "choose the days of the week and if its recurring or not … custom choose the days"):
+  the visit form's 🔁 Repeat (`orRepeatHtml_`, `#orRepeat`) is always under the day and time — Does not repeat · Every day · **Every weekday
+  (Mon–Fri)** · **Pick the days** (`[data-orfreq="none|daily|weekdays|weekly"]`), the days as round buttons Mon–Sun (`.orDayDot[data-orfday]`),
+  and Until (the day the team leaves by default). "Every weekday" is weekly on Mon–Fri (`orIsWeekdays_`), so nothing changed on the server; a
+  fresh Pick the days starts on the visit's own weekday; picking a repeat makes a several-day visit one day again. The line under it says it
+  ("Every Tue, Thu · from … until … · 3:00 PM–5:00 PM", `orRepeatText_`). Khmer §273.
 
 ## Birthdays from a team's passports (api.js "Birthdays from the passports", Dec 2026, Andrew)
 "Look at everybody's passports with their names … find the birthdays … if they have their birthdays during the time that they're
