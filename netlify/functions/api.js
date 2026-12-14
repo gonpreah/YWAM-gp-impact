@@ -13187,7 +13187,7 @@ async function leadMeetTodo(username, pin, x) {
   let cardId = has(x.cardId) ? x.cardId : has(meet.todoCard) ? meet.todoCard : '', made = '';
   if (!cardId) {
     const col = lead.cols.filter(function (c, i) { return i > 0 && !c.done; })[0] || lead.cols.filter(function (c, i) { return i > 0; })[0] || lead.cols[0];
-    const c = await saveLeadCard(username, pin, { title: dutyText_(x.cardTitle, 80) || 'Meeting to-dos', type: 'project', col: col.id, todoCard: true });
+    const c = await saveLeadCard(username, pin, { title: dutyText_(x.cardTitle, 80) || 'Meeting tasks', type: 'project', col: col.id, todoCard: true });
     if (!c || !c.ok) return c || { ok: false };
     cardId = made = c.saved.id;
   }

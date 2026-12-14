@@ -1,5 +1,5 @@
 /* My Home in three horizons (teams/56-home.js, Dec 2026, Uriah): this quarter's rocks (a person's own, `_me`, and those with
-   their name on them), this week's three goals and tasks, today's to-dos and habits, then their ministry; the Calendar in the
+   their name on them), this week's three goals and tasks, today's tasks and habits, then their ministry; the Calendar in the
    bottom bar where Health was; the weekly check-in opening itself on a Tuesday. A person's own rocks are theirs alone.
    All names are made up. */
 import { REPO, PUBLIC, tmpDir, CHROMIUM } from './env.mjs';
@@ -122,7 +122,7 @@ try {
   await call('saveGpTask', ['kanha', '1234', { listId: inbox.id, title: 'Far away thing', due: later }]);
   const b2 = await call('getMyBoot', ['kanha', '1234']);
   const I = b2.gpTaskInfo || {};
-  ok('the boot carries the Inbox and the open to-dos', I.inboxId === inbox.id && (I.todo || []).some(x => x.title === 'Call the printer'), JSON.stringify(I).slice(0, 200));
+  ok('the boot carries the Inbox and the open tasks', I.inboxId === inbox.id && (I.todo || []).some(x => x.title === 'Call the printer'), JSON.stringify(I).slice(0, 200));
   ok('… every open one, soonest first (the Tasks widget lists them all; Home\'s lists filter by day)', (I.todo || []).findIndex(x => x.title === 'Call the printer') < (I.todo || []).findIndex(x => x.title === 'Far away thing'));
 
   /* ---------- the page ---------- */
@@ -159,10 +159,10 @@ try {
   const tid = await page.$eval('[data-hmtick]', e => e.getAttribute('data-hmtick'));
   await page.click('[data-hmtick="' + tid + '"]'); await page.waitForTimeout(1200);
   const gt2 = await call('getGpTasks', ['kanha', '1234']);
-  ok('ticking a to-do marks it done', (gt2.tasks || []).some(x => x.id === tid && x.done), tid);
+  ok('ticking a task marks it done', (gt2.tasks || []).some(x => x.id === tid && x.done), tid);
   await page.fill('#hmAddIn', 'Buy coffee for Tuesday'); await page.click('#hmAddBtn'); await page.waitForTimeout(1200);
   const gt3 = await call('getGpTasks', ['kanha', '1234']);
-  ok('adding a to-do puts it in the Inbox, due today', (gt3.tasks || []).some(x => x.title === 'Buy coffee for Tuesday' && x.due === today && x.listId === inbox.id));
+  ok('adding a task puts it in the Inbox, due today', (gt3.tasks || []).some(x => x.title === 'Buy coffee for Tuesday' && x.due === today && x.listId === inbox.id));
   ok('… and shows it', /Buy coffee for Tuesday/.test(await page.$eval('#hmToday', e => e.innerText)));
   /* synced with GP Tasks: a task added there is on Home when you come back */
   await page.evaluate(() => gptOpenPage_()); await page.waitForTimeout(1500);

@@ -32,14 +32,14 @@ var LM_INFO={
   headlines:{ icon:'📣', name:'Headlines',
     yes:'One line each: good news or hard news about our staff and the people we serve.',
     no:'If a headline needs a conversation, drop it to Issues.' },
-  todos:{ icon:'☑️', name:'To-dos',
+  todos:{ icon:'☑️', name:'Tasks',
     yes:'Go down last week’s list: done, or not done. We aim for nine in ten done.',
     no:'No reasons needed. Not done: carry it on a week, or add it to the agenda.' },
   issues:{ icon:'🗒️', name:'Agenda',
     yes:'Pick the three agenda items that matter most. Then one at a time: say what we really need to decide, talk it through, decide.',
     no:'Don’t start at the top of the list, and don’t work on three at once. One item, one decision, then the next.' },
   wrap:{ icon:'🏁', name:'Wrap up',
-    yes:'Read back the new to-dos, agree what to tell our teams, and each rate the meeting from 1 to 10.',
+    yes:'Read back the new tasks, agree what to tell our teams, and each rate the meeting from 1 to 10.',
     no:'End on time, even with issues left. They wait on the list for next week.' }
 };
 var LM_GUIDE=[
@@ -49,7 +49,7 @@ var LM_GUIDE=[
   'The first parts are reporting, kept short. Most of the meeting is for solving issues.',
   'A scorecard number is something you can count every week that tells you early how things are going. Each has one owner and a goal.',
   'A rock is one of the three to seven things that must get done this quarter. Each has one owner. Everyone knows everyone’s rocks.',
-  'A to-do is one small action for one person, due in seven days.',
+  'A task is one small action for one person, due in seven days.',
   'An issue is anything in the way: a problem, a question, an idea. Add it to the list the moment you think of it, any day of the week.',
   'To solve an issue: say the real issue in one sentence, let everyone speak once, then decide and write down who does what.'
 ];
@@ -74,10 +74,10 @@ function lmKindChipsHtml_(on, attr){ return '<div class="chips lmKinds" role="gr
 /* what goes where — said once, folded, on the meeting's page and above the board */
 function lmWhatHtml_(){
   var row=function(icon, name, say){ return '<li><b>'+icon+' '+esc(t(name))+'</b> — '+esc(t(say))+'</li>'; };
-  return '<details class="card lmWhat" id="lmWhat"'+(lmT_().what?' open':'')+'><summary class="goalCardTitle">❓ '+esc(t('Agenda items, projects, to-dos: what goes where?'))+'</summary><ul class="lmWhatList">'+
+  return '<details class="card lmWhat" id="lmWhat"'+(lmT_().what?' open':'')+'><summary class="goalCardTitle">❓ '+esc(t('Agenda items, projects, tasks: what goes where?'))+'</summary><ul class="lmWhatList">'+
     row('🗒️', 'Agenda items', 'Anything we need to talk about or decide together: a problem, an event coming up, base finances, a school, staff, the structure. Add them any day of the week; at the meeting we pick the three that matter most.')+
     row('🔨', 'Projects', 'A piece of work with several steps that moves one of our rocks forward. It lives on the board under its rock. When it needs the team, bring it to the meeting as an agenda item.')+
-    row('☑️', 'To-dos', 'One thing, one person, done within a week. They come out of the meeting.')+
+    row('☑️', 'Tasks', 'One thing, one person, done within a week. They come out of the meeting.')+
     row('🪨', 'Rocks', 'The three or four things each department must get done this quarter.')+
     row('📊', 'Scorecard', 'The numbers we read every week. One off track becomes an agenda item.')+'</ul></details>';
 }
@@ -93,7 +93,7 @@ function lmQ_(which){ var M=lmM_(); if(which!=='next') return { year:M.year, q:M
 function lmRocks_(which){ var Q=lmQ_(which); return (lmM_().rocks||[]).filter(function(r){ return r.year===Q.year && r.q===Q.q; }); }
 function lmClock_(secs){ secs=Math.max(0, Math.round(secs)); var m=Math.floor(secs/60), s=secs%60; return m+':'+(s<10?'0':'')+s; }
 function lmNowMs_(){ return Date.now()-(S.meetSkew||0); }
-/* last week's to-dos — the server's meetTodoStats_, mirrored: done since the last meeting, or still open
+/* last week's tasks — the server's meetTodoStats_, mirrored: done since the last meeting, or still open
    and due by today (an open one with no day once it is older than that meeting); never one made in the
    meeting going on */
 function lmTodoWeek_(){
@@ -127,7 +127,7 @@ function lmApply_(d){
   if(d.now) S.meetSkew=Date.now()-Date.parse(d.now);
 }
 var LM_ERR={ too_many:'That’s the most this list can hold.', no_meeting:'The meeting has already ended.', bad_decision:'Write the decision first.', linked:'This number fills itself in.',
-  bad_value:'Type a number.', bad_metric:'Pick the department, the ministry and the number.', bad_name:'Give it a name first.', bad_title:'Give it a name first.', bad_task:'Write the to-do first.' };
+  bad_value:'Type a number.', bad_metric:'Pick the department, the ministry and the number.', bad_name:'Give it a name first.', bad_title:'Give it a name first.', bad_task:'Write the task first.' };
 function lmCall_(fn, args, after, quiet){
   if(S.meetBusy) return; S.meetBusy=true;
   run(fn,[S.auth.user,S.auth.pin].concat(args||[]),function(d){ S.meetBusy=false;
@@ -174,7 +174,7 @@ function leadMeetHtml_(){
   if(!M) return h+'<div class="card"><p class="sub" style="margin:0">'+esc(S.meetErr || t('Loading…'))+'</p>'+(S.meetErr ? '<button class="btn ghost" id="lmRetry">'+esc(t('Try again'))+'</button>' : '')+'</div></div>';
   if(!S.lead) return h+'<div class="card"><p class="sub" style="margin:0">'+esc(S.leadErr || t('Loading…'))+'</p></div></div>';
   if(M.run) return h+lmRunHtml_()+lmFineHtml_()+'</div>';
-  var SECS={ score:[t('Scorecard'), lmScoreHtml_], rocks:[t('Rocks'), lmRocksHtml_], headlines:[t('Headlines'), lmHeadsHtml_], todos:[t('To-dos'), lmTodosHtml_], past:[t('Past meetings'), lmPastHtml_] };
+  var SECS={ score:[t('Scorecard'), lmScoreHtml_], rocks:[t('Rocks'), lmRocksHtml_], headlines:[t('Headlines'), lmHeadsHtml_], todos:[t('Tasks'), lmTodosHtml_], past:[t('Past meetings'), lmPastHtml_] };
   if(T.sec && SECS[T.sec]) return h+'<div class="lmBackRow"><button class="linkbtn lmBack" id="lmHubBack">← '+esc(brOn_() ? t('Board meeting') : t('Meeting'))+'</button><b>'+esc(SECS[T.sec][0])+'</b></div>'+
     (T.sec==='rocks' ? lmRocksHtml_(false) : SECS[T.sec][1]())+lmFineHtml_()+'</div>';
   var next=lmNextDate_(), tr=leadTuesFor_(next), who=leadTuesWho_(tr && tr.facilitator), total=LM_PARTS.reduce(function(a,k){ return a+(Number(M.minutes[k])||0); },0);
@@ -206,7 +206,7 @@ function lmHubHtml_(){
   h+=row('data-lmsec="rocks"', '🪨', t('Rocks'), rocks.length ? gpT('{d} of {n} on track',{d:rkOnTrack_(rocks), n:rocks.length}) : t('None set yet'));
   h+=row('data-leadtab="board" data-lmfilter="agenda"', '🗒️', t('Agenda'), gpT('{n} items',{n:lmIssues_().length}));
   if(!br) h+=row('data-leadtab="board" data-lmfilter="project"', '🔨', t('Projects'), gpT('{n} under way',{n:lmProjects_().length}));
-  h+=row('data-lmsec="todos"', '☑️', t('To-dos'), tw.total ? gpT('{d} of {n} done since last time',{d:tw.done, n:tw.total}) : t('Nothing due'));
+  h+=row('data-lmsec="todos"', '☑️', t('Tasks'), tw.total ? gpT('{d} of {n} done since last time',{d:tw.done, n:tw.total}) : t('Nothing due'));
   h+=row('data-lmsec="headlines"', '📣', t('Headlines'), (M.headlines||[]).length ? gpT('{n} this week',{n:M.headlines.length}) : t('None yet'));
   if(!br) h+=row('data-leadtab="tues"', '🎤', t('Who leads each week'), leadTuesWho_(tr && tr.facilitator) || t('Nobody yet'));
   h+=row('data-leadtab="notes"', '📝', t('Notes'), '');
@@ -354,14 +354,14 @@ function lmHeadsHtml_(meeting){
 /* ---------- to-dos: the board's little tasks, a week at a time ---------- */
 function lmTodoAddHtml_(key, cardId){
   var T=lmT_(), ok='own:'+key;
-  return '<div class="lmTodoAdd"><div class="lmAddRow">'+lmIn_(key, t('A to-do: one action, one person, seven days'), 200, ' data-lmtodoin="'+esc(key)+'"')+'<button class="btn small" data-lmtodoadd="'+esc(key)+'" data-lmcard="'+esc(cardId||'')+'">'+esc(t('Add'))+'</button></div>'+
+  return '<div class="lmTodoAdd"><div class="lmAddRow">'+lmIn_(key, t('A task: one action, one person, seven days'), 200, ' data-lmtodoin="'+esc(key)+'"')+'<button class="btn small" data-lmtodoadd="'+esc(key)+'" data-lmcard="'+esc(cardId||'')+'">'+esc(t('Add'))+'</button></div>'+
     ppickHtml_({ key:'lmt_'+key, people:lmTeam_(), chosen:T.d[ok] ? [T.d[ok]] : [], multi:false, open:true, placeholder:t('Who owns it — type a name'),
       onPick:function(id){ lmT_().d[ok]=id; render(); }, onRemove:function(){ lmT_().d[ok]=''; render(); } })+'</div>';
 }
 function lmTodosHtml_(meeting){
   var W=lmTodoWeek_(), h='<div id="lmTodos">';
-  if(!meeting) h+='<p class="sub">'+esc(brOn_() ? t('A To-Do is one action for one person, due in seven days. These are the tasks on the cards of the board’s Kanban.') : t('A to-do is one action for one person, due in seven days. These are the tasks on the board’s cards — the same ones as in GP Tasks.'))+'</p>';
-  h+='<div class="card"><div class="lmRowHead"><div class="goalCardTitle">'+esc(t('Last week’s to-dos'))+'</div>'+
+  if(!meeting) h+='<p class="sub">'+esc(brOn_() ? t('A Task is one action for one person, due in seven days. These are the tasks on the cards of the board’s Kanban.') : t('A task is one action for one person, due in seven days. These are the tasks on the board’s cards — the same ones as in GP Tasks.'))+'</p>';
+  h+='<div class="card"><div class="lmRowHead"><div class="goalCardTitle">'+esc(t('Last week’s tasks'))+'</div>'+
     '<b class="lmPct'+(W.pct==null ? '' : W.pct>=90 ? ' on' : ' off')+'" id="lmTodoPct">'+(W.pct==null ? '—' : esc(gpT('{d} of {n} done',{d:W.done, n:W.total}))+' · '+W.pct+'%')+'</b></div>'+
     '<div class="hint" style="margin:0 0 6px">'+esc(t('We aim for nine in ten done.'))+'</div>';
   if(!W.list.length) h+='<p class="sub" style="margin:0">'+esc(t('Nothing was due this week.'))+'</p>';
@@ -372,7 +372,7 @@ function lmTodosHtml_(meeting){
       (x.tk.done ? '' : x.carried ? '<div class="hint">↻ '+esc(t('Carried on a week.'))+'</div>' : '<div class="lmTodoBtns"><button class="hospChip" data-lmcarry="'+key+'">↻ '+esc(t('Carry it on a week'))+'</button><button class="hospChip" data-lmtododrop="'+key+'">🗒️ '+esc(t('Add it to the agenda'))+'</button></div>')+'</div>';
   });
   if(W.later) h+='<div class="hint" style="margin:8px 0 0">'+esc(gpT('{n} more are not due yet.',{n:W.later}))+'</div>';
-  h+='</div><div class="card"><div class="goalCardTitle" style="margin-bottom:6px">＋ '+esc(t('A new to-do'))+'</div>'+lmTodoAddHtml_('todo', '')+
+  h+='</div><div class="card"><div class="goalCardTitle" style="margin-bottom:6px">＋ '+esc(t('A new task'))+'</div>'+lmTodoAddHtml_('todo', '')+
     '<p class="hint" style="margin:6px 0 0">'+esc(brOn_() ? t('It is due in seven days, and stays on the board’s own Kanban.') : t('It lands in that person’s GP Tasks, due in seven days.'))+'</p></div>';
   return h+'</div>';
 }
@@ -394,10 +394,10 @@ function lmPastHtml_(){
       '<div class="lbWho"><span>'+esc(t('There'))+'</span><b>'+esc((p.present||[]).map(function(x){ return firstName_(x.name); }).join(', ') || '—')+'</b></div>'+
       '<div class="lbWho"><span>'+esc(t('Time'))+'</span><b>'+esc(gpT('{n} of {m} minutes',{n:p.total, m:p.planned||90}))+'</b></div>'+
       '<div class="lmPastMins">'+LM_PARTS.map(function(k){ return '<span>'+LM_INFO[k].icon+' '+(mins[k]||0)+'</span>'; }).join('')+'</div>';
-    if(p.todo && p.todo.total) h+='<div class="lbWho"><span>'+esc(t('To-dos'))+'</span><b>'+esc(gpT('{d} of {n} done',{d:p.todo.done, n:p.todo.total}))+' · '+p.todo.pct+'%</b></div>';
+    if(p.todo && p.todo.total) h+='<div class="lbWho"><span>'+esc(t('Tasks'))+'</span><b>'+esc(gpT('{d} of {n} done',{d:p.todo.done, n:p.todo.total}))+' · '+p.todo.pct+'%</b></div>';
     var list=function(title, rows){ return rows.length ? '<div class="lbListH">'+title+'</div><ul class="lbTopics">'+rows.map(function(x){ return '<li>'+x+'</li>'; }).join('')+'</ul>' : ''; };
     h+=list('🗒️ '+esc(t('Agenda items decided')), (p.solved||[]).map(function(x){ return '<b>'+esc(x.title)+'</b> — '+esc(x.decision); }))+
-      list('☑️ '+esc(t('New to-dos')), (p.newTodos||[]).map(function(x){ return esc(x.text)+(x.owner ? ' — '+esc(firstName_(x.owner)) : ''); }))+
+      list('☑️ '+esc(t('New tasks')), (p.newTodos||[]).map(function(x){ return esc(x.text)+(x.owner ? ' — '+esc(firstName_(x.owner)) : ''); }))+
       list('📣 '+esc(t('Headlines')), (p.headlines||[]).map(function(x){ return (x.kind==='hard'?'💔 ':'🎉 ')+esc(x.text); }))+
       list('📨 '+esc(t('To tell our teams')), (p.messages||[]).map(function(x){ return esc(x); }));
     if(p.staffPlan && lmSpHas_(p.staffPlan)) h+='<div class="lbListH">📋 '+esc(t('Tuesday’s staff meeting'))+'</div><div class="lmSpText">'+esc(lmStaffText_(p.staffPlan, p.messages))+'</div>'+
@@ -455,7 +455,7 @@ function lmIssuesHtml_(){
       '<div class="lmIdsStep"><b>1 · '+esc(t('Identify'))+'</b><span class="hint"> '+esc(t('What do we really need to decide? One sentence.'))+'</span></div>'+
       '<input type="text" id="lmIdentify" data-lmd="'+esc(ik)+'" maxlength="300" value="'+esc(T.d[ik]||'')+'" placeholder="'+esc(t('What we need to decide is…'))+'" aria-label="'+esc(t('What we need to decide is…'))+'">'+
       '<div class="lmIdsStep"><b>2 · '+esc(t('Discuss'))+'</b><span class="hint"> '+esc(t('Everyone says what they think, once. No repeating, no side roads.'))+'</span></div>'+
-      '<div class="lmIdsStep"><b>3 · '+esc(t('Solve'))+'</b><span class="hint"> '+esc(t('Decide. Write the decision, and a to-do for whoever acts on it.'))+'</span></div>'+
+      '<div class="lmIdsStep"><b>3 · '+esc(t('Solve'))+'</b><span class="hint"> '+esc(t('Decide. Write the decision, and a task for whoever acts on it.'))+'</span></div>'+
       '<textarea id="lmDecision" data-lmd="'+esc(dk)+'" rows="3" maxlength="600" placeholder="'+esc(t('We decided…'))+'" aria-label="'+esc(t('We decided…'))+'">'+esc(T.d[dk]||'')+'</textarea>';
     var tasks=leadTasks_(cur);
     if(tasks.length) h+='<ul class="lbTopics lmIssueTodos">'+tasks.map(function(tk){ return '<li>☑️ '+esc(tk.text)+(tk.owner ? ' — '+esc(lmFirst_(tk.owner)) : '')+'</li>'; }).join('')+'</ul>';
@@ -489,7 +489,7 @@ function lmWrapHtml_(){
   var M=lmM_(), r=M.run, tasks={}, h='<div id="lmWrap">';
   ((S.lead && S.lead.cards) || []).forEach(function(c){ leadTasks_(c).forEach(function(tk){ tasks[tk.id]=tk; }); });
   var made=(r.todos||[]).map(function(id){ return tasks[id]; }).filter(Boolean);
-  h+='<div class="card" id="lmNewTodos"><div class="goalCardTitle" style="margin-bottom:6px">☑️ '+esc(gpT('New to-dos · {n}',{n:made.length}))+'</div>'+
+  h+='<div class="card" id="lmNewTodos"><div class="goalCardTitle" style="margin-bottom:6px">☑️ '+esc(gpT('New tasks · {n}',{n:made.length}))+'</div>'+
     (made.length ? made.map(function(tk){ return '<div class="lmLine"><span class="lmLineText">'+esc(tk.text)+'<span class="lmLineBy"> — '+esc(lmFirst_(tk.owner) || t('nobody yet'))+(tk.due ? ' · '+esc(hospDate_(tk.due)) : '')+'</span></span></div>'; }).join('') : '<p class="sub" style="margin:0 0 6px">'+esc(t('None yet. Read back who is doing what.'))+'</p>')+
     lmTodoAddHtml_('wtodo', '')+'</div>';
   h+='<div class="card" id="lmMsgs"><div class="goalCardTitle" style="margin-bottom:6px">📨 '+esc(t('What do we need to tell our teams?'))+'</div>'+
@@ -638,8 +638,8 @@ function bindMeeting_(){
   on('[data-lmcarry]', function(b){ var x=taskOf(b.getAttribute('data-lmcarry')); if(!x) return; var d=new Date(); d.setHours(12,0,0,0); d.setDate(d.getDate()+7); lmSaveTask_(x.c.id, x.tk, { due:calIso_(d) }); showMsg(t('Carried on a week.'));
     if(M.run) lmPatch_({ carried:(M.run.carried||[]).concat([x.tk.id]) }); });
   on('[data-lmtododrop]', function(b){ var x=taskOf(b.getAttribute('data-lmtododrop')); if(x) lmDrop_(gpT('Not done: {text}',{text:x.tk.text}), (x.tk.owner ? staffName_(x.tk.owner)+' · ' : '')+x.c.title, 'issue'); });
-  on('[data-lmtodoadd]', function(b){ var key=b.getAttribute('data-lmtodoadd'), v=(T.d[key]||'').trim(); if(!v){ showMsg(t('Write the to-do first.')); return; }
-    lmCall_('leadMeetTodo',[{ text:v, owner:T.d['own:'+key]||'', cardId:b.getAttribute('data-lmcard')||'', cardTitle:t('Meeting to-dos') }], function(){ T.d[key]=''; T.d['own:'+key]=''; if(S.ppick['lmt_'+key]) S.ppick['lmt_'+key].q=''; showMsg(brOn_() ? t('Added') : t('Added — it is in their GP Tasks.')); }); });
+  on('[data-lmtodoadd]', function(b){ var key=b.getAttribute('data-lmtodoadd'), v=(T.d[key]||'').trim(); if(!v){ showMsg(t('Write the task first.')); return; }
+    lmCall_('leadMeetTodo',[{ text:v, owner:T.d['own:'+key]||'', cardId:b.getAttribute('data-lmcard')||'', cardTitle:t('Meeting tasks') }], function(){ T.d[key]=''; T.d['own:'+key]=''; if(S.ppick['lmt_'+key]) S.ppick['lmt_'+key].q=''; showMsg(brOn_() ? t('Added') : t('Added — it is in their GP Tasks.')); }); });
   root.querySelectorAll('[data-lmtodoin]').forEach(function(el){ el.onkeydown=function(e){ if(e.key==='Enter'){ e.preventDefault(); var b=root.querySelector('[data-lmtodoadd="'+el.getAttribute('data-lmtodoin')+'"]'); if(b) b.click(); } }; });
   /* past */
   root.querySelectorAll('[data-lmpast]').forEach(function(d){ d.ontoggle=function(){ if(d.open) T.pastOpen=d.getAttribute('data-lmpast'); else if(T.pastOpen===d.getAttribute('data-lmpast')) T.pastOpen=null; }; });
@@ -654,7 +654,7 @@ function bindMeeting_(){
   id('lmBack', function(){ goPart(r.part-1); });
   on('[data-lmpart]', function(b){ var n=Number(b.getAttribute('data-lmpart')); if(n!==r.part) goPart(n); });
   id('lmRefresh', function(){ lmLoad_(true); showMsg(t('Checking…')); });
-  id('lmCancel', function(){ if(!gpAsk_(t('Cancel this meeting? Nothing is recorded. The to-dos and cards already made stay.'))) return; lmCall_('leadMeetEnd',[{ cancel:true }], function(){ window.scrollTo(0,0); }); });
+  id('lmCancel', function(){ if(!gpAsk_(t('Cancel this meeting? Nothing is recorded. The tasks and cards already made stay.'))) return; lmCall_('leadMeetEnd',[{ cancel:true }], function(){ window.scrollTo(0,0); }); });
   id('lmEnd', function(){ lmCall_('leadMeetEnd',[{}], function(d){ if(lmFun_()){ T.sec=null; T.funDone=d.ended||((S.meet.past||[])[0]||{}).id||null; T.funPop=true; window.scrollTo(0,0); return; } T.sec='past'; T.pastOpen=d.ended||null; showMsg(t('Meeting ended — it is in Past meetings.')); window.scrollTo(0,0); try{ gpConfetti(document.getElementById('leadMeet')); }catch(e){} }); });
   on('[data-lmhere]', function(b){ var pid=b.getAttribute('data-lmhere'), here=(r.present||[]).slice(), i=here.indexOf(pid); if(i>-1) here.splice(i,1); else here.push(pid); lmPatch_({ present:here }); });
   /* issues */
@@ -690,7 +690,7 @@ function bindMeeting_(){
    Board's room):
      the run's top     one short line a part (LF_TAG) with the coaching lines folded under "How this part works" (#lfCoach), and
                        a bar that runs down with the part's minutes (#lfBar: green, amber in the last fifth, red once over)
-     a part's score    #lfSum: scorecard and rocks "n of m on track", to-dos their % — with a word for how it's going
+     a part's score    #lfSum: scorecard and rocks "n of m on track", tasks their % — with a word for how it's going
      check-in          a question of the week to warm up (LF_ICE, by week; 🎲 #lfIceNext), faces to tap for who is here, Everyone
      the agenda        a decision pops confetti
      the rating        my own as ten taps ([data-lfrate]) and a face for the average
@@ -714,7 +714,7 @@ var LF_TX={
   w_todoHit:{en:'Nine in ten — that’s the goal!',km:'ប្រាំបួនក្នុងដប់ — នោះជាគោលដៅ!'}, w_todoMiss:{en:'We aim for nine in ten.',km:'យើងតម្រង់ប្រាំបួនក្នុងដប់។'},
   decided:{en:'Decided! On to the next.',km:'សម្រេចហើយ! បន្តទៅមួយទៀត។'},
   rateMe:{en:'Your score',km:'ពិន្ទុរបស់អ្នក'},
-  wrap:{en:'That’s a wrap!',km:'ចប់ហើយ!'}, s_rate:{en:'rating',km:'ពិន្ទុ'}, s_dec:{en:'decided',km:'បានសម្រេច'}, s_todo:{en:'to-dos done',km:'កិច្ចការបានធ្វើ'}, s_new:{en:'new to-dos',km:'កិច្ចការថ្មី'}, s_min:{en:'minutes',km:'នាទី'},
+  wrap:{en:'That’s a wrap!',km:'ចប់ហើយ!'}, s_rate:{en:'rating',km:'ពិន្ទុ'}, s_dec:{en:'decided',km:'បានសម្រេច'}, s_todo:{en:'tasks done',km:'កិច្ចការបានធ្វើ'}, s_new:{en:'new tasks',km:'កិច្ចការថ្មី'}, s_min:{en:'minutes',km:'នាទី'},
   onTime:{en:'On time!',km:'ទាន់ពេល!'}, over:{en:'{n} min over',km:'លើស {n} នាទី'},
   streak:{en:'{n} weeks in a row',km:'{n} សប្តាហ៍ជាប់គ្នា'}, lastRate:{en:'last time {n}',km:'លើកមុន {n}'},
   seeRec:{en:'See the record',km:'មើលកំណត់ត្រា'}, done:{en:'Done',km:'រួចរាល់'}

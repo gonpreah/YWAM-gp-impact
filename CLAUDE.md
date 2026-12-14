@@ -3010,6 +3010,11 @@ hidden (`.lwTilesOn .lbNav`). `S.lwTab` and every link that sets it work as befo
   with **nobody on it is now given to every Campus Leadership member of the campus** (`gptFromLeadTask_` → `gptLeadUpsert_(…, team)`),
   each alerted once; ticked by any of them it is done for all. Not in the Advisory Board's room. tests/test-lead-meeting.mjs.
 
+- **They are called tasks, not to-dos** (Dec 2026, Uriah: "let's sync tasks across, not call any todos"): every on-screen "To-do" in the
+  meeting, the board, the Advisory Board's room and My Home reads Task / Tasks (the meeting's fifth part is "Tasks", the card "Meeting
+  tasks"); ids, keys and handlers keep `todo` (`data-lmtodoadd`, `leadMeetTodo`, `run.todos`, `sec:'todos'`). The Khmer is the same words
+  under the new English keys (PENDING_KM). Where the notes in this file say "to-do", read "task".
+
 ## The leadership meeting, livelier — in beta, part `meetfun` (end of teams/27-meeting.js, Dec 2026, Uriah)
 "Keep improving the eos meeting and … make it as easy and fun youthy as possible." The same meeting (seven parts, two clocks, the same
 saves and handlers) drawn lighter while the part is on — `lmFun_()` = `featureOn_('meetfun')`, never in the Advisory Board's room. Nothing

@@ -179,7 +179,7 @@ for (const [who, creds] of [['a board member’s own sign-in', BEA], ['a staff m
   ok('… who is away is a count', O.campuses.siemreap.away === 1 && JSON.stringify(O.campuses).indexOf('Ned') === -1);
   ok('… numbers in: the ministries with typed numbers this week', O.campuses.siemreap.logged[wk].indexOf('Community Service|Cafe') > -1 && O.campuses.poipet.logged[wk].indexOf('Youth Education|YDC') > -1);
   ok('… the balance the office entered, and whether it was reconciled', O.campuses.siemreap.fin.total === 1750.5 && O.campuses.siemreap.fin.reconciled === TODAY && O.campuses.poipet.fin.total === 42 && O.campuses.poipet.fin.reconciled === '');
-  ok('… leadership’s last meeting: its rating and its to-dos', O.campuses.siemreap.meet.last.avg === 8.5 && O.campuses.siemreap.meet.last.todoPct === 90 && O.campuses.siemreap.meet.issues === 1 && O.campuses.poipet.meet.last === null);
+  ok('… leadership’s last meeting: its rating and its tasks', O.campuses.siemreap.meet.last.avg === 8.5 && O.campuses.siemreap.meet.last.todoPct === 90 && O.campuses.siemreap.meet.issues === 1 && O.campuses.poipet.meet.last === null);
   ok('… 1-on-1s as a count, staff debt as each department’s total', O.campuses.siemreap.oneOnOnes === 1 && O.campuses.siemreap.debt['Community Service'].value === 320);
   ok('… every campus rock, and none of the board’s own', O.rocks.length === 2 && O.rocks.every(r => r.campus !== 'board'));
   ok('… the board’s members by their board-room id', O.members.some(m => m.id === 'bd_bea' && m.name === 'Bea Board') && O.members.some(m => m.id === 'st_sam' && m.name === 'Sam Seated' && m.staff) && !O.members.some(m => m.name === 'Gil Gone'));
@@ -225,7 +225,7 @@ ok('… written to the board’s blob and nothing of a campus or GP Tasks', wrot
 wrote.length = 0;
 const t1 = await R(SAM, 'leadMeetTodo', [{ text: 'Call the auditor', owner: 'bd_bea', cardId: c1.saved.id }]);
 const tk = t1.board.cards[0].tasks[0];
-ok('a To-Do for a member who is not staff lives on the board’s Kanban — no GP Tasks row', t1.ok && tk.owner === 'bd_bea' && tk.text === 'Call the auditor' && !mem.gpTasks && wrote.indexOf('gpTasks') === -1);
+ok('a Task for a member who is not staff lives on the board’s Kanban — no GP Tasks row', t1.ok && tk.owner === 'bd_bea' && tk.text === 'Call the auditor' && !mem.gpTasks && wrote.indexOf('gpTasks') === -1);
 const t2 = await R(BEA, 'saveLeadTask', [c1.saved.id, { text: 'Read the accounts', owner: 'st_sam' }]);
 ok('… and one for a linked member stays there too', t2.ok && !mem.gpTasks);
 const rk = await R(BEA, 'saveLeadRock', [{ title: 'A written reserves policy', owner: 'bd_bea' }]);

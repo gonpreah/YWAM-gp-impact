@@ -211,7 +211,7 @@ const sr = await txt(page, '[data-bdcard="siemreap"]');
 ok('each campus: Scorecards “n of m numbers on target this week”, with each department’s line', /1 of 2 numbers on target this week/.test(sr) && /Community Service\s*1 \/ 2/.test(sr), sr.replace(/\n/g, ' ').slice(0, 300));
 ok('… Rocks “n of m on track”, with leadership’s and each department’s', /2 of 3 on track/.test(sr) && /Campus Leadership\s*1 \/ 1/.test(sr) && /Community Service\s*1 \/ 2/.test(sr));
 ok('… numbers in, the balance and whether it is reconciled', /Numbers in on time/.test(sr) && /ministries this week/.test(sr) && /\$1,750/.test(sr) && /reconciled/.test(sr) && !/not reconciled/.test(sr));
-ok('… leadership’s last meeting: rated 8.5, 90% of To-Dos done, 1 issue open', /rated 8\.5/.test(sr) && /90% of To-Dos done/.test(sr) && /1 open on their list/.test(sr));
+ok('… leadership’s last meeting: rated 8.5, 90% of Tasks done, 1 issue open', /rated 8\.5/.test(sr) && /90% of Tasks done/.test(sr) && /1 open on their list/.test(sr));
 ok('… and who is on campus tonight', /On campus tonight/i.test(sr));
 ok('the fine print says what the board never sees', /changes nothing outside its own Board room/.test(await txt(page, '#bdFine')) && /nobody’s own answers/.test(await txt(page, '#bdFine')));
 ok('nothing to type or switch on the Overview', (await page.$$('#bdOver input, #bdOver select, #bdOver textarea')).length === 0);
@@ -276,7 +276,7 @@ ok('nothing was saved from there', sent.slice(mark).filter(x => x.fn === 'fin2Sa
 console.log('=== the Board room ===');
 mark = sent.length;
 await page.click('nav.bottom [data-tab="bdroom"]'); await page.waitForSelector('#lmStart', { timeout: 10000 }); await wait(page);
-ok('the Board room: the board meeting, its Issues and To-Dos, notes — no weekly rota', /Board room/.test(await txt(page, '#bdRoom')) && (await page.$$eval('#lmHub [data-leadtab]', b => b.map(x => x.getAttribute('data-leadtab')).join())) === 'board,notes' && !(await page.$('#lmHub [data-lmfilter="project"]')) && /Board meeting/.test(await txt(page, '.lmHead')));   // (Dec 2026: the meeting's parts are rows)
+ok('the Board room: the board meeting, its Issues and Tasks, notes — no weekly rota', /Board room/.test(await txt(page, '#bdRoom')) && (await page.$$eval('#lmHub [data-leadtab]', b => b.map(x => x.getAttribute('data-leadtab')).join())) === 'board,notes' && !(await page.$('#lmHub [data-lmfilter="project"]')) && /Board meeting/.test(await txt(page, '.lmHead')));   // (Dec 2026: the meeting's parts are rows)
 ok('every call goes through the board’s room, none straight to a campus', fnsSince(mark).every(f => f === 'boardRoom') && sent.slice(mark)[0].args[2] === 'getLeadMeeting', fnsSince(mark).join());
 ok('whoever starts it leads; the fine print is there', /Whoever starts the meeting leads it/.test(await txt(page, '.lmHead')) && /not affiliated with or endorsed by EOS Worldwide/.test(await txt(page, '#lmFine')) && !(await page.$('#lmPlanWho')));
 await page.fill('#lmIssueText', 'No written reserves policy'); await page.evaluate(() => render());
@@ -306,7 +306,7 @@ await page.waitForSelector('#lmIssues');
 await page.click('[data-lmrank]'); await wait(page, 700); await page.click('#lmWork'); await page.waitForSelector('#lmIds', { timeout: 8000 });
 await page.fill('#lmDecision', 'Tess drafts one for the next meeting');
 await page.fill('[data-lmtodoin="itodo"]', 'Draft the reserves policy'); await page.click('[data-lmtodoadd="itodo"]'); await wait(page, 900);
-ok('a To-Do in the meeting stays on the board’s Kanban — no GP Tasks', mem['leadBoard:board'].cards.some(c => (c.tasks || []).some(tk => tk.text === 'Draft the reserves policy')) && !mem.gpTasks);
+ok('a Task in the meeting stays on the board’s Kanban — no GP Tasks', mem['leadBoard:board'].cards.some(c => (c.tasks || []).some(tk => tk.text === 'Draft the reserves policy')) && !mem.gpTasks);
 await page.click('#lmSolve'); await wait(page, 900);
 ok('the issue is solved: its decision on the card', /Tess drafts one/.test(mem['leadBoard:board'].cards.find(c => c.title === 'No written reserves policy').notes));
 await page.click('#lmNext'); await page.waitForSelector('#lmWrap', { timeout: 8000 });
@@ -316,7 +316,7 @@ const past = mem['leadMeet:board'].past;
 ok('ended: the board’s own record, rated, with the issue solved', past.length === 1 && past[0].avg === 9 && past[0].leader.name === 'Bea Board' && past[0].solved.length === 1 && (await page.$$('.lmPastItem')).length === 1);
 ok('the campus’s meeting record never moved', mem['leadMeet:siemreap'].past.length === 1 && mem['leadBoard:siemreap'].cards.length === 1);
 await hub(page); await page.click('[data-leadtab=\"board\"]'); await page.waitForSelector('#leadBoard'); await wait(page);
-ok('Issues and To-Dos is the board’s Kanban, with no “task for which department”', /No written reserves policy/.test(await txt(page, '#leadBoard')) && !/Campus card SR/.test(await txt(page, '#leadBoard')));
+ok('Issues and Tasks is the board’s Kanban, with no “task for which department”', /No written reserves policy/.test(await txt(page, '#leadBoard')) && !/Campus card SR/.test(await txt(page, '#leadBoard')));
 await page.click('#leadNew'); await page.waitForSelector('#leadForm');
 ok('… a new card’s owner is a board member, and there is no department picker', !(await page.$('[data-lf="taskMin"]')) && (await page.$$eval('#leadForm [data-ppickit]', b => b.map(x => x.textContent).join('|'))).indexOf('Bea Board') > -1);
 await page.click('#leadClose'); await wait(page, 200);

@@ -1,7 +1,7 @@
 /* The leadership meeting — against the real api.js.
 
    A weekly meeting in seven parts for Campus Leadership, built on the leadership board: the
-   issues are the board's first column, the to-dos are the board's little tasks (and so GP Tasks),
+   issues are the board's first column, the tasks are the board's little tasks (and so GP Tasks),
    and who leads comes from the meeting-day schedule. Its own store, leadMeet:<campus>, holds the
    scorecard, the rocks, the headlines, the meeting going on and the records of past ones. Only
    Campus Leadership on the campus and admins read or change any of it. Every name is made up. */
@@ -163,7 +163,7 @@ r = await call('deleteLeadHeadline', D.concat([r.headlines[2].id]));
 ok('one can be taken off; an empty one is refused', r.ok && r.headlines.length === 2 && (await call('saveLeadHeadline', D.concat([{ text: ' ' }]))).err === 'bad_text');
 
 console.log('=== running the meeting ===');
-/* the board: two issues waiting, and last week's to-dos */
+/* the board: two issues waiting, and last week's tasks */
 let b = await call('saveLeadCard', D.concat([{ title: 'Water pump keeps failing', type: 'agenda', col: 'agenda', notes: 'Third time this month' }]));
 const iss1 = b.saved.id;
 b = await call('saveLeadCard', D.concat([{ title: 'Who covers reception in January', type: 'agenda', col: 'agenda' }]));
@@ -203,26 +203,26 @@ ok('the top three issues, in the order picked', r.run.part === 5 && r.run.top.jo
 r = await call('leadMeetUpdate', D.concat([{ top: [iss1, iss2], issue: iss1, identify: 'Nobody owns maintenance' }]));
 ok('the issue being worked on, and the real issue in a sentence', r.run.issue === iss1 && r.run.identify === 'Nobody owns maintenance');
 
-console.log('=== to-dos go through the board to GP Tasks ===');
+console.log('=== tasks go through the board to GP Tasks ===');
 r = await call('leadMeetTodo', D.concat([{ text: 'Get three quotes for a new pump', owner: 'st_o', cardId: iss1 }]));
 const card1 = r.board.cards.find(c => c.id === iss1), td1 = card1.tasks[0];
-ok('a to-do made while solving an issue is a task on that card, due in seven days', r.ok && card1.tasks.length === 1 && td1.text === 'Get three quotes for a new pump' && td1.owner === 'st_o' && td1.due === addDays(today, 7) && td1.meeting === today, JSON.stringify(td1));
-ok('… kept on the meeting as a new to-do', r.run.todos.join() === td1.id && r.todo === td1.id);
+ok('a task made while solving an issue is a task on that card, due in seven days', r.ok && card1.tasks.length === 1 && td1.text === 'Get three quotes for a new pump' && td1.owner === 'st_o' && td1.due === addDays(today, 7) && td1.meeting === today, JSON.stringify(td1));
+ok('… kept on the meeting as a new task', r.run.todos.join() === td1.id && r.todo === td1.id);
 const gp1 = (mem.gpTasks.tasks || []).find(t => t.leadId === td1.id);
 ok('… and it is a GP Task in the Leadership team list, given to that person', !!gp1 && gp1.assignees.join() === 'st_o' && gp1.due === addDays(today, 7) &&
   (mem.gpTasks.lists || []).some(l => l.id === gp1.listId && /Leadership team/.test(l.title || l.name || '')), JSON.stringify(gp1));
 r = await call('leadMeetTodo', O.concat([{ text: 'Tell the kitchen about Friday', owner: 'st_d', due: addDays(today, 3) }]));
 const tc = r.board.cards.find(c => c.id === r.todoCard);
-ok('a to-do with no issue goes on the meeting’s own card — not among the issues', r.ok && !!tc && tc.col !== 'agenda' && tc.tasks.length === 1 && tc.tasks[0].due === addDays(today, 3) && r.run.todos.length === 2);
+ok('a task with no issue goes on the meeting’s own card — not among the issues', r.ok && !!tc && tc.col !== 'agenda' && tc.tasks.length === 1 && tc.tasks[0].due === addDays(today, 3) && r.run.todos.length === 2);
 r = await call('leadMeetTodo', O.concat([{ text: 'Another one' }]));
 ok('… the same card next time', r.board.cards.filter(c => c.title === tc.title).length === 1 && r.board.cards.find(c => c.id === tc.id).tasks.length === 2);
 const tdAll = r.board.cards.find(c => c.id === tc.id).tasks[1], gpAll = (mem.gpTasks.tasks || []).find(t => t.leadId === tdAll.id);
-ok('a to-do with nobody on it is given to every leader on the campus — nobody else', !!gpAll && gpAll.assignees.slice().sort().join() === 'st_d,st_o', gpAll && gpAll.assignees);
+ok('a task with nobody on it is given to every leader on the campus — nobody else', !!gpAll && gpAll.assignees.slice().sort().join() === 'st_d,st_o', gpAll && gpAll.assignees);
 const homeOf = async (u) => (((await call('getMyBoot', [u, '1234'])).gpTaskInfo || {}).todo || []).map(t => t.title);
 const hD = await homeOf('dee'), hO = await homeOf('oli'), hC = await homeOf('cam');
-ok('each leader’s My Home to-dos carry their own meeting to-dos, and the team’s', hD.includes('Tell the kitchen about Friday') && hD.includes('Another one') && hO.includes('Get three quotes for a new pump') && hO.includes('Another one') && !hD.includes('Get three quotes for a new pump'), JSON.stringify([hD, hO]));
+ok('each leader’s My Home tasks carry their own meeting tasks, and the team’s', hD.includes('Tell the kitchen about Friday') && hD.includes('Another one') && hO.includes('Get three quotes for a new pump') && hO.includes('Another one') && !hD.includes('Get three quotes for a new pump'), JSON.stringify([hD, hO]));
 ok('… and someone outside leadership gets none of them', !hC.some(x => /pump|kitchen|Another one/.test(x)), hC);
-ok('a to-do needs words', (await call('leadMeetTodo', D.concat([{ text: ' ' }]))).err === 'bad_task');
+ok('a task needs words', (await call('leadMeetTodo', D.concat([{ text: ' ' }]))).err === 'bad_task');
 /* ticked in GP Tasks → ticked on the board */
 r = await call('saveGpTask', O.concat([{ id: gp1.id, done: true }]));
 const bAfter = await call('getLeadBoard', D);
@@ -250,21 +250,21 @@ r = await call('leadMeetUpdate', ['nia', '1234', { ratings: { st_d: 1, st_n: 7 }
 ok('anyone else only their own', r.run.ratings.st_d === 9 && r.run.ratings.st_n === 7);
 r = await call('leadMeetUpdate', D.concat([{ ratings: { st_o: 8 }, rating: 15 }]));
 ok('a rating is 1 to 10', r.run.ratings.st_o === 8 && r.run.ratings.st_d === 9);
-/* a to-do carried on a week in the meeting is still one that wasn't done */
+/* a task carried on a week in the meeting is still one that wasn't done */
 await call('saveLeadTask', D.concat([proj, { id: t2, text: 'Send the invite', owner: 'st_d', due: addDays(today, 6) }]));
 r = await call('leadMeetUpdate', D.concat([{ carried: [t2, t2, 5] }]));
-ok('carried to-dos are remembered by the meeting', r.run.carried.join() === t2);
+ok('carried tasks are remembered by the meeting', r.run.carried.join() === t2);
 r = await call('leadMeetEnd', D.concat([{}]));
 const rec = r.past[r.past.length - 1];
 ok('End: the meeting is over and a record is kept', r.ok && !r.run && r.past.length === 1 && rec.date === today && rec.id === r.ended);
 ok('… with Tuesday’s staff meeting as it was planned', rec.staffPlan && rec.staffPlan.date === '2026-12-08' && rec.staffPlan.agenda.join() === 'Welcome');
 ok('… who led and who was there, by name', rec.leader.name === 'Oli Overseer' && rec.present.map(p => p.name).join() === 'Dee Director,Oli Overseer');
 ok('… the minutes each part took', rec.mins.checkin === 5 && typeof rec.mins.issues === 'number' && rec.total >= 5 && rec.planned === 90, JSON.stringify(rec.mins));
-ok('… last week’s to-dos: one of two done (the carried one still counts; the one due later and the new ones don’t)', rec.todo.done === 1 && rec.todo.total === 2 && rec.todo.pct === 50, JSON.stringify(rec.todo));
-ok('… the issues solved with their decisions, and the new to-dos', rec.solved.length === 1 && /Oli owns/.test(rec.solved[0].decision) && rec.newTodos.length === 3 && rec.newTodos[0].owner === 'Oli Overseer');
+ok('… last week’s tasks: one of two done (the carried one still counts; the one due later and the new ones don’t)', rec.todo.done === 1 && rec.todo.total === 2 && rec.todo.pct === 50, JSON.stringify(rec.todo));
+ok('… the issues solved with their decisions, and the new tasks', rec.solved.length === 1 && /Oli owns/.test(rec.solved[0].decision) && rec.newTodos.length === 3 && rec.newTodos[0].owner === 'Oli Overseer');
 ok('… the headlines go into the record and off the list', rec.headlines.length === 2 && rec.headlines[0].by === 'Oli Overseer' && r.headlines.length === 0);
 ok('… the messages, the ratings and their average', rec.messages.length === 2 && rec.ratings.length === 4 && rec.avg === 8.5, JSON.stringify(rec.ratings));
-ok('the next week’s to-dos count from when this meeting ended', r.todoSince === rec.endedAt);
+ok('the next week’s tasks count from when this meeting ended', r.todoSince === rec.endedAt);
 
 console.log('=== a meeting started by mistake ===');
 await call('saveLeadHeadline', D.concat([{ text: 'New headline' }]));

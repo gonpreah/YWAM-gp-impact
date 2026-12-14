@@ -2,8 +2,8 @@
 
    Campus Leadership → Board → Meeting: set up a scorecard number (typed, and one linked to a ministry's
    metric), a rock, a headline; run a whole meeting start to end — the clock, one part a screen, who is here,
-   drop an off-track number to Issues, tick and carry to-dos, rank the issues 1-2-3, identify / discuss /
-   solve one (the decision lands on its card, a to-do lands in GP Tasks), messages, ratings, End — and find
+   drop an off-track number to Issues, tick and carry tasks, rank the issues 1-2-3, identify / discuss /
+   solve one (the decision lands on its card, a task lands in GP Tasks), messages, ratings, End — and find
    it under Past meetings. A second leader's phone shows the same part. The meeting day is a setting, and the
    schedule tab follows it. Khmer, and a 320px phone. Every name is made up. */
 import { REPO, PUBLIC, tmpDir, CHROMIUM } from './env.mjs';
@@ -39,7 +39,7 @@ const call = async (fn, args) => (await api.default({ method: 'POST', json: asyn
 const today = new Date(Date.now() + 7 * 3600 * 1000).toISOString().slice(0, 10);
 const addDays = (iso, n) => { const d = new Date(iso + 'T00:00:00Z'); d.setUTCDate(d.getUTCDate() + n); return d.toISOString().slice(0, 10); };
 const dow = new Date(today + 'T12:00:00Z').getUTCDay();
-/* the board as the team left it: two issues waiting, a project with last week's to-dos */
+/* the board as the team left it: two issues waiting, a project with last week's tasks */
 const D = ['dee', '1234'];
 await call('saveLeadCard', D.concat([{ title: 'Water pump keeps failing', type: 'agenda', col: 'agenda', notes: 'Third time this month' }]));
 await call('saveLeadCard', D.concat([{ title: 'Who covers reception in January', type: 'agenda', col: 'agenda' }]));
@@ -185,7 +185,7 @@ await page.fill('#lmHlText', 'Three students baptised on Sunday'); await page.cl
 await page.click('[data-lmhk="hard"]'); await page.fill('#lmHlText', 'A staff member’s father is in hospital'); await page.press('#lmHlText', 'Enter'); await wait(page, 700);
 ok('good and hard news, one line each, with who added it', (await page.$$('#lmHeads .lmLine')).length === 2 && !!(await page.$('#lmHeads .lmLine.hard')) && /Dee/.test(await txt(page, '#lmHeads .lmLine')));
 
-console.log('=== to-dos are the board’s tasks ===');
+console.log('=== tasks are the board’s tasks ===');
 await hub(page); await page.click('[data-lmsec="todos"]'); await wait(page);
 ok('last week’s two, none done yet', /0 of 2 done/.test(await txt(page, '#lmTodoPct')) && (await page.$$('#lmTodos .lmTodo')).length === 2);
 
@@ -219,7 +219,7 @@ await page.click('#lmNext'); await wait(page, 800);
 await two.page.click('#lmRefresh'); await two.page.waitForFunction(() => document.querySelector('#lmRun').getAttribute('data-lmpartnow') === 'rocks', null, { timeout: 6000 }).catch(() => {});
 ok('… and after “Check again”, the part Dee moved on to', (await two.page.$eval('#lmRun', e => e.getAttribute('data-lmpartnow'))) === 'rocks');
 
-console.log('=== rocks, headlines, to-dos ===');
+console.log('=== rocks, headlines, tasks ===');
 await two.page.click('[data-lmrockst$="|off"]:not([data-lmrockst^="x"])').catch(() => {});
 /* leadership's rocks live in the app's one rocks store now (dept Campus Leadership, no ministry) */
 const rockO = mem.rocks.rocks.find(r => r.owner === 'st_o');
@@ -233,17 +233,17 @@ ok('Headlines: this week’s two are read', (await page.$eval('#lmRun', e => e.g
 await page.click('#lmNext'); await wait(page, 800);
 const tickKey = await page.$$eval('[data-lmtick]', l => l.map(x => x.getAttribute('data-lmtick') + '~' + x.closest('.lmTodo').innerText).find(x => /Book the venue/.test(x)).split('~')[0]);
 await page.click(`[data-lmtick="${tickKey}"]`); await wait(page, 800);
-ok('To-dos: tick one — 1 of 2 done, 50%, under the 90% aim', /1 of 2 done · 50%/.test(await txt(page, '#lmTodoPct')) && await page.$eval('#lmTodoPct', e => e.classList.contains('off')));
+ok('Tasks: tick one — 1 of 2 done, 50%, under the 90% aim', /1 of 2 done · 50%/.test(await txt(page, '#lmTodoPct')) && await page.$eval('#lmTodoPct', e => e.classList.contains('off')));
 ok('… ticked on the board and in GP Tasks', mem['leadBoard:siemreap'].cards.find(c => c.id === proj).tasks.find(t => t.text === 'Book the venue').done === true && mem.gpTasks.tasks.find(t => t.title === 'Book the venue').done === true);
 await page.click('[data-lmcarry]'); await wait(page, 800);
 await wait(page, 600);
 ok('the other is carried on a week — moved, and still counted as not done', mem['leadBoard:siemreap'].cards.find(c => c.id === proj).tasks.find(t => t.text === 'Send the invite').due > today && /1 of 2 done/.test(await txt(page, '#lmTodoPct')) && mem['leadMeet:siemreap'].run.carried.length === 1);
 await page.fill('[data-lmtodoin="todo"]', 'Tell the kitchen about Friday');
 await page.fill('[data-ppickq="lmt_todo"]', 'Oli'); await wait(page, 200); await page.click('[data-ppickit="lmt_todo|st_o"]'); await wait(page, 200);
-ok('picking who owns a new to-do keeps its words', (await page.$eval('[data-lmtodoin="todo"]', e => e.value)) === 'Tell the kitchen about Friday');
+ok('picking who owns a new task keeps its words', (await page.$eval('[data-lmtodoin="todo"]', e => e.value)) === 'Tell the kitchen about Friday');
 await page.click('[data-lmtodoadd="todo"]'); await wait(page, 900);
 const gpNew = mem.gpTasks.tasks.find(t => t.title === 'Tell the kitchen about Friday');
-ok('a new to-do goes through the board into that person’s GP Tasks, due in seven days', !!gpNew && gpNew.assignees.join() === 'st_o' && gpNew.due === addDays(today, 7) && !!gpNew.leadId, JSON.stringify(gpNew && { a: gpNew.assignees, due: gpNew.due }));
+ok('a new task goes through the board into that person’s GP Tasks, due in seven days', !!gpNew && gpNew.assignees.join() === 'st_o' && gpNew.due === addDays(today, 7) && !!gpNew.leadId, JSON.stringify(gpNew && { a: gpNew.assignees, due: gpNew.due }));
 
 console.log('=== issues: pick three, then identify, discuss, solve ===');
 await page.click('#lmNext'); await wait(page, 800);
@@ -261,7 +261,7 @@ await page.click('#lmWork'); await page.waitForSelector('#lmIds'); await wait(pa
 ok('working on number 1: the card, and Identify · Discuss · Solve', /Water pump keeps failing/.test(await txt(page, '#lmIds')) && /Third time this month/.test(await txt(page, '#lmIds')) && (await page.$$('#lmIds .lmIdsStep')).length === 3);
 await page.fill('#lmIdentify', 'Nobody owns maintenance'); await page.fill('#lmDecision', 'Oli owns maintenance from today.');
 await page.fill('[data-lmtodoin="itodo"]', 'Get three quotes for a pump'); await page.click('[data-lmtodoadd="itodo"]'); await wait(page, 900);
-ok('a to-do made here is a task on that card — and what was typed above is still there', mem['leadBoard:siemreap'].cards.find(c => c.id === pump).tasks.some(t => t.text === 'Get three quotes for a pump') &&
+ok('a task made here is a task on that card — and what was typed above is still there', mem['leadBoard:siemreap'].cards.find(c => c.id === pump).tasks.some(t => t.text === 'Get three quotes for a pump') &&
   (await page.$eval('#lmDecision', e => e.value)) === 'Oli owns maintenance from today.' && (await page.$eval('#lmIdentify', e => e.value)) === 'Nobody owns maintenance' && /Get three quotes/.test(await txt(page, '.lmIssueTodos')));
 await page.click('#lmSolve'); await wait(page, 900);
 const pumpCard = mem['leadBoard:siemreap'].cards.find(c => c.id === pump);
@@ -274,7 +274,7 @@ ok('… and coming back, the meeting is where it was', (await page.$eval('#lmRun
 
 console.log('=== wrap up, and the record ===');
 await page.click('#lmNext'); await wait(page, 800);
-ok('Wrap up recaps the two new to-dos', /New to-dos · 2/.test(await txt(page, '#lmNewTodos')) && /Tell the kitchen/.test(await txt(page, '#lmNewTodos')) && /Get three quotes/.test(await txt(page, '#lmNewTodos')));
+ok('Wrap up recaps the two new tasks', /New tasks · 2/.test(await txt(page, '#lmNewTodos')) && /Tell the kitchen/.test(await txt(page, '#lmNewTodos')) && /Get three quotes/.test(await txt(page, '#lmNewTodos')));
 await page.fill('#lmMsgText', 'Water off Thursday morning'); await page.press('#lmMsgText', 'Enter'); await wait(page, 800);
 ok('what to tell our teams', /Water off Thursday morning/.test(await txt(page, '#lmMsgs')));
 ok('Tuesday’s staff meeting to plan, starting on the next Tuesday', !!(await page.$('#lmStaff')) && new Date((await page.$eval('[data-lmsp="date"]', e => e.value)) + 'T12:00:00').getDay() === 2);
@@ -291,7 +291,7 @@ ok('the last screen ends the meeting; there is no Next', !!(await page.$('#lmEnd
 await page.click('#lmEnd'); await page.waitForSelector('#lmPast', { timeout: 8000 }); await wait(page, 600);
 const rec = mem['leadMeet:siemreap'].past[0], pastText = await txt(page, '.lmPastItem');
 ok('End: the meeting is over and its record is open under Past meetings', !mem['leadMeet:siemreap'].run && !(await page.$('#lmRun')) && await page.$eval('.lmPastItem', e => e.open));
-ok('… led by, who was there, the average, to-dos done, the issue solved, the headlines and the message', /Oli Overseer/.test(pastText) && /Dee, Oli/.test(pastText) && /8\.5/.test(pastText) && /1 of 2 done/.test(pastText) && /Water pump keeps failing/.test(pastText) && /Oli owns maintenance/.test(pastText) && /baptised/.test(pastText) && /Water off Thursday/.test(pastText), pastText.replace(/\n/g, ' ').slice(0, 200));
+ok('… led by, who was there, the average, tasks done, the issue solved, the headlines and the message', /Oli Overseer/.test(pastText) && /Dee, Oli/.test(pastText) && /8\.5/.test(pastText) && /1 of 2 done/.test(pastText) && /Water pump keeps failing/.test(pastText) && /Oli owns maintenance/.test(pastText) && /baptised/.test(pastText) && /Water off Thursday/.test(pastText), pastText.replace(/\n/g, ' ').slice(0, 200));
 ok('… the minutes each part took', rec.mins.checkin >= 6 && typeof rec.total === 'number');
 ok('… and Tuesday’s staff meeting, to copy again later', rec.staffPlan && rec.staffPlan.lead === 'Sopheap' && /Tuesday’s staff meeting/.test(pastText) && !!(await page.$('[data-lmspcopy]')));
 ok('the rating trend has its first column', (await page.$$('#lmTrend .lmTrendCol')).length === 1 && /8\.5/.test(await txt(page, '#lmTrend')));

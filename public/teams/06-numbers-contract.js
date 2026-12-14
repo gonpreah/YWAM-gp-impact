@@ -3048,7 +3048,7 @@ function bindHosp(){
    Scorecard (the starred numbers), Rocks, the Meeting (its agenda) and Finance — each with its top lines and a count. The other
    tabs are a quiet row of chips under them. The agenda and to-dos come with the meeting's own load. */
 var LWB_TX={ glance:{en:'Our team at a glance',km:'ក្រុមយើងមួយភ្លែត'}, tap:{en:'Tap to open',km:'ចុចដើម្បីបើក'},
-  score:{en:'Scorecard',km:'តារាងពិន្ទុ'}, rocks:{en:'Rocks',km:'ថ្មធំ'}, meet:{en:'Meeting',km:'កិច្ចប្រជុំ'}, todos:{en:'To-dos',km:'កិច្ចការ'},
+  score:{en:'Scorecard',km:'តារាងពិន្ទុ'}, rocks:{en:'Rocks',km:'ថ្មធំ'}, meet:{en:'Meeting',km:'កិច្ចប្រជុំ'}, todos:{en:'Tasks',km:'កិច្ចការ'},
   scoreSub:{en:'{d} of {n} on track · last week',km:'ត្រូវគោលដៅ {d} ក្នុងចំណោម {n} · សប្តាហ៍មុន'}, scoreNone:{en:'Nothing starred yet',km:'មិនទាន់មានអ្វីដាក់ផ្កាយ'}, scoreHow:{en:'Each leader stars up to 3 on My Home',km:'អ្នកដឹកនាំម្នាក់ៗដាក់ផ្កាយបានដល់ ៣ នៅទំព័រដើម'},
   rocksSub:{en:'{d} of {n} on track · Q{q}',km:'ដើរត្រូវផ្លូវ {d} ក្នុងចំណោម {n} · Q{q}'}, rocksNone:{en:'No rocks yet',km:'មិនទាន់មានថ្មធំ'},
   meetSub:{en:'{n} on the agenda',km:'{n} នៅក្នុងរបៀបវារៈ'}, meetNone:{en:'Nothing on the agenda yet',km:'មិនទាន់មានអ្វីក្នុងរបៀបវារៈ'}, meetOn:{en:'Going now — join',km:'កំពុងដំណើរការ — ចូលរួម'},

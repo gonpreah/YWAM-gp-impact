@@ -26,7 +26,7 @@ var HM_TX = {
   wTasks:{en:'Due this week',km:'ដល់ពេលកំណត់សប្តាហ៍នេះ'},
   dT:{en:'✅ Today',km:'✅ ថ្ងៃនេះ'},
   dNone:{en:'Nothing due today.',km:'គ្មានអ្វីដល់ពេលកំណត់ថ្ងៃនេះទេ។'},
-  dAdd:{en:'Add a to-do for today…',km:'បន្ថែមកិច្ចការសម្រាប់ថ្ងៃនេះ…'},
+  dAdd:{en:'Add a task for today…',km:'បន្ថែមកិច្ចការសម្រាប់ថ្ងៃនេះ…'},
   late:{en:'overdue',km:'ហួសពេល'},
   allTasks:{en:'All tasks ›',km:'កិច្ចការទាំងអស់ ›'},
   minT:{en:'Your ministry',km:'កិច្ចការបម្រើរបស់អ្នក'},

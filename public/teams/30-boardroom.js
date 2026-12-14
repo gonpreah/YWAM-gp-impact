@@ -157,7 +157,7 @@ function bdOverHtml_(){
     h+='<div class="bdBlock">'+bdLine_('📥', t('Numbers in on time'), esc(gpT('{d} of {n} ministries this week',{d:nm.inN, n:nm.n})), 'camp|'+c.id, nm.n && nm.inN===nm.n ? 'on' : '');
     h+=bdLine_('💵', t('Liquid balance'), C.fin ? esc(bdMoney_(C.fin.total))+' <small>'+esc(gpT('entered {date}',{date:hospDate_(C.fin.asOf)}))+' · '+(C.fin.reconciled ? '✓ '+esc(gpT('reconciled {date}',{date:hospDate_(C.fin.reconciled)})) : '⚠️ '+esc(t('not reconciled')))+'</small>' : esc(t('not entered yet')), 'fin|'+c.id);
     var M=C.meet||{}, L=M.last;
-    h+=bdLine_('🧭', t('Leadership meeting'), L ? esc(hospDate_(L.date))+' <small>'+(L.avg!=null ? '⭐ '+esc(gpT('rated {n}',{n:L.avg})) : esc(t('not rated')))+(L.todoPct!=null ? ' · ☑️ '+esc(gpT('{pct}% of To-Dos done',{pct:L.todoPct})) : '')+'</small>' : esc(t('no meeting on record yet')), 'lead|'+c.id);
+    h+=bdLine_('🧭', t('Leadership meeting'), L ? esc(hospDate_(L.date))+' <small>'+(L.avg!=null ? '⭐ '+esc(gpT('rated {n}',{n:L.avg})) : esc(t('not rated')))+(L.todoPct!=null ? ' · ☑️ '+esc(gpT('{pct}% of Tasks done',{pct:L.todoPct})) : '')+'</small>' : esc(t('no meeting on record yet')), 'lead|'+c.id);
     h+=bdLine_('🧩', t('Leadership’s Issues'), esc(gpT('{n} open on their list',{n:M.issues||0})), 'lead|'+c.id);
     var debt=0, hasDebt=false; Object.keys(C.debt||{}).forEach(function(d){ hasDebt=true; debt+=Number(C.debt[d].value)||0; });
     h+=bdLine_('☕', t('1-on-1s held or set this month'), String(C.oneOnOnes||0), '')+bdLine_('🧾', t('Staff debt'), hasDebt ? esc(bdMoney_(debt)) : esc(t('not entered yet')), 'fin|'+c.id)+'</div></div>';
@@ -235,7 +235,7 @@ function bdLeadHtml_(c){
   var h=bdCrumbHtml_(t(campusName(c)), 'campus')+'<div id="bdLead" data-bdlead="'+esc(c)+'"><h2 class="bdTitle">🧭 '+esc(gpT('{campus} · leadership team',{campus:t(campusName(c))}))+'</h2>';
   bdLeadLoad_(c);
   if(!M) return h+'<div class="card"><p class="sub" style="margin:0">'+esc(B.leadErr[c] || t('Loading…'))+'</p>'+(B.leadErr[c] ? '<button class="btn ghost" id="bdLeadRetry">'+esc(t('Try again'))+'</button>' : '')+'</div></div>';
-  var secs=[['score','📊',t('Scorecard')],['rocks','🪨',t('Rocks')],['kanban','🗂️',t('Issues and To-Dos')],['past','🗂️',t('Past meetings')]], sec=secs.some(function(x){ return x[0]===B.leadSec; }) ? B.leadSec : 'score';
+  var secs=[['score','📊',t('Scorecard')],['rocks','🪨',t('Rocks')],['kanban','🗂️',t('Issues and Tasks')],['past','🗂️',t('Past meetings')]], sec=secs.some(function(x){ return x[0]===B.leadSec; }) ? B.leadSec : 'score';
   h+='<div class="lmSecs" role="tablist">'+secs.map(function(x){ return '<button class="lmSec'+(sec===x[0]?' on':'')+'" role="tab" data-bdleadsec="'+x[0]+'"><span aria-hidden="true">'+x[1]+'</span> '+esc(x[2])+'</button>'; }).join('')+'</div>';
   if(sec==='score'){
     if(!(M.score||[]).length) h+='<div class="card"><p class="sub" style="margin:0">'+esc(t('No numbers on the scorecard yet.'))+'</p></div>';
@@ -255,7 +255,7 @@ function bdLeadHtml_(c){
       var mine=cards.filter(function(x){ return x.col===col.id; }); if(col.done) mine=mine.sort(function(a,b){ return String(b.doneAt||'').localeCompare(String(a.doneAt||'')); }).slice(0, 12);
       h+='<details class="card bdKan" data-bdcol="'+esc(col.id)+'"'+(col.done ? '' : ' open')+'><summary class="goalCardTitle">'+esc(col.title)+' · '+mine.length+'</summary>'+
         (mine.length ? mine.map(function(x){ var tk=(x.tasks||[]), dn=tk.filter(function(y){ return y.done; }).length;
-          return '<div class="bdKanCard"><b>'+(x.type==='project'?'🔨 ':'💬 ')+esc(x.title)+'</b><div class="rowSub">'+(x.owner ? '👤 '+esc(firstName_(staffName_(x.owner)))+' · ' : '')+(x.due ? '📅 '+esc(hospDate_(x.due))+' · ' : '')+(tk.length ? '☑️ '+dn+' / '+tk.length : esc(t('no To-Dos')))+'</div>'+
+          return '<div class="bdKanCard"><b>'+(x.type==='project'?'🔨 ':'💬 ')+esc(x.title)+'</b><div class="rowSub">'+(x.owner ? '👤 '+esc(firstName_(staffName_(x.owner)))+' · ' : '')+(x.due ? '📅 '+esc(hospDate_(x.due))+' · ' : '')+(tk.length ? '☑️ '+dn+' / '+tk.length : esc(t('no Tasks')))+'</div>'+
             (x.notes ? '<div class="rowSub rkNote">'+esc(x.notes)+'</div>' : '')+'</div>'; }).join('') : '<p class="hint" style="margin:6px 0 0">'+esc(t('Nothing here yet.'))+'</p>')+'</details>';
     });
   } else {
@@ -273,7 +273,7 @@ function bdFinHtml_(){
 
 /* ==================== Board room ==================== */
 function bdRoomHtml_(){
-  return '<div id="bdRoom"><div class="bdHead"><div><h2>🛡️ '+esc(t('Board room'))+'</h2><p class="sub">'+esc(t('The Advisory Board’s own meeting, Rocks, Scorecard, Issues and To-Dos. Only board members (and admins) can open this.'))+'</p></div></div>'+
+  return '<div id="bdRoom"><div class="bdHead"><div><h2>🛡️ '+esc(t('Board room'))+'</h2><p class="sub">'+esc(t('The Advisory Board’s own meeting, Rocks, Scorecard, Issues and Tasks. Only board members (and admins) can open this.'))+'</p></div></div>'+
     leadSectionHtml_()+'</div>';
 }
 

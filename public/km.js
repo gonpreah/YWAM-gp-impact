@@ -21,6 +21,26 @@
     t() falls back to the English key when a string is missing, so adding entries
     is always safe and never breaks a page.  */
 var PENDING_KM = {
+  /* Dec 2026 (Uriah: "let's sync tasks across, not call any to-dos"): the meeting's to-dos are called tasks; the same Khmer under the new English */
+  "Issues and Tasks": "បញ្ហា និងកិច្ចការត្រូវធ្វើ",
+  "The board’s Issues and Tasks": "បញ្ហា និងកិច្ចការត្រូវធ្វើរបស់ក្រុមប្រឹក្សា",
+  "Read back the new tasks, agree what to tell our teams, and each rate the meeting from 1 to 10.": "អានកិច្ចការថ្មីឡើងវិញ ព្រមព្រៀងគ្នាថាត្រូវប្រាប់អ្វីដល់ក្រុមរបស់យើង ហើយម្នាក់ៗដាក់ពិន្ទុកិច្ចប្រជុំពី 1 ដល់ 10។",
+  "A task is one small action for one person, due in seven days.": "កិច្ចការត្រូវធ្វើគឺទង្វើតូចមួយសម្រាប់មនុស្សម្នាក់ ត្រូវហើយក្នុងប្រាំពីរថ្ងៃ។",
+  "Agenda items, projects, tasks: what goes where?": "របៀបវារៈ គម្រោង កិច្ចការត្រូវធ្វើ៖ អ្វីទៅកន្លែងណា?",
+  "Write the task first.": "សូមសរសេរកិច្ចការជាមុនសិន។",
+  "A task: one action, one person, seven days": "កិច្ចការមួយ៖ ទង្វើមួយ មនុស្សម្នាក់ ប្រាំពីរថ្ងៃ",
+  "A Task is one action for one person, due in seven days. These are the tasks on the cards of the board’s Kanban.": "កិច្ចការត្រូវធ្វើ គឺសកម្មភាពមួយសម្រាប់មនុស្សម្នាក់ ដែលត្រូវហើយក្នុងប្រាំពីរថ្ងៃ។ ទាំងនេះជាកិច្ចការនៅលើកាតនៃក្តារកិច្ចការរបស់ក្រុមប្រឹក្សា។",
+  "A task is one action for one person, due in seven days. These are the tasks on the board’s cards — the same ones as in GP Tasks.": "កិច្ចការត្រូវធ្វើគឺទង្វើមួយសម្រាប់មនុស្សម្នាក់ ត្រូវហើយក្នុងប្រាំពីរថ្ងៃ។ ទាំងនេះជាកិច្ចការនៅលើកាតរបស់ក្តារ — ដូចគ្នានឹងក្នុង GP Tasks។",
+  "Last week’s tasks": "កិច្ចការត្រូវធ្វើពីសប្តាហ៍មុន",
+  "A new task": "កិច្ចការថ្មី",
+  "New tasks": "កិច្ចការថ្មី",
+  "Decide. Write the decision, and a task for whoever acts on it.": "សម្រេចចិត្ត។ សរសេរការសម្រេចចិត្ត និងកិច្ចការមួយសម្រាប់អ្នកដែលត្រូវធ្វើ។",
+  "New tasks · {n}": "កិច្ចការថ្មី · {n}",
+  "Meeting tasks": "កិច្ចការពីកិច្ចប្រជុំ",
+  "Cancel this meeting? Nothing is recorded. The tasks and cards already made stay.": "បោះបង់កិច្ចប្រជុំនេះឬ? គ្មានអ្វីត្រូវបានកត់ត្រាទេ។ កិច្ចការ និងកាតដែលបានបង្កើតរួចនៅដដែល។",
+  "{pct}% of Tasks done": "កិច្ចការត្រូវធ្វើហើយ {pct}%",
+  "no Tasks": "គ្មានកិច្ចការត្រូវធ្វើ",
+  "The Advisory Board’s own meeting, Rocks, Scorecard, Issues and Tasks. Only board members (and admins) can open this.": "កិច្ចប្រជុំ ថ្មធំ តារាងពិន្ទុ បញ្ហា និងកិច្ចការត្រូវធ្វើ របស់ក្រុមប្រឹក្សាយោបល់ផ្ទាល់។ មានតែសមាជិកក្រុមប្រឹក្សា (និងអ្នកគ្រប់គ្រង) ទេដែលអាចបើកវាបាន។",
   "The till’s report for {year}": "របាយការណ៍ពីម៉ាស៊ីនលក់សម្រាប់ឆ្នាំ {year}",
   "From HangPopok’s report for the year: its dates, the cups sold, the profit and the cups of each kind.": "ពីរបាយការណ៍ប្រចាំឆ្នាំរបស់ HangPopok៖ កាលបរិច្ឆេទ ចំនួនកែវដែលបានលក់ ប្រាក់ចំណេញ និងចំនួនកែវនៃប្រភេទនីមួយៗ។",
   "Total cups sold": "ចំនួនកែវដែលបានលក់សរុប",
