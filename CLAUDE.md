@@ -2997,6 +2997,14 @@ hidden (`.lwTilesOn .lbNav`). `S.lwTab` and every link that sets it work as befo
   more", a count and a line under. `lwbGo_(k)` opens the meeting's scorecard / to-dos part, the meeting, or Rocks, under ← Overview. The
   agenda and to-dos come with the meeting's own load (`lmLoad_`, one call when the Overview opens). The other tabs are chips under them
   (`#lwMore [data-lwtab]`). Words inline (`LWB_TX`).
+- **Back to the first mock-up's look** (Dec 2026, Uriah: "I like this original mock up more but with those 4 categories and then match
+  the home page more with the finance language etc. style"). This replaces the four big tiles above: `lwTilesHtml_` draws a row of round
+  icons like My Home's quick apps (`.lwApps#lwMore`, `.lwApp[data-lwapp]`: Meeting, Rocks, Finance, then the page's other parts —
+  Vision, Structure, Fridays, Rota — as `[data-lwtab]`), then four list cards one under another (two a row from 700px;
+  `.lwCards#lwTiles`, `.card.lwCard[data-lwbig]`, role button): **Scorecard** — a row a starred number with its goal and who starred it,
+  the figure, a ✓ / ✗ box (`.lwoMark`) and thirteen weeks (`.msStrip`); **Rocks** — a bar (`.lwoBar`), On track / Off track / Done
+  (`.lwoPill`), %, owner, projects; **Meeting** — the agenda's items with their tags, the next day; **Finance** — cash and bank,
+  reconciled, staff debt, staff who owe. Five rows a card, "+n more". The new classes are `lwo…` (`.lwRow` was already My week's).
 - **The meeting's scorecard is only the stars** while `myscore` is on (`lmScoreShown_`: `m.star` rows; `#lmScoreNone` says how to star;
   no Add a number). The boot's `leadScore` carries each star row's own fields (key, kind, app, dept, what, ministry, mname, owners).
 - **Each Campus Director their own half** ("split between them not both getting all those and cut em even more"): `dsCan_` — an admin who

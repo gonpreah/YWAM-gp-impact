@@ -7462,3 +7462,29 @@ body.saGospelOn nav.bottom { display:none; }
 .hwW.lwBig .hwLine{ display:flex; justify-content:space-between; align-items:baseline; gap:10px; }
 .hwW.lwBig .hwLine .hwLTxt{ min-width:0; } .hwW.lwBig .msW{ font-size:15px; white-space:nowrap; }
 @media (max-width:520px){ .lwTiles.hwGrid{ grid-auto-rows:auto; } .hwW.lwBig .hwSub{ margin-top:10px; } }
+/* Campus Leadership's Overview (beta part leadtiles): round icons like My Home's quick apps, then four list cards */
+.lwApps{ display:grid; grid-template-columns:repeat(5, minmax(0, 1fr)); gap:10px 4px; margin:0 0 14px; }
+.lwApp{ display:flex; flex-direction:column; align-items:center; gap:6px; padding:2px 0; border:0; background:none; color:var(--ink); cursor:pointer; min-width:0; font:inherit; }
+.lwAppIc{ width:52px; height:52px; border-radius:16px; background:var(--surface2); display:flex; align-items:center; justify-content:center; font-size:23px; line-height:1; }
+.lwApp:active .lwAppIc{ transform:scale(.94); }
+.lwAppLab{ font-size:12px; color:var(--muted); max-width:100%; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+.lwCards{ display:flex; flex-direction:column; gap:12px; margin:0 0 14px; }
+.card.lwCard{ margin:0; cursor:pointer; border-radius:22px; padding:16px; }
+.lwCard:active{ transform:scale(.995); }
+.lwCardHead{ display:flex; align-items:baseline; gap:8px; margin-bottom:4px; }
+.lwCardT{ font-weight:800; font-size:18px; color:var(--ink); flex:1 1 auto; min-width:0; }
+.lwCardR{ font-size:13px; color:var(--muted); text-align:right; } .lwCardGo{ color:var(--muted); font-size:18px; }
+.lwoRow{ padding:10px 0; border-top:1px solid var(--line); } .lwCardHead + .lwoRow{ border-top:0; }
+.lwoRowTop{ display:flex; align-items:center; gap:10px; }
+.lwoRowName{ flex:1 1 auto; min-width:0; font-size:15.5px; font-weight:600; color:var(--ink); overflow-wrap:anywhere; }
+.lwoRowName small{ display:block; font-size:12.5px; font-weight:400; color:var(--muted); margin-top:1px; }
+.lwoRowVal{ font-size:17px; white-space:nowrap; color:var(--ink); } .lwoRowVal.on{ color:var(--good); } .lwoRowVal.off{ color:var(--bad); }
+.lwoRowBy, .lwoRowSub, .lwoQuiet, .lwCardFoot{ font-size:13px; color:var(--muted); font-weight:400; }
+.lwoRowSub{ margin-top:5px; } .lwCardFoot{ margin-top:6px; }
+.lwoMark{ flex:0 0 auto; width:28px; height:28px; border-radius:9px; display:flex; align-items:center; justify-content:center; font-weight:800; background:var(--surface2); color:var(--muted); }
+.lwoMark.on{ color:var(--good); box-shadow:0 0 0 1.5px var(--good) inset; } .lwoMark.off{ color:var(--bad); box-shadow:0 0 0 1.5px var(--bad) inset; }
+.lwoRow .msStrip{ margin-top:8px; }
+.lwoBar{ display:block; height:6px; border-radius:99px; background:var(--surface2); overflow:hidden; margin-top:8px; } .lwoBar i{ display:block; height:100%; border-radius:99px; background:var(--accent); }
+.lwoPill{ flex:0 0 auto; font-size:12.5px; font-weight:700; padding:4px 10px; border-radius:99px; white-space:nowrap; box-shadow:0 0 0 1.5px var(--good) inset; color:var(--good); }
+.lwoPill.off{ box-shadow:0 0 0 1.5px var(--bad) inset; color:var(--bad); } .lwoPill.done{ box-shadow:0 0 0 1.5px var(--accent) inset; color:var(--accent); }
+@media (min-width:700px){ .lwApps{ grid-template-columns:repeat(8, minmax(0, 1fr)); } .lwCards{ display:grid; grid-template-columns:repeat(2, minmax(0, 1fr)); align-items:start; } }

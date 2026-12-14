@@ -3053,6 +3053,8 @@ var LWB_TX={ glance:{en:'Our team at a glance',km:'ក្រុមយើងម�
   rocksSub:{en:'{d} of {n} on track · Q{q}',km:'ដើរត្រូវផ្លូវ {d} ក្នុងចំណោម {n} · Q{q}'}, rocksNone:{en:'No rocks yet',km:'មិនទាន់មានថ្មធំ'},
   meetSub:{en:'{n} on the agenda',km:'{n} នៅក្នុងរបៀបវារៈ'}, meetNone:{en:'Nothing on the agenda yet',km:'មិនទាន់មានអ្វីក្នុងរបៀបវារៈ'}, meetOn:{en:'Going now — join',km:'កំពុងដំណើរការ — ចូលរួម'},
   todosSub:{en:'{d} of {n} done since last time',km:'ធ្វើរួច {d} ក្នុងចំណោម {n} តាំងពីលើកមុន'}, todosNone:{en:'Nothing due',km:'គ្មានអ្វីដល់កំណត់'}, todosSince:{en:'Since the last meeting',km:'តាំងពីកិច្ចប្រជុំលើកមុន'},
+  onTarget:{en:'{d} of {n} on target',km:'ត្រូវគោលដៅ {d} ក្នុងចំណោម {n}'}, rocksOn:{en:'{d} of {n} on track',km:'ដើរត្រូវផ្លូវ {d} ក្នុងចំណោម {n}'}, goal:{en:'goal',km:'គោលដៅ'}, noGoal:{en:'no goal yet',km:'មិនទាន់មានគោលដៅ'},
+  projects:{en:'{n} projects',km:'គម្រោង {n}'}, noProject:{en:'No project yet',km:'មិនទាន់មានគម្រោង'}, a_sdev:{en:'Fridays',km:'ថ្ងៃសុក្រ'}, a_cnrota:{en:'Rota',km:'វេន'},
   fin:{en:'Finance',km:'ហិរញ្ញវត្ថុ'}, finLiquid:{en:'Cash and bank',km:'សាច់ប្រាក់ និងធនាគារ'}, finRec:{en:'Reconciled',km:'បានផ្ទៀងផ្ទាត់'}, finNotRec:{en:'Not yet',km:'មិនទាន់'}, finDebt:{en:'Staff debt',km:'បំណុលបុគ្គលិក'}, finOwing:{en:'Staff who owe',km:'បុគ្គលិកដែលជំពាក់'},
   finNone:{en:'The Finances office hasn’t entered balances yet',km:'ការិយាល័យហិរញ្ញវត្ថុមិនទាន់បញ្ចូលសមតុល្យ'}, finAsOf:{en:'As of {d}',km:'គិតត្រឹម {d}'}, finOpen:{en:'Open the dashboard',km:'បើកផ្ទាំងព័ត៌មាន'}, loading:{en:'Loading…',km:'កំពុងផ្ទុក…'},
   more:{en:'More',km:'ផ្សេងទៀត'}, plus:{en:'+{n} more',km:'+{n} ទៀត'} };
@@ -3067,35 +3069,54 @@ function lwbGo_(k){ gpTap();
   else if(k==='fin'){ S.lwTab='money'; lwTabKeep_('money'); }
   else { S.lwTab='board'; lwTabKeep_('board'); S.leadTab='meet'; S.leadForm=null; S.leadBack=null; if(typeof lmT_==='function') lmT_().sec = k==='score' ? 'score' : k==='todos' ? 'todos' : null; }
   render(); window.scrollTo(0,0); }
+/* Dec 2026 (Uriah, with the first mock-up beside My Home: "I like this original mock up more but with those 4 categories and
+   then match the home page more with the finance language etc. style"): a row of round icons on top, like My Home's quick apps,
+   for the page's other parts (Vision, Structure, Fridays, the rota); then four cards one under another, each a list —
+   Scorecard (a row a starred number: the figure, ✓ / ✗, thirteen weeks), Rocks (a bar and On track / Off track), Meeting (the
+   agenda), Finance. A tap on a card opens its page under ← Overview. */
 function lwTilesHtml_(tabList, TABS){
   if(!S.meet && !S.meetLoading && !S.meetErr && typeof lmLoad_==='function') setTimeout(function(){ if(!S.meet && !S.meetLoading) lmLoad_(); }, 0);
-  var ready=!!(S.meet && S.lead), Q=rkQ_('now');
-  var tile=function(k, icon, chip, lines, sub, more){
-    return '<button class="hwW hwText lwBig" data-lwbig="'+k+'" onclick="lwbGo_(\''+k+'\')"><div class="hwTop"><span class="hwName">'+icon+' '+esc(lwb_(k))+'</span>'+(chip ? '<span class="hwChip">'+esc(chip)+'</span>' : '')+'</div>'+
-      '<div class="hwLines">'+lines.join('')+(more>0 ? '<div class="hwLine lwbMore"><span class="hwLTxt">'+esc(lwb_('plus',{n:more}))+'</span></div>' : '')+'</div><div class="hwSub">'+esc(sub)+'</div></button>'; };
-  var line=function(txt, right, cls){ return '<div class="hwLine" data-lwbline><span class="hwLTxt">'+esc(txt)+'</span>'+(right!=null && right!=='' ? '<span class="hwLWhen"><b class="msW '+(cls||'')+'">'+esc(right)+'</b></span>' : '')+'</div>'; };
-  var N=4;
-  /* scorecard */
-  var sc=lwbScore_(), had=sc.filter(function(x){ return x.on!=null; }), on=had.filter(function(x){ return x.on; }).length;
-  var scH=tile('score', '📊', had.length ? on+'/'+had.length : '', sc.length ? sc.slice(0,N).map(function(x){ return line(x.name, typeof msNum_==='function' && x.m.star ? msNum_(x.m, x.v) : (x.v==null ? '—' : String(x.v)), x.on===true ? 'on' : x.on===false ? 'off' : ''); }) : [line(lwb_('scoreNone'))],
-    sc.length ? lwb_('scoreSub',{d:on, n:had.length}) : lwb_('scoreHow'), sc.length-N);
+  var ready=!!(S.meet && S.lead), Q=rkQ_('now'), N=5;
+  var card=function(k, icon, right, body, foot){
+    return '<div class="card lwCard" data-lwbig="'+k+'" role="button" tabindex="0" onclick="lwbGo_(\''+k+'\')" onkeydown="if(event.key===\'Enter\'||event.key===\' \'){event.preventDefault();lwbGo_(\''+k+'\');}">'+
+      '<div class="lwCardHead"><span class="lwCardT">'+icon+' '+esc(lwb_(k))+'</span><span class="lwCardR">'+esc(right||'')+'</span><span class="lwCardGo" aria-hidden="true">›</span></div>'+body+(foot ? '<div class="lwCardFoot">'+esc(foot)+'</div>' : '')+'</div>'; };
+  var plain=function(txt){ return '<div class="lwoRow" data-lwbline><div class="lwoRowTop"><span class="lwoRowName lwoQuiet">'+esc(txt)+'</span></div></div>'; };
+  var kv=function(label, val, cls){ return '<div class="lwoRow" data-lwbline><div class="lwoRowTop"><span class="lwoRowName">'+esc(label)+'</span><b class="lwoRowVal '+(cls||'')+'">'+esc(val)+'</b></div></div>'; };
+  var more=function(n){ return n>0 ? '<div class="lwoRow lwoQuiet">'+esc(lwb_('plus',{n:n}))+'</div>' : ''; };
+  /* scorecard: a row a number, as on My scorecard */
+  var L=S.leadScore||{}, wk=(L.weeks||[]).slice().reverse(), sc=lwbScore_(), had=sc.filter(function(x){ return x.on!=null; }), on=had.filter(function(x){ return x.on; }).length;
+  var hit=function(m, v){ return (v==null || m.goal==null) ? null : (m.dir==='lte' ? v<=m.goal : v>=m.goal); };
+  var num=function(x, v){ return typeof msNum_==='function' && x.m.star ? msNum_(x.m, v) : (v==null ? '—' : String(v)); };
+  var scB=sc.length ? sc.slice(0,N).map(function(x){ var who=(x.m.owners||[]).map(function(id){ return firstName_(staffName_(id)||''); }).filter(Boolean).join(', ');
+      return '<div class="lwoRow" data-lwbline><div class="lwoRowTop"><span class="lwoRowName">'+esc(x.name)+'<small>'+esc((x.m.goal!=null ? lwb_('goal')+' '+(x.m.dir==='lte'?'≤ ':'≥ ')+num(x, x.m.goal) : lwb_('noGoal'))+(who ? ' · ★ '+who : ''))+'</small></span>'+
+        '<b class="lwoRowVal">'+esc(num(x, x.v))+'</b><span class="lwoMark '+(x.on===true?'on':x.on===false?'off':'')+'" aria-label="'+esc(x.on===true ? t('On track') : x.on===false ? t('Off track') : '')+'">'+(x.on===true?'✓':x.on===false?'✗':'·')+'</span></div>'+
+        '<span class="msStrip" aria-hidden="true">'+wk.map(function(k){ var v=x.m.vals ? x.m.vals[k] : null, o=hit(x.m, v); return '<i class="'+(o===true?'on':o===false?'off':v!=null?'had':'')+'"></i>'; }).join('')+'</span></div>'; }).join('')+more(sc.length-N)
+    : plain(lwb_('scoreNone')+' — '+lwb_('scoreHow'));
+  var scH=card('score', '📊', had.length ? lwb_('onTarget',{d:on, n:had.length}) : '', scB, '');
   /* rocks: leadership's own and the ones leaders starred */
   var rk=rocksAll_().filter(function(r){ return r.campus===S.me.campus && r.year===Q.year && r.q===Q.q && ((r.dept===BL_DEPT && !r.ministry) || r.star); });
-  var rkH=tile('rocks', '🪨', rk.length ? rkOnTrack_(rk)+'/'+rk.length : '', rk.length ? rk.slice(0,N).map(function(r){ return line((r.star?'★ ':'')+r.title, rockPctOf_(r)+'%', r.status==='off' ? 'off' : 'on'); }) : [line(lwb_('rocksNone'))],
-    rk.length ? lwb_('rocksSub',{d:rkOnTrack_(rk), n:rk.length, q:Q.q}) : 'Q'+Q.q, rk.length-N);
+  var cards=(S.lead && S.lead.cards) || [];
+  var rkB=rk.length ? rk.slice(0,N).map(function(r){ var pc=rockPctOf_(r), np=cards.filter(function(c){ return c.rockId===r.id; }).length, st=r.status==='done' ? 'done' : r.status==='off' ? 'off' : 'on';
+      return '<div class="lwoRow" data-lwbline><div class="lwoRowTop"><span class="lwoRowName">'+(r.star?'★ ':'')+esc(r.title)+'</span><span class="lwoPill '+st+'">'+esc(st==='done' ? t('Done') : st==='off' ? t('Off track') : t('On track'))+'</span></div>'+
+        '<span class="lwoBar"><i style="width:'+pc+'%"></i></span><div class="lwoRowSub">'+pc+'%'+(r.owner ? ' · '+esc(firstName_(staffName_(r.owner)||'')) : '')+(ready ? ' · '+esc(np ? lwb_('projects',{n:np}) : lwb_('noProject')) : '')+'</div></div>'; }).join('')+more(rk.length-N)
+    : plain(lwb_('rocksNone'));
+  var rkH=card('rocks', '🪨', rk.length ? lwb_('rocksOn',{d:rkOnTrack_(rk), n:rk.length}) : 'Q'+Q.q, rkB, '');
   /* the meeting: when, and what is on its agenda */
   var day=''; try { day=leadDayDate_(leadTuesdays_(1)[0]); } catch(e){}
   var ag=ready ? lmIssues_() : [], going=!!(S.meet && S.meet.run);
-  var mtH=tile('meet', '🧩', ready && ag.length ? String(ag.length) : '', !ready ? [line(lwb_('loading'))] : ag.length ? ag.slice(0,N).map(function(c){ return line(c.title, c.owner ? firstName_(staffName_(c.owner)||'') : ''); }) : [line(lwb_('meetNone'))],
-    going ? '▶ '+lwb_('meetOn') : day, ag.length-N);
-  /* finance (Dec 2026, Uriah: "no need to put the to dos, do the finance"): what the office last entered, totals only */
-  var F=S.meet ? S.meet.fin : null, usd=function(n){ return '$'+Math.round(Number(n)||0).toLocaleString('en-US'); }, fl=[];
-  if(F && F.total!=null){ fl.push(line(lwb_('finLiquid'), usd(F.total))); fl.push(line(lwb_('finRec'), F.reconciled ? hospDate_(F.reconciled) : lwb_('finNotRec'), F.reconciled ? 'on' : 'off')); }
-  if(F && F.debt!=null){ fl.push(line(lwb_('finDebt'), usd(F.debt), F.debt>0 ? 'off' : 'on')); fl.push(line(lwb_('finOwing'), String(F.owing||0))); }
-  var tdH=tile('fin', '💵', '', !S.meet ? [line(lwb_('loading'))] : fl.length ? fl : [line(lwb_('finNone'))], F && F.asOf ? lwb_('finAsOf',{d:hospDate_(F.asOf)}) : lwb_('finOpen'), 0);
+  var mtB=!ready ? plain(lwb_('loading')) : ag.length ? ag.slice(0,N).map(function(c){ return '<div class="lwoRow" data-lwbline><div class="lwoRowTop"><span class="lwoRowName">'+(typeof lmTopicTag_==='function' ? lmTopicTag_(c) : '')+esc(c.title)+'</span>'+(c.owner ? '<span class="lwoRowBy">'+esc(firstName_(staffName_(c.owner)||''))+'</span>' : '')+'</div></div>'; }).join('')+more(ag.length-N) : plain(lwb_('meetNone'));
+  var mtH=card('meet', '🧩', going ? '▶ '+lwb_('meetOn') : day, mtB, ready && ag.length ? lwb_('meetSub',{n:ag.length}) : '');
+  /* finance: what the office last entered, totals only */
+  var F=S.meet ? S.meet.fin : null, usd=function(n){ return '$'+Math.round(Number(n)||0).toLocaleString('en-US'); }, fl='';
+  if(F && F.total!=null) fl+=kv(lwb_('finLiquid'), usd(F.total))+kv(lwb_('finRec'), F.reconciled ? hospDate_(F.reconciled) : lwb_('finNotRec'), F.reconciled ? 'on' : 'off');
+  if(F && F.debt!=null) fl+=kv(lwb_('finDebt'), usd(F.debt), F.debt>0 ? 'off' : 'on')+kv(lwb_('finOwing'), String(F.owing||0));
+  var fnH=card('fin', '💵', F && F.asOf ? lwb_('finAsOf',{d:hospDate_(F.asOf)}) : '', !S.meet ? plain(lwb_('loading')) : fl || plain(lwb_('finNone')), '');
+  /* the page's other parts, as round icons like My Home's quick apps */
   var rest=tabList.filter(function(k){ return ['base','board','okrs','money'].indexOf(k)===-1; });
-  var IC={ vision:'🧭', sdev:'📚', cnrota:'🌙', struct:'🗺️', money:'💵', week:'✍️' };
-  return '<div class="hwSec lwBigHead"><b>'+esc(lwb_('glance'))+(typeof betaTag_==='function' ? betaTag_('leadtiles') : '')+'</b><span>'+esc(lwb_('tap'))+'</span></div>'+
-    '<div class="hwGrid lwTiles" id="lwTiles">'+scH+rkH+mtH+tdH+'</div>'+
-    (rest.length ? '<div class="lwMore" id="lwMore"><span class="lwMoreLab">'+esc(lwb_('more'))+'</span>'+rest.map(function(k){ return '<button class="hospChip" data-lwtab="'+k+'">'+(IC[k]||'')+' '+esc(TABS[k])+'</button>'; }).join('')+'</div>' : '');
+  var IC={ vision:'🧭', sdev:'📚', cnrota:'🌙', struct:'🗺️', week:'✍️' }, SHORT={ sdev:lwb_('a_sdev'), cnrota:lwb_('a_cnrota') };
+  var apps=[['board','🧩',lwb_('meet'),'onclick="lwbGo_(\'meet\')"'],['okrs','🪨',lwb_('rocks'),'onclick="lwbGo_(\'rocks\')"'],['money','💵',lwb_('fin'),'onclick="lwbGo_(\'fin\')"']]
+    .concat(rest.map(function(k){ return [k, IC[k]||'▫️', SHORT[k]||TABS[k], 'data-lwtab="'+k+'"']; }));
+  return '<div class="lwApps" id="lwMore" role="toolbar">'+apps.map(function(a){ return '<button class="lwApp" '+a[3]+' data-lwapp="'+a[0]+'"><span class="lwAppIc" aria-hidden="true">'+a[1]+'</span><span class="lwAppLab">'+esc(a[2])+'</span></button>'; }).join('')+'</div>'+
+    '<div class="hwSec lwBigHead"><b>'+esc(lwb_('glance'))+(typeof betaTag_==='function' ? betaTag_('leadtiles') : '')+'</b><span>'+esc(lwb_('tap'))+'</span></div>'+
+    '<div class="lwCards" id="lwTiles">'+scH+rkH+mtH+fnH+'</div>';
 }
