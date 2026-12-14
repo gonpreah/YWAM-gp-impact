@@ -1671,11 +1671,13 @@ async function open(viewport, query, seed) {
   /* week by week on the team's dates (Dec 2026): 10–20 Jan is two weeks; staff may fill in any of them */
   ok('the record has the team’s numbers to fill in, week by week, like the Teams Database', (await page.$$('#twWeeks_s .twWeek')).length === 2 && !!(await page.$('[data-snum="People Served"]')) && !(await page.$('[data-snum="Teams Hosted"]')) && !(await page.$('[data-snum="Volunteers Mobilized"]')) && !!(await page.$('[data-twsave="s|1"]')));
   await page.fill('[data-snum="People Served"]', '42');
-  await page.fill('[data-sreach="male"]', '8');
+  ok('… no men / women reached, hours of service or kids’ total to type (Dec 2026)', !(await page.$('[data-sreach]')) && !(await page.$('[data-snum="Community Service Hours"]')) && !(await page.$('[data-snum="Total Kids"]')) && !(await page.$('[data-snum="Gospel Presentations Given"]')));
+  await page.fill('[data-snum="Boys Reached"]', '8'); await page.fill('[data-snum="Girls Reached"]', '4');
+  ok('… the children are boys and girls, the total under them', (await page.$eval('#twWeeks_s [data-kidstot]', e => e.textContent)) === '12');
   await page.click('[data-twsave="s|1"]');
   await page.waitForTimeout(400);
   const sn = sent.filter(b => b.fn === 'portalStaffSaveTeamWeek').pop();
-  ok('staff save week 1 for that team', sn && sn.args[2] === 'cd_team' && sn.args[3] === 1 && sn.args[4]['People Served'] === 42 && sn.args[5].male === 8, JSON.stringify(sn && sn.args.slice(2)));
+  ok('staff save week 1 for that team', sn && sn.args[2] === 'cd_team' && sn.args[3] === 1 && sn.args[4]['People Served'] === 42 && sn.args[4]['Boys Reached'] === 8 && sn.args[5] === null, JSON.stringify(sn && sn.args.slice(2)));
   ok('and they stay in the week’s boxes', (await page.$eval('[data-snum="People Served"]', i => i.value)) === '42');
   await ptab(page, 'overview');
   await page.check('[data-teamstep="call1"]');
