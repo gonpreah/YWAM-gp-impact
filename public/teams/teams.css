@@ -7506,7 +7506,3 @@ body.saGospelOn nav.bottom { display:none; }
 .kidsHead{ font-weight:700; font-size:14px; margin:0 0 4px; }
 .kidsTot{ margin-top:6px; font-size:14px; color:var(--muted); }
 .kidsTot b{ color:var(--ink); }
-/* the cooking schedule's zoom (Dec 2026) */
-.schedZoom{ display:flex; align-items:center; justify-content:flex-end; gap:8px; margin:4px 0 6px; }
-.schedZoom #schedZoomFit.on{ font-weight:700; text-decoration:none; }
-.schedZoom #schedZoomPct{ min-width:3em; text-align:center; margin:0; }

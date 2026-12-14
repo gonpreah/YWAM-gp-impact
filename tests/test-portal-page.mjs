@@ -1125,6 +1125,12 @@ async function open(viewport, query, seed) {
   await page.waitForSelector('#applicantNav');
   const tabs = await page.$$eval('#applicantNav [data-aview]', bs => bs.map(b => b.getAttribute('data-aview') + (b.classList.contains('on') ? '*' : '')));
   ok('a volunteer has five tabs on top: Application (open), Our team, Strengths, Schedule, Resources — icons over short labels, none squashed', tabs.join() === 'status*,team,strengths,schedule,resources' && await page.$$eval('#applicantNav .aLabel', ls => ls.every(l => l.scrollWidth <= l.clientWidth + 1)), tabs.join());
+  { // the cooking schedule zooms out here too (Dec 2026, Andrew: "make sure that cooking schedule zoom is applied everywhere")
+    const z = await page.evaluate(sc => { P.boot.schedules = sc; P.aview = 'schedule'; P.schedShow = 'kitchen'; render();
+      const tb = document.querySelector('[data-duty="grid"]'); return { bar: !!document.getElementById('schedZoom'), z: tb && tb.getAttribute('data-zoom') }; }, TEAM_SCHED);
+    ok('the portal’s Schedule tab has the cooking schedule’s zoom (− / Whole week / ＋), fitted to start', z.bar && z.z != null, JSON.stringify(z));
+    await page.evaluate(() => { P.aview = 'status'; render(); });
+  }
   await page.click('#navMenu'); await page.waitForSelector('#staffMenu');
   const amenu = await page.evaluate(() => ({ items: [...document.querySelectorAll('#staffMenu [data-amenu]')].map(b => b.getAttribute('data-amenu')), last: [...document.querySelectorAll('#staffMenu .menuItem')].pop().id, staff: !!document.querySelector('#staffMenu #toForms') }));
   ok('their ☰ (top right) has the same pages and Sign out, nothing of the staff side', amenu.items.join() === 'status,team,strengths,schedule,resources' && amenu.last === 'outBtn' && !amenu.staff, JSON.stringify(amenu));

@@ -4007,10 +4007,13 @@ names, a `span` row (Pray – Announcements) has one `cells['row|all']`, `off` d
 - **The office and the media room's chore** (Dec 2026, Andrew): "Sweep and mop inside and outside the room. Clean the bathroom and take out
   the trash." (`DUTY_TEMPLATES`). Weeks made before carry their own words, so `dutyChoresText_` (in `getDutyDoc_`) brings the old words up to
   date on every read, only where they are exactly the old ones; anything Hospitality wrote stays.
-- **The cooking schedule zooms out** (Dec 2026, Andrew: "able to zoom out to see the schedule … hard to scroll to the side"): above the
-  grid, − / ⤢ Whole week / ＋ (`schedZoomBarHtml_` / `bindSchedZoom_` in 07-health-leave.js, `#schedZoom`, `[data-schedzoom]`,
-  `#schedZoomPct`): CSS `zoom` on the table, set after each render with no redraw (`schedZoomApply_`, `data-zoom`), 40%–150%; it opens
-  fitted to the screen (`gp-duty-zoom` 'fit' — refitted when the screen turns), a step is kept on the phone. Viewing and editing alike.
+- **The cooking schedule zooms out, everywhere it shows** (Dec 2026, Andrew: "able to zoom out to see the schedule … hard to scroll to
+  the side", then "make sure that cooking schedule zoom is applied everywhere"): above every grid schedule, − / ⤢ Whole week / ＋
+  (`dutyZoomBarHtml` / `dutyZoomBind` / `dutyZoomApply` in duty.js, `#schedZoom`, `[data-schedzoom]`, `#schedZoomPct`) — the staff,
+  student and team apps' schedule page (07-health-leave.js's `schedZoomBarHtml_` / `bindSchedZoom_` are thin wrappers) and the portal's
+  Schedule tab. CSS `zoom` on the table, set after each render with no redraw (`data-zoom`), 40%–150%; it opens fitted to its box
+  (`gp-duty-zoom` 'fit' — refitted when the screen turns), a step is kept on the phone. Viewing and editing alike. A new page drawing a
+  grid with `dutyHtml` puts the bar above it and calls `dutyZoomBind()`.
 - **A team member's own chores and cooking on the team app's Home** (Dec 2026, Andrew): the same line as My Home's (`schedHomeHtml_`,
   from the team boot's `schedules`, by their name), in `#teamHero`; a tap opens Chores & meals on that schedule.
 - `test-duty.mjs` (server) and `test-duty-page.mjs` (browser) cover it; the portal side is

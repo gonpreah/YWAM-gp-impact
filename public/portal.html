@@ -3505,7 +3505,7 @@ function scheduleTabHtml_(){
   h+='<div class="chips">'+[['kitchen','🍲',t('Cooking schedule')],['chores','🧹',t('Morning chores')]].map(function(k){
     return '<button class="chip'+(x.kind===k[0]?' on':'')+'" data-pschedshow="'+k[0]+'">'+k[1]+' '+esc(k[2])+(x.box[k[0]]?'':' · '+esc(t('not out yet')))+'</button>'; }).join('')+'</div>';
   if(!x.s) h+='<p class="sub" style="margin:12px 0 0">'+esc(x.kind==='kitchen' ? t('The cooking schedule for this week isn’t out yet.') : t('The morning chores for this week aren’t out yet.'))+'</p>';
-  else h+='<div style="margin-top:12px">'+(x.s.title?'<h3 style="margin:0 0 8px">'+esc(x.s.title)+'</h3>':'')+dutyHtml(x.s, { t:t, esc:esc, me:x.sc.mine||[] })+'</div>'+
+  else h+='<div style="margin-top:12px">'+(x.s.title?'<h3 style="margin:0 0 8px">'+esc(x.s.title)+'</h3>':'')+(x.s.layout==='grid' && typeof dutyZoomBarHtml==='function' ? dutyZoomBarHtml(t, esc) : '')+dutyHtml(x.s, { t:t, esc:esc, me:x.sc.mine||[] })+'</div>'+
     (x.s.notes?'<p class="hint" style="white-space:pre-line">'+esc(x.s.notes)+'</p>':'')+
     '<button class="btn small" id="pschedShare" style="margin-top:10px">📤 '+esc(t('Share as image'))+'</button>';
   return h+'</div></div>';
@@ -3539,6 +3539,7 @@ function bindMembersAndSchedules_(){
   });
   document.querySelectorAll('[data-pschedshow]').forEach(function(b){ b.onclick=function(){ P.schedShow=b.getAttribute('data-pschedshow'); render(); }; });
   document.querySelectorAll('[data-pschedweek]').forEach(function(b){ b.onclick=function(){ P.schedWeek=b.getAttribute('data-pschedweek'); P.schedShow=null; render(); }; });
+  if(typeof dutyZoomBind==='function') dutyZoomBind();   // the cooking schedule's zoom (duty.js)
   on_('pschedShare', function(){
     var x=schedPick_(), s=x && x.s; if(!s) return;
     var e=dutyAddDays(s.week,6), m=function(iso){ return t(MONTH_SHORT_[Number(iso.slice(5,7))-1])+' '+Number(iso.slice(8,10)); };

@@ -357,33 +357,9 @@ function schedRowsHtml_(s){
 /* ---- the cooking schedule, zoomed out (Dec 2026, Andrew: "able to zoom out to see the schedule … hard to scroll to the side") ----
    The grid opens fitted to the screen, the whole week in view (gp-duty-zoom 'fit'); − / ＋ step it (40%–150%, kept on the phone),
    ⤢ Whole week fits it again. CSS zoom on the table, set after each render with no redraw; refitted when the screen turns. */
-var SCHED_Z_MIN=0.4, SCHED_Z_MAX=1.5;
-function schedZoomGet_(){ var v=lsGet('gp-duty-zoom'); return (v==null || v==='fit') ? 'fit' : Math.min(SCHED_Z_MAX, Math.max(SCHED_Z_MIN, Number(v)||1)); }
-function schedZoomBarHtml_(){
-  return '<div class="schedZoom" id="schedZoom"><button class="weekArrow" data-schedzoom="-" aria-label="'+esc(t('Zoom out'))+'">−</button>'+
-    '<button class="linkbtn inline" data-schedzoom="fit" id="schedZoomFit">⤢ '+esc(t('Whole week'))+'</button>'+
-    '<span class="hint" id="schedZoomPct"></span><button class="weekArrow" data-schedzoom="+" aria-label="'+esc(t('Zoom in'))+'">＋</button></div>';
-}
-/* the zoom that shows the whole table across the box it scrolls in */
-function schedZoomFit_(tb, box){ tb.style.zoom=1; var w=tb.scrollWidth, avail=box.clientWidth-2; return w>avail ? Math.max(SCHED_Z_MIN, Math.floor(avail/w*100)/100) : 1; }
-function schedZoomApply_(){
-  var tb=document.querySelector('[data-duty="grid"]'), box=tb && tb.closest('.dutyScroll'), pct=document.getElementById('schedZoomPct');
-  if(!tb || !box) return;
-  var z=schedZoomGet_(), v=z==='fit' ? schedZoomFit_(tb, box) : z;
-  tb.style.zoom=v; tb.setAttribute('data-zoom', String(v));
-  if(pct) pct.textContent=Math.round(v*100)+'%';
-  var fit=document.getElementById('schedZoomFit'); if(fit) fit.classList.toggle('on', z==='fit');
-}
-function bindSchedZoom_(){
-  if(!document.getElementById('schedZoom')) return;
-  document.querySelectorAll('[data-schedzoom]').forEach(function(b){ b.onclick=function(){ gpTap();
-    var k=b.getAttribute('data-schedzoom'), tb=document.querySelector('[data-duty="grid"]'), cur=tb ? Number(tb.getAttribute('data-zoom'))||1 : 1;
-    if(k==='fit') lsSet('gp-duty-zoom','fit');
-    else lsSet('gp-duty-zoom', String(Math.round(Math.min(SCHED_Z_MAX, Math.max(SCHED_Z_MIN, cur+(k==='+'?0.15:-0.15)))*100)/100));
-    schedZoomApply_(); }; });
-  schedZoomApply_();
-  if(!window._schedZoomRs){ window._schedZoomRs=true; window.addEventListener('resize', function(){ if(schedZoomGet_()==='fit') schedZoomApply_(); }); }
-}
+/* the shared code is in duty.js (dutyZoomBarHtml / dutyZoomBind), so the portal's Schedule tab zooms the same way */
+function schedZoomBarHtml_(){ return dutyZoomBarHtml(t, esc); }
+function bindSchedZoom_(){ dutyZoomBind(typeof gpTap==='function' ? gpTap : null); }
 function bindSched_(){
   bindSchedZoom_();
   var hm=document.getElementById('schedHome');
