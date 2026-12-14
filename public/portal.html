@@ -277,6 +277,9 @@ span.rosterBday { cursor:default; }
 .stepGroup { font-size:10.5px; font-weight:700; letter-spacing:1px; text-transform:uppercase; color:var(--muted); margin:0 0 2px; }
 .numRow { display:flex; justify-content:space-between; align-items:center; gap:10px; padding:6px 0; border-bottom:1px solid var(--border); font-size:14px; }
 .numRow input { width:96px; text-align:right; }
+.kidsGroup { margin:6px 0; padding:4px 10px 6px; border:1px solid var(--border); border-radius:12px; }
+.kidsHead { font-weight:700; font-size:14px; padding-top:4px; }
+.kidsTot b { font-size:15px; }
 .flowList li { padding:5px 8px; border-radius:8px; }
 .flowList li.cur { background:var(--surface2); font-weight:600; }
 .flowList li.auto { color:var(--muted); } .flowList li.auto.done { color:var(--ink); }
@@ -3240,19 +3243,32 @@ function teamMetricList_(campus){
   if(typeof setMetricOverrides==='function') setMetricOverrides(P.boot.metricOverrides||[]);
   var deps=(typeof getDepartments==='function') ? getDepartments(campus||DEFAULT_CAMPUS) : {};
   // Teams Hosted is counted by the app, and Volunteers Mobilized is the team's own head count
-  return (((deps['Community Service']||{})['Outreach Teams'])||[]).filter(function(m){ return m!=='Teams Hosted' && m!=='Volunteers Mobilized'; });
+  // … and (Dec 2026) the hours of service are worked out by the base, and Total Kids is the boys and girls added up
+  return (((deps['Community Service']||{})['Outreach Teams'])||[]).filter(function(m){ return m!=='Teams Hosted' && m!=='Volunteers Mobilized' && m!=='Community Service Hours' && m!=='Total Kids'; });
 }
 function teamNumberRowsHtml_(trip, campus, pre){
   var m=(trip && trip.metrics)||{}, r=(trip && trip.reached)||{};
   var row=function(label, attr, v){ return '<div class="numRow"><span>'+esc(label)+'</span><input type="number" inputmode="numeric" min="0" '+attr+' value="'+esc(v==null?'':String(v))+'"></div>'; };
-  return teamMetricList_(campus).map(function(x){ return row(t(x), 'data-'+pre+'num="'+esc(x)+'"', m[x]); }).join('')+
-    row(t('Men reached'), 'data-'+pre+'reach="male"', r.male)+row(t('Women reached'), 'data-'+pre+'reach="female"', r.female);
+  return teamMetricList_(campus).map(function(x){
+    if(x==='Girls Reached') return '';
+    if(x==='Boys Reached'){ var b=m['Boys Reached'], g=m['Girls Reached'], tot=(b==null&&g==null) ? '—' : String((Number(b)||0)+(Number(g)||0));
+      return '<div class="kidsGroup" data-kidsgroup><div class="kidsHead">🧒 '+esc(t('Children reached'))+'</div>'+row('👦 '+t('Boys'), 'data-kidsbox data-'+pre+'num="Boys Reached"', b)+row('👧 '+t('Girls'), 'data-kidsbox data-'+pre+'num="Girls Reached"', g)+
+        '<div class="numRow kidsTot"><span>'+esc(t('Total kids'))+'</span><b data-kidstot>'+esc(tot)+'</b></div></div>'; }
+    return row(t(x), 'data-'+pre+'num="'+esc(x)+'"', m[x]); }).join('');   // men / women reached are no longer asked (Dec 2026)
+}
+/* keeps a kids group's total in step as boys and girls are typed */
+function bindKidsGroups_(){
+  document.querySelectorAll('[data-kidsgroup]').forEach(function(g){
+    var ins=g.querySelectorAll('[data-kidsbox]'), out=g.querySelector('[data-kidstot]');
+    var paint=function(){ var any=false, s=0; ins.forEach(function(i){ if(i.value!==''){ any=true; s+=Number(i.value)||0; } }); if(out) out.textContent=any?String(s):'—'; };
+    ins.forEach(function(i){ i.addEventListener('input', paint); });
+  });
 }
 function readTeamNumbers_(pre){
-  var metrics={}, reached={};
+  var metrics={}, reached={}, ri=document.querySelectorAll('[data-'+pre+'reach]');
   document.querySelectorAll('[data-'+pre+'num]').forEach(function(i){ if(i.value!=='') metrics[i.getAttribute('data-'+pre+'num')]=Number(i.value); });
-  document.querySelectorAll('[data-'+pre+'reach]').forEach(function(i){ reached[i.getAttribute('data-'+pre+'reach')]= i.value==='' ? null : Number(i.value); });
-  return { metrics:metrics, reached:reached };
+  ri.forEach(function(i){ reached[i.getAttribute('data-'+pre+'reach')]= i.value==='' ? null : Number(i.value); });
+  return { metrics:metrics, reached: ri.length ? reached : null };   // no boxes: the week keeps what it had
 }
 /* Only once the team has arrived (staff tick Arrived): before that the
    numbers mean nothing to them yet and would only confuse. */
@@ -3575,6 +3591,7 @@ function teamWeeksHtml_(trip, campus, pre, team){
   return h+'</div>';
 }
 function bindTeamWeeks_(pre0, onSave){
+  bindKidsGroups_();
   document.querySelectorAll('[data-twopen^="'+pre0+'|"]').forEach(function(b){ b.onclick=function(){ var p=b.getAttribute('data-twopen').split('|'); P.twOpen=P.twOpen||{}; P.twOpen[p[0]] = P.twOpen[p[0]]===Number(p[1]) ? -1 : Number(p[1]); render(); }; });
   document.querySelectorAll('[data-twsave^="'+pre0+'|"]').forEach(function(b){ b.onclick=function(){ var p=b.getAttribute('data-twsave').split('|'); if(P.busy) return; var n=readTeamNumbers_(p[0]); onSave(p[0], Number(p[1]), n); }; });
 }
