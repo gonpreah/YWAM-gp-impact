@@ -8447,7 +8447,7 @@ const BOOT_KEYS = ['beta', 'vision', 'lifeGame', 'cafeEvents:poipet', 'cafeEvent
    {open: {feature: {at, by}}}, `betaRelease`). The boot carries `beta` (betaOut_); a part that costs or calls out to others
    (the coach, the call) is also refused on the server (`betaOk_`, err 'beta'). To add a part: a line here and in BETA_C
    (teams/59-beta.js), and `featureOn_('<id>')` where the page offers it. */
-const BETA_FEATURES = ['vision', 'coach', 'call', 'home', 'autonums', 'hpbar', 'wins', 'cnight', 'ydcgrades'];
+const BETA_FEATURES = ['vision', 'coach', 'call', 'home', 'autonums', 'hpbar', 'wins', 'cnight', 'ydcgrades', 'calhome'];
 function betaTester_(s) { return !!(s && !isApplicant_(s) && s.active !== false && !s.archived && s.isAdmin); }   // admins only for now (Dec 2026, Uriah: "just our admins")
 async function betaOk_(s, f) {
   if (BETA_FEATURES.indexOf(f) === -1) return true;

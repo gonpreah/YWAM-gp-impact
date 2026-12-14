@@ -195,6 +195,9 @@ function calHomeCardHtml_(){
   if(!(C && C.ok && C.connected) && !ev.length && !failed) return '';
   ev=ev.slice(0, 5);
   /* the whole card opens the calendar (Dec 2026, Uriah: no "See the calendar" button) — a tick or a task inside still does its own thing */
+  if(!calHomeOn_()) return '<h3 id="sec-cal">'+gptIc_('calendar')+' '+esc(t('Coming up'))+'</h3><div class="card calHome">'+
+    (ev.length ? calListHtml_(ev) : '<p class="sub" style="margin:0">'+esc(failed ? t('Couldn’t load the calendar — pull down to try again.') : t('Nothing on the calendar this week.'))+'</p>')+
+    '<button class="btn ghost" id="goCalendar" style="margin:8px 0 0">'+esc(t('See the calendar'))+' ›</button></div>';
   return '<h3 id="sec-cal">'+gptIc_('calendar')+' '+esc(t('Coming up'))+'</h3><div class="card calHome" id="goCalendar" role="button" tabindex="0" aria-label="'+esc(t('Open the calendar'))+'">'+
     (ev.length ? calListHtml_(ev) : '<p class="sub" style="margin:0">'+esc(failed ? t('Couldn’t load the calendar — pull down to try again.') : t('Nothing on the calendar this week.'))+'</p>')+'</div>';
 }

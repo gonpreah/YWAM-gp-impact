@@ -11,6 +11,7 @@ var BETA_C = {
   home:{ ic:'🏠', en:'My Home with four widgets', km:'ទំព័រដើមដែលមានវិដជិតបួន', where:{en:'My Home', km:'ទំព័រដើម'}, go:'home' },
   autonums:{ ic:'🔄', en:'Numbers that count themselves', km:'លេខដែលរាប់ដោយខ្លួនឯង', where:{en:'The Scorecard and Today on My Ministry (schools, Community Service, Skills Training)', km:'តារាងពិន្ទុ និងថ្ងៃនេះ ក្នុងការបម្រើរបស់ខ្ញុំ (សាលា សេវាសហគមន៍ ការបណ្ដុះបណ្ដាលជំនាញ)'}, go:'ministry' },
   call:{ ic:'📞', en:'Call the coach', km:'ហៅគ្រូបង្វឹក', where:{en:'☰ menu, and Talk it through in GP Tasks', km:'ម៉ឺនុយ ☰ និងនិយាយវាចេញក្នុងកិច្ចការ GP'}, go:'' },
+  calhome:{ ic:'📅', en:'Calendar from My Home', km:'ប្រតិទិនពីទំព័រដើម', where:{en:'My Home: tap Coming up to open the calendar — no Calendar | Tasks switch, and ☰ opens GP Tasks', km:'ទំព័រដើម៖ ចុច «នឹងមកដល់» ដើម្បីបើកប្រតិទិន — គ្មានប៊ូតុងប្ដូរ ប្រតិទិន | កិច្ចការ ហើយ ☰ បើក GP Tasks'}, go:'home' },
   hpbar:{ ic:'❤️', en:'Your health bar', km:'របារសុខភាពរបស់អ្នក', where:{en:'My Home: under your photo, and a row in the dashboard card', km:'ទំព័រដើម៖ ក្រោមរូបថតរបស់អ្នក និងជួរមួយក្នុងកាតផ្ទាំងគ្រប់គ្រង'}, go:'home' },
   wins:{ ic:'🏆', en:'Accomplishments', km:'សមិទ្ធផល', where:{en:'☰ menu, and the tags on finished tasks in GP Tasks', km:'ម៉ឺនុយ ☰ និងស្លាកលើកិច្ចការដែលបានបញ្ចប់ក្នុងកិច្ចការ GP'}, go:'wins' },
   cnight:{ ic:'🌙', en:'Community Night in the menu', km:'រាត្រីសហគមន៍ក្នុងម៉ឺនុយ', where:{en:'☰ menu → Operations: Community Night invites and rota', km:'ម៉ឺនុយ ☰ → ប្រតិបត្តិការ៖ ការអញ្ជើញ និងកាលវិភាគរាត្រីសហគមន៍'}, go:'cnight' },
