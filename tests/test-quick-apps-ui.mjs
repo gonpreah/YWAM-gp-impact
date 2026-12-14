@@ -172,7 +172,8 @@ const drag = async (page, fromSel, toSel) => {
   await page.click('#qaAdd'); await page.waitForSelector('#qaAddSheet');
   await page.click('#qaAddSheet [data-qapick="r:reading"]'); await page.waitForTimeout(900);
   ok('＋ can put the reading row back, with a ✕ to take it off again', (await rowIds(page)).includes('reading') && !!(await page.$('.dashRow[data-dashrow="reading"] .qaX')) && lay('st5').rows.includes('reading'));
-  await page.click('.dashRow[data-dashrow="reading"] .qaX', { force: true }); await page.waitForTimeout(900);
+  // pressed directly: the row wiggles while editing, and on a slow machine a click at its position could land beside the small ✕ (Dec 2026, CI)
+  await page.$eval('.dashRow[data-dashrow="reading"] .qaX', (b) => b.click()); await page.waitForTimeout(900);
   ok('… ✕ takes it off', !(await rowIds(page)).includes('reading') && !lay('st5').rows.includes('reading'));
 
   // take off what was added

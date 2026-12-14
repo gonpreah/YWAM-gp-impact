@@ -66,7 +66,11 @@ var TJ_ERR={ gone:'This link has been replaced or doesn’t work any more — as
   not_you:'That isn’t the Google account on your application — choose the one you applied with.',
   not_yet:'The app opens once you are accepted.',
   full:'Every place on this link is taken — ask the school’s staff for a new link.',
-  on_list:'That name is already on the list — tap it above instead.' };
+  on_list:'That name is already on the list — tap it above instead.',
+  bad_username:'A username is 2 to 20 letters or numbers (a dot, dash or _ is fine too), no spaces.',
+  bad_pin:'The PIN is 4 numbers.', pin_match:'The two PINs aren’t the same — type them again.',
+  username_taken:'That username is taken — choose another.',
+  already:'You’ve already joined — sign in with the Google account or username you used before.' };
 function teamJoinHtml_(){
   var J=S.tjoin, h='<div class="suWrap" id="teamJoin"><div class="suHello">👋</div>';
   /* A link that's gone (Dec 2026: a student from a team reached the STAFF sign-up from here — this page's one button was "Go to the
@@ -90,6 +94,7 @@ function teamJoinHtml_(){
       '<p class="hint">'+esc(school ? t('Not on the list? The app opens once you are accepted — ask the school’s staff.') : t('Not on the list? Ask your team leader to add you to the team in the portal.'))+'</p>')+
     (J.err ? '<div class="banner" id="tjErr">⚠️ '+esc(t(TJ_ERR[J.err]||TJ_ERR.google))+'</div>' : '')+
     (J.key ? (gglOn_() ? gglBtnHtml_('tjGoogle', t('Continue with Google')) : '<p class="sub" id="tjNoGoogle">'+esc(t('Signing in with Google isn’t set up on this site yet — ask the team at the base.'))+'</p>') : '')+
+    (school && J.key ? tjPinHtml_(J) : '')+
     (J.busy ? '<p class="sub">'+esc(t('Signing you in…'))+'</p>' : '')+'</div>';
   return h;
 }
@@ -100,8 +105,46 @@ function bindTeamJoin_(){
   var nn=document.getElementById('tjNewName'); if(nn) nn.oninput=function(){ S.tjoin.newName=nn.value; if(S.tjoin.key==='new'){ S.tjoin.key=''; render(); var x=document.getElementById('tjNewName'); if(x){ x.focus(); x.setSelectionRange(x.value.length, x.value.length); } } };
   var nu=document.getElementById('tjNewUse'); if(nu) nu.onclick=function(){ var v=String(S.tjoin.newName||'').replace(/\s+/g,' ').trim(); if(v.length<2){ var x=document.getElementById('tjNewName'); if(x) x.focus(); return; } gpTap(); S.tjoin.newName=v; S.tjoin.key='new'; S.tjoin.err=''; render(); };
   var g=document.getElementById('tjGoogle'); if(g) g.onclick=function(){ gpTap(); gglGo_('team'); };
+  bindTjPin_();
   var si=document.getElementById('tjSignIn'); if(si) si.onclick=function(){ gpTap(); gglGo_('teamlogin'); };
   var l=document.getElementById('tjLeave'); if(l) l.onclick=function(){ S.tjoin=null; try { sessionStorage.removeItem('gp-team-join'); } catch(e){} render(); };
+}
+/* No Gmail? A student makes a username and a 4-digit PIN on the school's link (Dec 2026, Andrew: "if a student doesnt have a gmail, can
+   they make an account with user and pin?"). Next time they sign in on the portal with them, then Go to GP app. */
+function tjPinHtml_(J){
+  var P=J.pin||{};
+  if(!J.pinOpen) return '<button class="linkbtn" id="tjPinOpen" style="margin-top:12px">'+esc(t('No Gmail? Make a username and PIN instead'))+'</button>';
+  return '<div class="tjPin" id="tjPin"><h3 style="margin:16px 0 6px">'+esc(t('Make a username and PIN'))+'</h3>'+
+    '<label class="f" for="tjPinUser">'+esc(t('Username'))+'</label><input type="text" id="tjPinUser" maxlength="20" autocomplete="username" autocapitalize="none" spellcheck="false" value="'+esc(P.user||'')+'" placeholder="'+esc(t('e.g. sokha.dts'))+'">'+
+    '<label class="f" for="tjPinPin">'+esc(t('PIN (4 numbers)'))+'</label><input type="password" id="tjPinPin" inputmode="numeric" maxlength="4" autocomplete="new-password" value="'+esc(P.pin||'')+'">'+
+    '<label class="f" for="tjPinPin2">'+esc(t('The same PIN again'))+'</label><input type="password" id="tjPinPin2" inputmode="numeric" maxlength="4" autocomplete="new-password" value="'+esc(P.pin2||'')+'">'+
+    '<p class="hint" id="tjPinHint">'+esc(t('Write them down. Next time, sign in on the YWAM GP Portal with this username and PIN, then tap Go to GP app.'))+'</p>'+
+    '<button class="btn" id="tjPinGo"'+(J.busy?' disabled':'')+'>'+esc(J.busy ? t('Signing you in…') : t('Make my account'))+'</button></div>';
+}
+function bindTjPin_(){
+  var o=document.getElementById('tjPinOpen'); if(o) o.onclick=function(){ gpTap(); S.tjoin.pinOpen=true; S.tjoin.err=''; render(); var u=document.getElementById('tjPinUser'); if(u) u.focus(); };
+  var J=S.tjoin; if(!J || !document.getElementById('tjPin')) return;
+  J.pin=J.pin||{};
+  [['tjPinUser','user'],['tjPinPin','pin'],['tjPinPin2','pin2']].forEach(function(x){ var el=document.getElementById(x[0]); if(el) el.oninput=function(){ J.pin[x[1]]=el.value; }; });
+  var g=document.getElementById('tjPinGo'); if(g) g.onclick=function(){
+    if(J.busy) return;
+    var u=String(J.pin.user||'').trim().toLowerCase(), pin=String(J.pin.pin||''), pin2=String(J.pin.pin2||'');
+    if(!/^[a-z0-9._-]{2,20}$/.test(u)){ J.err='bad_username'; render(); return; }
+    if(!/^\d{4}$/.test(pin)){ J.err='bad_pin'; render(); return; }
+    if(pin!==pin2){ J.err='pin_match'; render(); return; }
+    gpTap(); J.busy=true; J.err=''; render();
+    run('schoolAppJoin', [J.token, J.key==='new' ? '' : J.key, '', J.key==='new' ? J.newName : '', { username:u, pin:pin }], function(d){
+      J.busy=false;
+      if(d && d.ok){
+        var cred={ user:d.user, pin:d.token };
+        try { sessionStorage.removeItem('gp-team-join'); } catch(e){}
+        S.tjoin=null;
+        try { if(typeof gpConfetti==='function') gpConfetti(); } catch(e){}
+        lsSet('gp-student', JSON.stringify(cred)); gpStudentBoot_(cred); return;
+      }
+      J.err=(d && d.err) || 'offline'; render();
+    }, function(){ J.busy=false; J.err='offline'; render(); });
+  };
 }
 /* Google answered: join with the name picked */
 function teamJoinGoogle_(tok){
@@ -200,6 +243,7 @@ function bindTeamApp_(){
   bindTeamOut_();
   bindCafeEv_();   // the Cafe's events (50-cafeev.js)
   var tb=document.getElementById('tvBack'); if(tb) tb.onclick=function(){ gpTap(); teamViewBack_(); };
+  var tr=document.getElementById('tvRefresh'); if(tr) tr.onclick=function(){ gpTap(); teamViewRefresh_(false); };
   var tw=document.getElementById('tvWhoBtn'); if(tw) tw.onclick=function(){ gpTap(); S.tappView.open=!S.tappView.open; render(); };
 }
 /* ---------- A real team's app, seen by staff from the portal (Dec 2026, Andrew: "see the view of each of the teams, with their real
@@ -219,17 +263,32 @@ function teamViewTake_(){
   render();
   var fail=function(msg){ var m=document.getElementById('main'); if(m) m.innerHTML='<div class="card" id="tvErr"><p style="margin:0 0 10px">'+esc(msg)+'</p><button class="btn" id="tvBack">← '+esc(t('Back to the portal'))+'</button></div>';
     var b=document.getElementById('tvBack'); if(b) b.onclick=teamViewBack_; try { gpSplashDone(); } catch(e){} };
+  S.tappView.cred=v;
   run('teamAppView', [v.user, v.pin, v.cand], function(d){   // the one call that goes out (run() lets it past the preview)
     if(!(d && d.ok)){ fail(d && d.err==='not_authorized' ? t('You don’t work with this team’s application, so you can’t open its app.') : t('Could not open the team’s app — try again.')); return; }
-    teamAppApply_(d); S.tappView.joined=(d.view && d.view.joined)||[]; S.tappView.team=(d.team && d.team.name)||''; render(); window.scrollTo(0,0);
+    teamViewTake2_(d); render(); window.scrollTo(0,0); teamViewLive_();
   }, function(){ fail(t('No connection — try again when you are online.')); });
   return true;
+}
+function teamViewTake2_(d){ teamAppApply_(d); S.tappView.joined=(d.view && d.view.joined)||[]; S.tappView.team=(d.team && d.team.name)||''; S.tappView.at=Date.now(); S.tteam=null; }
+/* live (Dec 2026, Andrew: "if the team enters metrics or if they do the strengths finders, it shows it"): ↻ Refresh, the app coming back
+   to the front, and every minute while it is open, ask teamAppView again and redraw in place */
+function teamViewRefresh_(quiet){
+  var V=S.tappView; if(!V || !V.cred || V.busy) return;
+  V.busy=true; if(!quiet){ var b=document.getElementById('tvRefresh'); if(b){ b.disabled=true; b.textContent=t('Updating…'); } }
+  run('teamAppView', [V.cred.user, V.cred.pin, V.cred.cand], function(d){ V.busy=false; if(d && d.ok){ var open=V.open; teamViewTake2_(d); V.open=open; } render(); },
+    function(){ V.busy=false; if(!quiet) render(); });
+}
+function teamViewLive_(){
+  if(window._tvLive) return;
+  window._tvLive=setInterval(function(){ if(S.tappView && !document.hidden) teamViewRefresh_(true); }, 60000);
+  document.addEventListener('visibilitychange', function(){ if(!document.hidden && S.tappView) teamViewRefresh_(true); });
 }
 function teamViewBack_(){ var b=(S.tappView && S.tappView.back) || 'portal.html'; try { sessionStorage.removeItem('gp-teamview'); } catch(e){} location.href=b; }
 function teamViewBarHtml_(){
   var V=S.tappView, J=V.joined||[], inN=J.filter(function(p){ return p.joined; }).length;
-  var h='<div class="banner demoBar tvBar" id="tvBar"><span>👁 '+esc(gpT('You’re seeing {team}’s app as they see it — their real dates, numbers and schedule. Nothing you change here is kept.',{team:V.team||t('the team')}))+'</span>'+
-    '<span class="demoBarBtns"><button class="btn small" id="tvBack">'+esc(t('Back to the portal'))+'</button></span></div>';
+  var h='<div class="banner demoBar tvBar" id="tvBar"><span>👁 '+esc(gpT('You’re seeing {team}’s app as they see it — live: their dates, numbers, strengths and schedule. Nothing you change here is kept.',{team:V.team||t('the team')}))+'</span>'+
+    '<span class="demoBarBtns"><button class="btn small ghost" id="tvRefresh">↻ '+esc(t('Refresh'))+'</button><button class="btn small" id="tvBack">'+esc(t('Back to the portal'))+'</button></span></div>';
   if(!J.length) return h;
   h+='<div class="card tvWho" id="tvWho"><button type="button" class="tvWhoHead" id="tvWhoBtn" aria-expanded="'+(V.open?'true':'false')+'"><b>📲 '+esc(gpT('{n} of {m} have joined the app',{n:inN, m:J.length}))+'</b><span aria-hidden="true">'+(V.open?'▴':'▾')+'</span></button>';
   if(V.open){
@@ -661,6 +720,7 @@ function teamAppPreview_(){
    team together: what each person chose to show (teamTests). */
 function teamTestsOpen_(){ S.view='tests'; if(S.tests) S.tests.sub='home'; S.tteam=null; render(); window.scrollTo(0,0); }
 function teamTestsLoad_(){
+  if(S.tappPreview){ S.tteam=(S.tapp && S.tapp.teamTests) || { people:[], team:0 }; return; }   // the portal's look at a real team: what came with teamAppView
   if(S.tteam || S.tteamBusy) return;
   S.tteamBusy=true;
   run('teamTests',[S.auth.user,S.auth.pin],function(d){ S.tteamBusy=false; S.tteam=(d && d.ok) ? d : { people:[], team:0, err:true }; if(S.view==='tests') render(); },

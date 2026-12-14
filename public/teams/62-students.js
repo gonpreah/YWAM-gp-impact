@@ -80,10 +80,48 @@ function bindAddCats_(){
 
 /* ---------- 🎓 Students ---------- */
 function stuAddState_(){
-  var A=S.stuAdd=Object.assign({ campus:'', school:'', text:'', saving:false, result:null, hand:false, urls:{}, inv:{}, all:false }, S.stuAdd||{});
+  var D={ campus:'', school:'', text:'', saving:false, result:null, hand:false, urls:{}, inv:{}, all:false }, A=S.stuAdd=S.stuAdd||{};   // filled in place: handlers hold this same object
+  Object.keys(D).forEach(function(k){ if(A[k]===undefined) A[k]=D[k]; });
   if(!A.campus) A.campus=(S.me && S.me.campus)||'siemreap';
-  var ok=STU_SCHOOLS[A.campus]||['dts']; if(ok.indexOf(A.school)===-1) A.school=ok[0];
+  var ok=stuAddKeys_(A.campus).map(function(x){ return x.key; }); if(ok.indexOf(A.school)===-1) A.school=ok[0];
   return A;
+}
+/* the schools names can be added to: each DTS school by its key (dts:<id> — "DTS · October 2026") once one is set up, else plain DTS;
+   then the campus's other schools (Dec 2026, Andrew: "the invite link for the school for DTS … the 2026 October DTS") */
+function stuAddKeys_(campus){
+  var list=stuSchoolsOf_(campus)||[], out=[];
+  (STU_SCHOOLS[campus]||[]).forEach(function(k){
+    if(k==='dts'){ var ds=list.filter(function(g){ return String(g.key).indexOf('dts:')===0; });
+      if(ds.length){ ds.forEach(function(g){ out.push({ key:g.key, label:g.label }); }); return; } }
+    out.push({ key:k, label:stuSchoolName_(k) });
+  });
+  return out;
+}
+function stuDtsBind_(campus, done){
+  var A=stuAddState_(), on_=function(id, fn){ var el=document.getElementById(id); if(el) el.onclick=fn; };
+  on_('stuDtsNewOpen', function(){ gpTap(); A.dts=Object.assign({}, A.dts, { open:true }); render(); var x=document.getElementById('stuDtsName'); if(x) x.focus(); });
+  on_('stuDtsCancel', function(){ A.dts=null; render(); });
+  [['stuDtsName','name'],['stuDtsFrom','from'],['stuDtsTo','to']].forEach(function(x){ var el=document.getElementById(x[0]); if(el) el.oninput=function(){ A.dts=Object.assign({}, A.dts); A.dts[x[1]]=el.value; }; });
+  on_('stuDtsSave', function(){ var F=A.dts=Object.assign({}, A.dts); if(F.saving) return;
+    var name=String(F.name||'').trim(), from=F.from||'';
+    if(!name){ var n=document.getElementById('stuDtsName'); if(n) n.focus(); showMsg(t('Say which DTS — for example October 2026.')); return; }
+    if(!from && !/\b(19|20)\d\d\b/.test(name)){ var f=document.getElementById('stuDtsFrom'); if(f) f.focus(); showMsg(t('Add the day it starts, or the year in its name.')); return; }
+    F.saving=true; render();
+    run('stuDtsSchool',[S.auth.user,S.auth.pin,campus,{ name:name, from:from, to:F.to||'', year:from ? +from.slice(0,4) : +((name.match(/\b(19|20)\d\d\b/)||[])[0]||0) }],function(d){
+      if(!d || !d.ok){ F.saving=false; showMsg(d && d.err==='bad_school' ? t('Check the name and the dates.') : d && d.err==='not_authorized' ? t('Only admins and the DTS staff can do this.') : t('Could not save')); render(); return; }
+      A.dts=null; A.school=d.key; showMsg(gpT('{school} is set up — its link is for it alone.',{school:d.label})); if(done) done(); render();
+    }, function(){ F.saving=false; showMsg(t('Could not save')); render(); }); });
+}
+/* "Which DTS is this?" — names the school (the card's own, or a new one) */
+function stuDtsFormHtml_(campus, forCard){
+  var F=(S.stuAdd && S.stuAdd.dts)||{};
+  return '<div class="stuDtsForm" id="stuDtsForm">'+
+    '<p class="sub" style="margin:0 0 8px">'+esc(forCard ? t('Say which DTS this is first, so its link is for that school and nobody else.') : t('Set up a DTS school, so its students and its link belong to it.'))+'</p>'+
+    '<label class="f" for="stuDtsName">'+esc(t('Which DTS?'))+'</label><input type="text" id="stuDtsName" maxlength="80" value="'+esc(F.name||'')+'" placeholder="'+esc(t('e.g. October 2026'))+'">'+
+    '<div class="dateRow"><div><label class="f" for="stuDtsFrom">'+esc(t('Starts'))+'</label><input type="date" id="stuDtsFrom" value="'+esc(F.from||'')+'"></div>'+
+    '<div><label class="f" for="stuDtsTo">'+esc(t('Ends (if known)'))+'</label><input type="date" id="stuDtsTo" value="'+esc(F.to||'')+'"></div></div>'+
+    '<div class="btnRow"><button class="btn" id="stuDtsSave"'+(F.saving?' disabled':'')+'>'+esc(F.saving ? t('Saving…') : forCard ? t('Make it this school') : t('Set up the school'))+'</button>'+
+    (forCard ? '' : '<button class="btn ghost" id="stuDtsCancel">'+esc(t('Cancel'))+'</button>')+'</div></div>';
 }
 function stuAddNames_(text){ return String(text||'').split(/\r?\n/).map(function(x){ return x.replace(/[\t,;]+/g,' ').replace(/\s+/g,' ').trim(); }).filter(Boolean); }
 /* the campus's schools: its groups from the server, and a card for each school it runs with nobody in it yet */
@@ -107,7 +145,7 @@ function stuAdminHtml_(){
   } else if(A.hand){
     var n=stuAddNames_(A.text).length;
     h+='<div class="card" id="stuAddHand"><div class="goalCardTitle">✍️ '+esc(gpT('Add names by hand · {campus}',{campus:campusName(campus)}))+'</div>'+
-      '<label class="f">'+esc(t('School'))+'</label><div class="stuSeats" id="stuAddSchools">'+(STU_SCHOOLS[campus]||[]).map(function(k){ return '<button class="chip'+(k===A.school?' on':'')+'" data-stuaddschool="'+k+'" aria-pressed="'+(k===A.school)+'">'+esc(stuSchoolName_(k))+'</button>'; }).join('')+'</div>'+
+      '<label class="f">'+esc(t('School'))+'</label><div class="stuSeats" id="stuAddSchools">'+stuAddKeys_(campus).map(function(x){ return '<button class="chip'+(x.key===A.school?' on':'')+'" data-stuaddschool="'+esc(x.key)+'" aria-pressed="'+(x.key===A.school)+'">'+esc(x.label)+'</button>'; }).join('')+'</div>'+
       '<label class="f" for="stuAddNames">'+esc(t('Their names — one a line'))+'</label>'+
       '<textarea id="stuAddNames" rows="6" placeholder="Sokha Chan&#10;Dara Lim">'+esc(A.text)+'</textarea>'+
       '<div class="btnRow"><button class="btn" id="stuAddGo"'+(A.saving || !n ? ' disabled' : '')+'>'+esc(A.saving ? t('Adding…') : n>1 ? gpT('Add {n} students',{n:n}) : t('Add the student'))+'</button><button class="btn ghost" id="stuAddCancel">'+esc(t('Cancel'))+'</button></div></div>';
@@ -115,15 +153,27 @@ function stuAdminHtml_(){
   /* 🏫 the schools */
   var list=stuSchoolsOf_(campus), G=(S.stuGroups||{})[campus];
   h+='<h3 class="adminStuH">🏫 '+esc(gpT('Schools · {campus}',{campus:campusName(campus)}))+'</h3>';
+  if((STU_SCHOOLS[campus]||[]).indexOf('dts')>-1 && list && !list.some(function(g){ return g.key==='dts'; }))
+    h+=(A.dts && A.dts.open ? '<div class="card">'+stuDtsFormHtml_(campus, false)+'</div>' : '<button class="linkbtn" id="stuDtsNewOpen" style="width:auto;margin:0 0 10px;padding:0">＋ '+esc(t('Set up a DTS school'))+'</button>');
   if(!list) h+='<p class="sub">'+esc(G && G.ok===false ? t('Could not load') : t('Loading…'))+'</p>';
   else h+=list.map(function(g, i){
-    var ms=g.members||[], acc=ms.filter(function(m){ return m.ok; }).length, joined=ms.filter(function(m){ return m.joined; }).length, id='stuSchoolLink_'+i, open=!!A.inv[g.key] || !!A.urls[id];
+    /* three plain states (Dec 2026, Andrew): ✓ accepted and in the student app · accepted, not in it yet (send the link) ·
+       ⏳ still applying — the portal only; the student app opens once they are accepted */
+    var ms=g.members||[], acc=ms.filter(function(m){ return m.ok; }).length, joined=ms.filter(function(m){ return m.ok && m.inApp; }).length,
+      toAsk=acc-joined, wait=ms.length-acc, id='stuSchoolLink_'+i, open=!!A.inv[g.key] || !!A.urls[id];
     return '<div class="card stuSchool" data-stuschool="'+esc(g.key)+'"><div class="goalCardTitle">🎓 '+esc(g.label)+'</div>'+
-      '<p class="sub" style="margin:2px 0 8px">'+esc(ms.length ? gpT('{n} on the list · {a} accepted · {j} in the app',{n:ms.length, a:acc, j:joined}) : t('Nobody on the list yet'))+
+      '<p class="sub" style="margin:2px 0 8px">'+esc(ms.length ? gpT('{n} on the list · {a} accepted · {j} in the student app',{n:ms.length, a:acc, j:joined}) : t('Nobody on the list yet'))+
         (g.link && g.link.has ? ' · 📲 '+esc(t('has a link')) : '')+'</p>'+
-      (ms.length ? '<div class="stuNames">'+ms.map(function(m){ return '<span class="stuName'+(m.joined?' in':'')+(m.ok?'':' wait')+'">'+(m.joined?'✓ ':m.ok?'':'⏳ ')+esc(m.name)+'</span>'; }).join('')+'</div>'+
-        (acc<ms.length ? '<p class="hint" style="margin:6px 0 0">'+esc(t('⏳ still applying — the app opens once they are accepted.'))+'</p>' : '') : '')+
-      (open ? stuLinkBoxHtml_(id, g, A.urls[id]) : '<button class="btn" data-stuinvite="'+esc(g.key)+'" style="margin-top:10px">📲 '+esc(t('Invite to app'))+'</button>')+'</div>';
+      (ms.length ? '<div class="stuNames">'+ms.map(function(m){ var inn=m.ok && m.inApp;
+          return '<span class="stuName'+(inn?' in':'')+(m.ok?'':' wait')+'" data-stustate="'+(inn?'in':m.ok?'ask':'wait')+'">'+(inn?'✓ ':m.ok?'':'⏳ ')+esc(m.name)+'</span>'; }).join('')+'</div>'+
+        '<div class="stuKey" data-stukey>'+
+          (joined ? '<div>✓ '+esc(gpT('In the student app ({n})',{n:joined}))+'</div>' : '')+
+          (toAsk ? '<div>'+esc(gpT('Accepted, not in the student app yet ({n}) — send them the link with Invite to app.',{n:toAsk}))+'</div>' : '')+
+          (wait ? '<div>⏳ '+esc(gpT('Still applying ({n}) — the portal only for now. The student app opens once they are accepted.',{n:wait}))+'</div>' : '')+
+        '</div>' : '')+
+      (g.key==='dts' ? stuDtsFormHtml_(campus, true) :   /* plain "DTS": say which school first, then its link */
+        open ? stuLinkBoxHtml_(id, g, A.urls[id]) : '<button class="btn" data-stuinvite="'+esc(g.key)+'" style="margin-top:10px">📲 '+esc(t('Invite to app'))+'</button>')+
+      '<button class="btn ghost" data-stuschoolsee="'+esc(g.key)+'" style="margin-top:8px">👁 '+esc(t('See the student app'))+(joined ? ' · '+esc(gpT('{n} in it',{n:joined})) : '')+'</button></div>';
   }).join('');
   /* every profile (what HR → Students was): the profiles, See their app, archive a finished school */
   h+='<details class="stuAllFold" id="stuAllFold"'+(A.all?' open':'')+'><summary>📋 '+esc(t('Every student profile — see their app, or archive a finished school'))+'</summary>'+
@@ -159,6 +209,8 @@ function bindStuAdmin_(){
   document.querySelectorAll('[data-stuone]').forEach(function(b){ b.onclick=function(){ var x=((A.result && A.result.added)||[]).filter(function(y){ return y.id===b.getAttribute('data-stuone'); })[0];
     if(x) gpCopyText_(stuOneMsg_(x.name, stuJoinUrl_(x.invite))); }; });
   document.querySelectorAll('[data-stuinvite]').forEach(function(b){ b.onclick=function(){ gpTap(); A.inv[b.getAttribute('data-stuinvite')]=true; render(); }; });
+  stuDtsBind_(A.campus, function(){ stuGroupsLoad_(A.campus, true); });
+  document.querySelectorAll('[data-stuschoolsee]').forEach(function(b){ b.onclick=function(){ gpTap(); stuSchoolViewOpen_(A.campus, b.getAttribute('data-stuschoolsee'), b); }; });
   var list=stuSchoolsOf_(A.campus)||[];
   stuLinkBind_(function(id){ return list[+String(id).replace('stuSchoolLink_','')]; }, function(){ return A.campus; }, function(id, url){ A.urls[id]=url; });
   var fold=document.getElementById('stuAllFold'); if(fold) fold.ontoggle=function(){ if(fold.open!==A.all){ A.all=fold.open; render(); } };
@@ -202,13 +254,14 @@ function stuMinHtml_(sel){
   var h='<div id="stuMin"><h3 style="margin:0 0 4px">🎓 '+esc(gpT('Our {school} students',{school:stuSchoolName_(school)}))+'</h3>';
   if(M.loading) return h+'<p class="sub">'+esc(t('Loading…'))+'</p></div>';
   if(!M.ok) return h+'<p class="sub">'+esc(M.err==='not_authorized' ? t('Only this school’s staff can see its students.') : t('Could not load'))+'</p></div>';
-  var st=M.students||[], joined=st.filter(function(x){ return x.joined; }).length;
-  h+='<p class="sub" style="margin:0 0 10px">'+esc(gpT('{n} students · {j} in the app',{n:st.length, j:joined}))+'</p>';
-  (M.groups||[]).forEach(function(g, i){ h+=stuLinkBoxHtml_('stuMinLink'+i, g, M.urls['stuMinLink'+i]); });
+  var st=M.students||[], joined=st.filter(function(x){ return x.inApp; }).length;
+  h+='<p class="sub" style="margin:0 0 10px">'+esc(gpT('{n} students · {j} in the student app',{n:st.length, j:joined}))+'</p>';
+  (M.groups||[]).forEach(function(g, i){ h+=(g.key==='dts' ? '<div class="card">'+stuDtsFormHtml_(campus, true)+'</div>' : stuLinkBoxHtml_('stuMinLink'+i, g, M.urls['stuMinLink'+i]))+
+    '<button class="btn ghost" data-stuminschool="'+esc(g.key)+'" style="margin:-4px 0 12px">👁 '+esc(gpT('See {school}’s student app',{school:g.label}))+'</button>'; });
   if(!st.length) h+='<div class="card"><p class="sub" style="margin:0">'+esc(t('No students yet. An admin adds them in Admin → Add people → Add students.'))+'</p></div>';
   h+=st.map(function(x){
     return '<div class="card stuMinRow" data-stumin="'+esc(x.id)+'"><div class="stuMinTop">'+(x.type && typeof gpPAvatar==='function' ? gpPAvatar(x.type, x.sex||'female', 40) : '<span class="stuMinDot">'+esc(String(x.name||'?').charAt(0))+'</span>')+
-      '<div style="flex:1;min-width:0"><b>'+esc(x.name)+'</b><div class="pmeta">'+esc(x.joined ? t('In the app') : t('Not in the app yet'))+
+      '<div style="flex:1;min-width:0"><b>'+esc(x.name)+'</b><div class="pmeta">'+esc(x.inApp ? t('In the student app') : x.joined ? t('Has an account — hasn’t opened the student app yet') : t('Not in the app yet'))+
         (x.mentor ? ' · '+esc(gpT('Mentor: {name}',{name:x.mentor.name}))+(x.mentor.ok ? '' : ' ('+t('waiting')+')') : x.joined ? ' · '+esc(t('No mentor yet')) : '')+
         (x.joined && x.goals.n ? ' · '+esc(gpT('Goals {d}/{n}',{d:x.goals.done, n:x.goals.n})) : '')+'</div>'+
         (x.type ? '<div class="pmeta">'+esc(x.type+(typeof pTheName==='function' ? ' · '+pTheName(x.type) : ''))+'</div>' : '')+'</div></div>'+
@@ -221,10 +274,13 @@ function stuMinHtml_(sel){
 function bindStuMin_(){
   if(!document.getElementById('stuMin') || !S.stuMin || !S.stuMin.ok) return;
   var M=S.stuMin, campus=M.campus;
+  stuDtsBind_(campus, function(){ S.stuMin=null; });
   stuLinkBind_(function(id){ return (M.groups||[])[+String(id).replace('stuMinLink','')]; }, function(){ return campus; },
     function(id, url){ M.urls[id]=url; var g=(M.groups||[])[+String(id).replace('stuMinLink','')]; if(g) g.has=true; });
   document.querySelectorAll('[data-stuminone]').forEach(function(b){ b.onclick=function(){ var x=(M.students||[]).filter(function(y){ return y.id===b.getAttribute('data-stuminone'); })[0];
     if(x && x.invite) gpCopyText_(stuOneMsg_(x.name, stuJoinUrl_(x.invite))); }; });
+  document.querySelectorAll('[data-stuminschool]').forEach(function(b){ b.onclick=function(){ gpTap(); var sel=typeof mmSelected_==='function' ? mmSelected_() : null;
+    stuSchoolViewOpen_(campus, b.getAttribute('data-stuminschool'), b, sel ? sel.dept+'|'+sel.min : '1'); }; });
   document.querySelectorAll('[data-stuminsee]').forEach(function(b){ b.onclick=function(){ var id=b.getAttribute('data-stuminsee'); b.disabled=true;
     run('studentAdminView',[S.auth.user,S.auth.pin,id],function(d){ b.disabled=false;
       if(!d || !d.ok || !d.boot){ showMsg(t('Could not open their app')); return; }

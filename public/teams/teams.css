@@ -7068,6 +7068,54 @@ body:has(.orWkBox.full) nav.bottom { display:none; }
 .betaGoneHead { margin:18px 0 4px; font-size:15px; }
 .betaRow.gone { opacity:.8; }
 .betaRow.gone .betaHead { align-items:center; }
+
+/* the health bar under the photo: ❤️ beside it and "Health" under it (Dec 2026, Andrew) */
+.hpAv { display:inline-flex; flex-direction:column; align-items:center; gap:3px; }
+.hpAvLine { display:flex; align-items:center; gap:4px; width:100%; min-width:64px; }
+.hpAvHeart { font-size:12px; line-height:1; }
+.hpAv .hpAvBar { position:static; flex:1 1 auto; left:auto; right:auto; bottom:auto; height:7px; box-shadow:none; }
+.hpAvLbl { font-size:10.5px; font-weight:700; letter-spacing:.04em; text-transform:uppercase; color:var(--onDarkFaint, var(--faint)); line-height:1; }
+
+/* The verse strip's colours drift slowly, and the grain with them (Dec 2026, Andrew: "the grainy color background of the bible verse
+   slowly moves"). Each colour layer is twice the strip's size and wanders; the grain shifts a little. Off under reduced motion. */
+.votdStrip { background-size:200% 200%, 200% 200%, 200% 200%; background-position:0% 0%, 100% 100%, 0% 50%; animation:votdStripDrift 22s ease-in-out infinite alternate; }
+.votdStrip::after { animation:votdGrainDrift 9s steps(6) infinite; }
+@keyframes votdStripDrift {
+  0%   { background-position:0% 0%,     100% 100%, 0% 50%; }
+  33%  { background-position:60% 30%,   40% 80%,   50% 50%; }
+  66%  { background-position:30% 90%,   80% 20%,   100% 50%; }
+  100% { background-position:100% 60%,  0% 40%,    60% 50%; }
+}
+@keyframes votdGrainDrift { 0% { background-position:0 0; } 100% { background-position:66px 44px; } }
+@media (prefers-reduced-motion: reduce) { .votdStrip, .votdStrip::after { animation:none; } }
+
+/* the score beside the bar under the photo, and the breakdown a tap opens (Dec 2026, Andrew) */
+.hpAvBtn { display:flex; flex-direction:column; align-items:center; gap:3px; width:100%; padding:0; margin:0; background:none; border:0; color:inherit; font:inherit; cursor:pointer; }
+.hpAvNum { font-size:11px; font-weight:800; line-height:1; min-width:20px; text-align:right; }
+.hpAvLine { min-width:84px; }
+.hpSheetScrim { position:fixed; inset:0; z-index:900; background:rgba(0,0,0,.42); }
+.hpSheet { position:fixed; left:0; right:0; bottom:0; z-index:901; max-height:86dvh; overflow:auto; background:var(--surface); color:var(--ink); border-radius:20px 20px 0 0; padding:20px 18px calc(18px + env(safe-area-inset-bottom,0px)); box-shadow:0 -10px 40px rgba(0,0,0,.25); }
+@media (min-width:760px){ .hpSheet { left:50%; right:auto; bottom:auto; top:50%; transform:translate(-50%,-50%); width:min(460px,92vw); border-radius:20px; } }
+.hpSheet h3 { margin:0 34px 12px 0; font-size:18px; }
+.hpSheetX { position:absolute; top:12px; right:12px; width:34px; height:34px; border-radius:50%; border:0; background:var(--bg); color:var(--ink); font-size:15px; cursor:pointer; }
+.hpSheetTop { display:flex; align-items:center; gap:12px; margin-bottom:6px; }
+.hpSheetTop b { font-size:40px; line-height:1; }
+.hpSheetTop.tone-hi b { color:var(--good); } .hpSheetTop.tone-mid b { color:var(--amberDeep, var(--amber)); } .hpSheetTop.tone-lo b { color:var(--bad); }
+.hpSheetTop small { color:var(--muted); }
+.hpSheetYear { margin:6px 0 12px; font-weight:600; }
+.hpSheetList { display:flex; flex-direction:column; gap:10px; margin:6px 0 12px; }
+.hpPart { display:grid; grid-template-columns:1fr auto; grid-template-areas:"n a" "b p"; column-gap:10px; row-gap:4px; align-items:center; }
+.hpPartName { grid-area:n; font-size:14px; } .hpPartAns { grid-area:a; font-size:13px; color:var(--muted); text-align:right; }
+.hpPartAns b.up { color:var(--good); } .hpPartAns b.dn { color:var(--bad); }
+.hpPartBar { grid-area:b; height:7px; border-radius:4px; background:color-mix(in srgb, var(--ink) 10%, transparent); overflow:hidden; }
+.hpPartBar i { display:block; height:100%; border-radius:4px; background:var(--good); }
+.hpPart.tone-mid .hpPartBar i { background:var(--amber); } .hpPart.tone-lo .hpPartBar i { background:var(--bad); }
+.hpPartPts { grid-area:p; font-size:12px; font-weight:700; min-width:18px; text-align:right; }
+
+/* the live look at a student app: See it as, ↻ Refresh (Dec 2026) */
+.stuPreviewBar .stuPvAs { display:flex; align-items:center; gap:6px; font-weight:600; font-size:13px; }
+.stuPreviewBar .stuPvAs select { width:auto; max-width:200px; margin:0; padding:5px 8px; font-size:13px; }
+.stuPreviewBar .stuPvBtns { display:flex; gap:6px; flex-wrap:wrap; }
 /* My Home's four widgets are one size (Dec 2026, Uriah: on an iPad the Tasks and Scorecard ones were bigger): the Scorecard isn't
    square any more, and every row is as tall as the tallest */
 .hwGrid { grid-auto-rows:1fr; }
@@ -7109,3 +7157,26 @@ body:has(.orWkBox.full) nav.bottom { display:none; }
    11-bind-boot.js's gpKeyboardWatch; 0 the rest of the time). `translate` is its own property, so each one's transform stays. */
 nav.bottom, .gtFab, #undoRoot, .msg, .gtSheet, .schedSheet, .askSheet, .lnSheet, .lnBar, .orSheet, .libReaderNav, .libSwipeHint { translate:0 var(--vvShift, 0px); }
 @media (min-width:900px){ nav.bottom { translate:none; } }   /* the rail down the left edge is full height */
+/* the school card's key: what ✓, a plain name and ⏳ mean (Dec 2026) */
+.stuKey { margin:8px 0 0; font-size:12.5px; color:var(--muted); display:flex; flex-direction:column; gap:3px; line-height:1.4; }
+
+/* Admin → Your campus (Dec 2026) */
+.adminCampusMe { margin:0 0 14px; }
+/* the directors' scorecard widget: a label and its number side by side, the number never past the edge (Dec 2026) */
+.hwLine.hwDs { grid-template-columns:minmax(0,1fr) auto; }
+.hwLine.hwDs .hwLWhen { grid-column:2; margin-top:0; font-size:12.5px; color:var(--ink); text-align:right; }
+
+/* the visit form's Repeat, like Google Calendar (Dec 2026) */
+.orRepeat { margin:10px 0 4px; padding:10px 12px; border-radius:14px; background:var(--banner); }
+.orRepeatHead { font-weight:700; font-size:13.5px; margin-bottom:6px; }
+.orRepeat .orFreq { margin:0; }
+.orRepeat .orDays { display:grid; grid-template-columns:repeat(7, minmax(0, 46px)); gap:5px; margin:10px 0 2px; }
+.orDayDot { width:100%; aspect-ratio:1; min-height:34px; border-radius:50%; border:1.5px solid var(--line); background:var(--surface); color:var(--ink); font:inherit; font-size:12px; font-weight:700; padding:0; cursor:pointer; overflow:hidden; }
+.orDayDot.on { background:var(--accent); border-color:var(--accent); color:var(--accentInk); }
+.orRepeat .orUntil { margin-top:10px; }
+@media (max-width:359px) { .orDayDot { font-size:10.5px; } }
+
+/* a spend on an advance: Edit and Delete side by side; the row being changed marked (32-kitchen.js advSpRowHtml_) */
+.advSpBtns { display:flex; gap:12px; justify-content:flex-end; }
+.kfRow.editing { background:var(--tint, rgba(31,68,255,.06)); border-radius:8px; }
+.advSpEditH { margin:0 0 6px; font-size:14px; }

@@ -153,14 +153,85 @@ var HP_TX = {
   last:{en:'Health · last week',km:'សុខភាព · សប្ដាហ៍មុន'}, since:{en:'{a} since last week',km:'{a} ធៀបនឹងសប្ដាហ៍មុន'},
   fill:{en:'Check in to fill your bar',km:'ឆែកចូល ដើម្បីបំពេញរបាររបស់អ្នក'}, tue:{en:'It’s Tuesday — check in to fill your bar',km:'ថ្ងៃអង្គារហើយ — ឆែកចូល ដើម្បីបំពេញរបាររបស់អ្នក'},
   hard:{en:'A hard week. Your mentor is there for you ›',km:'សប្ដាហ៍ពិបាក។ អ្នកណែនាំរបស់អ្នកនៅទីនេះសម្រាប់អ្នក ›'},
-  aria:{en:'Your health: {v} out of 10',km:'សុខភាពរបស់អ្នក៖ {v} ក្នុងចំណោម ១០'}
+  aria:{en:'Your health: {v} out of 10',km:'សុខភាពរបស់អ្នក៖ {v} ក្នុងចំណោម ១០'},
+  your:{en:'Your health',km:'សុខភាពរបស់អ្នក'}, close:{en:'Close',km:'បិទ'},
+  avgOf:{en:'the average of your answers',km:'មធ្យមនៃចម្លើយរបស់អ្នក'},
+  year:{en:'This year: {a} on average, over {n} check-ins',km:'ឆ្នាំនេះ៖ មធ្យម {a} ពីការឆែកចូល {n} ដង'},
+  how:{en:'Each answer counts out of 10; your score is their average. Only you and your mentor see your answers.',km:'ចម្លើយនីមួយៗគិតពី ១០ ពិន្ទុរបស់អ្នកគឺជាមធ្យមរបស់វា។ មានតែអ្នក និងអ្នកណែនាំរបស់អ្នកទេដែលឃើញចម្លើយរបស់អ្នក។'},
+  open:{en:'Open My Health',km:'បើកសុខភាពរបស់ខ្ញុំ'}, checkin:{en:'Check in for this week',km:'ឆែកចូលសម្រាប់សប្ដាហ៍នេះ'}
 };
 function hp_(k, o){ var e=HP_TX[k]||{en:k,km:k}, s=(typeof LANG!=='undefined' && LANG==='km' && e.km) ? e.km : e.en;
   if(o) Object.keys(o).forEach(function(x){ s=s.split('{'+x+'}').join(o[x]); }); return s; }
 function hpOn_(){ return typeof featureOn_==='function' && featureOn_('hpbar') && !S.guest && !S.student && !S.board && !S.demo && !!S.me && !!S.auth; }
 function hpTone_(v){ return v===null ? 'none' : v>=7 ? 'hi' : v>=4.5 ? 'mid' : 'lo'; }
+/* under the photo: ❤️, the bar with the score beside it, and the word Health under it (Dec 2026, Andrew: "show the heart next to it and
+   the text health" / "show the average? and when you click on it, you can see the breakdown"). The score IS the average of the week's
+   answers; a tap opens the breakdown (hpBreakOpen_). */
 function hpAvatarBar_(){ var v=homeHealth_().score;
-  return '<span class="hpAvBar" aria-hidden="true"><i class="'+hpTone_(v)+'" style="width:'+(v===null ? 0 : Math.round(v*10))+'%"></i></span>'; }
+  return '<button class="hpAvBtn" data-hpbreak="1" aria-label="'+esc(v===null ? hp_('fill') : hp_('aria',{v:v.toFixed(1)}))+'">'+
+    '<span class="hpAvLine" aria-hidden="true"><span class="hpAvHeart">❤️</span><span class="hpAvBar"><i class="'+hpTone_(v)+'" style="width:'+(v===null ? 0 : Math.round(v*10))+'%"></i></span>'+
+    '<b class="hpAvNum">'+(v===null ? '—' : v.toFixed(1))+'</b></span>'+
+    '<span class="hpAvLbl" aria-hidden="true">'+esc(hp_('health'))+'</span></button>'; }
+/* What each answer gave the score (compositeOf in taxonomy.js, the same rule): each part is out of 10, the score their average. */
+var HP_PARTS = [
+  { id:'lonely', label:'Loneliness', scale:true, inv:true }, { id:'clarity', label:'Clarity', scale:true }, { id:'growth', label:'Personal growth', scale:true, opt:true },
+  { id:'quietTime', label:'Regular quiet time' }, { id:'exercise', label:'Exercised 3+ days' }, { id:'oneOnOne', label:'Had a one-on-one' },
+  { id:'sharedFaith', label:'Shared their faith', opt:true }, { id:'sabbath', label:'Took a sabbath', opt:true },
+  { id:'porn', label:'Looked at porn', inv:true }, { id:'debt', label:'Have staff debt', inv:true },
+  { id:'familyCall', label:'Called family', opt:true }, { id:'lonelyMonth', label:'Often felt lonely', inv:true, opt:true },
+  { id:'ministryUpdate', label:'Sent a ministry update', opt:true }, { id:'twoOneOnOnes', label:'Had 2+ one-on-ones', opt:true }
+];
+function hpParts_(r){
+  var out=[]; if(!r) return out;
+  HP_PARTS.forEach(function(q){
+    var v=r[q.id]; if(q.opt && (v===null || v===undefined)) return;
+    var pts, ans;
+    if(q.scale){ var n=Number(v)||0; pts=q.inv ? 10-n : n; ans=n+'/10'; }
+    else { pts=(q.inv ? !v : !!v) ? 10 : 0; ans=v ? t('Yes') : t('No'); }
+    out.push({ id:q.id, label:q.label, ans:ans, pts:pts });
+  });
+  return out;
+}
+/* this year's weekly check-ins: their average and how many */
+function hpYear_(){
+  var cur=thisWeek(), sum=0, n=0;
+  for(var w=1; w<=cur; w++){ var r=weeklyCheckin_(w); if(r){ sum+=compositeOf(r); n++; } }
+  return { n:n, avg: n ? sum/n : null };
+}
+function hpBreakHtml_(){
+  var H=homeHealth_(), v=H.score, Y=hpYear_(), prev=H.row ? weeklyCheckin_(H.wk-1) : null, pp={};
+  hpParts_(prev).forEach(function(x){ pp[x.id]=x.pts; });
+  var h='<div class="hpSheetScrim" id="hpSheetScrim"></div><div class="hpSheet" id="hpSheet" role="dialog" aria-modal="true" aria-labelledby="hpSheetT">'+
+    '<button class="hpSheetX" id="hpSheetX" aria-label="'+esc(hp_('close'))+'">✕</button>'+
+    '<h3 id="hpSheetT">❤️ '+esc(hp_('your'))+'</h3>';
+  if(v===null){
+    h+='<p class="sub">'+esc(hp_('fill'))+'</p>';
+  } else {
+    h+='<div class="hpSheetTop tone-'+hpTone_(v)+'"><b id="hpSheetScore">'+v.toFixed(1)+'</b><span>'+esc(H.wk===H.cur ? hp_('week',{n:H.wk}) : hp_('last'))+'<br><small>'+esc(hp_('avgOf'))+'</small></span></div>'+
+      (Y.avg!==null ? '<p class="hpSheetYear" id="hpSheetYear">'+esc(hp_('year',{a:Y.avg.toFixed(1), n:Y.n}))+'</p>' : '')+
+      '<div class="hpSheetList" id="hpSheetList">'+hpParts_(H.row).map(function(x){
+        var d=(pp[x.id]!==undefined) ? x.pts-pp[x.id] : 0;
+        return '<div class="hpPart tone-'+hpTone_(x.pts)+'" data-hppart="'+esc(x.id)+'"><span class="hpPartName">'+esc(t(x.label))+'</span>'+
+          '<span class="hpPartAns">'+esc(x.ans)+(d ? ' <b class="'+(d<0 ? 'dn' : 'up')+'">'+(d<0 ? '▼' : '▲')+'</b>' : '')+'</span>'+
+          '<span class="hpPartBar" aria-hidden="true"><i style="width:'+(x.pts*10)+'%"></i></span><span class="hpPartPts">'+x.pts+'</span></div>'; }).join('')+'</div>'+
+      '<p class="hint">'+esc(hp_('how'))+'</p>';
+  }
+  h+='<button class="btn" id="hpSheetGo" data-gohealth="'+(weeklyCheckin_(H.cur) ? '1' : 'open')+'">'+esc(weeklyCheckin_(H.cur) ? hp_('open') : hp_('checkin'))+'</button></div>';
+  return h;
+}
+function hpBreakOpen_(){
+  var root=document.getElementById('hpRoot'); if(!root){ root=document.createElement('div'); root.id='hpRoot'; document.body.appendChild(root); }
+  root.innerHTML=hpBreakHtml_();
+  var close=function(){ root.innerHTML=''; document.removeEventListener('keydown', esc_); };
+  var esc_=function(e){ if(e.key==='Escape') close(); };
+  document.addEventListener('keydown', esc_);
+  ['hpSheetX','hpSheetScrim'].forEach(function(id){ var b=document.getElementById(id); if(b) b.onclick=close; });
+  var go=document.getElementById('hpSheetGo'); if(go) go.onclick=function(){ var g=go.getAttribute('data-gohealth'); close();
+    var t0=document.querySelector('#main [data-gohealth]'); if(t0){ t0.setAttribute('data-gohealth', g); t0.click(); } else { S.view='health'; render(); } };
+}
+if(typeof document!=='undefined' && !window._hpBreakBound){ window._hpBreakBound=true;
+  document.addEventListener('click', function(e){ var b=e.target && e.target.closest && e.target.closest('[data-hpbreak]'); if(!b) return;
+    e.preventDefault(); e.stopPropagation(); if(typeof gpTap==='function') gpTap(); hpBreakOpen_(); }, true); }
 function hpRowHtml_(){
   var H=homeHealth_(), v=H.score, tone=hpTone_(v), inThisWeek=!!weeklyCheckin_(H.cur), filled=v===null ? 0 : Math.round(v), blocks='';
   for(var k=0; k<10; k++) blocks+='<i'+(k<filled ? ' class="on"' : '')+'></i>';

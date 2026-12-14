@@ -8,12 +8,15 @@
    sits folded under "Earlier objectives". Checked in English and Khmer, at 320px, and in the dark
    theme (contrast of the new marks). Every name is made up. */
 import { REPO, PUBLIC, tmpDir, CHROMIUM, SCORECARD_FIRST, ALL_NUMBERS, mmGo } from './env.mjs';
-import { testNow, weekOf, quarterOf, weekYearOf } from './clock.mjs';
+import { testNow, weekOf, quarterOf, weekYearOf, pinAll } from './clock.mjs';
 import { chromium, devices } from 'playwright';
 import http from 'node:http';
 import fs from 'node:fs';
 import path from 'node:path';
 import crypto from 'node:crypto';
+/* one moment for the test and the page: a Wednesday in Cambodia. On the real clock the test counted the week in the machine's own time and
+   the page in Cambodia's, so from Sunday 17:00 UTC (Monday in Cambodia) every "this week" figure sat a week apart (Dec 2026). */
+await pinAll(process.env.GP_TEST_NOW ? process.env.GP_TEST_NOW + 'T10:00:00+07:00' : '2026-11-18T10:00:00+07:00');
 
 const TMP = tmpDir('rocks-ui');
 const SHOTS = process.env.GP_SHOTS || tmpDir('rocks-ui-out');

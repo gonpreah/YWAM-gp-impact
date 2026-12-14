@@ -10609,3 +10609,87 @@ Students left HR for Admin → Add people. Claude's drafts, not yet reviewed; th
 - Staff → បុគ្គលិក
 - Students → សិស្ស
 - Teams → ក្រុម
+
+## 268. No Gmail: a username and PIN on a school's link (43-teamapp.js, Dec 2026)
+
+Shown on the join page once a student has picked or typed their name; the error lines show under it.
+
+- No Gmail? Make a username and PIN instead → គ្មាន Gmail ទេ? បង្កើតឈ្មោះអ្នកប្រើ និងលេខ PIN ជំនួសវិញ
+- Make a username and PIN → បង្កើតឈ្មោះអ្នកប្រើ និងលេខ PIN
+- e.g. sokha.dts → ឧ. sokha.dts
+- PIN (4 numbers) → លេខ PIN (លេខ ៤ ខ្ទង់)
+- The same PIN again → លេខ PIN ដដែលម្តងទៀត
+- Write them down. Next time, sign in on the YWAM GP Portal with this username and PIN, then tap Go to GP app. → សូមកត់ទុក។ លើកក្រោយ សូមចូលក្នុង YWAM GP Portal ដោយប្រើឈ្មោះអ្នកប្រើ និងលេខ PIN នេះ រួចចុច ទៅកាន់កម្មវិធី GP។
+- Make my account → បង្កើតគណនីរបស់ខ្ញុំ
+- A username is 2 to 20 letters or numbers (a dot, dash or _ is fine too), no spaces. → ឈ្មោះអ្នកប្រើមានអក្សរ ឬលេខពី ២ ដល់ ២០ (អាចប្រើចំណុច សញ្ញាដាច់ ឬ _ ក៏បាន) គ្មានដកឃ្លា។
+- The PIN is 4 numbers. → លេខ PIN មានលេខ ៤ ខ្ទង់។
+- The two PINs aren’t the same — type them again. → លេខ PIN ទាំងពីរមិនដូចគ្នាទេ — សូមវាយម្តងទៀត។
+- That username is taken — choose another. → ឈ្មោះអ្នកប្រើនេះមានគេប្រើហើយ — សូមជ្រើសរើសឈ្មោះផ្សេង។
+- You’ve already joined — sign in with the Google account or username you used before. → អ្នកបានចូលរួមរួចហើយ — សូមចូលដោយប្រើគណនី Google ឬឈ្មោះអ្នកប្រើដែលអ្នកបានប្រើពីមុន។
+
+## 269. Live views: a school's student app and a team's app, for staff (05-admin-hr.js, 62-students.js, 43-teamapp.js, Dec 2026)
+
+The bar over a read-only student or team app staff open; "See it as" picks the class or one student.
+
+- Could not open the student app → មិនអាចបើកកម្មវិធីសិស្សបានទេ
+- {school} as its students see it — live, read only → {school} ដូចដែលសិស្សរបស់វាឃើញ — ផ្ទាល់ អានបានតែប៉ុណ្ណោះ
+- Viewing {name}’s app — live, read only → កំពុងមើលកម្មវិធីរបស់ {name} — ផ្ទាល់ អានបានតែប៉ុណ្ណោះ
+- See it as → មើលជា
+- The class · {school} → ថ្នាក់ · {school}
+- Refresh → ធ្វើឲ្យថ្មី
+- See the student app → មើលកម្មវិធីសិស្ស
+- {n} in it → {n} នាក់នៅក្នុងនោះ
+- See {school}’s student app → មើលកម្មវិធីសិស្សរបស់ {school}
+- You’re seeing {team}’s app as they see it — live: their dates, numbers, strengths and schedule. Nothing you change here is kept. → អ្នកកំពុងមើលកម្មវិធីរបស់ {team} ដូចដែលពួកគេឃើញ — ផ្ទាល់៖ កាលបរិច្ឆេទ លេខ ចំណុចខ្លាំង និងកាលវិភាគរបស់ពួកគេ។ អ្វីដែលអ្នកផ្លាស់ប្តូរនៅទីនេះមិនត្រូវបានរក្សាទុកទេ។
+
+## 270. Which DTS: naming a DTS school so its link is for it alone (62-students.js, Dec 2026)
+
+On a campus's plain DTS card (Admin → Add people → Students, and My Ministry → Our students).
+
+- Say which DTS this is first, so its link is for that school and nobody else. → សូមប្រាប់ជាមុនសិនថាវាជា DTS មួយណា ដើម្បីឲ្យតំណរបស់វាសម្រាប់តែសាលានោះ ហើយមិនសម្រាប់អ្នកផ្សេង។
+- Set up a DTS school, so its students and its link belong to it. → រៀបចំសាលា DTS មួយ ដើម្បីឲ្យសិស្ស និងតំណរបស់វាជាកម្មសិទ្ធិរបស់សាលានោះ។
+- Which DTS? → DTS មួយណា?
+- e.g. October 2026 → ឧ. ខែតុលា ២០២៦
+- Ends (if known) → បញ្ចប់ (បើដឹង)
+- Make it this school → ធ្វើឲ្យវាជាសាលានេះ
+- Set up a DTS school → រៀបចំសាលា DTS មួយ
+- Say which DTS — for example October 2026. → សូមប្រាប់ថា DTS មួយណា — ឧទាហរណ៍ ខែតុលា ២០២៦។
+- Add the day it starts, or the year in its name. → សូមបន្ថែមថ្ងៃដែលវាចាប់ផ្តើម ឬឆ្នាំនៅក្នុងឈ្មោះរបស់វា។
+- Check the name and the dates. → សូមពិនិត្យឈ្មោះ និងកាលបរិច្ឆេទ។
+- Only admins and the DTS staff can do this. → មានតែអ្នកគ្រប់គ្រង និងបុគ្គលិក DTS ទេដែលអាចធ្វើការនេះបាន។
+- {school} is set up — its link is for it alone. → {school} ត្រូវបានរៀបចំហើយ — តំណរបស់វាសម្រាប់តែសាលានោះប៉ុណ្ណោះ។
+
+## 271. A school's students: in the student app, accepted but not in it yet, still applying (62-students.js, Dec 2026)
+
+The school card says who is in the student app (✓), who is accepted but still needs the link, and who is still applying (⏳ — they use the portal until they are accepted).
+
+- `{n} on the list · {a} accepted · {j} in the student app` — {n} នាក់នៅក្នុងបញ្ជី · {a} នាក់ត្រូវបានទទួល · {j} នាក់នៅក្នុងកម្មវិធីសិស្ស
+- `In the student app ({n})` — នៅក្នុងកម្មវិធីសិស្ស ({n})
+- `Accepted, not in the student app yet ({n}) — send them the link with Invite to app.` — ត្រូវបានទទួល ប៉ុន្តែមិនទាន់នៅក្នុងកម្មវិធីសិស្ស ({n}) — ផ្ញើតំណឲ្យពួកគេដោយប្រើ អញ្ជើញចូលកម្មវិធី។
+- `Still applying ({n}) — the portal only for now. The student app opens once they are accepted.` — កំពុងដាក់ពាក្យ ({n}) — សម្រាប់ពេលនេះ មានតែវិបផតថលប៉ុណ្ណោះ។ កម្មវិធីសិស្សនឹងបើក នៅពេលពួកគេត្រូវបានទទួល។
+- `{n} students · {j} in the student app` — សិស្ស {n} នាក់ · {j} នាក់នៅក្នុងកម្មវិធីសិស្ស
+- `In the student app` — នៅក្នុងកម្មវិធីសិស្ស
+- `Has an account — hasn’t opened the student app yet` — មានគណនីហើយ — ប៉ុន្តែមិនទាន់បើកកម្មវិធីសិស្សនៅឡើយ
+
+## 272. Admin → Your campus: switching the app between Siem Reap and Poipet (05-admin-hr.js, Dec 2026)
+
+- `Your campus` — ទីតាំងរបស់អ្នក
+- `Switch the app between Siem Reap and Poipet: My Ministry, Base, Team and the rest open on the campus you pick.` — ប្តូរកម្មវិធីរវាងសៀមរាប និងប៉ោយប៉ែត៖ កិច្ចការបម្រើរបស់ខ្ញុំ មូលដ្ឋាន ក្រុម និងផ្នែកផ្សេងទៀត បើកលើទីតាំងដែលអ្នកជ្រើសរើស។
+- `Switching…` — កំពុងប្តូរ…
+- `Could not switch campus — try again.` — មិនអាចប្តូរទីតាំងបានទេ — សូមព្យាយាមម្តងទៀត។
+
+## 273. Outreach schedules: Repeat, like Google Calendar (36-outreach.js, Dec 2026)
+
+The visit form's Repeat: Does not repeat · Every day · Every weekday · Pick the days (a round button a day), and Until.
+
+- `Every weekday (Mon–Fri)` — រៀងរាល់ថ្ងៃធ្វើការ (ច័ន្ទ–សុក្រ)
+- `Pick the days` — ជ្រើសរើសថ្ងៃ
+- `Which days` — ថ្ងៃណាខ្លះ
+- `Until the team leaves.` — រហូតដល់ក្រុមចាកចេញ។
+- `Stops before the team leaves.` — ឈប់មុនពេលក្រុមចាកចេញ។
+- `Every {days}` — រៀងរាល់ {days}
+- `from {a} until {b}` — ពី {a} ដល់ {b}
+
+## 274. A spend on an advance: change it, delete it, go over (32-kitchen.js, 16-dts.js, Dec 2026)
+- `That’s fine — your own money or the exchange rate. The finance office sorts it out when they settle it.` — មិនអីទេ — ប្រហែលជាលុយផ្ទាល់ខ្លួនរបស់អ្នក ឬអត្រាប្តូរប្រាក់។ ការិយាល័យហិរញ្ញវត្ថុនឹងដោះស្រាយវា នៅពេលពួកគេទូទាត់។ (under an advance whose spends are more than it)
+- `Tap a spend to change or delete it.` — ចុចលើការចំណាយមួយ ដើម្បីកែ ឬលុបវា។ (GPDTS → Finances → Advances)

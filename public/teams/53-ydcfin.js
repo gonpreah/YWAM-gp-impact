@@ -192,14 +192,11 @@ function yfAdvCardHtml_(D, a){
     (a.memo ? '<p class="kfMemo">“'+esc(a.memo)+'”</p>' : '')+
     '<div class="kfSum3"><div><span>'+esc(t('Advanced'))+'</span><b>'+kfUsd_(a.amt)+'</b></div><div><span>'+esc(t('Spent'))+'</span><b>'+kfUsd_(a.spent)+'</b></div><div class="'+(left<0?'over':'left')+'"><span>'+esc(left<0?t('Over'):t('Left over'))+'</span><b>'+kfUsd_(Math.abs(left))+'</b></div></div>'+
     '<div class="kfBar"><i class="'+(left<0?'over':'')+'" style="width:'+pct+'%"></i></div>';
-  h+=a.spends.slice().reverse().map(function(x){ return '<div class="kfRow"><div>'+esc(yfCat_(x.cat))+(x.memo?' · '+esc(x.memo):'')+'<div class="kfSub">'+esc(kfDay_(x.date))+yfTick_('data-yfsprec="'+esc(a.id)+'|'+esc(x.id)+'"', x, can)+'</div></div><div class="kfAmt"><b>'+kfUsd_(x.amt)+'</b></div></div>'; }).join('');
+  h+=a.spends.slice().reverse().map(function(x){ return advSpRowHtml_('yf', a, x, can, yfCat_(x.cat), yfTick_('data-yfsprec="'+esc(a.id)+'|'+esc(x.id)+'"', x, can)); }).join('');
   if(!a.spends.length) h+='<p class="hint">'+esc(t('Nothing logged from it yet.'))+'</p>';
-  if(can) h+=S.yf.open['adv:'+a.id] ? '<form class="kfForm" data-yfspf="'+esc(a.id)+'" novalidate>'+yfCatChips_('sp')+
-      '<div class="kfTwo kfAmtRow"><input id="yfSpA_'+esc(a.id)+'" inputmode="decimal" placeholder="'+esc(t('$ amount'))+'" aria-label="'+esc(t('Amount in US dollars'))+'"><input id="yfSpM_'+esc(a.id)+'" maxlength="80" placeholder="'+esc(t('What (optional)'))+'" aria-label="'+esc(t('What was bought'))+'"></div>'+
-      '<div class="kfTwo"><label>'+esc(t('Day'))+'<input type="date" id="yfSpD_'+esc(a.id)+'" value="'+D.today+'" max="'+D.today+'"></label><label class="kfChk"><input type="checkbox" id="yfSpR_'+esc(a.id)+'" checked> '+esc(t('Got a receipt'))+'</label></div>'+
-      '<div class="kfTwo"><button type="button" class="btn ghost" data-yfclose="adv:'+esc(a.id)+'">'+esc(t('Cancel'))+'</button><button type="submit" class="btn">'+esc(t('Add'))+'</button></div></form>'
+  if(can) h+=S.yf.open['adv:'+a.id] ? advSpFormHtml_('yf', a, yfCatChips_('sp'), D.today)
     : '<button type="button" class="btn ghost kfAdd" data-yfopen="adv:'+esc(a.id)+'">＋ '+esc(t('Log a spend'))+'</button>';
-  h+='<p class="hint">'+esc(left<0 ? gpT('You’ve spent {a} more than the advance.',{a:kfUsd_(-left)}) : aba ? gpT('Bring the receipts to the finance office; the {a} left stays in the joint ABA until they settle it.',{a:kfUsd_(left)}) : gpT('Bring the receipts and the {a} left over to the finance office.',{a:kfUsd_(left)}))+' '+esc(t('Once they settle it, these spends count in Expenses.'))+'</p></div>';
+  h+='<p class="hint">'+esc(advSpOverHint_(left, aba))+' '+esc(t('Once they settle it, these spends count in Expenses.'))+'</p></div>';
   return h;
 }
 function yfAdvHtml_(D){
@@ -287,9 +284,7 @@ function bindYf_(){
     yfSave_('oinc', { from:from, amt:a, into:(S.yf.oinc||{}).into||'aba', date:kfVal_('yfOthD'), note:kfVal_('yfOthNote') }, function(){ S.yf.open.other=false; }); };
   var fe=document.getElementById('yfExpF'); if(fe) fe.onsubmit=function(e){ e.preventDefault(); var v=yfNum_('yfExpA'); if(!(v>0)) return kfFail_('yfExpA', t('Type an amount above zero.'));
     yfSave_('exp', { cat:S.yf.cat.exp, amt:v, memo:kfVal_('yfExpM'), date:kfVal_('yfExpD'), rec:kfChecked_('yfExpR') }, function(){ S.yf.open.exp=false; }); };
-  P.querySelectorAll('[data-yfspf]').forEach(function(fm){ fm.onsubmit=function(e){ e.preventDefault(); var id=fm.getAttribute('data-yfspf'), v=yfNum_('yfSpA_'+id);
-    if(!(v>0)) return kfFail_('yfSpA_'+id, t('Type an amount above zero.'));
-    yfSave_('advSpend', { advanceId:id, cat:S.yf.cat.sp, amt:v, memo:kfVal_('yfSpM_'+id), date:kfVal_('yfSpD_'+id), rec:kfChecked_('yfSpR_'+id) }, function(){ S.yf.open['adv:'+id]=false; }); }; });
+  advSpBind_(P, 'yf', yfSave_);
   var fs=document.getElementById('yfSentF'); if(fs) fs.onsubmit=function(e){ e.preventDefault(); var v=yfNum_('yfSentA'); if(!(v>0)) return kfFail_('yfSentA', t('Type an amount above zero.'));
     yfSave_('sent', { kind:S.yf.sk, from:S.yf.sf, amt:v, date:kfVal_('yfSentD'), for:fs.getAttribute('data-yfq') }, function(){ S.yf.open.sent=false; }); };
   var sr=document.getElementById('yfSendRent'); if(sr) sr.onclick=function(){ S.yf.open.sent=true; S.yf.sk='rent'; S.yf.sf='aba'; render(); var f=document.getElementById('yfSentF'); if(f && f.scrollIntoView) f.scrollIntoView({ block:'center' }); };
