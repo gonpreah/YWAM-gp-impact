@@ -2950,6 +2950,7 @@ weak and strong … a view of the outreach teams to coach them." Poipet only (`D
   had been opened (`betaOk_` refuses it, `betaOut_` sends `off`, `featureOn_` answers false, `betaOff_`). Its code stays until a developer
   takes it out; it is listed under **Deleted** with **Bring it back** (`[data-betaback]` → `betaRemove(…, false)`). A deleted `wins` also
   stops the hourly reading of finished tasks (`twRun_` → `off`), so nothing is sent to Claude.
+- **Approve / Reject** (Dec 2026, Uriah: "add an approve and then when it's approved it goes away or reject and it also goes away"): for admins each part still in beta has **✓ Approve** (`[data-betarel="f|1"]`, betaRelease — open to everyone) and **✕ Reject** (`[data-betareject]`, betaRemove — off for everyone). The top list is only what still waits (`#betaNone` when nothing does); approved parts are listed under ✅ Approved (`#betaApproved`, `.betaRow.done`, Back to beta), rejected ones under 🚫 Rejected (`#betaRejected`, Bring it back). The slide-to-delete still works.
 - **Also in beta** (Dec 2026, Andrew): `wins` — ☰ → Accomplishments, the tags on finished tasks in GP Tasks, and `taskWinsGet` /
   `taskWinSet` (err `beta`; the hourly reading still runs so the totals are ready when it opens); `cnight` — ☰ → Operations → Community
   Night invites and rota (only the menu items; the pages and My Ministry's tools are as they were).

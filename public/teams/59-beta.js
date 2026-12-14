@@ -42,7 +42,12 @@ var BT_TX = {
   del:{en:'Delete',km:'លុប'}, slide:{en:'Slide a part to the left to delete it.',km:'អូសផ្នែកមួយទៅឆ្វេង ដើម្បីលុបវា។'},
   delAsk:{en:'Delete “{f}”? It is switched off for everyone, you included. You can bring it back below.',km:'លុប “{f}”? វានឹងបិទសម្រាប់អ្នករាល់គ្នា រួមទាំងអ្នកផង។ អ្នកអាចយកវាមកវិញនៅខាងក្រោម។'},
   removed:{en:'Deleted',km:'បានលុប'}, removedSub:{en:'Switched off for everyone. Its code stays in the app until it is taken out.',km:'បានបិទសម្រាប់អ្នករាល់គ្នា។ កូដរបស់វានៅក្នុងកម្មវិធីរហូតដល់គេដកវាចេញ។'},
-  bringBack:{en:'Bring it back',km:'យកវាមកវិញ'}
+  bringBack:{en:'Bring it back',km:'យកវាមកវិញ'},
+  approve:{en:'Approve',km:'យល់ព្រម'}, reject:{en:'Reject',km:'បដិសេធ'},
+  rejAsk:{en:'Reject “{f}”? It is switched off for everyone, you included. You can bring it back below.',km:'បដិសេធ “{f}”? វានឹងបិទសម្រាប់អ្នករាល់គ្នា រួមទាំងអ្នកផង។ អ្នកអាចយកវាមកវិញនៅខាងក្រោម។'},
+  approved:{en:'Approved',km:'បានយល់ព្រម'}, approvedSub:{en:'Open to everyone on staff.',km:'បើកឲ្យបុគ្គលិកទាំងអស់។'},
+  rejected:{en:'Rejected',km:'បានបដិសេធ'},
+  none:{en:'Nothing is waiting in beta.',km:'គ្មានអ្វីកំពុងរង់ចាំក្នុងបេតាទេ។'}
 };
 function bt_(k, v){ var x=BT_TX[k]||{}, s=(typeof LANG!=='undefined' && LANG==='km' && x.km) ? x.km : (x.en||k); if(v) Object.keys(v).forEach(function(n){ s=s.split('{'+n+'}').join(v[n]); }); return s; }
 function btName_(f){ var x=BETA_C[f]||{}; return (typeof LANG!=='undefined' && LANG==='km' && x.km) ? x.km : (x.en||f); }
@@ -64,15 +69,21 @@ function betaSwitchHtml_(){
 function betaTag_(f){ return BETA_C[f] && !betaOpen_(f) ? ' <span class="betaTag" data-betatag="'+f+'">🧪 '+esc(bt_('tag'))+'</span>' : ''; }
 function betaHtml_(){
   var B=S.beta||{}, h='<button class="linkbtn" id="betaBack" style="text-align:left">'+esc(bt_('homeBack'))+'</button><h2>'+esc(bt_('title'))+'</h2><p class="sub">'+esc(bt_('sub'))+'</p><p class="hint">'+esc(bt_('who'))+'</p>'+betaSwitchHtml_()+'<div id="betaList">';
-  if(B.admin) h+='<p class="hint betaSlideHint">👈 '+esc(bt_('slide'))+'</p>';
-  Object.keys(BETA_C).filter(function(f){ return !betaOff_(f); }).forEach(function(f){ var x=BETA_C[f], open=betaOpen_(f), wh=x.where ? ((typeof LANG!=='undefined' && LANG==='km') ? x.where.km : x.where.en) : '';
-    var card='<div class="card betaRow" data-betarow="'+f+'"><div class="betaHead"><b>'+x.ic+' '+esc(btName_(f))+'</b><span class="betaState '+(open?'on':'')+'">'+esc(open ? bt_('everyone') : '🧪 '+bt_('inBeta'))+'</span></div>'+
+  /* Approve / Reject (Dec 2026, Uriah: "when it's approved it goes away or reject and it also goes away"): the list on top is only
+     what still waits in beta; an approved part moves down to Approved (open to everyone), a rejected one to Rejected (off for everyone) */
+  var live=Object.keys(BETA_C).filter(function(f){ return !betaOff_(f); }), wait=live.filter(function(f){ return !betaOpen_(f); }), okd=live.filter(betaOpen_);
+  if(!wait.length) h+='<div class="card" id="betaNone"><p class="sub" style="margin:0">'+esc(bt_('none'))+'</p></div>';
+  wait.forEach(function(f){ var x=BETA_C[f], wh=x.where ? ((typeof LANG!=='undefined' && LANG==='km') ? x.where.km : x.where.en) : '';
+    var card='<div class="card betaRow" data-betarow="'+f+'"><div class="betaHead"><b>'+x.ic+' '+esc(btName_(f))+'</b><span class="betaState">'+esc('🧪 '+bt_('inBeta'))+'</span></div>'+
       (wh ? '<p class="sub" style="margin:4px 0 8px">'+esc(bt_('where',{w:wh}))+'</p>' : '')+
       '<div class="btnRow">'+(x.go ? '<button class="btn ghost" data-betago="'+f+'">'+esc(bt_('open'))+'</button>' : '')+
-      (B.admin ? '<button class="btn'+(open?' ghost':'')+'" data-betarel="'+f+'|'+(open?'0':'1')+'">'+esc(open ? bt_('back') : bt_('everyone'))+'</button>' : '')+'</div></div>';
+      (B.admin ? '<button class="btn" data-betarel="'+f+'|1">✓ '+esc(bt_('approve'))+'</button><button class="btn ghost betaRej" data-betareject="'+f+'">✕ '+esc(bt_('reject'))+'</button>' : '')+'</div></div>';
     h+=B.admin ? '<div class="betaSwipe" data-betaswipe="'+f+'"><button class="betaDel" data-betadel="'+f+'" tabindex="-1">🗑 '+esc(bt_('del'))+'</button>'+card+'</div>' : card; });
+  if(okd.length){ h+='<h3 class="betaGoneHead" id="betaApproved">✅ '+esc(bt_('approved'))+'</h3><p class="hint">'+esc(bt_('approvedSub'))+'</p>';
+    okd.forEach(function(f){ var x=BETA_C[f]; h+='<div class="card betaRow done" data-betarow="'+f+'"><div class="betaHead"><b>'+x.ic+' '+esc(btName_(f))+'</b><span class="betaState on">'+esc(bt_('everyone'))+'</span></div>'+
+      '<div class="btnRow">'+(x.go ? '<button class="btn ghost" data-betago="'+f+'">'+esc(bt_('open'))+'</button>' : '')+(B.admin ? '<button class="btn ghost" data-betarel="'+f+'|0">'+esc(bt_('back'))+'</button>' : '')+'</div></div>'; }); }
   var gone=Object.keys(BETA_C).filter(betaOff_);
-  if(gone.length && B.admin){ h+='<h3 class="betaGoneHead">'+esc(bt_('removed'))+'</h3><p class="hint">'+esc(bt_('removedSub'))+'</p>';
+  if(gone.length && B.admin){ h+='<h3 class="betaGoneHead" id="betaRejected">🚫 '+esc(bt_('rejected'))+'</h3><p class="hint">'+esc(bt_('removedSub'))+'</p>';
     gone.forEach(function(f){ var x=BETA_C[f]; h+='<div class="card betaRow gone" data-betagone="'+f+'"><div class="betaHead"><b>'+x.ic+' '+esc(btName_(f))+'</b><button class="btn ghost" data-betaback="'+f+'">'+esc(bt_('bringBack'))+'</button></div></div>'; }); }
   return h+'</div>';
 }
@@ -101,6 +112,8 @@ function bindBeta_(){
       S.beta={ tester:r.tester, open:r.open, off:r.off||{}, admin:r.admin }; showMsg(bt_('done')); render(); }, function(){ if(b) b.disabled=false; showMsg(bt_('failed')); }); };
   document.querySelectorAll('[data-betadel]').forEach(function(b){ b.onclick=function(){ var f=b.getAttribute('data-betadel');
     if(!gpAsk_(bt_('delAsk',{f:btName_(f)}))) return; remove(f, true, b); }; });
+  document.querySelectorAll('[data-betareject]').forEach(function(b){ b.onclick=function(){ var f=b.getAttribute('data-betareject');
+    if(!gpAsk_(bt_('rejAsk',{f:btName_(f)}))) return; remove(f, true, b); }; });
   document.querySelectorAll('[data-betaback]').forEach(function(b){ b.onclick=function(){ gpTap(); remove(b.getAttribute('data-betaback'), false, b); }; });
   /* slide a part to the left to show Delete, like a phone's list (Dec 2026, Andrew); a slide back, or a tap elsewhere, hides it again */
   var DEL_W=96;

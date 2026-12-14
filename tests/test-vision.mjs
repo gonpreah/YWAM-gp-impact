@@ -163,12 +163,17 @@ async function open(user, beta) {
   page.on('dialog', (d) => d.accept());
   await page.click('[data-betarel="vision|1"]'); await page.waitForTimeout(800);
   ok('an admin opens the Vision to everyone', mem.beta && mem.beta.open && !!mem.beta.open.vision && /Open to everyone/.test(await page.textContent('[data-betarow="vision"] .betaState')));
+  ok('… Approve takes it off the waiting list, down to Approved', !(await page.$('[data-betaswipe="vision"]')) && !!(await page.$('#betaApproved')) && !!(await page.$('[data-betarow="vision"].done [data-betarel="vision|0"]')));
+  await page.click('[data-betareject="hpbar"]'); await page.waitForTimeout(800);
+  ok('… Reject takes a part off the list too, down to Rejected, off for everyone', !!(mem.beta.off && mem.beta.off.hpbar) && !(await page.$('[data-betarow="hpbar"]')) && !!(await page.$('[data-betagone="hpbar"]')));
+  await page.click('[data-betaback="hpbar"]'); await page.waitForTimeout(800);
+  ok('… and Bring it back puts it back on the waiting list', !!(await page.$('[data-betaswipe="hpbar"] [data-betareject="hpbar"]')));
   /* slide a part to the left to delete it (Dec 2026, Andrew) */
   const rr = await page.$eval('[data-betaswipe="cnight"] .betaRow', (e) => { e.scrollIntoView({ block: 'center' }); const r = e.getBoundingClientRect(); return { x: r.left + r.width * 0.7, y: r.top + 20 }; });
   await page.mouse.move(rr.x, rr.y); await page.mouse.down(); for (let i = 1; i <= 8; i++) await page.mouse.move(rr.x - i * 18, rr.y); await page.mouse.up(); await page.waitForTimeout(350);
   ok('☰ → Beta: sliding a part to the left shows its Delete button', !!(await page.$('[data-betaswipe="cnight"].open')) && (await page.$eval('[data-betadel="cnight"]', (b) => getComputedStyle(b).visibility)) === 'visible');
   await page.click('[data-betadel="cnight"]'); await page.waitForTimeout(800);
-  ok('… Delete switches it off for everyone and lists it under Deleted', !!(mem.beta.off && mem.beta.off.cnight) && !(await page.$('[data-betaswipe="cnight"]')) && !!(await page.$('[data-betagone="cnight"]')) && (await page.evaluate(() => featureOn_('cnight'))) === false);
+  ok('… Delete switches it off for everyone and lists it under Rejected', !!(mem.beta.off && mem.beta.off.cnight) && !(await page.$('[data-betaswipe="cnight"]')) && !!(await page.$('[data-betagone="cnight"]')) && (await page.evaluate(() => featureOn_('cnight'))) === false);
   await page.click('[data-betaback="cnight"]'); await page.waitForTimeout(800);
   ok('… Bring it back puts it back in beta', !(mem.beta.off && mem.beta.off.cnight) && !!(await page.$('[data-betaswipe="cnight"]')) && (await page.evaluate(() => featureOn_('cnight'))) === true);
   const rr2 = await page.$eval('[data-betaswipe="wins"] .betaRow', (e) => { e.scrollIntoView({ block: 'center' }); const r = e.getBoundingClientRect(); return { x: r.left + r.width * 0.7, y: r.top + 20 }; });

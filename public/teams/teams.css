@@ -7317,3 +7317,4 @@ body.saGospelOn nav.bottom { display:none; }
 .card.calHome#goCalendar { cursor:pointer; }
 .card.calHome#goCalendar:active { background:var(--surface2); }
 .ctRow .ctHead { flex:1 1 auto; margin:6px 0 10px; }
+.betaRow .betaRej { color:var(--bad); } .betaRow.done { opacity:.92; }
