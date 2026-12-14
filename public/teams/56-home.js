@@ -108,6 +108,8 @@ function homeFocusHtml_(){
 
 /* ---------- binding ---------- */
 function bindHome_(){ if(!hmOn_() || S.view!=='week') return; var $=function(id){ return document.getElementById(id); };
+  document.querySelectorAll('[data-hmgoalopen]').forEach(function(b){ b.onclick=function(){ gpTap(); S.hmGoalOpen=Number(b.getAttribute('data-hmgoalopen')); render(); }; });
+  document.querySelectorAll('[data-hmgoalshut]').forEach(function(b){ b.onclick=function(){ gpTap(); S.hmGoalOpen=null; render(); }; });
   var ug=$('hmUseGame'); if(ug) ug.onclick=function(){ var gq=hmGameQuest_(), Q=rkQ_('now'); if(!gq) return;
     rkCall_('saveRock', { campus:S.me.campus, dept:ME_ROCK, ministry:'', title:gq.title, owner:S.me.id, year:Q.year, q:Q.q, status:'on', note:gq.note }, function(){ if(typeof gpConfetti==='function') gpConfetti(); }); };
   document.querySelectorAll('[data-hmtick]').forEach(function(c){ c.onchange=function(){ var id=c.getAttribute('data-hmtick'); if(!c.checked) return;

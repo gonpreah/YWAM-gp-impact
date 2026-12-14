@@ -7242,3 +7242,15 @@ body.saGospelOn nav.bottom { display:none; }
 .stuDupe:first-of-type { border-top:0; }
 .stuMergePanel .suChoices { gap:8px; }
 .stuMergePanel .suChoice span { overflow-wrap:anywhere; }
+/* My Home, after the motion and UX review (Dec 2026): bigger tap areas, one solid blue button, weekly goals folded to one line each */
+.hmGoals .wgShut { display:flex; align-items:center; gap:12px; width:100%; text-align:left; background:none; border:0; padding:8px 0; font:inherit; color:inherit; cursor:pointer; }
+.hmGoals .wgShut .goalBody { flex:1; min-width:0; }
+.hmGoals .wgShut + .wgShut, .hmGoals .wgRow + .wgShut, .hmGoals .wgShut + .wgRow { border-top:1px solid var(--line); }
+.hmGoals .wgRemove { color:var(--bad); }
+.hmGoals .wgActions .linkbtn.inline, #hmToday #hmAllTasks, #hmMinistry #hmMinOpen, #hmQuarter .linkbtn.inline { position:relative; min-height:32px; }
+.removeX, #dhMore, .hmGoals .wgActions .linkbtn.inline, #hmAllTasks, #hmMinOpen, #hmQuarter .linkbtn.inline, .goalsWeekSwitch button { position:relative; }
+.removeX::before, #qaEditBtn::before, #dashCustomizeBtn::before, #dhMore::before, .hmGoals .wgActions .linkbtn.inline::before, #hmAllTasks::before, #hmMinOpen::before, #hmQuarter .linkbtn.inline::before {
+  content:""; position:absolute; inset:50% auto auto 50%; width:max(100%, 44px); height:max(100%, 44px); translate:-50% -50%; }
+.goalsWeekSwitch button { min-height:40px; }
+.hmTask input[type="checkbox"] { width:24px; height:24px; }
+#hmQuarter [data-rkaddbtn], #hmMinistry #hmMinToday, #hmGameRock .btn { background:transparent; color:var(--accent); border:1.5px solid var(--accent); box-shadow:none; }

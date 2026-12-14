@@ -1653,7 +1653,9 @@ function goalsCardHtml(wk, compact){   // compact: My Home's own (56-home.js) â€
   if(written.length){
     written.forEach(function(g,i){
       var gp=goalItemPct(g);
-      var editing = S.goalEditIdx===i;
+      var editing = S.goalEditIdx===i, shut = compact && !editing && S.hmGoalOpen!==i;
+      if(shut){ h+='<button type="button" class="wgRow wgShut'+(gp>=100?' done':'')+'" data-hmgoalopen="'+i+'" aria-expanded="false">'+ringHtml(gp)+
+        '<span class="goalBody"><span class="wgTop"><span class="wgText">'+esc(g.text)+'</span><span class="wgPct" style="color:'+pctColor(gp)+'">'+gp+'%</span></span></span></button>'; return; }
       h+='<div class="wgRow'+(gp>=100?' done':'')+'">'+
         ringHtml(gp)+
         '<div class="goalBody">'+
@@ -1668,8 +1670,10 @@ function goalsCardHtml(wk, compact){   // compact: My Home's own (56-home.js) â€
             ' aria-label="'+esc(t('Progress'))+': '+esc(g.text)+'">')+
           '<div class="wgActions">'+
             (editing
-              ? '<button class="linkbtn inline" data-goaleditsave="'+i+'">'+esc(t('Save'))+'</button>'+
+              ? (compact ? '<button class="linkbtn inline wgRemove" data-goalremove="'+i+'">'+esc(t('Remove goal'))+'</button><span style="flex:1"></span>' : '')+
+                '<button class="linkbtn inline" data-goaleditsave="'+i+'">'+esc(t('Save'))+'</button>'+
                 '<button class="linkbtn inline" data-goaleditcancel="'+i+'">'+esc(t('Cancel'))+'</button>'
+              : compact ? '<button class="linkbtn inline" data-goaledit="'+i+'">âœŽ '+esc(t('Edit'))+'</button><button class="linkbtn inline" data-hmgoalshut="'+i+'">'+esc(t('Done'))+'</button>'
               : '<button class="removeX" data-goaledit="'+i+'" aria-label="'+esc(t('Edit goal text'))+'">'+
                   '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg></button>'+
                 '<button class="removeX" data-goalremove="'+i+'" aria-label="'+esc(t('Remove goal'))+'">'+
