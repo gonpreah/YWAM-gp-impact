@@ -1293,10 +1293,10 @@ function dtsAdvCardHtml_(a){
   var h='<div class="card dtsAdvCard" data-dtsadv="'+esc(a.id)+'" data-dtsadvkind="'+(a.kind==='aba'?'aba':'cash')+'"><h3 style="margin:0">'+(a.kind==='aba'?'🏦 '+esc(gpT('{money} ABA advance',{money:dtsMoney2_(a.amt)})):'💵 '+esc(gpT('{money} cash advance',{money:dtsMoney2_(a.amt)})))+'</h3>'+
     '<p class="sub" style="margin:2px 0 0">'+esc([a.who, a.kind==='aba'&&a.to ? gpT('sent to {to}',{to:a.to}) : '', gpT('given {day}',{day:fmtDayShort_(a.date)}), days===1 ? t('1 day out') : gpT('{n} days out',{n:days})].filter(Boolean).join(' · '))+'</p>'+
     (a.memo ? '<p class="dtsAdvMemo">“'+esc(a.memo)+'”</p>' : '')+dtsAdvSumHtml_(n)+dtsMeter_(t('Spent from it'), n.spent, n.amt, 'dtsAdvMeter_'+a.id, true)+
-    dtsAdvTblHtml_(a, true);
+    dtsAdvTblHtml_(a, true)+(dtsAdvSpends_(a).length ? '<p class="hint" id="dtsAdvEditHint_'+esc(a.id)+'" style="margin:6px 0 0">✏️ '+esc(t('Tap a spend to change or delete it.'))+'</p>' : '');
   if(n.noRec) h+='<p class="hint dtsAdvRcNote">🧾 '+esc(n.noRec===1 ? t('One spend still needs a receipt — tick its box when you have it.') : gpT('{n} spends still need a receipt — tick each box when you have it.',{n:n.noRec}))+'</p>';
   h+=(f && f.advId===a.id) ? dtsAdvFormHtml_(f) : '<div class="dtsBtns"><button class="btn small dtsAdd" data-dtsadvadd="'+esc(a.id)+'">＋ '+esc(t('Log a spend'))+'</button></div>';
-  h+='<p class="hint" style="margin:8px 0 0">'+esc(n.left<0 ? gpT('You’ve spent {money} more than the advance. Bring the receipts to the Finance office — once they settle it, these spends become expenses.',{money:dtsMoney2_(-n.left)}) :
+  h+='<p class="hint" style="margin:8px 0 0">'+esc(n.left<0 ? gpT('You’ve spent {money} more than the advance. Bring the receipts to the Finance office — once they settle it, these spends become expenses.',{money:dtsMoney2_(-n.left)})+' '+t('That’s fine — your own money or the exchange rate. The finance office sorts it out when they settle it.') :
     n.left===0 && n.spent ? t('All of it is spent. Bring the receipts to the Finance office — once they settle it, these spends become expenses.') :
     gpT('Bring the receipts and the {money} left over to the Finance office — once they settle it, these spends become expenses.',{money:dtsMoney2_(n.left)}))+'</p>';
   return h+'</div>';

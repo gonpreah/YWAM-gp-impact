@@ -140,6 +140,41 @@ function kfExpPageHtml_(D){
     kfBillsHtml_(D)+kfOtherHtml_(D)+kfFfHtml_(D)+kfFromAdvHtml_(D)+(r.adv ? kfAdvHtml_(D) : '')+'</section>';
 }
 /* ---- the advances the finance office gives the kitchen in the finance tool (fund "Kitchen") ---- */
+/* ---- A spend logged on an advance: change it or delete it (Dec 2026, Uriah: "if they make a mistake they can edit it or
+   delete it"), shared by Kitchen, Hospitality and YDC Finance. p is the page's prefix (kf / hf / yf): S[p].open['adv:<id>']
+   is true for a new spend and 'e:<spendId>' while one is being changed; the form is data-<p>spf="<advId>" with data-spid.
+   A spend may take the advance over what was given — the person's own money, or the exchange rate; the office sorts it out. */
+function advSpRowHtml_(p, a, x, can, catName, tick){
+  var ed=S[p].open['adv:'+a.id]==='e:'+x.id;
+  return '<div class="kfRow'+(ed?' editing':'')+'" data-advsprow="'+esc(a.id)+'|'+esc(x.id)+'"><div>'+esc(catName)+(x.memo?' · '+esc(x.memo):'')+'<div class="kfSub">'+esc(kfDay_(x.date))+tick+'</div></div>'+
+    '<div class="kfAmt"><b>'+kfUsd_(x.amt)+'</b>'+(can ? '<span class="advSpBtns"><button type="button" class="kfDel" data-'+p+'spedit="'+esc(a.id)+'|'+esc(x.id)+'">'+esc(t('Edit'))+'</button>'+
+      '<button type="button" class="kfDel" data-'+p+'spdel="'+esc(a.id)+'|'+esc(x.id)+'">'+esc(t('Delete'))+'</button></span>' : '')+'</div></div>';
+}
+function advSpFormHtml_(p, a, chips, today, extra){
+  var st=S[p].open['adv:'+a.id], eid=typeof st==='string' && st.indexOf('e:')===0 ? st.slice(2) : '';
+  var x=eid ? (a.spends||[]).filter(function(r){ return r.id===eid; })[0] : null, id=esc(a.id);
+  return '<form class="kfForm kfSpF" data-'+p+'spf="'+id+'"'+(x?' data-spid="'+esc(x.id)+'"':'')+' novalidate>'+(x ? '<h4 class="advSpEditH">✏️ '+esc(t('Change this spend'))+'</h4>' : '')+chips+
+    '<div class="kfTwo kfAmtRow"><input id="'+p+'SpA_'+id+'" inputmode="decimal" placeholder="'+esc(t('$ amount'))+'" aria-label="'+esc(t('Amount in US dollars'))+'" value="'+(x?esc(String(x.amt)):'')+'"><input id="'+p+'SpM_'+id+'" maxlength="80" placeholder="'+esc(t('What (optional)'))+'" aria-label="'+esc(t('What was bought'))+'" value="'+(x?esc(x.memo||''):'')+'"></div>'+
+    '<div class="kfTwo"><label>'+esc(t('Day'))+'<input type="date" id="'+p+'SpD_'+id+'" value="'+esc(x?x.date:today)+'" max="'+esc(today)+'"></label><label class="kfChk"><input type="checkbox" id="'+p+'SpR_'+id+'"'+(!x||x.rec?' checked':'')+'> '+esc(t('Got a receipt'))+'</label></div>'+(extra||'')+
+    '<div class="kfTwo"><button type="button" class="btn ghost" data-'+p+'close="adv:'+id+'">'+esc(t('Cancel'))+'</button><button type="submit" class="btn">'+esc(x?t('Save'):t('Add'))+'</button></div></form>';
+}
+function advSpOverHint_(left, aba){
+  return left<0 ? gpT('You’ve spent {a} more than the advance.',{a:kfUsd_(-left)})+' '+t('That’s fine — your own money or the exchange rate. The finance office sorts it out when they settle it.')
+    : aba ? gpT('Bring the receipts to the finance office; the {a} left stays in the joint ABA until they settle it.',{a:kfUsd_(left)}) : gpT('Bring the receipts and the {a} left over to the finance office.',{a:kfUsd_(left)});
+}
+function advSpBind_(P, p, save){
+  P.querySelectorAll('[data-'+p+'spedit]').forEach(function(b){ b.onclick=function(){ var q=b.getAttribute('data-'+p+'spedit').split('|');
+    var a=((S[p].data||{}).advances||[]).filter(function(r){ return r.id===q[0]; })[0], x=a && (a.spends||[]).filter(function(r){ return r.id===q[1]; })[0];
+    if(!x) return; S[p].open['adv:'+q[0]]='e:'+q[1]; if(x.cat) S[p].cat.sp=x.cat; render();
+    var f=document.getElementById(p+'SpA_'+q[0]); if(f){ if(f.scrollIntoView) f.scrollIntoView({ block:'center' }); f.focus(); } }; });
+  P.querySelectorAll('[data-'+p+'spdel]').forEach(function(b){ b.onclick=function(){
+    if(!b.getAttribute('data-sure')){ b.setAttribute('data-sure','1'); b.textContent=t('Tap again to delete'); b.classList.add('sure'); return; }
+    var q=b.getAttribute('data-'+p+'spdel').split('|'); save('advSpendDel', { advanceId:q[0], id:q[1] }, function(){ if(S[p].open['adv:'+q[0]]==='e:'+q[1]) S[p].open['adv:'+q[0]]=false; }); }; });
+  P.querySelectorAll('[data-'+p+'spf]').forEach(function(fm){ fm.onsubmit=function(e){ e.preventDefault(); var id=fm.getAttribute('data-'+p+'spf'), v=kfNum_(p+'SpA_'+id);
+    if(!(v>0)) return kfFail_(p+'SpA_'+id, t('Type an amount above zero.'));
+    var o={ advanceId:id, cat:S[p].cat.sp, amt:v, memo:kfVal_(p+'SpM_'+id), date:kfVal_(p+'SpD_'+id), rec:kfChecked_(p+'SpR_'+id) }, sid=fm.getAttribute('data-spid'); if(sid) o.id=sid;
+    save('advSpend', o, function(){ S[p].open['adv:'+id]=false; }); }; });
+}
 /* a cash advance is handed over in cash; an ABA advance is sent to a joint ABA (e.g. the Kitchen joint ABA) — the finance tool says which */
 function kfAdvAba_(a){ return a && a.kind==='aba'; }
 function kfAdvTitle_(a){ return kfAdvAba_(a) ? gpT('{a} ABA advance',{a:kfUsd_(a.amt)}) : gpT('{a} cash advance',{a:kfUsd_(a.amt)}); }
@@ -151,17 +186,12 @@ function kfAdvCardHtml_(D, a){
     (a.memo ? '<p class="kfMemo">“'+esc(a.memo)+'”</p>' : '')+
     '<div class="kfSum3"><div><span>'+esc(t('Advanced'))+'</span><b>'+kfUsd_(a.amt)+'</b></div><div><span>'+esc(t('Spent'))+'</span><b>'+kfUsd_(a.spent)+'</b></div><div class="'+(left<0?'over':'left')+'"><span>'+esc(left<0?t('Over'):t('Left over'))+'</span><b>'+kfUsd_(Math.abs(left))+'</b></div></div>'+
     '<div class="kfBar"><i class="'+(left<0?'over':'')+'" style="width:'+pct+'%"></i></div>';
-  h+=a.spends.slice().reverse().map(function(x){
-    return '<div class="kfRow"><div>'+esc(t(KF_CAT_NAMES[x.cat]||'Other'))+(x.memo?' · '+esc(x.memo):'')+'<div class="kfSub">'+esc(kfDay_(x.date))+' · <label class="kfRc'+(x.rec?'':' none')+'"><input type="checkbox" data-kfsprec="'+esc(a.id)+'|'+esc(x.id)+'"'+(x.rec?' checked':'')+(can?'':' disabled')+'> '+esc(t('receipt'))+'</label></div></div>'+
-      '<div class="kfAmt"><b>'+kfUsd_(x.amt)+'</b>'+(can?'<button type="button" class="kfDel" data-kfspdel="'+esc(a.id)+'|'+esc(x.id)+'">'+esc(t('Delete'))+'</button>':'')+'</div></div>'; }).join('');
+  h+=a.spends.slice().reverse().map(function(x){ return advSpRowHtml_('kf', a, x, can, t(KF_CAT_NAMES[x.cat]||'Other'), ' · <label class="kfRc'+(x.rec?'':' none')+'"><input type="checkbox" data-kfsprec="'+esc(a.id)+'|'+esc(x.id)+'"'+(x.rec?' checked':'')+(can?'':' disabled')+'> '+esc(t('receipt'))+'</label>'); }).join('');
   if(!a.spends.length) h+='<p class="hint">'+esc(t('Nothing logged from it yet.'))+'</p>';
   if(noRec) h+='<p class="kfWarn">🧾 '+esc(gpT('{n} without a receipt — tick it when you have it.',{n:noRec}))+'</p>';
-  if(can) h+=S.kf.open['adv:'+a.id] ? '<form class="kfForm kfSpF" data-kfspf="'+esc(a.id)+'" novalidate>'+kfCatChips_('sp')+
-      '<div class="kfTwo kfAmtRow"><input id="kfSpA_'+esc(a.id)+'" inputmode="decimal" placeholder="'+esc(t('$ amount'))+'" aria-label="'+esc(t('Amount in US dollars'))+'"><input id="kfSpM_'+esc(a.id)+'" maxlength="80" placeholder="'+esc(t('What (optional)'))+'" aria-label="'+esc(t('What was bought'))+'"></div>'+
-      '<div class="kfTwo"><label>'+esc(t('Day'))+'<input type="date" id="kfSpD_'+esc(a.id)+'" value="'+(new Date(Date.now()+7*3600000)).toISOString().slice(0,10)+'"></label><label class="kfChk"><input type="checkbox" id="kfSpR_'+esc(a.id)+'" checked> '+esc(t('Got a receipt'))+'</label></div>'+kfRielHint_()+
-      '<div class="kfTwo"><button type="button" class="btn ghost" data-kfclose="adv:'+esc(a.id)+'">'+esc(t('Cancel'))+'</button><button type="submit" class="btn">'+esc(t('Add'))+'</button></div></form>'
+  if(can) h+=S.kf.open['adv:'+a.id] ? advSpFormHtml_('kf', a, kfCatChips_('sp'), (new Date(Date.now()+7*3600000)).toISOString().slice(0,10), kfRielHint_())
     : '<button type="button" class="btn ghost kfAdd" data-kfopen="adv:'+esc(a.id)+'">＋ '+esc(t('Log a spend'))+'</button>';
-  h+='<p class="hint">'+esc(left<0 ? gpT('You’ve spent {a} more than the advance.',{a:kfUsd_(-left)}) : kfAdvAba_(a) ? gpT('Bring the receipts to the finance office; the {a} left stays in the joint ABA until they settle it.',{a:kfUsd_(left)}) : gpT('Bring the receipts and the {a} left over to the finance office.',{a:kfUsd_(left)}))+' '+esc(t('Once they settle it, these spends count in Expenses.'))+'</p></div>';
+  h+='<p class="hint">'+esc(advSpOverHint_(left, kfAdvAba_(a)))+' '+esc(t('Once they settle it, these spends count in Expenses.'))+'</p></div>';
   return h;
 }
 function kfAdvPageHtml_(D){
@@ -398,12 +428,7 @@ function bindKf_(){
     render(); kfHeadsChanged_(); }; });
   P.querySelectorAll('[data-kftick]').forEach(function(c){ c.onchange=function(){ var p=c.getAttribute('data-kftick').split('|'); kfSave_('tick', { list:p[0], id:p[1], on:c.checked }); }; });
   P.querySelectorAll('[data-kfsprec]').forEach(function(c){ c.onchange=function(){ var p=c.getAttribute('data-kfsprec').split('|'); kfSave_('advSpendRec', { advanceId:p[0], id:p[1], on:c.checked }); }; });
-  P.querySelectorAll('[data-kfspdel]').forEach(function(b){ b.onclick=function(){
-    if(!b.getAttribute('data-sure')){ b.setAttribute('data-sure','1'); b.textContent=t('Tap again to delete'); b.classList.add('sure'); return; }
-    var p=b.getAttribute('data-kfspdel').split('|'); kfSave_('advSpendDel', { advanceId:p[0], id:p[1] }); }; });
-  P.querySelectorAll('[data-kfspf]').forEach(function(f){ f.onsubmit=function(e){ e.preventDefault(); var id=f.getAttribute('data-kfspf'), v=kfNum_('kfSpA_'+id);
-    if(!(v>0)) return kfFail_('kfSpA_'+id, t('Type an amount above zero.'));
-    kfSave_('advSpend', { advanceId:id, cat:S.kf.cat.sp, amt:v, memo:kfVal_('kfSpM_'+id), date:kfVal_('kfSpD_'+id), rec:kfChecked_('kfSpR_'+id) }, function(){ S.kf.open['adv:'+id]=false; }); }; });
+  advSpBind_(P, 'kf', kfSave_);
   P.querySelectorAll('[data-kfstp]').forEach(function(b){ b.onclick=function(){ S.kf.st.p=b.getAttribute('data-kfstp'); if(S.kf.st.p==='quarter') S.kf.st.i=Math.min(S.kf.st.i, 3); if(S.kf.st.p==='month' && S.kf.st.i>11) S.kf.st.i=11; render(); }; });
   P.querySelectorAll('[data-kfsti]').forEach(function(b){ b.onclick=function(){ kfStStep_(Number(b.getAttribute('data-kfsti'))); render(); }; });
   ['kfStFrom','kfStTo'].forEach(function(id){ var el=document.getElementById(id); if(el) el.onchange=function(){ if(!el.value) return; S.kf.st[id==='kfStFrom'?'from':'to']=el.value; render(); }; });

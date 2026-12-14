@@ -162,6 +162,15 @@ ok('a spend from it: $100 advanced, $21 spent, $79 left over', /Advanced \$100 S
 ok('without a receipt it says so', /without a receipt/.test(await txt(page, '[data-kfadv="adv1"]')));
 await page.check('[data-kfsprec="adv1|' + mem['kitchenFin:siemreap'].advSpends.adv1.spends[0].id + '"]'); await page.waitForTimeout(800);
 ok('ticking the receipt saves', mem['kitchenFin:siemreap'].advSpends.adv1.spends[0].rec === true);
+{ const sid = mem['kitchenFin:siemreap'].advSpends.adv1.spends[0].id;
+  await page.click('[data-kfspedit="adv1|' + sid + '"]');
+  ok('Edit opens the form filled in, on that spend', await page.$eval('#kfSpA_adv1', i => i.value) === '21' && await page.$eval('#kfSpM_adv1', i => i.value) === 'Drinking water' && !!(await page.$('[data-kfspf="adv1"][data-spid="' + sid + '"]')));
+  await page.fill('#kfSpA_adv1', '121'); await page.click('[data-kfspf="adv1"] button[type=submit]'); await page.waitForTimeout(800);
+  const e = mem['kitchenFin:siemreap'].advSpends.adv1.spends;
+  ok('saved in place: still one spend, now $121', e.length === 1 && e[0].amt === 121);
+  ok('over the advance is allowed and said kindly', /Over \$21/.test(await txt(page, '[data-kfadv="adv1"] .kfSum3')) && /That’s fine/.test(await txt(page, '[data-kfadv="adv1"]')));
+  await page.click('[data-kfspedit="adv1|' + sid + '"]'); await page.fill('#kfSpA_adv1', '21'); await page.click('[data-kfspf="adv1"] button[type=submit]'); await page.waitForTimeout(800);
+  ok('and changed back', mem['kitchenFin:siemreap'].advSpends.adv1.spends[0].amt === 21); }
 await sub('exp');
 ok('an open advance isn’t in Expenses yet', !(await page.$('#kfFromAdv')));
 mem['fin2:siemreap'].state.advances[0].settled = { date: today, spent: 21, returned: 79 };

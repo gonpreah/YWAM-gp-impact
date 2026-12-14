@@ -7171,3 +7171,8 @@ body:has(.orWkBox.full) nav.bottom { display:none; }
 .orDayDot.on { background:var(--accent); border-color:var(--accent); color:var(--accentInk); }
 .orRepeat .orUntil { margin-top:10px; }
 @media (max-width:359px) { .orDayDot { font-size:10.5px; } }
+
+/* a spend on an advance: Edit and Delete side by side; the row being changed marked (32-kitchen.js advSpRowHtml_) */
+.advSpBtns { display:flex; gap:12px; justify-content:flex-end; }
+.kfRow.editing { background:var(--tint, rgba(31,68,255,.06)); border-radius:8px; }
+.advSpEditH { margin:0 0 6px; font-size:14px; }

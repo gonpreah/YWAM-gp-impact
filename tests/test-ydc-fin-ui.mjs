@@ -141,6 +141,15 @@ await sub('adv');
 await page.click('[data-yfopen="adv:ya1"]'); await page.click('[data-yfcat="sp|snacks"]'); await page.fill('#yfSpA_ya1', '42'); await page.fill('#yfSpM_ya1', 'Snacks and drinks');
 await page.click('[data-yfspf="ya1"] button[type=submit]'); await page.waitForTimeout(900);
 ok('a spend from the cash advance: $100 advanced, $42 spent, $58 left', /Advanced \$100 Spent \$42 Left over \$58/.test(await txt(page, '[data-yfadv="ya1"] .kfSum3')), await txt(page, '[data-yfadv="ya1"] .kfSum3'));
+await page.click('[data-yfopen="adv:ya1"]'); await page.fill('#yfSpA_ya1', '80'); await page.fill('#yfSpM_ya1', 'Own money too');
+await page.click('[data-yfspf="ya1"] button[type=submit]'); await page.waitForTimeout(900);
+ok('spends may go over the advance', /Over \$22/.test(await txt(page, '[data-yfadv="ya1"] .kfSum3')) && /That’s fine/.test(await txt(page, '[data-yfadv="ya1"]')));
+{ const L = () => mem['ydcFin:siemreap'].advSpends.ya1.spends, extra = L()[1].id, first = L()[0].id;
+  await page.click('[data-yfspdel="ya1|' + extra + '"]'); ok('Delete asks for a second tap', L().length === 2);
+  await page.click('[data-yfspdel="ya1|' + extra + '"]'); await page.waitForTimeout(900);
+  ok('a spend can be deleted', L().length === 1);
+  await page.click('[data-yfspedit="ya1|' + first + '"]'); await page.fill('#yfSpM_ya1', 'Snacks, drinks and cups'); await page.click('[data-yfspf="ya1"] button[type=submit]'); await page.waitForTimeout(900);
+  ok('a spend can be edited', L().length === 1 && L()[0].memo === 'Snacks, drinks and cups' && L()[0].amt === 42); }
 
 console.log('=== other income ===');
 await sub('inc');

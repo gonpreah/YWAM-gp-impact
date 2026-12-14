@@ -107,6 +107,11 @@ const hb = r.advances.filter(a => a.id === 'hb1')[0];
 ok('a spend is logged on the ABA advance', hb.spent === 120 && hb.spends[0].cat === 'linen');
 r = await save(H, 'advSpendRec', { advanceId: 'hb1', id: hb.spends[0].id, on: true });
 ok('its receipt can be ticked', r.advances.filter(a => a.id === 'hb1')[0].spends[0].rec === true);
+{ const sid = r.advances.filter(a => a.id === 'hb1')[0].spends[0].id;
+  r = await save(H, 'advSpend', { advanceId: 'hb1', id: sid, cat: 'linen', amt: 300, memo: 'Bedsheets and towels' });
+  const e = r.advances.filter(a => a.id === 'hb1')[0];
+  ok('a spend can be changed, and may go over the advance', e.spends.length === 1 && e.spent === 300 && e.spends[0].memo === 'Bedsheets and towels');
+  r = await save(H, 'advSpend', { advanceId: 'hb1', id: sid, cat: 'linen', amt: 120, memo: 'Bedsheets' }); }
 const before = r.hist.filter(x => x.month === M)[0].spent;
 ok('an open advance isn’t in the month’s spending yet', r.fromAdv.length === 0);
 mem['fin2:siemreap'].state.advances[1].settled = { date: today, spent: 120, returned: 130 };
