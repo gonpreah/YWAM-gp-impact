@@ -231,12 +231,12 @@ function lmSettingsHtml_(){
 /* ---------- the scorecard (its ids keep "score") ---------- */
 function lmScoreRowHtml_(m, meeting){
   var M=lmM_(), wks=M.weeks, h='<div class="card slim lmScoreRow" data-lmscore="'+esc(m.id)+'"><div class="lmRowHead"><div style="min-width:0"><b class="lmName">'+esc(m.name)+'</b>'+
-    '<div class="rowSub">'+(m.owner ? '👤 '+esc(lmFirst_(m.owner))+' · ' : '')+esc(lmGoalText_(m))+(m.src==='metric' && m.metric ? ' · 🔗 '+esc((m.metric.campus ? campusName(m.metric.campus)+' › ' : '')+t(m.metric.ministry)+' › '+t(m.metric.metric)) : '')+'</div></div>'+
+    '<div class="rowSub">'+(m.owner ? '👤 '+esc(lmFirst_(m.owner))+' · ' : '')+esc(lmGoalText_(m))+(m.src==='metric' && m.metric ? ' · 🔗 '+esc((m.metric.campus ? campusName(m.metric.campus)+' › ' : '')+t(m.metric.ministry)+' › '+t(m.metric.metric)) : '')+(m.src==='app' ? ' · 📱 '+esc(t('Counted by the app')) : '')+'</div></div>'+
     (meeting ? '' : '<button class="linkbtn inline" data-lmscoreedit="'+esc(m.id)+'">'+esc(t('Edit'))+'</button>')+'</div>';
   var cell=function(w, i){
     var v=m.vals ? m.vals[w.key] : null, on=lmOn_(m, v), lab=i===0 ? t('This week') : i===1 ? t('Last week') : gpT('W{n}',{n:w.week});
     return '<div class="lmWk'+(on===true?' on':on===false?' off':'')+'"><span class="lmWkLab">'+esc(lab)+'</span>'+
-      (m.src==='metric' || gpNoTyping_() ? '<span class="lmWkVal">'+esc(lmNum_(v))+'</span>' : '<input type="text" inputmode="decimal" class="lmWkIn" data-lmval="'+esc(m.id)+'|'+esc(w.key)+'" value="'+esc(v==null?'':v)+'" aria-label="'+esc(m.name+' — '+lab)+'">')+
+      (m.src==='metric' || m.src==='app' || gpNoTyping_() ? '<span class="lmWkVal">'+esc(lmNum_(v))+'</span>' : '<input type="text" inputmode="decimal" class="lmWkIn" data-lmval="'+esc(m.id)+'|'+esc(w.key)+'" value="'+esc(v==null?'':v)+'" aria-label="'+esc(m.name+' — '+lab)+'">')+
       '<span class="lmMark" aria-label="'+esc(on===true ? t('On track') : on===false ? t('Off track') : '')+'">'+(on===true?'✓':on===false?'✗':'·')+'</span></div>';
   };
   if(meeting){
@@ -268,7 +268,12 @@ function lmScoreFormHtml_(){
     '<label class="f">'+esc(t('Goal'))+'</label><div class="lmAddRow"><select data-lmsf="dir" data-lmre="1" aria-label="'+esc(t('At least or at most'))+'">'+opt('gte', f.dir, t('At least (≥)'))+opt('lte', f.dir, t('At most (≤)'))+'</select>'+
     '<input type="text" inputmode="decimal" data-lmsf="goal" value="'+esc(f.goal==null?'':f.goal)+'" placeholder="'+esc(t('a number'))+'" aria-label="'+esc(t('Goal'))+'"></div>'+
     '<label class="f">'+esc(t('Where does the number come from?'))+'</label><div class="leadFilters">'+(gpNoTyping_() ? '' : '<button class="leadSeg'+(f.src!=='metric'?' on':'')+'" data-lmsrc="manual">✏️ '+esc(t('We type it each week'))+'</button>')+
-    '<button class="leadSeg'+(f.src==='metric'?' on':'')+'" data-lmsrc="metric">🔗 '+esc(t('A ministry’s number'))+'</button></div>';
+    '<button class="leadSeg'+(f.src==='metric'?' on':'')+'" data-lmsrc="metric">🔗 '+esc(t('A ministry’s number'))+'</button>'+
+    (brOn_() ? '' : '<button class="leadSeg'+(f.src==='app'?' on':'')+'" data-lmsrc="app">📱 '+esc(t('Counted by the app'))+'</button>')+'</div>';
+  if(f.src==='app'){
+    h+='<select data-lmsf="app" aria-label="'+esc(t('Which number'))+'"><option value="">'+esc(t('— which number —'))+'</option>'+(lmM_().appScore||[]).map(function(a){ return opt(a.key, f.app, t(a.name)); }).join('')+'</select>'+
+      '<p class="hint" style="margin:4px 0 0">'+esc(t('It counts itself from what people already do in the app — nothing to type.'))+'</p>';
+  }
   if(f.src==='metric'){
     if(brOn_()) h+='<select data-lmsf="campus" data-lmre="1" aria-label="'+esc(t('Campus'))+'">'+CAMPUSES.map(function(c){ return opt(c.id, cam, t(c.name)); }).join('')+'</select>';   // the board's scorecard takes a number from either campus
     h+='<select data-lmsf="dept" data-lmre="1" aria-label="'+esc(t('Department'))+'"><option value="">'+esc(t('— department —'))+'</option>'+Object.keys(deps).map(function(d){ return opt(d, f.dept, t(d)); }).join('')+'</select>'+
@@ -575,16 +580,17 @@ function bindMeeting_(){
   /* scorecard */
   id('lmScoreAdd', function(){ T.scoreForm={ id:'', name:'', owner:'', goal:'', dir:'gte', src:gpNoTyping_() ? 'metric' : 'manual', dept:'', ministry:'', metric:'' }; render(); });
   on('[data-lmscoreedit]', function(b){ var m=M.score.filter(function(x){ return x.id===b.getAttribute('data-lmscoreedit'); })[0]; if(!m) return;
-    T.scoreForm={ id:m.id, name:m.name, owner:m.owner||'', goal:m.goal==null?'':m.goal, dir:m.dir, src:m.src, campus:m.metric?m.metric.campus||'':'', dept:m.metric?m.metric.dept:'', ministry:m.metric?m.metric.ministry:'', metric:m.metric?m.metric.metric:'' }; render(); });
+    T.scoreForm={ id:m.id, name:m.name, owner:m.owner||'', goal:m.goal==null?'':m.goal, dir:m.dir, src:m.src, app:m.app||'', campus:m.metric?m.metric.campus||'':'', dept:m.metric?m.metric.dept:'', ministry:m.metric?m.metric.ministry:'', metric:m.metric?m.metric.metric:'' }; render(); });
   root.querySelectorAll('[data-lmsf]').forEach(function(el){ var k=el.getAttribute('data-lmsf'), f=T.scoreForm; if(!f) return;
-    var set=function(){ f[k]=el.value; if(k==='campus'){ f.dept=''; f.ministry=''; f.metric=''; } if(k==='dept'){ f.ministry=''; f.metric=''; } if(k==='ministry') f.metric=''; if(el.getAttribute('data-lmre')) render(); };
+    var set=function(){ f[k]=el.value; if(k==='app' && !String(f.name||'').trim()){ var a=(M.appScore||[]).filter(function(x){ return x.key===el.value; })[0]; if(a){ f.name=a.name; render(); return; } } if(k==='campus'){ f.dept=''; f.ministry=''; f.metric=''; } if(k==='dept'){ f.ministry=''; f.metric=''; } if(k==='ministry') f.metric=''; if(el.getAttribute('data-lmre')) render(); };
     if(el.tagName==='SELECT') el.onchange=set; else el.oninput=set; });
   on('[data-lmsrc]', function(b){ T.scoreForm.src=b.getAttribute('data-lmsrc'); render(); });
   id('lmScoreCancel', function(){ T.scoreForm=null; render(); });
   id('lmScoreSave', function(){ var f=T.scoreForm;
     if(!String(f.name||'').trim()){ showMsg(t('Give it a name first.')); return; }
     if(f.src==='metric' && !(f.dept && f.ministry && f.metric)){ showMsg(t('Pick the department, the ministry and the number.')); return; }
-    lmCall_('saveLeadScore',[{ id:f.id, name:f.name, owner:f.owner, goal:String(f.goal).replace(/,/g,''), dir:f.dir, src:f.src, metric:{ campus:brOn_() ? (f.campus || CAMPUSES[0].id) : '', dept:f.dept, ministry:f.ministry, metric:f.metric } }], function(){ T.scoreForm=null; showMsg(t('Saved')); }); });
+    if(f.src==='app' && !f.app){ showMsg(t('Pick which number the app counts.')); return; }
+    lmCall_('saveLeadScore',[{ id:f.id, name:f.name, owner:f.owner, goal:String(f.goal).replace(/,/g,''), dir:f.dir, src:f.src, app:f.app||'', metric:{ campus:brOn_() ? (f.campus || CAMPUSES[0].id) : '', dept:f.dept, ministry:f.ministry, metric:f.metric } }], function(){ T.scoreForm=null; showMsg(t('Saved')); }); });
   id('lmScoreDel', function(){ if(!gpAsk_(t('Take this number off the scorecard? Its weeks of numbers go with it.'))) return; lmCall_('deleteLeadScore',[T.scoreForm.id], function(){ T.scoreForm=null; }); });
   root.querySelectorAll('[data-lmval]').forEach(function(el){ el.onchange=function(){ var p=el.getAttribute('data-lmval').split('|'); lmCall_('saveLeadScoreValue',[p[0], p[1], el.value.trim()]); }; });
   on('[data-lmscoredrop]', function(b){ var m=M.score.filter(function(x){ return x.id===b.getAttribute('data-lmscoredrop'); })[0]; if(!m) return; var w=M.weeks[1]||M.weeks[0], v=m.vals[w.key];

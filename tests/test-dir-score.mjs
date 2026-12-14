@@ -66,5 +66,36 @@ ok('the boot carries it to the director', !!(B.dirScore && B.dirScore.groups && 
 const Bm = await call('getMyBoot', 'mem', '1234');
 ok('… and to nobody else', Bm.dirScore === null || Bm.dirScore === undefined);
 ok('nothing in it names a person', !/Ian|Ira|Kim|Una|Abroad|Khmer/.test(JSON.stringify(I) + JSON.stringify(N)));
+
+/* ---- the leadership meeting's scorecard: numbers counted by the app, and Poipet's one-time set-up (runPoipetEos) ---- */
+const today = new Date(Date.now() + 7 * 3600e3).toISOString().slice(0, 10);
+mem.staff.push(
+  mk({ id: 'pcd', name: 'Pia Poipet', username: 'pcd', campus: 'poipet', dept: 'Campus Leadership', ministry: 'Campus Director', country: 'Australia', isAdmin: false }),
+  mk({ id: 'p1', name: 'Pov One', username: 'p1', campus: 'poipet', leads: ['Youth Education|Sports'] }),
+  mk({ id: 'p2', name: 'Pat Two', username: 'p2', campus: 'poipet', country: 'Kenya' }));
+mem.oneOnOnes.push({ id: 'po1', fromId: 'p1', toId: 'pcd', menteeId: 'p1', status: 'held', heldOn: today });
+mem.lastSeen.days.p1 = [today]; mem.lastSeen.days.p2 = [today];
+const E = await api.runPoipetEos();
+ok('Poipet’s set-up adds the app’s scorecard numbers and five example rocks', E.ok && E.score === 10 && E.rocks === 5, E);
+const E2 = await api.runPoipetEos();
+ok('… and runs only once', E2.skipped === 'done', E2);
+const E3 = await api.runPoipetEos({ force: true });
+ok('… adds nothing twice even when run again', E3.ok && E3.score === 0 && E3.rocks === 0, E3);
+const LM2 = await call('getLeadMeeting', 'pcd', '1234');
+const row = (k) => (LM2.score || []).find((m) => m.app === k), wk = LM2.weeks && LM2.weeks[0].key;
+ok('the meeting shows them, counted by the app', LM2.ok && (LM2.score || []).length === 10 && (LM2.score || []).every((m) => m.src === 'app'), LM2.score);
+ok('… staff by where they are from, this week', row('staff:intl').vals[wk] === 2 && row('staff:nat').vals[wk] === 1, [row('staff:intl'), row('staff:nat')]);
+ok('… this week’s 1-on-1s and who used the app', row('oo:nat').vals[wk] === 1 && row('oo:intl').vals[wk] === 0 && row('app').vals[wk] === 2);
+ok('… ministries with a leader', row('leaders').vals[wk] === 1);
+ok('… with goals set, debt at most 0', row('oo:nat').goal === 1 && row('debt:intl').dir === 'lte' && row('debt:intl').goal === 0);
+ok('… and the list of what can be counted', Array.isArray(LM2.appScore) && LM2.appScore.length === 10);
+ok('the example rocks are leadership’s, this quarter, marked as examples', (LM2.rocks || []).length === 5 && LM2.rocks.every((r) => /\(example\)$/.test(r.title) && r.q === LM2.q));
+const T = await call('saveLeadScoreValue', 'pcd', '1234', row('app').id, wk, '7');
+ok('a number the app counts can’t be typed over', T.ok === false && T.err === 'linked', T);
+const A = await call('saveLeadScore', 'icd', '1234', { name: 'Check-ins', src: 'app', app: 'checkin', goal: 5 });
+ok('Siem Reap can add one too', A.ok && A.score.some((m) => m.src === 'app' && m.app === 'checkin'), A);
+const Bad = await call('saveLeadScore', 'icd', '1234', { name: 'X', src: 'app', app: 'nope' });
+ok('… only one the app knows', Bad.ok === false && Bad.err === 'bad_metric', Bad);
+ok('Siem Reap’s meeting is untouched by Poipet’s set-up', !(mem['leadMeet:siemreap'].score || []).some((m) => m.by === 'tool:setup'));
 console.log('\n' + pass + ' passed, ' + fail + ' failed');
 process.exit(fail ? 1 : 0);

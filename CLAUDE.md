@@ -2846,6 +2846,16 @@ finished, joined, left, applications sent in and accepted (the portal, by audien
 top of the Campus Leadership Overview (`dsHtml_`, `#dsCard`, `[data-dsgroup]`, `[data-dsrow]`) and as My Home's Scorecard widget for them.
 `getDirScore` reads it again. tests/test-dir-score.mjs.
 
+## The leadership meeting's scorecard can count itself (api.js MEET_APP, Dec 2026, Uriah)
+"Put the real numbers up for the scorecard … in the quarter 4 Poipet EOS meeting." A scorecard row may be **📱 Counted by the app**
+(`src:'app'`, `app` = a key of `MEET_APP`: international / Cambodian staff, 1-on-1s held for each, weekly check-ins answered, staff who
+used the app, staff who set weekly goals, staff debt for each (this week only, from the finance tool's A/R report), ministries with a
+leader). `meetAppVals_` works out each of the thirteen weeks on every read for the meeting's campus; such a row can't be typed over
+(`linked`). The scorecard form offers it (`[data-lmsrc="app"]`, `[data-lmsf="app"]`, from `appScore` on the meeting's answer); not in
+the board room. **Poipet's one-time set-up** (`runPoipetEos`, from the hourly reminders.js, once — blob `once:poipetEos1`): those ten
+rows (goals: 1-on-1s half of each group a week, check-ins / app / goals 80% of staff, debt at most 0) and five example rocks for
+leadership this quarter, titled "… (example)", `by:'tool:setup'`; nothing already there is changed. tests/test-dir-score.mjs. Khmer: PENDING_KM.
+
 ## A DTS outreach team's strengths, together (teams/63-dtscoach.js; api.js dtsCoach, Dec 2026, Uriah — Poipet's DTS)
 "Have them all do their personality tests … put them into their outreach teams … a breakdown of their strengths altogether … where they're
 weak and strong … a view of the outreach teams to coach them." Poipet only (`DTS_COACH_CAMPUSES`); Poipet's DTS has the GPDTS tool now

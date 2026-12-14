@@ -21,6 +21,18 @@
     t() falls back to the English key when a string is missing, so adding entries
     is always safe and never breaks a page.  */
 var PENDING_KM = {
+  "Counted by the app": "រាប់ដោយកម្មវិធី",
+  "It counts itself from what people already do in the app — nothing to type.": "វារាប់ដោយខ្លួនឯងពីអ្វីដែលមនុស្សធ្វើរួចហើយក្នុងកម្មវិធី — គ្មានអ្វីត្រូវវាយបញ្ចូលទេ។",
+  "Pick which number the app counts.": "ជ្រើសរើសលេខដែលកម្មវិធីរាប់។",
+  "Cambodian staff": "បុគ្គលិកខ្មែរ",
+  "1-on-1s held — international staff": "ការជួបម្នាក់ទល់ម្នាក់ដែលបានធ្វើ — បុគ្គលិកអន្តរជាតិ",
+  "1-on-1s held — Cambodian staff": "ការជួបម្នាក់ទល់ម្នាក់ដែលបានធ្វើ — បុគ្គលិកខ្មែរ",
+  "Weekly check-ins answered": "ការឆ្លើយសំណួរប្រចាំសប្តាហ៍",
+  "Staff who used the app": "បុគ្គលិកដែលបានប្រើកម្មវិធី",
+  "Staff who set weekly goals": "បុគ្គលិកដែលបានកំណត់គោលដៅប្រចាំសប្តាហ៍",
+  "Staff debt — international ($)": "បំណុលបុគ្គលិក — អន្តរជាតិ ($)",
+  "Staff debt — Cambodian ($)": "បំណុលបុគ្គលិក — ខ្មែរ ($)",
+  "Ministries with a leader": "កិច្ចការបម្រើដែលមានអ្នកដឹកនាំ",
   "Share Jesus — the good news, the JESUS film, their QR, little tools": "ចែកចាយអំពីព្រះយេស៊ូវ — ដំណឹងល្អ ខ្សែភាពយន្តព្រះយេស៊ូវ កូដ QR របស់ពួកគេ និងឧបករណ៍តូចៗ",
   "Take them out of the student app": "ដកពួកគេចេញពីកម្មវិធីសិស្ស",
   "For someone on staff who joined by mistake, or a student who should not be here. Their student account is deleted and every phone signed in with it is signed out; their Gmail is free to connect to their staff account.": "សម្រាប់បុគ្គលិកដែលបានចូលរួមដោយច្រឡំ ឬសិស្សដែលមិនគួរនៅទីនេះ។ គណនីសិស្សរបស់ពួកគេត្រូវបានលុប ហើយទូរស័ព្ទទាំងអស់ដែលបានចូលជាមួយវាត្រូវចាកចេញ។ Gmail របស់ពួកគេអាចភ្ជាប់ទៅគណនីបុគ្គលិករបស់ពួកគេបាន។",
