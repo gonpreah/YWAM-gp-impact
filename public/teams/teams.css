@@ -7152,3 +7152,22 @@ body:has(.orWkBox.full) nav.bottom { display:none; }
 .dtcTips li { margin:3px 0; }
 .teamTestRow.notyet { opacity:.7; }
 .stuEvQr { display:block; width:100%; text-align:left; cursor:pointer; border:0; font:inherit; color:var(--ink); }
+
+/* the school card's key: what ✓, a plain name and ⏳ mean (Dec 2026) */
+.stuKey { margin:8px 0 0; font-size:12.5px; color:var(--muted); display:flex; flex-direction:column; gap:3px; line-height:1.4; }
+
+/* Admin → Your campus (Dec 2026) */
+.adminCampusMe { margin:0 0 14px; }
+/* the directors' scorecard widget: a label and its number side by side, the number never past the edge (Dec 2026) */
+.hwLine.hwDs { grid-template-columns:minmax(0,1fr) auto; }
+.hwLine.hwDs .hwLWhen { grid-column:2; margin-top:0; font-size:12.5px; color:var(--ink); text-align:right; }
+
+/* the visit form's Repeat, like Google Calendar (Dec 2026) */
+.orRepeat { margin:10px 0 4px; padding:10px 12px; border-radius:14px; background:var(--banner); }
+.orRepeatHead { font-weight:700; font-size:13.5px; margin-bottom:6px; }
+.orRepeat .orFreq { margin:0; }
+.orRepeat .orDays { display:grid; grid-template-columns:repeat(7, minmax(0, 46px)); gap:5px; margin:10px 0 2px; }
+.orDayDot { width:100%; aspect-ratio:1; min-height:34px; border-radius:50%; border:1.5px solid var(--line); background:var(--surface); color:var(--ink); font:inherit; font-size:12px; font-weight:700; padding:0; cursor:pointer; overflow:hidden; }
+.orDayDot.on { background:var(--accent); border-color:var(--accent); color:var(--accentInk); }
+.orRepeat .orUntil { margin-top:10px; }
+@media (max-width:359px) { .orDayDot { font-size:10.5px; } }

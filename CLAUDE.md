@@ -1469,6 +1469,12 @@ Live (students aren't beta testers). **HR has no Students tab any more**: everyt
   `stuLiveTick_`). `run()` lets `studentAdminView` / `schoolAppView` out of the preview, nothing else. Back returns to the campus's schools
   (`gp-stu-back` = 'school:<campus>') or My Ministry. Khmer §269.
 - tests/test-students-poipet.mjs (`STU_SHOTS=<folder>`), test-student-app-ui.mjs. Khmer §266, §267. sw.js SHELL v73.
+- **Where each student stands, in plain words** (Dec 2026, Andrew: a ✓ for anyone with a portal account was confusing — "only once
+  they are accepted … the student app … for now only into the portal"): a school card's names are ✓ **in the student app** (accepted AND
+  opened it — `inApp`), a plain name **accepted, not in it yet** (send the link), ⏳ **still applying** (the portal only — `studentAuth_`
+  already answers `not_yet`), each `[data-stustate="in|ask|wait"]`, with a key under them (`[data-stukey]`) and "n in the student app" in
+  the counts. The student app stamps its first open (`opened` on `stu:<id>`, studentCall getMyBoot); `stuOpened_` also counts anything saved
+  there before the stamp. `appGroups_` members and `schoolStudents` carry `inApp`; `joined` still means "has an account". Khmer §271.
 
 ## A school as a group, with one link into the app (Dec 2026, Andrew)
 "What we do for teams portal and the impact app, I want to do the same for the DTS and other training schools … for each school
@@ -1752,6 +1758,12 @@ schedules move into the app (nothing is written to Google).
   list a "Now · 2:15 PM" line between what has happened and what is next (`#toNowRow`; things already over are greyed, `.toVisit.past`);
   both move once a minute without a redraw (`toNowTick_`). Khmer §239.
 - tests/test-outreach.mjs (server), tests/test-outreach-ui.mjs (`OR_SHOTS=<folder>` saves pictures). Khmer §175, §199, §200, §203. sw.js SHELL v42.
+- **Repeat, like Google Calendar** (Dec 2026, Andrew: "choose the days of the week and if its recurring or not … custom choose the days"):
+  the visit form's 🔁 Repeat (`orRepeatHtml_`, `#orRepeat`) is always under the day and time — Does not repeat · Every day · **Every weekday
+  (Mon–Fri)** · **Pick the days** (`[data-orfreq="none|daily|weekdays|weekly"]`), the days as round buttons Mon–Sun (`.orDayDot[data-orfday]`),
+  and Until (the day the team leaves by default). "Every weekday" is weekly on Mon–Fri (`orIsWeekdays_`), so nothing changed on the server; a
+  fresh Pick the days starts on the visit's own weekday; picking a repeat makes a several-day visit one day again. The line under it says it
+  ("Every Tue, Thu · from … until … · 3:00 PM–5:00 PM", `orRepeatText_`). Khmer §273.
 
 ## Birthdays from a team's passports (api.js "Birthdays from the passports", Dec 2026, Andrew)
 "Look at everybody's passports with their names … find the birthdays … if they have their birthdays during the time that they're
@@ -3787,6 +3799,12 @@ shows when and why (`#adminArchCard`) with **Bring them back** (`#adminUnarchive
 
 `test-admin-select.mjs` drives the home → Accounts → person → back flow;
 `test-admin-edit.mjs` the edit form and campus tabs; `test-admin.mjs` the server side.
+
+## Admin → 📍 Your campus (Dec 2026, Andrew: "as admin, make a toggle where you can switch from siem reap to poipet. Put it in the admin setting")
+- The top of Admin's home (`adminCampusMeHtml_` / `bindAdminCampusMe_` in 05-admin-hr.js, `#adminCampusMe`, `[data-admincampusme]`):
+  Siem Reap | Poipet. A tap saves the admin's OWN profile campus (`adminUpdateStaff(user, pin, me.id, {campus})`), drops the boot copy and
+  the phone's kept answers, and reloads onto Admin (`gp-resume`), so everything worked out for "my campus" follows — My Ministry, Base,
+  Team, Who's here. While switched they count in that campus's staff. tests/test-admin-archive-ui.mjs. Khmer §272.
 
 ## Admin looks after the app; HR the people on the base (Nov 2026, Andrew)
 "Admin is for maintaining the app itself … HR is more so on the people on our base … students, staff, volunteers, teams …

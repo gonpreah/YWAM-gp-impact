@@ -668,13 +668,8 @@ function orFormHtml_(tr){
     '<div class="orTwo"><label class="f">'+esc(t('Starts'))+'<input type="date" id="orfDate" value="'+esc(f.date)+'" min="'+esc(tr.from)+'" max="'+esc(tr.to)+'"></label>'+
       (f.freq==='none' ? '<label class="f">'+esc(t('Ends'))+'<input type="date" id="orfEnd" value="'+esc(f.end>f.date ? f.end : f.date)+'" min="'+esc(f.date)+'" max="'+esc(tr.to)+'"></label>' : '')+'</div>';
   if(!f.allDay) h+='<div class="orTwo"><label class="f">'+esc(t('From'))+'<input type="time" id="orfFrom" value="'+esc(f.from)+'"></label><label class="f">'+esc(t('To'))+'<input type="time" id="orfTo" value="'+esc(f.to)+'"></label></div>';
+  h+=orRepeatHtml_(f, tr);
   h+='<p class="hint orWhenLine" id="orWhenLine">'+esc(orWhenText_(f))+'</p>';
-  if(!multi){
-    h+='<label class="f">'+esc(t('Repeat'))+'</label><div class="chips orFreq">'+[['none',t('Does not repeat')],['daily',t('Every day')],['weekly',t('Every week on…')]].map(function(x){
-      return '<button type="button" class="chip'+(f.freq===x[0]?' on':'')+'" data-orfreq="'+x[0]+'" aria-pressed="'+(f.freq===x[0])+'">'+(f.freq===x[0] ? '✓ ' : '')+esc(x[1])+'</button>'; }).join('')+'</div>';
-    if(f.freq==='weekly') h+='<div class="chips orDays">'+[1,2,3,4,5,6,0].map(function(d){ return '<button type="button" class="chip'+(f.days.indexOf(d)>-1?' on':'')+'" data-orfday="'+d+'">'+esc(t(OR_DOW[d]))+'</button>'; }).join('')+'</div>';
-    if(f.freq!=='none') h+='<label class="f">'+esc(t('Until'))+'<input type="date" id="orfUntil" value="'+esc(f.until||tr.to)+'" min="'+esc(f.date)+'" max="'+esc(tr.to)+'"></label>';
-  }
   h+=orRhyWarnHtml_(f, tr);
   if(!own) h+=orConflictsHtml_(f, tr);
   var grps=orGroups_(tr.id), fg=orGroupOf_(tr.id, f.group);
@@ -700,7 +695,30 @@ function orRhyWarnHtml_(f, tr){
   if(!hit.length) return '<div id="orRhyWarn"></div>';
   return '<div id="orRhyWarn" class="orBad clash">🔁 '+esc(t('That runs into the week at the base:'))+' '+esc(hit.map(function(r){ return t(r.name)+' '+(r.allDay ? t('All day') : orTimes_(r.from, r.to)); }).join(' · '))+'</div>';
 }
-function orWhenText_(f){ return (f.end>f.date ? orRange_(f.date, f.end)+' · '+gpT('{n} days',{n:orOccur_({ date:f.date, end:f.end, freq:'none' }, f.date, f.end).length}) : orDay_(f.date, true))+' · '+(f.allDay ? t('All day') : orTimes_(f.from, f.to)); }
+/* Repeat, like Google Calendar (Dec 2026, Andrew: "choose the days of the week and if its recurring or not"): always in sight under
+   the day and time — Does not repeat · Every day · Every weekday (Mon–Fri) · Pick the days (a round button a day) — and when it
+   stops (the day the team leaves, unless changed). Picking a repeat makes it a one-day visit again; nothing new on the server:
+   "Every weekday" is weekly on Mon–Fri. */
+function orIsWeekdays_(f){ return f.freq==='weekly' && f.days.slice().sort().join()==='1,2,3,4,5'; }
+function orRepeatHtml_(f, tr){
+  var cur = f.freq==='none' ? 'none' : f.freq==='daily' ? 'daily' : orIsWeekdays_(f) ? 'weekdays' : 'weekly';
+  var h='<div class="orRepeat" id="orRepeat"><div class="orRepeatHead">🔁 '+esc(t('Repeat'))+'</div><div class="chips orFreq">'+
+    [['none',t('Does not repeat')],['daily',t('Every day')],['weekdays',t('Every weekday (Mon–Fri)')],['weekly',t('Pick the days')]].map(function(x){ var on=cur===x[0];
+      return '<button type="button" class="chip'+(on?' on':'')+'" data-orfreq="'+x[0]+'" aria-pressed="'+on+'">'+(on ? '✓ ' : '')+esc(x[1])+'</button>'; }).join('')+'</div>';
+  if(f.freq==='weekly') h+='<div class="orDays" role="group" aria-label="'+esc(t('Which days'))+'">'+[1,2,3,4,5,6,0].map(function(d){ var on=f.days.indexOf(d)>-1;
+    return '<button type="button" class="orDayDot'+(on?' on':'')+'" data-orfday="'+d+'" aria-pressed="'+on+'" title="'+esc(t(OR_DOW[d]))+'">'+esc(t(OR_DOW[d]))+'</button>'; }).join('')+'</div>';
+  if(f.freq!=='none') h+='<label class="f orUntil">'+esc(t('Until'))+'<input type="date" id="orfUntil" value="'+esc(f.until||tr.to)+'" min="'+esc(f.date)+'" max="'+esc(tr.to)+'"></label>'+
+    '<p class="hint" style="margin:2px 0 0">'+esc((f.until||tr.to)===tr.to ? t('Until the team leaves.') : t('Stops before the team leaves.'))+'</p>';
+  return h+'</div>';
+}
+function orRepeatText_(f){
+  if(f.freq==='daily') return t('Every day');
+  if(f.freq!=='weekly') return '';
+  if(orIsWeekdays_(f)) return t('Every weekday (Mon–Fri)');
+  return gpT('Every {days}',{ days:[1,2,3,4,5,6,0].filter(function(d){ return f.days.indexOf(d)>-1; }).map(function(d){ return t(OR_DOW[d]); }).join(', ') });
+}
+function orWhenText_(f){ if(f.freq!=='none'){ var tr=orTrip_(S.or.trip)||{}; return orRepeatText_(f)+' · '+gpT('from {a} until {b}',{ a:orDay_(f.date), b:orDay_(f.until||tr.to||f.date) })+' · '+(f.allDay ? t('All day') : orTimes_(f.from, f.to)); }
+  return (f.end>f.date ? orRange_(f.date, f.end)+' · '+gpT('{n} days',{n:orOccur_({ date:f.date, end:f.end, freq:'none' }, f.date, f.end).length}) : orDay_(f.date, true))+' · '+(f.allDay ? t('All day') : orTimes_(f.from, f.to)); }
 function orPickRefresh_(){
   var tr=orTrip_(S.or.trip), f=S.or.form; if(!tr || !f) return;
   var wl=document.getElementById('orWhenLine'); if(wl) wl.textContent=orWhenText_(f);
@@ -812,8 +830,11 @@ function bindOutreach_(){
   ['orfFrom','orfTo'].forEach(function(id){ var el=document.getElementById(id); if(el) el.onchange=function(){ f[id==='orfFrom'?'from':'to']=el.value;
     var rw=document.getElementById('orRhyWarn'); if(rw) rw.outerHTML=orRhyWarnHtml_(f, tr); orPickRefresh_(); }; });
   var un=document.getElementById('orfUntil'); if(un) un.onchange=function(){ f.until=un.value; orPickRefresh_(); };
-  document.querySelectorAll('[data-orfreq]').forEach(function(b){ b.onclick=function(){ gpTap(); keepTyped(); f.freq=b.getAttribute('data-orfreq'); if(f.freq!=='none') f.end=f.date; if(f.freq==='weekly' && !f.days.length) f.days=[orWd_(f.date)]; render(); }; });
-  document.querySelectorAll('[data-orfday]').forEach(function(b){ b.onclick=function(){ var d=Number(b.getAttribute('data-orfday')), i=f.days.indexOf(d); if(i>-1){ if(f.days.length>1) f.days.splice(i,1); } else f.days.push(d); render(); }; });
+  document.querySelectorAll('[data-orfreq]').forEach(function(b){ b.onclick=function(){ gpTap(); keepTyped(); var v=b.getAttribute('data-orfreq'), was=orIsWeekdays_(f);
+    if(v==='weekdays'){ f.freq='weekly'; f.days=[1,2,3,4,5]; }
+    else { var from=f.freq; f.freq=v; if(v==='weekly' && (!f.days.length || was || from!=='weekly')) f.days=[orWd_(f.date)]; }   // a fresh "Pick the days" starts on the visit's own day
+    if(f.freq!=='none') f.end=f.date; render(); }; });
+  document.querySelectorAll('[data-orfday]').forEach(function(b){ b.onclick=function(){ gpTap(); keepTyped(); var d=Number(b.getAttribute('data-orfday')), i=f.days.indexOf(d); if(i>-1){ if(f.days.length>1) f.days.splice(i,1); } else f.days.push(d); render(); }; });
   var fd=document.getElementById('orfFind'); if(fd) fd.oninput=function(){ f.q=fd.value; var p=document.getElementById('orPick'); if(p){ p.outerHTML=orPickHtml_(f, tr); orBindPick_(); } };
   var pp=document.getElementById('orfPeople'); if(pp) pp.oninput=function(){ f.people=pp.value; };
   document.querySelectorAll('[data-orfgroup]').forEach(function(b){ b.onclick=function(){ gpTap(); keepTyped(); f.group=b.getAttribute('data-orfgroup')||''; render(); }; });

@@ -157,12 +157,20 @@ function stuAdminHtml_(){
     h+=(A.dts && A.dts.open ? '<div class="card">'+stuDtsFormHtml_(campus, false)+'</div>' : '<button class="linkbtn" id="stuDtsNewOpen" style="width:auto;margin:0 0 10px;padding:0">＋ '+esc(t('Set up a DTS school'))+'</button>');
   if(!list) h+='<p class="sub">'+esc(G && G.ok===false ? t('Could not load') : t('Loading…'))+'</p>';
   else h+=list.map(function(g, i){
-    var ms=g.members||[], acc=ms.filter(function(m){ return m.ok; }).length, joined=ms.filter(function(m){ return m.joined; }).length, id='stuSchoolLink_'+i, open=!!A.inv[g.key] || !!A.urls[id];
+    /* three plain states (Dec 2026, Andrew): ✓ accepted and in the student app · accepted, not in it yet (send the link) ·
+       ⏳ still applying — the portal only; the student app opens once they are accepted */
+    var ms=g.members||[], acc=ms.filter(function(m){ return m.ok; }).length, joined=ms.filter(function(m){ return m.ok && m.inApp; }).length,
+      toAsk=acc-joined, wait=ms.length-acc, id='stuSchoolLink_'+i, open=!!A.inv[g.key] || !!A.urls[id];
     return '<div class="card stuSchool" data-stuschool="'+esc(g.key)+'"><div class="goalCardTitle">🎓 '+esc(g.label)+'</div>'+
-      '<p class="sub" style="margin:2px 0 8px">'+esc(ms.length ? gpT('{n} on the list · {a} accepted · {j} in the app',{n:ms.length, a:acc, j:joined}) : t('Nobody on the list yet'))+
+      '<p class="sub" style="margin:2px 0 8px">'+esc(ms.length ? gpT('{n} on the list · {a} accepted · {j} in the student app',{n:ms.length, a:acc, j:joined}) : t('Nobody on the list yet'))+
         (g.link && g.link.has ? ' · 📲 '+esc(t('has a link')) : '')+'</p>'+
-      (ms.length ? '<div class="stuNames">'+ms.map(function(m){ return '<span class="stuName'+(m.joined?' in':'')+(m.ok?'':' wait')+'">'+(m.joined?'✓ ':m.ok?'':'⏳ ')+esc(m.name)+'</span>'; }).join('')+'</div>'+
-        (acc<ms.length ? '<p class="hint" style="margin:6px 0 0">'+esc(t('⏳ still applying — the app opens once they are accepted.'))+'</p>' : '') : '')+
+      (ms.length ? '<div class="stuNames">'+ms.map(function(m){ var inn=m.ok && m.inApp;
+          return '<span class="stuName'+(inn?' in':'')+(m.ok?'':' wait')+'" data-stustate="'+(inn?'in':m.ok?'ask':'wait')+'">'+(inn?'✓ ':m.ok?'':'⏳ ')+esc(m.name)+'</span>'; }).join('')+'</div>'+
+        '<div class="stuKey" data-stukey>'+
+          (joined ? '<div>✓ '+esc(gpT('In the student app ({n})',{n:joined}))+'</div>' : '')+
+          (toAsk ? '<div>'+esc(gpT('Accepted, not in the student app yet ({n}) — send them the link with Invite to app.',{n:toAsk}))+'</div>' : '')+
+          (wait ? '<div>⏳ '+esc(gpT('Still applying ({n}) — the portal only for now. The student app opens once they are accepted.',{n:wait}))+'</div>' : '')+
+        '</div>' : '')+
       (g.key==='dts' ? stuDtsFormHtml_(campus, true) :   /* plain "DTS": say which school first, then its link */
         open ? stuLinkBoxHtml_(id, g, A.urls[id]) : '<button class="btn" data-stuinvite="'+esc(g.key)+'" style="margin-top:10px">📲 '+esc(t('Invite to app'))+'</button>')+
       '<button class="btn ghost" data-stuschoolsee="'+esc(g.key)+'" style="margin-top:8px">👁 '+esc(t('See the student app'))+(joined ? ' · '+esc(gpT('{n} in it',{n:joined})) : '')+'</button></div>';
@@ -245,14 +253,14 @@ function stuMinHtml_(sel){
   var h='<div id="stuMin"><h3 style="margin:0 0 4px">🎓 '+esc(gpT('Our {school} students',{school:stuSchoolName_(school)}))+'</h3>';
   if(M.loading) return h+'<p class="sub">'+esc(t('Loading…'))+'</p></div>';
   if(!M.ok) return h+'<p class="sub">'+esc(M.err==='not_authorized' ? t('Only this school’s staff can see its students.') : t('Could not load'))+'</p></div>';
-  var st=M.students||[], joined=st.filter(function(x){ return x.joined; }).length;
-  h+='<p class="sub" style="margin:0 0 10px">'+esc(gpT('{n} students · {j} in the app',{n:st.length, j:joined}))+'</p>';
+  var st=M.students||[], joined=st.filter(function(x){ return x.inApp; }).length;
+  h+='<p class="sub" style="margin:0 0 10px">'+esc(gpT('{n} students · {j} in the student app',{n:st.length, j:joined}))+'</p>';
   (M.groups||[]).forEach(function(g, i){ h+=(g.key==='dts' ? '<div class="card">'+stuDtsFormHtml_(campus, true)+'</div>' : stuLinkBoxHtml_('stuMinLink'+i, g, M.urls['stuMinLink'+i]))+
     '<button class="btn ghost" data-stuminschool="'+esc(g.key)+'" style="margin:-4px 0 12px">👁 '+esc(gpT('See {school}’s student app',{school:g.label}))+'</button>'; });
   if(!st.length) h+='<div class="card"><p class="sub" style="margin:0">'+esc(t('No students yet. An admin adds them in Admin → Add people → Add students.'))+'</p></div>';
   h+=st.map(function(x){
     return '<div class="card stuMinRow" data-stumin="'+esc(x.id)+'"><div class="stuMinTop">'+(x.type && typeof gpPAvatar==='function' ? gpPAvatar(x.type, x.sex||'female', 40) : '<span class="stuMinDot">'+esc(String(x.name||'?').charAt(0))+'</span>')+
-      '<div style="flex:1;min-width:0"><b>'+esc(x.name)+'</b><div class="pmeta">'+esc(x.joined ? t('In the app') : t('Not in the app yet'))+
+      '<div style="flex:1;min-width:0"><b>'+esc(x.name)+'</b><div class="pmeta">'+esc(x.inApp ? t('In the student app') : x.joined ? t('Has an account — hasn’t opened the student app yet') : t('Not in the app yet'))+
         (x.mentor ? ' · '+esc(gpT('Mentor: {name}',{name:x.mentor.name}))+(x.mentor.ok ? '' : ' ('+t('waiting')+')') : x.joined ? ' · '+esc(t('No mentor yet')) : '')+
         (x.joined && x.goals.n ? ' · '+esc(gpT('Goals {d}/{n}',{d:x.goals.done, n:x.goals.n})) : '')+'</div>'+
         (x.type ? '<div class="pmeta">'+esc(x.type+(typeof pTheName==='function' ? ' · '+pTheName(x.type) : ''))+'</div>' : '')+'</div></div>'+

@@ -156,6 +156,17 @@ ok('tapping Sports’ time picks Sports at 3–5', await page.inputValue('#orfFr
   await page.$eval('[data-orfmin="Youth Education|Sports"]', b => b.getAttribute('aria-pressed')) === 'true');
 if (process.env.OR_SHOTS) await page.screenshot({ path: process.env.OR_SHOTS + '/form.png', fullPage: true });
 ok('… with places left out of its 10', /8 of 10|10 of 10/.test(await txt(page, '[data-orfmin="Youth Education|Sports"]')), await txt(page, '[data-orfmin="Youth Education|Sports"]'));
+/* Repeat, like Google Calendar: Does not repeat · Every day · Every weekday · Pick the days (Dec 2026, Andrew) */
+ok('Repeat is always there, under the day and time, starting on Does not repeat', !!(await page.$('#orRepeat')) && await page.$eval('[data-orfreq="none"]', b => b.classList.contains('on')) &&
+  !!(await page.$('[data-orfreq="weekdays"]')) && !(await page.$('[data-orfday]')));
+await page.click('[data-orfreq="weekdays"]'); await page.waitForSelector('[data-orfday="1"]');
+ok('… Every weekday ticks Monday to Friday, and the line says so', (await page.$$eval('[data-orfday].on', bs => bs.map(b => b.getAttribute('data-orfday')))).sort().join() === '1,2,3,4,5' &&
+  /Every weekday/.test(await txt(page, '#orWhenLine')) && /until/.test(await txt(page, '#orWhenLine')), await txt(page, '#orWhenLine'));
+if (process.env.OR_SHOTS) await page.$eval('#orRepeat', e => e.scrollIntoView({ block: 'center' })).then(() => page.screenshot({ path: process.env.OR_SHOTS + '/repeat.png' }));
+await page.click('[data-orfday="5"]'); await page.waitForTimeout(150);
+ok('… taking Friday off makes it Pick the days, Mon–Thu', await page.$eval('[data-orfreq="weekly"]', b => b.classList.contains('on')) && /Mon, Tue, Wed, Thu/.test(await txt(page, '#orWhenLine')), await txt(page, '#orWhenLine'));
+await page.click('[data-orfreq="none"]'); await page.waitForTimeout(150);
+ok('… Does not repeat puts it back to one day', !(await page.$('[data-orfday]')) && !(await page.$('#orfUntil')));
 /* repeat every week on Tuesday and Thursday */
 await page.click('[data-orfreq="weekly"]'); await page.waitForSelector('[data-orfday="4"]');
 await page.click('[data-orfday="4"]'); await page.waitForTimeout(200);
@@ -642,7 +653,7 @@ await page.click('#orfAllDay'); await page.waitForTimeout(150);
 ok('All day: the times go, Starts and Ends stay', !(await page.$('#orfFrom')) && !!(await page.$('#orfEnd')) && await page.$eval('#orfAllDay', b => b.getAttribute('aria-checked') === 'true'));
 const END3 = await page.evaluate(t => orAddDays_(t, 2), TUE);
 await page.fill('#orfEnd', END3); await page.dispatchEvent('#orfEnd', 'change'); await page.waitForTimeout(150);
-ok('… three days: the line says so, and Repeat steps aside', /3 days/.test(await txt(page, '#orWhenLine')) && /All day/.test(await txt(page, '#orWhenLine')) && !(await page.$('[data-orfreq]')));
+ok('… three days: the line says so, and Repeat stays on Does not repeat', /3 days/.test(await txt(page, '#orWhenLine')) && /All day/.test(await txt(page, '#orWhenLine')) && await page.$eval('[data-orfreq="none"]', b => b.classList.contains('on')));
 if (process.env.OR_SHOTS) await page.$eval('#orForm', e => e.scrollIntoView({ block: 'start' })).then(() => page.screenshot({ path: process.env.OR_SHOTS + '/allday-form.png' }));
 await page.click('#orfSave'); await page.waitForFunction(() => !document.getElementById('orForm'), null, { timeout: 8000 }); await page.waitForTimeout(300);
 const hol = await page.evaluate(() => ((S.or.data.scheds || {})['ta_cand_1'].items || []).find(x => x.title === 'Christmas holiday'));

@@ -16567,7 +16567,24 @@ async function appGroups_(campus, cands) {
     if (ms.length) out.push({ key: k, school: k, label: k.toUpperCase(), from: '', to: '', members: ms });
   });
   out.forEach(function (g) { g.members.sort(function (a, b) { return a.name.localeCompare(b.name); }); });
+  /* inApp: accepted AND has opened the student app (Dec 2026, Andrew: a ✓ for having a portal account was confusing — the app
+     opens only once accepted). Only the accepted ones with an account need their own blob read, a handful. */
+  const acct = {}; cands.forEach(function (c) { if (c && c.staffId) acct[c.id] = c.staffId; });
+  const seen = {};
+  for (const g of out) for (const m of g.members) {
+    m.inApp = false;
+    if (!m.ok || !acct[m.id]) continue;
+    const sid = acct[m.id];
+    if (!Object.prototype.hasOwnProperty.call(seen, sid)) seen[sid] = stuOpened_(await getStu_(sid));
+    m.inApp = seen[sid];
+  }
   return out;
+}
+/* has this student opened the student app? `opened` is stamped on the first open (studentCall getMyBoot); before that stamp
+   existed, anything they saved there counts */
+function stuOpened_(d) {
+  d = d || {};
+  return !!(d.opened || d.updated || (Array.isArray(d.goals) && d.goals.length) || (Array.isArray(d.logs) && d.logs.length) || d.habits || d.personality || d.gstrengths || d.mentorId);
 }
 /* a school's group by its key — or, for a school the campus runs that has nobody on its list yet, an empty one, so its link can be made
    first and filled by people typing their names (Dec 2026, Andrew: "make a link for 10 people … send that over to the school") */
@@ -16835,7 +16852,7 @@ async function schoolStudents(username, pin, campus, school) {
     const g = (d.goals || []).find(function (r) { return Number(r.week) === wk && yearOf_(r) === yr; });
     const items = g && Array.isArray(g.items) ? g.items.filter(function (i) { return i && i.text; }) : [];
     const av = sharedAvatar_(rec);
-    return { id: c.id, name: c.name || '', joined: !!acct, invite: !acct && c.portal && c.portal.invite ? c.portal.invite.token : '',
+    return { id: c.id, name: c.name || '', joined: !!acct, inApp: !!acct && stuOpened_(d), invite: !acct && c.portal && c.portal.invite ? c.portal.invite.token : '',
       mentor: m ? { name: m.name, ok: d.mentorStatus === 'approved' } : null, type: av ? av.type : '', sex: av ? av.sex : '', top: sharedGStrengths_(rec),
       goals: { n: items.length, done: items.filter(function (i) { return goalItemPct_(i) >= 100; }).length } };
   }));
@@ -16998,7 +17015,10 @@ async function studentCall(username, pin, fn, args) {
   const d = await getStu_(s.id);
   const save = async function () { d.updated = new Date().toISOString(); await writeJSON(stuKey_(s.id), d); };
   const rec = function () { return { habits: d.habits, bibleDay: d.bibleDay, personality: d.personality, gstrengths: d.gstrengths, sex: d.sex, libRead: d.libRead }; };
-  if (fn === 'getMyBoot') return stuBootOut_(s, cand, d);
+  if (fn === 'getMyBoot') {
+    if (!d.opened) { d.opened = new Date().toISOString(); try { await writeJSON(stuKey_(s.id), d); } catch (e) {} }   // first open of the student app
+    return stuBootOut_(s, cand, d);
+  }
   if (fn === 'evMyRef') return evMyOut_(Object.assign({}, s, { campus: campus }), null);   // their own invite QR, for outreach (47-invite.js)
   if (fn === 'getMySchedules') return stuSchedules_(campus);
   if (fn === 'getDuty') {   // a published week, to read — never the editor

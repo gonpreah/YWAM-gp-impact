@@ -569,6 +569,7 @@ function bindAway(){
   bindInstallCard_();
   if(typeof bindClaudeCard_==='function') bindClaudeCard_();   // Connect Claude (08-team-profile.js)
   if(S.view==='admin' && (S.adminSub==='groups' || S.adminSub==='leaving')) bindAdminGroups_();
+  if(S.view==='admin' && (!S.adminSub || S.adminSub==='home')) bindAdminCampusMe_();   // 📍 Your campus (05-admin-hr.js)
   if(S.view==='admin' && S.adminSub==='add') bindAdminAdd_();   // ➕ Add people (05-admin-hr.js)
   if(S.view==='admin' && S.adminSub==='board') bindAdminBoard_();
   if(S.view==='admin' && S.adminSub==='reminders') bindAdminReminders_();

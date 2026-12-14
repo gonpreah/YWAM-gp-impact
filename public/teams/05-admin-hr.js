@@ -298,6 +298,7 @@ function adminHomeHtml_(){
   if(pendingN) due.push('<button class="adminDue hot" data-adminsub="approvals">✅ '+esc(gpT('{n} waiting for approval',{n:pendingN}))+'</button>');
   if(waitingN) due.push('<button class="adminDue" data-adminsub="leave">🗓️ '+esc(gpT('{n} leave requests waiting',{n:waitingN}))+'</button>');
   h+=due.length ? '<div class="adminDueRow" id="adminDue">'+due.join('')+'</div>' : (loading ? '' : '<p class="sub" id="adminDue">✨ '+esc(t('Nothing is waiting on you.'))+'</p>');
+  h+=adminCampusMeHtml_();
   ADMIN_SECS.forEach(function(sec){
     var subs=ADMIN_SUBS.filter(function(x){ return x.sec===sec.id; });
     h+='<h3 class="adminSecHead">'+esc(t(sec.label))+'</h3><div class="card adminMenu adminSec" data-adminsec="'+sec.id+'">'+subs.map(function(x){
@@ -311,6 +312,31 @@ function adminHomeHtml_(){
   });
   h+=backupLineHtml_();
   return h;
+}
+/* Your campus: an admin switches the app between Siem Reap and Poipet in one tap (Dec 2026, Andrew: "as admin, make a toggle
+   where you can switch from siem reap to poipet. Put it in the admin setting"). It is the admin's own profile campus
+   (adminUpdateStaff on themselves), so everything the server works out for "my campus" follows — My Ministry, Base, Team,
+   Who's here, the leadership tabs — then the app opens again on Admin. */
+function adminCampusMeHtml_(){
+  var cur=(S.me && S.me.campus) || '';
+  return '<div class="card adminCampusMe" id="adminCampusMe"><div class="goalCardTitle">📍 '+esc(t('Your campus'))+'</div>'+
+    '<p class="sub" style="margin:2px 0 8px">'+esc(t('Switch the app between Siem Reap and Poipet: My Ministry, Base, Team and the rest open on the campus you pick.'))+'</p>'+
+    addCampusTabsHtml_('data-admincampusme', cur)+
+    (S.adminCampusMeBusy ? '<p class="hint" style="margin:6px 0 0">'+esc(t('Switching…'))+'</p>' : '')+'</div>';
+}
+function bindAdminCampusMe_(){
+  document.querySelectorAll('[data-admincampusme]').forEach(function(b){ b.onclick=function(){
+    var c=b.getAttribute('data-admincampusme');
+    if(!S.me || c===S.me.campus || S.adminCampusMeBusy) return;
+    gpTap(); S.adminCampusMeBusy=true; render();
+    run('adminUpdateStaff',[S.auth.user, S.auth.pin, S.me.id, { campus:c }], function(r){
+      if(!(r && r.ok)){ S.adminCampusMeBusy=false; render(); showMsg(t('Could not switch campus — try again.')); return; }
+      S.me.campus=c;
+      lsDel(GP_BOOT_CACHE); if(typeof gpKeepDrop_==='function') gpKeepDrop_('');
+      try { sessionStorage.setItem('gp-resume', 'admin'); } catch(e){}
+      location.reload();
+    }, function(){ S.adminCampusMeBusy=false; render(); showMsg(t('Could not switch campus — try again.')); });
+  }; });
 }
 /* Admin → Loose ends: the small gaps that quietly make the base's totals wrong,
    one campus at a time, each with who or what to tap. Built here from

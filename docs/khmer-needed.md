@@ -10658,3 +10658,34 @@ On a campus's plain DTS card (Admin → Add people → Students, and My Ministry
 - Check the name and the dates. → សូមពិនិត្យឈ្មោះ និងកាលបរិច្ឆេទ។
 - Only admins and the DTS staff can do this. → មានតែអ្នកគ្រប់គ្រង និងបុគ្គលិក DTS ទេដែលអាចធ្វើការនេះបាន។
 - {school} is set up — its link is for it alone. → {school} ត្រូវបានរៀបចំហើយ — តំណរបស់វាសម្រាប់តែសាលានោះប៉ុណ្ណោះ។
+
+## 271. A school's students: in the student app, accepted but not in it yet, still applying (62-students.js, Dec 2026)
+
+The school card says who is in the student app (✓), who is accepted but still needs the link, and who is still applying (⏳ — they use the portal until they are accepted).
+
+- `{n} on the list · {a} accepted · {j} in the student app` — {n} នាក់នៅក្នុងបញ្ជី · {a} នាក់ត្រូវបានទទួល · {j} នាក់នៅក្នុងកម្មវិធីសិស្ស
+- `In the student app ({n})` — នៅក្នុងកម្មវិធីសិស្ស ({n})
+- `Accepted, not in the student app yet ({n}) — send them the link with Invite to app.` — ត្រូវបានទទួល ប៉ុន្តែមិនទាន់នៅក្នុងកម្មវិធីសិស្ស ({n}) — ផ្ញើតំណឲ្យពួកគេដោយប្រើ អញ្ជើញចូលកម្មវិធី។
+- `Still applying ({n}) — the portal only for now. The student app opens once they are accepted.` — កំពុងដាក់ពាក្យ ({n}) — សម្រាប់ពេលនេះ មានតែវិបផតថលប៉ុណ្ណោះ។ កម្មវិធីសិស្សនឹងបើក នៅពេលពួកគេត្រូវបានទទួល។
+- `{n} students · {j} in the student app` — សិស្ស {n} នាក់ · {j} នាក់នៅក្នុងកម្មវិធីសិស្ស
+- `In the student app` — នៅក្នុងកម្មវិធីសិស្ស
+- `Has an account — hasn’t opened the student app yet` — មានគណនីហើយ — ប៉ុន្តែមិនទាន់បើកកម្មវិធីសិស្សនៅឡើយ
+
+## 272. Admin → Your campus: switching the app between Siem Reap and Poipet (05-admin-hr.js, Dec 2026)
+
+- `Your campus` — ទីតាំងរបស់អ្នក
+- `Switch the app between Siem Reap and Poipet: My Ministry, Base, Team and the rest open on the campus you pick.` — ប្តូរកម្មវិធីរវាងសៀមរាប និងប៉ោយប៉ែត៖ កិច្ចការបម្រើរបស់ខ្ញុំ មូលដ្ឋាន ក្រុម និងផ្នែកផ្សេងទៀត បើកលើទីតាំងដែលអ្នកជ្រើសរើស។
+- `Switching…` — កំពុងប្តូរ…
+- `Could not switch campus — try again.` — មិនអាចប្តូរទីតាំងបានទេ — សូមព្យាយាមម្តងទៀត។
+
+## 273. Outreach schedules: Repeat, like Google Calendar (36-outreach.js, Dec 2026)
+
+The visit form's Repeat: Does not repeat · Every day · Every weekday · Pick the days (a round button a day), and Until.
+
+- `Every weekday (Mon–Fri)` — រៀងរាល់ថ្ងៃធ្វើការ (ច័ន្ទ–សុក្រ)
+- `Pick the days` — ជ្រើសរើសថ្ងៃ
+- `Which days` — ថ្ងៃណាខ្លះ
+- `Until the team leaves.` — រហូតដល់ក្រុមចាកចេញ។
+- `Stops before the team leaves.` — ឈប់មុនពេលក្រុមចាកចេញ។
+- `Every {days}` — រៀងរាល់ {days}
+- `from {a} until {b}` — ពី {a} ដល់ {b}
