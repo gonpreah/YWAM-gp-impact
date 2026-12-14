@@ -62,7 +62,7 @@ function pulseCardHtml_(dept, compact){
     h+='<div class="hint" style="margin:8px 0 0">'+esc(t('Away:'))+' '+esc(P.away.map(function(a){
       return a.name.split(' ')[0]+' ('+shortDay_(new Date(a.from+'T00:00:00'))+(a.to!==a.from?'–'+shortDay_(new Date(a.to+'T00:00:00')):'')+')'; }).join(', '))+'</div>';
   }
-  h+='<div class="hint" style="margin:6px 0 0">'+esc(gpT('Health is the department’s average check-in score, never anyone’s answers — hidden when fewer than {n} answered.',{n:P.minN}))+'</div>';
+  h+='<div class="hint" style="margin:6px 0 0">'+esc(gpT('Health is the department’s average check-in score, never anyone’s answers — hidden when fewer than {n} answered.',{n:P.minN||3}))+'</div>';
   var list=numbersDeptListHtml_(P.numbers);
   if(list) h+= compact ? '<details class="pulseMore"><summary>'+esc(t('Which ministries are in'))+'</summary>'+list+'</details>' : list;
   return h+'</div>';
