@@ -7234,3 +7234,21 @@ nav.bottom, .gtFab, #undoRoot, .msg, .gtSheet, .schedSheet, .askSheet, .lnSheet,
 .saGospelRoot iframe { flex:1; width:100%; border:0; }
 body.saGospelOn { overflow:hidden; }
 body.saGospelOn nav.bottom { display:none; }
+/* who is in which group (outreach schedules) */
+.orGrpPeople { margin:12px 0 4px; padding:10px; border:1px dashed var(--border); border-radius:12px; background:var(--surface2); }
+.orGrpPeopleHead { display:flex; align-items:center; justify-content:space-between; gap:8px; flex-wrap:wrap; }
+.orGrpPerson { display:grid; grid-template-columns:minmax(0,1fr); gap:4px; padding:7px 0; border-top:1px solid var(--line); }
+.orGrpPerson:first-of-type { border-top:0; }
+.orGrpPName { font-weight:600; color:var(--ink); overflow-wrap:anywhere; }
+.orGrpPName small { font-weight:400; color:var(--muted); }
+.orGrpPick { display:flex; flex-wrap:wrap; gap:5px; }
+.orGrpPick .chip { padding:4px 10px; font-size:13px; }
+@media (min-width:640px){ .orGrpPerson { grid-template-columns:minmax(120px,0.8fr) 2fr; align-items:center; } }
+.orGrpWhoList { flex-basis:100%; font-size:13px; color:var(--ink); display:grid; gap:3px; }
+.orGrpWhoList b { font-weight:700; }
+.orGrpWhoHint { flex-basis:100%; margin:0; }
+.orGrpPick .chip { cursor:pointer; font-family:inherit; background:var(--surface); border-color:var(--border); font-weight:600; }
+.orGrpPick .chip.on { background:var(--accent); border-color:var(--accent); color:var(--accentInk); font-weight:700; }
+.orGrpPick .chip.on::before { content:'✓ '; }
+.orGrpN .chip { cursor:pointer; font-family:inherit; }
+.orGrpN .chip.on { background:var(--accent); border-color:var(--accent); color:var(--accentInk); }

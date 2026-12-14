@@ -1669,6 +1669,14 @@ schedules move into the app (nothing is written to Google).
     ticked team's visits as blocks in the team's colour (`.orCwBlock.cal-*`, drafts dashed), tapping one opens it (`data-orcalgo`).
   - **Nothing cut off on a phone**: both week grids sit in `.orWkScroll` (sideways scroll, `min-width:740px` under 640px, the hours column
     sticky); a block's name wraps (three lines) instead of "…", as do the planner's chips and the all-day chips.
+  - **Who is in which group** (Dec 2026, Andrew: "show the team members so that you can select their names so that their name on the kitchen
+    schedule will show that they are in ministry"): `outreachBoard` trips carry `people` [{key, name, sex, role}] (teamPhotoPeople_, for
+    those who plan); the group editor lists them (`orGrpWhoHtml_`, `#orGrpPeople`, a row each `[data-orgrpp]` with a chip a group
+    `[data-orgrpput="key|i"]` — again takes them out; 🔀 Share everyone out `#orGrpDeal`, `orGrpDeal_`: leaders, then men, then women,
+    into the smallest group; splitting deals them at once). A group keeps `people` (keys, each in one group, `cleanOrGroups_`); its size
+    is exactly its people when the whole team is listed, else never fewer (`orGrpSizes_`). The team page lists each group's names
+    (`#orGrpWhoList`). On publishing, `orGroupsWho_` turns the keys into names and each visit of a group carries `who`; getDuty's `busy`
+    passes it on, and `schedBusyOf_` marks only those names as on outreach (a group with no names: the whole team, as before). Khmer §275.
   - Khmer §227.
 - **Several teams at once, from the calendar** (Dec 2026, Andrew: "easy to navigate through multiple teams schedules … some things that they
   share … the check boxes smaller and like a sliding bar … in the week view the texts are squished … hover … press and hold … don't make it

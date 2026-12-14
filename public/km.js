@@ -21,6 +21,12 @@
     t() falls back to the English key when a string is missing, so adding entries
     is always safe and never breaks a page.  */
 var PENDING_KM = {
+  "Who is in which group": "អ្នកណានៅក្រុមណា",
+  "Share everyone out": "ចែកគ្រប់គ្នាចូលក្រុម",
+  "Tap a group by each name. When a group is out on a visit, its people show as on outreach on the cooking and chores schedules (once the schedule is published).": "ចុចលើក្រុមមួយនៅក្បែរឈ្មោះនីមួយៗ។ ពេលក្រុមមួយចេញទៅធ្វើទស្សនកិច្ច អ្នកនៅក្នុងក្រុមនោះនឹងបង្ហាញថា «ចេញទៅផ្សព្វផ្សាយ» នៅលើកាលវិភាគចម្អិនម្ហូប និងការងារផ្ទះ (ពេលកាលវិភាគត្រូវបានផ្សព្វផ្សាយ)។",
+  "{n} not in a group yet": "{n} នាក់ មិនទាន់នៅក្នុងក្រុមណាទេ",
+  "Everyone is in a group": "គ្រប់គ្នានៅក្នុងក្រុមហើយ",
+  "Put the team’s names in their groups (Change the groups), so the cooking and chores schedules know who is out.": "ដាក់ឈ្មោះសមាជិកក្រុមទៅក្នុងក្រុមរបស់ពួកគេ (ប្តូរក្រុម) ដើម្បីឲ្យកាលវិភាគចម្អិនម្ហូប និងការងារផ្ទះដឹងថាអ្នកណាចេញទៅ។",
   "Share Jesus — the good news, the JESUS film, their QR, little tools": "ចែកចាយអំពីព្រះយេស៊ូវ — ដំណឹងល្អ ខ្សែភាពយន្តព្រះយេស៊ូវ កូដ QR របស់ពួកគេ និងឧបករណ៍តូចៗ",
   "Take them out of the student app": "ដកពួកគេចេញពីកម្មវិធីសិស្ស",
   "For someone on staff who joined by mistake, or a student who should not be here. Their student account is deleted and every phone signed in with it is signed out; their Gmail is free to connect to their staff account.": "សម្រាប់បុគ្គលិកដែលបានចូលរួមដោយច្រឡំ ឬសិស្សដែលមិនគួរនៅទីនេះ។ គណនីសិស្សរបស់ពួកគេត្រូវបានលុប ហើយទូរស័ព្ទទាំងអស់ដែលបានចូលជាមួយវាត្រូវចាកចេញ។ Gmail របស់ពួកគេអាចភ្ជាប់ទៅគណនីបុគ្គលិករបស់ពួកគេបាន។",

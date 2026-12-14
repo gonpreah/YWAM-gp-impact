@@ -713,11 +713,23 @@ ok('splitting: the team shared out evenly to start', even(await page.$$eval('[da
 await page.click('[data-orgrpn="4"]'); await page.waitForTimeout(150);
 const G4 = await page.$$eval('[data-orgrpf$="|n"]', es => es.map(e => e.value));
 ok('… four groups: shared out evenly, adding up to the team', even(G4, 4) && (await txt(page, '#orGrpSum')).indexOf(SZ + ' of ' + SZ) > -1, G4.join(','));
+/* who is in which group (Dec 2026, Andrew: "show the team members so that you can select their names so that their name on the kitchen schedule will show that they are in ministry") */
+{ const ppl = await page.$$eval('#orGrpPeople [data-orgrpp]', es => es.map(e => e.getAttribute('data-orgrpp') + ':' + e.querySelector('.orGrpPName').textContent));
+  ok('… the team’s people are listed to put in a group', ppl.length === 2 && /Lena Leader/.test(ppl[0]) && /Tom Co/.test(ppl[1]), ppl.join(' | '));
+  ok('… shared out to start: one in each of the first two groups', !!(await page.$('[data-orgrpput="leader|0"].on')) && !!(await page.$('[data-orgrpput="co|0|1"].on')));
+  await page.click('[data-orgrpput="co|0|2"]'); await page.waitForTimeout(150);
+  ok('… a tap moves someone to another group', !!(await page.$('[data-orgrpput="co|0|2"].on')) && !(await page.$('[data-orgrpput="co|0|1"].on')) && /Everyone is in a group/.test(await txt(page, '#orGrpFree')));
+  await page.click('[data-orgrpput="co|0|2"]'); await page.waitForTimeout(150);
+  ok('… tapping their group again takes them out', !(await page.$('#orGrpPeople .on[data-orgrpput^="co|0|"]')) && /1 not in a group yet/.test(await txt(page, '#orGrpFree')));
+  await page.click('[data-orgrpput="co|0|1"]'); await page.waitForTimeout(150);
+  ok('… the sizes stay shared out (the team is bigger than its names)', even(await page.$$eval('[data-orgrpf$="|n"]', es => es.map(e => e.value)), 4));
+  if (process.env.OR_SHOTS) { await page.$eval('#orGrpPeople', e => e.scrollIntoView({ block: 'center' })); await page.screenshot({ path: process.env.OR_SHOTS + '/grouppeople.png' }); } }
 await page.fill('[data-orgrpf="0|name"]', 'Blue'); await page.dispatchEvent('[data-orgrpf="0|name"]', 'input');
 await page.click('#orGrpSave'); await page.waitForFunction(() => !document.getElementById('orGrpSave'), null, { timeout: 8000 }); await page.waitForTimeout(200);
 const grps = mem['outreach:siemreap'].scheds.ta_cand_1.groups || [];
 ok('the groups are saved with the schedule', grps.length === 4 && grps[0].name === 'Blue' && grps[0].n === Number(G4[0]), JSON.stringify(grps));
 ok('… and the team page shows them', (await txt(page, '#orGroups')).indexOf('Blue · ' + G4[0]) > -1);
+ok('… with each group’s people', grps[0].people && grps[0].people.join() === 'leader' && grps[1].people.join() === 'co|0' && /Blue · Lena Leader/.test(await txt(page, '#orGrpWhoList')), JSON.stringify(grps));
 await page.click('[data-oradd="' + WED + '"]'); await page.waitForSelector('#orForm');
 ok('a new visit asks who goes: the whole team or a group', !!(await page.$('[data-orfgroup=""]')) && (await page.$$('[data-orfgroup]')).length === 5);
 await page.click('[data-orfgroup="' + grps[0].id + '"]'); await page.waitForTimeout(150);
@@ -731,6 +743,10 @@ ok('the visit is saved for that group', !!gIt, JSON.stringify(mem['outreach:siem
 ok('… and the day says which group goes', /👥 Blue/.test(await txt(page, '[data-orday="' + WED + '"]')));
 await page.click('#orPublish'); await page.waitForFunction(() => document.querySelector('#orPubBar .orSt') && document.querySelector('#orPubBar .orSt').getAttribute('data-orst') === 'pub', null, { timeout: 8000 });
 ok('published: the team’s portal has the visit with its group and the group’s size', (mem.candidates[0].portal.outreach.visits || []).some(v => v.group === 'Blue' && v.people === grps[0].n), JSON.stringify((mem.candidates[0].portal.outreach.visits || []).filter(v => v.group)));
+ok('… and the names of the group’s people, for the kitchen schedule', (mem.candidates[0].portal.outreach.visits || []).some(v => v.group === 'Blue' && Array.isArray(v.who) && v.who.join() === 'Lena Leader'));
+{ const r = await page.evaluate(() => { const d = { people: [{ names: ['Lena Leader', 'Tom Co'], busy: [{ d: 3, from: '09:00', to: '10:00', what: 'LTN', group: 'Blue', who: ['Lena Leader'] }, { d: 4, all: true, what: 'Kampot' }] }] };
+    return [schedBusyOf_(d, 'Lena Leader').length, schedBusyOf_(d, 'Tom Co').length, schedBusyOf_(d, 'lena leader').length]; });
+  ok('the kitchen schedule marks only the group’s people for a group’s visit (a visit with no names is the whole team’s)', r.join() === '2,1,0', r.join()); }
 
 /* 🗓️ the calendar: Month | Week, like Google Calendar */
 await page.click('#orBack'); await page.waitForSelector('#orSched');

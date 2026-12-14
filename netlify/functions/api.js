@@ -10466,14 +10466,33 @@ function cleanOrItem_(x, trip) {
 /* A big team in groups (Dec 2026, Andrew: "when we have larger teams we need to break them up into groups"): the schedule's
    `groups` = [{id, name, n}], up to OR_MAX.groups; a visit may name one (`group`), and its people are that group's size unless
    it says its own */
+/* Who is in each group (Dec 2026, Andrew: "show the team members so that you can select their names so that their name on the kitchen
+   schedule will show that they are in ministry"): `people` = the team's people by their key (teamPhotoPeople_: 'leader', 'co|n', a member's
+   id), each in one group at most; a group's size is never fewer than its people. */
 function cleanOrGroups_(arr) {
-  const ids = {};
+  const ids = {}, taken = {};
   return (Array.isArray(arr) ? arr : []).slice(0, OR_MAX.groups).map(function (g, i) {
     g = g && typeof g === 'object' ? g : {};
     let id = /^[a-z0-9_]{2,30}$/i.test(String(g.id || '')) ? String(g.id) : orId_('og');
     if (ids[id]) id = orId_('og'); ids[id] = 1;
-    const n = Math.round(Number(g.n) || 0);
-    return { id: id, name: orTxt_(g.name, 30) || ('Group ' + (i + 1)), n: n > 0 ? Math.min(n, 999) : 0 };
+    const people = [];
+    (Array.isArray(g.people) ? g.people : []).forEach(function (k) {
+      k = String(k || ''); if (!/^[A-Za-z0-9_|.:-]{1,40}$/.test(k) || taken[k] || people.length >= 60) return;
+      taken[k] = 1; people.push(k);
+    });
+    const n = Math.max(Math.round(Number(g.n) || 0), people.length);
+    const out = { id: id, name: orTxt_(g.name, 30) || ('Group ' + (i + 1)), n: n > 0 ? Math.min(n, 999) : 0 };
+    if (people.length) out.people = people;
+    return out;
+  });
+}
+/* a schedule's groups with the names of their people, for the copy the team sees and the kitchen schedule (`who`) */
+function orGroupsWho_(groups, c) {
+  if (!c || !Array.isArray(groups) || !groups.some(function (g) { return g && g.people && g.people.length; })) return groups;
+  const byKey = {}; teamPhotoPeople_(c).forEach(function (p) { if (p && p.key) byKey[p.key] = dutyText_(p.name, DUTY_MAX.name); });
+  return groups.map(function (g) {
+    const who = ((g && g.people) || []).map(function (k) { return byKey[k]; }).filter(Boolean);
+    return who.length ? Object.assign({}, g, { who: who }) : g;
   });
 }
 /* the days a visit happens on, between from and to (inclusive) — one rule, mirrored by orOccur_ on the page (test-checked) */
@@ -10503,7 +10522,7 @@ function orExpand_(items, mins, from, to, names, groups, coord) {
       const g0 = it.group && gs[it.group];
       orOccur_(it, from || '0000-00-00', to || '9999-12-31').forEach(function (d) {
         out.push(Object.assign({ id: it.id, key: '', date: d, from: it.from, to: it.to, dept: '', ministry: it.title || '', location: it.place || '', note: it.note || '',
-          people: it.people || (g0 && g0.n) || 0, repeats: it.freq !== 'none', custom: true, allDay: !!it.allDay }, g0 ? { group: g0.name } : {}, ride(it.id)));
+          people: it.people || (g0 && g0.n) || 0, repeats: it.freq !== 'none', custom: true, allDay: !!it.allDay }, g0 ? { group: g0.name } : {}, g0 && g0.who ? { who: g0.who } : {}, ride(it.id)));
       });
       return;
     }
@@ -10511,7 +10530,7 @@ function orExpand_(items, mins, from, to, names, groups, coord) {
     const sb = it.sub ? (m.subs || []).filter(function (x) { return x.id === it.sub; })[0] : null, g = it.group && gs[it.group];
     orOccur_(it, from || '0000-00-00', to || '9999-12-31').forEach(function (d) {
       out.push(Object.assign({ id: it.id, key: it.min, date: d, from: it.from, to: it.to, dept: own ? '' : p[0], ministry: ((names && names[it.min]) || (own ? '' : p[1])) + (sb ? ' · ' + sb.name : ''),
-        location: (sb && sb.location) || m.location || '', note: it.note || '', people: it.people || (g && g.n) || 0, repeats: it.freq !== 'none', allDay: !!it.allDay }, g ? { group: g.name } : {}, ride(it.id)));
+        location: (sb && sb.location) || m.location || '', note: it.note || '', people: it.people || (g && g.n) || 0, repeats: it.freq !== 'none', allDay: !!it.allDay }, g ? { group: g.name } : {}, g && g.who ? { who: g.who } : {}, ride(it.id)));
     });
   });
   return out.sort(function (a, b) { return a.date < b.date ? -1 : a.date > b.date ? 1 : a.from < b.from ? -1 : a.from > b.from ? 1 : 0; });
@@ -10607,7 +10626,9 @@ async function orBoardOut_(a) {
   const trips = await orTrips_(a.campus);
   if (a.canEdit) {   // birthdays during each stay (day and month, from the passports), for those who plan
     const byCand = {}; (await getCandidates_()).forEach(function (c) { if (c && c.id) byCand[c.id] = c; });
-    trips.forEach(function (t) { const c = t.candidateId && byCand[t.candidateId]; if (c) t.bdays = bdaysInStay_(c, t.from, t.to).map(function (b) { return { date: b.date, name: b.name }; }); });
+    trips.forEach(function (t) { const c = t.candidateId && byCand[t.candidateId]; if (!c) return;
+      t.bdays = bdaysInStay_(c, t.from, t.to).map(function (b) { return { date: b.date, name: b.name }; });
+      t.people = teamPhotoPeople_(c).slice(0, 80).map(function (p) { return { key: p.key, name: dutyText_(p.name, DUTY_MAX.name), sex: p.sex || '', role: p.role }; }); });
   }
   return { ok: true, campus: a.campus, canEdit: a.canEdit, list: orList_(d, a.campus), rhythm: orRhythm_(d, a.campus), mins: await orMinsLinked_(a.campus, d.mins), scheds: sc, trips: trips };
 }
@@ -10755,7 +10776,7 @@ async function orSyncAll_(campus) {
     if (!c) return;
     const sc = d.scheds[t.id], pub = sc && sc.pub;
     const local = loTripVisits_(lo, t.id);   // the local outreach days it was put on (Evangelism's calendar)
-    const want = (pub || local.length) ? { at: pub ? pub.at : '', note: pub ? (pub.note || '') : '', visits: (pub ? orExpand_(pub.items, linked, '', '', names, pub.groups, sc.coord).concat(orRhythmDays_(rhythm, t.from, t.to)) : []).concat(local)
+    const want = (pub || local.length) ? { at: pub ? pub.at : '', note: pub ? (pub.note || '') : '', visits: (pub ? orExpand_(pub.items, linked, '', '', names, orGroupsWho_(pub.groups, c), sc.coord).concat(orRhythmDays_(rhythm, t.from, t.to)) : []).concat(local)
       .sort(function (x, y) { return x.date < y.date ? -1 : x.date > y.date ? 1 : x.from < y.from ? -1 : x.from > y.from ? 1 : 0; }) } : null;
     const have = (c.portal && c.portal.outreach) || null;
     if (JSON.stringify(want) === JSON.stringify(have)) return;
@@ -11853,8 +11874,9 @@ async function dutyPeople_(campus, week, extras) {
         const last = v.allDay && v.end && v.end > v.date ? v.end : v.date;
         days7.forEach(function (d, i) {
           if (d < v.date || d > last || busy.length >= 60) return;
-          busy.push({ d: i, from: v.allDay ? '' : String(v.from || '').slice(0, 5), to: v.allDay ? '' : String(v.to || '').slice(0, 5), all: !!v.allDay,
-            what: String(v.ministry || '').slice(0, 60), group: String(v.group || '').slice(0, 30) });
+          busy.push(Object.assign({ d: i, from: v.allDay ? '' : String(v.from || '').slice(0, 5), to: v.allDay ? '' : String(v.to || '').slice(0, 5), all: !!v.allDay,
+            what: String(v.ministry || '').slice(0, 60), group: String(v.group || '').slice(0, 30) },
+            Array.isArray(v.who) && v.who.length ? { who: v.who.slice(0, 60).map(function (n) { return String(n || '').slice(0, 60); }) } : {}));
         });
       });
       if (busy.length) g.busy = busy;
