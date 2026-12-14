@@ -777,7 +777,7 @@ function libTileHtml_(b, read, prog){
   return '<button class="libTile" data-libbook="'+esc(b.id)+'" aria-label="'+esc(libTitle_(b)+' — '+libAuthor_(b))+'" style="--libc:'+libTint_(b)+'">'+
     '<span class="libTileArt">'+libCoverHtml_(b)+(read[b.id]?'<span class="libReadTag">✓</span>':'')+'</span>'+
     '<span class="libTileTitle">'+esc(libTitle_(b))+'</span><span class="libTileAuthor">'+esc(libAuthor_(b))+'</span>'+
-    '<span class="libTileMeta">⏱ '+esc(gpT('{n} min',{n:b.mins||5}))+' · 💡 '+b.insights.length+'</span>'+
+    '<span class="libTileMeta">⏱ '+esc(gpT('{n} min',{n:b.mins||5}))+' · 💡 '+b.insights.length+(LIB_AUDIO_ON && libRecFor_(b, libRecLang_(b)) ? ' · <span class="libTileAudio" title="'+esc(t('Ready to listen'))+'">🎧</span>' : '')+'</span>'+
     (at && !read[b.id] ? '<span class="libTileBar"><span style="width:'+Math.round(at/(steps-1)*100)+'%"></span></span>' : '')+'</button>';
 }
 function libRowHtml_(title, books, read, prog, seeAll){
@@ -819,6 +819,8 @@ function libraryHtml(){
     var going=books.filter(function(x){ return prog[x.id] && !read[x.id]; });
     if(going.length) h+=libRowHtml_('📖 '+esc(t('Continue reading')), going, read, prog);
     if(picks.length) h+=libRowHtml_('⭐ '+esc(t('Start here')), picks, read, prog, 'start');
+    var heard=LIB_AUDIO_ON ? GP_LIBRARY.books.filter(function(x){ return libRecFor_(x, libRecLang_(x)); }) : [];
+    if(heard.length) h+=libRowHtml_('🎧 '+esc(t('Ready to listen')), heard, read, prog);
     h+=libMineHtml_(read)+libPlansHtml_(read)+lnFeedHtml_();
     libShelvesShown_().forEach(function(sh){
       h+=libRowHtml_((sh.emoji?sh.emoji+' ':'')+esc(t(sh.name)), books.filter(function(x){ return x.shelf===sh.id; }), read, prog, sh.id);
@@ -920,8 +922,17 @@ function libSpeechOk_(){ return typeof window!=='undefined' && 'speechSynthesis'
    good enough). The player stays, ready: when the books have recorded audio
    (scripts/record-library-audio.mjs), set this to true and 🎧 comes back,
    playing the recordings first and the phone's voice only where there is none. */
-var LIB_AUDIO_ON=false;
-function libAudioOk_(){ return LIB_AUDIO_ON && (libSpeechOk_() || typeof Audio!=='undefined'); }
+var LIB_AUDIO_ON=true;
+/* On since Dec 2026, for recorded books only (Gemini's voice, Admin → 🎧 Book audio): 🎧 shows on a book once
+   it is recorded in the language being read. LIB_PHONE_VOICE brings back the phone's own voice for the rest. */
+var LIB_PHONE_VOICE=false;
+function libRecLang_(b){ return libText_(b).km ? 'km' : 'en'; }
+function libAudioOk_(){
+  if(!LIB_AUDIO_ON) return false;
+  var b=S.libBook && typeof GP_LIBRARY!=='undefined' ? libById_(S.libBook) : null;
+  if(b && typeof Audio!=='undefined' && libRecFor_(b, libRecLang_(b))) return true;
+  return LIB_PHONE_VOICE && libSpeechOk_();
+}
 /* Recorded audio (scripts/record-library-audio.mjs, Azure voices): which books have it, per
    language — loaded once when the Library opens; a phone without it falls back to
    its own voice. */
@@ -929,9 +940,10 @@ S.libAudioIdx=null; S.libAudioIdxLoading=false;
 function libAudioIdxLoad_(){
   if(S.libAudioIdx || S.libAudioIdxLoading) return;
   S.libAudioIdxLoading=true;
-  run('libAudioIndex',[],function(d){ S.libAudioIdxLoading=false; S.libAudioIdx=(d && d.ok && d.index) || { en:{}, km:{} }; },
+  run('libAudioIndex',[],function(d){ S.libAudioIdxLoading=false; S.libAudioIdx=(d && d.ok && d.index) || { en:{}, km:{} }; if(S.view==='library' && libAudioAny_()) render(); },
     function(){ S.libAudioIdxLoading=false; S.libAudioIdx={ en:{}, km:{} }; });
 }
+function libAudioAny_(){ var x=S.libAudioIdx; return !!(x && ((x.en && Object.keys(x.en).length) || (x.km && Object.keys(x.km).length))); }
 function libRecFor_(b, lang){ var r=S.libAudioIdx && S.libAudioIdx[lang] && S.libAudioIdx[lang][b.id]; return (r && r.n===b.insights.length+2) ? r : null; }
 function libRecUrl_(b, lang, step, rec){ return '/.netlify/functions/audio?lang='+lang+'&book='+encodeURIComponent(b.id)+'&step='+step+'&v='+encodeURIComponent(rec.v||''); }
 /* iPhones only let a page start sound from a tap: the first tap plays a moment of
@@ -2738,3 +2750,101 @@ function bindAdminBoard_(){
   };
 }
 
+
+/* ==================== Admin → 🎧 Book audio (Dec 2026, Uriah: "use Google Gemini to actually create audible audio versions") ====================
+   The Library read aloud with Gemini's voice, recorded on the server (library-audio-lib.js, the base's Gemini key in
+   Netlify). Step 1: a sample — one book's first screen in English and Khmer — to hear the voices. Step 2: record every
+   book in the background (about 800 screens a language); this page says how far it has got, every few seconds while it
+   is open. Admins only (adminBookAudio). Clicks are one document listener (baClick_). */
+S.ba={ d:null, loading:false, voices:{}, book:'', timer:null, busy:false, err:'' };
+function baLoad_(op, x){
+  var B=S.ba; if(B.busy) return; B.busy=true;
+  run('adminBookAudio',[S.auth.user, S.auth.pin, op||'status', x||{}], function(d){
+    B.busy=false; B.loading=false;
+    if(d && d.ok){ B.d=d; B.err=''; } else B.err=(d && d.err) || 'error';
+    if(S.view==='admin' && S.adminSub==='bookaudio') render();
+    baPoll_();
+  }, function(){ B.busy=false; B.loading=false; B.err='network'; if(S.view==='admin' && S.adminSub==='bookaudio') render(); });
+}
+function baPoll_(){
+  var B=S.ba, d=B.d; clearTimeout(B.timer);
+  var busy=d && ((d.sample && d.sample.state==='making') || (d.job && d.job.state==='running'));
+  if(!busy) return;
+  B.timer=setTimeout(function(){ if(S.view==='admin' && S.adminSub==='bookaudio') baLoad_('status'); }, d.sample && d.sample.state==='making' ? 5000 : 12000);
+}
+function baVoice_(lang){ var d=S.ba.d; return S.ba.voices[lang] || (d && d.job && d.job.voices && d.job.voices[lang]) || (d && d.sample && d.sample.voices && d.sample.voices[lang]) || (d && d.defaults[lang]); }
+function baErrText_(e){
+  return ({ not_set_up: t('This site has no Gemini key yet (GP_GEMINI_KEY in Netlify).'), gemini_key: t('Google turned the Gemini key down. Check GP_GEMINI_KEY in Netlify.'),
+    running: t('A recording is already going.'), network: t('No connection — try again.') })[e] || (t('Something went wrong')+': '+e);
+}
+function baHtml_(){
+  var B=S.ba, d=B.d;
+  if(!d && !B.loading){ B.loading=true; setTimeout(function(){ baLoad_('status'); }, 0); }
+  if(typeof GP_LIBRARY==='undefined') libLoad_();
+  if(!d) return B.err ? '<div class="card"><p>'+esc(baErrText_(B.err))+'</p><button class="btn ghost" data-ba="status">'+esc(t('Try again'))+'</button></div>' : '<div class="card"><p class="hint">'+esc(t('Loading…'))+'</p></div>';
+  var h='<div id="baPage">';
+  if(B.err) h+='<div class="card" id="baErr"><p>⚠️ '+esc(baErrText_(B.err))+'</p></div>';
+  if(!d.gemini) h+='<div class="card"><p>'+esc(baErrText_('not_set_up'))+'</p></div>';
+  var chips=function(lang){
+    return '<div class="chips" style="flex-wrap:wrap">'+d.voices.map(function(v){
+      var on=baVoice_(lang)===v.id;
+      return '<button class="chip'+(on?' on':'')+'" data-bavoice="'+lang+'|'+esc(v.id)+'" aria-pressed="'+on+'">'+esc(v.name)+' <span class="hint">· '+esc(t(v.note))+'</span></button>';
+    }).join('')+'</div>';
+  };
+  // 1. a sample
+  var sm=d.sample;
+  h+='<div class="card" id="baSample"><h3>1 · '+esc(t('Hear a sample'))+'</h3><p class="hint">'+esc(t('One book’s first page, in English and in Khmer, so you can hear Gemini’s voice before recording everything. It takes about a minute.'))+'</p>';
+  h+='<label class="f">'+esc(t('English voice'))+'</label>'+chips('en')+'<label class="f">'+esc(t('Khmer voice'))+'</label>'+chips('km');
+  if(typeof GP_LIBRARY!=='undefined'){
+    var cur=B.book || (sm && sm.book) || '';
+    h+='<label class="f" for="baBook">'+esc(t('Which book'))+'</label><select id="baBook">'+GP_LIBRARY.books.map(function(b){ return '<option value="'+esc(b.id)+'"'+(b.id===cur?' selected':'')+'>'+esc(libTitle_(b))+'</option>'; }).join('')+'</select>';
+  }
+  var making=sm && sm.state==='making';
+  h+='<button class="btn" data-ba="sample" style="margin-top:10px"'+(making||!d.gemini?' disabled':'')+'>'+esc(making ? t('Making the sample…') : t('Make a sample'))+'</button>';
+  if(sm && sm.state!=='making'){
+    ['en','km'].forEach(function(l){
+      var f=sm.files && sm.files[l], e=sm.errs && sm.errs[l];
+      h+='<div class="baPlay" data-basample="'+l+'"><b>'+(l==='km'?'ខ្មែរ':'English')+'</b>'+(f ? ' · '+esc(f.voice)+'<audio controls preload="none" src="/.netlify/functions/audio?sample=1&lang='+l+'&t='+encodeURIComponent(sm.done||'')+'" style="width:100%;margin-top:6px"></audio>' : ' · ⚠️ '+esc(e ? baErrText_(e) : t('Not made')))+'</div>';
+    });
+  }
+  h+='</div>';
+  // 2. every book
+  var j=d.job, books=typeof GP_LIBRARY!=='undefined' ? GP_LIBRARY.books.length : 0;
+  h+='<div class="card" id="baAll"><h3>2 · '+esc(t('Record every book'))+'</h3>';
+  h+='<p class="hint">'+esc(gpT('Recorded so far: {en} books in English, {km} in Khmer.',{ en:d.recorded.en, km:d.recorded.km }))+(books ? ' '+esc(gpT('The Library has {n} books.',{n:books})) : '')+'</p>';
+  if(j && j.state==='running'){
+    var pct=j.total ? Math.round(j.pos/j.total*100) : 0;
+    h+='<div class="baProg" id="baProg"><div class="baBar"><span style="width:'+pct+'%"></span></div><p><b>'+esc(gpT('{n} of {m} books done',{n:j.pos, m:j.total||'…'}))+'</b> · '+esc(gpT('{n} pages recorded',{n:j.made}))+'</p>'+
+      (j.current ? '<p class="hint">'+esc(t('Now'))+': '+esc((j.current.lang==='km'?'ខ្មែរ':'English')+' · '+baBookName_(j.current.book))+'</p>' : '<p class="hint">'+esc(t('Getting started…'))+'</p>')+
+      '<p class="hint">'+esc(t('It records in the background — you can close this page. Expect several hours for the whole Library.'))+'</p>'+
+      '<button class="btn ghost" data-ba="stop">'+esc(t('Stop'))+'</button></div>';
+  } else {
+    if(j && j.state==='done') h+='<p id="baDone">✅ '+esc(gpT('Finished {d}.',{d:(j.finished||'').slice(0,10)}))+'</p>';
+    if(j && (j.state==='stopped' || j.state==='failed')) h+='<p id="baStopped">'+(j.state==='failed' ? '⚠️ '+esc(baErrText_(j.err)) : '⏸ '+esc(gpT('Stopped at {n} of {m} books.',{n:j.pos, m:j.total})))+'</p><button class="btn ghost" data-ba="resume">'+esc(t('Carry on'))+'</button>';
+    h+='<p class="hint">'+esc(t('Uses the voices chosen above. Only pages not recorded yet (or changed) are made, so running it again costs little. Google bills the base’s Gemini account for the audio made.'))+'</p>';
+    h+='<div class="baGo"><button class="btn" data-ba="start" data-balangs="en,km"'+(!d.gemini?' disabled':'')+'>🎧 '+esc(t('Record both languages'))+'</button>'+
+      '<button class="btn ghost" data-ba="start" data-balangs="en"'+(!d.gemini?' disabled':'')+'>'+esc(t('English only'))+'</button>'+
+      '<button class="btn ghost" data-ba="start" data-balangs="km"'+(!d.gemini?' disabled':'')+'>'+esc(t('Khmer only'))+'</button></div>';
+  }
+  if(j && j.failed && j.failed.length) h+='<details class="baFailed"><summary>'+esc(gpT('{n} books could not be recorded',{n:j.failed.length}))+'</summary><ul>'+j.failed.map(function(x){ return '<li>'+esc((x.lang==='km'?'ខ្មែរ':'English')+' · '+baBookName_(x.book)+' — '+x.err)+'</li>'; }).join('')+'</ul><p class="hint">'+esc(t('“Carry on” or a new recording tries them again.'))+'</p></details>';
+  h+='</div></div>';
+  return h;
+}
+function baBookName_(id){ var b=typeof GP_LIBRARY!=='undefined' ? libById_(id) : null; return b ? libTitle_(b) : id; }
+function baClick_(e){
+  if(!(S.view==='admin' && S.adminSub==='bookaudio')) return;
+  var v=e.target.closest && e.target.closest('[data-bavoice]');
+  if(v){ var p=v.getAttribute('data-bavoice').split('|'); S.ba.voices[p[0]]=p[1]; render(); return; }
+  var b=e.target.closest && e.target.closest('[data-ba]'); if(!b) return;
+  var op=b.getAttribute('data-ba'), voices={ en:baVoice_('en'), km:baVoice_('km') };
+  if(op==='sample'){ var sel=document.getElementById('baBook'); S.ba.book=sel ? sel.value : ''; baLoad_('sample', { book:S.ba.book, voices:voices }); return; }
+  if(op==='start'){
+    var langs=String(b.getAttribute('data-balangs')||'').split(',');
+    if(!gpAsk_(t('Record every book now? It runs for several hours on the server, and Google bills the base for the audio.'))) return;
+    baLoad_('start', { langs:langs, voices:voices }); return;
+  }
+  if(op==='stop'){ if(!gpAsk_(t('Stop the recording? What is made so far is kept.'))) return; baLoad_('stop'); return; }
+  baLoad_(op);
+}
+document.addEventListener('click', baClick_);
+document.addEventListener('change', function(e){ if(e.target && e.target.id==='baBook') S.ba.book=e.target.value; });

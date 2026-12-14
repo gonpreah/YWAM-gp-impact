@@ -7242,3 +7242,13 @@ body.saGospelOn nav.bottom { display:none; }
 .stuDupe:first-of-type { border-top:0; }
 .stuMergePanel .suChoices { gap:8px; }
 .stuMergePanel .suChoice span { overflow-wrap:anywhere; }
+
+/* Admin → 🎧 Book audio (03-library-org.js) */
+#baPage .baPlay { margin-top:12px; padding-top:10px; border-top:1px solid var(--line); }
+#baPage .baBar { height:10px; border-radius:6px; background:var(--line); overflow:hidden; margin:6px 0 8px; }
+#baPage .baBar span { display:block; height:100%; background:var(--accent); border-radius:6px; transition:width .4s ease; }
+#baPage .baGo { display:flex; flex-wrap:wrap; gap:8px; margin-top:10px; }
+#baPage .baFailed { margin-top:12px; }
+.libTileAudio { font-size:.95em; }
+#baPage .chip.on { background:var(--accent); border-color:var(--accent); color:var(--accentInk); }
+#baPage .chip.on .hint { color:var(--accentInk); opacity:.85; }

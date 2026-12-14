@@ -25,34 +25,13 @@
    records only the screens whose text or voice changed. */
 import fs from 'node:fs';
 import path from 'node:path';
-import vm from 'node:vm';
 import { fileURLToPath, pathToFileURL } from 'node:url';
-import { AUDIO_VOICES, synthesize, hashOf, recordBook } from '../netlify/functions/library-audio-lib.js';
+import { AUDIO_VOICES, synthesize, hashOf, recordBook, loadLibrary, stepTexts } from '../netlify/functions/library-audio-lib.js';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 
-export function loadLibrary(root) {
-  const C = {}; vm.createContext(C);
-  for (const f of ['public/km.js', 'public/library.js', 'public/library-km.js'])
-    vm.runInContext(fs.readFileSync(path.join(root || ROOT, f), 'utf8'), C);
-  vm.runInContext('this.__L=GP_LIBRARY; this.__K=GP_LIBRARY_KM; this.__BK=BUILTIN_KM;', C);
-  return { books: C.__L.books, km: C.__K, labels: C.__BK };
-}
-/* What each screen says — the reader's own order and words (libReaderHtml_ in
-   teams.html), a blank line between parts so the voice pauses. */
-export function stepTexts(b, lang, lib) {
-  const K = lang === 'km' ? lib.km[b.id] : null;
-  if (lang === 'km' && !K) throw new Error('no Khmer for ' + b.id);
-  const tt = (x) => (lang === 'km' ? (lib.labels[x] || x) : x);
-  const fm = (x, o) => tt(x).replace(/\{(\w+)\}/g, (m, k) => o[k]);
-  const T = K ? { vibe: K.vibe, bigIdea: K.bigIdea, tryThis: K.tryThis, forUs: K.forUs, oneLine: K.oneLine,
-    insights: b.insights.map((x, i) => ({ title: (K.insights[i] || {}).title || x.title, body: (K.insights[i] || {}).body || x.body })) } : b;
-  const n = b.insights.length, out = [];
-  out.push([tt('Intro'), ((K && K.title) || b.title) + ' — ' + b.author, T.vibe, T.bigIdea].join('\n\n'));
-  T.insights.forEach((x, i) => out.push([fm('Key idea {n} of {m}', { n: i + 1, m: n }), x.title, x.body].join('\n\n')));
-  out.push([tt('Final summary'), tt('In one line') + ': ' + T.oneLine, tt('Try this week'), ...T.tryThis, tt('For us at YWAM GP'), T.forUs].join('\n\n'));
-  return out;
-}
+/* What each screen says: the same code as the server's recorder (library-audio-lib.js). */
+export { loadLibrary, stepTexts };
 export function resolveVoice(lang, v) {
   const list = AUDIO_VOICES[lang] || [];
   if (!v) return list[lang === 'km' ? 0 : 1].id;   // Sreymom / Andrew
@@ -103,7 +82,7 @@ export async function main(argv, env, log) {
   let made = 0, failed = [];
   for (const [i, b] of work.entries()) {
     try {
-      const n = store ? await recordBook(store, lang, voice, b, has('force')) : await recordLocal(out, lang, voice, b, has('force'));
+      const n = store ? (await recordBook(store, lang, voice, b, has('force'))).made : await recordLocal(out, lang, voice, b, has('force'));
       made += n; log(`${i + 1}/${work.length} ${b.id}: ${n ? n + ' screens recorded' : 'unchanged'}`);
     } catch (e) {
       failed.push(b.id); log(`${i + 1}/${work.length} ${b.id}: FAILED ${e.message}`);
