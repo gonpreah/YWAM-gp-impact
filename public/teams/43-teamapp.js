@@ -70,7 +70,9 @@ var TJ_ERR={ gone:'This link has been replaced or doesn’t work any more — as
   bad_username:'A username is 2 to 20 letters or numbers (a dot, dash or _ is fine too), no spaces.',
   bad_pin:'The PIN is 4 numbers.', pin_match:'The two PINs aren’t the same — type them again.',
   username_taken:'That username is taken — choose another.',
-  already:'You’ve already joined — sign in with the Google account or username you used before.' };
+  already:'You’ve already joined — sign in with the Google account or username you used before.',
+  maybe:'Is one of these you? Tap your name — or say you’re new.' };
+function tjAsking_(J){ return !!(J && J.maybe && J.maybe.length && J.key==='new' && !J.sure); }
 function teamJoinHtml_(){
   var J=S.tjoin, h='<div class="suWrap" id="teamJoin"><div class="suHello">👋</div>';
   /* A link that's gone (Dec 2026: a student from a team reached the STAFF sign-up from here — this page's one button was "Go to the
@@ -93,8 +95,11 @@ function teamJoinHtml_(){
       '<button class="btn ghost" id="tjNewUse"'+(J.key==='new'?' disabled':'')+' style="margin-top:8px">'+esc(J.key==='new' ? t('✓ That’s me') : t('Use this name'))+'</button></div>' :
       '<p class="hint">'+esc(school ? t('Not on the list? The app opens once you are accepted — ask the school’s staff.') : t('Not on the list? Ask your team leader to add you to the team in the portal.'))+'</p>')+
     (J.err ? '<div class="banner" id="tjErr">⚠️ '+esc(t(TJ_ERR[J.err]||TJ_ERR.google))+'</div>' : '')+
-    (J.key ? (gglOn_() ? gglBtnHtml_('tjGoogle', t('Continue with Google')) : '<p class="sub" id="tjNoGoogle">'+esc(t('Signing in with Google isn’t set up on this site yet — ask the team at the base.'))+'</p>') : '')+
-    (school && J.key ? tjPinHtml_(J) : '')+
+    (tjAsking_(J) ? '<div class="card" id="tjMaybe"><b>'+esc(t('Is this you? Someone with a name like this is already on the list:'))+'</b><div class="suChoices" style="margin-top:6px">'+
+      J.maybe.map(function(p){ return '<button class="suChoice" data-tjmaybe="'+esc(p.key)+'"><b>'+esc(p.name)+'</b>'+(p.joined ? '<span>✓ '+esc(t('Already joined'))+'</span>' : '')+'</button>'; }).join('')+'</div>'+
+      '<button class="btn ghost" id="tjMaybeNo" style="margin-top:8px">'+esc(gpT('No — I’m new: {name}',{name:J.newName||''}))+'</button></div>' : '')+
+    (J.key && !tjAsking_(J) ? (gglOn_() ? gglBtnHtml_('tjGoogle', t('Continue with Google')) : '<p class="sub" id="tjNoGoogle">'+esc(t('Signing in with Google isn’t set up on this site yet — ask the team at the base.'))+'</p>') : '')+
+    (school && J.key && !tjAsking_(J) ? tjPinHtml_(J) : '')+
     (J.busy ? '<p class="sub">'+esc(t('Signing you in…'))+'</p>' : '')+'</div>';
   return h;
 }
@@ -103,8 +108,12 @@ function bindTeamJoin_(){
   root.querySelectorAll('[data-tjkey]').forEach(function(b){ b.onclick=function(){ gpTap(); S.tjoin.key=b.getAttribute('data-tjkey'); S.tjoin.err=''; render(); }; });
   /* a school's link with places for people not on its list: they type their name (Dec 2026, Andrew: "make a link for 10 people") */
   var nn=document.getElementById('tjNewName'); if(nn) nn.oninput=function(){ S.tjoin.newName=nn.value; if(S.tjoin.key==='new'){ S.tjoin.key=''; render(); var x=document.getElementById('tjNewName'); if(x){ x.focus(); x.setSelectionRange(x.value.length, x.value.length); } } };
-  var nu=document.getElementById('tjNewUse'); if(nu) nu.onclick=function(){ var v=String(S.tjoin.newName||'').replace(/\s+/g,' ').trim(); if(v.length<2){ var x=document.getElementById('tjNewName'); if(x) x.focus(); return; } gpTap(); S.tjoin.newName=v; S.tjoin.key='new'; S.tjoin.err=''; render(); };
+  var nu=document.getElementById('tjNewUse'); if(nu) nu.onclick=function(){ var v=String(S.tjoin.newName||'').replace(/\s+/g,' ').trim(); if(v.length<2){ var x=document.getElementById('tjNewName'); if(x) x.focus(); return; } gpTap(); S.tjoin.newName=v; S.tjoin.key='new'; S.tjoin.err=''; S.tjoin.sure=false;
+    var near=((S.tjoin.info && S.tjoin.info.people)||[]).filter(function(p){ return typeof stuNameSimC_==='function' && stuNameSimC_(p.name, v); });
+    S.tjoin.maybe=near.length ? near.slice(0,5) : null; render(); };
   var g=document.getElementById('tjGoogle'); if(g) g.onclick=function(){ gpTap(); gglGo_('team'); };
+  root.querySelectorAll('[data-tjmaybe]').forEach(function(b){ b.onclick=function(){ gpTap(); S.tjoin.key=b.getAttribute('data-tjmaybe'); S.tjoin.maybe=null; S.tjoin.err=''; render(); }; });
+  var mn=document.getElementById('tjMaybeNo'); if(mn) mn.onclick=function(){ gpTap(); S.tjoin.sure=true; S.tjoin.maybe=null; S.tjoin.err=''; render(); };
   bindTjPin_();
   var si=document.getElementById('tjSignIn'); if(si) si.onclick=function(){ gpTap(); gglGo_('teamlogin'); };
   var l=document.getElementById('tjLeave'); if(l) l.onclick=function(){ S.tjoin=null; try { sessionStorage.removeItem('gp-team-join'); } catch(e){} render(); };
@@ -118,7 +127,7 @@ function tjPinHtml_(J){
     '<label class="f" for="tjPinUser">'+esc(t('Username'))+'</label><input type="text" id="tjPinUser" maxlength="20" autocomplete="username" autocapitalize="none" spellcheck="false" value="'+esc(P.user||'')+'" placeholder="'+esc(t('e.g. sokha.dts'))+'">'+
     '<label class="f" for="tjPinPin">'+esc(t('PIN (4 numbers)'))+'</label><input type="password" id="tjPinPin" inputmode="numeric" maxlength="4" autocomplete="new-password" value="'+esc(P.pin||'')+'">'+
     '<label class="f" for="tjPinPin2">'+esc(t('The same PIN again'))+'</label><input type="password" id="tjPinPin2" inputmode="numeric" maxlength="4" autocomplete="new-password" value="'+esc(P.pin2||'')+'">'+
-    '<p class="hint" id="tjPinHint">'+esc(t('Write them down. Next time, sign in on the YWAM GP Portal with this username and PIN, then tap Go to GP app.'))+'</p>'+
+    '<p class="hint" id="tjPinHint">'+esc(t('Write them down. Next time, open the YWAM GP app and sign in with this username and PIN — your student app opens.'))+'</p>'+
     '<button class="btn" id="tjPinGo"'+(J.busy?' disabled':'')+'>'+esc(J.busy ? t('Signing you in…') : t('Make my account'))+'</button></div>';
 }
 function bindTjPin_(){
@@ -133,7 +142,7 @@ function bindTjPin_(){
     if(!/^\d{4}$/.test(pin)){ J.err='bad_pin'; render(); return; }
     if(pin!==pin2){ J.err='pin_match'; render(); return; }
     gpTap(); J.busy=true; J.err=''; render();
-    run('schoolAppJoin', [J.token, J.key==='new' ? '' : J.key, '', J.key==='new' ? J.newName : '', { username:u, pin:pin }], function(d){
+    run('schoolAppJoin', [J.token, J.key==='new' ? '' : J.key, '', J.key==='new' ? J.newName : '', { username:u, pin:pin }, !!J.sure], function(d){
       J.busy=false;
       if(d && d.ok){
         var cred={ user:d.user, pin:d.token };
@@ -142,6 +151,7 @@ function bindTjPin_(){
         try { if(typeof gpConfetti==='function') gpConfetti(); } catch(e){}
         lsSet('gp-student', JSON.stringify(cred)); gpStudentBoot_(cred); return;
       }
+      if(d && d.err==='maybe'){ J.maybe=d.maybe||[]; J.err=''; render(); return; }
       J.err=(d && d.err) || 'offline'; render();
     }, function(){ J.busy=false; J.err='offline'; render(); });
   };
@@ -151,7 +161,7 @@ function teamJoinGoogle_(tok){
   var J=S.tjoin; if(!J || !J.key){ render(); return; }
   J.busy=true; J.err=''; render();
   var school=J.kind==='school';
-  run(school ? 'schoolAppJoin' : 'teamAppJoin', school ? [J.token, J.key==='new' ? '' : J.key, tok, J.key==='new' ? J.newName : ''] : [J.token, J.key, tok], function(d){
+  run(school ? 'schoolAppJoin' : 'teamAppJoin', school ? [J.token, J.key==='new' ? '' : J.key, tok, J.key==='new' ? J.newName : '', null, !!J.sure] : [J.token, J.key, tok], function(d){
     J.busy=false;
     if(d && d.ok){
       var cred={ user:d.user, pin:d.token };
@@ -163,6 +173,7 @@ function teamJoinGoogle_(tok){
       teamAppBoot_(cred);
       return;
     }
+    if(d && d.err==='maybe'){ J.maybe=d.maybe||[]; J.err=''; render(); return; }
     J.err=(d && d.err) || 'google'; render();
   }, function(){ J.busy=false; J.err='offline'; render(); });
 }
@@ -812,6 +823,7 @@ function teamLoginGoogle_(tok){
   run('staffLoginGoogle',[tok],function(d){
     if(d && d.err==='team' && d.token){ try { sessionStorage.removeItem('gp-team-join'); } catch(e){} S.tjoin=null; lsSet(TEAM_KEY, JSON.stringify({ user:d.user, pin:d.token })); teamAppBoot_({ user:d.user, pin:d.token }); return; }
     if(d && d.ok){ try { sessionStorage.removeItem('gp-team-join'); } catch(e){} S.tjoin=null; S.auth={ user:d.user, pin:d.token }; S.me=d.staff; S.profile=d.profile; S.regMode=false; afterLogin(); return; }
+    if(d && d.err==='student' && d.token){ gpStudentEnter_({ user:d.user, pin:d.token }); return; }
     if(d && d.err==='applicant'){ showMsg(t('That is a portal account — opening the YWAM GP Portal.')); setTimeout(function(){ location.href='portal.html'; }, 900); return; }
     if(!S.tjoin) S.tjoin={ token:'', kind:'team', info:null, err:'gone', key:'', busy:false };
     S.tjoin.notFound = !d || d.err==='new' || d.err==='board';
@@ -822,7 +834,7 @@ function teamLoginGoogle_(tok){
 /* the staff sign-up says it is for staff — a phone that came from a team's link most of all */
 function teamWasHere_(){ var w=Number(lsGet('gp-team-was')||0); return !!w && Date.now()-w < 90*86400000; }
 function teamNotStaffHtml_(id){
-  return '<div class="banner'+(teamWasHere_() ? '' : ' soft')+'" id="'+id+'">'+(teamWasHere_() ? '⚠️ ' : '')+esc(t('This is for YWAM GP staff. On a short-term team, or a student? You don’t need a staff profile — open the link your team leader sent you and tap your name.'))+'</div>';
+  return '<div class="banner'+(teamWasHere_() ? '' : ' soft')+'" id="'+id+'">'+(teamWasHere_() ? '⚠️ ' : '')+esc(t('This is for YWAM GP staff. On a short-term team? Open the link your team leader sent you and tap your name. A student? Don’t make a profile here — ask your school’s staff to set up your sign-in, then sign in on this page.'))+'</div>';
 }
 
 /* ==================== The scavenger hunt (Dec 2026, Andrew: "can you add a scavenger hunt feature onto the team view for the app?") ====================

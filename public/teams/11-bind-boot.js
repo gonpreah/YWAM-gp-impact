@@ -1664,6 +1664,7 @@ function bind(){
   var ggso=document.getElementById('gglStepOut'); if(ggso) ggso.onclick=function(){ logout(); };
   var ggsl=document.getElementById('gglStepLater'); if(ggsl) ggsl.onclick=function(){ S.linkSignIn=false; render(); };
   var spl=document.getElementById('showPinLogin'); if(spl) spl.onclick=function(){ S.pinLogin=true; render(); };
+  var stpl=document.getElementById('stuPinLogin'); if(stpl) stpl.onclick=function(){ S.pinLogin=true; render(); var u=document.getElementById('li_user'); if(u) u.focus(); };
   var hpl=document.getElementById('hidePinLogin'); if(hpl) hpl.onclick=function(){ S.pinLogin=false; render(); };
   // when Google doesn't work (07-health-leave.js): the help box, and the "no profile for that Google account" choice
   var gcl=document.getElementById('gglCopyLink'); if(gcl) gcl.onclick=gglCopy_;
@@ -1705,6 +1706,7 @@ function bind(){
       }
       else {
         lb.disabled=false; lb.textContent=t('Log in');
+        if(d.err==='student' && !gpTasksApp_()){ gpStudentEnter_({ user:d.user||u, pin:pin }); return; }   // a student: their student app, with the PIN they typed
         if(d.err==='applicant'){ showMsg(t('That is a portal account — opening the YWAM GP Portal.')); setTimeout(function(){ location.href='portal.html'; }, 900); return; }
         showMsg(d.err==='pending' ? 'Your account is waiting on approval from a base leader.' : 'Wrong username or PIN');
       }
