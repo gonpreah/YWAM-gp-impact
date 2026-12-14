@@ -248,10 +248,18 @@ function lmLeagueHtml_(){
 function rkLeadGroupsHtml_(campus, edit, which){
   var rocks=rocksFor_(campus, BL_DEPT, '', which), owners=[], seen={}, h='';
   /* what each leader starred from their own rocks (beta part myscore): the team tracks these too */
-  var Qs=rkQ_(which), starred=rocksAll_().filter(function(r){ return r.star && r.campus===campus && r.dept!==BL_DEPT && r.year===Qs.year && r.q===Qs.q; });
-  if(starred.length && typeof ms_==='function') h+=rkGroupHtml_({ campus:campus, dept:'_star', ministry:'', rocks:starred, edit:false, add:false, who:true, title:'⭐ '+esc(ms_('rocksStarred')),
-    where:function(r){ return r.dept===ME_ROCK ? ms_('ownRock') : t(r.ministry||r.dept); } }).replace('class="card rkGroup"', 'class="card rkGroup rkStarred" id="rkStarred"');
+  h+=rkStarredHtml_(campus, which);
   rocks.forEach(function(r){ var k=r.owner||''; if(!seen[k]){ seen[k]=1; owners.push(k); } });
+  return rkLeadGroupsRest_(campus, edit, which, rocks, owners, h);
+}
+/* what each leader starred from their own rocks (beta part myscore): the team tracks these too — on the Rocks tab and in the meeting */
+function rkStarredHtml_(campus, which){
+  var Qs=rkQ_(which), starred=rocksAll_().filter(function(r){ return r.star && r.campus===campus && r.dept!==BL_DEPT && r.year===Qs.year && r.q===Qs.q; });
+  if(!(starred.length && typeof ms_==='function')) return '';
+  return rkGroupHtml_({ campus:campus, dept:'_star', ministry:'', rocks:starred, edit:false, add:false, who:true, title:'⭐ '+esc(ms_('rocksStarred')),
+    where:function(r){ return r.dept===ME_ROCK ? ms_('ownRock') : t(r.ministry||r.dept); } }).replace('class="card rkGroup"', 'class="card rkGroup rkStarred" id="rkStarred"');
+}
+function rkLeadGroupsRest_(campus, edit, which, rocks, owners, h){
   owners.sort(function(a,b){ return a==='' ? -1 : b==='' ? 1 : String(staffName_(a)).localeCompare(String(staffName_(b))); });
   if(owners.indexOf('')===-1) owners.unshift('');
   owners.forEach(function(k, i){

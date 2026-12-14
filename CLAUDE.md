@@ -3040,6 +3040,12 @@ new is stored; words inline {en, km} (`LF_TX`), Khmer a draft.
 - **The end**: no jump to Past meetings — "That's a wrap!" on the meeting's page (`lfDoneHtml_`, `#lfDone`, `T.funDone` = the record's id):
   rating, decided, to-dos done %, new to-dos, minutes, on time or n minutes over, weeks in a row (`lfStreak_`: meetings at most nine days
   apart); Done (`#lfDoneOk`), See the record (`#lfDoneRec`). The head shows `#lfStreak` ("🔥 n weeks in a row · last time 8.5").
+- **While it runs the page steps aside** (Dec 2026, Uriah: "keep improving the eos meeting"): `#lmRun.lfRun`, and CSS
+  `body:has(#lmRun.lfRun)` hides the ministry's header, the role line, the tabs (or ← Overview), the Meeting | Board switch and, on a
+  phone, the bottom bar — the meeting starts at the top of the screen. `#lfLeave` ("← Overview (the meeting keeps going)") is the way
+  out; Back / Next stick to the bottom (`.lfRun .lmNav`). In the Scorecard part the ministries' league table is left out; in the Rocks
+  part the team's rocks and the ones leaders starred (`rkStarredHtml_`, also on the Rocks tab) show, and each department's fold away
+  (`details#lfDeptRocks`).
 - tests/test-lead-meeting-ui.mjs (its last section; `LM_SHOTS=<folder>` saves a picture a part).
 
 ## The leadership meeting's scorecard can count itself (api.js MEET_APP, Dec 2026, Uriah)

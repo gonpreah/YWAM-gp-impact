@@ -265,7 +265,7 @@ function lmScoreHtml_(meeting){
     else if(!starsOnly && M.score.filter(function(m){ return !m.star; }).length<15) h+='<button class="btn ghost" id="lmScoreAdd">＋ '+esc(t('Add a number'))+'</button>';
   }
   if(hid>0 && !meeting) h+='<p class="hint" id="lmTypedGone">'+esc(ms_('typedGone',{n:hid}))+'</p>';
-  if(!brOn_()) h+=lmLeagueHtml_();   // every ministry with goals, ranked (teams/28-rocks.js)
+  if(!brOn_() && !(meeting && lmFun_())) h+=lmLeagueHtml_();   // every ministry with goals, ranked (teams/28-rocks.js)
   return h+'</div>';
 }
 function lmScoreFormHtml_(){
@@ -319,7 +319,10 @@ function lmRocksHtml_(meeting){
     if(T.rockForm && !T.rockForm.id) h+=lmRockFormHtml_();
     else h+='<button class="btn ghost" id="lmRockAdd">＋ '+esc(t('Add a leadership rock'))+'</button>';
   }
-  if(!brOn_()) h+=rkDeptGroupsHtml_(S.me.campus, which, { meeting:meeting });   // each department's rocks, with their projects (teams/28-rocks.js)
+  /* in the livelier meeting the Rocks part is the team's rocks and the ones leaders starred; each department's fold away */
+  if(!brOn_() && typeof rkStarredHtml_==='function' && typeof featureOn_==='function' && featureOn_('myscore')) h+=rkStarredHtml_(S.me.campus, which);
+  if(!brOn_()){ var dg=rkDeptGroupsHtml_(S.me.campus, which, { meeting:meeting });   // each department's rocks, with their projects (teams/28-rocks.js)
+    h+=(meeting && lmFun_()) ? '<details class="lfFold" id="lfDeptRocks"'+(lmT_().funDept?' open':'')+' ontoggle="lmT_().funDept=this.open"><summary>🏢 '+esc(lf_('deptRocks'))+'</summary>'+dg+'</details>' : dg; }
   return h+'</div>';
 }
 function lmRockFormHtml_(){
@@ -425,7 +428,7 @@ setInterval(lmTick_, 1000);
 document.addEventListener('visibilitychange', function(){ if(document.visibilityState==='visible' && S.meet && S.meet.run && S.auth && document.getElementById('lmRun')) lmLoad_(true); });
 function lmRunHtml_(){
   var M=lmM_(), r=M.run, k=LM_PARTS[r.part]||LM_PARTS[0], I=LM_INFO[k], last=r.part===LM_PARTS.length-1;
-  var h='<div id="lmRun" data-lmpartnow="'+k+'"><div class="lmBar"><div class="lmBarTop"><span class="lmStep">'+esc(gpT('Part {n} of {m}',{n:r.part+1, m:LM_PARTS.length}))+'</span>'+
+  var h='<div id="lmRun"'+(lmFun_() ? ' class="lfRun"' : '')+' data-lmpartnow="'+k+'">'+(lmFun_() ? '<button class="linkbtn inline lfLeave" id="lfLeave">← '+esc(lf_('leave'))+'</button>' : '')+'<div class="lmBar"><div class="lmBarTop"><span class="lmStep">'+esc(gpT('Part {n} of {m}',{n:r.part+1, m:LM_PARTS.length}))+'</span>'+
     '<span class="lmClocks"><span class="lmClock" id="lmPartClock" title="'+esc(t('This part'))+'">0:00</span><span class="lmClock total" id="lmTotalClock" title="'+esc(t('The whole meeting'))+'">0:00</span></span></div>'+
     '<h3 class="lmRunTitle">'+I.icon+' '+esc(t(I.name))+'</h3>'+
     '<div class="lmDots">'+LM_PARTS.map(function(x, i){ return '<button class="lmDot'+(i===r.part?' on':i<r.part?' past':'')+'" data-lmpart="'+i+'" aria-label="'+esc(t(LM_INFO[x].name))+'" title="'+esc(t(LM_INFO[x].name))+'">'+LM_INFO[x].icon+'</button>'; }).join('')+'</div></div>'+
@@ -698,7 +701,7 @@ function bindMeeting_(){
                        weeks in a row — worked out from the record just written
    Nothing new is stored. Words inline {en, km} (LF_TX), Khmer a draft. */
 var LF_TX={
-  how:{en:'How this part works',km:'របៀបដែលផ្នែកនេះដំណើរការ'},
+  how:{en:'How this part works',km:'របៀបដែលផ្នែកនេះដំណើរការ'}, leave:{en:'Overview (the meeting keeps going)',km:'ទិដ្ឋភាពទូទៅ (កិច្ចប្រជុំនៅបន្ត)'}, deptRocks:{en:'Each department’s rocks',km:'ថ្មធំរបស់នាយកដ្ឋាននីមួយៗ'},
   tag_checkin:{en:'Good news first. Thirty seconds each.',km:'ដំណឹងល្អមុនគេ។ ម្នាក់សាមសិបវិនាទី។'},
   tag_score:{en:'On track or off track. That’s all.',km:'ត្រូវគោលដៅ ឬមិនត្រូវ។ ប៉ុណ្ណឹងបានហើយ។'},
   tag_rocks:{en:'Each rock: on track, or off track.',km:'ថ្មធំនីមួយៗ៖ ដើរត្រូវផ្លូវ ឬអត់។'},
@@ -786,6 +789,7 @@ function bindLmFun_(root, T, M){ if(!lmFun_()) return;
   var ok=document.getElementById('lfDoneOk'); if(ok) ok.onclick=function(){ gpTap(); T.funDone=null; render(); };
   var rec=document.getElementById('lfDoneRec'); if(rec) rec.onclick=function(){ gpTap(); T.sec='past'; T.pastOpen=T.funDone; T.funDone=null; render(); window.scrollTo(0,0); };
   var r=M.run; if(!r) return;
+  var lv=document.getElementById('lfLeave'); if(lv) lv.onclick=function(){ gpTap(); S.lwTab='base'; lwTabKeep_('base'); render(); window.scrollTo(0,0); };
   var nx=document.getElementById('lfIceNext'); if(nx) nx.onclick=function(){ gpTap(); T.iceN=((T.iceN!=null ? T.iceN : (Number(M.week)||0))+1)%LF_ICE.length; var q=document.getElementById('lfIceQ'); if(q) q.textContent=lfIce_(); };
   var ah=document.getElementById('lfAllHere'); if(ah) ah.onclick=function(){ gpTap(); var ids=(r.present||[]).slice(); leadOwnerOptions_().forEach(function(p){ if(ids.indexOf(p.id)===-1) ids.push(p.id); }); T.funPop=true; lmPatch_({ present:ids }); };
   root.querySelectorAll('[data-lfrate]').forEach(function(b){ b.onclick=function(){ gpTap(); lmCall_('leadMeetUpdate',[{ rating:b.getAttribute('data-lfrate') }]); }; });

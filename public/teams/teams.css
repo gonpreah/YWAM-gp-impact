@@ -7488,3 +7488,11 @@ body.saGospelOn nav.bottom { display:none; }
 .lwoPill{ flex:0 0 auto; font-size:12.5px; font-weight:700; padding:4px 10px; border-radius:99px; white-space:nowrap; box-shadow:0 0 0 1.5px var(--good) inset; color:var(--good); }
 .lwoPill.off{ box-shadow:0 0 0 1.5px var(--bad) inset; color:var(--bad); } .lwoPill.done{ box-shadow:0 0 0 1.5px var(--accent) inset; color:var(--accent); }
 @media (min-width:700px){ .lwApps{ grid-template-columns:repeat(8, minmax(0, 1fr)); } .lwCards{ display:grid; grid-template-columns:repeat(2, minmax(0, 1fr)); align-items:start; } }
+/* The livelier meeting while it runs: the page steps aside — no page head, tabs or bottom bar, and Back / Next stay in reach */
+body:has(#lmRun.lfRun) #mmBanner, body:has(#lmRun.lfRun) #mmMine, body:has(#lmRun.lfRun) #ministryBack, body:has(#lmRun.lfRun) .orgYou,
+body:has(#lmRun.lfRun) .mmTabs, body:has(#lmRun.lfRun) #lwTileBack, body:has(#lmRun.lfRun) .lwFocus, body:has(#lmRun.lfRun) #leadSeg{ display:none; }
+@media (max-width:899px){ body:has(#lmRun.lfRun) nav.bottom{ display:none; } }
+.lfLeave{ display:inline-block; margin:0 0 6px; font-size:13px; }
+.lfRun .lmNav{ position:sticky; bottom:0; z-index:4; background:var(--bg); padding:10px 0 calc(10px + env(safe-area-inset-bottom)); margin-top:14px; border-top:1px solid var(--border); }
+.lfSum{ grid-template-columns:1fr; } .lfSumWord{ text-align:left; }
+.lfFold{ margin:12px 0 0; } .lfFold > summary{ cursor:pointer; font-weight:700; padding:10px 0; color:var(--ink); }
