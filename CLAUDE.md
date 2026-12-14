@@ -7376,6 +7376,11 @@ Azure's key in Netlify is refused (every word answers 503), so the books are rec
 - **The player** (03-library-org.js): `LIB_AUDIO_ON` is true; 🎧 shows only on a book recorded in the language being read
   (`libAudioOk_`, `libRecLang_`), with 🎧 on its tile (`.libTileAudio`) and a **🎧 Ready to listen** row on the Library;
   `LIB_PHONE_VOICE` (false) brings back the phone's own voice for the rest. The index is asked once when the Library opens.
+- **The player bar** (Dec 2026, Uriah: "speed it up and everything"): while a recording plays, a bar at the bottom of the reader
+  (`libPlayerBar_`, `#libPlayer`, put in after the render): ⟲ 15 s (`#libBack15`; at a screen's start, the end of the one before),
+  a slider of where it is on that screen with the time gone and left (`#libSeek`, `#libTNow` / `#libTEnd`), ⟳ 15 s (`#libFwd15`;
+  past the end, the next screen), and the speed (`#libPRate`, `LIB_RATES` 0.75–2×, pitch kept, `gp-lib-rate`). The lock screen's
+  skip buttons do the same (`seekbackward` / `seekforward`).
 - tests/test-book-audio.mjs (server, a stand-in Gemini; CI's server job has no lamejs, so a stand-in encoder),
   test-library-audio-ui.mjs (a recorded book, the Admin page). Khmer §276.
 

@@ -7155,7 +7155,7 @@ body:has(.orWkBox.full) nav.bottom { display:none; }
 
 /* Fixed to the bottom, moved down to the real bottom of the screen when iPhone leaves the page's frame short (--vvShift, set in
    11-bind-boot.js's gpKeyboardWatch; 0 the rest of the time). `translate` is its own property, so each one's transform stays. */
-nav.bottom, .gtFab, #undoRoot, .msg, .gtSheet, .schedSheet, .askSheet, .lnSheet, .lnBar, .orSheet, .libReaderNav, .libSwipeHint { translate:0 var(--vvShift, 0px); }
+nav.bottom, .gtFab, #undoRoot, .msg, .gtSheet, .schedSheet, .askSheet, .lnSheet, .lnBar, .orSheet, .libReaderNav, .libSwipeHint, .libPlayer { translate:0 var(--vvShift, 0px); }
 @media (min-width:900px){ nav.bottom { translate:none; } }   /* the rail down the left edge is full height */
 /* the school card's key: what ✓, a plain name and ⏳ mean (Dec 2026) */
 .stuKey { margin:8px 0 0; font-size:12.5px; color:var(--muted); display:flex; flex-direction:column; gap:3px; line-height:1.4; }
@@ -7301,3 +7301,15 @@ body.saGospelOn nav.bottom { display:none; }
 .libTileAudio { font-size:.95em; }
 #baPage .chip.on { background:var(--accent); border-color:var(--accent); color:var(--accentInk); }
 #baPage .chip.on .hint { color:var(--accentInk); opacity:.85; }
+
+/* The Library's player bar while a recording plays (03-library-org.js libPlayerBar_) */
+.libPlayer { position:fixed; left:50%; transform:translateX(-50%); bottom:calc(12px + env(safe-area-inset-bottom)); z-index:73; width:min(560px, calc(100% - 24px));
+  display:flex; align-items:center; gap:8px; padding:8px 10px; border-radius:18px; background:var(--surface); border:1px solid var(--border2); box-shadow:0 8px 28px rgba(0,0,0,.18); }
+.libReader:has(.libReaderNav) .libPlayer { bottom:calc(84px + env(safe-area-inset-bottom)); }
+.libPlaying .libReaderBody { padding-bottom:calc(170px + env(safe-area-inset-bottom)); }
+.libPBtn { flex:0 0 auto; position:relative; width:44px; height:44px; border-radius:999px; border:1.5px solid var(--border2); background:var(--surface2); color:var(--ink); font:inherit; font-size:20px; cursor:pointer; padding:0; line-height:1; }
+.libPBtn small { position:absolute; left:0; right:0; bottom:5px; font-size:9px; font-weight:800; }
+.libPRate { font-size:13.5px; font-weight:800; background:var(--libc, var(--accent)); border-color:var(--libc, var(--accent)); color:var(--pOnMark); }
+.libPMid { flex:1; min-width:0; display:flex; flex-direction:column; gap:2px; }
+.libPMid input[type=range] { width:100%; margin:0; accent-color:var(--libc, var(--accent)); touch-action:pan-y; }
+.libPTime { display:flex; justify-content:space-between; font-size:11.5px; color:var(--muted); font-variant-numeric:tabular-nums; }

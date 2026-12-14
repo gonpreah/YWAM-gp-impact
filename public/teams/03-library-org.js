@@ -916,7 +916,8 @@ function libReaderHtml_(b){
    is kept awake while it plays where the phone allows (Wake Lock); a locked
    phone stops the voice — that is the phone, not us. */
 var LIBA={ on:false, chunks:[], i:0, token:0, wake:null, key:'' };
-var LIB_RATES=[0.8, 1, 1.25, 1.5];
+var LIB_RATES=[0.75, 1, 1.25, 1.5, 1.75, 2];
+var LIB_SKIP=15;   // seconds, ⟲ / ⟳ on a recording
 function libSpeechOk_(){ return typeof window!=='undefined' && 'speechSynthesis' in window && typeof SpeechSynthesisUtterance!=='undefined'; }
 /* Off for now (Oct 2026, Uriah: the phone voices — iPhone's above all — are not
    good enough). The player stays, ready: when the books have recorded audio
@@ -963,7 +964,7 @@ function libVoice_(km){
 function libAudioBtnsHtml_(){
   if(!libAudioOk_()) return '';
   return '<button class="libListen'+(LIBA.on?' on':'')+'" id="libListen" aria-pressed="'+(LIBA.on?'true':'false')+'" aria-label="'+esc(LIBA.on ? t('Pause') : t('Listen'))+'">'+(LIBA.on?'⏸':'🎧')+'</button>'+
-    (LIBA.on ? '<button class="libRate" id="libRate" aria-label="'+esc(t('Speed'))+'">'+libRate_()+'×</button>' : '');
+    (LIBA.on && !LIBA.rec ? '<button class="libRate" id="libRate" aria-label="'+esc(t('Speed'))+'">'+libRate_()+'×</button>' : '');
 }
 /* What's on the screen, in reading order — each piece remembers its element. */
 function libAudioChunks_(){
@@ -1027,10 +1028,14 @@ function libRecPlay_(b, lang, rec){
   get(step).then(function(blob){
     if(token!==LIBA.token) return;
     if(LIBA.url){ try { URL.revokeObjectURL(LIBA.url); } catch(e){} }
-    LIBA.url=URL.createObjectURL(blob); a.src=LIBA.url; a.playbackRate=libRate_();
+    LIBA.url=URL.createObjectURL(blob); a.src=LIBA.url; a.defaultPlaybackRate=libRate_(); a.playbackRate=libRate_();
+    try { a.preservesPitch=true; a.webkitPreservesPitch=true; } catch(e){}
+    if(LIBA.seekTo){ var st=LIBA.seekTo; LIBA.seekTo=0; a.addEventListener('loadedmetadata', function(){ try { a.currentTime=st==='end' ? Math.max(0, a.duration-LIB_SKIP) : st; } catch(e){} }, { once:true }); }
+    libPlayerBar_();
     a.onended=function(){ if(token!==LIBA.token) return; if(S.libStep<last) libGo_(S.libStep+1); else { libAudioStop_(); render(); } };
     a.ontimeupdate=function(){
       if(token!==LIBA.token || !a.duration) return;
+      libPlayerTime_();
       var total=LIBA.chunks.reduce(function(n,c){ return n+c.text.length; },0)||1, at=a.currentTime/a.duration*total, run=0;
       for(var i=0;i<LIBA.chunks.length;i++){ run+=LIBA.chunks[i].text.length; if(run>=at){ if(LIBA.i!==i+1){ LIBA.i=i+1; libAudioMark_(LIBA.chunks[i].el); } break; } }
     };
@@ -1042,7 +1047,9 @@ function libRecPlay_(b, lang, rec){
       try { navigator.mediaSession.setActionHandler('pause', function(){ libAudioStop_(); render(); });
         navigator.mediaSession.setActionHandler('play', function(){ LIBA.on=true; LIBA.key=''; render(); });
         navigator.mediaSession.setActionHandler('nexttrack', function(){ if(S.libStep<last) libGo_(S.libStep+1); });
-        navigator.mediaSession.setActionHandler('previoustrack', function(){ if(S.libStep>0) libGo_(S.libStep-1); }); } catch(e){}
+        navigator.mediaSession.setActionHandler('previoustrack', function(){ if(S.libStep>0) libGo_(S.libStep-1); });
+        navigator.mediaSession.setActionHandler('seekbackward', function(){ libSkip_(-LIB_SKIP); });
+        navigator.mediaSession.setActionHandler('seekforward', function(){ libSkip_(LIB_SKIP); }); } catch(e){}
     }
   }, function(){
     // no file after all (deleted, offline): read this screen with the phone's voice instead
@@ -1055,14 +1062,59 @@ function libAudioStop_(){
   try { if(libAudioOk_()) window.speechSynthesis.cancel(); } catch(e){}
   if(LIBA.wake){ try { LIBA.wake.release(); } catch(e){} LIBA.wake=null; }
   document.querySelectorAll('.libSpeaking').forEach(function(x){ x.classList.remove('libSpeaking'); });
+  var pb=document.getElementById('libPlayer'); if(pb) pb.remove();
+}
+/* The player bar while a recording plays (Dec 2026, Uriah: "speed it up and
+   everything", like Audible): ⟲ 15 s, where it is on this screen, ⟳ 15 s, and the
+   speed. Put in the reader after it is drawn, kept up to date without a redraw. */
+function libFmtT_(x){ x=Math.max(0, Math.floor(x||0)); return Math.floor(x/60)+':'+('0'+(x%60)).slice(-2); }
+function libPlayerBar_(){
+  var root=document.getElementById('libReader'); if(!root || !LIBA.on || !LIBA.rec) return;
+  var bar=document.getElementById('libPlayer');
+  if(!bar){
+    bar=document.createElement('div'); bar.id='libPlayer'; bar.className='libPlayer';
+    bar.innerHTML='<button class="libPBtn" id="libBack15" aria-label="'+esc(t('Back 15 seconds'))+'">⟲<small>15</small></button>'+
+      '<div class="libPMid"><input type="range" id="libSeek" min="0" max="1000" value="0" aria-label="'+esc(t('Where you are'))+'"><div class="libPTime"><span id="libTNow">0:00</span><span id="libTEnd">0:00</span></div></div>'+
+      '<button class="libPBtn" id="libFwd15" aria-label="'+esc(t('Forward 15 seconds'))+'">⟳<small>15</small></button>'+
+      '<button class="libPBtn libPRate" id="libPRate" aria-label="'+esc(t('Speed'))+'">'+libRate_()+'×</button>';
+    root.appendChild(bar);
+    var top=document.getElementById('libRate'); if(top) top.remove();
+    document.getElementById('libBack15').onclick=function(){ gpTap(); libSkip_(-LIB_SKIP); };
+    document.getElementById('libFwd15').onclick=function(){ gpTap(); libSkip_(LIB_SKIP); };
+    document.getElementById('libPRate').onclick=function(){ gpTap(); libRateNext_(); };
+    var sk=document.getElementById('libSeek');
+    sk.oninput=function(){ LIBA.seeking=true; var a=LIBA.el; if(a && a.duration) document.getElementById('libTNow').textContent=libFmtT_(sk.value/1000*a.duration); };
+    sk.onchange=function(){ var a=LIBA.el; LIBA.seeking=false; if(a && a.duration){ try { a.currentTime=sk.value/1000*a.duration; } catch(e){} } };
+  }
+  root.classList.add('libPlaying');
+  libPlayerTime_();
+}
+function libPlayerTime_(){
+  var a=LIBA.el, sk=document.getElementById('libSeek'); if(!a || !sk) return;
+  var d=a.duration||0, c=a.currentTime||0;
+  if(!LIBA.seeking){ sk.value=d ? Math.round(c/d*1000) : 0; document.getElementById('libTNow').textContent=libFmtT_(c); }
+  document.getElementById('libTEnd').textContent='−'+libFmtT_(d-c);
+}
+/* ⟲ before the start goes to the end of the screen before; ⟳ past the end to the next. */
+function libSkip_(sec){
+  var a=LIBA.el; if(!a || !LIBA.on || !LIBA.rec) return;
+  var b=libById_(S.libBook), last=b ? b.insights.length+1 : 0, to=(a.currentTime||0)+sec;
+  if(to<0 && S.libStep>0 && (a.currentTime||0)<2){ LIBA.seekTo='end'; libGo_(S.libStep-1); return; }
+  if(a.duration && to>=a.duration){ if(S.libStep<last){ libGo_(S.libStep+1); } return; }
+  try { a.currentTime=Math.max(0, to); } catch(e){}
+  libPlayerTime_();
+}
+function libRateNext_(){
+  var r=libRate_(), n=LIB_RATES[(LIB_RATES.indexOf(r)+1)%LIB_RATES.length]; lsSet('gp-lib-rate', String(n));
+  ['libRate','libPRate'].forEach(function(id){ var x=document.getElementById(id); if(x) x.textContent=n+'×'; });
+  if(LIBA.on && LIBA.rec && LIBA.el){ LIBA.el.defaultPlaybackRate=n; LIBA.el.playbackRate=n; }
+  else if(LIBA.on) libAudioPlay_(Math.max(0, LIBA.i-1));   // the same sentence again, at the new speed
 }
 function libAudioBind_(){
   var ls=document.getElementById('libListen');
   if(ls) ls.onclick=function(){ gpTap(); if(LIBA.on){ libAudioStop_(); render(); } else { libAudioUnlock_(); LIBA.on=true; LIBA.key=''; render(); } };
   var rt=document.getElementById('libRate');
-  if(rt) rt.onclick=function(){ gpTap(); var r=libRate_(), n=LIB_RATES[(LIB_RATES.indexOf(r)+1)%LIB_RATES.length]; lsSet('gp-lib-rate', String(n)); rt.textContent=n+'×';
-    if(LIBA.on && LIBA.rec && LIBA.el) LIBA.el.playbackRate=n;
-    else if(LIBA.on) libAudioPlay_(Math.max(0, LIBA.i-1)); };   // the same sentence again, at the new speed
+  if(rt) rt.onclick=function(){ gpTap(); libRateNext_(); };
   var lst=document.getElementById('libListenStart');
   if(lst) lst.onclick=function(){ gpTap(); libAudioUnlock_(); var id=S.libBook, at=libProg_()[id]; LIBA.on=true; LIBA.key=''; libGo_(at && !libRead_()[id] ? at : 0); };
   if(!LIB_AUDIO_ON) return;
@@ -1072,6 +1124,7 @@ function libAudioBind_(){
     // the same screen drawn again (a notification, a tap elsewhere): keep reading, light the new copy
     var fresh=libAudioChunks_();
     if(fresh.length===LIBA.chunks.length){ LIBA.chunks=fresh; var c=LIBA.chunks[LIBA.i-1]; libAudioMark_(c && c.el); }
+    if(LIBA.rec) libPlayerBar_();
   } else libAudioPlay_(0);   // a new step, or the book switched language
 }
 function libGo_(step){

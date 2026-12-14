@@ -21,6 +21,10 @@
     t() falls back to the English key when a string is missing, so adding entries
     is always safe and never breaks a page.  */
 var PENDING_KM = {
+  // §277 The Library's player bar (Dec 2026)
+  "Back 15 seconds": "ថយក្រោយ ១៥ វិនាទី",
+  "Forward 15 seconds": "ទៅមុខ ១៥ វិនាទី",
+  "Where you are": "កន្លែងដែលអ្នកកំពុងស្ដាប់",
   // §276 Book audio: the Library read aloud with Gemini's voice (Dec 2026)
   'Ready to listen': 'រួចរាល់សម្រាប់ស្តាប់',
   'This site has no Gemini key yet (GP_GEMINI_KEY in Netlify).': 'គេហទំព័រនេះមិនទាន់មានកូនសោ Gemini នៅឡើយទេ (GP_GEMINI_KEY នៅក្នុង Netlify)។',
