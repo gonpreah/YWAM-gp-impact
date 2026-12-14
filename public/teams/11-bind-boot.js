@@ -2145,6 +2145,25 @@ gpPullToRefresh(function(){ return gpPullRefresh_(); }, { blocked: function(){ r
       settle(); setTimeout(settle, 350); settleNext = true;
     } else if(settleNext && !up){ settleNext = false; settle(); }
   }
+  /* iPhone (a Home Screen app above all) sometimes leaves the page's own frame shorter than the screen after a keyboard, a share
+     sheet, a copy prompt or a picker closes: everything fixed to the bottom (the tab bar, the round +, the sheets) then floats
+     halfway up with the page showing under it (Dec 2026, Uriah: "fix this permanently across the whole app"). What the phone
+     really shows is the visual viewport, so --vvShift is how far below the page's frame the screen's bottom is, and those
+     things are moved down by it (teams.css) — and the page is nudged so WebKit sets its frame right. */
+  var shiftWas = 0, shiftRaf = 0;
+  function vvShift(){
+    shiftRaf = 0;
+    var sh = document.body.classList.contains('kbOpen') ? 0 : Math.max(0, Math.round(vv.offsetTop + vv.height - window.innerHeight));
+    if(sh < 8) sh = 0;
+    if(sh !== shiftWas){ shiftWas = sh; document.documentElement.style.setProperty('--vvShift', sh + 'px'); if(sh) settleSoon(); }
+  }
+  function vvShiftSoon(){ if(!shiftRaf) shiftRaf = requestAnimationFrame(vvShift); }
+  window.gpVvShift_ = vvShift;
+  vv.addEventListener('resize', vvShiftSoon); vv.addEventListener('scroll', vvShiftSoon);
+  window.addEventListener('resize', vvShiftSoon); window.addEventListener('scroll', vvShiftSoon, { passive:true });
+  document.addEventListener('focusout', function(){ setTimeout(vvShiftSoon, 400); setTimeout(vvShiftSoon, 1000); });
+  window.addEventListener('focus', function(){ setTimeout(vvShiftSoon, 60); setTimeout(vvShiftSoon, 600); });
+  document.addEventListener('visibilitychange', function(){ if(document.visibilityState === 'visible') setTimeout(vvShiftSoon, 120); });
   vv.addEventListener('resize', update);
   vv.addEventListener('scroll', function(){ if(document.body.classList.contains('kbOpen')) kbVar(true); });   // the page slid under the keyboard
   document.addEventListener('focusin', function(e){ setTimeout(update, 0);

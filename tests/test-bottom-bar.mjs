@@ -144,6 +144,25 @@ const wait = page => page.waitForTimeout(150);
   await ctx.close();
 }
 
+/* ---------- 1b. iPhone leaves the page's frame short (Dec 2026): the bar goes to the real bottom of the screen ---------- */
+{
+  const { ctx, page } = await open('sreilea');
+  const r = await page.evaluate(async () => {
+    const vv = window.visualViewport, H = window.innerHeight;
+    Object.defineProperty(vv, 'height', { configurable: true, get: () => H + 200 });
+    Object.defineProperty(vv, 'offsetTop', { configurable: true, get: () => 0 });
+    window.gpVvShift_();
+    const nav = document.querySelector('nav.bottom').getBoundingClientRect();
+    const out = { H, bottom: Math.round(nav.bottom), shift: getComputedStyle(document.documentElement).getPropertyValue('--vvShift').trim() };
+    delete vv.height; delete vv.offsetTop; window.gpVvShift_();
+    out.after = Math.round(document.querySelector('nav.bottom').getBoundingClientRect().bottom);
+    return out;
+  });
+  ok('when the screen goes 200px below the page\'s frame, the bar is moved down to the screen\'s bottom', r.shift === '200px' && r.bottom === r.H + 200, JSON.stringify(r));
+  ok('and back where it was once the frame is right again', r.after === r.H, JSON.stringify(r));
+  await ctx.close();
+}
+
 /* ---------- 2. on a computer, nothing changes ---------- */
 {
   const { ctx, page } = await open('sreilea', { desktop: true });

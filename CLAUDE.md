@@ -3398,6 +3398,11 @@ too long for a tab, `navLabel_` uses a short one kept as 'Tab: <English>' in km.
 `padding-left` 96px, the open tab on a tint), the page up to 900px, the round ＋ lower — and the rail stays up while
 typing (`body.kbOpen` only hides the phone bar). The same `nav.bottom button[data-tab]`, so nothing else changed.
 tests/test-bottom-bar.mjs §3.
+**When iPhone leaves the page's frame short** (Dec 2026, Uriah: the tab bar floating halfway up with the page under it, "fix this
+permanently across the whole app"): after a keyboard, share sheet, prompt or picker, WebKit can keep `innerHeight` smaller than the
+screen. `gpKeyboardWatch` (11-bind-boot.js) sets `--vvShift` = how far the visual viewport's bottom is below the page's frame (0 under
+8px or while typing) and nudges the page; teams.css moves everything fixed to the bottom by it with the `translate` property (the tab
+bar, the round ＋, undo, toasts, every bottom sheet; never the iPad rail). A new bottom-fixed thing goes in that list.
 
 ## My Home — the layout (reorganised Oct 2026)
 **Shorter, Dec 2026 (Andrew: "trying to keep the my home short and not too much scrolling")** — this replaces the notes
