@@ -46,7 +46,9 @@ await api.runDtsSync();
 const E = () => mem.entries || [];
 const val = (campus, min, metric) => E().filter((r) => r.campus === campus && r.ministry === min && r.metric === metric).reduce((a, r) => Math.max(a, Number(r.value) || 0), 0);
 const sum = (campus, min, metric) => E().filter((r) => r.campus === campus && r.ministry === min && r.metric === metric).reduce((a, r) => a + (Number(r.value) || 0), 0);
-ok('DBS: one here now (the finished and the cancelled are not)', val('siemreap', 'DBS', 'Students Enrolled') === 1, E().filter((r) => r.ministry === 'DBS'));
+/* this week's level — early in a week, last week's row still has the two who have since left (they were here then) */
+const nowLevel = (campus, min, metric) => { const rs = E().filter((r) => r.campus === campus && r.ministry === min && r.metric === metric).sort((a, b) => (b.year - a.year) || (b.week - a.week)); return rs.length ? Number(rs[0].value) : 0; };
+ok('DBS: one here now (the finished and the cancelled are not)', nowLevel('siemreap', 'DBS', 'Students Enrolled') === 1, E().filter((r) => r.ministry === 'DBS'));
 ok('DBS: one graduated — archived when the school finished, not the cancelled one', sum('siemreap', 'DBS', 'Students Graduated') === 1);
 ok('DBS: applications count by where they are from (the local one sent in and the local one who arrived; the Norwegians are international)', sum('siemreap', 'DBS', 'Local Students Applied (Next School)') === 2 && sum('siemreap', 'DBS', 'Intl Students Applied (Next School)') === 2, E().filter((r) => /Applied/.test(r.metric)));
 ok('DBS: the first contact counts', sum('siemreap', 'DBS', 'Local Students Contacted (Next School)') === 1);
