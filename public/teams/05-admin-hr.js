@@ -149,6 +149,8 @@ function adminStudentsHtml_(o){
   var schoolsOf=function(k){ var rows=L.schools[k]||[]; return o.campus ? rows.filter(function(r){ return (r.campus||'siemreap')===o.campus; }) : rows; };   // one campus's (Admin → Add people → Students)
   var keys=(L.order||[]).filter(function(k){ return schoolsOf(k).length; });
   if(!keys.length) return h+'<div class="card"><p class="sub" style="margin:0">'+esc(t('No student profiles yet. Make them above, or they come as students apply through the portal.'))+'</p></div>';
+  keys.forEach(function(k){ schoolsOf(k).forEach(stuRowReg_); });
+  h+=stuDupesHtml_((L.dupes||[]).filter(function(p){ var A=_stuRows[p.a]; return A && (!o.campus || (A.campus||'siemreap')===o.campus); }), 'admin');
   return h+'<p class="looseWhy">'+esc(t('Tap a student for what they have put in and to see their app.'))+'</p>'+keys.map(function(k){
     var rows=schoolsOf(k), name=k==='other' ? t('No school set') : k.toUpperCase();
     var arch = S.stuArchSchool===k
@@ -159,6 +161,7 @@ function adminStudentsHtml_(o){
       var bits=[adminStuStatus_(r)];
       if(r.mentor) bits.push(gpT('Mentor: {name}',{name:r.mentor})+(r.mentorStatus==='pending' ? ' ('+t('asked')+')' : ''));
       if(r.linked) bits.push(gpT('{n} goals this week',{n:r.goalsThisWeek}));
+      if(r.login) bits.push(stuLoginLine_(r));
       /* not joined yet: the invite is right here, as on the list of who is staying (one place for students, Nov 2026) */
       var inv = !r.linked && r.invite ? '<span class="stuActs stuRowInv"><button class="btn small ghost" data-stucopy="'+esc(r.invite)+'" data-stuname="'+esc(r.name)+'">'+esc(t('Copy invite'))+'</button>'+
         (navigator.share ? '<button class="btn small" data-stucopy="'+esc(r.invite)+'" data-stuname="'+esc(r.name)+'" data-stushare="1">'+esc(t('Share'))+'</button>' : '')+'</span>' : '';
@@ -175,7 +178,8 @@ function adminStudentHtml_(){
   if(!V.ok) return h+'<p class="sub">'+esc(t('Couldn’t load this student.'))+'</p>';
   var r=V.student, b=V.boot;
   h+='<h2>🎓 '+esc(r.name)+'</h2><p class="sub">'+esc([r.school ? r.school.toUpperCase() : '', r.email, adminStuStatus_(r)].filter(Boolean).join(' · '))+'</p>';
-  if(!b) return h+'<div class="card"><p class="sub" style="margin:0">'+esc(t('They haven’t joined yet, so there is nothing to see. Send them their invite from ☰ → Students.'))+'</p></div>'+adminStuRemoveHtml_(r);
+  if(!b) return h+stuLoginCardHtml_(r)+'<div class="card"><p class="sub" style="margin:0">'+esc(t('They haven’t joined yet, so there is nothing to see. Set up their sign-in above, or send them their invite.'))+'</p></div>'+stuMergeWithHtml_(r)+adminStuRemoveHtml_(r);
+  h+=stuLoginCardHtml_(r);
   h+='<button type="button" class="btn" id="adminStuPreview" style="margin:0 0 14px">👁 '+esc(gpT('See {name}’s app',{name:firstName_(r.name)}))+'</button>';
   var card=function(title, body){ return '<div class="card adminStuCard"><div class="goalCardTitle">'+title+'</div>'+body+'</div>'; };
   var line=function(txt){ return '<p class="sub" style="margin:0">'+esc(txt)+'</p>'; };
@@ -202,7 +206,7 @@ function adminStudentHtml_(){
     line(t('Personality')+': '+(pt ? (pn ? t(pn.name)+' ('+pt.type+')' : pt.type) : t('Not taken yet')))+
     '<p class="sub" style="margin:6px 0 0">'+esc(t('Top strengths')+': '+(gs && gs.top && gs.top.length ? gs.top.map(function(id){ var x=gpGSById(id); return x ? t(x.name) : id; }).join(', ') : t('Not taken yet')))+'</p>');
   h+=card('📚 '+esc(t('Library')), line(gpT('{n} marked read',{n:r.libRead||0})));
-  return h+adminStuRemoveHtml_(r);
+  return h+stuMergeWithHtml_(r)+adminStuRemoveHtml_(r);
 }
 /* Taking someone out of the student app (Dec 2026, Uriah): staff who joined a school's link with their Gmail got a student account
    and lost their way into the staff app. Admins only: disconnect the account (signed out everywhere, the Gmail free again, the
@@ -731,6 +735,7 @@ function adminApprovalsHtml_(){
   pending.forEach(function(x){
     h+='<div class="row"><div><div class="rowName">'+esc(x.name)+'</div>'+
       '<div class="rowSub">'+esc(x.email||('@'+x.username))+(x.campus ? ' · '+esc(campusShort(x.campus)) : '')+(x.dept ? ' · '+esc(t(x.dept)) : '')+(x.ministry?' · '+esc(t(x.ministry)):'')+'</div>'+
+      (x.stuLike ? '<div class="rowSub" data-stulike="'+esc(x.id)+'" style="color:var(--warm)">⚠️ '+esc(gpT('Looks like {name}, a {school} student — a student doesn’t need a staff profile. Decline, then set up their student sign-in on their student page.',{name:x.stuLike.name, school:x.stuLike.school||t('school')}))+'</div>' : '')+
       (x.teamLike ? '<div class="rowSub" data-teamlike="'+esc(x.id)+'" style="color:var(--warm)">⚠️ '+esc(gpT('Looks like someone on {team}’s team application — a team uses its team’s link, not a staff profile. Decline, and send them the team’s app link.',{team:x.teamLike.team||t('a team')}))+'</div>' : '')+
       (x.campus && x.dept ? '' : '<div class="rowSub hint">'+esc(t('They choose their campus and ministry once you say yes.'))+'</div>')+'</div>'+
       '<span style="display:flex;gap:6px"><button class="btn" style="width:auto;margin:0;padding:9px 14px" data-adminapprove="'+esc(x.id)+'">'+esc(t('Approve'))+'</button>'+

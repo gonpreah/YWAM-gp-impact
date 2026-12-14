@@ -112,7 +112,7 @@ ok('no Gmail: a username and PIN make their account, on the link’s campus and 
 const kb = await call('portalBoot', ['kosal.bcs', '4321']);
 ok('… next time they sign in on the portal with them', kb.ok, JSON.stringify(kb).slice(0, 160));
 ok('… the student app opens with them too', (await call('studentCall', ['kosal.bcs', '4321', 'getMyBoot', []])).ok);
-ok('… the GP app’s staff sign-in sends them to the portal', (await call('staffLogin', ['kosal.bcs', '4321'])).err === 'applicant');
+ok('… the GP app’s sign-in opens their student app (Dec 2026: no longer the portal)', (await call('staffLogin', ['kosal.bcs', '4321'])).err === 'student');
 ok('… a wrong PIN gets nobody in', !(await call('portalBoot', ['kosal.bcs', '0000'])).ok);
 const kInfo = await call('schoolAppInfo', [pl.token]); const kKey = (kInfo.people.find(x => x.name === 'Kosal Phan') || {}).key;
 ok('… someone already joined can’t make a second account from their name', (await call('schoolAppJoin', [pl.token, kKey, '', '', { username: 'kosal2', pin: '1111' }])).err === 'already' && !mem.staff.some(x => x.username === 'kosal2'));

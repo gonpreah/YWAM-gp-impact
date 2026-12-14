@@ -584,7 +584,7 @@ console.log('\n=== an applicant is not staff ===');
 r = await call('getMyBoot', ['anna.b', '2468']);
 ok('the staff app’s boot refuses an applicant', r.body.ok === false, JSON.stringify(r.body).slice(0, 60));
 r = await call('staffLogin', ['anna.b', '2468']);
-ok('the staff login says "applicant" so the page can point at the portal', r.body.ok === false && r.body.err === 'applicant');
+ok('the staff login refuses a student applicant, saying "student" so the page opens the student app (Dec 2026)', r.body.ok === false && r.body.err === 'student' && !r.body.staff);
 r = await call('saveDaily', ['anna.b', '2468', '2026-09-01', { habits: {} }]);
 ok('an applicant cannot log a day', r.body.ok === false);
 r = await call('saveGoals', ['anna.b', '2468', 30, [{ text: 'x', pct: 0 }]]);

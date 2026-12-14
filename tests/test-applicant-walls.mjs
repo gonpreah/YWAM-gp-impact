@@ -102,6 +102,6 @@ ok('no staff or admin handler answers an applicant', opened.length === 0, [...ne
 ok('no answer to an applicant carries anyone else’s details, notes, calls, support or debt', leaked.length === 0, [...new Set(leaked)].join(', '));
 ok('nothing an applicant sent made them staff or admin', JSON.stringify(mem.staff.map(s => [s.id, s.kind, s.isAdmin, s.active])) === snapshot);
 ok('their own application is still theirs to read', (await call('portalBoot', ME)).body.application.id === 'c_me');
-ok('the GP app turns them away at the door', (await call('staffLogin', ME)).body.err === 'applicant' && (await call('getMyBoot', ME)).body.ok === false);
+ok('the GP app turns them away at the staff door (a student is pointed to the student app)', (await call('staffLogin', ME)).body.err === 'student' && !(await call('staffLogin', ME)).body.staff && (await call('getMyBoot', ME)).body.ok === false);
 console.log(`\n${pass} passed, ${fail} failed`);
 process.exit(fail ? 1 : 0);

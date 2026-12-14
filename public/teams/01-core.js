@@ -1060,6 +1060,12 @@ function gpStudentBoot_(stu){
     showMsg(t('Couldn’t load your page — pull down to try again.')); render();
   }, function(){ showMsg(t('No connection — your page will load once you’re back online.')); render(); });
 }
+/* a student signing in on the GP app itself (Dec 2026): Google, a username and PIN, or a sign-in link answers err 'student' — the student app, here */
+function gpStudentEnter_(cred){
+  if(!cred || !cred.user || !cred.pin) return false;
+  S.regMode=false; S.gglNew=null; S.pinLogin=false; try { sessionStorage.removeItem('gp-team-join'); } catch(e){} S.tjoin=null;
+  lsSet('gp-student', JSON.stringify({ user:cred.user, pin:cred.pin })); gpStudentBoot_({ user:cred.user, pin:cred.pin }); return true;
+}
 function gpStudentLeave_(toPortal){ if(!toPortal) lsDel('gp-student'); location.href='portal.html'; }
 function logout(){
   if(S.student){ gpStudentLeave_(false); return; }
