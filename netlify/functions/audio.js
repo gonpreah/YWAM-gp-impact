@@ -68,6 +68,11 @@ export default async (req) => {
       headers: { 'Content-Type': 'application/json', 'Cache-Control': 'public, max-age=60' } });
   }
   const lang = u.searchParams.get('lang'), say = u.searchParams.get('say');
+  if (u.searchParams.get('sample') && AUDIO_LANGS.indexOf(lang) > -1) {   // Admin → 🎧 Book audio's sample pages
+    const buf = await st.get('sample/' + lang, { type: 'arrayBuffer' });
+    if (!buf) return new Response('Not found', { status: 404 });
+    return new Response(buf, { headers: { 'Content-Type': 'audio/mpeg', 'Cache-Control': 'no-store' } });
+  }
   if (say !== null) {
     const text = String(say).replace(/\s+/g, ' ').trim();
     if (!sayOk(lang, text)) return new Response('Bad request', { status: 400 });

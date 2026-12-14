@@ -1,6 +1,6 @@
-/* The Library read aloud — OFF in the app for now (LIB_AUDIO_ON in teams.html):
-   checked off first, then switched on here so the player stays tested for when
-   recordings exist. 🎧 on a book page and in the reader. A stand-in for the
+/* The Library read aloud — for recorded books only since Dec 2026 (Gemini's voice, Admin → 🎧 Book audio): a
+   book with no recording has no 🎧; a recorded one has it, a 🎧 on its tile and a "Ready to listen" row, and plays
+   its file. The phone's own voice is off (LIB_PHONE_VOICE), switched on here so that player stays tested. 🎧 on a book page and in the reader. A stand-in for the
    phone's voice (speechSynthesis) records what is read: the screen's own words in
    order, the paragraph being read lit up, the page turned by itself at the end of a
    step and stopped at the final summary; ⏸ stops; the speed is kept; leaving the
@@ -36,9 +36,14 @@ const mem = blobs.__mem;
 const H = (p, s) => crypto.createHash('sha256').update(s + ':' + String(p), 'utf8').digest('hex');
 const mk = o => Object.assign({ active: true, campus: 'siemreap', dept: 'Community Service', ministry: 'Cafe',
   role: 'Staff', staffType: 'campus', country: 'Cambodia', surveyToken: 'tok_' + o.id }, o, { pinSalt: o.id, pinHash: H('1234', o.id) });
-mem.staff = [ mk({ id: 'st1', name: 'Sreilea Chan', username: 'sreilea', email: 's@e.com' }) ];
+mem.staff = [ mk({ id: 'st1', name: 'Sreilea Chan', username: 'sreilea', email: 's@e.com' }), mk({ id: 'st2', name: 'Admin Two', username: 'adm', email: 'a@e.com', isAdmin: true }) ];
+const audioAsked = [];
+const lame = await import(REPO + '/node_modules/@breezystack/lamejs/dist/lamejs.js');
+const enc = new (lame.Mp3Encoder || lame.default.Mp3Encoder)(1, 24000, 48);
+const MP3 = Buffer.concat([Buffer.from(enc.encodeBuffer(new Int16Array(24000 * 3))), Buffer.from(enc.flush())]);
 const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.png': 'image/png' };
 const srv = http.createServer(async (req, res) => {
+  if (req.url.indexOf('/.netlify/functions/audio') === 0) { audioAsked.push(req.url); res.writeHead(200, { 'Content-Type': 'audio/mpeg' }); res.end(MP3); return; }
   if (req.url.indexOf('/.netlify/functions/api') === 0) {
     let b = ''; for await (const c of req) b += c;
     const r = await api.default({ method: 'POST', json: async () => JSON.parse(b || '{}'), headers: new Map() }, {});
@@ -83,7 +88,7 @@ async function open(user, opts) {
   await page.addInitScript(a => { localStorage.setItem('gp-staff', JSON.stringify({ user: a.u, pin: '1234' })); if (a.lib === 'km') localStorage.setItem('gp-lang', 'km'); }, { u: user, lib: opts.lib || '' });
   await page.goto(BASE + '/teams.html', { waitUntil: 'load' });
   await page.waitForSelector('nav.bottom button', { timeout: 15000 });
-  if (!opts.off) await page.evaluate(() => { LIB_AUDIO_ON = true; });   // off in the app for now; switched on here to keep the player tested
+  if (!opts.off) await page.evaluate(() => { LIB_PHONE_VOICE = true; });   // the phone's voice: off in the app, switched on here to keep that player tested
   await page.click('#menuBtn'); await page.waitForTimeout(250); await page.$eval('[data-menu-item="library"]', (b) => b.click()); await page.waitForTimeout(900);
   return { ctx, page };
 }
@@ -94,10 +99,45 @@ const step = p => p.evaluate(() => S.libStep);
 {
   const { ctx, page } = await open('sreilea', { off: true });
   await page.click('[data-libbook="start-with-why"]'); await page.waitForTimeout(500);
-  ok('audio is off in the app for now: no 🎧 on a book page', !(await page.$('#libListenStart')));
+  ok('a book with no recording has no 🎧 on its page', !(await page.$('#libListenStart')));
   await page.click('#libStart'); await page.waitForTimeout(400);
-  ok('… nor in the reader, and nothing asks which books are recorded', !(await page.$('#libListen')) && !(await page.evaluate(() => S.libAudioIdxLoading || S.libAudioIdx)));
+  ok('… nor in the reader (the phone’s own voice is off)', !(await page.$('#libListen')) && !!(await page.evaluate(() => S.libAudioIdx)));
   await ctx.close();
+}
+{
+  mem.index = { en: { 'start-with-why': { n: N + 2, v: 'abc123', voiceName: 'Charon' } }, km: {} };
+  const { ctx, page } = await open('sreilea', { off: true });
+  await page.waitForTimeout(600);
+  ok('a recorded book: a “Ready to listen” row on the Library', /Ready to listen/.test(await page.$eval('#main', e => e.textContent)));
+  ok('… and 🎧 on its tile, not on the others', !!(await page.$('[data-libbook="start-with-why"] .libTileAudio')) && (await page.$$('.libTileAudio')).length === (await page.$$('[data-libbook="start-with-why"]')).length);
+  await page.click('[data-libbook="start-with-why"]'); await page.waitForTimeout(500);
+  ok('… its page has 🎧 Listen', !!(await page.$('#libListenStart')));
+  audioAsked.length = 0;
+  await page.click('#libListenStart'); await page.waitForTimeout(900);
+  ok('… which plays its own recording, page by page (the next one fetched ahead)', audioAsked.some(u => /book=start-with-why&step=0/.test(u)) && audioAsked.some(u => /step=1/.test(u)) && await page.evaluate(() => window.__spoken.length) === 0, audioAsked.join(' '));
+  ok('… with ⏸ in the reader', /⏸/.test(await page.$eval('#libListen', e => e.textContent)));
+  ok('a player bar: ⟲ 15, where it is, ⟳ 15 and the speed — the speed only there', !!(await page.$('#libPlayer #libBack15')) && !!(await page.$('#libSeek')) && !!(await page.$('#libFwd15')) && /1×/.test(await page.$eval('#libPRate', e => e.textContent)) && !(await page.$('#libRate')));
+  await page.click('#libPRate'); await page.waitForTimeout(150);
+  ok('… the speed steps up and the recording plays at it', /1\.25×/.test(await page.$eval('#libPRate', e => e.textContent)) && await page.evaluate(() => LIBA.el.playbackRate) === 1.25 && await page.evaluate(() => localStorage.getItem('gp-lib-rate')) === '1.25');
+  for (let i = 0; i < 3; i++) { await page.click('#libPRate'); await page.waitForTimeout(80); }
+  ok('… up to 2×, then round again', await page.evaluate(() => LIBA.el.playbackRate) === 2);
+  await page.click('#libPRate'); await page.waitForTimeout(80);
+  ok('… back to 0.75×', await page.evaluate(() => LIBA.el.playbackRate) === 0.75);
+  await page.evaluate(() => localStorage.setItem('gp-lib-rate', '1'));
+  await page.click('#libFwd15'); await page.waitForTimeout(900);
+  ok('⟳ past the end of a screen goes on to the next', await page.evaluate(() => S.libStep) === 1 && !!(await page.$('#libPlayer')));
+  await page.click('#libBack15'); await page.waitForTimeout(900);
+  ok('⟲ at the start of a screen goes back to the one before', await page.evaluate(() => S.libStep) === 0);
+  await page.setViewportSize({ width: 320, height: 640 }); await page.waitForTimeout(200);
+  ok('… the bar fits a 320px phone', await page.evaluate(() => { const r = document.getElementById('libPlayer').getBoundingClientRect(); return r.left >= 0 && r.right <= 320 && document.documentElement.scrollWidth <= 320; }));
+  await page.click('#libListen'); await page.waitForTimeout(200);
+  ok('⏸ takes the bar away', !(await page.$('#libPlayer')));
+  await ctx.close();
+  const k = await open('sreilea', { off: true, lib: 'km' });
+  await k.page.click('[data-libbook="start-with-why"]'); await k.page.waitForTimeout(1500);
+  ok('read in Khmer, a book recorded only in English has no 🎧', !(await k.page.$('#libListenStart')));
+  await k.ctx.close();
+  delete mem.index;
 }
 {
   const { ctx, page } = await open('sreilea');
@@ -149,6 +189,23 @@ const step = p => p.evaluate(() => S.libStep);
   ok('with a Khmer voice it reads the Khmer, in Khmer', s0.lang === 'km-KH' && s0.voice === 'Khmer' && /[ក-៿]/.test(s0.text || ''), JSON.stringify(s0).slice(0, 120));
   await page.screenshot({ path: OUT + '/reader-listen-km.png' });
   await ctx.close();
+}
+{
+  /* Admin -> Book audio (03-library-org.js baHtml_): the sample and the whole Library, with Gemini's key set */
+  process.env.GP_GEMINI_KEY = 'test-key';
+  const { ctx, page } = await open('adm', { off: true });
+  await page.evaluate(() => { S.view = 'admin'; S.adminSub = 'bookaudio'; render(); });
+  await page.waitForSelector('#baSample', { timeout: 8000 });
+  ok('Admin -> Book audio: a sample with a voice for each language', (await page.$$('[data-bavoice^="en|"]')).length >= 4 && (await page.$$('[data-bavoice^="km|"]')).length >= 4 && !!(await page.$('#baBook')));
+  await page.click('[data-bavoice="km|gemini:Sulafat"]'); await page.waitForTimeout(150);
+  await page.click('[data-ba="sample"]'); await page.waitForTimeout(700);
+  ok('... Make a sample says it is being made, in the voice picked', /Making the sample/.test(await page.$eval('#baSample', e => e.textContent)) && (mem.sample || {}).voices && mem.sample.voices.km === 'gemini:Sulafat');
+  ok('... and Record every book offers both languages, or one', (await page.$$('#baAll [data-ba="start"]')).length === 3);
+  await page.setViewportSize({ width: 320, height: 640 }); await page.waitForTimeout(200);
+  ok('... and fits a small phone', await page.evaluate(() => document.documentElement.scrollWidth <= 322));
+  await page.screenshot({ path: OUT + '/admin-book-audio.png', fullPage: true });
+  await ctx.close();
+  process.env.GP_GEMINI_KEY = '';
 }
 ok('no page errors', errors.length === 0, errors.join(' | '));
 await browser.close(); srv.close();

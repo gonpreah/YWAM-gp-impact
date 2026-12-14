@@ -3,9 +3,10 @@
   "private": true,
   "version": "1.0.0",
   "type": "module",
-  "description": "GonPreah Impact \u2014 ministry KPI dashboard, staff check-ins, and OKRs. Netlify Functions + Blobs backend.",
+  "description": "GonPreah Impact — ministry KPI dashboard, staff check-ins, and OKRs. Netlify Functions + Blobs backend.",
   "dependencies": {
     "@anthropic-ai/sdk": "1.7.0",
+    "@breezystack/lamejs": "1.2.7",
     "@netlify/blobs": "^10.7.12"
   },
   "license": "MIT"

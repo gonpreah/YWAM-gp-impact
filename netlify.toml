@@ -9,6 +9,10 @@
   # the Learn Khmer words and grammar sentences ride along with the functions: audio.js records only these
   included_files = ["public/khmer-vocab.js", "public/khmer-grammar.js"]
 
+# the Library's books, for the book recorder only (Admin → 🎧 Book audio) — not in every function
+[functions."library-audio-background"]
+  included_files = ["public/khmer-vocab.js", "public/khmer-grammar.js", "public/km.js", "public/library.js", "public/library-km.js"]
+
 # How long phones keep files (Dec 2026, Netlify's bill). The fonts never change (a new font would be a new file);
 # the libraries in vendor/ change only with a new version; icons and pictures seldom. Scripts and stylesheets are left
 # as Netlify has them (checked each time, a 304 when unchanged): the pages ask for them as file?v=<hash>

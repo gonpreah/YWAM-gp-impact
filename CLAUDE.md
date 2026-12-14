@@ -4715,8 +4715,8 @@ leading at YWAM GP (culture, teams, hard conversations, vision, systems, executi
   About 2,000–2,500 words each (Oct 2026: lengthened towards Blinkist, `mins` 10) — each
   key idea 180–240 words with a story or example from the book (ours are labelled
   "Simple everyday example").
-- **Audio is OFF in the app for now** (Oct 2026, Uriah: the phone voices — iPhone's above
-  all — aren't good enough). `LIB_AUDIO_ON=false` in teams.html hides every 🎧 and fetches
+- **Audio was OFF in the app** (Oct 2026, Uriah: the phone voices — iPhone's above
+  all — aren't good enough); since Dec 2026 it is on for books recorded with Gemini (see "The Library read aloud with Gemini's voice"). `LIB_AUDIO_ON=false` in teams.html hides every 🎧 and fetches
   nothing; the player below stays, tested, for when the books are recorded.
 - **Recording is by hand, not in the app:** `scripts/record-library-audio.mjs` (Andrew will
   set up the Azure account; Microsoft Azure Speech is the one service with natural Khmer —
@@ -7390,6 +7390,41 @@ the main app." An installable web app, like the portal — not an App Store app.
   'away'). Copy the link / Open in Chrome in the help box give tasks.html there (`gglPageUrl_`).
 - tests/test-tasks-app.mjs (server and files), tests/test-tasks-app-ui.mjs (both apps, real api.js).
   Khmer: docs/khmer-needed.md §103.
+
+## The Library read aloud with Gemini's voice (Admin → 🎧 Book audio, Dec 2026, Uriah: "use Google Gemini to actually create audible audio versions")
+Azure's key in Netlify is refused (every word answers 503), so the books are recorded with the base's Gemini key
+(GP_GEMINI_KEY), on the server — the key never leaves Netlify.
+- **Admin → Messages & settings → 🎧 Book audio** (`bookaudio`, `baHtml_` / `baClick_` at the end of 03-library-org.js,
+  `#baPage`): 1 · **Hear a sample** — a voice for each language (`[data-bavoice="en|gemini:Charon"]`, `GEM_BOOK_VOICES`:
+  Charon, Kore, Sulafat, Achird, Aoede, Iapetus; defaults Charon / Kore), a book (`#baBook`), **Make a sample**
+  (`[data-ba="sample"]`) → its first page in English and Khmer to play (`audio.js?sample=1&lang=`); 2 · **Record every
+  book** — both languages or one (`[data-ba="start"][data-balangs]`), progress (`#baProg`), Stop / Carry on, books that
+  failed. The page asks every 5–12 s while something is being made.
+- **Server**: `adminBookAudio(user, pin, op, x)` (admins only; op status | sample | start | stop | resume) writes `sample`
+  / `job` in the 'gp-audio' store and posts to `library-audio-background.js` (a background function, 15 minutes), which
+  runs `runBookSample` / `runBookJob` (library-audio-lib.js): the first run lists every book in each language asked for,
+  each run records for `BOOK_RUN_MS` (11 min) with `GP_BOOK_AUDIO_PAR` (8, up to 12) pages at a time and asks itself to carry on;
+  a lease stops two runs at once; the hourly reminders ask again when a job has gone quiet (`bookJobNudge_`). Each page
+  made is noted at once in the index (`done`), so a stopped run resumes mid-book; a book reaches phones (`n`) only when
+  every page is made; recording again makes only what changed. A refused key stops the job (`gemini_key`).
+- **The voice** (`synthesize` with a `gemini:<Name>` voice → `synthGem_`): each page in pieces of whole paragraphs ≤1,400
+  characters (`gemPieces`), asked to be read word for word as a warm audiobook narrator (`gemPrompt`), models
+  `gemini-3.8-flash-tts` then `-lite-tts` (`GP_GEMINI_BOOK_MODEL` first), 429 / 5xx waited for; the raw 24 kHz PCM joined
+  with 0.7 s pauses and made into one 48 kbps MP3 with **lamejs** (`@breezystack/lamejs`, package.json — the one new
+  dependency; ~20 MB an hour of listening).
+- **The books' words on the server**: `loadLibrary` / `stepTexts` / `libraryWork` moved into library-audio-lib.js
+  (scripts/record-library-audio.mjs re-exports them); km.js, library.js and library-km.js ride along with the background
+  function only (`[functions."library-audio-background"]` in netlify.toml).
+- **The player** (03-library-org.js): `LIB_AUDIO_ON` is true; 🎧 shows only on a book recorded in the language being read
+  (`libAudioOk_`, `libRecLang_`), with 🎧 on its tile (`.libTileAudio`) and a **🎧 Ready to listen** row on the Library;
+  `LIB_PHONE_VOICE` (false) brings back the phone's own voice for the rest. The index is asked once when the Library opens.
+- **The player bar** (Dec 2026, Uriah: "speed it up and everything"): while a recording plays, a bar at the bottom of the reader
+  (`libPlayerBar_`, `#libPlayer`, put in after the render): ⟲ 15 s (`#libBack15`; at a screen's start, the end of the one before),
+  a slider of where it is on that screen with the time gone and left (`#libSeek`, `#libTNow` / `#libTEnd`), ⟳ 15 s (`#libFwd15`;
+  past the end, the next screen), and the speed (`#libPRate`, `LIB_RATES` 0.75–2×, pitch kept, `gp-lib-rate`). The lock screen's
+  skip buttons do the same (`seekbackward` / `seekforward`).
+- tests/test-book-audio.mjs (server, a stand-in Gemini; CI's server job has no lamejs, so a stand-in encoder),
+  test-library-audio-ui.mjs (a recorded book, the Admin page). Khmer §276.
 
 ## Learn Khmer — the KBC vocabulary book as flashcards (Oct 2026, Andrew)
 - **☰ → Language → Learn Khmer / English** (`khOpen_`, view `khmer`, `teams/15-khmer.js`,

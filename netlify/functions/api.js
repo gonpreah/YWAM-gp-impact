@@ -26,7 +26,7 @@ import TEAM_SEED from './team-seed.js';
 import PORTAL_FORMS_DEFAULT from './portal-forms-default.js';
 import LEGAL_DOCS_DEFAULT, { STAFF_CONTRACT } from './legal-docs-default.js';
 import { buildSignedPdf, isJpeg as isJpeg_ } from './legal-pdf.js';
-import { audioStore, readIndex, publicIndex, audioConfigured } from './library-audio-lib.js';
+import { audioStore, readIndex, publicIndex, audioConfigured, readJob, kickBookJob, GEM_BOOK_VOICES, GEM_BOOK_DEFAULT, geminiConfigured, gemVoiceOk } from './library-audio-lib.js';
 
 const SENSITIVE = ['Base Finances ($)', 'Base Cash Reserve ($)'];
 /* Never in the public getData either (access audit, Nov 2026): each department's staff-debt total answered anyone on the
@@ -8265,7 +8265,9 @@ async function runReminders(now) {
   return requestScope.run(new Map(), async function () {
     const at = now || new Date();
     try { await uoSweep_(); } catch (e) { /* the next hour */ }
-    try { await twRun_(); } catch (e) { /* the next hour */ }   // what finished GP Tasks got done   // a UofN transcript left behind (My UofN degree)
+    try { await twRun_(); } catch (e) { /* the next hour */ }
+    try { await bookAudioOnce_(); } catch (e) { /* the next hour */ }
+    try { await bookJobNudge_(); } catch (e) { /* the next hour */ }   // the Library's recording, if it has gone quiet   // what finished GP Tasks got done   // a UofN transcript left behind (My UofN degree)
     const keys = await pushKeys_();
     if (!keys) return { ok: false, err: 'not_set_up' };
     const local = new Date(at.getTime() + 7 * 3600 * 1000);
@@ -22850,6 +22852,83 @@ async function finProjSave(code, campus, months) {
    Recorded by scripts/record-library-audio.mjs (not from the app); this only says
    which books have it — for every reader, guests too (the books are open to all). */
 async function libAudioIndex() { return { ok: true, index: publicIndex(await readIndex(audioStore())) }; }
+/* Admin → 🎧 Book audio (Dec 2026, Uriah: "use Google Gemini to actually create audible audio versions"): make a sample
+   in both languages, then record every book with Gemini's voice in the background (library-audio-lib.js runBookJob).
+   Admins only. op: status | sample {book, step, voices} | start {langs, voices} | stop | resume. */
+function bookJobOut_(j) {
+  if (!j) return null;
+  return { state: j.state, langs: j.langs, voices: j.voices, pos: j.pos || 0, total: Array.isArray(j.queue) ? j.queue.length : 0,
+    made: j.made || 0, screens: j.screens || 0, chars: j.chars || 0, failed: (j.failed || []).slice(-20), err: j.err || '',
+    by: j.byName || '', started: j.started || '', last: j.last || '', finished: j.finished || '',
+    current: Array.isArray(j.queue) && j.queue[j.pos] ? j.queue[j.pos] : null };
+}
+async function adminBookAudio(username, pin, op, x) {
+  const s = await adminGate_(username, pin);
+  if (!s) return { ok: false, err: 'not_authorized' };
+  const st = audioStore(); x = x && typeof x === 'object' ? x : {};
+  const voicesOf = function (v) {
+    v = v && typeof v === 'object' ? v : {};
+    return { en: gemVoiceOk(v.en) ? v.en : GEM_BOOK_DEFAULT.en, km: gemVoiceOk(v.km) ? v.km : GEM_BOOK_DEFAULT.km };
+  };
+  const newId = function () { return 'ba' + crypto.randomBytes(12).toString('hex'); };
+  let job = await readJob(st);
+  if (op === 'sample') {
+    if (!geminiConfigured()) return { ok: false, err: 'not_set_up' };
+    const sm = { id: newId(), state: 'making', book: /^[a-z0-9-]{2,80}$/.test(String(x.book || '')) ? x.book : '', step: Math.max(0, Math.min(12, Number(x.step) | 0)),
+      voices: voicesOf(x.voices), by: s.name || '', at: new Date().toISOString() };
+    await st.setJSON('sample', sm);
+    await kickBookJob('sample', sm.id);
+  } else if (op === 'start') {
+    if (!geminiConfigured()) return { ok: false, err: 'not_set_up' };
+    if (job && job.state === 'running') return { ok: false, err: 'running' };
+    const langs = ['en', 'km'].filter(function (l) { return Array.isArray(x.langs) && x.langs.indexOf(l) > -1; });
+    if (!langs.length) return { ok: false, err: 'no_langs' };
+    job = { id: newId(), state: 'running', langs: langs, voices: voicesOf(x.voices), queue: null, pos: 0, made: 0, failed: [],
+      by: s.id, byName: s.name || '', started: new Date().toISOString(), last: new Date().toISOString() };
+    await st.setJSON('job', job);
+    await kickBookJob('book', job.id);
+  } else if (op === 'stop') {
+    if (job && job.state === 'running') { job.state = 'stopped'; job.lease = null; await st.setJSON('job', job); }
+  } else if (op === 'resume') {
+    if (!job || job.state === 'done') return { ok: false, err: 'nothing' };
+    if (!geminiConfigured()) return { ok: false, err: 'not_set_up' };
+    job.state = 'running'; job.err = ''; job.lease = null; job.last = new Date().toISOString();
+    await st.setJSON('job', job);
+    await kickBookJob('book', job.id);
+  } else if (op && op !== 'status') return { ok: false, err: 'bad_op' };
+  const ix = await readIndex(st), rec = {}, done = {};
+  ['en', 'km'].forEach(function (l) {
+    rec[l] = 0; done[l] = 0;
+    Object.keys(ix[l] || {}).forEach(function (id) { const r = ix[l][id]; if (r.n) rec[l]++; done[l] += r.n ? r.n : Object.keys(r.done || {}).length; });
+  });
+  const sm = await st.get('sample', { type: 'json' });
+  return { ok: true, gemini: geminiConfigured(), voices: GEM_BOOK_VOICES, defaults: GEM_BOOK_DEFAULT, job: bookJobOut_(job || null),
+    sample: sm ? { state: sm.state, book: sm.book, voices: sm.voices, files: sm.files || {}, errs: sm.errs || {}, at: sm.at, done: sm.done || '' } : null,
+    recorded: rec, screensDone: done };
+}
+/* Once, by itself (Dec 2026, Uriah: "Can't you just use it?" — away from a computer): the first hourly run after this
+   is deployed starts recording every book in both languages with the default voices, unless a recording was already
+   started from Admin. Stopped or watched from Admin → 🎧 Book audio like any other. */
+async function bookAudioOnce_() {
+  if (!geminiConfigured()) return false;
+  const flag = await readJSON('once:bookAudio1', null);
+  if (flag) return false;
+  await writeJSON('once:bookAudio1', { at: new Date().toISOString() });
+  const st = audioStore();
+  if (await readJob(st)) return false;
+  const job = { id: 'ba' + crypto.randomBytes(12).toString('hex'), state: 'running', langs: ['en', 'km'], voices: { en: GEM_BOOK_DEFAULT.en, km: GEM_BOOK_DEFAULT.km },
+    queue: null, pos: 0, made: 0, failed: [], by: '', byName: 'Started by itself', started: new Date().toISOString(), last: new Date().toISOString() };
+  await st.setJSON('job', job);
+  return kickBookJob('book', job.id);
+}
+/* the hourly reminders: a recording that has gone quiet (a run stopped without asking for the next) is asked again */
+async function bookJobNudge_() {
+  const st = audioStore(), job = await readJob(st);
+  if (!job || job.state !== 'running') return false;
+  if (Date.now() - Date.parse(job.last || 0) < 20 * 60 * 1000) return false;
+  job.lease = null; await st.setJSON('job', job);
+  return kickBookJob('book', job.id);
+}
 
 /* ==================== YWAM GP: titles, YWAM GP roles and the advisory board ====================
    Oct 2026 (Uriah). Four parts to YWAM GP now: YWAM Poipet, YWAM Siem Reap, YWAM GP (the
@@ -26540,6 +26619,7 @@ const HANDLERS = {
   getMyBoot: function (a) { return getMyBoot(a[0], a[1]); },
   getTasksBoot: function (a) { return getTasksBoot(a[0], a[1], a[2]); },
   libAudioIndex: function () { return libAudioIndex(); },
+  adminBookAudio: function (a) { return adminBookAudio(a[0], a[1], a[2], a[3]); },
   cafePos: function (a) { return cafePos(a[0], a[1], a[2], a[3]); },
   cafeWeekCups: function (a) { return cafeWeekCups(a[0], a[1], a[2], a[3]); },
   cafeYearReport: function (a) { return cafeYearReport(a[0], a[1], a[2], a[3]); },
