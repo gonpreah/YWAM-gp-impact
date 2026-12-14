@@ -12657,7 +12657,9 @@ function myCatalog_(s, role, overrides) {
   const rows = [];
   if (role.kind === 'cd') {
     role.groups.forEach(function (g) { ['staff', 'oo', 'debt'].forEach(function (k) { const a = k + ':' + g; rows.push({ key: 'app:' + a, kind: 'app', app: a, name: MEET_APP[a], dir: k === 'debt' ? 'lte' : 'gte' }); }); });
-    ['checkin', 'app', 'goals', 'leaders'].forEach(function (a) { rows.push({ key: 'app:' + a, kind: 'app', app: a, name: MEET_APP[a], dir: 'gte' }); });
+    /* the campus's own numbers are the National Campus Director's (the staff and the week's rhythm) — and an untitled Campus
+       Director's; the International Campus Director keeps to the international staff's, so the two never hold the same number */
+    if (role.groups.indexOf('nat') > -1) ['checkin', 'app', 'goals', 'leaders'].forEach(function (a) { rows.push({ key: 'app:' + a, kind: 'app', app: a, name: MEET_APP[a], dir: 'gte' }); });
     return rows;
   }
   Object.keys(MY_DEPT_KINDS).forEach(function (k) { rows.push({ key: 'dept:' + role.dept + ':' + k, kind: 'dept', dept: role.dept, what: k, name: role.dept + ' — ' + MY_DEPT_KINDS[k], dir: 'gte' }); });
@@ -12830,9 +12832,13 @@ async function rockStar(username, pin, id, on) {
    Director with neither chosen and an admin both. Nobody else is sent it; nothing in it names a person. */
 function dsMonth_(off) { const t = baseToday_(); let y = Number(t.slice(0, 4)), m = Number(t.slice(5, 7)) - off; while (m < 1) { m += 12; y--; } return y + '-' + (m < 10 ? '0' : '') + m; }
 function dsGroup_(p) { const c = cleanCountry_(p && p.country); return !c ? 'unsaid' : c === 'Cambodia' ? 'nat' : 'intl'; }
-function dsCan_(s) { if (!s || !s.campus) return null; if (s.isAdmin) return ['intl', 'nat'];
-  if (deptOf_(s) !== LEADERSHIP_DEPT || s.ministry !== 'Campus Director') return null;
-  return s.cdKind === 'international' ? ['intl'] : s.cdKind === 'national' ? ['nat'] : ['intl', 'nat']; }
+/* each Campus Director their own half (Dec 2026, Uriah: "split between them not both getting all those") — an admin who is the
+   International or National Campus Director too; only an untitled Campus Director, or an admin who is neither, gets both */
+function dsCan_(s) { if (!s || !s.campus) return null;
+  const cd = deptOf_(s) === LEADERSHIP_DEPT && s.ministry === 'Campus Director';
+  if (cd && s.cdKind === 'international') return ['intl'];
+  if (cd && s.cdKind === 'national') return ['nat'];
+  return (cd || s.isAdmin) ? ['intl', 'nat'] : null; }
 async function dirScore_(s) {
   const groups = dsCan_(s); if (!groups) return null;
   const campus = s.campus, months = [dsMonth_(1), dsMonth_(2)];
@@ -12966,9 +12972,8 @@ async function getDirScore(username, pin) {
 async function leadScoreGlance_(s) {
   if (!s || !s.campus || !canLead_(s)) return null;
   const d = await getMeetDoc_(s.campus);
-  if (!d.score.length) return { weeks: [], score: [] };
   const weeks = meetWeeks_();
-  return { weeks: weeks.map(function (w) { return w.key; }), score: (await meetScoreRows_(s.campus, d, weeks)).map(function (m) { return { id: m.id, name: m.name, goal: m.goal, dir: m.dir, src: m.src, vals: m.vals }; }) };
+  return { weeks: weeks.map(function (w) { return w.key; }), score: (await meetScoreRows_(s.campus, d, weeks)).map(function (m) { return m.star ? { id: m.id, name: m.name, goal: m.goal, dir: m.dir, src: m.src, vals: m.vals, star: true, key: m.key, kind: m.kind, app: m.app, dept: m.dept, what: m.what, ministry: m.ministry, mname: m.mname, owners: m.owners } : { id: m.id, name: m.name, goal: m.goal, dir: m.dir, src: m.src, vals: m.vals }; }) };
 }
 /* One load for the Meeting tab: the meeting, and the board it stands on. */
 async function getLeadMeeting(username, pin) {

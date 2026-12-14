@@ -7392,14 +7392,17 @@ body.saGospelOn nav.bottom { display:none; }
 .lfDoneLine{ margin:10px 0; font-weight:700; color:var(--ink); }
 .lfDone .btnRow{ justify-content:center; }
 @media (prefers-reduced-motion: reduce){ .lfBar i, .lfPerson, .lfRate{ transition:none; } .lfPerson.on, .lfRate.on{ transform:none; } }
-/* Campus Leadership's tabs as tiles on the Overview (beta part leadtiles) */
-.lwTiles{ display:grid; grid-template-columns:repeat(2, minmax(0, 1fr)); gap:10px; margin:0 0 14px; }
-.lwTile{ position:relative; display:flex; flex-direction:column; align-items:flex-start; gap:2px; min-height:96px; padding:12px 26px 12px 12px; border-radius:18px; border:1.5px solid var(--border); background:var(--surface); color:var(--ink); text-align:left; cursor:pointer; }
-.lwTile:active{ transform:scale(.98); }
-.lwTileIc{ font-size:24px; line-height:1; } .lwTileName{ font-weight:800; font-size:16px; overflow-wrap:anywhere; }
-.lwTileSay{ font-size:12.5px; color:var(--muted); line-height:1.3; overflow-wrap:anywhere; }
-.lwTileGo{ position:absolute; right:10px; top:12px; color:var(--muted); font-size:18px; }
+/* Campus Leadership: four big tiles on the Overview (beta part leadtiles) — My Home's widgets, bigger */
+.lwTiles.hwGrid{ gap:14px; margin-bottom:10px; }
+.hwW.lwBig{ min-height:232px; padding:16px; border-radius:26px; }
+.hwW.lwBig .hwName{ font-size:17px; } .hwW.lwBig .hwLine{ font-size:15px; padding:7px 0; } .hwW.lwBig .hwSub{ font-size:13px; }
+.hwW.lwBig .lwbMore .hwLTxt{ color:var(--muted); font-weight:500; }
+.lwMore{ display:flex; flex-wrap:wrap; align-items:center; gap:8px; margin:0 0 14px; }
+.lwMoreLab{ font-size:12px; letter-spacing:.04em; text-transform:uppercase; color:var(--muted); }
+@media (max-width:520px){ .lwTiles.hwGrid{ grid-template-columns:1fr; } .hwW.lwBig{ min-height:0; } }
+@media (min-width:900px){ .hwW.lwBig{ min-height:260px; } .hwW.lwBig .hwLine{ font-size:16px; } }
 .lwTilesOn .lbNav{ display:none; }   /* the Overview's own Rocks and Meeting tiles: the tiles above already are those */
-@media (min-width:700px){ .lwTiles{ grid-template-columns:repeat(3, minmax(0, 1fr)); } }
-@media (min-width:900px){ .lwTiles{ grid-template-columns:repeat(4, minmax(0, 1fr)); } }
 .lwDsFold > summary{ cursor:pointer; } .lwDsFold[open] > summary{ margin-bottom:8px; } .lwDsFold .card{ border:0; padding:0; margin:0; box-shadow:none; background:none; }
+.hwW.lwBig .hwLine{ display:flex; justify-content:space-between; align-items:baseline; gap:10px; }
+.hwW.lwBig .hwLine .hwLTxt{ min-width:0; } .hwW.lwBig .msW{ font-size:15px; white-space:nowrap; }
+@media (max-width:520px){ .lwTiles.hwGrid{ grid-auto-rows:auto; } .hwW.lwBig .hwSub{ margin-top:10px; } }

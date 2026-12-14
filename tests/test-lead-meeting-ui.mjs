@@ -411,16 +411,23 @@ console.log('=== the tabs as tiles on the Overview (beta part leadtiles) ===');
 {
   mem.beta = { open: { leadtiles: { at: today, by: 'st_d' } } };
   const g = await open('dee', { tab: 'base' });
-  await g.page.waitForSelector('#lwTiles', { timeout: 8000 });
-  ok('no row of tabs: the Overview has a tile for each, saying where it stands', !(await g.page.$('.mmTabs.lwSeg')) && (await g.page.$$('#lwTiles .lwTile')).length >= 4 && /Next:/.test(await txt(g.page, '.lwTile[data-lwtab="board"]')) && /on track|None set/.test(await txt(g.page, '.lwTile[data-lwtab="okrs"]')) && !!(await g.page.$('#lbTues')));
+  await g.page.waitForSelector('#lwTiles', { timeout: 8000 }); await g.page.waitForFunction(() => S.meet && S.lead, null, { timeout: 8000 }); await wait(g.page, 400);
+  ok('no row of tabs: four big tiles — Scorecard, Rocks, Meeting, To-dos — each with a summary', !(await g.page.$('.mmTabs.lwSeg')) && (await g.page.$$eval('#lwTiles [data-lwbig]', (e) => e.map((x) => x.getAttribute('data-lwbig')).join())) === 'score,rocks,meet,todos' && (await g.page.$$eval('#lwTiles [data-lwbig]', (e) => e.every((x) => x.querySelectorAll('[data-lwbline]').length >= 1 && x.querySelector('.hwSub').textContent.trim()))));
+  ok('… the Meeting tile lists what is on the agenda, and the rest of the tabs are chips under them', (await g.page.$$('[data-lwbig="meet"] [data-lwbline]')).length >= 1 && !/Loading/.test(await txt(g.page, '[data-lwbig="meet"]')) && (await g.page.$$('#lwMore [data-lwtab]')).length >= 2 && !!(await g.page.$('#lbTues')));
   ok('… nothing wider than the phone', !(await overflow(g.page)));
   if (process.env.LM_SHOTS) await g.page.screenshot({ path: process.env.LM_SHOTS + '/tiles.png', fullPage: true });
-  await g.page.click('.lwTile[data-lwtab="board"]'); await g.page.waitForSelector('#lmStart', { timeout: 8000 });
+  await g.page.click('[data-lwbig="meet"]'); await g.page.waitForSelector('#lmStart', { timeout: 8000 });
   ok('a tile opens its page under ← Overview', /Overview/.test(await txt(g.page, '#lwTileBack')) && /Meeting/.test(await txt(g.page, '#lwTileBack b')) && !(await g.page.$('#lwTiles')));
   await g.page.click('#lwTileBack [data-lwtab="base"]'); await g.page.waitForSelector('#lwTiles');
   ok('… and ← Overview comes back to the tiles', !!(await g.page.$('#lwTiles')) && !(await g.page.$('#lwTileBack')));
-  await g.page.click('.lwTile[data-lwtab="okrs"]'); await g.page.waitForSelector('#rocksTab', { timeout: 8000 });
+  await g.page.click('[data-lwbig="score"]'); await g.page.waitForSelector('#lmScore', { timeout: 8000 });
+  ok('… Scorecard opens the meeting’s scorecard', !!(await g.page.$('#lwTileBack')));
+  await g.page.click('#lwTileBack [data-lwtab="base"]'); await g.page.waitForSelector('#lwTiles');
+  await g.page.click('[data-lwbig="rocks"]'); await g.page.waitForSelector('#rocksTab', { timeout: 8000 });
   ok('… Rocks opens the same way', !!(await g.page.$('#lwTileBack')));
+  await g.page.click('#lwTileBack [data-lwtab="base"]'); await g.page.waitForSelector('#lwTiles');
+  await g.page.click('#lwMore [data-lwtab="struct"]'); await wait(g.page, 600);
+  ok('… and a chip opens one of the others', /Structure/.test(await txt(g.page, '#lwTileBack b')));
   await g.ctx.close();
   mem.beta = {};
 }

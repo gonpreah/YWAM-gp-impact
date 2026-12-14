@@ -235,7 +235,7 @@ function lmSettingsHtml_(){
    leaders starred and what the app counts (Dec 2026, Uriah: "I don't want people to manually enter in numbers"). The typed
    rows stay saved. The Advisory Board's own scorecard is as it was. */
 function lmScoreShown_(){ var sc=lmM_().score||[]; if(brOn_() || !(typeof featureOn_==='function' && featureOn_('myscore'))) return sc;
-  return sc.filter(function(m){ return m.src!=='manual'; }); }
+  return sc.filter(function(m){ return m.star; }); }   // only what the leaders starred, all of them together (Dec 2026, Uriah)
 function lmScoreRowHtml_(m, meeting){
   var M=lmM_(), wks=M.weeks, h='<div class="card slim lmScoreRow'+(m.star?' star':'')+'" data-lmscore="'+esc(m.id)+'"><div class="lmRowHead"><div style="min-width:0"><b class="lmName">'+esc(m.star ? msRowName_(m) : m.name)+'</b>'+
     '<div class="rowSub">'+(m.owner ? '👤 '+esc(lmFirst_(m.owner))+' · ' : '')+esc(lmGoalText_(m))+(m.src==='metric' && m.metric ? ' · 🔗 '+esc((m.metric.campus ? campusName(m.metric.campus)+' › ' : '')+t(m.metric.ministry)+' › '+t(m.metric.metric)) : '')+(m.src==='app' ? ' · 📱 '+esc(t('Counted by the app')) : '')+(m.star ? ' · ⭐ '+esc(ms_('starBy',{who:(m.owners||[m.owner]).map(lmFirst_).filter(Boolean).join(', ')})) : '')+'</div></div>'+
@@ -255,13 +255,14 @@ function lmScoreRowHtml_(m, meeting){
 }
 function lmScoreHtml_(meeting){
   var M=lmM_(), T=lmT_(), h='<div id="lmScore">';
-  if(!meeting) h+='<p class="sub">'+esc(t('Five to fifteen numbers you can count every week — the same ones every quarter. Each has one owner and a goal. Thirteen weeks, the newest first.'))+'</p>';
+  if(!meeting && !(!brOn_() && typeof featureOn_==='function' && featureOn_('myscore'))) h+='<p class="sub">'+esc(t('Five to fifteen numbers you can count every week — the same ones every quarter. Each has one owner and a goal. Thirteen weeks, the newest first.'))+'</p>';
   var shown=lmScoreShown_(), hid=M.score.length-shown.length;
-  if(!shown.length) h+='<div class="card"><p class="sub" style="margin:0">'+esc(t('No numbers on the scorecard yet.'))+'</p></div>';
+  var starsOnly=!brOn_() && typeof featureOn_==='function' && featureOn_('myscore');
+  if(!shown.length) h+='<div class="card" id="lmScoreNone"><p class="sub" style="margin:0">'+esc(starsOnly ? ms_('noneStarred') : t('No numbers on the scorecard yet.'))+'</p></div>';
   shown.forEach(function(m){ h+=(T.scoreForm && T.scoreForm.id===m.id && !meeting) ? lmScoreFormHtml_() : lmScoreRowHtml_(m, meeting); });
   if(!meeting){
     if(T.scoreForm && !T.scoreForm.id) h+=lmScoreFormHtml_();
-    else if(M.score.filter(function(m){ return !m.star; }).length<15) h+='<button class="btn ghost" id="lmScoreAdd">＋ '+esc(t('Add a number'))+'</button>';
+    else if(!starsOnly && M.score.filter(function(m){ return !m.star; }).length<15) h+='<button class="btn ghost" id="lmScoreAdd">＋ '+esc(t('Add a number'))+'</button>';
   }
   if(hid>0 && !meeting) h+='<p class="hint" id="lmTypedGone">'+esc(ms_('typedGone',{n:hid}))+'</p>';
   if(!brOn_()) h+=lmLeagueHtml_();   // every ministry with goals, ranked (teams/28-rocks.js)

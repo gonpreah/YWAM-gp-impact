@@ -103,7 +103,7 @@ const firstKinds = async (p) => { await p.click('[data-lwtab="week"]'); await p.
   ok('… clear leaders and the money ahead (Dec 2026: no partners or base plants)', tl.length === 2 && /Clear leaders/.test(tl[0]) && /Money ahead/.test(tl[1]), tl.join(' | '));
   const nums = await page.$$eval('.lbGlance .mmTile:not(.lbNav) .mmTileNum', (e) => e.map((x) => x.textContent));
   ok('… clear leaders counted from who leads what', /^\d+ \/ \d+$/.test(nums[0] || ''), nums.join(' | '));
-  ok('… and the Campus Directors\' scorecard first: only numbers the app counts', !!(await page.$('#leadBase > #dsCard')) && !!(await page.$('#dsCard [data-dsgroup="intl"] [data-dsrow="clear"]')) && !(await page.$('#dsCard [data-dsgroup="nat"]')));
+  ok('… and the Campus Directors\' scorecard first: only numbers the app counts', !!(await page.$('#leadBase > #dsCard')) && !!(await page.$('#dsCard [data-dsgroup="intl"] [data-dsrow="staff"]')) && !(await page.$('#dsCard [data-dsgroup="intl"] [data-dsrow="clear"]')) && (await page.$$('#dsCard [data-dsrow]')).length <= 9 && !(await page.$('#dsCard [data-dsgroup="nat"]')));
   ok('the dashboard leads with this quarter’s rocks and the board', !!(await page.$('.lbGlance #lbOkrTile')) && !!(await page.$('.lbGlance #lbBoardTile')));
   ok('no Scorecard / Rocks switch on top of a leadership row', !(await page.$('[data-mmtab]')));
   await page.click('#lbOkrTile'); await page.waitForTimeout(400);

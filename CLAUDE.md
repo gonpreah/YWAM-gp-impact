@@ -2945,6 +2945,23 @@ track, a few words for the rest), a tile opens its page under **← Overview** (
 long scorecard folds to one row (`lwFoldDs_`, `details#lwDsFold`, `S.lwDsOpen`). The Overview's own Rocks and Meeting glance tiles are
 hidden (`.lwTilesOn .lbNav`). `S.lwTab` and every link that sets it work as before. tests/test-lead-meeting-ui.mjs (its last section).
 
+- **Four big tiles, not a tile a tab** (Dec 2026, Uriah, with a picture of My Home's week at a glance: "more like this but bigger with a
+  summary in the tiles, only need the 4, and the scorecard should only be the ones clicked by all the department and leaders combined").
+  This replaces the small tiles above: `lwTilesHtml_` draws `#lwTiles.hwGrid` with four `.hwW.hwText.lwBig[data-lwbig]` (My Home's widget
+  look; one a row on a phone, two from 521px) — **Scorecard** (the boot's `leadScore`, only the starred rows while `myscore` is on,
+  `lwbScore_`; last week's figure green / red), **Rocks** (leadership's own and the starred, with %), **Meeting** (the agenda's first
+  items, the next day or "Going now"), **To-dos** (open ones since the last meeting) — each up to four lines (`[data-lwbline]`), "+n
+  more", a count and a line under. `lwbGo_(k)` opens the meeting's scorecard / to-dos part, the meeting, or Rocks, under ← Overview. The
+  agenda and to-dos come with the meeting's own load (`lmLoad_`, one call when the Overview opens). The other tabs are chips under them
+  (`#lwMore [data-lwtab]`). Words inline (`LWB_TX`).
+- **The meeting's scorecard is only the stars** while `myscore` is on (`lmScoreShown_`: `m.star` rows; `#lmScoreNone` says how to star;
+  no Add a number). The boot's `leadScore` carries each star row's own fields (key, kind, app, dept, what, ministry, mname, owners).
+- **Each Campus Director their own half** ("split between them not both getting all those and cut em even more"): `dsCan_` — an admin who
+  is the International or National Campus Director gets only that group (it gave every admin both); `myCatalog_` — the International
+  Campus Director has the three international numbers, the National the three Cambodian and the campus's four (check-ins, app, goals,
+  leaders), an untitled Campus Director all. The directors' scorecard (`dsGroupHtml_`) is cut to nine rows: staff, clear leaders (the
+  National's only), mentor, contract, debt, rocks; last month 1-on-1s, check-ins, used the app; the health score.
+
 ## The leadership meeting, livelier — in beta, part `meetfun` (end of teams/27-meeting.js, Dec 2026, Uriah)
 "Keep improving the eos meeting and … make it as easy and fun youthy as possible." The same meeting (seven parts, two clocks, the same
 saves and handlers) drawn lighter while the part is on — `lmFun_()` = `featureOn_('meetfun')`, never in the Advisory Board's room. Nothing

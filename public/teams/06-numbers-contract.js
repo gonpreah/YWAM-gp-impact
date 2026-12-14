@@ -3041,16 +3041,55 @@ function bindHosp(){
 
 /* Campus Leadership's tabs as tiles on the Overview (beta part leadtiles): each a button with the tab's own attribute, so the
    tabs' handler opens it; one line says where it stands. */
-var LWT_TX={ meet:{en:'Next: {day}',km:'បន្ទាប់៖ {day}'}, meetOn:{en:'A meeting is going — join',km:'កិច្ចប្រជុំកំពុងដំណើរការ — ចូលរួម'}, rocks:{en:'{d} of {n} on track',km:'{d} ក្នុងចំណោម {n} ដើរត្រូវផ្លូវ'}, rocksNone:{en:'None set yet',km:'មិនទាន់កំណត់'},
-  vision:{en:'Why we exist, and where we are going',km:'ហេតុអ្វីយើងមាន និងយើងទៅណា'}, sdev:{en:'The quarter’s Friday mornings',km:'ព្រឹកថ្ងៃសុក្រនៃត្រីមាស'}, cnrota:{en:'Who does what each night',km:'នរណាធ្វើអ្វីរៀងរាល់យប់'},
-  struct:{en:'Who serves where this quarter',km:'នរណាបម្រើនៅឯណាត្រីមាសនេះ'}, money:{en:'The base’s dashboard',km:'ផ្ទាំងហិរញ្ញវត្ថុរបស់មូលដ្ឋាន'}, week:{en:'What I did this week',km:'អ្វីដែលខ្ញុំបានធ្វើសប្តាហ៍នេះ'} };
-function lwt_(k, v){ var x=LWT_TX[k]||{}, s=(typeof LANG!=='undefined' && LANG==='km' && x.km) ? x.km : (x.en||''); if(v) Object.keys(v).forEach(function(n){ s=s.split('{'+n+'}').join(v[n]); }); return s; }
+/* Four big tiles, like My Home's week at a glance (Dec 2026, Uriah: "more like this but bigger with a summary in the tiles, only
+   need the 4, and the scorecard should only be the ones clicked by all the department and leaders combined"): the team's
+   Scorecard (the starred numbers), Rocks, the Meeting (its agenda) and To-dos — each with its top lines and a count. The other
+   tabs are a quiet row of chips under them. The agenda and to-dos come with the meeting's own load. */
+var LWB_TX={ glance:{en:'Our team at a glance',km:'ក្រុមយើងមួយភ្លែត'}, tap:{en:'Tap to open',km:'ចុចដើម្បីបើក'},
+  score:{en:'Scorecard',km:'តារាងពិន្ទុ'}, rocks:{en:'Rocks',km:'ថ្មធំ'}, meet:{en:'Meeting',km:'កិច្ចប្រជុំ'}, todos:{en:'To-dos',km:'កិច្ចការ'},
+  scoreSub:{en:'{d} of {n} on track · last week',km:'ត្រូវគោលដៅ {d} ក្នុងចំណោម {n} · សប្តាហ៍មុន'}, scoreNone:{en:'Nothing starred yet',km:'មិនទាន់មានអ្វីដាក់ផ្កាយ'}, scoreHow:{en:'Each leader stars up to 3 on My Home',km:'អ្នកដឹកនាំម្នាក់ៗដាក់ផ្កាយបានដល់ ៣ នៅទំព័រដើម'},
+  rocksSub:{en:'{d} of {n} on track · Q{q}',km:'ដើរត្រូវផ្លូវ {d} ក្នុងចំណោម {n} · Q{q}'}, rocksNone:{en:'No rocks yet',km:'មិនទាន់មានថ្មធំ'},
+  meetSub:{en:'{n} on the agenda',km:'{n} នៅក្នុងរបៀបវារៈ'}, meetNone:{en:'Nothing on the agenda yet',km:'មិនទាន់មានអ្វីក្នុងរបៀបវារៈ'}, meetOn:{en:'Going now — join',km:'កំពុងដំណើរការ — ចូលរួម'},
+  todosSub:{en:'{d} of {n} done since last time',km:'ធ្វើរួច {d} ក្នុងចំណោម {n} តាំងពីលើកមុន'}, todosNone:{en:'Nothing due',km:'គ្មានអ្វីដល់កំណត់'}, todosSince:{en:'Since the last meeting',km:'តាំងពីកិច្ចប្រជុំលើកមុន'}, loading:{en:'Loading…',km:'កំពុងផ្ទុក…'},
+  more:{en:'More',km:'ផ្សេងទៀត'}, plus:{en:'+{n} more',km:'+{n} ទៀត'} };
+function lwb_(k, v){ var x=LWB_TX[k]||{}, s=(typeof LANG!=='undefined' && LANG==='km' && x.km) ? x.km : (x.en||''); if(v) Object.keys(v).forEach(function(n){ s=s.split('{'+n+'}').join(v[n]); }); return s; }
+/* the team's scorecard for the tile: with the stars on, only what the leaders starred */
+function lwbScore_(){ var L=S.leadScore||{}, rows=(L.score||[]), wk=L.weeks||[], last=wk[1]||wk[0];
+  if(typeof featureOn_==='function' && featureOn_('myscore')) rows=rows.filter(function(m){ return m.star; });
+  return rows.map(function(m){ var v=m.vals ? m.vals[last] : null, o=(v==null || m.goal==null) ? null : (m.dir==='lte' ? v<=m.goal : v>=m.goal);
+    return { name:m.star && typeof msRowName_==='function' ? msRowName_(m) : t(m.name), v:v, on:o, m:m }; }); }
+function lwbGo_(k){ gpTap();
+  if(k==='rocks'){ S.lwTab='okrs'; lwTabKeep_('okrs'); }
+  else { S.lwTab='board'; lwTabKeep_('board'); S.leadTab='meet'; S.leadForm=null; S.leadBack=null; if(typeof lmT_==='function') lmT_().sec = k==='score' ? 'score' : k==='todos' ? 'todos' : null; }
+  render(); window.scrollTo(0,0); }
 function lwTilesHtml_(tabList, TABS){
-  var IC={ board:'🧩', okrs:'🪨', vision:'🧭', sdev:'📚', cnrota:'🌙', struct:'🗺️', money:'💵', week:'✍️' };
-  var say=function(k){
-    if(k==='board'){ if(S.meet && S.meet.run) return lwt_('meetOn'); try { return lwt_('meet',{day:leadDayDate_(leadTuesdays_(1)[0])}); } catch(e){ return ''; } }
-    if(k==='okrs'){ var Q=rkQ_('now'), l=rocksAll_().filter(function(r){ return r.campus===S.me.campus && r.dept===BL_DEPT && !r.ministry && r.year===Q.year && r.q===Q.q; }); return l.length ? lwt_('rocks',{d:rkOnTrack_(l), n:l.length}) : lwt_('rocksNone'); }
-    return lwt_(k); };
-  return '<div class="lwTiles" id="lwTiles">'+tabList.filter(function(k){ return k!=='base'; }).map(function(k){
-    return '<button class="lwTile" data-lwtab="'+k+'"><span class="lwTileIc" aria-hidden="true">'+(IC[k]||'▫️')+'</span><span class="lwTileName">'+esc(TABS[k])+'</span><span class="lwTileSay">'+esc(say(k))+'</span><span class="lwTileGo" aria-hidden="true">›</span></button>'; }).join('')+'</div>';
+  if(!S.meet && !S.meetLoading && !S.meetErr && typeof lmLoad_==='function') setTimeout(function(){ if(!S.meet && !S.meetLoading) lmLoad_(); }, 0);
+  var ready=!!(S.meet && S.lead), Q=rkQ_('now');
+  var tile=function(k, icon, chip, lines, sub, more){
+    return '<button class="hwW hwText lwBig" data-lwbig="'+k+'" onclick="lwbGo_(\''+k+'\')"><div class="hwTop"><span class="hwName">'+icon+' '+esc(lwb_(k))+'</span>'+(chip ? '<span class="hwChip">'+esc(chip)+'</span>' : '')+'</div>'+
+      '<div class="hwLines">'+lines.join('')+(more>0 ? '<div class="hwLine lwbMore"><span class="hwLTxt">'+esc(lwb_('plus',{n:more}))+'</span></div>' : '')+'</div><div class="hwSub">'+esc(sub)+'</div></button>'; };
+  var line=function(txt, right, cls){ return '<div class="hwLine" data-lwbline><span class="hwLTxt">'+esc(txt)+'</span>'+(right!=null && right!=='' ? '<span class="hwLWhen"><b class="msW '+(cls||'')+'">'+esc(right)+'</b></span>' : '')+'</div>'; };
+  var N=4;
+  /* scorecard */
+  var sc=lwbScore_(), had=sc.filter(function(x){ return x.on!=null; }), on=had.filter(function(x){ return x.on; }).length;
+  var scH=tile('score', '📊', had.length ? on+'/'+had.length : '', sc.length ? sc.slice(0,N).map(function(x){ return line(x.name, typeof msNum_==='function' && x.m.star ? msNum_(x.m, x.v) : (x.v==null ? '—' : String(x.v)), x.on===true ? 'on' : x.on===false ? 'off' : ''); }) : [line(lwb_('scoreNone'))],
+    sc.length ? lwb_('scoreSub',{d:on, n:had.length}) : lwb_('scoreHow'), sc.length-N);
+  /* rocks: leadership's own and the ones leaders starred */
+  var rk=rocksAll_().filter(function(r){ return r.campus===S.me.campus && r.year===Q.year && r.q===Q.q && ((r.dept===BL_DEPT && !r.ministry) || r.star); });
+  var rkH=tile('rocks', '🪨', rk.length ? rkOnTrack_(rk)+'/'+rk.length : '', rk.length ? rk.slice(0,N).map(function(r){ return line((r.star?'★ ':'')+r.title, rockPctOf_(r)+'%', r.status==='off' ? 'off' : 'on'); }) : [line(lwb_('rocksNone'))],
+    rk.length ? lwb_('rocksSub',{d:rkOnTrack_(rk), n:rk.length, q:Q.q}) : 'Q'+Q.q, rk.length-N);
+  /* the meeting: when, and what is on its agenda */
+  var day=''; try { day=leadDayDate_(leadTuesdays_(1)[0]); } catch(e){}
+  var ag=ready ? lmIssues_() : [], going=!!(S.meet && S.meet.run);
+  var mtH=tile('meet', '🧩', ready && ag.length ? String(ag.length) : '', !ready ? [line(lwb_('loading'))] : ag.length ? ag.slice(0,N).map(function(c){ return line(c.title, c.owner ? firstName_(staffName_(c.owner)||'') : ''); }) : [line(lwb_('meetNone'))],
+    going ? '▶ '+lwb_('meetOn') : day, ag.length-N);
+  /* to-dos since the last meeting */
+  var W=ready ? lmTodoWeek_() : null, open=W ? W.list.filter(function(x){ return !x.tk.done; }) : [];
+  var tdH=tile('todos', '☑️', W && W.total ? W.done+'/'+W.total : '', !ready ? [line(lwb_('loading'))] : open.length ? open.slice(0,N).map(function(x){ return line(x.tk.text, x.tk.owner ? firstName_(staffName_(x.tk.owner)||'') : ''); }) : [line(lwb_('todosNone'))],
+    W && W.total ? lwb_('todosSub',{d:W.done, n:W.total}) : lwb_('todosSince'), open.length-N);
+  var rest=tabList.filter(function(k){ return ['base','board','okrs'].indexOf(k)===-1; });
+  var IC={ vision:'🧭', sdev:'📚', cnrota:'🌙', struct:'🗺️', money:'💵', week:'✍️' };
+  return '<div class="hwSec lwBigHead"><b>'+esc(lwb_('glance'))+(typeof betaTag_==='function' ? betaTag_('leadtiles') : '')+'</b><span>'+esc(lwb_('tap'))+'</span></div>'+
+    '<div class="hwGrid lwTiles" id="lwTiles">'+scH+rkH+mtH+tdH+'</div>'+
+    (rest.length ? '<div class="lwMore" id="lwMore"><span class="lwMoreLab">'+esc(lwb_('more'))+'</span>'+rest.map(function(k){ return '<button class="hospChip" data-lwtab="'+k+'">'+(IC[k]||'')+' '+esc(TABS[k])+'</button>'; }).join('')+'</div>' : '');
 }

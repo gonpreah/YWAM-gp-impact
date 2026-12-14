@@ -257,19 +257,14 @@ function dsGroupHtml_(g, D){
   var h='<div class="dsGroup" data-dsgroup="'+g+'"><div class="dsGHead">'+esc(ds_(g))+'<span>'+esc(G.staff)+'</span></div>';
   h+='<div class="dsSec">'+esc(ds_('people'))+' · '+esc(ds_('nowT'))+'</div>';
   h+=row(ds_('staff'), esc(G.staff), '', 'staff');
-  h+=row(ds_('leaders'), esc(G.leaders), esc(ds_('of',{a:G.leaders, b:G.staff})), 'leaders');
-  if(C) h+=row(ds_('clear'), esc(C.led+' / '+C.n), esc(dsPct_(C.led, C.n)+'%'), 'clear');
+  if(C && g==='nat') h+=row(ds_('clear'), esc(C.led+' / '+C.n), esc(dsPct_(C.led, C.n)+'%'), 'clear');
   h+=row(ds_('mentor'), esc(dsPct_(G.mentor, G.staff)+'%'), esc(ds_('of',{a:G.mentor, b:G.staff})), 'mentor');
   h+=row(ds_('contracts'), esc(dsPct_(G.contracts.current, G.staff)+'%'), esc(ds_('of',{a:G.contracts.current, b:G.staff})+(G.contracts.soon ? ' · '+ds_('soon',{n:G.contracts.soon}) : '')), 'contracts');
-  h+=row(ds_('papers'), esc(dsPct_(G.papers, G.staff)+'%'), esc(ds_('of',{a:G.papers, b:G.staff})), 'papers');
-  h+=row(ds_('away'), esc(G.away), '', 'away');
-  h+=row(ds_(G.lang==='km' ? 'langKm' : 'langEn'), esc(G.tested), esc(ds_('conv',{n:(G.levels.intermediate||0)+(G.levels.confident||0)})), 'lang');
-  h+=row(ds_('tests'), esc(dsPct_(G.tests, G.staff)+'%'), esc(ds_('of',{a:G.tests, b:G.staff})), 'tests');
   h+=row(ds_('debt'), esc(D.debtAsOf || G.debt ? '$'+Number(G.debt).toLocaleString('en-US') : '—'), esc(D.debtAsOf || G.debt ? ds_('owing',{n:G.owing}) : ds_('debtNone')), 'debt');
   h+=row(ds_('rocks',{q:G.q}), esc(G.rocks ? G.rocksOn+' / '+G.rocks : '—'), '', 'rocks');
   h+='<div class="dsSec">'+esc(ds_('last',{m:mNow}))+'</div>';
   var possible=N.possible;
-  [['oo'],['oo2', pctOf(G.staff)],['checkin', function(v){ return dsPct_(v, possible)+'%'; }],['app', pctOf(G.staff)],['goals'],['habits', pctOf(G.staff)],['books'],['arrived'],['left', null, true],['applied'],['accepted']].forEach(function(x){
+  [['oo'],['checkin', function(v){ return dsPct_(v, possible)+'%'; }],['app', pctOf(G.staff)]].forEach(function(x){
     var p=two(cmp(x[0], x[1], x[2])); h+=row(ds_(x[0]), p[0], p[1], x[0]); });
   h+=row(ds_('health'), N.health==null ? esc(ds_('hidden')) : esc(N.health.toFixed(1))+dsTrend_(N.health, P.health), P.health==null ? '' : esc(ds_('was',{m:mPrev, v:P.health.toFixed(1)})), 'health');
   return h+'</div>';
@@ -304,7 +299,8 @@ var MS_TX = {
   onTarget:{en:'{d} of {n} on target · last week',km:'ត្រូវគោលដៅ {d} ក្នុងចំណោម {n} · សប្តាហ៍មុន'}, noGoals:{en:'Set goals to see green and red',km:'កំណត់គោលដៅដើម្បីឃើញបៃតង និងក្រហម'},
   detail:{en:'All the detail',km:'ព័ត៌មានលម្អិតទាំងអស់'}, failed:{en:'Could not save — check your connection and try again.',km:'មិនអាចរក្សាទុកបានទេ — សូមពិនិត្យការតភ្ជាប់ ហើយព្យាយាមម្ដងទៀត។'},
   needGoal:{en:'Give it a goal first — the meeting needs one to say on track or off track.',km:'សូមដាក់គោលដៅឱ្យវាសិន — កិច្ចប្រជុំត្រូវការគោលដៅ ដើម្បីប្រាប់ថាដើរត្រូវផ្លូវ ឬអត់។'},
-  typedGone:{en:'{n} numbers typed by hand are no longer shown. The scorecard is what the leaders starred and what the app counts.',km:'លេខ {n} ដែលវាយដោយដៃ លែងបង្ហាញទៀតហើយ។ តារាងពិន្ទុគឺអ្វីដែលអ្នកដឹកនាំដាក់ផ្កាយ និងអ្វីដែលកម្មវិធីរាប់។'},
+  typedGone:{en:'{n} older numbers are no longer shown. The scorecard is only what the leaders starred.',km:'លេខចាស់ {n} លែងបង្ហាញទៀតហើយ។ តារាងពិន្ទុគឺមានតែអ្វីដែលអ្នកដឹកនាំដាក់ផ្កាយប៉ុណ្ណោះ។'},
+  noneStarred:{en:'Nothing starred yet. Each leader stars up to three of their own numbers on My Home, and they all show here together.',km:'មិនទាន់មានអ្វីដាក់ផ្កាយទេ។ អ្នកដឹកនាំម្នាក់ៗដាក់ផ្កាយលើលេខរបស់ខ្លួនបានដល់បី នៅទំព័រដើមរបស់ខ្ញុំ ហើយវាបង្ហាញរួមគ្នានៅទីនេះ។'},
   qEnd:{en:'Q{q} ends in {n} weeks. Are these still the right numbers to star for next quarter?',km:'ត្រីមាសទី {q} នឹងចប់ក្នុង {n} សប្តាហ៍។ តើលេខទាំងនេះនៅតែជាលេខត្រឹមត្រូវ សម្រាប់ដាក់ផ្កាយក្នុងត្រីមាសក្រោយឬទេ?'},
   qEndNow:{en:'Q{q} ends this week. Are these still the right numbers to star for next quarter?',km:'ត្រីមាសទី {q} ចប់សប្តាហ៍នេះ។ តើលេខទាំងនេះនៅតែជាលេខត្រឹមត្រូវ សម្រាប់ដាក់ផ្កាយក្នុងត្រីមាសក្រោយឬទេ?'},
   prepToday:{en:'Leadership meeting today',km:'កិច្ចប្រជុំក្រុមដឹកនាំថ្ងៃនេះ'}, prepTomorrow:{en:'Leadership meeting tomorrow',km:'កិច្ចប្រជុំក្រុមដឹកនាំថ្ងៃស្អែក'},

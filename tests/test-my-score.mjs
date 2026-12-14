@@ -31,6 +31,7 @@ const lastD = new Date(now.getTime() - 7 * 864e5), LW = weekOf(lastD), LY = week
 const lastDay = lastD.toISOString().slice(0, 10);
 mem.staff = [
   mk({ id: 'icd', name: 'Ivy Intl', username: 'icd', dept: 'Campus Leadership', ministry: 'Campus Director', cdKind: 'international', country: 'Canada' }),
+  mk({ id: 'ncd', name: 'Nara Nat', username: 'ncd', dept: 'Campus Leadership', ministry: 'Campus Director', cdKind: 'national' }),
   mk({ id: 'dd', name: 'Dara Director', username: 'dd', dept: 'Campus Leadership', ministry: 'Youth Education' }),
   mk({ id: 'i1', name: 'Ian Abroad', username: 'i1', country: 'Germany' }),
   mk({ id: 'k1', name: 'Kim Khmer', username: 'k1' }),
@@ -57,8 +58,10 @@ const G = row(D, 'metric:Youth Education|Sports|Games Played');
 ok('… each number its ministries gave a goal, with the ministry’s goal and last week’s figure', G && G.fixed && G.goal === 5 && G.vals[LK] === 7, G);
 ok('… and no other department’s numbers', !D.rows.some((r) => /Skills Training/.test(r.key)), D.rows.map((r) => r.key));
 const I = (await call('getMyBoot', 'icd', '1234')).myScore;
-ok('the International Campus Director gets the app’s numbers for international staff and the campus', I && I.role.kind === 'cd' && row(I, 'app:staff:intl') && row(I, 'app:checkin') && !row(I, 'app:staff:nat'), I && I.rows.map((r) => r.key));
+ok('the International Campus Director gets only the international staff’s numbers', I && I.role.kind === 'cd' && I.rows.map((r) => r.key).join() === 'app:staff:intl,app:oo:intl,app:debt:intl', I && I.rows.map((r) => r.key));
 ok('… staff from abroad, this week', row(I, 'app:staff:intl').vals[I.weeks[0]] === 2, row(I, 'app:staff:intl'));
+const Nn = (await call('getMyBoot', 'ncd', '1234')).myScore;
+ok('the National Campus Director gets the Cambodian staff’s numbers and the campus’s — the two directors share none', Nn && Nn.rows.map((r) => r.key).join() === 'app:staff:nat,app:oo:nat,app:debt:nat,app:checkin,app:app,app:goals,app:leaders' && !Nn.rows.some((r) => I.rows.some((x) => x.key === r.key)), Nn && Nn.rows.map((r) => r.key));
 ok('someone outside Campus Leadership has none', (await call('getMyBoot', 'mem', '1234')).myScore == null && (await call('getMyBoot', 'adm', '1234')).myScore == null);
 ok('nothing in it names a person', !/Ian|Kim|Ivy|Dara|tok_/.test(JSON.stringify([D, I])));
 
@@ -78,16 +81,16 @@ ok('a goal of my own for the app’s numbers; a ministry’s goal stays the mini
 ok('nobody outside Campus Leadership can save one', (await call('myScoreSave', 'mem', '1234', { stars: [] })).err === 'not_authorized' && (await call('myScoreSave', 'adm', '1234', { stars: [] })).err === 'not_authorized');
 
 /* 3. the stars are rows of the leadership meeting's scorecard */
-mem['leadMeet:siemreap'] = { score: [{ id: 'sc_1', name: 'Check-ins', src: 'app', app: 'checkin', goal: 3, dir: 'gte', vals: {} }] };
-await call('myScoreSave', 'icd', '1234', { goals: { 'app:checkin': { goal: 3 }, 'app:staff:intl': { goal: 1 } }, stars: ['app:checkin', 'app:staff:intl'] });
-const Gx = await call('myScoreSave', 'icd', '1234', { goals: { 'app:checkin': { goal: 3 } } });
-ok('a goal taken away takes its star with it', Gx.ok && Gx.myScore.stars.join() === 'app:checkin', Gx.myScore && Gx.myScore.stars);
-await call('myScoreSave', 'icd', '1234', { goals: { 'app:checkin': { goal: 3 }, 'app:staff:intl': { goal: 1 } }, stars: ['app:checkin', 'app:staff:intl'] });
+mem['leadMeet:siemreap'] = { score: [{ id: 'sc_1', name: '1-on-1s', src: 'app', app: 'oo:intl', goal: 3, dir: 'gte', vals: {} }] };
+await call('myScoreSave', 'icd', '1234', { goals: { 'app:oo:intl': { goal: 3 }, 'app:staff:intl': { goal: 1 } }, stars: ['app:oo:intl', 'app:staff:intl'] });
+const Gx = await call('myScoreSave', 'icd', '1234', { goals: { 'app:oo:intl': { goal: 3 } } });
+ok('a goal taken away takes its star with it', Gx.ok && Gx.myScore.stars.join() === 'app:oo:intl', Gx.myScore && Gx.myScore.stars);
+await call('myScoreSave', 'icd', '1234', { goals: { 'app:oo:intl': { goal: 3 }, 'app:staff:intl': { goal: 1 } }, stars: ['app:oo:intl', 'app:staff:intl'] });
 const M = await call('getLeadMeeting', 'icd', '1234');
 const st = (M.score || []).filter((m) => m.star);
 ok('the meeting’s scorecard carries each starred number, read from the app', M.ok && st.length === 3 && st.every((m) => m.src === 'star' && Object.keys(m.vals).length === 13), st.map((m) => m.id));
 ok('… with whose it is and its goal', st.find((m) => m.key === 'dept:Youth Education:oo').owner === 'dd' && st.find((m) => m.key === 'dept:Youth Education:oo').goal === 1 && st.find((m) => m.key === 'metric:Youth Education|Sports|Games Played').vals[LK] === 7, st[0]);
-ok('… but not one the scorecard already has as a row of its own', !st.some((m) => m.key === 'app:checkin') && M.score.filter((m) => m.app === 'checkin').length === 1);
+ok('… but not one the scorecard already has as a row of its own', !st.some((m) => m.key === 'app:oo:intl') && M.score.filter((m) => m.app === 'oo:intl').length === 1);
 const V = await call('saveLeadScoreValue', 'icd', '1234', 'st:dept:Youth Education:oo', LK, 9);
 ok('a starred row can’t be typed over in the meeting', V.ok === false, V);
 ok('My Home’s leadership glance has them too', ((await call('getMyBoot', 'icd', '1234')).leadScore.score || []).some((m) => m.id === 'st:app:staff:intl'));
