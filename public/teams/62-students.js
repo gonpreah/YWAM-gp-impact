@@ -259,6 +259,8 @@ function stuMinHtml_(sel){
   (M.groups||[]).forEach(function(g, i){ h+=(g.key==='dts' ? '<div class="card">'+stuDtsFormHtml_(campus, true)+'</div>' : stuLinkBoxHtml_('stuMinLink'+i, g, M.urls['stuMinLink'+i]))+
     '<button class="btn ghost" data-stuminschool="'+esc(g.key)+'" style="margin:-4px 0 12px">👁 '+esc(gpT('See {school}’s student app',{school:g.label}))+'</button>'; });
   if(!st.length) h+='<div class="card"><p class="sub" style="margin:0">'+esc(t('No students yet. An admin adds them in Admin → Add people → Add students.'))+'</p></div>';
+  st.forEach(stuRowReg_);
+  h+=stuDupesHtml_(M.dupes, 'min');
   h+=st.map(function(x){
     return '<div class="card stuMinRow" data-stumin="'+esc(x.id)+'"><div class="stuMinTop">'+(x.type && typeof gpPAvatar==='function' ? gpPAvatar(x.type, x.sex||'female', 40) : '<span class="stuMinDot">'+esc(String(x.name||'?').charAt(0))+'</span>')+
       '<div style="flex:1;min-width:0"><b>'+esc(x.name)+'</b><div class="pmeta">'+esc(x.inApp ? t('In the student app') : x.joined ? t('Has an account — hasn’t opened the student app yet') : t('Not in the app yet'))+
@@ -266,8 +268,9 @@ function stuMinHtml_(sel){
         (x.joined && x.goals.n ? ' · '+esc(gpT('Goals {d}/{n}',{d:x.goals.done, n:x.goals.n})) : '')+'</div>'+
         (x.type ? '<div class="pmeta">'+esc(x.type+(typeof pTheName==='function' ? ' · '+pTheName(x.type) : ''))+'</div>' : '')+'</div></div>'+
       (x.top && typeof gsChipHtml==='function' ? '<div class="sChips homeTileChips" style="margin-top:6px">'+x.top.map(function(id,i){ return gsChipHtml(id,i+1); }).join('')+'</div>' : '')+
+      '<div class="pmeta">🔑 '+esc(stuLoginLine_(x))+'</div>'+
       '<div class="btnRow" style="margin-top:6px">'+(x.joined ? '<button class="btn ghost sm" data-stuminsee="'+esc(x.id)+'">'+esc(t('See their app'))+'</button>' :
-        (x.invite ? '<button class="btn ghost sm" data-stuminone="'+esc(x.id)+'">'+esc(t('Copy their own link'))+'</button>' : ''))+'</div></div>';
+        (x.invite ? '<button class="btn ghost sm" data-stuminone="'+esc(x.id)+'">'+esc(t('Copy their own link'))+'</button>' : ''))+stuLoginBtnHtml_(x)+'</div></div>';
   }).join('');
   return h+'</div>';
 }
@@ -311,4 +314,185 @@ function stuClassHtml_(){
       (r.top && r.top.length && typeof gsChipHtml==='function' ? '<div class="sChips homeTileChips" style="margin-top:6px">'+r.top.map(function(id,i){ return gsChipHtml(id,i+1); }).join('')+'</div>' : '')+'</div>';
   }).join('');
   return h+'</div>';
+}
+
+/* ---------- Student sign-in, set up by their staff; one profile per student (Dec 2026, Uriah) ----------
+   "Increase the ease of login for DTS students … manually logging them in, not through the portal … people are having a hard time
+   creating multiple accounts, and then so I'm not able to merge them or manage them."
+   - 🔑 Set up their sign-in (`[data-stulogin]`, on a student's page in Admin / HR and on My Ministry → Our students): their Gmail (the
+     first Continue with Google opens their student app), a username and PIN, or a one-time link — then a message to send them.
+     adminStudentLogin. Signing in on the GP app now opens the student app (gpStudentEnter_, 01-core.js), not the portal.
+   - 👥 Might be the same person (`stuDupesHtml_`, from the server's `dupes`) and "Same person as…" on a student's page: pick the profile
+     to keep (and, when both have a sign-in, which sign-in) → adminMergeStudents. All clicks are one document listener (stuLogClick_). */
+var _stuRows={};
+function stuRowReg_(r){ if(r && r.candId) _stuRows[r.candId]=r; return r; }
+function stuLoginLine_(r){
+  var L=r && r.login;
+  if(!L) return t('No sign-in yet');
+  var bits=[];
+  if(L.email) bits.push(L.google ? gpT('Google: {email}',{email:L.email}) : gpT('Gmail: {email} (not used yet)',{email:L.email}));
+  if(L.username && L.username!==L.email) bits.push(gpT('Username: {u}',{u:L.username}));
+  if(L.link) bits.push(t('a sign-in link is waiting'));
+  return bits.join(' · ') || t('Signed in on a phone');
+}
+function stuLoginBtnHtml_(r){
+  stuRowReg_(r);
+  return '<button type="button" class="btn small ghost" data-stulogin="'+esc(r.candId)+'">🔑 '+esc(r.login ? t('Change their sign-in') : t('Set up their sign-in'))+'</button>';
+}
+function stuLoginCardHtml_(r){
+  stuRowReg_(r);
+  return '<div class="card adminStuCard" id="stuLoginCard"><div class="goalCardTitle">🔑 '+esc(gpT('How {name} signs in',{name:firstName_(r.name)}))+'</div>'+
+    '<p class="sub" style="margin:0 0 8px" id="stuLoginNow">'+esc(stuLoginLine_(r))+'</p>'+
+    '<p class="hint" style="margin:0 0 8px">'+esc(t('Set it up for them — their Gmail, a username and PIN, or a one-time link — and send them the message. They sign in on the YWAM GP app itself, not the portal.'))+'</p>'+
+    stuLoginBtnHtml_(r)+'</div>';
+}
+function stuSuggestUser_(name){ var w=String(name||'').toLowerCase().normalize('NFKD').replace(/[̀-ͯ]/g,'').replace(/[^a-z0-9 ]+/g,' ').trim().split(/\s+/).filter(Boolean);
+  return (w.length>1 ? w[0]+'.'+w[w.length-1] : (w[0]||'student')).slice(0,20); }
+function stuLogOpen_(id){
+  var r=_stuRows[id]; if(!r) return;
+  var L=r.login||{};
+  S.stuLog={ id:id, name:r.name, tab:'gmail', email:L.email||'', user:L.username && L.username.indexOf('@')<0 ? L.username : stuSuggestUser_(r.name),
+    pin:String(Math.floor(1000+Math.random()*9000)), busy:false, err:'', msg:'' };
+  stuLogDraw_();
+}
+function stuLogClose_(){ S.stuLog=null; var root=document.getElementById('stuLogRoot'); if(root) root.remove(); render(); }
+function stuLogMsg_(kind, L, tok){
+  var X=S.stuLog, first=String(X.name||'').split(' ')[0]||X.name, url=addpAppUrl_();
+  if(kind==='link') return gpT('Hi {name}! Tap this link on your phone to open your student app (it works once, for 3 days):',{name:first})+'\n'+url+'?signin='+tok;
+  if(kind==='pin') return gpT('Hi {name}! Your student app is ready. On your phone, open {url}, tap “A student with a username and PIN? Sign in here” and sign in with:',{name:first, url:url})+'\n'+
+    gpT('Username: {u}',{u:L.username})+'\n'+gpT('PIN: {pin}',{pin:X.pin});
+  return gpT('Hi {name}! Your student app is ready. On your phone, open {url} and tap Continue with Google — choose {email}.',{name:first, url:url, email:L.email});
+}
+function stuLogDraw_(){
+  var X=S.stuLog, root=document.getElementById('stuLogRoot');
+  if(!X){ if(root) root.remove(); return; }
+  if(!root){ root=document.createElement('div'); root.id='stuLogRoot'; document.body.appendChild(root); }
+  var tab=function(k, lbl){ return '<button type="button" class="chip'+(X.tab===k?' on':'')+'" data-stulogtab="'+k+'">'+esc(lbl)+'</button>'; };
+  var ERR={ bad_email:t('That doesn’t look like an email address.'), email_taken:t('That Gmail is already on another profile — merge the two, or use another.'),
+    bad_username:t('A username is 2 to 20 letters or numbers (a dot, dash or _ is fine too), no spaces.'), bad_pin:t('The PIN is 4 numbers.'),
+    username_taken:t('That username is taken — choose another.'), not_authorized:t('Only this school’s staff, HR and admins can do this.'),
+    not_student_account:t('That account is not a student account — nothing was changed') };
+  var body;
+  if(X.msg) body='<p class="sub" style="margin:0 0 6px">✅ '+esc(t('Done. Send them this:'))+'</p><textarea id="stuLogMsg" rows="5" readonly style="width:100%">'+esc(X.msg)+'</textarea>'+
+    '<div class="btnRow"><button type="button" class="btn small" id="stuLogCopy">'+esc(t('Copy'))+'</button>'+
+    (navigator.share ? '<button type="button" class="btn small ghost" id="stuLogShare">'+esc(t('Share'))+'</button>' : '')+
+    '<a class="btn small ghost" target="_blank" rel="noopener" href="https://t.me/share/url?url=&text='+encodeURIComponent(X.msg)+'">Telegram</a></div>';
+  else if(X.tab==='pin') body='<p class="hint" style="margin:0 0 6px">'+esc(t('For a student with no Gmail. A new PIN signs them out on every other phone.'))+'</p>'+
+    '<label class="f" for="stuLogUser">'+esc(t('Username'))+'</label><input type="text" id="stuLogUser" maxlength="20" autocapitalize="none" spellcheck="false" value="'+esc(X.user)+'">'+
+    '<label class="f" for="stuLogPin">'+esc(t('PIN (4 numbers)'))+'</label><input type="text" id="stuLogPin" inputmode="numeric" maxlength="4" value="'+esc(X.pin)+'">'+
+    '<button type="button" class="btn" id="stuLogSave"'+(X.busy?' disabled':'')+'>'+esc(X.busy ? t('Saving…') : t('Save the username and PIN'))+'</button>';
+  else if(X.tab==='link') body='<p class="hint" style="margin:0 0 6px">'+esc(t('A link that signs them in on the phone they open it on. It works once, for 3 days.'))+'</p>'+
+    '<button type="button" class="btn" id="stuLogSave"'+(X.busy?' disabled':'')+'>'+esc(X.busy ? t('Making…') : t('Make the sign-in link'))+'</button>';
+  else body='<p class="hint" style="margin:0 0 6px">'+esc(t('The Gmail they use on their phone. The first time they tap Continue with Google, their student app opens — nothing to make.'))+'</p>'+
+    '<label class="f" for="stuLogEmail">'+esc(t('Their Gmail'))+'</label><input type="email" id="stuLogEmail" maxlength="120" autocapitalize="none" spellcheck="false" placeholder="name@gmail.com" value="'+esc(X.email)+'">'+
+    '<button type="button" class="btn" id="stuLogSave"'+(X.busy?' disabled':'')+'>'+esc(X.busy ? t('Saving…') : t('Save their Gmail'))+'</button>';
+  root.innerHTML='<div class="scrim" id="stuLogScrim"></div><div class="gtSheet" id="stuLogSheet" role="dialog" aria-modal="true">'+
+    '<div class="goalCardTitle">🔑 '+esc(gpT('{name}’s sign-in',{name:X.name}))+'</div>'+
+    '<p class="sub" style="margin:0 0 8px">'+esc(stuLoginLine_(_stuRows[X.id]))+'</p>'+
+    (X.msg ? '' : '<div class="chips" style="margin:0 0 10px">'+tab('gmail','📧 '+t('Their Gmail'))+tab('pin','🔢 '+t('Username + PIN'))+tab('link','🔗 '+t('One-time link'))+'</div>')+
+    (X.err ? '<div class="banner" id="stuLogErr">⚠️ '+esc(ERR[X.err]||t('Could not save'))+'</div>' : '')+body+
+    '<div class="btnRow" style="margin-top:10px"><button type="button" class="btn ghost" id="stuLogClose">'+esc(X.msg ? t('Done') : t('Cancel'))+'</button></div></div>';
+  var $=function(id){ return document.getElementById(id); };
+  root.querySelectorAll('[data-stulogtab]').forEach(function(b){ b.onclick=function(){ X.tab=b.getAttribute('data-stulogtab'); X.err=''; stuLogDraw_(); }; });
+  [['stuLogEmail','email'],['stuLogUser','user'],['stuLogPin','pin']].forEach(function(x){ var el=$(x[0]); if(el) el.oninput=function(){ X[x[1]]=el.value; }; });
+  $('stuLogClose').onclick=stuLogClose_; $('stuLogScrim').onclick=stuLogClose_;
+  var cp=$('stuLogCopy'); if(cp) cp.onclick=function(){ gpCopyText_(X.msg); showMsg(t('Copied')); };
+  var sh=$('stuLogShare'); if(sh) sh.onclick=function(){ try { navigator.share({ text:X.msg }); } catch(e){} };
+  var sv=$('stuLogSave'); if(sv) sv.onclick=function(){
+    if(X.busy) return;
+    var kind=X.tab, p;
+    if(kind==='gmail'){ var em=String(X.email||'').trim().toLowerCase(); if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(em)){ X.err='bad_email'; stuLogDraw_(); return; } p={ email:em }; }
+    else if(kind==='pin'){ var u=String(X.user||'').trim().toLowerCase(); if(!/^[a-z0-9._-]{2,20}$/.test(u)){ X.err='bad_username'; stuLogDraw_(); return; }
+      if(!/^\d{4}$/.test(String(X.pin||''))){ X.err='bad_pin'; stuLogDraw_(); return; } p={ username:u, pin:String(X.pin) }; }
+    else p={ link:true };
+    X.busy=true; X.err=''; stuLogDraw_();
+    run('adminStudentLogin',[S.auth.user,S.auth.pin,X.id,p],function(d){
+      X.busy=false;
+      if(!d || !d.ok){ X.err=(d && d.err) || 'x'; stuLogDraw_(); return; }
+      var r=_stuRows[X.id]; if(r){ r.login=d.login; r.linked=true; r.joined=true; }
+      X.msg=stuLogMsg_(kind, d.login||{}, d.token); stuLogDraw_();
+    }, function(){ X.busy=false; X.err='x'; stuLogDraw_(); });
+  };
+}
+
+/* 👥 Might be the same person — pairs from the server's `dupes`; ctx 'admin' (Admin / HR) or 'min' (My Ministry → Our students) */
+function stuNotDupe_(){ try { return JSON.parse(lsGet('gp-stu-notdupe')||'[]')||[]; } catch(e){ return []; } }
+function stuDupesHtml_(dupes, ctx){
+  var hide=stuNotDupe_();
+  var list=(dupes||[]).filter(function(p){ return _stuRows[p.a] && _stuRows[p.b] && hide.indexOf(p.a+'|'+p.b)<0; });
+  if(!list.length) return '';
+  return '<div class="card" id="stuDupes" data-stuctx="'+esc(ctx)+'"><div class="goalCardTitle">👥 '+esc(gpT('Might be the same person · {n}',{n:list.length}))+'</div>'+
+    '<p class="hint" style="margin:0 0 8px">'+esc(t('Two profiles with names that look alike (or the same Gmail). If it’s one person, merge them so they have one profile and one sign-in.'))+'</p>'+
+    list.map(function(p){ var A=_stuRows[p.a], B=_stuRows[p.b], open=S.stuMerge && S.stuMerge.a===p.a && S.stuMerge.b===p.b;
+      return '<div class="stuDupe" data-studupe="'+esc(p.a+'|'+p.b)+'"><div><b>'+esc(A.name)+'</b> <span class="rowSub">'+esc(String(A.school||'').toUpperCase())+'</span> &nbsp;·&nbsp; <b>'+esc(B.name)+'</b> <span class="rowSub">'+esc(String(B.school||'').toUpperCase())+'</span>'+
+        (p.why==='email' ? ' <span class="rowSub">· '+esc(t('same Gmail'))+'</span>' : '')+'</div>'+
+        (open ? stuMergePanelHtml_(A, B, ctx) : '<div class="btnRow"><button type="button" class="btn small" data-stumergeopen="'+esc(p.a+'|'+p.b)+'">'+esc(t('Merge…'))+'</button>'+
+          '<button type="button" class="btn small ghost" data-stunotdupe="'+esc(p.a+'|'+p.b)+'">'+esc(t('Not the same person'))+'</button></div>')+'</div>'; }).join('')+'</div>';
+}
+function stuMergePanelHtml_(A, B, ctx){
+  var M=S.stuMerge, keep=M.keep, both=A.linked && B.linked;
+  var who=function(r, attr, on){ return '<button type="button" class="suChoice'+(on?' on':'')+'" '+attr+'="'+esc(r.candId)+'"><b>'+esc(r.name)+'</b><span>'+esc(stuLoginLine_(r))+'</span></button>'; };
+  return '<div class="stuMergePanel" id="stuMergePanel" data-stuctx="'+esc(ctx)+'"><p class="sub" style="margin:6px 0 4px">'+esc(t('Which profile do we keep? The other one comes off the list.'))+'</p>'+
+    '<div class="suChoices">'+who(A,'data-stumkeep',keep===A.candId)+who(B,'data-stumkeep',keep===B.candId)+'</div>'+
+    (both ? '<p class="sub" style="margin:8px 0 4px">'+esc(t('Both have a sign-in. Which one do they keep using? The other is deleted.'))+'</p>'+
+      '<div class="suChoices">'+who(A,'data-stumacct',M.acct===A.candId)+who(B,'data-stumacct',M.acct===B.candId)+'</div>' : '')+
+    '<div class="btnRow"><button type="button" class="btn" id="stuMergeGo"'+(!keep || (both && !M.acct) || M.busy ? ' disabled' : '')+'>'+esc(M.busy ? t('Merging…') : t('Merge them'))+'</button>'+
+    '<button type="button" class="btn ghost" id="stuMergeCancel">'+esc(t('Cancel'))+'</button></div></div>';
+}
+function stuMergeWithHtml_(r){
+  var L=S.adminStu; if(!L || !L.ok) return '';
+  var others=[]; Object.keys(L.schools||{}).forEach(function(k){ (L.schools[k]||[]).forEach(function(x){ if(x.candId!==r.candId && (x.campus||'siemreap')===(r.campus||'siemreap')){ stuRowReg_(x); others.push(x); } }); });
+  if(!others.length) return '';
+  others.sort(function(a,b){ return String(a.name).localeCompare(String(b.name)); });
+  var M=S.stuMerge, open=M && M.a===r.candId && M.with;
+  return '<div class="card adminStuCard" id="stuMergeCard"><div class="goalCardTitle">👥 '+esc(t('Same person as another profile?'))+'</div>'+
+    '<select id="stuMergeWith" aria-label="'+esc(t('The other profile'))+'"><option value="">'+esc(t('Choose the other profile…'))+'</option>'+
+    others.map(function(x){ return '<option value="'+esc(x.candId)+'"'+(open && M.b===x.candId?' selected':'')+'>'+esc(x.name+(x.school ? ' · '+String(x.school).toUpperCase() : ''))+'</option>'; }).join('')+'</select>'+
+    (open && _stuRows[M.b] ? stuMergePanelHtml_(r, _stuRows[M.b], 'admin') : '')+'</div>';
+}
+function stuLogClick_(e){
+  var el=e.target && e.target.closest ? e.target.closest('[data-stulogin],[data-stumergeopen],[data-stunotdupe],[data-stumkeep],[data-stumacct],#stuMergeGo,#stuMergeCancel') : null;
+  if(!el) return;
+  if(el.hasAttribute('data-stulogin')){ gpTap(); stuLogOpen_(el.getAttribute('data-stulogin')); return; }
+  if(el.hasAttribute('data-stumergeopen')){ var ab=el.getAttribute('data-stumergeopen').split('|'); S.stuMerge={ a:ab[0], b:ab[1], keep:'', acct:'' }; render(); return; }
+  if(el.hasAttribute('data-stunotdupe')){ var h=stuNotDupe_(); h.push(el.getAttribute('data-stunotdupe')); lsSet('gp-stu-notdupe', JSON.stringify(h.slice(-300))); render(); return; }
+  var M=S.stuMerge; if(!M) return;
+  if(el.hasAttribute('data-stumkeep')){ M.keep=el.getAttribute('data-stumkeep'); render(); return; }
+  if(el.hasAttribute('data-stumacct')){ M.acct=el.getAttribute('data-stumacct'); render(); return; }
+  if(el.id==='stuMergeCancel'){ S.stuMerge=null; render(); return; }
+  if(el.id==='stuMergeGo'){
+    var keep=M.keep, drop=keep===M.a ? M.b : M.a, K=_stuRows[keep], D=_stuRows[drop];
+    if(!keep || !K || !D || M.busy) return;
+    if(!gpAsk_(gpT('Merge {drop} into {keep}? {drop} comes off the list; one profile and one sign-in stay.',{drop:D.name, keep:K.name}))) return;
+    var ctx=(el.closest('[data-stuctx]')||{}).getAttribute ? el.closest('[data-stuctx]').getAttribute('data-stuctx') : 'admin';
+    M.busy=true; render();
+    run('adminMergeStudents',[S.auth.user,S.auth.pin,keep,drop,M.acct||''],function(d){
+      if(!d || !d.ok){ M.busy=false; showMsg(d && d.err==='campus' ? t('They are on different campuses — they can’t be merged.') : t('Could not merge')); render(); return; }
+      S.stuMerge=null;
+      if(d.schools) S.adminStu=d; else S.adminStu=null;
+      if(ctx==='min') S.stuMin=null;
+      if(S.adminStuId===drop){ S.adminStuId=keep; }
+      S.adminStuView=null;
+      showMsg(gpT('Merged — {name} has one profile now.',{name:K.name})); render();
+    }, function(){ M.busy=false; showMsg(t('Connection problem — try again.')); render(); });
+  }
+}
+document.addEventListener('click', stuLogClick_);
+document.addEventListener('change', function(e){
+  var el=e.target; if(!el || el.id!=='stuMergeWith') return;
+  var V=S.adminStuView; if(!V || !V.student) return;
+  S.stuMerge=el.value ? { a:V.student.candId, b:el.value, keep:V.student.candId, acct:'', with:true } : null; render();
+});
+/* the server's stuNameSim_ (api.js), so the school link asks "Is this you?" before anything is sent */
+function stuNameWordsC_(n){ return String(n||'').toLowerCase().normalize('NFKD').replace(/[̀-ͯ]/g,'').replace(/[^\p{L}\p{N}\s]+/gu,' ').split(/\s+/).filter(Boolean); }
+function stuLevC_(a, b){ if(Math.abs(a.length-b.length)>2) return 9; var prev=[], j, i; for(j=0;j<=b.length;j++) prev[j]=j;
+  for(i=1;i<=a.length;i++){ var cur=[i]; for(j=1;j<=b.length;j++) cur[j]=Math.min(prev[j]+1, cur[j-1]+1, prev[j-1]+(a[i-1]===b[j-1]?0:1)); prev=cur; } return prev[b.length]; }
+function stuNameSimC_(a, b){
+  var A=stuNameWordsC_(a), B=stuNameWordsC_(b); if(!A.length || !B.length) return false;
+  var ja=A.join(''), jb=B.join(''); if(ja===jb) return true;
+  if(A.slice().sort().join(' ')===B.slice().sort().join(' ')) return true;
+  var near=function(x, y){ return x.length>=6 && y.length>=6 && stuLevC_(x, y)<=(Math.min(x.length, y.length)>=10 ? 2 : 1); };
+  if(near(ja, jb) || near(A.slice().sort().join(''), B.slice().sort().join(''))) return true;
+  var sh=A.length<=B.length ? A : B, lo=sh===A ? B : A;
+  return sh.join('').length>=4 && lo.length>sh.length && sh.every(function(w){ return w.length>=2 && lo.indexOf(w)>-1; });
 }

@@ -1484,6 +1484,33 @@ Live (students aren't beta testers). **HR has no Students tab any more**: everyt
   the counts. The student app stamps its first open (`opened` on `stu:<id>`, studentCall getMyBoot); `stuOpened_` also counts anything saved
   there before the stamp. `appGroups_` members and `schoolStudents` carry `inApp`; `joined` still means "has an account". Khmer §271.
 
+## Student sign-in set up by their staff; one profile per student (end of teams/62-students.js; api.js "Student sign-in", Dec 2026, Uriah)
+"Increase the ease of login for DTS students … manually logging them in, not through the portal … people are having a hard time creating
+multiple accounts, and then so I'm not able to merge them or manage them."
+- **The GP app opens the student app itself**: a student account (`isStudentAcct_`: an applicant with `applicant.type 'student'`, not a team
+  member) signing in on teams.html — Continue with Google (`staffLoginGoogle` → `{err:'student', user, token}`), a username and PIN
+  (`staffLogin` → `{err:'student', user}`), or a sign-in link (`staffUseSignInLink` → `{err:'student', user, token}`) — goes straight into
+  student mode (`gpStudentEnter_`, 01-core.js); it used to send them to the portal. The sign-in screen has **🎓 A student with a username and
+  PIN? Sign in here** (`#stuPinLogin`); "No profile for that Google account" says a student shouldn't make one (`#gglStudentNote`), and so
+  does the staff sign-up's note (`teamNotStaffHtml_`). A student finds their account by Gmail however it's written (`emailKey_`).
+- **🔑 Set up their sign-in** (`stuLoginCardHtml_` on a student's page in Admin / HR, `[data-stulogin]` on My Ministry → Our students; the
+  sheet `#stuLogSheet` in `#stuLogRoot`): **📧 Their Gmail** (the first Continue with Google opens their app), **🔢 Username + PIN** (a new
+  PIN signs out every other phone), **🔗 One-time link** (`teams.html?signin=`, 72 hours) — then the message to send (`#stuLogMsg`, Copy /
+  Share / Telegram). `adminStudentLogin(user, pin, candId, {email} | {username, pin} | {link:true})`: admins, HR of the campus, the
+  school's own staff (`stuManage_` → `stuSchoolStaff_`); a student with no account gets one joined to the profile (`made`). Each row says
+  how they sign in (`stuLoginOf_` → `login`, `stuLoginLine_`).
+- **👥 Might be the same person** (`stuDupesHtml_`, `#stuDupes`; `studentsAdmin` and `schoolStudents` answer `dupes` from `stuDupes_`: one
+  campus, names alike by `stuNameSim_` — the same words, the other way round, a letter or two off, one name inside the other — or the
+  same Gmail): **Merge…** → which profile stays (`[data-stumkeep]`), and when both have a sign-in which one (`[data-stumacct]`) →
+  `adminMergeStudents(user, pin, keepId, dropId, useAcct)`: the other profile archived "Merged into …" (`archived.merged`), its details
+  filling what the kept one lacks, the sign-in not chosen deleted with its `stu:` data. **Not the same person** hides a pair on that phone
+  (`gp-stu-notdupe`). A student's page also has **Same person as another profile?** (`#stuMergeWith`). Different campuses can't merge.
+- **The school link asks "Is this you?"** (`#tjMaybe`): a typed name like one on the list (`stuNameSimC_`, the page's copy of `stuNameSim_`
+  — test-checked) shows those names before Google or a PIN; **No — I'm new** goes on (`schoolAppJoin`'s 6th argument `sure`; without it
+  the server answers `maybe`). A staff sign-up waiting for an admin that looks like a student is flagged in Approvals (`stuLike`,
+  `stuLookAlikes_`).
+- tests/test-student-login.mjs (server and pages). Khmer §275.
+
 ## The student app's tabs: Share · Learn · Team (teams/64-stuapp.js, Dec 2026, Uriah)
 "An evangelism tab … the link with the Jesus film … the QR … the 4 spiritual truths … little tools for evangelism … their English Khmer
 language tool … their team tool … their school breakdown of how their strengths are … their outreach team … very friendly … the 3 months
@@ -1676,7 +1703,7 @@ schedules move into the app (nothing is written to Google).
     into the smallest group; splitting deals them at once). A group keeps `people` (keys, each in one group, `cleanOrGroups_`); its size
     is exactly its people when the whole team is listed, else never fewer (`orGrpSizes_`). The team page lists each group's names
     (`#orGrpWhoList`). On publishing, `orGroupsWho_` turns the keys into names and each visit of a group carries `who`; getDuty's `busy`
-    passes it on, and `schedBusyOf_` marks only those names as on outreach (a group with no names: the whole team, as before). Khmer §275.
+    passes it on, and `schedBusyOf_` marks only those names as on outreach (a group with no names: the whole team, as before). Khmer §276.
   - Khmer §227.
 - **Several teams at once, from the calendar** (Dec 2026, Andrew: "easy to navigate through multiple teams schedules … some things that they
   share … the check boxes smaller and like a sliding bar … in the week view the texts are squished … hover … press and hold … don't make it

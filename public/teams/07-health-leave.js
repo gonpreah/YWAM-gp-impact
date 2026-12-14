@@ -1113,6 +1113,7 @@ function signLinkTake_(){
 function signLinkUse_(tok){
   var bad=function(msg){ boot(); showMsg(msg); };
   run('staffUseSignInLink',[tok],function(d){
+    if(d && d.err==='student' && d.token){ gpStudentEnter_({ user:d.user, pin:d.token }); showMsg(t('You’re signed in.')); return; }
     if(d && d.ok && d.token){
       S.auth={ user:d.user, pin:d.token }; S.me=d.staff; S.profile=d.profile; S.regMode=false; S.linkSignIn=true;
       afterLogin(); showMsg(t('You’re signed in.')); return;
@@ -1179,6 +1180,7 @@ function gglCred_(resp){
     if(d && d.err==='new' && _ggl.mode==='signup'){ S.regMode=true; S.regGoogle={ token:tok, email:d.email||'', name:d.name||'' }; S.gglNew=null; render(); return; }   // they came to make a profile: just their name now
     if(d && d.err==='new'){ S.gglNew={ token:tok, email:d.email||'', name:d.name||'' }; S.pinLogin=false; render(); return; }
     if(d && d.err==='team' && d.token && !gpTasksApp_()){ lsSet(TEAM_KEY, JSON.stringify({ user:d.user, pin:d.token })); S.regMode=false; teamAppBoot_({ user:d.user, pin:d.token }); return; }   // on a short-term team: its own view
+    if(d && d.err==='student' && d.token && !gpTasksApp_()){ gpStudentEnter_({ user:d.user, pin:d.token }); return; }   // a student: their student app
     if(d && d.err==='applicant'){ showMsg(t('That is a portal account — opening the YWAM GP Portal.')); setTimeout(function(){ location.href='portal.html'; }, 900); return; }
     showMsg(gglErrWord_(d && d.err));
     render();
@@ -1193,6 +1195,7 @@ function gglNewHtml_(){
     '<p class="sub" style="margin:0 0 12px">'+esc(t('Do you already have a profile in the app?'))+'</p>'+
     '<button class="btn" id="gglHaveProfile">'+esc(t('Yes — connect this Google account to my profile'))+'</button>'+
     '<button class="btn ghost" id="gglOtherAccount">'+esc(t('Use a different Google account'))+'</button>'+
+    '<p class="banner soft" id="gglStudentNote" style="margin:8px 0">🎓 '+esc(gpT('A student? Don’t make a profile. Ask your school’s staff to put {email} on your student profile — then Continue with Google opens your student app.',{email:g.email||t('that Google account')}))+'</p>'+
     '<button class="btn ghost" id="gglImNew">'+esc(t('I’m new on staff — create my profile'))+'</button>'+(typeof teamNotStaffHtml_==='function' ? teamNotStaffHtml_('gglTeamNote') : '')+
     '<p class="hint" style="margin:10px 0 0">'+esc(gpT('Forgot your username or PIN? Ask an admin to reset your PIN — or to put {email} on your profile, and Continue with Google works straight away.',{email:g.email||t('that Google account')}))+'</p></div>';
 }
@@ -1225,6 +1228,7 @@ function loginHtml(){
   if(gglOn_() && !S.pinLogin) return loginHeadHtml_()+'<p class="sub">'+esc(t('Sign in with your Google account.'))+'</p>'+
     '<div class="card">'+gglBtnHtml_('googleLogin', t('Continue with Google'))+gglHelpHtml_('login')+
     '<button class="linkbtn" id="showPinLogin">'+esc(t('First time with Google? Sign in once with your username and PIN to connect it'))+'</button>'+
+    '<button class="linkbtn" id="stuPinLogin">🎓 '+esc(t('A student with a username and PIN? Sign in here'))+'</button>'+
     '<button class="linkbtn" id="toReg">New here? Create my profile</button>'+gpLookHtml_()+loginStuckHtml_()+'</div>';
   return loginHeadHtml_()+'<p class="sub">'+esc(gglOn_() ? t('Sign in once with your username and PIN — then connect your Google account.') : 'Log in with your username and 4-digit PIN.')+'</p>'+
     '<div class="card">'+

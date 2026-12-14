@@ -1586,11 +1586,17 @@ async function staffLoginGoogle(token) {
   if (!rec) {
     const bd = await boardGoogleLogin_(gg);   // not staff: perhaps a board member with their own sign-in
     if (bd) return bd;
-    const app = rows.find(function (r) { return r && isPortalApplicant_(r) && ((r.google && r.google.sub === gg.sub) || r.email === gg.email || r.username === gg.email); });
+    const app = rows.find(function (r) { return r && isPortalApplicant_(r) && r.google && r.google.sub === gg.sub; }) ||
+      rows.find(function (r) { return r && isPortalApplicant_(r) && ((r.email && emailKey_(r.email) === emailKey_(gg.email)) || r.username === gg.email); });
     if (app && app.teamMember && app.active !== false) {   // someone on a team (teamAppJoin): into the team view
       let tk = '';
       await mutateStaff_(function (all) { const r = all.find(function (x) { return x.id === app.id; }); if (!r) return { abort: true }; tk = addDeviceToken_(r); r.google = { sub: gg.sub, lastAt: new Date().toISOString() }; return { ok: true }; });
       return tk ? { ok: false, err: 'team', user: app.username, token: tk, name: app.name || '' } : { ok: false, err: 'google' };
+    }
+    if (app && isStudentAcct_(app) && app.active !== false) {   // a student (Dec 2026): straight into the student app, not the portal
+      let tk = '';
+      await mutateStaff_(function (all) { const r = all.find(function (x) { return x.id === app.id; }); if (!r) return { abort: true }; tk = addDeviceToken_(r); r.google = { sub: gg.sub, lastAt: new Date().toISOString() }; return { ok: true }; });
+      return tk ? { ok: false, err: 'student', user: app.username, token: tk, name: app.name || '' } : { ok: false, err: 'google' };
     }
     return app ? { ok: false, err: 'applicant' } : { ok: false, err: 'new', email: gg.email, name: gg.name };
   }
@@ -1658,6 +1664,7 @@ async function staffLogin(username, pin) {
     }
     // A portal applicant signing in on the staff app: right PIN, wrong door.
     if (raw && isPortalApplicant_(raw) && credOk_(raw, pin)) {
+      if (isStudentAcct_(raw) && raw.active !== false) return { ok: false, err: 'student', user: raw.username };   // the page opens the student app with this PIN
       return { ok: false, err: 'applicant' };
     }
   }
@@ -1794,14 +1801,27 @@ async function adminListStaff(username, pin) {
   // each person's Advisory Board seat, when it is linked to them, so one screen shows every position
   const seats = {};
   (await getBoard_()).forEach(function (b) { if (b.staffId && b.active !== false) seats[b.staffId] = { id: b.id, role: b.role || 'Advisor' }; });
-  const looks = await teamLookAlikes_(rows);
-  return { ok: true, staff: rows.filter(function (r) { return !isPortalApplicant_(r); }).map(function (r) { return Object.assign(adminStaffOut_(r), { board: seats[r.id] || null }, looks[r.id] ? { teamLike: looks[r.id] } : {}); }) };
+  const looks = await teamLookAlikes_(rows), stuLooks = await stuLookAlikes_(rows);
+  return { ok: true, staff: rows.filter(function (r) { return !isPortalApplicant_(r); }).map(function (r) { return Object.assign(adminStaffOut_(r), { board: seats[r.id] || null }, looks[r.id] ? { teamLike: looks[r.id] } : {}, stuLooks[r.id] ? { stuLike: stuLooks[r.id] } : {}); }) };
 }
 /* A staff sign-up waiting for an admin that looks like someone on a short-term team (Dec 2026, Andrew: "a student from an outreach
    team request app access for our impact app … the link … should only be for their team app"): the same name, or the same email,
    as a person on an open team application. Shown on Approvals so the admin declines and sends the team's link instead. Names only
    the team — nothing else of the application. */
 function teamNameKey_(n) { return String(n || '').toLowerCase().normalize('NFKD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9\u1780-\u17ff]+/g, ' ').trim(); }
+/* a staff sign-up waiting for an admin with the name or email of a student profile (Dec 2026): a student who reached the staff
+   sign-up by mistake — decline it and set up their student sign-in instead */
+async function stuLookAlikes_(rows) {
+  const waiting = rows.filter(function (r) { return r && r.awaiting && r.active === false && !r.archived && !isPortalApplicant_(r); });
+  if (!waiting.length) return {};
+  const studs = (await getCandidates_()).filter(function (c) { return c && c.type === 'student' && !c.archived; });
+  const out = {};
+  waiting.forEach(function (r) {
+    const c = studs.find(function (x) { return (x.email && r.email && emailKey_(x.email) === emailKey_(r.email)) || stuNameSim_(x.name, r.name); });
+    if (c) out[r.id] = { candId: c.id, name: c.name, school: String(c.school || '').toUpperCase(), campus: c.campus || '' };
+  });
+  return out;
+}
 async function teamLookAlikes_(rows) {
   const waiting = rows.filter(function (r) { return r && r.awaiting && r.active === false && !r.archived && !isPortalApplicant_(r); });
   if (!waiting.length) return {};
@@ -1943,7 +1963,7 @@ async function staffUseSignInLink(token) {
     const r = rows.find(function (x) { return x && x.signInLink && x.signInLink.hash && safeEq_(hashPin_(token, x.signInLink.salt), x.signInLink.hash); });
     if (!r) return { abort: true, ok: false, err: 'link' };
     if (!(Date.parse(r.signInLink.exp) > Date.now())) { delete r.signInLink; return { ok: false, err: 'expired' }; }
-    if (r.archived || isPortalApplicant_(r)) return { abort: true, ok: false, err: 'link' };
+    if (r.archived || (isPortalApplicant_(r) && !isStudentAcct_(r))) return { abort: true, ok: false, err: 'link' };
     if (r.active === false) return { abort: true, ok: false, err: 'pending' };
     delete r.signInLink;
     dev = addDeviceToken_(r);
@@ -1953,6 +1973,7 @@ async function staffUseSignInLink(token) {
   });
   if (!out || !out.ok || !found) return out && !out.ok ? out : { ok: false };
   await clearLoginThrottle_(found.username);
+  if (isPortalApplicant_(found)) return { ok: false, err: 'student', user: found.username, token: dev };
   return staffLoginOut_(found, { token: dev, viaLink: true });
 }
 
@@ -8310,6 +8331,7 @@ export { runDtsSync };
 export { runSocialsSync };
 export { runGameBank };
 export { runPoipetEos };
+export { stuNameSim_ };
 export { voiceClean_, voiceSystem_, runVoiceJob, runVoiceHear, runCoachJob, runCallJob, runBdayJob, bdayMatch_, bdayMd_, runUofnJob };
 export { qboCallback, runQboSync, qboPlFromReport_, qboDebtFromReport_, qboTable_, qboPeriod_ };
 
@@ -16786,7 +16808,7 @@ async function schoolAppInfo(token) {
 /* No Gmail? (Dec 2026, Andrew: "if a student doesnt have a gmail, can they make an account with user and pin?") `cred` = {username,
    pin} in place of Google: a username (2–20 letters, digits, . _ -, one namespace with staff and the board) and a 4-digit PIN; they sign in
    later on the portal with them (then "Go to GP app"). Only for someone not in the app yet — anyone already joined signs in as before. */
-async function schoolAppJoin(token, candId, googleToken, newName, cred) {
+async function schoolAppJoin(token, candId, googleToken, newName, cred, sure) {
   const f = await findSchoolLink_(token);
   if (!f) return { ok: false, err: 'gone' };
   candId = String(candId || '');
@@ -16799,6 +16821,9 @@ async function schoolAppJoin(token, candId, googleToken, newName, cred) {
     const L = schoolLinkOut_(f.link); if (L.taken >= L.seats) return { ok: false, err: 'full' };
     const same = f.group.members.find(function (x) { return stuNameKey_(x.name) === stuNameKey_(nm); });
     if (same) return { ok: false, err: 'on_list' };
+    /* a name close to one on the list (a missed letter, the names the other way round): ask first — that made second profiles */
+    const near = sure ? [] : f.group.members.filter(function (x) { return x.ok && stuNameSim_(x.name, nm); });
+    if (near.length) return { ok: false, err: 'maybe', maybe: near.slice(0, 5).map(function (x) { return { key: x.id, name: x.name, joined: !!x.joined }; }) };
   }
   const byPin = !googleToken && cred && typeof cred === 'object';
   let g = null, pinUser = '';
@@ -16986,15 +17011,17 @@ async function schoolStudents(username, pin, campus, school) {
     const av = sharedAvatar_(rec);
     return { id: c.id, name: c.name || '', joined: !!acct, inApp: !!acct && stuOpened_(d), invite: !acct && c.portal && c.portal.invite ? c.portal.invite.token : '',
       mentor: m ? { name: m.name, ok: d.mentorStatus === 'approved' } : null, type: av ? av.type : '', sex: av ? av.sex : '', top: sharedGStrengths_(rec),
-      goals: { n: items.length, done: items.filter(function (i) { return goalItemPct_(i) >= 100; }).length } };
+      goals: { n: items.length, done: items.filter(function (i) { return goalItemPct_(i) >= 100; }).length }, login: acct ? stuLoginOf_(acct) : null,
+      candId: c.id, school: c.school || '', campus: c.campus || campus, linked: !!acct };
   }));
   students.sort(function (a, b) { return a.name.localeCompare(b.name); });
+  const sAccts = {}; mine.forEach(function (c) { if (c.staffId && byId[c.staffId]) sAccts[c.id] = byId[c.staffId]; });
   const links = await readJSON('schoolLinks', {});
   const gs = (await appGroups_(campus, cands)).filter(function (g) { return g.school === school; });
   if (!gs.length) { const e = await appGroupFor_(campus, school, cands); if (e) gs.push(e); }   // nobody yet: its link can still be made, for people to type their names
   const groups = gs.map(function (g) {
     const L = links[campus + '|' + g.key]; return { key: g.key, label: g.label, n: g.members.length, members: g.members, link: schoolLinkOut_(L), has: !!L, at: (L && L.at) || '' }; });
-  return { ok: true, campus: campus, school: school, students: students, groups: groups, canAdd: !!s.isAdmin };
+  return { ok: true, campus: campus, school: school, students: students, groups: groups, canAdd: !!s.isAdmin, dupes: stuDupes_(students, sAccts) };
 }
 /* ---- A DTS outreach team's strengths, together (Dec 2026, Uriah: "have them all do their personality tests … put them into their
    outreach teams … the outreach team leader to be able to view a breakdown of their strengths altogether … where they're weak and
@@ -17333,7 +17360,7 @@ function stuAdminRow_(c, acct, d, staffById) {
     linked: !!(c.staffId && acct), email: acct ? (acct.email || '') : '', invite: (c.portal && c.portal.invite && c.portal.invite.token) || '',
     updated: acct ? (d.updated || '') : '', goalsThisWeek: g ? (g.items || []).length : 0, habits: acct ? habitsOf_(stuRec_(d)).length : 0,
     mentor: m ? m.name : '', mentorStatus: d.mentorStatus || '', ptype: (d.personality && d.personality.type) || '',
-    libRead: Object.keys(cleanLibRead_(d.libRead) || {}).length };
+    libRead: Object.keys(cleanLibRead_(d.libRead) || {}).length, login: acct ? stuLoginOf_(acct) : null };
 }
 async function studentsAdmin(username, pin) {
   const s = await verifyStaff_(username, pin);
@@ -17345,10 +17372,12 @@ async function studentsAdmin(username, pin) {
     const acct = c.staffId ? byId[c.staffId] : null;
     return stuAdminRow_(c, acct, acct ? await getStu_(acct.id) : {}, byId);
   }));
+  const accts = {}; cands.forEach(function (c) { if (c.staffId && byId[c.staffId]) accts[c.id] = byId[c.staffId]; });
+  const dupes = stuDupes_(rows, accts);
   const schools = {};
   rows.forEach(function (r) { const k = r.school || 'other'; (schools[k] = schools[k] || []).push(r); });
   Object.keys(schools).forEach(function (k) { schools[k].sort(function (a, b) { return String(a.name).localeCompare(String(b.name)); }); });
-  return { ok: true, schools: schools, order: PORTAL_SCHOOLS.concat(['other']) };
+  return { ok: true, schools: schools, order: PORTAL_SCHOOLS.concat(['other']), dupes: dupes };
 }
 /* a school has finished: archive its student profiles in one go (their GP app closes;
    the portal account stays, and HR → Candidates can bring a profile back) */
@@ -17413,6 +17442,180 @@ async function studentAdminView(username, pin, candId) {
    - mode 'remove': the same, and the profile comes off the school (archived, so HR can bring it back).
    The answer names a staff profile on the campus with the same name (staffMatch), so the page can offer a sign-in link
    (adminSignInLink) straight into their staff account; a Google sign-in with that Gmail now reaches "connect it to my profile". */
+/* ==================== Student sign-in, set up by their staff; one profile per student (Dec 2026, Uriah) ====================
+   "Increase the ease of login for DTS students, like that we set up for [staff], manually logging them in, not through the portal …
+   people are having a hard time creating multiple accounts, and then so I'm not able to merge them or manage them."
+   - A student account (isStudentAcct_) signing in on the GP app itself — Continue with Google, a username and PIN, a sign-in link —
+     answers err 'student' with a sign-in, and the page opens the student app (it used to send them to the portal).
+   - adminStudentLogin(user, pin, candId, p): the student's staff set it up for them — p.email (their Gmail: the first Continue with
+     Google finds it), p.username + p.pin (a username and 4-digit PIN to hand them), or p.link (a one-time sign-in link, 72 hours). A
+     student with no account yet gets one, joined to their profile. Admins, HR of the campus, and the school's own staff (stuSchoolStaff_).
+   - adminMergeStudents(user, pin, keepId, dropId, useAcct): two profiles of one person become one — the other is archived ("Merged into
+     …"), its details fill what the kept one lacks, and one sign-in stays (useAcct; the other account is deleted with its student data).
+   - studentsAdmin answers `dupes`: pairs on one campus whose names look alike (stuNameSim_) or whose accounts share a Gmail. */
+function isStudentAcct_(r) { return !!(r && isPortalApplicant_(r) && !r.teamMember && !r.worshipOnly && r.applicant && r.applicant.type === 'student'); }
+function stuNameWords_(n) { return String(n || '').toLowerCase().normalize('NFKD').replace(/[̀-ͯ]/g, '').replace(/[^\p{L}\p{N}\s]+/gu, ' ').split(/\s+/).filter(Boolean); }
+function stuLev_(a, b) {
+  if (Math.abs(a.length - b.length) > 2) return 9;
+  let prev = []; for (let j = 0; j <= b.length; j++) prev[j] = j;
+  for (let i = 1; i <= a.length; i++) { const cur = [i]; for (let j = 1; j <= b.length; j++) cur[j] = Math.min(prev[j] + 1, cur[j - 1] + 1, prev[j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1)); prev = cur; }
+  return prev[b.length];
+}
+function stuNameSim_(a, b) {
+  const A = stuNameWords_(a), B = stuNameWords_(b);
+  if (!A.length || !B.length) return false;
+  const ja = A.join(''), jb = B.join('');
+  if (ja === jb) return true;
+  if (A.slice().sort().join(' ') === B.slice().sort().join(' ')) return true;   // the names the other way round
+  const near = function (x, y) { return x.length >= 6 && y.length >= 6 && stuLev_(x, y) <= (Math.min(x.length, y.length) >= 10 ? 2 : 1); };
+  if (near(ja, jb) || near(A.slice().sort().join(''), B.slice().sort().join(''))) return true;   // a letter or two, either way round
+  const short = A.length <= B.length ? A : B, long = short === A ? B : A;   // "Sokha" and "Sokha Chan": every word of one in the other
+  return short.length >= 1 && short.join('').length >= 4 && long.length > short.length && short.every(function (w) { return w.length >= 2 && long.indexOf(w) > -1; });
+}
+function stuLoginOf_(acct) {
+  if (!acct) return null;
+  return { username: acct.username || '', email: acct.email || '', google: !!(acct.google && acct.google.sub), pin: !!(acct.pinHash || acct.secretHash),
+    link: !!(acct.signInLink && Date.parse(acct.signInLink.exp) > Date.now()) };
+}
+async function stuManage_(s, c) {
+  if (!s || !c) return false;
+  if (s.isAdmin) return true;
+  if (canHR_(s) && hrCandOk_(s, c)) return true;
+  return stuSchoolStaff_(s, c.campus || PORTAL_DEFAULT_CAMPUS, String(c.school || '').toLowerCase());
+}
+function stuAutoUser_(name, all) {
+  const base = ('stu.' + stuNameWords_(name).join('').replace(/[^a-z0-9]/g, '')).slice(0, 14) || 'stu';
+  for (let i = 0; i < 50; i++) { const u = base + (i ? String(Math.floor(Math.random() * 900) + 100) : ''); if (u.length >= 2 && !findStaff_(all, u)) return u; }
+  return 'stu' + Date.now().toString(36);
+}
+async function adminStudentLogin(username, pin, candId, p) {
+  const s = await verifyStaff_(username, pin);
+  if (!s) return { ok: false };
+  p = p && typeof p === 'object' ? p : {};
+  const id = str_(candId, 60);
+  const c = (await getCandidates_()).find(function (x) { return x && x.id === id && x.type === 'student' && !x.archived; });
+  if (!c) return { ok: false, err: 'not_found' };
+  if (!(await stuManage_(s, c))) return { ok: false, err: 'not_authorized' };
+  const email = p.email !== undefined ? String(p.email || '').trim().toLowerCase().slice(0, 120) : null;
+  const user = p.username !== undefined ? normUser_(p.username) : null;
+  const newPin = p.pin !== undefined ? String(p.pin || '') : null;
+  const wantLink = !!p.link;
+  if (email === null && user === null && !wantLink) return { ok: false, err: 'nothing' };
+  if (email !== null && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return { ok: false, err: 'bad_email' };
+  if (user !== null && !/^[a-z0-9._-]{2,20}$/.test(user)) return { ok: false, err: 'bad_username' };
+  if (user !== null && !/^\d{4}$/.test(newPin || '')) return { ok: false, err: 'bad_pin' };
+  if (user !== null && (await getBoard_()).some(function (b) { return b.username === user; })) return { ok: false, err: 'username_taken' };
+  const now = new Date().toISOString();
+  let acctId = c.staffId || '', made = false, tok = '', login = null;
+  const out = await mutateStaff_(function (all) {
+    let r = acctId ? all.find(function (x) { return x && x.id === acctId; }) : null;
+    if (r && !isPortalApplicant_(r)) return { abort: true, ok: false, err: 'not_student_account' };
+    if (email !== null && all.some(function (x) { return x && x !== r && ((x.email && emailKey_(x.email) === emailKey_(email)) || x.username === email); })) return { abort: true, ok: false, err: 'email_taken' };
+    if (user !== null && all.some(function (x) { return x && x !== r && x.username === user; })) return { abort: true, ok: false, err: 'username_taken' };
+    if (!r) {
+      r = { id: newStaffId_(), username: user || email || stuAutoUser_(c.name, all), name: c.name || '', email: email || '', kind: 'applicant', campus: c.campus || PORTAL_DEFAULT_CAMPUS,
+        dept: '', ministry: '', role: '', photo: '', phone: '', messenger: '', country: '', applicant: { type: 'student', school: c.school || '', candidateId: c.id },
+        active: true, isAdmin: false, created: now, updated: now, setBy: s.id };
+      if (!r.pinHash) { r.pinSalt = pinSalt_(); r.pinHash = hashPin_(crypto.randomBytes(12).toString('hex'), r.pinSalt); }
+      all.push(r); made = true;
+    }
+    if (!r.applicant || typeof r.applicant !== 'object') r.applicant = { type: 'student', school: c.school || '', candidateId: c.id };
+    r.applicant.candidateId = c.id;
+    if (email !== null) r.email = email;
+    if (user !== null) {
+      r.username = user; r.pinSalt = pinSalt_(); r.pinHash = hashPin_(newPin, r.pinSalt);
+      delete r.secretHash; delete r.secretSalt; r.tokens = [];   // a new PIN: every phone signs in again
+    }
+    if (wantLink) {
+      tok = newDeviceToken_(); const salt = pinSalt_();
+      r.signInLink = { hash: hashPin_(tok, salt), salt: salt, exp: new Date(Date.now() + SIGNIN_LINK_HOURS * 3600 * 1000).toISOString(), by: s.id, at: now };
+    }
+    r.active = true; r.updated = now; acctId = r.id; login = stuLoginOf_(r);
+    return { ok: true };
+  });
+  if (!out || !out.ok) return out || { ok: false };
+  if (user !== null) await clearLoginThrottle_(user);
+  const fresh = await getCandidates_(), c2 = fresh.find(function (x) { return x && x.id === c.id; });
+  if (c2) {
+    c2.staffId = acctId; if (email && !c2.email) c2.email = email;
+    if (c2.portal && c2.portal.invite) delete c2.portal.invite;
+    const what = [made ? 'Made their sign-in' : '', email !== null ? 'Gmail set to ' + email : '', user !== null ? 'Username and PIN set (' + user + ')' : '', wantLink ? 'Made a one-time sign-in link' : ''].filter(Boolean).join(' · ');
+    c2.log = (c2.log || []).concat([{ at: now, by: s.id, kind: 'note', text: what + ' — by ' + (s.name || 'staff') }]);
+    c2.updated = now; c2.updatedBy = s.id;
+    await writeJSON('candidates', fresh);
+  }
+  return { ok: true, login: login, token: tok, made: made };
+}
+async function adminMergeStudents(username, pin, keepId, dropId, useAcct) {
+  const s = await verifyStaff_(username, pin);
+  if (!s) return { ok: false };
+  keepId = str_(keepId, 60); dropId = str_(dropId, 60);
+  if (!keepId || !dropId || keepId === dropId) return { ok: false, err: 'same' };
+  const cands = await getCandidates_();
+  const k = cands.find(function (x) { return x && x.id === keepId && x.type === 'student' && !x.archived; });
+  const d = cands.find(function (x) { return x && x.id === dropId && x.type === 'student' && !x.archived; });
+  if (!k || !d) return { ok: false, err: 'not_found' };
+  if ((k.campus || PORTAL_DEFAULT_CAMPUS) !== (d.campus || PORTAL_DEFAULT_CAMPUS)) return { ok: false, err: 'campus' };
+  if (!(await stuManage_(s, k)) || !(await stuManage_(s, d))) return { ok: false, err: 'not_authorized' };
+  const staff = await getStaff_(), acctOk = function (id) { const r = id && staff.find(function (x) { return x && x.id === id; }); return r && isStudentAcct_(r) ? r : null; };
+  const ka = acctOk(k.staffId), da = acctOk(d.staffId);
+  if ((k.staffId && !ka) || (d.staffId && !da)) return { ok: false, err: 'not_student_account' };
+  let keepAcct = ka || da, gone = null;
+  if (ka && da) { keepAcct = (useAcct === da.id || useAcct === dropId) ? da : ka; gone = keepAcct === ka ? da : ka; }
+  const now = new Date().toISOString();
+  if (keepAcct || gone) {
+    const out = await mutateStaff_(function (all) {
+      if (gone) { const i = all.findIndex(function (x) { return x && x.id === gone.id; }); if (i > -1) all.splice(i, 1); }
+      const r = keepAcct && all.find(function (x) { return x && x.id === keepAcct.id; });
+      if (r) {
+        if (!r.applicant || typeof r.applicant !== 'object') r.applicant = { type: 'student' };
+        r.applicant.candidateId = k.id; r.applicant.school = k.school || r.applicant.school || ''; r.name = k.name || r.name;
+        if (!r.email && gone && gone.email && !all.some(function (x) { return x && x !== r && x.email && emailKey_(x.email) === emailKey_(gone.email); })) r.email = gone.email;
+        r.updated = now;
+      }
+      return { ok: true };
+    });
+    if (!out || !out.ok) return out || { ok: false };
+    if (gone) { try { await store().delete(stuKey_(gone.id)); } catch (e) { /* already gone */ } }
+  }
+  const rows = await getCandidates_(), K = rows.find(function (x) { return x && x.id === keepId; }), D = rows.find(function (x) { return x && x.id === dropId; });
+  if (!K || !D) return { ok: false, err: 'not_found' };
+  ['email', 'phone', 'messenger', 'country', 'source', 'assignedTo', 'nextStep', 'nextDate'].forEach(function (f) { if (!K[f] && D[f]) K[f] = D[f]; });
+  K.portal = K.portal || {}; const Dp = D.portal || {};
+  if (!K.portal.submittedAt && Dp.submittedAt) { K.portal.submittedAt = Dp.submittedAt; if (Dp.form) K.portal.form = Dp.form; }
+  if (!K.portal.form && Dp.form) K.portal.form = Dp.form;
+  if ((!K.portal.docs || !K.portal.docs.length) && Dp.docs && Dp.docs.length) K.portal.docs = Dp.docs;
+  if (CAND_STAGES.indexOf(D.stage) > CAND_STAGES.indexOf(K.stage)) K.stage = D.stage;
+  if (D.dts && typeof D.dts === 'object') { K.dts = Object.assign({}, D.dts, K.dts || {}); }
+  if (Array.isArray(D.calls) && D.calls.length) K.calls = (K.calls || []).concat(D.calls);
+  K.staffId = keepAcct ? keepAcct.id : '';
+  if (K.staffId && K.portal.invite) delete K.portal.invite;
+  K.log = (K.log || []).concat([{ at: now, by: s.id, kind: 'note', text: 'Merged with a second profile of the same person (' + (D.name || '') + ') by ' + (s.name || 'staff') }]);
+  K.updated = now; K.updatedBy = s.id;
+  D.staffId = ''; if (D.portal && D.portal.invite) delete D.portal.invite;
+  D.archived = { at: baseToday_(), reason: 'Merged into ' + (K.name || 'another profile'), by: s.id, merged: K.id };
+  D.log = (D.log || []).concat([{ at: now, by: s.id, kind: 'note', text: 'Merged into ' + (K.name || '') + '’s profile' }]);
+  D.updated = now; D.updatedBy = s.id;
+  await writeJSON('candidates', rows);
+  if (isDtsCand_(K)) await dtsSyncSafe_(K.campus);
+  if (pipeCand_(K)) await pipeSyncSafe_(K.campus);
+  const list = canHR_(s) ? await studentsAdmin(username, pin) : {};
+  return Object.assign({}, list, { ok: true, merged: { keep: K.id, drop: D.id, name: K.name, account: K.staffId ? stuLoginOf_(keepAcct) : null } });
+}
+function stuDupes_(rows, accts) {
+  const out = [], seen = {};
+  for (let i = 0; i < rows.length; i++) for (let j = i + 1; j < rows.length; j++) {
+    const a = rows[i], b = rows[j];
+    if ((a.campus || PORTAL_DEFAULT_CAMPUS) !== (b.campus || PORTAL_DEFAULT_CAMPUS)) continue;
+    const ea = accts[a.candId] && accts[a.candId].email, eb = accts[b.candId] && accts[b.candId].email;
+    const why = ea && eb && emailKey_(ea) === emailKey_(eb) ? 'email' : stuNameSim_(a.name, b.name) ? 'name' : '';
+    if (!why) continue;
+    const key = a.candId + '|' + b.candId; if (seen[key]) continue; seen[key] = 1;
+    out.push({ a: a.candId, b: b.candId, why: why });
+    if (out.length >= 60) return out;
+  }
+  return out;
+}
 async function adminRemoveStudent(username, pin, candId, mode) {
   const s = await verifyStaff_(username, pin);
   if (!s) return { ok: false };
@@ -26372,7 +26575,7 @@ const HANDLERS = {
   schoolGroups: function (a) { return schoolGroups(a[0], a[1], a[2]); },
   schoolAppLink: function (a) { return schoolAppLink(a[0], a[1], a[2], a[3], a[4], a[5]); },
   schoolAppInfo: function (a) { return schoolAppInfo(a[0]); },
-  schoolAppJoin: function (a) { return schoolAppJoin(a[0], a[1], a[2], a[3], a[4]); },
+  schoolAppJoin: function (a) { return schoolAppJoin(a[0], a[1], a[2], a[3], a[4], a[5]); },
   portalSignStatus: function (a) { return portalSignStatus(a[0], a[1], a[2]); },
   portalMySignLink: function (a) { return portalMySignLink(a[0], a[1], a[2]); },
   portalSignOpen: function (a) { return portalSignOpen(a[0]); },
@@ -26418,6 +26621,8 @@ const HANDLERS = {
   schoolAppView: function (a) { return schoolAppView(a[0], a[1], a[2], a[3]); },
   studentAdminView: function (a) { return studentAdminView(a[0], a[1], a[2]); },
   adminRemoveStudent: function (a) { return adminRemoveStudent(a[0], a[1], a[2], a[3]); },
+  adminStudentLogin: function (a) { return adminStudentLogin(a[0], a[1], a[2], a[3]); },
+  adminMergeStudents: function (a) { return adminMergeStudents(a[0], a[1], a[2], a[3], a[4]); },
   studentsArchive: function (a) { return studentsArchive(a[0], a[1], a[2], a[3]); },
   portalJoinInfo: function (a) { return portalJoinInfo(a[0]); },
   portalJoin: function (a) { return portalJoin(a[0], a[1]); },

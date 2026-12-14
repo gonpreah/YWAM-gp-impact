@@ -10694,7 +10694,7 @@ The visit form's Repeat: Does not repeat · Every day · Every weekday · Pick t
 - `That’s fine — your own money or the exchange rate. The finance office sorts it out when they settle it.` — មិនអីទេ — ប្រហែលជាលុយផ្ទាល់ខ្លួនរបស់អ្នក ឬអត្រាប្តូរប្រាក់។ ការិយាល័យហិរញ្ញវត្ថុនឹងដោះស្រាយវា នៅពេលពួកគេទូទាត់។ (under an advance whose spends are more than it)
 - `Tap a spend to change or delete it.` — ចុចលើការចំណាយមួយ ដើម្បីកែ ឬលុបវា។ (GPDTS → Finances → Advances)
 
-## 275. Outreach groups: who is in which group (36-outreach.js, Dec 2026)
+## 276. Outreach groups: who is in which group (36-outreach.js, Dec 2026)
 - `Who is in which group` — អ្នកណានៅក្រុមណា
 - `Share everyone out` — ចែកគ្រប់គ្នាចូលក្រុម
 - `Tap a group by each name. When a group is out on a visit, its people show as on outreach on the cooking and chores schedules (once the schedule is published).` — ចុចលើក្រុមមួយនៅក្បែរឈ្មោះនីមួយៗ។ ពេលក្រុមមួយចេញទៅធ្វើទស្សនកិច្ច អ្នកនៅក្នុងក្រុមនោះនឹងបង្ហាញថា «ចេញទៅផ្សព្វផ្សាយ» នៅលើកាលវិភាគចម្អិនម្ហូប និងការងារផ្ទះ (ពេលកាលវិភាគត្រូវបានផ្សព្វផ្សាយ)។

@@ -7283,3 +7283,11 @@ body.saGospelOn nav.bottom { display:none; }
 .ydLetter { display:inline-block; min-width:20px; text-align:center; border-radius:6px; padding:0 4px; font-weight:800; background:var(--surface2); color:var(--ink); }
 .ydLetter.l-F { color:var(--bad); }
 .ydPrintHead { margin:6px 0; }
+/* student sign-in and merging (62-students.js, Dec 2026) */
+#stuLogSheet .chip.on { background:var(--accent); border-color:var(--accent); color:var(--accentInk); }
+#stuLogSheet .chip { cursor:pointer; }
+#stuLogSheet input { width:100%; }
+.stuDupe { border-top:1px solid var(--line); padding:8px 0; }
+.stuDupe:first-of-type { border-top:0; }
+.stuMergePanel .suChoices { gap:8px; }
+.stuMergePanel .suChoice span { overflow-wrap:anywhere; }
