@@ -8423,7 +8423,7 @@ const BOOT_KEYS = ['beta', 'vision', 'lifeGame', 'cafeEvents:poipet', 'cafeEvent
    {open: {feature: {at, by}}}, `betaRelease`). The boot carries `beta` (betaOut_); a part that costs or calls out to others
    (the coach, the call) is also refused on the server (`betaOk_`, err 'beta'). To add a part: a line here and in BETA_C
    (teams/59-beta.js), and `featureOn_('<id>')` where the page offers it. */
-const BETA_FEATURES = ['vision', 'coach', 'call', 'home', 'autonums', 'hpbar', 'wins', 'cnight'];
+const BETA_FEATURES = ['vision', 'coach', 'call', 'home', 'autonums', 'hpbar', 'wins', 'cnight', 'ydcgrades'];
 function betaTester_(s) { return !!(s && !isApplicant_(s) && s.active !== false && !s.archived && s.isAdmin); }   // admins only for now (Dec 2026, Uriah: "just our admins")
 async function betaOk_(s, f) {
   if (BETA_FEATURES.indexOf(f) === -1) return true;
@@ -20763,7 +20763,7 @@ const SCHOOL_TAG = 'tool:school';
 const SCHOOL_MAX = { locations: 40, classes: 80, students: 800, tests: 1500, payments: 6000, events: 400, terms: 12, papers: 6 };
 const SCHOOL_PHOTO_MAX_B64 = 400 * 1024, SCHOOL_THUMB_MAX_B64 = 40 * 1024, SCHOOL_ROLL_DAYS = 14, SCHOOL_ROLL_KEEP = 420;
 const SCHOOL_KINDS = ['settings', 'location', 'class', 'student', 'test', 'payment', 'event'];
-const SCHOOL_BLANK = { settings: {}, locations: [], classes: [], students: [], tests: [], payments: [], events: [] };
+const SCHOOL_BLANK = { settings: {}, locations: [], classes: [], students: [], tests: [], payments: [], events: [], units: {}, grades: {} };
 function schoolConf_(dept, ministry) { const k = String(dept || '') + '|' + String(ministry || ''); return Object.prototype.hasOwnProperty.call(SCHOOL_TOOL, k) ? SCHOOL_TOOL[k] : null; }
 function isSchoolMinistry_(dept, ministry) { return !!schoolConf_(dept, ministry); }
 function schoolAutoMetrics_(dept, ministry) { const c = schoolConf_(dept, ministry); return c ? Object.keys(c.metrics).map(function (k) { return c.metrics[k]; }) : []; }
@@ -20815,8 +20815,10 @@ const SCH_CLEAN = {
     if (!doc.locations.some(function (l) { return l.id === r.locationId; })) return { err: 'bad_location' };
     const t = staff.find(function (x) { return x.id === r.teacherId && x.campus === campus && x.active !== false && !isApplicant_(x); });
     const days = (Array.isArray(r.days) ? r.days : []).map(Number).filter(function (n, i, a) { return n >= 0 && n <= 6 && Math.round(n) === n && a.indexOf(n) === i; }).sort();
+    const lv = Math.round(Number(r.level));
     return { name: name, locationId: r.locationId, teacherId: t ? t.id : '', teacherName: t ? '' : schText_(r.teacherName, 60), days: days,
-      time: SCH_TIME.test(String(r.time || '')) ? String(r.time) : '', end: SCH_TIME.test(String(r.end || '')) ? String(r.end) : '' };
+      time: SCH_TIME.test(String(r.time || '')) ? String(r.time) : '', end: SCH_TIME.test(String(r.end || '')) ? String(r.end) : '',
+      level: lv >= 1 && lv <= SCH_LEVELS ? lv : 0 };
   },
   student: function (r, doc, staff, campus, old) {
     const kh = schText_(r.kh, 80), en = schText_(r.en, 80);
@@ -20921,7 +20923,8 @@ async function schoolDelete(username, pin, scope, kind, id) {
     if (kind === 'class' && (raw.students.some(function (x) { return x.classId === id; }) || raw.tests.some(function (x) { return x.classId === id; }))) return { abort: true, ok: false, err: 'in_use' };
     if (kind === 'student' && raw.payments.some(function (x) { return x.studentId === id; })) return { abort: true, ok: false, err: 'in_use' };
     if (kind === 'test') dropped = (list[idx].papers || []).slice();
-    if (kind === 'student') { dropped = [id]; raw.tests.forEach(function (t) { if (t.scores) delete t.scores[id]; }); }
+    if (kind === 'student') { dropped = [id]; raw.tests.forEach(function (t) { if (t.scores) delete t.scores[id]; });
+      [raw.units, raw.grades].forEach(function (o) { Object.keys(o || {}).forEach(function (q) { if (o[q]) delete o[q][id]; }); }); }
     list.splice(idx, 1);
     return { ok: true };
   });
@@ -20933,7 +20936,17 @@ async function schoolDelete(username, pin, scope, kind, id) {
 }
 /* The roll: one per class per date, saving again replaces it — so a phone that sends the same roll
    twice (offline, then again) changes nothing. Any day in the last fortnight, never tomorrow. */
-async function schoolRoll(username, pin, scope, classId, date, marks) {
+/* each day's homework and quiz score, out of 10 (Dec 2026, from YDC's own app): {studentId: 0–10}; not sent = kept as it was */
+function schDayScores_(v, ids) {
+  if (!v || typeof v !== 'object' || Array.isArray(v)) return null;
+  const o = {};
+  Object.keys(v).slice(0, SCHOOL_MAX.students).forEach(function (sid) {
+    const x = v[sid]; if (!ids[sid] || x === '' || x == null) return;
+    const n = Number(x); if (isFinite(n) && n >= 0 && n <= 10) o[sid] = Math.round(n * 10) / 10;
+  });
+  return o;
+}
+async function schoolRoll(username, pin, scope, classId, date, marks, hw, quiz) {
   const g = await schoolGate_(username, pin, scope); if (g.out) return g.out;
   const d = schDate_(date), today = baseToday_();
   if (!d || d > today || d < addDays_(today, -SCHOOL_ROLL_DAYS)) return { ok: false, err: 'bad_date' };
@@ -20942,19 +20955,84 @@ async function schoolRoll(username, pin, scope, classId, date, marks) {
   const ids = {}; doc.students.forEach(function (x) { ids[x.id] = 1; });
   const m = {};
   Object.keys(marks && typeof marks === 'object' && !Array.isArray(marks) ? marks : {}).slice(0, SCHOOL_MAX.students).forEach(function (sid) {
-    if (ids[sid] && ['p', 'a', 'l'].indexOf(marks[sid]) > -1) m[sid] = marks[sid];
+    if (ids[sid] && ['p', 'a', 'l', 'e'].indexOf(marks[sid]) > -1) m[sid] = marks[sid];
   });
+  const hwIn = schDayScores_(hw, ids), qzIn = schDayScores_(quiz, ids);
   const res = await mutateKey_('schoolRoll:' + g.key, { rolls: {} }, function (raw) {
     if (!raw.rolls || typeof raw.rolls !== 'object' || Array.isArray(raw.rolls)) raw.rolls = {};
     const keep = addDays_(today, -SCHOOL_ROLL_KEEP);
     Object.keys(raw.rolls).forEach(function (k) { const x = raw.rolls[k]; if (!x || !x.date || x.date < keep) delete raw.rolls[k]; });
-    const k = classId + '|' + d;
+    const k = classId + '|' + d, was = raw.rolls[k] || {};
     if (!Object.keys(m).length) delete raw.rolls[k];
-    else raw.rolls[k] = { classId: classId, date: d, marks: m, by: g.s.id, at: new Date().toISOString() };
+    else {
+      const row = { classId: classId, date: d, marks: m, by: g.s.id, at: new Date().toISOString() };
+      const h = hwIn || was.hw, q = qzIn || was.qz;
+      if (h && Object.keys(h).length) row.hw = h;
+      if (q && Object.keys(q).length) row.qz = q;
+      raw.rolls[k] = row;
+    }
     return { ok: true };
   });
   if (!res || res.ok === false) return res || { ok: false, err: 'busy' };
   await schoolSyncSafe_(g);
+  return schoolOut_(g);
+}
+/* ---- YDC's classroom tracking (Dec 2026, from YDC's own app; beta part 'ydcgrades' on the page) ----
+   Each class may be a level (1–12). A quarter is a calendar quarter of a year ('YYYY-Qn', three months). Each student has four unit
+   tests a quarter, each out of 50 (`units[q][studentId]` = [u1..u4], null = not taken), and a quarter grade (`grades[q][studentId]`):
+   what the teacher types — listening & grammar /100, reading & writing /100, speaking /30, the final /50 — and, if they want to, their
+   own attendance /30, homework /10 and quiz /10 in place of what the day-by-day tracking gives (left empty, the page fills them from
+   the roll; the final from the unit tests' average). Weighted on the page: quiz, homework, attendance 10% each, listening & grammar and
+   reading & writing 20% each, speaking 10%, final 20% — 90 A, 80 B, 70 C, 60 D (a pass), else F. */
+const SCH_LEVELS = 12;
+const SCH_GRADE_MAX = { att: 30, hw: 10, qz: 10, lg: 100, rw: 100, sp: 30, fin: 50 };
+function schQuarter_(v) {
+  const m = /^(\d{4})-Q([1-4])$/.exec(String(v || '')); if (!m) return '';
+  const y = Number(m[1]), now = Number(baseToday_().slice(0, 4));
+  return y >= 2024 && y <= now + 1 ? m[0] : '';
+}
+function schScore_(v, max) { if (v === '' || v == null) return null; const n = Number(v); return isFinite(n) && n >= 0 && n <= max ? Math.round(n * 10) / 10 : undefined; }
+async function schoolUnits(username, pin, scope, quarter, classId, scores) {
+  const g = await schoolGate_(username, pin, scope); if (g.out) return g.out;
+  const q = schQuarter_(quarter); if (!q) return { ok: false, err: 'bad_quarter' };
+  const res = await mutateKey_('school:' + g.key, {}, function (raw) {
+    const doc = schDoc_(raw); Object.keys(doc).forEach(function (k) { raw[k] = doc[k]; });
+    if (!raw.classes.some(function (c) { return c.id === classId; })) return { abort: true, ok: false, err: 'bad_class' };
+    const inClass = {}; raw.students.forEach(function (x) { if (x.classId === classId) inClass[x.id] = 1; });
+    const book = raw.units[q] && typeof raw.units[q] === 'object' ? raw.units[q] : {};
+    const sc = scores && typeof scores === 'object' && !Array.isArray(scores) ? scores : {};
+    for (const sid of Object.keys(sc)) {
+      if (!inClass[sid]) continue;
+      const arr = Array.isArray(sc[sid]) ? sc[sid] : [];
+      const four = [0, 1, 2, 3].map(function (i) { return schScore_(arr[i], 50); });
+      if (four.some(function (x) { return x === undefined; })) return { abort: true, ok: false, err: 'bad_score' };
+      if (four.every(function (x) { return x === null; })) delete book[sid]; else book[sid] = four;
+    }
+    raw.units[q] = book;
+    return { ok: true };
+  });
+  if (!res || res.ok === false) return res || { ok: false, err: 'busy' };
+  return schoolOut_(g);
+}
+async function schoolGrade(username, pin, scope, quarter, studentId, rec) {
+  const g = await schoolGate_(username, pin, scope); if (g.out) return g.out;
+  const q = schQuarter_(quarter); if (!q) return { ok: false, err: 'bad_quarter' };
+  const res = await mutateKey_('school:' + g.key, {}, function (raw) {
+    const doc = schDoc_(raw); Object.keys(doc).forEach(function (k) { raw[k] = doc[k]; });
+    if (!raw.students.some(function (x) { return x.id === studentId; })) return { abort: true, ok: false, err: 'bad_student' };
+    const book = raw.grades[q] && typeof raw.grades[q] === 'object' ? raw.grades[q] : {};
+    if (!rec) delete book[studentId];
+    else {
+      const r = typeof rec === 'object' ? rec : {}, out = {};
+      for (const k of Object.keys(SCH_GRADE_MAX)) { const v = schScore_(r[k], SCH_GRADE_MAX[k]); if (v === undefined) return { abort: true, ok: false, err: 'bad_score' }; if (v !== null) out[k] = v; }
+      const c = schText_(r.comment, 600); if (c) out.comment = c;
+      out.by = g.s.id; out.at = new Date().toISOString();
+      book[studentId] = out;
+    }
+    raw.grades[q] = book;
+    return { ok: true };
+  });
+  if (!res || res.ok === false) return res || { ok: false, err: 'busy' };
   return schoolOut_(g);
 }
 /* Photos: a student's (kind 'student', id = the student; with its 160px thumb for the class grid)
@@ -26414,7 +26492,9 @@ const HANDLERS = {
   schoolBoard: function (a) { return schoolBoard(a[0], a[1], a[2]); },
   schoolSave: function (a) { return schoolSave(a[0], a[1], a[2], a[3], a[4]); },
   schoolDelete: function (a) { return schoolDelete(a[0], a[1], a[2], a[3], a[4]); },
-  schoolRoll: function (a) { return schoolRoll(a[0], a[1], a[2], a[3], a[4], a[5]); },
+  schoolRoll: function (a) { return schoolRoll(a[0], a[1], a[2], a[3], a[4], a[5], a[6], a[7]); },
+  schoolUnits: function (a) { return schoolUnits(a[0], a[1], a[2], a[3], a[4], a[5]); },
+  schoolGrade: function (a) { return schoolGrade(a[0], a[1], a[2], a[3], a[4], a[5]); },
   schoolPhoto: function (a) { return schoolPhoto(a[0], a[1], a[2], a[3], a[4], a[5], a[6], a[7]); },
   schoolPhotoGet: function (a) { return schoolPhotoGet(a[0], a[1], a[2], a[3]); },
   cafeOpen: function (a) { return cafeOpen(a[0], a[1], a[2], a[3]); },

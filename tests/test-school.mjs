@@ -166,6 +166,38 @@ console.log('=== the roll ===');
   ok('… and each row carries the days the roll was taken, so taking the roll counts toward the team streak (Today)', rows('Days with Classes').every(x => Array.isArray(x.days) && x.days.length === x.value && x.days.every(d => /^\d{4}-\d{2}-\d{2}$/.test(d))), rows('Days with Classes'));
 }
 
+console.log('=== YDC classroom tracking (beta): excused, homework and quiz, unit tests, grades ===');
+{
+  const D2 = dayAdd(-2);
+  let r = await call('schoolRoll', ['tom', '1234', SC, clsId, D2, { [s1]: 'p', [s2]: 'e', [s3]: 'a' }, { [s1]: 8, [s2]: 11, ghost: 5 }, { [s1]: '9.5', [s3]: '' }]);
+  const roll = () => mem['schoolRoll:' + KEY].rolls[clsId + '|' + D2];
+  ok('a roll keeps excused, and each day’s homework and quiz out of 10 (over 10, blanks and strangers dropped)', r.body.ok && roll().marks[s2] === 'e' && JSON.stringify(roll().hw) === JSON.stringify({ [s1]: 8 }) && JSON.stringify(roll().qz) === JSON.stringify({ [s1]: 9.5 }), JSON.stringify(roll()));
+  r = await call('schoolRoll', ['tom', '1234', SC, clsId, D2, { [s1]: 'p', [s2]: 'a', [s3]: 'a' }]);
+  ok('… a roll saved without scores (an older phone) keeps the scores already there', r.body.ok && roll().marks[s2] === 'a' && roll().hw[s1] === 8 && roll().qz[s1] === 9.5);
+  const Q = TODAY.slice(0, 4) + '-Q' + (Math.floor((Number(TODAY.slice(5, 7)) - 1) / 3) + 1);
+  r = await call('schoolUnits', ['tom', '1234', SC, Q, clsId, { [s1]: [40, 45, '', null], [s2]: [51, 0, 0, 0], ghost: [1, 1, 1, 1] }]);
+  ok('a unit test over 50 is refused, and nothing is saved', r.body.ok === false && r.body.err === 'bad_score' && !(mem['school:' + KEY].units || {})[Q]);
+  r = await call('schoolUnits', ['tom', '1234', SC, Q, clsId, { [s1]: [40, 45, '', null], ghost: [1, 1, 1, 1] }]);
+  ok('four unit tests a quarter, out of 50 (an empty box is not taken; strangers dropped)', r.body.ok && JSON.stringify(r.body.data.units[Q][s1]) === JSON.stringify([40, 45, null, null]) && !r.body.data.units[Q].ghost);
+  r = await call('schoolUnits', ['tom', '1234', SC, '2019-Q1', clsId, { [s1]: [1, 1, 1, 1] }]);
+  ok('… a quarter too long ago is refused', r.body.err === 'bad_quarter');
+  r = await call('schoolUnits', ['cal', '1234', SC, Q, clsId, { [s1]: [1, 1, 1, 1] }]);
+  ok('… and someone outside YDC can’t', r.body.ok === false && JSON.stringify(mem['school:' + KEY].units[Q][s1]) === JSON.stringify([40, 45, null, null]));
+  r = await call('schoolGrade', ['tom', '1234', SC, Q, s1, { lg: 85, rw: 90, sp: 24, fin: '', comment: 'Works hard.' }]);
+  ok('a quarter grade keeps what was typed (empty boxes left to the tracking) and the comment', r.body.ok && JSON.stringify([r.body.data.grades[Q][s1].lg, r.body.data.grades[Q][s1].rw, r.body.data.grades[Q][s1].sp, r.body.data.grades[Q][s1].comment]) === JSON.stringify([85, 90, 24, 'Works hard.']) && !('fin' in r.body.data.grades[Q][s1]));
+  r = await call('schoolGrade', ['tom', '1234', SC, Q, s1, { sp: 31 }]);
+  ok('… speaking over 30 is refused', r.body.err === 'bad_score' && mem['school:' + KEY].grades[Q][s1].sp === 24);
+  r = await call('schoolGrade', ['tom', '1234', SC, Q, 'nobody', { lg: 1 }]);
+  ok('… a real student is needed', r.body.err === 'bad_student');
+  r = await call('schoolSave', ['lina', '1234', SC, 'class', Object.assign({}, mem['school:' + KEY].classes.find(c => c.id === clsId), { level: '5' })]);
+  ok('a class can be a level, 1 to 12', r.body.ok && r.body.data.classes.find(c => c.id === clsId).level === 5);
+  r = await call('schoolSave', ['lina', '1234', SC, 'class', Object.assign({}, mem['school:' + KEY].classes.find(c => c.id === clsId), { level: 13 })]);
+  ok('… not 13', r.body.ok && r.body.data.classes.find(c => c.id === clsId).level === 0);
+  await call('schoolSave', ['lina', '1234', SC, 'class', Object.assign({}, mem['school:' + KEY].classes.find(c => c.id === clsId), { level: 5 })]);
+  await call('schoolRoll', ['tom', '1234', SC, clsId, D2, {}]);   // leave the counts below as they were
+  ok('… and the roll goes when emptied', !mem['schoolRoll:' + KEY].rolls[clsId + '|' + D2]);
+}
+
 console.log('=== tests ===');
 let tId;
 {

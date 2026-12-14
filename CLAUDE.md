@@ -2333,6 +2333,27 @@ GP Education.)
   the repo — the app only ever holds counts.
 - tests/test-srq.mjs (server), tests/test-srq-ui.mjs. Khmer §186. sw.js SHELL v45.
 
+## YDC's classroom tracking, in beta (end of teams/24-school.js; api.js schoolUnits / schoolGrade, Dec 2026, Andrew)
+"Can you look through this file and see how you can add this into the YDC my ministry?" — YDC's own Lovable app (the code only, no
+records). Beta part `ydcgrades` (BETA_FEATURES / BETA_C; `ydTrackOn_()` = featureOn_ and YDC). Built into the school tool, not copied:
+- **Levels 1–12**: a class may be a level (`level` on the class, `SCH_LEVELS`, the class form's `#scf_level`); Students filters by level
+  (`#ydLevels`, `[data-ydlevel]`, `S.schLevelF`).
+- **The roll**: tap cycles here → absent → excused → late (`YD_MARK_NEXT`; mark `'e'`, counted as attended, as their app did); under the
+  faces each student's homework and quiz for the day out of 10 (`#ydDay`, `[data-ydhw]` / `[data-ydqz]`, `R.hw` / `R.qz`), saved with the
+  roll — `schoolRoll(…, marks, hw, qz)` keeps them as `hw` / `qz` on the roll (`schDayScores_`); a roll saved without them (an older
+  phone, the offline queue's older items) keeps what was there.
+- **📈 Grades** (top tab `scgrade`, in `MM_TOP_X`; `ydGradesHtml_`, `S.yd`): class chips, then Week (`#ydWeekTbl`: days here, quizzes of
+  3 and homeworks of 2, `YD_WEEK`) · Month (`#ydMonthTbl`) · Quarter (`#ydQuarterTbl`, calendar quarters, `#ydQuarter`) as attendance /
+  homework / quiz percentages (`ydTrack_`) · Unit tests (`#ydUnitsTbl`, four a quarter out of 50, `[data-ydunit="sid|i"]`, `#ydUnitsSave` →
+  `schoolUnits(user, pin, scope, 'YYYY-Qn', classId, {sid: [u1..u4]})`, doc `units`) · Report cards (`#ydReportTbl`, a row a student
+  `[data-ydgrade]` → `#ydGradeCard` + `#ydGradeForm`: listening & grammar /100, reading & writing /100, speaking /30, final /50, and own
+  attendance /30, homework /10, quiz /10 if wanted, a comment → `schoolGrade(…, 'YYYY-Qn', sid, rec | null)`, doc `grades`).
+  `ydGrade_`: what was typed, else attendance from the roll, homework and quiz from the day scores, the final from the unit tests'
+  average; weighted (`YD_W`) quiz / homework / attendance 10% each, listening & grammar and reading & writing 20% each, speaking 10%,
+  final 20% — 90 A, 80 B, 70 C, 60 D (a pass), else F. Print the class or one card (`#ydPrintAll`, `#ydPrintOne`, `body.schPrintOn`).
+- Their records (Lovable → Database → Export data) can be brought in later; never commit them. Words inline {en, km} (`YD_TX`).
+- tests/test-school.mjs, test-school-ui.mjs (`YD_SHOTS=<folder>`).
+
 ## Intercession on My Ministry — Wednesdays and the fast (teams/25-intercession.js, Nov 2026, Uriah)
 "For intercession, we only do it once a week, every Wednesday … but it would be great for them to also plan like a
 January 21-day fast and prayer as well." Youth Education › Intercession, both campuses. Tabs **Wednesdays · 21-day fast ·

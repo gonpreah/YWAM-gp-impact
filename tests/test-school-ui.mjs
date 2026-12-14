@@ -34,6 +34,7 @@ mem.staff = [
   mk({ id: 'st1', name: 'Lina Leader', username: 'lina', email: 'l@e.com', leads: ['Youth Education|YDC'] }),
   mk({ id: 'st2', name: 'Tom Teacher', username: 'tom', email: 't@e.com' }),
   mk({ id: 'st3', name: 'Cal Fay', username: 'cal', email: 'c@e.com', dept: 'Community Service', ministry: 'Cafe' }),
+  mk({ id: 'st9', name: 'Ana Admin', username: 'ana', email: 'a@e.com', dept: 'Campus Leadership', ministry: 'Campus Director', isAdmin: true }),
 ];
 const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.png': 'image/png', '.woff2': 'font/woff2' };
 let offline = false;
@@ -66,7 +67,7 @@ async function open(user, opts) {
   page.on('console', m => { if (m.type() === 'error' && !/net::|ERR_|Failed to load/.test(m.text())) errors.push('CONSOLE ' + m.text()); });
   page.on('dialog', d => d.accept());
   await page.route('**fonts.g**', r => r.abort());
-  await page.addInitScript(a => { localStorage.setItem('gp-staff', JSON.stringify({ user: a.u, pin: '1234' })); if (a.km) localStorage.setItem('gp-lang', 'km'); }, { u: user, km: !!opts.km });
+  await page.addInitScript(a => { localStorage.setItem('gp-staff', JSON.stringify({ user: a.u, pin: '1234' })); if (a.km) localStorage.setItem('gp-lang', 'km'); if (a.beta) localStorage.setItem('gp-beta-view', '1'); }, { u: user, km: !!opts.km, beta: !!opts.beta });
   await page.goto(BASE + '/teams.html', { waitUntil: 'load' });
   await page.waitForSelector('nav.bottom button', { timeout: 15000 });
   await page.waitForTimeout(400);
@@ -268,6 +269,56 @@ const noSideways = p => p.evaluate(() => document.documentElement.scrollWidth <=
   await page.click('#schCountBtn'); await page.waitForSelector('#schCount[data-on="1"]');
   const mine = (mem.entries || []).filter(e => e.ministry === 'GP Education' && e.metric === 'Students Enrolled');
   ok('its leader switches it on: this week counts from the tool, last week’s typed 120 stays', mine.some(e => e.week === wkNow && e.by === 'tool:school' && e.value === 1) && mine.some(e => e.week === wkNow - 1 && e.by === 'cs1' && e.value === 120), mine.map(e => [e.week, e.value, e.by]));
+  await ctx.close();
+}
+/* YDC's classroom tracking, in beta (Dec 2026, from YDC's own app): an admin with the beta view on */
+{
+  const { ctx, page } = await open('ana', { beta: true });
+  await page.evaluate(() => { S.mmBrowseDept = 'Youth Education'; S.mmBrowseMinistry = 'YDC'; S.mmTab = 'sctoday'; S.sch = null; render(); });
+  await page.waitForSelector('#schRoll', { timeout: 15000 });
+  const tabs = await page.$$eval('.mmTabs .gtTab', b => b.map(x => x.textContent));
+  ok('in beta, YDC has a Grades tab beside Today and Finance', tabs.indexOf('Grades') > -1, tabs.join());
+  const sid = await page.$eval('[data-scmark]', b => b.getAttribute('data-scmark'));
+  await page.evaluate(id => { S.schRoll.marks[id] = 'p'; render(); }, sid); await wait(page, 150);
+  await page.click('[data-scmark="' + sid + '"]'); await wait(page, 150); await page.click('[data-scmark="' + sid + '"]'); await wait(page, 150);
+  ok('the roll: a tap goes absent, a second excused', /Excused/.test(await page.$eval('[data-scmark="' + sid + '"]', e => e.innerText)) && /excused/.test(await page.$eval('#schRollCount', e => e.innerText)));
+  await page.click('[data-scmark="' + sid + '"]'); await wait(page, 150); await page.click('[data-scmark="' + sid + '"]'); await wait(page, 150);
+  ok('… late, then here again', /Here/.test(await page.$eval('[data-scmark="' + sid + '"]', e => e.innerText)));
+  ok('under the faces, each student’s homework and quiz for the day', !!(await page.$('#ydDay [data-ydhw="' + sid + '"]')) && !!(await page.$('#ydDay [data-ydqz="' + sid + '"]')));
+  await page.fill('[data-ydhw="' + sid + '"]', '8'); await page.dispatchEvent('[data-ydhw="' + sid + '"]', 'input');
+  await page.fill('[data-ydqz="' + sid + '"]', '9'); await page.dispatchEvent('[data-ydqz="' + sid + '"]', 'input');
+  await page.click('#schRollSave'); await wait(page);
+  const rl = Object.values((mem['schoolRoll:' + KEY] || {}).rolls || {}).find(r => r.hw && r.hw[sid] != null);
+  ok('saved with the roll', rl && rl.hw[sid] === 8 && rl.qz[sid] === 9, JSON.stringify(rl));
+  if (process.env.YD_SHOTS) await page.screenshot({ path: process.env.YD_SHOTS + '/ydc-roll.png', fullPage: true });
+  await mmGo(page, 'scgrade'); await page.waitForSelector('#ydGrades');
+  ok('Grades opens on the week: quizzes of 3 and homework of 2', /1\/3/.test(await page.$eval('#ydWeekTbl', e => e.innerText)) && /1\/2/.test(await page.$eval('#ydWeekTbl', e => e.innerText)), await page.$eval('#ydWeekTbl', e => e.innerText));
+  await page.click('[data-ydview="month"]'); await wait(page, 200);
+  ok('the month: attendance, homework and quiz as percentages', /80%/.test(await page.$eval('#ydMonthTbl', e => e.innerText)) && /90%/.test(await page.$eval('#ydMonthTbl', e => e.innerText)));
+  await page.click('[data-ydview="units"]'); await wait(page, 200);
+  await page.fill('[data-ydunit="' + sid + '|0"]', '40'); await page.dispatchEvent('[data-ydunit="' + sid + '|0"]', 'input');
+  await page.fill('[data-ydunit="' + sid + '|1"]', '45'); await page.dispatchEvent('[data-ydunit="' + sid + '|1"]', 'input');
+  ok('unit tests: the average follows as you type', (await page.$eval('[data-ydavg="' + sid + '"]', e => e.textContent)) === '42.5');
+  await page.click('#ydUnitsSave'); await wait(page);
+  const Qk = Object.keys(doc().units || {})[0];
+  ok('… and they are saved for the quarter', Qk && JSON.stringify(doc().units[Qk][sid]) === JSON.stringify([40, 45, null, null]), JSON.stringify(doc().units));
+  await page.click('[data-ydview="grades"]'); await wait(page, 200);
+  ok('report cards: the final comes from the unit tests, homework and quiz from the roll', /42\.5\/50/.test(await page.$eval('[data-ydgrade="' + sid + '"]', e => e.innerText)) && /8\/10/.test(await page.$eval('[data-ydgrade="' + sid + '"]', e => e.innerText)), await page.$eval('[data-ydgrade="' + sid + '"]', e => e.innerText));
+  if (process.env.YD_SHOTS) await page.screenshot({ path: process.env.YD_SHOTS + '/ydc-grades.png', fullPage: true });
+  await page.click('[data-ydgrade="' + sid + '"]'); await page.waitForSelector('#ydGradeForm');
+  for (const [k, v] of [['lg', '85'], ['rw', '90'], ['sp', '24']]) { await page.fill('#ydg_' + k, v); await page.dispatchEvent('#ydg_' + k, 'input'); }
+  await page.fill('#ydg_comment', 'Works hard.'); await page.dispatchEvent('#ydg_comment', 'input');
+  await page.click('#ydGradeSave'); await wait(page);
+  const gr = doc().grades && doc().grades[Qk] && doc().grades[Qk][sid];
+  ok('the teacher types the rest and the comment; saved', gr && gr.lg === 85 && gr.rw === 90 && gr.sp === 24 && gr.comment === 'Works hard.', JSON.stringify(gr));
+  const sum = await page.$eval('#ydGradeSum', e => e.innerText);
+  ok('the report card weighs it all into an overall and a letter', /Overall/.test(sum) && /% · [ABCDF] · /.test(sum), sum);
+  if (process.env.YD_SHOTS) await page.screenshot({ path: process.env.YD_SHOTS + '/ydc-card.png', fullPage: true });
+  ok('it fits a phone', await noSideways(page));
+  await page.click('#ydGradeBack'); await wait(page, 200);
+  await page.evaluate(() => { S.schPage = 'setup'; render(); }); await wait(page, 300);
+  await page.click('[data-scedit^="class|"]'); await wait(page, 300);
+  ok('a class can be given a level', !!(await page.$('#scf_level')) && (await page.$$eval('#scf_level option', o => o.length)) === 13);
   await ctx.close();
 }
 ok('no script errors', errors.length === 0, errors.slice(0, 5).join(' | '));
