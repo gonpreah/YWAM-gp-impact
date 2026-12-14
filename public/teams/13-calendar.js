@@ -191,11 +191,12 @@ function calHomeUpcoming_(ev, today){
 function calHomeCardHtml_(){
   calHomeLoad_();
   var C=S.calHome, today=todayStr(), ev=calHomeUpcoming_(calAllEvents_(C, today, calAddDays_(today, 6)), today);
-  if(!(C && C.ok && C.connected) && !ev.length) return '';
+  var failed=!!(C && !C.ok);   // the card is the one way into the calendar, so a load that failed still shows it
+  if(!(C && C.ok && C.connected) && !ev.length && !failed) return '';
   ev=ev.slice(0, 5);
   /* the whole card opens the calendar (Dec 2026, Uriah: no "See the calendar" button) — a tick or a task inside still does its own thing */
   return '<h3 id="sec-cal">'+gptIc_('calendar')+' '+esc(t('Coming up'))+'</h3><div class="card calHome" id="goCalendar" role="button" tabindex="0" aria-label="'+esc(t('Open the calendar'))+'">'+
-    (ev.length ? calListHtml_(ev) : '<p class="sub" style="margin:0">'+esc(t('Nothing on the calendar this week.'))+'</p>')+'</div>';
+    (ev.length ? calListHtml_(ev) : '<p class="sub" style="margin:0">'+esc(failed ? t('Couldn’t load the calendar — pull down to try again.') : t('Nothing on the calendar this week.'))+'</p>')+'</div>';
 }
 function bindCalendar_(){
   var on=function(id, fn){ var el=document.getElementById(id); if(el) el.onclick=fn; };
