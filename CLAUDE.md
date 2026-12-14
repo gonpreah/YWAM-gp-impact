@@ -2937,6 +2937,25 @@ leadership EOS meeting." So: **My Home = my own role's**, **My Ministry (Campus 
   - **The quarter's end**: in its last three weeks the card asks whether the starred numbers are still right (`#msQEnd`, `rkWeeksLeft_`).
 - tests/test-my-score.mjs (server), test-vision.mjs (the page; `HW_SHOTS`).
 
+## The leadership meeting, livelier — in beta, part `meetfun` (end of teams/27-meeting.js, Dec 2026, Uriah)
+"Keep improving the eos meeting and … make it as easy and fun youthy as possible." The same meeting (seven parts, two clocks, the same
+saves and handlers) drawn lighter while the part is on — `lmFun_()` = `featureOn_('meetfun')`, never in the Advisory Board's room. Nothing
+new is stored; words inline {en, km} (`LF_TX`), Khmer a draft.
+- **The run's top** (`lfRunTopHtml_`): one short line a part (`#lfTag`, `tag_<part>`), the coaching lines folded under "How this part works"
+  (`details#lfCoach`, still `.lmDo` / `.lmDont`), and a bar that runs down with the part's minutes (`#lfBar` / `#lfBarFill`, `lfTickBar_` from
+  `lmTick_`: green, amber in the last fifth, red once over).
+- **A part's score** (`lfPartSumHtml_`, `#lfSum`): scorecard and rocks "n of m on track", to-dos their % (`data-lfpct`; confetti once a
+  meeting at 90%+).
+- **Check-in** (`lfCheckinHtml_`): a warm-up question (`LF_ICE`, by the week; 🎲 `#lfIceNext`, `#lfIceQ`), who is here as faces to tap
+  (`.lfPerson[data-lmhere]` — the same attribute and handler), **Everyone is here** (`#lfAllHere`), `#lfHereN`.
+- **Agenda**: a decision pops confetti (`T.funPop`).
+- **Wrap up**: my own rating is ten taps (`#lfRateMe`, `[data-lfrate]` → `leadMeetUpdate {rating}`; others keep the select), a face for the
+  average (`lfMood_`), and the rating comes before the staff meeting's plan.
+- **The end**: no jump to Past meetings — "That's a wrap!" on the meeting's page (`lfDoneHtml_`, `#lfDone`, `T.funDone` = the record's id):
+  rating, decided, to-dos done %, new to-dos, minutes, on time or n minutes over, weeks in a row (`lfStreak_`: meetings at most nine days
+  apart); Done (`#lfDoneOk`), See the record (`#lfDoneRec`). The head shows `#lfStreak` ("🔥 n weeks in a row · last time 8.5").
+- tests/test-lead-meeting-ui.mjs (its last section; `LM_SHOTS=<folder>` saves a picture a part).
+
 ## The leadership meeting's scorecard can count itself (api.js MEET_APP, Dec 2026, Uriah)
 "Put the real numbers up for the scorecard … in the quarter 4 Poipet EOS meeting." A scorecard row may be **📱 Counted by the app**
 (`src:'app'`, `app` = a key of `MEET_APP`: international / Cambodian staff, 1-on-1s held for each, weekly check-ins answered, staff who

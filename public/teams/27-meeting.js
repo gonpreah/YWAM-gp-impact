@@ -185,6 +185,7 @@ function leadMeetHtml_(){
     '<div class="hint" style="margin:2px 0 10px">'+esc(gpT('{n} minutes · seven parts · one screen each, with a clock',{n:total}))+'</div>'+
     '<button class="btn" id="lmStart" style="margin-top:0">▶ '+esc(t('Start the meeting'))+'</button>'+
     '<button class="linkbtn inline" id="lmSetOpen">⚙️ '+esc(brOn_() ? t('Minutes for each part') : t('Meeting day and minutes'))+'</button></div>';
+  if(lmFun_()) h=h.replace('<div class="card lmHead">', lfDoneHtml_()+'<div class="card lmHead">'+lfStreakHtml_());
   if(T.set) h+=lmSettingsHtml_();
   h+=lmGuideHtml_();
   h+='<div class="card lmQuick"><label class="f" style="margin-top:0">🗒️ '+esc(t('Something to talk about? Add it to the agenda'))+'</label>'+lmKindChipsHtml_(T.addKind||'', 'data-lmkind')+
@@ -417,6 +418,7 @@ function lmTick_(){
   var M=S.meet, sp=lmSpent_(), k=LM_PARTS[M.run.part], pm=(Number(M.minutes[k])||0)*60, tm=LM_PARTS.reduce(function(a,x){ return a+(Number(M.minutes[x])||0); },0)*60;
   pc.textContent=lmClock_(sp.part)+' / '+lmClock_(pm); pc.classList.toggle('over', sp.part>pm);
   tc.textContent=lmClock_(sp.total)+' / '+lmClock_(tm); tc.classList.toggle('over', sp.total>tm);
+  lfTickBar_(sp.part, pm);
 }
 setInterval(lmTick_, 1000);
 document.addEventListener('visibilitychange', function(){ if(document.visibilityState==='visible' && S.meet && S.meet.run && S.auth && document.getElementById('lmRun')) lmLoad_(true); });
@@ -427,7 +429,8 @@ function lmRunHtml_(){
     '<h3 class="lmRunTitle">'+I.icon+' '+esc(t(I.name))+'</h3>'+
     '<div class="lmDots">'+LM_PARTS.map(function(x, i){ return '<button class="lmDot'+(i===r.part?' on':i<r.part?' past':'')+'" data-lmpart="'+i+'" aria-label="'+esc(t(LM_INFO[x].name))+'" title="'+esc(t(LM_INFO[x].name))+'">'+LM_INFO[x].icon+'</button>'; }).join('')+'</div></div>'+
     '<div class="lmLedBy run">🎤 '+esc(gpT('Led by {name}',{name:lmWho_(r.leader) || '—'}))+' · <button class="linkbtn inline" id="lmRefresh">↻ '+esc(t('Check again'))+'</button></div>'+
-    '<div class="lmCoach"><p class="lmDo"><b aria-hidden="true">✓</b> '+esc(t(I.yes))+'</p><p class="lmDont"><b aria-hidden="true">✗</b> '+esc(t(I.no))+'</p></div>';
+    (lmFun_() ? lfRunTopHtml_(k, I) : '<div class="lmCoach"><p class="lmDo"><b aria-hidden="true">✓</b> '+esc(t(I.yes))+'</p><p class="lmDont"><b aria-hidden="true">✗</b> '+esc(t(I.no))+'</p></div>');
+  if(lmFun_()) h+=lfPartSumHtml_(k);
   h+= k==='checkin' ? lmCheckinHtml_() : k==='score' ? lmScoreHtml_(true) : k==='rocks' ? lmRocksHtml_(true) : k==='headlines' ? lmHeadsHtml_(true) : k==='todos' ? lmTodosHtml_(true) : k==='issues' ? lmIssuesHtml_() : lmWrapHtml_();
   h+='<div class="btnRow lmNav">'+(r.part>0 ? '<button class="btn ghost" id="lmBack">‹ '+esc(t('Back'))+'</button>' : '')+
     (last ? '<button class="btn" id="lmEnd">🏁 '+esc(t('End the meeting'))+'</button>' : '<button class="btn" id="lmNext">'+esc(gpT('Next: {part}',{part:t(LM_INFO[LM_PARTS[r.part+1]].name)}))+' ›</button>')+'</div>'+
@@ -437,6 +440,7 @@ function lmRunHtml_(){
 function lmCheckinHtml_(){
   var r=lmM_().run, here=r.present||[], people=leadOwnerOptions_();
   here.forEach(function(id){ if(!people.some(function(p){ return p.id===id; })) people.push({ id:id, name:staffName_(id) || '—' }); });
+  if(lmFun_()) return lfCheckinHtml_(people, here);
   return '<div class="card" id="lmCheckin"><div class="goalCardTitle" style="margin-bottom:6px">'+esc(t('Who is here?'))+'</div><div class="chips">'+people.map(function(p){
     var on=here.indexOf(p.id)>-1; return '<button class="hospChip'+(on?' on':'')+'" data-lmhere="'+esc(p.id)+'" aria-pressed="'+on+'">'+(on?'✓ ':'')+esc(firstName_(p.name))+'</button>'; }).join('')+'</div>'+
     '<p class="hint" style="margin:8px 0 0">'+esc(gpT('{n} here',{n:here.length}))+'</p></div>';
@@ -490,15 +494,18 @@ function lmWrapHtml_(){
   h+='<div class="card" id="lmMsgs"><div class="goalCardTitle" style="margin-bottom:6px">📨 '+esc(t('What do we need to tell our teams?'))+'</div>'+
     (r.messages||[]).map(function(x, i){ return '<div class="lmLine"><span class="lmLineText">'+esc(x)+'</span><button class="lwDel" data-lmmsgdel="'+i+'" aria-label="'+esc(t('Remove'))+'">×</button></div>'; }).join('')+
     '<div class="lmAddRow">'+lmIn_('msg', t('One message, in one line'), 200, ' id="lmMsgText"')+'<button class="btn small" id="lmMsgAdd">'+esc(t('Add'))+'</button></div></div>';
-  if(!brOn_()) h+=lmStaffHtml_(r);
+  var staffH=brOn_() ? '' : lmStaffHtml_(r);   // livelier: the rating comes first, the staff meeting's plan after it
+  if(!lmFun_()) h+=staffH;
   var all=S.me.isAdmin || r.by===S.me.id || (r.leader && r.leader.id===S.me.id), rated=Object.keys(r.ratings||{}), sum=0;
   rated.forEach(function(id){ sum+=Number(r.ratings[id])||0; });
   var people=(r.present||[]).slice(); if(people.indexOf(S.me.id)===-1) people.push(S.me.id);
-  h+='<div class="card" id="lmRate"><div class="lmRowHead"><div class="goalCardTitle">⭐ '+esc(t('Rate the meeting, 1 to 10'))+'</div><b id="lmAvg">'+(rated.length ? esc(gpT('Average {n}',{n:Math.round(sum/rated.length*10)/10})) : '—')+'</b></div>'+
+  h+='<div class="card" id="lmRate"><div class="lmRowHead"><div class="goalCardTitle">⭐ '+esc(t('Rate the meeting, 1 to 10'))+'</div><b id="lmAvg">'+(rated.length ? (lmFun_() ? lfMood_(sum/rated.length)+' ' : '')+esc(gpT('Average {n}',{n:Math.round(sum/rated.length*10)/10})) : '—')+'</b></div>'+
     '<p class="hint" style="margin:0 0 6px">'+esc(t('Did we start and end on time, stay on track, and solve what mattered? Under 8: say in a sentence what would make it better.'))+'</p>'+
-    people.map(function(id){ var v=r.ratings ? r.ratings[id] : null, can=all || id===S.me.id;
+    (lmFun_() ? lfRateMeHtml_(r) : '')+
+    people.filter(function(id){ return !(lmFun_() && id===S.me.id); }).map(function(id){ var v=r.ratings ? r.ratings[id] : null, can=all || id===S.me.id;
       return '<div class="lmSetRow"><span>'+esc(staffName_(id) || '—')+'</span><select data-lmrate="'+esc(id)+'"'+(can?'':' disabled')+' aria-label="'+esc(gpT('{name}’s rating',{name:firstName_(staffName_(id)||'')}))+'"><option value="">—</option>'+
         [1,2,3,4,5,6,7,8,9,10].map(function(n){ return '<option value="'+n+'"'+(Number(v)===n?' selected':'')+'>'+n+'</option>'; }).join('')+'</select></div>'; }).join('')+'</div>';
+  if(lmFun_()) h+=staffH;
   return h+'</div>';
 }
 
@@ -638,6 +645,7 @@ function bindMeeting_(){
   /* running it */
   id('lmStart', function(){ lmCall_('leadMeetStart',[], function(d){ T.set=null; if(d.already) showMsg(t('A meeting is already going — you’ve joined it.')); window.scrollTo(0,0); }); });
   on('[data-lmspcopy]', function(b){ var p=(M.past||[]).filter(function(x){ return x.id===b.getAttribute('data-lmspcopy'); })[0]; if(p && p.staffPlan) gpCopyText_(lmStaffText_(p.staffPlan, p.messages)); });
+  bindLmFun_(root, T, M);
   var r=M.run; if(!r){ return; }
   lmTick_();
   var goPart=function(n){ lmCall_('leadMeetUpdate',[{ part:n }], function(){ window.scrollTo(0,0); }); };
@@ -646,7 +654,7 @@ function bindMeeting_(){
   on('[data-lmpart]', function(b){ var n=Number(b.getAttribute('data-lmpart')); if(n!==r.part) goPart(n); });
   id('lmRefresh', function(){ lmLoad_(true); showMsg(t('Checking…')); });
   id('lmCancel', function(){ if(!gpAsk_(t('Cancel this meeting? Nothing is recorded. The to-dos and cards already made stay.'))) return; lmCall_('leadMeetEnd',[{ cancel:true }], function(){ window.scrollTo(0,0); }); });
-  id('lmEnd', function(){ lmCall_('leadMeetEnd',[{}], function(d){ T.sec='past'; T.pastOpen=d.ended||null; showMsg(t('Meeting ended — it is in Past meetings.')); window.scrollTo(0,0); try{ gpConfetti(document.getElementById('leadMeet')); }catch(e){} }); });
+  id('lmEnd', function(){ lmCall_('leadMeetEnd',[{}], function(d){ if(lmFun_()){ T.sec=null; T.funDone=d.ended||((S.meet.past||[])[0]||{}).id||null; T.funPop=true; window.scrollTo(0,0); return; } T.sec='past'; T.pastOpen=d.ended||null; showMsg(t('Meeting ended — it is in Past meetings.')); window.scrollTo(0,0); try{ gpConfetti(document.getElementById('leadMeet')); }catch(e){} }); });
   on('[data-lmhere]', function(b){ var pid=b.getAttribute('data-lmhere'), here=(r.present||[]).slice(), i=here.indexOf(pid); if(i>-1) here.splice(i,1); else here.push(pid); lmPatch_({ present:here }); });
   /* issues */
   on('[data-lmrank]', function(b){ var cid=b.getAttribute('data-lmrank'), issues=lmIssues_(), top=(r.top||[]).filter(function(x){ return issues.some(function(c){ return c.id===x; }); }), i=top.indexOf(cid);
@@ -658,7 +666,7 @@ function bindMeeting_(){
   var idn=document.getElementById('lmIdentify'); if(idn) idn.onchange=function(){ lmCall_('leadMeetUpdate',[{ identify:idn.value }], null, true); };
   id('lmIssueBack', function(){ lmCall_('leadMeetUpdate',[{ issue:'' }]); });
   id('lmSolve', function(){ var cid=r.issue, dec=(T.d['decision:'+cid]||'').trim(); if(!dec){ showMsg(t('Write the decision first.')); return; }
-    lmCall_('leadMeetSolve',[{ cardId:cid, issue:T.d['identify:'+cid]||'', decision:dec }], function(){ delete T.d['decision:'+cid]; delete T.d['identify:'+cid]; showMsg(t('Solved. On to the next.')); window.scrollTo(0,0); }); });
+    lmCall_('leadMeetSolve',[{ cardId:cid, issue:T.d['identify:'+cid]||'', decision:dec }], function(){ delete T.d['decision:'+cid]; delete T.d['identify:'+cid]; showMsg(lmFun_() ? lf_('decided') : t('Solved. On to the next.')); if(lmFun_()) T.funPop=true; window.scrollTo(0,0); }); });
   /* wrap up */
   id('lmMsgAdd', function(){ var v=(T.d.msg||'').trim(); if(!v) return; lmCall_('leadMeetUpdate',[{ messages:(r.messages||[]).concat([v]) }], function(){ T.d.msg=''; }); });
   enter('lmMsgText', 'lmMsgAdd');
@@ -672,4 +680,115 @@ function bindMeeting_(){
   }
   on('[data-lmmsgdel]', function(b){ var list=(r.messages||[]).slice(); list.splice(Number(b.getAttribute('data-lmmsgdel')),1); lmCall_('leadMeetUpdate',[{ messages:list }]); });
   root.querySelectorAll('[data-lmrate]').forEach(function(el){ el.onchange=function(){ var pid=el.getAttribute('data-lmrate'), x={}; x[pid]=el.value; lmCall_('leadMeetUpdate',[pid===S.me.id ? { rating:el.value } : { ratings:x }]); }; });
+}
+
+
+/* ---------- The meeting, livelier (beta part `meetfun`; Dec 2026, Uriah: "keep improving the eos meeting and … make it as easy and
+   fun youthy as possible") ----------
+   The same meeting — seven parts, two clocks, the same saves — drawn lighter while the part is on (lmFun_; never in the Advisory
+   Board's room):
+     the run's top     one short line a part (LF_TAG) with the coaching lines folded under "How this part works" (#lfCoach), and
+                       a bar that runs down with the part's minutes (#lfBar: green, amber in the last fifth, red once over)
+     a part's score    #lfSum: scorecard and rocks "n of m on track", to-dos their % — with a word for how it's going
+     check-in          a question of the week to warm up (LF_ICE, by week; 🎲 #lfIceNext), faces to tap for who is here, Everyone
+     the agenda        a decision pops confetti
+     the rating        my own as ten taps ([data-lfrate]) and a face for the average
+     the end           "That's a wrap!" on the meeting's page (#lfDone): the rating, decisions, to-dos done, minutes against the plan,
+                       weeks in a row — worked out from the record just written
+   Nothing new is stored. Words inline {en, km} (LF_TX), Khmer a draft. */
+var LF_TX={
+  how:{en:'How this part works',km:'របៀបដែលផ្នែកនេះដំណើរការ'},
+  tag_checkin:{en:'Good news first. Thirty seconds each.',km:'ដំណឹងល្អមុនគេ។ ម្នាក់សាមសិបវិនាទី។'},
+  tag_score:{en:'On track or off track. That’s all.',km:'ត្រូវគោលដៅ ឬមិនត្រូវ។ ប៉ុណ្ណឹងបានហើយ។'},
+  tag_rocks:{en:'Each rock: on track, or off track.',km:'ថ្មធំនីមួយៗ៖ ដើរត្រូវផ្លូវ ឬអត់។'},
+  tag_headlines:{en:'One line each. Good news or hard news.',km:'ម្នាក់មួយបន្ទាត់។ ដំណឹងល្អ ឬដំណឹងពិបាក។'},
+  tag_todos:{en:'Done, or not done. No stories.',km:'ធ្វើរួច ឬមិនទាន់។ មិនបាច់រៀបរាប់។'},
+  tag_issues:{en:'Pick three. Solve one at a time.',km:'ជ្រើសបី។ ដោះស្រាយម្ដងមួយ។'},
+  tag_wrap:{en:'Who does what, what we tell our teams, and a score.',km:'នរណាធ្វើអ្វី យើងប្រាប់ក្រុមអ្វី និងពិន្ទុមួយ។'},
+  ice:{en:'Warm-up question',km:'សំណួរកម្ដៅ'}, iceNext:{en:'Another one',km:'សំណួរផ្សេង'},
+  here:{en:'Who is here? Tap each face.',km:'នរណានៅទីនេះ? ចុចលើមុខម្នាក់ៗ។'}, everyone:{en:'Everyone is here',km:'គ្រប់គ្នានៅទីនេះ'},
+  nHere:{en:'{n} of {m} here',km:'{n} ក្នុងចំណោម {m} នៅទីនេះ'}, allHere:{en:'Everyone is here — let’s go!',km:'គ្រប់គ្នានៅទីនេះ — តោះចាប់ផ្ដើម!'},
+  onTrack:{en:'{d} of {n} on track',km:'{d} ក្នុងចំណោម {n} ដើរត្រូវផ្លូវ'}, todoPct:{en:'{d} of {n} done · {p}%',km:'ធ្វើរួច {d} ក្នុងចំណោម {n} · {p}%'},
+  w_all:{en:'All green!',km:'បៃតងទាំងអស់!'}, w_most:{en:'Looking good.',km:'ល្អណាស់។'}, w_some:{en:'Off-track ones go to the agenda.',km:'អ្វីដែលមិនត្រូវគោលដៅ ដាក់ទៅរបៀបវារៈ។'},
+  w_todoHit:{en:'Nine in ten — that’s the goal!',km:'ប្រាំបួនក្នុងដប់ — នោះជាគោលដៅ!'}, w_todoMiss:{en:'We aim for nine in ten.',km:'យើងតម្រង់ប្រាំបួនក្នុងដប់។'},
+  decided:{en:'Decided! On to the next.',km:'សម្រេចហើយ! បន្តទៅមួយទៀត។'},
+  rateMe:{en:'Your score',km:'ពិន្ទុរបស់អ្នក'},
+  wrap:{en:'That’s a wrap!',km:'ចប់ហើយ!'}, s_rate:{en:'rating',km:'ពិន្ទុ'}, s_dec:{en:'decided',km:'បានសម្រេច'}, s_todo:{en:'to-dos done',km:'កិច្ចការបានធ្វើ'}, s_new:{en:'new to-dos',km:'កិច្ចការថ្មី'}, s_min:{en:'minutes',km:'នាទី'},
+  onTime:{en:'On time!',km:'ទាន់ពេល!'}, over:{en:'{n} min over',km:'លើស {n} នាទី'},
+  streak:{en:'{n} weeks in a row',km:'{n} សប្តាហ៍ជាប់គ្នា'}, lastRate:{en:'last time {n}',km:'លើកមុន {n}'},
+  seeRec:{en:'See the record',km:'មើលកំណត់ត្រា'}, done:{en:'Done',km:'រួចរាល់'}
+};
+var LF_ICE=[
+  {en:'What made you laugh this week?',km:'សប្តាហ៍នេះ អ្វីធ្វើឱ្យអ្នកសើច?'},
+  {en:'One thing you’re thankful for today?',km:'ថ្ងៃនេះ អ្នកអរគុណចំពោះអ្វីមួយ?'},
+  {en:'Best thing you ate this week?',km:'សប្តាហ៍នេះ អ្នកបានញ៉ាំអ្វីឆ្ងាញ់ជាងគេ?'},
+  {en:'Where did you see God at work this week?',km:'សប្តាហ៍នេះ អ្នកឃើញព្រះធ្វើការនៅឯណា?'},
+  {en:'A win from your team this week?',km:'ជ័យជម្នះមួយពីក្រុមរបស់អ្នកសប្តាហ៍នេះ?'},
+  {en:'What song is stuck in your head?',km:'បទចម្រៀងអ្វីកំពុងជាប់ក្នុងក្បាលអ្នក?'},
+  {en:'Who encouraged you this week?',km:'សប្តាហ៍នេះ នរណាបានលើកទឹកចិត្តអ្នក?'},
+  {en:'What are you looking forward to this week?',km:'សប្តាហ៍នេះ អ្នកទន្ទឹងរង់ចាំអ្វី?'},
+  {en:'One word for how you’re arriving today?',km:'ពាក្យមួយម៉ាត់ សម្រាប់អារម្មណ៍អ្នកថ្ងៃនេះ?'},
+  {en:'What did you learn this week?',km:'សប្តាហ៍នេះ អ្នកបានរៀនអ្វី?'},
+  {en:'Something a staff member did that deserves a cheer?',km:'អ្វីមួយដែលបុគ្គលិកម្នាក់បានធ្វើ ហើយគួរទទួលការអបអរ?'},
+  {en:'Coffee, tea or sugar cane juice today?',km:'ថ្ងៃនេះ កាហ្វេ តែ ឬទឹកអំពៅ?'},
+  {en:'What verse or thought has stayed with you this week?',km:'សប្តាហ៍នេះ ខគម្ពីរ ឬគំនិតអ្វីនៅជាប់នឹងអ្នក?'},
+  {en:'Best moment with a student or young person this week?',km:'ពេលល្អបំផុតជាមួយសិស្ស ឬយុវជនសប្តាហ៍នេះ?'}
+];
+function lf_(k, v){ var x=LF_TX[k]||{}, s=(typeof LANG!=='undefined' && LANG==='km' && x.km) ? x.km : (x.en||k); if(v) Object.keys(v).forEach(function(n){ s=s.split('{'+n+'}').join(v[n]); }); return s; }
+function lmFun_(){ return !brOn_() && typeof featureOn_==='function' && featureOn_('meetfun'); }
+function lfMood_(n){ n=Number(n); return !(n>0) ? '' : n>=9.5 ? '🤩' : n>=8 ? '😄' : n>=6 ? '🙂' : n>=4 ? '😐' : '😬'; }
+function lfRunTopHtml_(k, I){
+  return '<div class="lfBar" id="lfBar" aria-hidden="true"><i id="lfBarFill"></i></div><p class="lfTag" id="lfTag">'+esc(lf_('tag_'+k))+'</p>'+
+    '<details class="lfCoach" id="lfCoach"'+(lmT_().funCoach?' open':'')+'><summary>'+esc(lf_('how'))+'</summary><div class="lmCoach"><p class="lmDo"><b aria-hidden="true">✓</b> '+esc(t(I.yes))+'</p><p class="lmDont"><b aria-hidden="true">✗</b> '+esc(t(I.no))+'</p></div></details>'; }
+function lfTickBar_(spent, planned){ var el=document.getElementById('lfBarFill'); if(!el) return; var left=planned>0 ? Math.max(0, 1-spent/planned) : 0;
+  el.style.width=(left*100).toFixed(1)+'%'; el.className=spent>planned ? 'over' : left<0.2 ? 'low' : ''; var b=document.getElementById('lfBar'); if(b) b.classList.toggle('over', spent>planned); }
+/* one line on top of a part: how the numbers, the rocks or last week's to-dos stand */
+function lfPartSumHtml_(k){ var d=0, n=0, txt='', word='', tone='';
+  if(k==='score'){ var M=lmM_(), w1=M.weeks[1]||M.weeks[0]; lmScoreShown_().forEach(function(m){ var o=lmOn_(m, m.vals && w1 ? m.vals[w1.key] : null); if(o!=null){ n++; if(o) d++; } }); }
+  else if(k==='rocks'){ var Q=rkQ_('now'), rs=rocksAll_().filter(function(r){ return r.campus===S.me.campus && r.year===Q.year && r.q===Q.q && ((r.dept===BL_DEPT && !r.ministry) || r.star); }); n=rs.length; d=rkOnTrack_(rs); }
+  else if(k==='todos'){ var W=lmTodoWeek_(); if(W.pct==null) return ''; var hit=W.pct>=90;
+    return '<div class="lfSum '+(hit?'good':'mid')+'" id="lfSum" data-lfpct="'+W.pct+'"><span class="lfSumBig">'+(hit?'🎉':'☑️')+' '+esc(lf_('todoPct',{d:W.done, n:W.total, p:W.pct}))+'</span><span class="lfSumWord">'+esc(lf_(hit?'w_todoHit':'w_todoMiss'))+'</span><span class="lfMeter"><i style="width:'+W.pct+'%"></i></span></div>'; }
+  else return '';
+  if(!n) return '';
+  tone=d===n ? 'good' : d/n>=0.6 ? 'mid' : 'low'; word=lf_(d===n ? 'w_all' : d/n>=0.6 ? 'w_most' : 'w_some'); txt=lf_('onTrack',{d:d, n:n});
+  return '<div class="lfSum '+tone+'" id="lfSum"><span class="lfSumBig">'+(d===n?'🔥':'📊')+' '+esc(txt)+'</span><span class="lfSumWord">'+esc(word)+'</span><span class="lfMeter"><i style="width:'+Math.round(d/n*100)+'%"></i></span></div>'; }
+function lfIce_(){ var T=lmT_(), n=(T.iceN!=null ? T.iceN : (Number(lmM_().week)||0))%LF_ICE.length, q=LF_ICE[n]; return (typeof LANG!=='undefined' && LANG==='km') ? q.km : q.en; }
+function lfCheckinHtml_(people, here){ var all=people.length>0 && people.every(function(p){ return here.indexOf(p.id)>-1; });
+  var roster=(S.roster||[]), face=function(p){ var who=roster.filter(function(x){ return x.id===p.id; })[0] || { name:p.name };
+    try { return avatarHtml(who, 'lfFace'); } catch(e){ return '<span class="lfFace lfInit">'+esc(String(firstName_(p.name)||'?').charAt(0))+'</span>'; } };
+  return '<div class="card lfIce" id="lfIce"><div class="lfIceLab">💬 '+esc(lf_('ice'))+'</div><div class="lfIceQ" id="lfIceQ">'+esc(lfIce_())+'</div><button class="linkbtn inline" id="lfIceNext">🎲 '+esc(lf_('iceNext'))+'</button></div>'+
+    '<div class="card" id="lmCheckin"><div class="lmRowHead"><div class="goalCardTitle">'+esc(lf_('here'))+'</div>'+(all ? '' : '<button class="hospChip" id="lfAllHere">✓ '+esc(lf_('everyone'))+'</button>')+'</div>'+
+    '<div class="lfFaces">'+people.map(function(p){ var on=here.indexOf(p.id)>-1;
+      return '<button class="lfPerson'+(on?' on':'')+'" data-lmhere="'+esc(p.id)+'" aria-pressed="'+on+'">'+face(p)+'<span class="lfPName">'+esc(firstName_(p.name))+'</span>'+(on?'<span class="lfTick" aria-hidden="true">✓</span>':'')+'</button>'; }).join('')+'</div>'+
+    '<p class="hint lfHereN'+(all?' all':'')+'" id="lfHereN" style="margin:8px 0 0">'+esc(all ? '🙌 '+lf_('allHere') : lf_('nHere',{n:here.filter(function(id){ return people.some(function(p){ return p.id===id; }); }).length, m:people.length}))+'</p></div>'; }
+function lfRateMeHtml_(r){ var v=Number(r.ratings && r.ratings[S.me.id])||0;
+  return '<div class="lfRateMe" id="lfRateMe"><div class="lfRateLab">'+esc(lf_('rateMe'))+(v ? ' <b>'+lfMood_(v)+' '+v+'</b>' : '')+'</div><div class="lfRateRow" role="group" aria-label="'+esc(lf_('rateMe'))+'">'+
+    [1,2,3,4,5,6,7,8,9,10].map(function(n){ return '<button class="lfRate'+(v===n?' on':'')+'" data-lfrate="'+n+'" aria-pressed="'+(v===n)+'">'+n+'</button>'; }).join('')+'</div></div>'; }
+/* weeks in a row with a meeting, ending with the latest one (a gap of more than nine days breaks it) */
+function lfStreak_(){ var ds=(lmM_().past||[]).map(function(p){ return p.date; }).filter(Boolean).sort().reverse(), n=0, prev=null;
+  for(var i=0;i<ds.length;i++){ var d=Date.parse(ds[i]+'T12:00:00'); if(isNaN(d)) continue; if(prev!=null){ var gap=(prev-d)/86400000; if(gap<1) continue; if(gap>9) break; } n++; prev=d; }
+  return n; }
+function lfAvg_(p){ var rs=(p && p.ratings) || [], s=0, n=0; rs.forEach(function(x){ var v=Number(x.n); if(v>0){ s+=v; n++; } }); return n ? Math.round(s/n*10)/10 : null; }
+function lfStreakHtml_(){ var n=lfStreak_(), last=(lmM_().past||[])[0], a=lfAvg_(last); if(n<2 && a==null) return '';
+  return '<div class="lfStreak" id="lfStreak">'+(n>=2 ? '<span>🔥 '+esc(lf_('streak',{n:n}))+'</span>' : '')+(a!=null ? '<span>'+lfMood_(a)+' '+esc(lf_('lastRate',{n:a}))+'</span>' : '')+'</div>'; }
+function lfDoneHtml_(){ var T=lmT_(); if(!T.funDone) return ''; var p=(lmM_().past||[]).filter(function(x){ return x.id===T.funDone; })[0]; if(!p) return '';
+  var a=lfAvg_(p), over=(Number(p.total)||0)-(Number(p.planned)||0), st=lfStreak_(), tile=function(big, lab){ return '<div class="lfStat"><b>'+big+'</b><span>'+esc(lab)+'</span></div>'; };
+  return '<div class="card lfDone" id="lfDone"><div class="lfDoneBig" aria-hidden="true">🏁</div><h3 class="lfDoneT">'+esc(lf_('wrap'))+'</h3>'+
+    '<div class="lfStats">'+(a!=null ? tile(lfMood_(a)+' '+a, lf_('s_rate')) : '')+tile('🎯 '+((p.solved||[]).length), lf_('s_dec'))+
+      (p.todo && p.todo.pct!=null ? tile('☑️ '+p.todo.pct+'%', lf_('s_todo')) : '')+tile('＋ '+((p.newTodos||[]).length), lf_('s_new'))+(Number(p.total)>0 ? tile('⏱ '+Number(p.total), lf_('s_min')) : '')+'</div>'+
+    '<p class="lfDoneLine">'+esc(over<=5 ? '⏰ '+lf_('onTime') : '⏰ '+lf_('over',{n:over}))+(st>=2 ? ' · 🔥 '+esc(lf_('streak',{n:st})) : '')+'</p>'+
+    '<div class="btnRow"><button class="btn small" id="lfDoneOk">'+esc(lf_('done'))+'</button><button class="btn small ghost" id="lfDoneRec">'+esc(lf_('seeRec'))+'</button></div></div>'; }
+function bindLmFun_(root, T, M){ if(!lmFun_()) return;
+  var pop=function(){ try{ gpConfetti(document.getElementById('lfDone') || document.getElementById('lfSum') || document.getElementById('leadMeet')); }catch(e){} };
+  if(T.funPop){ T.funPop=false; pop(); }
+  var c=document.getElementById('lfCoach'); if(c) c.ontoggle=function(){ T.funCoach=c.open; };
+  var ok=document.getElementById('lfDoneOk'); if(ok) ok.onclick=function(){ gpTap(); T.funDone=null; render(); };
+  var rec=document.getElementById('lfDoneRec'); if(rec) rec.onclick=function(){ gpTap(); T.sec='past'; T.pastOpen=T.funDone; T.funDone=null; render(); window.scrollTo(0,0); };
+  var r=M.run; if(!r) return;
+  var nx=document.getElementById('lfIceNext'); if(nx) nx.onclick=function(){ gpTap(); T.iceN=((T.iceN!=null ? T.iceN : (Number(M.week)||0))+1)%LF_ICE.length; var q=document.getElementById('lfIceQ'); if(q) q.textContent=lfIce_(); };
+  var ah=document.getElementById('lfAllHere'); if(ah) ah.onclick=function(){ gpTap(); var ids=(r.present||[]).slice(); leadOwnerOptions_().forEach(function(p){ if(ids.indexOf(p.id)===-1) ids.push(p.id); }); T.funPop=true; lmPatch_({ present:ids }); };
+  root.querySelectorAll('[data-lfrate]').forEach(function(b){ b.onclick=function(){ gpTap(); lmCall_('leadMeetUpdate',[{ rating:b.getAttribute('data-lfrate') }]); }; });
+  /* nine in ten to-dos done: once a meeting */
+  var sm=document.getElementById('lfSum'), pct=sm ? Number(sm.getAttribute('data-lfpct')) : NaN;
+  if(pct>=90 && T.funTodoFor!==r.startedAt){ T.funTodoFor=r.startedAt; pop(); }
 }
