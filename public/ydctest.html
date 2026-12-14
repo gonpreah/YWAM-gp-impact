@@ -1,0 +1,150 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>YDC · English level test</title>
+<meta name="theme-color" content="#1F44FF">
+<meta name="robots" content="noindex">
+<link rel="icon" href="icon-180.png">
+<link rel="apple-touch-icon" href="icon-180.png">
+<!-- YDC's English level test (Dec 2026, Andrew): a new student opens this from the link (or a teacher hands them a phone with it, &here=1),
+     says who they are, answers, and sends. The questions come from api.js ydcTestOpen without the right answers; the score is worked out
+     on the server (ydcTestSubmit) and lands in YDC's Level test tab, where a teacher places them in a level and a class. Public, no sign-in.
+     English with Khmer under each instruction; the questions are the test's own. A half-done test is kept on this phone. -->
+<style>
+@font-face { font-family:'Kantumruy Pro'; font-style:normal; font-weight:400 700; font-display:swap; src:url(fonts/kantumruy-khmer.woff2) format('woff2'); unicode-range:U+1780-17FF, U+19E0-19FF, U+200C-200D, U+25CC; }
+@font-face { font-family:'Kantumruy Pro'; font-style:normal; font-weight:400 700; font-display:swap; src:url(fonts/kantumruy-latin.woff2) format('woff2'); unicode-range:U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+2000-206F, U+2074, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD; }
+@font-face { font-family:'Koulen'; font-style:normal; font-weight:400; font-display:swap; src:url(fonts/koulen-latin.woff2) format('woff2'); unicode-range:U+0000-00FF, U+2000-206F; }
+:root { --paper:#FAF6F0; --ink:#17150F; --muted:#5d5648; --cobalt:#1F44FF; --marigold:#FFB323; --card:#fff; --line:#e6ddcf; --good:#1d7a45; }
+* { box-sizing:border-box; }
+html, body { margin:0; background:var(--paper); color:var(--ink); }
+body { font-family:'Kantumruy Pro', system-ui, -apple-system, 'Segoe UI', sans-serif; line-height:1.45; padding:0 0 calc(28px + env(safe-area-inset-bottom)); font-size:17px; }
+.top { background:var(--cobalt); color:#fff; padding:calc(22px + env(safe-area-inset-top)) 20px 54px; text-align:center; position:relative; }
+.top::after { content:'✦'; position:absolute; right:18px; top:calc(12px + env(safe-area-inset-top)); color:var(--marigold); font-size:24px; }
+h1 { font-family:'Koulen', 'Kantumruy Pro', sans-serif; font-weight:400; font-size:32px; line-height:1.15; margin:0; letter-spacing:.5px; }
+.top p { margin:6px auto 0; max-width:440px; color:rgba(255,255,255,.88); font-size:15px; }
+main { max-width:560px; margin:-36px auto 0; padding:0 16px; position:relative; }
+.card { background:var(--card); border-radius:20px; box-shadow:0 8px 24px rgba(23,21,15,.10); padding:18px; margin:0 0 14px; }
+.km { display:block; font-size:.86em; color:var(--muted); }
+label.f { display:block; font-weight:600; margin:12px 0 4px; }
+input[type=text], input[type=tel], input[type=number], textarea { width:100%; font:inherit; border:1.5px solid var(--line); border-radius:12px; padding:11px 12px; background:#fff; color:var(--ink); }
+textarea { min-height:96px; }
+input:focus, textarea:focus { outline:3px solid rgba(31,68,255,.25); border-color:var(--cobalt); }
+.btn { display:block; width:100%; font:inherit; font-weight:700; border:0; border-radius:14px; background:var(--cobalt); color:#fff; padding:14px 18px; margin-top:16px; cursor:pointer; }
+.btn.ghost { background:#EFEAE0; color:var(--ink); }
+.btn:disabled { opacity:.55; }
+.row { display:flex; gap:10px; } .row > * { flex:1; }
+.bar { height:8px; background:#EFEAE0; border-radius:99px; overflow:hidden; margin:2px 0 10px; } .bar i { display:block; height:100%; background:var(--marigold); border-radius:99px; }
+.step { color:var(--muted); font-size:14px; }
+.sec { font-family:'Koulen','Kantumruy Pro',sans-serif; font-weight:400; font-size:22px; margin:2px 0 6px; letter-spacing:.3px; }
+.q { padding:14px 0; border-top:1px solid var(--line); } .q:first-of-type { border-top:0; }
+.q > b { display:block; margin-bottom:8px; font-weight:600; }
+.q > b small { color:var(--muted); font-weight:400; }
+.opt { display:block; width:100%; text-align:left; font:inherit; border:1.5px solid var(--line); background:#fff; color:var(--ink); border-radius:12px; padding:11px 14px; margin:6px 0; cursor:pointer; }
+.opt.on { border-color:var(--cobalt); background:#EAF0FF; font-weight:600; }
+.opt.on::before { content:'✓ '; color:var(--cobalt); }
+.hp { position:absolute; left:-5000px; width:1px; height:1px; overflow:hidden; }
+.done { text-align:center; } .done .big { font-size:54px; margin:4px 0; }
+.lvl { display:inline-block; margin:10px 0; background:var(--marigold); color:var(--ink); font-weight:700; border-radius:99px; padding:8px 18px; font-size:20px; }
+.err { color:#a32121; font-weight:600; }
+.load { text-align:center; padding:30px 0; color:var(--muted); }
+.foot { text-align:center; color:var(--muted); font-size:12.5px; margin:20px 0 0; }
+</style>
+</head>
+<body>
+<div class="top"><h1 id="title">English level test</h1><p id="intro">Answer each question as well as you can.<span class="km" style="color:rgba(255,255,255,.8)">ឆ្លើយសំណួរនីមួយៗឲ្យបានល្អតាមដែលអ្នកអាច។</span></p></div>
+<main id="app"><div class="card load">Loading… <span class="km">កំពុងផ្ទុក…</span></div></main>
+<p class="foot">YDC · YWAM GP</p>
+<script>
+(function(){
+  var P = new URLSearchParams(location.search), TOKEN = P.get('t') || '', HERE = P.get('here') === '1';
+  var KEY = 'ydt-' + TOKEN, app = document.getElementById('app');
+  var T = null, pages = [], st = load();
+  function load(){ try { return JSON.parse(localStorage.getItem(KEY)) || { step:-1, who:{}, ans:{} }; } catch(e){ return { step:-1, who:{}, ans:{} }; } }
+  function keep(){ try { localStorage.setItem(KEY, JSON.stringify(st)); } catch(e){} }
+  function drop(){ try { localStorage.removeItem(KEY); } catch(e){} }
+  function esc(s){ return String(s == null ? '' : s).replace(/[&<>"']/g, function(c){ return { '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;' }[c]; }); }
+  function bi(en, km){ return esc(en) + '<span class="km">' + esc(km) + '</span>'; }
+  function api(fn, args){ return fetch('/.netlify/functions/api', { method:'POST', headers:{ 'Content-Type':'application/json' }, body:JSON.stringify({ fn:fn, args:args }) }).then(function(r){ return r.json(); }); }
+  function answered(){ return T.questions.filter(function(q){ var a = st.ans[q.id]; return a !== undefined && a !== '' && a !== null; }).length; }
+  function build(){
+    pages = []; var cur = null;
+    T.questions.forEach(function(q){
+      if(!cur || (q.sec || '') !== cur.sec || (!q.sec && cur.qs.length >= 10)){ cur = { sec:q.sec || '', qs:[] }; pages.push(cur); }
+      cur.qs.push(q);
+    });
+  }
+  function draw(){
+    var h = '';
+    if(st.step === -1){
+      var w = st.who || {};
+      h += '<div class="card"><p style="margin:0">' + bi('First, tell us who you are.', 'ជាដំបូង សូមប្រាប់យើងថាអ្នកជានរណា។') + '</p>' +
+        '<label class="f" for="w_name">' + bi('Your name (in English letters)', 'ឈ្មោះរបស់អ្នក (ជាអក្សរអង់គ្លេស)') + '</label><input type="text" id="w_name" maxlength="80" autocomplete="name" value="' + esc(w.name) + '">' +
+        '<label class="f" for="w_nameKh">' + bi('Your name in Khmer', 'ឈ្មោះរបស់អ្នកជាភាសាខ្មែរ') + '</label><input type="text" id="w_nameKh" maxlength="80" value="' + esc(w.nameKh) + '">' +
+        '<div class="row"><div><label class="f" for="w_age">' + bi('Age', 'អាយុ') + '</label><input type="number" id="w_age" min="3" max="99" inputmode="numeric" value="' + esc(w.age) + '"></div>' +
+        '<div><label class="f" for="w_phone">' + bi('Phone', 'ទូរស័ព្ទ') + '</label><input type="tel" id="w_phone" maxlength="30" inputmode="tel" value="' + esc(w.phone) + '"></div></div>' +
+        '<label class="f" for="w_parent">' + bi('Parent’s name', 'ឈ្មោះឪពុកម្តាយ') + '</label><input type="text" id="w_parent" maxlength="80" value="' + esc(w.parent) + '">' +
+        '<label class="f" for="w_parentPhone">' + bi('Parent’s phone', 'ទូរស័ព្ទឪពុកម្តាយ') + '</label><input type="tel" id="w_parentPhone" maxlength="30" inputmode="tel" value="' + esc(w.parentPhone) + '">' +
+        '<div class="hp" aria-hidden="true"><label>Website <input type="text" id="w_site" tabindex="-1" autocomplete="off"></label></div>' +
+        '<p class="err" id="whoErr" hidden>' + bi('Please write your name.', 'សូមសរសេរឈ្មោះរបស់អ្នក។') + '</p>' +
+        '<button class="btn" id="go">' + bi('Start the test', 'ចាប់ផ្តើមតេស្ត') + '</button></div>';
+    } else if(st.step < pages.length){
+      var pg = pages[st.step], n = answered(), tot = T.questions.length;
+      h += '<div class="card"><div class="step">' + bi('Part ' + (st.step + 1) + ' of ' + pages.length + ' · ' + n + ' of ' + tot + ' answered', 'ផ្នែក ' + (st.step + 1) + ' ពី ' + pages.length + ' · បានឆ្លើយ ' + n + ' ពី ' + tot) + '</div>' +
+        '<div class="bar"><i style="width:' + Math.round(n / tot * 100) + '%"></i></div>' + (pg.sec ? '<div class="sec">' + esc(pg.sec) + '</div>' : '');
+      pg.qs.forEach(function(q){
+        var no = T.questions.indexOf(q) + 1, a = st.ans[q.id];
+        h += '<div class="q" data-q="' + esc(q.id) + '"><b>' + no + '. ' + esc(q.q) + (q.pts > 1 ? ' <small>(' + q.pts + ')</small>' : '') + '</b>';
+        if(q.kind === 'mc') q.opts.forEach(function(o, j){ h += '<button class="opt' + (Number(a) === j && a !== '' && a != null ? ' on' : '') + '" data-opt="' + esc(q.id) + '|' + j + '">' + esc(o) + '</button>'; });
+        else h += '<textarea data-open="' + esc(q.id) + '" maxlength="1000" aria-label="' + esc(q.q) + '">' + esc(a || '') + '</textarea>';
+        h += '</div>';
+      });
+      h += '<div class="row"><button class="btn ghost" id="back">' + bi('Back', 'ថយក្រោយ') + '</button><button class="btn" id="next">' + bi(st.step === pages.length - 1 ? 'Finish' : 'Next', st.step === pages.length - 1 ? 'បញ្ចប់' : 'បន្ទាប់') + '</button></div></div>';
+    } else if(st.step === pages.length){
+      var m = answered(), all = T.questions.length;
+      h += '<div class="card"><p style="margin:0 0 6px"><b>' + bi('Ready to send?', 'រួចរាល់ដើម្បីផ្ញើហើយឬនៅ?') + '</b></p><p>' + bi('You answered ' + m + ' of ' + all + ' questions.', 'អ្នកបានឆ្លើយ ' + m + ' ពី ' + all + ' សំណួរ។') + '</p>' +
+        (m < all ? '<p class="step">' + bi('You can go back and answer the others, or send it as it is.', 'អ្នកអាចត្រឡប់ទៅឆ្លើយសំណួរផ្សេងទៀត ឬផ្ញើវាតាមដែលមាន។') + '</p>' : '') +
+        '<p class="err" id="sendErr" hidden></p><div class="row"><button class="btn ghost" id="back">' + bi('Back', 'ថយក្រោយ') + '</button><button class="btn" id="send">' + bi('Send my answers', 'ផ្ញើចម្លើយរបស់ខ្ញុំ') + '</button></div></div>';
+    } else {
+      var r = st.result || {}, nm = (st.who && (st.who.name || st.who.nameKh)) || '';
+      h += '<div class="card done" id="doneCard"><div class="big">🎉</div><p style="margin:0"><b>' + bi('Thank you' + (nm ? ', ' + nm : '') + '!', 'អរគុណ' + (nm ? ' ' + nm : '') + '!') + '</b></p>' +
+        (r.level ? '<div class="lvl" id="lvl">' + bi('Level ' + r.level, 'កម្រិត ' + r.level) + '</div><p class="step">' + bi('You scored ' + r.total + ' of ' + r.max + '.', 'អ្នកទទួលបាន ' + r.total + ' ពី ' + r.max + '។') + (r.teacherToMark ? ' ' + bi('A teacher will mark the written answers too.', 'គ្រូនឹងដាក់ពិន្ទុចម្លើយសរសេរផងដែរ។') : '') + '</p>' : '') +
+        '<p>' + bi('Your answers are sent to YDC. A teacher will tell you which class to join.', 'ចម្លើយរបស់អ្នកត្រូវបានផ្ញើទៅ YDC។ គ្រូនឹងប្រាប់អ្នកថាត្រូវចូលថ្នាក់ណា។') + '</p>' +
+        (HERE ? '<button class="btn" id="again">' + bi('Next student', 'សិស្សបន្ទាប់') + '</button>' : '') + '</div>';
+    }
+    app.innerHTML = h; bind(); window.scrollTo(0, 0);
+  }
+  function readWho(){ ['name','nameKh','age','phone','parent','parentPhone'].forEach(function(k){ var el = document.getElementById('w_' + k); if(el) st.who[k] = el.value.trim(); }); keep(); }
+  function bind(){
+    var $ = function(id){ return document.getElementById(id); };
+    ['name','nameKh','age','phone','parent','parentPhone'].forEach(function(k){ var el = $('w_' + k); if(el) el.oninput = readWho; });
+    if($('go')) $('go').onclick = function(){ readWho(); if(!st.who.name && !st.who.nameKh){ $('whoErr').hidden = false; return; } st.site = ($('w_site') || {}).value || ''; st.step = 0; keep(); draw(); };
+    document.querySelectorAll('[data-opt]').forEach(function(b){ b.onclick = function(){ var p = b.getAttribute('data-opt').split('|'); st.ans[p[0]] = Number(p[1]); keep();
+      document.querySelectorAll('[data-opt^="' + p[0] + '|"]').forEach(function(x){ x.classList.toggle('on', x === b); }); }; });
+    document.querySelectorAll('[data-open]').forEach(function(a){ a.oninput = function(){ st.ans[a.getAttribute('data-open')] = a.value; keep(); }; });
+    if($('back')) $('back').onclick = function(){ st.step = Math.max(-1, st.step - 1); keep(); draw(); };
+    if($('next')) $('next').onclick = function(){ st.step++; keep(); draw(); };
+    if($('send')) $('send').onclick = function(){
+      var b = $('send'); b.disabled = true;
+      api('ydcTestSubmit', [TOKEN, st.who, st.ans, st.site || '']).then(function(r){
+        if(r && r.ok){ st.result = r; st.step = pages.length + 1; drop(); draw(); return; }
+        var e = (r && r.err) || '', msg = e === 'too_many' || e === 'full' ? bi('Too many tests were sent from here today — ask a teacher.', 'តេស្តច្រើនពេកត្រូវបានផ្ញើពីទីនេះថ្ងៃនេះ — សូមសួរគ្រូ។') : e === 'name_needed' ? bi('Please go back and write your name.', 'សូមត្រឡប់ទៅសរសេរឈ្មោះរបស់អ្នក។') : bi('It didn’t send. Check the internet and try again.', 'វាមិនបានផ្ញើទេ។ សូមពិនិត្យអ៊ីនធឺណិត ហើយព្យាយាមម្តងទៀត។');
+        $('sendErr').innerHTML = msg; $('sendErr').hidden = false; b.disabled = false;
+      }).catch(function(){ $('sendErr').innerHTML = bi('It didn’t send. Check the internet and try again.', 'វាមិនបានផ្ញើទេ។ សូមពិនិត្យអ៊ីនធឺណិត ហើយព្យាយាមម្តងទៀត។'); $('sendErr').hidden = false; b.disabled = false; });
+    };
+    if($('again')) $('again').onclick = function(){ st = { step:-1, who:{}, ans:{} }; drop(); draw(); };
+  }
+  if(!TOKEN){ app.innerHTML = '<div class="card"><p class="err">' + bi('This link isn’t complete — ask YDC for the test link.', 'តំណនេះមិនពេញលេញទេ — សូមសួរ YDC សម្រាប់តំណតេស្ត។') + '</p></div>'; return; }
+  api('ydcTestOpen', [TOKEN]).then(function(r){
+    if(!r || !r.ok){ app.innerHTML = '<div class="card"><p class="err">' + (r && r.err === 'no_test' ? bi('The test isn’t ready yet.', 'តេស្តមិនទាន់រួចរាល់ទេ។') : bi('This link isn’t working any more — ask YDC for a new one.', 'តំណនេះលែងដំណើរការហើយ — សូមសួរ YDC សម្រាប់តំណថ្មី។')) + '</p></div>'; return; }
+    T = r; build();
+    if(r.title) document.getElementById('title').textContent = r.title;
+    if(r.intro) document.getElementById('intro').textContent = r.intro;
+    if(st.step > pages.length) st = { step:-1, who:{}, ans:{} };
+    draw();
+  }).catch(function(){ app.innerHTML = '<div class="card"><p class="err">' + bi('No internet — try again when you’re online.', 'គ្មានអ៊ីនធឺណិត — សូមព្យាយាមម្តងទៀតពេលមានអ៊ីនធឺណិត។') + '</p></div>'; });
+})();
+</script>
+</body>
+</html>

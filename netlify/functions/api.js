@@ -20590,6 +20590,37 @@ async function cafeWeekCups(username, pin, date, x) {
   await cafeSync_(s.campus, d);
   return cafeAnswer_(s, d);
 }
+/* The till's own report for a year (Dec 2026, Andrew: "here's the report for our cafe from this year … add this into the metrics for the
+   cafe … good for our annual report"): HangPopok's "Detail Report by Product" — its dates, cups sold, total profit and the cups of each
+   kind (Ice, Hot, Blended…) — kept as settings.yearReports[year] on cafe:<campus> = {from, to, cups, profit, kinds:[{name, cups}], note,
+   by, byName, at}. The cafe team writes it (null takes it away). It is the year's figure from the till, kept beside the weeks the app
+   counted — never added into the weekly entries, so nothing is counted twice; the Cafe's Dashboard (Year) and the year's recap read it. */
+async function cafeYearReport(username, pin, year, rec) {
+  const s = await verifyStaff_(username, pin);
+  if (!s) return { ok: false };
+  if (!canCafe_(s)) return { ok: false, err: 'not_authorized' };
+  const y = Math.round(Number(year)), now = Number(baseToday_().slice(0, 4));
+  if (!(y >= 2024 && y <= now)) return { ok: false, err: 'bad_year' };
+  let row = null;
+  if (rec !== null) {
+    const r = rec && typeof rec === 'object' ? rec : {};
+    const blank = function (v) { return v === '' || v == null; };
+    const cups = blank(r.cups) ? null : finiteNum_(r.cups, 0, 1e7), profit = blank(r.profit) ? null : finiteNum_(r.profit, -1e8, 1e8);
+    if ((!blank(r.cups) && cups == null) || (!blank(r.profit) && profit == null)) return { ok: false, err: 'bad_number' };
+    const from = isoDate_(r.from), to = isoDate_(r.to);
+    const kinds = (Array.isArray(r.kinds) ? r.kinds : []).map(function (k) { const n = finiteNum_(k && k.cups, 0, 1e7), name = String(str_(k && k.name, 40) || '').trim(); return name && n != null ? { name: name, cups: Math.round(n) } : null; }).filter(Boolean).slice(0, 8);
+    if (cups == null && profit == null && !kinds.length) return { ok: false, err: 'bad_number' };
+    row = { from: from && from.slice(0, 4) === String(y) ? from : '', to: to && to.slice(0, 4) === String(y) && (!from || to >= from) ? to : '',
+      cups: cups == null ? null : Math.round(cups), profit: profit == null ? null : Math.round(profit * 100) / 100, kinds: kinds,
+      note: String(str_(r.note, 400) || '').trim(), by: s.id, byName: s.name || '', at: new Date().toISOString() };
+  }
+  await mutateKey_('cafe:' + s.campus, {}, function (st) {
+    st.yearReports = st.yearReports && typeof st.yearReports === 'object' && !Array.isArray(st.yearReports) ? st.yearReports : {};
+    if (row) st.yearReports[String(y)] = row; else delete st.yearReports[String(y)];
+    return { ok: true };
+  });
+  return Object.assign(await cafeAnswer_(s, baseToday_()), { saved: String(y) });
+}
 /* An event the cafe hosted that day: a kind (game night, music / open mic, other) and an optional name; removeId takes one off */
 function cafeEvent(username, pin, date, ev, removeId) {
   return cafeDayChange_(username, pin, date, function (day, st, s) {
@@ -21157,7 +21188,7 @@ const SCHOOL_TOOL = {
 };
 const SCHOOL_TAG = 'tool:school';
 const SCHOOL_MAX = { locations: 40, classes: 80, students: 800, tests: 1500, payments: 6000, events: 400, terms: 12, papers: 6 };
-const SCHOOL_PHOTO_MAX_B64 = 400 * 1024, SCHOOL_THUMB_MAX_B64 = 40 * 1024, SCHOOL_ROLL_DAYS = 14, SCHOOL_ROLL_KEEP = 420;
+const SCHOOL_PHOTO_MAX_B64 = 400 * 1024, SCHOOL_THUMB_MAX_B64 = 40 * 1024, SCHOOL_ROLL_DAYS = 14, SCHOOL_ROLL_KEEP = 1500;   // kept four years: a school's history (and YDC's brought-in roll) stays
 const SCHOOL_KINDS = ['settings', 'location', 'class', 'student', 'test', 'payment', 'event'];
 const SCHOOL_BLANK = { settings: {}, locations: [], classes: [], students: [], tests: [], payments: [], events: [], units: {}, grades: {} };
 function schoolConf_(dept, ministry) { const k = String(dept || '') + '|' + String(ministry || ''); return Object.prototype.hasOwnProperty.call(SCHOOL_TOOL, k) ? SCHOOL_TOOL[k] : null; }
@@ -21194,7 +21225,9 @@ function schSettings_(st) {
   st = st && typeof st === 'object' ? st : {};
   const pm = Math.round(Number(st.passMark));
   const fee = st.fee && typeof st.fee === 'object' ? st.fee : {};
+  const run = (Array.isArray(st.runLevels) ? st.runLevels : []).map(Number).filter(function (n, i, a) { return n >= 1 && n <= 12 && Math.round(n) === n && a.indexOf(n) === i; }).sort(function (a, b) { return a - b; });
   return { passMark: pm >= 1 && pm <= 100 ? pm : 50, count: st.count === true,   // count: an optIn school's numbers come from the tool (its leader's switch)
+    runLevels: run,   // YDC: the levels taught now ([] = not said; the page then reads 5 and 9, as the old app filtered)
     fee: { amount: schMoney_(fee.amount) || 0, per: fee.per === 'term' ? 'term' : 'month' },
     terms: (Array.isArray(st.terms) ? st.terms : []).map(function (x) {
       const from = schDate_(x && x.from), to = schDate_(x && x.to), name = schText_(x && x.name, 40);
@@ -21230,7 +21263,12 @@ const SCH_CLEAN = {
       notes: schText_(r.notes, 1000),
       fee: { mode: mode, amount: mode === 'discount' ? (schMoney_(fee.amount) || 0) : 0 },
       faith: { disc: schDate_(f.disc), church: schDate_(f.church), salv: schDate_(f.salv), bapt: schDate_(f.bapt) },
-      hasPhoto: !!(old && old.hasPhoto) };
+      hasPhoto: !!(old && old.hasPhoto),
+      // YDC (Dec 2026): each student's own English level, their phone and age; the placement test that placed them and the old
+      // app's id (`src`) are set only by ydcTestPlace / schoolImport and kept through an edit
+      level: (function () { const lv = Math.round(Number(r.level)); return lv >= 1 && lv <= SCH_LEVELS ? lv : (r.level === undefined && old && old.level) || 0; })(),
+      phone: schText_(r.phone, 30), age: (function () { const a = Math.round(Number(r.age)); return a >= 3 && a <= 99 ? a : 0; })(),
+      test: old && old.test ? old.test : undefined, src: old && old.src ? old.src : undefined };
   },
   test: function (r, doc, staff, campus, old) {
     const subject = schText_(r.subject, 60); if (!subject) return { err: 'subject_needed' };
@@ -21435,6 +21473,285 @@ async function schoolGrade(username, pin, scope, quarter, studentId, rec) {
    or one of a test's marked papers (kind 'paper', id = the test; a new photo each time, six at most).
    base64 null takes it off (for a paper: `photoId` names which). */
 function schB64_(v, max) { return typeof v === 'string' && v.length >= 100 && v.length <= max && /^[A-Za-z0-9+/=]+$/.test(v); }
+/* ---- YDC's English level test (Dec 2026, Andrew: "an online testing … to test what level English they are in … right now we only
+   run 2 levels, level 9 and …") — the page's beta part 'ydcgrades'. One test per school: blob ydcTest:<school key> = {test:{title,
+   intro, questions:[{id, sec, q, kind 'mc'|'open', opts, a, pts}], bands:[{min, level}], show}, link:{token, at, by} | null,
+   results:[{id, name, nameKh, age, phone, parent, parentPhone, at, answers, mc, teacher, total, max, status open|placed, studentId}],
+   ips:{date, n:{hash:count}}}. A student takes it from a link anyone can open (public/ydctest.html?t=<token>, ydcTestOpen /
+   ydcTestSubmit — the right answers never leave the server, the score is worked out here); the school's staff read the results and
+   place each one as a student (ydcTestPlace). ydcTestLinks = {token: school key} finds the test from its link. */
+const YT_MAX = { questions: 150, opts: 6, bands: 12, results: 400, open: 300, perIp: 25, text: 400, answer: 1000 };
+function ytKey_(g) { return 'ydcTest:' + g.key; }
+function ytDoc_(raw) {
+  const d = raw && typeof raw === 'object' && !Array.isArray(raw) ? raw : {};
+  return { test: d.test && typeof d.test === 'object' ? d.test : { title: '', intro: '', questions: [], bands: [], show: false },
+    link: d.link && d.link.token ? d.link : null, results: Array.isArray(d.results) ? d.results : [], ips: d.ips && typeof d.ips === 'object' ? d.ips : {} };
+}
+function ytCleanTest_(t) {
+  t = t && typeof t === 'object' ? t : {};
+  const seen = {};
+  const qs = (Array.isArray(t.questions) ? t.questions : []).slice(0, YT_MAX.questions).map(function (x) {
+    x = x && typeof x === 'object' ? x : {};
+    const q = schText_(x.q, YT_MAX.text); if (!q) return null;
+    let id = typeof x.id === 'string' && /^[a-z0-9]{1,24}$/.test(x.id) && !seen[x.id] ? x.id : schId_('q'); seen[id] = 1;
+    const opts = (Array.isArray(x.opts) ? x.opts : []).map(function (o) { return schText_(o, 200); }).filter(Boolean).slice(0, YT_MAX.opts);
+    const pts = Math.round(Number(x.pts)); const p = pts >= 1 && pts <= 20 ? pts : 1;
+    if (x.kind === 'open' || opts.length < 2) return { id: id, sec: schText_(x.sec, 60), q: q, kind: 'open', opts: [], a: -1, pts: p };
+    const a = Math.round(Number(x.a));
+    return { id: id, sec: schText_(x.sec, 60), q: q, kind: 'mc', opts: opts, a: a >= 0 && a < opts.length ? a : 0, pts: p };
+  }).filter(Boolean);
+  const bands = (Array.isArray(t.bands) ? t.bands : []).map(function (b) {
+    const min = Math.round(Number(b && b.min)), lv = Math.round(Number(b && b.level));
+    return isFinite(min) && min >= 0 && min <= 3000 && lv >= 1 && lv <= SCH_LEVELS ? { min: min, level: lv } : null;
+  }).filter(Boolean).sort(function (a, b) { return a.min - b.min; }).filter(function (b, i, a) { return !i || a[i - 1].min !== b.min; }).slice(0, YT_MAX.bands);
+  return { title: schText_(t.title, 80), intro: schText_(t.intro, 1000), questions: qs, bands: bands, show: t.show === true };
+}
+function ytMax_(test) { return (test.questions || []).reduce(function (n, q) { return n + q.pts; }, 0); }
+function ytScore_(test, r) {
+  let mc = 0, teach = 0;
+  (test.questions || []).forEach(function (q) {
+    if (q.kind === 'mc') { if (r.answers && Number(r.answers[q.id]) === q.a && r.answers[q.id] !== '' && r.answers[q.id] != null) mc += q.pts; }
+    else { const v = Number(r.teacher && r.teacher[q.id]); if (isFinite(v) && v > 0) teach += Math.min(v, q.pts); }
+  });
+  return { mc: mc, total: mc + teach, max: ytMax_(test) };
+}
+function ytLevel_(test, total) { let lv = 0; (test.bands || []).forEach(function (b) { if (total >= b.min) lv = b.level; }); return lv; }
+function ytOut_(doc, g) {
+  return { ok: true, test: doc.test, link: doc.link ? doc.link.token : '', canSetup: g.setup,
+    results: doc.results.map(function (r) { const sc = ytScore_(doc.test, r); return Object.assign({}, r, sc, { level: ytLevel_(doc.test, sc.total) }); }) };
+}
+async function ydcTestGet(username, pin, scope) {
+  const g = await schoolGate_(username, pin, scope); if (g.out) return g.out;
+  return ytOut_(ytDoc_(await readJSON(ytKey_(g), {})), g);
+}
+async function ydcTestSave(username, pin, scope, test) {
+  const g = await schoolGate_(username, pin, scope); if (g.out) return g.out;
+  if (!g.setup) return { ok: false, err: 'not_setup' };
+  const t = ytCleanTest_(test);
+  const res = await mutateKey_(ytKey_(g), {}, function (raw) { const d = ytDoc_(raw); Object.assign(raw, d); raw.test = Object.assign(t, { by: g.s.id, at: new Date().toISOString() }); return { ok: true }; });
+  if (!res || res.ok === false) return res || { ok: false, err: 'busy' };
+  return ydcTestGet(username, pin, scope);
+}
+async function ydcTestLink(username, pin, scope, fresh) {
+  const g = await schoolGate_(username, pin, scope); if (g.out) return g.out;
+  if (fresh && !g.setup) return { ok: false, err: 'not_setup' };
+  const token = crypto.randomBytes(16).toString('hex');
+  let old = '';
+  const res = await mutateKey_(ytKey_(g), {}, function (raw) {
+    const d = ytDoc_(raw); Object.assign(raw, d);
+    if (raw.link && !fresh) return { ok: true };
+    old = raw.link ? raw.link.token : '';
+    raw.link = { token: token, at: new Date().toISOString(), by: g.s.id };
+    return { ok: true, made: true };
+  });
+  if (!res || res.ok === false) return res || { ok: false, err: 'busy' };
+  if (res.made) await mutateKey_('ydcTestLinks', {}, function (m) { if (old) delete m[old]; m[token] = g.key; return { ok: true }; });
+  return ydcTestGet(username, pin, scope);
+}
+async function ytFind_(token) {
+  if (typeof token !== 'string' || !/^[0-9a-f]{32}$/.test(token)) return null;
+  const m = await readJSON('ydcTestLinks', {}); const key = m && typeof m[token] === 'string' ? m[token] : '';
+  if (!key) return null;
+  const doc = ytDoc_(await readJSON('ydcTest:' + key, {}));
+  return doc.link && doc.link.token === token ? { key: key, doc: doc } : null;
+}
+async function ydcTestOpen(token) {
+  const f = await ytFind_(token); if (!f) return { ok: false, err: 'not_found' };
+  const t = f.doc.test;
+  if (!(t.questions || []).length) return { ok: false, err: 'no_test' };
+  return { ok: true, campus: f.key.split(':')[0], title: t.title, intro: t.intro, show: !!t.show, max: ytMax_(t),
+    questions: t.questions.map(function (q) { return { id: q.id, sec: q.sec, q: q.q, kind: q.kind, opts: q.opts, pts: q.pts }; }) };
+}
+async function ydcTestSubmit(token, who, answers, website) {
+  const f = await ytFind_(token); if (!f) return { ok: false, err: 'not_found' };
+  if (website) return { ok: true };   // a robot filled the hidden box
+  const w = who && typeof who === 'object' ? who : {};
+  const name = schText_(w.name, 80), nameKh = schText_(w.nameKh, 80);
+  if (!name && !nameKh) return { ok: false, err: 'name_needed' };
+  const t = f.doc.test, ans = {}, a = answers && typeof answers === 'object' && !Array.isArray(answers) ? answers : {};
+  (t.questions || []).forEach(function (q) {
+    const v = a[q.id]; if (v === '' || v == null) return;
+    if (q.kind === 'mc') { const n = Math.round(Number(v)); if (n >= 0 && n < q.opts.length) ans[q.id] = n; }
+    else { const s = schText_(v, YT_MAX.answer); if (s) ans[q.id] = s; }
+  });
+  const ipHash = crypto.createHash('sha256').update('yt|' + clientIp_()).digest('hex').slice(0, 16), today = baseToday_();
+  const age = Math.round(Number(w.age));
+  const row = { id: schId_('r'), name: name, nameKh: nameKh, age: age >= 3 && age <= 99 ? age : 0, phone: schText_(w.phone, 30), parent: schText_(w.parent, 80),
+    parentPhone: schText_(w.parentPhone, 30), at: new Date().toISOString(), answers: ans, teacher: {}, status: 'open' };
+  const res = await mutateKey_('ydcTest:' + f.key, {}, function (raw) {
+    const d = ytDoc_(raw); Object.assign(raw, d);
+    if (!raw.link || raw.link.token !== token) return { abort: true, ok: false, err: 'not_found' };
+    if (raw.ips.date !== today) raw.ips = { date: today, n: {} };
+    if ((raw.ips.n[ipHash] || 0) >= YT_MAX.perIp) return { abort: true, ok: false, err: 'too_many' };
+    if (raw.results.filter(function (r) { return r.status === 'open'; }).length >= YT_MAX.open) return { abort: true, ok: false, err: 'full' };
+    raw.ips.n[ipHash] = (raw.ips.n[ipHash] || 0) + 1;
+    raw.results.push(row);
+    while (raw.results.length > YT_MAX.results) { const i = raw.results.findIndex(function (r) { return r.status !== 'open'; }); if (i === -1) break; raw.results.splice(i, 1); }
+    return { ok: true };
+  });
+  if (!res || res.ok === false) return res || { ok: false, err: 'busy' };
+  if (!t.show) return { ok: true };
+  const sc = ytScore_(t, row);
+  return { ok: true, total: sc.mc, max: sc.max, level: ytLevel_(t, sc.mc), teacherToMark: (t.questions || []).some(function (q) { return q.kind === 'open'; }) };
+}
+async function ydcTestMark(username, pin, scope, id, teacher) {
+  const g = await schoolGate_(username, pin, scope); if (g.out) return g.out;
+  const res = await mutateKey_(ytKey_(g), {}, function (raw) {
+    const d = ytDoc_(raw); Object.assign(raw, d);
+    const r = raw.results.find(function (x) { return x && x.id === id; }); if (!r) return { abort: true, ok: false, err: 'not_found' };
+    const tm = {}, src = teacher && typeof teacher === 'object' ? teacher : {};
+    (raw.test.questions || []).forEach(function (q) { if (q.kind !== 'open') return; const v = Number(src[q.id]); if (src[q.id] !== '' && src[q.id] != null && isFinite(v) && v >= 0) tm[q.id] = Math.min(Math.round(v * 2) / 2, q.pts); });
+    r.teacher = tm; r.markedBy = g.s.id; r.markedAt = new Date().toISOString();
+    return { ok: true };
+  });
+  if (!res || res.ok === false) return res || { ok: false, err: 'busy' };
+  return ydcTestGet(username, pin, scope);
+}
+async function ydcTestDelete(username, pin, scope, id) {
+  const g = await schoolGate_(username, pin, scope); if (g.out) return g.out;
+  const res = await mutateKey_(ytKey_(g), {}, function (raw) {
+    const d = ytDoc_(raw); Object.assign(raw, d);
+    const i = raw.results.findIndex(function (x) { return x && x.id === id; }); if (i === -1) return { abort: true, ok: false, err: 'not_found' };
+    raw.results.splice(i, 1); return { ok: true };
+  });
+  if (!res || res.ok === false) return res || { ok: false, err: 'busy' };
+  return ydcTestGet(username, pin, scope);
+}
+/* place a result: a new student made from it, or one already in the school ({studentId}); their level and class follow */
+async function ydcTestPlace(username, pin, scope, id, how) {
+  const g = await schoolGate_(username, pin, scope); if (g.out) return g.out;
+  const h = how && typeof how === 'object' ? how : {};
+  const tdoc = ytDoc_(await readJSON(ytKey_(g), {}));
+  const r = tdoc.results.find(function (x) { return x && x.id === id; }); if (!r) return { ok: false, err: 'not_found' };
+  const sc = ytScore_(tdoc.test, r), qual = ytLevel_(tdoc.test, sc.total);
+  const lv = Math.round(Number(h.level)), level = lv >= 1 && lv <= SCH_LEVELS ? lv : qual;
+  let sid = '';
+  const res = await mutateKey_('school:' + g.key, {}, function (raw) {
+    const doc = schDoc_(raw); Object.keys(doc).forEach(function (k) { raw[k] = doc[k]; });
+    if (h.classId && !raw.classes.some(function (c) { return c.id === h.classId; })) return { abort: true, ok: false, err: 'bad_class' };
+    const test = { rid: r.id, at: r.at.slice(0, 10), score: sc.total, max: sc.max, qualifies: qual };
+    const now = new Date().toISOString();
+    if (h.studentId) {
+      const s = raw.students.find(function (x) { return x.id === h.studentId; }); if (!s) return { abort: true, ok: false, err: 'bad_student' };
+      s.test = test; if (level) s.level = level; if (h.classId) s.classId = h.classId; s.at = now; s.editedBy = g.s.id; sid = s.id;
+      return { ok: true };
+    }
+    if (raw.students.length >= SCHOOL_MAX.students) return { abort: true, ok: false, err: 'too_many' };
+    sid = schId_('st');
+    raw.students.push({ id: sid, kh: r.nameKh || '', en: r.name || '', sex: '', dob: '', village: '', guardian: r.parent || '', guardianPhone: r.parentPhone || '',
+      classId: h.classId || '', start: baseToday_(), status: 'active', leftOn: '', notes: '', fee: { mode: 'full', amount: 0 },
+      faith: { disc: '', church: '', salv: '', bapt: '' }, hasPhoto: false, level: level || 0, phone: r.phone || '', age: r.age || 0, test: test,
+      created: now, by: g.s.id, at: now, editedBy: g.s.id });
+    return { ok: true };
+  });
+  if (!res || res.ok === false) return res || { ok: false, err: 'busy' };
+  await mutateKey_(ytKey_(g), {}, function (raw) { const d = ytDoc_(raw); Object.assign(raw, d); const x = raw.results.find(function (y) { return y && y.id === id; }); if (x) { x.status = 'placed'; x.studentId = sid; x.placedAt = new Date().toISOString(); x.placedBy = g.s.id; } return { ok: true }; });
+  await schoolSyncSafe_(g);
+  return Object.assign(await schoolOut_(g), { placed: sid, ydTest: await ydcTestGet(username, pin, scope) });
+}
+/* ---- Bringing in YDC's old app (Lovable) — Dec 2026, Andrew: "transfer the data like the students and their information and the
+   attendance and grade". The page reads the files Lovable exports (its CSVs, or their zip) on the phone and sends them here, so the
+   records never pass through anyone else. Students by their old id (`src`, so bringing them in again adds nothing twice), each in a
+   class for their level (made when there is none); each day's attendance, homework and quiz into the roll; unit tests and quarter
+   grades into the quarters of the year chosen (the old app's quarters had no year); payments by their old id. What is already here
+   is never written over. */
+const YI_MAX = { students: 800, daily: 60000, units: 3200, grades: 3200, payments: 6000 };
+function yiId_(v) { return typeof v === 'string' && /^[A-Za-z0-9-]{4,64}$/.test(v) ? v : ''; }
+async function schoolImport(username, pin, scope, p) {
+  const g = await schoolGate_(username, pin, scope); if (g.out) return g.out;
+  if (!g.setup) return { ok: false, err: 'not_setup' };
+  p = p && typeof p === 'object' ? p : {};
+  const year = Math.round(Number(p.year)), now = Number(baseToday_().slice(0, 4));
+  if (!(year >= 2024 && year <= now + 1)) return { ok: false, err: 'bad_year' };
+  const arr = function (k) { return (Array.isArray(p[k]) ? p[k] : []).slice(0, YI_MAX[k]); };
+  const stuIn = arr('students'), dayIn = arr('daily'), unitIn = arr('units'), gradeIn = arr('grades'), payIn = arr('payments');
+  const count = { students: 0, studentsKept: 0, classes: 0, days: 0, units: 0, grades: 0, payments: 0, skipped: 0 };
+  const map = {}, classOf = {};
+  const res = await mutateKey_('school:' + g.key, {}, function (raw) {
+    const doc = schDoc_(raw); Object.keys(doc).forEach(function (k) { raw[k] = doc[k]; });
+    const nowIso = new Date().toISOString();
+    let loc = raw.locations[0];
+    if (!loc) { loc = { id: schId_('lo'), name: 'YDC', notes: '', created: nowIso, by: g.s.id, at: nowIso }; raw.locations.push(loc); }
+    function classFor(lv) {
+      let c = raw.classes.find(function (x) { return lv ? x.level === lv : true; });
+      if (!c && lv) { if (raw.classes.length >= SCHOOL_MAX.classes) return raw.classes[0] || null;
+        c = { id: schId_('cl'), name: 'Level ' + lv, locationId: loc.id, teacherId: '', teacherName: '', days: [1, 2, 3, 4, 5], time: '', end: '', level: lv, created: nowIso, by: g.s.id, at: nowIso };
+        raw.classes.push(c); count.classes++; }
+      return c || null;
+    }
+    raw.students.forEach(function (s) { if (s.src) map[s.src] = s.id; });
+    stuIn.forEach(function (x) {
+      x = x && typeof x === 'object' ? x : {}; const oid = yiId_(x.oid); if (!oid) { count.skipped++; return; }
+      if (map[oid]) { count.studentsKept++; return; }
+      const en = schText_(x.en, 80), kh = schText_(x.kh, 80); if (!en && !kh) { count.skipped++; return; }
+      if (raw.students.length >= SCHOOL_MAX.students) { count.skipped++; return; }
+      const lv = Math.round(Number(x.level)), level = lv >= 1 && lv <= SCH_LEVELS ? lv : 0, c = classFor(level), age = Math.round(Number(x.age));
+      const id = schId_('st'); map[oid] = id;
+      raw.students.push({ id: id, kh: kh, en: en, sex: ['m', 'f'].indexOf(x.sex) > -1 ? x.sex : '', dob: schDate_(x.dob), village: schText_(x.village, 80),
+        guardian: schText_(x.guardian, 80), guardianPhone: schText_(x.guardianPhone, 30), classId: c ? c.id : '', start: schDate_(x.start) || baseToday_(),
+        status: 'active', leftOn: '', notes: schText_(x.notes, 1000), fee: { mode: 'full', amount: 0 }, faith: { disc: '', church: '', salv: '', bapt: '' },
+        hasPhoto: false, level: level, phone: schText_(x.phone, 30), age: age >= 3 && age <= 99 ? age : 0, src: oid, created: nowIso, by: g.s.id, at: nowIso, editedBy: g.s.id });
+      count.students++;
+    });
+    raw.students.forEach(function (s) { classOf[s.id] = s.classId; });
+    const q = function (v) { const m = /^Q([1-4])$/.exec(String(v || '').trim()); return m ? year + '-Q' + m[1] : ''; };
+    unitIn.forEach(function (x) {
+      const sid = map[yiId_(x && x.oid)], qq = q(x && x.quarter); if (!sid || !qq) { count.skipped++; return; }
+      const u = (Array.isArray(x.u) ? x.u : []).slice(0, 4).map(function (v) { const n = schScore_(v, 50); return n === undefined ? null : n; });
+      while (u.length < 4) u.push(null);
+      if (u.every(function (v) { return v == null; })) return;
+      const book = raw.units[qq] || (raw.units[qq] = {}); if (book[sid]) return;
+      book[sid] = u; count.units++;
+    });
+    gradeIn.forEach(function (x) {
+      const sid = map[yiId_(x && x.oid)], qq = q(x && x.quarter); if (!sid || !qq) { count.skipped++; return; }
+      const book = raw.grades[qq] || (raw.grades[qq] = {}); if (book[sid]) return;
+      const out = {};
+      Object.keys(SCH_GRADE_MAX).forEach(function (k) { const pc = Number(x.pct && x.pct[k]); if (x.pct && x.pct[k] !== '' && x.pct[k] != null && isFinite(pc) && pc >= 0 && pc <= 100) out[k] = Math.round(pc / 100 * SCH_GRADE_MAX[k] * 10) / 10; });
+      const c = schText_(x.comment, 600); if (c) out.comment = c;
+      if (!Object.keys(out).length) return;
+      out.by = g.s.id; out.at = nowIso; out.src = 'import'; book[sid] = out; count.grades++;
+    });
+    const paid = {}; raw.payments.forEach(function (x) { if (x.src) paid[x.src] = 1; });
+    payIn.forEach(function (x) {
+      x = x && typeof x === 'object' ? x : {}; const oid = yiId_(x.oid), sid = map[yiId_(x.sid)];
+      const amount = schMoney_(x.amount), date = schDate_(x.date);
+      if (!sid || !amount || !date) { count.skipped++; return; }
+      if (oid && paid[oid]) return;
+      if (raw.payments.length >= SCHOOL_MAX.payments) { count.skipped++; return; }
+      const note = schText_(x.note, 200);
+      raw.payments.push({ id: schId_('pa'), studentId: sid, amount: amount, date: date, method: /\baba\b/i.test(note) ? 'aba' : 'cash', period: date.slice(0, 7), note: note,
+        src: oid || undefined, created: nowIso, by: g.s.id, at: nowIso, editedBy: g.s.id });
+      if (oid) paid[oid] = 1; count.payments++;
+    });
+    return { ok: true };
+  });
+  if (!res || res.ok === false) return res || { ok: false, err: 'busy' };
+  if (dayIn.length) {
+    const keep = addDays_(baseToday_(), -SCHOOL_ROLL_KEEP), today = baseToday_();
+    await mutateKey_('schoolRoll:' + g.key, { rolls: {} }, function (raw) {
+      if (!raw.rolls || typeof raw.rolls !== 'object' || Array.isArray(raw.rolls)) raw.rolls = {};
+      dayIn.forEach(function (x) {
+        x = x && typeof x === 'object' ? x : {};
+        const sid = map[yiId_(x.oid)], d = schDate_(x.date), cl = sid && classOf[sid];
+        if (!sid || !d || !cl || d < keep || d > today) { count.skipped++; return; }
+        const k = cl + '|' + d, row = raw.rolls[k] || (raw.rolls[k] = { classId: cl, date: d, marks: {}, by: g.s.id, at: new Date().toISOString(), src: 'import' });
+        if (!row.marks) row.marks = {};
+        let did = false;
+        if (['p', 'a', 'l', 'e'].indexOf(x.mark) > -1 && !row.marks[sid]) { row.marks[sid] = x.mark; did = true; }
+        [['hw', x.hw], ['qz', x.qz]].forEach(function (pr) {
+          const n = schScore_(pr[1], 10); if (n == null || n === undefined) return;
+          const b = row[pr[0]] || (row[pr[0]] = {}); if (b[sid] == null) { b[sid] = n; did = true; }
+        });
+        if (!Object.keys(row.marks).length && !row.hw && !row.qz) delete raw.rolls[k];
+        if (did) count.days++;
+      });
+      return { ok: true };
+    });
+  }
+  await schoolSyncSafe_(g);
+  return Object.assign(await schoolOut_(g), { imported: count });
+}
 async function schoolPhoto(username, pin, scope, kind, id, base64, thumb, photoId) {
   const g = await schoolGate_(username, pin, scope); if (g.out) return g.out;
   if (kind !== 'student' && kind !== 'paper') return { ok: false, err: 'bad_kind' };
@@ -26497,6 +26814,7 @@ const HANDLERS = {
   adminBookAudio: function (a) { return adminBookAudio(a[0], a[1], a[2], a[3]); },
   cafePos: function (a) { return cafePos(a[0], a[1], a[2], a[3]); },
   cafeWeekCups: function (a) { return cafeWeekCups(a[0], a[1], a[2], a[3]); },
+  cafeYearReport: function (a) { return cafeYearReport(a[0], a[1], a[2], a[3]); },
   cafeEvent: function (a) { return cafeEvent(a[0], a[1], a[2], a[3], a[4]); },
   cafeEventsGet: function (a) { return cafeEventsGet(a[0], a[1]); },
   cafeEventPlan: function (a) { return cafeEventPlan(a[0], a[1], a[2], a[3]); },
@@ -26974,6 +27292,15 @@ const HANDLERS = {
   schoolRoll: function (a) { return schoolRoll(a[0], a[1], a[2], a[3], a[4], a[5], a[6], a[7]); },
   schoolUnits: function (a) { return schoolUnits(a[0], a[1], a[2], a[3], a[4], a[5]); },
   schoolGrade: function (a) { return schoolGrade(a[0], a[1], a[2], a[3], a[4], a[5]); },
+  ydcTestGet: function (a) { return ydcTestGet(a[0], a[1], a[2]); },
+  ydcTestSave: function (a) { return ydcTestSave(a[0], a[1], a[2], a[3]); },
+  ydcTestLink: function (a) { return ydcTestLink(a[0], a[1], a[2], a[3]); },
+  ydcTestOpen: function (a) { return ydcTestOpen(a[0]); },
+  ydcTestSubmit: function (a) { return ydcTestSubmit(a[0], a[1], a[2], a[3]); },
+  ydcTestMark: function (a) { return ydcTestMark(a[0], a[1], a[2], a[3], a[4]); },
+  ydcTestDelete: function (a) { return ydcTestDelete(a[0], a[1], a[2], a[3]); },
+  ydcTestPlace: function (a) { return ydcTestPlace(a[0], a[1], a[2], a[3], a[4]); },
+  schoolImport: function (a) { return schoolImport(a[0], a[1], a[2], a[3]); },
   schoolPhoto: function (a) { return schoolPhoto(a[0], a[1], a[2], a[3], a[4], a[5], a[6], a[7]); },
   schoolPhotoGet: function (a) { return schoolPhotoGet(a[0], a[1], a[2], a[3]); },
   cafeOpen: function (a) { return cafeOpen(a[0], a[1], a[2], a[3]); },

@@ -172,6 +172,13 @@ const txt = p => p.$eval('#main', e => e.innerText);
   await page.screenshot({ path: OUT + '/cafe-dash-quarter.png', fullPage: true });
   await page.click('[data-cafeper="year"]'); await page.waitForTimeout(300);
   ok('Year: the year so far and a table of quarters', !!(await page.$('#cafeYear table')) && (await page.$$('#cafeYear thead th')).length === 6);
+  ok('Year: a place for the till’s report for the year', !!(await page.$('#cafeTill #ctOpen')));
+  await page.click('#ctOpen'); await page.waitForSelector('#ctSave');
+  ok('… it starts with Ice, Hot and Blended to fill in', (await page.$$eval('[data-ctk$="|name"]', i => i.map(x => x.value).join())) === 'Ice,Hot,Blended');
+  for (const [sel, v] of [['#ctCups', '1200'], ['#ctProfit', '2500.5'], ['[data-ctk="0|cups"]', '900'], ['[data-ctk="1|cups"]', '250'], ['[data-ctk="2|cups"]', '50']]) { await page.fill(sel, v); await page.dispatchEvent(sel, 'input'); }
+  await page.click('#ctSave'); await page.waitForSelector('#ctCupsN');
+  ok('… saved: the cups, the profit and each kind with its share', (await page.$eval('#ctCupsN', e => e.textContent)) === '1,200' && /\$2,500\.50/.test(await page.$eval('#ctProfitN', e => e.textContent)) && /75%/.test(await page.$eval('[data-ctkind="Ice"]', e => e.innerText)));
+  await page.screenshot({ path: OUT + '/cafe-year-report.png', fullPage: true });
   { const y0 = await page.evaluate(() => thisWeekYear()), yrs = await page.$$eval('[data-cafeyr]', b => b.map(x => Number(x.getAttribute('data-cafeyr'))));
     ok('a year at a time: from 2024 to next year, this year marked', yrs[0] === 2024 && yrs[yrs.length - 1] === y0 + 1 && !!(await page.$(`[data-cafeyr="${y0}"].blue`)), yrs.join());
     await page.click(`[data-cafeyr="${y0 + 1}"]`); await page.waitForTimeout(250);

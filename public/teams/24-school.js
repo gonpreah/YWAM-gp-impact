@@ -9,7 +9,7 @@
    One schoolBoard load per open (S.sch), every save answers with the whole board again. The roll is
    kept on this phone when there is no connection (the offline queue, 01-core.js) and sent later.
    Children's details: only the ministry's own people see any of it. */
-var SCH_TABS=['sctoday','scstu','sctest','scgrade','scpay','scdash'];
+var SCH_TABS=['sctoday','scstu','sctest','scgrade','scplace','scpay','scdash'];
 function isSchoolMinistry_(dept, min){ return typeof schoolToolFor==='function' && !!schoolToolFor(dept, min); }
 /* a community school (SCHOOL_TOOL optIn — Ponlork School, LTN, Sry Noi, GP Education): its page still opens on the shared
    Today and keeps its Scorecard — every metric typed as before — with the school tool's tabs between them. The tool
@@ -17,8 +17,10 @@ function isSchoolMinistry_(dept, min){ return typeof schoolToolFor==='function' 
 function schOptIn_(dept, min){ var c=typeof schoolToolFor==='function' ? schoolToolFor(dept, min) : null; return !!(c && c.optIn); }
 function schTabs_(sel){
   var own=[['sctoday',t('Today')],['scstu',t('Students')],['sctest',t('Tests')],['scpay',t('Payments')],['scdash',t('Dashboard')]];
-  if(sel && isYdcMin_(sel.dept, sel.min) && ydTrackOn_()) own.splice(3, 0, ['scgrade',yd_('tab')]);   // YDC's classroom tracking, in beta (end of this file)
-  if(sel && isYdcMin_(sel.dept, sel.min) && ydcCanClient_()) own.splice(1, 0, ['yfin',t('Finance')]);   // YDC's finances (teams/53-ydcfin.js)
+  if(sel && isYdcMin_(sel.dept, sel.min) && ydTrackOn_()){   // YDC's classroom, in beta (end of this file): laid out like YDC's own app
+    own=[['sctoday',yd_('tabClass')],['scstu',t('Students')],['scgrade',yd_('tab')],['scplace',yd_('tabTest')],['sctest',t('Tests')],['scpay',t('Payments')],['scdash',t('Dashboard')]];
+  }
+  if(sel && isYdcMin_(sel.dept, sel.min) && ydcCanClient_()) own.splice(ydTrackOn_() ? 4 : 1, 0, ['yfin',t('Finance')]);   // in beta: after the Level test   // YDC's finances (teams/53-ydcfin.js)
   if(!sel || !schOptIn_(sel.dept, sel.min)) return own;
   own[0]=['sctoday',t('Roll')];
   return [['mmtoday',t('Today')]].concat(own, [['numbers',t('Scorecard')]]);
@@ -94,6 +96,7 @@ function schPaneHtml_(cur){
   if(cur==='scstu') return h+schStudentsHtml_(d);
   if(cur==='sctest') return h+schTestsHtml_(d);
   if(cur==='scgrade' && ydTrackOn_()) return h+ydGradesHtml_(d);
+  if(cur==='scplace' && ydTrackOn_()) return h+ydtHtml_(d);
   if(cur==='scpay') return h+schPayHtml_(d);
   if(cur==='scdash') return h+schDashHtml_(d);
   return h+schTodayHtml_(d);
@@ -180,17 +183,18 @@ function schSaveRoll_(){
 function schStudentsHtml_(d){
   if(!d.data.classes.length) return schNeedSetupHtml_(d);
   var q=String(S.schFind||'').trim().toLowerCase(), cf=S.schClassF||'', lf=ydTrackOn_() ? (S.schLevelF||0) : 0;
-  var list=d.data.students.filter(function(s){ return (!cf || s.classId===cf) && (!lf || ((schClass_(s.classId)||{}).level===lf)) && (!q || (s.kh+' '+s.en+' '+(s.village||'')).toLowerCase().indexOf(q)>-1); })
+  var list=d.data.students.filter(function(s){ return (!cf || s.classId===cf) && (!lf || ydStuLevel_(s)===lf) && (!q || (s.kh+' '+s.en+' '+(s.village||'')+' '+(s.phone||'')).toLowerCase().indexOf(q)>-1); })
     .sort(function(a,b){ return schName_(a).localeCompare(schName_(b)); });
   var here=list.filter(function(s){ return s.status!=='left'; }), left=list.filter(function(s){ return s.status==='left'; });
   var h='<div class="card" id="schStudents"><div class="schHeadRow"><h3 style="margin:0">🧒 '+esc(t('Students'))+' · '+here.length+'</h3>'+
     '<button class="btn dtsAdd" id="schAddStu" style="margin:0">＋ '+esc(t('Add a student'))+'</button></div>';
   h+='<label class="gtFind">'+gptIc_('search')+'<input type="search" id="schFind" value="'+esc(S.schFind||'')+'" placeholder="'+esc(t('Search a name or village'))+'" autocomplete="off"></label>';
-  h+='<div class="schChips"><button class="chip'+(!cf?' on':'')+'" data-scclassf="">'+esc(t('All classes'))+'</button>'+d.data.classes.map(function(c){
+  if(!ydTrackOn_()) h+='<div class="schChips"><button class="chip'+(!cf?' on':'')+'" data-scclassf="">'+esc(t('All classes'))+'</button>'+d.data.classes.map(function(c){
     return '<button class="chip'+(cf===c.id?' on':'')+'" data-scclassf="'+esc(c.id)+'">'+esc(c.name)+'</button>'; }).join('')+'</div>';
   if(ydTrackOn_()) h+=ydLevelChipsHtml_(d, lf);
   var grid=function(arr){ return '<div class="schGrid">'+arr.map(function(s){
-    return '<button class="schFace" data-scstu="'+esc(s.id)+'">'+schFace_(s)+'<span class="schFaceName">'+esc(schName_(s))+'</span><span class="schMark">'+esc((schClass_(s.classId)||{}).name||'')+'</span></button>'; }).join('')+'</div>'; };
+    var lvl=ydTrackOn_() && ydStuLevel_(s) ? yd_('levelN',{n:ydStuLevel_(s)}) : (schClass_(s.classId)||{}).name||'';
+    return '<button class="schFace" data-scstu="'+esc(s.id)+'">'+schFace_(s)+'<span class="schFaceName">'+esc(schName_(s))+'</span><span class="schMark">'+esc(lvl)+'</span></button>'; }).join('')+'</div>'; };
   h+= here.length ? grid(here) : '<p class="sub" style="margin:8px 0 0">'+esc(q ? t('Nobody by that name.') : t('No students yet — add the first one.'))+'</p>';
   if(left.length) h+='<details class="schFold"><summary>'+esc(gpT('Left the school · {n}',{n:left.length}))+'</summary>'+grid(left)+'</details>';
   return h+'</div>';
@@ -213,6 +217,7 @@ function schStudentHtml_(id){
     (full ? '<img class="schStuPhoto" src="data:image/jpeg;base64,'+esc(full)+'" alt="">' : schFace_(s))+
     '<div><div class="schStuName">'+esc(schName_(s))+'</div>'+(schOtherName_(s) ? '<div class="sub">'+esc(schOtherName_(s))+'</div>' : '')+
     '<div class="hint">'+esc(schClassName_(c))+(s.status==='left' ? ' · '+esc(gpT('Left {date}',{date:fmtDateNice_(s.leftOn)})) : '')+'</div></div></div>';
+  if(ydTrackOn_()) h+=ydStuTopHtml_(s);
   h+='<label class="btn ghost schPhotoBtn" for="schPhotoIn">📷 '+esc(s.hasPhoto ? t('Take a new photo') : t('Take a photo'))+'</label>'+
     '<input type="file" id="schPhotoIn" accept="image/*" capture="environment" style="display:none">';
   var att=schAttendance_(s.id);
@@ -227,6 +232,7 @@ function schStudentHtml_(id){
   if(s.notes) h+='<p class="sub schNotes">'+esc(s.notes)+'</p>';
   h+='<div class="schBtnRow"><button class="btn ghost" data-scedit="student|'+esc(s.id)+'">✏️ '+esc(t('Edit'))+'</button>'+
     '<button class="btn ghost" data-screport="'+esc(s.id)+'">📄 '+esc(t('Report card'))+'</button></div></div>';
+  if(ydTrackOn_()) h+=ydStuCardsHtml_(s);
   // faith & life
   var f=s.faith||{};
   var FA=[['disc',t('In discipleship')],['church',t('Brought to a local church')],['salv',t('Salvation')],['bapt',t('Baptism')]];
@@ -424,6 +430,7 @@ function schSetupHtml_(d){
     return '<div class="schTermRow"><input type="text" data-scterm-f="'+i+'|name" value="'+esc(x.name)+'" placeholder="'+esc(t('Name'))+'" aria-label="'+esc(t('Name'))+'"><input type="date" data-scterm-f="'+i+'|from" value="'+esc(x.from)+'" aria-label="'+esc(t('From'))+'"><input type="date" data-scterm-f="'+i+'|to" value="'+esc(x.to)+'" aria-label="'+esc(t('To'))+'"><button class="gptX" data-sctermrm="'+i+'" aria-label="'+esc(t('Remove'))+'">×</button></div>'; }).join('')+
     '<button class="linkbtn" id="schAddTerm">＋ '+esc(t('Add a term'))+'</button>';
   h+='<button class="btn" id="schSaveSettings"'+(S.schBusy?' disabled':'')+'>'+esc(t('Save'))+'</button></div>';
+  if(ydTrackOn_()) h+=ydImportHtml_(d);   // bringing in YDC's old app (end of this file)
   return h;
 }
 /* ---------- the one form: location, class, student, test, payment, event ---------- */
@@ -452,10 +459,12 @@ function schFormHtml_(){
     h+='<div class="dateRow"><div>'+schFieldHtml_(['time',t('Starts'),'time'], r)+'</div><div>'+schFieldHtml_(['end',t('Ends'),'time'], r)+'</div></div>';
   }
   else if(k==='student'){
-    h+=schFieldHtml_(['kh',t('Name in Khmer'),'text','maxlength="80"'], r)+schFieldHtml_(['en',t('Name in English letters'),'text','maxlength="80"'], r)+
-      schFieldHtml_(['classId',t('Class'),'select',classOpts], r)+
+    h+=schFieldHtml_(['kh',t('Name in Khmer'),'text','maxlength="80"'], r)+schFieldHtml_(['en',t('Name in English letters'),'text','maxlength="80"'], r);
+    if(ydTrackOn_()) h+=schFieldHtml_(['level',yd_('level'),'select',[['',yd_('noLevel')]].concat(ydLevelOpts_())], { level:r.level ? String(r.level) : '' });
+    h+=schFieldHtml_(['classId',t('Class'),'select',classOpts], r)+
       schFieldHtml_(['sex',t('Sex'),'select',[['',t('Not said')],['m',t('Male')],['f',t('Female')]]], r)+
       schFieldHtml_(['dob',t('Date of birth'),'date','max="'+today+'"'], r)+schFieldHtml_(['village',t('Village'),'text','maxlength="80"'], r)+
+      (ydTrackOn_() ? schFieldHtml_(['age',yd_('age'),'number','min="3" max="99" inputmode="numeric"'], { age:r.age||'' })+schFieldHtml_(['phone',yd_('phone'),'tel','maxlength="30" inputmode="tel"'], r) : '')+
       schFieldHtml_(['guardian',t('Parent or guardian'),'text','maxlength="80"'], r)+schFieldHtml_(['guardianPhone',t('Guardian’s phone'),'tel','maxlength="30" inputmode="tel"'], r)+
       schFieldHtml_(['start',t('Started'),'date'], r);
     var fee=r.fee||{ mode:'full' };
@@ -541,7 +550,7 @@ function bindSchool_(){
   document.querySelectorAll('[data-scrollclass]').forEach(function(b){ b.onclick=function(){ gpTap(); S.schRoll.classId=b.getAttribute('data-scrollclass'); S.schRoll.marks=null; render(); }; });
   var rd=document.getElementById('schRollDate'); if(rd) rd.onchange=function(){ if(!rd.value) return; S.schRoll.date=rd.value; S.schRoll.marks=null; render(); };
   document.querySelectorAll('[data-scmark]').forEach(function(b){ b.onclick=function(){ gpTap(); var id=b.getAttribute('data-scmark'), R=S.schRoll; R.marks[id]=(ydTrackOn_() ? YD_MARK_NEXT : SCH_MARK_NEXT)[R.marks[id]||'p']; render(); }; });
-  bindYdTrack_();
+  bindYdTrack_(); bindYdcBeta_();
   on('schRollSave', function(){ gpTap(); schSaveRoll_(); });
   // Students
   var fd=document.getElementById('schFind'); if(fd) fd.oninput=function(){ S.schFind=fd.value; var pos=fd.selectionStart; render(); var n=document.getElementById('schFind'); if(n){ n.focus(); try { n.setSelectionRange(pos,pos); } catch(e){} } };
@@ -599,6 +608,7 @@ function bindSchool_(){
   if(F && S.schPage==='form'){
     document.querySelectorAll('[data-scf]').forEach(function(el){ el.oninput=el.onchange=function(e){
       var k=el.getAttribute('data-scf'); F.rec[k]=el.value;
+      if(k==='level' && F.kind==='student' && e && e.type==='change'){ var lc=d.data.classes.filter(function(c){ return c.level===Number(el.value); })[0]; if(lc){ F.rec.classId=lc.id; render(); return; } }
       if(e && e.type==='change' && (k==='classId' && F.kind==='test' || k==='status' || k==='outOf')) render();
     }; });
     document.querySelectorAll('[data-scfee]').forEach(function(el){ el.oninput=el.onchange=function(e){ F.rec.fee=F.rec.fee||{ mode:'full' }; F.rec.fee[el.getAttribute('data-scfee')]=el.value; if(e && e.type==='change' && el.getAttribute('data-scfee')==='mode') render(); }; });
@@ -676,7 +686,8 @@ var YD_TX={
 function yd_(k, p){ var x=YD_TX[k]; var s=x ? ((typeof LANG!=='undefined' && LANG==='km' && x.km) ? x.km : x.en) : k; if(p) Object.keys(p).forEach(function(n){ s=s.split('{'+n+'}').join(p[n]); }); return s; }
 function ydTrackOn_(){ return typeof featureOn_==='function' && featureOn_('ydcgrades') && typeof isYdcMin_==='function' && isYdcMin_(S.mmBrowseDept, S.mmBrowseMinistry); }
 function ydLevelChipsHtml_(d, lf){
-  var lv=[]; d.data.classes.forEach(function(c){ if(c.level && lv.indexOf(c.level)<0) lv.push(c.level); }); lv.sort(function(a,b){ return a-b; });
+  var lv=ydRun_().slice(); d.data.classes.forEach(function(c){ if(c.level && lv.indexOf(c.level)<0) lv.push(c.level); });
+  d.data.students.forEach(function(s){ var l=ydStuLevel_(s); if(l && lv.indexOf(l)<0) lv.push(l); }); lv.sort(function(a,b){ return a-b; });
   if(!lv.length) return '';
   return '<div class="schChips" id="ydLevels"><button class="chip'+(!lf?' on':'')+'" data-ydlevel="0">'+esc(yd_('allLevels'))+'</button>'+lv.map(function(n){
     return '<button class="chip'+(lf===n?' on':'')+'" data-ydlevel="'+n+'">'+esc(yd_('levelN',{n:n}))+'</button>'; }).join('')+'</div>';
@@ -851,4 +862,428 @@ function bindYdTrack_(){
     for(var k in YD_MAX){ var v=F.v[k]; if(v==='' || v==null) continue; var n=Number(v); if(!(n>=0) || n>YD_MAX[k]){ showMsg(yd_('bad_score')); return; } rec[k]=n; }
     ydCall_('schoolGrade',[Y.q, F.sid, rec], yd_('gradeSaved'), function(){ Y.form=null; }); };
   var gx=document.getElementById('ydGradeClear'); if(gx) gx.onclick=function(){ if(!gpAsk_(yd_('clearGrade')+'?')) return; ydCall_('schoolGrade',[Y.q, Y.form.sid, null], yd_('cleared'), function(){ Y.form=null; }); };
+}
+/* ==================== YDC's classroom, laid out like YDC's own app (beta part 'ydcgrades', Dec 2026, Andrew) ====================
+   "Make the YDC section in the beta like how it was set up in the zip … easy and clear to use … a data base for students where each
+   student will have a profile with their face and their name … an online testing for the school's testing into what level English
+   they are in … we only run 2 levels, level 9 and …" (the old app filtered its pages by Level 5 and Level 9, so those are the levels
+   shown until the leader picks others) — "and transfer the data like the students and their information and the attendance and grade".
+   - Tabs: Today (the roll, homework and quiz) · Students · Grades · Level test · Finance, then Tests · Payments · Dashboard in Our tools.
+   - Each student has their own level (`level`, else their class's), phone and age; their profile shows this quarter's attendance,
+     homework, quiz, unit tests and grade, the level test that placed them, and their last days.
+   - The level test (ydt*): written in the app (or pasted), taken by a student on any phone from a link (public/ydctest.html), scored on
+     the server; each result is placed as a new student or one already here, in a level and a class. Server: ydcTest* (api.js).
+   - Bringing in the old app (ydi*): Set up → the files Lovable exports (CSV, or their zip) read here on the phone → schoolImport. */
+Object.assign(YD_TX, {
+  tabClass:{en:'Today',km:'ថ្ងៃនេះ'}, tabTest:{en:'Level test',km:'តេស្តកម្រិត'},
+  age:{en:'Age',km:'អាយុ'}, phone:{en:'Phone',km:'លេខទូរស័ព្ទ'}, ageN:{en:'{n} years old',km:'អាយុ {n} ឆ្នាំ'},
+  thisQ:{en:'This quarter · {q}',km:'ត្រីមាសនេះ · {q}'}, unitN:{en:'Unit {n}',km:'មេរៀន {n}'}, openCard:{en:'Open the report card',km:'បើកប័ណ្ណពិន្ទុ'},
+  lastDays:{en:'Last days in class',km:'ថ្ងៃចុងក្រោយក្នុងថ្នាក់'}, noDays:{en:'No days in class yet.',km:'មិនទាន់មានថ្ងៃក្នុងថ្នាក់ទេ។'},
+  here:{en:'Here',km:'មក'}, absent:{en:'Absent',km:'អវត្តមាន'}, late:{en:'Late',km:'យឺត'},
+  placedBy:{en:'Level test {date}: {s} of {m} · qualified for Level {n}',km:'តេស្តកម្រិត {date}៖ {s} ពី {m} · សមនឹងកម្រិត {n}'},
+  placedNo:{en:'Level test {date}: {s} of {m}',km:'តេស្តកម្រិត {date}៖ {s} ពី {m}'},
+  // the level test
+  ytHead:{en:'English level test',km:'តេស្តកម្រិតភាសាអង់គ្លេស'},
+  ytWhat:{en:'A new student takes the test on a phone. Their score shows which level they qualify for, and the class we would put them in.',km:'សិស្សថ្មីធ្វើតេស្តនៅលើទូរស័ព្ទ។ ពិន្ទុរបស់ពួកគេបង្ហាញកម្រិតដែលពួកគេសម ហើយថ្នាក់ដែលយើងនឹងដាក់ពួកគេ។'},
+  ytNone:{en:'There is no test yet.',km:'មិនទាន់មានតេស្តទេ។'}, ytNoneLead:{en:'Ask YDC’s leader to put the test in.',km:'សូមសួរអ្នកដឹកនាំ YDC ឲ្យដាក់តេស្តចូល។'},
+  ytSetup:{en:'Put the test in',km:'ដាក់តេស្តចូល'}, ytEdit:{en:'Edit the test',km:'កែតេស្ត'},
+  ytStart:{en:'Start the test on this phone',km:'ចាប់ផ្តើមតេស្តនៅលើទូរស័ព្ទនេះ'}, ytLinkBtn:{en:'Link for students',km:'តំណសម្រាប់សិស្ស'},
+  ytLinkHint:{en:'Anyone with this link can take the test — send it to a new student, or show the QR code.',km:'អ្នកណាដែលមានតំណនេះអាចធ្វើតេស្តបាន — ផ្ញើទៅសិស្សថ្មី ឬបង្ហាញកូដ QR។'},
+  ytNewLink:{en:'Make a new link (the old one stops)',km:'បង្កើតតំណថ្មី (តំណចាស់ឈប់ដំណើរការ)'},
+  ytQs:{en:'{n} questions · {m} points',km:'សំណួរ {n} · {m} ពិន្ទុ'},
+  ytRun:{en:'Levels we run',km:'កម្រិតដែលយើងបង្រៀន'}, ytRunHint:{en:'A student is placed in the highest of these they qualify for.',km:'សិស្សត្រូវបានដាក់ក្នុងកម្រិតខ្ពស់បំផុតក្នុងចំណោមទាំងនេះ ដែលពួកគេសម។'},
+  ytWaiting:{en:'Results waiting · {n}',km:'លទ្ធផលកំពុងរង់ចាំ · {n}'}, ytNoResults:{en:'No results yet. When a student finishes the test, it shows here.',km:'មិនទាន់មានលទ្ធផលទេ។ ពេលសិស្សធ្វើតេស្តចប់ វានឹងបង្ហាញនៅទីនេះ។'},
+  ytPlacedList:{en:'Placed · {n}',km:'បានដាក់ · {n}'},
+  ytQual:{en:'Qualifies for Level {n}',km:'សមនឹងកម្រិត {n}'}, ytPut:{en:'→ Level {n} class',km:'→ ថ្នាក់កម្រិត {n}'}, ytNoBands:{en:'Set the scores for each level to see this.',km:'កំណត់ពិន្ទុសម្រាប់កម្រិតនីមួយៗ ដើម្បីមើលនេះ។'},
+  ytToMark:{en:'{n} to mark',km:'{n} ត្រូវដាក់ពិន្ទុ'}, ytScore:{en:'{s} of {m}',km:'{s} ពី {m}'},
+  ytAnswers:{en:'Their answers',km:'ចម្លើយរបស់ពួកគេ'}, ytRight:{en:'Right answer: {a}',km:'ចម្លើយត្រូវ៖ {a}'}, ytNoAns:{en:'No answer',km:'គ្មានចម្លើយ'},
+  ytMarkHint:{en:'You mark this one: give points out of {n}.',km:'អ្នកដាក់ពិន្ទុសំណួរនេះ៖ ផ្តល់ពិន្ទុពី {n}។'}, ytSaveMarks:{en:'Save the marks',km:'រក្សាទុកពិន្ទុ'}, ytMarksSaved:{en:'Marks saved ✓',km:'បានរក្សាទុកពិន្ទុ ✓'},
+  ytPlace:{en:'Place them',km:'ដាក់ពួកគេ'}, ytInClass:{en:'In the class',km:'ក្នុងថ្នាក់'},
+  ytAddNew:{en:'Add as a new student',km:'បន្ថែមជាសិស្សថ្មី'}, ytSame:{en:'Or: the same as a student we have',km:'ឬ៖ ជាសិស្សដែលយើងមានស្រាប់'},
+  ytSameBtn:{en:'Put the result on their profile',km:'ដាក់លទ្ធផលលើប្រវត្តិរូបរបស់ពួកគេ'}, ytPlaced:{en:'Placed ✓',km:'បានដាក់ ✓'},
+  ytOpenStu:{en:'Open their profile',km:'បើកប្រវត្តិរូបរបស់ពួកគេ'}, ytDel:{en:'Delete this result',km:'លុបលទ្ធផលនេះ'},
+  ytAddedAt:{en:'Took the test {date}',km:'បានធ្វើតេស្ត {date}'}, ytParent:{en:'Parent',km:'ឪពុកម្តាយ'},
+  // the editor
+  ytTitle:{en:'Title',km:'ចំណងជើង'}, ytIntro:{en:'What the student reads first',km:'អ្វីដែលសិស្សអានមុន'},
+  ytShow:{en:'Show the student their level when they finish',km:'បង្ហាញកម្រិតដល់សិស្ស ពេលពួកគេធ្វើចប់'},
+  ytBands:{en:'Scores for each level',km:'ពិន្ទុសម្រាប់កម្រិតនីមួយៗ'}, ytBandsHint:{en:'From this score up, they qualify for this level. The highest one they reach counts.',km:'ចាប់ពីពិន្ទុនេះឡើងទៅ ពួកគេសមនឹងកម្រិតនេះ។ កម្រិតខ្ពស់បំផុតដែលពួកគេឈានដល់ ត្រូវរាប់។'},
+  ytFrom:{en:'From',km:'ចាប់ពី'}, ytBandAdd:{en:'Add a level',km:'បន្ថែមកម្រិត'}, ytBandAuto:{en:'Spread over the levels we run',km:'ចែកតាមកម្រិតដែលយើងបង្រៀន'},
+  ytQuestions:{en:'Questions',km:'សំណួរ'}, ytQ:{en:'Question',km:'សំណួរ'}, ytSec:{en:'Part (e.g. Grammar)',km:'ផ្នែក (ឧ. វេយ្យាករណ៍)'},
+  ytPts:{en:'Points',km:'ពិន្ទុ'}, ytKindMc:{en:'Choose the answer',km:'ជ្រើសចម្លើយ'}, ytKindOpen:{en:'They write, you mark',km:'ពួកគេសរសេរ អ្នកដាក់ពិន្ទុ'},
+  ytOpt:{en:'Answer {n}',km:'ចម្លើយ {n}'}, ytOptAdd:{en:'Add an answer',km:'បន្ថែមចម្លើយ'}, ytCorrect:{en:'the right one',km:'ចម្លើយត្រូវ'},
+  ytQAdd:{en:'Add a question',km:'បន្ថែមសំណួរ'}, ytQAddOpen:{en:'Add one they write',km:'បន្ថែមសំណួរដែលពួកគេសរសេរ'},
+  ytPaste:{en:'Paste questions',km:'បិទភ្ជាប់សំណួរ'}, ytPasteGo:{en:'Add these questions',km:'បន្ថែមសំណួរទាំងនេះ'},
+  ytPasteHint:{en:'One question a line, its answers under it, a * before the right one. A question with no answers is one you mark.',km:'សំណួរមួយមួយបន្ទាត់ ចម្លើយនៅខាងក្រោម ដាក់ * ពីមុខចម្លើយត្រូវ។ សំណួរគ្មានចម្លើយ គឺជាសំណួរដែលអ្នកដាក់ពិន្ទុ។'},
+  ytPasted:{en:'{n} questions added — check them, then save.',km:'បានបន្ថែមសំណួរ {n} — ពិនិត្យ រួចរក្សាទុក។'}, ytPasteNone:{en:'No questions found in that.',km:'រកមិនឃើញសំណួរទេ។'},
+  ytSaveTest:{en:'Save the test',km:'រក្សាទុកតេស្ត'}, ytSaved:{en:'Test saved ✓',km:'បានរក្សាទុកតេស្ត ✓'}, ytNoQ:{en:'Add a question first.',km:'បន្ថែមសំណួរជាមុនសិន។'},
+  ytUp:{en:'Move up',km:'ផ្លាស់ឡើង'}, ytDown:{en:'Move down',km:'ផ្លាស់ចុះ'}, ytRm:{en:'Remove',km:'ដកចេញ'},
+  // bringing in the old app
+  yiHead:{en:'Bring in from the old YDC app',km:'នាំចូលពីកម្មវិធី YDC ចាស់'},
+  yiWhat:{en:'In the old app: More → Database → Manage → Settings → Export data. Then choose the files here (the CSV files, or the zip they came in). They are read on this phone and go straight into YDC — nobody else sees them.',km:'ក្នុងកម្មវិធីចាស់៖ More → Database → Manage → Settings → Export data។ បន្ទាប់មកជ្រើសឯកសារនៅទីនេះ (ឯកសារ CSV ឬ zip)។ ពួកវាត្រូវបានអាននៅលើទូរស័ព្ទនេះ ហើយចូលទៅ YDC ផ្ទាល់ — គ្មាននរណាផ្សេងឃើញទេ។'},
+  yiChoose:{en:'Choose the files',km:'ជ្រើសឯកសារ'}, yiReading:{en:'Reading…',km:'កំពុងអាន…'},
+  yiFound:{en:'Found in the files',km:'បានរកឃើញក្នុងឯកសារ'}, yiStudents:{en:'{n} students',km:'សិស្ស {n}'}, yiDaily:{en:'{n} days of attendance, homework and quizzes',km:'វត្តមាន កិច្ចការផ្ទះ និងតេស្តខ្លី {n} ថ្ងៃ'},
+  yiUnits:{en:'{n} unit test rows',km:'ជួរតេស្តមេរៀន {n}'}, yiGrades:{en:'{n} quarter grades',km:'ពិន្ទុត្រីមាស {n}'}, yiPays:{en:'{n} payments',km:'ការបង់ប្រាក់ {n}'},
+  yiByLevel:{en:'By level: {list}',km:'តាមកម្រិត៖ {list}'}, yiIgnored:{en:'Not needed (worked out again here): {list}',km:'មិនត្រូវការ (គណនាម្តងទៀតនៅទីនេះ)៖ {list}'},
+  yiYear:{en:'The old app’s quarters (Q1–Q4) are in the year',km:'ត្រីមាស (Q1–Q4) របស់កម្មវិធីចាស់ គឺក្នុងឆ្នាំ'},
+  yiNote:{en:'Each level gets a class (made if there is none). Nothing here is written over, and bringing the same files in again adds nothing twice. Photos aren’t in the export — take each face again.',km:'កម្រិតនីមួយៗមានថ្នាក់មួយ (បង្កើតបើគ្មាន)។ គ្មានអ្វីនៅទីនេះត្រូវបានសរសេរជាន់ទេ ហើយការនាំចូលឯកសារដដែលម្តងទៀតមិនបន្ថែមពីរដងទេ។ រូបថតមិនមានក្នុងការនាំចេញទេ — ថតមុខម្នាក់ៗម្តងទៀត។'},
+  yiGo:{en:'Bring them in',km:'នាំចូល'}, yiNothing:{en:'Nothing from the old app was found in those files.',km:'រកមិនឃើញអ្វីពីកម្មវិធីចាស់ក្នុងឯកសារទាំងនោះទេ។'},
+  yiDone:{en:'Brought in: {s} students ({k} were here already), {d} days, {u} unit tests, {g} grades, {p} payments, {c} new classes.',km:'បាននាំចូល៖ សិស្ស {s} ({k} មានស្រាប់) {d} ថ្ងៃ តេស្តមេរៀន {u} ពិន្ទុ {g} ការបង់ប្រាក់ {p} ថ្នាក់ថ្មី {c}។'},
+  yiSkipped:{en:'{n} rows were left out (no student for them, or a date too old).',km:'ជួរ {n} ត្រូវបានទុកចោល (គ្មានសិស្ស ឬកាលបរិច្ឆេទចាស់ពេក)។'},
+  yiBad:{en:'Couldn’t read that file.',km:'មិនអាចអានឯកសារនោះបានទេ។'},
+  not_setup:{en:'Only YDC’s leader can do that.',km:'មានតែអ្នកដឹកនាំ YDC ទេដែលអាចធ្វើបាន។'}, name_needed:{en:'A name is needed.',km:'ត្រូវការឈ្មោះ។'}
+});
+function ydRun_(){ var d=schD_(), r=d && d.data.settings && d.data.settings.runLevels; return r && r.length ? r : [5,9]; }
+function ydStuLevel_(s){ return (s && s.level) || ((schClass_(s && s.classId)||{}).level) || 0; }
+function ydLevelOpts_(){ var run=ydRun_(); return run.concat(YD_LEVELS.filter(function(n){ return run.indexOf(n)<0; })).map(function(n){ return [String(n), yd_('levelN',{n:n})+(run.indexOf(n)>-1 ? ' ★' : '')]; }); }
+function ydPlaceLevel_(qual){ var run=ydRun_().slice().sort(function(a,b){ return a-b; }); if(!run.length) return qual; var best=0; run.forEach(function(n){ if(qual && n<=qual) best=n; }); return best || run[0]; }
+function ydStuTopHtml_(s){
+  var lv=ydStuLevel_(s), bits=[];
+  if(lv) bits.push('<span class="ydLvBadge">'+esc(yd_('levelN',{n:lv}))+'</span>');
+  if(s.age) bits.push('<span>'+esc(yd_('ageN',{n:s.age}))+'</span>');
+  if(s.phone) bits.push('<a href="tel:'+esc(String(s.phone).replace(/\s/g,''))+'">📞 '+esc(s.phone)+'</a>');
+  return bits.length ? '<div class="ydStuTop" id="ydStuTop">'+bits.join('')+'</div>' : '';
+}
+function ydStuCardsHtml_(s){
+  var today=schToday_(), q=ydQuarterOf_(today), R=ydQuarterRange_(q), tr=ydTrack_(s.id, R.from, R.to), u=ydUnits_(q, s.id), g=ydGrade_(q, s.id);
+  var tile=function(v, l){ return '<div class="mmTile"><div class="mmTileNum">'+esc(v)+'</div><div class="mmTileLbl">'+esc(l)+'</div></div>'; };
+  var h='<div class="card" id="ydStuQ"><h3 style="margin-top:0">📈 '+esc(yd_('thisQ',{q:'Q'+q.slice(6)+' '+q.slice(0,4)}))+'</h3><div class="mmGrid ydStuTiles">'+
+    tile(ydPct_(tr.attPct), yd_('att'))+tile(tr.hwAvg==null ? '—' : ydR1_(tr.hwAvg)+'/10', yd_('hw'))+tile(tr.qzAvg==null ? '—' : ydR1_(tr.qzAvg)+'/10', yd_('qz'))+
+    tile(g.letter ? g.letter+' · '+g.overall+'%' : '—', yd_('letter'))+'</div>';
+  h+='<div class="ydStuUnits">'+u.map(function(v,i){ return '<span><small>'+esc(yd_('unitN',{n:i+1}))+'</small><b>'+(v==null ? '—' : esc(v)+'/50')+'</b></span>'; }).join('')+'</div>';
+  h+='<button class="btn ghost small" data-ydopencard="'+esc(s.id)+'" style="margin-top:8px">📄 '+esc(yd_('openCard'))+'</button>';
+  if(s.test) h+='<p class="hint" id="ydStuTest" style="margin:10px 0 0">🧭 '+esc(s.test.qualifies ? yd_('placedBy',{date:fmtDateNice_(s.test.at)+' '+s.test.at.slice(0,4), s:s.test.score, m:s.test.max, n:s.test.qualifies}) : yd_('placedNo',{date:fmtDateNice_(s.test.at)+' '+s.test.at.slice(0,4), s:s.test.score, m:s.test.max}))+'</p>';
+  h+='</div>';
+  var d=schD_(), days=(d.rolls||[]).filter(function(r){ return (r.marks && r.marks[s.id]) || (r.hw && r.hw[s.id]!=null) || (r.qz && r.qz[s.id]!=null); }).sort(function(a,b){ return a.date<b.date ? 1 : -1; }).slice(0,10);
+  h+='<div class="card" id="ydStuDays"><h3 style="margin-top:0">🗓️ '+esc(yd_('lastDays'))+'</h3>';
+  if(!days.length) h+='<p class="sub" style="margin:0">'+esc(yd_('noDays'))+'</p>';
+  else h+='<table class="schTbl"><tbody>'+days.map(function(r){ var m=r.marks && r.marks[s.id];
+    var ml=m==='a' ? yd_('absent') : m==='e' ? yd_('excused') : m==='l' ? yd_('late') : m ? yd_('here') : '';
+    return '<tr><td>'+esc(fmtDateNice_(r.date))+'</td><td class="'+(m==='a' ? 'bad' : '')+'">'+esc(ml)+'</td><td class="num">'+(r.hw && r.hw[s.id]!=null ? esc(yd_('hw')+' '+r.hw[s.id]) : '')+'</td><td class="num">'+(r.qz && r.qz[s.id]!=null ? esc(yd_('qz')+' '+r.qz[s.id]) : '')+'</td></tr>'; }).join('')+'</tbody></table>';
+  return h+'</div>';
+}
+/* ---------- the level test ---------- */
+function ydtS_(){ var k=S.sch ? S.sch.key : ''; if(!S.ydt || S.ydt.key!==k) S.ydt={ key:k, data:null, busy:false, err:'', view:'home', rid:'', draft:null, paste:'', pasteOpen:false, linkOpen:false, marks:null }; return S.ydt; }
+function ydtUrl_(tok){ return location.origin+'/ydctest.html?t='+tok; }
+function ydtLoad_(){ var T=ydtS_(); if(T.busy) return; T.busy=true; T.err='';
+  run('ydcTestGet',[S.auth.user,S.auth.pin,schScope_()], function(r){ T.busy=false; if(r && r.ok){ T.data=r; } else T.err=(r && r.err) || 'error'; render(); }, function(){ T.busy=false; T.err='offline'; render(); }); }
+function ydtCall_(fn, extra, okMsg, then){ var T=ydtS_(); T.busy=true; render();
+  run(fn, [S.auth.user,S.auth.pin,schScope_()].concat(extra), function(r){ T.busy=false;
+    if(r && r.ok){ if(r.ydTest){ schAdopt_(r); T.data=r.ydTest; } else if(r.test) T.data=r; if(okMsg) showMsg(okMsg); if(then) then(r); }
+    else showMsg(ydErr_(r && r.err));
+    render(); }, function(){ T.busy=false; showMsg(t('No connection — try again.')); render(); }); }
+function ydtResOf_(r){ var T=ydtS_(), test=T.data.test, qual=r.level||0;
+  var toMark=(test.questions||[]).filter(function(q){ return q.kind==='open' && !(r.teacher && r.teacher[q.id]!=null); }).length;
+  return { qual:qual, put:qual ? ydPlaceLevel_(qual) : 0, toMark:toMark, bands:(test.bands||[]).length>0 }; }
+function ydtHtml_(d){
+  var T=ydtS_();
+  if(!T.data) return '<div class="card" id="ydtPage">'+(T.err ? '<p class="sub">'+esc(ydErr_(T.err))+'</p><button class="btn ghost" id="ydtRetry">'+esc(t('Try again'))+'</button>' : '<p class="sub">'+esc(t('Loading…'))+'</p>')+'</div>';
+  if(T.view==='edit' && T.draft) return ydtEditHtml_();
+  if(T.view==='res' && T.rid) return ydtResultHtml_(d);
+  var test=T.data.test, nq=(test.questions||[]).length, max=(test.questions||[]).reduce(function(n,q){ return n+q.pts; },0), setup=T.data.canSetup;
+  var h='<div class="card" id="ydtPage"><h3 style="margin-top:0">🧭 '+esc(yd_('ytHead'))+' '+(typeof betaTag_==='function' ? betaTag_() : '')+'</h3><p class="sub" style="margin:0 0 10px">'+esc(yd_('ytWhat'))+'</p>';
+  if(!nq){
+    h+='<p class="banner" id="ydtNone">'+esc(yd_('ytNone'))+' '+esc(setup ? '' : yd_('ytNoneLead'))+'</p>';
+    if(setup) h+='<button class="btn" id="ydtEdit">✏️ '+esc(yd_('ytSetup'))+'</button>';
+  } else {
+    h+='<p class="hint" id="ydtCount" style="margin:0 0 8px">'+esc((test.title ? test.title+' · ' : '')+yd_('ytQs',{n:nq, m:max}))+'</p>';
+    h+='<div class="schBtnRow"><button class="btn" id="ydtStart">▶ '+esc(yd_('ytStart'))+'</button><button class="btn ghost" id="ydtLinkOpen">🔗 '+esc(yd_('ytLinkBtn'))+'</button></div>';
+    if(T.linkOpen && T.data.link){
+      var url=ydtUrl_(T.data.link);
+      h+='<div class="ydtLink" id="ydtLink"><p class="hint" style="margin:0 0 6px">'+esc(yd_('ytLinkHint'))+'</p><input type="text" readonly id="ydtUrl" value="'+esc(url)+'">'+
+        '<div class="schBtnRow"><button class="btn ghost small" id="ydtCopy">'+esc(t('Copy'))+'</button>'+(navigator.share ? '<button class="btn ghost small" id="ydtShare">'+esc(t('Share'))+'</button>' : '')+'</div>'+
+        '<div class="ydtQr" id="ydtQr">'+(typeof gpQrSvg==='function' ? gpQrSvg(url, yd_('ytHead')) : '')+'</div>'+
+        (setup ? '<button class="linkbtn" id="ydtNewLink">'+esc(yd_('ytNewLink'))+'</button>' : '')+'</div>';
+    }
+    if(setup) h+='<button class="linkbtn" id="ydtEdit" style="margin-top:6px">✏️ '+esc(yd_('ytEdit'))+'</button>';
+  }
+  h+='</div>';
+  // the levels we run
+  var run=ydRun_();
+  h+='<div class="card" id="ydtRun"><h3 style="margin-top:0">⭐ '+esc(yd_('ytRun'))+'</h3><p class="hint" style="margin:0 0 6px">'+esc(yd_('ytRunHint'))+'</p><div class="schChips">'+YD_LEVELS.map(function(n){
+    var on=run.indexOf(n)>-1; return '<button class="chip'+(on?' on':'')+'" data-ydtrun="'+n+'" aria-pressed="'+on+'"'+(setup?'':' disabled')+'>'+esc(yd_('levelN',{n:n}))+'</button>'; }).join('')+'</div></div>';
+  // the results
+  var res=(T.data.results||[]).slice().sort(function(a,b){ return a.at<b.at ? 1 : -1; });
+  var open=res.filter(function(r){ return r.status==='open'; }), placed=res.filter(function(r){ return r.status!=='open'; });
+  var row=function(r){ var o=ydtResOf_(r);
+    return '<button class="schRowBtn ydtRes" data-ydtres="'+esc(r.id)+'"><span><b>'+esc(r.name || r.nameKh)+'</b>'+(r.name && r.nameKh ? ' · '+esc(r.nameKh) : '')+
+      '<span class="hint"> · '+esc(fmtDateNice_(r.at.slice(0,10)))+'</span><br><span class="hint">'+esc(yd_('ytScore',{s:r.total, m:r.max}))+
+      (o.qual ? ' · '+esc(yd_('ytQual',{n:o.qual}))+' '+esc(yd_('ytPut',{n:o.put})) : '')+(o.toMark && r.status==='open' ? ' · ✍️ '+esc(yd_('ytToMark',{n:o.toMark})) : '')+'</span></span><span class="schRowRight">›</span></button>'; };
+  h+='<div class="card" id="ydtResults"><h3 style="margin-top:0">📋 '+esc(yd_('ytWaiting',{n:open.length}))+'</h3>'+(open.length ? open.map(row).join('') : '<p class="sub" style="margin:0">'+esc(yd_('ytNoResults'))+'</p>');
+  if(placed.length) h+='<details class="schFold" id="ydtPlacedFold"><summary>'+esc(yd_('ytPlacedList',{n:placed.length}))+'</summary>'+placed.map(row).join('')+'</details>';
+  return h+'</div>';
+}
+function ydtResultHtml_(d){
+  var T=ydtS_(), r=(T.data.results||[]).filter(function(x){ return x.id===T.rid; })[0];
+  var back='<button class="linkbtn" id="ydtBack" style="text-align:left;text-decoration:none;padding-left:0">← '+esc(yd_('tabTest'))+'</button>';
+  if(!r) return back+'<p class="sub">'+esc(t('That isn’t here any more.'))+'</p>';
+  var test=T.data.test, o=ydtResOf_(r), M=T.marks || (T.marks={ rid:r.id, v:Object.assign({}, r.teacher||{}) });
+  if(M.rid!==r.id){ M=T.marks={ rid:r.id, v:Object.assign({}, r.teacher||{}) }; }
+  var h=back+'<div class="card" id="ydtResult" data-ydtrid="'+esc(r.id)+'"><h3 style="margin:0">'+esc(r.name || r.nameKh)+'</h3>'+(r.name && r.nameKh ? '<div class="sub">'+esc(r.nameKh)+'</div>' : '');
+  h+='<p class="hint" style="margin:4px 0 8px">'+esc([yd_('ytAddedAt',{date:fmtDateNice_(r.at.slice(0,10))}), r.age ? yd_('ageN',{n:r.age}) : '', r.phone ? '📞 '+r.phone : '', r.parent ? yd_('ytParent')+': '+r.parent+(r.parentPhone ? ' · '+r.parentPhone : '') : ''].filter(Boolean).join(' · '))+'</p>';
+  h+='<div class="ydtBig"><b id="ydtScore">'+esc(yd_('ytScore',{s:r.total, m:r.max}))+'</b>'+(o.qual ? '<span>'+esc(yd_('ytQual',{n:o.qual}))+' '+esc(yd_('ytPut',{n:o.put}))+'</span>' : '<span class="hint">'+esc(o.bands ? '' : yd_('ytNoBands'))+'</span>')+'</div></div>';
+  // the answers
+  var opens=(test.questions||[]).filter(function(q){ return q.kind==='open'; });
+  h+='<div class="card" id="ydtAnswers"><h3 style="margin-top:0">'+esc(yd_('ytAnswers'))+'</h3>';
+  (test.questions||[]).forEach(function(q, i){
+    var a=r.answers ? r.answers[q.id] : undefined;
+    if(q.kind==='mc'){ var ok=a!=null && Number(a)===q.a;
+      h+='<div class="ydtAns '+(ok ? 'ok' : 'bad')+'" data-ydtans-row="'+esc(q.id)+'"><span class="ydtAnsMark">'+(ok ? '✓' : '✗')+'</span><div><b>'+(i+1)+'.</b> '+esc(q.q)+'<div class="hint">'+esc(a==null ? yd_('ytNoAns') : q.opts[a])+(ok ? '' : ' · '+esc(yd_('ytRight',{a:q.opts[q.a]})))+'</div></div></div>'; }
+    else h+='<div class="ydtAns open" data-ydtans-row="'+esc(q.id)+'"><span class="ydtAnsMark">✍️</span><div><b>'+(i+1)+'.</b> '+esc(q.q)+'<div class="ydtWritten">'+esc(a || yd_('ytNoAns'))+'</div>'+
+      '<label class="hint" for="ydtm_'+esc(q.id)+'">'+esc(yd_('ytMarkHint',{n:q.pts}))+'</label> <input type="number" id="ydtm_'+esc(q.id)+'" data-ydtmark="'+esc(q.id)+'" min="0" max="'+q.pts+'" step="0.5" inputmode="decimal" value="'+esc(M.v[q.id]!=null ? M.v[q.id] : '')+'"> / '+q.pts+'</div></div>';
+  });
+  if(opens.length) h+='<button class="btn" id="ydtMarkSave"'+(T.busy?' disabled':'')+'>'+esc(yd_('ytSaveMarks'))+'</button>';
+  h+='</div>';
+  // placing them
+  if(r.status!=='open'){
+    h+='<div class="card" id="ydtPlacedCard"><p style="margin:0"><b>'+esc(yd_('ytPlaced'))+'</b></p>'+(r.studentId && schStudent_(r.studentId) ? '<button class="btn ghost" data-scstu="'+esc(r.studentId)+'">'+esc(yd_('ytOpenStu'))+'</button>' : '')+'</div>';
+  } else {
+    var lv=T.placeLevel || o.put || ydRun_()[0], cls=d.data.classes.filter(function(c){ return c.level===Number(lv); })[0] || d.data.classes[0];
+    var cid=T.placeClass && schClass_(T.placeClass) ? T.placeClass : (cls ? cls.id : '');
+    h+='<div class="card" id="ydtPlace"><h3 style="margin-top:0">🎯 '+esc(yd_('ytPlace'))+'</h3>'+
+      '<label class="f" for="ydtLevel">'+esc(yd_('level'))+'</label><select id="ydtLevel">'+ydLevelOpts_().map(function(x){ return '<option value="'+x[0]+'"'+(String(lv)===x[0]?' selected':'')+'>'+esc(x[1])+'</option>'; }).join('')+'</select>'+
+      '<label class="f" for="ydtClass">'+esc(yd_('ytInClass'))+'</label><select id="ydtClass">'+d.data.classes.map(function(c){ return '<option value="'+esc(c.id)+'"'+(c.id===cid?' selected':'')+'>'+esc(schClassName_(c))+'</option>'; }).join('')+'</select>'+
+      '<button class="btn" id="ydtPlaceNew"'+(T.busy?' disabled':'')+'>＋ '+esc(yd_('ytAddNew'))+'</button>';
+    var kids=d.data.students.filter(function(s){ return s.status!=='left'; }).sort(function(a,b){ return schName_(a).localeCompare(schName_(b)); });
+    if(kids.length) h+='<label class="f" for="ydtSame">'+esc(yd_('ytSame'))+'</label><select id="ydtSame"><option value="">—</option>'+kids.map(function(s){ return '<option value="'+esc(s.id)+'">'+esc(schName_(s))+'</option>'; }).join('')+'</select>'+
+      '<button class="btn ghost" id="ydtPlaceSame"'+(T.busy?' disabled':'')+'>'+esc(yd_('ytSameBtn'))+'</button>';
+    h+='</div>';
+  }
+  return h+'<button class="linkbtn danger" id="ydtDel">'+esc(yd_('ytDel'))+'</button>';
+}
+function ydtEditHtml_(){
+  var T=ydtS_(), D=T.draft;
+  var h='<button class="linkbtn" id="ydtEditBack" style="text-align:left;text-decoration:none;padding-left:0">← '+esc(yd_('tabTest'))+'</button><div class="card" id="ydtEditor"><h3 style="margin-top:0">✏️ '+esc(yd_('ytEdit'))+'</h3>';
+  h+='<label class="f" for="ydtTitle">'+esc(yd_('ytTitle'))+'</label><input type="text" id="ydtTitle" maxlength="80" value="'+esc(D.title||'')+'">'+
+    '<label class="f" for="ydtIntro">'+esc(yd_('ytIntro'))+'</label><textarea id="ydtIntro" rows="3" maxlength="1000">'+esc(D.intro||'')+'</textarea>'+
+    '<label class="schTick" style="margin-top:8px"><input type="checkbox" id="ydtShow"'+(D.show?' checked':'')+'> '+esc(yd_('ytShow'))+'</label></div>';
+  var max=(D.questions||[]).reduce(function(n,q){ return n+(Number(q.pts)||1); },0);
+  h+='<div class="card" id="ydtBands"><h3 style="margin-top:0">🎚️ '+esc(yd_('ytBands'))+'</h3><p class="hint" style="margin:0 0 6px">'+esc(yd_('ytBandsHint'))+' · '+esc(yd_('ytQs',{n:(D.questions||[]).length, m:max}))+'</p>';
+  (D.bands||[]).forEach(function(b, i){
+    h+='<div class="ydtBand" data-ydtbandrow="'+i+'"><span>'+esc(yd_('ytFrom'))+'</span><input type="number" min="0" inputmode="numeric" data-ydtband="'+i+'|min" value="'+esc(b.min)+'" aria-label="'+esc(yd_('ytFrom'))+'"><span>→</span><select data-ydtband="'+i+'|level" aria-label="'+esc(yd_('level'))+'">'+YD_LEVELS.map(function(n){ return '<option value="'+n+'"'+(Number(b.level)===n?' selected':'')+'>'+esc(yd_('levelN',{n:n}))+'</option>'; }).join('')+'</select><button class="gptX" data-ydtbandrm="'+i+'" aria-label="'+esc(yd_('ytRm'))+'">×</button></div>'; });
+  h+='<div class="schBtnRow"><button class="btn ghost small" id="ydtBandAdd">＋ '+esc(yd_('ytBandAdd'))+'</button><button class="btn ghost small" id="ydtBandAuto">'+esc(yd_('ytBandAuto'))+'</button></div></div>';
+  h+='<div class="card" id="ydtQs"><h3 style="margin-top:0">❓ '+esc(yd_('ytQuestions'))+'</h3>';
+  (D.questions||[]).forEach(function(q, i){
+    h+='<div class="ydtQ" data-ydtqrow="'+i+'"><div class="ydtQHead"><b>'+(i+1)+'</b><input type="text" maxlength="60" data-ydtq="'+i+'|sec" value="'+esc(q.sec||'')+'" placeholder="'+esc(yd_('ytSec'))+'" aria-label="'+esc(yd_('ytSec'))+'">'+
+      '<button class="gptX" data-ydtmv="'+i+'|-1" aria-label="'+esc(yd_('ytUp'))+'"'+(i?'':' disabled')+'>↑</button><button class="gptX" data-ydtmv="'+i+'|1" aria-label="'+esc(yd_('ytDown'))+'"'+(i<D.questions.length-1?'':' disabled')+'>↓</button><button class="gptX" data-ydtqrm="'+i+'" aria-label="'+esc(yd_('ytRm'))+'">×</button></div>'+
+      '<textarea rows="2" maxlength="400" data-ydtq="'+i+'|q" aria-label="'+esc(yd_('ytQ'))+'" placeholder="'+esc(yd_('ytQ'))+'">'+esc(q.q||'')+'</textarea>'+
+      '<div class="ydtQMeta"><select data-ydtq="'+i+'|kind" aria-label="'+esc(yd_('ytQ'))+'"><option value="mc"'+(q.kind!=='open'?' selected':'')+'>'+esc(yd_('ytKindMc'))+'</option><option value="open"'+(q.kind==='open'?' selected':'')+'>'+esc(yd_('ytKindOpen'))+'</option></select>'+
+      '<label>'+esc(yd_('ytPts'))+' <input type="number" min="1" max="20" inputmode="numeric" data-ydtq="'+i+'|pts" value="'+esc(q.pts||1)+'"></label></div>';
+    if(q.kind!=='open'){
+      (q.opts||[]).forEach(function(o, j){ h+='<div class="ydtOpt"><label class="ydtRight" title="'+esc(yd_('ytCorrect'))+'"><input type="radio" name="ydtans_'+i+'" data-ydtans="'+i+'|'+j+'"'+(Number(q.a)===j?' checked':'')+' aria-label="'+esc(yd_('ytCorrect'))+'"></label><input type="text" maxlength="200" data-ydtopt="'+i+'|'+j+'" value="'+esc(o)+'" placeholder="'+esc(yd_('ytOpt',{n:j+1}))+'" aria-label="'+esc(yd_('ytOpt',{n:j+1}))+'"><button class="gptX" data-ydtoptrm="'+i+'|'+j+'" aria-label="'+esc(yd_('ytRm'))+'">×</button></div>'; });
+      if((q.opts||[]).length<6) h+='<button class="linkbtn" data-ydtoptadd="'+i+'">＋ '+esc(yd_('ytOptAdd'))+'</button>';
+    }
+    h+='</div>';
+  });
+  h+='<div class="schBtnRow"><button class="btn ghost small" id="ydtQAdd">＋ '+esc(yd_('ytQAdd'))+'</button><button class="btn ghost small" id="ydtQAddOpen">＋ '+esc(yd_('ytQAddOpen'))+'</button><button class="btn ghost small" id="ydtPasteOpen">📋 '+esc(yd_('ytPaste'))+'</button></div>';
+  if(T.pasteOpen) h+='<div class="ydtPaste" id="ydtPaste"><p class="hint" style="margin:6px 0">'+esc(yd_('ytPasteHint'))+'</p><textarea id="ydtPasteIn" rows="8" placeholder="'+esc('Part: Grammar\n1. She ___ to school every day.\na) go\n*b) goes\nc) going\n2. Tell me about your family. [5]')+'">'+esc(T.paste||'')+'</textarea><button class="btn ghost" id="ydtPasteGo">'+esc(yd_('ytPasteGo'))+'</button></div>';
+  h+='</div><div class="schBtnRow"><button class="btn" id="ydtSave"'+(T.busy?' disabled':'')+'>'+esc(yd_('ytSaveTest'))+'</button><button class="btn ghost" id="ydtCancel">'+esc(t('Cancel'))+'</button></div>';
+  return h;
+}
+/* pasted text → questions: "Part: Grammar" (or "# Grammar") starts a part; "1. …" / "1) …" / "Q: …" a question; "a) …" / "A. …" / "- …" an
+   answer, a * (or ✓) before or after it marks the right one, or "Answer: b" under the question; "[5]" / "(5 points)" its points; a question
+   with no answers is one the teacher marks */
+function ydtParse_(text){
+  var out=[], sec='', cur=null;
+  String(text||'').split(/\r?\n/).forEach(function(line){
+    var L=line.trim(); if(!L) return;
+    var m;
+    if((m=/^(?:section|part)\s*[:\-–]\s*(.+)$/i.exec(L)) || (m=/^#+\s*(.+)$/.exec(L))){ sec=m[1].trim().slice(0,60); cur=null; return; }
+    if(cur && (m=/^(?:answer|key)\s*[:\-–]\s*\(?([a-fA-F])\)?/i.exec(L))){ cur.a='abcdef'.indexOf(m[1].toLowerCase()); return; }
+    if(cur && (m=/^([*✓✔]?)\s*\(?([a-fA-F])[).:]\s+(.+)$/.exec(L)) || cur && (m=/^([*✓✔]?)\s*[-•]\s+(.+)$/.exec(L))){
+      var txt=(m[3]!==undefined ? m[3] : m[2]).trim(), right=!!m[1];
+      if(/(\s\*|✓|✔|\(correct\))$/i.test(txt)){ right=true; txt=txt.replace(/\s*(\*|✓|✔|\(correct\))$/i,'').trim(); }
+      if(cur.opts.length<6){ if(right) cur.a=cur.opts.length; cur.opts.push(txt.slice(0,200)); }
+      return;
+    }
+    if((m=/^(?:\d{1,3}\s*[.)]|Q\d*\s*[:.])\s*(.+)$/i.exec(L))){
+      var q=m[1].trim(), pts=1, pm=/\s*(?:\[(?:open\s*)?(\d{1,2})\]|\((\d{1,2})\s*(?:points?|pts?)\))\s*$/i.exec(q);
+      if(pm){ pts=Number(pm[1]||pm[2])||1; q=q.slice(0, pm.index).trim(); }
+      cur={ sec:sec, q:q.slice(0,400), opts:[], a:0, pts:Math.min(20, Math.max(1, pts)) }; out.push(cur); return;
+    }
+    if(cur && !cur.opts.length) cur.q=(cur.q+' '+L).slice(0,400);
+  });
+  return out.map(function(q){ return { id:'', sec:q.sec, q:q.q, kind:q.opts.length>=2 ? 'mc' : 'open', opts:q.opts.length>=2 ? q.opts : [], a:q.opts.length>=2 ? Math.max(0, q.a) : -1, pts:q.pts }; });
+}
+/* ---------- bringing in the old app ---------- */
+function ydiS_(){ var k=S.sch ? S.sch.key : ''; if(!S.ydi || S.ydi.key!==k) S.ydi={ key:k, busy:false, tables:null, ignored:[], year:Number(schToday_().slice(0,4)), done:null }; return S.ydi; }
+function ydImportHtml_(d){
+  if(!d.canSetup) return '';
+  var I=ydiS_(), h='<div class="card" id="ydImport"><h3 style="margin-top:0">📥 '+esc(yd_('yiHead'))+' '+(typeof betaTag_==='function' ? betaTag_() : '')+'</h3><p class="sub" style="margin:0 0 8px">'+esc(yd_('yiWhat'))+'</p>';
+  h+='<label class="btn ghost" for="ydiFiles">📂 '+esc(I.busy==='read' ? yd_('yiReading') : yd_('yiChoose'))+'</label><input type="file" id="ydiFiles" multiple accept=".csv,.json,.zip,text/csv,application/json,application/zip" style="display:none">';
+  if(I.done){
+    var c=I.done; h+='<p class="banner" id="ydiDone">✓ '+esc(yd_('yiDone',{s:c.students, k:c.studentsKept, d:c.days, u:c.units, g:c.grades, p:c.payments, c:c.classes}))+(c.skipped ? ' '+esc(yd_('yiSkipped',{n:c.skipped})) : '')+'</p>';
+  }
+  var T=I.tables;
+  if(T){
+    var any=T.students.length || T.daily.length || T.units.length || T.grades.length || T.payments.length;
+    if(!any) h+='<p class="sub" id="ydiNone">'+esc(yd_('yiNothing'))+'</p>';
+    else {
+      var lv={}; T.students.forEach(function(s){ var k=s.level ? yd_('levelN',{n:s.level}) : yd_('noLevel'); lv[k]=(lv[k]||0)+1; });
+      h+='<div id="ydiPreview"><h4>'+esc(yd_('yiFound'))+'</h4><ul class="ydiList">'+
+        (T.students.length ? '<li>🧒 '+esc(yd_('yiStudents',{n:T.students.length}))+'<div class="hint">'+esc(yd_('yiByLevel',{list:Object.keys(lv).map(function(k){ return k+' · '+lv[k]; }).join(', ')}))+'</div></li>' : '')+
+        (T.daily.length ? '<li>✅ '+esc(yd_('yiDaily',{n:T.daily.length}))+'</li>' : '')+(T.units.length ? '<li>📝 '+esc(yd_('yiUnits',{n:T.units.length}))+'</li>' : '')+
+        (T.grades.length ? '<li>📈 '+esc(yd_('yiGrades',{n:T.grades.length}))+'</li>' : '')+(T.payments.length ? '<li>💵 '+esc(yd_('yiPays',{n:T.payments.length}))+'</li>' : '')+'</ul>';
+      if(I.ignored.length) h+='<p class="hint">'+esc(yd_('yiIgnored',{list:I.ignored.join(', ')}))+'</p>';
+      if(T.units.length || T.grades.length){ var now=Number(schToday_().slice(0,4)), ys=[]; for(var y=2024; y<=now+1; y++) ys.push(y);
+        h+='<label class="f" for="ydiYear">'+esc(yd_('yiYear'))+'</label><select id="ydiYear">'+ys.map(function(y){ return '<option value="'+y+'"'+(y===I.year?' selected':'')+'>'+y+'</option>'; }).join('')+'</select>'; }
+      h+='<p class="hint">'+esc(yd_('yiNote'))+'</p><button class="btn" id="ydiGo"'+(I.busy?' disabled':'')+'>📥 '+esc(yd_('yiGo'))+'</button></div>';
+    }
+  }
+  return h+'</div>';
+}
+/* CSV → rows of {header: value}; quotes, doubled quotes, CR LF, a BOM */
+function ydCsv_(text){
+  text=String(text||'').replace(/^﻿/,''); var rows=[], row=[], f='', q=false;
+  for(var i=0;i<text.length;i++){ var ch=text[i];
+    if(q){ if(ch==='"'){ if(text[i+1]==='"'){ f+='"'; i++; } else q=false; } else f+=ch; continue; }
+    if(ch==='"') q=true; else if(ch===','){ row.push(f); f=''; } else if(ch==='\n' || ch==='\r'){ if(ch==='\r' && text[i+1]==='\n') i++; row.push(f); f=''; if(row.length>1 || row[0]!=='') rows.push(row); row=[]; } else f+=ch; }
+  if(f!=='' || row.length){ row.push(f); rows.push(row); }
+  if(!rows.length) return [];
+  var head=rows[0].map(function(x){ return String(x).trim().toLowerCase(); });
+  return rows.slice(1).map(function(r){ var o={}; head.forEach(function(h, j){ o[h]=r[j]==null ? '' : r[j]; }); return o; });
+}
+/* a zip (as Lovable exports it) → [{name, text}], read with the browser's own deflate */
+function ydUnzip_(buf){
+  var dv=new DataView(buf), n=buf.byteLength, e=-1;
+  for(var i=n-22; i>=Math.max(0, n-70000); i--){ if(dv.getUint32(i, true)===0x06054b50){ e=i; break; } }
+  if(e<0) return Promise.reject('zip');
+  var count=dv.getUint16(e+10, true), p=dv.getUint32(e+16, true), dec=new TextDecoder(), jobs=[];
+  for(var k=0;k<count;k++){
+    if(dv.getUint32(p, true)!==0x02014b50) break;
+    var method=dv.getUint16(p+10, true), size=dv.getUint32(p+20, true), nl=dv.getUint16(p+28, true), xl=dv.getUint16(p+30, true), cl=dv.getUint16(p+32, true), off=dv.getUint32(p+42, true);
+    var name=dec.decode(new Uint8Array(buf, p+46, nl)); p+=46+nl+xl+cl;
+    if(/\/$/.test(name) || !/\.(csv|json)$/i.test(name)) continue;
+    var start=off+30+dv.getUint16(off+26, true)+dv.getUint16(off+28, true), bytes=new Uint8Array(buf, start, size);
+    jobs.push((function(name, method, bytes){
+      if(method===0) return Promise.resolve({ name:name, text:dec.decode(bytes) });
+      if(method!==8 || typeof DecompressionStream==='undefined') return Promise.resolve(null);
+      return new Response(new Blob([bytes]).stream().pipeThrough(new DecompressionStream('deflate-raw'))).text().then(function(t){ return { name:name, text:t }; });
+    })(name, method, bytes));
+  }
+  return Promise.all(jobs).then(function(a){ return a.filter(Boolean); });
+}
+function ydiNull_(v){ v=v==null ? '' : String(v).trim(); return /^(null|undefined)$/i.test(v) ? '' : v; }
+function ydiKind_(name, rows){
+  var n=String(name||'').toLowerCase(), h=rows[0] ? Object.keys(rows[0]) : [];
+  var has=function(k){ return h.indexOf(k)>-1; };
+  if(/daily_tracking/.test(n) || has('attendance_status') || has('homework_score')) return 'daily';
+  if(/unit_tests/.test(n) || has('unit_1')) return 'units';
+  if(/monthly_tracking|quarter_scores|school_expenses/.test(n) || has('month_1_id') || has('attendance_count')) return 'skip';
+  if(/grades/.test(n) || has('listening_grammar_percent')) return 'grades';
+  if(/payments/.test(n) || has('payment_date')) return 'payments';
+  if(/students/.test(n) || (has('first_name') && has('family_name'))) return 'students';
+  return '';
+}
+var YDI_MARK={ present:'p', absent:'a', tardy:'l', excused:'e', nurse:'e' };
+function ydiMap_(kind, r){
+  var v=function(k){ return ydiNull_(r[k]); };
+  if(kind==='students'){ var lm=/(\d{1,2})/.exec(v('level')), sx=v('sex').toLowerCase();
+    var notes=[v('notes'), v('email') ? 'Email: '+v('email') : '', v('status')].filter(Boolean).join(' · ');
+    return { oid:v('id'), en:(v('first_name')+' '+v('family_name')).trim(), level:lm ? Number(lm[1]) : 0, sex:sx==='male' ? 'm' : sx==='female' ? 'f' : '', dob:v('birthday').slice(0,10), age:v('age'),
+      phone:v('phone'), village:v('address'), guardian:v('parent_name'), guardianPhone:v('parent_phone'), notes:notes, start:v('created_at').slice(0,10) }; }
+  if(kind==='daily'){ var st=YDI_MARK[v('attendance_status').toLowerCase()] || (/^(true|t|1)$/i.test(v('attended')) ? 'p' : /^(false|f|0)$/i.test(v('attended')) ? 'a' : '');
+    return { oid:v('student_id'), date:v('date').slice(0,10), mark:st, hw:v('homework_score'), qz:v('quiz_score') }; }
+  if(kind==='units') return { oid:v('student_id'), quarter:v('quarter'), u:[v('unit_1'), v('unit_2'), v('unit_3'), v('unit_4')] };
+  if(kind==='grades') return { oid:v('student_id'), quarter:v('quarter'), comment:v('comment'),
+    pct:{ att:v('attendance_percent'), hw:v('homework_percent'), qz:v('quiz_percent'), lg:v('listening_grammar_percent'), rw:v('reading_writing_percent'), sp:v('speaking_percent'), fin:v('final_percent') } };
+  if(kind==='payments') return { oid:v('id'), sid:v('student_id'), amount:v('amount'), date:v('payment_date').slice(0,10), note:v('notes') };
+  return null;
+}
+function ydiRead_(files){
+  var I=ydiS_(); I.busy='read'; I.done=null; render();
+  var all=[];
+  var reads=Array.prototype.map.call(files, function(f){
+    if(/\.zip$/i.test(f.name) || f.type==='application/zip') return f.arrayBuffer().then(ydUnzip_).then(function(a){ all=all.concat(a); });
+    return f.text().then(function(t){ all.push({ name:f.name, text:t }); });
+  });
+  Promise.all(reads).then(function(){
+    var T={ students:[], daily:[], units:[], grades:[], payments:[] }, ign=[];
+    all.forEach(function(file){
+      var rows=[]; try { if(/\.json$/i.test(file.name)){ var j=JSON.parse(file.text); rows=Array.isArray(j) ? j : (j && Array.isArray(j.rows) ? j.rows : []); rows=rows.map(function(o){ var x={}; Object.keys(o||{}).forEach(function(k){ x[k.toLowerCase()]=o[k]; }); return x; }); } else rows=ydCsv_(file.text); } catch(e){ rows=[]; }
+      var k=ydiKind_(file.name, rows);
+      if(k==='skip'){ ign.push(file.name.replace(/^.*\//,'')); return; }
+      if(!T[k]) return;
+      rows.forEach(function(r){ var m=ydiMap_(k, r); if(m && (m.oid || m.sid)) T[k].push(m); });
+    });
+    I.tables=T; I.ignored=ign; I.busy=false; render();
+  }).catch(function(){ I.busy=false; showMsg(yd_('yiBad')); render(); });
+}
+/* ---------- binding ---------- */
+function bindYdcBeta_(){
+  if(!ydTrackOn_()) return;
+  var d=schD_(); if(!d) return;
+  var on=function(id, fn){ var el=document.getElementById(id); if(el) el.onclick=fn; };
+  document.querySelectorAll('[data-ydopencard]').forEach(function(b){ b.onclick=function(){ gpTap(); var Y=ydS_(), s=schStudent_(b.getAttribute('data-ydopencard')); if(!s) return;
+    if(s.classId) Y.classId=s.classId; Y.q=ydQuarterOf_(schToday_()); Y.view='grades'; Y.edit=s.id; Y.form=null; S.schPage=null; S.mmTab='scgrade'; render(); window.scrollTo(0,0); }; });
+  // the import
+  var fi=document.getElementById('ydiFiles'); if(fi) fi.onchange=function(){ if(fi.files && fi.files.length) ydiRead_(fi.files); };
+  var yy=document.getElementById('ydiYear'); if(yy) yy.onchange=function(){ ydiS_().year=Number(yy.value); };
+  on('ydiGo', function(){ var I=ydiS_(); if(!I.tables) return; gpTap(); I.busy=true; render();
+    run('schoolImport',[S.auth.user,S.auth.pin,schScope_(), Object.assign({ year:I.year }, I.tables)], function(r){ I.busy=false;
+      if(r && r.ok){ schAdopt_(r); I.done=r.imported; I.tables=null; S.schSet=null; if(typeof gpConfetti==='function') try { gpConfetti(); } catch(e){} }
+      else showMsg(ydErr_(r && r.err));
+      render(); }, function(){ I.busy=false; showMsg(t('No connection — try again.')); render(); }); });
+  // the level test
+  if(!document.getElementById('ydtPage') && !document.getElementById('ydtEditor') && !document.getElementById('ydtResult') && !document.getElementById('ydtBack')) return;
+  var T=ydtS_();
+  if(!T.data && !T.busy && !T.err) ydtLoad_();
+  on('ydtRetry', function(){ T.err=''; ydtLoad_(); render(); });
+  on('ydtLinkOpen', function(){ gpTap(); T.linkOpen=!T.linkOpen;
+    if(T.linkOpen && typeof gpQrLoad==='function') gpQrLoad(function(){ render(); });
+    if(T.linkOpen && !T.data.link) ydtCall_('ydcTestLink',[false]); else render(); });
+  on('ydtStart', function(){ gpTap(); var go=function(tok){ window.open(ydtUrl_(tok)+'&here=1', '_blank'); };
+    if(T.data.link) go(T.data.link); else ydtCall_('ydcTestLink',[false], '', function(r){ if(r.link) go(r.link); }); });
+  on('ydtCopy', function(){ var u=document.getElementById('ydtUrl'); if(u && typeof gpCopyText_==='function') gpCopyText_(u.value); else if(u){ u.select(); try { document.execCommand('copy'); } catch(e){} } showMsg(t('Copied')); });
+  on('ydtShare', function(){ var u=document.getElementById('ydtUrl'); if(u && navigator.share) navigator.share({ title:yd_('ytHead'), url:u.value }).catch(function(){}); });
+  on('ydtNewLink', function(){ if(!gpAsk_(yd_('ytNewLink')+'?')) return; ydtCall_('ydcTestLink',[true], t('Saved ✓')); });
+  document.querySelectorAll('[data-ydtrun]').forEach(function(b){ b.onclick=function(){ gpTap(); var n=Number(b.getAttribute('data-ydtrun')), run=ydRun_().slice(), i=run.indexOf(n);
+    if(i>-1){ if(run.length<2) return; run.splice(i,1); } else run.push(n);
+    schCall_('schoolSave',['settings', { runLevels:run }], t('Saved ✓'), function(){ S.schSet=null; }); }; });
+  document.querySelectorAll('[data-ydtres]').forEach(function(b){ b.onclick=function(){ gpTap(); T.view='res'; T.rid=b.getAttribute('data-ydtres'); T.marks=null; T.placeLevel=0; T.placeClass=''; render(); window.scrollTo(0,0); }; });
+  on('ydtBack', function(){ gpTap(); T.view='home'; T.rid=''; render(); });
+  document.querySelectorAll('[data-ydtmark]').forEach(function(inp){ inp.oninput=function(){ if(T.marks) T.marks.v[inp.getAttribute('data-ydtmark')]=inp.value; }; });
+  on('ydtMarkSave', function(){ gpTap(); var v={}; Object.keys(T.marks.v).forEach(function(k){ if(T.marks.v[k]!=='' && T.marks.v[k]!=null) v[k]=Number(T.marks.v[k]); });
+    ydtCall_('ydcTestMark',[T.rid, v], yd_('ytMarksSaved'), function(){ T.marks=null; }); });
+  var lvs=document.getElementById('ydtLevel'); if(lvs) lvs.onchange=function(){ T.placeLevel=Number(lvs.value); var c=d.data.classes.filter(function(x){ return x.level===T.placeLevel; })[0]; if(c) T.placeClass=c.id; render(); };
+  var cs=document.getElementById('ydtClass'); if(cs) cs.onchange=function(){ T.placeClass=cs.value; };
+  on('ydtPlaceNew', function(){ gpTap(); var lv=Number((document.getElementById('ydtLevel')||{}).value)||0, c=(document.getElementById('ydtClass')||{}).value||'';
+    ydtCall_('ydcTestPlace',[T.rid, { level:lv, classId:c }], yd_('ytPlaced'), function(r){ if(typeof gpConfetti==='function') try { gpConfetti(); } catch(e){} }); });
+  on('ydtPlaceSame', function(){ var sid=(document.getElementById('ydtSame')||{}).value; if(!sid){ showMsg(yd_('ytSame')); return; } gpTap();
+    var lv=Number((document.getElementById('ydtLevel')||{}).value)||0, c=(document.getElementById('ydtClass')||{}).value||'';
+    ydtCall_('ydcTestPlace',[T.rid, { level:lv, classId:c, studentId:sid }], yd_('ytPlaced')); });
+  on('ydtDel', function(){ if(!gpAsk_(yd_('ytDel')+'?')) return; ydtCall_('ydcTestDelete',[T.rid], t('Deleted'), function(){ T.view='home'; T.rid=''; }); });
+  // the editor
+  on('ydtEdit', function(){ gpTap(); T.draft=JSON.parse(JSON.stringify(T.data.test || {})); T.draft.questions=T.draft.questions||[]; T.draft.bands=T.draft.bands||[]; T.view='edit'; T.pasteOpen=!T.draft.questions.length; render(); window.scrollTo(0,0); });
+  var D=T.draft; if(!D || T.view!=='edit') return;
+  var back=function(){ T.view='home'; T.draft=null; render(); };
+  on('ydtEditBack', back); on('ydtCancel', back);
+  var ti=document.getElementById('ydtTitle'); if(ti) ti.oninput=function(){ D.title=ti.value; };
+  var it=document.getElementById('ydtIntro'); if(it) it.oninput=function(){ D.intro=it.value; };
+  var sh=document.getElementById('ydtShow'); if(sh) sh.onchange=function(){ D.show=sh.checked; };
+  document.querySelectorAll('[data-ydtband]').forEach(function(el){ el.oninput=el.onchange=function(){ var p=el.getAttribute('data-ydtband').split('|'); D.bands[+p[0]][p[1]]=Number(el.value); }; });
+  document.querySelectorAll('[data-ydtbandrm]').forEach(function(b){ b.onclick=function(){ D.bands.splice(+b.getAttribute('data-ydtbandrm'),1); render(); }; });
+  on('ydtBandAdd', function(){ var last=D.bands[D.bands.length-1]; D.bands.push({ min:last ? last.min+1 : 0, level:last ? Math.min(12, last.level+1) : ydRun_()[0] }); render(); });
+  on('ydtBandAuto', function(){ var run=ydRun_().slice().sort(function(a,b){ return a-b; }), max=D.questions.reduce(function(n,q){ return n+(Number(q.pts)||1); },0);
+    D.bands=run.map(function(lv, i){ return { min:Math.round(i*max/run.length), level:lv }; }); render(); });
+  document.querySelectorAll('[data-ydtq]').forEach(function(el){ el.oninput=el.onchange=function(e){ var p=el.getAttribute('data-ydtq').split('|'), q=D.questions[+p[0]]; if(!q) return;
+    q[p[1]]=p[1]==='pts' ? Number(el.value) : el.value;
+    if(p[1]==='kind' && e && e.type==='change'){ if(el.value==='mc' && (q.opts||[]).length<2){ q.opts=['','']; q.a=0; } render(); } }; });
+  document.querySelectorAll('[data-ydtopt]').forEach(function(el){ el.oninput=function(){ var p=el.getAttribute('data-ydtopt').split('|'); D.questions[+p[0]].opts[+p[1]]=el.value; }; });
+  document.querySelectorAll('[data-ydtans]').forEach(function(el){ el.onchange=function(){ var p=el.getAttribute('data-ydtans').split('|'); D.questions[+p[0]].a=+p[1]; }; });
+  document.querySelectorAll('[data-ydtoptadd]').forEach(function(b){ b.onclick=function(){ var q=D.questions[+b.getAttribute('data-ydtoptadd')]; q.opts=q.opts||[]; q.opts.push(''); render(); }; });
+  document.querySelectorAll('[data-ydtoptrm]').forEach(function(b){ b.onclick=function(){ var p=b.getAttribute('data-ydtoptrm').split('|'), q=D.questions[+p[0]]; q.opts.splice(+p[1],1); if(q.a>=q.opts.length) q.a=0; else if(q.a>+p[1]) q.a--; render(); }; });
+  document.querySelectorAll('[data-ydtmv]').forEach(function(b){ b.onclick=function(){ var p=b.getAttribute('data-ydtmv').split('|'), i=+p[0], j=i+Number(p[1]); if(j<0 || j>=D.questions.length) return; var x=D.questions[i]; D.questions[i]=D.questions[j]; D.questions[j]=x; render(); }; });
+  document.querySelectorAll('[data-ydtqrm]').forEach(function(b){ b.onclick=function(){ D.questions.splice(+b.getAttribute('data-ydtqrm'),1); render(); }; });
+  var lastSec=function(){ var q=D.questions[D.questions.length-1]; return q ? q.sec||'' : ''; };
+  on('ydtQAdd', function(){ D.questions.push({ id:'', sec:lastSec(), q:'', kind:'mc', opts:['','','',''], a:0, pts:1 }); render(); });
+  on('ydtQAddOpen', function(){ D.questions.push({ id:'', sec:lastSec(), q:'', kind:'open', opts:[], a:-1, pts:5 }); render(); });
+  on('ydtPasteOpen', function(){ T.pasteOpen=!T.pasteOpen; render(); });
+  var pi=document.getElementById('ydtPasteIn'); if(pi) pi.oninput=function(){ T.paste=pi.value; };
+  on('ydtPasteGo', function(){ var qs=ydtParse_(T.paste); if(!qs.length){ showMsg(yd_('ytPasteNone')); return; } D.questions=D.questions.concat(qs); T.paste=''; T.pasteOpen=false; showMsg(yd_('ytPasted',{n:qs.length})); render(); });
+  on('ydtSave', function(){ gpTap(); var qs=D.questions.filter(function(q){ return String(q.q||'').trim(); }).map(function(q){
+      var opts=(q.opts||[]).map(function(o){ return String(o||'').trim(); }), keep=[], a=0;
+      opts.forEach(function(o, j){ if(o){ if(j===Number(q.a)) a=keep.length; keep.push(o); } });
+      return { id:q.id||'', sec:q.sec||'', q:q.q, kind:q.kind==='open' || keep.length<2 ? 'open' : 'mc', opts:keep, a:a, pts:Number(q.pts)||1 }; });
+    if(!qs.length){ showMsg(yd_('ytNoQ')); return; }
+    ydtCall_('ydcTestSave',[Object.assign({}, D, { questions:qs })], yd_('ytSaved'), function(){ T.view='home'; T.draft=null; }); });
 }
