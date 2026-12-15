@@ -21,6 +21,8 @@
     t() falls back to the English key when a string is missing, so adding entries
     is always safe and never breaks a page.  */
 var PENDING_KM = {
+  // §280 Our year: the recap story, in beta (Dec 2026)
+  "Our year": "ឆ្នាំរបស់យើង",
   // §279 A team's numbers, fewer boxes: kids by boys and girls, hours worked out (Dec 2026)
   "Children reached": "កុមារដែលបានជួប",
   "Total kids": "កុមារសរុប",
