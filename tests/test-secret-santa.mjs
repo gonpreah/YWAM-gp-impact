@@ -153,7 +153,7 @@ async function open(user, opts) {
   page.on('console', m => { if (m.type() === 'error' && !/net::|ERR_/.test(m.text())) errors.push('CONSOLE ' + m.text()); });
   page.on('dialog', d => d.accept());
   await page.route('**fonts.g**', r => r.abort());
-  await page.addInitScript(a => { localStorage.setItem('gp-staff', JSON.stringify({ user: a.u, pin: '1234' })); localStorage.setItem('gp-ss-test', '1'); if (a.km) localStorage.setItem('gp-lang', 'km'); }, { u: user, km: !!opts.km });
+  await page.addInitScript(a => { localStorage.setItem('gp-staff', JSON.stringify({ user: a.u, pin: '1234' })); localStorage.setItem('gp-ss-test', '1'); if (a.pop) localStorage.setItem('gp-sspop-test', '1'); if (a.km) localStorage.setItem('gp-lang', 'km'); }, { u: user, km: !!opts.km, pop: !!opts.pop });
   await page.goto(BASE + '/teams.html', { waitUntil: 'load' });
   await page.waitForSelector('nav.bottom button', { timeout: 15000 });
   await page.waitForTimeout(700);
@@ -170,7 +170,8 @@ const A = await open('kanha');
   ok('… with the Christmas countdown (16 Dec → 9 days)', /9 days till Christmas/.test(await txt(page, '#ssHome')));
   ok('… and the $5 limit', /\$5 at most/.test(await txt(page, '#ssHome')));
   const top = await page.$eval('#ssHome', (e) => e.getBoundingClientRect().top), card = await page.$eval('.miniDashHead', (e) => e.getBoundingClientRect().top).catch(() => 9999);
-  ok('… quietly further down My Home, below the dashboard card (Dec 2026, Uriah)', top > card);
+  ok('… on top of My Home, above the dashboard card (Dec 2026, Andrew)', top < card);
+  ok('… and no pop-up for a test that didn’t ask for one', !(await page.$('#ssRoot')));
   await shot(page, 'home');
   await page.click('#ssHome', { force: true }); await page.waitForSelector('#ssSpin');
   ok('the sheet: the rules and how many have drawn', /\$5 at most/.test(await txt(page, '.ssRules')) && /Friday.*18 December/.test(await txt(page, '.ssRules')) && /1 of 7 have drawn/.test(await txt(page, '#ssTally')));
@@ -220,6 +221,21 @@ const U = await open('uriah');
   ok('an admin sees who hasn’t drawn yet', /Not drawn yet \(5\)/.test(await txt(page, '#ssNotYet')));
 }
 await U.ctx.close();
+// the pop-up: opening the app, someone who hasn't drawn gets the sheet by itself — once a day
+const V = await open('vuthy', { pop: true });
+{
+  const page = V.page;
+  const popped = await page.waitForSelector('#ssSpin', { timeout: 4000 }).then(() => true).catch(() => false);
+  ok('the pop-up: the spin opens by itself for someone who hasn’t drawn', popped);
+  await page.click('#ssClose'); await page.waitForTimeout(200);
+  await page.reload({ waitUntil: 'load' }); await page.waitForSelector('#ssHome', { timeout: 15000 }); await page.waitForTimeout(1600);
+  ok('… only once a day on a phone', !(await page.$('#ssRoot')));
+}
+await V.ctx.close();
+const KD = await open('kanha', { pop: true });
+await KD.page.waitForTimeout(1600);
+ok('… and never for someone who has drawn already', !(await KD.page.$('#ssRoot')));
+await KD.ctx.close();
 const P = await open('pich');
 ok('Poipet has no button', !(await P.page.$('#ssHome')));
 await P.ctx.close();

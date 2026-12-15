@@ -5308,10 +5308,15 @@ no extra call on open. `getGame(user, pin, campus)` reads the other campus on de
 ## Secret Santa and the Christmas countdown (end of teams/20-game.js; api.js "Secret Santa", Dec 2026, Uriah)
 "A Secret Santa button on the main page … like a slot machine with the names … boom, here's your dude … confetti … lock that person
 in … under $5 … everyone in YWAM Siem Reap … by Friday staff development … a little Christmas countdown … use the staff roster."
-- **The button** (`ssHomeHtml_`, `#ssHome`, on My Home right under the verse of the day): 🎅 Secret Santa, "Tap to draw your person · a gift
+- **The button** (`ssHomeHtml_`, `#ssHome`, on top of My Home, above the dashboard card — Dec 2026, Andrew: "bring the secret santa on top
+  of app"; live view, the beta widgets and the classic home alike): 🎅 Secret Santa, "Tap to draw your person · a gift
   of $5 at most", and "🎄 n days till Christmas" (`ssXmasDays_`, Cambodia's date). Once drawn it says so without the name (someone may be
   looking over a shoulder). Only while the boot's `secretSanta` is on (`ssOn_`; not the preview, students, guests, teams or the board).
   Not under a test browser unless `gp-ss-test` is set, so every other test sees My Home as it is the rest of the year.
+- **The pop-up** (Andrew: "a pop up for everyone that goes on the app to spin"): `ssPopMaybe_` (from `bindGame_`) opens the sheet by itself
+  on My Home, once a day on each phone (`gp-ss-pop` = user|date, set only when it shows), for someone in the draw who hasn't drawn (or
+  whose person won't be here) — never before the start, for someone who has drawn, while the kept copy is up or offline. Not under a test
+  browser unless `gp-sspop-test` is set.
 - **The sheet** (`ssOpen_` → `#ssRoot`, drawn outside `#main` with no render; Christmas red in both themes): the rules (`.ssRules`: $5 at
   most, keep it secret, draw by the day), the slot (`#ssSlot` / `#ssName`) and **🎰 Spin!** (`#ssSpin` → `ssSpin_`): the campus's names tick
   past while `secretSantaDraw` is asked, slow down and land on the person the SERVER drew, then confetti and the card (`#ssWon`, `#ssWho`,
@@ -6357,8 +6362,8 @@ tab instead of health." This replaces "My Home — the layout" and the dashboard
 - **Said briefly** (Uriah: "too wordy"): the goals card is `goalsCardHtml(wk, true)` — "🎯 Weekly Goals" and the dates, no "Week n" or
   empty-week sentence; a rock is one line (its name and slider; status buttons and notes are on the Rocks page); the quick apps five across.
 - **By my name** (`.miniDashHead`): my health score as the ring and the number with "Health" under it (`hmHealthChipHtml_`,
-  `.hmHealth#goMyHealth[data-gohealth]`, the weekly check-in's; — until there is one; a tap opens Health) — and right under it the verse of the day (`.hmVerse`). Secret Santa is at the
-  end (`.hmQuiet`).
+  `.hmHealth#goMyHealth[data-gohealth]`, the weekly check-in's; — until there is one; a tap opens Health) — and right under it the verse of the day (`.hmVerse`). Secret Santa is on
+  top, above the card (Dec 2026).
 - **Synced with GP Tasks**: `hmTodo_` reads GP Tasks' own copy (`S.gpt`) once it is on the phone, else the boot's `gpTaskInfo`; a tick
   or an add on Home goes through `saveGpTask` and updates `S.gpt` (`gptTake_`).
 - **The boot's `gpTaskInfo`** now carries `todo` (open tasks given to me, or unassigned in my Inbox, due within about a week or
