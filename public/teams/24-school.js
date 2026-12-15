@@ -18,9 +18,11 @@ function schOptIn_(dept, min){ var c=typeof schoolToolFor==='function' ? schoolT
 function schTabs_(sel){
   var own=[['sctoday',t('Today')],['scstu',t('Students')],['sctest',t('Tests')],['scpay',t('Payments')],['scdash',t('Dashboard')]];
   if(sel && isYdcMin_(sel.dept, sel.min) && ydTrackOn_()){   // YDC's classroom, in beta (end of this file): laid out like YDC's own app
-    own=[['sctoday',yd_('tabClass')],['scstu',t('Students')],['scgrade',yd_('tab')],['scplace',yd_('tabTest')],['sctest',t('Tests')],['scpay',t('Payments')],['scdash',t('Dashboard')]];
+    // Dec 2026 (Andrew: "condense those tabs … the dashboard first … finances in the tools"): what is used most comes first —
+    // Dashboard (what to do today, the numbers) · Class (the roll, homework and quiz) · Grades · Students; the rest are Our tools
+    own=[['scdash',t('Dashboard')],['sctoday',yd_('tabClass')],['scgrade',yd_('tab')],['scstu',t('Students')],['scplace',yd_('tabTest')],['sctest',t('Tests')],['scpay',t('Payments')]];
   }
-  if(sel && isYdcMin_(sel.dept, sel.min) && ydcCanClient_()) own.splice(ydTrackOn_() ? 4 : 1, 0, ['yfin',t('Finance')]);   // in beta: after the Level test   // YDC's finances (teams/53-ydcfin.js)
+  if(sel && isYdcMin_(sel.dept, sel.min) && ydcCanClient_()){ if(ydTrackOn_()) own.push(['yfin',t('Finance')]); else own.splice(1, 0, ['yfin',t('Finance')]); }   // in beta: the last of Our tools   // YDC's finances (teams/53-ydcfin.js)
   if(!sel || !schOptIn_(sel.dept, sel.min)) return own;
   own[0]=['sctoday',t('Roll')];
   return [['mmtoday',t('Today')]].concat(own, [['numbers',t('Scorecard')]]);
@@ -98,7 +100,7 @@ function schPaneHtml_(cur){
   if(cur==='scgrade' && ydTrackOn_()) return h+ydGradesHtml_(d);
   if(cur==='scplace' && ydTrackOn_()) return h+ydtHtml_(d);
   if(cur==='scpay') return h+schPayHtml_(d);
-  if(cur==='scdash') return h+schDashHtml_(d);
+  if(cur==='scdash') return h+(ydTrackOn_() ? ydHomeHtml_(d) : '')+schDashHtml_(d);
   return h+schTodayHtml_(d);
 }
 function schBackHtml_(){ return '<button class="linkbtn" id="schBack" style="text-align:left;text-decoration:none;padding-left:0">← '+esc(t('Back'))+'</button>'; }
@@ -135,10 +137,11 @@ function schTodayHtml_(d){
   if(!d.data.classes.length) return schNeedSetupHtml_(d);
   var R=schRollDraft_(), today=schToday_();
   var dow=new Date(R.date+'T00:00:00Z').getUTCDay();
-  var h='<div class="card" id="schRoll"><h3 style="margin-top:0">✅ '+esc(t('Take the roll'))+'</h3>';
+  var h='<div class="card" id="schRoll"><h3 style="margin-top:0">✅ '+esc(t('Take the roll'))+'</h3>'+(ydTrackOn_() ? '<ol class="ydSteps" id="ydRollSteps"><li>'+esc(yd_('st1'))+'</li><li>'+esc(yd_('st2'))+'</li><li>'+esc(yd_('st3'))+'</li><li>'+esc(yd_('st4'))+'</li></ol>' : '');
   h+='<div class="schChips" id="schRollClasses">'+d.data.classes.map(function(c){
     var on=c.id===R.classId, meets=(c.days||[]).indexOf(dow)>-1;
-    return '<button class="chip'+(on?' on':'')+'" data-scrollclass="'+esc(c.id)+'">'+esc(c.name)+(meets ? ' •' : '')+'</button>'; }).join('')+'</div>';
+    var done=ydTrackOn_() && (schRollFor_(c.id, R.date) || schPendingRoll_(c.id, R.date));
+    return '<button class="chip'+(on?' on':'')+'" data-scrollclass="'+esc(c.id)+'">'+esc(c.name)+(done ? ' ✓' : meets ? ' •' : '')+'</button>'; }).join('')+'</div>';
   h+='<label class="f" for="schRollDate">'+esc(t('Day'))+'</label><input type="date" id="schRollDate" value="'+esc(R.date)+'" min="'+esc(schAddDays_(today,-14))+'" max="'+esc(today)+'">';
   var c=schClass_(R.classId);
   if(c) h+='<p class="hint" style="margin:6px 0">'+esc(schClassName_(c))+(schTeacher_(c) ? ' · '+esc(schTeacher_(c)) : '')+(c.time ? ' · '+esc(c.time) : '')+'</p>';
@@ -367,7 +370,7 @@ function schDashHtml_(d){
   var today=schToday_(), mo=today.slice(0,7), yr=today.slice(0,4);
   var active=d.data.students.filter(function(s){ return schActiveOn_(s, today); });
   var h='';
-  if(d.canSetup) h+='<button class="btn ghost" id="schSetupGo" style="margin-top:0">⚙️ '+esc(t('Set up the school'))+'</button>';
+  if(d.canSetup && !ydTrackOn_()) h+='<button class="btn ghost" id="schSetupGo" style="margin-top:0">⚙️ '+esc(t('Set up the school'))+'</button>';   // YDC in beta: on its dashboard's own card (ydHomeHtml_)
   if(d.optIn){   // a community school: the tool counts nothing until its leader says so
     var on=!!d.data.settings.count, names=(d.metrics||[]).map(function(m){ return t(m); }).join(', ');
     h+='<div class="card" id="schCount" data-on="'+(on ? 1 : 0)+'"><h3 style="margin-top:0">🔢 '+esc(t('Count our numbers from the school tool'))+'</h3>'+
@@ -875,7 +878,7 @@ function bindYdTrack_(){
      the server; each result is placed as a new student or one already here, in a level and a class. Server: ydcTest* (api.js).
    - Bringing in the old app (ydi*): Set up → the files Lovable exports (CSV, or their zip) read here on the phone → schoolImport. */
 Object.assign(YD_TX, {
-  tabClass:{en:'Today',km:'ថ្ងៃនេះ'}, tabTest:{en:'Level test',km:'តេស្តកម្រិត'},
+  tabClass:{en:'Class',km:'ថ្នាក់'}, tabTest:{en:'Level test',km:'តេស្តកម្រិត'},
   age:{en:'Age',km:'អាយុ'}, phone:{en:'Phone',km:'លេខទូរស័ព្ទ'}, ageN:{en:'{n} years old',km:'អាយុ {n} ឆ្នាំ'},
   thisQ:{en:'This quarter · {q}',km:'ត្រីមាសនេះ · {q}'}, unitN:{en:'Unit {n}',km:'មេរៀន {n}'}, openCard:{en:'Open the report card',km:'បើកប័ណ្ណពិន្ទុ'},
   lastDays:{en:'Last days in class',km:'ថ្ងៃចុងក្រោយក្នុងថ្នាក់'}, noDays:{en:'No days in class yet.',km:'មិនទាន់មានថ្ងៃក្នុងថ្នាក់ទេ។'},
@@ -986,14 +989,16 @@ function ydtHtml_(d){
     if(setup) h+='<button class="btn" id="ydtEdit">✏️ '+esc(yd_('ytSetup'))+'</button>';
   } else {
     h+='<p class="hint" id="ydtCount" style="margin:0 0 8px">'+esc((test.title ? test.title+' · ' : '')+yd_('ytQs',{n:nq, m:max}))+'</p>';
-    h+='<div class="schBtnRow"><button class="btn" id="ydtStart">▶ '+esc(yd_('ytStart'))+'</button><button class="btn ghost" id="ydtLinkOpen">🔗 '+esc(yd_('ytLinkBtn'))+'</button></div>';
-    if(T.linkOpen && T.data.link){
+    // the link first (Dec 2026, Andrew: "a shareable link … a web link … where they can do the test online"): shown as soon as it is made
+    if(T.data.link){
       var url=ydtUrl_(T.data.link);
-      h+='<div class="ydtLink" id="ydtLink"><p class="hint" style="margin:0 0 6px">'+esc(yd_('ytLinkHint'))+'</p><input type="text" readonly id="ydtUrl" value="'+esc(url)+'">'+
-        '<div class="schBtnRow"><button class="btn ghost small" id="ydtCopy">'+esc(t('Copy'))+'</button>'+(navigator.share ? '<button class="btn ghost small" id="ydtShare">'+esc(t('Share'))+'</button>' : '')+'</div>'+
+      h+='<div class="ydtLink" id="ydtLink"><b>🔗 '+esc(yd_('ytLinkBtn'))+'</b><p class="hint" style="margin:2px 0 6px">'+esc(yd_('ytLinkHint'))+'</p><input type="text" readonly id="ydtUrl" value="'+esc(url)+'">'+
+        '<div class="schBtnRow"><button class="btn small" id="ydtCopy">'+esc(t('Copy'))+'</button>'+(navigator.share ? '<button class="btn ghost small" id="ydtShare">'+esc(t('Share'))+'</button>' : '')+
+        '<a class="btn ghost small" id="ydtTg" target="_blank" rel="noopener" href="https://t.me/share/url?url='+encodeURIComponent(url)+'&text='+encodeURIComponent(yd_('ytHead'))+'">Telegram</a></div>'+
         '<div class="ydtQr" id="ydtQr">'+(typeof gpQrSvg==='function' ? gpQrSvg(url, yd_('ytHead')) : '')+'</div>'+
         (setup ? '<button class="linkbtn" id="ydtNewLink">'+esc(yd_('ytNewLink'))+'</button>' : '')+'</div>';
-    }
+    } else h+='<button class="btn" id="ydtLinkOpen">🔗 '+esc(yd_('ytMakeLink'))+'</button>';
+    h+='<button class="btn ghost" id="ydtStart">▶ '+esc(yd_('ytStart'))+'</button>';
     if(setup) h+='<button class="linkbtn" id="ydtEdit" style="margin-top:6px">✏️ '+esc(yd_('ytEdit'))+'</button>';
   }
   h+='</div>';
@@ -1212,6 +1217,7 @@ function ydiRead_(files){
 function bindYdcBeta_(){
   if(!ydTrackOn_()) return;
   var d=schD_(); if(!d) return;
+  bindYdHome_();
   var on=function(id, fn){ var el=document.getElementById(id); if(el) el.onclick=fn; };
   document.querySelectorAll('[data-ydopencard]').forEach(function(b){ b.onclick=function(){ gpTap(); var Y=ydS_(), s=schStudent_(b.getAttribute('data-ydopencard')); if(!s) return;
     if(s.classId) Y.classId=s.classId; Y.q=ydQuarterOf_(schToday_()); Y.view='grades'; Y.edit=s.id; Y.form=null; S.schPage=null; S.mmTab='scgrade'; render(); window.scrollTo(0,0); }; });
@@ -1228,9 +1234,9 @@ function bindYdcBeta_(){
   var T=ydtS_();
   if(!T.data && !T.busy && !T.err) ydtLoad_();
   on('ydtRetry', function(){ T.err=''; ydtLoad_(); render(); });
-  on('ydtLinkOpen', function(){ gpTap(); T.linkOpen=!T.linkOpen;
-    if(T.linkOpen && typeof gpQrLoad==='function') gpQrLoad(function(){ render(); });
-    if(T.linkOpen && !T.data.link) ydtCall_('ydcTestLink',[false]); else render(); });
+  on('ydtLinkOpen', function(){ gpTap(); if(typeof gpQrLoad==='function') gpQrLoad(function(){});
+    ydtCall_('ydcTestLink',[false]); });
+  if(document.getElementById('ydtQr') && typeof gpQrSvg!=='function' && typeof gpQrLoad==='function' && !T.qrAsked){ T.qrAsked=true; gpQrLoad(function(){ render(); }); }
   on('ydtStart', function(){ gpTap(); var go=function(tok){ window.open(ydtUrl_(tok)+'&here=1', '_blank'); };
     if(T.data.link) go(T.data.link); else ydtCall_('ydcTestLink',[false], '', function(r){ if(r.link) go(r.link); }); });
   on('ydtCopy', function(){ var u=document.getElementById('ydtUrl'); if(u && typeof gpCopyText_==='function') gpCopyText_(u.value); else if(u){ u.select(); try { document.execCommand('copy'); } catch(e){} } showMsg(t('Copied')); });
@@ -1286,4 +1292,85 @@ function bindYdcBeta_(){
       return { id:q.id||'', sec:q.sec||'', q:q.q, kind:q.kind==='open' || keep.length<2 ? 'open' : 'mc', opts:keep, a:a, pts:Number(q.pts)||1 }; });
     if(!qs.length){ showMsg(yd_('ytNoQ')); return; }
     ydtCall_('ydcTestSave',[Object.assign({}, D, { questions:qs })], yd_('ytSaved'), function(){ T.view='home'; T.draft=null; }); });
+}
+
+/* ---------- YDC in beta: the Dashboard first, what to do today on top (Dec 2026, Andrew: "condense those tabs … the dashboard
+   first … by what you would need the most and use the most … easier for the teachers, the admin and the YDC leader") ---------- */
+Object.assign(YD_TX, {
+  ytMakeLink:{en:'Make the link to send to students',km:'បង្កើតតំណដើម្បីផ្ញើទៅសិស្ស'},
+  st1:{en:'Tap the class',km:'ចុចថ្នាក់'}, st2:{en:'Tap anyone who is absent, late or excused',km:'ចុចអ្នកណាដែលអវត្តមាន មកយឺត ឬមានច្បាប់'},
+  st3:{en:'Type the homework and quiz scores (out of 10) if there were any',km:'វាយពិន្ទុកិច្ចការផ្ទះ និងសំណួរខ្លី (ពី ១០) បើមាន'}, st4:{en:'Save',km:'រក្សាទុក'},
+  hmToday:{en:'Today’s classes',km:'ថ្នាក់ថ្ងៃនេះ'}, hmNoToday:{en:'No class meets today — here are all of them.',km:'ថ្ងៃនេះគ្មានថ្នាក់ទេ — នេះគឺថ្នាក់ទាំងអស់។'},
+  hmNotYet:{en:'Roll not taken yet',km:'មិនទាន់ស្រង់វត្តមាន'}, hmTake:{en:'Take the roll',km:'ស្រង់វត្តមាន'},
+  hmTaken:{en:'✓ Roll taken · {p} here · {a} absent',km:'✓ បានស្រង់វត្តមាន · មក {p} · អវត្តមាន {a}'},
+  hmDo:{en:'Quick jobs',km:'ការងាររហ័ស'}, hmGrades:{en:'Unit tests and report cards',km:'តេស្តមេរៀន និងប័ណ្ណពិន្ទុ'},
+  hmLink:{en:'Send the level test link',km:'ផ្ញើតំណតេស្តកម្រិត'}, hmAdd:{en:'Add a student',km:'បន្ថែមសិស្ស'},
+  hmPay:{en:'Record a payment',km:'កត់ត្រាការបង់ប្រាក់'}, hmSetup:{en:'Set up the classes, or bring in the old app’s records',km:'រៀបចំថ្នាក់ ឬនាំកំណត់ត្រាពីកម្មវិធីចាស់ចូល'},
+  hmStart:{en:'Getting started',km:'ចាប់ផ្តើម'}, hmS1:{en:'Make a class for each level you run',km:'បង្កើតថ្នាក់មួយសម្រាប់កម្រិតនីមួយៗ'},
+  hmS2:{en:'Bring in the old YDC app’s students, or add them',km:'នាំសិស្សពីកម្មវិធី YDC ចាស់ចូល ឬបន្ថែមពួកគេ'},
+  hmS3:{en:'Put your level test in',km:'ដាក់តេស្តកម្រិតរបស់អ្នកចូល'}, hmGo:{en:'Do it',km:'ធ្វើវា'},
+  hmMonth:{en:'This month',km:'ខែនេះ'}, hmAtt:{en:'Came to class',km:'មករៀន'}, hmHw:{en:'Homework',km:'កិច្ចការផ្ទះ'}, hmQz:{en:'Quizzes',km:'សំណួរខ្លី'},
+  hmLevels:{en:'Students by level',km:'សិស្សតាមកម្រិត'}, hmNoLevel:{en:'No level yet',km:'មិនទាន់មានកម្រិត'},
+  hmWaiting:{en:'{n} level tests waiting to be placed',km:'តេស្តកម្រិត {n} រង់ចាំដាក់ថ្នាក់'}
+});
+function ydHomeHtml_(d){
+  var today=schToday_(), dow=new Date(today+'T00:00:00Z').getUTCDay(), cls=d.data.classes||[];
+  var todays=cls.filter(function(c){ return (c.days||[]).indexOf(dow)>-1; }), list=todays.length ? todays : cls;
+  var active=d.data.students.filter(function(s){ return schActiveOn_(s, today); });
+  var h='';
+  // what a teacher does every day: the roll for each class meeting today
+  if(cls.length){
+    h+='<div class="card" id="ydHome"><h3 style="margin-top:0">✅ '+esc(yd_('hmToday'))+' · '+esc(fmtDateNice_(today))+'</h3>';
+    if(!todays.length) h+='<p class="hint" style="margin:0 0 6px">'+esc(yd_('hmNoToday'))+'</p>';
+    h+=list.map(function(c){
+      var r=schRollFor_(c.id, today), pend=schPendingRoll_(c.id, today), m=(r && r.marks) || pend, n={ p:0, a:0 };
+      if(m) Object.keys(m).forEach(function(k){ if(m[k]==='a') n.a++; else n.p++; });
+      var kids=schInClass_(c.id, today).length;
+      return '<button class="schRowBtn ydHomeRow'+(m ? ' done' : '')+'" data-ydgoroll="'+esc(c.id)+'"><span><b>'+esc(c.name)+'</b><span class="hint"> · '+esc(gpT('{n} students',{n:kids}))+(schTeacher_(c) ? ' · '+esc(schTeacher_(c)) : '')+(c.time ? ' · '+esc(c.time) : '')+'</span><br>'+
+        '<span class="'+(m ? 'ydOk' : 'hint')+'">'+esc(m ? yd_('hmTaken',{p:n.p, a:n.a}) : yd_('hmNotYet'))+'</span></span><span class="schRowRight">'+(m ? '›' : '<span class="btn small" style="margin:0">'+esc(yd_('hmTake'))+'</span>')+'</span></button>'; }).join('');
+    h+='</div>';
+  }
+  // the jobs done less often, a tap each
+  var T=S.ydt && S.ydt.key===S.sch.key ? S.ydt : null, waiting=T && T.data ? (T.data.results||[]).filter(function(r){ return r.status==='open'; }).length : 0;
+  var job=function(attr, ic, label, note){ return '<button class="mmTool ydJob" '+attr+'><span class="mmToolIc" aria-hidden="true">'+ic+'</span><b>'+esc(label)+'</b>'+(note ? '<small>'+esc(note)+'</small>' : '')+'</button>'; };
+  h+='<div class="card" id="ydJobs"><h3 style="margin-top:0">⚡ '+esc(yd_('hmDo'))+'</h3><div class="mmTools">'+
+    job('data-mmtab="scgrade"','📈',yd_('hmGrades'),'')+
+    job('data-mmtab="scplace"','🧭',yd_('hmLink'), waiting ? yd_('hmWaiting',{n:waiting}) : '')+
+    job('id="ydHomeAdd"','➕',yd_('hmAdd'),'')+
+    job('data-mmtab="scpay"','💵',yd_('hmPay'),'')+
+    (d.canSetup ? job('id="schSetupGo"','⚙️',yd_('hmSetup'),'') : '')+'</div></div>';
+  // the leader's first steps, until they are done
+  var hasTest=T && T.data && T.data.test && (T.data.test.questions||[]).length;
+  if(d.canSetup && (!cls.length || !active.length)){
+    var step=function(done, label, attr){ return '<li class="'+(done ? 'done' : '')+'"><span>'+(done ? '✅ ' : '⬜ ')+esc(label)+'</span>'+(done ? '' : '<button class="btn small ghost" '+attr+' style="margin:0">'+esc(yd_('hmGo'))+'</button>')+'</li>'; };
+    h+='<div class="card" id="ydStart"><h3 style="margin-top:0">🚀 '+esc(yd_('hmStart'))+'</h3><ol class="ydStartList">'+
+      step(!!cls.length, yd_('hmS1'), 'data-ydstart="setup"')+step(!!active.length, yd_('hmS2'), 'data-ydstart="import"')+step(!!hasTest, yd_('hmS3'), 'data-mmtab="scplace"')+'</ol></div>';
+  }
+  // this month: came to class, homework, quizzes
+  var R=ydMonthRange_(today.slice(0,7)), n=0, here=0, hw=[], qz=[];
+  (d.rolls||[]).forEach(function(r){ if(r.date<R.from || r.date>R.to) return;
+    Object.keys(r.marks||{}).forEach(function(k){ n++; if(r.marks[k]!=='a') here++; });
+    Object.keys(r.hw||{}).forEach(function(k){ hw.push(Number(r.hw[k])); }); Object.keys(r.qz||{}).forEach(function(k){ qz.push(Number(r.qz[k])); }); });
+  var pc=function(a){ return a.length ? Math.round(a.reduce(function(x,y){ return x+y; },0)/a.length*10)+'%' : '—'; };
+  h+='<div class="card" id="ydMonth"><h3 style="margin-top:0">📅 '+esc(yd_('hmMonth'))+'</h3><div class="mmGrid schStats">'+
+    '<div class="mmTile"><div class="mmTileNum" id="ydMonthAtt">'+(n ? Math.round(here/n*100)+'%' : '—')+'</div><div class="mmTileLbl">'+esc(yd_('hmAtt'))+'</div></div>'+
+    '<div class="mmTile"><div class="mmTileNum" id="ydMonthHw">'+pc(hw)+'</div><div class="mmTileLbl">'+esc(yd_('hmHw'))+'</div></div>'+
+    '<div class="mmTile"><div class="mmTileNum" id="ydMonthQz">'+pc(qz)+'</div><div class="mmTileLbl">'+esc(yd_('hmQz'))+'</div></div></div>';
+  // students by level
+  var by={}; active.forEach(function(s){ var l=ydStuLevel_(s)||0; by[l]=(by[l]||0)+1; });
+  var lv=Object.keys(by).map(Number).sort(function(a,b){ return (a||99)-(b||99); });
+  if(lv.length) h+='<h4>'+esc(yd_('hmLevels'))+'</h4><div class="schBars" id="ydByLevel">'+lv.map(function(l){ var w=Math.round(by[l]/active.length*100);
+    return '<div class="schBarRow" data-ydlevelrow="'+l+'"><span>'+esc(l ? yd_('levelN',{n:l}) : yd_('hmNoLevel'))+'</span><span class="schBar"><i style="width:'+w+'%"></i></span><b>'+by[l]+'</b></div>'; }).join('')+'</div>';
+  return h+'</div>';
+}
+function bindYdHome_(){
+  var d=schD_(); if(!d || !document.getElementById('ydJobs')) return;
+  if(!S.ydt || S.ydt.key!==S.sch.key || (!S.ydt.data && !S.ydt.busy && !S.ydt.err)) ydtLoad_();   // the level test's waiting results on the dashboard
+  document.querySelectorAll('[data-ydgoroll]').forEach(function(b){ b.onclick=function(){ gpTap();
+    S.schRoll={ key:S.sch.key, classId:b.getAttribute('data-ydgoroll'), date:schToday_(), marks:null };
+    S.mmTab='sctoday'; S.mmTabTouched=true; S.schPage=null; if(typeof mmTabKeep_==='function') mmTabKeep_('sctoday'); render(); window.scrollTo(0,0); }; });
+  var add=document.getElementById('ydHomeAdd'); if(add) add.onclick=function(){ gpTap(); S.mmTab='scstu'; S.mmTabTouched=true; S.schFormFrom=null;
+    schOpenForm_('student', { kh:'', en:'', classId:(d.data.classes[0]||{}).id || '', start:schToday_(), fee:{ mode:'full' } }); };
+  document.querySelectorAll('[data-ydstart]').forEach(function(b){ b.onclick=function(){ gpTap(); S.schSet=null; schGo_('setup');
+    if(b.getAttribute('data-ydstart')==='import') setTimeout(function(){ var el=document.getElementById('ydImport'); if(el) el.scrollIntoView({ block:'start' }); }, 60); }; });
 }

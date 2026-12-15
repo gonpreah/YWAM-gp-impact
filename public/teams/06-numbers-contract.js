@@ -341,10 +341,36 @@ function teamMetrics_(campus){ return metricsFor(campus, TEAM_DEPT, TEAM_MIN).fi
    after TEAM_AUTO_FROM (tripMetrics_ in api.js does the same for the
    dashboards), so the form has no box for it; earlier teams keep theirs. */
 var TEAM_AUTO_FROM='2026-10-01', TEAM_AUTO_METRIC='Volunteers Mobilized';
-function teamInputMetrics_(campus){ return teamMetrics_(campus).filter(function(m){ return m!==TEAM_AUTO_METRIC; }); }
+/* Dec 2026 (Andrew): Community Service Hours is worked out — 30 hours a week each, for the nights the team is with us
+   (tripServiceHours_, api.js does the same) — and Total Kids is the boys and girls added up; neither is asked for. */
+var TEAM_WEEK_HOURS=30, TEAM_HOURS_METRIC='Community Service Hours', KIDS_TOTAL='Total Kids', KIDS_BOYS='Boys Reached', KIDS_GIRLS='Girls Reached';
+function tripServiceHours_(tr){
+  if(!tr || !tr.from || !tr.to || tr.to<tr.from) return null;
+  var nights=Math.round((Date.parse(tr.to+'T00:00:00Z')-Date.parse(tr.from+'T00:00:00Z'))/86400000);
+  return Math.round(TEAM_WEEK_HOURS*Math.max(nights,1)/7);
+}
+function teamInputMetrics_(campus){ return teamMetrics_(campus).filter(function(m){ return m!==TEAM_AUTO_METRIC && m!==TEAM_HOURS_METRIC && m!==KIDS_TOTAL; }); }
+/* the kids' boxes, drawn as one group: boys and girls side by side, the total under them (attr is the input's data- name,
+   key(m) its value, val(m) what is in it) */
+function kidsGroupHtml_(attr, key, val, ro){
+  var b=val(KIDS_BOYS), g=val(KIDS_GIRLS), tot=(b===''&&g==='') ? '' : (Number(b)||0)+(Number(g)||0);
+  var box=function(m, label){ return '<div><label class="f">'+esc(label)+'</label><input type="number" inputmode="numeric" min="0" class="kpiIn" data-kidsbox '+attr+'="'+esc(key(m))+'" value="'+esc(String(val(m)))+'"'+(ro||'')+'></div>'; };
+  return '<div class="kidsGroup" data-kidsgroup><div class="kidsHead">🧒 '+esc(t('Children reached'))+'</div><div class="two">'+box(KIDS_BOYS, '👦 '+t('Boys'))+box(KIDS_GIRLS, '👧 '+t('Girls'))+'</div>'+
+    '<div class="kidsTot">'+esc(t('Total kids'))+': <b data-kidstot>'+esc(tot===''?'—':String(tot))+'</b></div></div>';
+}
+/* keeps each kids group's total in step as the boxes are typed in, with no redraw */
+function bindKidsGroups_(){
+  document.querySelectorAll('[data-kidsgroup]').forEach(function(g){
+    var ins=g.querySelectorAll('[data-kidsbox]'), out=g.querySelector('[data-kidstot]');
+    var paint=function(){ var any=false, s=0; ins.forEach(function(i){ if(i.value!==''){ any=true; s+=Number(i.value)||0; } }); if(out) out.textContent=any?String(s):'—'; };
+    ins.forEach(function(i){ i.addEventListener('input', paint); });
+  });
+}
 function tripMetric_(tr, m){
   var size=(tr && tr.size!=null && tr.size!=='') ? Number(tr.size) : null;
   if(m===TEAM_AUTO_METRIC && tr && tr.to && tr.to>=TEAM_AUTO_FROM) return size;
+  if(m===TEAM_HOURS_METRIC && tr && tr.to && tr.to>=TEAM_AUTO_FROM) return tripServiceHours_(tr);
+  if(m===KIDS_TOTAL && tr && tr.metrics && (tr.metrics[KIDS_BOYS]!=null || tr.metrics[KIDS_GIRLS]!=null)) return (Number(tr.metrics[KIDS_BOYS])||0)+(Number(tr.metrics[KIDS_GIRLS])||0);
   var v=tr && tr.metrics ? tr.metrics[m] : null;
   if(m===TEAM_AUTO_METRIC && (v==null || v==='')) return size;   // an earlier team with nothing logged: its head count
   return v;
@@ -495,9 +521,14 @@ function teamsDashboardHtml_(campus, trips){
   tiles.push({ name:t(TEAM_AUTO_METRIC), text:fmt(vm,''), has:vm!==null, id:'vmTile',
     split: (vmM!==null || vmF!==null) ? gpT('{m} men · {w} women',{m:fmt(vmM,''), w:fmt(vmF,'')}) : '' });
   tiles.push({ name:t('Countries'), text:fmt(ctry.list.length,''), has:ctry.list.length>0 });
-  metrics.forEach(function(m){ if(m===TEAM_AUTO_METRIC) return; var v=sum(function(tr){ return tripMetric_(tr, m); }); tiles.push({ name:t(m), text:fmt(v,m), has:v!==null }); });
+  metrics.forEach(function(m){ if(m===TEAM_AUTO_METRIC) return;
+    /* service hours are each person's, so the tile says everyone's: each team's hours × its people */
+    if(m===TEAM_HOURS_METRIC){ var hv=sum(function(tr){ var x=tripMetric_(tr, m); if(x==null || x==='') return null; var sz=Number(tr.size)||1; return Number(x)*sz; });
+      tiles.push({ name:t('Hours of service (everyone)'), text:fmt(hv,''), has:hv!==null, id:'hoursTile' }); return; }
+    var v=sum(function(tr){ return tripMetric_(tr, m); }); tiles.push({ name:t(m), text:fmt(v,m), has:v!==null,
+      split: m===KIDS_TOTAL ? (function(){ var b=sum(function(tr){ return tr.metrics && tr.metrics[KIDS_BOYS]; }), g=sum(function(tr){ return tr.metrics && tr.metrics[KIDS_GIRLS]; }); return (b!==null||g!==null) ? gpT('{b} boys · {g} girls',{b:fmt(b,''), g:fmt(g,'')}) : ''; })() : '' }); });
   var rm=sum(function(tr){ return tr.reached&&tr.reached.male; }), rf=sum(function(tr){ return tr.reached&&tr.reached.female; });
-  tiles.push({ name:t('Men / Women Reached'), text:fmt(rm,'')+' / '+fmt(rf,''), has:rm!==null||rf!==null });
+  if(rm!==null || rf!==null) tiles.push({ name:t('Men / Women Reached'), text:fmt(rm,'')+' / '+fmt(rf,''), has:true });
   // figures with numbers in first, so the six on show aren't dashes
   tiles=tiles.slice(0,2).concat(tiles.slice(2).filter(function(x){ return x.has; }), tiles.slice(2).filter(function(x){ return !x.has; }));
   var list=S.mmDashAll?tiles:tiles.slice(0,6);
@@ -529,6 +560,13 @@ function teamPeopleLine_(tr){
   if(tr.females!=null && tr.females!=='') bits.push(tr.females+' '+t('women'));
   return bits.length ? bits.join(' · ') : t('Head count not in yet');
 }
+/* the hours of service the app works out for a team (Dec 2026): 30 hours a week each, for its nights with us */
+function teamHoursLine_(tr){
+  if(!tr || !tr.to || tr.to<TEAM_AUTO_FROM) return '';
+  var h=tripServiceHours_(tr); if(h==null) return '';
+  var n=Number(tr.size)||0;
+  return '<div class="rowSub" data-teamhours>⏱ '+esc(n ? gpT('{h} hours of service each · {all} in all',{h:h, all:(h*n).toLocaleString()}) : gpT('{h} hours of service each',{h:h}))+'</div>';
+}
 function teamCardHtml_(tr, canEdit, campus){
   var n=tripDays_(tr);
   var h='<div class="card slim teamCard'+(tr.status==='cancelled'?' cancelled':'')+'" data-teamcard="'+esc(tr.id)+'">';
@@ -536,7 +574,7 @@ function teamCardHtml_(tr, canEdit, campus){
       (tr.pending ? ' <span class="teamStat pending" data-fromportal data-pending title="'+esc(candStageLabel_(tr.portalStage))+'">⏳ '+esc(t('Pending'))+'</span>' : '')+
       (tr.status==='cancelled'?' <span class="teamStat">'+esc(t('Cancelled'))+'</span>':'')+'</div>'+
       '<div class="rowSub">📅 '+(tr.from && tr.to ? esc(teamDate_(tr.from))+' → '+esc(teamDate_(tr.to))+' · '+esc(gpT('{n} days',{n:n})) : esc(t('Dates not set yet')))+'</div>'+
-      '<div class="rowSub">👥 '+esc(teamPeopleLine_(tr))+'</div>'+
+      '<div class="rowSub">👥 '+esc(teamPeopleLine_(tr))+'</div>'+teamHoursLine_(tr)+
       (teamCrossNote_(tr) ? '<div class="rowSub teamCross">↪ '+esc(teamCrossNote_(tr))+'</div>' : '')+orTeamCardLine_(tr, campus)+'</div>'+
     (canEdit?'<button class="linkbtn inline" data-teamedit="'+esc(tr.id)+'">'+esc(t('Edit'))+'</button>':'')+'</div>';
   if(tripFinished_(tr)){
@@ -642,13 +680,20 @@ function teamFormHtml_(campus){
      record in the portal — read only here, so a typed total can't disagree with the weeks */
   var wkN=f.weeks ? Object.keys(f.weeks).filter(function(k){ return k!=='0'; }).length : 0, ro=wkN ? ' disabled' : '';
   if(wkN) h+='<p class="hint" id="teamWeeksNote">📅 '+esc(gpT('These add up the team’s weekly numbers ({n} weeks in). Change them week by week on the team’s record in the portal.',{n:wkN}))+'</p>';
+  var hrs=(f.to && f.to>=TEAM_AUTO_FROM) ? tripServiceHours_(f) : null;
+  if(hrs!=null) h+='<p class="hint" id="teamHoursNote">⏱ '+esc(gpT('Hours of service are worked out: 30 hours a week each — {h} hours each for these dates.',{h:hrs}))+'</p>';
   metrics.forEach(function(m){
+    if(m===KIDS_GIRLS) return;
+    if(m===KIDS_BOYS){ h+=kidsGroupHtml_('data-tfm', function(x){ return x; }, function(x){ var v=f.metrics[x]; return v==null?'':v; }, ro); return; }
     var v=f.metrics[m]; if(v==null) v='';
     h+='<div class="row"><div class="rowName">'+esc(t(m))+'</div><input type="number" inputmode="numeric" class="kpiIn" data-tfm="'+esc(m)+'" value="'+esc(String(v))+'"'+ro+'></div>';
   });
+  /* men / women reached are no longer asked (Dec 2026); a team that has them keeps them, and can change them here */
   var rm=f.reached.male==null?'':f.reached.male, rf=f.reached.female==null?'':f.reached.female;
-  h+='<div class="row"><div class="rowName">'+esc(t('Men reached'))+'</div><input type="number" inputmode="numeric" class="kpiIn" data-tfr="male" value="'+esc(String(rm))+'"'+ro+'></div>';
-  h+='<div class="row"><div class="rowName">'+esc(t('Women reached'))+'</div><input type="number" inputmode="numeric" class="kpiIn" data-tfr="female" value="'+esc(String(rf))+'"'+ro+'></div>';
+  if(rm!=='' || rf!==''){
+    h+='<div class="row"><div class="rowName">'+esc(t('Men reached'))+'</div><input type="number" inputmode="numeric" class="kpiIn" data-tfr="male" value="'+esc(String(rm))+'"'+ro+'></div>';
+    h+='<div class="row"><div class="rowName">'+esc(t('Women reached'))+'</div><input type="number" inputmode="numeric" class="kpiIn" data-tfr="female" value="'+esc(String(rf))+'"'+ro+'></div>';
+  }
   h+='<label class="f">'+esc(t('Notes'))+'</label><textarea data-tf="notes" rows="2" maxlength="1000">'+esc(f.notes||'')+'</textarea>';
   h+='<button class="btn" id="teamSaveBtn">'+esc(isNew?t('Add this team'):t('Save team'))+'</button>';
   h+='<button class="btn ghost" id="teamCancelBtn">'+esc(t('Cancel'))+'</button>';
@@ -891,12 +936,13 @@ function mmTabsFor_(sel, mine, schedH){
 var MM_PLAN_KEYS=['numbers','okr','tasks'];
 var MM_TOP_X=['kfin','hfin','yfin','cafedash','mbook','scgrade'];   // a top tab of its own, never a button on Our tools
 /* … and, for Evangelism, the team schedule and local outreach (Dec 2026) */
-function mmTopX_(sel){ if(isYdcMin_(sel.dept, sel.min) && typeof ydTrackOn_==='function' && ydTrackOn_()) return MM_TOP_X.concat(['scstu','scplace']);   // YDC's classroom in beta: Students and the Level test beside Today and Grades
+function mmTopX_(sel){ if(isYdcMin_(sel.dept, sel.min) && typeof ydTrackOn_==='function' && ydTrackOn_()) return MM_TOP_X.filter(function(k){ return k!=='yfin'; }).concat(['sctoday','scstu']);   // YDC's classroom in beta: Dashboard · Class · Grades · Students on top; the Level test, Tests, Payments and Finance on Our tools
   return isEvMinistry_(sel.dept, sel.min) ? MM_TOP_X.concat(['orsched','localout']) : MM_TOP_X; }
 var MM_TOOL_INFO={
   evpage:['📲','What people see when they scan an invite QR, and every team’s scans'],
   stus:['🎓','Every student, their mentor and strengths, and the class link'],
   till:['🧾','Take orders and count the day’s sales'], rota:['🗓️','Who is on which shift'], week:['📈','The week’s cups, sales and best sellers'], setup:['⚙️','Menu, checklists and shifts'],
+  scplace:['🧭','The English level test: the link to send, and who it placed'], yfin:['💰','Fees in, expenses, advances and the rent'],
   sctoday:['✅','Take today’s roll'], scstu:['🎒','Every student’s page'], sctest:['📝','Test scores and passing'], scpay:['💵','Who has paid'], scdash:['📊','Enrolment, attendance and results'],
   dtsdb:['🗂️','Speakers, students, events and outreach'], dtsfin:['💰','Fees, income, expenses and the budget'],
   icfast:['🕊️','Plan the fast and its gatherings'], icreq:['🙏','Prayer needs sent to the team'], icdash:['📊','Wednesdays, hours and testimonies'],
@@ -1048,7 +1094,7 @@ function myMinistryHtml(){
   if(simple && top==='today') cur=tabs[0][0];
   S.mmPlanWant = top==='plan' && cur!=='mmplan' ? cur : '';
   if(sel.dept==='Community Service' && sel.min==='Cafe' && cur!=='numbers' && MM_SHELL_KEYS.indexOf(cur)===-1) S.cafeTab=cur;
-  if(simple) h+=mmTabsHtml_([[tabs[0][0], tabs[0][0]==='evhub' ? tabs[0][1] : t('Today'), tabs[0][2]]].concat(topX.map(function(x){ return [x[0], x[0]==='kfin' ? navLabel_('Kitchen Finance') : x[1], x[2]]; }), tools.length ? [['mmtools', navLabel_('Our tools')]] : [], planTab), top==='today' ? tabs[0][0] : TOPX.indexOf(top)>-1 ? top : top==='tools' ? 'mmtools' : 'mmplan', 'mmTop3');
+  if(simple) h+=mmTabsHtml_([[tabs[0][0], (tabs[0][0]==='evhub' || tabs[0][0]==='scdash') ? tabs[0][1] : t('Today'), tabs[0][2]]].concat(topX.map(function(x){ return [x[0], x[0]==='kfin' ? navLabel_('Kitchen Finance') : x[1], x[2]]; }), tools.length ? [['mmtools', navLabel_('Our tools')]] : [], planTab), top==='today' ? tabs[0][0] : TOPX.indexOf(top)>-1 ? top : top==='tools' ? 'mmtools' : 'mmplan', 'mmTop3');
   else h+=mmTabsHtml_(tabs, cur);
   var pane='';
   var mmTop=(sel.dept==='Skills Training' && sel.min==='Hospitality' && canHospClient_()) ? hospChangesHtml_(S.hospNews, false) : '';   // a team's new dates, someone who left (Nov 2026)

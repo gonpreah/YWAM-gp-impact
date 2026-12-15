@@ -150,6 +150,17 @@ ok('new dates keep each week’s numbers (week 1 stays week 1)', tripOf().weeks[
 r = await call('getTeamTrips', ['pia', '1234', 'siemreap']);
 ok('the Teams Database reads the visit’s total (what the dashboards count)', r.trips.find(t => t.candidateId === 'cand_1').metrics[M] === 90);
 
+console.log('\n=== fewer boxes (Dec 2026): kids as boys + girls, hours worked out, men / women kept when not sent ===');
+r = await call('portalSaveTeamWeek', ['lena', '2468', 2, { [M]: 20, 'Boys Reached': 12, 'Girls Reached': 15 }, null]);
+ok('boys and girls add up to Total Kids for the week', r && r.ok === true && tripOf().weeks['2'].metrics['Total Kids'] === 27, JSON.stringify(tripOf().weeks['2']));
+ok('… and for the visit', tripOf().metrics['Total Kids'] === 27 && tripOf().metrics['Boys Reached'] === 12 && tripOf().metrics['Girls Reached'] === 15);
+r = await call('portalSaveTeamWeek', ['lena', '2468', 1, { [M]: 30, 'Salvations': 2 }, null]);
+ok('a week saved without men / women reached keeps what it had', tripOf().weeks['1'].reached.male === 6 && tripOf().weeks['1'].reached.female === 9);
+r = await call('getData', ['', Number(day(5).slice(0, 4))]);
+const sr = ((r && r.entries) || {}).siemreap || {}, wk = k => Object.values(sr['Community Service|Outreach Teams|' + k] || {});
+ok('Community Service Hours is worked out: 30 a week each for the nights with us (14 nights → 60)', wk('Community Service Hours').includes(60), JSON.stringify(wk('Community Service Hours')));
+ok('the dashboards read the kids’ total', wk('Total Kids').includes(27), JSON.stringify(wk('Total Kids')));
+
 console.log('\n=== “View as applicant” shows staff what the team sees ===');
 r = await call('portalViewAs', ['pia', '1234', { candidateId: 'cand_1' }]);
 ok('the record’s preview carries the weekly schedules, as the team’s own page does', r && r.ok === true && r.schedules && r.schedules.here === true && 'kitchen' in r.schedules, JSON.stringify(r && r.schedules).slice(0, 120));

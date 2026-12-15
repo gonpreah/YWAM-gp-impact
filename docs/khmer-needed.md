@@ -10719,3 +10719,24 @@ The Cafe Dashboard → Year card for HangPopok’s yearly report (cups, profit, 
 - Take this report away? → ដករបាយការណ៍នេះចេញ?
 - That isn’t here any more. → នោះមិននៅទីនេះទៀតទេ។
 - No connection — try again. → គ្មានការតភ្ជាប់ — សូមព្យាយាមម្តងទៀត។
+
+## 278. YDC in beta: the Dashboard first, the tools (24-school.js, 06-numbers-contract.js, Dec 2026)
+The rest of the YDC page's words are {en, km} inside 24-school.js (YD_TX).
+- The English level test: the link to send, and who it placed → តេស្តកម្រិតភាសាអង់គ្លេស៖ តំណសម្រាប់ផ្ញើ និងអ្នកដែលវាបានដាក់ថ្នាក់
+- Fees in, expenses, advances and the rent → ថ្លៃសិក្សាចូល ការចំណាយ ប្រាក់បុរេប្រទាន និងថ្លៃជួល
+
+## 279. A team’s numbers, fewer boxes: kids by boys and girls, hours worked out (06-numbers-contract.js, 43-teamapp.js, portal.html, Dec 2026)
+
+The team’s weekly numbers no longer ask for gospel presentations, hours of service or men / women reached; the children they reached are two boxes, boys and girls, with the total under them. Labels are short (a box label in a two-column row).
+
+- Children reached → កុមារដែលបានជួប
+- Total kids → កុមារសរុប
+- Boys Reached → ក្មេងប្រុសដែលបានជួប
+- Girls Reached → ក្មេងស្រីដែលបានជួប
+- Hours of service (everyone) → ម៉ោងបម្រើ (ទាំងអស់គ្នា)
+- {h} hours of service each · {all} in all → ម្នាក់ៗបម្រើ {h} ម៉ោង · សរុប {all} ម៉ោង
+- {h} hours of service each → ម្នាក់ៗបម្រើ {h} ម៉ោង
+- Hours of service are worked out: 30 hours a week each — {h} hours each for these dates. → ម៉ោងបម្រើត្រូវបានគណនាដោយស្វ័យប្រវត្តិ៖ ម្នាក់ៗ ៣០ ម៉ោងក្នុងមួយសប្តាហ៍ — ម្នាក់ៗ {h} ម៉ោង សម្រាប់កាលបរិច្ឆេទទាំងនេះ។
+- Hours of service each person on a team gives while with us: 30 hours a week, worked out by the app from the team's dates. → ម៉ោងបម្រើដែលសមាជិកក្រុមម្នាក់ៗផ្តល់ ពេលនៅជាមួយយើង៖ ៣០ ម៉ោងក្នុងមួយសប្តាហ៍ ដែលកម្មវិធីគណនាពីកាលបរិច្ឆេទរបស់ក្រុម។
+- Boys among the children your team reached this week. → ក្មេងប្រុសក្នុងចំណោមកុមារដែលក្រុមរបស់អ្នកបានជួបសប្តាហ៍នេះ។
+- Girls among the children your team reached this week. → ក្មេងស្រីក្នុងចំណោមកុមារដែលក្រុមរបស់អ្នកបានជួបសប្តាហ៍នេះ។

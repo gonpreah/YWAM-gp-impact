@@ -21,6 +21,19 @@
     t() falls back to the English key when a string is missing, so adding entries
     is always safe and never breaks a page.  */
 var PENDING_KM = {
+  // §279 A team's numbers, fewer boxes: kids by boys and girls, hours worked out (Dec 2026)
+  "Children reached": "កុមារដែលបានជួប",
+  "Total kids": "កុមារសរុប",
+  "Boys Reached": "ក្មេងប្រុសដែលបានជួប",
+  "Girls Reached": "ក្មេងស្រីដែលបានជួប",
+  "Hours of service (everyone)": "ម៉ោងបម្រើ (ទាំងអស់គ្នា)",
+  "{h} hours of service each · {all} in all": "ម្នាក់ៗបម្រើ {h} ម៉ោង · សរុប {all} ម៉ោង",
+  "{h} hours of service each": "ម្នាក់ៗបម្រើ {h} ម៉ោង",
+  "Hours of service are worked out: 30 hours a week each — {h} hours each for these dates.": "ម៉ោងបម្រើត្រូវបានគណនាដោយស្វ័យប្រវត្តិ៖ ម្នាក់ៗ ៣០ ម៉ោងក្នុងមួយសប្តាហ៍ — ម្នាក់ៗ {h} ម៉ោង សម្រាប់កាលបរិច្ឆេទទាំងនេះ។",
+  "Hours of service each person on a team gives while with us: 30 hours a week, worked out by the app from the team's dates.": "ម៉ោងបម្រើដែលសមាជិកក្រុមម្នាក់ៗផ្តល់ ពេលនៅជាមួយយើង៖ ៣០ ម៉ោងក្នុងមួយសប្តាហ៍ ដែលកម្មវិធីគណនាពីកាលបរិច្ឆេទរបស់ក្រុម។",
+  "Boys among the children your team reached this week.": "ក្មេងប្រុសក្នុងចំណោមកុមារដែលក្រុមរបស់អ្នកបានជួបសប្តាហ៍នេះ។",
+  "Girls among the children your team reached this week.": "ក្មេងស្រីក្នុងចំណោមកុមារដែលក្រុមរបស់អ្នកបានជួបសប្តាហ៍នេះ។",
+
   /* Dec 2026 (Uriah: "let's sync tasks across, not call any to-dos"): the meeting's to-dos are called tasks; the same Khmer under the new English */
   "Issues and Tasks": "បញ្ហា និងកិច្ចការត្រូវធ្វើ",
   "The board’s Issues and Tasks": "បញ្ហា និងកិច្ចការត្រូវធ្វើរបស់ក្រុមប្រឹក្សា",
@@ -41,6 +54,9 @@ var PENDING_KM = {
   "{pct}% of Tasks done": "កិច្ចការត្រូវធ្វើហើយ {pct}%",
   "no Tasks": "គ្មានកិច្ចការត្រូវធ្វើ",
   "The Advisory Board’s own meeting, Rocks, Scorecard, Issues and Tasks. Only board members (and admins) can open this.": "កិច្ចប្រជុំ ថ្មធំ តារាងពិន្ទុ បញ្ហា និងកិច្ចការត្រូវធ្វើ របស់ក្រុមប្រឹក្សាយោបល់ផ្ទាល់។ មានតែសមាជិកក្រុមប្រឹក្សា (និងអ្នកគ្រប់គ្រង) ទេដែលអាចបើកវាបាន។",
+  // §278 YDC in beta: the Dashboard first, the tools (Dec 2026)
+  "The English level test: the link to send, and who it placed": "តេស្តកម្រិតភាសាអង់គ្លេស៖ តំណសម្រាប់ផ្ញើ និងអ្នកដែលវាបានដាក់ថ្នាក់",
+  "Fees in, expenses, advances and the rent": "ថ្លៃសិក្សាចូល ការចំណាយ ប្រាក់បុរេប្រទាន និងថ្លៃជួល",
   "The till’s report for {year}": "របាយការណ៍ពីម៉ាស៊ីនលក់សម្រាប់ឆ្នាំ {year}",
   "From HangPopok’s report for the year: its dates, the cups sold, the profit and the cups of each kind.": "ពីរបាយការណ៍ប្រចាំឆ្នាំរបស់ HangPopok៖ កាលបរិច្ឆេទ ចំនួនកែវដែលបានលក់ ប្រាក់ចំណេញ និងចំនួនកែវនៃប្រភេទនីមួយៗ។",
   "Total cups sold": "ចំនួនកែវដែលបានលក់សរុប",
