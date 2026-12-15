@@ -351,16 +351,18 @@ function orAgendaHtml_(tr, items, can){
     items.forEach(function(it){ if(orOccur_(it, d, d).length) vis.push(it); });
     vis.sort(function(a,b){ return a.from<b.from?-1:a.from>b.from?1:0; });
     vis.forEach(function(it){ inStay[it.id]=1; });
-    var rh=orRhythmOn_(d);
-    h+='<div class="orDay'+(vis.length?'':' free')+'" data-orday="'+d+'"><div class="orDayHead"><b>'+esc(orDay_(d, true))+'</b>'+
+    var rh=orRhythmOn_(d), isT=d===todayStr(), nowHm=orNowHm_(), nowDone=!isT;
+    h+='<div class="orDay'+(vis.length?'':' free')+(isT?' today':'')+'" data-orday="'+d+'"><div class="orDayHead"><b>'+esc(orDay_(d, true))+'</b>'+
       (can ? '<button type="button" class="orDayAdd" data-oradd="'+d+'" aria-label="'+esc(gpT('Add a visit on {day}',{day:orDay_(d)}))+'">＋</button>' : '')+'</div>';
     if(rh.length) h+='<div class="orRhyLine" data-orrhyday="'+d+'">'+rh.map(function(r){ return '<span'+(r.allDay ? ' class="orRhyAll"' : '')+'>'+esc((r.icon||'')+' '+(r.allDay ? t(r.name)+' · '+t('All day') : orTime_(r.from)+' '+t(r.name)))+'</span>'; }).join('')+'</div>';
     if(!vis.length) h+='<div class="orFree">'+esc(t('Nothing planned'))+'</div>';
-    vis.forEach(function(it){ var sb=orSubOf_(it.min, it.sub), m=it.min ? (sb && sb.location ? { location:sb.location } : (S.or.data.mins||{})[it.min]||{}) : { location:it.place||'' };
+    vis.forEach(function(it){ if(!nowDone && !it.allDay && it.from && it.from>nowHm){ nowDone=true; h+=orNowRowHtml_(); }
+      var sb=orSubOf_(it.min, it.sub), m=it.min ? (sb && sb.location ? { location:sb.location } : (S.or.data.mins||{})[it.min]||{}) : { location:it.place||'' };
       h+='<button type="button" class="orVisit'+(it.min?'':' own')+(orEvHi_(it)?' evHi':'')+'" data-orvisit="'+esc(it.id)+'|'+d+'"'+(can?'':' disabled')+'><span class="orVisitTime">'+esc(orWhen_(it))+'</span>'+
         '<span class="orVisitBody"><b>'+orEvTag_(it)+esc(orItemName_(it))+'</b>'+(it.freq!=='none' ? ' <span class="orRep" title="'+esc(t('Repeats'))+'">🔁</span>' : '')+
         '<span class="rowSub">'+[orDaysOf_(it) ? '📆 '+esc(orDaysOf_(it)) : '', m.location ? '📍 '+esc(m.location) : '', orGroupLbl_(tr.id, it) ? esc(orGroupLbl_(tr.id, it)) : '', it.people ? '👥 '+esc(gpT('{n} people',{n:it.people})) : '', it.note ? esc(it.note) : ''].filter(Boolean).join(' · ')+'</span></span></button>';
     });
+    if(!nowDone) h+=orNowRowHtml_();
     h+='</div>';
     d=orAddDays_(d,1);
   }
@@ -1476,6 +1478,22 @@ function orNowHm_(){ return new Date(Date.now()+7*3600e3).toISOString().slice(11
 function orNowLineHtml_(h0, h1){ var hm=orNowHm_(), nm=orMin_(hm); if(nm<h0 || nm>h1) return '';
   return '<div class="toNowLine orNowLine" data-orh0="'+h0+'" style="top:'+orZpx_((nm-h0)/60*OR_HOUR_PX)+'" aria-label="'+esc(gpT('Now · {time}',{time:orTime_(hm)}))+'"><span>'+esc(orTime_(hm))+'</span></div>'; }
 function orNowRowHtml_(){ return '<div class="toNowRow orNowRow" data-ornow="1"><b>'+esc(gpT('Now · {time}',{time:orTime_(orNowHm_())}))+'</b></div>'; }
+/* A list opens where the day is (Dec 2026, Andrew: "in the list view … show it at where the line is currently. Not having to scroll down
+   to see it"): the first time a list is drawn — a team's List, the calendar's Coming up, the team app's List — the page slides to its
+   Now line (else today, else the next day to come), just under the header. Once a visit to that list; leaving it and coming back does it again. */
+var OR_LIST_SEEN={};
+function orListToNow_(key, list, now, dayAttr){
+  if(!list){ delete OR_LIST_SEEN[key]; return; }
+  if(OR_LIST_SEEN[key]) return; OR_LIST_SEEN[key]=1;
+  var el=list.querySelector(now), today=todayStr();
+  if(!el && dayAttr){ var ds=list.querySelectorAll('['+dayAttr+']'); for(var i=0;i<ds.length;i++){ if(ds[i].getAttribute(dayAttr)>=today){ el=ds[i]; break; } } }
+  if(!el) return;
+  setTimeout(function(){ if(!el.isConnected) return;
+    var hd=document.querySelector('header'), top=(hd ? Math.max(0, hd.getBoundingClientRect().bottom) : 0)+90, r=el.getBoundingClientRect();
+    if(r.top>=top-10 && r.bottom<=innerHeight-90) return;   // already in sight
+    var rm=window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
+    window.scrollTo({ top:Math.max(0, scrollY+r.top-top), behavior:rm ? 'auto' : 'smooth' }); }, 60);
+}
 var _orNowT=null;
 function orNowTick_(){
   if(_orNowT || !document.querySelector('.orNowLine, .orNowRow')) return;
@@ -1753,6 +1771,7 @@ function bindOrCal_(){
     lsSet('gp-or-cwrhy', orCwRhyOn_() ? 'off' : 'on'); gpTap(); render();
     var nb=document.getElementById('orCwScroll'); if(nb){ nb.scrollTop=st; nb.scrollLeft=sl; }   // the same place in the week, not back to 7:00
   };
+  orListToNow_('cal', document.getElementById('orCalList'), '[data-ornow]', 'data-orlistday');
   if(!document.getElementById('orCal')) return;
   var ym=orCalMonth_(), set=function(m){ gpTap(); S.or.cmon=m; S.or.cday=''; render(); };
   document.querySelectorAll('[data-orcview]').forEach(function(b){ b.onclick=function(){ gpTap(); S.or.cview=b.getAttribute('data-orcview'); render(); }; });
@@ -1817,6 +1836,7 @@ function bindOrTeamNav_(){
   var tp=document.getElementById('orTeam');
   if(tp && S.or.slide){ tp.classList.add(S.or.slide==='L' ? 'orSlideL' : 'orSlideR'); S.or.slide=''; }
   orWkBoxInit_(); orZoomBind_();
+  orListToNow_('ag:'+(S.or.trip||''), document.getElementById('orAgenda'), '[data-ornow]', 'data-orday'); orNowTick_();
 }
 /* a visit as the form holds it — one place, for a tap on it anywhere */
 function orFormFrom_(it, tr, occ){

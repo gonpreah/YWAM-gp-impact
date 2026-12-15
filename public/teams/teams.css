@@ -7488,3 +7488,7 @@ body.saGospelOn nav.bottom { display:none; }
 .lwoPill{ flex:0 0 auto; font-size:12.5px; font-weight:700; padding:4px 10px; border-radius:99px; white-space:nowrap; box-shadow:0 0 0 1.5px var(--good) inset; color:var(--good); }
 .lwoPill.off{ box-shadow:0 0 0 1.5px var(--bad) inset; color:var(--bad); } .lwoPill.done{ box-shadow:0 0 0 1.5px var(--accent) inset; color:var(--accent); }
 @media (min-width:700px){ .lwApps{ grid-template-columns:repeat(8, minmax(0, 1fr)); } .lwCards{ display:grid; grid-template-columns:repeat(2, minmax(0, 1fr)); align-items:start; } }
+
+/* a team's List: today marked, the Now line between what is over and what is next (Dec 2026, Andrew) */
+.orAgenda .orDay.today { background:color-mix(in srgb, var(--accent) 7%, transparent); border-radius:10px; padding-left:8px; padding-right:8px; }
+.orAgenda .orNowRow { margin:4px 0; }

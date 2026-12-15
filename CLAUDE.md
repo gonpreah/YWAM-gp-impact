@@ -1783,6 +1783,10 @@ schedules move into the app (nothing is written to Google).
   week once a frame (it was every touch event); a slide that sets off up or down (or sideways) stays that way (`P.lock`, 1.6 : 1), so the
   week no longer wobbles; the glide's speed is measured over the last 100 ms and slows by time (`OR_PAN_DECEL` 0.998 a millisecond, as an
   iPhone's own; `OR_PAN_VMAX`), the same at 60 or 120 frames a second; only the finger, never the glide, carries on to the page.
+- **A list opens where the day is** (Dec 2026, Andrew: "show it at where the line is currently. Not having to scroll down"): a team's
+  List (`#orAgenda`, today marked `.orDay.today` with the Now line `[data-ornow]` between what is over and what is next), the calendar's
+  Coming up and the team app's List slide the page to the Now line (else today, else the next day to come) the first time they are drawn
+  (`orListToNow_(key, list, nowSel, dayAttr)`, `OR_LIST_SEEN`; leaving the list and coming back does it again).
 - **☰ Coming up and the Now line** (Dec 2026, Andrew: "in the outreach teams my ministry section … a list of what coming … different color
   coordination with the different teams. and show a line in wheres its at in the time of day"): the calendar has **Month · Week · Coming up**
   (`S.or.cview='list'`, `orCalListHtml_`, `#orCalList`): the ticked teams' visits from today, day by day (empty days left out, arrivals and

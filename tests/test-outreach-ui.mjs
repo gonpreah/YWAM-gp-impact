@@ -137,6 +137,13 @@ ok('a team opens on the week, like Google Calendar: seven days across, the hours
 ok('… the team’s days can be tapped, the days outside its stay are greyed', (await page.$$('#orWeek [data-orcolcan]')).length >= 1 && (await page.$$('#orWeek .orWkCol.out')).length + (await page.$$('#orWeek [data-orcolcan]')).length === 7);
 await page.click('[data-orlook="list"]'); await page.waitForSelector('#orAgenda');
 ok('… and List shows its days, one under another', (await page.$$('#orAgenda .orDay')).length === 11, (await page.$$('#orAgenda .orDay')).length);
+/* the list opens where the day is (Dec 2026, Andrew: "show it at where the line is currently. Not having to scroll down to see it") */
+{ const keep = await page.evaluate(() => { const tr = orTrip_('ta_cand_1'), k = JSON.stringify({ from: tr.from, to: tr.to }); tr.from = orAddDays_(todayStr(), -12); tr.to = orAddDays_(todayStr(), 3);
+    window.scrollTo(0, 0); delete OR_LIST_SEEN['ag:ta_cand_1']; render(); return k; });
+  await page.waitForTimeout(1200);
+  const r = await page.evaluate(() => { const n = document.querySelector('#orAgenda .orDay.today [data-ornow]'); if (!n) return null; const e = n.getBoundingClientRect(); return { top: e.top, bottom: e.bottom, h: innerHeight, y: scrollY }; });
+  ok('… today is marked with the Now line, and the List opens there, not at the stay’s first day', !!r && r.y > 200 && r.top > 0 && r.bottom < r.h, JSON.stringify(r));
+  await page.evaluate(k => { const tr = orTrip_('ta_cand_1'), o = JSON.parse(k); tr.from = o.from; tr.to = o.to; window.scrollTo(0, 0); render(); }, keep); }
 
 console.log('\n=== a visit: which ministries are free ===');
 await page.click('[data-oradd="' + TUE + '"]');
