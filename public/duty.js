@@ -66,7 +66,11 @@ function dutyAddDays(iso, n){ var d=new Date(iso+'T12:00:00'); d.setDate(d.getDa
     /* easier to read down: a light stripe every other row, today's column marked */
     '.dutyGrid tbody tr:nth-child(even) td:not(.off){background:var(--surface2)}'+
     '.dutyGrid th.today{background:var(--accent);color:var(--accentInk)}'+
-    '.dutyGrid td.today{box-shadow:inset 2px 0 0 var(--accent),inset -2px 0 0 var(--accent)}';
+    '.dutyGrid td.today{box-shadow:inset 2px 0 0 var(--accent),inset -2px 0 0 var(--accent)}'+
+    '.schedZoom{display:flex;align-items:center;justify-content:flex-end;gap:8px;margin:4px 0 6px}'+
+    '.schedZoom #schedZoomFit.on{font-weight:700;text-decoration:none}'+
+    '.schedZoom #schedZoomPct{min-width:3em;text-align:center;margin:0;font-size:13px;color:var(--muted)}'+
+    '.schedZoom [data-schedzoom]{min-width:38px;min-height:36px;padding:0 10px;border:1px solid var(--border);border-radius:10px;background:var(--surface);color:var(--ink);font:inherit;font-weight:700;cursor:pointer;text-decoration:none}';
   document.head.appendChild(st);
 })();
 
@@ -266,4 +270,38 @@ function dutyShare(blob, filename, title){
   a.href=url; a.download=filename; document.body.appendChild(a); a.click(); a.remove();
   setTimeout(function(){ URL.revokeObjectURL(url); }, 4000);
   return Promise.resolve('downloaded');
+}
+
+/* ---- the cooking schedule, zoomed out (Dec 2026, Andrew: "able to zoom out to see the schedule … hard to scroll to the side",
+   then "make sure that cooking schedule zoom is applied everywhere") ----
+   Every page that draws a grid schedule puts dutyZoomBarHtml() above it and calls dutyZoomBind() after it is on the page: the staff
+   app, the student app and the team app (the one schedule page, 07-health-leave.js), and the portal's Schedule tab. The grid opens
+   fitted to its box, the whole week in view (gp-duty-zoom 'fit', refitted when the screen turns); − / ＋ step it (40%–150%, kept on
+   the phone); ⤢ Whole week fits it again. CSS zoom on the table, with no redraw. */
+var DUTY_Z_MIN=0.4, DUTY_Z_MAX=1.5;
+function dutyZoomGet_(){ var v=null; try { v=localStorage.getItem('gp-duty-zoom'); } catch(e){} return (v==null || v==='fit') ? 'fit' : Math.min(DUTY_Z_MAX, Math.max(DUTY_Z_MIN, Number(v)||1)); }
+function dutyZoomSet_(v){ try { localStorage.setItem('gp-duty-zoom', String(v)); } catch(e){} }
+function dutyZoomBarHtml(t, esc){
+  return '<div class="schedZoom" id="schedZoom"><button type="button" class="weekArrow" data-schedzoom="-" aria-label="'+esc(t('Zoom out'))+'">−</button>'+
+    '<button type="button" class="linkbtn inline" data-schedzoom="fit" id="schedZoomFit">⤢ '+esc(t('Whole week'))+'</button>'+
+    '<span class="hint" id="schedZoomPct"></span><button type="button" class="weekArrow" data-schedzoom="+" aria-label="'+esc(t('Zoom in'))+'">＋</button></div>';
+}
+function dutyZoomFit_(tb, box){ tb.style.zoom=1; var w=tb.scrollWidth, avail=box.clientWidth-2; return w>avail ? Math.max(DUTY_Z_MIN, Math.floor(avail/w*100)/100) : 1; }
+function dutyZoomApply(){
+  var tb=document.querySelector('[data-duty="grid"]'), box=tb && tb.closest('.dutyScroll'), pct=document.getElementById('schedZoomPct');
+  if(!tb || !box) return;
+  var z=dutyZoomGet_(), v=z==='fit' ? dutyZoomFit_(tb, box) : z;
+  tb.style.zoom=v; tb.setAttribute('data-zoom', String(v));
+  if(pct) pct.textContent=Math.round(v*100)+'%';
+  var fit=document.getElementById('schedZoomFit'); if(fit) fit.classList.toggle('on', z==='fit');
+}
+function dutyZoomBind(tap){
+  if(!document.getElementById('schedZoom')) return;
+  [].forEach.call(document.querySelectorAll('[data-schedzoom]'), function(b){ b.onclick=function(){ if(tap) tap();
+    var k=b.getAttribute('data-schedzoom'), tb=document.querySelector('[data-duty="grid"]'), cur=tb ? Number(tb.getAttribute('data-zoom'))||1 : 1;
+    if(k==='fit') dutyZoomSet_('fit');
+    else dutyZoomSet_(Math.round(Math.min(DUTY_Z_MAX, Math.max(DUTY_Z_MIN, cur+(k==='+'?0.15:-0.15)))*100)/100);
+    dutyZoomApply(); }; });
+  dutyZoomApply();
+  if(!window._dutyZoomRs){ window._dutyZoomRs=true; window.addEventListener('resize', function(){ if(dutyZoomGet_()==='fit') dutyZoomApply(); }); }
 }

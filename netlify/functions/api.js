@@ -3023,7 +3023,7 @@ const LATEST_SET_ = ['Total Staff', 'Staff Debt ($)', 'Base Finances ($)', 'Tota
   'Base Cash Reserve ($)', 'Finances Consolidated ($)',
   'Schools', 'Ministry Staff', 'Students Enrolled', 'Students Supported Financially',
   'Students Given Food & Housing', 'Current Coaches', 'Coaches in Training', 'Musicians in Training',
-  'Students Struggling', 'Potential Staff', 'Total Kids', 'Churches Being Led',
+  'Students Struggling', 'Potential Staff', 'Total Kids', 'Boys Reached', 'Girls Reached', 'Churches Being Led',
   'Improvement Projects in Progress', 'Projects in Process', 'Base Plants in Planning',
   'Youth Enrolled', 'Highest Viewed Video Views', 'Trainees in Track',
   'Students in Discipleship', 'Players Being Discipled',
@@ -9917,6 +9917,7 @@ function cleanTrip_(t, campus) {
     const n = finiteNum_(m[k], -1e9, 1e9);
     if (n != null) rec.metrics[key] = n;
   });
+  kidsTotal_(rec.metrics);
   const r = (t.reached && typeof t.reached === 'object') ? t.reached : {};
   rec.reached = { male: finiteNum_(r.male, 0, 1e9), female: finiteNum_(r.female, 0, 1e9) };
   /* the team's numbers week by week (Dec 2026): the visit's totals are then their sum */
@@ -9950,6 +9951,7 @@ function cleanTripWeeks_(w) {
     });
     const rr = x.reached && typeof x.reached === 'object' ? x.reached : {}, nn = function (v) { return v === '' || v == null ? null : finiteNum_(v, 0, 1e9); };
     const reached = { male: nn(rr.male), female: nn(rr.female) };
+    kidsTotal_(mm);
     if (!Object.keys(mm).length && reached.male == null && reached.female == null) return;
     out[k] = { metrics: mm, reached: reached, at: str_(x.at, 40) || '', by: str_(x.by, 60) || '' };
   });
@@ -9971,13 +9973,34 @@ function tripWeekSums_(wk) {
    counts its head count too. */
 const TEAM_AUTO_FROM = '2026-10-01';
 const TEAM_AUTO_METRIC = 'Volunteers Mobilized';
+/* Community Service Hours (Dec 2026, Andrew: "each team is required to do 30 hours of ministry every week … just do the math")
+   is never typed for a team leaving on or after TEAM_AUTO_FROM: it is the hours each person gives, 30 a week for the nights
+   the team is with us in Siem Reap (tripServiceHours_; the page's tripServiceHours_ is the same). It stays per person, as it
+   always was — the base dashboard's Total Volunteer Hours multiplies it by Volunteers Mobilized. */
+const TEAM_WEEK_HOURS = 30, TEAM_HOURS_METRIC = 'Community Service Hours';
+function tripServiceHours_(t) {
+  if (!t || !isoDate_(t.from) || !isoDate_(t.to) || t.to < t.from) return null;
+  const nights = Math.round((Date.parse(t.to + 'T00:00:00Z') - Date.parse(t.from + 'T00:00:00Z')) / 86400000);
+  return Math.round(TEAM_WEEK_HOURS * Math.max(nights, 1) / 7);
+}
+/* Total Kids for a team is its boys and girls added up (Dec 2026, Andrew) — only when either was given, so a total typed
+   before stays. */
+const KIDS_TOTAL = 'Total Kids', KIDS_BOYS = 'Boys Reached', KIDS_GIRLS = 'Girls Reached';
+function kidsTotal_(m) {
+  if (!m) return m;
+  const b = m[KIDS_BOYS], g = m[KIDS_GIRLS];
+  if ((b != null && b !== '') || (g != null && g !== '')) m[KIDS_TOTAL] = (Number(b) || 0) + (Number(g) || 0);
+  return m;
+}
 function tripMetrics_(t) {
   const m = Object.assign({}, (t && t.metrics) || {});
   if (t && t.to && t.to >= TEAM_AUTO_FROM) {
     if (t.size != null && t.size !== '' && !isNaN(Number(t.size))) m[TEAM_AUTO_METRIC] = Number(t.size);
     else delete m[TEAM_AUTO_METRIC];
+    const hrs = tripServiceHours_(t);
+    if (hrs != null) m[TEAM_HOURS_METRIC] = hrs; else delete m[TEAM_HOURS_METRIC];
   } else if (t && (m[TEAM_AUTO_METRIC] == null || m[TEAM_AUTO_METRIC] === '') && t.size != null && t.size !== '' && !isNaN(Number(t.size))) m[TEAM_AUTO_METRIC] = Number(t.size);
-  return m;
+  return kidsTotal_(m);
 }
 function teamEntryRows_(trips) {
   const acc = {};
@@ -10166,7 +10189,9 @@ async function saveTeamWeek_(c, n, metrics, reached, by, team) {
     const old = trip.metrics || {}, oldR = trip.reached || {};
     if (Object.keys(old).some(function (k) { return Number(old[k]); }) || Number(oldR.male) || Number(oldR.female)) wk['0'] = { metrics: old, reached: { male: oldR.male == null ? null : oldR.male, female: oldR.female == null ? null : oldR.female }, at: trip.updated || '', by: '' };
   }
-  wk[String(n)] = { metrics: metrics && typeof metrics === 'object' ? metrics : {}, reached: reached && typeof reached === 'object' ? reached : {}, at: new Date().toISOString(), by: by };
+  /* men / women reached are no longer asked (Dec 2026): a save without them keeps what the week had */
+  const keepR = (have[String(n)] && have[String(n)].reached) || {};
+  wk[String(n)] = { metrics: metrics && typeof metrics === 'object' ? metrics : {}, reached: reached && typeof reached === 'object' ? reached : keepR, at: new Date().toISOString(), by: by };
   const rec = cleanTrip_(Object.assign({}, trip, { weeks: wk }), trip.campus);
   if (!rec) return { err: 'no_trip' };
   if (!rec.weeks) { rec.metrics = {}; rec.reached = { male: null, female: null }; }
@@ -10199,7 +10224,7 @@ async function saveTeamNumbers_(c, metrics, reached, by) {
   let trip = await linkedTrip_(c);
   if (!trip) trip = await syncTeamTrip_(c, by);
   if (!trip) return null;
-  const rec = cleanTrip_(Object.assign({}, trip, { metrics: metrics && typeof metrics === 'object' ? metrics : {}, reached: reached && typeof reached === 'object' ? reached : {} }), trip.campus);
+  const rec = cleanTrip_(Object.assign({}, trip, { metrics: metrics && typeof metrics === 'object' ? metrics : {}, reached: reached && typeof reached === 'object' ? reached : (trip.reached || {}) }), trip.campus);   // not sent: kept
   if (!rec) return null;
   rec.candidateId = c.id; rec.updated = new Date().toISOString(); rec.updatedBy = by;
   const rows = await getTeamTripsRaw_();
