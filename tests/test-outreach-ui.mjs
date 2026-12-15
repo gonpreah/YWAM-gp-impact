@@ -137,6 +137,13 @@ ok('a team opens on the week, like Google Calendar: seven days across, the hours
 ok('… the team’s days can be tapped, the days outside its stay are greyed', (await page.$$('#orWeek [data-orcolcan]')).length >= 1 && (await page.$$('#orWeek .orWkCol.out')).length + (await page.$$('#orWeek [data-orcolcan]')).length === 7);
 await page.click('[data-orlook="list"]'); await page.waitForSelector('#orAgenda');
 ok('… and List shows its days, one under another', (await page.$$('#orAgenda .orDay')).length === 11, (await page.$$('#orAgenda .orDay')).length);
+/* the list opens where the day is (Dec 2026, Andrew: "show it at where the line is currently. Not having to scroll down to see it") */
+{ const keep = await page.evaluate(() => { const tr = orTrip_('ta_cand_1'), k = JSON.stringify({ from: tr.from, to: tr.to }); tr.from = orAddDays_(todayStr(), -12); tr.to = orAddDays_(todayStr(), 3);
+    window.scrollTo(0, 0); delete OR_LIST_SEEN['ag:ta_cand_1']; render(); return k; });
+  await page.waitForTimeout(1200);
+  const r = await page.evaluate(() => { const n = document.querySelector('#orAgenda .orDay.today [data-ornow]'); if (!n) return null; const e = n.getBoundingClientRect(); return { top: e.top, bottom: e.bottom, h: innerHeight, y: scrollY }; });
+  ok('… today is marked with the Now line, and the List opens there, not at the stay’s first day', !!r && r.y > 200 && r.top > 0 && r.bottom < r.h, JSON.stringify(r));
+  await page.evaluate(k => { const tr = orTrip_('ta_cand_1'), o = JSON.parse(k); tr.from = o.from; tr.to = o.to; window.scrollTo(0, 0); render(); }, keep); }
 
 console.log('\n=== a visit: which ministries are free ===');
 await page.click('[data-oradd="' + TUE + '"]');
@@ -796,6 +803,11 @@ ok('the week opens on the first visit’s hour, not on 7:00', await page.$eval('
     await drag(at.x, at.y + 120, at.x - 150, at.y, 10, 150); await page.waitForTimeout(200);
     const p1 = await page.$eval('#orCwScroll', b => ({ l: b.scrollLeft, t: b.scrollTop }));
     ok('… a finger that lands on a visit slides the week sideways and down', p1.l >= 130 && p1.t >= 100 && !(await page.$('#orSheet')), JSON.stringify(p1));
+    /* smoother (Dec 2026, Andrew: "glitchy"): a slide that sets off up or down stays up or down — no wobble sideways */
+    { const q0 = await page.$eval('#orCwScroll', b => ({ l: b.scrollLeft, t: b.scrollTop }));
+      await drag(at.x, at.y + 10, at.x - 22, at.y - 90, 8, 150); await page.waitForTimeout(200);
+      const q1 = await page.$eval('#orCwScroll', b => ({ l: b.scrollLeft, t: b.scrollTop }));
+      ok('… a slide up with a little sideways in it moves the week up only', q1.l === q0.l && q1.t - q0.t >= 80, JSON.stringify([q0, q1])); }
     await drag(at.x + 100, at.y, at.x - 20, at.y, 4, 0); await page.waitForTimeout(500);
     const p2 = await page.$eval('#orCwScroll', b => b.scrollLeft);
     ok('… a flick glides on after the finger lets go', p2 - p1.l > 160, JSON.stringify([p1.l, p2]));

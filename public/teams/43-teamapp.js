@@ -520,6 +520,7 @@ function bindTeamOut_(){
     if(typeof orZoomBind_==='function') orZoomBind_();
   }
   toNowTick_();
+  orListToNow_('to', document.querySelector('.toDay') ? document.getElementById('main') : null, '#toNowRow', 'data-today');
   void vs;
 }
 /* the line follows the clock, once a minute, without a redraw; past things on today's list fade as they end */
