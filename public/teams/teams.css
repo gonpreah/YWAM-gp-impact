@@ -7523,3 +7523,73 @@ body.recapOn{ overflow:hidden; }
 .kidsHead{ font-weight:700; font-size:14px; margin:0 0 4px; }
 .kidsTot{ margin-top:6px; font-size:14px; color:var(--muted); }
 .kidsTot b{ color:var(--ink); }
+
+/* the students' outreach numbers, team moments and the board (64-stuapp.js, Dec 2026) */
+.soHead { display:flex; align-items:center; justify-content:space-between; gap:8px; flex-wrap:wrap; margin-top:18px; }
+.soDayNav { display:inline-flex; align-items:center; gap:6px; font-size:14px; }
+.soDayNav b { min-width:84px; text-align:center; }
+.soNavBtn { width:36px; height:36px; border-radius:50%; border:1px solid var(--line); background:var(--surface); color:var(--ink); font:inherit; font-size:18px; line-height:1; cursor:pointer; }
+.soNavBtn:disabled { opacity:.35; cursor:default; }
+.saCounts.soCounts { grid-template-columns:repeat(2, minmax(0,1fr)); margin-bottom:6px; }
+.soCounts .saCount small { display:block; min-height:2.5em; }
+.soTot { display:block; margin-top:8px; font-size:12px; color:var(--muted); line-height:1.3; }
+.soTot span { font-weight:700; color:var(--ink); }
+.soNote { min-height:1.3em; margin:0 0 2px; }
+.soNudge { display:block; width:100%; margin:0 0 10px; padding:11px 12px; border-radius:14px; border:1px solid var(--line); background:var(--surface); color:var(--ink); font:inherit; font-weight:700; text-align:left; cursor:pointer; }
+.soActs { display:flex; gap:8px; flex-wrap:wrap; }
+.soActs .btn { flex:1 1 150px; margin:0; }
+.soMomNums { display:grid; grid-template-columns:repeat(2, minmax(0,1fr)); gap:8px; margin-top:10px; }
+.soMomNum { display:flex; flex-direction:column; gap:4px; font-size:13px; color:var(--muted); }
+.soMomNum input { width:100%; min-width:0; }
+.soFollowDue { display:flex; align-items:center; gap:12px; width:100%; text-align:left; font:inherit; color:inherit; cursor:pointer; margin-top:14px; }
+.soFollowDue small { display:block; color:var(--muted); font-size:13px; margin-top:2px; }
+.soYesStep { display:flex; gap:12px; align-items:flex-start; padding:10px 0; border-top:1px solid var(--line); }
+.soYesStep:first-child { border-top:0; padding-top:0; }
+.soYesIc { font-size:22px; width:38px; height:38px; flex:0 0 38px; border-radius:12px; background:var(--surface2); display:flex; align-items:center; justify-content:center; }
+.soYesStep small { display:block; color:var(--muted); font-size:13.5px; line-height:1.45; margin-top:2px; }
+.soFollowAdd { display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1.3fr) auto; gap:8px; align-items:center; }
+.soFollowAdd input { min-width:0; width:100%; }
+.soFollowAdd .btn { width:auto; margin:0; }
+@media (max-width:420px) { .soFollowAdd { grid-template-columns:minmax(0,1fr); } .soFollowAdd .btn { width:100%; } }
+.soFolWho { flex:1; min-width:0; }
+.soFolWho small { display:block; color:var(--muted); font-size:12.5px; overflow-wrap:anywhere; }
+.soFolWho .soFolLate { color:var(--warm); font-weight:700; }
+.soHeart p { margin:4px 0 0; font-size:14px; line-height:1.5; color:var(--muted); }
+.soScopeRow { display:flex; align-items:center; justify-content:space-between; gap:8px; margin:12px 0 10px; }
+.soScope { display:inline-flex; gap:4px; background:var(--surface2); border-radius:999px; padding:4px; }
+.soScopeBtn { border:0; background:none; color:var(--muted); font:inherit; font-size:14px; font-weight:700; padding:7px 14px; border-radius:999px; cursor:pointer; }
+.soScopeBtn.on { background:var(--surface); color:var(--ink); box-shadow:var(--shadow); }
+.soAllT { font-size:12px; font-weight:700; letter-spacing:.04em; text-transform:uppercase; color:var(--muted); margin-bottom:8px; }
+.soNums { display:grid; grid-template-columns:repeat(4, minmax(0,1fr)); gap:6px; }
+.soNum { display:flex; flex-direction:column; align-items:center; gap:2px; background:var(--surface2); border-radius:12px; padding:8px 2px; }
+.soNum i { font-style:normal; font-size:16px; }
+.soNum b { font-size:20px; line-height:1.1; color:var(--ink); }
+.soNums.big .soNum b { font-size:26px; color:var(--accent); }
+.soNums.sm { display:inline-flex; gap:8px; flex-wrap:wrap; }
+.soNums.sm .soNum { flex-direction:row; gap:3px; background:none; padding:0; }
+.soNums.sm .soNum i { font-size:13px; } .soNums.sm .soNum b { font-size:14px; }
+.soTeam { margin-top:12px; }
+.soTeam.mine { border-color:var(--accent); }
+.soTeamHead { display:flex; align-items:center; justify-content:space-between; gap:8px; flex-wrap:wrap; margin-bottom:10px; }
+.soTeamName { font-size:17px; min-width:0; overflow-wrap:anywhere; }
+.soMine { background:var(--accent); color:var(--accentInk); border-radius:999px; padding:2px 8px; font-size:11px; font-weight:700; vertical-align:middle; }
+.soTogether { margin:8px 0 0; font-size:13px; color:var(--muted); }
+.soOpen { display:block; text-align:left; padding:8px 0 0; text-decoration:none; font-size:14px; }
+.soCheers { display:inline-flex; gap:6px; flex:0 0 auto; }
+.soCheer { min-width:44px; height:36px; padding:0 10px; border-radius:999px; border:1.5px solid var(--line); background:var(--surface); color:var(--ink); font:inherit; font-size:15px; cursor:pointer; }
+.soCheer b { font-size:13px; }
+.soCheer.on { border-color:var(--accent); background:var(--accent); color:var(--accentInk); }
+.soPeople { margin-top:8px; }
+.soPerson { display:flex; align-items:center; gap:8px; flex-wrap:wrap; padding:9px 0; border-top:1px solid var(--line); }
+.soPName { flex:1 1 110px; min-width:0; overflow-wrap:anywhere; }
+.soPName small { color:var(--muted); font-size:12px; }
+.soPerson.off .soPName b { color:var(--muted); font-weight:600; }
+.soGot { font-size:13px; color:var(--muted); }
+.soMoms { margin-top:10px; border-top:1px solid var(--line); padding-top:8px; }
+.soMomsT { font-size:12px; font-weight:700; letter-spacing:.04em; text-transform:uppercase; color:var(--muted); }
+.soMomRow { display:flex; align-items:center; gap:8px; flex-wrap:wrap; padding:8px 0; }
+.soMomRow > span:first-child { flex:1 1 140px; min-width:0; overflow-wrap:anywhere; }
+.soMomRow small { display:block; color:var(--muted); font-size:12.5px; }
+.dtcOut { display:flex; gap:14px; flex-wrap:wrap; margin-top:8px; }
+.dtcOut > span { display:inline-flex; align-items:center; gap:8px; }
+.dtcOut small { color:var(--muted); font-size:12px; }

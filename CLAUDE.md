@@ -1530,15 +1530,54 @@ they're in class, not only outreach."
   (`stuteam`) · Library. Schedules left the bar: they are on My Home's card and in ☰ (`sched`). `STUDENT_VIEWS` has the three.
 - **Share** (`stuShareHtml_`, `#saPage`): three big doors — the good news in four steps (`#saGospel` → gospel.html in a full-screen sheet in
   the app, `#saGospelRoot`), the JESUS film (`#saFilm`: the campus invite page's video link from `evMyRef`'s `page`, asked once when Share
-  opens, else jesusfilm.org's Khmer page; `#saFilmShare` sends it), my QR (`#saQr` → evOpenMine_); this week's counts (talked about Jesus,
-  prayed with someone, shared the good news, `[data-sacount]`); four tools (`[data-satool]`): my story (three parts), conversation
+  opens, else jesusfilm.org's Khmer page; `#saFilmShare` sends it), my QR (`#saQr` → evOpenMine_); my outreach count (below: "The students' outreach numbers"); five tools (`[data-satool]`): my story (three parts), conversation
   starters (one at a time, English and Khmer), people I'm praying for (first names, "I shared with them"), a prayer to pray together.
-  **Counts, story and names stay on the phone** (`gp-stu-share:<id>`), never sent. My Home has one card to it (`.saHomeGo`).
+  **The story and the names stay on the phone** (`gp-stu-share:<id>`), never sent. My Home has one card to it (`.saHomeGo`).
 - **Team** (`stuTeamHtml_`): my tests (aboutMeHtml_; the tests' ← comes back here, `pgBack_`), then **My class | Outreach team**
   (`[data-saseg]`): the class's strengths (stuClassHtml_) and the outreach team (stuOutreachHtml_), or a line that it shows here once the
   leaders make the teams (`#saNoOut`). Opens on the outreach team when there is one. My Home no longer shows class, outreach or About me.
 - Admin → User view → What they can see has **Share** and **Learn** for students (`share`, `khmer` in VIEW_FEATURES / UV_ACCESS).
 - Words inline {en, km} (`SA_TX`), Khmer a draft. tests/test-student-app-ui.mjs (`STUAPP_SHOTS=<folder>`). sw.js SHELL v76.
+
+## The students' outreach numbers, team moments and the board (end of teams/64-stuapp.js; api.js "The students' outreach numbers", Dec 2026, Uriah)
+"A daily counter and then weekly totals … how many people did they pray for … see get healed … share the gospel with … accepted Jesus …
+one person to put in that 20 … their own personal numbers, team numbers, and then the other team and personal numbers … a fun game …
+encouraging one another, praying for one another … still keeping the right heart." Live (students aren't beta testers). His choices: a
+group is a **team moment**; the **whole school** sees everyone's numbers; the one new Share tool is **When someone says yes**.
+- **Share → My outreach count** (`soCountsHtml_`, `#soCounts`, `[data-socard]`): four counters — 🙏 prayed for, ✨ saw healed, ✝️ shared the
+  gospel, 🎉 said yes to Jesus (`SO_K` / the server's `SO_KEYS` pray, heal, gospel, salv) — for the day shown (`[data-son]`, − / +
+  `[data-socount="key|±1"]`), this week and in all under each (`[data-sowk]`, `[data-soall]`), ‹ › back six days (`#soPrev` / `#soNext`,
+  `#soDayLbl`). A tap paints at once (`soTap_` → `soPaint_`, never a render); the DAY's numbers go 800 ms after the last tap (`soFlush_` →
+  `stuOutSave(date, nums)`, absolute values, so a resend changes nothing); what hasn't arrived waits on the phone (`gp-stu-out:<id>`,
+  `#soNote` says so) and goes the next time the page can. The page says the school sees these numbers. The old phone-only counts
+  (talked / prayed / shared, promised private) are no longer shown and were never uploaded.
+- **＋ Team moment** (`#soMomOpen` → `#soMomForm`: `#soMomWhat`, `#soMomWhere`, `#soMomDate`, `[data-somomn]`, `#soMomSave`; only for a
+  student on an outreach team): a group that heard together, logged ONCE by one member — `stuOutMoment(rec | null, id)`: always for the
+  student's own team, at least one number (≤5000 each), a day up to 14 back; changed or removed only by whoever logged it. **It counts
+  for the team's total, never for a person.**
+- **Team → 🏆 Together** (`[data-saseg="board"]`, `soBoardHtml_`, `#soBoard`; "See all the teams" `#soBoardGo` on Share): "Why we count"
+  (`#soHeart`: to celebrate and keep going, never to compare), Today | This week | All (`[data-soscope]`), all of us together (`#soAll`),
+  a card a team (`[data-soteam]`: mine first, then by name — never ranked): its four numbers (its people's own + its moments), "As a
+  team" (`[data-sotogether]`), its people (`[data-soperson]`, mine open, others behind `[data-soopen]`), its moments (`[data-somom]`, ✕
+  on mine), and classmates on no team yet (`_loose`). Two taps for a team or a person, counted over seven days, one of each a day, a tap
+  again takes it back: 🙌 Well done and 🙏 I prayed for you (`[data-socheer="target|kind"]` → `stuOutCheer`; never for yourself). Loaded
+  when opened (`stuOutBoard`, kept a minute, ↻ `#soBoardRefresh`). A campus with no outreach teams shows just the class.
+- **Tool: When someone says yes** (`yes`, `soYesHtml_`): six steps (`SO_YES`: pray with them, how to stay in touch, invite them this week,
+  one thing to read, tell your team leader, message within two days) and **People to follow up** (`#soFolName`, `#soFolHow`, `#soFolAdd`,
+  `[data-sofoldone]`) — kept on the phone only (`follow` in `gp-stu-share:<id>`), never sent; after `SO_FOLLOW_DAYS` (2) Share leads with
+  "Follow up with …" (`#soFollowDue`). A + on "Said yes" offers the tool (`#soYesNudge`).
+- **Server**: blob `stuOut:<campus>` = {counts: {accountId: {date: {pray, heal, gospel, salv}}}, moments: [{id, teamId, date, what, where,
+  nums, by, byName, at}], cheers: {date: {'p:<key>' | 't:<teamId>': {cheer: [ids], pray: [ids]}}}} (`mutateKey_`; ≤500 a number a day,
+  today back six days; 800 moments; cheers kept 14 days). Four more `STUDENT_FNS` through studentCall (`stuOutCall_`; feature `share`, so
+  Admin → User view switches them off; mirrored in `STUDENT_FNS_C`): `stuOutSave`, `stuOutMoment`, `stuOutBoard`, `stuOutCheer`. The
+  boot carries the student's own (`stuOut` = `soMine_`: today, weekFrom, the last seven days, week, all) — a page open still writes
+  nothing. `soRoster_` = the campus's outreach teams of the student's school (GPDTS → Database → Outreach; Poipet, `DTS_COACH_CAMPUSES`)
+  and the classmates on none; `soBoard_` never sends an account id (a person is `soPid_`, a short hash). **Nothing is written into
+  `entries`**: GPDTS's own week-by-week outreach tables are apart, so nothing counts twice. Weeks are Monday to Sunday, Cambodia.
+- **Staff**: the coach view (☰ → Outreach teams, `dtsCoach`) shows each team's totals for the week and in all, read only (`t.out`,
+  `[data-dtcout]`). Not built: leaders logging a team moment, a push when someone cheers you, the numbers on a staff dashboard.
+- tests/test-student-outreach.mjs (server and pages; `SO_SHOTS=<folder>` saves pictures), test-student-app-ui.mjs. Words inline {en, km}
+  (`SA_TX`, `SO_YES`), Khmer a draft.
 
 ## A school as a group, with one link into the app (Dec 2026, Andrew)
 "What we do for teams portal and the impact app, I want to do the same for the DTS and other training schools … for each school

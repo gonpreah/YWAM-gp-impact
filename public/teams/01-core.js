@@ -291,7 +291,7 @@ var REQUEST_TIMEOUT_MS = 20000;
    same if they join staff one day — but every call goes through one door,
    studentCall, which knows only these; anything else answers "no" right here.
    What they save lives in their own place on the server, apart from staff data. */
-var STUDENT_FNS_C={ evMyRef:1, getMyBoot:1, saveGoals:1, saveDaily:1, saveMyHabits:1, saveMyPersonality:1, saveMyGStrengths:1, libSaveReads:1, getMySchedules:1, getDuty:1, studentSetMentor:1 };
+var STUDENT_FNS_C={ evMyRef:1, getMyBoot:1, saveGoals:1, saveDaily:1, saveMyHabits:1, saveMyPersonality:1, saveMyGStrengths:1, libSaveReads:1, getMySchedules:1, getDuty:1, studentSetMentor:1, stuOutSave:1, stuOutMoment:1, stuOutBoard:1, stuOutCheer:1 };
 var STUDENT_VIEWS=['week','sched','library','ptest','ptype','gtest','gstr','stushare','stuteam','khmer'];
 function gpStudentArgs_(fn, args){ args=args||[]; return [args[0], args[1], fn, args.slice(2)]; }
 function run(fn, args, onOk, onErr){
@@ -951,6 +951,7 @@ function applyBoot(d, fromCache){
   S.leadScore = d.leadScore || null;
   S.myScore = d.myScore || null;   // a leader's own role scorecard (beta part myscore, 60-homew.js)
   S.dirScore = d.dirScore || null;
+  S.stuOut = d.stuOut || null;   // a student's own outreach numbers (64-stuapp.js)
   S.outreachTeams = d.outreachTeams || null;   // a student's DTS outreach team and its strengths (63-dtscoach.js)   // the Campus Directors' scorecard: only what the app counts (60-homew.js)   // Campus Leadership: the meeting's scorecard, for My Home's Scorecard widget (60-homew.js)
   S.votd = d.votd || null;
   S.bible = d.bible || null;   // their own reading plans and ticks (37-bible.js)   // the verse of the day: its reference, its words once kept, how many wrote today (37-bible.js)

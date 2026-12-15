@@ -75,7 +75,8 @@ function dtcTeamHtml_(tm, mine){
     var place=(p.stops && p.stops.length) ? p.stops.map(function(x){ return x.place; }).join(' → ') : p.place;
     return '<div class="pmeta">'+esc(dtc_(k))+': '+esc([place, dtcDates_(p)].filter(Boolean).join(' · '))+'</div>'; };
   var h='<div class="card dtcTeam" data-dtcteam="'+esc(tm.id)+'"><div class="goalCardTitle" style="margin-bottom:2px">🧭 '+esc(tm.name)+'</div>'+where('short')+where('long')+
-    '<p class="pmeta" style="margin:6px 0 0">'+esc(dtc_('shared',{n:shared, m:ppl.length}))+'</p></div>';
+    '<p class="pmeta" style="margin:6px 0 0">'+esc(dtc_('shared',{n:shared, m:ppl.length}))+'</p>'+
+    (tm.out && typeof soNumsHtml_==='function' ? '<div class="dtcOut" data-dtcout="'+esc(tm.id)+'"><span><small>'+esc(sa_('week'))+'</small>'+soNumsHtml_(tm.out.week,'sm')+'</span><span><small>'+esc(sa_('bAll'))+'</small>'+soNumsHtml_(tm.out.all,'sm')+'</span></div>' : '')+'</div>';
   h+=dtcMixHtml_(ppl)+dtcPeopleHtml_(ppl);
   return '<div class="dtcTeamWrap">'+h+'</div>';
 }

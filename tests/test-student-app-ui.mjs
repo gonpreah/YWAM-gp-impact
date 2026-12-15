@@ -150,8 +150,9 @@ const STU = { user: joined.user, pin: joined.token };
   await page.click('nav.bottom [data-tab="stushare"]'); await page.waitForTimeout(700);
   await snap(page, 'share');
   ok('Share: three big doors — the good news in 4 steps, the JESUS film, my QR', !!(await page.$('#saGospel')) && /^https:\/\//.test(await page.getAttribute('#saFilm', 'href')) && !!(await page.$('#saQr')));
-  await page.click('[data-sacount="gospel|1"]'); await page.click('[data-sacount="gospel|1"]'); await page.click('[data-sacount="talk|1"]'); await page.waitForTimeout(200);
-  ok('… + counts this week, kept on the phone only', (await page.textContent('[data-sacountn="gospel"]')) === '2' && (await page.textContent('[data-sacountn="talk"]')) === '1' && !JSON.stringify(mem['stu:' + sid]).includes('gospel'));
+  await page.click('[data-socount="gospel|1"]'); await page.click('[data-socount="gospel|1"]'); await page.click('[data-socount="pray|1"]'); await page.waitForTimeout(1800);
+  const soKey = Object.keys(mem).find(k => k.indexOf('stuOut:') === 0), soMine = soKey ? Object.values((mem[soKey].counts || {})[sid] || {})[0] : null;
+  ok('… + counts my outreach for the day: shown at once, saved to the school’s numbers, never into my own place', (await page.textContent('[data-son="gospel"]')) === '2' && (await page.textContent('[data-sowk="pray"]')) === '1' && !!soMine && soMine.gospel === 2 && soMine.pray === 1 && !JSON.stringify(mem['stu:' + sid]).includes('gospel'));
   await page.click('#saGospel'); await page.waitForTimeout(600);
   ok('… the good news opens in the app, over the page', !!(await page.$('#saGospelRoot iframe[src="gospel.html"]')));
   await page.click('#saGospelClose'); await page.waitForTimeout(200);
@@ -178,6 +179,10 @@ const STU = { user: joined.user, pin: joined.token };
   await page.click('[data-saseg="out"]'); await page.waitForTimeout(300);
   await snap(page, 'team-out');
   ok('… before the outreach teams are made, it says they show here then', !!(await page.$('#saNoOut')));
+  await page.click('[data-saseg="board"]'); await page.waitForSelector('#soBoard #soAll', { timeout: 8000 });
+  await page.click('[data-soscope="all"]'); await page.waitForTimeout(200);
+  await snap(page, 'team-board');
+  ok('… Together: with no outreach teams yet, my class’s outreach numbers', (await page.textContent('#soAll [data-sonum="gospel"] b')) === '2' && !!(await page.$('[data-soteam="_loose"] .soPerson.me')));
   await ctx.close();
 }
 {

@@ -17467,6 +17467,7 @@ async function dtsCoach(username, pin, campus) {
   const all = s.isAdmin || (s.campus === campus && (canLogFor_(s, campus, DTS_DEPT, min) || dtsTeam_(s)));
   const r = await dtsCoachTeams_(campus, all ? null : function (t) { return dtsLeadsTeam_(t, s.id); }, s.id);
   if (!all && !r.teams.length) return { ok: false, err: 'not_authorized' };
+  const out = await soTeamTotals_(campus); r.teams.forEach(function (t) { t.out = out[t.id] || null; });   // what the team has counted (read only)
   return Object.assign({ ok: true, campus: campus, all: all }, r);
 }
 /* the boot's door to it: does this person have teams to coach (☰ → Outreach teams) */
@@ -17517,7 +17518,8 @@ async function stuClassOf_(g, meId, cands) {
    link; opening it in the portal and signing in with Google makes the account,
    linked to that profile (portalJoin). */
 const STU_LD_DEPT = 'Leadership Development';
-const STUDENT_FNS = { evMyRef: 1, getMyBoot: 1, saveGoals: 1, saveDaily: 1, saveMyHabits: 1, saveMyPersonality: 1, saveMyGStrengths: 1, libSaveReads: 1, getMySchedules: 1, getDuty: 1, studentSetMentor: 1 };
+const STUDENT_FNS = { evMyRef: 1, getMyBoot: 1, saveGoals: 1, saveDaily: 1, saveMyHabits: 1, saveMyPersonality: 1, saveMyGStrengths: 1, libSaveReads: 1, getMySchedules: 1, getDuty: 1, studentSetMentor: 1,
+  stuOutSave: 1, stuOutMoment: 1, stuOutBoard: 1, stuOutCheer: 1 };
 async function studentAuth_(username, pin) {
   const s = await verifyStaff_(username, pin, true);
   if (!s) return { out: { ok: false, err: 'auth' } };
@@ -17554,7 +17556,8 @@ async function stuIndexSet_(studentId, entry) {
 /* what a student's app opens with — also what an admin's "see their app" shows */
 function stuRec_(d) { return { habits: d.habits, bibleDay: d.bibleDay, personality: d.personality, gstrengths: d.gstrengths, sex: d.sex, libRead: d.libRead }; }
 const STU_FN_FEATURE = { saveGoals: 'goals', saveDaily: 'habits', saveMyHabits: 'habits', saveMyPersonality: 'aboutme', saveMyGStrengths: 'aboutme',
-  libSaveReads: 'library', getMySchedules: 'sched', getDuty: 'sched', studentSetMentor: 'mentor' };
+  libSaveReads: 'library', getMySchedules: 'sched', getDuty: 'sched', studentSetMentor: 'mentor',
+  stuOutSave: 'share', stuOutMoment: 'share', stuOutBoard: 'share', stuOutCheer: 'share' };
 async function stuBootOut_(s, cand, d) {
   const mentors = await stuMentors_(), me = stuMe_(s, cand, d);
   return { ok: true, student: true, staff: me,
@@ -17564,7 +17567,186 @@ async function stuBootOut_(s, cand, d) {
     libRead: cleanLibRead_(d.libRead), schedules: await stuSchedules_(cand.campus || s.campus), reqDocs: [], required: null,
     classmates: viewOn_(await viewAccess_(), 'student', 'class') ? await stuClassmates_(cand, s.id) : null,   // my class and their strengths (Dec 2026)
     outreachTeams: await stuOutreach_(cand, s.id),   // my DTS outreach team and its strengths (Poipet, Dec 2026)
+    stuOut: viewOn_(await viewAccess_(), 'student', 'share') ? soMine_(await readJSON(soKey_(cand.campus || s.campus), {}), s.id) : null,   // my own outreach numbers (Dec 2026)
     access: { off: (await viewAccess_()).student.off } };
+}
+/* ==================== The students' outreach numbers (Dec 2026, Uriah) ====================
+   "A daily counter and then weekly totals … how many people did they pray for … see get healed … share the gospel with …
+   accepted Jesus … split the students up into teams … their own personal numbers, team numbers, and then the other team
+   and personal numbers … a fun game … encouraging one another, praying for one another."
+   One blob a campus, 'stuOut:<campus>':
+     counts  {accountId: {'YYYY-MM-DD': {pray, heal, gospel, salv}}} — each student's own, one-on-one;
+     moments [{id, teamId, date, what, where, nums, by, byName, at}] — a group that heard together, logged ONCE by one
+             member for the team: it counts for the team, never for a person (so twenty people aren't counted by everyone);
+     cheers  {'YYYY-MM-DD': {target: {cheer: [ids], pray: [ids]}}} — "well done" and "I prayed for you", a tap each a day.
+   Read by the whole school through studentCall; a person is named by a short hash, never an account id. Nothing here is
+   written into `entries` — GPDTS's own outreach tables are apart, so nothing counts twice. */
+const SO_KEYS = ['pray', 'heal', 'gospel', 'salv'];
+const SO_MAX = { day: 500, moment: 5000, back: 6, momentBack: 14, moments: 800, cheerDays: 14, what: 120, where: 80, list: 12 };
+function soKey_(campus) { return 'stuOut:' + campus; }
+function soFix_(d) {
+  d = d && typeof d === 'object' && !Array.isArray(d) ? d : {};
+  if (!d.counts || typeof d.counts !== 'object' || Array.isArray(d.counts)) d.counts = {};
+  if (!Array.isArray(d.moments)) d.moments = [];
+  if (!d.cheers || typeof d.cheers !== 'object' || Array.isArray(d.cheers)) d.cheers = {};
+  return d;
+}
+function soZero_() { return { pray: 0, heal: 0, gospel: 0, salv: 0 }; }
+function soNums_(v, max) {
+  const o = soZero_();
+  SO_KEYS.forEach(function (k) { const n = Math.round(Number(v && v[k])); o[k] = isFinite(n) && n > 0 ? Math.min(max, n) : 0; });
+  return o;
+}
+function soAny_(n) { return SO_KEYS.some(function (k) { return n[k] > 0; }); }
+function soAdd_(a, b) { SO_KEYS.forEach(function (k) { a[k] += (b && b[k]) || 0; }); return a; }
+function soSpan_() { return { today: soZero_(), week: soZero_(), all: soZero_() }; }
+function soInto_(span, date, nums, today, monday) {
+  soAdd_(span.all, nums);
+  if (date >= monday && date <= today) soAdd_(span.week, nums);
+  if (date === today) soAdd_(span.today, nums);
+}
+function soPid_(id) { return crypto.createHash('sha256').update('so:' + id).digest('hex').slice(0, 12); }
+function soDayOk_(v, back) {
+  const ds = isoDate_(v), today = baseToday_();
+  if (!ds || isNaN(Date.parse(ds + 'T00:00:00Z'))) return '';
+  return ds <= today && ds >= addDays_(today, -back) ? ds : '';
+}
+/* a student's own numbers, for their Share page: the last seven days to step through, this week, and everything */
+function soMine_(doc, id) {
+  const today = baseToday_(), monday = kfMonday_(today), mine = soFix_(doc).counts[id] || {}, span = soSpan_(), days = {};
+  Object.keys(mine).forEach(function (date) { const n = soNums_(mine[date], SO_MAX.day); soInto_(span, date, n, today, monday); if (date >= addDays_(today, -SO_MAX.back)) days[date] = n; });
+  return { today: today, weekFrom: monday, days: days, week: span.week, all: span.all };
+}
+/* who is on the board: the campus's outreach teams (GPDTS → Database → Outreach) — for a student, those of their own school —
+   and the classmates on no team yet. A campus with no outreach teams has just the class. */
+async function soRoster_(campus, cand) {
+  const cands = await getCandidates_(), cById = {}; cands.forEach(function (c) { if (c) cById[c.id] = c; });
+  const staff = await getStaff_(), byId = {}; staff.forEach(function (r) { if (r && r.id) byId[r.id] = r; });
+  const person = function (cid) { const c = cById[cid]; if (!c) return null; const acct = c.staffId ? byId[c.staffId] : null; return { cand: cid, acct: acct ? acct.id : '', name: (acct && acct.name) || c.name || '' }; };
+  const teams = [], placed = {};
+  if (DTS_COACH_CAMPUSES.indexOf(campus) > -1) {
+    const db = dtsDbOut_(await readJSON('dtsDb:' + campus, DTS_DB_FALLBACK)), today = baseToday_(), live = {};
+    db.schools.forEach(function (sc) { if (!sc.to || sc.to >= addDays_(today, -120)) live[sc.id] = 1; });
+    const has = function (t, cid) { return ['short', 'long'].some(function (k) { return ((t[k] || {}).students || []).indexOf(cid) > -1; }); };
+    let list = (db.teams || []).filter(function (t) { return t && live[t.schoolId]; });
+    if (cand) { const mine = {}; list.forEach(function (t) { if (has(t, cand.id)) mine[t.schoolId] = 1; }); if (Object.keys(mine).length) list = list.filter(function (t) { return mine[t.schoolId]; }); }
+    list.forEach(function (t) {
+      const ids = {}; ['short', 'long'].forEach(function (k) { ((t[k] || {}).students || []).forEach(function (id) { ids[id] = 1; }); });
+      const people = Object.keys(ids).map(person).filter(Boolean);
+      people.forEach(function (p) { placed[p.cand] = 1; });
+      teams.push({ id: t.id, name: t.name || '', mine: !!cand && has(t, cand.id), people: people });
+    });
+  }
+  let loose = [];
+  if (cand) {
+    const g = (await appGroups_(campus, cands)).find(function (x) { return x.members.some(function (m) { return m.id === cand.id; }); });
+    if (g) loose = g.members.filter(function (m) { return m.ok && !placed[m.id]; }).map(function (m) { return person(m.id); }).filter(Boolean);
+  }
+  return { teams: teams, loose: loose };
+}
+/* the board everyone in the school reads: each team's numbers (its people's own + its team moments), each person's, and the
+   cheers and prayers of the last seven days. Never an account id. */
+function soBoard_(doc, roster, meId) {
+  doc = soFix_(doc);
+  const today = baseToday_(), monday = kfMonday_(today), since = addDays_(today, -6);
+  const cheersFor = function (target) {
+    const o = { cheer: 0, pray: 0, iCheer: false, iPray: false };
+    Object.keys(doc.cheers).forEach(function (date) {
+      if (date < since) return; const c = (doc.cheers[date] || {})[target]; if (!c) return;
+      o.cheer += (c.cheer || []).length; o.pray += (c.pray || []).length;
+      if (date === today && meId) { if ((c.cheer || []).indexOf(meId) > -1) o.iCheer = true; if ((c.pray || []).indexOf(meId) > -1) o.iPray = true; }
+    });
+    return o;
+  };
+  const personOut = function (p) {
+    const span = soSpan_(), mine = p.acct ? doc.counts[p.acct] || {} : {};
+    Object.keys(mine).forEach(function (date) { soInto_(span, date, soNums_(mine[date], SO_MAX.day), today, monday); });
+    const key = p.acct ? soPid_(p.acct) : '';
+    return { key: key, name: p.name, me: !!meId && p.acct === meId, joined: !!p.acct, n: span, cheers: key ? cheersFor('p:' + key) : null };
+  };
+  const byName = function (a, b) { return (b.me ? 1 : 0) - (a.me ? 1 : 0) || a.name.localeCompare(b.name); };
+  const all = soSpan_();
+  const teams = roster.teams.map(function (t) {
+    const people = t.people.map(personOut).sort(byName), total = soSpan_(), mom = soSpan_();
+    people.forEach(function (p) { ['today', 'week', 'all'].forEach(function (s) { soAdd_(total[s], p.n[s]); }); });
+    const list = doc.moments.filter(function (m) { return m && m.teamId === t.id; });
+    list.forEach(function (m) { const n = soNums_(m.nums, SO_MAX.moment); soInto_(mom, m.date, n, today, monday); soInto_(total, m.date, n, today, monday); });
+    ['today', 'week', 'all'].forEach(function (s) { soAdd_(all[s], total[s]); });
+    return { id: t.id, name: t.name, mine: !!t.mine, people: people, total: total, together: mom, cheers: cheersFor('t:' + t.id),
+      moments: list.slice().sort(function (a, b) { return a.date < b.date ? 1 : a.date > b.date ? -1 : String(b.at).localeCompare(String(a.at)); }).slice(0, SO_MAX.list)
+        .map(function (m) { return { id: m.id, date: m.date, what: m.what || '', where: m.where || '', nums: soNums_(m.nums, SO_MAX.moment), byName: m.byName || '', mine: !!meId && m.by === meId }; }) };
+  });
+  teams.sort(function (a, b) { return (b.mine ? 1 : 0) - (a.mine ? 1 : 0) || a.name.localeCompare(b.name); });
+  const loose = roster.loose.map(personOut).sort(byName);
+  loose.forEach(function (p) { ['today', 'week', 'all'].forEach(function (s) { soAdd_(all[s], p.n[s]); }); });
+  return { today: today, weekFrom: monday, teams: teams, loose: loose, all: all };
+}
+/* what the staff who coach the teams see beside each team: its totals (read only) */
+async function soTeamTotals_(campus) {
+  const b = soBoard_(await readJSON(soKey_(campus), {}), await soRoster_(campus, null), ''), o = {};
+  b.teams.forEach(function (t) { o[t.id] = { week: t.total.week, all: t.total.all }; });
+  return o;
+}
+async function stuOutCall_(s, cand, campus, fn, args) {
+  const key = soKey_(campus);
+  const board = async function (doc, extra) { return Object.assign({ ok: true, board: soBoard_(doc, await soRoster_(campus, cand), s.id), stuOut: soMine_(doc, s.id) }, extra || {}); };
+  if (fn === 'stuOutBoard') return board(await readJSON(key, {}));
+  if (fn === 'stuOutSave') {   // one day's own numbers, as they now stand (so a resend changes nothing)
+    const date = soDayOk_(args[0], SO_MAX.back); if (!date) return { ok: false, err: 'bad_date' };
+    const nums = soNums_(args[1], SO_MAX.day);
+    const m = await mutateKey_(key, {}, function (doc) {
+      doc = soFix_(doc); const mine = doc.counts[s.id] || {};
+      if (soAny_(nums)) mine[date] = nums; else delete mine[date];
+      if (Object.keys(mine).length) doc.counts[s.id] = mine; else delete doc.counts[s.id];
+      return { doc: doc };
+    });
+    if (!m || m.busy || !m.doc) return { ok: false, err: 'busy' };
+    return { ok: true, stuOut: soMine_(m.doc, s.id) };
+  }
+  if (fn === 'stuOutMoment') {   // a group that heard together: logged once, for the team
+    const roster = await soRoster_(campus, cand), mineTeams = roster.teams.filter(function (t) { return t.mine; });
+    const rec = args[0], id = str_(args[1], 40) || '';
+    let clean = null;
+    if (rec) {
+      if (!mineTeams.length) return { ok: false, err: 'no_team' };
+      const team = mineTeams.find(function (t) { return t.id === rec.teamId; }) || mineTeams[0];
+      const date = soDayOk_(rec.date || baseToday_(), SO_MAX.momentBack); if (!date) return { ok: false, err: 'bad_date' };
+      const nums = soNums_(rec.nums, SO_MAX.moment); if (!soAny_(nums)) return { ok: false, err: 'no_numbers' };
+      clean = { teamId: team.id, date: date, what: str_(rec.what, SO_MAX.what) || '', where: str_(rec.where, SO_MAX.where) || '', nums: nums };
+    } else if (!id) return { ok: false, err: 'not_found' };
+    const m = await mutateKey_(key, {}, function (doc) {
+      doc = soFix_(doc);
+      const i = id ? doc.moments.findIndex(function (x) { return x && x.id === id; }) : -1;
+      if (id && (i < 0 || doc.moments[i].by !== s.id)) return { abort: true, err: 'not_found' };   // only whoever logged it changes or removes it
+      if (!clean) doc.moments.splice(i, 1);
+      else if (i > -1) Object.assign(doc.moments[i], clean, { edited: new Date().toISOString() });
+      else { doc.moments.push(Object.assign({ id: 'om' + Date.now().toString(36) + crypto.randomBytes(3).toString('hex'), by: s.id, byName: String(s.name || '').split(/\s+/)[0], at: new Date().toISOString() }, clean));
+        if (doc.moments.length > SO_MAX.moments) doc.moments = doc.moments.slice(-SO_MAX.moments); }
+      return { doc: doc };
+    });
+    if (m && m.err && !m.doc) return { ok: false, err: m.err };
+    if (!m || m.busy || !m.doc) return { ok: false, err: 'busy' };
+    return { ok: true, board: soBoard_(m.doc, roster, s.id), stuOut: soMine_(m.doc, s.id) };
+  }
+  if (fn === 'stuOutCheer') {   // "well done" or "I prayed for you": one of each a person a day, a tap again takes it back
+    const roster = await soRoster_(campus, cand), target = str_(args[0], 60) || '', kind = args[1] === 'pray' ? 'pray' : 'cheer';
+    const mePid = soPid_(s.id), ok = {};
+    roster.teams.forEach(function (t) { ok['t:' + t.id] = 1; t.people.forEach(function (p) { if (p.acct) ok['p:' + soPid_(p.acct)] = 1; }); });
+    roster.loose.forEach(function (p) { if (p.acct) ok['p:' + soPid_(p.acct)] = 1; });
+    if (!ok[target] || target === 'p:' + mePid) return { ok: false, err: 'bad_target' };
+    const today = baseToday_();
+    const m = await mutateKey_(key, {}, function (doc) {
+      doc = soFix_(doc);
+      Object.keys(doc.cheers).forEach(function (date) { if (date < addDays_(today, -SO_MAX.cheerDays)) delete doc.cheers[date]; });
+      const day = doc.cheers[today] || (doc.cheers[today] = {}), c = day[target] || (day[target] = { cheer: [], pray: [] });
+      const list = Array.isArray(c[kind]) ? c[kind] : (c[kind] = []), i = list.indexOf(s.id);
+      if (i > -1) list.splice(i, 1); else list.push(s.id);
+      return { doc: doc };
+    });
+    if (!m || m.busy || !m.doc) return { ok: false, err: 'busy' };
+    return { ok: true, board: soBoard_(m.doc, roster, s.id), stuOut: soMine_(m.doc, s.id) };
+  }
+  return { ok: false, err: 'student' };
 }
 async function studentCall(username, pin, fn, args) {
   if (!Object.prototype.hasOwnProperty.call(STUDENT_FNS, fn)) return { ok: false, err: 'student' };
@@ -17579,6 +17761,7 @@ async function studentCall(username, pin, fn, args) {
     if (!d.opened) { d.opened = new Date().toISOString(); try { await writeJSON(stuKey_(s.id), d); } catch (e) {} }   // first open of the student app
     return stuBootOut_(s, cand, d);
   }
+  if (/^stuOut/.test(fn)) return stuOutCall_(s, cand, campus, fn, args);   // my outreach numbers, team moments, the board
   if (fn === 'evMyRef') return evMyOut_(Object.assign({}, s, { campus: campus }), null);   // their own invite QR, for outreach (47-invite.js)
   if (fn === 'getMySchedules') return stuSchedules_(campus);
   if (fn === 'getDuty') {   // a published week, to read — never the editor
