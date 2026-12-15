@@ -139,13 +139,22 @@ function bindBeta_(){
 }
 /* ---------- Our year: the recap story (public/recap.html, beta part `recap`, Dec 2026, Andrew) ----------
    Opened over the app in a full-screen frame; the page signs in with this phone's own sign-in (gp-staff) and reads the year itself. */
+/* The song plays by itself: the tap that opens Our year unlocks one <audio> here (a moment of silence played inside the tap — iPhones
+   allow sound only that way), and recap.html plays the year's song through it (window.parent._gpRecapAudio) as soon as it loads. */
+function recapAudioSilence_(){ var n=400, b=new Uint8Array(44+n), v=new DataView(b.buffer), w=function(o,t){ for(var i=0;i<t.length;i++) b[o+i]=t.charCodeAt(i); };
+  w(0,'RIFF'); v.setUint32(4,36+n,true); w(8,'WAVEfmt '); v.setUint32(16,16,true); v.setUint16(20,1,true); v.setUint16(22,1,true);
+  v.setUint32(24,8000,true); v.setUint32(28,8000,true); v.setUint16(32,1,true); v.setUint16(34,8,true); w(36,'data'); v.setUint32(40,n,true);
+  for(var i=44;i<b.length;i++) b[i]=128; var s=''; for(var j=0;j<b.length;j++) s+=String.fromCharCode(b[j]); return 'data:audio/wav;base64,'+btoa(s); }
+function recapAudioStop_(){ var a=window._gpRecapAudio; window._gpRecapAudio=null; if(!a) return; try{ a.pause(); a.removeAttribute('src'); a.load(); }catch(e){} }
 function recapOpen_(year){
+  recapAudioStop_();
+  try{ var au=new Audio(); au.preload='auto'; au.src=recapAudioSilence_(); var pr=au.play(); if(pr && pr.catch) pr.catch(function(){}); window._gpRecapAudio=au; }catch(e){}
   var r=document.getElementById('recapRoot'); if(r) r.remove();
   r=document.createElement('div'); r.id='recapRoot'; r.className='recapRoot';
   r.innerHTML='<iframe id="recapFrame" title="'+esc(t('Our year'))+'" src="recap.html'+(year?'?year='+encodeURIComponent(year):'')+'" allow="autoplay"></iframe>'+
     '<button class="recapX" id="recapX" aria-label="'+esc(t('Close'))+'">✕</button>';
   document.body.appendChild(r); document.body.classList.add('recapOn');
-  var close=function(){ r.remove(); document.body.classList.remove('recapOn'); document.removeEventListener('keydown', esc_); };
+  var close=function(){ recapAudioStop_(); r.remove(); document.body.classList.remove('recapOn'); document.removeEventListener('keydown', esc_); };
   var esc_=function(e){ if(e.key==='Escape') close(); };
   document.getElementById('recapX').onclick=function(){ gpTap(); close(); };
   document.addEventListener('keydown', esc_);

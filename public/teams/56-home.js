@@ -111,13 +111,12 @@ function hmMinistryHtml_(){ var me=S.me; if(!me.ministry || (typeof gpHomeIs_===
 /* ---------- the whole of My Home ---------- */
 function homeFocusHtml_(){
   if(typeof hwOn_==='function' && hwOn_()) return homeWidgetsHtml_();   // My Home with four widgets, in beta (60-homew.js)
-  var h='';   // the verse of the day: under your photo, above the streak line (miniDashboardHtml; Dec 2026, Andrew)
+  var h=ssHomeHtml_();   // 🎅 Secret Santa on top of the app while it runs (Dec 2026, Andrew); the verse is under your photo (miniDashboardHtml)
   h+=miniDashboardHtml();
   h+=gpQueueBannerHtml_()+phaseBanner(weekPhase(), thisWeek())+f30CardHtml_();
   h+=habitSheetHtml_();
   h+=(typeof msPrepHtml_==='function' ? msPrepHtml_() : '')+hmQuarterHtml_()+hmWeekHtml_()+hmTodayHtml_()+hmMinistryHtml_();
   h+=cevCardHtml_('staff')+calHomeCardHtml_();
-  h+='<div class="hmQuiet">'+ssHomeHtml_()+'</div>';
   return h; }
 
 /* ---------- binding ---------- */

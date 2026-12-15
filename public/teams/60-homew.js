@@ -134,12 +134,11 @@ function hwFullHtml_(){ var k=S.hmOpen;
   return '<div class="hwFull" id="hmFull" data-hmfull="'+esc(k)+'"><button class="hwBack" id="hmBack">'+esc(hw_('home'))+'</button><h2 class="hwTitle">'+esc(hw_(k))+'</h2>'+hwPageBody_(k)+'</div>'; }
 function homeWidgetsHtml_(){
   if(S.hmOpen) return hwFullHtml_();
-  var h=miniDashboardHtml();   // the verse under your photo, as in the live view (Dec 2026, Andrew: "once the live view is up, update it in the beta view as well")
+  var h=ssHomeHtml_()+miniDashboardHtml();   // 🎅 Secret Santa on top, as in the live view   // the verse under your photo, as in the live view (Dec 2026, Andrew: "once the live view is up, update it in the beta view as well")
   h+=gpQueueBannerHtml_()+phaseBanner(weekPhase(), thisWeek())+f30CardHtml_();
   h+=habitSheetHtml_();
   h+=msPrepHtml_()+hwWidgetsHtml_();
   h+=cevCardHtml_('staff')+calHomeCardHtml_();
-  h+='<div class="hmQuiet">'+ssHomeHtml_()+'</div>';
   return h; }
 
 /* ---------- the zoom, like opening an app on an iPhone ----------
