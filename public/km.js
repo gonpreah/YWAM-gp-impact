@@ -36,6 +36,8 @@ var PENDING_KM = {
   "Also strong in you": "ក៏ខ្លាំងនៅក្នុងអ្នកដែរ",
   "A short test can’t see your heart. Read these too and ask which one is really you — and ask someone who knows you well.": "តេស្តខ្លីមួយមិនអាចមើលឃើញចិត្តរបស់អ្នកទេ។ សូមអានទាំងនេះផង ហើយសួរខ្លួនឯងថា មួយណាពិតជាអ្នក — ហើយសួរអ្នកដែលស្គាល់អ្នកច្បាស់។",
   "Show my Enneagram type to the team": "បង្ហាញប្រភេទអេនៀក្រាមរបស់ខ្ញុំដល់ក្រុម",
+  // §280 Our year: the recap story, in beta (Dec 2026)
+  "Our year": "ឆ្នាំរបស់យើង",
   // §279 A team's numbers, fewer boxes: kids by boys and girls, hours worked out (Dec 2026)
   "Children reached": "កុមារដែលបានជួប",
   "Total kids": "កុមារសរុប",

@@ -1,0 +1,130 @@
+/* Our year: the recap story (public/recap.html, beta part `recap`, Dec 2026, Andrew: "add in that recap thing … the year recap
+   with that song in the background … using the real data").
+
+   Against the real api.js: getRecap is for beta testers (admins) only until opened, and carries the Cafe's till report and the
+   SR Ministries' quarterly book; the song goes in from an admin, in parts, and only signed-in staff read it back. Then the page,
+   on a little server whose API answers from that same api.js: it builds its story from the year's numbers — staff, salvations,
+   the ministries ranked, the Cafe's cups from its till report — and a ministry's own story. Made-up numbers and names. */
+import { REPO, PUBLIC, CHROMIUM, tmpDir } from './env.mjs';
+import fs from 'node:fs';
+import http from 'node:http';
+import path from 'node:path';
+import crypto from 'node:crypto';
+import { chromium } from 'playwright';
+
+const TMP = tmpDir('recap');
+fs.mkdirSync(TMP + '/node_modules/@netlify/blobs', { recursive: true });
+fs.writeFileSync(TMP + '/node_modules/@netlify/blobs/index.js', `
+const mem={};
+export function getStore(){ return {
+  get: async (k)=> (k in mem)?JSON.parse(JSON.stringify(mem[k])):null,
+  setJSON: async (k,v)=>{ mem[k]=JSON.parse(JSON.stringify(v)); },
+  delete: async (k)=>{ delete mem[k]; },
+};}
+export const __mem=mem;
+`);
+fs.writeFileSync(TMP + '/node_modules/@netlify/blobs/package.json', JSON.stringify({ name: '@netlify/blobs', version: '0.0.0', type: 'module', main: 'index.js' }));
+fs.writeFileSync(TMP + '/package.json', JSON.stringify({ type: 'module' }));
+for (const f of fs.readdirSync(REPO + '/netlify/functions')) if (f.endsWith('.js')) fs.copyFileSync(REPO + '/netlify/functions/' + f, TMP + '/' + f);
+process.env.GP_SEED_DATA = 'off';   // only this test's own made-up numbers, not the imported teams
+const blobs = await import(TMP + '/node_modules/@netlify/blobs/index.js');
+const api = await import(TMP + '/api.js');
+const mem = blobs.__mem;
+const H = (pin, salt) => crypto.createHash('sha256').update(salt + ':' + String(pin), 'utf8').digest('hex');
+const Y = Number(new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Phnom_Penh' }).format(new Date()).slice(0, 4));
+
+mem.staff = [
+  { id: 'st_a', name: 'Ada Admin', username: 'ada', campus: 'siemreap', dept: 'Campus Leadership', ministry: 'Campus Director', country: 'Canada', isAdmin: true, active: true, pinSalt: 'st_a', pinHash: H('1234', 'st_a') },
+  { id: 'st_b', name: 'Bo Staff', username: 'bo', campus: 'siemreap', dept: 'Community Service', ministry: 'Cafe', country: 'Cambodia', active: true, pinSalt: 'st_b', pinHash: H('1234', 'st_b') },
+  { id: 'st_c', name: 'Cy Staff', username: 'cy', campus: 'poipet', dept: 'Youth Education', ministry: 'YDC', country: 'Cambodia', active: true, pinSalt: 'st_c', pinHash: H('1234', 'st_c') }
+];
+const row = (campus, dept, ministry, metric, week, value) => ({ campus, dept, ministry, metric, week, year: Y, value });
+mem.entries = [
+  row('siemreap', 'Community Service', 'Outreach Teams', 'Salvations', 10, 30), row('siemreap', 'Community Service', 'Outreach Teams', 'People Heard the Gospel', 10, 400),
+  row('siemreap', 'Community Service', 'Cafe', 'Salvations', 12, 4), row('siemreap', 'Community Service', 'Cafe', 'Cups Sold', 12, 50),
+  row('poipet', 'Leadership Development', 'Evangelism', 'Salvations', 14, 11), row('poipet', 'Youth Education', 'YDC', 'Youth Enrolled', 14, 24),
+  row('siemreap', 'Community Service', 'Outreach Teams', 'Healings', 10, 6)
+];
+mem['cafe:siemreap'] = { yearReports: { [String(Y)]: { from: Y + '-01-01', to: Y + '-12-14', cups: 1500, profit: 2000, kinds: [{ name: 'Ice', cups: 1200 }, { name: 'Hot', cups: 300 }] } } };
+mem['srq:siemreap'] = { mins: { 'Community Service|LTN': { schools: [], ages: [], q: { [Y + '-Q1']: { schools: { s1: { a: { a1: [10, 12] } } }, salv: 2, heal: 1 }, [Y + '-Q2']: { schools: { s1: { a: { a1: [12, 14] } } } } } } } };
+
+async function call(fn, args) {
+  const res = await api.default({ method: 'POST', json: async () => ({ fn, args }), headers: new Map() }, {});
+  return await res.json().catch(() => null);
+}
+let pass = 0, fail = 0;
+function ok(name, cond, extra) {
+  if (cond) { pass++; console.log('ok   ' + name); }
+  else { fail++; console.log('FAIL ' + name + (extra !== undefined ? '  → ' + extra : '')); }
+}
+
+console.log('=== the server ===');
+let r = await call('getRecap', ['bo', '1234', Y]);
+ok('someone not in beta is told it is in beta', r && r.ok === false && r.err === 'beta', JSON.stringify(r));
+r = await call('getRecap', ['ada', '1234', Y]);
+ok('a beta tester (an admin) gets the Cafe’s till report for the year', r && r.ok && r.cafe.siemreap && r.cafe.siemreap.cups === 1500, JSON.stringify(r && r.cafe));
+ok('… and the SR Ministries’ children on average over the quarters entered', r.srq && r.srq.LTN && r.srq.LTN.kids === 24 && r.srq.LTN.salv === 2, JSON.stringify(r.srq));
+ok('… no song until one is put in', r.song === null && r.admin === true);
+r = await call('getRecap', ['nobody', '0000', Y]);
+ok('a wrong sign-in gets nothing', r && r.ok === false && r.err === 'auth');
+const audio = Buffer.from('ID3-made-up-audio-'.repeat(50)).toString('base64');
+r = await call('recapSongSave', ['bo', '1234', 0, 1, audio, 'Song', 'audio/mpeg']);
+ok('only an admin puts the song in', r && r.ok === false && r.err === 'not_authorized');
+r = await call('recapSongSave', ['ada', '1234', 0, 2, audio.slice(0, 400), 'Our song', 'audio/mpeg']);
+ok('an admin sends the first part …', r && r.ok && r.done === false);
+r = await call('getRecap', ['ada', '1234', Y]);
+ok('… and until the last part is in there is no song', r.song === null);
+await call('recapSongSave', ['ada', '1234', 1, 2, audio.slice(400), 'Our song', 'audio/mpeg']);
+r = await call('getRecap', ['ada', '1234', Y]);
+ok('the last part makes it live: two parts, its name', r.song && r.song.of === 2 && r.song.name === 'Our song', JSON.stringify(r.song));
+const p0 = await call('recapSong', ['ada', '1234', 0]), p1 = await call('recapSong', ['ada', '1234', 1]);
+ok('the parts read back make the whole song', p0.ok && p1.ok && p0.b64 + p1.b64 === audio);
+r = await call('recapSongSave', ['ada', '1234', 0, 1, 'not base64!', 'x', 'audio/mpeg']);
+ok('anything that isn’t audio data is refused', r && r.ok === false && r.err === 'bad_data');
+r = await call('recapSongSave', ['ada', '1234', 0, 1, audio, 'x', 'text/html']);
+ok('… and anything that isn’t audio', r && r.ok === false && r.err === 'bad_type');
+
+console.log('\n=== the page ===');
+const MIME = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.png': 'image/png', '.json': 'application/json', '.woff2': 'font/woff2' };
+const srv = http.createServer(async (req, res) => {
+  if (req.url.startsWith('/.netlify/functions/api')) {
+    let body = ''; for await (const c of req) body += c;
+    const b = JSON.parse(body || '{}'); const out = await call(b.fn, b.args);
+    res.writeHead(200, { 'Content-Type': 'application/json' }); res.end(JSON.stringify(out)); return;
+  }
+  const f = path.join(PUBLIC, decodeURIComponent(req.url.split('?')[0]));
+  if (!f.startsWith(PUBLIC) || !fs.existsSync(f) || fs.statSync(f).isDirectory()) { res.writeHead(404); res.end(); return; }
+  res.writeHead(200, { 'Content-Type': MIME[path.extname(f)] || 'application/octet-stream' }); res.end(fs.readFileSync(f));
+});
+await new Promise((ok_) => srv.listen(0, ok_));
+const base = 'http://127.0.0.1:' + srv.address().port;
+const browser = await chromium.launch({ executablePath: CHROMIUM });
+const ctx = await browser.newContext({ viewport: { width: 390, height: 844 } });
+await ctx.route(/fonts\.(googleapis|gstatic)\.com/, (rt) => rt.abort());
+const page = await ctx.newPage();
+const errors = [];
+page.on('pageerror', (e) => errors.push(String(e)));
+await page.goto(base + '/recap.html?year=' + Y);
+await page.waitForTimeout(600);
+ok('signed out, it says to sign in first', /Sign in to the YWAM GP app first/.test(await page.$eval('#deck', (e) => e.textContent)));
+await page.evaluate(() => localStorage.setItem('gp-staff', JSON.stringify({ user: 'ada', pin: '1234' })));
+await page.goto(base + '/recap.html?year=' + Y);
+await page.waitForFunction(() => document.querySelectorAll('#deck .s').length > 4, null, { timeout: 10000 });
+const all = await page.$eval('#deck', (e) => e.textContent);
+ok('the story is built from the year: its staff and nations', /staff from 2 nations/.test(all) && /2 in Siem Reap/.test(all), all.slice(0, 300));
+ok('… salvations added up across ministries (30 + 4 + 11 + LTN’s 2)', /47/.test(all) && /people said yes to Jesus/.test(all), all.slice(0, 600));
+ok('… ministries ranked by salvations, Outreach Teams first', await page.evaluate(() => { const li = document.querySelector('.rank li'); return li && /Outreach Teams/.test(li.textContent); }));
+ok('… the Cafe’s cups from its till report, not the 50 the weeks counted', /1,500/.test(all) && /cups poured at the Cafe/.test(all));
+ok('… the children: LTN’s average and YDC’s youth', /24/.test(all) && /children in our community schools/.test(all));
+ok('… and it ends with the summary', /To God be the glory/.test(all));
+ok('the song that was put in is fetched for it', await page.evaluate(() => !!document.getElementById('song').src && /Our song/.test(document.getElementById('now').textContent)));
+await page.click('#bMin'); await page.waitForTimeout(300);
+const opts = await page.$$eval('#minSel option', (o) => o.map((x) => x.textContent));
+ok('a ministry’s own story: the ministries with numbers', opts.includes('Cafe') && opts.includes('Outreach Teams'), opts.join());
+await page.selectOption('#minSel', 'Cafe'); await page.waitForTimeout(300);
+const cafe = await page.$eval('#deck', (e) => e.textContent);
+ok('… the Cafe’s has its best sellers from the till (Ice, then Hot) and the profit', /Best sellers/.test(cafe) && /Ice/.test(cafe) && /\$2,000/.test(cafe), cafe.slice(0, 300));
+ok('no page errors', errors.length === 0, errors.join(' | '));
+await browser.close(); srv.close();
+console.log('\n' + pass + ' passed, ' + fail + ' failed');
+process.exit(fail ? 1 : 0);

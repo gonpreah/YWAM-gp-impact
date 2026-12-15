@@ -351,16 +351,18 @@ function orAgendaHtml_(tr, items, can){
     items.forEach(function(it){ if(orOccur_(it, d, d).length) vis.push(it); });
     vis.sort(function(a,b){ return a.from<b.from?-1:a.from>b.from?1:0; });
     vis.forEach(function(it){ inStay[it.id]=1; });
-    var rh=orRhythmOn_(d);
-    h+='<div class="orDay'+(vis.length?'':' free')+'" data-orday="'+d+'"><div class="orDayHead"><b>'+esc(orDay_(d, true))+'</b>'+
+    var rh=orRhythmOn_(d), isT=d===todayStr(), nowHm=orNowHm_(), nowDone=!isT;
+    h+='<div class="orDay'+(vis.length?'':' free')+(isT?' today':'')+'" data-orday="'+d+'"><div class="orDayHead"><b>'+esc(orDay_(d, true))+'</b>'+
       (can ? '<button type="button" class="orDayAdd" data-oradd="'+d+'" aria-label="'+esc(gpT('Add a visit on {day}',{day:orDay_(d)}))+'">＋</button>' : '')+'</div>';
     if(rh.length) h+='<div class="orRhyLine" data-orrhyday="'+d+'">'+rh.map(function(r){ return '<span'+(r.allDay ? ' class="orRhyAll"' : '')+'>'+esc((r.icon||'')+' '+(r.allDay ? t(r.name)+' · '+t('All day') : orTime_(r.from)+' '+t(r.name)))+'</span>'; }).join('')+'</div>';
     if(!vis.length) h+='<div class="orFree">'+esc(t('Nothing planned'))+'</div>';
-    vis.forEach(function(it){ var sb=orSubOf_(it.min, it.sub), m=it.min ? (sb && sb.location ? { location:sb.location } : (S.or.data.mins||{})[it.min]||{}) : { location:it.place||'' };
+    vis.forEach(function(it){ if(!nowDone && !it.allDay && it.from && it.from>nowHm){ nowDone=true; h+=orNowRowHtml_(); }
+      var sb=orSubOf_(it.min, it.sub), m=it.min ? (sb && sb.location ? { location:sb.location } : (S.or.data.mins||{})[it.min]||{}) : { location:it.place||'' };
       h+='<button type="button" class="orVisit'+(it.min?'':' own')+(orEvHi_(it)?' evHi':'')+'" data-orvisit="'+esc(it.id)+'|'+d+'"'+(can?'':' disabled')+'><span class="orVisitTime">'+esc(orWhen_(it))+'</span>'+
         '<span class="orVisitBody"><b>'+orEvTag_(it)+esc(orItemName_(it))+'</b>'+(it.freq!=='none' ? ' <span class="orRep" title="'+esc(t('Repeats'))+'">🔁</span>' : '')+
         '<span class="rowSub">'+[orDaysOf_(it) ? '📆 '+esc(orDaysOf_(it)) : '', m.location ? '📍 '+esc(m.location) : '', orGroupLbl_(tr.id, it) ? esc(orGroupLbl_(tr.id, it)) : '', it.people ? '👥 '+esc(gpT('{n} people',{n:it.people})) : '', it.note ? esc(it.note) : ''].filter(Boolean).join(' · ')+'</span></span></button>';
     });
+    if(!nowDone) h+=orNowRowHtml_();
     h+='</div>';
     d=orAddDays_(d,1);
   }
@@ -460,34 +462,57 @@ function orZoomBind_(){
 }
 /* One finger moves the week, by the app and not the browser (Dec 2026, Andrew: "it moves sometimes but most often not"). Left to the
    phone, a finger landing on a visit, a grey base block or the sticky hours was sometimes taken as a tap or the page's own scroll, and the
-   week stayed put. The box is touch-action:none (CSS) and this moves scrollLeft / scrollTop itself: any direction, a glide when the
-   finger lets go, and what the week can't take up or down carries on to the page. A tap (under 6px) is still a tap; a hold on a visit
-   still drags it (team week) or shows its details; two fingers still pinch (orZoomBind_). A mouse keeps the browser's own scrolling. */
+   week stayed put. The box is touch-action:none (CSS) and this moves scrollLeft / scrollTop itself. A tap (under 6px) is still a tap; a
+   hold on a visit still drags it (team week) or shows its details; two fingers still pinch (orZoomBind_). A mouse keeps the browser's
+   own scrolling.
+   Smoother (Dec 2026, Andrew: "scrolling and sliding … it's glitchy"): the finger's movement is gathered and put on the week once a
+   frame (it was every touch event — two or three a frame on a fast screen); a slide that sets off up or down stays up or down, and one
+   that sets off sideways stays sideways (the week no longer wobbles); the speed is measured over the last 100 ms, and the glide slows
+   by time (an iPhone's own 0.998 a millisecond), so it feels the same at 60 or 120 frames a second; up or down past the week's edge
+   carries on to the page while the finger is down, never in the glide. */
+var OR_PAN_DECEL=0.998, OR_PAN_VMAX=4.5;
 function orPan_(box){
   if(box._orPan) return; box._orPan=true;
-  var P=null, glide=0, pts={}, n=0, MOVE=6;
+  var P=null, glide=0, pts={}, n=0, MOVE=6, acc={ x:0, y:0 }, raf=0;
   var stop=function(){ if(glide){ cancelAnimationFrame(glide); glide=0; } };
-  var by=function(dx, dy){ var l0=box.scrollLeft, t0=box.scrollTop; box.scrollLeft=l0-dx; box.scrollTop=t0-dy;
-    var left=dy+(box.scrollTop-t0); if(Math.abs(left)>0.5) window.scrollBy(0, -left); return Math.abs(box.scrollLeft-l0)+Math.abs(box.scrollTop-t0)+Math.abs(left)>0.5; };
+  /* moves the week by (dx, dy) — the finger's way, so the content follows it; page: what the week can't take up or down goes on to the page */
+  var by=function(dx, dy, page){ var l0=box.scrollLeft, t0=box.scrollTop;
+    if(dx) box.scrollLeft=l0-dx; if(dy) box.scrollTop=t0-dy;
+    var mx=box.scrollLeft-l0, my=box.scrollTop-t0, left=dy+my;
+    if(page && Math.abs(left)>0.5) window.scrollBy(0, -left);
+    return { x:Math.abs(mx)>0.2, y:Math.abs(my)>0.2 || (page && Math.abs(left)>0.5) }; };
+  var flush=function(){ raf=0; if(!acc.x && !acc.y) return; var dx=acc.x, dy=acc.y; acc.x=acc.y=0; by(dx, dy, true); };
   box.addEventListener('pointerdown', function(e){ if(e.pointerType==='mouse') return; pts[e.pointerId]=1; n++; stop();
-    if(n>1){ P=null; return; }   // a second finger: the pinch has it
-    P={ id:e.pointerId, x:e.clientX, y:e.clientY, x0:e.clientX, y0:e.clientY, t:e.timeStamp, vx:0, vy:0, on:false }; });
+    if(n>1){ P=null; acc.x=acc.y=0; return; }   // a second finger: the pinch has it
+    P={ id:e.pointerId, x:e.clientX, y:e.clientY, x0:e.clientX, y0:e.clientY, on:false, lock:'', s:[] }; });
   box.addEventListener('pointermove', function(e){ if(!P || e.pointerId!==P.id) return;
-    if(box.querySelector('.orBlock.dragging')){ P=null; return; }   // a held visit is being moved
-    var dx=e.clientX-P.x, dy=e.clientY-P.y;
-    if(!P.on){ if(Math.abs(e.clientX-P.x0)+Math.abs(e.clientY-P.y0)<MOVE) return; P.on=true; box.classList.add('orPanning'); }
-    var dt=Math.max(1, e.timeStamp-P.t); P.vx=0.8*(dx/dt)+0.2*P.vx; P.vy=0.8*(dy/dt)+0.2*P.vy;
-    by(dx, dy); P.x=e.clientX; P.y=e.clientY; P.t=e.timeStamp; });
+    if(box.querySelector('.orBlock.dragging')){ P=null; acc.x=acc.y=0; return; }   // a held visit is being moved
+    if(!P.on){ var ax=Math.abs(e.clientX-P.x0), ay=Math.abs(e.clientY-P.y0); if(ax+ay<MOVE) return;
+      P.on=true; P.lock=ay>ax*1.6 ? 'y' : ax>ay*1.6 ? 'x' : ''; P.x=P.x0; P.y=P.y0; box.classList.add('orPanning'); }
+    var dx=e.clientX-P.x, dy=e.clientY-P.y; P.x=e.clientX; P.y=e.clientY;
+    if(P.lock==='y') dx=0; if(P.lock==='x') dy=0;
+    acc.x+=dx; acc.y+=dy;
+    P.s.push({ t:e.timeStamp, x:e.clientX, y:e.clientY }); while(P.s.length>2 && e.timeStamp-P.s[0].t>100) P.s.shift();
+    if(!raf) raf=requestAnimationFrame(flush); });
   var up=function(e){ if(pts[e.pointerId]){ delete pts[e.pointerId]; n=Math.max(0, n-1); }
     if(!P || e.pointerId!==P.id) return; var was=P; P=null; box.classList.remove('orPanning'); if(!was.on) return;
+    if(raf){ cancelAnimationFrame(raf); flush(); }
     box._orPanEnd=Date.now();
-    if(e.type==='pointercancel' || e.timeStamp-was.t>80) return;   // the finger stopped before it let go: no glide
-    var vx=was.vx*16, vy=was.vy*16;
-    var go=function(){ vx*=0.94; vy*=0.94;
-      if(Math.abs(vx)<0.3 && Math.abs(vy)<0.3){ glide=0; return; }
-      if(!by(vx, vy)){ glide=0; return; } glide=requestAnimationFrame(go); };
+    var s=was.s, last=s[s.length-1];
+    if(e.type==='pointercancel' || !last || s.length<2 || e.timeStamp-last.t>80) return;   // the finger stopped before it let go: no glide
+    var dt=Math.max(16, last.t-s[0].t), cap=function(v){ return Math.max(-OR_PAN_VMAX, Math.min(OR_PAN_VMAX, v)); };
+    var vx=was.lock==='y' ? 0 : cap((last.x-s[0].x)/dt), vy=was.lock==='x' ? 0 : cap((last.y-s[0].y)/dt);   // px a millisecond
+    if(Math.abs(vx)<0.15 && Math.abs(vy)<0.15) return;
+    var prev=0;
+    var go=function(ts){ if(!prev){ prev=ts; glide=requestAnimationFrame(go); return; }
+      var ms=Math.min(40, ts-prev); prev=ts; var k=Math.pow(OR_PAN_DECEL, ms);
+      var m=by(vx*ms, vy*ms, false); if(!m.x) vx=0; if(!m.y) vy=0;
+      vx*=k; vy*=k;
+      if(Math.abs(vx)<0.02 && Math.abs(vy)<0.02){ glide=0; return; }
+      glide=requestAnimationFrame(go); };
     glide=requestAnimationFrame(go); };
   box.addEventListener('pointerup', up); box.addEventListener('pointercancel', up);
+  box.addEventListener('wheel', stop, { passive:true });
   /* a slide is never also a tap on what it started on */
   box.addEventListener('click', function(e){ if(box._orPanEnd && Date.now()-box._orPanEnd<350){ e.stopPropagation(); e.preventDefault(); } }, true);
 }
@@ -1453,6 +1478,22 @@ function orNowHm_(){ return new Date(Date.now()+7*3600e3).toISOString().slice(11
 function orNowLineHtml_(h0, h1){ var hm=orNowHm_(), nm=orMin_(hm); if(nm<h0 || nm>h1) return '';
   return '<div class="toNowLine orNowLine" data-orh0="'+h0+'" style="top:'+orZpx_((nm-h0)/60*OR_HOUR_PX)+'" aria-label="'+esc(gpT('Now · {time}',{time:orTime_(hm)}))+'"><span>'+esc(orTime_(hm))+'</span></div>'; }
 function orNowRowHtml_(){ return '<div class="toNowRow orNowRow" data-ornow="1"><b>'+esc(gpT('Now · {time}',{time:orTime_(orNowHm_())}))+'</b></div>'; }
+/* A list opens where the day is (Dec 2026, Andrew: "in the list view … show it at where the line is currently. Not having to scroll down
+   to see it"): the first time a list is drawn — a team's List, the calendar's Coming up, the team app's List — the page slides to its
+   Now line (else today, else the next day to come), just under the header. Once a visit to that list; leaving it and coming back does it again. */
+var OR_LIST_SEEN={};
+function orListToNow_(key, list, now, dayAttr){
+  if(!list){ delete OR_LIST_SEEN[key]; return; }
+  if(OR_LIST_SEEN[key]) return; OR_LIST_SEEN[key]=1;
+  var el=list.querySelector(now), today=todayStr();
+  if(!el && dayAttr){ var ds=list.querySelectorAll('['+dayAttr+']'); for(var i=0;i<ds.length;i++){ if(ds[i].getAttribute(dayAttr)>=today){ el=ds[i]; break; } } }
+  if(!el) return;
+  setTimeout(function(){ if(!el.isConnected) return;
+    var hd=document.querySelector('header'), top=(hd ? Math.max(0, hd.getBoundingClientRect().bottom) : 0)+90, r=el.getBoundingClientRect();
+    if(r.top>=top-10 && r.bottom<=innerHeight-90) return;   // already in sight
+    var rm=window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
+    window.scrollTo({ top:Math.max(0, scrollY+r.top-top), behavior:rm ? 'auto' : 'smooth' }); }, 60);
+}
 var _orNowT=null;
 function orNowTick_(){
   if(_orNowT || !document.querySelector('.orNowLine, .orNowRow')) return;
@@ -1730,6 +1771,7 @@ function bindOrCal_(){
     lsSet('gp-or-cwrhy', orCwRhyOn_() ? 'off' : 'on'); gpTap(); render();
     var nb=document.getElementById('orCwScroll'); if(nb){ nb.scrollTop=st; nb.scrollLeft=sl; }   // the same place in the week, not back to 7:00
   };
+  orListToNow_('cal', document.getElementById('orCalList'), '[data-ornow]', 'data-orlistday');
   if(!document.getElementById('orCal')) return;
   var ym=orCalMonth_(), set=function(m){ gpTap(); S.or.cmon=m; S.or.cday=''; render(); };
   document.querySelectorAll('[data-orcview]').forEach(function(b){ b.onclick=function(){ gpTap(); S.or.cview=b.getAttribute('data-orcview'); render(); }; });
@@ -1794,6 +1836,7 @@ function bindOrTeamNav_(){
   var tp=document.getElementById('orTeam');
   if(tp && S.or.slide){ tp.classList.add(S.or.slide==='L' ? 'orSlideL' : 'orSlideR'); S.or.slide=''; }
   orWkBoxInit_(); orZoomBind_();
+  orListToNow_('ag:'+(S.or.trip||''), document.getElementById('orAgenda'), '[data-ornow]', 'data-orday'); orNowTick_();
 }
 /* a visit as the form holds it — one place, for a tap on it anywhere */
 function orFormFrom_(it, tr, occ){

@@ -6,6 +6,7 @@
    **Open to everyone** / **Back to beta** for admins (`betaRelease`). Each part in beta carries a small 🧪 Beta tag
    (`betaTag_`). The words are inline {en, km} (`BT_TX`, Khmer drafts). */
 var BETA_C = {
+  recap:{ ic:'🎬', en:'Our year', km:'ឆ្នាំរបស់យើង', where:{en:'☰ menu → Our year: the year’s story with the real numbers, and a song', km:'ម៉ឺនុយ ☰ → ឆ្នាំរបស់យើង៖ រឿងរ៉ាវនៃឆ្នាំ ជាមួយលេខពិត និងបទចម្រៀង'}, go:'recap' },
   vision:{ ic:'🧭', en:'Our vision', km:'ចក្ខុវិស័យរបស់យើង', where:{en:'Campus Leadership’s My Ministry → Vision, and the YWAM GP page', km:'ការបម្រើរបស់ខ្ញុំរបស់ថ្នាក់ដឹកនាំទីតាំង → ចក្ខុវិស័យ និងទំព័រ YWAM GP'}, go:'vision' },
   coach:{ ic:'💬', en:'Talk to the coach', km:'និយាយជាមួយគ្រូបង្វឹក', where:{en:'Jobs & your plan', km:'ការងារ និងផែនការរបស់អ្នក'}, go:'jobs' },
   home:{ ic:'🏠', en:'My Home with four widgets', km:'ទំព័រដើមដែលមានវិដជិតបួន', where:{en:'My Home', km:'ទំព័រដើម'}, go:'home' },
@@ -136,3 +137,17 @@ function bindBeta_(){
   if(!window._betaCl){ window._betaCl=true; document.addEventListener('pointerdown', function(e){ if(S.view!=='beta') return;
     document.querySelectorAll('[data-betaswipe].open').forEach(function(w){ if(!w.contains(e.target) && w._close) w._close(); }); }, true); }
 }
+/* ---------- Our year: the recap story (public/recap.html, beta part `recap`, Dec 2026, Andrew) ----------
+   Opened over the app in a full-screen frame; the page signs in with this phone's own sign-in (gp-staff) and reads the year itself. */
+function recapOpen_(year){
+  var r=document.getElementById('recapRoot'); if(r) r.remove();
+  r=document.createElement('div'); r.id='recapRoot'; r.className='recapRoot';
+  r.innerHTML='<iframe id="recapFrame" title="'+esc(t('Our year'))+'" src="recap.html'+(year?'?year='+encodeURIComponent(year):'')+'" allow="autoplay"></iframe>'+
+    '<button class="recapX" id="recapX" aria-label="'+esc(t('Close'))+'">✕</button>';
+  document.body.appendChild(r); document.body.classList.add('recapOn');
+  var close=function(){ r.remove(); document.body.classList.remove('recapOn'); document.removeEventListener('keydown', esc_); };
+  var esc_=function(e){ if(e.key==='Escape') close(); };
+  document.getElementById('recapX').onclick=function(){ gpTap(); close(); };
+  document.addEventListener('keydown', esc_);
+}
+

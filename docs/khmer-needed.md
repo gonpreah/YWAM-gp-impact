@@ -10740,3 +10740,9 @@ The team’s weekly numbers no longer ask for gospel presentations, hours of ser
 - Hours of service each person on a team gives while with us: 30 hours a week, worked out by the app from the team's dates. → ម៉ោងបម្រើដែលសមាជិកក្រុមម្នាក់ៗផ្តល់ ពេលនៅជាមួយយើង៖ ៣០ ម៉ោងក្នុងមួយសប្តាហ៍ ដែលកម្មវិធីគណនាពីកាលបរិច្ឆេទរបស់ក្រុម។
 - Boys among the children your team reached this week. → ក្មេងប្រុសក្នុងចំណោមកុមារដែលក្រុមរបស់អ្នកបានជួបសប្តាហ៍នេះ។
 - Girls among the children your team reached this week. → ក្មេងស្រីក្នុងចំណោមកុមារដែលក្រុមរបស់អ្នកបានជួបសប្តាហ៍នេះ។
+
+## 280. Our year: the recap story, in beta (59-beta.js, recap.html, Dec 2026)
+
+The ☰ item that opens the year’s story. The story itself is English for now.
+
+- Our year → ឆ្នាំរបស់យើង

@@ -1790,6 +1790,14 @@ schedules move into the app (nothing is written to Google).
   often taken for something else. A tap is still a tap (a slide swallows the click after it, `_orPanEnd`); a held visit still drags (the slide
   stands aside while `.orBlock.dragging`); two fingers still pinch; a mouse keeps the browser's own scrolling. tests/test-outreach-ui.mjs
   (real touches through CDP).
+- **Smoother** (Dec 2026, Andrew: "scrolling and sliding … it's glitchy"): `orPan_` gathers the finger's movement and puts it on the
+  week once a frame (it was every touch event); a slide that sets off up or down (or sideways) stays that way (`P.lock`, 1.6 : 1), so the
+  week no longer wobbles; the glide's speed is measured over the last 100 ms and slows by time (`OR_PAN_DECEL` 0.998 a millisecond, as an
+  iPhone's own; `OR_PAN_VMAX`), the same at 60 or 120 frames a second; only the finger, never the glide, carries on to the page.
+- **A list opens where the day is** (Dec 2026, Andrew: "show it at where the line is currently. Not having to scroll down"): a team's
+  List (`#orAgenda`, today marked `.orDay.today` with the Now line `[data-ornow]` between what is over and what is next), the calendar's
+  Coming up and the team app's List slide the page to the Now line (else today, else the next day to come) the first time they are drawn
+  (`orListToNow_(key, list, nowSel, dayAttr)`, `OR_LIST_SEEN`; leaving the list and coming back does it again).
 - **☰ Coming up and the Now line** (Dec 2026, Andrew: "in the outreach teams my ministry section … a list of what coming … different color
   coordination with the different teams. and show a line in wheres its at in the time of day"): the calendar has **Month · Week · Coming up**
   (`S.or.cview='list'`, `orCalListHtml_`, `#orCalList`): the ticked teams' visits from today, day by day (empty days left out, arrivals and
@@ -3096,6 +3104,25 @@ weak and strong … a view of the outreach teams to coach them." Poipet only (`D
   QR (`#stuEvQr` → the invite QR sheet; `evMyRef` through studentCall). go.html can be saved to the phone (a manifest made on the page,
   `#goSave`).
 - Only what each person chose to share — never answers or scores. tests/test-dts-coach.mjs.
+
+## Our year: the recap story, in beta (public/recap.html, end of teams/59-beta.js; api.js "Our year", Dec 2026, Andrew)
+"Add in that recap thing … the year recap with that song in the background … using the real data." The 9:16 glowing phone story
+Andrew made (one line or number a screen, swipe or tap on, a progress bar), now built from the year's real numbers. Beta part `recap`.
+- **Where**: ☰ → 🎬 Our year (`recap`, `MENU_WHO.recap`, while `featureOn_('recap')`) opens `recap.html` in a full-screen frame over the
+  app (`recapOpen_`, `#recapRoot`, `#recapX` / Esc closes). `recap.html?year=` picks a year (this year by default).
+- **The numbers** are worked out on the phone (`yearOf_` in recap.html) from `getData('', year)` — the dashboards' own figures, each
+  metric by its own rule, a level (students, children) as its highest week — and `getRecap(user, pin, year)` (beta testers only, `beta`):
+  each campus's Cafe till report for the year (`yearReports`), and the SR Ministries' quarterly book (children on average over the
+  quarters entered, salvations, healings — added into the totals and the ranking). The whole base: staff and nations, salvations, heard
+  the gospel, healings, ministries ranked by salvations, worship nights, children in community schools and YDC, training-school
+  students, outreach teams / volunteers / hours, the Cafe's cups (the till's report, else the weeks'), check-ins and the health score.
+  A screen with nothing to say is left out. "A ministry" (`#bMin`) gives each ministry with numbers its own story (`minStories_`); the
+  Cafe's has its best sellers and profit from the till report.
+- **The song is never in the code** (it is someone else's music): one picked on the phone is kept there (IndexedDB), else the one an admin
+  put in for everyone — an admin who picks a song gets **♪ Use this song for everyone** (`#shareSong`) → `recapSongSave(user, pin, part,
+  of, b64, name, mime)` (admins; parts of ≤1.6 MB base64, ≤8, audio only; the last part makes it live) into `recapSong:meta` /
+  `recapSong:<n>`; signed-in beta testers read it back with `recapSong(user, pin, part)`. With neither, ♪ asks for a song.
+- tests/test-recap.mjs. Khmer §280 (the story's own words are English for now).
 
 ## Beta: new parts for leaders and admins first (teams/59-beta.js; api.js "Beta", Dec 2026, Uriah)
 - **How we work with it** (Dec 2026, Andrew: "when I or Uriah add things in beta that are bigger changes, or new things we want to try out, we
