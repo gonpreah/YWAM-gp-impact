@@ -7489,9 +7489,9 @@ body.saGospelOn nav.bottom { display:none; }
 .lwoPill.off{ box-shadow:0 0 0 1.5px var(--bad) inset; color:var(--bad); } .lwoPill.done{ box-shadow:0 0 0 1.5px var(--accent) inset; color:var(--accent); }
 @media (min-width:700px){ .lwApps{ grid-template-columns:repeat(8, minmax(0, 1fr)); } .lwCards{ display:grid; grid-template-columns:repeat(2, minmax(0, 1fr)); align-items:start; } }
 /* Our year: the recap story over the app (59-beta.js) */
-.recapRoot{ position:fixed; inset:0; z-index:9000; background:#0E0E10; }
+.recapRoot{ position:fixed; inset:0; z-index:9000; background:var(--headerBg); }
 .recapRoot iframe{ width:100%; height:100%; border:0; display:block; }
-.recapX{ position:absolute; top:calc(60px + env(safe-area-inset-top,0px)); right:12px; width:40px; height:40px; border-radius:50%; border:0; background:#00000066; color:#fff; font-size:18px; cursor:pointer; z-index:2; }
+.recapX{ position:absolute; top:calc(60px + env(safe-area-inset-top,0px)); right:12px; width:40px; height:40px; border-radius:50%; border:0; background:rgba(0,0,0,.4); color:var(--onDark); font-size:18px; cursor:pointer; z-index:2; }
 body.recapOn{ overflow:hidden; }
 
 /* a team's List: today marked, the Now line between what is over and what is next (Dec 2026, Andrew) */
