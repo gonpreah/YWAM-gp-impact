@@ -121,6 +121,24 @@ const goTests = async (page) => { await page.evaluate(() => { S.tests.mc = null;
   await goTests(page);
   ok('the Tests page shows what gives energy', /Rally · .*Dream/.test(await page.$eval('#testWE', (e) => e.innerText)));
 
+  /* ---------- 1c. Enneagram ---------- */
+  await goTests(page);
+  await page.click('#testEnnea'); await page.waitForTimeout(400);
+  ok('The Enneagram opens on what it is and 45 statements', /nine ways people see the world/.test(await main(page)) && (await page.$$('#enTest .testQ')).length === 45);
+  ok('See my results waits until every statement is answered', await page.$eval('#enSubmit', (b) => b.disabled));
+  const types9 = await page.evaluate(() => ENNEA_QS.map((q) => q[0]));
+  for (let i = 0; i < 45; i++) await page.click('[data-enq="' + i + '|' + (types9[i] === 7 ? 5 : types9[i] === 8 ? 4 : types9[i] === 6 ? 2 : types9[i] === 4 ? 1 : 3) + '"]');
+  await page.click('#enSubmit'); await page.waitForTimeout(1200);
+  const er = await main(page);
+  ok('the results: Type 7, the Adventurer, with an 8 wing', /Type 7 · .*Adventurer · wing 8/.test(await page.$eval('#enLine', (e) => e.innerText)) && /At your best[\s\S]*Watch out for[\s\S]*To grow/.test(er), er.slice(0, 200));
+  ok('… nine bars, saved and scored on the server', (await page.$$('#enBars .apBar')).length === 9 && (mem.staff.find((s) => s.id === 'st1').ennea || {}).type === 7 && mem.staff.find((s) => s.id === 'st1').ennea.wing === 8);
+  await page.click('[data-enopen="8"]'); await page.waitForTimeout(300);
+  ok('… the next strongest opens to read', /Defender/.test(await page.$eval('[data-entype="8"]', (e) => e.innerText)));
+  ok('… fits the phone', await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth + 1));
+  await page.screenshot({ path: OUT + '/ennea.png', fullPage: true });
+  await goTests(page);
+  ok('the Tests page shows the type', /Type 7/.test(await page.$eval('#testEnnea', (e) => e.innerText)));
+
   /* ---------- 2. starting a couple check-up ---------- */
   await goTests(page);
   await page.click('#mcStartNew'); await page.waitForTimeout(400);

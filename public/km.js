@@ -21,6 +21,21 @@
     t() falls back to the English key when a string is missing, so adding entries
     is always safe and never breaks a page.  */
 var PENDING_KM = {
+  "Enneagram": "អេនៀក្រាម (Enneagram)",
+  "Nine ways people see the world · 45 statements · about 7 minutes": "របៀបប្រាំបួនដែលមនុស្សមើលពិភពលោក · ៤៥ ប្រយោគ · ប្រហែល ៧ នាទី",
+  "The Enneagram describes nine ways people see the world — what drives them, what they are afraid of, and how they grow. Nobody is only one number, but one usually feels most like home.": "អេនៀក្រាមពណ៌នាអំពីរបៀបប្រាំបួនដែលមនុស្សមើលពិភពលោក — អ្វីដែលជំរុញពួកគេ អ្វីដែលពួកគេខ្លាច និងរបៀបដែលពួកគេលូតលាស់។ គ្មាននរណាជាលេខតែមួយទេ ប៉ុន្តែជាធម្មតាមានលេខមួយដែលដូចខ្លួនយើងជាងគេ។",
+  "Answer by how you have been most of your life, not how you wish you were.": "ឆ្លើយតាមរបៀបដែលអ្នកធ្លាប់ជា ស្ទើរតែពេញមួយជីវិត មិនមែនតាមរបៀបដែលអ្នកចង់ក្លាយជាទេ។",
+  "These statements are YWAM GP’s own. This is not the RHETI® or any other published Enneagram test.": "ប្រយោគទាំងនេះជារបស់ YWAM GP ផ្ទាល់។ នេះមិនមែនជា RHETI® ឬតេស្តអេនៀក្រាមដែលបានបោះពុម្ពផ្សាយណាមួយទេ។",
+  "Your Enneagram": "អេនៀក្រាមរបស់អ្នក",
+  "Type {n}": "ប្រភេទ {n}",
+  "wing {n}": "ស្លាប {n}",
+  "Your wing is {n} ({name}): the type next to yours that colours it most.": "ស្លាបរបស់អ្នកគឺ {n} ({name})៖ ប្រភេទនៅជាប់អ្នក ដែលមានឥទ្ធិពលលើអ្នកច្រើនជាងគេ។",
+  "What it is like": "វាមានលក្ខណៈបែបណា",
+  "At your best": "ពេលអ្នកល្អបំផុត",
+  "To grow": "ដើម្បីលូតលាស់",
+  "Also strong in you": "ក៏ខ្លាំងនៅក្នុងអ្នកដែរ",
+  "A short test can’t see your heart. Read these too and ask which one is really you — and ask someone who knows you well.": "តេស្តខ្លីមួយមិនអាចមើលឃើញចិត្តរបស់អ្នកទេ។ សូមអានទាំងនេះផង ហើយសួរខ្លួនឯងថា មួយណាពិតជាអ្នក — ហើយសួរអ្នកដែលស្គាល់អ្នកច្បាស់។",
+  "Show my Enneagram type to the team": "បង្ហាញប្រភេទអេនៀក្រាមរបស់ខ្ញុំដល់ក្រុម",
   // §279 A team's numbers, fewer boxes: kids by boys and girls, hours worked out (Dec 2026)
   "Children reached": "កុមារដែលបានជួប",
   "Total kids": "កុមារសរុប",

@@ -101,6 +101,33 @@ ok('the owner has it all on their own boot', boot.profile && boot.profile.wenerg
 r = await call('saveMyWEnergy', ['nobody', '1234', { answers: all(3) }]);
 ok('no sign-in, nothing', !r.ok);
 
+/* ---- Enneagram: nine types, scored on the server, the type and wing shared ---- */
+{ const pageEn = [...src.slice(src.indexOf('var ENNEA_QS=['), src.indexOf('var ENNEA_DRAFT')).matchAll(/\n  \[(\d),\{en:/g)].map((m) => Number(m[1]));
+  const srvEn = JSON.parse(apiSrc.match(/const ENNEA_ITEMS = (\[[^\]]+\])/)[1]);
+  ok('Enneagram: 45 statements, five a type, in the order the server scores them', pageEn.length === 45 && pageEn.join() === srvEn.join() && [1, 2, 3, 4, 5, 6, 7, 8, 9].every((k) => srvEn.filter((x) => x === k).length === 5));
+  ok('… never two of a type in a row', srvEn.every((k, i) => i === 0 || srvEn[i - 1] !== k));
+  const blk = src.slice(src.indexOf('var ENNEA_TYPES'), src.indexOf('var ENNEA_DRAFT'));
+  ok('… every statement and type has its Khmer', kmOf(blk).length === 45 + 9 * 6 && kmOf(blk).every(khmer));
+  ok('… our own names: none of the published type names', !/reformer|helper|achiever|individualist|investigator|loyalist|enthusiast|challenger|peacemaker|perfectionist|performer|romantic|observer|epicure|mediator/i.test(blk));
+  const all45 = (f) => Object.fromEntries(srvEn.map((k, i) => ['q' + i, f(k)]));
+  r = await call('saveMyEnnea', ['dara', '1234', { answers: { q0: 5 } }]);
+  ok('half a test is refused', !r.ok && r.err === 'incomplete');
+  r = await call('saveMyEnnea', ['dara', '1234', { answers: all45((k) => k === 2 ? 5 : k === 3 ? 4 : k === 1 ? 2 : k === 7 ? 1 : 3), type: 8, wing: 9, top: [8] }]);
+  ok('the server works out the type and wing — what the page sends is ignored', r.ok && r.ennea.type === 2 && r.ennea.wing === 3 && r.ennea.top[0] === 2 && r.ennea.top[8] === 7 && r.ennea.scores[2] === 100 && r.ennea.scores[7] === 0, JSON.stringify(r.ennea && { t: r.ennea.type, w: r.ennea.wing, top: r.ennea.top }));
+  ok('… the roster carries the type and wing only', r.staff.ennea && JSON.stringify(r.staff.ennea) === '{"type":2,"wing":3}');
+  let p9 = await call('staffProfile', ['lina', '1234', 's_dara']);
+  ok('a teammate sees the type and wing, never the answers or scores', p9.ok && p9.ennea && p9.ennea.type === 2 && !p9.ennea.scores && !p9.ennea.answers && !p9.ennea.top);
+  ok('the public roster carries none of it', !JSON.stringify(await call('teamRoster', [])).includes('ennea'));
+  r = await call('saveMyEnnea', ['dara', '1234', { answers: all45((k) => k === 9 ? 5 : 3) }]);
+  ok('9 and 1 are neighbours; equal neighbours give no wing', r.ok && r.ennea.type === 9 && r.ennea.wing === 0);
+  r = await call('saveMyEnnea', ['dara', '1234', { share: false }]);
+  p9 = await call('staffProfile', ['lina', '1234', 's_dara']);
+  ok('sharing off: a teammate sees nothing', r.ok && !p9.ennea && r.ennea.share === false && !r.staff.ennea);
+  const b9 = await call('getMyBoot', ['dara', '1234']);
+  ok('the owner has it all on their own boot', b9.profile && b9.profile.ennea && b9.profile.ennea.type === 9 && Object.keys(b9.profile.ennea.answers).length === 45);
+  r = await call('saveMyEnnea', ['nobody', '1234', { answers: all45(() => 3) }]);
+  ok('a stranger is refused', !r.ok); }
+
 /* ---- the couple check-up: private to the two and their counsellor ---- */
 const mcA = Object.fromEntries(Array.from({ length: 40 }, (_, i) => ['q' + i, 4]));
 const mcB = Object.fromEntries(Array.from({ length: 40 }, (_, i) => ['q' + i, i < 4 ? 1 : 5]));

@@ -379,6 +379,7 @@ function personHtml(){
   h+=personTypeCardHtml(d);
   h+=personGSCardHtml(d);
   if(d && d.apest && d.apest.length && typeof apestName_==='function') h+='<h3>🔥 '+esc(t('Fivefold gifts (APEST)'))+'</h3><div class="card" id="apPerson">'+d.apest.map(apestName_).map(esc).join(' · ')+'</div>';
+  if(d && d.ennea && d.ennea.type && typeof enneaLine_==='function') h+='<h3>🔢 '+esc(t('Enneagram'))+'</h3><div class="card" id="enPerson">'+esc(enneaLine_(d.ennea))+'</div>';
   if(d && d.wenergy && d.wenergy.top && typeof weName_==='function') h+='<h3>⚡ '+esc(t('Energy at work'))+'</h3><div class="card" id="wePerson"><div><b>'+esc(t('Energy from'))+':</b> '+esc(d.wenergy.top.map(weName_).join(' · '))+'</div><div class="pmeta">🪫 '+esc(t('Drains'))+': '+esc(d.wenergy.low.map(weName_).join(' · '))+'</div></div>';
 
   var withGoals=(d.goals||[]).filter(function(g){ return g.items.some(function(i){return i.text;}); });

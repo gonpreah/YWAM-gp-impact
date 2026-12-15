@@ -947,6 +947,66 @@ function ownWEnergy_(s) {
   return { top: g.top.slice(), scores: Object.assign({}, g.scores || {}), answers: Object.assign({}, g.answers || {}),
     takenAt: g.takenAt || '', share: g.share !== false };
 }
+/* ---------------- Tests: Enneagram — YWAM GP's own (Dec 2026, Uriah: "add enneagram test to the app") ----------------
+   Nine types, 45 statements (five a type), 1–5. The statements, the nine names and the descriptions are YWAM GP's own
+   (public/teams/17-tests.js, ENNEA_QS); nothing of the RHETI® or any published Enneagram test is copied. ENNEA_ITEMS is each
+   statement's type, in the page's order — the test checks the two agree. top = all nine, strongest first; type = top[0];
+   wing = the stronger of its two neighbours (9 and 1 are neighbours), none when they tie. A teammate sees the type and
+   wing while shared; never the answers or scores. */
+const ENNEA_ITEMS = [1, 2, 3, 4, 5, 6, 7, 8, 9, 4, 7, 1, 8, 2, 5, 9, 3, 6, 8, 3, 6, 9, 1, 4, 2, 7, 5, 2, 9, 5, 3, 7, 1, 6, 4, 8, 6, 1, 9, 7, 3, 8, 5, 2, 4];
+function enneaScore_(answers) {
+  if (!answers || typeof answers !== 'object') return null;
+  const clean = {}, sum = {}, per = {};
+  for (let k = 1; k <= 9; k++) { sum[k] = 0; per[k] = 0; }
+  for (let i = 0; i < ENNEA_ITEMS.length; i++) {
+    const v = Number(answers['q' + i]);
+    if (!(v >= 1 && v <= 5) || Math.round(v) !== v) return null;
+    clean['q' + i] = v; sum[ENNEA_ITEMS[i]] += v; per[ENNEA_ITEMS[i]]++;
+  }
+  const scores = {}, ids = [1, 2, 3, 4, 5, 6, 7, 8, 9];
+  ids.forEach(function (k) { scores[k] = Math.round((sum[k] - per[k]) / (per[k] * 4) * 100); });
+  const top = ids.slice().sort(function (x, y) { return (scores[y] - scores[x]) || (x - y); });
+  const type = top[0], lo = type === 1 ? 9 : type - 1, hi = type === 9 ? 1 : type + 1;
+  const wing = scores[lo] === scores[hi] ? 0 : (scores[lo] > scores[hi] ? lo : hi);
+  return { answers: clean, scores: scores, top: top, type: type, wing: wing };
+}
+function sharedEnnea_(s) {
+  const g = s && s.ennea;
+  if (!g || !(g.type >= 1 && g.type <= 9) || g.share === false) return null;
+  return { type: g.type, wing: g.wing >= 1 && g.wing <= 9 ? g.wing : 0 };
+}
+function ownEnnea_(s) {
+  const g = s && s.ennea;
+  if (!g || !(g.type >= 1 && g.type <= 9) || !Array.isArray(g.top)) return null;
+  return { type: g.type, wing: g.wing || 0, top: g.top.slice(), scores: Object.assign({}, g.scores || {}), answers: Object.assign({}, g.answers || {}),
+    takenAt: g.takenAt || '', share: g.share !== false };
+}
+async function saveMyEnnea(username, pin, payload) {
+  const s = await verifyStaff_(username, pin);
+  if (!s) return { ok: false };
+  const p = payload || {};
+  let result = null;
+  if (p.answers !== undefined) {
+    result = enneaScore_(p.answers);
+    if (!result) return { ok: false, err: 'incomplete' };
+  }
+  return mutateStaff_(function (rows) {
+    const idx = rows.findIndex(function (r) { return r.id === s.id; });
+    if (idx === -1) return { abort: true, ok: false, err: 'not_found' };
+    const rec = rows[idx];
+    if (p.clear) delete rec.ennea;
+    else {
+      if (!result && !rec.ennea) return { abort: true, ok: false, err: 'no_result' };
+      const cur = Object.assign({}, rec.ennea || {});
+      if (result) { cur.answers = result.answers; cur.scores = result.scores; cur.top = result.top; cur.type = result.type; cur.wing = result.wing; cur.takenAt = new Date().toISOString(); }
+      if (p.share !== undefined) cur.share = !!p.share;
+      rec.ennea = cur;
+    }
+    rec.updated = new Date().toISOString();
+    rows[idx] = rec;
+    return { ok: true, staff: rosterStaff_(rec), ennea: ownEnnea_(rec) };
+  });
+}
 async function saveMyWEnergy(username, pin, payload) {
   const s = await verifyStaff_(username, pin);
   if (!s) return { ok: false };
@@ -1109,6 +1169,8 @@ function rosterStaff_(s) {
   if (ap) out.apest = ap;
   const we = sharedWEnergy_(s);
   if (we) out.wenergy = we;
+  const en9 = sharedEnnea_(s);
+  if (en9) out.ennea = en9;
   return out;
 }
 /* The owner's own copy: everything, including season. */
@@ -2304,7 +2366,7 @@ async function updateProfile_(s, payload) {
         phone: rec.phone, joined: rec.joined, debt: rec.debt, mentorStatus: rec.mentorStatus || '',
         dashboardColor: rec.dashboardColor || '', dashboardBg: rec.dashboardBg || '', email: rec.email || '',
         sex: cleanSex_(rec.sex), personality: ownPersonality_(rec),
-        gstrengths: ownGStrengths_(rec), apest: ownApest_(rec), wenergy: ownWEnergy_(rec), cltRequest: cltRequestOut_(rec)
+        gstrengths: ownGStrengths_(rec), apest: ownApest_(rec), wenergy: ownWEnergy_(rec), ennea: ownEnnea_(rec), cltRequest: cltRequestOut_(rec)
       }
     };
   });
@@ -6141,6 +6203,7 @@ async function staffProfile(username, pin, staffId) {
     gstrengths: sharedGStrengths_(p),
     apest: sharedApest_(p),
     wenergy: sharedWEnergy_(p),
+    ennea: sharedEnnea_(p),
     goals: goals,
     activity: {
       weeksTracked: Object.keys(weeks).length,
@@ -8793,7 +8856,7 @@ async function getMyBoot(username, pin) {
       phone: s.phone, joined: s.joined, debt: s.debt, mentorStatus: s.mentorStatus || '',
       dashboardColor: s.dashboardColor || '', dashboardBg: s.dashboardBg || '', email: s.email || '',
       sex: cleanSex_(s.sex), personality: ownPersonality_(s),
-      gstrengths: ownGStrengths_(s), apest: ownApest_(s), wenergy: ownWEnergy_(s), cltRequest: cltRequestOut_(s)
+      gstrengths: ownGStrengths_(s), apest: ownApest_(s), wenergy: ownWEnergy_(s), ennea: ownEnnea_(s), cltRequest: cltRequestOut_(s)
     },
     roster: (staffRows || []).filter(function (r) { return r.active && !isApplicant_(r); }).map(rosterStaff_),
     logs: (logs && logs.logs) || [],
@@ -24459,7 +24522,7 @@ const DEMO_AS = [DEMO_USER, 'demo-sophea', 'demo-vuthy'];
 const DEMO_WRITES = ['saveRock', 'jobPlanSave', 'deleteRock', 'saveDaily', 'saveGoals', 'saveMyWeek', 'deleteMyWeek', 'saveMyHabits', 'saveGpTask', 'deleteGpTask', 'respondGpTask',
   'orderGpTasks', 'fileGpTask', 'saveDayPlan', 'saveGpTaskList', 'saveGpListOrder', 'saveGpTaskFilter', 'saveTask', 'deleteTask', 'clearDoneTasks',
   'saveDashLayout', 'saveQuickApps', 'libSaveReads', 'libSaveMine', 'markSeen', 'catchSanta', 'catchHoliday', 'saveMyKpiDay', 'saveKpiDayFor', 'saveMinistryWin', 'deleteMinistryWin',
-  'saveMyMinistry', 'staffProfile', 'teamRoster', 'savePrayer', 'prayedFor', 'saveMyPersonality', 'saveMyGStrengths', 'saveMyApest', 'saveMyWEnergy',
+  'saveMyMinistry', 'staffProfile', 'teamRoster', 'savePrayer', 'prayedFor', 'saveMyPersonality', 'saveMyGStrengths', 'saveMyApest', 'saveMyWEnergy', 'saveMyEnnea',
   'cafeGet', 'libNotes', 'myContract', 'mcList', 'leadWeek', 'whosHereTeamPhotos', 'requestOneOnOne', 'respondToOneOnOne', 'logOneOnOne',
   'tickOneOnOneFollowUp', 'updateProfile', 'uploadPhoto', 'savePhotoThumb'];
 const DEMO_NEVER = /^(qbo|voice|staffLogin|staffLink|staffRegister|staffUse|portal|admin|hr|grantAdmin|board|student|demoCall|getTasksBoot|libAudio)/i;
@@ -27051,6 +27114,7 @@ const HANDLERS = {
   libGivePlan: function (a) { return libGivePlan(a[0], a[1], a[2], a[3], a[4]); },
   saveMyApest: function (a) { return saveMyApest(a[0], a[1], a[2]); },
   saveMyWEnergy: function (a) { return saveMyWEnergy(a[0], a[1], a[2]); },
+  saveMyEnnea: function (a) { return saveMyEnnea(a[0], a[1], a[2]); },
   mcList: function (a) { return mcList(a[0], a[1]); },
   mcStart: function (a) { return mcStart(a[0], a[1], a[2]); },
   mcAnswer: function (a) { return mcAnswer(a[0], a[1], a[2], a[3]); },

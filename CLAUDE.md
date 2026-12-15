@@ -4840,6 +4840,16 @@ says these are YWAM GP's own, not the official MBTI®, PREPARE/ENRICH or APEST a
   answers and the counsellor only who has answered; then all three see both. Results (`mcResult_`): each area as a
   bar, every statement marked a strength (both 4+), talk about it (2+ apart) or grow in it (both 3 or less), the area
   with differences open with its question. Push `mcInvite` / `mcReady` → `teams.html?view=tests`.
+- **Enneagram** (Dec 2026, Uriah: "add enneagram test to the app"; Tests → 🔢 Enneagram, `#testEnnea`, staff only): YWAM GP's own 45
+  statements (`ENNEA_QS`, five a type, never two of a type in a row, English and Khmer) and nine types under our own names
+  (`ENNEA_TYPES`: Improver, Carer, Go-getter, Original, Thinker, Guardian, Adventurer, Defender, Bridge-builder — each with what it
+  is like, at your best, watch out for, to grow). 1–5, a draft on the phone (`gp-ennea-draft`), scored on the server
+  (`saveMyEnnea` → `enneaScore_`, `ENNEA_ITEMS` = the page's order, test-checked): `staff.ennea` {answers, scores 0–100, top (all
+  nine), type, wing (the stronger neighbour; 9 and 1 are neighbours; 0 on a tie), takenAt, share}. Results (`enneaResHtml_`,
+  `#enRes`): the type's card (`#enMine`), the wing, nine bars (`#enBars`), the next two to read (`[data-enopen]`), the share tick
+  (`#enShare`). The owner's copy in the boot's `profile.ennea`; a teammate (`rosterStaff_`, `staffProfile`, `#enPerson`) sees only
+  `{type, wing}` while shared; the public roster nothing. Nothing of the RHETI® or any published Enneagram test or its type names
+  is copied (the test checks the names), and the page says so. Not in the team or student apps, nor in the job fit.
 - tests/test-tests.mjs (server), tests/test-tests-ui.mjs. Khmer: docs/khmer-needed.md §107 (and the statements in
   17-tests.js).
 

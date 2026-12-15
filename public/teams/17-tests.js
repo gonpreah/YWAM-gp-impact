@@ -157,6 +157,111 @@ var WE_DRAFT='gp-we-draft';
 function myWE_(){ return (S.profile && S.profile.wenergy) || null; }
 function weName_(k){ var x=WE_KINDS[k]; return x ? x.emoji+' '+lx_(x.name) : ''; }
 
+/* ---------------- Enneagram (Dec 2026, Uriah: "add enneagram test to the app") ----------------
+   Nine ways people see the world. YWAM GP's own: the nine names, the 45 statements (five a type, never two of a type in a
+   row) and the descriptions are ours — nothing of the RHETI® or any published Enneagram test or book is copied. 1–5, scored
+   on the server (saveMyEnnea, api.js ENNEA_ITEMS — the test checks the page's order matches). Results: the type that scored
+   highest, its wing (the stronger neighbour), all nine as bars, and the next two to read. */
+var ENNEA_TYPES={
+  1:{ emoji:'🛠️', name:{en:'Improver',km:'អ្នកកែលម្អ'}, short:{en:'Wants things to be right and good',km:'ចង់ឲ្យអ្វីៗត្រឹមត្រូវ និងល្អ'},
+    is:{en:'You see how things could be better and you work hard to make them right. You care about doing what is good and fair, and you keep your word.',km:'អ្នកមើលឃើញថាអ្វីៗអាចប្រសើរជាងនេះ ហើយអ្នកខំប្រឹងធ្វើឲ្យវាត្រឹមត្រូវ។ អ្នកយកចិត្តទុកដាក់លើការធ្វើអ្វីដែលល្អ និងយុត្តិធម៌ ហើយអ្នករក្សាពាក្យសម្តី។'},
+    best:{en:'Wise, fair and honest. You lift the standard for everyone, with patience and grace.',km:'មានប្រាជ្ញា យុត្តិធម៌ និងស្មោះត្រង់។ អ្នកលើកកម្ពស់ស្តង់ដារសម្រាប់មនុស្សគ្រប់គ្នា ដោយអត់ធ្មត់ និងព្រះគុណ។'},
+    watch:{en:'Being hard on yourself and on others. Anger that you hold inside. Feeling that nothing is ever good enough.',km:'ការតឹងរ៉ឹងពេកចំពោះខ្លួនឯង និងអ្នកដទៃ។ កំហឹងដែលអ្នកទុកក្នុងចិត្ត។ អារម្មណ៍ថាគ្មានអ្វីល្អគ្រប់គ្រាន់។'},
+    grow:{en:'Let “good enough” be enough this week. Rest and play without earning it first. God’s love for you is a gift, not a grade.',km:'សប្តាហ៍នេះ ទុកឲ្យ «ល្អគ្រប់គ្រាន់» គឺគ្រប់គ្រាន់។ សម្រាក និងលេងដោយមិនចាំបាច់ធ្វើអ្វីមួយឲ្យសមនឹងទទួលជាមុន។ សេចក្តីស្រឡាញ់របស់ព្រះចំពោះអ្នកជាអំណោយ មិនមែនជាពិន្ទុទេ។'} },
+  2:{ emoji:'💗', name:{en:'Carer',km:'អ្នកយកចិត្តទុកដាក់'}, short:{en:'Wants to love and be needed',km:'ចង់ស្រឡាញ់ និងចង់ឲ្យគេត្រូវការ'},
+    is:{en:'You are warm and you notice people. You see what others need and you give your time and heart to meet it.',km:'អ្នកមានចិត្តកក់ក្តៅ ហើយយកចិត្តទុកដាក់លើមនុស្ស។ អ្នកមើលឃើញអ្វីដែលអ្នកដទៃត្រូវការ ហើយអ្នកផ្តល់ពេលវេលា និងចិត្តរបស់អ្នកដើម្បីជួយ។'},
+    best:{en:'Generous and kind with no strings attached. People feel truly loved around you.',km:'មានចិត្តសប្បុរស និងសប្បុរសធម៌ដោយមិនរំពឹងអ្វីមកវិញ។ មនុស្សមានអារម្មណ៍ថាត្រូវបានស្រឡាញ់ពិតប្រាកដ ពេលនៅជិតអ្នក។'},
+    watch:{en:'Giving in order to be loved. Not knowing your own needs. Feeling hurt when your help is not noticed.',km:'ការផ្តល់ឲ្យដើម្បីឲ្យគេស្រឡាញ់។ ការមិនដឹងពីតម្រូវការរបស់ខ្លួនឯង។ ការឈឺចិត្ត ពេលគេមិនឃើញជំនួយរបស់អ្នក។'},
+    grow:{en:'Ask one person for help this week. Say what you need out loud. You are loved before you do anything for anyone.',km:'សប្តាហ៍នេះ សុំជំនួយពីមនុស្សម្នាក់។ និយាយចេញមកពីអ្វីដែលអ្នកត្រូវការ។ អ្នកត្រូវបានស្រឡាញ់ មុនពេលអ្នកធ្វើអ្វីឲ្យនរណាម្នាក់។'} },
+  3:{ emoji:'🚀', name:{en:'Go-getter',km:'អ្នកសម្រេចគោលដៅ'}, short:{en:'Wants to succeed and be valued',km:'ចង់ជោគជ័យ និងចង់ឲ្យគេឲ្យតម្លៃ'},
+    is:{en:'You set goals and reach them. You work hard, learn fast and help a team believe it can win.',km:'អ្នកដាក់គោលដៅ ហើយសម្រេចវា។ អ្នកធ្វើការខ្លាំង រៀនលឿន ហើយជួយក្រុមឲ្យជឿថាអាចឈ្នះបាន។'},
+    best:{en:'Honest, hard-working and inspiring. You help others become their best.',km:'ស្មោះត្រង់ ឧស្សាហ៍ និងបំផុសគំនិត។ អ្នកជួយអ្នកដទៃឲ្យក្លាយជាមនុស្សល្អបំផុតរបស់ពួកគេ។'},
+    watch:{en:'Thinking your worth is what you achieve. Caring too much how you look. Working without rest.',km:'ការគិតថាតម្លៃរបស់អ្នកគឺអ្វីដែលអ្នកសម្រេចបាន។ ការខ្វល់ពេកពីរបៀបដែលគេមើលអ្នក។ ការធ្វើការដោយគ្មានសម្រាក។'},
+    grow:{en:'Tell someone about a time you failed. Take a real day of rest. You are valued for who you are, not for what you get done.',km:'ប្រាប់នរណាម្នាក់អំពីពេលដែលអ្នកបរាជ័យ។ យកថ្ងៃសម្រាកពិតប្រាកដមួយថ្ងៃ។ អ្នកមានតម្លៃដោយសារអ្នកជានរណា មិនមែនដោយសារអ្វីដែលអ្នកធ្វើបានទេ។'} },
+  4:{ emoji:'🎨', name:{en:'Original',km:'អ្នកមានលក្ខណៈពិសេស'}, short:{en:'Wants to be truly themselves',km:'ចង់ធ្វើជាខ្លួនឯងពិតប្រាកដ'},
+    is:{en:'You feel deeply and you see beauty and meaning that others miss. You want to be real, and you help others be real too.',km:'អ្នកមានអារម្មណ៍ជ្រាលជ្រៅ ហើយមើលឃើញសម្រស់ និងអត្ថន័យដែលអ្នកដទៃមើលរំលង។ អ្នកចង់រស់នៅដោយពិតត្រង់ ហើយជួយអ្នកដទៃឲ្យពិតត្រង់ដែរ។'},
+    best:{en:'Creative, honest and tender. You can sit with people in their pain without running away.',km:'ច្នៃប្រឌិត ស្មោះត្រង់ និងទន់ភ្លន់។ អ្នកអាចនៅជាមួយមនុស្សក្នុងការឈឺចាប់របស់គេ ដោយមិនរត់គេច។'},
+    watch:{en:'Feeling that something is missing in you. Comparing yourself with others. Being carried away by your moods.',km:'អារម្មណ៍ថាមានអ្វីមួយខ្វះក្នុងខ្លួនអ្នក។ ការប្រៀបធៀបខ្លួនជាមួយអ្នកដទៃ។ ការបណ្តោយឲ្យអារម្មណ៍នាំអ្នកទៅ។'},
+    grow:{en:'Each day, thank God for three ordinary things. Do the next small task even when you don’t feel like it. Nothing is missing: you are already whole in Him.',km:'រៀងរាល់ថ្ងៃ អរព្រះគុណព្រះសម្រាប់រឿងធម្មតាបីយ៉ាង។ ធ្វើកិច្ចការតូចបន្ទាប់ ទោះបីអ្នកមិនមានអារម្មណ៍ចង់ធ្វើក៏ដោយ។ គ្មានអ្វីខ្វះទេ៖ អ្នកពេញលេញរួចហើយក្នុងទ្រង់។'} },
+  5:{ emoji:'🔎', name:{en:'Thinker',km:'អ្នកគិត'}, short:{en:'Wants to understand and be able',km:'ចង់យល់ និងចង់មានសមត្ថភាព'},
+    is:{en:'You watch, read and think until you understand. You are calm, careful with words, and you see what others have not thought about.',km:'អ្នកមើល អាន និងគិត រហូតដល់អ្នកយល់។ អ្នកស្ងប់ស្ងាត់ ប្រុងប្រយ័ត្នក្នុងការនិយាយ ហើយមើលឃើញអ្វីដែលអ្នកដទៃមិនបានគិតដល់។'},
+    best:{en:'Wise, clear and generous with what you know. You bring light to hard questions.',km:'មានប្រាជ្ញា ច្បាស់លាស់ និងចែករំលែកអ្វីដែលអ្នកដឹងដោយសប្បុរស។ អ្នកនាំពន្លឺដល់សំណួរពិបាកៗ។'},
+    watch:{en:'Pulling away from people. Holding on to your time and energy. Thinking instead of doing.',km:'ការដកខ្លួនចេញពីមនុស្ស។ ការរក្សាពេលវេលា និងកម្លាំងទុកសម្រាប់តែខ្លួនឯង។ ការគិតជំនួសឲ្យការធ្វើ។'},
+    grow:{en:'Share one thought before it feels finished. Stay ten minutes longer with people. God gives enough strength for each day.',km:'ចែករំលែកគំនិតមួយ មុនពេលវាហាក់ដូចជាពេញលេញ។ នៅជាមួយមនុស្សឲ្យបានយូរជាងនេះដប់នាទី។ ព្រះប្រទានកម្លាំងគ្រប់គ្រាន់សម្រាប់ថ្ងៃនីមួយៗ។'} },
+  6:{ emoji:'🛡️', name:{en:'Guardian',km:'អ្នកថែរក្សា'}, short:{en:'Wants to be safe and to belong',km:'ចង់មានសុវត្ថិភាព និងចង់មានកន្លែងរបស់ខ្លួន'},
+    is:{en:'You are loyal and you think ahead. You see the risks, ask the hard questions and keep your people safe.',km:'អ្នកស្មោះត្រង់ ហើយគិតទុកជាមុន។ អ្នកមើលឃើញហានិភ័យ សួរសំណួរពិបាកៗ ហើយថែរក្សាមនុស្សរបស់អ្នកឲ្យមានសុវត្ថិភាព។'},
+    best:{en:'Brave, faithful and steady. A team can lean on you when things are hard.',km:'ក្លាហាន ស្មោះត្រង់ និងនឹងនរ។ ក្រុមអាចពឹងផ្អែកលើអ្នក ពេលមានការលំបាក។'},
+    watch:{en:'Worry and expecting the worst. Doubting yourself and others. Waiting too long to decide.',km:'ការព្រួយបារម្ភ និងការរំពឹងថានឹងមានរឿងអាក្រក់បំផុត។ ការសង្ស័យខ្លួនឯង និងអ្នកដទៃ។ ការរង់ចាំយូរពេកមុននឹងសម្រេចចិត្ត។'},
+    grow:{en:'Name the fear, pray about it, then take one small step. Trust your own judgment once this week. God is with you and will not leave.',km:'ប្រាប់ឈ្មោះការភ័យខ្លាចនោះ អធិស្ឋានអំពីវា រួចដើរមួយជំហានតូច។ សប្តាហ៍នេះ ទុកចិត្តលើការវិនិច្ឆ័យរបស់ខ្លួនឯងម្តង។ ព្រះគង់ជាមួយអ្នក ហើយនឹងមិនចាកចេញឡើយ។'} },
+  7:{ emoji:'🎈', name:{en:'Adventurer',km:'អ្នកផ្សងព្រេង'}, short:{en:'Wants to be free and happy',km:'ចង់មានសេរីភាព និងសប្បាយចិត្ត'},
+    is:{en:'You are full of ideas, joy and energy. You see what is possible and you bring fun and hope wherever you go.',km:'អ្នកពោរពេញដោយគំនិត អំណរ និងកម្លាំង។ អ្នកមើលឃើញអ្វីដែលអាចទៅរួច ហើយនាំភាពសប្បាយ និងក្តីសង្ឃឹមទៅគ្រប់ទីកន្លែង។'},
+    best:{en:'Joyful, grateful and present. You help people believe that good things are ahead.',km:'រីករាយ ដឹងគុណ និងនៅជាមួយពេលបច្ចុប្បន្ន។ អ្នកជួយមនុស្សឲ្យជឿថា មានរឿងល្អៗនៅខាងមុខ។'},
+    watch:{en:'Running from pain and from boring work. Starting much and finishing little. Always wanting more.',km:'ការរត់គេចពីការឈឺចាប់ និងការងារគួរឲ្យធុញ។ ការចាប់ផ្តើមច្រើន តែបញ្ចប់តិច។ ការចង់បានច្រើនជាងនេះជានិច្ច។'},
+    grow:{en:'Finish one thing before you start the next. When something hurts, stay with it and tell God. Joy is deeper than fun.',km:'បញ្ចប់រឿងមួយ មុនពេលចាប់ផ្តើមរឿងបន្ទាប់។ ពេលមានអ្វីឈឺចាប់ នៅជាមួយវា ហើយទូលព្រះ។ អំណរជ្រៅជាងភាពសប្បាយ។'} },
+  8:{ emoji:'🦁', name:{en:'Defender',km:'អ្នកការពារ'}, short:{en:'Wants to be strong and to protect',km:'ចង់រឹងមាំ និងចង់ការពារ'},
+    is:{en:'You are strong, direct and brave. You take charge, say the truth and stand between the weak and whatever would hurt them.',km:'អ្នករឹងមាំ និយាយត្រង់ និងក្លាហាន។ អ្នកដឹកនាំ និយាយការពិត ហើយឈរការពារមនុស្សទន់ខ្សោយពីអ្វីដែលអាចធ្វើបាបគេ។'},
+    best:{en:'Strong and gentle together. You use your strength to lift others up.',km:'រឹងមាំ និងទន់ភ្លន់ក្នុងពេលតែមួយ។ អ្នកប្រើកម្លាំងរបស់អ្នកដើម្បីលើកអ្នកដទៃឡើង។'},
+    watch:{en:'Pushing too hard. Needing to control. Hiding when you are hurt or weak.',km:'ការជំរុញខ្លាំងពេក។ ការចង់គ្រប់គ្រង។ ការលាក់បាំង ពេលអ្នកឈឺចាប់ ឬខ្សោយ។'},
+    grow:{en:'Let someone you trust see where you are weak. Ask before you decide for others. God’s strength shows best in weakness.',km:'អនុញ្ញាតឲ្យអ្នកដែលអ្នកទុកចិត្ត ឃើញកន្លែងដែលអ្នកខ្សោយ។ សួរជាមុន មុនពេលសម្រេចជំនួសអ្នកដទៃ។ ព្រះចេស្តារបស់ព្រះបង្ហាញច្បាស់បំផុតក្នុងភាពទន់ខ្សោយ។'} },
+  9:{ emoji:'🌉', name:{en:'Bridge-builder',km:'អ្នកសាងស្ពាន'}, short:{en:'Wants peace inside and around them',km:'ចង់បានសន្តិភាពក្នុងចិត្ត និងជុំវិញខ្លួន'},
+    is:{en:'You are calm and easy to be with. You see every side, bring people together and make room for everyone.',km:'អ្នកស្ងប់ស្ងាត់ ហើយងាយនៅជាមួយ។ អ្នកមើលឃើញគ្រប់ជ្រុង នាំមនុស្សមកជួបជុំគ្នា ហើយផ្តល់កន្លែងសម្រាប់មនុស្សគ្រប់គ្នា។'},
+    best:{en:'Steady, accepting and wise. You make real peace, not only quiet.',km:'នឹងនរ ចេះទទួលយក និងមានប្រាជ្ញា។ អ្នកបង្កើតសន្តិភាពពិតប្រាកដ មិនមែនត្រឹមតែភាពស្ងៀមស្ងាត់ទេ។'},
+    watch:{en:'Avoiding conflict. Losing what you want in what others want. Putting off what matters.',km:'ការគេចពីជម្លោះ។ ការបាត់អ្វីដែលអ្នកចង់បាន ក្នុងអ្វីដែលអ្នកដទៃចង់បាន។ ការពន្យារពេលរឿងសំខាន់។'},
+    grow:{en:'Say what you want, even in small things like where to eat. Do the most important thing first today. Your voice matters to God and to us.',km:'និយាយអ្វីដែលអ្នកចង់បាន សូម្បីតែរឿងតូចៗដូចជាទៅញ៉ាំនៅណា។ ថ្ងៃនេះ ធ្វើរឿងសំខាន់បំផុតមុនគេ។ សំឡេងរបស់អ្នកសំខាន់ចំពោះព្រះ និងចំពោះយើង។'} }
+};
+/* The statements, in the order the server scores them (api.js ENNEA_ITEMS — each one's type). */
+var ENNEA_QS=[
+  [1,{en:'I notice quickly when something is not done the right way.',km:'ខ្ញុំកត់សម្គាល់ឃើញភ្លាម ពេលអ្វីមួយមិនត្រូវបានធ្វើត្រឹមត្រូវ។'}],
+  [2,{en:'I often know what someone needs before they say it.',km:'ខ្ញុំច្រើនតែដឹងថានរណាម្នាក់ត្រូវការអ្វី មុនពេលគេនិយាយ។'}],
+  [3,{en:'I feel best about myself when I reach a goal.',km:'ខ្ញុំមានអារម្មណ៍ល្អបំផុតចំពោះខ្លួនឯង ពេលខ្ញុំសម្រេចគោលដៅ។'}],
+  [4,{en:'I often feel that I am different from other people.',km:'ខ្ញុំច្រើនតែមានអារម្មណ៍ថា ខ្ញុំខុសពីមនុស្សដទៃ។'}],
+  [5,{en:'I need a lot of time alone to think and get my strength back.',km:'ខ្ញុំត្រូវការពេលនៅម្នាក់ឯងច្រើន ដើម្បីគិត និងយកកម្លាំងមកវិញ។'}],
+  [6,{en:'I often think ahead about what could go wrong.',km:'ខ្ញុំច្រើនតែគិតទុកជាមុន អំពីអ្វីដែលអាចខុស។'}],
+  [7,{en:'I am always looking forward to the next fun or exciting thing.',km:'ខ្ញុំតែងតែទន្ទឹងរង់ចាំរឿងសប្បាយ ឬរំភើបបន្ទាប់។'}],
+  [8,{en:'I say what I think directly, even if people don’t like it.',km:'ខ្ញុំនិយាយអ្វីដែលខ្ញុំគិតដោយត្រង់ៗ ទោះបីគេមិនចូលចិត្តក៏ដោយ។'}],
+  [9,{en:'I like people to get along, and I will give way to keep the peace.',km:'ខ្ញុំចូលចិត្តឲ្យមនុស្សចុះសម្រុងគ្នា ហើយខ្ញុំសុខចិត្តបន្ទន់ខ្លួនដើម្បីរក្សាសន្តិភាព។'}],
+  [4,{en:'My feelings go deep, and I stay with them for a long time.',km:'អារម្មណ៍របស់ខ្ញុំជ្រាលជ្រៅ ហើយខ្ញុំនៅជាមួយវាយូរ។'}],
+  [7,{en:'I like to keep many options open and not be tied down.',km:'ខ្ញុំចូលចិត្តមានជម្រើសច្រើន ហើយមិនចង់ជាប់ចំណង។'}],
+  [1,{en:'I hold myself to a high standard, and it is hard to let small mistakes go.',km:'ខ្ញុំដាក់ស្តង់ដារខ្ពស់សម្រាប់ខ្លួនឯង ហើយពិបាកបណ្តោយកំហុសតូចៗឲ្យកន្លងទៅ។'}],
+  [8,{en:'I stand up for people who are being treated unfairly.',km:'ខ្ញុំក្រោកឈរការពារមនុស្សដែលត្រូវគេធ្វើមិនយុត្តិធម៌។'}],
+  [2,{en:'I feel most loved when people need me.',km:'ខ្ញុំមានអារម្មណ៍ថាគេស្រឡាញ់ខ្ញុំបំផុត ពេលមនុស្សត្រូវការខ្ញុំ។'}],
+  [5,{en:'I like to understand something well before I speak or act.',km:'ខ្ញុំចូលចិត្តយល់រឿងអ្វីមួយឲ្យបានច្បាស់ មុនពេលខ្ញុំនិយាយ ឬធ្វើ។'}],
+  [9,{en:'I can see every side of an argument, so choosing one is hard.',km:'ខ្ញុំអាចមើលឃើញគ្រប់ជ្រុងនៃការជជែក ដូច្នេះការជ្រើសរើសមួយពិបាក។'}],
+  [3,{en:'I care how other people see me, and I want to look successful.',km:'ខ្ញុំខ្វល់ពីរបៀបដែលអ្នកដទៃមើលខ្ញុំ ហើយខ្ញុំចង់មើលទៅជោគជ័យ។'}],
+  [6,{en:'I am loyal to my people and my team, and I stay when it gets hard.',km:'ខ្ញុំស្មោះត្រង់ចំពោះមនុស្ស និងក្រុមរបស់ខ្ញុំ ហើយខ្ញុំនៅជាប់ ពេលមានការលំបាក។'}],
+  [8,{en:'I like to be in charge, and I don’t like being controlled.',km:'ខ្ញុំចូលចិត្តជាអ្នកដឹកនាំ ហើយមិនចូលចិត្តឲ្យគេគ្រប់គ្រងខ្ញុំ។'}],
+  [3,{en:'I can change how I come across to fit the people I am with.',km:'ខ្ញុំអាចប្តូររបៀបបង្ហាញខ្លួន ឲ្យសមនឹងមនុស្សដែលខ្ញុំនៅជាមួយ។'}],
+  [6,{en:'It takes time before I fully trust someone, especially a leader.',km:'ត្រូវការពេលវេលា មុនពេលខ្ញុំទុកចិត្តនរណាម្នាក់ទាំងស្រុង ជាពិសេសអ្នកដឹកនាំ។'}],
+  [9,{en:'I often go along with what others want and forget what I want.',km:'ខ្ញុំច្រើនតែធ្វើតាមអ្វីដែលអ្នកដទៃចង់បាន ហើយភ្លេចអ្វីដែលខ្ញុំចង់បាន។'}],
+  [1,{en:'I feel responsible to fix what is wrong, even when nobody asked me.',km:'ខ្ញុំមានអារម្មណ៍ថាត្រូវទទួលខុសត្រូវកែអ្វីដែលខុស ទោះបីគ្មាននរណាសុំខ្ញុំក៏ដោយ។'}],
+  [4,{en:'I want what I do to show who I really am.',km:'ខ្ញុំចង់ឲ្យអ្វីដែលខ្ញុំធ្វើ បង្ហាញថាខ្ញុំពិតជានរណា។'}],
+  [2,{en:'It is easier for me to give help than to ask for it.',km:'សម្រាប់ខ្ញុំ ការជួយអ្នកដទៃងាយស្រួលជាងការសុំជំនួយ។'}],
+  [7,{en:'When things get sad or heavy, I look for the bright side or something else to do.',km:'ពេលមានរឿងសោកសៅ ឬធ្ងន់ធ្ងរ ខ្ញុំរកមើលផ្នែកល្អ ឬរករឿងផ្សេងធ្វើ។'}],
+  [5,{en:'I keep my thoughts and feelings to myself unless someone asks.',km:'ខ្ញុំរក្សាគំនិត និងអារម្មណ៍ទុកក្នុងចិត្ត លុះត្រាតែមានគេសួរ។'}],
+  [2,{en:'I put my own needs aside to care for other people.',km:'ខ្ញុំទុកតម្រូវការរបស់ខ្លួនឯងមួយឡែក ដើម្បីមើលថែអ្នកដទៃ។'}],
+  [9,{en:'I stay calm when others are upset, and people feel at ease with me.',km:'ខ្ញុំនៅស្ងប់ ពេលអ្នកដទៃមិនសប្បាយចិត្ត ហើយមនុស្សមានអារម្មណ៍ធូរស្រាលពេលនៅជាមួយខ្ញុំ។'}],
+  [5,{en:'When people need a lot from me, I pull back.',km:'ពេលមនុស្សត្រូវការពីខ្ញុំច្រើន ខ្ញុំដកខ្លួនថយ។'}],
+  [3,{en:'I stay busy, and resting without getting something done is hard for me.',km:'ខ្ញុំតែងតែរវល់ ហើយការសម្រាកដោយមិនបានធ្វើអ្វីឲ្យរួច ពិបាកសម្រាប់ខ្ញុំ។'}],
+  [7,{en:'I start new things easily, but finishing them is harder.',km:'ខ្ញុំចាប់ផ្តើមរឿងថ្មីបានយ៉ាងងាយ តែការបញ្ចប់វាពិបាកជាង។'}],
+  [1,{en:'A voice inside me often tells me how I could have done better.',km:'សំឡេងក្នុងចិត្តខ្ញុំ ច្រើនតែប្រាប់ថាខ្ញុំគួរតែធ្វើបានល្អជាងនេះ។'}],
+  [6,{en:'I feel safer when I know the plan and what is expected of me.',km:'ខ្ញុំមានអារម្មណ៍សុវត្ថិភាពជាង ពេលខ្ញុំដឹងផែនការ និងអ្វីដែលគេរំពឹងពីខ្ញុំ។'}],
+  [4,{en:'I notice what is missing in my life more than what I have.',km:'ខ្ញុំកត់សម្គាល់អ្វីដែលខ្វះក្នុងជីវិតខ្ញុំ ច្រើនជាងអ្វីដែលខ្ញុំមាន។'}],
+  [8,{en:'I don’t easily show people when I am weak or hurt.',km:'ខ្ញុំមិនងាយបង្ហាញឲ្យគេឃើញ ពេលខ្ញុំខ្សោយ ឬឈឺចាប់។'}],
+  [6,{en:'I ask a lot of questions before I say yes to something new.',km:'ខ្ញុំសួរសំណួរច្រើន មុនពេលខ្ញុំយល់ព្រមនឹងរឿងថ្មី។'}],
+  [1,{en:'Doing what is right matters more to me than doing what is easy.',km:'ការធ្វើអ្វីដែលត្រឹមត្រូវ សំខាន់សម្រាប់ខ្ញុំជាងការធ្វើអ្វីដែលងាយស្រួល។'}],
+  [9,{en:'I put off things that might cause conflict.',km:'ខ្ញុំពន្យារពេលរឿងដែលអាចបង្កជម្លោះ។'}],
+  [7,{en:'I get bored when life becomes the same every day.',km:'ខ្ញុំធុញទ្រាន់ ពេលជីវិតដូចគ្នារាល់ថ្ងៃ។'}],
+  [3,{en:'I like being known as someone who gets results.',km:'ខ្ញុំចូលចិត្តឲ្យគេស្គាល់ថា ជាមនុស្សដែលធ្វើការបានលទ្ធផល។'}],
+  [8,{en:'When there is a problem, I face it head on rather than avoid it.',km:'ពេលមានបញ្ហា ខ្ញុំប្រឈមមុខនឹងវាដោយផ្ទាល់ ជាជាងគេចវេះ។'}],
+  [5,{en:'I would rather watch and learn than be in the middle of things.',km:'ខ្ញុំចូលចិត្តមើល និងរៀន ជាជាងនៅកណ្តាលសកម្មភាព។'}],
+  [2,{en:'I feel hurt when what I do for others is not noticed.',km:'ខ្ញុំឈឺចិត្ត ពេលអ្វីដែលខ្ញុំធ្វើសម្រាប់អ្នកដទៃមិនត្រូវបានគេឃើញ។'}],
+  [4,{en:'Beauty and meaning matter a lot to me, and ordinary things can feel empty.',km:'សម្រស់ និងអត្ថន័យសំខាន់ណាស់សម្រាប់ខ្ញុំ ហើយរឿងធម្មតាអាចមានអារម្មណ៍ថាទទេ។'}]
+];
+var ENNEA_DRAFT='gp-ennea-draft';
+function myEnnea_(){ return (S.profile && S.profile.ennea) || null; }
+function enneaName_(k){ var x=ENNEA_TYPES[k]; return x ? x.emoji+' '+lx_(x.name) : ''; }
+function enneaLine_(e){ return e && e.type ? gpT('Type {n}',{n:e.type})+' · '+enneaName_(e.type)+(e.wing ? ' · '+gpT('wing {n}',{n:e.wing}) : '') : ''; }
+
 /* ---------------- the couple check-up ---------------- */
 var MC_AREAS=[
   ['comm','💬',{en:'Talking and listening',km:'ការនិយាយ និងការស្តាប់'},{en:'When do you feel most heard by each other? When do you feel least heard?',km:'តើពេលណាដែលអ្នកមានអារម្មណ៍ថា គ្នាទៅវិញទៅមកស្តាប់អ្នកច្រើនបំផុត? ពេលណាតិចបំផុត?'}],
@@ -265,6 +370,16 @@ function weSave_(payload, then){
     if(then) then(d); render(); window.scrollTo(0,0);
   }, function(){ S.tests.busy=false; showMsg(t('Could not save — check your connection and try again.')); render(); });
 }
+function enneaSave_(payload, then){
+  S.tests.busy=true;
+  run('saveMyEnnea',[S.auth.user,S.auth.pin,payload],function(d){
+    S.tests.busy=false;
+    if(!d || !d.ok){ showMsg(d && d.err==='incomplete' ? t('Answer every statement first.') : t('Could not save — check your connection and try again.')); render(); return; }
+    S.profile=Object.assign({}, S.profile||{}, { ennea:d.ennea });
+    (S.roster||[]).forEach(function(r){ if(r.id===S.me.id){ if(d.staff && d.staff.ennea) r.ennea=d.staff.ennea; else delete r.ennea; } });
+    if(then) then(d); render(); window.scrollTo(0,0);
+  }, function(){ S.tests.busy=false; showMsg(t('Could not save — check your connection and try again.')); render(); });
+}
 function testsOpen_(sub){ S.view='tests'; S.tests.sub=sub||'home'; render(); window.scrollTo(0,0); }
 
 /* ---------------- the page ---------------- */
@@ -274,6 +389,8 @@ function testsHtml_(){
   if(T.sub==='apestres') return apestResHtml_();
   if(T.sub==='we') return weTestHtml_();
   if(T.sub==='weres') return weResHtml_();
+  if(T.sub==='ennea') return enneaTestHtml_();
+  if(T.sub==='ennres') return enneaResHtml_();
   if(T.sub==='mcnew') return mcNewHtml_();
   if(T.sub==='mcans') return mcAnsHtml_();
   if(T.sub==='mcres') return mcResHtml_();
@@ -291,6 +408,7 @@ function testsHtml_(){
   h+=tile('testApest', '🔥', t('Fivefold gifts (APEST)'), esc(ap ? ap.top.slice(0,2).map(apestName_).join(' · ') : t('30 statements · about 5 minutes')), !!ap);
   var we=myWE_();
   h+=tile('testWE', '⚡', t('Energy at work'), esc(we ? t('Energy from')+': '+we.top.slice(0,2).map(weName_).join(' · ') : t('Which kinds of work give you energy · about 5 minutes')), !!we);
+  if(S.auth && S.auth.user && !S.student && !S.teamApp){ var en9=myEnnea_(); h+=tile('testEnnea', '🔢', t('Enneagram'), esc(en9 ? enneaLine_(en9) : t('Nine ways people see the world · 45 statements · about 7 minutes')), !!en9); }
   if(typeof jpOn_==='function' && jpOn_()){ var jg=S.jpGlance||{}; h+=tile('testJobPlan', '📝', gpT('My {year} plan',{year:jpYearC_()}), esc(jg.submitted ? t('Handed in — see or change it') : t('Your first and second choice of job for each quarter')), !!jg.submitted); }
   if(S.auth && S.auth.user && !S.student && typeof uoTileSub_==='function') h+=tile('testUofn', '🎓', t('My UofN degree'), esc(uoTileSub_()), !!(S.uo && S.uo.d && S.uo.d.schools && S.uo.d.schools.length));
   h+=tile('testLang', '🗣️', t('Language level test'), esc(t('Khmer or English — where you are, and what to learn next')), !!(S.me && S.me.langLevel && S.me.langLevel.latest));
@@ -360,6 +478,52 @@ function apestResHtml_(){
   return '<div id="apestRes">'+h+'</div>';
 }
 
+/* ---- Enneagram: test and results ---- */
+function enneaTestHtml_(){
+  var T=S.tests; if(!T.enAns){ try{ T.enAns=JSON.parse(localStorage.getItem(ENNEA_DRAFT)||'null')||{}; }catch(e){ T.enAns={}; } }
+  var A=T.enAns, n=Object.keys(A).length;
+  var h='<button class="linkbtn" style="text-align:left;text-decoration:none;padding-left:0" id="testsHome">← '+esc(t('Tests'))+'</button>'+
+    '<h2 style="margin:6px 0 2px">🔢 '+esc(t('Enneagram'))+'</h2>'+
+    '<p class="sub" style="margin:0 0 6px">'+esc(t('The Enneagram describes nine ways people see the world — what drives them, what they are afraid of, and how they grow. Nobody is only one number, but one usually feels most like home.'))+'</p>'+
+    '<p class="sub" style="margin:0 0 10px">'+esc(t('Answer by how you have been most of your life, not how you wish you were.'))+'</p>'+
+    '<div class="testProg"><span style="width:'+Math.round(n/ENNEA_QS.length*100)+'%"></span></div><div class="pmeta" id="enProg">'+gpT('{n} of {total}',{n:n,total:ENNEA_QS.length})+'</div>';
+  ENNEA_QS.forEach(function(q, i){
+    h+='<div class="card testQ'+(A['q'+i]?' done':'')+'" id="enQ'+i+'"><div class="testQText">'+(i+1)+'. '+esc(lx_(q[1]))+'</div><div class="testScale">'+
+      APEST_SCALE.map(function(s){ return '<button class="testOpt'+(A['q'+i]===s[0]?' on':'')+'" data-enq="'+i+'|'+s[0]+'">'+esc(lx_(s[1]))+'</button>'; }).join('')+'</div></div>';
+  });
+  h+='<button class="btn" id="enSubmit"'+(n<ENNEA_QS.length||T.busy?' disabled':'')+'>'+esc(T.busy?t('Saving…'):t('See my results'))+'</button>'+
+    '<p class="pmeta" style="margin-top:14px">'+esc(t('These statements are YWAM GP’s own. This is not the RHETI® or any other published Enneagram test.'))+'</p>';
+  return '<div id="enTest">'+h+'</div>';
+}
+function enneaTypeCardHtml_(k, id){
+  var x=ENNEA_TYPES[k]; if(!x) return '';
+  var row=function(label, v){ return '<div class="weKind"><b>'+esc(label)+'</b><p style="margin:4px 0 0">'+esc(lx_(v))+'</p></div>'; };
+  return '<div class="card weGroup"'+(id?' id="'+id+'"':'')+' data-entype="'+k+'"><h3 style="margin:0 0 2px">'+x.emoji+' '+esc(gpT('Type {n}',{n:k}))+' · '+esc(lx_(x.name))+'</h3>'+
+    '<p class="sub" style="margin:0">'+esc(lx_(x.short))+'</p>'+row(t('What it is like'), x.is)+row('🌟 '+t('At your best'), x.best)+row('⚠️ '+t('Watch out for'), x.watch)+row('🌱 '+t('To grow'), x.grow)+'</div>';
+}
+function enneaResHtml_(){
+  var e=myEnnea_(), T=S.tests;
+  var h='<button class="linkbtn" style="text-align:left;text-decoration:none;padding-left:0" id="testsHome">← '+esc(t('Tests'))+'</button>';
+  if(!e) return h+'<p class="sub">'+esc(t('You haven’t taken this test yet.'))+'</p><button class="btn" id="enRetake">'+esc(t('Take the test'))+'</button>';
+  h+='<h2 style="margin:6px 0 2px">🔢 '+esc(t('Your Enneagram'))+'</h2><p class="sub" id="enLine" style="margin:0 0 10px"><b>'+esc(enneaLine_(e))+'</b></p>';
+  h+=enneaTypeCardHtml_(e.type, 'enMine');
+  if(e.wing && ENNEA_TYPES[e.wing]) h+='<p class="sub" id="enWing">'+esc(gpT('Your wing is {n} ({name}): the type next to yours that colours it most.',{n:e.wing, name:lx_(ENNEA_TYPES[e.wing].name)}))+'</p>';
+  h+='<div class="card" id="enBars">';
+  e.top.forEach(function(k, i){
+    var v=e.scores[k]||0, cls=i<1?' top':(i>5?' low':'');
+    h+='<div class="apBar'+cls+'" data-enbar="'+k+'"><div class="apBarHead"><span>'+k+' · '+esc(enneaName_(k))+'</span><b>'+v+'%</b></div><div class="apTrack"><span style="width:'+Math.max(2,v)+'%"></span></div></div>';
+  });
+  h+='</div><h3>'+esc(t('Also strong in you'))+'</h3>'+
+    '<p class="sub" style="margin:0 0 8px">'+esc(t('A short test can’t see your heart. Read these too and ask which one is really you — and ask someone who knows you well.'))+'</p>';
+  e.top.slice(1,3).forEach(function(k){
+    var open=T.enOpen===k, x=ENNEA_TYPES[k];
+    h+=open ? enneaTypeCardHtml_(k) : '<button class="card testRow" data-enopen="'+k+'"><span class="testIcon">'+x.emoji+'</span><span style="flex:1;min-width:0"><span class="testTitle">'+esc(gpT('Type {n}',{n:k}))+' · '+esc(lx_(x.name))+'</span><span class="testSub">'+esc(lx_(x.short))+'</span></span>'+PCHEV+'</button>';
+  });
+  h+='<div class="card"><label style="display:flex;gap:10px;align-items:center"><input type="checkbox" id="enShare"'+(e.share?' checked':'')+'> '+esc(t('Show my Enneagram type to the team'))+'</label></div>'+
+    '<button class="btn ghost" id="enRetake">'+esc(t('Take it again'))+'</button>'+
+    '<p class="pmeta" style="margin-top:14px">'+esc(t('These statements are YWAM GP’s own. This is not the RHETI® or any other published Enneagram test.'))+'</p>';
+  return '<div id="enRes">'+h+'</div>';
+}
 /* ---- Energy at work: test and results ---- */
 function weTestHtml_(){
   var T=S.tests; if(!T.weAns){ try{ T.weAns=JSON.parse(localStorage.getItem(WE_DRAFT)||'null')||{}; }catch(e){ T.weAns={}; } }
@@ -479,12 +643,22 @@ function bindTests_(){
   on('testsTile', function(){ gpTap(); T.mc=null; testsOpen_('home'); });
   if(S.view!=='tests') return;
   on('testsBack', function(){ S.view='week'; render(); window.scrollTo(0,0); });
-  on('testsHome', function(){ T.mcAns=null; T.weAns=null; testsOpen_('home'); });
+  on('testsHome', function(){ T.mcAns=null; T.weAns=null; T.enAns=null; testsOpen_('home'); });
   on('mcRetry', function(){ mcLoad_(true); });
   on('testApest', function(){ testsOpen_(myApest_() ? 'apestres' : 'apest'); });
   on('apRetake', function(){ T.apAns={}; testsOpen_('apest'); });
   on('testJobPlan', function(){ jpOpen_('plan'); });
   on('testUofn', function(){ uoOpen_('tests'); });
+  on('testEnnea', function(){ T.enOpen=null; testsOpen_(myEnnea_() ? 'ennres' : 'ennea'); });
+  on('enRetake', function(){ T.enAns={}; testsOpen_('ennea'); });
+  document.querySelectorAll('[data-enq]').forEach(function(b){ b.onclick=function(){
+    var v=b.getAttribute('data-enq').split('|'); T.enAns['q'+v[0]]=Number(v[1]);
+    try{ localStorage.setItem(ENNEA_DRAFT, JSON.stringify(T.enAns)); }catch(e){}
+    var y=window.scrollY; render(); window.scrollTo(0,y);
+  }; });
+  on('enSubmit', function(){ enneaSave_({ answers:T.enAns }, function(){ try{ localStorage.removeItem(ENNEA_DRAFT); }catch(e){} T.enAns=null; T.enOpen=null; T.sub='ennres'; if(typeof gpConfetti==='function') gpConfetti(); }); });
+  document.querySelectorAll('[data-enopen]').forEach(function(b){ b.onclick=function(){ T.enOpen=Number(b.getAttribute('data-enopen')); var y=window.scrollY; render(); window.scrollTo(0,y); }; });
+  var esh=document.getElementById('enShare'); if(esh) esh.onchange=function(){ enneaSave_({ share:esh.checked }); };
   on('testWE', function(){ testsOpen_(myWE_() ? 'weres' : 'we'); });
   on('weRetake', function(){ T.weAns={}; testsOpen_('we'); });
   document.querySelectorAll('[data-weq]').forEach(function(b){ b.onclick=function(){
