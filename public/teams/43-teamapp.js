@@ -245,6 +245,7 @@ function bindTeamApp_(){
   var mb=document.getElementById('menuBtn'); if(mb) mb.onclick=function(){ gpTap(); S.menuOpen=true; renderMenu(); };
   document.querySelectorAll('[data-tgo]').forEach(function(b){ b.onclick=function(){ gpTap(); S.view=b.getAttribute('data-tgo'); render(); window.scrollTo(0,0); }; });
   bindTeamNums_(); bindTeamRes_();
+  document.querySelectorAll('#teamHero [data-schedopen]').forEach(function(b){ b.onclick=function(){ gpTap(); schedOpen_(b.getAttribute('data-schedopen'), false, 'home'); window.scrollTo(0,0); }; });
   var ig=document.getElementById('teamIcsGo'); if(ig) ig.onclick=function(){ gpTap(); teamIcsSave_(); };
   document.querySelectorAll('[data-tbible]').forEach(function(b){ b.onclick=function(){ gpTap(); teamMenuGo_('tbible'); }; });
   document.querySelectorAll('[data-tinvite]').forEach(function(b){ b.onclick=function(){ gpTap(); evOpenMine_(); }; });
@@ -336,6 +337,7 @@ function teamHomeHtml_(){
       (tOn_('numbers') ? w('data-tgo="tnums"', T.arrived && open.length ? ring(inN/open.length*100, inN+'/'+open.length, t('Our numbers')) : icon(TEAM_SVG.tnums, ''), t('Our numbers'), 'teamWNums') : '')+
       (tOn_('sched') ? w('data-tgo="sched"', icon(TEAM_SVG.sched, ''), t('Chores'), 'teamWSched') : '')+
       (tOn_('bible') ? w('id="teamBibleW" data-tbible="1"', icon(TEAM_SVG.bible, ''), t('Bible')) : '')+'</div>'+
+    (tOn_('sched') && S.sched && S.sched.now ? schedHomeHtml_().replace(/<span id="schedHome" hidden><\/span>/, '') : '')+   // 🧹 / 🍲 this week, by their name (07-health-leave.js)
     '<div class="heroDivider"></div><div class="qaBar teamQa" role="toolbar" aria-label="'+esc(t('Quick apps'))+'">'+
       (huntOn_() ? '<div class="qaItem"><button class="qaBtn" data-tgo="thunt" id="teamHuntGo" aria-label="'+esc(t('Scavenger hunt'))+'"><span class="qaIc">🗺️</span><span class="qaLabel">'+esc(t('Hunt'))+'</span>'+
         (huntCount_().n ? '<span class="gtBadge qaBadge">'+huntCount_().n+'/'+huntCount_().of+'</span>' : '')+'</button></div>' : '')+
@@ -375,17 +377,20 @@ function teamNumsHtml_(){
   var mets=teamInputMetrics_(campus), open=S.tnOpen;
   if(open==null){ var last=weeks.filter(function(w){ return w.open && !W[String(w.n)]; })[0] || weeks.filter(function(w){ return w.open; }).slice(-1)[0]; open=last ? last.n : null; }
   var tot=(A.trip && A.trip.metrics) || {};
-  var any=mets.filter(function(m){ return Number(tot[m]); });
+  var any=mets.concat([KIDS_TOTAL]).filter(function(m){ return Number(tot[m]); });
   if(any.length) h+='<div class="card" id="tnTotals"><b>'+esc(t('The visit so far'))+'</b>'+any.map(function(m){ return '<div class="row"><span>'+esc(t(m))+'</span><b>'+esc(String(tot[m]))+'</b></div>'; }).join('')+'</div>';
   h+=weeks.map(function(w){
     var d=W[String(w.n)], isOpen=open===w.n;
     var st=!w.open ? gpT('Opens {date}',{date:fmtDateNice_(w.from)}) : d ? '✓ '+t('In') : t('Not in yet');
     var x='<div class="card tnWeek'+(d?' in':'')+'" data-tnweek="'+w.n+'"><button class="tnHead" data-tnopen="'+w.n+'"'+(w.open?'':' disabled')+'><b>'+esc(gpT('Week {n}',{n:w.n}))+'</b> <span class="sub" style="margin:0">'+esc(fmtDateNice_(w.from))+' – '+esc(fmtDateNice_(w.to))+'</span><span class="tnSt">'+esc(st)+'</span></button>';
     if(isOpen && w.open){
-      var mv=(d && d.metrics)||{}, rv=(d && d.reached)||{};
-      x+=mets.map(function(m){ return '<label class="f">'+esc(t(m))+'</label><input type="number" inputmode="numeric" min="0" data-tmv="'+w.n+'|'+esc(m)+'" value="'+esc(mv[m]==null?'':String(mv[m]))+'">'; }).join('')+
-        '<div class="two"><div><label class="f">'+esc(t('Men reached'))+'</label><input type="number" inputmode="numeric" min="0" data-tmr="'+w.n+'|male" value="'+esc(rv.male==null?'':String(rv.male))+'"></div>'+
-        '<div><label class="f">'+esc(t('Women reached'))+'</label><input type="number" inputmode="numeric" min="0" data-tmr="'+w.n+'|female" value="'+esc(rv.female==null?'':String(rv.female))+'"></div></div>'+
+      var mv=(d && d.metrics)||{};
+      /* Dec 2026 (Andrew): fewer boxes — no gospel presentations (it is "heard the gospel"), the hours are worked out by the
+         base, kids are boys and girls with their total, and men / women reached are no longer asked */
+      x+=mets.map(function(m){
+        if(m===KIDS_GIRLS) return '';
+        if(m===KIDS_BOYS) return kidsGroupHtml_('data-tmv', function(k){ return w.n+'|'+k; }, function(k){ return mv[k]==null?'':mv[k]; });
+        return '<label class="f">'+esc(t(m))+'</label><input type="number" inputmode="numeric" min="0" data-tmv="'+w.n+'|'+esc(m)+'" value="'+esc(mv[m]==null?'':String(mv[m]))+'">'; }).join('')+
         (d && d.by && A.byName && A.byName[d.by] ? '<p class="hint">'+esc(gpT('Last saved by {name}',{name:A.byName[d.by]}))+'</p>' : '')+
         '<button class="btn" data-tmsave="'+w.n+'"'+(S.tnBusy?' disabled':'')+'>'+esc(S.tnBusy ? t('Saving…') : gpT('Save week {n}',{n:w.n}))+'</button>';
     }
@@ -394,11 +399,11 @@ function teamNumsHtml_(){
   return h;
 }
 function bindTeamNums_(){
+  bindKidsGroups_();
   document.querySelectorAll('[data-tnopen]').forEach(function(b){ b.onclick=function(){ gpTap(); var n=+b.getAttribute('data-tnopen'); S.tnOpen = S.tnOpen===n ? -1 : n; render(); }; });
   document.querySelectorAll('[data-tmsave]').forEach(function(b){ b.onclick=function(){
-    gpTap(); var n=b.getAttribute('data-tmsave'), mets={}, reached={};
+    gpTap(); var n=b.getAttribute('data-tmsave'), mets={}, reached=null;   // men / women reached: not asked, so the week keeps what it had
     document.querySelectorAll('[data-tmv^="'+n+'|"]').forEach(function(i){ var k=i.getAttribute('data-tmv').slice(n.length+1); if(i.value!=='') mets[k]=Number(i.value); });
-    document.querySelectorAll('[data-tmr^="'+n+'|"]').forEach(function(i){ var k=i.getAttribute('data-tmr').slice(n.length+1); reached[k]=i.value==='' ? null : Number(i.value); });
     S.tnBusy=true; render();
     run('teamSaveWeek',[S.auth.user, S.auth.pin, +n, mets, reached], function(d){
       S.tnBusy=false;
@@ -640,10 +645,10 @@ function teamWeeksStaffHtml_(tr){
   var W=tr.weeks||{}, ks=Object.keys(W).filter(function(k){ return W[k] && k!=='0'; }).sort(function(a,b){ return a-b; });
   if(!ks.length) return '';
   var mets={}; ks.forEach(function(k){ Object.keys(W[k].metrics||{}).forEach(function(m){ mets[m]=1; }); });
-  var ml=Object.keys(mets);
+  var ml=Object.keys(mets), mw=ks.some(function(k){ var r=W[k].reached||{}; return r.male!=null || r.female!=null; });
   return '<details class="tWeeksStaff" data-tweeks="'+esc(tr.id)+'"><summary>📊 '+esc(gpT('Their numbers, week by week ({n})',{n:ks.length}))+'</summary>'+
-    '<div class="tableWrap"><table class="tWeeksTbl"><thead><tr><th>'+esc(t('Week'))+'</th>'+ml.map(function(m){ return '<th>'+esc(t(m))+'</th>'; }).join('')+'<th>'+esc(t('Men reached'))+'</th><th>'+esc(t('Women reached'))+'</th></tr></thead><tbody>'+
-    ks.map(function(k){ var w=W[k], r=w.reached||{}; return '<tr><td>'+esc(k)+'</td>'+ml.map(function(m){ var v=(w.metrics||{})[m]; return '<td>'+esc(v==null?'':String(v))+'</td>'; }).join('')+'<td>'+esc(r.male==null?'':String(r.male))+'</td><td>'+esc(r.female==null?'':String(r.female))+'</td></tr>'; }).join('')+
+    '<div class="tableWrap"><table class="tWeeksTbl"><thead><tr><th>'+esc(t('Week'))+'</th>'+ml.map(function(m){ return '<th>'+esc(t(m))+'</th>'; }).join('')+(mw ? '<th>'+esc(t('Men reached'))+'</th><th>'+esc(t('Women reached'))+'</th>' : '')+'</tr></thead><tbody>'+
+    ks.map(function(k){ var w=W[k], r=w.reached||{}; return '<tr><td>'+esc(k)+'</td>'+ml.map(function(m){ var v=(w.metrics||{})[m]; return '<td>'+esc(v==null?'':String(v))+'</td>'; }).join('')+(mw ? '<td>'+esc(r.male==null?'':String(r.male))+'</td><td>'+esc(r.female==null?'':String(r.female))+'</td>' : '')+'</tr>'; }).join('')+
     '</tbody></table></div></details>';
 }
 

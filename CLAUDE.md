@@ -1017,6 +1017,17 @@ show up here too), men/women reached, notes.
   9 listed by name so far" (`#panelHeadcount`, the tab's count the same), the team's own Your team members card says the same, its editor
   says "You and your co-leaders are counted already" (`#membersLeadNote`), and the note for hospitality ends "People, leaders included: n".
 - tests/test-team-count.mjs, test-outreach-ui.mjs. Khmer §176.
+- **Fewer boxes for a team's numbers** (Dec 2026, Andrew: "less on there"): Outreach Teams no longer has Gospel Presentations Given
+  ("People Heard the Gospel" is the one gospel number; old values stay saved, unshown); **the children are Boys Reached + Girls Reached**
+  (new metrics, in `LATEST_SET` beside Total Kids on both sides), drawn as one group with the total under it (`kidsGroupHtml_` /
+  `bindKidsGroups_` — the team app, the Teams Database form; the portal's own copy), and **Total Kids is their sum** (`kidsTotal_` in
+  api.js on each week and the visit, `tripMetric_` on the page) — a total typed before stays when neither is given. **Community Service
+  Hours is worked out**, never asked, for a team leaving on or after `TEAM_AUTO_FROM`: 30 hours a week (`TEAM_WEEK_HOURS`) for the nights
+  it is with us, per person (`tripServiceHours_`, both sides) — still per person, as the base dashboard's Total Volunteer Hours
+  multiplies it by Volunteers Mobilized; the Teams Database tile says everyone's (`#hoursTile`, each team's hours × its people) and a
+  team's card "⏱ 60 hours of service each · 600 in all" (`teamHoursLine_`). **Men / women reached are no longer asked**: a save without
+  them keeps what the week (or visit) had (`saveTeamWeek_`, `saveTeamNumbers_`); the Teams Database form and the staff week table
+  show them only for a team that has some. Khmer §279.
 - **The team's numbers, week by week** (Dec 2026, Andrew: "have them input it weekly … synced and aligned to the dates they will be in
   Siem Reap"): the weeks are the team's own — week 1 is the day they arrive and the six after it, the last ends the day they leave
   (`tripWeeksOf_` in api.js, mirrored by `twWeeks_` in portal.html). `trip.weeks` = {'1': {metrics, reached, at, by}, …}, kept by number
@@ -2393,8 +2404,15 @@ records). Beta part `ydcgrades` (BETA_FEATURES / BETA_C; `ydTrackOn_()` = featur
 "Make the YDC section in the beta like how it was set up in the zip … a data base for students where each student will have a profile with
 their face and their name … an online testing … what level English they are in … we only run 2 levels" — and "transfer the data like the
 students and their information and the attendance and grade". Same beta part `ydcgrades`.
-- **Tabs** (`schTabs_` while `ydTrackOn_()`): Today · Students · Grades · Level test · Finance as top tabs (`mmTopX_` adds `scstu`, `scplace`;
-  six or more top tabs lay out two rows of four, `.mmTopMany`), then Tests · Payments · Dashboard in Our tools.
+- **Tabs, by what is used most** (`schTabs_` while `ydTrackOn_()`; Dec 2026, Andrew: "condense those tabs … the dashboard first … the
+  finances … last"): **Dashboard · Class · Grades · Students · Our tools** (`mmTopX_` for YDC beta = sctoday, scstu — and no `yfin`); Our
+  tools holds Level test (`scplace`), Tests, Payments and Finance last. The Dashboard opens with `ydHomeHtml_` (`#ydHome`): today's
+  classes, each a tap straight into its roll (`[data-ydgoroll]` → `S.schRoll`, `S.mmTab='sctoday'`); quick jobs (`#ydJobs`: grades, the
+  level test with how many wait, ＋ a student `#ydHomeAdd`, payments, set up); a getting-started list for the leader with no classes or
+  students (`#ydStart`, `[data-ydstart="setup|import"]`); this month's attendance / homework / quiz (`#ydMonth`) and students by level
+  (`#ydByLevel`). The roll has four numbered steps (`#ydRollSteps`), a class chip ✓ once today's roll is in. **The level test's link shows
+  at once** once made (`#ydtLink`: the address, Copy, Share, Telegram `#ydtTg`, a QR `#ydtQr`); before, one button makes it
+  (`#ydtLinkOpen`).
 - **Each student's own level** (`level` on the student, else their class's — `ydStuLevel_`), `phone`, `age` (the student form; picking a level
   picks that level's class). Students has level chips (the levels we run first) and no class chips. A profile adds `#ydStuTop` (level, age, phone),
   `#ydStuQ` (this quarter's attendance, homework, quiz, unit tests, grade, the level test that placed them, Open the report card
@@ -3997,6 +4015,15 @@ names, a `span` row (Pray – Announcements) has one `cells['row|all']`, `off` d
 - **The office and the media room's chore** (Dec 2026, Andrew): "Sweep and mop inside and outside the room. Clean the bathroom and take out
   the trash." (`DUTY_TEMPLATES`). Weeks made before carry their own words, so `dutyChoresText_` (in `getDutyDoc_`) brings the old words up to
   date on every read, only where they are exactly the old ones; anything Hospitality wrote stays.
+- **The cooking schedule zooms out, everywhere it shows** (Dec 2026, Andrew: "able to zoom out to see the schedule … hard to scroll to
+  the side", then "make sure that cooking schedule zoom is applied everywhere"): above every grid schedule, − / ⤢ Whole week / ＋
+  (`dutyZoomBarHtml` / `dutyZoomBind` / `dutyZoomApply` in duty.js, `#schedZoom`, `[data-schedzoom]`, `#schedZoomPct`) — the staff,
+  student and team apps' schedule page (07-health-leave.js's `schedZoomBarHtml_` / `bindSchedZoom_` are thin wrappers) and the portal's
+  Schedule tab. CSS `zoom` on the table, set after each render with no redraw (`data-zoom`), 40%–150%; it opens fitted to its box
+  (`gp-duty-zoom` 'fit' — refitted when the screen turns), a step is kept on the phone. Viewing and editing alike. A new page drawing a
+  grid with `dutyHtml` puts the bar above it and calls `dutyZoomBind()`.
+- **A team member's own chores and cooking on the team app's Home** (Dec 2026, Andrew): the same line as My Home's (`schedHomeHtml_`,
+  from the team boot's `schedules`, by their name), in `#teamHero`; a tap opens Chores & meals on that schedule.
 - `test-duty.mjs` (server) and `test-duty-page.mjs` (browser) cover it; the portal side is
   in `test-portal-page.mjs`.
 

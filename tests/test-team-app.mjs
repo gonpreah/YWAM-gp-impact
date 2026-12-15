@@ -316,6 +316,16 @@ await page.waitForSelector('#teamHero', { timeout: 15000 }); await page.waitForT
 ok('Max picks his name, Continue with Google — the team’s own view opens', /Hi Max!/.test(await txt(page, '#teamHero')) && /Grace Church/.test(await txt(page, '#teamHero')));
 ok('… its own five tabs, drawn like the staff app’s (line icons), its own ☰, and no bell or search', (await page.$$eval('#bottomNav [data-tab]', bs => bs.map(b => b.getAttribute('data-tab')).join())) === 'week,tout,tnums,sched,tres' && (await page.$$('#bottomNav [data-tab] svg')).length === 5 && !!(await page.$('#menuBtn')) && !(await page.$('#bellBtn')) && !(await page.$('#findBtn')));
 ok('Home is My Home’s dark card: the widgets (the stay, outreach, numbers, chores, Bible) and quick apps', (await page.$$('#teamHero #teamWidgets .heroW')).length === 5 && !!(await page.$('#teamHero .qaBar #teamKhmerGo')) && await page.$eval('#teamHero', e => e.classList.contains('myHero')));
+{ // their own chores and cooking on Home, by their name, as staff see on My Home (Dec 2026, Andrew)
+  const line = await page.evaluate(() => { const me = S.me.name; S.sched = { ok: true, week: dutyWeekOf(), now: {
+      chores: { layout: 'list', title: 'Morning chores', sections: [{ id: 'b', title: 'Base', rows: [{ id: 'r1', place: 'Rooftop', duty: 'Sweep', people: [me] }] }] },
+      kitchen: { layout: 'grid', title: 'Cooking', days: ['mon', 'tue'], rows: [{ id: 'bf', label: 'Breakfast', off: [], span: false }], cells: { 'bf|tue': [me] } } } };
+    render(); const el = document.querySelector('#teamHero #schedHome'); return el ? el.textContent : ''; });
+  ok('a team member sees their own chore and cooking on Home', /Rooftop/.test(line) && /Breakfast/.test(line), line);
+  await page.click('#teamHero #schedMineChore'); await page.waitForTimeout(300);
+  ok('… and a tap opens Chores & meals', await page.evaluate(() => S.view === 'sched' && S.schedKind === 'chores'));
+  await page.evaluate(() => { S.view = 'week'; render(); });
+}
 ok('… then what’s coming up, and the team with their initials', !!(await page.$('#teamNext')) && (await page.$$('#teamPeople .teamAv')).length === 4);
 await page.click('#menuBtn'); await page.waitForSelector('.drawer');
 ok('☰ has the scavenger hunt, their invite QR, the Bible, Learn Khmer, Stay connected, Resources and Log out — nothing of the base', (await page.$$eval('.drawer [data-menu-item]', bs => bs.map(b => b.getAttribute('data-menu-item')).join())).replace(',tcal', '') === 'thunt,tinvite,ttests,tbible,tkhmer,tsoc,tres,teamout', await page.$$eval('.drawer [data-menu-item]', bs => bs.map(b => b.getAttribute('data-menu-item')).join()));
@@ -380,9 +390,11 @@ await page.click('[data-tolook="list"]'); await page.waitForTimeout(200);
 await page.click('#bottomNav [data-tab="tnums"]'); await page.waitForTimeout(300);
 ok('Numbers: the weeks, week 1 in, week 3 not open yet', /✓ In/.test(await txt(page, '[data-tnweek="1"]')) && /Opens/.test(await txt(page, '[data-tnweek="3"]')));
 await page.waitForSelector('[data-tmsave="2"]', { timeout: 5000 });
-await page.fill('[data-tmv="2|People Served"]', '25'); await page.fill('[data-tmr="2|female"]', '7');
+ok('… fewer boxes: no gospel presentations, hours of service, kids’ total or men / women reached', !(await page.$('[data-tmv="2|Gospel Presentations Given"]')) && !(await page.$('[data-tmv="2|Community Service Hours"]')) && !(await page.$('[data-tmv="2|Total Kids"]')) && !(await page.$('[data-tmr]')));
+await page.fill('[data-tmv="2|People Served"]', '25'); await page.fill('[data-tmv="2|Boys Reached"]', '8'); await page.fill('[data-tmv="2|Girls Reached"]', '5');
+ok('… the children are boys and girls, the total adding up as they type', (await txt(page, '[data-tnweek="2"] [data-kidstot]')) === '13');
 await page.click('[data-tmsave="2"]'); await page.waitForTimeout(800);
-ok('… he saves week 2: it’s in', trip().weeks['2'] && trip().weeks['2'].metrics['People Served'] === 25 && trip().weeks['2'].reached.female === 7 && /✓ In/.test(await txt(page, '[data-tnweek="2"]')));
+ok('… he saves week 2: it’s in', trip().weeks['2'] && trip().weeks['2'].metrics['People Served'] === 25 && trip().weeks['2'].metrics['Total Kids'] === 13 && /✓ In/.test(await txt(page, '[data-tnweek="2"]')), JSON.stringify(trip().weeks['2']));
 await page.click('#bottomNav [data-tab="tres"]'); await page.waitForTimeout(300);
 ok('Resources: the emergency numbers to call, the apps', /117/.test(await txt(page, '#tRes')) && /Grab/.test(await txt(page, '#tRes')) && !!(await page.$('#tRes a[href="tel:117"]')));
 await page.waitForSelector('#tSoc svg.gpQr', { timeout: 8000 });

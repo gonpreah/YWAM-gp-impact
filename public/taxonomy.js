@@ -191,9 +191,9 @@ var WEEKLY_ONLY_METRICS = BL_COMMON.slice();
 function getBaselineDepartments(campusId){
   var d = {
     'Community Service': {
-      'Outreach Teams': ['Teams Hosted','Gospel Presentations Given','People Heard the Gospel',
+      'Outreach Teams': ['Teams Hosted','People Heard the Gospel',
         'People Served','Volunteers Mobilized','Community Service Hours','Healings',
-        'Kids Classes Run','Total Kids','Salvations','Baptisms','People Connected to Local Church'],
+        'Kids Classes Run','Total Kids','Boys Reached','Girls Reached','Salvations','Baptisms','People Connected to Local Church'],
       'Cafe': ['Days Open','Cups Sold','Customers Served','Gospel Conversations','Salvations','Events Hosted',
         'Weekly Income ($)','Weekly Profit ($)','Weekly Expenses ($)','Total in Bank Account ($)'],
     },
@@ -295,7 +295,7 @@ var LATEST_SET = ['Total Staff','Staff Debt ($)','Base Finances ($)','Total in B
   'Base Cash Reserve ($)','Finances Consolidated ($)',
   'Schools','Ministry Staff','Students Enrolled','Students Supported Financially',
   'Students Given Food & Housing','Current Coaches','Coaches in Training','Musicians in Training',
-  'Students Struggling','Potential Staff','Total Kids','Churches Being Led',
+  'Students Struggling','Potential Staff','Total Kids','Boys Reached','Girls Reached','Churches Being Led',
   'Improvement Projects in Progress','Projects in Process','Base Plants in Planning',
   'Youth Enrolled','Highest Viewed Video Views','Trainees in Track',
   // Ongoing headcounts, not weekly events — summing them double-counted the
