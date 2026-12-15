@@ -3076,6 +3076,14 @@ the board room. **Poipet's one-time set-up** (`runPoipetEos`, from the hourly re
 rows (goals: 1-on-1s half of each group a week, check-ins / app / goals 80% of staff, debt at most 0) and five example rocks for
 leadership this quarter, titled "… (example)", `by:'tool:setup'`; nothing already there is changed. tests/test-dir-score.mjs. Khmer: PENDING_KM.
 
+- **Staff debt on the scorecards comes from the finance tool, week by week** (Dec 2026, Uriah: "pull the staff debt scorecard auto from
+  finance"): `fin2Save` keeps this week's totals beside the document whenever the A/R report changes — `fin2:<campus>.debtWk` =
+  {'YYYY-W': {intl, nat, depts: {dept: n}, asOf}} (`fin2DebtWk_`, 60 weeks, totals only). `debtWeeks_` gives a scorecard its thirteen
+  weeks: this week from the report as it stands (`fin2DebtNow_`), an earlier week from what was kept (carried on until the next
+  report), and, with nothing kept yet, the report's figure back to the day it is dated. Used by `meetAppVals_` (`debt:intl` /
+  `debt:nat`) and `myDeptVals_` — a department director's catalogue has **Staff debt ($)** (`dept:<dept>:debt`, at most). Nothing typed.
+  tests/test-dir-score.mjs, test-my-score.mjs.
+
 ## A DTS outreach team's strengths, together (teams/63-dtscoach.js; api.js dtsCoach, Dec 2026, Uriah — Poipet's DTS)
 "Have them all do their personality tests … put them into their outreach teams … a breakdown of their strengths altogether … where they're
 weak and strong … a view of the outreach teams to coach them." Poipet only (`DTS_COACH_CAMPUSES`); Poipet's DTS has the GPDTS tool now

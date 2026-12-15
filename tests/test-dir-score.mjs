@@ -96,6 +96,14 @@ const A = await call('saveLeadScore', 'icd', '1234', { name: 'Check-ins', src: '
 ok('Siem Reap can add one too', A.ok && A.score.some((m) => m.src === 'app' && m.app === 'checkin'), A);
 const Bad = await call('saveLeadScore', 'icd', '1234', { name: 'X', src: 'app', app: 'nope' });
 ok('… only one the app knows', Bad.ok === false && Bad.err === 'bad_metric', Bad);
+/* staff debt comes from the finance tool by itself, week by week */
+const D1 = await call('saveLeadScore', 'icd', '1234', { name: 'Debt', src: 'app', app: 'debt:intl', goal: 0, dir: 'lte' });
+const dRow = (R) => (R.score || []).find((m) => m.app === 'debt:intl'), wks = D1.weeks.map((w) => w.key);
+ok('staff debt is read from the finance tool’s report this week', dRow(D1) && dRow(D1).vals[wks[0]] === 150, dRow(D1));
+ok('… and back to the day the report is dated, no further', dRow(D1).vals[wks[3]] === 150 && dRow(D1).vals[wks[8]] === null, dRow(D1).vals);
+mem['fin2:siemreap'].debtWk = { [wks[2]]: { intl: 90, nat: 10, depts: { 'Youth Education': 100 } } };
+const D2 = await call('getLeadMeeting', 'icd', '1234');
+ok('a week the office saved a report keeps its own figure, carried on until the next', dRow(D2).vals[wks[2]] === 90 && dRow(D2).vals[wks[1]] === 90 && dRow(D2).vals[wks[0]] === 150 && dRow(D2).vals[wks[3]] === null, dRow(D2).vals);
 ok('Siem Reap’s meeting is untouched by Poipet’s set-up', !(mem['leadMeet:siemreap'].score || []).some((m) => m.by === 'tool:setup'));
 console.log('\n' + pass + ' passed, ' + fail + ' failed');
 process.exit(fail ? 1 : 0);

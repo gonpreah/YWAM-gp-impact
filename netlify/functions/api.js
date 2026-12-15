@@ -3984,6 +3984,56 @@ async function fin2DeptDebt_(c, st, by) {
   const wk = isoWeek_(baseToday_());
   for (const dept of PULSE_DEPTS) await saveMinistryInternal_(c, 'Campus Leadership', dept, wk, [{ metric: 'Staff Debt ($)', value: Math.round(sums[dept] || 0) }], by, thisWeekYear_());
 }
+/* Staff debt week by week, for the scorecards (Dec 2026, Uriah: "pull the staff debt scorecard auto from finance"): each time the
+   office saves a new or changed A/R report, this week's totals are kept beside the document — international, Cambodian and each
+   department — so a scorecard has more than this week. Totals only, never a name. */
+const DEBT_WK_KEEP = 60;
+function fin2DebtWkClean_(m) {
+  const out = {}; if (!m || typeof m !== 'object') return out;
+  Object.keys(m).filter(function (k) { return /^\d{4}-\d{1,2}$/.test(k) && m[k] && typeof m[k] === 'object'; }).sort(function (a, b) {
+    const x = a.split('-').map(Number), y = b.split('-').map(Number); return (y[0] - x[0]) || (y[1] - x[1]); }).slice(0, DEBT_WK_KEEP).forEach(function (k) { out[k] = m[k]; });
+  return out;
+}
+/* what the report in the finance tool comes to today: {intl, nat, depts, any, asOf} — a person counts where their linked profile is now */
+function fin2DebtNow_(st, staff, campus) {
+  const D = (st && st.debt) || {}, people = Array.isArray(D.people) ? D.people : [], byId = {};
+  staff.forEach(function (x) { if (x && x.campus === campus && !isApplicant_(x)) byId[x.id] = x; });
+  const o = { intl: 0, nat: 0, depts: {}, any: people.length > 0, asOf: /^\d{4}-\d{2}-\d{2}/.test(String(D.asOf || '')) ? String(D.asOf).slice(0, 10) : '' };
+  people.forEach(function (p) {
+    if (!p || typeof p !== 'object') return;
+    const who = p.staffId && byId[p.staffId], tot = Array.isArray(p.b) ? p.b.reduce(function (a, v) { return a + (Number(v) || 0); }, 0) : (Number(p.tot) || 0);
+    const dept = normDept_((who && who.dept) || p.d || '', '');
+    if (dept) o.depts[dept] = (o.depts[dept] || 0) + tot;
+    if (who && who.active !== false && !who.archived) { const g = dsGroup_(who); if (g === 'intl' || g === 'nat') o[g] += tot; }
+  });
+  o.intl = Math.round(o.intl); o.nat = Math.round(o.nat); Object.keys(o.depts).forEach(function (k) { o.depts[k] = Math.round(o.depts[k]); });
+  return o;
+}
+async function fin2DebtWk_(prev, st, campus) {
+  const m = fin2DebtWkClean_(prev), now = fin2DebtNow_(st, await getStaff_(), campus), k = thisWeekYear_() + '-' + isoWeek_(baseToday_());
+  if (now.any) m[k] = { intl: now.intl, nat: now.nat, depts: now.depts, asOf: now.asOf }; else delete m[k];
+  return fin2DebtWkClean_(m);
+}
+/* the thirteen weeks of staff debt for a scorecard: this week from the report as it stands; an earlier week from what was
+   kept that week, else the last week before it that has one (debt is a level: a report stands until the next); and, with
+   nothing kept yet, the report's own figure back to the day it is dated. pick(snapshotOrNow) → a number or null. */
+function debtWeeks_(fin, staff, campus, weeks, end, pick) {
+  const out = {}, snaps = fin2DebtWkClean_(fin && fin.debtWk), now = fin2DebtNow_(fin && fin.state, staff, campus);
+  const ord = weeks.slice().sort(function (a, b) { return (a.year - b.year) || (a.week - b.week); });
+  let last = null;
+  Object.keys(snaps).map(function (k) { const x = k.split('-').map(Number); return { y: x[0], w: x[1], k: k }; })
+    .filter(function (x) { return ord.length && ((x.y < ord[0].year) || (x.y === ord[0].year && x.w < ord[0].week)); })
+    .sort(function (a, b) { return (b.y - a.y) || (b.w - a.w); }).slice(0, 1).forEach(function (x) { last = snaps[x.k]; });
+  ord.forEach(function (w, i) {
+    let v = null;
+    if (i === ord.length - 1) v = now.any ? pick(now) : null;
+    else if (snaps[w.key]) { last = snaps[w.key]; v = pick(last); }
+    else if (last) v = pick(last);
+    else if (now.any && now.asOf && end[w.key] && end[w.key] >= now.asOf && !Object.keys(snaps).length) v = pick(now);
+    out[w.key] = v == null || isNaN(v) ? null : v;
+  });
+  return out;
+}
 async function fin2Get(username, pin, campus) {
   const v = await boardViewer_(username, pin);   // staff, or a board member's own sign-in
   if (!v) return { ok: false };
@@ -4012,8 +4062,10 @@ async function fin2Save(username, pin, campus, state, rev) {
   const d = await readJSON(key, {});
   if ((d.rev || 0) !== (Number(rev) || 0)) return Object.assign(await fin2Out_(s, c, d), { ok: false, err: 'conflict' });
   const next = { rev: (d.rev || 0) + 1, state: clean, at: new Date().toISOString(), by: s.id, byName: s.name || '' };
+  const debtNew = fin2DebtSig_(clean) !== fin2DebtSig_(d.state);
+  next.debtWk = debtNew ? await fin2DebtWk_(d.debtWk, clean, c) : fin2DebtWkClean_(d.debtWk);
   await writeJSON(key, next);
-  if (fin2DebtSig_(clean) !== fin2DebtSig_(d.state)) await fin2DeptDebt_(c, clean, s.id);
+  if (debtNew) await fin2DeptDebt_(c, clean, s.id);
   await dtsAdvConvertSafe_(c);   // a DTS advance just settled: its logged spends become GPDTS expenses
   return fin2Out_(s, c, next);
 }
@@ -12585,7 +12637,7 @@ async function meetOut_(campus, d, extra) {
    "only numbers that are automatically added up"). A scorecard row with src 'app' names one of these; its thirteen
    weeks are worked out on every read from what is already saved, for the meeting's campus. International = any
    country but Cambodia, Cambodian = Cambodia (dsGroup_); someone whose country isn't said is in neither.
-   Levels (staff, debt, leaders) are as of each week's last day; debt only for this week (the report has no history). */
+   Levels (staff, debt, leaders) are as of each week's last day; debt is the finance tool's A/R report, kept week by week (debtWeeks_). */
 const MEET_APP = {
   'staff:intl': 'International staff', 'staff:nat': 'Cambodian staff',
   'oo:intl': '1-on-1s held — international staff', 'oo:nat': '1-on-1s held — Cambodian staff',
@@ -12622,12 +12674,7 @@ async function meetAppVals_(campus, keys, weeks) {
     const lk = {}; all.filter(onStaff).forEach(function (p) { (Array.isArray(p.leads) ? p.leads : []).forEach(function (k) { if (k && String(k).indexOf(LEADERSHIP_DEPT + '|') !== 0) lk[k] = 1; }); });
     set('leaders', Object.keys(lk).length);
   });
-  const debt = ((fin.state || {}).debt || {}), by = { intl: 0, nat: 0 };
-  (Array.isArray(debt.people) ? debt.people : []).forEach(function (r) { if (!r || !r.staffId || !hereIds[r.staffId]) return;
-    const tot = Array.isArray(r.b) ? r.b.reduce(function (x, v) { return x + (Number(v) || 0); }, 0) : (Number(r.tot) || 0);
-    if (by[grp[r.staffId]] != null) by[grp[r.staffId]] += tot; });
-  const nowKey = weeks[0] && weeks[0].key;
-  if (nowKey && Array.isArray(debt.people) && debt.people.length) { if (out['debt:intl']) out['debt:intl'][nowKey] = Math.round(by.intl); if (out['debt:nat']) out['debt:nat'][nowKey] = Math.round(by.nat); }
+  ['intl', 'nat'].forEach(function (g) { if (out['debt:' + g]) out['debt:' + g] = debtWeeks_(fin, staff, campus, weeks, end, function (x) { return x[g]; }); });
   return out;
 }
 /* each scorecard number's thirteen weeks: typed, read from the ministry's own numbers, or counted by the app */
@@ -12671,7 +12718,7 @@ async function meetScoreRows_(campus, d, weeks) {
    leadership's rocks. Nothing here is typed week by week, and nothing names a person. */
 const MY_STARS = 3;
 const MY_ROCK_STARS = 2;   // two rocks a leader: six leaders' starred rocks still fit the meeting's five minutes
-const MY_DEPT_KINDS = { staff: 'Staff', oo: '1-on-1s held', checkin: 'Weekly check-ins answered', app: 'Staff who used the app', goals: 'Staff who set weekly goals' };
+const MY_DEPT_KINDS = { staff: 'Staff', oo: '1-on-1s held', checkin: 'Weekly check-ins answered', app: 'Staff who used the app', goals: 'Staff who set weekly goals', debt: 'Staff debt ($)' };
 function myScoreKey_(campus) { return 'myScore:' + campus; }
 function myRole_(s) {
   if (!s || !s.campus || isApplicant_(s) || s.active === false || s.archived || deptOf_(s) !== LEADERSHIP_DEPT || !s.ministry) return null;
@@ -12687,7 +12734,7 @@ function myCatalog_(s, role, overrides) {
     if (role.groups.indexOf('nat') > -1) ['checkin', 'app', 'goals', 'leaders'].forEach(function (a) { rows.push({ key: 'app:' + a, kind: 'app', app: a, name: MEET_APP[a], dir: 'gte' }); });
     return rows;
   }
-  Object.keys(MY_DEPT_KINDS).forEach(function (k) { rows.push({ key: 'dept:' + role.dept + ':' + k, kind: 'dept', dept: role.dept, what: k, name: role.dept + ' — ' + MY_DEPT_KINDS[k], dir: 'gte' }); });
+  Object.keys(MY_DEPT_KINDS).forEach(function (k) { rows.push({ key: 'dept:' + role.dept + ':' + k, kind: 'dept', dept: role.dept, what: k, name: role.dept + ' — ' + MY_DEPT_KINDS[k], dir: k === 'debt' ? 'lte' : 'gte' }); });
   (overrides || []).forEach(function (r) {
     if (!r || r.campus !== s.campus || r.dept !== role.dept || !r.ministry || !r.goals || typeof r.goals !== 'object') return;
     Object.keys(r.goals).forEach(function (mt) {
@@ -12704,10 +12751,11 @@ async function myDeptVals_(campus, depts, weeks) {
   if (!depts.length) return out;
   const today = baseToday_(), end = {}, keyOf = function (day) { return weekYear_(day) + '-' + isoWeek_(day); };
   for (let i = 0; i < 7 * (MEET_WEEKS + 1); i++) { const day = addDays_(today, -i), k = keyOf(day); if (!end[k] || day > end[k]) end[k] = day; }
-  const [staff, ones, seen, survey, goals] = await Promise.all([getStaff_(), getOneOnOnes_(), readJSON('lastSeen', {}), getSurvey_(), getGoals_()]);
+  const [staff, ones, seen, survey, goals, fin] = await Promise.all([getStaff_(), getOneOnOnes_(), readJSON('lastSeen', {}), getSurvey_(), getGoals_(), readJSON(fin2Key_(campus), {})]);
   const all = staff.filter(function (p) { return p && p.campus === campus && !isApplicant_(p); });
   const days = (seen.days && typeof seen.days === 'object') ? seen.days : {};
   depts.forEach(function (dp) {
+    out[dp].debt = debtWeeks_(fin, staff, campus, weeks, end, function (x) { return (x.depts && x.depts[dp]) || 0; });
     const mine = all.filter(function (p) { return deptOf_(p) === dp; }), here = mine.filter(function (p) { return p.active !== false && !p.archived; });
     const hereIds = {}; here.forEach(function (p) { hereIds[p.id] = 1; });
     const tokOf = {}; here.forEach(function (p) { if (p.surveyToken) tokOf[p.surveyToken] = p.id; });

@@ -44,6 +44,7 @@ mem.entries = [{ campus: 'siemreap', dept: 'Youth Education', ministry: 'Sports'
 mem.oneOnOnes = [{ id: 'o1', fromId: 'i1', toId: 'dd', menteeId: 'i1', status: 'held', heldOn: lastDay }];
 mem.lastSeen = { days: { i1: [lastDay], k1: [lastDay] } };
 
+mem['fin2:siemreap'] = { rev: 1, state: { debt: { asOf: lastDay, people: [{ name: 'Ian Abroad', staffId: 'i1', tot: 40 }, { name: 'Mo Member', staffId: 'mem', tot: 500 }] } } };
 let pass = 0, fail = 0;
 function ok(name, cond, extra) { if (cond) { pass++; console.log('ok   ' + name); } else { fail++; console.log('FAIL ' + name + (extra !== undefined ? '  → ' + JSON.stringify(extra).slice(0, 500) : '')); } }
 const call = async (fn, ...args) => { const r = await api.default({ method: 'POST', json: async () => ({ fn, args }), headers: new Map() }, {}); return JSON.parse(await r.text()); };
@@ -118,5 +119,7 @@ ok('two starred rocks a quarter at most', F.ok === false && F.err === 'too_many_
 const Un = await call('rockStar', 'dd', '1234', rid, false);
 ok('a star taken off makes it mine alone again', Un.ok && !(await call('getMyBoot', 'icd', '1234')).rocks.some((r) => r.id === rid));
 
+{ const Dd = (await call('getMyBoot', 'dd', '1234')).myScore, r = Dd && Dd.rows.find((x) => x.key === 'dept:Youth Education:debt');
+  ok('a department director’s scorecard has the department’s staff debt, from the finance tool', r && r.dir === 'lte' && r.vals[LK] === 40 && Object.values(r.vals).filter((v) => v === 40).length === 2, r); }
 console.log('\n' + pass + ' passed, ' + fail + ' failed');
 process.exit(fail ? 1 : 0);
