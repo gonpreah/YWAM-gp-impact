@@ -149,6 +149,7 @@ function gameTeamHtml_(){
 
 function bindGame_(){
   ssBindHome_();   // Secret Santa's button on My Home
+  ssPopMaybe_();   // … and, once a day, the sheet by itself until they've drawn
   var root=document.getElementById('main'); if(!root) return;
   Array.prototype.forEach.call(root.querySelectorAll('[data-gogame]'), function(b){
     b.onclick=function(){ gpTap(); S.person=null; S.teamMode='game'; S.gameCampus=null; S.view='team'; render(); window.scrollTo(0,0); };
@@ -457,6 +458,19 @@ function ssHomeRefresh_(){
   if(w.firstChild){ el.parentNode.replaceChild(w.firstChild, el); ssBindHome_(); }
 }
 function ssBindHome_(){ var b=document.getElementById('ssHome'); if(b) b.onclick=ssOpen_; }
+/* The pop-up (Dec 2026, Andrew: "a pop up for everyone that goes on the app to spin for Secret Santa"): on My Home, once a day on each
+   phone, the sheet opens by itself for someone in the draw who hasn't drawn yet (or whose person won't be here). Not under a test
+   browser unless 'gp-sspop-test' is set (the older tests open it with a tap). */
+function ssPopMaybe_(){
+  if(navigator.webdriver && !lsGet('gp-sspop-test')) return;
+  if(!ssOn_() || _ss.open || S.view!=='week' || S.bootStale || S.offlineSince || S.awaiting || S.uview || !S.auth || !S.auth.user) return;
+  var G=S.secretSanta; if(G.soon || G.me===false || (G.mine && !G.redraw)) return;
+  var key=S.auth.user+'|'+todayStr(); if(lsGet('gp-ss-pop')===key) return;
+  setTimeout(function(){
+    if(_ss.open || S.view!=='week' || !document.getElementById('ssHome') || lsGet('gp-ss-pop')===key) return;
+    lsSet('gp-ss-pop', key); ssOpen_();
+  }, 900);
+}
 function ssPerson_(id, name){
   var p=(S.roster||[]).filter(function(r){ return r.id===id; })[0];
   return p || { id:id, name:name||'' };
