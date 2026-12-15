@@ -8638,7 +8638,7 @@ async function getRecap(username, pin, year) {
   }
   const meta = await readJSON('recapSong:meta', null);
   return { ok: true, year: y, cafe: cafe, srq: srq, admin: !!s.isAdmin,
-    song: meta && meta.of ? { of: meta.of, name: meta.name || '', mime: meta.mime || 'audio/mpeg' } : null };
+    song: meta && meta.of ? { of: meta.of, name: meta.name || '', mime: meta.mime || 'audio/mpeg', at: meta.at || '' } : null };
 }
 async function recapSong(username, pin, part) {
   const s = await verifyStaff_(username, pin);
