@@ -89,7 +89,7 @@ body{background:#0E0E10;color:#fff;font:16px/1.4 Archivo,system-ui,sans-serif;ov
       <img class="mark" data-logo alt="YWAM GP">
       <span style="display:flex;gap:6px"><button id="music" aria-label="Add the song">♪</button><button id="play" aria-label="Pause" hidden>❚❚</button></span>
     </div>
-    <div class="now" id="now" hidden></div><button class="shareSong" id="shareSong" hidden>♪ Use this song for everyone</button>
+    <div class="now" id="now" hidden></div><button class="shareSong" id="shareSong" hidden>♪ Use this song in Our year</button>
     <input type="file" id="songFile" accept="audio/*" hidden>
     <audio id="song" loop preload="auto"></audio>
     <div class="deck" id="deck" tabindex="0" aria-roledescription="carousel"></div>
@@ -294,15 +294,17 @@ function slideHtml(s,i){
   if(s.k==='rank')h=h.replace(/<span>([^<]*)<small>/g,'<span>$1<small>').replace(/salvations<\/small>/g,(s.l.includes('sellers')?'cups':'salvations')+'</small>');
   return `<section class="s" aria-label="${i+1} of ${N}" style="color:${c}"><canvas aria-hidden="true"></canvas><div class="mid">${h}</div><div class="grain"></div></section>`;
 }
-const song=$('song'),pick=$('songFile'),mus=$('music'),now=$('now');let hasSong=false;
+const song=(()=>{try{if(window.parent!==window&&window.parent._gpRecapAudio)return window.parent._gpRecapAudio;}catch(e){}return $('song');})(),pick=$('songFile'),mus=$('music'),now=$('now');let hasSong=false;
 /* The song is a file from this phone, kept on this phone (IndexedDB) so it plays every time after the first pick. */
 function songDb(){return new Promise((ok,no)=>{try{const r=indexedDB.open('yr-story',1);r.onupgradeneeded=()=>r.result.createObjectStore('song');r.onsuccess=()=>ok(r.result);r.onerror=()=>no(r.error);}catch(e){no(e);}});}
 async function songKeep(f){try{const db=await songDb();db.transaction('song','readwrite').objectStore('song').put({blob:f,name:f.name},'s');}catch(e){}}
 async function songLoad(){try{const db=await songDb();return await new Promise(ok=>{const q=db.transaction('song').objectStore('song').get('s');q.onsuccess=()=>ok(q.result||null);q.onerror=()=>ok(null);});}catch(e){return null;}}
 function songUse(blob,name){song.src=URL.createObjectURL(blob);hasSong=true;now.textContent='♪ '+String(name||'Praise').replace(/\.[^.]+$/,'');now.classList.remove('ask');mus.setAttribute('aria-label','Play or pause the song');}
-function songPlay(){if(!hasSong)return;song.volume=0;song.play().then(()=>{mus.classList.add('on');let v=0;const up=setInterval(()=>{v=Math.min(.85,v+.05);song.volume=v;if(v>=.85)clearInterval(up);},120);}).catch(()=>{});}
+function songPlay(){if(!hasSong)return;song.loop=true;song.volume=0;song.play().then(()=>{mus.classList.add('on');let v=0;const up=setInterval(()=>{v=Math.min(.85,v+.05);song.volume=v;if(v>=.85)clearInterval(up);},120);}).catch(()=>{songStarted=false;if(!now.classList.contains('ask')){now.textContent=now.textContent.replace(/ · touch for sound$/,'')+' · touch for sound';now.hidden=false;now.style.opacity=1;}});}
+/* plays at once when it can (the tap that opened Our year unlocked the sound); where a browser won't, the first touch starts it */
+function songAuto_(){ if(userOff||!hasSong) return; songStarted=true; songPlay(); }
 /* The song: one picked on this phone (kept here), else the one an admin put in for everyone (getRecap → recapSong, fetched in parts,
-   never in the code — it is someone else's music); with neither, ♪ asks for one. Phones allow sound only after a touch. */
+   never in the code — it is someone else's music); with neither, ♪ asks for one. It plays as soon as it loads (songAuto_). */
 let songStarted=false,userOff=false;
 function songAsk_(){ hasSong=false; now.textContent='♪ Add a song from your phone'; now.classList.add('ask'); now.hidden=false; now.style.opacity=1; }
 mus.onclick=e=>{e.stopPropagation();if(!hasSong){pick.click();return;}if(song.paused){songStarted=true;userOff=false;songPlay();}else{userOff=true;song.pause();mus.classList.remove('on');}};
@@ -311,10 +313,13 @@ pick.onchange=()=>{ const f=pick.files&&pick.files[0]; if(!f) return; songKeep(f
 song.addEventListener('playing',()=>{clearTimeout(now._t);now._t=setTimeout(()=>{now.style.opacity=0;},4500);});
 const kick=()=>{if(!userOff&&hasSong&&song.paused&&!songStarted){songStarted=true;songPlay();}};
 ['pointerdown','touchstart','keydown'].forEach(t=>addEventListener(t,kick,true));
+async function songSrvKept_(meta){try{const db=await songDb();return await new Promise(ok=>{const q=db.transaction('song').objectStore('song').get('srv');q.onsuccess=()=>{const r=q.result;ok(r&&r.at===meta.at&&r.blob?r:null);};q.onerror=()=>ok(null);});}catch(e){return null;}}
+async function songSrvKeep_(blob,meta){try{const db=await songDb();db.transaction('song','readwrite').objectStore('song').put({blob,name:meta.name,at:meta.at},'srv');}catch(e){}}
 async function songFromServer_(A, meta){
+  const k=await songSrvKept_(meta); if(k){ songUse(k.blob, meta.name); now.textContent='♪ '+(meta.name||'Our song'); now.hidden=false; return true; }
   try{ const parts=[]; for(let n=0;n<meta.of;n++){ const r=await call_('recapSong',[A.user,A.pin,n]); if(!r||!r.ok||!r.b64) return false; parts.push(r.b64); }
     const bin=atob(parts.join('')), u=new Uint8Array(bin.length); for(let k=0;k<bin.length;k++) u[k]=bin.charCodeAt(k);
-    songUse(new Blob([u],{type:meta.mime||'audio/mpeg'}), meta.name); now.textContent='♪ '+(meta.name||'Our song')+' · touch for sound'; now.hidden=false; return true; }catch(e){ return false; }
+    const bl=new Blob([u],{type:meta.mime||'audio/mpeg'}); songSrvKeep_(bl,meta); songUse(bl, meta.name); now.textContent='♪ '+(meta.name||'Our song'); now.hidden=false; return true; }catch(e){ return false; }
 }
 /* an admin who picked a song can put it in for everyone (parts of ~1.5 MB) */
 function shareAsk_(f){ const b=document.getElementById('shareSong'); if(!b) return; b.hidden=false; b.onclick=async ev=>{ ev.stopPropagation(); const A=auth_(); if(!A) return;
@@ -322,7 +327,7 @@ function shareAsk_(f){ const b=document.getElementById('shareSong'); if(!b) retu
   try{ const buf=new Uint8Array(await f.arrayBuffer()); let bin=''; for(let k=0;k<buf.length;k+=0x8000) bin+=String.fromCharCode.apply(null,buf.subarray(k,k+0x8000));
     const all=btoa(bin), size=1500000, of=Math.ceil(all.length/size);
     for(let n=0;n<of;n++){ const r=await call_('recapSongSave',[A.user,A.pin,n,of,all.slice(n*size,(n+1)*size),f.name.replace(/\.[^.]+$/,''),f.type||'audio/mpeg']); if(!r||!r.ok) throw new Error(r&&r.err||'x'); }
-    b.textContent='✓ Everyone hears this song now'; }catch(e){ b.textContent='Couldn’t share it — try again'; b.disabled=false; } }; }
+    b.textContent='✓ Our year plays this song now'; }catch(e){ b.textContent='Couldn’t share it — try again'; b.disabled=false; } }; }
 let slides=BASE,N=0,cur=0,playing=false,t0=performance.now();
 const DUR=7000;
 function build(list){
@@ -357,7 +362,7 @@ deck.addEventListener('touchstart',e=>{const t=e.touches[0];sx=t.clientX;sy=t.cl
 deck.addEventListener('touchend',e=>{const t=e.changedTouches[0],dx=t.clientX-sx,dy=t.clientY-sy;
   if(Math.max(Math.abs(dx),Math.abs(dy))<45)return;swiped=true;const fwd=Math.abs(dy)>Math.abs(dx)?dy<0:dx<0;start_();go(fwd?cur+1:cur-1);});
 let wl=0;deck.addEventListener('wheel',e=>{e.preventDefault();if(Math.abs(e.deltaY)<12)return;const n=performance.now();if(n-wl<900)return;wl=n;start_();go(e.deltaY>0?cur+1:cur-1);},{passive:false});
-/* no autoplay: a screen stays until you move on; the first touch only starts the song */
+/* the screens don't move on by themselves; the song starts as the year opens (or on the first touch where a browser won't let it) */
 function start_(){if(!songStarted&&hasSong&&song.paused){songStarted=true;songPlay();}}
 (function tick(now){if(playing){const p=(now-t0)/DUR;if(p>=1){if(cur<N-1)go(cur+1);else{playing=false;setPlay();}}else paintBar(p);}else paintBar(1);requestAnimationFrame(tick);})(performance.now());
 function setPlay(){$('play').textContent=playing?'❚❚':'▶';$('play').setAttribute('aria-label',playing?'Pause':'Play');}
@@ -387,8 +392,9 @@ let rz=0;addEventListener('resize',()=>{clearTimeout(rz);rz=setTimeout(()=>{deck
     if(!Object.keys(MIN).length) $('bMin').hidden=true;
     note.textContent='From the YWAM GP app · what was logged in '+YEAR;
     build(BASE);
-    const kept=await songLoad(); if(kept && kept.blob){ songUse(kept.blob, kept.name); now.textContent='♪ '+String(kept.name||'').replace(/\.[^.]+$/,'')+' · touch for sound'; now.hidden=false; }
-    else if(!(X.song && X.song.of && await songFromServer_(A, X.song))) songAsk_();
+    /* the song an admin put in for everyone comes first; one picked on this phone only where there is none */
+    if(X.song && X.song.of && await songFromServer_(A, X.song)) songAuto_();
+    else { const kept=await songLoad(); if(kept && kept.blob){ songUse(kept.blob, kept.name); now.textContent='♪ '+String(kept.name||'').replace(/\.[^.]+$/,''); now.hidden=false; songAuto_(); } else songAsk_(); }
   }catch(e){ BASE=[{k:'line',glow:'rings',c:'coral',l:'No connection',sm:'Our year opens once you are online.'}]; build(BASE); }
 })();
 }

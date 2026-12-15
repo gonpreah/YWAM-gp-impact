@@ -3118,10 +3118,17 @@ Andrew made (one line or number a screen, swipe or tap on, a progress bar), now 
   students, outreach teams / volunteers / hours, the Cafe's cups (the till's report, else the weeks'), check-ins and the health score.
   A screen with nothing to say is left out. "A ministry" (`#bMin`) gives each ministry with numbers its own story (`minStories_`); the
   Cafe's has its best sellers and profit from the till report.
-- **The song is never in the code** (it is someone else's music): one picked on the phone is kept there (IndexedDB), else the one an admin
-  put in for everyone — an admin who picks a song gets **♪ Use this song for everyone** (`#shareSong`) → `recapSongSave(user, pin, part,
+- **The song is never in the code** (it is someone else's music): the one an admin put in comes first (Dec 2026, Andrew: "use the song
+  that I posted … auto play"), else one picked on the phone (IndexedDB) — an admin who picks a song gets **♪ Use this song in Our year**
+  (`#shareSong`) → `recapSongSave(user, pin, part,
   of, b64, name, mime)` (admins; parts of ≤1.6 MB base64, ≤8, audio only; the last part makes it live) into `recapSong:meta` /
-  `recapSong:<n>`; signed-in beta testers read it back with `recapSong(user, pin, part)`. With neither, ♪ asks for a song.
+  `recapSong:<n>`; signed-in beta testers read it back with `recapSong(user, pin, part)` (so while `recap` is in beta only testers hear it).
+  With neither, ♪ asks for a song. The server's song is kept on the phone by its stamp (`getRecap`'s `song.at`, IndexedDB key `srv`), so
+  the next open needs no download.
+- **It plays by itself**: the ☰ tap that opens Our year unlocks one `<audio>` in the app (`recapOpen_` plays a moment of silence inside the
+  tap — iPhones allow sound only that way — as `window._gpRecapAudio`; closing stops it, `recapAudioStop_`), and recap.html plays the song
+  through it as soon as it loads (`songAuto_`; its own `#song` only when opened on its own). Where a browser still says no, the first touch
+  starts it ("· touch for sound").
 - tests/test-recap.mjs. Khmer §280 (the story's own words are English for now).
 
 ## Beta: new parts for leaders and admins first (teams/59-beta.js; api.js "Beta", Dec 2026, Uriah)

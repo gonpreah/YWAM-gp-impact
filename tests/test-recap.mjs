@@ -101,6 +101,8 @@ const base = 'http://127.0.0.1:' + srv.address().port;
 const browser = await chromium.launch({ executablePath: CHROMIUM });
 const ctx = await browser.newContext({ viewport: { width: 390, height: 844 } });
 await ctx.route(/fonts\.(googleapis|gstatic)\.com/, (rt) => rt.abort());
+// count play() calls (the test's song isn't real audio, so a real play would fail)
+await ctx.addInitScript(() => { HTMLMediaElement.prototype.play = function () { window.__plays = (window.__plays || 0) + 1; return Promise.resolve(); }; });
 const page = await ctx.newPage();
 const errors = [];
 page.on('pageerror', (e) => errors.push(String(e)));
@@ -118,12 +120,23 @@ ok('… the Cafe’s cups from its till report, not the 50 the weeks counted', /
 ok('… the children: LTN’s average and YDC’s youth', /24/.test(all) && /children in our community schools/.test(all));
 ok('… and it ends with the summary', /To God be the glory/.test(all));
 ok('the song that was put in is fetched for it', await page.evaluate(() => !!document.getElementById('song').src && /Our song/.test(document.getElementById('now').textContent)));
+ok('… and it plays by itself as the year opens, no touch needed', await page.evaluate(() => (window.__plays || 0) > 0));
+
 await page.click('#bMin'); await page.waitForTimeout(300);
 const opts = await page.$$eval('#minSel option', (o) => o.map((x) => x.textContent));
 ok('a ministry’s own story: the ministries with numbers', opts.includes('Cafe') && opts.includes('Outreach Teams'), opts.join());
 await page.selectOption('#minSel', 'Cafe'); await page.waitForTimeout(300);
 const cafe = await page.$eval('#deck', (e) => e.textContent);
 ok('… the Cafe’s has its best sellers from the till (Ice, then Hot) and the profit', /Best sellers/.test(cafe) && /Ice/.test(cafe) && /\$2,000/.test(cafe), cafe.slice(0, 300));
+// Opened from the app: the app's tap unlocked one <audio> (window._gpRecapAudio) and the story plays the song through it
+await ctx.route(base + '/host.html', (rt) => rt.fulfill({ contentType: 'text/html', body: '<!doctype html><body><script>window._gpRecapAudio=new Audio();</script><iframe id="f" src="recap.html?year=' + Y + '" style="width:390px;height:800px"></iframe></body>' }));
+await page.goto(base + '/host.html');
+await page.waitForFunction(() => { const a = window._gpRecapAudio; return a && /^blob:/.test(a.src || ''); }, null, { timeout: 10000 }).catch(() => {});
+ok('opened from the app, the song plays through the app’s unlocked audio', await page.evaluate(() => /^blob:/.test(window._gpRecapAudio.src || '') && window._gpRecapAudio.loop === true));
+{ const kd = await page.evaluate(() => new Promise((ok_) => { const r = indexedDB.open('yr-story', 1); r.onsuccess = () => { const q = r.result.transaction('song').objectStore('song').get('srv'); q.onsuccess = () => ok_(JSON.stringify(q.result && { at: q.result.at, blob: !!q.result.blob, name: q.result.name })); q.onerror = () => ok_('err ' + q.error); }; r.onerror = () => ok_('open ' + r.error); })); ok('… and its own copy is kept on the phone, so the next open needs no download', /"blob":true/.test(kd) && /"at":"/.test(kd), kd); }
+// the app's own opener unlocks it inside the tap and stops it on close
+const beta = fs.readFileSync(path.join(PUBLIC, 'teams/59-beta.js'), 'utf8');
+ok('the app unlocks the sound in the tap that opens Our year, and stops it on close', /window\._gpRecapAudio=au/.test(beta) && /var close=function\(\)\{ recapAudioStop_\(\);/.test(beta));
 ok('no page errors', errors.length === 0, errors.join(' | '));
 await browser.close(); srv.close();
 console.log('\n' + pass + ' passed, ' + fail + ' failed');
