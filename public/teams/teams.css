@@ -7496,3 +7496,21 @@ body:has(#lmRun.lfRun) .mmTabs, body:has(#lmRun.lfRun) #lwTileBack, body:has(#lm
 .lfRun .lmNav{ position:sticky; bottom:0; z-index:4; background:var(--bg); padding:10px 0 calc(10px + env(safe-area-inset-bottom)); margin-top:14px; border-top:1px solid var(--border); }
 .lfSum{ grid-template-columns:1fr; } .lfSumWord{ text-align:left; }
 .lfFold{ margin:12px 0 0; } .lfFold > summary{ cursor:pointer; font-weight:700; padding:10px 0; color:var(--ink); }
+/* YDC in beta: the Dashboard first (end of teams/24-school.js ydHomeHtml_) */
+.ydSteps { margin:0 0 10px; padding-left:22px; color:var(--muted); font-size:14px; line-height:1.5; }
+.ydHomeRow { align-items:center; }
+.ydHomeRow .btn.small { pointer-events:none; }
+.ydHomeRow.done { opacity:.85; }
+.ydOk { color:var(--good); font-weight:700; font-size:14px; }
+#ydJobs .mmTools { margin:0; }
+.ydStartList { margin:0; padding-left:0; list-style:none; display:flex; flex-direction:column; gap:8px; }
+.ydStartList li { display:flex; align-items:center; justify-content:space-between; gap:10px; padding:8px 0; border-top:1px solid var(--line); }
+.ydStartList li:first-child { border-top:0; }
+.ydStartList li.done span { color:var(--muted); }
+#ydtLink { margin:0 0 10px; }
+#ydtLink .schBtnRow .btn { text-decoration:none; }
+/* A team's kids, as boys and girls with their total (Dec 2026) */
+.kidsGroup{ margin:10px 0; padding:10px 12px; border:1px solid var(--line); border-radius:12px; }
+.kidsHead{ font-weight:700; font-size:14px; margin:0 0 4px; }
+.kidsTot{ margin-top:6px; font-size:14px; color:var(--muted); }
+.kidsTot b{ color:var(--ink); }

@@ -322,7 +322,18 @@ const noSideways = p => p.evaluate(() => document.documentElement.scrollWidth <=
   // YDC like its own app: Students and the Level test beside Today and Grades
   await page.click('#schBack').catch(() => {}); await page.evaluate(() => { S.schForm = null; S.schPage = null; render(); }); await wait(page, 200);
   const tops = await page.$$eval('.mmTabs .gtTab', b => b.map(x => x.textContent.trim()));
-  ok('YDC’s tabs read like its own app: Today · Students · Grades · Level test · Finance', ['Today', 'Students', 'Grades', 'Level test'].every(x => tops.indexOf(x) > -1) && tops.indexOf('Students') < tops.indexOf('Grades'), tops.join(' | '));
+  ok('YDC’s tabs, condensed: Dashboard · Class · Grades · Students · Our tools (Dec 2026)', tops.slice(0, 5).join('|') === 'Dashboard|Class|Grades|Students|Our tools', tops.join(' | '));
+  await mmGo(page, 'mmtools'); await page.waitForSelector('#mmTools');
+  const toolKeys = await page.$$eval('#mmTools [data-mmtab]', b => b.map(x => x.getAttribute('data-mmtab')));
+  ok('… the Level test, Tests, Payments and Finance are Our tools, Finance last', ['scplace', 'sctest', 'scpay'].every(k => toolKeys.indexOf(k) > -1) && (toolKeys.indexOf('yfin') === -1 || toolKeys.indexOf('yfin') === toolKeys.length - 1), toolKeys.join(','));
+  // the Dashboard comes first, with today's classes to take the roll for
+  await page.click('.mmTabs .gtTab:first-child'); await wait(page, 400);
+  ok('the Dashboard opens on what to do today: each class with its roll', !!(await page.$('#ydHome [data-ydgoroll]')) && !!(await page.$('#ydJobs')) && !!(await page.$('#ydMonth')), await page.$eval('#main', e => e.innerText.slice(0, 300)));
+  if (process.env.YD_SHOTS) await page.screenshot({ path: process.env.YD_SHOTS + '/ydc-dash.png', fullPage: true });
+  const firstCls = await page.$eval('#ydHome [data-ydgoroll]', b => b.getAttribute('data-ydgoroll'));
+  await page.click('#ydHome [data-ydgoroll]'); await wait(page, 400);
+  ok('… a tap on a class opens its roll on the Class tab, with the steps', !!(await page.$('#schRoll')) && !!(await page.$('#ydRollSteps')) && (await page.$eval('[data-scrollclass].on', b => b.getAttribute('data-scrollclass'))) === firstCls);
+  ok('it fits a phone', await noSideways(page));
   await mmGo(page, 'scstu'); await page.waitForSelector('#schStudents');
   ok('Students: the level chips (the levels we run first), no class chips', !!(await page.$('#ydLevels [data-ydlevel="5"]')) && !!(await page.$('#ydLevels [data-ydlevel="9"]')) && !(await page.$('[data-scclassf]')));
   await page.click('#schAddStu'); await page.waitForSelector('#schForm');
@@ -356,6 +367,7 @@ const noSideways = p => p.evaluate(() => document.documentElement.scrollWidth <=
   const tst = mem['ydcTest:' + KEY].test;
   ok('the test is saved', tst.questions.length === 3 && tst.title === 'YDC placement' && tst.bands.length === 2 && tst.show === true);
   await page.click('#ydtLinkOpen'); await page.waitForSelector('#ydtUrl'); await wait(page, 600);
+  if (process.env.YD_SHOTS) await page.screenshot({ path: process.env.YD_SHOTS + '/ydc-link.png', fullPage: true });
   const url = await page.$eval('#ydtUrl', e => e.value);
   ok('a link for students, with its QR code', /\/ydctest\.html\?t=[0-9a-f]{32}$/.test(url) && !!(await page.$('#ydtQr svg')), url);
   // a student takes it

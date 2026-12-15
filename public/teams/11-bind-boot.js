@@ -407,6 +407,7 @@ function bindAway(){
     document.querySelectorAll('[data-tfr]').forEach(function(inp){
       inp.oninput=function(){ if(S.teamForm) S.teamForm.reached[inp.getAttribute('data-tfr')]=inp.value; };
     });
+    if(typeof bindKidsGroups_==='function') bindKidsGroups_();
     var tcb=document.getElementById('teamCancelBtn');
     if(tcb) tcb.onclick=function(){ S.teamForm=null; render(); };
     var tsb=document.getElementById('teamSaveBtn');
