@@ -343,6 +343,14 @@ ok('… with List, Week and Month', (await page.$$('#toLook [data-tolook]')).len
 /* 12-hour times, and where the day is now (Dec 2026, Andrew: "can you not do military time … a line showing where they're at in the time of the day") */
 ok('times are 12-hour, not military', /9:00\s?AM\s?–\s?11:00\s?AM/.test(await txt(page, '.toDay.today .toTime')) && !/09:00/.test(await txt(page, '#main')), await txt(page, '.toDay.today .toTime'));
 ok('… today’s list has a “Now” line in its place', !!(await page.$('.toDay.today #toNowRow')) && /Now ·/.test(await txt(page, '#toNowRow')));
+/* the list opens where the day is (Dec 2026, Andrew: "show it at where the line is currently. Not having to scroll down to see it") */
+{ const keep = await page.evaluate(() => JSON.stringify(S.tapp.outreach.visits));
+  await page.evaluate(() => { const v = S.tapp.outreach.visits; for (let i = 14; i >= 1; i--) { const d = orAddDays_(todayStr(), -i); v.push({ date: d, from: '09:00', to: '11:00', ministry: 'Visit ' + i, location: 'Place ' + i, note: 'A note for the day' }); }
+    window.scrollTo(0, 0); delete OR_LIST_SEEN.to; render(); });
+  await page.waitForTimeout(1200);
+  const r = await page.evaluate(() => { const e = document.getElementById('toNowRow').getBoundingClientRect(); return { top: e.top, bottom: e.bottom, h: innerHeight, y: scrollY }; });
+  ok('… the list opens at the Now line, not at the first day of the stay', r.y > 200 && r.top > 0 && r.bottom < r.h, JSON.stringify(r));
+  await page.evaluate(k => { S.tapp.outreach.visits = JSON.parse(k); window.scrollTo(0, 0); render(); }, keep); }
 await page.click('[data-tolook="week"]'); await page.waitForSelector('#toWeek', { timeout: 5000 });
 ok('Week: the team’s week, each thing a block at its time, in a box that scrolls both ways', (await page.$$('#toWeek .toBlock')).length >= 1 && /GP Music/.test(await txt(page, '#toWeek')) && await page.$eval('#toWkBox', b => getComputedStyle(b).overflowY) === 'auto');
 { const nm = Number(new Date(Date.now() + 7 * 3600e3).toISOString().slice(11, 13));
