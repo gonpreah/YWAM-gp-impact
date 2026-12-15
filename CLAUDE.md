@@ -1779,6 +1779,10 @@ schedules move into the app (nothing is written to Google).
   often taken for something else. A tap is still a tap (a slide swallows the click after it, `_orPanEnd`); a held visit still drags (the slide
   stands aside while `.orBlock.dragging`); two fingers still pinch; a mouse keeps the browser's own scrolling. tests/test-outreach-ui.mjs
   (real touches through CDP).
+- **Smoother** (Dec 2026, Andrew: "scrolling and sliding … it's glitchy"): `orPan_` gathers the finger's movement and puts it on the
+  week once a frame (it was every touch event); a slide that sets off up or down (or sideways) stays that way (`P.lock`, 1.6 : 1), so the
+  week no longer wobbles; the glide's speed is measured over the last 100 ms and slows by time (`OR_PAN_DECEL` 0.998 a millisecond, as an
+  iPhone's own; `OR_PAN_VMAX`), the same at 60 or 120 frames a second; only the finger, never the glide, carries on to the page.
 - **☰ Coming up and the Now line** (Dec 2026, Andrew: "in the outreach teams my ministry section … a list of what coming … different color
   coordination with the different teams. and show a line in wheres its at in the time of day"): the calendar has **Month · Week · Coming up**
   (`S.or.cview='list'`, `orCalListHtml_`, `#orCalList`): the ticked teams' visits from today, day by day (empty days left out, arrivals and

@@ -796,6 +796,11 @@ ok('the week opens on the first visit’s hour, not on 7:00', await page.$eval('
     await drag(at.x, at.y + 120, at.x - 150, at.y, 10, 150); await page.waitForTimeout(200);
     const p1 = await page.$eval('#orCwScroll', b => ({ l: b.scrollLeft, t: b.scrollTop }));
     ok('… a finger that lands on a visit slides the week sideways and down', p1.l >= 130 && p1.t >= 100 && !(await page.$('#orSheet')), JSON.stringify(p1));
+    /* smoother (Dec 2026, Andrew: "glitchy"): a slide that sets off up or down stays up or down — no wobble sideways */
+    { const q0 = await page.$eval('#orCwScroll', b => ({ l: b.scrollLeft, t: b.scrollTop }));
+      await drag(at.x, at.y + 10, at.x - 22, at.y - 90, 8, 150); await page.waitForTimeout(200);
+      const q1 = await page.$eval('#orCwScroll', b => ({ l: b.scrollLeft, t: b.scrollTop }));
+      ok('… a slide up with a little sideways in it moves the week up only', q1.l === q0.l && q1.t - q0.t >= 80, JSON.stringify([q0, q1])); }
     await drag(at.x + 100, at.y, at.x - 20, at.y, 4, 0); await page.waitForTimeout(500);
     const p2 = await page.$eval('#orCwScroll', b => b.scrollLeft);
     ok('… a flick glides on after the finger lets go', p2 - p1.l > 160, JSON.stringify([p1.l, p2]));
