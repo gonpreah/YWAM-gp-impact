@@ -20,6 +20,8 @@ var HM_TX = {
   qEmpty:{en:'',km:''},
   mine:{en:'My rocks',km:'ថ្មធំរបស់ខ្ញុំ'},
   named:{en:'With my name on them',km:'ដែលមានឈ្មោះខ្ញុំ'},
+  baseT:{en:'🏛 {campus}’s rocks · Q{q}',km:'🏛 ថ្មធំរបស់ {campus} · Q{q}'},
+  baseAll:{en:'Open the leadership rocks ›',km:'បើកថ្មធំរបស់ក្រុមដឹកនាំ ›'},
   fromGame:{en:'From your life game: {text}',km:'ពីហ្គេមជីវិតរបស់អ្នក៖ {text}'},
   useIt:{en:'Make it a rock',km:'ធ្វើវាជាថ្មធំ'},
   wT:{en:'🗓 This week',km:'🗓 សប្តាហ៍នេះ'},
@@ -50,11 +52,22 @@ function hmGameQuest_(){ var G=(S.lg && S.lg.d) || (S.lifeQ ? { q:S.lifeQ } : nu
   var title=String(x.why || (typeof lgGameName_==='function' ? lgGameName_(x.game) : x.game) || '').trim().slice(0, 120); if(!title) return null;
   if(hmMyRocks_().some(function(r){ return r.title===title; })) return null;
   return { title:title, note:x.game && typeof lgGameName_==='function' ? '🎮 '+lgGameName_(x.game) : '' }; }
+/* the base's rocks this quarter — the leadership team's own, on my campus — for everyone who leads: Campus Leadership and
+   whoever leads a ministry (Dec 2026, Uriah: "push the base Q4 rocks into all of our leaders' home page"). The ones with my
+   name on them are already listed above, so they are left out here. */
+function hmIsLeader_(){ var me=S.me||{}; return me.dept===BL_DEPT || (Array.isArray(me.leads) && me.leads.length>0); }
+function hmBaseRocks_(){ if(!hmIsLeader_()) return []; var Q=rkQ_('now');
+  return rocksAll_().filter(function(r){ return r.campus===S.me.campus && r.dept===BL_DEPT && !r.ministry && r.year===Q.year && r.q===Q.q && r.owner!==S.me.id; }); }
+function hmBaseHtml_(){ var list=hmBaseRocks_(); if(!list.length) return ''; var Q=rkQ_('now'), cl=S.me.dept===BL_DEPT;
+  return '<div id="hmBase"><div class="hmSub">'+esc(hm_('baseT',{campus:campusShort(S.me.campus), q:Q.q}))+' <span class="hint">'+esc(gpT('{d} of {n} on track',{d:rkOnTrack_(list), n:list.length}))+'</span></div>'+
+    list.map(function(r){ return rockHtml_(r, { edit:cl && rkCanWrite_(r.campus, r.dept, ''), who:true }); }).join('')+
+    (cl ? '<button class="linkbtn inline" id="hmBaseOpen" style="margin-top:8px">'+esc(hm_('baseAll'))+'</button>' : '')+'</div>'; }
 function hmQuarterHtml_(){ var Q=rkQ_('now'), mine=hmMyRocks_(), named=hmNamedRocks_();
   var h='<div class="card hmCard" id="hmQuarter"><div class="hmHead"><b>'+esc(hm_('qT',{q:Q.q}))+'</b>'+(mine.length ? '<span class="hint">'+esc(gpT('{d} of {n} on track',{d:rkOnTrack_(mine), n:mine.length}))+'</span>' : '')+'</div>';
   var gq=hmGameQuest_(); if(gq && mine.length<ME_ROCK_MAX) h+='<div class="hmSuggest" id="hmGameRock"><span>'+esc(hm_('fromGame',{text:gq.title}))+'</span><button class="btn small" id="hmUseGame">'+esc(hm_('useIt'))+'</button></div>';
   h+=rkGroupHtml_({ campus:S.me.campus, dept:ME_ROCK, ministry:'', rocks:mine, title:esc(hm_('mine')), edit:true, cap:ME_ROCK_MAX, who:false, empty:hm_('qEmpty',{q:Q.q}) }).replace('class="card rkGroup"', 'class="rkGroup hmRocks"').replace(esc(t('A rock: one thing that must get done this quarter')), esc(t('Add a rock')+'…'));
   if(named.length) h+='<div class="hmSub">'+esc(hm_('named'))+'</div>'+named.map(function(r){ return rockHtml_(r, { edit:rkCanWrite_(r.campus, r.dept, r.ministry||''), where:t(r.ministry||r.dept) }); }).join('');
+  h+=hmBaseHtml_();
   if(typeof msRockStarsHtml_==='function') h+=msRockStarsHtml_(mine.concat(named));   // a leader's stars: these go to the leadership team's rocks (60-homew.js)
   return h+'</div>'; }
 
@@ -110,6 +123,7 @@ function homeFocusHtml_(){
 /* ---------- binding ---------- */
 function bindHome_(){ if(!hmOn_() || S.view!=='week') return; var $=function(id){ return document.getElementById(id); };
   if(typeof bindMyScore_==='function') bindMyScore_();   // a leader's stars and goals (60-homew.js)
+  var hbo=$('hmBaseOpen'); if(hbo) hbo.onclick=function(){ gpTap(); S.mmTab='okr'; S.view='ministry'; render(); window.scrollTo(0,0); };
   var ug=$('hmUseGame'); if(ug) ug.onclick=function(){ var gq=hmGameQuest_(), Q=rkQ_('now'); if(!gq) return;
     rkCall_('saveRock', { campus:S.me.campus, dept:ME_ROCK, ministry:'', title:gq.title, owner:S.me.id, year:Q.year, q:Q.q, status:'on', note:gq.note }, function(){ if(typeof gpConfetti==='function') gpConfetti(); }); };
   document.querySelectorAll('[data-hmtick]').forEach(function(c){ c.onchange=function(){ var id=c.getAttribute('data-hmtick'); if(!c.checked) return;

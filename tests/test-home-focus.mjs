@@ -133,6 +133,15 @@ try {
   ok('My Home in order: the quarter, the week’s goals, today, then my ministry', order.join() === 'hmQuarter,sec-goals,hmToday,hmMinistry', order.join());
   const q = await page.$eval('#hmQuarter', e => e.innerText);
   ok('this quarter shows my own rocks', /Read through the Gospels/.test(q) && /Five/.test(q), q.slice(0, 160));
+  /* the base's rocks on every leader's My Home */
+  ok('someone who leads nothing has no base rocks on My Home', !(await page.$('#hmBase')));
+  await call('saveRock', ['vuthy', '1234', { campus: 'siemreap', dept: 'Campus Leadership', ministry: '', owner: '', title: 'Open the new house' }]);
+  await call('saveRock', ['bopha', '1234', { campus: 'poipet', dept: 'Campus Leadership', ministry: '', owner: '', title: 'Poipet only rock' }]);
+  { const L = await open('vuthy'); const tx = await L.page.$eval('#hmBase', e => e.innerText).catch(() => '');
+    ok('a leader sees the base’s rocks for this quarter on My Home, their own campus only', /Open the new house/.test(tx) && !/Poipet only/.test(tx) && /on track/i.test(tx), tx.slice(0, 160));
+    ok('… with a way to the leadership rocks', !!(await L.page.$('#hmBaseOpen')));
+    if (process.env.HF_SHOTS) await L.page.screenshot({ path: process.env.HF_SHOTS + '/leader-home.png', fullPage: true });
+    await L.ctx.close(); }
   ok('today shows what is due', /Call the printer/.test(await page.$eval('#hmToday', e => e.innerText)) && !(await page.$('#hmToday #sec-habits')));
   ok('the habit row is back in the dashboard card, its habits as small circles', !!(await page.$('.myHero .dashRow[data-dashrow="habits"] #sec-habits.dhSleek')) && (await page.$$('.myHero #sec-habits .dhBtn .dhDot')).length > 0 && !(await page.$('.myHero #dashWidgets')));
   const dot = await page.$eval('.myHero #sec-habits .dhDot', e => { const r = e.getBoundingClientRect(); return { w: Math.round(r.width), h: Math.round(r.height), br: getComputedStyle(e).borderRadius }; });

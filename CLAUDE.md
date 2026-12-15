@@ -6338,6 +6338,12 @@ tab instead of health." This replaces "My Home — the layout" and the dashboard
   one?, other days, Streaks, Choose); each habit a 42px circle (`.dhDot`) with its icon, its name under it (two lines) and its streak
   as a small badge on the circle's corner (`.dhStreak`, `🔥n`; a times-a-week habit's badge "2/3" and its week as a ring round the circle, `.dhDot.ring`), filled green with a ✓ (`.dhTick`) while done — the same `[data-habit]` tap, confetti and all. A test that clicks an extra
   opens `#dhMore` first. Rocks stay as they are. A thin line (`--onDarkBorder`) separates the card's parts — apps, this week's schedule, habits — as the base already had. tests/test-home-focus.mjs (`HF_SHOTS=<folder>` saves pictures). Khmer §264.
+- **The base's rocks on every leader's My Home** (Dec 2026, Uriah: "push the base Q4 rocks into all of our leaders' home page"): in
+  🪨 Qn rocks, under my own and the ones with my name, **🏛 {campus}'s rocks · Qn** (`hmBaseHtml_`, `#hmBase`, `hmBaseRocks_`): the
+  leadership team's own rocks of my campus this quarter (dept Campus Leadership, no ministry; mine are already listed above), "n of m on
+  track", each with its owner. For `hmIsLeader_()` — Campus Leadership and anyone who leads a ministry; Campus Leadership can move the
+  slider there and has **Open the leadership rocks ›** (`#hmBaseOpen`), a ministry's leader reads. From the boot's `rocks`; nothing new
+  fetched. The beta Rocks widget's page is the same section. tests/test-home-focus.mjs.
 - **`HOME_FOCUS`** (56-home.js) false — or `gp-home-classic` on the phone — gives My Home as it was (widgets, the habit row, Health
   in the bar). test-quick-apps-ui and test-home-layout-ui set it to test the card's editing; a test opening Health uses
   `openHealth(page)` from tests/env.mjs. tests/test-home-focus.mjs. Khmer: inline {en, km} in `HM_TX`. sw.js SHELL v67.
