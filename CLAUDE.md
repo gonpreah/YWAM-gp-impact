@@ -7569,6 +7569,10 @@ Azure's key in Netlify is refused (every word answers 503), so the books are rec
   and the run ends with no kick and no book skipped; a run before then asks nothing; the hourly `bookJobNudge_` carries on after it.
   Admin → Book audio says until when (`#baWait`) with **Try again now** (`resume` clears it). Recording the whole Library needs the
   Gemini key on a paid (billing) tier.
+- **Khmer read its instructions aloud** (Dec 2026, Uriah: "the Khmer books are reading the prompt first"): Khmer was still asked with a
+  sentence before the text; it now has English's layout (`gemPrompt`: DIRECTOR'S NOTES, then `#### TRANSCRIPT`). Each language's way of
+  asking has its own number in a Gemini page's hash (`GEM_PROMPT_LANG`, `pageVoiceKey`), so every Khmer page records again on the next
+  Record (the spoken sentence is inside the old MP3s) and no English page does. A new Khmer voice costs nothing more: it re-records the same pages.
 - **The player bar** (Dec 2026, Uriah: "speed it up and everything"): while a recording plays, a bar at the bottom of the reader
   (`libPlayerBar_`, `#libPlayer`, put in after the render): ⟲ 15 s (`#libBack15`; at a screen's start, the end of the one before),
   a slider of where it is on that screen with the time gone and left (`#libSeek`, `#libTNow` / `#libTEnd`), ⟳ 15 s (`#libFwd15`;

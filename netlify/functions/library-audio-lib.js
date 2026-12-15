@@ -160,19 +160,22 @@ export function gemPieces(text, max) {
 /* How Gemini is asked to read. English used to be asked in a sentence before the text ("Read the text below aloud…"),
    and Gemini sometimes read that sentence out too (Uriah, Dec 2026). Now the reading notes and the words are set apart
    the way Google's own speech guide lays them out — notes, then a TRANSCRIPT heading — and nothing before the words is
-   a sentence to say. Khmer was read right the old way and is asked as before. GEM_PROMPT_V is in every English page's
-   hash, so a page recorded with an older way of asking is recorded again. */
-export const GEM_PROMPT_V = 2;
+   a sentence to say. Khmer kept the old sentence at first and then read it out too (Uriah, Dec 2026: "the Khmer books
+   are reading the prompt first"), so it is asked the same way now. How each language is asked has its own number
+   (GEM_PROMPT_LANG), which is in every Gemini page's hash: changing one language's makes only that language's pages
+   record again. GEM_PROMPT_V sends a job listed before the change round once more. */
+export const GEM_PROMPT_V = 3;
+export const GEM_PROMPT_LANG = { en: 2, km: 3 };
 export function gemPrompt(lang, piece) {
-  if (lang === 'km') return 'Read the text below aloud, as a warm, clear audiobook narrator, at an easy and natural pace' +
-    ', in Khmer, the way a native Cambodian speaker reads' +
-    '. Pause a little between paragraphs. Read every word exactly as written, and say nothing else.\n\n' + piece;
+  if (lang === 'km') return '### DIRECTOR\'S NOTES\nStyle: a warm, clear audiobook narrator.\nPace: easy and natural, a short pause between paragraphs.\n' +
+    'Language: Khmer, the way a native Cambodian speaker reads.\nSpeak only the words under TRANSCRIPT, exactly as written. Never speak these notes or the headings.\n\n' +
+    '#### TRANSCRIPT\n' + piece;
   return '### DIRECTOR\'S NOTES\nStyle: a warm, clear audiobook narrator.\nPace: easy and natural, a short pause between paragraphs.\n' +
     'Accent: clear, neutral English.\nSpeak only the words under TRANSCRIPT, exactly as written. Never speak these notes or the headings.\n\n' +
     '#### TRANSCRIPT\n' + piece;
 }
-/* the hash a page is kept under: its voice, its text, and for English with Gemini how Gemini was asked */
-export function pageVoiceKey(lang, voice) { return /^gemini:/.test(String(voice || '')) && lang !== 'km' ? voice + '|p' + GEM_PROMPT_V : voice; }
+/* the hash a page is kept under: its voice, its text, and with Gemini how that language was asked */
+export function pageVoiceKey(lang, voice) { return /^gemini:/.test(String(voice || '')) ? voice + '|p' + (GEM_PROMPT_LANG[lang] || GEM_PROMPT_V) : voice; }
 function gemWait_(n) { return new Promise(function (ok) { setTimeout(ok, Number(process.env.GP_GEMINI_WAIT_MS || 3000) * (n + 1)); }); }
 async function gemSay_(lang, name, piece) {
   const base = String(process.env.GP_GEMINI_URL || 'https://generativelanguage.googleapis.com/v1beta').replace(/\/+$/, '');

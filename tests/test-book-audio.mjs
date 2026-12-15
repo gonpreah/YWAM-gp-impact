@@ -91,8 +91,8 @@ gem.length = 0;
 const mp3 = await lib.synthesize('km', 'gemini:Kore', 'សួស្តី។\n\nអរគុណ។');
 ok('Gemini’s voice gives an MP3', mp3.length > 500 && mp3[0] === 0xFF && (mp3[1] & 0xE0) === 0xE0, mp3.length + ' bytes');
 ok('… the key only in Gemini’s header, never in the address', gem[0].headers['x-goog-api-key'] === 'gem-secret-123' && !/gem-secret/.test(gem[0].url));
-ok('… asked to read it word for word as an audiobook narrator, in Khmer, in the voice chosen',
-  /audiobook narrator/.test(gem[0].body.contents[0].parts[0].text) && /Khmer/.test(gem[0].body.contents[0].parts[0].text) && /អរគុណ/.test(gem[0].body.contents[0].parts[0].text) &&
+ok('… asked to read it word for word as an audiobook narrator, in Khmer, in the voice chosen — notes, then TRANSCRIPT, no sentence to read out first',
+  !/Read the text below/.test(gem[0].body.contents[0].parts[0].text) && /#### TRANSCRIPT\nសួស្តី/.test(gem[0].body.contents[0].parts[0].text) && /audiobook narrator/.test(gem[0].body.contents[0].parts[0].text) && /Khmer/.test(gem[0].body.contents[0].parts[0].text) && /អរគុណ/.test(gem[0].body.contents[0].parts[0].text) &&
   gem[0].body.generationConfig.speechConfig.voiceConfig.prebuiltVoiceConfig.voiceName === 'Kore');
 gemBusy = 2; gem.length = 0;
 await lib.synthesize('en', 'gemini:Charon', 'Hello.');
@@ -100,8 +100,8 @@ ok('a busy Gemini (429) is waited for and asked again', gem.length === 3);
 { const t = gem[gem.length - 1].body.contents[0].parts[0].text;
   ok('English is asked with notes and a TRANSCRIPT heading, never a sentence to read out first',
     /#### TRANSCRIPT\nHello\.$/.test(t) && !/Read the text below/.test(t) && /DIRECTOR/.test(t), t); }
-ok('… and an English page’s hash says how Gemini was asked; Khmer’s is as before',
-  lib.pageVoiceKey('en', 'gemini:Charon') === 'gemini:Charon|p' + lib.GEM_PROMPT_V && lib.pageVoiceKey('km', 'gemini:Kore') === 'gemini:Kore' &&
+ok('… and a page’s hash says how Gemini was asked in its language: English as before (not recorded again), Khmer new',
+  lib.pageVoiceKey('en', 'gemini:Charon') === 'gemini:Charon|p2' && lib.pageVoiceKey('km', 'gemini:Kore') === 'gemini:Kore|p' + lib.GEM_PROMPT_LANG.km && lib.GEM_PROMPT_LANG.km !== lib.GEM_PROMPT_LANG.en &&
   lib.pageVoiceKey('en', 'azure:andrew') === 'azure:andrew');
 
 // rights
@@ -173,10 +173,14 @@ out = await lib.runBookJob(kmId, { store: st, root: TMP, noKick: true });
 r = await call('adminBookAudio', ['adm', '1234', 'status']);
 ok('Carry on finishes Khmer', r.job.state === 'done' && r.recorded.km > 60 && r.recorded.en > 60);
 
-// a job listed before the new way of asking goes round again: old English pages are made again, Khmer is left
+function j0v(j) { return (j.voices && j.voices.km) || 'gemini:Kore'; }
+// a job listed before the new way of asking goes round again: pages asked the old way are made again, in either language;
+// pages already asked the new way are left
 { const ix = await lib.readIndex(st), b = ix.en['atomic-habits'];
   const L = lib.loadLibrary(TMP), bk = lib.libraryWork(['en'], null, L).filter(w => w.id === 'atomic-habits')[0];
   ix.en['atomic-habits'] = Object.assign({}, b, { hashes: bk.steps.map(x => lib.hashOf('gemini:Charon', x)), done: {} });
+  const kb = lib.libraryWork(['km'], null, L).filter(w => w.id === 'atomic-habits')[0], kv = j0v(await lib.readJob(st));
+  ix.km['atomic-habits'] = Object.assign({}, ix.km['atomic-habits'], { hashes: kb.steps.map(x => lib.hashOf(kv, x)), done: {} });   // Khmer recorded the old way: no "|p"
   await st.setJSON('index', ix);
   const j = await lib.readJob(st); j.state = 'running'; delete j.pv; j.langs = ['en', 'km']; j.voices = { en: 'gemini:Charon', km: j.voices.km || 'gemini:Kore' };
   j.queue = [{ lang: 'en', book: 'atomic-habits' }, { lang: 'km', book: 'atomic-habits' }]; j.pos = j.queue.length; j.lease = null; await st.setJSON('job', j);
@@ -184,8 +188,11 @@ ok('Carry on finishes Khmer', r.job.state === 'done' && r.recorded.km > 60 && r.
   await lib.runBookJob(j.id, { store: st, root: TMP, noKick: true, runMs: 600000 });
   const j2 = await lib.readJob(st);
   ok('an old job starts over once with the new way of asking', j2.pv === lib.GEM_PROMPT_V && j2.state === 'done');
-  ok('… only the English pages asked the old way are made again',
-    gem.length >= bk.steps.length && gem.every(g => !/in Khmer/.test(g.body.contents[0].parts[0].text)), gem.length + ' calls'); }
+  const kmCalls = gem.filter(g => /Language: Khmer/.test(g.body.contents[0].parts[0].text)).length;
+  ok('… the English and the Khmer pages asked the old way are made again', gem.length - kmCalls >= bk.steps.length && kmCalls >= kb.steps.length, gem.length + ' calls, ' + kmCalls + ' Khmer');
+  j2.state = 'running'; j2.pos = 0; j2.lease = null; await st.setJSON('job', j2); gem.length = 0;
+  await lib.runBookJob(j2.id, { store: st, root: TMP, noKick: true, runMs: 600000 });
+  ok('… and a second round makes nothing again', gem.length === 0, gem.length + ' calls'); }
 
 // Gemini's limit (429 after its own retries): the job waits an hour, skipping no book
 { const j = await lib.readJob(st); j.state = 'running'; j.pv = lib.GEM_PROMPT_V; j.pos = 0; j.failed = []; j.lease = null;
