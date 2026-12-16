@@ -28,6 +28,9 @@ for (const f of fs.readdirSync(REPO + '/netlify/functions')) if (f.endsWith('.js
 const blobs = await import(TMP + '/node_modules/@netlify/blobs/index.js');
 const api = await import(TMP + '/api.js');
 const mem = blobs.__mem;
+/* the stars are on for every leader now; these sections are about the scorecard as it is without them, so the part is deleted
+   from the Beta page here (the last section brings it back) */
+mem.beta = { off: { myscore: true } };
 const H = (p, s) => crypto.createHash('sha256').update(s + ':' + String(p), 'utf8').digest('hex');
 const mk = o => Object.assign({ active: true, campus: 'siemreap', role: '', staffType: 'campus', country: 'Cambodia', surveyToken: 'tok_' + o.id, google: { sub: 'g-' + o.id }, leads: [], ministries: [] }, o, { pinSalt: o.id, pinHash: H('1234', o.id) });
 mem.staff = [
@@ -370,7 +373,7 @@ console.log('=== a wide screen (an iPad on its side, a projector) ===');
 }
 console.log('=== livelier (beta part meetfun) ===');
 {
-  mem.beta = { open: { meetfun: { at: today, by: 'st_d' } } };
+  mem.beta = { open: { meetfun: { at: today, by: 'st_d' } }, off: { myscore: true } };
   const SH = process.env.LM_SHOTS; if (SH) fs.mkdirSync(SH, { recursive: true });
   const shot = async (pg, n) => { if (SH) { await pg.evaluate(() => scrollTo(0, 0)); await pg.screenshot({ path: SH + '/' + n + '.png', fullPage: true }); } };
   const f = await open('dee', { tab: 'board' });
@@ -411,11 +414,11 @@ console.log('=== livelier (beta part meetfun) ===');
   ok('← Overview leaves the meeting’s screen, and the meeting keeps going', !(await f.page.$('#lmRun')) && !!mem['leadMeet:siemreap'].run && await f.page.evaluate(() => getComputedStyle(document.querySelector('nav.bottom')).display !== 'none'));
   await call('leadMeetEnd', ['dee', '1234', { cancel: true }]);
   await f.ctx.close();
-  mem.beta = {};
+  mem.beta = { off: { myscore: true } };
 }
 console.log('=== the tabs as tiles on the Overview (beta part leadtiles) ===');
 {
-  mem.beta = { open: { leadtiles: { at: today, by: 'st_d' } } };
+  mem.beta = { open: { leadtiles: { at: today, by: 'st_d' } }, off: { myscore: true } };
   mem['fin2:siemreap'] = { rev: 1, state: { bal: [{ asOf: today, aba: 1000, cash: 500, rec: today }], debt: { people: [{ name: 'Cafe Cam', staffId: 'st_c', b: [50, 20, 0, 0, 0] }] } } };
   const g = await open('dee', { tab: 'base' });
   await g.page.waitForSelector('#lwTiles', { timeout: 8000 }); await g.page.waitForFunction(() => S.meet && S.lead, null, { timeout: 8000 }); await wait(g.page, 400);
@@ -438,7 +441,26 @@ console.log('=== the tabs as tiles on the Overview (beta part leadtiles) ===');
   await g.page.click('#lwMore [data-lwtab="struct"]'); await wait(g.page, 600);
   ok('… and a chip opens one of the others', /Structure/.test(await txt(g.page, '#lwTileBack b')));
   await g.ctx.close();
+  mem.beta = { off: { myscore: true } };
+}
+/* the stars, for a leader who is no beta tester and with nothing opened: on the meeting's own Scorecard page */
+{
   mem.beta = {};
+  const g = await open('dee', { tab: 'base' });
+  await g.page.waitForSelector('#lwStarLine', { timeout: 8000 });
+  ok('the Overview has the team’s scorecard as one card, saying how to star when nothing is', /Nothing starred yet/.test(await txt(g.page, '#lwStarLine')));
+  await g.page.click('#lwStarLine'); await g.page.waitForSelector('#lmMyStars #msCard [data-msstar]', { timeout: 8000 });
+  ok('… it opens the meeting’s Scorecard, with my own numbers to star right there', !!(await g.page.$('#lmScoreNone')) && (await g.page.$$('#lmMyStars [data-msrow]')).length >= 3);
+  const key = await g.page.$eval('#lmMyStars [data-msstar]', (e) => e.getAttribute('data-msstar'));
+  await g.page.click('#lmMyStars [data-msstar]'); await g.page.waitForSelector('#msStarGoalIn', { timeout: 4000 });
+  await g.page.fill('#msStarGoalIn', '1'); await g.page.click('#msStarGo');
+  await g.page.waitForSelector('#lmScore .lmScoreRow.star', { timeout: 8000 });
+  ok('… a tap on ☆, a goal, and the number is on the team’s scorecard at once', !(await g.page.$('#lmScoreNone')) && /starred by/.test(await txt(g.page, '#lmScore .lmScoreRow.star')) && !!(await g.page.$('#lmMyStars [data-msstar="' + key + '"][aria-pressed="true"]')) && ((mem['myScore:siemreap'].people.st_d || {}).stars || []).join() === key, mem['myScore:siemreap']);
+  ok('… nothing wider than the phone', await g.page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1));
+  if (process.env.LM_SHOTS) await g.page.screenshot({ path: process.env.LM_SHOTS + '/stars-on-meeting.png', fullPage: true });
+  await g.page.evaluate(() => { S.lwTab = 'base'; render(); }); await wait(g.page, 400);
+  ok('… and the Overview’s card lists it', /★/.test(await txt(g.page, '#lwStarLine')) && !/Nothing starred/.test(await txt(g.page, '#lwStarLine')));
+  await g.ctx.close();
 }
 ok('no script errors anywhere', errors.length === 0, errors.slice(0, 3).join(' | '));
 await browser.close(); srv.close();

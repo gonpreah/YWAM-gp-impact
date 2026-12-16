@@ -7606,3 +7606,10 @@ body.recapOn{ overflow:hidden; }
 .ooSc.tone-hi { border-left-color:var(--good); } .ooSc.tone-mid { border-left-color:var(--amber); } .ooSc.tone-lo { border-left-color:var(--bad); }
 .ooScPeople { display:flex; flex-wrap:wrap; gap:6px; margin-top:8px; } .ooScPeople span { font-size:12px; padding:3px 8px; border-radius:999px; background:var(--surface2); color:var(--ink); border-left:3px solid var(--line); }
 .ooScPeople .tone-hi { border-left-color:var(--good); } .ooScPeople .tone-mid { border-left-color:var(--amber); } .ooScPeople .tone-lo { border-left-color:var(--bad); }
+
+/* a goal asked right under the number being starred */
+.msGoalRow.msStarGoal { display:flex; flex-wrap:wrap; gap:8px; align-items:center; border-top:0; padding:2px 0 10px 40px; }
+.msGoalRow.msStarGoal .msGoalName { flex:1 1 100%; font-size:13px; color:var(--muted); }
+.msGoalRow.msStarGoal select { width:auto; flex:0 0 auto; }
+.msGoalRow.msStarGoal input { width:84px; flex:0 0 84px; }
+#lmMyStars { margin-top:12px; }

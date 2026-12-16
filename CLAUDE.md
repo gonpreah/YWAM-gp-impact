@@ -3042,7 +3042,18 @@ leadership EOS meeting." So: **My Home = my own role's**, **My Ministry (Campus 
   - **Stars follow when the meeting opens**: `meetOut_` sends `starRocks` (the campus's starred rocks that aren't leadership's own) and
     `rocksStarsFromMeet_` (28-rocks.js) lays them over `S.rocks` — a star made on another phone shows, one taken off goes.
   - **The quarter's end**: in its last three weeks the card asks whether the starred numbers are still right (`#msQEnd`, `rkWeeksLeft_`).
-- tests/test-my-score.mjs (server), test-vision.mjs (the page; `HW_SHOTS`).
+- **Every leader can star, and where the numbers show** (Dec 2026, Uriah: "you can't star them yet … I don't know how to star them to get
+  to … the leadership EOS meeting"). What was wrong: the only place to tap a star was My Home's Scorecard widget page (beta part `home`),
+  and the part was admins-only, so directors had no star and an admin outside Campus Leadership no numbers. Now: `myscore` is on for
+  every leader whatever the Beta page says (`BETA_LEADERS` / `betaLeader_` in api.js: `betaOk_` and the boot's `beta.open`; deleting the
+  part on the Beta page still switches it off); an admin who isn't in Campus Leadership has the whole campus's numbers (`myRole_` →
+  `{kind:'cd', groups both, admin:true}`; My Home keeps their own ministry's widget, `msHome_`); **the meeting's Scorecard page carries
+  my own numbers to star** (`#lmMyStars` = `msCardHtml_()` under the team's rows, bound from `bindMeeting_`); a ☆ on a number with no
+  goal asks the goal right under it, last week's figure filled in (`S.msGoalFor`, `#msStarGoal`, `#msStarGoalIn`, `#msStarDir`,
+  `#msStarGo`, `#msStarNo`) and saves goal and star in one call; `myScoreSave` answers `leadScore` too and the page reloads the meeting,
+  so the team's row shows at once; without the tiles the Overview has one card of the team's starred numbers (`lwStarLineHtml_`,
+  `#lwStarLine` → the meeting's Scorecard). So for every leader the meeting's scorecard is now only the stars.
+- tests/test-my-score.mjs (server), test-vision.mjs (the page; `HW_SHOTS`). test-lead-meeting-ui.mjs (its last section: a non-tester leader stars on the meeting's page).
 
 ## Campus Leadership's tabs as tiles — in beta, part `leadtiles` (end of teams/06-numbers-contract.js, Dec 2026, Uriah)
 "Can't all the tabs be put into tiles on the overview page as ministry page with expansions when you click them." While the part is on

@@ -1075,7 +1075,7 @@ function myMinistryHtml(){
       else if(lwt==='struct') pane=sbLeadHtml_();   // the quarter's structure as a whiteboard tree (teams/23-structure.js)
       else if(lwt==='vision') pane=visionBodyHtml_();   // our vision, one plan for all of YWAM GP (teams/58-vision.js)
       else if(lwt==='okrs') pane=rocksTabHtml_({ dept:BL_DEPT, min:'' });   // leadership's rocks — the ones the meeting shows — and (admins) every department's
-      else if(lwt==='base') pane=(tiles ? lwTilesHtml_(tabList, TABS) : '')+leadBaseHtml_(ph);   // the role's own numbers (Dec 2026, Uriah: the leadership-team card at the foot isn't needed)
+      else if(lwt==='base') pane=(tiles ? lwTilesHtml_(tabList, TABS) : lwStarLineHtml_())+leadBaseHtml_(ph);   // the role's own numbers (Dec 2026, Uriah: the leadership-team card at the foot isn't needed)
       else pane=leadSectionHtml_();
       return h+'<div class="mmPane'+(tiles?' lwTilesOn':'')+'">'+pane+'</div></div>';
     }
@@ -3095,7 +3095,7 @@ function bindHosp(){
    tabs are a quiet row of chips under them. The agenda and to-dos come with the meeting's own load. */
 var LWB_TX={ glance:{en:'Our team at a glance',km:'ក្រុមយើងមួយភ្លែត'}, tap:{en:'Tap to open',km:'ចុចដើម្បីបើក'},
   score:{en:'Scorecard',km:'តារាងពិន្ទុ'}, rocks:{en:'Rocks',km:'ថ្មធំ'}, meet:{en:'Meeting',km:'កិច្ចប្រជុំ'}, todos:{en:'Tasks',km:'កិច្ចការ'},
-  scoreSub:{en:'{d} of {n} on track · last week',km:'ត្រូវគោលដៅ {d} ក្នុងចំណោម {n} · សប្តាហ៍មុន'}, scoreNone:{en:'Nothing starred yet',km:'មិនទាន់មានអ្វីដាក់ផ្កាយ'}, scoreHow:{en:'Each leader stars up to 3 on My Home',km:'អ្នកដឹកនាំម្នាក់ៗដាក់ផ្កាយបានដល់ ៣ នៅទំព័រដើម'},
+  scoreSub:{en:'{d} of {n} on track · last week',km:'ត្រូវគោលដៅ {d} ក្នុងចំណោម {n} · សប្តាហ៍មុន'}, scoreNone:{en:'Nothing starred yet',km:'មិនទាន់មានអ្វីដាក់ផ្កាយ'}, scoreHow:{en:'Tap here, then ☆ beside one of your numbers',km:'ចុចទីនេះ រួចចុច ☆ ក្បែរលេខរបស់អ្នក'},
   rocksSub:{en:'{d} of {n} on track · Q{q}',km:'ដើរត្រូវផ្លូវ {d} ក្នុងចំណោម {n} · Q{q}'}, rocksNone:{en:'No rocks yet',km:'មិនទាន់មានថ្មធំ'},
   meetSub:{en:'{n} on the agenda',km:'{n} នៅក្នុងរបៀបវារៈ'}, meetNone:{en:'Nothing on the agenda yet',km:'មិនទាន់មានអ្វីក្នុងរបៀបវារៈ'}, meetOn:{en:'Going now — join',km:'កំពុងដំណើរការ — ចូលរួម'},
   todosSub:{en:'{d} of {n} done since last time',km:'ធ្វើរួច {d} ក្នុងចំណោម {n} តាំងពីលើកមុន'}, todosNone:{en:'Nothing due',km:'គ្មានអ្វីដល់កំណត់'}, todosSince:{en:'Since the last meeting',km:'តាំងពីកិច្ចប្រជុំលើកមុន'},
@@ -3110,6 +3110,14 @@ function lwbScore_(){ var L=S.leadScore||{}, rows=(L.score||[]), wk=L.weeks||[],
   if(typeof featureOn_==='function' && featureOn_('myscore')) rows=rows.filter(function(m){ return m.star; });
   return rows.map(function(m){ var v=m.vals ? m.vals[last] : null, o=(v==null || m.goal==null) ? null : (m.dir==='lte' ? v<=m.goal : v>=m.goal);
     return { name:m.star && typeof msRowName_==='function' ? msRowName_(m) : t(m.name), v:v, on:o, m:m }; }); }
+/* without the tiles: one card for the team's scorecard — what the leaders starred, and the way to star */
+function lwStarLineHtml_(){ if(!(typeof featureOn_==='function' && featureOn_('myscore')) || (S.lwView && S.lwView.key)) return '';
+  var sc=lwbScore_(), had=sc.filter(function(x){ return x.on!=null; }), on=had.filter(function(x){ return x.on; }).length;
+  return '<div class="card lwCard" id="lwStarLine" role="button" tabindex="0" onclick="lwbGo_(\'score\')" onkeydown="if(event.key===\'Enter\'){lwbGo_(\'score\');}">'+
+    '<div class="lwCardHead"><span class="lwCardT">📊 '+esc(lwb_('score'))+'</span><span class="lwCardR">'+esc(had.length ? lwb_('onTarget',{d:on, n:had.length}) : '')+'</span><span class="lwCardGo" aria-hidden="true">›</span></div>'+
+    (sc.length ? sc.slice(0,5).map(function(x){ var num=typeof msNum_==='function' && x.m.star ? msNum_(x.m, x.v) : (x.v==null ? '—' : String(x.v));
+        return '<div class="lwoRow" data-lwbline><div class="lwoRowTop"><span class="lwoRowName">★ '+esc(x.name)+'</span><b class="lwoRowVal">'+esc(num)+'</b><span class="lwoMark '+(x.on===true?'on':x.on===false?'off':'')+'">'+(x.on===true?'✓':x.on===false?'✗':'·')+'</span></div></div>'; }).join('')
+      : '<div class="lwoRow" data-lwbline><div class="lwoRowTop"><span class="lwoRowName lwoQuiet">'+esc(lwb_('scoreNone')+' — '+lwb_('scoreHow'))+'</span></div></div>')+'</div>'; }
 function lwbGo_(k){ gpTap();
   if(k==='rocks'){ S.lwTab='okrs'; lwTabKeep_('okrs'); }
   else if(k==='fin'){ S.lwTab='money'; lwTabKeep_('money'); }

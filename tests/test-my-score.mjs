@@ -63,12 +63,19 @@ ok('the International Campus Director gets only the international staff’s numb
 ok('… staff from abroad, this week', row(I, 'app:staff:intl').vals[I.weeks[0]] === 2, row(I, 'app:staff:intl'));
 const Nn = (await call('getMyBoot', 'ncd', '1234')).myScore;
 ok('the National Campus Director gets the Cambodian staff’s numbers and the campus’s — the two directors share none', Nn && Nn.rows.map((r) => r.key).join() === 'app:staff:nat,app:oo:nat,app:debt:nat,app:checkin,app:app,app:goals,app:leaders' && !Nn.rows.some((r) => I.rows.some((x) => x.key === r.key)), Nn && Nn.rows.map((r) => r.key));
-ok('someone outside Campus Leadership has none', (await call('getMyBoot', 'mem', '1234')).myScore == null && (await call('getMyBoot', 'adm', '1234')).myScore == null);
+ok('someone outside Campus Leadership has none', (await call('getMyBoot', 'mem', '1234')).myScore == null);
+const Ad = (await call('getMyBoot', 'adm', '1234')).myScore;
+ok('an admin outside Campus Leadership runs the meeting too: the whole campus’s numbers are theirs to star', Ad && Ad.role.kind === 'cd' && Ad.role.admin === true && !!row(Ad, 'app:staff:intl') && !!row(Ad, 'app:checkin'), Ad && Ad.role);
 ok('nothing in it names a person', !/Ian|Kim|Ivy|Dara|tok_/.test(JSON.stringify([D, I])));
 
 /* 2. in beta: only once it is opened (or for a tester) */
-const B0 = await call('myScoreSave', 'dd', '1234', { stars: ['dept:Youth Education:oo'] });
-ok('starring is refused while the part is in beta and the person is no tester', B0.ok === false && B0.err === 'beta', B0);
+/* the stars are for every leader, whatever the Beta page says: without them no number reaches the meeting */
+const B0 = await call('myScoreSave', 'dd', '1234', { stars: [] });
+const Bb = (await call('getMyBoot', 'dd', '1234')).beta, Bm = (await call('getMyBoot', 'mem', '1234')).beta;
+ok('a leader who is no beta tester can star while the part is still in beta', B0.ok === true && Bb.tester === false && Bb.open.myscore === true, [B0.err, Bb]);
+ok('… the part is not opened to anyone else, and no other beta part to the leader', !Bm.open.myscore && Object.keys(Bb.open).join() === 'myscore', [Bm.open, Bb.open]);
+mem.beta = { off: { myscore: true } };
+ok('… and a part deleted from the Beta page is off for leaders too', (await call('myScoreSave', 'dd', '1234', { stars: [] })).err === 'beta' && !(await call('getMyBoot', 'dd', '1234')).beta.open.myscore);
 mem.beta = { open: { myscore: { at: today, by: 'adm' } } };
 const S4 = await call('myScoreSave', 'dd', '1234', { stars: ['dept:Youth Education:oo', 'dept:Youth Education:app', 'dept:Youth Education:goals', 'dept:Youth Education:staff'] });
 ok('four stars are refused: three at most', S4.ok === false && S4.err === 'too_many_stars' && S4.max === 3, S4);
@@ -79,7 +86,8 @@ const S2 = await call('myScoreSave', 'dd', '1234', { stars: ['dept:Youth Educati
 ok('stars are kept only for my own numbers', S2.ok && S2.myScore.stars.join() === 'dept:Youth Education:oo,metric:Youth Education|Sports|Games Played' && row(S2.myScore, 'dept:Youth Education:oo').star === true, S2.myScore && S2.myScore.stars);
 const Gs = await call('myScoreSave', 'dd', '1234', { goals: { 'dept:Youth Education:oo': { goal: 1, dir: 'gte' }, 'metric:Youth Education|Sports|Games Played': { goal: 99 }, 'dept:Skills Training:oo': { goal: 3 } } });
 ok('a goal of my own for the app’s numbers; a ministry’s goal stays the ministry’s; the stars stay', Gs.ok && row(Gs.myScore, 'dept:Youth Education:oo').goal === 1 && row(Gs.myScore, 'metric:Youth Education|Sports|Games Played').goal === 5 && Gs.myScore.stars.length === 2 && !mem['myScore:siemreap'].people.dd.goals['dept:Skills Training:oo'], Gs.myScore && Gs.myScore.rows.slice(0, 2));
-ok('nobody outside Campus Leadership can save one', (await call('myScoreSave', 'mem', '1234', { stars: [] })).err === 'not_authorized' && (await call('myScoreSave', 'adm', '1234', { stars: [] })).err === 'not_authorized');
+ok('nobody outside Campus Leadership can save one (but an admin)', (await call('myScoreSave', 'mem', '1234', { stars: [] })).err === 'not_authorized' && (await call('myScoreSave', 'adm', '1234', { stars: [] })).ok === true);
+ok('a save answers with the team’s scorecard too, so the page follows at once', Array.isArray(Gs.leadScore && Gs.leadScore.score) && Gs.leadScore.score.some((m) => m.star && m.key === 'dept:Youth Education:oo'), Gs.leadScore && Gs.leadScore.score.map((m) => m.key));
 
 /* 3. the stars are rows of the leadership meeting's scorecard */
 mem['leadMeet:siemreap'] = { score: [{ id: 'sc_1', name: '1-on-1s', src: 'app', app: 'oo:intl', goal: 3, dir: 'gte', vals: {} }] };

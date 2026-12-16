@@ -8589,16 +8589,20 @@ const BOOT_KEYS = ['beta', 'vision', 'lifeGame', 'cafeEvents:poipet', 'cafeEvent
    (teams/59-beta.js), and `featureOn_('<id>')` where the page offers it. */
 const BETA_FEATURES = ['vision', 'coach', 'call', 'home', 'autonums', 'hpbar', 'wins', 'cnight', 'ydcgrades', 'calhome', 'myscore', 'meetfun', 'leadtiles', 'recap'];
 function betaTester_(s) { return !!(s && !isApplicant_(s) && s.active !== false && !s.archived && s.isAdmin); }   // admins only for now (Dec 2026, Uriah: "just our admins")
+/* Parts the leadership team can't do its work without are on for every leader, whatever the Beta page says (Dec 2026, Uriah: "you
+   can't star them yet … for the leaders"): the stars are how a number reaches the leadership meeting's scorecard. */
+const BETA_LEADERS = ['myscore'];
+function betaLeader_(s, f) { return BETA_LEADERS.indexOf(f) > -1 && !!myRole_(s); }
 async function betaOk_(s, f) {
   if (BETA_FEATURES.indexOf(f) === -1) return true;
   const d = await readJSON('beta', {});
   if (d.off && d.off[f]) return false;   // deleted from the Beta page: off for everyone, testers too
-  return betaTester_(s) || !!(d.open && d.open[f]);
+  return betaTester_(s) || betaLeader_(s, f) || !!(d.open && d.open[f]);
 }
 async function betaOut_(s) {
   const d = await readJSON('beta', {}), open = {};
   const off = {};
-  BETA_FEATURES.forEach(function (f) { if (d.off && d.off[f]) off[f] = true; else if (d.open && d.open[f]) open[f] = true; });
+  BETA_FEATURES.forEach(function (f) { if (d.off && d.off[f]) off[f] = true; else if ((d.open && d.open[f]) || betaLeader_(s, f)) open[f] = true; });
   return { tester: betaTester_(s), open: open, off: off, admin: !!(s && s.isAdmin) };
 }
 async function betaRelease(username, pin, feature, open) {
@@ -12880,7 +12884,9 @@ const MY_ROCK_STARS = 2;   // two rocks a leader: six leaders' starred rocks sti
 const MY_DEPT_KINDS = { staff: 'Staff', oo: '1-on-1s held', checkin: 'Weekly check-ins answered', app: 'Staff who used the app', goals: 'Staff who set weekly goals', debt: 'Staff debt ($)' };
 function myScoreKey_(campus) { return 'myScore:' + campus; }
 function myRole_(s) {
-  if (!s || !s.campus || isApplicant_(s) || s.active === false || s.archived || deptOf_(s) !== LEADERSHIP_DEPT || !s.ministry) return null;
+  if (!s || !s.campus || isApplicant_(s) || s.active === false || s.archived) return null;
+  /* an admin who isn't in Campus Leadership (YWAM GP's own team, say) runs the meeting too: the whole campus's numbers are theirs to star */
+  if (deptOf_(s) !== LEADERSHIP_DEPT || !s.ministry) return s.isAdmin ? { kind: 'cd', groups: ['intl', 'nat'], admin: true } : null;
   if (s.ministry === 'Campus Director') return { kind: 'cd', groups: s.cdKind === 'international' ? ['intl'] : s.cdKind === 'national' ? ['nat'] : ['intl', 'nat'] };
   return { kind: 'dept', dept: s.ministry };
 }
@@ -13028,7 +13034,7 @@ async function myScoreSave(username, pin, x) {
     return { ok: true };
   });
   if (!r || !r.ok) return r || { ok: false };
-  return { ok: true, myScore: await myScoreGlance_(s) };
+  return { ok: true, myScore: await myScoreGlance_(s), leadScore: await leadScoreGlance_(s) };
 }
 /* a star on one of my rocks: up to MY_ROCK_STARS a quarter; the leadership team of my campus then sees it with its own rocks */
 async function rockStar(username, pin, id, on) {

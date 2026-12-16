@@ -264,6 +264,8 @@ function lmScoreHtml_(meeting){
     if(T.scoreForm && !T.scoreForm.id) h+=lmScoreFormHtml_();
     else if(!starsOnly && M.score.filter(function(m){ return !m.star; }).length<15) h+='<button class="btn ghost" id="lmScoreAdd">＋ '+esc(t('Add a number'))+'</button>';
   }
+  /* my own numbers, to star right here (Dec 2026, Uriah: "I don't know how to star them to get to … the leadership EOS meeting") */
+  if(starsOnly && !meeting && S.myScore && (S.myScore.rows||[]).length && typeof msCardHtml_==='function') h+='<div id="lmMyStars">'+msCardHtml_()+'</div>';
   if(hid>0 && !meeting) h+='<p class="hint" id="lmTypedGone">'+esc(ms_('typedGone',{n:hid}))+'</p>';
   if(!brOn_() && !(meeting && lmFun_())) h+=lmLeagueHtml_();   // every ministry with goals, ranked (teams/28-rocks.js)
   return h+'</div>';
@@ -575,6 +577,7 @@ function lmSpSend_(){
 function bindMeeting_(){
   var go=document.getElementById('lbMeetGo'); if(go) go.onclick=function(){ gpTap(); S.lwTab='board'; lwTabKeep_('board'); S.leadTab='meet'; render(); window.scrollTo(0,0); };
   var root=document.getElementById('leadMeet'); if(!root) return;
+  if(document.getElementById('lmMyStars') && typeof bindMyScore_==='function') bindMyScore_();
   if(!S.meet && !S.meetLoading && !S.meetErr) lmLoad_();
   var rt=document.getElementById('lmRetry'); if(rt) rt.onclick=function(){ S.meetErr=''; S.leadErr=''; lmLoad_(true); render(); };
   if(!S.meet || !S.lead) return;
