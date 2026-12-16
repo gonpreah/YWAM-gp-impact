@@ -1112,6 +1112,22 @@ inside and outside ministries."
   `#orEvBar` says how many in the next 7 days with **📣 Evangelism only** (`#orEvOnly`, `S.or.evOnly`, filtering `orCalDayItems_`).
   Khmer §255.
 
+## Evangelism's Dashboard (end of teams/49-evhub.js, Dec 2026, Andrew) — live, not beta
+"Go with that, and remove the win thing … for the scoreboard, tracking evangelisms led, salvations, healings, people joined Community
+Night — but I'm not sure yet, I gotta meet with Yang about that." (This replaces the tabs and the top of This week described above.)
+- **Tabs**: **Dashboard** (`evhub`) · **Calendar** (`orsched`: `evCalHtml_` — `#evCalSeg`, `[data-evcal="teams|local"]`, `S.evCal` — the
+  teams' schedule or the local outreach calendar, one tap apart; local outreach left Evangelism's tabs and tools) · Our tools · Our plan.
+- **Dashboard top**: My Home's card (`evDashHeroHtml_`, `#evHero`): this week's outreaches led, salvations, healings and Community Night
+  guests (`[data-evw="led|salv|heal|cn"]`) and buttons (`[data-evgo="log|qr|plan|rota|ask"]`: Log → the Calendar's local outreach Results
+  with ＋ Log an outreach open; My QR → the invite QR sheet; Plan → ＋ New outreach; CN rota; Ask → #evAsk), then **This quarter so far**
+  (`evQuarterHtml_`, `#evQuarter`, `[data-evq]`, calendar quarter) — no goals yet (to be set once Andrew and Yang decide). The figures
+  (`evNums_`) are the local outreach calendar's "How did it go?" and logged outreaches (`loNumRows_`, S.lo) and Community Night's came +
+  door guests (S.cni), each loaded once when the Dashboard opens (`evLoadNums_`). Below: teams here and coming, this week's visits,
+  ministries to ask, transport, and the role (folded) at the foot.
+- **No tap counters and no win strip** on Evangelism (the shared Today pane is gone from it).
+- **Healings** (`heal`) is one of the shared outreach numbers now (`LO_NUMS` in api.js and 44-localout.js).
+- Words inline {en, km} (`EV_TX`). tests/test-ev-hub.mjs, test-localout.mjs.
+
 ## Local outreach: the campus's outreach calendar, run by Evangelism (teams/44-localout.js; api.js "Local outreach", Dec 2026, Uriah)
 "Mobilize our outreach teams to be doing and carrying a lot of the evangelism and local outreach … parks … local churches … high
 schools and colleges … English corners … game nights … use our base as a ministry hub."

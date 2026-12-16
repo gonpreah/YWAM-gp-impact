@@ -13,7 +13,7 @@ S.localOut=S.localOut||null;
 var LO_KINDS=[['park','🌳','Park'],['school','🏫','High school or college'],['english','🗣️','English corner'],['games','🎲','Game night'],
   ['sport','⚽','Sports'],['church','⛪','Local church'],['visit','🏠','Home visits'],['other','📍','Other']];
 /* the numbers every ministry shares (api.js LO_NUMS) */
-var LO_NUMS=[['reached','👥','People reached'],['gospel','📖','Heard the gospel'],['salv','✝️','Salvations'],['pray','🙏','Prayed for'],['invited','🌙','Invited to Community Night'],['follow','📇','To follow up']];
+var LO_NUMS=[['reached','👥','People reached'],['gospel','📖','Heard the gospel'],['salv','✝️','Salvations'],['heal','✨','Healings'],['pray','🙏','Prayed for'],['invited','🌙','Invited to Community Night'],['follow','📇','To follow up']];
 var LO_SCHOOL_NAMES={ dts:'DTS', dbs:'DBS', bcs:'BCS', sms:'SMS' };
 var LO_WD=['Sun','Mon','Tue','Wed','Thu','Fri','Sat'];
 function loKind_(k){ for(var i=0;i<LO_KINDS.length;i++) if(LO_KINDS[i][0]===k) return LO_KINDS[i]; return LO_KINDS[LO_KINDS.length-1]; }

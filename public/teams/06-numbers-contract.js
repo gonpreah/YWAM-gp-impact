@@ -895,7 +895,7 @@ function mmTabsFor_(sel, mine, schedH){
   } else if(isEvMinistry_(sel.dept, sel.min)){
     /* Evangelism, built round the EV leader (Dec 2026, Andrew): This week · Team schedule (the one Outreach Teams keeps) · Local
        outreach, then Ministries & contacts and the rest on Our tools (teams/49-evhub.js) */
-    out=[['evhub',t('This week')],['orsched',t('Team calendar')],['ordir',t('Ministries & contacts')],['numbers',t('Scorecard')]];
+    out=[['evhub',t('Dashboard')],['orsched',t('Calendar')],['ordir',t('Ministries & contacts')],['numbers',t('Scorecard')]];   // Dec 2026: Dashboard · Calendar (teams + local outreach, 49-evhub.js evCalHtml_)
   } else if(isTeamsMinistry_(sel.dept, sel.min)){
     out=[['teams',t('Teams')],['teamsdb',t('Database')],['orsched',t('Outreach schedules')],['localout',t('Local outreach')],['ordir',t('Ministries & contacts')],['orhunt',t('Scavenger hunt')],['orchurch',t('Churches')]];   // the teams' days with the ministries, and every ministry's people and place (teams/36-outreach.js)
   } else if(isIcpMinistry_(sel.dept, sel.min)){
@@ -913,7 +913,7 @@ function mmTabsFor_(sel, mine, schedH){
   } else out=[['mmtoday',t('Today')]].concat(isKitchenMin_(sel.dept, sel.min) ? [['kfin',t('Kitchen Finance')]] : [], isHospMin_(sel.dept, sel.min) && hfCanClient_() ? [['hfin',t('Finance')]] : [], isMbookMin_(sel) ? [['mbook',mbTabLabel_(sel)]] : [], [['numbers',t('Scorecard')]]);   // By month: Train's numbers a month at a time (teams/41-mbook.js)   // Culinary: Kitchen Finance, a tab of its own beside Today (teams/32-kitchen.js)   // Today first (teams/31-today.js), then the ministry's weekly numbers page (key still 'numbers')
   var opsP=typeof opsOn_==='function' && opsOn_(sel);   // the Operations page has the schedule and SR Hospitality on it
   if(schedH && !isTeamsMinistry_(sel.dept, sel.min) && !opsP) out.push(['sched',t('Schedule')]);
-  if((sel.dept==='Leadership Development' || sel.dept==='Community Service') && sel.min==='Evangelism') out.push(['localout',t('Local outreach')]);   // the campus's outreach calendar, run by Evangelism (teams/44-localout.js)
+  /* Evangelism's local outreach is in its Calendar tab now (49-evhub.js evCalHtml_) */   // the campus's outreach calendar, run by Evangelism (teams/44-localout.js)
   if((sel.dept==='Leadership Development' || sel.dept==='Community Service') && (sel.min==='Community Night' || sel.min==='Evangelism')) out.push(['cnrota',t('Community Night rota')]);   // who does each job at Community Night (teams/40-rota.js)
   if(evToolFor_(sel)) out.push(['evpage',t('Invite page')]);
   if(typeof stuMinFor_==='function' && stuMinFor_(sel)) out.push(['stus',t('Our students')]);   // the school's students, their class link (62-students.js)   // the invite QR's page and scans (47-invite.js)
@@ -941,7 +941,7 @@ var MM_PLAN_KEYS=['numbers','okr','tasks'];
 var MM_TOP_X=['teamsdb','kfin','hfin','yfin','cafedash','mbook','scgrade','opsmaint'];   // a top tab of its own, never a button on Our tools
 /* … and, for Evangelism, the team schedule and local outreach (Dec 2026) */
 function mmTopX_(sel){ if(isYdcMin_(sel.dept, sel.min) && typeof ydTrackOn_==='function' && ydTrackOn_()) return MM_TOP_X.filter(function(k){ return k!=='yfin'; }).concat(['sctoday','scstu']);   // YDC's classroom in beta: Dashboard · Class · Grades · Students on top; the Level test, Tests, Payments and Finance on Our tools
-  return isEvMinistry_(sel.dept, sel.min) ? MM_TOP_X.concat(['orsched','localout']) : MM_TOP_X; }
+  return isEvMinistry_(sel.dept, sel.min) ? MM_TOP_X.concat(['orsched']) : MM_TOP_X; }
 var MM_TOOL_INFO={
   evpage:['📲','What people see when they scan an invite QR, and every team’s scans'],
   stus:['🎓','Every student, their mentor and strengths, and the class link'],
@@ -1129,7 +1129,7 @@ function myMinistryHtml(){
   else if(cur==='opsproj') pane=opsProjHtml_();
   else if(cur==='opsmaint') pane=opsMaintHtml_();
   else if(cur==='opsdash') pane=opsHospDashHtml_(sel);   // Hospitality's Dashboard (65-ops.js)   // Train's and the Cafe's numbers month by month (teams/41-mbook.js)
-  else if(cur==='orsched') pane=orSchedHtml_();   // Outreach Teams: the teams' schedules (teams/36-outreach.js)
+  else if(cur==='orsched') pane=S.orEv ? evCalHtml_() : orSchedHtml_();   // Evangelism: teams and local outreach together (49-evhub.js)   // Outreach Teams: the teams' schedules (teams/36-outreach.js)
   else if(cur==='orchurch') pane=chHtml_();   // the churches we go to (teams/51-churches.js)
   else if(cur==='orhunt') pane=hbHtml_();   // the teams' scavenger hunt (end of teams/36-outreach.js)
   else if(cur==='ordir') pane=orDirHtml_();   // … and every ministry's leaders, place and contacts   // Culinary's Kitchen Finance (teams/32-kitchen.js)

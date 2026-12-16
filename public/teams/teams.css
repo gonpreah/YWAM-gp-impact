@@ -7717,3 +7717,6 @@ body.recapOn{ overflow:hidden; }
 .cfHeroHead b { font-size:17px; }
 .cfHeroHead span { font-size:13px; color:var(--onDarkFaint); }
 .cfHeroNote { margin:0 0 8px; font-size:13px; color:var(--onDarkFaint); }
+/* Evangelism's Dashboard (49-evhub.js) */
+.evHero .heroWLabel { white-space:normal; overflow:visible; text-overflow:clip; line-height:1.2; }
+.evQuarter .loTiles { grid-template-columns:1fr 1fr; }
