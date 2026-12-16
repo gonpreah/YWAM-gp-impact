@@ -160,6 +160,28 @@ const wait = page => page.waitForTimeout(150);
   });
   ok('when the screen goes 200px below the page\'s frame, the bar is moved down to the screen\'s bottom', r.shift === '200px' && r.bottom === r.H + 200, JSON.stringify(r));
   ok('and back where it was once the frame is right again', r.after === r.H, JSON.stringify(r));
+  /* while the page is moving (iPhone's bounce past the bottom) nothing is moved; once it is still, a frame left short is */
+  await page.waitForTimeout(1200);
+  const b = await page.evaluate(async () => {
+    const vv = window.visualViewport, H = window.innerHeight, sh = () => getComputedStyle(document.documentElement).getPropertyValue('--vvShift').trim();
+    const calls = []; const st = window.scrollTo; window.scrollTo = function(){ calls.push(1); return st.apply(window, arguments); };
+    Object.defineProperty(vv, 'height', { configurable: true, get: () => H + 60 });
+    Object.defineProperty(vv, 'offsetTop', { configurable: true, get: () => 0 });
+    for(let i = 0; i < 8; i++){ window.dispatchEvent(new Event('scroll')); await new Promise(r => setTimeout(r, 40)); }
+    const during = sh(), nudges = calls.length;
+    delete vv.height; delete vv.offsetTop;
+    await new Promise(r => setTimeout(r, 700));
+    const bounced = sh(), nudges2 = calls.length;
+    Object.defineProperty(vv, 'height', { configurable: true, get: () => H + 60 });
+    Object.defineProperty(vv, 'offsetTop', { configurable: true, get: () => 0 });
+    window.dispatchEvent(new Event('scroll'));
+    await new Promise(r => setTimeout(r, 800));
+    const stuck = sh();
+    delete vv.height; delete vv.offsetTop; window.gpVvShift_(); window.scrollTo = st;
+    return { during, nudges, bounced, nudges2, stuck };
+  });
+  ok('a bounce past the bottom moves nothing and nudges nothing', b.during === '0px' && b.nudges === 0 && b.bounced === '0px' && b.nudges2 === 0, JSON.stringify(b));
+  ok('a frame still short once the page is still is put right', b.stuck === '60px', JSON.stringify(b));
   await ctx.close();
 }
 
