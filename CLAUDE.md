@@ -5601,6 +5601,51 @@ numbers and inputting metrics things … clear tabs of the quarter and year … 
   when one is beaten for the first time — with confetti, the home numbers counting up, what the week added and how many more to go
   (`cafeScbCelebrate_`, `#scbPop`, `#scbPopDone` "Let's go!"); without goals set, confetti on the card. Khmer §174.
 
+## The Cafe: count the drawer, no till (Dec 2026, Andrew)
+"Before you open, you count the cash … put the amount before you click open, and then at the end, you count how much cash and enter the
+amount" — then "the till on the app won't need to … we do it on the POS system, so get rid of the till function".
+- **The drawer is counted twice**: "Open the cafe" asks **Count the cash in the drawer** (`#cafeStartCash`) and "We're open" waits for it
+  ("Count the cash in the drawer first"); `cafeOpen(…, done, cash)` keeps `opened.cash`. Closing asks again (`#cafeCash`, required on the
+  page, with "You started today with $X" `#cafeCashStart`); after closing, `#cafeCashDay` says "Started with $A · closed with $B · $C more
+  cash in the drawer". `cafeCash_` holds both (`bad_cash`). The open status line says "started with $A cash".
+- **No Till**: not a tab or a tool, no Go to the till, no Customers / Takings tiles, and Set up has no till choice and no menu (the saved
+  menu is kept). The gospel conversations / salvations counters (`#cafeCounters`, `cafeCountersHtml_`) and the expenses
+  (`#cafeExpenses`, `cafeExpensesHtml_`) are on Today. The week's cups and income are still typed on Friday from the POS. The server's
+  sale / HangPopok handlers are left in place, unused.
+- tests/test-ministry-tools.mjs, test-ministry-tools-ui.mjs. Khmer §282.
+
+## The Cafe's day, one step at a time, and its Dashboard (teams/66-cafeday.js, Dec 2026, Andrew) — live, not beta
+"A button that says start my day … go through all the checklists … counting the cash … close for today … at the end of the week … how
+many cups … hot, iced … top favourites … make it fun to use" — and the Dashboard "a whole system … like hospitality … plan an event … set
+the quarter's goals". (This replaces what the Cafe sections above say about Today where they differ.) Ministry pages change live from now
+on, not in beta (Andrew: "the edits I'm making in the ministries aren't really being used right now").
+- **No till** (#412): sales are rung up on the POS (HangPopok); the app never sells. The counters (gospel conversations, salvations) and
+  expenses are on Today.
+- **Today** (`cafeTodayHtml_` → `cafeDayHtml_`): not open → ☀️ **Start my day** (`#cafeStartDay`); open → the counters, expenses, events
+  hosted today and 🌙 **Close for the day** (`#cafeCloseDay`); closed → "Well done today!" (`#cfClosed`, cash before → after, POS sales,
+  expenses) and `#cafeCashDay`. No win strip / streak on the Cafe (`todayStripHtml_` skips it in 06-numbers-contract.js).
+- **The walk-through** (`S.cf`, `cfSteps_`, `cfSlideHtml_`, `#cfWrap[data-cfkind][data-cfstep]`, a slide each, Step n of m, Back /
+  Done ✓ `#cfNext`): opening — each job of the opening list, then the cash (`#cafeStartCash` → **Open for the day** `#cafeOpenBtn` →
+  `cafeOpen` with the jobs ticked). Closing — each closing job, the cash (`#cafeCash`, "you started with …"), what the POS says
+  (`#cafePosSales` → `cafePos`), any expenses, and Friday to Sunday while the week isn't in (`cfWeekDue_`) the cups by kind
+  (`#cfHot` / `#cfIced` / `#cfBlended`), the favourites (`#cfTop`) and the week's income (`#cfIncome`, filled with the days' POS totals)
+  → `cafeWeekCups {kinds, top, income}`; then **Close for today** (`#cafeCloseBtn`) → `cafeClose`. Confetti on both. Words inline {en, km}
+  (`CF_TX`).
+- **Server**: `cafeWeekCups` takes `kinds` {hot, iced, blended} (`CAFE_CUP_KINDS`; cups = their sum when not given) and `top` (≤200), kept
+  on `cafe:<campus>.weeks[Monday]`. `cafeEventPlan` takes `lead` (a staff id of the campus), `helpers` (≤12, never the lead) and `partner`
+  (a ministry or church, ≤80); `cevOut_` sends them.
+- **The Dashboard** (`cafeDashHtml_`): My Home's card (`cafeDashHeroHtml_`, `#cafeHero`: today open / closed, this week's cups, income,
+  gospel, salvations — `[data-cfw]` — and buttons `[data-cfgo="day|event|goals|exp|rota"]`), then **Our events** (`cevPlanHtml_`, moved
+  from Today; the form asks who leads it `#cevLead`, who helps `[data-cevhelp]`, the partner ministry `#cevPartner`), then the scoreboard
+  and numbers as before, and on this quarter **🪨 This quarter's rocks** (`cafeRocksHtml_`, `#cafeRocks`: the cafe's rocks with %, "n of m
+  on track", Open our rocks / Add a rock `#cafeRocksGo` → Our plan for its leaders) with one line on scoreboard vs rocks.
+- **The plan, per ministry** (Andrew: "each ministry we want to try to track using the EOS system but it will be different to each
+  ministry"): the Scoreboard is the quarter's numbers to beat, Rocks the 3–4 big things to get done; each ministry's page shows them in the
+  way that fits it — Andrew goes through the ministries one by one; don't change "Our plan" for every ministry at once.
+- **Outreach Teams' Teams Database is a tab** (`teamsdb` in MM_TOP_X / MM_SHELL_KEYS: Today · Database · Our tools…; the pane is
+  `teamsMinistryHtml_`); Today keeps a small `#goTeamsDb`, which switches to the tab.
+- tests/test-ministry-tools.mjs, test-ministry-tools-ui.mjs, test-cafe-events.mjs, test-outreach-teams.mjs. Khmer §283. sw.js SHELL v78.
+
 ## The Cafe's events, and who will join (teams/50-cafeev.js, Dec 2026, Andrew)
 "When the cafe is hosting an event, it will show up in the teams gp app that they are hosting an event and whether or not they will
 join. and same goes for the app for the staff."

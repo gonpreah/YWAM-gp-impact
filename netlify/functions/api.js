@@ -20886,6 +20886,7 @@ async function cafeSettings_(campus) {
 function cafeDayBlank_(date) { return { date: date, opened: null, closed: null, orders: [], gospel: 0, salvations: 0, expenses: [], pos: null, events: [] }; }
 /* Events the cafe hosts (Dec 2026, Andrew: "how many events hosted (game night, open mic, etc)") — each one logged on its day */
 const CAFE_EVENT_KINDS = ['game', 'music', 'other'];
+const CAFE_CUP_KINDS = ['hot', 'iced', 'blended'];
 /* ==================== The Cafe's events, planned ahead, and who will join (Dec 2026, Andrew) ====================
    "When the cafe is hosting an event, it will show up in the teams gp app that they are hosting an event and whether or not they
    will join. and same goes for the app for the staff." The cafe team plans each event — a day, from–to, game night / music / other,
@@ -20899,6 +20900,7 @@ async function cevDoc_(campus) { const d = await readJSON('cafeEvents:' + campus
 function cevOut_(ev, key, who) {
   const r = ev.rsvp && typeof ev.rsvp === 'object' ? ev.rsvp : {}, ks = Object.keys(r);
   const out = { id: ev.id, date: ev.date, from: ev.from || '', to: ev.to || '', kind: ev.kind || 'other', name: ev.name || '', note: ev.note || '', byName: ev.byName || '',
+    lead: ev.lead || '', helpers: Array.isArray(ev.helpers) ? ev.helpers : [], partner: ev.partner || '',
     yes: ks.filter(function (k) { return r[k].yes; }).length, no: ks.filter(function (k) { return !r[k].yes; }).length, mine: key && r[key] ? !!r[key].yes : null };
   if (who) out.who = ks.map(function (k) { return { name: r[k].name || '', team: r[k].team || '', yes: !!r[k].yes }; }).sort(function (a, b) { return (b.yes - a.yes) || (a.name < b.name ? -1 : 1); });
   return out;
@@ -20926,6 +20928,11 @@ async function cafeEventPlan(username, pin, id, rec) {
     const from = orTime_(rec.from), to = orTime_(rec.to);
     if (!from || (to && to <= from)) return { ok: false, err: 'bad_time' };
     clean = { date: rec.date, from: from, to: to || '', kind: CAFE_EVENT_KINDS.indexOf(rec.kind) > -1 ? rec.kind : 'other', name: name, note: String(str_(rec.note, CEV_MAX.note) || '').trim() };
+    /* who leads it, who helps, which ministry we partner with (Dec 2026, Andrew) — people of the campus only */
+    const here = {}; (await getStaff_()).forEach(function (p) { if (p && p.campus === s.campus && p.active !== false && !p.archived && !isApplicant_(p)) here[p.id] = p; });
+    clean.lead = here[rec.lead] ? rec.lead : '';
+    clean.helpers = (Array.isArray(rec.helpers) ? rec.helpers : []).filter(function (id, i, a) { return here[id] && a.indexOf(id) === i && id !== clean.lead; }).slice(0, 12);
+    clean.partner = String(str_(rec.partner, 80) || '').trim();
   }
   const res = await mutateKey_('cafeEvents:' + s.campus, { events: [] }, function (d) {
     d.events = Array.isArray(d.events) ? d.events.filter(function (e) { return e.date >= addDays_(baseToday_(), -60); }) : [];
@@ -21036,12 +21043,20 @@ async function cafeWeekCups(username, pin, date, x) {
   if (mon > weekDates_(baseToday_())[0]) return { ok: false, err: 'bad_date' };
   const o = x && typeof x === 'object' ? x : { cups: x };
   const blank = function (v) { return v === '' || v == null; };
-  const cups = blank(o.cups) ? null : finiteNum_(o.cups, 0, 1e6), income = blank(o.income) ? null : finiteNum_(o.income, 0, 1e7);
+  /* the cups by kind — hot, iced, blended (Dec 2026, Andrew) — and the week's favourites, in words */
+  const kinds = {}; let kindsN = 0, badKind = false;
+  if (o.kinds && typeof o.kinds === 'object') CAFE_CUP_KINDS.forEach(function (k) { const v = o.kinds[k]; if (blank(v)) return; const n = finiteNum_(v, 0, 1e6); if (n == null) badKind = true; else { kinds[k] = Math.round(n); kindsN += Math.round(n); } });
+  if (badKind) return { ok: false, err: 'bad_number' };
+  let cups = blank(o.cups) ? null : finiteNum_(o.cups, 0, 1e6);
+  const income = blank(o.income) ? null : finiteNum_(o.income, 0, 1e7);
   if ((!blank(o.cups) && cups == null) || (!blank(o.income) && income == null)) return { ok: false, err: 'bad_number' };
+  if (cups == null && Object.keys(kinds).length) cups = kindsN;
+  const top = String(str_(o.top, 200) || '').trim();
   const st = await cafeSettings_(s.campus);
   st.weeks = Object.assign({}, st.weeks || {});
-  if (cups == null && income == null) delete st.weeks[mon];
-  else st.weeks[mon] = { cups: cups == null ? null : Math.round(cups), income: income == null ? null : Math.round(income * 100) / 100, at: new Date().toISOString(), by: s.id };
+  if (cups == null && income == null && !top) delete st.weeks[mon];
+  else st.weeks[mon] = Object.assign({ cups: cups == null ? null : Math.round(cups), income: income == null ? null : Math.round(income * 100) / 100, at: new Date().toISOString(), by: s.id },
+    Object.keys(kinds).length ? { kinds: kinds } : {}, top ? { top: top } : {});
   Object.keys(st.weeks).sort().slice(0, -30).forEach(function (k) { delete st.weeks[k]; });   // half a year is plenty
   await writeJSON('cafe:' + s.campus, st);
   await cafeSync_(s.campus, d);
@@ -21110,14 +21125,19 @@ async function cafeDayChange_(username, pin, date, fn) {
   return cafeAnswer_(s, d);
 }
 function cafeTicks_(list, n) { return (Array.isArray(list) ? list : []).map(Number).filter(function (i) { return i >= 0 && i < n; }).slice(0, 60); }
-function cafeOpen(username, pin, date, done) {
-  return cafeDayChange_(username, pin, date, function (day, st, s) { day.opened = { at: new Date().toISOString(), by: s.id, done: cafeTicks_(done, st.open.length) }; });
+/* Dec 2026 (Andrew: "before you open, you count the cash … put the amount before you click open, and then at the end, you count how
+   much cash and enter the amount"): the cash in the drawer when the day opens (`opened.cash`), and when it closes (`closed.cash`). */
+function cafeCash_(cash) { if (cash === '' || cash == null) return { c: null }; const c = finiteNum_(cash, 0, 1e6); return c == null ? { err: 'bad_cash' } : { c: Math.round(c * 100) / 100 }; }
+function cafeOpen(username, pin, date, done, cash) {
+  return cafeDayChange_(username, pin, date, function (day, st, s) {
+    const k = cafeCash_(cash); if (k.err) return k;
+    day.opened = { at: new Date().toISOString(), by: s.id, done: cafeTicks_(done, st.open.length), cash: k.c };
+  });
 }
 function cafeClose(username, pin, date, done, cash) {
   return cafeDayChange_(username, pin, date, function (day, st, s) {
-    const c = cash === '' || cash == null ? null : finiteNum_(cash, 0, 1e6);
-    if (cash !== '' && cash != null && c == null) return { err: 'bad_cash' };
-    day.closed = { at: new Date().toISOString(), by: s.id, done: cafeTicks_(done, st.close.length), cash: c };
+    const k = cafeCash_(cash); if (k.err) return k;
+    day.closed = { at: new Date().toISOString(), by: s.id, done: cafeTicks_(done, st.close.length), cash: k.c };
   });
 }
 function cafeReopen(username, pin, date) {
@@ -27845,7 +27865,7 @@ const HANDLERS = {
   schoolImport: function (a) { return schoolImport(a[0], a[1], a[2], a[3]); },
   schoolPhoto: function (a) { return schoolPhoto(a[0], a[1], a[2], a[3], a[4], a[5], a[6], a[7]); },
   schoolPhotoGet: function (a) { return schoolPhotoGet(a[0], a[1], a[2], a[3]); },
-  cafeOpen: function (a) { return cafeOpen(a[0], a[1], a[2], a[3]); },
+  cafeOpen: function (a) { return cafeOpen(a[0], a[1], a[2], a[3], a[4]); },
   cafeClose: function (a) { return cafeClose(a[0], a[1], a[2], a[3], a[4]); },
   cafeReopen: function (a) { return cafeReopen(a[0], a[1], a[2]); },
   cafeSale: function (a) { return cafeSale(a[0], a[1], a[2], a[3]); },
