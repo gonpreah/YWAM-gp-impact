@@ -129,8 +129,14 @@ ok('no sign-in, nothing', !r.ok);
   ok('a stranger is refused', !r.ok); }
 
 /* ---- the couple check-up: private to the two and their counsellor ---- */
-const mcA = Object.fromEntries(Array.from({ length: 40 }, (_, i) => ['q' + i, 4]));
-const mcB = Object.fromEntries(Array.from({ length: 40 }, (_, i) => ['q' + i, i < 4 ? 1 : 5]));
+const mcA = Object.fromEntries(Array.from({ length: 50 }, (_, i) => ['q' + i, 4]));
+const mcB = Object.fromEntries(Array.from({ length: 50 }, (_, i) => ['q' + i, i < 4 ? 1 : 5]));
+const mcOld = Object.fromEntries(Array.from({ length: 40 }, (_, i) => ['q' + i, 4]));
+{ const n2 = Number(apiSrc.match(/const MC_N2 = (\d+)/)[1]);
+  const rev = src.slice(src.indexOf('var MC_REV={'), src.indexOf('var MC_QS2='));
+  const keep = src.slice(src.indexOf('var MC_KEEP={'), src.indexOf('var MC_REV={'));
+  ok('couple check-up, version 2: three good statements and two hard ones in each of the ten areas — the fifty the server asks for',
+    n2 === 50 && (rev.match(/\{en:'/g) || []).length === 20 && (rev.match(/km:'[^']*[ក-៿]/g) || []).length === 20 && (keep.match(/\[\d,\d,\d\]/g) || []).length === 10); }
 r = await call('mcStart', ['dara', '1234', { partnerId: 's_dara' }]);
 ok('you can’t be your own partner', !r.ok && r.err === 'bad_partner');
 r = await call('mcStart', ['dara', '1234', { partnerId: 's_old' }]);
@@ -142,6 +148,9 @@ const id = r.id;
 ok('Dara starts one with Lina, Tom as counsellor', r.ok && id && r.list.length === 1 && r.list[0].b.id === 's_lina' && r.list[0].counselor.id === 's_tom');
 r = await call('mcAnswer', ['dara', '1234', id, { q0: 4 }]);
 ok('half the statements is refused', !r.ok && r.err === 'incomplete');
+ok('a check-up started now is version 2', r && (await blobs.getStore({ name: 'gp-data' }).get('mcheck'))[0].v === 2 && (await call('mcList', ['dara', '1234'])).list[0].v === 2);
+r = await call('mcAnswer', ['dara', '1234', id, mcOld]);
+ok('… and wants all fifty: the old forty are not enough', !r.ok && r.err === 'incomplete');
 r = await call('mcAnswer', ['dara', '1234', id, mcA]);
 ok('Dara answers: sees her own answers, no results yet', r.ok && r.list[0].doneA && !r.list[0].both && r.list[0].mine.q0 === 4 && r.list[0].answers === null);
 let l = await call('mcList', ['lina', '1234']);
@@ -165,6 +174,12 @@ r = await call('mcDelete', ['eve', '1234', id]);
 ok('an outsider can’t delete it', !r.ok);
 r = await call('mcDelete', ['dara', '1234', id]);
 ok('either partner can delete it, answers and all', r.ok && r.list.length === 0 && (await blobs.getStore({ name: 'gp-data' }).get('mcheck')).length === 0);
+{ /* one started before version 2 keeps its forty */
+  const gs = blobs.getStore({ name: 'gp-data' });
+  await gs.setJSON('mcheck', [{ id: 'mc_old', a: 's_dara', b: 's_lina', counselor: '', stage: 'married', created: '2026-11-01T00:00:00.000Z', by: 's_dara', answers: {} }]);
+  r = await call('mcAnswer', ['dara', '1234', 'mc_old', mcOld]);
+  ok('a check-up started before keeps its forty statements', r.ok && r.list[0].v === 1 && r.list[0].doneA, JSON.stringify(r).slice(0, 200));
+  await gs.setJSON('mcheck', []); }
 for (let i = 0; i < 3; i++) await call('mcStart', ['dara', '1234', { partnerId: 's_lina' }]);
 r = await call('mcStart', ['dara', '1234', { partnerId: 's_tom' }]);
 ok('no more than three waiting to be finished', !r.ok && r.err === 'too_many');

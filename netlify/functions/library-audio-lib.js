@@ -177,23 +177,33 @@ export function gemPrompt(lang, piece) {
 /* the hash a page is kept under: its voice, its text, and with Gemini how that language was asked */
 export function pageVoiceKey(lang, voice) { return /^gemini:/.test(String(voice || '')) ? voice + '|p' + (GEM_PROMPT_LANG[lang] || GEM_PROMPT_V) : voice; }
 function gemWait_(n) { return new Promise(function (ok) { setTimeout(ok, Number(process.env.GP_GEMINI_WAIT_MS || 3000) * (n + 1)); }); }
-async function gemSay_(lang, name, piece) {
+/* one word or phrase said for a learner to repeat (Learn Khmer's 🔊): its own way of asking, slower than a book */
+export function gemWordPrompt(lang, text) {
+  return '### DIRECTOR\'S NOTES\nStyle: a language teacher saying one word or phrase for a learner to repeat.\nPace: slow and very clear.\n' +
+    (lang === 'km' ? 'Language: Khmer, the way a native Cambodian speaker says it.\n' : 'Accent: clear, neutral English.\n') +
+    'Say only the words under TRANSCRIPT, once, exactly as written. Never speak these notes or the headings.\n\n#### TRANSCRIPT\n' + text;
+}
+/* o: { prompt, attempts, until } — `until` (a time) cuts a request off, for a caller with seconds, not minutes */
+async function gemSay_(lang, name, piece, o) {
+  o = o || {};
   const base = String(process.env.GP_GEMINI_URL || 'https://generativelanguage.googleapis.com/v1beta').replace(/\/+$/, '');
   const own = String(process.env.GP_GEMINI_BOOK_MODEL || '').replace(/[^A-Za-z0-9._-]/g, '');
   const models = own ? [own].concat(GEM_BOOK_MODELS.filter(function (m) { return m !== own; })) : GEM_BOOK_MODELS.slice();
   let last = 'gemini_failed', mi = 0;
-  for (let attempt = 0; attempt < 6; attempt++) {
-    let r, j = null;
+  for (let attempt = 0; attempt < (o.attempts || 6); attempt++) {
+    let r, j = null, ctl = null, tm = null;
+    if (o.until) { const left = o.until - Date.now(); if (left < 800) throw new Error('gemini_slow'); ctl = new AbortController(); tm = setTimeout(function () { ctl.abort(); }, left); }
     try {
-      r = await fetch(base + '/models/' + models[mi] + ':generateContent', { method: 'POST',
+      r = await fetch(base + '/models/' + models[mi] + ':generateContent', { method: 'POST', signal: ctl ? ctl.signal : undefined,
         headers: { 'content-type': 'application/json', 'x-goog-api-key': process.env.GP_GEMINI_KEY },
-        body: JSON.stringify({ contents: [{ parts: [{ text: gemPrompt(lang, piece) }] }],
+        body: JSON.stringify({ contents: [{ parts: [{ text: o.prompt || gemPrompt(lang, piece) }] }],
           generationConfig: { responseModalities: ['AUDIO'], speechConfig: { voiceConfig: { prebuiltVoiceConfig: { voiceName: name } } } } }) });
       try { j = await r.json(); } catch (e) { /* below */ }
-    } catch (e) { last = 'gemini_network'; await gemWait_(attempt); continue; }
+    } catch (e) { if (tm) clearTimeout(tm); if (o.until) throw new Error('gemini_slow'); last = 'gemini_network'; await gemWait_(attempt); continue; }
+    if (tm) clearTimeout(tm);
     if (r.status === 401 || r.status === 403) throw new Error('gemini_key');
     if (r.status === 404) { if (mi + 1 >= models.length) throw new Error('gemini_no_model'); mi++; continue; }   // that model is gone: the next one
-    if (r.status === 429 || r.status >= 500) { last = 'gemini_' + r.status; await gemWait_(attempt); continue; }
+    if (r.status === 429 || r.status >= 500) { last = 'gemini_' + r.status; if (o.until) { if (mi + 1 < models.length) { mi++; continue; } throw new Error(last); } await gemWait_(attempt); continue; }
     if (!r.ok) throw new Error('gemini_' + r.status + (j && j.error && j.error.message ? ': ' + String(j.error.message).replace(/key=[^&\s]+/g, 'key=…').slice(0, 160) : ''));
     const parts = (j && j.candidates && j.candidates[0] && j.candidates[0].content && j.candidates[0].content.parts) || [];
     let d = null; parts.forEach(function (p) { const x = p && (p.inlineData || p.inline_data); if (!d && x && x.data) d = x; });
@@ -201,7 +211,7 @@ async function gemSay_(lang, name, piece) {
     let buf = Buffer.from(String(d.data), 'base64'), rate = 24000;
     if (buf.toString('latin1', 0, 4) === 'RIFF') { rate = buf.readUInt32LE(24); buf = buf.subarray(44); }
     else { const m = /rate=(\d{4,6})/.exec(String(d.mimeType || d.mime_type || '')); if (m) rate = Number(m[1]); }
-    if (buf.length < 2000) { last = 'gemini_short'; continue; }
+    if (buf.length < (o.min || 2000)) { last = 'gemini_short'; continue; }
     return { pcm: buf, rate: rate };
   }
   throw new Error(last);
@@ -226,6 +236,15 @@ async function synthGem_(lang, voice, text) {
   let rate = 24000;
   for (const p of pieces) { const r = await gemSay_(lang, name, p); rate = r.rate; pcms.push(r.pcm); }
   return pcmToMp3(pcms, rate);
+}
+
+/* one word or short phrase in a Gemini voice. `ms`: answer within that long or throw (audio.js has about ten seconds);
+   without it, the patient way (the background recorder). */
+export async function synthWord(lang, voice, text, ms) {
+  if (!geminiConfigured()) throw new Error('not_set_up');
+  const name = String(voice || '').slice(7).replace(/[^A-Za-z]/g, '') || 'Kore';
+  const r = await gemSay_(lang, name, text, ms ? { prompt: gemWordPrompt(lang, text), attempts: 3, until: Date.now() + ms, min: 600 } : { prompt: gemWordPrompt(lang, text), attempts: 4, min: 600 });
+  return pcmToMp3([r.pcm], r.rate);
 }
 
 /* ==================== The books' words, read on the server ====================

@@ -2654,6 +2654,10 @@ body.gtDragOn { user-select:none; -webkit-user-select:none; cursor:grabbing; }
 .khOpt .khGSent { gap:2px 8px; } .khOpt .khGTok { padding:0; }
 #khTestIdk { display:block; margin:12px auto 0; }
 .khTestParts { display:grid; grid-template-columns:repeat(auto-fit, minmax(70px, 1fr)); gap:8px; margin:12px 0 4px; }
+.khHearRow { margin:6px 0 8px; } .khSay.khHear { width:72px; height:72px; font-size:32px; background:var(--accent); color:var(--accentInk); }
+.khRecBtn { width:100%; margin:4px 0 2px; } .khRecBtn.on { background:var(--bad); color:var(--surface); }
+.khSayRes { border-left:4px solid var(--line); } .khSayRes.s3, .khSayRes.s2 { border-left-color:var(--good); } .khSayRes.s1 { border-left-color:var(--amber); } .khSayRes.s0 { border-left-color:var(--warm); }
+.khSayRight { display:flex; align-items:center; gap:8px; flex-wrap:wrap; margin-top:8px; } .khSayWait { text-align:center; }
 .khTestParts div { background:var(--surface2); border-radius:12px; padding:8px 4px; display:flex; flex-direction:column; } .khTestParts span { font-size:12px; color:var(--muted); }
 .khTestNextList { display:flex; flex-wrap:wrap; gap:6px; margin-top:8px; }
 .khLvBadge { display:inline-block; font-size:13px; padding:3px 8px; border-radius:999px; background:var(--surface2); white-space:nowrap; } .khLvBadge.small { font-size:12px; padding:2px 7px; } .khLvBadge.none { color:var(--muted); }

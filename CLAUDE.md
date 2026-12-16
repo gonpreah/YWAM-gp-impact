@@ -7795,6 +7795,39 @@ Azure's key in Netlify is refused (every word answers 503), so the books are rec
   tests/test-khmer-translit.mjs — the readings; tests/test-library-audio.mjs —
   audio.js `?say=` (records on the spot with the key, 404 without, only the book's words).
 
+## Learn Khmer's 🔊, a harder level test, a harder couple check-up (Dec 2026, Uriah)
+"When you click play on the Khmer, I don't think it's working … make the tests more challenging for the language, like some sort of a
+speaking and listening. And for the marriage test also, it's too easy to pass a perfect score."
+- **🔊 is Gemini's voice now.** audio.js only recorded a word with Azure, whose key is refused — so no word was ever recorded, and an
+  iPhone (no Khmer voice of its own) played nothing. With `GP_GEMINI_KEY`, `?say=` makes the word on the spot with `synthWord`
+  (library-audio-lib.js: `gemWordPrompt` — a teacher saying one word, slowly — one try a model, `VOCAB_SAY_MS` 8 s; voices
+  `VOCAB_GEM_VOICE` Kore / Charon) and keeps it under `vocabGemKey` (`vocab/<lang>/g<hash>`; raise `VOCAB_GEM_V` to record all again);
+  Azure only as the fallback; a failure is 503 `no-store`. Still only the words of khmer-vocab.js and the grammar's sentences.
+  **All of it is recorded in the background**: `runVocabJob` (audio.js; library-audio-background.js `{kind:'vocab'}`, started and
+  carried on by reminders.js → `vocabJobNudge`): Khmer first, three at a time, eleven minutes a run, `vocab-job` in 'gp-audio'
+  ({state, have, made, failed, waitUntil}); it stands down while the books record, and waits 55 minutes on Gemini's limit.
+  The page (`khSpeak_`): "Getting the sound…" after 0.9 s; only a 404 is remembered as "no recording" for the visit; any other
+  failure with no phone voice says "Couldn't get the sound just now" instead of nothing.
+- **The level test** (15-khmer.js): after Words and Sentences, **🎧 Listening** — 7 (`khTestListenQs_`: five words, two grammar
+  sentences), only heard (`.khSay.khHear`, the question shows no words), four meanings in the language you know; "I can't hear the
+  sound — skip listening" (`#khTestNoListen`, `T.noListen`) leaves it out. Then **🎙 Speaking** — 4 (`khTestSayQs_`, step `say`,
+  `khTestSayHtml_`): shown in the language you know, said aloud (`#khSayRec` / `#khSayStop`, 7 s at most, `khRecStart_` → a 16 kHz
+  WAV by 48-call.js's `callWavB64_`) → `langSay(user, pin, lang, expect, wavB64)`: staff only, `LANG_SAY_DAY` 60 a person a day, the
+  expected words plain Khmer or plain English only, one Gemini hearing call → `{score 0–3, heard}`; nothing kept. One more try below
+  a 3; "I can't say this yet"; "No microphone here — skip speaking". Only for signed-in staff where the site can hear
+  (`khSayOk_`: `S.voiceHear`, a microphone; `S.khSayTest` for tests) — guests, students and teams have no speaking part.
+  **The level** (`khTestScore_`): words 30, sentences 25, listening 20, speaking 15, what you say you can do 10 (it was 25); a part
+  left out hands its share to the rest. `cleanLangResult_` keeps `listen` and `say` ({right, of}).
+- **The couple check-up, version 2** (17-tests.js): one started now is `v: 2` — fifty statements (`MC_QS2`, built from `MC_KEEP`,
+  three of each area's good ones, and `MC_REV`, two an area worded as something hard: "There are subjects we avoid…"), mixed
+  good / hard. A hard one is keyed the other way (`mcKey_`), so "Very true" to everything lands near 60% with twenty things to
+  grow in; an area's % is the LOWER of the two answers; the result says so (`#mcHow`), tags hard ones (`.mcHardTag`) and tells a
+  partner who marked nine in ten as perfect, or gave one answer to nearly everything, to go through them together (`mcTooGood_`,
+  `#mcHonest_a|b`). The server holds only the count (`MC_N2` 50, `mcN_(r)`); a check-up started before has no `v` and keeps its
+  forty and its old scoring (`mcQs_(r)`).
+- tests/test-library-audio.mjs, test-lang-test.mjs, test-khmer-learn-ui.mjs, test-tests.mjs, test-tests-ui.mjs. Khmer: PENDING_KM
+  (and the new statements inline in 17-tests.js) — drafts.
+
 ## Calendar — the campus's Google Calendar, read-only (Oct 2026, Uriah)
 - **Who leads what** (Campus Leadership overview, `leadBaseHtml_`, `#lbLeadsFold`): ＋ by a ministry
   (`[data-lbleadpick]`, `S.lbLeadPick`) opens the people picker (`lbLeadPeople_`, the ministry's own

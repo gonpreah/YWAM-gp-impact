@@ -40,16 +40,25 @@ function khSpeak_(text, km){
   /* the recording, if the site has it (or makes it now): one tap unlocks the element on iPhones */
   if(a && !S.khAudio.none[url] && !(window.navigator && navigator.webdriver && !S.khAudio.test)){
     if(!S.khAudio.unlocked){ S.khAudio.unlocked=true; try { a.src=typeof LIB_SILENCE!=='undefined' ? LIB_SILENCE : ''; var p0=a.play(); if(p0 && p0.catch) p0.catch(function(){}); } catch(e){} }
-    fetch(url).then(function(r){ if(!r.ok) throw new Error(String(r.status)); return r.blob(); }).then(function(b){
+    /* a word said for the first time is being recorded as we wait (a few seconds): say so, once it takes a moment */
+    var slow=setTimeout(function(){ showMsg(t('Getting the sound…')); }, 900), st=0;
+    S.khAudio.busy=url;
+    fetch(url).then(function(r){ st=r.status; if(!r.ok) throw new Error(String(r.status)); return r.blob(); }).then(function(b){
+      clearTimeout(slow); if(S.khAudio.busy!==url) return;
       S.khLastAudio=url; a.src=URL.createObjectURL(b); var p=a.play(); if(p && p.catch) p.catch(function(){}); })
-      .catch(function(){ S.khAudio.none[url]=true; khSpeakPhone_(say, km); });
+      .catch(function(){ clearTimeout(slow);
+        /* 404: the site has no recording and can't make one — don't ask again this visit. Anything else (busy, slow,
+           offline) is for now only: the next tap tries again. */
+        if(st===404) S.khAudio.none[url]=true;
+        khSpeakPhone_(say, km, st!==404); });
     return;
   }
   khSpeakPhone_(say, km);
 }
-function khSpeakPhone_(text, km){
+function khSpeakPhone_(text, km, again){
+  var v=(typeof libSpeechOk_==='function' && libSpeechOk_() && typeof libVoice_==='function') ? libVoice_(km) : null;
+  if(!v && again){ showMsg(t('Couldn’t get the sound just now. Tap 🔊 again in a moment.')); return; }
   if(!(typeof libSpeechOk_==='function' && libSpeechOk_())){ showMsg(t('This phone cannot read aloud.')); return; }
-  var v=typeof libVoice_==='function' ? libVoice_(km) : null;
   if(!v){ if(!S.khNoVoiceSaid){ S.khNoVoiceSaid=true; showMsg(km ? t('No Khmer voice on this phone — Android phones with Google’s voices have one; iPhones don’t yet.') : t('No English voice on this phone.')); } return; }
   try { window.speechSynthesis.cancel(); var u=new SpeechSynthesisUtterance(text); u.voice=v; u.lang=v.lang; u.rate=0.85; window.speechSynthesis.speak(u); } catch(e){}
 }
@@ -604,27 +613,103 @@ function khTestScriptQs_(lang){
   }
   return qs;
 }
+/* ---- listening and speaking (Dec 2026, Uriah: "more challenging … some sort of a speaking and listening") ----
+   Listening: the word or sentence is only HEARD (🔊, the site's recording) — pick what it means, in the language you know.
+   Speaking: shown in the language you know, said aloud in the one you are learning; the recording goes to langSay, which
+   answers 0–3. Either can be left out by the person (no sound, no microphone): then it is simply not part of the level. */
+function khTestListenQs_(lang){
+  var qs=[], km=lang==='km';
+  [[1,2],[2,2],[3,1]].forEach(function(p){
+    var lv=p[0], pool=khTestWords_(lv).filter(function(x){ return km ? /^[\u1780-\u17FF\s]+$/.test(x.km) : /^[A-Za-z0-9' ’.,!?-]+$/.test(x.en); });
+    khTestPick_(pool, p[1]).forEach(function(x){
+      var wrong=khTestPick_(pool, 3, function(y){ return y.en===x.en || y.km===x.km; });
+      qs.push({ part:'listen', pts:lv, level:lv, ask:{ hear: km ? x.km : x.en, hearKm:km }, opts:khShuffle_([x].concat(wrong)).map(function(y){ return km ? { en:y.en, right:y===x } : { km:y.km, tl:'', right:y===x }; }) });
+    });
+  });
+  /* two whole sentences from the grammar lessons */
+  var all=khGLessons_().reduce(function(a, l){ return a.concat(l.examples.map(function(e){ return { l:l, e:e }; })); }, []);
+  khShuffle_(all).slice(0, 2).forEach(function(x){
+    var seen={}; seen[x.e.en]=1;
+    var wrong=khShuffle_(all).filter(function(y){ if(seen[y.e.en]) return false; seen[y.e.en]=1; return true; }).slice(0, 3);
+    qs.push({ part:'listen', pts:3, lesson:x.l.id, ask:{ hear: km ? x.e.km.join('') : x.e.en, hearKm:km },
+      opts:khShuffle_([x].concat(wrong)).map(function(y){ return km ? { en:y.e.en, right:y===x } : { km:khGKmText_(y.e), tl:'', right:y===x }; }) });
+  });
+  return qs;
+}
+function khSayOk_(){
+  return !!(S.voiceHear && S.auth && S.auth.user && S.me && !S.guest && !S.student && !S.teamApp && !S.demo && !S.stuPreview && !S.tappPreview &&
+    (S.khSayTest || (navigator.mediaDevices && navigator.mediaDevices.getUserMedia && (window.AudioContext || window.webkitAudioContext))));
+}
+function khTestSayQs_(lang){
+  var km=lang==='km', out=[], ok=function(x){ return km ? /^[\u1780-\u17FF\s]+$/.test(x.km) : /^[A-Za-z0-9' ’.,!?-]+$/.test(x.en); };
+  [[1,2],[2,1]].forEach(function(p){ khTestPick_(khTestWords_(p[0]).filter(ok), p[1]).forEach(function(x){ out.push({ show: km ? x.en : x.km, expect: km ? x.km : x.en, tl: km ? x.tl : '', pts:p[0], score:null, tries:0 }); }); });
+  var L=khGLessons_().slice(0, 5), l=L[Math.floor(Math.random()*L.length)];
+  if(l){ var e=l.examples[Math.floor(Math.random()*l.examples.length)]; out.push({ show: km ? e.en : khGKmText_(e), expect: km ? e.km.join('') : e.en, tl: km ? e.km.map(function(w){ return khGTlOf_(w); }).join(' ') : '', pts:3, score:null, tries:0 }); }
+  return out;
+}
 function khTestStart_(){
   var lang=khTestLang_();
-  S.kh.lt={ lang:lang, step:'speak', can:{}, qs:khTestWordQs_(lang).concat(khTestSentQs_(lang)), i:0, picked:null, script:null };
+  S.kh.lt={ lang:lang, step:'speak', can:{}, qs:khTestWordQs_(lang).concat(khTestSentQs_(lang)).concat(khTestListenQs_(lang)), i:0, picked:null, script:null,
+    say: khSayOk_() ? khTestSayQs_(lang) : null, si:0 };
   render(); window.scrollTo(0,0);
 }
+/* the parts this person's test has, in order (for "Part n of m") */
+function khTestParts_(T){
+  var p=['can','words','sentences']; if(!T.noListen) p.push('listen'); if(T.say && !T.noSay) p.push('say'); if(T.script) p.push('script'); return p;
+}
+/* the microphone, for one short answer: collected raw and sent as a 16 kHz WAV (48-call.js callWavB64_) */
+function khRecStart_(T, fail){
+  if(S.khSayTest){ T.rec={ fake:true }; return true; }
+  var AC=window.AudioContext || window.webkitAudioContext;
+  navigator.mediaDevices.getUserMedia({ audio:{ echoCancellation:true, noiseSuppression:true, autoGainControl:true } }).then(function(stream){
+    if(S.kh.lt!==T || !T.rec || T.rec.stream){ stream.getTracks().forEach(function(x){ x.stop(); }); return; }
+    try {
+      var R=T.rec; R.stream=stream; R.ctx=new AC(); if(R.ctx.resume) R.ctx.resume(); R.rate=R.ctx.sampleRate; R.chunks=[];
+      R.src=R.ctx.createMediaStreamSource(stream); R.proc=R.ctx.createScriptProcessor(4096, 1, 1);
+      R.proc.onaudioprocess=function(e){ if(R.chunks.length<200) R.chunks.push(new Float32Array(e.inputBuffer.getChannelData(0))); };
+      R.src.connect(R.proc); R.proc.connect(R.ctx.destination);
+    } catch(e){ khRecDrop_(T); fail(); }
+  }, function(){ khRecDrop_(T); fail(); });
+  T.rec={ chunks:[] };
+  return true;
+}
+function khRecDrop_(T){
+  var R=T.rec; T.rec=null; if(!R) return null;
+  if(R.timer) clearTimeout(R.timer);
+  try { if(R.proc){ R.proc.onaudioprocess=null; R.proc.disconnect(); } if(R.src) R.src.disconnect(); if(R.stream) R.stream.getTracks().forEach(function(x){ x.stop(); }); if(R.ctx && R.ctx.close) R.ctx.close(); } catch(e){}
+  return R;
+}
+function khRecStop_(T){
+  var R=khRecDrop_(T); if(!R) return '';
+  if(R.fake) return typeof S.khSayTest==='string' ? S.khSayTest : 'UklGRgAAAABXQVZF'+new Array(120).join('AAAA');
+  if(!R.chunks || R.chunks.length<2 || typeof callWavB64_!=='function') return '';
+  return callWavB64_(R.chunks, R.rate || 48000);
+}
+var KH_SAY_MS=7000;
 /* ---- scoring ---- */
 function khTestScore_(T){
   var part=function(name){ var r=0, of=0, pr=0, pm=0; T.qs.forEach(function(q){ if(q.part!==name) return; of++; pm+=q.pts; if(q.got){ r++; pr+=q.pts; } }); return { right:r, of:of, pts:pr, max:pm }; };
-  var w=part('words'), s=part('sentences'), sc=part('script');
+  var w=part('words'), s=part('sentences'), sc=part('script'), li=part('listen');
   var speak=Object.keys(T.can).filter(function(k){ return T.can[k]; }).length;
-  var testPct = (w.max+s.max) ? (w.pts+s.pts)/(w.max+s.max)*100 : 0;
-  var pct=Math.round(testPct*0.75 + speak/KH_CAN.length*100*0.25);
+  /* what each part is worth. What you say you can do counts a tenth (it was a quarter: ticking every box was worth a level);
+     a part left out (no sound, no microphone) hands its share to the rest. */
+  var sum=0, got=0, add=function(wt, frac){ sum+=wt; got+=wt*frac; };
+  add(30, w.max ? w.pts/w.max : 0); add(25, s.max ? s.pts/s.max : 0); add(10, speak/KH_CAN.length);
+  var hasL=li.of && !T.noListen, hasS=!!(T.say && T.say.length && !T.noSay), sy={ right:0, of:0 };
+  if(hasL) add(20, li.pts/li.max);
+  if(hasS){ var sp=0, sm=0; T.say.forEach(function(q){ sm+=q.pts*3; sp+=q.pts*(q.score||0); sy.of++; if((q.score||0)>=2) sy.right++; }); add(15, sm ? sp/sm : 0); }
+  var pct=Math.round(got/sum*100);
   var level = pct<25 ? 'start' : pct<45 ? 'beginner' : pct<65 ? 'elementary' : pct<82 ? 'intermediate' : 'confident';
   var out={ level:level, pct:pct, speak:speak, words:{ right:w.right, of:w.of }, sentences:{ right:s.right, of:s.of } };
+  if(hasL) out.listen={ right:li.right, of:li.of };
+  if(hasS) out.say=sy;
   if(sc.of){ out.script={ right:sc.right, of:sc.of }; out.scriptLevel = sc.right<=2 ? 'none' : sc.right<=5 ? 'some' : 'reads'; }
   return out;
 }
 /* what to look at next: the levels whose words were missed, the lessons whose sentence was */
 function khTestNext_(T){
   var lv={}, ls={};
-  T.qs.forEach(function(q){ if(q.got) return; if(q.part==='words') lv[q.level]=(lv[q.level]||0)+1; if(q.part==='sentences') ls[q.lesson]=1; });
+  T.qs.forEach(function(q){ if(q.got) return; if(q.part==='words' || (q.part==='listen' && q.level)) lv[q.level]=(lv[q.level]||0)+1; if(q.part==='sentences' || (q.part==='listen' && q.lesson)) ls[q.lesson]=1; });
   return { levels:Object.keys(lv).map(Number).sort(), lessons:khGLessons_().filter(function(l){ return ls[l.id]; }) };
 }
 function khTestFinish_(){
@@ -657,8 +742,8 @@ function khTestHomeHtml_(){
   } else h+='<p class="sub" style="margin:4px 0 0">'+esc(gpT('Not taken yet. Find out where your {lang} is, and what to learn next.',{lang:name}))+'</p>';
   h+='</div>';
   h+='<div class="card"><b>'+esc(gpT('The {lang} level test',{lang:name}))+'</b><ul class="khTestList">'+
-    '<li>🗣️ '+esc(t('What you can say'))+'</li><li>📚 '+esc(t('Words — 15, from easy to harder'))+'</li><li>🧱 '+esc(t('Sentences — 8'))+'</li><li>🔤 '+esc(lang==='km' ? t('Reading the script — optional, at the end') : t('Reading English letters and words — optional, at the end'))+'</li></ul>'+
-    '<p class="hint" style="margin:0 0 10px">'+esc(t('About 10 minutes. If you don\'t know, tap "I don\'t know yet" rather than guess, so the level is true.'))+'</p>'+
+    '<li>🗣️ '+esc(t('What you can say'))+'</li><li>📚 '+esc(t('Words — 15, from easy to harder'))+'</li><li>🧱 '+esc(t('Sentences — 8'))+'</li><li>🎧 '+esc(t('Listening — 7: hear it, pick what it means'))+'</li>'+(khSayOk_() ? '<li>🎙 '+esc(t('Speaking — 4: say it out loud (needs your microphone)'))+'</li>' : '')+'<li>🔤 '+esc(lang==='km' ? t('Reading the script — optional, at the end') : t('Reading English letters and words — optional, at the end'))+'</li></ul>'+
+    '<p class="hint" style="margin:0 0 10px">'+esc(t('About 15 minutes. If you don\'t know, tap "I don\'t know yet" rather than guess, so the level is true.'))+'</p>'+
     (S.guest || S.student || S.teamApp ? '' : '<p class="hint khTestShare">🔒 '+esc(t('Your level is shared with your campus leadership, HR and admins, so they can plan language help. Nobody else sees it.'))+'</p>')+
     '<button class="btn" id="khTestGo">'+esc(last ? t('Take the test again') : t('Start the test'))+'</button></div>';
   if(hist.length>1) h+='<div class="card"><b>'+esc(t('Over time'))+'</b>'+hist.slice().reverse().map(function(x){ var m=khLevelMeta_(x.level); return '<div class="khTestHist"><span>'+esc(khDate_(x.at))+'</span><span>'+m[1]+' '+esc(t(m[2]))+'</span></div>'; }).join('')+'</div>';
@@ -669,7 +754,7 @@ function khDate_(iso){ try { var d=new Date(iso); return isNaN(d) ? '' : d.toLoc
 function khTestHtml_(){
   var T=S.kh.lt, lang=T.lang;
   if(T.step==='speak'){
-    var h='<div class="khCount">'+esc(gpT('Part {n} of {total}',{n:1, total:3}))+' · '+esc(t('What you can say'))+'</div>'+khBar_(0, 1);
+    var h='<div class="khCount">'+esc(gpT('Part {n} of {total}',{n:1, total:khTestParts_(T).length}))+' · '+esc(t('What you can say'))+'</div>'+khBar_(0, 1);
     h+='<div class="card"><b>'+esc(lang==='km' ? t('In Khmer, I can…') : t('In English, I can…'))+'</b><p class="hint" style="margin:4px 0 8px">'+esc(t('Tick each one you can do now, without help.'))+'</p>'+
       KH_CAN.map(function(c, i){ return '<label class="khCan"><input type="checkbox" data-khcan="'+i+'"'+(T.can[i]?' checked':'')+'> <span>'+esc(t(c))+'</span></label>'; }).join('')+'</div>';
     return h+'<button class="btn" id="khTestNext">'+esc(t('Next'))+' →</button>';
@@ -680,15 +765,19 @@ function khTestHtml_(){
       '<div class="btnRow"><button class="btn" id="khTestScriptYes">'+esc(t('Try it'))+'</button><button class="btn ghost" id="khTestScriptNo">'+esc(t('Skip — see my level'))+'</button></div></div>';
   }
   if(T.step==='done') return khTestResultHtml_();
-  var q=T.qs[T.i], n=T.qs.length, partNo = q.part==='words' ? 2 : q.part==='sentences' ? 3 : 4;
-  var partName = q.part==='words' ? t('Words') : q.part==='sentences' ? t('Sentences') : (lang==='km' ? t('Reading the script') : t('Reading English'));
-  var h='<div class="khCount">'+esc(gpT('Part {n} of {total}',{n:partNo, total: T.script ? 4 : 3}))+' · '+esc(partName)+' · '+(T.i+1)+' / '+n+'</div>'+khBar_(T.i, n);
+  var parts=khTestParts_(T);
+  if(T.step==='say') return khTestSayHtml_(T, parts);
+  var q=T.qs[T.i], n=T.qs.length, partNo = parts.indexOf(q.part)+1;
+  var partName = q.part==='words' ? t('Words') : q.part==='sentences' ? t('Sentences') : q.part==='listen' ? t('Listening') : (lang==='km' ? t('Reading the script') : t('Reading English'));
+  var h='<div class="khCount">'+esc(gpT('Part {n} of {total}',{n:partNo, total:parts.length}))+' · '+esc(partName)+' · '+(T.i+1)+' / '+n+'</div>'+khBar_(T.i, n);
   var ask=q.ask, prompt='';
-  if(q.part==='words') prompt = lang==='km' ? t('How do you say this in Khmer?') : t('What is this in English?');
+  if(q.part==='listen') prompt = t('Listen. What does it mean?');
+  else if(q.part==='words') prompt = lang==='km' ? t('How do you say this in Khmer?') : t('What is this in English?');
   else if(q.part==='sentences') prompt = lang==='km' ? t('Which is the right way to say it in Khmer?') : t('Which is the right way to say it in English?');
   else prompt = ask.letter ? (lang==='km' ? t('How does this letter sound?') : t('Which letter is this?')) : t('What does this word mean?');
   h+='<div class="card khAsk khTestAsk"><div class="hint">'+esc(prompt)+'</div>';
-  if(ask.en) h+='<div class="khEn khGPrompt">'+esc(ask.en)+'</div>';
+  if(ask.hear) h+='<div class="khSayRow khHearRow">'+khSayBtn_(ask.hear, ask.hearKm, 'big khHear')+'</div><div class="hint">'+esc(t('Tap 🔊 to hear it. You can play it again.'))+'</div>';
+  else if(ask.en) h+='<div class="khEn khGPrompt">'+esc(ask.en)+'</div>';
   else if(ask.km) h+='<div class="khKm khGPrompt">'+esc(ask.km)+'</div>';
   else if(ask.letter) h+='<div class="khTestLetter '+(lang==='km'?'khKm':'khEn')+'">'+esc(ask.letter)+'</div>';
   else if(ask.kmBare) h+='<div class="khKm khGPrompt">'+esc(ask.kmBare)+'</div>';
@@ -701,6 +790,29 @@ function khTestHtml_(){
     else body='<span class="khEn">'+esc(o.en)+'</span>';
     return '<button class="'+cls+'" data-khtopt="'+i+'"'+(T.picked!==null?' disabled':'')+'>'+body+'</button>'; }).join('')+'</div>';
   h+='<button class="linkbtn" id="khTestIdk"'+(T.picked!==null?' disabled':'')+'>'+esc(t('I don\'t know yet'))+'</button>';
+  if(q.part==='listen') h+='<button class="linkbtn" id="khTestNoListen"'+(T.picked!==null?' disabled':'')+'>'+esc(t('I can’t hear the sound — skip listening'))+'</button>';
+  return h;
+}
+function khTestSayHtml_(T, parts){
+  var lang=T.lang, q=T.say[T.si], n=T.say.length;
+  var pn=parts.indexOf('say')+1;
+  var h='<div class="khCount">'+esc(gpT('Part {n} of {total}',{n:pn, total:parts.length}))+' · '+esc(t('Speaking'))+' · '+(T.si+1)+' / '+n+'</div>'+khBar_(T.si, n);
+  h+='<div class="card khAsk khTestAsk" id="khSayCard"><div class="hint">'+esc(lang==='km' ? t('Say this out loud in Khmer:') : t('Say this out loud in English:'))+'</div>'+
+    '<div class="'+(lang==='km'?'khEn':'khKm')+' khGPrompt">'+esc(q.show)+'</div></div>';
+  if(q.score!==null){
+    var word = q.score>=3 ? t('Clear — well said!') : q.score===2 ? t('Close — almost there.') : q.score===1 ? t('Partly — keep practising.') : t('Not yet.');
+    h+='<div class="card khSayRes s'+q.score+'" id="khSayRes"><b>'+(q.score>=2 ? '✓ ' : '')+esc(word)+'</b>'+
+      (q.heard ? '<div class="hint">'+esc(t('We heard:'))+' <span class="'+(lang==='km'?'khKm':'khEn')+'">'+esc(q.heard)+'</span></div>' : '<div class="hint">'+esc(t('We couldn’t hear any words.'))+'</div>')+
+      '<div class="khSayRight"><span class="hint">'+esc(t('The answer:'))+'</span> '+(lang==='km' ? khAnsHtml_(q.expect, q.tl) : '<span class="khEn">'+esc(q.expect)+'</span>')+' '+khSayBtn_(q.expect, lang==='km')+'</div></div>';
+    h+='<div class="btnRow"><button class="btn" id="khSayNext">'+esc(T.si+1<n ? t('Next') : t('Finish speaking'))+' →</button>'+(q.score<3 && q.tries<2 ? '<button class="btn ghost" id="khSayAgain">'+esc(t('Try once more'))+'</button>' : '')+'</div>';
+    return h;
+  }
+  if(T.sayBusy) return h+'<div class="card khSayWait" id="khSayWait">⏳ '+esc(t('Listening to what you said…'))+'</div>';
+  if(T.rec) h+='<button class="btn khRecBtn on" id="khSayStop">⏹ '+esc(t('Done — stop'))+'</button><p class="hint" style="text-align:center">🔴 '+esc(t('Recording… say it now.'))+'</p>';
+  else h+='<button class="btn khRecBtn" id="khSayRec">🎙 '+esc(t('Tap, then say it'))+'</button>';
+  h+='<button class="linkbtn" id="khSayIdk"'+(T.rec?' disabled':'')+'>'+esc(t('I can’t say this yet'))+'</button>'+
+    '<button class="linkbtn" id="khSaySkip"'+(T.rec?' disabled':'')+'>'+esc(t('No microphone here — skip speaking'))+'</button>'+
+    '<p class="hint khTestShare">🔒 '+esc(t('Your recording is sent to Google to be heard, and is not kept.'))+'</p>';
   return h;
 }
 function khTestResultHtml_(){
@@ -710,6 +822,8 @@ function khTestResultHtml_(){
     '<div><b>'+r.speak+' / '+KH_CAN.length+'</b><span>'+esc(t('Can say'))+'</span></div>'+
     '<div><b>'+r.words.right+' / '+r.words.of+'</b><span>'+esc(t('Words'))+'</span></div>'+
     '<div><b>'+r.sentences.right+' / '+r.sentences.of+'</b><span>'+esc(t('Sentences'))+'</span></div>'+
+    (r.listen ? '<div><b>'+r.listen.right+' / '+r.listen.of+'</b><span>'+esc(t('Listening'))+'</span></div>' : '')+
+    (r.say ? '<div><b>'+r.say.right+' / '+r.say.of+'</b><span>'+esc(t('Speaking'))+'</span></div>' : '')+
     (r.script ? '<div><b>'+r.script.right+' / '+r.script.of+'</b><span>'+esc(lang==='km' ? t('Script') : t('Reading'))+'</span></div>' : '')+'</div>';
   if(r.scriptLevel) h+='<p class="hint">🔤 '+esc(khScriptWord_(lang, r.scriptLevel))+'</p>';
   h+='<p class="hint khTestSaved">'+esc(T.saved==='yes' ? t('Saved to your profile.') : T.saved==='saving' ? t('Saving…') : T.saved==='no' ? t('Could not save — check your connection and take it again later.') : t('Log in to keep your level.'))+'</p></div>';
@@ -763,10 +877,41 @@ function bindKhTest_(){
       if(S.kh.lt!==T) return;
       T.i++; T.picked=null;
       if(T.i<T.qs.length){ render(); window.scrollTo(0,0); return; }
-      if(T.script===null){ T.step='scriptAsk'; render(); window.scrollTo(0,0); return; }
-      khTestFinish_();
+      afterQs();
     }, q.got ? 450 : 900);
   };
+  /* the multiple-choice questions are over: speaking (once), then the optional reading part, then the level */
+  var afterQs=function(){
+    if(T.script===null){ var toSay=!!(T.say && T.say.length && !T.noSay && !T.sayDone); T.step='scriptAsk'; if(toSay) T.step='say'; T.si=0; render(); window.scrollTo(0,0); return; }
+    khTestFinish_();
+  };
+  on('khTestNoListen', function(){ gpTap(); if(T.picked!==null) return;
+    T.noListen=true; T.qs=T.qs.filter(function(q){ return q.part!=='listen'; }); T.i=Math.min(T.i, T.qs.length); T.picked=null;
+    showMsg(t('Listening is left out of your level this time.'));
+    if(T.i<T.qs.length){ render(); return; } afterQs(); });
+  var sayEnd=function(){ T.sayDone=true; T.step='scriptAsk'; render(); window.scrollTo(0,0); };
+  var sayNext=function(){ T.si++; if(T.si<T.say.length){ render(); window.scrollTo(0,0); } else sayEnd(); };
+  var sayOff=function(msg){ khRecDrop_(T); T.sayBusy=false; T.noSay=true; showMsg(msg); sayEnd(); };
+  var saySend=function(){
+    var q=T.say[T.si], wav=khRecStop_(T);
+    if(!wav || wav.length<400){ showMsg(t('We couldn’t record anything. Try again, a little longer.')); render(); return; }
+    T.sayBusy=true; q.tries++; render();
+    run('langSay',[S.auth.user,S.auth.pin,T.lang,q.expect,wav],function(d){
+      if(S.kh.lt!==T) return; T.sayBusy=false;
+      if(d && d.ok){ q.score=Math.max(q.prev||0, d.score||0); q.heard=d.heard||''; render(); if(q.score>=2) khSound_('right'); else khSound_('wrong'); return; }
+      if(d && (d.err==='slow' || d.err==='busy' || d.err==='error')){ q.tries--; showMsg(t('That took too long. Try again.')); render(); return; }
+      sayOff(d && d.err==='day_limit' ? t('That’s the most speaking for one day. Speaking is left out of your level this time.') : t('Speaking can’t be checked right now, so it is left out of your level this time.'));
+    }, function(){ if(S.kh.lt!==T) return; T.sayBusy=false; q.tries--; showMsg(t('No connection. Try again.')); render(); });
+  };
+  on('khSayRec', function(){ gpTap(); if(T.rec || T.sayBusy) return;
+    khRecStart_(T, function(){ if(S.kh.lt===T){ showMsg(t('The app needs your microphone for this part. Allow it, or skip speaking.')); render(); } });
+    if(T.rec) T.rec.timer=setTimeout(function(){ if(!T.rec) return; if(S.kh.lt===T) saySend(); else khRecDrop_(T); }, KH_SAY_MS);
+    render(); });
+  on('khSayStop', function(){ gpTap(); if(T.rec) saySend(); });
+  on('khSayIdk', function(){ gpTap(); T.say[T.si].score=0; T.say[T.si].tries=2; T.say[T.si].heard=''; sayNext(); });
+  on('khSaySkip', function(){ gpTap(); sayOff(t('Speaking is left out of your level this time.')); });
+  on('khSayNext', function(){ gpTap(); sayNext(); });
+  on('khSayAgain', function(){ gpTap(); T.say[T.si].prev=T.say[T.si].score; T.say[T.si].score=null; render(); });
   document.querySelectorAll('[data-khtopt]').forEach(function(b){ b.onclick=function(){ gpTap(); answer(+b.getAttribute('data-khtopt')); }; });
   on('khTestIdk', function(){ gpTap(); answer(-1); });
   on('khTestScriptYes', function(){ gpTap(); T.script=true; var sq=khTestScriptQs_(T.lang); T.i=T.qs.length; T.qs=T.qs.concat(sq); T.step='q'; T.picked=null; render(); window.scrollTo(0,0); });

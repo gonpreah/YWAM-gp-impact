@@ -1044,12 +1044,17 @@ async function saveMyWEnergy(username, pin, payload) {
    else (no admin door). Until both have answered, each sees only their own answers and whether the
    other is done; the counsellor sees nothing but who has answered. Then all three see both. */
 const MC_N = 40;
+/* Dec 2026 (Uriah: "it's too easy to pass a perfect score in the marriage test"): a check-up started from now is version 2 —
+   MC_N2 statements, five an area, two of the five worded as something hard ("We avoid…"), so agreeing with everything is no
+   longer a perfect result (the page keys them, 17-tests.js MC_QS2). One started before keeps its forty (no `v` = 1). */
+const MC_N2 = 50;
+function mcN_(r) { return r && r.v === 2 ? MC_N2 : MC_N; }
 const MC_STAGES = ['dating', 'engaged', 'married'];
 const MC_MAX_OPEN = 3;
-function mcClean_(answers) {
+function mcClean_(answers, n) {
   if (!answers || typeof answers !== 'object') return null;
   const out = {};
-  for (let i = 0; i < MC_N; i++) {
+  for (let i = 0; i < (n || MC_N); i++) {
     const v = Number(answers['q' + i]);
     if (!(v >= 1 && v <= 5) || Math.round(v) !== v) return null;
     out['q' + i] = v;
@@ -1061,7 +1066,7 @@ function mcOut_(r, me, people) {
   const done = function (id) { return !!(r.answers && r.answers[id]); };
   const both = done(r.a) && done(r.b);
   const who = function (id) { const p = people[id] || {}; return id ? { id: id, name: p.name || '', photo: p.photo || '' } : null; };
-  const o = { id: r.id, stage: r.stage, created: r.created, by: r.by, a: who(r.a), b: who(r.b), counselor: who(r.counselor),
+  const o = { id: r.id, v: r.v === 2 ? 2 : 1, stage: r.stage, created: r.created, by: r.by, a: who(r.a), b: who(r.b), counselor: who(r.counselor),
     role: me === r.counselor ? 'counselor' : 'partner', doneA: done(r.a), doneB: done(r.b), both: both, mine: null, answers: null };
   if (me !== r.counselor && done(me)) o.mine = Object.assign({}, r.answers[me].answers);
   if (both) o.answers = { a: Object.assign({}, r.answers[r.a].answers), b: Object.assign({}, r.answers[r.b].answers),
@@ -1093,7 +1098,7 @@ async function mcStart(username, pin, p) {
   const res = await mutateKey_('mcheck', [], function (rows) {
     const open = rows.filter(function (r) { return (r.a === c.me || r.b === c.me) && !(r.answers && r.answers[r.a] && r.answers[r.b]); });
     if (open.length >= MC_MAX_OPEN) return { abort: true, ok: false, err: 'too_many' };
-    rows.push({ id: id, a: c.me, b: partner, counselor: counselor, stage: stage, created: new Date().toISOString(), by: c.me, answers: {} });
+    rows.push({ id: id, v: 2, a: c.me, b: partner, counselor: counselor, stage: stage, created: new Date().toISOString(), by: c.me, answers: {} });
     return { ok: true };
   });
   if (!res.ok) return res;
@@ -1102,12 +1107,13 @@ async function mcStart(username, pin, p) {
 }
 async function mcAnswer(username, pin, id, answers) {
   const c = await mcCtx_(username, pin); if (!c) return { ok: false };
-  const clean = mcClean_(answers);
-  if (!clean) return { ok: false, err: 'incomplete' };
+  if (!mcClean_(answers, MC_N)) return { ok: false, err: 'incomplete' };
   let notify = [];
   const res = await mutateKey_('mcheck', [], function (rows) {
     const r = rows.find(function (x) { return x.id === id; });
     if (!r || !(r.a === c.me || r.b === c.me)) return { abort: true, ok: false, err: 'not_found' };
+    const clean = mcClean_(answers, mcN_(r));
+    if (!clean) return { abort: true, ok: false, err: 'incomplete' };
     r.answers = r.answers || {};
     const wasBoth = !!(r.answers[r.a] && r.answers[r.b]);
     r.answers[c.me] = { answers: clean, at: new Date().toISOString() };
@@ -23303,7 +23309,48 @@ function cleanLangResult_(r) {
   };
   const sc = langPart_(r.script);
   if (sc && LANG_SCRIPT.indexOf(r.scriptLevel) > -1) { out.script = sc; out.scriptLevel = r.scriptLevel; }
+  const li = langPart_(r.listen), sy = langPart_(r.say);   // Dec 2026: the test also has listening and speaking
+  if (li) out.listen = li; if (sy) out.say = sy;
   return out;
+}
+/* The level test's speaking part (Dec 2026, Uriah: "make the tests more challenging for the language, like some sort of a
+   speaking and listening"): the learner is shown a word or sentence in the language they know and says it in the one they
+   are learning; the recording (16 kHz WAV, a few seconds) and what was asked go to Gemini's hearing, which answers what it
+   heard and 0–3. Staff only, LANG_SAY_DAY a person a day; nothing is kept. What leaves the site: the recording. */
+const LANG_SAY_DAY = 60;
+async function langSay(username, pin, lang, expect, b64) {
+  const s = await verifyStaff_(username, pin); if (!s) return { ok: false };
+  if (lang !== 'km' && lang !== 'en') return { ok: false, err: 'lang' };
+  if (!voiceHearOn_()) return { ok: false, err: 'not_set_up' };
+  const want = String(expect == null ? '' : expect).replace(/\s+/g, ' ').trim();
+  if (!want || want.length > 120 || !(lang === 'km' ? /^[\u1780-\u17FF\s]+$/ : /^[A-Za-z0-9' ’.,!?-]+$/).test(want)) return { ok: false, err: 'expect' };
+  const data = String(b64 || '');
+  if (data.length < 400 || data.length > 700000 || !/^[A-Za-z0-9+/]+=*$/.test(data)) return { ok: false, err: data.length > 700000 ? 'too_long' : 'bad_audio' };
+  const buf = Buffer.from(data, 'base64');
+  if (buf.length < 44 || buf.toString('latin1', 0, 4) !== 'RIFF' || buf.toString('latin1', 8, 12) !== 'WAVE') return { ok: false, err: 'bad_audio' };
+  const today = baseToday_();
+  const use = await mutateKey_('voiceUse', {}, function (u) {
+    if (u.date !== today) { Object.keys(u).forEach(function (k) { delete u[k]; }); u.date = today; u.n = {}; }
+    u.ls = u.ls && typeof u.ls === 'object' ? u.ls : {};
+    if ((u.ls[s.id] || 0) >= LANG_SAY_DAY) return { abort: true, over: true };
+    u.ls[s.id] = (u.ls[s.id] || 0) + 1; return { over: false };
+  });
+  if (use && use.over) return { ok: false, err: 'day_limit' };
+  const name = lang === 'km' ? 'Khmer' : 'English';
+  const g = await geminiGen_(gemModels_('GP_GEMINI_MODEL', GEM_HEAR_MODELS), { contents: [{ role: 'user', parts: [
+    { text: 'A language learner was asked to say this in ' + name + ': "' + want + '". Listen to their recording, made on a phone. ' +
+      'Set "speech" to true only if a person can clearly be heard saying words; silence, noise or breathing is false. ' +
+      'Set "heard" to exactly the words they say, in the language and script spoken; empty when speech is false. ' +
+      'Set "score": 3 = they said it and a native speaker would understand at once (an accent is fine); 2 = recognisably it, with a wrong or missing sound or word; ' +
+      '1 = only part of it, or hard to understand; 0 = something else, another language, or no speech. Judge only what you hear: never give credit for words that were not said.' },
+    { inline_data: { mime_type: 'audio/wav', data: data } }] }],
+    generationConfig: { temperature: 0, maxOutputTokens: 512, responseMimeType: 'application/json',
+      responseSchema: { type: 'OBJECT', properties: { speech: { type: 'BOOLEAN' }, heard: { type: 'STRING' }, score: { type: 'INTEGER' } }, required: ['speech', 'heard', 'score'] } } }, 9000, 'lang say');
+  if (!g.ok) return { ok: false, err: g.err === 'bad_key' ? 'not_set_up' : g.err };
+  const raw = g.parts.map(function (p) { return p && typeof p.text === 'string' && !p.thought ? p.text : ''; }).join('').trim();
+  let j = null; try { j = JSON.parse(raw); } catch (e) { /* not JSON: nothing heard */ }
+  if (!j || j.speech !== true) return { ok: true, score: 0, heard: '' };
+  return { ok: true, score: Math.max(0, Math.min(3, Math.round(Number(j.score) || 0))), heard: String(j.heard || '').replace(/\s+/g, ' ').trim().slice(0, 200) };
 }
 function langLatest_(s) {
   const t = s && s.langTests, out = {};
@@ -27460,6 +27507,7 @@ const HANDLERS = {
   clearDoneGpTasks: function (a) { return clearDoneGpTasks(a[0], a[1], a[2]); },
   saveGpTaskFilter: function (a) { return saveGpTaskFilter(a[0], a[1], a[2]); },
   saveLangLevel: function (a) { return saveLangLevel(a[0], a[1], a[2], a[3]); },
+  langSay: function (a) { return langSay(a[0], a[1], a[2], a[3], a[4]); },
   getLangLevels: function (a) { return getLangLevels(a[0], a[1], a[2]); },
   orderGpTasks: function (a) { return orderGpTasks(a[0], a[1], a[2], a[3]); },
   fileGpTask: function (a) { return fileGpTask(a[0], a[1], a[2], a[3]); },

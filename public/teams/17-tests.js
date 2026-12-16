@@ -320,18 +320,74 @@ var MC_QS=[
 ];
 var MC_SCALE=[[1,{en:'Not true',km:'មិនពិត'}],[2,{en:'A little true',km:'ពិតបន្តិច'}],[3,{en:'Partly',km:'ពិតខ្លះ'}],[4,{en:'Mostly true',km:'ពិតភាគច្រើន'}],[5,{en:'Very true',km:'ពិតណាស់'}]];
 var MC_STAGES=[['dating','Dating'],['engaged','Engaged'],['married','Married']];
+/* ---- version 2 (Dec 2026, Uriah: "it's too easy to pass a perfect score in the marriage test") ----
+   Every statement used to be a good thing, so two people tapping "Very true" forty times got a perfect result. A check-up
+   started now has fifty: three of each area's good statements (MC_KEEP) and two worded as something hard (MC_REV), mixed.
+   A hard one is keyed the other way (Not true is the good answer), so agreeing with everything lands in the middle and
+   opens things to talk about. An area is as strong as the partner who feels it least (the lower of the two answers), and the
+   result says so when one of them marked nearly everything as perfect. Check-ups started before keep their forty (r.v 1).
+   The server holds only how many (MC_N2). Khmer: drafts, like the rest of this file. */
+var MC_KEEP={ comm:[0,1,2], conflict:[0,1,3], money:[0,1,3], home:[1,2,3], family:[0,1,3], faith:[0,2,3], intimacy:[0,2,3], children:[0,1,2], future:[1,2,3], friend:[0,2,3] };
+var MC_REV={
+  comm:[{en:'I often keep quiet about what I really think, to keep the peace.',km:'ជាញឹកញាប់ ខ្ញុំនៅស្ងៀមមិននិយាយពីអ្វីដែលខ្ញុំគិតពិតប្រាកដ ដើម្បីកុំឲ្យមានរឿង។'},
+    {en:'When I talk, my partner is often busy with a phone or something else.',km:'ពេលខ្ញុំនិយាយ ដៃគូរបស់ខ្ញុំច្រើនតែជាប់ដៃនឹងទូរស័ព្ទ ឬរឿងផ្សេង។'}],
+  conflict:[{en:'One of us usually gives in just to end the argument.',km:'ជាធម្មតា យើងម្នាក់តែងតែបណ្តោយតាម គ្រាន់តែដើម្បីបញ្ចប់ការឈ្លោះ។'},
+    {en:'There are subjects we avoid because they always end in a fight.',km:'មានរឿងខ្លះដែលយើងចៀសវាងមិននិយាយ ព្រោះវាតែងតែបញ្ចប់ដោយការឈ្លោះ។'}],
+  money:[{en:'I sometimes spend money without telling my partner.',km:'ពេលខ្លះ ខ្ញុំចាយលុយដោយមិនប្រាប់ដៃគូរបស់ខ្ញុំ។'},
+    {en:'Money is a subject that makes us tense.',km:'លុយកាក់ជារឿងដែលធ្វើឲ្យយើងតានតឹង។'}],
+  home:[{en:'One of us carries most of the work at home and is tired of it.',km:'យើងម្នាក់ទទួលបន្ទុកការងារផ្ទះភាគច្រើន ហើយនឿយណាយនឹងវា។'},
+    {en:'One of us usually decides, and the other just goes along.',km:'ជាធម្មតា យើងម្នាក់ជាអ្នកសម្រេចចិត្ត ហើយម្នាក់ទៀតគ្រាន់តែធ្វើតាម។'}],
+  family:[{en:'One of our families has too much say in our decisions.',km:'គ្រួសារខាងណាមួយរបស់យើង មានសំឡេងច្រើនពេកក្នុងការសម្រេចចិត្តរបស់យើង។'},
+    {en:'I feel I have to choose between my partner and my own family.',km:'ខ្ញុំមានអារម្មណ៍ថា ខ្ញុំត្រូវជ្រើសរើសរវាងដៃគូរបស់ខ្ញុំ និងគ្រួសារខ្ញុំផ្ទាល់។'}],
+  faith:[{en:'One of us is much more serious about faith than the other.',km:'យើងម្នាក់យកចិត្តទុកដាក់លើជំនឿ ខ្លាំងជាងម្នាក់ទៀតឆ្ងាយ។'},
+    {en:'We rarely talk about what God is saying to each of us.',km:'យើងកម្រនិយាយគ្នាណាស់ អំពីអ្វីដែលព្រះកំពុងមានបន្ទូលមកកាន់យើងម្នាក់ៗ។'}],
+  intimacy:[{en:'I find it hard to say what I like or don’t like in how we show affection.',km:'ខ្ញុំពិបាកនឹងនិយាយថា ខ្ញុំចូលចិត្ត ឬមិនចូលចិត្តអ្វី ក្នុងរបៀបដែលយើងបង្ហាញក្តីស្រឡាញ់។'},
+    {en:'I sometimes feel pressured by my partner.',km:'ពេលខ្លះ ខ្ញុំមានអារម្មណ៍ថា ដៃគូរបស់ខ្ញុំដាក់សម្ពាធលើខ្ញុំ។'}],
+  children:[{en:'We have not really talked about how many children we hope for.',km:'យើងមិនទាន់បាននិយាយគ្នាឲ្យច្បាស់ទេ ថាយើងចង់បានកូនប៉ុន្មាននាក់។'},
+    {en:'I worry we will disagree about how to raise children.',km:'ខ្ញុំបារម្ភថា យើងនឹងមិនយល់ស្របគ្នាអំពីរបៀបចិញ្ចឹមកូន។'}],
+  future:[{en:'I have dreams for the future that I have not told my partner.',km:'ខ្ញុំមានក្តីស្រមៃសម្រាប់អនាគត ដែលខ្ញុំមិនទាន់បានប្រាប់ដៃគូរបស់ខ្ញុំ។'},
+    {en:'I worry that ministry will leave too little time for the two of us.',km:'ខ្ញុំបារម្ភថា កិច្ចការបម្រើនឹងទុកពេលតិចពេកសម្រាប់យើងទាំងពីរ។'}],
+  friend:[{en:'We are often too busy or too tired to enjoy time together.',km:'ជាញឹកញាប់ យើងរវល់ពេក ឬហត់ពេក មិនអាចរីករាយនឹងពេលវេលាជាមួយគ្នាបានទេ។'},
+    {en:'My partner doesn’t get along well with my friends.',km:'ដៃគូរបស់ខ្ញុំមិនសូវចុះសម្រុងនឹងមិត្តភក្តិរបស់ខ្ញុំទេ។'}]
+};
+/* fifty, in area order: good, hard, good, hard, good. [area, text, hard?] */
+var MC_QS2=(function(){
+  var out=[];
+  MC_AREAS.forEach(function(a){
+    var own=MC_QS.filter(function(q){ return q[0]===a[0]; }), k=MC_KEEP[a[0]], r=MC_REV[a[0]];
+    out.push(own[k[0]], [a[0], r[0], true], own[k[1]], [a[0], r[1], true], own[k[2]]);
+  });
+  return out;
+})();
+function mcQs_(r){ return r && r.v===2 ? MC_QS2 : MC_QS; }
+/* an answer as the good-to-bad scale reads it: a hard statement the other way round */
+function mcKey_(q, v){ return q[2] ? 6-v : v; }
 function mcArea_(id){ return MC_AREAS.filter(function(a){ return a[0]===id; })[0]; }
 /* A statement, once both have answered: both 4+ → a strength; 2 or more apart → talk about it; else
    (both 3 or less) → something to grow in together. */
 function mcKind_(x, y){ if(Math.abs(x-y)>=2) return 'talk'; if(x>=4 && y>=4) return 'strength'; if(x<=3 && y<=3) return 'grow'; return 'ok'; }
 function mcResult_(r){
   var A=r.answers.a, B=r.answers.b, areas=MC_AREAS.map(function(a){ return { id:a[0], sum:0, n:0, items:[] }; });
-  MC_QS.forEach(function(q, i){
-    var x=Number(A['q'+i]), y=Number(B['q'+i]), ar=areas.filter(function(z){ return z.id===q[0]; })[0];
-    ar.sum+=x+y; ar.n+=2; ar.items.push({ i:i, a:x, b:y, kind:mcKind_(x,y) });
+  var v2=r.v===2;
+  mcQs_(r).forEach(function(q, i){
+    var x=Number(A['q'+i]), y=Number(B['q'+i]), kx=mcKey_(q, x), ky=mcKey_(q, y), ar=areas.filter(function(z){ return z.id===q[0]; })[0];
+    /* version 2: an area is as strong as the one who feels it least */
+    if(v2){ ar.sum+=Math.min(kx, ky); ar.n+=1; } else { ar.sum+=x+y; ar.n+=2; }
+    ar.items.push({ i:i, a:x, b:y, hard:!!q[2], kind:mcKind_(kx, ky) });
   });
   areas.forEach(function(ar){ ar.pct=Math.round((ar.sum/ar.n-1)/4*100); });
   return areas;
+}
+/* who answered as if nearly everything were perfect (nine in ten at the very best), or gave one answer to nearly everything */
+function mcTooGood_(r){
+  var qs=mcQs_(r), out={ a:'', b:'' };
+  ['a','b'].forEach(function(w){
+    var A=r.answers[w], best=0, same={}, top=0;
+    qs.forEach(function(q, i){ var v=Number(A['q'+i]); if(mcKey_(q, v)===5) best++; same[v]=(same[v]||0)+1; });
+    Object.keys(same).forEach(function(k){ top=Math.max(top, same[k]); });
+    out[w] = best>=qs.length*0.9 ? 'best' : top>=qs.length*0.9 ? 'same' : '';
+  });
+  return out;
 }
 
 /* ---------------- loading, saving ---------------- */
@@ -432,7 +488,7 @@ function mcRowHtml_(r){
   if(r.both){ line=t('You have both answered — see your results'); act='<button class="btn" data-mcres="'+esc(r.id)+'">'+esc(t('See the results'))+'</button>'; }
   else if(r.role==='counselor'){ line=gpT('{n} of 2 have answered',{n:(r.doneA?1:0)+(r.doneB?1:0)}); }
   else if(mcMineDone_(r)){ line=gpT('Waiting for {name} to answer',{name:firstName_(other&&other.name)}); act='<button class="btn ghost" data-mcans="'+esc(r.id)+'">'+esc(t('Change my answers'))+'</button>'; }
-  else { line=t('Your turn — answer the 40 statements'); act='<button class="btn" data-mcans="'+esc(r.id)+'">'+esc(t('Answer now'))+'</button>'; }
+  else { line=gpT('Your turn — answer the {n} statements',{n:mcQs_(r).length}); act='<button class="btn" data-mcans="'+esc(r.id)+'">'+esc(t('Answer now'))+'</button>'; }
   var counsel = r.counselor ? (r.role==='counselor' ? t('You are their counsellor') : gpT('Counsellor: {name}',{name:r.counselor.name})) : (r.role==='counselor' ? '' : t('No counsellor yet'));
   return '<div class="card mcRow" data-mcrow="'+esc(r.id)+'"><div style="display:flex;gap:8px;align-items:baseline;flex-wrap:wrap"><b style="font-size:15px">'+esc(title)+'</b><span class="pill">'+esc(stage)+'</span></div>'+
     '<div class="pmeta" style="margin:4px 0">'+esc(line)+(counsel?' · '+esc(counsel):'')+'</div>'+(act?'<div style="display:flex;gap:8px;flex-wrap:wrap">'+act+'</div>':'')+'</div>';
@@ -592,9 +648,11 @@ function mcAnsHtml_(){
   var h='<button class="linkbtn" style="text-align:left;text-decoration:none;padding-left:0" id="testsHome">← '+esc(t('Tests'))+'</button>';
   if(!r) return h+'<p class="sub">'+esc(t('Could not load'))+'</p>';
   if(!T.mcAns) T.mcAns=Object.assign({}, r.mine||{});
+  var MC_QS=mcQs_(r);   // this check-up's own statements (forty before Dec 2026, fifty since)
   var A=T.mcAns, n=Object.keys(A).length, other=mcOther_(r);
   h+='<h2 style="margin:6px 0 2px">💍 '+esc(t('Couple check-up'))+'</h2>'+
     '<p class="sub" style="margin:0 0 6px">'+esc(gpT('Answer on your own, honestly — not what you think {name} will say. They won’t see your answers until you have both finished.',{name:firstName_(other&&other.name)}))+'</p>'+
+    (r.v===2 ? '<p class="hint" id="mcHardNote" style="margin:0 0 8px">⚠️ '+esc(t('Read each one carefully: some are about good things, and some are about what is hard. A true answer helps you far more than a good-looking one.'))+'</p>' : '')+
     '<div class="testProg"><span style="width:'+Math.round(n/MC_QS.length*100)+'%"></span></div><div class="pmeta" id="mcProg">'+gpT('{n} of {total}',{n:n,total:MC_QS.length})+'</div>';
   var last='';
   MC_QS.forEach(function(q, i){
@@ -609,13 +667,17 @@ function mcResHtml_(){
   var T=S.tests, r=(T.mc||[]).filter(function(x){ return x.id===T.mcOpen; })[0];
   var h='<button class="linkbtn" style="text-align:left;text-decoration:none;padding-left:0" id="testsHome">← '+esc(t('Tests'))+'</button>';
   if(!r || !r.both) return h+'<p class="sub">'+esc(t('Could not load'))+'</p>';
-  var an=firstName_(r.a.name), bn=firstName_(r.b.name), areas=mcResult_(r);
+  var an=firstName_(r.a.name), bn=firstName_(r.b.name), areas=mcResult_(r), MC_QS=mcQs_(r), tg=mcTooGood_(r);
   var count=function(k){ return areas.reduce(function(s,ar){ return s+ar.items.filter(function(x){ return x.kind===k; }).length; },0); };
   h+='<h2 style="margin:6px 0 2px">💍 '+esc(gpT('{a} & {b}',{a:an,b:bn}))+'</h2>'+
     '<p class="sub" style="margin:0 0 10px">'+esc(t('This is a place to start talking, not a grade. Go through it together — with your counsellor if you have one.'))+'</p>'+
     '<div class="mcTiles"><div class="mcTile ok"><b>'+count('strength')+'</b><span>'+esc(t('Strengths'))+'</span></div>'+
     '<div class="mcTile talk"><b>'+count('talk')+'</b><span>'+esc(t('To talk about'))+'</span></div>'+
     '<div class="mcTile grow"><b>'+count('grow')+'</b><span>'+esc(t('To grow in'))+'</span></div></div>';
+  ['a','b'].forEach(function(w){ if(!tg[w]) return; var nm=w==='a'?an:bn;
+    h+='<div class="card mcHonest" id="mcHonest_'+w+'">🤔 '+esc(tg[w]==='best' ? gpT('{name} marked almost everything as perfect. Every couple has a few things to work on — go through the answers together and ask, “Is this how it really is?”',{name:nm})
+      : gpT('{name} gave the same answer to almost every statement. Go through them together, one at a time.',{name:nm}))+'</div>'; });
+  if(r.v===2) h+='<p class="hint" id="mcHow" style="margin:0 0 8px">'+esc(t('Each area shows the lower of your two answers: an area is as strong as the one who feels it least.'))+'</p>';
   h+='<div class="card" id="mcAreas">'+areas.map(function(ar){ var m=mcArea_(ar.id);
     return '<div class="apBar"><div class="apBarHead"><span>'+m[1]+' '+esc(lx_(m[2]))+'</span><b>'+ar.pct+'%</b></div><div class="apTrack"><span style="width:'+Math.max(2,ar.pct)+'%"></span></div></div>'; }).join('')+'</div>';
   var mark={ strength:['✓', t('Strength')], talk:['💬', t('Talk about it')], grow:['🌱', t('Grow in it')], ok:['', ''] };
@@ -623,7 +685,7 @@ function mcResHtml_(){
     var m=mcArea_(ar.id);
     h+='<details class="card mcArea" data-mcarea="'+ar.id+'"'+(ar.items.some(function(x){ return x.kind==='talk'; })?' open':'')+'><summary><b>'+m[1]+' '+esc(lx_(m[2]))+'</b> <span class="pmeta">'+ar.pct+'%</span></summary>'+
       ar.items.map(function(x){ var k=mark[x.kind];
-        return '<div class="mcItem '+x.kind+'"><div>'+esc(lx_(MC_QS[x.i][1]))+'</div><div class="pmeta">'+esc(an)+': '+esc(lx_(MC_SCALE[x.a-1][1]))+' · '+esc(bn)+': '+esc(lx_(MC_SCALE[x.b-1][1]))+(k[0]?' · <b>'+k[0]+' '+esc(k[1])+'</b>':'')+'</div></div>'; }).join('')+
+        return '<div class="mcItem '+x.kind+(x.hard?' hard':'')+'"><div>'+esc(lx_(MC_QS[x.i][1]))+(x.hard?' <span class="pmeta mcHardTag">· '+esc(t('something hard'))+'</span>':'')+'</div><div class="pmeta">'+esc(an)+': '+esc(lx_(MC_SCALE[x.a-1][1]))+' · '+esc(bn)+': '+esc(lx_(MC_SCALE[x.b-1][1]))+(k[0]?' · <b>'+k[0]+' '+esc(k[1])+'</b>':'')+'</div></div>'; }).join('')+
       '<div class="mcTalk"><b>'+esc(t('Talk together:'))+'</b> '+esc(lx_(m[3]))+'</div></details>';
   });
   if(r.role!=='counselor'){

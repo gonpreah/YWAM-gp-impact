@@ -11,10 +11,13 @@
    The same hour also banks each finished week of the week's board for its all-time board (runGameBank). */
 import { runReminders, runGameBank, runPoipetEos } from './api.js';
 import { kmGeminiNudge } from './km-gemini-lib.js';
+import { vocabJobNudge } from './audio.js';
 
 export const config = { schedule: '0 * * * *' };
 
 export default async function () {
+  /* Learn Khmer's words and sentences in Gemini's voice: start the recording, or carry on (audio.js runVocabJob) */
+  try { await vocabJobNudge(); } catch (e) { console.error('vocab nudge failed', e && e.message); }
   try {
     const r = await runReminders();
     console.log('reminders', JSON.stringify(r));
