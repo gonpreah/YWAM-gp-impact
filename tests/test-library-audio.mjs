@@ -53,8 +53,22 @@ globalThis.fetch = async (url, init) => {
     const bytes = new Uint8Array(400); bytes.set(new TextEncoder().encode('ID3fake:' + azure.length));
     return new Response(bytes, { status: 200, headers: { 'Content-Type': 'audio/mpeg' } });
   }
+  if (/generativelanguage\.googleapis\.com/.test(u)) {
+    gem.push({ url: u, headers: init.headers, body: JSON.parse(init.body) });
+    if (gemMode === 'limit') return new Response('{}', { status: 429 });
+    if (gemMode === 'hang') return new Promise(function (ok, no) { init.signal.addEventListener('abort', function () { no(new Error('aborted')); }); });
+    return new Response(JSON.stringify({ candidates: [{ content: { parts: [{ inlineData: { mimeType: 'audio/L16;rate=24000', data: Buffer.alloc(4800, 1).toString('base64') } }] } }] }), { status: 200 });
+  }
+  if (/library-audio-background/.test(u)) { kicks.push(JSON.parse(init.body)); return new Response('', { status: 202 }); }
   return realFetch(url, init);
 };
+const gem = [], kicks = []; let gemMode = 'ok';
+if (fs.existsSync(REPO + '/node_modules/@breezystack/lamejs/package.json')) { fs.mkdirSync(TMP + '/node_modules/@breezystack', { recursive: true }); fs.symlinkSync(REPO + '/node_modules/@breezystack/lamejs', TMP + '/node_modules/@breezystack/lamejs'); }
+else {
+  fs.mkdirSync(TMP + '/node_modules/@breezystack/lamejs', { recursive: true });
+  fs.writeFileSync(TMP + '/node_modules/@breezystack/lamejs/package.json', JSON.stringify({ name: '@breezystack/lamejs', type: 'module', main: 'index.js' }));
+  fs.writeFileSync(TMP + '/node_modules/@breezystack/lamejs/index.js', 'export class Mp3Encoder { encodeBuffer(s){ const o=new Uint8Array(Math.ceil(s.length/8)); for(let i=0;i<o.length;i+=144){ o[i]=0xFF; if(i+1<o.length) o[i+1]=0xFB; } return o; } flush(){ return new Uint8Array([0xFF,0xFB,0,0]); } }');
+}
 process.env.GP_LEADER_CODE = 'leadercode'; process.env.GP_ADMIN_CODE = 'admincode';
 const blobs = await import(TMP + '/node_modules/@netlify/blobs/index.js');
 const api = await import(TMP + '/api.js');
@@ -155,6 +169,43 @@ res = await get('lang=km&say=' + encodeURIComponent('ខ'));
 ok('without the key a word never recorded is 404 (the app uses the phone’s voice)', res.status === 404 && azure.length === 2);
 res = await get('lang=km&say=' + encodeURIComponent('ក'));
 ok('… but recorded words still play', res.status === 200);
+console.log('\n=== Learn Khmer words in Gemini\'s voice ===');
+process.env.GP_GEMINI_KEY = 'gem-secret-9'; process.env.GP_GEMINI_WAIT_MS = '1';
+res = await get('lang=km&say=' + encodeURIComponent('គ'));
+ok('with the Gemini key, a word never recorded is said by Gemini and played', res.status === 200 && res.headers.get('Content-Type') === 'audio/mpeg' && (await res.arrayBuffer()).byteLength > 50 && gem.length === 1, res.status + ' ' + gem.length);
+ok('… asked as one word for a learner, in the Khmer voice, the key only in the header', /TRANSCRIPT\nគ$/.test(gem[0].body.contents[0].parts[0].text) && /language teacher/.test(gem[0].body.contents[0].parts[0].text) &&
+  gem[0].body.generationConfig.speechConfig.voiceConfig.prebuiltVoiceConfig.voiceName === 'Kore' && gem[0].headers['x-goog-api-key'] === 'gem-secret-9' && !/gem-secret/.test(gem[0].url));
+ok('… kept under its own key', st.has(audio.vocabGemKey('km', 'គ')) && audio.vocabGemKey('km', 'គ') !== audio.vocabKey('km', 'គ'));
+res = await get('lang=km&say=' + encodeURIComponent('គ'));
+ok('… and the next time it comes from the store', res.status === 200 && gem.length === 1);
+res = await get('lang=km&say=' + encodeURIComponent('កខគឃង'));
+ok('a word not in the book is still never made', res.status === 404 && gem.length === 1);
+gemMode = 'limit';
+res = await get('lang=km&say=' + encodeURIComponent('ឃ'));
+ok('Gemini busy: 503, not kept as "no recording", nothing stored', res.status === 503 && res.headers.get('Cache-Control') === 'no-store' && !st.has(audio.vocabGemKey('km', 'ឃ')));
+res = await get('lang=km&say=' + encodeURIComponent('ក'));
+ok('a word recorded before (the old voice) still plays', res.status === 200);
+gemMode = 'ok'; gem.length = 0;
+const small = TMP + '/public/small-vocab.js';
+fs.mkdirSync(TMP + '/public/sm', { recursive: true });
+fs.writeFileSync(TMP + '/public/sm/khmer-vocab.js', 'var GP_KHMER_VOCAB={levels:[],cats:[{id:"a",words:[["hello","សួស្តី"],["thank you","អរគុណ"],["rice","បាយ"]]}]};');
+let vj = await audio.runVocabJob({ file: TMP + '/public/sm/khmer-vocab.js', noKick: true, par: 2 });
+ok('the background recorder records every word, both languages', vj.ok && vj.state === 'done' && vj.made === 6 && gem.length === 6 && st.has(audio.vocabGemKey('km', 'បាយ')) && st.has(audio.vocabGemKey('en', 'rice')), JSON.stringify(vj));
+ok('… Khmer first', /សួស្តី|អរគុណ|បាយ/.test(gem[0].body.contents[0].parts[0].text));
+vj = await audio.runVocabJob({ file: TMP + '/public/sm/khmer-vocab.js', noKick: true });
+ok('… once: a second run asks nothing', vj.state === 'done' && gem.length === 6);
+st.delete('vocab-job'); for (const k of [...st.keys()]) if (/^vocab\/..\/g/.test(k)) st.delete(k);
+gemMode = 'limit'; gem.length = 0;
+vj = await audio.runVocabJob({ file: TMP + '/public/sm/khmer-vocab.js', noKick: true, par: 1 });
+let vjob = JSON.parse(st.get('vocab-job'));
+ok('Gemini\'s limit: it waits an hour, skips no word', vj.err === 'limit' && vjob.state === 'running' && Date.parse(vjob.waitUntil) > Date.now() + 50 * 60000 && !vjob.failed, JSON.stringify(vj));
+ok('… and a nudge before then asks nothing', (await audio.vocabJobNudge()) === false && (await audio.runVocabJob({ noKick: true })).err === 'waiting');
+gemMode = 'ok';
+st.set('job', JSON.stringify({ id: 'x', state: 'running' }));
+ok('it stands down while the books are being recorded', (await audio.runVocabJob({ force: true, noKick: true })).err === 'books');
+st.delete('job'); st.delete('vocab-job'); kicks.length = 0; process.env.URL = 'https://site.test';
+ok('the hourly nudge starts it', (await audio.vocabJobNudge()) === true && kicks.length === 1 && kicks[0].kind === 'vocab');
+delete process.env.GP_GEMINI_KEY; delete process.env.URL;
 const { execFileSync } = await import('node:child_process');
 let out = execFileSync(process.execPath, [TMP + '/scripts/record-khmer-vocab.mjs', '--dry-run'], { encoding: 'utf8', env: { PATH: process.env.PATH } });
 ok('record-khmer-vocab --dry-run counts the words and calls nothing', /km: \d{3,} words, en: \d{3,} words/.test(out) && azure.length === 2, out.trim());

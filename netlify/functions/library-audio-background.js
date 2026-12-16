@@ -4,12 +4,16 @@
    then asks itself to carry on (library-audio-lib.js runBookJob). {kind:'sample', id} makes the two sample pages. Only an
    id the Admin page made does anything: a stranger's post finds no job with that id. */
 import { runBookJob, runBookSample } from './library-audio-lib.js';
+import { runVocabJob } from './audio.js';
 
 export default async function (req) {
   if (req.method !== 'POST') return;
   let b = null;
   try { b = await req.json(); } catch (e) { return; }
-  if (!b || typeof b !== 'object' || !/^ba[0-9a-f]{24}$/.test(String(b.id || ''))) return;
+  if (!b || typeof b !== 'object') return;
+  /* Learn Khmer's words and sentences: no id — it only ever records the base's own word list, once each, one run at a time */
+  if (b.kind === 'vocab') { try { const v = await runVocabJob(); if (v && v.err && v.err !== 'busy' && v.err !== 'books' && v.err !== 'waiting') console.error('vocab audio', v.err); } catch (e) { console.error('vocab audio failed', e && e.message); } return; }
+  if (!/^ba[0-9a-f]{24}$/.test(String(b.id || ''))) return;
   try {
     if (b.kind === 'sample') { await runBookSample(b.id); return; }
     const r = await runBookJob(b.id);

@@ -938,6 +938,7 @@ function applyBoot(d, fromCache){
     render(); return;
   }   // the quick apps' catalogue follows the menu, which can change with a fresh boot
   if(d) S.whubImported=d.whubImported||null;   // Worship Hub's one-time song import, used up (35-worshiphub.js)
+  if(d && d.ooScore!==undefined) S.ooScore=d.ooScore||null;   // a mentor's 1-on-1 scores for last month (56-home.js)
   if(d && d.voice!==undefined){ S.voiceOn=!!d.voice; S.voiceHear=!!d.voiceHear; S.callOn=!!d.call; }   // talk it through → tasks (21-voice.js)
   if(d && d.googleId!==undefined){ _ggl.cfg={ google:d.googleId||'', redirect:!!d.googleRedirect }; _ggl.asked=true; }   // the site's Google client, for Continue with Google
   if(!fromCache){ S.offlineSince = null; if(!S.student && !S.demo) gpBootCacheSave_(d); gpMarkSeen_(); setTimeout(function(){ if(typeof gpThumbBackfill_==='function') gpThumbBackfill_(); }, 1500); }

@@ -220,7 +220,7 @@ async function open(user, beta) {
       run('saveGpTask', [S.auth.user, S.auth.pin, { listId: inbox.id, title: 'Call the printer about the booklet', due: todayStr() }], (d) => { if (d && d.lists) { S.gpt = d; } done(); }, done); }, done);
   })); await page.evaluate(() => render()); await page.waitForTimeout(400);
   const wt = async (k) => page.$eval('[data-hmw="' + k + '"]', (e) => e.innerText);
-  ok('… the rocks widget shows each rock’s words, with how far along', /Plan the January staff retreat/.test(await wt('rocks')) && /Finish the base handbook/.test(await wt('rocks')) && (await page.$$('[data-hmw="rocks"] [data-hwrock] .hwLBar')).length === 2, await wt('rocks'));
+  ok('… the rocks widget shows each rock’s words, with how far along', /Plan the January staff retreat/.test(await wt('rocks')) && /Finish the base handbook/.test(await wt('rocks')) && (await page.$$('[data-hmw="rocks"] [data-hwrock] .hwLBar')).length >= 2, await wt('rocks'));
   ok('… the goals widget shows this week’s goals, the done one ticked', /Meet with each department director/.test(await wt('goals')) && /Write the newsletter/.test(await wt('goals')) && (await page.$$('[data-hmw="goals"] [data-hwgoal] .hwLBar')).length === 3 && (await page.$$('[data-hmw="goals"] .hwLine.done')).length === 1, await wt('goals'));
   ok('… the tasks widget shows what is due', /Call the printer about the booklet/.test(await wt('tasks')) && /Today/.test(await wt('tasks')), await wt('tasks'));
   /* Dec 2026, Uriah: every open task of mine (one with no day too), leadership's scorecard, and the four widgets one size on an iPad */

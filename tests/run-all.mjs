@@ -46,6 +46,7 @@ const SERVER = [
   'test-khmer-translit.mjs', // Khmer → Latin readings for Learn Khmer (scripts/khmer-translit.mjs): series, finals, clusters, where a word splits, hand readings; the data file carries what the script makes
   'test-lang-test.mjs',     // the language level test: each person's own results (cleaned, ten kept, Khmer and English apart), only their campus's leadership, HR and admins see everyone's latest, nothing on the roster or a profile
   'test-book-audio.mjs', // the Library recorded with Gemini's voice (Admin → 🎧 Book audio, a stand-in Gemini): sample, background runs that carry on, never twice, the key only in a header
+  'test-km-gemini.mjs', // the app's unreviewed Khmer written again by Gemini on the server (a stand-in Gemini): only drafts sent, bad answers refused, waits on the limit, runs once
   'test-library-audio.mjs', // recording the Library by hand (scripts/record-library-audio.mjs, Azure stood in): each screen's words, only what changed, the key never printed, upload; audio.js / libAudioIndex read-only
   'test-firstrun.mjs',   // empty / junk / ragged store, malformed requests
   'test-boot.mjs',       // getMyBoot: one call per page open

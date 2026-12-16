@@ -2654,6 +2654,10 @@ body.gtDragOn { user-select:none; -webkit-user-select:none; cursor:grabbing; }
 .khOpt .khGSent { gap:2px 8px; } .khOpt .khGTok { padding:0; }
 #khTestIdk { display:block; margin:12px auto 0; }
 .khTestParts { display:grid; grid-template-columns:repeat(auto-fit, minmax(70px, 1fr)); gap:8px; margin:12px 0 4px; }
+.khHearRow { margin:6px 0 8px; } .khSay.khHear { width:72px; height:72px; font-size:32px; background:var(--accent); color:var(--accentInk); }
+.khRecBtn { width:100%; margin:4px 0 2px; } .khRecBtn.on { background:var(--bad); color:var(--surface); }
+.khSayRes { border-left:4px solid var(--line); } .khSayRes.s3, .khSayRes.s2 { border-left-color:var(--good); } .khSayRes.s1 { border-left-color:var(--amber); } .khSayRes.s0 { border-left-color:var(--warm); }
+.khSayRight { display:flex; align-items:center; gap:8px; flex-wrap:wrap; margin-top:8px; } .khSayWait { text-align:center; }
 .khTestParts div { background:var(--surface2); border-radius:12px; padding:8px 4px; display:flex; flex-direction:column; } .khTestParts span { font-size:12px; color:var(--muted); }
 .khTestNextList { display:flex; flex-wrap:wrap; gap:6px; margin-top:8px; }
 .khLvBadge { display:inline-block; font-size:13px; padding:3px 8px; border-radius:999px; background:var(--surface2); white-space:nowrap; } .khLvBadge.small { font-size:12px; padding:2px 7px; } .khLvBadge.none { color:var(--muted); }
@@ -7659,3 +7663,11 @@ body.recapOn{ overflow:hidden; }
 .opsAttn { display:flex; flex-direction:column; gap:0; }
 .opsDash .card.slim { margin:0 0 10px; }
 .opsDash .opsMore summary { margin:0; }
+/* a mentor's two 1-on-1 scores for last month (56-home.js ooScoreHtml_) */
+.ooScore { display:block; width:100%; text-align:left; font:inherit; color:inherit; cursor:pointer; }
+.ooScRow { display:grid; grid-template-columns:1fr 1fr; gap:10px; margin-top:8px; } .ooScRow.one { grid-template-columns:1fr; }
+.ooSc { background:var(--surface2); border-radius:14px; padding:10px 12px; display:flex; flex-direction:column; gap:2px; border-left:4px solid var(--line); min-width:0; }
+.ooSc b { font-size:26px; line-height:1.1; color:var(--ink); } .ooSc span { font-size:13px; font-weight:600; color:var(--ink); } .ooSc small { font-size:12px; color:var(--muted); }
+.ooSc.tone-hi { border-left-color:var(--good); } .ooSc.tone-mid { border-left-color:var(--amber); } .ooSc.tone-lo { border-left-color:var(--bad); }
+.ooScPeople { display:flex; flex-wrap:wrap; gap:6px; margin-top:8px; } .ooScPeople span { font-size:12px; padding:3px 8px; border-radius:999px; background:var(--surface2); color:var(--ink); border-left:3px solid var(--line); }
+.ooScPeople .tone-hi { border-left-color:var(--good); } .ooScPeople .tone-mid { border-left-color:var(--amber); } .ooScPeople .tone-lo { border-left-color:var(--bad); }

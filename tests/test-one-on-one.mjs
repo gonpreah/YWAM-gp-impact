@@ -244,6 +244,32 @@ ok('… and the former mentor cannot change the notes', r.body.ok === false && m
   ok('nothing of it on the public roster', !/"oo"/.test(JSON.stringify(r.body)));
 }
 
+/* ---------- a mentor's two scores for last month (Dec 2026, Uriah) ---------- */
+{
+  seed();
+  const lm = (() => { const t = new Date(Date.now() + 7 * 3600e3).toISOString().slice(0, 10); let y = +t.slice(0, 4), m = +t.slice(5, 7) - 1; if (m < 1) { m = 12; y--; } return y + '-' + String(m).padStart(2, '0'); })();
+  const P = (o) => ({ campus: 'siemreap', dept: 'Youth Education', ministry: 'YDC', role: 'Staff', active: true, mentorStatus: 'approved', pinSalt: o.id, pinHash: mkHash('1234', o.id), ...o });
+  mem.staff.push(P({ id: 'm2', name: 'Dara Two', username: 'dara2', mentorId: 'st_mentor' }),          // Andrew's second mentee
+    P({ id: 'g1', name: 'Grand One', username: 'g1', mentorId: 'st_mentee' }), P({ id: 'g2', name: 'Grand Two', username: 'g2', mentorId: 'st_mentee' }),   // Sokha mentors two
+    P({ id: 'g3', name: 'Waiting', username: 'g3', mentorId: 'st_mentee', mentorStatus: 'pending' }),
+    P({ id: 'g4', name: 'New This Month', username: 'g4', mentorId: 'st_mentee', created: new Date().toISOString() }));
+  const H = (from, to, mentee, d) => ({ id: 'o' + Math.random(), fromId: from, toId: to, menteeId: mentee, status: 'held', heldOn: lm + '-' + d });
+  mem.oneOnOnes = [H('st_mentor', 'st_mentee', 'st_mentee', '03'), H('st_mentee', 'st_mentor', 'st_mentee', '10'), H('st_mentor', 'st_mentee', 'st_mentee', '20'),   // three with Sokha: two count
+    H('st_mentor', 'm2', 'm2', '05'),                                                                  // one with Dara
+    H('st_mentee', 'g1', 'g1', '06'),                                                                  // Sokha held one with Grand One, none with Grand Two
+    { id: 'x1', fromId: 'st_mentor', toId: 'm2', menteeId: 'm2', status: 'accepted', when: lm + '-25T10:00' },   // never held
+    { id: 'x2', fromId: 'st_mentor', toId: 'm2', menteeId: 'm2', status: 'held', heldOn: new Date(Date.now() + 7 * 3600e3).toISOString().slice(0, 10) }];   // this month: not last month's
+  let b = (await call('getMyBoot', ['andrew', '1234'])).body;
+  const o = b.ooScore;
+  ok('a mentor\'s boot carries last month\'s two scores: mine is 1-on-1s held of two a person, at most two counted each', o && o.month === lm && o.per === 2 && o.mine.held === 3 && o.mine.of === 4 && o.mine.pct === 75, JSON.stringify(o));
+  ok('… and my mentees\' own 1-on-1s with their people (approved, here last month), with each one\'s first name', o.mentees && o.mentees.held === 1 && o.mentees.of === 4 && o.mentees.pct === 25 && o.mentees.people.length === 1 && o.mentees.people[0].name === 'Sokha', JSON.stringify(o.mentees));
+  b = (await call('getMyBoot', ['sokha', '1234'])).body;
+  ok('someone with one level of mentees gets the one score', b.ooScore && b.ooScore.mine.pct === 25 && b.ooScore.mentees === null, JSON.stringify(b.ooScore));
+  b = (await call('getMyBoot', ['mealea', '1234'])).body;
+  ok('someone who mentors nobody gets none', b.ooScore === null);
+  ok('… and it names nobody but first names of my own mentees, no notes', !/Grand|notes|prep/.test(JSON.stringify(o)));
+}
+
 console.log('\n' + pass + ' passed, ' + fail + ' failed');
 fs.rmSync(TMP, { recursive: true, force: true });
 process.exit(fail ? 1 : 0);
