@@ -8636,8 +8636,19 @@ async function getRecap(username, pin, year) {
       });
     } catch (e) {}
   }
+  const qbook = {};   // YDC's and GP Media's year, from their By quarter book
+  for (const c of ['poipet', 'siemreap']) {
+    try {
+      const doc = await readJSON('mbook:' + c, { mins: {} });
+      Object.keys(MB_PER).forEach(function (key) {
+        const v = mbYearOf_(key, mbBook_(((doc && doc.mins) || {})[key]), y); if (!Object.keys(v).length) return;
+        const min = key.split('|')[1]; qbook[min] = qbook[min] || {};
+        Object.keys(v).forEach(function (k) { qbook[min][k] = (qbook[min][k] || 0) + v[k]; });
+      });
+    } catch (e) {}
+  }
   const meta = await readJSON('recapSong:meta', null);
-  return { ok: true, year: y, cafe: cafe, srq: srq, admin: !!s.isAdmin,
+  return { ok: true, year: y, cafe: cafe, srq: srq, qbook: qbook, admin: !!s.isAdmin,
     song: meta && meta.of ? { of: meta.of, name: meta.name || '', mime: meta.mime || 'audio/mpeg', at: meta.at || '' } : null };
 }
 async function recapSong(username, pin, part) {
@@ -25528,9 +25539,30 @@ const MB_FIELDS = {
   'Skills Training|Culinary': [{ k: 'meals', auto: 'kfMeals', add: false }],
   'Skills Training|Hospitality': [{ k: 'beds', auto: 'hospBeds', add: true }, { k: 'nights', auto: 'hospNights', add: true }],
   'Skills Training|Technical': [{ k: 'repairs', auto: '', add: false }, { k: 'projects', auto: '', add: false }, { k: 'hours', auto: '', add: false }],
-  'Community Service|Cafe': [{ k: 'cups', auto: 'cafeCups', add: false }, { k: 'events', auto: 'cafeEvents', add: false }]
+  'Community Service|Cafe': [{ k: 'cups', auto: 'cafeCups', add: false }, { k: 'events', auto: 'cafeEvents', add: false }],
+  /* By quarter (Dec 2026, Andrew: "Here is what we have for metrics so far for our educate youth department … the metrics we want to
+     track quarterly"): a calendar quarter at a time, both campuses, and a whole year's total for a year counted before quarters
+     (period 'YYYY'). mode: sum (the year adds its quarters), level (the year is its latest quarter: how many students, who passed),
+     each (never added up — reach: the same people come back each quarter; the year only from a whole-year entry). */
+  'Youth Education|YDC': [{ k: 'students', mode: 'level' }, { k: 'passed', mode: 'level' }, { k: 'failed', mode: 'level' }],
+  'Youth Education|GP Media': [{ k: 'fbViews' }, { k: 'fbInter' }, { k: 'fbPosts' }, { k: 'igViews' }, { k: 'igReach', mode: 'each' },
+    { k: 'igInter' }, { k: 'igPosts' }]
 };
-const MB_MAX = { n: 1000000, note: 600 };
+const MB_PER = { 'Youth Education|YDC': 'q', 'Youth Education|GP Media': 'q' };   // a quarter at a time, both campuses
+const MB_QFROM = 2025;   // the first year a quarter (or a whole year) can be entered
+const MB_MAX = { n: 1000000000, note: 1000 };
+function mbQuarterNow_() { const d = baseToday_(); return Number(d.slice(0, 4)) + '-Q' + Math.ceil(Number(d.slice(5, 7)) / 3); }
+function mbPeriodOk_(key, m) {
+  m = String(m || '');
+  if (MB_PER[key] !== 'q') return mbMonthOk_(m);
+  const y = Number(m.slice(0, 4)), now = Number(baseToday_().slice(0, 4));
+  if (/^\d{4}$/.test(m)) return y >= MB_QFROM && y <= now;   // a whole year's total
+  if (!/^\d{4}-Q[1-4]$/.test(m) || y < MB_QFROM) return false;
+  return m <= mbQuarterNow_();
+}
+function mbQuarters_() { const out = [], last = mbQuarterNow_(), now = Number(last.slice(0, 4));
+  for (let y = MB_QFROM; y <= now; y++) for (let q = 1; q <= 4; q++) { const k = y + '-Q' + q; if (k <= last) out.push(k); }
+  return out; }
 function mbMonthOk_(m) {
   m = String(m || ''); if (!/^\d{4}-(0[1-9]|1[0-2])$/.test(m)) return false;
   return m >= MB_FROM && m <= baseToday_().slice(0, 7);
@@ -25543,13 +25575,14 @@ async function mbAuth_(username, pin, dept, ministry, write) {
   if (!s) return { out: { ok: false } };
   const key = dept + '|' + ministry;
   if (!MB_FIELDS[key]) return { out: { ok: false, err: 'bad_ministry' } };
-  if (MB_CAMPUSES.indexOf(s.campus) === -1) return { out: { ok: false, err: 'not_here' } };
+  if (MB_CAMPUSES.indexOf(s.campus) === -1 && !MB_PER[key]) return { out: { ok: false, err: 'not_here' } };
   const can = canLogFor_(s, s.campus, dept, ministry);
   if (!can && (write || !canLead_(s))) return { out: { ok: false, err: 'not_authorized' } };
   return { s: s, campus: s.campus, key: key, can: can };
 }
 /* what the app already knows, month by month: { 'YYYY-MM': { field: n } } */
 async function mbAuto_(campus, key) {
+  if (MB_PER[key]) return {};   // nothing counted yet: the socials and YDC's report cards come next
   const want = {}; MB_FIELDS[key].forEach(function (f) { if (f.auto) want[f.auto] = f.k; });
   const out = {}; const add = function (m, k, n) { if (!n || m < MB_FROM) return; out[m] = out[m] || {}; out[m][k] = (out[m][k] || 0) + n; };
   if (want.kfMeals) {
@@ -25586,17 +25619,30 @@ async function mbAuto_(campus, key) {
   }
   return out;
 }
+/* a quarterly book's year: a whole-year entry where there is one, else its quarters by each field's mode */
+function mbYearOf_(key, book, y) {
+  const m = (book && book.m) || {}, whole = m[String(y)], out = {};
+  (MB_FIELDS[key] || []).forEach(function (f) {
+    if (whole && whole.v && whole.v[f.k] != null) { out[f.k] = Number(whole.v[f.k]) || 0; return; }
+    let sum = null, last = null;
+    [1, 2, 3, 4].forEach(function (q) { const r = m[y + '-Q' + q], v = r && r.v && r.v[f.k]; if (v == null) return; sum = (sum || 0) + Number(v); last = Number(v); });
+    const v = f.mode === 'level' ? last : f.mode === 'each' ? null : sum;
+    if (v != null) out[f.k] = v;
+  });
+  return out;
+}
 function mbBook_(b) { b = b && typeof b === 'object' ? b : {}; return { m: b.m && typeof b.m === 'object' ? b.m : {} }; }
 async function mbookGet(username, pin, dept, ministry) {
   const a = await mbAuth_(username, pin, dept, ministry, false); if (a.out) return a.out;
   const doc = await readJSON('mbook:' + a.campus, { mins: {} });
-  return { ok: true, can: { write: !!a.can }, fields: MB_FIELDS[a.key], months: mbMonths_(), from: MB_FROM,
+  const per = MB_PER[a.key] || 'm';
+  return { ok: true, can: { write: !!a.can }, fields: MB_FIELDS[a.key], per: per, months: per === 'q' ? mbQuarters_() : mbMonths_(), from: per === 'q' ? String(MB_QFROM) : MB_FROM,
     book: mbBook_(((doc && doc.mins) || {})[a.key]), auto: await mbAuto_(a.campus, a.key) };
 }
 /* one month: { v: { field: n | '' }, note } — a field left empty is not entered; null takes the month away */
 async function mbookSave(username, pin, dept, ministry, month, rec) {
   const a = await mbAuth_(username, pin, dept, ministry, true); if (a.out) return a.out;
-  if (!mbMonthOk_(month)) return { ok: false, err: 'bad_month' };
+  if (!mbPeriodOk_(a.key, month)) return { ok: false, err: 'bad_month' };
   let clean = null;
   if (rec !== null) {
     rec = rec && typeof rec === 'object' ? rec : {};

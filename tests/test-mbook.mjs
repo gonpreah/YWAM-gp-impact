@@ -39,6 +39,9 @@ mem.staff = [
   W({ id: 'st_cd', name: 'Cal Director', username: 'cal', dept: 'Campus Leadership', ministry: 'Campus Director' }),
   W({ id: 'st_cafe', name: 'Cora Cafe', username: 'cora', dept: 'Community Service', ministry: 'Cafe' }),
   W({ id: 'st_pp', name: 'Pich Poipet', username: 'pich', campus: 'poipet', dept: 'Community Service', ministry: 'LTN' }),
+  W({ id: 'st_ydc', name: 'Yan Teacher', username: 'yan', dept: 'Youth Education', ministry: 'YDC' }),
+  W({ id: 'st_med', name: 'Mey Media', username: 'mey', dept: 'Youth Education', ministry: 'GP Media' }),
+  W({ id: 'st_pmed', name: 'Pov Media', username: 'pov', campus: 'poipet', dept: 'Youth Education', ministry: 'GP Media' }),
   W({ id: 'st_app', name: 'App Licant', username: 'appl', kind: 'applicant', applicant: { type: 'student' } }),
 ];
 async function call(fn, args) {
@@ -102,6 +105,31 @@ a = await call('mbookGet', ['cora', '1234', ...F]);
 ok('the Cafe: its weekly cups and events, each week in the month of its Thursday, this campus only', a.ok && a.auto['2026-03'].cups === 400 && a.auto['2026-03'].events === 1, JSON.stringify(a.auto));
 a = await call('mbookSave', ['cora', '1234', ...F, '2025-06', { v: { cups: 1800 } }]);
 ok('… and a month before the app counted, typed', a.ok && a.book.m['2025-06'].v.cups === 1800);
+
+
+console.log('=== By quarter: YDC and GP Media (Dec 2026) ===');
+const Y = ['Youth Education', 'YDC'], M = ['Youth Education', 'GP Media'];
+a = await call('mbookGet', ['yan', '1234', ...Y]);
+ok('YDC: a quarterly book, from 2025-Q1 to this quarter', a.ok && a.per === 'q' && a.months[0] === '2025-Q1' && a.months[a.months.length - 1] === '2026-Q4' && a.months.length === 8, a.months && a.months.join(','));
+ok('… its three numbers', a.fields.map(f => f.k).join() === 'students,passed,failed');
+a = await call('mbookSave', ['yan', '1234', ...Y, '2026-Q3', { v: { students: 24, passed: 20, failed: 4 } }]);
+ok('a quarter is saved', a.ok && a.book.m['2026-Q3'].v.passed === 20);
+ok('a quarter still to come is refused', (await call('mbookSave', ['yan', '1234', ...Y, '2027-Q1', { v: { students: 1 } }])).err === 'bad_month');
+ok('… and a month', (await call('mbookSave', ['yan', '1234', ...Y, '2026-03', { v: { students: 1 } }])).err === 'bad_month');
+ok('… and a year before 2025', (await call('mbookSave', ['yan', '1234', ...Y, '2024', { v: { students: 1 } }])).err === 'bad_month');
+a = await call('mbookSave', ['yan', '1234', ...Y, '2026-Q4', { v: { students: 26, passed: 25, failed: 1 } }]);
+ok('a second quarter', a.ok && a.book.m['2026-Q4'].v.students === 26);
+a = await call('mbookSave', ['pov', '1234', ...M, '2026', { v: { fbViews: 24134730, igViews: 639736, igReach: 145200, fbPosts: 138 }, note: 'Top posts: Mar 16' }]);
+ok('Poipet may keep one too, a whole year in one figure, big numbers kept', a.ok && a.book.m['2026'].v.fbViews === 24134730 && a.book.m['2026'].note === 'Top posts: Mar 16');
+ok('someone outside GP Media may not', (await call('mbookSave', ['yan', '1234', ...M, '2026-Q1', { v: { fbViews: 1 } }])).err === 'not_authorized');
+a = await call('mbookSave', ['mey', '1234', ...M, '2026-Q1', { v: { fbViews: 1000, igReach: 50 } }]);
+await call('mbookSave', ['mey', '1234', ...M, '2026-Q2', { v: { fbViews: 2000, igReach: 70 } }]);
+ok('the Siem Reap book is its own', a.ok && !a.book.m['2026']);
+mem.beta = { open: { recap: { at: 'x', by: 'x' } } };
+const rc = await call('getRecap', ['yan', '1234', 2026]);
+ok('Our year: YDC is its latest quarter (a level), not added up', rc.ok && rc.qbook.YDC.students === 26 && rc.qbook.YDC.passed === 25 && rc.qbook.YDC.failed === 1, JSON.stringify(rc.qbook));
+ok('… GP Media adds its quarters, both campuses, a whole year as entered', rc.qbook['GP Media'].fbViews === 24134730 + 3000 && rc.qbook['GP Media'].fbPosts === 138);
+ok('… reach is never added up across quarters (only a whole year counts)', rc.qbook['GP Media'].igReach === 145200);
 
 console.log('\n' + pass + ' passed, ' + fail + ' failed');
 process.exit(fail ? 1 : 0);

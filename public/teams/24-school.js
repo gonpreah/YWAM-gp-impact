@@ -23,6 +23,7 @@ function schTabs_(sel){
     own=[['scdash',t('Dashboard')],['sctoday',yd_('tabClass')],['scgrade',yd_('tab')],['scstu',t('Students')],['scplace',yd_('tabTest')],['sctest',t('Tests')],['scpay',t('Payments')]];
   }
   if(sel && isYdcMin_(sel.dept, sel.min) && ydcCanClient_()){ if(ydTrackOn_()) own.push(['yfin',t('Finance')]); else own.splice(1, 0, ['yfin',t('Finance')]); }   // in beta: the last of Our tools   // YDC's finances (teams/53-ydcfin.js)
+  if(sel && typeof isMbookMin_==='function' && isMbookMin_(sel)){ var aft=ydTrackOn_() ? 'scstu' : 'yfin', at=own.findIndex(function(x){ return x[0]===aft; }); if(at<0) at=own.findIndex(function(x){ return x[0]==='sctoday'; }); own.splice(at+1, 0, ['mbook',mbTabLabel_(sel)]); }   // YDC's quarterly numbers (teams/41-mbook.js)
   if(!sel || !schOptIn_(sel.dept, sel.min)) return own;
   own[0]=['sctoday',t('Roll')];
   return [['mmtoday',t('Today')]].concat(own, [['numbers',t('Scorecard')]]);

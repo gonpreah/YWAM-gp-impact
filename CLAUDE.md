@@ -5773,6 +5773,18 @@ for now (`MB_CAMPUSES` / `MB_CAMPUSES_C`).
   Who: `canLogFor_` writes; Campus Leadership of the campus reads; Poipet `not_here`. Nothing is written into `entries`, so a
   month typed here never counts twice on the dashboards — the year's story reads this book.
 - tests/test-mbook.mjs (server), tests/test-mbook-ui.mjs. Khmer §188. sw.js SHELL v48.
+- **By quarter: YDC and GP Media** (Dec 2026, Andrew: "Here is what we have for metrics so far for our educate youth department …
+  the metrics we want to track quarterly"): the same book, a calendar quarter at a time (`MB_PER` in api.js / `MB_Q_C` on the page),
+  **both campuses**, and a tab labelled **📅 By quarter** (`mbTabLabel_`) — on GP Media beside Today, on YDC in the school tool's tabs
+  (`schTabs_`). Not a weekly Scorecard, so `GP_TYPE_NUMBERS` doesn't hide it. Periods `YYYY-Qn` from 2025-Q1 to this quarter, and
+  `YYYY` for a whole year's total counted before quarters (`mbPeriodOk_`; "Only if you have just the year’s total"). Fields: YDC
+  students · passed · failed (`mode:'level'` — the year is its latest quarter), the pass rate worked out (`mbDerived_`); GP Media
+  Facebook views · interactions · posts, Instagram views · reach (`mode:'each'` — never added up across quarters) · interactions ·
+  posts, with views / interactions / posts together worked out. The note is "Highlights — top posts" (≤1000). A year's figure
+  (`mbYearOf_` / the page's `mbQYear_`): the whole-year entry where there is one, else the quarters by mode. **getRecap sends `qbook`**
+  (each ministry's year, both campuses added), so Our year shows GP Media's views and YDC's students and pass rate. Nothing counts
+  itself yet: GP Media's quarter from Meta's insights, once the Facebook token is set (`socials`), and YDC's from its report cards
+  are next. The figures are typed in the app, never committed. Khmer §281.
 
 ## Kitchen Finance — Culinary's weekly budget and spending (teams/32-kitchen.js, Nov 2026, Uriah)
 Designed with Uriah as a draft first (docs/drafts/kitchen-finance.html, published as an artifact): "not so much reporting … more
