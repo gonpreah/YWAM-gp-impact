@@ -698,6 +698,12 @@ function finReportsHtml_(){
    session (gp-staff) and saves to the server itself (fin2Get / fin2Save). It replaced the Reports /
    Dashboard / The numbers tabs below, which are no longer shown (their saved data stays). The frame
    scrolls on its own and is sized to the screen below it, so the page's sticky bar works. */
+/* the finance tool's demo (Dec 2026): public/finance-demo.html — the same page with sample numbers, kept only on this
+   phone, never the real books — a way to try it out or train someone. A line under the tool for the office and leadership. */
+function fin2DemoLinkHtml_(){
+  return '<p class="hint fin2Demo" style="margin:10px 0 0;text-align:center"><a href="finance-demo.html" id="fin2DemoGo" style="font-weight:700">🧪 '+esc(t('Try the demo'))+'</a> · '+
+    esc(t('sample numbers to practise on — nothing reaches the real books'))+'</p>';
+}
 function fin2FrameHtml_(view, campus){
   /* `campus`: the Advisory Board reading a campus's finances (teams/30-boardroom.js) — a board member's own sign-in is
      kept apart from a staff one (gp-board), so the page is told which to read (as=board); the server decides the rest */

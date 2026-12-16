@@ -10772,3 +10772,8 @@ The quarterly book on YDC's and GP Media's My Ministry: tab label, the boxes' na
 - Views (Facebook + Instagram) → ការមើល (Facebook + Instagram)
 - Interactions → អន្តរកម្ម
 - Posts → ការបង្ហោះ
+
+## 282. The finance tool's demo (09-finance.js, finance-demo.html, Dec 2026)
+The line under the finance tool on the Finances office's page and Campus Leadership's Finances tab. The demo page itself is English, like the finance tool.
+- Try the demo → សាកល្បងគំរូ
+- sample numbers to practise on — nothing reaches the real books → លេខគំរូសម្រាប់ហាត់ — គ្មានអ្វីចូលទៅក្នុងបញ្ជីពិតទេ

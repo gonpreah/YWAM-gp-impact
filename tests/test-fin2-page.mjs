@@ -184,6 +184,24 @@ ok('nobody signed in is sent to sign in', /Sign in to the YWAM GP app first/.tes
 await ctx.close();
 
 ok('no page errors', errors.length === 0, errors.join(' | '));
+/* the demo in Impact (finance-demo.html): the sample numbers, kept on the phone only, never the server */
+{
+  sent.length = 0;
+  const { ctx, page } = await open('bopha');
+  await page.goto(BASE + '/finance-demo.html', { waitUntil: 'load' }); await page.waitForTimeout(600);
+  sent.length = 0; await page.reload({ waitUntil: 'load' }); await page.waitForTimeout(900);
+  const bar = await page.$eval('#finDemoBar', b => b.textContent).catch(() => '');
+  ok('demo: says it is a demo with sample numbers', /Demo/.test(bar) && /nothing here reaches the real books/.test(bar), bar.slice(0, 80));
+  ok('demo: ← Back to Impact goes to the app', (await page.$eval('#finDemoBack', a => a.getAttribute('href')).catch(() => '')) === 'teams.html');
+  ok('demo: no "Copy my entries for Impact"', !(await page.$('#copyForImpact')));
+  ok('demo: shows the sample people', /Sample Person/.test(await page.evaluate(() => document.body.textContent)));
+  ok('demo: asks the server nothing', sent.length === 0, sent.join(','));
+  ok('demo: keeps its own copy apart from the draft\'s', await page.evaluate(() => { try { return typeof KEEP_KEY !== 'undefined' && KEEP_KEY === 'gp-fin-demo-v1'; } catch (e) { return false; } }));
+  await ctx.close();
+  const tsrc = fs.readFileSync(PUBLIC + '/teams/09-finance.js', 'utf8') + fs.readFileSync(PUBLIC + '/teams/06-numbers-contract.js', 'utf8');
+  ok('demo: Impact links to it under the finance tool', /href="finance-demo\.html"/.test(tsrc) && (tsrc.match(/fin2DemoLinkHtml_\(\)/g) || []).length >= 3);
+}
+
 await browser.close(); srv.close();
 console.log('\n' + pass + ' passed, ' + fail + ' failed');
 process.exit(fail ? 1 : 0);
