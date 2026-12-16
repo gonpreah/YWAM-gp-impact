@@ -42,17 +42,7 @@ function evHubHtml_(sel){
     return '<div class="card" id="orLoading"><p class="sub" style="margin:0">'+esc(t('Loading…'))+'</p></div>';
   }
   var D=S.or.data, can=!!D.canEdit, today=todayStr(), h='<div class="evHub" id="evHub">';
-  /* the role, in one card */
-  h+='<details class="card evRole" id="evRole"'+(S.evRoleOpen ? ' open' : '')+'><summary><b>🧭 '+esc(t('The bridge between our teams and the ministries'))+'</b></summary>'+
-    '<ul class="evRoleList"><li>'+esc(t('Lead evangelism with the outreach teams and our campus staff.'))+'</li>'+
-    '<li>'+esc(t('Help the outreach coordinator: ask the ministries — on the base and outside — to host teams, and confirm the days.'))+'</li>'+
-    '<li>'+esc(t('Book transport for teams going to and from the ministries.'))+'</li>'+
-    '<li>'+esc(t('Run the local outreach calendar and Community Night’s outreach side.'))+'</li></ul>'+
-    '<button type="button" class="linkbtn" id="evJob">'+esc(t('Read the whole job description'))+' ›</button></details>';
-  /* every team on one calendar (Dec 2026, Andrew: "being able to see a calendar view of all the teams and the ability to check off which teams
-     schedule you want to see together") — the Team calendar tab, opened with its tick list of teams */
-  h+='<button type="button" class="card evCalGo" id="evCalGo"><span class="evCalIc" aria-hidden="true">🗓️</span><span><b>'+esc(t('All the teams on one calendar'))+'</b>'+
-    '<small>'+esc(t('Tick the teams you want to see together. Evangelism is highlighted 📣'))+'</small></span><i aria-hidden="true">›</i></button>';
+  h+=evDashHeroHtml_()+evQuarterHtml_();   // the week at a glance, its buttons, the quarter so far (Dec 2026)
   /* the teams here and coming */
   var trips=(D.trips||[]).filter(function(x){ return x.status!=='cancelled' && x.from && x.to>=today && x.from<=orAddDays_(today, 30); }).sort(function(a,b){ return a.from<b.from?-1:1; });
   h+='<section class="evSec" id="evTeams"><h3>👥 '+esc(t('Teams here and coming'))+' <small>· '+esc(t('the next 30 days'))+'</small></h3>';
@@ -99,9 +89,69 @@ function evHubHtml_(sel){
     '<p class="hint" style="margin:-4px 0 8px">'+esc(t('Visits to outside ministries in the next two weeks, and any marked as needing transport. Once booked, the team sees it on their schedule.'))+'</p>'+
     (todo.length ? todo.map(rideRow).join('') : '<p class="hint">✓ '+esc(t('Nothing to book in the next two weeks.'))+'</p>')+
     (done.length ? '<details class="evDone"><summary>'+esc(gpT('{n} booked',{n:done.length}))+'</summary>'+done.map(rideRow).join('')+'</details>' : '')+'</section>';
-  /* today's numbers, as every ministry counts them */
-  h+='<section class="evSec evToday"><h3>✍️ '+esc(t('Count today’s outreach'))+'</h3>'+todayPaneHtml_(sel)+'</section>';
+  /* no tap counters or win strip any more (Dec 2026, Andrew): the numbers come from the outreaches logged; the role sits at the foot */
+  /* the role, in one card */
+  h+='<details class="card evRole" id="evRole"'+(S.evRoleOpen ? ' open' : '')+'><summary><b>🧭 '+esc(t('The bridge between our teams and the ministries'))+'</b></summary>'+
+    '<ul class="evRoleList"><li>'+esc(t('Lead evangelism with the outreach teams and our campus staff.'))+'</li>'+
+    '<li>'+esc(t('Help the outreach coordinator: ask the ministries — on the base and outside — to host teams, and confirm the days.'))+'</li>'+
+    '<li>'+esc(t('Book transport for teams going to and from the ministries.'))+'</li>'+
+    '<li>'+esc(t('Run the local outreach calendar and Community Night’s outreach side.'))+'</li></ul>'+
+    '<button type="button" class="linkbtn" id="evJob">'+esc(t('Read the whole job description'))+' ›</button></details>';
   return h+'</div>';
+}
+/* ---------- The Dashboard (Dec 2026, Andrew: "go with that, and remove the win thing … tracking evangelisms led, salvations, healings,
+   people joined community night") ----------
+   On top, My Home's card: this week's outreaches led, salvations, healings and people at Community Night, and the buttons used most
+   (Log an outreach, My invite QR, Plan an outreach, the Community Night rota, Ask a ministry); then the quarter so far, the same four.
+   The figures come from the local outreach calendar's "How did it go?" and logged outreaches (localOutBoard, S.lo) and Community
+   Night's invites and door (cnInvBoard, S.cni) — both loaded once when the Dashboard opens. Nothing is typed here. */
+var EV_TX={
+  week:{en:'This week',km:'សប្តាហ៍នេះ'}, quarter:{en:'This quarter so far',km:'ត្រីមាសនេះរហូតមកដល់ពេលនេះ'},
+  led:{en:'Outreaches',km:'ការចេញផ្សាយ'}, salv:{en:'Salvations',km:'សេចក្ដីសង្គ្រោះ'}, heal:{en:'Healings',km:'ការប្រោសឲ្យជា'}, cn:{en:'At Community Night',km:'នៅរាត្រីសហគមន៍'}, cnShort:{en:'CN guests',km:'ភ្ញៀវ CN'},
+  log:{en:'Log',km:'កត់ត្រា'}, qr:{en:'My QR',km:'QR ខ្ញុំ'}, plan:{en:'Plan',km:'រៀបចំ'}, rota:{en:'CN rota',km:'វេន CN'}, ask:{en:'Ask',km:'សួរ'},
+  qNote:{en:'From the outreaches logged (“How did it go?”) and Community Night’s door. Quarter goals aren’t set yet.',km:'ពីការចេញផ្សាយដែលបានកត់ត្រា («តើវាយ៉ាងម៉េចដែរ?») និងទ្វាររាត្រីសហគមន៍។ គោលដៅត្រីមាសមិនទាន់កំណត់នៅឡើយ។'},
+  teams:{en:'Teams’ schedule',km:'កាលវិភាគក្រុម'}, local:{en:'Local outreach',km:'ការចេញផ្សាយក្នុងតំបន់'}
+};
+function ev_(k){ var x=EV_TX[k]; return x ? (LANG==='km' && x.km ? x.km : x.en) : k; }
+function evLoadNums_(){ if(!S.lo.data && !S.lo.err && typeof loLoad_==='function') loLoad_(); if(!S.cni.data && !S.cni.err && typeof cniLoad_==='function') cniLoad_(); }
+function evRange_(kind){ var today=todayStr(), d=new Date(today+'T00:00:00');
+  if(kind==='week'){ d.setDate(d.getDate()-((d.getDay()+6)%7)); return { from:isoDateOf_(d), to:today }; }
+  var q=Math.floor(d.getMonth()/3); return { from:d.getFullYear()+'-'+('0'+(q*3+1)).slice(-2)+'-01', to:today }; }
+function evNums_(R){
+  var o={ led:null, salv:null, heal:null, cn:null }, L=S.lo.data, C=S.cni.data;
+  if(L){ var rows=loNumRows_(L, R.from, R.to); o.led=rows.length; o.salv=0; o.heal=0; rows.forEach(function(r){ o.salv+=Number(r.nums.salv)||0; o.heal+=Number(r.nums.heal)||0; }); }
+  if(C){ o.cn=0; (C.inv||[]).forEach(function(x){ if(x.date>=R.from && x.date<=R.to) o.cn+=(x.came||0); }); Object.keys(C.doorLog||{}).forEach(function(k){ if(k>=R.from && k<=R.to) o.cn+=C.doorLog[k].guests||0; }); }
+  return o;
+}
+function evDashHeroHtml_(){
+  evLoadNums_(); var n=evNums_(evRange_('week')), f=function(v){ return v==null ? '–' : String(v); };
+  var w=function(k, ic){ return '<div class="heroW cfW" data-evw="'+k+'"><span class="heroWRing heroWIcon cfWNum">'+esc(f(n[k]))+'</span><span class="heroWLabel">'+esc(ev_(k==='cn' ? 'cnShort' : k))+'</span></div>'; };
+  var qa=function(id, ic, k){ return '<div class="qaItem"><button class="qaBtn" data-evgo="'+id+'" aria-label="'+esc(ev_(k))+'"><span class="qaIc">'+ic+'</span><span class="qaLabel">'+esc(ev_(k))+'</span></button></div>'; };
+  return '<div class="hero cafeHero evHero" id="evHero"><div class="cfHeroHead"><b>📣 '+esc(t('Evangelism'))+'</b><span>'+esc(ev_('week'))+'</span></div>'+
+    '<div class="heroWidgets" id="evHeroW">'+w('led','📣')+w('salv','✝️')+w('heal','✨')+w('cn','🌙')+'</div>'+
+    '<div class="qaBar opsQa" id="evHeroQa">'+qa('log','✍️','log')+qa('qr','📲','qr')+qa('plan','📍','plan')+qa('rota','🌙','rota')+qa('ask','📞','ask')+'</div></div>';
+}
+function evQuarterHtml_(){
+  var n=evNums_(evRange_('quarter')), f=function(v){ return v==null ? '–' : String(v); };
+  return '<div class="card evQuarter" id="evQuarter"><div class="goalCardTitle">⚽ '+esc(ev_('quarter'))+'</div><div class="loTiles">'+
+    [['led','📣'],['salv','✝️'],['heal','✨'],['cn','🌙']].map(function(x){ return '<div class="loTile" data-evq="'+x[0]+'"><b>'+esc(f(n[x[0]]))+'</b><small>'+x[1]+' '+esc(ev_(x[0]))+'</small></div>'; }).join('')+'</div>'+
+    '<p class="hint" style="margin:6px 0 0">'+esc(ev_('qNote'))+'</p></div>';
+}
+/* the Calendar tab: the teams' schedule and the local outreach calendar in one place */
+function evCalHtml_(){
+  var v=S.evCal==='local' ? 'local' : 'teams';
+  return '<div class="campusSeg evCalSeg" id="evCalSeg" style="max-width:none;margin-bottom:10px">'+[['teams','🗓️ '+ev_('teams')],['local','📍 '+ev_('local')]].map(function(x){
+    return '<button class="campusBtn'+(v===x[0]?' on':'')+'" data-evcal="'+x[0]+'">'+esc(x[1])+'</button>'; }).join('')+'</div>'+(v==='local' ? loHtml_(true) : orSchedHtml_());
+}
+function bindEvDash_(){
+  document.querySelectorAll('[data-evcal]').forEach(function(b){ b.onclick=function(){ gpTap(); S.evCal=b.getAttribute('data-evcal'); render(); }; });
+  var after=function(id){ setTimeout(function(){ var x=document.getElementById(id); if(x) x.click(); }, 80); };
+  document.querySelectorAll('[data-evgo]').forEach(function(b){ b.onclick=function(){ gpTap(); var g=b.getAttribute('data-evgo');
+    if(g==='qr'){ if(typeof evOpenMine_==='function') evOpenMine_(); return; }
+    if(g==='ask'){ var a=document.getElementById('evAsk'); if(a) a.scrollIntoView({ block:'start' }); return; }
+    if(g==='rota'){ S.mmTab='cnrota'; S.mmTabTouched=true; render(); window.scrollTo(0,0); return; }
+    S.evCal='local'; S.mmTab='orsched'; S.mmTabTouched=true; S.lo.tab=g==='log' ? 'nums' : 'cal'; S.lo.form=null; S.lo.logForm=null; render(); window.scrollTo(0,0);
+    after(g==='log' ? 'loLogNew' : 'loNew'); }; });
 }
 function evMark_(id, x, then){
   var p=String(id).split('|');
@@ -111,13 +161,13 @@ function evMark_(id, x, then){
     function(){ S.busy=false; showMsg(t('Could not save — try again.')); });
 }
 function bindEvHub_(){
+  bindEvDash_();
   var root=document.getElementById('evHub');
   if(!root){ if(document.getElementById('orLoading') && isEvMinistry_(S.mmBrowseDept, S.mmBrowseMinistry)) orLoad_(); return; }
   var role=document.getElementById('evRole'); if(role) role.addEventListener('toggle', function(){ S.evRoleOpen=role.open; });
   var job=document.getElementById('evJob'); if(job) job.onclick=function(){ S.jp=S.jp||{}; S.view='jobs'; S.jp.tab='jobs'; S.jp.job='Leadership Development|Evangelism'; render(); window.scrollTo(0,0); };   // jobs.js keeps it under Leadership Development (GP_JOB_MOVED finds it)
-  root.querySelectorAll('[data-evteam]').forEach(function(b){ b.onclick=function(){ gpTap(); S.or.trip=b.getAttribute('data-evteam'); S.or.form=null; S.or.view='cal'; S.mmTab='orsched'; render(); window.scrollTo(0,0); }; });
-  root.querySelectorAll('[data-evvisit]').forEach(function(b){ b.onclick=function(){ var p=b.getAttribute('data-evvisit').split('|'); gpTap(); S.or.trip=p[0]; S.or.wk=orMonday_(p[2]); S.or.form=null; S.or.view='cal'; S.mmTab='orsched'; render(); window.scrollTo(0,0); }; });
-  var cg=document.getElementById('evCalGo'); if(cg) cg.onclick=function(){ gpTap(); S.or.trip=''; S.or.form=null; S.or.sheet=false; S.or.view='cal'; S.or.teamsOpen=true; S.mmTab='orsched'; render(); window.scrollTo(0,0); };
+  root.querySelectorAll('[data-evteam]').forEach(function(b){ b.onclick=function(){ gpTap(); S.or.trip=b.getAttribute('data-evteam'); S.or.form=null; S.or.view='cal'; S.evCal='teams'; S.mmTab='orsched'; render(); window.scrollTo(0,0); }; });
+  root.querySelectorAll('[data-evvisit]').forEach(function(b){ b.onclick=function(){ var p=b.getAttribute('data-evvisit').split('|'); gpTap(); S.or.trip=p[0]; S.or.wk=orMonday_(p[2]); S.or.form=null; S.or.view='cal'; S.evCal='teams'; S.mmTab='orsched'; render(); window.scrollTo(0,0); }; });
   root.querySelectorAll('[data-evaskset]').forEach(function(b){ b.onclick=function(){ var p=b.getAttribute('data-evaskset').split('|'), cur=evCoord_(p[0], p[1]).ask||'';
     gpTap(); evMark_(p[0]+'|'+p[1], { ask: cur===p[2] ? '' : p[2] }); }; });
   root.querySelectorAll('[data-evaskcopy]').forEach(function(b){ b.onclick=function(){ var k=b.getAttribute('data-evaskcopy'), m=orTellModel_().filter(function(x){ return x.x.key===k; })[0];

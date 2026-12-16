@@ -122,9 +122,9 @@ ok('someone who didn’t go, lead it or run the calendar can’t say how it went
 r = await call('localOutResult', ['sopheap', '1234', 'siemreap', evP.id, yday, { reached: 40, gospel: 25, salv: 3, pray: 12, invited: 15, follow: 6, junk: 9, note: 'Great afternoon' }]);
 ok('someone who went says how it went: the six numbers and a note (nothing else kept)', r.ok && JSON.stringify(r.res[evP.id + '|' + yday]).indexOf('junk') < 0 && r.res[evP.id + '|' + yday].salv === 3 && r.res[evP.id + '|' + yday].note === 'Great afternoon', JSON.stringify(r.res));
 ok('a day still to come is refused', (await call('localOutResult', ['evan', '1234', 'siemreap', ev2.id, sat, { reached: 5 }])).err === 'not_yet');
-r = await call('localOutLog', ['nita', '1234', 'siemreap', '', { min: 'Community Service|Community Night', title: 'Flyers at the market', kind: 'other', date: today, people: 4, nums: { reached: 60, invited: 30 } }]);
+r = await call('localOutLog', ['nita', '1234', 'siemreap', '', { min: 'Community Service|Community Night', title: 'Flyers at the market', kind: 'other', date: today, people: 4, nums: { reached: 60, invited: 30, heal: 2 } }]);
 const lg = r.ok && r.logs.find((x) => x.title === 'Flyers at the market');
-ok('Community Night logs an outreach of its own', !!lg && lg.nums.invited === 30 && lg.people === 4 && lg.by === 'cn1');
+ok('Community Night logs an outreach of its own (healings counted too, Dec 2026)', !!lg && lg.nums.invited === 30 && lg.nums.heal === 2 && lg.people === 4 && lg.by === 'cn1');
 ok('… but not for a ministry it isn’t in', (await call('localOutLog', ['nita', '1234', 'siemreap', '', { min: 'Youth Education|Sports', title: 'Football', date: today, nums: { reached: 9 } }])).err === 'not_authorized');
 ok('… with no numbers, or a day to come, it is refused', (await call('localOutLog', ['nita', '1234', 'siemreap', '', { min: 'Community Service|Community Night', title: 'x', date: today, nums: {} }])).err === 'no_numbers' &&
   (await call('localOutLog', ['nita', '1234', 'siemreap', '', { min: 'Community Service|Community Night', title: 'x', date: addD(today, 2), nums: { reached: 1 } }])).err === 'bad_date');
@@ -182,7 +182,7 @@ const K = ev2.id + '|' + sat;
 }
 {
   const { ctx, page } = await open('evan');
-  ok('Evangelism and Outreach Teams have Local outreach among their tools', await page.evaluate(() => mmTabsFor_({ dept: 'Community Service', min: 'Evangelism' }).some((x) => x[0] === 'localout') &&
+  ok('Outreach Teams has Local outreach among its tools; Evangelism has it in its Calendar tab (Dec 2026)', await page.evaluate(() => !mmTabsFor_({ dept: 'Community Service', min: 'Evangelism' }).some((x) => x[0] === 'localout') && mmTabsFor_({ dept: 'Community Service', min: 'Evangelism' }).some((x) => x[0] === 'orsched') &&
     mmTabsFor_({ dept: 'Community Service', min: 'Outreach Teams' }).some((x) => x[0] === 'localout') && !mmTabsFor_({ dept: 'Community Service', min: 'Cafe' }).some((x) => x[0] === 'localout')));
   await page.evaluate(() => loOpen_()); await page.waitForSelector('#loNew', { timeout: 8000 });
   await page.click('#loNew'); await page.waitForSelector('#loForm');
