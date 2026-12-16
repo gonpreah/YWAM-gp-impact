@@ -10,6 +10,7 @@
 
    The same hour also banks each finished week of the week's board for its all-time board (runGameBank). */
 import { runReminders, runGameBank, runPoipetEos } from './api.js';
+import { kmGeminiNudge } from './km-gemini-lib.js';
 
 export const config = { schedule: '0 * * * *' };
 
@@ -26,6 +27,12 @@ export default async function () {
     if (p && !p.skipped) console.log('poipet eos set up', JSON.stringify(p));
   } catch (e) {
     console.error('poipet eos failed', e && e.message);
+  }
+  /* the app's unreviewed Khmer, written again by Gemini: start it once, or carry on a run gone quiet (km-gemini-lib.js) */
+  try {
+    if (await kmGeminiNudge()) console.log('km gemini asked to run');
+  } catch (e) {
+    console.error('km gemini nudge failed', e && e.message);
   }
   /* the week's board: bank each finished week's points for the all-time board (api.js "All time") */
   try {

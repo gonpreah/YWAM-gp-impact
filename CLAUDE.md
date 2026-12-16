@@ -7175,6 +7175,15 @@ personal budget … easy click here to pay the base, where it'll go to … ABA."
   `--redo`), REVIEWED_KM sent as the glossary and never touched; answers go to `km-gemini.json` (gitignored, resumable),
   refused when the {placeholders} differ or there is no Khmer; `--apply` writes them into PENDING_KM in the file's own
   spacing. Still unreviewed after it — nothing moves into REVIEWED_KM.
+- **Gemini, on the server** (Dec 2026, Uriah: "retranslate the app with Gemini … the one that did the audio"): a one-time job with
+  the base's own `GP_GEMINI_KEY`, as the Library's recordings are made. `netlify/functions/km-gemini-lib.js` (`runKmGemini`,
+  `KM_GEM_RUN` names the job — raise it to run again), `km-gemini-background.js` (the run, 11 minutes, then it asks itself to carry
+  on) and `km-gemini.js` (GET: where it stands; `?out=1` the answers). The hourly reminders start it and carry on a run gone quiet
+  (`kmGeminiNudge`); Gemini's limit is waited out 25 minutes, never spun on. Only PENDING_KM is sent (REVIEWED_KM goes as the
+  glossary), in batches of 40; an answer is kept only with Khmer in it and the English's exact {placeholders}. **It changes nothing
+  phones show**: the answers wait in the 'gp-audio' store (`kmgem/out`); a developer saves `…/km-gemini?out=1`'s `out` as
+  `km-gemini.json` ({en: {km, model}}) and runs `node scripts/gemini-km.mjs --apply`. Still unreviewed after it.
+  tests/test-km-gemini.mjs (a stand-in Gemini).
 - "Where it is used" comes from `public/km-notes.js`, built from docs/khmer-needed.md's
   headings by `node scripts/build-km-notes.mjs` (a hash of the English → section). Run it
   after adding a section to the doc. Loaded only on this screen.

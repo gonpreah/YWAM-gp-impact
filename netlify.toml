@@ -13,6 +13,10 @@
 [functions."library-audio-background"]
   included_files = ["public/khmer-vocab.js", "public/khmer-grammar.js", "public/km.js", "public/library.js", "public/library-km.js"]
 
+# the app's own Khmer words, for the Gemini retranslation only (km-gemini-lib.js)
+[functions."km-gemini-background"]
+  included_files = ["public/khmer-vocab.js", "public/khmer-grammar.js", "public/km.js"]
+
 # How long phones keep files (Dec 2026, Netlify's bill). The fonts never change (a new font would be a new file);
 # the libraries in vendor/ change only with a new version; icons and pictures seldom. Scripts and stylesheets are left
 # as Netlify has them (checked each time, a 304 when unchanged): the pages ask for them as file?v=<hash>

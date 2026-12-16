@@ -96,6 +96,7 @@ reading transcripts and passports)
 audio)
 - `GP_GEMINI_KEY` — a Google Gemini API key. `GP_GEMINI_MODEL`, `GP_GEMINI_TTS_MODEL`
   and `GP_GEMINI_VOICE` change its models and voice.
+  `GP_GEMINI_KM_MODEL` picks the model for writing the app's unreviewed Khmer again (a one-time job).
   The Library's recordings (Admin → Book audio) use the same key; `GP_GEMINI_BOOK_MODEL` picks their model,
   `GP_BOOK_AUDIO_PAR` how many pages are made at once (8 by default, up to 12) and `GP_GEMINI_WAIT_MS` how long
   to wait before trying again when Gemini is busy.
