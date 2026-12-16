@@ -132,6 +132,8 @@ function mbFormHtml_(st, m){
   var d=st.d, rec=(d.book.m||{})[m]||{ v:{} }, D=st.draft[m]=st.draft[m]||{ v:Object.assign({}, rec.v||{}), note:rec.note||'' };
   var h='<div class="mbForm" id="mbForm" data-mbmonth="'+m+'"><h4>'+esc(mbMonthName_(m))+(d.per==='q' ? '' : ' '+m.slice(0,4))+'</h4>';
   d.fields.forEach(function(f){
+    if(f.k==='fbViews') h+='<h5 class="mbGroup">📘 Facebook</h5>';
+    if(f.k==='igViews') h+='<h5 class="mbGroup">📸 Instagram</h5>';
     var auto=((d.auto||{})[m]||{})[f.k]||0, hint=f.auto ? mbAutoHint_(f, auto) : '';
     h+='<label class="f" for="mbIn_'+f.k+'">'+mbIcon_(f.k)+' '+esc(f.add ? gpT('{what} — more, not booked in SR Hospitality',{what:mbLabel_(f.k)}) : mbLabel_(f.k))+'</label>'+
       '<input type="number" inputmode="decimal" min="0" id="mbIn_'+f.k+'" data-mbin="'+f.k+'" value="'+esc(D.v[f.k]!=null ? String(D.v[f.k]) : '')+'" placeholder="'+esc(f.auto && auto && !f.add ? String(auto) : '0')+'">'+

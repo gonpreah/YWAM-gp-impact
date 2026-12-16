@@ -5516,6 +5516,49 @@ numbers fill themselves in from using it (like Teams and Hospitality). Two so fa
   someone typed by hand is never overwritten by an empty tool week.
 - YDC's school tool is built (see "The school tool" below); the community schools join it with one line in `SCHOOL_TOOL`.
 
+## Operations: Kitchen, Hospitality and Technical, simpler (teams/65-ops.js; api.js "Operations", Dec 2026, Andrew) — for everyone (Andrew: "no need to put it in beta")
+"Make it as automated as we can … as long as they're doing their jobs and as long as they're using the app for their ministries, it'll
+automatically track everything … simplify it, very simple, easy to use … reduce the amount of tabs … finance … the last part."
+- **Fewer tabs** (`opsOn_(sel)` → `opsTabs_`, mmTabsFor_): Kitchen **Today · Kitchen Finance**; Hospitality **Today · Finance**; Technical
+  **Projects · Maintenance** (`opsproj` keeps its own label; `opsmaint` in `MM_TOP_X`). No Scorecard, no Our tools: the cooking / morning
+  chores schedule (`schedMinistryHtml_`, `#goSchedEdit`) and SR Hospitality (`#goHosp`) are buttons on Today. Leaders keep Our plan.
+- **Kitchen** (`opsHomeHtml_`): **meals prepared from the calendar, not from people** — breakfast, lunch and dinner Monday to Friday, dinner
+  on Sunday (`OPS_MEALS`, the base's own week; Saturday is the Sabbath), none on a national holiday (`holidaySet_` after
+  `refreshHolidays_`; `opsMeals_`: `n`, `byMonth`, `off` = holiday days left out, `today`). **New dishes**: one line and Add
+  (`[data-opsopen="dish"]`, `#opsName_dish`, `[data-opsadd]`, `[data-opsdish]`).
+- **Hospitality's My Ministry is a Dashboard** (Dec 2026, Andrew: "I don't love how it looks … the today thing throws me off … add a
+  dashboard … have all the information … a button that says SR booking … dashboard, our tools, our plan, finance at the end … make that
+  the style of the dashboard that we have in my home"): tabs **Dashboard · Our tools · Our plan (the Scorecard, as it is) · Finance**
+  (`opsdash` keeps its own label; `opsEndTabs_` puts `hfin` after Our plan in the shell). The Dashboard (`opsHospDashHtml_`,
+  `#opsHero`, My Home's dark `.hero` card): tonight's beds as widgets (`#opsWidgets`, `[data-opsw="filled|free|arr|lv"]`, from
+  `S.hosp` — getHospitality, asked once when the tab opens), the buttons used every day (`#opsQa`: **SR Booking** `#goHosp`,
+  Requests with the count waiting, Bed board, Morning chores, ＋ Event), the year at its foot (`#opsYearStats`: beds made, birthdays,
+  events); under it SR Booking's own Needs you, the next 7 days and staff away (`hospAttnHtml_(H, {noChanges, noBdays})`, rows open
+  SR Booking where the job is done), birthdays in the next 30 days, and folded: where the beds made come from (with the box for
+  others before bookings) and the year's events. Our tools: **SR Booking** (the booking system's way in, renamed on My Ministry)
+  and the morning chores. Kitchen keeps Today; the other ministries are to be gone through one at a time.
+- **Hospitality**: **beds made** (`opsBeds_`) = every booking that isn't staff (`OPS_BED_CATS`), its beds in the month it arrives (not one
+  still to come) + an estimate for before the booking system: each team in the Teams Database with no booking (its `size`), each
+  training school's highest Students Enrolled of the year (only for a year with no student booking), and a number typed in
+  (`bedsExtra[year]`, `#opsExtra`); the breakdown says which is which (`[data-opsbeds]`). **Birthdays celebrated** (`opsBirthdays_`):
+  active staff of the campus whose birthday has come this year, and teams' people whose birthday fell in their stay (`bdaysInStay_`);
+  the next 30 days listed (`#opsBdays`). **Events hosted**: one line, the day, how many came.
+- **Technical** (`opsProjHtml_`): a goal for the year (`#opsGoalIn`, `goals[year]`, the team or Campus Leadership); projects — the team's,
+  Campus Leadership's (`from:'lead'`) — each also made a GP Task in Technical's list (so it is in their tasks, "Campus Leadership" as who
+  asked), and every open task of that list (`[data-opsproj="t:<id>"]`, requests included); **✓ Finish** (`#opsFinForm`): hours, the day,
+  📷 a photo (`huntShrink_`, ≤700 KB, `opsPh:<campus>:<id>`, `opsPhoto`) → the project done and its task ticked (`taskDone` makes the
+  project for a task); "Not finished after all" opens both again. Done this year = projects + Technical tasks ticked in GP Tasks
+  (counted once). **Maintenance** (`opsMaintHtml_`): checks with how often (`OPS_EVERY` 7 … 365 days), due when that has passed since
+  the last tick (`#opsLate` / `#opsNext`), ✓ Done (`[data-opscheck]`), **Add the usual checks** (`OPS_COMMON`: ACs, lights, water filter,
+  fire extinguishers, generator, pump, roof).
+- **Server**: blob `ops:<campus>` = {dishes, events, bedsExtra, projects, goals, maint} (`mutateKey_`, `opsDoc_`). `opsGet(user, pin,
+  dept, ministry, year)`, `opsSave(…, op, x, year)` (ops by ministry: dish/dishDel; event/eventDel/bedsExtra; project/projectDel/
+  projectDone/projectOpen/taskDone/goal/maint/maintDel/maintCheck; `bad_op`, `no_name`, `bad_date` — not ahead of today, `bad_year`,
+  `bad_photo`), `opsPhoto`. Who (`opsAuth_`): `canLogFor_` the ministry writes; Campus Leadership (`canLead_`) reads, adds projects
+  and sets the goal. **getRecap sends `ops`** (`opsRecap_`: meals for each campus with a kitchen
+  team, dishes, beds, birthdays, events, projects, hours, checks), so Our year shows them. The old ST_AUTO weekly rows are unchanged.
+- tests/test-ops.mjs (server), tests/test-ops-ui.mjs. Words inline {en, km} (`OPS_TX`), Khmer a draft. sw.js SHELL v77.
+
 ## Hospitality's finances (teams/52-hospfin.js; api.js "Hospitality Finance", Dec 2026, Uriah)
 "A finance and advance section … for the hospitality ministry … keep it monthly … for now set it so it has no budget."
 - **A top tab, 💰 Finance** (`hfin`, in `MM_SHELL_KEYS` and `MM_TOP_X`) on Skills Training › Hospitality, for `hfCanClient_()`

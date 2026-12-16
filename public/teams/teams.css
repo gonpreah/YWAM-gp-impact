@@ -7598,6 +7598,71 @@ body.recapOn{ overflow:hidden; }
 .dtcOut > span { display:inline-flex; align-items:center; gap:8px; }
 .dtcOut small { color:var(--muted); font-size:12px; }
 
+/* ==================== Operations: Kitchen, Hospitality and Technical (teams/65-ops.js, in beta) ==================== */
+.opsPage { display:flex; flex-direction:column; gap:14px; }
+.opsYears { margin:0; }
+.opsToday { margin:0; font-weight:700; font-size:15px; color:var(--ink); }
+.opsTiles { display:grid; grid-template-columns:repeat(auto-fit, minmax(140px, 1fr)); gap:10px; }
+.opsTile { border:1px solid var(--border); background:var(--surface); border-radius:16px; padding:14px; display:flex; flex-direction:column; gap:2px; min-width:0; }
+.opsTile .opsIc { font-size:22px; }
+.opsTile b { font-size:30px; line-height:1.1; color:var(--ink); }
+.opsTile .opsLbl { font-size:14px; font-weight:700; color:var(--muted); }
+.opsTile small { font-size:12px; color:var(--faint); }
+.opsSec h3 { margin:0 0 8px; font-size:16px; }
+.opsBreak { margin:0 0 6px; padding-left:18px; display:flex; flex-direction:column; gap:4px; font-size:14px; }
+.opsBreak small { color:var(--faint); }
+.opsList { display:flex; flex-direction:column; gap:6px; }
+.opsItem { display:flex; align-items:center; justify-content:space-between; gap:10px; border:1px solid var(--border); background:var(--surface); border-radius:12px; padding:10px 12px; min-width:0; }
+.opsItem > div:first-child { display:flex; flex-direction:column; gap:2px; min-width:0; }
+.opsItem b { overflow-wrap:anywhere; }
+.opsItem small { color:var(--muted); font-size:12px; }
+.opsMaint.late { border-color:var(--amber); }
+.opsMaintBtns { display:flex; align-items:center; gap:6px; flex-shrink:0; }
+.opsMaintBtns .btn { margin:0; padding:8px 12px; }
+.opsForm { display:flex; flex-direction:column; gap:8px; border:1px dashed var(--border); border-radius:12px; padding:12px; }
+.opsForm .dateRow { display:flex; gap:8px; flex-wrap:wrap; align-items:center; }
+.opsForm .dateRow > * { flex:1 1 120px; min-width:0; }
+.opsForm .btnRow, .opsGo { display:flex; gap:10px; flex-wrap:wrap; align-items:center; margin:0; }
+.opsAddBtn { align-self:flex-start; margin:0; }
+.opsGoal { border:1px solid var(--border); background:var(--surface); border-radius:16px; padding:14px; display:flex; flex-direction:column; gap:8px; }
+.opsGoal b { font-size:18px; }
+.opsGoal small { color:var(--muted); }
+.opsBar { height:10px; border-radius:6px; background:var(--soft, rgba(127,127,127,.15)); overflow:hidden; }
+.opsBar i { display:block; height:100%; background:var(--good); border-radius:6px; }
+.opsGoalSet { display:flex; gap:8px; align-items:center; flex-wrap:wrap; }
+.opsGoalSet label { margin:0; }
+.opsGoalSet input { width:90px; }
+.opsGoalSet .btn { margin:0; }
+.opsProj { border:1px solid var(--border); background:var(--surface); border-radius:12px; padding:12px; display:flex; flex-direction:column; gap:10px; margin-bottom:8px; }
+.opsProjHead { display:flex; justify-content:space-between; align-items:flex-start; gap:10px; }
+.opsProjHead > div { display:flex; flex-direction:column; gap:2px; min-width:0; }
+.opsProjHead small { color:var(--muted); font-size:12px; }
+.opsFin { margin:0; padding:8px 12px; flex-shrink:0; }
+.opsNote { margin:4px 0 0; font-size:13px; color:var(--muted); white-space:pre-wrap; overflow-wrap:anywhere; }
+.opsPhotoBtn { align-self:flex-start; margin:0; cursor:pointer; }
+.opsPhotoImg { display:block; max-width:100%; border-radius:10px; margin-top:6px; }
+.opsMonths summary { cursor:pointer; font-weight:700; font-size:14px; }
+.opsMonthRow { display:flex; flex-wrap:wrap; gap:8px; margin-top:8px; }
+.opsMonthRow span { display:flex; flex-direction:column; align-items:center; min-width:52px; border:1px solid var(--border); border-radius:10px; padding:6px; }
+.opsMonthRow small { color:var(--faint); font-size:11px; }
+.opsMore summary { cursor:pointer; font-weight:700; font-size:14px; margin:6px 0; }
+.mbGroup { margin:12px 0 2px; font-size:14px; }
+/* Hospitality's Dashboard: My Home's card for the team (65-ops.js) */
+.opsHero { margin-bottom:0; }
+.opsHeroHead { display:flex; justify-content:space-between; align-items:baseline; gap:10px; margin-bottom:4px; }
+.opsHeroHead b { font-size:17px; }
+.opsHeroHead span { font-size:13px; color:var(--onDarkFaint); }
+.opsHeroNote { margin:0 0 8px; font-size:13px; color:var(--onDarkFaint); }
+.opsWNum { font-size:22px; font-weight:800; flex-direction:column; line-height:1; gap:2px; }
+.opsWNum small { font-size:12px; font-weight:400; }
+.opsQa { margin:4px 0 6px -6px; }
+.opsQa .qaIc { position:relative; }
+.opsHeroStats { display:flex; flex-wrap:wrap; gap:6px 16px; padding-top:10px; border-top:1px solid var(--onDarkBorder, rgba(255,255,255,.15)); font-size:13px; color:var(--onDarkFaint); }
+.opsHeroStats b { color:var(--onDark); font-size:16px; }
+.opsHeroYear { width:100%; font-weight:700; color:var(--onDark); }
+.opsAttn { display:flex; flex-direction:column; gap:0; }
+.opsDash .card.slim { margin:0 0 10px; }
+.opsDash .opsMore summary { margin:0; }
 /* a mentor's two 1-on-1 scores for last month (56-home.js ooScoreHtml_) */
 .ooScore { display:block; width:100%; text-align:left; font:inherit; color:inherit; cursor:pointer; }
 .ooScRow { display:grid; grid-template-columns:1fr 1fr; gap:10px; margin-top:8px; } .ooScRow.one { grid-template-columns:1fr; }
