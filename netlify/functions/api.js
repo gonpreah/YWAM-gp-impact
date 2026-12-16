@@ -20562,18 +20562,48 @@ function ssGlance_(s, staff, doc) {
   const year = today.slice(0, 4), camp = ssCamp_(doc, year, s.campus), pool = ssPool_(staff, s.campus, camp), picks = ssPicks_(doc, year, s.campus);
   const lead = canLead_(s) || !!s.isAdmin;
   if (!pool.some(function (r) { return r.id === s.id; }) && !lead) return null;
-  const mine = picks[s.id], to = mine ? (staff || []).filter(function (r) { return r.id === mine.to; })[0] : null;
+  let mine = picks[s.id];
+  const to = mine ? pool.filter(function (r) { return r.id === mine.to; })[0] : null;
+  const gone = !!mine && !to;   // the person I drew has left the draw: mine counts as not drawn, and I draw again
+  if (gone) { mine = null; delete picks[s.id]; }
   const out = { on: true, year: Number(year), max: SECRET_SANTA.max, by: SECRET_SANTA.by, total: pool.length,
     start: SECRET_SANTA.start || '', soon: !!SECRET_SANTA.start && today < SECRET_SANTA.start,
     drawn: pool.filter(function (r) { return !!picks[r.id]; }).length,
     mine: mine ? { id: mine.to, name: to ? String(to.name || '') : '' } : null,
     me: pool.some(function (r) { return r.id === s.id; }), pool: pool.map(function (r) { return r.id; }) };
-  if (!mine && !out.soon && camp.redraw && camp.redraw[s.id] && (Number(camp.redraw[s.id]) || 0) >= ssStartMs_()) out.redraw = true;   // the person I had drawn won't be here: draw again
+  if (!mine && !out.soon && (gone || (camp.redraw && camp.redraw[s.id] && (Number(camp.redraw[s.id]) || 0) >= ssStartMs_()))) out.redraw = true;   // the person I had drawn won't be here: draw again
   if (lead) {
     out.notYet = pool.filter(function (r) { return !picks[r.id]; }).map(function (r) { return r.id; });
     out.people = ssCampusStaff_(staff, s.campus).map(function (r) { return { id: r.id, who: ssWho_(r, camp) }; });   // who's in, for the "here for Christmas" list
   }
   return out;
+}
+/* One draw at a time (Dec 2026, Uriah: "the clicky thing doesn't pick people's names sometimes"). Everyone spins in the same minute
+   at the staff meeting, and mutateKey_'s read-back check can pass for two writes a few milliseconds apart: one person's draw was
+   then written over (they were shown a name that wasn't kept, or got "Could not draw"), or two people drew the same person. So a
+   draw first takes the campus's lock, a blob written only if it isn't there (the store does that in one step); a lock older than
+   SS_LOCK_STALE_MS is someone's that died, and is taken over. A store without such writes (the tests' fakes, the preview) answers
+   nothing and the draw goes on as before. */
+const SS_LOCK_STALE_MS = 8000, SS_LOCK_WAIT_MS = 6500;
+async function ssLockTake_(key) {
+  const b = store(), mine = crypto.randomBytes(8).toString('hex'), until = Date.now() + SS_LOCK_WAIT_MS;
+  for (;;) {
+    let w;
+    try { w = await b.setJSON(key, { id: mine, at: Date.now() }, { onlyIfNew: true }); } catch (e) { return { ok: true, key: '' }; }
+    if (!w || typeof w.modified !== 'boolean') return { ok: true, key: '' };
+    if (w.modified) return { ok: true, key: key };
+    let cur = null;
+    try { cur = await b.get(key, { type: 'json' }); } catch (e) {}
+    if (cur && Date.now() - (Number(cur.at) || 0) > SS_LOCK_STALE_MS) { try { await b.delete(key); } catch (e) {} continue; }
+    if (Date.now() > until) return { ok: false };
+    await new Promise(function (r) { setTimeout(r, 60 + Math.random() * 120); });
+  }
+}
+async function ssLockFree_(l) { if (l && l.key) { try { await store().delete(l.key); } catch (e) {} } }
+async function ssLocked_(campus, year, work) {
+  const l = await ssLockTake_('ssLock:' + year + ':' + campus);
+  if (!l.ok) return { ok: false, err: 'busy' };
+  try { return await work(); } finally { await ssLockFree_(l); }
 }
 async function secretSantaDraw(username, pin) {
   const s = await verifyStaff_(username, pin);
@@ -20582,14 +20612,18 @@ async function secretSantaDraw(username, pin) {
   if (!ssOpen_(s.campus, today)) return { ok: false, err: 'closed' };
   if (SECRET_SANTA.start && today < SECRET_SANTA.start) return { ok: false, err: 'not_yet', start: SECRET_SANTA.start };
   const staff = await getStaff_();
-  const res = await mutateKey_('secretSanta', {}, function (d) {
+  const res = await ssLocked_(s.campus, year, function () { return mutateKey_('secretSanta', {}, function (d) {
     if (!d[year] || typeof d[year] !== 'object' || Array.isArray(d[year])) d[year] = {};
     const c = (d[year][s.campus] && typeof d[year][s.campus] === 'object') ? d[year][s.campus] : (d[year][s.campus] = {});
     if (!c.picks || typeof c.picks !== 'object' || Array.isArray(c.picks)) c.picks = {};
     const pool = ssPool_(staff, s.campus, c);
     if (!pool.some(function (r) { return r.id === s.id; })) return { abort: true, ok: false, err: 'not_here' };
     if (pool.length < 2) return { abort: true, ok: false, err: 'alone' };
-    if (ssValid_(c.picks[s.id])) return { abort: true, ok: true, again: true };
+    /* a draw already made stands — unless that person is no longer in the draw (they left the base): then I draw again */
+    if (ssValid_(c.picks[s.id])) {
+      if (pool.some(function (r) { return r.id === c.picks[s.id].to; })) return { abort: true, ok: true, again: true };
+      delete c.picks[s.id];
+    }
     if (c.redraw) delete c.redraw[s.id];
     const taken = {}; Object.keys(c.picks).forEach(function (g) { if (ssValid_(c.picks[g])) taken[c.picks[g].to] = true; });
     const free = pool.filter(function (r) { return r.id !== s.id && !taken[r.id]; });
@@ -20601,7 +20635,7 @@ async function secretSantaDraw(username, pin) {
     else { const any = pool.filter(function (r) { return r.id !== s.id; }); to = any[crypto.randomInt(any.length)]; extra = true; }   // the roster changed mid-draw: someone gets two gifts
     c.picks[s.id] = extra ? { to: to.id, at: Date.now(), extra: true } : { to: to.id, at: Date.now() };
     return { ok: true };
-  });
+  }); });
   if (!res || !res.ok) return res || { ok: false };
   const g = ssGlance_(s, staff, await readJSON('secretSanta', {}));
   return { ok: true, again: !!res.again, to: g && g.mine, secretSanta: g };
@@ -20618,7 +20652,7 @@ async function secretSantaPeople(username, pin, staffId, on) {
   const staff = await getStaff_(), id = str_(staffId, 60);
   const r = ssCampusStaff_(staff, s.campus).filter(function (x) { return x.id === id; })[0];
   if (!r) return { ok: false, err: 'not_found' };
-  const res = await mutateKey_('secretSanta', {}, function (d) {
+  const res = await ssLocked_(s.campus, year, function () { return mutateKey_('secretSanta', {}, function (d) {
     if (!d[year] || typeof d[year] !== 'object' || Array.isArray(d[year])) d[year] = {};
     const c = (d[year][s.campus] && typeof d[year][s.campus] === 'object') ? d[year][s.campus] : (d[year][s.campus] = {});
     if (!c.picks || typeof c.picks !== 'object' || Array.isArray(c.picks)) c.picks = {};
@@ -20633,7 +20667,7 @@ async function secretSantaPeople(username, pin, staffId, on) {
     }
     c.peopleBy = { by: s.id, at: Date.now() };
     return { ok: true };
-  });
+  }); });
   if (!res || !res.ok) return res || { ok: false };
   return { ok: true, secretSanta: ssGlance_(s, staff, await readJSON('secretSanta', {})) };
 }

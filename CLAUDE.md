@@ -5382,6 +5382,15 @@ in … under $5 … everyone in YWAM Siem Reap … by Friday staff development �
   per year and campus, `out` (taken out — whoever they had is free again, and whoever had THEM draws again: `redraw[giverId]`, shown as
   "Your person won't be here for Christmas — tap to draw again" / `#ssRedraw`) and `in` (someone not campus staff or YAP let in). A leader who
   isn't in the pool themself still gets the button to manage it (`me: false`). The slot machine spins only the names in the draw (`pool`).
+- **A draw is kept, and the reel always lands** (Dec 2026, Uriah: "the clicky thing doesn't pick people's names sometimes"): everyone
+  spins in the same minute, and two draws written a few milliseconds apart could both pass `mutateKey_`'s read-back check — one was
+  then written over (a name shown and not kept, or "Could not draw"), or two people drew the same person. A draw (and
+  `secretSantaPeople`) now first takes the campus's lock, `ssLock:<year>:<campus>`, written with `onlyIfNew` (`ssLocked_` /
+  `ssLockTake_`: waits up to `SS_LOCK_WAIT_MS` 6.5 s, then `busy`; a lock older than `SS_LOCK_STALE_MS` 8 s is taken over; a store
+  without such writes goes on as before). The page keeps the reel turning and asks again on `busy` or a lost connection
+  (`SS_DRAW_TRIES` 5; asking twice is safe — a draw made answers the same person). **The person I drew left the base**: the pick
+  no longer counts (`ssGlance_`: `mine` null, `redraw`), and the next draw gives someone who is here — it used to land on a blank
+  name. tests/test-secret-santa-rush.mjs (thirty at once on a slow store; fails on the old code).
 - tests/test-secret-santa.mjs (server and page, clock pinned to 16 Dec 2026, after the start; `SS_SHOTS=<folder>` saves pictures),
   tests/test-secret-santa-start.mjs (9 Dec: the countdown, the old draws not counting, who's here). Khmer §228, §233.
 
