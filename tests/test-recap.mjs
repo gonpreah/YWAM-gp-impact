@@ -115,6 +115,7 @@ await page.waitForFunction(() => document.querySelectorAll('#deck .s').length > 
 const all = await page.$eval('#deck', (e) => e.textContent);
 ok('the story is built from the year: its staff and nations', /staff from 2 nations/.test(all) && /2 in Siem Reap/.test(all), all.slice(0, 300));
 ok('… salvations added up across ministries (30 + 4 + 11 + LTN’s 2)', /47/.test(all) && /people said yes to Jesus/.test(all), all.slice(0, 600));
+ok('… with the split between the campuses under it (YWAM GP is both, Dec 2026)', /Siem Reap 36 · Poipet 11/.test(all), all.slice(0, 800));
 ok('… ministries ranked by salvations, Outreach Teams first', await page.evaluate(() => { const li = document.querySelector('.rank li'); return li && /Outreach Teams/.test(li.textContent); }));
 ok('… the Cafe’s cups from its till report, not the 50 the weeks counted', /1,500/.test(all) && /cups poured at the Cafe/.test(all));
 ok('… the children: LTN’s average and YDC’s youth', /24/.test(all) && /children in our community schools/.test(all));
