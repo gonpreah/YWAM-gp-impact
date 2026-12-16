@@ -10782,3 +10782,4 @@ The quarterly book on YDC's and GP Media's My Ministry: tab label, the boxes' na
 - Count the cash in the drawer now ($) → រាប់សាច់ប្រាក់ក្នុងថតឥឡូវនេះ ($)
 - You started today with {amount}. → ថ្ងៃនេះអ្នកចាប់ផ្ដើមដោយ {amount}។
 - Count the cash in the drawer first → សូមរាប់សាច់ប្រាក់ក្នុងថតជាមុនសិន
+- Opening the cafe counts the day as open. Conversations, salvations, events and expenses fill this week’s numbers by themselves; the cups sold and the income come from the POS and are typed once a week, on Friday. → ការបើកហាងកាហ្វេ រាប់ថ្ងៃនោះថាបានបើក។ ការសន្ទនា ការទទួលសេចក្ដីសង្គ្រោះ កម្មវិធី និងការចំណាយ បំពេញលេខរបស់សប្តាហ៍នេះដោយខ្លួនឯង; ចំនួនកែវដែលបានលក់ និងចំណូល មកពីម៉ាស៊ីន POS ហើយវាយបញ្ចូលម្ដងក្នុងមួយសប្តាហ៍ នៅថ្ងៃសុក្រ។
